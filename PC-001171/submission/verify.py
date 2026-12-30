@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Verification script for Physics Commons problem PC-001171 (Revision 1):
+Verification script for Physics Commons problem PC-001171 (Revision 2):
   "Turbulent coalescence across the warm-rain bottleneck"
 
 Standalone, offline, Python 3 + stdlib + numpy + scipy only.
@@ -15,21 +15,27 @@ reported in SOLUTION.md and CHANGES.md:
      against Golovin (1963) exact solution and grid convergence (s = 3, 4, 6, 8).
   4. Quantitative 0D box-model anchors: Lim et al. (ACP 2025, Table B2) RM10 &
      T5-T200 benchmarks + Poydenot & Andreotti (arXiv:2410.11072) box slice.
-  5. Mechanistic decomposition (RRV vs RDF vs CapEta vs Full) & early-embryo
-     onset (t_n25, t_n40) vs bulk conversion (t_10%).
+  5. Round-2 Request 2 Audit: Exact mechanistic attribution across (d, eps)
+     comparing RRV, pure RDF, Geom, CapEta, Full, and standalone eta_E (K^g*eta_E)
+     using additive excess shares of (S-1), multiplicative synergy, log-speedup
+     shares, and Shapley shares (showing Geom share spans 39.4%-89.2% of (S-1)),
+     plus early-embryo onset (t_n25, t_n40) vs bulk conversion (t_10%).
   6. Analytical initial-rate scaling (Theorem 1, exact) and semi-analytical
      two-stage serial-resistance closure (Proposition 2, 12-case SCE validation).
-  7. Request 1 Audit: Transparent 0D box & rising-parcel SDM comparison against
-     Chandrakar et al. (PNAS 2024) at their actual reported updraft-average
+  7. Round-1 Request 1 Audit: Transparent 0D box & rising-parcel SDM comparison
+     against Chandrakar et al. (PNAS 2024) at their actual reported updraft-mean
      dissipation rates (6.1 & 23 cm^2/s^3 simulated; 5 & 30 cm^2/s^3 observed)
      vs assumed high-eps probes (100, 200, 400 cm^2/s^3), demonstrating why 0D
      models do not reproduce the 25-30 min 3D LES advance.
-  8. Request 2 Audit: Source-audited cloud inputs with exact (N_d, d_MVD, LWC)
-     consistency (POST TO10/TO13 with Jen-La Plante et al. ACP 2016 measured
-     eps; CARRIBA 24/22 Apr matching Siebert et al. ACP 2013 Table 2 N_d = 80
-     and 42 cm^-3; CAMP2Ex assumed surrogates), CARRIBA Fig. 11 tail-truncation
-     check, full sensitivity ranges across eps and kernels (Full vs Geom), and
-     Hall-vs-PA relative speedup invariance (< 3%).
+  8. Round-1 Request 2 & Round-2 Request 3 Audit: Source-audited cloud inputs
+     with exact (N_d, d_MVD, LWC) consistency (POST TO10/TO13 with Jen-La Plante
+     et al. ACP 2016 measured eps; CARRIBA 24/22 Apr matching Siebert et al. ACP
+     2013 Table 2 N_d = 80 and 42 cm^-3; CAMP2Ex assumed surrogates), CARRIBA
+     Fig. 11 tail-truncation diagnostic (both baseline and truncated broadening),
+     observational Gamma dispersion conversions (Geoffroy 2010; Brenguier 2011),
+     Delta d = +0.01/+0.05/+0.10 comparators, exact ODE-verified break-even
+     broadening Delta d_eq (fixed-(r_bar, LWC) and fixed-(d_MVD, N_d), Full and
+     Geom) across all benchmarks and probes, and Hall-vs-PA invariance (< 3%).
   9. Conditional dominance thresholds eps_dom (Full/CapEta/Geom), Kolmogorov
      log-normal intermittency duality, GCCN kinetic lag (Kelvin + Kohler +
      ventilation), and 1-to-1 stochastic Monte Carlo ensembles at both measured
@@ -40,6 +46,7 @@ import time
 import numpy as np
 from scipy import integrate
 from scipy.integrate import solve_ivp
+from scipy.interpolate import PchipInterpolator
 from scipy.optimize import brentq
 from scipy.special import erf, gammainc, i1e, roots_hermite
 
@@ -251,83 +258,120 @@ def live_pa_ode_eff(r1_um, r2_um):
     red_m = m1 * m2 / (m1 + m2)
     m2s, m1s = m2 / (m1 + m2), m1 / (m1 + m2)
     ggg = PA_GRAV_CONST / (Kn**3)
-    cd1, cd2 = 3.0 * rr1 / (8.0 * PA_DENSITY_RATIO), 3.0 * rr2 / (8.0 * PA_DENSITY_RATIO)
+    D = PA_DENSITY_RATIO
+    inv_D = 1.0 / D
+    inv_D2 = inv_D * inv_D
+    half_inv_D = 0.5 * inv_D
+    cd1, cd2 = 3.0 * rr1 / (8.0 * D), 3.0 * rr2 / (8.0 * D)
     u1t = (-1.0 + math.sqrt(1.0 + 8.0 * cd1 * ggg * rr1 * rr1 / 9.0)) / (2.0 * cd1)
     u2t = (-1.0 + math.sqrt(1.0 + 8.0 * cd2 * ggg * rr2 * rr2 / 9.0)) / (2.0 * cd2)
-    rzero = max(10.0 * (rr1 + rr2) + (u1t - u2t) * 0.4, 25.0 * (rr1 + rr2))
+    rr_sum = rr1 + rr2
+    rzero = max(10.0 * rr_sum + (u1t - u2t) * 0.4, 25.0 * rr_sum)
+
+    # Hoist loop-invariant constants out of rhs (preserves identical Radau ODE math)
+    two_rr1, two_rr2, two_rr_sum = 2.0 * rr1, 2.0 * rr2, 2.0 * rr_sum
+    rr1_sq, rr2_sq = rr1 * rr1, rr2 * rr2
+    fvdw_num = 192.0 * m1 * m2 * PA_S_OVER_A / Kn * PA_HAMAKER_T * PA_HAMAKER_T
+    inv_Kn = 1.0 / Kn
+    H_T = PA_HAMAKER_T
+    m1_ggg, m2_ggg = m1 * ggg, m2 * ggg
+    c45_rr1, c45_rr2 = 4.5 * rr1, 4.5 * rr2
+    two_cd1, two_cd2 = 2.0 * cd1, 2.0 * cd2
+    inv_m1, inv_m2, inv_mtot = 1.0 / m1, 1.0 / m2, 1.0 / (m1 + m2)
+    c45_inv_redm = 4.5 / red_m
+    two_over_pi = 2.0 / math.pi
+    kn_over_3 = Kn / 3.0
+    six_kn = 6.0 * Kn
+    inv_six_kn = 1.0 / six_kn
+    inv_three_kn = 1.0 / (3.0 * Kn)
+    c_heff = (8.0 / 7.0) / PA_VISC_RATIO
+    c_3D, c_2D = 3.0 * D, 2.0 * D
+    hypot, exp, cos, sin, log1p, sqrt = math.hypot, math.exp, math.cos, math.sin, math.log1p, math.sqrt
 
     def rhs(t, x):
-        h = max(x[0], 1e-18)
+        h = x[0] if x[0] > 1e-18 else 1e-18
         theta, ur, ut, wr, wt = x[1], x[2], x[3], x[4], x[5]
-        r = rr1 + rr2 + h
+        r = rr_sum + h
         v1_r, v1_t = wr - m2s * ur, wt - m2s * ut
         v2_r, v2_t = wr + m1s * ur, wt + m1s * ut
-        fvdw = (192.0 * rr1**3 * rr2**3 * PA_S_OVER_A / Kn * PA_HAMAKER_T**2 * r) / (
-            (2.0 * rr1 + h)**2 * (2.0 * rr2 + h)**2 * (2.0 * (rr1 + rr2) + h)**2
-            * (PA_HAMAKER_T + h / Kn)**2
-        )
-        v1_n, v2_n = math.hypot(v1_r, v1_t), math.hypot(v2_r, v2_t)
-        phi1 = math.exp(-0.5 * r * (v1_n + v1_r) / PA_DENSITY_RATIO)
-        phi2 = math.exp(-0.5 * r * (v2_n - v2_r) / PA_DENSITY_RATIO)
+        a1_h = two_rr1 + h
+        a2_h = two_rr2 + h
+        a3_h = two_rr_sum + h
+        a4_h = H_T + h * inv_Kn
+        fvdw = (fvdw_num * r) / ((a1_h * a2_h * a3_h * a4_h) ** 2)
+        v1_n, v2_n = hypot(v1_r, v1_t), hypot(v2_r, v2_t)
+        phi1 = exp(-half_inv_D * r * (v1_n + v1_r))
+        phi2 = exp(-half_inv_D * r * (v2_n - v2_r))
         theta_dot = ut / r
-        ct, st = math.cos(theta), math.sin(theta)
-        inv_r3 = 0.0625 / (r * r * r)
-        D = PA_DENSITY_RATIO
+        ct, st = cos(theta), sin(theta)
+        r2 = r * r
+        inv_r3 = 0.0625 / (r2 * r)
+        rv2n_D = r * v2_n * inv_D
         w1_r = inv_r3 * rr2 * (
-            4.0 * phi2 * (3.0 * r * r - 2.0 * rr1 * rr1 - r * rr1 * rr1 * v2_n / D) * v2_r
-            - 8.0 * (3.0 * D * r + rr2 * rr2 * v2_r)
-            + phi2 * r * (2.0 * D + r * v2_n) * (12.0 + (rr1 * rr1 * v2_t * v2_t) / (D * D))
+            4.0 * phi2 * (3.0 * r2 - 2.0 * rr1_sq - rr1_sq * rv2n_D) * v2_r
+            - 8.0 * (c_3D * r + rr2_sq * v2_r)
+            + phi2 * r * (c_2D + r * v2_n) * (12.0 + rr1_sq * v2_t * v2_t * inv_D2)
         )
-        f1_r = m1 * ggg * ct + 4.5 * rr1 * ((1.0 + 2.0 * cd1 * v1_n) * w1_r - (1.0 + cd1 * v1_n) * v1_r) + fvdw
+        c1a = 1.0 + two_cd1 * v1_n
+        c1b = 1.0 + cd1 * v1_n
+        f1_r = m1_ggg * ct + c45_rr1 * (c1a * w1_r - c1b * v1_r) + fvdw
         w1_t = inv_r3 * rr2 * (
-            4.0 * (3.0 * phi2 * r * r + rr2 * rr2 + phi2 * rr1 * rr1)
-            + 2.0 * phi2 * r * rr1 * rr1 * v2_n / D
-            + phi2 * r * r * rr1 * rr1 * v2_n * v2_n / (D * D)
-            - phi2 * r * rr1 * rr1 * (2.0 + r * v2_n / D) * v2_r / D
+            4.0 * (3.0 * phi2 * r2 + rr2_sq + phi2 * rr1_sq)
+            + 2.0 * phi2 * rr1_sq * rv2n_D
+            + phi2 * rr1_sq * rv2n_D * rv2n_D
+            - phi2 * r * rr1_sq * (2.0 + rv2n_D) * v2_r * inv_D
         ) * v2_t
-        f1_t = -m1 * ggg * st + 4.5 * rr1 * ((1.0 + 2.0 * cd1 * v1_n) * w1_t - (1.0 + cd1 * v1_n) * v1_t)
+        f1_t = -m1_ggg * st + c45_rr1 * (c1a * w1_t - c1b * v1_t)
+        rv1n_D = r * v1_n * inv_D
         w2_r = inv_r3 * rr1 * (
-            4.0 * phi1 * (3.0 * r * r - 2.0 * rr2 * rr2 - r * rr2 * rr2 * v1_n / D) * v1_r
-            + 8.0 * (3.0 * D * r - rr1 * rr1 * v1_r)
-            - phi1 * r * (2.0 * D + r * v1_n) * (12.0 + (rr2 * rr2 * v1_t * v1_t) / (D * D))
+            4.0 * phi1 * (3.0 * r2 - 2.0 * rr2_sq - rr2_sq * rv1n_D) * v1_r
+            + 8.0 * (c_3D * r - rr1_sq * v1_r)
+            - phi1 * r * (c_2D + r * v1_n) * (12.0 + rr2_sq * v1_t * v1_t * inv_D2)
         )
-        f2_r = m2 * ggg * ct + 4.5 * rr2 * ((1.0 + 2.0 * cd2 * v2_n) * w2_r - (1.0 + cd2 * v2_n) * v2_r) - fvdw
+        c2a = 1.0 + two_cd2 * v2_n
+        c2b = 1.0 + cd2 * v2_n
+        f2_r = m2_ggg * ct + c45_rr2 * (c2a * w2_r - c2b * v2_r) - fvdw
         w2_t = inv_r3 * rr1 * (
-            4.0 * (3.0 * phi1 * r * r + rr1 * rr1 + phi1 * rr2 * rr2)
-            + 2.0 * phi1 * r * rr2 * rr2 * v1_n / D
-            + phi1 * r * r * rr2 * rr2 * v1_n * v1_n / (D * D)
-            + phi1 * r * rr2 * rr2 * (2.0 + r * v1_n / D) * v1_r / D
+            4.0 * (3.0 * phi1 * r2 + rr1_sq + phi1 * rr2_sq)
+            + 2.0 * phi1 * rr2_sq * rv1n_D
+            + phi1 * rr2_sq * rv1n_D * rv1n_D
+            + phi1 * r * rr2_sq * (2.0 + rv1n_D) * v1_r * inv_D
         ) * v1_t
-        f2_t = -m2 * ggg * st + 4.5 * rr2 * ((1.0 + 2.0 * cd2 * v2_n) * w2_t - (1.0 + cd2 * v2_n) * v2_t)
-        upsilon = 1.0 + (2.0 / math.pi) * math.log1p(Kn / (3.0 * h))
-        h_eff = h + (8.0 / 7.0) * math.sqrt(h) / PA_VISC_RATIO
-        fp = (1.0 / (3.0 * Kn * upsilon)) * ((1.0 + h_eff / (6.0 * Kn)) * math.log1p(6.0 * Kn / h_eff) - 1.0)
-        return [ur, theta_dot, f2_r / m2 - f1_r / m1 - 4.5 * fp * ur / red_m + ut * theta_dot,
-                f2_t / m2 - f1_t / m1 - ur * theta_dot,
-                (f2_r + f1_r) / (m1 + m2) + wt * theta_dot, (f2_t + f1_t) / (m1 + m2) - wr * theta_dot]
+        f2_t = -m2_ggg * st + c45_rr2 * (c2a * w2_t - c2b * v2_t)
+        upsilon = 1.0 + two_over_pi * log1p(kn_over_3 / h)
+        h_eff = h + c_heff * sqrt(h)
+        fp = (inv_three_kn / upsilon) * ((1.0 + h_eff * inv_six_kn) * log1p(six_kn / h_eff) - 1.0)
+        return [ur, theta_dot,
+                f2_r * inv_m2 - f1_r * inv_m1 - c45_inv_redm * fp * ur + ut * theta_dot,
+                f2_t * inv_m2 - f1_t * inv_m1 - ur * theta_dot,
+                (f2_r + f1_r) * inv_mtot + wt * theta_dot,
+                (f2_t + f1_t) * inv_mtot - wr * theta_dot]
+
+    def ev_hit(t, x): return x[0] - 1e-10
+    ev_hit.terminal = True; ev_hit.direction = -1
+    def ev_miss(t, x): return x[2] + 1e-14
+    ev_miss.terminal = True; ev_miss.direction = 1
+    def ev_pass(t, x): return x[1] - 2.0
+    ev_pass.terminal = True; ev_pass.direction = 1
+    events = [ev_hit, ev_miss, ev_pass]
+    t_span = [0.0, 60.0 * rzero / max(u1t - u2t, 1e-12)]
 
     def hits(delta):
         th0 = math.asin(delta / rzero)
-        ct0, st0 = math.cos(th0), math.sin(th0)
-        x0 = [rzero - (rr1 + rr2), th0, (u2t - u1t) * ct0, -(u2t - u1t) * st0,
+        ct0, st0 = cos(th0), sin(th0)
+        x0 = [rzero - rr_sum, th0, (u2t - u1t) * ct0, -(u2t - u1t) * st0,
               (m1s * u1t + m2s * u2t) * ct0, -(m1s * u1t + m2s * u2t) * st0]
-        def ev_hit(t, x): return x[0] - 1e-10
-        ev_hit.terminal = True; ev_hit.direction = -1
-        def ev_miss(t, x): return x[2] + 1e-14
-        ev_miss.terminal = True; ev_miss.direction = 1
-        def ev_pass(t, x): return x[1] - 2.0
-        ev_pass.terminal = True; ev_pass.direction = 1
-        sol = solve_ivp(rhs, [0.0, 60.0 * rzero / max(u1t - u2t, 1e-12)], x0, method='Radau',
-                        events=[ev_hit, ev_miss, ev_pass], rtol=1e-6, atol=1e-11)
+        sol = solve_ivp(rhs, t_span, x0, method='Radau',
+                        events=events, rtol=1e-6, atol=1e-11)
         return len(sol.t_events[0]) > 0
 
-    lo, hi = 0.0, 1.6 * (rr1 + rr2)
+    lo, hi = 0.0, 1.6 * rr_sum
     for _ in range(26):
         mid = 0.5 * (lo + hi)
         if hits(mid): lo = mid
         else: hi = mid
         if hi - lo < 1e-3 * max(hi, 1e-12): break
-    return (0.5 * (lo + hi) / (rr1 + rr2))**2
+    return (0.5 * (lo + hi) / rr_sum)**2
 
 
 def wang_grabowski_etaE(r1_m, r2_m, eps_cgs, mode='full'):
@@ -387,20 +431,23 @@ def _ayala_phi_polefree(alpha, phi, tau1, tau2, vp1, vp2):
 
 def ayala_geometric_kernel(r1_m, r2_m, eps_cgs, Re_lambda=None,
                            rho_a=RHO_A, rho_w=RHO_W, nu=NU_A, g=G_ACC,
-                           use_beard_grav=True, p_hpa=P_ENV, T_K=T_ENV):
-    r1, r2 = np.broadcast_arrays(np.asarray(r1_m, dtype=np.float64),
-                                 np.asarray(r2_m, dtype=np.float64))
-    a1, a2 = np.maximum(r1, r2), np.minimum(r1, r2)
-    R = a1 + a2
-    tau1, vp1 = ayala_nld_tau_vp(a1, rho_a=rho_a, rho_w=rho_w, nu=nu, g=g)
-    tau2, vp2 = ayala_nld_tau_vp(a2, rho_a=rho_a, rho_w=rho_w, nu=nu, g=g)
-    if use_beard_grav:
-        dv_grav = np.abs(beard_terminal_velocity(a1, rho_a=rho_a, rho_w=rho_w, p_hpa=p_hpa, T_K=T_K, g=g)
-                         - beard_terminal_velocity(a2, rho_a=rho_a, rho_w=rho_w, p_hpa=p_hpa, T_K=T_K, g=g))
+                           use_beard_grav=True, p_hpa=P_ENV, T_K=T_ENV, _precomp=None):
+    if _precomp is not None:
+        R, tau1, vp1, tau2, vp2, dv_grav, wr_g, Gamma_g = _precomp
     else:
-        dv_grav = np.abs(vp1 - vp2)
-    wr_g = 0.5 * dv_grav
-    Gamma_g = np.pi * R**2 * dv_grav
+        r1, r2 = np.broadcast_arrays(np.asarray(r1_m, dtype=np.float64),
+                                     np.asarray(r2_m, dtype=np.float64))
+        a1, a2 = np.maximum(r1, r2), np.minimum(r1, r2)
+        R = a1 + a2
+        tau1, vp1 = ayala_nld_tau_vp(a1, rho_a=rho_a, rho_w=rho_w, nu=nu, g=g)
+        tau2, vp2 = ayala_nld_tau_vp(a2, rho_a=rho_a, rho_w=rho_w, nu=nu, g=g)
+        if use_beard_grav:
+            dv_grav = np.abs(beard_terminal_velocity(a1, rho_a=rho_a, rho_w=rho_w, p_hpa=p_hpa, T_K=T_K, g=g)
+                             - beard_terminal_velocity(a2, rho_a=rho_a, rho_w=rho_w, p_hpa=p_hpa, T_K=T_K, g=g))
+        else:
+            dv_grav = np.abs(vp1 - vp2)
+        wr_g = 0.5 * dv_grav
+        Gamma_g = np.pi * R**2 * dv_grav
     if eps_cgs <= 0.0:
         return {'Gamma_t': Gamma_g.copy(), 'Gamma_g': Gamma_g, 'wr_t': wr_g.copy(),
                 'wr_g': wr_g, 'sigma': np.zeros_like(R), 'g12': np.ones_like(R)}
@@ -477,11 +524,36 @@ def pumir_wilkinson_kernel(r1_m, r2_m, eps_cgs, rho_a=RHO_A, rho_w=RHO_W, nu=NU_
     return K_shear + K_sling
 
 
+_KERNEL_GRID_CACHE = {}
+
+
 def collection_kernel_matrix(r_m, eps_cgs=0.0, kernel_type='hall_ayala_full',
                              Re_lambda=None, rho_a=RHO_A, nu=NU_A):
-    r1, r2 = r_m[:, None], r_m[None, :]
-    Eg = pa_collision_efficiency(r1, r2) if kernel_type.startswith('pa_') else hall_collision_efficiency(r1, r2)
-    ay = ayala_geometric_kernel(r1, r2, eps_cgs=eps_cgs, Re_lambda=Re_lambda, rho_a=rho_a, nu=nu)
+    r_arr = np.asarray(r_m, dtype=np.float64)
+    gkey = (r_arr.tobytes(), float(rho_a), float(nu))
+    gdat = _KERNEL_GRID_CACHE.get(gkey)
+    if gdat is None:
+        r1, r2 = r_arr[:, None], r_arr[None, :]
+        a1, a2 = np.maximum(r1, r2), np.minimum(r1, r2)
+        R = a1 + a2
+        tau_1d, vp_1d = ayala_nld_tau_vp(r_arr, rho_a=rho_a, rho_w=RHO_W, nu=nu, g=G_ACC)
+        vt_1d = beard_terminal_velocity(r_arr, rho_a=rho_a, rho_w=RHO_W, p_hpa=P_ENV, T_K=T_ENV, g=G_ACC)
+        hi = r1 >= r2
+        tau1 = np.where(hi, tau_1d[:, None], tau_1d[None, :])
+        tau2 = np.where(hi, tau_1d[None, :], tau_1d[:, None])
+        vp1 = np.where(hi, vp_1d[:, None], vp_1d[None, :])
+        vp2 = np.where(hi, vp_1d[None, :], vp_1d[:, None])
+        dv_grav = np.abs(vt_1d[:, None] - vt_1d[None, :])
+        wr_g = 0.5 * dv_grav
+        Gamma_g = np.pi * R**2 * dv_grav
+        Eg_hall = hall_collision_efficiency(r1, r2)
+        Eg_pa = pa_collision_efficiency(r1, r2)
+        gdat = (r1, r2, (R, tau1, vp1, tau2, vp2, dv_grav, wr_g, Gamma_g), Eg_hall, Eg_pa)
+        _KERNEL_GRID_CACHE[gkey] = gdat
+    r1, r2, precomp, Eg_hall, Eg_pa = gdat
+    Eg = Eg_pa if kernel_type.startswith('pa_') else Eg_hall
+    ay = ayala_geometric_kernel(r1, r2, eps_cgs=eps_cgs, Re_lambda=Re_lambda,
+                                rho_a=rho_a, nu=nu, _precomp=precomp)
     if kernel_type in ('hall_grav', 'pa_grav') or eps_cgs <= 0.0:
         K = ay['Gamma_g'] * Eg
     elif kernel_type in ('hall_ayala_full', 'pa_ayala_full'):
@@ -492,6 +564,8 @@ def collection_kernel_matrix(r_m, eps_cgs=0.0, kernel_type='hall_ayala_full',
         K = 2.0 * np.pi * (r1 + r2)**2 * ay['wr_t'] * Eg
     elif kernel_type == 'hall_ayala_cap':
         K = ay['Gamma_t'] * Eg * wang_grabowski_etaE(r1, r2, eps_cgs, 'cap_self')
+    elif kernel_type == 'hall_eta_only':
+        K = ay['Gamma_g'] * Eg * wang_grabowski_etaE(r1, r2, eps_cgs, 'full')
     elif kernel_type in ('hall_pw_add', 'pa_pw_add'):
         K = ay['Gamma_g'] * Eg + pumir_wilkinson_kernel(r1, r2, eps_cgs, rho_a=rho_a, nu=nu)
     else:
@@ -545,18 +619,23 @@ class FixedPivotSCE:
             _PIVOT_CACHE[pkey] = geom
         self.iu, self.ju, sym_w, self.k_lo, self.k_hi, self.w_lo, self.w_hi = geom
         self.K_pair = sym_w * K_mat[self.iu, self.ju]
+        self.K_lo = self.K_pair * self.w_lo
+        self.K_hi = self.K_pair * self.w_hi
 
     def rhs(self, t, N):
         Np = np.maximum(N, 0.0)
-        rates = self.K_pair * Np[self.iu] * Np[self.ju]
-        dN = (np.bincount(self.k_lo, weights=rates * self.w_lo, minlength=self.nb) +
-              np.bincount(self.k_hi, weights=rates * self.w_hi, minlength=self.nb))
+        prod = Np[self.iu] * Np[self.ju]
+        dN = (np.bincount(self.k_lo, weights=self.K_lo * prod, minlength=self.nb) +
+              np.bincount(self.k_hi, weights=self.K_hi * prod, minlength=self.nb))
         dN -= Np * (self.K @ Np)
         return dN
 
     def solve(self, N0, t_max=45000.0, stop_at_rain_frac=0.12, save_times=None):
         M0 = float(np.dot(self.x, N0))
         m25, m40 = (self.r >= 25.0e-6), (self.r >= 40.0e-6)
+        rf0 = float(np.dot(self.x[m40], N0[m40])) / M0
+        if rf0 >= 0.10 and save_times is None and (stop_at_rain_frac is not None and stop_at_rain_frac <= 0.15):
+            return {'t_n25': 0.0, 't_n40': 0.0, 't_10pct': 0.0, 'mass_rel_err': 0.0, 'sol': None}
         atol = np.minimum(1e-13 * M0 / self.x, 1e-11 * np.max(N0))
         n25_0, n40_0 = float(np.sum(N0[m25])), float(np.sum(N0[m40]))
 
@@ -574,12 +653,12 @@ class FixedPivotSCE:
             events.append(ev_stop)
 
         sol = solve_ivp(self.rhs, [0.0, t_max], N0, method='RK45', t_eval=save_times,
-                        events=events, rtol=1e-7, atol=atol, max_step=10.0)
+                        events=events, rtol=1e-7, atol=atol, max_step=100.0)
         M_err = float(np.max(np.abs(self.x @ sol.y - M0)) / M0)
         return {
             't_n25': 0.0 if n25_0 >= 1e3 else (float(sol.t_events[0][0]) if len(sol.t_events[0]) else np.nan),
             't_n40': 0.0 if n40_0 >= 1e2 else (float(sol.t_events[1][0]) if len(sol.t_events[1]) else np.nan),
-            't_10pct': float(sol.t_events[2][0]) if len(sol.t_events[2]) else np.nan,
+            't_10pct': 0.0 if rf0 >= 0.10 else (float(sol.t_events[2][0]) if len(sol.t_events[2]) else np.nan),
             'mass_rel_err': M_err, 'sol': sol,
         }
 
@@ -609,12 +688,16 @@ def init_gamma_radius_dsd(r_m, x_kg, r_mean_um, rel_disp, lwc_kg_m3=1.0e-3, r_ma
 
 
 def gamma_from_rmvr_nd(r_m, x_kg, r_mvr_um, rel_disp, Nd_cm3, r_max_um=None):
-    """Construct self-consistent Gamma surrogate matching (r_MVR, N_d, LWC)."""
+    """Construct self-consistent Gamma surrogate matching exact (r_MVR, N_d, LWC)."""
     rb = r_mvr_um / ((1.0 + rel_disp**2) * (1.0 + 2.0 * rel_disp**2))**(1.0 / 3.0)
     lwc_kg = Nd_cm3 * 1e6 * (4.0 / 3.0) * np.pi * RHO_W * (r_mvr_um * 1e-6)**3
-    N0 = init_gamma_radius_dsd(r_m, x_kg, rb, rel_disp, lwc_kg, r_max_um=r_max_um)
     if r_max_um is not None:
-        N0 *= (Nd_cm3 * 1e6 / float(np.sum(N0)))
+        # Solve parent scale rb so truncated DSD simultaneously preserves exact (r_MVR, N_d, LWC)
+        def _rmvr_err(rb_try):
+            Nt = init_gamma_radius_dsd(r_m, x_kg, rb_try, rel_disp, lwc_kg, r_max_um=r_max_um)
+            return dsd_moments(r_m, x_kg, Nt)['r_mvr'] - r_mvr_um
+        rb = float(brentq(_rmvr_err, 0.35 * rb, min(r_max_um - 0.5, 2.5 * rb), xtol=1e-6, rtol=1e-6))
+    N0 = init_gamma_radius_dsd(r_m, x_kg, rb, rel_disp, lwc_kg, r_max_um=r_max_um)
     return N0, rb, float(np.dot(x_kg, N0)) * 1e3
 
 
@@ -637,25 +720,33 @@ class FastKernelLookup:
         self.K = collection_kernel_matrix(r_g, eps_cgs=eps_cgs, kernel_type=kernel_type,
                                           Re_lambda=Re_lambda, rho_a=RHO_A, nu=NU_A)
 
-    def __call__(self, r1_m, r2_m):
-        u1 = np.clip((np.log(np.maximum(r1_m, 1e-7)) - self.log_rmin) * self.inv_d, 0.0, self.n - 1.0001)
-        u2 = np.clip((np.log(np.maximum(r2_m, 1e-7)) - self.log_rmin) * self.inv_d, 0.0, self.n - 1.0001)
+    def lookup_u(self, u1, u2):
         i1, i2 = u1.astype(np.int32), u2.astype(np.int32)
         f1, f2 = u1 - i1, u2 - i2
         K = self.K
-        return ((1 - f1) * (1 - f2) * K[i1, i2] + f1 * (1 - f2) * K[i1 + 1, i2] +
-                (1 - f1) * f2 * K[i1, i2 + 1] + f1 * f2 * K[i1 + 1, i2 + 1])
+        return ((1.0 - f1) * (1.0 - f2) * K[i1, i2] + f1 * (1.0 - f2) * K[i1 + 1, i2] +
+                (1.0 - f1) * f2 * K[i1, i2 + 1] + f1 * f2 * K[i1 + 1, i2 + 1])
+
+    def __call__(self, r1_m, r2_m):
+        u1 = np.clip((np.log(np.maximum(r1_m, 1e-7)) - self.log_rmin) * self.inv_d, 0.0, self.n - 1.0001)
+        u2 = np.clip((np.log(np.maximum(r2_m, 1e-7)) - self.log_rmin) * self.inv_d, 0.0, self.n - 1.0001)
+        return self.lookup_u(u1, u2)
 
 
 def run_sdm_box_1to1(r_init_m, vol_m3, K_lu, dt=1.5, t_max=4500.0, seed=42):
     rng = np.random.default_rng(seed)
-    m = (4.0 / 3.0) * np.pi * RHO_W * np.asarray(r_init_m, dtype=np.float64)**3
+    r_arr = np.asarray(r_init_m, dtype=np.float64)
+    m = (4.0 / 3.0) * np.pi * RHO_W * r_arr**3
     M0 = float(np.sum(m))
     m_rain = (4.0 / 3.0) * np.pi * RHO_W * (40.0e-6)**3
     m_100 = (4.0 / 3.0) * np.pi * RHO_W * (100.0e-6)**3
     coef_r = (3.0 / (4.0 * np.pi * RHO_W))**(1.0 / 3.0)
+    u_max = K_lu.n - 1.0001
+    u = np.clip((np.log(np.maximum(coef_r * np.cbrt(m), 1e-7)) - K_lu.log_rmin) * K_lu.inv_d, 0.0, u_max)
     t40 = t100 = t10 = np.nan
     t = 0.0
+    dt_over_vol = dt / vol_m3
+    m10_thresh = 0.10 * M0
     for _ in range(int(np.ceil(t_max / dt))):
         ns = len(m)
         if ns < 2:
@@ -663,22 +754,30 @@ def run_sdm_box_1to1(r_init_m, vol_m3, K_lu, dt=1.5, t_max=4500.0, seed=42):
         perm = rng.permutation(ns)
         nh = ns // 2
         i1, i2 = perm[:nh], perm[nh:2 * nh]
-        r1, r2 = coef_r * np.cbrt(m[i1]), coef_r * np.cbrt(m[i2])
-        p = K_lu(r1, r2) * (dt / vol_m3) * (ns * (ns - 1) / (2.0 * nh))
+        p = K_lu.lookup_u(u[i1], u[i2]) * dt_over_vol * (ns * (ns - 1) / (2.0 * nh))
         hit = np.nonzero(rng.random(nh) < p)[0]
-        if len(hit):
-            keep = np.ones(ns, dtype=bool)
-            for idx in hit:
-                m[i1[idx]] += m[i2[idx]]
-                keep[i2[idx]] = False
-            m = m[keep]
         t += dt
-        if np.isnan(t40) and np.any(m >= m_rain): t40 = t
-        if np.isnan(t100) and np.any(m >= m_100): t100 = t
-        if np.isnan(t10) and float(np.sum(m[m >= m_rain])) >= 0.10 * M0:
-            t10 = t
-            if not np.isnan(t100):
-                break
+        if len(hit):
+            h1, h2 = i1[hit], i2[hit]
+            m[h1] += m[h2]
+            u[h1] = np.clip((np.log(np.maximum(coef_r * np.cbrt(m[h1]), 1e-7)) - K_lu.log_rmin) * K_lu.inv_d, 0.0, u_max)
+            keep = np.ones(ns, dtype=bool)
+            keep[h2] = False
+            m = m[keep]
+            u = u[keep]
+            if np.isnan(t40) and np.any(m >= m_rain): t40 = t
+            if np.isnan(t100) and np.any(m >= m_100): t100 = t
+            if np.isnan(t10) and float(np.sum(m[m >= m_rain])) >= m10_thresh:
+                t10 = t
+                if not np.isnan(t100):
+                    break
+        elif t == dt:
+            if np.isnan(t40) and np.any(m >= m_rain): t40 = t
+            if np.isnan(t100) and np.any(m >= m_100): t100 = t
+            if np.isnan(t10) and float(np.sum(m[m >= m_rain])) >= m10_thresh:
+                t10 = t
+                if not np.isnan(t100):
+                    break
     return {'t40': t40, 't100': t100, 't10pct': t10, 'mass_rel_err': abs(float(np.sum(m)) - M0) / M0}
 
 
@@ -764,7 +863,7 @@ def gccn_kinetic_growth_time(r_dry_um, S_const=0.001, r_target_um=25.0, T_K=T_EN
 def main():
     t_start = time.time()
     print("=" * 78)
-    print("PC-001171 VERIFICATION SUITE (Revision 1)")
+    print("PC-001171 VERIFICATION SUITE (Revision 2)")
     print("=" * 78)
 
     # -------------------------------------------------------------------------
@@ -869,7 +968,7 @@ def main():
         (0.0, 'pa_grav', None): sce_pg,
     }
 
-    def solve_sce(N0, eps, ktype='hall_ayala_full', rlam=None, t_max=50000.0):
+    def get_sce(eps, ktype='hall_ayala_full', rlam=None):
         if eps == 0.0:
             key = (0.0, 'pa_grav' if ktype.startswith('pa_') else 'hall_grav', None)
         else:
@@ -879,7 +978,20 @@ def main():
             Kt = collection_kernel_matrix(r_m, key[0], key[1], Re_lambda=key[2])
             sce = FixedPivotSCE(r_m, x_kg, Kt)
             _sce_cache[key] = sce
-        return sce.solve(N0, t_max)
+        return sce
+
+    _sol_cache = {}
+
+    def solve_sce(N0, eps, ktype='hall_ayala_full', rlam=None, t_max=50000.0):
+        k_eff = ('pa_grav' if ktype.startswith('pa_') else 'hall_grav') if eps == 0.0 else ktype
+        skey = (N0.tobytes(), float(eps), k_eff, None if (eps == 0.0 or rlam is None) else float(rlam))
+        res = _sol_cache.get(skey)
+        if res is not None and not np.isnan(res['t_10pct']):
+            return res
+        res = get_sce(eps, ktype, rlam).solve(N0, t_max)
+        if not np.isnan(res['t_10pct']):
+            _sol_cache[skey] = {k: v for k, v in res.items() if k != 'sol'}
+        return res
 
     # -------------------------------------------------------------------------
     # CHECK 4: 0D Box-Model Anchors: Lim et al. (ACP 2025) & PA (arXiv:2410.11072)
@@ -908,29 +1020,63 @@ def main():
     print("  PASS: ACP 2025 TICE reductions (<1.5 pp) and PA (2024) box slice reproduced.")
 
     # -------------------------------------------------------------------------
-    # CHECK 5: Mechanistic Decomposition & Early-Embryo vs Bulk Speedups
+    # CHECK 5: Round-2 Request 2 Audit - Mechanistic Attribution Across (d, eps)
     # -------------------------------------------------------------------------
-    print("\n[CHECK 5] Mechanistic Decomposition (RRV vs RDF vs CapEta vs Full) & Early Tail vs Bulk")
+    print("\n[CHECK 5] Round-2 Request 2 Audit: Exact Mechanistic Attribution Across (d, eps)")
+    geom_excess_grid = {}
+    rrv_excess_list, rdf_excess_list, geom_excess_list, etainc_excess_list = [], [], [], []
     for eps in [30.0, 100.0, 400.0]:
-        K_rrv = collection_kernel_matrix(r_m, eps, 'hall_ayala_rrv')
-        K_geo = collection_kernel_matrix(r_m, eps, 'hall_ayala_geom')
-        K_cap = collection_kernel_matrix(r_m, eps, 'hall_ayala_cap')
-        K_ful = collection_kernel_matrix(r_m, eps, 'hall_ayala_full')
         print(f"  --- eps = {eps:.0f} cm^2/s^3 (r_bar=12 um, LWC=1 g/m^3) ---")
         for d in [0.03, 0.10, 0.25]:
             N0 = init_gamma_radius_dsd(r_m, x_kg, 12.0, d, 1.0e-3)
-            og = sce_hg.solve(N0, 12000.0)
-            orrv = FixedPivotSCE(r_m, x_kg, K_rrv).solve(N0, 12000.0)
-            ogeo = FixedPivotSCE(r_m, x_kg, K_geo).solve(N0, 12000.0)
-            ocap = FixedPivotSCE(r_m, x_kg, K_cap).solve(N0, 12000.0)
-            oful = FixedPivotSCE(r_m, x_kg, K_ful).solve(N0, 12000.0)
+            og = solve_sce(N0, 0.0, 'hall_grav', t_max=12000.0)
+            orrv = solve_sce(N0, eps, 'hall_ayala_rrv', t_max=12000.0)
+            ogeo = solve_sce(N0, eps, 'hall_ayala_geom', t_max=12000.0)
+            ocap = solve_sce(N0, eps, 'hall_ayala_cap', t_max=12000.0)
+            oful = solve_sce(N0, eps, 'hall_ayala_full', t_max=12000.0)
+            oeta0 = solve_sce(N0, eps, 'hall_eta_only', t_max=12000.0)
             tg, tf = og['t_10pct'], oful['t_10pct']
+            s_rrv = tg / orrv['t_10pct']
+            s_geo = tg / ogeo['t_10pct']
+            s_cap = tg / ocap['t_10pct']
+            s_ful = tg / tf
+            s_eta0 = tg / oeta0['t_10pct']
+            ex_tot = s_ful - 1.0
+            p_rrv = 100.0 * (s_rrv - 1.0) / ex_tot
+            p_rdf = 100.0 * (s_geo - s_rrv) / ex_tot
+            p_geo = 100.0 * (s_geo - 1.0) / ex_tot
+            p_cap = 100.0 * (s_cap - s_geo) / ex_tot
+            p_spk = 100.0 * (s_ful - s_cap) / ex_tot
+            p_eta_inc = 100.0 * (s_ful - s_geo) / ex_tot
+            p_eta0 = 100.0 * (s_eta0 - 1.0) / ex_tot
+            p_syn = 100.0 * ((s_ful - 1.0) - (s_geo - 1.0) - (s_eta0 - 1.0)) / ex_tot
+            p_ln_geo = 100.0 * math.log(s_geo) / math.log(s_ful)
+            p_ln_eta = 100.0 - p_ln_geo
+            p_sh_geo = 50.0 * ((s_geo - 1.0) + (s_ful - s_eta0)) / ex_tot
+            p_sh_eta = 100.0 - p_sh_geo
+            geom_excess_grid[(eps, d)] = p_geo
+            rrv_excess_list.append(p_rrv); rdf_excess_list.append(p_rdf)
+            geom_excess_list.append(p_geo); etainc_excess_list.append(p_eta_inc)
             s25 = og['t_n25'] / oful['t_n25'] if oful['t_n25'] > 0 else np.nan
             s40 = og['t_n40'] / oful['t_n40'] if oful['t_n40'] > 0 else np.nan
-            print(f"    d={d:.2f} | t_10%: RRV={tg/orrv['t_10pct']:.2f}x, Geom={tg/ogeo['t_10pct']:.2f}x, "
-                  f"CapEta={tg/ocap['t_10pct']:.2f}x, Full={tg/tf:.2f}x | t_n25={og['t_n25']:.0f}->{oful['t_n25']:.0f}s ({s25:.2f}x), "
-                  f"t_n40={og['t_n40']:.0f}->{oful['t_n40']:.0f}s ({s40:.2f}x)")
-            assert tg / orrv['t_10pct'] < 1.06
+            print(f"    d={d:.2f} | S: RRV={s_rrv:.3f}x, Geom={s_geo:.3f}x, CapEta={s_cap:.3f}x, Full={s_ful:.3f}x, Eta0={s_eta0:.3f}x")
+            print(f"           | Excess%(S-1): RRV={p_rrv:4.1f}%, RDF={p_rdf:4.1f}%, Geom={p_geo:4.1f}%, "
+                  f"EtaInc={p_eta_inc:4.1f}% (Cap={p_cap:4.1f}%+Spk={p_spk:4.1f}% | Eta0={p_eta0:4.1f}%+Syn={p_syn:4.1f}%)")
+            print(f"           | Log%={p_ln_geo:4.1f}/{p_ln_eta:4.1f} | Shapley%={p_sh_geo:4.1f}/{p_sh_eta:4.1f} | "
+                  f"t_n25={og['t_n25']:.0f}->{oful['t_n25']:.0f}s ({s25:.2f}x), t_n40={og['t_n40']:.0f}->{oful['t_n40']:.0f}s ({s40:.2f}x)")
+            assert s_rrv < 1.06
+            assert abs((p_rrv + p_rdf + p_cap + p_spk) - 100.0) < 1e-9
+            assert abs((p_geo + p_eta0 + p_syn) - 100.0) < 1e-9
+    # Verify exact Request 2 range & strict monotonicity in d (increasing) and eps (decreasing)
+    for eps in [30.0, 100.0, 400.0]:
+        assert geom_excess_grid[(eps, 0.03)] < geom_excess_grid[(eps, 0.10)] < geom_excess_grid[(eps, 0.25)]
+    for d in [0.03, 0.10, 0.25]:
+        assert geom_excess_grid[(400.0, d)] < geom_excess_grid[(100.0, d)] < geom_excess_grid[(30.0, d)]
+    assert 39.0 < min(geom_excess_list) < 40.0 and 88.5 < max(geom_excess_list) < 90.0
+    assert 1.0 < min(rrv_excess_list) and max(rrv_excess_list) < 2.5
+    print(f"  PASS: Geom share of (S-1) spans {min(geom_excess_list):.1f}%-{max(geom_excess_list):.1f}% "
+          f"(pure RDF {min(rdf_excess_list):.1f}%-{max(rdf_excess_list):.1f}%, RRV {min(rrv_excess_list):.1f}%-{max(rrv_excess_list):.1f}%, "
+          f"incremental eta_E {min(etainc_excess_list):.1f}%-{max(etainc_excess_list):.1f}%), monotonic in d & eps.")
 
     # -------------------------------------------------------------------------
     # CHECK 6: Analytical Initial-Rate Law (Theorem 1) & Two-Stage Closure (Prop 2)
@@ -948,13 +1094,26 @@ def main():
         dc_f = d_crit_th1(12.0, eps_c, 'full')
         print(f"  Theorem 1 d_crit^(0)(12 um, eps={eps_c:5.1f}): Geom={dc_g:.4f}, Full={dc_f:.4f} (ratio={dc_f/dc_g:.1f}x)")
     assert abs(d_crit_th1(12.0, 100.0, 'full') / d_crit_th1(12.0, 100.0, 'none') - 20.3) < 0.1
+    # Direct numerical d -> 0 asymptotic check of Theorem 1 in Stokes regime (r_bar = 8 um, eps = 100)
+    rb_as, d_as = 8.0e-6, 0.002
+    rg_as = np.linspace(rb_as * (1.0 - 6.0 * d_as), rb_as * (1.0 + 6.0 * d_as), 120)
+    nu_as = 1.0 / (d_as * d_as)
+    x_as = rg_as / (rb_as / nu_as)
+    pdf_as = np.exp((nu_as - 1.0) * np.log(x_as) - x_as - math.lgamma(nu_as)) / (rb_as / nu_as)
+    w_as = (rg_as**3) * pdf_as * (rg_as[1] - rg_as[0])
+    pi_as = float((w_as @ collection_kernel_matrix(rg_as, 100.0, 'hall_ayala_geom') @ w_as) /
+                  (w_as @ collection_kernel_matrix(rg_as, 0.0, 'hall_grav') @ w_as))
+    dc_as = d_crit_th1(8.0, 100.0, 'none')
+    rel_as = abs(d_as * pi_as - dc_as) / dc_as
+    print(f"  Theorem 1 d->0 check (r=8 um, eps=100, d=0.002, Geom): d*Pi_TG={d_as*pi_as:.5f} vs d_crit^(0)={dc_as:.5f} (rel={rel_as*100:.2f}%)")
+    assert rel_as < 0.025
 
     def th2_speedup(rb_um, d, eps, emode='full', etype='hall'):
         N0 = init_gamma_radius_dsd(r_m, x_kg, rb_um, d, 1.0e-3)
         w = x_kg * N0
         kt = ('pa_' if etype == 'pa' else 'hall_') + ('ayala_full' if emode == 'full' else 'ayala_geom')
         Kg = K_pg if etype == 'pa' else K_hg
-        Kt = collection_kernel_matrix(r_m, eps, kt)
+        Kt = get_sce(eps, kt).K
         pi_tg = float((w @ Kt @ w) / (w @ Kg @ w))
         r0 = max(2.0**(1.0 / 3.0) * rb_um, rb_um + 2.0)
         rg = np.linspace(r0, 100.0, 200) * 1e-6
@@ -1054,9 +1213,22 @@ def main():
     print("  PASS: Confirmed 0D box & rising-parcel models at PNAS 2024 updraft-mean eps do NOT yield 25-30 min advance.")
 
     # -------------------------------------------------------------------------
-    # CHECK 8: REQUEST 2 AUDIT - Source-Audited Cloud Benchmarks & Sensitivity Envelopes
+    # CHECK 8: Round-1 Req 2 & Round-2 Req 3 Audit - Benchmarks & Break-Even dd_eq
     # -------------------------------------------------------------------------
-    print("\n[CHECK 8] Request 2 Audit: Source-Audited Warm-Cloud Benchmarks & Sensitivity Ranges")
+    print("\n[CHECK 8] Source-Audited Benchmarks, Broadening Provenance & Break-Even Delta d_eq")
+
+    # 8.0 Verify observational Gamma dispersion conversions (Geoffroy 2010; Brenguier 2011)
+    def _d_from_k(k_val):
+        return float(brentq(lambda d_v: (1.0 + d_v**2) / (1.0 + 2.0 * d_v**2)**2 - k_val, 0.0, 2.0))
+
+    d_g10 = {qc: (14.5 * qc + 6.7)**(-0.5) for qc in (1.0, 0.4, 0.1)}
+    dd_scms = _d_from_k(0.83) - _d_from_k(0.90)
+    dd_rico = _d_from_k(0.748) - _d_from_k(0.858)
+    dd_dyc = _d_from_k(0.773) - _d_from_k(0.883)
+    print(f"  Obs dispersion basis: Geoffroy(2010) Eq.11 d(qc=1.0->0.4->0.1) = "
+          f"{d_g10[1.0]:.3f}->{d_g10[0.4]:.3f}->{d_g10[0.1]:.3f} (dd=+{d_g10[0.4]-d_g10[1.0]:.3f}/+{d_g10[0.1]-d_g10[1.0]:.3f}); "
+          f"Brenguier(2011) Gamma-k dd: SCMS=+{dd_scms:.3f}, SCMS-RICO=+{dd_rico:.3f}, DYCOMS-II=+{dd_dyc:.3f}")
+    assert 0.060 < d_g10[0.4] - d_g10[1.0] < 0.072 and 0.062 < dd_scms < 0.072 and 0.092 < dd_rico < 0.105
 
     # 8a. POST TO10 (Malinowski 2013 Fig. 10 + Jen-La Plante 2016 Tables 3-4)
     #     Nd_meas = 100-120 mg^-1 (115-138 cm^-3 at rho_a=1.15); d50->17 um (r~8.5), percentiles->d~0.14
@@ -1104,7 +1276,10 @@ def main():
         mm = dsd_moments(r_m, x_kg, N0)
         og = solve_sce(N0, 0.0, 'hall_grav')
         tg = og['t_10pct']
-        # Broadening +0.05 (at fixed r_bar, LWC; and if rmvr_nd set, also fixed d_MVD, N_d)
+        # Assumed Gamma broadening comparators (+0.01, +0.05, +0.10 at fixed r_bar, LWC; also fixed d_MVD, N_d)
+        tbr01 = solve_sce(init_gamma_radius_dsd(r_m, x_kg, rb, d0 + 0.01, lwc_g * 1e-3), 0.0, 'hall_grav')['t_10pct']
+        N_br01_mvd, _, _ = gamma_from_rmvr_nd(r_m, x_kg, mm['r_mvr'], d0 + 0.01, mm['Nd_cm3'])
+        tbr01_mvd = solve_sce(N_br01_mvd, 0.0, 'hall_grav')['t_10pct']
         N_br05 = init_gamma_radius_dsd(r_m, x_kg, rb, d0 + 0.05, lwc_g * 1e-3)
         tbr05 = solve_sce(N_br05, 0.0, 'hall_grav')['t_10pct']
         N_br10 = init_gamma_radius_dsd(r_m, x_kg, rb, d0 + 0.10, lwc_g * 1e-3)
@@ -1114,6 +1289,10 @@ def main():
             N_br05_mvd, _, _ = gamma_from_rmvr_nd(r_m, x_kg, rmvr_nd[0], d0 + 0.05, rmvr_nd[1])
             tbr05_mvd = solve_sce(N_br05_mvd, 0.0, 'hall_grav')['t_10pct']
             br_extra = f" [fixed-MVD: {tbr05_mvd/60:.1f}m ({tg/tbr05_mvd:.2f}x)]"
+        if "POST-TO10" in name:
+            assert 1.05 < tg / tbr01 < 1.07  # Reviewer check: ~1.06x for Delta d = +0.01
+        if "POST-TO13" in name:
+            assert 1.065 < tg / tbr01 < 1.085  # Reviewer check: ~1.08x for Delta d = +0.01
         N_pe3 = N0.copy(); N_pe3[k25] += 1.0e3
         N_pe2 = N0.copy(); N_pe2[k25] += 1.0e4
         tpe3 = solve_sce(N_pe3, 0.0, 'hall_grav')['t_10pct']
@@ -1125,7 +1304,8 @@ def main():
         spd_h, spd_pa = tg / th_epa, tpg / tpt
         assert abs(spd_h - spd_pa) / spd_h < 0.03, f"PA invariance failed on {name}: {spd_h} vs {spd_pa}"
         print(f"\n  {name} | Nd={mm['Nd_cm3']:.1f} cm^-3, LWC={mm['LWC_g']:.3f} g/m^3, r_bar={mm['r_bar']:.2f}, d={mm['d']:.3f}, r_MVR={mm['r_mvr']:.2f} um")
-        print(f"    Grav={tg/60:.1f}m (t_n25={og['t_n25']/60:.1f}m) | Br+0.05={tbr05/60:.1f}m ({tg/tbr05:.2f}x){br_extra} | Br+0.10={tbr10/60:.1f}m ({tg/tbr10:.2f}x)")
+        print(f"    Grav={tg/60:.1f}m (t_n25={og['t_n25']/60:.1f}m) | Br+0.01={tbr01/60:.1f}m ({tg/tbr01:.3f}x; fix-MVD {tg/tbr01_mvd:.3f}x) | "
+              f"Br+0.05={tbr05/60:.1f}m ({tg/tbr05:.2f}x){br_extra} | Br+0.10={tbr10/60:.1f}m ({tg/tbr10:.2f}x)")
         print(f"    PE25(1e-3/1e-2)={tpe3/60:.1f}m ({tg/tpe3:.2f}x) / {tpe2/60:.1f}m ({tg/tpe2:.2f}x) | PA(e={e_pa}): {tpg/60:.1f}->{tpt/60:.1f}m ({spd_pa:.2f}x vs Hall {spd_h:.2f}x)")
         parts = []
         n25_parts = []
@@ -1139,6 +1319,124 @@ def main():
         if n25_parts:
             print("    t_n25: " + " | ".join(n25_parts))
 
+    # 8.1 Right-tail truncation broadening diagnostic on CARRIBA-24 (enforcing r <= 23 um & exact LWC on broadened DSDs)
+    tg_tr = solve_sce(N_c24_tr, 0.0, 'hall_grav')['t_10pct']
+    tr_parts, s_rbar_tr, s_mvd_tr = [], [], []
+    for dd_t in [0.01, 0.05, 0.10, 0.20, 0.30]:
+        Nf_t = init_gamma_radius_dsd(r_m, x_kg, rb_c24, 0.16 + dd_t, lwc_c24 * 1e-3, r_max_um=23.0)
+        Nm_t, _, _ = gamma_from_rmvr_nd(r_m, x_kg, 13.5, 0.16 + dd_t, 80.0, r_max_um=23.0)
+        mf_t, mm_t = dsd_moments(r_m, x_kg, Nf_t), dsd_moments(r_m, x_kg, Nm_t)
+        # Verify exact LWC preservation on both truncated protocols and exact (r_MVR, N_d) on true fixed-MVD
+        assert abs(mf_t['LWC_g'] - lwc_c24) / lwc_c24 < 1e-4
+        assert abs(mm_t['LWC_g'] - lwc_c24) / lwc_c24 < 1e-4
+        assert abs(mm_t['Nd_cm3'] - 80.0) < 0.05 and abs(mm_t['r_mvr'] - 13.5) < 0.01
+        tf_t = solve_sce(Nf_t, 0.0, 'hall_grav')['t_10pct']
+        tm_t = solve_sce(Nm_t, 0.0, 'hall_grav')['t_10pct']
+        sr_t, sm_t = tg_tr / tf_t, tg_tr / tm_t
+        s_rbar_tr.append(sr_t); s_mvd_tr.append(sm_t)
+        tr_parts.append(f"+{dd_t:.2f}: {sr_t:.3f}x (MVD {sm_t:.3f}x)")
+        if dd_t == 0.05:
+            assert 1.24 < sr_t < 1.30 and 1.20 < sm_t < 1.25
+        if dd_t == 0.10:
+            assert 1.40 < sr_t < 1.48 and 1.35 < sm_t < 1.41
+        if dd_t == 0.30:
+            assert sr_t < 1.68 and sm_t < 1.65  # Hard-capped right tail saturates strictly below eps=150 (1.82x)!
+    assert all(s_rbar_tr[i] < s_rbar_tr[i + 1] for i in range(len(s_rbar_tr) - 1))
+    assert all(s_mvd_tr[i] < s_mvd_tr[i + 1] for i in range(len(s_mvd_tr) - 1))
+    print("\n  CARRIBA-24 right-tail truncation broadening (enforcing r<=23 um, exact LWC): " + " | ".join(tr_parts))
+
+    # 8.2 Exact ODE-verified break-even Gamma broadening Delta d_eq (Round-2 Request 3)
+    print("\n  [8.2] Exact ODE-Verified Break-Even Broadening Delta d_eq (Fixed (r_bar, LWC) & Fixed (d_MVD, N_d)):")
+
+    def solve_breakeven_suite(N_base, rb, d0, lwc_g, eps_list, t_max=50000.0):
+        mm = dsd_moments(r_m, x_kg, N_base)
+        tg = solve_sce(N_base, 0.0, 'hall_grav', t_max=t_max)['t_10pct']
+        # Collect turbulent targets (Full and Geom)
+        t_targets = {}
+        for eps in eps_list:
+            t_f = solve_sce(N_base, eps, 'hall_ayala_full', t_max=t_max)['t_10pct']
+            t_g = solve_sce(N_base, eps, 'hall_ayala_geom', t_max=t_max)['t_10pct']
+            t_targets[eps] = (t_f, t_g)
+        t_min_need = min(min(v) for v in t_targets.values())
+        dd_cand = [0.0, 0.005, 0.01, 0.02, 0.04, 0.07, 0.10, 0.14, 0.19, 0.25, 0.32]
+
+        def eval_mode(mode):
+            def t_of_dd(dd):
+                if dd <= 0.0:
+                    return tg
+                if mode == 'fix_rbar':
+                    Nd = init_gamma_radius_dsd(r_m, x_kg, rb, d0 + dd, lwc_g * 1e-3)
+                else:
+                    Nd = gamma_from_rmvr_nd(r_m, x_kg, mm['r_mvr'], d0 + dd, mm['Nd_cm3'])[0]
+                return solve_sce(Nd, 0.0, 'hall_grav', t_max=t_max)['t_10pct']
+
+            dd_pts, t_pts = [0.0], [tg]
+            for dd in dd_cand[1:]:
+                tv = t_of_dd(dd)
+                if np.isnan(tv) or tv >= t_pts[-1]:
+                    break
+                dd_pts.append(dd)
+                t_pts.append(tv)
+                if tv < 0.92 * t_min_need or tv <= 0.0:
+                    break
+            pchip_inv = PchipInterpolator(np.array(t_pts[::-1]), np.array(dd_pts[::-1]))
+            out = {}
+            for eps in eps_list:
+                res_pair = []
+                for tgt in t_targets[eps]:
+                    dd_est = float(pchip_inv(tgt))
+                    t_chk = t_of_dd(dd_est)
+                    if abs(t_chk - tgt) / tgt > 5e-4:
+                        # Tight-bracket Brent polish using nearest bracketing points
+                        lo, hi = dd_est, dd_est
+                        if t_chk > tgt:
+                            hi = min(dd_est + 0.004, dd_pts[-1])
+                            while t_of_dd(hi) > tgt and hi < dd_pts[-1]:
+                                hi = min(hi + 0.008, dd_pts[-1])
+                        else:
+                            lo = max(dd_est - 0.004, 0.0)
+                            while t_of_dd(lo) < tgt and lo > 0.0:
+                                lo = max(lo - 0.008, 0.0)
+                        dd_est = float(brentq(lambda x: t_of_dd(x) - tgt, lo, hi, xtol=1e-5, rtol=1e-4))
+                        t_chk = t_of_dd(dd_est)
+                    assert abs(t_chk - tgt) / tgt < 2e-3, f"dd_eq verify failed: {t_chk} vs {tgt}"
+                    res_pair.append(dd_est)
+                out[eps] = tuple(res_pair)
+            return out
+
+        return tg, t_targets, eval_mode('fix_rbar'), eval_mode('fix_mvd')
+
+    N_nar_core = init_gamma_radius_dsd(r_m, x_kg, 12.0, 0.03, 1.0e-3)
+    N_cbase = init_gamma_radius_dsd(r_m, x_kg, 10.0, 0.05, 1.0e-3)
+    eps95_c24 = 30.0 * math.exp(1.40 * 1.6449 - 0.5 * 1.40**2)  # 112.6 cm^2/s^3
+    dd_eq_cases = [
+        ("POST TO10 (8.5, d=0.14)",        N_to10,    8.5,      0.14, 0.36,       [3.6, 5.8, 17.0, 30.0]),
+        ("POST TO13 (12.5, d=0.22)",       N_to13,   12.5,      0.22, 0.40,       [5.6, 8.5, 13.0, 30.0]),
+        ("CARRIBA-24 (Table2, d=0.16)",    N_c24,    rb_c24,    0.16, lwc_c24,    [30.0, 100.0, eps95_c24, 150.0]),
+        ("CARRIBA-24 (Narrow, d=0.12)",    N_c24_nar,rb_c24_nar,0.12, lwc_c24,    [30.0, 100.0, 150.0]),
+        ("CARRIBA-24 (reff~12, d=0.16)",   N_c24_reff,rb_c24_reff,0.16,lwc_c24_reff,[30.0, 100.0, 150.0]),
+        ("CARRIBA-22 (Table2 post, 0.22)", N_c22_t2, rb_c22_t2, 0.22, lwc_c22_t2, [20.0, 100.0]),
+        ("CARRIBA-22 (Pre-driz, d=0.22)",  N_c22_pre,15.0,      0.22, 0.80,       [20.0, 100.0]),
+        ("CAMP2Ex mid (13, d=0.12, ASSM)", N_camp,   13.0,      0.12, 2.00,       [6.1, 23.0, 30.0, 100.0, 200.0, 400.0]),
+        ("Narrow core (12, d=0.03, ASSM)", N_nar_core,12.0,     0.03, 1.00,       [6.1, 23.0, 30.0, 100.0, 200.0, 400.0]),
+        ("Cloud-base (10, d=0.05, ASSM)",  N_cbase,  10.0,      0.05, 1.00,       [6.1, 23.0, 30.0, 100.0, 200.0, 400.0]),
+    ]
+    for lbl, N_b, rb, d0, lwc_g, elist in dd_eq_cases:
+        tg_b, tt_map, d_rb, d_mv = solve_breakeven_suite(N_b, rb, d0, lwc_g, elist)
+        print(f"    -- {lbl} (Grav={tg_b/60:.2f}m) --")
+        for eps in elist:
+            tf_e, tg_e = tt_map[eps]
+            rf_f, rf_g = d_rb[eps]
+            mv_f, mv_g = d_mv[eps]
+            print(f"      eps={eps:5.1f} | S={tg_b/tf_e:.3f}x (Geom {tg_b/tg_e:.3f}x) | "
+                  f"dd_eq[r_bar]={rf_f:.4f} (Geom {rf_g:.4f}) | dd_eq[MVD,Nd]={mv_f:.4f} (Geom {mv_g:.4f})")
+            if "POST TO10" in lbl and abs(eps - 3.6) < 0.1:
+                assert 0.004 < rf_f < 0.006 and 0.0045 < mv_f < 0.0065
+            if "POST TO13" in lbl and abs(eps - 8.5) < 0.1:
+                assert 0.008 < rf_f < 0.010 and 0.0095 < mv_f < 0.0115
+            if "CARRIBA-24 (Table2" in lbl and abs(eps - 30.0) < 0.1:
+                assert 0.022 < rf_f < 0.026 and 0.026 < mv_f < 0.030
+
     # Check LWC speedup invariance & Re_lambda sensitivity on POST TO10/TO13 (Jen-La Plante Table 2 TKE)
     tg_pvm = solve_sce(N_to10_pvm, 0.0)['t_10pct']
     t36_pvm = solve_sce(N_to10_pvm, 3.6)['t_10pct']
@@ -1149,7 +1447,7 @@ def main():
           f"Table-2 TKE Re_lam=3840 -> {tg_to10/t36_rl3840:.4f}x")
     assert abs(tg_pvm / t36_pvm - tg_to10 / t36_std) < 1e-4
     assert abs(tg_to10 / t36_rl3840 - tg_to10 / t36_std) < 0.015
-    print("  PASS: All source-audited cloud benchmarks, CARRIBA consistency, tail-truncation & PA invariance (<3%) verified.")
+    print("  PASS: All benchmarks, broadening comparators, exact break-even dd_eq & PA invariance (<3%) verified.")
 
     # -------------------------------------------------------------------------
     # CHECK 9: Dominance Boundaries, Intermittency, GCCN Lag & 1-to-1 MC

@@ -1,12 +1,23 @@
-============================================================================================
-PC-001173 VERIFICATION SUITE (REVISED) — CRYOGENIAN SNOWBALL CO2 DEGLACIATION THRESHOLDS
-============================================================================================
+================================================================================================
+PC-001173 VERIFICATION SUITE (ROUND 2) — CRYOGENIAN SNOWBALL CO2 DEGLACIATION THRESHOLDS
+================================================================================================
 
---- SECTION 1: EXACT STOICHIOMETRY & SOLAR LUMINOSITY ---
-Solar (Gough 1981, S0=1361): Sturtian 661 Ma = 1287.02 W/m2, Marinoan 635 Ma = 1289.78 W/m2 (dS = +2.76 W/m2)
+--- SECTION 1: EXACT STOICHIOMETRY, SOLAR LUMINOSITY & SEA-GLACIER DUST-BELT FORCING ---
+Solar (Gough 1981, S0=1361): Sturtian 661 Ma = 1287.02 W/m2 (S/4=321.76), Marinoan 635 Ma = 1289.78 W/m2 (S/4=322.45, dS = +2.76 W/m2)
 Column molar capacity: N_CO2 = 1.1818e+20 mol/bar vs trace N_air = 1.7954e+20 mol/bar (ratio = 1.5192x)
 Hu (2011) x=0.1/0.2/0.4 (1 bar air): dP = 0.1688 / 0.3798 / 1.0128 bar (Ps = 1.169 / 1.380 / 2.013 bar)
 At x=0.20: hydrostatic dP = 0.3798 bar vs Dalton p_CO2 = 0.2760 bar (27.3% gap); round-trip err = 0.00e+00
+
+Sea-glacier dust-belt forcing derivation (measured from snow-covered alpha_p=0.64, NOT uniform alpha_s=0.60):
+  Tasistro-Hart et al. (2025) 20 deg belt (|phi|<=10 deg, f_area=0.1736, f_sol=0.2111):
+    Delta alpha_p = 0.64 -> 0.59 (-0.0500) => dF_Ma = 16.12 W/m2 (St = 16.09 W/m2)
+    Two-stream check (|phi|<=10 deg): implied tau_TOA = 0.790 (d_as=0.30) / 0.718 (d_as=0.33, Hoffman Fig. 13A)
+    Width cross-check (if |phi|<=20 deg, f_area=0.3420, f_sol=0.4101): tau_TOA = 0.369-0.406 (unphysically opaque -> confirms +/-10 deg)
+  Hoffman et al. (2017) Fig. 18A Cryogenian oceanic sublimation area (~6e7 km^2 = 0.12 global):
+    Ocean-fraction scaling in +/-10 deg belt (0.12/sin10=0.6911): Delta alpha_p = 0.0346 => dF_Ma = 11.14 W/m2 (St = 11.12 W/m2)
+    Geometric sensitivity: exact 6e7 km^2 (0.1176) = 10.92 W/m2; 0.12 in +/-15 deg = 11.08 W/m2; exact cap |phi|<=6.89 deg (f_sol=0.1462, ratio=0.6927) = 11.17 W/m2
+  Adopted sourced sea-glacier belt range on snow-retained baseline: [11.14, 16.12] W/m2 (Marinoan; upper-envelope vs 0.50->0.30 bare-ice 6.75-9.77 W/m2)
+  Brighter clean meteoric-ice cooling offset (0.63 vs 0.50 over 20 deg belt, tau=0.75): -6.64 W/m2
 
 --- SECTION 2: SMART LBL VERIFICATION, HU (2011) CALIBRATION & STRUCTURAL LAMBDA ---
 BG14 all-sky tropopause Net at a=1e-2 (0.5 / 1.0 / 2.0 bar N2): 15.67 / 26.94 / 34.45 W/m2 (paper: 15 / 26 / 35)
@@ -16,12 +27,11 @@ Rayleigh shift for P_bg 1.0->0.5 bar (ref CO2): dark ocean = +8.52 W/m2 vs brigh
 Uncompensated Cryogenian P_bg 1.0->0.8 bar TOA penalty (270 K): -3.45 W/m2 (@0.10b), -2.93 W/m2 (@0.38b)
 BG14 Fig. 3 exact vector CIA (289 K): @100mbar fixed-Ps = 0.68 W/m2; @0.380 bar = 2.82 W/m2 (2.30 W/m2 at 270 K)
 Hu (2011) PB diagnostic (CIA-free): CAM3 dF_PB=6.37 W/m2 -> Lam_PB=1.14 vs Kasting RCM Lam_RCM=0.81 W m^-2 K^-1 (1.40x stiffer)
-Hu (2011) 0.380 bar CALIBRATION (assumes +5.6 K CIA): Lam_cal_Hu = 1.468 W m^-2 K^-1 (legacy CIA=1.7: 1.524)
+Hu (2011) 0.380 bar CALIBRATION (assumes +5.6 K CIA): Lam_cal_Hu = 1.468 W m^-2 K^-1
 Non-circular CIA-free CAM3 spans: Fig. 1b (0.0128->0.10, +11.9 K) = 1.725; Fig. 7b (0.0197->0.380, +20.0 K, no CIA) = 1.981 W m^-2 K^-1
 Hoffman Fig. 8A cold-to-warm fixed-Ps spans (0.1->100 mbar, uni alpha=0.60): CAM=2.68, LMDz=2.74, GENESIS=3.02 W m^-2 K^-1
 Hu CAM3 (1 bar N2, 271.35 K) across structural Lam [1.14, 1.47, 1.72, 1.98, 2.00]: 0.302 / 0.380 / 0.445 / 0.524 / 0.531 bar (with k_cia in [0.5, 2.0]: 0.280 to 0.572 bar)
-Reviewer #1 legacy 261 K diagnostic (Lam 1.14->2.00, Marinoan 0.8b): 0.296 to 0.476 bar (reviewer: ~0.30 to 0.48 bar)
-Yan (2025) Pt 2 dust ratio check: @0.05b (+11/+15 W/m2) = 3.31x / 5.66x (no ice sheets ~4-7x); @0.38b (+11/+15 W/m2) = 1.70x / 2.11x (with ice sheets ~1.5-2.0x)
+Yan (2025) Pt 2 dust ratio check ([9.4, 12.5] W/m2 = 10+/-1 surf + 0.4-1.5 atm): @0.02b = 3.69x-6.12x (no ice sheets ~4-7x); @0.38b = 1.56x-1.84x (with ice sheets ~1.5-2.0x)
 
 Harmonized GCM Anchor Table (Pixel-Digitized Hoffman 2017 Fig. 8A + Hu 2011 CAM3, Consistent TOA):
   GCM (Surface Setup)        | Teq100 | C1(1.0b)@1.47 | C1_Ma [1.14, 1.47, 2.00] | C1_Ma@2.67 | C3_Ma [1.14, 1.47, 2.00]
@@ -33,35 +43,49 @@ Harmonized GCM Anchor Table (Pixel-Digitized Hoffman 2017 Fig. 8A + Hu 2011 CAM3
   Hoff17_SP-CAM (uni 0.60)   | 267.6K |         0.194 | [0.214, 0.239, 0.278] |      0.337 | [0.130, 0.126, 0.120]
   Hoff17_FOAM* (uni 0.60)    | 255.8K |         0.444 | [0.401, 0.509, 0.745] |      1.203 | [0.269, 0.315, 0.403]
 
---- SECTION 3: CONDITIONAL 4-GCM MONTE CARLO REGIME BOUNDS (N=2000, PAIRED St vs Ma) ---
-  4 stable non-FOAM Hoffman (2017) Fig. 8A models (LMDz, CAM, GENESIS, SP-CAM): Teq ~ U(263.4, 267.6) K
-  Primary = Structural Lam ~ U(1.14, 2.00) W m^-2 K^-1 + k_CIA ~ U(0.5, 2.0)
-  Calib   = Calibration-conditional Lam ~ U(1.35, 1.75), k_CIA = 1.0
-  Regime              |   Ma dP Str [5,50,95] | Ma pDal Str [5,50,95] |   St dP Str [5,50,95] |  St/Ma | dexStr dexCal
-  R1a_Snow_C1         | 0.493 [0.369,0.721] | 0.364 [0.264,0.554] | 0.497 [0.373,0.729] | 1.010x |   0.29   0.18
-  R1a_Snow_C3         | 0.297 [0.241,0.397] | 0.210 [0.168,0.288] | 0.300 [0.244,0.401] | 1.011x |   0.22   0.16
-  R1b_BareIce_C1      | 0.273 [0.223,0.359] | 0.191 [0.154,0.258] | 0.276 [0.226,0.364] | 1.011x |   0.21   0.15
-  R1c_BareIce_C3      | 0.149 [0.120,0.181] | 0.100 [0.080,0.124] | 0.151 [0.122,0.183] | 1.015x |   0.18   0.18
-  R1d_BareIce_C3Orb   | 0.113 [0.089,0.144] | 0.075 [0.059,0.097] | 0.115 [0.091,0.146] | 1.016x |   0.21   0.20
-  R2a_Snow+Yan25_C1   | 0.314 [0.223,0.460] | 0.223 [0.154,0.338] | 0.318 [0.226,0.464] | 1.011x |   0.31   0.20
-  R2b_Snow+Yan25_C3   | 0.173 [0.130,0.242] | 0.118 [0.088,0.168] | 0.176 [0.133,0.245] | 1.013x |   0.27   0.20
-  R2a_Bare+Yan25_C1   | 0.157 [0.117,0.214] | 0.107 [0.078,0.148] | 0.159 [0.119,0.217] | 1.013x |   0.26   0.21
-  R2b_Bare+Yan25_C3   | 0.069 [0.050,0.093] | 0.045 [0.033,0.062] | 0.070 [0.051,0.095] | 1.018x |   0.27   0.27
-  R2c_Bare+Yan25_Orb  | 0.048 [0.031,0.071] | 0.031 [0.020,0.047] | 0.049 [0.032,0.072] | 1.022x |   0.36   0.36
-  R3a_Mudball_C1      | 0.080 [0.046,0.133] | 0.053 [0.030,0.090] | 0.081 [0.047,0.135] | 1.018x |   0.46   0.41
-  R3b_Mudball_C3      | 0.026 [0.012,0.049] | 0.017 [0.008,0.032] | 0.027 [0.012,0.050] | 1.027x |   0.61   0.61
-  Implied clean/Yan25-dust median ratio: snow-covered = 1.57x, bare-ice = 1.74x (Yan 2025 w/ ice sheets: 1.5-2.0x)
+--- SECTION 3: CONDITIONAL 4-GCM MONTE CARLO REGIME BOUNDS (N=4000, PAIRED St vs Ma) ---
+  Primary snow-retained baseline: Hu (2011) CAM3 256.5 K + 4-GCM Hoffman cloud spread [-2.0,+2.2] K -> U(254.5, 258.7) K
+  Hypothetical globally snow-free baseline: Hoffman (2017) Fig. 8A uniform alpha=0.60 -> U(263.4, 267.6) K
+  Structural: Lam ~ U(1.14, 2.00) W m^-2 K^-1, k_CIA ~ U(0.5, 2.0) | Calib: Lam ~ U(1.35, 1.75), k_CIA = 1.0
 
-Unconditioned Hard-Snowball Physical Spread (Marinoan, dF in [-20,+26], C1/C3, structural Lam+CIA):
-  Continuous 5-50-95%: 0.184 [0.030, 0.522] bar (1.24 dex, 17.4x)
-  Full regime envelope (R3b p5 to R1a_Snow p95): [0.012, 0.721] bar (1.78 dex, 60.8x)
+  [Part A: Primary Snow-Retained Hard-Snowball Routes (Hu CAM3 + 4-GCM Cloud Spread)]
+  Regime                |   Ma dP Str [5,50,95] | Ma pDal Str [5,50,95] |   St dP Str [5,50,95] |  St/Ma | dexStr dexCal
+  R1a-C1_Snow           | 0.498 [0.365,0.697] | 0.369 [0.262,0.534] | 0.503 [0.369,0.704] | 1.010x |   0.28   0.18
+  R1a-C3_Snow+MP        | 0.299 [0.239,0.389] | 0.212 [0.166,0.281] | 0.302 [0.242,0.392] | 1.011x |   0.21   0.16
+  R2a_Snow+Yan25_C1     | 0.318 [0.220,0.448] | 0.225 [0.152,0.328] | 0.321 [0.223,0.452] | 1.011x |   0.31   0.20
+  R2b_Snow+Yan25_C3     | 0.175 [0.130,0.237] | 0.119 [0.087,0.165] | 0.177 [0.132,0.240] | 1.013x |   0.26   0.20
+  R2c_Snow+Yan25_Orb    | 0.138 [0.098,0.191] | 0.093 [0.065,0.131] | 0.140 [0.100,0.194] | 1.015x |   0.29   0.23
+  R3a_Snow+Belt_C1      | 0.281 [0.189,0.408] | 0.198 [0.129,0.297] | 0.285 [0.192,0.413] | 1.013x |   0.33   0.22
+  R3b_Snow+Belt_C3      | 0.152 [0.106,0.210] | 0.103 [0.071,0.145] | 0.154 [0.108,0.212] | 1.016x |   0.30   0.24
+  R3c_Snow+Belt_Orb     | 0.115 [0.078,0.170] | 0.077 [0.052,0.116] | 0.117 [0.080,0.172] | 1.018x |   0.34   0.28
+  R3a_TH25_16.1_C1      | 0.252 [0.171,0.361] | 0.176 [0.116,0.259] | 0.255 [0.173,0.366] | 1.013x |   0.33   0.21
+  R3b_TH25_16.1_C3      | 0.129 [0.093,0.179] | 0.087 [0.062,0.122] | 0.131 [0.095,0.182] | 1.018x |   0.29   0.22
+  R3c_TH25_16.1_Orb     | 0.098 [0.067,0.143] | 0.065 [0.044,0.097] | 0.100 [0.068,0.146] | 1.019x |   0.33   0.25
 
-Global Sobol Total-Effect Indices on log10(dP_CO2*) (Marinoan, N=1500, structural Lam+CIA):
-  Surface albedo/dust forcing [-20,+26 W/m2]: S_T = 0.775
-  Melt-pond trigger criterion (C1 vs C3):     S_T = 0.191
-  4-GCM non-FOAM cloud spread (263.4-267.6K): S_T = 0.019
-  Cryogenian P_bg + O3 deficit:               S_T = 0.004
-  Structural RT/feedback (Lam, CIA, f_cold):  S_T = 0.012
+  [Part B: Hypothetical Globally Snow-Free Sensitivity Cases (Uniform alpha=0.60)]
+  Regime                |   Ma dP Str [5,50,95] | Ma pDal Str [5,50,95] |   St dP Str [5,50,95] |  St/Ma | dexStr dexCal
+  H1b_HypBare_C1        | 0.274 [0.221,0.351] | 0.193 [0.152,0.252] | 0.277 [0.223,0.355] | 1.011x |   0.20   0.16
+  H1c_HypBare_C3        | 0.148 [0.119,0.180] | 0.100 [0.080,0.123] | 0.151 [0.121,0.183] | 1.015x |   0.18   0.18
+  H1d_HypBare_C3Orb     | 0.113 [0.089,0.145] | 0.075 [0.059,0.098] | 0.115 [0.091,0.147] | 1.016x |   0.21   0.21
+  H2a_HypBare+Yan_C1    | 0.158 [0.117,0.210] | 0.107 [0.078,0.145] | 0.160 [0.119,0.213] | 1.013x |   0.26   0.20
+  H2b_HypBare+Yan_C3    | 0.069 [0.050,0.093] | 0.045 [0.032,0.062] | 0.070 [0.051,0.095] | 1.018x |   0.28   0.27
+  H2c_HypBare+Yan_Orb   | 0.048 [0.033,0.069] | 0.032 [0.021,0.046] | 0.049 [0.033,0.070] | 1.022x |   0.33   0.32
+
+  Implied clean/Yan25-dust median ratio: snow-retained = 1.57x (Yan 2025 w/ ice sheets: 1.5-2.0x); hyp. bare = 1.73x
+
+Unconditioned Primary Snow-Retained Physical Spread (Marinoan, structural Lam+CIA):
+  Continuous surface+orbit [-6.6, +21.1 W/m2], C1/C3: 0.283 [0.108, 0.616] bar (0.76 dex, 5.7x)
+  Continuous dust-only [0.0, +16.1 W/m2], C1/C3:      0.271 [0.135, 0.517] bar (0.58 dex, 3.8x)
+  Primary snow-retained regime envelope (R3c p5 to R1a-C1 p95): [0.078, 0.697] bar (0.95 dex, 8.9x)
+  Primary snow-retained without orbit (R3b p5 to R1a-C1 p95):   [0.106, 0.697] bar (0.82 dex, 6.6x)
+  Hypothetical snow-free lower end (H2c-bare p5 to R1a-C1 p95): [0.033, 0.697] bar (1.33 dex, 21.4x)
+
+Global Sobol Total-Effect Indices on log10(dP_CO2*) (Snow-Retained Marinoan, N=4000, structural Lam+CIA):
+  Surface albedo/dust/orbit [-6.6,+21.1 W/m2]: S_T = 0.561
+  Melt-pond trigger criterion (C1 vs C3):      S_T = 0.318
+  Structural RT/feedback (Lam, CIA, f_cold):   S_T = 0.105
+  4-GCM non-FOAM cloud spread (254.5-258.7K):  S_T = 0.034
+  Cryogenian P_bg + O3 deficit:                S_T = 0.006
 
 --- SECTION 4: COUPLED 2-BOX OCEAN-ATMOSPHERE-SEAFLOOR CARBON-CYCLE ODE ---
 Thomas & Catling (2024) 10 Myr trace check (V=6.6..8.5 Tmol/yr): pCO2 = 0.192..0.262 bar (lit: 0.13-0.35), pH=6.28..6.17, ALK=18.4..19.5 mmol eq kg^-1
@@ -78,12 +102,12 @@ Marinoan 4.0 Myr deterministic benchmarks (exact stoichiometry, P_bg=0.80 bar):
   V=10.5, W=0.45 (1x KT17)     -> dP=0.2054 bar, pDal=0.1416 bar, pH=6.12, ALK=9.3 mmol eq kg^-1
   V=15.0, W=0.00 (extreme)     -> dP=0.3490 bar, pDal=0.2504 bar, pH=5.36, ALK=2.9 mmol eq kg^-1
 
-Marinoan 4.0 +/- 0.5 Myr Carbon-Cycle MC Ensembles (N=300):
-  Core V=[6.5,10.5], modern W_sea      | dP=[0.074, 0.129, 0.194] (max 0.241) | pDal=[0.049, 0.086, 0.133] | med pH=6.46, ALK=13.1
-  Core V=[6.5,10.5], W_sea 1-5x        | dP=[0.035, 0.082, 0.161] (max 0.219) | pDal=[0.023, 0.054, 0.109] | med pH=6.89, ALK=19.1
-  Zero-weathering cap (V=[6.5,10.5])   | dP=[0.152, 0.200, 0.255] (max 0.281) | pDal=[0.103, 0.137, 0.178] | med pH=5.61, ALK=2.8
-  Wide V=[5,15], W_sea 0-10x           | dP=[0.011, 0.070, 0.232] (max 0.341) | pDal=[0.007, 0.046, 0.162] | med pH=7.03, ALK=19.5
-  Isolated atm (75% subaerial, no oc)  | dP=[0.163, 0.212, 0.272] (max 0.294) | pDal=[0.110, 0.146, 0.191]
+Marinoan 4.0 +/- 0.5 Myr Carbon-Cycle MC Ensembles (N=500):
+  Core V=[6.5,10.5], modern W_sea      | dP=[0.073, 0.127, 0.194] (max 0.221) | pDal=[0.048, 0.085, 0.133] | med pH=6.48, ALK=13.6
+  Core V=[6.5,10.5], W_sea 1-5x        | dP=[0.033, 0.084, 0.172] (max 0.240) | pDal=[0.021, 0.055, 0.117] | med pH=6.86, ALK=18.7
+  Zero-weathering cap (V=[6.5,10.5])   | dP=[0.156, 0.200, 0.251] (max 0.280) | pDal=[0.106, 0.138, 0.176] | med pH=5.62, ALK=2.8
+  Wide V=[5,15], W_sea 0-10x           | dP=[0.013, 0.065, 0.235] (max 0.339) | pDal=[0.008, 0.042, 0.163] | med pH=7.05, ALK=19.4
+  Isolated atm (75% subaerial, no oc)  | dP=[0.166, 0.214, 0.276] (max 0.295) | pDal=[0.113, 0.147, 0.194]
 
 Sturtian Tripartite Carbon-Cycle Checks (56 Myr vs Minsky 2026 cycles):
   H1a: 56Myr V=8.5, W=0.45 (1x KT17)       -> dP=1.994 bar, pDal=1.716 bar, pH=6.09, ALK=105.4 mmol eq kg^-1
@@ -99,7 +123,7 @@ Sturtian Tripartite Carbon-Cycle Checks (56 Myr vs Minsky 2026 cycles):
 --- SECTION 5: EXACT DELTA-17O PHOTOCHEMICAL LOWER-BOUND THEOREM & INVERSION ---
 Modern check: d17O_O2 = -0.3334 per mil (lit: -0.34); Graham (2019) Fig. 11 (rho=1): -26.073 per mil
 Exact analytical constant K_d17 = Phi_inf*gT*tau_mod/pO2_mod: 1059.1 (gT=0.0026) / 1222.0 (gT=0.0030) per mil bar^-1
-Strict pO2-independent inequality check across 10,000 draws: violations = 0 (max ratio exact/bound = 0.99959 < 1)
+Strict pO2-independent inequality check across 10,000 draws: violations = 0 (max ratio exact/bound = 0.99958 < 1)
 
 Marinoan Delta-17O Lower Bounds (Bao et al. 2024 global barites -1.3‰ & Svalbard -1.6‰):
   Global barite -1.3‰ (Bao 2024)  f_O2=0.25 f_prod=0.50 -> closed-form > 0.0021 bar | exact(0.1/0.2 PAL): 0.0035 / 0.0030 bar
@@ -112,54 +136,71 @@ Marinoan Delta-17O Lower Bounds (Bao et al. 2024 global barites -1.3‰ & Svalba
   Svalbard -1.6‰ (Hoffman 2017)   f_O2=0.10 f_prod=0.50 -> closed-form > 0.0065 bar | exact(0.1/0.2 PAL): IMPOSS(pk=11.6) / 0.0220 bar
 
 --- SECTION 6: JOINT MARINOAN (4 MYR) FEASIBILITY & PRIOR SENSITIVITY ---
-Route Feasibility Table (Structural Lam in [1.14, 2.00], k_CIA in [0.5, 2.0]):
-  Route               | P(CoreW1x) P(Enh1-5x)  P(Wide) P(IsoAtm) | P(Core+d17) P(Core+Bor)
-  R1a_Snow_C1         |       0.0%       0.0%     0.0%      0.0% |        0.0%        0.0%
-  R1a_Snow_C3         |       0.0%       0.0%     1.0%      4.7% |        0.0%        0.0%
-  R1b_BareIce_C1      |       0.1%       0.0%     2.0%     10.5% |        0.1%        0.0%
-  R1c_BareIce_C3      |      33.4%      10.1%    20.4%     95.6% |       33.4%       14.0%
-  R1d_BareIce_C3Orb   |      64.8%      26.6%    29.7%     99.9% |       64.8%       58.8%
-  R2a_Snow+Yan25_C1   |       0.1%       0.0%     1.3%      6.9% |        0.1%        0.0%
-  R2b_Snow+Yan25_C3   |      17.3%       4.9%    14.6%     76.7% |       17.3%        3.5%
-  R2a_Bare+Yan25_C1   |      27.3%       8.4%    18.2%     87.7% |       27.3%       11.4%
-  R2b_Bare+Yan25_C3   |      94.8%      62.5%    50.6%    100.0% |       94.8%       94.8%
-  R2c_Bare+Yan25_Orb  |      99.2%      82.0%    64.6%    100.0% |       99.2%       99.2%
-  R3a_Mudball_C1      |      85.2%      51.5%    44.3%     99.9% |       85.2%       83.6%
-  R3b_Mudball_C3      |     100.0%      95.7%    81.5%    100.0% |       99.5%       99.5%
 
-Prior-Dependent Joint Marinoan Terminal CO2 Posterior Sensitivity (4-GCM Hoffman 263.4-267.6 K):
-  StrLam+kCIA | U(0, 15) C1/C3 | Core+d17        | acc=45.4% (n=2723) | dP=0.089 [0.046, 0.159] (dex=0.53) | pDal=0.059 [0.030, 0.108]
-  StrLam+kCIA | U(0, 26) C1/C3 | Core+d17        | acc=64.2% (n=3852) | dP=0.066 [0.017, 0.142] (dex=0.93) | pDal=0.043 [0.011, 0.096]
-  StrLam+kCIA | U(0, 40) C1/C3 | Core+d17        | acc=63.5% (n=3808) | dP=0.044 [0.011, 0.131] (dex=1.09) | pDal=0.028 [0.007, 0.088]
-  CalLam+k=1  | U(0, 26) C1/C3 | Core+d17        | acc=64.3% (n=3858) | dP=0.066 [0.016, 0.141] (dex=0.94) | pDal=0.043 [0.011, 0.095]
-  StrLam+kCIA | U(-20,26) C1/C3| Core+d17        | acc=37.0% (n=2218) | dP=0.068 [0.017, 0.147] (dex=0.94) | pDal=0.044 [0.011, 0.100]
-  StrLam+kCIA | Tri(0,0,26)    | Core+d17        | acc=50.9% (n=3052) | dP=0.084 [0.028, 0.154] (dex=0.75) | pDal=0.056 [0.018, 0.104]
-  StrLam+kCIA | U(0, 26) C1-onl| Core+d17        | acc=43.4% (n=2603) | dP=0.087 [0.047, 0.160] (dex=0.54) | pDal=0.058 [0.030, 0.109]
-  StrLam+kCIA | U(0, 26) C3-onl| Core+d17        | acc=85.4% (n=5125) | dP=0.051 [0.015, 0.125] (dex=0.93) | pDal=0.033 [0.009, 0.084]
-  StrLam+kCIA | U(0, 15) C1/C3 | Enh1-5x         | acc=24.5% (n=1472) | dP=0.077 [0.044, 0.143] (dex=0.52) | pDal=0.051 [0.028, 0.097]
-  StrLam+kCIA | U(0, 26) C1/C3 | Enh1-5x         | acc=43.7% (n=2624) | dP=0.051 [0.015, 0.121] (dex=0.91) | pDal=0.033 [0.010, 0.081]
-  StrLam+kCIA | U(0, 40) C1/C3 | Enh1-5x         | acc=49.4% (n=2966) | dP=0.034 [0.010, 0.108] (dex=1.03) | pDal=0.022 [0.006, 0.072]
-  StrLam+kCIA | U(0, 15) C1/C3 | Core+Bor        | acc=38.8% (n=2326) | dP=0.082 [0.046, 0.126] (dex=0.44) | pDal=0.054 [0.030, 0.085]
-  StrLam+kCIA | U(0, 26) C1/C3 | Core+Bor        | acc=59.6% (n=3578) | dP=0.062 [0.016, 0.120] (dex=0.87) | pDal=0.041 [0.010, 0.080]
-  StrLam+kCIA | U(0, 40) C1/C3 | Core+Bor        | acc=60.6% (n=3638) | dP=0.041 [0.011, 0.115] (dex=1.04) | pDal=0.027 [0.007, 0.077]
+  [Part A: Primary Snow-Retained Hard-Snowball Routes]
+  Route                 |  CoreW1x  Enh1-5x   ZeroW    Wide  IsoAtm | Core+d17 Core+Bor
+  R1a-C1_Snow           |     0.0%     0.0%    0.0%    0.0%    0.0% |     0.0%     0.0%
+  R1a-C3_Snow+MP        |     0.0%     0.0%    2.0%    1.6%    5.1% |     0.0%     0.0%
+  R2a_Snow+Yan25_C1     |     0.1%     0.1%    4.2%    1.6%    7.6% |     0.1%     0.0%
+  R2b_Snow+Yan25_C3     |    17.0%     5.9%   69.4%   12.3%   79.3% |    17.0%     3.7%
+  R2c_Snow+Yan25_Orb    |    41.5%    16.9%   92.0%   20.5%   95.8% |    41.5%    28.2%
+  R3a_Snow+Belt_C1      |     0.9%     0.3%   12.1%    3.1%   18.0% |     0.9%     0.0%
+  R3b_Snow+Belt_C3      |    32.2%    12.4%   85.2%   17.4%   91.2% |    32.2%    18.0%
+  R3c_Snow+Belt_Orb     |    59.5%    27.6%   97.4%   27.3%   98.8% |    59.5%    51.7%
+  R3a_TH25_16.1_C1      |     2.6%     0.8%   22.1%    4.7%   30.1% |     2.6%     0.0%
+  R3b_TH25_16.1_C3      |    48.4%    20.4%   95.3%   22.9%   97.8% |    48.4%    36.8%
+  R3c_TH25_16.1_Orb     |    75.0%    38.9%   99.7%   34.1%   99.9% |    75.0%    71.7%
 
-Legacy v1 Anchor Check (Teq in [259,263] K, CalLam [1.35,1.75], CIA=1.7 — reproducing Reviewer #2):
-  Legacy v1 | U(0, 15) C1/C3 | Core+d17          | acc=21.8% (n=1306) | dP=0.110 [0.074, 0.172] (dex=0.37) | pDal=0.073 [0.049, 0.117]
-  Legacy v1 | U(0, 26) C1/C3 | Core+d17          | acc=43.2% (n=2590) | dP=0.082 [0.032, 0.159] (dex=0.70) | pDal=0.054 [0.020, 0.108]
-  Legacy v1 | U(0, 40) C1/C3 | Core+d17          | acc=57.7% (n=3460) | dP=0.052 [0.011, 0.139] (dex=1.08) | pDal=0.034 [0.007, 0.093]
+  [Part B: Hypothetical Globally Snow-Free Sensitivity Cases (Uniform alpha=0.60)]
+  Route                 |  CoreW1x  Enh1-5x   ZeroW    Wide  IsoAtm | Core+d17 Core+Bor
+  H1b_HypBare_C1        |     0.1%     0.1%    5.4%    2.6%   11.1% |     0.1%     0.0%
+  H1c_HypBare_C3        |    32.9%    12.1%   92.4%   17.5%   96.9% |    32.9%    13.4%
+  H1d_HypBare_C3Orb     |    63.4%    28.2%   99.8%   28.0%  100.0% |    63.4%    58.1%
+  H2a_HypBare+Yan_C1    |    26.6%     9.8%   82.8%   15.5%   89.9% |    26.6%    11.0%
+  H2b_HypBare+Yan_C3    |    95.0%    62.0%  100.0%   48.5%  100.0% |    95.0%    95.0%
+  H2c_HypBare+Yan_Orb   |    99.5%    79.8%  100.0%   62.6%  100.0% |    99.5%    99.5%
+
+Prior-Dependent Joint Marinoan Terminal CO2 Posterior Sensitivity (N_joint=20000):
+  [Part A: Primary Snow-Retained Baseline (Hu CAM3 + 4-GCM Cloud Spread, 254.5-258.7 K)]
+  Snow | U(0, 12.5) C1/C3 | Core+d17 (Yan25)       | acc= 2.8% (n=  553) | dP=0.157 [0.120, 0.199] (dex=0.22) | pDal=0.106 [0.080, 0.136]
+  Snow | U(0, 16.1) C1/C3 | Core+d17 (TH25 ref)    | acc= 6.3% (n= 1262) | dP=0.139 [0.099, 0.188] (dex=0.28) | pDal=0.093 [0.066, 0.128]
+  Snow | U(0, 21.1) C1/C3 | Core+d17 (+orbit)      | acc=13.1% (n= 2618) | dP=0.117 [0.074, 0.177] (dex=0.38) | pDal=0.078 [0.049, 0.121]
+  Snow | U(0, 30.0) C1/C3 | Core+d17 (wide sens)   | acc=27.8% (n= 5560) | dP=0.090 [0.040, 0.163] (dex=0.61) | pDal=0.059 [0.026, 0.111]
+  Snow | CalLam U(0,16.1) | Core+d17               | acc= 5.8% (n= 1158) | dP=0.143 [0.108, 0.188] (dex=0.24) | pDal=0.096 [0.072, 0.128]
+  Snow | U(-6.6,16.1) C1/C3| Core+d17              | acc= 4.2% (n=  850) | dP=0.138 [0.098, 0.190] (dex=0.29) | pDal=0.093 [0.065, 0.130]
+  Snow | Tri(0,0,16.1)    | Core+d17               | acc= 2.7% (n=  540) | dP=0.155 [0.112, 0.196] (dex=0.25) | pDal=0.105 [0.074, 0.135]
+  Snow | Tri(0,0,21.1)    | Core+d17               | acc= 5.5% (n= 1107) | dP=0.134 [0.086, 0.187] (dex=0.34) | pDal=0.090 [0.057, 0.127]
+  Snow | U(0, 16.1) C1-onl| Core+d17               | acc= 0.3% (n=   55) | dP=0.183 [0.158, 0.208] (dex=0.12) | pDal=0.124 [0.107, 0.143]
+  Snow | U(0, 16.1) C3-onl| Core+d17               | acc=12.7% (n= 2537) | dP=0.138 [0.100, 0.187] (dex=0.27) | pDal=0.093 [0.066, 0.128]
+  Snow | U(0, 21.1) C3-onl| Core+d17               | acc=25.1% (n= 5013) | dP=0.114 [0.074, 0.172] (dex=0.37) | pDal=0.076 [0.049, 0.118]
+  Snow | U(0, 16.1) C1/C3 | Enh1-5x+d17            | acc= 2.4% (n=  473) | dP=0.136 [0.097, 0.189] (dex=0.29) | pDal=0.092 [0.064, 0.129]
+  Snow | U(0, 21.1) C1/C3 | Enh1-5x+d17            | acc= 5.5% (n= 1096) | dP=0.110 [0.070, 0.171] (dex=0.39) | pDal=0.074 [0.046, 0.116]
+  Snow | U(0, 30.0) C1/C3 | Enh1-5x+d17            | acc=15.2% (n= 3042) | dP=0.077 [0.036, 0.150] (dex=0.62) | pDal=0.051 [0.023, 0.102]
+  Snow | U(0, 16.1) C1/C3 | ZeroW+d17              | acc=24.6% (n= 4914) | dP=0.165 [0.110, 0.227] (dex=0.31) | pDal=0.112 [0.074, 0.158]
+  Snow | U(0, 21.1) C1/C3 | ZeroW+d17              | acc=34.6% (n= 6911) | dP=0.150 [0.084, 0.221] (dex=0.42) | pDal=0.102 [0.055, 0.153]
+  Snow | U(0, 16.1) C1/C3 | IsoAtm+d17             | acc=30.0% (n= 6005) | dP=0.173 [0.113, 0.246] (dex=0.34) | pDal=0.118 [0.075, 0.171]
+  Snow | U(0, 21.1) C1/C3 | IsoAtm+d17             | acc=40.1% (n= 8011) | dP=0.159 [0.086, 0.239] (dex=0.44) | pDal=0.108 [0.057, 0.167]
+  Snow | U(0, 16.1) C1/C3 | Core+d17+Bor           | acc= 2.7% (n=  538) | dP=0.117 [0.094, 0.132] (dex=0.15) | pDal=0.078 [0.062, 0.089]
+  Snow | U(0, 21.1) C1/C3 | Core+d17+Bor           | acc= 8.8% (n= 1763) | dP=0.104 [0.071, 0.131] (dex=0.26) | pDal=0.069 [0.047, 0.088]
+  Snow | U(0, 30.0) C1/C3 | Core+d17+Bor           | acc=23.4% (n= 4677) | dP=0.081 [0.039, 0.127] (dex=0.52) | pDal=0.054 [0.025, 0.085]
+  [Part B: Hypothetical Globally Snow-Free Sensitivity (Uniform alpha=0.60, 263.4-267.6 K)]
+  HypBare | U(0, 12.5) C1/C3 | Core+d17            | acc=41.0% (n= 8200) | dP=0.095 [0.057, 0.161] (dex=0.45) | pDal=0.063 [0.037, 0.109]
+  HypBare | U(0, 16.1) C1/C3 | Core+d17            | acc=48.1% (n= 9620) | dP=0.087 [0.043, 0.157] (dex=0.56) | pDal=0.058 [0.028, 0.106]
+  HypBare | U(0, 12.5) C1/C3 | Enh1-5x+d17         | acc=21.0% (n= 4199) | dP=0.087 [0.054, 0.150] (dex=0.44) | pDal=0.058 [0.035, 0.102]
+  HypBare | U(0, 16.1) C1/C3 | Enh1-5x+d17         | acc=26.9% (n= 5389) | dP=0.075 [0.040, 0.145] (dex=0.56) | pDal=0.050 [0.026, 0.098]
 
 Inversion — Minimum Pre-Melt Radiative Enhancement Delta F_req [W m^-2] (4-Myr Marinoan, Structural Lam+CIA):
-  === vs Bare-Ice alpha=0.60 (Hoffman Fig. 8A 263.4-267.6 K) ===
-    Core modern W_sea (V=6.5-10.5)    : C1 dF_req=+14.1 [ +5.6,+23.8] W/m2 (d_ap=0.044) | C3 dF_req= +2.1 [ -5.8,+10.9] W/m2 (P<=0: 34.2%)
-    Enhanced 1-5x W_sea (V=6.5-10.5)  : C1 dF_req=+20.7 [ +9.2,+32.3] W/m2 (d_ap=0.064) | C3 dF_req= +8.6 [ -2.4,+19.5] W/m2 (P<=0: 10.5%)
-    Zero-weathering cap (V=6.5-10.5)  : C1 dF_req= +6.5 [ -0.6,+13.9] W/m2 (d_ap=0.020) | C3 dF_req= -5.6 [-11.9, +0.7] W/m2 (P<=0: 92.4%)
-    Isolated atm (75% subaerial)      : C1 dF_req= +5.4 [ -1.8,+12.9] W/m2 (d_ap=0.017) | C3 dF_req= -6.6 [-13.2, -0.3] W/m2 (P<=0: 95.8%)
-  === vs Interactive Snow+Cont (Hu CAM3 256.5 + 4-GCM spread) ===
-    Core modern W_sea (V=6.5-10.5)    : C1 dF_req=+28.2 [+17.5,+39.7] W/m2 (d_ap=0.087) | C3 dF_req=+16.0 [ +7.2,+25.8] W/m2 (P<=0:  0.0%)
-    Enhanced 1-5x W_sea (V=6.5-10.5)  : C1 dF_req=+34.6 [+21.5,+48.0] W/m2 (d_ap=0.107) | C3 dF_req=+22.6 [+10.9,+34.4] W/m2 (P<=0:  0.0%)
-    Zero-weathering cap (V=6.5-10.5)  : C1 dF_req=+20.4 [+11.1,+30.3] W/m2 (d_ap=0.063) | C3 dF_req= +8.3 [ +1.0,+16.1] W/m2 (P<=0:  2.8%)
-    Isolated atm (75% subaerial)      : C1 dF_req=+19.3 [ +9.9,+29.2] W/m2 (d_ap=0.060) | C3 dF_req= +7.3 [ -0.2,+15.1] W/m2 (P<=0:  5.5%)
+  === Primary: vs Interactive Snow+Cont (Hu CAM3 256.5 + 4-GCM spread) ===
+    Core modern W_sea (V=6.5-10.5)    : C1 dF_req=+28.6 [+17.7,+40.0] W/m2 (d_ap=0.089) | C3 dF_req=+16.3 [ +7.3,+25.9] W/m2 (P<=0:  0.0%)
+    Enhanced 1-5x W_sea (V=6.5-10.5)  : C1 dF_req=+34.8 [+21.1,+48.9] W/m2 (d_ap=0.108) | C3 dF_req=+22.6 [+10.3,+35.0] W/m2 (P<=0:  0.0%)
+    Zero-weathering cap (V=6.5-10.5)  : C1 dF_req=+20.7 [+11.5,+30.6] W/m2 (d_ap=0.064) | C3 dF_req= +8.5 [ +1.4,+16.3] W/m2 (P<=0:  2.2%)
+    Isolated atm (75% subaerial)      : C1 dF_req=+19.3 [+10.0,+29.2] W/m2 (d_ap=0.060) | C3 dF_req= +7.1 [ -0.2,+14.9] W/m2 (P<=0:  5.5%)
+  === Hypothetical Sensitivity: vs Uniform Bare-Ice alpha=0.60 (Hoffman Fig. 8A) ===
+    Core modern W_sea (V=6.5-10.5)    : C1 dF_req=+14.4 [ +5.6,+23.8] W/m2 (d_ap=0.045) | C3 dF_req= +2.2 [ -6.0,+10.8] W/m2 (P<=0: 33.8%)
+    Enhanced 1-5x W_sea (V=6.5-10.5)  : C1 dF_req=+20.6 [ +8.6,+32.9] W/m2 (d_ap=0.064) | C3 dF_req= +8.4 [ -3.2,+20.0] W/m2 (P<=0: 12.5%)
+    Zero-weathering cap (V=6.5-10.5)  : C1 dF_req= +6.6 [ -0.3,+14.1] W/m2 (d_ap=0.020) | C3 dF_req= -5.5 [-11.8, +0.7] W/m2 (P<=0: 92.5%)
+    Isolated atm (75% subaerial)      : C1 dF_req= +5.2 [ -1.8,+12.7] W/m2 (d_ap=0.016) | C3 dF_req= -7.0 [-13.3, -0.7] W/m2 (P<=0: 96.8%)
 
-============================================================================================
-ALL ASSERTIONS PASSED. Total runtime: 96.27 s
-============================================================================================
+================================================================================================
+ALL ASSERTIONS PASSED. Total runtime: 56.69 s
+================================================================================================

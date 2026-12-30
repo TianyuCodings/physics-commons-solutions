@@ -313,5 +313,5 @@ TABLE W3 — WAIS TIMESCALE-MAPPING SENSITIVITY SWEEP (gamma = t_blow(2K) / t50,
     P=6.0 C (Tc=1.5): 1D_box=  51 | 2D_smooth=  80 | Mode-2 +1.5C=  60 | Mode-2 +4.0C=  42 yr
 
 ==========================================================================================
-ALL ASSERTIONS PASSED IN 89.34 s (EXIT 0)
+ALL ASSERTIONS PASSED IN 89.32 s (EXIT 0)
 ==========================================================================================

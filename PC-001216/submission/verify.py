@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
 """
-Verification script for PC-001216:
+Verification script for PC-001216 (Revision Round 2):
 Strong local single-photon-level interactions in photonic synthetic dimensions.
 
 Verifies all analytical bounds, identities, counterexamples, exact diagonalizations,
-Lindblad open-system steady states, and lossless + open-system Lindblad time-dependent
-Floquet-Trotter evolutions reported in SOLUTION.md and CHANGES.md.
+fixed-N vs. grand-canonical Theorem 2 properties, Lindblad open-system steady states,
+analytical Stark-dephasing hopping renormalization eta_J, non-RWA lab-frame cosine
+modulation checks, and full open-system Lindblad time-dependent Floquet-Trotter
+evolutions under BOTH simultaneous calibrated hopping (with loss & dephasing) AND
+explicitly gated hopping (with emitter coupler off, counting physical gate duration
+and cavity loss) reported in SOLUTION.md and CHANGES.md.
 
 Dependencies: Python 3 standard library, numpy, scipy only. No network calls.
 Run with: python3 -W error verify.py
@@ -143,11 +147,7 @@ def verify_theorem_1():
     assert abs(ratio_opt - np.tan(0.25 * Phi_test)**2) < 1e-14
     print(f"[1.3] Continuous causal quadratic GVD & signed-chi^(3) bounds verified (50 random profiles + exact sharp attainment)")
 
-    # 1.3b Non-quadratic passive dispersion WITH single-sign local GVD (arbitrary beta_3, beta_4, ..., arbitrary N_sec):
-    #      If incremental excess delay du_m(z) is monotone in m at each z, then
-    #      sum_{m=1}^{M-2} Delta_Phi_m <= (1/2) sum_m int |dPhi_m| = (1/2) int |du_{M-2} - du_0| <= 2*pi*(1 - 1/n_g).
-    #      Hence avg_m(Delta_Phi_m) <= (2*pi/(M-2))*(1 - 1/n_g), forcing
-    #      max_{1<=m<=M-2} |I_{m-1,m+1;mm}| >= cos((pi/(M-2))*(1 - 1/n_g)) for all M >= 4 and gamma(z) >= 0.
+    # 1.3b Non-quadratic passive dispersion WITH single-sign local GVD
     B_yuan = 2.0 * np.pi * (1.0 - 1.0 / n_g_yuan)
     nq_mono_summary = []
     for M_nm in [4, 8, 31]:
@@ -157,7 +157,6 @@ def verify_theorem_1():
         bound_avg = B_yuan / (M_nm - 2)
         lb_I = math.cos(0.5 * bound_avg)
         for _ in range(50):
-            # Parameterize entire cone of frequency-monotone excess delay measures summing to B_yuan per mode
             A = rng.exponential(size=M_nm - 1)
             D_end = rng.exponential()
             tot = float(np.sum(A) + D_end)
@@ -189,7 +188,6 @@ def verify_theorem_1():
             max_I = max(Is)
             assert max_I >= lb_I - 1e-12
             min_max_I = min(min_max_I, max_I)
-        # Sharp attainment of avg(Delta_Phi_m) == B/(M-2) via 2-section linear ramp
         u_sharp = np.zeros((2, M_nm - 1))
         u_sharp[0, :] = np.linspace(0.0, B_yuan, M_nm - 1)
         u_sharp[1, :] = B_yuan - u_sharp[0, :]
@@ -201,16 +199,14 @@ def verify_theorem_1():
     for M_nm, obs_avg, bnd_avg, obs_I, lb_I in nq_mono_summary:
         print(f"       M={M_nm:2d}: max avg(Delta_Phi_m)={obs_avg:.5f} <= {bnd_avg:.5f} (sharp); min max_m |I_m|={obs_I:.5f} >= {lb_I:.5f}")
 
-    # 1.3c Arbitrary (including frequency-non-monotonic) passive dispersion when n_g < 2:
-    #      Eq. (1.11) forces Delta_Phi_m <= 2*pi*(1 - 1/n_g) < pi => |I_{m-1,m+1;mm}| >= cos(pi*(1 - 1/n_g)) > 0.
+    # 1.3c Arbitrary (including frequency-non-monotonic) passive dispersion when n_g < 2
     M_low = 12
-    n_g_low = 1.5  # silica-like refractive/group index (< 2)
-    B_low = 2.0 * np.pi * (1.0 - 1.0 / n_g_low)  # 2*pi/3 < pi
-    lb_I_low = math.cos(0.5 * B_low)              # 0.5
+    n_g_low = 1.5
+    B_low = 2.0 * np.pi * (1.0 - 1.0 / n_g_low)
+    lb_I_low = math.cos(0.5 * B_low)
     min_I_low = 1.0
     max_Phi_bar_low = 0.0
     for _ in range(40):
-        # 3 arbitrary non-monotonic causal sections
         z_pts = sorted(rng.uniform(0.1, 0.9, size=3))
         ds_list = [np.zeros(M_low - 1)]
         prev = np.zeros(M_low - 1)
@@ -238,16 +234,11 @@ def verify_theorem_1():
           f"min |I_m|={min_I_low:.5f} >= cos(pi*(1-1/n_g))={lb_I_low:.5f}; "
           f"max Delta_bar_Phi={max_Phi_bar_low:.4f} <= {B_low/(M_low-2):.4f}")
 
-    # 1.3d Explicit 3-section frequency-non-monotonic counterexample (M=4, n_g=29.98, uniform gamma):
-    #      Shows restriction is NECESSARY when N_sec >= 3, n_g > 2, and local GVD flips sign across modes!
-    #      Lumped excess phase steps in sections 1, 2, 3 (plus common vacuum/transit delay (2*pi/n_g)*(z/L),
-    #      which cancels identically from all phase differences Phi_{nmpq}):
-    #        delta_0 = (0, 0.632, 1.933)*pi,  delta_1 = (0.632, 1.933, 1.933)*pi,  delta_2 = (0, 0, 0.632)*pi
+    # 1.3d Explicit 3-section frequency-non-monotonic counterexample (M=4, n_g=29.98, uniform gamma)
     d0_ce = np.array([0.0, 0.632, 1.933]) * np.pi
     d1_ce = np.array([0.632, 1.933, 1.933]) * np.pi
     d2_ce = np.array([0.0, 0.0, 0.632]) * np.pi
     deltas_ce = np.vstack([d0_ce, d1_ce, d2_ce])
-    # Verify causal monotonicity & budget 0 <= delta_m(sec1) <= delta_m(sec2) <= delta_m(sec3) <= B_yuan
     for m_idx in range(3):
         assert np.all(np.diff(deltas_ce[m_idx]) >= -1e-15)
         assert deltas_ce[m_idx, 0] >= 0.0 and deltas_ce[m_idx, -1] <= B_yuan + 1e-12
@@ -257,7 +248,6 @@ def verify_theorem_1():
     I_02_11 = abs(np.mean(np.exp(1j * Phi_02_11)))
     I_13_22 = abs(np.mean(np.exp(1j * Phi_13_22)))
     I_03_12 = abs(np.mean(np.exp(1j * Phi_03_12)))
-    # Check Eq. (1.11) and Eq. (1.12) both hold despite |I| ~ 0.035!
     dPhi1_ce = float(np.max(np.concatenate([[0.0], Phi_02_11])) - np.min(np.concatenate([[0.0], Phi_02_11])))
     dPhi2_ce = float(np.max(np.concatenate([[0.0], Phi_13_22])) - np.min(np.concatenate([[0.0], Phi_13_22])))
     bar_Phi_ce = np.concatenate([[0.0], 0.5 * (Phi_02_11 + Phi_13_22)])
@@ -265,7 +255,6 @@ def verify_theorem_1():
     assert dPhi1_ce <= B_yuan + 1e-12 and dPhi2_ce <= B_yuan + 1e-12
     assert dPhi_bar_ce <= 0.5 * B_yuan + 1e-12
     assert abs(I_02_11 - 0.035017) < 1e-5 and abs(I_13_22 - 0.035017) < 1e-5 and abs(I_03_12 - 0.035017) < 1e-5
-    # Verify exact cancellation in the n_g -> infinity limit (B = 2*pi, x = 2*pi/3)
     d0_inf = np.array([0.0, 2.0 / 3.0, 2.0]) * np.pi
     d1_inf = np.array([2.0 / 3.0, 2.0, 2.0]) * np.pi
     d2_inf = np.array([0.0, 0.0, 2.0 / 3.0]) * np.pi
@@ -276,7 +265,7 @@ def verify_theorem_1():
     print(f"       All 3 nonlocal FWM overlaps suppressed: |I_02;11|={I_02_11:.6f}, |I_13;22|={I_13_22:.6f}, |I_03;12|={I_03_12:.6f}")
     print(f"       (As n_g -> inf with step 2*pi/3, all 3 vanish identically: max |I| = {max(I_inf):.2e})")
 
-    # 1.4 Two-section non-causal lumped phase-shifter obstruction: max(|I_02;11|, |I_13;22|, |I_03;12|) >= sqrt(1 - 3*w1*w2) >= 1/2
+    # 1.4 Two-section non-causal lumped phase-shifter obstruction
     min_max_I = 1.0
     for _ in range(5000):
         th = rng.uniform(0.0, 2.0 * np.pi, size=4)
@@ -430,10 +419,10 @@ def _build_fock_basis(M, N):
     return states
 
 
-def _bh_ground_state(H_kin_1p, U, N):
+def _build_bh_matrix(H_kin_1p, U, N):
     M = H_kin_1p.shape[0]
     if N == 0:
-        return 0.0, np.array([1.0 + 0j]), [(0,) * M]
+        return np.zeros((1, 1), dtype=complex), [(0,) * M]
     states = _build_fock_basis(M, N)
     dim = len(states)
     idx_map = {st: i for i, st in enumerate(states)}
@@ -455,6 +444,11 @@ def _bh_ground_state(H_kin_1p, U, N):
                 nxt[i] += 1
                 row = idx_map[tuple(nxt)]
                 H[row, col] += H_kin_1p[i, j] * math.sqrt(st[j] * (st[i] + 1))
+    return H, states
+
+
+def _bh_ground_state(H_kin_1p, U, N):
+    H, states = _build_bh_matrix(H_kin_1p, U, N)
     evals, evecs = linalg.eigh(H)
     return float(evals[0]), evecs[:, 0], states
 
@@ -500,7 +494,7 @@ def verify_theorem_2():
     max_ratio_U = 0.0
     max_sx_gap = -1e9
 
-    # 2.1 Focusing regime (U_SPM < 0, U_XPM = 2*U_SPM => U_eff = -U_SPM > 0): universal negative compressibility
+    # 2.1 Focusing regime (U_SPM < 0, U_XPM = 2*U_SPM => U_eff = -U_SPM > 0): universal grand-canonical concavity
     configs = [(3, 2), (3, 3), (4, 2), (4, 3), (4, 4)]
     for (M, N) in configs:
         for trial in range(24):
@@ -538,7 +532,6 @@ def verify_theorem_2():
             max_sx_gap = max(max_sx_gap, Delta_c_SX / U)
             n_checked += 1
 
-    # Exact equality limits: Mott (J=0) & Superfluid (J -> inf)
     E_m0, _, _ = _bh_ground_state(np.zeros((3, 3)), 2.0, 2)
     E_00, _, _ = _bh_ground_state(np.zeros((3, 3)), 2.0, 3)
     E_p0, _, _ = _bh_ground_state(np.zeros((3, 3)), 2.0, 4)
@@ -554,11 +547,10 @@ def verify_theorem_2():
     assert abs(dc_sf - 0.25) < 1e-4 and abs(rhs_s - 0.25) < 1e-4
     print(f"[2.1] Universal SU(2) charge-gap bound verified on {n_checked} complex/flux lattices (U_SPM < 0):")
     print(f"      max(Delta_c^BH / RHS_refined) = {max_ratio_refined:.6f} <= 1, max(Delta_c^BH / U) = {max_ratio_U:.6f} <= 1")
-    print(f"      max(Delta_c^SX / U_eff) = {max_sx_gap:.6f} <= -1.0 (strictly concave for U_SPM < 0!)")
+    print(f"      max(Delta_c^SX / U_eff) = {max_sx_gap:.6f} <= -1.0 (strictly concave in N for U_SPM < 0!)")
     print(f"      Exact equality limits: Mott (J=0) Delta_c/U = 1.000000; Superfluid (M=4) Delta_c/U = {dc_sf:.6f} (1/M = 0.250000)")
 
-    # 2.1b Defocusing regime (U_SPM > 0, U_XPM = 2*U_SPM => U_eff = -U_SPM < 0):
-    #      Positive J=0 charge gap Delta_c^SX(N)|_{J=0} = +U_SPM > 0, but ground state is maximally bunched on 1 site!
+    # 2.1b Defocusing regime (U_SPM > 0, U_XPM = 2*U_SPM => U_eff = -U_SPM < 0)
     U_spm_pos = 2.0
     M_pos = 4
     H_zero = np.zeros((M_pos, M_pos), dtype=complex)
@@ -566,16 +558,13 @@ def verify_theorem_2():
         Em_p, _, _ = _bh_ground_state(H_zero, -U_spm_pos, N_pos - 1)
         E0_p, psi_p, st_p = _bh_ground_state(H_zero, -U_spm_pos, N_pos)
         Ep_p, _, _ = _bh_ground_state(H_zero, -U_spm_pos, N_pos + 1)
-        # Add global +(U_XPM/2)*N*(N-1) = +U_spm_pos*N*(N-1)
         Esx_m = Em_p + U_spm_pos * (N_pos - 1) * (N_pos - 2)
         Esx_0 = E0_p + U_spm_pos * N_pos * (N_pos - 1)
         Esx_p = Ep_p + U_spm_pos * (N_pos + 1) * N_pos
         dc_pos_j0 = Esx_p + Esx_m - 2.0 * Esx_0
         assert abs(dc_pos_j0 - U_spm_pos) < 1e-12
-        # Verify ground state is maximally bunched (pair count sum_m n_m(n_m-1) == N*(N-1))
         pair_cnt = sum(abs(psi_p[i])**2 * sum(nm * (nm - 1) for nm in st) for i, st in enumerate(st_p))
         assert abs(pair_cnt - N_pos * (N_pos - 1)) < 1e-12
-    # Also check finite J = 0.2*U_spm_pos on M=4 chain (N=4): still positive charge gap AND strongly bunched!
     H_chain4 = np.zeros((4, 4), dtype=complex)
     for m in range(3):
         H_chain4[m, m + 1] = H_chain4[m + 1, m] = -0.2 * U_spm_pos
@@ -584,13 +573,39 @@ def verify_theorem_2():
     Ep_f, _, _ = _bh_ground_state(H_chain4, -U_spm_pos, 5)
     dc_pos_finJ = (Ep_f + U_spm_pos * 20) + (Em_f + U_spm_pos * 6) - 2.0 * (E0_f + U_spm_pos * 12)
     pair_finJ = sum(abs(psi_f[i])**2 * sum(nm * (nm - 1) for nm in st) for i, st in enumerate(st_f))
-    assert dc_pos_finJ > 0.0 and pair_finJ > 10.0  # out of max 12 (vs 0 for uniform Mott!)
+    assert dc_pos_finJ > 0.0 and pair_finJ > 10.0
     print(f"[2.1b] Defocusing Kerr (U_SPM > 0, eta = 2, U_eff = -U_SPM < 0) dichotomy verified:")
     print(f"       J=0 charge gap Delta_c^SX(N)/U_SPM = +1.000000 > 0 (stable), ground state 100% single-site bunched")
     print(f"       Finite J=0.2*U_SPM (M=4, N=4): Delta_c^SX/U_SPM = +{dc_pos_finJ/U_spm_pos:.4f} > 0, "
           f"<sum n_m(n_m-1)> = {pair_finJ:.3f} / 12.0 (bunched, vs 0 for Mott)")
 
-    # 2.2 Open-system Lindblad comparison (M=2, U=10*kappa)
+    # 2.1c Fixed-N exact Bose-Hubbard eigenstate identity for focusing Kerr (U_SPM = -U < 0, eta = 2)
+    H_flux4 = np.zeros((4, 4), dtype=complex)
+    for u, v, ph in [(0, 1, 1.0), (1, 2, 1j), (2, 3, 1.0), (3, 0, 1.0)]:
+        H_flux4[u, v] = -0.3 * ph
+        H_flux4[v, u] = -0.3 * np.conj(ph)
+    U_fix = 5.0
+    U_spm_fix = -U_fix
+    max_fixedN_err = 0.0
+    min_gs_ov = 1.0
+    for N_fix in [2, 3, 4]:
+        H_bh_N, st_N = _build_bh_matrix(H_flux4, U_fix, N_fix)
+        # Build H_SX directly from (U_SPM/2) sum n_m(n_m-1) + (2*U_SPM/2) sum_{m!=k} n_m n_k
+        H_sx_N, _ = _build_bh_matrix(H_flux4, U_spm_fix, N_fix)
+        for idx, st in enumerate(st_N):
+            xpm_sum = sum(st[m] * st[k] for m in range(4) for k in range(4) if m != k)
+            H_sx_N[idx, idx] += 0.5 * (2.0 * U_spm_fix) * xpm_sum
+        const_shift = U_spm_fix * N_fix * (N_fix - 1)
+        err_mat = float(linalg.norm(H_sx_N - (H_bh_N + const_shift * np.eye(len(st_N))), 2))
+        max_fixedN_err = max(max_fixedN_err, err_mat)
+        _, v_bh = linalg.eigh(H_bh_N)
+        _, v_sx = linalg.eigh(H_sx_N)
+        min_gs_ov = min(min_gs_ov, float(abs(np.vdot(v_bh[:, 0], v_sx[:, 0]))**2))
+    assert max_fixedN_err < 1e-13 and abs(min_gs_ov - 1.0) < 1e-14
+    print(f"[2.1c] Fixed-N exact BH eigenstate identity verified (M=4 flux ring, N=2,3,4, U_SPM=-U):")
+    print(f"       max ||H_SX^(N) - (H_BH^(N)(U) + U_SPM*N*(N-1)*I)||_op = {max_fixedN_err:.2e}, GS overlap = {min_gs_ov:.15f}")
+
+    # 2.2 Open-system Lindblad illustrations (M=2, U=10*kappa)
     def build_2mode_ops(n_cut):
         d = n_cut + 1
         a1 = np.diag(np.sqrt(np.arange(1, d, dtype=float)), 1)
@@ -904,9 +919,8 @@ def verify_theorem_3():
     fsr_lee = 155.52e6
     F_lee_xie = fsr_lee / kappa0_xie_hz
 
-    # (d) Chakram et al. (2021) [arXiv:2010.16382] seamless 3D flute multimode cavity:
-    fsr_chakram = 200e6  # paper: 200-250 MHz across 9 modes
-    T1_chakram = 2.0e-3  # paper: single-photon lifetimes of 2 ms across 9 modes
+    fsr_chakram = 200e6
+    T1_chakram = 2.0e-3
     kappa0_chakram_hz = 1.0 / (2.0 * np.pi * T1_chakram)
     F_chakram = fsr_chakram / kappa0_chakram_hz
 
@@ -927,19 +941,109 @@ def verify_theorem_3():
 
 # =============================================================================
 # THEOREM 4: Constructive Escape Route — Exact Complex-Analytic Telescoping
-#            Cancellation + Open-System Lindblad Verification (Mode & Emitter Loss)
+#            Cancellation + Honest Open-System Simultaneous & Gated Hopping
 # =============================================================================
-def _run_open_floquet_t4(
-    M=4, pad=4, r=0.30, eps=0.20, is_tla=True, alpha=-20.0,
-    tau_r_cyc=8.0, tau_hold_cyc=24.0, n_ramp=40,
+_TILT_ETA_CACHE = {}
+
+
+def _compute_1p_tilt_and_eta_J(M, pad, r, eps, tau_r_cyc, tau_hold_cyc):
+    """
+    Compute exact single-photon linear Stark tilt slope_ex and the analytical
+    adiabatic Stark-dephasing hopping renormalization eta_{J,m} over one sweep.
+    """
+    key = (M, pad, r, eps, tau_r_cyc, tau_hold_cyc)
+    if key in _TILT_ETA_CACHE:
+        return _TILT_ETA_CACHE[key]
+    g_max = eps * r
+    slots = np.arange(-pad, M + pad)
+    M_tot = len(slots)
+    tau_r = tau_r_cyc * 2.0 * np.pi
+    tau_hold = tau_hold_cyc * 2.0 * np.pi
+    tau = 2.0 * tau_r + tau_hold
+    T_sweep = M_tot * tau
+
+    H1_c = np.zeros((M + 1, M + 1), dtype=complex)
+    H1_c[:M, M] = 1.0
+    H1_c[M, :M] = 1.0
+    n_r_1p = 40
+    dt_r1 = tau_r / n_r_1p
+    ws1 = [0.5 * (1.0 - math.cos(math.pi * (k + 0.5) * dt_r1 / tau_r)) for k in range(n_r_1p)]
+    U_rot1 = np.diag(np.exp(1j * np.arange(M + 1, dtype=float) * tau))
+    U_rot1[M, M] = 1.0
+    U1_sw = np.eye(M, dtype=complex)
+    for s in slots:
+        wq = s + r
+        H1_0 = np.diag([m for m in range(M)] + [wq]).astype(complex)
+        U1_up = np.eye(M + 1, dtype=complex)
+        for w in ws1:
+            U1_up = linalg.expm(-1j * (H1_0 + g_max * w * H1_c) * dt_r1) @ U1_up
+        U1_hold = linalg.expm(-1j * (H1_0 + g_max * H1_c) * tau_hold)
+        U1_sw = (U_rot1 @ (U1_up.T @ U1_hold @ U1_up))[:M, :M] @ U1_sw
+    H1_eff = (1j / T_sweep) * linalg.logm(U1_sw)
+    slope_ex, _ = np.polyfit(np.arange(M, dtype=float), np.real(np.diag(H1_eff)), 1)
+
+    # Analytical adiabatic Stark-phase & dressing overlap integral for eta_{J,m}
+    dw_arr, ov_arr, dt_arr = [], [], []
+    n_h_an = 20
+    dt_h_an = tau_hold / n_h_an
+    H1_c_re = np.real(H1_c)
+    for s in slots:
+        wq = s + r
+        H1_0 = np.diag([float(m) for m in range(M)] + [wq])
+        seq = [(0.5 * (1.0 - math.cos(math.pi * (k + 0.5) / n_r_1p)), dt_r1) for k in range(n_r_1p)]
+        seq += [(1.0, dt_h_an) for _ in range(n_h_an)]
+        seq += [(0.5 * (1.0 - math.cos(math.pi * (k + 0.5) / n_r_1p)), dt_r1) for k in range(n_r_1p - 1, -1, -1)]
+        for w, dt_s in seq:
+            ev, evec = linalg.eigh(H1_0 + (g_max * w) * H1_c_re)
+            dw_e = np.zeros(M)
+            vecs = np.zeros((M + 1, M))
+            for m in range(M):
+                idx = int(np.argmax(np.abs(evec[m, :])))
+                dw_e[m] = ev[idx] - m
+                v = evec[:, idx]
+                if v[m] < 0:
+                    v = -v
+                vecs[:, m] = v
+            ov_e = np.array([sum(vecs[k + 1, m + 1] * vecs[k, m] for k in range(M - 1)) for m in range(M - 1)])
+            dw_arr.append(dw_e)
+            ov_arr.append(ov_e)
+            dt_arr.append(dt_s)
+    dt_arr = np.array(dt_arr)
+    dw_arr = np.array(dw_arr)
+    ov_arr = np.array(ov_arr)
+    eta_bonds = []
+    max_dphi_pp = 0.0
+    for m in range(M - 1):
+        ddw = dw_arr[:, m + 1] - dw_arr[:, m] - slope_ex
+        phi_end = np.cumsum(ddw * dt_arr)
+        phi_mid = phi_end - 0.5 * ddw * dt_arr
+        max_dphi_pp = max(max_dphi_pp, float(np.max(phi_mid) - np.min(phi_mid)))
+        eta_bonds.append(np.sum(dt_arr * ov_arr[:, m] * np.exp(1j * phi_mid)) / T_sweep)
+    eta_bonds = np.array(eta_bonds, dtype=complex)
+    _TILT_ETA_CACHE[key] = (slope_ex, eta_bonds, max_dphi_pp)
+    return slope_ex, eta_bonds, max_dphi_pp
+
+
+def _run_t4_protocol(
+    M=4, pad=4, r=0.30, eps=0.22, is_tla=False, alpha=-20.0,
+    tau_r_cyc=8.0, tau_hold_cyc=24.0,
     kappa0=0.0, gamma_q=0.0, gamma_phi=0.0, J_over_U=0.25,
+    protocol="sim_pingpong",  # 'sim_nominal', 'sim_calibrated', 'sim_pingpong', 'gated'
+    n_hop_half_cyc=12,        # for gated: half-step gate duration in FSR cycles (2*pi/Omega)
+    n_sub_cyc=12,             # lab-frame steps per FSR cycle for simultaneous hopping
+    full_cosine=False,
     fsr_hz=None, T1_c=None
 ):
     """
     Exact lossless unitary + exact open-system Lindblad evolution of the 2-photon
-    Floquet-Trotter protocol with mode loss kappa0 (all M modes), emitter relaxation
-    gamma_q (|e>->|g>, and |f>->|e> at 2*gamma_q for 3-level transmon), and emitter
-    pure dephasing gamma_phi (L_phi = sqrt(gamma_phi) n_q).
+    Floquet-Trotter protocol under honest physical hopping implementations:
+      - 'sim_nominal':    Simultaneous hopping at nominal J during one-way sweep (uncalibrated).
+      - 'sim_calibrated': Simultaneous hopping at J / |eta_J| during one-way sweep.
+      - 'sim_pingpong':   Simultaneous hopping at J / Re(eta_J) during symmetric up/down sweep
+                          (cancels bond-phase disorder arg(eta_{J,m}) identically).
+      - 'gated':          Explicitly gated hopping half-steps of duration n_hop_half_cyc FSR
+                          cycles each with emitter coupler OFF (g = 0), counting true total cycle
+                          time T_cyc = T_sweep + T_hop and full cavity loss kappa0 during gates.
     All rates in units of Omega = 1.
     """
     g2_states = [(m, n) for m in range(M) for n in range(m, M)]
@@ -953,13 +1057,30 @@ def _run_open_floquet_t4(
     tau_r = tau_r_cyc * 2.0 * np.pi
     tau_hold = tau_hold_cyc * 2.0 * np.pi
     tau = 2.0 * tau_r + tau_hold
-    T_F = M_tot * tau
+    T_sweep = M_tot * tau
     eta_4 = (tau_hold + 2.0 * tau_r * (35.0 / 128.0)) / tau
     eta_2 = (tau_hold + 2.0 * tau_r * (3.0 / 8.0)) / tau
-    U_est = eta_4 * (2.0 * g_max**4 / M_tot) * np.pi**3 * math.cos(np.pi * r) / (math.sin(np.pi * r)**3)
-    kappa_P_est = eta_2 * gamma_q * (g_max**2 / M_tot) * (np.pi**2 / (math.sin(np.pi * r)**2))
-    J_hop = J_over_U * U_est
+    U_est_sweep = eta_4 * (2.0 * g_max**4 / M_tot) * np.pi**3 * math.cos(np.pi * r) / (math.sin(np.pi * r)**3)
 
+    if protocol == "gated":
+        T_hop = 2.0 * n_hop_half_cyc * 2.0 * np.pi
+        T_cyc = T_sweep + T_hop
+        U_est = U_est_sweep * (T_sweep / T_cyc)
+        J_nom = J_over_U * U_est
+        J_gate_avg = (J_nom * T_cyc) / T_hop
+    else:
+        T_hop = 0.0
+        T_cyc = T_sweep
+        U_est = U_est_sweep
+        J_nom = J_over_U * U_est
+        J_gate_avg = 0.0
+
+    slope_ex, eta_bonds, max_dphi_pp = _compute_1p_tilt_and_eta_J(M, pad, r, eps, tau_r_cyc, tau_hold_cyc)
+    eta_abs = float(np.mean(np.abs(eta_bonds)))
+    eta_re = float(np.mean(np.real(eta_bonds)))
+    w_mod = 1.0 + slope_ex
+
+    # Build 2-photon operators
     Hc2 = np.zeros((d2, d2), dtype=complex)
     H_modes2 = np.zeros((d2, d2), dtype=complex)
     Nph2 = np.zeros(d2, dtype=float)
@@ -980,188 +1101,370 @@ def _run_open_floquet_t4(
         Nq2[n_g2 + M] = 2.0
         for m in range(M):
             Hc2[n_g2 + m, n_g2 + M] = Hc2[n_g2 + M, n_g2 + m] = math.sqrt(2.0)
-
     H_loss_diag = -0.5j * (kappa0 * Nph2 + gamma_q * Nq2)
 
-    Hhop2 = np.zeros((d2, d2), dtype=complex)
+    Hhop_up2 = np.zeros((d2, d2), dtype=complex)
     for i, (m, n) in enumerate(g2_states):
-        for m_from in range(M):
-            for m_to in (m_from - 1, m_from + 1):
-                if 0 <= m_to < M:
-                    occ = [0] * M; occ[m] += 1; occ[n] += 1
-                    if occ[m_from] == 0:
-                        continue
-                    amp = math.sqrt(occ[m_from]); occ[m_from] -= 1
-                    occ[m_to] += 1; amp *= math.sqrt(occ[m_to])
-                    modes = [im for im, c in enumerate(occ) for _ in range(c)]
-                    Hhop2[g2_map[(modes[0], modes[1])], i] += -J_hop * amp
+        for m_from in range(M - 1):
+            m_to = m_from + 1
+            occ = [0] * M
+            occ[m] += 1
+            occ[n] += 1
+            if occ[m_from] == 0:
+                continue
+            amp = math.sqrt(occ[m_from])
+            occ[m_from] -= 1
+            occ[m_to] += 1
+            amp *= math.sqrt(occ[m_to])
+            modes = [im for im, c in enumerate(occ) for _ in range(c)]
+            Hhop_up2[g2_map[(modes[0], modes[1])], i] += amp
     for m in range(M - 1):
-        Hhop2[n_g2 + m, n_g2 + m + 1] = Hhop2[n_g2 + m + 1, n_g2 + m] = -J_hop
+        Hhop_up2[n_g2 + m + 1, n_g2 + m] = 1.0
+    Hhop_dn2 = Hhop_up2.conj().T
+    Hhop_unit2 = -(Hhop_up2 + Hhop_dn2)
 
-    H1_c = np.zeros((M + 1, M + 1), dtype=complex)
-    H1_c[:M, M] = 1.0; H1_c[M, :M] = 1.0
-    dt_r = tau_r / n_ramp
-    ws = [0.5 * (1.0 - math.cos(math.pi * (k + 0.5) * dt_r / tau_r)) for k in range(n_ramp)]
-    U_rot2 = np.diag(np.exp(1j * np.real(np.diag(H_modes2)) * tau))
-    U_rot1 = np.diag(np.exp(1j * np.arange(M + 1, dtype=float) * tau))
-    U_rot1[M, M] = 1.0
+    if protocol == "sim_nominal":
+        J_drv = J_nom
+    elif protocol == "sim_calibrated":
+        J_drv = J_nom / eta_abs
+    elif protocol == "sim_pingpong":
+        J_drv = J_nom / eta_re
+    else:
+        J_drv = 0.0
 
-    U_sw = np.eye(d2, dtype=complex)
-    U1_sw = np.eye(M, dtype=complex)
-    K_sw = np.eye(d2, dtype=complex)
+    I2 = np.eye(d2, dtype=complex)
+    diff_sq = (Nq2[:, None] - Nq2[None, :])**2
+    modes_diag = np.real(np.diag(H_modes2))
+    cross_idx = [i for i, st in enumerate(g2_states) if st[0] < st[1]]
+    same_idx = [i for i, st in enumerate(g2_states) if st[0] == st[1]]
+    state_list = [("01", g2_map[(0, 1)]), ("12", g2_map[(1, 2)]), ("11", g2_map[(1, 1)])]
+
+    n_cycles = max(1, int(round((np.pi / (2.0 * J_nom)) / T_cyc)))
+    if protocol == "sim_pingpong" and n_cycles % 2 == 1:
+        n_cycles += 1
+    t_proto = n_cycles * T_cyc
     max_leak = 0.0
 
-    if gamma_phi > 0.0:
-        nq_mat = np.diag(Nq2)
-        I2 = np.eye(d2, dtype=complex)
-        D_phi = gamma_phi * (np.kron(nq_mat, nq_mat) - 0.5 * np.kron(nq_mat @ nq_mat, I2) - 0.5 * np.kron(I2, nq_mat @ nq_mat))
+    if protocol == "gated":
+        n_r_1p = 40
+        dt_r1 = tau_r / n_r_1p
+        ws1 = [0.5 * (1.0 - math.cos(math.pi * (k + 0.5) * dt_r1 / tau_r)) for k in range(n_r_1p)]
+        U_rot2_slot = np.diag(np.exp(1j * modes_diag * tau))
+        U_tilt2 = np.diag(np.exp(1j * slope_ex * T_sweep * modes_diag))
+        U_sw = np.eye(d2, dtype=complex)
+        K_sw = np.eye(d2, dtype=complex)
         slot_ops_phi = []
-
-    for s in slots:
-        wq = s + r
-        H0 = H_modes2.copy()
-        for m in range(M):
-            H0[n_g2 + m, n_g2 + m] += wq
-        if not is_tla:
-            H0[n_g2 + M, n_g2 + M] += 2.0 * wq + alpha
-        H0_nh = H0 + np.diag(H_loss_diag)
-
-        U_up = np.eye(d2, dtype=complex)
-        K_up = np.eye(d2, dtype=complex)
-        Kks = []
-        for w in ws:
-            U_up = linalg.expm(-1j * (H0 + g_max * w * Hc2) * dt_r) @ U_up
-            Kk = linalg.expm(-1j * (H0_nh + g_max * w * Hc2) * dt_r)
-            K_up = Kk @ K_up
-            if gamma_phi > 0.0:
-                Kks.append(Kk)
-        H_hold = H0 + g_max * Hc2
-        H_hold_nh = H0_nh + g_max * Hc2
-        U_hold = linalg.expm(-1j * H_hold * tau_hold)
-        K_hold = linalg.expm(-1j * H_hold_nh * tau_hold)
-        U_slot = U_rot2 @ (U_up.T @ U_hold @ U_up)
-        K_slot = U_rot2 @ (K_up.T @ K_hold @ K_up)
-        leak = 1.0 - float(np.min(linalg.svd(U_slot[:n_g2, :n_g2], compute_uv=False)))**2
-        max_leak = max(max_leak, leak)
-        U_sw = U_slot @ U_sw
-        K_sw = K_slot @ K_sw
-
         if gamma_phi > 0.0:
-            L_hold2 = -1j * (np.kron(H_hold_nh, I2) - np.kron(I2, H_hold_nh.conj())) + D_phi
-            E_hold2 = linalg.expm(L_hold2 * tau_hold)
-            slot_ops_phi.append((Kks, E_hold2))
+            nq_mat = np.diag(Nq2)
+            # 2*gamma_phi*D[n_q] (= (gamma_phi/2)*D[sigma_z] for TLA) gives exact rho_eg ~ exp(-t/T_phi)
+            D_phi = (2.0 * gamma_phi) * (np.kron(nq_mat, nq_mat) - 0.5 * np.kron(nq_mat @ nq_mat, I2) - 0.5 * np.kron(I2, nq_mat @ nq_mat))
+        for s in slots:
+            wq = s + r
+            H0 = H_modes2.copy()
+            for m in range(M):
+                H0[n_g2 + m, n_g2 + m] += wq
+            if not is_tla:
+                H0[n_g2 + M, n_g2 + M] += 2.0 * wq + alpha
+            H0_nh = H0 + np.diag(H_loss_diag)
+            U_up = np.eye(d2, dtype=complex)
+            K_up = np.eye(d2, dtype=complex)
+            Kks = []
+            for w in ws1:
+                U_up = linalg.expm(-1j * (H0 + g_max * w * Hc2) * dt_r1) @ U_up
+                Kk = linalg.expm(-1j * (H0_nh + g_max * w * Hc2) * dt_r1)
+                K_up = Kk @ K_up
+                if gamma_phi > 0.0:
+                    Kks.append(Kk)
+            U_hold = linalg.expm(-1j * (H0 + g_max * Hc2) * tau_hold)
+            K_hold = linalg.expm(-1j * (H0_nh + g_max * Hc2) * tau_hold)
+            U_slot = U_rot2_slot @ (U_up.T @ U_hold @ U_up)
+            leak = 1.0 - float(np.min(linalg.svd(U_slot[:n_g2, :n_g2], compute_uv=False)))**2
+            max_leak = max(max_leak, leak)
+            U_sw = U_slot @ U_sw
+            K_sw = (U_rot2_slot @ (K_up.T @ K_hold @ K_up)) @ K_sw
+            if gamma_phi > 0.0:
+                H_hold_nh = H0_nh + g_max * Hc2
+                L_hold2 = -1j * (np.kron(H_hold_nh, I2) - np.kron(I2, H_hold_nh.conj())) + D_phi
+                slot_ops_phi.append((Kks, linalg.expm(L_hold2 * tau_hold)))
+        H_hop_gate = J_gate_avg * Hhop_unit2
+        H_hop_gate_nh = H_hop_gate + np.diag(H_loss_diag)
+        U_gate_half = linalg.expm(-1j * H_hop_gate * (0.5 * T_hop))
+        K_gate_half = linalg.expm(-1j * H_hop_gate_nh * (0.5 * T_hop))
+        U_F = U_gate_half @ U_tilt2 @ U_sw @ U_gate_half
+        K_F = K_gate_half @ U_tilt2 @ K_sw @ K_gate_half
 
-        H1_0 = np.diag([m for m in range(M)] + [wq]).astype(complex)
-        U1_up = np.eye(M + 1, dtype=complex)
-        for w in ws:
-            U1_up = linalg.expm(-1j * (H1_0 + g_max * w * H1_c) * dt_r) @ U1_up
-        U1_hold = linalg.expm(-1j * (H1_0 + g_max * H1_c) * tau_hold)
-        U1_sw = (U_rot1 @ (U1_up.T @ U1_hold @ U1_up))[:M, :M] @ U1_sw
+        mean_ph = np.angle(np.mean(np.diag(U_F)[cross_idx]))
+        H_F_sh = (1j / T_cyc) * linalg.logm(U_F[:n_g2, :n_g2] * np.exp(-1j * mean_ph))
+        shift2 = -mean_ph / T_cyc
+        d_self = np.array([np.real(H_F_sh[i, i]) for i, st in enumerate(g2_states) if st[0] == st[1]])
+        d_cross = np.array([np.real(H_F_sh[i, i]) for i, st in enumerate(g2_states) if st[0] < st[1]])
+        sh_res = float(np.mean(d_cross))
+        U_meas = float(np.mean(d_self) - sh_res)
+        max_xk_rel = float(np.max(np.abs(d_cross - sh_res)) / U_meas)
+        shift_tot = shift2 + sh_res
+        H_F_full = H_F_sh + shift2 * np.eye(n_g2)
+        H_hop_g2 = J_nom * Hhop_unit2[:n_g2, :n_g2]
+        H_BH_id = H_hop_g2.copy()
+        for i, (m, n) in enumerate(g2_states):
+            H_BH_id[i, i] += shift_tot + (U_meas if m == n else 0.0)
+        op_err = float(linalg.norm(H_F_full - H_BH_id, 2) / U_meas)
+        hop_args = [abs(float(np.angle(-H_F_full[j, i])))
+                    for i in range(n_g2) for j in range(n_g2)
+                    if abs(H_hop_g2[j, i]) > 1e-15]
+        max_hop_arg = max(hop_args) if hop_args else 0.0
+        U_many_BH = linalg.expm(-1j * H_BH_id * t_proto)
+        U_many_free = linalg.expm(-1j * H_hop_g2 * t_proto)
 
-    H1_eff = (1j / T_F) * linalg.logm(U1_sw)
-    slope_ex, _ = np.polyfit(np.arange(M, dtype=float), np.real(np.diag(H1_eff)), 1)
-    U_tilt2 = np.diag(np.exp(1j * slope_ex * T_F * np.real(np.diag(H_modes2))))
-    U_hop_half2 = linalg.expm(-1j * Hhop2 * (0.5 * T_F))
-
-    U_F = U_hop_half2 @ U_tilt2 @ U_sw @ U_hop_half2
-    K_F = U_hop_half2 @ U_tilt2 @ K_sw @ U_hop_half2
-    H_F = (1j / T_F) * linalg.logm(U_F[:n_g2, :n_g2])
-
-    d_self = np.array([np.real(H_F[i, i]) for i, st in enumerate(g2_states) if st[0] == st[1]])
-    d_cross = np.array([np.real(H_F[i, i]) for i, st in enumerate(g2_states) if st[0] < st[1]])
-    shift2 = float(np.mean(d_cross))
-    U_meas = float(np.mean(d_self) - shift2)
-    max_xk_rel = float(np.max(np.abs(d_cross - shift2)) / U_meas)
-
-    H_hop_g2 = Hhop2[:n_g2, :n_g2]
-    H_BH_id = H_hop_g2.copy()
-    for i, (m, n) in enumerate(g2_states):
-        H_BH_id[i, i] += shift2 + (U_meas if m == n else 0.0)
-    op_err = float(linalg.norm(H_F - H_BH_id, 2) / U_meas)
-
-    n_cycles = max(1, int(round((np.pi / (2.0 * J_hop)) / T_F)))
-    t_proto = n_cycles * T_F
-    U_many_BH = linalg.expm(-1j * H_BH_id * t_proto)
-    U_many_free = linalg.expm(-1j * H_hop_g2 * t_proto)
-    same_idx = [i for i, st in enumerate(g2_states) if st[0] == st[1]]
-    idx12 = g2_map[(1, 2)]; idx01 = g2_map[(0, 1)]; idx11 = g2_map[(1, 1)]
-
-    if gamma_phi == 0.0:
-        K_many = np.linalg.matrix_power(K_F, n_cycles)
-        v1 = K_F[:, idx12]
-        p2_tot_1 = float(np.sum(np.abs(v1)**2))
-        p2_g_1 = float(np.sum(np.abs(v1[:n_g2])**2))
-        res_states = {}
-        for name, idx_i in [("01", idx01), ("12", idx12), ("11", idx11)]:
-            vt = K_many[:, idx_i]
-            p2_surv = float(np.sum(np.abs(vt[:n_g2])**2))
-            psi_bh = U_many_BH[:, idx_i]
-            f_u = float(abs(np.vdot(psi_bh, vt[:n_g2]))**2)
-            f_c = f_u / p2_surv if p2_surv > 1e-12 else 0.0
-            ps_u = float(np.sum(np.abs(vt[same_idx])**2))
-            ps_c = ps_u / p2_surv if p2_surv > 1e-12 else 0.0
-            res_states[name] = (p2_surv, f_u, f_c, ps_u, ps_c)
-    else:
-        diff_sq = (Nq2[:, None] - Nq2[None, :])**2
-        deph_half = np.exp(-0.5 * gamma_phi * (0.5 * dt_r) * diff_sq)
-
-        def apply_cycle_phi(rho):
-            rho = U_hop_half2 @ rho @ U_hop_half2.conj().T
-            for Kks, E_hold2 in slot_ops_phi:
-                for Kk in Kks:
-                    rho = deph_half * rho
-                    rho = Kk @ rho @ Kk.conj().T
-                    rho = deph_half * rho
-                rho = (E_hold2 @ rho.reshape(d2 * d2)).reshape((d2, d2))
-                for Kk in reversed(Kks):
-                    rho = deph_half * rho
-                    rho = Kk @ rho @ Kk.conj().T
-                    rho = deph_half * rho
-                rho = U_rot2 @ rho @ U_rot2.conj().T
-            rho = U_tilt2 @ rho @ U_tilt2.conj().T
-            rho = U_hop_half2 @ rho @ U_hop_half2.conj().T
-            return rho
-
-        res_states = {}
-        for name, idx_i in [("01", idx01), ("12", idx12), ("11", idx11)]:
-            rho = np.zeros((d2, d2), dtype=complex)
-            rho[idx_i, idx_i] = 1.0
+        res = {}
+        if gamma_phi == 0.0:
+            K_many = np.linalg.matrix_power(K_F, n_cycles)
+            v1 = K_F[:, g2_map[(1, 2)]]
+            p2_tot_1 = float(np.sum(np.abs(v1)**2))
+            p2_g_1 = float(np.sum(np.abs(v1[:n_g2])**2))
+            for name, idx in state_list:
+                vt = K_many[:, idx]
+                p2 = float(np.sum(np.abs(vt[:n_g2])**2))
+                f_u = float(abs(np.vdot(U_many_BH[:, idx], vt[:n_g2]))**2)
+                ps_u = float(np.sum(np.abs(vt[same_idx])**2))
+                res[name] = (p2, f_u, f_u / p2 if p2 > 1e-12 else 0.0, ps_u, ps_u / p2 if p2 > 1e-12 else 0.0)
+        else:
+            rhos = np.zeros((3, d2, d2), dtype=complex)
+            for j, (_, idx) in enumerate(state_list):
+                rhos[j, idx, idx] = 1.0
+            deph_r1 = np.exp(-gamma_phi * (0.5 * dt_r1) * diff_sq)[None, :, :]
+            deph_g = np.exp(-gamma_phi * (0.5 * T_hop) * diff_sq)[None, :, :]
+            Kg_h = K_gate_half
+            Kg_hd = K_gate_half.conj().T
+            Ut = U_tilt2
+            Utd = U_tilt2.conj().T
+            Ur = U_rot2_slot
+            Urd = U_rot2_slot.conj().T
             for cyc in range(n_cycles):
-                rho = apply_cycle_phi(rho)
-                if cyc == 0 and name == "12":
-                    p2_tot_1 = float(np.real(np.trace(rho)))
-                    p2_g_1 = float(np.real(np.trace(rho[:n_g2, :n_g2])))
-            p2_surv = float(np.real(np.trace(rho[:n_g2, :n_g2])))
-            psi_bh = U_many_BH[:, idx_i]
-            f_u = float(np.real(psi_bh.conj() @ rho[:n_g2, :n_g2] @ psi_bh))
-            f_c = f_u / p2_surv if p2_surv > 1e-12 else 0.0
-            ps_u = float(np.sum(np.real(np.diag(rho))[same_idx]))
-            ps_c = ps_u / p2_surv if p2_surv > 1e-12 else 0.0
-            res_states[name] = (p2_surv, f_u, f_c, ps_u, ps_c)
+                rhos = deph_g * (Kg_h @ rhos @ Kg_hd)
+                for Kks, E_hold2 in slot_ops_phi:
+                    for Kk in Kks:
+                        rhos = deph_r1 * (Kk @ (deph_r1 * rhos) @ Kk.conj().T)
+                    rhos = (rhos.reshape(3, d2 * d2) @ E_hold2.T).reshape(3, d2, d2)
+                    for Kk in reversed(Kks):
+                        rhos = deph_r1 * (Kk @ (deph_r1 * rhos) @ Kk.conj().T)
+                    rhos = Ur @ rhos @ Urd
+                rhos = Ut @ rhos @ Utd
+                rhos = deph_g * (Kg_h @ rhos @ Kg_hd)
+                if cyc == 0:
+                    p2_tot_1 = float(np.real(np.trace(rhos[1])))
+                    p2_g_1 = float(np.real(np.trace(rhos[1, :n_g2, :n_g2])))
+            for j, (name, idx) in enumerate(state_list):
+                rho = rhos[j]
+                p2 = float(np.real(np.trace(rho[:n_g2, :n_g2])))
+                psi_bh = U_many_BH[:, idx]
+                f_u = float(np.real(psi_bh.conj() @ rho[:n_g2, :n_g2] @ psi_bh))
+                ps_u = float(np.sum(np.real(np.diag(rho))[same_idx]))
+                res[name] = (p2, f_u, f_u / p2 if p2 > 1e-12 else 0.0, ps_u, ps_u / p2 if p2 > 1e-12 else 0.0)
+    else:
+        dt_sub = 2.0 * np.pi / n_sub_cyc
+        n_r_steps = int(round(tau_r_cyc * n_sub_cyc))
+        n_h_steps = int(round(tau_hold_cyc * n_sub_cyc))
+        ws_sub = [0.5 * (1.0 - math.cos(math.pi * (k + 0.5) / n_r_steps)) for k in range(n_r_steps)]
 
-    k_tot_meas = -math.log(max(p2_tot_1, 1e-300)) / (2.0 * T_F)
-    k_g_meas = -math.log(max(p2_g_1, 1e-300)) / (2.0 * T_F)
-    ps_free = float(np.sum(np.abs(U_many_free[:, idx12][same_idx])**2))
-    ps_bh = float(np.sum(np.abs(U_many_BH[:, idx12][same_idx])**2))
+        c1 = 1j * dt_sub * J_drv
+        c2 = -0.5 * (dt_sub * J_drv) ** 2
+        Hup_sq = Hhop_up2 @ Hhop_up2
+        Hdn_sq = Hhop_dn2 @ Hhop_dn2
+        H_ud_du = Hhop_up2 @ Hhop_dn2 + Hhop_dn2 @ Hhop_up2
+
+        def _precomp_hold(Eh):
+            return (
+                Eh @ Eh,
+                c1 * (Eh @ Hhop_up2 @ Eh),
+                c1 * (Eh @ Hhop_dn2 @ Eh),
+                c2 * (Eh @ H_ud_du @ Eh),
+                c2 * (Eh @ Hup_sq @ Eh),
+                c2 * (Eh @ Hdn_sq @ Eh),
+            )
+
+        cache_0, cache_L = {}, {}
+        for s in slots:
+            wq = s + r
+            H0 = H_modes2.copy()
+            for m in range(M):
+                H0[n_g2 + m, n_g2 + m] += wq
+            if not is_tla:
+                H0[n_g2 + M, n_g2 + M] += 2.0 * wq + alpha
+            H0_nh = H0 + np.diag(H_loss_diag)
+            Eh0 = linalg.expm(-0.5j * (H0 + g_max * Hc2) * dt_sub)
+            EhL = linalg.expm(-0.5j * (H0_nh + g_max * Hc2) * dt_sub)
+            cache_0[s] = (
+                [linalg.expm(-0.5j * (H0 + g_max * w * Hc2) * dt_sub) for w in ws_sub],
+                Eh0,
+                _precomp_hold(Eh0),
+            )
+            cache_L[s] = (
+                [linalg.expm(-0.5j * (H0_nh + g_max * w * Hc2) * dt_sub) for w in ws_sub],
+                EhL,
+                _precomp_hold(EhL),
+            )
+
+        def step_hop(t_mid):
+            if full_cosine:
+                A = (-1j * dt_sub * 2.0 * J_drv * math.cos(w_mod * t_mid)) * Hhop_unit2
+                A2 = A @ A
+                return I2 + A + 0.5 * A2 + (1.0 / 6.0) * (A2 @ A)
+            ph = np.exp(-1j * w_mod * t_mid)
+            phc = np.conj(ph)
+            return I2 + c1 * (ph * Hhop_up2 + phc * Hhop_dn2) + c2 * (ph * ph * Hup_sq + H_ud_du + phc * phc * Hdn_sq)
+
+        def prop_mat_or_vecs(V, slot_order, t_start, cache):
+            t_cur = t_start
+            for s in slot_order:
+                E_ramps, E_hold, hold_p = cache[s]
+                E2, Mp, Mm, Q0, Qpp, Qmm = hold_p
+                for k in range(n_r_steps):
+                    Eh = E_ramps[k]
+                    V = Eh @ (step_hop(t_cur + 0.5 * dt_sub) @ (Eh @ V))
+                    t_cur += dt_sub
+                if full_cosine:
+                    for k in range(n_h_steps):
+                        V = E_hold @ (step_hop(t_cur + 0.5 * dt_sub) @ (E_hold @ V))
+                        t_cur += dt_sub
+                else:
+                    E2_Q0 = E2 + Q0
+                    for k in range(n_h_steps):
+                        ph = np.exp(-1j * w_mod * (t_cur + 0.5 * dt_sub))
+                        phc = np.conj(ph)
+                        S = E2_Q0 + ph * Mp + phc * Mm + (ph * ph) * Qpp + (phc * phc) * Qmm
+                        V = S @ V
+                        t_cur += dt_sub
+                for k in range(n_r_steps - 1, -1, -1):
+                    Eh = E_ramps[k]
+                    V = Eh @ (step_hop(t_cur + 0.5 * dt_sub) @ (Eh @ V))
+                    t_cur += dt_sub
+            return V
+
+        if protocol == "sim_pingpong":
+            U_up = prop_mat_or_vecs(I2.copy(), slots, 0.0, cache_0)
+            U_pair = np.diag(np.exp(1j * w_mod * modes_diag * (2.0 * T_sweep))) @ prop_mat_or_vecs(U_up, slots[::-1], T_sweep, cache_0)
+            mean_ph = np.angle(np.mean(np.diag(U_pair)[cross_idx]))
+            H_F_sh = (1j / (2.0 * T_sweep)) * linalg.logm(U_pair[:n_g2, :n_g2] * np.exp(-1j * mean_ph))
+            shift2 = -mean_ph / (2.0 * T_sweep)
+        else:
+            U_one = np.diag(np.exp(1j * w_mod * modes_diag * T_sweep)) @ prop_mat_or_vecs(I2.copy(), slots, 0.0, cache_0)
+            mean_ph = np.angle(np.mean(np.diag(U_one)[cross_idx]))
+            H_F_sh = (1j / T_sweep) * linalg.logm(U_one[:n_g2, :n_g2] * np.exp(-1j * mean_ph))
+            shift2 = -mean_ph / T_sweep
+
+        d_self = np.array([np.real(H_F_sh[i, i]) for i, st in enumerate(g2_states) if st[0] == st[1]])
+        d_cross = np.array([np.real(H_F_sh[i, i]) for i, st in enumerate(g2_states) if st[0] < st[1]])
+        sh_res = float(np.mean(d_cross))
+        U_meas = float(np.mean(d_self) - sh_res)
+        max_xk_rel = float(np.max(np.abs(d_cross - sh_res)) / U_meas)
+        shift_tot = shift2 + sh_res
+        H_F_full = H_F_sh + shift2 * np.eye(n_g2)
+        H_hop_g2 = J_nom * Hhop_unit2[:n_g2, :n_g2]
+        H_BH_id = H_hop_g2.copy()
+        for i, (m, n) in enumerate(g2_states):
+            H_BH_id[i, i] += shift_tot + (U_meas if m == n else 0.0)
+        op_err = float(linalg.norm(H_F_full - H_BH_id, 2) / U_meas)
+        hop_args = [abs(float(np.angle(-H_F_full[j, i])))
+                    for i in range(n_g2) for j in range(n_g2)
+                    if abs(H_hop_g2[j, i]) > 1e-15]
+        max_hop_arg = max(hop_args) if hop_args else 0.0
+        U_many_BH = linalg.expm(-1j * H_BH_id * t_proto)
+        U_many_free = linalg.expm(-1j * H_hop_g2 * t_proto)
+
+        res = {}
+        if gamma_phi == 0.0:
+            # Propagate the 3 initial state vectors simultaneously (continuous lab-frame clock!)
+            V = np.zeros((d2, 3), dtype=complex)
+            for j, (_, idx) in enumerate(state_list):
+                V[idx, j] = 1.0
+            for cyc in range(n_cycles):
+                ord_s = slots if (protocol != "sim_pingpong" or cyc % 2 == 0) else slots[::-1]
+                V = prop_mat_or_vecs(V, ord_s, cyc * T_cyc, cache_L)
+                if cyc == 0:
+                    v1 = V[:, 1]
+                    p2_tot_1 = float(np.sum(np.abs(v1)**2))
+                    p2_g_1 = float(np.sum(np.abs(v1[:n_g2])**2))
+            V = np.diag(np.exp(1j * w_mod * modes_diag * t_proto)) @ V
+            for j, (name, idx) in enumerate(state_list):
+                vt = V[:, j]
+                p2 = float(np.sum(np.abs(vt[:n_g2])**2))
+                f_u = float(abs(np.vdot(U_many_BH[:, idx], vt[:n_g2]))**2)
+                ps_u = float(np.sum(np.abs(vt[same_idx])**2))
+                res[name] = (p2, f_u, f_u / p2 if p2 > 1e-12 else 0.0, ps_u, ps_u / p2 if p2 > 1e-12 else 0.0)
+        else:
+            rhos = np.zeros((3, d2, d2), dtype=complex)
+            for j, (_, idx) in enumerate(state_list):
+                rhos[j, idx, idx] = 1.0
+            deph_h = np.exp(-gamma_phi * (0.5 * dt_sub) * diff_sq)[None, :, :]
+            for cyc in range(n_cycles):
+                ord_s = slots if (protocol != "sim_pingpong" or cyc % 2 == 0) else slots[::-1]
+                t_cur = cyc * T_cyc
+                for s in ord_s:
+                    E_ramps, E_hold, hold_p = cache_L[s]
+                    E2, Mp, Mm, Q0, Qpp, Qmm = hold_p
+                    E2_Q0 = E2 + Q0
+                    for k in range(n_r_steps):
+                        S = E_ramps[k] @ step_hop(t_cur + 0.5 * dt_sub) @ E_ramps[k]
+                        rhos = deph_h * (S @ (deph_h * rhos) @ S.conj().T)
+                        t_cur += dt_sub
+                    for k in range(n_h_steps):
+                        if full_cosine:
+                            S = E_hold @ step_hop(t_cur + 0.5 * dt_sub) @ E_hold
+                        else:
+                            ph = np.exp(-1j * w_mod * (t_cur + 0.5 * dt_sub))
+                            phc = np.conj(ph)
+                            S = E2_Q0 + ph * Mp + phc * Mm + (ph * ph) * Qpp + (phc * phc) * Qmm
+                        rhos = deph_h * (S @ (deph_h * rhos) @ S.conj().T)
+                        t_cur += dt_sub
+                    for k in range(n_r_steps - 1, -1, -1):
+                        S = E_ramps[k] @ step_hop(t_cur + 0.5 * dt_sub) @ E_ramps[k]
+                        rhos = deph_h * (S @ (deph_h * rhos) @ S.conj().T)
+                        t_cur += dt_sub
+                if cyc == 0:
+                    p2_tot_1 = float(np.real(np.trace(rhos[1])))
+                    p2_g_1 = float(np.real(np.trace(rhos[1, :n_g2, :n_g2])))
+            U_end = np.diag(np.exp(1j * w_mod * modes_diag * t_proto))
+            rhos = U_end @ rhos @ U_end.conj().T
+            for j, (name, idx) in enumerate(state_list):
+                rho = rhos[j]
+                p2 = float(np.real(np.trace(rho[:n_g2, :n_g2])))
+                psi_bh = U_many_BH[:, idx]
+                f_u = float(np.real(psi_bh.conj() @ rho[:n_g2, :n_g2] @ psi_bh))
+                ps_u = float(np.sum(np.real(np.diag(rho))[same_idx]))
+                res[name] = (p2, f_u, f_u / p2 if p2 > 1e-12 else 0.0, ps_u, ps_u / p2 if p2 > 1e-12 else 0.0)
+
+    k_tot = -math.log(max(p2_tot_1, 1e-300)) / (2.0 * T_cyc)
+    k_g = -math.log(max(p2_g_1, 1e-300)) / (2.0 * T_cyc)
+    ps_free = float(np.sum(np.abs(U_many_free[:, g2_map[(1, 2)]][same_idx])**2))
+    ps_bh = float(np.sum(np.abs(U_many_BH[:, g2_map[(1, 2)]][same_idx])**2))
     t_proto_s = t_proto / (2.0 * np.pi * fsr_hz) if fsr_hz else None
-
     return {
-        "M_tot": M_tot, "n_cycles": n_cycles, "t_proto": t_proto, "t_proto_s": t_proto_s,
+        "protocol": protocol, "M_tot": M_tot, "n_cycles": n_cycles,
+        "t_proto": t_proto, "t_proto_s": t_proto_s,
         "t_over_T1c": (t_proto_s / T1_c) if (t_proto_s is not None and T1_c) else None,
-        "U_est": U_est, "U_meas": U_meas, "max_leak": max_leak,
-        "max_xk_rel": max_xk_rel, "op_err": op_err,
-        "k_est": kappa0 + kappa_P_est, "k_tot_meas": k_tot_meas, "k_g_meas": k_g_meas,
-        "U_over_k_tot": U_meas / k_tot_meas if k_tot_meas > 0 else float("inf"),
-        "U_over_k_g": U_meas / k_g_meas if k_g_meas > 0 else float("inf"),
-        "res": res_states, "ps_free": ps_free, "ps_bh": ps_bh,
+        "T_hop_frac": T_hop / T_sweep, "J_gate_avg": J_gate_avg,
+        "eta_bonds": eta_bonds, "eta_abs": eta_abs, "eta_re": eta_re, "max_dphi_pp": max_dphi_pp,
+        "U_est": U_est, "U_meas": U_meas, "max_leak": max_leak, "max_xk_rel": max_xk_rel,
+        "op_err": op_err, "max_hop_arg": max_hop_arg, "k_tot_meas": k_tot, "k_g_meas": k_g,
+        "U_over_k_tot": U_meas / k_tot if k_tot > 0 else float("inf"),
+        "U_over_k_g": U_meas / k_g if k_g > 0 else float("inf"),
+        "res": res, "ps_free": ps_free, "ps_bh": ps_bh,
     }
 
 
-def _verify_full_20x20_lindblad_equivalence():
-    """Verify autonomous N_exc=2 Lindblad block matches full {0,1,2}-excitation 20x20 master equation to < 1e-13."""
+def _verify_lindblad_and_drive_validations():
+    """
+    1. Verify autonomous N_exc=2 Lindblad block matches full {0,1,2}-excitation 20x20 (TLA)
+       and 21x21 (3-level transmon) master equations to < 1e-12.
+    2. Verify Strang-split pure dephasing WITH simultaneous lab-frame hopping drive against
+       exact time-dependent Liouvillian expm to < 1e-6.
+    3. Verify full non-RWA lab-frame cosine modulation -2*J_gate(t)*cos(Omega*t) on a
+       12-FSR-cycle raised-cosine gated hopping pulse matches RWA exp(-i H_hop T_hop/2) to < 5e-5.
+    """
     M = 4
     g2_states = [(m, n) for m in range(M) for n in range(m, M)]
     n_g2 = len(g2_states)
+    g2_map = {st: i for i, st in enumerate(g2_states)}
     d2 = n_g2 + M
     off1 = d2
     off0 = off1 + M + 1
@@ -1198,15 +1501,29 @@ def _verify_full_20x20_lindblad_equivalence():
     kappa0, gamma_q, gamma_phi = 1e-4, 5e-4, 3e-4
     tau_h = 20.0 * 2.0 * np.pi
     I_f = np.eye(d_full, dtype=complex)
-    jumps = [math.sqrt(kappa0) * a for a in a_ops] + [math.sqrt(gamma_q) * bq, math.sqrt(gamma_phi) * nq]
+    # 2*gamma_phi*D[n_q] ensures exact Ramsey coherence decay exp(-t/T_2) with 1/T_2 = gamma_q/2 + gamma_phi
+    jumps = [math.sqrt(kappa0) * a for a in a_ops] + [math.sqrt(gamma_q) * bq, math.sqrt(2.0 * gamma_phi) * nq]
     L_full = -1j * (np.kron(H_full, I_f) - np.kron(I_f, H_full.T))
     for Jop in jumps:
         JdJ = Jop.conj().T @ Jop
         L_full += np.kron(Jop, Jop.conj()) - 0.5 * np.kron(JdJ, I_f) - 0.5 * np.kron(I_f, JdJ.T)
-    idx12 = g2_states.index((1, 2))
+    idx12 = g2_map[(1, 2)]
     rho0_f = np.zeros((d_full, d_full), dtype=complex)
     rho0_f[idx12, idx12] = 1.0
     rho_f = (linalg.expm(L_full * tau_h) @ rho0_f.reshape(d_full**2)).reshape((d_full, d_full))
+
+    # Direct single-qubit Ramsey coherence check: g=0, (|g,0>+|e,0>)/sqrt(2) decays as exp(-(gamma_q/2 + gamma_phi)*t)
+    L_q0 = -1j * (np.kron(H0, I_f) - np.kron(I_f, H0.T))
+    for Jop in jumps:
+        JdJ = Jop.conj().T @ Jop
+        L_q0 += np.kron(Jop, Jop.conj()) - 0.5 * np.kron(JdJ, I_f) - 0.5 * np.kron(I_f, JdJ.T)
+    psi_ram = np.zeros(d_full, dtype=complex)
+    psi_ram[off0] = 1.0 / math.sqrt(2.0)
+    psi_ram[off1 + M] = 1.0 / math.sqrt(2.0)
+    rho_ram0 = np.outer(psi_ram, psi_ram.conj())
+    rho_ram_t = (linalg.expm(L_q0 * tau_h) @ rho_ram0.reshape(d_full**2)).reshape((d_full, d_full))
+    err_ramsey = abs(abs(rho_ram_t[off1 + M, off0]) - 0.5 * math.exp(-(0.5 * gamma_q + gamma_phi) * tau_h))
+    assert err_ramsey < 1e-14, f"Ramsey T2 convention error: {err_ramsey}"
 
     H2 = H_full[:d2, :d2]
     Nph2 = np.array([2.0] * n_g2 + [1.0] * M)
@@ -1214,7 +1531,7 @@ def _verify_full_20x20_lindblad_equivalence():
     H2_nh = H2 - 0.5j * np.diag(kappa0 * Nph2 + gamma_q * Nq2)
     I2 = np.eye(d2, dtype=complex)
     nq2 = np.diag(Nq2)
-    D_phi2 = gamma_phi * (np.kron(nq2, nq2) - 0.5 * np.kron(nq2 @ nq2, I2) - 0.5 * np.kron(I2, nq2 @ nq2))
+    D_phi2 = (2.0 * gamma_phi) * (np.kron(nq2, nq2) - 0.5 * np.kron(nq2 @ nq2, I2) - 0.5 * np.kron(I2, nq2 @ nq2))
     L2 = -1j * (np.kron(H2_nh, I2) - np.kron(I2, H2_nh.conj())) + D_phi2
     rho0_2 = np.zeros((d2, d2), dtype=complex)
     rho0_2[idx12, idx12] = 1.0
@@ -1233,7 +1550,7 @@ def _verify_full_20x20_lindblad_equivalence():
     err_nophi = float(np.max(np.abs(rho_f0[:d2, :d2] - K2 @ rho0_2 @ K2.conj().T)))
     assert err_nophi < 1e-12
 
-    # Also cross-check full 21x21 3-level transmon (including |f,0> with |f>->|e> rate 2*gamma_q) vs 15x15 autonomous block
+    # Full 21x21 3-level transmon check
     d2_3 = n_g2 + M + 1
     off1_3 = d2_3
     off0_3 = off1_3 + M + 1
@@ -1254,7 +1571,7 @@ def _verify_full_20x20_lindblad_equivalence():
     bq3 = np.zeros((d_full_3, d_full_3), dtype=complex)
     for m in range(M):
         bq3[off1_3 + m, n_g2 + m] = 1.0
-    bq3[off1_3 + M, n_g2 + M] = math.sqrt(2.0)  # |f,0> -> sqrt(2)|e,0>
+    bq3[off1_3 + M, n_g2 + M] = math.sqrt(2.0)
     bq3[off0_3, off1_3 + M] = 1.0
     nq3 = bq3.conj().T @ bq3
     Hc3 = sum(a.conj().T @ bq3 + bq3.conj().T @ a for a in a3_ops)
@@ -1265,7 +1582,7 @@ def _verify_full_20x20_lindblad_equivalence():
     H0_3[off1_3 + M, off1_3 + M] += wq
     H_full_3 = H0_3 + 0.06 * Hc3
     I_f3 = np.eye(d_full_3, dtype=complex)
-    jumps3 = [math.sqrt(kappa0) * a for a in a3_ops] + [math.sqrt(gamma_q) * bq3, math.sqrt(gamma_phi) * nq3]
+    jumps3 = [math.sqrt(kappa0) * a for a in a3_ops] + [math.sqrt(gamma_q) * bq3, math.sqrt(2.0 * gamma_phi) * nq3]
     L_full_3 = -1j * (np.kron(H_full_3, I_f3) - np.kron(I_f3, H_full_3.T))
     for Jop in jumps3:
         JdJ = Jop.conj().T @ Jop
@@ -1279,7 +1596,7 @@ def _verify_full_20x20_lindblad_equivalence():
     H2_3_nh = H2_3 - 0.5j * np.diag(kappa0 * Nph2_3 + gamma_q * Nq2_3)
     I2_3 = np.eye(d2_3, dtype=complex)
     nq2_3 = np.diag(Nq2_3)
-    D_phi2_3 = gamma_phi * (np.kron(nq2_3, nq2_3) - 0.5 * np.kron(nq2_3 @ nq2_3, I2_3) - 0.5 * np.kron(I2_3, nq2_3 @ nq2_3))
+    D_phi2_3 = (2.0 * gamma_phi) * (np.kron(nq2_3, nq2_3) - 0.5 * np.kron(nq2_3 @ nq2_3, I2_3) - 0.5 * np.kron(I2_3, nq2_3 @ nq2_3))
     L2_3 = -1j * (np.kron(H2_3_nh, I2_3) - np.kron(I2_3, H2_3_nh.conj())) + D_phi2_3
     rho0_23 = np.zeros((d2_3, d2_3), dtype=complex)
     rho0_23[idx12, idx12] = 1.0
@@ -1288,7 +1605,111 @@ def _verify_full_20x20_lindblad_equivalence():
     tr_3lvl = float(np.real(np.trace(rho_f3)))
     assert err_3lvl < 1e-12 and abs(tr_3lvl - 1.0) < 1e-12
 
-    return err_phi, err_nophi, tr_full, err_3lvl, tr_3lvl
+    # 2. Strang-split pure dephasing WITH simultaneous lab-frame hopping vs exact time-dependent Liouvillian
+    Hhop_up = np.zeros((d2_3, d2_3), dtype=complex)
+    for i, (m, n) in enumerate(g2_states):
+        for mf in range(M - 1):
+            mt = mf + 1
+            occ = [0] * M; occ[m] += 1; occ[n] += 1
+            if occ[mf] == 0:
+                continue
+            amp = math.sqrt(occ[mf]); occ[mf] -= 1; occ[mt] += 1; amp *= math.sqrt(occ[mt])
+            ms = [im for im, c in enumerate(occ) for _ in range(c)]
+            Hhop_up[g2_map[(ms[0], ms[1])], i] += amp
+    for m in range(M - 1):
+        Hhop_up[n_g2 + m + 1, n_g2 + m] = 1.0
+    fsr2 = 15e6; Om2 = 2.0 * np.pi * fsr2
+    k0_2 = (1.0 / 2e-3) / Om2; gq_2 = (1.0 / 100e-6) / Om2; gp_2 = (1.0 / 100e-6) / Om2
+    H2_sim_nh = H2_3 - 0.5j * np.diag(k0_2 * Nph2_3 + gq_2 * Nq2_3)
+    D_phi_sim = (2.0 * gp_2) * (np.kron(nq2_3, nq2_3) - 0.5 * np.kron(nq2_3 @ nq2_3, I2_3) - 0.5 * np.kron(I2_3, nq2_3 @ nq2_3))
+    diff_sq3 = (Nq2_3[:, None] - Nq2_3[None, :])**2
+    J_drv_t = 3e-5; w_mod_t = 1.0 + 1.1e-4
+    T_chk = np.pi  # half FSR cycle (16 reference midpoint Liouvillian steps)
+    rho_ref = rho0_23.copy()
+    dt_ref = T_chk / 16
+    for k in range(16):
+        tm = (k + 0.5) * dt_ref
+        ph = np.exp(-1j * w_mod_t * tm)
+        Ht = H2_sim_nh - J_drv_t * (ph * Hhop_up + np.conj(ph) * Hhop_up.conj().T)
+        Lt = -1j * (np.kron(Ht, I2_3) - np.kron(I2_3, Ht.conj())) + D_phi_sim
+        rho_ref = (linalg.expm(Lt * dt_ref) @ rho_ref.reshape(d2_3**2)).reshape((d2_3, d2_3))
+    n_sub_chk = 6  # corresponds to n_sub_cyc=12 per 2*pi
+    dt_s = T_chk / n_sub_chk
+    Eh_s = linalg.expm(-0.5j * H2_sim_nh * dt_s)
+    deph_s = np.exp(-gp_2 * (0.5 * dt_s) * diff_sq3)
+    rho_sp = rho0_23.copy()
+    for k in range(n_sub_chk):
+        tm = (k + 0.5) * dt_s
+        ph = np.exp(-1j * w_mod_t * tm)
+        A = (1j * dt_s * J_drv_t) * (ph * Hhop_up + np.conj(ph) * Hhop_up.conj().T)
+        A2 = A @ A
+        S = Eh_s @ (I2_3 + A + 0.5 * A2 + (1.0 / 6.0) * (A2 @ A)) @ Eh_s
+        rho_sp = deph_s * (S @ (deph_s * rho_sp) @ S.conj().T)
+    err_strang_sim = float(np.max(np.abs(rho_sp - rho_ref)))
+    assert err_strang_sim < 1e-6
+
+    # 3. Full non-RWA lab-frame cosine gated hopping pulse (nearest-neighbor & all-to-all localized EOM) vs RWA
+    H_modes_g2 = np.diag([float(m + n) for (m, n) in g2_states]).astype(complex)
+    H_unit_g2 = -(Hhop_up[:n_g2, :n_g2] + Hhop_up[:n_g2, :n_g2].conj().T)
+    H_all_g2 = np.zeros((n_g2, n_g2), dtype=complex)
+    for i, (m, n) in enumerate(g2_states):
+        for mf in range(M):
+            for mt in range(M):
+                occ = [0] * M; occ[m] += 1; occ[n] += 1
+                if occ[mf] == 0:
+                    continue
+                amp = math.sqrt(occ[mf]); occ[mf] -= 1; occ[mt] += 1; amp *= math.sqrt(occ[mt])
+                ms = [im for im, c in enumerate(occ) for _ in range(c)]
+                H_all_g2[g2_map[(ms[0], ms[1])], i] += -amp
+    T_half_g = 12 * 2.0 * np.pi
+    J_avg_chk = 5e-4
+    n_st_g = 12 * 32
+    dt_g = T_half_g / n_st_g
+    E0_g = np.diag(np.exp(-0.5j * np.diag(H_modes_g2) * dt_g))
+    U_cos_g = np.eye(n_g2, dtype=complex)
+    U_all_g = np.eye(n_g2, dtype=complex)
+    for k in range(n_st_g):
+        tm = (k + 0.5) * dt_g
+        J_t = 2.0 * J_avg_chk * (math.sin(math.pi * tm / T_half_g)**2)
+        Hh = (2.0 * J_t * math.cos(tm)) * H_unit_g2
+        Hh_all = (2.0 * J_t * math.cos(tm)) * H_all_g2
+        U_cos_g = (E0_g @ linalg.expm(-1j * Hh * dt_g) @ E0_g) @ U_cos_g
+        U_all_g = (E0_g @ linalg.expm(-1j * Hh_all * dt_g) @ E0_g) @ U_all_g
+    U_rwa_g = linalg.expm(-1j * (J_avg_chk * H_unit_g2) * T_half_g)
+    err_non_rwa_gate = float(linalg.norm(U_cos_g - U_rwa_g, 2))
+    err_non_rwa_all = float(linalg.norm(U_all_g - U_rwa_g, 2))
+    assert err_non_rwa_gate < 5e-5 and err_non_rwa_all < 5e-4
+
+    # 4. Protocol B physical decoupling robustness: (a) 1% (40 dB) tunable-coupler leakage at closest slot,
+    #    (b) far-detuned flux parking (Delta_off = -100*Omega = -1.5 GHz in Case 2) with full g = g_max ON
+    g_c2 = 0.22 * 0.30
+    J_g_c2 = 3.86e-4
+    U_id_c2 = linalg.expm(-1j * (J_g_c2 * H_unit_g2) * T_half_g)
+    H_modes_3 = np.diag([float(m + n) for (m, n) in g2_states] + [float(m) for m in range(M)] + [0.0]).astype(complex)
+    Hc_3 = Hc3[:d2_3, :d2_3]
+    n_st_b = 12 * 16
+    dt_b = T_half_g / n_st_b
+    decouple_errs = []
+    for g_val, wq_val in [(0.01 * g_c2, 1.30), (g_c2, -100.0)]:
+        H0_b = H_modes_3 + g_val * Hc_3
+        for m in range(M):
+            H0_b[n_g2 + m, n_g2 + m] += wq_val
+        H0_b[n_g2 + M, n_g2 + M] += 2.0 * wq_val - 20.0
+        Eh_b = linalg.expm(-0.5j * H0_b * dt_b)
+        U_b = np.eye(d2_3, dtype=complex)
+        for k in range(n_st_b):
+            tm = (k + 0.5) * dt_b
+            ph = np.exp(-1j * tm)
+            Hh_b = -J_g_c2 * (ph * Hhop_up + np.conj(ph) * Hhop_up.conj().T)
+            U_b = (Eh_b @ linalg.expm(-1j * Hh_b * dt_b) @ Eh_b) @ U_b
+        U_bg = U_b[:n_g2, :n_g2]
+        gph = np.angle(np.trace(U_id_c2.conj().T @ U_bg))
+        decouple_errs.append(float(linalg.norm(U_bg * np.exp(-1j * gph) - U_id_c2, 2)))
+    err_coupler_leak, err_far_detune = decouple_errs
+    assert err_coupler_leak < 5e-4 and err_far_detune < 5e-4
+
+    return (err_phi, err_nophi, tr_full, err_ramsey, err_3lvl, tr_3lvl,
+            err_strang_sim, err_non_rwa_gate, err_non_rwa_all, err_coupler_leak, err_far_detune)
 
 
 def verify_theorem_4():
@@ -1431,106 +1852,180 @@ def verify_theorem_4():
     print(f"      At eps=0.25, eta_4=0.85: F/M_tot > {F_per_M_bench:.1f} -> Xie (F={F_xie:.1f}) short {15*F_per_M_bench/F_xie:.2f}x (M_tot=15); "
           f"Lee+Xie (F={F_lee_xie:.1f}) clears M_tot<={int(F_lee_xie/F_per_M_bench)}; Chakram (F={F_chakram:.1f}) clears M_tot<={int(F_chakram/F_per_M_bench)}")
 
-    # 4.4 LOSSLESS Strang-Trotter Floquet unitary reference (M=4, pad=6, r=0.25, eps=0.16, 111 cycles)
-    print(f"[4.4] LOSSLESS Strang-Trotter Floquet unitary reference (kappa0=gamma_q=gamma_phi=0, M=4, pad=6, r=0.25, eps=0.16):")
+    # 4.4 LOSSLESS reference (M=4, pad=6, r=0.25, eps=0.16, kappa0=gamma_q=gamma_phi=0)
+    #     Explicitly using honest physical hopping protocols (Protocol B gated 12-FSR half-steps & Protocol A2 sim_pingpong)
+    print("[4.4] LOSSLESS reference (kappa0=gamma_q=gamma_phi=0, M=4, pad=6, r=0.25, eps=0.16; explicit hopping protocols):")
     for label, is_tla, alpha_v in [
         ("Exact TLA (LOSSLESS)", True, -1e9),
         ("3-level Transmon alpha/Omega=-200/7.33 (LOSSLESS)", False, -200.0 / 7.33),
     ]:
-        out = _run_open_floquet_t4(
+        out_g = _run_t4_protocol(
             M=4, pad=6, r=0.25, eps=0.16, is_tla=is_tla, alpha=alpha_v,
-            tau_r_cyc=8.0, tau_hold_cyc=24.0, n_ramp=60,
-            kappa0=0.0, gamma_q=0.0, gamma_phi=0.0, J_over_U=0.25
+            tau_r_cyc=8.0, tau_hold_cyc=24.0, protocol="gated", n_hop_half_cyc=12
         )
-        r12, r01, r11 = out["res"]["12"], out["res"]["01"], out["res"]["11"]
-        print(f"      {label}: {out['n_cycles']} cyc, U_meas/U_est={out['U_meas']/out['U_est']:.4f}, leak={out['max_leak']:.2e}, "
-              f"max|xk|/U={out['max_xk_rel']:.4f}, ||H_F-H_BH||_op/U={out['op_err']:.4f}")
-        print(f"        Lossless fidelities at t=pi/2J: |0,1>={r01[1]:.4f}, |1,2>={r12[1]:.4f}, |1,1>={r11[1]:.4f}; "
-              f"P_same(|1,2>): Free={out['ps_free']:.4f}, BH={out['ps_bh']:.4f}, Floquet={r12[3]:.4f} ({out['ps_free']/r12[3]:.1f}x blockade)")
-        assert out["op_err"] < 0.08 and min(r01[1], r12[1], r11[1]) > 0.95 and out["ps_free"] / r12[3] > 10.0
-
-    # 4.5 OPEN-SYSTEM LINDBLAD SIMULATIONS WITH MODE LOSS, EMITTER DECAY, AND EMITTER DEPHASING
-    err_phi, err_nophi, tr_full, err_3lvl, tr_3lvl = _verify_full_20x20_lindblad_equivalence()
-    print(f"[4.5a] Full {{0,1,2}}-excitation Lindblad vs N_exc=2 autonomous block cross-check:")
-    print(f"       TLA 20x20 (kappa0,gamma_q,gamma_phi>0): max err = {err_phi:.2e}, Tr(rho) = {tr_full:.15f}; gamma_phi=0: {err_nophi:.2e}")
-    print(f"       3-lvl 21x21 (|f>->|e> rate 2*gamma_q):  max err = {err_3lvl:.2e}, Tr(rho) = {tr_3lvl:.15f}")
-
-    print("[4.5b] Lossy re-evaluation of previous Sec. 4.4 parameters (pad=6, r=0.25, eps=0.16, 111 cycles) WITH mode & emitter loss:")
-    # (1) Xie et al. (2026) FSR=7.33 MHz, T1_c=29.1 us, T1_q=29.1 us
-    fsr_x = 7.33e6; Om_x = 2.0 * np.pi * fsr_x
-    out_xie_loss = _run_open_floquet_t4(
+        r01, r12, r11 = out_g["res"]["01"], out_g["res"]["12"], out_g["res"]["11"]
+        print(f"      {label} [Gated T_hop=24 FSR, f_hop={out_g['T_hop_frac']:.4f}]: {out_g['n_cycles']} cyc, "
+              f"||H_F-H_BH||/U={out_g['op_err']:.4f}, F=(|0,1>={r01[1]:.4f}, |1,2>={r12[1]:.4f}, |1,1>={r11[1]:.4f}), "
+              f"blk={out_g['ps_free']/r12[4]:.1f}x")
+        assert out_g["op_err"] < 0.08 and min(r01[1], r12[1], r11[1]) > 0.96 and out_g["ps_free"] / r12[4] > 10.0
+    out_sp_3 = _run_t4_protocol(
         M=4, pad=6, r=0.25, eps=0.16, is_tla=False, alpha=-200.0 / 7.33,
-        tau_r_cyc=8.0, tau_hold_cyc=24.0, n_ramp=40,
+        tau_r_cyc=8.0, tau_hold_cyc=24.0, protocol="sim_pingpong", n_sub_cyc=12
+    )
+    r01, r12, r11 = out_sp_3["res"]["01"], out_sp_3["res"]["12"], out_sp_3["res"]["11"]
+    print(f"      3-level Transmon (LOSSLESS) [Sim. Ping-Pong, eta_re={out_sp_3['eta_re']:.4f}]: {out_sp_3['n_cycles']} cyc, "
+          f"||H_F-H_BH||/U={out_sp_3['op_err']:.4f}, F=(|0,1>={r01[1]:.4f}, |1,2>={r12[1]:.4f}, |1,1>={r11[1]:.4f}), "
+          f"blk={out_sp_3['ps_free']/r12[4]:.1f}x")
+    assert out_sp_3["op_err"] < 0.085 and min(r01[1], r12[1], r11[1]) > 0.96 and out_sp_3["ps_free"] / r12[4] > 11.0
+
+    # 4.5a Exact Lindblad, Ramsey T2 Convention, Non-RWA Drive, & Protocol B Decoupling Validations
+    (err_phi, err_nophi, tr_full, err_ramsey, err_3lvl, tr_3lvl,
+     err_strang_sim, err_non_rwa_gate, err_non_rwa_all, err_coupler_leak, err_far_detune) = _verify_lindblad_and_drive_validations()
+    print("[4.5a] Exact open-system Lindblad, Ramsey T2, non-RWA drive & Protocol B decoupling validations:")
+    print(f"       Full {{0,1,2}}-exc Lindblad vs N_exc=2 block (2*gamma_phi*D[n_q]): TLA 20x20 err={err_phi:.2e} (Tr={tr_full:.15f}; gp=0: {err_nophi:.2e}); "
+          f"3-lvl 21x21 err={err_3lvl:.2e} (Tr={tr_3lvl:.15f}); Ramsey T2 err={err_ramsey:.2e}")
+    print(f"       Strang-split dephasing WITH simultaneous hopping vs exact Liouvillian (n_sub=12): max err = {err_strang_sim:.2e}")
+    print(f"       Non-RWA cosine gated pulse (12 FSR, J_avg/Om=5e-4) vs RWA: NN ||dU||={err_non_rwa_gate:.2e}, all-to-all EOM ||dU||={err_non_rwa_all:.2e}")
+    print(f"       Protocol B decoupling robustness (Case 2 half-gate): 1% coupler leak ||dU||={err_coupler_leak:.2e}, far-detuned park (-1.5 GHz, g=g_max) ||dU||={err_far_detune:.2e}")
+
+    # 4.5b Lossy re-evaluation of Sec. 4.4 parameters (counting gated hopping time & loss)
+    print("[4.5b] Lossy re-evaluation of Sec. 4.4 parameters (pad=6, r=0.25, eps=0.16, 111 cyc, gated T_hop=24 FSR):")
+    fsr_x = 7.33e6; Om_x = 2.0 * np.pi * fsr_x
+    out_xie_loss = _run_t4_protocol(
+        M=4, pad=6, r=0.25, eps=0.16, is_tla=False, alpha=-200.0 / 7.33,
+        tau_r_cyc=8.0, tau_hold_cyc=24.0,
         kappa0=(1.0 / 29.1e-6) / Om_x, gamma_q=(1.0 / 29.1e-6) / Om_x, gamma_phi=0.0,
-        fsr_hz=fsr_x, T1_c=29.1e-6
+        protocol="gated", n_hop_half_cyc=12, fsr_hz=fsr_x, T1_c=29.1e-6
     )
     print(f"       Xie et al. (FSR=7.33 MHz, T1_c=T1_q=29.1 us): t_proto={out_xie_loss['t_proto_s']*1e3:.3f} ms ({out_xie_loss['t_over_T1c']:.1f}*T1_c), "
-          f"U/kappa_g={out_xie_loss['U_over_k_g']:.4f} (<1), P_N=2={out_xie_loss['res']['12'][0]:.2e}, F_uncond(|1,2>)={out_xie_loss['res']['12'][1]:.2e}")
+          f"U/kappa_g={out_xie_loss['U_over_k_g']:.4f} (<1), P_N=2={out_xie_loss['res']['12'][0]:.2e}")
     assert out_xie_loss["U_over_k_g"] < 0.02 and out_xie_loss["res"]["12"][0] < 1e-100
 
-    # (2) Lee et al. FSR=155.52 MHz + Xie T1_c=T1_q=29.1 us
     fsr_l = 155.52e6; Om_l = 2.0 * np.pi * fsr_l
-    out_lee_old = _run_open_floquet_t4(
+    out_lee_old = _run_t4_protocol(
         M=4, pad=6, r=0.25, eps=0.16, is_tla=True,
-        tau_r_cyc=8.0, tau_hold_cyc=24.0, n_ramp=40,
+        tau_r_cyc=8.0, tau_hold_cyc=24.0,
         kappa0=(1.0 / 29.1e-6) / Om_l, gamma_q=(1.0 / 29.1e-6) / Om_l, gamma_phi=0.0,
-        fsr_hz=fsr_l, T1_c=29.1e-6
+        protocol="gated", n_hop_half_cyc=12, fsr_hz=fsr_l, T1_c=29.1e-6
     )
     print(f"       Lee FSR + Xie T1 (FSR=155.52 MHz, T1_c=T1_q=29.1 us): t_proto={out_lee_old['t_proto_s']*1e3:.3f} ms ({out_lee_old['t_over_T1c']:.2f}*T1_c), "
-          f"U/kappa_g={out_lee_old['U_over_k_g']:.4f} (<1), P_N=2={out_lee_old['res']['12'][0]:.2e}, F_uncond(|1,2>)={out_lee_old['res']['12'][1]:.2e}")
-    assert 0.30 < out_lee_old["U_over_k_g"] < 0.42 and out_lee_old["res"]["12"][0] < 1e-12
+          f"U/kappa_g={out_lee_old['U_over_k_g']:.4f} (<1), P_N=2={out_lee_old['res']['12'][0]:.2e}")
+    assert 0.30 < out_lee_old["U_over_k_g"] < 0.40 and out_lee_old["res"]["12"][0] < 1e-12
 
-    print("[4.5c] Open-system Lindblad simulations in U/kappa_eff > 1 strong-interaction regimes (mode loss + emitter T1 + pure dephasing):")
-    # (1) Optimized Lee-FSR (155.52 MHz) + Xie T1_c=29.1 us + TLA T1_q=100 us (pad=4, r=0.30, eps=0.25, 17 cyc)
-    out_lee_opt = _run_open_floquet_t4(
-        M=4, pad=4, r=0.30, eps=0.25, is_tla=True,
-        tau_r_cyc=6.0, tau_hold_cyc=24.0, n_ramp=40,
-        kappa0=(1.0 / 29.1e-6) / Om_l, gamma_q=(1.0 / 100e-6) / Om_l, gamma_phi=0.0,
-        fsr_hz=fsr_l, T1_c=29.1e-6
-    )
-    r12 = out_lee_opt["res"]["12"]
-    print(f"       (1) Optimized Lee-FSR + Xie T1_c=29.1 us (TLA T1_q=100 us, pad=4, r=0.30, eps=0.25, {out_lee_opt['n_cycles']} cyc):")
-    print(f"           t_proto={out_lee_opt['t_proto_s']*1e3:.4f} ms ({out_lee_opt['t_over_T1c']:.2f}*T1_c), U/kappa_tot={out_lee_opt['U_over_k_tot']:.2f}, "
-          f"U/kappa_g={out_lee_opt['U_over_k_g']:.2f} (>1), ||H_F-H_BH||/U={out_lee_opt['op_err']:.4f}")
-    print(f"           |1,2>: P_N=2={r12[0]:.4f}, F_uncond={r12[1]:.4f}, F_cond={r12[2]:.4f}, P_same(cond)={r12[4]:.4f} "
-          f"(BH={out_lee_opt['ps_bh']:.4f}, Free={out_lee_opt['ps_free']:.4f}, {out_lee_opt['ps_free']/r12[4]:.1f}x cond. blockade)")
-    assert out_lee_opt["U_over_k_g"] > 2.5 and r12[2] > 0.94
+    # 4.5c Analytic Stark-dephasing renormalization eta_J & lossless simultaneous-hopping diagnostic (Cases 2 & 3)
+    #      Also verify full non-RWA cosine simultaneous drive on Case (2) lossless!
+    print("[4.5c] Analytic Stark-dephasing eta_J & lossless simultaneous-hopping diagnostic (Cases 2 & 3):")
+    for lbl, kw_l in [
+        ("Case (2) lossless (pad=4, r=0.30, eps=0.22, 3-lvl alpha=-20)",
+         dict(M=4, pad=4, r=0.30, eps=0.22, is_tla=False, alpha=-20.0, tau_r_cyc=8.0, tau_hold_cyc=24.0)),
+        ("Case (3) lossless (pad=5, r=0.30, eps=0.20, TLA)",
+         dict(M=4, pad=5, r=0.30, eps=0.20, is_tla=True, tau_r_cyc=8.0, tau_hold_cyc=24.0)),
+    ]:
+        o_n = _run_t4_protocol(protocol="sim_nominal", n_sub_cyc=12, **kw_l)
+        o_c = _run_t4_protocol(protocol="sim_calibrated", n_sub_cyc=12, **kw_l)
+        o_p = _run_t4_protocol(protocol="sim_pingpong", n_sub_cyc=12, **kw_l)
+        sp_abs = float((np.max(np.abs(o_n['eta_bonds'])) - np.min(np.abs(o_n['eta_bonds']))) / o_n['eta_abs']) * 100.0
+        sp_re = float((np.max(np.real(o_n['eta_bonds'])) - np.min(np.real(o_n['eta_bonds']))) / o_n['eta_re']) * 100.0
+        print(f"       {lbl}:")
+        print(f"         Analytic Stark phase excursion Delta_phi_pp={o_n['max_dphi_pp']:.3f} rad -> "
+              f"|eta_J|={o_n['eta_abs']:.4f} (bond spread {sp_abs:.2f}%), Re(eta_J)={o_n['eta_re']:.4f} (spread {sp_re:.2f}%), arg(eta)={[round(float(np.angle(z)), 4) for z in o_n['eta_bonds']]}")
+        print(f"         Nominal J     (uncal.): F(|0,1>,|1,2>,|1,1>)=({o_n['res']['01'][2]:.4f}, {o_n['res']['12'][2]:.4f}, {o_n['res']['11'][2]:.4f}), "
+              f"||H_F-H_BH||/U={o_n['op_err']:.4f}")
+        print(f"         Calibrated J/|eta_J|  : F(|0,1>,|1,2>,|1,1>)=({o_c['res']['01'][2]:.4f}, {o_c['res']['12'][2]:.4f}, {o_c['res']['11'][2]:.4f}), "
+              f"||H_F-H_BH||/U={o_c['op_err']:.4f}, max|arg(J_2p)|={o_c['max_hop_arg']:.4f} rad")
+        print(f"         Ping-Pong J/Re(eta_J) : F(|0,1>,|1,2>,|1,1>)=({o_p['res']['01'][2]:.4f}, {o_p['res']['12'][2]:.4f}, {o_p['res']['11'][2]:.4f}), "
+              f"||H_F-H_BH||/U={o_p['op_err']:.4f}, max|arg(J_2p)|={o_p['max_hop_arg']:.4f} rad")
+        assert sp_abs < 1.0 and sp_re < 1.5 and o_p['max_hop_arg'] < 5e-4
+        assert o_p["res"]["12"][2] > o_c["res"]["12"][2] > o_n["res"]["12"][2] + 0.08
+    # Non-RWA full cosine simultaneous drive check on Case (2) lossless
+    o_p_rwa = _run_t4_protocol(M=4, pad=4, r=0.30, eps=0.22, is_tla=False, alpha=-20.0,
+                               protocol="sim_pingpong", n_sub_cyc=16, full_cosine=False)
+    o_p_cos = _run_t4_protocol(M=4, pad=4, r=0.30, eps=0.22, is_tla=False, alpha=-20.0,
+                               protocol="sim_pingpong", n_sub_cyc=16, full_cosine=True)
+    cos_fid_diff = max(abs(o_p_rwa["res"][k][2] - o_p_cos["res"][k][2]) for k in ("01", "12", "11"))
+    print(f"       Simultaneous full non-RWA cosine drive (-2J cos(w_mod t)) vs RWA on Case (2) ping-pong: max |dF| = {cos_fid_diff:.2e}")
+    assert cos_fid_diff < 5e-4
 
-    # (2) Full 3-level transmon (alpha/2pi=-300 MHz, T1_q=100 us, T_phi=100 us) + Chakram-grade cavity T1_c=2 ms at moderate FSR=15 MHz
-    fsr_tr = 15e6; Om_tr = 2.0 * np.pi * fsr_tr
-    out_tr15 = _run_open_floquet_t4(
-        M=4, pad=4, r=0.30, eps=0.22, is_tla=False, alpha=-300e6 / fsr_tr,
-        tau_r_cyc=8.0, tau_hold_cyc=24.0, n_ramp=40,
-        kappa0=(1.0 / 2.0e-3) / Om_tr, gamma_q=(1.0 / 100e-6) / Om_tr, gamma_phi=(1.0 / 100e-6) / Om_tr,
-        fsr_hz=fsr_tr, T1_c=2.0e-3
-    )
-    r12, r01, r11 = out_tr15["res"]["12"], out_tr15["res"]["01"], out_tr15["res"]["11"]
-    print(f"       (2) 3-level Transmon (FSR=15 MHz, alpha=-300 MHz, T1_c=2 ms, T1_q=100 us, T_phi=100 us, pad=4, r=0.30, eps=0.22, {out_tr15['n_cycles']} cyc):")
-    print(f"           t_proto={out_tr15['t_proto_s']*1e3:.3f} ms ({out_tr15['t_over_T1c']:.3f}*T1_c), U/kappa_tot={out_tr15['U_over_k_tot']:.2f}, "
-          f"U/kappa_g={out_tr15['U_over_k_g']:.2f} (>10), ||H_F-H_BH||/U={out_tr15['op_err']:.4f}, max|xk|/U={out_tr15['max_xk_rel']:.4f}")
-    print(f"           |1,2>: P_N=2={r12[0]:.4f}, F_uncond={r12[1]:.4f} (F_cond={r12[2]:.4f}); |0,1>: F_u={r01[1]:.4f} (F_c={r01[2]:.4f}); "
-          f"|1,1>: F_u={r11[1]:.4f} (F_c={r11[2]:.4f})")
-    print(f"           P_same(|1,2>): Free={out_tr15['ps_free']:.4f}, BH={out_tr15['ps_bh']:.4f}, "
-          f"Floquet uncond={r12[3]:.4f} / cond={r12[4]:.4f} ({out_tr15['ps_free']/r12[4]:.1f}x cond. blockade)")
-    assert out_tr15["U_over_k_g"] > 9.5 and r12[0] > 0.35 and r12[2] > 0.95
+    # 4.5d FULL OPEN-SYSTEM LINDBLAD SIMULATIONS WITH MODE LOSS, EMITTER T1, AND EMITTER PURE DEPHASING
+    #      Comparing Protocol A (A0 uncal., A1 one-way calibrated, A2 symmetric ping-pong calibrated)
+    #      and Protocol B (explicitly gated hopping with emitter off, counting gate time & cavity loss)
+    print("[4.5d] FULL OPEN-SYSTEM LINDBLAD SIMULATIONS (mode loss + emitter T1 + pure dephasing) across BOTH honest hopping protocols:")
 
-    # (3) Chakram et al. (2021) exact cavity (FSR=200 MHz, T1_c=2 ms) + high-anharmonicity TLA (T1_q=100 us, T_phi=50 us)
-    fsr_ch = 200e6; Om_ch = 2.0 * np.pi * fsr_ch
-    out_ch = _run_open_floquet_t4(
-        M=4, pad=5, r=0.30, eps=0.20, is_tla=True,
-        tau_r_cyc=8.0, tau_hold_cyc=24.0, n_ramp=40,
-        kappa0=(1.0 / 2.0e-3) / Om_ch, gamma_q=(1.0 / 100e-6) / Om_ch, gamma_phi=(1.0 / 50e-6) / Om_ch,
-        fsr_hz=fsr_ch, T1_c=2.0e-3
-    )
-    r12, r01, r11 = out_ch["res"]["12"], out_ch["res"]["01"], out_ch["res"]["11"]
-    print(f"       (3) Chakram 3D cavity (FSR=200 MHz, T1_c=2 ms) + TLA (T1_q=100 us, T_phi=50 us, pad=5, r=0.30, eps=0.20, {out_ch['n_cycles']} cyc):")
-    print(f"           t_proto={out_ch['t_proto_s']*1e3:.4f} ms ({out_ch['t_over_T1c']:.4f}*T1_c), U/kappa_tot={out_ch['U_over_k_tot']:.2f}, "
-          f"U/kappa_g={out_ch['U_over_k_g']:.2f} (>>1), ||H_F-H_BH||/U={out_ch['op_err']:.4f}, max|xk|/U={out_ch['max_xk_rel']:.4f}")
-    print(f"           |1,2>: P_N=2={r12[0]:.4f}, F_uncond={r12[1]:.4f} (F_cond={r12[2]:.4f}); |0,1>: F_u={r01[1]:.4f} (F_c={r01[2]:.4f}); "
-          f"|1,1>: F_u={r11[1]:.4f} (F_c={r11[2]:.4f})")
-    print(f"           P_same(|1,2>): Free={out_ch['ps_free']:.4f}, BH={out_ch['ps_bh']:.4f}, "
-          f"Floquet uncond={r12[3]:.4f} / cond={r12[4]:.4f} ({out_ch['ps_free']/r12[4]:.1f}x cond. blockade)")
-    assert out_ch["U_over_k_g"] > 75.0 and r12[0] > 0.87 and min(r01[1], r12[1], r11[1]) > 0.82 and out_ch["ps_free"] / r12[4] > 8.5
+    open_cases = [
+        ("Case (1): Opt. Lee-FSR (155.52 MHz) + Xie T1_c=29.1 us + TLA (T1_q=100 us, pad=4, r=0.30, eps=0.25)",
+         dict(M=4, pad=4, r=0.30, eps=0.25, is_tla=True, tau_r_cyc=6.0, tau_hold_cyc=24.0,
+              kappa0=(1.0 / 29.1e-6) / (2.0 * np.pi * 155.52e6),
+              gamma_q=(1.0 / 100e-6) / (2.0 * np.pi * 155.52e6),
+              gamma_phi=0.0, fsr_hz=155.52e6, T1_c=29.1e-6)),
+        ("Case (2): Full 3-level Transmon (FSR=15 MHz, alpha=-300 MHz, T1_c=2 ms, T1_q=T_phi=100 us, pad=4, r=0.30, eps=0.22)",
+         dict(M=4, pad=4, r=0.30, eps=0.22, is_tla=False, alpha=-300e6 / 15e6, tau_r_cyc=8.0, tau_hold_cyc=24.0,
+              kappa0=(1.0 / 2.0e-3) / (2.0 * np.pi * 15e6),
+              gamma_q=(1.0 / 100e-6) / (2.0 * np.pi * 15e6),
+              gamma_phi=(1.0 / 100e-6) / (2.0 * np.pi * 15e6), fsr_hz=15e6, T1_c=2.0e-3)),
+        ("Case (3): Chakram 3D Cavity (FSR=200 MHz, T1_c=2 ms) + TLA (T1_q=100 us, T_phi=50 us, pad=5, r=0.30, eps=0.20)",
+         dict(M=4, pad=5, r=0.30, eps=0.20, is_tla=True, tau_r_cyc=8.0, tau_hold_cyc=24.0,
+              kappa0=(1.0 / 2.0e-3) / (2.0 * np.pi * 200e6),
+              gamma_q=(1.0 / 100e-6) / (2.0 * np.pi * 200e6),
+              gamma_phi=(1.0 / 50e-6) / (2.0 * np.pi * 200e6), fsr_hz=200e6, T1_c=2.0e-3)),
+    ]
+
+    for c_idx, (title, kw) in enumerate(open_cases, start=1):
+        print(f"       --- {title} ---")
+        outs = {}
+        for proto, pname in [
+            ("sim_nominal",    "Proto A0 (Sim., uncal. J)       "),
+            ("sim_calibrated", "Proto A1 (Sim., 1-way J/|eta_J|) "),
+            ("sim_pingpong",   "Proto A2 (Sim., pingpong J/Re)   "),
+            ("gated",          "Proto B  (Gated 24 FSR, g=0)     "),
+        ]:
+            o = _run_t4_protocol(protocol=proto, n_hop_half_cyc=12, n_sub_cyc=12, **kw)
+            outs[proto] = o
+            r01, r12, r11 = o["res"]["01"], o["res"]["12"], o["res"]["11"]
+            blk = o["ps_free"] / r12[4]
+            if proto == "gated":
+                t_half_us = (12.0 / kw["fsr_hz"]) * 1e6
+                J_peak_khz = 2.0 * o["J_gate_avg"] * kw["fsr_hz"] / 1e3
+                spec = f"T_hop/T_sw={o['T_hop_frac']:.4f}, T_half={t_half_us:.3f} us, J_peak/2pi={J_peak_khz:.2f} kHz"
+            else:
+                spec = f"|eta_J|={o['eta_abs']:.4f}, Re(eta_J)={o['eta_re']:.4f}"
+            print(f"         {pname}: {o['n_cycles']:2d} cyc, t={o['t_proto_s']*1e3:.4f} ms ({o['t_over_T1c']:.4f}*T1_c), "
+                  f"U/k_tot={o['U_over_k_tot']:.2f}, U/k_g={o['U_over_k_g']:.2f}, op_err={o['op_err']:.4f} | {spec}")
+            print(f"           P_N=2(|1,2>)={r12[0]:.4f} | F_uncond(01,12,11)=({r01[1]:.4f}, {r12[1]:.4f}, {r11[1]:.4f}) | "
+                  f"F_cond=({r01[2]:.4f}, {r12[2]:.4f}, {r11[2]:.4f}) | "
+                  f"P_same(|1,2>): u={r12[3]:.4f}, c={r12[4]:.4f} (BH={o['ps_bh']:.4f}, Free={o['ps_free']:.4f}, {blk:.1f}x blk)")
+
+        # Exact assertions for each open-system case
+        if c_idx == 1:
+            assert outs["sim_pingpong"]["U_over_k_g"] > 2.5 and outs["gated"]["U_over_k_g"] > 2.5
+            assert outs["sim_pingpong"]["res"]["12"][2] > 0.96 and outs["gated"]["res"]["12"][2] > 0.96
+            assert outs["sim_calibrated"]["res"]["12"][2] > outs["sim_nominal"]["res"]["12"][2] + 0.30
+        elif c_idx == 2:
+            assert outs["sim_pingpong"]["U_over_k_g"] > 9.3 and outs["gated"]["U_over_k_g"] > 9.0
+            assert outs["sim_pingpong"]["res"]["12"][0] > 0.33 and outs["gated"]["res"]["12"][0] > 0.33
+            assert min(outs["sim_pingpong"]["res"][k][2] for k in ("01", "12", "11")) > 0.915
+            assert min(outs["gated"]["res"][k][2] for k in ("01", "12", "11")) > 0.92
+            assert outs["sim_calibrated"]["res"]["12"][2] > outs["sim_nominal"]["res"]["12"][2] + 0.20
+            # Also check slower gated duty cycle (20% of T_sweep = 96 FSR cycles -> n_hop_half_cyc = 48)
+            o_slow2 = _run_t4_protocol(protocol="gated", n_hop_half_cyc=48, **kw)
+            r12_s = o_slow2["res"]["12"]
+            print(f"         Proto B2 (Slow gate 20% = 96 FSR): {o_slow2['n_cycles']:2d} cyc, t={o_slow2['t_proto_s']*1e3:.4f} ms ({o_slow2['t_over_T1c']:.4f}*T1_c), "
+                  f"U/k_tot={o_slow2['U_over_k_tot']:.2f}, U/k_g={o_slow2['U_over_k_g']:.2f}, P_N=2={r12_s[0]:.4f}, F_u={r12_s[1]:.4f}, F_c={r12_s[2]:.4f}, "
+                  f"J_peak/2pi={2*o_slow2['J_gate_avg']*kw['fsr_hz']/1e3:.2f} kHz")
+            assert o_slow2["U_over_k_g"] > 8.0 and r12_s[2] > 0.95
+        elif c_idx == 3:
+            assert outs["sim_pingpong"]["U_over_k_g"] > 73.0 and outs["gated"]["U_over_k_g"] > 71.0
+            assert outs["sim_pingpong"]["res"]["12"][0] > 0.86 and outs["gated"]["res"]["12"][0] > 0.86
+            assert min(outs["sim_pingpong"]["res"][k][1] for k in ("01", "12", "11")) > 0.81
+            assert min(outs["gated"]["res"][k][1] for k in ("01", "12", "11")) > 0.81
+            assert outs["sim_pingpong"]["ps_free"] / outs["sim_pingpong"]["res"]["12"][4] > 8.8
+            assert outs["gated"]["ps_free"] / outs["gated"]["res"]["12"][4] > 8.5
+            # Slower gated duty cycle (20% of T_sweep = 112 FSR cycles -> n_hop_half_cyc = 56)
+            o_slow3 = _run_t4_protocol(protocol="gated", n_hop_half_cyc=56, **kw)
+            r12_s = o_slow3["res"]["12"]
+            print(f"         Proto B2 (Slow gate 20% = 112 FSR): {o_slow3['n_cycles']:2d} cyc, t={o_slow3['t_proto_s']*1e3:.4f} ms ({o_slow3['t_over_T1c']:.4f}*T1_c), "
+                  f"U/k_tot={o_slow3['U_over_k_tot']:.2f}, U/k_g={o_slow3['U_over_k_g']:.2f}, P_N=2={r12_s[0]:.4f}, F_u={r12_s[1]:.4f}, F_c={r12_s[2]:.4f}, "
+                  f"J_peak/2pi={2*o_slow3['J_gate_avg']*kw['fsr_hz']/1e3:.2f} kHz")
+            assert o_slow3["U_over_k_g"] > 63.0 and r12_s[0] > 0.84 and r12_s[2] > 0.965
     print()
 
 

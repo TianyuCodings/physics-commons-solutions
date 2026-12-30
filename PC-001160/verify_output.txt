@@ -1,5 +1,5 @@
 ====================================================================================
-PC-001160 VERIFICATION SUITE (REVISED)
+PC-001160 VERIFICATION SUITE (REVISION ROUND 2)
 ====================================================================================
 gamma_e / (2*pi) = 28.024951 GHz/T (28.024951 MHz/mT = 28.024951 Hz/nT)
 Larmor frequency at B0 = 50.0 uT: 1.40125 MHz
@@ -24,8 +24,9 @@ Larmor frequency at B0 = 50.0 uT: 1.40125 MHz
   Relaxation suppression at k=1e5 s^-1 (tau=10 us) [15 nT mono & 0.05-5 MHz 1 pT/rtHz band]:
     gamma=0.0e+00: 15nT [dep=1.38e-05, loc=1.38e-05, Cor1b=6.98e-04] | Engels Cor3a=1.54e-06
     gamma=1.0e+05: 15nT [dep=1.54e-06, loc=4.86e-07, Cor1b=1.31e-04] | Engels Cor3a=4.09e-07
-    gamma=1.0e+06: 15nT [dep=1.07e-08, loc=1.57e-09, Cor1b=7.86e-07] | Engels band [dep=5.10e-11, Cor3a=5.77e-09]
-    gamma=1.0e+07: 15nT [dep=2.25e-11, loc=4.87e-12, Cor1b=1.02e-09] | Engels band [dep=6.48e-13, Cor3a=2.26e-11]
+    gamma=1.0e+06: 15nT [dep=1.07e-08, loc=1.57e-09, Cor1b=7.86e-07] | Engels band [dep=5.10e-11, loc=1.38e-11, Cor3a=5.77e-09]
+    gamma=1.0e+07: 15nT [dep=2.25e-11, loc=4.87e-12, Cor1b=1.02e-09] | Engels band [dep=6.48e-13, loc=1.68e-13, Cor3a=2.26e-11]
+  Relaxation-model scope check (extremal M=2, k=1e5, pure S-T dephasing gamma_ST=1e6): |dPhi(15nT)|=7.730e-06 = 9.83x Cor1b (still <= Thm1=6.976e-04)
   Sharpness (extremal M=2, tau= 1 us): mono 15nT=4.3678e-07 (Thm1=6.9764e-06, ratio=15.97x); white 1 pT/rtHz=3.8746e-09 (Thm2=1.5503e-08, ratio=4.00x)
   Sharpness (extremal M=2, tau=10 us): mono 15nT=4.3678e-05 (Thm1=6.9764e-04, ratio=15.97x); white 1 pT/rtHz=3.8746e-08 (Thm2=1.5503e-07, ratio=4.00x)
 
@@ -68,8 +69,8 @@ Larmor frequency at B0 = 50.0 uT: 1.40125 MHz
     D=-0.4 mT (Om_max=105.195 MHz): Peak |R| Tier1=2.704e+08, Tier1-2=1.329e+08 (4.91e-01), >Tier2=8.477e+03 (3.14e-05); 3D Engels=-6.512e-11 <= Thm3a=4.878e-08
 
 [6] Candidate Cryptochrome Models (tau=1 & 10 us), Hore 2026 Fig. 4, Diurnal Shift, & Kattnig M=3 Triad
-  Hore 2026 Fig.4 (tau= 1 us): static=6.977%, RF(100nT,9.05MHz)=0.00128% (5446x smaller), RF(15nT)=0.000029% (242038x smaller)
-  Hore 2026 Fig.4 (tau=10 us): static=6.992%, RF(100nT,9.05MHz)=0.04170% (168x smaller), RF(15nT)=0.000938% (7453x smaller)
+  Hore 2026 Fig.4 (tau= 1 us, PhiT(0)=0.3721): static=6.977% (raw=0.0260), RF(100nT,9.05MHz)=0.00128% (5446x smaller), RF(15nT)=0.000029% (raw=1.07e-07, 242038x smaller)
+  Hore 2026 Fig.4 (tau=10 us, PhiT(0)=0.3722): static=6.992% (raw=0.0260), RF(100nT,9.05MHz)=0.04170% (168x smaller), RF(15nT)=0.000938% (raw=3.49e-06, 7453x smaller)
   FAD(N5,N10)-Z (D=0)            tau= 1 us: compass=0.2055 | 15nT=3.65e-07 (RF/comp=1.78e-06) | 2.4nT=9.35e-09 | Engels=1.58e-09
   FAD(N5,N10)-Z (D=0)            tau=10 us: compass=0.1849 | 15nT=3.92e-05 (RF/comp=2.12e-04) | 2.4nT=1.00e-06 | Engels=1.70e-08
     -> tau= 1 us Diurnal(25 nT)=2.261e-06 (diurnal/15nT=6.2x, diurnal/Engels=1430.0x)
@@ -96,56 +97,93 @@ Larmor frequency at B0 = 50.0 uT: 1.40125 MHz
     Leberecht 2022 CMF (75-85 MHz)      : dist-free(obs)>=0.169, dist-free(unif)>=0.206, vM(k=0.91,unif)=0.266
     Pakhomov 2017 (1.403 MHz, 7 nT)     : dist-free(obs)>=0.145, dist-free(unif)>=0.225, vM(k=1.01,unif)=0.291
     Benchmark r0=0.40 -> uniform (r=0)  : dist-free(obs)>=0.200, dist-free(unif)>=0.200, vM(k=0.87,unif)=0.258
-  Photon budgets (one-eye double cones): starlight = 3.33e+06/s (2.00e+08/min); Kobylkov 2019 indoor lab (2.5 mW/m^2) ~ 5692x starlight (~1.90e+10/s incident)
+
+  [7a] Experiment-Matched Lossless vs. First-Principles Beer-Lambert CRY4a Budgets:
+    Starlight (3e-4 lux = 4.3924e-04 mW/m^2, 1-eye lossless): 1s=3.33e+06, 1m=2.00e+08, 40m=8.00e+09, 1h=1.20e+10
+    Engels 2014 (2.1 mW/m^2 = 4781x starlight, 1-eye lossless): 1s=1.59e+10, 1m=9.56e+11, 1h=5.74e+13 (2-eye 1h=1.15e+14)
+    Leberecht/Kobylkov/Schwarze (2.5 mW/m^2 = 5692x starlight, 1-eye lossless): 1s=1.90e+10, 1m=1.14e+12, 1h=6.83e+13 (2-eye 1h=1.37e+14)
+    Beer-Lambert CRY4a (Watari 2012 + Galindo-Romero 2016 + Hochstoeger 2020 + Timmer 2023):
+      N_ref=1.777e+12, sigma_ref=8.998e+15 m^-2 (0.911 ng/mm^2), A_peak(450nm)=1.688e-05, f_abs,peak=3.887e-05, f_RP,peak=2.335e-05 (1 in 42831)
+      Incandescent 350-500 nm fraction of 400-700 nm power: 2200K=5.9%, 2500K=9.1%, 2800K=12.7%
+      Whole-retina 350-500 nm flux (1 eye, d_p=4mm, T_om=0.85) @ 2.1 mW/m^2: Inc2500=4.670e+09/s (2200-2800K: 3.07e+09-6.46e+09/s); mono450=5.081e+10/s
+      Peak isotropic sigma_abs=4.321e-21 m^2; ocular geom T_om*S_p/S_ret=0.1068; 2500K 350-500nm/bolometric=0.30%; 100x ref=3.60e+07 CRY4a/double-cone
+      Photocycle saturation check: k_abs = 2.02e-07 s^-1 (2.1 mW/m^2), 2.40e-07 s^-1 (2.5 mW/m^2) [k_RP = 1.21e-07, 1.44e-07 s^-1] << tau_rec^-1 (~2.3e-4 to 1.7e-2 s^-1) => strictly Beer-Lambert absorption-limited!
+      BL   1x ref (f_RP=2.33e-05): 2.1 mW/m^2 [1-eye 1s=1.09e+05, 1m=6.54e+06, 1h=3.93e+08; 2-eye 1h=7.85e+08] | 2.5 mW/m^2 [2-eye 1m=1.56e+07, 2-eye 1h=9.35e+08]
+      BL  10x ref (f_RP=2.33e-04): 2.1 mW/m^2 [1-eye 1s=1.09e+06, 1m=6.54e+07, 1h=3.92e+09; 2-eye 1h=7.85e+09] | 2.5 mW/m^2 [2-eye 1m=1.56e+08, 2-eye 1h=9.34e+09]
+      BL 100x ref (f_RP=2.33e-03): 2.1 mW/m^2 [1-eye 1s=1.09e+07, 1m=6.53e+08, 1h=3.92e+10; 2-eye 1h=7.84e+10] | 2.5 mW/m^2 [2-eye 1m=1.55e+09, 2-eye 1h=9.33e+10]
+      Extreme spectral upper bound (100% mono 450nm, 100x ref): 2.1 mW/m^2 2-eye 1h=8.53e+11; 2.5 mW/m^2 2-eye 1h=1.01e+12
+
   --- Hamiltonian-independent M=2 ceilings at tau = 1 us (k_min = 1e+06 s^-1, eps=0.20) ---
     Ritz 2004 mono (7.0 MHz, 470 nT)           : Thm1=6.849e-03 (rem4=1.4e-04), N_RP^min(eps=0.20)=7.16e+02 [eps=0.14: 3.51e+02]
+    Ritz 2004 BB (0.1-10 MHz, 85 nT rms)       : Thm3a+rem=5.15e-05 (N=1.26e+07) | Thm3b+rem=8.41e-05 (N=4.75e+06) [rem4=1.2e-06]
     Ritz 2009 mono (1.315 MHz, 15 nT)          : Thm1=6.976e-06 (rem4=1.5e-10), N_RP^min(eps=0.20)=6.90e+08 [eps=0.14: 3.38e+08]
     Pakhomov 2017 mono (1.403 MHz, 2.4 nT)     : Thm1=1.786e-07 (rem4=9.6e-14), N_RP^min(eps=0.20)=1.05e+12 [eps=0.14: 5.16e+11]
     Ultra-weak mono (1.0 nT, Hore 2026)        : Thm1=3.101e-08 (rem4=2.9e-15), N_RP^min(eps=0.20)=3.49e+13 [eps=0.14: 1.71e+13]
-    Ritz 2004 BB (0.1-10 MHz, 85 nT rms)       : Thm3a+rem=5.15e-05 (N=1.26e+07) | Thm3b+rem=8.41e-05 (N=4.75e+06) [rem4=1.2e-06]
     Leberecht 2022 (75-85 MHz, 2.53 pT max)    : Thm3a+rem=4.44e-07 (N=1.71e+11) | Thm3b+rem=7.28e-07 (N=6.35e+10) [rem4=9.5e-11]
     Leberecht 2022 (75-85 MHz, 0.80 pT RMS)    : Thm3a+rem=4.44e-08 (N=1.71e+13) | Thm3b+rem=7.27e-08 (N=6.35e+12) [rem4=9.5e-13]
     Engels 2014 std (0.05-5 MHz, 1.0 pT/rtHz)  : Thm3a+rem=4.88e-08 (N=1.41e+13) | Thm3b+rem=1.14e-07 (N=2.60e+12) [rem4=5.7e-13]
     Engels 2014 black (0.6-3.0 MHz, 0.43 pT)   : Thm3a+rem=6.28e-09 (N=8.52e+14) | Thm3b+rem=2.10e-08 (N=7.61e+13) [rem4=4.5e-15]
+
   --- Hamiltonian-independent M=2 ceilings at tau = 10 us (k_min = 1e+05 s^-1, eps=0.20) ---
     Ritz 2004 mono (7.0 MHz, 470 nT)           : Thm1=6.849e-01 (rem4=1.4e+00), N_RP^min(eps=0.20)=7.16e-02 [eps=0.14: 3.51e-02]
+    Ritz 2004 BB (0.1-10 MHz, 85 nT rms)       : Thm3a+rem=1.36e-02 (N=1.81e+02) | Thm3b+rem=1.31e-02 (N=1.96e+02) [rem4=1.2e-02]
     Ritz 2009 mono (1.315 MHz, 15 nT)          : Thm1=6.976e-04 (rem4=1.5e-06), N_RP^min(eps=0.20)=6.90e+04 [eps=0.14: 3.38e+04]
     Pakhomov 2017 mono (1.403 MHz, 2.4 nT)     : Thm1=1.786e-05 (rem4=9.6e-10), N_RP^min(eps=0.20)=1.05e+08 [eps=0.14: 5.16e+07]
     Ultra-weak mono (1.0 nT, Hore 2026)        : Thm1=3.101e-06 (rem4=2.9e-11), N_RP^min(eps=0.20)=3.49e+09 [eps=0.14: 1.71e+09]
-    Ritz 2004 BB (0.1-10 MHz, 85 nT rms)       : Thm3a+rem=1.36e-02 (N=1.81e+02) | Thm3b+rem=1.31e-02 (N=1.96e+02) [rem4=1.2e-02]
     Leberecht 2022 (75-85 MHz, 2.53 pT max)    : Thm3a+rem=1.50e-05 (N=1.50e+08) | Thm3b+rem=1.02e-05 (N=3.20e+08) [rem4=9.5e-07]
     Leberecht 2022 (75-85 MHz, 0.80 pT RMS)    : Thm3a+rem=1.41e-06 (N=1.68e+10) | Thm3b+rem=9.40e-07 (N=3.81e+10) [rem4=9.5e-09]
     Engels 2014 std (0.05-5 MHz, 1.0 pT/rtHz)  : Thm3a+rem=1.55e-06 (N=1.40e+10) | Thm3b+rem=1.46e-06 (N=1.58e+10) [rem4=5.7e-09]
     Engels 2014 black (0.6-3.0 MHz, 0.43 pT)   : Thm3a+rem=1.99e-07 (N=8.52e+11) | Thm3b+rem=2.69e-07 (N=4.65e+11) [rem4=4.5e-11]
-  Relaxation-constrained all-orders ceilings (k=1e5 s^-1, gamma_dep=1e6 s^-1, eps=0.20):
-    Ritz 2009 (15 nT): Cor1b=7.86e-07 (N_RP^min=5.44e+10)
-    Leberecht 2022 (2.53 pT max): Cor3a+rem=5.25e-08 (rem4=8.8e-12, N_RP^min=1.22e+13)
-    Engels 2014 (1.0 pT): Cor3a+rem=5.77e-09 (rem4=5.3e-14, N_RP^min=1.01e+15)
-  Candidate [FAD(N5,N10)-TrpH(N1)] N_RP^min (eps=0.20):
-    tau= 1 us, FAD(N5,N10)-TrpH(N1) (D=0)   : Ritz 15nT -> 1.46e+12; Engels 1pT -> 7.68e+16
-    tau= 1 us, FAD(N5,N10)-TrpH(N1) (D=-0.4): Ritz 15nT -> 6.02e+17; Engels 1pT -> 4.28e+19
-    tau=10 us, FAD(N5,N10)-TrpH(N1) (D=0)   : Ritz 15nT -> 1.68e+08; Engels 1pT -> 6.80e+14
-    tau=10 us, FAD(N5,N10)-TrpH(N1) (D=-0.4): Ritz 15nT -> 1.45e+17; Engels 1pT -> 1.27e+18
-  Behaviorally grounded all-orders minimum lifetimes tau_min (Thm 1 / Thm 3a + Eq. 7, eps=0.20):
-    Budget 1 s starlight (3.33e6) (required |dPhi| >= 1.004e-04):
-      Ritz 2009 (15 nT)                       : tau_min >=    3.79 us (Thm 1 all-orders)
-      Pakhomov 2017 (2.4 nT)                  : tau_min >=   23.71 us (Thm 1 all-orders)
-      Ultra-weak (1.0 nT)                     : tau_min >=   56.90 us (Thm 1 all-orders)
-      Leberecht 2022 (2.53 pT max, 10 MHz)    : tau_min >=   25.84 us (all-orders; 2nd-ord Thm3a=  37.13 us)
-      Leberecht 2022 (0.80 pT RMS, 10 MHz)    : tau_min >=   90.14 us (all-orders; 2nd-ord Thm3a= 172.33 us)
-      Engels 2014 std (1.0 pT, 4.95 MHz)      : tau_min >=   98.32 us (all-orders; 2nd-ord Thm3a= 161.81 us)
-      Engels 2014 black (0.43 pT, 2.40 MHz)   : tau_min >=  340.35 us (all-orders; 2nd-ord Thm3a= 634.60 us)
-    Budget 1 min starlight (2.00e8) (required |dPhi| >= 1.296e-05):
-      Ritz 2009 (15 nT)                       : tau_min >=    1.36 us (Thm 1 all-orders)
-      Pakhomov 2017 (2.4 nT)                  : tau_min >=    8.52 us (Thm 1 all-orders)
-      Ultra-weak (1.0 nT)                     : tau_min >=   20.45 us (Thm 1 all-orders)
-      Leberecht 2022 (2.53 pT max, 10 MHz)    : tau_min >=    9.16 us (all-orders; 2nd-ord Thm3a=   9.48 us)
-      Leberecht 2022 (0.80 pT RMS, 10 MHz)    : tau_min >=   38.95 us (all-orders; 2nd-ord Thm3a=  44.02 us)
-      Engels 2014 std (1.0 pT, 4.95 MHz)      : tau_min >=   38.61 us (all-orders; 2nd-ord Thm3a=  41.33 us)
-      Engels 2014 black (0.43 pT, 2.40 MHz)   : tau_min >=  144.93 us (all-orders; 2nd-ord Thm3a= 162.10 us)
+
+  [7c] TABLE A: Lossless Laboratory-Light Scaling (1-eye, eps=0.20) vs. Starlight:
+    -- tau = 1 us (gamma = 0) --
+      Ritz 2009 mono (1.315 MHz, 15 nT)           N=6.90e+08 | Star1m:EXCL | 2.1[1s:NOT  1m:NOT  1h:NOT ] | Own(2.1)[1s:NOT  1m:NOT  1h:NOT ]
+      Pakhomov 2017 mono (1.403 MHz, 2.4 nT)      N=1.05e+12 | Star1m:EXCL | 2.1[1s:EXCL 1m:EXCL 1h:NOT ] | Own(2.1)[1s:EXCL 1m:EXCL 1h:NOT ]
+      Ultra-weak mono (1.0 nT, Hore 2026)         N=3.49e+13 | Star1m:EXCL | 2.1[1s:EXCL 1m:EXCL 1h:NOT ] | Own(2.1)[1s:EXCL 1m:EXCL 1h:NOT ]
+      Leberecht 2022 (75-85 MHz, 2.53 pT max)     N=1.71e+11 | Star1m:EXCL | 2.1[1s:EXCL 1m:NOT  1h:NOT ] | Own(2.5)[1s:EXCL 1m:NOT  1h:NOT ]
+      Leberecht 2022 (75-85 MHz, 0.80 pT RMS)     N=1.71e+13 | Star1m:EXCL | 2.1[1s:EXCL 1m:EXCL 1h:NOT ] | Own(2.5)[1s:EXCL 1m:EXCL 1h:NOT ]
+      Engels 2014 std (0.05-5 MHz, 1.0 pT/rtHz)   N=1.41e+13 | Star1m:EXCL | 2.1[1s:EXCL 1m:EXCL 1h:NOT ] | Own(2.1)[1s:EXCL 1m:EXCL 1h:NOT ]
+      Engels 2014 black (0.6-3.0 MHz, 0.43 pT)    N=8.52e+14 | Star1m:EXCL | 2.1[1s:EXCL 1m:EXCL 1h:EXCL] | Own(2.1)[1s:EXCL 1m:EXCL 1h:EXCL]
+    -- tau = 10 us (gamma = 0) --
+      Ritz 2009 mono (1.315 MHz, 15 nT)           N=6.90e+04 | Star1m:NOT  | 2.1[1s:NOT  1m:NOT  1h:NOT ] | Own(2.1)[1s:NOT  1m:NOT  1h:NOT ]
+      Pakhomov 2017 mono (1.403 MHz, 2.4 nT)      N=1.05e+08 | Star1m:NOT  | 2.1[1s:NOT  1m:NOT  1h:NOT ] | Own(2.1)[1s:NOT  1m:NOT  1h:NOT ]
+      Ultra-weak mono (1.0 nT, Hore 2026)         N=3.49e+09 | Star1m:EXCL | 2.1[1s:NOT  1m:NOT  1h:NOT ] | Own(2.1)[1s:NOT  1m:NOT  1h:NOT ]
+      Leberecht 2022 (75-85 MHz, 2.53 pT max)     N=1.50e+08 | Star1m:NOT  | 2.1[1s:NOT  1m:NOT  1h:NOT ] | Own(2.5)[1s:NOT  1m:NOT  1h:NOT ]
+      Leberecht 2022 (75-85 MHz, 0.80 pT RMS)     N=1.68e+10 | Star1m:EXCL | 2.1[1s:EXCL 1m:NOT  1h:NOT ] | Own(2.5)[1s:NOT  1m:NOT  1h:NOT ]
+      Engels 2014 std (0.05-5 MHz, 1.0 pT/rtHz)   N=1.40e+10 | Star1m:EXCL | 2.1[1s:NOT  1m:NOT  1h:NOT ] | Own(2.1)[1s:NOT  1m:NOT  1h:NOT ]
+      Engels 2014 black (0.6-3.0 MHz, 0.43 pT)    N=8.52e+11 | Star1m:EXCL | 2.1[1s:EXCL 1m:NOT  1h:NOT ] | Own(2.1)[1s:EXCL 1m:NOT  1h:NOT ]
+    -> Verified Reviewer-1 lossless 2.1/2.5 mW/m^2 scaling assertions exactly!
+
+  [7d] TABLE B: All-Orders Minimum Lifetimes tau_min (us, eps=0.20) Across Light & Absorption Regimes:
+    Ritz 2009 mono (1.315 MHz, 15 nT)           (2.1 mW/m^2): Star1s=3.79, Star1m=1.36, LL-1s=0.46, LL-1m=0.16, LL-1h=0.06, BL1x-1h2e=0.97, BL10x-1h2e=0.54, BL100x-1m2e=0.85, BL100x-1h2e=0.31
+    Pakhomov 2017 mono (1.403 MHz, 2.4 nT)      (2.1 mW/m^2): Star1s=23.71, Star1m=8.52, LL-1s=2.85, LL-1m=1.02, LL-1h=0.37, BL1x-1h2e=6.05, BL10x-1h2e=3.40, BL100x-1m2e=5.33, BL100x-1h2e=1.91
+    Ultra-weak mono (1.0 nT, Hore 2026)         (2.1 mW/m^2): Star1s=56.90, Star1m=20.45, LL-1s=6.84, LL-1m=2.46, LL-1h=0.88, BL1x-1h2e=14.53, BL10x-1h2e=8.17, BL100x-1m2e=12.79, BL100x-1h2e=4.60
+    Leberecht 2022 (75-85 MHz, 2.53 pT max)     (2.5 mW/m^2): Star1s=25.84, Star1m=9.16, LL-1s=2.08, LL-1m=0.53, LL-1h=0.14, BL1x-1h2e=5.61, BL10x-1h2e=2.63, BL100x-1m2e=4.75, BL100x-1h2e=1.22
+    Leberecht 2022 (75-85 MHz, 0.80 pT RMS)     (2.5 mW/m^2): Star1s=90.14, Star1m=38.95, LL-1s=9.61, LL-1m=2.47, LL-1h=0.63, BL1x-1h2e=25.20, BL10x-1h2e=12.13, BL100x-1m2e=21.57, BL100x-1h2e=5.67
+    Engels 2014 std (0.05-5 MHz, 1.0 pT/rtHz)   (2.1 mW/m^2): Star1s=98.32, Star1m=38.61, LL-1s=9.58, LL-1m=2.45, LL-1h=0.63, BL1x-1h2e=25.55, BL10x-1h2e=12.11, BL100x-1m2e=21.74, BL100x-1h2e=5.65
+    Engels 2014 black (0.6-3.0 MHz, 0.43 pT)    (2.1 mW/m^2): Star1s=340.35, Star1m=144.93, LL-1s=37.51, LL-1m=9.62, LL-1h=2.46, BL1x-1h2e=98.27, BL10x-1h2e=47.35, BL100x-1m2e=84.11, BL100x-1h2e=22.13
+    Pakhomov 2017 outdoor astronomical-twilight check (2.4 nT, 40 min test):
+      Starlight 3e-4 lux, 1 min (1-eye)            (N=2.00e+08): tau_min >=   8.52 us
+      Starlight 3e-4 lux, 40 min (1-eye)           (N=8.00e+09): tau_min >=   3.39 us
+      Starlight 3e-4 lux, 40 min (2-eye)           (N=1.60e+10): tau_min >=   2.85 us
+      Bright twilight 3e-3 lux, 40 min (2-eye)     (N=1.60e+11): tau_min >=   1.60 us
+
+  [7e] TABLE C: Relaxation-Constrained Corollaries 1b/3a (k=1e5 s^-1, gamma_dep=1e6 s^-1, eps=0.20):
+    Ritz 2009 mono (1.315 MHz, 15 nT)          : Cor=7.86e-07, N_RP^min=5.44e+10 | vs 2-eye 1h lossless(1.15e+14): NOT  (0.00047x) | vs 2-eye 1h BL100x(7.84e+10): NOT 
+    Pakhomov 2017 mono (1.403 MHz, 2.4 nT)     : Cor=2.01e-08, N_RP^min=8.29e+13 | vs 2-eye 1h lossless(1.15e+14): NOT  (0.72x) | vs 2-eye 1h BL100x(7.84e+10): EXCL
+    Ultra-weak mono (1.0 nT, Hore 2026)        : Cor=3.49e-09, N_RP^min=2.75e+15 | vs 2-eye 1h lossless(1.15e+14): EXCL (24x) | vs 2-eye 1h BL100x(7.84e+10): EXCL
+    Leberecht 2022 (75-85 MHz, 2.53 pT max)    : Cor=5.25e-08, N_RP^min=1.22e+13 | vs 2-eye 1h lossless(1.37e+14): NOT  (0.089x) | vs 2-eye 1h BL100x(9.33e+10): EXCL
+    Leberecht 2022 (75-85 MHz, 0.80 pT RMS)    : Cor=5.25e-09, N_RP^min=1.22e+15 | vs 2-eye 1h lossless(1.37e+14): EXCL (8.9x) | vs 2-eye 1h BL100x(9.33e+10): EXCL
+    Engels 2014 std (0.05-5 MHz, 1.0 pT/rtHz)  : Cor=5.77e-09, N_RP^min=1.01e+15 | vs 2-eye 1h lossless(1.15e+14): EXCL (8.8x) | vs 2-eye 1h BL100x(7.84e+10): EXCL
+    Engels 2014 black (0.6-3.0 MHz, 0.43 pT)   : Cor=7.42e-10, N_RP^min=6.10e+16 | vs 2-eye 1h lossless(1.15e+14): EXCL (5.3e+02x) | vs 2-eye 1h BL100x(7.84e+10): EXCL
+  Candidate [FAD(N5,N10)-TrpH(N1)] N_RP^min (eps=0.20) vs. 2-eye 1h lossless (1.15e14):
+    tau= 1 us, FAD(N5,N10)-TrpH(N1) (D=0)   : 15nT N=1.46e+12 (ceil/sim=46x) | 2.4nT N=2.22e+15 | Engels 1pT N=7.68e+16 (ceil/sim=74x)
+    tau= 1 us, FAD(N5,N10)-TrpH(N1) (D=-0.4): 15nT N=6.02e+17 (ceil/sim=29537x) | 2.4nT N=9.19e+20 | Engels 1pT N=4.28e+19 (ceil/sim=1742x)
+    tau=10 us, FAD(N5,N10)-TrpH(N1) (D=0)   : 15nT N=1.68e+08 (ceil/sim=49x) | 2.4nT N=2.57e+11 | Engels 1pT N=6.80e+14 (ceil/sim=220x)
+    tau=10 us, FAD(N5,N10)-TrpH(N1) (D=-0.4): 15nT N=1.45e+17 (ceil/sim=1447156x) | 2.4nT N=2.21e+20 | Engels 1pT N=1.27e+18 (ceil/sim=9520x)
   Magnetite-hybrid (Hore 2026 PNAS, B_loc=5 mT, T=313 K): B_pole=402.1 mT => R/r=4.32 (pole) / 3.43 (eq)
     Cubic <111> SD sphere: B_A=37.50 mT, f_FMR=1.05 GHz, chi_ext,SD=16.08 => RF amp <= 1.2667x (pole <= 1.0667x, 100 MHz <= 1.2691x)
-    Soft linear sphere (chi->inf): RF amp <= 1.0249x (surface <= 3x); shifted Larmor=140.12 MHz
+    Soft linear sphere (chi->inf): RF amp <= 1.0497x (equator radial; pole <= 1.0249x; surface <= 3x); shifted Larmor=140.12 MHz
     Forced viscous mechanical tilt (untethered, water 40 C): |dB_RF|/B1 <= 0.1483 (1.315 MHz), 0.0026 (75 MHz)
     Prolate kappa=2: N_par=0.1736, N_perp=0.4132, B_eff=182.1 mT, f_FMR=5.10 GHz, SD RF amp <= 1.0549x (pole <= 1.0137x; soft chi->inf <= 1.0478x)
     Prolate kappa=5: N_par=0.0558, N_perp=0.4721, B_eff=288.6 mT, f_FMR=8.09 GHz, SD RF amp <= 1.0347x (pole <= 1.0087x; soft chi->inf <= 1.1485x)
@@ -155,5 +193,5 @@ Larmor frequency at B0 = 50.0 uT: 1.40125 MHz
     r=50 nm: m=0.251 fA*m^2, tau_B=237.2 us, f_B=0.67 kHz
 
 ====================================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY in 68.63 s.
+ALL ASSERTIONS PASSED SUCCESSFULLY in 86.04 s.
 ====================================================================================

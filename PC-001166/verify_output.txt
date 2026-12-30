@@ -1,6 +1,6 @@
 
 ==============================================================================
-1. CONSISTENT YUAN (2010) DATASET & FIXED-CURVE KIRCHHOFF-STOKES BOUNDS
+1. CONSISTENT YUAN (2010) DATASET, STIFFNESS PROVENANCE & FIXED-CURVE BOUNDS
 ==============================================================================
 Primary consistent dataset: Yuan et al. (2010) Fig. 1 (RP437):
   f_K,CCW = 190 Hz, tau_K/tau_0 = 0.90, f_0,CCW = 285 Hz, f_0,CW = 265 Hz
@@ -9,9 +9,14 @@ Primary consistent dataset: Yuan et al. (2010) Fig. 1 (RP437):
   Headline torque ratio at f_K=190 Hz: R_obs = 3.180 (RP437), 2.700 (equal-f0 ref)
   Sensitivity over f_K in [185, 195] Hz, tau_K in [0.87, 0.90]: R_obs in [2.88, 3.41]
 
-Hook angular bending stiffness (Zhang et al. 2023, L_h=55 nm):
-  kappa_h,CCW = 3036.4 pN*nm/rad, kappa_h,CW = 6818.2 pN*nm/rad (CW/CCW = 2.246)
-  Experimental EI_CCW/GJ = 7.59 vs Flynn & Ma (2004) 0.0512 (148x discrepancy)
+Hook stiffness provenance (directly measured vs. unmeasured/inferred):
+  [MEASURED]      Low-twist torsion (Block 1989; cited Nord 2022): k_phi = 400.0 pN*nm/rad
+  [MEASURED]      CCW bending (Zhang 2023, 15% Ficoll, L=55 nm):   kappa_h,CCW = 3036.4 +/- 709.1 pN*nm/rad
+  [MEASURED]      CW  bending (Zhang 2023, 15% Ficoll, L=55 nm):   kappa_h,CW  = 6818.2 +/- 1363.6 pN*nm/rad (ratio 2.2455x)
+  [MEASURED]      CCW dynamic bending hi-torque (Nord 2022):       kappa_h,CCW -> 18181.8 pN*nm/rad (EI~1e-24 N*m^2)
+  [UNMEASURED]    Active CW torsional stiffness k_phi,CW:          scaled estimate = 898.2 pN*nm/rad (400 x 2.2455; NOT measured)
+  [COMPUTATIONAL] Flynn & Ma (2004) EI/GJ = 0.0512 vs experimental EI_CCW/GJ = 7.59 (148x discrepancy)
+
 Hook own fluid drag torque at 285 Hz (vs 1500 pN*nm):
   spin = 0.1238 pN*nm (0.0083%), rev = 0.7321 pN*nm (0.0488%)
 
@@ -41,113 +46,137 @@ Theorem 1C (Passive internal hook dissipation bounds at u_K=2/3 vs r_0=0.9298):
   Bending energy at M_b=1000 pN*nm: U_CW=73.3 pN*nm (4.89%), U_CCW=164.7 pN*nm (CW 2.25x smaller); +/-1s: 91.7 < 133.5 pN*nm
 
 ==============================================================================
-2. DIRECT TEST OF TIMESCALE-SEPARATION HOOK MECHANISM (CALIBRATED MOTORS)
+2. DIRECT TEST OF PUBLISHED DAS & GE TWO-CHANNEL MODEL (arXiv:2109.01813)
 ==============================================================================
-2A. Exact deterministic-wait timescale-separation motor (f0=285 Hz, eps=0.05):
-    Universal stiffness parameter Lambda = kappa * dtheta / tau_0
-  Full motor (tau0=1500, N=26):
-    kappa=   400.0 (Lam= 0.064): f0=285.0 Hz | y(190Hz)=0.9112, P_max=0.6722, Area=0.8846
-    kappa=   898.2 (Lam= 0.145): f0=285.0 Hz | y(190Hz)=0.9046, P_max=0.6675, Area=0.8802
-    kappa=  3036.4 (Lam= 0.489): f0=285.0 Hz | y(190Hz)=0.8449, P_max=0.6132, Area=0.8435
-    kappa=  6818.2 (Lam= 1.098): f0=285.0 Hz | y(190Hz)=0.7237, P_max=0.4847, Area=0.7529
-    kappa= 20000.0 (Lam= 3.222): f0=285.0 Hz | y(190Hz)=0.4675, P_max=0.3433, Area=0.6116
-    kappa=272082.0 (Lam=43.834): f0=285.0 Hz | y(190Hz)=0.3404, P_max=0.2556, Area=0.5065
-    kappa=     inf (Lam=   inf): f0=285.0 Hz | y(190Hz)=0.3333, P_max=0.2500, Area=0.4958
-  Full motor (tau0=1500, N=34):
-    kappa=   400.0 (Lam= 0.049): f0=285.0 Hz | y(190Hz)=0.9119, P_max=0.6727, Area=0.8851
-    kappa=   898.2 (Lam= 0.111): f0=285.0 Hz | y(190Hz)=0.9079, P_max=0.6698, Area=0.8824
-    kappa=  3036.4 (Lam= 0.374): f0=285.0 Hz | y(190Hz)=0.8676, P_max=0.6364, Area=0.8580
-    kappa=  6818.2 (Lam= 0.840): f0=285.0 Hz | y(190Hz)=0.7740, P_max=0.5316, Area=0.7921
-    kappa= 20000.0 (Lam= 2.464): f0=285.0 Hz | y(190Hz)=0.5235, P_max=0.3712, Area=0.6392
-    kappa=272082.0 (Lam=33.520): f0=285.0 Hz | y(190Hz)=0.3427, P_max=0.2573, Area=0.5097
-    kappa=     inf (Lam=   inf): f0=285.0 Hz | y(190Hz)=0.3333, P_max=0.2500, Area=0.4958
-  Single stator (tau0=150, N=26):
-    kappa=   400.0 (Lam= 0.644): f0=285.0 Hz | y(190Hz)=0.8134, P_max=0.5768, Area=0.8218
-    kappa=   898.2 (Lam= 1.447): f0=285.0 Hz | y(190Hz)=0.6603, P_max=0.4411, Area=0.7095
-    kappa=  3036.4 (Lam= 4.892): f0=285.0 Hz | y(190Hz)=0.4114, P_max=0.3096, Area=0.5776
-    kappa=  6818.2 (Lam=10.985): f0=285.0 Hz | y(190Hz)=0.3638, P_max=0.2739, Area=0.5357
-    kappa= 20000.0 (Lam=32.221): f0=285.0 Hz | y(190Hz)=0.3431, P_max=0.2576, Area=0.5102
-    kappa=272082.0 (Lam=438.344): f0=285.0 Hz | y(190Hz)=0.3340, P_max=0.2505, Area=0.4969
-    kappa=     inf (Lam=   inf): f0=285.0 Hz | y(190Hz)=0.3333, P_max=0.2500, Area=0.4958
-  Exact deterministic ratio at 190 Hz (N=26, tau0=1500): 400->898 = 1.0073x (-0.73%), 3036->6818 = 1.1675x (-14.34%), 400->272k (Das&Ge) = 2.677x
+2A. Exact deterministic-wait solution of Das & Ge's TWO-CHANNEL model (Eqs. 1-8):
+    Effective 2-ch stiffness: 1/kappa_eff^2ch = w_rev^2/(k_h sin psi) + w_sp^2/(k_sp cos psi)
+    Hill eq. psi(Zhang CCW=3036.4, kh_sc=960) across gamma in [1.83, 3.34]: psi in [1.9, 9.8] deg (8.2 deg at gamma=2.0)
+  DG21 pub CCW (kh=411, ksp=8220, psi=85, w_rev=0.915)           | keff=   486.6 (Lam= 0.078) | y190=0.8966, Pmax=0.6576
+  DG21 pub CW  (kh=13604, ksp=272082, psi=0.7, w_rev=0.03)       | keff=112694.8 (Lam=18.156) | y190=0.3460, Pmax=0.2588
+  DG21 pub CW  (kh=13604, ksp=272082, psi=0.7, w_rev=0.00)       | keff=272061.7 (Lam=43.831) | y190=0.3404, Pmax=0.2556
+  Zhang CCW + Block tors (kh=3036, ksp=400, psi=85, w=0.915)     | keff=  2066.0 (Lam= 0.333) | y190=0.8438, Pmax=0.6115
+  Zhang CW  + Block tors (kh=6818, ksp=400, psi=0.7, w=0.03)     | keff=   423.1 (Lam= 0.068) | y190=0.9103, Pmax=0.6712
+  Zhang CW  + scaled tors est (kh=6818, ksp=898, psi=0.7)        | keff=   944.8 (Lam= 0.152) | y190=0.9028, Pmax=0.6655
+  Zhang CW  + unmeas sweep ksp=3036 (psi=0.7, w=0.03)            | keff=  3118.1 (Lam= 0.502) | y190=0.8421, Pmax=0.6100
+  Zhang CW  + unmeas sweep ksp=6818 (psi=0.7, w=0.03)            | keff=  6719.8 (Lam= 1.083) | y190=0.7209, Pmax=0.4825
+  Zhang CW  + unmeas sweep ksp=20000 (psi=0.7, w=0.03)           | keff= 17285.2 (Lam= 2.785) | y190=0.4704, Pmax=0.3440
+  Zhang CW  + unmeas sweep ksp=50000 (psi=0.7, w=0.03)           | keff= 33756.4 (Lam= 5.438) | y190=0.3820, Pmax=0.2863
+  Zhang CW  + unmeas sweep ksp=136364 [FM 20x] (psi=0.7)         | keff= 56481.0 (Lam= 9.100) | y190=0.3539, Pmax=0.2646
+  Zhang CCW + FM 20x (kh=3036, ksp=60727, forced psi=85)         | keff=  3595.2 (Lam= 0.579) | y190=0.7699, Pmax=0.5225
+  Zhang CCW + FM 20x + Hill psi=8.2 deg (kh=3036 > 960)          | keff= 48073.1 (Lam= 7.745) | y190=0.3749, Pmax=0.2810
+  Bead orbit kept CCW (kh=3036, ksp=400, psi=60, w=0.70)         | keff=  1571.5 (Lam= 0.253) | y190=0.8506, Pmax=0.6183
+  Bead orbit kept CW  (kh=6818, ksp=898 est, psi=60, w=0.70)     | keff=  3528.8 (Lam= 0.569) | y190=0.7390, Pmax=0.4967
+  Bead orbit kept CW  (kh=6818, ksp=136364, psi=60, w=0.70)      | keff= 11861.8 (Lam= 1.911) | y190=0.5343, Pmax=0.3674
+  Nord22 CCW dynamic stiff (kh=18182, ksp=400, psi=85)           | keff=  3945.3 (Lam= 0.636) | y190=0.4968, Pmax=0.3564
+  Full filament CCW (kh=3036, ksp=400, psi=30, w=0.003)          | keff=   348.5 (Lam= 0.056) | y190=0.9072, Pmax=0.6656
+  Full filament CW  (kh=6818, ksp=898 est, psi=30, w=0.003)      | keff=   782.6 (Lam= 0.126) | y190=0.9022, Pmax=0.6617
+  Single stator N_s=1 DG21 CCW (kh=411, ksp=8220, psi=85)        | keff=   486.6 (Lam= 0.784) | y190=0.7397, Pmax=0.4972
+  Single stator N_s=1 Zhang CCW (kh=3036, ksp=400, psi=85)       | keff=  2066.0 (Lam= 3.328) | y190=0.4240, Pmax=0.3141
+  => DG21 pub 2-ch det ratio: 2.591x (0.8966 -> 0.3460)
+  => Zhang+Block 2-ch det sign reversal: CCW=0.8438 < CW(400)=0.9103, CW(898 est)=0.9028
 
-2B. Stochastic Markov-waiting (t_w ~ Exp) full-motor vs single-stator scaling:
-  N_s=10 (tau0=1500, N=26):
-    kappa=   400.0 (Lam= 0.064): y(190Hz)=0.8799, P_max=0.6208
-    kappa=   898.2 (Lam= 0.145): y(190Hz)=0.8521, P_max=0.5882
-    kappa=  3036.4 (Lam= 0.489): y(190Hz)=0.7499, P_max=0.5003
-    kappa=  6818.2 (Lam= 1.098): y(190Hz)=0.6130, P_max=0.4187
-    kappa=272082.0 (Lam=43.834): y(190Hz)=0.3471, P_max=0.2590
-    kappa=     inf (Lam=   inf): y(190Hz)=0.3333, P_max=0.2481
-  N_s=10 (tau0=1500, N=34):
-    kappa=   400.0 (Lam= 0.049): y(190Hz)=0.8857, P_max=0.6283
-    kappa=   898.2 (Lam= 0.111): y(190Hz)=0.8633, P_max=0.6010
-    kappa=  3036.4 (Lam= 0.374): y(190Hz)=0.7858, P_max=0.5239
-    kappa=  6818.2 (Lam= 0.840): y(190Hz)=0.6640, P_max=0.4475
-    kappa=272082.0 (Lam=33.520): y(190Hz)=0.3492, P_max=0.2609
-    kappa=     inf (Lam=   inf): y(190Hz)=0.3333, P_max=0.2481
-  N_s= 1 (tau0= 150, N=26):
-    kappa=   400.0 (Lam= 0.644): y(190Hz)=0.7083, P_max=0.4741
-    kappa=   898.2 (Lam= 1.447): y(190Hz)=0.5564, P_max=0.3895
-    kappa=  3036.4 (Lam= 4.892): y(190Hz)=0.4032, P_max=0.3023
-    kappa=  6818.2 (Lam=10.985): y(190Hz)=0.3677, P_max=0.2761
-    kappa=272082.0 (Lam=438.344): y(190Hz)=0.3411, P_max=0.2536
-    kappa=     inf (Lam=   inf): y(190Hz)=0.3333, P_max=0.2481
-  N_s= 1 (tau0= 150, N=34):
-    kappa=   400.0 (Lam= 0.493): y(190Hz)=0.7488, P_max=0.4996
-    kappa=   898.2 (Lam= 1.107): y(190Hz)=0.6115, P_max=0.4178
-    kappa=  3036.4 (Lam= 3.741): y(190Hz)=0.4232, P_max=0.3158
-    kappa=  6818.2 (Lam= 8.400): y(190Hz)=0.3763, P_max=0.2829
-    kappa=272082.0 (Lam=335.204): y(190Hz)=0.3413, P_max=0.2538
-    kappa=     inf (Lam=   inf): y(190Hz)=0.3333, P_max=0.2481
-  Stochastic-wait N_s=10 (N=26) 190 Hz ratios: 400->898 = 1.033x (-3.2%), 3036->6818 = 1.223x (-18.3%), 400->272k = 2.535x
-  Stochastic-wait N_s=10 (N=34) 190 Hz ratios: 400->898 = 1.026x (-2.5%), 3036->6818 = 1.183x (-15.5%)
+2B. Full 3-coordinate Brownian Langevin of Das & Ge literal TWO-CHANNEL Eqs. (1)-(5):
+  Zero-torque FDT check (psi=85 deg): literal DG21 Eqs. (1)-(5) has non-reciprocal T_eff,sp=T*cos(psi): K1<x1^2>/kBT=0.599, K2<x2^2>/kBT=0.563, D_Q/(2kBT/zt)=0.925
+  Thermodynamically reciprocal 2-ch bath check (used in Sec. 3B): K1<x1^2>/kBT=1.000000, K2<x2^2>/kBT=1.000000, |<x1 x2>|=1.9e-18, D_Q/(2kBT/zt)=1.000000
+  DG21 pub CCW (kh=411, ksp=8220, psi=85, w=0.915)          | f0=282.3 | y190=0.869+/-0.008 | @190Hz rev=0.794, sp=0.074
+  DG21 pub CW  (kh=13604, ksp=272082, psi=0.7, w=0.03)      | f0=286.7 | y190=0.347+/-0.010 | @190Hz rev=0.010, sp=0.336
+  Zhang CCW + Block tors (kh=3036, ksp=400, psi=85)         | f0=286.5 | y190=0.767+/-0.010 | @190Hz rev=0.695, sp=0.065
+  Zhang CW  + Block tors (kh=6818, ksp=400, psi=0.7)        | f0=290.4 | y190=0.881+/-0.008 | @190Hz rev=0.027, sp=0.859
+  Zhang CW  + scaled tors est (kh=6818, ksp=898, psi=0.7)   | f0=283.3 | y190=0.859+/-0.007 | @190Hz rev=0.026, sp=0.837
+  Zhang CW  + unmeas ksp=50000 (psi=0.7, w=0.03)            | f0=280.8 | y190=0.390+/-0.009 | @190Hz rev=0.012, sp=0.377
+  Zhang CCW + FM 20x (kh=3036, ksp=60727, psi=85)           | f0=292.9 | y190=0.696+/-0.010 | @190Hz rev=0.640, sp=0.059
+  Bead orbit kept CCW (kh=3036, ksp=400, psi=60, w=0.70)    | f0=279.7 | y190=0.785+/-0.009 | @190Hz rev=0.546, sp=0.235
+  Bead orbit kept CW  (kh=6818, ksp=898 est, psi=60)        | f0=285.7 | y190=0.692+/-0.011 | @190Hz rev=0.483, sp=0.208
+  Nord22 CCW dynamic stiff (kh=18182, ksp=400, psi=85)      | f0=290.8 | y190=0.486+/-0.016 | @190Hz rev=0.445, sp=0.041
+  Convergence & reciprocity checks: DG21 CCW(zb=1.13) dt=0.8817+/-0.0050 vs dt/2=0.8850+/-0.0048 vs recip=0.8790+/-0.0058; DG21 CW(zb=0.65) dt=0.4401 vs dt/2=0.4364
+  => DG21 pub 2-ch Brownian ratio: 2.500x (0.869 -> 0.347)
+  => Zhang+Block 2-ch Brownian sign reversal: CCW=0.767 < CW(400)=0.881, CW(898 est)=0.859
+  => Orbit-preserved 2-ch Brownian ratio (psi=60): 1.134x (0.785 -> 0.692)
 
-2C-A. Full Brownian Langevin (Exact OU) — Calibrated Timescale-Separation Motor:
-  kp=   400.0 | y(190Hz)=0.899 | 287.8Hz:0.006 | 278.7Hz:0.409 | 255.8Hz:0.696 | 189.9Hz:0.899 |  94.4Hz:0.989
-  kp=   898.2 | y(190Hz)=0.873 | 287.6Hz:0.006 | 276.0Hz:0.405 | 248.9Hz:0.678 | 186.7Hz:0.884 |  94.4Hz:0.989
-  kp=  3036.4 | y(190Hz)=0.771 | 287.0Hz:0.006 | 265.8Hz:0.390 | 230.5Hz:0.628 | 174.4Hz:0.826 |  93.2Hz:0.976
-  kp=  6818.2 | y(190Hz)=0.659 | 286.8Hz:0.006 | 247.9Hz:0.363 | 211.5Hz:0.576 | 162.1Hz:0.767 |  90.0Hz:0.942
-  kp=272082.0 | y(190Hz)=0.353 | 286.6Hz:0.006 | 204.6Hz:0.300 | 164.0Hz:0.447 | 124.2Hz:0.588 |  74.6Hz:0.781
-  kp=     inf | y(190Hz)=0.327 | 279.6Hz:0.006 | 200.1Hz:0.293 | 158.4Hz:0.431 | 120.6Hz:0.571 |  72.1Hz:0.755
-  Brownian Motor A 190 Hz torque ratios: 400->898 = 1.030x (-2.9%), 3036->6818 = 1.170x (-14.5%), 400->272k (Das&Ge) = 2.548x
-
-2C-B. Full Brownian Langevin (Exact OU) — Intrinsic Contact-Gated Motor (Erlang-2):
-  kp=   400.0 | y(190Hz)=0.872 | 286.3Hz:0.006 | 282.2Hz:0.414 | 259.4Hz:0.706 | 186.2Hz:0.881 |  91.6Hz:0.960
-  kp=   898.2 | y(190Hz)=0.849 | 286.1Hz:0.006 | 283.2Hz:0.415 | 255.3Hz:0.695 | 183.0Hz:0.866 |  92.2Hz:0.966
-  kp=  3036.4 | y(190Hz)=0.843 | 285.6Hz:0.006 | 280.3Hz:0.411 | 249.1Hz:0.678 | 182.5Hz:0.864 |  91.9Hz:0.962
-  kp=  6818.2 | y(190Hz)=0.845 | 286.0Hz:0.006 | 278.3Hz:0.408 | 247.1Hz:0.673 | 183.0Hz:0.866 |  92.3Hz:0.966
-  kp=     inf | y(190Hz)=0.837 | 287.4Hz:0.006 | 276.3Hz:0.405 | 245.3Hz:0.668 | 181.9Hz:0.861 |  91.2Hz:0.955
-  Brownian Motor B 190 Hz shifts: 400->898 = -2.6%, 3036->6818 = +0.2%, 400->inf = -4.1% (plateau preserved at all kappa!)
+2C. Single-channel timescale-separation reference (stochastic wait, N_s=10 vs N_s=1):
+  kp=   400.0 | N_s=10 (Lam= 0.064): y190=0.8715 | N_s=1 (Lam=  0.64): y190=0.6955
+  kp=   898.2 | N_s=10 (Lam= 0.145): y190=0.8407 | N_s=1 (Lam=  1.45): y190=0.5537
+  kp=  3036.4 | N_s=10 (Lam= 0.489): y190=0.7352 | N_s=1 (Lam=  4.89): y190=0.3875
+  kp=  6818.2 | N_s=10 (Lam= 1.098): y190=0.6065 | N_s=1 (Lam= 10.98): y190=0.3448
+  kp=272082.0 | N_s=10 (Lam=43.834): y190=0.3213 | N_s=1 (Lam=438.34): y190=0.3146
+  kp=     inf | N_s=10 (Lam=   inf): y190=0.3333 | N_s=1 (Lam=   inf): y190=0.3333
+  1-ch stochastic-wait N_s=10 ratios: 400->898(est) = 1.037x (-3.5%), 3036->6818(bend) = 1.212x (-17.5%)
 
 ==============================================================================
-3. DEFINED ATTRIBUTION MEASURES & CATCH-BOND REMODELING (u_K = 190/285)
+3. DUAL QUANTITATIVE ATTRIBUTION (REMAINDER BOUNDS & UNIFIED SHAPLEY)
 ==============================================================================
 Observed RP437 knee ratio: R_obs = 3.1800 (ln R_obs = 1.1569, R_obs - 1 = 2.1800)
-Naive Fig.1 -> Fig.2A same-bead switching speed ratio at CCW knee: 1.6170
+Same-bead frozen-N switching speed ratio at CCW knee load: S_obs = 1.6170
 
-Primary measure: exact additive log-ratio share w_i^(ln) = ln(R_i) / ln(R_obs)
-Secondary measure: excess-over-1 decomposition R_obs - 1 = (R_int - 1) + (R_cb - 1) + (R_int - 1)(R_cb - 1)
+3A. Empirical Conditional Remainder Factorization: R_obs = R_rem * R_cb * R_geom
+    IMPORTANT: Under this assumed factorization and Wadhwa et al. (2021) catch-bond law,
+    R_rem = y1_CCW / y1_CW is a REMAINDER combining the intrinsic rotor-stator cycle
+    AND any dynamic hook-compliance factor R_comp (w_rem^(ln) = w_cycle^(ln) + w_comp^(ln)).
 
-Hook log-ratio shares (relative to ln R_obs = 1.1569):
-  Max 0.356 um bead-orbit drag bias (R_geom <= 1.10): 8.2% (0% for filaments/gold beads)
-  Timescale-separation torsional stiffening (400->898): 0.6% (det) to 2.6% (Brownian)
-  Timescale-separation direct bending (3036->6818):     13.5% (Brownian; degrades CCW plateau)
+  Reference standalone hook-compliance log-ratios (relative to ln R_obs = 1.1569):
+    Max 0.356 um bead-orbit drag bias (R_geom <= 1.10):               +8.2% (0% filaments/gold)
+    1-ch Motor A scaled torsion (400->898 est, stoch wait):           +3.1%
+    1-ch Motor A direct bending (3036->6818, degrades CCW):           +16.6%
+    2-ch Das & Ge orbit-kept Brownian (3036/400 -> 6818/898, psi=60): +10.9% (degrades CCW to 0.785)
+    2-ch Das & Ge bent->straight (3036/400 -> 6818/898, 85->0.7):     -9.8% (WRONG SIGN!)
 
-Steady-state locked Fig. 1 inversion — R_geom = 1.00 (no orbit-drag bias: filaments / gold / large beads):
-  N(0)=1.0, N(st)=10.0: R_int=1.837, R_cb=1.731 | ln-share: int=52.6%, cb=47.4% | exc(R-1): int=38.4%, cb_marg=61.6% (solo 33.5% + cross 28.1%) | frozen-N=1.410 (-12.8%)
-  N(0)=1.5, N(st)=10.0: R_int=1.935, R_cb=1.644 | ln-share: int=57.0%, cb=43.0% | exc(R-1): int=42.9%, cb_marg=57.1% (solo 29.5% + cross 27.6%) | frozen-N=1.431 (-11.5%)
-  N(0)=2.0, N(st)= 9.5: R_int=1.977, R_cb=1.609 | ln-share: int=58.9%, cb=41.1% | exc(R-1): int=44.8%, cb_marg=55.2% (solo 27.9% + cross 27.3%) | frozen-N=1.432 (-11.4%)
-  N(0)=2.0, N(st)=10.5: R_int=2.102, R_cb=1.513 | ln-share: int=64.2%, cb=35.8% | exc(R-1): int=50.6%, cb_marg=49.4% (solo 23.5% + cross 25.9%) | frozen-N=1.477 (-8.7%)
+  Steady-state locked Fig. 1 inversion — R_geom = 1.00 (no orbit-drag bias: filaments / gold / large beads):
+    N(0)=1.0, N(st)=10.0: R_rem=1.837, R_cb=1.731 | ln-share: rem=52.6%, cb=47.4% | exc(R-1): rem=38.4%, cb_marg=61.6% (solo 33.5% + cross 28.1%) | frozen-N=1.410 (-12.8%)
+    N(0)=1.5, N(st)=10.0: R_rem=1.935, R_cb=1.644 | ln-share: rem=57.0%, cb=43.0% | exc(R-1): rem=42.9%, cb_marg=57.1% (solo 29.5% + cross 27.6%) | frozen-N=1.431 (-11.5%)
+    N(0)=2.0, N(st)= 9.5: R_rem=1.977, R_cb=1.609 | ln-share: rem=58.9%, cb=41.1% | exc(R-1): rem=44.8%, cb_marg=55.2% (solo 27.9% + cross 27.3%) | frozen-N=1.432 (-11.4%)
+    N(0)=2.0, N(st)=10.5: R_rem=2.102, R_cb=1.513 | ln-share: rem=64.2%, cb=35.8% | exc(R-1): rem=50.6%, cb_marg=49.4% (solo 23.5% + cross 25.9%) | frozen-N=1.477 (-8.7%)
 
-Steady-state locked Fig. 1 inversion — R_geom = 1.10 (max 0.356 um bead orbit-drag upper bound):
-  N(0)=1.0, N(st)=10.0: R_int=1.757, R_cb=1.645 | ln-share: int=48.7%, cb=43.1%, geom=8.2%
-  N(0)=1.5, N(st)=10.0: R_int=1.841, R_cb=1.570 | ln-share: int=52.7%, cb=39.0%, geom=8.2%
-  N(0)=2.0, N(st)= 9.5: R_int=1.873, R_cb=1.544 | ln-share: int=54.2%, cb=37.5%, geom=8.2%
-  N(0)=2.0, N(st)=10.5: R_int=1.991, R_cb=1.452 | ln-share: int=59.5%, cb=32.2%, geom=8.2%
+  Steady-state locked Fig. 1 inversion — R_geom = 1.10 (max 0.356 um bead orbit-drag upper bound):
+    N(0)=1.0, N(st)=10.0: R_rem=1.757, R_cb=1.645 | ln-share: rem=48.7%, cb=43.1%, geom=8.2%
+    N(0)=1.5, N(st)=10.0: R_rem=1.841, R_cb=1.570 | ln-share: rem=52.7%, cb=39.0%, geom=8.2%
+    N(0)=2.0, N(st)= 9.5: R_rem=1.873, R_cb=1.544 | ln-share: rem=54.2%, cb=37.5%, geom=8.2%
+    N(0)=2.0, N(st)=10.5: R_rem=1.991, R_cb=1.452 | ln-share: rem=59.5%, cb=32.2%, geom=8.2%
 
-Frozen-N switching (Fig. 2A, R_cb = 1 -> w_cb = 0%): speed ratio S_obs = 1.617
-  Max 0.356 um bead orbit-drag share of ln(S_obs): 19.8% (0% for gold beads and fixed-alignment fluorescent filaments)
+  Frozen-N switching (Fig. 2A, R_cb=1 -> w_cb=0%): S_obs = 1.617
+    Max 0.356 um bead orbit-drag share of ln(S_obs): 19.8% (conservative const-torque bound; 11.3% with linear-CW torque recovery, factor 1.0557x),
+    leaving 80.2-100.0% (88.7-100.0% linear-CW) as post-orbit-drag remainder (cycle + dynamic hook compliance).
+
+3B. Independent-Switching Unified Model (Exact Shapley Attribution, Zero Remainder):
+    Thermodynamically reciprocal (FDT-exact) & power-conserving N_s-stator tug-of-war
+    + contact-gating + 2-channel flexible hook + Wadhwa et al. (2021) catch-bond
+
+  Regime U1 (Frozen-N, N_s=10 fixed; k1=13500, k2_CW=0, k2_CCW=1800, c=2.60):
+    Pair 1: Orbit-preserved 2-ch (Zhang bend + Block/scaled tors est, psi=60):
+      (C=CW , H=CW ): f0=268.8 Hz, y(190Hz)=0.2751+/-0.0042, mon=True
+      (C=CW , H=CCW): f0=264.9 Hz, y(190Hz)=0.2817+/-0.0057, mon=True
+      (C=CCW, H=CW ): f0=293.5 Hz, y(190Hz)=0.8813+/-0.0046, mon=True
+      (C=CCW, H=CCW): f0=290.5 Hz, y(190Hz)=0.8792+/-0.0049, mon=True
+      Shapley 2-factor (R_geom=1.00): R_tot=3.196 (ln=1.1619) | Cycle=+99.1%, Hook_comp=+0.9% (Inter=-2.3%)
+      Shapley 3-factor (R_geom=1.10): R_tot=3.516 | Cycle=+91.6%, Hook_comp=+0.9%, Hook_geom=+7.6%
+    Pair 2: Bent->straight 2-ch (Zhang bend + Block/scaled tors est, 85->0.7):
+      (C=CW , H=CW ): f0=270.1 Hz, y(190Hz)=0.2852+/-0.0050, mon=True
+      (C=CW , H=CCW): f0=266.4 Hz, y(190Hz)=0.2773+/-0.0050, mon=True
+      (C=CCW, H=CW ): f0=296.2 Hz, y(190Hz)=0.8575+/-0.0102, mon=True
+      (C=CCW, H=CCW): f0=294.3 Hz, y(190Hz)=0.8828+/-0.0049, mon=True
+      Shapley 2-factor (R_geom=1.00): R_tot=3.095 (ln=1.1299) | Cycle=+100.0%, Hook_comp=+0.0% (Inter=+5.1%)
+      Shapley 3-factor (R_geom=1.10): R_tot=3.405 | Cycle=+92.2%, Hook_comp=+0.0%, Hook_geom=+7.8%
+    Pair 3: Das & Ge 2021 662x 2-ch hook (411/8.2k -> 13.6k/272k):
+      (C=CW , H=CW ): f0=269.6 Hz, y(190Hz)=0.2093+/-0.0032, mon=True
+      (C=CW , H=CCW): f0=266.7 Hz, y(190Hz)=0.2921+/-0.0051, mon=True
+      (C=CCW, H=CW ): f0=295.2 Hz, y(190Hz)=0.8812+/-0.0043, mon=True
+      (C=CCW, H=CCW): f0=293.1 Hz, y(190Hz)=0.8793+/-0.0049, mon=True
+      Shapley 2-factor (R_geom=1.00): R_tot=4.202 (ln=1.4355) | Cycle=+88.5%, Hook_comp=+11.5% (Inter=-23.4%)
+      Shapley 3-factor (R_geom=1.10): R_tot=4.622 | Cycle=+82.9%, Hook_comp=+10.8%, Hook_geom=+6.2%
+    U1 dt/2 convergence check: CW(zb=0.30) dt=0.2478+/-0.0012 vs dt/2=0.2464+/-0.0014 | CCW(zb=1.10) dt=0.8785+/-0.0040 vs dt/2=0.8684+/-0.0033
+
+  Regime U2 (Full Steady-State Catch-Bond, Wadhwa 2021 N0=1.5, N_stall=10.0):
+    Parameters: k1=12450, k2_CW=1080 (weak CW gating), k2_CCW=2450, c=2.45; Pair 1 2-ch hook
+      (C=CW , H=CW ): N_s=5 y1=0.4826+/-0.0138 (f0=280.4) | N_s=6 y1=0.4640+/-0.0139 (f0=273.8) | N_s=10 y1=0.4073+/-0.0087 (f0=266.9), mon=True
+      (C=CW , H=CCW): N_s=5 y1=0.5200+/-0.0178 (f0=279.6) | N_s=6 y1=0.4869+/-0.0132 (f0=271.7) | N_s=10 y1=0.4207+/-0.0074 (f0=265.3), mon=True
+      (C=CCW, H=CW ): N_s=5 y1=0.9056+/-0.0062 (f0=292.6) | N_s=6 y1=0.8961+/-0.0052 (f0=288.4) | N_s=10 y1=0.9027+/-0.0039 (f0=282.9), mon=True
+      (C=CCW, H=CCW): N_s=5 y1=0.8965+/-0.0056 (f0=293.9) | N_s=6 y1=0.9152+/-0.0058 (f0=292.6) | N_s=10 y1=0.8991+/-0.0044 (f0=283.4), mon=True
+    Self-consistent U2 endpoints (strictly interpolated in N_s in [5, 10]):
+      CW:  y1=0.4683 -> N_ss=5.77, y_obs=0.2700 | CCW: y1=0.9009 -> N_ss=9.56, y_obs=0.8611 | R_obs=3.189
+    Shapley 3-factor (R_geom=1.00, ZERO remainder): R_tot=3.189 (ln=1.1596)
+      Cycle=+60.1%, Hook_comp=+2.2%, CatchBond=+37.7% (sum=100.0%)
+    Shapley 4-factor (R_geom=1.10, ZERO remainder): R_tot=3.507
+      Cycle=+55.5%, Hook_comp=+2.1%, CatchBond=+34.8%, Hook_geom=+7.6%
+    Causal 2-factor Shapley (exact same self-consistent endpoints, R_tot=3.189, R_geom=1.00): Cycle(+downstream CB)=+96.8%, Hook_comp(+downstream CB)=+3.2%
 
 ==============================================================================
 4. C34 STRUCTURAL AUDIT & TWO-CHANNEL DIFFUSIVE ION GATING (u_K = 2/3)
@@ -195,9 +224,6 @@ Solvent viscosity ratio eta(D2O)/eta(H2O) = 1.23 at 23 C; Yuan (2010) Fig. 1 pla
   Sensitivity w0(H2O)/w0(D2O)=1.39 (phi_m=0.15): CW drop(0.5w0_CW)=39.0%, CW drop(0.5w0_CCW,RP)=45.4%, knee bead CW slow=1.301x
   Sensitivity w0(H2O)/w0(D2O)=1.67 (phi_m=0.15): CW drop(0.5w0_CW)=67.0%, CW drop(0.5w0_CCW,RP)=77.9%, knee bead CW slow=1.425x
 
-Secondary note (earlier Intro literature benchmark 170/300 Hz, NOT used as primary):
-  u_K_intro = 170/300 = 0.5667 -> equal-f0 ratio 0.90/(1-17/30) = 2.077
-
 ==============================================================================
-ALL ASSERTIONS PASSED IN 87.81 s
+ALL ASSERTIONS PASSED IN 81.24 s
 ==============================================================================

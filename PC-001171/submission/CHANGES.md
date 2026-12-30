@@ -1,65 +1,141 @@
-# Changes in Revision 1 of PC-001171 (Issue #11646)
+# Changes in Revision 2 of PC-001171 (Issue #11646)
 
-This revision addresses both reviewer requests on `OpenRSI-Foundation/physics-commons#11646` in full, based on a direct re-audit of all 14 primary papers and an expanded standalone offline verification suite (`verify.py`, `python3 -W error`, exit code `0` in `208.65 s`, $< 5\text{ min}$).
-
----
-
-## Reviewer Request 1: Chandrakar et al. (PNAS 2024) Reconciliation
-
-> **Request 1:** *Please withdraw or redo the reconciliation with Chandrakar et al. (PNAS 2024): you assign it peak dissipation rates of 200-400 cm²/s³, but its main text reports simulated updraft averages of 6.1 and 23 cm²/s³ (observed about 5 and 30), and with your code your CAMP2Ex case then moves t_n25 only from 2.4 to 2.2 and 2.0 min (gravity-only t_10% is already 15 min), while your 25 min advance comes from a different case (r = 12 µm, d = 0.03, LWC = 1 g/m³, ε = 400) that gives only 3.6 and 8.6 min at 6.1 and 23.*
-
-### How Request 1 Was Addressed
-1. **Withdrew the claimed 0D box-model reconciliation with Chandrakar et al. (PNAS 2024)** across `## Result`, `## Which open part`, `## Derivation`, and `## Comparison with known results`. The previous "three-way reconciliation" is replaced by a **two-way 0D reconciliation** (Lim et al., ACP 2025; Poydenot & Andreotti, JFM/arXiv 2024) plus a transparent **negative/diagnostic comparison** explaining why 0D box and 1D rising-parcel models at Chandrakar et al.'s reported updraft averages do not reproduce their $25\text{--}30\text{ min}$ 3D LES advance.
-2. **Removed the unsupported assignment of $\varepsilon_{\mathrm{peak}} = 200\text{--}400\text{ cm}^2\text{ s}^{-3}$ to Chandrakar et al. (2024).** Explicitly reported their actual main-text dissipation rates: simulated updraft ($w > 0.1\text{ m s}^{-1}$) averages of **$6.1\text{ cm}^2\text{ s}^{-3}$** at $1.05\text{ km}$ and **$23\text{ cm}^2\text{ s}^{-3}$** at $4\text{ km}$, and CAMP2Ex observed averages of **$\sim 5\text{ cm}^2\text{ s}^{-3}$** near cloud base and **$30\text{ cm}^2\text{ s}^{-3}$** at upper levels. All high-$\varepsilon$ probes ($100, 200, 400\text{ cm}^2\text{ s}^{-3}$) and scalar box $(\bar{r}, d, \mathrm{LWC})$ triplets are now explicitly labeled **Assumed**.
-3. **Added Check 7 in `verify.py` and a dedicated table in `## Derivation` (Sect. 4)** directly evaluating three assumed 0D surrogates and two coupled rising adiabatic parcel SDM setups ($w = 2\text{ m s}^{-1}, N_c = 100\text{ cm}^{-3}$; $w = 4\text{ m s}^{-1}, N_c = 300\text{ cm}^{-3}$) across $\varepsilon = 5.0, 6.1, 23.0, 30.0, 100, 200, 400\text{ cm}^2\text{ s}^{-3}$:
-   - Assumed CAMP2Ex mid-updraft surrogate ($\bar{r}=13\,\mu\text{m}, d=0.12, \mathrm{LWC}=2.0\text{ g m}^{-3}$): Grav $t_{10\%} = 14.99\text{ m}, t_{n25} = 2.37\text{ m}$; at $\varepsilon = 6.1$ and $23\text{ cm}^2\text{ s}^{-3}$, $t_{n25}$ moves only to **$2.23\text{ m}$** ($-0.14\text{ m}$) and **$1.97\text{ m}$** ($-0.40\text{ m}$), and $t_{10\%}$ gives only **`1.05x`** and **`1.15x`** (`1.19x` at $\varepsilon = 30$), all strictly below $+0.05$ spectral broadening (`1.42x`).
-   - Assumed narrow-core probe ($\bar{r}=12\,\mu\text{m}, d=0.03, \mathrm{LWC}=1.0\text{ g m}^{-3}$): Grav $t_{n25} = 30.17\text{ m}$; advances by only **$3.51\text{ m}$** at $\varepsilon = 6.1$ and **$8.59\text{ m}$** at $\varepsilon = 23\text{ cm}^2\text{ s}^{-3}$ (the $25.04\text{ m}$ advance occurs only at assumed $\varepsilon = 400\text{ cm}^2\text{ s}^{-3}$).
-   - Assumed cloud-base narrow probe ($\bar{r}=10\,\mu\text{m}, d=0.05, \mathrm{LWC}=1.0\text{ g m}^{-3}$): $t_{n25}$ advances by $4.19$ and $11.62\text{ m}$ at $\varepsilon = 6.1$ and $23$ (from $57.36$ to $53.18$ and $45.74\text{ m}$).
-   - Coupled rising-parcel SDM: at $\varepsilon = 6.1$ and $23\text{ cm}^2\text{ s}^{-3}$, $t_{10\%}$ shifts by only $-0.82\text{ to }-2.23\text{ m}$ (`ratio = 0.85–0.94`) and $t_{n25}$ by $-0.72\text{ to }-1.92\text{ m}$ (`ratio = 0.81–0.92`).
-4. **Added a 4-part physical diagnosis** of why 0D box models at updraft-average $\varepsilon$ miss Chandrakar et al.'s $25\text{--}30\text{ min}$ 3D LES domain-rain advance: (i) multi-thermal discrete-pulse threshold crossing across $10\text{--}20\text{ min}$ cumulus thermals, (ii) unquantified spatial/temporal $\varepsilon$ tail above the $w > 0.1\text{ m s}^{-1}$ updraft average, (iii) near-cloud-base narrow-DSD tail seeding ($\eta_E(1.0) = 5.4\times$ at $\varepsilon=23$), and (iv) 3D sedimentation, recycling, and condensation–coalescence feedbacks over $7500\text{ s}$.
+Addresses all three Round-2 requests on `OpenRSI-Foundation/physics-commons#11646` via 21 verified primary papers (7 newly opened broadening papers + 14 from Round 1) and upgraded offline `verify.py` (`python3 -W error` from `/tmp`, exit `0` in **`91.7–135.4 s`**, `< 2.5 min`, zero warnings).
 
 ---
 
-## Reviewer Request 2: Input Provenance, Non-Measured Gamma Labeling, CARRIBA/POST Fixes & Conditional Verdicts
+## Round-2 Request 1: Issue #11646 Title/Body & `PC-001171/README.md` Sync
 
-> **Request 2:** *Please give a source for each cloud input (peak ε, spectral width, LWC, mean radius) or label it as assumed, and do not call the gamma spectra measured: for example, we found no dissipation rate in the cited POST paper, and your 24 April CARRIBA core implies about 119 drops/cm³ against 80 in Table 2 of the cited CARRIBA paper; then restate the dominance verdicts as conditional on these choices with a sensitivity range, since congestus falls from 2.10x at ε = 200 to 1.19x at ε = 30, below your +0.05 broadening case (1.42x).*
+> *Bring issue text and title in line with revised files (withdrawn Chandrakar `200–400`, calling CAMP2Ex measured, title `68-94` vs `68-96`).*
 
-### How Request 2 Was Addressed
-1. **Added a full Input Provenance Table (`## Result`)** explicitly tagging every single cloud parameter ($\bar{r}$/$d_{50}$/$d_{\mathrm{MVD}}$, $d$, $N_d$, $\mathrm{LWC}$, $\varepsilon_{\mathrm{mean}}$, $\varepsilon_{\mathrm{upper/pocket}}$, DSD shape) as **Measured (with exact paper, Table/Fig)**, **Derived**, or **Assumed**.
-2. **Removed all "measured Gamma spectrum" phrasing:** Every initial box-model distribution is now explicitly called an **assumed parametric Gamma radius surrogate** calibrated to published moments/percentiles. Added a **CARRIBA 24 Apr Fig. 11 tail-truncation check** ($r \le 23\,\mu\text{m}$ observed cutoff), confirming that truncating the synthetic Gamma tail shifts Grav $t_{10\%}$ only $26.6 \to 27.2\text{ m}$ and speedup only $1.19\times \to 1.20\times$ ($\varepsilon = 30$) and $1.80\times \to 1.82\times$ ($\varepsilon = 150$).
-3. **Replaced the missing POST dissipation-rate citation:** Directly confirmed that Malinowski et al. (ACP 2013) reports **no $\varepsilon$**. Downloaded and cited the companion POST turbulence paper **Jen-La Plante et al. (ACP 2016, Tables 3 & 4)**, using its measured dissipation rates:
-   - **POST TO10:** CTL $3.6\text{ cm}^2\text{ s}^{-3}$, CTMSL $3.8 \pm 2.0\text{ cm}^2\text{ s}^{-3}$ ($+1\text{ SD} = 5.8$). Surrogate set to $\bar{r}=8.5\,\mu\text{m}, d=0.14$ (derived from Malinowski 2013 Fig. 10 percentiles), $\mathrm{LWC}=0.36\text{ g m}^{-3} \implies N_d = 132.0\text{ cm}^{-3}$ ($\approx 115\text{ mg}^{-1}$, inside Fig. 10's measured $100\text{--}120\text{ mg}^{-1}$). Verified exact LWC speedup invariance ($< 10^{-4}$) against Fig. 8's PVM peak $0.45\text{ g m}^{-3}$ and $< 1.5\%$ sensitivity to Table-2 TKE $\mathrm{Re}_\lambda = 3840$.
-   - **POST TO13:** CTL $5.6\text{ cm}^2\text{ s}^{-3}$, CTMSL $8.5 \pm 4.5\text{ cm}^2\text{ s}^{-3}$ ($+1\text{ SD} = 13.0$). Surrogate set to $\bar{r}=12.5\,\mu\text{m}, d=0.22$ (Fig. 11 percentiles at $-40\text{ to }-20\text{ m}$), $\mathrm{LWC}=0.40\text{ g m}^{-3} \implies N_d = 42.5\text{ cm}^{-3}$ ($\approx 37\text{ mg}^{-1}$, inside upper-CTL $35\text{--}45\text{ mg}^{-1}$).
-   - Added full observational marine Sc sweep $\varepsilon \in [1, 30]\text{ cm}^2\text{ s}^{-3}$ spanning Siebert et al. (2010) interior Sc ($1$) through POST's strongest flight TO05 CTMSL ($17.0 \pm 14.9$).
-4. **Fixed the CARRIBA 24 April $N_d$ inconsistency (`119` $\to$ exact Table 2 `80.0 cm⁻³`):** Enforced Siebert et al. (ACP 2013, Table 2) $N_d = 80 \pm 46\text{ cm}^{-3}$ and $d_{\mathrm{MVD}} = 27\,\mu\text{m}$ ($r_{\mathrm{MVR}} = 13.5\,\mu\text{m}$), which uniquely gives **derived $\mathrm{LWC} = 0.824\text{ g m}^{-3}$** (consistent with Fig. 10c PVM peaks $\sim 0.8\text{--}1.1\text{ g m}^{-3}$) and inferred $d = 0.16$ ($\bar{r} = 13.17\,\mu\text{m}$) from Fig. 11. Added three explicit sensitivity variants: Fig. 11 tail-truncated ($r \le 23\,\mu\text{m}$), narrow core ($d = 0.12$, $N_d = 80$), and Table 2 radiation-peak $r_{\mathrm{eff}} \approx 12\,\mu\text{m}$ ($r_{\mathrm{MVR}} = 11.4\,\mu\text{m}, N_d = 80, \mathrm{LWC} = 0.496\text{ g m}^{-3}$). Also disclosed that **CARRIBA 22 April** Table 2 ($N_d = 42, d_{\mathrm{MVD}} = 38\,\mu\text{m}$, Fig. 11 drizzle up to $d_d = 95\,\mu\text{m}$) is already post-initiation, reporting both Table 2 and an explicitly labeled assumed pre-drizzle surrogate.
-5. **Restated every dominance verdict as explicitly conditional with full sensitivity ranges** across measured mean vs upper/pocket $\varepsilon$, `Full` vs `CapEta` vs `Geom` ($\eta_E = 1$), `Hall` vs `PA`, fixed-$\bar{r}$ vs fixed-$d_{\mathrm{MVD}}$ $+0.05$ broadening, and 1-to-1 stochastic MC at both mean and pocket $\varepsilon$:
-   - Marine Sc (POST): robustly NOT dominant across $\varepsilon \in [1, 30]\text{ cm}^2\text{ s}^{-3}$ (`1.01–1.20x` Full / `1.01–1.18x` Geom vs `+0.05` broadening `1.38–1.43x`).
-   - Shallow Trade Cu (CARRIBA): weaker than `+0.05` broadening at measured mean $\varepsilon = 20\text{--}30$ (`1.16–1.20x` Full / `1.14–1.17x` Geom vs `1.36–1.50x`); dominates **only conditionally** in persistent pockets above $\varepsilon_{>\mathrm{Br}+0.05} = 70.9\text{--}78.1$ (`102.4–104.0` Geom).
-   - Tropical Congestus (CAMP2Ex): in 0D boxes, weaker than `+0.05` broadening at reported updraft-mean $\varepsilon = 6.1\text{--}30$ (`1.05–1.19x` Full / `1.04–1.16x` Geom vs `1.42x`); box-model dominance is **strictly conditional** on assumed sustained core $\varepsilon > 71.1$ (`105.2` Geom) for `>Br+0.05` and $\gtrsim 190\text{--}200\text{ cm}^2\text{ s}^{-3}$ for `>2x`.
+1. **Audited all stale GitHub surfaces:** Round 1 updated only `### Result` (truncated at 3,500 chars) and `### Materials`, leaving **Title** (`68-94`), **`### Which open part`** (Rev 0, calling all 5 benchmarks "measured", truncated at 1,500 chars), **`### Earlier submissions`** (Rev 0 withdrawn Chandrakar `200–400` table, truncated at 2,500 chars), **`### Sources used`** (Rev 0 11-entry truncated list), and **`PC-001171/README.md`** (entirely Rev 0) stale.
+2. **Made `SOLUTION.md` cap-compliant:** `## Which open part` = **`1,470 chars`** (`<1,500`), `## Comparison with known results` = **`2,293 chars`** (`<2,500`), and `## Result` Executive Summary = **`3,431 chars`** (`<3,500`); zero stale strings remain in `SOLUTION.md` or `verify.py`.
+3. **Provided verbatim copy-paste replacement blocks below** (Title with `68-96 cm^2/s^3`, `### Which open part`, `### Earlier submissions`, `### Result`, 21-source `### Sources used`) and instructed regenerating `PC-001171/README.md` verbatim from `submission/PC-001171/SOLUTION.md`.
 
 ---
 
-## Additional Code & Consistency Improvements
-- **Uniform $\mathrm{Re}_\lambda(\varepsilon)$:** Eliminated the inconsistency in the previous `verify.py` (which fixed $\mathrm{Re}_\lambda = 20{,}000$ in Check 7 while using Wyszogrodzki et al. 2013 Eqs. 11–12 in Checks 5, 6, 8); all cloud benchmarks now uniformly use Wyszogrodzki et al. Eqs. (11)–(12).
-- **Exact GCCN kinetic growth code-prose match:** Updated `gccn_kinetic_growth_time` in `verify.py` to implement the full Kelvin + Köhler + Beard–Pruppacher ventilation equation written in `SOLUTION.md` starting from $95\%$ RH equilibrium ($r_{\mathrm{eq},95} = 2.93\,\mu\text{m}$), shifting lags slightly from $61.6, 36.7, 17.0\text{ min}$ to $60.9, 35.1, 15.9\text{ min}$.
-- **Tightened analytical terminology:** Retained **Theorem 1** for the exact second-moment identity and $d \to 0$ asymptotic limit, and renamed the former "Theorem 2" to **Proposition 2 (Semi-Analytical Two-Stage Serial-Resistance Closure)** to reflect its calibrated weight $f_{\mathrm{I},0} = 0.22$.
-- **Expanded 1-to-1 stochastic MC:** Added measured-mean runs (`CARRIBA 24` $\varepsilon = 30$, `CAMP2Ex` $\varepsilon = 23$) alongside assumed persistent-pocket runs (`150`, `200`) and updated `POST TO13` to Jen-La Plante's measured CTMSL $\varepsilon = 8.5\text{ cm}^2\text{ s}^{-3}$.
+## Round-2 Request 2: Exact $(d, \varepsilon)$-Dependent Mechanistic Attribution (Check 5)
+
+> *Correct `65–75%` clustering / `25–35%` efficiency for `d = 0.03–0.25`: Check 5 gives clustering shares of `(S - 1)` from `~40%` (`d=0.03, ε=400`) to `~90%` (`d=0.25, ε=30`); report range and `(d, ε)` dependence.*
+
+1. **Removed all `65–75%` / `25–35%` claims** and upgraded `verify.py` **Check 5** (adding standalone `hall_eta_only` = $K^g\eta_E$) across all nine $(d, \varepsilon)$ pairs ($\bar{r}=12\,\mu\text{m}, \mathrm{LWC}=1\text{ g m}^{-3}$):
+   - **`RRV`:** `1.002–1.048x` (**`1.2–1.9%`** of $S_{\mathrm{Full}}-1$).
+   - **`Geom` (`RRV + RDF`, `1.140–2.404x`):** **`39.4–89.2%`** of $(S_{\mathrm{Full}}-1)$ (**pure `RDF`: `37.5–88.0%`**; log-speedup $\ln S_{\mathrm{Geom}}/\ln S_{\mathrm{Full}}$: **`51.3–90.0%`**; Shapley: **`52.6–90.3%`**).
+   - **Incremental $\eta_E$ (`Full - Geom`):** **`10.8–60.6%`** of $(S_{\mathrm{Full}}-1)$ (`10.0–48.7%` log; `9.7–47.4%` Shapley) = standalone $K^g\eta_E$ (**`8.6–42.9%`**) + multiplicative synergy (**`2.2–40.3%`**), or non-equal-size `Cap` (**`8.5–31.6%`**) + $a_2/a_1=1$ `Spike` (**`2.3–41.3%`**).
+2. **Asserted monotonic $(d, \varepsilon)$ dependence** (full 9-row table in `SOLUTION.md` Sect. 4):
+   - **Increasing $d$ ($0.03 \to 0.10 \to 0.25$):** `Geom` share of $(S_{\mathrm{Full}}-1)$ rises monotonically: `48.1% -> 73.6% -> 89.2%` ($\varepsilon=30$), `45.5% -> 63.9% -> 82.6%` ($\varepsilon=100$), `39.4% -> 50.4% -> 69.8%` ($\varepsilon=400$) as wider spectra exit the $a_2/a_1=1$ $\eta_E$ spike (`31.6–41.3%` $\to$ `2.3–6.4%`) and activate larger collector Stokes numbers.
+   - **Increasing $\varepsilon$ ($30 \to 100 \to 400$):** `Geom` excess share falls monotonically (`48.1% -> 45.5% -> 39.4%` at $d=0.03$; `89.2% -> 82.6% -> 69.8%` at $d=0.25$) because off-diagonal $\eta_E$ grows and produces large multiplicative synergy (`21.1–40.3%` at $\varepsilon=400$).
 
 ---
 
-## Summary of Old vs New Numbers
+## Round-2 Request 3: Broadening Basis, Assumed Labeling & Exact Break-Even $\Delta d_{\mathrm{eq}}$
 
-| Quantity / Benchmark | Revision 0 (Issue #11646) | Revision 1 (Current) | Reason for Change |
+> *Give physical/observational basis for `+0.05/+0.10` broadening or label assumed and restate verdicts (incl. `'robustly NOT dominant'`) with break-even broadening; `+0.01` already gives `~1.06x` (TO10) and `~1.08x` (TO13).*
+
+1. **Observational basis + explicit `Assumed` labeling:** Directly opened 7 broadening studies (`Geoffroy et al. ACP 2010`, `Brenguier et al. ACP 2011`, `Tas et al. ACP 2015`, `Yang et al. ACP 2018`, `Jia et al. ACP 2019`, `Lebsock & Witte ACP 2023`, `Lim & Hoffmann ACP 2026`) + `Malinowski et al. (2013 Fig. 11)`. Observed dispersion spreads are $\Delta d \sim 0.05\text{--}0.15$ (Geoffroy Eq. 11: $d=0.217\to 0.283\to 0.350$, $+0.066/+0.133$; Brenguier exact Gamma-$k$: SCMS $+0.067$, SCMS–RICO $+0.097$, DYCOMS-II $+0.100$; Yang ripening $+0.022\text{--}0.132$). However, pure evaporative entrainment often broadens the *left* tail with LWC loss (Malinowski Fig. 11; Lim & Hoffmann 2026), whereas fixed-LWC Gamma $+\Delta d$ populates the *right* tail—proven by our **CARRIBA-24 right-tail truncation test** (enforcing $r \le 23\,\mu\text{m}$ at exact LWC `0.824 g m^-3` and exact $(N_d=80, r_{\mathrm{MVR}}=13.5\,\mu\text{m})$ cuts $+0.05/+0.10$ from `1.45x/2.07x` to `1.268x/1.440x` fixed-$\bar{r}$ and `1.226x/1.377x` fixed-MVD—strictly below $\varepsilon=100$ at `1.57x`—and saturates monotonically at $+0.30$ at `1.649x`/`1.621x`, below $\varepsilon=150$ at `1.82x`). Therefore `+0.05/+0.10` are explicitly labeled **assumed idealized right-tail comparators**.
+2. **Confirmed `+0.01` check & computed exact ODE-verified break-even $\Delta d_{\mathrm{eq}}$ (`verify.py` Check 8.2, `<0.2%` ODE residual):**
+   - Confirmed $\Delta d = +0.01$ gives **`1.059x`** (`1.051x` MVD) in **POST TO10** and **`1.075x`** (`1.062x` MVD) in **POST TO13**.
+   - **Restated all verdicts (removing unqualified `"robustly NOT dominant"`) via exact $\Delta d_{\mathrm{eq}}$** (`Full` [fixed $\bar{r}$ / fixed MVD]; `Geom` in parens):
+     - **POST TO10/TO13 (Sc):** Measured $\varepsilon=3.6\text{--}13.0$ (`1.03–1.10x`) $\implies$ **$\Delta d_{\mathrm{eq}} = 0.0048\text{--}0.0126$** / **`0.0055–0.0152`** (`0.0038–0.0139` Geom); upper POST envelope $\varepsilon=30$ (`1.18–1.20x`) $\implies$ **`0.0251–0.0267`** / **`0.0306–0.0310`** (`0.0196–0.0274` Geom). Subdominant against any right-tail broadening $> \Delta d_{\mathrm{eq}}$ (or $10^{-3}\text{ cm}^{-3}$ $25\,\mu\text{m}$ embryos in TO10, `2.29x`).
+     - **CARRIBA 24/22 Apr (Cu):** Mean $\varepsilon=20\text{--}30$ (`1.16–1.20x`) $\implies$ **$\Delta d_{\mathrm{eq}} = 0.0208\text{--}0.0264$** / **`0.0255–0.0296`** (`0.0187–0.0244` Geom); persistent pockets $\varepsilon=100\text{--}150$ (incl. p95 $112.6$, `1.50–1.87x`) $\implies$ **`0.0552–0.0846`** / **`0.0648–0.0979`** (`0.0433–0.0769` Geom).
+     - **CAMP2Ex (Assumed Congestus):** At PNAS 2024 updraft averages ($\varepsilon=6.1\text{--}30$), mid-updraft (`1.05–1.19x`) $\implies$ **$\Delta d_{\mathrm{eq}} = 0.0075\text{--}0.0264$** / **`0.0083–0.0296`**; narrow core $(12,0.03)$ $\implies$ **`0.0206–0.0631`** / **`0.0218–0.0680`** (rising to **`0.1017–0.2425`** only at assumed $\varepsilon=200\text{--}400$).
+
+---
+
+## Full Audit of Stale Items in Issue `#11646` & `PC-001171/README.md`
+
+| Location | Stale Text Found in Live GitHub State | Required Sync Action |
+|---|---|---|
+| **Issue #11646 Title** | `...dissipation threshold 68-94 cm^2/s^3...` (Rev 0) | Replace with Title block below (`68-96 cm^2/s^3`) |
+| **Issue #11646 `### Which open part does this address?`** | Rev 0 text calling all five benchmarks `"five measured warm-cloud benchmarks (POST TO10/TO13..., CARRIBA..., CAMP2Ex congestus)"`, truncated mid-word at `mass-cons` (1,500-char cap) | Replace with verbatim `<1,500`-char block below (matches `SOLUTION.md` `## Which open part`) |
+| **Issue #11646 `### Earlier submissions this builds on`** | Rev 0 `"Unified Quantitative Reconciliation"` table assigning Chandrakar et al. `"peak ε ~ 200-400"`, truncated mid-LaTeX at `2.36x--5.88\ti` (2,500-char cap) | Replace with verbatim `<2,500`-char block below (matches `SOLUTION.md` `## Comparison with known results`) |
+| **Issue #11646 `### Result`** | Rev 1 text with incorrect `65–75%` / `25–35%` attribution and truncated mid-sentence at `(capping the u` (3,500-char cap), omitting all benchmarks and verdicts | Replace with verbatim `<3,500`-char block below (matches `SOLUTION.md` Executive Summary) |
+| **Issue #11646 `### Sources used`** | Rev 0 11-source list truncated mid-entry 11 (omits Malinowski 2013, Jen-La Plante 2016, Siebert 2013, and 7 Round-2 broadening papers) | Replace with compact 21-source block below (`<2,900` chars) |
+| **`TianyuCodings/physics-commons-solutions/main/PC-001171/README.md`** | Entirely Rev 0 (`68-94`, Theorems 1 & 2, `65-75%`, CAMP2Ex `2.10x`, `"Turbulence IS dominant in convective cores"`, CARRIBA $N_d=119$, Malinowski cited for POST $\varepsilon$, three-way reconciliation) | **Regenerate `PC-001171/README.md` directly from `submission/PC-001171/SOLUTION.md`** (with `# PC-1171: Turbulent coalescence across the warm-rain bottleneck` prepended) |
+
+---
+
+## Verbatim Copy-Paste Replacement Blocks for Issue `#11646`
+
+### 1. Issue Title
+
+```text
+[PC-1171] Solution: Two-stage bottleneck closure, break-even broadening, and dissipation threshold 68-96 cm^2/s^3 for turbulent coalescence
+```
+
+### 2. `### Which open part does this address?` (`1,470 chars`, strictly `< 1,500`)
+
+```markdown
+PC-1171 asks how much turbulent coalescence accelerates drizzle formation across $15\text{--}40\,\mu\text{m}$ in warm clouds—especially shallow trade cumulus and marine stratocumulus (flagged open in Chandrakar et al., PNAS 2024)—and whether it dominates over broadening and GCCN.
+
+**Established here:**
+1. Source-audited 0D SCE, rising-parcel SDM, and 1-to-1 MC sensitivity envelopes for **assumed Gamma surrogates** calibrated to POST marine Sc (measured $\varepsilon$: Jen-La Plante et al. 2016), CARRIBA shallow Cu (Siebert et al. 2013 Table 2 + Fig. 11 truncation), and **assumed** CAMP2Ex surrogates, yielding thresholds $\varepsilon_{1.5\times} = 68.2\text{--}95.8\text{ cm}^2\text{ s}^{-3}$ (`Full`; `108.5–179.4` `Geom`) and exact **break-even broadening $\Delta d_{\mathrm{eq}}(\varepsilon)$** across Hall and Poydenot–Andreotti efficiencies.
+2. Exact initial scaling (Thm. 1), two-stage closure (Prop. 2, $3.49\%$ MAE), $(d,\varepsilon)$-dependent attribution (`Geom` `39.4–89.2%`, $\eta_E$ `10.8–60.6%` of $S-1$), intermittency duality, and GCCN lag.
+3. Two-way 0D reconciliation (Lim et al. 2025; Poydenot–Andreotti 2024) plus a **negative/diagnostic result** withdrawing prior 0D reconciliation with Chandrakar et al. (2024) at their reported updraft-mean $\varepsilon = 6.1\text{--}23\text{ cm}^2\text{ s}^{-3}$.
+
+**Still open:** 3D DNS of $\eta_E$ ($a_1 \le 20\,\mu\text{m}$) and 3D LES resolving multi-thermal pulsing and right- vs left-tail broadening.
+```
+
+### 3. `### Earlier submissions this builds on` (`2,293 chars`, strictly `< 2,500`)
+
+```markdown
+**Earlier Physics Commons submissions:** Only issue `#11646` (Revisions 0–1 of this solution), whose Round-2 requests are addressed here (`CHANGES.md`).
+
+**Two-Way 0D Reconciliation & Withdrawn 0D Reconciliation for Chandrakar et al. (PNAS 2024):**
+- **Poydenot & Andreotti (JFM 2024; arXiv:2410.11072):** On their $\bar{r}=10\,\mu\text{m}, d=0.20, E_{\mathrm{PA}}$ slice, our solver matches Grav $2723\text{ s}$ (ref $\sim 2800\text{ s}$) and weak additive Pumir–Wilkinson speedups (`1.02x` at $\varepsilon=10$, `1.12x` at $100$). Applying Ayala+WG to the **same $E_{\mathrm{PA}}$** gives `1.37x` ($1988\text{ s}$) at $d=0.20$ and `1.57x` at $(12\,\mu\text{m}, 0.10)$ (Theorem 1 $E^g$-invariance).
+- **Lim et al. (ACP 2025, Table B2):** On `RM10` ($d=0.363, \mathrm{LWC}=1.2$), we match Grav $1459.0\text{ s}$ (vs $1452\text{ s}$) and all five TICE shifts within $<1\text{ pp}$ (`T5` $-2.5\%$, `T10` $-4.3\%$, `T50` $-14.8\%$, `T100` $-24.1\%$, `T200` $-35.8\%$); $d \gg d_0 = 0.130$ bypasses Stage I.
+- **Chandrakar et al. (PNAS 2024) — 0D reconciliation withdrawn:** Their main text reports simulated updraft-mean $\varepsilon = 6.1$ ($1.05\text{ km}$) and $23\text{ cm}^2\text{ s}^{-3}$ ($4\text{ km}$; obs $\sim 5, 30$), not $200\text{--}400$. At $\varepsilon = 6.1\text{--}23$, assumed mid-updraft shifts $t_{n25}$ only $0.14\text{--}0.40\text{ min}$ ($t_{10\%}$ `1.05–1.15x`, $\Delta d_{\mathrm{eq}} = 0.008\text{--}0.024$), narrow core $(12, 0.03)$ advances $t_{n25}$ only $3.51\text{--}8.59\text{ min}$ ($25.04\text{ min}$ occurs only at assumed $\varepsilon = 400$), and rising-parcel SDM shifts onset $0.7\text{--}2.2\text{ min}$. Bridging this gap requires 3D multi-thermal pulsing, high-$\varepsilon$ tails, and sedimentation feedbacks; our GCCN lag ($35.1\text{ min}$ at $S=0.10\%$) confirms their $>25\text{ min}$ estimate.
+- **Earlier turbulence/MC studies:** Rising-parcel SDM ($w=2, N_c=100$) matches Grabowski & Wang (ACP 2009) at $\varepsilon=100, 400$ (`0.70, 0.53`); well-mixed intermittency (`0.984–0.995`) reproduces Wyszogrodzki et al. (ACP 2013); Prop. 2 caps Chen et al.'s (ACP 2020) equal-size amplification in $t_{10\%}$; and 1-to-1 MC (Dziekan & Pawlowska, ACP 2017) confirms `1.05x` (TO13), `1.25x`/`1.87x` (CARRIBA 30/150), and `1.16x`/`2.24x` (CAMP2Ex 23/200).
+```
+
+### 4. `### Result` (`3,431 chars`, strictly `< 3,500`)
+
+```markdown
+Across warm clouds modeled with source-audited moments, measured dissipation rates $\varepsilon$, and **assumed parametric Gamma DSD surrogates**, 0D SCE, rising-parcel SDM, and 1-to-1 MC quantify turbulent coalescence across the $15\text{--}40\,\mu\text{m}$ bottleneck (bulk $1.5\times$ threshold $\varepsilon_{1.5\times} = \mathbf{68.2\text{--}95.8}\text{ cm}^2\text{ s}^{-3}$ `Full`, $91.5\text{--}118.9$ `CapEta`, $108.5\text{--}179.4$ `Geom`):
+
+- **Scaling & Two-Stage Closure (Thm. 1 & Prop. 2):** $\Pi_{\mathrm{TG}} \sim d_{\mathrm{crit}}^{(0)}/d$ ($d=\sigma_r/\bar{r}\to 0$), independent of $E^g$ (replacing Hall 1980 with Poydenot–Andreotti 2024 $E_{\mathrm{PA}}$ lengthens grav times $1.16\text{--}1.51\times$ yet shifts relative speedups $<3\%$). Daughter drops ($2^{1/3}\bar{r}$) exit the $g_{11}$ and $\eta_E(1)$ peaks, giving $\tau_{\mathrm{turb}}/\tau_{\mathrm{grav}} = f_{\mathrm{I}}(d)/\Pi_{\mathrm{TG}} + (1-f_{\mathrm{I}}(d))/\bar{\eta}_{\mathrm{II}}$ ($d_0=0.130, f_{\mathrm{I},0}=0.22$; **$3.49\%$ MAE, $9.12\%$ max**, 12 SCE cases).
+- **$(d,\varepsilon)$-Dependent Attribution:** At $\bar{r}=12\,\mu\text{m}, \mathrm{LWC}=1$ ($d \in [0.03,0.25], \varepsilon \in [30,400]$), `RRV` supplies **`1.2–1.9%`** of $(S_{\mathrm{Full}}-1)$; `Geom` (`RRV+RDF`) supplies **`39.4–89.2%`** of $(S_{\mathrm{Full}}-1)$ (rising monotonically with $d$, falling with $\varepsilon$; pure `RDF` `37.5–88.0%`; log `51.3–90.0%`; Shapley `52.6–90.3%`); incremental $\eta_E$ supplies **`10.8–60.6%`** (standalone $K^g\eta_E$ `8.6–42.9%` + synergy `2.2–40.3%`).
+- **Audited Benchmarks, Break-Even $\Delta d_{\mathrm{eq}}$, & Conditional Dominance:** Because $+0.05/+0.10$ fixed-LWC Gamma broadenings are **assumed idealized right-tail comparators** (observed $\Delta d \sim 0.05\text{--}0.15$ spreads often involve *left-tail* evaporative dilution), we report exact **break-even broadening $\Delta d_{\mathrm{eq}}(\varepsilon)$** (`Full`; fixed $\bar{r}$ / fixed MVD):
+  - **Marine Sc (POST TO10/TO13):** Measured $\varepsilon = 3.6\text{--}13.0$ gives **`1.03–1.10x`** (`1.02–1.09x` Geom), matched by **$\Delta d_{\mathrm{eq}} = 0.0048\text{--}0.0126$** (`0.0055–0.0152` MVD; `0.0038–0.0139` Geom)—already matched/exceeded at flight means by $\Delta d=+0.01$ (`1.059x` TO10, `1.075x` TO13). Upper POST envelope ($\varepsilon=30$) gives `1.18–1.20x` (**$\Delta d_{\mathrm{eq}} = 0.025\text{--}0.031$**).
+  - **Shallow Cu (CARRIBA 24/22 Apr):** Mean $\varepsilon = 20\text{--}30$ gives **`1.16–1.20x`** (**$\Delta d_{\mathrm{eq}} = 0.021\text{--}0.030$**); persistent pockets ($\varepsilon=100\text{--}150$, p95 $112.6$) give **`1.50–1.87x`** (**$\Delta d_{\mathrm{eq}} = 0.055\text{--}0.098$**, `0.043–0.077` Geom), while exact-LWC hard-capped $r \le 23\,\mu\text{m}$ broadening cuts $+0.05/+0.10$ to `1.23–1.44x` (saturating $\le 1.65\times$).
+  - **Congestus (Assumed CAMP2Ex; 0D Reconciliation Withdrawn):** At Chandrakar et al.'s (PNAS 2024) reported $\varepsilon = 6.1, 23$ (LES) and $5, 30$ (obs), assumed mid-updraft gives **`1.04–1.19x`** ($\Delta t_{n25} = 0.12\text{--}0.49\text{ m}$; $\Delta d_{\mathrm{eq}} = 0.008\text{--}0.030$ at $6.1\text{--}30$); narrow core $(12, 0.03)$ shifts $t_{n25}$ by $3.51\text{--}9.97\text{ m}$ at $6.1\text{--}30$ (**$\Delta d_{\mathrm{eq}} = 0.021\text{--}0.068$**); rising-parcel SDM shifts onset $0.7\text{--}2.2\text{ m}$—**not** reproducing the $25\text{--}30\text{ m}$ 3D LES advance.
+```
+
+### 5. `### Sources used` (compact complete list of all 21 opened primary sources, `< 2,900 chars`)
+
+```markdown
+All 21 primary sources directly opened and verified:
+1. Grabowski & Wang, *Annu. Rev. Fluid Mech.* 45, 293 (2013), DOI: `10.1146/annurev-fluid-011212-140750`
+2. Chandrakar et al., *PNAS* 121(27), e2319664121 (2024), DOI: `10.1073/pnas.2319664121`
+3. Lim et al., *ACP* 25, 5313 (2025), DOI: `10.5194/acp-25-5313-2025`
+4. Poydenot & Andreotti, arXiv:2402.10117 (*JFM* 987, A37, 2024)
+5. Poydenot & Andreotti, arXiv:2410.11072 (2024)
+6. Ayala, Rosa & Wang, *NJP* 10, 075016 & 099802 (2008), DOI: `10.1088/1367-2630/10/7/075016`
+7. Wang et al., *NJP* 10, 075013 (2008), DOI: `10.1088/1367-2630/10/7/075013`
+8. Grabowski & Wang, *ACP* 9, 2335 (2009), DOI: `10.5194/acp-9-2335-2009`
+9. Wyszogrodzki et al., *ACP* 13, 8471 (2013), DOI: `10.5194/acp-13-8471-2013`
+10. Dziekan & Pawlowska, *ACP* 17, 13509 (2017), DOI: `10.5194/acp-17-13509-2017`
+11. Chen, Xue & Yau, *ACP* 20, 10111 (2020), DOI: `10.5194/acp-20-10111-2020`
+12. Malinowski et al., *ACP* 13, 12171 (2013), DOI: `10.5194/acp-13-12171-2013`
+13. Jen-La Plante et al., *ACP* 16, 9711 (2016), DOI: `10.5194/acp-16-9711-2016`
+14. Siebert et al., *ACP* 13, 10061 (2013), DOI: `10.5194/acp-13-10061-2013`
+15. Geoffroy, Brenguier & Burnet, *ACP* 10, 4835 (2010), DOI: `10.5194/acp-10-4835-2010`
+16. Brenguier, Burnet & Geoffroy, *ACP* 11, 9771 (2011), DOI: `10.5194/acp-11-9771-2011`
+17. Tas et al., *ACP* 15, 2009 (2015), DOI: `10.5194/acp-15-2009-2015`
+18. Yang et al., *ACP* 18, 7313 (2018), DOI: `10.5194/acp-18-7313-2018`
+19. Jia, Ma & Liu, *ACP* 19, 7955 (2019), DOI: `10.5194/acp-19-7955-2019`
+20. Lebsock & Witte, *ACP* 23, 14293 (2023), DOI: `10.5194/acp-23-14293-2023`
+21. Lim & Hoffmann, *ACP* 26, 5427 (2026), DOI: `10.5194/acp-26-5427-2026`
+```
+
+---
+
+## Summary of Old vs New Numbers Across Revisions 0 $\to$ 1 $\to$ 2
+
+| Quantity / Claim | Revision 0 (Stale Issue / README) | Revision 1 | Revision 2 (Current) |
 |---|---|---|---|
-| **Chandrakar et al. (PNAS 2024) $\varepsilon$** | Assigned $\varepsilon_{\mathrm{peak}} = 200\text{--}400\text{ cm}^2\text{ s}^{-3}$; claimed 0D reconciliation (`25.0 m` advance) | Reported updraft mean **$6.1, 23$** (obs **$5, 30$**) $\text{cm}^2\text{ s}^{-3}$; **0D reconciliation withdrawn** | Request 1: audit of PNAS 2024 main text |
-| **CAMP2Ex mid surrogate** ($13\,\mu\text{m}, 0.12, 2.0$) | $\varepsilon = 30$: `1.19x` ($12.6\text{ m}$); $\varepsilon = 200$ ($R_\lambda=20000$): **`2.10x`** ($7.1\text{ m}$); $t_{n25} = 2.4 \to 1.9 / 0.9\text{ m}$ | $\varepsilon = 6.1$: **`1.05x`** ($14.29\text{ m}$, $t_{n25}=2.23\text{ m}$); $\varepsilon = 23$: **`1.15x`** ($12.99\text{ m}$, $t_{n25}=1.97\text{ m}$); $\varepsilon = 30$: **`1.19x`** ($12.55\text{ m}$, $t_{n25}=1.88\text{ m}$, `< Br+0.05 1.42x`); assumed $\varepsilon = 200$: **`2.07x`** Full / `1.69x` Geom ($7.23\text{ m}$, uniform $R_\lambda$) | Request 1 + Request 2 + uniform $R_\lambda(\varepsilon)$ |
-| **Narrow core probe** ($12\,\mu\text{m}, 0.03, 1.0$) | Cited only $\varepsilon = 400$: $t_{n25} = 30.2 \to 5.1\text{ m}$ (`-25.0 m`) | $\varepsilon = 6.1$: $t_{n25}$ advance **`-3.51 m`** (`1.13x`); $\varepsilon = 23$: **`-8.59 m`** (`1.40x`); $\varepsilon = 400$ (assumed): `-25.04 m` (`5.88x`) | Request 1: explicit evaluation at PNAS 2024 $\varepsilon$ |
-| **Rising parcel SDM** ($w=2, N_c=100$; $w=4, N_c=300$) | Only $\varepsilon = 100, 400$ ($0.70, 0.53$) | Added $\varepsilon = 6.1, 23, 30$: $t_{10\%}$ ratio `0.94, 0.86, 0.83` (`-1.02, -2.23, -2.65 m` at $w=2$); `0.94, 0.85, 0.83` (`-0.82, -2.13, -2.40 m` at $w=4$) | Request 1: test coupled parcel at PNAS 2024 $\varepsilon$ |
-| **POST TO10** (Marine Sc) | $8.5\,\mu\text{m}, d=0.12, \mathrm{LWC}=0.45$ ($N_d=168$), $\varepsilon = 2/10$ (cited to Malinowski 2013): `1.01x / 1.06x` | $8.5\,\mu\text{m}, d=0.14, \mathrm{LWC}=0.36$ (**$N_d = 132.0$**), **Jen-La Plante 2016** $\varepsilon = 3.6 / 5.8$ (full Sc $[1, 30]$): Grav $265.4\text{ m}$, **`1.03x / 1.04x`** (range **`1.01–1.18x`** Full / `1.01–1.12x` Geom vs Br+0.05 `1.38x`, PE25 `2.29x`) | Request 2: real POST $\varepsilon$ source + $N_d$ consistency + sensitivity range |
-| **POST TO13** (Marine Sc) | $12.5\,\mu\text{m}, d=0.25, \mathrm{LWC}=0.40$, $\varepsilon = 3/15$ (Malinowski 2013): Grav $33.3\text{ m}$, `1.02x / 1.09x` | $12.5\,\mu\text{m}, d=0.22, \mathrm{LWC}=0.40$ (**$N_d = 42.5$**), **Jen-La Plante 2016** $\varepsilon = 5.6 / 8.5 / 13.0$ (Sc $[1, 30]$): Grav $41.3\text{ m}$, **`1.05x / 1.07x / 1.10x`** (range **`1.01–1.20x`** vs Br+0.05 `1.43x`) | Request 2: real POST $\varepsilon$ source + Fig. 11 $d=0.22$ consistency |
-| **CARRIBA 24 Apr** (Shallow Cu) | $\bar{r}=12.0, d=0.12, \mathrm{LWC}=0.90$ (**$N_d \approx 119$**, inconsistent with Table 2's $80$): Grav $42.1\text{ m}$, `1.15x` ($\varepsilon=30$), `1.71x` ($\varepsilon=150$) | Exact Table 2 **$N_d = 80.0, d_{\mathrm{MVD}} = 27\,\mu\text{m}$** ($\mathrm{LWC} = 0.824, d = 0.16, \bar{r} = 13.17$): Grav $26.6\text{ m}$, **`1.19x`** Full / `1.17x` Geom ($\varepsilon=30$, `< Br+0.05 1.45x / 1.37x fixed-MVD`), **`1.56x`** ($\varepsilon=100$), **`1.80x`** ($\varepsilon=150$); + Fig. 11 truncated (`1.20–1.82x`), $d=0.12$ (`1.20–1.84x`), and $r_{\mathrm{eff}} \approx 12$ (`1.17–1.70x`) variants | Request 2: exact Table 2 $N_d=80$ consistency + Fig. 11 tail check + conditional sensitivity |
-| **CARRIBA 22 Apr** (Shallow Cu) | $\bar{r}=15.0, d=0.22, \mathrm{LWC}=0.80$ labeled measured; `1.12x / 1.59x` ($\varepsilon=20/100$) | Explicitly discloses Table 2 ($N_d=42, d_{\mathrm{MVD}}=38\,\mu\text{m}, \mathrm{LWC}=1.207$) is **post-initiation** (Grav $4.3\text{ m}$, `1.19x / 1.87x`), alongside explicitly **Assumed** pre-drizzle surrogate (Grav $11.7\text{ m}$, `1.16x / 1.68x`) | Request 2: exact Table 2 provenance + post-initiation disclosure |
-| **Dominance thresholds $\varepsilon_{1.5\times}$** | $68.2\text{--}93.6$ Full / $101.9\text{--}183.1$ Geom | **$68.2\text{--}95.8$** Full / **$91.5\text{--}118.9$** CapEta / **$108.5\text{--}179.4$** Geom; $\varepsilon_{>\mathrm{Br}+0.05} = \mathbf{70.9\text{--}78.1}$ Full / **$90.0\text{--}126.0$** Geom ($d \in [0.12, 0.22]$) | Request 2: audited states + CapEta & Geom sensitivity |
-| **GCCN kinetic lag** ($1\,\mu\text{m}$ NaCl $\to 25\,\mu\text{m}$) | $61.6, 36.7, 17.0\text{ m}$ ($S = 0.05, 0.10, 0.25\%$; simplified code) | **$60.9, 35.1, 15.9\text{ m}$** (full Kelvin + Köhler + Beard–Pruppacher ventilation from $r_{\mathrm{eq},95}=2.93\,\mu\text{m}$) | Code–prose exact consistency |
-| **1-to-1 Stochastic MC** ($n=12{,}000$, 8 runs) | `TO13(3)`: `1.02x`; `CARRIBA(150)`: `1.84x`; `CAMP2Ex(200)`: `2.30x` | `TO13(8.5)`: **`1.05x`**; `CARRIBA(30)`: **`1.25x`**; `CARRIBA(150)`: **`1.87x`**; `CAMP2Ex(23)`: **`1.16x`**; `CAMP2Ex(200)`: **`2.24x`** | Request 1 + Request 2: measured mean vs assumed pocket comparison |
-| **Dominance verdicts** | Stated congestus as unconditionally dominant in convective cores | Restated as **explicitly conditional** on $(\varepsilon, d, \eta_E, \text{persistence})$ across all regimes with full sensitivity envelopes | Request 1 + Request 2 |
+| **Issue Title $\varepsilon_{1.5\times}$** | `68-94 cm^2/s^3` | Unsynced on issue | **`68-96 cm^2/s^3`** (`68.2–95.8` `Full`, `91.5–118.9` `CapEta`, `108.5–179.4` `Geom`) |
+| **Check 5 Clustering vs $\eta_E$ Share** | `65–75%` clustering / `25–35%` $\eta_E$ | Still quoted `65–75%` / `25–35%` | **`39.4–89.2%`** `Geom` (pure `RDF` `37.5–88.0%`, `RRV` `1.2–1.9%`) & **`10.8–60.6%`** incremental $\eta_E$ (`8.6–42.9%` standalone + `2.2–40.3%` synergy) of $(S_{\mathrm{Full}}-1)$; log `51.3–90.0%`, Shapley `52.6–90.3%`; monotonic in $d$ and $\varepsilon$ |
+| **Broadening Comparator & Dominance Verdicts** | Unlabeled `+0.05/+0.10`; `"NOT dominant"` / `"IS dominant"` | Unlabeled `+0.05/+0.10`; `"robustly NOT dominant"` (Sc) | **Grounded in 7+ obs/LEM studies** ($\Delta d \sim 0.05\text{--}0.15$) AND explicitly labeled **assumed idealized right-tail comparators** + **exact ODE-verified break-even $\Delta d_{\mathrm{eq}}$** (`POST TO10/TO13` mean: `0.0048–0.0152`, $\Delta d=+0.01 \implies 1.059\times/1.075\times$; `CARRIBA 24` mean `0.0238–0.0276` vs pocket `0.0605–0.0968`; `CARRIBA 24` exact-LWC truncated $r\le 23\,\mu\text{m}$ cuts $+0.05/+0.10$ to `1.23–1.44x`, saturating $\le 1.65\times$ at $+0.30$) |
+| **Chandrakar (PNAS 2024) Reconciliation** | Claimed 0D reconciliation at `peak ε ~ 200–400` | Withdrawn in files, stale on issue | **Withdrawn in files AND verbatim issue sync blocks** (`ε = 6.1, 23` LES / `5, 30` obs; `Δd_eq = 0.008–0.030` mid, `0.021–0.068` narrow) |
+| **`verify.py` Suite & Runtime** | 8 checks | 9 checks (`208.65 s`) | **9 expanded checks** (Check 5 full $(d,\varepsilon)$, Check 6 Thm 1 $d\to 0$ check, Check 8 obs conversions, `+0.01`, exact-LWC truncated broadening & ODE-verified $\Delta d_{\mathrm{eq}}$), **`91.7–135.4 s`** (~2.6× faster via kernel/SCE caching, hoisted Radau constants & vectorized MC), exit `0` under `python3 -W error` |

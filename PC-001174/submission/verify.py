@@ -767,6 +767,7 @@ for r_p_km in (200.0, 300.0):
 
 # 4C. Thermodynamic CMB-temperature ceiling on purely thermal filling fraction f_therm_min at 2400 km
 print("\n4C. Thermodynamic CMB-temperature ceiling (2400 km, T_amb = 2449 K, d = 1e-3 m):")
+print(f"    Reference sparse conduit range at 2400 km: f_plume = {f_2400_lo:.3f}-{f_2400_hi:.3f} (M_min at upper end = {M_ext_lo:.2f}x)")
 for T_cmb in (T_CMB_REF, T_CMB_HIGH):
     dT_max = T_cmb - T_AMB
     dvs_ts25 = abs(math.exp(DLNVS_U_DT * dT_max) * (ebm_lm(T_cmb, D_AMB)[1] / fac_A) - 1.0)
@@ -775,12 +776,34 @@ for T_cmb in (T_CMB_REF, T_CMB_HIGH):
     f_ext_15_ts = brentq(lambda f: M_min_extremal(f, 0.25) - dvs_ts25 / 0.015, 1e-4, 1.0)
     f_ext_10_vi = brentq(lambda f: M_min_extremal(f, 0.25) - dvs_vil / 0.010, 1e-4, 1.0)
     f_ext_15_vi = brentq(lambda f: M_min_extremal(f, 0.25) - dvs_vil / 0.015, 1e-4, 1.0)
+    acap_crit_ts = dvs_ts25 / M_ext_lo
+    acap_crit_vi = dvs_vil / M_ext_lo
     print(f"  T_CMB={T_cmb:.0f} K (dT_max={dT_max:.0f} K): max|dVs/Vs|={dvs_ts25*100:.2f}% (TS25) / {dvs_vil*100:.2f}% (Vilella+EBM)")
     print(f"    |A_cap|=1.0%: extremal f >= {f_ext_10_ts:.3f} (unif {0.010/dvs_ts25:.3f}) [Vilella+EBM: {f_ext_10_vi:.3f} / {0.010/dvs_vil:.3f}]")
     print(f"    |A_cap|=1.5%: extremal f >= {f_ext_15_ts:.3f} (unif {0.015/dvs_ts25:.3f}) [Vilella+EBM: {f_ext_15_vi:.3f} / {0.015/dvs_vil:.3f}]")
+    print(f"    Critical |A_cap| to exceed f_plume_hi={f_2400_hi:.3f}: {acap_crit_ts*100:.2f}% (TS25) / {acap_crit_vi*100:.2f}% (Vilella+EBM)")
     if T_cmb == T_CMB_REF:
-        assert f_ext_10_ts > f_2400_hi
-        assert f_ext_15_ts > 0.20
+        # TS25 slope at 3700 K: EXCLUDES full conduit range 0.046-0.103 at both |A_cap|=1.0% and 1.5%
+        assert f_ext_10_ts > f_2400_hi and 0.134 < f_ext_10_ts < 0.138
+        assert f_ext_15_ts > 0.20 and 0.207 < f_ext_15_ts < 0.211
+        assert acap_crit_ts < 0.010
+        # Vilella+EBM slope at 3700 K: 0.084 lies INSIDE 0.046-0.103 at |A_cap|=1.0% (NOT excluded by T_CMB alone)
+        assert f_2400_lo < f_ext_10_vi < f_2400_hi and 0.082 < f_ext_10_vi < 0.086
+        assert f_ext_15_vi > f_2400_hi and 0.126 < f_ext_15_vi < 0.130
+        assert 0.010 < acap_crit_vi < 0.015
+        print(f"    Scope verdict (3700 K, |A_cap|=1.0%): TS25 ({f_ext_10_ts:.3f} > {f_2400_hi:.3f}) EXCLUDES sparse conduits; "
+              f"Vilella+EBM ({f_ext_10_vi:.3f} in [{f_2400_lo:.3f}, {f_2400_hi:.3f}]) does NOT exclude by T_CMB alone.")
+    else:
+        # TS25 slope at 4200 K: 0.087 lies INSIDE 0.046-0.103 at |A_cap|=1.0% (NOT excluded by T_CMB alone)
+        assert f_2400_lo < f_ext_10_ts < f_2400_hi and 0.085 < f_ext_10_ts < 0.089
+        assert f_ext_15_ts > f_2400_hi and 0.131 < f_ext_15_ts < 0.135
+        assert 0.010 < acap_crit_ts < 0.015
+        # Vilella+EBM slope at 4200 K: inside 0.046-0.103 at BOTH |A_cap|=1.0% (0.057) and 1.5% (0.086)
+        assert f_2400_lo < f_ext_10_vi < f_2400_hi and 0.055 < f_ext_10_vi < 0.059
+        assert f_2400_lo < f_ext_15_vi < f_2400_hi and 0.084 < f_ext_15_vi < 0.088
+        assert acap_crit_vi > 0.015
+        print(f"    Scope verdict (4200 K, |A_cap|=1.0%): BOTH TS25 ({f_ext_10_ts:.3f}) and Vilella+EBM ({f_ext_10_vi:.3f}) "
+              f"lie INSIDE [{f_2400_lo:.3f}, {f_2400_hi:.3f}] (NOT excluded by T_CMB alone).")
 
 # 4D. Advective heat-flux check (Koppers et al. 2021 p. 5 & Dannberg et al. 2023)
 Q_plumes_18_surf = 18.0 * 1000.0 * (1250.0 / 3.0e-5) / 1.0e12  # TW (surface-calibrated alpha_UM=3e-5)

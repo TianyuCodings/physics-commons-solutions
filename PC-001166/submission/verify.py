@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Verification script for PC-001166 (Revision 1):
+Verification script for PC-001166 (Revision Round 2):
 Origin of the two torque-speed curves of the E. coli flagellar motor.
 
 Uses ONE consistent primary experimental dataset throughout:
@@ -10,37 +10,195 @@ Uses ONE consistent primary experimental dataset throughout:
     f_0,CCW = 285 Hz, f_0,CW = 265 Hz  =>  u_K = 190/285 = 2/3, r_0 = 265/285,
     R_obs(f_K) = tau_CCW(190 Hz) / tau_CW(190 Hz) = 0.90 / (1 - 190/265) = 3.180.
 
-Reproduces every number, analytical bound, calibrated plateau-and-knee motor
-simulation across loads and hook stiffnesses (deterministic exact, stochastic
-Markov-waiting, and exact OU-integrated Brownian Langevin), defined attribution
-measure (additive log-ratio and excess-over-1 with interaction term), C34
-structural audit, diffusive Fokker-Planck PDE cross-check, Pareto-monotonicity
-ceiling at u_K = 2/3, and D2O kinetic-isotope prediction reported in SOLUTION.md
-and CHANGES.md.
+Key Round-2 additions & upgrades:
+  1. Explicit hook-stiffness provenance audit separating directly measured quantities
+     (Block et al. 1989 low-twist k_phi=400 pN*nm/rad; Zhang et al. 2023 bending
+     kappa_h,CCW=3036.4 and kappa_h,CW=6818.2 pN*nm/rad; Nord et al. 2022 CCW dynamic
+     bending stiffening) from unmeasured/inferred quantities (active CW torsional
+     stiffness k_phi,CW is UNMEASURED; 898.2 pN*nm/rad is a bending-ratio-scaled
+     estimate 400 * 3.75/1.67, not a direct measurement; Flynn & Ma 2004 EI/GJ=0.0512
+     is computational).
+  2. Direct quantitative test of the published Das & Ge (2021, arXiv:2109.01813,
+     Eqs. 1-8; precursor to Das, Xing, Sharma, & Ge 2026 Biophys. J., full text
+     embargoed) TWO-CHANNEL (separate revolution and spinning channels with their own
+     drags and stiffnesses) hook-switch model:
+       - Exact closed-form two-channel deterministic-wait solver & effective stiffness
+         law 1/kappa_eff^2ch = w_rev^2/(kappa_h sin psi) + w_sp^2/(kappa_sp cos psi),
+       - Exact unconditionally stable batched 3-coordinate Brownian Langevin solver
+         (decaying matrix exponentials + exact 2x2 continuous Lyapunov covariance;
+         FDT/reciprocity diagnostic & dt/2 convergence verified; interpolated @190 Hz
+         channel splits & Monte Carlo SEs) reproducing Das & Ge's CCW plateau + 91.5%/8.5%
+         channel split and linear CW curve + 3%/97% split at their published parameters,
+         then testing directly measured Zhang/Block/Nord stiffnesses, Yuan Fig. 2A
+         bead-orbit & filament constraints, and sweeping unmeasured CW torsional stiffness.
+  3. Dual quantitative attribution:
+       - Empirical multiplicative factorization R_obs = R_rem * R_cb * R_geom explicitly
+         labeled as a conditional remainder attribution (with dynamic hook compliance
+         staying inside R_rem unless explicitly separated), AND
+       - Independent factorial / Shapley switching of intrinsic cycle (C), two-channel
+         hook compliance (H_comp), catch-bond stator occupancy (N_cb), and orbit-drag
+         geometry (H_geom) inside ONE thermodynamically reciprocal (exact FDT equipartition
+         & power-conserving) multi-stator tug-of-war + contact-gating + two-channel
+         flexible-hook + catch-bond model reproducing BOTH Yuan et al. (2010) Fig. 1 curves
+         simultaneously (frozen-N Regime U1 and full steady-state catch-bond Regime U2
+         with strictly bracketed N_s in {5, 6, 10} and matched self-consistent endpoints).
+  4. C34 structural audit, Scharfetter-Gummel Fokker-Planck PDE cross-check,
+     monotonicity-Pareto ceiling at u_K = 2/3, and D2O kinetic-isotope discriminator.
 
-Dependencies: Python 3 standard library, numpy, scipy only.
+Dependencies: Python 3 standard library, numpy, scipy only. Offline, deterministic.
 """
 
 import math
 import time
 import numpy as np
 from scipy import optimize, sparse
+from scipy.linalg import solve_continuous_lyapunov
 from scipy.sparse.linalg import spsolve
 
 
 def section(title):
-    print("\n" + "=" * 78)
-    print(title)
-    print("=" * 78)
+    print("\n" + "=" * 78, flush=True)
+    print(title, flush=True)
+    print("=" * 78, flush=True)
+
+
+def exact_2ch_step_stable(zeta_M, zeta_rev, zeta_sp, kappa_h, kappa_sp, psi_deg,
+                          dt, kBT=4.11, reciprocal_noise=False):
+    """
+    Exact unconditionally stable Gaussian transition kernel for the two-channel
+    elastic hook SDEs (Das & Ge 2021, arXiv:2109.01813 Eqs. 1-5):
+      zeta_M * dth_M/dt     = F_r - (kappa_h sin psi)(th_M - th_rev) - (kappa_sp cos psi)(th_M - th_sp) + noise_M
+      zeta_rev * dth_rev/dt = (kappa_h sin psi)(th_M - th_rev) + noise_rev
+      zeta_sp * dth_sp/dt   = kappa_sp (th_M - th_sp) + noise_sp
+    State Z = [Q, x1, x2], where Q = (zeta_M th_M + w1 th_rev + w2 th_sp)/zeta_tot,
+    w1 = zeta_rev, w2 = zeta_sp cos psi, x1 = th_M - th_rev, x2 = th_M - th_sp.
+    Uses ONLY decaying exponentials exp(-A2 * dt) and the exact 2x2 continuous
+    Lyapunov equation A2 P + P A2^T = D_xx -> machine precision for all kappa in (0, inf).
+
+    If reciprocal_noise=False (default), integrates Das & Ge's literal Eqs. (1)-(5)
+    (where multiplying Eq. 3 by cos psi yields effective bath temperature T_eff,sp = T cos psi).
+    If reciprocal_noise=True, replaces noise_sp in the projected spinning equation
+    w2 dth_sp = K2 x2 + sqrt(2 kBT w2) xi_sp so the passive 2-channel hook obeys
+    exact FDT equipartition (<K1 x1^2> = <K2 x2^2> = kBT, <x1 x2> = 0, D_Q = 2 kBT / zeta_tot).
+    """
+    psi = math.radians(psi_deg)
+    cpsi = math.cos(psi)
+    spsi = math.sin(psi)
+    K1 = kappa_h * spsi
+    K2 = kappa_sp * cpsi
+    w1 = zeta_rev
+    w2 = zeta_sp * cpsi
+    zeta_B = w1 + w2
+    zeta_tot = zeta_M + zeta_B
+    r1 = K1 / w1
+    r2 = kappa_sp / zeta_sp  # identically K2 / w2
+
+    A2 = np.array([[K1 / zeta_M + r1, K2 / zeta_M],
+                   [K1 / zeta_M,      K2 / zeta_M + r2]], dtype=float)
+    sqK = np.array([math.sqrt(K1), math.sqrt(K2)])
+    A_sym = np.array([[K1 / zeta_M + r1, sqK[0] * sqK[1] / zeta_M],
+                      [sqK[0] * sqK[1] / zeta_M, K2 / zeta_M + r2]], dtype=float)
+    evals, evecs = np.linalg.eigh(A_sym)
+    e_dec = np.exp(-np.minimum(evals * dt, 700.0))
+    Ex_sym = (evecs * e_dec[None, :]) @ evecs.T
+    Ex = (Ex_sym / sqK[:, None]) * sqK[None, :]
+    phi1 = np.where(
+        evals * dt > 1e-8,
+        -np.expm1(-np.minimum(evals * dt, 700.0)) / evals,
+        dt * (1.0 - 0.5 * evals * dt),
+    )
+    IntEx_sym = (evecs * phi1[None, :]) @ evecs.T
+    IntEx = (IntEx_sym / sqK[:, None]) * sqK[None, :]
+
+    Phi = np.eye(3)
+    Phi[1:, 1:] = Ex
+    G_F = np.array([dt / zeta_tot, 0.0, 0.0])
+    G_F[1:] = IntEx @ np.array([1.0 / zeta_M, 1.0 / zeta_M])
+
+    if not reciprocal_noise:
+        L3 = np.array([
+            [math.sqrt(2.0 * kBT * zeta_M) / zeta_tot,
+             math.sqrt(2.0 * kBT * w1) / zeta_tot,
+             cpsi * math.sqrt(2.0 * kBT * zeta_sp) / zeta_tot],
+            [math.sqrt(2.0 * kBT / zeta_M), -math.sqrt(2.0 * kBT / w1), 0.0],
+            [math.sqrt(2.0 * kBT / zeta_M), 0.0, -math.sqrt(2.0 * kBT / zeta_sp)],
+        ], dtype=float)
+    else:
+        L3 = np.array([
+            [math.sqrt(2.0 * kBT * zeta_M) / zeta_tot,
+             math.sqrt(2.0 * kBT * w1) / zeta_tot,
+             math.sqrt(2.0 * kBT * w2) / zeta_tot],
+            [math.sqrt(2.0 * kBT / zeta_M), -math.sqrt(2.0 * kBT / w1), 0.0],
+            [math.sqrt(2.0 * kBT / zeta_M), 0.0, -math.sqrt(2.0 * kBT / w2)],
+        ], dtype=float)
+    D3 = L3 @ L3.T
+    P_xx = solve_continuous_lyapunov(A2, D3[1:, 1:])
+    Cov = np.zeros((3, 3))
+    Cov[0, 0] = D3[0, 0] * dt
+    Cov[1:, 0] = IntEx @ D3[1:, 0]
+    Cov[0, 1:] = Cov[1:, 0]
+    Cov[1:, 1:] = P_xx - Ex @ P_xx @ Ex.T
+    Cov = 0.5 * (Cov + Cov.T)
+    ev, evec = np.linalg.eigh(Cov)
+    Chol = evec @ np.diag(np.sqrt(np.maximum(ev, 0.0)))
+    return Phi, G_F, Chol, w1, w2, zeta_tot, K1, K2, r1, r2, P_xx, D3
+
+
+def interp_y_with_se(f_target, fs, ys, f_ses, zb_arr, tau_0):
+    """
+    Linearly interpolate y(f_target) from descending speed array fs and compute
+    its exact first-order delta-method standard error accounting for BOTH
+    vertical torque variance and horizontal speed shift along the T-S slope.
+    """
+    f_asc = fs[::-1]
+    y_asc = ys[::-1]
+    fse_asc = f_ses[::-1]
+    zb_asc = zb_arr[::-1]
+    idx = int(np.searchsorted(f_asc, f_target))
+    idx = min(max(idx, 1), len(f_asc) - 1)
+    fa, fb = float(f_asc[idx - 1]), float(f_asc[idx])
+    ya, yb = float(y_asc[idx - 1]), float(y_asc[idx])
+    t = (f_target - fa) / (fb - fa)
+    y_val = ya + t * (yb - ya)
+    slope = (yb - ya) / (fb - fa)
+    ca = float(zb_asc[idx - 1]) * 2.0 * math.pi / tau_0
+    cb = float(zb_asc[idx]) * 2.0 * math.pi / tau_0
+    dy_dfa = (1.0 - t) * (ca - slope)
+    dy_dfb = t * (cb - slope)
+    se_val = math.sqrt((dy_dfa * float(fse_asc[idx - 1])) ** 2 + (dy_dfb * float(fse_asc[idx])) ** 2)
+    return y_val, se_val
+
+
+def shapley_values_binary(L_dict, factor_names):
+    """
+    Exact Shapley values for d binary factors transitioning from (0,...,0) to (1,...,1).
+    L_dict maps tuple of 0/1 of length d -> scalar value L(S).
+    Returns dict {name: phi_i}, total delta L, and checks exact additivity.
+    """
+    d = len(factor_names)
+    fact = [math.factorial(k) for k in range(d + 1)]
+    phi = {name: 0.0 for name in factor_names}
+    for i, name in enumerate(factor_names):
+        for mask in range(1 << d):
+            if (mask >> i) & 1:
+                continue
+            s_size = bin(mask).count("1")
+            weight = fact[s_size] * fact[d - s_size - 1] / fact[d]
+            key0 = tuple((mask >> j) & 1 for j in range(d))
+            mask1 = mask | (1 << i)
+            key1 = tuple((mask1 >> j) & 1 for j in range(d))
+            phi[name] += weight * (L_dict[key1] - L_dict[key0])
+    dL_tot = L_dict[tuple([1] * d)] - L_dict[tuple([0] * d)]
+    assert abs(sum(phi.values()) - dL_tot) < 1e-12
+    return phi, dL_tot
 
 
 def main():
     t0 = time.perf_counter()
 
     # ==========================================================================
-    # PUBLISHED EXPERIMENTAL ANCHORS (strictly from retrieved sources)
+    # PUBLISHED EXPERIMENTAL ANCHORS (strictly from retrieved primary sources)
     # ==========================================================================
-    # Primary consistent dataset: Yuan et al. (2010) PNAS 107:12846-12849, Fig. 1 (RP437)
     f_K_RP = 190.0                      # Hz, CCW knee speed in Yuan et al. (2010) Fig. 1
     tau_K_RP = 0.90                     # ~10% drop from 0 to ~190 Hz
     f_0_CCW_RP = 285.0                  # Hz, RP437 CCW zero-torque speed
@@ -56,28 +214,29 @@ def main():
     R_geom_max = 1.10                   # max CW/CCW drag ratio for 0.356 um latex beads
     a_bead = 178.0                      # nm (0.356 um diameter latex bead)
 
-    # Hook elasticity measurements & precursor model values
-    k_phi_CCW = 400.0                   # pN*nm/rad (Block, Blair, Berg 1989; Nord et al. 2022)
+    # Hook elasticity measurements vs. unmeasured/inferred/computational parameters
     L_h = 55.0                          # nm, hook length
     r_h = 10.0                          # nm, hook outer radius
+    k_phi_lowtwist = 400.0              # pN*nm/rad (Block, Blair, & Berg 1989; cited by Nord 2022)
     EI_CCW_SI = 1.67e-25                # N*m^2 (+/- 0.39e-25, Zhang et al. 2023 PRL 130:138401)
     EI_CW_SI = 3.75e-25                 # N*m^2 (+/- 0.75e-25, Zhang et al. 2023)
-    EI_CCW = EI_CCW_SI * 1e30           # pN*nm^2
-    EI_CW = EI_CW_SI * 1e30             # pN*nm^2
-    kappa_CCW = EI_CCW / L_h            # 3036.4 pN*nm/rad
-    kappa_CW = EI_CW / L_h              # 6818.2 pN*nm/rad
-    stiff_ratio = EI_CW / EI_CCW        # 2.2455
-    k_phi_CW = k_phi_CCW * stiff_ratio  # 898.2 pN*nm/rad (~900 pN*nm/rad)
+    kappa_CCW = EI_CCW_SI * 1e30 / L_h  # 3036.4 pN*nm/rad (DIRECTLY MEASURED)
+    kappa_CW = EI_CW_SI * 1e30 / L_h    # 6818.2 pN*nm/rad (DIRECTLY MEASURED)
+    stiff_ratio = EI_CW_SI / EI_CCW_SI  # 2.2455 (DIRECTLY MEASURED bending ratio)
+    k_phi_CW_scaled = k_phi_lowtwist * stiff_ratio  # 898.2 pN*nm/rad (INFERRED/SCALED ESTIMATE; NOT measured)
+    kappa_Nord22_CCW_hi = 1.0e-24 * 1e30 / L_h      # 18181.8 pN*nm/rad (DIRECTLY MEASURED in CCW, Nord 2022)
 
-    # Das & Ge (2021) arXiv:2109.01813 precursor model stiffness parameters
+    # Das & Ge (2021) arXiv:2109.01813 published model parameters
     kBT = 4.11                          # pN*nm at 298 K
-    kh_CCW_DG = 100.0 * kBT             # 411.0 pN*nm/rad (psi ~ 85 deg)
+    kh_CCW_DG = 100.0 * kBT             # 411.0 pN*nm/rad (psi = 85 deg)
     kh_CW_DG = 3310.0 * kBT             # 13604.1 pN*nm/rad (psi = 0.7 deg)
-    lam_FM = 0.05                       # Flynn & Ma (2004) theoretical EI/GJ = 0.0512
-    ksp_CW_DG = kh_CW_DG / lam_FM       # 272082.0 pN*nm/rad (662x kh_CCW_DG!)
+    kh_crit_DG = 960.0                  # pN*nm/rad (Riley et al. 2018 critical threshold)
+    lam_FM = 0.05                       # Flynn & Ma (2004) computational EI/GJ = 0.0512
+    ksp_CCW_DG = kh_CCW_DG / lam_FM     # 8220.0 pN*nm/rad
+    ksp_CW_DG = kh_CW_DG / lam_FM       # 272082.0 pN*nm/rad
 
     # Motor torque, stator count, fluid viscosity
-    tau_1 = 150.0                       # pN*nm/stator (146-250 pN*nm; Wang et al. 2022: 160 on 1um bead, 250 stall)
+    tau_1 = 150.0                       # pN*nm/stator
     tau_motor_ref = 1500.0              # pN*nm (N_s = 10 reference full motor)
     N_max = 11.0                        # max stator sites in E. coli
     eta_water = 1.0e-9                  # pN*s/nm^2 (1.0 mPa*s)
@@ -95,10 +254,10 @@ def main():
     eta_D2O_ratio = 1.23                # D2O / H2O dynamic viscosity ratio at 23 C
 
     # ==========================================================================
-    # SECTION 1: CONSISTENT YUAN ET AL. (2010) DATASET & 3D KIRCHHOFF-STOKES
-    #            FIXED-CURVE BOUNDS (EXPLICITLY SCOPED)
+    # SECTION 1: CONSISTENT YUAN ET AL. (2010) DATASET, STIFFNESS PROVENANCE &
+    #            SCOPED 3D KIRCHHOFF-STOKES FIXED-CURVE BOUNDS
     # ==========================================================================
-    section("1. CONSISTENT YUAN (2010) DATASET & FIXED-CURVE KIRCHHOFF-STOKES BOUNDS")
+    section("1. CONSISTENT YUAN (2010) DATASET, STIFFNESS PROVENANCE & FIXED-CURVE BOUNDS")
 
     print("Primary consistent dataset: Yuan et al. (2010) Fig. 1 (RP437):")
     print(f"  f_K,CCW = {f_K_RP:.0f} Hz, tau_K/tau_0 = {tau_K_RP:.2f}, "
@@ -109,28 +268,29 @@ def main():
           f"{R_obs_eq:.3f} (equal-f0 ref)")
     assert abs(R_obs_RP - 3.18) < 1e-4 and abs(R_obs_eq - 2.70) < 1e-4
 
-    # Sensitivity bracket around Yuan et al. Fig. 1 reading (f_K in [185, 195] Hz, tau_K in [0.87, 0.90])
     R_lo = 0.87 / (1.0 - 185.0 / f_0_CW_RP)
     R_hi = 0.90 / (1.0 - 195.0 / f_0_CW_RP)
     print(f"  Sensitivity over f_K in [185, 195] Hz, tau_K in [0.87, 0.90]: R_obs in [{R_lo:.2f}, {R_hi:.2f}]")
 
-    # Hook own fluid drag at f_0,CCW = 285 Hz
+    print("\nHook stiffness provenance (directly measured vs. unmeasured/inferred):")
+    print(f"  [MEASURED]      Low-twist torsion (Block 1989; cited Nord 2022): k_phi = {k_phi_lowtwist:.1f} pN*nm/rad")
+    print(f"  [MEASURED]      CCW bending (Zhang 2023, 15% Ficoll, L=55 nm):   kappa_h,CCW = {kappa_CCW:.1f} +/- {0.39e5/L_h:.1f} pN*nm/rad")
+    print(f"  [MEASURED]      CW  bending (Zhang 2023, 15% Ficoll, L=55 nm):   kappa_h,CW  = {kappa_CW:.1f} +/- {0.75e5/L_h:.1f} pN*nm/rad (ratio {stiff_ratio:.4f}x)")
+    print(f"  [MEASURED]      CCW dynamic bending hi-torque (Nord 2022):       kappa_h,CCW -> {kappa_Nord22_CCW_hi:.1f} pN*nm/rad (EI~1e-24 N*m^2)")
+    print(f"  [UNMEASURED]    Active CW torsional stiffness k_phi,CW:          scaled estimate = {k_phi_CW_scaled:.1f} pN*nm/rad (400 x 2.2455; NOT measured)")
+    print(f"  [COMPUTATIONAL] Flynn & Ma (2004) EI/GJ = 0.0512 vs experimental EI_CCW/GJ = {kappa_CCW/k_phi_lowtwist:.2f} ({(kappa_CCW/k_phi_lowtwist)/0.0512:.0f}x discrepancy)")
+
     omega_285 = 2.0 * np.pi * f_0_CCW_RP
     xi_hook_spin = 4.0 * np.pi * eta_water * (r_h ** 2) * L_h
     xi_hook_rev = (4.0 * np.pi * eta_water * (L_h ** 3)) / (3.0 * np.log(L_h / r_h))
     tau_hook_spin = xi_hook_spin * omega_285
     tau_hook_rev = xi_hook_rev * omega_285
-    print(f"\nHook angular bending stiffness (Zhang et al. 2023, L_h={L_h:.0f} nm):")
-    print(f"  kappa_h,CCW = {kappa_CCW:.1f} pN*nm/rad, kappa_h,CW = {kappa_CW:.1f} pN*nm/rad "
-          f"(CW/CCW = {stiff_ratio:.3f})")
-    print(f"  Experimental EI_CCW/GJ = {kappa_CCW/k_phi_CCW:.2f} vs Flynn & Ma (2004) 0.0512 "
-          f"({(kappa_CCW/k_phi_CCW)/0.0512:.0f}x discrepancy)")
-    print(f"Hook own fluid drag torque at {f_0_CCW_RP:.0f} Hz (vs {tau_motor_ref:.0f} pN*nm):")
+    print(f"\nHook own fluid drag torque at {f_0_CCW_RP:.0f} Hz (vs {tau_motor_ref:.0f} pN*nm):")
     print(f"  spin = {tau_hook_spin:.4f} pN*nm ({100*tau_hook_spin/tau_motor_ref:.4f}%), "
           f"rev = {tau_hook_rev:.4f} pN*nm ({100*tau_hook_rev/tau_motor_ref:.4f}%)")
     assert tau_hook_rev / tau_motor_ref < 1e-3
 
-    # Theorem 1A (memoryless linear motor cannot be amplified by passive hook)
+    # Theorem 1A
     P_max_lin = 0.25
     print("\nTheorem 1A (Memoryless linear-motor power bound, P_max^lin = 0.2500):")
     for tk in [0.85, 0.87, 0.90, 0.92]:
@@ -143,7 +303,7 @@ def main():
               f"w_CCW/w_CW={u_K/u_cw_rp:.3f} (RP), {u_K/u_cw_eq:.3f} (eq)")
         assert P_K > 2.25 * P_max_lin
 
-    # Theorem 1B (fixed-intrinsic-curve Cardan speed-halving & full-filament RFT)
+    # Theorem 1B
     xi_0 = 8.0 * np.pi * eta_water * (a_bead ** 3)
     xi_t = 6.0 * np.pi * eta_water * a_bead
     print(f"\nTheorem 1B (Fixed-curve Cardan Branch II speed-halving, 0.356 um bead: xi_0={xi_0:.5f} pN*nm*s/rad):")
@@ -174,7 +334,7 @@ def main():
         assert w_rev_fil < 0.005
         print(f"  psi={psi_deg:4.1f} deg: R_nn/R_kk={R_nn_fil/R_kk_fil:6.1f}, w_rev/w_r={w_rev_fil:.5f} (pure spinning)")
 
-    # Theorem 1C (monotone internal hook friction bound at u_K = 2/3)
+    # Theorem 1C
     print("\nTheorem 1C (Passive internal hook dissipation bounds at u_K=2/3 vs r_0=0.9298):")
     for tk in [0.87, 0.90, 0.92]:
         d_eq = tk - tau_CW_K_eq
@@ -199,97 +359,370 @@ def main():
     assert U_bend_CW_hi < U_bend_CCW_lo
 
     # ==========================================================================
-    # SECTION 2: DIRECT QUANTITATIVE TEST OF THE TIMESCALE-SEPARATION HOOK-SWITCH
-    #            MECHANISM ON CALIBRATED PLATEAU-AND-KNEE MOTORS
+    # SECTION 2: DIRECT QUANTITATIVE TEST OF THE PUBLISHED DAS & GE TWO-CHANNEL
+    #            HOOK-SWITCH MODEL (arXiv:2109.01813 Eqs. 1-8) & 1-CH REFERENCE
     # ==========================================================================
-    section("2. DIRECT TEST OF TIMESCALE-SEPARATION HOOK MECHANISM (CALIBRATED MOTORS)")
+    section("2. DIRECT TEST OF PUBLISHED DAS & GE TWO-CHANNEL MODEL (arXiv:2109.01813)")
 
-    # 2A. Exact closed-form deterministic-wait solution of the two-phase motor
-    #     y(u) = (1 - u) / (1 - Delta_x / dtheta), controlled by Lambda = kappa * dtheta / tau_0
-    def solve_exact_two_phase(kappa, xi_b, tau_0=1500.0, N_step=26, f0=f_0_CCW_RP, eps=0.05):
-        dtheta = 2.0 * np.pi / N_step
-        w0 = 2.0 * np.pi * f0
+    # 2A. Exact closed-form deterministic-wait solver for Das & Ge's TWO-CHANNEL model
+    def solve_dg2ch_det(kappa_h, kappa_sp, psi_deg, frac_rev, zeta_B,
+                        tau_0=1500.0, N_step=26, f0=f_0_CCW_RP, eps=0.05):
+        psi = math.radians(psi_deg)
+        dtheta = 2.0 * math.pi / N_step
+        w0 = 2.0 * math.pi * f0
         t_w = dtheta / (w0 * (1.0 + eps))
-        xi_r = eps * tau_0 * t_w / dtheta
-        if not np.isfinite(kappa):
-            t_m = (xi_r + xi_b) * dtheta / tau_0
-            w = dtheta / (t_m + t_w)
-            return w / (2.0 * np.pi), (xi_b * w) / tau_0
+        zeta_M = eps * tau_0 * t_w / dtheta
+        K1 = kappa_h * math.sin(psi)
+        K2 = kappa_sp * math.cos(psi)
+        w1 = frac_rev * zeta_B
+        w2 = (1.0 - frac_rev) * zeta_B
+        zeta_tot = zeta_M + zeta_B
 
-        z_w = min(kappa * t_w / xi_b, 700.0)
-        alpha = math.exp(-z_w)
-        one_m_a = -math.expm1(-z_w)
-        x_eq = (tau_0 / kappa) * xi_b / (xi_r + xi_b)
-        tau_f = xi_r * xi_b / (kappa * (xi_r + xi_b))
-        x_tm0 = (xi_r + xi_b) * dtheta / (xi_b * one_m_a) if one_m_a > 1e-15 else np.inf
-        x_hi = min(x_eq, x_tm0)
+        Ks, ws = [], []
+        if w1 > 1e-15 and K1 > 1e-15:
+            Ks.append(K1); ws.append(w1)
+        if w2 > 1e-15 and K2 > 1e-15:
+            Ks.append(K2); ws.append(w2)
+        if not Ks:
+            tm = zeta_M * dtheta / tau_0
+            w = dtheta / (tm + t_w)
+            return w / (2.0 * math.pi), (zeta_B * w) / tau_0
+        Ks = np.array(Ks, dtype=float)
+        ws = np.array(ws, dtype=float)
+        m = len(Ks)
+        D = np.exp(-np.minimum((Ks / ws) * t_w, 700.0))
+        one_m_D = -np.expm1(-np.minimum((Ks / ws) * t_w, 700.0))
+        x_eq = (tau_0 / zeta_tot) * (ws / Ks)
 
-        def res(xm):
-            tm = ((xi_r + xi_b) * dtheta - xi_b * one_m_a * xm) / tau_0
-            z = tm / tau_f
-            return (xm - x_eq) if z > 700.0 else (xm - (x_eq + (alpha * xm - x_eq) * math.exp(-z)))
+        sqK = np.sqrt(Ks)
+        A_sym = np.outer(sqK, sqK) / zeta_M + np.diag(Ks / ws)
+        evals, evecs = np.linalg.eigh(A_sym)
 
-        xm = x_hi if res(x_hi) <= 0.0 else optimize.brentq(res, 0.0, x_hi, xtol=1e-14, rtol=1e-13)
-        tm = ((xi_r + xi_b) * dtheta - xi_b * one_m_a * xm) / tau_0
+        def expm_neg_A(t):
+            E = (evecs * np.exp(-np.minimum(evals * t, 700.0))[None, :]) @ evecs.T
+            return (E / sqK[:, None]) * sqK[None, :]
+
+        I = np.eye(m)
+        def res_tm(tm):
+            E = expm_neg_A(tm)
+            xm = np.linalg.solve(I - E * D[None, :], (I - E) @ x_eq)
+            return tau_0 * tm + float(np.dot(ws, one_m_D * xm)) - zeta_tot * dtheta
+
+        tm_hi = zeta_tot * dtheta / tau_0
+        tm_lo = 1e-12 * tm_hi
+        tm = tm_lo if res_tm(tm_lo) >= 0.0 else optimize.brentq(res_tm, tm_lo, tm_hi, xtol=1e-14, rtol=1e-13)
         w = dtheta / (tm + t_w)
-        return w / (2.0 * np.pi), (xi_b * w) / tau_0
+        return w / (2.0 * math.pi), (zeta_B * w) / tau_0
 
-    def exact_curve_summary(kappa, tau_0=1500.0, N_step=26, eps=0.05):
+    def sweep_dg2ch_det(kappa_h, kappa_sp, psi_deg, frac_rev, tau_0=1500.0, N_step=26, f0=f_0_CCW_RP, eps=0.05):
         scale = tau_0 / 1500.0
-        xi_grid = np.geomspace(1e-5 * scale, 2e2 * scale, 300)
-        fs, ys = zip(*(solve_exact_two_phase(kappa, xi, tau_0=tau_0, N_step=N_step, eps=eps) for xi in xi_grid))
-        fs = np.array(fs)[::-1]
-        ys = np.array(ys)[::-1]
+        z_grid = np.geomspace(1e-5 * scale, 2e2 * scale, 180)
+        fs, ys = zip(*(solve_dg2ch_det(kappa_h, kappa_sp, psi_deg, frac_rev, z, tau_0, N_step, f0, eps) for z in z_grid))
+        fs, ys = np.array(fs)[::-1], np.array(ys)[::-1]
         y190 = float(np.interp(f_K_RP, fs, ys))
-        Pmax = float(np.max(ys * fs / f_0_CCW_RP))
-        area = float(np.trapezoid(ys, fs / f_0_CCW_RP))
-        Lam = kappa * (2.0 * np.pi / N_step) / tau_0 if np.isfinite(kappa) else np.inf
-        return Lam, float(fs[-1]), y190, Pmax, area
+        Pmax = float(np.max(ys * fs / f0))
+        psi = math.radians(psi_deg)
+        K1 = kappa_h * math.sin(psi)
+        K2 = kappa_sp * math.cos(psi)
+        inv_k = (frac_rev**2 / K1 if frac_rev > 0 and K1 > 0 else 0.0) + (
+            (1.0 - frac_rev)**2 / K2 if frac_rev < 1 and K2 > 0 else 0.0
+        )
+        keff = 1.0 / inv_k if inv_k > 0 else np.inf
+        Lam_eff = keff * (2.0 * math.pi / N_step) / tau_0
+        return keff, Lam_eff, y190, Pmax
 
-    print("2A. Exact deterministic-wait timescale-separation motor (f0=285 Hz, eps=0.05):")
-    print(f"    Universal stiffness parameter Lambda = kappa * dtheta / tau_0")
-    det_y190 = {}
-    for label, tau0, Nst in [("Full motor (tau0=1500, N=26)", 1500.0, 26),
-                             ("Full motor (tau0=1500, N=34)", 1500.0, 34),
-                             ("Single stator (tau0=150, N=26)", 150.0, 26)]:
-        print(f"  {label}:")
-        det_y190[label] = {}
-        for kp in [400.0, k_phi_CW, kappa_CCW, kappa_CW, 20000.0, ksp_CW_DG, np.inf]:
-            Lam, f0_s, y190, Pm, Ar = exact_curve_summary(kp, tau_0=tau0, N_step=Nst)
-            det_y190[label][kp] = y190
-            print(f"    kappa={kp:8.1f} (Lam={Lam:6.3f}): f0={f0_s:5.1f} Hz | "
-                  f"y(190Hz)={y190:.4f}, P_max={Pm:.4f}, Area={Ar:.4f}")
-    # Verify soft limit hits CCW plateau (~0.91) and rigid/DG limit hits linear (~0.333)
-    d26 = det_y190["Full motor (tau0=1500, N=26)"]
-    assert d26[400.0] > 0.90 and abs(d26[np.inf] - 1.0 / 3.0) < 1e-3
-    assert abs(d26[ksp_CW_DG] - 0.3404) < 2e-3
-    print(f"  Exact deterministic ratio at 190 Hz (N=26, tau0=1500): "
-          f"400->898 = {d26[400.0]/d26[k_phi_CW]:.4f}x ({100*(d26[k_phi_CW]/d26[400.0]-1):+.2f}%), "
-          f"3036->6818 = {d26[kappa_CCW]/d26[kappa_CW]:.4f}x ({100*(d26[kappa_CW]/d26[kappa_CCW]-1):+.2f}%), "
-          f"400->272k (Das&Ge) = {d26[400.0]/d26[ksp_CW_DG]:.3f}x")
+    print("2A. Exact deterministic-wait solution of Das & Ge's TWO-CHANNEL model (Eqs. 1-8):")
+    print("    Effective 2-ch stiffness: 1/kappa_eff^2ch = w_rev^2/(k_h sin psi) + w_sp^2/(k_sp cos psi)")
+    # Hill exponent bracket spanning DG21's CW (0.7 deg -> gamma=1.83) to CCW (85 deg -> gamma=3.34) at psi_max=90
+    psi_hill_lo = 90.0 / (1.0 + (kappa_CCW / kh_crit_DG) ** 3.34)
+    psi_hill_zhang_ccw = 90.0 / (1.0 + (kappa_CCW / kh_crit_DG) ** 2.0)
+    psi_hill_hi = 90.0 / (1.0 + (kappa_CCW / kh_crit_DG) ** 1.83)
+    print(f"    Hill eq. psi(Zhang CCW=3036.4, kh_sc=960) across gamma in [1.83, 3.34]: "
+          f"psi in [{psi_hill_lo:.1f}, {psi_hill_hi:.1f}] deg (8.2 deg at gamma=2.0)")
 
-    # 2B. Stochastic Markov-waiting (t_w ~ Exp(k_w)) exact event-driven sweep (N_s=10 vs N_s=1)
-    def sim_stoch_wait_curve(kappa, tau_0=1500.0, N_step=26, eps=0.05, n_steps=3000, seed=2026):
-        dtheta = 2.0 * np.pi / N_step
-        w0 = 2.0 * np.pi * f_0_CCW_RP
+    dg_det_cases = [
+        ("DG21 pub CCW (kh=411, ksp=8220, psi=85, w_rev=0.915)",           kh_CCW_DG, ksp_CCW_DG, 85.0, 0.915, 1500.0),
+        ("DG21 pub CW  (kh=13604, ksp=272082, psi=0.7, w_rev=0.03)",     kh_CW_DG,  ksp_CW_DG,   0.7, 0.030, 1500.0),
+        ("DG21 pub CW  (kh=13604, ksp=272082, psi=0.7, w_rev=0.00)",     kh_CW_DG,  ksp_CW_DG,   0.7, 0.000, 1500.0),
+        ("Zhang CCW + Block tors (kh=3036, ksp=400, psi=85, w=0.915)",   kappa_CCW, k_phi_lowtwist, 85.0, 0.915, 1500.0),
+        ("Zhang CW  + Block tors (kh=6818, ksp=400, psi=0.7, w=0.03)",   kappa_CW,  k_phi_lowtwist,  0.7, 0.030, 1500.0),
+        ("Zhang CW  + scaled tors est (kh=6818, ksp=898, psi=0.7)",      kappa_CW,  k_phi_CW_scaled, 0.7, 0.030, 1500.0),
+        ("Zhang CW  + unmeas sweep ksp=3036 (psi=0.7, w=0.03)",          kappa_CW,  kappa_CCW,   0.7, 0.030, 1500.0),
+        ("Zhang CW  + unmeas sweep ksp=6818 (psi=0.7, w=0.03)",          kappa_CW,  kappa_CW,    0.7, 0.030, 1500.0),
+        ("Zhang CW  + unmeas sweep ksp=20000 (psi=0.7, w=0.03)",         kappa_CW,  20000.0,     0.7, 0.030, 1500.0),
+        ("Zhang CW  + unmeas sweep ksp=50000 (psi=0.7, w=0.03)",         kappa_CW,  50000.0,     0.7, 0.030, 1500.0),
+        ("Zhang CW  + unmeas sweep ksp=136364 [FM 20x] (psi=0.7)",       kappa_CW,  kappa_CW / lam_FM, 0.7, 0.030, 1500.0),
+        ("Zhang CCW + FM 20x (kh=3036, ksp=60727, forced psi=85)",       kappa_CCW, kappa_CCW / lam_FM, 85.0, 0.915, 1500.0),
+        ("Zhang CCW + FM 20x + Hill psi=8.2 deg (kh=3036 > 960)",        kappa_CCW, kappa_CCW / lam_FM, psi_hill_zhang_ccw, 0.050, 1500.0),
+        ("Bead orbit kept CCW (kh=3036, ksp=400, psi=60, w=0.70)",       kappa_CCW, k_phi_lowtwist, 60.0, 0.700, 1500.0),
+        ("Bead orbit kept CW  (kh=6818, ksp=898 est, psi=60, w=0.70)",   kappa_CW,  k_phi_CW_scaled, 60.0, 0.700, 1500.0),
+        ("Bead orbit kept CW  (kh=6818, ksp=136364, psi=60, w=0.70)",    kappa_CW,  kappa_CW / lam_FM, 60.0, 0.700, 1500.0),
+        ("Nord22 CCW dynamic stiff (kh=18182, ksp=400, psi=85)",         kappa_Nord22_CCW_hi, k_phi_lowtwist, 85.0, 0.915, 1500.0),
+        ("Full filament CCW (kh=3036, ksp=400, psi=30, w=0.003)",        kappa_CCW, k_phi_lowtwist, 30.0, 0.003, 1500.0),
+        ("Full filament CW  (kh=6818, ksp=898 est, psi=30, w=0.003)",    kappa_CW,  k_phi_CW_scaled, 30.0, 0.003, 1500.0),
+        ("Single stator N_s=1 DG21 CCW (kh=411, ksp=8220, psi=85)",      kh_CCW_DG, ksp_CCW_DG, 85.0, 0.915, 150.0),
+        ("Single stator N_s=1 Zhang CCW (kh=3036, ksp=400, psi=85)",     kappa_CCW, k_phi_lowtwist, 85.0, 0.915, 150.0),
+    ]
+    dg_det_map = {}
+    for name, kh, ksp, psi_d, fr, t0_m in dg_det_cases:
+        keff, Lam, y190, Pm = sweep_dg2ch_det(kh, ksp, psi_d, fr, tau_0=t0_m, N_step=26)
+        dg_det_map[name] = (keff, Lam, y190, Pm)
+        print(f"  {name:62s} | keff={keff:8.1f} (Lam={Lam:6.3f}) | y190={y190:.4f}, Pmax={Pm:.4f}")
+
+    # Verify Hill collapse holds even at upper edge psi_hill_hi = 9.8 deg
+    _, _, y_hill_hi, _ = sweep_dg2ch_det(kappa_CCW, kappa_CCW / lam_FM, psi_hill_hi, 0.060, tau_0=1500.0, N_step=26)
+    assert y_hill_hi < 0.39
+
+    y_dg_ccw_d = dg_det_map["DG21 pub CCW (kh=411, ksp=8220, psi=85, w_rev=0.915)"][2]
+    y_dg_cw_d = dg_det_map["DG21 pub CW  (kh=13604, ksp=272082, psi=0.7, w_rev=0.03)"][2]
+    y_zb_ccw_d = dg_det_map["Zhang CCW + Block tors (kh=3036, ksp=400, psi=85, w=0.915)"][2]
+    y_zb_cw400_d = dg_det_map["Zhang CW  + Block tors (kh=6818, ksp=400, psi=0.7, w=0.03)"][2]
+    y_zb_cw898_d = dg_det_map["Zhang CW  + scaled tors est (kh=6818, ksp=898, psi=0.7)"][2]
+    assert y_dg_ccw_d > 0.89 and y_dg_cw_d < 0.35
+    assert y_zb_cw400_d > y_zb_ccw_d and y_zb_cw898_d > y_zb_ccw_d
+    assert dg_det_map["Nord22 CCW dynamic stiff (kh=18182, ksp=400, psi=85)"][2] < 0.51
+    assert dg_det_map["Single stator N_s=1 Zhang CCW (kh=3036, ksp=400, psi=85)"][2] < 0.45
+    print(f"  => DG21 pub 2-ch det ratio: {y_dg_ccw_d/y_dg_cw_d:.3f}x ({y_dg_ccw_d:.4f} -> {y_dg_cw_d:.4f})")
+    print(f"  => Zhang+Block 2-ch det sign reversal: CCW={y_zb_ccw_d:.4f} < CW(400)={y_zb_cw400_d:.4f}, CW(898 est)={y_zb_cw898_d:.4f}")
+
+    # 2B. Batched vectorized 3-coordinate Brownian Langevin of Das & Ge literal Eqs. (1)-(5)
+    def run_dg2ch_batch(configs, tau_0=1500.0, N_step=26, f0=f_0_CCW_RP, eps=0.05,
+                        T_meas=0.008, M=64, dt_scale=1.0, reciprocal_noise=False, seed=2026):
+        rng = np.random.default_rng(seed)
+        B = len(configs)
+        dtheta = 2.0 * math.pi / N_step
+        w0 = 2.0 * math.pi * f0
+        k_w = w0 * (1.0 + eps) / dtheta
+        zeta_M = eps * tau_0 / (w0 * (1.0 + eps))
+        dt = dt_scale * min(0.025 / k_w, 0.06 * dtheta / (tau_0 / zeta_M))
+        p_exit = 1.0 - math.exp(-k_w * dt)
+
+        p11 = np.empty((B, 1)); p12 = np.empty((B, 1))
+        p21 = np.empty((B, 1)); p22 = np.empty((B, 1))
+        m0 = np.empty((B, 1)); m1 = np.empty((B, 1)); m2 = np.empty((B, 1))
+        c00 = np.empty((B, 1)); c01 = np.empty((B, 1)); c02 = np.empty((B, 1))
+        c10 = np.empty((B, 1)); c11 = np.empty((B, 1)); c12 = np.empty((B, 1))
+        c20 = np.empty((B, 1)); c21 = np.empty((B, 1)); c22 = np.empty((B, 1))
+        w1_z = np.empty((B, 1)); w2_z = np.empty((B, 1)); zm_z = np.empty((B, 1))
+        e1w = np.empty((B, 1)); e2w = np.empty((B, 1))
+        sig1w = np.empty((B, 1)); sig2w = np.empty((B, 1))
+        K1_1d = np.empty(B); K2_1d = np.empty(B)
+        x1 = np.empty((B, M)); x2 = np.empty((B, M))
+        n_burn_arr = np.empty(B, dtype=int)
+        zb_arr = np.empty(B)
+
+        for b, (kh, ksp, psi_d, fr_raw, zb) in enumerate(configs):
+            zb_arr[b] = zb
+            cpsi = math.cos(math.radians(psi_d))
+            fr = min(max(fr_raw, 1e-4), 1.0 - 1e-4)
+            zeta_rev = fr * zb
+            zeta_sp = (1.0 - fr) * zb / cpsi
+            Phi, G_F, Chol, w1, w2, zeta_tot, K1, K2, r1, r2, _, _ = exact_2ch_step_stable(
+                zeta_M, zeta_rev, zeta_sp, kh, ksp, psi_d, dt, kBT=kBT, reciprocal_noise=reciprocal_noise
+            )
+            p11[b, 0], p12[b, 0] = Phi[1, 1], Phi[1, 2]
+            p21[b, 0], p22[b, 0] = Phi[2, 1], Phi[2, 2]
+            m0[b, 0], m1[b, 0], m2[b, 0] = G_F[0] * tau_0, G_F[1] * tau_0, G_F[2] * tau_0
+            c00[b, 0], c01[b, 0], c02[b, 0] = Chol[0, 0], Chol[0, 1], Chol[0, 2]
+            c10[b, 0], c11[b, 0], c12[b, 0] = Chol[1, 0], Chol[1, 1], Chol[1, 2]
+            c20[b, 0], c21[b, 0], c22[b, 0] = Chol[2, 0], Chol[2, 1], Chol[2, 2]
+            w1_z[b, 0], w2_z[b, 0], zm_z[b, 0] = w1 / zeta_tot, w2 / zeta_tot, zeta_M / zeta_tot
+            e1 = math.exp(-min(r1 * dt, 700.0))
+            e2 = math.exp(-min(r2 * dt, 700.0))
+            e1w[b, 0], e2w[b, 0] = e1, e2
+            sig1w[b, 0] = math.sqrt((kBT / K1) * (1.0 - e1 * e1))
+            sig2w[b, 0] = math.sqrt((kBT / (K2 if reciprocal_noise else ksp)) * (1.0 - e2 * e2))
+            K1_1d[b], K2_1d[b] = K1, K2
+            w_est = min(w0, tau_0 / (zb + zeta_M + tau_0 / w0))
+            x1[b, :] = zeta_rev * w_est / K1
+            x2[b, :] = zeta_sp * w_est / ksp
+            tau_burn = max(3.5 * max(1.0 / r1, 1.0 / r2), 0.0035)
+            n_burn_arr[b] = int(math.ceil(tau_burn / dt))
+
+        n_burn = int(np.max(n_burn_arr))
+        n_meas = int(math.ceil(T_meas / dt))
+        n_half = n_meas // 2
+        zm_broad = np.broadcast_to(zm_z, (B, M))
+
+        th_M = np.zeros((B, M))
+        Q = th_M - w1_z * x1 - w2_z * x2
+        step_off = np.zeros((B, M))
+        state = np.zeros((B, M), dtype=np.int8)
+
+        Q_start = Q_mid = None
+        sum_tm = np.zeros(B)
+        sum_tk = np.zeros(B)
+
+        for step in range(n_burn + n_meas):
+            if step == n_burn:
+                Q_start = Q.copy()
+            elif step == n_burn + n_half:
+                Q_mid = Q.copy()
+            moving = (state == 0)
+            n0 = rng.standard_normal((B, M))
+            n1 = rng.standard_normal((B, M))
+            n2 = rng.standard_normal((B, M))
+            Q_act = Q + m0 + c00 * n0 + c01 * n1 + c02 * n2
+            x1_act = p11 * x1 + p12 * x2 + m1 + c10 * n0 + c11 * n1 + c12 * n2
+            x2_act = p21 * x1 + p22 * x2 + m2 + c20 * n0 + c21 * n1 + c22 * n2
+            th_M_act = Q_act + w1_z * x1_act + w2_z * x2_act
+
+            th_M_w = step_off + dtheta
+            x1_w = x1 * e1w + sig1w * n1
+            x2_w = x2 * e2w + sig2w * n2
+            Q_w = th_M_w - w1_z * x1_w - w2_z * x2_w
+
+            th_M = np.where(moving, th_M_act, th_M_w)
+            x1 = np.where(moving, x1_act, x1_w)
+            x2 = np.where(moving, x2_act, x2_w)
+            Q = np.where(moving, Q_act, Q_w)
+
+            below = moving & (th_M < step_off)
+            if np.any(below):
+                delta = step_off[below] - th_M[below]
+                th_M[below] = step_off[below]
+                x1[below] += delta
+                x2[below] += delta
+                Q[below] += zm_broad[below] * delta
+
+            hit = moving & (th_M >= step_off + dtheta)
+            if np.any(hit):
+                delta = (step_off[hit] + dtheta) - th_M[hit]
+                th_M[hit] = step_off[hit] + dtheta
+                x1[hit] += delta
+                x2[hit] += delta
+                Q[hit] += zm_broad[hit] * delta
+                state[hit] = 1
+
+            exits = (state == 1) & (rng.random((B, M)) < p_exit)
+            if np.any(exits):
+                step_off[exits] += dtheta
+                state[exits] = 0
+
+            if step >= n_burn:
+                sum_tm += K1_1d * np.mean(x1, axis=1)
+                sum_tk += K2_1d * np.mean(x2, axis=1)
+
+        f_arr = (Q - Q_start) / (n_meas * dt) / (2.0 * math.pi)
+        w1_arr = (Q_mid - Q_start) / (n_half * dt) / (2.0 * math.pi)
+        w2_arr = (Q - Q_mid) / ((n_meas - n_half) * dt) / (2.0 * math.pi)
+        f_m = np.mean(f_arr, axis=1)
+        f_se = np.std(f_arr, axis=1, ddof=1) / math.sqrt(M)
+        w1_h = np.mean(w1_arr, axis=1)
+        w2_h = np.mean(w2_arr, axis=1)
+        se_diff = np.std(w1_arr - w2_arr, axis=1, ddof=1) / math.sqrt(M)
+        for b in range(B):
+            assert abs(w1_h[b] - w2_h[b]) < max(0.05 * max(f_m[b], 1.0), 3.5 * se_diff[b]), \
+                f"Non-stationary b={b}: {w1_h[b]:.1f} vs {w2_h[b]:.1f}"
+        y_m = (zb_arr * f_m * 2.0 * math.pi) / tau_0
+        tm_m = (sum_tm / n_meas) / tau_0
+        tk_m = (sum_tk / n_meas) / tau_0
+        return f_m, f_se, y_m, tm_m, tk_m
+
+    # FDT / thermal equipartition diagnostic (zero motor torque, F_r = 0)
+    print("\n2B. Full 3-coordinate Brownian Langevin of Das & Ge literal TWO-CHANNEL Eqs. (1)-(5):", flush=True)
+    _, _, _, _, _, zt_l, K1_l, K2_l, _, _, P_lit, D3_lit = exact_2ch_step_stable(
+        0.04, 0.915 * 1.13, (0.085 * 1.13) / math.cos(math.radians(85.0)),
+        kh_CCW_DG, ksp_CCW_DG, 85.0, 1e-6, kBT=kBT, reciprocal_noise=False
+    )
+    _, _, _, _, _, zt_r, K1_r, K2_r, _, _, P_rec, D3_rec = exact_2ch_step_stable(
+        0.04, 0.915 * 1.13, (0.085 * 1.13) / math.cos(math.radians(85.0)),
+        kh_CCW_DG, ksp_CCW_DG, 85.0, 1e-6, kBT=kBT, reciprocal_noise=True
+    )
+    print(f"  Zero-torque FDT check (psi=85 deg): literal DG21 Eqs. (1)-(5) has non-reciprocal T_eff,sp=T*cos(psi): "
+          f"K1<x1^2>/kBT={K1_l*P_lit[0,0]/kBT:.3f}, K2<x2^2>/kBT={K2_l*P_lit[1,1]/kBT:.3f}, "
+          f"D_Q/(2kBT/zt)={D3_lit[0,0]/(2*kBT/zt_l):.3f}")
+    print(f"  Thermodynamically reciprocal 2-ch bath check (used in Sec. 3B): "
+          f"K1<x1^2>/kBT={K1_r*P_rec[0,0]/kBT:.6f}, K2<x2^2>/kBT={K2_r*P_rec[1,1]/kBT:.6f}, "
+          f"|<x1 x2>|={abs(P_rec[0,1]):.1e}, D_Q/(2kBT/zt)={D3_rec[0,0]/(2*kBT/zt_r):.6f}")
+    assert abs(K1_r * P_rec[0, 0] / kBT - 1.0) < 1e-12
+    assert abs(K2_r * P_rec[1, 1] / kBT - 1.0) < 1e-12
+    assert abs(P_rec[0, 1]) < 1e-12
+    assert abs(D3_rec[0, 0] / (2.0 * kBT / zt_r) - 1.0) < 1e-12
+
+    xi_sweep_2ch = [0.005, 0.35, 0.65, 1.13, 2.50]
+    dg_br_cases = [
+        ("DG21 pub CCW (kh=411, ksp=8220, psi=85, w=0.915)",         kh_CCW_DG, ksp_CCW_DG, 85.0, 0.915),
+        ("DG21 pub CW  (kh=13604, ksp=272082, psi=0.7, w=0.03)",   kh_CW_DG,  ksp_CW_DG,   0.7, 0.030),
+        ("Zhang CCW + Block tors (kh=3036, ksp=400, psi=85)",      kappa_CCW, k_phi_lowtwist, 85.0, 0.915),
+        ("Zhang CW  + Block tors (kh=6818, ksp=400, psi=0.7)",     kappa_CW,  k_phi_lowtwist,  0.7, 0.030),
+        ("Zhang CW  + scaled tors est (kh=6818, ksp=898, psi=0.7)",kappa_CW,  k_phi_CW_scaled, 0.7, 0.030),
+        ("Zhang CW  + unmeas ksp=50000 (psi=0.7, w=0.03)",         kappa_CW,  50000.0,     0.7, 0.030),
+        ("Zhang CCW + FM 20x (kh=3036, ksp=60727, psi=85)",        kappa_CCW, kappa_CCW / lam_FM, 85.0, 0.915),
+        ("Bead orbit kept CCW (kh=3036, ksp=400, psi=60, w=0.70)", kappa_CCW, k_phi_lowtwist, 60.0, 0.700),
+        ("Bead orbit kept CW  (kh=6818, ksp=898 est, psi=60)",     kappa_CW,  k_phi_CW_scaled, 60.0, 0.700),
+        ("Nord22 CCW dynamic stiff (kh=18182, ksp=400, psi=85)",   kappa_Nord22_CCW_hi, k_phi_lowtwist, 85.0, 0.915),
+    ]
+    dg_cfgs = [(kh, ksp, psi_d, fr, zb) for _, kh, ksp, psi_d, fr in dg_br_cases for zb in xi_sweep_2ch]
+    f_all, fse_all, y_all, tm_all, tk_all = run_dg2ch_batch(dg_cfgs, T_meas=0.008, M=48, seed=2026)
+    zb_2ch_arr = np.array(xi_sweep_2ch, dtype=float)
+
+    dg_br_map = {}
+    for i, (name, *_) in enumerate(dg_br_cases):
+        sl = slice(5 * i, 5 * (i + 1))
+        fs, fses, ys, tms, tks = f_all[sl], fse_all[sl], y_all[sl], tm_all[sl], tk_all[sl]
+        y190, se190 = interp_y_with_se(f_K_RP, fs, ys, fses, zb_2ch_arr, 1500.0)
+        tm190 = float(np.interp(f_K_RP, fs[::-1], tms[::-1]))
+        tk190 = float(np.interp(f_K_RP, fs[::-1], tks[::-1]))
+        assert abs((tm190 + tk190) - y190) < 0.015
+        dg_br_map[name] = (float(fs[0]), y190, se190, tm190, tk190)
+        print(f"  {name:57s} | f0={fs[0]:5.1f} | y190={y190:.3f}+/-{se190:.3f} | "
+              f"@190Hz rev={tm190:.3f}, sp={tk190:.3f}", flush=True)
+
+    # Timestep (dt/2) & reciprocity cross-check on headline DG21 CCW & CW knee loads
+    _, fse_dt2, y_dt2, _, _ = run_dg2ch_batch(
+        [(kh_CCW_DG, ksp_CCW_DG, 85.0, 0.915, 1.13), (kh_CW_DG, ksp_CW_DG, 0.7, 0.030, 0.65)],
+        T_meas=0.008, M=48, dt_scale=0.5, reciprocal_noise=False, seed=2027
+    )
+    _, fse_rec, y_rec, _, _ = run_dg2ch_batch(
+        [(kh_CCW_DG, ksp_CCW_DG, 85.0, 0.915, 1.13)],
+        T_meas=0.008, M=48, dt_scale=1.0, reciprocal_noise=True, seed=2028
+    )
+    y_ref_ccw = float(y_all[3]); se_ref_ccw = float(1.13 * fse_all[3] * 2.0 * math.pi / 1500.0)
+    y_ref_cw = float(y_all[7])
+    se_dt2_ccw = float(1.13 * fse_dt2[0] * 2.0 * math.pi / 1500.0)
+    se_rec_ccw = float(1.13 * fse_rec[0] * 2.0 * math.pi / 1500.0)
+    print(f"  Convergence & reciprocity checks: DG21 CCW(zb=1.13) dt={y_ref_ccw:.4f}+/-{se_ref_ccw:.4f} vs "
+          f"dt/2={y_dt2[0]:.4f}+/-{se_dt2_ccw:.4f} vs recip={y_rec[0]:.4f}+/-{se_rec_ccw:.4f}; "
+          f"DG21 CW(zb=0.65) dt={y_ref_cw:.4f} vs dt/2={y_dt2[1]:.4f}")
+    assert abs(y_ref_ccw - y_dt2[0]) < 0.025 and abs(y_ref_ccw - y_rec[0]) < 0.020
+    assert abs(y_ref_cw - y_dt2[1]) < 0.025
+
+    y_dg_ccw_b = dg_br_map["DG21 pub CCW (kh=411, ksp=8220, psi=85, w=0.915)"][1]
+    y_dg_cw_b = dg_br_map["DG21 pub CW  (kh=13604, ksp=272082, psi=0.7, w=0.03)"][1]
+    y_zb_ccw_b = dg_br_map["Zhang CCW + Block tors (kh=3036, ksp=400, psi=85)"][1]
+    y_zb_cw400_b = dg_br_map["Zhang CW  + Block tors (kh=6818, ksp=400, psi=0.7)"][1]
+    y_zb_cw898_b = dg_br_map["Zhang CW  + scaled tors est (kh=6818, ksp=898, psi=0.7)"][1]
+    y_orb_ccw_b = dg_br_map["Bead orbit kept CCW (kh=3036, ksp=400, psi=60, w=0.70)"][1]
+    y_orb_cw_b = dg_br_map["Bead orbit kept CW  (kh=6818, ksp=898 est, psi=60)"][1]
+    assert y_dg_ccw_b > 0.85 and y_dg_cw_b < 0.37
+    assert y_zb_cw400_b > y_zb_ccw_b and y_zb_cw898_b > y_zb_ccw_b
+    assert dg_br_map["Nord22 CCW dynamic stiff (kh=18182, ksp=400, psi=85)"][1] < 0.51
+    print(f"  => DG21 pub 2-ch Brownian ratio: {y_dg_ccw_b/y_dg_cw_b:.3f}x ({y_dg_ccw_b:.3f} -> {y_dg_cw_b:.3f})")
+    print(f"  => Zhang+Block 2-ch Brownian sign reversal: CCW={y_zb_ccw_b:.3f} < CW(400)={y_zb_cw400_b:.3f}, CW(898 est)={y_zb_cw898_b:.3f}")
+    print(f"  => Orbit-preserved 2-ch Brownian ratio (psi=60): {y_orb_ccw_b/y_orb_cw_b:.3f}x ({y_orb_ccw_b:.3f} -> {y_orb_cw_b:.3f})")
+
+    # 2C. Single-channel reference & single-stator (N_s=1) stochastic Markov-waiting check
+    def sim_stoch_wait_1ch(kappa, tau_0=1500.0, N_step=26, eps=0.05, n_steps=2000, seed=2026):
+        dtheta = 2.0 * math.pi / N_step
+        w0 = 2.0 * math.pi * f_0_CCW_RP
         t_w_mean = dtheta / (w0 * (1.0 + eps))
         xi_r = eps * tau_0 * t_w_mean / dtheta
         scale = tau_0 / 1500.0
-        xi_grid = np.geomspace(1e-4 * scale, 25.0 * scale, 28)
+        xi_grid = np.geomspace(1e-4 * scale, 25.0 * scale, 24)
         fs, ys = [], []
         for idx, xi_b in enumerate(xi_grid):
             if not np.isfinite(kappa):
                 tm = (xi_r + xi_b) * dtheta / tau_0
                 w = dtheta / (tm + t_w_mean)
-                fs.append(w / (2.0 * np.pi))
-                ys.append((xi_b * w) / tau_0)
+                fs.append(w / (2.0 * math.pi)); ys.append((xi_b * w) / tau_0)
                 continue
             rng = np.random.default_rng(seed + idx)
             x_eq = (tau_0 / kappa) * xi_b / (xi_r + xi_b)
             tau_f = xi_r * xi_b / (kappa * (xi_r + xi_b))
             tau_rel = xi_b / kappa
             x = x_eq * 0.8
-            n_burn = 400
+            n_burn = 350
             tws = rng.exponential(t_w_mean, size=n_burn + n_steps)
             rhs_const = (xi_r + xi_b) * dtheta
             total_t = 0.0
@@ -298,7 +731,7 @@ def main():
                 x_min = x * math.exp(-min(tw / tau_rel, 700.0))
                 lo, hi = 0.0, rhs_const / tau_0
                 tm = 0.5 * hi
-                for _ in range(30):
+                for _ in range(25):
                     z = tm / tau_f
                     ez = math.exp(-z) if z < 700.0 else 0.0
                     F = tau_0 * tm + xi_b * (x_eq - x_min) * (1.0 - ez) - rhs_const
@@ -311,319 +744,92 @@ def main():
                     if not (lo < tm_new < hi):
                         tm_new = 0.5 * (lo + hi)
                     if abs(tm_new - tm) <= 1e-11 * max(tm, 1e-15):
-                        tm = tm_new
-                        break
+                        tm = tm_new; break
                     tm = tm_new
-                z = tm / tau_f
-                ez = math.exp(-z) if z < 700.0 else 0.0
+                ez = math.exp(-tm / tau_f) if tm / tau_f < 700.0 else 0.0
                 x = x_eq + (x_min - x_eq) * ez
                 if i >= n_burn:
                     total_t += tw + tm
             w = (n_steps * dtheta) / total_t
-            fs.append(w / (2.0 * np.pi))
-            ys.append((xi_b * w) / tau_0)
-        fs = np.array(fs)[::-1]
-        ys = np.array(ys)[::-1]
+            fs.append(w / (2.0 * math.pi)); ys.append((xi_b * w) / tau_0)
+        fs, ys = np.array(fs)[::-1], np.array(ys)[::-1]
         return float(np.interp(f_K_RP, fs, ys)), float(np.max(ys * fs / f_0_CCW_RP))
 
-    print("\n2B. Stochastic Markov-waiting (t_w ~ Exp) full-motor vs single-stator scaling:")
-    sw_res = {}
-    for label, tau0, Nst in [("N_s=10 (tau0=1500, N=26)", 1500.0, 26),
-                             ("N_s=10 (tau0=1500, N=34)", 1500.0, 34),
-                             ("N_s= 1 (tau0= 150, N=26)", 150.0, 26),
-                             ("N_s= 1 (tau0= 150, N=34)", 150.0, 34)]:
-        print(f"  {label}:")
-        sw_res[label] = {}
-        for kp in [400.0, k_phi_CW, kappa_CCW, kappa_CW, ksp_CW_DG, np.inf]:
-            y190, Pm = sim_stoch_wait_curve(kp, tau_0=tau0, N_step=Nst)
-            sw_res[label][kp] = (y190, Pm)
-            Lam = kp * (2.0 * np.pi / Nst) / tau0 if np.isfinite(kp) else np.inf
-            print(f"    kappa={kp:8.1f} (Lam={Lam:6.3f}): y(190Hz)={y190:.4f}, P_max={Pm:.4f}")
-    sw10_26 = sw_res["N_s=10 (tau0=1500, N=26)"]
-    sw10_34 = sw_res["N_s=10 (tau0=1500, N=34)"]
-    sw1_26 = sw_res["N_s= 1 (tau0= 150, N=26)"]
-    print(f"  Stochastic-wait N_s=10 (N=26) 190 Hz ratios: "
-          f"400->898 = {sw10_26[400.0][0]/sw10_26[k_phi_CW][0]:.3f}x ({100*(sw10_26[k_phi_CW][0]/sw10_26[400.0][0]-1):+.1f}%), "
-          f"3036->6818 = {sw10_26[kappa_CCW][0]/sw10_26[kappa_CW][0]:.3f}x ({100*(sw10_26[kappa_CW][0]/sw10_26[kappa_CCW][0]-1):+.1f}%), "
-          f"400->272k = {sw10_26[400.0][0]/sw10_26[ksp_CW_DG][0]:.3f}x")
-    print(f"  Stochastic-wait N_s=10 (N=34) 190 Hz ratios: "
-          f"400->898 = {sw10_34[400.0][0]/sw10_34[k_phi_CW][0]:.3f}x ({100*(sw10_34[k_phi_CW][0]/sw10_34[400.0][0]-1):+.1f}%), "
-          f"3036->6818 = {sw10_34[kappa_CCW][0]/sw10_34[kappa_CW][0]:.3f}x ({100*(sw10_34[kappa_CW][0]/sw10_34[kappa_CCW][0]-1):+.1f}%)")
-    assert sw10_26[400.0][0] > 0.86 and sw10_26[ksp_CW_DG][0] < 0.36
-    assert sw1_26[kappa_CCW][0] < 0.42  # Single-stator CCW plateau destroyed at 3036 pN*nm/rad!
-
-    # 2C. Full Brownian Langevin (exact OU integration for arbitrary kappa, with stationarity check)
-    #     Motor Class A: Calibrated timescale-separation motor (f0=285 Hz, y(190Hz)~0.90 at kappa=400)
-    def sim_brownian_timescale_ou(kappa, xi_b, tau_0=1500.0, N_step=26, eps=0.05,
-                                  T_meas=0.012, M=48, seed=2026):
-        rng = np.random.default_rng(seed)
-        dtheta = 2.0 * np.pi / N_step
-        w0 = 2.0 * np.pi * f_0_CCW_RP
-        k_w = w0 * (1.0 + eps) / dtheta
-        xi_r = eps * tau_0 / (w0 * (1.0 + eps))
-        rigid = not np.isfinite(kappa)
-
-        dt = min(0.02 / k_w, 0.05 * dtheta / (tau_0 / xi_r))
-        xi_tot = xi_r + xi_b
-        sig_Q = math.sqrt(2.0 * kBT * dt / xi_tot)
-        if not rigid:
-            tau_f = xi_r * xi_b / (kappa * xi_tot)
-            tau_rel = xi_b / kappa
-            ef = math.exp(-min(dt / tau_f, 700.0))
-            er = math.exp(-min(dt / tau_rel, 700.0))
-            x_eq = (tau_0 / kappa) * (xi_b / xi_tot)
-            sig_xf = math.sqrt((kBT / kappa) * (1.0 - ef * ef))
-            sig_xr = math.sqrt((kBT / kappa) * (1.0 - er * er))
-            tau_burn = max(6.0 * tau_rel, 0.004)
-        else:
-            tau_burn = 0.004
-
-        n_burn = int(math.ceil(tau_burn / dt))
-        n_meas = int(math.ceil(T_meas / dt))
-        n_half = n_meas // 2
-
-        w_est = min(w0, tau_0 / (xi_b + xi_r + tau_0 / w0))
-        theta_r = np.zeros(M)
-        theta_b = np.full(M, -(xi_b * w_est) / kappa) if not rigid else np.zeros(M)
-        step_off = np.zeros(M)
-        state = np.zeros(M, dtype=np.int8)
-        p_exit = 1.0 - math.exp(-k_w * dt)
-
-        t_start = t_mid = None
-        for step in range(n_burn + n_meas):
-            if step == n_burn:
-                t_start = theta_b.copy() if not rigid else theta_r.copy()
-            elif step == n_burn + n_half:
-                t_mid = theta_b.copy() if not rigid else theta_r.copy()
-            moving = (state == 0)
-            if rigid:
-                dth = (tau_0 / xi_tot) * dt + sig_Q * rng.standard_normal(M)
-                theta_r = np.where(moving, theta_r + dth, step_off + dtheta)
-                theta_r = np.maximum(theta_r, step_off)
-            else:
-                Q = (xi_r * theta_r + xi_b * theta_b) / xi_tot
-                x = theta_r - theta_b
-                Q_new = Q + (tau_0 / xi_tot) * dt + sig_Q * rng.standard_normal(M)
-                x_new_m = x_eq + (x - x_eq) * ef + sig_xf * rng.standard_normal(M)
-                tr_m = Q_new + (xi_b / xi_tot) * x_new_m
-                tb_m = Q_new - (xi_r / xi_tot) * x_new_m
-                tr_w = step_off + dtheta
-                x_new_w = x * er + sig_xr * rng.standard_normal(M)
-                tb_w = tr_w - x_new_w
-                theta_r = np.where(moving, tr_m, tr_w)
-                theta_b = np.where(moving, tb_m, tb_w)
-                theta_r = np.maximum(theta_r, step_off)
-
-            hit = moving & (theta_r >= step_off + dtheta)
-            theta_r[hit] = step_off[hit] + dtheta
-            state[hit] = 1
-            exits = (state == 1) & (rng.random(M) < p_exit)
-            step_off[exits] += dtheta
-            state[exits] = 0
-
-        t_end = theta_b if not rigid else theta_r
-        f_arr = (t_end - t_start) / (n_meas * dt) / (2.0 * np.pi)
-        w1 = float(np.mean((t_mid - t_start) / (n_half * dt)) / (2.0 * np.pi))
-        w2 = float(np.mean((t_end - t_mid) / ((n_meas - n_half) * dt)) / (2.0 * np.pi))
-        f_m = float(np.mean(f_arr))
-        f_se = float(np.std(f_arr, ddof=1) / math.sqrt(M))
-        assert abs(w1 - w2) / f_m < 0.04, f"Non-stationary: {w1:.2f} vs {w2:.2f}"
-        return f_m, f_se, (xi_b * f_m * 2.0 * np.pi) / tau_0
-
-    print("\n2C-A. Full Brownian Langevin (Exact OU) — Calibrated Timescale-Separation Motor:")
-    xi_sweep = [0.005, 0.35, 0.65, 1.13, 2.50]
-    br_A = {}
-    for kp in [400.0, k_phi_CW, kappa_CCW, kappa_CW, ksp_CW_DG, np.inf]:
-        fs, ys, cols = [], [], []
-        for xi_b in xi_sweep:
-            f, se, y = sim_brownian_timescale_ou(kp, xi_b, T_meas=0.012, M=48, seed=2026)
-            fs.append(f)
-            ys.append(y)
-            cols.append(f"{f:5.1f}Hz:{y:.3f}")
-        y190 = float(np.interp(f_K_RP, fs[::-1], ys[::-1]))
-        br_A[kp] = (fs, ys, y190)
-        print(f"  kp={kp:8.1f} | y(190Hz)={y190:.3f} | " + " | ".join(cols))
-    # Verify calibrated CCW plateau & knee at kp=400, weak shift at 400->898, linear at 272k/inf
-    assert abs(br_A[400.0][0][0] - f_0_CCW_RP) < 5.0
-    assert 0.88 <= br_A[400.0][2] <= 0.93
-    assert abs(br_A[np.inf][2] - 1.0 / 3.0) < 0.02
-    assert abs(br_A[ksp_CW_DG][2] - 0.345) < 0.02
-    R_br_tors = br_A[400.0][2] / br_A[k_phi_CW][2]
-    R_br_bend = br_A[kappa_CCW][2] / br_A[kappa_CW][2]
-    R_br_DG = br_A[400.0][2] / br_A[ksp_CW_DG][2]
-    print(f"  Brownian Motor A 190 Hz torque ratios: "
-          f"400->898 = {R_br_tors:.3f}x ({100*(1/R_br_tors-1):+.1f}%), "
-          f"3036->6818 = {R_br_bend:.3f}x ({100*(1/R_br_bend-1):+.1f}%), "
-          f"400->272k (Das&Ge) = {R_br_DG:.3f}x")
-
-    # Motor Class B: Intrinsic Contact-Gated Motor (Erlang-2, torque-free wait, arXiv:2604.00470)
-    def S_erl2(s, lam):
-        return (1.0 + lam * s) * math.exp(-lam * s)
-
-    lam2_lo = optimize.brentq(lambda l: S_erl2(1.0, l) - r0_exp, 1e-5, 10.0)
-    lam2_crit = optimize.brentq(
-        lambda l: (r0_exp - S_erl2(1.0, l)) / (1.0 - r0_exp) - (l ** 2) * max(1.0, 1.0 / l) * math.exp(-max(l, 1.0)),
-        lam2_lo + 1e-6, 10.0
-    )
-    g1_erl2 = (r0_exp - S_erl2(1.0, lam2_crit)) / (1.0 - r0_exp)
-
-    def sim_brownian_intrinsic_ou(kappa, xi_b, tau_0=1500.0, N_step=34, T_meas=0.012, M=48, seed=2026):
-        rng = np.random.default_rng(seed)
-        dtheta = 2.0 * np.pi / N_step
-        w0 = 2.0 * np.pi * f_0_CCW_RP
-        T0 = 1.0 + S_erl2(1.0, lam2_crit) / g1_erl2
-        t_f = dtheta / (w0 * T0)
-        xi_r = tau_0 * t_f / dtheta
-        k1 = g1_erl2 / t_f
-        k2 = lam2_crit / t_f
-        rigid = not np.isfinite(kappa)
-
-        xi_tot = xi_r + xi_b
-        dt = min(0.02 / k1, 0.02 / k2, 0.05 * t_f)
-        sig_Q = math.sqrt(2.0 * kBT * dt / xi_tot)
-        if not rigid:
-            tau_f = xi_r * xi_b / (kappa * xi_tot)
-            tau_rel = xi_b / kappa
-            ef = math.exp(-min(dt / tau_f, 700.0))
-            sig_xf = math.sqrt((kBT / kappa) * (1.0 - ef * ef))
-            tau_burn = max(6.0 * tau_rel, 0.004)
-        else:
-            tau_burn = 0.004
-
-        n_burn = int(math.ceil(tau_burn / dt))
-        n_meas = int(math.ceil(T_meas / dt))
-        n_half = n_meas // 2
-
-        w_est = min(w0, tau_0 / (xi_b + tau_0 / w0))
-        theta_r = np.zeros(M)
-        theta_b = np.full(M, -(xi_b * w_est) / kappa) if not rigid else np.zeros(M)
-        step_off = np.zeros(M)
-        state = np.zeros(M, dtype=np.int8)  # 0,1=active pre-gated, 2=active gated, 3=torque-free wait
-        p1 = 1.0 - math.exp(-k1 * dt)
-        p2 = 1.0 - math.exp(-k2 * dt)
-
-        t_start = t_mid = None
-        for step in range(n_burn + n_meas):
-            if step == n_burn:
-                t_start = theta_b.copy() if not rigid else theta_r.copy()
-            elif step == n_burn + n_half:
-                t_mid = theta_b.copy() if not rigid else theta_r.copy()
-            active = (state != 3)
-            F_r = np.where(active, tau_0, 0.0)
-            if rigid:
-                theta_r += (F_r / xi_tot) * dt + sig_Q * rng.standard_normal(M)
-            else:
-                x = theta_r - theta_b
-                Q = (xi_r * theta_r + xi_b * theta_b) / xi_tot
-                Q_new = Q + (F_r / xi_tot) * dt + sig_Q * rng.standard_normal(M)
-                x_eq = (F_r / kappa) * (xi_b / xi_tot)
-                x_new = x_eq + (x - x_eq) * ef + sig_xf * rng.standard_normal(M)
-                theta_r = Q_new + (xi_b / xi_tot) * x_new
-                theta_b = Q_new - (xi_r / xi_tot) * x_new
-            theta_r = np.where(active, np.maximum(theta_r, step_off), theta_r)
-
-            u_rng = rng.random(M)
-            adv01 = (state == 0) & (u_rng < p2)
-            adv12 = (state == 1) & (u_rng < p2)
-            state[adv01] = 1
-            state[adv12] = 2
-
-            hit = active & (theta_r >= step_off + dtheta)
-            if np.any(hit):
-                hit_post = hit & (state == 2)
-                hit_pre = hit & (state < 2)
-                step_off[hit_post] += dtheta
-                state[hit_post] = 0
-                state[hit_pre] = 3
-
-            exits = (state == 3) & (rng.random(M) < p1)
-            step_off[exits] += dtheta
-            state[exits] = 0
-
-        t_end = theta_b if not rigid else theta_r
-        f_arr = (t_end - t_start) / (n_meas * dt) / (2.0 * np.pi)
-        w1 = float(np.mean((t_mid - t_start) / (n_half * dt)) / (2.0 * np.pi))
-        w2 = float(np.mean((t_end - t_mid) / ((n_meas - n_half) * dt)) / (2.0 * np.pi))
-        f_m = float(np.mean(f_arr))
-        assert abs(w1 - w2) / f_m < 0.04
-        return f_m, (xi_b * f_m * 2.0 * np.pi) / tau_0
-
-    print("\n2C-B. Full Brownian Langevin (Exact OU) — Intrinsic Contact-Gated Motor (Erlang-2):")
-    br_B = {}
-    for kp in [400.0, k_phi_CW, kappa_CCW, kappa_CW, np.inf]:
-        fs, ys, cols = [], [], []
-        for xi_b in xi_sweep:
-            f, y = sim_brownian_intrinsic_ou(kp, xi_b, T_meas=0.012, M=48, seed=2026)
-            fs.append(f)
-            ys.append(y)
-            cols.append(f"{f:5.1f}Hz:{y:.3f}")
-        y190 = float(np.interp(f_K_RP, fs[::-1], ys[::-1]))
-        br_B[kp] = (fs, ys, y190)
-        print(f"  kp={kp:8.1f} | y(190Hz)={y190:.3f} | " + " | ".join(cols))
-    assert br_B[400.0][2] > 0.85 and br_B[np.inf][2] > 0.82
-    print(f"  Brownian Motor B 190 Hz shifts: "
-          f"400->898 = {100*(br_B[k_phi_CW][2]/br_B[400.0][2]-1):+.1f}%, "
-          f"3036->6818 = {100*(br_B[kappa_CW][2]/br_B[kappa_CCW][2]-1):+.1f}%, "
-          f"400->inf = {100*(br_B[np.inf][2]/br_B[400.0][2]-1):+.1f}% (plateau preserved at all kappa!)")
+    print("\n2C. Single-channel timescale-separation reference (stochastic wait, N_s=10 vs N_s=1):", flush=True)
+    sw10, sw1 = {}, {}
+    for kp in [k_phi_lowtwist, k_phi_CW_scaled, kappa_CCW, kappa_CW, ksp_CW_DG, np.inf]:
+        y10, _ = sim_stoch_wait_1ch(kp, tau_0=1500.0, N_step=26)
+        y1, _ = sim_stoch_wait_1ch(kp, tau_0=150.0, N_step=26)
+        sw10[kp] = y10; sw1[kp] = y1
+        Lam10 = kp * (2.0 * math.pi / 26) / 1500.0 if np.isfinite(kp) else np.inf
+        Lam1 = kp * (2.0 * math.pi / 26) / 150.0 if np.isfinite(kp) else np.inf
+        print(f"  kp={kp:8.1f} | N_s=10 (Lam={Lam10:6.3f}): y190={y10:.4f} | N_s=1 (Lam={Lam1:6.2f}): y190={y1:.4f}")
+    R_1ch_tors = sw10[k_phi_lowtwist] / sw10[k_phi_CW_scaled]
+    R_1ch_bend = sw10[kappa_CCW] / sw10[kappa_CW]
+    assert sw1[kappa_CCW] < 0.42
+    print(f"  1-ch stochastic-wait N_s=10 ratios: 400->898(est) = {R_1ch_tors:.3f}x ({100*(1/R_1ch_tors-1):+.1f}%), "
+          f"3036->6818(bend) = {R_1ch_bend:.3f}x ({100*(1/R_1ch_bend-1):+.1f}%)")
 
     # ==========================================================================
-    # SECTION 3: DEFINED ATTRIBUTION MEASURES & CATCH-BOND STATOR REMODELING
+    # SECTION 3: DUAL QUANTITATIVE ATTRIBUTION
+    #   3A. EMPIRICAL CONDITIONAL REMAINDER FACTORIZATION (TRANSPARENT ACCOUNTING)
+    #   3B. INDEPENDENT-SWITCHING UNIFIED MODEL (EXACT SHAPLEY ATTRIBUTION)
     # ==========================================================================
-    section("3. DEFINED ATTRIBUTION MEASURES & CATCH-BOND REMODELING (u_K = 190/285)")
+    section("3. DUAL QUANTITATIVE ATTRIBUTION (REMAINDER BOUNDS & UNIFIED SHAPLEY)")
 
     c_knee = tau_K_RP / u_K
     u_CW_naive = 1.0 / (c_knee + 1.0 / r0_exp)
     ratio_naive = u_K / u_CW_naive
     ln_R_obs = np.log(R_obs_RP)
     print(f"Observed RP437 knee ratio: R_obs = {R_obs_RP:.4f} (ln R_obs = {ln_R_obs:.4f}, R_obs - 1 = {R_obs_RP-1:.4f})")
-    print(f"Naive Fig.1 -> Fig.2A same-bead switching speed ratio at CCW knee: {ratio_naive:.4f}")
-    print("\nPrimary measure: exact additive log-ratio share w_i^(ln) = ln(R_i) / ln(R_obs)")
-    print("Secondary measure: excess-over-1 decomposition R_obs - 1 = (R_int - 1) + (R_cb - 1) + (R_int - 1)(R_cb - 1)")
+    print(f"Same-bead frozen-N switching speed ratio at CCW knee load: S_obs = {ratio_naive:.4f}")
 
-    # Log-ratio shares of hook mechanisms alone against R_obs = 3.180:
+    print("\n3A. Empirical Conditional Remainder Factorization: R_obs = R_rem * R_cb * R_geom")
+    print("    IMPORTANT: Under this assumed factorization and Wadhwa et al. (2021) catch-bond law,")
+    print("    R_rem = y1_CCW / y1_CW is a REMAINDER combining the intrinsic rotor-stator cycle")
+    print("    AND any dynamic hook-compliance factor R_comp (w_rem^(ln) = w_cycle^(ln) + w_comp^(ln)).")
+
     w_geom_max = np.log(R_geom_max) / ln_R_obs
-    w_tors_det = np.log(d26[400.0] / d26[k_phi_CW]) / ln_R_obs
-    w_tors_br = np.log(R_br_tors) / ln_R_obs
-    w_bend_br = np.log(R_br_bend) / ln_R_obs
-    print(f"\nHook log-ratio shares (relative to ln R_obs = {ln_R_obs:.4f}):")
-    print(f"  Max 0.356 um bead-orbit drag bias (R_geom <= 1.10): {100*w_geom_max:.1f}% (0% for filaments/gold beads)")
-    print(f"  Timescale-separation torsional stiffening (400->898): {100*w_tors_det:.1f}% (det) to {100*w_tors_br:.1f}% (Brownian)")
-    print(f"  Timescale-separation direct bending (3036->6818):     {100*w_bend_br:.1f}% (Brownian; degrades CCW plateau)")
+    w_1ch_tors = np.log(R_1ch_tors) / ln_R_obs
+    w_1ch_bend = np.log(R_1ch_bend) / ln_R_obs
+    w_2ch_orb_br = np.log(y_orb_ccw_b / y_orb_cw_b) / ln_R_obs
+    w_2ch_sw_br = np.log(y_zb_ccw_b / y_zb_cw898_b) / ln_R_obs
+    print(f"\n  Reference standalone hook-compliance log-ratios (relative to ln R_obs = {ln_R_obs:.4f}):")
+    print(f"    Max 0.356 um bead-orbit drag bias (R_geom <= 1.10):               {100*w_geom_max:+.1f}% (0% filaments/gold)")
+    print(f"    1-ch Motor A scaled torsion (400->898 est, stoch wait):           {100*w_1ch_tors:+.1f}%")
+    print(f"    1-ch Motor A direct bending (3036->6818, degrades CCW):           {100*w_1ch_bend:+.1f}%")
+    print(f"    2-ch Das & Ge orbit-kept Brownian (3036/400 -> 6818/898, psi=60): {100*w_2ch_orb_br:+.1f}% (degrades CCW to {y_orb_ccw_b:.3f})")
+    print(f"    2-ch Das & Ge bent->straight (3036/400 -> 6818/898, 85->0.7):     {100*w_2ch_sw_br:+.1f}% (WRONG SIGN!)")
 
     for label, R_geom in [("R_geom = 1.00 (no orbit-drag bias: filaments / gold / large beads)", 1.00),
                           ("R_geom = 1.10 (max 0.356 um bead orbit-drag upper bound)", 1.10)]:
-        print(f"\nSteady-state locked Fig. 1 inversion — {label}:")
+        print(f"\n  Steady-state locked Fig. 1 inversion — {label}:")
         y_cw_eff = tau_CW_K_RP * R_geom
         for N_zero, N_stall in [(1.0, 10.0), (1.5, 10.0), (2.0, 9.5), (2.0, 10.5)]:
             K0 = (N_max - N_zero) / N_zero
             K1 = (N_max - N_stall) / N_stall
             a_cb = np.log(K0 / K1)
-
             def N_frac(y1):
                 return (N_max / (1.0 + K0 * np.exp(-a_cb * y1))) / N_stall
-
             def inv_y1(y_obs):
                 return optimize.brentq(lambda y1: y1 * N_frac(y1) - y_obs, 0.0, 1.0)
-
             y1_CCW = inv_y1(tau_K_RP)
             y1_CW = inv_y1(y_cw_eff)
-            R_int = y1_CCW / y1_CW
-            R_cb = (tau_K_RP / y_cw_eff) / R_int
-            assert abs(R_int * R_cb * R_geom - R_obs_RP) < 1e-10
+            R_rem = y1_CCW / y1_CW
+            R_cb = (tau_K_RP / y_cw_eff) / R_rem
+            assert abs(R_rem * R_cb * R_geom - R_obs_RP) < 1e-10
 
-            w_int_ln = np.log(R_int) / ln_R_obs
+            w_rem_ln = np.log(R_rem) / ln_R_obs
             w_cb_ln = np.log(R_cb) / ln_R_obs
             w_g_ln = np.log(R_geom) / ln_R_obs
-            assert abs(w_int_ln + w_cb_ln + w_g_ln - 1.0) < 1e-12
+            assert abs(w_rem_ln + w_cb_ln + w_g_ln - 1.0) < 1e-12
 
-            # Excess-over-1 partition (when R_geom = 1.00):
             exc_tot = R_obs_RP - 1.0
-            exc_int = (R_int - 1.0) / exc_tot
-            exc_cb_marg = (R_obs_RP - R_int) / exc_tot
+            exc_rem = (R_rem - 1.0) / exc_tot
+            exc_cb_marg = (R_obs_RP - R_rem) / exc_tot
             exc_cb_solo = (R_cb - 1.0) / exc_tot
-            exc_cross = ((R_int - 1.0) * (R_cb - 1.0)) / exc_tot
+            exc_cross = ((R_rem - 1.0) * (R_cb - 1.0)) / exc_tot
 
-            # Frozen-N switching speed ratio prediction for Fig. 2A
             c_fr = y1_CCW / u_K
             u_cw_fr = optimize.brentq(
                 lambda u: inv_y1(min(1.0, max(0.0, (1.0 - u / r0_exp) * R_geom))) - c_fr * u,
@@ -631,22 +837,353 @@ def main():
             )
             ratio_fr = u_K / u_cw_fr
             if R_geom == 1.0:
-                print(f"  N(0)={N_zero:.1f}, N(st)={N_stall:4.1f}: R_int={R_int:.3f}, R_cb={R_cb:.3f} | "
-                      f"ln-share: int={100*w_int_ln:.1f}%, cb={100*w_cb_ln:.1f}% | "
-                      f"exc(R-1): int={100*exc_int:.1f}%, cb_marg={100*exc_cb_marg:.1f}% "
+                print(f"    N(0)={N_zero:.1f}, N(st)={N_stall:4.1f}: R_rem={R_rem:.3f}, R_cb={R_cb:.3f} | "
+                      f"ln-share: rem={100*w_rem_ln:.1f}%, cb={100*w_cb_ln:.1f}% | "
+                      f"exc(R-1): rem={100*exc_rem:.1f}%, cb_marg={100*exc_cb_marg:.1f}% "
                       f"(solo {100*exc_cb_solo:.1f}% + cross {100*exc_cross:.1f}%) | "
                       f"frozen-N={ratio_fr:.3f} ({100*(ratio_fr/ratio_naive-1):+.1f}%)")
-                assert 1.80 <= R_int <= 2.15 and 0.50 <= w_int_ln <= 0.66
+                assert 1.80 <= R_rem <= 2.15 and 0.50 <= w_rem_ln <= 0.66
             else:
-                print(f"  N(0)={N_zero:.1f}, N(st)={N_stall:4.1f}: R_int={R_int:.3f}, R_cb={R_cb:.3f} | "
-                      f"ln-share: int={100*w_int_ln:.1f}%, cb={100*w_cb_ln:.1f}%, geom={100*w_g_ln:.1f}%")
-                assert 1.74 <= R_int <= 2.02
+                print(f"    N(0)={N_zero:.1f}, N(st)={N_stall:4.1f}: R_rem={R_rem:.3f}, R_cb={R_cb:.3f} | "
+                      f"ln-share: rem={100*w_rem_ln:.1f}%, cb={100*w_cb_ln:.1f}%, geom={100*w_g_ln:.1f}%")
+                assert 1.74 <= R_rem <= 2.02
 
-    # Frozen-N Fig. 2A switching speed ratio log-ratio share of orbit drag:
     w_geom_speed = np.log(R_geom_max) / np.log(ratio_naive)
-    print(f"\nFrozen-N switching (Fig. 2A, R_cb = 1 -> w_cb = 0%): speed ratio S_obs = {ratio_naive:.3f}")
-    print(f"  Max 0.356 um bead orbit-drag share of ln(S_obs): {100*w_geom_speed:.1f}% "
-          f"(0% for gold beads and fixed-alignment fluorescent filaments)")
+    S_cw_lin_factor = (R_geom_max * c_knee + 1.0 / r0_exp) / (c_knee + 1.0 / r0_exp)
+    w_geom_speed_lin = np.log(S_cw_lin_factor) / np.log(ratio_naive)
+    print(f"\n  Frozen-N switching (Fig. 2A, R_cb=1 -> w_cb=0%): S_obs = {ratio_naive:.3f}")
+    print(f"    Max 0.356 um bead orbit-drag share of ln(S_obs): {100*w_geom_speed:.1f}% (conservative const-torque bound; "
+          f"{100*w_geom_speed_lin:.1f}% with linear-CW torque recovery, factor {S_cw_lin_factor:.4f}x),")
+    print(f"    leaving {100*(1-w_geom_speed):.1f}-100.0% ({100*(1-w_geom_speed_lin):.1f}-100.0% linear-CW) "
+          f"as post-orbit-drag remainder (cycle + dynamic hook compliance).")
+
+    # 3B. INDEPENDENT-SWITCHING UNIFIED MODEL (batched, FDT-exact, power-conserving, exact Shapley)
+    print("\n3B. Independent-Switching Unified Model (Exact Shapley Attribution, Zero Remainder):", flush=True)
+    print("    Thermodynamically reciprocal (FDT-exact) & power-conserving N_s-stator tug-of-war", flush=True)
+    print("    + contact-gating + 2-channel flexible hook + Wadhwa et al. (2021) catch-bond", flush=True)
+
+    def run_unified_batch(configs, N_s=10, tau_1_u=150.0, N_step=34,
+                          k_s=4500.0, k1_rate=13500.0, xi_r1=0.0070,
+                          tau_conf=2.5e-5, T_meas=0.0075, M=48, dt_scale=1.0, seed=2026):
+        rng = np.random.default_rng(seed)
+        B = len(configs)
+        dtheta = 2.0 * math.pi / N_step
+        tau_0 = N_s * tau_1_u
+        xi_r = N_s * xi_r1
+        inv_tau0 = 1.0 / tau_0
+
+        dt = dt_scale * min(0.03 / k1_rate, 0.35 * xi_r1 / max(k_s, 1.0), 1.5e-6)
+        for k2_0, c_fm, _, _ in configs:
+            if k2_0 > 0.0:
+                dt = min(dt, dt_scale * 0.03 / (k2_0 * math.exp(c_fm)))
+
+        p11 = np.empty((B, 1)); p12 = np.empty((B, 1))
+        p21 = np.empty((B, 1)); p22 = np.empty((B, 1))
+        g0 = np.empty((B, 1)); g1f = np.empty((B, 1)); g2f = np.empty((B, 1))
+        c00 = np.empty((B, 1)); c01 = np.empty((B, 1)); c02 = np.empty((B, 1))
+        c10 = np.empty((B, 1)); c11 = np.empty((B, 1)); c12 = np.empty((B, 1))
+        c20 = np.empty((B, 1)); c21 = np.empty((B, 1)); c22 = np.empty((B, 1))
+        w1_z = np.empty((B, 1)); w2_z = np.empty((B, 1))
+        K1_a = np.empty((B, 1)); K2_a = np.empty((B, 1))
+        k2_arr = np.empty((B, 1)); cfm_arr = np.empty((B, 1))
+        zb_arr = np.empty(B)
+        x1 = np.empty((B, M)); x2 = np.empty((B, M)); y_filt = np.empty((B, M))
+        n_burn_arr = np.empty(B, dtype=int)
+
+        for b, (k2_0, c_fm, hook_cfg, zb) in enumerate(configs):
+            zb_arr[b] = zb
+            k2_arr[b, 0] = k2_0; cfm_arr[b, 0] = c_fm
+            kh, ksp, psi_deg, fr_raw = hook_cfg
+            fr = min(max(fr_raw, 1e-4), 1.0 - 1e-4)
+            cpsi = math.cos(math.radians(psi_deg))
+            zeta_rev = fr * zb
+            zeta_sp = (1.0 - fr) * zb / cpsi
+            Phi, G_F, Chol, w1, w2, zeta_tot, K1, K2, r1, r2, P_xx, D3 = exact_2ch_step_stable(
+                xi_r, zeta_rev, zeta_sp, kh, ksp, psi_deg, dt, kBT=kBT, reciprocal_noise=True
+            )
+            # Assert exact zero-torque thermal equilibrium equipartition & Einstein relation
+            assert abs(K1 * P_xx[0, 0] / kBT - 1.0) < 1e-11
+            assert abs(K2 * P_xx[1, 1] / kBT - 1.0) < 1e-11
+            assert abs(P_xx[0, 1]) < 1e-11
+            assert abs(D3[0, 0] / (2.0 * kBT / zeta_tot) - 1.0) < 1e-11
+
+            p11[b, 0], p12[b, 0] = Phi[1, 1], Phi[1, 2]
+            p21[b, 0], p22[b, 0] = Phi[2, 1], Phi[2, 2]
+            g0[b, 0], g1f[b, 0], g2f[b, 0] = G_F[0], G_F[1], G_F[2]
+            c00[b, 0], c01[b, 0], c02[b, 0] = Chol[0, 0], Chol[0, 1], Chol[0, 2]
+            c10[b, 0], c11[b, 0], c12[b, 0] = Chol[1, 0], Chol[1, 1], Chol[1, 2]
+            c20[b, 0], c21[b, 0], c22[b, 0] = Chol[2, 0], Chol[2, 1], Chol[2, 2]
+            w1_z[b, 0], w2_z[b, 0] = w1 / zeta_tot, w2 / zeta_tot
+            K1_a[b, 0], K2_a[b, 0] = K1, K2
+            w_est = min(2.0 * math.pi * f_0_CCW_RP, tau_0 / (zb + xi_r + 0.8))
+            x1[b, :] = zeta_rev * w_est / K1
+            x2[b, :] = zeta_sp * w_est / ksp
+            y_filt[b, :] = min(1.0, (zb * w_est) * inv_tau0)
+            tau_burn = max(3.5 * max(1.0 / r1, 1.0 / r2), 0.003)
+            n_burn_arr[b] = int(math.ceil(tau_burn / dt))
+
+        n_burn = int(np.max(n_burn_arr))
+        n_meas = int(math.ceil(T_meas / dt))
+        n_half = n_meas // 2
+        alpha_f = 1.0 - math.exp(-dt / tau_conf)
+        p1 = 1.0 - math.exp(-k1_rate * dt)
+        has_k2 = bool(np.any(k2_arr > 0.0))
+
+        theta_r = np.zeros((B, M))
+        Q = theta_r - w1_z * x1 - w2_z * x2
+        step_off = rng.uniform(-dtheta, 0.0, size=(B, M, N_s))
+        st = np.zeros((B, M, N_s), dtype=np.int8)
+
+        q_start = q_mid = None
+        max_Fr_seen = 0.0
+        sum_prot_steps = np.zeros(B)
+        well_pos = np.empty((B, M, N_s))
+        F_buf = np.empty((B, M, N_s))
+        noise_buf = np.empty((3, B, M))
+
+        for step in range(n_burn + n_meas):
+            if step == n_burn:
+                q_start = Q.copy()
+            elif step == n_burn + n_half:
+                q_mid = Q.copy()
+
+            np.add(step_off, dtheta, out=well_pos)
+            np.subtract(theta_r[:, :, None], well_pos, out=F_buf)
+            F_buf *= -k_s
+            np.clip(F_buf, -tau_1_u, tau_1_u, out=F_buf)
+            F_buf[st != 2] = tau_1_u
+            F_r = F_buf.sum(axis=2)
+            if step >= n_burn:
+                mf = float(F_r.max())
+                if mf > max_Fr_seen:
+                    max_Fr_seen = mf
+
+            rng.standard_normal((3, B, M), out=noise_buf)
+            n0, n1, n2 = noise_buf[0], noise_buf[1], noise_buf[2]
+            Q += g0 * F_r + c00 * n0 + c01 * n1 + c02 * n2
+            x1_new = p11 * x1 + p12 * x2 + g1f * F_r + c10 * n0 + c11 * n1 + c12 * n2
+            x2_new = p21 * x1 + p22 * x2 + g2f * F_r + c20 * n0 + c21 * n1 + c22 * n2
+            x1, x2 = x1_new, x2_new
+            theta_r = Q + w1_z * x1 + w2_z * x2
+            y_filt += alpha_f * ((K1_a * x1 + K2_a * x2) * inv_tau0 - y_filt)
+
+            # Single uniform draw serves strictly disjoint pre-step states (st==0 gating vs st==2 exit)
+            u_rand = rng.random((B, M, N_s))
+            was_waiting = (st == 2)
+            if has_k2:
+                p2 = -np.expm1(-k2_arr * np.exp(cfm_arr * np.clip(y_filt, 0.0, 1.1)) * dt)
+                st[(st == 0) & (u_rand < p2[:, :, None])] = 1
+
+            hit = (~was_waiting) & (theta_r[:, :, None] >= well_pos)
+            if np.any(hit):
+                hit_post = hit & (st == 1)
+                hit_pre = hit & (st == 0)
+                if step >= n_burn:
+                    sum_prot_steps += hit_post.sum(axis=(1, 2))
+                step_off[hit_post] += dtheta
+                st[hit_post] = 0
+                st[hit_pre] = 2
+
+            exits = was_waiting & (u_rand < p1)
+            if np.any(exits):
+                if step >= n_burn:
+                    sum_prot_steps += exits.sum(axis=(1, 2))
+                step_off[exits] += dtheta
+                tr_broad = np.broadcast_to(theta_r[:, :, None], (B, M, N_s))
+                behind = exits & (tr_broad - step_off > dtheta)
+                if np.any(behind):
+                    step_off[behind] += np.floor((tr_broad[behind] - step_off[behind]) / dtheta) * dtheta
+                st[exits] = 0
+
+        # Exact force & power conservation assertions:
+        # instantaneous F_r <= tau_0, output power P_out <= tau_0 * omega and P_out <= P_prot,
+        # and total drag power <= tau_0 * omega within finite-window thermal diffusion SE
+        assert max_Fr_seen <= tau_0 + 1e-9
+        f_arr = (Q - q_start) / (n_meas * dt) / (2.0 * math.pi)
+        w1_arr = (q_mid - q_start) / (n_half * dt) / (2.0 * math.pi)
+        w2_arr = (Q - q_mid) / ((n_meas - n_half) * dt) / (2.0 * math.pi)
+        f_m = np.mean(f_arr, axis=1)
+        f_se = np.std(f_arr, axis=1, ddof=1) / math.sqrt(M)
+        w1_h = np.mean(w1_arr, axis=1)
+        w2_h = np.mean(w2_arr, axis=1)
+        se_diff = np.std(w1_arr - w2_arr, axis=1, ddof=1) / math.sqrt(M)
+        for b in range(B):
+            assert abs(w1_h[b] - w2_h[b]) < max(0.05 * max(f_m[b], 1.0), 3.5 * se_diff[b]), \
+                f"Non-stationary b={b}: {w1_h[b]:.1f} vs {w2_h[b]:.1f}"
+        w_m = f_m * 2.0 * math.pi
+        w_se = f_se * 2.0 * math.pi
+        y_m = (zb_arr * w_m) * inv_tau0
+        y_se = (zb_arr * w_se) * inv_tau0
+        P_out = zb_arr * w_m * w_m
+        P_tot_drag = (zb_arr + xi_r) * w_m * w_m
+        P_pmf_max = tau_0 * w_m
+        P_prot = (sum_prot_steps / (M * n_meas * dt)) * (tau_1_u * dtheta)
+        assert np.all(P_out <= P_pmf_max + 1e-9)
+        assert np.all(P_tot_drag <= P_pmf_max + 3.5 * (zb_arr + xi_r) * w_m * w_se + 1e-9)
+        assert np.all(P_out <= P_prot * 1.02)
+        return f_m, f_se, y_m, y_se
+
+    H_orb_CCW = (kappa_CCW, k_phi_lowtwist, 60.0, 0.70)
+    H_orb_CW  = (kappa_CW,  k_phi_CW_scaled, 60.0, 0.70)
+    H_sw_CCW  = (kappa_CCW, k_phi_lowtwist, 85.0, 0.915)
+    H_sw_CW   = (kappa_CW,  k_phi_CW_scaled, 0.7,  0.030)
+    H_dg_CCW  = (kh_CCW_DG, ksp_CCW_DG,     85.0, 0.915)
+    H_dg_CW   = (kh_CW_DG,  ksp_CW_DG,       0.7,  0.030)
+
+    # Regime U1: Frozen-N (N_s=10 fixed, k2_CW=0, k2_CCW=1800, c=2.60, k1=13500)
+    print("\n  Regime U1 (Frozen-N, N_s=10 fixed; k1=13500, k2_CW=0, k2_CCW=1800, c=2.60):", flush=True)
+    xi_sw_10 = [0.002, 0.30, 0.65, 1.10, 1.90]
+    zb_10_arr = np.array(xi_sw_10, dtype=float)
+    u1_pairs = [
+        ("Pair 1: Orbit-preserved 2-ch (Zhang bend + Block/scaled tors est, psi=60)", H_orb_CW, H_orb_CCW),
+        ("Pair 2: Bent->straight 2-ch (Zhang bend + Block/scaled tors est, 85->0.7)", H_sw_CW,  H_sw_CCW),
+        ("Pair 3: Das & Ge 2021 662x 2-ch hook (411/8.2k -> 13.6k/272k)",             H_dg_CW,  H_dg_CCW),
+    ]
+    u1_ref_vals = {}
+    for pname, H_cw, H_ccw in u1_pairs:
+        print(f"    {pname}:", flush=True)
+        pair_cfgs = [
+            (k2v, 2.60, hcfg, zb)
+            for k2v in [0.0, 1800.0]
+            for hcfg in [H_cw, H_ccw]
+            for zb in xi_sw_10
+        ]
+        fm, fse, ym, yse = run_unified_batch(pair_cfgs, N_s=10, k1_rate=13500.0, T_meas=0.0085, M=36, seed=2026)
+        L2 = {}
+        idx = 0
+        for ci, c_lbl in enumerate(["CW", "CCW"]):
+            for hi, h_lbl in enumerate(["CW", "CCW"]):
+                sl = slice(5 * idx, 5 * (idx + 1))
+                fs, fses, ys = fm[sl], fse[sl], ym[sl]
+                mon = all(fs[j] > fs[j + 1] for j in range(len(fs) - 1))
+                y190, se190 = interp_y_with_se(f_K_RP, fs, ys, fses, zb_10_arr, 1500.0)
+                L2[(ci, hi)] = math.log(y190)
+                if pname.startswith("Pair 1") and ci == hi:
+                    k_pt = 1 if ci == 0 else 3
+                    u1_ref_vals[c_lbl] = (float(ys[k_pt]), float(yse[sl][k_pt]))
+                print(f"      (C={c_lbl:3s}, H={h_lbl:3s}): f0={fs[0]:5.1f} Hz, "
+                      f"y(190Hz)={y190:.4f}+/-{se190:.4f}, mon={mon}", flush=True)
+                assert mon
+                idx += 1
+        phi2, dL2 = shapley_values_binary(L2, ["Cycle", "Hook_comp"])
+        inter2 = L2[(1, 1)] - L2[(1, 0)] - L2[(0, 1)] + L2[(0, 0)]
+        R_u1 = math.exp(dL2)
+        print(f"      Shapley 2-factor (R_geom=1.00): R_tot={R_u1:.3f} (ln={dL2:.4f}) | "
+              f"Cycle={100*phi2['Cycle']/dL2:+.1f}%, Hook_comp={100*phi2['Hook_comp']/dL2:+.1f}% "
+              f"(Inter={100*inter2/dL2:+.1f}%)", flush=True)
+        L3g = {}
+        for (ci, hi), lv in L2.items():
+            L3g[(ci, hi, 0)] = lv - math.log(R_geom_max)
+            L3g[(ci, hi, 1)] = lv
+        phi3g, dL3g = shapley_values_binary(L3g, ["Cycle", "Hook_comp", "Hook_geom"])
+        print(f"      Shapley 3-factor (R_geom=1.10): R_tot={math.exp(dL3g):.3f} | "
+              f"Cycle={100*phi3g['Cycle']/dL3g:+.1f}%, Hook_comp={100*phi3g['Hook_comp']/dL3g:+.1f}%, "
+              f"Hook_geom={100*phi3g['Hook_geom']/dL3g:+.1f}%", flush=True)
+        if pname.startswith("Pair 1"):
+            assert 2.95 <= R_u1 <= 3.45 and phi2["Cycle"] / dL2 > 0.90
+
+    # dt/2 convergence check on U1 Pair 1 (CW knee zb=0.30 and CCW knee zb=1.10)
+    _, _, ym_u1_dt2, yse_u1_dt2 = run_unified_batch(
+        [(0.0, 2.60, H_orb_CW, 0.30), (1800.0, 2.60, H_orb_CCW, 1.10)],
+        N_s=10, k1_rate=13500.0, T_meas=0.0085, M=36, dt_scale=0.5, seed=2027
+    )
+    print(f"    U1 dt/2 convergence check: CW(zb=0.30) dt={u1_ref_vals['CW'][0]:.4f}+/-{u1_ref_vals['CW'][1]:.4f} vs "
+          f"dt/2={ym_u1_dt2[0]:.4f}+/-{yse_u1_dt2[0]:.4f} | "
+          f"CCW(zb=1.10) dt={u1_ref_vals['CCW'][0]:.4f}+/-{u1_ref_vals['CCW'][1]:.4f} vs "
+          f"dt/2={ym_u1_dt2[1]:.4f}+/-{yse_u1_dt2[1]:.4f}")
+    assert abs(u1_ref_vals["CW"][0] - ym_u1_dt2[0]) < 0.012
+    assert abs(u1_ref_vals["CCW"][0] - ym_u1_dt2[1]) < 0.015
+
+    # Regime U2: Full Steady-State Catch-Bond Equilibration (Wadhwa 2021, N0=1.5, N_stall=10.0)
+    # Simulates N_s in {5, 6, 10} so self-consistent N_ss (~5.7 in CW, ~9.6 in CCW) is STRICTLY
+    # bracketed with zero extrapolation, and BOTH 3-factor and Causal 2-factor share IDENTICAL endpoints.
+    print("\n  Regime U2 (Full Steady-State Catch-Bond, Wadhwa 2021 N0=1.5, N_stall=10.0):", flush=True)
+    print("    Parameters: k1=12450, k2_CW=1080 (weak CW gating), k2_CCW=2450, c=2.45; Pair 1 2-ch hook", flush=True)
+    K0_u2 = (N_max - 1.5) / 1.5
+    K1_u2 = (N_max - 10.0) / 10.0
+    a_cb_u2 = math.log(K0_u2 / K1_u2)
+    def N_ss_u2(y1):
+        return N_max / (1.0 + K0_u2 * math.exp(-a_cb_u2 * y1))
+
+    ns_grid = [5, 6, 10]
+    y1_grid = {}
+    for ns_int in ns_grid:
+        scale = ns_int / 10.0
+        xi_sw_ns = [0.002 * scale, 0.30 * scale, 0.65 * scale, 1.10 * scale, 1.90 * scale]
+        zb_ns_arr = np.array(xi_sw_ns, dtype=float)
+        u2_cfgs = [
+            (k2v, 2.45, hcfg, zb)
+            for k2v in [1080.0, 2450.0]
+            for hcfg in [H_orb_CW, H_orb_CCW]
+            for zb in xi_sw_ns
+        ]
+        fm, fse, ym, _ = run_unified_batch(u2_cfgs, N_s=ns_int, k1_rate=12450.0, T_meas=0.0085, M=36, seed=2026)
+        idx = 0
+        for ci, c_lbl in enumerate(["CW", "CCW"]):
+            for hi, h_lbl in enumerate(["CW", "CCW"]):
+                sl = slice(5 * idx, 5 * (idx + 1))
+                fs, fses, ys = fm[sl], fse[sl], ym[sl]
+                mon = all(fs[j] > fs[j + 1] for j in range(len(fs) - 1))
+                y1_val, se_val = interp_y_with_se(f_K_RP, fs, ys, fses, zb_ns_arr, ns_int * 150.0)
+                y1_grid[(ci, hi, ns_int)] = (float(fs[0]), y1_val, se_val, mon)
+                assert mon
+                idx += 1
+
+    for ci, c_lbl in enumerate(["CW", "CCW"]):
+        for hi, h_lbl in enumerate(["CW", "CCW"]):
+            f5, y5, s5, _ = y1_grid[(ci, hi, 5)]
+            f6, y6, s6, _ = y1_grid[(ci, hi, 6)]
+            f10, y10, s10, _ = y1_grid[(ci, hi, 10)]
+            print(f"      (C={c_lbl:3s}, H={h_lbl:3s}): N_s=5 y1={y5:.4f}+/-{s5:.4f} (f0={f5:5.1f}) | "
+                  f"N_s=6 y1={y6:.4f}+/-{s6:.4f} (f0={f6:5.1f}) | "
+                  f"N_s=10 y1={y10:.4f}+/-{s10:.4f} (f0={f10:5.1f}), mon=True", flush=True)
+
+    def y1_of_N(ci, hi, n):
+        return float(np.interp(n, [5.0, 6.0, 10.0],
+                               [y1_grid[(ci, hi, 5)][1], y1_grid[(ci, hi, 6)][1], y1_grid[(ci, hi, 10)][1]]))
+
+    # Solve exact self-consistent catch-bond fixed point at every (C, H) corner (strictly inside [5, 10])
+    eq_u2 = {}
+    for ci in (0, 1):
+        for hi in (0, 1):
+            n_eq = optimize.brentq(lambda n: n - N_ss_u2(y1_of_N(ci, hi, n)), 5.0, 10.0)
+            y1_eq = y1_of_N(ci, hi, n_eq)
+            eq_u2[(ci, hi)] = (n_eq, y1_eq, y1_eq * (n_eq / 10.0))
+
+    N_cw_ss, y1_cw_eq, yobs_cw_u2 = eq_u2[(0, 0)]
+    N_ccw_ss, y1_ccw_eq, yobs_ccw_u2 = eq_u2[(1, 1)]
+    R_u2_obs = yobs_ccw_u2 / yobs_cw_u2
+    print(f"    Self-consistent U2 endpoints (strictly interpolated in N_s in [5, 10]):")
+    print(f"      CW:  y1={y1_cw_eq:.4f} -> N_ss={N_cw_ss:.2f}, y_obs={yobs_cw_u2:.4f} | "
+          f"CCW: y1={y1_ccw_eq:.4f} -> N_ss={N_ccw_ss:.2f}, y_obs={yobs_ccw_u2:.4f} | R_obs={R_u2_obs:.3f}")
+    assert 5.0 < N_cw_ss < 7.0 and 8.0 < N_ccw_ss < 10.0
+    assert 2.85 <= R_u2_obs <= 3.55
+
+    L_u2_3 = {}
+    for ci in (0, 1):
+        for hi in (0, 1):
+            for ni, n_occ in enumerate([N_cw_ss, N_ccw_ss]):
+                L_u2_3[(ci, hi, ni)] = math.log(y1_of_N(ci, hi, n_occ) * (n_occ / 10.0))
+    phi_u2_3, dL_u2_3 = shapley_values_binary(L_u2_3, ["Cycle", "Hook_comp", "CatchBond"])
+    print(f"    Shapley 3-factor (R_geom=1.00, ZERO remainder): R_tot={math.exp(dL_u2_3):.3f} (ln={dL_u2_3:.4f})")
+    print(f"      Cycle={100*phi_u2_3['Cycle']/dL_u2_3:+.1f}%, Hook_comp={100*phi_u2_3['Hook_comp']/dL_u2_3:+.1f}%, "
+          f"CatchBond={100*phi_u2_3['CatchBond']/dL_u2_3:+.1f}% (sum=100.0%)")
+
+    L_u2_4 = {}
+    for (ci, hi, ni), lv in L_u2_3.items():
+        L_u2_4[(ci, hi, ni, 0)] = lv - math.log(R_geom_max)
+        L_u2_4[(ci, hi, ni, 1)] = lv
+    phi_u2_4, dL_u2_4 = shapley_values_binary(L_u2_4, ["Cycle", "Hook_comp", "CatchBond", "Hook_geom"])
+    print(f"    Shapley 4-factor (R_geom=1.10, ZERO remainder): R_tot={math.exp(dL_u2_4):.3f}")
+    print(f"      Cycle={100*phi_u2_4['Cycle']/dL_u2_4:+.1f}%, Hook_comp={100*phi_u2_4['Hook_comp']/dL_u2_4:+.1f}%, "
+          f"CatchBond={100*phi_u2_4['CatchBond']/dL_u2_4:+.1f}%, Hook_geom={100*phi_u2_4['Hook_geom']/dL_u2_4:+.1f}%")
+
+    L_u2_causal = {(ci, hi): math.log(eq_u2[(ci, hi)][2]) for ci in (0, 1) for hi in (0, 1)}
+    phi_u2_c, dL_u2_c = shapley_values_binary(L_u2_causal, ["Cycle_causal", "Hook_comp_causal"])
+    assert abs(dL_u2_c - dL_u2_3) < 1e-12
+    print(f"    Causal 2-factor Shapley (exact same self-consistent endpoints, R_tot={math.exp(dL_u2_c):.3f}, R_geom=1.00): "
+          f"Cycle(+downstream CB)={100*phi_u2_c['Cycle_causal']/dL_u2_c:+.1f}%, "
+          f"Hook_comp(+downstream CB)={100*phi_u2_c['Hook_comp_causal']/dL_u2_c:+.1f}%")
 
     # ==========================================================================
     # SECTION 4: C34 STRUCTURAL AUDIT & TWO-CHANNEL DIFFUSIVE ION GATING (u_K=2/3)
@@ -731,7 +1268,6 @@ def main():
     print(f"  Grid-doubling error reduction factor (800->1600): {ratio_conv:.3f} (O(h^2) -> 4.0)")
     assert errs_N[-1] < 2e-5 and ratio_conv > 3.9
 
-    # Single-channel uniform gating counter-example evaluated at u_K = 2/3
     s_grid = np.geomspace(1.0, 1e4, 4000)
     print("\nSingle-channel uniform gating (k_w = k_g) counter-example at u_K = 2/3:")
     for g in [0.05, 0.50, 5.00]:
@@ -742,7 +1278,6 @@ def main():
         y_K_sc = float(np.interp(u_K, u[::-1], y[::-1]))
         print(f"  g={g:4.2f}: w0/w_free={w[0]:.4f}, y(u_K=2/3)={y_K_sc:.4f}, P_max={np.max(y*u):.4f}")
 
-    # Two-channel monotonicity-Pareto ceiling at fixed r_0 = 265/285, evaluated at u_K = 190/285 = 2/3
     print("\nTwo-channel monotonicity-Pareto ceiling at r_0 = 265/285 and u_K = 190/285 = 2/3:")
     for Pe_f in [6.74, 8.82, 11.70, np.inf]:
         b = beta_Pe(Pe_f)
@@ -779,7 +1314,6 @@ def main():
         if not np.isfinite(Pe_f):
             assert abs(P_max - 0.5196) < 5e-4 and abs(y_K_val - 0.7751) < 3e-4
 
-    # Fine-tuning check (+8.6% above g2*)
     g2_off = 0.0850
     g1_off = (r0_exp - np.exp(-g2_off)) / (1.0 - r0_exp)
     T_off = s_grid + np.exp(-g2_off * s_grid) / g1_off
@@ -790,7 +1324,14 @@ def main():
           f"y_CCW(2/3)={y_K_off:.4f}, P_max={np.max(y_off*u_off):.4f} (plateau collapses!)")
     assert np.max(y_off * u_off) < 0.39
 
-    # Erlang-2 and force-modulated extensions at u_K = 2/3
+    def S_erl2(s, lam):
+        return (1.0 + lam * s) * math.exp(-lam * s)
+    lam2_lo = optimize.brentq(lambda l: S_erl2(1.0, l) - r0_exp, 1e-5, 10.0)
+    lam2_crit = optimize.brentq(
+        lambda l: (r0_exp - S_erl2(1.0, l)) / (1.0 - r0_exp) - (l ** 2) * max(1.0, 1.0 / l) * math.exp(-max(l, 1.0)),
+        lam2_lo + 1e-6, 10.0
+    )
+    g1_erl2 = (r0_exp - S_erl2(1.0, lam2_crit)) / (1.0 - r0_exp)
     T_e2 = s_grid + np.array([S_erl2(s, lam2_crit) for s in s_grid]) / g1_erl2
     u_e2 = T_e2[0] / T_e2
     y_e2 = (s_grid - 1.0) / T_e2
@@ -831,7 +1372,6 @@ def main():
         drop_ccw = 100.0 * (1.0 - y_ccw_D / y_ccw_H)
         drop_cw_eq = 100.0 * (1.0 - (1.0 - iso_ratio_obs * 0.50) / 0.50)
         drop_cw_rp = 100.0 * (1.0 - (1.0 - iso_ratio_obs * 0.50 / r0_exp) / (1.0 - 0.50 / r0_exp))
-        # Fixed knee bead at consistent u_K = 2/3:
         f_b_H = (1.0 - phi_m * u_K) / u_K
         slow_ccw_bead = (eta_D2O_ratio * f_b_H + eta_D2O_ratio * phi_m) / (f_b_H + phi_m)
         slow_cw_bead = (eta_D2O_ratio * f_b_H + iso_ratio_obs / r0_exp) / (f_b_H + 1.0 / r0_exp)
@@ -851,11 +1391,6 @@ def main():
         print(f"  Sensitivity w0(H2O)/w0(D2O)={iso_b:.2f} (phi_m=0.15): CW drop(0.5w0_CW)={d_cw_eq:.1f}%, "
               f"CW drop(0.5w0_CCW,RP)={d_cw_rp:.1f}%, knee bead CW slow={slow_cw_b:.3f}x")
         assert d_cw_eq >= 38.0 and slow_cw_b > 1.30
-
-    # Secondary consistency check noting earlier Intro literature benchmark (170/300 Hz)
-    u_K_old = 170.0 / 300.0
-    print(f"\nSecondary note (earlier Intro literature benchmark 170/300 Hz, NOT used as primary):")
-    print(f"  u_K_intro = 170/300 = {u_K_old:.4f} -> equal-f0 ratio 0.90/(1-17/30) = {0.90/(1-u_K_old):.3f}")
 
     elapsed = time.perf_counter() - t0
     section(f"ALL ASSERTIONS PASSED IN {elapsed:.2f} s")

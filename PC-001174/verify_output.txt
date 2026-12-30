@@ -157,15 +157,20 @@ THEOREM 4: EXTREMAL l=2 SPECTRAL AMPLIFICATION & THERMODYNAMIC CMB CEILING
   9 plumes/cap (r_p=300 km, f=0.101): boost=8.34x >= M_min=6.74x, E_2/sum(E_2..12)=0.521
 
 4C. Thermodynamic CMB-temperature ceiling (2400 km, T_amb = 2449 K, d = 1e-3 m):
+    Reference sparse conduit range at 2400 km: f_plume = 0.046-0.103 (M_min at upper end = 6.64x)
   T_CMB=3700 K (dT_max=1251 K): max|dVs/Vs|=5.10% (TS25) / 8.08% (Vilella+EBM)
     |A_cap|=1.0%: extremal f >= 0.136 (unif 0.196) [Vilella+EBM: 0.084 / 0.124]
     |A_cap|=1.5%: extremal f >= 0.209 (unif 0.294) [Vilella+EBM: 0.128 / 0.186]
+    Critical |A_cap| to exceed f_plume_hi=0.103: 0.77% (TS25) / 1.22% (Vilella+EBM)
+    Scope verdict (3700 K, |A_cap|=1.0%): TS25 (0.136 > 0.103) EXCLUDES sparse conduits; Vilella+EBM (0.084 in [0.046, 0.103]) does NOT exclude by T_CMB alone.
   T_CMB=4200 K (dT_max=1751 K): max|dVs/Vs|=7.78% (TS25) / 11.81% (Vilella+EBM)
     |A_cap|=1.0%: extremal f >= 0.087 (unif 0.129) [Vilella+EBM: 0.057 / 0.085]
     |A_cap|=1.5%: extremal f >= 0.133 (unif 0.193) [Vilella+EBM: 0.086 / 0.127]
+    Critical |A_cap| to exceed f_plume_hi=0.103: 1.17% (TS25) / 1.78% (Vilella+EBM)
+    Scope verdict (4200 K, |A_cap|=1.0%): BOTH TS25 (0.087) and Vilella+EBM (0.057) lie INSIDE [0.046, 0.103] (NOT excluded by T_CMB alone).
 
 4D. Plume advective heat-flux sanity check (18 plumes x 1000 kg/s): 0.75 TW (surface alpha) to 2.05 TW (CMB alpha) vs Q_CMB = 5-17 TW (does NOT by itself exclude 18 plumes).
 
 ====================================================================================
-ALL BENCHMARKS AND THEOREMS 1-4 PASSED CLEANLY in 4.90 s.
+ALL BENCHMARKS AND THEOREMS 1-4 PASSED CLEANLY in 4.87 s.
 ====================================================================================

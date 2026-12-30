@@ -1,5 +1,5 @@
 ==============================================================================
-PC-001171 VERIFICATION SUITE (Revision 1)
+PC-001171 VERIFICATION SUITE (Revision 2)
 ==============================================================================
 
 [CHECK 1] Ayala, Rosa & Wang (2008b + Corrigendum) Kernel Verification
@@ -14,7 +14,7 @@ PC-001171 VERIFICATION SUITE (Revision 1)
   PASS: All live Poydenot-Andreotti ODE spot-checks match embedded table (<2%).
 
 [CHECK 3] FixedPivotSCE: Golovin Exact Solution, Mass Conservation & Grid Convergence
-  Golovin (t=1200s): mass_err=2.17e-16, M0_err=3.25e-13, rain_frac=0.3725 vs exact 0.3591
+  Golovin (t=1200s): mass_err=6.51e-16, M0_err=5.93e-13, rain_frac=0.3725 vs exact 0.3591
   Grid s=3 (N_b= 88): grav=2388.7s, turb=1529.7s, speedup=1.562x
   Grid s=4 (N_b=107): grav=2477.6s, turb=1581.9s, speedup=1.566x
   Grid s=6 (N_b=160): grav=2536.3s, turb=1609.9s, speedup=1.575x
@@ -31,19 +31,38 @@ PC-001171 VERIFICATION SUITE (Revision 1)
   PA (arXiv:2410.11072) slice (r=10um, d=0.20, E_PA): grav=2723s (ref ~2800s), PW(10)=2662s (1.02x), PW(100)=2441s (1.12x), AyalaFull(100)=1988s (1.37x)
   PASS: ACP 2025 TICE reductions (<1.5 pp) and PA (2024) box slice reproduced.
 
-[CHECK 5] Mechanistic Decomposition (RRV vs RDF vs CapEta vs Full) & Early Tail vs Bulk
+[CHECK 5] Round-2 Request 2 Audit: Exact Mechanistic Attribution Across (d, eps)
   --- eps = 30 cm^2/s^3 (r_bar=12 um, LWC=1 g/m^3) ---
-    d=0.03 | t_10%: RRV=1.00x, Geom=1.14x, CapEta=1.17x, Full=1.29x | t_n25=1810->1212s (1.49x), t_n40=1941->1407s (1.38x)
-    d=0.10 | t_10%: RRV=1.00x, Geom=1.14x, CapEta=1.17x, Full=1.20x | t_n25=942->745s (1.26x), t_n40=1232->997s (1.24x)
-    d=0.25 | t_10%: RRV=1.00x, Geom=1.18x, CapEta=1.20x, Full=1.20x | t_n25=0->0s (nanx), t_n40=145->119s (1.22x)
+    d=0.03 | S: RRV=1.005x, Geom=1.140x, CapEta=1.170x, Full=1.290x, Eta0=1.124x
+           | Excess%(S-1): RRV= 1.6%, RDF=46.5%, Geom=48.1%, EtaInc=51.9% (Cap=10.5%+Spk=41.3% | Eta0=42.9%+Syn= 9.0%)
+           | Log%=51.3/48.7 | Shapley%=52.6/47.4 | t_n25=1810->1212s (1.49x), t_n40=1941->1407s (1.38x)
+    d=0.10 | S: RRV=1.002x, Geom=1.144x, CapEta=1.167x, Full=1.196x, Eta0=1.042x
+           | Excess%(S-1): RRV= 1.2%, RDF=72.4%, Geom=73.6%, EtaInc=26.4% (Cap=11.7%+Spk=14.8% | Eta0=21.5%+Syn= 5.0%)
+           | Log%=75.3/24.7 | Shapley%=76.1/23.9 | t_n25=942->745s (1.26x), t_n40=1232->997s (1.24x)
+    d=0.25 | S: RRV=1.002x, Geom=1.178x, CapEta=1.195x, Full=1.200x, Eta0=1.017x
+           | Excess%(S-1): RRV= 1.2%, RDF=88.0%, Geom=89.2%, EtaInc=10.8% (Cap= 8.5%+Spk= 2.3% | Eta0= 8.6%+Syn= 2.2%)
+           | Log%=90.0/10.0 | Shapley%=90.3/ 9.7 | t_n25=0->0s (nanx), t_n40=145->119s (1.22x)
   --- eps = 100 cm^2/s^3 (r_bar=12 um, LWC=1 g/m^3) ---
-    d=0.03 | t_10%: RRV=1.01x, Geom=1.35x, CapEta=1.47x, Full=1.78x | t_n25=1810->765s (2.36x), t_n40=1941->943s (2.06x)
-    d=0.10 | t_10%: RRV=1.01x, Geom=1.37x, CapEta=1.46x, Full=1.58x | t_n25=942->507s (1.86x), t_n40=1232->709s (1.74x)
-    d=0.25 | t_10%: RRV=1.01x, Geom=1.48x, CapEta=1.55x, Full=1.58x | t_n25=0->0s (nanx), t_n40=145->88s (1.65x)
+    d=0.03 | S: RRV=1.013x, Geom=1.353x, CapEta=1.470x, Full=1.776x, Eta0=1.271x
+           | Excess%(S-1): RRV= 1.7%, RDF=43.8%, Geom=45.5%, EtaInc=54.5% (Cap=15.2%+Spk=39.4% | Eta0=34.9%+Syn=19.6%)
+           | Log%=52.6/47.4 | Shapley%=55.3/44.7 | t_n25=1810->765s (2.36x), t_n40=1941->943s (2.06x)
+    d=0.10 | S: RRV=1.008x, Geom=1.368x, CapEta=1.461x, Full=1.575x, Eta0=1.128x
+           | Excess%(S-1): RRV= 1.4%, RDF=62.4%, Geom=63.9%, EtaInc=36.1% (Cap=16.3%+Spk=19.9% | Eta0=22.2%+Syn=13.9%)
+           | Log%=68.9/31.1 | Shapley%=70.8/29.2 | t_n25=942->507s (1.86x), t_n40=1232->709s (1.74x)
+    d=0.25 | S: RRV=1.008x, Geom=1.476x, CapEta=1.550x, Full=1.576x, Eta0=1.058x
+           | Excess%(S-1): RRV= 1.3%, RDF=81.3%, Geom=82.6%, EtaInc=17.4% (Cap=12.9%+Spk= 4.5% | Eta0=10.0%+Syn= 7.3%)
+           | Log%=85.6/14.4 | Shapley%=86.3/13.7 | t_n25=0->0s (nanx), t_n40=145->88s (1.65x)
   --- eps = 400 cm^2/s^3 (r_bar=12 um, LWC=1 g/m^3) ---
-    d=0.03 | t_10%: RRV=1.05x, Geom=2.01x, CapEta=2.74x, Full=3.55x | t_n25=1810->308s (5.88x), t_n40=1941->426s (4.55x)
-    d=0.10 | t_10%: RRV=1.04x, Geom=2.06x, CapEta=2.72x, Full=3.10x | t_n25=942->205s (4.59x), t_n40=1232->328s (3.75x)
-    d=0.25 | t_10%: RRV=1.03x, Geom=2.40x, CapEta=2.88x, Full=3.01x | t_n25=0->0s (nanx), t_n40=145->46s (3.16x)
+    d=0.03 | S: RRV=1.048x, Geom=2.005x, CapEta=2.744x, Full=3.551x, Eta0=1.518x
+           | Excess%(S-1): RRV= 1.9%, RDF=37.5%, Geom=39.4%, EtaInc=60.6% (Cap=29.0%+Spk=31.6% | Eta0=20.3%+Syn=40.3%)
+           | Log%=54.9/45.1 | Shapley%=59.6/40.4 | t_n25=1810->308s (5.88x), t_n40=1941->426s (4.55x)
+    d=0.10 | S: RRV=1.035x, Geom=2.060x, CapEta=2.725x, Full=3.102x, Eta0=1.336x
+           | Excess%(S-1): RRV= 1.7%, RDF=48.7%, Geom=50.4%, EtaInc=49.6% (Cap=31.6%+Spk=18.0% | Eta0=16.0%+Syn=33.6%)
+           | Log%=63.8/36.2 | Shapley%=67.2/32.8 | t_n25=942->205s (4.59x), t_n40=1232->328s (3.75x)
+    d=0.25 | S: RRV=1.030x, Geom=2.404x, CapEta=2.884x, Full=3.013x, Eta0=1.184x
+           | Excess%(S-1): RRV= 1.5%, RDF=68.3%, Geom=69.8%, EtaInc=30.2% (Cap=23.8%+Spk= 6.4% | Eta0= 9.1%+Syn=21.1%)
+           | Log%=79.5/20.5 | Shapley%=80.3/19.7 | t_n25=0->0s (nanx), t_n40=145->46s (3.16x)
+  PASS: Geom share of (S-1) spans 39.4%-89.2% (pure RDF 37.5%-88.0%, RRV 1.2%-1.9%, incremental eta_E 10.8%-60.6%), monotonic in d & eps.
 
 [CHECK 6] Theorem 1 (Exact Initial Broadening) & Two-Stage Serial-Resistance Closure
   Theorem 1 d_crit^(0)(12 um, eps=  5.0): Geom=0.0016, Full=0.0031 (ratio=2.0x)
@@ -51,6 +70,7 @@ PC-001171 VERIFICATION SUITE (Revision 1)
   Theorem 1 d_crit^(0)(12 um, eps= 30.0): Geom=0.0044, Full=0.0302 (ratio=6.8x)
   Theorem 1 d_crit^(0)(12 um, eps=100.0): Geom=0.0101, Full=0.2059 (ratio=20.3x)
   Theorem 1 d_crit^(0)(12 um, eps=400.0): Geom=0.0337, Full=1.2292 (ratio=36.5x)
+  Theorem 1 d->0 check (r=8 um, eps=100, d=0.002, Geom): d*Pi_TG=0.01231 vs d_crit^(0)=0.01207 (rel=2.00%)
   r= 8.5 d=0.12 e= 10 full hall: SCE=1.07x, Cl=1.06x ( -0.4%), Pi_TG= 1.17, eta_II=1.05
   r=10.0 d=0.05 e= 30 full hall: SCE=1.24x, Cl=1.30x ( +4.7%), Pi_TG= 2.86, eta_II=1.15
   r=10.0 d=0.12 e=100 full hall: SCE=1.53x, Cl=1.52x ( -1.1%), Pi_TG= 2.97, eta_II=1.44
@@ -108,61 +128,116 @@ PC-001171 VERIFICATION SUITE (Revision 1)
     eps=400.0: t_10%= 7.83m (ratio=0.55, -6.35m) | t_n25= 5.74m (ratio=0.56, -4.55m)
   PASS: Confirmed 0D box & rising-parcel models at PNAS 2024 updraft-mean eps do NOT yield 25-30 min advance.
 
-[CHECK 8] Request 2 Audit: Source-Audited Warm-Cloud Benchmarks & Sensitivity Ranges
+[CHECK 8] Source-Audited Benchmarks, Broadening Provenance & Break-Even Delta d_eq
+  Obs dispersion basis: Geoffroy(2010) Eq.11 d(qc=1.0->0.4->0.1) = 0.217->0.283->0.350 (dd=+0.066/+0.133); Brenguier(2011) Gamma-k dd: SCMS=+0.067, SCMS-RICO=+0.097, DYCOMS-II=+0.100
 
   Sc-POST-TO10 (Gamma surr) | Nd=132.0 cm^-3, LWC=0.360 g/m^3, r_bar=8.50, d=0.140, r_MVR=8.67 um
-    Grav=265.4m (t_n25=195.0m) | Br+0.05=192.4m (1.38x) | Br+0.10=130.3m (2.04x)
+    Grav=265.4m (t_n25=195.0m) | Br+0.01=250.5m (1.059x; fix-MVD 1.051x) | Br+0.05=192.4m (1.38x) | Br+0.10=130.3m (2.04x)
     PE25(1e-3/1e-2)=115.8m (2.29x) / 88.8m (2.99x) | PA(e=3.6): 401.1->392.9m (1.02x vs Hall 1.03x)
     Sweep: e=1: 263.1m (1.01x / Geom 1.01x) | e=3.6: 258.3m (1.03x / Geom 1.02x) | e=5.8: 254.8m (1.04x / Geom 1.03x) | e=17: 240.0m (1.11x / Geom 1.08x) | e=30: 225.9m (1.18x / Geom 1.12x)
     t_n25: e=1: 193.1m (1.01x) | e=3.6: 189.4m (1.03x) | e=5.8: 186.6m (1.05x) | e=17: 174.4m (1.12x) | e=30: 162.6m (1.20x)
 
   Sc-POST-TO13 (Gamma surr) | Nd=42.5 cm^-3, LWC=0.400 g/m^3, r_bar=12.50, d=0.220, r_MVR=13.10 um
-    Grav=41.3m (t_n25=0.0m) | Br+0.05=28.9m (1.43x) | Br+0.10=20.4m (2.03x)
+    Grav=41.3m (t_n25=0.0m) | Br+0.01=38.4m (1.075x; fix-MVD 1.062x) | Br+0.05=28.9m (1.43x) | Br+0.10=20.4m (2.03x)
     PE25(1e-3/1e-2)=41.1m (1.01x) / 39.5m (1.05x) | PA(e=8.5): 50.9->47.9m (1.06x vs Hall 1.07x)
     Sweep: e=1: 40.9m (1.01x / Geom 1.01x) | e=5.6: 39.5m (1.05x / Geom 1.04x) | e=8.5: 38.8m (1.07x / Geom 1.06x) | e=13: 37.7m (1.10x / Geom 1.09x) | e=30: 34.5m (1.20x / Geom 1.18x)
 
   Cu-CARRIBA-24 (Table2 Gam) | Nd=80.0 cm^-3, LWC=0.824 g/m^3, r_bar=13.17, d=0.160, r_MVR=13.50 um
-    Grav=26.6m (t_n25=1.0m) | Br+0.05=18.4m (1.45x) [fixed-MVD: 19.4m (1.37x)] | Br+0.10=12.8m (2.07x)
+    Grav=26.6m (t_n25=1.0m) | Br+0.01=24.7m (1.076x; fix-MVD 1.067x) | Br+0.05=18.4m (1.45x) [fixed-MVD: 19.4m (1.37x)] | Br+0.10=12.8m (2.07x)
     PE25(1e-3/1e-2)=26.2m (1.01x) / 24.1m (1.10x) | PA(e=30.0): 32.9->27.9m (1.18x vs Hall 1.19x)
     Sweep: e=30: 22.3m (1.19x / Geom 1.17x) | e=100: 17.0m (1.56x / Geom 1.44x) | e=150: 14.7m (1.80x / Geom 1.60x)
     t_n25: e=30: 0.8m (1.24x) | e=100: 0.6m (1.75x) | e=150: 0.5m (2.12x)
 
-  Cu-CARRIBA-24 (Trunc<=23) | Nd=80.0 cm^-3, LWC=0.825 g/m^3, r_bar=13.17, d=0.160, r_MVR=13.50 um
-    Grav=27.2m (t_n25=1.8m) | Br+0.05=18.4m (1.48x) | Br+0.10=12.8m (2.12x)
-    PE25(1e-3/1e-2)=26.7m (1.02x) / 24.3m (1.12x) | PA(e=30.0): 34.1->28.7m (1.19x vs Hall 1.20x)
+  Cu-CARRIBA-24 (Trunc<=23) | Nd=80.0 cm^-3, LWC=0.824 g/m^3, r_bar=13.16, d=0.160, r_MVR=13.50 um
+    Grav=27.2m (t_n25=1.8m) | Br+0.01=24.7m (1.101x; fix-MVD 1.091x) | Br+0.05=18.4m (1.48x) | Br+0.10=12.8m (2.12x)
+    PE25(1e-3/1e-2)=26.8m (1.02x) / 24.3m (1.12x) | PA(e=30.0): 34.1->28.7m (1.19x vs Hall 1.20x)
     Sweep: e=30: 22.7m (1.20x / Geom 1.17x) | e=100: 17.3m (1.57x / Geom 1.44x) | e=150: 14.9m (1.82x / Geom 1.61x)
     t_n25: e=30: 1.5m (1.25x) | e=100: 1.0m (1.81x) | e=150: 0.8m (2.22x)
 
   Cu-CARRIBA-24 (Narrow .12) | Nd=80.0 cm^-3, LWC=0.824 g/m^3, r_bar=13.31, d=0.121, r_MVR=13.50 um
-    Grav=34.0m (t_n25=6.1m) | Br+0.05=23.9m (1.42x) [fixed-MVD: 24.9m (1.36x)] | Br+0.10=16.5m (2.06x)
+    Grav=34.0m (t_n25=6.1m) | Br+0.01=31.8m (1.068x; fix-MVD 1.061x) | Br+0.05=23.9m (1.42x) [fixed-MVD: 24.9m (1.36x)] | Br+0.10=16.5m (2.06x)
     PE25(1e-3/1e-2)=31.9m (1.06x) / 26.0m (1.30x) | PA(e=30.0): 42.7->35.9m (1.19x vs Hall 1.20x)
     Sweep: e=30: 28.4m (1.20x / Geom 1.16x) | e=100: 21.4m (1.58x / Geom 1.41x) | e=150: 18.5m (1.84x / Geom 1.56x)
     t_n25: e=30: 4.8m (1.27x) | e=100: 3.3m (1.88x) | e=150: 2.7m (2.30x)
 
   Cu-CARRIBA-24 (reff~12) | Nd=80.0 cm^-3, LWC=0.496 g/m^3, r_bar=11.12, d=0.160, r_MVR=11.40 um
-    Grav=74.0m (t_n25=23.2m) | Br+0.05=51.3m (1.44x) [fixed-MVD: 54.1m (1.37x)] | Br+0.10=35.7m (2.07x)
+    Grav=74.0m (t_n25=23.2m) | Br+0.01=68.9m (1.074x; fix-MVD 1.064x) | Br+0.05=51.3m (1.44x) [fixed-MVD: 54.1m (1.37x)] | Br+0.10=35.7m (2.07x)
     PE25(1e-3/1e-2)=60.9m (1.21x) / 46.5m (1.59x) | PA(e=30.0): 91.9->80.1m (1.15x vs Hall 1.17x)
     Sweep: e=30: 63.0m (1.17x / Geom 1.15x) | e=100: 49.4m (1.50x / Geom 1.37x) | e=150: 43.5m (1.70x / Geom 1.51x)
     t_n25: e=30: 19.1m (1.21x) | e=100: 13.9m (1.67x) | e=150: 11.7m (1.98x)
 
   Cu-CARRIBA-22 (Table2 post) | Nd=42.0 cm^-3, LWC=1.207 g/m^3, r_bar=18.14, d=0.220, r_MVR=19.00 um
-    Grav=4.3m (t_n25=0.0m) | Br+0.05=2.8m (1.50x) [fixed-MVD: 3.1m (1.38x)] | Br+0.10=1.7m (2.52x)
+    Grav=4.3m (t_n25=0.0m) | Br+0.01=4.0m (1.079x; fix-MVD 1.065x) | Br+0.05=2.8m (1.50x) [fixed-MVD: 3.1m (1.38x)] | Br+0.10=1.7m (2.52x)
     PE25(1e-3/1e-2)=4.3m (1.00x) / 4.3m (1.00x) | PA(e=20.0): 5.0->4.2m (1.19x vs Hall 1.19x)
     Sweep: e=20: 3.6m (1.19x / Geom 1.16x) | e=100: 2.3m (1.87x / Geom 1.63x)
 
   Cu-CARRIBA-22 (Pre-driz) | Nd=49.2 cm^-3, LWC=0.800 g/m^3, r_bar=15.00, d=0.220, r_MVR=15.72 um
-    Grav=11.7m (t_n25=0.0m) | Br+0.05=8.2m (1.43x) | Br+0.10=5.7m (2.07x)
+    Grav=11.7m (t_n25=0.0m) | Br+0.01=10.9m (1.074x; fix-MVD 1.061x) | Br+0.05=8.2m (1.43x) | Br+0.10=5.7m (2.07x)
     PE25(1e-3/1e-2)=11.7m (1.00x) / 11.7m (1.00x) | PA(e=20.0): 14.4->12.4m (1.16x vs Hall 1.16x)
     Sweep: e=20: 10.1m (1.16x / Geom 1.14x) | e=100: 7.0m (1.68x / Geom 1.55x)
 
   Cong-CAMP2Ex (Assumed mid) | Nd=208.1 cm^-3, LWC=2.000 g/m^3, r_bar=13.00, d=0.121, r_MVR=13.19 um
-    Grav=15.0m (t_n25=2.4m) | Br+0.05=10.6m (1.42x) | Br+0.10=7.3m (2.05x)
+    Grav=15.0m (t_n25=2.4m) | Br+0.01=14.1m (1.066x; fix-MVD 1.059x) | Br+0.05=10.6m (1.42x) | Br+0.10=7.3m (2.05x)
     PE25(1e-3/1e-2)=14.4m (1.04x) / 12.2m (1.23x) | PA(e=23.0): 18.9->16.5m (1.15x vs Hall 1.15x)
     Sweep: e=6.1: 14.3m (1.05x / Geom 1.04x) | e=23: 13.0m (1.15x / Geom 1.13x) | e=30: 12.6m (1.19x / Geom 1.16x) | e=100: 9.5m (1.57x / Geom 1.40x) | e=200: 7.2m (2.07x / Geom 1.69x)
     t_n25: e=6.1: 2.2m (1.06x) | e=23: 2.0m (1.20x) | e=30: 1.9m (1.26x) | e=100: 1.3m (1.85x) | e=200: 0.9m (2.68x)
 
+  CARRIBA-24 right-tail truncation broadening (enforcing r<=23 um, exact LWC): +0.01: 1.059x (MVD 1.051x) | +0.05: 1.268x (MVD 1.226x) | +0.10: 1.440x (MVD 1.377x) | +0.20: 1.594x (MVD 1.539x) | +0.30: 1.649x (MVD 1.621x)
+
+  [8.2] Exact ODE-Verified Break-Even Broadening Delta d_eq (Fixed (r_bar, LWC) & Fixed (d_MVD, N_d)):
+    -- POST TO10 (8.5, d=0.14) (Grav=265.42m) --
+      eps=  3.6 | S=1.028x (Geom 1.022x) | dd_eq[r_bar]=0.0048 (Geom 0.0038) | dd_eq[MVD,Nd]=0.0055 (Geom 0.0044)
+      eps=  5.8 | S=1.042x (Geom 1.033x) | dd_eq[r_bar]=0.0071 (Geom 0.0056) | dd_eq[MVD,Nd]=0.0082 (Geom 0.0065)
+      eps= 17.0 | S=1.106x (Geom 1.078x) | dd_eq[r_bar]=0.0171 (Geom 0.0129) | dd_eq[MVD,Nd]=0.0199 (Geom 0.0150)
+      eps= 30.0 | S=1.175x (Geom 1.123x) | dd_eq[r_bar]=0.0267 (Geom 0.0196) | dd_eq[MVD,Nd]=0.0310 (Geom 0.0228)
+    -- POST TO13 (12.5, d=0.22) (Grav=41.34m) --
+      eps=  5.6 | S=1.046x (Geom 1.042x) | dd_eq[r_bar]=0.0062 (Geom 0.0057) | dd_eq[MVD,Nd]=0.0074 (Geom 0.0068)
+      eps=  8.5 | S=1.066x (Geom 1.060x) | dd_eq[r_bar]=0.0088 (Geom 0.0081) | dd_eq[MVD,Nd]=0.0106 (Geom 0.0098)
+      eps= 13.0 | S=1.095x (Geom 1.087x) | dd_eq[r_bar]=0.0126 (Geom 0.0115) | dd_eq[MVD,Nd]=0.0152 (Geom 0.0139)
+      eps= 30.0 | S=1.198x (Geom 1.176x) | dd_eq[r_bar]=0.0251 (Geom 0.0225) | dd_eq[MVD,Nd]=0.0306 (Geom 0.0274)
+    -- CARRIBA-24 (Table2, d=0.16) (Grav=26.56m) --
+      eps= 30.0 | S=1.192x (Geom 1.167x) | dd_eq[r_bar]=0.0238 (Geom 0.0209) | dd_eq[MVD,Nd]=0.0276 (Geom 0.0241)
+      eps=100.0 | S=1.560x (Geom 1.438x) | dd_eq[r_bar]=0.0605 (Geom 0.0493) | dd_eq[MVD,Nd]=0.0716 (Geom 0.0580)
+      eps=112.6 | S=1.621x (Geom 1.481x) | dd_eq[r_bar]=0.0658 (Geom 0.0534) | dd_eq[MVD,Nd]=0.0782 (Geom 0.0630)
+      eps=150.0 | S=1.803x (Geom 1.604x) | dd_eq[r_bar]=0.0807 (Geom 0.0643) | dd_eq[MVD,Nd]=0.0968 (Geom 0.0764)
+    -- CARRIBA-24 (Narrow, d=0.12) (Grav=33.95m) --
+      eps= 30.0 | S=1.197x (Geom 1.158x) | dd_eq[r_bar]=0.0264 (Geom 0.0218) | dd_eq[MVD,Nd]=0.0296 (Geom 0.0244)
+      eps=100.0 | S=1.584x (Geom 1.411x) | dd_eq[r_bar]=0.0645 (Geom 0.0488) | dd_eq[MVD,Nd]=0.0737 (Geom 0.0554)
+      eps=150.0 | S=1.837x (Geom 1.564x) | dd_eq[r_bar]=0.0846 (Geom 0.0628) | dd_eq[MVD,Nd]=0.0979 (Geom 0.0717)
+    -- CARRIBA-24 (reff~12, d=0.16) (Grav=73.99m) --
+      eps= 30.0 | S=1.174x (Geom 1.146x) | dd_eq[r_bar]=0.0221 (Geom 0.0188) | dd_eq[MVD,Nd]=0.0256 (Geom 0.0217)
+      eps=100.0 | S=1.498x (Geom 1.373x) | dd_eq[r_bar]=0.0552 (Geom 0.0433) | dd_eq[MVD,Nd]=0.0648 (Geom 0.0506)
+      eps=150.0 | S=1.702x (Geom 1.510x) | dd_eq[r_bar]=0.0726 (Geom 0.0562) | dd_eq[MVD,Nd]=0.0863 (Geom 0.0661)
+    -- CARRIBA-22 (Table2 post, 0.22) (Grav=4.27m) --
+      eps= 20.0 | S=1.190x (Geom 1.163x) | dd_eq[r_bar]=0.0224 (Geom 0.0196) | dd_eq[MVD,Nd]=0.0275 (Geom 0.0240)
+      eps=100.0 | S=1.865x (Geom 1.634x) | dd_eq[r_bar]=0.0731 (Geom 0.0595) | dd_eq[MVD,Nd]=0.0925 (Geom 0.0746)
+    -- CARRIBA-22 (Pre-driz, d=0.22) (Grav=11.75m) --
+      eps= 20.0 | S=1.160x (Geom 1.143x) | dd_eq[r_bar]=0.0208 (Geom 0.0187) | dd_eq[MVD,Nd]=0.0255 (Geom 0.0229)
+      eps=100.0 | S=1.683x (Geom 1.548x) | dd_eq[r_bar]=0.0727 (Geom 0.0613) | dd_eq[MVD,Nd]=0.0920 (Geom 0.0769)
+    -- CAMP2Ex mid (13, d=0.12, ASSM) (Grav=14.99m) --
+      eps=  6.1 | S=1.049x (Geom 1.042x) | dd_eq[r_bar]=0.0075 (Geom 0.0065) | dd_eq[MVD,Nd]=0.0083 (Geom 0.0071)
+      eps= 23.0 | S=1.154x (Geom 1.125x) | dd_eq[r_bar]=0.0216 (Geom 0.0180) | dd_eq[MVD,Nd]=0.0242 (Geom 0.0201)
+      eps= 30.0 | S=1.194x (Geom 1.155x) | dd_eq[r_bar]=0.0264 (Geom 0.0218) | dd_eq[MVD,Nd]=0.0296 (Geom 0.0244)
+      eps=100.0 | S=1.574x (Geom 1.402x) | dd_eq[r_bar]=0.0642 (Geom 0.0485) | dd_eq[MVD,Nd]=0.0733 (Geom 0.0550)
+      eps=200.0 | S=2.072x (Geom 1.690x) | dd_eq[r_bar]=0.1017 (Geom 0.0738) | dd_eq[MVD,Nd]=0.1189 (Geom 0.0848)
+      eps=400.0 | S=3.172x (Geom 2.178x) | dd_eq[r_bar]=0.1617 (Geom 0.1086) | dd_eq[MVD,Nd]=0.1961 (Geom 0.1275)
+    -- Narrow core (12, d=0.03, ASSM) (Grav=56.42m) --
+      eps=  6.1 | S=1.079x (Geom 1.039x) | dd_eq[r_bar]=0.0206 (Geom 0.0104) | dd_eq[MVD,Nd]=0.0218 (Geom 0.0109)
+      eps= 23.0 | S=1.235x (Geom 1.113x) | dd_eq[r_bar]=0.0537 (Geom 0.0290) | dd_eq[MVD,Nd]=0.0578 (Geom 0.0309)
+      eps= 30.0 | S=1.290x (Geom 1.140x) | dd_eq[r_bar]=0.0631 (Geom 0.0349) | dd_eq[MVD,Nd]=0.0680 (Geom 0.0373)
+      eps=100.0 | S=1.776x (Geom 1.353x) | dd_eq[r_bar]=0.1174 (Geom 0.0726) | dd_eq[MVD,Nd]=0.1275 (Geom 0.0783)
+      eps=200.0 | S=2.319x (Geom 1.598x) | dd_eq[r_bar]=0.1544 (Geom 0.1015) | dd_eq[MVD,Nd]=0.1701 (Geom 0.1099)
+      eps=400.0 | S=3.551x (Geom 2.005x) | dd_eq[r_bar]=0.2129 (Geom 0.1345) | dd_eq[MVD,Nd]=0.2425 (Geom 0.1469)
+    -- Cloud-base (10, d=0.05, ASSM) (Grav=87.48m) --
+      eps=  6.1 | S=1.061x (Geom 1.035x) | dd_eq[r_bar]=0.0167 (Geom 0.0099) | dd_eq[MVD,Nd]=0.0182 (Geom 0.0107)
+      eps= 23.0 | S=1.192x (Geom 1.102x) | dd_eq[r_bar]=0.0454 (Geom 0.0267) | dd_eq[MVD,Nd]=0.0501 (Geom 0.0293)
+      eps= 30.0 | S=1.241x (Geom 1.126x) | dd_eq[r_bar]=0.0541 (Geom 0.0320) | dd_eq[MVD,Nd]=0.0597 (Geom 0.0353)
+      eps=100.0 | S=1.689x (Geom 1.323x) | dd_eq[r_bar]=0.1077 (Geom 0.0668) | dd_eq[MVD,Nd]=0.1193 (Geom 0.0738)
+      eps=200.0 | S=2.165x (Geom 1.552x) | dd_eq[r_bar]=0.1422 (Geom 0.0946) | dd_eq[MVD,Nd]=0.1585 (Geom 0.1048)
+      eps=400.0 | S=3.212x (Geom 1.938x) | dd_eq[r_bar]=0.1947 (Geom 0.1273) | dd_eq[MVD,Nd]=0.2228 (Geom 0.1414)
+
   POST TO10 LWC/Re_lambda checks: LWC=0.45 -> Grav=212.3m, e=3.6 speedup=1.0276x vs LWC=0.36 (1.0276x); Table-2 TKE Re_lam=3840 -> 1.0216x
-  PASS: All source-audited cloud benchmarks, CARRIBA consistency, tail-truncation & PA invariance (<3%) verified.
+  PASS: All benchmarks, broadening comparators, exact break-even dd_eq & PA invariance (<3%) verified.
 
 [CHECK 9] Conditional Dominance Thresholds, Intermittency, GCCN Lag & 1-to-1 MC
   POST TO10 (8.5, d=0.14, 0.36)     : e1.5(Full/Cap/Geom)= 95.8/118.9/179.4 | e>Br+0.05(Full/Geom)= 71.2/126.0 | e>PE=295.6 cm^2/s^3
@@ -182,5 +257,5 @@ PC-001171 VERIFICATION SUITE (Revision 1)
   1-to-1 MC Cong-CAMP2Ex (e=200 core)   : t_10%=1091->488s (2.24x), t_40=634->274s (2.32x)
 
 ==============================================================================
-ALL PC-001171 VERIFICATION CHECKS PASSED in 160.31 s!
+ALL PC-001171 VERIFICATION CHECKS PASSED in 89.90 s!
 ==============================================================================

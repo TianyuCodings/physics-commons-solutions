@@ -1,5 +1,5 @@
 ================================================================================
-PC-001164 VERIFICATION SUITE (REVISED)
+PC-001164 VERIFICATION SUITE (REVISION ROUND 2)
 ================================================================================
 
 [Theorems 1 & 3] Model Illustrations Across Physiologically Plausible m in [0.72, 0.995]
@@ -63,21 +63,26 @@ PC-001164 VERIFICATION SUITE (REVISED)
   Finite-K KC sweep (n=5, h0=1e-3, all < 1): K=5:0.998549, K=10:0.998460, K=20:0.998415, K=50:0.998389
   Trichotomy verified to 1e-11: Exponential m*(h0)=1.0; Hyperbolic m*(h0)=1+h0/Fmax.
 
-[Theorem 4] Fixed-Window Readout: Discrete-Synchronous Artifact Audit & Continuous-Time Restatement
+[Theorem 4] Fixed-Window Readout: Discrete Audit, Small-T Theorem & Non-Monotonic m*(h0, T)
   Closed-form chi_T(m) (discrete & continuous-time) and dchi_T/dm|_{m=1} verified to <1e-10.
   [Audit of withdrawn discrete-synchronous claims]
-    Counterexample 1 (sync n=2, h0=1.019e-03): T=10:1.00133(SUPER), T=11:0.99939(SUB), T=12:1.00076(SUPER), T=13:0.99949(SUB)
-    Counterexample 2 (sync n=5 flash, h0=1e-4): (20/100) m*=1.01298 (SUPER) vs (21/101) m*=0.98960 (SUB)
-    Counterexample 3 (pure sync n=5, m=0.98, h0=1e-4): T=50:23.130dB(Fm=0.20000), T=51:25.125dB(Fm=0.21545), T=55:23.264dB(Fm=0.20000)
-  [Restated Continuous-Time Asynchronous KC: unrestricted T > 0]
-    CT n=2 (h0=1.019e-3) consecutive T=10..16 tau_a: 10:1.00050, 11:1.00035, 12:1.00022, 13:1.00011, 14:1.00002, 15:0.99994, 16:0.99987
-    CT n=2, tau_a=4ms, h0=1.019e-3 (r0=5Hz @ m=0.98): T_cross = 14.220 tau_a (56.88 ms)
-    CT n=2, tau_a=4ms, h0=6.219e-3 (r0=5Hz @ m=0.72): T_cross = 8.884 tau_a (35.54 ms)
-    CT n=5, tau_a=1ms, h0=1.000e-3: T_cross = 108.956 tau_a (108.96 ms)
-    CT n=5, tau_a=1ms, h0=5.151e-4 (r0=5Hz @ m=0.92): T_cross = 110.758 tau_a (110.76 ms)
-    CT n=5, tau_a=1ms, h0=1.000e-4: T_cross = 111.906 tau_a (111.91 ms)
-    CT n=5 (tau_a=1ms, h0=1e-3) step m*(T): T=10ms:1.03028, T=50ms:1.00219, T=51ms:1.00211, T=55ms:1.00180, T=100ms:1.00016, T=150ms:0.99953, T=300ms:0.99894
-    CT n=5 brief flash (h0=1e-4): (20/100ms) m*=0.99984 (SUB, D*=25.734dB); (21/101ms) m*=0.99980 (SUB, D*=25.699dB) [withdrawing sync 1.01298 shift]
+    Sync n=2 (h0=1.019e-03): T=10:1.00133(SUPER), T=11:0.99939(SUB), T=12:1.00076(SUPER), T=13:0.99949(SUB)
+    Sync n=5 flash (h0=1e-4): (20/100) m*=1.01298 (SUPER) vs (21/101) m*=0.98960 (SUB)
+    Pure sync n=5 (m=0.98, h0=1e-4): T=50:23.130dB(Fm=0.20000), T=51:25.125dB(Fm=0.21545), T=55:23.264dB(Fm=0.20000)
+  [Exact Small-T Asymptotic Theorem (T/tau_a -> 0+) & Round-2 Non-Monotonicity Audit]
+    Small-T limit (h0=1e-3): Delta_0=13.39538 dB, kappa=0.55826; m*(0+)=0.999337 < 1 (n=2, exact dGamma/dm|_1 < 0) vs m*(0+)=1.074584 > 1 (n=5)
+    Round-2 Counterexample (n=2, h0=1e-3): T/tau_a=0.1:0.99988, T/tau_a=0.5:1.00142, T/tau_a=2:1.00316, T/tau_a=5:1.00190, T/tau_a=10:1.00050, T/tau_a=14:1.00002, T/tau_a=15:0.99994 | TWO crossings: T_c1=0.12502, T_c2=14.2644 tau_a
+    n=2 crossing-annihilation threshold: h0_crit=0.03200 (at T/tau_a=2.181); at h0=0.05: m*=0.97149 (T=0.1), 0.99330 (T=2), 0.98217 (T=50) — all < 1 (0 crossings)
+    Round-2 Counterexample (n=5, h0=1e-3 short T): T/tau_a=0.1:1.07443, T/tau_a=1:1.07366, T/tau_a=2.5:1.07702, T/tau_a=3:1.07701, T/tau_a=5:1.06343 (rises between T/tau_a=1 and 3 before post-refractory decline)
+  [Tested Post-Refractory Monotonic Ranges & Downward Crossings T_cross (T/tau_a >= 5)]
+    CT n=2 (h0=1.019e-3) tested T=10..16 tau_a: 10:1.00050, 11:1.00035, 12:1.00022, 13:1.00011, 14:1.00002, 15:0.99994, 16:0.99987
+    CT n=2, tau_a=4ms, h0=1.019e-3 (r0=5Hz @ m=0.98): T_cross1 = 0.12636 tau_a (0.505 ms, up), T_cross2 = 14.220 tau_a (56.88 ms, down)
+    CT n=2, tau_a=4ms, h0=6.219e-3 (r0=5Hz @ m=0.72): T_cross1 = 0.37326 tau_a (1.493 ms, up), T_cross2 = 8.884 tau_a (35.54 ms, down)
+    CT n=5, tau_a=1ms, h0=1.000e-3: T_cross = 108.954 tau_a (108.95 ms, down)
+    CT n=5, tau_a=1ms, h0=5.151e-4 (r0=5Hz @ m=0.92): T_cross = 110.759 tau_a (110.76 ms, down)
+    CT n=5, tau_a=1ms, h0=1.000e-4: T_cross = 111.906 tau_a (111.91 ms, down)
+    CT n=5 (tau_a=1ms, h0=1e-3) tested T>=10ms: T=10ms:1.03028, T=50ms:1.00219, T=51ms:1.00211, T=55ms:1.00180, T=100ms:1.00016, T=150ms:0.99953, T=300ms:0.99894
+    CT n=5 brief flash (h0=1e-4): (20/100ms) m*=0.99984 (SUB, D*=25.734dB); (21/101ms) m*=0.99980 (SUB, D*=25.699dB)
 
 [Theorem 5] Subsampled MR Confound & Annihilation Filter (m_true=0.72, lam_c=0.985)
   D_k annihilation identity verified (incl. lam_c=m & two-mode colored input) to 1e-10.
@@ -88,19 +93,33 @@ PC-001164 VERIFICATION SUITE (REVISED)
     alpha=0.25 | r1=0.7279 (ana 0.7295), r10=0.5593 (ana 0.5619) | naive MR=0.9847 | lam_c=0.9850 | f_ext=0.794 (true 0.799, ratio=3.86)
   m-estimation error sensitivity (lags 5..35): dm=-0.02: lam_c=0.98494, f_ext=0.7998 | dm=+0.02: lam_c=0.98507, f_ext=0.7967
 
-[Theorem 6] MILRO Impulse-Response Damping Regimes & CT Window-Duration Inversion
+[Theorem 6] Pure-Refractory Negative Feedback Audit, Post-Refractory Bound, MILRO & Window Scaling
+  [Round-2 Request-1 Audit: Pure Continuous-Time KC (n=5, k=1) Impulse Response G_AA(t)=(e^{J t})_11]
+    Exact strict-positivity boundary (n=5, k=1, e_r - a_r >= 2*sqrt(p0)):
+      m=0.72:F0<=0.00063(h0<=1.79e-04) | m=0.85:F0<=0.00573(h0<=1.01e-03) | m=0.92:F0<=0.00956(h0<=1.19e-03) | m=0.98:F0<=0.01311(h0<=1.08e-03) | m=1.00:F0<=0.01432(h0<=9.87e-04)
+    Reviewer pt 1 (m=0.92, h0=0.02)     | UNDERDAMPED | t0= 5.776, tmin= 8.200, min G_AA=-3.06839e-02 | G(30)=+2.41e-06, G(45)=+5.23e-08
+    Reviewer pt 2 (m=0.98, h0=0.05)     | UNDERDAMPED | t0= 3.790, tmin= 5.738, min G_AA=-5.10725e-02 | G(30)=-1.26e-06, G(45)=-2.54e-09
+    Reviewer pt 3 (m=0.72, h0=1.52e-3)  | UNDERDAMPED | t0=25.500, tmin=28.593, min G_AA=-2.45230e-05 | G(30)=-2.26e-05, G(45)=-6.04e-07
+    Table B exact (m=0.72, F0=0.005)    | UNDERDAMPED | t0=25.555, tmin=28.649, min G_AA=-2.40820e-05 | G(30)=-2.23e-05, G(45)=-6.04e-07
+    Table B exact (m=0.85, F0=0.005)    | STRICT_POS  | (e_r-a_r)-2sqrt(p0)=+0.01412 >= 0, G_AA(t) > 0 for all t >= 0
+    Table B exact (m=0.92, F0=0.005)    | STRICT_POS  | (e_r-a_r)-2sqrt(p0)=+0.08237 >= 0, G_AA(t) > 0 for all t >= 0
+    Table B exact (m=0.98, F0=0.005)    | STRICT_POS  | (e_r-a_r)-2sqrt(p0)=+0.14087 >= 0, G_AA(t) > 0 for all t >= 0
+    Low drive     (m=0.72, h0=1e-4)     | STRICT_POS  | (e_r-a_r)-2sqrt(p0)=+0.01398 >= 0, G_AA(t) > 0 for all t >= 0
+    Low drive     (m=0.98, h0=1e-4)     | STRICT_POS  | (e_r-a_r)-2sqrt(p0)=+0.18594 >= 0, G_AA(t) > 0 for all t >= 0
+    Universal pure-KC neg-excursion bound max(0,-G_AA(t)) < (1+t/tau_a)*exp(-t/(2*tau_R)): k=1 max ratio=0.0561 (756 pts) | low-n Erlang k=2:0.0592(Re*tauR<=-0.744), k=3:0.0652(Re*tauR<=-0.784), k=5:0.0719(Re*tauR<=-0.607) | n=5 (k<=50) Re*tauR<=-0.7877
+    Erlang k>=2 breakdown outside low-n domain: k=2,n=50,m=1.2:Re*tauR=-0.4637 | k=3,n=50,m=1.2:Re*tauR=-0.3192 | k=5,n=20,m=1.5:Re*tauR=-0.3215 | k=10,n=50,m=1.2:Re*tauR=+0.0743 | k=50,n=50,m=1.0:Re*tauR=-0.3622 (k=5,n=20,m=1.5 ratio=713.0x at <=80*tau_R)
   2x2 MILRO Overdamped        : unique t0=20.7492, G(t0)=+1.03e-14, min(t>t0)=-0.01331, max(t>t0)=-1.86e-05 < 0 (permanent)
   2x2 MILRO Critically damped : unique t0=10.0000, G(t0)=+2.22e-16, min(t>t0)=-0.11086, max(t>t0)=-6.37e-23 < 0 (permanent)
   2x2 MILRO Underdamped       : omega=0.116082, pi/omega=27.0636, zeros=[7.6234, 34.687, 61.7506, 88.8142]
                                 alternating half-cycle values: (7.62,34.69): -1.4016e-01, (34.69,61.75): +8.1753e-03, (61.75,88.81): -4.7685e-04, (88.81,115.88): +2.7813e-05
   2x2 Facilitation (bd<0)     : min G_FF(t)=+1.0996e-03 > 0 (no zero crossing)
   CT 3x3 MILRO Jacobian (n=5, m0=1.2, gamma=20, h0=1e-4; F0=0.00840, meff=1.0274, chi_ss=4.986773):
-    tau_x=  50ms (UNDERDAMPED) | zeros(ms)=[22.8, 76.52, 130.24, 183.96] | min=-0.19610@39.5ms
-    tau_x= 100ms (UNDERDAMPED) | zeros(ms)=[28.57, 113.85, 199.14, 284.42] | min=-0.16571@51.0ms
-    tau_x= 200ms (UNDERDAMPED) | zeros(ms)=[35.6, 217.43, 399.26, 581.08] | min=-0.12391@65.5ms
-    tau_x= 500ms (OVERDAMPED ) | zeros(ms)=[46.76] | min=-0.07228@87.5ms
-    tau_x=1000ms (OVERDAMPED ) | zeros(ms)=[56.42] | min=-0.04377@107.0ms
-  CT asynchronous window-duration curve Delta(T) (n=5, h0=1e-4, unrestricted T):
+    tau_x=  50ms (UNDERDAMPED) | zeros=[22.8, 76.52, 130.24, 183.96] | norm_min=-0.20470 (inp=-0.19610)@39.5ms | pure-KC UB=5.60e-02 (3.7x)
+    tau_x= 100ms (UNDERDAMPED) | zeros=[28.57, 113.85, 199.14, 284.42] | norm_min=-0.17298 (inp=-0.16571)@51.0ms | pure-KC UB=1.06e-02 (16.3x)
+    tau_x= 200ms (UNDERDAMPED) | zeros=[35.6, 217.43, 399.26, 581.08] | norm_min=-0.12935 (inp=-0.12391)@65.5ms | pure-KC UB=1.21e-03 (107.1x)
+    tau_x= 500ms (OVERDAMPED ) | zeros=[46.76] | norm_min=-0.07545 (inp=-0.07228)@87.5ms | pure-KC UB=4.11e-05 (1837.3x)
+    tau_x=1000ms (OVERDAMPED ) | zeros=[56.42] | norm_min=-0.04569 (inp=-0.04377)@107.0ms | pure-KC UB=1.94e-06 (23514.0x)
+  CT asynchronous window-duration curve Delta(T) (n=5, h0=1e-4, tested subcritical/near-critical range):
     T=   5ms | Pure(0.72):17.811 | Pure(0.92):18.730 | Pure(0.98):18.987 | Erlang3(0.98):19.143 | MILRO:19.037 dB
     T=  10ms | Pure(0.72):19.314 | Pure(0.92):20.905 | Pure(0.98):21.380 | Erlang3(0.98):21.488 | MILRO:21.391 dB
     T=  20ms | Pure(0.72):20.039 | Pure(0.92):22.201 | Pure(0.98):22.908 | Erlang3(0.98):22.925 | MILRO:22.685 dB
@@ -113,6 +132,8 @@ PC-001164 VERIFICATION SUITE (REVISED)
     T= 500ms | Pure(0.72):20.693 | Pure(0.92):23.540 | Pure(0.98):24.611 | Erlang3(0.98):24.613 | MILRO:20.408 dB
     T=1000ms | Pure(0.72):20.706 | Pure(0.92):23.570 | Pure(0.98):24.650 | Erlang3(0.98):24.651 | MILRO:20.050 dB
     T=2000ms | Pure(0.72):20.713 | Pure(0.92):23.585 | Pure(0.98):24.670 | Erlang3(0.98):24.671 | MILRO:19.869 dB
+  [Round-2 Counterexample: Pure CT KC non-monotonic Delta(T) at large n=20, supercritical m=1.2, h0=1e-4 (tau_R=18 tau_a)]
+    T=10:21.3049dB, T=20:23.4670dB, T=25:23.6201dB, T=30:23.5896dB, T=40:23.4787dB, T=50:23.4601dB, T=100:23.4905dB, T=200:23.4920dB, T=2000:23.4853dB (drop 30->50: -0.1295 dB)
 
 [Stochastic Validation] Direct Finite-N Asynchronous Networks (N=20000, K=10, n=5, dt=0.5ms)
   [S1 Async Fixed-F0] m=0.72 (h0=2.54e-03) | F0=0.00804 | Delta=20.38 dB
@@ -124,8 +145,9 @@ PC-001164 VERIFICATION SUITE (REVISED)
                               m=0.98 (F0=0.00539): 24.15 dB -> m=1.00 (F0=0.01230): 23.21 dB (-0.94 dB)
   [S3 Async Window Scaling] Pure KC (m=0.98): T=50ms:24.42dB, T=51ms:24.45dB, T=55ms:24.51dB, T=400ms:25.07dB
                             Async MILRO:      T=50ms:23.22dB, T=55ms:23.16dB, T=400ms:21.20dB (change 50->400ms=-2.03 dB)
-  [S4 Async MILRO Impulse] Full N: peak=0.950, mean(45..100ms)=-0.0382 | Sub 5%: peak=0.954, mean(45..100ms)=-0.0406
+  [S4 Async MILRO Impulse] Full N: peak=0.950, mean(45..100ms)=-0.0382 (norm -0.0402, 12.8x pure-KC UB=3.1368e-03)
+                           Sub 5%: peak=0.954, mean(45..100ms)=-0.0406 (norm -0.0425, 13.6x pure-KC UB)
 
 ================================================================================
-ALL ASSERTIONS PASSED (exit 0). Total runtime: 149.87 s
+ALL ASSERTIONS PASSED (exit 0). Total runtime: 113.57 s
 ================================================================================

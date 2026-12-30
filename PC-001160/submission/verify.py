@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
 """
-Verification script for PC-001160:
+Verification script for PC-001160 (Revision Round 2):
 "Can cryptochrome spin dynamics explain weak radiofrequency disruption of the avian compass?"
 
 Reproduces every quantitative number, theorem verification, full 27-nucleus DFT
 spectral-span calculation, band-limited vs. white-noise counterexample, behaviorally
-derived Total Variation / photon-budget analysis, and assertion in SOLUTION.md and
-CHANGES.md using only the Python standard library, NumPy, and SciPy (zero network calls).
+derived Total Variation / photon-budget analysis across both lossless experiment-matched
+laboratory illumination (2.1-2.5 mW/m^2, 1 s / 1 min / 1 h) and first-principles
+Beer-Lambert retinal CRY4a absorption & photocycle budgets, relaxation-constrained
+Corollaries 1b/3a, realistic dipolar cryptochrome models, and magnetite-hybrid limits
+in SOLUTION.md and CHANGES.md using only the Python standard library, NumPy, and SciPy
+(zero network calls).
 """
 import time
 import numpy as np
@@ -24,6 +28,9 @@ GAMMA_E_HZ_PER_T = GAMMA_E / (2.0 * np.pi) # 28.024951424e9 Hz T^-1
 GAMMA_E_MHZ_PER_UT = GAMMA_E_HZ_PER_T * 1e-12
 MU0 = 4.0 * np.pi * 1e-7                   # N A^-2
 HBAR = 1.054571817e-34                     # J s
+H_PLANCK = 6.62607015e-34                  # J s
+C_LIGHT = 2.99792458e8                     # m s^-1
+N_AVOGADRO = 6.02214076e23                 # mol^-1
 KB = 1.380649e-23                          # J K^-1
 
 # ---------------------------------------------------------------------------
@@ -385,10 +392,51 @@ def solve_tau_min_all_orders_band(dphi_req, b0_pT, df_MHz):
     return hi
 
 
+def cor3a_all_orders_band_bound(k, gamma_dep, b0_pT, df_MHz):
+    """All-orders relaxation-constrained M=2 band-limited bound (Corollaries 1b & 3a + Eq. 8 quartic rem)."""
+    S0 = (b0_pT * 1e-12) ** 2
+    df = df_MHz * 1e6
+    Brms = np.sqrt(S0 * df)
+    k_eff = k + gamma_dep
+    b1b = 3.0 * k * ((GAMMA_E * Brms) ** 2) / (k_eff ** 3)
+    b3a = (1.5 / np.sqrt(2.0)) * (GAMMA_E ** 2) * S0 * k / (k_eff ** 2.5) * np.sqrt(df)
+    rem4 = 36.0 * k * ((GAMMA_E * Brms) ** 4) / (k_eff ** 5)
+    return min(b1b, b3a + rem4), b3a, rem4, b1b
+
+
+def planck_spectral_radiance_lam(lam_m, T_K):
+    """Blackbody spectral radiance B_lambda(T) in W m^-3 sr^-1."""
+    return (2.0 * H_PLANCK * (C_LIGHT ** 2) / (lam_m ** 5)) / (
+        np.exp(H_PLANCK * C_LIGHT / (lam_m * KB * T_K)) - 1.0
+    )
+
+
+def incandescent_blue_photon_rate_per_eye(E_vis_mWm2, T_K=2500.0, pupil_diam_m=4.0e-3,
+                                          T_om=0.85, mono_450=False):
+    """
+    Whole-retina 350-500 nm photon rate (photons/s, one eye) under diffuse irradiance E_vis_mWm2.
+    For incandescent light, E_vis_mWm2 is conservatively normalized to visible 400-700 nm power
+    (if a radiometer included NIR >700 nm, blue flux would be even lower).
+    """
+    S_pupil = np.pi * ((0.5 * pupil_diam_m) ** 2)
+    if mono_450:
+        E_ph = H_PLANCK * C_LIGHT / 450e-9
+        return (E_vis_mWm2 * 1e-3 / E_ph) * S_pupil * T_om, 1.0
+    lams_vis = np.linspace(400e-9, 700e-9, 3001)
+    lams_blue = np.linspace(350e-9, 500e-9, 1501)
+    B_vis = planck_spectral_radiance_lam(lams_vis, T_K)
+    B_blue = planck_spectral_radiance_lam(lams_blue, T_K)
+    P_vis = float(np.trapezoid(B_vis, lams_vis))
+    P_blue = float(np.trapezoid(B_blue, lams_blue))
+    N_blue_ph = float(np.trapezoid(B_blue / (H_PLANCK * C_LIGHT / lams_blue), lams_blue))
+    F_ret_blue = (E_vis_mWm2 * 1e-3) * (N_blue_ph / P_vis) * S_pupil * T_om
+    return F_ret_blue, P_blue / P_vis
+
+
 def main():
     t0 = time.time()
     print("=" * 84)
-    print("PC-001160 VERIFICATION SUITE (REVISED)")
+    print("PC-001160 VERIFICATION SUITE (REVISION ROUND 2)")
     print("=" * 84)
     print(f"gamma_e / (2*pi) = {GAMMA_E_HZ_PER_T/1e9:.6f} GHz/T ({GAMMA_E_HZ_PER_T/1e9:.6f} MHz/mT = {GAMMA_E_HZ_PER_T/1e9:.6f} Hz/nT)")
     f_larmor_50 = GAMMA_E_HZ_PER_T * 50e-6
@@ -562,6 +610,14 @@ def main():
             spsolve(-L_loc - 1j * w_larmor_50 * speye(d1 * d1, format='csc', dtype=complex), G1_sp @ vbr_l)
         )))
         dPhi_loc_15 = abs(0.5 * (15e-9) ** 2 * R_l)
+        if g_r in [1e6, 1e7]:
+            R_l_band = [float(np.real(np.vdot(
+                G1_sp.conj().T @ vES_l,
+                spsolve(-L_loc - 1j * 2.0 * np.pi * ff * speye(d1 * d1, format='csc', dtype=complex), G1_sp @ vbr_l)
+            ))) for ff in f_band_grid]
+            dPhi_loc_eng = abs(S0_eng * float(np.trapezoid(R_l_band, f_band_grid)))
+        else:
+            dPhi_loc_eng = None
 
         k_eff = k_rel_base + g_r
         bnd_15 = min(2.0 * (GAMMA_E * (15e-9 / np.sqrt(2.0)) / k_rel_base) ** 2,
@@ -570,14 +626,37 @@ def main():
                          (1.5 / np.sqrt(2.0)) * (GAMMA_E ** 2) * S0_eng * k_rel_base / (k_eff ** 2.5) * np.sqrt(4.95e6))
         assert dPhi_dep_15 <= bnd_15 and dPhi_loc_15 <= bnd_15
         if dPhi_dep_eng is not None:
-            assert dPhi_dep_eng <= bnd_3a_dep
-            extra = f" | Engels band [dep={dPhi_dep_eng:.2e}, Cor3a={bnd_3a_dep:.2e}]"
+            assert dPhi_loc_eng <= dPhi_dep_eng <= bnd_3a_dep
+            extra = f" | Engels band [dep={dPhi_dep_eng:.2e}, loc={dPhi_loc_eng:.2e}, Cor3a={bnd_3a_dep:.2e}]"
         else:
             extra = f" | Engels Cor3a={bnd_3a_dep:.2e}"
         print(f"    gamma={g_r:7.1e}: 15nT [dep={dPhi_dep_15:.2e}, loc={dPhi_loc_15:.2e}, Cor1b={bnd_15:.2e}]{extra}")
 
-    # Extremal M=2 sharpness check at tau = 1 us and tau = 10 us
+    # Scope check for Corollaries 1b/3a: pure singlet-triplet dephasing (without T1 electron depolarization)
+    # leaves triplet T0 <-> T+/- transitions undamped and can exceed Corollary 1b (while still obeying Thm 1).
+    PT_4 = np.eye(4, dtype=complex) - PS_4
     Stm = [S1_2[a] + S2_2[a] for a in range(3)]
+    H_ext_st = (20.0 * k_rel_base) * Stm[2] + (50.0 * k_rel_base) * (S1_2[2] - S2_2[2])
+    L_st_only = build_liouvillian_sparse(H_ext_st, k_rel_base * np.eye(4), PS=PS_4, PT=PT_4, jones_hore_rate=2.0 * 1e6)
+    Isp4 = speye(4, format='csc', dtype=complex)
+    A4_sp = csc_matrix(Stm[0])
+    G4_sp = -1j * GAMMA_E * (spkron(Isp4, A4_sp, format='csc') - spkron(A4_sp.T, Isp4, format='csc'))
+    vES_st = spsolve(-L_st_only.conj().T, (k_rel_base * PS_4).flatten('F'))
+    vbr_st = spsolve(-L_st_only, PS_4.flatten('F'))
+    R_st_max = max(
+        abs(float(np.real(np.vdot(
+            G4_sp.conj().T @ vES_st,
+            spsolve(-L_st_only - 1j * w_s * speye(16, format='csc', dtype=complex), G4_sp @ vbr_st)
+        )))) for w_s in [20.0 * k_rel_base, 30.0 * k_rel_base, 50.0 * k_rel_base, 70.0 * k_rel_base]
+    )
+    dPhi_st_15 = 0.5 * (15e-9) ** 2 * R_st_max
+    cor1b_1e6 = 3.0 * k_rel_base * (GAMMA_E * (15e-9 / np.sqrt(2.0))) ** 2 / ((k_rel_base + 1e6) ** 3)
+    thm1_1e5 = 2.0 * (GAMMA_E * (15e-9 / np.sqrt(2.0)) / k_rel_base) ** 2
+    assert cor1b_1e6 < dPhi_st_15 < thm1_1e5
+    print(f"  Relaxation-model scope check (extremal M=2, k=1e5, pure S-T dephasing gamma_ST=1e6): "
+          f"|dPhi(15nT)|={dPhi_st_15:.3e} = {dPhi_st_15/cor1b_1e6:.2f}x Cor1b (still <= Thm1={thm1_1e5:.3e})")
+
+    # Extremal M=2 sharpness check at tau = 1 us and tau = 10 us
     for k_sh in [1e6, 1e5]:
         H_ext = (20.0 * k_sh) * Stm[2] + (50.0 * k_sh) * (S1_2[2] - S2_2[2])
         W_ex, C_ex, _, _, _, _ = exact_eigenbasis_kernel(H_ext, PS_4, PS_4, Stm[0], k_sh)
@@ -689,9 +768,16 @@ def main():
         X_ce = 1j * GAMMA_E * (A_b @ ES_ce - ES_ce @ A_b)
         Y_ce = -1j * GAMMA_E * (A_b @ bar_rho_ce - bar_rho_ce @ A_b)
         C_ce = X_ce.T * Y_ce
+        # Exact closed-form matrix-element & integral identity check:
+        # C_02 = C_20 = -(1/4) g^2/k (absorptive at +/-Omega); C_12 = +(i/4) g^2/k, C_21 = -(i/4) g^2/k (dispersive).
+        g2_k = (GAMMA_E ** 2) / k
+        assert abs(C_ce[0, 2] + 0.25 * g2_k) / g2_k < 1e-12 and abs(C_ce[2, 0] + 0.25 * g2_k) / g2_k < 1e-12
+        assert abs(C_ce[1, 2] - 0.25j * g2_k) / g2_k < 1e-12 and abs(C_ce[2, 1] + 0.25j * g2_k) / g2_k < 1e-12
         white_ce = 0.25 * float(np.real(np.sum(C_ce)))
         f2_ce = np.sqrt(1.0 + Om_ratio ** 2) * k / (2.0 * np.pi)
         band_ce = band_integral_R(W_ce, C_ce, k, 0.0, f2_ce)
+        band_ce_exact = -(1.0 / 16.0 + np.arcsinh(Om_ratio) / (8.0 * np.pi)) * g2_k
+        assert abs(band_ce - band_ce_exact) / abs(band_ce_exact) < 1e-10
         nX_ce, nY_ce = float(norm(X_ce, 'fro')), float(norm(Y_ce, 'fro'))
         thm3b_ce = np.sqrt(1.0 / 16.0 + (np.arcsinh(Om_ratio) ** 2) / (4.0 * np.pi ** 2)) * nX_ce * nY_ce
         thm3a_ce = (1.0 / np.sqrt(2.0)) * (GAMMA_E ** 2) / k * np.sqrt(f2_ce / k)
@@ -935,19 +1021,24 @@ def main():
     H0_h4_z, PS_h4_z, PT_h4_z, _, _, St_h4_z, _, _ = build_system(specs_h4, B0_T=0.0, theta=0.0, D_mT=-0.4)
     for kv in [1e6, 1e5]:
         _, _, PhiT_z, _, _, _ = exact_eigenbasis_kernel(H0_h4_z, PT_h4_z, PS_h4_z, St_h4_z[0], kv)
-        phis_h4, rf100_h4, rf15_h4 = [], [], []
+        phis_h4, rf100_h4, rf15_h4, phis_raw_h4, rf15_raw_h4 = [], [], [], [], []
         for th in np.linspace(0.0, np.pi / 2, 19):
             H0_h4, PS_h4, PT_h4, _, _, St_h4, _, _ = build_system(specs_h4, B0_T=50e-6, theta=th, D_mT=-0.4)
             W_h4, C_h4, Phi0_h4, _, _, _ = exact_eigenbasis_kernel(H0_h4, PT_h4, PS_h4, St_h4[0], kv)
             R_905 = point_R(W_h4, C_h4, kv, 9.05e6)
+            phis_raw_h4.append(Phi0_h4)
+            rf15_raw_h4.append(0.5 * (15e-9 ** 2) * R_905)
             phis_h4.append(100.0 * (Phi0_h4 - PhiT_z) / PhiT_z)
             rf100_h4.append(100.0 * 0.5 * (100e-9 ** 2) * R_905 / PhiT_z)
             rf15_h4.append(100.0 * 0.5 * (15e-9 ** 2) * R_905 / PhiT_z)
         st_span = max(phis_h4) - min(phis_h4)
+        st_raw = max(phis_raw_h4) - min(phis_raw_h4)
         r100 = max(abs(x) for x in rf100_h4)
         r15 = max(abs(x) for x in rf15_h4)
-        print(f"  Hore 2026 Fig.4 (tau={1e6/kv:2.0f} us): static={st_span:.3f}%, RF(100nT,9.05MHz)={r100:.5f}% ({st_span/r100:.0f}x smaller), "
-              f"RF(15nT)={r15:.6f}% ({st_span/r15:.0f}x smaller)")
+        r15_raw = max(abs(x) for x in rf15_raw_h4)
+        print(f"  Hore 2026 Fig.4 (tau={1e6/kv:2.0f} us, PhiT(0)={PhiT_z:.4f}): static={st_span:.3f}% (raw={st_raw:.4f}), "
+              f"RF(100nT,9.05MHz)={r100:.5f}% ({st_span/r100:.0f}x smaller), "
+              f"RF(15nT)={r15:.6f}% (raw={r15_raw:.2e}, {st_span/r15:.0f}x smaller)")
 
     # 6b. Published [FAD(N5,N10)-Z] and [FAD(N5,N10)-TrpH(N1)] at tau = 1 us and tau = 10 us
     thetas = np.array([0.0, np.pi / 6, np.pi / 4, np.pi / 3, np.radians(85.0), np.radians(89.0), np.pi / 2])
@@ -1059,107 +1150,267 @@ def main():
     # Primary behaviorally grounded TV target: eps = 0.20 (distribution-free bound for r0=0.40 -> uniform)
     # Also cross-check conservative finite-sample eps = 0.14 (Leberecht 2022 NMF observed r0 - r_RF)
     eps_beh = 0.20
+    eps_cons = 0.14
     p_var = 0.30 * 0.70  # 0.21 (consistent with proved Phi_S^(0) >= 1/4 floor)
-    N_star_1s = 2.0e8 / 60.0  # ~3.33e6 photons/s (Hiscock et al. 2019; Hore 2026 PNAS)
-    N_star_1m = 2.0e8         # ~2.00e8 photons/min (moonless starlight, one eye double cones)
-    lab_vs_star = 2.5 / (3e-4 / 683.0 * 1e3)  # Kobylkov 2019 (2.5 mW/m^2) vs 3e-4 lux (~4.39e-4 mW/m^2)
-    print(f"  Photon budgets (one-eye double cones): starlight = {N_star_1s:.2e}/s ({N_star_1m:.2e}/min); "
-          f"Kobylkov 2019 indoor lab (2.5 mW/m^2) ~ {lab_vs_star:.0f}x starlight (~{N_star_1s*lab_vs_star:.2e}/s incident)")
 
-    # Clean experimental table: ONLY Theorem 1 (monochromatic) and Theorem 3a/3b + Eq. 7 (band-limited)!
-    # ZERO Theorem 2 white-noise bounds applied to band-limited experiments!
+    # -------------------------------------------------------------------------
+    # 7a. Experiment-Matched Photoreception Budgets: Lossless vs Beer-Lambert CRY4a
+    # -------------------------------------------------------------------------
+    N_star_1s = 2.0e8 / 60.0        # 3.333e6 photons/s (one-eye double cones, Hiscock 2019 / Ren 2021 / Hore 2026 PNAS)
+    N_star_1m = 2.0e8               # 2.00e8 photons/min
+    E_star_mWm2 = (3e-4 / 683.0) * 1e3  # 4.392e-4 mW/m^2 (3e-4 lux @ 555 nm photopic equivalence)
+    scale_2p1 = 2.1 / E_star_mWm2   # 4781.0x (Engels 2014: 2.1 mW/m^2 incandescent, 1 h)
+    scale_2p5 = 2.5 / E_star_mWm2   # 5691.7x (Schwarze 2016, Kobylkov 2019, Leberecht 2022/2023: 2.5 mW/m^2, 1 h)
+    R_ll_2p1_1e = N_star_1s * scale_2p1  # 1.594e10 ph/s (1 eye lossless)
+    R_ll_2p5_1e = N_star_1s * scale_2p5  # 1.897e10 ph/s (1 eye lossless)
+
+    print("\n  [7a] Experiment-Matched Lossless vs. First-Principles Beer-Lambert CRY4a Budgets:")
+    print(f"    Starlight (3e-4 lux = {E_star_mWm2:.4e} mW/m^2, 1-eye lossless): "
+          f"1s={N_star_1s:.2e}, 1m={N_star_1m:.2e}, 40m={N_star_1s*2400:.2e}, 1h={N_star_1s*3600:.2e}")
+    print(f"    Engels 2014 (2.1 mW/m^2 = {scale_2p1:.0f}x starlight, 1-eye lossless): "
+          f"1s={R_ll_2p1_1e:.2e}, 1m={R_ll_2p1_1e*60:.2e}, 1h={R_ll_2p1_1e*3600:.2e} (2-eye 1h={2*R_ll_2p1_1e*3600:.2e})")
+    print(f"    Leberecht/Kobylkov/Schwarze (2.5 mW/m^2 = {scale_2p5:.0f}x starlight, 1-eye lossless): "
+          f"1s={R_ll_2p5_1e:.2e}, 1m={R_ll_2p5_1e*60:.2e}, 1h={R_ll_2p5_1e*3600:.2e} (2-eye 1h={2*R_ll_2p5_1e*3600:.2e})")
+
+    # First-principles Beer-Lambert retinal CRY4a absorption & photocycle budget:
+    # Primary published inputs:
+    #   - Watari et al. (2012) JBC PMC3522264: ~180 ng CRY4 per retina, MW = 61 kDa
+    #   - Galindo-Romero et al. (2016) PLOS ONE PMC5017579: chicken P4 retinal area = 197.5 mm^2
+    #   - Hochstoeger et al. (2020) Sci Adv PMC7423367 & Xu et al. (2021) Nature: eps_FAD(447-450 nm) = 11,300 M^-1 cm^-1
+    #   - Timmer et al. (2023) JACS PMC10236492: WT ErCRY4a electron-transfer yield phi_RP = 1.0 * 0.78 * 0.77 = 0.6006
+    #   - Olsson et al. (2021) JEB PMC8601714 & Talbi et al. (2026) arXiv:2612.41083: d_p = 4 mm, T_om = 0.85 (350-500 nm)
+    N_cry4_ref = (180e-9 / 61e3) * N_AVOGADRO     # 1.777e12 molecules/retina
+    S_ret_chick = 197.5e-6                        # m^2
+    sigma_ref = N_cry4_ref / S_ret_chick          # 8.998e15 m^-2 (0.911 ng/mm^2)
+    eps_peak_SI = 0.1 * 11300.0                   # 1130 m^2 mol^-1 (1 M^-1 cm^-1 = 0.1 m^2 mol^-1)
+    phi_RP = 1.0 * 0.78 * 0.77                    # 0.6006
+    A_peak_1x = eps_peak_SI * (sigma_ref / N_AVOGADRO)  # 1.688e-5
+    f_abs_peak_1x = 1.0 - 10.0 ** (-A_peak_1x)    # 3.887e-5
+    f_RP_peak_1x = f_abs_peak_1x * phi_RP         # 2.335e-5 (peak upper bound; Talbi 2026 spectral-weighted ~1.69e-5)
+
+    F_blue_2p1_2500, frac_blue_2500 = incandescent_blue_photon_rate_per_eye(2.1, T_K=2500.0)
+    F_blue_2p1_2200, frac_blue_2200 = incandescent_blue_photon_rate_per_eye(2.1, T_K=2200.0)
+    F_blue_2p1_2800, frac_blue_2800 = incandescent_blue_photon_rate_per_eye(2.1, T_K=2800.0)
+    F_blue_2p5_2500, _ = incandescent_blue_photon_rate_per_eye(2.5, T_K=2500.0)
+    F_mono450_2p1, _ = incandescent_blue_photon_rate_per_eye(2.1, mono_450=True)
+    F_mono450_2p5, _ = incandescent_blue_photon_rate_per_eye(2.5, mono_450=True)
+
+    print(f"    Beer-Lambert CRY4a (Watari 2012 + Galindo-Romero 2016 + Hochstoeger 2020 + Timmer 2023):")
+    print(f"      N_ref={N_cry4_ref:.3e}, sigma_ref={sigma_ref:.3e} m^-2 (0.911 ng/mm^2), "
+          f"A_peak(450nm)={A_peak_1x:.3e}, f_abs,peak={f_abs_peak_1x:.3e}, f_RP,peak={f_RP_peak_1x:.3e} (1 in {1.0/f_RP_peak_1x:.0f})")
+    print(f"      Incandescent 350-500 nm fraction of 400-700 nm power: "
+          f"2200K={frac_blue_2200*100:.1f}%, 2500K={frac_blue_2500*100:.1f}%, 2800K={frac_blue_2800*100:.1f}%")
+    print(f"      Whole-retina 350-500 nm flux (1 eye, d_p=4mm, T_om=0.85) @ 2.1 mW/m^2: "
+          f"Inc2500={F_blue_2p1_2500:.3e}/s (2200-2800K: {F_blue_2p1_2200:.2e}-{F_blue_2p1_2800:.2e}/s); mono450={F_mono450_2p1:.3e}/s")
+
+    # Photocycle saturation check (robin retina ~100 mm^2 -> N_mol = mult * sigma_ref * 100 mm^2; ~2.5e6 double cones, Ren 2021)
+    # In optically thin limit, per-molecule photon-absorption rate k_abs = (F_blue / S_ret_robin) * sigma_abs
+    # and radical-pair formation rate k_RP = phi_RP * k_abs are independent of mult!
+    S_ret_robin = 100.0e-6  # ~2*pi*(4 mm)^2 = 100.5 mm^2 (Ren et al. 2021)
+    sigma_abs_m2 = np.log(10.0) * eps_peak_SI / N_AVOGADRO  # 4.321e-21 m^2
+    geom_fac_ret = 0.85 * (np.pi * (2.0e-3) ** 2) / S_ret_robin  # T_om * S_pupil / S_ret_robin = 0.1068
+    k_abs_2p1 = (F_blue_2p1_2500 / S_ret_robin) * sigma_abs_m2
+    k_abs_2p5 = (F_blue_2p5_2500 / S_ret_robin) * sigma_abs_m2
+    k_rp_2p1 = (F_blue_2p1_2500 * f_RP_peak_1x) / (sigma_ref * S_ret_robin)
+    k_rp_2p5 = (F_blue_2p5_2500 * f_RP_peak_1x) / (sigma_ref * S_ret_robin)
+    assert abs(k_rp_2p1 / (phi_RP * k_abs_2p1) - 1.0) < 1e-4
+    assert k_abs_2p1 < 1e-6 and k_abs_2p5 < 1e-6  # << 1/tau_rec (~2.3e-4 to 1.7e-2 s^-1 for tau_rec=60-4300 s)
+    lams_bol = np.linspace(200e-9, 20000e-9, 20000)
+    lams_b = np.linspace(350e-9, 500e-9, 1501)
+    frac_bol_2500 = float(np.trapezoid(planck_spectral_radiance_lam(lams_b, 2500.0), lams_b) /
+                          np.trapezoid(planck_spectral_radiance_lam(lams_bol, 2500.0), lams_bol))
+    copies_per_dc_100x = (100.0 * sigma_ref * S_ret_robin) / (S_ret_robin / 40e-12)  # Ren 2021: 1 DC / 40 um^2 -> 2.5e6 DC
+    print(f"      Peak isotropic sigma_abs={sigma_abs_m2:.3e} m^2; ocular geom T_om*S_p/S_ret={geom_fac_ret:.4f}; "
+          f"2500K 350-500nm/bolometric={frac_bol_2500*100:.2f}%; 100x ref={copies_per_dc_100x:.2e} CRY4a/double-cone")
+    print(f"      Photocycle saturation check: k_abs = {k_abs_2p1:.2e} s^-1 (2.1 mW/m^2), {k_abs_2p5:.2e} s^-1 (2.5 mW/m^2) "
+          f"[k_RP = {k_rp_2p1:.2e}, {k_rp_2p5:.2e} s^-1] << tau_rec^-1 (~2.3e-4 to 1.7e-2 s^-1) => strictly Beer-Lambert absorption-limited!")
+
+    bl_rates_2p1 = {}
+    bl_rates_2p5 = {}
+    for mult in [1.0, 10.0, 100.0]:
+        f_rp_m = (1.0 - 10.0 ** (-mult * A_peak_1x)) * phi_RP
+        r21 = F_blue_2p1_2500 * f_rp_m
+        r25 = F_blue_2p5_2500 * f_rp_m
+        bl_rates_2p1[mult] = r21
+        bl_rates_2p5[mult] = r25
+        print(f"      BL {mult:3.0f}x ref (f_RP={f_rp_m:.2e}): "
+              f"2.1 mW/m^2 [1-eye 1s={r21:.2e}, 1m={r21*60:.2e}, 1h={r21*3600:.2e}; 2-eye 1h={2*r21*3600:.2e}] | "
+              f"2.5 mW/m^2 [2-eye 1m={2*r25*60:.2e}, 2-eye 1h={2*r25*3600:.2e}]")
+    R_bl100_mono450_2p1 = F_mono450_2p1 * (1.0 - 10.0 ** (-100.0 * A_peak_1x)) * phi_RP
+    R_bl100_mono450_2p5 = F_mono450_2p5 * (1.0 - 10.0 ** (-100.0 * A_peak_1x)) * phi_RP
+    print(f"      Extreme spectral upper bound (100% mono 450nm, 100x ref): "
+          f"2.1 mW/m^2 2-eye 1h={2*R_bl100_mono450_2p1*3600:.2e}; 2.5 mW/m^2 2-eye 1h={2*R_bl100_mono450_2p5*3600:.2e}")
+
+    # -------------------------------------------------------------------------
+    # 7b. Clean Experimental Ceilings (ONLY Thm 1 and Thm 3a/3b + Eq. 7; ZERO Thm 2!)
+    # -------------------------------------------------------------------------
+    exp_list = [
+        # (label, kind, p1_nT_or_pT, p2_df_MHz, E_exp_mWm2, T_exp_s)
+        ("Ritz 2004 mono (7.0 MHz, 470 nT)",           "mono", 470.0, None, 2.1, 4500.0),
+        ("Ritz 2004 BB (0.1-10 MHz, 85 nT rms)",       "band", 85e3 / np.sqrt(9.9e6), 9.9, 2.1, 4500.0),
+        ("Ritz 2009 mono (1.315 MHz, 15 nT)",          "mono", 15.0,  None, 2.1, 4500.0),
+        ("Pakhomov 2017 mono (1.403 MHz, 2.4 nT)",     "mono", 2.4,   None, 2.1, 2400.0),  # actual: outdoor twilight; 2.1 shown for comparison
+        ("Ultra-weak mono (1.0 nT, Hore 2026)",        "mono", 1.0,   None, 2.1, 3600.0),
+        ("Leberecht 2022 (75-85 MHz, 2.53 pT max)",    "band", 2.53,  10.0, 2.5, 3600.0),
+        ("Leberecht 2022 (75-85 MHz, 0.80 pT RMS)",    "band", 2.53 / np.sqrt(10.0), 10.0, 2.5, 3600.0),
+        ("Engels 2014 std (0.05-5 MHz, 1.0 pT/rtHz)",  "band", 1.0,   4.95, 2.1, 3600.0),
+        ("Engels 2014 black (0.6-3.0 MHz, 0.43 pT)",   "band", 0.43,  2.40, 2.1, 3600.0),
+    ]
+
+    Nmin_store = {}
     for tau_us in [1.0, 10.0]:
         kv = 1.0 / (tau_us * 1e-6)
-        print(f"  --- Hamiltonian-independent M=2 ceilings at tau = {tau_us:.0f} us (k_min = {kv:.0e} s^-1, eps={eps_beh:.2f}) ---")
-        for label, B1_nT in [
-            ("Ritz 2004 mono (7.0 MHz, 470 nT)",      470.0),
-            ("Ritz 2009 mono (1.315 MHz, 15 nT)",     15.0),
-            ("Pakhomov 2017 mono (1.403 MHz, 2.4 nT)", 2.4),
-            ("Ultra-weak mono (1.0 nT, Hore 2026)",   1.0),
-        ]:
-            B1 = B1_nT * 1e-9
-            b1 = 2.0 * (GAMMA_E * (B1 / np.sqrt(2.0)) / kv) ** 2
-            rem4 = 3.0 * (GAMMA_E * B1 / kv) ** 4
-            Nmin_020 = 4.0 * p_var * (eps_beh ** 2) / (b1 ** 2)
-            Nmin_014 = 4.0 * p_var * (0.14 ** 2) / (b1 ** 2)
-            print(f"    {label:43s}: Thm1={b1:.3e} (rem4={rem4:.1e}), "
-                  f"N_RP^min(eps=0.20)={Nmin_020:.2e} [eps=0.14: {Nmin_014:.2e}]")
-        for label, b0_pT, df_MHz in [
-            ("Ritz 2004 BB (0.1-10 MHz, 85 nT rms)",      85e3 / np.sqrt(9.9e6), 9.9),
-            ("Leberecht 2022 (75-85 MHz, 2.53 pT max)",   2.53, 10.0),
-            ("Leberecht 2022 (75-85 MHz, 0.80 pT RMS)",   2.53 / np.sqrt(10.0), 10.0),
-            ("Engels 2014 std (0.05-5 MHz, 1.0 pT/rtHz)", 1.0, 4.95),
-            ("Engels 2014 black (0.6-3.0 MHz, 0.43 pT)",  0.43, 2.40),
-        ]:
-            S0 = (b0_pT * 1e-12) ** 2
-            df = df_MHz * 1e6
-            Brms = np.sqrt(S0 * df)
-            b_all_3a, b_3a_2nd, rem4, b_1b = all_orders_band_bound(1.0 / kv, b0_pT, df_MHz)
-            b_3b_2nd = np.sqrt(1.0 / 16.0 + (np.arcsinh(Om_full_rad / kv) ** 2) / (4.0 * np.pi ** 2)) * \
-                       2.0 * np.sqrt(2.0) * (GAMMA_E ** 2) * S0 / kv
-            b_all_3b = min(b_1b, b_3b_2nd + rem4)
-            Nmin_3a = 4.0 * p_var * (eps_beh ** 2) / (b_all_3a ** 2)
-            Nmin_3b = 4.0 * p_var * (eps_beh ** 2) / (b_all_3b ** 2)
-            print(f"    {label:43s}: Thm3a+rem={b_all_3a:.2e} (N={Nmin_3a:.2e}) | "
-                  f"Thm3b+rem={b_all_3b:.2e} (N={Nmin_3b:.2e}) [rem4={rem4:.1e}]")
+        print(f"\n  --- Hamiltonian-independent M=2 ceilings at tau = {tau_us:.0f} us (k_min = {kv:.0e} s^-1, eps={eps_beh:.2f}) ---")
+        for label, kind, p1, p2, E_exp, T_exp in exp_list:
+            if kind == "mono":
+                B1 = p1 * 1e-9
+                b_all = 2.0 * (GAMMA_E * (B1 / np.sqrt(2.0)) / kv) ** 2
+                rem4 = 3.0 * (GAMMA_E * B1 / kv) ** 4
+                Nmin_020 = 4.0 * p_var * (eps_beh ** 2) / (b_all ** 2)
+                Nmin_014 = 4.0 * p_var * (eps_cons ** 2) / (b_all ** 2)
+                Nmin_store[(label, tau_us)] = Nmin_020
+                print(f"    {label:43s}: Thm1={b_all:.3e} (rem4={rem4:.1e}), "
+                      f"N_RP^min(eps=0.20)={Nmin_020:.2e} [eps=0.14: {Nmin_014:.2e}]")
+            else:
+                S0 = (p1 * 1e-12) ** 2
+                b_all_3a, b_3a_2nd, rem4, b_1b = all_orders_band_bound(1.0 / kv, p1, p2)
+                b_3b_2nd = np.sqrt(1.0 / 16.0 + (np.arcsinh(Om_full_rad / kv) ** 2) / (4.0 * np.pi ** 2)) * \
+                           2.0 * np.sqrt(2.0) * (GAMMA_E ** 2) * S0 / kv
+                b_all_3b = min(b_1b, b_3b_2nd + rem4)
+                Nmin_3a = 4.0 * p_var * (eps_beh ** 2) / (b_all_3a ** 2)
+                Nmin_3b = 4.0 * p_var * (eps_beh ** 2) / (b_all_3b ** 2)
+                Nmin_store[(label, tau_us)] = Nmin_3a
+                print(f"    {label:43s}: Thm3a+rem={b_all_3a:.2e} (N={Nmin_3a:.2e}) | "
+                      f"Thm3b+rem={b_all_3b:.2e} (N={Nmin_3b:.2e}) [rem4={rem4:.1e}]")
 
-    # Relaxation-constrained (k=1e5 s^-1, gamma_dep=1e6 s^-1 -> tau_coh ~ 1 us) all-orders Corollaries 1b & 3a
+    # -------------------------------------------------------------------------
+    # 7c. TABLE A (Lossless Scaling at 2.1 / 2.5 mW/m^2 vs Starlight) + Reviewer-1 Assertions
+    # -------------------------------------------------------------------------
+    weak_list = exp_list[2:]  # From Ritz 15 nT down to Engels 0.43 pT
+    print("\n  [7c] TABLE A: Lossless Laboratory-Light Scaling (1-eye, eps=0.20) vs. Starlight:")
+    for tau_us in [1.0, 10.0]:
+        print(f"    -- tau = {tau_us:.0f} us (gamma = 0) --")
+        for label, kind, p1, p2, E_exp, T_exp in weak_list:
+            Nmin = Nmin_store[(label, tau_us)]
+            R_exp = R_ll_2p1_1e if E_exp == 2.1 else R_ll_2p5_1e
+            s_st1m = "EXCL" if Nmin > N_star_1m else "NOT"
+            s_21_1s = "EXCL" if Nmin > R_ll_2p1_1e else "NOT"
+            s_21_1m = "EXCL" if Nmin > R_ll_2p1_1e * 60.0 else "NOT"
+            s_21_1h = "EXCL" if Nmin > R_ll_2p1_1e * 3600.0 else "NOT"
+            s_ex_1s = "EXCL" if Nmin > R_exp else "NOT"
+            s_ex_1m = "EXCL" if Nmin > R_exp * 60.0 else "NOT"
+            s_ex_1h = "EXCL" if Nmin > R_exp * 3600.0 else "NOT"
+            print(f"      {label:43s} N={Nmin:.2e} | Star1m:{s_st1m:4s} | "
+                  f"2.1[1s:{s_21_1s:4s} 1m:{s_21_1m:4s} 1h:{s_21_1h:4s}] | "
+                  f"Own({E_exp:.1f})[1s:{s_ex_1s:4s} 1m:{s_ex_1m:4s} 1h:{s_ex_1h:4s}]")
+
+    # Reviewer-1 exact verification assertions at tau = 10 us, lossless 2.1 mW/m^2:
+    # 1) NO listed case is excluded at tau = 10 us with 1 min integration under lossless 2.1 mW/m^2!
+    for label, _, _, _, _, _ in weak_list:
+        assert Nmin_store[(label, 10.0)] < R_ll_2p1_1e * 60.0, f"Unexpected exclusion at 2.1 mW/m^2 1 min: {label}"
+    # 2) At tau = 10 us with 1 s integration under lossless 2.1 mW/m^2, 15 nT, 2.4 nT, 1.0 nT, 2.53 pT, and Engels 1.0 pT are NOT excluded!
+    for label in [
+        "Ritz 2009 mono (1.315 MHz, 15 nT)",
+        "Pakhomov 2017 mono (1.403 MHz, 2.4 nT)",
+        "Ultra-weak mono (1.0 nT, Hore 2026)",
+        "Leberecht 2022 (75-85 MHz, 2.53 pT max)",
+        "Engels 2014 std (0.05-5 MHz, 1.0 pT/rtHz)",
+    ]:
+        assert Nmin_store[(label, 10.0)] < R_ll_2p1_1e, f"Expected NOT excluded at 2.1 mW/m^2 1 s: {label}"
+    # 3) At Leberecht's actual 2.5 mW/m^2, even Leberecht 0.80 pT RMS is NOT excluded at tau=10 us, 1 s!
+    assert Nmin_store[("Leberecht 2022 (75-85 MHz, 0.80 pT RMS)", 10.0)] < R_ll_2p5_1e
+    # 4) Under starlight (1 min), Engels 1.0 pT, Engels 0.43 pT, Leberecht 0.80 pT, and 1.0 nT ARE excluded across [1, 10] us!
+    for label in [
+        "Ultra-weak mono (1.0 nT, Hore 2026)",
+        "Leberecht 2022 (75-85 MHz, 0.80 pT RMS)",
+        "Engels 2014 std (0.05-5 MHz, 1.0 pT/rtHz)",
+        "Engels 2014 black (0.6-3.0 MHz, 0.43 pT)",
+    ]:
+        assert Nmin_store[(label, 10.0)] > N_star_1m
+    print("    -> Verified Reviewer-1 lossless 2.1/2.5 mW/m^2 scaling assertions exactly!")
+
+    # -------------------------------------------------------------------------
+    # 7d. TABLE B: All-Orders Minimum Lifetimes tau_min Across Starlight, Lossless Lab, & Beer-Lambert CRY4a
+    # -------------------------------------------------------------------------
+    print("\n  [7d] TABLE B: All-Orders Minimum Lifetimes tau_min (us, eps=0.20) Across Light & Absorption Regimes:")
+    for label, kind, p1, p2, E_exp, T_exp in weak_list:
+        R_ll = R_ll_2p1_1e if E_exp == 2.1 else R_ll_2p5_1e
+        bl_d = bl_rates_2p1 if E_exp == 2.1 else bl_rates_2p5
+        regimes = [
+            ("Star1s",    N_star_1s),
+            ("Star1m",    N_star_1m),
+            ("LL-1s",     R_ll),
+            ("LL-1m",     R_ll * 60.0),
+            ("LL-1h",     R_ll * 3600.0),
+            ("BL1x-1h2e", 2.0 * bl_d[1.0] * 3600.0),
+            ("BL10x-1h2e", 2.0 * bl_d[10.0] * 3600.0),
+            ("BL100x-1m2e", 2.0 * bl_d[100.0] * 60.0),
+            ("BL100x-1h2e", 2.0 * bl_d[100.0] * 3600.0),
+        ]
+        parts = []
+        for rtag, Nph in regimes:
+            dphi_req = 2.0 * np.sqrt(p_var) * eps_beh / np.sqrt(Nph)
+            if kind == "mono":
+                tm = np.sqrt(dphi_req) / (GAMMA_E * p1 * 1e-9)
+            else:
+                tm = solve_tau_min_all_orders_band(dphi_req, p1, p2)
+            parts.append(f"{rtag}={tm*1e6:.2f}")
+        print(f"    {label:43s} ({E_exp:.1f} mW/m^2): " + ", ".join(parts))
+
+    # Special outdoor astronomical-twilight check for Pakhomov et al. (2017) (40 min under frosted glass):
+    print("    Pakhomov 2017 outdoor astronomical-twilight check (2.4 nT, 40 min test):")
+    for tlab, Nph in [
+        ("Starlight 3e-4 lux, 1 min (1-eye)",       N_star_1m),
+        ("Starlight 3e-4 lux, 40 min (1-eye)",      N_star_1s * 2400.0),
+        ("Starlight 3e-4 lux, 40 min (2-eye)",      2.0 * N_star_1s * 2400.0),
+        ("Bright twilight 3e-3 lux, 40 min (2-eye)", 20.0 * N_star_1s * 2400.0),
+    ]:
+        dphi_req = 2.0 * np.sqrt(p_var) * eps_beh / np.sqrt(Nph)
+        tm = np.sqrt(dphi_req) / (GAMMA_E * 2.4e-9)
+        print(f"      {tlab:44s} (N={Nph:.2e}): tau_min >= {tm*1e6:6.2f} us")
+
+    # -------------------------------------------------------------------------
+    # 7e. TABLE C: Layer 3 - Relaxation-Constrained Corollaries 1b/3a & Realistic Dipolar Models
+    #     vs. Full 1-Hour Two-Eye Lossless Laboratory Light!
+    # -------------------------------------------------------------------------
     k_c, g_c = 1e5, 1e6
     k_eff_c = k_c + g_c
-    b15_rel = 3.0 * k_c * (GAMMA_E * (15e-9 / np.sqrt(2.0))) ** 2 / (k_eff_c ** 3)
-    N15_rel = 4.0 * p_var * (eps_beh ** 2) / (b15_rel ** 2)
-    Brms_leb = 2.53e-12 * np.sqrt(10e6)
-    rem4_leb_rel = 36.0 * k_c * ((GAMMA_E * Brms_leb) ** 4) / (k_eff_c ** 5)
-    b_leb_rel = (1.5 / np.sqrt(2.0)) * (GAMMA_E ** 2) * ((2.53e-12) ** 2) * k_c / (k_eff_c ** 2.5) * np.sqrt(10e6) + rem4_leb_rel
-    N_leb_rel = 4.0 * p_var * (eps_beh ** 2) / (b_leb_rel ** 2)
-    Brms_eng = 1e-12 * np.sqrt(4.95e6)
-    rem4_eng_rel = 36.0 * k_c * ((GAMMA_E * Brms_eng) ** 4) / (k_eff_c ** 5)
-    b_eng_rel = (1.5 / np.sqrt(2.0)) * (GAMMA_E ** 2) * (1e-24) * k_c / (k_eff_c ** 2.5) * np.sqrt(4.95e6) + rem4_eng_rel
-    N_eng_rel = 4.0 * p_var * (eps_beh ** 2) / (b_eng_rel ** 2)
-    print(f"  Relaxation-constrained all-orders ceilings (k=1e5 s^-1, gamma_dep=1e6 s^-1, eps=0.20):")
-    print(f"    Ritz 2009 (15 nT): Cor1b={b15_rel:.2e} (N_RP^min={N15_rel:.2e})")
-    print(f"    Leberecht 2022 (2.53 pT max): Cor3a+rem={b_leb_rel:.2e} (rem4={rem4_leb_rel:.1e}, N_RP^min={N_leb_rel:.2e})")
-    print(f"    Engels 2014 (1.0 pT): Cor3a+rem={b_eng_rel:.2e} (rem4={rem4_eng_rel:.1e}, N_RP^min={N_eng_rel:.2e})")
+    print(f"\n  [7e] TABLE C: Relaxation-Constrained Corollaries 1b/3a (k=1e5 s^-1, gamma_dep=1e6 s^-1, eps=0.20):")
+    for label, kind, p1, p2, E_exp, T_exp in weak_list:
+        R_ll_2e_1h = 2.0 * (R_ll_2p1_1e if E_exp == 2.1 else R_ll_2p5_1e) * 3600.0
+        N_bl100_2e_1h = 2.0 * (bl_rates_2p1[100.0] if E_exp == 2.1 else bl_rates_2p5[100.0]) * 3600.0
+        if kind == "mono":
+            b_rel = 3.0 * k_c * ((GAMMA_E * (p1 * 1e-9 / np.sqrt(2.0))) ** 2) / (k_eff_c ** 3)
+        else:
+            b_rel, _, _, _ = cor3a_all_orders_band_bound(k_c, g_c, p1, p2)
+        N_rel = 4.0 * p_var * (eps_beh ** 2) / (b_rel ** 2)
+        ex_ll = "EXCL" if N_rel > R_ll_2e_1h else "NOT"
+        ex_bl = "EXCL" if N_rel > N_bl100_2e_1h else "NOT"
+        print(f"    {label:43s}: Cor={b_rel:.2e}, N_RP^min={N_rel:.2e} | "
+              f"vs 2-eye 1h lossless({R_ll_2e_1h:.2e}): {ex_ll:4s} ({N_rel/R_ll_2e_1h:.2g}x) | "
+              f"vs 2-eye 1h BL100x({N_bl100_2e_1h:.2e}): {ex_bl:4s}")
+        if label in (
+            "Ultra-weak mono (1.0 nT, Hore 2026)",
+            "Leberecht 2022 (75-85 MHz, 0.80 pT RMS)",
+            "Engels 2014 std (0.05-5 MHz, 1.0 pT/rtHz)",
+            "Engels 2014 black (0.6-3.0 MHz, 0.43 pT)",
+        ):
+            assert N_rel > R_ll_2e_1h  # Excluded even under lossless 1-hour two-eye laboratory light!
 
-    # Candidate [FAD(N5,N10)-TrpH(N1)] N_RP^min at tau = 1 us and tau = 10 us (eps=0.20)
-    print("  Candidate [FAD(N5,N10)-TrpH(N1)] N_RP^min (eps=0.20):")
+    # Candidate [FAD(N5,N10)-TrpH(N1)] N_RP^min at tau = 1 us and tau = 10 us (eps=0.20) + looseness ratio
+    print("  Candidate [FAD(N5,N10)-TrpH(N1)] N_RP^min (eps=0.20) vs. 2-eye 1h lossless (1.15e14):")
     for tau_us, kv in [(1.0, 1e6), (10.0, 1e5)]:
         for dlab in ["FAD(N5,N10)-TrpH(N1) (D=0)", "FAD(N5,N10)-TrpH(N1) (D=-0.4)"]:
             _, m15, m24, meng = realistic_results[(dlab, kv)]
             N15 = 4.0 * p_var * (eps_beh ** 2) / (m15 ** 2)
+            N24 = 4.0 * p_var * (eps_beh ** 2) / (m24 ** 2)
             Neng = 4.0 * p_var * (eps_beh ** 2) / (meng ** 2)
-            print(f"    tau={tau_us:2.0f} us, {dlab:29s}: Ritz 15nT -> {N15:.2e}; Engels 1pT -> {Neng:.2e}")
-
-    # Behaviorally & photon-budget-derived ALL-ORDERS minimum lifetimes tau_min (NO arbitrary 1e-3, NO Thm 2!)
-    print("  Behaviorally grounded all-orders minimum lifetimes tau_min (Thm 1 / Thm 3a + Eq. 7, eps=0.20):")
-    for blab, Nph in [("1 s starlight (3.33e6)", N_star_1s), ("1 min starlight (2.00e8)", N_star_1m)]:
-        dphi_req = 2.0 * np.sqrt(p_var) * eps_beh / np.sqrt(Nph)
-        print(f"    Budget {blab} (required |dPhi| >= {dphi_req:.3e}):")
-        for lab, B1_nT in [("Ritz 2009 (15 nT)", 15.0), ("Pakhomov 2017 (2.4 nT)", 2.4), ("Ultra-weak (1.0 nT)", 1.0)]:
-            tau_m = np.sqrt(dphi_req) / (GAMMA_E * B1_nT * 1e-9)
-            print(f"      {lab:40s}: tau_min >= {tau_m*1e6:7.2f} us (Thm 1 all-orders)")
-        for lab, b0_pT, df_MHz in [
-            ("Leberecht 2022 (2.53 pT max, 10 MHz)",    2.53, 10.0),
-            ("Leberecht 2022 (0.80 pT RMS, 10 MHz)",    2.53 / np.sqrt(10.0), 10.0),
-            ("Engels 2014 std (1.0 pT, 4.95 MHz)",      1.0, 4.95),
-            ("Engels 2014 black (0.43 pT, 2.40 MHz)",   0.43, 2.40),
-        ]:
-            t_all = solve_tau_min_all_orders_band(dphi_req, b0_pT, df_MHz)
-            S0 = (b0_pT * 1e-12) ** 2
-            df = df_MHz * 1e6
-            t_2nd = (np.sqrt(2.0) * dphi_req / ((GAMMA_E ** 2) * S0 * np.sqrt(df))) ** (2.0 / 3.0)
-            assert abs(all_orders_band_bound(t_all, b0_pT, df_MHz)[0] - dphi_req) / dphi_req < 1e-6
-            print(f"      {lab:40s}: tau_min >= {t_all*1e6:7.2f} us (all-orders; 2nd-ord Thm3a={t_2nd*1e6:7.2f} us)")
-
-    # Sanity assertions reflecting Reviewer 1 & 3 explicitly:
-    # At tau=10 us (gamma=0), Ritz 15 nT is NOT excluded by 1 s starlight (N_RP^min < N_star_1s),
-    # whereas Engels 2014 (both 1.0 pT and 0.43 pT) IS excluded across tau in [1, 10] us under 1 s & 1 min starlight!
-    b15_10us = 2.0 * (GAMMA_E * (15e-9 / np.sqrt(2.0)) / 1e5) ** 2
-    N15_10us = 4.0 * p_var * (eps_beh ** 2) / (b15_10us ** 2)
-    b_eng_10us = all_orders_band_bound(10e-6, 1.0, 4.95)[0]
-    N_eng_10us = 4.0 * p_var * (eps_beh ** 2) / (b_eng_10us ** 2)
-    assert N15_10us < N_star_1s          # Ritz 15 nT NOT excluded at tau=10 us by universal bound alone
-    assert N_eng_10us > 50.0 * N_star_1m # Engels 2014 IS excluded across full [1, 10] us under 1 s & 1 min starlight
+            b15_u = 2.0 * (GAMMA_E * (15e-9 / np.sqrt(2.0)) / kv) ** 2
+            beng_u = all_orders_band_bound(1.0 / kv, 1.0, 4.95)[0]
+            print(f"    tau={tau_us:2.0f} us, {dlab:29s}: 15nT N={N15:.2e} (ceil/sim={b15_u/m15:.0f}x) | "
+                  f"2.4nT N={N24:.2e} | Engels 1pT N={Neng:.2e} (ceil/sim={beng_u/meng:.0f}x)")
+            if "D=-0.4" in dlab:
+                assert N15 > 2.0 * R_ll_2p1_1e * 3600.0 and Neng > 2.0 * R_ll_2p1_1e * 3600.0
 
     # Magnetite-radical-pair hybrid (Hore 2026 PNAS, B_loc=5 mT, T=313 K avian body temp, R=20-50 nm)
     Ms = 4.8e5          # A/m (Fe3O4)
@@ -1177,16 +1428,17 @@ def main():
     amp_sd_sph_max = 1.0 + 2.0 * B_loc / B_A
     amp_sd_sph_pole = 1.0 + 0.5 * B_loc / B_A
     amp_sd_sph_100MHz = 1.0 + (2.0 * B_loc / B_A) / (1.0 - (100e6 / f_FMR) ** 2)
-    amp_soft_sph = 1.0 + 2.0 * r3_over_R3
+    amp_soft_sph_pole = 1.0 + 2.0 * r3_over_R3
+    amp_soft_sph_max = 1.0 + 6.0 * (B_loc / (MU0 * Ms))  # Equator (R/r = 3.43) with radial B1 perp m0
     dB_mech_1p3 = (Ms * B_loc) / (3.0 * eta * 2.0 * np.pi * 1.315e6)
     dB_mech_75 = (Ms * B_loc) / (3.0 * eta * 2.0 * np.pi * 75e6)
     f_lar_hyb = GAMMA_E_HZ_PER_T * B_loc
-    assert amp_sd_sph_100MHz < 1.30 and amp_soft_sph < 1.03 and dB_mech_1p3 < 0.16 and f_lar_hyb > 140e6
+    assert amp_sd_sph_100MHz < 1.30 and amp_soft_sph_max < 1.06 and dB_mech_1p3 < 0.16 and f_lar_hyb > 140e6
     print(f"  Magnetite-hybrid (Hore 2026 PNAS, B_loc=5 mT, T=313 K): B_pole={B_pole*1e3:.1f} mT => "
           f"R/r={R_over_r_pole:.2f} (pole) / {R_over_r_eq:.2f} (eq)")
     print(f"    Cubic <111> SD sphere: B_A={B_A*1e3:.2f} mT, f_FMR={f_FMR/1e9:.2f} GHz, chi_ext,SD={chi_ext_sd_sph:.2f} => "
           f"RF amp <= {amp_sd_sph_max:.4f}x (pole <= {amp_sd_sph_pole:.4f}x, 100 MHz <= {amp_sd_sph_100MHz:.4f}x)")
-    print(f"    Soft linear sphere (chi->inf): RF amp <= {amp_soft_sph:.4f}x (surface <= 3x); shifted Larmor={f_lar_hyb/1e6:.2f} MHz")
+    print(f"    Soft linear sphere (chi->inf): RF amp <= {amp_soft_sph_max:.4f}x (equator radial; pole <= {amp_soft_sph_pole:.4f}x; surface <= 3x); shifted Larmor={f_lar_hyb/1e6:.2f} MHz")
     print(f"    Forced viscous mechanical tilt (untethered, water 40 C): |dB_RF|/B1 <= {dB_mech_1p3:.4f} (1.315 MHz), {dB_mech_75:.4f} (75 MHz)")
     vol_fac = B_loc / (MU0 * Ms)
     for kappa in [2.0, 5.0]:

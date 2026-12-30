@@ -33,11 +33,13 @@ THEOREM 2: Two-Copy SU(2) Charge-Gap Bound & Focusing/Defocusing Dichotomy
 ==============================================================================
 [2.1] Universal SU(2) charge-gap bound verified on 120 complex/flux lattices (U_SPM < 0):
       max(Delta_c^BH / RHS_refined) = 0.980068 <= 1, max(Delta_c^BH / U) = 0.861271 <= 1
-      max(Delta_c^SX / U_eff) = -1.138729 <= -1.0 (strictly concave for U_SPM < 0!)
+      max(Delta_c^SX / U_eff) = -1.138729 <= -1.0 (strictly concave in N for U_SPM < 0!)
       Exact equality limits: Mott (J=0) Delta_c/U = 1.000000; Superfluid (M=4) Delta_c/U = 0.249998 (1/M = 0.250000)
 [2.1b] Defocusing Kerr (U_SPM > 0, eta = 2, U_eff = -U_SPM < 0) dichotomy verified:
        J=0 charge gap Delta_c^SX(N)/U_SPM = +1.000000 > 0 (stable), ground state 100% single-site bunched
        Finite J=0.2*U_SPM (M=4, N=4): Delta_c^SX/U_SPM = +0.9816 > 0, <sum n_m(n_m-1)> = 11.778 / 12.0 (bunched, vs 0 for Mott)
+[2.1c] Fixed-N exact BH eigenstate identity verified (M=4 flux ring, N=2,3,4, U_SPM=-U):
+       max ||H_SX^(N) - (H_BH^(N)(U) + U_SPM*N*(N-1)*I)||_op = 0.00e+00, GS overlap = 0.999999999999999
 [2.2a] Coherent-drive Lindblad (M=2, U=10k, J=0.5k, Omega_d=0.05k, focusing U_SPM=-U):
        True H_BH: g2_onsite = 0.03801, g2_cross = 2.28594, ratio = 60.13
        Yuan H_SX: g2_onsite = 0.01841, g2_cross = 0.00417, ratio = 0.2265 (inverted blockade!)
@@ -71,30 +73,61 @@ THEOREM 4: Exact Telescoping Cross-Kerr & FWM Cancellation (Floquet-Trotter)
 [4.3] Exact optimal offset r* = 0.359998, f(r*) = 0.598656 => F > 1.6704 * M_tot / (eta_4 * eps^4)
       Purcell optimum r_P* = 0.301677, h(r_P*) = 0.205435 => Omega/gamma_q > 2.4339 * (eta_2/eta_4) / eps^2
       At eps=0.25, eta_4=0.85: F/M_tot > 503.1 -> Xie (F=1340.2) short 5.63x (M_tot=15); Lee+Xie (F=28435.4) clears M_tot<=56; Chakram (F=2513274.1) clears M_tot<=4995
-[4.4] LOSSLESS Strang-Trotter Floquet unitary reference (kappa0=gamma_q=gamma_phi=0, M=4, pad=6, r=0.25, eps=0.16):
-      Exact TLA (LOSSLESS): 111 cyc, U_meas/U_est=0.8810, leak=5.72e-04, max|xk|/U=0.0337, ||H_F-H_BH||_op/U=0.0737
-        Lossless fidelities at t=pi/2J: |0,1>=0.9873, |1,2>=0.9654, |1,1>=0.9648; P_same(|1,2>): Free=0.6226, BH=0.0471, Floquet=0.0576 (10.8x blockade)
-      3-level Transmon alpha/Omega=-200/7.33 (LOSSLESS): 111 cyc, U_meas/U_est=0.8799, leak=5.68e-04, max|xk|/U=0.0336, ||H_F-H_BH||_op/U=0.0742
-        Lossless fidelities at t=pi/2J: |0,1>=0.9900, |1,2>=0.9839, |1,1>=0.9725; P_same(|1,2>): Free=0.6226, BH=0.0472, Floquet=0.0554 (11.2x blockade)
-[4.5a] Full {0,1,2}-excitation Lindblad vs N_exc=2 autonomous block cross-check:
-       TLA 20x20 (kappa0,gamma_q,gamma_phi>0): max err = 2.42e-14, Tr(rho) = 0.999999999999954; gamma_phi=0: 5.64e-14
-       3-lvl 21x21 (|f>->|e> rate 2*gamma_q):  max err = 1.37e-13, Tr(rho) = 0.999999999999942
-[4.5b] Lossy re-evaluation of previous Sec. 4.4 parameters (pad=6, r=0.25, eps=0.16, 111 cycles) WITH mode & emitter loss:
-       Xie et al. (FSR=7.33 MHz, T1_c=T1_q=29.1 us): t_proto=9.692 ms (333.0*T1_c), U/kappa_g=0.0166 (<1), P_N=2=5.23e-290, F_uncond(|1,2>)=5.15e-290
-       Lee FSR + Xie T1 (FSR=155.52 MHz, T1_c=T1_q=29.1 us): t_proto=0.457 ms (15.70*T1_c), U/kappa_g=0.3521 (<1), P_N=2=2.29e-14, F_uncond(|1,2>)=2.24e-14
-[4.5c] Open-system Lindblad simulations in U/kappa_eff > 1 strong-interaction regimes (mode loss + emitter T1 + pure dephasing):
-       (1) Optimized Lee-FSR + Xie T1_c=29.1 us (TLA T1_q=100 us, pad=4, r=0.30, eps=0.25, 17 cyc):
-           t_proto=0.0472 ms (1.62*T1_c), U/kappa_tot=2.92, U/kappa_g=2.91 (>1), ||H_F-H_BH||/U=0.1315
-           |1,2>: P_N=2=0.0383, F_uncond=0.0368, F_cond=0.9617, P_same(cond)=0.1090 (BH=0.0782, Free=0.6108, 5.6x cond. blockade)
-       (2) 3-level Transmon (FSR=15 MHz, alpha=-300 MHz, T1_c=2 ms, T1_q=100 us, T_phi=100 us, pad=4, r=0.30, eps=0.22, 27 cyc):
-           t_proto=0.864 ms (0.432*T1_c), U/kappa_tot=10.63, U/kappa_g=10.08 (>10), ||H_F-H_BH||/U=0.1328, max|xk|/U=0.0532
-           |1,2>: P_N=2=0.3751, F_uncond=0.3602 (F_cond=0.9601); |0,1>: F_u=0.3652 (F_c=0.9747); |1,1>: F_u=0.3502 (F_c=0.9298)
-           P_same(|1,2>): Free=0.6218, BH=0.0691, Floquet uncond=0.0347 / cond=0.0925 (6.7x cond. blockade)
-       (3) Chakram 3D cavity (FSR=200 MHz, T1_c=2 ms) + TLA (T1_q=100 us, T_phi=50 us, pad=5, r=0.30, eps=0.20, 40 cyc):
-           t_proto=0.1120 ms (0.0560*T1_c), U/kappa_tot=88.80, U/kappa_g=81.01 (>>1), ||H_F-H_BH||/U=0.1103, max|xk|/U=0.0478
-           |1,2>: P_N=2=0.8794, F_uncond=0.8539 (F_cond=0.9711); |0,1>: F_u=0.8627 (F_c=0.9812); |1,1>: F_u=0.8307 (F_c=0.9442)
-           P_same(|1,2>): Free=0.6078, BH=0.0517, Floquet uncond=0.0607 / cond=0.0691 (8.8x cond. blockade)
+[4.4] LOSSLESS reference (kappa0=gamma_q=gamma_phi=0, M=4, pad=6, r=0.25, eps=0.16; explicit hopping protocols):
+      Exact TLA (LOSSLESS) [Gated T_hop=24 FSR, f_hop=0.0375]: 111 cyc, ||H_F-H_BH||/U=0.0739, F=(|0,1>=0.9874, |1,2>=0.9650, |1,1>=0.9644), blk=10.6x
+      3-level Transmon alpha/Omega=-200/7.33 (LOSSLESS) [Gated T_hop=24 FSR, f_hop=0.0375]: 111 cyc, ||H_F-H_BH||/U=0.0744, F=(|0,1>=0.9900, |1,2>=0.9837, |1,1>=0.9724), blk=11.2x
+      3-level Transmon (LOSSLESS) [Sim. Ping-Pong, eta_re=0.9626]: 112 cyc, ||H_F-H_BH||/U=0.0779, F=(|0,1>=0.9878, |1,2>=0.9864, |1,1>=0.9677), blk=11.9x
+[4.5a] Exact open-system Lindblad, Ramsey T2, non-RWA drive & Protocol B decoupling validations:
+       Full {0,1,2}-exc Lindblad vs N_exc=2 block (2*gamma_phi*D[n_q]): TLA 20x20 err=4.55e-15 (Tr=0.999999999999979; gp=0: 5.64e-14); 3-lvl 21x21 err=9.04e-14 (Tr=1.000000000000008); Ramsey T2 err=1.11e-16
+       Strang-split dephasing WITH simultaneous hopping vs exact Liouvillian (n_sub=12): max err = 2.60e-07
+       Non-RWA cosine gated pulse (12 FSR, J_avg/Om=5e-4) vs RWA: NN ||dU||=2.80e-05, all-to-all EOM ||dU||=1.48e-04
+       Protocol B decoupling robustness (Case 2 half-gate): 1% coupler leak ||dU||=1.90e-04, far-detuned park (-1.5 GHz, g=g_max) ||dU||=9.07e-05
+[4.5b] Lossy re-evaluation of Sec. 4.4 parameters (pad=6, r=0.25, eps=0.16, 111 cyc, gated T_hop=24 FSR):
+       Xie et al. (FSR=7.33 MHz, T1_c=T1_q=29.1 us): t_proto=10.055 ms (345.5*T1_c), U/kappa_g=0.0160 (<1), P_N=2=7.41e-301
+       Lee FSR + Xie T1 (FSR=155.52 MHz, T1_c=T1_q=29.1 us): t_proto=0.474 ms (16.29*T1_c), U/kappa_g=0.3394 (<1), P_N=2=7.06e-15
+[4.5c] Analytic Stark-dephasing eta_J & lossless simultaneous-hopping diagnostic (Cases 2 & 3):
+       Case (2) lossless (pad=4, r=0.30, eps=0.22, 3-lvl alpha=-20):
+         Analytic Stark phase excursion Delta_phi_pp=3.817 rad -> |eta_J|=0.8004 (bond spread 0.52%), Re(eta_J)=0.7979 (spread 1.27%), arg(eta)=[0.1237, 0.0564, 0.0144]
+         Nominal J     (uncal.): F(|0,1>,|1,2>,|1,1>)=(0.8439, 0.7232, 0.7721), ||H_F-H_BH||/U=0.2645
+         Calibrated J/|eta_J|  : F(|0,1>,|1,2>,|1,1>)=(0.9692, 0.9426, 0.8922), ||H_F-H_BH||/U=0.1730, max|arg(J_2p)|=0.1431 rad
+         Ping-Pong J/Re(eta_J) : F(|0,1>,|1,2>,|1,1>)=(0.9749, 0.9616, 0.9268), ||H_F-H_BH||/U=0.1310, max|arg(J_2p)|=0.0002 rad
+       Case (3) lossless (pad=5, r=0.30, eps=0.20, TLA):
+         Analytic Stark phase excursion Delta_phi_pp=3.170 rad -> |eta_J|=0.8680 (bond spread 0.34%), Re(eta_J)=0.8659 (spread 0.78%), arg(eta)=[0.099, 0.0578, 0.0322]
+         Nominal J     (uncal.): F(|0,1>,|1,2>,|1,1>)=(0.9257, 0.8580, 0.8663), ||H_F-H_BH||/U=0.1855
+         Calibrated J/|eta_J|  : F(|0,1>,|1,2>,|1,1>)=(0.9716, 0.9542, 0.9094), ||H_F-H_BH||/U=0.1386, max|arg(J_2p)|=0.1087 rad
+         Ping-Pong J/Re(eta_J) : F(|0,1>,|1,2>,|1,1>)=(0.9813, 0.9713, 0.9442), ||H_F-H_BH||/U=0.1096, max|arg(J_2p)|=0.0002 rad
+       Simultaneous full non-RWA cosine drive (-2J cos(w_mod t)) vs RWA on Case (2) ping-pong: max |dF| = 7.42e-06
+[4.5d] FULL OPEN-SYSTEM LINDBLAD SIMULATIONS (mode loss + emitter T1 + pure dephasing) across BOTH honest hopping protocols:
+       --- Case (1): Opt. Lee-FSR (155.52 MHz) + Xie T1_c=29.1 us + TLA (T1_q=100 us, pad=4, r=0.30, eps=0.25) ---
+         Proto A0 (Sim., uncal. J)       : 17 cyc, t=0.0472 ms (1.6228*T1_c), U/k_tot=2.92, U/k_g=2.90, op_err=0.3208 | |eta_J|=0.7448, Re(eta_J)=0.7431
+           P_N=2(|1,2>)=0.0379 | F_uncond(01,12,11)=(0.0293, 0.0228, 0.0260) | F_cond=(0.7538, 0.6003, 0.6768) | P_same(|1,2>): u=0.0058, c=0.1538 (BH=0.0791, Free=0.6108, 4.0x blk)
+         Proto A1 (Sim., 1-way J/|eta_J|) : 17 cyc, t=0.0472 ms (1.6228*T1_c), U/k_tot=2.92, U/k_g=2.90, op_err=0.1770 | |eta_J|=0.7448, Re(eta_J)=0.7431
+           P_N=2(|1,2>)=0.0370 | F_uncond(01,12,11)=(0.0381, 0.0350, 0.0348) | F_cond=(0.9792, 0.9473, 0.9123) | P_same(|1,2>): u=0.0032, c=0.0859 (BH=0.0789, Free=0.6108, 7.1x blk)
+         Proto A2 (Sim., pingpong J/Re)   : 18 cyc, t=0.0500 ms (1.7182*T1_c), U/k_tot=2.92, U/k_g=2.90, op_err=0.1368 | |eta_J|=0.7448, Re(eta_J)=0.7431
+           P_N=2(|1,2>)=0.0324 | F_uncond(01,12,11)=(0.0319, 0.0313, 0.0299) | F_cond=(0.9791, 0.9658, 0.9397) | P_same(|1,2>): u=0.0022, c=0.0676 (BH=0.0443, Free=0.5255, 7.8x blk)
+         Proto B  (Gated 24 FSR, g=0)     : 17 cyc, t=0.0498 ms (1.7129*T1_c), U/k_tot=2.77, U/k_g=2.76, op_err=0.1315 | T_hop/T_sw=0.0556, T_half=0.077 us, J_peak/2pi=192.52 kHz
+           P_N=2(|1,2>)=0.0320 | F_uncond(01,12,11)=(0.0306, 0.0307, 0.0309) | F_cond=(0.9764, 0.9616, 0.9443) | P_same(|1,2>): u=0.0035, c=0.1090 (BH=0.0782, Free=0.6108, 5.6x blk)
+       --- Case (2): Full 3-level Transmon (FSR=15 MHz, alpha=-300 MHz, T1_c=2 ms, T1_q=T_phi=100 us, pad=4, r=0.30, eps=0.22) ---
+         Proto A0 (Sim., uncal. J)       : 27 cyc, t=0.8640 ms (0.4320*T1_c), U/k_tot=10.53, U/k_g=9.51, op_err=0.2645 | |eta_J|=0.8004, Re(eta_J)=0.7979
+           P_N=2(|1,2>)=0.3547 | F_uncond(01,12,11)=(0.2969, 0.2547, 0.2740) | F_cond=(0.8388, 0.7181, 0.7670) | P_same(|1,2>): u=0.0591, c=0.1667 (BH=0.0694, Free=0.6218, 3.7x blk)
+         Proto A1 (Sim., 1-way J/|eta_J|) : 27 cyc, t=0.8640 ms (0.4320*T1_c), U/k_tot=10.53, U/k_g=9.51, op_err=0.1730 | |eta_J|=0.8004, Re(eta_J)=0.7979
+           P_N=2(|1,2>)=0.3548 | F_uncond(01,12,11)=(0.3411, 0.3321, 0.3164) | F_cond=(0.9628, 0.9359, 0.8867) | P_same(|1,2>): u=0.0321, c=0.0905 (BH=0.0693, Free=0.6218, 6.9x blk)
+         Proto A2 (Sim., pingpong J/Re)   : 28 cyc, t=0.8960 ms (0.4480*T1_c), U/k_tot=10.54, U/k_g=9.51, op_err=0.1310 | |eta_J|=0.8004, Re(eta_J)=0.7979
+           P_N=2(|1,2>)=0.3415 | F_uncond(01,12,11)=(0.3300, 0.3259, 0.3162) | F_cond=(0.9682, 0.9543, 0.9207) | P_same(|1,2>): u=0.0250, c=0.0732 (BH=0.0470, Free=0.5738, 7.8x blk)
+         Proto B  (Gated 24 FSR, g=0)     : 27 cyc, t=0.9072 ms (0.4536*T1_c), U/k_tot=10.07, U/k_g=9.14, op_err=0.1328 | T_hop/T_sw=0.0500, T_half=0.800 us, J_peak/2pi=11.58 kHz
+           P_N=2(|1,2>)=0.3398 | F_uncond(01,12,11)=(0.3293, 0.3248, 0.3166) | F_cond=(0.9708, 0.9560, 0.9263) | P_same(|1,2>): u=0.0320, c=0.0941 (BH=0.0691, Free=0.6218, 6.6x blk)
+         Proto B2 (Slow gate 20% = 96 FSR): 27 cyc, t=1.0368 ms (0.5184*T1_c), U/k_tot=8.88, U/k_g=8.16, P_N=2=0.2984, F_u=0.2853, F_c=0.9563, J_peak/2pi=2.90 kHz
+       --- Case (3): Chakram 3D Cavity (FSR=200 MHz, T1_c=2 ms) + TLA (T1_q=100 us, T_phi=50 us, pad=5, r=0.30, eps=0.20) ---
+         Proto A0 (Sim., uncal. J)       : 40 cyc, t=0.1120 ms (0.0560*T1_c), U/k_tot=88.66, U/k_g=74.55, op_err=0.1855 | |eta_J|=0.8680, Re(eta_J)=0.8659
+           P_N=2(|1,2>)=0.8700 | F_uncond(01,12,11)=(0.8044, 0.7457, 0.7536) | F_cond=(0.9249, 0.8571, 0.8654) | P_same(|1,2>): u=0.1051, c=0.1208 (BH=0.0517, Free=0.6078, 5.0x blk)
+         Proto A1 (Sim., 1-way J/|eta_J|) : 40 cyc, t=0.1120 ms (0.0560*T1_c), U/k_tot=88.67, U/k_g=74.56, op_err=0.1386 | |eta_J|=0.8680, Re(eta_J)=0.8659
+           P_N=2(|1,2>)=0.8700 | F_uncond(01,12,11)=(0.8443, 0.8293, 0.7911) | F_cond=(0.9707, 0.9533, 0.9086) | P_same(|1,2>): u=0.0595, c=0.0684 (BH=0.0517, Free=0.6078, 8.9x blk)
+         Proto A2 (Sim., pingpong J/Re)   : 40 cyc, t=0.1120 ms (0.0560*T1_c), U/k_tot=88.68, U/k_g=74.57, op_err=0.1096 | |eta_J|=0.8680, Re(eta_J)=0.8659
+           P_N=2(|1,2>)=0.8698 | F_uncond(01,12,11)=(0.8526, 0.8440, 0.8212) | F_cond=(0.9804, 0.9703, 0.9433) | P_same(|1,2>): u=0.0587, c=0.0675 (BH=0.0517, Free=0.6078, 9.0x blk)
+         Proto B  (Gated 24 FSR, g=0)     : 40 cyc, t=0.1168 ms (0.0584*T1_c), U/k_tot=85.21, U/k_g=72.07, op_err=0.1103 | T_hop/T_sw=0.0429, T_half=0.060 us, J_peak/2pi=105.48 kHz
+           P_N=2(|1,2>)=0.8658 | F_uncond(01,12,11)=(0.8488, 0.8402, 0.8177) | F_cond=(0.9806, 0.9705, 0.9437) | P_same(|1,2>): u=0.0600, c=0.0693 (BH=0.0517, Free=0.6078, 8.8x blk)
+         Proto B2 (Slow gate 20% = 112 FSR): 40 cyc, t=0.1344 ms (0.0672*T1_c), U/k_tot=74.50, U/k_g=64.28, P_N=2=0.8506, F_u=0.8256, F_c=0.9705, J_peak/2pi=22.60 kHz
 
 ==============================================================================
-ALL ASSERTIONS PASSED CLEANLY in 27.55 s.
+ALL ASSERTIONS PASSED CLEANLY in 92.39 s.
 ==============================================================================
