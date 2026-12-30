@@ -1,4 +1,4 @@
-PC-000033 Verification Suite (Revision 1) — Generic Kerr 1PA Action Balance & Fluxes
+PC-000033 Verification Suite (Revision 2) — Generic Kerr 1PA Action Balance & Fluxes
 
 ==============================================================================
 SUITE 1: 2507.08081 CORRECTIONS, 1PA ACTION BALANCE & WIGNER-SMITH-SCHOTT
@@ -26,10 +26,10 @@ SUITE 2: EXACT 4D GR WORLDTUBE CANCELLATION (2609.10521) & HORIZON CUBIC
 
 [2A] Exact 4D covariant cubic Lee-Wald identity residual: rel = 4.617e-10
 
-[2B] Exact 4D Lorenz-gauge singular fields h^SR and h^SS (2609.10521):
+[2B] Exact 4D Lorenz-gauge singular fields h^SR and h^SS (2609.10521 Eqs. 33, 35-36, 52-53):
   |dGfrak[h^SR] + 2 d2Gfrak[H, h^S1]| = 7.506e-10  (Lorenz |div hbar^SR| = 2.750e-10)
-  |dGfrak[h^SS] + d2Gfrak[h^S1, h^S1]|= 6.556e-10
-  O(1/R) cancellation: W_hSS=+1.200667447278, W_cub_SS=-1.200667447231, SUM=+4.676e-11
+  |dGfrak[h^SS] + d2Gfrak[h^S1, h^S1]|= 2.606e-09  (Lorenz |div hbar^SS| = 3.359e-09)
+  O(1/R) cancellation: W_hSS=+1.200667447270, W_cub_SS=-1.200667447231, SUM=+3.871e-11
   O(R^0) cancellation: W_hSR_asym=-0.037954629020 (exact -asym=-0.037954629020),
                        W_cub_SR  =+0.037954629020, TOTAL=+3.205e-13
 
@@ -80,7 +80,8 @@ SUITE 3: BENCHMARKS VS TRESTINI, FUJITA-IYER 5.5PN, RW/ZERILLI & KERR S-MATRIX
   a=0.5 p= 8.0 e=0.2 x=+1.0 (2,2,1,0): |phi_src|=4.446262e-05 vs exact=4.446262e-05 (rel=2.35e-08)
   a=0.6 p= 8.0 e=0.1 x=+0.9 (2,2,0,1): |phi_src|=7.370028e-04 vs exact=7.370028e-04 (rel=1.36e-08)
 
-[3D-ii] Exact Fixed-Source RW/Zerilli tau_fix vs Vacuum tau_WS vs Along-Orbit tau_along (Schwarzschild):
+[3D-ii] Schwarzschild-Only (a=0) 1D RW/Zerilli Master-Equation Fixed-Source tau_fix vs tau_WS vs tau_along:
+        (1D master-equation reference only; provides no error bound in spinning Kerr a != 0.)
   r0= 6.0M (2,2): tau_WS=+0.21627373 | tau_fix(RWZ)=+0.22032248 | tau_along=+0.22379106 | |fix-WS|=4.05e-03 < |al-WS|=7.52e-03
   r0=10.0M (2,2): tau_WS=-1.98018461 | tau_fix(RWZ)=-1.98010624 | tau_along=-1.97998110 | |fix-WS|=7.84e-05 < |al-WS|=2.04e-04
   r0=10.0M (2,1): tau_WS=-4.10154084 | tau_fix(RWZ)=-4.10159208 | tau_along=-4.10176564 | |fix-WS|=5.12e-05 < |al-WS|=2.25e-04
@@ -93,131 +94,119 @@ SUITE 3: BENCHMARKS VS TRESTINI, FUJITA-IYER 5.5PN, RW/ZERILLI & KERR S-MATRIX
   (2,1,+0) [odd ]: tau_WS(RW/Z)=-4.19557558 | tau_p(Teuk)=-4.19578648 | diff=-2.11e-04
   (3,3,+0) [even]: tau_WS(RW/Z)=-2.71587472 | tau_p(Teuk)=-2.71587446 | diff=+2.56e-07
 
-[3D-iv] Non-Circularity Proof (Arbitrary Radius-Dependent Phase Injection Z -> e^{i*chi(r)} Z on a=0.9, r0=6M):
-  Pure-omega tau_WS vs vacuum stencil: -0.18542043 vs -0.18542034 (rel=5.19e-07)
-  Old along-orbit residual: unperturbed=+0.000e+00, perturbed=+0.000e+00, |shift|=0.000e+00 (TAUTOLOGICAL!)
-  New vacuum-WS residual:   unperturbed=+4.119726e-08, perturbed=-1.938799e-07
-    Observed shift=-2.350772e-07 vs analytic -F1*dV(chi)/om=-2.350772e-07 (rel=2.09e-11)
+[3D-iv] Vacuum tau_WS Numerical Consistency Check (pure-omega evaluator vs R_Kerr stencil on a=0.9, r0=6M):
+  Pure-omega tau_WS vs vacuum R_Kerr stencil: -0.18542043 vs -0.18542034 (rel=5.19e-07)
   --> SUITE 3 PASSED!
 
 ==============================================================================
-SUITE 4: KERR 1PA TABLES A & B (VACUUM KERR S-MATRIX SCHOTT & NON-CIRCULAR R_WS)
+SUITE 4: KERR 1PA TABLES A & B (SLOW-EVOLUTION FLUXES & VACUUM-DELAY SCHOTT APPROXIMATIONS)
 ==============================================================================
+Note: Tabulated Schott(WS) values use the orbit-independent vacuum Kerr delay tau_WS
+      as an approximation to the fixed-source Schott term of the theorem, with no error
+      bound in spinning Kerr (a != 0). The slow-evolution fluxes F2V(inf), F2V(H+) use
+      total d_V derivatives directly and require no Schott approximation.
 
---- TABLE A: Circular Equatorial Kerr 1PA Schott & Slow-Evolution Fluxes (l<=6) ---
+--- TABLE A: Circular Equatorial Kerr 1PA Slow-Evolution Fluxes & Vacuum-Delay Schott Approximations (l<=6) ---
 
-[a=0.9, x=-1, r0=10.0M] (6.8s, ham=1.0e-10, flux=3.2e-09):
-  0PA:         F1_E^inf=+7.92719423e-05, F1_E^H=+5.57832641e-07, pdot=-5.56266242e-02
-  Schott(WS):  dE^inf=-1.53247941e-04 (4PN=-1.67005901e-04, ratio=0.91762), d_V(dE)=-3.05418315e-06
-  Schott(al):  dE^inf=-1.52756062e-04 (|al-WS|/|WS|=3.21e-03), d_V(dE)=-3.02437949e-06
-  1PA F2V(inf): E_Bondi=+2.62386781e-06, Lz=-4.03062523e-05
-  1PA F2V(H+):  E_HH   =-1.17643210e-08, Lz=+3.10820217e-08
-  Non-circular Bondi-vs-Action |R_WS / F2V_EB| = 1.61e-03 (id_err vs -sum F1*dV(phi_src)/om = 2.18e-10)
+[a=0.9, x=-1, r0=10.0M] (6.7s, ham=1.0e-10, flux=3.2e-09):
+  0PA:              F1_E^inf=+7.92719423e-05, F1_E^H=+5.57832641e-07, pdot=-5.56266242e-02
+  Schott(WS approx): dE^inf=-1.53247941e-04 (4PN=-1.67005901e-04, ratio=0.91762), d_V(dE)=-3.05418315e-06
+  Schott(al approx): dE^inf=-1.52756062e-04 (|al-WS|/|WS|=3.21e-03), d_V(dE)=-3.02437949e-06
+  1PA F2V(inf):      E_Bondi=+2.62386781e-06, Lz=-4.03062523e-05
+  1PA F2V(H+):       E_HH   =-1.17643210e-08, Lz=+3.10820217e-08
 
-[a=0.6, x=-1, r0=10.0M] (6.2s, ham=6.7e-11, flux=2.1e-09) [2612.31488 rel_E=1.08e-04, rel_L=1.08e-04]:
-  0PA:         F1_E^inf=+7.23774639e-05, F1_E^H=+2.27336153e-07, pdot=-3.29483674e-02
-  Schott(WS):  dE^inf=-1.43307613e-04 (4PN=-1.63008880e-04, ratio=0.87914), d_V(dE)=-1.65455680e-06
-  Schott(al):  dE^inf=-1.43113514e-04 (|al-WS|/|WS|=1.35e-03), d_V(dE)=-1.64764630e-06
-  1PA F2V(inf): E_Bondi=+1.44196638e-06, Lz=-2.23669004e-05
-  1PA F2V(H+):  E_HH   =-1.66685083e-09, Lz=+7.21157652e-09
-  Non-circular Bondi-vs-Action |R_WS / F2V_EB| = 6.78e-04 (id_err vs -sum F1*dV(phi_src)/om = 9.52e-10)
+[a=0.6, x=-1, r0=10.0M] (6.1s, ham=6.7e-11, flux=2.1e-09) [2612.31488 rel_E=1.08e-04, rel_L=1.08e-04]:
+  0PA:              F1_E^inf=+7.23774639e-05, F1_E^H=+2.27336153e-07, pdot=-3.29483674e-02
+  Schott(WS approx): dE^inf=-1.43307613e-04 (4PN=-1.63008880e-04, ratio=0.87914), d_V(dE)=-1.65455680e-06
+  Schott(al approx): dE^inf=-1.43113514e-04 (|al-WS|/|WS|=1.35e-03), d_V(dE)=-1.64764630e-06
+  1PA F2V(inf):      E_Bondi=+1.44196638e-06, Lz=-2.23669004e-05
+  1PA F2V(H+):       E_HH   =-1.66685083e-09, Lz=+7.21157652e-09
 
-[a=0.5, x=-1, r0=10.0M] (6.4s, ham=6.6e-11, flux=2.0e-09):
-  0PA:         F1_E^inf=+7.03147274e-05, F1_E^H=+1.60784101e-07, pdot=-2.89537311e-02
-  Schott(WS):  dE^inf=-1.40294696e-04 (4PN=-1.61703958e-04, ratio=0.86760), d_V(dE)=-1.41349530e-06
-  Schott(al):  dE^inf=-1.40159086e-04 (|al-WS|/|WS|=9.67e-04), d_V(dE)=-1.40926004e-06
-  1PA F2V(inf): E_Bondi=+1.23699719e-06, Lz=-1.92493936e-05
-  1PA F2V(H+):  E_HH   =-6.82222678e-10, Lz=+3.44146340e-09
-  Non-circular Bondi-vs-Action |R_WS / F2V_EB| = 4.84e-04 (id_err vs -sum F1*dV(phi_src)/om = 3.72e-09)
+[a=0.5, x=-1, r0=10.0M] (6.0s, ham=6.6e-11, flux=2.0e-09):
+  0PA:              F1_E^inf=+7.03147274e-05, F1_E^H=+1.60784101e-07, pdot=-2.89537311e-02
+  Schott(WS approx): dE^inf=-1.40294696e-04 (4PN=-1.61703958e-04, ratio=0.86760), d_V(dE)=-1.41349530e-06
+  Schott(al approx): dE^inf=-1.40159086e-04 (|al-WS|/|WS|=9.67e-04), d_V(dE)=-1.40926004e-06
+  1PA F2V(inf):      E_Bondi=+1.23699719e-06, Lz=-1.92493936e-05
+  1PA F2V(H+):       E_HH   =-6.82222678e-10, Lz=+3.44146340e-09
 
-[a=0.0, x=+1, r0=10.0M] (6.3s, ham=5.6e-11, flux=1.8e-09):
-  0PA:         F1_E^inf=+6.14985616e-05, F1_E^H=+1.25912943e-08, pdot=-1.80123730e-02
-  Schott(WS):  dE^inf=-1.27229178e-04 (4PN=-1.55377549e-04, ratio=0.81884), d_V(dE)=-7.72375991e-07
-  Schott(al):  dE^inf=-1.27218281e-04 (|al-WS|/|WS|=8.56e-05), d_V(dE)=-7.72159071e-07
-  1PA F2V(inf): E_Bondi=+6.87450940e-07, Lz=+1.08695538e-05
-  1PA F2V(H+):  E_HH   =+1.35464849e-10, Lz=+2.14188733e-09
-  Non-circular Bondi-vs-Action |R_WS / F2V_EB| = 4.28e-05 (id_err vs -sum F1*dV(phi_src)/om = 2.98e-08)
+[a=0.0, x=+1, r0=10.0M] (5.9s, ham=5.6e-11, flux=1.8e-09):
+  0PA:              F1_E^inf=+6.14985616e-05, F1_E^H=+1.25912943e-08, pdot=-1.80123730e-02
+  Schott(WS approx): dE^inf=-1.27229178e-04 (4PN=-1.55377549e-04, ratio=0.81884), d_V(dE)=-7.72375991e-07
+  Schott(al approx): dE^inf=-1.27218281e-04 (|al-WS|/|WS|=8.56e-05), d_V(dE)=-7.72159071e-07
+  1PA F2V(inf):      E_Bondi=+6.87450940e-07, Lz=+1.08695538e-05
+  1PA F2V(H+):       E_HH   =+1.35464849e-10, Lz=+2.14188733e-09
 
-[a=0.5, x=+1, r0=10.0M] (6.4s, ham=5.5e-11, flux=1.8e-09):
-  0PA:         F1_E^inf=+5.47378072e-05, F1_E^H=-3.56352559e-08, pdot=-1.31918430e-02
-  Schott(WS):  dE^inf=-1.17049056e-04 (4PN=-1.49367001e-04, ratio=0.78363), d_V(dE)=-5.07474689e-07
-  Schott(al):  dE^inf=-1.17068822e-04 (|al-WS|/|WS|=1.69e-04), d_V(dE)=-5.07682858e-07
-  1PA F2V(inf): E_Bondi=+4.56094567e-07, Lz=+7.32551195e-06
-  1PA F2V(H+):  E_HH   =-5.67943416e-11, Lz=+7.91961893e-10
-  Non-circular Bondi-vs-Action |R_WS / F2V_EB| = 8.44e-05 (id_err vs -sum F1*dV(phi_src)/om = 1.94e-08)
+[a=0.5, x=+1, r0=10.0M] (6.0s, ham=5.5e-11, flux=1.8e-09):
+  0PA:              F1_E^inf=+5.47378072e-05, F1_E^H=-3.56352559e-08, pdot=-1.31918430e-02
+  Schott(WS approx): dE^inf=-1.17049056e-04 (4PN=-1.49367001e-04, ratio=0.78363), d_V(dE)=-5.07474689e-07
+  Schott(al approx): dE^inf=-1.17068822e-04 (|al-WS|/|WS|=1.69e-04), d_V(dE)=-5.07682858e-07
+  1PA F2V(inf):      E_Bondi=+4.56094567e-07, Lz=+7.32551195e-06
+  1PA F2V(H+):       E_HH   =-5.67943416e-11, Lz=+7.91961893e-10
 
 [a=0.6, x=+1, r0=10.0M] (6.1s, ham=3.1e-12, flux=9.9e-11) [2612.31488 rel_E=6.80e-05, rel_L=6.80e-05]:
-  0PA:         F1_E^inf=+5.35883877e-05, F1_E^H=-5.04885405e-08, pdot=-1.25470224e-02
-  Schott(WS):  dE^inf=-1.15312341e-04 (4PN=-1.48201129e-04, ratio=0.77808), d_V(dE)=-4.73547176e-07
-  Schott(al):  dE^inf=-1.15340857e-04 (|al-WS|/|WS|=2.47e-04), d_V(dE)=-4.73832912e-07
-  1PA F2V(inf): E_Bondi=+4.26071162e-07, Lz=+6.86459794e-06
-  1PA F2V(H+):  E_HH   =-4.58286701e-11, Lz=+4.38137758e-10
-  Non-circular Bondi-vs-Action |R_WS / F2V_EB| = 1.24e-04 (id_err vs -sum F1*dV(phi_src)/om = 9.96e-09)
+  0PA:              F1_E^inf=+5.35883877e-05, F1_E^H=-5.04885405e-08, pdot=-1.25470224e-02
+  Schott(WS approx): dE^inf=-1.15312341e-04 (4PN=-1.48201129e-04, ratio=0.77808), d_V(dE)=-4.73547176e-07
+  Schott(al approx): dE^inf=-1.15340857e-04 (|al-WS|/|WS|=2.47e-04), d_V(dE)=-4.73832912e-07
+  1PA F2V(inf):      E_Bondi=+4.26071162e-07, Lz=+6.86459794e-06
+  1PA F2V(H+):       E_HH   =-4.58286701e-11, Lz=+4.38137758e-10
 
-[a=0.9, x=+1, r0=10.0M] (6.7s, ham=1.4e-11, flux=4.7e-10):
-  0PA:         F1_E^inf=+5.04877927e-05, F1_E^H=-1.22336597e-07, pdot=-1.09937236e-02
-  Schott(WS):  dE^inf=-1.10635520e-04 (4PN=-1.44773388e-04, ratio=0.76420), d_V(dE)=-3.93957535e-07
-  Schott(al):  dE^inf=-1.10706647e-04 (|al-WS|/|WS|=6.43e-04), d_V(dE)=-3.94580028e-07
-  1PA F2V(inf): E_Bondi=+3.55019452e-07, Lz=+5.77310916e-06
-  1PA F2V(H+):  E_HH   =+9.92320935e-11, Lz=-3.93935819e-10
-  Non-circular Bondi-vs-Action |R_WS / F2V_EB| = 3.21e-04 (id_err vs -sum F1*dV(phi_src)/om = 2.01e-09)
+[a=0.9, x=+1, r0=10.0M] (6.6s, ham=1.4e-11, flux=4.7e-10):
+  0PA:              F1_E^inf=+5.04877927e-05, F1_E^H=-1.22336597e-07, pdot=-1.09937236e-02
+  Schott(WS approx): dE^inf=-1.10635520e-04 (4PN=-1.44773388e-04, ratio=0.76420), d_V(dE)=-3.93957535e-07
+  Schott(al approx): dE^inf=-1.10706647e-04 (|al-WS|/|WS|=6.43e-04), d_V(dE)=-3.94580028e-07
+  1PA F2V(inf):      E_Bondi=+3.55019452e-07, Lz=+5.77310916e-06
+  1PA F2V(H+):       E_HH   =+9.92320935e-11, Lz=-3.93935819e-10
 
-[a=0.9, x=+1, r0= 6.0M] (6.2s, ham=1.2e-11, flux=1.9e-10):
-  0PA:         F1_E^inf=+5.65548264e-04, F1_E^H=-4.17736300e-06, pdot=-4.69940557e-02
-  Schott(WS):  dE^inf=-1.88544553e-04 (4PN=-6.84687033e-04, ratio=0.27537), d_V(dE)=+1.06362191e-05
-  Schott(al):  dE^inf=-1.92278476e-04 (|al-WS|/|WS|=1.98e-02), d_V(dE)=+1.04160275e-05
-  1PA F2V(inf): E_Bondi=+4.25726927e-06, Lz=+3.32001834e-05
-  1PA F2V(H+):  E_HH   =-1.36917459e-09, Lz=+7.39438036e-09
-  Non-circular Bondi-vs-Action |R_WS / F2V_EB| = 9.71e-03 (id_err vs -sum F1*dV(phi_src)/om = 4.06e-11)
+[a=0.9, x=+1, r0= 6.0M] (6.6s, ham=1.2e-11, flux=1.9e-10):
+  0PA:              F1_E^inf=+5.65548264e-04, F1_E^H=-4.17736300e-06, pdot=-4.69940557e-02
+  Schott(WS approx): dE^inf=-1.88544553e-04 (4PN=-6.84687033e-04, ratio=0.27537), d_V(dE)=+1.06362191e-05
+  Schott(al approx): dE^inf=-1.92278476e-04 (|al-WS|/|WS|=1.98e-02), d_V(dE)=+1.04160275e-05
+  1PA F2V(inf):      E_Bondi=+4.25726927e-06, Lz=+3.32001834e-05
+  1PA F2V(H+):       E_HH   =-1.36917459e-09, Lz=+7.39438036e-09
 
 [a=0.0, x=+1, r0=20.0M] (6.6s, ham=2.8e-11, flux=2.5e-09):
-  0PA:         F1_E^inf=+1.87144914e-06, F1_E^H=+1.61665965e-11, pdot=-1.67610844e-03
-  Schott(WS):  dE^inf=-8.23655933e-06 (4PN=-9.01443148e-06, ratio=0.91371), d_V(dE)=-2.94301788e-09
-  Schott(al):  dE^inf=-8.23655255e-06 (|al-WS|/|WS|=8.24e-07), d_V(dE)=-2.94302656e-09
-  1PA F2V(inf): E_Bondi=+2.07080329e-09, Lz=+9.26091383e-08
-  1PA F2V(H+):  E_HH   =+9.93815993e-15, Lz=+4.44448024e-13
-  Non-circular Bondi-vs-Action |R_WS / F2V_EB| = 4.12e-07 (id_err vs -sum F1*dV(phi_src)/om = 1.67e-06)
+  0PA:              F1_E^inf=+1.87144914e-06, F1_E^H=+1.61665965e-11, pdot=-1.67610844e-03
+  Schott(WS approx): dE^inf=-8.23655933e-06 (4PN=-9.01443148e-06, ratio=0.91371), d_V(dE)=-2.94301788e-09
+  Schott(al approx): dE^inf=-8.23655255e-06 (|al-WS|/|WS|=8.24e-07), d_V(dE)=-2.94302656e-09
+  1PA F2V(inf):      E_Bondi=+2.07080329e-09, Lz=+9.26091383e-08
+  1PA F2V(H+):       E_HH   =+9.93815993e-15, Lz=+4.44448024e-13
 
---- TABLE B: Eccentric, Inclined Spherical & GENERIC Kerr 1PA Fluxes (E, Lz, Q) ---
+--- TABLE B: Eccentric, Inclined Spherical & GENERIC Kerr 1PA Fluxes & Vacuum-Delay Schott Approximations (E, Lz, Q) ---
 
-[B1: Ecc Schwarzschild: a=0.0, p=10.0, e=0.2, x=1.0] (19.9s, 80/174 active, ham=2.6e-11):
-  0PA vel:       pdot=-1.792886e-02, edot=-5.359178e-04, xdot=+0.000000e+00
-  0PA (inf):     E=+6.794778e-05, Lz=+1.971555e-03, Q=+0.000000e+00 | Jr=+4.280176e-04, Jth=+0.000000e+00
-  0PA (H+):      E=+2.467778e-08, Lz=+6.113138e-07, Q=+0.000000e+00 | Jr=+3.213555e-07, Jth=+0.000000e+00
-  1PA F2V (inf): E_B=+7.037640e-07, Lz=+1.101877e-05, Q=+0.000000e+00 | Jr=+9.355642e-07, Jth=+0.000000e+00
-  1PA F2V (H+):  E_H=+2.207891e-10, Lz=+2.903363e-09, Q=+0.000000e+00 | Jr=+1.170345e-09, Jth=+0.000000e+00
-  Schott (WS):   E=-1.217619e-04, Lz=-3.744254e-03, Q=+0.000000e+00 | Jr=-4.323703e-04, Jth=+0.000000e+00
-  Non-circular Bondi-vs-Action |R_WS / F2V_EB| = 1.05e-04 (id_err=2.62e-05)
+[B1: Ecc Schwarzschild: a=0.0, p=10.0, e=0.2, x=1.0] (19.2s, 80/174 active, ham=2.6e-11):
+  0PA vel:           pdot=-1.792886e-02, edot=-5.359178e-04, xdot=+0.000000e+00
+  0PA (inf):         E=+6.794778e-05, Lz=+1.971555e-03, Q=+0.000000e+00 | Jr=+4.280176e-04, Jth=+0.000000e+00
+  0PA (H+):          E=+2.467778e-08, Lz=+6.113138e-07, Q=+0.000000e+00 | Jr=+3.213555e-07, Jth=+0.000000e+00
+  1PA F2V (inf):     E_B=+7.037640e-07, Lz=+1.101877e-05, Q=+0.000000e+00 | Jr=+9.355642e-07, Jth=+0.000000e+00
+  1PA F2V (H+):      E_H=+2.207891e-10, Lz=+2.903363e-09, Q=+0.000000e+00 | Jr=+1.170345e-09, Jth=+0.000000e+00
+  Schott (WS approx): E=-1.217619e-04, Lz=-3.744254e-03, Q=+0.000000e+00 | Jr=-4.323703e-04, Jth=+0.000000e+00
 
-[B2: Ecc Equat Kerr: a=0.5, p=8.0, e=0.2, x=1.0] (19.3s, 76/174 active, ham=3.5e-11) [2612.31488 rel_E=1.69e-03, rel_L=1.49e-03]:
-  0PA vel:       pdot=-2.752673e-02, edot=-1.070838e-03, xdot=+0.000000e+00
-  0PA (inf):     E=+1.801940e-04, Lz=+3.839748e-03, Q=+0.000000e+00 | Jr=+7.911804e-04, Jth=+0.000000e+00
-  0PA (H+):      E=-2.062165e-07, Lz=-4.251819e-06, Q=+0.000000e+00 | Jr=-1.126941e-06, Jth=+0.000000e+00
-  1PA F2V (inf): E_B=+2.102525e-06, Lz=+2.506344e-05, Q=+0.000000e+00 | Jr=+4.760261e-07, Jth=+0.000000e+00
-  1PA F2V (H+):  E_H=-5.654066e-10, Lz=+2.228845e-08, Q=+0.000000e+00 | Jr=+1.076108e-08, Jth=+0.000000e+00
-  Schott (WS):   E=-1.889401e-04, Lz=-4.449141e-03, Q=+0.000000e+00 | Jr=-1.717560e-04, Jth=+0.000000e+00
-  Non-circular Bondi-vs-Action |R_WS / F2V_EB| = 3.80e-04 (id_err=6.73e-06)
+[B2: Ecc Equat Kerr: a=0.5, p=8.0, e=0.2, x=1.0] (18.8s, 76/174 active, ham=3.5e-11) [2612.31488 rel_E=1.69e-03, rel_L=1.49e-03]:
+  0PA vel:           pdot=-2.752673e-02, edot=-1.070838e-03, xdot=+0.000000e+00
+  0PA (inf):         E=+1.801940e-04, Lz=+3.839748e-03, Q=+0.000000e+00 | Jr=+7.911804e-04, Jth=+0.000000e+00
+  0PA (H+):          E=-2.062165e-07, Lz=-4.251819e-06, Q=+0.000000e+00 | Jr=-1.126941e-06, Jth=+0.000000e+00
+  1PA F2V (inf):     E_B=+2.102525e-06, Lz=+2.506344e-05, Q=+0.000000e+00 | Jr=+4.760261e-07, Jth=+0.000000e+00
+  1PA F2V (H+):      E_H=-5.654066e-10, Lz=+2.228845e-08, Q=+0.000000e+00 | Jr=+1.076108e-08, Jth=+0.000000e+00
+  Schott (WS approx): E=-1.889401e-04, Lz=-4.449141e-03, Q=+0.000000e+00 | Jr=-1.717560e-04, Jth=+0.000000e+00
 
-[B3: Incl Spher Kerr: a=0.6, p=8.0, e=0.0, x=0.6] (21.3s, 105/174 active, ham=3.6e-10) [2612.31488 rel_E=1.06e-03, rel_L=9.88e-04]:
-  0PA vel:       pdot=-3.065765e-02, edot=+0.000000e+00, xdot=-4.047591e-05
-  0PA (inf):     E=+1.698785e-04, Lz=+2.493038e-03, Q=+1.628575e-02 | Jr=+0.000000e+00, Jth=+1.418359e-03
-  0PA (H+):      E=-1.464110e-07, Lz=-6.807553e-06, Q=+6.444853e-06 | Jr=+0.000000e+00, Jth=+3.669538e-06
-  1PA F2V (inf): E_B=+2.510366e-06, Lz=+1.853118e-05, Q=+1.198434e-04 | Jr=+0.000000e+00, Jth=+1.036346e-05
-  1PA F2V (H+):  E_H=-1.619156e-10, Lz=+7.773033e-09, Q=+5.673246e-08 | Jr=+0.000000e+00, Jth=+5.304496e-09
-  Schott (WS):   E=-2.224180e-04, Lz=-3.245557e-03, Q=-2.140396e-02 | Jr=+0.000000e+00, Jth=-1.876471e-03
-  Non-circular Bondi-vs-Action |R_WS / F2V_EB| = 1.73e-04 (id_err=2.95e-04)
+[B3: Incl Spher Kerr: a=0.6, p=8.0, e=0.0, x=0.6] (21.5s, 105/174 active, ham=3.6e-10) [2612.31488 rel_E=1.06e-03, rel_L=9.88e-04]:
+  0PA vel:           pdot=-3.065765e-02, edot=+0.000000e+00, xdot=-4.047591e-05
+  0PA (inf):         E=+1.698785e-04, Lz=+2.493038e-03, Q=+1.628575e-02 | Jr=+0.000000e+00, Jth=+1.418359e-03
+  0PA (H+):          E=-1.464110e-07, Lz=-6.807553e-06, Q=+6.444853e-06 | Jr=+0.000000e+00, Jth=+3.669538e-06
+  1PA F2V (inf):     E_B=+2.510366e-06, Lz=+1.853118e-05, Q=+1.198434e-04 | Jr=+0.000000e+00, Jth=+1.036346e-05
+  1PA F2V (H+):      E_H=-1.619156e-10, Lz=+7.773033e-09, Q=+5.673246e-08 | Jr=+0.000000e+00, Jth=+5.304496e-09
+  Schott (WS approx): E=-2.224180e-04, Lz=-3.245557e-03, Q=-2.140396e-02 | Jr=+0.000000e+00, Jth=-1.876471e-03
 
-[B4: GENERIC Kerr: a=0.6, p=8.0, e=0.1, x=0.9] (31.6s, 144/261 active, ham=1.9e-11) [2612.31488 rel_E=5.85e-03, rel_L=5.37e-03]:
-  0PA vel:       pdot=-2.643715e-02, edot=-5.203329e-04, xdot=-1.153736e-05
-  0PA (inf):     E=+1.648389e-04, Lz=+3.407883e-03, Q=+4.436780e-03 | Jr=+1.844187e-04, Jth=+3.327275e-04
-  0PA (H+):      E=-2.325457e-07, Lz=-5.840969e-06, Q=+6.581115e-07 | Jr=-3.572999e-07, Jth=+6.805137e-07
-  1PA F2V (inf): E_B=+2.066176e-06, Lz=+2.197603e-05, Q=+2.849032e-05 | Jr=+1.477454e-07, Jth=+2.127074e-06
-  1PA F2V (H+):  E_H=-5.815219e-10, Lz=+9.582253e-09, Q=+1.525755e-08 | Jr=+1.485211e-09, Jth=+1.357008e-09
-  Schott (WS):   E=-2.083420e-04, Lz=-4.407956e-03, Q=-5.786601e-03 | Jr=-5.391545e-05, Jth=-4.375561e-04
-  Non-circular Bondi-vs-Action |R_WS / F2V_EB| = 3.67e-04 (id_err=6.46e-06)
+[B4: GENERIC Kerr: a=0.6, p=8.0, e=0.1, x=0.9] (32.0s, 144/261 active, ham=1.9e-11) [2612.31488 rel_E=5.85e-03, rel_L=5.37e-03]:
+  0PA vel:           pdot=-2.643715e-02, edot=-5.203329e-04, xdot=-1.153736e-05
+  0PA (inf):         E=+1.648389e-04, Lz=+3.407883e-03, Q=+4.436780e-03 | Jr=+1.844187e-04, Jth=+3.327275e-04
+  0PA (H+):          E=-2.325457e-07, Lz=-5.840969e-06, Q=+6.581115e-07 | Jr=-3.572999e-07, Jth=+6.805137e-07
+  1PA F2V (inf):     E_B=+2.066176e-06, Lz=+2.197603e-05, Q=+2.849032e-05 | Jr=+1.477454e-07, Jth=+2.127074e-06
+  1PA F2V (H+):      E_H=-5.815219e-10, Lz=+9.582253e-09, Q=+1.525755e-08 | Jr=+1.485211e-09, Jth=+1.357008e-09
+  Schott (WS approx): E=-2.083420e-04, Lz=-4.407956e-03, Q=-5.786601e-03 | Jr=-5.391545e-05, Jth=-4.375561e-04
 
   --> SUITE 4 PASSED!
 
 ==============================================================================
-ALL 4 VERIFICATION SUITES PASSED IN 170.58s (EXIT 0)
+ALL 4 VERIFICATION SUITES PASSED IN 169.29s (EXIT 0)
 ==============================================================================

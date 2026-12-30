@@ -27,7 +27,7 @@ SUITE 2: Type II_1 / II_inf Equilibrium Classification (Theorem 2)
 SUITE 3: Modular Kernel, Boundary Identity & Fisher-Cramer-Rao (Theorem 3)
 ========================================================================
 [PASS] 3a: Exact Gaussian modular kernel K_Gauss(s, w) = exp(-w^2/(2 sig_E^2) s(s+i)) verified to <1e-11
-[PASS] 3b: Type II_1 Gamma/Tricomi U modular kernel along KMS strip s=-i*tau (max_err=1.44e-15)
+[PASS] 3b: Type II_1 Gamma/Tricomi U modular kernel along KMS strip s=-i*tau (w>0 & w<0, max_err=1.44e-15)
 [PASS] 3c-i: Universal Fisher asymptotics 1 - (I_F/2) w^2 s(s+i) (class C_0, Gamma alpha=8, rel_err=5.02e-04)
 [PASS] 3c-ii: Boundary-kink modular-speed shift delta_beta = -P(0^+) (half-Gaussian, rel_err=8.56e-06)
 [PASS] 3c-iii: Boundary identity <Phi''> = I_F + P'(0^+): Gamma C_0 (<Phi''>=I_F=0.3750), Exponential (I_F+P'(0^+)=3.55e-15)
@@ -38,7 +38,7 @@ SUITE 3: Modular Kernel, Boundary Identity & Fisher-Cramer-Rao (Theorem 3)
 [PASS] 3d: Double-sided universal Fisher-Cramer-Rao bound verified across all 4 clock families
 
 ========================================================================
-SUITE 4: 4D SdS Backreaction, Two-Horizon Contrast & Trade-Offs (Thm 4)
+SUITE 4: 4D SdS Backreaction, Normalization & Invariant Trade-Offs (Thm 4)
 ========================================================================
 [PASS] 4a-i: 4D SdS cosmological horizon series & exact First Law dS_c/dM = -beta_c(M) (max_rel_err=2.91e-10)
   Vacuum SdS two-horizon temperatures (gr-qc/0404091, T_BH > T_c for all 0 < M < M_Nariai):
@@ -47,12 +47,17 @@ SUITE 4: 4D SdS Backreaction, Two-Horizon Contrast & Trade-Offs (Thm 4)
     M/M_N=0.50: r_BH/ell=0.2005, r_c/ell=0.8846, T_BH/T_c=   2.879, k=T_c/T_BH=0.34730
     M/M_N=0.90: r_BH/ell=0.4211, r_c/ell=0.7206, T_BH/T_c=   1.436, k=T_c/T_BH=0.69631
 [PASS] 4a-ii: Vacuum SdS (gr-qc/0404091) T_BH > T_c (ratio_err=9.78e-15); |U_-+> non-Planckian T_app(E)=1.425 -> 2.564 (vs T_c_loc=0.197)
-[PASS] 4b-i: Horizonless-observer SdS Tolman deviations: T_gbar rel_err=4.05e-04, T_<N> rel_err=4.97e-04, cov_err=1.83e-17
-[PASS] 4b-ii: UDW thermometer: T_op(0^+)=<T_loc> err=4.15e-11, finite-Om err=3.39e-04, M-dep LDOS err=4.65e-11
-[PASS] 4c: Spatial profiles at u_*=1/sqrt(3): C_gbar^var=4.928848, C_<N>^var=1.553848, C_gbar^tot=1.428848, C_<N>^tot=-1.946152 (sign-changing)
-[PASS] 4d-i (Class C_0 at r_*=ell/sqrt(3), incl. cross term): mean-geom spatial = 1.56985/S_dS (~1.57/S_dS), mean-lapse spatial = 0.88143/S_dS (~0.88/S_dS), mean-geom total = 0.84524/S_dS (~0.845/S_dS)
-[PASS] 4d-ii (Exponential clock contrast): at T_eff, eps_mod=0 & eps_back=4.93e-16=O(S_dS^-2); vs fixed T_0: spatial trade-off=9.404e-06=O(S_dS^-2/3), mean-mass shift=2.000e-04=2/sqrt(S_dS)
+[PASS] 4b-i (Counterexample 1, Gamma shape=3 in C_0): T_gbar(r_*)/T0 - 1 = -1.884237e-04 < 0 (dominated by T_c(Mbar)/T0 - 1 = -1.884280e-04); eps_mod + dev = -1.884111e-04 violates withdrawn +8.452e-09
+[PASS] 4b-i (Sub-Nariai bound): 2 G Mbar/ell > 6*sqrt(3)*(G sig/ell)^2 (10.3923) & T_gbar(r_*)/T0 - 1 < 0 non-perturbatively
+[PASS] 4b-ii (Counterexample 2, R_obs=0.3 ell at r_*=ell/sqrt(3)): Kottler (+4.928848, +1.553848) -> Observer-proper-time (-0.069873, -0.636908); r_* flips to local MAX, exact all-orders roots at 0.3000 & 0.8157
+[PASS] 4b-ii (Exact gamma(M)-law): verified across all 4 normalizations & 3 radii (max_rel_err=1.60e-03)
+[PASS] 4c-i: 100% gamma-invariant two-point Tolman ratios (Delta_Z0, Delta_<Z>, Delta_rmsZ) & Jensen asymmetry (max_rel_err=1.60e-04)
+[PASS] 4c-ii: 100% gamma-invariant UDW thermometer: T_op(0^+)=<T_loc> err=4.15e-11, finite-Om err=3.39e-04, M-dep LDOS err=4.65e-11
+[PASS] 4c-iii: Exact all-mass d(ln T_loc)/dM identity (err=3.03e-08) & non-perturbative Var(ln T_loc) >= C_loc(u)*(G sig/ell)^2 (C_loc(u_*)=0.357695)
+[PASS] 4d-i (gamma-invariant Class C_0 local-variance bound at r_*): eps_mod + Var(ln T_loc) >= 0.422904/S_dS (verified on Gamma alpha=3,4,10,50 & compact Beta(3,1647) on [0, 0.5 M_N]!)
+[PASS] 4d-ii (UDW & 2-pt pair trade-offs): UDW(x=1)=0.121084/S_dS; 2-pt (0.3, r_*): Z0=1.98388/S_dS, <Z>=0.94100/S_dS (rev 0.56432/S_dS); conjugate pair=0
+[PASS] 4d-iii (gamma-invariant exponential contrast): at T_eff, eps_mod=0 & Var(ln T_loc)=3.58e-17=O(S_dS^-2); vs T_0: variance=3.923e-06=O(S_dS^-2/3), linear T_loc shift=1.094e-04 (1.09369/sqrt(S_dS))
 
 ========================================================================
-ALL 4 VERIFICATION SUITES PASSED IN 8.56 s
+ALL 4 VERIFICATION SUITES PASSED IN 8.79 s
 ========================================================================

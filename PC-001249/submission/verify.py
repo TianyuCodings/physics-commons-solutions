@@ -3,13 +3,13 @@
 Standalone Offline Verification Script for Physics Commons Problem PC-001249 (PC-1249)
 ======================================================================================
 Cause and persistence of the historical equatorial Pacific temperature-gradient discrepancy.
-(Revised submission addressing all three reviewer requests on Issue #11432.)
+(Revision Round 2 addressing all three reviewer requests on Issue #11432.)
 
 Dependencies: Python 3 standard library, numpy, scipy ONLY. No network access, no external files.
 
 Embedded Data Provenance (100% real published climate archives — zero synthetic data in archives):
   1. Lin & Watanabe (2026) Zenodo reproducibility archive (DOI: 10.5281/zenodo.20074749,
-     concept DOI: 10.5281/zenodo.18670279, NCOMMS-25-54711-T_DATA.zip):
+     concept DOI: 10.5281/zenodo.18670279, NCOMMS-25-54711-T_DATA.zip & NCOMMS-25-54711-T_CODES.zip):
        - 10 CMIP5/CMIP6 large ensembles (481 members, 1920-2023): ACCESS-ESM1-5 (40),
          CanESM5 (50), CESM1 (40), CESM2 (100), GFDL-ESM2M (30), GISS-E2-1-G (10),
          IPSL-CM6A-LR (11), MIROC6 (50), MPI-ESM-LR (100), MPI-ESM1-2-LR (50).
@@ -22,7 +22,7 @@ Embedded Data Provenance (100% real published climate archives — zero syntheti
        - Kaplan Extended SST v3 (1856-01 to 2026-11) via IRI/LDEO Columbia
          (https://iridl.ldeo.columbia.edu/SOURCES/.KAPLAN/.EXTENDED/.v3/.ssta/data.nc)
 
-Cryptographic SHA-256 Hashes of Source NetCDF Files (re-verified directly on Zenodo files):
+Cryptographic SHA-256 Hashes of Source NetCDF Files (verified directly on Zenodo files):
   257c89b03397b1abeab0a044c94e6e8820226c08f28808e9705a4328b63b13af  ACCESS-ESM1-5_SST_preprocessed_1920-2023.nc
   3a8318cd7f3e906358638423611e8ebf7c1cfa040bb1bc5de251384d0ac9ee89  CESM1_SST_preprocessed_1920-2023.nc
   a0dc755c6b14695c309a85fea587fda7c289310e499b8c5403448f3fa31b9815  CESM2_SST_preprocessed_1920-2023.nc
@@ -756,7 +756,6 @@ SCALARS_JSON = r"""{
           3.44633295720994,
           4.069048973591506
         ],
-        "de_beta_o": 0.23258583401860045,
         "na_corr": [
           -0.7508117967646964,
           -0.7018039833359473,
@@ -765,7 +764,14 @@ SCALARS_JSON = r"""{
         "kna": 1,
         "rna": 0.7508117967646964,
         "sh_na_e2": -0.021342019064682496,
-        "sh_na_e3": 0.09735057840263477
+        "sh_na_e3": 0.09735057840263477,
+        "de_beta_o_nat_asis": 0.10505824731759406,
+        "de_beta_o_asis_bilin": 0.10039976013803198,
+        "de_beta_o_asis_nn": 0.07962939364266552,
+        "de_beta_o_ocn_regrid": 0.18227585218895048,
+        "de_beta_o_prev_bug": 0.2325855847120124,
+        "w_ocn_pct": 83.79629629629629,
+        "e_ocn_pct": 98.36601307189542
       },
       "CanESM5": {
         "vf": [
@@ -808,7 +814,6 @@ SCALARS_JSON = r"""{
           3.547510107304498,
           3.2380469186883123
         ],
-        "de_beta_o": 0.23244554417940622,
         "na_corr": [
           -0.8980750923988732,
           -0.9425342198378945,
@@ -817,7 +822,14 @@ SCALARS_JSON = r"""{
         "kna": 2,
         "rna": 0.9425342198378945,
         "sh_na_e2": 0.06080998743405714,
-        "sh_na_e3": 0.24974288063997313
+        "sh_na_e3": 0.24974288063997313,
+        "de_beta_o_nat_asis": 0.10505824731759406,
+        "de_beta_o_asis_bilin": 0.10039976013803198,
+        "de_beta_o_asis_nn": 0.07962939364266552,
+        "de_beta_o_ocn_regrid": 0.18539648016070742,
+        "de_beta_o_prev_bug": 0.23244532340237245,
+        "w_ocn_pct": 78.70370370370371,
+        "e_ocn_pct": 98.69281045751634
       },
       "CESM1": {
         "vf": [
@@ -860,7 +872,6 @@ SCALARS_JSON = r"""{
           4.3330707712999015,
           3.3522616413418436
         ],
-        "de_beta_o": 0.18125527743685033,
         "na_corr": [
           0.6271379715635376,
           -0.3430611980616417,
@@ -869,7 +880,14 @@ SCALARS_JSON = r"""{
         "kna": 3,
         "rna": 0.8861142066206471,
         "sh_na_e2": 0.04782264528571165,
-        "sh_na_e3": 0.13362820687126062
+        "sh_na_e3": 0.13362820687126062,
+        "de_beta_o_nat_asis": 0.10505824731759406,
+        "de_beta_o_asis_bilin": 0.10039976013803198,
+        "de_beta_o_asis_nn": 0.07962939364266552,
+        "de_beta_o_ocn_regrid": 0.16917751800502,
+        "de_beta_o_prev_bug": 0.1812550079003179,
+        "w_ocn_pct": 92.5925925925926,
+        "e_ocn_pct": 99.67320261437908
       },
       "CESM2": {
         "vf": [
@@ -912,7 +930,6 @@ SCALARS_JSON = r"""{
           5.324413951557579,
           4.308986745842153
         ],
-        "de_beta_o": 0.2325550279257409,
         "na_corr": [
           -0.8038550385881243,
           0.6231480012482417,
@@ -921,7 +938,14 @@ SCALARS_JSON = r"""{
         "kna": 1,
         "rna": 0.8038550385881243,
         "sh_na_e2": -0.13145121007903632,
-        "sh_na_e3": 0.07549892308959119
+        "sh_na_e3": 0.07549892308959119,
+        "de_beta_o_nat_asis": 0.10505824731759406,
+        "de_beta_o_asis_bilin": 0.10039976013803198,
+        "de_beta_o_asis_nn": 0.07962939364266552,
+        "de_beta_o_ocn_regrid": 0.18313598230989925,
+        "de_beta_o_prev_bug": 0.23255479441613192,
+        "w_ocn_pct": 80.55555555555556,
+        "e_ocn_pct": 98.69281045751634
       },
       "GFDL-ESM2M": {
         "vf": [
@@ -964,7 +988,6 @@ SCALARS_JSON = r"""{
           5.967076042239058,
           3.425453168170104
         ],
-        "de_beta_o": 0.2411291363643988,
         "na_corr": [
           0.4969909582460096,
           0.54326738868604,
@@ -973,7 +996,14 @@ SCALARS_JSON = r"""{
         "kna": 2,
         "rna": 0.54326738868604,
         "sh_na_e2": -0.15303566864102103,
-        "sh_na_e3": -0.06295529358159645
+        "sh_na_e3": -0.06295529358159645,
+        "de_beta_o_nat_asis": 0.10505824731759406,
+        "de_beta_o_asis_bilin": 0.10039976013803198,
+        "de_beta_o_asis_nn": 0.07962939364266552,
+        "de_beta_o_ocn_regrid": 0.18957059399239773,
+        "de_beta_o_prev_bug": 0.241128877892695,
+        "w_ocn_pct": 74.07407407407408,
+        "e_ocn_pct": 98.69281045751634
       },
       "GISS-E2-1-G": {
         "vf": [
@@ -1016,7 +1046,6 @@ SCALARS_JSON = r"""{
           3.8083010204285865,
           4.086281046468906
         ],
-        "de_beta_o": 0.2238967624316872,
         "na_corr": [
           0.5086507614257771,
           -0.2577984183786218,
@@ -1025,7 +1054,14 @@ SCALARS_JSON = r"""{
         "kna": 1,
         "rna": 0.5086507614257771,
         "sh_na_e2": -0.0022317447835853233,
-        "sh_na_e3": 0.15505088308355425
+        "sh_na_e3": 0.15505088308355425,
+        "de_beta_o_nat_asis": 0.10505824731759406,
+        "de_beta_o_asis_bilin": 0.10039976013803198,
+        "de_beta_o_asis_nn": 0.07962939364266552,
+        "de_beta_o_ocn_regrid": 0.17741972590233068,
+        "de_beta_o_prev_bug": 0.22389652244457614,
+        "w_ocn_pct": 83.33333333333334,
+        "e_ocn_pct": 98.69281045751634
       },
       "IPSL-CM6A-LR": {
         "vf": [
@@ -1068,7 +1104,6 @@ SCALARS_JSON = r"""{
           3.3173532577525764,
           4.30297040204273
         ],
-        "de_beta_o": 0.2324455725619663,
         "na_corr": [
           0.4837291039898973,
           -0.01870683387904576,
@@ -1077,7 +1112,14 @@ SCALARS_JSON = r"""{
         "kna": 3,
         "rna": 0.5269806001931556,
         "sh_na_e2": 7.568929289860617e-05,
-        "sh_na_e3": 0.014074264553477494
+        "sh_na_e3": 0.014074264553477494,
+        "de_beta_o_nat_asis": 0.10505824731759406,
+        "de_beta_o_asis_bilin": 0.10039976013803198,
+        "de_beta_o_asis_nn": 0.07962939364266552,
+        "de_beta_o_ocn_regrid": 0.18539648016070742,
+        "de_beta_o_prev_bug": 0.23244532340237245,
+        "w_ocn_pct": 78.70370370370371,
+        "e_ocn_pct": 98.69281045751634
       },
       "MIROC6": {
         "vf": [
@@ -1120,7 +1162,6 @@ SCALARS_JSON = r"""{
           4.211194450612854,
           3.3501119187606307
         ],
-        "de_beta_o": 0.16526875816819397,
         "na_corr": [
           0.679410669411686,
           -0.5977566413191282,
@@ -1129,7 +1170,14 @@ SCALARS_JSON = r"""{
         "kna": 3,
         "rna": 0.7234740830580304,
         "sh_na_e2": 0.004525738945616147,
-        "sh_na_e3": 0.08047997097119768
+        "sh_na_e3": 0.08047997097119768,
+        "de_beta_o_nat_asis": 0.10505824731759406,
+        "de_beta_o_asis_bilin": 0.10039976013803198,
+        "de_beta_o_asis_nn": 0.07962939364266552,
+        "de_beta_o_ocn_regrid": 0.16917990060656174,
+        "de_beta_o_prev_bug": 0.16526860098262075,
+        "w_ocn_pct": 94.44444444444444,
+        "e_ocn_pct": 99.34640522875817
       },
       "MPI-ESM-LR": {
         "vf": [
@@ -1172,7 +1220,6 @@ SCALARS_JSON = r"""{
           3.8018537461415076,
           4.665596322827625
         ],
-        "de_beta_o": 0.16010480993509058,
         "na_corr": [
           -0.573499853515041,
           -0.01358014782843593,
@@ -1181,7 +1228,14 @@ SCALARS_JSON = r"""{
         "kna": 1,
         "rna": 0.573499853515041,
         "sh_na_e2": -0.08133479045007103,
-        "sh_na_e3": 0.05408235358400001
+        "sh_na_e3": 0.05408235358400001,
+        "de_beta_o_nat_asis": 0.10505824731759406,
+        "de_beta_o_asis_bilin": 0.10039976013803198,
+        "de_beta_o_asis_nn": 0.07962939364266552,
+        "de_beta_o_ocn_regrid": 0.1697114974487336,
+        "de_beta_o_prev_bug": 0.16010453910184586,
+        "w_ocn_pct": 91.66666666666666,
+        "e_ocn_pct": 99.34640522875817
       },
       "MPI-ESM1-2-LR": {
         "vf": [
@@ -1224,7 +1278,6 @@ SCALARS_JSON = r"""{
           3.5769610822118816,
           4.4363940850430845
         ],
-        "de_beta_o": 0.242892455295731,
         "na_corr": [
           0.6901570843892295,
           0.10094272022570087,
@@ -1233,7 +1286,14 @@ SCALARS_JSON = r"""{
         "kna": 1,
         "rna": 0.6901570843892295,
         "sh_na_e2": -0.062220257506836664,
-        "sh_na_e3": 0.04939899961324049
+        "sh_na_e3": 0.04939899961324049,
+        "de_beta_o_nat_asis": 0.10505824731759406,
+        "de_beta_o_asis_bilin": 0.10039976013803198,
+        "de_beta_o_asis_nn": 0.07962939364266552,
+        "de_beta_o_ocn_regrid": 0.19044293740243556,
+        "de_beta_o_prev_bug": 0.24289219493729042,
+        "w_ocn_pct": 79.16666666666666,
+        "e_ocn_pct": 98.0392156862745
       }
     },
     "sqrt_cos": {
@@ -1278,7 +1338,6 @@ SCALARS_JSON = r"""{
           3.758239098777687,
           4.542624339357842
         ],
-        "de_beta_o": 0.23258583401860045,
         "na_corr": [
           -0.771841102160775,
           -0.6497210647626621,
@@ -1293,7 +1352,14 @@ SCALARS_JSON = r"""{
         "vf_lin_sc": [
           0.43753643114101004,
           0.14420227654821932
-        ]
+        ],
+        "de_beta_o_nat_asis": 0.10505824731759406,
+        "de_beta_o_asis_bilin": 0.10039976013803198,
+        "de_beta_o_asis_nn": 0.07962939364266552,
+        "de_beta_o_ocn_regrid": 0.18227585218895048,
+        "de_beta_o_prev_bug": 0.2325855847120124,
+        "w_ocn_pct": 83.79629629629629,
+        "e_ocn_pct": 98.36601307189542
       },
       "CanESM5": {
         "vf": [
@@ -1336,7 +1402,6 @@ SCALARS_JSON = r"""{
           4.205601968398811,
           3.6417842566610594
         ],
-        "de_beta_o": 0.23244554417940622,
         "na_corr": [
           -0.901466704709212,
           -0.9403980630986749,
@@ -1351,7 +1416,14 @@ SCALARS_JSON = r"""{
         "vf_lin_sc": [
           0.5114204159617849,
           0.1490349594872916
-        ]
+        ],
+        "de_beta_o_nat_asis": 0.10505824731759406,
+        "de_beta_o_asis_bilin": 0.10039976013803198,
+        "de_beta_o_asis_nn": 0.07962939364266552,
+        "de_beta_o_ocn_regrid": 0.18539648016070742,
+        "de_beta_o_prev_bug": 0.23244532340237245,
+        "w_ocn_pct": 78.70370370370371,
+        "e_ocn_pct": 98.69281045751634
       },
       "CESM1": {
         "vf": [
@@ -1394,7 +1466,6 @@ SCALARS_JSON = r"""{
           4.672408421001324,
           3.8143830997362045
         ],
-        "de_beta_o": 0.18125527743685033,
         "na_corr": [
           0.5983012676831373,
           -0.43810186425166575,
@@ -1409,7 +1480,14 @@ SCALARS_JSON = r"""{
         "vf_lin_sc": [
           0.31852208050993297,
           0.2079105176122055
-        ]
+        ],
+        "de_beta_o_nat_asis": 0.10505824731759406,
+        "de_beta_o_asis_bilin": 0.10039976013803198,
+        "de_beta_o_asis_nn": 0.07962939364266552,
+        "de_beta_o_ocn_regrid": 0.16917751800502,
+        "de_beta_o_prev_bug": 0.1812550079003179,
+        "w_ocn_pct": 92.5925925925926,
+        "e_ocn_pct": 99.67320261437908
       },
       "CESM2": {
         "vf": [
@@ -1452,7 +1530,6 @@ SCALARS_JSON = r"""{
           5.903362164053098,
           4.683977366015102
         ],
-        "de_beta_o": 0.2325550279257409,
         "na_corr": [
           -0.8002813298774156,
           0.6102335752582775,
@@ -1467,7 +1544,14 @@ SCALARS_JSON = r"""{
         "vf_lin_sc": [
           0.3815897273328449,
           0.2645210219241538
-        ]
+        ],
+        "de_beta_o_nat_asis": 0.10505824731759406,
+        "de_beta_o_asis_bilin": 0.10039976013803198,
+        "de_beta_o_asis_nn": 0.07962939364266552,
+        "de_beta_o_ocn_regrid": 0.18313598230989925,
+        "de_beta_o_prev_bug": 0.23255479441613192,
+        "w_ocn_pct": 80.55555555555556,
+        "e_ocn_pct": 98.69281045751634
       },
       "GFDL-ESM2M": {
         "vf": [
@@ -1510,7 +1594,6 @@ SCALARS_JSON = r"""{
           6.533132394812713,
           4.033090502908935
         ],
-        "de_beta_o": 0.2411291363643988,
         "na_corr": [
           0.5484233239544882,
           -0.4854221128038394,
@@ -1525,7 +1608,14 @@ SCALARS_JSON = r"""{
         "vf_lin_sc": [
           0.2787757038462305,
           0.17016388769465207
-        ]
+        ],
+        "de_beta_o_nat_asis": 0.10505824731759406,
+        "de_beta_o_asis_bilin": 0.10039976013803198,
+        "de_beta_o_asis_nn": 0.07962939364266552,
+        "de_beta_o_ocn_regrid": 0.18957059399239773,
+        "de_beta_o_prev_bug": 0.241128877892695,
+        "w_ocn_pct": 74.07407407407408,
+        "e_ocn_pct": 98.69281045751634
       },
       "GISS-E2-1-G": {
         "vf": [
@@ -1568,7 +1658,6 @@ SCALARS_JSON = r"""{
           4.519449050865273,
           4.3022810160214515
         ],
-        "de_beta_o": 0.2238967624316872,
         "na_corr": [
           0.4925700569395943,
           -0.5128545245904745,
@@ -1583,7 +1672,14 @@ SCALARS_JSON = r"""{
         "vf_lin_sc": [
           0.3626341513776784,
           0.21960028411790863
-        ]
+        ],
+        "de_beta_o_nat_asis": 0.10505824731759406,
+        "de_beta_o_asis_bilin": 0.10039976013803198,
+        "de_beta_o_asis_nn": 0.07962939364266552,
+        "de_beta_o_ocn_regrid": 0.17741972590233068,
+        "de_beta_o_prev_bug": 0.22389652244457614,
+        "w_ocn_pct": 83.33333333333334,
+        "e_ocn_pct": 98.69281045751634
       },
       "IPSL-CM6A-LR": {
         "vf": [
@@ -1626,7 +1722,6 @@ SCALARS_JSON = r"""{
           3.9304919082008793,
           4.8607239885273925
         ],
-        "de_beta_o": 0.2324455725619663,
         "na_corr": [
           -0.5373083924229667,
           0.14192747728048175,
@@ -1641,7 +1736,14 @@ SCALARS_JSON = r"""{
         "vf_lin_sc": [
           0.30845452490686964,
           0.16970920828555655
-        ]
+        ],
+        "de_beta_o_nat_asis": 0.10505824731759406,
+        "de_beta_o_asis_bilin": 0.10039976013803198,
+        "de_beta_o_asis_nn": 0.07962939364266552,
+        "de_beta_o_ocn_regrid": 0.18539648016070742,
+        "de_beta_o_prev_bug": 0.23244532340237245,
+        "w_ocn_pct": 78.70370370370371,
+        "e_ocn_pct": 98.69281045751634
       },
       "MIROC6": {
         "vf": [
@@ -1684,7 +1786,6 @@ SCALARS_JSON = r"""{
           4.467758455814373,
           3.7000554852712035
         ],
-        "de_beta_o": 0.16526875816819397,
         "na_corr": [
           0.6815245685062532,
           -0.6338885728393604,
@@ -1699,7 +1800,14 @@ SCALARS_JSON = r"""{
         "vf_lin_sc": [
           0.3174143385565558,
           0.22730724994347473
-        ]
+        ],
+        "de_beta_o_nat_asis": 0.10505824731759406,
+        "de_beta_o_asis_bilin": 0.10039976013803198,
+        "de_beta_o_asis_nn": 0.07962939364266552,
+        "de_beta_o_ocn_regrid": 0.16917990060656174,
+        "de_beta_o_prev_bug": 0.16526860098262075,
+        "w_ocn_pct": 94.44444444444444,
+        "e_ocn_pct": 99.34640522875817
       },
       "MPI-ESM-LR": {
         "vf": [
@@ -1742,7 +1850,6 @@ SCALARS_JSON = r"""{
           4.74756801066536,
           5.220150694027448
         ],
-        "de_beta_o": 0.16010480993509058,
         "na_corr": [
           -0.568237624435681,
           -0.1970108022393251,
@@ -1757,7 +1864,14 @@ SCALARS_JSON = r"""{
         "vf_lin_sc": [
           0.2530201091605032,
           0.18770258426622768
-        ]
+        ],
+        "de_beta_o_nat_asis": 0.10505824731759406,
+        "de_beta_o_asis_bilin": 0.10039976013803198,
+        "de_beta_o_asis_nn": 0.07962939364266552,
+        "de_beta_o_ocn_regrid": 0.1697114974487336,
+        "de_beta_o_prev_bug": 0.16010453910184586,
+        "w_ocn_pct": 91.66666666666666,
+        "e_ocn_pct": 99.34640522875817
       },
       "MPI-ESM1-2-LR": {
         "vf": [
@@ -1800,7 +1914,6 @@ SCALARS_JSON = r"""{
           4.169235579888031,
           4.91564522318208
         ],
-        "de_beta_o": 0.242892455295731,
         "na_corr": [
           0.690203933619623,
           0.044234484487237366,
@@ -1815,9 +1928,41 @@ SCALARS_JSON = r"""{
         "vf_lin_sc": [
           0.22784405699016103,
           0.18094845720727326
-        ]
+        ],
+        "de_beta_o_nat_asis": 0.10505824731759406,
+        "de_beta_o_asis_bilin": 0.10039976013803198,
+        "de_beta_o_asis_nn": 0.07962939364266552,
+        "de_beta_o_ocn_regrid": 0.19044293740243556,
+        "de_beta_o_prev_bug": 0.24289219493729042,
+        "w_ocn_pct": 79.16666666666666,
+        "e_ocn_pct": 98.0392156862745
       }
     }
+  },
+  "obs_beta_audit": {
+    "n_nan_ersst": 0,
+    "n_zero_land_cells": 5032,
+    "n_total_cells": 16020,
+    "f_ocean_60S60N": 0.756469224628581,
+    "w_ocn_frac_native": 0.9110975632042801,
+    "e_ocn_frac_native": 0.996083213278132,
+    "nat_asis_W": 1.3738306464425993,
+    "nat_asis_E": 1.2687723991250053,
+    "nat_asis_de_beta_o": 0.10505824731759406,
+    "nat_asis_masked_W": 1.507885326364953,
+    "nat_asis_masked_E": 1.2737614510633575,
+    "nat_asis_masked_de_beta_o": 0.2341238753015955,
+    "nat_ocn_W": 1.1406688436641113,
+    "nat_ocn_E": 0.9635613372476749,
+    "nat_ocn_de_beta_o": 0.17710750641643636,
+    "G_asis_tr44": 0.4116380687249369,
+    "G_ocn_tr44": 0.5441570593001283,
+    "g_asis_tr44": 0.46700601613461973,
+    "g_ocn_tr44": 0.5240575408453766,
+    "betaG_asis_tr44": 0.0432459740294412,
+    "betaG_ocn_tr44": 0.09637429987154661,
+    "regrid_asis_bilin_de_beta_o": 0.10039976013803198,
+    "regrid_asis_nn_de_beta_o": 0.07962939364266552
   }
 }"""
 
@@ -37869,7 +38014,7 @@ psmDMuGuWGKQejmD4/aiIH/lyx8Qg2/Wb68HOIQp6CTjOQqRDLojr2fmL+tRk0b2Cc1ucW7YBVE1H7n1
 CV6n/DDB+R0s0K7uOUKsDk6rn1V3fEEO652+ZzUP63QHURKFdy3EMXbptcR29zoz0vxftIrj1QEk7B/TZ3Z++3/emmYjVJSlORNs
 gEQDq3QAnzbAEaAulm9Pl3zcKGORWo2O0DYNTVYSl3FX+hFqzxGSpZnCBeDLoENcQIwmP0TClOqCkpNk4AE8bknzEIwE7lR17GJQ
 LprgS/U+bD72twOo/a9G7RPfE936imYgQxQ1n+IPTWLH6EvXS6SIwy0PwZNM/S2S0Vna+ONe04piEBuI1l6t7eoPRNkgQy0bxDOQ
-UOrsZoQUuOjw3UG/iIe8mpukaAKwgxglib4uTU7rdW/8BYMIOKnLS8MFGoBReUPvAOVWI3cBUzzeOQ8cqxUYfCtFOFvLd84RrNKN
+UOrsZoQUuOjw3UG/iIe8mpukaAKwgxglib4uTU7rdW/8BYMIOKnLS8MFGoBaAUswAOVWI3cBUzzeOQ8cqxUYfCtFOFvLd84RrNKN
 NFAyI476Fgxpt2SEERfH9ZWdCkrFs1rVgHeSsblPUr0cLp+aiiaCUqHzQi6yio0mxYRe2uHGP6amHbQqU2XeioxwKNIa2CEn1aqr
 cbogzQlX14MZ7oUxvvakziiwrRdCPS7/gGztlpGYtpCbV6/8SupGCKsfdfzVsgSZLiF/jJn2QjnQAgHdzjObVX1b/6GqYlvgF/sC
 gYsmSXvP9b/OP5OVU36zKNOpYFuyDL+9bzudpV/b+UXGel5pMtDdsU2GtQGzIE18BwSPTJLZvSO4XhoSUqaTn5BlV7wdmAGZNVvf
@@ -38093,17 +38238,42 @@ a3zQoFAfGP/EycAO2AKLeT+1I0WufzXkAfawVkKOAX6GyFMaGagogE3KulNbSkJTUquV6ObQwkMXGJFv
 mhLfi4gy7HeiWfCIw+JualwQyfeTG23pAFmmCJqHBM7380/re+3HbeHz8YhrhvvPZDSfNDKGYVWdc+w3XKEp9p53AE4YwqdRMDah
 2XCw/xaGIpBHQ9cZInX9S33cIUq7QQI2E7M9pjEOZt/qw5Oi2N3kST/TULkbh/ThgkCtfODO1gTM0KFoDfCDoCuPgBIAm68uC7Lo
 H5xrct8EMU+y7844eV4xddkyK9xpkKGk/OZNWEw1T/CfgdNzTOGPnO2VJGP00wbW55kmqaPk+HEE+AwztTQPN5ShwGeir4RVjDfw
-3Dvbzv/NCIKIBV36hH8gUIFQ51JVrrZsMpOplmPmm9EFIe5U7jdtaBggVK7Z5GirSyR0Qw9Ax1Ml+kbEs84N/LFBD3I7KH1M8PoL
-SG5DtN7yoB+TTz9EyTVbYXbNjQoyUOotbB0rhDBV7vFonp+lLYv8V1SQiR5rkI6BSkO+hVwVg/iBIL+vKoHSm2QHTtPgAtUsLqBI
-OTw8zGYi306T6v7VOItnBMy836C+a9aGm8HalziJ/p8j2HSp+YS6hpWLOHjXpu61JBfpUQTJR9CWAM1qKGEQNIEfwKdv+9wi2a1W
-ywa0dfGOO7b3ZL5rGY5IUIWma/367zxhFlgA/5EapB3nUc5DmEoALfjVhNmAZDs09G20UDYwTdhgE+Jnd2WCQpIs/uFArQ0f0sl4
-3xbibSkWsdJv/rHB0QVXZhCU6j5ssrVVGR1j9RPMpjzliWB0Nw1NoWuW2DSVqQLIvg31GdkID+kyCzbSbggQkdL99WNaTrS3LON4
-28hAc5L1Rfkb+DWmA6oncwMGJbjUhTe14CoMDDygRBV4EPD+h0P83ED2XlKEAdOWzV447xG0lUgqtAbcTNHgghAzA5yNuzkEm4ZP
-rCp1qQbFxFvLZrs8X6Bipt5a730p1EEsvcpXcwxrD4nLV5bdbWQF4F6J4MjfOxdNBwYbG4PtAG9jUQP/N0CV3ynnsx+ADYuaWVvo
-CJk8GPg4ssOQ6MNajv77C7Acq9NxDejFKQAEOw6SzAlIAPNnNbHZAJEEuoobhqUU6i+7e5Rrmd1eb9Rj8aOEVlLhOWkFDHG2YlXf
-BEnT0ziqpTrB6REHXEUTUsYqllvfq7N9QQiLEssH2bAZ0VGHIJrCAAAAABkRlaFeHtAJAAHCiaYB+tG7AQAAolufDRQXOzADAAAA
-AARZWg==
+3Dvbzv/NCIKIBV7lhQ3EnFVLpUubRilqoIPXAZT+zUxS6KuYwQ4Nj9rLif5zVxGpSeVG2lOwSU9ML5ObQ1f5re0v5/mF7LIWSIR7
+JN25RygV6ObxI5Gu80EO8E9hWbkzq7Frl8YYrOucS1DzirL6JmuhLNgWTs7829mNmxJ4jDJQfwU9ha0Eu4Z59CfSriTNhTy9RoIi
+XvGOhhjo807L9utTkNRkErNmGU7Jex7uVCCPyRLwUvc8XgVMjebhly6xOkfZQb5MW8P/36pVuVAOWzwCD3gabQ0hs18Wwmtxw7sz
+dXsGiKE0vJFjxekfiCJabtsv7CyKE4Q8ofJ+RAzY2dBt2h0p3wEvQlLIh9N5wZgvuq//dTyrwmuKZr+AD5ioxI4m8E+kQDXEjmFF
+pwmgpI3GbD16jZaXJD1XqxegP3cOyNpT4JShO5ulwIjJAVWi5KfrTsUG0mnDAn8pMlYz+tOGjdC+kCLndKNxHamFa0fAJrpY0Xcz
+2laWxlU/ROOhxxm8nSTLgYPzlhBGJyC/UKr5cK4MCkylDoxv0ZyoX5ggRFdUkKItbVjhp9VhNlFG2d6qHudHRzKkwPrYvifFVGlw
+Zz74vASoaGhpZSw7jIu8+lYeEz1PKyrvlDg9IpuMERPyVmkttrSqRw3AnD70N+hAaqbhkIKbOm8rgiMe0qNbCeoRhzIfCwV3I/Ke
+FeaZJkiXy5vb02YnEZ86DBGpD0osJi6/anM3bHCgkaCJkRP69k+Qi2Kgbw24yUNfEK6YLKc07SW/3UKlNEKU0a5Q7F0OgCmxhF7H
+TWeH3YqD1yXyH0E4B28k31uVYdRDsY3CckZTKeFbEw2cT4FdU4zbt/y6ahj/oH/v3ht42Ytq2W3LwwvOWEnvIdMpy24Q7y5MbiR/
+EYAMYSJgQh18Z+qRbz54XHjcvEMPPg9FbOiCu4W2/fR5mMHvzBVlikegN/av35CTkGePtme1t/PE+qj0USfjUg2Oh3CKIyPPWLll
+YqqALpjEPVroDR062ZujJAoiAtv11wqLgmHtZsQFYoE+0rhTuB/nwOVrIUkr9Q6cZa6WbxhkfYSu0ebqz5vE0wPGQ1oKRjprC4uL
+hsXkrLOQua1QYKNfPV2EMat3ELTT8/QO8bDrJBLet42mofPwmsw/0rqok50WSX/XtgS55bmko1LD+WPdVFDNsTlxdES9SuWE1X7I
+P5DNo4aN2BTQXaduBjOtjGanZKh1mmgWAnFNf/214hDg9mI8gn0n+RGUIjNfr4Iv6lQn4GwfgZfepegEzHds9EGG6JVKGXnNfTKh
+RF7D+8PgoTycPI/FER3Krg89zfBOtdUNWV+Xla1FR4oQ5e0VPqjXMAfgjQNA10xzh1WyRpOq3ilLQKxfLzVcRbNPuoqLr+w53Nob
+g7ULsuQWDqYE7VlMwVpyewgroS8PyWCI85FQj1lwzBD9WalGvxPKeH325hU/gCGFpAgpkjztSAbtSYPzTcMTY+RTFXjsVVIpNpZM
+/9//49wvLvJv0gC1HdOQMfWjk4yPBPbu1P4kZhgkuCP1E+ly6Xde7oADsPhZgzBx6rIG6VQvlqYJxYpuLr1t3ocTVCUi0cZMm4hw
+Frl15B118rflJJ1C4Y73bx649Fbnxi5xNyqGNGHdNIJCRQUTkUY1uBhG7+8oPxEHzp4R6/daeZbIUjd7XkuGLbmgfT3VBhm5EtRg
+the+r8rvuaZ5jCYQxfA54w86dQJjxDrBRGWzQMhkNIdleqnv9NbcMl4SzjFexasD8E8GBTxuFXISVUBwssLfUZjpeXqJ1lJIN/xd
+gbKvmuWW95E4dNgD7ExLy8ocDr6NMR3sPDHa7qRvCHrdb9FBU8bKdpW3OEKvMY7Nek5HSK+QAG/nYI2kzf+IgMvsy6IKEcb9I0Bp
+FA0Qj4BlJuqbefdEkJCBrwKtBUAymukbjPDMMmHXRdUh9VWO5yQLQ+dmNi/tHnixacPgCHi1f78Qm6HJpJ/AyMjUOdpIDeh5i++5
+c8E7QBGB1aYQ+6vhyPwXILm2mivJg33aB4bFYaHV6nlqmtyu5z/pTt1mGTsQWYRyWn99/jxqsM7okFRsuXZoHOLtBQOiyO4hCQuL
+a9cwJyVGqdsb3VjB2k7r0UwgSZJIiHiTjoMVZEeI8oMhUyhLSKC+GyNfb8QixgbQ1EXtMqinaba09loIKMmauCERYElmc4idA+Hm
+r1cq/u5jzYJSXdZ9WbrOa00WRneOo5PcMskDvGoHm/mdBpioQC0vba+yx+wnAZ525IDVhfIEDqz4lYu2FWyxcmWB3oIdnbCp+YAr
+K260fXH52BU+mxLGVlbV9cd7dVRjK9CwrdBLyV6AIpKXBLOJbnuL/gbBCJIwC6ngzL0YD2MHeh0p6dZOWM2WXJU+UwqbNvdeg3/A
+kTGkfuWyxHqqlNFBUUkNCdPbtX9T7UiLKMlmsaBpktntJFS8q8WH5EXEFKlyxBhHf/OL5hstuqbhrbBtWcZSdfYRg/oUgGSNpJEo
+ouFsP62Mti6Kf+t0iz0JSVGzpoXhUd2KfAM30bkRmLSjkBXiHb0RoQaouqVOcjwpCzlJF6900iq4BVkFYyNPJp4j3PCP9QqyYilZ
+Dd0xbbIC87d95w+ZTxLnVSY1b6r+sHEsnkOfSy0xQ+R0uJAAPeSRxnJTb0WHO5iHLJDFUlPzCx2zWIkyHMGGV0V1mw+sQyWFe8Xc
+/PS1rtiJzLAtVvoOO2eWisoq3hLCTrH75k5SupHtpqDl2NYdla8Kq0RS/WyDBu8cOUODbTU0i2/tB4c2AN87mLh6MK3Pg12bBBJI
+WI6zcTLRGshTn8KA+nrxJxrODAPBFlHiGTeq9SjH+7hPy5A1tK0oImfjiwfPeKCt1rEX246JspdQwFoKw8mYIPZtDwimoJmFT6d6
+TZ+Z/w7BjzNIYYnffjGdKCTdxpxMAk7Dybgyh0liz6MF3bONDK/zb6/8ZS37DB9Iz1t8fn58Bn6UeKaYNy0ZYRgxogiYOannW4gS
+y5/L6G7j7OrUV0QDx5TTXYY5pjaGjwz5X6LtcvgisAVa71C6kD/mvvSU8hNSVlXx15VgdrVUEpY+UwNrNob0gkCKk34B+heHpJhX
+jZlySYC8Oxto3LyOWpScmIWMezQj4OsVG1dnBanvNx2vPrjKoyHUsAPm84SufqPMt2vfncPqQITQF9HCCdtAPUiZ3ifYbEr0SUHK
+GPwTJyf03oVwPZ8Pml3cBJiZB1CKvH+V7cdo8FKWTONmt9QELLeOhJtIw5rBs2D8L/zca7iSCr6Uf4uAH0igMD2DBwIXJ+ykc0yI
+Cd6wp8LRWv2IK9/VRJsmRQ3PEI4AAAAAkfNZQts7oGQAAYOYpgGC47sBAABEBcz7FBc7MAMAAAAABFla
 """
+
 
 def load_embedded_bundle():
     raw = lzma.decompress(base64.b64decode(BUNDLE_LZMA_B64))
@@ -38373,11 +38543,11 @@ def main():
     assert int(offsets[-1]) == 481
 
     # ==========================================================================
-    # SECTION 1: EXACT REPRODUCTION OF LIN & WATANABE (2026) + OMITTED SST_cent AUDIT
+    # SECTION 1 (REV-2 REQ 1): 2x2 FACTORIAL ABLATION OF LIN & WATANABE (2026)
     # ==========================================================================
-    print("=" * 112)
-    print("SECTION 1: EXACT REPRODUCTION OF LIN & WATANABE (2026) & OMITTED-SST_cent BUG AUDIT")
-    print("=" * 112)
+    print("=" * 116)
+    print("SECTION 1 (REV-2 REQ 1): DIRECT REPRODUCTION & 2x2 FACTORIAL ABLATION (SST_cent vs ZENODO LP FIELDS)")
+    print("=" * 116)
     obs_grad = d["obs_ersst_grad_lp"].astype(np.float64)
     obs_tr44 = ols_slope_1d(obs_grad[i79 : i22 + 1]) * 44.0
     print(f"ERSSTv5 1979-2022 ΔSSTx = {obs_tr44:+.4f} °C/44 yr (Lin & Watanabe 2026: +0.4670 °C/44 yr)")
@@ -38390,40 +38560,7 @@ def main():
     m5_ipo  = d["cmip_m5_ipo"].astype(np.float64)
     m5_amv  = d["cmip_m5_amv"].astype(np.float64)
     m5_both = d["cmip_m5_both"].astype(np.float64)
-
-    mmm_m5 = {k: [] for k in ["orig", "ipo", "amv", "both"]}
-    miroc_m5_kde = {}
-    for idx, m in enumerate(models):
-        s0, s1 = int(offsets[idx]), int(offsets[idx + 1])
-        mmm_m5["orig"].append(float(m5_orig[s0:s1].mean()))
-        mmm_m5["ipo"].append(float(m5_ipo[s0:s1].mean()))
-        mmm_m5["amv"].append(float(m5_amv[s0:s1].mean()))
-        mmm_m5["both"].append(float(m5_both[s0:s1].mean()))
-        if m == "MIROC6":
-            for k, arr in [("orig", m5_orig), ("ipo", m5_ipo), ("amv", m5_amv), ("both", m5_both)]:
-                kde = gaussian_kde(arr[s0:s1], bw_method="scott")
-                miroc_m5_kde[k] = float(kde.integrate_box_1d(obs_tr44, np.inf) * 100.0)
-
-    m5_mmm_orig = float(np.mean(mmm_m5["orig"]))
-    m5_mmm_ipo  = float(np.mean(mmm_m5["ipo"]))
-    m5_mmm_amv  = float(np.mean(mmm_m5["amv"]))
-    m5_mmm_both = float(np.mean(mmm_m5["both"]))
-    m5_mmm_shift = m5_mmm_amv - m5_mmm_orig
-    print("main_5 Type-2 replica (1920-2023 filtfilt, no SST_cent):")
-    print(f"  10-LE MMM: Orig={m5_mmm_orig:+.4f}, IPO={m5_mmm_ipo:+.4f}, AMV={m5_mmm_amv:+.4f}, Both={m5_mmm_both:+.4f}, Shift={m5_mmm_shift:+.4f}")
-    print("  Paper tgt: Orig=-0.0445, IPO=-0.0611, AMV=+0.2866, Both=+0.2700, Shift=+0.3311")
-    print(f"  MIROC6 KDE > obs (%): { {k: round(v, 3) for k, v in miroc_m5_kde.items()} } (paper: orig=0.05, ipo=1.29, amv=2.96, both=14.24)")
-    assert abs(m5_mmm_orig - (-0.0445)) < 0.0015
-    assert abs(m5_mmm_amv - 0.2866) < 0.0015
-    assert abs(m5_mmm_shift - 0.3311) < 0.0005
-    assert abs(miroc_m5_kde["both"] - 14.24) < 0.3
-
-    # ==========================================================================
-    # SECTION 2A (REQ 1): COLLINEARITY, BOTH PROJECTION ORDERS & ORDER-INVARIANT COMMONALITY
-    # ==========================================================================
-    print("\n" + "=" * 112)
-    print("SECTION 2A (REQ 1): COLLINEARITY, BOTH PROJECTION ORDERS & ORDER-INVARIANT COMMONALITY (481 MEMBERS)")
-    print("=" * 112)
+    m5_cent44 = d["cmip_m5_cent44"].astype(np.float64)
 
     cmip_grad_lp = d["cmip_grad_lp"].astype(np.float64)
     cmip_pc_amv  = d["cmip_pc_amv"].astype(np.float64)
@@ -38433,12 +38570,93 @@ def main():
     cmip_NA      = d["cmip_NA"].astype(np.float64)
     cmip_em_ipo  = d["cmip_em_pc_ipo"].astype(np.float64)
 
+    lp_cent44 = ols_slope_vec(cmip_grad_lp) * 44.0
+
+    # Build Zenodo LP arrays with and without SST_cent
+    z_orig = np.empty(481); z_ipo = np.empty(481); z_amv = np.empty(481); z_both = np.empty(481)
+    z_orig_nc = np.empty(481); z_ipo_nc = np.empty(481); z_amv_nc = np.empty(481); z_both_nc = np.empty(481)
+    for idx, m in enumerate(models):
+        s0, s1 = int(offsets[idx]), int(offsets[idx + 1])
+        delta_eof = sc[m]["de_obs"] - sc[m]["de_mod"]
+        g_lp = cmip_grad_lp[s0:s1]
+        g_dt = lin_detrend(g_lp, axis=1)
+        pc = cmip_pc_amv[s0:s1]
+        ipo_corr = cmip_em_ipo[idx][None, :] * sc[m]["de_ipo"]
+        # With SST_cent
+        z_orig[s0:s1] = ols_slope_vec(g_lp[:, i79 : i22 + 1]) * 44.0
+        z_ipo[s0:s1]  = ols_slope_vec((g_lp - ipo_corr)[:, i79 : i22 + 1]) * 44.0
+        z_amv[s0:s1]  = ols_slope_vec((g_lp + pc * delta_eof)[:, i79 : i22 + 1]) * 44.0
+        z_both[s0:s1] = ols_slope_vec((g_lp + pc * delta_eof - ipo_corr)[:, i79 : i22 + 1]) * 44.0
+        # Without SST_cent (linearly detrended Zenodo LP fields)
+        z_orig_nc[s0:s1] = ols_slope_vec(g_dt[:, i79 : i22 + 1]) * 44.0
+        z_ipo_nc[s0:s1]  = ols_slope_vec((g_dt - ipo_corr)[:, i79 : i22 + 1]) * 44.0
+        z_amv_nc[s0:s1]  = ols_slope_vec((g_dt + pc * delta_eof)[:, i79 : i22 + 1]) * 44.0
+        z_both_nc[s0:s1] = ols_slope_vec((g_dt + pc * delta_eof - ipo_corr)[:, i79 : i22 + 1]) * 44.0
+
+    def summarize_config(label, orig, ipo, amv, both):
+        mo, mi, ma, mb = [], [], [], []
+        mkde = {}
+        for idx, m in enumerate(models):
+            s0, s1 = int(offsets[idx]), int(offsets[idx + 1])
+            mo.append(float(orig[s0:s1].mean()))
+            mi.append(float(ipo[s0:s1].mean()))
+            ma.append(float(amv[s0:s1].mean()))
+            mb.append(float(both[s0:s1].mean()))
+            if m == "MIROC6":
+                for k, arr in [("orig", orig), ("ipo", ipo), ("amv", amv), ("both", both)]:
+                    kde = gaussian_kde(arr[s0:s1], bw_method="scott")
+                    mkde[k] = float(kde.integrate_box_1d(obs_tr44, np.inf) * 100.0)
+        res = {
+            "orig": float(np.mean(mo)), "ipo": float(np.mean(mi)),
+            "amv": float(np.mean(ma)), "both": float(np.mean(mb)),
+            "shift": float(np.mean(ma) - np.mean(mo)), "miroc": mkde,
+        }
+        print(f"  {label:<50s} | {res['orig']:+7.4f} {res['ipo']:+7.4f} {res['amv']:+7.4f} {res['both']:+7.4f} | "
+              f"{res['shift']:+7.4f} | {mkde['orig']:5.2f}% / {mkde['ipo']:5.2f}% / {mkde['amv']:5.2f}% / {mkde['both']:5.2f}%")
+        return res
+
+    print(f"\n  {'Configuration (1979-2022, degC/44 yr)':<50s} | {'Orig':>7} {'IPO':>7} {'AMV':>7} {'Both':>7} | {'Shift':>7} | MIROC6 KDE > Obs (O/I/A/B)")
+    print("  " + "-" * 116)
+    print(f"  {'Published Lin & Watanabe (main_4/main_5 Type 2)':<50s} | -0.0445 -0.0611 +0.2866 +0.2700 | +0.3311 |  0.05% /  1.29% /  2.96% / 14.24%")
+    c_a  = summarize_config("(a) main_5 replica (cropped filtfilt, no SST_cent)", m5_orig, m5_ipo, m5_amv, m5_both)
+    c_b1 = summarize_config("(b1) +SST_cent ONLY (main_5 trend_models_1920)", m5_orig + m5_cent44, m5_ipo + m5_cent44, m5_amv + m5_cent44, m5_both + m5_cent44)
+    c_b2 = summarize_config("(b2) +SST_cent ONLY (using Zenodo LP SST_cent)", m5_orig + lp_cent44, m5_ipo + lp_cent44, m5_amv + lp_cent44, m5_both + lp_cent44)
+    c_c  = summarize_config("(c) Zenodo LP fields ONLY (no SST_cent)", z_orig_nc, z_ipo_nc, z_amv_nc, z_both_nc)
+    c_d  = summarize_config("(d) Both: Zenodo LP fields + SST_cent (Eq. 1 cos)", z_orig, z_ipo, z_amv, z_both)
+
+    mmm_m5_cent = float(np.mean([m5_cent44[offsets[i]:offsets[i+1]].mean() for i in range(10)]))
+    mmm_lp_cent = float(np.mean([lp_cent44[offsets[i]:offsets[i+1]].mean() for i in range(10)]))
+    miroc_idx = models.index("MIROC6")
+    miroc_m5_cent = float(m5_cent44[offsets[miroc_idx]:offsets[miroc_idx+1]].mean())
+    miroc_lp_cent = float(lp_cent44[offsets[miroc_idx]:offsets[miroc_idx+1]].mean())
+    print(f"\n  Omitted SST_cent*44 (10-LE MMM / MIROC6): main_5 cropped = {mmm_m5_cent:+.4f} / {miroc_m5_cent:+.4f}; Zenodo LP = {mmm_lp_cent:+.4f} / {miroc_lp_cent:+.4f}")
+    print(f"  Algebraic invariance check: Shift(b1)-Shift(a) = {c_b1['shift']-c_a['shift']:+.2e}, Shift(b2)-Shift(a) = {c_b2['shift']-c_a['shift']:+.2e}, Shift(d)-Shift(c) = {c_d['shift']-c_c['shift']:+.2e}")
+    print(f"  Filter-switch effect ONLY:  Shift(c)-Shift(a)  = {c_c['shift']-c_a['shift']:+.4f} °C/44 yr (from +0.3311 to +0.3071)")
+
+    # Assertions for Section 1 (Request 1)
+    assert abs(c_a["shift"] - 0.3311) < 0.0005
+    assert abs(c_b1["shift"] - c_a["shift"]) < 1e-12
+    assert abs(c_b2["shift"] - c_a["shift"]) < 1e-12
+    assert abs(c_c["shift"] - 0.3071) < 0.0005
+    assert abs(c_d["shift"] - c_c["shift"]) < 1e-12
+    assert abs(c_a["miroc"]["both"] - 14.13) < 0.05
+    assert abs(c_b1["miroc"]["both"] - 6.39) < 0.05
+    assert abs(c_b2["miroc"]["both"] - 6.58) < 0.05
+    assert abs(c_c["miroc"]["both"] - 12.17) < 0.05
+    assert abs(c_d["miroc"]["both"] - 6.32) < 0.05
+
+    # ==========================================================================
+    # SECTION 2A: COLLINEARITY, BOTH PROJECTION ORDERS & ORDER-INVARIANT COMMONALITY
+    # ==========================================================================
+    print("\n" + "=" * 116)
+    print("SECTION 2A: COLLINEARITY, BOTH PROJECTION ORDERS & ORDER-INVARIANT COMMONALITY (481 MEMBERS)")
+    print("=" * 116)
+
     all_amv_ts = np.empty_like(cmip_grad_lp)
     all_both_ts = np.empty_like(cmip_grad_lp)
 
     def run_collinearity_pair(G_arr, NA_arr, pc_arr, delta_fn, label, store_ts=False):
         rows = []
-        miroc_eq1_kde = {}
         for idx, m in enumerate(models):
             s0, s1 = int(offsets[idx]), int(offsets[idx + 1])
             nens = s1 - s0
@@ -38459,10 +38677,6 @@ def main():
                 tr_i = ols_slope_vec(g_ipo[:, i79 : i22 + 1]) * 44.0
                 tr_b = ols_slope_vec(g_both[:, i79 : i22 + 1]) * 44.0
                 cent44 = ols_slope_vec(g_lp) * 44.0
-                if m == "MIROC6":
-                    for k, arr in [("orig", tr_o), ("ipo", tr_i), ("amv", tr_a), ("both", tr_b)]:
-                        kde = gaussian_kde(arr, bw_method="scott")
-                        miroc_eq1_kde[k] = float(kde.integrate_box_1d(obs_tr44, np.inf) * 100.0)
             else:
                 tr_o = tr_i = tr_a = tr_b = cent44 = np.zeros(nens)
 
@@ -38476,12 +38690,10 @@ def main():
             for e in range(nens):
                 y = pc[e]; g = G_nl[e]; a = NA_nl[e]
                 r_mb_arr[e] = np.corrcoef(g, a)[0, 1]
-                # Order A: G first, then NA orthogonalized to G
                 a_pg = a - (np.dot(a, g) / np.dot(g, g)) * g
                 cgA = np.dot(y, g) / np.dot(g, g)
                 caA = np.dot(y, a_pg) / np.dot(a_pg, a_pg)
                 resA = y - cgA * g - caA * a_pg
-                # Order B: NA first, then G orthogonalized to NA
                 g_pa = g - (np.dot(g, a) / np.dot(a, a)) * a
                 caB = np.dot(y, a) / np.dot(a, a)
                 cgB = np.dot(y, g_pa) / np.dot(g_pa, g_pa)
@@ -38548,31 +38760,26 @@ def main():
         r_cg, p_cg = pearsonr([r["g_tr44"] for r in rows], [r["shift"] for r in rows])
         r_ca, p_ca = pearsonr([r["na_tr44"] for r in rows], [r["shift"] for r in rows])
         print(f"  Cross-model (N=10): corr(Shift, G_tr)={r_cg:+.4f} (p={p_cg:.4f}), corr(Shift, NA_tr)={r_ca:+.4f} (p={p_ca:.4f})")
-        return rows, miroc_eq1_kde, S
+        return rows, S
 
-    rows_G, miroc_eq1_kde, S_main = run_collinearity_pair(
+    rows_G, S_main = run_collinearity_pair(
         cmip_G, cmip_NA, cmip_pc_amv, lambda i, m: sc[m]["de_obs"] - sc[m]["de_mod"],
-        "Primary: G_nl vs NA_lin (cos weighting, true Eq. 1 with SST_cent restored)", store_ts=True
+        "Primary: G_nl vs NA_lin (cos weighting, Zenodo LP fields + SST_cent)", store_ts=True
     )
-    rows_noNA, _, _ = run_collinearity_pair(
+    run_collinearity_pair(
         cmip_G_noNA, cmip_NA, cmip_pc_amv, lambda i, m: sc[m]["de_obs"] - sc[m]["de_mod"],
         "No-North-Atlantic global SST: G_noNA_nl vs NA_lin (zero grid overlap)", store_ts=False
     )
-    rows_SH, _, _ = run_collinearity_pair(
+    run_collinearity_pair(
         cmip_G_SH, cmip_NA, cmip_pc_amv, lambda i, m: sc[m]["de_obs"] - sc[m]["de_mod"],
         "Southern Hemisphere SST only: G_SH_nl vs NA_lin", store_ts=False
     )
-    rows_sc, _, S_sc = run_collinearity_pair(
+    _, S_sc = run_collinearity_pair(
         cmip_G, cmip_NA, d["cmip_lin_sc_pc_amv"].astype(np.float64),
         lambda i, m: meta["req2_cmip"]["sqrt_cos"][m]["de0_obs_lin_sc"] - meta["req2_cmip"]["sqrt_cos"][m]["de0_mod_lin_sc"],
         "Weighting sensitivity check: G_nl vs NA_lin under sqrt(cos(lat)) EOF weights", store_ts=False
     )
-
-    print(f"\nTrue Eq. 1 MMM (SST_cent restored): Orig={np.mean([r['orig'] for r in rows_G]):+.4f}, "
-          f"IPO={np.mean([r['ipo'] for r in rows_G]):+.4f}, AMV={np.mean([r['amv'] for r in rows_G]):+.4f}, "
-          f"Both={np.mean([r['both'] for r in rows_G]):+.4f}, Omitted SST_cent*44={np.mean([r['cent44'] for r in rows_G]):+.4f}")
-    print(f"True Eq. 1 sqrt(cos) MMM: Orig={np.mean([r['orig'] for r in rows_G]):+.4f}, AMV={np.mean([r['orig'] for r in rows_G])+S_sc:+.4f}, Shift={S_sc:+.4f}")
-    print(f"MIROC6 true Eq. 1 KDE > obs (%): orig={miroc_eq1_kde['orig']:.2f}%, ipo={miroc_eq1_kde['ipo']:.2f}%, amv={miroc_eq1_kde['amv']:.2f}%, both={miroc_eq1_kde['both']:.2f}%")
+    print(f"\nTrue Eq. 1 sqrt(cos) MMM: Orig={np.mean([r['orig'] for r in rows_G]):+.4f}, AMV={np.mean([r['orig'] for r in rows_G])+S_sc:+.4f}, Shift={S_sc:+.4f}")
 
     # Observations ERSSTv5 PC2_lin symmetric commonality
     o_G = lin_detrend(d["obs_ersst_G_lp"].astype(np.float64))
@@ -38598,21 +38805,19 @@ def main():
         print(f"  Obs {lab}: r(G,NA)={r_ga:+.4f} (VIF={vif:.2f}), R^2={R2*100:.1f}% (Shared={sh*100:.1f}%, uG={uG*100:.1f}%, uNA={uNA*100:.1f}%)")
         print(f"     1979-2022 PC2 trend: OrdA(G={100*s_g1/st:.1f}%, NAp={100*s_ap/st:.1f}%), OrdB(NA={100*s_a1/st:.1f}%, Gp={100*s_gp/st:.1f}%), Shared={100*(s_g1-s_gp)/st:.1f}%")
 
-    # Assertions for Section 2A (Request 1)
     assert abs(100 * np.mean([r["g1"] for r in rows_G]) / S_main - 98.37) < 0.2
     assert abs(100 * np.mean([r["a1"] for r in rows_G]) / S_main - 81.50) < 0.2
     assert abs(100 * np.mean([r["gp"] for r in rows_G]) / S_main - 17.04) < 0.2
     assert abs(100 * np.mean([r["shared"] for r in rows_G]) / S_main - 81.33) < 0.2
     assert np.mean([r["r_em"] for r in rows_G]) > 0.98
     assert np.mean([r["vif_em"] for r in rows_G]) > 35.0
-    assert miroc_eq1_kde["both"] < 7.0
 
     # ==========================================================================
-    # SECTION 2B (REQ 2): GLOBAL-MEAN DETRENDING — ALL OBSERVED MODES & FULL 10-MODEL MODE MATCHING
+    # SECTION 2B (REV-2 REQS 2 & 3): GLOBAL-MEAN DETRENDING, MODE MATCHING & de_beta_o AUDIT
     # ==========================================================================
-    print("\n" + "=" * 112)
-    print("SECTION 2B (REQ 2): GLOBAL-MEAN (beta*G) DETRENDING — OBSERVED EOF1-3 & REDONE 10-MODEL MODE MATCHING")
-    print("=" * 112)
+    print("\n" + "=" * 116)
+    print("SECTION 2B (REV-2 REQS 2 & 3): GLOBAL-MEAN DETRENDING, MODE MATCHING & de_beta_o MASK/REGRIDDING AUDIT")
+    print("=" * 116)
 
     frc_lin_all = [100.0 * float(np.var(cmip_pc_amv[int(offsets[i]):int(offsets[i+1])].mean(axis=0)) / np.var(cmip_pc_amv[int(offsets[i]):int(offsets[i+1])])) for i in range(10)]
     print(f"Linear-detrended PC_AMV forced variance fraction (ANOVA): 10-LE mean={np.mean(frc_lin_all):.1f}% (range {min(frc_lin_all):.1f}%-{max(frc_lin_all):.1f}%)")
@@ -38627,15 +38832,32 @@ def main():
                 parts = [f"EOF{x['mode']}({x['vf']*100:4.1f}%, de2={x['de2']:+.4f}, c={x['contrib']:+.4f}, rTPI={x['r_tpi']:+.2f}, rNA={x['r_na']:+.2f})" for x in s[tag]]
                 print(f"     {tag.upper()}: " + " | ".join(parts))
 
-    # Recompute all 10-model global-mean-detrended mode-matched shifts & beta*G swap directly from embedded arrays!
+    # Verify native ERSSTv5 de_beta_o directly from embedded obs_ersst_grad_lp & obs_ersst_G_lp
+    oG_lp = d["obs_ersst_G_lp"].astype(np.float64)
+    de_beta_nat_calc = float(np.cov(obs_grad, oG_lp, ddof=0)[0, 1] / np.var(oG_lp, ddof=0))
+    oG_tr44 = ols_slope_1d(oG_lp[i79 : i22 + 1]) * 44.0
+    ba = meta["obs_beta_audit"]
+    assert abs(de_beta_nat_calc - ba["nat_asis_de_beta_o"]) < 1e-6
+    assert abs(de_beta_nat_calc * oG_tr44 - ba["betaG_asis_tr44"]) < 1e-6
+    print(f"\n--- Request 3 Root-Cause Audit: Zenodo ERSSTv5 Land-Zero Masking & de_beta_o ---")
+    print(f"  Zenodo ERSSTv5 ersst_lowpass: NaNs = {ba['n_nan_ersst']}, exact-zero land cells = {ba['n_zero_land_cells']}/{ba['n_total_cells']} (60S-60N ocean frac f_ocn = {ba['f_ocean_60S60N']:.4f}, 1/f_ocn = {1.0/ba['f_ocean_60S60N']:.4f})")
+    print(f"  Native as-is (land=0 kept, W_ocn={ba['w_ocn_frac_native']*100:.1f}%, E_ocn={ba['e_ocn_frac_native']*100:.1f}%): W={ba['nat_asis_W']:+.4f}, E={ba['nat_asis_E']:+.4f}, de_beta_o={ba['nat_asis_de_beta_o']:+.4f}")
+    print(f"    -> Obs beta_obs*G_obs = {ba['nat_asis_de_beta_o']:+.4f} * {ba['G_asis_tr44']:+.4f} = {ba['betaG_asis_tr44']:+.4f} of {ba['g_asis_tr44']:+.4f} °C/44 yr ({100*ba['betaG_asis_tr44']/ba['g_asis_tr44']:.1f}%)")
+    print(f"  Native as-is WITH land masked after (exposes 1/f_ocn inflation): W={ba['nat_asis_masked_W']:+.4f}, E={ba['nat_asis_masked_E']:+.4f}, de_beta_o={ba['nat_asis_masked_de_beta_o']:+.4f} (= {1.0/ba['f_ocean_60S60N']:.4f} * {ba['nat_ocn_de_beta_o']:.4f})")
+    print(f"  Consistent ocean-only (land zeros -> NaN BEFORE G & beta):       W={ba['nat_ocn_W']:+.4f}, E={ba['nat_ocn_E']:+.4f}, de_beta_o={ba['nat_ocn_de_beta_o']:+.4f}")
+    print(f"    -> Obs ocean-only beta_obs*G_obs = {ba['nat_ocn_de_beta_o']:+.4f} * {ba['G_ocn_tr44']:+.4f} = {ba['betaG_ocn_tr44']:+.4f} of {ba['g_ocn_tr44']:+.4f} °C/44 yr ({100*ba['betaG_ocn_tr44']/ba['g_ocn_tr44']:.1f}%)")
+    print(f"  Simple regridding of as-is beta_obs to (90,180) (no mixed mask): bilinear={ba['regrid_asis_bilin_de_beta_o']:+.4f}, nearest={ba['regrid_asis_nn_de_beta_o']:+.4f}")
+
+    # Recompute 10-model global-mean-detrended mode-matched shifts + corrected direct-substitution sensitivity
     cmip_de_beta_m = d["cmip_de_beta_m"].astype(np.float64)
     for wmode, tag in [("cos", "cos"), ("sqrt_cos", "sc")]:
         p1_all = d[f"cmip_gdt_{tag}_p1"].astype(np.float64)
         mc = meta["req2_cmip"][wmode]
-        print(f"\n10-Model Global-Mean-Detrended Mode Matching ({wmode} weights):")
-        print(f"{'Model':<14} | {'gEOF1(k,r,frc%)':<15} {'s0':>7} {'s2':>7} {'rmF':>7} | {'gEOF2(k,r,frc%)':<15} {'s0':>7} | {'gEOF3(k,r,frc%)':<15} {'s0':>7} | {'betaG_sw':>8}")
-        print("-" * 124)
-        sh1_0_l, sh1_2_l, rmF1_l, sh2_0_l, sh3_0_l, bg_l = [], [], [], [], [], []
+        print(f"\n10-Model Global-Mean-Detrended Mode Matching ({wmode} weights; last 3 cols = algebraic direct substitution β_m -> β_obs):")
+        print(f"{'Model':<14} | {'gEOF1(k,r,frc%)':<15} {'s0':>7} {'s2':>7} {'rmF':>7} | {'gEOF2(k,r,frc%)':<15} {'s0':>7} | {'gEOF3(k,r,frc%)':<15} {'s0':>7} | {'-bm*Gm':>7} {'SubNat':>7} {'SubBil':>7}")
+        print("-" * 142)
+        sh1_0_l, sh1_2_l, rmF1_l, sh2_0_l, sh3_0_l = [], [], [], [], []
+        rm_bm_l, sub_nat_l, sub_bil_l, sub_nn_l, sub_ocn_l, sub_ocnn_l, sub_bug_l, gtr_l = [], [], [], [], [], [], [], []
         f1_l, f2_l, f3_l, r1_l, r2_l, r3_l, na2_l, na3_l = [], [], [], [], [], [], [], []
         for idx, m in enumerate(models):
             s0, s1 = int(offsets[idx]), int(offsets[idx + 1])
@@ -38648,38 +38870,65 @@ def main():
             sh0 = [pc0_tr[j] * (rm["de0_obs"][j] - rm["de0_mod"][j]) for j in range(3)]
             sh2 = [pc1_tr[j] * (rm["de2_obs"][j] - rm["de2_mod"][j]) for j in range(3)]
             rmF1 = -pc1_tr[0] * rm["de2_mod"][0]
+
             G_tr44 = ols_slope_vec(cmip_G[s0:s1, i79 : i22 + 1]) * 44.0
-            bg_sw = float(np.mean((rm["de_beta_o"] - cmip_de_beta_m[s0:s1]) * G_tr44))
+            bm = cmip_de_beta_m[s0:s1]
+            rm_bm = float(np.mean((-bm) * G_tr44))
+            s_nat = float(np.mean((rm["de_beta_o_nat_asis"] - bm) * G_tr44))
+            s_bil = float(np.mean((rm["de_beta_o_asis_bilin"] - bm) * G_tr44))
+            s_nn  = float(np.mean((rm["de_beta_o_asis_nn"] - bm) * G_tr44))
+            s_ocn = float(np.mean((rm["de_beta_o_ocn_regrid"] - bm) * G_tr44))
+            s_ocnn = float(np.mean((ba["nat_ocn_de_beta_o"] - bm) * G_tr44))
+            s_bug = float(np.mean((rm["de_beta_o_prev_bug"] - bm) * G_tr44))
 
             sh1_0_l.append(sh0[0]); sh1_2_l.append(sh2[0]); rmF1_l.append(rmF1)
-            sh2_0_l.append(sh0[1]); sh3_0_l.append(sh0[2]); bg_l.append(bg_sw)
+            sh2_0_l.append(sh0[1]); sh3_0_l.append(sh0[2])
+            rm_bm_l.append(rm_bm); sub_nat_l.append(s_nat); sub_bil_l.append(s_bil)
+            sub_nn_l.append(s_nn); sub_ocn_l.append(s_ocn); sub_ocnn_l.append(s_ocnn)
+            sub_bug_l.append(s_bug); gtr_l.append(float(G_tr44.mean()))
             f1_l.append(frc[0]); f2_l.append(frc[1]); f3_l.append(frc[2])
             r1_l.append(rm["r_sp_matched"][0]); r2_l.append(rm["r_sp_matched"][1]); r3_l.append(rm["r_sp_matched"][2])
             na2_l.append(rm["sh_na_e2"]); na3_l.append(rm["sh_na_e3"])
             print(f"{m:<14} | k{rm['matched_k'][0]},{rm['r_sp_matched'][0]:.2f},{frc[0]:4.1f}%   {sh0[0]:+7.4f} {sh2[0]:+7.4f} {rmF1:+7.4f} | "
                   f"k{rm['matched_k'][1]},{rm['r_sp_matched'][1]:.2f},{frc[1]:4.1f}%   {sh0[1]:+7.4f} | "
-                  f"k{rm['matched_k'][2]},{rm['r_sp_matched'][2]:.2f},{frc[2]:4.1f}%   {sh0[2]:+7.4f} | {bg_sw:+8.4f}")
-        print("-" * 124)
+                  f"k{rm['matched_k'][2]},{rm['r_sp_matched'][2]:.2f},{frc[2]:4.1f}%   {sh0[2]:+7.4f} | {rm_bm:+7.4f} {s_nat:+7.4f} {s_bil:+7.4f}")
+        print("-" * 142)
         print(f"{'10-LE MMM':<14} | {'':<15} {np.mean(sh1_0_l):+7.4f} {np.mean(sh1_2_l):+7.4f} {np.mean(rmF1_l):+7.4f} | "
-              f"{'':<15} {np.mean(sh2_0_l):+7.4f} | {'':<15} {np.mean(sh3_0_l):+7.4f} | {np.mean(bg_l):+8.4f}")
+              f"{'':<15} {np.mean(sh2_0_l):+7.4f} | {'':<15} {np.mean(sh3_0_l):+7.4f} | {np.mean(rm_bm_l):+7.4f} {np.mean(sub_nat_l):+7.4f} {np.mean(sub_bil_l):+7.4f}")
         print(f"  Mean spatial r: gEOF1={np.mean(r1_l):.3f}, gEOF2={np.mean(r2_l):.3f}, gEOF3={np.mean(r3_l):.3f}")
         print(f"  Mean forced % : gEOF1={np.mean(f1_l):.1f}%, gEOF2={np.mean(f2_l):.1f}%, gEOF3={np.mean(f3_l):.1f}%")
         print(f"  Best-NA-corr mode swap: to_obs_gEOF2={np.mean(na2_l):+.4f}, to_obs_gEOF3={np.mean(na3_l):+.4f}")
-        # Assertions for Section 2B (Request 2)
+        if wmode == "cos":
+            print(f"\n  Algebraic Direct-Substitution Sensitivity Summary (moves models toward obs by construction; mean model ΔG_m = {np.mean(gtr_l):+.4f} °C/44 yr):")
+            print(f"    (1) Remove model weakening only (-β_m * ΔG_m):                                 {np.mean(rm_bm_l):+.4f} °C/44 yr")
+            print(f"    (2) Direct sub with native as-is de_beta_o (+0.1051):                          {np.mean(sub_nat_l):+.4f} °C/44 yr (+{np.mean(sub_nat_l)-np.mean(rm_bm_l):.4f} from +0.1051*ΔG_m)")
+            print(f"    (3) Direct sub with simple bilinear as-is de_beta_o (+0.1004, no mixed mask):  {np.mean(sub_bil_l):+.4f} °C/44 yr (nearest +0.0796 -> {np.mean(sub_nn_l):+.4f})")
+            print(f"    (4) Direct sub with consistent ocean-only de_beta_o (+0.1771 nat / +0.1802 rg):{np.mean(sub_ocnn_l):+.4f} / {np.mean(sub_ocn_l):+.4f} °C/44 yr")
+            print(f"    (5) [WITHDRAWN BUG] Prev mixed-mask de_beta_o (+0.1601..+0.2429, mean +0.2145):{np.mean(sub_bug_l):+.4f} °C/44 yr")
+            print(f"\n  Per-Model de_beta_o Masking & Regridding Audit:")
+            print(f"  {'Model':<14} | {'W_ocn%':>6} {'E_ocn%':>6} | {'NatAsIs':>7} {'BilAsIs':>7} {'OcnRegr':>7} {'PrevBug':>7} | {'SubNat':>7} {'SubBil':>7} {'SubOcn':>7} {'PrevSw':>7}")
+            for i_m, m in enumerate(models):
+                rm = mc[m]
+                print(f"  {m:<14} | {rm['w_ocn_pct']:5.1f}% {rm['e_ocn_pct']:5.1f}% | "
+                      f"{rm['de_beta_o_nat_asis']:+7.4f} {rm['de_beta_o_asis_bilin']:+7.4f} {rm['de_beta_o_ocn_regrid']:+7.4f} {rm['de_beta_o_prev_bug']:+7.4f} | "
+                      f"{sub_nat_l[i_m]:+7.4f} {sub_bil_l[i_m]:+7.4f} {sub_ocn_l[i_m]:+7.4f} {sub_bug_l[i_m]:+7.4f}")
         assert abs(np.mean(sh1_0_l)) < 0.03 and abs(np.mean(sh2_0_l)) < 0.03 and abs(np.mean(sh3_0_l)) < 0.03
-        assert abs(np.mean(bg_l) - 0.2829) < 0.002
+        assert abs(np.mean(rm_bm_l) - 0.1272) < 0.001
+        assert abs(np.mean(sub_nat_l) - 0.2025) < 0.001
+        assert abs(np.mean(sub_bil_l) - 0.1992) < 0.001
+        assert abs(np.mean(sub_ocn_l) - 0.2568) < 0.001
+        assert abs(np.mean(sub_bug_l) - 0.2829) < 0.001
         assert np.mean(r1_l) > 0.77 and np.mean(f1_l) < 10.0
 
-    # Verify ERSSTv5 observed gradient migration assertion (Req 2)
     e_cos_g = meta["req2_obs"]["ERSSTv5"]["cos"]["gdt"]
     assert e_cos_g[0]["contrib"] > 0.35 and abs(e_cos_g[1]["contrib"]) < 0.005 and e_cos_g[2]["contrib"] > 0.06
 
     # ==========================================================================
     # SECTION 3: MULTI-WINDOW RECONCILIATION AUDIT (ALL 3,655 WINDOWS >= 20 YR)
     # ==========================================================================
-    print("\n" + "=" * 112)
+    print("\n" + "=" * 116)
     print("SECTION 3: MULTI-WINDOW RECONCILIATION AUDIT (3,655 WINDOWS >= 20 YR, 1920-2023)")
-    print("=" * 112)
+    print("=" * 116)
     em_orig = np.array([cmip_grad_lp[int(offsets[i]):int(offsets[i+1])].mean(axis=0) for i in range(10)])
     em_amv  = np.array([all_amv_ts[int(offsets[i]):int(offsets[i+1])].mean(axis=0) for i in range(10)])
 
@@ -38746,13 +38995,12 @@ def main():
     assert sub_stats["Long L>=80 yr (all)"][1] > sub_stats["Long L>=80 yr (all)"][0]
 
     # ==========================================================================
-    # SECTION 4 (REQ 3): BYRNE ET AL. (2025) — EXACT p<0.05 + 1/sigma^2 WLS vs UNFILTERED OLS
+    # SECTION 4: BYRNE ET AL. (2025) — p<0.05 + 1/sigma^2 WLS vs UNFILTERED OLS
     # ==========================================================================
-    print("\n" + "=" * 112)
-    print("SECTION 4 (REQ 3): BYRNE ET AL. (2025) — EXACT p<0.05 + 1/sigma^2 WLS vs UNFILTERED UNWEIGHTED OLS")
-    print("=" * 112)
+    print("\n" + "=" * 116)
+    print("SECTION 4: BYRNE ET AL. (2025) — STATED p<0.05 + 1/sigma^2 WLS vs UNFILTERED UNWEIGHTED OLS")
+    print("=" * 116)
 
-    # 4A. Cross-dataset non-independence (1870-2024)
     g_e = np.nanmean(d["obs_rt_ersst_byrne_grid"][:155], axis=1).astype(np.float64)
     g_h = np.nanmean(d["obs_rt_had_byrne_grid"][:155], axis=1).astype(np.float64)
     g_k = np.nanmean(d["obs_rt_kap_byrne_grid"][:155], axis=1).astype(np.float64)
@@ -38770,7 +39018,6 @@ def main():
     print(f"Cross-dataset detrended corr (3 monthly obs)   : r_bar={r_bar3:.4f} (K=3 Eq.3 SE factor={se_scale_k3:.4f} = 1/{1/se_scale_k3:.2f})")
     assert r_bar4 > 0.94 and n_eff_ds < 1.06
 
-    # 4B. Closed-form Theorem 1 audit (unfiltered, unweighted OLS) & BLUE quadratic curvature
     T155 = 155
     t155 = np.arange(T155, dtype=np.float64); tc155 = t155 - t155.mean()
     P2_155 = tc155 ** 2 - np.mean(tc155 ** 2)
@@ -38795,15 +39042,13 @@ def main():
               f"{r['z_wn']:+6.2f} {r['p_wn']:7.4f} | {r['z_ar1']:+6.2f} {r['p_ar1']:7.4f} | {r['infl_ar1']:7.2f}x")
     assert res_155[100]["p_ar1"] > 0.40 and res_155[100]["infl_ar1"] > 15.0
 
-    # Monthly AR(24) exact unfiltered check at L=100
     e_mo = d["obs_rt_ersst_byrne_grid"][:155].ravel().astype(np.float64)
     h_mo = d["obs_rt_had_byrne_grid"][:155].ravel().astype(np.float64)
     k_mo = d["obs_rt_kap_byrne_grid"][:155].ravel().astype(np.float64)
     g3_mo = np.nanmean(np.stack([e_mo, h_mo, k_mo], axis=0), axis=0)
     gam100_m, tn100_m, z24_100, p24_100, infl24_100 = second_order_exact_monthly_ar24(g3_mo, 100)
-    print(f"Unfiltered monthly AR(24) exact check (L=100 yr): t_naive={tn100_m:+.2f}, z_AR24={z24_100:+.2f} (p={p24_100:.4f}), SE_AR24/SE_naive={infl24_100:.2f}x")
+    print(f"Unfiltered monthly AR(24) check (L=100 yr): t_naive={tn100_m:+.2f}, z_AR24={z24_100:+.2f} (p={p24_100:.4f}), SE_AR24/SE_naive={infl24_100:.2f}x")
 
-    # Direct BLUE quadratic curvature
     print("\nDirect Gauss-Markov quadratic curvature gamma_BLUE (K/decade^2, 3-obs annual mean):")
     blue_res = {}
     for lab, y1 in [("1870-1997 (pre-1998)", 1997), ("1870-2024 (Byrne25)", 2024),
@@ -38824,7 +39069,6 @@ def main():
         print(f"  {lab:<22}: gamma_BLUE={gam:+.4f}, z_WN={gam/se_wn:+.2f} (p={p_wn:.4f}), z_AR1={gam/se_ar1:+.2f} (p={p_ar1:.4f})")
     assert blue_res[1997][2] > 0.35 and blue_res[2026][2] > 0.05
 
-    # 4C. 5,000-trial exact Byrne et al. (p<0.05 + 1/sigma^2 WLS) vs Unfiltered OLS across WN & Monthly AR(24)
     tm = np.arange(len(g3_mo), dtype=np.float64)
     lr_obs = linregress(tm, g3_mo)
     b_obs_mo = lr_obs.slope; b_obs_dec = b_obs_mo * 120.0
@@ -38879,16 +39123,14 @@ def main():
               f"{r_k1['sc_all05']:6.1f}/{r_k1['sc_cnd05']:5.1f}% | {r_k3['sc_all05']:6.1f}% / {pe3_0:.3f} | "
               f"{r_k3b['sc_all05']:6.1f}% / {pe3_b:.3f} | {r_k5['sc_all05']:6.1f}/{r_k5['un_all05']:5.1f}% | {ons:3d} {og:+7.4f} {opsc:8.1e}")
 
-    # Verify Request 3 assertions (white-noise suppression AND monthly AR(24) inflation!)
-    assert 4.0 < fpr_summary[100][0]["sc_all05"] < 7.0      # Annual WN filtered WLS ~5.3% at L=100!
-    assert 19.0 < fpr_summary[100][0]["sc_cnd05"] < 26.0    # Conditional on >=3 windows ~21.9%!
-    assert fpr_summary[100][0]["uf_ols05"] > 80.0           # Unfiltered OLS ~82.3% at L=100!
-    assert fpr_summary[100][2]["sc_all05"] > 55.0           # Monthly AR(24) K=1 ~59.1% at L=100!
-    assert fpr_summary[100][5]["sc_all05"] > 72.0           # Monthly AR(24) K=5 ~75.8% at L=100!
-    assert fpr_summary[100][6] > 0.45 and fpr_summary[50][6] > 0.30  # Obs L=50,100 insignificant!
+    assert 4.0 < fpr_summary[100][0]["sc_all05"] < 7.0
+    assert 19.0 < fpr_summary[100][0]["sc_cnd05"] < 26.0
+    assert fpr_summary[100][0]["uf_ols05"] > 80.0
+    assert fpr_summary[100][2]["sc_all05"] > 55.0
+    assert fpr_summary[100][5]["sc_all05"] > 72.0
+    assert fpr_summary[100][6] > 0.45 and fpr_summary[50][6] > 0.30
 
-    # Pre-1998 (1870-1997, 128 yr) Byrne exact monthly WLS vs AR(24) null
-    print("\nPre-1998 (1870-1997, 128 yr) observed Byrne exact WLS vs 5,000-trial monthly AR(24) null:")
+    print("\nPre-1998 (1870-1997, 128 yr) observed Byrne filtered WLS vs 5,000-trial monthly AR(24) null:")
     e97, h97, k97 = e_mo[:1536], h_mo[:1536], k_mo[:1536]
     for L in [20, 30, 50, 70, 80, 100]:
         og, opsc, opun, ons = obs_byrne_3ds(e97, h97, k97, L)
@@ -38896,9 +39138,8 @@ def main():
         r97 = eval_byrne_wls_from_sl_se(sl97, se97, 12 * L, se_scale_k3)
         pe97 = float(np.mean(np.abs(r97["gam"][r97["has3"]]) >= abs(og)))
         print(f"  L={L:3d}: obs nsig={ons:3d}, gam={og:+.4f}, p_naive={opsc:.2e} | AR24(K3) FPR5%={r97['sc_all05']:5.1f}%, p_emp={pe97:.3f}")
-        assert pe97 > 0.20  # ZERO pre-1998 trend lengths significant under Byrne exact WLS!
+        assert pe97 > 0.20
 
-    # 4D. 481 unforced annual CMIP internal realizations (1920-2023): Unfiltered OLS vs Byrne filtered WLS
     cmip_byrne_ann = d["cmip_grad_byrne_ann"].astype(np.float64)
     cmip_int = np.empty_like(cmip_byrne_ann)
     for idx in range(len(models)):
@@ -38922,14 +39163,14 @@ def main():
               f"{r0['p_has3']:6.1f}/{r0['sc_all05']:5.1f}/{r0['sc_cnd05']:5.1f}% | "
               f"{rb['p_has3']:6.1f}/{rb['sc_all05']:5.1f}/{rb['sc_cnd05']:5.1f}% | {int(ro['mean_nsig']):12d}")
         assert p_emp_uf > 0.14
-        assert int(ro["mean_nsig"]) < 3  # Annual ERSSTv5 1920-2023 has <3 significant windows at all L!
+        assert int(ro["mean_nsig"]) < 3
 
     # ==========================================================================
     # SECTION 5: REAL-TIME OBSERVATIONAL UPDATE THROUGH 2025-2026 (ENDPOINT LEVERAGE)
     # ==========================================================================
-    print("\n" + "=" * 112)
+    print("\n" + "=" * 116)
     print("SECTION 5: REAL-TIME OBSERVATIONAL UPDATE THROUGH OCT/NOV 2026 (ERSSTv5, HadISST1, KaplanV3)")
-    print("=" * 112)
+    print("=" * 116)
     grids_byrne = {
         "ERSSTv5": d["obs_rt_ersst_byrne_grid"].astype(np.float64),
         "HadISST1": d["obs_rt_had_byrne_grid"].astype(np.float64),
@@ -38970,9 +39211,9 @@ def main():
     print(f"  3-obs annual Byrne anomalies: 2022={ann_2022:+.3f} K, 2023={ann_2023:+.3f} K, 2026(Jan-Oct/Nov)={ann_2026:+.3f} K (ERSSTv5 Oct 2026={oct_2026_ersst:+.2f} K)")
     assert ann_2022 > 1.15 and ann_2023 < -0.55 and ann_2026 < -1.10 and oct_2026_ersst < -4.0
 
-    print("\n" + "=" * 112)
+    print("\n" + "=" * 116)
     print(f"ALL ASSERTIONS PASSED CLEANLY! Total offline verification runtime: {time.time() - t0:.2f}s")
-    print("=" * 112)
+    print("=" * 116)
 
 
 if __name__ == "__main__":

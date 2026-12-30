@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Verification suite for PC-000055 (Revised for Issue #11466):
+Verification suite for PC-000055 (Issue #11466, Revision Round 2):
 Universal Stokes Flux-Polarization-Dilution Trade-Off Theorem and Conditional
 Constraints on Precessing-Flow Models of Type-C QPOs in Black-Hole X-Ray Binaries.
 
@@ -12,10 +12,11 @@ Verifies:
       (b) Exact Schwarzschild null-geodesic ray-tracing + parallel-transported
           polarization 4-vectors (Ingram et al. 2015 ST85 tau=1 slab and
           Veledina, Poutanen & Ingram 2013 / Vincentelli et al. 2026 Compton slab).
-  [2] Machine-precision verification of Theorem 1, Theorem 4a (Master Phasor),
-      and Theorem 4b (General Phase-Dependent Reflection Stokes Budget).
-  [3] Explicit reproduction of both Reviewer Point 1 counterexamples and exact
-      corrected hypotheses & dilution amplification inequalities.
+  [2] Machine-precision verification of Theorem 1, Theorem 4a (Master Phasor,
+      including 100,000-trial check of sharp p_0 >= 0 bounds), and Theorem 4b
+      (General Phase-Dependent Reflection Stokes Budget).
+  [3] Explicit reproduction of both Round-1 Reviewer Point 1 counterexamples and
+      exact corrected hypotheses & dilution amplification inequalities.
   [4] Exact all-orders nonlinear identities at p_p = 0 (Theorem 2a).
   [5] Conditional linearized Swift J1727.8-1613 bounds across six literature &
       Schwarzschild ray-traced angular laws (Theorems 1 & 3a).
@@ -67,7 +68,7 @@ A_PA_TOT_OBS_DEG = math.sqrt(2.0 * CHI2_CONST_PA) * 1.4
 A_POL_TOT_OBS = math.hypot(A_PD_TOT_OBS, 2.0 * P_BAR * math.radians(A_PA_TOT_OBS_DEG))
 
 print("=========================================================================")
-print("PC-000055 VERIFICATION SUITE (REVISED)")
+print("PC-000055 VERIFICATION SUITE (REVISION ROUND 2)")
 print("=========================================================================")
 print("[0] Swift J1727.8-1613 published inputs (Zhao et al. 2024, arXiv:2401.08970):")
 print(f"    P_bar = {P_BAR*100:.2f} +/- {P_BAR_ERR*100:.2f} %, sigma_I = {SIGMA_I*100:.2f} %, a_I = {A_I*100:.4f} %")
@@ -375,7 +376,7 @@ for _ in range(n_trials):
     min_xnonneg_sq = 1.0 - (max(0.0, B_q)**2) / A_q
     if x_val >= 0.0:
         assert (A_q * x_val**2 - 2.0 * B_q * x_val + 1.0) + 1e-13 >= min_xnonneg_sq
-    # Check exact saturation of B_GR
+    # Check exact saturation of B_GR (and sign-PA gauge partner)
     chi_opt = 0.5 * math.atan2(c_alp, c_val)
     rot_opt = complex(math.cos(-2.0 * chi_opt), math.sin(-2.0 * chi_opt))
     p0_opt = P_b * math.hypot(c_val, c_alp) / A_q
@@ -407,16 +408,53 @@ assert max_rel_err_master < 1e-8
 assert max_rel_err_apda < 1e-8
 assert max_rel_err_thm1 < 1e-13
 assert max_rel_err_thm4b < 1e-15
-print(f"\n[2] Theorems 1, 4a (Master Phasor), and 4b (Phase-Dependent Reflection) verification (100 random 3D trials):")
+
+# Vectorized 100,000-trial check of Theorem 4a bounds (exact hypotheses for free p_0 and p_0 >= 0, c <= 0)
+N_4a = 100000
+am_t = rng.uniform(0.0, 4.0, N_4a)
+rho_t = rng.uniform(-4.0, 4.0, N_4a)
+psi_t = rng.uniform(0.0, 2.0 * np.pi, N_4a)
+c_t = rng.uniform(-5.0, 0.0, N_4a)
+ca_t = rng.uniform(-3.0, 3.0, N_4a)
+d_t = rng.uniform(0.1, 5.0, N_4a)
+A_t = c_t**2 + ca_t**2 + d_t**2
+Bal_t = np.sqrt((ca_t**2 + d_t**2) / A_t)
+ym_t = am_t * rho_t
+apc_t = 1.0 - am_t * np.cos(psi_t)
+aps_t = -am_t * np.sin(psi_t)
+ap2_t = apc_t**2 + aps_t**2
+rc_t = ym_t * np.cos(psi_t) - 1.0
+rs_t = ym_t * np.sin(psi_t)
+r2_t = rc_t**2 + rs_t**2
+dot_t = apc_t * rc_t + aps_t * rs_t
+# Free p_0 minimum and p_0 >= 0 minimum (normalized to P_bar * a_I = 1)
+p0_free_t = -c_t * dot_t / (A_t * np.maximum(ap2_t, 1e-18))
+p0_pos_t = np.maximum(0.0, p0_free_t)
+Apol_free_t = np.sqrt(np.maximum(0.0, A_t * ap2_t * p0_free_t**2 + 2.0 * c_t * dot_t * p0_free_t + r2_t))
+Apol_pos_t = np.sqrt(np.maximum(0.0, A_t * ap2_t * p0_pos_t**2 + 2.0 * c_t * dot_t * p0_pos_t + r2_t))
+# (i) Free p_0: A_pol >= B_algn * max(|sin psi_m|, 1 - |y_m|) for ALL alpha_m >= 0, p_m in R
+min_margin_4a_free = float(np.min(Apol_free_t - Bal_t * np.maximum(np.abs(np.sin(psi_t)), 1.0 - np.abs(ym_t))))
+# (ii) c <= 0, p_0 >= 0: A_pol >= |sin psi_m| for ALL alpha_m >= 0, p_m in R
+min_margin_4a_sin = float(np.min(Apol_pos_t - np.abs(np.sin(psi_t))))
+# (iii) c <= 0, p_0 >= 0: A_pol >= 1 - y_m for all rho >= 1 (all alpha_m >= 0) OR (rho >= 0 and alpha_m <= 1)
+m_ym_ok = (rho_t >= 1.0) | ((rho_t >= 0.0) & (am_t <= 1.0))
+min_margin_4a_ym = float(np.min(Apol_pos_t[m_ym_ok] - (1.0 - ym_t[m_ym_ok])))
+assert min_margin_4a_free > -1e-12
+assert min_margin_4a_sin > -1e-12
+assert min_margin_4a_ym > -1e-12
+
+print(f"\n[2] Theorems 1, 4a (Master Phasor), and 4b (Phase-Dependent Reflection) verification:")
 print(f"    Max relative error vs 3D spherical Stokes quadrature (A_pol):    {max_rel_err_master:.3e} (PASS)")
 print(f"    Max relative error vs 3D spherical Stokes quadrature (A_PD, PA): {max_rel_err_apda:.3e} (PASS)")
 print(f"    Max relative saturation error of B_GR bound:                     {max_rel_err_thm1:.3e} (PASS)")
 print(f"    Theorem 4b reverse-triangle bound & exact cancellation error:    {max_rel_err_thm4b:.3e} (PASS)")
+print(f"    Theorem 4a 100k-trial margins (free / sin / 1-y_m):              "
+      f"{min_margin_4a_free:+.2e} / {min_margin_4a_sin:+.2e} / {min_margin_4a_ym:+.2e} (PASS)")
 
 # =============================================================================
-# 3. EXPLICIT REPRODUCTION OF BOTH REVIEWER COUNTEREXAMPLES (POINT 1a & 1b)
+# 3. EXPLICIT REPRODUCTION OF BOTH ROUND-1 REVIEWER COUNTEREXAMPLES (POINT 1a & 1b)
 # =============================================================================
-print("\n[3] Explicit verification of Reviewer Point 1 counterexamples & corrected Theorem 1 bounds:")
+print("\n[3] Explicit verification of Round-1 Reviewer Point 1 counterexamples & corrected Theorem 1 bounds:")
 # Counterexample 1(a): s_I = kappa = 1.5, alpha' = 1, i = 48 deg, 2*chi_tilde = 45 deg, x = 0.124
 sI_a, kap_a, alpp_a, i_a, chi2_a, x_a = 1.5, 1.5, 1.0, 48.0, 45.0, 0.124
 sin2_a = math.sin(math.radians(i_a))**2
@@ -563,7 +601,8 @@ for name, _, _, _ in MODEL_LIST:
             assert esig > 5.0  # All 6 laws exceed 5 sigma at i=38-48 deg for x >= 1
 
 print("\n    Case B: Stationary polarized flux budget q_s_max = (1-f_p)*p_s_max/P_bar at i = 48 deg (x >= 1 - q_s_max):")
-print(f"    {'Model':18s} | {'q_s_max':>7} | {'x_opt':>5} | {'APD5%':>6} | {'APA5deg':>7} | {'Apol5%':>7} | {'chi2':>7} | {'2dof sig':>8}")
+print("    (APD5, APA5, chi2, 2dof sig evaluated at x_c2 minimizing chi2; min Apol5% minimized separately over x >= 1 - q_s_max.)")
+print(f"    {'Model':18s} | {'q_s_max':>7} | {'x_c2':>5} | {'APD5%':>6} | {'APA5deg':>7} | {'chi2':>7} | {'2dof sig':>8} | {'min Apol5%':>10}")
 for name, _, _, _ in MODEL_LIST:
     s_I, kap, alp_p = model_local_params(48, name)
     c = 1.0 - kap / s_I
@@ -581,7 +620,7 @@ for name, _, _, _ in MODEL_LIST:
         c2_val, _, esig = one_sided_chi2(APD5[j], APA5[j])
         s_sig = f"{esig:7.2f}s" if esig < 99.0 else "  >38.0s"
         c2_str = f"{c2_val:7.2f}" if c2_val < 1e4 else f"{c2_val:7.1e}"
-        print(f"    {name:18s} | {qmax:7.2f} | {xs[j_ap]:5.2f} | {APD5[j]*100:6.2f} | {math.degrees(APA5[j]):7.2f} | {Apol5_arr[j_ap]*100:7.3f} | {c2_str} | {s_sig}")
+        print(f"    {name:18s} | {qmax:7.2f} | {xs[j]:5.3f} | {APD5[j]*100:6.2f} | {math.degrees(APA5[j]):7.2f} | {c2_str} | {s_sig} | {Apol5_arr[j_ap]*100:9.3f}%")
 
 print("\n    Case C: Completely unconstrained x in (-inf, +inf) and arbitrary chi_bar (Theorem 1 floor B_GR):")
 print(f"    {'Model':18s} | {'i':>2} | {'B_GR':>7} | {'Apol_min%':>9} | {'Apol5_min%':>10}")
@@ -716,7 +755,7 @@ for name, Ffn, Pfn, Afn in MODEL_LIST:
         s_cnt = f"{min_all_cont*100:14.3f}%" if min_all_cont < 1e8 else "     INFEASIBLE"
         print(f"    {name:18s} | {i_deg:2d} | {max_sig_nw*100:12.2f}% | {max_sig_all*100:13.2f}% | {s_nw} | {s_tot} | {s_cnt}")
         if name == "ing15_I_raw" and i_deg == 48:
-            assert max_sig_all < SIGMA_I  # Reviewer Point 2: cannot reach 12.3% at 48 deg!
+            assert max_sig_all < SIGMA_I  # Round-1 Reviewer Point 2: cannot reach 12.3% at 48 deg!
         elif min_all_tot < 1e8:
             assert min_all_tot > 0.0050
             assert min_all_cont > 0.0060
@@ -779,7 +818,7 @@ for name, _, _, _ in MODEL_LIST:
     ca = 2.0 * alp_p / s_I
     d = 2.0 / (s_I * sin2_48)
     B_algn = math.sqrt((ca**2 + d**2) / (c**2 + ca**2 + d**2))
-    # For chi_tilde=0, B = c: if c <= 0, p0 >= 0 floor is B_+ = 1; if c > 0 (s_I < 0), B_+ = B_algn!
+    # For chi_tilde=0 and p_r = 20% > P_bar = 4.28%: if c <= 0, p0 >= 0 floor is B_+ = 1; if c > 0, B_+ = B_algn
     B_nonneg = 1.0 if c <= 0.0 else B_algn
     psi_nn = math.degrees(math.asin(min(1.0, A_POL_OBS / (B_nonneg * P_BAR_A_I_5))))
     psi_fr = math.degrees(math.asin(min(1.0, A_POL_OBS / (B_algn * P_BAR_A_I_5))))

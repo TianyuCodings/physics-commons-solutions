@@ -37,8 +37,15 @@ import re
 import time
 import urllib.error
 import urllib.request
-import h5py
 import numpy as np
+
+
+def _get_h5py():
+    try:
+        import h5py
+    except ImportError as exc:
+        raise SystemExit("Error: h5py is required to read SOFIA HDF5/NetCDF4 files (verify.py does not require h5py).") from exc
+    return h5py
 
 SOFIA_BASE = "https://crd-data-donnees-rdc.ec.gc.ca/CCCMA/SOFIA/processed/latest/monthly/"
 MODELS = [
@@ -170,6 +177,7 @@ def parse_multipart_ranges(headers, body, expected_len):
 
 def fetch_surface_thetao_45_75(model, exp, batch_size=120, sleep_sec=0.35, local_dir=None):
     """Extract annual-mean surface thetao(lev=0 m) over 45S-75S (lat indices 15..44)."""
+    h5py = _get_h5py()
     fname = f"thetao_{model}_{exp}.nc"
     url = SOFIA_BASE + fname
     row_start, n_rows = 15, 30  # lat = -74.5 .. -45.5 deg
@@ -281,6 +289,7 @@ def fetch_surface_thetao_45_75(model, exp, batch_size=120, sleep_sec=0.35, local
 
 
 def load_area(out_dir, local_dir=None):
+    h5py = _get_h5py()
     area_path = os.path.join(local_dir, "area.nc") if local_dir and os.path.exists(os.path.join(local_dir, "area.nc")) else os.path.join(out_dir, "area.nc")
     if not os.path.exists(area_path):
         _, _, data = http_get_with_retry(SOFIA_BASE + "area.nc")
@@ -290,7 +299,8 @@ def load_area(out_dir, local_dir=None):
         lat = f["lat"][:]
         lon = f["lon"][:]
         cell_area = f["cell_area"][:]
-    area_sha = hashlib.sha256(open(area_path, "rb").read()).hexdigest()
+    with open(area_path, "rb") as fh:
+        area_sha = hashlib.sha256(fh.read()).hexdigest()
     return lat, lon, cell_area, area_sha
 
 
@@ -315,7 +325,8 @@ def process_model(model, lat, lon, cell_area, out_dir, batch_size=120, sleep_sec
         z = np.load(npz_path)
         aw_ann = z["antwater_ann"]
         pi_ann = z["piControl_ann"]
-        meta = json.load(open(meta_path))
+        with open(meta_path) as fh:
+            meta = json.load(fh)
     else:
         print(f"[{model}] Extracting surface thetao (lev=0 m) from ECCC SOFIA...", flush=True)
         aw_ann, m_aw = fetch_surface_thetao_45_75(model, "antwater", batch_size, sleep_sec, local_dir)

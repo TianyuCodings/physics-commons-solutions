@@ -1,69 +1,105 @@
-# Revision Summary (`CHANGES.md`) — PC-003150 (Issue #11424)
+# Revision Summary (`CHANGES.md`) — PC-003150 (Issue #11424, Revision Round 2)
 
-This revision directly addresses both numbered reviewer requests on GitHub Issue #11424 (`#issuecomment-8163318768`), narrows the claim level from `improvement of the published record` to **`partial result`**, and updates `SOLUTION.md` and `verify.py` so every claim, citation, and number matches what was derived and tested.
-
----
-
-## Response to Reviewer Request 1
-
-> *1. Please either derive the `(1+2q95^2)^-1` and `1/M_harm` factors in the collisional diffusivity, or present them as empirical choices: we could not find the `q` factor in Eich and Manz (2021), which the write-up cites for it, greater zonal-flow inertia would ordinarily weaken the flows and raise transport, and a free-exponent refit of your code gives about `q95^-2.1` with the same error, so claims that these closures are physically grounded or resolve the `q` and isotope discrepancies are not yet supported.*
-
-### Exact Changes Made
-1. **Both factors in $\chi_{\rm coll}$ are now presented explicitly as empirical / phenomenological closures (NOT first-principles derivations):**
-   - `Derivation` now strictly partitions **derived multi-species fluid / structural pieces** ($M_\perp = A_{\rm eff}$ in linear DW $\beta_\nu, \beta_\mu$ and $\rho_{s,\perp}$; $M_{\rm harm}$ in parallel acoustic speed $c_{s,\parallel}$ and $e$–$i$ collisional exchange $\nu_E^{ei}$; quadrature root; two-point SOL series heat-flux balance) from **empirical closures** ($\chi_{\rm coll} = c_{\rm coll}\,w_{\rm coll}\,\frac{T_e^*}{e B_t}\,q_{95}^{-\alpha_q} M_{\rm harm}^{-\beta_h}$, collisionless $D_{\rm gB}$, weighting $w_{\rm coll}$, and fitted divertor class factor $\mathcal{R}_{\parallel,\rm div}$).
-   - Removed all claims that these closures are "physically grounded," use "zero fitted power-law exponents," or "resolve" the $q_{95}$ and isotope discrepancies from first principles.
-2. **Removed the misattributed Eich & Manz (2021) citation and retracted the incorrect Pfirsch–Schlüter zonal-flow-inertia sign argument:**
-   - Verified directly by reading the entire 19-page Eich & Manz (2021, NF **61**, 086017, including Appendices A–K) PDF that $(1 + 2 q_{95}^2)^{-1}$ does **not** appear anywhere in Eich & Manz (2021). Eich & Manz (2021) is now cited strictly for what it actually contains: the Stangeby two-point SOL conduction framework (Sec. 4.1 Eq. 9) and $f_{\rm sep} \approx 1/3$ (Sec. 4.1 p. 7).
-   - Explicitly acknowledged in `Result` and `Derivation` §3 that greater Pfirsch–Schlüter / neoclassical zonal-flow inertia $(1 + 2 q^2)$ ordinarily *weakens* zonal flows and *raises* turbulent transport (opposite sign to $q_{95}^{-2}$), and that standard fluid collisional edge diffusivities scale positively with $q$.
-3. **Added complete free-exponent refits, degeneracy checks, and derived-vs-empirical ablations in `verify.py` (`[4]`, `[5a]`, `[10]`) and `SOLUTION.md`:**
-   - **Confirmed reviewer's `~q95^-2.1` finding:**
-     - `M_qfree` ($q_{95}^{-\alpha_q}$, fixed $M_{\rm harm}^{-1}$, $k=4$): $\alpha_q = 2.0847$, `ALL log-RMSE = 0.2119` (vs `0.2120` for previous `(1+2q95^2)^-1`).
-     - `M_5p` (free $q_{95}^{-\alpha_q} M_{\rm harm}^{-\beta_h}$, $k=5$): **$\alpha_q = 2.097$** (95% CI $[1.735, 2.454]$), **$\beta_h = 0.896$** (95% CI $[0.679, 1.075]$), `ALL log-RMSE = 0.2118`.
-     - Showed why `(1+2q95^2)^-1` and `q95^-2` are empirically indistinguishable on TC-26: across $q_{95} \in [2.747, 7.340]$, $(1 + 2 q_{95}^2)/(2 q_{95}^2) \in [1.0093, 1.0663]$ with $\mathrm{std}(\ln) = 0.0109$ (`1.1%`), and fitting $(1 + c_q q_{95}^2)^{-1}$ pushes $c_q \to 5.6\times 10^5$ degenerately with $c_{\rm coll}$ at the exact same `ALL log-RMSE = 0.2119`.
-     - Tested alternative empirical $(B_{\rm pol}/B_t)^{\alpha_{\rm bp}} M_{\rm harm}^{-\beta_h}$ (`M_bpol`): $\alpha_{\rm bp} = 2.045$, $\beta_h = 0.900$ achieves `ALL log-RMSE = 0.2098` (`SEL = 0.1818`), confirming the factor empirically absorbs the positive-$I_p$/$B_{\rm pol}$ trend of TC-26 rather than a zonal-flow-inertia mechanism.
-   - **Added `M_noemp` baseline** (derived/structural core + fitted $\mathcal{R}_{\parallel,\rm vtc}$, **without** empirical $q_{95}$ or $M_{\rm harm}$ diffusivity factors): `ALL log-RMSE = 0.2375` (`SEL = 0.2203`, `LOW = 0.2733`, `Table 1 n_min = 0.111`), isolating the structural gain (`0.2951 -> 0.2375`) from the empirical diffusivity gain (`0.2375 -> 0.2118`).
-   - **Added joint mass-separation test (`M_6p`: $M_{\rm harm}^{-\beta_h} M_\perp^{-\beta_p}$):** point estimates $\beta_h = +0.905, \beta_p = -0.009$ with wide 95% bootstrap CIs ($\beta_h \in [-0.251, +1.829]$, $\beta_p \in [-0.938, +1.178]$, $P(\beta_h > \beta_p) = 82.5\%$), explicitly noting that statistical separation rests on only 6 JET H–T points from 3 pulses (with binary fractions inferred from `PGASA`), that full-DB log-RMSE differs by only `0.0002` between $M_{\rm harm}^{-1}$ (`0.2120`) and $M_\perp^{-1}$ (`0.2122`), and that neither Birkenmeier et al. (2022) nor (2023) proposes a harmonic-mass formula.
-   - Added explicit note in `Derivation` §3 that fitted latent $\Delta$ (`75.3 mm`) and $\chi_{\rm eff}$ (`10.36 m^2/s`) are effective calibration variables absorbing order-unity constants rather than literal predictions of experimental $\lambda_q$ or L-mode $\chi_{\rm eff}$.
+This Revision Round 2 directly addresses Reviewer Request 1 on GitHub Issue #11424 (`#issuecomment-8190403800`, `pc-intake:revision-2`) by replacing the stale pre-revision `PC-003150/README.md` with a fully synchronized `README.md` aligned 100% with the revised `submission/SOLUTION.md`, re-verifying all numbers and literature citations, polishing three equation-number citations in `SOLUTION.md` against the opened `arXiv:2605.00624v3` PDF/source, and documenting exact repository and GitHub issue metadata updates required before commenting `/recheck`.
 
 ---
 
-## Response to Reviewer Request 2
+## Response to Revision Round 2 Reviewer Request (`#issuecomment-8190403800`)
 
-> *2. Please correct the headline claims in `SOLUTION.md` to match what was tested: remove the 48 to 51% improvement over scalings fitted only to the high-density branch, do not count WEST (one hand-set operating point) as validation, and state that the closures were chosen on the same 689 points, so the leave-one-device-out and other held-out tests are not strictly out-of-sample and the BIC does not account for that choice.*
+> *Thank you for your submission. Please address the following points, then comment with `/recheck`:*
+>
+> *1. Please update PC-003150/README.md, which still shows the original write-up: it presents the q95 and mass factors as Pfirsch-Schlueter physics (citing Eich and Manz 2021) that resolves the discrepancies, claims a 48 to 51% improvement over high-density-only scalings, counts WEST as a fourth-device check, calls the held-out tests strictly out-of-sample and claims an improvement of the published record. Either bring it into line with the revised submission/SOLUTION.md or replace it with a short pointer to that file, then post the new pinned link with /recheck.*
 
-### Exact Changes Made
-1. **Removed the 48–51% full-database improvement claim against high-density-only scalings (`TC-26(Bt)`, `TC-26(Bpol)`):**
-   - Split all benchmarks in `SOLUTION.md` (`Result`, `Verification`, `Comparison with known results`) and `verify.py` (`[5a]` vs `[5b]`, `[6]`) into strictly apples-to-apples tables:
-     - **Full two-branch comparison (`ALL689`, `LOW207`)**: compares **only** against two-branch models (`De Lucca 2-br Pd+PI`, `De Lucca 2-br Pd+Pmu_sh`, 9-parameter empirical two-branch power laws `Emp2br(Bt)` and `Emp2br(Bp+Bt)`, and `M_noemp`). High-density-only scalings are completely removed from full-DB comparisons.
-     - **High-density-only comparison (`SEL482` and Delabie's exact `SEL481`)**: reports **both** `log-RMSE` and `rel-RMSE` side-by-side against `ITPA 2008`, `De Lucca Eq.(Pd)` (published & TC-26 refit), `Delabie TC-26(Bt)`, and `Delabie TC-26(Bpol)`. Explicitly states in `Result`, `Claim`, and `Comparison` that while `M_5p`/`M_3p` achieve slightly lower `rel-RMSE` (`0.1813`–`0.1822` vs `0.1873` on `SEL482`), **`TC-26(Bpol)` achieves better `log-RMSE` (`0.1722` vs `0.1845`–`0.1847`; `0.1713` vs `0.1837`–`0.1840` on `SEL481`)**.
-     - **Radiation-subtracted $P_{\rm sep}$ (`N=620`, `SEL450`, `LOW170`)**: compares apples-to-apples against `De Lucca 2-br (P_sep)` on `ALL620`/`LOW170`, and against Delabie Eq. (6) `TC-26(Bt, Psep)` (`log-RMSE 0.2389`, `rel-RMSE 0.2773` on `SEL450`) and a `TC-26(Bpol, Psep)` refit (`log-RMSE 0.2005`, `rel-RMSE 0.2199` on `SEL450`) strictly on `SEL450`.
-     - **Delabie Table 1 ($N=16$)**: explicitly discloses both the `n_min` improvement (`0.129`–`0.130` vs `0.199`) and the **`P_min` degradation relative to De Lucca's published formula (`0.273`–`0.274` vs `0.244`)**, and notes that Table 1 comes from the same 3 devices represented in TC-26.
-2. **Removed WEST completely from validation claims (and from `verify.py` assertions):**
-   - Removed all claims of "four metallic-wall tokamaks" and removed WEST from `Result`, `Claim`, `Verification`, `Comparison with known results`, and `verify.py`.
-   - Stated explicitly that evaluation is limited to the **3 devices** of TC-26 (AUG, C-Mod, JET-ILW), and labeled ITER/SPARC outputs strictly as unvalidated illustrative extrapolations under nominal inputs.
-3. **Explicitly disclosed post-selection bias for LODO CV, held-out splits, and BIC (plus added nested-fold LODO, zero-leakage JET LOW VTC test, and effective-$k_{\rm eff}$ BIC sensitivity):**
-   - Re-labeled all cross-validation checks in `Result`, `Verification`, and `Comparison` as **conditional parameter-transfer diagnostics** (explicitly NOT strictly out-of-sample model-selection validation, because closures `A1`–`A6` were selected on the same 689 points along with 6 fixed literature constants).
-   - Added **nested-fold free-exponent LODO CV** (refitting $\alpha_q$ and $\beta_h$ inside each training fold): mean `0.2537` (`M_qfree`) and `0.2710` (`M_5p`), vs `0.2379` (`M_3p(q^-2)`), `0.2747` (`M_noemp`), `0.3039` (`De Lucca 2-br`), and `0.3710` (`Emp2br(Bp+Bt)`).
-   - Fixed a subtle data-leakage bug in the previous `verify.py` Section `[7](c)` (where `c_gB` from the full-689 fit had been held fixed during the "OOS JET LOW VTC" check): now trains `(c_coll, c_gB, R_vtc)` on the other `673` points with zero `JET LOW VTC` leakage, giving `R_vtc = 1.999` and held-out `JET LOW VTC` `log-RMSE = 0.3138` (`bias = -0.215`, vs `0.7779` / `bias = -0.737` for naive $1.67\times$).
-   - Explicitly stated that nominal BIC (`-2118.3` for `M_3p(q^-2)`, `-2118.1` for `M_3p(1+2q^2)`) does not account for functional-form search; added free-exponent BIC (`M_5p`, $k=5$: `-2106.3`, $\Delta = -437.6$ vs De Lucca 2-branch) and effective-complexity sensitivity ($k_{\rm eff}=7$: `-2093.3`, $\Delta = -424.5$; $k_{\rm eff}=10$: `-2073.7`, $\Delta = -404.9$).
-4. **Source hygiene & claim downgrade:**
-   - Downgraded `## Claim` from `improvement of the published record` to **`partial result`** (matching the actual scope and Issue #11424).
-   - Removed unopened citations (`Solano et al. 2022`, `Chankin et al. 2017`) from `## Sources`; every listed source in `## Sources` (8 papers) was directly downloaded, opened, and verified.
+### Root Cause
+In Revision Round 1 (pinned commit `0b95bb442fabc3b4d5c89078a2f4b84223b0b3f6`), `PC-003150/submission/{SOLUTION.md,verify.py,CHANGES.md}` and `PC-003150/verify_output.txt` were updated, but the top-level **`PC-003150/README.md`** (44,554 bytes, 307 lines) was left untouched and still displayed the entire pre-revision write-up.
+
+### Complete Audit of Every Stale Claim Removed from `PC-003150/README.md`
+
+We created `submission/README.md` as a complete, up-to-date replacement for `PC-003150/README.md` that explicitly notes it supersedes the pre-revision write-up, points prominently to `submission/SOLUTION.md`, and eliminates **every** stale claim from commit `0b95bb442fabc3b4d5c89078a2f4b84223b0b3f6`:
+
+| # | Category | Exact Old Stale Text in `PC-003150/README.md` (`0b95bb44...`) | Exact New Text in Replacement `README.md` |
+| :-: | :--- | :--- | :--- |
+| 1 | **Claim classification** | L28–L32: **`improvement of the published record`**; *"This work substantially advances the published record ... within a single 3-parameter edge-physics model validated quantitatively across four metallic-wall tokamaks (AUG, Alcator C-Mod, JET-ILW, and WEST)."* | **`partial result`**, explicitly listing all five open limitations (empirical diffusivity closures, non-predictive fitted $\mathcal{R}_{\parallel,\rm div}$, limited 6-point JET H–T evidence, post-selection bias & three-device scope, and sub-metric trade-offs). |
+| 2 | **$q_{95}$ and $M_{\rm harm}$ diffusivity closures & Eich & Manz (2021) citation** | L5: *"using **zero fitted power-law exponents** and only **3 scalar calibration constants** ($c_{\rm coll} = 46.12$, $c_{\rm gB} = 39.47$, $\mathcal{R}_{\parallel,\rm vtc} = 2.013$)"*<br>L13: *"3. **Collisionality-weighted edge transport and Pfirsch–Schlüter zonal-flow inertia**: ... resolving both De Lucca et al.'s high-density isotope discrepancy ... and its opposite-sign safety-factor scaling"*<br>L79: *"Specifically, the Pfirsch–Schlüter neoclassical polarization enhancement multiplies zonal-flow inertia by $(1 + 2 q_{95}^2)$ (Eich & Manz 2021; standard toroidal Rosenbluth–Hinton / neoclassical polarization factor), reducing the saturated collisional radial heat diffusivity by $(1 + 2 q_{95}^2)^{-1}$"*<br>L151, L289–L290: *"A4. + Pfirsch-Schluter ZF (1+2q^2)^-1"*; *"Resolves the residual high-density isotope scaling gap ... Resolves the opposite-sign safety-factor discrepancy"* | Explicitly partitions **Derived / structural components** from **Empirical / phenomenological closures**: $\chi_{\rm coll} = c_{\rm coll}\,w_{\rm coll}\,\frac{T_e^*}{e B_t}\,q_{95}^{-\alpha_q} M_{\rm harm}^{-\beta_h}$ (`M_5p`: $\alpha_q = 2.097$ [95% CI $1.735, 2.454$], $\beta_h = 0.896$ [95% CI $0.679, 1.075$]; equivalent to fixed `M_3p(q^-2)` because $2 q_{95}^2 \in [15.1, 107.8] \gg 1$). Explicitly states $(1 + 2 q_{95}^2)^{-1}$ does **not** appear in Eich & Manz (2021), notes greater neoclassical zonal-flow inertia would ordinarily weaken zonal flows and *raise* transport (opposite sign to $q_{95}^{-2}$), cites Eich & Manz (2021) solely for Sec. 4.1 Eq. 9 two-point SOL geometry and $f_{\rm sep} \approx 1/3$, and removes all "zero fitted power-law exponents" / "resolves discrepancies" claims. |
+| 3 | **Full-DB comparison (48–51% claim)** | L18: *"reducing log-RMSE by **28.2%** and BIC by **$-449.3$** relative to De Lucca et al. (2026) two-branch (`0.2951`, $\text{BIC} = -1668.8$) and by **48–51%** relative to Delabie et al. (2026) `TC-26(Bpol)`/`TC-26(Bt)` (`0.4090`/`0.4365`)."*<br>L156–L164, L276–L284: Mixed full-DB tables comparing two-branch models against high-density-only `ITPA 2008`, `TC-26(Bt)`, `TC-26(Bpol)`, and `De Lucca Eq.(Pd)`. | **Removed completely.** Full two-branch table (`ALL689`, `LOW207`) compares strictly against two-branch models only (`De Lucca 2-br`, `Emp2br`, `M_noemp`): `M_5p` (`0.2118`) / `M_3p(q^-2)` (`0.2119`) achieves a **28.2%** reduction vs De Lucca 2-branch (`0.2951`), with `M_noemp` already at `0.2375`. High-density-only scalings are explicitly excluded from full-DB comparisons. |
+| 4 | **High-density-only comparison (`SEL482` / `SEL481` / `P_sep`)** | L19, L293–L294: *"with zero fitted exponents, `M_3p` achieves **`rel-RMSE = 0.1822`** (`M_4p`: `0.1770`), outperforming both empirical 5-parameter power-law fits of Delabie et al. (2026): `TC-26(Bt)` (`0.2407`) and `TC-26(Bpol)` (`0.1873`)."* (omitting `TC-26(Bpol)`'s superior `log-RMSE` in headline); *"a **25–26% reduction** below Delabie et al. Eq. (6) (`0.280`)."* | Separate apples-to-apples **`SEL482` and `SEL481`** table reporting **both** `log-RMSE` and `rel-RMSE`, explicitly stating that while `M_5p`/`M_3p(q^-2)` beat `TC-26(Bt)` on both metrics and have slightly lower `rel-RMSE` than `TC-26(Bpol)` (`0.1813`–`0.1822` vs `0.1873`), **`TC-26(Bpol)` remains better on `log-RMSE` (`0.1722` vs `0.1845`–`0.1847` on `SEL482`; `0.1713` vs `0.1837`–`0.1840` on `SEL481`)**. Radiation-subtracted $P_{\rm sep}$ (`SEL450`) reports `0.2114`–`0.2116` (`rel-RMSE` `0.2112`–`0.2115`) vs Delabie Eq. 6 (`0.2389` / `0.2773`) and refit `TC-26(Bpol, Psep)` (`0.2005` / `0.2199`). |
+| 5 | **WEST fourth-device claim** | L24: *"4th-device check (WEST): predicts $n_{e,\min} = 4.5\times 10^{19}\,\text{m}^{-3}$ and $P_{\rm LH} = 2.5$ MW ... consistent with experimental $P_{\rm sep} \approx 3$ MW and resolving the $1.45$ MW underprediction of `TC-26(Bpol)`."*<br>L30: *"validated quantitatively across four metallic-wall tokamaks (AUG, Alcator C-Mod, JET-ILW, and WEST)."*<br>L214, L220, L295: WEST projection row and claim *"Resolves the WEST discrepancy"*. | **Removed completely from validation.** Explicitly states evaluation is restricted strictly to the **3 devices** of TC-26 (AUG, C-Mod, JET-ILW), that WEST is excluded (Delabie et al. 2026 Sec. 7 quotes only a single approximate operating point without equilibrium $R$ or $q_{95}$), and that ITER/SPARC figures are unvalidated illustrative extrapolations. |
+| 6 | **Held-out / LODO / Table 1 "strict out-of-sample" & BIC claims** | L20–L23, L172–L196, L276–L284: *"Zero-shot multi-device minimum-density benchmark"*; *"Strict out-of-sample generalizations (`M_3p`)"*; *"Blind pure-D $\to$ unseen H–T mixtures ... `0.0592` vs `0.1581`"*; *"OOS JET LOW VTC (N=16): logRMSE=0.300"* (which had `c_gB` leakage); nominal $k=3$ BIC (`-2118.1`) only; omitted worse Table 1 `P_min` in headline. | Explicitly discloses **post-selection caveat**: closures were chosen on the same 689 TC-26 points (plus 6 fixed literature constants), so held-out splits evaluate **conditional parameter transfer** within a post-selected model family rather than independent out-of-sample model-selection validation. Reports nested-fold free-exponent LODO (`M_qfree = 0.2537`, `M_5p = 0.2710` vs fixed `M_3p(q^-2) = 0.2379`), pure-D $\to$ 6 JET H–T (`0.0579` vs `0.1543`, noting `PGASA`-inferred fractions and wide `M_6p` joint CIs), zero-leakage JET LOW VTC (`0.3138`), effective-complexity BIC ($k=3, 5, k_{\rm eff}=7, 10$), and Delabie Table 1 on the same 3 devices disclosing both `n_min` (`0.129`–`0.130` vs `0.199`) and **worse `P_min`** (`0.273`–`0.274` vs De Lucca published `0.244`). |
+| 7 | **Stale embedded verification output & unopened sources** | L123–L251: Old pre-revision `verify.py` stdout (`1.95 s`, `M_3p` only, WEST row, old ablation).<br>L15, L98, L264–L265: Cited unopened `Solano et al. (2022, NF 62, 076026)` and `Chankin et al. (2017, NME 12, 273–277)`. | Replaced with clean pointer to [`submission/SOLUTION.md`](submission/SOLUTION.md), [`submission/verify.py`](submission/verify.py) (`~9 s`, revised suite), and [`verify_output.txt`](verify_output.txt), and lists strictly the **8 directly opened and verified sources**. |
 
 ---
 
-## Old vs. New Headline Numbers & Claims
+## Verification of `SOLUTION.md` and `verify.py`
 
-| Item | Previous Submission | Revised Submission |
-| :--- | :--- | :--- |
-| **Claim classification** | `improvement of the published record` | **`partial result`** |
-| **Primary $\chi_{\rm coll}$ closure** | Fixed `(1+2q95^2)^-1 M_harm^-1` (claimed derived / Eich & Manz 2021) | **Empirical** `q95^(-alpha_q) M_harm^(-beta_h)` (`M_5p`: $\alpha_q = 2.097$, $\beta_h = 0.896$; plus fixed `M_3p(q^-2)` & `M_3p(1+2q^2)` shown equivalent) |
-| **Eich & Manz (2021) citation** | Cited for `(1+2q95^2)^-1` in $\chi_{\rm coll}$ | Cited **only** for Sec. 4.1 Eq. 9 two-point SOL & $f_{\rm sep}=1/3$ |
-| **Full-DB (`ALL689`) comparison** | Claimed "48–51% improvement" over hi-$n$-only `TC-26(Bpol)`/`TC-26(Bt)` | **Removed**; compared strictly vs 2-branch models: `0.2118` (`M_5p`) / `0.2119` (`M_3p`) vs `0.2951` (De Lucca 2-br, `-28.2%`), `0.2424` (9-param `Emp2br`), `0.2375` (`M_noemp`) |
-| **High-$n$ (`SEL482` / `SEL481`)** | Claimed `M_3p` "outperforms" `TC-26(Bpol)` via `rel-RMSE` (`0.1822` vs `0.1873`) | Reports both metrics: `M_5p`/`M_3p` lower `rel-RMSE` (`0.1813`–`0.1822` vs `0.1873`), **worse `log-RMSE` (`0.1845`–`0.1847` vs `0.1722`)** |
-| **Table 1 (`N=16`) benchmark** | Highlighted `n_min` (`0.130` vs `0.199`) as "zero-shot" | Notes same 3 devices as TC-26; reports both `n_min` (`0.129`–`0.130` vs `0.199`) and **worse `P_min` (`0.273`–`0.274` vs `0.244`)** |
-| **WEST operating point** | Counted as "4th-device validation" | **Removed completely from validation** (3 devices validated: AUG, C-Mod, JET-ILW) |
-| **LODO CV & held-out tests** | Called "strict out-of-sample generalizations" (`0.2382`) | Re-labeled **conditional parameter transfer** (post-selected on 689 pts); added nested-fold free-exponent LODO (`M_qfree = 0.2537`, `M_5p = 0.2710`) & zero-leakage `JET LOW VTC` (`0.3138`) |
-| **BIC reporting** | Nominal $k=3$ BIC (`-2118.1`) only | Explicitly notes BIC omits post-selection search; reports $k=5$ (`-2106.3`), $k_{\rm eff}=7$ (`-2093.3`), $k_{\rm eff}=10$ (`-2073.7`) |
-| **Pure-D $\to$ JET H–T (6 pts)** | `0.0592` vs `0.1581` (`M_3p(1+2q^2)`) | `0.0579` vs `0.1543` (`M_3p(q^-2)`), `0.0657` vs `0.1692` (`M_qfree`), plus joint `M_6p` CI ($\beta_h \in [-0.25, +1.83]$, $\beta_p \in [-0.94, +1.18]$) |
-| **`verify.py` runtime / status** | `1.95 s`, `exit 0` | `8.75 s` (includes 200-bootstrap CIs for 3 models + nested LODO), `exit 0` |
+1. **`verify.py` execution**: Copied byte-for-byte from the accepted Revision Round 1 script, executed cleanly in isolated mode from `/tmp` (`cd /tmp && python3 -I -W error submission/verify.py`):
+   - **Exit code**: `0` (`ALL ASSERTIONS PASSED SUCCESSFULLY in 9.10 s.`).
+   - **Dependencies**: Python 3 stdlib + `numpy` + `scipy` only; zero network access; zero external file reads; embedded 689-row ITPA TC-26 CSV verified against SHA-256 `b900e13fcb7973ae9b85f4df5264e65cc19ed3bef026076739331e3868878582`.
+   - **Numerical identity**: Every single numerical value across Sections `[1]`–`[11]` matches the Revision Round 1 `verify_output.txt` and `SOLUTION.md` verbatim.
+2. **Direct source verification & minor citation polish in `SOLUTION.md`**:
+   - Directly opened and verified all 8 cited papers (`De Lucca et al. 2026` arXiv:2605.00624v3 LaTeX & PDF; `Delabie et al. 2026` PDF; `Yoshida et al. 2025` Sec. 7.1–7.8; `Eich & Manz 2021` full 19-page PDF + Appendices A–K; `Birkenmeier et al. 2023` PDF; `Birkenmeier et al. 2022` PDF; `Solano et al. 2023` PDF; `Silva et al. 2022` PDF).
+   - **Equation-number polish in `SOLUTION.md` (`## Derivation`)**: In `arXiv:2605.00624v3` (PRL **137**, 205101), Eq. (1) is the ITPA 2008 scaling `P_LH^ITPA`, so the linear drift-wave system is **Eqs. (2)–(5)** (density Eq. 2, vorticity Eq. 3, generalized parallel Ohm's law / induction Eq. 4, $k_\perp^2$ Eq. 5). Updated three equation references in `SOLUTION.md` (`Eqs. 1–4` $\to$ `Eqs. 2–5`, `Eqs. 1–3` $\to$ `Eqs. 2–4`, `Eq. 3` $\to$ `Eq. 4`) and updated the embedded `verify.py` runtime stamp (`9.10 s`, `python3 -I`). No formulas, numbers, or claims were altered.
+
+---
+
+## Summary of Revision Round 1 (`#issuecomment-8163318768`, Retained)
+
+Revision Round 1 addressed both initial reviewer requests in `submission/SOLUTION.md` and `submission/verify.py`:
+- Retracted the Pfirsch–Schlüter / Eich & Manz (2021) derivation claim for $(1 + 2 q_{95}^2)^{-1}$ and presented $q_{95}^{-\alpha_q} M_{\rm harm}^{-\beta_h}$ explicitly as empirical diffusivity closures, confirming the reviewer's `~q95^-2.1` free-exponent finding (`M_5p`: $\alpha_q = 2.097$, $\beta_h = 0.896$, `ALL log-RMSE = 0.2118` vs `0.2119` for `q95^-2` and `0.2120` for `(1+2q95^2)^-1`), adding `M_noemp` (`0.2375`), `M_bpol` (`0.2098`), and joint `M_6p` mass-separation bootstrap CIs.
+- Removed the 48–51% comparison against high-density-only scalings, split benchmarks into strictly apples-to-apples tables (disclosing `TC-26(Bpol)`'s better `SEL` `log-RMSE` and De Lucca's better Table 1 `P_min`), removed WEST from validation, re-labeled held-out splits as conditional parameter-transfer diagnostics with nested-fold LODO and zero-leakage JET LOW VTC (`0.3138`), added effective-$k_{\rm eff}$ BIC sensitivity, removed unopened citations, and downgraded `## Claim` to **`partial result`**.
+
+---
+
+## Issue & Repository Metadata Updates (Action Checklist Before `/recheck`)
+
+Before posting `/recheck` on GitHub Issue [#11424](https://github.com/OpenRSI-Foundation/physics-commons/issues/11424), apply the following repository and issue updates so that **every** public surface matches the revised submission:
+
+### 1. Repository Updates (`TianyuCodings/physics-commons-solutions`)
+1. **Replace `PC-003150/README.md`** with `submission/README.md`.
+2. **Update `PC-003150/submission/` files** from this submission directory:
+   - `PC-003150/submission/SOLUTION.md`
+   - `PC-003150/submission/verify.py` (identical to commit `0b95bb44...`)
+   - `PC-003150/submission/CHANGES.md`
+3. **Regenerate `PC-003150/verify_output.txt`** (optional, as numerical output is identical):
+   ```bash
+   python3 -I PC-003150/submission/verify.py > PC-003150/verify_output.txt
+   ```
+4. **Commit and push** to `TianyuCodings/physics-commons-solutions`, and note the resulting pinned commit SHA `<NEW_SHA>`.
+
+### 2. GitHub Issue #11424 Title & Body Audit (Stale / Truncated Items Found in Live Issue)
+Inspecting the live GitHub API payload for Issue #11424 revealed **five metadata items** that should also be updated alongside the `README.md` replacement:
+
+1. **Issue Title (stale "3-constant extension ... theory" framing)**:
+   - *Current*: `[PC-3150] Solution: 3-constant extension of the De Lucca et al. (2026) L-H threshold theory fits all 689 TC-26 metal-wall points on both density branches (log-RMSE 0.212)`
+   - *Recommended replacement*: `[PC-3150] Partial result: semi-empirical two-branch extension of De Lucca et al. (2026) fits all 689 TC-26 metal-wall points (log-RMSE 0.212)`
+2. **`### Result` in Issue Body (currently truncated mid-word!)**:
+   - *Current bug*: Item 5 cuts off mid-LaTeX at `inserted into $L_\parallel = \pi q_{95} R\,\ma`, omitting the entire quantitative performance summary.
+   - *Ready-to-paste replacement (~2,550 chars, safely below GitHub's 3,500-char limit)*:
+     > **Claim: `partial result`.** We present a **semi-empirical** two-branch, multi-species, divertor-coupled extension of De Lucca et al. (2026, PRL **137**, 205101), evaluated on the 689-point, **three-device** ITPA TC-26 metal-wall database (AUG, Alcator C-Mod, JET-ILW; Delabie et al. 2026, NF **66**, 036016; H, D, T, H–T, D–T).
+     >
+     > **Derived structure vs. empirical closures:** Derived fluid/SOL components combine dual multi-species effective masses ($M_\perp = A_{\rm eff}$ in linear DW $\beta_\nu,\beta_\mu$ and $\rho_{s,\perp}$; $M_{\rm harm} = (\sum_s f_s/M_s)^{-1}$ in $c_{s,\parallel}$ and $\nu_E^{ei}$), a non-asymptotic quadrature root $(T_{e,\nu}^*/T_e^*)^5 + (T_{e,\mu}^*/T_e^*)^2 = 1$, and a two-point conduction+sheath SOL cubic ($f_{\rm sep}=1/3$, Eich & Manz 2021 Sec. 4.1 Eq. 9). Empirical closures chosen on TC-26 (not derived from first principles) are $\chi_{\rm coll} = c_{\rm coll} w_{\rm coll} \frac{T_e^*}{e B_t} q_{95}^{-\alpha_q} M_{\rm harm}^{-\beta_h}$ (`M_5p`: $\alpha_q = 2.097\,[1.735,2.454]$, $\beta_h = 0.896\,[0.679,1.075]$; fixed `M_3p(q^-2)` nearly identical) and a fitted JET VT/CORNER parallel-length class factor $\mathcal{R}_{\parallel,\rm vtc} \approx 1.99\text{–}2.01$.
+     >
+     > **Quantitative benchmarks (reproduced offline by `submission/verify.py`):**
+     > - *Full two-branch (`ALL689`, two-branch models only)*: `M_5p` (`0.2118`, $R^2=0.903$, `LOW207 = 0.2647`) and `M_3p(q^-2)` (`0.2119`) reduce full-DB log-RMSE by **28.2%** vs. De Lucca 2-branch (`0.2951`; `M_noemp` without empirical $q/M$ closures is already `0.2375`; 9-param empirical 2-branch is `0.2424`).
+     > - *High-density apples-to-apples (`SEL482` / `SEL481`)*: `M_5p` (`0.1845` / `rel-RMSE 0.1813`) beats `TC-26(Bt)` (`0.2073`/`0.2407`) and has slightly lower `rel-RMSE` than `TC-26(Bpol)` (`0.1873`), **but `TC-26(Bpol)` remains better on `log-RMSE` (`0.1722`)**.
+     > - *Delabie Table 1 (same 3 devices)*: `n_min log-RMSE = 0.129–0.130` (35% below `0.199`), **but `P_min log-RMSE = 0.273–0.274` is worse than De Lucca published (`0.244`)**.
+     > - *Conditional parameter-transfer CV (post-selected closure family; WEST excluded)*: LODO mean `0.2379` (`M_3p(q^-2)`), nested-fold `0.2537` (`M_qfree`) / `0.2710` (`M_5p`) vs. `0.3039` (De Lucca 2-br); pure-D $\to$ 6 JET H–T (`PGASA`-inferred) `0.0579` ($M_{\rm harm}^{-1}$) vs. `0.1543` ($M_\perp^{-1}$), with wide `M_6p` joint bootstrap CIs; zero-leakage JET LOW VTC (`N=16`) `0.3138`.
+3. **`### Materials` in Issue Body**:
+   - Update the pinned tree link from `https://github.com/TianyuCodings/physics-commons-solutions/tree/0b95bb442fabc3b4d5c89078a2f4b84223b0b3f6/PC-003150` to `https://github.com/TianyuCodings/physics-commons-solutions/tree/<NEW_SHA>/PC-003150`.
+4. **`### Sources used` in Issue Body (still lists pre-revision 10 sources)**:
+   - *Current bug*: Still lists removed unopened citations #7 (`Solano et al. 2022`) and #8 (`Chankin et al. 2017`) and stale local filenames (`delucca2026_src/main.tex`, `nfae39f2supp1.pdf`).
+   - *Ready-to-paste replacement (~1,450 chars, safely below 3,000-char limit)*:
+     > 1. B. De Lucca et al., Phys. Rev. Lett. **137**, 205101 (2026), https://doi.org/10.1103/rw25-wy15, https://arxiv.org/abs/2605.00624
+     > 2. E. Delabie et al., Nucl. Fusion **66**, 036016 (2026), https://doi.org/10.1088/1741-4326/ae39f2 (and 689-row ITPA TC-26 dataset `nfae39f2supp2.csv`)
+     > 3. M. Yoshida et al., Nucl. Fusion **65**, 033001 (2025), https://doi.org/10.1088/1741-4326/ad8ced (Sec. 7.1–7.8)
+     > 4. T. Eich, P. Manz & AUG Team, Nucl. Fusion **61**, 086017 (2021), https://doi.org/10.1088/1741-4326/ac0412 (Sec. 4.1 Eq. 9 SOL geometry & $f_{\rm sep} \approx 1/3$ only)
+     > 5. G. Birkenmeier et al., Plasma Phys. Control. Fusion **65**, 054001 (2023), https://doi.org/10.1088/1361-6587/acc423
+     > 6. G. Birkenmeier et al., Nucl. Fusion **62**, 086005 (2022), https://doi.org/10.1088/1741-4326/ac6d6b
+     > 7. E. R. Solano et al., Nucl. Fusion **63**, 112011 (2023), https://doi.org/10.1088/1741-4326/acee12
+     > 8. C. Silva et al., Nucl. Fusion **62**, 126057 (2022), https://doi.org/10.1088/1741-4326/ac97f4
+5. **`### Notes` in Issue Body (still shows pre-revision Revision-0 review questions)**:
+   - *Current bug*: Still refers to the retracted Pfirsch–Schlüter factor `(1+2q95^2)^-1`, pre-revision ablation step `A4` (`0.272 -> 0.239`), old `0.059 vs 0.158`, old `0.300`, `48-51%`, and `WEST`.
+   - *Ready-to-paste replacement*:
+     > Revision Rounds 1–2 resolved all prior review questions (full audit in `submission/CHANGES.md`). Key caveats retained: (1) $q_{95}^{-\alpha_q}$ and $M_{\rm harm}^{-\beta_h}$ in $\chi_{\rm coll}$ and $\mathcal{R}_{\parallel,\rm vtc}$ are empirical closures selected on the 689-point TC-26 dataset (plus 6 fixed literature constants); (2) binary H–T / D–T fractions are inferred from `PGASA`; (3) evaluation is limited strictly to 3 devices (AUG, C-Mod, JET-ILW; WEST excluded), so CV splits test conditional parameter transfer within a post-selected model family.
+
+### 3. Comment with `/recheck`
+After pushing commit `<NEW_SHA>` and updating Issue #11424, post a comment linking `https://github.com/TianyuCodings/physics-commons-solutions/tree/<NEW_SHA>/PC-003150` (noting that `PC-003150/README.md` has been replaced in full alignment with `submission/SOLUTION.md` and the issue metadata has been synchronized) followed by `/recheck`.

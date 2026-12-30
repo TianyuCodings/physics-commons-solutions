@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Self-contained verification script for Physics Commons PC-000052 (revised):
+Self-contained verification script for Physics Commons PC-000052 (revision round 2):
 "What sets the normalized rate of fast magnetic reconnection?"
 
 Dependencies: Python 3 stdlib, numpy, scipy only. Zero network access.
@@ -16,7 +16,10 @@ Verifies:
   5. Envelope-dependence audit (reproducing Lorentzian cutoff counterexample R=0.185 at
      Lambda=1.5 and R=0.100 at Lambda=10), exact outer-cutoff rescaling theorem
      Delta(1/R) = C1 * Delta(I_out) + C2 * ln(R_ref/R), arbitrary-sigma0 relativistic
-     integral & BIE, and collisionless vs resistive-plasmoid crossover scale Lambda_cross.
+     integral & BIE (including exact reduction to Lyubarsky 2005 Sect. 4 Eq. (24) at
+     sigma0->inf, kappa->inf, alpha_v=1 and exact fixed-sigma0 B_xm->0 asymptotic slope
+     C1_eff(sigma0) = C1_rel*(1 + 1/sqrt(1+sigma0)) = 0.82093 rather than 1.59155 at
+     kappa=4, alpha_v=1, sigma0=1000), and collisionless vs resistive-plasmoid Lambda_cross.
   6. Unified-microscale benchmark vs Huang et al. (2026, PRL 137, 215201) Hall-MHD & PIC
      data (exact vector-PDF digitized rates): alpha_v-independent shape tests, uncalibrated
      alpha_v=1 errors, literature PIC alpha_v (Li & Liu 2021), and explicitly fitted alpha_v
@@ -521,7 +524,7 @@ def run_pde_loc_eta(l_eta, Nx=128, dt=0.015):
 def main():
     t_start = time.time()
     print("=" * 78)
-    print("PC-000052 VERIFICATION SUITE (REVISED)")
+    print("PC-000052 VERIFICATION SUITE (REVISION ROUND 2)")
     print("=" * 78)
 
     # --------------------------------------------------------------------------
@@ -818,30 +821,117 @@ def main():
         print(f"    {ename:13s}: raw d(1/R)/dln={sl_raw:.5f}, C2-subtracted C1_eff={sl_corr:.5f} (rel err vs 8/pi={abs(sl_corr-C1_sp)/C1_sp:.2%})")
         assert abs(sl_corr - C1_sp) / C1_sp < 0.015
 
-    # 5c. Arbitrary-sigma0 relativistic exact closed-form integral + BIE
+    # 5c. Arbitrary-sigma0 relativistic exact closed-form integral, Lyubarsky (2005)
+    #     reduction, exact fixed-sigma0 B_xm->0 slope C1_eff(sigma0), and 2D BIE
     C1_rel = (2.0 / np.pi) * (1.0 + 1.0 / 4.0)
+    C1_nr = (4.0 / np.pi) * (1.0 + 1.0 / 4.0)
     C2_rel = 2.0 / (np.pi * 4.0)
-    print(f"  Relativistic BIE (kappa=4.0, p=0, alpha_v=1, S_m=0.5): C1_rel={C1_rel:.5f}, C2_rel={C2_rel:.5f}")
+    print(f"  Relativistic closed-form law & BIE (kappa=4.0, p=0, alpha_v=1, S_m=0.5): C1_rel={C1_rel:.5f}, C1_NR={C1_nr:.5f}, C2_rel={C2_rel:.5f}")
     for sig0, bxm_t in [(0.01, 0.3), (10.0, 0.3), (1000.0, 0.12)]:
         bgrid = np.linspace(bxm_t, 1.0, 20000)
         va_r = np.sqrt((sig0 * bgrid ** 2 / (1.0 + sig0 * bgrid ** 2)) / (sig0 / (1.0 + sig0)))
         num_int = float(np.trapezoid(va_r, bgrid))
         ana_int = (1.0 + sig0 - np.sqrt((1.0 + sig0) * (1.0 + sig0 * bxm_t ** 2))) / sig0
         assert abs(num_int - ana_int) < 1e-9
+
+    # Exact reduction to Lyubarsky (2005, astro-ph/0501392, Sect. 4 Eq. (24)) at sigma0->inf, kappa->inf, alpha_v=1:
+    sig_lyu, kap_lyu, bxm_lyu = 1e10, 1e10, 0.4
+    I_lyu = (1.0 + sig_lyu - np.sqrt((1.0 + sig_lyu) * (1.0 + sig_lyu * bxm_lyu ** 2))) / sig_lyu
+    C1_lyu = (2.0 / np.pi) * (1.0 + 1.0 / kap_lyu)
+    assert abs(I_lyu - (1.0 - bxm_lyu)) < 1e-8 and abs(C1_lyu - 2.0 / np.pi) < 1e-9
+    print(f"  Lyubarsky (2005, Sect. 4 Eq. (24)) limit (sigma0->inf, kappa->inf, alpha_v=1): I->{1.0-bxm_lyu:.6f}, C1->{2.0/np.pi:.6f} (2/pi)")
+
+    # Exact fixed-sigma0 B_xm->0 limit: I(sigma0, 0) = sqrt(1+sigma0)/(1+sqrt(1+sigma0)),
+    # so d(1/R)/dln(Lambda) -> C1_eff(sigma0) = C1_rel*(1 + 1/sqrt(1+sigma0)):
+    print("  Exact fixed-sigma0 B_xm->0 asymptotic slope C1_eff(sigma0) = C1_rel*(1 + 1/sqrt(1+sigma0)):")
+    for sig0_t in [1e-3, 1.0, 10.0, 100.0, 1000.0, 1e6]:
+        I0_alg = (1.0 + sig0_t - np.sqrt(1.0 + sig0_t)) / sig0_t
+        I0_simp = np.sqrt(1.0 + sig0_t) / (1.0 + np.sqrt(1.0 + sig0_t))
+        assert abs(I0_alg - I0_simp) < 1e-12
+        C1_eff_t = C1_rel * (1.0 + 1.0 / np.sqrt(1.0 + sig0_t))
+        assert abs(C1_rel / I0_simp - C1_eff_t) < 1e-13
+        print(f"    sigma0={sig0_t:8.3g}: I(sigma0,0)={I0_simp:.6f}, C1_eff={C1_eff_t:.6f}")
+
+    C1_eff_1000 = C1_rel * (1.0 + 1.0 / np.sqrt(1001.0))
+    C1_eff_10 = C1_rel * (1.0 + 1.0 / np.sqrt(11.0))
+    assert abs(C1_eff_1000 - 0.820927) < 1e-5
+
+    # Solve closed-form algebraic equation at sigma0=1000 deep into local X-line demagnetization (sigma_m << 1):
+    def solve_rel_closed_form(lnLam, sig0_v, S_mv=0.5, kap_v=4.0, av_v=1.0):
+        C1r = (2.0 / (np.pi * av_v)) * (1.0 + 1.0 / kap_v)
+        def res_cf(bxm_v):
+            lhs = (1.0 + sig0_v - np.sqrt((1.0 + sig0_v) * (1.0 + sig0_v * bxm_v * bxm_v))) / sig0_v
+            return lhs - C1r * dr_Ey(bxm_v, S_mv, p=0.0, alpha_v=av_v, sigma0=sig0_v) * lnLam
+        bxm_sol = brentq(res_cf, 1e-15, 1.0 - 1e-15, xtol=1e-15, rtol=1e-15)
+        R_sol = dr_Ey(bxm_sol, S_mv, p=0.0, alpha_v=av_v, sigma0=sig0_v)
+        I_sol = (1.0 + sig0_v - np.sqrt((1.0 + sig0_v) * (1.0 + sig0_v * bxm_sol * bxm_sol))) / sig0_v
+        dI_sol = -bxm_sol * np.sqrt((1.0 + sig0_v) / (1.0 + sig0_v * bxm_sol * bxm_sol))
+        a_sol = (1.0 - S_mv * S_mv) * sig0_v
+        R_over_Rp = bxm_sol * (1.0 + a_sol * bxm_sol * bxm_sol) / (2.0 + a_sol * bxm_sol * bxm_sol)
+        sl_ex = C1r / (I_sol - dI_sol * R_over_Rp)
+        return R_sol, bxm_sol, sl_ex
+
+    print(f"  Closed-form deep demagnetization check (sigma0=1000, kappa=4, alpha_v=1, S_m=0.5; limit C1_eff={C1_eff_1000:.6f} vs NR {C1_nr:.6f}):")
+    cf_slopes = []
+    Rm_nr_5 = 0.5 * np.sqrt(1.0 - 0.25)
+    fac_1000 = 1.0 + 1.0 / np.sqrt(1001.0)
+    O1_const_1000 = fac_1000 / (2.0 * Rm_nr_5)
+    for lnL in [10.0, 50.0, 100.0, 500.0, 10000.0]:
+        R_cf, b_cf, sl_cf = solve_rel_closed_form(lnL, 1000.0)
+        cf_slopes.append(sl_cf)
+        print(f"    ln(Lam)={lnL:7.1f}: R={R_cf:.5e}, Bxm={b_cf:.4e}, sigma_m={1000.0*b_cf**2:.3e}, exact d(1/R)/dln={sl_cf:.6f}")
+    R_cf_1e4, b_cf_1e4, _ = solve_rel_closed_form(10000.0, 1000.0)
+    invR_1e4 = 1.0 / R_cf_1e4
+    asymp_1e4 = O1_const_1000 + C1_eff_1000 * 10000.0
+    rem_1e4 = invR_1e4 - asymp_1e4
+    pred_rem_1e4 = -fac_1000 * ((2.0 * 0.25 - 1.0) / 8.0) * (1000.0 / np.sqrt(1001.0)) * (R_cf_1e4 / (Rm_nr_5 ** 2))
+    print(f"    Exact O(1) intercept at ln(Lam)=1e4: 1/R - C1_eff*ln(Lam) = {invR_1e4 - C1_eff_1000*10000.0:.6f} vs (1+1/sqrt(1+sig0))/(2*Rm_NR) = {O1_const_1000:.6f} (rem={rem_1e4:+.4e}, next-order pred={pred_rem_1e4:+.4e})")
+    assert all(cf_slopes[k] < cf_slopes[k + 1] for k in range(len(cf_slopes) - 1))
+    assert abs(cf_slopes[-1] - C1_eff_1000) < 1e-5 and cf_slopes[-1] < 0.83 < 1.59 < C1_nr
+    assert abs(rem_1e4 - pred_rem_1e4) < 5e-6
+
+    # Verify exact closed-form monotonicity derivative d/du[I - I'*R/R'] (positive for all S_m <= 1/sqrt(2)):
+    for sig_m_chk, Sm_chk, u_chk in [(10.0, 0.5, 0.05), (1000.0, 0.5, 1e-3), (10.0, 0.85, 0.05)]:
+        a_chk = (1.0 - Sm_chk ** 2) * sig_m_chk
+        def _f_mono(uu):
+            I_u = (1.0 + sig_m_chk - np.sqrt((1.0 + sig_m_chk) * (1.0 + sig_m_chk * uu))) / sig_m_chk
+            g_u = np.sqrt(1.0 + sig_m_chk) * uu * (1.0 + a_chk * uu) / ((2.0 + a_chk * uu) * np.sqrt(1.0 + sig_m_chk * uu))
+            return I_u + g_u
+        h_cs = 1e-20
+        df_num = float(np.imag(_f_mono(u_chk + 1j * h_cs)) / h_cs)
+        df_ana = (sig_m_chk * np.sqrt(1.0 + sig_m_chk) * u_chk) / (2.0 * (2.0 + a_chk * u_chk) ** 2 * (1.0 + sig_m_chk * u_chk) ** 1.5) * (2.0 * (1.0 - 2.0 * Sm_chk ** 2) + (1.0 - Sm_chk ** 2) * (2.0 - Sm_chk ** 2) * sig_m_chk * u_chk)
+        assert abs(df_num - df_ana) / max(1e-12, abs(df_ana)) < 1e-9
+        if Sm_chk <= 1.0 / np.sqrt(2.0):
+            assert df_ana > 0.0
+
     prev_rel = None
     sl = 0.0
     for Lam in [10.0, 100.0, 1e4, 1e6, 1e8]:
         Rr, Bmr, _, errr = solve_open_fbp(Lam, S_m=0.5, kappa=4.0, p=0.0, alpha_v=1.0, sigma0=1e6, N_half=200)
         sl = (1.0 / Rr - 1.0 / prev_rel[1]) / np.log(Lam / prev_rel[0]) if prev_rel else 0.0
         prev_rel = (Lam, Rr)
-        print(f"    sigma0=1e6, Lam={Lam:7.1e}: R_rel={Rr:.6f}, 1/R={1/Rr:7.4f}, Bxm={Bmr:.4f}, slope={sl:.5f}")
+        print(f"    BIE sigma0=1e6, Lam={Lam:7.1e}: R_rel={Rr:.6f}, 1/R={1/Rr:7.4f}, Bxm={Bmr:.4f}, slope={sl:.5f}")
         assert errr < 1e-9
     assert abs(sl - C1_rel) < 0.015
 
-    Rr3, Bmr3, _, _ = solve_open_fbp(1e8, S_m=0.5, kappa=4.0, p=0.0, alpha_v=1.0, sigma0=1e3, N_half=200)
-    Rr3_6, _, _, _ = solve_open_fbp(1e6, S_m=0.5, kappa=4.0, p=0.0, alpha_v=1.0, sigma0=1e3, N_half=200)
+    Rr3, Bmr3, _, err3 = solve_open_fbp(1e8, S_m=0.5, kappa=4.0, p=0.0, alpha_v=1.0, sigma0=1e3, N_half=200)
+    Rr3_6, _, _, err3_6 = solve_open_fbp(1e6, S_m=0.5, kappa=4.0, p=0.0, alpha_v=1.0, sigma0=1e3, N_half=200)
+    assert err3 < 1e-9 and err3_6 < 1e-9
     sl_1e3 = (1.0 / Rr3 - 1.0 / Rr3_6) / np.log(100.0)
-    print(f"    sigma0=1e3, Lam=1e8: R_rel={Rr3:.6f}, Bxm={Bmr3:.4f}, sigma_m={1e3*Bmr3**2:.2f}, slope(1e6->1e8)={sl_1e3:.5f}")
+    print(f"    BIE sigma0=1e3, Lam=1e8: R_rel={Rr3:.6f}, Bxm={Bmr3:.4f}, sigma_m={1e3*Bmr3**2:.2f}, slope(1e6->1e8)={sl_1e3:.5f} (approaches C1_eff={C1_eff_1000:.5f}, not NR {C1_nr:.5f})")
+    assert C1_rel < sl_1e3 < C1_eff_1000
+
+    # Moderate sigma0=10 where X-line is directly demagnetized (sigma_m < 1) inside the 2D BIE:
+    Rr10_4, Bmr10_4, _, err10_4 = solve_open_fbp(1e4, S_m=0.5, kappa=4.0, p=0.0, alpha_v=1.0, sigma0=10.0, N_half=200)
+    Rr10_6, Bmr10_6, _, err10_6 = solve_open_fbp(1e6, S_m=0.5, kappa=4.0, p=0.0, alpha_v=1.0, sigma0=10.0, N_half=200)
+    Rr10_8, Bmr10_8, _, err10_8 = solve_open_fbp(1e8, S_m=0.5, kappa=4.0, p=0.0, alpha_v=1.0, sigma0=10.0, N_half=200)
+    assert err10_4 < 1e-9 and err10_6 < 1e-9 and err10_8 < 1e-9
+    sl_10_46 = (1.0 / Rr10_6 - 1.0 / Rr10_4) / np.log(100.0)
+    sl_10 = (1.0 / Rr10_8 - 1.0 / Rr10_6) / np.log(100.0)
+    C2_eff_10 = 0.5 * C2_rel * (1.0 + 1.0 / np.sqrt(11.0))
+    sl_10_c2sub = sl_10 - C2_eff_10 * np.log((1.0 / Rr10_8) / (1.0 / Rr10_6)) / np.log(100.0)
+    print(f"    BIE sigma0=10,  Lam=1e8: R_rel={Rr10_8:.6f}, Bxm={Bmr10_8:.4f}, sigma_m={10.0*Bmr10_8**2:.4f} (<1), slope(1e4->1e6)={sl_10_46:.5f}, slope(1e6->1e8)={sl_10:.5f} (C2_eff-sub={sl_10_c2sub:.5f}) vs C1_eff(10)={C1_eff_10:.5f} (rel diff={abs(sl_10-C1_eff_10)/C1_eff_10:.2%})")
+    assert 10.0 * Bmr10_8 ** 2 < 0.5 and abs(sl_10 - C1_eff_10) / C1_eff_10 < 0.005
 
     # 5d. Crossover scale Lambda_cross = exp(1 / (C1 * R_m))
     S_pic25 = np.sqrt((1.0 / 3.0) * (1.0 - 25.0 ** (-0.25)) / (1.0 + 25.0 ** (-0.25)))
@@ -876,6 +966,8 @@ def main():
     h_pic1_Rinf = h_pic1_ER / sqrt5
     h_pic2_ER = np.array([0.16295, 0.09710, 0.06828])
     h_pic2_Rinf = h_pic2_ER / sqrt5
+    pic_run_spread = (h_pic1_Rinf[:3] - h_pic2_Rinf) / h_pic1_Rinf[:3]
+    print(f"  Huang 2026 additional PIC run spread (ell/di=1,3,10): {[f'{100*v:.1f}%' for v in pic_run_spread]} (max {100*np.max(np.abs(pic_run_spread)):.1f}% at ell/di=10)")
 
     # Li & Liu (2021) kinetic Fermi-reflection outflow factor:
     # Low-beta limit Eq. (13): sqrt(2/11) = 0.42640; finite-beta Eq. (12) at beta_i0 = 1/6 (beta_inf=0.2, Te/Ti=0.2):

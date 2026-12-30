@@ -234,7 +234,8 @@ SHANKAR25_TABLES12 = [
     ('NGC7582', 'LTG', 7.67, 0.09, 10.15, 147.0, 19.0, 4.55, 2.21, 19.9, -21.5),
 ]
 
-# 3. Winkel et al. (2024, arXiv:2411.02488) Tables 2-3: 40 active galaxies with direct BLR/GRAVITY M_BH & bulge sigma
+# 3. Winkel et al. (2024; ApJ 978, 115, 2025; arXiv:2411.02488) Tables 1 & 4:
+#    40 active galaxies with complete virial-product/BLR M_BH and bulge sigma_star entries
 #    Format: (name, logM_BH, sig_ap_bulge_kms, logM_bulge_dyn_or_None)
 WINKEL24_ACTIVE = [
     ('NGC 3227', 7.04, 133.0, 9.23),
@@ -279,7 +280,7 @@ WINKEL24_ACTIVE = [
     ('3C 273', 9.06, 214.0, 11.31),
 ]
 
-# 4. De Nicola et al. (2025, arXiv:2512.04178) Table 1: 16 BCGs (8 new UMBHs > 10^10 M_sun)
+# 4. De Nicola et al. (2025; ApJ 1011, 263, 2026; arXiv:2512.04178) Table 1: 16 BCGs (8 new UMBHs > 10^10 M_sun)
 #    Format: (name, D_Mpc, Mbh_1e9, rc_kpc, rsoi_kpc, sig_kms, MgalSer_1e11, Mdef_1e9)
 DENICOLA25_TABLE1 = [
     ('A160', 179.24, 13.2, 0.88, 1.5, 302.3, 8.9, 23.5),
@@ -338,7 +339,7 @@ DULLO26_TABLE1 = [
     ('Holm 15A', 252.8, 346.0, 2.84, 10.6),
 ]
 
-# 6. Davis et al. (2026, arXiv:2602.16775) Table 2: 12 Maiolino+24 high-z JWST galaxies with sigma0
+# 6. Davis et al. (2026; ApJ 1000, 100; arXiv:2602.16775) Table 2: 12 high-z JWST galaxies with sigma0 (from Maiolino+24 sample)
 #    Format: (id, z, logMstar, logSig0, logMbh_Davis_Col8)
 DAVIS26_TABLE2_HIGHZ = [
     ('10013704', 5.9, 8.88, 1.93, 5.47),
@@ -400,7 +401,7 @@ def verify_catalog_deduplication():
 # ==============================================================================
 # PART 1: PROPOSITION 1 (PEARSON-AITKEN + SHERMAN-MORRISON SELECTION PRECISION)
 # ==============================================================================
-def verify_theorem1_selection():
+def verify_proposition1_selection():
     print("=" * 78)
     print("PART 1: PROPOSITION 1 — PEARSON-AITKEN + SHERMAN-MORRISON SELECTION UPDATE")
     print("        (Assumes joint normality; kappa > 0 requires variance reduction / log-concavity)")
@@ -717,7 +718,7 @@ def verify_empirical_decomposition_and_clt():
 
 
 # ==============================================================================
-# PART 3: THEOREM 2 (EXACT BGe AUDIT) & THEOREM 3 (PRIOR-DEPENDENT INVERSION)
+# PART 3: PROPOSITION 2 (EXACT BGe AUDIT) & PROPOSITION 3 (PRIOR-DEPENDENT INVERSION)
 # ==============================================================================
 def log_mgamma(p, a):
     return 0.25 * p * (p - 1) * math.log(math.pi) + float(np.sum(gammaln(a - 0.5 * np.arange(p))))
@@ -1449,7 +1450,7 @@ def verify_hydro_ode_and_catalogs():
 def main():
     t0 = time.time()
     verify_catalog_deduplication()
-    verify_theorem1_selection()
+    verify_proposition1_selection()
     verify_empirical_decomposition_and_clt()
     verify_causal_discovery_and_inversion()
     verify_hydro_ode_and_catalogs()

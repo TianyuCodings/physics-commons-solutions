@@ -23,11 +23,13 @@ SECTION 1: COVARIANT FINITE-RANGE PERTURBATIONS & SYNCHRONOUS-GAUGE PROOF
     y_k=1.00: dp/(fd^2 a)=1.00002 (ana 1.00000), dr/(dm*fd*a)=1.66491 (ana 1.66667), dlnPhi/(fd^2 a)=+0.00002 (ana -0.00000)
 
 ==============================================================================
-SECTION 2: CONFORMAL VELOCITY DRAG, FOURIER PROJECTION & MASSIVE SCALARS
+SECTION 2: CONFORMAL VELOCITY DRAG (INCREMENT ON DF26 SEC. VII) & MASSIVE SCALARS
 ==============================================================================
   Planck 2018 flat LCDM+rad: Om0=0.313772, fd0=0.842874, f0=0.525924, H0*t0=0.951647
-  First-integral drag/static = f0*(H0*t0) = 0.500494 (infinite-range linear 1+ratio = 1.500494)
-  Slow-roll (DF26 Sec. 6)    = 0.207929 (~21%); first-integral/slow-roll = 2.4070x
+  Benchmark vs Desmond & Ferreira (2610.24618, Sec. VII, p. 10):
+    DF26 Sec. VII slow-roll (w_phi->-1): 0.207929 (~21%)
+    Exact KG first-integral drag/static: f0*(H0*t0) = 0.500494 (2.4070x DF26 Sec. VII)
+    DF26 Sec. VII sqrt(3(1+w)Omega) ratio: (C_drag/2)*sqrt(1+w)/|beta| -> 0.0951/|beta| at w=-0.99 (DF26: 0.10/beta), 0.3007/|beta| at w=-0.90 (DF26: 0.30/beta)
     Full KG ODE beta=0.0001: (-phip1/beta)=0.755048 (ana 0.755048), drag/static=0.500494
     Full KG ODE beta=0.0100: (-phip1/beta)=0.754535 (ana 0.755048), drag/static=0.500622
     Full KG ODE beta=0.0300: (-phip1/beta)=0.750443 (ana 0.755048), drag/static=0.501642
@@ -42,7 +44,7 @@ SECTION 2: CONFORMAL VELOCITY DRAG, FOURIER PROJECTION & MASSIVE SCALARS
     R_s=2.7 Mpc/h, k_v=0.30 h/Mpc: lin(8Mpc)=2.445, lin(inf)=1.000, NL(8Mpc)=0.956, NL(inf)=0.754
     R_s=2.7 Mpc/h, k_v=0.50 h/Mpc: lin(8Mpc)=2.445, lin(inf)=1.000, NL(8Mpc)=1.168, NL(inf)=0.798
 
-  Model-dependent flat-potential drag-rescaled sensitivity estimates (rescaling DF26 static 8 Mpc limits; NOT data-level bounds):
+  Model-dependent flat-potential drag-rescaled sensitivity estimates (NOT data-level 95% bounds):
   Projection Regime                    kappa_proj  eta_drag |   fid_unm   fid_msk  cons_est  |b|_est
   Published static baseline (DF26)          0.000    1.0000 |  0.000765  0.000729  0.001645   0.0287
   NL 8 Mpc min (Rs=1.0, kv=0.20)            0.320    1.1604 |  0.000659  0.000628  0.001418   0.0266
@@ -56,7 +58,7 @@ SECTION 2: CONFORMAL VELOCITY DRAG, FOURIER PROJECTION & MASSIVE SCALARS
 
   Massive oscillating scalar (V=0.5*m^2*phi^2+Lambda, phi_i=0, dphi_i=0):
     m/H0=  0.0 (lam=    inf Mpc, T=   inf Gyr): drag/stat(t0)= +0.500, env= 0.500, R_dyn=1.000
-    m/H0=  1.0 (lam= 4450.6 Mpc, T= 91.19 Gyr): drag/stat(t0)= -1.509, env= 6.934, R_dyn=1.000
+    m/H0=  1.0 (lam= 4450.6 Mpc, T= 91.21 Gyr): drag/stat(t0)= -1.509, env= 6.934, R_dyn=1.000
     m/H0=  2.0 (lam= 2225.3 Mpc, T= 45.60 Gyr): drag/stat(t0)= -5.652, env=10.694, R_dyn=1.000
     m/H0=  3.0 (lam= 1483.5 Mpc, T= 30.40 Gyr): drag/stat(t0)= -7.892, env= 9.229, R_dyn=1.000
     m/H0=  5.0 (lam=  890.1 Mpc, T= 18.24 Gyr): drag/stat(t0)= +0.260, env= 6.527, R_dyn=1.000
@@ -65,10 +67,10 @@ SECTION 2: CONFORMAL VELOCITY DRAG, FOURIER PROJECTION & MASSIVE SCALARS
     m/H0=100.0 (lam=   44.5 Mpc, T=  0.91 Gyr): drag/stat(t0)= +3.510, env= 4.638, R_dyn=1.006
     m/H0=300.0 (lam=   14.8 Mpc, T=  0.30 Gyr): drag/stat(t0)= -3.279, env= 4.033, R_dyn=1.052
   Disk vertical harmonic-oscillator response R_dyn(lambda_C) for tau_dyn=0.1 Gyr, zeta=0.5:
-    lam=44.5Mpc(T=0.912Gyr)->1.0060, lam=14.8Mpc(T=0.303Gyr)->1.0523, lam= 8.0Mpc(T=0.164Gyr)->1.1423, lam= 4.5Mpc(T=0.091Gyr)->0.8966, lam= 2.0Mpc(T=0.041Gyr)->0.1811, lam= 0.4Mpc(T=0.008Gyr)->0.0067
+    lam=44.5Mpc(T=0.912Gyr)->1.0060, lam=14.8Mpc(T=0.303Gyr)->1.0523, lam= 8.0Mpc(T=0.164Gyr)->1.1423, lam= 4.5Mpc(T=0.091Gyr)->0.8968, lam= 2.0Mpc(T=0.041Gyr)->0.1811, lam= 0.4Mpc(T=0.008Gyr)->0.0067
 
 ==============================================================================
-SECTION 3: TWO-BRANCH COUPLED QUINTESSENCE & GOMEZ-VALENT (2026) ANALYSIS
+SECTION 3: TWO-BRANCH COUPLED QUINTESSENCE (INCREMENT ON DF26 SEC. VII) & GOMEZ-VALENT (2026)
 ==============================================================================
   Best-fit points (Tables 5-6 of 2604.12032) vs. conservative 95% static warp limit (1.6455e-03):
   Model                     wt0(pub)   w_phi0     2b^2(ratio)    a_eff[NL8:0.32..1.17]   a_eff(kp=1.0)
@@ -103,6 +105,7 @@ SECTION 3: TWO-BRANCH COUPLED QUINTESSENCE & GOMEZ-VALENT (2026) ANALYSIS
       alpha_PR=1.58: w_phi0=-0.93876, th0=+0.01287, a_eff(0.32)=-2.9579e-03, a_eff(0.45)=-5.2023e-03, a_eff(1.0)=-1.4729e-02
 
   Two-branch sensitivity threshold & Branch II blind spot (C_drag = 1.90205, conservative threshold 1.6455e-3):
+  [Gaia-masked two-sided 95% CI: [-8.06, +5.04]e-4 fiducial; scaled by 2.258x -> [-1.82e-03, 1.14e-03]]
     kappa_proj = 1.00:
       w_phi0=-0.999: Branch I |b|<=0.0173 (2b^2<=6.02e-04) | Branch II [0, 0.0474] (2b^2<=4.50e-03, cancel=0.0301)
       w_phi0=-0.990: Branch I |b|<=0.0080 (2b^2<=1.27e-04) | Branch II [0, 0.0096] U [0.0855, 0.1031] (cancel=0.0951)
@@ -113,6 +116,7 @@ SECTION 3: TWO-BRANCH COUPLED QUINTESSENCE & GOMEZ-VALENT (2026) ANALYSIS
       w_phi0=-0.990: Branch I |b|<=0.0144 (2b^2<=4.14e-04) | Branch II [0, 0.0572] (2b^2<=6.54e-03, cancel=0.0428)
       w_phi0=-0.950: Branch I |b|<=0.0079 (2b^2<=1.26e-04) | Branch II [0, 0.0096] U [0.0861, 0.1036] (cancel=0.0957)
       w_phi0=-0.900: Branch I |b|<=0.0058 (2b^2<=6.79e-05) | Branch II [0, 0.0064] U [0.1290, 0.1412] (cancel=0.1353)
+  DF26 Sec. VII check at w_phi0=-0.95 (kp=1.0): Branch I |b|<=0.0038 (DF26: ~4e-3); cancel=0.2127 (DF26: ~0.2, 2b^2=0.090 vs DF26 ~0.08)
 
 ==============================================================================
 SECTION 4: JOINT LIKELIHOOD (CMB + DESI DR2 BAO + PUBLISHED SDSS WARP POSTERIOR)
@@ -130,14 +134,14 @@ SECTION 4: JOINT LIKELIHOOD (CMB + DESI DR2 BAO + PUBLISHED SDSS WARP POSTERIOR)
     DES: CDE_PR (b>0)   |a_eff|=0.03286: sgpub19(fid/cons)=20.03s / 13.45s | Student-t(fid/cons)=5.84s / 5.30s
     DES: CDE_PR (b<0)   |a_eff|=0.01197: sgpub19(fid/cons)=11.68s /  7.29s | Student-t(fid/cons)=5.11s / 4.50s
 
-  A. STATIC-ONLY JOINT LIKELIHOOD (eta_drag=1.0; published static 8 Mpc warp posterior, no drag rescaling):
-  Cosmo + Static Warp Setup                    |   Warp95  Joint68  Joint95  dchi2_j
-  CMB+DR2 BAO (ODE) + Fiducial                 |  0.00077  0.00038  0.00109   +0.000
-  CMB+DR2 BAO (ODE) + Conservative             |  0.00165  0.00105  0.00278   +0.000
-  Clini26 DR2 BAO + Fiducial                   |  0.00077  0.00045  0.00129   +0.000
-  Clini26 DR2 BAO + Conservative               |  0.00165  0.00134  0.00305   -0.004
-  Clini26 FS+DR2 + Fiducial                    |  0.00077  0.00056  0.00149   +0.000
-  Clini26 FS+DR2 + Conservative                |  0.00165  0.00202  0.00349   -0.093
+  A. STATIC-ONLY JOINT LIKELIHOOD (eta_drag=1.0; published static 8 Mpc warp posterior, NO data-level tightening):
+  Cosmo + Static Warp Setup                    |   Warp95  Joint68  Joint95   Ratio  dchi2_j
+  CMB+DR2 BAO (ODE) + Fiducial                 |  0.00077  0.00038  0.00109   1.43x   +0.000
+  CMB+DR2 BAO (ODE) + Conservative             |  0.00165  0.00105  0.00278   1.69x   +0.000
+  Clini26 DR2 BAO + Fiducial                   |  0.00077  0.00045  0.00129   1.69x   +0.000
+  Clini26 DR2 BAO + Conservative               |  0.00165  0.00134  0.00305   1.85x   -0.004
+  Clini26 FS+DR2 + Fiducial                    |  0.00077  0.00056  0.00149   1.95x   +0.000
+  Clini26 FS+DR2 + Conservative                |  0.00165  0.00202  0.00349   2.12x   -0.093
 
   B. MODEL-DEPENDENT DRAG-RESCALED JOINT SENSITIVITY ESTIMATES (full kappa_proj range; NOT data-level bounds):
   Cosmo + Warp Setup                 Regime (kp)           eta |  Warp95* Joint68* Joint95*  dchi2_j
@@ -214,8 +218,8 @@ SECTION 5: DERIVATIVE-FREE INTEGRAL EULER TEST & DESI DR1/DR2 UPGRADE
   Non-SDSS + DESI DR1 SF+BAO (DR2+PP w0wa)     | Diff=-0.0688+/-0.1457 (w2=-0.474) | IntFull=+0.1466+/-0.2113 | Int3Sub=+0.0727+/-0.1684
   Background shift (Planck LCDM -> DESI DR2+CMB w0wa): |dGamma_diff|=0.0418 vs |dGamma_int3|=0.0117 (3.58x more stable)
   Euler-Warp coefficients at z_bar=0.54 (Om(z)=0.6225, f(z)=0.7709): Gamma_dm = 0.843*alpha - 0.826*theta(z_bar)
-  Pure mass-drift (alpha=0) 95% bound from Int3Sub (+0.023+/-0.156): theta(z_bar) in [-0.399, +0.344]
+  Pure mass-drift (alpha=0) 95% bound from Int3Sub (+0.023+/-0.156): DM tracer theta(z_bar) in [-0.399, +0.344]; total-matter tracer (x=f_chi) in [-0.473, +0.408]
 
 ==============================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY in 18.05 s
+ALL ASSERTIONS PASSED SUCCESSFULLY in 18.46 s
 ==============================================================================

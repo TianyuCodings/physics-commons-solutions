@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """
 Independent self-contained verification suite for Physics Commons PC-88 (PC-000088):
-"Physical drivers and lifetimes of galactic spiral arms" (Revised submission).
+"Physical drivers and lifetimes of galactic spiral arms" (Revision 2).
 
 Dependencies: Python 3 stdlib, numpy, scipy ONLY. No network or external files.
-Recomputes every analytical identity, gauge nullspace check, Abel inversion,
-parametric identifiability test, axisymmetric radial-drift bias/bound check,
-Monte Carlo error budget, and published-catalog statistic reported in SOLUTION.md
-and CHANGES.md, and exits 0 if and only if every assertion passes.
+Recomputes every analytical identity (including Debattista, Gerhard & Sevenster 2002
+Eq. 13 and the 2D-to-1D snapshot-computable slit reduction), gauge nullspace check,
+Abel inversion, parametric identifiability test, axisymmetric radial-drift bias/bound
+check, Monte Carlo error budget, and published-catalog statistic reported in
+SOLUTION.md, README.md, and CHANGES.md, and exits 0 if and only if every assertion passes.
 """
 
 import math
@@ -114,8 +115,9 @@ PHANGS_SAMPLE = [
 # =============================================================================
 
 def exact_mode_fields(R, phi, m=2, pitch_deg=20.0, phi0=0.4,
-                      Op_fn=None, gam_fn=None, is_bar=False, uR_axi_fn=None):
-    """Exact 2D continuity-satisfying (Sigma, dSigma, J_dSigma, F_y) with F_R != 0
+                      Op_fn=None, gam_fn=None, is_bar=False, uR_axi_fn=None,
+                      return_fx=False):
+    """Exact 2D continuity-satisfying (Sigma, dSigma, J_dSigma, F_y[, F_x]) with F_R != 0
     and optional axisymmetric radial mass drift F_{R,0} = Sigma0(R) * u_{R,eff}(R)."""
     R_s = np.maximum(R, 1e-10)
     Sigma0 = np.exp(-R_s / 3.0)
@@ -156,6 +158,9 @@ def exact_mode_fields(R, phi, m=2, pitch_deg=20.0, phi0=0.4,
     F_phi = Sigma0 * Vc + R_s * Op * dSigma - R_s * gam * J_dSigma - R_s * J_div_R
     Sigma = Sigma0 + dSigma
     F_y = F_R * np.sin(phi) + F_phi * np.cos(phi)
+    if return_fx:
+        F_x = F_R * np.cos(phi) - F_phi * np.sin(phi)
+        return Sigma, dSigma, J_dSigma, F_y, F_x
     return Sigma, dSigma, J_dSigma, F_y
 
 
@@ -250,7 +255,7 @@ def F1_F2_kinetic(nu, x, n_terms=180):
 def main():
     t0 = time.perf_counter()
     print("=" * 78)
-    print("PC-88 (PC-000088) INDEPENDENT VERIFICATION SUITE (REVISED)")
+    print("PC-88 (PC-000088) INDEPENDENT VERIFICATION SUITE (REVISION 2)")
     print("=" * 78)
 
     # -------------------------------------------------------------------------
@@ -348,6 +353,59 @@ def main():
         m_err = abs(W - meidt) / abs(W)
         print(f"    y0={y0:.1f} kpc: W={W:+.6f}, Meidt+08={meidt:+.6f} (err={m_err:.2e}), Du+26 App={du_app:+.6f} (ratio={du_app/W:+.3f})")
         assert m_err < 1e-12 and abs(du_app / W - 1.0) > 0.10
+
+    # 1d. Debattista, Gerhard & Sevenster (2002, Sec. 2.3, Eq. 13) Milky Way growth identity
+    #     and Theorem 1's 2D half-plane -> 1D snapshot-computable slit growth-integral reduction
+    print("  DGS (2002) Sec. 2.3 Eq. (13) & 2D-to-1D snapshot-computable growth reduction:")
+    R0_mw = 8.0
+    rho_d = np.linspace(0.0, 28.0, 1401)
+    psi_d = np.linspace(0.0, 2.0 * np.pi, 360, endpoint=False)
+    dpsi_d = psi_d[1] - psi_d[0]
+    RHO_d, PSI_d = np.meshgrid(rho_d, psi_d, indexing='ij')
+    dx_s = R0_mw - RHO_d * np.cos(PSI_d)
+    dy_s = RHO_d * np.sin(PSI_d)
+    r_s = np.maximum(np.sqrt(dx_s**2 + dy_s**2), 1e-12)
+    sin_l, cos_l = dy_s / r_s, dx_s / r_s
+    g_rs = (r_s / R0_mw)**2 * np.exp(-r_s / 10.0)
+    f_over_rs = ((2.0 * r_s / R0_mw**2) - (r_s**2 / (10.0 * R0_mw**2))) * np.exp(-r_s / 10.0)
+    Op_dgs = lambda r: np.full_like(r, 35.0)
+    gm_dgs = lambda r: np.full_like(r, 6.0)
+    for is_bar_d, tag_d in [(True, "m=2 growing bar (phi_b=30d)"), (False, "m=2 growing spiral (a=20d)")]:
+        Sig_d, dSig_d, _, Fy_d, Fx_d = exact_mode_fields(
+            RHO_d, PSI_d, m=2, pitch_deg=20.0, phi0=math.radians(30.0),
+            Op_fn=Op_dgs, gam_fn=gm_dgs, is_bar=is_bar_d, return_fx=True)
+        F_rs = -Fx_d * cos_l + Fy_d * sin_l
+        P_dgs = float(np.trapezoid(np.sum(Sig_d * f_over_rs * sin_l * RHO_d, axis=1) * dpsi_d, rho_d))
+        K_dgs = float(np.trapezoid(np.sum(F_rs * f_over_rs * RHO_d, axis=1) * dpsi_d, rho_d))
+        G_dgs = float(np.trapezoid(np.sum(g_rs * dSig_d * RHO_d, axis=1) * dpsi_d, rho_d))
+        dgs_err = abs(35.0 * R0_mw * P_dgs + 6.0 * G_dgs - K_dgs) / abs(K_dgs)
+        dgs_grow_frac = abs(6.0 * G_dgs / K_dgs)
+        print(f"    DGS(2002) Eq.13 [{tag_d}]: rel_err={dgs_err:.3e}, |alpha*G/K|={dgs_grow_frac:.4f}")
+        assert dgs_err < 1e-8 and dgs_grow_frac > 0.04
+
+    t_2d = np.linspace(0.0, 28.0, 2801)
+    s_gl2, w_gl2 = np.polynomial.legendre.leggauss(64)
+    x_1d = np.linspace(-30.0, 30.0, 6001)
+    for y0 in [-2.5, 1.0, 2.5, 5.0]:
+        ay = abs(y0)
+        R_t = np.sqrt(ay**2 + t_2d**2)
+        phi0_t = np.arcsin(ay / R_t)
+        hspan = 0.5 * (np.pi - 2.0 * phi0_t)
+        phi_ctr = 0.5 * np.pi if y0 > 0 else -0.5 * np.pi
+        PHI_2d = phi_ctr + hspan[:, None] * s_gl2[None, :]
+        R_2d = np.broadcast_to(R_t[:, None], PHI_2d.shape)
+        _, dSig_2d, _, _ = exact_mode_fields(
+            R_2d, PHI_2d, m=2, pitch_deg=20.0, phi0=0.4, Op_fn=Op_w, gam_fn=gm_w)
+        sgn_hp = 1.0 if y0 > 0 else -1.0
+        I_2d = float(sgn_hp * np.trapezoid(gm_w(R_t) * (hspan * (dSig_2d @ w_gl2)) * t_2d, t_2d))
+        R_1d = np.sqrt(x_1d**2 + y0**2)
+        ph_1d = np.arctan2(y0, x_1d)
+        _, _, J_1d, _ = exact_mode_fields(
+            R_1d, ph_1d, m=2, pitch_deg=20.0, phi0=0.4, Op_fn=Op_w, gam_fn=gm_w)
+        I_1d = float(-np.trapezoid(x_1d * gm_w(R_1d) * J_1d, x_1d))
+        red_err = abs(I_2d - I_1d) / abs(I_1d)
+        print(f"    2D half-plane vs 1D slit growth integral (y0={y0:+.1f} kpc): I_2d={I_2d:+.8f}, I_1d={I_1d:+.8f}, rel_err={red_err:.3e}")
+        assert red_err < 1e-13
 
     # -------------------------------------------------------------------------
     # CHECK 2: Theorem 2a & 2b (Exact Nonparametric Gauge Nullspace, Abel Inversion
@@ -665,6 +723,17 @@ def main():
     assert abs((-5.0 * C2_gm) - (th2_c5[1] - 5.0)) < 1e-4
     print(f"  Collinearity corr(S_PA, S_drift) = {corr_pa_dr:+.6f}, 4p cond = {conds['4p [P,Q,Spa,Sdr]']:.2f}")
     assert abs(corr_pa_dr) > 0.98 and conds["3p [P,Q,Spa]"] < 3.0 and conds["4p [P,Q,Spa,Sdr]"] > 10.0
+    # Verify sky-plane PA error first-order template amplitude beta_PA = dPA_sky / cos(i)
+    _ci = math.cos(math.radians(40.0))
+    _dpa_s = math.radians(0.1)
+    _y_sky = 3.0
+    _xp_s = x_fine * math.cos(_dpa_s) - (_y_sky * _ci) * math.sin(_dpa_s)
+    _yp_s = (x_fine * math.sin(_dpa_s) + (_y_sky * _ci) * math.cos(_dpa_s)) / _ci
+    _Rp_s = np.sqrt(_xp_s**2 + _yp_s**2)
+    _R0_s = np.sqrt(x_fine**2 + _y_sky**2)
+    _W_sky = float(np.trapezoid(Sigma0_fn(_Rp_s) * (220.0 * np.tanh(_Rp_s / 1.5) / _Rp_s) * _xp_s, x_fine))
+    _S_pa_sky = float(-_y_sky * np.trapezoid(Sigma0_fn(_R0_s) * (220.0 * np.tanh(_R0_s / 1.5) / _R0_s), x_fine))
+    assert abs((_W_sky / _S_pa_sky) / (_dpa_s / _ci) - 1.0) < 1e-4
 
     # 3c. Monte Carlo observational error budget (3-parameter PA/axisymmetric-debiased estimator, u_R = 0)
     coords = np.linspace(-16.0, 16.0, 201)
@@ -975,10 +1044,16 @@ def main():
         tau_bs.append(tt)
         print(f"    Bootstrap corner (q={qt:.1f}, dpsi={dpt:4.1f}d): nu_r={st.x[0]:+.3f}, nu_i={st.x[1]:+.3f}, tau_e={tt:.1f} Myr")
     ta_mw = math.tan(math.radians(12.1))
-    d90_fp_06 = math.degrees(math.atan2(2 * Om_80 * ta_mw, 0.6 * kap_80) + math.atan2(0.6 * kap_80 * ta_mw, kap_80**2 / (2 * Om_80)))
+    B_80 = kap_80**2 / (2.0 * Om_80)
+    wD_fp = 0.6 * kap_80
+    uR_fp = 1j * wD_fp + 2.0 * Om_80 * ta_mw
+    up_fp = ta_mw * 1j * wD_fp - B_80
+    d90_fp_06 = abs((math.degrees(np.angle(uR_fp / up_fp)) % 180.0) - 90.0)
+    d90_fp_ana = abs(math.degrees(math.atan2(2.0 * Om_80 * ta_mw, wD_fp) - math.atan2(wD_fp * ta_mw, B_80)))
+    assert abs(d90_fp_06 - d90_fp_ana) < 1e-12
     q_fp_cr = (4 * Om_80**2 / kap_80**2) * ta_mw
     print(f"    Finite-pitch steady check (a=12.1d): at |nu|=0.6 -> delta_90={d90_fp_06:.1f} deg; at CR -> q_FP={q_fp_cr:.3f}, delta_90=90 deg")
-    assert min(tau_bs) > 35.0 and max(tau_bs) < 170.0 and d90_fp_06 < 45.0 and abs(tau_ob - 75.6) < 1.0
+    assert min(tau_bs) > 35.0 and max(tau_bs) < 170.0 and d90_fp_06 < 20.0 and abs(tau_ob - 75.6) < 1.0
 
     # -------------------------------------------------------------------------
     # CHECK 7: Theorem 6 (Chemodynamics, Causal ODEs, NGC 6754 & Stellar Pi_blur)
@@ -1034,7 +1109,7 @@ def main():
     print(f"  Causal ODE peak: QSS_in psi={res_qss_in[1][2]:+.1f}d, QSS_out psi={res_qss_out[1][2]:+.1f}d, "
           f"Corot psi={res_corot[1][2]:+.1f}d (chi={res_corot[1][3]:+.1f}d), amp_ratio={amp_ratio_Z_uR:.2f}x (decay {amp_ratio_decay:.2f}x)")
     assert res_qss_in[1][2] < -75.0 and res_qss_out[1][2] > +75.0
-    assert abs(res_corot[1][2]) < 5.0 and abs(res_corot[1][3] + 90.0) < 5.0
+    assert all(abs(r[2]) < 5.0 and abs(r[3] + 90.0) < 5.0 for r in res_corot + res_shear)
     assert amp_ratio_Z_uR > 5.0 and amp_ratio_decay > 10.0
 
     # NGC 6754 quantitative inversion

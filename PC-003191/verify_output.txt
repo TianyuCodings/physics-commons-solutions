@@ -19,7 +19,8 @@ PART A1: CALIBRATION VS FIREFLY (SCHROEDER+25) & AFTERGLOWPY (O'DWYER+25)
   O'Dwyer+25 afterglowpy (E_iso=5e+51, n=10, t=160d): L_ref=2.60e+28, L_mod=7.90e+27, diff=-0.52 dex
 
 ==============================================================================
-PART A1: 5-SURVEY OFF-AXIS HIDDEN-JET BOUNDS (49 Ic-BL, 61 Ib/c)
+PART A1: 5-SURVEY OFF-AXIS HIDDEN SUCCESSFUL-JET BOUNDS (49 Ic-BL, 61 Ib/c)
+  [Scope: constrains successful classical jets only; not deeply choked jets]
 ==============================================================================
   ISM canon (E=1e51, n=1,    eB=0.1)    | Neff=38.6/49 | k=0 < 7.3% (95%), <15.5% (3s) | k=1(tqv) med= 4.2%, <11.5% (95%)
   ISM canon (E=1e51, n=1,    eB=0.01)   | Neff=35.4/49 | k=0 < 7.9% (95%), <16.8% (3s) | k=1(tqv) med= 4.5%, <12.2% (95%)
@@ -37,18 +38,20 @@ PART A1: 5-SURVEY OFF-AXIS HIDDEN-JET BOUNDS (49 Ic-BL, 61 Ib/c)
     -> Ib/c (61 SNe, eB=1e-02): Neff=44.1/61, blind=27.8% | k=0 < 6.5% (95%), <13.9% (3s)
   ISM emp-marg eB=1e-03: Neff=19.4/49 (19.42), blind=60.4% | k=0 <14.5% [14.47%] (95%U)/< 8.8% (95%J)/<30.6% (3s) | k=1(tqv) med= 8.2%, <22.2% (95%)
   ISM emp-marg eB=1e-04: Neff=12.6/49 (12.58), blind=74.3% | k=0 <22.1% [22.12%] (95%U)/<14.0% (95%J)/<46.3% (3s) | k=1(tqv) med=12.5%, <33.7% (95%)
-  --- Flux Calibration Systematic Envelope (+/- 0.3 dex at eB=0.01) ---
+  --- Flux Calibration Systematic Envelope (+/- 0.3 dex and +/- 1.0 dex at eB=0.01) ---
+    Flux shift -1.0 dex: Neff=17.0/49, blind=65.3% | k=0 <16.5% | k=1 <25.3%
     Flux shift -0.3 dex: Neff=23.5/49, blind=52.1% | k=0 <12.0% | k=1 <18.5%
     Flux shift +0.0 dex: Neff=26.2/49, blind=46.5% | k=0 <10.8% | k=1 <16.7%
     Flux shift +0.3 dex: Neff=28.7/49, blind=41.4% | k=0 < 9.8% | k=1 <15.3%
+    Flux shift +1.0 dex: Neff=33.4/49, blind=31.9% | k=0 < 8.5% | k=1 <13.3%
   --- Population-Marginalized Wind (k=2) Bounds (log10 A* ~ N(-0.5, 1.0^2)) ---
     Wind emp-marg eB=1e-01: Neff=25.9/49, blind=47.2% | k=0 <10.9% (95%), <23.3% (3s) | k=1 <17.0%
     Wind emp-marg eB=1e-02: Neff=20.8/49, blind=57.6% | k=0 <13.6% (95%), <28.8% (3s) | k=1 <21.1%
     Wind emp-marg eB=1e-03: Neff=15.6/49, blind=68.1% | k=0 <18.0% (95%), <38.0% (3s) | k=1 <27.7%
-  [Part A1 verified in 12.84 s]
+  [Part A1 verified in 17.72 s]
 
 ==============================================================================
-PART A2: HGN18 BREAKOUT BOUNDARY, CSM CHOKING & DURATION PLATEAU
+PART A2: HGN18 BREAKOUT BOUNDARY, CSM CHOKING & DURATION-PLATEAU SENSITIVITY
 ==============================================================================
   HGN18 fiducial verification: ODE=17.72 s vs Eq.(19)=17.00 s (ratio=1.042)
   Empirical Ic-BL sample (N=50): M_ej med=2.40 Msun (IQR 1.29-5.00), E_K med=4.20e51 erg (IQR 1.77-8.00)
@@ -73,13 +76,26 @@ PART A2: HGN18 BREAKOUT BOUNDARY, CSM CHOKING & DURATION PLATEAU
     EP250827b               : t_b,ext =  400.0 s
     EP250108a / SN 2025kg   : t_b,ext = 1154.7 s
     Bare WR (no ext CSM)    : t_b,ext =    1.2 s
-  Duration-plateau inversion (N_choked / N_succ):
-    Swift rest z>1 (LR+26: 15.8s)  (alpha=1.7, tmin=2s): N_choked/N_succ=3.25, f_esc=23.5%
-    Swift rest z>1 (LR+26: 15.8s)  (alpha=1.7, tmin=5s): N_choked/N_succ=1.24, f_esc=44.7%
-    Swift rest z>1 (LR+26: 15.8s)  (alpha=2.0, tmin=2s): N_choked/N_succ=6.90, f_esc=12.7%
-    Swift obs (B+13: 7.9s)         (alpha=1.7, tmin=2s): N_choked/N_succ=1.62, f_esc=38.2%
-    BATSE obs (B+13: 19.4s)        (alpha=1.7, tmin=2s): N_choked/N_succ=3.91, f_esc=20.4%
-  Volumetric partition (z~0): R_Ic-BL~3800, R_LGRB,true~134 (3.5%), R_llGRB/EP~100-300 (2.6-7.9%), jetless Ic-BL~91.2% (75-92%)
+
+  High-energy-detected volumetric rates (z~0; excludes silent deeply choked jets):
+    R_Ic-BL ~ 3800 Gpc^-3 yr^-1 | R_LGRB,true(th=7deg) = 134.2 (3.53% of Ic-BL; GS22 79 -> 2.08%)
+    R_llGRB/EP ~ 100-300 (2.6-7.9% of Ic-BL; ratio to LGRB = 0.75-2.24)
+    Combined HE-detected fraction = 6.2-11.4% -> Complement without detected HE counterpart = 88.6-93.8%
+    (Note: this complement contains BOTH genuinely jetless SNe and high-energy-silent deeply choked jets.)
+
+  Duration-plateau inversion sensitivity (conditional on p(t_eng) ~ t_eng^-alpha, t_eng >= t_min):
+    alpha=1.7 (f_succ=3.53%, saturation cutoff where f_launch=100%: t_min,sat = 0.133 s):
+      t_min= 0.5s | N_ch/N_su=10.21 [6.68-13.32] | f_esc= 8.9% | f_launch= 39.6% [27.1- 50.6%] | 1-f_launch= 60.4% [49.4- 72.9%]
+      t_min= 1.0s | N_ch/N_su= 5.90 [3.73- 7.81] | f_esc=14.5% | f_launch= 24.4% [16.7- 31.1%] | 1-f_launch= 75.6% [68.9- 83.3%]
+      t_min= 2.0s | N_ch/N_su= 3.25 [1.91- 4.43] | f_esc=23.5% | f_launch= 15.0% [10.3- 19.2%] | 1-f_launch= 85.0% [80.8- 89.7%]
+      t_min= 5.0s | N_ch/N_su= 1.24 [0.53- 1.86] | f_esc=44.7% | f_launch=  7.9% [ 5.4- 10.1%] | 1-f_launch= 92.1% [89.9- 94.6%]
+    alpha=2.0 (f_succ=3.53%, saturation cutoff where f_launch=100%: t_min,sat = 0.558 s):
+      t_min= 0.5s | N_ch/N_su=30.60 [17.40-43.80] | f_esc= 3.2% | f_launch=100.0% [65.0-100.0%] | 1-f_launch=  0.0% [ 0.0- 35.0%]
+      t_min= 1.0s | N_ch/N_su=14.80 [8.20-21.40] | f_esc= 6.3% | f_launch= 55.8% [32.5- 79.1%] | 1-f_launch= 44.2% [20.9- 67.5%]
+      t_min= 2.0s | N_ch/N_su= 6.90 [3.60-10.20] | f_esc=12.7% | f_launch= 27.9% [16.2- 39.5%] | 1-f_launch= 72.1% [60.5- 83.8%]
+      t_min= 5.0s | N_ch/N_su= 2.16 [0.84- 3.48] | f_esc=31.6% | f_launch= 11.2% [ 6.5- 15.8%] | 1-f_launch= 88.8% [84.2- 93.5%]
+    Swift obs (B+13: 7.9s)       (alpha=1.7, t_min=2s): N_ch/N_su=1.62, f_esc=38.2%
+    BATSE obs (B+13: 19.4s)      (alpha=1.7, t_min=2s): N_ch/N_su=3.91, f_esc=20.4%
 
 ==============================================================================
 PART B1: JOINT 35-BURST HIERARCHICAL DECONVOLUTION (Yang+26 x Levan+26)
@@ -109,7 +125,7 @@ PART B1: JOINT 35-BURST HIERARCHICAL DECONVOLUTION (Yang+26 x Levan+26)
     pi_C_norm_all =  53.0% (68% CI [42.6%, 63.9%], 95% CI [32.8%, 73.5%])
     pi_C_fail_all =  11.9% (68% CI [ 5.5%, 21.9%], 95% CI [ 1.9%, 32.5%])
 
-  Event-by-Event Posteriors (N=25 SN-less Swift LGRBs, resolving Yang+26 vs Levan+26):
+  Event-by-Event Posteriors (N=25 SN-less Swift LGRBs):
   GRB      z      Yang+26           Levan+26  | P(M)   P(Cobs) P(Cfai) P(Bbg) | Winner
   --------------------------------------------------------------------------------------
   211211A  0.0760 Gold              L-Merger  |  1.000   0.000   0.000  0.000 | M
@@ -149,7 +165,7 @@ PART B1: JOINT 35-BURST HIERARCHICAL DECONVOLUTION (Yang+26 x Levan+26)
     Higher look-elsewhere (N_trial=1500)   : M=32.9% Cobs=23.6% Cfai=11.4% Bbg=32.0% | M_phys=48.4%
     Sparse Jeffreys Dirichlet(0.5)         : M=40.5% Cobs=25.6% Cfai=11.7% Bbg=22.4% | M_phys=52.2%
 
-  --- Zero-Leakage Out-of-Sample Tests (GRB 240825A & GRB 230307A) ---
+  --- Retrospective Out-of-Sample Checks Without Retuning (GRB 240825A & GRB 230307A) ---
     OOS 240825A(preJWST) : P(M)=0.0005, P(C_obs)=0.8113, P(C_fail)=0.1848, P(B_bg)=0.0034
     OOS 230307A(w/KN)    : P(M)=0.9962, P(C_obs)=0.0000, P(C_fail)=0.0000, P(B_bg)=0.0037
     OOS 230307A(preKN)   : P(M)=0.3975, P(C_obs)=0.0000, P(C_fail)=0.0061, P(B_bg)=0.5964
@@ -169,30 +185,65 @@ PART B1: JOINT 35-BURST HIERARCHICAL DECONVOLUTION (Yang+26 x Levan+26)
     Cosmic z=3.0: f_merger_LGRB(z) = 10.1%
 
 ==============================================================================
-PART B2: MUTUAL INFORMATION I(C; X_k) [BITS], LOO ROC-AUC & DEPTH THRESHOLDS
+PART B2: EMPIRICAL ANCHOR DIAGNOSTICS & FORWARD-MODELED SN/KN MUTUAL INFO
 ==============================================================================
-  NIR SN limit (K/F444W, 15-25d, dM>3)      | I_2=0.960 bits | I_4=0.775 bits | LOO AUC=photometric
-  Optical SN limit (r-band, unknown AV)     | I_2=0.610 bits | I_4=0.534 bits | LOO AUC=photometric
-  NIR KN search (J/K/F200W, 2-7d)           | I_2=0.600 bits | I_4=0.604 bits | LOO AUC=photometric
-  Host log10(sSFR_L)                        | I_2=0.511 bits | I_4=0.441 bits | LOO AUC=0.943 (17)
-  11-hr X-ray flux log10(F_X,11) [caveat]   | I_2=0.470 bits | I_4=0.432 bits | LOO AUC=0.841 (16)
-  Projected offset log10(R_kpc)             | I_2=0.272 bits | I_4=0.214 bits | LOO AUC=0.833 (17)
-  X-ray column log10(N_H,z)                 | I_2=0.081 bits | I_4=0.073 bits | LOO AUC=0.562 (18)
-  COMBINED Host+NH (fluence-indep, N=21)    | --          | --          | LOO AUC=0.873 (21)
+  1. Empirical Host & X-ray Diagnostics (Group A N=10 vs SGRBs N=11; 68% bootstrap CI):
+    Host log10(sSFR_L)                       | I_2=0.511 [0.398-0.638] | I_4=0.441 [0.375-0.545] | LOO AUC=0.943 (17)
+    11-hr X-ray flux log10(F_X,11) [caveat]  | I_2=0.470 [0.360-0.710] | I_4=0.432 [0.339-0.652] | LOO AUC=0.841 (16)
+    Projected offset log10(R_kpc)            | I_2=0.272 [0.171-0.400] | I_4=0.214 [0.138-0.320] | LOO AUC=0.833 (17)
+    X-ray column log10(N_H,z)                | I_2=0.081 [0.024-0.242] | I_4=0.073 [0.030-0.212] | LOO AUC=0.562 (18)
+    COMBINED Host+NH (fluence-indep, N=21)   | --                    | --                    | LOO AUC=0.873 (21)
 
-  Observational Depth Thresholds to Exclude 95% of Obscured GRB-SNe (M_95=-17.64):
+  2. Derived SN Imaging Visibility at Matched Unextinguished Depth (dM_lim=+3.0 mag, z=0.30)
+     [Data: Covino+13 BAT6 N=52+5 A_V + Levan+26 Table 3 N=26 SN LF; Assumed: p_FA in U[0,0.01], pi_bin=50/50]:
+    Optical r (0.62um), Levan+26 emp LF       | P_det= 83.0% [77.8-87.3%] | I_2=0.628 [0.561-0.693] | I_4=0.538 [0.487-0.586]
+    Optical r (0.62um), wide B1 LF            | P_det= 81.2% [75.9-85.9%] | I_2=0.606 [0.537-0.672] | I_4=0.521 [0.467-0.572]
+    NIR K     (2.20um), Levan+26 emp LF       | P_det= 99.8% [99.5-100.0%] | I_2=0.965 [0.950-0.981] | I_4=0.763 [0.749-0.781]
+    NIR K     (2.20um), wide B1 LF            | P_det= 99.5% [98.9-99.9%] | I_2=0.954 [0.928-0.973] | I_4=0.757 [0.737-0.775]
+    JWST F444W(4.40um), wide B1 LF            | P_det=100.0% [100.0-100.0%] | I_2=0.977 [0.964-0.991] | I_4=0.771 [0.756-0.788]
+    NIR K + 1-5% host/afterglow miss floor    | P_det= 96.4% [95.0-97.8%] | I_2=0.865 [0.831-0.904] | I_4=0.703 [0.678-0.729]
+
+  3. Regime- & Nuisance-Dependent SN vs KN Imaging (Ground 8m r<25, K<23.5 vs JWST F200W<27.5, F444W<27.0)
+     [KN anchored to AT2017gfo M_K(3-5d)=-15.69 (Gompertz+18 Table 1); f_KN_faint in U[0.01,0.30] unless stated]:
+    z=0.10 Ground r<25.0 SN (15-25d)             | P_det= 93.5% [90.5-96.0%] | I_2=0.800 [0.744-0.859] | I_4=0.660 [0.620-0.699]
+    z=0.10 Ground K<23.5 SN (15-25d)             | P_det=100.0% [100.0-100.0%] | I_2=0.974 [0.963-0.990] | I_4=0.768 [0.754-0.787]
+    z=0.10 Ground K<23.5 KN (3-5d)               | P_det= 72.4% [62.9-82.0%] | I_2=0.480 [0.386-0.597] | I_4=0.484 [0.391-0.597]
+    z=0.30 Ground r<25.0 SN (15-25d)             | P_det= 83.0% [78.1-87.7%] | I_2=0.629 [0.564-0.699] | I_4=0.538 [0.488-0.590]
+    z=0.30 Ground K<23.5 SN (15-25d)             | P_det= 93.0% [89.1-95.5%] | I_2=0.789 [0.721-0.847] | I_4=0.652 [0.603-0.692]
+    z=0.30 Ground K<23.5 KN (3-5d)               | P_det=  2.0% [ 0.7- 4.5%] | I_2=0.002 [0.000-0.010] | I_4=0.002 [0.000-0.010]
+    z=0.30 JWST F444W<27.0 SN (15-25d)           | P_det=100.0% [100.0-100.0%] | I_2=0.976 [0.964-0.992] | I_4=0.769 [0.755-0.788]
+    z=0.30 JWST F200W<27.5 KN (f_faint 1-30%)    | P_det= 86.2% [77.5-95.0%] | I_2=0.660 [0.539-0.812] | I_4=0.654 [0.541-0.793]
+    z=0.30 JWST F200W<27.5 KN (f_faint 0-2%)     | P_det= 98.9% [98.2-99.6%] | I_2=0.942 [0.919-0.966] | I_4=0.915 [0.894-0.936]
+    z=0.30 JWST F200W<27.5 KN (p_FA 2-5%)        | P_det= 86.2% [77.5-95.0%] | I_2=0.597 [0.481-0.747] | I_4=0.585 [0.478-0.721]
+    z=0.66 Ground r<25.0 SN (240825A regime)     | P_det= 21.8% [14.3-30.2%] | I_2=0.104 [0.062-0.154] | I_4=0.097 [0.058-0.144]
+    z=0.66 JWST F444W<27.0 SN (240825A regime)   | P_det=100.0% [99.8-100.0%] | I_2=0.971 [0.959-0.988] | I_4=0.766 [0.753-0.785]
+
+  3b. Approximate SN SED & Extinction-Law Sensitivity (z=0.30 Ground K<23.5 & r<25.0):
+    K<23.5 SN (T_SN=5500 K, mix ext)             | P_det= 96.8% [95.0-98.2%] | I_2=0.874 [0.829-0.914]
+    K<23.5 SN (T_SN=6500 K, mix ext)             | P_det= 93.7% [90.8-96.0%] | I_2=0.806 [0.751-0.858]
+    K<23.5 SN (T_SN=7500 K, mix ext)             | P_det= 89.8% [85.9-92.8%] | I_2=0.732 [0.670-0.790]
+    r<25.0 SN (SMC extinction only)              | P_det= 82.5% [77.8-87.1%] | I_2=0.624 [0.561-0.690]
+    r<25.0 SN (MW  extinction only)              | P_det= 83.0% [78.2-87.5%] | I_2=0.629 [0.566-0.695]
+
+  4. Equal-miss-rate & class-prior diagnostic (1% miss rate for both SN and KN, p_FA_KN=0.2%):
+    Posterior 4-ch prior pi_snl = [0.395, 0.242, 0.135, 0.228] -> ceilings H2(M)=0.968, H2(C_obs)=0.799 bits
+    SN imaging (1% miss): I_2 = 0.960 bits | I_4(pi_snl) = 0.775 bits | I_4(uniform 1/4) = 0.787 bits
+    KN imaging (1% miss): I_2 = 0.949 bits | I_4(pi_snl) = 0.922 bits | I_4(uniform 1/4) = 0.774 bits
+
+  Observational Depth Thresholds to Exclude 95% of Normal GRB-SNe
+  (SN 1998bw M_r=-19.36 + 1.46 mag 2sig + T=6500K Planck + UV ramp + -2.5log10(1+z); AT2017gfo M_K=-15.69):
   z     A_V  | r(0.62um) 15-25d  K(2.2um) 15-25d   F444W(4.4um)  | AT2017gfo K 3-5d
-   0.10  0.0 |              20.8              20.8          20.8 | 22.9 (1sig:23.9)
-   0.10  1.5 |              22.2              20.9          20.8 | 23.1 (1sig:24.1)
-   0.10  5.0 |              25.6              21.4          21.0 | 23.5 (1sig:24.5)
-   0.30  0.0 |              23.4              23.4          23.4 | 25.5 (1sig:26.5)
-   0.30  1.5 |              25.2              23.6          23.5 | 25.8 (1sig:26.8)
-   0.30  5.0 |              29.3              24.2          23.7 | 26.4 (1sig:27.4)
-   0.66  0.0 |              25.4              25.4          25.4 | 27.6 (1sig:28.6)
-   0.66  1.5 |              27.8              25.8          25.5 | 27.9 (1sig:28.9)
-   0.66  5.0 |              33.4              26.7          25.8 | 28.8 (1sig:29.8)
-  [Parts B1+B2 verified in 0.78 s]
+   0.10  0.0 |              20.5              21.1          22.3 | 22.6 (1sig:23.6)
+   0.10  1.5 |              21.9              21.3          22.4 | 22.8 (1sig:23.8)
+   0.10  5.0 |              25.3              21.8          22.5 | 23.2 (1sig:24.2)
+   0.30  0.0 |              23.2              23.3          24.4 | 25.1 (1sig:26.1)
+   0.30  1.5 |              25.0              23.6          24.5 | 25.3 (1sig:26.3)
+   0.30  5.0 |              29.1              24.2          24.7 | 25.9 (1sig:26.9)
+   0.66  0.0 |              26.3              24.8          25.8 | 26.8 (1sig:27.8)
+   0.66  1.5 |              28.7              25.2          25.9 | 27.2 (1sig:28.2)
+   0.66  5.0 |              34.3              26.1          26.2 | 28.1 (1sig:29.1)
+  [Parts B1+B2 verified in 6.55 s]
 
 ==============================================================================
-ALL PC-003191 ASSERTIONS PASSED CLEANLY (total wall time: 13.62 s)
+ALL PC-003191 ASSERTIONS PASSED CLEANLY (total wall time: 24.27 s)
 ==============================================================================

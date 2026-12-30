@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Self-contained verification script for PC-000155 (Ordering of the three neutrino masses).
 
-Verifies all analytical theorems, the MBL correction to NuFIT 7.0 Fig. 10 (continuous R scan
-and 156-bin real-detector JUNO multimodal toy MC reconciliation + 5-step excess decomposition),
+Verifies all analytical theorems, the MBL correction to NuFIT 7.0 Fig. 11 (continuous R scan
+and 156-bin real-detector JUNO multimodal toy MC reconciliation + 4-stage excess decomposition),
 official JUNO 207.2-day real-detector decompositions and direct energy-scale/nonlinearity refits,
 and multimodal wrong-ordering side-minimum escape reported in SOLUTION.md.
 
@@ -3174,11 +3174,11 @@ def run_section_1_juno(jm):
 
 
 # =============================================================================
-# SECTION 2: THEOREM 1, 8-EXP ANOVA, NuFIT 7.0 FIG. 10 AUDIT (CONTINUOUS R) & THEOREM 3
+# SECTION 2: THEOREM 1, 8-EXP ANOVA, NuFIT 7.0 FIG. 11 AUDIT (CONTINUOUS R) & THEOREM 3
 # =============================================================================
 def run_section_2_nufit_and_theorems(b_juno_asimov, sig_juno_asimov, b_jdyb_emp):
     print("\n" + "=" * 78)
-    print("SECTION 2: THEOREM 1, 8-EXP ANOVA, NuFIT 7.0 FIG. 10 MBL AUDIT & THEOREM 3")
+    print("SECTION 2: THEOREM 1, 8-EXP ANOVA, NuFIT 7.0 FIG. 11 MBL AUDIT & THEOREM 3")
     print("=" * 78)
 
     # 2A. Algebraic verification of Theorem 1 on random synthetic inputs
@@ -3284,7 +3284,7 @@ def run_section_2_nufit_and_theorems(b_juno_asimov, sig_juno_asimov, b_jdyb_emp)
         gs = gauss_binary_stats(st["T_obs"], st["V_b"])
         print(f"    Drop {e[0]:18s}: T_obs={st['T_obs']:+6.3f} (dT={st['T_obs']-full['T_obs']:+6.3f}) | T0={st['V_b']:5.3f} | Z_CLs={gs['Z_CLs_1s']:4.2f}s")
 
-    # 2C. Audit & MBL Correction of NuFIT 7.0 Fig. 10 (2612.27390 Sec. 4.2 & App. D)
+    # 2C. Audit & MBL Correction of NuFIT 7.0 Fig. 11 (2612.27390 Sec. 5.2 & App. D)
     # Propagating JUNO's ordering-dependent offset (Parke & Zukanovich Funchal, PRD 111, 013008, Eqs. 8-9)
     # across the CONTINUOUS 2sigma interval R in [0.25, 0.47]!
     dm21_nf = 7.45e-5
@@ -3305,10 +3305,10 @@ def run_section_2_nufit_and_theorems(b_juno_asimov, sig_juno_asimov, b_jdyb_emp)
     w_juno_dyb = (60.0e-6 ** 2) / (sig_juno_asimov ** 2 + 60.0e-6 ** 2)  # 0.8961
     dphi_eff_asimov = w_juno_dyb * dphi_asimov_juno  # 15.54e-6 eV^2
     dphi_eff_pzf = w_juno_dyb * 18.0e-6  # 16.13e-6 eV^2 (Parke & ZF PRD 111, 013008 Eq. 8: 1.8e-5 eV^2)
-    dphi_eff_emp = b_sbl_juno - b_jdyb_emp  # 18.29e-6 eV^2 (exact reference_fit.json b_J+DYB vs b_SBL)
-    dphi_eff_emp_dyb = 45.60e-6 - b_jdyb_emp  # 19.03e-6 eV^2 (exact reference_fit.json b_J+DYB vs b_DYB)
+    dphi_eff_emp = b_sbl_juno - b_jdyb_emp  # 18.27e-6 eV^2 (exact reference_fit.json b_J+DYB vs b_SBL)
+    dphi_eff_emp_dyb = 45.60e-6 - b_jdyb_emp  # 19.01e-6 eV^2 (exact reference_fit.json b_J+DYB vs b_DYB)
 
-    print("\n2C. NuFIT 7.0 Fig. 10 Audit (Continuous R in [0.25, 0.47], Gaussian Approximation):")
+    print("\n2C. NuFIT 7.0 Fig. 11 Audit (Continuous R in [0.25, 0.47], Gaussian Approximation):")
     print(f"  Asimov Stage-5 JUNO dphi = {dphi_asimov_juno*1e6:.3f}e-6, w_J(J+DYB)={w_juno_dyb:.4f} => dphi_eff_Asimov = {dphi_eff_asimov*1e6:.2f}e-6 eV^2")
     print(f"  Parke & Zukanovich Funchal Eq. 8 (18.0e-6 * w_J) => dphi_eff_PZF = {dphi_eff_pzf*1e6:.2f}e-6 eV^2")
     print(f"  Empirical 207.2d reference_fit.json (b_SBL - b_J+DYB) => dphi_eff_emp = {dphi_eff_emp*1e6:.2f}e-6 eV^2 (vs b_DYB: {dphi_eff_emp_dyb*1e6:.2f}e-6)")
@@ -3357,7 +3357,7 @@ def run_section_2_nufit_and_theorems(b_juno_asimov, sig_juno_asimov, b_jdyb_emp)
                 f"Z_CLs={st_bf['Z_CLs_1s']:.2f} [{st_lo['Z_CLs_1s']:.2f},{st_hi['Z_CLs_1s']:.2f}]"
             )
     assert max_sbl_err <= 0.0045, f"NuFIT 7.0 SBL reproduction error {max_sbl_err}"
-    print(f"[PASS] All 12 NuFIT 7.0 Fig. 10 SBL p-values reproduced (max abs diff = {max_sbl_err:.4f}); exact Gaussian peak p_IO=0.01253 (2.50s 2-sided) verified.")
+    print(f"[PASS] All 12 NuFIT 7.0 Fig. 11 SBL p-values reproduced (max abs diff = {max_sbl_err:.4f}); exact Gaussian peak p_IO=0.01253 (2.50s 2-sided) verified.")
 
     # 2D. Closed-form 3-regime profiled cos(dCP^WO) distribution (Theorem 3) + 200k-toy MC
     print("\n2D. Theorem 3: Closed-Form Profiled cos(dCP^WO) Distribution (R+Accel-DIS, T_obs=5.02):")
@@ -3559,7 +3559,7 @@ def run_section_4_real_data_pert(jm, opt_pars, opt_vals, slope_juno_analytic):
 
 # =============================================================================
 # SECTION 5: OFFICIAL MULTIMODAL PROFILE AUDIT & 156-BIN JUNO MONTE CARLO
-#            (FULL R SCAN FOR NuFIT 7.0 + 5-STEP DECOMPOSITION + OFFICIAL BENCHMARKS)
+#            (FULL R SCAN FOR NuFIT 7.0 + 4-STAGE DECOMPOSITION + OFFICIAL BENCHMARKS)
 # =============================================================================
 def run_section_5_multimodal_mc(jm, data, sig_tot_accel, sig_stage4):
     print("\n" + "=" * 78)

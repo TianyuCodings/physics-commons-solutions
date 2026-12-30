@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """
-Verification script for Physics Commons PC-000069 (PC-69, Revision 1):
+Verification script for Physics Commons PC-000069 (PC-69, Revision 2):
 "Galactic accelerators of cosmic rays near and above the knee"
 
 Reproduces every analytical and numerical result in SOLUTION.md using only
 Python 3 stdlib, numpy, and scipy, with all observational inputs anchored
 verbatim to published measurements:
   - LHAASO proton DBPL fits: Table 1 of Cao et al. (2025, arXiv:2505.14447)
-  - LHAASO helium DBPL fits & updated p/He flux tables: Tables S2, S3, S4 of
+  - LHAASO helium DBPL fits & updated p/He flux tables: Tables S2, S3, S5 of
     Cao et al. (2026, arXiv:2511.05013)
   - LHAASO all-particle spectrum: Cao et al. (2024, arXiv:2403.10010); Evoli (2026, arXiv:2610.28751)
   - LHAASO diffuse gamma-ray spectra: Cao et al. (2023, arXiv:2305.05372; 2025, arXiv:2411.16021)
@@ -45,7 +45,7 @@ KPC2_MYR_TO_CM2S = KPC_CM**2 / MYR_S
 # SECTION 0: EXACT PUBLISHED LHAASO PROTON & HELIUM FITS AND BINNED DATA
 # ==============================================================================
 print("=" * 86)
-print("SECTION 0: PUBLISHED LHAASO PROTON (2505.14447 Tab 1) & HELIUM (2511.05013 Tab S2-S4)")
+print("SECTION 0: PUBLISHED LHAASO PROTON (2505.14447 Tab 1) & HELIUM (2511.05013 Tab S2,S3,S5)")
 print("=" * 86)
 
 # Verbatim Table 1 of arXiv:2505.14447 (Eq. 2; F0 in m^-2 sr^-1 s^-1 PeV^-1 at 0.2 PeV)
@@ -63,7 +63,7 @@ HELIUM_FIT = {
 }
 
 # Verbatim 19-bin tables from arXiv:2511.05013 Supplement:
-#   Table S4 (iteratively updated proton) & Table S3 (helium), units PeV^-1 m^-2 s^-1 sr^-1
+#   Table S5 (iteratively updated proton) & Table S3 (helium), units PeV^-1 m^-2 s^-1 sr^-1
 E_BINS_PEV = 10.0**(np.arange(-0.75, 1.06, 0.1))  # log10(E/PeV) bin centers from -0.8..-0.7 to 1.0..1.1
 TAB_P = {
     "EPOS-LHC":     np.array([0.739e-4, 3.982e-5, 2.146e-5, 1.171e-5, 6.581e-6, 3.729e-6, 2.108e-6, 1.185e-6,
@@ -118,7 +118,7 @@ for mod in ["EPOS-LHC", "QGSJET-II-04", "SIBYLL 2.3d"]:
     Ec2 = optimize.brentq(lambda E: fh(E) - fp(E), 2.5, 9.0)
     Es = np.geomspace(Ec1, Ec2, 300)
     min_rat = np.min(fh(Es) / fp(Es))
-    # Also check crossing of binned Table S4 & S3 (log-linear interpolation)
+    # Also check crossing of binned Tables S5 & S3 (log-linear interpolation)
     rat_bin = TAB_HE[mod] / TAB_P[mod]
     i1 = np.where(rat_bin < 1.0)[0][0]
     Ec1_b = 10.0**(np.interp(0.0, [np.log(rat_bin[i1-1]), np.log(rat_bin[i1])][::-1],
@@ -127,7 +127,7 @@ for mod in ["EPOS-LHC", "QGSJET-II-04", "SIBYLL 2.3d"]:
     Ec2_b = 10.0**(np.interp(0.0, [np.log(rat_bin[i2-1]), np.log(rat_bin[i2])],
                              [np.log10(E_BINS_PEV[i2-1]), np.log10(E_BINS_PEV[i2])]))
     print(f"  {mod:12s} | DBPL: E_c1={Ec1:.3f} PeV, E_c2={Ec2:.2f} PeV, min(He/p)={min_rat:.3f} | "
-          f"Binned S4/S3: E_c1={Ec1_b:.3f} PeV, E_c2={Ec2_b:.2f} PeV, min(He/p)={np.min(rat_bin):.3f}")
+          f"Binned S5/S3: E_c1={Ec1_b:.3f} PeV, E_c2={Ec2_b:.2f} PeV, min(He/p)={np.min(rat_bin):.3f}")
 
 # Check all-particle light fraction at 1.6 PeV using LHAASO all-particle shape (2403.10010)
 # anchored to Evoli (2026, 2610.28751): f_p(3.67 PeV)=0.35, f_He(3.67 PeV)=0.29 (EPOS-LHC)
@@ -288,7 +288,7 @@ for Rc1_P in [0.3, 0.5, 1.0, 2.0, np.inf]:
           f"{fit['n_kin']:12.3f} {fit['n_C17']:12.3f} | {fit['rms']:7.4f} {f2_all_est:11.3f}")
     assert fit["rms"] < 0.025 and fit["eta_R2"] <= 0.25
 
-print("\nConsistent hadronic-model systematic bracket at Rc1 = 1.0 PV (DBPL & Binned Tables S4+S3):")
+print("\nConsistent hadronic-model systematic bracket at Rc1 = 1.0 PV (DBPL & Binned Tables S5+S3):")
 print(f"  {'Model / Source':<22} | {'g2':>5} {'Rk(PV)':>6} {'rE2':>6} {'eta_R2':>7} | {'(nHe/np)_kin':>12} {'(nHe/np)_C17':>12} | {'rms_dex':>7}")
 fits_all_him = {}
 for src in ["DBPL", "BINNED"]:
@@ -299,8 +299,11 @@ for src in ["DBPL", "BINNED"]:
         print(f"  {lbl:<22} | {fit['g2']:5.2f} {fit['Rk']:6.2f} {fit['rE2']:6.3f} {fit['eta_R2']:7.3f} | "
               f"{fit['n_kin']:12.3f} {fit['n_C17']:12.3f} | {fit['rms']:7.4f}")
         assert fit["rms"] < 0.025
+max_dbpl_bin_diff = max(abs(fits_all_him[(m, "BINNED")]["eta_R2"] - fits_all_him[(m, "DBPL")]["eta_R2"]) / fits_all_him[(m, "DBPL")]["eta_R2"] for m in ["EPOS-LHC", "QGSJET-II-04", "SIBYLL 2.3d"])
+print(f"  Max DBPL vs Binned S5/S3 relative difference in eta_R2 (Rc1=1.0 PV): {100*max_dbpl_bin_diff:.2f}%")
+assert max_dbpl_bin_diff < 0.045
 
-# Conditional unmixed pure-He Wolf-Rayet (Cygnus X-3 WN4-6 inner-wind) fractional bounds
+# Conditional unmixed pure-He Wolf-Rayet (Cygnus X-3 WR inner-wind) fractional bounds
 rE2_epos_max = max(v["rE2"] for v in fits_epos.values())
 rE2_sib_max  = fit_two_component("SIBYLL 2.3d", 0.3, "DBPL")["rE2"]
 rE2_box_95   = np.percentile(rE2s_box, 95)
@@ -492,13 +495,13 @@ def eval_diffuse_bounds(fit):
     )
 
 print("\nEPOS-LHC (published Table 1 + Table S2) diffuse gamma-ray bounds across Comp-1 Rc1:")
-print(f"  {'Rc1':>4} | {'a_in(1)':>7} {'s_st/tot':>9} {'a_out(1)':>8} | {'xi_in(st)':>9} {'xi_in(pOnly)':>12} {'xi_out(st)':>10} | {'xi_in(tot)':>10} {'xi_out(tot)':>11} | {'He_100T':>7}")
+print(f"  {'Rc1':>4} | {'a_in(1)':>7} {'s_in(s/t)':>9} {'a_out(1)':>8} {'s_out(s/t)':>10} | {'xi_in(st)':>9} {'xi_in(pOnly)':>12} {'xi_out(st)':>10} | {'xi_in(tot)':>10} {'xi_out(tot)':>11} | {'He_100T':>7}")
 diff_epos = {}
 for Rc1_P in [0.3, 0.5, 1.0, 2.0, np.inf]:
     d = eval_diffuse_bounds(fits_epos[Rc1_P])
     diff_epos[Rc1_P] = d
     rc_s = "inf" if not np.isfinite(Rc1_P) else f"{Rc1_P:.1f}"
-    print(f"  {rc_s:>4} | {d['a_in1']:7.2f} {d['sig_in_st']:4.1f}/{d['sig_in_tot']:3.1f}  {d['a_out1']:8.2f} | "
+    print(f"  {rc_s:>4} | {d['a_in1']:7.2f} {d['sig_in_st']:4.1f}/{d['sig_in_tot']:3.1f}  {d['a_out1']:8.2f} {d['sig_out_st']:4.1f}/{d['sig_out_tot']:3.1f}  | "
           f"{d['xi_in_st']:9.3f} {d['xi_in_p']:12.3f} {d['xi_out_st']:10.3f} | "
           f"{d['xi_in_tot']:10.3f} {d['xi_out_tot']:11.3f} | {100*d['he_boost']:6.1f}%")
 
@@ -525,7 +528,7 @@ for src in ["DBPL", "BINNED"]:
               f"xi_in(st/tot)={dm['xi_in_st']:.3f}/{dm['xi_in_tot']:.3f} | xi_out(st/tot)={dm['xi_out_st']:.3f}/{dm['xi_out_tot']:.3f}")
 
 # --- MATCHED-BAND SOURCE CALORIMETRY COMPARISON (USING DIFFUSE-GAMMA-CONSISTENT xi!) ---
-print("\n--- MATCHED-BAND CALORIMETRY AT DIFFUSE-GAMMA-CONSISTENT xi (REQUEST 2 FIX) ---")
+print("\n--- MATCHED-BAND CALORIMETRY AT DIFFUSE-GAMMA-CONSISTENT xi ---")
 f_band_03_33 = np.log(3.3 / 0.3) / np.log(3.3e6)  # 0.1600 (0.3-3.3 PeV for s=2.0)
 f_band_01_33 = np.log(3.3 / 0.1) / np.log(3.3e6)  # 0.2330 (0.1-3.3 PeV for s=2.0)
 L_dem_03_xi1   = L_cal[1.0/3.0]["m03"]            # 5.07e38 erg/s (EPOS-LHC, dh=1/3, xi=1)
@@ -557,12 +560,12 @@ print(f"  Nominal (0.4%x1.63/cen, 1e51 erg):      sup={L_sup_nom_03:.2e} -> dema
 print(f"  Upper   (0.4%x3.0/cen,  3e51 erg):      sup={L_sup_hi_03:.2e} -> demand/sup = {L_dem_03_xiin/L_sup_hi_03:.2f}x (xi_in), {L_dem_03_xiout/L_sup_hi_03:.2f}x (xi_out), {L_dem_03_xi1/L_sup_hi_03:.2f}x (xi=1)")
 print(f"  Upper   (matched 0.1-3.3 PeV band):     sup={L_sup_hi_01:.2e} -> demand/sup = {L_dem_01_xiin/L_sup_hi_01:.2f}x (xi_in), {L_dem_01_xiout/L_sup_hi_01:.2f}x (xi_out)")
 print(f"  Cristofari+20 II* (1e-4/yr, 1e52 erg):  sup={L_sup_C20_03_e10:.2e} (eta=0.10) to {L_sup_C20_03_e22:.2e} (xi_SN=0.22) -> MEETS/EXCEEDS demand!")
-print(f"Compact YMSC WTS (1.5e40 erg/s, 0.3-3.3 PeV): sup={L_sup_YMSC_03:.2e} -> demand/sup = {L_dem_03_xiin/L_sup_YMSC_03:.2f}x (xi_in), {L_dem_03_xiout/L_sup_YMSC_03:.2f}x (xi_out)")
+print(f"Compact YMSC WTS (1.5e40 erg/s, 0.3-3.3 PeV): sup={L_sup_YMSC_03:.2e} -> sup/demand = {L_sup_YMSC_03/L_dem_03_xiin:.2f}x (xi_in), {L_sup_YMSC_03/L_dem_03_xiout:.2f}x (xi_out) [demand/sup = {L_dem_03_xiin/L_sup_YMSC_03:.2f}x, {L_dem_03_xiout/L_sup_YMSC_03:.2f}x]")
 print(f"Microquasars (N=10, 1.3e39-1e40, 0.3-3.3 PeV): sup={L_sup_MQ_lo_03:.2e} - {L_sup_MQ_hi_03:.2e} erg/s")
 assert 1.00 <= L_dem_03_xiin / L_sup_hi_03 <= 1.15 and 1.25 <= L_dem_03_xiout / L_sup_hi_03 <= 1.45
 
 # --- ACTUAL MUKHOPADHYAY ET AL. (2023, arXiv:2301.08902) GWTS BUMP SPECTRUM TEST ---
-print("\n--- ACTUAL MUKHOPADHYAY ET AL. (2023, arXiv:2301.08902) GWTS BUMP TEST (REQUEST 2 FIX) ---")
+print("\n--- ACTUAL MUKHOPADHYAY ET AL. (2023, arXiv:2301.08902) GWTS BUMP TEST ---")
 # Digitized directly from Fig. 5 (proton_fiducial.pdf & He_fiducial.pdf, Model 2) of arXiv:2301.08902:
 # Wind modulation suppresses backstreaming CRs below ~4 PeV (p) / ~15 PeV (He), producing a post-knee bump peaking at ~20 PeV (p) / ~40 PeV (He).
 E_gwts_pts = np.array([3.0e6, 3.7e6, 5.0e6, 7.0e6, 1.0e7, 1.5e7, 2.0e7, 2.5e7, 3.0e7, 4.0e7, 5.0e7, 6.0e7, 8.0e7])
@@ -588,7 +591,7 @@ qbg_631 = q_gamma_nuc(631.0e3, d_bm["Jc1"]) + xi_in_epos_st * q_gamma_nuc(631.0e
 
 a_out_no_gwts = np.log((qbg_200 * np.exp(-4*kap200)) / (qbg_30 * np.exp(-4*kap30))) / np.log(200.0 / 30.0)
 a_out_wi_gwts = np.log(((qbg_200 + qg_200) * np.exp(-4*kap200)) / ((qbg_30 + qg_30) * np.exp(-4*kap30))) / np.log(200.0 / 30.0)
-# Outer Galaxy 631/39.8 TeV flux ratio vs LHAASO-KM2A Table III (arXiv:2305.05372):
+# Outer Galaxy 631/39.8 TeV flux ratio vs LHAASO-KM2A Supp. Table S3 (arXiv:2305.05372):
 #   phi(39.8 TeV) = 1.09e-14, phi(631.0 TeV) = 2.77e-18 -> ratio = 2.541e-4
 r_obs_631 = 2.77e-18 / 1.09e-14
 r_no_gwts = (qbg_631 * np.exp(-4*kap631)) / (qbg_40 * np.exp(-4*kap40))
@@ -615,7 +618,7 @@ A1_icetop = np.hypot((2.0/len(ra_deg))*np.sum(ri_it*np.cos(np.deg2rad(ra_deg))),
 print(f"4A. IceTop 1.62 PeV Table 3 direct R.A. dipole amplitude: A1 = {A1_icetop:.3e} (benchmark delta_obs = 1.6e-3; 3D ceiling 3.0e-3)")
 assert 1.45e-3 <= A1_icetop <= 1.65e-3
 
-f2_all_cons = 0.35  # conservative benchmark (exact EPOS-LHC Rc1=1 PV value is ~0.46)
+f2_all_cons = 0.35  # conservative benchmark (exact EPOS-LHC Rc1=1 PV value is ~0.47)
 f2_all_bm   = fits_epos[1.0]["f2p_16"] * fp_16 + fits_epos[1.0]["f2h_16"] * fHe_16
 delta_obs   = 1.6e-3
 D_Cyg_1p6   = 3.0e26 * (1600.0**0.7)  # Cao+ 2024 (arXiv:2310.10100)
@@ -851,7 +854,7 @@ for N_act in N_LIST:
 assert all(mc_hom[N][0] == 0.0 for N in N_LIST)
 assert all(mc_hom[N][2] < 1.0e-3 for N in [5, 10, 20, 50, 100])
 
-# 4D. Self-Consistent Two-Zone Locally Suppressed Diffusion MC (Request 3!)
+# 4D. Self-Consistent Two-Zone Locally Suppressed Diffusion MC
 #     Uses exact cached base halo sums + self-consistent interior density/current/sightline updates!
 print(f"\n4D. Self-Consistent Two-Zone Locally Suppressed Diffusion MC ({n_real} realizations/N_act, EPOS-LHC stat 2-sigma):")
 
@@ -943,7 +946,7 @@ for N_act in N_LIST:
     b30, bu, bm = res_IIb_d30[N_act], res_IIb_cyg_unm[N_act], res_IIb_cyg_msk[N_act]
     print(f"  {N_act:5d} | {b30[3]:19.5f} | {bu[5]:13.3f} {bu[1]:14.2f} {bu[3]:11.5f} | {bm[3]:11.5f} {bu[4]:9.4f}")
 
-# Self-consistency assertions for Request 3:
+# Self-consistency assertions for two-zone transport:
 # 1. Small local cavity (Rb=0.5 kpc) favors sparse N_act<=5 over dense N_act>=20
 assert res_IIa_0p5[3][3] > 0.008 and res_IIa_0p5[20][3] < 0.002
 # 2. Large Sun-centered bubble (Rb=1.5 kpc) REVERSES the trend: dense N_act=100 > sparse N_act=3!

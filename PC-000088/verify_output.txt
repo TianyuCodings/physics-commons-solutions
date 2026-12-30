@@ -1,5 +1,5 @@
 ==============================================================================
-PC-88 (PC-000088) INDEPENDENT VERIFICATION SUITE (REVISED)
+PC-88 (PC-000088) INDEPENDENT VERIFICATION SUITE (REVISION 2)
 ==============================================================================
 
 [CHECK 1] Theorem 1 (with Axisymmetric Radial Drift) & Corollary 1
@@ -14,6 +14,13 @@ PC-88 (PC-000088) INDEPENDENT VERIFICATION SUITE (REVISED)
     y0=1.0 kpc: W=+4.075874, Meidt+08=+4.075874 (err=2.79e-14), Du+26 App=+1.769354 (ratio=+0.434)
     y0=3.0 kpc: W=+25.256687, Meidt+08=+25.256687 (err=1.13e-15), Du+26 App=+20.528308 (ratio=+0.813)
     y0=5.0 kpc: W=-13.106477, Meidt+08=-13.106477 (err=2.17e-15), Du+26 App=-4.925493 (ratio=+0.376)
+  DGS (2002) Sec. 2.3 Eq. (13) & 2D-to-1D snapshot-computable growth reduction:
+    DGS(2002) Eq.13 [m=2 growing bar (phi_b=30d)]: rel_err=1.906e-11, |alpha*G/K|=0.0521
+    DGS(2002) Eq.13 [m=2 growing spiral (a=20d)]: rel_err=5.158e-10, |alpha*G/K|=0.5184
+    2D half-plane vs 1D slit growth integral (y0=-2.5 kpc): I_2d=+0.60832108, I_1d=+0.60832108, rel_err=1.825e-16
+    2D half-plane vs 1D slit growth integral (y0=+1.0 kpc): I_2d=-0.04007312, I_1d=-0.04007312, rel_err=2.944e-15
+    2D half-plane vs 1D slit growth integral (y0=+2.5 kpc): I_2d=-0.60832108, I_1d=-0.60832108, rel_err=0.000e+00
+    2D half-plane vs 1D slit growth integral (y0=+5.0 kpc): I_2d=-0.07316975, I_1d=-0.07316975, rel_err=9.483e-16
 
 [CHECK 2] Theorem 2a-2b: Gauge Nullspace, Abel Inversion & Parametric Identifiability
   Gauge nullspace (m=2): max|W_shift-W|/max|W| = 2.122e-15 | odd_y_err=2.12e-15, even_y_err=2.00e+00
@@ -94,7 +101,7 @@ PC-88 (PC-000088) INDEPENDENT VERIFICATION SUITE (REVISED)
     Bootstrap corner (q=0.6, dpsi=30.0d): nu_r=-0.165, nu_i=+0.281, tau_e=87.1 Myr
     Bootstrap corner (q=0.6, dpsi=56.0d): nu_r=-0.269, nu_i=+0.179, tau_e=136.9 Myr
     Bootstrap corner (q=1.1, dpsi=20.0d): nu_r=-0.217, nu_i=+0.567, tau_e=43.1 Myr
-    Finite-pitch steady check (a=12.1d): at |nu|=0.6 -> delta_90=37.6 deg; at CR -> q_FP=0.441, delta_90=90 deg
+    Finite-pitch steady check (a=12.1d): at |nu|=0.6 -> delta_90=16.7 deg; at CR -> q_FP=0.441, delta_90=90 deg
 
 [CHECK 7] Theorem 6: Chemodynamical Decomposition, Causal ODEs, NGC 6754 & Stellar Pi_blur
   Exact algebraic identity Z_adv = Z_blur + Z_churn verified to < 1e-14
@@ -107,5 +114,5 @@ PC-88 (PC-000088) INDEPENDENT VERIFICATION SUITE (REVISED)
   Debattista+25 m=2 (|gZ|=0.03, a=20d, kR=0.687): Pi_blur=2.363, dphi=-33.5d (gZ=0 -> Pi_blur=0, dphi=0.0d)
 
 ==============================================================================
-ALL CHECKS PASSED SUCCESSFULLY in 13.68 s (exit 0)
+ALL CHECKS PASSED SUCCESSFULLY in 15.47 s (exit 0)
 ==============================================================================

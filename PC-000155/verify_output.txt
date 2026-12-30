@@ -47,7 +47,7 @@ SECTION 1: REAL-DETECTOR DISSECTION OF OFFICIAL JUNO 207.2-DAY RELEASE
   [PASS] Spectral separation verified: 67.4% of dchi2_int in E_p<3 MeV vs 63.9% of Fisher in [3,5) MeV.
 
 ==============================================================================
-SECTION 2: THEOREM 1, 8-EXP ANOVA, NuFIT 7.0 FIG. 10 MBL AUDIT & THEOREM 3
+SECTION 2: THEOREM 1, 8-EXP ANOVA, NuFIT 7.0 FIG. 11 MBL AUDIT & THEOREM 3
 ==============================================================================
 [PASS] Theorem 1 algebraic identity verified across 20 random 8-experiment sets (<1e-10).
 
@@ -67,7 +67,7 @@ SECTION 2: THEOREM 1, 8-EXP ANOVA, NuFIT 7.0 FIG. 10 MBL AUDIT & THEOREM 3
     Drop SK I-V (disapp)   : T_obs=+8.630 (dT=-0.189) | T0=7.264 | Z_CLs=2.65s
     Drop KM3NeT/ORCA6      : T_obs=+8.371 (dT=-0.448) | T0=7.271 | Z_CLs=2.62s
 
-2C. NuFIT 7.0 Fig. 10 Audit (Continuous R in [0.25, 0.47], Gaussian Approximation):
+2C. NuFIT 7.0 Fig. 11 Audit (Continuous R in [0.25, 0.47], Gaussian Approximation):
   Asimov Stage-5 JUNO dphi = 17.344e-6, w_J(J+DYB)=0.8961 => dphi_eff_Asimov = 15.54e-6 eV^2
   Parke & Zukanovich Funchal Eq. 8 (18.0e-6 * w_J) => dphi_eff_PZF = 16.13e-6 eV^2
   Empirical 207.2d reference_fit.json (b_SBL - b_J+DYB) => dphi_eff_emp = 18.27e-6 eV^2 (vs b_DYB: 19.01e-6)
@@ -91,7 +91,7 @@ SECTION 2: THEOREM 1, 8-EXP ANOVA, NuFIT 7.0 FIG. 10 MBL AUDIT & THEOREM 3
     MBL Asimov: T0(0.33)=3.60 [2.39,6.29] | p_IO(0.33)=0.0116, full range=[0.0083@R=0.250, 0.0125@R=0.409] | Z_1s=[2.24,2.40], Z_2s=[2.50,2.64] | Z_CLs=1.84 [1.73,2.05]
     MBL P&ZF  : T0(0.33)=3.66 [2.45,6.37] | p_IO(0.33)=0.0117, full range=[0.0085@R=0.250, 0.0125@R=0.405] | Z_1s=[2.24,2.39], Z_2s=[2.50,2.63] | Z_CLs=1.85 [1.73,2.06]
     MBL Empir.: T0(0.33)=3.91 [2.65,6.70] | p_IO(0.33)=0.0120, full range=[0.0092@R=0.250, 0.0125@R=0.390] | Z_1s=[2.24,2.36], Z_2s=[2.50,2.60] | Z_CLs=1.87 [1.75,2.08]
-[PASS] All 12 NuFIT 7.0 Fig. 10 SBL p-values reproduced (max abs diff = 0.0042); exact Gaussian peak p_IO=0.01253 (2.50s 2-sided) verified.
+[PASS] All 12 NuFIT 7.0 Fig. 11 SBL p-values reproduced (max abs diff = 0.0042); exact Gaussian peak p_IO=0.01253 (2.50s 2-sided) verified.
 
 2D. Theorem 3: Closed-Form Profiled cos(dCP^WO) Distribution (R+Accel-DIS, T_obs=5.02):
   [Asimov dphi=15.54e-6, tan=1.00 (max)] a=26.73e-6, b=47.25e-6, D_crit=49.77e-6 [III (above valley)]:
@@ -177,5 +177,5 @@ SECTION 5: MULTIMODAL JUNO PROFILE AUDIT & 156-BIN MONTE CARLO RECONCILIATION
 [PASS] Multimodal 156-bin MC reconciliation & asymmetric WO side-minimum escape verified.
 
 ==============================================================================
-ALL VERIFICATIONS PASSED CLEANLY IN 50.0s
+ALL VERIFICATIONS PASSED CLEANLY IN 55.0s
 ==============================================================================

@@ -1,73 +1,100 @@
-# Revision Summary for PC-000069 (GitHub Issue #11476)
+# Revision 2 Summary for PC-000069 (GitHub Issue #11476)
 
-This document summarizes every change made to `SOLUTION.md` and `verify.py` in response to the three numbered reviewer requests and the automatic arXiv citation audit on issue #11476.
-
----
-
-## Reviewer Request 1: Redo Calculation with Published LHAASO Fits (Consistent Hadronic Models)
-
-### What was wrong previously
-- Proton spectrum parameters ($\gamma_1=-2.71$, $\gamma_2=-2.53$ labelled QGSJET-II-04, $E_k=3.1\text{ PeV}$, $\gamma_3=-3.55$, $s=4$) matched no row of Table 1 of `arXiv:2505.14447`, and normalizing to an AMS-02/DAMPE extrapolation at $0.15\text{ PeV}$ produced a proton flux $27.7\%$ below the published EPOS-LHC Table 1 fit ($9.23\times 10^{-11}$ vs. $1.28\times 10^{-10}\text{ GeV}^{-1}\text{ m}^{-2}\text{ s}^{-1}\text{ sr}^{-1}$).
-- Helium spectrum parameters mixed QGSJET-II-04's $\gamma_2=-2.70$ with EPOS-LHC's knee ($E_k=7.6\text{ PeV}$, $\gamma_3=-4.2$), used $s=4$ instead of LHAASO's fixed $w_1=0.005, w_2=0.10$, and bypassed $\Phi_0$ by pinning $E_{c1}=0.70\text{ PeV}$ by hand.
-
-### Changes made
-- Replaced all proton and helium parameterizations in `verify.py` and `SOLUTION.md` with the **verbatim published Table 1** rows of `arXiv:2505.14447` (Eq. 2, $E_{\rm ref}=0.20\text{ PeV}$) and **verbatim Table S2** rows of `arXiv:2511.05013` (Eq. S5, $E_{\rm ref}=0.10\text{ PeV}$, $w_1=0.005$, $w_2=0.10$).
-- Evaluated **EPOS-LHC** as the primary consistent baseline, and ran full consistent **QGSJET-II-04** and **SIBYLL 2.3d** pairs independently as hadronic-model systematic brackets (never mixing rows across models).
-- Added a direct cross-check against the 19-bin published flux tables in `arXiv:2511.05013` Supplement (Table S4 iteratively updated protons and Table S3 helium) for all three hadronic models, and reported both statistical-only and quadrature stat+sys $2\sigma$ bounds using Table I of `arXiv:2305.05372` ($\pm 0.04_{\rm stat}\pm 0.07_{\rm sys}$ inner, $\pm 0.07_{\rm stat}\pm 0.12_{\rm sys}$ outer).
-
-### Key before / after numbers (EPOS-LHC benchmark, $R_{c1}=1.0\text{ PV}$, $\delta_h=1/3$)
-
-| Quantity | Previous submission | Revised (EPOS-LHC Table 1 + S2) | HIM & Binned S4/S3 Bracket |
-| :--- | :--- | :--- | :--- |
-| $J_p(0.15\text{ PeV})$ [$\mathrm{GeV^{-1}\,m^{-2}\,s^{-1}\,sr^{-1}}$] | $9.23\times 10^{-11}$ ($-27.7\%$) | $1.28\times 10^{-10}$ | Published Table 1 exact |
-| Published DBPL crossings $(E_{c1}, E_{c2})$ [PeV] | $0.70$ (pinned), $4.78$ | $0.616,\;5.23$ (no rescaling) | Binned S4/S3: $0.689,\;4.93$ |
-| Component-2 $\eta_{{\rm He}/p,R}^{(2)}$ ($R_{c1}=1\text{ PV}$) | $0.214$ ($r_E^{(2)}=0.479$) | $0.214$ ($r_E^{(2)}=0.455$) | $0.214\text{--}0.281$ (all 3 HIMs + binned) |
-| Component-2 $L_{p+{\rm He}}^{(2)}$ ($0.1\text{--}30\text{ PeV}$, $\xi=1$) | $6.53\times 10^{38}\text{ erg s}^{-1}$ | **$8.87\times 10^{38}\text{ erg s}^{-1}$** | $(7.95\text{--}9.74)\times 10^{38}\text{ erg s}^{-1}$ |
-| Component-2 $L_{p+{\rm He}}^{(2)}$ ($0.3\text{--}3.3\text{ PeV}$, $\xi=1$) | *(not computed)* | **$5.07\times 10^{38}\text{ erg s}^{-1}$** | $(4.59\text{--}5.47)\times 10^{38}\text{ erg s}^{-1}$ |
-| Local $u_{\rm loc}^{(2)}$ ($0.1\text{--}30\text{ PeV}$) | $2.32\times 10^{-16}\text{ erg cm}^{-3}$ | **$3.02\times 10^{-16}\text{ erg cm}^{-3}$** | — |
-| Diffuse $\gamma$-ray $\xi_{\rm in}$ ($2\sigma$, stat-only) | $\le 0.413$ | **$\le 0.384$** (stat+sys: $\le 0.535$) | $0.349\text{--}0.460$ stat ($0.487\text{--}0.645$ tot) |
-| Diffuse $\gamma$-ray $\xi_{\rm out}$ ($2\sigma$, stat-only) | $\le 0.521$ | **$\le 0.480$** (stat+sys: $\le 0.880$) | $0.437\text{--}0.578$ stat ($0.785\text{--}1.000$ tot) |
-| Component-2 He emissivity boost at $100\text{ TeV}$ | $+26.7\text{--}28.1\%$ | **$+27.3\text{--}29.5\%$** | — |
-| Unmixed WR p+He ceiling (solar-He subtracted) | $\le 11.5\text{--}18.7\%$ | **$\le 11.7\%$** (EPOS) / **$19.8\text{--}20.5\%$** (SIBYLL / box) | $0\%$ proton knee |
+This document addresses **Reviewer Request 1 (Revision Round 2)** on GitHub issue `#11476`, documents the stale-content audit of the live issue body and the pinned `PC-000069/README.md`, provides exact drop-in replacement text for every affected issue section, and records additional primary-source and mathematical audit refinements made to `SOLUTION.md`, `verify.py`, and `README.md`.
 
 ---
 
-## Reviewer Request 2: Withdraw or Re-derive GWTS and Type IIb/IIn Exclusions
+## 1. Response to Reviewer Request 1 (Synchronizing Issue #11476 & Pinned README)
 
-### 2A. Galactic Wind Termination Shock (`arXiv:2301.08902`, Mukhopadhyay et al. 2023)
-- **Previous error**: Tested our own fitted Component-2 power law extending down to $0.1\text{ PeV}$ with a $20\text{ PV}$ exponential cutoff and claimed a $5.9\sigma$ outer-Galaxy exclusion ($f_{\rm GWTS}\le 0.332$).
-- **Change made (WITHDRAWN & RE-DERIVED)**: Withdrew the erroneous GWTS exclusion. Digitized Mukhopadhyay et al.'s **actual** wind-modulated backstreaming p+He bump spectrum directly from Fig. 5 (`proton_fiducial.pdf` and `He_fiducial.pdf`) of `arXiv:2301.08902`, where Eq. (A13) wind modulation suppresses backstreaming CRs below $\sim 4\text{ PeV}$ (p) / $\sim 15\text{ PeV}$ (He) and peaks at $\sim 20\text{ PeV}$ (p) / $\sim 40\text{ PeV}$ (He).
-- **New result**: Mukhopadhyay et al.'s actual GWTS bump contributes only $0.08\%$ ($30\text{ TeV}$), $0.55\%$ ($100\text{ TeV}$), $1.53\%$ ($200\text{ TeV}$), and $7.39\%$ ($631\text{ TeV}$) of the background hadronic emissivity at $\xi_{\rm bg}=0.384$, shifting the outer-Galaxy $30\text{--}200\text{ TeV}$ slope by $\Delta\alpha=+0.0076$ and the $631/39.8\text{ TeV}$ flux ratio from $0.85\times$ to $0.91\times$ LHAASO-KM2A's observation. It is **fully consistent** with LHAASO diffuse $\gamma$-rays; it models post-knee ($10\text{--}40\text{ PV}$) reacceleration rather than the $0.34\text{--}3.3\text{ PeV}$ knee.
+### Audit of Stale and Truncated Content in Live Issue #11476 (and Pinned `README.md`)
 
-### 2B. Rare Type IIb/IIn (Type II$^*$) Supernovae Calorimetry
-- **Previous error**: Compared supply in $0.3\text{--}3.3\text{ PeV}$ against demand in $0.1\text{--}30\text{ PeV}$ at $\xi_{\rm gal}=1$ (which our own diffuse $\gamma$-ray limits exclude), claiming a $3.6\text{--}19.8\times$ calorimetric deficit.
-- **Change made (WITHDRAWN & RE-DERIVED)**: Withdrew the calorimetric exclusion. Computed supply and demand on **strictly matched energy bands** ($0.3\text{--}3.3\text{ PeV}$, plus $0.1\text{--}3.3\text{ PeV}$ and rigidity-matched $0.3\text{--}3.3\text{ PV}$) using the published EPOS-LHC fits and evaluated demand at our own diffuse-$\gamma$-consistent ratios $\xi_{\rm in}=0.384$ and $\xi_{\rm out}=0.480$.
-- **New result**:
-  - Matched $0.3\text{--}3.3\text{ PeV}$ demand at $\xi\in[0.384,0.480]$: $(1.95\text{--}2.44)\times 10^{38}\text{ erg s}^{-1}$ (vs. $5.07\times 10^{38}$ at $\xi=1$).
-  - Previous upper Type IIb/IIn supply ($0.4\%$ of $3/\text{cen}$, $E_{\rm SN}=3\times 10^{51}\text{ erg}$, $L_{\rm sup}=1.82\times 10^{38}\text{ erg s}^{-1}$): falls short by only **$1.07\times$** ($\xi_{\rm in}=0.384$) to **$1.34\times$** ($\xi_{\rm out}=0.480$) in $0.3\text{--}3.3\text{ PeV}$, and **$0.96\text{--}1.20\times$** in matched $0.1\text{--}3.3\text{ PeV}$.
-  - Cristofari et al.'s (`arXiv:2007.04294`) energetic Type II$^*$ regime ($\nu_{\rm II^*}=10^{-4}\text{ yr}^{-1}$, $E_{\rm SN}=10^{52}\text{ erg}$): supplies $5.06\times 10^{38}$ ($\eta_{\rm CR}=0.10$) to $1.11\times 10^{39}\text{ erg s}^{-1}$ ($\xi_{\rm SN}=0.22$), **meeting or exceeding** demand.
-  - Rare energetic H-rich Type IIn / Type II$^*$ SNRs are upgraded to **conditionally viable**.
+Inspecting live issue `#11476` (updated `2026-12-29T13:39:28Z`) and its linked materials commit `8dde17012caa795e9907b72f9722a1b3fca47a7e` revealed **five** stale or truncated surfaces left behind after Revision 1:
 
----
+1. **`### Which open part does this address?`** *(stale Round-0 text, truncated mid-word at 1,500 chars: `...from a time-depend`)* — still claims *"strict composition, calorimetric, diffuse-$\gamma$, and anisotropy/multiplicity exclusion bounds that rule out ordinary SNRs, rare Type IIb/IIn SNRs (for a Galactic-wide knee), unmixed hydrogen-depleted Wolf-Rayet accelerators (Cygnus X-3 inner-wind type), a radially uniform 200 kpc GWTS origin for the 0.34–3.3 PeV light knee, dense ($N_{\rm act}\ge 50$) steady populations"*, and quotes *"required $\gtrsim 20\times$ local diffusion suppression"*.
+2. **`### Earlier submissions this builds on`** *(stale Round-0 text, truncated mid-sentence at 2,506 chars: `...pure double-power-law propagation origin of`)* — still quotes *"strict upper bound"*, $\eta_{{\rm He}/p,R}^{(2)}\in[0.100,0.236]$ ($\le 0.337$), $(n_{\rm He}/n_p)_{\rm src}\le 0.124/0.059$, $\le 11.5\text{--}18.7\%$, $+26.7\text{--}28.1\%$, $15\text{--}17\%$, $\xi_{\rm in}\le 0.413$, $\xi_{\rm out}\le 0.521$, $f_{\rm GWTS}\le 0.332$ ($5.9\sigma$), $20.6\text{--}44.2\times$, and *"strictly forcing local diffusion suppression $D_{\rm loc}(1.6\text{ PV})\le 2.11\times 10^{29}\text{ cm}^2\text{ s}^{-1}$"*.
+3. **`### Result`** *(updated to Round-1 text, but truncated mid-word at 3,500 chars: `...Cygnus X-3's WN 4–6 inn`)* — cuts off Constraints 2, 3, 4, and the Synthesis completely on the GitHub issue page.
+4. **`### Sources used`** *(stale Round-0 list, truncated mid-entry at item 14: `Phys. Rev. Lett. **115**, `)* — still contains removed entries (`arXiv:2305.17030`, Aguilar et al. 2015 He) and the obsolete arXiv mismatch warning for `arXiv:1811.00313` (which was already removed in Revision 1).
+5. **Pinned `PC-000069/README.md`** *(57,181 bytes at `8dde17012caa795e9907b72f9722a1b3fca47a7e`)* — completely stale; still contains the entire Round-0 write-up (`Theorem 1–4`, mixed QGSJET-II-04/EPOS-LHC fits, $L_{p+{\rm He}}^{(2)}=6.53\times 10^{38}\text{ erg s}^{-1}$, $\xi_{\rm in}\le 0.413$, $\xi_{\rm out}\le 0.521$, $f_{\rm GWTS}\le 0.332$ at $5.9\sigma$, $D_{\rm loc}\le 2.11\times 10^{29}\text{ cm}^2\text{ s}^{-1}$, rare Type IIb/IIn and $N_{\rm act}\ge 50$ exclusions, and `arXiv:1811.00313`).
 
-## Reviewer Request 3: Self-Consistent Two-Zone Locally Suppressed Diffusion & Conditional Wording
+### Old (Live Issue #11476 / Pinned README) vs. New (Revised Submission) Summary Table
 
-### What was wrong previously
-- `verify.py` computed `P(BOTH|D/30)` by simply dividing the unsuppressed isotropic dipole `d_iso` by 30 while leaving local CR density $n_\odot$ and Galactic diffuse $\gamma$-ray ratios $\xi_{\rm in}, \xi_{\rm out}$ completely unchanged—using that ad-hoc rescaling to call sparse microquasars the "primary/only viable class".
-- Results were overstated as "strict" bounds and "theorems" (`Theorem 1–4`).
-
-### Changes made
-- **Removed** the ad-hoc `d_iso / 30` column completely.
-- **Derived and verified self-consistent 3D two-zone diffusion models** updating local density $n_\odot$, local current $\mathbf{J}_\odot$, and Galactic diffuse $\gamma$-ray sightlines simultaneously (boundary continuity verified to $1.78\times 10^{-15}$):
-  1. **Exact $4\times$ Finite-Cocoon Boundary-Cliff Bound**: Proved that inside a finite steady source-centered slow-diffusion cocoon ($D=D_{\rm loc}$ for $r<R_c$, $D=D_{\rm ISM}$ for $r>R_c$), the density drop at $r=R_c$ imposes $\delta_{\min}(R_c)=f_2\frac{12(1-\eta_D^{-1})D_{\rm loc}}{c R_c}$ at $r=\frac{R_c}{2(1-\eta_D^{-1})}$ ($4\times$ tighter than the infinite-medium $3 D_{\rm loc}/(c R_c)$ estimate). For $R_c=1.5\text{ kpc}$ ($f_2=0.35$, $\delta_h=1/3$), $\delta\le 1.6\times 10^{-3}$ requires $D_{\rm loc}\le 5.35\times 10^{28}\text{ cm}^2\text{ s}^{-1}$ ($\eta_D\ge 81.5$; vs. previous naive $2.11\times 10^{29}\text{ cm}^2\text{ s}^{-1}$), closely matching LHAASO's Cygnus Bubble $D_{\rm Cyg}(1.6\text{ PeV})=5.25\times 10^{28}\text{ cm}^2\text{ s}^{-1}$ (`arXiv:2310.10100`).
-  2. **Model IIa (Sun-centered local slow-diffusion cavity, $\eta_D=30$)**: A small cavity ($R_b=0.5\text{ kpc}$, dielectric flux avoidance $\frac{3}{1+2\eta_D}$) favors sparse $N_{\rm act}=3\text{--}10$ ($P(\mathrm{BOTH})=0.95\%\to 0.15\%$, $0\%$ for $N_{\rm act}\ge 50$), whereas a large local bubble ($R_b=1.5\text{ kpc}$) **reverses the multiplicity trend** ($P(\mathrm{BOTH})$ rises from $0.65\%$ at $N_{\rm act}=3$ to $5.68\%$ at $N_{\rm act}=100$ as sources fall inside $R_b$ and boost $n_\odot$).
-  3. **Model IIb (Universal source-centered cocoons)**: $\eta_D=30$ at $R_c=0.5\text{ kpc}$ yields $0/4{,}000$ for all $N_{\rm act}$ due to the $4\times$ bound; at $D_{\rm loc}=D_{\rm Cyg}$ ($\eta_D=83.1$) and $R_c=1.0\text{ kpc}$, unmasked cocoons add excess disk diffuse $\gamma$-rays $\eta_D R_c/(2H)\approx 8.3$, giving $P(\mathrm{BOTH})=0.40\text{--}2.93\%$ (unmasked) or $0.70\text{--}5.88\%$ (masked) for dilute populations ($N_{\rm act}=3\text{--}20$, filling factor $f_{\rm area}\le 8.9\%$), while $N_{\rm act}\ge 50$ ($f_{\rm area}\ge 22\%$) breaks the dilute-cocoon / B/C regime.
-- **Withdrew calling sparse microquasars the "primary/only viable class"**: Reclassified H-rich microquasars, ISM-dominated compact YMSCs, and rare energetic H-rich Type IIn/II$^*$ SNRs as all **conditionally viable**.
-- **Conditional wording throughout**: Replaced all "Theorem", "strict", and "no-go" labels with `Constraint 1–4` explicitly conditioned on the assumed transport, spectral, and cross-section models and parameter uncertainties.
+| Item / Claim | Stale Live Issue #11476 & Pinned `README.md` | Revised `SOLUTION.md` / `README.md` (Verified by `verify.py`) |
+| :--- | :--- | :--- |
+| Framing / wording | "strict" exclusions, "strictly forced", "Theorem 1–4" | Model-conditional `Constraint 1–4` |
+| Component-2 $\eta_{{\rm He}/p,R}^{(2)}$ (EPOS-LHC) | $[0.100, 0.236]$ (box $\le 0.337$); mixed HIM fits | $[0.129, 0.233]$ ($0.214$ at $1\text{ PV}$; HIM $0.214\text{--}0.281$; box $\le 0.361$) |
+| Source plasma $(n_{\rm He}/n_p)_{\rm src}$ | $[0.059, 0.124]$ kin. / $[0.025, 0.059]$ C17 | $[0.089, 0.135]$ kin. / $[0.032, 0.058]$ C17 (EPOS-LHC) |
+| Unmixed WR p+He cap | $\le 11.5\text{--}18.7\%$ | $\le 11.7\%$ (EPOS) to $\le 19.8\text{--}20.5\%$ (SIBYLL/box); $0\%$ protons |
+| Component-2 $L_{p+{\rm He}}^{(2)}$ ($\delta_h=1/3$, $\xi=1$) | $6.53\times 10^{38}\text{ erg s}^{-1}$ (broad band only) | $8.87\times 10^{38}$ (broad band); $5.07\times 10^{38}$ ($0.3\text{--}3.3\text{ PeV}$) |
+| Rare Type IIb/IIn (Type II$^*$) SNRs | "strict" calorimetric exclusion ($3.6\text{--}19.8\times$ deficit) | **Exclusion withdrawn**; $1.07\text{--}1.34\times$ at $3\times 10^{51}\text{ erg}$, meets/exceeds at $10^{52}\text{ erg}$ II$^*$; **conditionally viable** |
+| Diffuse $\gamma$-ray He boost (100 TeV) | $+26.7\text{--}28.1\%$ ($15\text{--}17\%$ tighter $\xi_{\rm in}$) | $+27.3\text{--}29.5\%$ ($16\text{--}18\%$ tighter $\xi_{\rm in}$) |
+| Diffuse $\gamma$-ray $2\sigma$ caps (EPOS-LHC) | $\xi_{\rm in}\le 0.413$, $\xi_{\rm out}\le 0.521$ | **$\xi_{\rm in}\le 0.384$, $\xi_{\rm out}\le 0.480$** stat ($\le 0.535, \le 0.880$ stat+sys) |
+| 200 kpc GWTS (`arXiv:2301.08902`) | $f_{\rm GWTS}\le 0.332$ ($5.9\sigma$ exclusion) | **Exclusion withdrawn**; actual Fig. 5 bump adds $<1.6\%$ in $30\text{--}200\text{ TeV}$ ($\Delta\alpha=+0.008$), **fully consistent** (post-knee $10\text{--}40\text{ PV}$) |
+| Local diffusion bound ($R_c=1.5\text{ kpc}$) | "strictly forced" $D_{\rm loc}\le 2.11\times 10^{29}\text{ cm}^2\text{ s}^{-1}$ | Exact $4\times$ finite-cocoon bound $D_{\rm loc}\le 5.35\times 10^{28}\text{ cm}^2\text{ s}^{-1}$ ($\eta_D\ge 81.5$, $\delta\le 1.6\times 10^{-3}$; matches $D_{\rm Cyg}=5.25\times 10^{28}$) |
+| Multiplicity ($N_{\rm act}\ge 50$) | "strict" exclusion of dense $N_{\rm act}\ge 50$ populations | **Geometry-dependent**: $0.5\text{ kpc}$ local cavity favors sparse $N_{\rm act}=3$ ($0.95\%\to 0\%$ at $N_{\rm act}\ge 50$), whereas $1.5\text{ kpc}$ local cavity peaks at **$N_{\rm act}=100$ ($5.68\%$)** |
+| Stale `arXiv:1811.00313` warning | Present in Issue `### Sources used` and `README.md` | Removed completely; all 37 sources verified |
 
 ---
 
-## Automatic Citation Audit Fix (`arXiv:1811.00313` & Full Verification)
+## 2. Exact Drop-In Replacement Text for GitHub Issue #11476
 
-- **Removed erroneous `arXiv:1811.00313`**: That ID belongs to an unrelated computer-vision paper (*Convolutional Recurrent Predictor: Implicit Representation for Multi-target Filtering and Tracking*). Apel et al. (2019, ApJ 870, 91, DOI `10.3847/1538-4357/aaf1ca`) has no arXiv preprint and was not used in the derivation, so it was removed along with other uncited entries (`2305.17030`, `1107.5885`, `1701.07144`, Aguilar et al. 2015 He, Hillas 1984).
-- **Verified every remaining arXiv ID** (35 arXiv entries + 2 journal-only DOIs: Aguilar et al. 2015 PRL 114, 171103 and Gould & Schréder 1967 Phys. Rev. 155, 1404) directly against `export.arxiv.org/api/query` and downloaded primary `.tex` sources, adding `astro-ph/0106359` for Ferrière (2001) and aligning arXiv titles verbatim (`1111.6675`, `1603.01227`, `1904.08917`, `2301.08902`, `1008.4330`).
+To prevent truncation by the GitHub issue field caps observed in `#11476` (1,500 chars for *Which open part*, 2,500 chars for *Earlier submissions*, 3,500 chars for *Result*), the corresponding sections of `SOLUTION.md` fit completely within those exact budgets (`1,473`, `2,315`, and `3,481` characters, respectively) with zero omitted headline results.
+
+### Drop-in replacement for `### Which open part does this address?` (1,473 chars — verbatim `## Which open part` of `SOLUTION.md`)
+
+PC-69 asks which Galactic accelerators supply cosmic rays near and above the ~3.5–4 PeV knee and whether their population and propagation match local data. Using LHAASO proton (`arXiv:2505.14447`), helium (`arXiv:2511.05013`), all-particle (`arXiv:2403.10010`), Cygnus Bubble (`arXiv:2310.10100`), and diffuse $\gamma$-ray (`arXiv:2305.05372`, `arXiv:2411.16021`) data, we establish four model-conditional constraints: (i) dual-crossover He/p inversion requiring H-rich source plasma across all three LHAASO hadronic models; (ii) matched-band B/C calorimetry at $\xi_{\rm gal}<1$ showing rare energetic Type IIb/IIn (II$^*$) SNRs are not excluded; (iii) p+He diffuse $\gamma$-ray caps plus verification that Mukhopadhyay et al.'s wind-modulated GWTS bump (`arXiv:2301.08902`) is consistent with KM2A to 1 PeV; and (iv) self-consistent two-zone diffusion proving a $4\times$ tighter finite-cocoon dipole bound and showing steady homogeneous transport fails while local suppression restores viability with geometry-dependent multiplicity.
+
+Still open (NOT proved here):
+1. Discriminating among the three conditionally viable H-rich classes (microquasars, compact YMSCs, rare Type IIn/II$^*$ SNRs) and identifying nearby knee source(s).
+2. Whether $\gamma$/dipole tension reflects two-zone suppression, bursts, non-Fickian/vector-canceling transport (`arXiv:2611.20542`), or flatter B/C ($\delta_h\sim 0.2$).
+3. Origin of 10–100 PeV heavy knees and ISM entrainment in WR jets.
+
+### Drop-in replacement for `### Earlier submissions this builds on` (2,315 chars — verbatim `## Comparison with known results` of `SOLUTION.md`)
+
+No other Physics Commons submissions exist for PC-69 (`PC-000069`) on `github.com/OpenRSI-Foundation/physics-commons` beyond issue `#11476` revised here. Relative to the published 2025–2026 literature:
+
+1. **Beyond LHAASO Helium (`arXiv:2511.05013`) and Evoli (`arXiv:2610.28751`)**: Using verbatim Table 1 (`arXiv:2505.14447`) and Table S2 (`arXiv:2511.05013`) fits across all three consistent hadronic models—checked within $\le 4.3\%$ against binned Tables S5 and S3—we invert the dual p–He crossovers to show a rigidity-universal Component 2 requires H-rich solar/ISM plasma ($(n_{\rm He}/n_p)_{\rm src}\in[0.089,0.135]$ kinematic; $[0.032,0.058]$ with `arXiv:1704.08252`), conditionally capping unmixed WR donor winds (`arXiv:2512.16638`) at $0\%$ of protons and $\le 11.7\text{--}20.5\%$ of p+He.
+2. **Beyond Espinosa Castro et al. (`arXiv:2506.06593`), Prévotat et al. (`arXiv:2507.10823`), and Mukhopadhyay et al. (`arXiv:2301.08902`)**: Adding `arXiv:2511.05013` helium boosts 100 TeV Component-2 emissivity by $+27.3\text{--}29.5\%$ and yields EPOS-LHC $2\sigma$ caps $\xi_{\rm in}\le 0.384$, $\xi_{\rm out}\le 0.480$ stat ($0.535, 0.880$ stat+sys; HIM/binned stat $\xi_{\rm in}\le 0.349\text{--}0.460$). We verify Mukhopadhyay et al.'s wind-modulated GWTS bump (`arXiv:2301.08902`, Fig. 5) adds $<1.6\%$ in 30–200 TeV and stays consistent with KM2A to 631 TeV, and show via matched-band (0.3–3.3 PeV) calorimetry at $\xi\in[0.384,0.480]$ that rare Type IIb/IIn (II$^*$) SNRs (`arXiv:2007.04294`) are not excluded ($1.07\text{--}1.34\times$ at $3\times 10^{51}$ erg; exceeding demand at $10^{52}$ erg).
+3. **Beyond Kaci et al. (`arXiv:2510.01369`), Yue et al. (`arXiv:2601.17851`), and Liu (`arXiv:2611.20542`)**: Coupling p+He diffuse $\gamma$-rays with IceTop's 1.6 PeV dipole in homogeneous and self-consistent two-zone 3D halo transport shows steady homogeneous transport fails ($0/4{,}000$), proves a $4\times$ tighter finite-cocoon bound ($D_{\rm loc}\le 5.35\times 10^{28}$ cm$^2$/s at $R_c=1.5$ kpc, matching Cygnus Bubble `arXiv:2310.10100`), and shows geometry-dependent multiplicity (highest at $N_{\rm act}=100$, $5.68\%$, in a 1.5 kpc local cavity vs. sparse $N_{\rm act}=3$ in a 0.5 kpc cavity), leaving H-rich microquasars, compact YMSCs, and rare Type IIn/II$^*$ SNRs conditionally viable.
+
+### Drop-in replacement for `### Result` (3,481 chars — verbatim `## Result` of `SOLUTION.md`)
+
+Combining LHAASO all-particle (`2403.10010`), proton (`2505.14447`, Tab. 1), helium/proton (`2511.05013`, Tabs. S2, S3, S5), and diffuse $\gamma$ (`2305.05372`, `2411.16021`) data with AMS-02/DAMPE/B-C/Be-B and IceTop's 1.6 PeV dipole (`1603.01227`), we derive four model-conditional constraints across five PeVatron classes and all three LHAASO hadronic models (EPOS-LHC primary; QGSJET-II-04, SIBYLL 2.3d brackets):
+
+1. **Dual-Crossover He/p Inversion (Constraint 1)**: For a rigidity-ordered two-population knee ($R_{h,{\rm He}}>R_{h,p}$), unbroken Component 1 gives an upper bound $\eta_{{\rm He}/p,R}^{(2)}=0.296$ (5–95% $[0.264,0.333]$, max $0.361$; 1,123 models). EPOS-LHC DBPL fits over $R_{c1}\in[0.3\,{\rm PV},\infty)$ yield $\eta_{{\rm He}/p,R}^{(2)}\in[0.129,0.233]$ ($0.214$ at 1 PV; $0.240$ QGSJET, $0.281$ SIBYLL; $\le 4.3\%$ vs. binned Tables S5/S3), giving H-rich solar/ISM plasma: $(n_{\rm He}/n_p)_{\rm src}\in[0.089,0.135]$ kinematic ($[0.032,0.058]$ with $(A/Z)^2$ enhancement, `1704.08252`). Unmixed WR winds (`2512.16638`) supply 0% of protons and $\le 11.7$–$20.5\%$ of p+He ($\le 39.5\%$ zero-He cap) unless entraining ISM.
+
+2. **Matched-Band B/C Calorimetry (Constraint 2)**: Thin-disk B/C cancellation ($\delta_h=1/3$, EPOS-LHC) gives $L_{p+{\rm He}}^{(2)}=8.87\times 10^{38}\xi_{\rm gal}$ erg/s (broad band) and $5.07\times 10^{38}\xi_{\rm gal}=(1.95$–$2.44)\times 10^{38}$ erg/s in matched 0.3–3.3 PeV at $\xi\in[0.384,0.480]$. **Rare Type IIb/IIn (II$^*$) SNRs are not excluded**: $3\times 10^{51}$ erg ($1.82\times 10^{38}$) falls short by only 1.07–1.34×, and $10^{52}$ erg II$^*$ (`2007.04294`, $5.06\times 10^{38}$–$1.11\times 10^{39}$) meets/exceeds demand; compact YMSCs ($2.40\times 10^{38}$, 0.98–1.23× demand) and $N_{\rm act}\sim 10$ H-rich microquasars ($2.08\times 10^{38}$–$1.60\times 10^{39}$) also suffice.
+
+3. **p+He Diffuse $\gamma$-Rays & Actual GWTS (Constraint 3)**: LHAASO helium boosts 100 TeV Component-2 emissivity by +27.3–29.5%; $\xi_{\rm gal}=1$ yields $\alpha_\gamma=-2.66$ to $-2.69$ vs. KM2A $-2.99$ (7.5–8.4$\sigma$ stat / 3.7–4.2$\sigma$ stat+sys inner), requiring EPOS-LHC $2\sigma$ $\xi_{\rm in}\le 0.384$, $\xi_{\rm out}\le 0.480$ stat ($\le 0.535, 0.880$ stat+sys; HIM/binned stat $\xi_{\rm in}\le 0.349$–$0.460$). The wind-modulated GWTS bump (`2301.08902`, Fig. 5) adds $<1.6\%$ in 30–200 TeV ($\Delta\alpha=+0.008$) and is **consistent** as a post-knee (10–40 PV) component.
+
+4. **Diffuse-$\gamma$ vs. Dipole & Two-Zone Transport (Constraint 4)**: Steady homogeneous isotropic (0/4,000) and anisotropic ($\le 1$/4,000) transport fail. A finite source cocoon enforces a 4× tighter bound $\delta_{\min}=f_2\frac{12(1-\eta_D^{-1})D_{\rm loc}}{c R_c}$, requiring $D_{\rm loc}\le 5.35\times 10^{28}$ cm$^2$/s ($\eta_D\ge 81.5$) at $R_c=1.5$ kpc for $\delta\le 1.6\times 10^{-3}$ (matching $D_{\rm Cyg}=5.25\times 10^{28}$, `2310.10100`). Self-consistent two-zone MC yields **geometry-dependent multiplicity**: a 0.5 kpc cavity favors $N_{\rm act}=3$ (0.95% $\to$ 0% at $N_{\rm act}\ge 50$), whereas a 1.5 kpc cavity peaks at $N_{\rm act}=100$ (5.68%); dilute $D_{\rm Cyg}$ cocoons ($N_{\rm act}=3$–20) give 0.40–2.73% unmasked (0.70–5.88% masked).
+
+**Synthesis**: **H-rich microquasars**, **ISM-dominated compact YMSCs**, and **rare Type IIn/II$^*$ SNRs** remain conditionally viable for the 0.34–3.3 PeV knee; ordinary SNRs and unmixed WR winds are disfavored for the proton knee; steady homogeneous transport fails.
+
+### Note on `### Sources used` and `### Materials` (`README.md`)
+- **`### Sources used`**: Replace with the verified 37-entry `## Sources` list in `submission/SOLUTION.md` (removing `arXiv:2305.17030`, Aguilar et al. 2015 He, and the obsolete `arXiv:1811.00313` mismatch banner).
+- **`PC-000069/README.md`**: Replace the stale 57 KB Round-0 `README.md` at repository root with the clean `README.md` supplied in this submission directory (which summarizes only the verified Revision-2 numbers and points to `submission/SOLUTION.md`, `submission/verify.py`, `submission/CHANGES.md`, and `verify_output.txt`).
+
+---
+
+## 3. Additional Deep-Audit Refinements in `SOLUTION.md` and `verify.py` (Revision 2)
+
+A full line-by-line audit of `SOLUTION.md`, `verify.py`, and all 37 downloaded primary sources caught and fixed the following remaining subtle issues from Revision 1:
+
+1. **`arXiv:2511.05013` Supplement table numbering**: Direct inspection of `2511.05013/supplement.tex` (compiled via `\input{supplement.tex}` with `\renewcommand{\thetable}{S\arabic{table}}`) confirmed that **Table S4** (`tab:sys_he`) is the systematic-uncertainty table, whereas the iteratively updated 19-bin proton spectrum is **Table S5** (`tab:proton`). All `Table S4` / `Tables S2–S4` / `Tables S4/S3` references across `SOLUTION.md` and `verify.py` were corrected to **Table S5** (`Tables S2, S3, and S5` / `Tables S5 and S3`). All $19\times 3\times 2=114$ flux values in `TAB_P` and `TAB_HE` match `supplement.tex` to machine precision ($\le 2.6\times 10^{-16}$).
+2. **Compact YMSC inverted supply/demand wording**: Revision 1 wrote that compact YMSCs supply `$2.40\times 10^{38}\text{ erg s}^{-1}$ ($0.81\text{--}1.02\times$ demand)` when `0.81–1.02×` was actually `demand / supply` (`1.95e38/2.40e38 = 0.81`, `2.44e38/2.40e38 = 1.02`). Corrected everywhere to `$0.98\text{--}1.23\times$ demand` (i.e., `demand/supply = 0.81–1.02×`), and updated `verify.py` to print both ratios explicitly.
+3. **Model IIb unmasked $P(\mathrm{BOTH})$ range for $N_{\rm act}=3\text{--}20$**: Revision 1's `## Result` cited `0.40–2.93%` for dilute $N_{\rm act}=3\text{--}20$, conflating the $N_{\rm act}=50$ unmasked peak (`2.93%`) with the $N_{\rm act}=3\text{--}20$ range (`0.40–2.73%`). Corrected to `0.40–2.73%` for $N_{\rm act}=3\text{--}20$ (peaking at `2.93%` at $N_{\rm act}=50$).
+4. **DBPL vs. binned Tables S5/S3 $\eta_{{\rm He}/p,R}^{(2)}$ precision & outer-Galaxy sigmas**:
+   - Exact DBPL vs. binned S5/S3 differences at $R_{c1}=1.0\text{ PV}$ are `+1.08%` (EPOS-LHC), `+2.32%` (QGSJET-II-04), and `-4.21%` (SIBYLL 2.3d); updated `$\le 4\%$` to `$\le 4.3\%$` (max `4.21%`) and added an explicit print/assert in `verify.py`.
+   - Printed outer-Galaxy $\xi_{\rm gal}=1$ tensions explicitly in `verify.py` (`4.4–4.9σ` stat-only, `2.2–2.4σ` stat+sys across $R_{c1}$) and updated `SOLUTION.md` (`4.4–4.8σ` $\to$ `4.4–4.9σ`).
+5. **Mathematical & citation precision**:
+   - Section 1.2: distinguished the pre-cutoff Component-1 normalization ratio $r_{E,0}^{(1)}(E_{h,p})\equiv A_{{\rm He},1}/A_{p1}$ (matching `r1` in `verify.py`) from the post-cutoff flux ratio for finite $R_{c1}$.
+   - Section 2: explicitly stated the broad-band integration windows ($0.1\text{--}30\text{ PeV}$ for p, $0.1\text{--}50\text{ PeV}$ for He).
+   - Section 4.1 & 4.3: explicitly noted $\eta_D>2$ for the interior cocoon minimum $r_*<R_c$ and the exact $(\eta_D-1)R_c/(2H)\approx \eta_D R_c/(2H)$ cocoon diffuse-$\gamma$ load factor.
+   - Cygnus X-3 donor description aligned verbatim to `arXiv:2512.16638` (*helium-rich Wolf-Rayet donor wind*, without attributing the `WN 4–6` spectral subtype directly to `2512.16638`).
+   - Updated Crossref-verified journal citations in `## Sources` (`arXiv:2601.17851` $\to$ *Astrophys. J.* **998**, 264 (2026); `arXiv:2611.20542` $\to$ *Mod. Phys. Lett. A*, 2730001 (2026); full page ranges for `2102.09217` and `2211.11625`), and removed Revision-1 meta-labels (`(REQUEST 2 FIX)`) from `verify.py` stdout.
+
+---
+
+## 4. Verification Status
+
+`python3 -W error -I submission/verify.py` completes cleanly with exit code `0`, zero warnings, deterministic seed `2026`, runtime `82.41 s`, and all quantitative checks and assertions passing.

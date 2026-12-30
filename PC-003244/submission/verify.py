@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """
-Verification suite for PC-003244 (revised):
+Verification suite for PC-003244 (revision round 2):
 First-principles prediction of glass-forming fragility solely from microscopic static structure.
 
 Pure Python 3 + stdlib + numpy + scipy ONLY (no numba, no network, no external files).
-Reproduces every theorem, numerical bound, exact-sum-rule FMT triplet closure, pair+triplet
-hard-sphere fragility, pair-only integral-equation benchmark (IPL RY, BW HNC), and strictly
-equilibrated independent MD validation (BW, KA-LJ vs KA-WCA, SW) quoted in SOLUTION.md.
+Reproduces every quantitative result, numerical bound, off-diagonal pair-mode overlap &
+low-density g(r) diagnostic for Derivation 3.1, exact-sum-rule FMT triplet closure,
+pair+triplet hard-sphere fragility (under the uncontrolled 3-wavevector/disconnected-norm/
+Gaussian-propagator closure), pair-only integral-equation benchmark (IPL RY vs De Michele
+et al. 2004, BW HNC), and strictly equilibrated independent MD validation (BW, KA-LJ vs
+KA-WCA, SW) quoted in SOLUTION.md.
 """
 import base64
 import io
@@ -151,7 +154,7 @@ def c2_fmt(k, eta, wb2=False):
 
 
 def c3_fmt(q_mag, p_mag, mu, eta, wb2=False, tensorial=False):
-    """Exact Fourier-space c3(q, p, mu) from FMT functional differentiation."""
+    """Fourier-space c3(q, p, mu) from exact FMT functional differentiation."""
     q = np.asarray(q_mag, dtype=float)
     p = np.asarray(p_mag, dtype=float)
     mu = np.asarray(mu, dtype=float)
@@ -241,12 +244,12 @@ def c3_fmt_fd_rich(qvec, pvec, eta, mode):
 
 
 # =============================================================================
-# Suite 1: Theorem 1 — Exact 3D PY MCT Critical Point & Finite-Order GMCT Blowup
+# Suite 1: Result 1 — 3D PY MCT Critical Point & Finite-Order GMCT Blowup
 # =============================================================================
 
-def run_suite1_theorem1():
+def run_suite1_mct_gmct():
     print("=" * 78)
-    print("SUITE 1: Theorem 1 — 3D PY Hard-Sphere MCT & Finite-Order GMCT Blowup Law")
+    print("SUITE 1: Result 1 — 3D PY Hard-Sphere MCT & Finite-Order GMCT Blowup Law")
     print("=" * 78)
     M = 100
     dk = 0.4
@@ -309,8 +312,8 @@ def run_suite1_theorem1():
     print(f"    phi_c = {phi_c:.6f}, lambda = {lam:.5f}, a = {a_exp:.5f}, b = {b_exp:.5f}, gamma_1 = {gam1:.5f}, C_sep = {C_sep:.4f}")
     assert abs(ev_max - 1.0) < 0.002 and abs(lam - 0.735) < 0.005 and abs(gam1 - 2.465) < 0.01
 
-    # Exact published Luo & Janssen (JCP 153, 214507 (2020), Table I) finite-N GMCT exponents
-    print("\n  Exact finite-order GMCT Angell fragility using Luo & Janssen (2020) Table I exponents (c_N=A_N=1 baseline):")
+    # Published Luo & Janssen (JCP 153, 214507 (2020), Table I) finite-N GMCT exponents
+    print("\n  Finite-order GMCT Angell fragility using Luo & Janssen (2020) Table I exponents (c_N=A_N=1 baseline):")
     print(f"    {'Closure (Luo & Janssen 2020)':30s} | {'phi_c':>8s} {'gamma':>6s} | {'Delta=3':>7s} | {'Delta=4':>7s} | {'Delta=16':>11s}")
     gmct_cases = [
         ("MF-2[1^2] (standard MCT)", 0.515914, gam1),
@@ -327,7 +330,7 @@ def run_suite1_theorem1():
         print(f"    {label:30s} | {pc_lit:8.6f} {gN:6.2f} | {m3:7.2f} | {m4:7.2f} | {m16:11.3e}")
         assert m16 > 1.0e5
     m16_csep = (gam1 / np.log(10.0)) * (1.0 + 10.0 ** (16.0 / gam1) / C_sep)
-    print(f"    MF-2[1^2] with exact PY C_sep={C_sep:.4f} at Delta=16: m = {m16_csep:.3e}")
+    print(f"    MF-2[1^2] with computed PY C_sep={C_sep:.4f} at Delta=16: m = {m16_csep:.3e}")
     assert m16_csep > 2.0e6
     print("  [PASS] Suite 1 assertions passed.\n")
 
@@ -621,14 +624,14 @@ def direct_ecnle_mc(res, r_lo_per_sp=None):
 
 
 # =============================================================================
-# Suite 3: Theorem 3 — Gram-Schmidt Triplet Theory, Exact-Sum-Rule FMT & HS m^(2+3)
+# Suite 3: Result 3 — Uncontrolled 3-Wavevector Projection Diagnostic, FMT & HS m^(2+3)
 # =============================================================================
 
 def run_suite3_triplet_fmt():
     print("=" * 78)
-    print("SUITE 3: Theorem 3 — Gram-Schmidt Triplet c3, Exact-Sum-Rule FMT & HS Fragility")
+    print("SUITE 3: Result 3 — 3-Wavevector Projection Audit, Exact-Sum-Rule FMT & HS Fragility")
     print("=" * 78)
-    # 3A: Exact Gram-Schmidt cancellation over 1000 random triples
+    # 3A: Algebraic cancellation of [S(q)-1][S(p)-1] inside the 3-wavevector truncation (k' in {k, q, p})
     rng = np.random.default_rng(2026)
     Sq = rng.uniform(0.2, 4.0, 1000)
     Sp = rng.uniform(0.2, 4.0, 1000)
@@ -637,8 +640,140 @@ def run_suite3_triplet_fmt():
     S3 = Sk * Sq * Sp * (1.0 + rho2_c3)
     residual = (S3 - Sq - Sp + 1.0) - ((Sk - 1.0) / Sk) * S3 - (Sq - 1.0) * (Sp - 1.0)
     max_alg_err = float(np.max(np.abs(residual - Sq * Sp * rho2_c3)))
-    print(f"  3A. Exact Gram-Schmidt cancellation max error (1000 random triples): {max_alg_err:.3e}")
+    print(f"  3A. 3-wavevector truncation algebraic cancellation max error (1000 triples): {max_alg_err:.3e}")
     assert max_alg_err < 1e-13
+
+    # 3A2: Explicit audit of omitted O(1) off-diagonal pair-mode overlaps & low-density g(r) mismatch
+    # (1) Exact overlap identity <A(k')|B(q,p)> = S^(4)(k',-q,-p) - S^(3)(k',-p) - S^(3)(k',-q) + S(k')
+    #     and exact pair-mode Gram matrix G_{k',k} = (N S(k) - S(k)^2) delta_{k',k} + (S^(3)(k',-k) - S(k')S(k))(1 - delta_{k',k})
+    rng_ov = np.random.default_rng(42)
+    N_ov = 20; L_ov = 5.0; pos_ov = rng_ov.uniform(0.0, L_ov, (N_ov, 3))
+    ku = 2.0 * np.pi / L_ov
+    qv_ov = ku * np.array([1.0, 0.0, 0.0]); pv_ov = ku * np.array([0.0, 1.0, 0.0]); kv_ov = qv_ov + pv_ov
+    def _rk(kv): return np.sum(np.exp(1j * (pos_ov @ kv)))
+    max_ov_err = 0.0
+    max_gram_err = 0.0
+    Sk_ov = float(abs(_rk(kv_ov)) ** 2 / N_ov)
+    for kv_p in [ku * np.array([1.0, 1.0, 1.0]), kv_ov, qv_ov, pv_ov]:
+        Skp_ov = float(abs(_rk(kv_p)) ** 2 / N_ov)
+        lv = []; gv = []
+        for i in range(N_ov):
+            A_kp = np.exp(-1j * np.dot(kv_p, pos_ov[i])) * _rk(kv_p)
+            A_k  = np.exp(-1j * np.dot(kv_ov, pos_ov[i])) * _rk(kv_ov)
+            B_qp = np.exp(-1j * np.dot(kv_ov, pos_ov[i])) * (_rk(qv_ov) - np.exp(1j * np.dot(qv_ov, pos_ov[i]))) * (_rk(pv_ov) - np.exp(1j * np.dot(pv_ov, pos_ov[i])))
+            lv.append(A_kp * np.conj(B_qp))
+            gv.append((A_kp - Skp_ov) * np.conj(A_k - Sk_ov))
+        lhs_ov = np.mean(lv)
+        rhs_ov = (_rk(kv_ov - kv_p) * _rk(kv_p) * _rk(-qv_ov) * _rk(-pv_ov)
+                  - _rk(pv_ov - kv_p) * _rk(kv_p) * _rk(-pv_ov)
+                  - _rk(qv_ov - kv_p) * _rk(kv_p) * _rk(-qv_ov)
+                  + _rk(-kv_p) * _rk(kv_p)) / N_ov
+        max_ov_err = max(max_ov_err, float(abs(lhs_ov - rhs_ov)))
+        lhs_g = np.mean(gv)
+        rhs_g = (N_ov * Sk_ov - Sk_ov ** 2) if np.allclose(kv_p, kv_ov) else (_rk(kv_ov - kv_p) * _rk(kv_p) * _rk(-kv_ov) / N_ov - Skp_ov * Sk_ov)
+        max_gram_err = max(max_gram_err, float(abs(lhs_g - rhs_g)))
+    assert max_ov_err < 1e-13 and max_gram_err < 1e-13
+
+    # (2) Low-density diagonal-in-k force projection P_2^diag F_1 = g(r) f(r) & IPL M_s^(2)(0)/M_s^exact(0) = 2^{-(2-1/n)}
+    r_ld = np.linspace(1e-4, 6.0, 4000)
+    u_gc = 3.0 * np.exp(-r_ld ** 2); du_gc = -6.0 * r_ld * np.exp(-r_ld ** 2)
+    g_gc = np.exp(-u_gc); h_gc = g_gc - 1.0; h2_gc = h_gc ** 2
+    k_ld = np.linspace(0.01, 40.0, 2000)
+    hk_ld = np.array([4.0 * np.pi * np.trapezoid(r_ld ** 2 * h_gc * np.sin(kv * r_ld) / (kv * r_ld), r_ld) for kv in k_ld])
+    r_pr = 0.7; f_ex_pr = -6.0 * r_pr * np.exp(-r_pr ** 2); g_pr = float(np.exp(-3.0 * np.exp(-r_pr ** 2)))
+    j1_pr = (np.sin(k_ld * r_pr) - k_ld * r_pr * np.cos(k_ld * r_pr)) / (k_ld * r_pr) ** 2
+    f_dg_pr = float((1.0 / (2.0 * np.pi ** 2)) * np.trapezoid(k_ld ** 3 * hk_ld * j1_pr, k_ld))
+    assert abs(f_dg_pr - g_pr * f_ex_pr) / abs(g_pr * f_ex_pr) < 1e-4
+
+    rr_n = np.linspace(0.4, 3.0, 12000)
+    uu_12 = np.minimum((1.0 / rr_n) ** 12, 200.0)
+    du_12 = np.where((1.0 / rr_n) ** 12 < 200.0, -12.0 * (1.0 / rr_n) ** 13, 0.0)
+    gg_12 = np.exp(-uu_12)
+    ratio_m12_num = float(np.trapezoid(rr_n ** 2 * (gg_12 ** 2) * du_12 ** 2, rr_n) / np.trapezoid(rr_n ** 2 * gg_12 * du_12 ** 2, rr_n))
+    ratio_m12_ana = 2.0 ** (-(2.0 - 1.0 / 12.0))
+    assert abs(ratio_m12_num - ratio_m12_ana) < 1e-3
+    # Hard-sphere limit (n -> inf): <P_2^diag F_1 | A> / <F_1 | A> -> 1/2
+    rr_hs = np.linspace(0.5, 2.5, 16000)
+    hs_half_vals = []
+    for n_h in [24, 96]:
+        uu_h = np.minimum((1.0 / rr_hs) ** n_h, 200.0)
+        du_h = np.where((1.0 / rr_hs) ** n_h < 200.0, -n_h * (1.0 / rr_hs) ** (n_h + 1), 0.0)
+        gg_h = np.exp(-uu_h)
+        j1_h = (np.sin(7.0 * rr_hs) - 7.0 * rr_hs * np.cos(7.0 * rr_hs)) / (7.0 * rr_hs) ** 2
+        hs_half_vals.append(float(np.trapezoid(rr_hs ** 2 * (gg_h ** 2) * (-du_h) * j1_h, rr_hs) / np.trapezoid(rr_hs ** 2 * gg_h * (-du_h) * j1_h, rr_hs)))
+    assert abs(hs_half_vals[-1] - 0.5) < 0.04
+
+    # (3) O(rho^2) B_dist residual vs V_kept for Gaussian core (equilateral q=p=k=3.0)
+    k_c3 = np.linspace(0.0, 25.0, 1251)
+    def _ft_rad(fr):
+        out = np.empty_like(k_c3)
+        out[0] = 4.0 * np.pi * np.trapezoid(r_ld ** 2 * fr, r_ld)
+        for ii in range(1, len(k_c3)):
+            kr = k_c3[ii] * r_ld
+            out[ii] = 4.0 * np.pi * np.trapezoid(r_ld ** 2 * fr * np.sin(kr) / kr, r_ld)
+        return out
+    hk_c3, h2k_c3 = _ft_rad(h_gc), _ft_rad(h2_gc)
+    Q0 = 3.0
+    qv0 = np.array([Q0 * np.sqrt(3.0) / 2.0, 0.0, 0.5 * Q0])
+    pv0 = np.array([-Q0 * np.sqrt(3.0) / 2.0, 0.0, 0.5 * Q0])
+    s1 = np.linspace(-10.0, 10.0, 51); ds1 = s1[1] - s1[0]
+    SX, SY, SZ = np.meshgrid(s1, s1, s1, indexing='ij')
+    sm = np.sqrt(SX ** 2 + SY ** 2 + SZ ** 2)
+    qms = np.sqrt((qv0[0] - SX) ** 2 + (qv0[1] - SY) ** 2 + (qv0[2] - SZ) ** 2)
+    pps = np.sqrt((pv0[0] + SX) ** 2 + (pv0[1] + SY) ** 2 + (pv0[2] + SZ) ** 2)
+    hs_v = np.interp(sm, k_c3, hk_c3, right=0.0)
+    hq_v = np.interp(qms, k_c3, hk_c3, right=0.0)
+    hp_v = np.interp(pps, k_c3, hk_c3, right=0.0)
+    h2q_v = np.interp(qms, k_c3, h2k_c3, right=0.0)
+    c3_ring_gc = float(np.sum(hs_v * hq_v * hp_v) * ds1 ** 3 / (2.0 * np.pi) ** 3)
+    V_kept_gc = Q0 * c3_ring_gc
+    hQ = float(np.interp(Q0, k_c3, hk_c3)); h2Q = float(np.interp(Q0, k_c3, h2k_c3))
+    p1_z = -0.5 * qv0[2] * h2Q * hQ
+    p2_z = -0.5 * Q0 * h2Q * hQ
+    p3_z = -0.5 * float(np.sum((qv0[2] - SZ) * h2q_v * hs_v * hp_v) * ds1 ** 3 / (2.0 * np.pi) ** 3)
+    res_dist_gc = 2.0 * (p1_z + p2_z + p3_z)
+    ratio_gc_off = abs(V_kept_gc - res_dist_gc) / abs(V_kept_gc)
+    assert ratio_gc_off > 0.5
+
+    # (4) 2-particle coincidence piece Delta_off^(IIa) vs V_kept for PY hard spheres at phi=0.05 & 0.50
+    # Evaluate exact UV-converged value via Parseval's real-space identity (c_PY(r)=0 for r>1, h_PY(r)=-1 for r<1,
+    # Dirichlet midpoint [h(1-) + h(1+)]/2 at the r=1 jump), cross-checked against direct 2D Fourier quadrature.
+    rr_rs = np.linspace(1e-6, 1.0, 20000)
+    kp_ov = np.concatenate([np.linspace(0.05, 60.0, 400), np.linspace(60.0, 200.0, 200)[1:]])
+    dkp_ov = np.gradient(kp_ov); mun_ov, muw_ov = np.polynomial.legendre.leggauss(48)
+    KP_ov, MU_ov = np.meshgrid(kp_ov, mun_ov, indexing='ij')
+    DKP_ov, WMU_ov = np.meshgrid(dkp_ov, muw_ov, indexing='ij')
+    hs_ov_ratios = {}
+    for phi_ov in [0.05, 0.50]:
+        rho_ov = 6.0 * phi_ov / np.pi
+        denom_ov = (1.0 - phi_ov) ** 4
+        l1_ov = (1.0 + 2.0 * phi_ov) ** 2 / denom_ov
+        l2_ov = -(1.0 + 0.5 * phi_ov) ** 2 / denom_ov
+        c_1m = -l1_ov - 6.0 * phi_ov * l2_ov - 0.5 * phi_ov * l1_ov
+        g_1p = (1.0 + 0.5 * phi_ov) / (1.0 - phi_ov) ** 2
+        dcdr_in = -6.0 * phi_ov * l2_ov - 1.5 * phi_ov * l1_ov * rr_rs ** 2
+        h_avg_1 = 0.5 * (-1.0 + (g_1p - 1.0))
+        ckp_ov = py_c2(KP_ov, phi_ov)
+        hs_ov_ratios[phi_ov] = {}
+        for kv_t in [3.0, 7.0, 10.0, 13.0]:
+            j1_in = (np.sin(kv_t * rr_rs) - kv_t * rr_rs * np.cos(kv_t * rr_rs)) / (kv_t * rr_rs) ** 2
+            j1_1 = (np.sin(kv_t) - kv_t * np.cos(kv_t)) / kv_t ** 2
+            I_iia = float(-4.0 * np.pi * rho_ov * (np.trapezoid(rr_rs ** 2 * j1_in * dcdr_in * (-1.0), rr_rs) + j1_1 * (-c_1m) * h_avg_1))
+            km_ov = np.sqrt(np.maximum(kv_t ** 2 + KP_ov ** 2 - 2.0 * kv_t * KP_ov * MU_ov, 1e-12))
+            _, skm_ov = py_ck_sk(km_ov, phi_ov)
+            I_iia_ft = float((1.0 / (4.0 * np.pi ** 2)) * np.sum(KP_ov ** 3 * MU_ov * ckp_ov * (skm_ov - 1.0) * DKP_ov * WMU_ov))
+            assert abs(I_iia_ft - I_iia) / abs(I_iia) < 0.10
+            c3_t = float(c3_fmt(kv_t, kv_t, -0.5, phi_ov, wb2=False, tensorial=False))
+            _, sk_t = py_ck_sk(kv_t, phi_ov)
+            Vk_t = kv_t * (sk_t ** 2) * (rho_ov ** 2) * c3_t
+            hs_ov_ratios[phi_ov][kv_t] = (Vk_t, I_iia, abs(I_iia / Vk_t))
+    assert hs_ov_ratios[0.05][7.0][2] > 50.0 and hs_ov_ratios[0.50][7.0][2] > 0.5
+    print(f"  3A2. Uncontrolled projection / O(1) off-diagonal overlap diagnostic:")
+    print(f"      Exact <A(k')|B(q,p)> = S^(4)-S^(3)-S^(3)+S max err = {max_ov_err:.3e}; Gram matrix G_{{k',k}} max err = {max_gram_err:.3e}")
+    print(f"      Low-density P_2^diag F_1 = g(r)f(r) check (Gaussian core r=0.7): g*f={g_pr*f_ex_pr:.6f}, Fourier={f_dg_pr:.6f}")
+    print(f"      Low-density IPL n=12 M_s^(2),diag(0)/M_s^exact(0): num={ratio_m12_num:.6f}, exact 2^-(2-1/12)={ratio_m12_ana:.6f} (n->inf: 0.25); <P_2^diag F_1|A>/<F_1|A> at k=7: n=24 -> {hs_half_vals[0]:.3f}, n=96 -> {hs_half_vals[1]:.3f} (HS limit: 0.500)")
+    print(f"      Low-density O(rho^2) B_dist (Gaussian core, q=p=k=3): V_kept={V_kept_gc:+.4f}, exact_res={res_dist_gc:+.4f}, |Delta_off/V_kept|={ratio_gc_off:.3f}")
+    print(f"      PY HS exact Parseval |Delta_off^(IIa)/V_kept| at q=p=k=(3,7,10,13): phi=0.05 -> ({hs_ov_ratios[0.05][3.0][2]:.2f}, {hs_ov_ratios[0.05][7.0][2]:.2f}, {hs_ov_ratios[0.05][10.0][2]:.2f}, {hs_ov_ratios[0.05][13.0][2]:.2f}); phi=0.50 -> ({hs_ov_ratios[0.50][3.0][2]:.2f}, {hs_ov_ratios[0.50][7.0][2]:.3f}, {hs_ov_ratios[0.50][10.0][2]:.2f}, {hs_ov_ratios[0.50][13.0][2]:.2f})")
 
     # 3B: Exact multi-component 50:50 species-splitting invariance
     M = 512; dr = 0.025; r = np.arange(1, M + 1) * dr
@@ -716,7 +851,7 @@ def run_suite3_triplet_fmt():
         fn = (lambda p, cc=c0, uf=use_f3: (f3_wb(p) ** 2 if uf else 1.0) * cc * p ** 2 / (1.0 - p) ** 4)
         p_uv = brentq(lambda p: fn(p) - 3.0, 0.35, 0.65)
         phi_uv[nm] = p_uv
-        print(f"      {nm:10s}: phi_UV(C3=3) = {p_uv:.4f} | C3(0.50)={fn(0.50):.3f}, C3(0.58)={fn(0.58):.3f}")
+        print(f"      {nm:10s}: phi_UV(C3=3) = {p_uv:.4f} | c0={c0:.3f}, C3(0.50)={fn(0.50):.3f}, C3(0.58)={fn(0.58):.3f}")
     assert abs(phi_uv['RF'] - 0.5404) < 0.002 and abs(phi_uv['WBII'] - 0.5824) < 0.002
 
     # 3E: UV-converged barriers at phi=0.48, 0.50 (below phi_UV for ALL closures) AND UV-converged HS pair+triplet fragility at Delta=16!
@@ -785,7 +920,7 @@ def run_suite3_triplet_fmt():
         return dict(FB=FB, Fel=Fel, lt=lt, rL=rL, rB=rB, S0=S0, Z=Z)
 
     closures = ['pair_PY', 'prev_ansatz', 'RF', 'Tarazona', 'pair_WBII', 'WBII', 'WBIIt']
-    print("\n  3E. UV-Converged Hard-Sphere Barriers at phi = 0.50 (strictly below phi_UV for all FMT closures):")
+    print("\n  3E. UV-Converged Hard-Sphere Barriers at phi = 0.50 (under uncontrolled 3-wavevector/disconnected-norm/Gaussian closure):")
     print(f"      {'Closure':12s} | {'FB':>7s} | {'Fel':>7s} | {'log10_tau':>9s} | {'rL':>7s} {'rB':>6s}")
     b50 = {}
     for cl in closures:
@@ -795,7 +930,7 @@ def run_suite3_triplet_fmt():
     assert b50['RF']['FB'] > b50['prev_ansatz']['FB'] > b50['pair_PY']['FB']
     assert b50['WBII']['FB'] > b50['pair_WBII']['FB']
 
-    print("\n  3F. UV-Converged Hard-Sphere Pair-Only vs Pair+Triplet Fragility at Delta = 16 (r_cage=1.3, a_c=1):")
+    print("\n  3F. UV-Converged Hard-Sphere Pair-Only vs Pair+Triplet Fragility at Delta = 16 (uncontrolled triplet closure; r_cage=1.3, a_c=1):")
     print(f"      {'Closure':12s} | {'phi_g':>8s} | {'rL':>7s} | {'FB_g':>6s} {'Fel_g':>6s} | {'m_S0':>7s} | {'m_P(HS)':>8s}")
     brackets = [
         ('pair_PY',     0.618, 0.625),
@@ -867,10 +1002,10 @@ def run_suite4_ipl_ry(hs_mP_16):
         return (prev_v[1], prev_a, prev_v[2], prev_v[3]) if prev_v is not None else (vir_diff(alpha_init, gamma_init)[1], alpha_init, np.nan, np.nan)
 
     mV_4, mP_4, mV_16, mP_16 = {}, {}, {}, {}
-    print(f"  {'n':>4s} | {'Delta':>5s} | {'Gamma_g':>7s} {'S0_g':>8s} {'zeta':>5s} {'ratio_id':>8s} | {'m_V':>6s} | {'m_P':>6s}")
-    for n, G_lo, G_hi in [(8, 2.2, 3.6), (12, 1.4, 2.35), (18, 1.1, 1.75), (36, 0.95, 1.38)]:
-        gam = None; alpha = 0.5; pts = []
-        for Gw in np.linspace(0.7, G_lo, 5)[:-1]:
+    print(f"  {'n':>4s} | {'Delta':>5s} | {'Gamma_g':>7s} {'S0_g':>8s} {'zeta':>5s} {'ratio_id':>8s} | {'m_Gamma':>7s} {'m_V':>6s} | {'m_P':>6s}")
+    for n, G_lo, G_hi, a0 in [(6, 5.2, 8.6, 0.8), (8, 2.2, 4.3, 0.5), (12, 1.4, 2.35, 0.5), (18, 1.1, 1.75, 0.5), (36, 0.95, 1.38, 0.5)]:
+        gam = None; alpha = a0; pts = []
+        for Gw in np.linspace(0.7, G_lo, 6 if n <= 8 else 5)[:-1]:
             gam = solve_oz_1c(r, (Gw ** (n / 3.0)) * (1.0 / r) ** n, rho=1.0, closure='RY', alpha_ry=alpha, gamma_init=gam, tol=1e-6, max_iter=400)['gamma']
         for G in np.linspace(G_lo, G_hi, 18):
             res, alpha, Z0, zeta = solve_ipl_ry(n, G, alpha_init=alpha, gamma_init=gam)
@@ -890,6 +1025,7 @@ def run_suite4_ipl_ry(hs_mP_16):
                 frac = (target - ls[idx]) / (ls[idx + 1] - ls[idx])
                 invTg = invT[idx] + frac * (invT[idx + 1] - invT[idx])
                 mV = (ls[idx + 1] - ls[idx]) / (invT[idx + 1] - invT[idx]) * invTg
+                mG = (n / 3.0) * mV
                 Gg = (1.0 / invTg) ** (-3.0 / n)
                 zeta_g = pts[idx][4] + frac * (pts[idx + 1][4] - pts[idx][4])
                 Z_g = pts[idx][3] + frac * (pts[idx + 1][3] - pts[idx][3])
@@ -898,16 +1034,20 @@ def run_suite4_ipl_ry(hs_mP_16):
                 ratio_2 = (1.0 + n / 3.0) * Z_g * S0_g
                 assert abs(ratio_1 - ratio_2) / ratio_1 < 0.03
                 mP = mV * ratio_1
-                print(f"  {n:4d} | {target:5.0f} | {Gg:7.3f} {S0_g:8.5f} {zeta_g:5.2f} {ratio_1:8.3f} | {mV:6.2f} | {mP:6.2f}")
+                print(f"  {n:4d} | {target:5.0f} | {Gg:7.3f} {S0_g:8.5f} {zeta_g:5.2f} {ratio_1:8.3f} | {mG:7.2f} {mV:6.2f} | {mP:6.2f}")
                 if target == 4.0:
                     mV_4[n], mP_4[n] = mV, mP
                 else:
                     mV_16[n], mP_16[n] = mV, mP
-    print(f"   inf |    16 | (PY-HS exact compressibility EOS limit)         |   0.00 | {hs_mP_16:6.2f}")
-    assert mV_16[12] > mV_16[18] > mV_16[36] > 0.0
-    assert mP_16[12] < mP_16[18] < mP_16[36] < hs_mP_16
-    assert mV_4[8] > mV_4[12] > mV_4[18] > mV_4[36]
-    print("  [PASS] Suite 4 assertions passed (pair-only; opposite m_V vs m_P trends verified!).\n")
+    print(f"   inf |    16 | (PY-HS exact compressibility EOS limit)         |     ---   0.00 | {hs_mP_16:6.2f}")
+    assert mV_16[6] > mV_16[8] > mV_16[12] > mV_16[18] > mV_16[36] > 0.0
+    assert mP_16[6] > mP_16[8] > mP_16[12] and mP_16[12] < mP_16[18] < mP_16[36] < hs_mP_16
+    assert mV_4[6] > mV_4[8] > mV_4[12] > mV_4[18] > mV_4[36]
+    print("  Note: Pair-only RY-ECNLE predicts monotonically decreasing m_V(n) across n=6..18,")
+    print("        DISAGREEING with purely repulsive IPL MD (De Michele, Sciortino & Coniglio 2004,")
+    print("        arXiv:cond-mat/0405282), which found n-independent m_V (m_V ~ 130) for n=6,8,12,18.")
+    print("        (Sengupta et al. 2011 simulated attractive modified-LJ (q,p) mixtures, not IPL fluids.)")
+    print("  [PASS] Suite 4 assertions passed (Casalini-Roland identity verified; IPL MD disagreement documented).\n")
 
 
 # =============================================================================
@@ -3039,12 +3179,30 @@ def run_suite6_md_validation():
             print(f"      T={T:.3f} | teq/t={teq[it]/tau[it]:4.1f} tau={tau[it]:5.2f} [H1={t1[it]:5.2f},H2={t2[it]:5.2f}] Smax3D={smax[it]:4.2f} | corr={corr:+.3f} | M2={M2:5.1f} M3={M3:5.1f} | FB2=0 FB23={fb:4.2f} Fel={fel:5.3f} ({100*fel/fb:3.1f}%)")
             assert corr > 0.90
         assert all(fbs_10[j + 1] > fbs_10[j] for j in range(len(fbs_10) - 1)), f"Expected monotonic FB23 in {name}: {fbs_10}"
+        if name == 'SW_18.75':
+            it = len(Ts) - 1
+            Sk = np.maximum(S1d[it], 0.02); rck = 1.0 - 1.0 / Sk; Sq = np.interp(qm, k1, Sk)
+            SQ, SP, _ = np.meshgrid(Sq, Sq, mum, indexing='ij')
+            A3 = (K2 + Q ** 2 / SQ + P ** 2 / SP) / 6.0; A2 = k1 ** 2 * (1.0 + 1.0 / Sk) / 6.0
+            W2 = (1.0 / (2.0 * np.pi ** 2 * rho)) * k1 ** 2 * (rck ** 2 * Sk) / (1.0 + 1.0 / Sk)
+            q_fbs = []
+            for qcut in [8.5, 9.25, 10.0]:
+                mc_c = (Q <= qcut) & (P <= qcut) & val[it]
+                W3_c = np.where(mc_c, (1.0 / (16.0 * np.pi ** 4 * rho ** 2)) * (Q ** 2 * P ** 2) * K2 * SQ * SP * (c3A[it] * c3B[it]) / (6.0 * A3) * (dq * dq * dmu), 0.0)
+                def dF_c(x): return -3.0 / x + 2.0 * x * np.trapezoid(W2 * A2 * np.exp(-A2 * x ** 2), k1) + 2.0 * x * float(np.sum(W3_c * A3 * np.exp(-A3 * x ** 2)))
+                def F_c(x): return -3.0 * np.log(x) - np.trapezoid(W2 * np.exp(-A2 * x ** 2), k1) - float(np.sum(W3_c * np.exp(-A3 * x ** 2)))
+                rs_c = np.geomspace(0.01, 1.0, 220)
+                ic = np.where(np.diff(np.sign([dF_c(x) for x in rs_c])) != 0)[0]
+                rL_c = brentq(dF_c, rs_c[ic[0]], rs_c[ic[0] + 1]); rB_c = brentq(dF_c, rs_c[ic[1]], rs_c[ic[1] + 1])
+                q_fbs.append(F_c(rB_c) - F_c(rL_c))
+            print(f"      SW_18.75 T=0.033 q_max cutoff sensitivity (8.5, 9.25, 10.0): FB23 = ({q_fbs[0]:.2f}, {q_fbs[1]:.2f}, {q_fbs[2]:.2f})")
+            assert q_fbs[0] < q_fbs[1] < q_fbs[2]
     print("  [PASS] Suite 6 assertions passed.\n")
 
 
 def main():
     t0 = time.time()
-    run_suite1_theorem1()
+    run_suite1_mct_gmct()
     bounds = run_suite2_s0_bound()
     run_suite3_triplet_fmt()
     run_suite4_ipl_ry(hs_mP_16=bounds[(1.3, 1.0, 16.0)][1])

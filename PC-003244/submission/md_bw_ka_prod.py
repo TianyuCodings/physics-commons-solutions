@@ -10,8 +10,9 @@ Every state point verifies:
   - Zero missing (NaN) relaxation times, strict monotonicity on cooling
   - Residual Fs(t_end) ~ 0, diffusive MSD >> 1, zero PE drift, amorphous Smax3D < 4.5
 Saves all static spectra S_ab(k), g_ab(r), and dynamical/equilibration diagnostics to
-/workspace/work/PC-003244/md_bw_ka_data.npz.
+md_bw_ka_data.npz (or the output path passed as the first CLI argument).
 """
+import sys
 import time
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
@@ -567,5 +568,6 @@ if __name__ == '__main__':
         save_dict[f'{name}_S'] = np.array(arr_S)
         save_dict[f'{name}_g'] = np.array(arr_g)
 
-    np.savez_compressed('/workspace/work/PC-003244/md_bw_ka_data.npz', **save_dict)
-    print("\nSaved /workspace/work/PC-003244/md_bw_ka_data.npz successfully!")
+    out_path = sys.argv[1] if len(sys.argv) > 1 else 'md_bw_ka_data.npz'
+    np.savez_compressed(out_path, **save_dict)
+    print(f"\nSaved {out_path} successfully!")

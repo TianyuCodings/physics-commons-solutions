@@ -4,11 +4,14 @@ Offline verification script for Physics Commons problem PC-003265 (PC-3265):
 "Sign, magnitude, and external drivers of the forced Interdecadal Pacific Oscillation response"
 
 Dependencies: Python 3 standard library, numpy, scipy ONLY (zero network calls, runs in <10s).
+Companion script `build_ipo_data.py` reconstructs all EOF spatial patterns (observed and per-model)
+and every per-member series / trend array embedded in `DATA_B64` directly from the public Zenodo,
+NOAA PSL, Columbia IRI/LDEO, and ESGF ORNL/Globus NetCDF source archives (`--verify-against verify.py`).
 Reproduces every statistic, random-effects meta-analysis, algebraic detrending-leakage closure,
-empirical 481-member exceedance CDF, 9-model (224-member) + 4-model (33-member hist-stratO3)
+empirical 481-member exceedance CDF, 9-model (222-member) + 4-model (33-member hist-stratO3)
 CMIP6 DAMIP single-forcing Butterworth-filtered attribution & additivity test, 9-model ETIN-MIP
 & 6-run Dong et al. (2026) CESM1-SOM causal Southern Ocean teleconnection sensitivities,
-Bretherton/Quenouille Neff autocorrelation audit, exact bivariate internal SO-IPO decomposition,
+Bretherton/Quenouille Neff autocorrelation audit, bivariate internal SO-IPO decomposition,
 and 100,000-draw Monte Carlo baseline vs. labeled conditional Southern Ocean what-if scenarios.
 """
 import base64

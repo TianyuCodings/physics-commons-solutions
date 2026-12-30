@@ -1,5 +1,5 @@
 =========================================================================
-PC-000055 VERIFICATION SUITE (REVISED)
+PC-000055 VERIFICATION SUITE (REVISION ROUND 2)
 =========================================================================
 [0] Swift J1727.8-1613 published inputs (Zhao et al. 2024, arXiv:2401.08970):
     P_bar = 4.28 +/- 0.20 %, sigma_I = 12.30 %, a_I = 17.3948 %
@@ -23,13 +23,14 @@ PC-000055 VERIFICATION SUITE (REVISED)
           i=60d: p_GR=12.88%, alpha_rel=+2.79d | s_I=+0.1219, kap=+1.5583, alpha'=+0.1113 rad
           i=74d: p_GR=16.01%, alpha_rel=+1.12d | s_I=+1.4687, kap=+0.3462, alpha'=+0.1527 rad
 
-[2] Theorems 1, 4a (Master Phasor), and 4b (Phase-Dependent Reflection) verification (100 random 3D trials):
+[2] Theorems 1, 4a (Master Phasor), and 4b (Phase-Dependent Reflection) verification:
     Max relative error vs 3D spherical Stokes quadrature (A_pol):    7.887e-10 (PASS)
     Max relative error vs 3D spherical Stokes quadrature (A_PD, PA): 8.223e-10 (PASS)
     Max relative saturation error of B_GR bound:                     3.378e-16 (PASS)
     Theorem 4b reverse-triangle bound & exact cancellation error:    0.000e+00 (PASS)
+    Theorem 4a 100k-trial margins (free / sin / 1-y_m):              +6.21e-11 / +3.59e-10 / +6.83e-11 (PASS)
 
-[3] Explicit verification of Reviewer Point 1 counterexamples & corrected Theorem 1 bounds:
+[3] Explicit verification of Round-1 Reviewer Point 1 counterexamples & corrected Theorem 1 bounds:
     (a) Counterexample 1a (s_I=kap=1.5, alpha'=1, i=48d, 2chi=45d, x=0.124):
         c=0.0000, c_alpha=1.3333, d=2.4143, B=0.9428 > 0, B_GR=0.875378
         A_pol/(Pbar*a_I) = 0.939757 (< 1! Exact x>=0 min = 0.939757 at x_+ = 0.123946)
@@ -79,37 +80,38 @@ PC-000055 VERIFICATION SUITE (REVISED)
     chandra_exact      | 74 |  +4.881 | +2.882 | +0.000 |   0.34 |    2.61 |   0.512 |     1.0 |    0.53s 
 
     Case B: Stationary polarized flux budget q_s_max = (1-f_p)*p_s_max/P_bar at i = 48 deg (x >= 1 - q_s_max):
-    Model              | q_s_max | x_opt |  APD5% | APA5deg |  Apol5% |    chi2 | 2dof sig
-    ing15_I_raw        |    0.00 |  1.00 |  10.90 |  117.76 |  20.696 | 8150.65 |   >38.0s
-    ing15_I_raw        |    0.50 |  0.50 |   5.10 |   58.88 |  10.169 | 1891.17 |   >38.0s
-    ing15_I_raw        |    0.75 |  0.25 |   2.20 |   29.44 |   4.919 |  407.37 |   20.02s
-    ing15_I_raw        |    0.90 |  0.10 |   0.46 |   11.78 |   1.819 |   43.79 |    6.29s
-    ing15_I_raw        |    1.00 |  0.02 |   0.42 |    2.77 |   0.582 |    1.98 |    0.90s
-    ing15_muI_newt     |    0.00 |  1.00 |   1.16 |   12.50 |   2.196 |   70.96 |    8.14s
-    ing15_muI_newt     |    0.50 |  0.50 |   0.93 |    6.25 |   1.315 |   22.37 |    4.35s
-    ing15_muI_newt     |    0.75 |  0.25 |   0.81 |    3.12 |   0.936 |   10.51 |    2.79s
-    ing15_muI_newt     |    0.90 |  0.10 |   0.74 |    1.25 |   0.766 |    7.36 |    2.24s
-    ing15_muI_newt     |    1.00 |  0.00 |   0.70 |    0.00 |   0.696 |    6.16 |    2.00s
-    ing15_ST85_GR      |    0.00 |  1.00 |   9.80 |   76.08 |  15.006 | 4480.88 |   >38.0s
-    ing15_ST85_GR      |    0.50 |  0.50 |   5.25 |   38.04 |   7.735 | 1161.08 |   33.96s
-    ing15_ST85_GR      |    0.75 |  0.25 |   2.97 |   19.02 |   4.112 |  313.30 |   17.52s
-    ing15_ST85_GR      |    0.90 |  0.10 |   1.61 |    7.61 |   1.968 |   64.51 |    7.74s
-    ing15_ST85_GR      |    1.00 |  0.00 |   0.70 |    0.00 |   0.696 |    6.16 |    2.00s
-    vpi13_Compton_GR   |    0.00 |  1.00 |   5.16 |   45.77 |   8.565 | 1383.59 |   37.09s
-    vpi13_Compton_GR   |    0.50 |  0.50 |   2.23 |   22.88 |   4.082 |  283.42 |   16.65s
-    vpi13_Compton_GR   |    0.75 |  0.25 |   0.77 |   11.44 |   1.874 |   47.43 |    6.57s
-    vpi13_Compton_GR   |    0.90 |  0.10 |   0.11 |    4.58 |   0.693 |    3.94 |    1.48s
-    vpi13_Compton_GR   |    1.00 |  0.05 |   0.35 |    2.68 |   0.529 |    1.23 |    0.61s
-    lambert_newt       |    0.00 |  1.00 |   1.13 |   11.30 |   2.031 |   59.85 |    7.44s
-    lambert_newt       |    0.50 |  0.50 |   0.91 |    5.65 |   1.243 |   19.75 |    4.05s
-    lambert_newt       |    0.75 |  0.25 |   0.80 |    2.82 |   0.909 |    9.93 |    2.70s
-    lambert_newt       |    0.90 |  0.10 |   0.74 |    1.13 |   0.759 |    7.28 |    2.22s
-    lambert_newt       |    1.00 |  0.00 |   0.70 |    0.00 |   0.696 |    6.16 |    2.00s
-    chandra_exact      |    0.00 |  1.00 |   1.19 |    7.34 |   1.617 |   38.23 |    5.85s
-    chandra_exact      |    0.50 |  0.50 |   0.94 |    3.67 |   1.091 |   15.80 |    3.56s
-    chandra_exact      |    0.75 |  0.25 |   0.82 |    1.84 |   0.864 |    9.67 |    2.65s
-    chandra_exact      |    0.90 |  0.10 |   0.75 |    0.73 |   0.754 |    7.44 |    2.25s
-    chandra_exact      |    1.00 |  0.00 |   0.70 |    0.00 |   0.696 |    6.16 |    2.00s
+    (APD5, APA5, chi2, 2dof sig evaluated at x_c2 minimizing chi2; min Apol5% minimized separately over x >= 1 - q_s_max.)
+    Model              | q_s_max |  x_c2 |  APD5% | APA5deg |    chi2 | 2dof sig | min Apol5%
+    ing15_I_raw        |    0.00 | 1.000 |  10.90 |  117.76 | 8150.65 |   >38.0s |    20.696%
+    ing15_I_raw        |    0.50 | 0.500 |   5.10 |   58.88 | 1891.17 |   >38.0s |    10.169%
+    ing15_I_raw        |    0.75 | 0.250 |   2.20 |   29.44 |  407.37 |   20.02s |     4.919%
+    ing15_I_raw        |    0.90 | 0.100 |   0.46 |   11.78 |   43.79 |    6.29s |     1.819%
+    ing15_I_raw        |    1.00 | 0.024 |   0.42 |    2.77 |    1.98 |    0.90s |     0.582%
+    ing15_muI_newt     |    0.00 | 1.000 |   1.16 |   12.50 |   70.96 |    8.14s |     2.196%
+    ing15_muI_newt     |    0.50 | 0.500 |   0.93 |    6.25 |   22.37 |    4.35s |     1.315%
+    ing15_muI_newt     |    0.75 | 0.250 |   0.81 |    3.12 |   10.51 |    2.79s |     0.936%
+    ing15_muI_newt     |    0.90 | 0.100 |   0.74 |    1.25 |    7.36 |    2.24s |     0.766%
+    ing15_muI_newt     |    1.00 | 0.000 |   0.70 |    0.00 |    6.16 |    2.00s |     0.696%
+    ing15_ST85_GR      |    0.00 | 1.000 |   9.80 |   76.08 | 4480.88 |   >38.0s |    15.006%
+    ing15_ST85_GR      |    0.50 | 0.500 |   5.25 |   38.04 | 1161.08 |   33.96s |     7.735%
+    ing15_ST85_GR      |    0.75 | 0.250 |   2.97 |   19.02 |  313.30 |   17.52s |     4.112%
+    ing15_ST85_GR      |    0.90 | 0.100 |   1.61 |    7.61 |   64.51 |    7.74s |     1.968%
+    ing15_ST85_GR      |    1.00 | 0.000 |   0.70 |    0.00 |    6.16 |    2.00s |     0.696%
+    vpi13_Compton_GR   |    0.00 | 1.000 |   5.16 |   45.77 | 1383.59 |   37.09s |     8.565%
+    vpi13_Compton_GR   |    0.50 | 0.500 |   2.23 |   22.88 |  283.42 |   16.65s |     4.082%
+    vpi13_Compton_GR   |    0.75 | 0.250 |   0.77 |   11.44 |   47.43 |    6.57s |     1.874%
+    vpi13_Compton_GR   |    0.90 | 0.100 |   0.11 |    4.58 |    3.94 |    1.48s |     0.693%
+    vpi13_Compton_GR   |    1.00 | 0.059 |   0.35 |    2.68 |    1.23 |    0.61s |     0.529%
+    lambert_newt       |    0.00 | 1.000 |   1.13 |   11.30 |   59.85 |    7.44s |     2.031%
+    lambert_newt       |    0.50 | 0.500 |   0.91 |    5.65 |   19.75 |    4.05s |     1.243%
+    lambert_newt       |    0.75 | 0.250 |   0.80 |    2.82 |    9.93 |    2.70s |     0.909%
+    lambert_newt       |    0.90 | 0.100 |   0.74 |    1.13 |    7.28 |    2.22s |     0.759%
+    lambert_newt       |    1.00 | 0.000 |   0.70 |    0.00 |    6.16 |    2.00s |     0.696%
+    chandra_exact      |    0.00 | 1.000 |   1.19 |    7.34 |   38.23 |    5.85s |     1.617%
+    chandra_exact      |    0.50 | 0.500 |   0.94 |    3.67 |   15.80 |    3.56s |     1.091%
+    chandra_exact      |    0.75 | 0.250 |   0.82 |    1.84 |    9.67 |    2.65s |     0.864%
+    chandra_exact      |    0.90 | 0.100 |   0.75 |    0.73 |    7.44 |    2.25s |     0.754%
+    chandra_exact      |    1.00 | 0.000 |   0.70 |    0.00 |    6.16 |    2.00s |     0.696%
 
     Case C: Completely unconstrained x in (-inf, +inf) and arbitrary chi_bar (Theorem 1 floor B_GR):
     Model              |  i |    B_GR | Apol_min% | Apol5_min%
@@ -286,4 +288,4 @@ PC-000055 VERIFICATION SUITE (REVISED)
     chandra_exact      | 70 |  10.0 |       2.26d |      1.16% |       1.14%
     chandra_exact      | 70 |  15.0 |       3.39d |      1.73% |       1.71%
 
-ALL ASSERTIONS PASSED SUCCESSFULLY in 6.65 s.
+ALL ASSERTIONS PASSED SUCCESSFULLY in 6.25 s.

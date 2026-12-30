@@ -13,9 +13,10 @@ at every state point, enabling:
     correlation between replicas A and B, evaluated in parallel with @njit Fourier transforms!
   - Measured first-shell cage radius r_cage from g(r), plus shell-by-shell & clean-wavevector checks.
 
-Saves all arrays cleanly to /workspace/work/PC-003244/md_sw_data.npz.
+Saves all arrays cleanly to md_sw_data.npz (or the output path passed as the first CLI argument).
 """
 import os
+import sys
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 os.environ.setdefault("OMP_NUM_THREADS", "1")
 import time
@@ -539,5 +540,6 @@ if __name__ == '__main__':
         for k, v in arrs.items():
             save_dict[f'{name}_{k}'] = np.array(v)
 
-    np.savez_compressed('/workspace/work/PC-003244/md_sw_data.npz', **save_dict)
-    print(f"\nSaved /workspace/work/PC-003244/md_sw_data.npz successfully in {time.time()-t0:.1f}s total!")
+    out_path = sys.argv[1] if len(sys.argv) > 1 else 'md_sw_data.npz'
+    np.savez_compressed(out_path, **save_dict)
+    print(f"\nSaved {out_path} successfully in {time.time()-t0:.1f}s total!")

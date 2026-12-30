@@ -1,53 +1,117 @@
-==========================================================================================================
-SECTION 1: COSMOLOGY, 2026 z > 7.5 BENCHMARK CATALOG & COHERENT BARDEEN-THORNE BOUNDS
-==========================================================================================================
-Primordial X=0.753: kappa_es=0.34861 cm^2/g, t_Edd=394.855 Myr (pure H: 450.490 Myr; ZT26 kappa=0.34: 385.106 Myr)
-Planck 2018+BAO ages: z=30: 98.87 Myr | z=21.5: 160.39 Myr | z=20: 177.98 Myr | z=14: 295.49 Myr
-Dun Aonghasa (z=8.129): 623.57 Myr (P18TT: 622.12 Myr, Or=0: 625.93 Myr)
-  Budgets to Dun Aonghasa: z=30: 524.70 Myr | z=21.5: 463.18 Myr | z=20: 445.59 Myr | z=14: 328.08 Myr
+==================================================================================================================
+SECTION 1: COSMOLOGY, COMPLETE 2026 z > 7.5 CATALOG (ZT26 TABLE A.1 + WOLF+26) & COHERENT BARDEEN-THORNE BOUNDS
+==================================================================================================================
+Primordial X=0.753: kappa_es=0.34861 cm^2/g, t_Edd=394.855 Myr (Wolf+26 conv: 450.0 Myr; pure H: 450.490 Myr; ZT26 kappa=0.34: 385.106 Myr)
+Planck 2018+BAO ages (Or=9.2e-5): z=30: 98.87 | z=21.5: 160.39 | z=20: 177.98 | z=14: 295.49 Myr
+Dun Aonghasa (z=8.129): 623.57 Myr (P18TT: 622.12 Myr, Wolf+26 Or=0: 625.93 Myr; t(20,Or=0)=179.48 Myr)
+  Budgets to Dun Aonghasa: z=30: 524.70 | z=21.5: 463.18 | z=20: 445.59 (Or=0: 446.45) | z=14: 328.08 Myr
 J0313-1806 (z=7.6423): 677.05 Myr (Dun Aonghasa is 53.48 Myr earlier than J0313-1806, 70.58 Myr earlier than z=7.5)
 
 Bardeen-Thorne spin-up (a_max=0.998, eps_NT=0.32099, tau_asym=186.66 Myr; Thorne cap eps=0.300 => tau=169.22 Myr):
   a0=0.000 -> 0.998: M_rat=2.202399, dt_spinup=57.62 Myr
   a0=-0.998 -> 0.998: M_rat=2.696533, dt_spinup=61.55 Myr
-  Schwarzschild a=0 (eps=0.05719): tau=23.95 Myr; fixed eps=0.10: tau=43.87 Myr
+  Schwarzschild a=0 (eps=0.05719): tau=23.95 Myr; fixed eps=0.10 (primordial): tau=43.87 Myr
   Deterministic RK2 check (n=60->120 at a=0.9719): dM/M=2.83e-04->6.94e-05 (4.07x), dt/t=6.16e-04->1.51e-04 (4.08x)
 
-                  Object      z  t_obs  logM | tau_max(z30,100) tau_max(z20,100) | M_seed^coh(z30,a0=0) M_seed^coh(z20,a0=0) coh(-1sig,z30)
-    J1504+6252 (VP06 Hb)  8.129  623.6  8.56 |            34.74            29.50 |             1.35e+07             2.06e+07       5.02e+06
-     J1504+6252 (W26 Hb)  8.129  623.6  8.33 |            36.00            30.57 |             7.95e+06             1.21e+07       3.31e+06
-    J1504+6252 (DB20 Hb)  8.129  623.6  8.89 |            33.07            28.09 |             2.89e+07             4.41e+07       1.15e+07
-   J1504+6252 (W26 MgII)  8.129  623.6  8.50 |            35.06            29.77 |             1.18e+07             1.80e+07       4.79e+06
-  J1504+6252 (VO09 MgII)  8.129  623.6  8.76 |            33.71            28.63 |             2.14e+07             3.27e+07       6.03e+06
-    J0313-1806 (SG24 Hb)  7.642  677.1  9.21 |            34.83            30.06 |             4.53e+07             6.92e+07       1.61e+07
-  J0313-1806 (SG24 MgII)  7.642  677.1  9.50 |            33.48            28.90 |             8.83e+07             1.35e+08       2.99e+07
-  Poniua'ena (VO09 MgII)  7.515  692.3  9.18 |            35.90            31.11 |             3.89e+07             5.95e+07       3.39e+07
-  ULAS J1342+0928 (MgII)  7.541  689.1  8.89 |            37.20            32.22 |             2.03e+07             3.10e+07       1.54e+07
-    CANUCS-LRD-z8.6 (Hb)  8.630  575.5  8.00 |            34.50            28.77 |             4.81e+06             7.35e+06       2.90e+06
-      CAPERS-LRD-z9 (Hb)  9.288  521.1  7.58 |            32.86            26.70 |             2.45e+06             3.74e+06       1.73e+06
-         CEERS_1019 (Hb)  8.680  571.0  6.95 |            41.42            34.48 |             4.39e+05             6.71e+05       1.87e+05
-    GN-z11 (virial MgII) 10.600  435.0  6.20 |            34.76            26.58 |             1.62e+05             2.47e+05       8.11e+04
-   GN-z11 (UV m_Edd min) 10.600  435.0  7.05 |            28.91            22.11 |             1.15e+06             1.75e+06    --- (m_Edd)
-     UHZ1 (X-ray z_phot) 10.300  452.5  7.60 |            27.43            21.29 |             3.70e+06             5.66e+06       1.86e+06
-     UHZ1 (X-ray z_spec) 10.073  466.5  7.60 |            28.51            22.38 |             3.43e+06             5.25e+06       1.72e+06
-      GHZ9 (X-ray G=1.8) 10.145  462.0  7.68 |            27.77            21.72 |             4.23e+06             6.46e+06       3.44e+06
-      GHZ9 (X-ray G=2.3) 10.145  462.0  8.20 |            25.44            19.90 |             1.40e+07             2.14e+07       1.14e+07
-  MoM-z14 (UV m_Edd min) 14.440  282.9  6.90 |            16.31             9.30 |             1.83e+06             2.80e+06    --- (m_Edd)
+COMPLETE z > 7.5 CATALOG (49 rows: 43 from ZT26 Table A.1 + 5 Dun Aonghasa + 1 UHZ1 z_spec):
+              Object        Calibration      z  t_obs   logM   meth | tau30(100) tau20(100) | Mseed^coh(z30) Mseed^coh(z20) coh(-1sig,z30)
+          J1504+6252            VP06 Hb  8.129  623.6   8.56 virial |      34.74      29.50 |       1.35e+07       2.06e+07       5.02e+06
+          J1504+6252             W26 Hb  8.129  623.6   8.33 virial |      36.00      30.57 |       7.95e+06       1.21e+07       3.31e+06
+          J1504+6252            DB20 Hb  8.129  623.6   8.89 virial |      33.07      28.09 |       2.89e+07       4.41e+07       1.15e+07
+          J1504+6252           W26 MgII  8.129  623.6   8.50 virial |      35.06      29.77 |       1.18e+07       1.80e+07       4.79e+06
+          J1504+6252          VO09 MgII  8.129  623.6   8.76 virial |      33.71      28.63 |       2.14e+07       3.27e+07       6.03e+06
+     ULAS J1342+0928    VO09 MgII (B18)  7.541  689.1   8.89 virial |      37.20      32.22 |       2.03e+07       3.10e+07       1.54e+07
+     ULAS J1342+0928    VO09 MgII (Y21)  7.541  689.1   8.91 virial |      37.10      32.12 |       2.13e+07       3.25e+07       1.65e+07
+     ULAS J1342+0928      GH05 Ha (B25)  7.541  689.1   8.60 virial |      38.84      33.63 |       1.04e+07       1.59e+07       9.73e+06
+      PSO J1007+2115    VO09 MgII (Y20)  7.515  692.3   9.18 virial |      35.90      31.11 |       3.89e+07       5.95e+07       3.39e+07
+      PSO J1007+2115    VO09 MgII (Y21)  7.515  692.3   9.16 virial |      36.00      31.20 |       3.72e+07       5.68e+07       3.17e+07
+      PSO J1007+2115     VP06 Hb (L24a)  7.515  692.3   8.85 virial |      37.62      32.61 |       1.82e+07       2.78e+07       1.66e+07
+      PSO J1007+2115     VP06 Hb (L24b)  7.515  692.3   9.40 virial |      34.83      30.19 |       6.46e+07       9.87e+07       5.89e+07
+      PSO J1007+2115      GH05 Ha (B25)  7.515  692.3   8.93 virial |      37.19      32.23 |       2.19e+07       3.35e+07       1.95e+07
+      PSO J1007+2115     KI10 Paa (B25)  7.515  692.3   8.74 virial |      38.24      33.14 |       1.41e+07       2.16e+07       1.23e+07
+      PSO J1007+2115     KI15 Pab (B25)  7.515  692.3   8.60 virial |      39.05      33.84 |       1.02e+07       1.57e+07       9.56e+06
+          J0313-1806    VO09 MgII (W21)  7.642  677.1   9.20 virial |      34.88      30.10 |       4.43e+07       6.76e+07       3.36e+07
+          J0313-1806    VO09 MgII (Y21)  7.642  677.1   9.21 virial |      34.83      30.06 |       4.53e+07       6.92e+07       3.44e+07
+          J0313-1806      GH05 Ha (B25)  7.642  677.1   8.88 virial |      36.50      31.50 |       2.12e+07       3.24e+07       1.93e+07
+          J0313-1806     KI10 Paa (B25)  7.642  677.1   8.83 virial |      36.76      31.73 |       1.89e+07       2.88e+07       1.50e+07
+          J0313-1806     KI15 Pab (B25)  7.642  677.1   9.02 virial |      35.77      30.88 |       2.92e+07       4.47e+07       2.61e+07
+          J0313-1806      SG24 Hb (W26)  7.642  677.1   9.21 virial |      34.83      30.06 |       4.53e+07       6.92e+07       1.61e+07
+          J0313-1806    SG24 MgII (W26)  7.642  677.1   9.50 virial |      33.48      28.90 |       8.83e+07       1.35e+08       2.99e+07
+          CEERS_1019      GH05 Hb (L23)  8.680  571.0   6.95 virial |      41.42      34.48 |       4.39e+05       6.71e+05       1.87e+05
+       UNCOVER_20466      GH05 Hb (K23)  8.502  587.2   8.17 virial |      34.37      28.80 |       6.68e+06       1.02e+07       2.54e+06
+       UNCOVER_20466   GH05 L5100 (K23)  8.502  587.2   8.01 virial |      35.29      29.57 |       4.62e+06       7.07e+06       1.84e+06
+       UNCOVER_20466      GH05 Hb (J26)  8.502  587.2   7.45 virial |      38.91      32.61 |       1.27e+06       1.95e+06       5.07e+05
+       UNCOVER_20466      VP06 Hb (J26)  8.502  587.2   7.57 virial |      38.07      31.90 |       1.68e+06       2.57e+06       6.68e+05
+       UNCOVER_20466   VP06 L5100 (J26)  8.502  587.2   7.58 virial |      38.00      31.85 |       1.72e+06       2.63e+06       6.84e+05
+              GN-z11    VO09 MgII (M24) 10.600  435.0   6.20 virial |      34.76      26.58 |       1.62e+05       2.47e+05       8.11e+04
+   RUBIES-EGS-966323      AD11 Hb (low)  8.350  601.6   6.03 virial |      54.17      45.65 |       4.48e+04       6.85e+04       2.35e+04
+   RUBIES-EGS-966323      AD11 Hb (mid)  8.350  601.6   8.39 virial |      34.17      28.79 |       1.03e+07       1.57e+07       7.79e+06
+   RUBIES-EGS-966323     AD11 Hb (high)  8.350  601.6   8.45 virial |      33.85      28.52 |       1.18e+07       1.80e+07       8.54e+06
+     CANUCS-LRD-z8.6      GH05 Hb (T25)  8.630  575.5   8.00 virial |      34.50      28.77 |       4.81e+06       7.35e+06       2.90e+06
+       CAPERS-LRD-z9      GH05 Hb (T25)  9.288  521.1   7.58 virial |      32.86      26.70 |       2.45e+06       3.74e+06       1.73e+06
+   JADES GS-20057765      RV16 Ha (J26)  8.910  551.2   7.33 virial |      36.86      30.41 |       1.17e+06       1.79e+06       2.34e+05
+   JADES GS-20030333      RV16 Ha (J26)  7.890  648.9   7.42 virial |      44.07      37.74 |       8.54e+05       1.30e+06       2.83e+05
+         C3D-z7AGN-1      GH05 Hb (L26)  7.650  676.1   8.60 virial |      37.99      32.78 |       1.12e+07       1.71e+07       5.22e+06
+             MoM-z14  UV disc fit (F26) 14.440  282.9   6.90 uv_sed |      16.31       9.30 |       1.83e+06       2.80e+06    --- (m_Edd)
+      JADES GS-z14-1  UV disc fit (F26) 13.860  299.7   6.40 uv_sed |      19.82      12.01 |       5.30e+05       8.09e+05    --- (m_Edd)
+    GHZ2 (GLASS-z12)  UV disc fit (F26) 12.340  352.5   6.90 uv_sed |      22.48      15.47 |       1.26e+06       1.93e+06    --- (m_Edd)
+    GHZ2 (GLASS-z12)   SED model (CO26) 12.340  352.5   7.20 uv_sed |      21.19      14.58 |       2.52e+06       3.85e+06       2.30e+06
+              GN-z11  UV disc fit (F26) 10.600  435.0   7.05 uv_sed |      28.91      22.11 |       1.15e+06       1.75e+06    --- (m_Edd)
+         COSW-106725    SED lolim (L24)  7.700  670.3 >=8.81 uv_sed |      36.44      31.40 | >=    1.87e+07 >=    2.86e+07   --- (lo lim)
+     ULAS J1342+0928  UV disc fit (T26)  7.541  689.1   9.20 uv_sed |      35.60      30.83 |       4.15e+07       6.34e+07       2.62e+07
+                UHZ1     X-ray (z_phot) 10.300  452.5   7.60   xray |      27.43      21.29 |       3.70e+06       5.66e+06       1.86e+06
+                UHZ1     X-ray (z_spec) 10.073  466.5   7.60   xray |      28.51      22.38 |       3.43e+06       5.25e+06       1.72e+06
+       UNCOVER_20466  X-ray uplim 13556  8.502  587.2 < 7.20   xray |      40.78      34.17 | <     7.16e+05 <     1.09e+06   --- (up lim)
+                GHZ9      X-ray (G=2.3) 10.145  462.0   8.20   xray |      25.44      19.90 |       1.40e+07       2.14e+07       1.14e+07
+                GHZ9      X-ray (G=1.8) 10.145  462.0   7.68   xray |      27.77      21.72 |       4.23e+06       6.46e+06       3.44e+06
+------------------------------------------------------------------------------------------------------------------
+Boundary z=7.50 (ZT26 Table A.1): EUCL J052209.82-512709.2 (VP06 CIV (Y26)), z=7.50, t_obs=694.1 Myr, logM=7.60+-0.40 | tau30=46.17, tau20=40.03 Myr | Mseed^coh(z30)=1.01e+06, (z20)=1.55e+06, (-1sig,z30)=4.04e+05 Msun
 
-Catalog consistency verified:
-  All 15 massive z>7.5 quasars/LRDs/X-ray AGN (M >= 3.8e7 Msun): M_seed^coh(z=30) = 2.45e+06 - 8.83e+07 Msun (-1sig: >= 1.72e+06 Msun > 1e6 Msun)
-  Lower-mass virial z>7.5 AGN compatible with 1e5-1e6 Msun seeds under coherent thin-disc growth:
-    CEERS_1019 (Hb): M_seed^coh = 4.39e+05 Msun (z=30), 6.71e+05 Msun (z=20), 1.87e+05 Msun (-1sig, z=30)
-    GN-z11 (virial MgII): M_seed^coh = 1.62e+05 Msun (z=30), 2.47e+05 Msun (z=20), 8.11e+04 Msun (-1sig, z=30)
+Max relative difference between primary-source z and ZT26 2-decimal rounded z: 0.327% (< 0.5%)
 
-Dun Aonghasa (VP06, 3.63e8 Msun) Coherent Thin-Disc Sensitivity:
-  z=30, a0=0, eps_NT=0.3210:    M_seed >= 1.350e+07 Msun
-  z=30, a0=0, eps_cap=0.300:    M_seed >= 1.043e+07 Msun
-  z=30, a0=-0.998, eps_cap=0.3: M_seed >= 8.721e+06 Msun
-  z=20, a0=0, eps_NT=0.3210:    M_seed >= 2.063e+07 Msun (417.4x Wolf+26 fixed eps=0.10 pure-H)
-  z=20, a0=0, eps_cap=0.300:    M_seed >= 1.665e+07 Msun
-  z=20, fixed eps=0.10 (Wolf+26 ref, pure H t_Edd=450.5): M_seed = 4.942e+04 Msun
-  z=20, fixed eps=0.10 (primordial t_Edd=394.85):         M_seed = 1.410e+04 Msun
+PER-DISTINCT-OBJECT SUMMARY ACROSS ALL 19 DISTINCT z > 7.5 OBJECTS:
+              Object Rows      z       Methods |    Mseed^coh(z30) range | min -1sig (z30) | Classification
+          J1504+6252    5  8.129        virial |      7.95e+06..2.89e+07 |        3.31e+06 | ALWAYS > 1e6 (incl. -1sig)
+     ULAS J1342+0928    4  7.541 uv_sed/virial |      1.04e+07..4.15e+07 |        9.73e+06 | ALWAYS > 1e6 (incl. -1sig)
+      PSO J1007+2115    7  7.515        virial |      1.02e+07..6.46e+07 |        9.56e+06 | ALWAYS > 1e6 (incl. -1sig)
+          J0313-1806    7  7.642        virial |      1.89e+07..8.83e+07 |        1.50e+07 | ALWAYS > 1e6 (incl. -1sig)
+          CEERS_1019    1  8.680        virial |                4.39e+05 |        1.87e+05 | COMPATIBLE <= 1e6 AT z=30
+       UNCOVER_20466    6  8.502   virial/xray |      1.27e+06..6.68e+06 |        5.07e+05 | CENTRAL > 1e6 (-1sig/X-up < 1e6)
+              GN-z11    2 10.600 uv_sed/virial |      1.62e+05..1.15e+06 |        8.11e+04 | COMPATIBLE <= 1e6 AT z=30
+   RUBIES-EGS-966323    3  8.350        virial |      4.48e+04..1.18e+07 |        2.35e+04 | SED-TEMPLATE DEPENDENT
+     CANUCS-LRD-z8.6    1  8.630        virial |                4.81e+06 |        2.90e+06 | ALWAYS > 1e6 (incl. -1sig)
+       CAPERS-LRD-z9    1  9.288        virial |                2.45e+06 |        1.73e+06 | ALWAYS > 1e6 (incl. -1sig)
+   JADES GS-20057765    1  8.910        virial |                1.17e+06 |        2.34e+05 | CENTRAL > 1e6 (-1sig/X-up < 1e6)
+   JADES GS-20030333    1  7.890        virial |                8.54e+05 |        2.83e+05 | COMPATIBLE <= 1e6 AT z=30
+         C3D-z7AGN-1    1  7.650        virial |                1.12e+07 |        5.22e+06 | ALWAYS > 1e6 (incl. -1sig)
+             MoM-z14    1 14.440        uv_sed |                1.83e+06 |             --- | ALWAYS > 1e6 (incl. -1sig)
+      JADES GS-z14-1    1 13.860        uv_sed |                5.30e+05 |             --- | COMPATIBLE <= 1e6 AT z=30
+    GHZ2 (GLASS-z12)    2 12.340        uv_sed |      1.26e+06..2.52e+06 |        2.30e+06 | ALWAYS > 1e6 (incl. -1sig)
+         COSW-106725    1  7.700        uv_sed |                1.87e+07 |             --- | ALWAYS > 1e6 (incl. -1sig)
+                UHZ1    2 10.300          xray |      3.43e+06..3.70e+06 |        1.72e+06 | ALWAYS > 1e6 (incl. -1sig)
+                GHZ9    2 10.145          xray |      4.23e+06..1.40e+07 |        3.44e+06 | ALWAYS > 1e6 (incl. -1sig)
+
+Complete catalog consistency verified across all 49 z > 7.5 rows / 19 distinct objects (13 virial):
+  - 12 distinct objects (7 virial + 2 X-ray + 3 UV/SED) exceed 1e6 Msun across ALL estimates & at -1sig (where reported):
+      7 virial + 2 X-ray (9 objects with Gaussian sigma): central = 2.45e6-8.83e7 Msun, -1sig >= 1.72e6 Msun
+      3 UV/SED (COSW-106725 >= 1.87e7, GHZ2 1.26e6-2.52e6, MoM-z14 1.83e6 Msun)
+  - 2 distinct virial objects exceed 1e6 Msun centrally but cross <= 1e6 at -1sig: UNCOVER_20466 (1.27e6-6.68e6 central; -1sig down to 5.07e5; X-ray uplim < 7.16e+05) & JADES GS-20057765 (1.17e+06 central z=30, 1.79e+06 z=20; -1sig 2.34e5)
+  - 1 distinct virial object is template-dependent: RUBIES-EGS-966323 (4.48e4 to 1.18e7 Msun)
+  - 4 distinct lower-mass z > 7.5 objects are compatible with <= 1e6 Msun heavy seeds at z=30: GN-z11 virial (1.62e5), CEERS_1019 (4.39e5), JADES GS-20030333 (8.54e+05 z=30; 1.30e+06 z=20), and UV-fit JADES GS-z14-1 (5.30e5 Msun)
+
+Dun Aonghasa (VP06, logM=8.56 => 3.631e8 Msun) Coherent Thin-Disc Sensitivity & Exact Wolf+26 Comparison:
+  z=30, a0=0, eps_NT=0.3210 (primordial t_Edd=394.855 Myr):     M_seed >= 1.350e+07 Msun
+  z=30, a0=0, eps_cap=0.300 (primordial):                           M_seed >= 1.043e+07 Msun
+  z=30, a0=-0.998, eps_cap=0.300 (primordial):                      M_seed >= 8.721e+06 Msun
+  z=20, a0=0, eps_cap=0.300 (primordial):                           M_seed >= 1.665e+07 Msun
+  --- Comparisons at z_seed = 20 (proper attribution & matched t_Edd) ---
+  [1] Wolf+26 (2611.31385 Sec. 5) stated figure (eps=0.10, t_Edd=450 Myr, Or=0): ~1.0e5 Msun
+      -> Primordial Bardeen-Thorne floor (2.063e+07 Msun, t_Edd=394.855 Myr): ~206x Wolf+26's stated ~1e5 Msun
+      -> Wolf+26-convention Bardeen-Thorne floor (2.753e+07 Msun, t_Edd=450 Myr, Or=0): ~275x Wolf+26's stated ~1e5 Msun
+  [2] Matched-t_Edd spin-up factor (OUR recalculation of fixed eps=0.10 vs Bardeen-Thorne at IDENTICAL t_Edd & cosmology):
+      -> Wolf+26 conv (t_Edd=450.0 Myr, Or=0, dt20=446.45 Myr): 2.753e+07 vs 4.811e+04 Msun = 572x (fixed-eps span across logM=8.33-8.89: 2.83e+04-1.03e+05 Msun)
+      -> Exact pure-H (t_Edd=450.490 Myr, Or=9.2e-5, dt20=445.59 Myr): 2.770e+07 vs 4.942e+04 Msun = 561x
+      -> Primordial BBN (t_Edd=394.855 Myr, Or=9.2e-5, dt20=445.59 Myr): 2.063e+07 vs 1.410e+04 Msun = 1463x
 
 Coherent thin-disc fate of 2026 simulation seeds by z=8.129 (Dun Aonghasa):
   Chon+26 (9e5 Msun at z=14, dt=328.08 Myr, a0=0):      reaches 8.441e+06 Msun (43.0x below DA VP06)
@@ -62,9 +126,9 @@ dt_sub (Myr) | tau_max(z30,100) tau_max(z20,100) | M_seed(ZT26 tau=31.9,z30) M_s
         75.0 |            31.06            25.83 |                  1.49e+02                  1.83e+02
        100.0 |            29.84            24.60 |                  2.65e+02                  3.64e+02
 
-==========================================================================================================
+==================================================================================================================
 SECTION 2: THIN-DISC VALIDITY DIAGNOSTIC & THEOREM 1 (CONDITIONAL RADIATIVE BREAKDOWN OF DIFFUSIVE BP)
-==========================================================================================================
+==================================================================================================================
 Exact bending-wave onset l_E,bw = 9 * alpha1 * eps * r_in and max radiative thickness H_rad^max/R = l_E / (9*eps*r_in):
   a_s=-0.998 (eps=0.03777, r_in=4.4972 R_s): l_E,bw(0.03)=0.0459, l_E,bw(0.10)=0.1529 | l_E(H_rad/R=0.20)=0.306 | H_rad^max/R(l_E=1)=0.6541
   a_s=-0.400 (eps=0.04706, r_in=3.6271 R_s): l_E,bw(0.03)=0.0461, l_E,bw(0.10)=0.1536 | l_E(H_rad/R=0.20)=0.307 | H_rad^max/R(l_E=1)=0.6510
@@ -103,9 +167,9 @@ Scaling checks (within controlled l_E <= 0.30): l_E,BP^max(1e9)/l_E,BP^max(1e2) 
 Prograde/retrograde R_diff^max ratio at l_E=0.30, |a|=0.998, M=1e6: 30.8x vs (eps_+/eps_-)^(34/21) = 32.0x
 Controlled diffusive-BP growth-time ceiling (a=+0.2, alpha2=1): tau_BP >= 213.3 Myr (1e9 Msun) to 273.5 Myr (1e2 Msun)
 
-==========================================================================================================
+==================================================================================================================
 SECTION 3: LOP02 KERR WARP BVP, UNIT TESTS, R_sg/R_bw WHOLE-DISC RESTRICTION & NONLINEARITY DIAGNOSTICS
-==========================================================================================================
+==================================================================================================================
 Unit Test 1 (Scheuer & Feiler 1996 exact diffusive torque): rel_err = 1.310e-06
 Unit Test 2 (LOP02 Eq. 26 exact standing wave):             max_err = 1.104e-05
 Grid convergence (N=200->400->800, t_mut/t_sg): 18.29912 -> 18.36422 -> 18.38420 (rel=1.09e-03)
@@ -115,7 +179,7 @@ Exact radial advection check at M=1e6, a=-0.4 (Gamma_align ratio with/without ad
     Alpha(0.10,0.50): Re[Gamma] ratio = 0.6161, |W_in|: 0.817 -> 0.957
      Beta(0.03,0.03): Re[Gamma] ratio = 1.0037, |W_in|: 0.264 -> 0.265
 
-Whole-Disc (W1) Invalidity Diagnostic at l_E = 1.0 (KPH08 requires R_sg <= R_bw for whole-disc J_d):
+Whole-Disc Restriction Diagnostic at l_E = 1.0 (KPH08 requires R_sg <= R_bw for whole-disc J_d):
        Model logM   a_s |   r_tq    r_bw       r_sg  r_sg/r_bw M(<rbw)/Msg |   Jsg/2Jh  Jbw/2Jh  Jtq/2Jh
   Beta(0.03)    2  -0.4 |   12.9  1092.4   9.86e+08   9.03e+05    1.75e-08 |  5.93e+03    8.740    0.952
   Beta(0.03)    2  +0.4 |    8.4   566.8   1.24e+09   2.19e+06    5.48e-09 |  6.38e+03    6.040    0.737
@@ -131,7 +195,7 @@ Whole-Disc (W1) Invalidity Diagnostic at l_E = 1.0 (KPH08 requires R_sg <= R_bw 
   Beta(0.03)    8  +0.4 |    8.3   312.9   7.76e+02   2.48e+00    2.71e-01 |  7.13e-01    0.610    0.099
   Beta(0.03)    9  -0.4 |   11.3   248.2   2.48e+02   1.00e+00    1.00e+00 |  1.61e+00    1.613    0.459
   Beta(0.03)    9  +0.4 |    7.7   230.8   2.31e+02   1.00e+00    1.00e+00 |  1.08e+00    1.084    0.265
-----------------------------------------------------------------------------------------------------------
+------------------------------------------------------------------------------------------------------------------
   Beta(0.10)    2  -0.4 |   13.0   141.2   2.09e+09   1.48e+07    3.48e-10 |  8.40e+03    3.059    0.928
   Beta(0.10)    2  +0.4 |    8.5    85.9   2.62e+09   3.05e+07    1.36e-10 |  9.03e+03    2.289    0.719
   Beta(0.10)    3  -0.4 |   13.1   142.7   1.46e+08   1.02e+06    9.84e-09 |  1.27e+03    1.752    0.530
@@ -146,16 +210,16 @@ Whole-Disc (W1) Invalidity Diagnostic at l_E = 1.0 (KPH08 requires R_sg <= R_bw 
   Beta(0.10)    8  +0.4 |    8.4    84.8   1.21e+03   1.43e+01    2.11e-02 |  6.38e-01    0.228    0.072
   Beta(0.10)    9  -0.4 |   11.8   134.6   3.73e+02   2.77e+00    2.22e-01 |  1.36e+00    1.095    0.324
   Beta(0.10)    9  +0.4 |    8.0    83.5   3.47e+02   4.15e+00    1.23e-01 |  9.13e-01    0.601    0.185
-----------------------------------------------------------------------------------------------------------
+------------------------------------------------------------------------------------------------------------------
 Exact whole-disc wave-coupling threshold M_whole (min_{r in [r_in, r_sg]} H/R >= alpha1 at l_E = 1.0):
   Beta(0.03)   a_s=-0.4: r_sg <= r_bw ONLY for M >= 2.55e+08 Msun (logM >= 8.407, r_sg=498.8 R_s)
   Beta(0.03)   a_s=+0.4: r_sg <= r_bw ONLY for M >= 5.62e+08 Msun (logM >= 8.750, r_sg=309.7 R_s)
-  Beta(0.10)   a_s=-0.4: diffusive zone persists across all M <= 1e10 Msun (whole-disc W1 never valid)
-  Beta(0.10)   a_s=+0.4: diffusive zone persists across all M <= 1e10 Msun (whole-disc W1 never valid)
-  Alpha(0.03)  a_s=-0.4: diffusive zone persists across all M <= 1e10 Msun (whole-disc W1 never valid)
-  Alpha(0.03)  a_s=+0.4: diffusive zone persists across all M <= 1e10 Msun (whole-disc W1 never valid)
-  Alpha(0.10)  a_s=-0.4: diffusive zone persists across all M <= 1e10 Msun (whole-disc W1 never valid)
-  Alpha(0.10)  a_s=+0.4: diffusive zone persists across all M <= 1e10 Msun (whole-disc W1 never valid)
+  Beta(0.10)   a_s=-0.4: diffusive zone persists across all M <= 1e10 Msun (whole-disc never valid)
+  Beta(0.10)   a_s=+0.4: diffusive zone persists across all M <= 1e10 Msun (whole-disc never valid)
+  Alpha(0.03)  a_s=-0.4: diffusive zone persists across all M <= 1e10 Msun (whole-disc never valid)
+  Alpha(0.03)  a_s=+0.4: diffusive zone persists across all M <= 1e10 Msun (whole-disc never valid)
+  Alpha(0.10)  a_s=-0.4: diffusive zone persists across all M <= 1e10 Msun (whole-disc never valid)
+  Alpha(0.10)  a_s=+0.4: diffusive zone persists across all M <= 1e10 Msun (whole-disc never valid)
 
 Linear Small-Tilt Warp Validity Diagnostic at Unit Outer Tilt |W_inf| = 1 (M = 1e6 Msun):
            Model   l_E   a_s | H_max/R max|W| psi_max psi_max/a1 max(psi/sqrt|dkap|)
@@ -195,7 +259,7 @@ LOP02 BVP Bifurcation Table (l_E = 1.0; extrapolated thin-disc + linear-warp clo
      GasOnly(0.03)    9 -0.400 | 7.392e-38   7.85e-03   27.9    8.2  4.55e+00  0.0042    0.021    0.035
      GasOnly(0.03)    9 +0.400 | 8.411e-10   2.01e-03   20.3    5.2  7.98e+00  0.0041    0.017    0.033
      GasOnly(0.03)    9 +0.998 | 3.028e-89   1.09e-03   40.0    1.4  4.31e+01  0.0035    0.003    0.014
-----------------------------------------------------------------------------------------------------------
+------------------------------------------------------------------------------------------------------------------
   Alpha(0.03,0.03)    2 -0.400 | 8.476e-01   5.73e+00  182.7  934.8  1.06e+06  0.1496    8.085    3.575
   Alpha(0.03,0.03)    2 +0.400 | 1.357e+00   1.71e+00  133.7  482.4  2.57e+06  0.1435    5.571    2.934
   Alpha(0.03,0.03)    2 +0.998 | 2.739e+00   1.80e-02   59.3   84.3  2.99e+07  0.1261    0.820    0.688
@@ -211,7 +275,7 @@ LOP02 BVP Bifurcation Table (l_E = 1.0; extrapolated thin-disc + linear-warp clo
   Alpha(0.03,0.03)    9 -0.400 | 8.772e-01   1.09e+02   72.6  498.9  1.69e+00  0.0108    0.425    0.162
   Alpha(0.03,0.03)    9 +0.400 | 1.262e+00   2.91e+01   67.5  311.5  2.22e+00  0.0085    0.264    0.123
   Alpha(0.03,0.03)    9 +0.998 | 3.122e+00   5.24e-02   52.3   71.0  5.48e+00  0.0042    0.025    0.022
-----------------------------------------------------------------------------------------------------------
+------------------------------------------------------------------------------------------------------------------
   Alpha(0.10,0.10)    2 -0.400 | 8.435e-01   5.13e+00  212.3  141.2  1.48e+07  0.1456    3.059    3.751
   Alpha(0.10,0.10)    2 +0.400 | 1.351e+00   1.53e+00  155.7   85.9  3.05e+07  0.1397    2.289    3.082
   Alpha(0.10,0.10)    2 +0.998 | 9.871e-01   7.05e-02  113.6   19.5  2.74e+08  0.1228    0.384    0.927
@@ -227,7 +291,7 @@ LOP02 BVP Bifurcation Table (l_E = 1.0; extrapolated thin-disc + linear-warp clo
   Alpha(0.10,0.10)    9 -0.400 | 8.756e-01   9.81e+01  103.3  135.3  8.24e+00  0.0084    0.173    0.151
   Alpha(0.10,0.10)    9 +0.400 | 1.258e+00   2.53e+01   96.6   83.7  1.10e+01  0.0066    0.107    0.115
   Alpha(0.10,0.10)    9 +0.998 | 1.330e+00   1.23e-01  115.7   19.6  2.71e+01  0.0034    0.011    0.026
-----------------------------------------------------------------------------------------------------------
+------------------------------------------------------------------------------------------------------------------
   Alpha(0.10,0.50)    2 -0.400 | 7.962e-01   1.10e+00  219.7  141.2  1.48e+07  0.1456    3.059    3.816
   Alpha(0.10,0.50)    2 +0.400 | 1.087e+00   3.87e-01  176.9   85.9  3.05e+07  0.1397    2.289    3.285
   Alpha(0.10,0.50)    2 +0.998 | 3.761e-02   1.86e-01  332.0   19.5  2.74e+08  0.1228    0.384    1.585
@@ -243,7 +307,7 @@ LOP02 BVP Bifurcation Table (l_E = 1.0; extrapolated thin-disc + linear-warp clo
   Alpha(0.10,0.50)    9 -0.400 | 8.506e-01   2.02e+01  105.9  135.3  8.24e+00  0.0084    0.173    0.153
   Alpha(0.10,0.50)    9 +0.400 | 1.133e+00   5.60e+00  104.7   83.7  1.10e+01  0.0066    0.107    0.120
   Alpha(0.10,0.50)    9 +0.998 | 5.396e-02   1.99e-01  247.7   19.6  2.71e+01  0.0034    0.011    0.038
-----------------------------------------------------------------------------------------------------------
+------------------------------------------------------------------------------------------------------------------
    Beta(0.03,0.03)    2 -0.400 | 6.062e-01   1.47e-03   12.9 1092.4  9.03e+05  0.1496    8.740    0.952
    Beta(0.03,0.03)    2 +0.400 | 4.450e-01   1.07e-03    8.4  566.8  2.19e+06  0.1435    6.040    0.737
    Beta(0.03,0.03)    2 +0.998 | 6.668e-02   5.39e-03    3.5   91.9  2.74e+07  0.1261    0.857    0.168
@@ -259,7 +323,7 @@ LOP02 BVP Bifurcation Table (l_E = 1.0; extrapolated thin-disc + linear-warp clo
    Beta(0.03,0.03)    9 -0.400 | 9.003e-01   4.80e-04   11.3  248.2  1.00e+00  0.0771    1.613    0.459
    Beta(0.03,0.03)    9 +0.400 | 1.220e+00   8.89e-05    7.7  230.8  1.00e+00  0.0540    1.084    0.265
    Beta(0.03,0.03)    9 +0.998 | 1.313e-01   1.66e-04    3.0   72.2  2.57e+00  0.0174    0.105    0.021
-----------------------------------------------------------------------------------------------------------
+------------------------------------------------------------------------------------------------------------------
    Beta(0.10,0.10)    2 -0.400 | 2.038e-01   8.80e-03   13.0  141.2  1.48e+07  0.1456    3.059    0.928
    Beta(0.10,0.10)    2 +0.400 | 1.174e-01   1.04e-02    8.5   85.9  3.05e+07  0.1397    2.289    0.719
    Beta(0.10,0.10)    2 +0.998 | 1.441e-02   4.88e-02   16.4   19.5  2.74e+08  0.1228    0.384    0.352
@@ -275,7 +339,7 @@ LOP02 BVP Bifurcation Table (l_E = 1.0; extrapolated thin-disc + linear-warp clo
    Beta(0.10,0.10)    9 -0.400 | 7.901e-01   3.79e-04   11.8  134.6  2.77e+00  0.0534    1.095    0.324
    Beta(0.10,0.10)    9 +0.400 | 5.899e-01   2.27e-04    8.0   83.5  4.15e+00  0.0372    0.601    0.185
    Beta(0.10,0.10)    9 +0.998 | 2.308e-02   2.30e-03    7.2   19.5  1.45e+01  0.0121    0.038    0.023
-----------------------------------------------------------------------------------------------------------
+------------------------------------------------------------------------------------------------------------------
 Eddington-ratio transition scan (M = 1e6 Msun, Alpha(0.10, 0.10)):
    l_E  Hmax/R |    a=-0.4: |W_in|, t_mut/tsg |    a=+0.4: |W_in|, t_mut/tsg
   0.01  0.0068 |  1.233e-21,    1.481e-01   |  1.944e-17,    1.468e-01
@@ -287,13 +351,13 @@ Eddington-ratio transition scan (M = 1e6 Msun, Alpha(0.10, 0.10)):
   0.50  0.3255 |  5.819e-01,    2.413e+00   |  2.905e+00,    7.058e-01
   1.00  0.6509 |  8.662e-01,    1.833e+01   |  1.275e+00,    5.086e+00
 
-==========================================================================================================
-SECTION 4: EXPLORATORY 2D TWO-PRESSURE + LOP02 CHAOTIC MONTE CARLO (W1 WITHDRAWN; SURVIVAL FRACTIONS)
-==========================================================================================================
-Kerr ISSO 41x41 table built (0.18s). Wilkins polar a->1: 5.274511 vs exact 5.274511
-5 self-consistent 2D (M, a_s) two-pressure+LOP02 tables built in 18.35s
+==================================================================================================================
+SECTION 4: EXPLORATORY 2D TWO-PRESSURE + LOP02 CHAOTIC MONTE CARLO (LOCAL-WARP FLUXES; FULL SURVIVAL FRACTIONS)
+==================================================================================================================
+Kerr ISSO 41x41 table built (0.20s). Wilkins polar a->1: 5.274511 vs exact 5.274511
+5 self-consistent 2D (M, a_s) two-pressure+LOP02 tables built in 19.09s
 
-Growth times & survival fractions from M_0 = 100 Msun (N=100 trials per p_al; W1 WITHDRAWN):
+Growth times & survival fractions from M_0 = 100 Msun (N=100 trials per p_al; local-warp fluxes only):
   Budgets z=30: CAP=422.2, UHZ1(10.30/10.07)=353.6/367.7, GHZ9=363.1, DA=524.7 (z=20: 445.6), J03=578.2 Myr
                        Model |          DA p=0.0 [f30/f20] |          DA p=0.2 [f30/f20] |          DA p=0.4 [f30/f20] |    CAP(f30)    UHZ(f30)    J03(f30)
       KPH08 (a1=0.03,a2=1.0) |   381.9+- 4.0 [ 100%/ 100%] |   385.3+- 5.2 [ 100%/ 100%] |   403.3+- 8.2 [ 100%/ 100%] | 326.8(100%) 327.9(100%) 434.6(100%)
@@ -302,11 +366,11 @@ Growth times & survival fractions from M_0 = 100 Msun (N=100 trials per p_al; W1
        Beta0.10 W2_bw (r_bw) |   808.4+-56.4 [   0%/   0%] |   829.5+-61.6 [   0%/   0%] |   879.1+-61.4 [   0%/   0%] | 742.8(  0%) 744.1(  0%) 912.9(  0%)
        Beta0.03 W2_tq (r_tq) |   459.7+-32.5 [  93%/  41%] |   475.5+-37.7 [  90%/  25%] |   521.6+-44.2 [  58%/   0%] | 400.2( 76%) 401.4(  0%) 528.6( 86%)
        Beta0.10 W2_tq (r_tq) |   456.9+-29.7 [  97%/  45%] |   467.9+-35.3 [  92%/  29%] |   526.5+-58.5 [  55%/   4%] | 398.9( 76%) 400.0(  0%) 519.6( 97%)
-Alpha0.03 LOP02-Dyn(ad=0.03) |   374.3+- 7.6 [ 100%/ 100%] |   393.2+-16.5 [ 100%/  98%] |   479.1+-42.2 [  85%/  26%] | 320.0(100%) 321.2( 99%) 426.4(100%)
-Alpha0.10 LOP02-Dyn(ad=0.10) |   375.6+-10.4 [ 100%/ 100%] |   393.3+-17.5 [ 100%/  99%] |   484.3+-42.5 [  82%/  17%] | 321.4(100%) 322.5( 97%) 427.7(100%)
-Alpha0.10 LOP02-Dyn(ad=0.50) |   453.9+-35.6 [  96%/  44%] |   511.2+-51.0 [  65%/   9%] |   655.2+-65.6 [   1%/   0%] | 399.7( 76%) 400.8(  6%) 506.0( 97%)
-       Alpha0.10 LOP02-Dyn3D |   391.8+-16.6 [ 100%/  99%] |   425.3+-30.5 [  97%/  83%] |   524.6+-45.2 [  54%/   2%] | 337.6(100%) 338.7( 85%) 443.9(100%)
-    Alpha0.10 Pure-W3 (ISSO) |   369.5+- 2.1 [ 100%/ 100%] |   376.2+- 7.8 [ 100%/ 100%] |   395.2+-27.1 [ 100%/  93%] | 315.3(100%) 316.4(100%) 421.6(100%)
+Alpha0.03 LOP02-Dyn(ad=0.03) |   375.8+- 7.9 [ 100%/ 100%] |   396.4+-16.7 [ 100%/  99%] |   486.6+-40.1 [  81%/  16%] | 321.6(100%) 322.7( 99%) 427.9(100%)
+Alpha0.10 LOP02-Dyn(ad=0.10) |   378.0+-11.0 [ 100%/ 100%] |   395.8+-16.1 [ 100%/  99%] |   490.7+-42.8 [  81%/  12%] | 323.8(100%) 324.9( 99%) 430.0(100%)
+Alpha0.10 LOP02-Dyn(ad=0.50) |   454.8+-35.0 [  98%/  42%] |   518.5+-51.9 [  60%/   7%] |   658.8+-68.2 [   0%/   0%] | 400.6( 73%) 401.7(  5%) 506.8( 98%)
+       Alpha0.10 LOP02-Dyn3D |   387.5+-14.0 [ 100%/  99%] |   419.9+-29.1 [  99%/  85%] |   516.2+-44.3 [  60%/   4%] | 333.2(100%) 334.4( 88%) 439.6(100%)
+    Alpha0.10 Pure-W3 (ISSO) |   370.0+- 2.3 [ 100%/ 100%] |   376.8+- 8.4 [ 100%/ 100%] |   403.5+-33.2 [ 100%/  85%] | 315.7(100%) 316.9(100%) 422.0(100%)
 
 Detailed MC Percentiles [p5, p16, p50, p84], Final Spin a_f, and Exact Survival Fractions (DA = Dun Aonghasa):
   KPH08 (a1=0.03,a2=1.0)       p=0.0: mean= 381.9+- 4.0, [p5=376.5, p16=378.4, p50=381.2, p84=385.3], a_f=0.12 | DA(z30/z20)=100.0%/100.0% | UHZ(z10.07)=100.0% GHZ9=65.0%
@@ -324,15 +388,15 @@ Detailed MC Percentiles [p5, p16, p50, p84], Final Spin a_f, and Exact Survival 
   Beta0.10 W2_bw (r_bw)        p=0.0: mean= 808.4+-56.4, [p5=727.5, p16=749.0, p50=808.0, p84=864.5], a_f=0.52 | DA(z30/z20)=  0.0%/  0.0% | UHZ(z10.07)= 0.0% GHZ9= 0.0%
   Beta0.10 W2_bw (r_bw)        p=0.2: mean= 829.5+-61.6, [p5=733.4, p16=777.5, p50=820.0, p84=892.3], a_f=0.53 | DA(z30/z20)=  0.0%/  0.0% | UHZ(z10.07)= 0.0% GHZ9= 0.0%
   Beta0.10 W2_bw (r_bw)        p=0.4: mean= 879.1+-61.4, [p5=783.2, p16=814.3, p50=881.1, p84=937.2], a_f=0.54 | DA(z30/z20)=  0.0%/  0.0% | UHZ(z10.07)= 0.0% GHZ9= 0.0%
-  Alpha0.10 LOP02-Dyn(ad=0.10) p=0.0: mean= 375.6+-10.4, [p5=367.3, p16=368.0, p50=373.1, p84=380.7], a_f=0.05 | DA(z30/z20)=100.0%/100.0% | UHZ(z10.07)=98.0% GHZ9=86.0%
-  Alpha0.10 LOP02-Dyn(ad=0.10) p=0.2: mean= 393.3+-17.5, [p5=373.9, p16=379.4, p50=389.6, p84=408.1], a_f=0.21 | DA(z30/z20)=100.0%/ 99.0% | UHZ(z10.07)=94.0% GHZ9=30.0%
-  Alpha0.10 LOP02-Dyn(ad=0.10) p=0.4: mean= 484.3+-42.5, [p5=430.1, p16=445.1, p50=476.3, p84=527.6], a_f=0.43 | DA(z30/z20)= 82.0%/ 17.0% | UHZ(z10.07)= 3.0% GHZ9= 0.0%
-  Alpha0.10 LOP02-Dyn(ad=0.50) p=0.0: mean= 453.9+-35.6, [p5=401.7, p16=420.1, p50=449.0, p84=491.0], a_f=0.05 | DA(z30/z20)= 96.0%/ 44.0% | UHZ(z10.07)=18.0% GHZ9= 0.0%
-  Alpha0.10 LOP02-Dyn(ad=0.50) p=0.2: mean= 511.2+-51.0, [p5=435.5, p16=463.9, p50=508.7, p84=552.7], a_f=0.22 | DA(z30/z20)= 65.0%/  9.0% | UHZ(z10.07)= 3.0% GHZ9= 0.0%
-  Alpha0.10 LOP02-Dyn(ad=0.50) p=0.4: mean= 655.2+-65.6, [p5=552.4, p16=599.7, p50=647.1, p84=735.4], a_f=0.46 | DA(z30/z20)=  1.0%/  0.0% | UHZ(z10.07)= 0.0% GHZ9= 0.0%
-  Alpha0.10 LOP02-Dyn3D        p=0.0: mean= 391.8+-16.6, [p5=372.6, p16=378.7, p50=387.7, p84=403.6], a_f=0.11 | DA(z30/z20)=100.0%/ 99.0% | UHZ(z10.07)=94.0% GHZ9=36.0%
-  Alpha0.10 LOP02-Dyn3D        p=0.2: mean= 425.3+-30.5, [p5=393.0, p16=400.5, p50=417.4, p84=446.4], a_f=0.24 | DA(z30/z20)= 97.0%/ 83.0% | UHZ(z10.07)=58.0% GHZ9= 1.0%
-  Alpha0.10 LOP02-Dyn3D        p=0.4: mean= 524.6+-45.2, [p5=458.9, p16=480.0, p50=520.1, p84=565.8], a_f=0.44 | DA(z30/z20)= 54.0%/  2.0% | UHZ(z10.07)= 0.0% GHZ9= 0.0%
+  Alpha0.10 LOP02-Dyn(ad=0.10) p=0.0: mean= 378.0+-11.0, [p5=368.1, p16=369.4, p50=373.8, p84=386.8], a_f=0.06 | DA(z30/z20)=100.0%/100.0% | UHZ(z10.07)=99.0% GHZ9=76.0%
+  Alpha0.10 LOP02-Dyn(ad=0.10) p=0.2: mean= 395.8+-16.1, [p5=375.2, p16=380.8, p50=393.1, p84=410.7], a_f=0.20 | DA(z30/z20)=100.0%/ 99.0% | UHZ(z10.07)=91.0% GHZ9=22.0%
+  Alpha0.10 LOP02-Dyn(ad=0.10) p=0.4: mean= 490.7+-42.8, [p5=437.4, p16=450.3, p50=483.0, p84=534.7], a_f=0.44 | DA(z30/z20)= 81.0%/ 12.0% | UHZ(z10.07)= 2.0% GHZ9= 0.0%
+  Alpha0.10 LOP02-Dyn(ad=0.50) p=0.0: mean= 454.8+-35.0, [p5=406.7, p16=420.8, p50=452.2, p84=493.4], a_f=0.05 | DA(z30/z20)= 98.0%/ 42.0% | UHZ(z10.07)=16.0% GHZ9= 0.0%
+  Alpha0.10 LOP02-Dyn(ad=0.50) p=0.2: mean= 518.5+-51.9, [p5=440.9, p16=469.4, p50=511.6, p84=565.8], a_f=0.21 | DA(z30/z20)= 60.0%/  7.0% | UHZ(z10.07)= 2.0% GHZ9= 0.0%
+  Alpha0.10 LOP02-Dyn(ad=0.50) p=0.4: mean= 658.8+-68.2, [p5=570.8, p16=594.9, p50=643.9, p84=723.8], a_f=0.46 | DA(z30/z20)=  0.0%/  0.0% | UHZ(z10.07)= 0.0% GHZ9= 0.0%
+  Alpha0.10 LOP02-Dyn3D        p=0.0: mean= 387.5+-14.0, [p5=371.0, p16=375.6, p50=384.9, p84=398.5], a_f=0.11 | DA(z30/z20)=100.0%/ 99.0% | UHZ(z10.07)=98.0% GHZ9=46.0%
+  Alpha0.10 LOP02-Dyn3D        p=0.2: mean= 419.9+-29.1, [p5=389.0, p16=397.3, p50=412.5, p84=441.9], a_f=0.23 | DA(z30/z20)= 99.0%/ 85.0% | UHZ(z10.07)=67.0% GHZ9= 0.0%
+  Alpha0.10 LOP02-Dyn3D        p=0.4: mean= 516.2+-44.3, [p5=447.8, p16=474.5, p50=516.2, p84=558.7], a_f=0.44 | DA(z30/z20)= 60.0%/  4.0% | UHZ(z10.07)= 0.0% GHZ9= 0.0%
 
 MC independent-seed check (Beta0.03 W2_tq, seed 101 vs 999, N=100): 459.7 vs 455.4 Myr (z=0.99)
 
@@ -342,14 +406,14 @@ Seed-mass scan -> Dun Aonghasa (3.63e8 Msun; N=50 trials; budgets: z=30: 524.7, 
       Beta0.10 W2_bw (p=0) |       808.9       462.7       320.9       306.3       234.0       168.6       101.6
       Beta0.03 W2_tq (p=0) |       460.2       353.5       277.2       269.0       212.3       154.2        93.3
     Beta0.03 W2_tq (p=0.2) |       465.7       358.5       282.5       273.0       216.3       156.3        94.7
-     Alpha0.10 Dyn (p=0.2) |       392.9       329.3       264.2       255.0       204.4       147.5        87.6
-   Alpha0.10 Dyn50 (p=0.0) |       466.3       351.3       260.8       251.5       199.4       144.8        86.4
-   Alpha0.10 Dyn50 (p=0.2) |       510.9       382.0       283.5       271.7       212.1       151.2        88.7
-Entire MC section finished in 101.62s!
+     Alpha0.10 Dyn (p=0.2) |       394.1       329.3       264.2       255.0       204.4       147.5        87.6
+   Alpha0.10 Dyn50 (p=0.0) |       467.8       351.3       260.8       251.5       199.4       144.8        86.4
+   Alpha0.10 Dyn50 (p=0.2) |       522.8       382.0       283.5       271.7       212.1       151.2        88.7
+Entire MC section finished in 103.23s!
 
-==========================================================================================================
+==================================================================================================================
 SECTION 5: SPIN-COUPLED SLIM DISC (MADAU+14) & COHERENT THIN-MAD SPIN-DOWN (LOWELL+25)
-==========================================================================================================
+==================================================================================================================
 Spin-coupled Madau+14 slim-disc timescales (fixed mdot / mdot_E vs fixed L / L_E = 1):
  mdot/mdot_E |     a=0: tau(Myr), L/LE, eps |   a=0.7: tau(Myr), L/LE, eps | a=0.998: tau(Myr), L/LE, eps | ratio(0.998/0)
          1.0 |   25.838,  0.718,  0.0449     |   26.464,  1.079,  0.0675     |   27.898,  1.847,  0.1154     |         1.0797
@@ -375,11 +439,11 @@ Minimum super-Eddington duty cycle f_SE^min (M_0=100 Msun -> observed mass; quie
             GHZ9 (G=2.3)   363.1 |     0.341 /  0.308 |     0.201 /  0.178 |     0.099 /  0.087 |     0.435 /  0.408
 
 Lowell+25 Thin-MAD (h/r=0.1) Spin-Down Equilibrium:
-  a_eq = 0.2949 (Lowell+25 reported ~0.29), m/M0(a=0.998->0.5) = 0.226 (Lowell+25 Fig. 12: ~0.25)
+  a_eq = 0.2949 (Lowell+25 reported ~0.29), m/M0(a=0.998->0.5) = 0.226 (Lowell+25 Fig. 8: ~0.25)
   At a_eq: eps_NT=0.0691, eta_EM=0.0212, e_in=0.7701, 1-0.85*e_NT=0.2087
   Coherent thin-MAD growth timescale: tau_kin = 35.43 Myr (non-radiative MHD wind/jet) | tau_rad = 107.03 Myr (if 1-0.85*e_NT radiated)
   Dun Aonghasa (z=30, 524.7 Myr) M_seed^min under coherent thin-MAD: 1.34e+02 Msun (kin) | 2.70e+06 Msun (rad)
 
-==========================================================================================================
-ALL VERIFICATION ASSERTIONS PASSED! Total runtime: 143.24 s
-==========================================================================================================
+==================================================================================================================
+ALL VERIFICATION ASSERTIONS PASSED! Total runtime: 147.84 s
+==================================================================================================================

@@ -5,7 +5,7 @@ Self-contained offline verification script for Physics Commons problem PC-006053
 
 Dependencies: Python 3 standard library, numpy, scipy ONLY (no network, no CAMB).
 Reads cf4_compact_catalog.npz and DATA_PROVENANCE.json from Path(__file__).resolve().parent
-and recomputes every numerical result and cross-check reported in SOLUTION.md and CHANGES.md.
+and recomputes every numerical result and cross-check reported in SOLUTION.md, README.md, and CHANGES.md.
 """
 import hashlib
 import json
@@ -661,11 +661,13 @@ def main():
         pmV0 = float(chi2.sf(b4 @ np.linalg.solve(C_pred[sl, sl], b4), 4))
         pVn = float(chi2.sf(b3 @ np.linalg.solve(C_nt63[slV, slV], b3), 3))
         pmVn = float(chi2.sf(b4 @ np.linalg.solve(C_nt63[sl, sl], b4), 4))
+        pV6 = float(chi2.sf(b3 @ np.linalg.solve(C_6df[slV, slV], b3), 3))
+        pmV6 = float(chi2.sf(b4 @ np.linalg.solve(C_6df[sl, sl], b4), 4))
         pVr = float(chi2.sf(b3 @ np.linalg.solve(C_rel[slV, slV], b3), 3))
         pmVr = float(chi2.sf(b4 @ np.linalg.solve(C_rel[sl, sl], b4), 4))
         zX0 = b4[1] / np.sqrt(C_pred[4 * b_i + 1, 4 * b_i + 1])
         zXr = b4[1] / np.sqrt(C_rel[4 * b_i + 1, 4 * b_i + 1])
-        print(f"    [{rlo:3d}-{rhi:3d}] N={bin_counts[b_i]:5d}: m={b4[0]:+6.1f} V=({b4[1]:+6.1f},{b4[2]:+6.1f},{b4[3]:+6.1f}) |V|={np.linalg.norm(b3):5.1f} | base {nsig(pV0):.2f}/{nsig(pmV0):.2f}s -> NT26-6.3(2%) {nsig(pVn):.2f}/{nsig(pmVn):.2f}s -> +RelCal {nsig(pVr):.2f}/{nsig(pmVr):.2f}s (pV={pVr:.5f}, pmV={pmVr:.5f}, zX:{zX0:+.2f}->{zXr:+.2f})")
+        print(f"    [{rlo:3d}-{rhi:3d}] N={bin_counts[b_i]:5d}: m={b4[0]:+6.1f} V=({b4[1]:+6.1f},{b4[2]:+6.1f},{b4[3]:+6.1f}) |V|={np.linalg.norm(b3):5.1f} | base {nsig(pV0):.2f}/{nsig(pmV0):.2f}s -> NT26-6.3(2%) {nsig(pVn):.2f}/{nsig(pmVn):.2f}s -> +6dF(0.048) {nsig(pV6):.2f}/{nsig(pmV6):.2f}s -> +RelCal {nsig(pVr):.2f}/{nsig(pmVr):.2f}s (pV={pVr:.5f}, pmV={pmVr:.5f}, zX:{zX0:+.2f}->{zXr:+.2f})")
 
     # Direct benchmark against Nusser & Tully (2026, AJ 172, 333, Sec. 6.3):
     # Published AJ Sec. 6.3 (2% 6dFGS-only): 90-120: 3.1/3.1 -> 2.6/2.4s; 120-160: 3.4/3.9 -> 2.1/1.9s; 6-shell: 2.3/2.4 -> 1.2/1.1s

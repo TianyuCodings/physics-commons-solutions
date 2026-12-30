@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """
-Verification script for PC-000048 (Revision 1):
+Verification script for PC-000048 (Revision 2 on Issue #11462):
 Universality of free fall for dark matter and ordinary matter.
 
 Strictly offline, pure Python 3 + numpy + scipy.
-Reproduces and asserts every theoretical identity, ODE validation, empirical
-joint likelihood (static baseline), and model-dependent drag-rescaled
-sensitivity estimate reported in SOLUTION.md.
+Reproduces and asserts every theoretical identity, ODE validation, direct
+benchmark against Desmond & Ferreira (2026, arXiv:2610.24618, Sec. VII & VIII),
+static empirical joint likelihood (confirming no data-level limit is tightened),
+model-dependent drag-rescaled sensitivity estimates, and integral Euler test
+reported in SOLUTION.md.
 """
 
 import time
@@ -25,8 +27,8 @@ def banner(title):
 
 # ==============================================================================
 # SECTION 1: EXACT COVARIANT SUBHORIZON PERTURBATION THEORY & GAUGE-ARTIFACT PROOF
-# Corrects Costa et al. (2026, JCAP 06, 055, Eqs. 2.13/2.15/A.22) and
-# Gomez-Valent et al. (2026, PRD 114, 043540, Eqs. 16-17).
+# Corrects Costa et al. (2026, arXiv:2510.00098v2 / JCAP 06, 055, Eqs. 2.9-2.10, A.24;
+# retaining du_chi gives Costa Eq. A.23 and Gomez-Valent et al. 2026, arXiv:2604.12032v3 / PRD 114, 043540, Eqs. 18-19).
 # ==============================================================================
 def run_section_1():
     banner("SECTION 1: COVARIANT FINITE-RANGE PERTURBATIONS & SYNCHRONOUS-GAUGE PROOF")
@@ -133,7 +135,7 @@ def run_section_1():
         assert dnc_gerr < 1e-12, f"N-S dnc gauge mismatch: {dnc_gerr}"
         assert dr_gerr < 1e-11, f"N-S dr gauge mismatch: {dr_gerr}"
 
-        # Compare QSA systems (Corrected vs Costa 2026 Eq. 2.13 vs Gomez-Valent 2026 Eq. 16):
+        # Compare QSA systems (Corrected vs Costa 2026 Eq. 2.9 vs Gomez-Valent 2026 Eq. 18):
         y0_qsa = [phi_i, phip_i, dnc0, dy0_N[2], db0, dy0_N[4]]
 
         def run_qsa(mode):
@@ -209,11 +211,11 @@ def run_section_1():
 
 
 # ==============================================================================
-# SECTION 2: FLAT-POTENTIAL CONFORMAL DRAG, FOURIER PROJECTION, MODEL-DEPENDENT
-# SENSITIVITY ESTIMATES & MASSIVE OSCILLATING SCALARS
+# SECTION 2: FLAT-POTENTIAL CONFORMAL DRAG (INCREMENT ON DF26 SEC. VII),
+# FOURIER PROJECTION, MODEL-DEPENDENT SENSITIVITY ESTIMATES & MASSIVE SCALARS
 # ==============================================================================
 def run_section_2():
-    banner("SECTION 2: CONFORMAL VELOCITY DRAG, FOURIER PROJECTION & MASSIVE SCALARS")
+    banner("SECTION 2: CONFORMAL VELOCITY DRAG (INCREMENT ON DF26 SEC. VII) & MASSIVE SCALARS")
     h = 0.6736
     wb, wc = 0.02237, 0.1200
     og = 2.47298e-5
@@ -235,11 +237,18 @@ def run_section_2():
     f0 = sol_D.y[1, -1] / sol_D.y[0, -1]
     ratio_exact = f0 * H0_t0
     ratio_sr = f0 / (3.0 - 1.5 * Om0)
+    C_drag_p18 = (2.0 * f0 / (3.0 * Om0 * fd0)) * np.sqrt(3.0 * OL0)
     print(f"  Planck 2018 flat LCDM+rad: Om0={Om0:.6f}, fd0={fd0:.6f}, f0={f0:.6f}, H0*t0={H0_t0:.6f}")
-    print(f"  First-integral drag/static = f0*(H0*t0) = {ratio_exact:.6f} (infinite-range linear 1+ratio = {1+ratio_exact:.6f})")
-    print(f"  Slow-roll (DF26 Sec. 6)    = {ratio_sr:.6f} (~21%); first-integral/slow-roll = {ratio_exact/ratio_sr:.4f}x")
+    print(f"  Benchmark vs Desmond & Ferreira (2610.24618, Sec. VII, p. 10):")
+    print(f"    DF26 Sec. VII slow-roll (w_phi->-1): {ratio_sr:.6f} (~21%)")
+    print(f"    Exact KG first-integral drag/static: f0*(H0*t0) = {ratio_exact:.6f} ({ratio_exact/ratio_sr:.4f}x DF26 Sec. VII)")
+    print(f"    DF26 Sec. VII sqrt(3(1+w)Omega) ratio: (C_drag/2)*sqrt(1+w)/|beta| -> "
+          f"{0.5*C_drag_p18*np.sqrt(0.01):.4f}/|beta| at w=-0.99 (DF26: 0.10/beta), "
+          f"{0.5*C_drag_p18*np.sqrt(0.10):.4f}/|beta| at w=-0.90 (DF26: 0.30/beta)")
     assert abs(ratio_exact - 0.500494) < 1e-4
     assert abs(ratio_sr - 0.2079) < 1e-3
+    assert abs(0.5 * C_drag_p18 * np.sqrt(0.01) - 0.0951) < 1e-3  # matches DF26 0.10/beta
+    assert abs(0.5 * C_drag_p18 * np.sqrt(0.10) - 0.3007) < 1e-3  # matches DF26 0.30/beta
 
     # Verify against full nonlinear coupled flat-potential KG ODE
     for beta in [1e-4, 0.01, 0.03, 0.05]:
@@ -312,7 +321,7 @@ def run_section_2():
 
     # Model-dependent drag-rescaled flat-potential sensitivity estimates (NOT established data-level 95% bounds;
     # rescaling of DF26 published static 8 Mpc limits: fid 7.647e-4, masked 7.286e-4, cons 1.6455e-3):
-    print("\n  Model-dependent flat-potential drag-rescaled sensitivity estimates (rescaling DF26 static 8 Mpc limits; NOT data-level bounds):")
+    print("\n  Model-dependent flat-potential drag-rescaled sensitivity estimates (NOT data-level 95% bounds):")
     print(f"  {'Projection Regime':<36} {'kappa_proj':>10} {'eta_drag':>9} | {'fid_unm':>9} {'fid_msk':>9} {'cons_est':>9} {'|b|_est':>8}")
     proj_table = [
         ("Published static baseline (DF26)",   0.000),
@@ -332,6 +341,7 @@ def run_section_2():
     # Massive oscillating scalar (Bottaro et al. 2025 regime, zero initial misalignment):
     print("\n  Massive oscillating scalar (V=0.5*m^2*phi^2+Lambda, phi_i=0, dphi_i=0):")
     c_H0 = 299792.458 / (100.0 * h)
+    t_H0_gyr = 977.79222 / (100.0 * h)  # 1/H0 in Gyr (Julian year = 365.25 d)
     fac = f0 / (3.0 * Om0 * fd0)
     for m_val in [0.0, 1.0, 2.0, 3.0, 5.0, 10.0, 50.0, 100.0, 300.0]:
         def rhs_m(N, y):
@@ -345,7 +355,7 @@ def run_section_2():
         u_eq = 3.0 * Oc0 / m_val**2 if m_val > 0 else 0.0
         up_env = np.sqrt(up0**2 + (m_val * (u0 - u_eq))**2) if m_val > 0 else up0
         lam = c_H0 / m_val if m_val > 0 else np.inf
-        T_gyr = 2.0 * np.pi * 14.514 / m_val if m_val > 0 else np.inf
+        T_gyr = 2.0 * np.pi * t_H0_gyr / m_val if m_val > 0 else np.inf
         w_ratio = (0.1 / T_gyr) if m_val > 0 else 0.0
         R_dyn = 1.0 / np.sqrt((1.0 - w_ratio**2)**2 + (2.0 * 0.5 * w_ratio)**2)
         print(f"    m/H0={m_val:5.1f} (lam={lam:7.1f} Mpc, T={T_gyr:6.2f} Gyr): drag/stat(t0)={fac*up0:+7.3f}, env={fac*up_env:6.3f}, R_dyn={R_dyn:.3f}")
@@ -357,12 +367,12 @@ def run_section_2():
     print("  Disk vertical harmonic-oscillator response R_dyn(lambda_C) for tau_dyn=0.1 Gyr, zeta=0.5:")
     rdyn_list = []
     for lam_c in [44.5, 14.8, 8.0, 4.45, 2.0, 0.4]:
-        T_c = 2.0 * np.pi * (lam_c / c_H0) * 14.514
+        T_c = 2.0 * np.pi * (lam_c / c_H0) * t_H0_gyr
         wr = 0.1 / T_c
         rd = 1.0 / np.sqrt((1.0 - wr**2)**2 + (2.0 * 0.5 * wr)**2)
         rdyn_list.append(f"lam={lam_c:4.1f}Mpc(T={T_c:.3f}Gyr)->{rd:.4f}")
     print("   ", ", ".join(rdyn_list))
-    assert (1.0 / np.sqrt((1.0 - (0.1 / (2*np.pi*(0.4/c_H0)*14.514))**2)**2 + (0.1 / (2*np.pi*(0.4/c_H0)*14.514))**2)) < 0.01
+    assert (1.0 / np.sqrt((1.0 - (0.1 / (2*np.pi*(0.4/c_H0)*t_H0_gyr))**2)**2 + (0.1 / (2*np.pi*(0.4/c_H0)*t_H0_gyr))**2)) < 0.01
 
     return ratio_exact, f0, Om0, fd0, dict(
         nl8_min=min(kp_nl8_vals), nl8_mid=0.450, nl8_max=max(kp_nl8_vals),
@@ -372,11 +382,11 @@ def run_section_2():
 
 
 # ==============================================================================
-# SECTION 3: TWO-BRANCH COUPLED QUINTESSENCE & GOMEZ-VALENT ET AL. (2026)
-# COMPARISON OVER BEST-FITS, FITTED 68% BETA RANGES, AND POTENTIAL SLOPES
+# SECTION 3: SIGN-RESOLVED TWO-BRANCH ANALYSIS OF DF26 SEC. VII SCALING
+# & GOMEZ-VALENT ET AL. (2026) BEST-FITS AND 68% POSTERIOR RANGES
 # ==============================================================================
 def run_section_3(kp_dict):
-    banner("SECTION 3: TWO-BRANCH COUPLED QUINTESSENCE & GOMEZ-VALENT (2026) ANALYSIS")
+    banner("SECTION 3: TWO-BRANCH COUPLED QUINTESSENCE (INCREMENT ON DF26 SEC. VII) & GOMEZ-VALENT (2026)")
     omega_gamma = 2.469e-5
     omega_ur = omega_gamma * (1.0 + 0.2271073 * 2.0328)
     omega_nu_mass = 0.06 / 93.14
@@ -475,7 +485,7 @@ def run_section_3(kp_dict):
         assert abs(a_eff - a_eff_id) < 1e-12
         return w0_t, wa_t, w_phi0, theta0, a_stat, a_drag, a_eff, C_drag
 
-    # Exact published Tables 1-2 (mean + asymmetric 1-sigma on beta, E_LCDM) & Tables 5-6 (best-fits) of arXiv:2604.12032
+    # Exact published Tables 1-2 (mean + asymmetric 1-sigma on beta, E_LCDM) & Tables 5-6 (best-fits) of arXiv:2604.12032v3
     cases = [
         # (name, wb, wdm, H0, beta_bf, alpha_pr, varphi_ini, wdm_t, wt0_pub, b_mean, b_up, b_dn, E_LCDM)
         ("PP: CDE_const",     0.02212, 0.1171, 68.69,  0.038, 0.00, None,  0.1180, -1.002,  0.033, +0.017, -0.009, 1.06),
@@ -517,21 +527,20 @@ def run_section_3(kp_dict):
             print(f"  {name:<19} beta={bm:+.3f}({bup:+.3f}/{bdn:+.3f}) | E_LCDM={elcdm:.2f}s | lower |b|={abs_lo:.3f}: "
                   f"stat={as_lo:.4e}({as_lo/CONS_LIM:.2f}x), NL8=[{as_lo+kp_lo*ad_lo:.4e},{as_lo+kp_hi*ad_lo:.4e}] "
                   f"({(as_lo+kp_lo*ad_lo)/CONS_LIM:.2f}..{(as_lo+kp_hi*ad_lo)/CONS_LIM:.2f}x), lin1={as_lo+ad_lo:.4e}({(as_lo+ad_lo)/CONS_LIM:.2f}x), kp_crit={kp_crit:.2f}")
-            assert as_lo < CONS_LIM  # Both CDE_const 1-sigma lower edges are BELOW 1.65e-3 statically!
+            assert as_lo < CONS_LIM
             if "DES" in name:
-                assert as_lo + kp_hi * ad_lo < CONS_LIM  # DES CDE_const 1-sigma lower edge stays below 1.65e-3 for ALL NL8 kappa_proj!
+                assert as_lo + kp_hi * ad_lo < CONS_LIM
             else:
-                assert as_lo + kp_mid * ad_lo < CONS_LIM and as_lo + ad_lo > CONS_LIM  # PP crosses at kp_crit ~ 0.87
+                assert as_lo + kp_mid * ad_lo < CONS_LIM and as_lo + ad_lo > CONS_LIM
         else:
             sig = np.sign(th0)
-            # At fixed best-fit w_phi0 across 68% |beta|:
             ae_lo_32 = 2 * abs_lo**2 - sig * kp_lo * abs_lo * Cd * np.sqrt(1.0 + w_phi0)
             ae_lo_10 = 2 * abs_lo**2 - sig * 1.0 * abs_lo * Cd * np.sqrt(1.0 + w_phi0)
             ae_hi_10 = 2 * abs_hi**2 - sig * 1.0 * abs_hi * Cd * np.sqrt(1.0 + w_phi0)
             print(f"  {name:<19} beta={bm:+.3f}({bup:+.3f}/{bdn:+.3f}) | E_LCDM={elcdm:.2f}s | lower |b|={abs_lo:.3f}: "
                   f"stat={2*abs_lo**2:.4e}({2*abs_lo**2/CONS_LIM:.2f}x); fixed bf w_phi0: "
                   f"a_eff(0.32)={ae_lo_32:+.4e}({abs(ae_lo_32)/CONS_LIM:.2f}x), a_eff(1.0)={ae_lo_10:+.4e}..{ae_hi_10:+.4e}")
-            assert 2 * abs_lo**2 < CONS_LIM  # All 4 CDE_PR lower 1-sigma edges are below 1.65e-3 statically!
+            assert 2 * abs_lo**2 < CONS_LIM
 
     # Explicit ODE proof that varying alpha_PR within the published 95% posterior of CDE_PR (b<0)
     # crosses the Branch II cancellation blind spot (|a_eff| < 1.65e-3) even at posterior mean |beta|!
@@ -550,10 +559,12 @@ def run_section_3(kp_dict):
             print(f"      alpha_PR={apr:4.2f}: w_phi0={w0:.5f}, th0={th0:+.5f}, a_eff(0.32)={ae32:+.4e}, a_eff(0.45)={ae45:+.4e}, a_eff(1.0)={ae10:+.4e}")
         assert found_surviving
 
-    # Two-branch (|beta|, w_phi0) bounds & Branch II blind spot
+    # Two-branch (|beta|, w_phi0) bounds & direct benchmark against DF26 Sec. VII (w=-0.95 estimate & beta~0.2 cancellation)
     Om0, fd0, f0, Ophi0 = 0.313772, 0.842874, 0.525924, 0.686137
     C_drag = (2.0 * f0 / (3.0 * Om0 * fd0)) * np.sqrt(3.0 * Ophi0)
+    f_cons_mask = CONS_LIM / 7.28633e-4  # exact masked conservative scale factor = 2.2583
     print(f"\n  Two-branch sensitivity threshold & Branch II blind spot (C_drag = {C_drag:.5f}, conservative threshold 1.6455e-3):")
+    print(f"  [Gaia-masked two-sided 95% CI: [-8.06, +5.04]e-4 fiducial; scaled by {f_cons_mask:.3f}x -> [{-8.0608e-4*f_cons_mask:.2e}, {+5.0428e-4*f_cons_mask:.2e}]]")
     for kp in [1.0, 0.45]:
         print(f"    kappa_proj = {kp:.2f}:")
         for w0 in [-0.999, -0.990, -0.950, -0.900]:
@@ -568,9 +579,21 @@ def run_section_3(kp_dict):
             else:
                 sII = f"[0, {b3:.4f}] (2b^2<={2*b3**2:.2e}, cancel={b_c:.4f})"
             print(f"      w_phi0={w0:6.3f}: Branch I |b|<={b_I:.4f} (2b^2<={2*b_I**2:.2e}) | Branch II {sII}")
+
+    # Assert exact reproduction of DF26 Sec. VII benchmarks at w=-0.95 (kp=1) and Branch II blind-spot weakening:
+    s95 = C_drag * np.sqrt(0.05)
+    bI_95 = (-s95 + np.sqrt(s95**2 + 8.0 * CONS_LIM)) / 4.0
+    bc_95 = s95 / 2.0
+    print(f"  DF26 Sec. VII check at w_phi0=-0.95 (kp=1.0): Branch I |b|<={bI_95:.4f} (DF26: ~4e-3); "
+          f"cancel={bc_95:.4f} (DF26: ~0.2, 2b^2={2*bc_95**2:.3f} vs DF26 ~0.08)")
+    assert abs(bI_95 - 0.0038) < 0.0002
+    assert abs(bc_95 - 0.2127) < 0.001
     s999 = C_drag * np.sqrt(0.001)
     b3_999 = (s999 + np.sqrt(s999**2 + 8.0 * CONS_LIM)) / 4.0
-    assert 2.0 * b3_999**2 > 2.5 * CONS_LIM
+    s990_45 = 0.45 * C_drag * np.sqrt(0.01)
+    b3_990_45 = (s990_45 + np.sqrt(s990_45**2 + 8.0 * CONS_LIM)) / 4.0
+    assert 2.0 * b3_999**2 > 2.7 * CONS_LIM
+    assert 2.0 * b3_990_45**2 > 3.9 * CONS_LIM
     return bf_aeff_lin
 
 
@@ -789,7 +812,7 @@ def run_section_4(ratio_exact, kp_dict, bf_aeff_lin):
     assert abs(a_best - 0.00423) < 0.0001 and abs(dchi2_cosmo - (-4.57)) < 0.1
 
     # Exact published 8 Mpc 1D marginalized warp log-posterior from Desmond & Ferreira (2026, Zenodo 10.5281/zenodo.23343105,
-    # inference/t/sgpub19_fid_post.npz): 57 exact nodes covering [0, 0.020] (max |dchi2| < 0.037 across all 711 grid pts,
+    # inference/t/sgpub19_fid_post.npz): 57 exact nodes covering [0, 0.020] (max |dchi2| = 0.037 across all 711 grid pts,
     # reproducing published q68=0.000281 and q95=0.000765 with ZERO tail extrapolation on [0, 0.009]).
     DG_EX = np.array([
         0.0, 6e-06, 3.8e-05, 0.0001, 0.0002, 0.0003, 0.0004, 0.0005, 0.0006, 0.0007, 0.0008,
@@ -808,7 +831,7 @@ def run_section_4(ratio_exact, kp_dict, bf_aeff_lin):
         173.3295, 179.8577, 186.2731, 193.8542, 223.7805, 240.0855
     ])
     slope_hi = (CHI2_EX[-1] - CHI2_EX[-2]) / (DG_EX[-1] - DG_EX[-2])
-    # Exact conservative envelope scale factor (DF26 Table 1b: 1.88 reff * 1.144 MC = 2.1517 -> q95 = 1.64546e-3):
+    # Exact conservative envelope scale factor (DF26 Table I(b): 1.8815 reff * 1.1436 MC = 2.1517 -> q95 = 1.64546e-3):
     f_cons = 1.64546 / 0.764725
 
     def chi2_warp(x_arr, scale=1.0):
@@ -845,8 +868,8 @@ def run_section_4(ratio_exact, kp_dict, bf_aeff_lin):
         s_t_c  = float(np.sqrt(chi2_warp_t(np.array([abs(ae)]), f_cons)[0]))
         print(f"    {m_lbl:<19} |a_eff|={abs(ae):.5f}: sgpub19(fid/cons)={s_ex_f:5.2f}s / {s_ex_c:5.2f}s | Student-t(fid/cons)={s_t_f:4.2f}s / {s_t_c:4.2f}s")
 
-    print("\n  A. STATIC-ONLY JOINT LIKELIHOOD (eta_drag=1.0; published static 8 Mpc warp posterior, no drag rescaling):")
-    print(f"  {'Cosmo + Static Warp Setup':<44} | {'Warp95':>8} {'Joint68':>8} {'Joint95':>8} {'dchi2_j':>8}")
+    print("\n  A. STATIC-ONLY JOINT LIKELIHOOD (eta_drag=1.0; published static 8 Mpc warp posterior, NO data-level tightening):")
+    print(f"  {'Cosmo + Static Warp Setup':<44} | {'Warp95':>8} {'Joint68':>8} {'Joint95':>8} {'Ratio':>7} {'dchi2_j':>8}")
     cosmo_sets = [
         ("CMB+DR2 BAO (ODE)", chi2_cosmo),
         ("Clini26 DR2 BAO",   ((alphas - 0.0037) / 0.0015)**2),
@@ -864,9 +887,15 @@ def run_section_4(ratio_exact, kp_dict, bf_aeff_lin):
             j68 = float(np.interp(0.68, cdft, alphas))
             j95 = float(np.interp(0.95, cdft, alphas))
             dcj = float(ct.min() - ct[0])
-            print(f"  {c_lbl + ' + ' + w_lbl:<44} | {w95:8.5f} {j68:8.5f} {j95:8.5f} {dcj:+8.3f}")
+            # Assert explicitly that ALL static joint 95% limits are WEAKER than DF26's published warp-only limits:
+            assert j95 > w95, f"Expected static joint limit {j95} > warp-only {w95}"
+            print(f"  {c_lbl + ' + ' + w_lbl:<44} | {w95:8.5f} {j68:8.5f} {j95:8.5f} {j95/w95:6.2f}x {dcj:+8.3f}")
             if c_lbl == "CMB+DR2 BAO (ODE)":
                 assert dcj == 0.0
+                if w_lbl == "Fiducial":
+                    assert abs(j95 - 1.09e-3) < 2e-5
+                else:
+                    assert abs(j95 - 2.78e-3) < 2e-5
 
     print("\n  B. MODEL-DEPENDENT DRAG-RESCALED JOINT SENSITIVITY ESTIMATES (full kappa_proj range; NOT data-level bounds):")
     print(f"  {'Cosmo + Warp Setup':<34} {'Regime (kp)':<18} {'eta':>6} | {'Warp95*':>8} {'Joint68*':>8} {'Joint95*':>8} {'dchi2_j':>8}")
@@ -1054,8 +1083,11 @@ def run_section_5():
     fz = f_lcdm(z_bar)
     fd0 = 0.842874
     c_theta_dm = 2.0 * fz / (3.0 * Om_z)
+    c_theta_m  = fd0 * c_theta_dm
     print(f"  Euler-Warp coefficients at z_bar={z_bar:.2f} (Om(z)={Om_z:.4f}, f(z)={fz:.4f}): Gamma_dm = {fd0:.3f}*alpha - {c_theta_dm:.3f}*theta(z_bar)")
-    print(f"  Pure mass-drift (alpha=0) 95% bound from Int3Sub (+0.023+/-0.156): theta(z_bar) in [{-(r1[4]+1.96*r1[5])/c_theta_dm:+.3f}, {-(r1[4]-1.96*r1[5])/c_theta_dm:+.3f}]")
+    print(f"  Pure mass-drift (alpha=0) 95% bound from Int3Sub (+0.023+/-0.156): "
+          f"DM tracer theta(z_bar) in [{-(r1[4]+1.96*r1[5])/c_theta_dm:+.3f}, {-(r1[4]-1.96*r1[5])/c_theta_dm:+.3f}]; "
+          f"total-matter tracer (x=f_chi) in [{-(r1[4]+1.96*r1[5])/c_theta_m:+.3f}, {-(r1[4]-1.96*r1[5])/c_theta_m:+.3f}]")
 
 
 def main():

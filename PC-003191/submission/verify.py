@@ -15,6 +15,11 @@ All published observational catalogs are embedded directly below:
                        Yang, Troja+26 (arXiv:2609.20787) cross-matched with
                        Levan+26 (arXiv:2607.26133): 11 SGRBs, 10 Group A (confirmed
                        SN-LGRBs), 5 Group B & 20 Group C (25 SN-less LGRBs).
+  - COVINO13_BAT6_AV : 52 constrained collapsar LGRB host extinctions A_V (plus 5
+                       bursts without A_V fits) from the unbiased Swift BAT6 sample
+                       (Covino+13, arXiv:1303.4743, Table 1, excl. merger 060614).
+  - LEVAN26_F98BW    : 26 confirmed GRB-SN luminosity ratios f_1998bw from
+                       Levan+26 (arXiv:2607.26133, Table 3, excl. 190114C per App. B.5).
 """
 import math
 import time
@@ -25,6 +30,8 @@ from scipy.stats import beta as beta_dist, dirichlet, norm, t as student_t
 
 # Physical constants (CGS)
 C_LIGHT = 2.99792458e10
+H_PLANCK = 6.62607015e-27
+K_BOLTZ = 1.380649e-16
 M_P = 1.67262192e-24
 M_E = 9.10938370e-28
 Q_E = 4.80320471e-10
@@ -42,6 +49,27 @@ RADIO_CATALOG = [('PTF09sk', 1, 0.0355, 162.1, [(3833.9, 10.0, 26.0, 0)]), ('PTF
 OPT_ICBL_CATALOG = [('PTF10aavz', 5.0, 4.3, 0.424, 'Taddia+19'), ('PTF10bzf', 2.8, 6.2, 0.274, 'Taddia+19'), ('PTF10ciw', 5.7, 16.5, 0.292, 'Taddia+19'), ('PTF10gvb', 3.3, 2.8, 0.371, 'Taddia+19'), ('PTF10qts', 2.9, 8.3, 0.392, 'Taddia+19'), ('PTF10tqv', 1.6, 3.5, 0.203, 'Taddia+19'), ('PTF10vgv', 0.6, 0.3, 0.149, 'Taddia+19'), ('PTF10xem', 11.1, 8.3, 0.312, 'Taddia+19'), ('PTF10ysd', 10.4, 7.4, 0.802, 'Taddia+19'), ('PTF11cmh', 1.7, 2.3, 0.205, 'Taddia+19'), ('PTF11img', 5.2, 11.3, 0.479, 'Taddia+19'), ('PTF11lbm', 0.6, 0.4, 0.172, 'Taddia+19'), ('PTF12as', 1.2, 0.8, 0.117, 'Taddia+19'), ('PTF12eci', 1.9, 1.0, 0.253, 'Taddia+19'), ('SN2018bvw', 1.66, 4.45, 0.52, 'Srinivasaragavan+24'), ('SN2018ell', 3.0, 11.44, 0.31, 'Srinivasaragavan+24'), ('SN2018gep', 0.2, 0.7, 0.61, 'Srinivasaragavan+24'), ('SN2019hsx', 1.64, 0.99, 0.07, 'Srinivasaragavan+24'), ('SN2019moc', 2.09, 3.48, 0.52, 'Srinivasaragavan+24'), ('SN2019pgo', 1.37, 0.89, 0.55, 'Srinivasaragavan+24'), ('SN2020adow', 1.0, 2.2, 0.14, 'Srinivasaragavan+24'), ('SN2020bvc', 2.39, 5.15, 0.41, 'Srinivasaragavan+24'), ('SN2020dgd', 2.81, 3.07, 0.13, 'Srinivasaragavan+24'), ('SN2020hes', 1.26, 2.0, 0.58, 'Srinivasaragavan+24'), ('SN2020jqm', 5.0, 5.0, 0.29, 'Srinivasaragavan+24'), ('SN2020lao', 1.22, 2.48, 0.23, 'Srinivasaragavan+24'), ('SN2020rph', 3.83, 3.08, 0.07, 'Srinivasaragavan+24'), ('SN2021bmf', 8.05, 23.63, 0.98, 'Srinivasaragavan+24'), ('SN2021epp', 5.0, 6.0, 0.12, 'Srinivasaragavan+24'), ('SN2021ktv', 0.95, 0.63, 0.48, 'Srinivasaragavan+24'), ('SN2021qjv', 1.16, 1.0, 0.17, 'Srinivasaragavan+24'), ('SN2021too', 5.06, 6.42, 0.92, 'Srinivasaragavan+24'), ('SN2021ywf', 1.1, 0.9, 0.06, 'Srinivasaragavan+24'), ('SN2022crr', 0.8, 1.1, 0.0, 'ODwyer+25'), ('SN2023eiw', 6.3, 7.4, 0.0, 'ODwyer+25'), ('SN2023zeu', 1.2, 2.5, 0.0, 'ODwyer+25'), ('SN2024adml', 1.5, 0.6, 0.0, 'ODwyer+25'), ('iPTF13alq', 2.4, 5.1, 0.281, 'Taddia+19'), ('iPTF13bxl', 3.1, 4.1, 0.354, 'Taddia+19'), ('iPTF13dnt', 7.0, 18.2, 0.469, 'Taddia+19'), ('iPTF13ebw', 5.3, 19.1, 0.142, 'Taddia+19'), ('iPTF13u', 1.8, 4.9, 0.199, 'Taddia+19'), ('iPTF14dby', 5.1, 3.5, 0.155, 'Taddia+19'), ('iPTF14gaq', 3.0, 11.0, 0.195, 'Taddia+19'), ('iPTF15dqg', 1.7, 1.7, 0.461, 'Taddia+19'), ('iPTF15eov', 6.1, 11.3, 5.114, 'Taddia+19'), ('iPTF16asu', 0.9, 4.8, 0.763, 'Taddia+19'), ('iPTF16gox', 2.4, 8.2, 0.123, 'Taddia+19'), ('iPTF16ilj', 6.6, 14.8, 0.462, 'Taddia+19'), ('iPTF17cw', 4.5, 10.2, 0.473, 'Taddia+19')]
 
 HALFB_CATALOG = [('060218', 'Group A', 'Group A', 'Collapsar', 0.0334, None, '', 0.55, None, '', 0.55, 0, 0.13, '=', 0.571, '=', 0.004, 0.17, 4.4, 0.04, 0), ('171205A', 'Group A', 'Group A', 'Collapsar', 0.0368, None, '', 0.55, None, '', 0.55, 0, 0.06, '=', 0.289, '=', 0.0003, 7.15, 0.15, 0.08, 0), ('100316D', 'Group A', 'Group A', 'Collapsar', 0.0591, None, '', 0.55, None, '', 0.55, 0, 0.43, '=', 0.875, '=', 0.001, None, 5.6, 0.08, 0), ('190829A', 'Group A', 'Group A', 'Collapsar', 0.0785, None, '', 0.55, None, '', 0.55, 0, 2.8, '=', 0.485, '=', 0.0006, 9.55, 13.8, 2.31, 0), ('180728A', 'Group A', 'Group A', 'Collapsar', 0.1171, None, '', 0.55, None, '', 0.55, 0, 0.04, '=', 1.243, '=', 0.004, 0.1, 0.61, 3.45, 0), ('161219B', 'Group A', 'Group A', 'Collapsar', 0.1475, None, '', 0.55, None, '', 0.55, 0, 0.05, '=', 0.319, '=', 0.01, 1.5, 1.94, 1.46, 0), ('221009A', 'Group A', 'Group A', 'Collapsar', 0.151, None, '', 0.55, None, '', 0.55, 0, 0.1, '=', 1.058, '=', 0.004, 0.3, 14.0, None, 0), ('150818A', 'Group A', 'Group A', 'Collapsar', 0.282, None, '', 0.55, None, '', 0.55, 0, None, '', 0.921, '=', 0.007, None, 0.6, 0.05, 0), ('120422A', 'Group A', 'Group A', 'Collapsar', 0.2826, None, '', 0.55, None, '', 0.55, 0, None, '', 0.385, '=', 0.008, 1.7, 0.0, 0.01, 0), ('130427A', 'Group A', 'Group A', 'Collapsar', 0.3399, None, '', 0.55, None, '', 0.55, 0, 0.16, '=', 0.658, '=', 0.003, 0.83, 1.1, 9.83, 0), ('211211A', 'Group B', 'Gold', 'L-Merger', 0.076, 6.0, '>', 0.58, 0.2, '=', 2.0, 1, 0.02, '<', -0.125, '=', 0.01, 5.44, 0.05, 0.48, 0), ('060505', 'Group B', 'Excl.(non-std)', 'L-Merger', 0.089, 8.0, '>', 0.74, -0.3, '=', 0.44, 0, None, '', 0.301, '=', 0.0009, 4.31, 0.95, 0.08, 0), ('060614', 'Group B', 'Gold', 'L-Merger', 0.125, 7.6, '>', 0.71, -1.8, '=', 0.71, 0, 0.05, '=', -0.16, '=', 0.004, 0.36, 0.14, 0.55, 0), ('191019A', 'Group B', 'Gold', 'L-Merger', 0.248, 4.3, '>', 0.5, -1.4, '=', 0.61, 0, 0.06, '=', -1.301, '=', 8e-05, 0.02, 1.2, 0.01, 0), ('050724A', 'Group B', 'Gold', 'L-Merger', 0.257, 2.9, '>', 0.51, -1.1, '=', 0.64, 0, None, '', -2.021, '<', 0.0001, 0.68, 0.0, 0.01, 0), ('200729A', 'Group C', 'Excl.(offset>10")', 'Omitted', 0.0018, 11.0, '>', 0.76, 6.6, '>', 0.62, 0, None, '', -0.301, '=', 0.0002, 45.0, None, None, 0), ('111005A', 'Group C', 'Excl.(non-std)', 'L-Merger', 0.0133, 5.1, '>', 3.5, 3.0, '>', 2.1, 0, 2.0, '=', 0.262, '=', 0.0005, 0.5, None, None, 0), ('070412', 'Group C', 'Excl.(chance)', 'Omitted', 0.0307, None, '', 0.55, None, '', 0.55, 0, 3.0, '>', None, '', 0.0002, 12.0, None, None, 0), ('070521', 'Group C', 'Excl.(chance)', 'Omitted', 0.031, None, '', 0.55, None, '', 0.55, 0, 2.0, '>', None, '', 0.0007, 15.0, None, None, 1), ('220611A', 'Group C', 'Excl.(offset>10")', 'Omitted', 0.049, 4.3, '=', 0.84, -0.1, '=', 2.1, 0, 1.0, '<', -1.631, '<', 0.0002, 14.0, None, None, 1), ('051109B', 'Group C', 'Excl.(offset>10")', 'L-Merger', 0.08, 2.8, '>', 0.59, -1.7, '>', 0.51, 0, None, '', -1.204, '=', 0.001, 14.99, 0.9, 0.02, 0), ('080517', 'Group C', 'Excl.(hiSFR)', 'L-Weak', 0.089, None, '', 0.55, -4.1, '>', 0.32, 0, None, '', 1.405, '=', 0.0003, 3.6, 2.9, 0.01, 0), ('060912A', 'Group C', 'Excl.(offset>10")', 'Omitted', 0.0939, 1.1, '>', 0.32, -2.4, '>', 0.32, 0, 0.2, '=', -1.906, '<', 0.0008, 11.0, None, None, 1), ('050911', 'Group C', 'Excl.(chance)', 'Omitted', 0.1646, None, '', 0.55, None, '', 0.55, 0, None, '', None, '', 0.003, 20.0, None, None, 0), ('050219A', 'Group C', 'Silver', 'L-Merger', 0.211, None, '', 0.55, -2.3, '>', 0.66, 0, None, '', -0.845, '=', 0.006, 2.0, 1.4, 0.07, 0), ('211227A', 'Group C', 'Silver', 'L-Merger', 0.228, 4.5, '>', 0.62, 1.4, '>', 0.72, 0, 0.7, '<', -0.377, '=', 0.005, 3.76, 3.5, 0.0, 0), ('050826', 'Group C', 'Excl.(hiSFR)', 'L-Weak', 0.296, -1.7, '>', 0.49, -3.3, '>', 0.49, 0, 0.6, '<', 0.569, '=', 0.004, 0.4, 10.0, 0.02, 0), ('111225A', 'Group C', 'Excl.(hiSFR)', 'L-Weak', 0.297, -0.9, '=', 0.49, -2.0, '=', 0.49, 0, 0.4, '<', 0.314, '=', 0.02, None, 0.0, 0.01, 0), ('150424A', 'Group C', 'Excl.(chance)', 'Omitted', 0.3, None, '', 0.55, None, '', 0.55, 0, 0.4, '<', None, '', 0.02, 5.0, None, None, 1), ('150727A', 'Group C', 'Excl.(hi-sSFR)', 'L-Weak', 0.313, -1.1, '>', 0.58, -2.7, '>', 0.58, 0, 2.0, '<', 1.327, '=', 0.01, None, 0.0, 0.03, 0), ('200716C', 'Group C', 'Silver', 'Omitted', 0.341, -4.2, '>', 0.46, -5.6, '>', 0.47, 0, 0.2, '<', -0.952, '=', 0.001, 1.5, None, None, 0), ('090417B', 'Group C', 'Excl.(hiSFR)', 'L-Weak', 0.345, None, '', 0.55, None, '', 0.55, 0, 12.0, '>', 0.623, '=', 0.01, 0.5, 33.0, 0.47, 0), ('061021', 'Group C', 'Silver', 'L-Weak', 0.3453, -1.6, '>', 0.26, -4.4, '=', 0.47, 0, 0.06, '<', 0.398, '=', 0.03, 0.6, 0.58, 0.32, 0), ('130925A', 'Group C', 'Excl.(hiSFR)', 'L-Weak', 0.347, -3.3, '>', 1.2, -6.2, '>', 1.6, 0, 5.0, '=', 1.0, '=', 0.004, 0.16, 30.8, 1.93, 0), ('060428B', 'Group C', 'Silver', 'L-Weak', 0.348, 2.8, '>', 0.47, -2.5, '=', 0.47, 0, 0.7, '<', -0.917, '=', 0.003, 3.5, 0.0, 0.03, 0), ('100628A', 'SGRBs', 'SGRBs', 'Omitted', 0.102, None, '', 0.55, 2.3, '>', 0.56, 0, None, '', None, '', 0.12, None, None, None, 0), ('080905A', 'SGRBs', 'SGRBs', 'S-Merger', 0.1218, 3.6, '>', 0.57, 1.8, '=', 0.57, 0, None, '', 0.222, '=', 0.003, 8.2, 2.3, 0.0, 0), ('150101B', 'SGRBs', 'SGRBs', 'S-Merger', 0.134, 4.6, '>', 0.52, -0.8, '=', 0.55, 0, None, '', -0.881, '<', 0.0003, 3.07, None, None, 0), ('130822A', 'SGRBs', 'SGRBs', 'S-Merger', 0.154, 0.9, '>', 1.4, 1.1, '>', 0.66, 0, None, '', -0.564, '=', 0.03, 22.38, 0.8, None, 0), ('160821B', 'SGRBs', 'SGRBs', 'S-Merger', 0.161, 7.4, '=', 0.51, 0.5, '=', 1.3, 1, None, '', 0.176, '=', 0.008, 5.61, 0.0, 0.0, 0), ('070809', 'SGRBs', 'SGRBs', 'S-Merger', 0.2187, 1.3, '>', 0.39, 0.5, '>', 0.52, 0, None, '', None, '', 0.06, 5.7, 0.0, 0.05, 0), ('050509B', 'SGRBs', 'SGRBs', 'S-Merger', 0.225, 5.2, '>', 0.45, 1.5, '>', 0.52, 0, None, '', -1.903, '<', 0.002, 15.1, 0.0, 0.0, 0), ('120305A', 'SGRBs', 'SGRBs', 'S-Merger', 0.225, None, '', 0.55, None, '', 0.55, 0, None, '', None, '', 0.05, 4.97, 5.1, 0.0, 0), ('210919A', 'SGRBs', 'SGRBs', 'Omitted', 0.2415, 4.3, '>', 0.64, -0.2, '>', 0.51, 0, None, '', None, '', 0.07, None, None, None, 0), ('231117A', 'SGRBs', 'SGRBs', 'S-Merger', 0.257, 1.4, '=', 0.51, -1.7, '>', 1.7, 0, None, '', 0.361, '=', 0.001, 0.43, 0.0, 0.07, 0), ('060502B', 'SGRBs', 'SGRBs', 'S-Merger', 0.287, 4.0, '>', 0.49, -0.2, '>', 0.49, 0, None, '', -0.58, '=', 0.03, 17.05, 2.0, 0.0, 0)]
+
+# Unbiased complete Swift BAT6 collapsar A_V sample (Covino+13, arXiv:1303.4743, Table 1,
+# with X-ray prior; N=52 constrained collapsars excluding merger GRB 060614, plus 5 bursts
+# without A_V fits: 060904A, 070328, 071117, 080602, 080613B -> 57 total).
+# Encoding: op_code 0='=', 1='<', 2='>'
+COVINO13_BAT6_AV = [
+    (0, 0.71), (0, 0.20), (0, 0.45), (0, 0.28), (0, 0.37), (0, 0.09), (1, 0.17), (0, 0.57),
+    (2, 8.50), (2, 1.10), (1, 0.03), (0, 0.20), (1, 0.17), (0, 0.65), (1, 0.06), (0, 0.11),
+    (0, 2.83), (0, 5.74), (2, 2.30), (1, 0.14), (1, 0.28), (1, 0.06), (0, 0.74), (1, 0.03),
+    (0, 0.32), (1, 0.17), (0, 0.40), (0, 1.32), (1, 0.34), (0, 0.17), (0, 0.20), (1, 0.11),
+    (0, 0.17), (0, 0.34), (2, 1.40), (1, 0.06), (0, 0.31), (2, 1.10), (0, 1.08), (0, 2.37),
+    (0, 0.17), (0, 0.23), (0, 1.42), (1, 0.06), (0, 0.95), (0, 0.06), (0, 0.40), (2, 9.10),
+    (0, 3.48), (1, 0.31), (0, 0.35), (0, 0.32),
+]
+
+# Confirmed GRB-SN peak luminosity ratios f_1998bw from Levan+26 (arXiv:2607.26133, Table 3,
+# N=26; geometric midpoints for 100316D [0.30-2.10] and 190829A [0.74-1.64]; excl. 190114C per App. B.5)
+LEVAN26_F98BW = np.array([
+    0.85, 0.63, math.sqrt(0.30 * 2.10), math.sqrt(0.74 * 1.64), 0.93, 1.17, 1.37, 1.30, 1.29, 1.47,
+    0.51, 1.08, 2.76, 1.00, 2.04, 1.08, 1.22, 0.52, 2.13, 1.55, 0.97, 0.55, 0.87, 1.83, 0.50, 1.70
+])
 
 # =============================================================================
 # MODULE A1: SCALE-INVARIANT SPREADING-JET OFF-AXIS SYNCHROTRON MODEL &
@@ -99,9 +127,8 @@ def build_jet_lightcurve_grid(E_jet, dens, theta_obs_arr, nu_rest_Hz_arr, t_rest
                               include_ssa=True):
     """
     Semi-analytic two-sided spreading-jet (forward + counter-jet) synchrotron
-    spectral luminosity L_nu [erg s^-1 Hz^-1] over [N_th, N_ep].
-    Shell emissivity normalization (0.26) is calibrated against 2D RHD FIREFLY
-    (Schroeder+25) off-axis peak curves; quantitative residuals are reported below.
+    spectral luminosity L_nu [erg s^-1 Hz^-1] over [N_th, N_ep] for SUCCESSFUL
+    classical relativistic jets (not choked-jet cocoons).
     """
     x, t_dim, u, Gamma, beta, theta_j = solve_dimensionless_jet(k=k, theta0_deg=theta0_deg)
     if k == 0:
@@ -197,8 +224,6 @@ def verify_halfA1():
     print("=" * 78)
     print("PART A1: CALIBRATION VS FIREFLY (SCHROEDER+25) & AFTERGLOWPY (O'DWYER+25)")
     print("=" * 78)
-    # 12 benchmark points from Schroeder+25 Fig. 1 (10 GHz, p=2.133, eps_e=eps_B=0.1, th0=7 deg)
-    # Starred (*) points are off-axis light-curve peaks
     firefly_pts = [
         ("FF1:  2e51, 1e-2, 30deg,  100d",   2e51, 1e-2, 30.0,  100.0, 4.2e28, False),
         ("FF2:  2e51, 1e-2, 30deg,  480d*",  2e51, 1e-2, 30.0,  480.0, 1.1e29, True),
@@ -230,7 +255,6 @@ def verify_halfA1():
           f"4 peak pts: median={np.median(pk_dex):+.2f} dex, peak RMS={rms_pk:.2f} dex")
     assert abs(np.median(pk_dex)) < 0.20 and rms_pk < 0.25, f"Peak calibration failed: {pk_dex}"
 
-    # PTF10tqv 3-epoch / 3-frequency calibration check (Schroeder+25 Table 1)
     dL_tqv = 365.0 * MPC_CM; z_tqv = 0.0795
     conv_tqv = 4.0 * np.pi * dL_tqv**2 * 1e-29 / (1.0 + z_tqv)
     t_tqv = np.array([3356.2, 4906.0, 5076.4]) * DAY_S
@@ -242,7 +266,6 @@ def verify_halfA1():
     print(f"  PTF10tqv (E=1.5e51, n=0.1, th=90deg): log10(mod/obs) at [3356d/10G, 4906d/3.1G, 5076d/10G] = {tqv_dex}")
     assert max(abs(x) for x in tqv_dex) < 0.45
 
-    # O'Dwyer+25 afterglowpy check (Fig. 6: E_iso=1e51 and 5e51, th_obs=2*th_j, n=10 cm^-3 mid of 1-50, 6 GHz)
     for E_iso, t_pk, L_pk in [(1e51, 60.0, 2.2e28), (5e51, 160.0, 2.6e28)]:
         th_j = 0.1
         E_jet = E_iso * (1.0 - math.cos(th_j))
@@ -250,7 +273,6 @@ def verify_halfA1():
                                         k=0, theta0_deg=np.rad2deg(th_j), eps_e=0.1, eps_B=0.1, p=2.2, include_ssa=True)[0, 0]
         print(f"  O'Dwyer+25 afterglowpy (E_iso={E_iso:.0e}, n=10, t={t_pk:.0f}d): L_ref={L_pk:.2e}, L_mod={L_m:.2e}, diff={math.log10(L_m/L_pk):+.2f} dex")
 
-    # Pack 49 Ic-BL and 61 Ib/c radio observations
     def pack(flag_icbl):
         names, t_all, nu_all, Llim_all, slices = [], [], [], [], []
         idx = 0
@@ -260,7 +282,6 @@ def verify_halfA1():
             conv = 4.0 * np.pi * ((dL_Mpc * MPC_CM)**2) * 1e-29 / (1.0 + z)
             s0 = idx
             for dt_d, nu_GHz, F_uJy, is_det in eps:
-                # Conservative bound for CSM/host detections: F_jet <= 1.3 * F_det
                 L_lim = F_uJy * conv * (1.3 if is_det else 1.0)
                 t_all.append(dt_d * DAY_S)
                 nu_all.append(nu_GHz * (1.0 + z) * 1e9)
@@ -273,7 +294,6 @@ def verify_halfA1():
     icbl_nm, icbl_t, icbl_nu, icbl_L, icbl_sl = pack(1)
     ibc_nm,  ibc_t,  ibc_nu,  ibc_L,  ibc_sl  = pack(0)
     assert len(icbl_nm) == 49 and len(ibc_nm) == 61 and len(icbl_t) == 171 and len(ibc_t) == 63
-    # Catalog data-integrity assertions (no unsubtracted MJDs, no duplicate epochs, valid host flags)
     for _sn, _ib, _z, _dL, _eps in RADIO_CATALOG:
         _seen = set()
         for _dt, _nu, _F, _det in _eps:
@@ -322,9 +342,9 @@ def verify_halfA1():
         return float(np.interp(0.50, cdf, f)), float(np.interp(0.95, cdf, f)), float(np.interp(0.99865, cdf, f))
 
     print("\n" + "=" * 78)
-    print("PART A1: 5-SURVEY OFF-AXIS HIDDEN-JET BOUNDS (49 Ic-BL, 61 Ib/c)")
+    print("PART A1: 5-SURVEY OFF-AXIS HIDDEN SUCCESSFUL-JET BOUNDS (49 Ic-BL, 61 Ib/c)")
+    print("  [Scope: constrains successful classical jets only; not deeply choked jets]")
     print("=" * 78)
-    # Fixed benchmark points
     for lbl, k_p, Ej, d0, eB in [
         ("ISM canon (E=1e51, n=1,    eB=0.1)",  0, 1e51, 1.0,  0.1),
         ("ISM canon (E=1e51, n=1,    eB=0.01)", 0, 1e51, 1.0,  0.01),
@@ -340,7 +360,6 @@ def verify_halfA1():
         f50_1, f95_1, _ = exact_bounds(pd, k_det=1, det_idx=idx_tqv)
         print(f"  {lbl:37s} | Neff={np.sum(pd):4.1f}/49 | k=0 <{100*f95_0:4.1f}% (95%), <{100*f3s_0:4.1f}% (3s) | k=1(tqv) med={100*f50_1:4.1f}%, <{100*f95_1:4.1f}% (95%)")
 
-    # Population-marginalized over empirical on-axis LGRB (E_jet, n) distribution
     logE_g = np.linspace(50.0, 52.0, 7)
     logn_g = np.linspace(-4.0, 2.0, 10)
     wE = norm.pdf(logE_g, 51.0, 0.5); wE /= np.sum(wE)
@@ -369,9 +388,8 @@ def verify_halfA1():
             _, fb95, fb3s = exact_bounds(pb, k_det=0)
             print(f"    -> Ib/c (61 SNe, eB={eB:4.0e}): Neff={np.sum(pb):4.1f}/61, blind={100*(1-np.mean(pb)):4.1f}% | k=0 <{100*fb95:4.1f}% (95%), <{100*fb3s:4.1f}% (3s)")
 
-    # Flux calibration systematic envelope (+/- 0.3 dex at eB=0.01)
-    print("  --- Flux Calibration Systematic Envelope (+/- 0.3 dex at eB=0.01) ---")
-    for sh in [-0.3, 0.0, +0.3]:
+    print("  --- Flux Calibration Systematic Envelope (+/- 0.3 dex and +/- 1.0 dex at eB=0.01) ---")
+    for sh in [-1.0, -0.3, 0.0, +0.3, +1.0]:
         pc = np.zeros(len(icbl_sl))
         for iE, lE in enumerate(logE_g):
             for jn, ln in enumerate(logn_g):
@@ -380,7 +398,6 @@ def verify_halfA1():
         _, f95_1, _ = exact_bounds(pc, k_det=1, det_idx=idx_tqv)
         print(f"    Flux shift {sh:+.1f} dex: Neff={np.sum(pc):4.1f}/49, blind={100*(1-np.mean(pc)):4.1f}% | k=0 <{100*f95_0:4.1f}% | k=1 <{100*f95_1:4.1f}%")
 
-    # Wind (k=2) empirical marginalization
     print("  --- Population-Marginalized Wind (k=2) Bounds (log10 A* ~ N(-0.5, 1.0^2)) ---")
     logA_g = np.linspace(-2.5, 1.5, 7)
     wA = norm.pdf(logA_g, -0.5, 1.0); wA /= np.sum(wA)
@@ -393,7 +410,6 @@ def verify_halfA1():
         _, f95_1, _     = exact_bounds(pw, k_det=1, det_idx=idx_tqv)
         print(f"    Wind emp-marg eB={eB:5.0e}: Neff={np.sum(pw):4.1f}/49, blind={100*(1-np.mean(pw)):4.1f}% | k=0 <{100*f95_0:4.1f}% (95%), <{100*f3s_0:4.1f}% (3s) | k=1 <{100*f95_1:4.1f}%")
 
-    # Core assertions on Half A1
     assert 0.07 < res_a1[0.01][2] < 0.16, "Baseline eB=0.01 k=0 95% bound out of expected range"
     assert 0.12 < res_a1[0.01][6] < 0.25, "Baseline eB=0.01 k=1 95% bound out of expected range"
     assert res_a1[1e-4][1] > 0.65, "Low-eB blind spot must exceed 65%"
@@ -401,7 +417,8 @@ def verify_halfA1():
 
 
 # =============================================================================
-# MODULE A2: JET BREAKOUT BOUNDARY, EXTENDED CSM CHOKING & DURATION PLATEAU
+# MODULE A2: JET BREAKOUT BOUNDARY, EXTENDED CSM CHOKING & DURATION-PLATEAU
+#            SENSITIVITY TO UNOBSERVABLE t_min
 # =============================================================================
 
 def hgn18_ode_tB(L_j_tot, theta0_rad, R_star_cm, M_star_g):
@@ -422,7 +439,7 @@ def hgn18_eq19_tB(L_j_tot, theta0_deg, R_star_cm, M_star_Msun):
 
 def verify_halfA2():
     print("\n" + "=" * 78)
-    print("PART A2: HGN18 BREAKOUT BOUNDARY, CSM CHOKING & DURATION PLATEAU")
+    print("PART A2: HGN18 BREAKOUT BOUNDARY, CSM CHOKING & DURATION-PLATEAU SENSITIVITY")
     print("=" * 78)
     t_ode = hgn18_ode_tB(1e50, np.deg2rad(10.0), 1e11, 10.0 * M_SUN)
     t_eq  = hgn18_eq19_tB(1e50, 10.0, 1e11, 10.0)
@@ -435,7 +452,6 @@ def verify_halfA2():
     print(f"  Empirical Ic-BL sample (N=50): M_ej med={np.median(mej):.2f} Msun (IQR {np.percentile(mej,25):.2f}-{np.percentile(mej,75):.2f}), "
           f"E_K med={np.median(ek51):.2f}e51 erg (IQR {np.percentile(ek51,25):.2f}-{np.percentile(ek51,75):.2f})")
 
-    # Explicit Wolf-Rayet progenitor mapping (Schaerer & Maeder 1992 / Yoon 2017):
     M_star = mej + 2.0
     R_wc_Rsun = 10.0**(-0.663 + 0.58 * np.log10(M_star))
     R_wc_cm = R_wc_Rsun * R_SUN
@@ -456,7 +472,6 @@ def verify_halfA2():
         Lc_wr = 1e50 * (17.0 / t_eng)**3 * (1.5 * R_SUN / 1e11)**2 * (M_star / 10.0)
         print(f"  Critical L_j,tot (t_eng={t_eng:2.0f}s, th0=10deg): WC med={np.median(Lc_wc):.2e} | WR(1.5Rsun) med={np.median(Lc_wr):.2e} erg/s")
 
-    # Nakar (2015) extended CSM choking time
     print("  Extended CSM choking time t_b,ext (Nakar 2015):")
     for nm, Liso, Mext, Rext in [
         ("GRB 060218 / SN 2006aj", 1e51, 0.01, 5e12),
@@ -468,30 +483,52 @@ def verify_halfA2():
         tb_e = 200.0 * (Liso / 1e51)**(-0.5) * (Mext / 0.01)**0.5 * (Rext / 1e13)**0.5
         print(f"    {nm:24s}: t_b,ext = {tb_e:6.1f} s")
 
-    # Duration-plateau inversion (Bromberg+13 & Lloyd-Ronning+26)
-    print("  Duration-plateau inversion (N_choked / N_succ):")
-    for lbl, tB, alpha, tmin in [
-        ("Swift rest z>1 (LR+26: 15.8s)", 15.8, 1.7, 2.0),
-        ("Swift rest z>1 (LR+26: 15.8s)", 15.8, 1.7, 5.0),
-        ("Swift rest z>1 (LR+26: 15.8s)", 15.8, 2.0, 2.0),
-        ("Swift obs (B+13: 7.9s)",         7.9, 1.7, 2.0),
-        ("BATSE obs (B+13: 19.4s)",       19.4, 1.7, 2.0),
-    ]:
-        rat = (tB / tmin)**(alpha - 1.0) - 1.0
-        print(f"    {lbl:30s} (alpha={alpha:.1f}, tmin={tmin:.0f}s): N_choked/N_succ={rat:4.2f}, f_esc={100/(1+rat):4.1f}%")
-    assert 3.0 < (15.8 / 2.0)**0.7 - 1.0 < 3.5
-
-    # Local volumetric consistency partition
+    # Local volumetric high-energy rates vs Ic-BL rate (counts ONLY high-energy-detected events!)
     R_icbl = 3800.0
     fb_inv = 1.0 / (1.0 - math.cos(np.deg2rad(7.0)))
-    R_lgrb_true = 1.0 * fb_inv
-    print(f"  Volumetric partition (z~0): R_Ic-BL~{R_icbl:.0f}, R_LGRB,true~{R_lgrb_true:.0f} ({100*R_lgrb_true/R_icbl:.1f}%), "
-          f"R_llGRB/EP~100-300 (2.6-7.9%), jetless Ic-BL~{100*(1-(R_lgrb_true+200)/R_icbl):.1f}% (75-92%)")
+    R_lgrb_true = 1.0 * fb_inv  # 134.16 Gpc^-3 yr^-1 for R_obs=1, theta_j=7 deg
+    R_lgrb_gs22 = 79.0          # Ghirlanda & Salvaterra (2022) local beaming-corrected rate (+57/-33)
+    f_succ = R_lgrb_true / R_icbl
+    f_succ_gs22 = R_lgrb_gs22 / R_icbl
+    R_ll_lo, R_ll_hi = 100.0, 300.0
+    f_he_lo = (R_lgrb_true + R_ll_lo) / R_icbl
+    f_he_hi = (R_lgrb_true + R_ll_hi) / R_icbl
+    print("\n  High-energy-detected volumetric rates (z~0; excludes silent deeply choked jets):")
+    print(f"    R_Ic-BL ~ {R_icbl:.0f} Gpc^-3 yr^-1 | R_LGRB,true(th=7deg) = {R_lgrb_true:.1f} ({100*f_succ:.2f}% of Ic-BL; GS22 79 -> {100*f_succ_gs22:.2f}%)")
+    print(f"    R_llGRB/EP ~ {R_ll_lo:.0f}-{R_ll_hi:.0f} ({100*R_ll_lo/R_icbl:.1f}-{100*R_ll_hi/R_icbl:.1f}% of Ic-BL; ratio to LGRB = {R_ll_lo/R_lgrb_true:.2f}-{R_ll_hi/R_lgrb_true:.2f})")
+    print(f"    Combined HE-detected fraction = {100*f_he_lo:.1f}-{100*f_he_hi:.1f}% -> Complement without detected HE counterpart = {100*(1-f_he_hi):.1f}-{100*(1-f_he_lo):.1f}%")
+    print("    (Note: this complement contains BOTH genuinely jetless SNe and high-energy-silent deeply choked jets.)")
+
+    # Duration-plateau extrapolation sensitivity to unobservable t_min, alpha, and T_B = 15.8 +/- 6.6 s (LR+26)
+    print("\n  Duration-plateau inversion sensitivity (conditional on p(t_eng) ~ t_eng^-alpha, t_eng >= t_min):")
+    TB_med, TB_lo, TB_hi = 15.8, 15.8 - 6.6, 15.8 + 6.6
+    for alpha in [1.7, 2.0]:
+        t_sat = TB_med * (f_succ ** (1.0 / (alpha - 1.0)))
+        print(f"    alpha={alpha:.1f} (f_succ={100*f_succ:.2f}%, saturation cutoff where f_launch=100%: t_min,sat = {t_sat:.3f} s):")
+        for tmin in [0.5, 1.0, 2.0, 5.0]:
+            rats = [max((TB / tmin)**(alpha - 1.0) - 1.0, 0.0) for TB in (TB_lo, TB_med, TB_hi)]
+            fls  = [min(f_succ * (1.0 + r), 1.0) for r in rats]
+            comp = [1.0 - fl for fl in fls]
+            print(f"      t_min={tmin:4.1f}s | N_ch/N_su={rats[1]:5.2f} [{rats[0]:4.2f}-{rats[2]:5.2f}] | "
+                  f"f_esc={100/(1+rats[1]):4.1f}% | f_launch={100*fls[1]:5.1f}% [{100*fls[0]:4.1f}-{100*fls[2]:5.1f}%] | "
+                  f"1-f_launch={100*comp[1]:5.1f}% [{100*comp[2]:4.1f}-{100*comp[0]:5.1f}%]")
+    # Observer-frame comparison with Bromberg+13 (t_min=2s, alpha=1.7)
+    for lbl, tB in [("Swift obs (B+13: 7.9s)", 7.9), ("BATSE obs (B+13: 19.4s)", 19.4)]:
+        rat = (tB / 2.0)**0.7 - 1.0
+        print(f"    {lbl:28s} (alpha=1.7, t_min=2s): N_ch/N_su={rat:4.2f}, f_esc={100/(1+rat):4.1f}%")
+
+    # Assert exact sensitivity behavior: t_min=0.5..5.0 spans ~60% to ~92% for 1-f_launch at alpha=1.7
+    comp_05 = 1.0 - f_succ * (TB_med / 0.5)**0.7
+    comp_10 = 1.0 - f_succ * (TB_med / 1.0)**0.7
+    comp_20 = 1.0 - f_succ * (TB_med / 2.0)**0.7
+    comp_50 = 1.0 - f_succ * (TB_med / 5.0)**0.7
+    assert 0.58 < comp_05 < 0.63 and 0.74 < comp_10 < 0.78 and 0.83 < comp_20 < 0.87 and 0.90 < comp_50 < 0.94
+    assert 3.0 < (15.8 / 2.0)**0.7 - 1.0 < 3.5
 
 
 # =============================================================================
 # MODULE B1 & B2: JOINT 35-BURST HIERARCHICAL BAYESIAN DECONVOLUTION,
-#                 ZERO-LEAKAGE OOS VALIDATION, DONG+25 BIAS & INFO THEORY
+#                 OUT-OF-SAMPLE VALIDATION, DONG+25 BIAS & EMPIRICAL-MODEL MI
 # =============================================================================
 
 def kpc_per_arcsec(z, H0=67.4, Om=0.315):
@@ -507,6 +544,14 @@ def A_lambda_over_AV(lam_um, law='SMC'):
     if law == 'SMC':
         return np.where(lam <= 0.70, (0.55 / lam)**1.22, 0.80 * (0.65 / lam)**1.65)
     return np.where(lam <= 0.70, (0.55 / lam)**1.05, 0.82 * (0.65 / lam)**1.61)
+
+def planck_ab_color(lam_um, lam_ref_um=0.62, T_K=6500.0):
+    """Blackbody AB magnitude difference m_AB(lam_um) - m_AB(lam_ref_um) for photospheric T_K."""
+    def b_nu(lam):
+        nu = C_LIGHT / (lam * 1e-4)
+        x = H_PLANCK * nu / (K_BOLTZ * T_K)
+        return (2.0 * H_PLANCK * nu**3 / C_LIGHT**2) / np.expm1(x)
+    return float(-2.5 * math.log10(b_nu(lam_um) / b_nu(lam_ref_um)))
 
 def unpack_halfB():
     recs = []
@@ -584,7 +629,7 @@ def event_channel_logliks(rec, anchors, f_kn_faint=0.20, ext_law='SMC',
     if rec['AV_z'] is not None and rec['AV_z'] >= 1.2 and rec['AV_z_op'] in ('=', '>'):
         logL += np.array([math.log(0.08), math.log(0.40), math.log(0.35), math.log(0.25)])
 
-    # 2. Kilonova constraint (AT2017gfo + Wollaeger+21 + faint-KN/NSBH mixture)
+    # 2. Kilonova constraint (AT2017gfo + faint-KN/NSBH mixture)
     is_kn = rec['kn_det'] or (treat_060614_kn and rec['grb'] == '060614')
     if is_kn:
         logL += np.array([math.log(0.80), math.log(0.002), math.log(0.002), math.log(0.002)])
@@ -602,9 +647,7 @@ def event_channel_logliks(rec, anchors, f_kn_faint=0.20, ext_law='SMC',
             mu, sig = anchors[key]
             logL[ch] += math.log(max(float(norm.cdf(val, mu, sig)), 1e-5)) if op == '<' else float(norm.logpdf(val, mu, sig))
 
-    # 4. Physical host offset R_kpc: heavy-tailed Student-t (df=4, accommodates nuclear dynamical mergers
-    #    like 191019A without Gaussian cliff); B_bg uses exact mixture marginal of M & C so R_kpc separates
-    #    M vs C cleanly while P_cc alone governs physical-vs-background (zero double-counting!).
+    # 4. Physical host offset R_kpc (heavy-tailed Student-t df=4)
     if rec['R_kpc'] is not None:
         lr = math.log10(max(rec['R_kpc'], 0.05))
         lp_m = float(student_t.logpdf(lr, df=4, loc=anchors['r_M'][0], scale=anchors['r_M'][1]))
@@ -627,7 +670,7 @@ def event_channel_logliks(rec, anchors, f_kn_faint=0.20, ext_law='SMC',
         logL[2] += float(norm.logpdf(lfx, *anchors['fx_C']))
         logL[3] += float(norm.logpdf(lfx, -0.90, 0.85))
 
-    # 6. Strictly monotone likelihood-ratio P_cc model (Yang+26 N_trial=1000 random-sky calibration)
+    # 6. Strictly monotone likelihood-ratio P_cc model
     if rec['Pcc'] is not None and rec['Pcc'] > 0:
         pcc = min(max(rec['Pcc'], 1e-5), 0.49)
         logL[0] += float(beta_dist.logpdf(pcc, 0.45, 12.0))
@@ -691,10 +734,12 @@ def joint_deconvolve(logL_all, snless_mask, alpha_prior=None, n_mc=50000, seed=4
         out['phys_all35'][nm] = sm(pi_post[:, c] / phys_a)
     return out, ev_probs, np.mean(pi_post, axis=0), ess
 
+
 def verify_halfB():
     t0 = time.time()
     recs = unpack_halfB()
     assert len(recs) == 46
+    assert len(COVINO13_BAT6_AV) == 52 and len(LEVAN26_F98BW) == 26
     anchors = fit_empirical_anchors(recs)
 
     print("\n" + "=" * 78)
@@ -727,7 +772,7 @@ def verify_halfB():
         s = summ['phys_all35'][nm]
         print(f"    pi_{nm:6s}_all = {100*s['med']:5.1f}% (68% CI [{100*s['ci68'][0]:4.1f}%, {100*s['ci68'][1]:4.1f}%], 95% CI [{100*s['ci95'][0]:4.1f}%, {100*s['ci95'][1]:4.1f}%])")
 
-    print("\n  Event-by-Event Posteriors (N=25 SN-less Swift LGRBs, resolving Yang+26 vs Levan+26):")
+    print("\n  Event-by-Event Posteriors (N=25 SN-less Swift LGRBs):")
     print(f"  {'GRB':8s} {'z':6s} {'Yang+26':17s} {'Levan+26':9s} | {'P(M)':6s} {'P(Cobs)':7s} {'P(Cfai)':7s} {'P(Bbg)':6s} | Winner")
     print("  " + "-" * 86)
     ch_names = ['M', 'C_obs', 'C_fail', 'B_bg']
@@ -737,7 +782,6 @@ def verify_halfB():
         print(f"  {r['grb']:8s} {r['z']:6.4f} {r['y_sel']:17s} {r['l_cls']:9s} | "
               f"{pr[0]:6.3f} {pr[1]:7.3f} {pr[2]:7.3f} {pr[3]:6.3f} | {ch_names[int(np.argmax(pr))]}")
 
-    # Assert key physical resolutions
     assert ev_map['211211A'][0] > 0.99
     assert ev_map['050724A'][0] > 0.95
     assert ev_map['191019A'][0] > 0.80, f"191019A P(M)={ev_map['191019A'][0]}"
@@ -746,7 +790,6 @@ def verify_halfB():
     assert ev_map['090417B'][1] > 0.70 and ev_map['130925A'][1] > 0.70
     assert ev_map['060912A'][3] > 0.60 and ev_map['220611A'][3] > 0.60 and ev_map['150424A'][3] > 0.70
 
-    # Sensitivity sweeps
     print("\n  --- Sensitivity Sweeps (N=25 SN-less composition | physical M fraction) ---")
     for lbl, kw, ap in [
         ("Baseline (fKNf=0.2, SMC, N=1000)",       dict(f_kn_faint=0.20, ext_law='SMC', N_swift_trials=1000.0, use_hiz_flag=True,  include_fx11=False, treat_060614_kn=False), np.ones(4)),
@@ -765,8 +808,7 @@ def verify_halfB():
         print(f"    {lbl:39s}: M={100*s25['M']['med']:4.1f}% Cobs={100*s25['C_obs']['med']:4.1f}% "
               f"Cfai={100*s25['C_fail']['med']:4.1f}% Bbg={100*s25['B_bg']['med']:4.1f}% | M_phys={100*sm['phys_snless']['M']['med']:4.1f}%")
 
-    # Zero-leakage out-of-sample tests
-    print("\n  --- Zero-Leakage Out-of-Sample Tests (GRB 240825A & GRB 230307A) ---")
+    print("\n  --- Retrospective Out-of-Sample Checks Without Retuning (GRB 240825A & GRB 230307A) ---")
     oos_cases = [
         {'grb': '240825A(preJWST)', 'z': 0.659, 'sn_det': False, 'dM_SN': 0.90, 'dM_SN_op': '>', 'lam_SN': 0.374,
          'dM_KN': None, 'dM_KN_op': '', 'lam_KN': 0.55, 'kn_det': False, 'AV_z': 1.37, 'AV_z_op': '=',
@@ -787,7 +829,6 @@ def verify_halfB():
     assert oos_res['240825A(preJWST)'][1] > 0.75 and oos_res['240825A(preJWST)'][0] < 0.01
     assert oos_res['230307A(w/KN)'][0] > 0.99
 
-    # Dong+25 (2506.22914) optical SN truncation bias & Cosmic R_M(z)/R_C(z)
     print("\n  --- Dong+25 (2506.22914) Optical SN Truncation Bias & Cosmic f_M(z) ---")
     p_det_z = {}
     for zv in [0.05, 0.15, 0.30, 0.50, 0.70, 1.00]:
@@ -820,15 +861,19 @@ def verify_halfB():
         print(f"    Cosmic z={zv:3.1f}: f_merger_LGRB(z) = {100*fM_z_map[zv]:4.1f}%")
     assert fM_z_map[0.1] > 2.0 * fM_z_map[2.0]
 
-    # PART B2: Mutual Information, LOO ROC-AUC, and Wavelength/Depth Decision Thresholds
+    # =========================================================================
+    # PART B2: EMPIRICAL ANCHOR DIAGNOSTICS (WITH BOOTSTRAP CIs) AND
+    #          FORWARD-MODELED PHOTOMETRIC SN/KN VISIBILITY & MUTUAL INFORMATION
+    # =========================================================================
     print("\n" + "=" * 78)
-    print("PART B2: MUTUAL INFORMATION I(C; X_k) [BITS], LOO ROC-AUC & DEPTH THRESHOLDS")
+    print("PART B2: EMPIRICAL ANCHOR DIAGNOSTICS & FORWARD-MODELED SN/KN MUTUAL INFO")
     print("=" * 78)
     pi_snl = np.array([summ['snless25'][c]['mean'] for c in ['M', 'C_obs', 'C_fail', 'B_bg']])
+    pi_snl /= np.sum(pi_snl)
     pi_bin = np.array([0.5, 0.5])
 
     def mi_1d(mus, sigs, pi_v, lo, hi, df=None):
-        x = np.linspace(lo, hi, 3000); dx = x[1] - x[0]
+        x = np.linspace(lo, hi, 2000); dx = x[1] - x[0]
         if df is None:
             px_c = np.array([norm.pdf(x, m, s) for m, s in zip(mus, sigs)])
         else:
@@ -854,8 +899,10 @@ def verify_halfB():
         neg = [s for s, y in zip(scores, labels) if y == 0]
         return float(np.mean([1.0 if p > n else (0.5 if p == n else 0.0) for p in pos for n in neg])), len(pts)
 
-    # Multi-feature fluence-independent LOO ROC-AUC (sSFR + R_kpc + NH_21, zero T90/SN/KN)
+    # 1. Empirical Host & X-ray anchor diagnostics with nonparametric bootstrap 68% CIs
     anc_recs = [r for r in recs if r['y_group'] in ('Group A', 'SGRBs')]
+    grpA_anc = [r for r in anc_recs if r['y_group'] == 'Group A']
+    sgrb_anc = [r for r in anc_recs if r['y_group'] == 'SGRBs']
     sc_fi, lb_fi = [], []
     for i, rt in enumerate(anc_recs):
         anc_i = fit_empirical_anchors([anc_recs[j] for j in range(len(anc_recs)) if j != i])
@@ -870,43 +917,246 @@ def verify_halfB():
                             for p in [s for s, y in zip(sc_fi, lb_fi) if y == 1]
                             for n in [s for s, y in zip(sc_fi, lb_fi) if y == 0]]))
 
-    mi_nir_sn = mi_disc(np.array([[1., 0.], [0.01, 0.99]]), pi_bin)
-    mi_opt_sn = mi_disc(np.array([[1., 0.], [0.20, 0.80]]), pi_bin)
-    mi_nir_kn = mi_disc(np.array([[0.80, 0.20], [0.002, 0.998]]), pi_bin)
     auc_ssfr, n_ssfr = loo_auc(lambda r: r['log_sSFR'])
     auc_r,    n_r    = loo_auc(lambda r: math.log10(max(r['R_kpc'], 0.05)) if r['R_kpc'] is not None else None)
     auc_fx,   n_fx   = loo_auc(lambda r: math.log10(max(r['FX11'], 0.003)) if r['FX11'] is not None else None)
     auc_nh,   n_nh   = loo_auc(lambda r: math.log10(max(r['NH_21'], 0.1)) if r['NH_21'] is not None else None)
 
-    rows = [
-        ("NIR SN limit (K/F444W, 15-25d, dM>3)", mi_nir_sn, mi_disc(np.array([[1.,0.],[0.01,0.99],[1.,0.],[1.,0.]]), pi_snl), None, 0),
-        ("Optical SN limit (r-band, unknown AV)", mi_opt_sn, mi_disc(np.array([[1.,0.],[0.20,0.80],[1.,0.],[1.,0.]]), pi_snl), None, 0),
-        ("NIR KN search (J/K/F200W, 2-7d)",       mi_nir_kn, mi_disc(np.array([[0.80,0.20],[0.002,0.998],[0.002,0.998],[0.002,0.998]]), pi_snl), None, 0),
-        ("Host log10(sSFR_L)",                    mi_1d([anchors['ssfr_M'][0], anchors['ssfr_C'][0]], [anchors['ssfr_M'][1], anchors['ssfr_C'][1]], pi_bin, -4, 3),
-         mi_1d([anchors['ssfr_M'][0], anchors['ssfr_C'][0], anchors['ssfr_C'][0], anchors['ssfr_B'][0]], [anchors['ssfr_M'][1], anchors['ssfr_C'][1], anchors['ssfr_C'][1], anchors['ssfr_B'][1]], pi_snl, -4, 3), auc_ssfr, n_ssfr),
-        ("11-hr X-ray flux log10(F_X,11) [caveat]", mi_1d([anchors['fx_M'][0], anchors['fx_C'][0]], [anchors['fx_M'][1], anchors['fx_C'][1]], pi_bin, -4.5, 3),
-         mi_1d([anchors['fx_M'][0], anchors['fx_C'][0], anchors['fx_C'][0], -0.90], [anchors['fx_M'][1], anchors['fx_C'][1], anchors['fx_C'][1], 0.85], pi_snl, -4.5, 3), auc_fx, n_fx),
-        ("Projected offset log10(R_kpc)",         mi_1d([anchors['r_M'][0], anchors['r_C'][0]], [anchors['r_M'][1], anchors['r_C'][1]], pi_bin, -2.5, 3, df=4),
-         mi_1d([anchors['r_M'][0], anchors['r_C'][0], anchors['r_C'][0], 0.80], [anchors['r_M'][1], anchors['r_C'][1], anchors['r_C'][1], 0.80], pi_snl, -2.5, 3, df=4), auc_r, n_r),
-        ("X-ray column log10(N_H,z)",             mi_1d([anchors['nh_M'][0], anchors['nh_C'][0]], [anchors['nh_M'][1], anchors['nh_C'][1]], pi_bin, -2.5, 3),
-         mi_1d([anchors['nh_M'][0], anchors['nh_C'][0], anchors['nh_C'][0], 0.10], [anchors['nh_M'][1], anchors['nh_C'][1], anchors['nh_C'][1], 0.70], pi_snl, -2.5, 3), auc_nh, n_nh),
+    rng_b2 = np.random.default_rng(2026)
+    n_boot_anc = 400
+    boot_mi = {k: [] for k in ('ssfr', 'fx', 'r', 'nh')}
+    boot_mi4 = {k: [] for k in ('ssfr', 'fx', 'r', 'nh')}
+    for _ in range(n_boot_anc):
+        sA = [grpA_anc[i] for i in rng_b2.integers(0, len(grpA_anc), size=len(grpA_anc))]
+        sS = [sgrb_anc[i] for i in rng_b2.integers(0, len(sgrb_anc), size=len(sgrb_anc))]
+        # ensure at least 2 valid values per feature in bootstrap draw
+        if (sum(r['log_sSFR'] is not None for r in sS) < 2 or
+            sum(r['R_kpc'] is not None for r in sS) < 2 or
+            sum(r['NH_21'] is not None for r in sS) < 2 or
+            sum(r['FX11'] is not None for r in sS) < 2):
+            continue
+        ab = fit_empirical_anchors(sA + sS)
+        boot_mi['ssfr'].append(mi_1d([ab['ssfr_M'][0], ab['ssfr_C'][0]], [ab['ssfr_M'][1], ab['ssfr_C'][1]], pi_bin, -4, 3))
+        boot_mi4['ssfr'].append(mi_1d([ab['ssfr_M'][0], ab['ssfr_C'][0], ab['ssfr_C'][0], ab['ssfr_B'][0]], [ab['ssfr_M'][1], ab['ssfr_C'][1], ab['ssfr_C'][1], ab['ssfr_B'][1]], pi_snl, -4, 3))
+        boot_mi['fx'].append(mi_1d([ab['fx_M'][0], ab['fx_C'][0]], [ab['fx_M'][1], ab['fx_C'][1]], pi_bin, -4.5, 3))
+        boot_mi4['fx'].append(mi_1d([ab['fx_M'][0], ab['fx_C'][0], ab['fx_C'][0], -0.90], [ab['fx_M'][1], ab['fx_C'][1], ab['fx_C'][1], 0.85], pi_snl, -4.5, 3))
+        boot_mi['r'].append(mi_1d([ab['r_M'][0], ab['r_C'][0]], [ab['r_M'][1], ab['r_C'][1]], pi_bin, -2.5, 3, df=4))
+        boot_mi4['r'].append(mi_1d([ab['r_M'][0], ab['r_C'][0], ab['r_C'][0], 0.80], [ab['r_M'][1], ab['r_C'][1], ab['r_C'][1], 0.80], pi_snl, -2.5, 3, df=4))
+        boot_mi['nh'].append(mi_1d([ab['nh_M'][0], ab['nh_C'][0]], [ab['nh_M'][1], ab['nh_C'][1]], pi_bin, -2.5, 3))
+        boot_mi4['nh'].append(mi_1d([ab['nh_M'][0], ab['nh_C'][0], ab['nh_C'][0], 0.10], [ab['nh_M'][1], ab['nh_C'][1], ab['nh_C'][1], 0.70], pi_snl, -2.5, 3))
+
+    anc_rows = [
+        ("Host log10(sSFR_L)", 'ssfr',
+         mi_1d([anchors['ssfr_M'][0], anchors['ssfr_C'][0]], [anchors['ssfr_M'][1], anchors['ssfr_C'][1]], pi_bin, -4, 3),
+         mi_1d([anchors['ssfr_M'][0], anchors['ssfr_C'][0], anchors['ssfr_C'][0], anchors['ssfr_B'][0]], [anchors['ssfr_M'][1], anchors['ssfr_C'][1], anchors['ssfr_C'][1], anchors['ssfr_B'][1]], pi_snl, -4, 3),
+         auc_ssfr, n_ssfr),
+        ("11-hr X-ray flux log10(F_X,11) [caveat]", 'fx',
+         mi_1d([anchors['fx_M'][0], anchors['fx_C'][0]], [anchors['fx_M'][1], anchors['fx_C'][1]], pi_bin, -4.5, 3),
+         mi_1d([anchors['fx_M'][0], anchors['fx_C'][0], anchors['fx_C'][0], -0.90], [anchors['fx_M'][1], anchors['fx_C'][1], anchors['fx_C'][1], 0.85], pi_snl, -4.5, 3),
+         auc_fx, n_fx),
+        ("Projected offset log10(R_kpc)", 'r',
+         mi_1d([anchors['r_M'][0], anchors['r_C'][0]], [anchors['r_M'][1], anchors['r_C'][1]], pi_bin, -2.5, 3, df=4),
+         mi_1d([anchors['r_M'][0], anchors['r_C'][0], anchors['r_C'][0], 0.80], [anchors['r_M'][1], anchors['r_C'][1], anchors['r_C'][1], 0.80], pi_snl, -2.5, 3, df=4),
+         auc_r, n_r),
+        ("X-ray column log10(N_H,z)", 'nh',
+         mi_1d([anchors['nh_M'][0], anchors['nh_C'][0]], [anchors['nh_M'][1], anchors['nh_C'][1]], pi_bin, -2.5, 3),
+         mi_1d([anchors['nh_M'][0], anchors['nh_C'][0], anchors['nh_C'][0], 0.10], [anchors['nh_M'][1], anchors['nh_C'][1], anchors['nh_C'][1], 0.70], pi_snl, -2.5, 3),
+         auc_nh, n_nh),
     ]
-    for nm, m2, m4, auc, na in sorted(rows, key=lambda x: -x[1]):
-        as_ = f"{auc:.3f} ({na})" if auc is not None else "photometric"
-        print(f"  {nm:41s} | I_2={m2:.3f} bits | I_4={m4:.3f} bits | LOO AUC={as_}")
-    print(f"  {'COMBINED Host+NH (fluence-indep, N=21)':41s} | --          | --          | LOO AUC={auc_fi:.3f} (21)")
-    assert mi_nir_sn > 0.90 and mi_nir_sn > mi_opt_sn + 0.30
+    print("  1. Empirical Host & X-ray Diagnostics (Group A N=10 vs SGRBs N=11; 68% bootstrap CI):")
+    for nm, key, m2, m4, auc, na in sorted(anc_rows, key=lambda x: -x[2]):
+        q2 = np.percentile(boot_mi[key], [16, 84])
+        q4 = np.percentile(boot_mi4[key], [16, 84])
+        print(f"    {nm:40s} | I_2={m2:.3f} [{q2[0]:.3f}-{q2[1]:.3f}] | I_4={m4:.3f} [{q4[0]:.3f}-{q4[1]:.3f}] | LOO AUC={auc:.3f} ({na})")
+    print(f"    {'COMBINED Host+NH (fluence-indep, N=21)':40s} | --                    | --                    | LOO AUC={auc_fi:.3f} (21)")
     assert auc_ssfr > 0.90 and auc_fi > 0.85
 
-    print("\n  Observational Depth Thresholds to Exclude 95% of Obscured GRB-SNe (M_95=-17.64):")
+    # 2. Empirically Anchored Forward Photometric Model for SN & KN Imaging
+    #    Data-anchored inputs:
+    #    - Host A_V: vectorized bootstrap from Covino+13 BAT6 (52 constrained + 5 unmeasured)
+    #    - SN LF: bootstrap from Levan+26 Table 3 (N=26, M_r(98bw)=-19.36) + wide Half-B1 check
+    #    - KN anchor: AT2017gfo K-band Bazin fit (Gompertz+18 Table 1, M_K(3-5d)=-15.69, M_J,pk=-15.68)
+    #    Stated approximate SED/cosmology & assumed nuisance/prior inputs:
+    #    - Approximate SN SED: Planck photosphere T_SN ~ U[6000, 7500] K + UV ramp below 0.42 um
+    #      + piecewise power-law SMC/MW extinction + exact AB bandwidth stretching -2.5*log10(1+z)
+    #    - Approximate KN SED: flat-f_nu NIR continuum across 1.3-2.2 um + exact -2.5*log10(1+z)
+    #    - Assumed nuisances/priors: p_FA_SN, subtraction floor, f_KN_faint, p_FA_KN, class priors
+    av_ops = np.array([x[0] for x in COVINO13_BAT6_AV], dtype=int)
+    av_vals = np.array([x[1] for x in COVINO13_BAT6_AV], dtype=float)
+    levan26_dm = -2.5 * np.log10(LEVAN26_F98BW)
+    n_outer, n_inner = 1000, 2000
+
+    def draw_bat6_av_vec(rng_loc, n_samples, dark_missing_frac, tau_tail):
+        boot_pool = rng_loc.integers(0, 57, size=57)
+        picks = boot_pool[rng_loc.integers(0, 57, size=n_samples)]
+        is_miss = picks >= 52
+        obs_idx = np.where(is_miss, rng_loc.integers(0, 52, size=n_samples), picks)
+        ops = av_ops[obs_idx]
+        vals = av_vals[obs_idx]
+        u_ul = rng_loc.uniform(0.0, 1.0, size=n_samples)
+        e_ll = rng_loc.exponential(tau_tail, size=n_samples)
+        av_obs = np.where(ops == 0, vals, np.where(ops == 1, u_ul * vals, vals + e_ll))
+        dark_draw = 2.0 + rng_loc.exponential(tau_tail, size=n_samples)
+        use_dark = is_miss & (rng_loc.random(n_samples) < dark_missing_frac)
+        return np.where(use_dark, dark_draw, av_obs)
+
+    def forward_sn_imaging(z, lam_obs_um, m_lim_or_dM, is_dM=False, lf_mode='levan26_emp',
+                           T_range=(6000.0, 7500.0), law_mode='mix',
+                           p_fa_range=(0.0, 0.01), p_sys_miss_range=(0.0, 0.0), seed=3191):
+        rng_loc = np.random.default_rng(seed)
+        p_det_arr, i2_arr, i4_arr = [], [], []
+        dm_z = DM_lcdm(z)
+        bw_corr = -2.5 * math.log10(1.0 + z)  # cosmological AB f_nu bandwidth stretching
+        lam_rest = lam_obs_um / (1.0 + z)
+        k_uv = max(0.0, 2.5 * (0.42 - lam_rest) / 0.15)
+        for _ in range(n_outer):
+            tau_t = rng_loc.uniform(1.5, 4.0)
+            dark_m = rng_loc.uniform(0.0, 1.0)
+            law = ('SMC' if rng_loc.random() < 0.7 else 'MW') if law_mode == 'mix' else law_mode
+            R_lam = float(A_lambda_over_AV(lam_rest, law=law))
+            av = draw_bat6_av_vec(rng_loc, n_inner, dark_m, tau_t)
+            if lf_mode == 'levan26_emp':
+                dm_b = rng_loc.choice(levan26_dm, size=len(levan26_dm), replace=True)
+                dm_intr = rng_loc.normal(float(np.mean(dm_b)), float(np.std(dm_b, ddof=1)), size=n_inner)
+            else:
+                dm_intr = rng_loc.normal(rng_loc.normal(0.20, 0.12), rng_loc.uniform(0.50, 0.70), size=n_inner)
+            if is_dM:
+                det_phot = float(np.mean((dm_intr + R_lam * av) <= m_lim_or_dM))
+            else:
+                T_sn = rng_loc.uniform(*T_range)
+                col_bb = planck_ab_color(lam_rest, 0.62, T_sn)
+                m_app = (-19.36 + col_bb + k_uv) + dm_intr + dm_z + bw_corr + R_lam * av
+                det_phot = float(np.mean(m_app <= m_lim_or_dM))
+            p_sys = rng_loc.uniform(*p_sys_miss_range)
+            p_det = det_phot * (1.0 - p_sys)
+            p_fa = rng_loc.uniform(*p_fa_range)
+            mat2 = np.array([[1.0 - p_fa, p_fa], [1.0 - p_det, p_det]])
+            mat4 = np.array([[1.0 - p_fa, p_fa], [1.0 - p_det, p_det], [1.0 - p_fa, p_fa], [1.0 - p_fa, p_fa]])
+            p_det_arr.append(p_det)
+            i2_arr.append(mi_disc(mat2, pi_bin))
+            i4_arr.append(mi_disc(mat4, pi_snl))
+        return (np.percentile(p_det_arr, [16, 50, 84]),
+                np.percentile(i2_arr, [16, 50, 84]),
+                np.percentile(i4_arr, [16, 50, 84]))
+
+    def forward_kn_imaging(z, lam_obs_um, m_lim, M_kn_at17=-15.69,
+                           f_faint_range=(0.01, 0.30), p_fa_range=(0.002, 0.02), seed=3192):
+        rng_loc = np.random.default_rng(seed)
+        p_det_arr, i2_arr, i4_arr = [], [], []
+        dm_z = DM_lcdm(z)
+        bw_corr = -2.5 * math.log10(1.0 + z)  # cosmological AB f_nu bandwidth stretching
+        lam_rest = lam_obs_um / (1.0 + z)
+        for _ in range(n_outer):
+            f_faint = rng_loc.uniform(*f_faint_range)
+            mu_kn = rng_loc.uniform(-0.3, 0.3)
+            sig_kn = rng_loc.uniform(0.6, 1.0)
+            p_fa = rng_loc.uniform(*p_fa_range)
+            R_lam = float(A_lambda_over_AV(lam_rest, law='SMC'))
+            av_m = rng_loc.exponential(0.15, size=n_inner)
+            is_faint = rng_loc.random(n_inner) < f_faint
+            dm_kn = np.where(is_faint, rng_loc.normal(3.5, 1.0, size=n_inner), rng_loc.normal(mu_kn, sig_kn, size=n_inner))
+            m_app = M_kn_at17 + dm_kn + dm_z + bw_corr + R_lam * av_m
+            p_det = float(np.mean(m_app <= m_lim))
+            mat2 = np.array([[p_det, 1.0 - p_det], [p_fa, 1.0 - p_fa]])
+            mat4 = np.array([[p_det, 1.0 - p_det], [p_fa, 1.0 - p_fa], [p_fa, 1.0 - p_fa], [p_fa, 1.0 - p_fa]])
+            p_det_arr.append(p_det)
+            i2_arr.append(mi_disc(mat2, pi_bin))
+            i4_arr.append(mi_disc(mat4, pi_snl))
+        return (np.percentile(p_det_arr, [16, 50, 84]),
+                np.percentile(i2_arr, [16, 50, 84]),
+                np.percentile(i4_arr, [16, 50, 84]))
+
+    print("\n  2. Derived SN Imaging Visibility at Matched Unextinguished Depth (dM_lim=+3.0 mag, z=0.30)")
+    print("     [Data: Covino+13 BAT6 N=52+5 A_V + Levan+26 Table 3 N=26 SN LF; Assumed: p_FA in U[0,0.01], pi_bin=50/50]:")
+    sn_opt_emp = forward_sn_imaging(0.30, 0.62, 3.0, is_dM=True, lf_mode='levan26_emp')
+    sn_opt_wid = forward_sn_imaging(0.30, 0.62, 3.0, is_dM=True, lf_mode='wide_b1')
+    sn_nir_emp = forward_sn_imaging(0.30, 2.20, 3.0, is_dM=True, lf_mode='levan26_emp')
+    sn_nir_wid = forward_sn_imaging(0.30, 2.20, 3.0, is_dM=True, lf_mode='wide_b1')
+    sn_444_wid = forward_sn_imaging(0.30, 4.40, 3.0, is_dM=True, lf_mode='wide_b1')
+    sn_nir_sys = forward_sn_imaging(0.30, 2.20, 3.0, is_dM=True, lf_mode='wide_b1', p_sys_miss_range=(0.01, 0.05))
+    for lbl, (pd, i2, i4) in [
+        ("Optical r (0.62um), Levan+26 emp LF",     sn_opt_emp),
+        ("Optical r (0.62um), wide B1 LF",          sn_opt_wid),
+        ("NIR K     (2.20um), Levan+26 emp LF",     sn_nir_emp),
+        ("NIR K     (2.20um), wide B1 LF",          sn_nir_wid),
+        ("JWST F444W(4.40um), wide B1 LF",          sn_444_wid),
+        ("NIR K + 1-5% host/afterglow miss floor",  sn_nir_sys),
+    ]:
+        print(f"    {lbl:41s} | P_det={100*pd[1]:5.1f}% [{100*pd[0]:4.1f}-{100*pd[2]:4.1f}%] | "
+              f"I_2={i2[1]:.3f} [{i2[0]:.3f}-{i2[2]:.3f}] | I_4={i4[1]:.3f} [{i4[0]:.3f}-{i4[2]:.3f}]")
+    assert sn_nir_wid[1][0] > sn_opt_wid[1][2] + 0.20, "NIR SN must robustly outperform optical r SN"
+
+    print("\n  3. Regime- & Nuisance-Dependent SN vs KN Imaging (Ground 8m r<25, K<23.5 vs JWST F200W<27.5, F444W<27.0)")
+    print("     [KN anchored to AT2017gfo M_K(3-5d)=-15.69 (Gompertz+18 Table 1); f_KN_faint in U[0.01,0.30] unless stated]:")
+    reg_tests = [
+        ("z=0.10 Ground r<25.0 SN (15-25d)",           forward_sn_imaging(0.10, 0.62, 25.0, lf_mode='wide_b1')),
+        ("z=0.10 Ground K<23.5 SN (15-25d)",           forward_sn_imaging(0.10, 2.20, 23.5, lf_mode='wide_b1')),
+        ("z=0.10 Ground K<23.5 KN (3-5d)",             forward_kn_imaging(0.10, 2.20, 23.5)),
+        ("z=0.30 Ground r<25.0 SN (15-25d)",           forward_sn_imaging(0.30, 0.62, 25.0, lf_mode='wide_b1')),
+        ("z=0.30 Ground K<23.5 SN (15-25d)",           forward_sn_imaging(0.30, 2.20, 23.5, lf_mode='wide_b1')),
+        ("z=0.30 Ground K<23.5 KN (3-5d)",             forward_kn_imaging(0.30, 2.20, 23.5)),
+        ("z=0.30 JWST F444W<27.0 SN (15-25d)",         forward_sn_imaging(0.30, 4.40, 27.0, lf_mode='wide_b1')),
+        ("z=0.30 JWST F200W<27.5 KN (f_faint 1-30%)",  forward_kn_imaging(0.30, 2.00, 27.5, f_faint_range=(0.01, 0.30))),
+        ("z=0.30 JWST F200W<27.5 KN (f_faint 0-2%)",   forward_kn_imaging(0.30, 2.00, 27.5, f_faint_range=(0.0, 0.02), p_fa_range=(0.001, 0.005))),
+        ("z=0.30 JWST F200W<27.5 KN (p_FA 2-5%)",      forward_kn_imaging(0.30, 2.00, 27.5, f_faint_range=(0.01, 0.30), p_fa_range=(0.02, 0.05))),
+        ("z=0.66 Ground r<25.0 SN (240825A regime)",   forward_sn_imaging(0.66, 0.62, 25.0, lf_mode='wide_b1')),
+        ("z=0.66 JWST F444W<27.0 SN (240825A regime)", forward_sn_imaging(0.66, 4.40, 27.0, lf_mode='wide_b1')),
+    ]
+    reg_map = {}
+    for lbl, (pd, i2, i4) in reg_tests:
+        reg_map[lbl] = (pd, i2, i4)
+        print(f"    {lbl:44s} | P_det={100*pd[1]:5.1f}% [{100*pd[0]:4.1f}-{100*pd[2]:4.1f}%] | "
+              f"I_2={i2[1]:.3f} [{i2[0]:.3f}-{i2[2]:.3f}] | I_4={i4[1]:.3f} [{i4[0]:.3f}-{i4[2]:.3f}]")
+
+    # SED temperature & extinction-law sensitivity check (stated approximate Planck SED model)
+    print("\n  3b. Approximate SN SED & Extinction-Law Sensitivity (z=0.30 Ground K<23.5 & r<25.0):")
+    for lbl, kw in [
+        ("K<23.5 SN (T_SN=5500 K, mix ext)", dict(lam_obs_um=2.20, m_lim_or_dM=23.5, T_range=(5500.0, 5500.0), law_mode='mix')),
+        ("K<23.5 SN (T_SN=6500 K, mix ext)", dict(lam_obs_um=2.20, m_lim_or_dM=23.5, T_range=(6500.0, 6500.0), law_mode='mix')),
+        ("K<23.5 SN (T_SN=7500 K, mix ext)", dict(lam_obs_um=2.20, m_lim_or_dM=23.5, T_range=(7500.0, 7500.0), law_mode='mix')),
+        ("r<25.0 SN (SMC extinction only)",  dict(lam_obs_um=0.62, m_lim_or_dM=25.0, T_range=(6000.0, 7500.0), law_mode='SMC')),
+        ("r<25.0 SN (MW  extinction only)",  dict(lam_obs_um=0.62, m_lim_or_dM=25.0, T_range=(6000.0, 7500.0), law_mode='MW')),
+    ]:
+        pd, i2, i4 = forward_sn_imaging(0.30, lf_mode='wide_b1', **kw)
+        print(f"    {lbl:44s} | P_det={100*pd[1]:5.1f}% [{100*pd[0]:4.1f}-{100*pd[2]:4.1f}%] | "
+              f"I_2={i2[1]:.3f} [{i2[0]:.3f}-{i2[2]:.3f}]")
+
+    # Explicit equal-miss-rate & class-prior diagnostic (demonstrating why SN vs KN ranking is not fixed)
+    pi_unif4 = np.full(4, 0.25)
+    H2 = lambda p: -(p * math.log2(p) + (1.0 - p) * math.log2(1.0 - p))
+    mat4_sn_eq = np.array([[1.0, 0.0], [0.01, 0.99], [1.0, 0.0], [1.0, 0.0]])
+    mat4_kn_eq = np.array([[0.99, 0.01], [0.002, 0.998], [0.002, 0.998], [0.002, 0.998]])
+    i2_sn_eq = mi_disc(np.array([[1.0, 0.0], [0.01, 0.99]]), pi_bin)
+    i4_sn_eq = mi_disc(mat4_sn_eq, pi_snl)
+    i4_sn_u4 = mi_disc(mat4_sn_eq, pi_unif4)
+    i2_kn_eq = mi_disc(np.array([[0.99, 0.01], [0.002, 0.998]]), pi_bin)
+    i4_kn_eq = mi_disc(mat4_kn_eq, pi_snl)
+    i4_kn_u4 = mi_disc(mat4_kn_eq, pi_unif4)
+    print(f"\n  4. Equal-miss-rate & class-prior diagnostic (1% miss rate for both SN and KN, p_FA_KN=0.2%):")
+    print(f"    Posterior 4-ch prior pi_snl = {[round(float(x), 3) for x in pi_snl]} -> ceilings H2(M)={H2(pi_snl[0]):.3f}, H2(C_obs)={H2(pi_snl[1]):.3f} bits")
+    print(f"    SN imaging (1% miss): I_2 = {i2_sn_eq:.3f} bits | I_4(pi_snl) = {i4_sn_eq:.3f} bits | I_4(uniform 1/4) = {i4_sn_u4:.3f} bits")
+    print(f"    KN imaging (1% miss): I_2 = {i2_kn_eq:.3f} bits | I_4(pi_snl) = {i4_kn_eq:.3f} bits | I_4(uniform 1/4) = {i4_kn_u4:.3f} bits")
+    assert abs(i2_sn_eq - i2_kn_eq) < 0.02 and i4_kn_eq > i4_sn_eq + 0.10 and abs(i4_sn_u4 - i4_kn_u4) < 0.02
+    assert reg_map["z=0.30 JWST F200W<27.5 KN (f_faint 0-2%)"][2][1] > reg_map["z=0.30 JWST F444W<27.0 SN (15-25d)"][2][1]
+    assert reg_map["z=0.30 Ground K<23.5 KN (3-5d)"][1][1] < 0.01
+
+    print("\n  Observational Depth Thresholds to Exclude 95% of Normal GRB-SNe")
+    print("  (SN 1998bw M_r=-19.36 + 1.46 mag 2sig + T=6500K Planck + UV ramp + -2.5log10(1+z); AT2017gfo M_K=-15.69):")
     print(f"  {'z':5s} {'A_V':4s} | {'r(0.62um) 15-25d':17s} {'K(2.2um) 15-25d':17s} {'F444W(4.4um)':13s} | {'AT2017gfo K 3-5d'}")
     for zv in [0.10, 0.30, 0.66]:
         dm = DM_lcdm(zv)
+        bw = -2.5 * math.log10(1.0 + zv)
+        lam_r = 0.62 / (1.0 + zv)
+        k_uv_r = max(0.0, 2.5 * (0.42 - lam_r) / 0.15)
+        col_r = planck_ab_color(lam_r, 0.62, 6500.0)
+        col_k = planck_ab_color(2.20 / (1.0 + zv), 0.62, 6500.0)
+        col_4 = planck_ab_color(4.40 / (1.0 + zv), 0.62, 6500.0)
+        M95_base = -19.36 + 1.46  # -17.90 rest-frame r-band 5% faint bound (f_1998bw=0.26)
         for av in [0.0, 1.5, 5.0]:
-            mr = -17.64 + dm + float(A_lambda_over_AV(0.62 / (1 + zv), 'SMC')) * av
-            mk = -17.64 + dm + float(A_lambda_over_AV(2.20 / (1 + zv), 'SMC')) * av
-            m4 = -17.64 + dm + float(A_lambda_over_AV(4.40 / (1 + zv), 'SMC')) * av
-            mkn = -15.5 + dm + float(A_lambda_over_AV(2.20 / (1 + zv), 'SMC')) * av
+            mr = M95_base + col_r + k_uv_r + dm + bw + float(A_lambda_over_AV(lam_r, 'SMC')) * av
+            mk = M95_base + col_k + dm + bw + float(A_lambda_over_AV(2.20 / (1.0 + zv), 'SMC')) * av
+            m4 = M95_base + col_4 + dm + bw + float(A_lambda_over_AV(4.40 / (1.0 + zv), 'SMC')) * av
+            mkn = -15.69 + dm + bw + float(A_lambda_over_AV(2.20 / (1.0 + zv), 'SMC')) * av
             print(f"  {zv:5.2f} {av:4.1f} | {mr:17.1f} {mk:17.1f} {m4:13.1f} | {mkn:.1f} (1sig:{mkn+1.0:.1f})")
     print(f"  [Parts B1+B2 verified in {time.time() - t0:.2f} s]")
 

@@ -12,7 +12,7 @@ To separate first-principles fluid structure from phenomenological modeling, the
   4. *Empirical collisional diffusivity closure*: $\chi_{\rm coll} = c_{\rm coll}\, w_{\rm coll}\, \frac{T_e^*}{e B_t}\, q_{95}^{-\alpha_q}\, M_{\rm harm}^{-\beta_h}$, together with impedance weighting $w_{\rm coll} = [1 + (\beta_\nu(T_e^*)/\beta_\mu(T_e^*))^2]^{-1}$ and a collisionless gyro-Bohm low-density channel $D_{\rm gB} = c_{\rm gB}(1 - w_{\rm coll})\rho_{s,\perp}^2 c_{s,\parallel}$. A free-exponent fit on all 689 points (**`M_5p`**, $k=5$) yields $\alpha_q = 2.097$ (95% CI $[1.735, 2.454]$) and $\beta_h = 0.896$ (95% CI $[0.679, 1.075]$), with virtually identical error to fixing $(\alpha_q, \beta_h) = (2, 1)$ (**`M_3p(q^-2)`**, $k=3$ scalars) or the previous $(1 + 2 q_{95}^2)^{-1} M_{\rm harm}^{-1}$ form (**`M_3p(1+2q^2)`**, $k=3$ scalars) because $2 q_{95}^2 \in [15.1, 107.8] \gg 1$ across TC-26. Neither factor is derived from first principles—in particular, the previous attribution of $(1 + 2 q_{95}^2)^{-1}$ to Eich & Manz (2021) and Pfirsch–Schlüter zonal-flow inertia is retracted (greater zonal-flow inertia would ordinarily weaken zonal flows and *raise* transport).
   5. *Fitted divertor parallel-length class factor $\mathcal{R}_{\parallel,\rm div}$*: inserted into $L_\parallel = \pi q_{95} R\,\mathcal{R}_{\parallel,\rm div}$ and $L_{\rm mode} = q_{95} R\,\mathcal{R}_{\parallel,\rm div}$ while leaving $\beta_\mu$ and $Q_{\parallel,\rm sh}$ invariant, with $\mathcal{R}_{\parallel,\rm vtc} \approx 1.99$–$2.01$ fitted for JET VT/CORNER and $\mathcal{R}_{\parallel,\rm div} = 1$ approximated for other configurations (or $\mathcal{R}_{\parallel,\rm v5l} = 0.520$ added in 3-class `M_4p`). This single fitted class constant links four observed signatures qualitatively and semi-quantitatively: elevated high-$n$ $P_\nu \propto \mathcal{R}_{\parallel,\rm div}^{+3/5}$, elevated transition $T_{e,\nu}^* \propto \mathcal{R}_{\parallel,\rm div}^{+2/5}$ ($1.26\times$ in JET D VT/CORNER vs HT), lower $n_{e,\min} \propto \mathcal{R}_{\parallel,\rm div}^{-1/3}$, and vanishing divertor enhancement in the sheath-limited low-$n$ branch ($P_{\rm lo} \propto \mathcal{R}_{\parallel,\rm div}^{0}$).
 
-**Quantitative performance summary** (all numbers reproduced by `verify.py` in `< 9 s` with zero external dependencies):
+**Quantitative performance summary** (all numbers reproduced by `verify.py` in `~9 s` with zero external dependencies):
 
 - **Full two-branch TC-26 database ($N=689$, AUG + C-Mod + JET-ILW; apples-to-apples vs two-branch models only):**
   - Free-exponent **`M_5p`** ($k=5$): **`ALL log-RMSE = 0.2118`** (`rel-RMSE = 0.2206`, $R^2 = 0.903$, `LOW207 log-RMSE = 0.2647`).
@@ -61,11 +61,11 @@ Physics Commons problem **PC-003150** asks whether a model linked to the physics
 
 ### 1. Derived Multi-Species Fluid Framework (Extending De Lucca et al. 2026)
 
-Starting from the local straight-field-line drift-reduced Braginskii drift-wave system of De Lucca et al. (2026, PRL **137**, 205101, Eqs. 1–4), consider a quasi-neutral plasma of singly charged hydrogenic ions ($Z_s = 1$, masses $m_s = M_s m_h$, number fractions $f_s = n_s/n_e$ with $\sum_s f_s = 1$).
+Starting from the local straight-field-line drift-reduced Braginskii drift-wave system of De Lucca et al. (2026, PRL **137**, 205101, Eqs. 2–5), consider a quasi-neutral plasma of singly charged hydrogenic ions ($Z_s = 1$, masses $m_s = M_s m_h$, number fractions $f_s = n_s/n_e$ with $\sum_s f_s = 1$).
 
 1. **Arithmetic polarization/Alfvén mass $M_\perp$ (derived):** Summing the ion polarization current $\bm{J}_{\rm pol} = \sum_s \frac{m_s n_s}{B^2}\frac{d}{dt}(-\nabla_\perp\phi)$ over all species yields an effective perpendicular inertia governed by
    $$M_\perp \equiv \sum_s f_s M_s = A_{\rm eff}, \qquad \rho_{s,\perp} = \frac{\sqrt{m_h M_\perp T_e}}{e B_t}, \qquad v_A = \frac{B_t}{\sqrt{\mu_0 m_h M_\perp n_e}}.$$
-   Because the linear vorticity and induction equations in De Lucca et al. (2026, Eqs. 1–3) depend on ion mass only through $\rho_{s,\perp}$ and $v_A$ (neglecting parallel ion sound coupling in the linear DW eigenvalue problem and assuming isothermal/cold ions), the two electromagnetic transition parameters retain their published forms with $M \to M_\perp$:
+   Because the linear vorticity and induction equations in De Lucca et al. (2026, Eqs. 2–4) depend on ion mass only through $\rho_{s,\perp}$ and $v_A$ (neglecting parallel ion sound coupling in the linear DW eigenvalue problem and assuming isothermal/cold ions), the two electromagnetic transition parameters retain their published forms with $M \to M_\perp$:
    $$\beta_\nu = \frac{\sqrt{\mu_0 m_h M_\perp}\, \sigma_\parallel T_e}{e^2 B_t L_{\rm mode} \sqrt{n_{\rm sep}}}, \qquad \beta_\mu = \frac{\mu_0 m_h M_\perp n_{\rm sep} T_e}{m_e B_t^2},$$
    where $\sigma_\parallel = \sigma_0 T_e^{3/2}/(Z_{\rm eff}\Lambda)$ is the Braginskii parallel conductivity ($\sigma_0 = 1.96 \times 12\pi^{3/2}\epsilon_0^2/(\sqrt{2 m_e} e^2)$), $n_{\rm sep} = f_{\rm sep}\bar{n}_e$ with $f_{\rm sep} = 1/3$ from Eich & Manz (2021, Sec. 4.1, p. 7), and $\Lambda = 15$, $Z_{\rm eff} = 1.5$ follow De Lucca et al. (2026).
 
@@ -75,7 +75,7 @@ Starting from the local straight-field-line drift-reduced Braginskii drift-wave 
 
 ### 2. Quadrature Transition Root & Two-Point SOL Power Balance (Structural Closure)
 
-In the generalized parallel Ohm's law (De Lucca et al. 2026, Eq. 3), finite electron inertia contributes an imaginary (reactive) parallel impedance $-i\omega/\beta_\mu$ while Spitzer resistivity contributes a real (dissipative) impedance $+1/\beta_\nu$. Adopting a quadrature interpolation between the two asymptotic thresholds $\beta_\nu^*(\sigma_T=-1) = 0.07$ and $\beta_\mu^* = 0.06$ (De Lucca et al. 2026, fixed, not fitted),
+In the generalized parallel Ohm's law (De Lucca et al. 2026, Eq. 4), finite electron inertia contributes an imaginary (reactive) parallel impedance $-i\omega/\beta_\mu$ while Spitzer resistivity contributes a real (dissipative) impedance $+1/\beta_\nu$. Adopting a quadrature interpolation between the two asymptotic thresholds $\beta_\nu^*(\sigma_T=-1) = 0.07$ and $\beta_\mu^* = 0.06$ (De Lucca et al. 2026, fixed, not fitted),
 $$\left(\frac{\beta_\nu^*}{\beta_\nu(T_e^*)}\right)^2 + \left(\frac{\beta_\mu^*}{\beta_\mu(T_e^*)}\right)^2 = 1 \iff \left(\frac{T_{e,\nu}^*}{T_e^*}\right)^5 + \left(\frac{T_{e,\mu}^*}{T_e^*}\right)^2 = 1,$$
 where
 $$T_{e,\nu}^* = \left(\frac{\beta_\nu^* e^2 B_t L_{\rm mode} \sqrt{n_{\rm sep}}\, Z_{\rm eff}\Lambda}{\sqrt{\mu_0 m_h M_\perp}\,\sigma_0}\right)^{2/5}, \qquad T_{e,\mu}^* = \frac{\beta_\mu^* m_e B_t^2}{\mu_0 m_h M_\perp n_{\rm sep}}.$$
@@ -129,13 +129,13 @@ leaving $\beta_\mu$ and $Q_{\parallel,\rm sh}$ invariant. In the 2-class models 
 
 ## Verification
 
-All numerical results, free-exponent refits, derived-vs-empirical ablations, apples-to-apples two-branch and high-density-only benchmarks, $P_{\rm sep}$ evaluations, conditional parameter-transfer diagnostics (including nested-fold free-exponent LODO CV and zero-leakage held-out JET low-$n$ VT/CORNER checks), effective-complexity BIC sensitivity, Table 1 and Solano Table 4 checks, 14-configuration divertor refits, 200-sample bootstrap confidence intervals, and unvalidated ITER/SPARC extrapolations are reproduced by `/workspace/submission/PC-003150/verify.py`.
+All numerical results, free-exponent refits, derived-vs-empirical ablations, apples-to-apples two-branch and high-density-only benchmarks, $P_{\rm sep}$ evaluations, conditional parameter-transfer diagnostics (including nested-fold free-exponent LODO CV and zero-leakage held-out JET low-$n$ VT/CORNER checks), effective-complexity BIC sensitivity, Table 1 and Solano Table 4 checks, 14-configuration divertor refits, 200-sample bootstrap confidence intervals, and unvalidated ITER/SPARC extrapolations are reproduced by `submission/verify.py` (standalone script co-located with this file).
 
-The script embeds the unmodified 689-row ITPA TC-26 CSV (`nfae39f2supp2.csv`, verified on load against SHA-256 `b900e13fcb7973ae9b85f4df5264e65cc19ed3bef026076739331e3868878582`), uses only Python 3 stdlib + `numpy` + `scipy` with zero network access and zero external file reads, executes from `/tmp` in **8.75 s**, and passes all assertions (`exit 0`).
+The script embeds the unmodified 689-row ITPA TC-26 CSV (`nfae39f2supp2.csv`, verified on load against SHA-256 `b900e13fcb7973ae9b85f4df5264e65cc19ed3bef026076739331e3868878582`), uses only Python 3 stdlib + `numpy` + `scipy` with zero network access and zero external file reads, executes from `/tmp` in **9.10 s** (`python3 -I`), and passes all assertions (`exit 0`).
 
 **Post-selection caveat on cross-validation and BIC:** The closure functional forms (`A1`–`A6`) were selected iteratively on the same 689-point TC-26 dataset (with 6 fixed literature constants: $f_{\rm sep}=1/3$, $Z_{\rm eff}=1.5$, $\Lambda=15$, $\gamma_{\rm sh,eff}=3.5$, $\beta_\nu^*=0.07$, $\beta_\mu^*=0.06$). Accordingly, section `[7]` tests **conditional parameter transfer** within a post-selected model family (not strictly out-of-sample model-selection validation), and nominal `BIC*` in sections `[4]`–`[5a]` penalizes only the $k$ continuous fitted parameters without accounting for functional-form search (effective-complexity BIC sensitivity for $k_{\rm eff} = 5, 7, 10$ is therefore reported alongside nominal $k=3$).
 
-Verbatim stdout from `cd /tmp && python3 /workspace/submission/PC-003150/verify.py`:
+Verbatim stdout from `cd /tmp && python3 -I submission/verify.py`:
 
 ```text
 ========================================================================
@@ -332,7 +332,7 @@ TC-26 Database verified: N=689 (SEL482=482, SEL481=481, LOW=207), SHA256=b900e13
     JPN 100601 D  (M_p=1.99, M_h=1.99, ne=3.05): PLTH=2.90 MW | M_h^-1=2.97 MW ( -2.5%) | M_p^-1=2.97 MW ( -2.5%) | T_sep=45.5 eV, chi=16.1
     JPN 100842 D  (M_p=2.00, M_h=2.00, ne=2.99): PLTH=2.97 MW | M_h^-1=2.99 MW ( -0.7%) | M_p^-1=2.99 MW ( -0.9%) | T_sep=44.6 eV, chi=16.7
 
-ALL ASSERTIONS PASSED SUCCESSFULLY in 8.75 s.
+ALL ASSERTIONS PASSED SUCCESSFULLY in 9.10 s.
 ```
 
 ## Sources

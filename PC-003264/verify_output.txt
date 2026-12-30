@@ -1,7 +1,7 @@
-==========================================================================================
-PC-003264 (PC-3264) REVISED OFFLINE VERIFICATION SUITE
+==============================================================================================
+PC-003264 (PC-3264) REVISION ROUND 2 OFFLINE VERIFICATION SUITE
 Embedded provenance records: 95 primary archive files
-==========================================================================================
+==============================================================================================
 
 [PILLAR 1] Five-Product Observational & Sea-Ice-Zone Structural Audit
   ERSSTv5         1979-2020: 45-75S=-0.1350±0.1037 | 45-60S=-0.1045 | 60-75S=-0.2241 | Pac=-0.2693 | Glob=+0.4688
@@ -9,27 +9,39 @@ Embedded provenance records: 95 primary archive files
   HadISST1_modeB  1979-2020: 45-75S=-0.1222±0.0723 | 45-60S=-0.0347 | 60-75S=-0.2043 | Pac=-0.1496 | Glob=+0.3391
   COBE-SST2       1979-2020: 45-75S=+0.0059±0.0829 | 45-60S=+0.0558 | 60-75S=-0.0921 | Pac=-0.0112 | Glob=+0.5354
   HadSST4         1979-2020: 45-75S=-0.0651±0.1017 | 45-60S=-0.0403 | 60-75S=-0.5508 | Pac=-0.0819 | Glob=+0.5897
-  4-Obs 1979-2020 Mean = -0.0693 ± 0.0582 K/41yr (range [-0.1350, +0.0059]); Global = +0.4888
+  4-Obs 1979-2020 Mean = -0.0693 ± 0.0582 K/41yr (range [-0.1350, +0.0059]); 45-60S=-0.0308, Pac=-0.1177, Global=+0.4888, 1982-2020=-0.0402
   1982-2020 (K/41yr): OISST v2.1=+0.1606 (45-60S=+0.3040, 60-75S=-0.1292) vs ERSSTv5=-0.1117 -> Δ=+0.2724 (r_raw=0.338, r_dt=0.552)
+  HadSST4 grid coverage (45-75S / 45-60S / 60-75S): 1920-1978 = 14.1% / 21.1% / 7.1% | 1979-2020 = 39.5% / 61.6% / 17.4% (WWII min 1944=0.04%)
   Post-2015 weakening (1979-2015 -> 1979-2020 -> 1979-2025, K/41yr): ERSSTv5 -0.268 -> -0.135 -> -0.034; HadSST4 -0.205 -> -0.065 -> +0.091
 
-[PILLAR 2] 481-Member, 10-Model CMIP5/6 Large Ensemble & Internal-Variability Audit
-  ACCESS-ESM1-5  (CMIP6, N= 40): 45-75S=+0.1930±0.0988 [min=+0.008] | Glob=+0.682 | resc4=+0.138 | roll42=0.097
-  CESM1          (CMIP5, N= 40): 45-75S=+0.4499±0.1067 [min=+0.233] | Glob=+0.586 | resc4=+0.375 | roll42=0.076
-  CESM2          (CMIP6, N=100): 45-75S=+0.3899±0.0829 [min=+0.207] | Glob=+0.678 | resc4=+0.281 | roll42=0.073
-  CanESM5        (CMIP6, N= 50): 45-75S=+0.5178±0.1264 [min=+0.218] | Glob=+1.003 | resc4=+0.252 | roll42=0.111
-  GFDL-ESM2M     (CMIP5, N= 30): 45-75S=+0.1193±0.2318 [min=-0.367] | Glob=+0.579 | resc4=+0.101 | roll42=0.185
-  GISS-E2-1-G    (CMIP6, N= 10): 45-75S=+0.2117±0.1358 [min=+0.026] | Glob=+0.551 | resc4=+0.188 | roll42=0.115
-  IPSL-CM6A-LR   (CMIP6, N= 11): 45-75S=+0.3993±0.1358 [min=+0.173] | Glob=+0.655 | resc4=+0.298 | roll42=0.109
-  MIROC6         (CMIP6, N= 50): 45-75S=+0.1096±0.0702 [min=-0.057] | Glob=+0.454 | resc4=+0.118 | roll42=0.066
-  MPI-ESM-LR     (CMIP5, N=100): 45-75S=+0.3574±0.1446 [min=+0.033] | Glob=+0.652 | resc4=+0.268 | roll42=0.136
-  MPI-ESM1-2-LR  (CMIP6, N= 50): 45-75S=+0.2413±0.1072 [min=+0.040] | Glob=+0.500 | resc4=+0.236 | roll42=0.095
-  MMM (10 LE) = +0.2989 ± 0.1425 | Pooled within-LE SD: all-10=0.1311, 9 non-GFDL=0.1146
+[PILLAR 2] 481-Member, 10-Model CMIP5/6 Large Ensemble & Internal-Variability Audit (Inconclusive Test)
+  ACCESS-ESM1-5  (CMIP6, N= 40): 45-75S=+0.1930±0.0988 [min=+0.008] | Glob=+0.682 | resc4=+0.138 | ar1_42=0.095 roll42=0.097
+  CESM1          (CMIP5, N= 40): 45-75S=+0.4499±0.1067 [min=+0.233] | Glob=+0.586 | resc4=+0.375 | ar1_42=0.076 roll42=0.076
+  CESM2          (CMIP6, N=100): 45-75S=+0.3899±0.0829 [min=+0.207] | Glob=+0.678 | resc4=+0.281 | ar1_42=0.072 roll42=0.073
+  CanESM5        (CMIP6, N= 50): 45-75S=+0.5178±0.1264 [min=+0.218] | Glob=+1.003 | resc4=+0.252 | ar1_42=0.105 roll42=0.111
+  GFDL-ESM2M     (CMIP5, N= 30): 45-75S=+0.1193±0.2318 [min=-0.367] | Glob=+0.579 | resc4=+0.101 | ar1_42=0.179 roll42=0.185
+  GISS-E2-1-G    (CMIP6, N= 10): 45-75S=+0.2117±0.1358 [min=+0.026] | Glob=+0.551 | resc4=+0.188 | ar1_42=0.114 roll42=0.115
+  IPSL-CM6A-LR   (CMIP6, N= 11): 45-75S=+0.3993±0.1358 [min=+0.173] | Glob=+0.655 | resc4=+0.298 | ar1_42=0.108 roll42=0.109
+  MIROC6         (CMIP6, N= 50): 45-75S=+0.1096±0.0702 [min=-0.057] | Glob=+0.454 | resc4=+0.118 | ar1_42=0.072 roll42=0.066
+  MPI-ESM-LR     (CMIP5, N=100): 45-75S=+0.3574±0.1446 [min=+0.033] | Glob=+0.652 | resc4=+0.268 | ar1_42=0.170 roll42=0.136
+  MPI-ESM1-2-LR  (CMIP6, N= 50): 45-75S=+0.2413±0.1072 [min=+0.040] | Glob=+0.500 | resc4=+0.236 | ar1_42=0.106 roll42=0.095
+  MMM: 10-LE=+0.2989 ± 0.1425, 9 non-GFDL=+0.3189 | Pooled within-LE SD: all-10=0.1311, 9 non-GFDL=0.1146
   Global-mean rescaling: +0.2989 -> +0.2255 (shift=-0.0734); reg b=0.661 (r=0.698, p=0.0249)
   Exceedances: ERSSTv5=5/481 (0/451), 4-Obs=6/481 (0/451), COBE=12/481 (5/451)
-  Obs IV ERSSTv5       : 1920-2023 ar1_42sd=0.146 (r1=0.77) | pre-1979=0.072 | minus-MMM r1=0.89
-  Obs IV HadISST1_modeA: 1920-2023 ar1_42sd=0.097 (r1=0.81) | pre-1979=0.048 | minus-MMM r1=0.91
-  Obs IV COBE-SST2     : 1920-2023 ar1_42sd=0.079 (r1=0.63) | pre-1979=0.073 | minus-MMM r1=0.76
+  Observational AR(1) 42-yr trend SD across periods & detrending (K/41yr):
+    ERSSTv5       : 1920-2023 lin=0.146 (r1=0.77) / quad=0.109 | 1920-1978=0.072 | 1957-2020=0.155 | 1979-2020=0.083 | minus-MMM r1=0.89
+    HadISST1_modeA: 1920-2023 lin=0.097 (r1=0.81) / quad=0.039 | 1920-1978=0.048 | 1957-2020=0.051 | 1979-2020=0.030 | minus-MMM r1=0.91
+    COBE-SST2     : 1920-2023 lin=0.079 (r1=0.63) / quad=0.073 | 1920-1978=0.073 | 1957-2020=0.067 | 1979-2020=0.071 | minus-MMM r1=0.76
+    HadSST4 (>=6m): 1920-2023 lin=0.152 (r1=0.51, n=102, adj=100) | 1920-1978=0.114 (n=57, adj=55) | 1957-2020=0.125 | 1979-2020=0.092
+    HadISST1_modeB: 1957-2020=0.099 | 1979-2020=0.066 | OISST_v21 (1982-2020)=0.074
+    ERSSTv5 1920-2023 r1 estimator check: Pearson=0.7731 (0.1456), Yule-Walker=0.7707 (0.1450), OLS=0.7709 (0.1450)
+  9 non-GFDL LE IV mean: AR(1)=0.102 (range 0.072-0.170), roll_42=0.098; ERSSTv5 1920-2023 AR(1)=0.146 exceeds 8/9 non-GFDL LEs!
+  Finite-sample 42-yr linearly detrended AR(1) 90% CI (N=2000, all 9 LEs: bias 14.2-34.6%, width 2.21-3.16x, env [0.037,0.207]): CESM2 med=0.058 [0.038,0.091], CanESM5 med=0.069 [0.038,0.120], MPI-ESM-LR med=0.124 [0.074,0.207]
+  H0 null [10-LE MMM / 9-LE SD (0.1146)              ]: 4-Obs z=-3.21 (p=0.066%) | ERSSTv5 z=-3.79 (p=0.008%)
+  H0 null [9-LE MMM / 9-LE SD (0.1146)               ]: 4-Obs z=-3.39 (p=0.035%) | ERSSTv5 z=-3.96 (p=0.004%)
+  H0 null [10-LE MMM / 10-LE SD (0.1311)             ]: 4-Obs z=-2.81 (p=0.249%) | ERSSTv5 z=-3.31 (p=0.047%)
+  H0 null [10-LE MMM / ERSSTv5 1920-2023 AR1 (0.1456)]: 4-Obs z=-2.53 (p=0.571%) | ERSSTv5 z=-2.98 (p=0.144%)
+  H0 null [9-LE MMM / ERSSTv5 1920-2023 AR1 (0.1456) ]: 4-Obs z=-2.67 (p=0.383%) | ERSSTv5 z=-3.12 (p=0.091%)
 
 [PILLAR 3] Nine-Model Direct Surface Ocean Temperature (thetao lev=0 + ACCESS-CM2 sst) SOFIA Attribution
   Per-model direct thetao(0m) vs tas diagnostic (45-75S, 0.1 Sv step):
@@ -41,6 +53,8 @@ Embedded provenance records: 95 primary archive files
     gfdl-esm4      : thetao(11-40/71-100)=(-0.808/-1.037) | tas(71-100)=-1.988 | ratio(early/late/all)=(0.497/0.522/0.510)
     giss-e2-1-g    : thetao(11-40/71-100)=(-0.723/-0.779) | tas(71-100)=-1.346 | ratio(early/late/all)=(0.571/0.579/0.572)
     hadgem3-gc31-ll: thetao(11-40/71-100)=(-0.409/-0.860) | tas(71-100)=-1.511 | ratio(early/late/all)=(0.577/0.569/0.575)
+    access-cm2     : sst   (11-40/71-100)=(-0.537/-0.759) | tas(71-100)=-1.417 | ratio(early/late/all)=(0.500/0.535/0.525)
+  9-Model direct surface T mean±SD: yr11-40=-0.504±0.163, yr71-100=-0.726±0.194
   Diagnostic γ_SST/TAS: 8-model standardized=0.523±0.064 (range [0.388, 0.584]); 10-model paired=0.513±0.065
   Tier-3 ACCESS-CM2 (direct sst): γ_lh=1.150, γ_60S=0.775 -> combined γ_T3=1.034
   Per-model direct ocean-surface-temperature convolutions (raw SST, 45-75S, 1979-2020, K/41yr):
@@ -59,9 +73,9 @@ Embedded provenance records: 95 primary archive files
     hist-antwater-70-05 : raw_SST=-0.1124±0.0332 (emp diff=0.4%, first100=-0.1101) | Tier3=-0.1162±0.0343
     hist-antwater-92-11 : raw_SST=-0.1209±0.0518 (emp diff=3.0%, first100=-0.1170) | Tier3=-0.1249±0.0535
     obs_slater_imbie    : raw_SST=-0.0778±0.0308 (emp diff=2.6%, first100=-0.0755) | Tier3=-0.0805±0.0318
-  Kaufman et al. (2025) 50-65S 1990-2021 cross-check (7 overlapping SOFIA models): -0.0238±0.0088 K/dec vs Kaufman published -0.0231 K/dec (27.6% of 0.0837 K/dec gap)
-  9-Model Direct-SST Spatial Fingerprint (0.1 Sv, yr 71-100): 45-60S=-0.855 vs 60-75S=-0.476 (ratio=1.79x, 9/9 models); Pac=-0.810 vs Atl+Ind=-0.663 (ratio=1.22x, 7/9 models)
-  Tier-2: HadGEM3-GC31-LL (N=10, 92-11, 1992-2020) tas=+0.565±0.277 K/28yr (0/10 cool); CanESM5-1 92-11 tos=+0.510; λ_hfds=2.57 W m^-2 K^-1
+  Kaufman et al. (2025) 50-65S 1990-2021 cross-check (7 overlapping models): -0.0238±0.0088 K/dec vs Kaufman published -0.0231 K/dec (27.6% of 0.0837 K/dec gap)
+  9-Model Direct-SST Spatial Fingerprint (0.1 Sv, yr 71-100): 45-60S=-0.855 vs 60-75S=-0.476 (ratio=1.79x, 9/9); Pac=-0.810 vs Atl+Ind=-0.663 (ratio=1.22x, 7/9)
+  Tier-2: HadGEM3-GC31-LL (N=10, 92-11, 1992-2020) tas=+0.565±0.277 K/28yr (0/10 cool); CanESM5-1 92-11 tos=+0.510; λ_hfds=2.57±0.44 W m^-2 K^-1 (r=-0.814)
 
 [PILLAR 4] Marshall SAM & Digitized Prochko (2026) Eddy vs. Total Resolution-Dependent OHT Budget
   Marshall SAM (1979-2020): annual=+0.771±0.305, ONDJFM=+1.068±0.352
@@ -75,38 +89,47 @@ Embedded provenance records: 95 primary archive files
     45-50S mean : ΔQ_total=+0.0181 = ΔQ_eddy(+0.0129) + ΔQ_mean(+0.0052)
     45-55S mean : ΔQ_total=+0.0187 = ΔQ_eddy(+0.0118) + ΔQ_mean(+0.0069)
   A_SO(45-75S, f_ocn=0.8961)=5.915e+13 m^2 | ΔF_eddy=-0.80, ΔF_total=-1.34 W m^-2 | Rackow(60S)=-1.80 W m^-2
-  At central λ_atm=8.0, λ_stor(350m)=1.11 (λ_Planck=4.65): ΔT_eddy=-0.088, ΔT_total=-0.147 K/41yr (CESM-HR-LR Fig.1 scaled: -0.114)
+  λ_stor(350m)=1.11, λ_Planck(275.5K)=4.65, coupled lower bound λ_hfds=2.57 W m^-2 K^-1 | CESM-HR-LR Fig.1 scaled: -0.114 K/41yr
 
-[PILLAR 5] Monte Carlo Attribution & Conditional Damping Sensitivity (N=100,000)
-  Independent global-ECS bias         : mean=-0.0367 ± 0.0085 | 90% CI [-0.0499, -0.0235]
-  SOFIA 9-GCM direct-SST meltwater    : mean=-0.1031 ± 0.0580 | 90% CI [-0.2209, -0.0332]
-  Pure transient-eddy OHT (0.0115)    : mean=-0.0872 ± 0.0247 | 90% CI [-0.1322, -0.0513]
-  Total res.-dep. OHT (0.0193)        : mean=-0.1462 ± 0.0403 | 90% CI [-0.2193, -0.0875]
-  TOTAL forced H5a (pure eddy)        : mean=-0.2270 ± 0.0638 | 90% CI [-0.3503, -0.1428]
-  TOTAL forced H5b (total res. OHT)   : mean=-0.2860 ± 0.0714 | 90% CI [-0.4204, -0.1870]
-  IV residual H5a (4-Obs)             : mean=-0.1412 ± 0.0638 | 90% CI [-0.2254, -0.0179]
-  IV residual H5a (ERSSTv5)           : mean=-0.2069 ± 0.0638 | 90% CI [-0.2911, -0.0836]
-  IV residual H5b (4-Obs)             : mean=-0.0823 ± 0.0714 | 90% CI [-0.1812, +0.0521]
-  IV residual H5b (ERSSTv5)           : mean=-0.1480 ± 0.0714 | 90% CI [-0.2469, -0.0136]
+[PILLAR 5] Monte Carlo Attribution & Full Damping Sensitivity (N=100,000, λ_atm ∈ [2.57, 11.0] W m^-2 K^-1)
+  Independent global-ECS bias           : mean=-0.0367 ± 0.0085 | 90% CI [-0.0499, -0.0235]
+  SOFIA 9-GCM direct-SST meltwater      : mean=-0.1031 ± 0.0580 | 90% CI [-0.2209, -0.0332]
+  Pure transient-eddy OHT [U(2.57,11)]  : mean=-0.1117 ± 0.0472 | 90% CI [-0.2061, -0.0550]
+  Total res.-dep. OHT [U(2.57,11)]      : mean=-0.1872 ± 0.0779 | 90% CI [-0.3427, -0.0936]
+  TOTAL forced H5a [U(2.57,11)]         : mean=-0.2515 ± 0.0755 | 90% CI [-0.3936, -0.1501]
+  TOTAL forced H5b [U(2.57,11)]         : mean=-0.3270 ± 0.0978 | 90% CI [-0.5116, -0.1963]
+  Residual H5a (4-Obs)                  : mean=-0.1167 ± 0.0755 | 90% CI [-0.2181, +0.0254]
+  Residual H5a (ERSSTv5)                : mean=-0.1824 ± 0.0755 | 90% CI [-0.2838, -0.0403]
+  Residual H5b (4-Obs)                  : mean=-0.0412 ± 0.0978 | 90% CI [-0.1719, +0.1434]
+  Residual H5b (ERSSTv5)                : mean=-0.1069 ± 0.0978 | 90% CI [-0.2376, +0.0777]
 
-  Hypothesis Closure & Exceedance Summary (conditional on λ_atm ~ U[5.5, 11.0], h_eff ~ U[200, 550] m):
-    H0_raw_CMIP             : shift=+0.000 | clos4= -0.0% p4= 0.05% ( 0.22%) | closE= -0.0% pE= 0.01% (zE=-3.79)
-    H1_ECS_rescaled_only    : shift=-0.073 | clos4= 19.9% p4= 0.49% ( 1.06%) | closE= 16.9% pE= 0.07% (zE=-3.15)
-    H2_meltwater_only       : shift=-0.103 | clos4= 28.0% p4= 2.26% ( 3.23%) | closE= 23.8% pE= 0.73% (zE=-2.58)
-    H3a_pure_eddy_only      : shift=-0.087 | clos4= 23.7% p4= 0.81% ( 1.55%) | closE= 20.1% pE= 0.15% (zE=-2.96)
-    H3b_total_resOHT_only   : shift=-0.146 | clos4= 39.7% p4= 3.33% ( 4.93%) | closE= 33.7% pE= 0.84% (zE=-2.37)
-    H4a_melt_plus_pure_eddy : shift=-0.190 | clos4= 51.7% p4= 8.72% (10.64%) | closE= 43.9% pE= 3.35% (zE=-1.86)
-    H4b_melt_plus_totalOHT  : shift=-0.249 | clos4= 67.7% p4=18.45% (20.47%) | closE= 57.4% pE= 8.52% (zE=-1.37)
-    H5a_all_pure_eddy       : shift=-0.227 | clos4= 61.6% p4=13.89% (15.90%) | closE= 52.3% pE= 5.91% (zE=-1.58)
-    H5b_all_total_resOHT    : shift=-0.286 | clos4= 77.7% p4=26.52% (28.23%) | closE= 65.9% pE=13.38% (zE=-1.10)
+  Hypothesis Summary under λ_atm ~ U(2.57, 11.0), h_eff ~ U(200, 550) m, 9-LE σ_int = 0.1146:
+    H0_raw_CMIP             : shift=+0.000 | clos4= -0.0% (90%CI -0.0- -0.0%) p4= 0.05% ( 0.22%) | closE= -0.0% pE= 0.01% (zE=-3.79; pE@σ=0.146: 0.13%)
+    H1_ECS_rescaled_only    : shift=-0.073 | clos4= 19.9% (90%CI 19.9- 19.9%) p4= 0.49% ( 1.06%) | closE= 16.9% pE= 0.07% (zE=-3.15; pE@σ=0.146: 0.64%)
+    H2_meltwater_only       : shift=-0.103 | clos4= 28.0% (90%CI  9.0- 60.0%) p4= 2.26% ( 3.23%) | closE= 23.8% pE= 0.73% (zE=-2.58; pE@σ=0.146: 1.89%)
+    H3a_pure_eddy_only      : shift=-0.112 | clos4= 30.3% (90%CI 14.9- 56.0%) p4= 2.02% ( 3.14%) | closE= 25.7% pE= 0.56% (zE=-2.60; pE@σ=0.146: 1.80%)
+    H3b_total_resOHT_only   : shift=-0.187 | clos4= 50.8% (90%CI 25.4- 93.1%) p4= 9.75% (11.50%) | closE= 43.1% pE= 4.20% (zE=-1.78; pE@σ=0.146: 6.85%)
+    H4a_melt_plus_pure_eddy : shift=-0.215 | clos4= 58.3% (90%CI 31.2- 96.6%) p4=12.99% (14.93%) | closE= 49.5% pE= 5.75% (zE=-1.60; pE@σ=0.146: 9.10%)
+    H4b_melt_plus_totalOHT  : shift=-0.290 | clos4= 78.8% (90%CI 43.7-128.8%) p4=29.02% (30.31%) | closE= 66.9% pE=16.49% (zE=-0.95; pE@σ=0.146:20.12%)
+    H5a_all_pure_eddy       : shift=-0.252 | clos4= 68.3% (90%CI 40.8-106.9%) p4=19.35% (21.14%) | closE= 58.0% pE= 9.22% (zE=-1.33; pE@σ=0.146:13.16%)
+    H5b_all_total_resOHT    : shift=-0.327 | clos4= 88.8% (90%CI 53.3-138.9%) p4=37.72% (38.65%) | closE= 75.4% pE=23.04% (zE=-0.71; pE@σ=0.146:26.31%)
+  Prior-shape check H3a_logU [logU(2.57,11)]: shift=-0.129 | clos4= 34.9% p4= 2.97% | closE= 29.6% pE= 0.88%
+  Prior-shape check H3b_logU [logU(2.57,11)]: shift=-0.216 | clos4= 58.6% p4=14.39% | closE= 49.7% pE= 6.93%
+  Prior-shape check H5a_logU [logU(2.57,11)]: shift=-0.268 | clos4= 72.9% p4=23.19% | closE= 61.9% pE=11.79%
+  Prior-shape check H5b_logU [logU(2.57,11)]: shift=-0.355 | clos4= 96.5% p4=45.23% | closE= 81.9% pE=29.68%
 
-  Conditional Damping Sensitivity (fixed h_eff = 350 m, λ_stor = 1.11 W m^-2 K^-1):
-    λ_atm= 4.0: ΔT_eddy=-0.156 (H5a clos4= 80.3%, E= 68.2%) | ΔT_totOHT=-0.262 (H5b clos4=109.1%, E= 92.6%)
-    λ_atm= 5.5: ΔT_eddy=-0.121 (H5a clos4= 70.7%, E= 60.0%) | ΔT_totOHT=-0.202 (H5b clos4= 92.9%, E= 78.9%)
-    λ_atm= 8.0: ΔT_eddy=-0.088 (H5a clos4= 61.7%, E= 52.4%) | ΔT_totOHT=-0.147 (H5b clos4= 77.9%, E= 66.1%)
-    λ_atm=11.0: ΔT_eddy=-0.066 (H5a clos4= 55.8%, E= 47.4%) | ΔT_totOHT=-0.110 (H5b clos4= 68.0%, E= 57.7%)
-    λ_atm=14.0: ΔT_eddy=-0.053 (H5a clos4= 52.3%, E= 44.4%) | ΔT_totOHT=-0.089 (H5b clos4= 62.0%, E= 52.6%)
+  Fixed-λ_atm Sensitivity Sweep (full MC over ΔQ, h_eff ~ U[200, 550] m, meltwater, ECS, 9-LE σ_int):
+    λ= 2.13 | H3a=-0.243 ( 65.9% / p4=16.30%, pE= 6.75%) | H3b=-0.407 (110.5% / p4=60.00%, pE=42.23%) | H5a=-0.383 (103.9% /  88.2%, p4=53.21%, pE=35.02%) | H5b=-0.547 (148.5% / 126.0%, p4=86.86%, pE=75.89%)
+    λ= 2.57 | H3a=-0.214 ( 58.1% / p4=10.73%, pE= 3.90%) | H3b=-0.359 ( 97.4% / p4=46.98%, pE=29.29%) | H5a=-0.354 ( 96.0% /  81.5%, p4=45.01%, pE=27.38%) | H5b=-0.498 (135.3% / 114.8%, p4=80.24%, pE=65.94%)
+    λ= 4.00 | H3a=-0.154 ( 41.9% / p4= 3.67%, pE= 0.96%) | H3b=-0.259 ( 70.3% / p4=19.37%, pE= 8.36%) | H5a=-0.294 ( 79.9% /  67.8%, p4=28.28%, pE=14.62%) | H5b=-0.399 (108.3% /  91.9%, p4=58.05%, pE=39.43%)
+    λ= 5.50 | H3a=-0.120 ( 32.5% / p4= 1.68%, pE= 0.38%) | H3b=-0.200 ( 54.4% / p4= 8.32%, pE= 2.71%) | H5a=-0.259 ( 70.4% /  59.8%, p4=19.96%, pE= 9.23%) | H5b=-0.340 ( 92.4% /  78.4%, p4=41.12%, pE=23.99%)
+    λ= 8.00 | H3a=-0.087 ( 23.6% / p4= 0.78%, pE= 0.13%) | H3b=-0.146 ( 39.6% / p4= 2.96%, pE= 0.74%) | H5a=-0.227 ( 61.6% /  52.3%, p4=13.68%, pE= 5.77%) | H5b=-0.286 ( 77.6% /  65.8%, p4=26.06%, pE=12.87%)
+    λ=11.00 | H3a=-0.066 ( 17.8% / p4= 0.43%, pE= 0.06%) | H3b=-0.110 ( 29.8% / p4= 1.28%, pE= 0.27%) | H5a=-0.205 ( 55.8% /  47.3%, p4=10.33%, pE= 4.10%) | H5b=-0.250 ( 67.8% /  57.5%, p4=17.79%, pE= 7.96%)
+    λ=14.00 | H3a=-0.053 ( 14.3% / p4= 0.30%, pE= 0.04%) | H3b=-0.088 ( 23.9% / p4= 0.76%, pE= 0.14%) | H5a=-0.192 ( 52.2% /  44.3%, p4= 8.66%, pE= 3.35%) | H5b=-0.228 ( 61.9% /  52.5%, p4=13.79%, pE= 5.81%)
+    λ=15.00 | H3a=-0.049 ( 13.4% / p4= 0.27%, pE= 0.04%) | H3b=-0.083 ( 22.4% / p4= 0.67%, pE= 0.11%) | H5a=-0.189 ( 51.4% /  43.6%, p4= 8.27%, pE= 3.15%) | H5b=-0.222 ( 60.4% /  51.3%, p4=12.81%, pE= 5.34%)
+  Exact 1D linear-ramp ODE (42-yr OLS) check: U(2.57,11) H3a=-0.1117, H3b=-0.1873 | at λ=2.57: H3b=88.7%, H5a=90.9%, H5b=126.7% | at λ=11.0: H5a pE=4.26%
+  Interpolated 5%-confidence thresholds (p=5.0%): H3a p4>3.51/pE>2.36 | H3b p4>6.64/pE>4.66 | H5a pE>9.14 | H5b pE>16.00 W m^-2 K^-1 (H2 p4@σ=0.146: 4.68%)
 
-==========================================================================================
-ALL ASSERTIONS PASSED CLEANLY in 0.18 s (100% offline, stdlib+numpy+scipy).
-==========================================================================================
+==============================================================================================
+ALL ASSERTIONS PASSED CLEANLY in 0.96 s (100% offline, stdlib+numpy+scipy).
+==============================================================================================

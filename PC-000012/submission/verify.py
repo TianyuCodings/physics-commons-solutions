@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Verification suite for Physics Commons PC-000012 (PC-12):
-"How physical evolution emerges in canonical quantum gravity" (Revision 1)
+"How physical evolution emerges in canonical quantum gravity" (Revision 2)
 
 Dependencies: Python 3 stdlib (time, fractions, decimal), numpy, scipy ONLY
 (no network, < 60 s). Verifies EVERY theorem, analytical formula, rational
@@ -639,8 +639,8 @@ for M in [20.0, 40.0, 80.0, 160.0]:
     print(f"  M={M:5.1f}: evolved FP linearity err={fp_lin_err:.2e} | BO Fubini-Study defect={fs_defect:.4e} (defect*M={fs_defect*M:.6f})")
 assert abs(bo_m1_vals[-1] / bo_m1_vals[-2] - 1.0) < 0.03
 
-# [1E] Mostafazadeh (gr-qc/0306003) reconciliation
-print("\n[1E] Mostafazadeh time-dependent positive metric vs static metric:")
+# [1E] Mostafazadeh (gr-qc/0306003) nonstationary metric check (t-dependent vs static)
+print("\n[1E] Mostafazadeh (gr-qc/0306003) time-dependent positive metric vs static metric:")
 d_m = 3; M_m = 8.0
 A_m = np.array([[1.2, 0.3, -0.1], [0.3, 0.7, 0.2], [-0.1, 0.2, 1.5]], dtype=complex)
 B_m = np.array([[0.2, 0.4j, 0.1], [-0.4j, -0.3, 0.25], [0.1, 0.25, 0.4]], dtype=complex)
@@ -677,11 +677,12 @@ print(f"  U^dag sigma_3 U err={kg_u_err:.2e} | eta(t_f) eigs in [{eigs_eta[0]:.4
       f"Mostafazadeh err={mosta_err:.2e} vs static drift={static_err:.4e}")
 
 # ==============================================================================
-# SECTION 2: THEOREM 3 — EXACT MILNE FRAME (W = 1/(2|Phi|^2)), GEVREY-1 HANKEL
-# REMAINDER, AND HIGH-PRECISION DECIMAL ADIABATIC STOKES FLOOR UP TO z = 25
+# SECTION 2: THEOREM 3 — EXACT MILNE FRAME (W = 1/(2|Phi|^2)), KNOWN OPTIMAL-
+# TRUNCATION BENCHMARKS (DLMF 10.17(v), gr-qc/0510001, 1405.0302), AND
+# BASIS-DEPENDENT PREFACTOR COMPUTATIONS FOR ITERATIVE sigma_3-FW (z <= 25)
 # ==============================================================================
 print("\n" + "=" * 78)
-print("SECTION 2: THEOREM 3 — EXACT MILNE FRAME & ADIABATIC STOKES FLOOR (z <= 25)")
+print("SECTION 2: THEOREM 3 — KNOWN BENCHMARKS (DLMF/WKB) & sigma_3-FW PREFACTORS (z <= 25)")
 print("=" * 78)
 
 getcontext().prec = 120
@@ -828,9 +829,10 @@ milne_diag_err = abs(H_milne[0, 0].real - W_ag[mid_m])
 assert milne_off < 1e-8 and milne_diag_err < 1e-8
 print(f"  2x2 Milne frame Hamiltonian check (z=3.0): |H_12|={milne_off:.2e}, |H_11 - W|={milne_diag_err:.2e}")
 
-# [2B] Exact Hankel H_0^(2)(z) asymptotic series optimal truncation |R_{2z}|^2 vs exp(-4z)/(2*pi*z)
-print("\n[2B] Exact Hankel H_0^(2)(z) asymptotic series optimal truncation |R_{2z}|^2:")
-hankel_rats = []
+# [2B-i] Known DLMF 10.17(v) / 2.11(iii) Hankel H_0^(2)(z) optimal truncation |R_l^-(0,z)|^2
+#        (DLMF 10.17.13 sums k=0..l-1: discrete min at l_opt=2z+1 [last index N_opt=2z]; both l=2z and l=2z+1 -> C_Hankel=1)
+print("\n[2B-i] Known DLMF 10.17(v) Hankel H_0^(2)(z) optimal truncation |R_l^-(0,z)|^2 (C_Hankel = 1):")
+hankel_rats_opt, hankel_rats_2z = [], []
 for zv in [5, 10, 15, 20, 25]:
     z = Decimal(zv)
     h2, _ = hankel2_0_dec(zv)
@@ -847,23 +849,77 @@ for zv in [5, 10, 15, 20, 25]:
     fac = (pref * ca, pref * sa)
     an = Decimal(1); pr, pi_ = Decimal(1), Decimal(0); sr, si_ = Decimal(1), Decimal(0)
     inv2z = Decimal(1) / (Decimal(2) * z)
-    best_r2 = None; best_n = -1
+    best_r2 = None; best_l = -1; r2_2z = None
     for n in range(1, 2 * zv + 4):
         an = an * (Decimal(n) - Decimal('0.5'))**2 / Decimal(n)
         pr, pi_ = -pi_ * inv2z, pr * inv2z
         sr += an * pr; si_ += an * pi_
+        l_terms = n + 1  # sum_{k=0}^{l_terms-1} => remainder R_{l_terms}^-(0,z) in DLMF (10.17.13)
         diff = c_sub(h2, c_mul(fac, (sr, si_)))
         r2 = c_abs2(diff) / (pref * pref)
-        if best_r2 is None or r2 < best_r2: best_r2 = r2; best_n = n
+        if l_terms == 2 * zv: r2_2z = r2
+        if best_r2 is None or r2 < best_r2: best_r2 = r2; best_l = l_terms
     asym = (-Decimal(4) * z).exp() / (Decimal(2) * PI_D * z)
-    rat = float(best_r2 / asym)
-    hankel_rats.append(rat)
-    assert best_n == 2 * zv
-    print(f"  z={zv:2d} | N_opt={best_n:2d} | |R_N|^2/(e^-4z / 2pi z) = {rat:.6f}")
+    rat_opt = float(best_r2 / asym)
+    rat_2z = float(r2_2z / asym)
+    hankel_rats_opt.append(rat_opt)
+    hankel_rats_2z.append(rat_2z)
+    assert best_l == 2 * zv + 1
+    print(f"  z={zv:2d} | l_opt={best_l:2d} (k_max={best_l-1:2d}) | |R_{{2z+1}}^-|^2/asym = {rat_opt:.6f} | |R_{{2z}}^-|^2/asym = {rat_2z:.6f}")
 A_r = np.array([[1.0, 1.0 / z, 1.0 / z**2] for z in [15, 20, 25]])
-c_hank = np.linalg.solve(A_r, hankel_rats[-3:])
-assert abs(c_hank[0] - 1.0) < 1e-3
-print(f"  Hankel Richardson limit c0 = {c_hank[0]:.6f} (exact 1.000000)")
+c_hank_opt = np.linalg.solve(A_r, hankel_rats_opt[-3:])
+c_hank_2z = np.linalg.solve(A_r, hankel_rats_2z[-3:])
+assert abs(c_hank_opt[0] - 1.0) < 1e-3 and abs(c_hank_2z[0] - 1.0) < 1e-3
+print(f"  DLMF 10.17(v) Hankel Richardson limit C_Hankel = {c_hank_opt[0]:.6f} (l=2z+1), {c_hank_2z[0]:.6f} (l=2z) (exact 1.000000)")
+
+# [2B-ii] Known WKB / Dabrowski-Dunne (1405.0302) / Winitzki (gr-qc/0510001) superadiabatic basis
+#         W^(j)(z) = sum_{m=0}^j w_m z^{-2m}, V = -W'/W (Liouville-covariant between a- and z-time)
+print("\n[2B-ii] Known WKB / Dabrowski-Dunne (1405.0302) superadiabatic basis (W^(j), V=-W'/W):")
+N_wkb_max = 30
+w_wkb = [Decimal(0)] * (N_wkb_max + 1)
+w_wkb[0] = Decimal(1)
+for m in range(1, N_wkb_max + 1):
+    q_w = [Decimal(0)] * m
+    q_w[0] = Decimal(1)
+    for k in range(1, m):
+        q_w[k] = -sum(w_wkb[j] * q_w[k - j] for j in range(1, k + 1))
+    t1 = sum(Decimal((j - 1) * (2 * j - 1)) * w_wkb[j - 1] * q_w[m - j] for j in range(1, m + 1))
+    s1q = [sum(Decimal(j) * w_wkb[j] * q_w[r - j] for j in range(1, r + 1)) for r in range(m)]
+    t2 = sum(s1q[j] * s1q[m - 1 - j] for j in range(m))
+    rhs_m = (Decimal('0.25') if m == 1 else Decimal(0)) - t1 + Decimal(3) * t2
+    sq_rest = sum(w_wkb[j] * w_wkb[m - j] for j in range(1, m))
+    w_wkb[m] = (rhs_m - sq_rest) / Decimal(2)
+
+wkb_rats = []
+for zv in [5, 10, 15, 20, 25]:
+    z = Decimal(zv)
+    h2, dh2 = hankel2_0_dec(zv)
+    nrm = (PI_D * z / Decimal(4)).sqrt()
+    u0 = (nrm * h2[0], nrm * h2[1])
+    nrm0 = (PI_D / Decimal(4)).sqrt()
+    du0 = (nrm0 * (Decimal('0.5') / z.sqrt() * h2[0] + z.sqrt() * dh2[0]),
+           nrm0 * (Decimal('0.5') / z.sqrt() * h2[1] + z.sqrt() * dh2[1]))
+    inv_z2 = Decimal(1) / (z * z)
+    W_sum = Decimal(0); Wp_sum = Decimal(0); xp = Decimal(1)
+    best_b2 = None; best_j = -1
+    for j in range(zv + 4):
+        W_sum += w_wkb[j] * xp
+        Wp_sum += Decimal(-2 * j) * w_wkb[j] * xp / z
+        xp *= inv_z2
+        V_val = -Wp_sum / W_sum
+        a_re = (V_val / Decimal(2)) * u0[0] + W_sum * u0[1] - du0[0]
+        a_im = (V_val / Decimal(2)) * u0[1] - W_sum * u0[0] - du0[1]
+        b2 = (a_re * a_re + a_im * a_im) / (Decimal(2) * W_sum)
+        if best_b2 is None or b2 < best_b2:
+            best_b2 = b2; best_j = j
+    asym = (-Decimal(4) * z).exp() / (Decimal(2) * PI_D * z)
+    rat = float(best_b2 / asym)
+    wkb_rats.append(rat)
+    assert best_j == zv - 1
+    print(f"  z={zv:2d} | j_opt={best_j:2d} (2j={2*best_j:2d}) | |beta_WKB|^2={float(best_b2):.5e} | ratio={rat:.6f}")
+c_wkb = np.linalg.solve(A_r, wkb_rats[-3:])
+assert abs(c_wkb[0] - 1.0) < 1e-3
+print(f"  WKB superadiabatic Richardson limit C_WKB = {c_wkb[0]:.6f} (matches C_Hankel = 1.000000)")
 
 # [2C] Arbitrary-precision Decimal sigma_3-FW Taylor-jet adiabatic Stokes floor up to z = 25
 #      in BOTH a-time (k_opt = 2z, C_FW^(a) ~ 1.042) and z-time (k_opt = 2z-1, C_FW^(z) ~ 0.367)!
@@ -937,7 +993,7 @@ def run_dec_fw(z_val, frame="a"):
     asym = (-Decimal(4) * z).exp() / (Decimal(2) * PI_D * z)
     return best_k, best_dn, asym, float(best_dn / asym)
 
-print("\n[2C] High-precision Decimal sigma_3-FW adiabatic Stokes floor up to z = 25 (46 orders of magnitude):")
+print("\n[2C] New basis-dependent prefactor computation: 120-digit iterative sigma_3-FW up to z = 25:")
 print(f"  {'frame':>5s} | {'z':>4s} | {'k_opt':>5s} | {'Delta N_+^{min}':>14s} | {'exp(-4z)/(2pi*z)':>16s} | {'ratio':>8s}")
 rats_a_hp, rats_z_hp = [], []
 for zv in [1.5, 3.0, 5.0, 7.0, 10.0, 15.0, 20.0, 25.0]:
@@ -987,8 +1043,9 @@ def run_scalar_jet_fw(Om2_jet, u0, du0, max_steps):
         o = (jet_mul(w11_m, a12) - jet_mul(w12_m, a22)) - 1j * (jet_mul(w11_m, dw12) - jet_mul(w12_m, dw22))
     return best_k, best_dn
 
-print("\n[2D] Hamilton-Jacobi time z = 6.0 across Bessel indices nu:")
+print("\n[2D] Hamilton-Jacobi time z = 6.0 across Bessel indices nu (comparing vs DLMF cos^2(pi*nu)):")
 z_hj = 6.0
+asym_6 = np.exp(-4.0 * z_hj) / (2.0 * np.pi * z_hj)
 for label, nu in [("de Sitter WDW", 0.0), ("Barontini bare d_phi^2", 1.0 / 6.0),
                   ("Barontini Laplace-Beltrami", 0.25), ("Free Minkowski wave", 0.5)]:
     D = 20
@@ -999,7 +1056,9 @@ for label, nu in [("de Sitter WDW", 0.0), ("Barontini bare d_phi^2", 1.0 / 6.0),
     u0 = np.sqrt(np.pi * z_hj / 4.0) * hnu
     du0 = np.sqrt(np.pi / 4.0) * (0.5 / np.sqrt(z_hj) * hnu + np.sqrt(z_hj) * dhnu)
     bk, bdn = run_scalar_jet_fw(Om2_j, u0, du0, 15)
-    print(f"  {label:>26s} (nu={nu:.3f}): k_opt={bk:2d}, Delta N_+^{{min}} = {bdn:.5e}")
+    c2 = np.cos(nu * np.pi)**2
+    print(f"  {label:>26s} (nu={nu:.3f}): k_opt={bk:2d}, Delta N_+^{{min}}={bdn:.5e}, "
+          f"ratio={bdn/asym_6:.5f}, cos^2(pi*nu)={c2:.4f}")
     if nu == 0.5:
         assert bk == 0 and bdn < 1e-30
 
@@ -1106,6 +1165,9 @@ for kap in [2e-3, 1e-3, 5e-4]:
     e_pol_ns = np.linalg.norm((H_num_pol - Heff_ds_pol(eta0_ds, kap, False)) @ psi_t)
 
     # Covariant observable U0 v^2 U0^dag vs bare v^2 in FW state U0 |psi_BD>:
+    # Also verify exact operator sign: U0^dag v^2 U0 - v^2 = +(3/2) kap^2 H0^4 eta0^7 {v,pi}_+ + O(kap^3)
+    op_shift_err = np.linalg.norm((U0.conj().T @ v2_f @ U0 - v2_f - 1.5 * kap**2 * H0_ds**4 * eta0_ds**7 * S_sq_f) @ psi_bd)
+    assert op_shift_err < 200.0 * kap**3
     psi_bd_fw = U0 @ psi_bd
     v2_pol = np.vdot(psi_bd, v2_f @ psi_bd).real
     v2_cov_fw = np.vdot(psi_bd_fw, (U0 @ v2_f @ U0.conj().T) @ psi_bd_fw).real

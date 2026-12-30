@@ -27,11 +27,11 @@ SECTION 1: THEOREMS 1 & 2 — GENERAL V(Q) ACTION-TIME, V(t) & NNLO BENCHMARKS
   M= 80.0: evolved FP linearity err=2.78e-16 | BO Fubini-Study defect=2.1544e-05 (defect*M=0.001724)
   M=160.0: evolved FP linearity err=1.43e-16 | BO Fubini-Study defect=1.0600e-05 (defect*M=0.001696)
 
-[1E] Mostafazadeh time-dependent positive metric vs static metric:
+[1E] Mostafazadeh (gr-qc/0306003) time-dependent positive metric vs static metric:
   U^dag sigma_3 U err=9.77e-11 | eta(t_f) eigs in [0.9941, 1.0060] | Mostafazadeh err=1.40e-11 vs static drift=3.0553e-06
 
 ==============================================================================
-SECTION 2: THEOREM 3 — EXACT MILNE FRAME & ADIABATIC STOKES FLOOR (z <= 25)
+SECTION 2: THEOREM 3 — KNOWN BENCHMARKS (DLMF/WKB) & sigma_3-FW PREFACTORS (z <= 25)
 ==============================================================================
 
 [2A] Exact Milne linear two-component frame W(a) = 1/(2|Phi|^2) on de Sitter H_0^(2)(z):
@@ -41,15 +41,23 @@ SECTION 2: THEOREM 3 — EXACT MILNE FRAME & ADIABATIC STOKES FLOOR (z <= 25)
   z=15.0: W=45.024830 | |psi_+^exact|^2=1.000000000000000 | |psi_-^exact|^2=9.92e-229 (exact 0)
   2x2 Milne frame Hamiltonian check (z=3.0): |H_12|=8.12e-10, |H_11 - W|=5.15e-10
 
-[2B] Exact Hankel H_0^(2)(z) asymptotic series optimal truncation |R_{2z}|^2:
-  z= 5 | N_opt=10 | |R_N|^2/(e^-4z / 2pi z) = 0.883388
-  z=10 | N_opt=20 | |R_N|^2/(e^-4z / 2pi z) = 0.937775
-  z=15 | N_opt=30 | |R_N|^2/(e^-4z / 2pi z) = 0.957570
-  z=20 | N_opt=40 | |R_N|^2/(e^-4z / 2pi z) = 0.967812
-  z=25 | N_opt=50 | |R_N|^2/(e^-4z / 2pi z) = 0.974071
-  Hankel Richardson limit c0 = 0.999963 (exact 1.000000)
+[2B-i] Known DLMF 10.17(v) Hankel H_0^(2)(z) optimal truncation |R_l^-(0,z)|^2 (C_Hankel = 1):
+  z= 5 | l_opt=11 (k_max=10) | |R_{2z+1}^-|^2/asym = 0.883388 | |R_{2z}^-|^2/asym = 0.963837
+  z=10 | l_opt=21 (k_max=20) | |R_{2z+1}^-|^2/asym = 0.937775 | |R_{2z}^-|^2/asym = 0.982454
+  z=15 | l_opt=31 (k_max=30) | |R_{2z+1}^-|^2/asym = 0.957570 | |R_{2z}^-|^2/asym = 0.988467
+  z=20 | l_opt=41 (k_max=40) | |R_{2z+1}^-|^2/asym = 0.967812 | |R_{2z}^-|^2/asym = 0.991420
+  z=25 | l_opt=51 (k_max=50) | |R_{2z+1}^-|^2/asym = 0.974071 | |R_{2z}^-|^2/asym = 0.993172
+  DLMF 10.17(v) Hankel Richardson limit C_Hankel = 0.999963 (l=2z+1), 1.000028 (l=2z) (exact 1.000000)
 
-[2C] High-precision Decimal sigma_3-FW adiabatic Stokes floor up to z = 25 (46 orders of magnitude):
+[2B-ii] Known WKB / Dabrowski-Dunne (1405.0302) superadiabatic basis (W^(j), V=-W'/W):
+  z= 5 | j_opt= 4 (2j= 8) | |beta_WKB|^2=5.66669e-11 | ratio=0.863712
+  z=10 | j_opt= 9 (2j=18) | |beta_WKB|^2=6.40051e-20 | ratio=0.946616
+  z=15 | j_opt=14 (2j=28) | |beta_WKB|^2=8.98574e-29 | ratio=0.967150
+  z=20 | j_opt=19 (2j=38) | |beta_WKB|^2=1.40228e-37 | ratio=0.976343
+  z=25 | j_opt=24 (2j=48) | |beta_WKB|^2=2.32455e-46 | ratio=0.981537
+  WKB superadiabatic Richardson limit C_WKB = 0.999891 (matches C_Hankel = 1.000000)
+
+[2C] New basis-dependent prefactor computation: 120-digit iterative sigma_3-FW up to z = 25:
   frame |    z | k_opt | Delta N_+^{min} | exp(-4z)/(2pi*z) |    ratio
       a |  1.5 |     3 |    1.89947e-04 |      2.63004e-04 |  0.72222
       a |  3.0 |     6 |    2.81223e-07 |      3.25961e-07 |  0.86275
@@ -66,11 +74,11 @@ SECTION 2: THEOREM 3 — EXACT MILNE FRAME & ADIABATIC STOKES FLOOR (z <= 25)
       z | 25.0 |    49 |    8.55768e-47 |      2.36827e-46 |  0.36135
   Richardson prefactors: C_FW^(a) = 1.04155 (crosses 1.000 at z=15!), C_FW^(z) = 0.36689 (ratio C_a/C_z = 2.8389)
 
-[2D] Hamilton-Jacobi time z = 6.0 across Bessel indices nu:
-               de Sitter WDW (nu=0.000): k_opt=11, Delta N_+^{min} = 3.47149e-13
-      Barontini bare d_phi^2 (nu=0.167): k_opt=10, Delta N_+^{min} = 2.92049e-13
-  Barontini Laplace-Beltrami (nu=0.250): k_opt=10, Delta N_+^{min} = 2.23243e-13
-         Free Minkowski wave (nu=0.500): k_opt= 0, Delta N_+^{min} = 0.00000e+00
+[2D] Hamilton-Jacobi time z = 6.0 across Bessel indices nu (comparing vs DLMF cos^2(pi*nu)):
+               de Sitter WDW (nu=0.000): k_opt=11, Delta N_+^{min}=3.47149e-13, ratio=0.34667, cos^2(pi*nu)=1.0000
+      Barontini bare d_phi^2 (nu=0.167): k_opt=10, Delta N_+^{min}=2.92049e-13, ratio=0.29164, cos^2(pi*nu)=0.7500
+  Barontini Laplace-Beltrami (nu=0.250): k_opt=10, Delta N_+^{min}=2.23243e-13, ratio=0.22293, cos^2(pi*nu)=0.5000
+         Free Minkowski wave (nu=0.500): k_opt= 0, Delta N_+^{min}=0.00000e+00, ratio=0.00000, cos^2(pi*nu)=0.0000
 
 ==============================================================================
 SECTION 3: THEOREM 4 — DE SITTER MUKHANOV-SASAKI NNLO (2011.06426 EXTENSION)
@@ -123,5 +131,5 @@ SECTION 4: THEOREM 5 — BARONTINI (PRR 8, L022047 (2026), 1h9j-df4k) AUDIT
   Direct WDW ODE mixing check at z=0.50: ODE=0.059851 vs exact H_{1/6}^(2)=0.060186
 
 ==============================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY in 18.61 s.
+ALL ASSERTIONS PASSED SUCCESSFULLY in 18.33 s.
 ==============================================================================

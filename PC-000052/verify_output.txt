@@ -1,5 +1,5 @@
 ==============================================================================
-PC-000052 VERIFICATION SUITE (REVISED)
+PC-000052 VERIFICATION SUITE (REVISION ROUND 2)
 ==============================================================================
 
 [CHECK 1] Exact Finite-Angle Slow-Shock RH Identities & Compressibility
@@ -60,13 +60,29 @@ PC-000052 VERIFICATION SUITE (REVISED)
     gaussian     : raw d(1/R)/dln=2.59286, C2-subtracted C1_eff=2.54273 (rel err vs 8/pi=0.15%)
     exponential  : raw d(1/R)/dln=2.59481, C2-subtracted C1_eff=2.54343 (rel err vs 8/pi=0.12%)
     smooth_box   : raw d(1/R)/dln=2.59316, C2-subtracted C1_eff=2.54135 (rel err vs 8/pi=0.20%)
-  Relativistic BIE (kappa=4.0, p=0, alpha_v=1, S_m=0.5): C1_rel=0.79577, C2_rel=0.15915
-    sigma0=1e6, Lam=1.0e+01: R_rel=0.214026, 1/R= 4.6723, Bxm=0.4281, slope=0.00000
-    sigma0=1e6, Lam=1.0e+02: R_rel=0.153407, 1/R= 6.5186, Bxm=0.3068, slope=0.80183
-    sigma0=1e6, Lam=1.0e+04: R_rel=0.097820, 1/R=10.2229, Bxm=0.1956, slope=0.80437
-    sigma0=1e6, Lam=1.0e+06: R_rel=0.071825, 1/R=13.9228, Bxm=0.1437, slope=0.80342
-    sigma0=1e6, Lam=1.0e+08: R_rel=0.056762, 1/R=17.6175, Bxm=0.1135, slope=0.80230
-    sigma0=1e3, Lam=1e8: R_rel=0.056277, Bxm=0.1178, sigma_m=13.87, slope(1e6->1e8)=0.81459
+  Relativistic closed-form law & BIE (kappa=4.0, p=0, alpha_v=1, S_m=0.5): C1_rel=0.79577, C1_NR=1.59155, C2_rel=0.15915
+  Lyubarsky (2005, Sect. 4 Eq. (24)) limit (sigma0->inf, kappa->inf, alpha_v=1): I->0.600000, C1->0.636620 (2/pi)
+  Exact fixed-sigma0 B_xm->0 asymptotic slope C1_eff(sigma0) = C1_rel*(1 + 1/sqrt(1+sigma0)):
+    sigma0=   0.001: I(sigma0,0)=0.500125, C1_eff=1.591152
+    sigma0=       1: I(sigma0,0)=0.585786, C1_eff=1.358472
+    sigma0=      10: I(sigma0,0)=0.768338, C1_eff=1.035710
+    sigma0=     100: I(sigma0,0)=0.909501, C1_eff=0.874957
+    sigma0=   1e+03: I(sigma0,0)=0.969361, C1_eff=0.820927
+    sigma0=   1e+06: I(sigma0,0)=0.999001, C1_eff=0.796570
+  Closed-form deep demagnetization check (sigma0=1000, kappa=4, alpha_v=1, S_m=0.5; limit C1_eff=0.820927 vs NR 1.591549):
+    ln(Lam)=   10.0: R=9.99566e-02, Bxm=2.0302e-01, sigma_m=4.122e+01, exact d(1/R)/dln=0.803786
+    ln(Lam)=   50.0: R=2.35378e-02, Bxm=5.6132e-02, sigma_m=3.151e+00, exact d(1/R)/dln=0.816802
+    ln(Lam)=  100.0: R=1.19881e-02, Bxm=3.4758e-02, sigma_m=1.208e+00, exact d(1/R)/dln=0.819662
+    ln(Lam)=  500.0: R=2.42906e-03, Bxm=1.3765e-02, sigma_m=1.895e-01, exact d(1/R)/dln=0.820873
+    ln(Lam)=10000.0: R=1.21796e-04, Bxm=2.9866e-03, sigma_m=8.920e-03, exact d(1/R)/dln=0.820927
+    Exact O(1) intercept at ln(Lam)=1e4: 1/R - C1_eff*ln(Lam) = 1.192522 vs (1+1/sqrt(1+sig0))/(2*Rm_NR) = 1.191197 (rem=+1.3245e-03, next-order pred=+1.3238e-03)
+    BIE sigma0=1e6, Lam=1.0e+01: R_rel=0.214026, 1/R= 4.6723, Bxm=0.4281, slope=0.00000
+    BIE sigma0=1e6, Lam=1.0e+02: R_rel=0.153407, 1/R= 6.5186, Bxm=0.3068, slope=0.80183
+    BIE sigma0=1e6, Lam=1.0e+04: R_rel=0.097820, 1/R=10.2229, Bxm=0.1956, slope=0.80437
+    BIE sigma0=1e6, Lam=1.0e+06: R_rel=0.071825, 1/R=13.9228, Bxm=0.1437, slope=0.80342
+    BIE sigma0=1e6, Lam=1.0e+08: R_rel=0.056762, 1/R=17.6175, Bxm=0.1135, slope=0.80230
+    BIE sigma0=1e3, Lam=1e8: R_rel=0.056277, Bxm=0.1178, sigma_m=13.87, slope(1e6->1e8)=0.81459 (approaches C1_eff=0.82093, not NR 1.59155)
+    BIE sigma0=10,  Lam=1e8: R_rel=0.045739, Bxm=0.1894, sigma_m=0.3588 (<1), slope(1e4->1e6)=1.03620, slope(1e6->1e8)=1.03734 (C2_eff-sub=1.03180) vs C1_eff(10)=1.03571 (rel diff=0.16%)
   Crossover scale Lambda_cross = exp(1/(C1*R_m)):
     Collisionless Hall ideal (R_m=0.4301, C1=8/pi): Lambda_cross = 2.49
     Collisionless PIC m_i/m_e=1836 (R_m=0.1834, C1=4.479): Lambda_cross = 3.38
@@ -74,6 +90,7 @@ PC-000052 VERIFICATION SUITE (REVISED)
     Resistive plasmoid (R_m=0.008-0.01, C1=8/pi): Lambda_cross = 1.13e+17 - 2.08e+21
 
 [CHECK 6] Unified-Microscale Benchmark vs Huang et al. (2026, PRL 137, 215201)
+  Huang 2026 additional PIC run spread (ell/di=1,3,10): ['4.6%', '0.8%', '12.3%'] (max 12.3% at ell/di=10)
   Li & Liu (2021) PIC outflow factors: beta->0 Eq.(13)=0.42640; beta_i0=1/6 Eq.(12)=0.39481
 
   --- UNIFIED UPSTREAM LOBE SCALE: L_m = d_{i,inf}/S_m = sqrt(5)*d_i/S_m ---
@@ -135,11 +152,11 @@ PC-000052 VERIFICATION SUITE (REVISED)
 [CHECK 7] Direct 2D Nonlinear MHD PDE Experiment (Localized Resistivity, Fixed S_loc=5.0)
   Ideal 2D MHD energy conservation (150 RK4 steps): E0=0.316250000000, E1=0.316250000000, rel_err=7.372e-15
   l_eta=0.80 (Lam= 8.0, N=128,  3.4s): R=0.11999 (1/R= 8.33), Bxm=0.8343, R_loc=0.1724, Vout=0.591, av=0.655, d(1/R)/dln=0.00
-  l_eta=0.50 (Lam=12.8, N=128,  4.4s): R=0.09492 (1/R=10.53), Bxm=0.7453, R_loc=0.1709, Vout=0.638, av=0.733, d(1/R)/dln=4.68
-  l_eta=0.35 (Lam=18.3, N=128,  5.1s): R=0.08537 (1/R=11.71), Bxm=0.6911, R_loc=0.1787, Vout=0.683, av=0.794, d(1/R)/dln=3.31
-  l_eta=0.25 (Lam=25.6, N=128,  7.2s): R=0.07916 (1/R=12.63), Bxm=0.6542, R_loc=0.1850, Vout=0.731, av=0.862, d(1/R)/dln=2.73
+  l_eta=0.50 (Lam=12.8, N=128,  4.5s): R=0.09492 (1/R=10.53), Bxm=0.7453, R_loc=0.1709, Vout=0.638, av=0.733, d(1/R)/dln=4.68
+  l_eta=0.35 (Lam=18.3, N=128,  5.3s): R=0.08537 (1/R=11.71), Bxm=0.6911, R_loc=0.1787, Vout=0.683, av=0.794, d(1/R)/dln=3.31
+  l_eta=0.25 (Lam=25.6, N=128,  7.4s): R=0.07916 (1/R=12.63), Bxm=0.6542, R_loc=0.1850, Vout=0.731, av=0.862, d(1/R)/dln=2.73
   PDE 3-level grid convergence (l_eta=0.35): R(96)=0.085301, R(128)=0.085365, R(192)=0.085370 | rel_diff(128 vs 192)=4.84e-05
 
 ==============================================================================
-ALL 7 VERIFICATION CHECKS PASSED (elapsed: 62.97s)
+ALL 7 VERIFICATION CHECKS PASSED (elapsed: 64.92s)
 ==============================================================================

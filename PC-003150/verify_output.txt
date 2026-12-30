@@ -192,4 +192,4 @@ TC-26 Database verified: N=689 (SEL482=482, SEL481=481, LOW=207), SHA256=b900e13
     JPN 100601 D  (M_p=1.99, M_h=1.99, ne=3.05): PLTH=2.90 MW | M_h^-1=2.97 MW ( -2.5%) | M_p^-1=2.97 MW ( -2.5%) | T_sep=45.5 eV, chi=16.1
     JPN 100842 D  (M_p=2.00, M_h=2.00, ne=2.99): PLTH=2.97 MW | M_h^-1=2.99 MW ( -0.7%) | M_p^-1=2.99 MW ( -0.9%) | T_sep=44.6 eV, chi=16.7
 
-ALL ASSERTIONS PASSED SUCCESSFULLY in 8.78 s.
+ALL ASSERTIONS PASSED SUCCESSFULLY in 10.12 s.

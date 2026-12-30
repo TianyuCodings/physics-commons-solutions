@@ -1,83 +1,144 @@
-# Revision Summary for Physics Commons PC-88 (Issue #11417)
+# Revision Summary for Physics Commons PC-88 (Issue `#11417`)
 
-This revision completely addresses all three reviewer requests from Issue `#11417` (`pc-intake:revision-1`), updates `SOLUTION.md` and `verify.py` accordingly, and corrects bibliographic metadata verified directly from primary arXiv LaTeX sources.
-
----
-
-## Response to Reviewer Request 1: Withdrawal of Nonparametric $(\Omega_p(R), \gamma(R))$ Recovery & Restriction to Stated Parametric Assumptions
-
-> **Reviewer Request 1:** *Please withdraw the claim (Theorem 2b and the comparison section) that $\Omega_p(R)$ and $\gamma(R)$ can both be recovered from one snapshot, and limit identifiability to stated parametric assumptions such as constant values: for a single $m=2$ mode the slit data depend only on $\Omega_p(R)\sin\psi(R) + (\gamma(R)/2)\cos\psi(R)$, so adding $f(R)\cos\psi$ to $\Omega_p$ and $-2 f(R)\sin\psi$ to $\gamma$, for any $f$, leaves every slit unchanged, and the reported profile accuracy therefore rests on the smoothing regulariser.*
-
-### Changes Made
-1. **Withdrawn Claims (Result, Theorem 2b, Verification, Comparison):**
-   - Completely withdrew the claim that nonparametric radial profiles $\Omega_p(R)$ and $\gamma(R)$ can both be recovered from a single snapshot.
-   - Completely removed the regularized 2-field Volterra performance claim ("reducing $\Omega_p(R)$ RMS error by $9.3\text{–}32.5\times$ over stationary 1-field TWR": `6.749 -> 0.724` and `6.069 -> 0.187`) from `Result`, `Derivation`, `Verification`, and `Comparison with known results`.
-2. **New Theorem 2a — Single-Mode Nonparametric Gauge Non-Identifiability & Abel Invertibility of $J_m(R)$:**
-   - **Old equation / claim:** Asserted in Theorem 2 that wound spirals ($\psi'(R) \neq 0$) enable "regularized 2-field Volterra $(\Omega_p(R), \gamma(R))$ inversion."
-   - **New derivation:** Proved explicitly from Theorem 1 that for any single $m$-armed mode $\delta\Sigma = A(R)\cos(m\phi+\psi(R))$ (with $u_{R,\rm eff} = 0$), every slit integral $W(y)$ depends on $(\Omega_p(R), \gamma(R))$ **exclusively through a single scalar radial function** $J_m(R)$:
-     - Even $m$: $W(y) = -2\int_{|y|}^\infty A(R) J_m(R)\sin(m\arcsin(y/R)) R\,dR$ (odd in $y$), with $J_m(R) \equiv \Omega_p(R)\sin\psi(R) + \frac{\gamma(R)}{m}\cos\psi(R)$; for $m=2$,
-       $$W(y) = -4y\int_{|y|}^{\infty} A(R)\,J_2(R)\,\frac{\sqrt{R^2-y^2}}{R}\,dR, \qquad J_2(R) = \Omega_p(R)\sin\psi(R) + \frac{1}{2}\gamma(R)\cos\psi(R).$$
-     - Odd $m$: $W(y) = +2\int_{|y|}^\infty A(R) J_m(R)\cos(m\arcsin(y/R)) R\,dR$ (even in $y$), with $J_m(R) \equiv \Omega_p(R)\cos\psi(R) - \frac{\gamma(R)}{m}\sin\psi(R)$.
-   - **Infinite-dimensional gauge nullspace:** Proved that $(\Omega_p, \gamma) \mapsto (\Omega_p + f(R)\cos\psi, \gamma - m f(R)\sin\psi)$ (even $m$) and $(\Omega_p + f(R)\sin\psi, \gamma + m f(R)\cos\psi)$ (odd $m$) satisfy $\Delta J_m(R) \equiv 0$ and leave $W(y)$ identically invariant for all $y \in \mathbb{R}$ and arbitrary $f(R)$.
-   - **What IS nonparametrically identifiable:** Proved the closed-form Abel inverse for $m=2$:
-     $$A(R)J_2(R) = -\frac{2R}{\pi}\frac{d}{dR}\int_R^\infty \frac{y\,h(y)}{\sqrt{y^2-R^2}}\,dy, \qquad h(y) \equiv \frac{1}{4y}\frac{d}{dy}\!\left(\frac{W(y)}{y}\right),$$
-     showing $J_2(R)$ alone is uniquely identifiable while the complementary gauge combination $K_2(R) = \Omega_p\cos\psi - \frac{1}{2}\gamma\sin\psi$ is completely unconstrained.
-3. **New Theorem 2b — Parametric Identifiability Dichotomy:**
-   - Restricted simultaneous $(\Omega_p, \gamma)$ identifiability strictly to stated finite-dimensional parametric families $\mathcal{V}_\Omega \times \mathcal{V}_\gamma$ whose intersection with the gauge nullspace is $\{0\}$: straight bars ($\psi = \mathrm{const}$) remain unidentifiable even for constant $(\Omega_p, \gamma)$ ($|\rho_{PQ}| = 1$ at generic angles $\sin(2m\phi_b)\neq 0$, $Q\equiv 0$ at $\phi_b=45^\circ$ for $m=2$; $\Omega_p^{\rm TW} = \Omega_p - \frac{\gamma}{m}\cot(m\phi_b)$), whereas wound spirals ($\psi'(R) \neq 0$) are uniquely identifiable without regularization for constant $(\Omega_p, \gamma)$ and low-order polynomial models spanning sufficient winding phase.
-4. **Verification Numbers (`verify.py` Check 2):**
-   - Gauge invariance with $f(R) = 15 + 5 e^{-(R-4)^2/4}$: $\max|W_{\rm shift} - W|/\max|W| = 2.122\times 10^{-15}$ ($m=2$) and $4.436\times 10^{-15}$ ($m=3$).
-   - $J_2(R)$ Volterra identity: relative error `2.299e-15`; direct closed-form Abel inversion of $J_2(R)$ on $[1.5, 7.5]$ kpc (no regularizer): RMS relative error `1.383e-03`.
-   - Half-rank deficiency of the unregularized 2-field quadrature operator $K_2 = [K_p, K_q]$ ($40\times 52$, $N_r = 26$): $\sigma_{N_r+1}/\sigma_1 = 8.848\times 10^{-17}$.
-   - Direct demonstration of smoothing-regularizer blindness: adding a gauge mode $f = 15\ \mathrm{km\,s^{-1}\,kpc^{-1}}$ to the previous linear-$\Omega_p$/constant-$\gamma$ benchmark leaves $W(y)$ unchanged (`rel_diff = 1.14e-14`) and yields the identical regularized solution (`max diff = 2.02e-09`), causing the true RMS errors to jump from `(0.187, 0.335)` to `(9.896, 22.552)` — proving the prior profile accuracy rested strictly on the regularizer.
-   - Unregularized parametric OLS recovery ($m=2, \alpha=20^\circ$): constant $(\Omega_p, \gamma)$ ($p=2$, $\kappa_F = 1.07$, resid `3.95e-15`), linear $\Omega_p(R)$ + constant $\gamma$ ($p=3$, $\kappa_F = 3.01$, resid `5.57e-15`), and linear $\Omega_p(R)$ + linear $\gamma(R)$ ($p=4$, $\kappa_F = 3.61$, resid `4.22e-15`), all with max parameter error $\le 7.46\times 10^{-14}$.
+This revision (Round 2, replying to `pc-intake:revision-2`) addresses both reviewer requests in full while preserving all Round 1 (`pc-intake:revision-1`) corrections. All four submission deliverables (`README.md`, `SOLUTION.md`, `verify.py`, `CHANGES.md`) are mutually consistent, every primary source has been verified directly from arXiv LaTeX/API and CrossRef metadata, and `verify.py` exits `0` cleanly in isolation.
 
 ---
 
-## Response to Reviewer Request 2: Correction of Axisymmetric Radial Mass Drift $u_R(R)$ Parity, Bias, and Bounds
+## Revision Round 2 (`pc-intake:revision-2`)
 
-> **Reviewer Request 2:** *Please correct the statement that axisymmetric radial mass drift does not affect the fit: a radial velocity $u_R(R)$ adds $u_R y/R$ to $v_y$, so its contribution to $W(y)$ is odd in $y$, the same parity as $P$ and $Q$ for $m=2$, and it can bias both $\Omega_p$ and $\gamma$ unless it is modelled or bounded.*
+### Response to Reviewer Request 1: Replacement of Stale `PC-000088/README.md`
 
-### Changes Made
-1. **Withdrawn Incorrect Statement:**
-   - Removed the erroneous parenthetical on line 54 of the previous `SOLUTION.md`: *"(assuming $\partial_t\Sigma_0 = 0$; any axisymmetric radial mass drift adds an even-in-$x$ term that integrates to zero in $P, Q$ and shifts only the even-in-$y$ flux)"*.
-2. **Generalized Theorem 1 & New Corollary 2:**
-   - Incorporated the axisymmetric radial mass-flux term $\langle\Sigma v_R\rangle_\phi \equiv \Sigma_0(R)u_{R,\rm eff}(R)$ ($\partial_t\Sigma_0 = -\frac{1}{R}\partial_R(R\Sigma_0 u_{R,\rm eff})$) directly into Theorem 1:
-     $$W(y) = \int_{|y|}^{\infty}\Big[\Omega_p(R)\,\Delta_x\Sigma - \gamma(R)\,\Delta_x\mathcal{J}_\phi[\delta\Sigma]\Big]R\,dR + W_{\rm drift}(y), \qquad W_{\rm drift}(y) = y\int_{-\infty}^{\infty}\frac{\Sigma_0(R)\,u_{R,\rm eff}(R)}{R}\,dx = 2y\int_{|y|}^{\infty}\frac{\Sigma_0(R)\,u_{R,\rm eff}(R)}{\sqrt{R^2-y^2}}\,dR.$$
-   - Proved explicitly in Corollary 2 that adding $u_R(R)$ to $v_R$ adds $u_R(R) y/R$ to $v_y$ and injects $\Delta W_{\rm drift}(y) = W_{\rm drift,0}(y) + \delta W_{\rm drift,1}(y)$, where **both** terms are strictly **odd in $y$** — the **same parity** as $P(y)$ and $Q(y)$ for $m=2$ (and all even $m$).
-   - Derived the bias laws:
-     - Nonparametric Abel shift: $\Delta J_2(R) = \frac{R}{2 A(R)}\frac{d}{dR}\!\left(\frac{\Sigma_0 u_{R,\rm eff}}{R}\right)$.
-     - Radial-advection equivalence for the cross term $\delta W_{\rm drift,1}(y)$: $\Delta\Omega_{p,\rm adv} = +u_R\psi'/m$, $\Delta\gamma_{\rm adv} = -\frac{1}{RA}(R u_R A)'$.
-     - Parametric OLS bias $(\Delta\Omega_p, \Delta\gamma)^T = (\mathbf{X}^+ W_{\rm drift,0})_{\Omega,\gamma}$ and $L^\infty$ sensitivity-kernel upper bounds $|\Delta\Omega_p| \le u_{\max}\int |g_\Omega(R)|\,dR$, $|\Delta\gamma| \le u_{\max}\int |g_\gamma(R)|\,dR$.
-   - Identified the near-collinearity between the PA-error template $S_{\rm PA}(y) = -y\int\Sigma_0(R)\frac{V_c(R)}{R}\,dx$ and uniform radial-drift template $S_{\rm drift}(y) = y\int\Sigma_0(R)\frac{dx}{R}$ ($\rho = -0.991197$): the 3-parameter estimator $W = \Omega_p P + \gamma Q + \beta_{\rm axi} S_{\rm PA}$ absorbs PA error and proportional radial drift $u_R \propto V_c$ simultaneously (with $\beta_{\rm axi} \approx \sin\delta\mathrm{PA} - u_R/V_c$), whereas general radially varying $u_R(R)$ still biases both $\Omega_p$ and $\gamma$ unless modeled or bounded (e.g., old stellar tracers with $|u_{R,\rm eff}| \lesssim 0.2\ \mathrm{km\,s^{-1}}$ vs. gas tracers with multi-$\mathrm{km\,s^{-1}}$ inflows).
-3. **Verification Numbers (`verify.py` Checks 1 & 3):**
-   - Theorem 1 grid convergence WITH nonzero $u_R(R)$ ($N_x = 201 \to 16001$): `9.472e-04` $\to$ `6.301e-08` $\to$ `4.709e-14` $\to$ `6.143e-15`.
-   - Odd-in-$y$ parity check for $W_{\rm drift,0}$ and $\delta W_{\rm drift,1}$: $\le 1.3\times 10^{-16}$.
-   - Abel $\Delta J_2(R)$ identity error: `5.40e-13` (constant $u_R$), `5.76e-13` (tanh $u_R$), `2.86e-16` (peaked $u_R$); advection identity for $\delta W_{\rm drift,1}$: `3.207e-16`.
-   - Concrete bias for $u_R = -5\ \mathrm{km\,s^{-1}}$ ($W_{\rm drift,0}$ alone; and with $\delta W_{\rm drift,1}$ in brackets):
-     - Constant $u_R = -5$: 2p $(\Delta\Omega_p, \Delta\gamma) = (-2.551, +38.795)$ `[(-5.201, +38.463)]`; 3p($S_{\rm PA}$) $= (-1.123, -3.068)$ `[(-3.792, -2.832)]`; 3p($S_{\rm drift}$) $= (0.000, 0.000)$.
-     - Proportional $u_R = -5\tanh(R/1.5)$: 2p $= (-1.297, +38.006)$ `[(-3.904, +37.607)]`; 3p($S_{\rm PA}$) $= (0.000, 0.000)$ ($\beta_{\rm axi} = +1.302^\circ$).
-     - Peaked $u_R = -5(R/3)e^{1-R/3}$: 2p $= (-4.257, +34.242)$ `[(-6.759, +34.037)]`; 3p($S_{\rm PA}$) $= (-3.214, +3.655)$ `[(-5.730, +3.885)]`.
-   - Piecewise singularity-eliminated quadrature $L^\infty$ sensitivity-kernel bounds ($W_{\rm drift,0}$, per $\mathrm{km\,s^{-1}}$, fiducial $m=2, \alpha=20^\circ$ benchmark disk): 2p (`cond = 1.07`) $|\Delta\Omega_p| \le 4.435$, $|\Delta\gamma| \le 7.801$ (const $u_R$: `+0.510, -7.759`); 3p (`cond = 2.17`) $|\Delta\Omega_p| \le 4.441$, $|\Delta\gamma| \le 9.360$ (const $u_R$: `+0.225, +0.614`); 4p `[P, Q, S_PA, S_drift]` condition number `18.40`.
+> **Reviewer Request 1:** *Please replace or remove PC-000088/README.md, which at the pinned version still states all the points from the earlier requests: recovery of both Omega_p(R) and gamma(R) with a 9.3 to 32.5 times improvement (near lines 13, 73 and 132), that axisymmetric radial drift only shifts the even-in-y flux (line 56), and that FIRE-2 mode pairs explain the Du et al. super-rotating spirals and the F2 = 0 pole explains the Fedorov et al. discrepancy (lines 18 and 22).*
+
+#### Audit of Removed Stale Lines from Pinned `PC-000088/README.md` (`b59bdc949818dd6220e33925561f7d1ec94caeb3`)
+Inspection of the live pinned `PC-000088/README.md` (182 lines) confirmed that it had not been updated during Revision Round 1 and retained the pre-revision write-up verbatim. Every stale line has been removed by completely replacing `README.md`:
+
+- **Lines 13, 73, 132, 170:** Removed the withdrawn claim of simultaneous nonparametric recovery of both $\Omega_p(R)$ and $\gamma(R)$ via regularized 2-field Volterra inversion and the withdrawn `9.3–32.5×` RMS error reduction (`6.749 -> 0.724` and `6.069 -> 0.187`).
+- **Line 56:** Removed the incorrect parenthetical claiming axisymmetric radial mass drift adds an even-in-$x$ term shifting only the even-in-$y$ flux.
+- **Lines 18, 136, 171:** Removed the overclaimed assertion that FIRE-2 $m=2$ mode pairs explain the TNG50 super-rotating spirals reported by Du et al. (2026); replaced with the scoped FIRE-2 decomposition (25/83 already super-corotating in one mode vs. 8/83 purely beating-induced) and an explicit statement that TNG50 beating remains an untested conjecture.
+- **Lines 22, 104, 140, 172:** Removed the overclaimed assertion that the $F_2 = 0$ pole explains why Fedorov et al. (2026)'s radial-amplitude solution (Eq. 16, which contains only $F_1$ and assumed $A = 112.4\ (\mathrm{km\,s^{-1}})^2$) differs from their amplitude-ratio solution (Eq. 11), as well as the wrong table number (`Table 2` $\to$ `Table 4 / Sec. 4.3 & Sec. 7.2`).
+- **Lines 21, 41, 147–163, 169–173:** Removed the missing normalization factor in $|Z_1|^2 - |Z_3|^2$, unrevised pre-Round-1 author orders and commented-out Du et al. title, overstated `improvement of the published record` claim, and uncalibrated novelty wording omitting Debattista, Gerhard & Sevenster (2002).
+
+#### Replacement Made
+- Created a clean, concise, 100% synchronized replacement `README.md` that points directly to `submission/SOLUTION.md` as the canonical write-up, `submission/verify.py` for reproduction, and `submission/CHANGES.md` for full revision history, explicitly cites Debattista, Gerhard & Sevenster (2002, Sec. 2.3, Eqs. 12–13), scopes novelty strictly to what goes beyond prior work, and contains zero withdrawn pre-revision claims.
 
 ---
 
-## Response to Reviewer Request 3: Withdrawal / Conjecture Labeling for Fedorov et al. (2026) Eq. 16 and Du et al. (2026) TNG50 Super-Rotating Spirals
+### Response to Reviewer Request 2: Citation of Debattista, Gerhard & Sevenster (2002) & Narrowing of Novelty Claim
 
-> **Reviewer Request 3:** *Please withdraw or label as conjecture two explanations of published results: Fedorov et al.'s radial-amplitude equation (their Eq. 16) contains only $F_1$ and an assumed potential amplitude, so the $F_2 = 0$ pole does not show why that solution differs from the amplitude-ratio one, and the super-rotating spirals of Du et al. are in TNG50 galaxies, so statistics of FIRE-2 mode pairs do not show that beating explains them.*
+> **Reviewer Request 2:** *Please cite Debattista, Gerhard & Sevenster 2002 (arXiv:astro-ph/0203375, Section 2, Eqs. 12-13), which already carries an exponential growth term through the Tremaine-Weinberg equation for the Milky Way, and limit the novelty claim in the write-up and the issue to what goes beyond it, such as the snapshot-computable form of the growth integral, the straight-bar bias and the single-mode degeneracy.*
 
-### Changes Made
-1. **Fedorov et al. (2026, `arXiv:2611.20973`) Eq. 16 vs. Eq. 11:**
-   - **Old overclaim:** Claimed Theorem 5 *"proves why their radial-amplitude solution ($|\nu| = 0.7687$) disagreed by $10\times$"* via the $F_2 = 0$ pole at $|\nu_*| = 0.6504$.
-   - **Primary-source verification & revised statement:** Verified directly from `2611.20973/main_eng.tex` that Fedorov et al.'s radial-amplitude equation (their **Eq. 16**) is $f_R = \left|\frac{kA}{\kappa}\frac{\nu}{1-\nu^2}F_1(\nu,x)\right|$ with assumed $A = 112.4\ (\mathrm{km\,s^{-1}})^2$, containing **only $F_1$ and $A$** (no $F_2$ or $f_\Theta$), while their amplitude-ratio equation is **Eq. 11** ($q = \frac{2\Omega}{\kappa}|\nu F_1/F_2|$, Table 4 / Sec. 4.3 & Sec. 7.2).
-   - **Withdrawn & reframed:** Explicitly withdrew the claim that the $F_2 = 0$ pole explains why Eq. 16 differs from Eq. 11. Scoped Theorem 5's rigorous results for RGB Strips ($\overline{R}=9.1$ kpc, $x_{\rm RGB}=5.510$) strictly to: (i) warm-disk ill-conditioning of Eq. 11 ($F_1(0)/F_2(0) = 8.956$, $F_2 = 0$ pole at $|\nu_*| = 0.6504$, mapping $q = 0.95$ to $|\nu| = 0.0715 \implies \Omega_p^\mp = 24.41/25.63\ \mathrm{km\,s^{-1}\,kpc^{-1}}$), and (ii) mutual incompatibility of steady LSK Eqs. 11 and 16 at fixed $A = 112.4$ (at $|\nu| = 0.0715$, Eq. 16 predicts $f_R = 0.073\ \mathrm{km\,s^{-1}}$ vs. observed $1.261\ \mathrm{km\,s^{-1}}$, requiring $A = 1949.3\ (\mathrm{km\,s^{-1}})^2$, $17.3\times$ larger; at $|\nu| = 0.7687$, Eq. 11 predicts $q = 16.47$ vs. observed $0.95$). Explicitly labeled the physical cause of the RGB Eq. 16 vs. Eq. 11 discrepancy (potential normalization $A$ vs. azimuthal contamination vs. warm-disk $F_2$ pathology vs. breakdown of steady single-mode Lin–Shu theory) as an **open conjecture**.
-2. **Du et al. (2026, `arXiv:2603.05287`) TNG50 Super-Rotating Spirals vs. FIRE-2 Mode Pairs:**
-   - **Old overclaim:** Claimed that 33/83 (39.8%) super-rotating FIRE-2 $m=2$ mode pairs (16.5% mean duty cycle) *"explains the 'super-rotating spirals' reported by Du et al. (2026) under stationary Local TW."*
-   - **Primary-source verification & revised statement:** Verified directly from `2603.05287/sample701.tex` that Du et al. (2026) analyze **IllustrisTNG TNG50-1** galaxies — specifically $m=3$-dominated ID 477328 (Fig. 3c / Sec. 3.2) and tidally disturbed, $m=1$-dominated flyby galaxy ID 117254 (Fig. 4a / Sec. 3.3, which Du et al. attribute to a tidally stripped stream).
-   - **Withdrawn & reframed:** Explicitly withdrew the claim that FIRE-2 mode-pair statistics explain Du et al.'s TNG50 super-rotating spirals. Scoped the FIRE-2 statistics strictly to **FIRE-2 $m=2$ disks** (Quinn et al. 2026, Table 2) and further decomposed the 33/83 (39.8%, mean duty cycle 16.5%) pairs with $\Omega_p^{\rm eff} > \Omega_c(R_{\rm mid})$ into 25/83 where the faster constituent mode is already outside its own corotation at $R_{\rm mid}$ versus 8/83 (9.6%) purely beating-induced super-rotating pairs (1.55% overall / 16.1% conditional duty cycle; alongside 32/83 = 38.6% purely beating-induced retrograde pairs at 3.8% mean duty cycle). Explicitly labeled the hypothesis that multi-mode beating could contribute to non-tidal super-rotating spirals in TNG50 (such as ID 477328) as an **untested conjecture** requiring direct multi-snapshot Fourier mode decomposition of TNG50.
+#### Primary-Source Verification of Debattista, Gerhard & Sevenster (2002)
+Downloaded and read the primary arXiv LaTeX source (`mwgps.tex` from `arXiv:astro-ph/0203375`) and verified published bibliographic metadata via CrossRef (`MNRAS 334, 355–368`, `doi:10.1046/j.1365-8711.2002.05500.x`):
+- In **Section 2.3 ("More complicated density distributions", item 3 *Growing amplitudes*, `mwgps.tex` lines 613–648)**, Debattista, Gerhard & Sevenster (2002) replace the stationary Milky Way density ansatz by $\mu(x,y,t) = \mu_0(\rho) + \mu_1(\rho,\psi-\Omega_p t)e^{\alpha t}$ (constant $\Omega_p, \alpha$, $\partial_t\mu_0 = 0$), writing the time derivative in **Eq. (12)** and propagating the exponential growth term $\alpha\mu_1$ through the 2D Sun-centered polar $(R,l)$ Tremaine–Weinberg continuity integration to obtain **Eq. (13)**:
+  $$\Omega_p R_0 \mathcal{P} + \alpha \int_0^{\infty}\int_0^{2\pi} R\,g(R)\,\mu_1\,dl\,dR = \mathcal{K}, \qquad f(R) \equiv R\,\frac{\partial g}{\partial R}.$$
+- As they note immediately below Eq. (13), this Milky Way expression contains both $f(R)$ and $g(R)$ and therefore requires heliocentric distance data to solve; lacking distances for their OH/IR stars, they estimated growth interference qualitatively via the order-of-magnitude ratio $|A_1/A_0| = |\alpha|/(2\Omega_p)$.
+
+#### Exact Scope of Novelty (Strictly Beyond Debattista, Gerhard & Sevenster 2002)
+We explicitly disclaim novelty for introducing an exponential growth/damping term into the Tremaine–Weinberg continuity equation. Across `SOLUTION.md`, `README.md`, `CHANGES.md`, and the proposed Issue `#11417` metadata below, novelty in Theorems 1–2 and Corollaries 1–2 is restricted strictly to what goes beyond Debattista, Gerhard & Sevenster (2002, Sec. 2.3, Eqs. 12–13):
+1. **External-galaxy single-snapshot-computable 1D slit Volterra form of the growth integral (Theorem 1):** Using the zero-mean photometric azimuthal antiderivative $\mathcal{J}_\phi[\delta\Sigma] = \sum_{m\ge 1}\frac{1}{m}[A_{c,m}\sin(m\phi) - A_{s,m}\cos(m\phi)]$, the 2D half-plane growth integral $\pm\iint_{D_\pm(y)}\gamma(R)\delta\Sigma\,dx'\,dy'$ collapses into the 1D straight-slit integral $-\int_{-\infty}^\infty x\,\gamma(R)\mathcal{J}_\phi[\delta\Sigma](x,y)\,dx = -\int_{|y|}^\infty \gamma(R)\Delta_x\mathcal{J}_\phi[\delta\Sigma](R,y)\,R\,dR$, directly computable from a single external-galaxy photometric snapshot without requiring 3D heliocentric distances, and generalized simultaneously to radially varying $(\Omega_p(R), \gamma(R))$ and nonzero axisymmetric radial mass drift $W_{\rm drift}(y)$.
+2. **Exact single-mode nonparametric gauge degeneracy & closed-form Abel inversion of $J_2(R)$ (Theorem 2a):** Proof that for any single $m$-mode (with $u_{R,\rm eff}=0$), every slit integral $W(y)$ depends on $(\Omega_p(R), \gamma(R))$ solely through $J_m(R)$ ($J_2 = \Omega_p\sin\psi + \frac{1}{2}\gamma\cos\psi$), leaving $(\Omega_p + f\cos\psi, \gamma - mf\sin\psi)$ in the exact nullspace for arbitrary $f(R)$ and proving that only $J_2(R)$ is nonparametrically recoverable via closed-form Abel inversion.
+3. **Exact straight-bar collinearity & bias law vs. parametric wound-spiral identifiability (Theorem 2b):** Proof that for any straight $m$-fold bar ($\psi = -m\phi_b = \mathrm{const}$), $Q(y) = -\frac{\cot(m\phi_b)}{m}P(y)$ (even $m$; or $+\frac{\tan(m\phi_b)}{m}P(y)$ for odd $m$), making bar growth strictly unidentifiable from parallel external-galaxy TW slits even for constant $(\Omega_p, \gamma)$ and yielding a zero-residual classic TW line with exact biased slope $\Omega_p^{\rm TW} = \Omega_p - \frac{\gamma}{m}\cot(m\phi_b)$ (immune to $\gamma$ at $\phi_b=45^\circ$ for $m=2$, artificially elevated at $45^\circ < \phi_b < 90^\circ$), whereas wound spirals ($\psi'(R)\neq 0$) are uniquely identifiable without regularization under stated constant or low-order parametric models.
+4. **Axisymmetric radial mass-drift parity, bias laws, $L^\infty$ sensitivity bounds, and 3-parameter PA/proportional-drift estimator (Corollary 2)**, plus **Corollary 1** correcting Du et al. (2026, Appendix C.4) and the independent kinematic/interference/chemodynamical **Theorems 3–6**.
+
+#### Concrete Edits Made Across Deliverables
+- **`SOLUTION.md`:**
+  - Cited Debattista, Gerhard & Sevenster (2002, MNRAS 334, 355–368; `arXiv:astro-ph/0203375`, Sec. 2.3, Eqs. 12–13) explicitly in `## Result`, `## Which open part`, `## Derivation`, `## Verification`, `## Sources` (entry 1 of 16 primary papers), and `## Comparison with known results`.
+  - Updated `## Claim` from `improvement of the published record` to `partial result` (matching Issue `#11417` and honest scope).
+  - Narrowed all novelty statements in `## Result`, `## Which open part`, and `## Comparison with known results` to strictly what goes beyond Debattista, Gerhard & Sevenster (2002).
+- **`README.md`:** Replaced completely with a concise, fully synchronized overview citing Debattista, Gerhard & Sevenster (2002) and free of all stale Round 1 claims.
+- **`verify.py`:** Added Check **1d** directly verifying (i) Debattista, Gerhard & Sevenster (2002, Sec. 2.3, Eq. 13) in Sun-centered $(R_{\rm sun}, l)$ coordinates on exact continuity-satisfying growing bar and growing spiral models (`rel_err = 1.906e-11` and `5.158e-10`, with nontrivial growth-term fraction `|alpha*G/K| = 0.0521` and `0.5184`), and (ii) Theorem 1's 2D half-plane $\to$ 1D snapshot-computable slit growth-integral reduction for radially varying $\gamma(R)$ at $y_0 = -2.5, +1.0, +2.5, +5.0$ kpc (`rel_err = 1.825e-16`, `2.944e-15`, `0.000e+00`, `9.483e-16`).
+
+#### Round-3 Adversarial Audit Refinements
+An independent line-by-line mathematical and code audit identified and corrected the following subtle issues before final verification:
+1. **Finite-pitch steady quadrature-deviation sign fix (Theorem 5, `verify.py` Check 6 & `SOLUTION.md`):** In the steady finite-pitch check for Fedorov et al. (2026) O–B stars at $|\nu|=0.6, \alpha=12.1^\circ$, the two `atan2` angles were previously added (`+`, yielding `37.6°`) rather than subtracted (`|atan2(2*Om*tan(a), w_D) - atan2(w_D*tan(a), B)|`), as confirmed directly from the exact complex Euler velocity ratio $\tilde u_R/\tilde u_\phi = (2\Omega\tan\alpha + i\omega_D)/(-\kappa^2/(2\Omega) + i\omega_D\tan\alpha)$. Corrected in `verify.py` and `SOLUTION.md` to the exact value **$\delta_{90} = 16.7^\circ$** (which vanishes identically at $|\nu|=1$, further strengthening the rejection of steady far-from-corotation QSS waves against the observed $\delta_{90} = 85^\circ$).
+2. **Theorem 2b general-$m$ injectivity proof (`SOLUTION.md`):** Replaced the loose appeal to Titchmarsh's convolution theorem on unbounded rapidly decaying disks with **Mellin-transform uniqueness** ($K_m(t) = \pm\sqrt{1-t^2}\,U_{m-1}(t)$ has meromorphic Mellin transform $\mathcal{M}_m(s) \sim \pm m\sqrt{\pi/2}\,s^{-3/2}$ as $s\to+\infty$ with only finitely many isolated zeros in $\mathrm{Re}(s)>0$; Titchmarsh's theorem additionally applies on compactly supported disks $R \le R_{\max}$), and added the explicit odd-$m$ constant bar gauge shift $(-f\sin m\phi_b, +m f\cos m\phi_b)$.
+3. **Corollary 2 disk-plane vs. sky-plane PA error distinction (`SOLUTION.md` & `verify.py` Check 3b):** Clarified that rigid $(x,y)$ rotation corresponds to a deprojected disk-plane slit-orientation error ($\beta_{\rm PA} = \sin\delta\mathrm{PA}$), while a sky-plane PA error $\delta\mathrm{PA}_{\rm sky}$ at inclination $i$ combines the $x'$ projection with an integration-by-parts $R$-deprojection cross-term to yield the identical template $S_{\rm PA}(y)$ with $\beta_{\rm PA} = \delta\mathrm{PA}_{\rm sky}/\cos i + O(\delta\mathrm{PA}_{\rm sky}^2)$ (verified numerically in `verify.py`).
+4. **Hardened assertions & 1-ULP rounding bounds:** Added nontriviality assertion `|alpha*G/K| > 0.04` in Check 1d and shearing-pulse assertion on `res_shear` in Check 7 (`verify.py`); corrected 1-ULP bound roundings (`<= 2.94e-15` $\to$ `<= 2.95e-15` for `2.944e-15`, `README.md` $L^\infty$ bounds `4.435–4.441` / `7.801–9.360`, and `max` qualifiers in the Verification table); removed a container-internal path leak in `CHANGES.md` and supplied ready-to-paste compact Issue `#11417` replacement blocks strictly under GitHub's truncation limits (`### Result` `< 3,500` chars; `### Sources used` `< 3,000` chars).
 
 ---
 
-## Additional Primary-Source Accuracy, Math & Hygiene Fixes
-- Corrected bibliographic metadata verified directly from arXiv abstract pages, DOIs, and LaTeX sources: Du et al. (2026) actual title (*The Local Tremaine-Weinberg Method for Galactic Pattern Speed: Theory and its Application to IllustrisTNG*, replacing the commented-out working title), Fedorov et al. (2026) Table 4 / Sec. 4.3 & Sec. 7.2 reference (and Table 11 / Table 16 bootstrap intervals), Querejeta et al. (2025) Table A.1 reference, Debattista et al. (2025) published page range (`MNRAS 537, 1620–1645`), verified DOIs for 10 published papers, and verified author lists across all 15 sources.
-- Restored the normalization factor $|k_R\hat\Psi/(\sigma^2+\kappa^2)|^2$ in Theorem 4's $|Z_1|^2 - |Z_3|^2$ identity, stated the $(\nu_r, \nu_i) \leftrightarrow (-\nu_r, -\nu_i)$ sign symmetry in the O–B complex-$\nu$ fit, stated explicit NGC 6754 inversion assumptions ($|\Delta\psi| \le 25^\circ$, fiducial $|g_Z|, |u_R|$), removed non-portable filesystem paths, and restricted the word "exact" strictly to proved mathematical identities.
-- Explicitly referenced Issue `#11417` in `## Sources` and `## Comparison with known results`, noting that zero other `[PC-88]` submissions exist on GitHub.
+## Summary of Revision Round 1 (`pc-intake:revision-1`) Changes Preserved
+
+All three Round 1 fixes remain intact in `SOLUTION.md`, `README.md`, and `verify.py`:
+1. **Nonparametric $(\Omega_p(R), \gamma(R))$ recovery withdrawn:** Proved single-mode gauge nullspace (`max|W_shift-W|/max|W| = 2.122e-15` for $m=2$, `4.436e-15` for $m=3$), half-rank deficiency of the 2-field quadrature operator ($\sigma_{N_r+1}/\sigma_1 = 8.848\times 10^{-17}$), regularizer-blindness under an $f=15\ \mathrm{km\,s^{-1}\,kpc^{-1}}$ gauge shift, closed-form Abel inversion of $J_2(R)$ alone (`RMS rel_err = 1.383e-03`), and restricted simultaneous $(\Omega_p, \gamma)$ recovery to stated finite-dimensional parametric families (unregularized OLS for $p=2,3,4$ with $\kappa_F = 1.07, 3.01, 3.61$).
+2. **Axisymmetric radial mass drift $u_R(R)$ parity & bias corrected:** Generalized Theorem 1 with $W_{\rm drift}(y) = y\int \Sigma_0 u_{R,\rm eff}/R\,dx$, proved in Corollary 2 that both $W_{\rm drift,0}(y)$ and $\delta W_{\rm drift,1}(y)$ are strictly **odd in $y$** (same parity as $P, Q$ for even $m$), derived the Abel shift $\Delta J_2(R)$, advection shift, OLS biases for $u_R = -5\ \mathrm{km\,s^{-1}}$, $L^\infty$ sensitivity-kernel bounds, and 3-parameter PA/proportional-drift estimator ($\rho(S_{\rm PA}, S_{\rm drift}) = -0.991197$).
+3. **Fedorov et al. (2026) Eq. 16 & Du et al. (2026) TNG50 overclaims withdrawn / labeled as conjecture:** Verified Fedorov et al. Eq. 16 contains only $F_1$ and assumed $A = 112.4\ (\mathrm{km\,s^{-1}})^2$ (scoped Theorem 5 to Eq. 11 warm-disk ill-conditioning and mutual incompatibility of steady LSK Eqs. 11 and 16 at fixed $A$, leaving the physical cause as an open conjecture); verified Du et al. analyze TNG50 galaxies (ID 477328 $m=3$-dominated, tidally disturbed ID 117254 $m=1$-dominated), decomposed FIRE-2 super-rotating pairs into 25/83 already super-corotating vs. 8/83 purely beating-induced, and labeled beating in non-tidal TNG50 spirals as an untested conjecture.
+
+---
+
+## Issue & Repository Metadata Updates
+
+Auditing the live GitHub Issue `#11417` (`OpenRSI-Foundation/physics-commons/issues/11417`) and pinned repository (`TianyuCodings/physics-commons-solutions` at commit `b59bdc949818dd6220e33925561f7d1ec94caeb3`) revealed the following stale or truncated items that MUST be updated when posting the Revision Round 2 commit and commenting `/recheck`:
+
+1. **Repository file replacement (`TianyuCodings/physics-commons-solutions`):**
+   - Overwrite the **top-level** `PC-000088/README.md` with the revised `README.md` from this submission (in Round 1, only `PC-000088/submission/*` was updated while top-level `PC-000088/README.md` remained pre-revision).
+   - Update `PC-000088/submission/SOLUTION.md`, `PC-000088/submission/verify.py`, and `PC-000088/submission/CHANGES.md`, and regenerate `PC-000088/verify_output.txt` from `python3 -I -W error submission/verify.py`.
+   - Update the `### Materials` link in Issue `#11417` from commit `b59bdc949818dd6220e33925561f7d1ec94caeb3` to the new pinned commit SHA.
+
+2. **Issue `#11417` Title (currently overstates novelty & omits parametric qualification):**
+   - *Current live title:* `[PC-88] Solution: Tremaine-Weinberg with a growth term: a straight bar's growth is unidentifiable (Ω_TW = Ω_p - (γ/m)cot mφ_b), a wound spiral's is not`
+   - *Recommended replacement title:*
+     `[PC-88] Solution: External-galaxy growth-term TW Volterra form (beyond Debattista+2002): single-mode degeneracy, straight-bar bias (Ω_TW = Ω_p - (γ/m)cot mφ_b), and parametric spiral identifiability`
+
+3. **Issue `#11417` `### Which open part does this address?` (ready-to-paste replacement):**
+
+```markdown
+PC-88 asks (A) which physical processes drive spiral arms in different galactic disks, and (B) what kinematic and chemical observables distinguish persistent single-$\Omega_p$ density waves from transient/dynamic arms or bar/companion-driven patterns.
+
+**Already established prior to this submission (not claimed as novel):** Debattista, Gerhard & Sevenster (2002, MNRAS 334, 355–368; `arXiv:astro-ph/0203375`, Sec. 2.3, Eqs. 12–13) already carried an exponential growth/damping term $\mu_1 e^{\alpha t}$ through the 2D Milky Way Tremaine–Weinberg continuity equation ($\Omega_p R_0 \mathcal{P} + \alpha \iint R g(R)\mu_1\,dl\,dR = \mathcal{K}$).
+
+**Advanced strictly beyond prior work here:** (1) External-galaxy snapshot-computable 1D slit Volterra form of the growth integral via $\mathcal{J}_\phi[\delta\Sigma]$ with radially varying $(\Omega_p(R), \gamma(R))$ and axisymmetric radial drift $W_{\rm drift}(y)$ (Theorem 1) plus correction of Du et al. (2026, App. C.4) (Corollary 1); (2) exact single-mode nonparametric gauge non-identifiability vs. Abel inversion of $J_2(R)$ (Theorem 2a); (3) exact straight-bar collinearity & bias $\Omega_p^{\rm TW} = \Omega_p - (\gamma/m)\cot(m\phi_b)$ vs. parametric wound-spiral identifiability (Theorem 2b); (4) odd-in-$y$ radial-drift parity, biases, $L^\infty$ bounds, and 3-parameter PA/drift estimator (Corollary 2); and (5) two-mode beating on FIRE-2/PHANGS, complex-$\nu$ finite-pitch kinematics & warm-disk $x_{\rm crit} = 1.545127$, and chemodynamical NGC 6754 / *Gaia* DR3 CBE diagnostics (Theorems 3–6). Still open: population census for (A), practical IFU application with mixed-$m$ patterns and general $u_R(R)$, TNG50 multi-snapshot mode decomposition, and the physical cause of Fedorov et al. (2026) RGB Eq. 16 vs. Eq. 11.
+```
+
+4. **Issue `#11417` `### Result` (currently TRUNCATED mid-word at 3,500 chars; ready-to-paste compact replacement strictly `< 3,500` chars):**
+
+```markdown
+Building on Debattista, Gerhard & Sevenster (2002, Sec. 2.3, Eqs. 12–13; `arXiv:astro-ph/0203375`), who already carried an exponential growth term $\mu_1 e^{\alpha t}$ through the 2D Milky Way TW equation (requiring distances $R$), six theorems, two corollaries, and tests on FIRE-2, PHANGS-ALMA, *Gaia* DR3, and NGC 6754 establish what goes strictly beyond prior work (`submission/SOLUTION.md`, `submission/verify.py`):
+
+1. **External-Galaxy Growth TW Volterra Form, Degeneracy, Bar Bias & Drift (Thms. 1–2, Cors. 1–2):**
+   - *Thm. 1 & Cor. 1:* Writing $\delta\Sigma=\partial_\phi\mathcal{J}_\phi$ collapses the 2D half-plane growth integral into the 1D slit form $W(y)=\int_{|y|}^\infty[\Omega_p\Delta_x\Sigma-\gamma\Delta_x\mathcal{J}_\phi]R\,dR+W_{\rm drift}(y)$, $W_{\rm drift}=y\int\Sigma_0 u_{R,\rm eff}\,dx/R$ (2D-to-1D err $\le 2.95\times 10^{-15}$; DGS Eq. 13 err $\le 5.16\times 10^{-10}$). Setting $\gamma=u_{R,\rm eff}=0$ proves Meidt+08 Eq. 1 exact and fixes an extraneous $1/\sqrt{r^2-y^2}$ factor in Du+26 App. C.4 (19–62% mock-disk error).
+   - *Thm. 2a (Degeneracy):* For one $m$-mode ($u_{R,\rm eff}=0$), $W(y)$ depends on $(\Omega_p,\gamma)$ only via $J_m(R)$ ($J_2=\Omega_p\sin\psi+\frac{1}{2}\gamma\cos\psi$); shifting by $(f\cos\psi,-mf\sin\psi)$ (even $m$) leaves all slits invariant ($2.1\times 10^{-15}$). Nonparametric $(\Omega_p,\gamma)$ cannot both be recovered (rank $\le N_r$, $\sigma_{N_r+1}/\sigma_1=8.85\times 10^{-17}$); only $J_2(R)$ is recoverable (Abel err $1.38\times 10^{-3}$).
+   - *Thm. 2b (Bar vs. spirals):* For a straight $m$-bar ($\psi=-m\phi_b$), $Q=-\frac{\cot(m\phi_b)}{m}P$ (even $m$), making growth unidentifiable even for constant $(\Omega_p,\gamma)$ with bias $\Omega_p^{\rm TW}=\Omega_p-(\gamma/m)\cot(m\phi_b)$. Wound spirals ($\psi'\neq 0$) allow unregularized recovery of low-order parametric models ($\kappa_F=1.07,3.01,3.61$ for $p=2,3,4$ at $m=2,\alpha=20^\circ$).
+   - *Cor. 2 (Drift & PA):* Axisymmetric $u_R(R)$ adds $u_R y/R$ to $v_y$, injecting odd-in-$y$ flux (same parity as $P,Q$, even $m$) biasing both $\Omega_p,\gamma$. A 3p fit ($S_{\rm PA}$) cuts PA scatter 2.1–13.2× ($u_R=0$) and absorbs $u_R\propto V_c$; general $u_R(R)$ obeys $L^\infty$ bounds ($|\Delta\Omega_p|\le 4.435$–$4.441\,u_{\max}$, $|\Delta\gamma|\le 7.801$–$9.360\,u_{\max}$).
+2. **Beating (Thm. 3):** Duty cycles on 68 FIRE-2 $m=2$ episodes (Quinn+26; 83 pairs: $T_{\rm beat}=245$ Myr, 33/83 with $\Omega_p^{\rm eff}>\Omega_c$ [25 already super-corotating + 8 beating-only], 32/83 retrograde) & PHANGS model (Querejeta+25). *Conjecture:* FIRE-2 $m=2$ pairs do not establish beating in TNG50 (Du+26).
+3. **Complex-$\nu$ Kinematics (Thms. 4–5):** $|Z_1|^2-|Z_3|^2$ proves corotation/Lindblad $p_{31}$ invariance & corotation $\Delta\psi_{13}$ split (Kostiuk+26). LSK $F_2$ crosses zero for $x>x_{\rm crit}=1.545127$, reproducing Fedorov+26 RGB Eq. 11 ($\Omega_p^\mp=24.41/25.63$, Table 4) & incompatibility with Eq. 16 at $A=112.4$ (*caveat:* Eq. 16 uses only $F_1,A$; cause open); O–B fit gives $\tau_e=75.6$ Myr (43.1–151.4; steady $\delta_{90}=16.7^\circ$ at $|\nu|=0.6$).
+4. **Chemodynamics (Thm. 6):** NGC 6754 gives $\tau_{\rm eff}=55.0$ Myr (31.4–122.2), $|\Omega-\Omega_p|\le 3.76$ vs. 9.88 km s$^{-1}$ kpc$^{-1}$; CBE $\Pi_{\rm blur}\propto k_R^{-3}$ unifies stellar [Fe/H] ($|\Delta\phi|=1.8^\circ$–$2.5^\circ$) with gas dipoles, predicting $-13.0^\circ$ to $-14.8^\circ$ for 0–3 Gyr stars.
+```
+
+5. **Issue `#11417` `### Claim`:**
+   - Keep `partial result` (now matching `SOLUTION.md` and `README.md`).
+
+6. **Issue `#11417` `### Sources used` (currently TRUNCATED at 3,000 chars and stale; ready-to-paste compact replacement strictly `< 3,000` chars, removing the stale correction note):**
+
+```markdown
+All 16 primary papers verified from arXiv e-prints & CrossRef (full titles in `submission/SOLUTION.md`):
+1. Debattista, Gerhard & Sevenster (2002), MNRAS 334, 355–368 — https://arxiv.org/abs/astro-ph/0203375 (`doi:10.1046/j.1365-8711.2002.05500.x`)
+2. Dobbs & Baba (2014), PASA 31, e035 — https://arxiv.org/abs/1407.5062 (`doi:10.1017/pasa.2014.31`)
+3. Sánchez-Menguiano, Sánchez, Kawata, Chemin, Pérez, Ruiz-Lara, et al. (2016), ApJL 830, L40 — https://arxiv.org/abs/1610.00440 (`doi:10.3847/2041-8205/830/2/L40`)
+4. Sellwood & Masters (2022), ARA&A 60, 73–120 — https://arxiv.org/abs/2110.05615 (`doi:10.1146/annurev-astro-052920-104505`)
+5. Quinn, Loebman, Daniel, Beraldo e Silva, Wetzel, Debattista, et al. (2026), ApJ 997, 363 — https://arxiv.org/abs/2507.22793
+6. Meidt, Rand, Merrifield, Shetty & Vogel (2008), ApJ 688, 224–236 — https://arxiv.org/abs/0807.1902 (`doi:10.1086/591516`)
+7. Sellwood & Carlberg (2022), MNRAS 517, 2610–2621 — https://arxiv.org/abs/2209.14256 (`doi:10.1093/mnras/stac2817`)
+8. Dehnen, Semczuk & Schönrich (2023), MNRAS 518, 2712–2718 — https://arxiv.org/abs/2211.00674 (`doi:10.1093/mnras/stac3184`)
+9. Pfenniger, Saha & Wu (2023), A&A 673, A36 — https://arxiv.org/abs/2302.02682 (`doi:10.1051/0004-6361/202245463`)
+10. Borodina, Williams, Sormani, Meidt & Schinnerer (2023), MNRAS 524, 3437–3445 — https://arxiv.org/abs/2306.17780 (`doi:10.1093/mnras/stad2068`)
+11. Debattista, Khachaturyants, Amarante, Carr, Beraldo e Silva & Laporte (2025), MNRAS 537, 1620–1645 — https://arxiv.org/abs/2402.08356
+12. Querejeta, Meidt, Cao, Colombo, Emsellem, García-Burillo, et al. (2025), A&A — https://arxiv.org/abs/2509.01668
+13. Jurado, Hawkins, Hunt, Hackshaw, Filion, Frankel, et al. (2026) — https://arxiv.org/abs/2601.02494
+14. Du, Wang, Ge & Guo (2026), RAA — https://arxiv.org/abs/2603.05287 (`doi:10.1088/1674-4527/ae4e92`)
+15. Kostiuk, Zozulia, Marchuk, Gusev, Chugunov & Smirnova (2026), MNRAS — https://arxiv.org/abs/2610.38633 (`doi:10.1093/mnras/stag2064`)
+16. Fedorov, Akhmetov, Dmytrenko, Velichko, Odynets, Zheleznyak, et al. (2026) — https://arxiv.org/abs/2611.20973
+17. Physics Commons Issue `#11417` — https://github.com/OpenRSI-Foundation/physics-commons/issues/11417
+```
+
+7. **Issue `#11417` `### Notes` (ready-to-paste replacement removing superseded pre-Round-1 caveats):**
+
+```markdown
+**Active open caveats & verification notes:**
+1. *Practical IFU usability (`verify.py` Check 3):* Under the full Borodina et al. (2023) error budget (5% flux, 10 km/s velocity, $\delta\mathrm{PA}=1^\circ$), the 3-parameter PA/proportional-drift estimator still yields $\gamma = 3.38 \pm 7.92\ \mathrm{km\,s^{-1}\,kpc^{-1}}$ for true $\gamma=5$, and arbitrary radially varying axisymmetric drift $u_R(R)$ not proportional to $V_c(R)$ remains bounded by $L^\infty$ sensitivity kernels unless modeled or independently bounded.
+2. *Corollary 1 (Du et al. 2026, App. C.4):* The 19–62% discrepancy is computed on our own mock disk (not a figure reported by Du et al.); Meidt et al. (2008, Eq. 1) has an $r\,dr$ kernel while Du et al. (`arXiv:2603.05287v3`, `eq:radial_tw_original`) write $r/\sqrt{r^2-y^2}\,dr$.
+3. *Open conjectures:* Neither the FIRE-2 $m=2$ mode-pair statistics (Theorem 3) nor the warm-disk $F_2=0$ pole (Theorem 5, since Fedorov et al. Eq. 16 depends only on $F_1$ and assumed $A=112.4$) establishes the physical origin of TNG50 super-rotating spirals or Fedorov et al.'s RGB Eq. 16 vs. Eq. 11 difference.
+4. *Applied parameter dependence:* Numerical outputs (FIRE-2 pair counts, NGC 6754 $\tau_{\rm eff}$, Milky Way $\Pi_{\rm blur}$) depend on explicitly stated overlap cuts and fiducial inputs.
+5. *Reproduction:* `submission/verify.py` (stdlib, `numpy`, `scipy` only; no network) reproduces all reported numbers (`python3 -I -W error submission/verify.py`, exit `0`, zero warnings). Full derivation in `submission/SOLUTION.md`.
+```

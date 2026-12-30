@@ -1,29 +1,36 @@
 ========================================================================
-MODULE 1: Relativistic Spreading Criticality, 3+1D Dilution & Filters
+MODULE 1: Kinematics, Filters & 3+1D Entangled PW Free Reference
 ========================================================================
   [I=2 pi+pi+ (400 MeV)] k0=144.76 MeV, vg=0.7238, sig_crit=1.280 fm, sig_opt=1.811 fm, d0_min=20.20 fm
     Exact rel. Fourier vs quad width: 17.0875 vs 17.0872 fm (rel_err=1.71e-05, cubic_param=3.95e-04)
   [I=1 rho(770) (775 MeV)] k0=362.09 MeV, vg=0.9344, sig_crit=0.136 fm, sig_opt=0.193 fm, d0_min=2.15 fm
     Exact rel. Fourier vs quad width: 6.8134 vs 6.8134 fm (rel_err=3.95e-06, cubic_param=1.75e-04)
-  [3+1D Transverse Dilution] Optical-theorem integral check rel_err=5.35e-16 -> P_Gauss = sigma_tot / (4*pi*sigma_perp^2)
+  [3+1D Transverse Dilution] Optical-theorem integral rel_err=5.35e-16 -> P_Gauss = sigma_tot / (4*pi*sigma_perp^2)
   [QSVT Gaussian Filter] gamma=10.0, eps=1e-04: D_pred= 47, max_uniform_err=1.89e-06 < 1e-04 [PASS]
   [QSVT Gaussian Filter] gamma=30.0, eps=1e-06: D_pred=166, max_uniform_err=2.08e-08 < 1e-06 [PASS]
   [QSVT Gaussian Filter] gamma=80.0, eps=1e-08: D_pred=504, max_uniform_err=2.43e-10 < 1e-08 [PASS]
   [Fourier-LCU IP Filter] tau=1.0, lam_H= 20.0, eps=1e-04: B= 7 bits, l1=0.99999705, T_bin/t_max=1.07, max_err=2.95e-06 < 1e-04 [PASS]
   [Fourier-LCU IP Filter] tau=2.0, lam_H= 50.0, eps=1e-06: B=10 bits, l1=0.99999997, T_bin/t_max=1.46, max_err=3.07e-08 < 1e-06 [PASS]
   [Fourier-LCU IP Filter] tau=3.0, lam_H=100.0, eps=1e-08: B=12 bits, l1=1.00000000, T_bin/t_max=1.70, max_err=2.95e-10 < 1e-08 [PASS]
+  [3+1D Entangled PW Free Ref] |A2_free|=0.98423 (arg=-153.85 deg, f_filt=0.8329) vs |A1^2|=0.89533 (arg=+178.44 deg)
+    |A2_free - A1^2|=0.4582, phase_diff=0.4835 rad (27.70 deg) -> A1^2 fails for PW shells [VERIFIED]
+    4-pt O_h dispersion fit Lambda_disp=3.1517, O(a^4 q^6) trunc 4T*dE=3.37e-07; noisy E1 max |dA|=8.67e-05 <= 3.35e-04
+    |Z1|^2=G(q)/(2E1) dipole fit |dA|=5.51e-07; 1% |Z1|^2 slope shift |dA|=2.15e-05 <= 1.36e-02 [PASS]
 
 ========================================================================
-MODULE 2: Exact SU(3) Tree-Givens Smeared Haag-Ruelle & W_sm Identity
+MODULE 2: SU(3) Tree-Givens, Wilson-Line Divergence & 3D Stout Smearing
 ========================================================================
-  Exact operator identity error      : 5.51e-15
-  Canonical anticommutation error    : 1.13e-14
-  Unitarity error ||gamma^2 - I||    : 1.21e-14
-  Exact SU(3) local gauge invariance : 6.89e-14 (covariance: 4.86e-14)
-  Disjoint-ball W_sm (dim=4096)      : ||[K01, K23]||=0.00e+00, factorization err=5.01e-16
-  Continuum a=0.08 fm: point-LCU 2pi suppression (a/r_s)^12 = 1.21e-11 vs Tree-Givens O(1)
-  Continuum a=0.04 fm: point-LCU 2pi suppression (a/r_s)^12 = 2.95e-15 vs Tree-Givens O(1)
-  Continuum a=0.02 fm: point-LCU 2pi suppression (a/r_s)^12 = 7.20e-19 vs Tree-Givens O(1)
+  2A. Tree-Givens (512-dim): op_err=5.51e-15, ac_err=1.13e-14, uni_err=1.21e-14, gauge_inv=6.89e-14 (cov=4.86e-14)
+  2B. Disjoint-ball W_sm (4096-dim): ||[K01, K23]||=0.00e+00, fact_err=5.01e-16
+  2C. 1-Loop Spatial Wilson-Line Self-Energy (1609.08102 Eq. 11; 4D c_lin=1.5880 [KS cont-time=2.0197] vs pi/2=1.5708):
+      Exact 3D spatial Wilson-flow continuum limit (r_link=0.25 fm): dm/(alpha_s C_F) = 3.0700 fm^-1
+      a=0.0800 fm (n_st=   16): unsmeared dm/(a_s C_F)=  19.85 fm^-1 (exp(-dm r_s)=1.58e-01) | 3D stout 4D=3.0661 / KS=3.1222 fm^-1 (exp(-dm r_s)=0.752)
+      a=0.0259 fm (n_st=  155): unsmeared dm/(a_s C_F)=  61.31 fm^-1 (exp(-dm r_s)=8.62e-03) | 3D stout 4D=3.0692 / KS=3.0753 fm^-1 (exp(-dm r_s)=0.788)
+      a=0.0082 fm (n_st= 1549): unsmeared dm/(a_s C_F)= 193.65 fm^-1 (exp(-dm r_s)=2.61e-06) | 3D stout 4D=3.0698 / KS=3.0704 fm^-1 (exp(-dm r_s)=0.816)
+      a=0.0020 fm (n_st=26042): unsmeared dm/(a_s C_F)= 793.98 fm^-1 (exp(-dm r_s)=3.25e-20) | 3D stout 4D=3.0699 / KS=3.0700 fm^-1 (exp(-dm r_s)=0.841)
+      Multiscale RG-blocked stout (a = r_link/2^L, L=2,4,6,8): dm/(a_s C_F) = 5.2024, 4.7775, 4.7412, 4.7380 fm^-1 [O(a^0) CONVERGED]
+  2D. Truncated-ball 3D SU(3) stout (5 steps on 2^3 inside 4^3, frozen exterior):
+      gauge_cov=6.75e-16, unitarity=1.44e-15, det=1 err=9.69e-16, stout-Tree-Givens gauge_inv=3.76e-14 [PASS]
 
 ========================================================================
 MODULE 3: Non-Abelian SU(2) Pauli-Split Trotter vs Qubitization Leakage
@@ -45,7 +52,7 @@ MODULE 4: Exact SU(3) Single-Plaquette Electric-Casimir Truncation Bounds
   Verified super-exponential SU(3) electric-Casimir decay & weak-coupling 1/g growth [PASS]
 
 ========================================================================
-MODULE 5: 1+1D Periodic Schwinger Exact-ED Multi-Volume Luescher vs RT
+MODULE 5: 1+1D Periodic Schwinger Exact-ED Luescher vs Product & Entangled RT
 ========================================================================
 
 --- 5A. Original Coupling (m=0.5, g=0.9): Exact Shift-Invert ED (N=10,12,14) ---
@@ -55,82 +62,118 @@ MODULE 5: 1+1D Periodic Schwinger Exact-ED Multi-Volume Luescher vs RT
     N=14 q=2 exact ED: E2=3.520648 (res=1.9e-14, dom_wt_in_tau7=86.8%), k*=0.88877, delta_L= +3.54 deg
     N=14 q=3 exact ED: E2=3.821400 (res=1.0e-14, dom_wt_in_tau7=99.9%), k*=1.38929, delta_L=-17.20 deg
     N=14 resonance : E2=3.431909 (res=3.1e-15, ov=0.057), k*=0.73473, delta_L=+65.32 deg
-  N=16 (dim=38610): E0=-2.216564, M_V=1.602238 (out-of-sample RT test)
-  Real-time scattering vs exact N=10,12,14 ED Luescher (k_rel weight exp(-4*sig_eff^2*dk^2)):
-    N=14 q=2 (k0=0.8976, 2T=20.0): d_RT= +9.51 deg (|S|=0.8522) vs d_Lavg= +5.40 deg (|S_L|=0.6410, pt= +3.52) | diff=0.0718 rad [RESONANCE-STRADDLING BIAS (>0.05 rad, withdrawn)]
-    N=14 q=3 (k0=1.3464, 2T=21.0): d_RT=-16.38 deg (|S|=0.9997) vs d_Lavg=-15.16 deg (|S_L|=0.9348, pt=-15.55) | diff=0.0213 rad [PASS (<0.05 rad)]
-    N=16 q=3 (k0=1.1781, 2T=23.0): d_RT= -7.53 deg (|S|=0.9726) vs d_Lavg= -7.44 deg (|S_L|=0.9432, pt= -6.35) | diff=0.0015 rad [PASS (<0.05 rad)]
+    N=14 q=2: d_RT= +9.51 deg (|S|=0.8522) vs d_Lavg= +5.40 deg | diff=0.0718 rad [WITHDRAWN (>0.05 rad, resonance-straddling)]
+    N=14 q=3: d_RT=-16.38 deg (|S|=0.9997) vs d_Lavg=-15.16 deg | diff=0.0213 rad [PASS]
+    N=16 q=3: d_RT= -7.53 deg (|S|=0.9726) vs d_Lavg= -7.44 deg | diff=0.0015 rad [PASS]
 
---- 5B. Resonance-Free Elastic Benchmark (m=0.5, g=1.2): Exact ED (N=10,12,14) & RT (N=14,16) ---
+--- 5B. Resonance-Free Benchmark (m=0.5, g=1.2): Exact ED & Product Packets ---
     N=14 q=1 exact ED: E2=3.868629 (res=1.1e-14, ov=0.621), k*=0.31303, delta_L=+54.45 deg
     N=14 q=2 exact ED: E2=4.084344 (res=4.7e-15, ov=0.920), k*=0.90717, delta_L= -3.84 deg
     N=14 q=3 exact ED: E2=4.343161 (res=8.3e-15, ov=0.816), k*=1.43683, delta_L=-36.27 deg
     N=14 q=4 exact ED: E2=4.547688 (res=4.3e-14, ov=0.652), k*=1.94040, delta_L=-58.24 deg
-  N=16 (g=1.2, dim=38610): E0=-1.930722, M_V=1.917402
-    N=14 (g=1.2) q=2 (k0=0.8976, 2T=25.6): d_RT= -3.28 deg (|S|=0.9496) vs L_pchip= -2.16 / L_cubic= -2.18 (pt= -3.02) | diff=0.0195 rad [PASS]
-    N=14 (g=1.2) q=3 (k0=1.3464, 2T=24.7): d_RT=-32.35 deg (|S|=0.9996) vs L_pchip=-31.05 / L_cubic=-31.11 (pt=-33.01) | diff=0.0227 rad [PASS]
-    N=16 (g=1.2) q=2 (k0=0.7854, 2T=31.8): d_RT= +6.61 deg (|S|=0.9295) vs L_pchip= +7.48 / L_cubic= +7.44 (pt= +6.92) | diff=0.0152 rad [PASS]
-    N=16 (g=1.2) q=3 (k0=1.1781, 2T=28.2): d_RT=-23.68 deg (|S|=0.9828) vs L_pchip=-22.54 / L_cubic=-22.61 (pt=-24.00) | diff=0.0198 rad [PASS]
-    N=16 (g=1.2) q=4 (k0=1.5708, 2T=31.7): d_RT=-41.57 deg (|S|=1.0105) vs L_pchip=-40.24 / L_cubic=-40.22 (pt=-39.69) | diff=0.0230 rad [PASS]
-  Verified exact-ED multi-volume Luescher vs real-time scattering (including clean sign reversal) [PASS]
+    Product N=14 q=2: d_RT= -3.28 deg (|S|=0.9496) vs L_pchip= -2.16 / L_cubic= -2.18 | diff=0.0195 rad [PASS]
+    Product N=14 q=3: d_RT=-32.35 deg (|S|=0.9996) vs L_pchip=-31.05 / L_cubic=-31.11 | diff=0.0227 rad [PASS]
+    Product N=16 q=2: d_RT= +6.61 deg (|S|=0.9295) vs L_pchip= +7.48 / L_cubic= +7.44 | diff=0.0152 rad [PASS]
+    Product N=16 q=3: d_RT=-23.68 deg (|S|=0.9828) vs L_pchip=-22.54 / L_cubic=-22.61 | diff=0.0198 rad [PASS]
+    Product N=16 q=4: d_RT=-41.57 deg (|S|=1.0105) vs L_pchip=-40.24 / L_cubic=-40.22 | diff=0.0230 rad [PASS]
+
+--- 5C. Entangled Phi_CM(R)*psi_rel(r) Shell States + Free Two-Body Reference (g=1.2) ---
+    Entangled N=14 q=2 (S_ent=1.088, pur=0.402, f_filt=0.932): d_RT= -1.98 deg (|S|=0.9419) vs Luescher= -1.59 deg | diff=0.0070 rad, noisy_dA=2.83e-05 <= 1.12e-03 [PASS]
+    Entangled N=14 q=3 (S_ent=1.086, pur=0.402, f_filt=0.929): d_RT=-31.65 deg (|S|=0.9696) vs Luescher=-31.79 deg | diff=0.0023 rad, noisy_dA=7.37e-04 <= 1.13e-03 [PASS]
+    Entangled N=16 q=2 (S_ent=1.090, pur=0.401, f_filt=0.947): d_RT= +8.55 deg (|S|=0.9039) vs Luescher= +8.46 deg | diff=0.0016 rad, noisy_dA=5.01e-04 <= 1.10e-03 [PASS]
+    Entangled N=16 q=3 (S_ent=1.087, pur=0.401, f_filt=0.936): d_RT=-23.32 deg (|S|=0.9620) vs Luescher=-22.68 deg | diff=0.0111 rad, noisy_dA=6.41e-04 <= 1.11e-03 [PASS]
+    Entangled N=16 q=4 (S_ent=1.087, pur=0.401, f_filt=0.947): d_RT=-40.76 deg (|S|=0.9988) vs Luescher=-41.01 deg | diff=0.0044 rad, noisy_dA=1.75e-04 <= 1.10e-03 [PASS]
+  Verified entangled Phi_CM(R)*psi_rel(r) estimator across sign reversal on N=14,16 [PASS]
 
 ========================================================================
-MODULE 6: End-to-End 3+1D Physical SU(3) Lattice QCD Resource Budget
+MODULE 6: End-to-End 3+1D Physical SU(3) QCD Resource Budget & Exponents
 ========================================================================
 
 --- 6A. Audit of Naive Global Chebyshev-QSVT-Inside-AA [rho(770), Richardson] ---
-  eps=1e-01: naive prep/ev (no H_E)=  7.3x | H_E penalty (lam_H/lam_int): sc=366.2x, prov=2.07e+06x
-  eps=1e-02: naive prep/ev (no H_E)= 18.4x | H_E penalty (lam_H/lam_int): sc=496.8x, prov=8.84e+07x
-  eps=1e-03: naive prep/ev (no H_E)= 43.8x | H_E penalty (lam_H/lam_int): sc=615.6x, prov=3.51e+09x
+  eps=1e-01: naive prep/ev (no H_E)=  7.3x | H_E penalty: sc=366.2x, prov=2.07e+06x
+  eps=1e-02: naive prep/ev (no H_E)= 18.4x | H_E penalty: sc=496.8x, prov=8.84e+07x
+  eps=1e-03: naive prep/ev (no H_E)= 43.8x | H_E penalty: sc=615.6x, prov=3.51e+09x
 
---- 6B. I=2 pi+pi+ (400 MeV) (End-to-End: Evolution + Factorized Prep + Readout) ---
+--- 6B. I=2 pi+pi+ (400 MeV) (End-to-End: 3D Stout Prep + Evolution + Entangled Ref + Readout) ---
   [Bare O(sig_k^2)]
-    eps=1e-01: a=0.1247 fm (g^2=1.47), L= 79.2 fm (N=  636), 2T= 53.8 fm, Q=7/15, B=49/65, Qub(sc)=4.48e+10
-             T_ev(PW,sc)=4.39e+23 | T_tot(PW,sc/prov)=6.66e+26/1.40e+27 (p/e=1514.4: stat=1511.7, filt=2.7) | T_tot(G,QAE,sc)=1.65e+26 (p/e=197.9) | N_Uvac(PW)=3.32e+13
-    eps=1e-02: a=0.0394 fm (g^2=1.20), L=224.9 fm (N= 5704), 2T=155.2 fm, Q=7/18, B=61/83, Qub(sc)=3.23e+13
-             T_ev(PW,sc)=3.54e+28 | T_tot(PW,sc/prov)=1.85e+32/4.67e+32 (p/e=5229.4: stat=5228.1, filt=1.3) | T_tot(G,QAE,sc)=2.44e+31 (p/e=213.9) | N_Uvac(PW)=9.58e+15
-    eps=1e-03: a=0.0125 fm (g^2=1.02), L=719.5 fm (N=57695), 2T=497.0 fm, Q=8/21, B=74/101, Qub(sc)=3.80e+16
-             T_ev(PW,sc)=5.18e+33 | T_tot(PW,sc/prov)=8.85e+37/2.28e+38 (p/e=17096.1: stat=17095.6, filt=0.5) | T_tot(G,QAE,sc)=3.15e+37 (p/e=627.8) | N_Uvac(PW)=3.07e+18
+    eps=1e-01: a=0.1247 fm (n_st=   7), L= 79.2 fm (N=  636, L1=17.6 fm), 2T= 53.8 fm, Q=7/15, Qub(sc)=4.48e+10 (anc=4.3e-04)
+             T_ev(PW)=5.66e+23 | T_PW_unif(sc/prov)=7.31e+26/1.47e+27 (same-box=7.92e+26, ref_L1=0.09%, st/bsh=9.78e-02)
+             T_PW_RG(sc)=7.06e+26 | T_PW_unsm(sc)=3.02e+27 | T_GQ_unif(sc)=1.82e+26 | N_Uvac(PW)=3.33e+13
+    eps=1e-02: a=0.0394 fm (n_st=  67), L=224.9 fm (N= 5704, L1=22.4 fm), 2T=155.2 fm, Q=7/18, Qub(sc)=3.23e+13 (anc=7.5e-05)
+             T_ev(PW)=4.56e+28 | T_PW_unif(sc/prov)=1.95e+32/4.77e+32 (same-box=1.98e+32, ref_L1=0.00%, st/bsh=5.39e-02)
+             T_PW_RG(sc)=1.86e+32 | T_PW_unsm(sc)=2.52e+35 | T_GQ_unif(sc)=2.59e+31 | N_Uvac(PW)=9.58e+15
+    eps=1e-03: a=0.0125 fm (n_st= 670), L=719.5 fm (N=57695, L1=27.3 fm), 2T=497.0 fm, Q=8/21, Qub(sc)=3.80e+16 (anc=7.3e-06)
+             T_ev(PW)=6.67e+33 | T_PW_unif(sc/prov)=9.01e+37/2.30e+38 (same-box=9.04e+37, ref_L1=0.00%, st/bsh=1.82e-02)
+             T_PW_RG(sc)=8.86e+37 | T_PW_unsm(sc)=4.46e+43 | T_GQ_unif(sc)=3.21e+37 | N_Uvac(PW)=3.07e+18
   [1-step Richardson O(sig_k^4)]
-    eps=1e-01: a=0.1247 fm (g^2=1.47), L= 61.6 fm (N=  494), 2T= 38.5 fm, Q=7/15, B=48/63, Qub(sc)=2.10e+10
-             T_ev(PW,sc)=5.56e+23 | T_tot(PW,sc/prov)=1.86e+26/3.94e+26 (p/e=333.3: stat=329.5, filt=3.8) | T_tot(G,QAE,sc)=8.42e+25 (p/e=93.7) | N_Uvac(PW)=2.03e+13
-    eps=1e-02: a=0.0394 fm (g^2=1.20), L= 95.4 fm (N= 2420), 2T= 63.2 fm, Q=7/17, B=57/77, Qub(sc)=2.47e+12
-             T_ev(PW,sc)=4.04e+27 | T_tot(PW,sc/prov)=1.42e+30/3.41e+30 (p/e=351.3: stat=348.0, filt=3.3) | T_tot(G,QAE,sc)=4.77e+29 (p/e=56.7) | N_Uvac(PW)=1.06e+15
-    eps=1e-03: a=0.0125 fm (g^2=1.02), L=154.2 fm (N=12364), 2T=105.1 fm, Q=7/20, B=67/91, Qub(sc)=3.29e+14
-             T_ev(PW,sc)=3.32e+31 | T_tot(PW,sc/prov)=1.20e+34/3.39e+34 (p/e=361.0: stat=358.4, filt=2.5) | T_tot(G,QAE,sc)=3.03e+33 (p/e=33.5) | N_Uvac(PW)=5.55e+16
+    eps=1e-01: a=0.1247 fm (n_st=   7), L= 61.6 fm (N=  494, L1=17.6 fm), 2T= 38.5 fm, Q=7/15, Qub(sc)=2.10e+10 (anc=8.6e-04)
+             T_ev(PW)=7.16e+23 | T_PW_unif(sc/prov)=2.22e+26/4.32e+26 (same-box=2.48e+26, ref_L1=0.29%, st/bsh=1.91e-01)
+             T_PW_RG(sc)=2.08e+26 | T_PW_unsm(sc)=8.35e+26 | T_GQ_unif(sc)=1.00e+26 | N_Uvac(PW)=2.04e+13
+    eps=1e-02: a=0.0394 fm (n_st=  67), L= 95.4 fm (N= 2420, L1=21.6 fm), 2T= 63.2 fm, Q=7/17, Qub(sc)=2.47e+12 (anc=9.1e-04)
+             T_ev(PW)=5.20e+27 | T_PW_unif(sc/prov)=2.36e+30/4.36e+30 (same-box=2.53e+30, ref_L1=0.09%, st/bsh=6.67e-01)
+             T_PW_RG(sc)=1.51e+30 | T_PW_unsm(sc)=1.91e+33 | T_GQ_unif(sc)=7.76e+29 | N_Uvac(PW)=1.06e+15
+    eps=1e-03: a=0.0125 fm (n_st= 670), L=154.2 fm (N=12364, L1=25.6 fm), 2T=105.1 fm, Q=7/20, Qub(sc)=3.29e+14 (anc=7.7e-04)
+             T_ev(PW)=4.28e+31 | T_PW_unif(sc/prov)=3.58e+34/5.77e+34 (same-box=3.69e+34, ref_L1=0.02%, st/bsh=1.99e+00)
+             T_PW_RG(sc)=1.24e+34 | T_PW_unsm(sc)=6.00e+39 | T_GQ_unif(sc)=8.46e+33 | N_Uvac(PW)=5.55e+16
 
---- 6B. I=1 rho(770) (775 MeV) (End-to-End: Evolution + Factorized Prep + Readout) ---
+--- 6B. I=1 rho(770) (775 MeV) (End-to-End: 3D Stout Prep + Evolution + Entangled Ref + Readout) ---
   [Bare O(sig_k^2)]
-    eps=1e-01: a=0.0819 fm (g^2=1.35), L= 94.7 fm (N= 1157), 2T= 50.6 fm, Q=7/16, B=53/70, Qub(sc)=2.69e+11
-             T_ev(PW,sc)=3.88e+23 | T_tot(PW,sc/prov)=3.65e+26/8.22e+26 (p/e=939.9: stat=935.7, filt=4.2) | T_tot(G,QAE,sc)=2.03e+25 (p/e=26.5) | N_Uvac(PW)=2.76e+12
-    eps=1e-02: a=0.0259 fm (g^2=1.12), L=239.8 fm (N= 9262), 2T=128.3 fm, Q=7/19, B=64/87, Qub(sc)=1.38e+14
-             T_ev(PW,sc)=1.93e+28 | T_tot(PW,sc/prov)=6.12e+31/1.63e+32 (p/e=3168.5: stat=3166.1, filt=2.4) | T_tot(G,QAE,sc)=5.12e+30 (p/e=65.1) | N_Uvac(PW)=6.99e+14
-    eps=1e-03: a=0.0082 fm (g^2=0.96), L=700.4 fm (N=85545), 2T=374.8 fm, Q=8/22, B=76/105, Qub(sc)=1.24e+17
-             T_ev(PW,sc)=1.94e+33 | T_tot(PW,sc/prov)=1.99e+37/5.37e+37 (p/e=10272.2: stat=10271.1, filt=1.0) | T_tot(G,QAE,sc)=1.00e+37 (p/e=406.8) | N_Uvac(PW)=2.04e+17
+    eps=1e-01: a=0.0819 fm (n_st=  16), L= 94.7 fm (N= 1157, L1=17.5 fm), 2T= 50.6 fm, Q=7/16, Qub(sc)=2.70e+11 (anc=3.6e-04)
+             T_ev(PW)=1.55e+24 | T_PW_unif(sc/prov)=4.21e+26/8.92e+26 (same-box=1.20e+27, ref_L1=1.17%, st/bsh=1.35e-01)
+             T_PW_RG(sc)=3.83e+26 | T_PW_unsm(sc)=1.29e+28 | T_GQ_unif(sc)=6.14e+25 | N_Uvac(PW)=2.84e+12
+    eps=1e-02: a=0.0259 fm (n_st= 156), L=239.8 fm (N= 9262, L1=22.1 fm), 2T=128.3 fm, Q=7/19, Qub(sc)=1.38e+14 (anc=9.4e-05)
+             T_ev(PW)=7.72e+28 | T_PW_unif(sc/prov)=6.78e+31/1.70e+32 (same-box=9.12e+31, ref_L1=0.03%, st/bsh=1.07e-01)
+             T_PW_RG(sc)=6.16e+31 | T_PW_unsm(sc)=7.07e+35 | T_GQ_unif(sc)=1.03e+31 | N_Uvac(PW)=7.00e+14
+    eps=1e-03: a=0.0082 fm (n_st=1554), L=700.4 fm (N=85545, L1=26.9 fm), 2T=374.8 fm, Q=8/22, Qub(sc)=1.24e+17 (anc=1.3e-05)
+             T_ev(PW)=7.75e+33 | T_PW_unif(sc/prov)=2.09e+37/5.47e+37 (same-box=2.21e+37, ref_L1=0.00%, st/bsh=4.74e-02)
+             T_PW_RG(sc)=1.99e+37 | T_PW_unsm(sc)=9.07e+43 | T_GQ_unif(sc)=1.05e+37 | N_Uvac(PW)=2.04e+17
   [1-step Richardson O(sig_k^4)]
-    eps=1e-01: a=0.0819 fm (g^2=1.35), L= 71.3 fm (N=  871), 2T= 38.0 fm, Q=7/15, B=51/68, Qub(sc)=1.15e+11
-             T_ev(PW,sc)=4.69e+23 | T_tot(PW,sc/prov)=9.87e+25/2.11e+26 (p/e=209.6: stat=204.0, filt=5.6) | T_tot(G,QAE,sc)=1.17e+25 (p/e=14.2) | N_Uvac(PW)=1.77e+12
-    eps=1e-02: a=0.0259 fm (g^2=1.12), L=115.8 fm (N= 4474), 2T= 61.9 fm, Q=7/18, B=61/82, Qub(sc)=1.56e+13
-             T_ev(PW,sc)=3.88e+27 | T_tot(PW,sc/prov)=8.51e+29/2.18e+30 (p/e=218.5: stat=213.6, filt=4.9) | T_tot(G,QAE,sc)=9.63e+28 (p/e=10.8) | N_Uvac(PW)=9.13e+13
-    eps=1e-03: a=0.0082 fm (g^2=0.96), L=182.7 fm (N=22315), 2T= 97.7 fm, Q=8/20, B=70/96, Qub(sc)=2.20e+15
-             T_ev(PW,sc)=3.26e+31 | T_tot(PW,sc/prov)=7.12e+33/1.77e+34 (p/e=217.5: stat=213.5, filt=4.0) | T_tot(G,QAE,sc)=7.83e+32 (p/e=8.1) | N_Uvac(PW)=4.56e+15
+    eps=1e-01: a=0.0819 fm (n_st=  16), L= 71.3 fm (N=  871, L1=17.6 fm), 2T= 38.0 fm, Q=7/15, Qub(sc)=1.15e+11 (anc=7.9e-04)
+             T_ev(PW)=1.87e+24 | T_PW_unif(sc/prov)=1.33e+26/2.59e+26 (same-box=4.51e+26, ref_L1=3.72%, st/bsh=2.93e-01)
+             T_PW_RG(sc)=1.12e+26 | T_PW_unsm(sc)=3.39e+27 | T_GQ_unif(sc)=3.97e+25 | N_Uvac(PW)=1.86e+12
+    eps=1e-02: a=0.0259 fm (n_st= 156), L=115.8 fm (N= 4474, L1=21.6 fm), 2T= 61.9 fm, Q=7/18, Qub(sc)=1.56e+13 (anc=7.7e-04)
+             T_ev(PW)=1.55e+28 | T_PW_unif(sc/prov)=1.62e+30/3.03e+30 (same-box=3.91e+30, ref_L1=1.11%, st/bsh=8.88e-01)
+             T_PW_RG(sc)=9.14e+29 | T_PW_unsm(sc)=9.58e+33 | T_GQ_unif(sc)=3.34e+29 | N_Uvac(PW)=9.24e+13
+    eps=1e-03: a=0.0082 fm (n_st=1554), L=182.7 fm (N=22315, L1=25.5 fm), 2T= 97.7 fm, Q=8/20, Qub(sc)=2.20e+15 (anc=6.5e-04)
+             T_ev(PW)=1.30e+32 | T_PW_unif(sc/prov)=2.46e+34/3.56e+34 (same-box=4.08e+34, ref_L1=0.28%, st/bsh=2.48e+00)
+             T_PW_RG(sc)=7.36e+33 | T_PW_unsm(sc)=3.17e+40 | T_GQ_unif(sc)=3.41e+33 | N_Uvac(PW)=4.57e+15
 
   Cross-Encoding Logical Qubit Comparison [rho(770), eps=1e-2, Richardson, N=4474]:
-    KS electric irrep (semiclassical Q=7) : 1.56e+13
-    KS electric irrep (provable Q=18)     : 3.92e+13
-    Orbifold lattice QCD (54*Q*V+6V)       : 3.44e+13
-    Axial-gauge field basis (n_A=64)     : 9.39e+13
+    KS irrep (semiclassical Q=7 + stout anc) : 1.56e+13 (anc=1.20e+10)
+    KS irrep (provable Q=18 + stout anc)      : 3.92e+13
+    Orbifold QCD (54*Q*V+6V + stout anc)        : 3.44e+13
+    Axial-gauge field basis (n_A=64 + anc)    : 9.39e+13
 
---- 6C. Asymptotic Continuum Scaling Exponents (1/eps)^alpha over [1e-5, 1e-8] ---
-  Logical Qubits (bare / 1-step Rich.)        : 3.096 (3.00+log) / 2.227 (2.25+log)
-  Evol+Readout ONLY [G+Had, G+IQAE, PW]       : 7.174 (7.00), 5.674 (5.50), 5.174 (5.00)
-  Evol+Readout ONLY [Rich G+IQAE, Rich PW]    : 4.269 (4.25), 4.019 (4.00)
-  END-TO-END Total  [G+Had, G+IQAE, PW] (sc)  : 7.649 (7.50), 6.149 (6.00), 5.675 (5.50)
-  END-TO-END Total  [Rich G+IQAE] (sc)        : 4.274 (4.25)
-  END-TO-END Total  [Rich PW+IQAE] (sc / prov): 4.016 (4.00) / 4.052 (4.00)
-  Vacuum Oracle Calls [Rich PW / Rich G+IQAE] : 1.742 (1.75) / 2.000 (2.00)
-  All evolution-only, end-to-end (sc & prov), and vacuum-oracle exponents verified [PASS]
+--- 6C. Uniform 3D Stout vs Barrel-Shift Crossover [rho(770), Richardson] ---
+  eps=1e-02: stout/bshift=8.880e-01, rg/bshift=4.553e-02, anc/sys=7.692e-04
+  eps=1e-04: stout/bshift=7.321e+00, rg/bshift=6.143e-03, anc/sys=5.865e-04
+  eps=1e-06: stout/bshift=4.410e+01, rg/bshift=4.978e-04, anc/sys=3.468e-04
+  eps=1e-08: stout/bshift=1.779e+02, rg/bshift=2.650e-05, anc/sys=1.393e-04
+  eps=1e-12: stout/bshift=1.601e+03, rg/bshift=3.240e-08, anc/sys=1.247e-05
+  eps=1e-16: stout/bshift=1.423e+04, rg/bshift=3.708e-11, anc/sys=1.106e-06
+
+--- Fitted Exponents: Intermediate [1e-5, 1e-8] ---
+  Logical Qubits (bare / Rich. / stout anc)    : 3.096 (3.00) / 2.227 (2.25) / 2.048 (2.00)
+  Evol+Readout ONLY [G+H, G+Q, PW, RGQ, RPW]   : 7.174, 5.671, 5.174, 4.223, 4.019
+  END-TO-END Primary Uniform 3D Stout [Bare]   : G+Had=7.648 (7.50), G+IQAE=6.148 (6.00), PW+IQAE=5.674 (5.50)
+  END-TO-END Primary Uniform 3D Stout [Rich.]  : G+IQAE=4.587 (4.50), PW(sc/prov)=4.333/4.321 (4.25), PW_samebox=4.324 (4.25)
+  END-TO-END Cond. RG-Blocked Stout [Rich.]    : G+IQAE=4.239 (4.25), PW(sc/prov)=4.016/4.052 (4.00)
+  END-TO-END Unsmeared Baseline [Rich. / Bare] : PW Rich=6.771 (7.00), PW Bare=8.428 (8.50)
+  Entangled Ref Calibration [L1-box / same-L]  : 3.636 (3.50) / 3.908 (4.00)
+  Vacuum Oracle Calls [Rich PW / Rich G+IQAE]  : 1.742 (1.75) / 2.000 (2.00)
+
+--- Fitted Exponents: True Asymptotic [1e-13, 1e-16] ---
+  Logical Qubits (bare / Rich. / stout anc)    : 3.055 (3.00) / 2.289 (2.25) / 2.026 (2.00)
+  Evol+Readout ONLY [G+H, G+Q, PW, RGQ, RPW]   : 7.099, 5.599, 5.099, 4.334, 4.085
+  END-TO-END Primary Uniform 3D Stout [Bare]   : G+Had=7.581 (7.50), G+IQAE=6.081 (6.00), PW+IQAE=5.595 (5.50)
+  END-TO-END Primary Uniform 3D Stout [Rich.]  : G+IQAE=4.552 (4.50), PW(sc/prov)=4.315/4.315 (4.25), PW_samebox=4.315 (4.25)
+  END-TO-END Cond. RG-Blocked Stout [Rich.]    : G+IQAE=4.317 (4.25), PW(sc/prov)=4.078/4.102 (4.00)
+  END-TO-END Unsmeared Baseline [Rich. / Bare] : PW Rich=6.939 (7.00), PW Bare=8.456 (8.50)
+  Entangled Ref Calibration [L1-box / same-L]  : 3.589 (3.50) / 4.074 (4.00)
+  Vacuum Oracle Calls [Rich PW / Rich G+IQAE]  : 1.763 (1.75) / 2.000 (2.00)
+
+  All primary uniform-stout, RG-blocked, unsmeared, and entangled-ref exponents verified [PASS]
 
 ========================================================================
-ALL 6 VERIFICATION MODULES PASSED in 94.61 s
+ALL 6 VERIFICATION MODULES PASSED in 156.24 s
 ========================================================================
