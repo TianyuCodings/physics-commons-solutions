@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 """
-Verification script for PC-000073 (Revision 1):
-Neutrino-Drag Cutoff of Peak II, Surviving Drag Plateau, Buoyancy-Diffusion
-Ceiling, and Saddle-Node Closure of the Proto-Neutron-Star Tayler Instability
-and Tayler-Spruit Dynamo.
+Verification script for PC-000073 (Revision 2):
+Neutrino-Drag Cutoff of Peak II, Surviving Drag Plateau (and Its Scale-Degeneracy
+Obstruction), Buoyancy-Diffusion Ceiling, and Saddle-Node Closure of the
+Proto-Neutron-Star Tayler Instability and Tayler-Spruit Dynamo.
 
 Dependencies: Python 3 stdlib, numpy, scipy (no network access).
 Reproduces every quantitative result in SOLUTION.md and verifies all analytical
-identities, asymptotics, 6x6 matrix eigenvalues, drag-plateau closures, Peak I
-saddle-node thresholds and exact balance roots, and SNR bounds with assertions.
+identities, asymptotics, 6x6 matrix eigenvalues, drag-plateau scale-degeneracy
+obstructions, Peak I saddle-node thresholds and full 6x6 balance roots (including
+global spectral dominance checks), and SNR bounds with assertions.
 """
 import sys
 import time
@@ -254,9 +255,9 @@ def dimless_peak1_max_S(A, K, p=1.0):
 
 
 def solve_peak1_6x6_closure(rho, r, T_MeV, NT, NY, q, P_ms, tr=None, k_half=None):
-    """Exact 6x6 Peak I balance solver: evaluates max_B [gamma_pk(B) / W(k_pk(B))]
-    and locates the stable (low-B) and unstable (high-B) saddle-node roots where
-    gamma_6x6(B_phi, k_z,pk) = q*Omega/(k_z,pk * r) holds strictly."""
+    """Full 6x6 Peak I balance solver: evaluates max_B [gamma_pk(B) / W(k_pk(B))]
+    and locates the stable (low-B) saddle-node root where
+    gamma_6x6(B_phi, k_z,pk) = q*Omega/(k_z,pk * r) holds to <1e-4."""
     if tr is None:
         tr = build_pns_transport(T_MeV, rho)
     if k_half is None:
@@ -296,7 +297,6 @@ def solve_peak1_6x6_closure(rho, r, T_MeV, NT, NY, q, P_ms, tr=None, k_half=None
     lBs = np.linspace(np.log10(B_lo), np.log10(B_hi), 22)
     vals = [(10.0**lb, *peak1_at_B(10.0**lb)) for lb in lBs]
     imax = int(np.argmax([v[4] for v in vals]))
-    # Refine max ratio over B
     res_max = minimize_scalar(
         lambda lb: -peak1_at_B(10.0**lb)[3],
         bounds=(lBs[max(0, imax - 2)], lBs[min(len(lBs) - 1, imax + 2)]),
@@ -306,9 +306,7 @@ def solve_peak1_6x6_closure(rho, r, T_MeV, NT, NY, q, P_ms, tr=None, k_half=None
     best_tuple = (B_best, *peak1_at_B(B_best))
 
     roots = []
-    # Find stable root (below B_best) if max_ratio >= 1
     if best_tuple[4] >= 1.0:
-        # Locate bracket below B_best
         lb_low = np.log10(B_lo)
         while peak1_at_B(10.0**lb_low)[3] >= 1.0:
             lb_low -= 0.5
@@ -319,7 +317,7 @@ def solve_peak1_6x6_closure(rho, r, T_MeV, NT, NY, q, P_ms, tr=None, k_half=None
         wA_s = B_s / (r * np.sqrt(4.0 * np.pi * rho))
         roots.append({
             'branch': 'stable', 'B_phi': B_s, 'B_r': B_s / (kz_s * r),
-            'ratio': 1.0 / (kz_s * r), 'l_r_km': 1.0 / (kz_s * 1e5),
+            'ratio': 1.0 / (kz_s * r), 'kz': kz_s, 'l_r_km': 1.0 / (kz_s * 1e5),
             'gamma': g_s, 'W': W_s, 'wA_Om': wA_s / Om, 'tau_s': 1.0 / g_s,
         })
     return {
@@ -328,13 +326,40 @@ def solve_peak1_6x6_closure(rho, r, T_MeV, NT, NY, q, P_ms, tr=None, k_half=None
     }
 
 
+def solve_6x6_closure_at_k(kz, kp, rho, r, Om, NT, NY, q, tr):
+    """Solve gamma_6x6(B_phi, kz) = q*Omega/(kz * r) for B_phi at fixed kz."""
+    W = q * Om / (kz * r)
+    gv_k = tr['gv'](np.hypot(kz, kp))
+    wA_an = np.sqrt(((gv_k**2 + 4.0 * Om**2) / max(gv_k, 1e-30)) * (W + tr['eta'] * (kz**2 + kp**2)))
+    B_an = r * np.sqrt(4.0 * np.pi * rho) * wA_an
+
+    def diff(lb):
+        wA = (10.0**lb) / (r * np.sqrt(4.0 * np.pi * rho))
+        return max_growth_6x6(kz, kp, wA, Om, NT, NY, tr, p=1.0, with_visc=True) - W
+
+    lb0 = np.log10(B_an)
+    f_lo, f_hi = diff(lb0 - 1.0), diff(lb0 + 0.5)
+    if f_lo * f_hi <= 0.0:
+        lB = brentq(diff, lb0 - 1.0, lb0 + 0.5, xtol=1e-7)
+    else:
+        lbs = np.linspace(11.5, 17.5, 80)
+        fs = [diff(x) for x in lbs]
+        idx = next(i for i in range(len(fs) - 1) if fs[i] * fs[i + 1] <= 0.0)
+        lB = brentq(diff, lbs[idx], lbs[idx + 1], xtol=1e-7)
+    B = 10.0**lB
+    wA = B / (r * np.sqrt(4.0 * np.pi * rho))
+    g6 = max_growth_6x6(kz, kp, wA, Om, NT, NY, tr, p=1.0, with_visc=True)
+    assert abs(g6 / W - 1.0) < 1e-4
+    return B, B / (kz * r), wA, W
+
+
 # ==============================================================================
 # MAIN VERIFICATION SUITE
 # ==============================================================================
 def main():
     t0 = time.time()
     print("========================================================================")
-    print("PC-000073 VERIFICATION SUITE (REV. 1): RADIATION-MHD PNS TAYLER THEORY")
+    print("PC-000073 VERIFICATION SUITE (REV. 2): RADIATION-MHD PNS TAYLER THEORY")
     print("========================================================================")
 
     # --- CHECK 1: Transfer Function Identities & Limits ---
@@ -350,14 +375,16 @@ def main():
     assert abs(phi_v(1e-5) / (1e-10 / 5.0) - 1.0) < 1e-9
     assert abs(phi_th(1e-5, 0.8) / (1e-10 / 3.0) - 1.0) < 1e-9
     assert abs(phi_th(1e6, 0.8) - 0.2) < 1e-5
-    # High-x asymptotic check: Phi_v(x) = 1 - 3*pi/(4x) + 3/x^2 + O(x^-3)
     x_hi = 1e4
     assert abs((1.0 - phi_v(x_hi)) / (0.75 * np.pi / x_hi) - 1.0) < 2e-3
+    x_01_v = brentq(lambda x: phi_v(x) - 0.1, 0.05, 5.0, xtol=1e-12)
     x_half_v = brentq(lambda x: phi_v(x) - 0.5, 0.1, 10.0, xtol=1e-12)
+    x_09_v = brentq(lambda x: phi_v(x) - 0.9, 1.0, 100.0, xtol=1e-12)
     x_half_t = brentq(lambda x: phi_th(x, 0.0) - 0.5, 0.1, 10.0, xtol=1e-12)
     print("  Integral identities verified to <1e-12; low-k and high-k (1 - 3*pi/(4x)) limits verified.")
     print(f"  Weak coefficients (g_A={g_A:.2f}): C_nc={C_nc:.4f}, C_cc={C_cc:.4f}, a_nc={a_nc:.4f} (|a_nc|/3={abs(a_nc)/3:.3f})")
     print(f"  Half-maximum optical depths: x_1/2(Phi_v) = {x_half_v:.6f}, x_1/2(Phi_th, w=0) = {x_half_t:.6f}")
+    print(f"  Grey Phi_v 10%-90% transition width: x_0.1={x_01_v:.6f}, x_0.9={x_09_v:.6f}, ratio x_0.9/x_0.1 = {x_09_v/x_01_v:.2f}x")
 
     # --- CHECK 2: Non-Grey Boltzmann PNS Viscosity, Drag & T_crit Bracket ---
     print("\n[CHECK 2] Non-Grey PNS Neutrino Viscosity, Drag Rate & T_crit(P, p=1)")
@@ -372,13 +399,24 @@ def main():
     nu_gmj = 1.2e10
     nu_rel_diff = (tr_full_13['nu_nu'] - nu_gmj) / nu_gmj
     assert abs(nu_rel_diff) < 0.05
-    # Verify k1_drag analytic vs large-k numerical limit
     k_big = 1e4 * tr_full['k1_drag']
     k1_num = k_big * (tr_full['Gamma_drag'] - tr_full['gv_rad'](k_big)) / tr_full['Gamma_drag']
     assert abs(k1_num / tr_full['k1_drag'] - 1.0) < 5e-4
+    # Non-grey 10%-90% transition ratio k_0.9 / k_0.1 (rho,T-independent at fixed Ye, eta_nu=0)
+    k01_ref = 10.0**brentq(lambda lk: tr_full['gv_rad'](10.0**lk) - 0.1 * tr_full['Gamma_drag'], -8.0, 4.0)
+    k09_ref = 10.0**brentq(lambda lk: tr_full['gv_rad'](10.0**lk) - 0.9 * tr_full['Gamma_drag'], -8.0, 4.0)
+    k01_13 = 10.0**brentq(lambda lk: tr_full_13['gv_rad'](10.0**lk) - 0.1 * tr_full_13['Gamma_drag'], -8.0, 4.0)
+    k09_13 = 10.0**brentq(lambda lk: tr_full_13['gv_rad'](10.0**lk) - 0.9 * tr_full_13['Gamma_drag'], -8.0, 4.0)
+    k01_nc = 10.0**brentq(lambda lk: tr_nc['gv_rad'](10.0**lk) - 0.1 * tr_nc['Gamma_drag'], -8.0, 4.0)
+    k09_nc = 10.0**brentq(lambda lk: tr_nc['gv_rad'](10.0**lk) - 0.9 * tr_nc['Gamma_drag'], -8.0, 4.0)
+    ratio_k09_k01 = k09_ref / k01_ref
+    ratio_k09_k01_nc = k09_nc / k01_nc
+    br_sens_an = np.sqrt(0.9 / 0.1) * (ratio_k09_k01**1.5)
+    assert abs(ratio_k09_k01 / (k09_13 / k01_13) - 1.0) < 1e-9
     print("  Optically-thick shear viscosity at T=10 MeV, rho=1e13 g/cm^3:")
     print(f"    Non-grey Boltzmann nu_nu = {tr_full_13['nu_nu']:.3e} cm^2/s vs GMJ15 {nu_gmj:.3e} cm^2/s ({100*nu_rel_diff:+.1f}%)")
     print(f"    High-k drag-approach scale k_1 verified to {abs(k1_num/tr_full['k1_drag']-1):.2e} (8 F_7 / (6 F_5) = {8*F7_0/(6*F5_0):.4f})")
+    print(f"    Non-grey 10%-90% drag-onset ratio (eta_nu=0, rho,T-independent): k_0.9/k_0.1 = {ratio_k09_k01:.2f}x (Ye=0.1 CC+NC; pure-NC={ratio_k09_k01_nc:.2f}x; small-u B_r limit={br_sens_an:.0f}x)")
 
     rows_tc = [
         ("Unblocked CC+NC (eta_nu=0)", tr_full['Gamma_drag']),
@@ -411,7 +449,7 @@ def main():
             c_ad_1 = 1.0 / np.sqrt(g_b_rel)
             assert abs(c_ad_1 - 1.087537) < 1e-5
     max_tc_shift_pct = 100.0 * (1.0 - (u_min / u_max)**(1.0 / 6.0))
-    print(f"  Max T_crit shift over p in [0, 1.4]: {max_tc_shift_pct:.2f}% (< 2.2%); adiabatic prefactor 1/sqrt(g_buoy/gref)|_(p=1) = {c_ad_1:.6f}")
+    print(f"  Max T_crit shift over p in [0, 1.4]: {max_tc_shift_pct:.3f}% (< 2.20%); adiabatic prefactor 1/sqrt(g_buoy/gref)|_(p=1) = {c_ad_1:.6f}")
     assert max_tc_shift_pct < 2.20
 
     r0 = 1e6; kp0 = 1.0 / r0; rho0 = 1e14
@@ -448,7 +486,6 @@ def main():
         elif wA_t == 300.0:
             assert rel_err < 3e-3 and abs(10**res.x / kz_res - 1.0) < 1e-3
 
-    # Optically-thin nu_x decoupling in cooling PNS
     wA_16 = 1e16 / (r0 * np.sqrt(4.0 * np.pi * rho0))
     for T_chk in [5.0, 2.0, 1.0, 0.5]:
         tr = build_pns_transport(T_chk, rho0)
@@ -460,7 +497,6 @@ def main():
               f"g_FD={g_ex:.3f} s^-1 vs g_thick={g_thick:.3f} s^-1 (ratio={g_ex/g_thick:.3f})")
         assert g_ex <= g_thick * 1.01
 
-    # Universal single-stratification optically-thick Peak I saddle-node threshold D_crit(p)
     for p_chk in [0.5, 1.0, 1.25]:
         _, gB_Om, g_b_rel = analytic_buoyancy_optimum(p_chk)
         K_I = gB_Om**(-0.25)
@@ -506,8 +542,6 @@ def main():
     print("\n[CHECK 5] Peak II Disappearance, Surviving Drag Plateau & Scale Bifurcation")
     T_crit_5ms = 10.0 * (2.0 * Om5 / tr_full['Gamma_drag'])**(1.0 / 6.0)
     T_crit_20ms = 10.0 * (2.0 * Om20 / tr_full['Gamma_drag'])**(1.0 / 6.0)
-    # Polar cone thresholds where Peak II disappears completely from Tayler-unstable region:
-    # cos(theta_TI) = 1/sqrt(2) (B_phi ~ sin(theta)cos(theta)) and 1/2 (B_phi ~ sin(theta))
     T_cone45_ratio = (1.0 / np.sqrt(2.0))**(1.0 / 6.0)
     T_cone60_ratio = (0.5)**(1.0 / 6.0)
     print(f"  Peak II vanishes over entire p=1 polar cone (|cos theta|>1/sqrt(2)) at T <= {T_cone45_ratio:.4f}*T_crit "
@@ -523,7 +557,6 @@ def main():
         print(f"  P=5ms, T={T_chk:4.1f} MeV: Peak-II-absent cap 0<=theta<{th_deg:5.1f} deg | "
               f"f_res={100*f_res:6.2f}% | f_cone45={100*f_cone45:6.2f}% | polar drag plateau f_drag={100*f_drag_p:5.1f}%")
 
-    # Explicitly verify drag plateau linear growth rate (analytic & 6x6 matrix, before & with resistivity)
     print("  Drag-plateau linear instability verification below T_crit (rho=1e14, B=1e15 G, p=1):")
     for T_chk, P_ms, exp_pct in [(7.0, 5.0, 87.2), (5.0, 20.0, 56.7), (5.0, 5.0, 15.4)]:
         Om_p = 2.0 * np.pi / (P_ms * 1e-3)
@@ -534,7 +567,6 @@ def main():
         gref = wA_15**2 / (4.0 * Om_p)
         k_half = 10.0**brentq(lambda lk: tr['gv_rad'](10.0**lk) - 0.5 * tr['Gamma_drag'], -8.0, 4.0)
         k_mic = np.sqrt(tr['Gamma_drag'] / tr['nu_mic'])
-        # Evaluate 6x6 on the drag plateau at k_plat = sqrt(k_half * k_mic) without & with resistivity
         k_plat = np.sqrt(k_half * k_mic)
         k_tot = np.hypot(k_plat, kp0)
         g6_noeta = float(np.max(np.real(ti_matrix_eigs(k_plat, kp0, wA_15, Om_p, 1e3, 1e3,
@@ -545,7 +577,6 @@ def main():
         assert abs(100.0 * f_drag_an - exp_pct) < 0.1
         assert g6_full > 0.0 and abs(g6_noeta / (f_drag_an * gref) - 1.0) < 0.05
 
-    # Scale bifurcation in 6x6 spectrum across T_crit -> T_jump
     _, _, g_buoy_1 = analytic_buoyancy_optimum(1.0)
     u_jump = (1.0 - np.sqrt(1.0 - g_buoy_1**2)) / g_buoy_1
     T_jump_ratio = u_jump**(1.0 / 6.0)
@@ -605,7 +636,7 @@ def main():
     print(f"  Max Re(sigma_IW) across entire PNS parameter grid = {max_iw:+.4e} s^-1 (< 0 everywhere)")
     assert max_iw < 0.0
 
-    # --- CHECK 7: Microscopic-Viscosity (Peak III) Dynamo No-Go Theorem ---
+    # --- CHECK 7: Microscopic-Viscosity (Peak III) Resistive Threshold & Dynamo No-Go ---
     print("\n[CHECK 7] Peak III (Microscopic Viscosity) Resistive Threshold & Dynamo No-Go")
     for P_ms in [5.0, 20.0]:
         Om_p = 2.0 * np.pi / (P_ms * 1e-3)
@@ -621,15 +652,16 @@ def main():
                       f"l_r={1e4/kz_m:6.1f} um | B_crit^mic={B_cr:.2e} G | q_min^mic={q_min:.2e}")
                 assert q_min > 400.0 and tr['nu_mic'] < nu_req / 50.0
 
-    # --- CHECK 8: Hot Peak II & Cool Neutrino-Drag Plateau Magnetostrophic Dynamo Closure ---
-    print("\n[CHECK 8] Magnetostrophic Dynamo Closure: Hot Peak II & Cool Neutrino-Drag Plateau")
+    # --- CHECK 8: Hot Peak II Closure & Scale-Degeneracy Obstruction on Cool Drag Plateau ---
+    print("\n[CHECK 8] Hot Peak II Closure & Scale-Degeneracy Obstruction on Cool Drag Plateau")
     for label, rho_g, r_g in [
         ("Inner PNS (rho=1e14, r=10km)", 1e14, 1.0e6),
         ("Outer Mantle (rho=1e13, r=12km)", 1e13, 1.2e6),
     ]:
         print(f"  {label}:")
         kp_g = 1.0 / r_g
-        # Hot Peak II at T=15 MeV, P=5 ms, q=1
+
+        # 8A. Hot Peak II at T=15 MeV, P=5 ms, q=1 + full 6x6 global dominance check
         Om_h = 2.0 * np.pi / 5e-3
         tr_h = build_pns_transport(15.0, rho_g)
         kz_II = brentq(lambda k: tr_h['gv_rad'](k) - 2.0 * Om_h, 1e-6, 1e1)
@@ -638,43 +670,63 @@ def main():
         B_r_II = B_phi_II / (kz_II * r_g)
         W_II = Om_h / (kz_II * r_g)
         g6_II = max_growth_6x6(kz_II, kp_g, wA_II, Om_h, 1e3, 1e3, tr_h, p=1.0, with_visc=True)
+        k_III_h = np.sqrt(2.0 * Om_h / tr_h['nu_mic'])
+        lks_h = np.linspace(np.log10(kp_g), max(4.0, np.log10(k_III_h * 2.0)), 350)
+        gs_h = np.array([max_growth_6x6(10.0**lk, kp_g, wA_II, Om_h, 1e3, 1e3, tr_h, p=1.0, with_visc=True) for lk in lks_h])
+        ih_max = int(np.argmax(gs_h))
+        res_h = minimize_scalar(
+            lambda lk: -max_growth_6x6(10.0**lk, kp_g, wA_II, Om_h, 1e3, 1e3, tr_h, p=1.0, with_visc=True),
+            bounds=(lks_h[max(0, ih_max - 2)], lks_h[min(len(lks_h) - 1, ih_max + 2)]),
+            method='bounded', options={'xatol': 1e-6},
+        )
+        k_h_max = 10.0**res_h.x
+        g_h_max = -res_h.fun
         assert abs(g6_II / W_II - 1.0) < 1e-2
+        assert abs(g_h_max / W_II - 1.0) < 5e-3 and 0.95 < k_h_max / kz_II < 1.05
         print(f"    Hot Peak II (T=15MeV, P=5ms, q=1): l_r={1/kz_II/1e2:5.2f} m, B_phi={B_phi_II:.2e} G, "
-              f"B_r={B_r_II:.2e} G, B_r/B_phi={1/(kz_II*r_g):.2e}, tau={1/W_II:.2f}s, g6x6/W={g6_II/W_II:.4f}")
+              f"B_r={B_r_II:.2e} G, B_r/B_phi={1/(kz_II*r_g):.2e}, tau={1/W_II:.2f}s, "
+              f"g6x6/W={g6_II/W_II:.4f}, global_max/W={g_h_max/W_II:.4f} (k_max/kz_II={k_h_max/kz_II:.4f})")
 
-        # Drag-plateau merger temperature T_merge where Gamma_drag = nu_mic * k_{z,min}^2
+        # 8B. Lower-T merger with Peak III at minimum-closure-field scale k_{z,min}
         for P_ms in [5.0, 20.0]:
             Om_p = 2.0 * np.pi / (P_ms * 1e-3)
             kz_min_B = (Om_p / (2.0 * 1e-4 * r_g))**(1.0 / 3.0)
+            tau_min_B = (kz_min_B * r_g) / Om_p
             T_merge = brentq(
                 lambda T: build_pns_transport(T, rho_g)['Gamma_drag'] - build_pns_transport(T, rho_g)['nu_mic'] * kz_min_B**2,
                 0.5, 10.0, xtol=1e-4,
             )
-            print(f"    Drag-plateau lower-T merger with Peak III (P={P_ms:4.1f}ms, q=1): "
-                  f"k_z,min={kz_min_B:.2f} cm^-1 (l_r={1/kz_min_B:.2f} cm), T_merge={T_merge:.3f} MeV")
+            print(f"    Drag-plateau merger with Peak III (P={P_ms:4.1f}ms, q=1): "
+                  f"k_z,min={kz_min_B:.2f} cm^-1 (l_r={1/kz_min_B:.2f} cm, tau_min={tau_min_B:.1f}s, N_e[40s]={40/tau_min_B:.3f}), "
+                  f"T_merge={T_merge:.3f} MeV")
+            assert tau_min_B > 1400.0
 
-        # Drag-plateau closure at BOTH fastest-growing interior peak k_{z,pk}^drag AND largest-scale onset k_{1/2}
+        # 8C. Quantitative proof of scale degeneracy & indeterminacy on the cool drag plateau
         for P_ms, T_MeV in [(5.0, 7.0), (5.0, 5.0), (20.0, 5.0), (20.0, 3.0)]:
             Om_p = 2.0 * np.pi / (P_ms * 1e-3)
             tr_d = build_pns_transport(T_MeV, rho_g)
             u_d = tr_d['Gamma_drag'] / (2.0 * Om_p)
             f_d = 2.0 * u_d / (u_d**2 + 1.0)
-            k_half = 10.0**brentq(lambda lk: tr_d['gv_rad'](10.0**lk) - 0.5 * tr_d['Gamma_drag'], -8.0, 4.0)
             k_mic = np.sqrt(tr_d['Gamma_drag'] / tr_d['nu_mic'])
+            k_III = np.sqrt(2.0 * Om_p / tr_d['nu_mic'])
+            k_min = (Om_p / (2.0 * tr_d['eta'] * r_g))**(1.0 / 3.0)
 
-            # (a) Exact coupled fastest-growing interior peak closure
+            # (i) Asymptotic coupled fastest-growing interior plateau mode k_{z,pk}^drag (Eq. 19)
             k_pk_an = (((1.0 - u_d**2) / (1.0 + u_d**2)) * Om_p * tr_d['k1_drag'] / (2.0 * tr_d['eta'] * r_g))**0.25
+            k_half = 10.0**brentq(lambda lk: tr_d['gv_rad'](10.0**lk) - 0.5 * tr_d['Gamma_drag'], -8.0, 4.0)
+
             def pk_eval(lB):
                 B = 10.0**lB
                 wA = B / (r_g * np.sqrt(4.0 * np.pi * rho_g))
                 res = minimize_scalar(
                     lambda lk: -(tr_d['gv'](10.0**lk) * wA**2 / (tr_d['gv'](10.0**lk)**2 + 4.0 * Om_p**2) - tr_d['eta'] * 10.0**(2.0 * lk)),
-                    bounds=(np.log10(k_half * 0.5), np.log10(min(k_mic * 0.8, np.sqrt(2.0 * Om_p / tr_d['nu_mic']) * 0.3))),
+                    bounds=(np.log10(k_half * 0.5), np.log10(min(k_mic * 0.8, k_III * 0.3))),
                     method='bounded', options={'xatol': 1e-7},
                 )
                 kpk = 10.0**res.x
                 gpk = -res.fun
                 return kpk, gpk, gpk - Om_p / (kpk * r_g)
+
             lB_pk = brentq(lambda lb: pk_eval(lb)[2], 12.0, 16.0, xtol=1e-6)
             B_pk = 10.0**lB_pk
             k_pk, g_pk, _ = pk_eval(lB_pk)
@@ -684,56 +736,97 @@ def main():
             assert abs(g6_pk / W_pk - 1.0) < 5e-3
             if T_MeV >= 5.0:
                 assert abs(k_pk_an / k_pk - 1.0) < 5e-3
+            tau_pk = 1.0 / W_pk
+            assert tau_pk > 250.0  # frozen out vs t_cool ~ 10-40 s
 
-            # (b) Largest-scale plateau onset k_{1/2}: solve EXACT 6x6 closure gamma_6x6(B, k_{1/2}) = W_h
-            gv_h = tr_d['gv'](k_half)
-            W_h = Om_p / (k_half * r_g)
-            wA_h_an = np.sqrt(((gv_h**2 + 4.0 * Om_p**2) / gv_h) * (W_h + tr_d['eta'] * k_half**2))
-            B_h_an = r_g * np.sqrt(4.0 * np.pi * rho_g) * wA_h_an
-            lB_h_sol = brentq(
-                lambda lb: max_growth_6x6(k_half, kp_g, 10.0**lb / (r_g * np.sqrt(4.0 * np.pi * rho_g)),
-                                          Om_p, 1e3, 1e3, tr_d, p=1.0, with_visc=True) - W_h,
-                np.log10(B_h_an) - 0.5, np.log10(B_h_an) + 0.3, xtol=1e-6,
+            # Minimum-field plateau closure B_min (analytic; matches 6x6 since gv ~ Gamma_drag)
+            gv_min = tr_d['gv'](k_min)
+            W_min = Om_p / (k_min * r_g)
+            B_min = r_g * np.sqrt(4.0 * np.pi * rho_g) * np.sqrt(((gv_min**2 + 4.0 * Om_p**2) / gv_min) * (W_min + tr_d['eta'] * k_min**2))
+
+            # (ii) Threshold-convention sensitivity (eps = 0.1, 0.5, 0.9 of Gamma_drag)
+            k_eps, B_eps, Br_eps, wA_eps, W_eps = {}, {}, {}, {}, {}
+            for eps in (0.1, 0.5, 0.9):
+                ke = 10.0**brentq(lambda lk: tr_d['gv_rad'](10.0**lk) - eps * tr_d['Gamma_drag'], -8.0, 4.0)
+                Be, Bre, wAe, We = solve_6x6_closure_at_k(ke, kp_g, rho_g, r_g, Om_p, 1e3, 1e3, 1.0, tr_d)
+                k_eps[eps], B_eps[eps], Br_eps[eps], wA_eps[eps], W_eps[eps] = ke, Be, Bre, wAe, We
+            assert abs((k_eps[0.9] / k_eps[0.1]) / ratio_k09_k01 - 1.0) < 1e-6
+
+            # (iii) Faster-growing competing modes in full 6x6 spectrum at the k_1/2 formal closure field
+            lks_scan = np.linspace(np.log10(kp_g), max(4.0, np.log10(k_III * 2.5)), 400)
+            gs_scan = np.array([max_growth_6x6(10.0**lk, kp_g, wA_eps[0.5], Om_p, 1e3, 1e3, tr_d, p=1.0, with_visc=True) for lk in lks_scan])
+            imax_all = int(np.argmax(gs_scan))
+            res_all = minimize_scalar(
+                lambda lk: -max_growth_6x6(10.0**lk, kp_g, wA_eps[0.5], Om_p, 1e3, 1e3, tr_d, p=1.0, with_visc=True),
+                bounds=(lks_scan[max(0, imax_all - 2)], lks_scan[min(len(lks_scan) - 1, imax_all + 2)]),
+                method='bounded', options={'xatol': 1e-6},
             )
-            B_h = 10.0**lB_h_sol
-            wA_h = B_h / (r_g * np.sqrt(4.0 * np.pi * rho_g))
-            g6_h = max_growth_6x6(k_half, kp_g, wA_h, Om_p, 1e3, 1e3, tr_d, p=1.0, with_visc=True)
-            assert abs(g6_h / W_h - 1.0) < 1e-4
+            g_max_all = -res_all.fun
+            k_max_all = 10.0**res_all.x
 
-            # High-B crossover where drag plateau overtakes Peak I buoyancy ceiling
+            # Pure radiative neutrino-drag plateau max (gv = gv_rad only, excluding microscopic Peak III wing)
+            def g6_rad_only(lk):
+                kz_v = 10.0**lk
+                kt = np.hypot(kz_v, kp_g)
+                eigs = ti_matrix_eigs(kz_v, kp_g, wA_eps[0.5], Om_p, 1e3, 1e3,
+                                      tr_d['gv_rad'](kt), tr_d['gT'](kt), tr_d['gY'](kt), tr_d['eta'] * kt**2, p=1.0)
+                return float(np.max(np.real(eigs)))
+
+            lks_plat = np.linspace(np.log10(k_eps[0.5]), np.log10(max(k_III, k_min * 5.0)), 120)
+            gs_plat = np.array([g6_rad_only(lk) for lk in lks_plat])
+            ip_max = int(np.argmax(gs_plat))
+            res_plat = minimize_scalar(
+                lambda lk: -g6_rad_only(lk),
+                bounds=(lks_plat[max(0, ip_max - 2)], lks_plat[min(len(lks_plat) - 1, ip_max + 2)]),
+                method='bounded', options={'xatol': 1e-6},
+            )
+            g_max_plat = -res_plat.fun
+
+            # Identify dominant faster branch at B(k_1/2)
+            if k_max_all < k_eps[0.5] * 0.3:
+                dom_tag = "Peak I"
+            elif k_max_all <= k_mic:
+                dom_tag = "Plateau"
+            else:
+                dom_tag = "Peak III"
+
+            fast_all = g_max_all / W_eps[0.5]
+            fast_plat = g_max_plat / W_eps[0.5]
+            Bp_sens = B_eps[0.1] / B_eps[0.9]
+            Br_sens = Br_eps[0.1] / Br_eps[0.9]
+            tau_h = 1.0 / W_eps[0.5]
+            Ne_10, Ne_40 = 10.0 / tau_h, 40.0 / tau_h
+            # Wavenumber required for N_e >= 10 e-folds in t_cool = 40 s at closure: k_cool = q*Om*40/(10*r)
+            k_cool_40 = Om_p * 40.0 / (10.0 * r_g)
+
+            assert fast_all > 1.59 and 1.59 < fast_plat < 2.01
+            assert Br_sens > 440.0
+            assert B_eps[0.5] / B_min > 9.0 and B_eps[0.5] / B_pk > 5.9
+            if rho_g == 1e14:
+                assert Ne_40 < 4.3 and k_cool_40 < k_eps[0.5]
+
+            # High-B linear crossover field where drag plateau overtakes Peak I buoyancy ceiling
             g_ceil_1 = 0.25 * np.sqrt((1e6 * tr_d['chi_T'] + 1e6 * tr_d['chi_Y']) / Om_p) * kp_g
             B_cross = r_g * np.sqrt(4.0 * np.pi * rho_g) * np.sqrt(4.0 * Om_p * g_ceil_1 / f_d)
 
-            print(f"    Drag plateau (T={T_MeV:3.1f}MeV, P={P_ms:4.1f}ms, q=1, f_drag={100*f_d:4.1f}%):")
-            print(f"      Fastest mode: l_r={1/k_pk:5.2f}cm (an:{1/k_pk_an:5.2f}cm), B_phi={B_pk:.2e} G (wA/Om={wA_pk/Om_p:.4f}), "
-                  f"B_r={B_pk/(k_pk*r_g):.2e} G (Br/Bp={1/(k_pk*r_g):.2e}), tau={1/W_pk:6.1f}s, g6x6/W={g6_pk/W_pk:.4f}")
-            print(f"      Onset k_1/2 : l_r={1/k_half/1e2:5.2f} m, B_phi={B_h:.2e} G (wA/Om={wA_h/Om_p:.3f}), "
-                  f"B_r={B_h/(k_half*r_g):.2e} G (Br/Bp={1/(k_half*r_g):.2e}), tau={1/W_h:5.2f}s, g6x6/W={g6_h/W_h:.4f} | B_cross={B_cross:.2e} G")
+            print(f"    Drag plateau (T={T_MeV:3.1f}MeV, P={P_ms:4.1f}ms, q=1, f_drag={100*f_d:4.1f}%): [SATURATED FIELD UNDETERMINED]")
+            print(f"      Interior peak k_pk: l_r={1/k_pk:5.2f}cm (an:{1/k_pk_an:5.2f}cm), tau_pk={tau_pk:6.1f}s "
+                  f"(N_e[40s]={40/tau_pk:.3f}), g6x6/W={g6_pk/W_pk:.4f} | B(k_1/2)/B(k_pk)={B_eps[0.5]/B_pk:4.1f}x, B(k_1/2)/B(k_min)={B_eps[0.5]/B_min:4.1f}x")
+            print(f"      Onset k_1/2 check : l_r={1/k_eps[0.5]/1e2:5.2f}m, tau={tau_h:5.2f}s (N_e[10-40s]={Ne_10:.2f}-{Ne_40:.2f}, k_cool40/k_1/2={k_cool_40/k_eps[0.5]:.2f}) | "
+                  f"faster 6x6 modes: {fast_all:5.2f}x ({dom_tag}), {fast_plat:.2f}x (pure drag plateau)")
+            print(f"      0.1 vs 0.9 spread : B_phi ratio={Bp_sens:5.2f}x, B_r ratio={Br_sens:6.1f}x | linear B_cross(I->drag)={B_cross:.2e} G")
 
-        # Also check drag plateau at reduced shear q = 0.1 (T=5 MeV, P=20 ms) for direct comparison with Peak I
+        # Also check q = 0.1 interior fastest-mode freeze-out at T=5 MeV, P=20 ms
         Om20_g = 2.0 * np.pi / 20e-3
         tr5_g = build_pns_transport(5.0, rho_g)
         u5_g = tr5_g['Gamma_drag'] / (2.0 * Om20_g)
-        k_half5 = 10.0**brentq(lambda lk: tr5_g['gv_rad'](10.0**lk) - 0.5 * tr5_g['Gamma_drag'], -8.0, 4.0)
-        W_h_q01 = 0.1 * Om20_g / (k_half5 * r_g)
-        gv_h5 = tr5_g['gv'](k_half5)
-        wA_h5_an = np.sqrt(((gv_h5**2 + 4.0 * Om20_g**2) / gv_h5) * (W_h_q01 + tr5_g['eta'] * k_half5**2))
-        B_h5_an = r_g * np.sqrt(4.0 * np.pi * rho_g) * wA_h5_an
-        lB_h5 = brentq(
-            lambda lb: max_growth_6x6(k_half5, kp_g, 10.0**lb / (r_g * np.sqrt(4.0 * np.pi * rho_g)),
-                                      Om20_g, 1e3, 1e3, tr5_g, p=1.0, with_visc=True) - W_h_q01,
-            np.log10(B_h5_an) - 0.5, np.log10(B_h5_an) + 0.3, xtol=1e-6,
-        )
-        B_h5 = 10.0**lB_h5
         k_pk_q01 = (((1.0 - u5_g**2) / (1.0 + u5_g**2)) * 0.1 * Om20_g * tr5_g['k1_drag'] / (2.0 * tr5_g['eta'] * r_g))**0.25
         tau_pk_q01 = (k_pk_q01 * r_g) / (0.1 * Om20_g)
-        print(f"    Drag plateau (T=5.0MeV, P=20.0ms, q=0.1): Onset k_1/2 l_r={1/k_half5/1e2:4.2f}m, "
-              f"B_phi={B_h5:.2e} G, B_r={B_h5/(k_half5*r_g):.2e} G, tau={1/W_h_q01:.1f}s | "
-              f"Fastest mode l_r={1/k_pk_q01:.2f}cm, tau={tau_pk_q01:.0f}s")
+        print(f"    Drag plateau interior peak at q=0.1 (T=5.0MeV, P=20.0ms): l_r={1/k_pk_q01:.2f}cm, tau_pk={tau_pk_q01:.0f}s (frozen out)")
+        assert tau_pk_q01 > 4000.0
 
-    # --- CHECK 9: Exact 6x6 Peak I Closure Map (Only Quoting Fields Where Balance Holds!) ---
-    print("\n[CHECK 9] Exact 6x6 Peak I Magnetostrophic Closure Map (T = 5 MeV)")
-    # First confirm NO solution exists at P = 5 ms and P = 20 ms for q = 1, N_T = N_Y = 1e3 s^-1
+    # --- CHECK 9: Full 6x6 Peak I Closure Map + Global Spectral Dominance Check ---
+    print("\n[CHECK 9] Full 6x6 Peak I Magnetostrophic Closure Map (T = 5 MeV)")
     print("  1) Confirmation of NO Peak I closure at P = 5, 20 ms (q=1, N_T=N_Y=1e3 s^-1, T=5 MeV):")
     for label, rho_g, r_g in [("Inner (1e14, 10km)", 1e14, 1.0e6), ("Outer (1e13, 12km)", 1e13, 1.2e6)]:
         tr5 = build_pns_transport(5.0, rho_g)
@@ -741,11 +834,10 @@ def main():
         for P_ms in [5.0, 20.0]:
             out = solve_peak1_6x6_closure(rho_g, r_g, 5.0, 1e3, 1e3, 1.0, P_ms, tr=tr5, k_half=k_h)
             assert out['D_asym'] < 1.0 and out['best'][4] < 0.2 and len(out['roots']) == 0
-            print(f"    {label} P={P_ms:4.1f}ms: g_ceil={out['g_ceil_thick']:5.2f} s^-1 vs W_I={out['W_I']:6.2f} s^-1 "
-                  f"(D_buoy={out['D_asym']:.3f}; exact 6x6 max g_pk/W_pk={out['best'][4]:.3f} < 1; B_ad={out['B_ad']:.2e} G -> NO SOLUTION)")
+            print(f"    {label} P={P_ms:4.1f}ms: l_r,I={1/(out['kz_I']*1e5):.2f} km, g_ceil={out['g_ceil_thick']:5.2f} s^-1 vs W_I={out['W_I']:6.2f} s^-1 "
+                  f"(D_buoy={out['D_asym']:.3f}; full 6x6 max g_pk/W_pk={out['best'][4]:.3f} < 1; B_ad={out['B_ad']:.2e} G -> NO SOLUTION)")
 
-    # Second, find exact P_min^I saddle-node boundary and exact stable closure roots across (N, q)
-    print("  2) Exact Peak I saddle-node thresholds P_min^I and verified 6x6 closure solutions (T=5 MeV):")
+    print("  2) Peak I saddle-node thresholds P_min^I, verified 6x6 roots, & global spectral dominance (T=5 MeV):")
     tr_cache = {1e14: build_pns_transport(5.0, 1e14), 1e13: build_pns_transport(5.0, 1e13)}
     kh_cache = {rho_g: 10.0**brentq(lambda lk: tr_cache[rho_g]['gv_rad'](10.0**lk) - 0.5 * tr_cache[rho_g]['Gamma_drag'], -8.0, 4.0)
                 for rho_g in [1e14, 1e13]}
@@ -763,9 +855,10 @@ def main():
     ]
     for lbl, rho_g, r_g, NT, NY, q_val, P_evals in peak1_cases:
         tr_c = tr_cache[rho_g]; kh_c = kh_cache[rho_g]
+        kp_g = 1.0 / r_g
         P_min = brentq(
             lambda P: solve_peak1_6x6_closure(rho_g, r_g, 5.0, NT, NY, q_val, P, tr=tr_c, k_half=kh_c)['best'][4] - 1.0,
-            4.0, 150.0, xtol=0.1,
+            4.0, 150.0, xtol=5e-3,
         )
         out_min = solve_peak1_6x6_closure(rho_g, r_g, 5.0, NT, NY, q_val, P_min, tr=tr_c, k_half=kh_c)
         assert 3.0 < out_min['D_asym'] < 4.0
@@ -774,10 +867,26 @@ def main():
             out_e = solve_peak1_6x6_closure(rho_g, r_g, 5.0, NT, NY, q_val, Pe, tr=tr_c, k_half=kh_c)
             assert len(out_e['roots']) >= 1
             rt = out_e['roots'][0]
+            Om_e = 2.0 * np.pi / (Pe * 1e-3)
+            wA_e = rt['B_phi'] / (r_g * np.sqrt(4.0 * np.pi * rho_g))
+            u_de = tr_c['Gamma_drag'] / (2.0 * Om_e)
+            k_III_e = np.sqrt(2.0 * Om_e / tr_c['nu_mic'])
+            # Full-spectrum dominance scan across [kp_g, max(1e4, 2*k_III)]
+            lks_all = np.linspace(np.log10(kp_g), max(4.0, np.log10(k_III_e * 2.0)), 320)
+            gs_all = np.array([max_growth_6x6(10.0**lk, kp_g, wA_e, Om_e, NT, NY, tr_c, p=1.0, with_visc=True) for lk in lks_all])
+            ks_all = 10.0**lks_all
+            mask_in = (ks_all >= 0.2 * rt['kz']) & (ks_all <= 5.0 * rt['kz'])
+            mask_out = ~mask_in
+            assert float(np.max(gs_all[mask_in])) <= rt['gamma'] * 1.002
+            g_comp = float(np.max(gs_all[mask_out]))
+            comp_rat = g_comp / rt['gamma']
+            gmax_str = "GLOBAL MAX" if comp_rat <= 1.0 else f"comp={comp_rat:.2f}x"
+            if lbl.startswith("Outer B22") and q_val <= 0.1:
+                assert comp_rat < 1.0 and rt['tau_s'] < 1.0
             print(f"      P={Pe:5.1f}ms [stable 6x6 root]: B_phi={rt['B_phi']:.2e} G, B_r={rt['B_r']:.2e} G "
-                  f"(Br/Bp={rt['ratio']:.3f}, l_r={rt['l_r_km']:.2f} km, g=W={rt['gamma']:.2f} s^-1, wA/Om={rt['wA_Om']:.3f})")
+                  f"(Br/Bp={rt['ratio']:.3f}, l_r={rt['l_r_km']:.2f} km, g=W={rt['gamma']:.2f} s^-1, tau={rt['tau_s']:.2f}s, "
+                  f"wA/Om={rt['wA_Om']:.3f}, u_d={u_de:.2f}, {gmax_str})")
 
-    # Verify late-cooling closure cutoff by optically-thin nu_x decoupling (Outer, N=1.41e3, q=0.1, P=20ms)
     print("  3) Cooling shutdown of Outer Peak I closure by optically-thin nu_x decoupling (N=1.41e3, q=0.1, P=20ms):")
     for T_c in [5.0, 3.0, 2.0, 1.0]:
         out_c = solve_peak1_6x6_closure(1e13, 1.2e6, T_c, 1e3, 1e3, 0.1, 20.0)

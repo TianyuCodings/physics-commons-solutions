@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
 """
 Independent verification script for Physics Commons Problem PC-98 (PC-000098):
-"Deficit of bright evolved giants near the Galactic Center" (Revised submission)
+"Deficit of bright evolved giants near the Galactic Center" (Revision Round 2)
 
 Uses ONLY Python 3 stdlib, numpy, and scipy; NO network access.
 Independently computes and asserts every analytical identity, limiting case,
-numerical table, sensitivity band, convergence test, and theorem bound
-reported in SOLUTION.md and CHANGES.md.
+numerical table, valid outer-core slope upper bound, inner-2" surface-density
+and Poisson consistency audit, sensitivity band, convergence test, and theorem
+bound reported in SOLUTION.md, CHANGES.md, and README.md.
 """
 
 import math
 import time
 import numpy as np
-from scipy import integrate, special, linalg
+from scipy import integrate, special, linalg, stats
 
 t_start = time.time()
 
@@ -526,9 +527,131 @@ def _build_t1_1d(m_imp, R_imp, mode='thinning', f_strip=0.4, df_fac=8.0,
             sig_pen[iR] = np.pi * R_eff**2 * (1.0 + 2.0 * G * (m_imp + Msun) / (R_eff * v1**2))
         return [sig_pen]
 
+def compute_valid_slope_bounds(R_as_grid, r_g, S_min_arr, gamma_s=1.42, r_max=40.0, n_gl=24, n_mc=500):
+    """
+    Compute rigorous upper bounds on the OLS log-log slope alpha = sum_k w_k ln Sigma(R_k)
+    over all measurable 3D survival profiles satisfying S_min(r) <= S(r) <= 1:
+      1. sl_proj_smin : slope of Sigma[S_min] (NOT a valid upper bound; reported for audit)
+      2. sl_step_217  : explicit counterexample S(r)=S_min(r) for r<=0.217 pc, S(r)=1 outside
+      3. sl_ach       : achievable 3D bang-bang supremum over S_min(r) <= S(r) <= 1
+      4. sl_cert      : CERTIFIED continuous Abel-coupled global 3D upper bound via exact
+                        tangent (w_k > 0) + secant (w_k < 0) linear majorization of ln(Sigma_k)
+      5. sl_pw        : CERTIFIED direct pointwise-Sigma upper bound using Sigma_min(R_k) at
+                        inner fit radii (w_k < 0) and undepleted Sigma_0(R_k) at outer radii (w_k > 0)
+    """
+    R_pc = R_as_grid * arcsec_pc
+    x = np.log(R_as_grid)
+    dx = x - np.mean(x)
+    w = dx / np.sum(dx**2)
+    M_fit = len(R_pc)
+    S_min_fn = lambda r: np.interp(np.log(r), np.log(r_g), S_min_arr, left=S_min_arr[0], right=1.0)
+
+    Sig0 = project_abel(R_pc, lambda r: nuker_shape(r, gamma=gamma_s), r_max_pc=r_max)
+    Sig_min = project_abel(R_pc, lambda r: nuker_shape(r, gamma=gamma_s) * S_min_fn(r), r_max_pc=r_max)
+
+    sl_undep = float(np.sum(w * np.log(Sig0)))
+    sl_proj_smin = float(np.sum(w * np.log(Sig_min)))
+    sl_pw = float(np.sum(w * np.log(np.where(w < 0.0, Sig_min, Sig0))))
+
+    # Knot-split continuous Abel quadrature resolving every integrable 1/sqrt(r^2-R_k^2) singularity
+    # and every piecewise-linear knot of S_min(r) plus r_t = 0.217 pc
+    rg_in = r_g[(r_g > R_pc[0]) & (r_g < r_max)]
+    knots = np.unique(np.concatenate([R_pc, rg_in, np.geomspace(R_pc[-1], r_max, 20)[1:], [0.217, r_max]]))
+    gn, gw = np.polynomial.legendre.leggauss(n_gl)
+    r_nodes_list, dr_weights_list = [], []
+    for i in range(len(knots) - 1):
+        ra, rb = knots[i], knots[i + 1]
+        if rb <= ra * (1.0 + 1e-12):
+            continue
+        sb = np.arccosh(rb / ra)
+        s = 0.5 * sb * (gn + 1.0)
+        ws = 0.5 * sb * gw
+        r_nodes_list.append(ra * np.cosh(s))
+        dr_weights_list.append(ws * ra * np.sinh(s))
+    r_q = np.concatenate(r_nodes_list)
+    dr_q = np.concatenate(dr_weights_list)
+    n0_q = nuker_shape(r_q, gamma=gamma_s)
+    Smin_q = S_min_fn(r_q)
+
+    K_q = np.zeros((M_fit, len(r_q)))
+    for k, Rp in enumerate(R_pc):
+        mask = r_q > Rp
+        K_q[k, mask] = dr_q[mask] * 2.0 * n0_q[mask] * r_q[mask] / np.sqrt(r_q[mask]**2 - Rp**2)
+
+    Sig0_q = K_q @ np.ones_like(r_q)
+    Sigmin_q = K_q @ Smin_q
+    q_err = float(max(np.max(np.abs(Sig0_q - Sig0) / Sig0), np.max(np.abs(Sigmin_q - Sig_min) / Sig_min)))
+    assert q_err < 2e-4, f"Knot-split Abel quadrature mismatch: {q_err}"
+
+    # Reviewer's explicit counterexample: S_min inside 0.217 pc, undepleted outside
+    S_217 = np.where(r_q <= 0.217, Smin_q, 1.0)
+    sl_step_217 = float(np.sum(w * np.log(K_q @ S_217)))
+
+    # Achievable 3D bang-bang supremum over S_min(r) <= S(r) <= 1
+    S_cur = S_217.copy()
+    for _ in range(30):
+        Sig_c = K_q @ S_cur
+        c_grad = (w / Sig_c) @ K_q
+        S_nxt = np.where(c_grad > 0.0, 1.0, Smin_q)
+        if np.allclose(S_nxt, S_cur):
+            break
+        S_cur = S_nxt
+    Sig_bar = K_q @ S_cur
+    sl_ach = float(np.sum(w * np.log(Sig_bar)))
+
+    # Rigorous continuous global upper bound:
+    #   w_k > 0: w_k ln(Sig_k) <= w_k [ln(Sig_bar_k) - 1 + Sig_k / Sig_bar_k]     (tangent of concave ln)
+    #   w_k < 0: w_k ln(Sig_k) <= w_k [ln(Sig_min_k) + sec_k * (Sig_k - Sig_min_k)] (secant of concave ln)
+    C0 = 0.0
+    a_vec = np.zeros(M_fit)
+    for k in range(M_fit):
+        if w[k] > 0.0:
+            C0 += w[k] * (math.log(Sig_bar[k]) - 1.0)
+            a_vec[k] = w[k] / Sig_bar[k]
+        elif w[k] < 0.0:
+            lo_k, hi_k = Sigmin_q[k], Sig0_q[k]
+            sec_k = math.log(hi_k / lo_k) / (hi_k - lo_k) if hi_k > lo_k else 1.0 / hi_k
+            C0 += w[k] * (math.log(lo_k) - sec_k * lo_k)
+            a_vec[k] = w[k] * sec_k
+    c_dr = a_vec @ K_q
+    S_cert = np.where(c_dr > 0.0, 1.0, Smin_q)
+    sl_cert = float(C0 + np.dot(c_dr, S_cert))
+
+    # Empirical Monte Carlo + structured adversarial check over step, spike, and non-monotone 3D profiles in [S_min, 1]
+    if n_mc > 0:
+        rng = np.random.default_rng(12345)
+        max_mc = sl_ach
+        # Structured adversarial profiles: up/down steps at every R_k, sharp outer-R_k spikes, alternating bands
+        for k, Rp in enumerate(R_pc):
+            for S_adv in (np.where(r_q <= Rp, Smin_q, 1.0), np.where(r_q <= Rp, 1.0, Smin_q)):
+                max_mc = max(max_mc, float(np.sum(w * np.log(K_q @ S_adv))))
+        for eps in (1e-3, 1e-2, 5e-2):
+            spike_mask = np.zeros_like(r_q, dtype=bool)
+            for k, Rp in enumerate(R_pc):
+                if w[k] > 0.0:
+                    spike_mask |= (r_q > Rp) & (r_q < Rp * (1.0 + eps))
+            S_spk = np.where(spike_mask, 1.0, Smin_q)
+            max_mc = max(max_mc, float(np.sum(w * np.log(K_q @ S_spk))))
+        k_bins = np.searchsorted(R_pc, r_q)
+        S_alt = np.where((k_bins >= M_fit // 2) & (k_bins % 2 == 0), 1.0, Smin_q)
+        max_mc = max(max_mc, float(np.sum(w * np.log(K_q @ S_alt))))
+        for _ in range(n_mc):
+            rt = 10.0**rng.uniform(math.log10(R_pc[0]), math.log10(1.0))
+            S_r = np.where(r_q <= rt, Smin_q, 1.0)
+            max_mc = max(max_mc, float(np.sum(w * np.log(K_q @ S_r))))
+            u = rng.random(len(r_q))
+            S_u = Smin_q + u * (1.0 - Smin_q)
+            max_mc = max(max_mc, float(np.sum(w * np.log(K_q @ S_u))))
+        assert max_mc <= sl_cert + 1e-10, f"Adversarial/MC profile exceeded certified 3D bound: {max_mc} > {sl_cert}"
+
+    assert sl_proj_smin < sl_step_217 <= sl_ach + 1e-9 <= sl_cert + 1e-9 <= sl_pw + 1e-9
+    return dict(sl_undep=sl_undep, sl_proj_smin=sl_proj_smin, sl_step_217=sl_step_217,
+                sl_ach=sl_ach, sl_cert=sl_cert, sl_pw=sl_pw, q_err=q_err)
+
 def evaluate_theorem1_bound(N_bh_01=3000.0, mode='thinning', f_strip=0.4, df_fac=8.0,
                             include_acc=False, e_scale_fac=1.0, bhl_kick=False, roche_tide=False,
-                            kappa_rho=1.5*np.pi, b_mult_bh=1.0, n_a=55, n_j=28, n_orb=28, run_fp=False):
+                            kappa_rho=1.5*np.pi, b_mult_bh=1.0, n_a=55, n_j=28, n_orb=28, run_fp=False,
+                            compute_slopes=True):
     gamma_s, gamma_b, m_ms_bar = 1.42, 1.75, 0.5
     R_ms = (m_ms_bar**0.8) * Rsun
     sm_list = _build_t1_1d(m_ms_bar * Msun, R_ms, mode, f_strip, df_fac, False, e_scale_fac, bhl_kick, roche_tide, kappa_rho, 1.0)
@@ -653,9 +776,8 @@ def evaluate_theorem1_bound(N_bh_01=3000.0, mode='thinning', f_strip=0.4, df_fac
 
     R_05_74 = np.geomspace(0.5, 7.4, 16)
     R_20_74 = np.geomspace(2.0, 7.4, 12)
-    n_rc = lambda r_pc: nuker_shape(r_pc, gamma=gamma_s) * np.interp(np.log(r_pc), np.log(r_g), S_rc, left=S_rc[0], right=1.0)
-    sl_05 = float(np.polyfit(np.log(R_05_74), np.log(project_abel(R_05_74 * arcsec_pc, n_rc)), 1)[0])
-    sl_20 = float(np.polyfit(np.log(R_20_74), np.log(project_abel(R_20_74 * arcsec_pc, n_rc)), 1)[0])
+    b05 = compute_valid_slope_bounds(R_05_74, r_g, S_rc, gamma_s=gamma_s) if compute_slopes else None
+    b20 = compute_valid_slope_bounds(R_20_74, r_g, S_rc, gamma_s=gamma_s) if compute_slopes else None
 
     ij05 = np.argmin(np.abs(j_arr - 0.5))
     ij03 = np.argmin(np.abs(j_arr - 0.3))
@@ -705,7 +827,7 @@ def evaluate_theorem1_bound(N_bh_01=3000.0, mode='thinning', f_strip=0.4, df_fac
                 vals.append(float(np.sum(P * djf)))
             fp_res[a_pc] = (vals[0], vals[1], vals[2], T_NRR / Gyr)
 
-    return dict(s3d=s3d, p15=(p_c15, p_515, p_315), sl05=sl_05, sl20=sl_20, S_rc=S_rc, r_g=r_g, fp=fp_res)
+    return dict(s3d=s3d, p15=(p_c15, p_515, p_315), b05=b05, b20=b20, S_rc=S_rc, r_g=r_g, fp=fp_res)
 
 t1_cases = [
     ("1. Thinning+Markov: 3000 BH, f=0.4, e_min=GM/R, recoil+tide", dict(N_bh_01=3000.0, mode='thinning', f_strip=0.4, e_scale_fac=1.0)),
@@ -720,21 +842,32 @@ t1_cases = [
 ]
 
 t1_out = {}
-for lbl, kw in t1_cases:
+for idx_c, (lbl, kw) in enumerate(t1_cases, 1):
     r1 = evaluate_theorem1_bound(**kw)
     t1_out[lbl] = r1
     s = r1['s3d']
     p15 = r1['p15']
+    b20, b05 = r1['b20'], r1['b05']
+    if idx_c == 1:
+        print(f"  Undepleted Nuker slopes: alpha_0(0.5-7.4\") = {b05['sl_undep']:+.3f} | alpha_0(2-7.4\") = {b20['sl_undep']:+.3f}")
     print(f"  {lbl}")
-    print(f"    3D S_RC >= [0.15/0.20/0.25/0.30 pc]: {s[0]:.3f} / {s[1]:.3f} / {s[2]:.3f} / {s[3]:.3f} | a=0.15pc P(j=1/0.5/0.3)>={p15[0]:.3f}/{p15[1]:.3f}/{p15[2]:.3f} | alpha(0.5-7.4\"/2-7.4\")={r1['sl05']:+.3f}/{r1['sl20']:+.3f}")
+    print(f"    3D S_RC >= [0.15/0.20/0.25/0.30 pc]: {s[0]:.3f} / {s[1]:.3f} / {s[2]:.3f} / {s[3]:.3f} | a=0.15pc P(j=1/0.5/0.3)>={p15[0]:.3f}/{p15[1]:.3f}/{p15[2]:.3f}")
+    print(f"    alpha(2-7.4\"): Proj(Smin)={b20['sl_proj_smin']:+.3f} [NOT bound] | Step(0.217pc)={b20['sl_step_217']:+.3f} | 3D-ach={b20['sl_ach']:+.3f} | VALID 3D-CERT<={b20['sl_cert']:+.3f} | VALID PW<={b20['sl_pw']:+.3f}")
+    print(f"    alpha(0.5-7.4\"): Proj(Smin)={b05['sl_proj_smin']:+.3f} [NOT bound] | VALID 3D-CERT<={b05['sl_cert']:+.3f} | VALID PW<={b05['sl_pw']:+.3f}")
     if r1['fp']:
         for ap, (fz, f1, f2, tn) in r1['fp'].items():
             print(f"      FP check a={ap:.2f}pc (T_NRR={tn:.2f} Gyr): Frozen={fz:.3f} | FP(1x)={f1:.3f} | FP(2x)={f2:.3f}")
             if ap >= 0.20:
                 assert f2 > 0.71
-    # Assert key revised Theorem 1 bounds: even extreme stress tests preserve S_RC >= 0.75 at 5", >= 0.81 at 6.25", >= 0.85 at 7.5"
-    # (and >= 0.71 at 5", >= 0.83 at 7.5" in the energy-independent BH-Roche ceiling) and alpha(2"-7.4") <= -0.28!
-    assert s[1] > 0.71 and s[2] > 0.78 and s[3] > 0.83 and r1['sl20'] < -0.28
+    # Assert 3D survival bounds AND rigorous valid upper bounds on alpha(2"-7.4")
+    # Across all 9 cases: valid pointwise bound <= -0.178, valid Abel-coupled 3D bound <= -0.238 (still far from flat core alpha=0!)
+    assert s[1] > 0.71 and s[2] > 0.78 and s[3] > 0.83
+    assert b20['sl_pw'] < -0.175 and b20['sl_cert'] < -0.235
+    assert b05['sl_pw'] < -0.095 and b05['sl_cert'] < -0.135
+
+# Explicitly assert the reviewer's counterexamples to projecting S_min at every radius (Request 3)
+assert abs(t1_out[t1_cases[1][0]]['b20']['sl_step_217'] - (-0.3473)) < 0.002
+assert abs(t1_out[t1_cases[8][0]]['b20']['sl_step_217'] - (-0.2491)) < 0.002
 
 # =============================================================================
 # SECTION 3: FULL PHASE-SPACE VELOCITY & ECCENTRIC-ORBIT PHYSICAL COLLISIONS
@@ -1081,7 +1214,7 @@ def summarize_projected_model(res, label, print_aniso=False):
         Sig = norm * project_abel(R_proj_pc, nb)
         slope = float(np.polyfit(np.log(R_proj_as[m_s20]), np.log(Sig[m_s20]), 1)[0])
         out['bins'][blbl] = (slope, Sig)
-        print(f"  {blbl:10s}: alpha(0.3-4.3\")={slope:+6.3f} | Sig(0.3\")={Sig[0]:5.2f}, Sig(0.5\")={Sig[1]:5.2f}, Sig(1\")={Sig[2]:5.2f}, Sig(3\")={Sig[5]:5.2f}, Sig(10\")={Sig[9]:4.2f}")
+        print(f"  {blbl:10s}: alpha(0.3-4.3\")={slope:+6.3f} | Sig(0.3\")={Sig[0]:5.2f}, Sig(0.5\")={Sig[1]:5.2f}, Sig(0.9\")={Sig[2]:5.2f}, Sig(3\")={Sig[5]:5.2f}, Sig(10\")={Sig[9]:4.2f}")
 
     if print_aniso:
         r_3d_as = np.array([0.25, 0.5, 1.0, 2.0, 4.0])
@@ -1140,7 +1273,7 @@ s2_acc = summarize_projected_model(m2_acc, "Model 2c (Sensitivity): Fiducial + B
 m2_f1 = solve_cluster_model(gamma_s=1.42, N_bh_01=3000.0, f_strip=1.0, df_factor=6.0, mode='physical')
 s2_f1 = summarize_projected_model(m2_f1, "Model 2d (Sensitivity): Full unbinding f_strip=1.0")
 
-# Request 2: Explicit gamma_s sensitivity sweep (1.50, 1.75) vs Schodel+2020 Table 3!
+# Request 2: Explicit gamma_s sensitivity sweep (1.50, 1.75) vs Schodel+2020 Table 4!
 m2_g15 = solve_cluster_model(gamma_s=1.50, N_bh_01=3000.0, f_strip=0.4, df_factor=6.0, mode='physical')
 s2_g15 = summarize_projected_model(m2_g15, "Model 2e (gamma_s=1.50): Physical (3000 BHs, f=0.4, DF=6)")
 
@@ -1153,8 +1286,8 @@ s3_geo142 = summarize_projected_model(m3_geo142, "Model 3: Kim & Goodman (2026) 
 m4_geo175 = solve_cluster_model(gamma_s=1.75, m_ms_bar=1.0, N_bh_01=0.0, mode='geometric')
 s4_geo175 = summarize_projected_model(m4_geo175, "Model 4: Kim & Goodman (2026) geometric b=R* (gam=1.75, 1 Msun)")
 
-# Explicit Request 2 quantitative contrast check against Schodel et al. (2020) Table 3:
-print("\nRequest 2 Diagnostic — K_s-Band Slope Contrast vs Schodel et al. (2020) Table 3:")
+# Explicit Request 2 quantitative contrast check against Schodel et al. (2020) Table 4:
+print("\nRequest 2 Diagnostic — K_s-Band Slope Contrast vs Schodel et al. (2020) Table 4:")
 print("  Observed Schodel+2020: K=14.5: +0.13+/-0.32 | 15.5: -0.26+/-0.15 | 16.5: -0.49+/-0.14 | 17.5: -0.59+/-0.14 | 18.5: -0.27+/-0.11")
 for lbl, sr in [("Model 2 (gam=1.42)", s2_fid), ("Model 2e (gam=1.50)", s2_g15), ("Model 2f (gam=1.75)", s2_g175), ("Model 3 (geo 1.42)", s3_geo142)]:
     a14, a15, a16, a17 = sr['bins']['14-15'][0], sr['bins']['15-16(RC)'][0], sr['bins']['16-17'][0], sr['bins']['17-18'][0]
@@ -1167,19 +1300,79 @@ for lbl, sr in [("Model 2 (gam=1.42)", s2_fid), ("Model 2e (gam=1.50)", s2_g15),
 
 assert s2_3s['s16'] > 0.88 and s2_3s['s20'] > 0.92 and s2_3s['s30'] > 0.95
 
-# 3C. Finite-N Poisson Scarcity & Median Innermost Radius
+# 3C. Request 2 Audit: Inner-2" Surface Density vs Schodel+2020 (~1 arcsec^-2), Projection Floor & Poisson Consistency
 print("\n" + "=" * 88)
-print("SECTION 3C: FINITE-N POISSON COUNTS & MEDIAN INNERMOST RADIUS (Model 2 Fiducial vs No-Collision)")
+print("SECTION 3C: INNER-2\" K_s<15 SURFACE DENSITY, PROJECTION FLOOR & POISSON CONSISTENCY AUDIT")
 print("=" * 88)
+
+def eval_sigma_bin(m_res, s_res, k1, k2, R_as_arr):
+    tr, tc, ta, tt = bin_times(k1, k2)
+    m_rgb = (Ks_fine >= k1) & (Ks_fine < k2)
+    r_g = m_res['r_g']
+    gam = m_res['gamma_s']
+    S_b = np.zeros(len(r_g))
+    for ir in range(len(r_g)):
+        s_rgb = np.sum(dt_RGB[m_rgb] * np.interp(np.log(R_fine[m_rgb]), np.log(R_nodes), m_res['S_RGB'][:, ir])) if np.any(m_rgb) else 0.0
+        S_b[ir] = (s_rgb + tc * m_res['S_RC'][ir] + ta * m_res['S_AGB'][ir]) / tt
+    nb = lambda r_pc: (tt / s_res['t125']) * nuker_shape(r_pc, gamma=gam) * np.interp(np.log(r_pc), np.log(r_g), S_b, left=S_b[0], right=1.0)
+    return s_res['norm'] * project_abel(R_as_arr * arcsec_pc, nb)
+
+R_inner_chk = np.array([0.3, 0.5, 0.9, 1.0, 1.5, 2.0, 3.0, 4.3])
+print("Projected Sigma(K_s < 15) [arcsec^-2] vs Schodel et al. (2020) ~1 arcsec^-2:")
+sig_k15_map = {}
+for name, m_r, s_r in [
+    ("Model 0 (Undepleted)", m0, s0),
+    ("Model 1 (RQ26 + RC/AGB)", m1, s1),
+    ("Model 2 (Fid 3000 BH)", m2_fid, s2_fid),
+    ("Model 2a (1sig 1153 BH)", m2_1s, s2_1s),
+    ("Model 2b (3sig 7108 BH)", m2_3s, s2_3s),
+    ("Model 3 (KG26 geo 1.42)", m3_geo142, s3_geo142),
+]:
+    sg = eval_sigma_bin(m_r, s_r, 10.0, 15.0, R_inner_chk)
+    sig_k15_map[name] = sg
+    print(f"  {name:24s}: " + " | ".join(f"{r:3.1f}\":{v:4.2f}" for r, v in zip(R_inner_chk, sg)))
+
+dep_frac_m2 = 1.0 - sig_k15_map["Model 2 (Fid 3000 BH)"] / sig_k15_map["Model 0 (Undepleted)"]
+print("  Model 2 fractional reduction below undepleted (K_s < 15): " +
+      " | ".join(f"{r:3.1f}\":{100*d:4.1f}%" for r, d in zip(R_inner_chk, dep_frac_m2)))
+# Assert Request 2 findings: Model 2 still gives 2.4-2.9 arcsec^-2 at 0.3-1.0" (only ~14-16% below undepleted at 0.9-1.0"),
+# overpredicting Schodel+2020's ~1 arcsec^-2 by 2.4-2.9x!
+assert 2.85 < sig_k15_map["Model 2 (Fid 3000 BH)"][0] < 2.95
+assert 2.40 < sig_k15_map["Model 2 (Fid 3000 BH)"][3] < 2.50
+assert 0.13 < dep_frac_m2[3] < 0.17 and 0.15 < dep_frac_m2[2] < 0.17
+
+pure_rgb_m1 = sig_k15_map["Model 1 (RQ26 + RC/AGB)"][[0, 1, 3]] * (ratio_no_rc / ratio_with_rc)
+print(f"  Model 1 pure-RGB (without RC+AGB, 1.82x bias) Sigma(K<15) at 0.3\"/0.5\"/1.0\": {pure_rgb_m1[0]:.2f} / {pure_rgb_m1[1]:.2f} / {pure_rgb_m1[2]:.2f} arcsec^-2")
+
+# Line-of-sight projection floor for K_s < 15 (100% 3D cavity inside r < r_cut, S=1 outside)
+print("\nLine-of-sight projection floor for K_s < 15 (100% 3D destruction inside r < r_cut, S=1 outside):")
+tt15_val = klf_res["K<15"][3]
+for r_cut_as in [0.5, 1.0, 2.0, 3.0, 5.0, 7.4]:
+    r_cut_pc = r_cut_as * arcsec_pc
+    n_evac = lambda r_pc, rc=r_cut_pc: (tt15_val / s0['t125']) * nuker_shape(r_pc, gamma=1.42) * np.where(r_pc < rc, 0.0, 1.0)
+    sg_ev = s0['norm'] * project_abel(np.array([0.3, 0.5, 1.0, 2.0]) * arcsec_pc, n_evac)
+    print(f"  100% 3D cavity r < {r_cut_as:3.1f}\" ({r_cut_pc:.3f} pc): Sig(0.3\"/0.5\"/1.0\"/2.0\") = {sg_ev[0]:.2f} / {sg_ev[1]:.2f} / {sg_ev[2]:.2f} / {sg_ev[3]:.2f} arcsec^-2")
+    if r_cut_as == 2.0:
+        assert sg_ev[0] > 1.50 and sg_ev[2] > 1.50
+    if r_cut_as == 5.0:
+        assert 0.90 < sg_ev[2] < 1.05
+
+def poisson_two_sided_p(k_obs, lam):
+    p_obs = stats.poisson.pmf(k_obs, lam)
+    ks = np.arange(0, int(lam + 10.0 * math.sqrt(max(lam, 1.0)) + 30))
+    ps = stats.poisson.pmf(ks, lam)
+    return float(np.sum(ps[ps <= p_obs * (1.0 + 1e-12)]))
+
+print("\nCentral 1 arcsec^2 counts, exact Poisson consistency tests (vs no depletion) & median innermost radius:")
 R_p_fine = np.geomspace(0.05, 25.0, 140)
 R_p_fine_pc = R_p_fine * arcsec_pc
-for k1, k2, lbl in [
-    (10.0, 16.0, "K<16 (H19: 11)"),
-    (10.0, 15.5, "K<15.5 (H19: 4)"),
-    (10.0, 15.0, "K<15.0 (H19: 3)"),
-    (10.0, 13.4, "K<13.4 (R>30R, H19: 0)"),
-    (10.5, 12.0, "10.5<K<12 (D09: ~2\")"),
-    (8.0, 10.5,  "K<10.5 (D09: ~5\")"),
+for k1, k2, obs_cnt, lbl in [
+    (10.0, 16.0, 11,   "K<16 (H19: 11)"),
+    (10.0, 15.5, 4,    "K<15.5 (H19: 4)"),
+    (10.0, 15.0, 3,    "K<15.0 (H19: 3)"),
+    (10.0, 13.4, 0,    "K<13.4 (R>30R, H19: 0)"),
+    (10.5, 12.0, None, "10.5<K<12 (D09: ~2\")"),
+    (8.0, 10.5,  None, "K<10.5 (D09: ~5\")"),
 ]:
     tr, tc, ta, tt = bin_times(k1, k2)
     m_rgb = (Ks_fine >= k1) & (Ks_fine < k2)
@@ -1199,7 +1392,19 @@ for k1, k2, lbl in [
     rmed_c = float(np.interp(np.log(2.0), N_c, R_p_fine))
     rmed_0 = float(np.interp(np.log(2.0), N_0, R_p_fine))
     p0_c = np.exp(-n1c)
-    print(f"  {lbl:24s}: N(1 as^2)={n1c:5.2f} (noCol:{n10:5.2f}, P(0)={100*p0_c:4.1f}%) | R_med={rmed_c:5.2f}\" (noCol:{rmed_0:5.2f}\")")
+    p0_0 = np.exp(-n10)
+    if obs_cnt is not None:
+        p1_0 = float(stats.poisson.cdf(obs_cnt, n10))
+        p2_0 = poisson_two_sided_p(obs_cnt, n10)
+        p1_c = float(stats.poisson.cdf(obs_cnt, n1c))
+        p2_c = poisson_two_sided_p(obs_cnt, n1c)
+        print(f"  {lbl:24s}: Model2={n1c:5.2f} (P<=obs={p1_c:.3f}, 2s-p={p2_c:.3f}, P(0)={100*p0_c:4.1f}%) | NoCol={n10:5.2f} (P<=obs={p1_0:.3f}, 2s-p={p2_0:.3f}, P(0)={100*p0_0:4.1f}%) | R_med={rmed_c:4.2f}\" (noCol:{rmed_0:4.2f}\")")
+        if lbl.startswith("K<15.0"):
+            assert p1_0 > 0.30 and p2_0 > 0.60  # 3 observed vs 4.59 expected is fully consistent with no depletion!
+        if lbl.startswith("K<13.4"):
+            assert p0_0 > 0.25  # 0 observed vs 1.27 expected is also consistent with no depletion!
+    else:
+        print(f"  {lbl:24s}: Model2={n1c:5.2f} (noCol:{n10:5.2f}, P(0)={100*p0_c:4.1f}%) | R_med={rmed_c:5.2f}\" (noCol:{rmed_0:5.2f}\")")
 
 # =============================================================================
 # SECTION 4: TIME-DEPENDENT 1D FOKKER-PLANCK + PHYSICAL COLLISIONAL SINK PDE
@@ -1382,9 +1587,18 @@ print(f"Model 2 max abs diff (fine vs fiducial grid): S_RC = {diff_S_RC:.4e}, S_
 assert diff_S_RC < 0.01 and diff_S_20 < 0.01
 
 t1_fid_ref = t1_out["2. Thinning+Markov: 7108 BH (3s), f=0.4, e_min=GM/R, recoil+tide"]
-t1_fine_ref = evaluate_theorem1_bound(N_bh_01=N_bh_3sig, mode='thinning', f_strip=0.4, e_scale_fac=1.0, n_a=75, n_j=38, n_orb=36)
+t1_fine_ref = evaluate_theorem1_bound(N_bh_01=N_bh_3sig, mode='thinning', f_strip=0.4, e_scale_fac=1.0, n_a=75, n_j=38, n_orb=36, compute_slopes=False)
 diff_t1 = float(np.max(np.abs(t1_fine_ref['S_rc'] - t1_fid_ref['S_rc'])))
 print(f"Revised Theorem 1 max abs diff (fine vs fiducial grid): S_RC_lower = {diff_t1:.4e}")
 assert diff_t1 < 0.01
+
+# Quadrature convergence of certified continuous 3D slope upper bound on steepest Case 9 (BH-Roche): n_gl = 24 -> 48 -> 96
+t1_roche = t1_out[t1_cases[8][0]]
+b20_gl48 = compute_valid_slope_bounds(np.geomspace(2.0, 7.4, 12), t1_roche['r_g'], t1_roche['S_rc'], n_gl=48, n_mc=0)
+b20_gl96 = compute_valid_slope_bounds(np.geomspace(2.0, 7.4, 12), t1_roche['r_g'], t1_roche['S_rc'], n_gl=96, n_mc=0)
+diff_cert_48 = abs(b20_gl48['sl_cert'] - t1_roche['b20']['sl_cert'])
+diff_cert_96 = abs(b20_gl96['sl_cert'] - b20_gl48['sl_cert'])
+print(f"Certified 3D slope bound quadrature convergence (Case 9, n_gl=24->48->96): |d(48-24)| = {diff_cert_48:.2e}, |d(96-48)| = {diff_cert_96:.2e}")
+assert diff_cert_48 < 1e-4 and diff_cert_96 < 1e-4
 
 print(f"\nALL ASSERTIONS PASSED SUCCESSFULLY. Total runtime: {time.time() - t_start:.1f}s")

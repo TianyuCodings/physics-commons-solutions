@@ -92,6 +92,7 @@ Semi-infinite Thomson asymptotic constant (static):  y* = 0.50073293, C_Th  = 0.
 
 Static-wall Kompaneets Compton asymptotics (E > 10 keV):
   E0=inf -> E>10 keV: kTe=0.0:(N=51.1, a_Th=2.59, a_1sc=17.60) | kTe=0.3:(N=54.4, a_Th=2.65, a_1sc=18.36) | kTe=1.0:(N=65.3, a_Th=2.81, a_1sc=20.72)
+  E0=200 -> E>10 keV: kTe=0.0:(N=48.5, a_Th=2.55, a_1sc=17.01) | kTe=0.3:(N=51.9, a_Th=2.60, a_1sc=17.78) | kTe=1.0:(N=62.7, a_Th=2.77, a_1sc=20.17)
   E0= 50 -> E>10 keV: kTe=0.0:(N=40.9, a_Th=2.41, a_1sc=15.17) | kTe=0.3:(N=44.1, a_Th=2.47, a_1sc=15.96) | kTe=1.0:(N=54.6, a_Th=2.65, a_1sc=18.40)
   E0= 30 -> E>10 keV: kTe=0.0:(N=34.1, a_Th=2.26, a_1sc=13.43) | kTe=0.3:(N=37.1, a_Th=2.33, a_1sc=14.21) | kTe=1.0:(N=47.0, a_Th=2.52, a_1sc=16.64)
   E0= 20 -> E>10 keV: kTe=0.0:(N=25.5, a_Th=2.06, a_1sc=11.09) | kTe=0.3:(N=28.1, a_Th=2.12, a_1sc=11.81) | kTe=1.0:(N=36.8, a_Th=2.32, a_1sc=14.13)
@@ -102,6 +103,9 @@ Energy-band dependence of static-wall Thomson asymptotics (kTe=0.0):
   E> 3.0 keV: E0=20 (N=144.8, a_Th=3.67) | E0=inf (N=170.3, a_Th=3.87)
   E> 2.0 keV: E0=20 (N=229.9, a_Th=4.28) | E0=inf (N=255.5, a_Th=4.43)
 
+Exact Klein-Nishina sigma_KN(E)/sigma_T verified vs quadrature: max_err = 2.22e-12
+  sigma_KN/sigma_T at E = (20, 50, 200) keV: (0.9290, 0.8441, 0.6110)
+
 ================================================================================
 SECTION 4: INDEPENDENT 3D MONTE CARLO CROSS-CHECKS (FIXED SEEDS)
 ================================================================================
@@ -110,25 +114,73 @@ SECTION 4: INDEPENDENT 3D MONTE CARLO CROSS-CHECKS (FIXED SEEDS)
   th=20.0 deg: <N> MC= 25.02 (Ana= 24.99) | a(0) MC=17.31 (Ana=17.10) | PF_rim MC=-0.0174 (Ana=-0.0291)
   th=15.0 deg: <N> MC= 57.75 (Ana= 57.68) | a(0) MC=29.81 (Ana=29.86) | PF_rim MC=-0.0073 (Ana=-0.0126)
 
-4B. Converged 3D Semi-Infinite Thomson/Rayleigh + Cold Compton Recoil MC (150k photons, E0=20->10 keV):
-    Comparing static wall (beta_w=0) vs moving outflows (beta_w=0.2, 0.3) and horizontal vs isotropic injection:
-  th=15.0d: Ana_stat=1.24 | MC(b=0)=1.08+/-0.05 | MC(b=0.2)=1.91+/-0.06 [E>5:3.13] | MC(b=0.3)=2.41+/-0.07
-  th=20.0d: Ana_stat=1.57 | MC(b=0)=1.38+/-0.04 | MC(b=0.2)=2.11+/-0.05 [E>5:3.49] | MC(b=0.3)=2.85+/-0.06
-  th=25.0d: Ana_stat=1.82 | MC(b=0)=1.56+/-0.03 | MC(b=0.2)=2.28+/-0.04 [E>5:3.56] | MC(b=0.3)=2.65+/-0.04
-  th=30.0d: Ana_stat=1.97 | MC(b=0)=1.73+/-0.03 | MC(b=0.2)=2.24+/-0.03 [E>5:3.53] | MC(b=0.3)=2.72+/-0.04
-  th=35.0d: Ana_stat=2.05 | MC(b=0)=1.86+/-0.03 | MC(b=0.2)=2.19+/-0.03 [E>5:3.30] | MC(b=0.3)=2.53+/-0.03
-  th=40.0d: Ana_stat=2.05 | MC(b=0)=1.88+/-0.02 | MC(b=0.2)=2.06+/-0.02 [E>5:3.04] | MC(b=0.3)=2.34+/-0.03
-  th=45.0d: Ana_stat=2.01 | MC(b=0)=1.80+/-0.02 | MC(b=0.2)=2.01+/-0.02 [E>5:2.85] | MC(b=0.3)=2.17+/-0.02
-  Peak E0=20->10 keV: Static-wall Ana=2.06, MC(b=0)=1.88 (<Ana), MC(b=0.2)=2.28 (>Ana!), MC(b=0.3)=2.85 (>Ana!)
-  Isotropic central-source injection (E0=20->10 keV, 150k photons):
-    th=20.0d: MC_iso(b=0)=1.45+/-0.04, MC_iso(b=0.2)=2.18+/-0.05, MC_iso(b=0.3)=2.55+/-0.05
-    th=25.0d: MC_iso(b=0)=1.66+/-0.03, MC_iso(b=0.2)=2.19+/-0.04, MC_iso(b=0.3)=2.55+/-0.04
-    th=30.0d: MC_iso(b=0)=1.66+/-0.03, MC_iso(b=0.2)=2.07+/-0.03, MC_iso(b=0.3)=2.36+/-0.03
-  Higher initial energy E0=50->10 keV (horizontal, 150k photons; static-wall Ana_max=2.41):
-    th=25.0d: MC(b=0)=2.07+/-0.04, MC(b=0.2)=2.93+/-0.05
-    th=30.0d: MC(b=0)=2.12+/-0.03, MC(b=0.2)=2.92+/-0.04
-    th=35.0d: MC(b=0)=2.21+/-0.03, MC(b=0.2)=2.78+/-0.03
-  Single-scatter minimum-recoil (n_sub=1, E0=20->10 keV, 60k photons) cross-check:
+4B. Extended 3D Semi-Infinite Thomson/Rayleigh + Klein-Nishina + Cold Compton Recoil MC:
+    150k photons, r_ratio=100, E_floor=4 keV; reporting BOTH photon-number (a_num) & energy-flux (a_lum) >10 keV:
+
+  4B(i) Monoenergetic E0 =  20 -> E > 10 keV (Thomson wall, horizontal; static-wall Ana_max = 2.06):
+    th=15.0d: Ana_stat=1.24 | b=0.0:1.07+/-0.05(L=0.79) | b=0.2:1.80+/-0.06(L=1.46) [E>5:3.07] | b=0.3:2.36+/-0.07(L=2.03)
+    th=20.0d: Ana_stat=1.57 | b=0.0:1.36+/-0.04(L=1.01) | b=0.2:2.11+/-0.05(L=1.68) [E>5:3.55] | b=0.3:2.74+/-0.06(L=2.33)
+    th=25.0d: Ana_stat=1.82 | b=0.0:1.60+/-0.03(L=1.19) | b=0.2:2.28+/-0.04(L=1.81) [E>5:3.63] | b=0.3:2.75+/-0.04(L=2.30)
+    th=30.0d: Ana_stat=1.97 | b=0.0:1.72+/-0.03(L=1.29) | b=0.2:2.20+/-0.03(L=1.73) [E>5:3.48] | b=0.3:2.70+/-0.04(L=2.23)
+    th=35.0d: Ana_stat=2.05 | b=0.0:1.81+/-0.03(L=1.37) | b=0.2:2.23+/-0.03(L=1.74) [E>5:3.34] | b=0.3:2.50+/-0.03(L=2.03)
+    th=40.0d: Ana_stat=2.05 | b=0.0:1.83+/-0.02(L=1.40) | b=0.2:2.10+/-0.02(L=1.63) [E>5:3.06] | b=0.3:2.33+/-0.03(L=1.86)
+    th=45.0d: Ana_stat=2.01 | b=0.0:1.83+/-0.02(L=1.42) | b=0.2:1.99+/-0.02(L=1.54) [E>5:2.83] | b=0.3:2.14+/-0.02(L=1.68)
+    Peak a_num (E0= 20): b=0.0:1.83+/-0.02 (@45d < 2.06), b=0.2:2.28+/-0.04 (@25d), b=0.3:2.75+/-0.04 (@25d)
+    Peak a_lum (E0= 20): b=0.0:1.42 (@45d), b=0.2:1.81 (@25d), b=0.3:2.33 (@20d)
+
+  4B(i) Monoenergetic E0 =  50 -> E > 10 keV (Thomson wall, horizontal; static-wall Ana_max = 2.41):
+    th=15.0d: Ana_stat=1.55 | b=0.0:1.26+/-0.05(L=0.60) | b=0.2:2.54+/-0.07(L=1.35) | b=0.3:3.24+/-0.08(L=1.88)
+    th=20.0d: Ana_stat=1.94 | b=0.0:1.80+/-0.04(L=0.87) | b=0.2:2.77+/-0.06(L=1.49) | b=0.3:3.59+/-0.06(L=2.07)
+    th=25.0d: Ana_stat=2.22 | b=0.0:1.99+/-0.04(L=0.99) | b=0.2:2.90+/-0.05(L=1.57) | b=0.3:3.56+/-0.05(L=2.05)
+    th=30.0d: Ana_stat=2.37 | b=0.0:2.12+/-0.03(L=1.06) | b=0.2:2.92+/-0.04(L=1.58) | b=0.3:3.43+/-0.04(L=1.99)
+    th=35.0d: Ana_stat=2.41 | b=0.0:2.19+/-0.03(L=1.15) | b=0.2:2.81+/-0.03(L=1.55) | b=0.3:3.26+/-0.03(L=1.88)
+    th=40.0d: Ana_stat=2.36 | b=0.0:2.17+/-0.02(L=1.18) | b=0.2:2.62+/-0.03(L=1.46) | b=0.3:2.92+/-0.03(L=1.67)
+    th=45.0d: Ana_stat=2.27 | b=0.0:2.06+/-0.02(L=1.16) | b=0.2:2.51+/-0.02(L=1.41) | b=0.3:2.69+/-0.02(L=1.54)
+    Peak a_num (E0= 50): b=0.0:2.19+/-0.03 (@35d < 2.41), b=0.2:2.92+/-0.04 (@30d), b=0.3:3.59+/-0.06 (@20d)
+    Peak a_lum (E0= 50): b=0.0:1.18 (@40d), b=0.2:1.58 (@30d), b=0.3:2.07 (@20d)
+
+  4B(i) Monoenergetic E0 = 200 -> E > 10 keV (Thomson wall, horizontal; static-wall Ana_max = 2.55):
+    th=15.0d: Ana_stat=1.68 | b=0.0:1.48+/-0.05(L=0.33) | b=0.2:2.67+/-0.07(L=0.64) | b=0.3:3.62+/-0.08(L=0.99)
+    th=20.0d: Ana_stat=2.10 | b=0.0:1.88+/-0.05(L=0.44) | b=0.2:3.01+/-0.06(L=0.78) | b=0.3:3.83+/-0.07(L=1.04)
+    th=25.0d: Ana_stat=2.38 | b=0.0:2.19+/-0.04(L=0.50) | b=0.2:3.24+/-0.05(L=0.84) | b=0.3:3.93+/-0.05(L=1.09)
+    th=30.0d: Ana_stat=2.52 | b=0.0:2.30+/-0.03(L=0.55) | b=0.2:3.13+/-0.04(L=0.86) | b=0.3:3.73+/-0.04(L=1.08)
+    th=35.0d: Ana_stat=2.54 | b=0.0:2.35+/-0.03(L=0.60) | b=0.2:3.03+/-0.03(L=0.87) | b=0.3:3.45+/-0.04(L=1.02)
+    th=40.0d: Ana_stat=2.48 | b=0.0:2.27+/-0.03(L=0.60) | b=0.2:2.82+/-0.03(L=0.83) | b=0.3:3.13+/-0.03(L=0.95)
+    th=45.0d: Ana_stat=2.36 | b=0.0:2.21+/-0.02(L=0.63) | b=0.2:2.65+/-0.02(L=0.80) | b=0.3:2.91+/-0.03(L=0.92)
+    Peak a_num (E0=200): b=0.0:2.35+/-0.03 (@35d < 2.55), b=0.2:3.24+/-0.05 (@25d), b=0.3:3.93+/-0.05 (@25d)
+    Peak a_lum (E0=200): b=0.0:0.63 (@45d), b=0.2:0.87 (@35d), b=0.3:1.09 (@25d)
+
+  4B(ii) Isotropic central-source injection (Thomson wall, 150k photons, E0 = 20, 50, 200 keV):
+    E0= 20, th=20.0d: iso(b=0)=1.47+/-0.04(L=1.13), iso(b=0.2)=2.19+/-0.05(L=1.71), iso(b=0.3)=2.54+/-0.05(L=2.02)
+    E0= 20, th=25.0d: iso(b=0)=1.67+/-0.03(L=1.29), iso(b=0.2)=2.16+/-0.04(L=1.67), iso(b=0.3)=2.54+/-0.04(L=2.01)
+    E0= 20, th=30.0d: iso(b=0)=1.72+/-0.03(L=1.33), iso(b=0.2)=2.03+/-0.03(L=1.58), iso(b=0.3)=2.39+/-0.03(L=1.86)
+    E0= 50, th=20.0d: iso(b=0)=1.89+/-0.04(L=0.99), iso(b=0.2)=2.92+/-0.06(L=1.57), iso(b=0.3)=3.53+/-0.06(L=1.98)
+    E0= 50, th=25.0d: iso(b=0)=2.06+/-0.04(L=1.10), iso(b=0.2)=2.89+/-0.04(L=1.58), iso(b=0.3)=3.41+/-0.05(L=1.90)
+    E0= 50, th=30.0d: iso(b=0)=2.04+/-0.03(L=1.10), iso(b=0.2)=2.69+/-0.03(L=1.47), iso(b=0.3)=3.12+/-0.04(L=1.75)
+    E0=200, th=20.0d: iso(b=0)=2.03+/-0.05(L=0.54), iso(b=0.2)=3.11+/-0.06(L=0.87), iso(b=0.3)=3.98+/-0.06(L=1.12)
+    E0=200, th=25.0d: iso(b=0)=2.16+/-0.04(L=0.61), iso(b=0.2)=3.12+/-0.04(L=0.91), iso(b=0.3)=3.78+/-0.05(L=1.10)
+    E0=200, th=30.0d: iso(b=0)=2.27+/-0.03(L=0.67), iso(b=0.2)=2.99+/-0.04(L=0.90), iso(b=0.3)=3.43+/-0.04(L=1.06)
+
+  4B(iii) Exact Klein-Nishina wall vs Thomson wall (horizontal, 150k photons, th = 20, 25, 30 deg):
+    E0= 20, th=20.0d: KN(b=0)=1.35+/-0.04(L=1.00), KN(b=0.2)=2.11+/-0.05(L=1.68), KN(b=0.3)=2.81+/-0.06(L=2.40)
+    E0= 20, th=25.0d: KN(b=0)=1.56+/-0.03(L=1.16), KN(b=0.2)=2.22+/-0.04(L=1.76), KN(b=0.3)=2.79+/-0.04(L=2.35)
+    E0= 20, th=30.0d: KN(b=0)=1.71+/-0.03(L=1.29), KN(b=0.2)=2.26+/-0.03(L=1.78), KN(b=0.3)=2.64+/-0.04(L=2.18)
+    E0= 50, th=20.0d: KN(b=0)=1.65+/-0.04(L=0.81), KN(b=0.2)=2.75+/-0.06(L=1.46), KN(b=0.3)=3.43+/-0.06(L=1.98)
+    E0= 50, th=25.0d: KN(b=0)=1.96+/-0.04(L=0.99), KN(b=0.2)=2.83+/-0.04(L=1.55), KN(b=0.3)=3.47+/-0.05(L=2.00)
+    E0= 50, th=30.0d: KN(b=0)=2.10+/-0.03(L=1.09), KN(b=0.2)=2.85+/-0.04(L=1.57), KN(b=0.3)=3.33+/-0.04(L=1.91)
+    E0=200, th=20.0d: KN(b=0)=1.67+/-0.04(L=0.38), KN(b=0.2)=2.66+/-0.05(L=0.68), KN(b=0.3)=3.31+/-0.06(L=0.91)
+    E0=200, th=25.0d: KN(b=0)=1.93+/-0.04(L=0.47), KN(b=0.2)=2.70+/-0.04(L=0.73), KN(b=0.3)=3.43+/-0.05(L=0.97)
+    E0=200, th=30.0d: KN(b=0)=1.97+/-0.03(L=0.50), KN(b=0.2)=2.83+/-0.04(L=0.79), KN(b=0.3)=3.26+/-0.04(L=0.96)
+
+  4B(iv) Realistic ULX/HLX continua (th=25 deg, 150k photons) & finite wall absorption (varpi=0.95):
+    ULX CPL (Gamma=0.7, Ecut=7 keV, E>=10) [thomson]: b=0.0:N=1.03+/-0.03(L=0.91) | b=0.2:N=1.62+/-0.03(L=1.52) | b=0.3:N=2.10+/-0.04(L=2.05)
+    ULX CPL (Gamma=0.7, Ecut=7 keV, E>=10) [kn     ]: b=0.0:N=1.04+/-0.03(L=0.92) | b=0.2:N=1.65+/-0.03(L=1.54) | b=0.3:N=2.07+/-0.04(L=2.03)
+    Hard PL (Gamma=2.0, 10-200 keV)        [thomson]: b=0.0:N=1.35+/-0.03(L=0.85) | b=0.2:N=2.06+/-0.04(L=1.41) | b=0.3:N=2.58+/-0.04(L=1.83)
+    Hard PL (Gamma=2.0, 10-200 keV)        [kn     ]: b=0.0:N=1.35+/-0.03(L=0.84) | b=0.2:N=2.03+/-0.04(L=1.36) | b=0.3:N=2.56+/-0.04(L=1.82)
+    Finite wall single-scatter absorption (varpi=0.95, th=25d, b=0.3, E0= 20): a_num=1.81+/-0.04, a_lum=1.62
+    Finite wall single-scatter absorption (varpi=0.95, th=25d, b=0.3, E0= 50): a_num=1.95+/-0.04, a_lum=1.36
+    Finite wall single-scatter absorption (varpi=0.95, th=25d, b=0.3, E0=200): a_num=2.04+/-0.04, a_lum=0.82
+  4B(v) Single-scatter minimum-recoil (n_sub=1, E0=20->10 keV, 60k photons) cross-check:
     th=45.0d: 1sc_MC= 4.05+/-0.05 (Ana_1sc= 4.00)
     th=30.0d: 1sc_MC= 7.12+/-0.09 (Ana_1sc= 7.74)
     th=20.0d: 1sc_MC= 8.57+/-0.15 (Ana_1sc=11.07)
@@ -155,7 +207,7 @@ SECTION 5: PULX EXCLUSION AUDIT, M82 X-2 ORBITAL DECAY & MODEL-DEPENDENT HLXs
   a=100.0: PF_refl<=0.21% | PF_sin(pk=2)<=1.21%, (pk=4)<=2.21% | PF_pp(pk=2)<=1.23%, (pk=4)<=2.26% | PF_vent(pk=2)<=1.02% | PF_mis_comb(pk=2)<=2.22%, (pk=4)<=4.22%
 
 5B. Complete exclusion audit for all 6 confirmed extragalactic PULXs:
-    Benchmarks: a_KL (KL20/M+21 ref), KL20 (exact 1/b Table 1), KLM23 (exact 1/b Table 2).
+    Benchmarks: a_KL (KL20/M+21 ref), KL20 (exact 1/b Table 1), KLM23 (exact 1/b Table 3).
     Flags [sin2/sin4/mc2/mc4] indicate whether a_max < a_KL (Y=excluded, N=NOT excluded):
   NGC 5907 ULX-1 (lo 10%)    (PF=10%, aKL=100, KL20=111.1, KLM23=100.0): a_max[refl= 7.71, sin2=15.56, sin4=24.47, mc2=24.34, mc4=43.32] | Excl[Y/Y/Y/Y] | L_int(mc4)>=2.31e+39, B_min(M15)=1.24e+13 G
   NGC 5907 ULX-1 (<2.5k 12%) (PF=12%, aKL=100, KL20=111.1, KLM23=100.0): a_max[refl= 6.86, sin2=13.36, sin4=20.75, mc2=20.58, mc4=36.35] | Excl[Y/Y/Y/Y] | L_int(mc4)>=2.75e+39, B_min(M15)=1.56e+13 G
@@ -181,33 +233,43 @@ SECTION 5: PULX EXCLUSION AUDIT, M82 X-2 ORBITAL DECAY & MODEL-DEPENDENT HLXs
   M2=10.0 Msun, cons (b=1)    : Mdot=4.45e-06 Msun/yr (222.6 Mdot_Edd) => King a= 678.9, L_app_KL=7.83e+41 erg/s, PF_refl<=0.0120%
   M2=10.0 Msun, iso-reem (b=0): Mdot=4.92e-06 Msun/yr (246.0 Mdot_Edd) => King a= 829.2, L_app_KL=9.71e+41 erg/s, PF_refl<=0.0089%
 
-5D. Model-dependent hard-band (>10 keV) & bolometric HLX luminosity estimates:
+5D. Model-dependent hard-band (>10 keV) & bolometric HLX luminosity estimates (UPDATED OUTFLOW GRID):
     Assumptions stated explicitly: Shakura-Sunyaev L_int = L_Edd(M)*(1+ln mdot_0),
     hard-band factor (1 + a_refl) applied to f_hard*L_int (f_hard=1 upper bound vs f_hard=0.3 typical ULX).
-  Total >10 keV factors (1+a_refl): stat_Th(20,inf)=(3.12,3.65), MC_outflow(0.2c/20,0.3c/20,0.2c/50)=(3.28,3.85,3.93), 1sc(20,inf)=(12.81,19.36)
+  Total >10 keV factors (1+a_refl):
+    Static-wall asymptotics (kTe=0.3): E0=20:3.12, E0=inf:3.65
+    Thomson-wall 3D MC photon-number (1+a_num, horizontal):
+      E0= 20 keV: 0.2c=3.28, 0.3c=3.75
+      E0= 50 keV: 0.2c=3.92, 0.3c=4.59
+      E0=200 keV: 0.2c=4.24, 0.3c=4.93 (iso 0.3c=4.98; exact KN 0.3c=4.43)
+    Energy-flux (1+a_lum) peak over E0=20..200 keV (0.3c): 3.33 (ULX CPL KN 0.3c=3.03)
+    Single-scatter minimum-recoil (n_sub=1, kTe=0.3): E0=20:12.81, E0=inf:19.36
+
   (i) Mass sweep at fixed mdot_0 = 100 (f_hard = 1.0 conservative upper envelope on >10 keV):
-    M=   1.4 Msun: L_int=1.16e+39 | stat_Th(inf)=4.24e+39, out(0.2c,50)=4.56e+39, out(0.3c,20)=4.47e+39 | 1sc(inf)=2.25e+40
-    M=  10.0 Msun: L_int=8.30e+39 | stat_Th(inf)=3.03e+40, out(0.2c,50)=3.26e+40, out(0.3c,20)=3.19e+40 | 1sc(inf)=1.61e+41
-    M=  20.0 Msun: L_int=1.66e+40 | stat_Th(inf)=6.05e+40, out(0.2c,50)=6.51e+40, out(0.3c,20)=6.39e+40 | 1sc(inf)=3.21e+41
-    M=  30.0 Msun: L_int=2.49e+40 | stat_Th(inf)=9.08e+40, out(0.2c,50)=9.77e+40, out(0.3c,20)=9.58e+40 | 1sc(inf)=4.82e+41
-    M=  50.0 Msun: L_int=4.15e+40 | stat_Th(inf)=1.51e+41, out(0.2c,50)=1.63e+41, out(0.3c,20)=1.60e+41 | 1sc(inf)=8.03e+41
-    M= 100.0 Msun: L_int=8.30e+40 | stat_Th(inf)=3.03e+41, out(0.2c,50)=3.26e+41, out(0.3c,20)=3.19e+41 | 1sc(inf)=1.61e+42
-    M= 400.0 Msun: L_int=3.32e+41 | stat_Th(inf)=1.21e+42, out(0.2c,50)=1.30e+42, out(0.3c,20)=1.28e+42 | 1sc(inf)=6.42e+42
-    M=1000.0 Msun: L_int=8.30e+41 | stat_Th(inf)=3.03e+42, out(0.2c,50)=3.26e+42, out(0.3c,20)=3.19e+42 | 1sc(inf)=1.61e+43
+    M=   1.4 Msun: L_int=1.16e+39 | stat(inf)=4.24e+39 | out(20,0.3c)=4.36e+39, out(50,0.3c)=5.34e+39, out(200,0.3c)=5.72e+39 | 1sc(inf)=2.25e+40
+    M=  10.0 Msun: L_int=8.30e+39 | stat(inf)=3.03e+40 | out(20,0.3c)=3.11e+40, out(50,0.3c)=3.81e+40, out(200,0.3c)=4.09e+40 | 1sc(inf)=1.61e+41
+    M=  20.0 Msun: L_int=1.66e+40 | stat(inf)=6.05e+40 | out(20,0.3c)=6.22e+40, out(50,0.3c)=7.62e+40, out(200,0.3c)=8.17e+40 | 1sc(inf)=3.21e+41
+    M=  30.0 Msun: L_int=2.49e+40 | stat(inf)=9.08e+40 | out(20,0.3c)=9.33e+40, out(50,0.3c)=1.14e+41, out(200,0.3c)=1.23e+41 | 1sc(inf)=4.82e+41
+    M=  50.0 Msun: L_int=4.15e+40 | stat(inf)=1.51e+41 | out(20,0.3c)=1.56e+41, out(50,0.3c)=1.91e+41, out(200,0.3c)=2.04e+41 | 1sc(inf)=8.03e+41
+    M= 100.0 Msun: L_int=8.30e+40 | stat(inf)=3.03e+41 | out(20,0.3c)=3.11e+41, out(50,0.3c)=3.81e+41, out(200,0.3c)=4.09e+41 | 1sc(inf)=1.61e+42
+    M= 400.0 Msun: L_int=3.32e+41 | stat(inf)=1.21e+42 | out(20,0.3c)=1.24e+42, out(50,0.3c)=1.52e+42, out(200,0.3c)=1.63e+42 | 1sc(inf)=6.42e+42
+    M=1000.0 Msun: L_int=8.30e+41 | stat(inf)=3.03e+42 | out(20,0.3c)=3.11e+42, out(50,0.3c)=3.81e+42, out(200,0.3c)=4.09e+42 | 1sc(inf)=1.61e+43
+
   (ii) Sensitivity to mdot_0 = 30..1000 and f_hard = 0.3 vs 1.0 for sBHs (M = 10, 20, 30 Msun):
-    M=  10, mdot=  30: L_int=6.51e+39 | L_hard(f=1,stat/0.2c50)=(2.38e+40,2.56e+40) | L_hard(f=0.3,stat/0.2c50)=(7.13e+39,7.67e+39)
-    M=  10, mdot= 100: L_int=8.30e+39 | L_hard(f=1,stat/0.2c50)=(3.03e+40,3.26e+40) | L_hard(f=0.3,stat/0.2c50)=(9.08e+39,9.77e+39)
-    M=  10, mdot= 300: L_int=9.92e+39 | L_hard(f=1,stat/0.2c50)=(3.62e+40,3.90e+40) | L_hard(f=0.3,stat/0.2c50)=(1.09e+40,1.17e+40)
-    M=  10, mdot=1000: L_int=1.17e+40 | L_hard(f=1,stat/0.2c50)=(4.27e+40,4.60e+40) | L_hard(f=0.3,stat/0.2c50)=(1.28e+40,1.38e+40)
-    M=  20, mdot=  30: L_int=1.30e+40 | L_hard(f=1,stat/0.2c50)=(4.75e+40,5.12e+40) | L_hard(f=0.3,stat/0.2c50)=(1.43e+40,1.53e+40)
-    M=  20, mdot= 100: L_int=1.66e+40 | L_hard(f=1,stat/0.2c50)=(6.05e+40,6.51e+40) | L_hard(f=0.3,stat/0.2c50)=(1.82e+40,1.95e+40)
-    M=  20, mdot= 300: L_int=1.98e+40 | L_hard(f=1,stat/0.2c50)=(7.24e+40,7.79e+40) | L_hard(f=0.3,stat/0.2c50)=(2.17e+40,2.34e+40)
-    M=  20, mdot=1000: L_int=2.34e+40 | L_hard(f=1,stat/0.2c50)=(8.54e+40,9.19e+40) | L_hard(f=0.3,stat/0.2c50)=(2.56e+40,2.76e+40)
-    M=  30, mdot=  30: L_int=1.95e+40 | L_hard(f=1,stat/0.2c50)=(7.13e+40,7.67e+40) | L_hard(f=0.3,stat/0.2c50)=(2.14e+40,2.30e+40)
-    M=  30, mdot= 100: L_int=2.49e+40 | L_hard(f=1,stat/0.2c50)=(9.08e+40,9.77e+40) | L_hard(f=0.3,stat/0.2c50)=(2.72e+40,2.93e+40)
-    M=  30, mdot= 300: L_int=2.98e+40 | L_hard(f=1,stat/0.2c50)=(1.09e+41,1.17e+41) | L_hard(f=0.3,stat/0.2c50)=(3.26e+40,3.51e+40)
-    M=  30, mdot=1000: L_int=3.51e+40 | L_hard(f=1,stat/0.2c50)=(1.28e+41,1.38e+41) | L_hard(f=0.3,stat/0.2c50)=(3.84e+40,4.14e+40)
+       Showing (stat_inf, out_50_0.3c, out_200_0.3c_Th) columns:
+    M=  10, mdot=  30: L_int=6.51e+39 | f=1.0:(2.38e+40,2.99e+40,3.21e+40) | f=0.3:(7.13e+39,8.98e+39,9.63e+39)
+    M=  10, mdot= 100: L_int=8.30e+39 | f=1.0:(3.03e+40,3.81e+40,4.09e+40) | f=0.3:(9.08e+39,1.14e+40,1.23e+40)
+    M=  10, mdot= 300: L_int=9.92e+39 | f=1.0:(3.62e+40,4.56e+40,4.89e+40) | f=0.3:(1.09e+40,1.37e+40,1.47e+40)
+    M=  10, mdot=1000: L_int=1.17e+40 | f=1.0:(4.27e+40,5.38e+40,5.77e+40) | f=0.3:(1.28e+40,1.61e+40,1.73e+40)
+    M=  20, mdot=  30: L_int=1.30e+40 | f=1.0:(4.75e+40,5.99e+40,6.42e+40) | f=0.3:(1.43e+40,1.80e+40,1.93e+40)
+    M=  20, mdot= 100: L_int=1.66e+40 | f=1.0:(6.05e+40,7.62e+40,8.17e+40) | f=0.3:(1.82e+40,2.29e+40,2.45e+40)
+    M=  20, mdot= 300: L_int=1.98e+40 | f=1.0:(7.24e+40,9.12e+40,9.78e+40) | f=0.3:(2.17e+40,2.74e+40,2.93e+40)
+    M=  20, mdot=1000: L_int=2.34e+40 | f=1.0:(8.54e+40,1.08e+41,1.15e+41) | f=0.3:(2.56e+40,3.23e+40,3.46e+40)
+    M=  30, mdot=  30: L_int=1.95e+40 | f=1.0:(7.13e+40,8.98e+40,9.63e+40) | f=0.3:(2.14e+40,2.69e+40,2.89e+40)
+    M=  30, mdot= 100: L_int=2.49e+40 | f=1.0:(9.08e+40,1.14e+41,1.23e+41) | f=0.3:(2.72e+40,3.43e+40,3.68e+40)
+    M=  30, mdot= 300: L_int=2.98e+40 | f=1.0:(1.09e+41,1.37e+41,1.47e+41) | f=0.3:(3.26e+40,4.10e+40,4.40e+40)
+    M=  30, mdot=1000: L_int=3.51e+40 | f=1.0:(1.28e+41,1.61e+41,1.73e+41) | f=0.3:(3.84e+40,4.84e+40,5.19e+40)
 
 ================================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY in 127.45 s.
+ALL ASSERTIONS PASSED SUCCESSFULLY in 204.38 s.
 ================================================================================

@@ -1,8 +1,37 @@
 ================================================================================================
-PC-000081 VERIFICATION SUITE (REV 1): ANGULAR-MOMENTUM TRANSPORT IN WHITE DWARF DISKS
+PC-000081 VERIFICATION SUITE (REV 2): ANGULAR-MOMENTUM TRANSPORT IN WHITE DWARF DISKS
 ================================================================================================
 
-[PART 1] EXACT SPIRAL-SHOCK ASYMPTOTICS & HENNEBELLE, LESUR & FROMANG (2016) COMPARISON
+[PART 1A] LEMMA 1 BERNOULLI DICHOTOMY & SPRUIT, MATSUDA, INOUE & SAWADA (1987) ADIABATIC BRANCH
+  1. Direct 4-ODE verification of w*E' = u*E => E_fin = E_init * exp(int (u/w) dpsi):
+    Cold thin DN (E < 0, M=100, g=5/3, n_r=1/2): E0=-0.499850, I_uw=-4.307e-06, |Ef-E0*exp(I_uw)|/|E0|=0.00e+00
+    Cold thin DN (E < 0, M=200, g=1.4, n_r=3/2): E0=-0.500012, I_uw=-1.853e-06, |Ef-E0*exp(I_uw)|/|E0|=4.44e-16
+    Hot unbound  (E > 0, g=1.4, n_r=3/2)       : E0=+0.412500, I_uw=-3.517e-03, |Ef-E0*exp(I_uw)|/|E0|=2.69e-16
+    Zero-Bernoulli (E = 0, g=1.35, n_r=3/2)    : E0=-1.11e-16, I_uw=-1.047e-03, max|E(psi)|=4.44e-16
+
+  2. Exact Zero-Bernoulli (E = 0) Adiabatic Spiral-Shock Branch (Spruit 1987; SMIS87):
+     Large-m analytic cutoffs: n_r=3/2 (H ~ r): gamma_max = sqrt(6)-1 = 1.449490 (~1.45); n_r=1/2 (const h): gamma_max = sqrt(3) = 1.732051
+     Exact nonlinear m = 2 adiabatic BVP (n_r = 3/2, constant H/r; SMIS87 Fig. 3 / Spruit87 Fig. 2):
+       gamma=1.100: B=3.06320 (theta=71.92 deg), M1=1.2200, x=<c_iso^2/vK^2>=0.0512 (M_iso=4.42, H/r=0.226), alpha_eff=4.6528e-03, dS>1:1.0010
+       gamma=1.200: B=1.67443 (theta=59.15 deg), M1=1.3062, x=<c_iso^2/vK^2>=0.1051 (M_iso=3.08, H/r=0.324), alpha_eff=1.1703e-02, dS>1:1.0048
+       gamma=1.350: B=0.56827 (theta=29.61 deg), M1=1.3075, x=<c_iso^2/vK^2>=0.1914 (M_iso=2.29, H/r=0.438), alpha_eff=1.3213e-02, dS>1:1.0080
+       gamma=1.400: B=0.14509 (theta= 8.26 deg), M1=1.1347, x=<c_iso^2/vK^2>=0.2221 (M_iso=2.12, H/r=0.471), alpha_eff=1.5656e-03, dS>1:1.0010
+       m=2 cutoff (theta=0.2 deg): gamma_max(m=2, n_r=3/2) = 1.41001 < sqrt(6)-1 = 1.44949
+     Exact nonlinear m = 2 adiabatic BVP (n_r = 1/2, 2D const-h; SMIS87 Fig. 1 / Spruit87 p. 179):
+       gamma=1.100: B=3.22327 (theta=72.76 deg), M1=1.2190, x=<c_iso^2/vK^2>=0.0487 (M_iso=4.53, H/r=0.221), alpha_eff=4.4596e-03, dS>1:1.0010
+       gamma=1.370: B=0.94967 (theta=43.52 deg), M1=1.3838, x=<c_iso^2/vK^2>=0.1688 (M_iso=2.43, H/r=0.411), alpha_eff=1.9084e-02, dS>1:1.0146
+       gamma=1.500: B=0.45563 (theta=24.50 deg), M1=1.3106, x=<c_iso^2/vK^2>=0.2217 (M_iso=2.12, H/r=0.471), alpha_eff=1.1311e-02, dS>1:1.0110
+       m=2 cutoff: theta=1.0 deg -> gamma=1.59487, theta=0.2 deg -> gamma=1.59803 (SMIS87 p. 519: 1.595; m->inf: sqrt(3)=1.73205)
+
+  3. Why Real Dwarf Nova Disks Lie Strictly in Lemma 1's Cold, Negative-Bernoulli (E < 0) Regime:
+     Outburst   (M= 36.6.. 80.2, gamma=5/3): E in [-0.499806, -0.499067] < 0; gamma_req(E=0) in [1.0003109, 1.0014925]
+     Quiescence (M=156.4..553.1, gamma=7/5): E in [-0.499993, -0.499908] < 0; gamma_req(E=0) in [1.0000065, 1.0000818]
+     Quiescence (M=156.4..553.1, gamma=1.1): E in [-0.499968, -0.499601] < 0; gamma_req(E=0) in [1.0000065, 1.0000818]
+     SMIS87 Eq. (2b) adiabatic threshold K (SS Cyg, r0=1e10 cm, gamma=1.4, mu=1.5):
+       kappa=0.05 cm^2/g: K=5.66e+26 g/s, Mdot_E=5.21e+21 g/s, K/Mdot_E=1.09e+05, Mdot_q/K=5.30e-12
+       kappa=1.00 cm^2/g: K=1.27e+26 g/s, Mdot_E=2.61e+20 g/s, K/Mdot_E=4.86e+05, Mdot_q/K=2.37e-11
+
+[PART 1B] EXACT ISOTHERMAL SPIRAL-SHOCK ASYMPTOTICS & HENNEBELLE, LESUR & FROMANG (2016)
   m=2: b_inf=0.8521507668, w_max=1.08052988, J_M=0.0085130450, C_1=0.27428936, C_f=0.25260341, C_alpha(SS)=3.89254117e-03, C_alpha(HLF)=5.83881175e-03
   m=3: b_inf=0.9371109725, w_max=1.03259091, J_M=0.0011510650, C_1=0.12801848, C_f=0.31270020, C_alpha(SS)=5.93629727e-04, C_alpha(HLF)=8.90444590e-04
   m=4: b_inf=0.9651244169, w_max=1.01778562, J_M=0.0002749041, C_1=0.07712127, C_f=0.35251979, C_alpha(SS)=1.73044921e-04, C_alpha(HLF)=2.59567381e-04
@@ -26,7 +55,7 @@ PC-000081 VERIFICATION SUITE (REV 1): ANGULAR-MOMENTUM TRANSPORT IN WHITE DWARF 
    1.00e-08 | 10000.00 | 8517.9022 |  0.85179 |  0.01287 |  3.946e-07 |  5.919e-07 | 1.5000 |         1.019 |         0.509
    1.00e-10 | 100000.00 | 85207.6145 |  0.85208 |  0.00593 |  3.903e-08 |  5.855e-08 | 1.5000 |         1.003 |         0.501
    1.00e-12 | 1000000.00 | 852135.1349 |  0.85214 |  0.00275 |  3.895e-09 |  5.842e-09 | 1.5000 |         1.001 |         0.500
-  HLF16 Fig. 4 benchmark (T0=0.17, M=2.4254): B=0.99958 (theta=44.99 deg), alpha_HLF(Eq.23)=0.1089, 1.5*a_eff(Keplerian stress)=0.1300 (HLF16 Fig.3/4: B=1.0, theta~45 deg, log10(a)~-0.88 at T0=0.18 -> -0.880).
+  HLF16 Fig. 4 benchmark (T0=0.17, M=2.4254): B=0.99958 (theta=44.99 deg), alpha_HLF(Eq.40)=0.1089, 1.5*a_eff(Keplerian stress)=0.1300 (HLF16 Fig.3/4: B=1.0, theta~45 deg, log10(a)~-0.88 at T0=0.18 -> -0.880).
   High-M convergence (m=2, M=1e6): B/M=0.85213513 (limit 0.85215077), (M1-1)M^1/3=0.274718 (limit 0.274289), a_shk*M=3.89475e-03 (limit 3.89254e-03, err=+0.057%).
 
   HLF16 Thick-Disc Interval Slopes (T0 = 0.012..0.15, M = 2.58..9.13) & Thin-Disc Verification (m = 3, 4):
@@ -169,5 +198,5 @@ PC-000081 VERIFICATION SUITE (REV 1): ANGULAR-MOMENTUM TRANSPORT IN WHITE DWARF 
     WZ Sge: N_H=1.09e+17 | smooth(f_cl=1): xi=6.1e+03..9.5e+02, <f_CIV>=4.26e-08, tau_Sob=6.35e-10 | clumped(f_cl=0.01): <f_CIV>=8.98e-03, tau_Sob=7.84e-05
 
 ================================================================================================
-ALL ASSERTIONS PASSED (58.33 s).
+ALL ASSERTIONS PASSED (61.62 s).
 ================================================================================================

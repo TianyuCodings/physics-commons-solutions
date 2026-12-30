@@ -22,7 +22,7 @@ from scipy.interpolate import CubicSpline
 from scipy.optimize import minimize, brentq
 from scipy.sparse import diags
 from scipy.sparse.linalg import spsolve
-from scipy.special import ellipk, ellipe
+from scipy.special import ellipk, ellipe, erf
 
 T_START = time.time()
 
@@ -78,26 +78,36 @@ def sound_horizon_std(z_end, wb, wbc_rec):
     wr = OMEGA_GAMMA_H2 + OMEGA_NU_REL_H2
     a_end = 1.0 / (1.0 + z_end)
     Rb = 3.0 * wb / (4.0 * OMEGA_GAMMA_H2)
-    val, _ = quad(
-        lambda a: 1.0 / (np.sqrt(3.0 * (1.0 + Rb * a)) * np.sqrt(wbc_rec * a + wr)),
-        0.0, a_end, epsabs=1e-11, epsrel=1e-9,
-    )
-    return (C_KM_S / 100.0) * val
+    t = 0.5 * (GL_X + 1.0)
+    a = a_end * t**2
+    jac = 2.0 * a_end * t
+    return (C_KM_S / 100.0) * 0.5 * float(np.sum(GL_W * jac / (np.sqrt(3.0 * (1.0 + Rb * a)) * np.sqrt(wbc_rec * a + wr))))
 
 
 def sound_horizon_general(z_end, wb, H100_a_func):
     a_end = 1.0 / (1.0 + z_end)
     Rb = 3.0 * wb / (4.0 * OMEGA_GAMMA_H2)
-    val, _ = quad(
-        lambda a: 1.0 / (np.sqrt(3.0 * (1.0 + Rb * a)) * a**2 * H100_a_func(a)),
-        0.0, a_end, epsabs=1e-11, epsrel=1e-9, limit=100,
-    )
-    return (C_KM_S / 100.0) * val
+    t = 0.5 * (GL_X + 1.0)
+    a = a_end * t**2
+    jac = 2.0 * a_end * t
+    return (C_KM_S / 100.0) * 0.5 * float(np.sum(GL_W * jac / (np.sqrt(3.0 * (1.0 + Rb * a)) * a**2 * H100_a_func(a))))
 
 
 def r_drag_std(wb, wbc_rec):
     # Aubourg et al. (2015) calibration, matches Planck 2018 CAMB r_d=147.09 Mpc to 0.02%
     return 55.154 * np.exp(-72.3 * (W_NU_MASS + 0.0006)**2) / (wbc_rec**0.25351 * wb**0.12807)
+
+
+def chi2_desi_bao_only(H_func, rd):
+    zb, dvo, sb = DESI_DR2_BGS
+    dmb = DM_Mpc(zb, H_func)
+    dhb = C_KM_S / H_func(np.array([zb]))[0]
+    c2_bao = (((zb * dmb**2 * dhb)**(1.0 / 3.0) / rd - dvo) / sb)**2
+    for z, dmo, sdm, dho, sdh, r in DESI_DR2_PAIRS:
+        dx = (DM_Mpc(z, H_func) / rd - dmo) / sdm
+        dy = (C_KM_S / H_func(np.array([z]))[0] / rd - dho) / sdh
+        c2_bao += (dx**2 + dy**2 - 2.0 * r * dx * dy) / (1.0 - r**2)
+    return float(c2_bao)
 
 
 def chi2_desi_cmb(H_func, wb, wbc_rec, H100_early=None):
@@ -111,14 +121,7 @@ def chi2_desi_cmb(H_func, wb, wbc_rec, H100_early=None):
     else:
         rs, rd = rs_std, rd_std
     theta_star = rs / DM_Mpc(zs, H_func)
-    zb, dvo, sb = DESI_DR2_BGS
-    dmb = DM_Mpc(zb, H_func)
-    dhb = C_KM_S / H_func(np.array([zb]))[0]
-    c2_bao = (((zb * dmb**2 * dhb)**(1.0 / 3.0) / rd - dvo) / sb)**2
-    for z, dmo, sdm, dho, sdh, r in DESI_DR2_PAIRS:
-        dx = (DM_Mpc(z, H_func) / rd - dmo) / sdm
-        dy = (C_KM_S / H_func(np.array([z]))[0] / rd - dho) / sdh
-        c2_bao += (dx**2 + dy**2 - 2.0 * r * dx * dy) / (1.0 - r**2)
+    c2_bao = chi2_desi_bao_only(H_func, rd)
     dv = np.array([theta_star, wb, wbc_rec]) - CMB_MU
     c2_cmb = float(dv @ CMB_INVCOV @ dv)
     return c2_bao + c2_cmb, c2_bao, c2_cmb
@@ -146,8 +149,13 @@ print("MODULE 1: DESI DR2 + COMPRESSED CMB ENGINE CALIBRATION")
 print("=" * 78)
 zs_p = z_star_camb(0.02237, 0.14237)
 rs_p = sound_horizon_std(zs_p, 0.02237, 0.14237)
+rs_p_quad, _ = quad(
+    lambda a: (C_KM_S / 100.0) / (np.sqrt(3.0 * (1.0 + 3.0 * 0.02237 / (4.0 * OMEGA_GAMMA_H2) * a)) * np.sqrt(0.14237 * a + OMEGA_GAMMA_H2 + OMEGA_NU_REL_H2)),
+    0.0, 1.0 / (1.0 + zs_p), epsabs=1e-12, epsrel=1e-12,
+)
+assert abs(rs_p - rs_p_quad) < 1e-10
 rd_p = r_drag_std(0.02237, 0.14237)
-print(f"Planck 2018 benchmark: z_*={zs_p:.2f} (1089.92), r_*={rs_p:.3f} Mpc (144.43), r_d={rd_p:.3f} Mpc (147.09)")
+print(f"Planck 2018 benchmark: z_*={zs_p:.2f} (1089.92), r_*={rs_p:.3f} Mpc (144.43, |GL-quad|={abs(rs_p-rs_p_quad):.1e}), r_d={rd_p:.3f} Mpc (147.09)")
 assert abs(rs_p - 144.43) / 144.43 < 0.002
 assert abs(rd_p - 147.09) / 147.09 < 0.001
 
@@ -873,159 +881,430 @@ for Mmin_chk in [1e5, 1e12]:
 
 
 # =============================================================================
-# MODULE 5: RESULT 4 — IDE COINCIDENCE-WINDOW BOUNDS & LI+26 PERTURBATION AUDIT
+# MODULE 5: RESULT 4 — STRATIFIED IDE BOUNDS (NO-CMB vs +CMB, UNCONSTRAINED
+#           vs POSITIVITY PRIOR, FIXED vs FREE w) & LI+26 PERTURBATION AUDIT
 # =============================================================================
 print("\n" + "=" * 78)
-print("MODULE 5: RESULT 4 — IDE COINCIDENCE-WINDOW BOUNDS & LI+26 AUDIT")
+print("MODULE 5: RESULT 4 — STRATIFIED IDE BOUNDS & LI+26 PERTURBATION AUDIT")
 print("=" * 78)
 DN_LCDM = 2.0 * np.log(10.0) / 3.0
 print(f"LCDM coincidence window Delta N_coin (0.1 <= r <= 10) = 2 ln(10)/3 = {DN_LCDM:.5f} e-folds")
 
+# Reference published 68% CL free-w, no-CMB (BAO+CC+QSO) half-widths from Singh & Gahlaut (2026, arXiv:2609.04234 Table 3):
+SG26_HW_Q1 = 0.5 * (0.159 + 0.274)  # 0.2165
+SG26_HW_Q2 = 0.5 * (0.452 + 0.333)  # 0.3925
+SG26_HW_Q3 = 0.5 * (0.857 + 0.653)  # 0.7550
 
-def fit_Q1(free_w=False):
+
+def fc_upper_95_gauss(x_obs, sig):
+    """Exact Feldman & Cousins (1998, physics/9711021) unified 95% upper limit for Gaussian N(mu, sig^2) with mu >= 0 (used as the Gaussian profile-likelihood approximation)."""
+    x0 = x_obs / sig
+
+    def p_in(m):
+        t_obs = (x0 - m)**2 - (x0 - max(x0, 0.0))**2
+        sq = np.sqrt(max(t_obs, 0.0))
+        hi = m + sq
+        lo = (m - sq) if (m - sq >= 0.0) else ((m**2 - t_obs) / (2.0 * m) if m > 1e-12 else -1e9)
+        return 0.5 * (erf((hi - m) / np.sqrt(2.0)) - erf((lo - m) / np.sqrt(2.0)))
+
+    return float(brentq(lambda m: p_in(m) - 0.95, 1e-6, 5.0, xtol=1e-8) * sig)
+
+
+# 5a) Stratified Q1 (Q = 3 alpha H rho_c) analysis:
+print("--- 5a. Q1 (Q = 3 alpha H rho_c): BAO-only vs DESI DR2+CMB (unconstrained & alpha>=0 boundary) ---")
+
+
+def fit_Q1_bao_only(free_w=False):
+    # SG26 Eq. (9) & priors: Om in [0.01, 0.99], w in [-2, 0], alpha in [-2, 2], free r_d (no CMB)
+    def obj(Om, H0rd, alpha, w=-1.0):
+        if Om <= 0.01 or Om >= 0.99 or H0rd <= 5000 or H0rd >= 20000 or abs(alpha + w) < 1e-4 or w < -2.0 or w > -0.05 or alpha < -2.0 or alpha > 2.0:
+            return 1e9
+
+        def H_fn(z):
+            zp1 = 1.0 + z
+            e2 = (w * Om / (alpha + w)) * zp1**(3.0 * (1.0 - alpha)) + (1.0 - w * Om / (alpha + w)) * zp1**(3.0 * (1.0 + w))
+            if np.any(e2 <= 0.0):
+                return np.full_like(z, 1e-10)
+            return 100.0 * np.sqrt(e2)
+
+        return chi2_desi_bao_only(H_fn, H0rd / 100.0)
+
+    if not free_w:
+        r = minimize(lambda p: obj(p[0], p[1], p[2], -1.0), [0.30, 10050.0, 0.0], method="Nelder-Mead", options={"xatol": 1e-6, "fatol": 1e-6})
+        a_bf = float(r.x[2])
+
+        def prof(av):
+            return minimize(lambda q: obj(q[0], q[1], av, -1.0), [r.x[0], r.x[1]], method="Nelder-Mead", options={"xatol": 1e-6, "fatol": 1e-6}).fun
+
+        a68_lo = brentq(lambda av: prof(av) - (r.fun + 1.0), -0.5, a_bf, xtol=1e-4)
+        a68_hi = brentq(lambda av: prof(av) - (r.fun + 1.0), a_bf, 0.5, xtol=1e-4)
+        a95_lo = brentq(lambda av: prof(av) - (r.fun + 3.841), -1.0, a_bf, xtol=1e-4)
+        a95_hi = brentq(lambda av: prof(av) - (r.fun + 3.841), a_bf, 1.0, xtol=1e-4)
+        return a_bf, -1.0, float(r.fun), (a68_lo, a68_hi), (a95_lo, a95_hi)
+    else:
+        r = minimize(lambda p: obj(*p), [0.065, 9700.0, -0.50, -0.51], method="Nelder-Mead", options={"xatol": 1e-6, "fatol": 1e-6, "maxiter": 10000})
+        a_bf, w_bf = float(r.x[2]), float(r.x[3])
+
+        def prof(av):
+            best = 1e9
+            for init in [[0.06, 9700.0, -0.5], [0.25, 10050.0, -0.8], [0.35, 10150.0, -1.1], [0.015, 9500.0, -0.43]]:
+                res = minimize(lambda q: obj(q[0], q[1], av, q[2]), init, method="Nelder-Mead", options={"xatol": 1e-6, "fatol": 1e-6, "maxiter": 6000})
+                if res.fun < best:
+                    best = res.fun
+            return best
+
+        a68_lo = brentq(lambda av: prof(av) - (r.fun + 1.0), -1.3, a_bf, xtol=1e-3)
+        a68_hi = brentq(lambda av: prof(av) - (r.fun + 1.0), a_bf, 0.2, xtol=1e-3)
+        a95_lo = brentq(lambda av: prof(av) - (r.fun + 3.841), -1.3, a_bf, xtol=1e-3)
+        a95_hi = brentq(lambda av: prof(av) - (r.fun + 3.841), a_bf, 0.2, xtol=1e-3)
+        return a_bf, w_bf, float(r.fun), (a68_lo, a68_hi), (a95_lo, a95_hi)
+
+
+q1b_fw = fit_Q1_bao_only(free_w=True)
+q1b_w1 = fit_Q1_bao_only(free_w=False)
+print(f"  Q1 DESI DR2 BAO-only (no CMB, free w): best alpha={q1b_fw[0]:+.4f} (w={q1b_fw[1]:+.3f}), 68%=[{q1b_fw[3][0]:+.4f}, {q1b_fw[3][1]:+.4f}] (hw={0.5*(q1b_fw[3][1]-q1b_fw[3][0]):.4f}), 95%=[{q1b_fw[4][0]:+.4f}, {q1b_fw[4][1]:+.4f}]")
+print(f"  Q1 DESI DR2 BAO-only (no CMB, w=-1):   best alpha={q1b_w1[0]:+.4f}, 68%=[{q1b_w1[3][0]:+.4f}, {q1b_w1[3][1]:+.4f}] (hw={0.5*(q1b_w1[3][1]-q1b_w1[3][0]):.4f}), 95%=[{q1b_w1[4][0]:+.4f}, {q1b_w1[4][1]:+.4f}]")
+
+
+def fit_Q1_cmb(free_w=False, couple_all_m=False):
+    # Unconstrained Q1 on DESI DR2 + compressed CMB (exact signed wde_z in H(z) and H_early(a), NO rho_de >= 0 cut)
     def obj(H0, wb, wc0, alpha, w=-1.0):
-        if abs(alpha + w) < 1e-4 or wc0 <= 0.01 or H0 < 45 or H0 > 90 or w < -2.5 or w > -0.2:
+        if abs(alpha + w) < 1e-4 or wc0 <= 0.01 or H0 < 45 or H0 > 95 or w < -2.5 or w > -0.2:
             return 1e9
         h = H0 / 100.0
         wde0 = h**2 - wb - wc0 - OMEGA_GAMMA_H2 - np.sqrt(W_NU_MASS**2 + OMEGA_NU_REL_H2**2)
         if wde0 <= 0.01:
             return 1e9
         a_rec = 1.0 / 1090.0
-        wde_rec = (wde0 + wc0 * (alpha / (alpha + w))) * a_rec**(-3.0 * (1.0 + w)) - wc0 * (alpha / (alpha + w)) * a_rec**(-3.0 * (1.0 - alpha))
-        if wde_rec < 0.0:
-            return 1e9
-        wc_rec = wc0 * a_rec**(3.0 * alpha)
-        wbc_rec = wb + wc_rec
+        if couple_all_m:
+            wm0 = wb + wc0
+            wbc_rec = wm0 * a_rec**(3.0 * alpha)
+            wc_cpl, wb_unc = wm0, 0.0
+        else:
+            wbc_rec = wb + wc0 * a_rec**(3.0 * alpha)
+            wc_cpl, wb_unc = wc0, wb
         if wbc_rec < 0.05 or wbc_rec > 0.25:
             return 1e9
 
         def H_fn(z):
             a = 1.0 / (1.0 + z)
-            wc_z = wc0 * a**(-3.0 * (1.0 - alpha))
-            wde_z = (wde0 + wc0 * (alpha / (alpha + w))) * a**(-3.0 * (1.0 + w)) - wc0 * (alpha / (alpha + w)) * a**(-3.0 * (1.0 - alpha))
-            if np.any(wde_z < 0.0):
-                return np.full_like(z, 1e-10)
+            wc_z = wc_cpl * a**(-3.0 * (1.0 - alpha))
+            wde_z = (wde0 + wc_cpl * (alpha / (alpha + w))) * a**(-3.0 * (1.0 + w)) - wc_cpl * (alpha / (alpha + w)) * a**(-3.0 * (1.0 - alpha))
             wnu = np.sqrt((W_NU_MASS * (1.0 + z)**3)**2 + (OMEGA_NU_REL_H2 * (1.0 + z)**4)**2)
-            return 100.0 * np.sqrt(wb * (1.0 + z)**3 + wc_z + wde_z + OMEGA_GAMMA_H2 * (1.0 + z)**4 + wnu)
+            tot = wb_unc * (1.0 + z)**3 + wc_z + wde_z + OMEGA_GAMMA_H2 * (1.0 + z)**4 + wnu
+            if np.any(tot <= 0.0):
+                return np.full_like(z, 1e-10)
+            return 100.0 * np.sqrt(tot)
 
         def H100_e(a):
-            wc_z = wc0 * a**(-3.0 * (1.0 - alpha))
-            wde_z = max(0.0, (wde0 + wc0 * (alpha / (alpha + w))) * a**(-3.0 * (1.0 + w)) - wc0 * (alpha / (alpha + w)) * a**(-3.0 * (1.0 - alpha)))
-            return np.sqrt(wb * a**(-3) + wc_z + wde_z + (OMEGA_GAMMA_H2 + OMEGA_NU_REL_H2) * a**(-4))
+            wc_z = wc_cpl * a**(-3.0 * (1.0 - alpha))
+            wde_z = (wde0 + wc_cpl * (alpha / (alpha + w))) * a**(-3.0 * (1.0 + w)) - wc_cpl * (alpha / (alpha + w)) * a**(-3.0 * (1.0 - alpha))
+            return np.sqrt(np.maximum(wb_unc * a**(-3) + wc_z + wde_z + (OMEGA_GAMMA_H2 + OMEGA_NU_REL_H2) * a**(-4), 1e-30))
 
         return chi2_desi_cmb(H_fn, wb, wbc_rec, H100_e)[0]
 
     if not free_w:
+        r = minimize(lambda p: obj(p[0], p[1], p[2], p[3], -1.0), [68.4, 0.02223, 0.120, -0.001],
+                     method="Nelder-Mead", options={"xatol": 1e-7, "fatol": 1e-7, "maxiter": 8000})
+        a_bf, w_bf = float(r.x[3]), -1.0
+
         def prof(av):
-            return minimize(lambda q: obj(q[0], q[1], q[2], av, -1.0), [68.4, 0.02223, 0.120],
-                            method="Nelder-Mead", options={"xatol": 1e-5, "fatol": 1e-5}).fun
+            return minimize(lambda q: obj(q[0], q[1], q[2], av, -1.0), [r.x[0], r.x[1], r.x[2]],
+                            method="Nelder-Mead", options={"xatol": 1e-6, "fatol": 1e-6}).fun
     else:
+        r = minimize(lambda p: obj(*p), [68.2, 0.02223, 0.120, -0.0014, -0.95],
+                     method="Nelder-Mead", options={"xatol": 1e-7, "fatol": 1e-7, "maxiter": 12000})
+        a_bf, w_bf = float(r.x[3]), float(r.x[4])
+
         def prof(av):
-            return minimize(lambda q: obj(q[0], q[1], q[2], av, q[3]), [68.9, 0.02223, 0.120, -1.03],
-                            method="Nelder-Mead", options={"xatol": 1e-5, "fatol": 1e-5}).fun
+            return minimize(lambda q: obj(q[0], q[1], q[2], av, q[3]), [r.x[0], r.x[1], r.x[2], r.x[4]],
+                            method="Nelder-Mead", options={"xatol": 1e-6, "fatol": 1e-6, "maxiter": 8000}).fun
 
-    c2_0 = prof(1e-6)
-    a_95 = brentq(lambda av: prof(av) - (c2_0 + 3.841), 1e-6, 0.01, xtol=1e-7)
-    return c2_0, a_95
+    c2_bf = float(r.fun)
+    c2_0 = float(prof(0.0))
+    a68_lo = brentq(lambda av: prof(av) - (c2_bf + 1.0), -0.01, a_bf, xtol=1e-7)
+    a68_hi = brentq(lambda av: prof(av) - (c2_bf + 1.0), a_bf, 0.01, xtol=1e-7)
+    a95_lo = brentq(lambda av: prof(av) - (c2_bf + 3.841), -0.01, a_bf, xtol=1e-7)
+    a95_hi = brentq(lambda av: prof(av) - (c2_bf + 3.841), a_bf, 0.01, xtol=1e-7)
+    a68_b0 = brentq(lambda av: prof(av) - (c2_0 + 1.0), 0.0, 0.01, xtol=1e-7)
+    a95_b0 = brentq(lambda av: prof(av) - (c2_0 + 3.841), 0.0, 0.01, xtol=1e-7)
+    # Flat-prior profile-likelihood truncated posterior on alpha >= 0 (extended to 0.0025 so tail < 1e-6)
+    ag = np.linspace(0.0, 0.0025, 35)
+    c2g = np.array([prof(av) for av in ag])
+    sp = CubicSpline(ag, c2g)
+    af = np.linspace(0.0, 0.0025, 4000)
+    Lg = np.exp(-0.5 * (sp(af) - np.min(sp(af))))
+    assert Lg[-1] < 1e-6
+    cdf_g = np.concatenate([[0.0], np.cumsum(0.5 * (Lg[:-1] + Lg[1:]) * np.diff(af))])
+    cdf_g /= cdf_g[-1]
+    a68_tr = float(np.interp(0.6827, cdf_g, af))
+    a95_tr = float(np.interp(0.9500, cdf_g, af))
+    hw68 = 0.5 * (a68_hi - a68_lo)
+    sig_eff0 = abs(a_bf) / np.sqrt(max(c2_0 - c2_bf, 1e-12))
+    a95_fc = fc_upper_95_gauss(a_bf, hw68)
+    a95_fc_eff0 = fc_upper_95_gauss(a_bf, sig_eff0)
+    # Zero-crossing redshift z_* of rho_de at best fit
+    H0_, wb_, wc0_ = r.x[0], r.x[1], r.x[2]
+    wde0_ = (H0_ / 100.0)**2 - wb_ - wc0_ - OMEGA_GAMMA_H2 - np.sqrt(W_NU_MASS**2 + OMEGA_NU_REL_H2**2)
+    wc_cpl = (wb_ + wc0_) if couple_all_m else wc0_
+    z_zero = float((1.0 + (wde0_ / wc_cpl) * ((a_bf + w_bf) / a_bf))**(1.0 / (3.0 * (-w_bf - a_bf))) - 1.0)
+    # Profiled w at alpha = a95_tr (for free w coincidence evaluation)
+    w_at_tr = -1.0
+    if free_w:
+        r_tr = minimize(lambda q: obj(q[0], q[1], q[2], a95_tr, q[3]), [r.x[0], r.x[1], r.x[2], -1.04],
+                        method="Nelder-Mead", options={"xatol": 1e-6, "fatol": 1e-6, "maxiter": 8000})
+        w_at_tr = float(r_tr.x[3])
+    return {
+        "a_bf": a_bf, "w_bf": w_bf, "c2_bf": c2_bf, "c2_0": c2_0,
+        "sig_neg": float(np.sqrt(max(c2_0 - c2_bf, 0.0))),
+        "ci68": (a68_lo, a68_hi), "hw68": hw68, "sig_eff0": sig_eff0,
+        "ci95": (a95_lo, a95_hi), "hw95": 0.5 * (a95_hi - a95_lo),
+        "b0_68": a68_b0, "b0_95": a95_b0,
+        "tr_68": a68_tr, "tr_95": a95_tr, "fc_95": a95_fc, "fc_95_eff0": a95_fc_eff0,
+        "z_zero": z_zero, "w_at_tr": w_at_tr,
+    }
 
 
-c2_Q1_0, alpha_Q1_95 = fit_Q1(free_w=False)
-c2_Q1_fw0, alpha_Q1_fw95 = fit_Q1(free_w=True)
-r_past_Q1_95 = (1.0 - alpha_Q1_95) / alpha_Q1_95
-dN_Q1_95 = (1.0 / (3.0 * (1.0 - alpha_Q1_95))) * np.log((10.0 - 1.0 / r_past_Q1_95) / (0.1 - 1.0 / r_past_Q1_95))
-print(f"Q1 (Q=3 alpha H rho_c, w=-1, rho_de>=0): 95% CL alpha < {alpha_Q1_95:.5f} (>600x tighter than SG26)")
-print(f"Q1 (Q=3 alpha H rho_c, free w, rho_de>=0): 95% CL alpha < {alpha_Q1_fw95:.5f} (>500x tighter than SG26)")
-print(f"  -> (w=-1) r(-inf) > {r_past_Q1_95:.1f}, Delta N_coin <= {dN_Q1_95:.5f} ({(dN_Q1_95/DN_LCDM - 1)*100:+.3f}% vs LCDM)")
-assert alpha_Q1_95 < 0.0005 and alpha_Q1_fw95 < 0.0006 and (dN_Q1_95 / DN_LCDM - 1.0) < 0.002
+# Verify sound_horizon_general 64-pt GL quadrature vs scipy.integrate.quad for negative alpha
+_rs_test_a, _rs_test_w = -0.0014, -0.95
+_rs_test_wb, _rs_test_wc = 0.02223, 0.120
+_rs_test_wde = 0.684**2 - _rs_test_wb - _rs_test_wc - OMEGA_GAMMA_H2 - W_NU_MASS
+def _H100_q1_chk(a):
+    wc_z = _rs_test_wc * a**(-3.0 * (1.0 - _rs_test_a))
+    wde_z = (_rs_test_wde + _rs_test_wc * (_rs_test_a / (_rs_test_a + _rs_test_w))) * a**(-3.0 * (1.0 + _rs_test_w)) - _rs_test_wc * (_rs_test_a / (_rs_test_a + _rs_test_w)) * a**(-3.0 * (1.0 - _rs_test_a))
+    return np.sqrt(np.maximum(_rs_test_wb * a**(-3) + wc_z + wde_z + (OMEGA_GAMMA_H2 + OMEGA_NU_REL_H2) * a**(-4), 1e-30))
+_rs_gl_neg = sound_horizon_general(1089.92, _rs_test_wb, _H100_q1_chk)
+_rs_q_neg, _ = quad(lambda a: (C_KM_S / 100.0) / (np.sqrt(3.0 * (1.0 + 3.0 * _rs_test_wb / (4.0 * OMEGA_GAMMA_H2) * a)) * a**2 * _H100_q1_chk(a)), 0.0, 1.0 / 1090.92, epsabs=1e-12, epsrel=1e-12)
+assert abs(_rs_gl_neg - _rs_q_neg) < 1e-10
+print(f"  Q1 signed-rho_de sound-horizon quadrature check (alpha=-0.0014): |GL64 - quad| = {abs(_rs_gl_neg - _rs_q_neg):.1e} Mpc")
+
+q1c_w1 = fit_Q1_cmb(free_w=False)
+q1c_fw = fit_Q1_cmb(free_w=True)
+q1c_fw_m = fit_Q1_cmb(free_w=True, couple_all_m=True)
+
+for tag, q in [("w=-1 (iLCDM, CDM-coupled)", q1c_w1), ("free w (iwCDM, CDM-coupled)", q1c_fw), ("free w (iwCM, total-m coupled)", q1c_fw_m)]:
+    print(f"  Q1 DESI DR2+CMB [{tag}]:")
+    print(f"    Unconstrained: alpha={q['a_bf']:+.6f} (w={q['w_bf']:+.4f}), dchi2_LCDM={q['c2_bf']-CHI2_LCDM:+.2f}, chi2(0)-chi2_bf={q['c2_0']-q['c2_bf']:+.2f} ({q['sig_neg']:.2f}sig prefer alpha<0; rho_de=0 at z_*={q['z_zero']:.2f})")
+    print(f"      68% CI: [{q['ci68'][0]:+.6f}, {q['ci68'][1]:+.6f}] (hw={q['hw68']:.6f}, {SG26_HW_Q1/q['hw68']:.0f}x narrower than SG26 no-CMB 68% hw due to CMB anchor)")
+    print(f"      95% CI: [{q['ci95'][0]:+.6f}, {q['ci95'][1]:+.6f}] (hw={q['hw95']:.6f})")
+    print(f"    Positivity boundary (alpha>=0): bdy dchi2=3.841 < {q['b0_95']:.6f} | prof-trunc Bayes 95% < {q['tr_95']:.6f} (68% < {q['tr_68']:.6f}) | Gauss-FC 95% < {q['fc_95']:.6f} (sig_eff0 check: {q['fc_95_eff0']:.6f})")
+
+# Coincidence bounds on the physically positive alpha >= 0 branch of Q1:
+for lbl, av, wv in [
+    ("w=-1, bdy dchi2=3.841", q1c_w1["b0_95"], -1.0),
+    ("w=-1, trunc Bayes 95%", q1c_w1["tr_95"], -1.0),
+    ("free w, trunc Bayes 95%", q1c_fw["tr_95"], q1c_fw["w_at_tr"]),
+]:
+    rp = -(wv + av) / av
+    dN = (1.0 / (3.0 * (-wv - av))) * np.log((10.0 - 1.0 / rp) / (0.1 - 1.0 / rp))
+    print(f"    Q1 coincidence ({lbl}, alpha={av:.6f}, w={wv:+.4f}): r(-inf)={rp:.1f}, Delta N_coin={dN:.5f} ({(dN/DN_LCDM - 1)*100:+.3f}% vs LCDM)")
+
+assert -0.0011 < q1c_w1["a_bf"] < -0.0008 and q1c_w1["ci95"][1] < 0.0 and q1c_w1["sig_neg"] > 2.0
+assert -0.0015 < q1c_fw["a_bf"] < -0.0012 and q1c_fw["ci95"][1] < 0.0 and q1c_fw["sig_neg"] > 2.0
+assert q1c_w1["b0_95"] < 0.00036 and q1c_w1["tr_95"] < 0.00048
+
+# 5b) Stratified Q2 (Q = 3 beta H rho_de) analysis:
+print("--- 5b. Q2 (Q = 3 beta H rho_de): Exact free-w background degeneracy & fixed w=-1 bounds ---")
 
 
-def fit_Q2_w_minus1():
-    def obj(H0, wb, wc0, beta):
-        w = -1.0
-        if beta + w >= -0.05 or wc0 <= 0.01 or H0 < 45 or H0 > 90:
+def fit_Q2_stratified():
+    # BAO-only (no CMB, SG26 Eq. 10)
+    def obj_bao(Om, H0rd, beta, w=-1.0):
+        if Om <= 0.01 or Om >= 0.99 or H0rd <= 5000 or H0rd >= 20000 or beta + w >= -0.05 or w < -2.0 or w > -0.05:
+            return 1e9
+
+        def H_fn(z):
+            zp1 = 1.0 + z
+            e2 = (1.0 - Om) * zp1**(3.0 * (1.0 + beta + w)) + ((w * Om + beta + beta * (Om - 1.0) * zp1**(3.0 * (beta + w))) / (beta + w)) * zp1**3
+            return 100.0 * np.sqrt(e2) if np.all(e2 > 0.0) else np.full_like(z, 1e-10)
+
+        return chi2_desi_bao_only(H_fn, H0rd / 100.0)
+
+    rb = minimize(lambda p: obj_bao(p[0], p[1], p[2], -1.0), [0.30, 10150.0, 0.05], method="Nelder-Mead", options={"xatol": 1e-6, "fatol": 1e-6})
+
+    def prof_b(bv):
+        return minimize(lambda q: obj_bao(q[0], q[1], bv, -1.0), [max(0.05, min(0.95, rb.x[0] + 0.5 * (bv - rb.x[2]))), rb.x[1]],
+                        method="Nelder-Mead", options={"xatol": 1e-6, "fatol": 1e-6}).fun
+
+    bb_68 = (brentq(lambda bv: prof_b(bv) - (rb.fun + 1.0), -0.5, rb.x[2], xtol=1e-4),
+             brentq(lambda bv: prof_b(bv) - (rb.fun + 1.0), rb.x[2], 0.5, xtol=1e-4))
+    bb_95 = (brentq(lambda bv: prof_b(bv) - (rb.fun + 3.841), -0.8, rb.x[2], xtol=1e-4),
+             brentq(lambda bv: prof_b(bv) - (rb.fun + 3.841), rb.x[2], 0.8, xtol=1e-4))
+
+    # DESI DR2 + compressed CMB
+    def obj_cmb(H0, wb, wc0, beta, w=-1.0):
+        if beta + w >= -0.05 or wc0 <= 0.01 or H0 < 45 or H0 > 95 or w < -3.0 or w > -0.2:
             return 1e9
         h = H0 / 100.0
         wde0 = h**2 - wb - wc0 - OMEGA_GAMMA_H2 - np.sqrt(W_NU_MASS**2 + OMEGA_NU_REL_H2**2)
         if wde0 <= 0.01:
             return 1e9
         wc_rec = wc0 + wde0 * (beta / (beta + w))
-        if wc_rec <= 0.01:
-            return 1e9
-        wbc_rec = wb + wc_rec
-
-        def H_fn(z):
-            a = 1.0 / (1.0 + z)
-            wc_z = (wc0 + wde0 * (beta / (beta + w)) * (1.0 - a**(-3.0 * (beta + w)))) * a**(-3)
-            wde_z = wde0 * a**(-3.0 * beta)
-            if np.any(wc_z < 0.0):
-                return np.full_like(z, 1e-10)
-            wnu = np.sqrt((W_NU_MASS * (1.0 + z)**3)**2 + (OMEGA_NU_REL_H2 * (1.0 + z)**4)**2)
-            return 100.0 * np.sqrt(wb * (1.0 + z)**3 + wc_z + wde_z + OMEGA_GAMMA_H2 * (1.0 + z)**4 + wnu)
-
-        return chi2_desi_cmb(H_fn, wb, wbc_rec)[0]
-
-    r = minimize(lambda p: obj(*p), [68.4, 0.02223, 0.120, -0.02], method="Nelder-Mead", options={"xatol": 1e-5, "fatol": 1e-5})
-
-    def prof(bv):
-        return minimize(lambda q: obj(q[0], q[1], q[2], bv), [68.4, 0.02223, 0.12 + 0.3 * bv],
-                        method="Nelder-Mead", options={"xatol": 1e-5, "fatol": 1e-5}).fun
-
-    b_lo = brentq(lambda bv: prof(bv) - (r.fun + 3.841), -0.20, r.x[3], xtol=1e-4)
-    b_hi = brentq(lambda bv: prof(bv) - (r.fun + 3.841), r.x[3], 0.20, xtol=1e-4)
-    return r.x[3], r.fun, b_lo, b_hi
-
-
-b_best, c2_Q2, b_lo, b_hi = fit_Q2_w_minus1()
-r_fut_Q2_95 = b_hi / (1.0 - b_hi)
-dN_Q2_95 = (1.0 / (3.0 * (1.0 - b_hi))) * np.log((10.0 - r_fut_Q2_95) / (0.1 - r_fut_Q2_95))
-print(f"Q2 (Q=3 beta H rho_de, w=-1): best beta={b_best:+.4f}, 95% CL [{b_lo:+.4f}, {b_hi:+.4f}], dchi2={c2_Q2-CHI2_LCDM:+.2f}")
-print(f"  -> At 95% upper bound beta={b_hi:+.4f}: r(+inf)={r_fut_Q2_95:.4f} (<0.1), Delta N_coin={dN_Q2_95:.5f} ({(dN_Q2_95/DN_LCDM - 1)*100:+.2f}% vs LCDM)")
-assert b_hi < 0.06 and r_fut_Q2_95 < 0.1
-
-
-def fit_Q3():
-    def obj(H0, wb, wc0, xi, w=-1.0):
-        if xi <= 0.2 or xi > 6.5 or wc0 <= 0.01 or H0 < 45 or H0 > 90:
-            return 1e9
-        h = H0 / 100.0
-        wde0 = h**2 - wb - wc0 - OMEGA_GAMMA_H2 - np.sqrt(W_NU_MASS**2 + OMEGA_NU_REL_H2**2)
-        if wde0 <= 0.01:
-            return 1e9
-        r0 = wc0 / wde0
-        wc_rec = (wc0 + wde0) * (r0 / (1.0 + r0))**(-3.0 * w / xi)
         if wc_rec <= 0.01 or wc_rec > 0.30:
             return 1e9
         wbc_rec = wb + wc_rec
 
         def H_fn(z):
             a = 1.0 / (1.0 + z)
-            wdark = (wc0 + wde0) * a**(-3) * ((r0 + a**xi) / (r0 + 1.0))**(-3.0 * w / xi)
+            wc_z = (wc0 + wde0 * (beta / (beta + w)) * (1.0 - a**(-3.0 * (beta + w)))) * a**(-3)
+            wde_z = wde0 * a**(-3.0 * (1.0 + w + beta))
+            wnu = np.sqrt((W_NU_MASS * (1.0 + z)**3)**2 + (OMEGA_NU_REL_H2 * (1.0 + z)**4)**2)
+            tot = wb * (1.0 + z)**3 + wc_z + wde_z + OMEGA_GAMMA_H2 * (1.0 + z)**4 + wnu
+            return 100.0 * np.sqrt(tot) if np.all(tot > 0.0) else np.full_like(z, 1e-10)
+
+        return chi2_desi_cmb(H_fn, wb, wbc_rec)[0]
+
+    rc = minimize(lambda p: obj_cmb(p[0], p[1], p[2], p[3], -1.0), [68.4, 0.02223, 0.120, -0.02], method="Nelder-Mead", options={"xatol": 1e-7, "fatol": 1e-7})
+
+    def prof_c(bv):
+        return minimize(lambda q: obj_cmb(q[0], q[1], q[2], bv, -1.0), [rc.x[0], rc.x[1], max(0.02, rc.x[2] + 0.3 * (bv - rc.x[3]))],
+                        method="Nelder-Mead", options={"xatol": 1e-6, "fatol": 1e-6}).fun
+
+    bc_68 = (brentq(lambda bv: prof_c(bv) - (rc.fun + 1.0), -0.2, rc.x[3], xtol=1e-4),
+             brentq(lambda bv: prof_c(bv) - (rc.fun + 1.0), rc.x[3], 0.2, xtol=1e-4))
+    bc_95 = (brentq(lambda bv: prof_c(bv) - (rc.fun + 3.841), -0.25, rc.x[3], xtol=1e-4),
+             brentq(lambda bv: prof_c(bv) - (rc.fun + 3.841), rc.x[3], 0.25, xtol=1e-4))
+
+    # Verify exact free-w background degeneracy across beta in [-0.2, +0.8] on DESI DR2 + CMB:
+    deg_chi2 = []
+    for bv in [-0.2, 0.0, 0.2, 0.5, 0.8]:
+        r_d = minimize(lambda q: obj_cmb(q[0], q[1], q[2], bv, q[3]), [68.4, 0.0224, max(0.03, 0.12 + 0.3 * bv), -1.024 - bv],
+                       method="Nelder-Mead", options={"xatol": 1e-6, "fatol": 1e-6, "maxiter": 8000})
+        deg_chi2.append((bv, float(r_d.fun), float(r_d.x[3] + bv)))
+    assert max(abs(x[1] - rc.fun) for x in deg_chi2) < 1e-4
+    return (float(rb.x[2]), float(rb.fun), bb_68, bb_95), (float(rc.x[3]), float(rc.fun), bc_68, bc_95), deg_chi2
+
+
+q2_bao, q2_cmb, q2_deg = fit_Q2_stratified()
+r_fut_Q2_95 = q2_cmb[3][1] / (1.0 - q2_cmb[3][1])
+dN_Q2_95 = (1.0 / (3.0 * (1.0 - q2_cmb[3][1]))) * np.log((10.0 - r_fut_Q2_95) / (0.1 - r_fut_Q2_95))
+print(f"  Q2 free-w EXACT background degeneracy verified on DESI DR2+CMB: chi2={q2_cmb[1]:.4f} flat to <1e-4 across beta in [-0.2,+0.8] with w+beta={q2_deg[1][2]:+.4f} (68% [{q2_cmb[2][0]-1:+.4f}, {q2_cmb[2][1]-1:+.4f}], 95% [{q2_cmb[3][0]-1:+.4f}, {q2_cmb[3][1]-1:+.4f}])")
+print(f"  Q2 DESI DR2 BAO-only (no CMB, w=-1): best beta={q2_bao[0]:+.4f}, 68%=[{q2_bao[2][0]:+.4f}, {q2_bao[2][1]:+.4f}] (hw={0.5*(q2_bao[2][1]-q2_bao[2][0]):.4f}), 95%=[{q2_bao[3][0]:+.4f}, {q2_bao[3][1]:+.4f}]")
+print(f"  Q2 DESI DR2+CMB (w=-1):              best beta={q2_cmb[0]:+.4f}, dchi2={q2_cmb[1]-CHI2_LCDM:+.2f}, 68%=[{q2_cmb[2][0]:+.4f}, {q2_cmb[2][1]:+.4f}] (hw={0.5*(q2_cmb[2][1]-q2_cmb[2][0]):.4f}; {0.5*(q2_bao[2][1]-q2_bao[2][0])/(0.5*(q2_cmb[2][1]-q2_cmb[2][0])):.1f}x vs BAO-only w=-1; SG26 free-w no-CMB hw={SG26_HW_Q2:.4f} is prior-bounded), 95%=[{q2_cmb[3][0]:+.4f}, {q2_cmb[3][1]:+.4f}]")
+print(f"    -> At w=-1 95% upper bound beta={q2_cmb[3][1]:+.4f}: r(+inf)={r_fut_Q2_95:.4f} (<0.1), Delta N_coin={dN_Q2_95:.5f} ({(dN_Q2_95/DN_LCDM - 1)*100:+.2f}% vs LCDM)")
+assert q2_cmb[3][1] < 0.06 and r_fut_Q2_95 < 0.1
+
+# 5c) Stratified Q3 (rho_de ~ rho_c a^xi) analysis with clean wc_rec parameterization:
+print("--- 5c. Q3 (rho_de ~ rho_c a^xi): BAO-only vs DESI DR2+CMB (fixed w=-1 & free w) ---")
+
+
+def fit_Q3_stratified():
+    # BAO-only (no CMB, SG26 Eq. 11)
+    def obj_bao(Om, H0rd, xi, w=-1.0):
+        if Om <= 0.01 or Om >= 0.99 or H0rd <= 5000 or H0rd >= 20000 or xi <= 0.1 or xi > 8.0 or w < -2.0 or w > -0.05:
+            return 1e9
+
+        def H_fn(z):
+            zp1 = 1.0 + z
+            e2 = zp1**3 * (Om + (1.0 - Om) * zp1**(-xi))**(-3.0 * w / xi)
+            return 100.0 * np.sqrt(e2) if np.all(e2 > 0.0) else np.full_like(z, 1e-10)
+
+        return chi2_desi_bao_only(H_fn, H0rd / 100.0)
+
+    rb = minimize(lambda p: obj_bao(p[0], p[1], p[2], -1.0), [0.30, 10050.0, 2.7], method="Nelder-Mead", options={"xatol": 1e-6, "fatol": 1e-6})
+
+    def prof_b1(xv):
+        return minimize(lambda q: obj_bao(q[0], q[1], xv, -1.0), [rb.x[0], rb.x[1]], method="Nelder-Mead", options={"xatol": 1e-6, "fatol": 1e-6}).fun
+
+    xb_68 = (brentq(lambda xv: prof_b1(xv) - (rb.fun + 1.0), 1.0, rb.x[2], xtol=1e-4),
+             brentq(lambda xv: prof_b1(xv) - (rb.fun + 1.0), rb.x[2], 6.0, xtol=1e-4))
+    xb_95 = (brentq(lambda xv: prof_b1(xv) - (rb.fun + 3.841), 0.5, rb.x[2], xtol=1e-4),
+             brentq(lambda xv: prof_b1(xv) - (rb.fun + 3.841), rb.x[2], 7.5, xtol=1e-4))
+
+    def prof_bfw(xv):
+        best = 1e9
+        for init in [[0.30, 10050.0, -1.0], [0.15, 9800.0, -0.6], [0.02, 9700.0, -0.45]]:
+            res = minimize(lambda q: obj_bao(q[0], q[1], xv, q[2]), init, method="Nelder-Mead", options={"xatol": 1e-6, "fatol": 1e-6, "maxiter": 6000})
+            if res.fun < best:
+                best = res.fun
+        return best
+
+    c2_bfw_6 = prof_bfw(6.0)
+    xbfw_68_lo = brentq(lambda xv: prof_bfw(xv) - (c2_bfw_6 + 1.0), 1.5, 6.0, xtol=1e-3)
+    xbfw_95_lo = brentq(lambda xv: prof_bfw(xv) - (c2_bfw_6 + 3.841), 1.0, 6.0, xtol=1e-3)
+
+    # DESI DR2 + compressed CMB with clean (H0, wb, wc_rec, xi, w) parameterization (no boundary wall)
+    def obj_cmb(H0, wb, wc_rec, xi, w=-1.0):
+        if xi <= 0.1 or xi > 10.0 or w >= -0.05 or w < -2.5 or H0 < 40 or H0 > 100 or wb < 0.01 or wb > 0.04 or wc_rec < 0.05 or wc_rec > 0.25:
+            return 1e9
+        h = H0 / 100.0
+        wdark0 = h**2 - wb - OMEGA_GAMMA_H2 - np.sqrt(W_NU_MASS**2 + OMEGA_NU_REL_H2**2)
+        if wdark0 <= wc_rec + 1e-4:
+            return 1e9
+        fc = (wc_rec / wdark0)**(-xi / (3.0 * w))
+        if fc <= 1e-6 or fc >= 1.0 - 1e-6:
+            return 1e9
+        r0 = fc / (1.0 - fc)
+        wbc_rec = wb + wc_rec
+
+        def H_fn(z):
+            a = 1.0 / (1.0 + z)
+            wdark = wdark0 * a**(-3) * ((r0 + a**xi) / (r0 + 1.0))**(-3.0 * w / xi)
             wnu = np.sqrt((W_NU_MASS * (1.0 + z)**3)**2 + (OMEGA_NU_REL_H2 * (1.0 + z)**4)**2)
             return 100.0 * np.sqrt(wb * (1.0 + z)**3 + wdark + OMEGA_GAMMA_H2 * (1.0 + z)**4 + wnu)
 
         return chi2_desi_cmb(H_fn, wb, wbc_rec)[0]
 
-    rL_q3 = minimize(lambda p: obj(p[0], p[1], p[2], p[3], -1.0), [68.4, 0.02223, 0.120, 3.0], method="Nelder-Mead", options={"xatol": 1e-5, "fatol": 1e-5})
+    rc1 = minimize(lambda p: obj_cmb(p[0], p[1], p[2], p[3], -1.0), [68.4, 0.02223, 0.120, 3.1], method="Nelder-Mead", options={"xatol": 1e-7, "fatol": 1e-7})
 
-    def prof_xi(xv):
-        return minimize(lambda q: obj(q[0], q[1], q[2], xv, -1.0), [68.4, 0.02223, 0.120],
-                        method="Nelder-Mead", options={"xatol": 1e-5, "fatol": 1e-5}).fun
+    def prof_c1(xv):
+        return minimize(lambda q: obj_cmb(q[0], q[1], q[2], xv, -1.0), [rc1.x[0], rc1.x[1], rc1.x[2]],
+                        method="Nelder-Mead", options={"xatol": 1e-6, "fatol": 1e-6}).fun
 
-    xi_lo = brentq(lambda xv: prof_xi(xv) - (rL_q3.fun + 3.841), 2.0, rL_q3.x[3], xtol=1e-3)
-    xi_hi = brentq(lambda xv: prof_xi(xv) - (rL_q3.fun + 3.841), rL_q3.x[3], 4.5, xtol=1e-3)
-    rW_q3 = minimize(lambda p: obj(p[0], p[1], p[2], p[3], p[4]), [64.0, 0.02223, 0.120, 4.5, -0.55], method="Nelder-Mead", options={"maxiter": 8000, "xatol": 1e-5, "fatol": 1e-5})
-    return rL_q3.x[3], rL_q3.fun, xi_lo, xi_hi, rW_q3.x[3], rW_q3.x[4], rW_q3.fun
+    xc1_68 = (brentq(lambda xv: prof_c1(xv) - (rc1.fun + 1.0), 2.0, rc1.x[3], xtol=1e-4),
+              brentq(lambda xv: prof_c1(xv) - (rc1.fun + 1.0), rc1.x[3], 4.5, xtol=1e-4))
+    xc1_95 = (brentq(lambda xv: prof_c1(xv) - (rc1.fun + 3.841), 1.5, rc1.x[3], xtol=1e-4),
+              brentq(lambda xv: prof_c1(xv) - (rc1.fun + 3.841), rc1.x[3], 5.0, xtol=1e-4))
+
+    rcw = minimize(lambda p: obj_cmb(*p), [65.6, 0.02223, 0.1195, 4.93, -0.523], method="Nelder-Mead", options={"xatol": 1e-7, "fatol": 1e-7, "maxiter": 15000})
+
+    def prof_cw(xv):
+        best = 1e9
+        for w_init in [-0.52, -0.75, -1.0, -1.5]:
+            res = minimize(lambda q: obj_cmb(q[0], q[1], q[2], xv, q[3]), [rcw.x[0], rcw.x[1], rcw.x[2], w_init],
+                           method="Nelder-Mead", options={"xatol": 1e-6, "fatol": 1e-6, "maxiter": 8000})
+            if res.fun < best:
+                best = res.fun
+        return best
+
+    xcw_68 = (brentq(lambda xv: prof_cw(xv) - (rcw.fun + 1.0), 2.5, rcw.x[3], xtol=1e-3),
+              brentq(lambda xv: prof_cw(xv) - (rcw.fun + 1.0), rcw.x[3], 8.0, xtol=1e-3))
+    xcw_95 = (brentq(lambda xv: prof_cw(xv) - (rcw.fun + 3.841), 2.0, rcw.x[3], xtol=1e-3),
+              brentq(lambda xv: prof_cw(xv) - (rcw.fun + 3.841), rcw.x[3], 9.5, xtol=1e-3))
+    # Present-day Om0 and baryon fraction at free-w best fit
+    H0w, wbw, wcrw, xiw, ww = rcw.x
+    hw = H0w / 100.0
+    wd0 = hw**2 - wbw - OMEGA_GAMMA_H2 - np.sqrt(W_NU_MASS**2 + OMEGA_NU_REL_H2**2)
+    wc0w = ((wcrw / wd0)**(-xiw / (3.0 * ww))) * wd0
+    om0w = float((wbw + wc0w + W_NU_MASS) / hw**2)
+    fb0w = float((wbw / hw**2) / om0w)
+    return (
+        (float(rb.x[2]), xb_68, xb_95),
+        (xbfw_68_lo, xbfw_95_lo),
+        (float(rc1.x[3]), float(rc1.fun), xc1_68, xc1_95),
+        (float(xiw), float(ww), float(rcw.fun), xcw_68, xcw_95, om0w, fb0w),
+    )
 
 
-xi_b, c2_Q3L, xi_lo, xi_hi, xi_fw, w_fw, c2_Q3W = fit_Q3()
-dN_Q3_max = 2.0 * np.log(10.0) / xi_lo
-dN_Q3_fw = 2.0 * np.log(10.0) / xi_fw
-print(f"Q3 (rho_de ~ rho_c a^xi, w=-1): best xi={xi_b:.3f}, 95% CL [{xi_lo:.3f}, {xi_hi:.3f}] (5x tighter than SG26)")
-print(f"  -> At 95% lower bound xi={xi_lo:.3f}: Delta N_coin <= {dN_Q3_max:.5f} ({(dN_Q3_max/DN_LCDM - 1)*100:+.2f}% vs LCDM)")
-print(f"Q3 (free w): best xi={xi_fw:.3f}, w={w_fw:.3f}, dchi2={c2_Q3W-CHI2_LCDM:+.2f} -> xi+3w={xi_fw+3*w_fw:+.3f}>0 (DM->DE!), Delta N_coin={dN_Q3_fw:.4f} ({(dN_Q3_fw/DN_LCDM - 1)*100:+.1f}% SHORTER!)")
-assert xi_lo > 2.8 and xi_fw > 4.0 and (xi_fw + 3.0 * w_fw) > 0.0
+q3_b1, q3_bfw, q3_c1, q3_cw = fit_Q3_stratified()
+dN_Q3_w1_max = 2.0 * np.log(10.0) / q3_c1[3][0]
+dN_Q3_fw_bf = 2.0 * np.log(10.0) / q3_cw[0]
+dN_Q3_fw_95lo = 2.0 * np.log(10.0) / q3_cw[4][0]
+print(f"  Q3 DESI DR2 BAO-only (no CMB, free w, xi<=6): hits xi=6.0 prior (68% > {q3_bfw[0]:.3f}, 95% > {q3_bfw[1]:.3f})")
+print(f"  Q3 DESI DR2 BAO-only (no CMB, w=-1): best xi={q3_b1[0]:.3f}, 68%=[{q3_b1[1][0]:.3f}, {q3_b1[1][1]:.3f}] (hw={0.5*(q3_b1[1][1]-q3_b1[1][0]):.3f}), 95%=[{q3_b1[2][0]:.3f}, {q3_b1[2][1]:.3f}]")
+print(f"  Q3 DESI DR2+CMB (w=-1):              best xi={q3_c1[0]:.3f}, dchi2={q3_c1[1]-CHI2_LCDM:+.2f}, 68%=[{q3_c1[2][0]:.3f}, {q3_c1[2][1]:.3f}] (hw={0.5*(q3_c1[2][1]-q3_c1[2][0]):.3f}), 95%=[{q3_c1[3][0]:.3f}, {q3_c1[3][1]:.3f}]")
+print(f"    -> At w=-1 95% lower bound xi={q3_c1[3][0]:.3f}: Delta N_coin <= {dN_Q3_w1_max:.5f} ({(dN_Q3_w1_max/DN_LCDM - 1)*100:+.2f}% vs LCDM)")
+print(f"  Q3 DESI DR2+CMB (free w):            best xi={q3_cw[0]:.3f}, w={q3_cw[1]:.3f}, dchi2={q3_cw[2]-CHI2_LCDM:+.2f}, 68%=[{q3_cw[3][0]:.3f}, {q3_cw[3][1]:.3f}] (hw={0.5*(q3_cw[3][1]-q3_cw[3][0]):.3f}; WIDER than SG26 hw={SG26_HW_Q3:.3f}!), 95%=[{q3_cw[4][0]:.3f}, {q3_cw[4][1]:.3f}]")
+print(f"    -> Best-fit xi+3w={q3_cw[0]+3*q3_cw[1]:+.3f}>0 (DM->DE!), Om0={q3_cw[5]:.4f}, f_b(0)={q3_cw[6]:.3f} (CDM depleted!), Delta N_coin={dN_Q3_fw_bf:.4f} ({(dN_Q3_fw_bf/DN_LCDM - 1)*100:+.1f}%), <= {dN_Q3_fw_95lo:.4f} ({(dN_Q3_fw_95lo/DN_LCDM - 1)*100:+.1f}%) across entire 95% CI")
+assert q3_c1[3][0] > 2.8 and q3_cw[0] > 4.5 and (q3_cw[0] + 3.0 * q3_cw[1]) > 0.0 and q3_cw[5] < 0.10
 
-print("--- Li et al. (2610.30784) Table II: Subhorizon Perturbation, Baryon-Fraction & Future-Evolution Audit ---")
+# 5d) Cross-check unconstrained Q1 against Li et al. (2026, arXiv:2610.30784 Table II) IwCDM2 & Yang et al. (2026, arXiv:2608.21938 Table 1), and audit IwCDM1/IwCDM3:
+print("--- 5d. Li et al. (2610.30784) & Yang et al. (2608.21938) Q1 Cross-Check & IwCDM1/3 Perturbation Audit ---")
+print(f"  IwCDM2 (Q=beta_Li H rho_c, alpha=-beta_Li/3) & Yang+26 (rho_dm ~ a^(-3+delta0), alpha=+delta0/3) cross-check:")
+print(f"    Li+26 Full CMB+DESI DR2:        beta_Li=+0.0018+0.0014-0.0016 => alpha={-0.0018/3:+.5f} (+{0.0016/3:.5f}/-{0.0014/3:.5f})")
+print(f"    Li+26 Full CMB+DESI+Dovekie:    beta_Li=+0.0030+/-0.0014      => alpha={-0.0030/3:+.5f} +/- {0.0014/3:.5f} (2.1sig < 0)")
+print(f"    Yang+26 Planck+DESI DR2:        delta0 =-0.0018+/-0.0013      => alpha={-0.0018/3:+.5f} +/- {0.0013/3:.5f} (1.43sig < 0)")
+print(f"    Yang+26 Planck+DESI+Dovekie:    delta0 =-0.0026+/-0.0012      => alpha={-0.0026/3:+.5f} +/- {0.0012/3:.5f} (2.25sig < 0; our compressed-CMB+DESI: {q1c_fw['a_bf']:+.5f} +/- {q1c_fw['hw68']:.5f})")
 for name, s8, s8_up, sig8 in [("IwCDM1", 0.691, 0.014, 0.486), ("IwCDM3", 0.683, 0.011, 0.481)]:
     t_kids = (0.815 - s8) / np.sqrt(0.021**2 + s8_up**2)
     t_des3 = (0.776 - s8) / np.sqrt(0.017**2 + s8_up**2)
@@ -1060,6 +1339,8 @@ def audit_iwcdm_perturbations():
         ob_rec = Ob0 * 1090.0**3
         or_rec = Or0 * 1090.0**4
         om_de_rec = ode_rec / (ob_rec + oc_rec + ode_rec + or_rec)
+        oc_z2, _ = sol_b.sol(-np.log(3.0))
+        fb_z2 = Ob0 / (Ob0 + oc_z2 / 27.0)
         fb0 = Ob0 / Om0
 
         def run_pert(mode):
@@ -1102,6 +1383,8 @@ def audit_iwcdm_perturbations():
         _, phi03_c, fs8_03_c = metrics_at(sp_cdm, 0.3)
         _, phi05_c, _ = metrics_at(sp_cdm, 0.5)
         _, _, fs8_03_d = metrics_at(sp_de, 0.3)
+        dc_d, tc_d, db_d, tb_d = sp_de.sol(-np.log(1.3))
+        vb_vc_de = float(tb_d / tc_d)
         S8_0_c = s8_0_c * np.sqrt(Om0 / 0.3)
 
         extra = ""
@@ -1123,7 +1406,7 @@ def audit_iwcdm_perturbations():
             extra = f" | r_c_min={np.min(rcs):.3f}, dN_coin={dN_3:.3f}, acc_width={dN_acc:.2f} (z={np.exp(-acc_b[0])-1:.2f} to a={np.exp(acc_b[-1]):.2f})"
             assert 2.2 < dN_3 < 2.5 and np.min(rcs) > 1.3
 
-        print(f"  {model:6s}: f_b(0)={fb0:.4f}, Om_de(z_rec)={om_de_rec:.2e} | CDM-frame: sig8={s8_0_c:.3f}, S8={S8_0_c:.3f}, Phi(0.3/0.5)={phi03_c:.4f}/{phi05_c:.4f}, fsig8(0.3)={fs8_03_c:.3f} | DE-frame fsig8(0.3)={fs8_03_d:.3f}{extra}")
+        print(f"  {model:6s}: f_b(z=2/0)={fb_z2:.4f}/{fb0:.4f}, Om_de(z_rec)={om_de_rec:.2e} | CDM-frame: sig8={s8_0_c:.3f}, S8={S8_0_c:.3f}, Phi(0.3/0.5)={phi03_c:.4f}/{phi05_c:.4f}, fsig8(0.3)={fs8_03_c:.3f} | DE-frame fsig8(0.3)={fs8_03_d:.3f} (tb/tc={vb_vc_de:.2f}){extra}")
         out[model] = (fb0, s8_0_c, S8_0_c, phi03_c, phi05_c, fs8_03_c, fs8_03_d)
     assert out["IwCDM3"][0] < 0.085 and out["IwCDM3"][3] > out["LCDM"][3]
     assert out["IwCDM3"][6] < 0.37 and out["IwCDM1"][6] < 0.33

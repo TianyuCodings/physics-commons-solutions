@@ -70,10 +70,18 @@ A5. 10-simulation flyby ensemble, multi-model FOV retention & IMF-weighted f_gp:
 ==============================================================================
 PILLAR B: GI BINARY EJECTION AUDIT (2601.03820) — EQ.(10), DUST & SURVIVORS
 ==============================================================================
-B1. Analytical audit of 2601.03820 Section 4.2 (Eqs. 7-10 & line 370):
-  N_mig= 5.0: paper_lam=0.020656, exact_lam=0.000523 (ratio=39.48=(2pi)^2) | shear=0.3098, Hill=0.4131
-  N_mig=10.0: paper_lam=0.003651, exact_lam=0.000092 (ratio=39.48=(2pi)^2) | shear=0.1095, Hill=0.1461
-  N_mig=20.0: paper_lam=0.000645, exact_lam=0.000016 (ratio=39.48=(2pi)^2) | shear=0.0387, Hill=0.0516
+B1. Analytical audit of 2601.03820 Section 4.2 (Eqs. 7-10, line 370) vs Sec. 6.3:
+  N_mig= 5.0: paper_lam=0.020656, exact_lam=0.000523 (ratio=39.48=(2pi)^2) | single-pass shear q=0.3098 (324.6 M_Jup at 1047.56 M_J/Msun; 309.8 at 10^3), Hill q=0.4131
+  N_mig=10.0: paper_lam=0.003651, exact_lam=0.000092 (ratio=39.48=(2pi)^2) | single-pass shear q=0.1095 (114.8 M_Jup at 1047.56 M_J/Msun; 109.5 at 10^3), Hill q=0.1461
+  N_mig=20.0: paper_lam=0.000645, exact_lam=0.000016 (ratio=39.48=(2pi)^2) | single-pass shear q=0.0387 ( 40.6 M_Jup at 1047.56 M_J/Msun;  38.7 at 10^3), Hill q=0.0516
+  Sec. 6.3 stalling-residence & Hill-radius scales (M_*=1 Msun):
+    N_eff= 50.0 orbits: q_crit,shear=0.0098 (10.3 M_Jup)
+    N_eff=100.0 orbits: q_crit,shear=0.0035 ( 3.6 M_Jup)
+    N_eff=150.0 orbits: q_crit,shear=0.0019 ( 2.0 M_Jup)
+    M_s= 4.0 M_Jup stalled at a_s= 3.5 au (10.0 kyr ~   1527 orbits): R_H= 0.38 au (R_H/a_s=0.108, a_s+3.5 R_H=  4.8 au)
+    M_s= 8.0 M_Jup stalled at a_s= 3.5 au (10.0 kyr ~   1527 orbits): R_H= 0.48 au (R_H/a_s=0.137, a_s+3.5 R_H=  5.2 au)
+    M_s=16.0 M_Jup stalled at a_s=15.0 au ( 7.0 kyr ~    120 orbits): R_H= 2.58 au (R_H/a_s=0.172, a_s+3.5 R_H= 24.0 au)
+    M_s=64.0 M_Jup stalled at a_s=70.0 au (12.0 kyr ~     20 orbits): R_H=19.12 au (R_H/a_s=0.273, a_s+3.5 R_H=136.9 au)
 
 B2. IMF-weighted binary fractions (Chabrier 05 system + Offner+23 Tables 1-2):
   IMF [0.08, 8] Msun: mean M_*=0.553 Msun, median M_*=0.290 Msun
@@ -103,16 +111,20 @@ B5. Corrected separation-matched conditional bound-survivor accounting:
   MK21 Nominal (S10=0.15, a_hi=200): <S_bin>(<200)=0.273, F_no_pl=0.180 -> N_close_in_bin(<0.8 au)=0.206/star; if S_bin holds to 12 au -> N_in_bin(<12 au)=0.296/star
   MK21 Upper   (S10=0.32, a_hi=80) : <S_bin>(<200)=0.393, F_no_pl=0.150 -> N_close_in_bin(<0.8 au)=0.286/star; if S_bin holds to 12 au -> N_in_bin(<12 au)=0.412/star
   MK21 Lower   (S10=0.03, a_hi=400): <S_bin>(<200)=0.183, F_no_pl=0.203 -> N_close_in_bin(<0.8 au)=0.142/star; if S_bin holds to 12 au -> N_in_bin(<12 au)=0.204/star
-  2601.03820 Table 1 (5/9 ej + 2/9 at 150-500 au => F_muFFP=7/9=0.778; 2/9 inner S-type at 3-6 au => f_ret,in/F_muFFP = 2/7 = 0.286):
-    Predicted inner S-type binary survivors [0.33-30 Me]: 5.17 [1.98, 15.42]/star
-    Predicted inner S-type binary survivors [1.0-30  Me]: 1.82 [0.74, 3.43]/star
-  Conditional upper limits on f_ret,in / F_muFFP to respect observed bound budgets (at Sumi+23 medians):
+  General conditional population-level target limits on f_ret,in / F_muFFP (at Sumi+23 medians):
     vs all-star snow-line bound (Suzuki+16/Sumi+23, 1.1/star):                <= 0.061 [0.33-30 Me], <= 0.173 [1-30 Me]
     vs all-star total bound <12 au (Sumi+23, 3.6/star):                       <= 0.199 [0.33-30 Me], <= 0.565 [1-30 Me]
     vs MK21-suppressed binary share <12 au (0.296 [0.204-0.412]/star): <= 0.016 [0.33-30 Me], <= 0.046 [1-30 Me]
     (Equivalently, if f_dest=0 & f_ret,in=1-F_muFFP, respecting 1.1/star needs F_muFFP >= 0.943 [0.33-30 Me] / 0.853 [1-30 Me];
      respecting 3.6/star needs F_muFFP >= 0.834 [0.33-30 Me] / 0.639 [1-30 Me];
      respecting MK21 0.296/star needs F_muFFP >= 0.984 [0.33-30 Me] / 0.956 [1-30 Me].)
+  Single-run illustration ONLY — 2601.03820 Table 1 (2/9 inner S-type survivors among arbitrary test planets):
+    Exact Clopper-Pearson 95% CI on f_ret,in (2/9): [2.81%, 60.01%] -> r=f_ret,in/(1-f_ret,in) = 0.286, 95% CP [0.0290, 1.5006]
+    At Sumi+23 medians (binomial 95% CP only): [0.33-30 Me] pt=5.17, 95% CP [0.52, 27.13]/star; [1-30 Me] pt=1.82, 95% CP [0.18, 9.57]/star
+    Joint MC (Jeffreys Beta(2.5,7.5) x Sumi+23): [0.33-30 Me] med=5.45, 68%=[1.46, 19.83], 95%=[0.36, 81.95]/star (P<1.1=11.5%, P<3.6=37.3%)
+                                                 [1.0-30 Me]  med=1.78, 68%=[0.54, 4.99], 95%=[0.15, 13.35]/star (P<1.1=33.5%, P<3.6=74.9%, P<0.296=7.4%)
+    Joint MC cross-check (Uniform Beta(3,8)):    [0.33-30 Me] 95%=[0.47, 89.93]/star; [1.0-30 Me] 95%=[0.19, 14.48]/star
+    => Because 95% intervals extend well below 1.1/star (and below 0.296/star for 1-30 Me), Table 1 alone CANNOT establish inner-survivor overproduction.
 
 ==============================================================================
 PILLAR C: EMPIRICAL SUBSTELLAR IMF COMPARISON, MULTIPLICITY & IONIZATION
@@ -149,4 +161,4 @@ C3. Multiplicity statistical audit & dynamical ionization timescales:
   Oph 11 AB (Ophiuchus)       : v_orb=0.295 km/s, E_b=5.09e+39 erg, tau_ion= 17.9 Myr, v_ej(2km/s)/v_orb=6.8x
   ONC JuMBO (1+1 Mj, 100 au)  : v_orb=0.130 km/s, E_b=8.04e+37 erg, tau_ion=  7.0 kyr, v_ej(2km/s)/v_orb=15.4x
 
-ALL VERIFICATION ASSERTIONS PASSED in 29.16 s.
+ALL VERIFICATION ASSERTIONS PASSED in 28.40 s.

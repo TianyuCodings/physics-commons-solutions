@@ -220,5 +220,5 @@ SECTION 6: THEOREM 4 — PROTON SYNCHROTRON GLOBAL MINIMUM L_B & EFFICIENCY CEIL
     dt=10.0s                    : PL L_B_min=1.538e+58 erg/s (eta_max=6.50e-05, Gamma=198.9); SC L_B_min=3.608e+57 erg/s (eta_max=2.77e-04)
 
 ==============================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY. Total runtime: 75.38 s
+ALL ASSERTIONS PASSED SUCCESSFULLY. Total runtime: 75.20 s
 ==============================================================================

@@ -1,22 +1,21 @@
 #!/usr/bin/env python3
 """
-Verification suite for PC-000081 (Revision 1):
+Verification suite for PC-000081 (Revision Round 2):
 Angular-Momentum Transport in Accretion Disks Around White Dwarfs.
 
 Self-contained Python 3 script (stdlib, numpy, scipy only; no network calls).
-Reproduces every number, identity, asymptotic limit, HLF16 comparison,
-exact linear MRI quenching boundary, model-dependent uniform-Bz analysis,
-and Carbon photoionization / C IV Sobolev line-opacity calculation reported
-in SOLUTION.md, and verifies all claims via explicit assertions.
+Reproduces every number, identity, asymptotic limit, Lemma 1 negative-Bernoulli
+verification & Spruit, Matsuda, Inoue & Sawada (1987) zero-Bernoulli adiabatic
+branch (gamma < 1.45), HLF16 comparison, exact linear MRI quenching boundary,
+model-dependent uniform-Bz analysis (including VW Hyi's reliance on Scepi et al.'s
+scaling), and Carbon photoionization / C IV Sobolev line-opacity calculation
+reported in SOLUTION.md, and verifies all claims via explicit assertions.
 """
 import time
-import warnings
 import numpy as np
 from scipy.integrate import quad, solve_ivp, trapezoid
 from scipy.optimize import brentq, root
 from scipy.special import erfc
-
-warnings.filterwarnings("ignore", category=RuntimeWarning)
 
 # ==============================================================================
 # Fundamental Constants (CGS, CODATA / IAU)
@@ -77,7 +76,233 @@ def eggleton_R_out(M1, q, P_hr, frac_RL=0.7):
 
 
 # ==============================================================================
-# PART 1: EXACT SELF-SIMILAR SPIRAL SHOCK BVP, HOMOCLINIC-MELNIKOV & HLF16
+# PART 1A: ADIABATIC BERNOULLI DICHOTOMY (LEMMA 1) & SPRUIT+1987 E=0 BRANCH
+# ==============================================================================
+def full_4ode_adiabatic_rhs(psi, y, B, gamma, n_r):
+    """Full 4-variable steady adiabatic self-similar Euler ODE in (u, v, p, s)
+    for arbitrary Bernoulli constant E and radial density exponent n_r in {1/2, 3/2}."""
+    u, v, p, s = y
+    k = 1.0 + B**2
+    w = v + B * u
+    p_s = p / s
+    C2 = gamma * p_s
+    Ru = 0.5 * u**2 + v**2 - 1.0 + (n_r + 1.0) * p_s
+    Rv = -0.5 * u * v
+    N = w * (Rv + B * Ru) + k * u * p_s * ((gamma - 1.0) * n_r - 1.0)
+    D = w**2 - k * C2
+    wp = N / D
+    ps = -C2 * (wp / w) - (u / w) * p_s * ((gamma - 1.0) * n_r - 1.0)
+    up = (Ru - B * ps) / w
+    vp = (Rv - ps) / w
+    pp = s * ps
+    sp = -s * (wp / w)
+    return np.array([up, vp, pp, sp])
+
+
+def adiabatic_sonic_state(B, gamma, n_r):
+    """Exact sonic point (u_s, v_s) and L'Hopital slope (u'_s, v'_s) on the zero-Bernoulli
+    adiabatic manifold E(psi) = 0 (Spruit 1987; Spruit, Matsuda, Inoue & Sawada 1987)."""
+    k = 1.0 + B**2
+    sk = np.sqrt(k)
+    g1 = gamma - 1.0
+    gp = gamma + 1.0
+    fac = 2.0 * g1 / gp
+
+    def uv_from_t(t):
+        vn = np.sqrt(max(0.0, fac * (1.0 - 0.5 * t**2)))
+        w = sk * vn
+        u = (B * vn + t) / sk
+        v = (vn - B * t) / sk
+        return u, v, w, vn
+
+    def num_N(t):
+        u, v, w, _ = uv_from_t(t)
+        p_s = (g1 / gamma) * (1.0 - 0.5 * (u**2 + v**2))
+        Ru = 0.5 * u**2 + v**2 - 1.0 + (n_r + 1.0) * p_s
+        Rv = -0.5 * u * v
+        return w * (Rv + B * Ru) + k * u * p_s * (g1 * n_r - 1.0)
+
+    ts = np.linspace(-np.sqrt(2.0) + 1e-6, np.sqrt(2.0) - 1e-6, 400)
+    vals = [num_N(t) for t in ts]
+    roots_found = []
+    for i in range(len(ts) - 1):
+        if vals[i] * vals[i + 1] < 0.0:
+            tr = brentq(num_N, ts[i], ts[i + 1], xtol=1e-14)
+            u, v, w, _ = uv_from_t(tr)
+            if v > 0.05 and w > 0.0:
+                roots_found.append((tr, u, v, w))
+    if not roots_found:
+        return None
+    _, u0, v0, w0 = min(roots_found, key=lambda x: abs(x[1]))
+
+    def N_and_D(u, v):
+        w = v + B * u
+        p_s = (g1 / gamma) * (1.0 - 0.5 * (u**2 + v**2))
+        C2 = gamma * p_s
+        Ru = 0.5 * u**2 + v**2 - 1.0 + (n_r + 1.0) * p_s
+        Rv = -0.5 * u * v
+        N = w * (Rv + B * Ru) + k * u * p_s * (g1 * n_r - 1.0)
+        D = w**2 - k * C2
+        return N, D
+
+    h = 1e-7
+    Nu = (N_and_D(u0 + h, v0)[0] - N_and_D(u0 - h, v0)[0]) / (2.0 * h)
+    Nv = (N_and_D(u0, v0 + h)[0] - N_and_D(u0, v0 - h)[0]) / (2.0 * h)
+    Du = (N_and_D(u0 + h, v0)[1] - N_and_D(u0 - h, v0)[1]) / (2.0 * h)
+    Dv = (N_and_D(u0, v0 + h)[1] - N_and_D(u0, v0 - h)[1]) / (2.0 * h)
+
+    p_s0 = (g1 / gamma) * (1.0 - 0.5 * (u0**2 + v0**2))
+    C2_0 = gamma * p_s0
+    Ru0 = 0.5 * u0**2 + v0**2 - 1.0 + (n_r + 1.0) * p_s0
+    Rv0 = -0.5 * u0 * v0
+    ps_0 = -(u0 / w0) * p_s0 * (g1 * n_r - 1.0)
+    a_u, b_u = (Ru0 - B * ps_0) / w0, B * C2_0 / (w0**2)
+    a_v, b_v = (Rv0 - ps_0) / w0, C2_0 / (w0**2)
+    Aq = Du * b_u + Dv * b_v
+    Bq = (Du * a_u + Dv * a_v) - (Nu * b_u + Nv * b_v)
+    Cq = -(Nu * a_u + Nv * a_v)
+    disc = Bq**2 - 4.0 * Aq * Cq
+    if disc < 0.0:
+        return None
+    for sgn in (+1.0, -1.0):
+        wp = (-Bq + sgn * np.sqrt(disc)) / (2.0 * Aq)
+        up, vp = a_u + b_u * wp, a_v + b_v * wp
+        if Du * up + Dv * vp > 0.0:
+            return np.array([u0, v0]), np.array([up, vp])
+    return None
+
+
+def adiabatic_rhs_E0(psi, y, B, gamma, n_r):
+    u, v = y[0], y[1]
+    k = 1.0 + B**2
+    g1 = gamma - 1.0
+    w = v + B * u
+    p_s = (g1 / gamma) * (1.0 - 0.5 * (u**2 + v**2))
+    C2 = gamma * p_s
+    Ru = 0.5 * u**2 + v**2 - 1.0 + (n_r + 1.0) * p_s
+    Rv = -0.5 * u * v
+    wp = (w * (Rv + B * Ru) + k * u * p_s * (g1 * n_r - 1.0)) / (w**2 - k * C2)
+    ps = -C2 * (wp / w) - (u / w) * p_s * (g1 * n_r - 1.0)
+    return np.array([(Ru - B * ps) / w, (Rv - ps) / w])
+
+
+def hit_sonic_ad(psi, y, B, gamma, n_r):
+    u, v = y[0], y[1]
+    return abs((v + B * u)**2 - (1.0 + B**2) * (gamma - 1.0) * (1.0 - 0.5 * (u**2 + v**2))) - 1e-10
+hit_sonic_ad.terminal = True
+
+
+def _eval_adiabatic_solution(B, gamma, f_sub, m, n_r, res_norm):
+    """Integrate augmented adiabatic E=0 solution and check conservation + entropy jump."""
+    dpsi = 2.0 * np.pi / m
+    y0, dy0 = adiabatic_sonic_state(B, gamma, n_r)
+    eps = 1e-6 * dpsi
+
+    def rhs_aug(psi, y):
+        d = adiabatic_rhs_E0(psi, y[:2], B, gamma, n_r)
+        u, v = y[0], y[1]
+        w = v + B * u
+        ps = ((gamma - 1.0) / gamma) * (1.0 - 0.5 * (u**2 + v**2))
+        return np.array([d[0], d[1], 1.0 / w, u / w, ps / w])
+
+    w0 = y0[1] + B * y0[0]
+    ps0 = ((gamma - 1.0) / gamma) * (1.0 - 0.5 * (y0[0]**2 + y0[1]**2))
+    f0 = np.array([1.0 / w0, y0[0] / w0, ps0 / w0])
+    s1 = solve_ivp(rhs_aug, [eps, (1.0 - f_sub) * dpsi], np.concatenate([y0 + dy0 * eps, +eps * f0]),
+                   rtol=1e-12, atol=1e-14)
+    s2 = solve_ivp(rhs_aug, [-eps, -f_sub * dpsi], np.concatenate([y0 - dy0 * eps, -eps * f0]),
+                   rtol=1e-12, atol=1e-14)
+    I_invw, I_uw, I_psw = s1.y[2:, -1] - s2.y[2:, -1]
+    u1, v1 = s1.y[0, -1], s1.y[1, -1]
+    u2, v2 = s2.y[0, -1], s2.y[1, -1]
+    k = 1.0 + B**2
+    w1, w2 = v1 + B * u1, v2 + B * u2
+    ps1 = ((gamma - 1.0) / gamma) * (1.0 - 0.5 * (u1**2 + v1**2))
+    ps2 = ((gamma - 1.0) / gamma) * (1.0 - 0.5 * (u2**2 + v2**2))
+    M1 = w1 / np.sqrt(k * gamma * ps1)
+    xm = I_psw / I_invw
+    alpha_eff = -(2.0 / 3.0) * (I_uw / I_psw)
+    dS_ratio = (ps2 / ps1) * (w2 / w1)**(gamma - 1.0)
+    mom_err = abs((ps2 / w2 + w2 / k) - (ps1 / w1 + w1 / k))
+    return {
+        "gamma": gamma, "n_r": n_r, "m": m, "B": B, "theta_deg": np.degrees(np.arctan(B)),
+        "f_sub": f_sub, "M1": M1, "x_mean": xm, "M_iso": 1.0 / np.sqrt(xm), "H_r": np.sqrt(xm),
+        "I_uw": I_uw, "alpha_eff": alpha_eff, "dS_ratio": dS_ratio, "mom_err": mom_err, "res": res_norm,
+    }
+
+
+def solve_adiabatic_bvp_gamma(gamma_tgt, n_r, B_guess, f_guess=0.35, m=2):
+    """Solve the exact nonlinear adiabatic (E=0) spiral-shock BVP for fixed gamma."""
+    dpsi = 2.0 * np.pi / m
+
+    def res(x):
+        B, f_sub = x
+        if B <= 1e-4 or not (0.01 < f_sub < 0.99):
+            return np.array([10.0, 10.0])
+        st = adiabatic_sonic_state(B, gamma_tgt, n_r)
+        if st is None:
+            return np.array([10.0, 10.0])
+        y0, dy0 = st
+        eps = 1e-6 * dpsi
+        s1 = solve_ivp(adiabatic_rhs_E0, [eps, (1.0 - f_sub) * dpsi], y0 + dy0 * eps,
+                       args=(B, gamma_tgt, n_r), events=hit_sonic_ad, rtol=1e-12, atol=1e-14)
+        s2 = solve_ivp(adiabatic_rhs_E0, [-eps, -f_sub * dpsi], y0 - dy0 * eps,
+                       args=(B, gamma_tgt, n_r), events=hit_sonic_ad, rtol=1e-12, atol=1e-14)
+        if not (s1.success and s2.success) or len(s1.t_events[0]) > 0 or len(s2.t_events[0]) > 0:
+            return np.array([5.0, 5.0])
+        u1, v1 = s1.y[:, -1]
+        u2, v2 = s2.y[:, -1]
+        k = 1.0 + B**2
+        w1, w2 = v1 + B * u1, v2 + B * u2
+        C1_2 = (gamma_tgt - 1.0) * (1.0 - 0.5 * (u1**2 + v1**2))
+        if C1_2 <= 0.0 or w1 <= 0.0:
+            return np.array([5.0, 5.0])
+        M1_2 = w1**2 / (k * C1_2)
+        w2_rh = w1 * ((gamma_tgt - 1.0) / (gamma_tgt + 1.0) + 2.0 / ((gamma_tgt + 1.0) * M1_2))
+        return np.array([(w2 - w2_rh) / w1, (u2 - B * v2) - (u1 - B * v1)])
+
+    sol = root(res, [B_guess, f_guess], method="hybr", tol=1e-13)
+    B, f_sub = sol.x
+    return _eval_adiabatic_solution(B, gamma_tgt, f_sub, m, n_r, np.linalg.norm(sol.fun))
+
+
+def solve_adiabatic_bvp_fixed_B(B, n_r, g_guess, f_guess=0.35, m=2):
+    """Solve the exact nonlinear adiabatic (E=0) spiral-shock BVP for fixed B = tan(theta)."""
+    dpsi = 2.0 * np.pi / m
+
+    def res(x):
+        gamma, f_sub = x
+        if not (1.001 < gamma < 1.9) or not (0.01 < f_sub < 0.99):
+            return np.array([10.0, 10.0])
+        st = adiabatic_sonic_state(B, gamma, n_r)
+        if st is None:
+            return np.array([10.0, 10.0])
+        y0, dy0 = st
+        eps = 1e-6 * dpsi
+        s1 = solve_ivp(adiabatic_rhs_E0, [eps, (1.0 - f_sub) * dpsi], y0 + dy0 * eps,
+                       args=(B, gamma, n_r), events=hit_sonic_ad, rtol=1e-12, atol=1e-14)
+        s2 = solve_ivp(adiabatic_rhs_E0, [-eps, -f_sub * dpsi], y0 - dy0 * eps,
+                       args=(B, gamma, n_r), events=hit_sonic_ad, rtol=1e-12, atol=1e-14)
+        if not (s1.success and s2.success) or len(s1.t_events[0]) > 0 or len(s2.t_events[0]) > 0:
+            return np.array([5.0, 5.0])
+        u1, v1 = s1.y[:, -1]
+        u2, v2 = s2.y[:, -1]
+        k = 1.0 + B**2
+        w1, w2 = v1 + B * u1, v2 + B * u2
+        C1_2 = (gamma - 1.0) * (1.0 - 0.5 * (u1**2 + v1**2))
+        if C1_2 <= 0.0 or w1 <= 0.0:
+            return np.array([5.0, 5.0])
+        M1_2 = w1**2 / (k * C1_2)
+        w2_rh = w1 * ((gamma - 1.0) / (gamma + 1.0) + 2.0 / ((gamma + 1.0) * M1_2))
+        return np.array([(w2 - w2_rh) / w1, (u2 - B * v2) - (u1 - B * v1)])
+
+    sol = root(res, [g_guess, f_guess], method="hybr", tol=1e-13)
+    gamma, f_sub = sol.x
+    return _eval_adiabatic_solution(B, gamma, f_sub, m, n_r, np.linalg.norm(sol.fun))
+
+
+# ==============================================================================
+# PART 1B: EXACT ISOTHERMAL SPIRAL-SHOCK BVP, HOMOCLINIC-MELNIKOV & HLF16
 # ==============================================================================
 def V2_homoclinic(w, b):
     """Cancellation-free evaluation of V^2(w) along the homoclinic loop from w = b."""
@@ -247,7 +472,6 @@ def solve_spruit_bvp(M, m=2, guess=None, compute_hlf=True):
         v = 1.0 + V / B
         u = U / B
         E_mech = 0.5 * (u**2 + v**2) - 1.0
-        # Track 1/w, U/w, u*v/w, (u/w)*(E_mech+1.5c^2), v/w
         return np.array([d[0], d[1], 1.0 / w, U / w, u * v / w,
                          (u / w) * (E_mech + 1.5 * c**2), v / w])
 
@@ -268,8 +492,6 @@ def solve_spruit_bvp(M, m=2, guess=None, compute_hlf=True):
     alpha_dir = -(2.0 / 3.0) * (M / b) * (I_Uw / I_invw)
     alpha_shk3 = (4.0 / 9.0) * (M**2) * (Delta_shock / I_invw)
 
-    # Direct HLF16 stress integral: alpha_HLF = <Sigma u (v - <v>)> / <Sigma c_s^2>
-    # Exact identity (HLF16 Eq. 20 for n=1/2): alpha_HLF = (3/2) * <v>_Sigma * alpha_eff
     alpha_hlf_dir = 1.5 * v_mean * alpha_dir
     if compute_hlf:
         def rhs_stress(psi, y):
@@ -550,8 +772,6 @@ def upsilon_lesur_scepi(beta0, C_ups=40.0):
 # ==============================================================================
 # PART 4: CARBON PHOTOIONIZATION EQUILIBRIUM & C IV 1548/1551 SOBOLEV OPACITY
 # ==============================================================================
-# Verner, Ferland, Korista & Yakovlev (1996, astro-ph/9601009, Table 1):
-# (E_th [eV], E_max [eV], E_0 [eV], sigma_0 [Mb], y_a, P, y_w, y_0, y_1)
 VFKY_H_HE = {
     "HI":   (13.60, 50000., 0.4298, 5.475e4, 32.88, 2.963, 0.0,   0.0,    0.0),
     "HeII": (54.42, 50000., 1.720,  1.369e4, 32.88, 2.963, 0.0,   0.0,    0.0),
@@ -564,9 +784,6 @@ VFKY_C = [
     (392.1, 50000., 46.24,   234.4,   21.83,  2.581, 0.0,     0.0,      0.0),     # C V
     (490.0, 50000., 15.48,  1521.0,   32.88,  2.963, 0.0,     0.0,      0.0),     # C VI
 ]
-
-# Badnell (2006, astro-ph/0604144, Table 1) total ground-state radiative recombination fits:
-# Key = recombining ion charge j (forming stage j-1)
 BADNELL_RR_H_HE = {
     "HI":   (8.318e-11, 0.7472, 2.965e0, 7.001e5, 0.0, 0.0),
     "HeII": (1.818e-10, 0.7492, 1.017e1, 2.786e6, 0.0, 0.0),
@@ -579,14 +796,11 @@ BADNELL_RR_C = {
     2: (2.067e-09, 0.8012, 1.643e-1, 2.172e6, 0.0427, 6.341e4), # C III -> C II
     1: (2.995e-09, 0.7849, 6.670e-3, 1.943e6, 0.1597, 4.955e4), # C II  -> C I
 }
-# Verner & Ferland (1996, astro-ph/9509083, Table 1) cross-check for C IV, C V, C VI
 VF96_RR_C = {
     6: (6.556e-10, 0.7567, 6.523e1, 2.446e7),
     5: (2.765e-10, 0.6858, 1.535e2, 2.556e7),
     4: (8.540e-11, 0.5247, 5.014e2, 1.479e7),
 }
-# Mazzotta et al. (1998, astro-ph/9806391, Table 1) dielectronic recombination fits for Carbon
-# (retaining physical 1s->2p 297.44 eV term for H-like C VI)
 MAZZOTTA_DR_C = {
     1: [(1.0422e-9, 12.57), (5.8484e-10, 162.90), (5.6306e-11, 6.30)],
     2: [(4.6178e-12, 0.49), (2.8234e-9, 11.78)],
@@ -596,7 +810,6 @@ MAZZOTTA_DR_C = {
     6: [],
 }
 
-# NIST ASD v5.12 (Accuracy Grade A): C IV 1548.204 A (f=0.190), 1550.784 A (f=0.0952)
 K_CIV_1548 = (np.pi * e_esu**2 / (me * c_light)) * 0.190 * 1.548204e-5
 K_CIV_DBL = (np.pi * e_esu**2 / (me * c_light)) * (0.190 * 1.548204e-5 + 0.0952 * 1.550784e-5)
 
@@ -620,7 +833,6 @@ def sigma_pi_C(i, E_eV, include_Kshell=True):
         E = np.asarray(E_eV, dtype=float)
         mk = E >= Emax
         if np.any(mk):
-            # 1s K-shell contribution above Emax (scaled from C V 1s cross section)
             _, _, E0k, sig0k, yak, Pk, _, _, _ = VFKY_C[4]
             Ek = E[mk] * (392.1 / Emax)
             xk = Ek / E0k
@@ -672,7 +884,6 @@ def evaluate_wind_civ(M1_ms, R_wd, r_w, Mdot_in, lam, sed_fn, T_e=3e4, f_cl=1.0,
     m_ion = (E_grid >= 13.6) & (E_grid <= 13600.0)
     L_ion = trapezoid(L_E[m_ion] * E_grid[m_ion], lnE[m_ion])
 
-    # Precompute Carbon photoionization integrals at unit radius r=1 cm: G1_i = int (L_E / (4 pi E_erg)) sigma_i dE
     phot1_lnE = (L_E * E_grid) / (4.0 * np.pi * E_grid * eV_erg)
     G1_C = np.array([trapezoid(phot1_lnE * sigma_pi_C(i, E_grid, include_Kshell), lnE) for i in range(6)])
     G1_HI = trapezoid(phot1_lnE * sigma_vfky_eval(E_grid, VFKY_H_HE["HI"]), lnE)
@@ -712,7 +923,6 @@ def evaluate_wind_civ(M1_ms, R_wd, r_w, Mdot_in, lam, sed_fn, T_e=3e4, f_cl=1.0,
         fCIV_a[k] = pops[3]
         xi_a[k] = L_ion / (nH_loc * r**2)
         vw_a[k] = vw
-        # Characteristic Sobolev optical depth with |dv/ds| = v_w / r (and 2x for |dv_w/dr| = 0.5 v_w/r)
         tau_sob_a[k] = K_CIV_1548 * (A_CARBON * nH * pops[3]) * (r / vw)
         tau_f1_a[k] = K_CIV_1548 * (A_CARBON * nH) * (r / vw)
         nHI_a[k] = nH * fHI
@@ -744,13 +954,109 @@ def evaluate_wind_civ(M1_ms, R_wd, r_w, Mdot_in, lam, sed_fn, T_e=3e4, f_cl=1.0,
 def main():
     t0 = time.time()
     print("=" * 96)
-    print("PC-000081 VERIFICATION SUITE (REV 1): ANGULAR-MOMENTUM TRANSPORT IN WHITE DWARF DISKS")
+    print("PC-000081 VERIFICATION SUITE (REV 2): ANGULAR-MOMENTUM TRANSPORT IN WHITE DWARF DISKS")
     print("=" * 96)
 
     # --------------------------------------------------------------------------
-    # SECTION 1: SPIRAL-SHOCK ASYMPTOTICS & COMPARISON WITH HENNEBELLE+2016
+    # SECTION 1A: LEMMA 1 (NEGATIVE-BERNOULLI NO-GO) VS SPRUIT+1987 E=0 BRANCH
     # --------------------------------------------------------------------------
-    print("\n[PART 1] EXACT SPIRAL-SHOCK ASYMPTOTICS & HENNEBELLE, LESUR & FROMANG (2016) COMPARISON")
+    print("\n[PART 1A] LEMMA 1 BERNOULLI DICHOTOMY & SPRUIT, MATSUDA, INOUE & SAWADA (1987) ADIABATIC BRANCH")
+    print("  1. Direct 4-ODE verification of w*E' = u*E => E_fin = E_init * exp(int (u/w) dpsi):")
+    bernoulli_tests = [
+        ("Cold thin DN (E < 0, M=100, g=5/3, n_r=1/2)", 80.0, 5.0 / 3.0, 0.5, -1e-4, 0.9999, 1e-4, 1.0),
+        ("Cold thin DN (E < 0, M=200, g=1.4, n_r=3/2)", 150.0, 1.4, 1.5, -2e-5, 0.9999, 2.5e-5, 1.0),
+        ("Hot unbound  (E > 0, g=1.4, n_r=3/2)       ", 2.0, 1.4, 1.5, -0.05, 0.85, 0.30, 1.0),
+        ("Zero-Bernoulli (E = 0, g=1.35, n_r=3/2)    ", 0.577, 1.35, 1.5, -0.02, 0.80,
+         ((1.35 - 1.0) / 1.35) * (1.0 - 0.5 * (0.02**2 + 0.80**2)), 1.0),
+    ]
+    for lbl, B, gam, n_r, u0, v0, p0, s0 in bernoulli_tests:
+        def aug4(psi, y):
+            d = full_4ode_adiabatic_rhs(psi, y[:4], B, gam, n_r)
+            return np.array([d[0], d[1], d[2], d[3], y[0] / (y[1] + B * y[0])])
+        E0 = 0.5 * (u0**2 + v0**2) + (gam / (gam - 1.0)) * (p0 / s0) - 1.0
+        sol = solve_ivp(aug4, [0.0, 0.05], np.array([u0, v0, p0, s0, 0.0]), rtol=1e-13, atol=1e-15)
+        uf, vf, pf, sf, I_uw = sol.y[:, -1]
+        Ef = 0.5 * (uf**2 + vf**2) + (gam / (gam - 1.0)) * (pf / sf) - 1.0
+        sw_err = abs((sf * (vf + B * uf)) / (s0 * (v0 + B * u0)) - 1.0)
+        assert sw_err < 1e-12
+        if abs(E0) > 1e-12:
+            rel_err = abs(Ef - E0 * np.exp(I_uw)) / abs(E0)
+            assert rel_err < 1e-12
+            print(f"    {lbl}: E0={E0:+.6f}, I_uw={I_uw:+.3e}, |Ef-E0*exp(I_uw)|/|E0|={rel_err:.2e}")
+        else:
+            E_max = np.max(np.abs(0.5 * (sol.y[0]**2 + sol.y[1]**2)
+                                  + (gam / (gam - 1.0)) * (sol.y[2] / sol.y[3]) - 1.0))
+            assert E_max < 1e-12
+            print(f"    {lbl}: E0={E0:+.2e}, I_uw={I_uw:+.3e}, max|E(psi)|={E_max:.2e}")
+
+    # Large-m analytic gamma_max from E = 0 + sonic condition B^2 = 2/(g-1) - 2*(n_r+1)/g - 1 > 0
+    gmax_inf_nr15 = np.sqrt(6.0) - 1.0
+    gmax_inf_nr05 = np.sqrt(3.0)
+    print(f"\n  2. Exact Zero-Bernoulli (E = 0) Adiabatic Spiral-Shock Branch (Spruit 1987; SMIS87):")
+    print(f"     Large-m analytic cutoffs: n_r=3/2 (H ~ r): gamma_max = sqrt(6)-1 = {gmax_inf_nr15:.6f} (~1.45); "
+          f"n_r=1/2 (const h): gamma_max = sqrt(3) = {gmax_inf_nr05:.6f}")
+
+    # Nonlinear m = 2 adiabatic BVP (n_r = 3/2: SMIS87 Fig. 3 / Spruit 1987 Fig. 2)
+    print("     Exact nonlinear m = 2 adiabatic BVP (n_r = 3/2, constant H/r; SMIS87 Fig. 3 / Spruit87 Fig. 2):")
+    ad_nr15 = {}
+    for g_val, Bg in [(1.10, 3.05), (1.20, 1.67), (1.35, 0.57), (1.40, 0.14)]:
+        r = solve_adiabatic_bvp_gamma(g_val, 1.5, Bg, 0.35, m=2)
+        assert r["res"] < 1e-12 and r["mom_err"] < 1e-12 and r["I_uw"] < 0.0 and r["dS_ratio"] > 1.0
+        ad_nr15[g_val] = r
+        print(f"       gamma={r['gamma']:.3f}: B={r['B']:.5f} (theta={r['theta_deg']:5.2f} deg), M1={r['M1']:.4f}, "
+              f"x=<c_iso^2/vK^2>={r['x_mean']:.4f} (M_iso={r['M_iso']:.2f}, H/r={r['H_r']:.3f}), "
+              f"alpha_eff={r['alpha_eff']:.4e}, dS>1:{r['dS_ratio']:.4f}")
+    r_cut15 = solve_adiabatic_bvp_fixed_B(np.tan(np.radians(0.2)), 1.5, 1.409, 0.35, m=2)
+    assert r_cut15["res"] < 1e-12 and 1.409 < r_cut15["gamma"] < gmax_inf_nr15
+    print(f"       m=2 cutoff (theta=0.2 deg): gamma_max(m=2, n_r=3/2) = {r_cut15['gamma']:.5f} < sqrt(6)-1 = {gmax_inf_nr15:.5f}")
+
+    # Nonlinear m = 2 adiabatic BVP (n_r = 1/2: SMIS87 Fig. 1 / Spruit 1987 Fig. 3 & p. 179)
+    print("     Exact nonlinear m = 2 adiabatic BVP (n_r = 1/2, 2D const-h; SMIS87 Fig. 1 / Spruit87 p. 179):")
+    for g_val, Bg in [(1.10, 3.25), (1.37, 0.95), (1.50, 0.45)]:
+        r = solve_adiabatic_bvp_gamma(g_val, 0.5, Bg, 0.35, m=2)
+        assert r["res"] < 1e-12 and r["mom_err"] < 1e-12 and r["I_uw"] < 0.0 and r["dS_ratio"] > 1.0
+        if abs(g_val - 1.37) < 1e-6:
+            assert abs(r["M1"] - 1.3838) < 5e-4 and abs(r["theta_deg"] - 43.52) < 0.1
+        print(f"       gamma={r['gamma']:.3f}: B={r['B']:.5f} (theta={r['theta_deg']:5.2f} deg), M1={r['M1']:.4f}, "
+              f"x=<c_iso^2/vK^2>={r['x_mean']:.4f} (M_iso={r['M_iso']:.2f}, H/r={r['H_r']:.3f}), "
+              f"alpha_eff={r['alpha_eff']:.4e}, dS>1:{r['dS_ratio']:.4f}")
+    r_cut05_1 = solve_adiabatic_bvp_fixed_B(np.tan(np.radians(1.0)), 0.5, 1.594, 0.35, m=2)
+    r_cut05_02 = solve_adiabatic_bvp_fixed_B(np.tan(np.radians(0.2)), 0.5, 1.597, 0.35, m=2)
+    assert r_cut05_1["res"] < 1e-12 and r_cut05_02["res"] < 1e-12
+    assert 1.593 < r_cut05_1["gamma"] < 1.597 and 1.596 < r_cut05_02["gamma"] < 1.601
+    print(f"       m=2 cutoff: theta=1.0 deg -> gamma={r_cut05_1['gamma']:.5f}, theta=0.2 deg -> gamma={r_cut05_02['gamma']:.5f} "
+          f"(SMIS87 p. 519: 1.595; m->inf: sqrt(3)={gmax_inf_nr05:.5f})")
+
+    # Dwarf nova thin-disk Bernoulli constant & SMIS87 Eq. (2b) adiabatic trapping rate K vs Mdot_E
+    print("\n  3. Why Real Dwarf Nova Disks Lie Strictly in Lemma 1's Cold, Negative-Bernoulli (E < 0) Regime:")
+    for state, M_lo, M_hi, gam in [
+        ("Outburst   (M= 36.6.. 80.2, gamma=5/3)", 36.6, 80.2, 5.0 / 3.0),
+        ("Quiescence (M=156.4..553.1, gamma=7/5)", 156.4, 553.1, 1.4),
+        ("Quiescence (M=156.4..553.1, gamma=1.1)", 156.4, 553.1, 1.1),
+    ]:
+        c_nr = gam / (gam - 1.0) - 1.25  # n_r = 3/2 hydrostatic disk
+        E_lo, E_hi = -0.5 + c_nr / M_hi**2, -0.5 + c_nr / M_lo**2
+        g_req_lo = 1.0 + 1.0 / (0.5 * M_hi**2 + 0.25)
+        g_req_hi = 1.0 + 1.0 / (0.5 * M_lo**2 + 0.25)
+        assert E_lo < -0.499 and E_hi < -0.499
+        print(f"     {state}: E in [{E_lo:.6f}, {E_hi:.6f}] < 0; gamma_req(E=0) in [{g_req_lo:.7f}, {g_req_hi:.7f}]")
+
+    M1_ss_chk = 0.81 * M_sun
+    R_wd_ss_chk = R_wd_nauenberg(0.81)
+    r0_chk = 1.0e10
+    K_005 = 4.0 * np.sqrt(np.pi * sigma_SB * (1.4 - 1.0)) * (1.5 * mp / kB)**2 * (G_grav * M1_ss_chk)**1.75 * 0.05**(-0.5) * r0_chk**(-0.25)
+    K_100 = 4.0 * np.sqrt(np.pi * sigma_SB * (1.4 - 1.0)) * (1.5 * mp / kB)**2 * (G_grav * M1_ss_chk)**1.75 * 1.0**(-0.5) * r0_chk**(-0.25)
+    Mdot_E_005 = 4.0 * np.pi * R_wd_ss_chk * c_light / 0.05
+    Mdot_E_100 = 4.0 * np.pi * R_wd_ss_chk * c_light / 1.0
+    assert K_005 / Mdot_E_005 > 1e5 and K_100 / Mdot_E_100 > 1e5
+    print(f"     SMIS87 Eq. (2b) adiabatic threshold K (SS Cyg, r0=1e10 cm, gamma=1.4, mu=1.5):")
+    print(f"       kappa=0.05 cm^2/g: K={K_005:.2e} g/s, Mdot_E={Mdot_E_005:.2e} g/s, K/Mdot_E={K_005/Mdot_E_005:.2e}, Mdot_q/K={3e15/K_005:.2e}")
+    print(f"       kappa=1.00 cm^2/g: K={K_100:.2e} g/s, Mdot_E={Mdot_E_100:.2e} g/s, K/Mdot_E={K_100/Mdot_E_100:.2e}, Mdot_q/K={3e15/K_100:.2e}")
+
+    # --------------------------------------------------------------------------
+    # SECTION 1B: ISOTHERMAL SPIRAL-SHOCK ASYMPTOTICS & HLF16 COMPARISON
+    # --------------------------------------------------------------------------
+    print("\n[PART 1B] EXACT ISOTHERMAL SPIRAL-SHOCK ASYMPTOTICS & HENNEBELLE, LESUR & FROMANG (2016)")
     asymp = {}
     for m in [2, 3, 4]:
         b_inf = brentq(lambda b: homoclinic_integrals(b)[0] - 2.0 * np.pi / m, 0.5, 0.98, xtol=1e-13)
@@ -766,9 +1072,7 @@ def main():
 
     b_inf2, _, _, C1_2, Cf_2, Ca_2 = asymp[2]
 
-    # 1a. Full thick-disc (HLF16: T0 = 0.18..0.012, M = 2.36..9.13) to thin-disc (M = 10..1e6) sweep
     r5 = solve_spruit_bvp(5.0, m=2, guess=[0.735, 0.149])
-    # Exact HLF16 Fig. 4 check: T0 = 0.17 -> B = 1.0, theta = 45 deg
     g_down = [r5["b"], r5["f_sub"]]
     T0_hlf_list = [0.012, 0.024, 0.04, 0.06, 0.10, 0.15, 0.17, 0.18]
     M_down = sorted([1.0 / np.sqrt(t) for t in T0_hlf_list if 1.0 / np.sqrt(t) < 5.0], reverse=True)
@@ -798,18 +1102,14 @@ def main():
         if M_t <= 1000.0:
             rel_E = abs(rs["I_Euw"] - rs["Delta_shock"]) / rs["Delta_shock"]
             assert rel_E < 5e-4
-        # Verify exact identity alpha_HLF = (3/2) * <v>_Sigma * alpha_eff for M <= 1000 (pre-float64-cancellation)
-        if M_t <= 1000.0:
             assert abs(rs["alpha_hlf_dir"] / (1.5 * rs["v_mean"] * rs["alpha_dir"]) - 1.0) < 1e-6
         prev_st = (rs["b"], rs["f_sub"], M_t)
         bvp_all[M_t] = rs
 
-    # Assert exact match to HLF16 Fig. 4 at T0 = 0.17 (B = 1.0, theta = 45 deg) and Fig. 3 at T0 = 0.18
     r_hlf17 = bvp_all[1.0 / np.sqrt(0.17)]
     r_hlf18 = bvp_all[1.0 / np.sqrt(0.18)]
     assert abs(r_hlf17["B"] - 1.0) < 1e-3, f"HLF16 T0=0.17 check failed: B={r_hlf17['B']}"
 
-    # Print unified HLF16 -> Thin-Disc table (m = 2)
     M_sorted = sorted(bvp_all.keys())
     rows = [bvp_all[M] for M in M_sorted]
     def a_hlf_best(r):
@@ -830,18 +1130,16 @@ def main():
         print(f"  {r['T0']:9.2e} | {r['M']:8.2f} | {r['B']:9.4f} | {r['b']:8.5f} | {r['M1']-1:8.5f} | "
               f"{a_ss_disp:10.3e} | {a_hlf_best(r):10.3e} | {ratio_exact:6.4f} | {slM:13.3f} | {0.5*slM:13.3f}")
 
-    # Assert asymptotic convergence at M=1e6 (m=2) and M=1e5 (m=3, 4)
     r1e6 = bvp_all[1e6]
     assert abs(r1e6["b"] - b_inf2) < 2e-5
     assert abs((r1e6["M1"] - 1.0) * 1e6**(1.0 / 3.0) / C1_2 - 1.0) < 2e-3
     assert abs(r1e6["alpha_shk3"] * 1e6 / Ca_2 - 1.0) < 1e-3
     print(f"  HLF16 Fig. 4 benchmark (T0=0.17, M={r_hlf17['M']:.4f}): B={r_hlf17['B']:.5f} (theta={np.degrees(np.arctan(r_hlf17['B'])):.2f} deg), "
-          f"alpha_HLF(Eq.23)={r_hlf17['alpha_hlf_dir']:.4f}, 1.5*a_eff(Keplerian stress)={1.5*r_hlf17['alpha_dir']:.4f} (HLF16 Fig.3/4: B=1.0, theta~45 deg, log10(a)~-0.88 at T0=0.18 -> {np.log10(1.5*r_hlf18['alpha_dir']):.3f}).")
+          f"alpha_HLF(Eq.40)={r_hlf17['alpha_hlf_dir']:.4f}, 1.5*a_eff(Keplerian stress)={1.5*r_hlf17['alpha_dir']:.4f} (HLF16 Fig.3/4: B=1.0, theta~45 deg, log10(a)~-0.88 at T0=0.18 -> {np.log10(1.5*r_hlf18['alpha_dir']):.3f}).")
     print(f"  High-M convergence (m=2, M=1e6): B/M={r1e6['b']:.8f} (limit {b_inf2:.8f}), "
           f"(M1-1)M^1/3={(r1e6['M1']-1)*1e6**(1/3):.6f} (limit {C1_2:.6f}), "
           f"a_shk*M={r1e6['alpha_shk3']*1e6:.5e} (limit {Ca_2:.5e}, err={(r1e6['alpha_shk3']*1e6/Ca_2-1)*100:+.3f}%).")
 
-    # HLF16 thick-disc interval slopes for m = 2, 3, 4 and M = 1e5 verification for m = 3, 4
     print("\n  HLF16 Thick-Disc Interval Slopes (T0 = 0.012..0.15, M = 2.58..9.13) & Thin-Disc Verification (m = 3, 4):")
     for m_arm in [2, 3, 4]:
         bi, _, _, c1i, cfi, cai = asymp[m_arm]
@@ -867,7 +1165,6 @@ def main():
         print(f"    m={m_arm} thick-disc range: alpha_HLF(T0=0.012)={r_lo['alpha_hlf_dir']:.3e} -> "
               f"alpha_HLF(T0=0.15)={r_hi['alpha_hlf_dir']:.3e} (slope T0^{pT:.2f} = M^{-2*pT:.2f})")
 
-    # Benchmark DN Mach numbers: both alpha_eff (SS) and alpha_HLF (stress), vs naive M^-3 extrapolation from HLF16!
     a_hlf_913 = bvp_all[1.0 / np.sqrt(0.012)]["alpha_hlf_dir"]
     M_913 = 1.0 / np.sqrt(0.012)
     print("\n  Nonlinear Spiral-Shock Transport Across Benchmark Dwarf Novae (m = 2; SS alpha_eff & HLF16 alpha_HLF):")
@@ -908,7 +1205,6 @@ def main():
     print(f"  Wardle & Salmeron (2012) dispersion checks: Ideal s_max/Om={g_id:.5f}; "
           f"chi_H=-2.01 -> {g_sup:.2e}, chi_H=-1.99 -> {g_uns:.5f}; aligned HSI (LO=0.1, LH=+0.1) -> {g_hsi:.5f}")
 
-    # 2a. Exact analytic pure-Ohmic linear stability thresholds (finite thickness cutoff vs Lambda_O = 1)
     print("\n  Exact Pure-Ohmic Linear Stability Thresholds (K_crit = K_min; Lambda_O < 1 slows, Lambda_O <= LO_crit quenches):")
     for beta0 in [1e3, 1e4, 1e5, 1e6]:
         LO_pi = 1.0 / np.sqrt(3.0 * beta0 / (2.0 * np.pi**2) - 1.0)
@@ -918,7 +1214,6 @@ def main():
         print(f"    beta0={beta0:7.0e}: [k_z H >= pi]  LO_crit={LO_pi:.5f}, Rm_crit={Rm_pi:7.2f} | "
               f"[k_z H >= 2pi, Jin96/Scepi18b] LO_crit={LO_2pi:.5f}, Rm_crit={Rm_2pi:7.2f}")
 
-    # 2b. Exact linear quenching temperature T_quench(r, beta0) in SS Cyg midplane
     M1_ss = 0.81 * M_sun
     print("\n  Exact Linear Quenching Temperature T_quench [K] in SS Cyg Midplane (Sigma = 100*(r/1e10)^1.1 g/cm^2):")
     for beta0 in [1e3, 1e4, 1e5]:
@@ -932,7 +1227,6 @@ def main():
             print(f"      r={r_cm:8.2e} cm: [k_z H >= pi] O={Tq_O1:4.0f}K, H(+)={Tq_P1:4.0f}K, H(-)={Tq_M1:4.0f}K | "
                   f"[k_z H >= 2pi] O={Tq_O2:4.0f}K")
 
-    # 2c. SS Cyg midplane profile (beta0 = 1e4, self-consistent rho0/mu_gas): explicitly verify growth at T=3000K!
     print("\n  SS Cyg Midplane Non-Ideal MHD Profile (beta0 = 1e4, k_z H >= pi, self-consistent rho0/mu_gas):")
     sscyg_3000 = {}
     for r_cm, T_list in [(3e9, [2000.0, 2700.0, 2800.0, 3000.0]), (1e10, [2000.0, 2300.0, 2800.0, 3000.0, 3500.0]), (3e10, [2000.0, 3000.0])]:
@@ -959,11 +1253,9 @@ def main():
                   f"LO={LO:8.2e}, LH={LH:8.2e}, etaH/etaO={d['eta_H']/d['eta_O']:.2e} | "
                   f"s/Om: O={g_ohm:+.4f}, H(+)={g_pos:+.4f}, H(-)={g_neg:+.4f} [{regime}]")
 
-    # Explicitly assert Reviewer Request 1: at 3000 K, Lambda_O < 1 SLOWS MRI but does NOT suppress it!
-    assert sscyg_3000[3e9][0] < 1.0 and sscyg_3000[3e9][1] > 0.035, "3000K at r=3e9 must show positive growth"
-    assert sscyg_3000[1e10][0] < 1.0 and sscyg_3000[1e10][1] > 0.240, "3000K at r=1e10 must show positive growth"
+    assert sscyg_3000[3e9][0] < 1.0 and sscyg_3000[3e9][1] > 0.035
+    assert sscyg_3000[1e10][0] < 1.0 and sscyg_3000[1e10][1] > 0.240
 
-    # 2d. Benchmark midplanes at 2 R_wd (Sigma=20) vs 0.3 R_out (Sigma=100) at quiescent Tc_q (beta0=1e4)
     print("\n  Benchmark Quiescent Midplane Linear MRI Stability (beta0 = 1e4; inner 2 R_wd vs mid-disk 0.3 R_out):")
     for name, M1_ms, q, P_hr, Mdot_q, Mdot_tr, Mdot_out, L_X, Tc_q, Tsurf_q in BENCHMARKS:
         M1 = M1_ms * M_sun
@@ -981,15 +1273,13 @@ def main():
             s_2pi, _ = mri_growth_exact(LO, 1e30, LA, K_min=2.0 * np.pi * vA / cs)
             status = "DEAD (linearly quenched)" if s_pi <= 0.0 else ("MARGINAL (pi:+ / 2pi:-)" if s_2pi <= 0.0 else "LINEARLY GROWING (resistively slowed, Rm < Rm_cool)")
             if lbl == "2 R_wd":
-                assert s_pi <= 0.0, f"Inner 2 R_wd midplane should be linearly quenched for {name}"
+                assert s_pi <= 0.0
             print(f"    {name:6s} {lbl:9s} (r={r_cm:.2e}, Tc={Tc_q:.0f}K): Rm={Rm:8.2e}, LO={LO:8.2e} | "
                   f"s(pi)={s_pi:+.4f}, s(2pi)={s_2pi:+.4f} -> {status}")
 
-    # 2e. Wind-base pure-thermal decoupling vs boundary-layer X-ray restoration in WZ Sge (r = 5e9 cm)
     M1_wz = 0.85 * M_sun
     vp_wz_noX = vertical_profile_and_conductance(5e9, M1_wz, 100.0, 2000.0, 1300.0, 28.0, L_X=0.0)
     vp_wz_X = vertical_profile_and_conductance(5e9, M1_wz, 100.0, 2000.0, 1300.0, 28.0, L_X=3e29)
-    # Explicitly verify WZ Sge midplane at r=5e9, Tc=2000K, Bz=28G IS linearly quenched!
     Om_wz, cs_wz, H_wz, rho_wz, P0_wz = self_consistent_midplane(5e9, M1_wz, 100.0, 2000.0)
     beta_wz_mid = 8.0 * np.pi * P0_wz / 28.0**2
     vA_wz = 28.0 / np.sqrt(4.0 * np.pi * rho_wz)
@@ -998,7 +1288,7 @@ def main():
     LO_wz_mid = vA_wz**2 / (d_wz_mid["eta_O"] * Om_wz)
     LA_wz_mid = vA_wz**2 / (d_wz_mid["eta_A"] * Om_wz + 1e-300)
     s_wz_mid, _ = mri_growth_exact(LO_wz_mid, 1e30, LA_wz_mid, K_min=np.pi * vA_wz / cs_wz)
-    assert s_wz_mid < 0.0, "WZ Sge midplane at Tc=2000K must be linearly quenched"
+    assert s_wz_mid < 0.0
     Lx_crit_A = 10.0**brentq(lambda lg: np.log10(vertical_profile_and_conductance(5e9, M1_wz, 100.0, 2000.0, 1300.0, 28.0, L_X=10.0**lg)["LA_w"]), 22.0, 30.0, xtol=1e-4)
     Lx_crit_H = 10.0**brentq(lambda lg: np.log10(vertical_profile_and_conductance(5e9, M1_wz, 100.0, 2000.0, 1300.0, 28.0, L_X=10.0**lg)["LH_w"]), 22.0, 30.0, xtol=1e-4)
     assert vp_wz_noX["LA_w"] < 0.05 and vp_wz_noX["LH_w"] < 0.02
@@ -1009,7 +1299,6 @@ def main():
     print(f"    With X-rays (L_X=3e29):   LO_w={vp_wz_X['LO_w']:.2e}, LH_w={vp_wz_X['LH_w']:.2e}, LA_w={vp_wz_X['LA_w']:.2e} (COUPLED)")
     print(f"    Critical X-ray luminosity: L_X,crit(LA_w=1) = {Lx_crit_A:.2e} erg/s, L_X,crit(LH_w=1) = {Lx_crit_H:.2e} erg/s")
 
-    # 2f. Exclusion of pure X-ray-ionized layered MRI accretion (in linearly dead / post-cooling zones)
     sigma_pe_8 = 2.27e-22 * 8.0**(-2.485)
     Sig_act_max = 2.0 * (MU_H_AMU * mp / sigma_pe_8 + MU_H_AMU * mp / (1.17 * sigma_T))
     print(f"\n  Layered X-Ray MRI Upper Bound (Sigma_active <= {Sig_act_max:.2f} g/cm^2, alpha_active = 0.05):")
@@ -1042,7 +1331,6 @@ def main():
         Om_in = np.sqrt(G_grav * M1 / r_in**3)
         Om_out = np.sqrt(G_grav * M1 / R_out**3)
 
-        # 3a. Cold-branch thermal violation radius & minimum wind fraction f_w,min(2 R_wd)
         r_viol = ((3.0 * G_grav * M1 * Mdot_q) / (8.0 * np.pi * sigma_SB * T_eff_max**4))**(1.0 / 3.0)
         f_in = 1.0 - np.sqrt(R_wd / r_in)
         Mdot_crit_2 = (8.0 * np.pi * sigma_SB * T_eff_max**4 * r_in**3) / (3.0 * G_grav * M1 * f_in)
@@ -1051,7 +1339,6 @@ def main():
         fw_lo = max(0.0, 1.0 - (8.0 * np.pi * sigma_SB * 6500.0**4 * r_in**3) / (3.0 * G_grav * M1 * f_in * Mdot_q))
         fw_hi = max(0.0, 1.0 - (8.0 * np.pi * sigma_SB * 5000.0**4 * r_in**3) / (3.0 * G_grav * M1 * f_in * Mdot_q))
 
-        # 3b. Inner midplane pressure & magnetic-pressure lower bound (Sigma_in = 20 g/cm^2; sensitivity 10..50)
         Sig_in = 20.0
         _, cs_in, H_in, rho0_in, P0_in = self_consistent_midplane(r_in, M1, Sig_in, Tc_q)
         Bz_press = Om_in * Mdot_q / (2.0 * r_in * np.sqrt(8.0 * np.pi * P0_in))
@@ -1060,7 +1347,6 @@ def main():
         Bz_press_10 = Om_in * Mdot_q / (2.0 * r_in * np.sqrt(8.0 * np.pi * P0_in_10))
         Bz_press_50 = Om_in * Mdot_q / (2.0 * r_in * np.sqrt(8.0 * np.pi * P0_in_50))
 
-        # 3c. Unconditional Ohmic Cauchy-Schwarz Joule lower bound (without vs with X-rays)
         def solve_Bz_Joule(L_X_val, sv_mult=1.0):
             def fJ(lgB):
                 Bz = 10.0**lgB
@@ -1076,13 +1362,9 @@ def main():
         Bz_J_X = solve_Bz_Joule(L_X)
         Bz_J_noX_2x = solve_Bz_Joule(0.0, sv_mult=2.0)
 
-        # 3d. Model-dependent outer DIM outburst-survival upper bound:
-        #   Parametric pitch assumption gamma_B = |B_{phi,s}/B_z|(R_out) -> Bz_max(gamma_B) = Bz_max(1) / sqrt(gamma_B)
-        #   Uniform Bz excluded (vs Bz_min^press) iff gamma_B > gamma_B,crit = (Bz_max(1) / Bz_min^press)^2
         Bz_max_g1 = np.sqrt(Om_out * Mdot_tr / (2.0 * R_out))
         gamma_B_crit = (Bz_max_g1 / Bz_press)**2
 
-        # Lesur (2021, Eq. 5.3) shearing-box torque band C_ups = 40 +- 30 (10, 40, 70) & Scepi+18b peak (75.5)
         _, cs_out, H_out, _, P0_out = self_consistent_midplane(R_out, M1, 200.0, 2500.0)
         def solve_Bz_upsilon(r_eval, Om_eval, P0_eval, Mdot_tgt, C_ups):
             return 10.0**brentq(
@@ -1097,22 +1379,20 @@ def main():
         Bz_max_S75 = solve_Bz_upsilon(R_out, Om_out, P0_out, Mdot_tr, 75.5)
         Bz_req_Sc = solve_Bz_upsilon(r_in, Om_in, P0_in, Mdot_q, 40.0)
 
-        # 3e. Radial concentration exponent p_min and dipolar window [mu_min, mu_max^WD]
         p_min_press_Sc = np.log(Bz_press / Bz_max_Sc) / np.log(R_out / r_in) if Bz_press > Bz_max_Sc else 0.0
         p_min_Sc = np.log(Bz_req_Sc / Bz_max_Sc) / np.log(R_out / r_in) if Bz_req_Sc > Bz_max_Sc else 0.0
         mu_min_press = Bz_press * r_in**3
-        mu_req_Sc = Bz_req_Sc * r_in**3
         mu_max_WD = (2.0 * G_grav * M1 * Mdot_out**2 * R_wd**7)**0.25
         Bsurf_min = 2.0 * mu_min_press / R_wd**3
         Bsurf_max = 2.0 * mu_max_WD / R_wd**3
 
         if name in ("SS Cyg", "U Gem"):
             assert fw_min > 0.98 and epsJ_max < 0.015
-            assert gamma_B_crit < 0.5  # excluded for assumed gamma_B = 1, NOT if gamma_B < gamma_B_crit
+            assert gamma_B_crit < 0.5
             assert Bz_J_noX / max(Bz_J_X, 1e-6) > 30.0
         if name == "VW Hyi":
             assert fw_min > 0.92
-            assert Bz_press < Bz_max_g1 and gamma_B_crit > 1.5  # NOT excluded at |Bphi/Bz|=1; rests on Scepi/Lesur!
+            assert Bz_press < Bz_max_g1 and gamma_B_crit > 1.5
             assert Bz_press > Bz_max_Sc
         assert mu_min_press < mu_max_WD
 
@@ -1126,7 +1406,6 @@ def main():
         print(f"    Flux gradient & dipole: p_min(press/Sc40)={p_min_press_Sc:.2f}, p_min(Sc40/Sc40)={p_min_Sc:.2f} | "
               f"mu in [{mu_min_press:.2e}, {mu_max_WD:.2e}] G cm^3 (B_surf in [{Bsurf_min/1e3:.2f}, {Bsurf_max/1e3:.1f}] kG)")
 
-    # 3f. Outburst consistency check for SS Cyg
     R_wd_ss = R_wd_nauenberg(0.81)
     R_out_ss, _, _ = eggleton_R_out(M1_ss, 0.68, 6.60)
     r_mid_ss = 0.3 * R_out_ss
@@ -1148,14 +1427,12 @@ def main():
     # SECTION 4: WIND COLUMN DENSITY + CARBON PHOTOIONIZATION & C IV SOBOLEV OPACITY
     # --------------------------------------------------------------------------
     print("\n[PART 4] MHD WIND COLUMN DENSITY, CARBON PHOTOIONIZATION & C IV 1548/1551 A LINE OPACITY")
-    # 4a. Verify Badnell (2006) vs Verner & Ferland (1996) RR cross-check for C IV, C V, C VI
     for j in [4, 5, 6]:
         r_bad = alpha_rr_badnell(BADNELL_RR_C[j], 3e4)
         a, b, t0_v, t1_v = VF96_RR_C[j]
         r_vf = a / (np.sqrt(3e4 / t0_v) * (1.0 + np.sqrt(3e4 / t0_v))**(1.0 - b) * (1.0 + np.sqrt(3e4 / t1_v))**(1.0 + b))
         assert abs(r_bad / r_vf - 1.0) < 0.08, f"RR mismatch for j={j}"
 
-    # 4b. Closed-form N_H table + self-consistent C IV photoionization & Sobolev opacity (SS Cyg)
     r_w_ss = 3.0e10
     vK_in = np.sqrt(G_grav * M1_ss / R_wd_ss)
     lam_mass = 1.0 + np.log(r_w_ss / R_wd_ss) / (2.0 * np.log(2.0))
@@ -1179,17 +1456,15 @@ def main():
               f"{rq['xi_in']:7.1e}..{rq['xi_out']:6.1e} | {rq['fCIV_col']:9.2e} | {rq['tau_sob_max']:9.2e} | "
               f"{ro['N_H']:9.2e} | {ro['tau_sob_max']:9.2e}")
 
-    # Confirm reviewer point: at lambda=5 (N_H=3.68e19), f_CIV=1 gives tau ~ O(1), while photoionization gives << 1!
     rq5 = civ_q_map[5.0]
     assert 0.5 < rq5["tau_f1_col"] < 1.0 and 0.5 < rq5["tau_f1_max"] < 1.0
-    assert rq5["tau_cont_136"] < 0.01 and rq5["tau_cont_645"] < 0.01  # optically thin to ionizing continuum!
+    assert rq5["tau_cont_136"] < 0.01 and rq5["tau_cont_645"] < 0.01
     assert rq5["tau_sob_max"] < 1e-4 and civ_q_map[2.0]["tau_sob_max"] > 1.0
     print(f"  Quiescent SS Cyg (lambda=5, N_H={rq5['N_H']:.2e} cm^-2) continuum check: "
           f"tau(13.6eV)={rq5['tau_cont_136']:.2e}, tau(64.5eV)={rq5['tau_cont_645']:.2e}, tau_T={rq5['tau_T']:.2e} (optically thin).")
     print(f"  If f_CIV=1: tau_col(1548)={rq5['tau_f1_col']:.3f}, tau_Sob_max(1548)={rq5['tau_f1_max']:.3f} "
           f"(doublet w/ |dv/dr|=0.5 v_w/r: {rq5['tau_f1_max']*3.0:.2f}) -> O(1), proving N_H alone is insufficient.")
 
-    # 4c. Sensitivity sweep at lambda = 5 (clumping, shielding, T_e, K-shell, bolometric L_BL, slow base v_w)
     print("\n  C IV 1548 A Sensitivity in Quiescent SS Cyg (lambda = 5, N_H = 3.68e19 cm^-2) & Outburst Clumping:")
     sens_cases = [
         ("Quiesc fiducial (L_X=3e31, 8keV, Te=3e4, f_cl=1)",       3e15, sed_q_ss,                               3e4, 1.0,  True,  None),
@@ -1210,7 +1485,6 @@ def main():
         print(f"    {lbl:55s}: xi={rs['xi_in']:7.1e}..{rs['xi_out']:6.1e}, <f_CIV>={rs['fCIV_col']:.2e}, "
               f"tau_Sob(1548)={rs['tau_sob_max']:.2e}, tau_dbl(2r/vw)={rs['tau_dbl_2r']:.2e}")
 
-    # 4d. All 4 benchmark DNe in quiescence (lambda = 5, smooth f_cl=1 vs clumped f_cl=0.01)
     print("\n  All 4 Benchmark DNe in Quiescence (lambda = 5, r_w = 0.75 R_out, T_e = 3e4 K):")
     for name, M1_ms, q, P_hr, Mdot_q, Mdot_tr, Mdot_out, L_X, Tc_q, Tsurf_q in BENCHMARKS:
         M1 = M1_ms * M_sun

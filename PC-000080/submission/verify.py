@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """
-Verification suite for PC-000080 (Revised):
+Verification suite for PC-000080 (Revision Round 2):
 Exact Azimuthal-Mode Radiative Transfer, Finite-Extent & Compton-Recoil Beaming
-Analysis, and Accretor-Type Bounds in Ultraluminous X-Ray Source Funnels.
+Analysis, Extended Outflow/Klein-Nishina Monte Carlo Grid, and Accretor-Type
+Bounds in Ultraluminous X-Ray Source Funnels.
 
 Dependencies: Python 3 stdlib, numpy, scipy only. No network calls.
 All Monte Carlo checks use fixed RNG seeds for bit-for-bit reproducibility.
@@ -168,14 +169,12 @@ c0_cyl = -res_cyl.fun
 assert abs(Phi_cyl(2.0) - 1.0 / np.pi) < 1e-12
 print(f"Exact analytical cylinder peak: alpha* = h*tan(i_pk) = {alpha_star_cyl:.8f}, c0 = a_pk/h -> {c0_cyl:.8f}")
 
-def solve_bicone_fredholm(th_deg, H, omega=1.0, N=300):
-    """
-    Exact deterministic m=0 & m=1 Fredholm solver for symmetric truncated bicone
-    R(z) = 1 + |z|*tan(th), z in [-H, H], wall albedo omega in (0, 1].
-    Uses antiderivative subtraction on the same-half-cone kernel and 4x24 Gauss-Legendre
-    quadrature on the waist-occulted opposite-half-cone kernel, yielding zero angular-binning
-    bias and zero Monte Carlo noise.
-    """
+_bicone_kernel_cache = {}
+
+def _build_bicone_kernels(th_deg, H, N):
+    key = (float(th_deg), float(H), int(N))
+    if key in _bicone_kernel_cache:
+        return _bicone_kernel_cache[key]
     th = np.deg2rad(th_deg)
     st, ct, tt = np.sin(th), np.cos(th), np.tan(th)
 
@@ -263,15 +262,25 @@ def solve_bicone_fredholm(th_deg, H, omega=1.0, N=300):
     R_ed = 1.0 + edges * tt
     mu_ed = edges / np.sqrt(edges**2 + R_ed**2)
     P0_src = 0.5 * (mu_ed[1:] - mu_ed[:-1])
-    # Exact m=1 cosine moment for dipole f = 1 + sin(theta)*cos(phi):
     ant1 = 0.125 * (mu_ed * np.sqrt(np.maximum(0.0, 1.0 - mu_ed**2)) + np.arcsin(np.clip(mu_ed, -1.0, 1.0)))
     P1_src = ant1[1:] - ant1[:-1]
+    res = (z, M0, M1, P0_src, P1_src)
+    _bicone_kernel_cache[key] = res
+    return res
+
+def solve_bicone_fredholm(th_deg, H, omega=1.0, N=300):
+    """
+    Exact deterministic m=0 & m=1 Fredholm solver for symmetric truncated bicone
+    R(z) = 1 + |z|*tan(th), z in [-H, H], wall albedo omega in (0, 1].
+    """
+    th = np.deg2rad(th_deg)
+    st, ct, tt = np.sin(th), np.cos(th), np.tan(th)
+    z, M0, M1, P0_src, P1_src = _build_bicone_kernels(th_deg, H, N)
 
     P0 = linalg.solve(np.eye(N) - omega * M0, omega * P0_src)
     P1 = linalg.solve(np.eye(N) - omega * M1, omega * P1_src)
     mean_N = float(2.0 * np.sum(P0) / omega)
 
-    # Fine inclination grid clustered near pole (exact continuum peak resolution)
     R_z = 1.0 + z * tt
     t_grid = np.linspace(0.0, 1.0, 1201)
     mu_edges = 1.0 - t_grid**3
@@ -372,7 +381,7 @@ for H in [10.0, 30.0, 100.0]:
     for th_deg in th_list:
         r = solve_bicone_fredholm(th_deg, H, omega=1.0, N=300)
         assert abs(r['E_cons'] - 1.0) < 5e-4
-        assert r['a_pk'] <= prev_apk + 0.05  # monotonic decrease from cylinder limit
+        assert r['a_pk'] <= prev_apk + 0.05
         prev_apk = r['a_pk']
         if H == 100.0:
             bicone_100[th_deg] = r
@@ -381,7 +390,6 @@ for H in [10.0, 30.0, 100.0]:
               f"a_pk={r['a_pk']:5.2f} (@i={r['inc_pk']:5.2f}d), a(0)={r['a0']:5.2f}, "
               f"maxPF={r['max_pf']:.4f}, Hid(<5%,<10%)=({r['f_hid5']:5.1%},{r['f_hid10']:5.1%})")
 
-# Verify N=200 vs N=400 grid convergence at the sharpest narrow-cone case (th=1 deg, H=100)
 r_g200 = solve_bicone_fredholm(1.0, 100.0, omega=1.0, N=200)
 r_g400 = solve_bicone_fredholm(1.0, 100.0, omega=1.0, N=400)
 assert abs(r_g400['a_pk'] - r_g200['a_pk']) / r_g400['a_pk'] < 0.005
@@ -463,7 +471,7 @@ def N_compton_warm(E_cut, E0=np.inf, kTe=0.0):
     return (m_e_keV / T4) * np.log(num / den)
 
 print("\nStatic-wall Kompaneets Compton asymptotics (E > 10 keV):")
-for E0_lbl, E0 in [("inf", np.inf), ("50", 50.0), ("30", 30.0), ("20", 20.0)]:
+for E0_lbl, E0 in [("inf", np.inf), ("200", 200.0), ("50", 50.0), ("30", 30.0), ("20", 20.0)]:
     parts = []
     for kTe in [0.0, 0.3, 1.0]:
         Nc = N_compton_warm(10.0, E0, kTe)
@@ -476,20 +484,47 @@ for E_cut in [10.0, 5.0, 3.0, 2.0]:
     Ninf = N_compton_warm(E_cut, np.inf, 0.0)
     print(f"  E>{E_cut:4.1f} keV: E0=20 (N={N20:5.1f}, a_Th={C_Th*N20**(1/3):.2f}) | E0=inf (N={Ninf:5.1f}, a_Th={C_Th*Ninf**(1/3):.2f})")
 
+# Exact Klein-Nishina total cross-section ratio sigma_KN(E)/sigma_T verification
+def sigma_kn_ratio(E_keV):
+    x = np.asarray(E_keV, dtype=np.float64) / m_e_keV
+    small = x < 0.003
+    xs = np.where(small, 1.0, x)
+    t1 = (1.0 + xs) / (xs**3) * (2.0 * xs * (1.0 + xs) / (1.0 + 2.0 * xs) - np.log1p(2.0 * xs))
+    t2 = np.log1p(2.0 * xs) / (2.0 * xs)
+    t3 = -(1.0 + 3.0 * xs) / ((1.0 + 2.0 * xs)**2)
+    exact = 0.75 * (t1 + t2 + t3)
+    taylor = 1.0 - 2.0 * x + 5.2 * (x**2) - 13.3 * (x**3) + (1144.0 / 35.0) * (x**4)
+    return np.where(small, taylor, exact)
+
+max_kn_err = 0.0
+for E_test in [1.0, 10.0, 20.0, 50.0, 200.0, 511.0]:
+    x_t = E_test / m_e_keV
+    num_kn, _ = integrate.quad(
+        lambda mu: 0.375 * (1.0 / (1.0 + x_t * (1.0 - mu)))**2
+                   * (1.0 / (1.0 + x_t * (1.0 - mu)) + (1.0 + x_t * (1.0 - mu)) - 1.0 + mu**2),
+        -1.0, 1.0
+    )
+    max_kn_err = max(max_kn_err, abs(num_kn - float(sigma_kn_ratio(E_test))))
+assert max_kn_err < 1e-10
+print(f"\nExact Klein-Nishina sigma_KN(E)/sigma_T verified vs quadrature: max_err = {max_kn_err:.2e}")
+print(f"  sigma_KN/sigma_T at E = (20, 50, 200) keV: ({float(sigma_kn_ratio(20.0)):.4f}, {float(sigma_kn_ratio(50.0)):.4f}, {float(sigma_kn_ratio(200.0)):.4f})")
+
 # ==============================================================================
-# 4. INDEPENDENT 3D MONTE CARLO CROSS-CHECKS (CONVERGED PHOTONS & BINNING)
+# 4. INDEPENDENT 3D MONTE CARLO CROSS-CHECKS (EXTENDED OUTFLOW & KN GRID)
 # ==============================================================================
 print("\n" + "=" * 80)
 print("SECTION 4: INDEPENDENT 3D MONTE CARLO CROSS-CHECKS (FIXED SEEDS)")
 print("=" * 80)
 
 def mc_cone_compton(th_deg, r_ratio=np.inf, n_photons=150000, wall_type='lambertian',
-                    E0_keV=None, E_floor=4.0, beta_w=0.0, inject='horizontal', seed=100):
+                    E0_keV=None, E_floor=4.0, beta_w=0.0, inject='horizontal',
+                    varpi=1.0, spectrum=None, seed=100):
     rng = np.random.default_rng(seed)
     th = np.deg2rad(th_deg)
     st, ct, tt = np.sin(th), np.cos(th), np.tan(th)
     gamma_w = 1.0 / np.sqrt(1.0 - beta_w**2) if beta_w != 0.0 else 1.0
 
+    # Active-photon arrays (compacted each bounce for high speed)
     x = np.full(n_photons, st)
     y = np.zeros(n_photons)
     z = np.full(n_photons, ct)
@@ -508,166 +543,228 @@ def mc_cone_compton(th_deg, r_ratio=np.inf, n_photons=150000, wall_type='lambert
     else:
         raise ValueError(inject)
 
-    E = np.full(n_photons, float(E0_keV)) if E0_keV is not None else None
-    alive = np.ones(n_photons, dtype=bool)
-    escaped = np.zeros(n_photons, dtype=bool)
-    n_bounces = np.zeros(n_photons, dtype=np.int32)
+    if spectrum is not None:
+        if spectrum == 'ulx_cpl':
+            # Walton+18 hard ULX pulsar cutoff power-law: dN/dE ~ E^(-0.7) exp(-E/7 keV), E >= 10 keV
+            E = np.empty(n_photons)
+            todo = np.arange(n_photons)
+            while len(todo) > 0:
+                e_try = 10.0 - 7.0 * np.log(rng.random(len(todo)))
+                acc = rng.random(len(todo)) < (e_try / 10.0)**(-0.7)
+                E[todo[acc]] = e_try[acc]
+                todo = todo[~acc]
+        elif spectrum == 'pl2_200':
+            # Hard power-law dN/dE ~ E^(-2.0) on [10, 200] keV
+            u_sp = rng.random(n_photons)
+            E = 1.0 / (0.1 - u_sp * (0.1 - 1.0 / 200.0))
+        else:
+            raise ValueError(spectrum)
+        E_init_sum = float(np.sum(E))
+    elif E0_keV is not None:
+        E = np.full(n_photons, float(E0_keV))
+        E_init_sum = float(n_photons) * float(E0_keV)
+    else:
+        E = None
+        E_init_sum = None
 
-    max_steps = 8000 if E0_keV is None else 500
+    nb = np.zeros(n_photons, dtype=np.int32)
+    esc_vz = np.empty(n_photons, dtype=np.float64)
+    esc_phi = np.empty(n_photons, dtype=np.float64)
+    esc_nb = np.empty(n_photons, dtype=np.int32)
+    esc_E = np.empty(n_photons, dtype=np.float64) if E is not None else None
+    n_esc = 0
+
+    def sample_kn_mu(E_arr):
+        n = len(E_arr)
+        mu_out = np.empty(n)
+        x_all = E_arr / m_e_keV
+        todo = np.arange(n)
+        while len(todo) > 0:
+            m_t = len(todo)
+            mu_try = 2.0 * rng.random(m_t) - 1.0
+            r_kn = 1.0 / (1.0 + x_all[todo] * (1.0 - mu_try))
+            val_kn = (r_kn**2) * (r_kn + 1.0 / r_kn - 1.0 + mu_try**2)
+            acc = (2.0 * rng.random(m_t)) <= val_kn
+            mu_out[todo[acc]] = mu_try[acc]
+            todo = todo[~acc]
+        return mu_out
+
+    E_cut_loc = E_floor / (gamma_w * (1.0 + abs(beta_w))) if beta_w != 0.0 else E_floor
+    max_steps = 8000 if E is None else 500
+
     for _ in range(max_steps):
-        idx = np.where(alive)[0]
-        if len(idx) == 0:
+        m = len(x)
+        if m == 0:
             break
-        n_bounces[idx] += 1
-        phi = np.arctan2(y[idx], x[idx])
-        cp, sp = np.cos(phi), np.sin(phi)
+        nb += 1
+        r_xy = np.hypot(x, y)
+        cp = x / r_xy
+        sp = y / r_xy
 
         if wall_type == 'lambertian':
-            u1 = rng.random(len(idx))
+            u1 = rng.random(m)
             k_n = np.sqrt(u1)
             sz = np.sqrt(1.0 - u1)
-            az = 2.0 * np.pi * rng.random(len(idx))
+            az = 2.0 * np.pi * rng.random(m)
             k_tr = sz * np.cos(az)
             k_tp = sz * np.sin(az)
             if E is not None:
-                v_tr = vx[idx]*(st*cp) + vy[idx]*(st*sp) + vz[idx]*ct
-                v_tp = -vx[idx]*sp + vy[idx]*cp
-                v_n  = vx[idx]*(-ct*cp) + vy[idx]*(-ct*sp) + vz[idx]*st
+                v_tr = vx*(st*cp) + vy*(st*sp) + vz*ct
+                v_tp = -vx*sp + vy*cp
+                v_n  = vx*(-ct*cp) + vy*(-ct*sp) + vz*st
                 cos_Th = v_tr * k_tr + v_tp * k_tp + v_n * k_n
-                E[idx] = E[idx] / (1.0 + (E[idx] / m_e_keV) * (1.0 - cos_Th))
-                cold = E[idx] < E_floor
-                if np.any(cold):
-                    alive[idx[cold]] = False
-                    surv = ~cold
-                    idx = idx[surv]
-                    if len(idx) == 0:
+                E = E / (1.0 + (E / m_e_keV) * (1.0 - cos_Th))
+                surv = E >= E_floor
+                if not np.all(surv):
+                    if not np.any(surv):
                         break
-                    k_tr, k_tp, k_n = k_tr[surv], k_tp[surv], k_n[surv]
-                    cp, sp = cp[surv], sp[surv]
+                    x = x[surv]; y = y[surv]; z = z[surv]; nb = nb[surv]; E = E[surv]
+                    k_tr = k_tr[surv]; k_tp = k_tp[surv]; k_n = k_n[surv]
+                    cp = cp[surv]; sp = sp[surv]
         else:
-            v_tr = vx[idx]*(st*cp) + vy[idx]*(st*sp) + vz[idx]*ct
-            v_tp = -vx[idx]*sp + vy[idx]*cp
-            v_n  = vx[idx]*(-ct*cp) + vy[idx]*(-ct*sp) + vz[idx]*st
+            v_tr = vx*(st*cp) + vy*(st*sp) + vz*ct
+            v_tp = -vx*sp + vy*cp
+            v_n  = vx*(-ct*cp) + vy*(-ct*sp) + vz*st
             if beta_w != 0.0:
                 din = 1.0 - beta_w * v_tr
                 v_tr_p = (v_tr - beta_w) / din
                 v_tp_p = v_tp / (gamma_w * din)
                 v_n_p  = v_n / (gamma_w * din)
-                E_p = E[idx] * gamma_w * din
+                E_loc = E * (gamma_w * din)
             else:
                 v_tr_p, v_tp_p, v_n_p = v_tr, v_tp, v_n
-                E_p = E[idx].copy()
+                E_loc = E.copy()
 
-            m = len(idx)
-            kx = v_tr_p.copy()
-            ky = v_tp_p.copy()
+            kx = v_tr_p
+            ky = v_tp_p
             kz = np.minimum(v_n_p, -1e-6)
-            n0 = np.sqrt(kx**2 + ky**2 + kz**2)
+            n0 = np.sqrt(kx*kx + ky*ky + kz*kz)
             kx /= n0; ky /= n0; kz /= n0
             depth = np.zeros(m)
-            E_loc = E_p.copy()
-            in_wall = np.ones(m, dtype=bool)
-            dead = np.zeros(m, dtype=bool)
-            E_cut_loc = E_floor / (gamma_w * (1.0 + abs(beta_w))) if beta_w != 0.0 else E_floor
+            orig = np.arange(m)
+            out_kx = np.empty(m); out_ky = np.empty(m); out_kz = np.empty(m); out_E = np.empty(m)
+            surv_mask = np.zeros(m, dtype=bool)
 
-            while np.any(in_wall):
-                j = np.where(in_wall)[0]
-                tau = -np.log(rng.random(len(j)))
-                d_new = depth[j] - kz[j] * tau
+            while len(orig) > 0:
+                tau = -np.log(rng.random(len(orig)))
+                ds_T = tau / sigma_kn_ratio(E_loc) if wall_type == 'kn' else tau
+                d_new = depth - kz * ds_T
                 esc_w = d_new <= 0.0
-                in_wall[j[esc_w]] = False
-                stay = j[~esc_w]
-                if len(stay) == 0:
+                if np.any(esc_w):
+                    eo = orig[esc_w]
+                    surv_mask[eo] = True
+                    out_kx[eo] = kx[esc_w]; out_ky[eo] = ky[esc_w]; out_kz[eo] = kz[esc_w]; out_E[eo] = E_loc[esc_w]
+                keep = ~esc_w
+                if not np.any(keep):
                     break
-                depth[stay] = d_new[~esc_w]
-                U = rng.random(len(stay))
-                q = 4.0 * U - 2.0
-                sq = np.sqrt(q**2 + 1.0)
-                mu_sc = np.cbrt(q + sq) + np.cbrt(q - sq)
-                sin_sc = np.sqrt(np.maximum(0.0, 1.0 - mu_sc**2))
-                az_sc = 2.0 * np.pi * rng.random(len(stay))
-                E_loc[stay] = E_loc[stay] / (1.0 + (E_loc[stay] / m_e_keV) * (1.0 - mu_sc))
-                cold = E_loc[stay] < E_cut_loc
-                if np.any(cold):
-                    dead[stay[cold]] = True
-                    in_wall[stay[cold]] = False
-                stay2 = stay[~cold]
-                if len(stay2) == 0:
-                    continue
-                mu_s = mu_sc[~cold]; sin_s = sin_sc[~cold]; az_s = az_sc[~cold]
-                ox, oy, oz = kx[stay2], ky[stay2], kz[stay2]
-                pole = np.abs(oz) > 0.9
-                e1x = np.where(pole, 0.0, -oy)
-                e1y = np.where(pole, oz, ox)
-                e1z = np.where(pole, -oy, 0.0)
-                n1 = np.sqrt(e1x**2 + e1y**2 + e1z**2)
+                orig = orig[keep]; depth = d_new[keep]
+                kx = kx[keep]; ky = ky[keep]; kz = kz[keep]; E_loc = E_loc[keep]
+                if varpi < 1.0:
+                    al = rng.random(len(orig)) < varpi
+                    if not np.all(al):
+                        orig = orig[al]; depth = depth[al]
+                        kx = kx[al]; ky = ky[al]; kz = kz[al]; E_loc = E_loc[al]
+                        if len(orig) == 0:
+                            break
+                if wall_type == 'kn':
+                    mu_sc = sample_kn_mu(E_loc)
+                else:
+                    q = 4.0 * rng.random(len(orig)) - 2.0
+                    sq = np.sqrt(q*q + 1.0)
+                    mu_sc = np.cbrt(q + sq) + np.cbrt(q - sq)
+                E_loc = E_loc / (1.0 + (E_loc / m_e_keV) * (1.0 - mu_sc))
+                warm = E_loc >= E_cut_loc
+                if not np.all(warm):
+                    orig = orig[warm]; depth = depth[warm]
+                    kx = kx[warm]; ky = ky[warm]; kz = kz[warm]; E_loc = E_loc[warm]
+                    mu_sc = mu_sc[warm]
+                    if len(orig) == 0:
+                        break
+                sin_sc = np.sqrt(np.maximum(0.0, 1.0 - mu_sc*mu_sc))
+                az_sc = 2.0 * np.pi * rng.random(len(orig))
+                pole = np.abs(kz) > 0.9
+                e1x = np.where(pole, 0.0, -ky)
+                e1y = np.where(pole, kz, kx)
+                e1z = np.where(pole, -ky, 0.0)
+                n1 = np.sqrt(e1x*e1x + e1y*e1y + e1z*e1z)
                 e1x /= n1; e1y /= n1; e1z /= n1
-                e2x = oy * e1z - oz * e1y
-                e2y = oz * e1x - ox * e1z
-                e2z = ox * e1y - oy * e1x
-                ca, sa = np.cos(az_s), np.sin(az_s)
-                kx[stay2] = mu_s * ox + sin_s * (ca * e1x + sa * e2x)
-                ky[stay2] = mu_s * oy + sin_s * (ca * e1y + sa * e2y)
-                kz[stay2] = mu_s * oz + sin_s * (ca * e1z + sa * e2z)
+                e2x = ky * e1z - kz * e1y
+                e2y = kz * e1x - kx * e1z
+                e2z = kx * e1y - ky * e1x
+                ca, sa = np.cos(az_sc), np.sin(az_sc)
+                kx = mu_sc * kx + sin_sc * (ca * e1x + sa * e2x)
+                ky = mu_sc * ky + sin_sc * (ca * e1y + sa * e2y)
+                kz = mu_sc * kz + sin_sc * (ca * e1z + sa * e2z)
 
-            alive[idx[dead]] = False
-            surv = ~dead
-            idx = idx[surv]
-            if len(idx) == 0:
+            if not np.any(surv_mask):
                 break
-            k_tr_p, k_tp_p, k_n_p = kx[surv], ky[surv], kz[surv]
-            E_out_p = E_loc[surv]
-            cp, sp = cp[surv], sp[surv]
+            k_tr_p = out_kx[surv_mask]; k_tp_p = out_ky[surv_mask]; k_n_p = out_kz[surv_mask]
+            E_out_p = out_E[surv_mask]
+            x = x[surv_mask]; y = y[surv_mask]; z = z[surv_mask]; nb = nb[surv_mask]
+            cp = cp[surv_mask]; sp = sp[surv_mask]
             if beta_w != 0.0:
                 dout = 1.0 + beta_w * k_tr_p
                 k_tr = (k_tr_p + beta_w) / dout
                 k_tp = k_tp_p / (gamma_w * dout)
                 k_n  = k_n_p / (gamma_w * dout)
-                E[idx] = E_out_p * gamma_w * dout
+                E = E_out_p * (gamma_w * dout)
             else:
                 k_tr, k_tp, k_n = k_tr_p, k_tp_p, k_n_p
-                E[idx] = E_out_p
+                E = E_out_p
 
         nvx = k_tr * (st*cp) - k_tp * sp + k_n * (-ct*cp)
         nvy = k_tr * (st*sp) + k_tp * cp + k_n * (-ct*sp)
         nvz = k_tr * ct                  + k_n * st
-        nrm = np.sqrt(nvx**2 + nvy**2 + nvz**2)
+        nrm = np.sqrt(nvx*nvx + nvy*nvy + nvz*nvz)
         nvx /= nrm; nvy /= nrm; nvz /= nrm
-        vx[idx], vy[idx], vz[idx] = nvx, nvy, nvz
 
-        A = nvx**2 + nvy**2 - (tt**2) * (nvz**2)
-        B = 2.0 * (x[idx] * nvx + y[idx] * nvy - (tt**2) * z[idx] * nvz)
+        A = nvx*nvx + nvy*nvy - (tt*tt) * (nvz*nvz)
+        B = 2.0 * (x * nvx + y * nvy - (tt*tt) * z * nvz)
         esc_inf = A <= 1e-14
         t_hit = np.where(~esc_inf, -B / np.where(~esc_inf, A, 1.0), np.inf)
-        z_hit = z[idx] + t_hit * nvz
+        z_hit = z + t_hit * nvz
         esc = esc_inf | ((~esc_inf) & (z_hit > r_ratio * ct))
-        escaped[idx[esc]] = True
-        alive[idx[esc]] = False
-        hit = idx[~esc]
-        if len(hit) > 0:
-            thit = t_hit[~esc]
-            x[hit] += thit * vx[hit]
-            y[hit] += thit * vy[hit]
-            z[hit] += thit * vz[hit]
+        if np.any(esc):
+            ke = int(np.sum(esc))
+            esc_vz[n_esc:n_esc+ke] = nvz[esc]
+            esc_phi[n_esc:n_esc+ke] = np.arctan2(nvy[esc], nvx[esc])
+            esc_nb[n_esc:n_esc+ke] = nb[esc]
+            if E is not None:
+                esc_E[n_esc:n_esc+ke] = E[esc]
+            n_esc += ke
+        hit = ~esc
+        if not np.any(hit):
+            break
+        thit = t_hit[hit]
+        vx = nvx[hit]; vy = nvy[hit]; vz = nvz[hit]
+        x = x[hit] + thit * vx
+        y = y[hit] + thit * vy
+        z = z[hit] + thit * vz
+        nb = nb[hit]
+        if E is not None:
+            E = E[hit]
 
-    esc_idx = np.where(escaped)[0]
-    mu_e = vz[esc_idx]
-    phi_e = np.arctan2(vy[esc_idx], vx[esc_idx])
+    mu_e = esc_vz[:n_esc]
+    phi_e = esc_phi[:n_esc]
     dmu = 0.1 * (1.0 - ct)
     m_face = mu_e >= (1.0 - dmu)
     m_rim = (mu_e >= ct) & (mu_e < ct + dmu)
     out = {
-        'mean_N': float(np.mean(n_bounces[esc_idx])),
+        'mean_N': float(np.mean(esc_nb[:n_esc])) if n_esc > 0 else 0.0,
         'a0': float(w_scale * np.sum(m_face) / (n_photons * dmu)),
         'pf_rim': float(2.0 * np.mean(np.cos(phi_e[m_rim]))) if np.sum(m_rim) > 0 else 0.0,
     }
-    if E is not None:
-        E_e = E[esc_idx]
-        c10 = int(np.sum(m_face & (E_e >= 10.0)))
+    if esc_E is not None:
+        E_e = esc_E[:n_esc]
+        m10 = m_face & (E_e >= 10.0)
+        c10 = int(np.sum(m10))
         c5 = int(np.sum(m_face & (E_e >= 5.0)))
         out['a0_E10'] = float(w_scale * c10 / (n_photons * dmu))
         out['err_E10'] = float(w_scale * np.sqrt(max(c10, 1)) / (n_photons * dmu))
         out['a0_E5'] = float(w_scale * c5 / (n_photons * dmu))
+        E_m10 = E_e[m10]
+        out['a0_E10_lum'] = float(w_scale * np.sum(E_m10) / (E_init_sum * dmu))
+        out['err_E10_lum'] = float(w_scale * np.sqrt(max(float(np.sum(E_m10**2)), 1e-30)) / (E_init_sum * dmu))
     return out
 
 print("4A. Infinite Lambertian cone MC (150k photons) vs exact analytical Theorem 1 & 2:")
@@ -686,54 +783,122 @@ for th_deg in [30.0, 20.0, 15.0]:
     print(f"  th={th_deg:4.1f} deg: <N> MC={mc['mean_N']:6.2f} (Ana={N_ana:6.2f}) | "
           f"a(0) MC={mc['a0']:5.2f} (Ana={a0_ana:5.2f}) | PF_rim MC={mc['pf_rim']:+.4f} (Ana={pf_ana:+.4f})")
 
-print("\n4B. Converged 3D Semi-Infinite Thomson/Rayleigh + Cold Compton Recoil MC (150k photons, E0=20->10 keV):")
-print("    Comparing static wall (beta_w=0) vs moving outflows (beta_w=0.2, 0.3) and horizontal vs isotropic injection:")
+print("\n4B. Extended 3D Semi-Infinite Thomson/Rayleigh + Klein-Nishina + Cold Compton Recoil MC:")
+print("    150k photons, r_ratio=100, E_floor=4 keV; reporting BOTH photon-number (a_num) & energy-flux (a_lum) >10 keV:")
+
+# 4B(i): Full (E0, beta_w, theta_f) grid for Thomson wall, horizontal injection
+grid_peaks_num = {}
+grid_peaks_lum = {}
+seed_bases = {
+    20.0:  (8000, 8200, 8300),
+    50.0:  (9500, 9600, 9650),
+    200.0: (11000, 11200, 11300),
+}
+for E0 in [20.0, 50.0, 200.0]:
+    Nc_E0 = N_compton_warm(10.0, E0, 0.0)
+    a_Th_ana_max = C_Th * (Nc_E0**(1.0 / 3.0))
+    print(f"\n  4B(i) Monoenergetic E0 = {E0:3.0f} -> E > 10 keV (Thomson wall, horizontal; static-wall Ana_max = {a_Th_ana_max:.2f}):")
+    s0, s2, s3 = seed_bases[E0]
+    p_num = {0.0: (0.0, 0.0, 0.0), 0.2: (0.0, 0.0, 0.0), 0.3: (0.0, 0.0, 0.0)}
+    p_lum = {0.0: (0.0, 0.0, 0.0), 0.2: (0.0, 0.0, 0.0), 0.3: (0.0, 0.0, 0.0)}
+    for th_deg in [15.0, 20.0, 25.0, 30.0, 35.0, 40.0, 45.0]:
+        st = np.sin(np.deg2rad(th_deg))
+        ana_Th = (2.0 / st**2) * (1.0 - special.erfcx((np.sqrt(3.0) / 4.0) * (st**3) * np.sqrt(Nc_E0)))
+        mc0 = mc_cone_compton(th_deg, r_ratio=100.0, n_photons=150000, wall_type='thomson', E0_keV=E0, E_floor=10.0, beta_w=0.0, seed=s0+int(th_deg))
+        mc2 = mc_cone_compton(th_deg, r_ratio=100.0, n_photons=150000, wall_type='thomson', E0_keV=E0, beta_w=0.2, seed=s2+int(th_deg))
+        mc3 = mc_cone_compton(th_deg, r_ratio=100.0, n_photons=150000, wall_type='thomson', E0_keV=E0, beta_w=0.3, seed=s3+int(th_deg))
+        assert mc0['a0_E10'] < ana_Th + 0.05
+        for bw, mres in [(0.0, mc0), (0.2, mc2), (0.3, mc3)]:
+            assert mres['a0_E10_lum'] <= mres['a0_E10'] + 1e-9
+            if mres['a0_E10'] > p_num[bw][0]:
+                p_num[bw] = (mres['a0_E10'], mres['err_E10'], th_deg)
+            if mres['a0_E10_lum'] > p_lum[bw][0]:
+                p_lum[bw] = (mres['a0_E10_lum'], mres['err_E10_lum'], th_deg)
+        extra_e5 = f" [E>5:{mc2['a0_E5']:.2f}]" if E0 == 20.0 else ""
+        print(f"    th={th_deg:4.1f}d: Ana_stat={ana_Th:.2f} | b=0.0:{mc0['a0_E10']:.2f}+/-{mc0['err_E10']:.2f}(L={mc0['a0_E10_lum']:.2f}) | "
+              f"b=0.2:{mc2['a0_E10']:.2f}+/-{mc2['err_E10']:.2f}(L={mc2['a0_E10_lum']:.2f}){extra_e5} | "
+              f"b=0.3:{mc3['a0_E10']:.2f}+/-{mc3['err_E10']:.2f}(L={mc3['a0_E10_lum']:.2f})")
+    assert p_num[0.0][0] < a_Th_ana_max
+    grid_peaks_num[E0] = p_num
+    grid_peaks_lum[E0] = p_lum
+    print(f"    Peak a_num (E0={E0:3.0f}): b=0.0:{p_num[0.0][0]:.2f}+/-{p_num[0.0][1]:.2f} (@{p_num[0.0][2]:.0f}d < {a_Th_ana_max:.2f}), "
+          f"b=0.2:{p_num[0.2][0]:.2f}+/-{p_num[0.2][1]:.2f} (@{p_num[0.2][2]:.0f}d), "
+          f"b=0.3:{p_num[0.3][0]:.2f}+/-{p_num[0.3][1]:.2f} (@{p_num[0.3][2]:.0f}d)")
+    print(f"    Peak a_lum (E0={E0:3.0f}): b=0.0:{p_lum[0.0][0]:.2f} (@{p_lum[0.0][2]:.0f}d), "
+          f"b=0.2:{p_lum[0.2][0]:.2f} (@{p_lum[0.2][2]:.0f}d), "
+          f"b=0.3:{p_lum[0.3][0]:.2f} (@{p_lum[0.3][2]:.0f}d)")
+
+# Explicit assertions verifying Round 1 & Round 2 extended Thomson outflow numbers:
+assert grid_peaks_num[20.0][0.2][0] > 2.18 and grid_peaks_num[20.0][0.2][0] < 2.40
+assert grid_peaks_num[20.0][0.3][0] > 2.70 and grid_peaks_num[20.0][0.3][0] < 3.00
+assert grid_peaks_num[50.0][0.2][0] > 2.80 and grid_peaks_num[50.0][0.2][0] < 3.10
+assert grid_peaks_num[50.0][0.3][0] > 3.35 and grid_peaks_num[50.0][0.3][0] < 3.70   # reviewer: ~3.45 at 25 deg
+assert grid_peaks_num[200.0][0.2][0] > 3.05 and grid_peaks_num[200.0][0.2][0] < 3.35 # reviewer: ~3.2
+assert grid_peaks_num[200.0][0.3][0] > 3.70 and grid_peaks_num[200.0][0.3][0] < 4.15 # reviewer: ~3.8-4.0
+assert grid_peaks_lum[200.0][0.3][0] < 1.25  # Compton recoil strongly suppresses E-flux at E0=200 keV!
+
+# 4B(ii): Isotropic central-source injection across E0 = 20, 50, 200 keV
+print("\n  4B(ii) Isotropic central-source injection (Thomson wall, 150k photons, E0 = 20, 50, 200 keV):")
+iso_peaks_num = {}
+iso_seed_bases = {20.0: (9000, 9200, 9300), 50.0: (12000, 12200, 12300), 200.0: (13000, 13200, 13300)}
+for E0 in [20.0, 50.0, 200.0]:
+    s0, s2, s3 = iso_seed_bases[E0]
+    p_iso = {0.0: 0.0, 0.2: 0.0, 0.3: 0.0}
+    for th_deg in [20.0, 25.0, 30.0]:
+        m0 = mc_cone_compton(th_deg, r_ratio=100.0, n_photons=150000, wall_type='thomson', E0_keV=E0, E_floor=10.0, beta_w=0.0, inject='isotropic', seed=s0+int(th_deg))
+        m2 = mc_cone_compton(th_deg, r_ratio=100.0, n_photons=150000, wall_type='thomson', E0_keV=E0, beta_w=0.2, inject='isotropic', seed=s2+int(th_deg))
+        m3 = mc_cone_compton(th_deg, r_ratio=100.0, n_photons=150000, wall_type='thomson', E0_keV=E0, beta_w=0.3, inject='isotropic', seed=s3+int(th_deg))
+        p_iso[0.0] = max(p_iso[0.0], m0['a0_E10'])
+        p_iso[0.2] = max(p_iso[0.2], m2['a0_E10'])
+        p_iso[0.3] = max(p_iso[0.3], m3['a0_E10'])
+        print(f"    E0={E0:3.0f}, th={th_deg:4.1f}d: iso(b=0)={m0['a0_E10']:.2f}+/-{m0['err_E10']:.2f}(L={m0['a0_E10_lum']:.2f}), "
+              f"iso(b=0.2)={m2['a0_E10']:.2f}+/-{m2['err_E10']:.2f}(L={m2['a0_E10_lum']:.2f}), "
+              f"iso(b=0.3)={m3['a0_E10']:.2f}+/-{m3['err_E10']:.2f}(L={m3['a0_E10_lum']:.2f})")
+    iso_peaks_num[E0] = p_iso
+
+# 4B(iii): Exact Klein-Nishina wall cross-check (differential cross-section + sigma_KN(E)/sigma_T depth tracking)
+print("\n  4B(iii) Exact Klein-Nishina wall vs Thomson wall (horizontal, 150k photons, th = 20, 25, 30 deg):")
+kn_peaks_num = {}
+for E0 in [20.0, 50.0, 200.0]:
+    p_kn = {0.0: 0.0, 0.2: 0.0, 0.3: 0.0}
+    for th_deg in [20.0, 25.0, 30.0]:
+        k0 = mc_cone_compton(th_deg, r_ratio=100.0, n_photons=150000, wall_type='kn', E0_keV=E0, E_floor=10.0, beta_w=0.0, seed=14000+int(10*E0)+int(th_deg))
+        k2 = mc_cone_compton(th_deg, r_ratio=100.0, n_photons=150000, wall_type='kn', E0_keV=E0, beta_w=0.2, seed=14200+int(10*E0)+int(th_deg))
+        k3 = mc_cone_compton(th_deg, r_ratio=100.0, n_photons=150000, wall_type='kn', E0_keV=E0, beta_w=0.3, seed=14300+int(10*E0)+int(th_deg))
+        p_kn[0.0] = max(p_kn[0.0], k0['a0_E10'])
+        p_kn[0.2] = max(p_kn[0.2], k2['a0_E10'])
+        p_kn[0.3] = max(p_kn[0.3], k3['a0_E10'])
+        print(f"    E0={E0:3.0f}, th={th_deg:4.1f}d: KN(b=0)={k0['a0_E10']:.2f}+/-{k0['err_E10']:.2f}(L={k0['a0_E10_lum']:.2f}), "
+              f"KN(b=0.2)={k2['a0_E10']:.2f}+/-{k2['err_E10']:.2f}(L={k2['a0_E10_lum']:.2f}), "
+              f"KN(b=0.3)={k3['a0_E10']:.2f}+/-{k3['err_E10']:.2f}(L={k3['a0_E10_lum']:.2f})")
+    kn_peaks_num[E0] = p_kn
+# Assert Klein-Nishina penetration-trapping reduces E0=200 keV reflection below Thomson approximation
+assert kn_peaks_num[200.0][0.3] < grid_peaks_num[200.0][0.3][0] - 0.30
+assert kn_peaks_num[200.0][0.2] < grid_peaks_num[200.0][0.2][0] - 0.20
+
+# 4B(iv): Realistic ULX/HLX hard continuum spectra & finite wall single-scatter absorption (varpi=0.95)
+print("\n  4B(iv) Realistic ULX/HLX continua (th=25 deg, 150k photons) & finite wall absorption (varpi=0.95):")
+spec_res = {}
+for sp_name, sp_lbl in [('ulx_cpl', 'ULX CPL (Gamma=0.7, Ecut=7 keV, E>=10)'), ('pl2_200', 'Hard PL (Gamma=2.0, 10-200 keV)')]:
+    for wt in ['thomson', 'kn']:
+        parts = []
+        for bw in [0.0, 0.2, 0.3]:
+            r = mc_cone_compton(25.0, r_ratio=100.0, n_photons=150000, wall_type=wt, spectrum=sp_name, beta_w=bw,
+                                seed=16000 + (0 if sp_name == 'ulx_cpl' else 500) + (0 if wt == 'thomson' else 100) + int(10*bw))
+            spec_res[(sp_name, wt, bw)] = r
+            parts.append(f"b={bw:.1f}:N={r['a0_E10']:.2f}+/-{r['err_E10']:.2f}(L={r['a0_E10_lum']:.2f})")
+        print(f"    {sp_lbl:38s} [{wt:7s}]: " + " | ".join(parts))
+assert spec_res[('ulx_cpl', 'kn', 0.3)]['a0_E10_lum'] < 2.25
+assert spec_res[('pl2_200', 'kn', 0.3)]['a0_E10_lum'] < 2.10
+
+for E0 in [20.0, 50.0, 200.0]:
+    r_w95 = mc_cone_compton(25.0, r_ratio=100.0, n_photons=150000, wall_type='thomson', E0_keV=E0, beta_w=0.3, varpi=0.95, seed=17000+int(E0))
+    assert r_w95['a0_E10'] < 2.30
+    print(f"    Finite wall single-scatter absorption (varpi=0.95, th=25d, b=0.3, E0={E0:3.0f}): "
+          f"a_num={r_w95['a0_E10']:.2f}+/-{r_w95['err_E10']:.2f}, a_lum={r_w95['a0_E10_lum']:.2f}")
+
+print("  4B(v) Single-scatter minimum-recoil (n_sub=1, E0=20->10 keV, 60k photons) cross-check:")
 Nc_20_10 = N_compton_warm(10.0, 20.0, 0.0)
-a_Th_stat_20 = C_Th * (Nc_20_10**(1.0 / 3.0))
-max_stat_mc = 0.0
-max_b02_mc = 0.0
-max_b03_mc = 0.0
-for th_deg in [15.0, 20.0, 25.0, 30.0, 35.0, 40.0, 45.0]:
-    st = np.sin(np.deg2rad(th_deg))
-    ana_Th = (2.0 / st**2) * (1.0 - special.erfcx((np.sqrt(3.0) / 4.0) * (st**3) * np.sqrt(Nc_20_10)))
-    mc0 = mc_cone_compton(th_deg, r_ratio=100.0, n_photons=150000, wall_type='thomson', E0_keV=20.0, beta_w=0.0, seed=8000+int(th_deg))
-    mc2 = mc_cone_compton(th_deg, r_ratio=100.0, n_photons=150000, wall_type='thomson', E0_keV=20.0, beta_w=0.2, seed=8200+int(th_deg))
-    mc3 = mc_cone_compton(th_deg, r_ratio=100.0, n_photons=150000, wall_type='thomson', E0_keV=20.0, beta_w=0.3, seed=8300+int(th_deg))
-    max_stat_mc = max(max_stat_mc, mc0['a0_E10'])
-    max_b02_mc = max(max_b02_mc, mc2['a0_E10'])
-    max_b03_mc = max(max_b03_mc, mc3['a0_E10'])
-    # Static-wall 3D MC stays below static-wall asymptotic formula at every angle
-    assert mc0['a0_E10'] < ana_Th + 0.05
-    print(f"  th={th_deg:4.1f}d: Ana_stat={ana_Th:.2f} | MC(b=0)={mc0['a0_E10']:.2f}+/-{mc0['err_E10']:.2f} | "
-          f"MC(b=0.2)={mc2['a0_E10']:.2f}+/-{mc2['err_E10']:.2f} [E>5:{mc2['a0_E5']:.2f}] | "
-          f"MC(b=0.3)={mc3['a0_E10']:.2f}+/-{mc3['err_E10']:.2f}")
-
-# Explicitly assert static-wall ceiling holds for b=0 AND is exceeded for b=0.2 and b=0.3:
-assert max_stat_mc < a_Th_stat_20
-assert max_b02_mc > a_Th_stat_20 + 0.12  # confirms ~2.24-2.28 > 2.06 at 25-30 deg!
-assert max_b03_mc > 2.55                 # confirms ~2.65-2.75 at 20-25 deg!
-print(f"  Peak E0=20->10 keV: Static-wall Ana={a_Th_stat_20:.2f}, MC(b=0)={max_stat_mc:.2f} (<Ana), "
-      f"MC(b=0.2)={max_b02_mc:.2f} (>Ana!), MC(b=0.3)={max_b03_mc:.2f} (>Ana!)")
-
-# Isotropic central-source injection & E0=50 keV cross-check (150k photons)
-print("  Isotropic central-source injection (E0=20->10 keV, 150k photons):")
-for th_deg in [20.0, 25.0, 30.0]:
-    m0 = mc_cone_compton(th_deg, r_ratio=100.0, n_photons=150000, wall_type='thomson', E0_keV=20.0, beta_w=0.0, inject='isotropic', seed=9000+int(th_deg))
-    m2 = mc_cone_compton(th_deg, r_ratio=100.0, n_photons=150000, wall_type='thomson', E0_keV=20.0, beta_w=0.2, inject='isotropic', seed=9200+int(th_deg))
-    m3 = mc_cone_compton(th_deg, r_ratio=100.0, n_photons=150000, wall_type='thomson', E0_keV=20.0, beta_w=0.3, inject='isotropic', seed=9300+int(th_deg))
-    print(f"    th={th_deg:4.1f}d: MC_iso(b=0)={m0['a0_E10']:.2f}+/-{m0['err_E10']:.2f}, "
-          f"MC_iso(b=0.2)={m2['a0_E10']:.2f}+/-{m2['err_E10']:.2f}, MC_iso(b=0.3)={m3['a0_E10']:.2f}+/-{m3['err_E10']:.2f}")
-
-print("  Higher initial energy E0=50->10 keV (horizontal, 150k photons; static-wall Ana_max=2.41):")
-max_b02_50_mc = 0.0
-for th_deg in [25.0, 30.0, 35.0]:
-    m0 = mc_cone_compton(th_deg, r_ratio=100.0, n_photons=150000, wall_type='thomson', E0_keV=50.0, beta_w=0.0, seed=9500+int(th_deg))
-    m2 = mc_cone_compton(th_deg, r_ratio=100.0, n_photons=150000, wall_type='thomson', E0_keV=50.0, beta_w=0.2, seed=9600+int(th_deg))
-    max_b02_50_mc = max(max_b02_50_mc, m2['a0_E10'])
-    print(f"    th={th_deg:4.1f}d: MC(b=0)={m0['a0_E10']:.2f}+/-{m0['err_E10']:.2f}, MC(b=0.2)={m2['a0_E10']:.2f}+/-{m2['err_E10']:.2f}")
-    assert m2['a0_E10'] > 2.65  # exceeds even E0=inf, kTe=0.3 static-wall 2.65!
-
-print("  Single-scatter minimum-recoil (n_sub=1, E0=20->10 keV, 60k photons) cross-check:")
 for th_deg in [45.0, 30.0, 20.0, 15.0]:
     st = np.sin(np.deg2rad(th_deg))
     ana_1s = (2.0 / st**2) * (1.0 - (1.0 - st**3)**Nc_20_10)
@@ -748,67 +913,68 @@ def mc_bicone_check(th_deg, H, n_photons=200000, seed=3000, max_steps=6000):
     st, ct, tt = np.sin(th), np.cos(th), np.tan(th)
     mu0 = 2.0 * rng.random(n_photons) - 1.0
     sin0 = np.sqrt(np.maximum(0.0, 1.0 - mu0**2))
-    x = np.zeros(n_photons); y = np.zeros(n_photons); z = np.zeros(n_photons)
-    vx = sin0.copy(); vy = np.zeros(n_photons); vz = mu0.copy()
-    alive = np.ones(n_photons, dtype=bool)
-    escaped = np.zeros(n_photons, dtype=bool)
-    n_bounces = np.zeros(n_photons, dtype=np.int32)
-    path_len = np.zeros(n_photons, dtype=np.float64)
 
     denom0 = sin0 - np.abs(mu0) * tt
     t_wall0 = np.where(denom0 > 1e-14, 1.0 / np.where(denom0 > 1e-14, denom0, 1.0), np.inf)
     t_exit0 = np.where(np.abs(mu0) > 1e-14, H / np.where(np.abs(mu0) > 1e-14, np.abs(mu0), 1.0), np.inf)
     dir_esc = t_exit0 <= t_wall0
-    escaped[dir_esc] = True
-    path_len[dir_esc] = t_exit0[dir_esc]
-    alive[dir_esc] = False
+
+    esc_mu = np.empty(n_photons, dtype=np.float64)
+    esc_pl = np.empty(n_photons, dtype=np.float64)
+    esc_nb = np.empty(n_photons, dtype=np.int32)
+    n_esc = int(np.sum(dir_esc))
+    if n_esc > 0:
+        esc_mu[:n_esc] = np.abs(mu0[dir_esc])
+        esc_pl[:n_esc] = t_exit0[dir_esc]
+        esc_nb[:n_esc] = 0
+
     hit0 = ~dir_esc
-    x[hit0] = t_wall0[hit0] * vx[hit0]
-    y[hit0] = t_wall0[hit0] * vy[hit0]
-    z[hit0] = t_wall0[hit0] * vz[hit0]
-    path_len[hit0] = t_wall0[hit0]
+    x = t_wall0[hit0] * sin0[hit0]
+    y = np.zeros(len(x), dtype=np.float64)
+    z = t_wall0[hit0] * mu0[hit0]
+    nb = np.zeros(len(x), dtype=np.int32)
+    pl = t_wall0[hit0].copy()
 
     for _ in range(max_steps):
-        idx = np.where(alive)[0]
-        if len(idx) == 0:
+        m = len(x)
+        if m == 0:
             break
-        n_bounces[idx] += 1
-        phi = np.arctan2(y[idx], x[idx])
-        cp, sp = np.cos(phi), np.sin(phi)
-        sz_sgn = np.where(z[idx] >= 0.0, 1.0, -1.0)
-        u1 = rng.random(len(idx))
+        nb += 1
+        r_xy = np.hypot(x, y)
+        cp = x / r_xy
+        sp = y / r_xy
+        sz_sgn = np.where(z >= 0.0, 1.0, -1.0)
+        u1 = rng.random(m)
         kn = np.sqrt(u1); ks = np.sqrt(1.0 - u1)
-        az = 2.0 * np.pi * rng.random(len(idx))
+        az = 2.0 * np.pi * rng.random(m)
         ktr = ks * np.cos(az); ktp = ks * np.sin(az)
         nvx = ktr * (st*cp) - ktp * sp + kn * (-ct*cp)
         nvy = ktr * (st*sp) + ktp * cp + kn * (-ct*sp)
         nvz = ktr * (sz_sgn*ct)        + kn * (sz_sgn*st)
-        nrm = np.sqrt(nvx**2 + nvy**2 + nvz**2)
+        nrm = np.sqrt(nvx*nvx + nvy*nvy + nvz*nvz)
         nvx /= nrm; nvy /= nrm; nvz /= nrm
-        vx[idx], vy[idx], vz[idx] = nvx, nvy, nvz
 
-        xi, yi, zi = x[idx], y[idx], z[idx]
-        t_top = np.where(nvz > 1e-14, (H - zi) / np.where(nvz > 1e-14, nvz, 1.0), np.inf)
-        t_bot = np.where(nvz < -1e-14, (-H - zi) / np.where(nvz < -1e-14, nvz, -1.0), np.inf)
+        t_top = np.where(nvz > 1e-14, (H - z) / np.where(nvz > 1e-14, nvz, 1.0), np.inf)
+        t_bot = np.where(nvz < -1e-14, (-H - z) / np.where(nvz < -1e-14, nvz, -1.0), np.inf)
         use_top = t_top < t_bot
         t_best = np.where(use_top, t_top, t_bot)
         hit_type = np.where(use_top, 1, -1)
 
         for s_cone in (+1.0, -1.0):
-            R_s = 1.0 + s_cone * zi * tt
+            R_s = 1.0 + s_cone * z * tt
             dR_s = s_cone * nvz * tt
-            A = nvx**2 + nvy**2 - dR_s**2
-            B = 2.0 * (xi * nvx + yi * nvy - R_s * dR_s)
-            C = xi**2 + yi**2 - R_s**2
+            A = nvx*nvx + nvy*nvy - dR_s*dR_s
+            B = 2.0 * (x * nvx + y * nvy - R_s * dR_s)
+            C = x*x + y*y - R_s*R_s
             same = (sz_sgn == s_cone)
             t_same = np.where(same & (A > 1e-14) & (B < -1e-14), -B / np.where(A > 1e-14, A, 1.0), np.inf)
-            z_same = zi + t_same * nvz
+            z_same = z + t_same * nvz
             ok_same = same & np.isfinite(t_same) & (t_same > 1e-11) & (s_cone * z_same >= -1e-12) & (np.abs(z_same) <= H + 1e-12)
             upd = ok_same & (t_same < t_best)
             t_best = np.where(upd, t_same, t_best)
             hit_type = np.where(upd, 0, hit_type)
 
-            disc = B**2 - 4.0 * A * C
+            disc = B*B - 4.0 * A * C
             opp = (~same) & (disc >= 0.0)
             if np.any(opp):
                 sqd = np.sqrt(np.maximum(0.0, disc))
@@ -817,23 +983,33 @@ def mc_bicone_check(th_deg, H, n_photons=200000, seed=3000, max_steps=6000):
                 t1 = np.where(opp & (~near_lin), (-B - sqd) / np.where(np.abs(A) >= 1e-12, 2.0 * A, 1.0), t_lin)
                 t2 = np.where(opp & (~near_lin), (-B + sqd) / np.where(np.abs(A) >= 1e-12, 2.0 * A, 1.0), np.inf)
                 for tr in (t1, t2):
-                    zr = zi + tr * nvz
+                    zr = z + tr * nvz
                     ok_r = opp & (tr > 1e-11) & (s_cone * zr >= -1e-12) & (np.abs(zr) <= H + 1e-12) & (2.0 * A * tr + B > 0.0)
                     upd_r = ok_r & (tr < t_best)
                     t_best = np.where(upd_r, tr, t_best)
                     hit_type = np.where(upd_r, 0, hit_type)
 
-        path_len[idx] += t_best
-        x[idx] += t_best * nvx
-        y[idx] += t_best * nvy
-        z[idx] += t_best * nvz
+        pl += t_best
         done = hit_type != 0
-        escaped[idx[done]] = True
-        alive[idx[done]] = False
+        if np.any(done):
+            ke = int(np.sum(done))
+            esc_mu[n_esc:n_esc+ke] = np.abs(nvz[done])
+            esc_pl[n_esc:n_esc+ke] = pl[done]
+            esc_nb[n_esc:n_esc+ke] = nb[done]
+            n_esc += ke
+        stay = ~done
+        if not np.any(stay):
+            break
+        tb_s = t_best[stay]
+        x = x[stay] + tb_s * nvx[stay]
+        y = y[stay] + tb_s * nvy[stay]
+        z = z[stay] + tb_s * nvz[stay]
+        nb = nb[stay]
+        pl = pl[stay]
 
-    mu_e = np.abs(vz[escaped])
-    pl_e = path_len[escaped]
-    res = {'f_esc': float(np.mean(escaped)), 'mean_N': float(np.mean(n_bounces[escaped]))}
+    mu_e = esc_mu[:n_esc]
+    pl_e = esc_pl[:n_esc]
+    res = {'f_esc': float(n_esc / n_photons), 'mean_N': float(np.mean(esc_nb[:n_esc]))}
     for nbins in [200, 2000, 5000]:
         dmu = 1.0 / nbins
         bidx = np.clip((mu_e * nbins).astype(np.int32), 0, nbins - 1)
@@ -856,7 +1032,6 @@ for th_deg, H in [(1.0, 100.0), (2.0, 100.0), (5.0, 100.0), (10.0, 100.0),
     mc = mc_bicone_check(th_deg, H, n_photons=200000, seed=5000 + int(10*th_deg + H))
     assert abs(mc['f_esc'] - 1.0) < 1e-3
     assert abs(mc['mean_N'] - rf['mean_N']) / max(rf['mean_N'], 1.0) < 0.025
-    # High-resolution MC agrees with exact Fredholm within ~3-sigma (or 2000-bin for wide cones)
     if th_deg >= 5.0:
         assert abs(mc[2000][0] - rf['a_pk']) < max(3.5 * mc[2000][1], 0.9)
     else:
@@ -928,7 +1103,7 @@ assert pf_refl_upper_exact(100.0) < 0.0022
 assert pf_misalign_comb_upper(100.0, 4.0) < 0.043
 
 print("\n5B. Complete exclusion audit for all 6 confirmed extragalactic PULXs:")
-print("    Benchmarks: a_KL (KL20/M+21 ref), KL20 (exact 1/b Table 1), KLM23 (exact 1/b Table 2).")
+print("    Benchmarks: a_KL (KL20/M+21 ref), KL20 (exact 1/b Table 1), KLM23 (exact 1/b Table 3).")
 print("    Flags [sin2/sin4/mc2/mc4] indicate whether a_max < a_KL (Y=excluded, N=NOT excluded):")
 pulxs = [
     ("NGC 5907 ULX-1 (lo 10%)",    1.0e41, 0.10, 100.0, 111.1, 100.0),
@@ -956,20 +1131,18 @@ for name, Lx, pf, a_kl, a_kl20, a_klm23 in pulxs:
     flags = "/".join("Y" if x < a_kl else "N" for x in [a_s2, a_s4, a_mc2, a_mc4])
     s20 = f"{a_kl20:5.1f}" if a_kl20 is not None else "  ---"
     L_int_mc4 = Lx / a_mc4
-    # Mushtukov et al. (2015) L_39** ~ 0.35 B_12^(3/4) valid for L_int >= 2e39 erg/s (B >= 1e13 G)
     B_str = f", B_min(M15)={1e12*((L_int_mc4/3.5e38)**(4/3)):.2e} G" if L_int_mc4 >= 2.0e39 else " (L_int<2e39)"
     print(f"  {name:26s} (PF={pf:3.0%}, aKL={a_kl:3.0f}, KL20={s20}, KLM23={a_klm23:5.1f}): "
           f"a_max[refl={a_r:5.2f}, sin2={a_s2:5.2f}, sin4={a_s4:5.2f}, mc2={a_mc2:5.2f}, mc4={a_mc4:5.2f}] "
           f"| Excl[{flags}] | L_int(mc4)>={L_int_mc4:.2e}{B_str}")
 
-# Exact assertions matching honest exclusion boundaries (Request 3):
-assert invert_a(0.10, lambda a: pf_misalign_comb_upper(a, 4.0)) < 44.0   # NGC 5907 ULX-1 excluded << 100
-assert invert_a(0.50, lambda a: pf_misalign_comb_upper(a, 4.0)) < 10.0   # NGC 300 ULX-1 excluded < 20
-assert invert_a(0.25, lambda a: pf_misalign_comb_upper(a, 4.0)) < 19.0   # NGC 7793 P13 (25%) excluded < 20
-assert invert_a(0.20, lambda a: pf_misalign_comb_upper(a, 4.0)) > 22.0   # M82 X-2 / P13 (20%) NOT excluded vs 20 at pk=4!
-assert invert_a(0.20, lambda a: pf_misalign_comb_upper(a, 2.0)) < 13.5   # ...but ARE excluded vs 20 at pk=2!
-assert invert_a(0.12, lambda a: pf_misalign_comb_upper(a, 4.0)) > 36.0   # M51 ULX-7 (12%) NOT excluded vs 15
-assert invert_a(0.05, lambda a: pf_misalign_comb_upper(a, 4.0)) > 84.0   # NGC 1313 X-2 (5%) NOT excluded vs 15
+assert invert_a(0.10, lambda a: pf_misalign_comb_upper(a, 4.0)) < 44.0
+assert invert_a(0.50, lambda a: pf_misalign_comb_upper(a, 4.0)) < 10.0
+assert invert_a(0.25, lambda a: pf_misalign_comb_upper(a, 4.0)) < 19.0
+assert invert_a(0.20, lambda a: pf_misalign_comb_upper(a, 4.0)) > 22.0
+assert invert_a(0.20, lambda a: pf_misalign_comb_upper(a, 2.0)) < 13.5
+assert invert_a(0.12, lambda a: pf_misalign_comb_upper(a, 4.0)) > 36.0
+assert invert_a(0.05, lambda a: pf_misalign_comb_upper(a, 4.0)) > 84.0
 
 print("\n5C. M82 X-2 orbital decay (Bachetti+2022, arXiv:2112.00339; caveat King & Lasota 2021, arXiv:2112.03779):")
 P_orb_s = 2.532948 * 86400.0
@@ -978,7 +1151,7 @@ yr_s = 365.25 * 86400.0
 rel_Pdot_yr = (P_dot_orb / P_orb_s) * yr_s
 assert abs(rel_Pdot_yr - (-8.205e-6)) < 1e-8
 M1 = 1.4
-M_dot_Edd = 2.0e-8  # M_sun/yr
+M_dot_Edd = 2.0e-8
 for M2 in [5.2, 8.0, 10.0]:
     q = M2 / M1
     for beta, lbl in [(1.0, "cons (b=1)"), (0.0, "iso-reem (b=0)")]:
@@ -991,7 +1164,7 @@ for M2 in [5.2, 8.0, 10.0]:
         print(f"  M2={M2:4.1f} Msun, {lbl:14s}: Mdot={Mdot:.2e} Msun/yr ({mdot:5.1f} Mdot_Edd) => "
               f"King a={1/b_KL:6.1f}, L_app_KL={L_KL:.2e} erg/s, PF_refl<={pf_refl_upper_exact(1/b_KL):.4%}")
 
-print("\n5D. Model-dependent hard-band (>10 keV) & bolometric HLX luminosity estimates:")
+print("\n5D. Model-dependent hard-band (>10 keV) & bolometric HLX luminosity estimates (UPDATED OUTFLOW GRID):")
 print("    Assumptions stated explicitly: Shakura-Sunyaev L_int = L_Edd(M)*(1+ln mdot_0),")
 print("    hard-band factor (1 + a_refl) applied to f_hard*L_int (f_hard=1 upper bound vs f_hard=0.3 typical ULX).")
 L_Edd_1 = 1.48e38  # cosmic X=0.7
@@ -1001,29 +1174,47 @@ a_Th_stat_20 = 1.0 + C_Th * (Nc_20**(1.0 / 3.0))
 a_Th_stat_inf = 1.0 + C_Th * (Nc_inf**(1.0 / 3.0))
 a_1s_20 = 1.0 + C_1sc * (Nc_20**(2.0 / 3.0))
 a_1s_inf = 1.0 + C_1sc * (Nc_inf**(2.0 / 3.0))
-# Outflow-boosted total factors from Section 4B converged 3D MC:
-a_out_02_20 = 1.0 + max_b02_mc    # E0=20, beta=0.2 (~3.28)
-a_out_03_20 = 1.0 + max_b03_mc    # E0=20, beta=0.3 (~3.85)
-a_out_02_50 = 1.0 + max_b02_50_mc # E0=50, beta=0.2 (~3.93)
-print(f"  Total >10 keV factors (1+a_refl): stat_Th(20,inf)=({a_Th_stat_20:.2f},{a_Th_stat_inf:.2f}), "
-      f"MC_outflow(0.2c/20,0.3c/20,0.2c/50)=({a_out_02_20:.2f},{a_out_03_20:.2f},{a_out_02_50:.2f}), 1sc(20,inf)=({a_1s_20:.2f},{a_1s_inf:.2f})")
-print("  (i) Mass sweep at fixed mdot_0 = 100 (f_hard = 1.0 conservative upper envelope on >10 keV):")
+
+# Updated outflow-boosted total factors (1 + a_refl,num) across FULL E0 = 20, 50, 200 keV & beta_w = 0.2, 0.3 grid:
+f_out_20_02  = 1.0 + grid_peaks_num[20.0][0.2][0]
+f_out_20_03  = 1.0 + grid_peaks_num[20.0][0.3][0]
+f_out_50_02  = 1.0 + grid_peaks_num[50.0][0.2][0]
+f_out_50_03  = 1.0 + grid_peaks_num[50.0][0.3][0]
+f_out_200_02 = 1.0 + grid_peaks_num[200.0][0.2][0]
+f_out_200_03 = 1.0 + grid_peaks_num[200.0][0.3][0]
+f_kn_200_03  = 1.0 + kn_peaks_num[200.0][0.3]
+f_lum_max    = 1.0 + max(grid_peaks_lum[20.0][0.3][0], grid_peaks_lum[50.0][0.3][0], grid_peaks_lum[200.0][0.3][0])
+
+print(f"  Total >10 keV factors (1+a_refl):")
+print(f"    Static-wall asymptotics (kTe=0.3): E0=20:{a_Th_stat_20:.2f}, E0=inf:{a_Th_stat_inf:.2f}")
+print(f"    Thomson-wall 3D MC photon-number (1+a_num, horizontal):")
+print(f"      E0= 20 keV: 0.2c={f_out_20_02:.2f}, 0.3c={f_out_20_03:.2f}")
+print(f"      E0= 50 keV: 0.2c={f_out_50_02:.2f}, 0.3c={f_out_50_03:.2f}")
+print(f"      E0=200 keV: 0.2c={f_out_200_02:.2f}, 0.3c={f_out_200_03:.2f} (iso 0.3c={1.0+iso_peaks_num[200.0][0.3]:.2f}; exact KN 0.3c={f_kn_200_03:.2f})")
+print(f"    Energy-flux (1+a_lum) peak over E0=20..200 keV (0.3c): {f_lum_max:.2f} (ULX CPL KN 0.3c={1.0+spec_res[('ulx_cpl','kn',0.3)]['a0_E10_lum']:.2f})")
+print(f"    Single-scatter minimum-recoil (n_sub=1, kTe=0.3): E0=20:{a_1s_20:.2f}, E0=inf:{a_1s_inf:.2f}")
+
+print("\n  (i) Mass sweep at fixed mdot_0 = 100 (f_hard = 1.0 conservative upper envelope on >10 keV):")
 for M in [1.4, 10.0, 20.0, 30.0, 50.0, 100.0, 400.0, 1000.0]:
     L_int = L_Edd_1 * M * (1.0 + np.log(100.0))
-    print(f"    M={M:6.1f} Msun: L_int={L_int:.2e} | stat_Th(inf)={L_int*a_Th_stat_inf:.2e}, "
-          f"out(0.2c,50)={L_int*a_out_02_50:.2e}, out(0.3c,20)={L_int*a_out_03_20:.2e} | "
+    print(f"    M={M:6.1f} Msun: L_int={L_int:.2e} | stat(inf)={L_int*a_Th_stat_inf:.2e} | "
+          f"out(20,0.3c)={L_int*f_out_20_03:.2e}, out(50,0.3c)={L_int*f_out_50_03:.2e}, out(200,0.3c)={L_int*f_out_200_03:.2e} | "
           f"1sc(inf)={L_int*a_1s_inf:.2e}")
-print("  (ii) Sensitivity to mdot_0 = 30..1000 and f_hard = 0.3 vs 1.0 for sBHs (M = 10, 20, 30 Msun):")
+
+print("\n  (ii) Sensitivity to mdot_0 = 30..1000 and f_hard = 0.3 vs 1.0 for sBHs (M = 10, 20, 30 Msun):")
+print("       Showing (stat_inf, out_50_0.3c, out_200_0.3c_Th) columns:")
 for M in [10.0, 20.0, 30.0]:
     for mdot in [30.0, 100.0, 300.0, 1000.0]:
         L_int = L_Edd_1 * M * (1.0 + np.log(mdot))
         print(f"    M={M:4.0f}, mdot={mdot:4.0f}: L_int={L_int:.2e} | "
-              f"L_hard(f=1,stat/0.2c50)=({L_int*a_Th_stat_inf:.2e},{L_int*a_out_02_50:.2e}) | "
-              f"L_hard(f=0.3,stat/0.2c50)=({0.3*L_int*a_Th_stat_inf:.2e},{0.3*L_int*a_out_02_50:.2e})")
+              f"f=1.0:({L_int*a_Th_stat_inf:.2e},{L_int*f_out_50_03:.2e},{L_int*f_out_200_03:.2e}) | "
+              f"f=0.3:({0.3*L_int*a_Th_stat_inf:.2e},{0.3*L_int*f_out_50_03:.2e},{0.3*L_int*f_out_200_03:.2e})")
 
 L_10_Th_inf = L_Edd_1 * 10.0 * (1.0 + np.log(100.0)) * a_Th_stat_inf
+L_10_out200 = L_Edd_1 * 10.0 * (1.0 + np.log(100.0)) * f_out_200_03
 L_20_1sc_inf = L_Edd_1 * 20.0 * (1.0 + np.log(100.0)) * a_1s_inf
 assert L_10_Th_inf < 3.5e40
+assert L_10_out200 < 4.5e40
 assert L_20_1sc_inf < 3.5e41
 
 elapsed = time.time() - t_start

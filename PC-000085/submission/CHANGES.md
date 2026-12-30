@@ -1,66 +1,103 @@
-# Summary of Revisions for PC-000085 (GitHub Issue #11484)
+# Summary of Revisions for PC-000085 (GitHub Issue #11484 — Revision Round 2)
 
-This revision directly addresses all three reviewer requests posted on Physics Commons issue `#11484` (`needs-changes`), incorporating primary-source verifications from 12 newly downloaded and opened papers (`arXiv:2104.02079`, `arXiv:1912.01699`, `arXiv:2502.06553`, `arXiv:1508.04434`, `arXiv:1812.05569`, `arXiv:2105.11584`, `arXiv:1612.03939`, `arXiv:2103.02127`, `arXiv:1902.01417`, `arXiv:2504.20158`, `arXiv:2506.18759`, `arXiv:1501.01623`) alongside all 22 previously opened sources, full 10-simulation extraction from `arXiv:2606.09979` Fig. 5 (`Plot_FFLOP_number_*.ps`), and a fully updated standalone `verify.py`.
-
----
-
-## Request 1: IC 348 Aperture Matching, KS Statistical Power, and Flyby-Yield Logic (`arXiv:2606.09979`)
-
-**Reviewer request:** Withdraw or re-derive the claim that aperture matching reverses both IC 348 conclusions; distinguish the mismatched KS power (`3.1–6.5%`, Cycle 3 ejecta vs. all 495 members) from the matched Cycle 3 comparison (`22–44%` for $N=9$–$11$, `65–85%` for $N=30$); recognize that a flyby shortfall supports rather than reverses Parker & Alves de Oliveira's conclusion that H-type objects are unlikely to be ejected planets; compare against their `9` H-type objects (not just `36` PMOs); justify the occurrence factor (`0.06–0.15`) and the single-snapshot FOV retention fraction.
-
-### Specific Changes Made
-
-1. **Withdrew the false claim that aperture matching "reverses both IC 348 conclusions":**
-   - Removed "reverses both conclusions simultaneously" and "dual failure" from `SOLUTION.md`.
-   - Stated explicitly that the aperture- and occurrence-matched flyby shortfall **supports and independently reinforces** Parker & Alves de Oliveira's overarching conclusion (iv) that IC 348's H-type objects are unlikely to be flyby-ejected planets, while overturning specifically their intermediate abundance-match claim (ii) that $5$–$15$ simulated $5\,\text{au}$ planets match the observed `9` H-types.
-2. **Separated mismatched vs. properly matched spatial power (1000 MC trials in `verify.py` Section `A4`):**
-   - Explicitly contrasted `arXiv:2606.09979`'s mismatched test (Cycle 3 ejecta vs. all 495 members: KS2 power $3.0\%$–$8.9\%$ at $N=9$–$11$, $14.7\%$–$26.9\%$ at $N=30$, $21.8\%$–$30.9\%$ at $N=36$) against the **properly matched Cycle 3 comparison** (Cycle 3 ejecta vs. $N=376$ Cycle 3 members):
-     - **$N=9$–$11$:** two-sided KS power **$24.1\%$–$48.0\%$** ($37.6\%$–$61.4\%$ one-sided KS, $39.0\%$–$68.1\%$ one-sided Mann–Whitney) across Uniform-in-C3, `sim05`-matched Plummer $a_{\rm ej}=2.0\,\text{pc}$, and Plummer $a_{\rm ej}=1.5\,\text{pc}$ — substantially higher than the mismatched test, though still limited for $9$–$11$ objects.
-     - **$N=30$–$36$:** two-sided KS power **$64.1\%$–$92.4\%$** ($77.6\%$–$97.0\%$ one-sided KS, $80.9\%$–$98.2\%$ one-sided MW).
-     - `arXiv:2606.09979`'s $\Lambda_{\rm MSR}<0.5$ threshold remains at **$0.0\%$ power** across all models and $N$.
-3. **Added new direct empirical tests on the real IC 348 Cycle 3 data (`verify.py` Sections `A2` and `A3b`):**
-   - Demonstrated that inside Cycle 3 ($N=376$), `arXiv:2606.09979`'s incomplete `H9` subset actually yields a spurious matched KS $p=0.0156$ due to omitting the two high-density core H-types (`LRL 11001`/`11003`); restoring them returns $p=0.1399$ (`H11`) / $p=0.2524$ (`H10d`).
-   - Tested real IC 348 objects directly against dispersed halos inside Cycle 3: `H10d` ($N=10$) alone cannot reject a 100% dispersed halo (one-sided MW $p(r)=0.140$–$0.346$, $p(\Sigma_{10})=0.167$–$0.333$), whereas all **$36$ Cycle 3 PMOs directly reject a 100% dispersed halo** (MW $p(r)=1.74\times 10^{-4}$ Uniform-in-C3, $1.85\times 10^{-3}$ Plummer $a_{\rm ej}=2.0\,\text{pc}$, $9.25\times 10^{-3}$ Plummer $a_{\rm ej}=1.5\,\text{pc}$; preserved outside the $r<0.25\,\text{pc}$ `LRL 1` glare core for $N=31$: $p=3.51\times 10^{-4}, 2.85\times 10^{-3}, 1.18\times 10^{-2}$). Boundary-reflected radial mixture likelihoods outside $r\ge 0.25\,\text{pc}$ yield $f_{\rm disp}^{\rm MLE}=0.00$ across all three models with 95% credible upper limits $f_{\rm disp} < 0.66, 0.82, 0.91$ (exact 5-bin multinomial cross-check: $<0.60, 0.77, 0.86$).
-4. **Replaced the single-snapshot retention fraction and unjustified `0.06–0.15` occurrence factor (`verify.py` Section `A5`, extended `pc85_audit_data.json`):**
-   - **10-run ensemble extraction & multi-model FOV retention:** Digitized all 10 realizations from `arXiv:2606.09979` Fig. 5 (`Plot_FFLOP_number_IC_SP_C1F1p3BS1J{E,J,N}10.ps`, $t=0$–$10\,\text{Myr}$ in $0.2\,\text{Myr}$ steps). For $a_p=5\,\text{au}$ at $3\,\text{Myr}$, the 10-run `<5 pc` mean is **$8.10$** (median $7.5$, range $3$–$16$) of $20.40$ total ($39.7\%$), decaying to $6.10$ at $5\,\text{Myr}$ and $5.40$ at $10\,\text{Myr}$ ($66.7\%$ cluster-bound + $33.3\%$ unbound escapers in transit). Calibrating a ballistic escaper + bound-Plummer two-component model ($a_b=1.0$–$2.0\,\text{pc}$) to this 10-run curve yields **$f_{\rm FOV} = 0.192$–$0.370$** (consistent with `sim05`'s $1.76/9 = 19.6\%$, 68% CI $[11.8\%, 38.4\%]$, 95% CP $[2.8\%, 60.0\%]$), plus the absolute zero-dispersion ceiling $376/495 = 0.760$.
-   - **IMF-weighted $f_{\rm gp}$ derivation:** Integrated `arXiv:2606.09979`'s exact Maschberger (2013) IMF over $[0.1,3.0]\,M_\odot$ ($81.4\%$ M, $14.4\%$ FGK, $4.2\%$ BA) weighted by directly opened exoplanet surveys (`arXiv:2502.06553` Table 2, `arXiv:1508.04434`, `arXiv:1812.05569`, `arXiv:2105.11584`, `arXiv:2503.11597`), replacing the ad-hoc `0.06–0.15` with **$f_{\rm gp}(\ge 1\,M_{\rm Jup}) = 0.037$–$0.080$** (and generous sub-Jovian-inclusive ceiling $f_{\rm gp}(\ge 0.1\,M_{\rm Jup}) = 0.105$–$0.135$).
-   - **Explicit comparison against `9` H-types, `10` independent H-types, and `36` PMOs:** The $a_p=5\,\text{au}$ yield inside Cycle 3 is **$0.036$–$0.444$ FFPs** across `5–15` ($0.058$–$0.240$ at the 10-run mean $8.10$; $\le 0.75$ even including sub-Jovians; $\le 0.49$–$0.91$ even at zero dispersion $f_{\rm FOV}=0.760$) — a **$20\times$–$252\times$ deficit vs. `9` H-types** (`2606.09979`'s target), $23\times$–$280\times$ vs. `10` independent H-types, and $81\times$–$1009\times$ vs. `36` Cycle 3 PMOs (with $a_p=30\,\text{au}$ similarly yielding $0.01$–$0.60$ FFPs).
+This Revision Round 2 submission directly addresses all three reviewer requests posted on Physics Commons issue `#11484` (`pc-intake:revision-2`), based on direct verbatim verification of `arXiv:2601.03820` (`FFP-Nayakshin.tex`, Secs. 4.2, 4.3, 6.2, 6.3, Table 1, and Figs. 7a–c), `arXiv:2606.09979`, `arXiv:2303.05522`, `arXiv:1012.5915`, all 34 cited arXiv papers (with exact arXiv API record titles verified), GitHub issue `#11484`, and `TianyuCodings/physics-commons-solutions/main/PC-000085/README.md`.
 
 ---
 
-## Request 2: Bound-Survivor Ceiling, Poleski et al. (`2104.02079`), Moe & Kratter (`1912.01699`), and `arXiv:2601.03820` Sec. 4.3
+## Reviewer Point 1: Issue & Repository Sync (Title, "Earlier submissions this builds on", `README.md`)
 
-**Reviewer request:** Correct the bound-survivor ceiling: `1.4/star` (Poleski et al. 2021, `arXiv:2104.02079`) applies only to wide-orbit ($\sim 5$–$15\,\text{au}$) ice giants, not all separations; `0.35/star` is not stated in `arXiv:2601.03820` and must be explicitly derived from Moe & Kratter (`arXiv:1912.01699`) or removed; withdraw the $F_{\rm ej} = 0.82$–$0.95$ and `"model-independent"` claims, particularly as `arXiv:2601.03820` Sec. 4.3 explicitly notes that flybys or tides can raise $F_{\rm ej}$ well above $0.5$ for massive secondaries.
+**Reviewer request:** The issue's section `"Earlier submissions this builds on"` still states earlier claims that the revised write-up drops (aperture matching `"reverses both conclusions"`, `3.1-6.5%` KS power, the two-orders-of-magnitude exclusion against `36` PMOs, and the `F_ej >= 0.82-0.95` bound-survivor threshold); make it, and the title's comparison with `36` PMOs rather than the `9` H-type objects, consistent with the revised write-up.
 
 ### Specific Changes Made
-
-1. **Withdrew all three invalid claims:**
-   - Removed Poleski et al.'s `1.4/star` as an all-separation bound-planet cap.
-   - Removed the unattributed `0.35/star` figure previously attributed to `arXiv:2601.03820` (confirmed by direct text search that `2601.03820` cites Moe & Kratter qualitatively at line 653 without quoting `0.35/star`).
-   - Removed the `"model-independent"` bound-survivor label and the invalid unconditional thresholds $F_{\rm ej} \ge 0.820$–$0.948$ (and removed the corresponding column from the dust-budget table).
-2. **Corrected bound-planet budgets from directly opened primary sources (`verify.py` Section `B5`):**
-   - Explicitly stated Poleski et al. (`arXiv:2104.02079` Table 2)'s exact scope: $N_{\rm tot}=1.39^{+0.92}_{-0.59}\,\text{star}^{-1}$ strictly for wide-orbit ($2<s<6$, $\approx 5$–$15\,\text{au}$) ice giants/giants ($10^{-4}<q<0.033$), not all separations or terrestrial/super-Earth masses.
-   - Adopted the all-separation bound-planet inventory inside $a\lesssim 12\,\text{au}$ over $0.33$–$6660\,M_\oplus$ directly from `arXiv:2303.08280` Sec. 5: $f_{\rm wide}=1.1^{+0.6}_{-0.3}\,\text{star}^{-1}$ ($0.7$–$12\,\text{au}$, `arXiv:1612.03939`) plus $f_{\rm close}=2.5\pm 0.3\,\text{star}^{-1}$ ($a\lesssim 0.6$–$0.8\,\text{au}$, `arXiv:1902.01417`, `arXiv:1501.01623`), totaling **$f_{\rm bound}(a\lesssim 12\,\text{au})=3.6^{+0.7}_{-0.4}\,\text{star}^{-1}$**.
-3. **Derived the binary close-planet survivor budget transparently from Moe & Kratter (2021, `arXiv:1912.01699`):**
-   - Integrated `arXiv:1912.01699`'s continuous binary suppression factor $S_{\rm bin}(a_b)$ ($S_{10}=0.15^{+0.17}_{-0.12}$, $a_{\rm hi}=200^{+200}_{-120}\,\text{au}$) over `arXiv:2203.10066` Tables 1–2 and the Chabrier (2005) system IMF, obtaining $\langle S_{\rm bin}\rangle_{<200}=0.273\,[0.183,0.393]$ and $F_{\rm no\,pl}=0.180\,[0.150,0.203]$.
-   - Using $n_{\rm field}=n_{\rm single}(1-F_{\rm no\,pl})$, derived **$N_{\rm close,in\,bin}(<0.8\,\text{au})=0.206\,[0.142,0.286]\,\text{star}^{-1}$** around $a_b<200\,\text{au}$ binary primaries, and (under the stated assumption that MK21's suppression curve extends across $a<12\,\text{au}$, supported by `arXiv:2506.18759`) **$N_{\rm in\,bin}(<12\,\text{au})=0.296\,[0.204,0.412]\,\text{star}^{-1}$** (explicitly noting secondary-star S-type orbits at most double this to $\lesssim 0.59\,\text{star}^{-1}$).
-4. **Replaced with separation-matched conditional accounting incorporating `arXiv:2601.03820` Sec. 4.3 and Table 1:**
-   - Explicitly cited `arXiv:2601.03820` Sec. 4.3 (line 409) on flybys/tides unbinding wide survivors around massive secondaries (raising $F_{\rm ej}\gg 0.5$) and `arXiv:2503.11597` on wide ($a\gtrsim 10$–$15\,\text{au}$) survivors registering as $\mu$FFPs.
-   - Formulated the exact conditional inner-survivor identity $N_{\rm surv,in}(a\lesssim 12\,\text{au}) = (f_{\rm ret,in}/F_{\mu\rm FFP})\,N_{\mu\rm FFP}^{\rm GI}$ and applied it directly to `arXiv:2601.03820` Table 1 (`5/9` ejected + `2/9` wide P-type at $150$–$500\,\text{au}$ $\implies F_{\mu\rm FFP}=7/9=0.778$; `2/9` inner S-type at $3$–$6\,\text{au}$ $\implies f_{\rm ret,in}/F_{\mu\rm FFP}=2/7=0.286$), yielding $5.17\,[1.98,15.42]\,\text{star}^{-1}$ ($0.33$–$30\,M_\oplus$) or $1.82\,[0.74,3.43]\,\text{star}^{-1}$ ($1$–$30\,M_\oplus$) at $3$–$6\,\text{au}$.
-   - Reported explicit conditional upper limits on $f_{\rm ret,in}/F_{\mu\rm FFP}$ against Suzuki+16/Sumi+23 snow-line ($1.1\,\text{star}^{-1}$: $\le 0.061$ / $\le 0.173$), Sumi+23 all-star total $<12\,\text{au}$ ($3.6\,\text{star}^{-1}$: $\le 0.199$ / $\le 0.565$), and MK21-suppressed binary $<12\,\text{au}$ ($0.296\,\text{star}^{-1}$: $\le 0.016$ / $\le 0.046$), with all caveats (destruction $f_{\rm dest}$, wide stripping, partial GI contribution) stated transparently.
+1. **Audited GitHub issue `#11484` and top-level `PC-000085/README.md`:** Confirmed that issue `#11484`'s Title, `### Which open part does this address?`, `### Earlier submissions this builds on`, and the top-level repository `PC-000085/README.md` still contained stale Round-0 text (`0.06-0.44 vs 36 observed PMOs`, `"reverses both conclusions simultaneously"`, `3.1%–6.5% KS power`, `"two orders of magnitude"`, `F_ej >= 0.82–0.95`, `multi-channel mass-range decomposition`, `Poleski+21 1.4/star`, `0.35/star`, `f_star`), and that `### Which open part`, `### Earlier submissions`, and `### Result` were also truncated mid-sentence on the issue.
+2. **Shortened `SOLUTION.md` summary sections below GitHub truncation limits:**
+   - `## Which open part`: `1187` chars (`<1200` chars).
+   - `## Result`: `3265` chars (`<3300` chars).
+   - `## Comparison with known results`: `2312` chars (`<2350` chars).
+3. **Aligned Title, `SOLUTION.md`, `README.md`, and drop-in sync blocks 100%:** Every reference to the flyby yield now compares explicitly against `arXiv:2606.09979`'s target **`9` H-type objects** (`0.036–0.444` FFPs, a `20x–252x` deficit reinforcing their overarching conclusion against flyby-ejected H-types), reports matched Cycle 3 KS2 power (`24.1%–48.0%` at `N=9–11`, `64.1%–92.4%` at `N=30–36`), and eliminates all dropped Round-0 claims (`reverses both conclusions`, `3.1–6.5%`, `0.06–0.44 vs 36 PMOs`, `F_ej >= 0.82–0.95`, `f_star`).
+4. **Verified all 34 arXiv record titles verbatim** against the arXiv API (`## Sources` in `SOLUTION.md`), resolving all four automated arXiv title flags noted on issue `#11484` (`2308.01335`, `2409.04624`, `2507.11786`, `2610.22246`) and minor title/author variations across the remaining references.
+5. **Provided complete, truncation-safe drop-in replacement text** for issue `#11484` and repository `README.md` in `## Required GitHub Issue & Repository Sync` below.
 
 ---
 
-## Request 3: Removal / Relabeling of the Claimed Formation-Channel Decomposition (`f_star`)
+## Reviewer Point 2: Withdrawal of Claim That $q_{\rm crit,shear} = \sqrt{12}\,N_{\rm mig}^{-3/2}$ Reproduces FARGO-ADSG's $32$–$64\,M_{\rm J}$ Transition
 
-**Reviewer request:** Remove or clearly relabel the claimed formation-channel decomposition ($f_{\rm star}$), which only compares an extrapolated brown-dwarf power law with an extrapolated $\mu$FFP power law with "direct collapse" and "disk ejection" assigned by assumption rather than tested against spatial or multiplicity data.
+**Reviewer request:** Withdraw or re-derive the statement that $q_{\rm crit,shear} = \sqrt{12}\,N_{\rm mig}^{-3/2}$ reproduces the `FARGO-ADSG` ejection transition at $32$–$64\,M_{\rm J}$: Sec. 6.3 of `arXiv:2601.03820` reports ejections once the secondary exceeds $4\,M_{\rm J}$, and $32$–$64\,M_{\rm J}$ refers only to ejection of the outermost ($140$–$200\,\text{au}$) planets, while the formula gives $\sim 310, 110, 39\,M_{\rm J}$ at $N_{\rm mig} = 5, 10, 20$.
 
 ### Specific Changes Made
+1. **Verified `arXiv:2601.03820` Sec. 6.3 (`FFP-Nayakshin.tex`, lines 604–644) and Figs. 7a–c verbatim:**
+   - Confirmed line 640: *"We observe that planet ejections occur only when the secondary mass exceeds $4\,M_{\rm J}$"* (`0%` at $0.5$–$2\,M_{\rm J}$, onset at $4\,M_{\rm J}$, $8\,M_{\rm J}$ ejecting $>50\%$ of inner $a_0\le 10\,\text{au}$ planets and $\sim 13\%$ of $15$–$75\,\text{au}$, $16\,M_{\rm J}$ ejecting $>40\%$ of both).
+   - Confirmed line 642: $32$–$64\,M_{\rm J}$ refers specifically to the **outermost ($140$–$200\,\text{au}$) planets** (P1 and P2, exceeding $50\%$ at $64\,M_{\rm J}$), while $32$–$64\,M_{\rm J}$ companions stall too far out to eject inner $6$–$10\,\text{au}$ planets (`0%`).
+2. **Withdrew the false match claim everywhere (`SOLUTION.md`, `README.md`, `verify.py`, issue sync text):**
+   - **Old:** *"yielding $q_{\rm crit,shear}=\sqrt{12}\,N_{\rm mig}^{-3/2}$ ($0.310, 0.110, 0.039$ at $N_{\rm mig}=5,10,20$), matching `arXiv:2601.03820`'s own `FARGO-ADSG` transition ($32$–$64\,M_{\rm Jup}$)."*
+   - **New:** Retained the exact $(2\pi)^2 = 39.48\times$ algebra audit of Sec. 4.2 line 370 and the single-pass circular-shear scaling $q_{\rm crit,shear} = \sqrt{12}\,N_{\rm mig}^{-3/2}$, now reporting its exact masses for $M_* = 1\,M_\odot$ ($1047.56\,M_{\rm Jup}$): **$324.6, 114.8, 40.6\,M_{\rm Jup}$** ($\approx 310, 110, 39\,M_{\rm Jup}$ at $10^3\,M_{\rm J}/M_\odot$) at $N_{\rm mig} = 5, 10, 20$, and **explicitly stating that it does *not* reproduce Sec. 6.3's fixed-mass `FARGO-ADSG` transition** (onset $>4\,M_{\rm Jup}$; $32$–$64\,M_{\rm Jup}$ only for $140$–$200\,\text{au}$).
+3. **Added the physical stalling-residence and Hill-radius analysis (`SOLUTION.md` Sec. 2.1, `verify.py` Sec. `B1`):** Showed from Fig. 7a (`sec_motion.png`) why single-pass $N_{\rm mig}=5$–$10$ fails for stalled companions: $4$–$8\,M_{\rm Jup}$ secondaries plunge through $15$–$75\,\text{au}$ in $2$–$3\,\text{kyr}$ (ejecting only $0\%$–$13\%$) and then stall near $3.5\,\text{au}$ for $\sim 10\,\text{kyr}$ ($\sim 1500$ orbits), while $16\,M_{\rm Jup}$ stalls at $\sim 15\,\text{au}$ for $\sim 7\,\text{kyr}$ ($\sim 120$ orbits; at $N_{\rm eff}=50$–$150$, $q_{\rm crit,shear}$ drops to $10.3$–$2.0\,M_{\rm Jup}$), and $64\,M_{\rm Jup}$ stalls near $70\,\text{au}$ ($R_{\rm H}=19.1\,\text{au}$, $a_s+3.5\,R_{\rm H}=136.9\,\text{au}$) where its exterior instability zone reaches $140$–$200\,\text{au}$.
 
-1. **Completely removed the claimed five-regime formation-channel fraction table (`f_star`)** from `SOLUTION.md` (and removed the `f_star` channel-fraction computation from `verify.py` Section `C2`).
-2. **Strictly relabeled the $M_{\rm cross}$ calculation** as an **empirical mass-function power-law intersection and IMF-baseline sensitivity diagnostic**, explicitly stating in both `SOLUTION.md` and `verify.py` that equating the extrapolated BD and $\mu$FFP power laws assigns formation channels by assumption and does *not* measure direct-collapse vs. disk-ejection fractions (while crediting `arXiv:2503.11597` Table 2 for prior point-estimate microlensing component integrals).
-3. **Preserved and sharpened the genuinely observational contributions of Pillar C:**
-   - Unbinned IC 348 Cycle 3 MLE substellar slopes ($\alpha_3=-0.168$ all, $-0.353$ confirmed) and Chabrier system-IMF underprediction ($23.4\times$ in $[1,5)\,M_{\rm Jup}$, $6.7\times$ in $[5,13)\,M_{\rm Jup}$, shifting empirical $M_{\rm cross}$ from $0.57$–$1.45\,M_{\rm Jup}$ up to $5.12\,M_{\rm Jup}$).
-   - Resolution of the NGC 1333 vs. IC 348 $[1,4)\,M_{\rm Jup}$ cutoff tension ($P(0)=23.0\%$–$51.3\%$).
-   - Exact Clopper–Pearson / Fisher multiplicity audit of `arXiv:2506.14380` (`0/80` 68% Jeffreys $1.22\%$ vs. 95% CP $4.51\%$) and Hut–Bahcall orbital-velocity / ionization survival analysis of all six observed wide young PMO binaries vs. post-NIRSpec ONC JuMBOs (`arXiv:2507.03679`, `arXiv:2507.11786`), paired with our new direct spatial halo test on real IC 348 Cycle 3 PMOs (Section `A3b`).
-4. **Source hygiene:** Audited `## Sources` so every single listed paper (35 references) was directly opened from primary arXiv LaTeX/PostScript/PDF or Zenodo sources in this revision (removing `arXiv:2410.10406`, which was not opened, and adding all 12 newly opened primary references).
+---
+
+## Reviewer Point 3: Withdrawal of Table-1 Inner-Survivor Overproduction Conclusion & Exact Binomial Uncertainty
+
+**Reviewer request:** The inner-survivor prediction (`5.17` or `1.82` per star) takes its `2/7` ratio from `2` of `9` test planets in the single illustrative run of Table 1, whose radii and masses the paper calls `"rather arbitrary"`, and omits binomial small-sample uncertainty (the exact 95% range for `2/9` is `~3–60%`, allowing values below the `1.1/star` reference); withdraw the overproduction conclusion or present it strictly as an illustration of that one run with full uncertainty.
+
+### Specific Changes Made
+1. **Verified `arXiv:2601.03820` Sec. 6.2 & Table 1 verbatim (`FFP-Nayakshin.tex`, lines 494–531):** Directly quoted line 530 (*"both radial locations and masses of the planets are chosen rather arbitrary"*) and line 494 (*"just one simulation exemplifying this 'typical' outcome"*).
+2. **Withdrew the Table-1 overproduction conclusion everywhere (`SOLUTION.md`, `README.md`, `verify.py`, issue sync text):**
+   - **Old:** Quoted `5.17 [1.98, 15.42]/star` ($0.33$–$30\,M_\oplus$) and `1.82 [0.74, 3.43]/star` ($1$–$30\,M_\oplus$) propagating only Sumi+23's 68% interval and concluding Table 1 exceeds Suzuki+16's `1.1/star` and MK21's `0.296/star`.
+   - **New (`verify.py` Sec. `B5`, `SOLUTION.md` Sec. 2.3):** Separated our general conditional population-level target limits on $f_{\rm ret,in}/F_{\mu\rm FFP}$ ($\le 0.061 / 0.173$ vs. $1.1\,\text{star}^{-1}$, $\le 0.199 / 0.565$ vs. $3.6\,\text{star}^{-1}$, $\le 0.016 / 0.046$ vs. $0.296\,\text{star}^{-1}$) from the **single-run Table 1 illustration**, adding exact small-sample uncertainty for `k=2` of `n=9`:
+     - Exact Clopper–Pearson 95% CI on $f_{\rm ret,in}$ (`2/9`): **`[2.81%, 60.01%]`** $\implies r = f_{\rm ret,in}/(1-f_{\rm ret,in}) = 0.286$, exact 95% CP **`[0.0290, 1.5006]`**.
+     - Propagated at Sumi+23 medians (binomial 95% CP alone): **`[0.52, 27.13]/star`** (point `5.17`, $0.33$–$30\,M_\oplus$) and **`[0.18, 9.57]/star`** (point `1.82`, $1$–$30\,M_\oplus$) — extending well below `1.1/star` (and below `0.296/star` for $1$–$30\,M_\oplus$).
+     - Joint Monte Carlo propagation (Jeffreys $\mathrm{Beta}(2.5, 7.5)$ × Sumi+23 $10^5$-draw posterior): median `5.45`, 68% `[1.46, 19.83]`, 95% **`[0.36, 81.95]/star`** ($P(<1.1)=11.5\%$, $P(<3.6)=37.3\%$) for $0.33$–$30\,M_\oplus$; median `1.78`, 68% `[0.54, 4.99]`, 95% **`[0.15, 13.35]/star`** ($P(<1.1)=33.5\%$, $P(<3.6)=74.9\%$, $P(<0.296)=7.4\%$) for $1$–$30\,M_\oplus$ (uniform $\mathrm{Beta}(3,8)$ cross-check: 95% `[0.47, 89.93]` and `[0.19, 14.48]/star`).
+   - Explicitly stated that **Table 1 cannot establish inner-survivor overproduction** and that testing these conditional population targets requires full population syntheses over physically motivated initial architectures.
+
+---
+
+## Required GitHub Issue & Repository Sync
+
+To bring GitHub issue `#11484` and the materials repository into 100% alignment with this Revision Round 2 submission (with zero stale Round-0/Round-1 text and zero truncation), apply the following exact drop-in replacements:
+
+### 1. Repository Sync (`TianyuCodings/physics-commons-solutions`)
+- **Replace the top-level `PC-000085/README.md`** verbatim with `submission/README.md` (the current top-level `README.md` still contains withdrawn Round-0 claims).
+- Sync `submission/SOLUTION.md`, `submission/verify.py`, `submission/CHANGES.md`, `submission/README.md`, `submission/ic348.txt`, and `submission/pc85_audit_data.json`.
+
+### 2. Issue `#11484` Title (Drop-In Replacement)
+```text
+[PC-85] Solution: IC 348 spatial-test audit (Sigma10 biased low 16.9%), Cycle 3 flyby yield 0.036-0.444 vs 9 H-type objects, and GI binary/IMF constraints
+```
+
+### 3. Issue `#11484` Section `### Which open part does this address?` (Drop-In Replacement — 1187 chars, `<1200` safe)
+```markdown
+Physics Commons **PC-85 (`PC-000085`)** (`arXiv:1012.5915`; restated open `arXiv:2303.05522`, `arXiv:2606.09979`, `arXiv:2610.22246`; GI-binary model `arXiv:2601.03820`) asks how young brown dwarfs and free-floating planetary-mass objects divide between direct collapse and circumstellar disk ejection. We resolve three defects in the 2023–2026 literature:
+
+1. **IC 348 & NGC 1333 spatial/flyby tests (`arXiv:2606.09979`, `arXiv:2308.01335`):** Auditing projections, sample omissions, matched JWST Cycle 3 power, empirical halo limits, and IMF-weighted flyby yields vs. IC 348's `9` H-types.
+2. **GI binary ejection analytics & budgets (`arXiv:2601.03820`):** Auditing Sec. 4.2 vs. Sec. 6.3, Class 0/I dust-conversion demands, and conditional inner bound-survivor accounting.
+3. **Substellar IMF & multiplicity (`arXiv:2408.12639`, `arXiv:2506.08969`, `arXiv:2506.14380`, `arXiv:2507.11786`):** Reconciling NGC 1333 with IC 348, isolating Chabrier system-IMF bias, and computing exact 95% multiplicity bounds and ionization times.
+
+Direct channel-fraction measurements ($1$–$13\,M_{\rm Jup}$), wide-orbit lens fractions, the opacity floor, and GI-binary population syntheses remain open.
+```
+
+### 4. Issue `#11484` Section `### Earlier submissions this builds on` (Drop-In Replacement — 2319 chars, `<2350` safe)
+```markdown
+None.
+
+- **Prior Physics Commons submissions:** Confirmed **0 earlier accepted submissions** for `PC-85` (`PC-000085`) via GitHub issue search (`#11484` is this submission under revision).
+- **Versus Parker & Alves de Oliveira (`arXiv:2606.09979`, `arXiv:2308.01335`):** We identify four defects in `arXiv:2606.09979` (omitted $\cos\delta_0$ at $315\,\text{pc}$ biasing $\Sigma_{10}$ low by $16.9\%$, two omitted core H-types, double-counted binary `LRL 11043/11044`, Appendix A mass typo) and a $29.2\times$ aperture mismatch vs. JWST Cycle 3 NIRCam. Matched Cycle 3 KS2 power is $24.1\%$–$48.0\%$ ($39.0\%$–$68.1\%$ MW1) at $N=9$–$11$ ($\Lambda_{\rm MSR}<0.5$: $0.0\%$), so `H10d` cannot reject a dispersed halo ($p=0.140$–$0.346$), whereas all $36$ PMOs reach $74.3\%$–$98.2\%$ power and reject a 100% dispersed halo ($p=1.74\times 10^{-4}$–$9.25\times 10^{-3}$; 95% UL $f_{\rm disp}<0.66$–$0.91$). Calibrating all 10 runs ($f_{\rm FOV}=0.192$–$0.370$) and IMF-weighted giant-planet rates ($f_{\rm gp}=0.037$–$0.080$) gives $0.036$–$0.444$ $5\,\text{au}$ FFPs in Cycle 3 ($20\times$–$252\times$ below the **`9` H-type objects**), overturning their intermediate abundance-match claim while reinforcing their conclusion against flyby-ejected H-types.
+- **Versus Nayakshin et al. (`arXiv:2601.03820`):** We fix the $(2\pi)^2=39.48\times$ error in Sec. 4.2 line 370 and show single-pass $q_{\rm crit,shear}=\sqrt{12}\,N_{\rm mig}^{-3/2}$ ($325, 115, 41\,M_{\rm Jup}$ at $N_{\rm mig}=5,10,20$) does *not* reproduce Sec. 6.3's `FARGO-ADSG` transition (onset $>4\,M_{\rm Jup}$; $32$–$64\,M_{\rm Jup}$ only for $140$–$200\,\text{au}$). We derive $f_{\rm bin}(<200\,\text{au})=0.247$, top-quartile Class 0 $\epsilon_{\rm solid}=32.8\%$–$60.5\%$, and general conditional targets on $f_{\rm ret,in}/F_{\mu\rm FFP}$ (Table 1's arbitrary `2/9` run has 95% CP $2.8\%$–$60.0\%$ and places no upper bound on GI-binary viability).
+- **Versus `arXiv:2503.11597`, `arXiv:2303.05522`, `arXiv:2408.12639`, `arXiv:2506.14380`:** We add IC 348 MLE slopes ($\alpha_3=-0.168$/$-0.353$), reconcile NGC 1333 ($P(0)=23.0\%$–$51.3\%$), isolate Chabrier system-IMF bias ($M_{\rm cross}=5.12$ vs. $0.57$–$1.45\,M_{\rm Jup}$, strictly empirical), clarify Upper Sco's 95% CP bound ($4.51\%$), and unify ionization survival for six wide PMO binaries.
+```
+
+### 5. Issue `#11484` Section `### Result` (Drop-In Replacement — 3265 chars, `<3300` safe)
+```markdown
+We audit three pillars on young brown dwarf (BD) and free-floating planetary-mass object (PMO) origins across $0.33\,M_\oplus$–$75\,M_{\rm Jup}$ (`arXiv:2606.09979`, `arXiv:2308.01335`, `arXiv:2601.03820`, `arXiv:2506.14380`):
+
+1. **IC 348 (`arXiv:2606.09979`) & NGC 1333 (`arXiv:2308.01335`) spatial/flyby audit:**
+   - All 495 points in `arXiv:2606.09979` match `ic348.txt` without $\cos\delta_0=0.8466$ at 315 pc (ratio 1.00002, $\sigma=0.00016$ dex), biasing $\Sigma_{10}$ low by 16.9% (true median at 313 pc: 110.90 vs. 95 $\mathrm{pc}^{-2}$); they also omitted two core H-types (`LRL 11001`/`11003`), double-counted `LRL 11043/11044` ($\Lambda_{\rm MSR}$ $1.477\to 1.601$), and misprinted max H-type mass ($9.3\times 10^{-2}$ vs. $1.24\times 10^{-2}\,M_\odot$).
+   - Calibrating `arXiv:2506.08969` gives a $2.686\,\mathrm{pc}^2$ Cycle 3 field ($29.2\times$ smaller than $r<5$ pc; 376/495 members, 11/11 H-types; `H10d` $\Lambda_{\rm MSR}=0.984$). BDs (43) and PMOs (36) match ($p=0.908$) with $2\times$ glare depletion inside $r<0.25$ pc of `LRL 1` ($p=0.0058$). Matched KS2 power is 24.1%–48.0% (39.0%–68.1% MW1) at $N=9$–11 and 64.1%–92.4% at $N=30$–36 ($\Lambda_{\rm MSR}<0.5$: 0.0%). `H10d` cannot reject a dispersed halo ($p=0.140$–0.346), while all 36 PMOs do ($p=1.74\times 10^{-4}$–$9.25\times 10^{-3}$; 95% UL $f_{\rm disp}<0.66$–0.91).
+   - Ten-run FOV calibration (0.192–0.370) and IMF-weighted giant-planet rates (0.037–0.080) give **0.036–0.444** 5 au FFPs in Cycle 3 ($20\times$–$252\times$ below the **9 H-types**; 0.01–0.60 at 30 au), overturning their abundance-match claim while reinforcing their conclusion against flyby-ejected H-types.
+
+2. **GI binary ejection (`arXiv:2601.03820`):**
+   - Omitting $2\pi$ in line 370 inflates laminar Eq. (10) by $(2\pi)^2=39.48\times$. Single-pass shear scaling $q_{\rm crit,shear}=\sqrt{12}\,N_{\rm mig}^{-3/2}$ (325, 115, 41 $M_{\rm Jup}$ at $N_{\rm mig}=5,10,20$ for $1\,M_\odot$) does *not* match Sec. 6.3's `FARGO-ADSG` transition (onset $>4\,M_{\rm Jup}$; 32–64 $M_{\rm Jup}$ only for 140–200 au), which reflects gap-stalling residence time.
+   - IMF-weighted $f_{\rm bin}(<200\text{ au})=0.247$ requires $260.0\,M_\oplus$/binary at $F_{\rm ej}=0.50$ ($\epsilon_{\rm solid}=32.8\%$–60.5% even in top-quartile Class 0 discs). Integrating `arXiv:1912.01699` gives binary budgets 0.206 ($<0.8$ au) and 0.296/star ($<12$ au), setting conditional targets $f_{\rm ret,in}/F_{\mu\rm FFP}\le 0.061$–0.173 (vs. 1.1/star). Table 1's arbitrary 2/9 run (95% CP 2.8%–60.0%) illustrates 0.52–27.13 (0.33–30 $M_\oplus$) or 0.18–9.57/star (1–30 $M_\oplus$), spanning below 1.1/star and placing no upper bound on GI-binary viability.
+
+3. **Substellar IMF & multiplicity (`arXiv:2506.08969`, `arXiv:2408.12639`, `arXiv:2506.14380`, `arXiv:2507.11786`):**
+   - IC 348 MLE ($\alpha_3=-0.168$/$-0.353$) exceeds Chabrier's system IMF by $23.4\times$/$6.7\times$, shifting empirical $M_{\rm cross}$ from 0.57–1.45 to $5.12\,M_{\rm Jup}$ (baseline diagnostic, not a channel measurement). NGC 1333's null $<4\,M_{\rm Jup}$ has $P(0)=23.0\%$–51.3%. Upper Sco 0/80 is 1.22% (68% Jeffreys) vs. 4.51% (95% CP); six wide PMO binaries have $v_{\rm orb}=0.295$–0.667 km/s and $\tau_{\rm ion}=2.9$–458 Myr vs. 7.0–19.9 kyr in ONC.
+```

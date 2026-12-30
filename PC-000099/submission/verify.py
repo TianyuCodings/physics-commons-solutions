@@ -1,22 +1,24 @@
 #!/usr/bin/env python3
 """
 Verification script for PC-000099 (PC-99):
-Physical origin of the Galactic Center GeV gamma-ray excess (Revised).
+Physical origin of the Galactic Center GeV gamma-ray excess (Revision Round 2).
 
 Reproduces and asserts every analytical identity, discrete 3D-FFT compound-Poisson
 check, 2D pixel-space validation, idealized expected-sensitivity & nuisance-profiling
-benchmark, E_min spectral-break scan, finite-S heterogeneity MLE, recomputed
-Theorem 4 Fundamental-Plane bulge-MSP scan (consistent with List et al. PRL 2026
-arXiv:2507.17804 < 1 photon/source and nside=256 sensitivity), and full
-(Gamma, E_cut, b) common-spectrum >10 GeV spectral map reported in SOLUTION.md
-and CHANGES.md.
+benchmark (explicitly NOT a Cramér-Rao sky bound), E_min spectral-break scan,
+Theorem 3 common-spectrum quadratic-estimator bias & 3-bin CPG MLE check (scoped
+strictly to those estimators, not to List et al.'s neural-network SBI), Theorem 4A
+Fundamental-Plane bulge-MSP scan as an explicit function of E_peak,min in [1.0, 1.6]
+GeV together with direct covariance-weighted spectral chi^2 fits to the published
+Cholis et al. (PRD 2022, arXiv:2112.09706, Zenodo 10.5281/zenodo.6423495) Fermi-LAT
+GCE data, and Theorem 4B full (Gamma, E_cut, b) conditional >10 GeV spectral map.
 
-Uses only Python stdlib, numpy, and scipy. Runs offline in < 30 s.
+Uses only Python stdlib, numpy, and scipy. Runs offline in < 60 s.
 """
 
 import time
 import numpy as np
-from scipy import integrate, special, optimize
+from scipy import integrate, special, optimize, stats
 
 t0 = time.perf_counter()
 
@@ -66,6 +68,61 @@ BETA_HI    = 1.0 / 8.0
 BETA_PDL   = 7.0 / 11.0
 SIG_DEX_FP = 0.35
 SIG_LN_EC  = (SIG_DEX_FP / (4.0 / 3.0)) * np.log(10.0)  # 0.60443
+
+# Published 14-bin Fermi-LAT GCE spectra & 3-PC truncated systematic covariance matrix
+# from Cholis, Zhong, McDermott & Surdutovich (PRD 105, 103023 (2022), arXiv:2112.09706,
+# Table III, Table V, Eq. 17-18; official Zenodo archive 10.5281/zenodo.6423495):
+E_CHOLIS = np.array([
+    0.31316298, 0.40700436, 0.52896595, 0.68747413, 0.89348024, 1.1612176,
+    1.5091841,  1.9614211,  2.5491738,  3.3130507,  4.3058286,  7.2730064,
+    15.966137,  35.049816
+])  # GeV
+# Best-fit GCE E^2 dPhi/dE [GeV cm^-2 s^-1 sr^-1] in Inner 40x40 deg^2 (masked disk):
+FLUX_CHOLIS_FULL = np.array([
+    2.42351e-07, 3.22030e-07, 3.93842e-07, 4.40891e-07, 4.81376e-07, 7.84036e-07,
+    8.49219e-07, 8.43422e-07, 7.60135e-07, 7.82259e-07, 7.30311e-07, 4.40341e-07,
+    2.94838e-07, 1.74067e-07
+])
+SIG_CHOLIS_FULL = np.array([
+    6.71765e-08, 6.76560e-08, 5.60265e-08, 4.70210e-08, 3.87010e-08, 3.80390e-08,
+    3.57705e-08, 3.93200e-08, 3.83845e-08, 4.27575e-08, 4.64755e-08, 2.95390e-08,
+    3.33060e-08, 3.03760e-08
+])
+# Best-fit GCE E^2 dPhi/dE and template-fit statistical 1-sigma errors in Southern sky:
+FLUX_CHOLIS_SOUTH = np.array([
+    4.37288e-07, 4.84188e-07, 5.58150e-07, 5.68746e-07, 6.47270e-07, 8.87207e-07,
+    8.85038e-07, 7.86561e-07, 8.02692e-07, 7.92149e-07, 6.62997e-07, 4.26219e-07,
+    2.19833e-07, 1.18790e-07
+])
+SIG_CHOLIS_SOUTH = np.array([
+    1.30824e-07, 1.09559e-07, 8.55085e-08, 6.60620e-08, 5.86650e-08, 5.20055e-08,
+    5.15585e-08, 5.12865e-08, 5.56090e-08, 6.08270e-08, 6.26970e-08, 4.05625e-08,
+    4.46870e-08, 4.22122e-08
+])
+# Top 3 principal components of cov_mat_21Dec02.npy (Table V of arXiv:2112.09706, 98.2% trace):
+PC_CHOLIS_3 = np.array([
+    [ 2.522272e-07,  2.372568e-07,  2.469749e-07,  2.433858e-07,  2.192606e-07,
+      2.354699e-07,  2.079980e-07,  1.832530e-07,  1.649845e-07,  1.685188e-07,
+      1.379497e-07,  1.086840e-07,  6.717637e-08,  3.422051e-08],
+    [-1.698659e-07, -1.071646e-07, -1.621104e-08,  1.359552e-08,  5.410183e-08,
+      4.192494e-08,  3.963247e-08,  3.100842e-08,  5.835698e-08,  4.086263e-08,
+      5.574859e-08,  4.818130e-08,  4.089169e-08,  3.263139e-08],
+    [ 2.650263e-08,  6.469426e-09, -5.258599e-08, -2.238087e-08, -2.116906e-08,
+     -1.753917e-08, -7.939389e-09,  2.472270e-08,  3.951665e-09,  4.508252e-08,
+      2.251678e-08,  2.360783e-08,  2.048468e-08,  2.367247e-08],
+])
+COV_SYS_CHOLIS_3PC     = PC_CHOLIS_3.T @ PC_CHOLIS_3
+CINV_CHOLIS_FULL       = np.linalg.inv(np.diag(SIG_CHOLIS_FULL**2)  + COV_SYS_CHOLIS_3PC)
+# Cholis+ 2022 Sec. VII defines Sigma_mod^South = 0.45^2 * Sigma_mod^trunc (~45% log-L share);
+# we also evaluate unscaled 1.0 * Sigma_mod^trunc as a conservative systematic-error bracket.
+CINV_CHOLIS_SOUTH_PUB  = np.linalg.inv(np.diag(SIG_CHOLIS_SOUTH**2) + (0.45**2) * COV_SYS_CHOLIS_3PC)
+CINV_CHOLIS_SOUTH_UNSC = np.linalg.inv(np.diag(SIG_CHOLIS_SOUTH**2) + COV_SYS_CHOLIS_3PC)
+
+def cholis_chi2(pred_sed, data_y, C_inv):
+    """Profiled non-negative amplitude chi^2 of a predicted E^2 dN/dE shape on Cholis+ 2022 data."""
+    A = max(0.0, float((pred_sed @ C_inv @ data_y) / (pred_sed @ C_inv @ pred_sed)))
+    r = A * pred_sed - data_y
+    return float(r @ C_inv @ r), A
 
 # ==============================================================================
 # SECTION 1: EXACT DISCRETE VERIFICATION OF THEOREMS 1 & 2 (3-BIN 3D FFT)
@@ -185,7 +242,7 @@ assert eps_hat_ana < eps_true
 # SECTION 2: 2D PIXEL CHECK, IDEALIZED EXPECTED SENSITIVITY & NUISANCE PROFILING
 # ==============================================================================
 print("\n" + "=" * 80)
-print("SECTION 2: 2D PIXEL CHECK, IDEALIZED EXPECTED SENSITIVITY & PROFILING (REQ. 2)")
+print("SECTION 2: 2D PIXEL CHECK, IDEALIZED EXPECTED SENSITIVITY & PROFILING")
 print("=" * 80)
 
 # 2A. 16x16 steep-cusp pixel-grid exact matrix Fisher sum vs Parseval formula
@@ -335,7 +392,7 @@ dw_roi = dOmega_g[roi_mask] * f_3fgl_unmasked
 print(f"F_gce(<3 kpc, 2-20 GeV) = {F_gce_3kpc:.3e} ph/cm^2/s ({F_gce_3kpc*E_EXP:,.0f} ph)")
 print(f"F_gce(ROI |b|>2, 80% unmasked) = {F_gce_roi:.3e} ph/cm^2/s ({F_gce_roi*E_EXP:,.0f} ph)")
 print("\nIdealized unprofiled expected 90% sensitivity (fiducial schematic bg, NOT a sky bound):")
-cr_results = {}
+sens_results = {}
 for f5 in [0.08, 0.10, 0.12]:
     Phi_bg_map = ((1.0 - f5) / f5) * Phi_gce_map[i0, i5] * (bg_fid / bg_fid[i0, i5])
     pb = Phi_bg_map[roi_mask][:, None]
@@ -351,15 +408,15 @@ for f5 in [0.08, 0.10, 0.12]:
         N90_c   = F_gce_3kpc / F90_c
         N90_256 = F_gce_3kpc / F90_256
         loss    = (1.0 - I256 / Ic) * 100.0
-        cr_results[(f5, Qname)] = (F90_256, N90_256, F90_c, N90_c, loss, Ic, I256)
+        sens_results[(f5, Qname)] = (F90_256, N90_256, F90_c, N90_c, loss, Ic, I256)
         print(f"  f(5deg)={f5:.2f} {Qname:4s}: F90(256)={F90_256:.2e} ({F90_256*E_EXP:.2f} ph/src, mono N90={N90_256:,.0f}) | "
               f"F90(cont)={F90_c:.2e} ({F90_c*E_EXP:.2f} ph/src, mono N90={N90_c:,.0f}) | 256 loss={loss:.1f}%")
-        # Assert Request 2 fact: all nside=256 fiducial monochromatic sensitivities are < 35,000
+        # Assert that all nside=256 fiducial idealized sensitivities are weaker than 35,000
         assert N90_256 < 35000.0
 
-F90_256_FID = cr_results[(0.10, "PLEC")][0]  # 6.49e-12 ph/cm^2/s
-assert 38.0 < cr_results[(0.10, "PLEC")][4] < 40.5
-assert 40.5 < cr_results[(0.10, "BPL")][4] < 42.5
+F90_256_FID = sens_results[(0.10, "PLEC")][0]  # 6.49e-12 ph/cm^2/s
+assert 38.0 < sens_results[(0.10, "PLEC")][4] < 40.5
+assert 40.5 < sens_results[(0.10, "BPL")][4] < 42.5
 
 # 2C. Dependence on schematic diffuse spatial profile vs invariance of nside=256 pixelization loss
 print("\nBackground spatial-shape sensitivity check (f(5deg)=0.10, nside=256):")
@@ -390,7 +447,6 @@ for bname, bmap in bg_variants:
         out_parts.append(f"{qn}: F90={F90:.2e} (N90={N90:,.0f}, loss={loss:.2f}%)")
     print(f"  {bname:48s} | " + " | ".join(out_parts))
 
-# Assert exact spatial-morphology invariance of nside=256 pixelization loss
 assert max(losses_bpl) - min(losses_bpl) < 0.05
 assert max(losses_plec) - min(losses_plec) < 0.05
 
@@ -518,10 +574,11 @@ assert emin_table[("PLEC (Ec=3.0 GeV)", 0.5)][1] > 4.00
 assert emin_table[("BPL (1409.0042)", 0.5)][3] / emin_table[("BPL (1409.0042)", 2.0)][3] > 400.0
 
 # ==============================================================================
-# SECTION 4: THEOREM 3 — SPECTRAL HETEROGENEITY, FINITE-S MLE & POSITIVE BIAS
+# SECTION 4: THEOREM 3 — COMMON-SPECTRUM QUADRATIC ESTIMATOR & 3-BIN CPG MLE
+# (Scoped strictly to these estimators; does NOT characterize List+ CNN-SBI!)
 # ==============================================================================
 print("\n" + "=" * 80)
-print("SECTION 4: THEOREM 3 — EXACT FINITE-S 3D-FFT COMMON-SPEC MLE UNDER FP")
+print("SECTION 4: THEOREM 3 — QUADRATIC-ESTIMATOR BIAS & 3-BIN CPG MLE CHECK")
 print("=" * 80)
 
 mu_bg_s4 = np.array([1.20, 0.35, 0.12])
@@ -547,7 +604,7 @@ assert np.min(np.linalg.eigvalsh(Sig2_s4)) >= -1e-14
 
 W_s4 = np.outer(Q_obs_s4 / mu_tot_s4, Q_obs_s4 / mu_tot_s4)
 eta_lmp_s4 = float(np.sum(W_s4 * Phi_s4) / (np.sum(W_s4 * np.outer(Q_obs_s4, Q_obs_s4)) * F_eff_s4))
-print(f"Exact tensor decomposition max err = {decomp_err_s4:.2e} | Analytical LMP eta(0) = {eta_lmp_s4:.4f}")
+print(f"Exact tensor decomposition max err = {decomp_err_s4:.2e} | Quadratic LMP eta(0) = {eta_lmp_s4:.4f}")
 
 def cpg_pmf_s4_true(S_eff_t, K_max=32):
     scale = S_eff_t / F_eff_s4
@@ -573,16 +630,16 @@ for S_true in [0.1, 0.5, 1.0, 2.0, 4.0, 8.0]:
     m1 = P1_tr > 1e-14
     res1 = optimize.minimize_scalar(lambda s: -np.sum(P1_tr[m1]*np.log(np.maximum(np.fft.ifft(np.exp(np.sum(mu_bg_s4)*dz1 + (0.25/s)*(np.exp(s*dz1)-1.0))).real[m1], 1e-300))),
                                     bounds=(1e-5, 3.0*S_true + 1.0), method='bounded')
-    print(f"  S_eff={S_true:4.1f} ph/src: Multi-E MLE/true={S_hat/S_true:.4f} | 1-bin MLE/true={res1.x/S_true:.4f} | Ratio={S_hat/res1.x:.4f}")
+    print(f"  S_eff={S_true:4.1f} ph/src: 3-bin CPG MLE/true={S_hat/S_true:.4f} | 1-bin MLE/true={res1.x/S_true:.4f} | Ratio={S_hat/res1.x:.4f}")
     if S_true == 0.1:
         assert abs(S_hat/S_true - eta_lmp_s4) < 1e-3
     assert S_hat > S_true
 
 # ==============================================================================
-# SECTION 5: THEOREM 4A — RECOMPUTED FUNDAMENTAL-PLANE PINCH (REQUEST 1)
+# SECTION 5: THEOREM 4A — FUNDAMENTAL-PLANE SCAN vs E_peak,min & SPECTRAL FIT
 # ==============================================================================
 print("\n" + "=" * 80)
-print("SECTION 5: THEOREM 4A — RECOMPUTED FUNDAMENTAL-PLANE PINCH (< 1 PHOTON, REQ. 1)")
+print("SECTION 5: THEOREM 4A — FUNDAMENTAL-PLANE SCAN vs E_peak,min & CHOLIS+22 FIT")
 print("=" * 80)
 
 # 5A. Exact analytical Holst & Hooper 3PC calibration, FP algebra & L_1gamma scale
@@ -610,7 +667,7 @@ assert abs(ec_drop_5x - 5.0**(7/16)) < 1e-12
 assert abs(eta_boost_5x - 5.0**(7/5)) < 1e-12
 assert abs(B_drop_5x - 5.0**(7/2)) < 1e-12
 
-# Smooth log-parabolic SED peak finder (eliminating discrete grid quantization)
+# Smooth log-parabolic SED peak finder (kept identical to Round 1: 400 pts in 0.3-30 GeV)
 E_sed_grid = np.geomspace(0.3, 30.0, 400)
 lnE_sed    = np.log(E_sed_grid)
 
@@ -637,6 +694,7 @@ def get_plec_tables(Gamma_msp):
     N_gt10_tab = np.zeros(len(Ec_tab))
     N_bins_tab = np.zeros((len(Ec_tab), 10))
     SED_tab    = np.zeros((len(Ec_tab), len(E_sed_grid)))
+    SED_ch_tab = np.zeros((len(Ec_tab), len(E_CHOLIS)))
     for i, Ec in enumerate(Ec_tab):
         eb, _ = integrate.quad(lambda u: np.exp(2*u)*plec_raw(np.exp(u), Ec), np.log(0.1), np.log(100.0))
         E_bol_tab[i]     = eb
@@ -644,31 +702,33 @@ def get_plec_tables(Gamma_msp):
         N_gt10_tab[i], _ = integrate.quad(lambda u: np.exp(u)*plec_raw(np.exp(u), Ec), np.log(10.0), np.log(300.0))
         for e in range(10):
             N_bins_tab[i, e], _ = integrate.quad(lambda u: np.exp(u)*plec_raw(np.exp(u), Ec), np.log(E_edges_2[e]), np.log(E_edges_2[e+1]))
-        SED_tab[i, :] = (E_sed_grid**2) * plec_raw(E_sed_grid, Ec) / eb
+        SED_tab[i, :]    = (E_sed_grid**2) * plec_raw(E_sed_grid, Ec) / eb
+        SED_ch_tab[i, :] = (E_CHOLIS**2) * plec_raw(E_CHOLIS, Ec) / eb
     def yields_and_sed(Ec_arr, weights_L=None):
         le = np.clip(np.log(Ec_arr), logEc_tab[0], logEc_tab[-1])
         eb = np.exp(np.interp(le, logEc_tab, np.log(E_bol_tab)))
         n2 = np.interp(le, logEc_tab, N_2_20_tab) / eb / GeV_to_erg
         n10 = np.interp(le, logEc_tab, N_gt10_tab) / eb / GeV_to_erg
         nb = np.column_stack([np.interp(le, logEc_tab, N_bins_tab[:, e]) for e in range(10)]) / eb[:, None] / GeV_to_erg
-        idx = np.clip(np.searchsorted(logEc_tab, le) - 1, 0, len(logEc_tab) - 2)
+        idx = np.clip(np.searchsorted(logEc_tab, le) - 1, 0, len(Ec_tab) - 2)
         t = (le - logEc_tab[idx]) / (logEc_tab[idx + 1] - logEc_tab[idx])
         if weights_L is not None:
             w_tab = (np.bincount(idx, weights=weights_L * (1.0 - t), minlength=len(Ec_tab)) +
                      np.bincount(idx + 1, weights=weights_L * t, minlength=len(Ec_tab)))
             sed = w_tab @ SED_tab
+            sed_ch = w_tab @ SED_ch_tab
         else:
             sed = (1.0 - t[:, None]) * SED_tab[idx] + t[:, None] * SED_tab[idx + 1]
-        return n2, n10, nb, sed
+            sed_ch = (1.0 - t[:, None]) * SED_ch_tab[idx] + t[:, None] * SED_ch_tab[idx + 1]
+        return n2, n10, nb, sed, sed_ch
     plec_cache[Gamma_msp] = yields_and_sed
     return yields_and_sed
 
-# Coincidence of scales: 1-photon bolometric luminosity L_1gamma vs FP transition L_trans
 print("\n1-photon bolometric luminosity scale L_1gamma at d_eff = 8.157 kpc (E_peak = 2.0 GeV):")
 for g in [1.45, 1.20, 1.00]:
     ys = get_plec_tables(g)
     ec2 = 2.0 / (2.0 - g)
-    n2_v, _, _, _ = ys(np.array([ec2]))
+    n2_v, _, _, _, _ = ys(np.array([ec2]))
     L_1g = F_1GAMMA / (mean_inv_4pis2 * n2_v[0])
     print(f"  Gamma={g:.2f} (Ec={ec2:.2f} GeV): L_1gamma = {L_1g:.3e} erg/s")
     assert 9.0e32 < L_1g < 1.2e33
@@ -690,7 +750,7 @@ def sed_peak_2reg(L0, sigL, Ec_t, L_trans, beta_lo, beta_hi, sig_ec, ys_fn):
     keep = L <= 1e35
     wu = w2d[keep] / np.sum(w2d[keep])
     Ec = Ec_two_regime(L[keep], z2[keep], Ec_t, L_trans, beta_lo, beta_hi, sig_ec)
-    _, _, _, sed_avg = ys_fn(Ec, weights_L=wu * L[keep])
+    _, _, _, sed_avg, _ = ys_fn(Ec, weights_L=wu * L[keep])
     return smooth_peak(sed_avg)
 
 def eval_single_model(lL0, sigL, Ec_fn, ys_fn):
@@ -705,7 +765,7 @@ def eval_single_model(lL0, sigL, Ec_fn, ys_fn):
     wu = w2d[unres] / np.sum(w2d[unres])
     Lu = L[unres]
     Ec = Ec_fn(Lu, z2[unres])
-    n2, n10, nb, sed_avg = ys_fn(Ec, weights_L=wu * Lu)
+    n2, n10, nb, sed_avg, sed_ch = ys_fn(Ec, weights_L=wu * Lu)
     E_pk = smooth_peak(sed_avg)
     F2   = Lu * mean_inv_4pis2 * n2
     F10  = Lu * mean_inv_4pis2 * n10
@@ -722,10 +782,14 @@ def eval_single_model(lL0, sigL, Ec_fn, ys_fn):
     eta_256  = float(np.sum(W_hom * Phi_mat) / (np.sum(W_hom * np.outer(Q_obs, Q_obs)) * F_eff_2))
     f_sub1g  = float(np.sum(wu[F2 <= F_1GAMMA] * F2[F2 <= F_1GAMMA]) / mean_F2)
     r14_2    = float((Phi_mat[8, 8] / Q_obs[8]**2) / (Phi_mat[0, 0] / Q_obs[0]**2))
+    c2_sp, _ = cholis_chi2(sed_ch, FLUX_CHOLIS_SOUTH, CINV_CHOLIS_SOUTH_PUB)
+    c2_su, _ = cholis_chi2(sed_ch, FLUX_CHOLIS_SOUTH, CINV_CHOLIS_SOUTH_UNSC)
+    c2_f3, _ = cholis_chi2(sed_ch, FLUX_CHOLIS_FULL,  CINV_CHOLIS_FULL)
     return dict(lL0=lL0, sigL=sigL, N_msp=N_msp, N_3pc=N_3pc, E_pk=E_pk,
                 F_eff_2=F_eff_2, eta_256=eta_256, eff_obs=eta_256*F_eff_2,
                 F_eff_10=F_eff_10, f_sub1g=f_sub1g, r14_2=r14_2,
-                Q_obs=Q_obs, Phi_mat=Phi_mat, F_gce_mod=F_gce_mod)
+                Q_obs=Q_obs, Phi_mat=Phi_mat, F_gce_mod=F_gce_mod,
+                c2_south_pub=c2_sp, c2_south_unsc=c2_su, c2_full_3pc=c2_f3)
 
 def roi_snr(rec, Kmat=K256_2, use_self_flux=True):
     F_tot = rec['F_gce_mod'] if use_self_flux else F_gce_3kpc
@@ -743,26 +807,90 @@ def roi_snr(rec, Kmat=K256_2, use_self_flux=True):
     dchi2_fp = float(np.sum(W_roi * (Phi_perp**2)))
     return snr_dm, np.sqrt(max(dchi2_fp, 0.0)), dchi2_fp, alpha / rec['F_eff_2']
 
-# 5B. Explicit diagnostic of the retracted previous benchmark (log10 L0=32.3, sigL=1.3)
+# 5B. Explicit diagnostic of the retracted Round-0 benchmark (log10 L0=32.3, sigL=1.3)
 ys_145 = get_plec_tables(1.45)
 Ec_t_fid = optimize.brentq(lambda x: sed_peak_2reg(L0_DISK_HH24, SIGL_DISK_HH24, x, 1.0e33, BETA_LO, BETA_HI, SIG_LN_EC, ys_145) - 2.0, 0.2, 20.0)
 old_bench = eval_single_model(32.3, 1.30, lambda Lu, z2u: Ec_two_regime(Lu, z2u, Ec_t_fid, 1.0e33, BETA_LO, BETA_HI, SIG_LN_EC), ys_145)
-snr_old_bpl, snr_fp_old_bpl, _, _ = roi_snr(old_bench, K256_2, use_self_flux=False)
-snr_old_self, snr_fp_old_self, _, _ = roi_snr(old_bench, K256_2, use_self_flux=True)
-print(f"\nRetracted previous benchmark (log10 L0=32.3, sigL=1.3, Ltr=1e33, Ed=2.0, G=1.45):")
+snr_old_bpl, _, _, _ = roi_snr(old_bench, K256_2, use_self_flux=False)
+snr_old_self, _, _, _ = roi_snr(old_bench, K256_2, use_self_flux=True)
+print(f"\nRetracted Round-0 benchmark (log10 L0=32.3, sigL=1.3, Ltr=1e33, Ed=2.0, G=1.45):")
 print(f"  F_eff(2-20) = {old_bench['F_eff_2']:.2e} ({old_bench['F_eff_2']/F_1GAMMA:.2f} F_1g), eta*F_eff = {old_bench['eff_obs']:.2e}")
 print(f"  f_flux(<1 ph) = {old_bench['f_sub1g']*100:.1f}%, SNR_256(BPL-norm) = {snr_old_bpl:.2f}s, SNR_256(self-cons) = {snr_old_self:.2f}s")
-print(f"  => EXCLUDED under both List+ (< 1 photon) and our own nside=256 90% sensitivity!")
 assert old_bench['eff_obs'] > 2.5 * F_1GAMMA
 assert snr_old_self > 4.0
 
-# 5C. Full 1,775-point fine-grid scan (log10 L0 in [30.0, 33.5] step 0.05, sigL in [0.1, 2.5] step 0.1)
+# 5C. Direct Cholis+ 2022 covariance-weighted spectral fit diagnostics (single PLEC vs 0.35-dex broadened FP)
+print("\n--- Section 5C: Cholis+ 2022 (arXiv:2112.09706, Zenodo 6423495) Spectral-Peak Diagnostics ---")
+m_msp_fix = (E_CHOLIS**2) * (E_CHOLIS**(-1.57)) * np.exp(-E_CHOLIS / 3.78)
+c2_msp_full, A_msp_f = cholis_chi2(m_msp_fix, FLUX_CHOLIS_FULL, CINV_CHOLIS_FULL)
+# Bin-averaged sensitivity check using exact Table III bin edges (GeV):
+E_EDGES_CHOLIS = np.array([
+    0.274698, 0.357014, 0.463995, 0.603034, 0.783737, 1.01859, 1.32382,
+    1.72051,  2.23607,  2.90612,  3.77696,  4.90875, 10.7760, 23.6561, 51.9312
+])
+m_msp_bavg = np.array([
+    integrate.quad(lambda x: (x**(2.0 - 1.57)) * np.exp(-x / 3.78), E_EDGES_CHOLIS[i], E_EDGES_CHOLIS[i+1])[0]
+    / (E_EDGES_CHOLIS[i+1] - E_EDGES_CHOLIS[i]) for i in range(14)
+])
+c2_msp_bavg, _ = cholis_chi2(m_msp_bavg, FLUX_CHOLIS_FULL, CINV_CHOLIS_FULL)
+# Table VI Southern-sky free-PLEC cross-check using Cholis+22 Sec. VII's 0.45^2 systematic covariance scaling:
+res_plec_sp = optimize.minimize(
+    lambda p: cholis_chi2((E_CHOLIS**2) * (E_CHOLIS**(-p[0])) * np.exp(-E_CHOLIS / p[1]),
+                          FLUX_CHOLIS_SOUTH, CINV_CHOLIS_SOUTH_PUB)[0],
+    [1.3, 3.5], bounds=[(-0.5, 2.5), (0.3, 30.0)]
+)
+print(f"Cross-check Table VI Fixed MSP (alpha=1.57, Ec=3.78 GeV) Full 40x40: chi2 = {c2_msp_full:.2f}/13 "
+      f"(bin-avg: {c2_msp_bavg:.2f}/13; published: 76.6/13)")
+print(f"Cross-check Table VI Free PLEC South (0.45^2*3PC): chi2 = {res_plec_sp.fun:.2f}/11 "
+      f"(alpha={res_plec_sp.x[0]:.2f}, Ec={res_plec_sp.x[1]:.2f} GeV; published: 23.1/11, alpha=1.3+/-0.2, Ec=3.5+0.6-1.0)")
+assert A_msp_f > 0.0
+assert abs(c2_msp_full - 76.6) < 0.5
+assert abs(res_plec_sp.fun - 23.1) < 0.2
+
+C2_P05_13 = float(stats.chi2.isf(0.05, 13))  # 22.3620
+for cov_lbl, Cinv_s in [("Cholis+22 South published (0.45^2 * 3-PC sys)", CINV_CHOLIS_SOUTH_PUB),
+                        ("Conservative South unscaled (1.0 * 3-PC sys)",  CINV_CHOLIS_SOUTH_UNSC)]:
+    print(f"{cov_lbl} (13 dof p>=0.05 threshold chi2 <= {C2_P05_13:.2f}):")
+    for g in [1.45, 1.20, 1.00]:
+        epks_s = np.linspace(0.7, 3.5, 281)
+        c2_single = np.array([cholis_chi2((E_CHOLIS**2)*(E_CHOLIS**(-g))*np.exp(-E_CHOLIS/(ep/(2.0-g))),
+                                          FLUX_CHOLIS_SOUTH, Cinv_s)[0] for ep in epks_s])
+        im_s = int(np.argmin(c2_single)); cm_s = c2_single[im_s]
+        e95_s = epks_s[c2_single <= cm_s + 3.841]
+        ep05_s = epks_s[c2_single <= C2_P05_13]
+        ep05_s_str = f"[{ep05_s[0]:.2f},{ep05_s[-1]:.2f}]" if len(ep05_s) else "none"
+
+        ys_g = get_plec_tables(g)
+        ecs_b = np.geomspace(0.8, 12.0, 220)
+        epks_b, c2_broad = [], []
+        for ec0 in ecs_b:
+            Ec_arr = ec0 * np.exp(SIG_LN_EC * gh_x * np.sqrt(2.0))
+            _, _, _, sed_g, sed_c = ys_g(Ec_arr, weights_L=gh_w)
+            epks_b.append(smooth_peak(sed_g))
+            c2_broad.append(cholis_chi2(sed_c, FLUX_CHOLIS_SOUTH, Cinv_s)[0])
+        epks_b, c2_broad = np.array(epks_b), np.array(c2_broad)
+        im_b = int(np.argmin(c2_broad)); cm_b = c2_broad[im_b]
+        e95_b = epks_b[c2_broad <= cm_b + 3.841]
+        ep05_b = epks_b[c2_broad <= C2_P05_13]
+        ep05_b_str = f"[{ep05_b[0]:.2f},{ep05_b[-1]:.2f}]" if len(ep05_b) else "none"
+
+        print(f"  Gamma={g:.2f} | Single PLEC: best={epks_s[im_s]:.2f} GeV (chi2={cm_s:.2f}, p12={stats.chi2.sf(cm_s,12):.3f}), "
+              f"95%=[{e95_s[0]:.2f},{e95_s[-1]:.2f}], p>=0.05={ep05_s_str}")
+        print(f"             | Broad FP   : best={epks_b[im_b]:.2f} GeV (chi2={cm_b:.2f}, p12={stats.chi2.sf(cm_b,12):.3f}), "
+              f"95%=[{e95_b[0]:.2f},{e95_b[-1]:.2f}], p>=0.05={ep05_b_str}")
+        assert epks_b[im_b] < epks_s[im_s]
+        assert e95_b[0] < e95_s[0]
+        if Cinv_s is CINV_CHOLIS_SOUTH_PUB:
+            assert cm_s - cm_b > 4.0  # 0.35-dex FP broadening improves Cholis+22 South fit by >4 in chi2
+
+# 5D. Full 1,775-point fine-grid scan across E_peak,min in {1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6} AND Cholis+22 South p>=0.05
 log10_L0_fine = np.linspace(30.0, 33.5, 71)
 sig_L_fine    = np.linspace(0.1, 2.5, 25)
 N_FINE = len(log10_L0_fine) * len(sig_L_fine)  # 1775
+EMIN_GRID = [1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6]
 
-def run_fine_scan(Ec_fn, ys_fn, label, N_min=35000.0):
-    base = []
+def run_full_fp_scan(Ec_fn, ys_fn, label, N_min=35000.0):
+    all_recs = []
     for sigL in sig_L_fine:
         for lL0 in log10_L0_fine:
             L0 = 10.0**lL0
@@ -770,110 +898,191 @@ def run_fine_scan(Ec_fn, ys_fn, label, N_min=35000.0):
             if (L_GCE_BOL / L_mean) < N_min or N_det_3pc(L0, sigL, L50_3PC) > 7.8:
                 continue
             rec = eval_single_model(lL0, sigL, Ec_fn, ys_fn)
-            if rec is None or not (1.5 <= rec['E_pk'] <= 2.8):
+            if rec is None:
                 continue
-            snr_s, _, _, eta_r = roi_snr(rec, K256_2, use_self_flux=True)
-            rec['snr_self'] = snr_s
-            rec['eta_roi']  = eta_r
-            base.append(rec)
-    s_f90  = [r for r in base if r['eff_obs'] <= F90_256_FID]
-    s_snr  = [r for r in base if r['snr_self'] <= Z_90]
-    s_1g   = [r for r in base if r['eff_obs'] <= F_1GAMMA]
-    s_2g   = [r for r in base if r['eff_obs'] <= 2.0 * F_1GAMMA]
-    s_1g_h = [r for r in s_1g if 1.0e-12 <= r['F_eff_10'] <= 1.0e-11]
-    print(f"\n  [{label}] Base(3PC+N+Epk)={len(base):4d}/{N_FINE} | <=F90_256:{len(s_f90):4d} | SNR<=1.28s:{len(s_snr):4d} | <=1*F1g:{len(s_1g):4d} (w/ F10>=1e-12:{len(s_1g_h):3d}) | <=2*F1g:{len(s_2g):4d}")
-    if base:
-        min_eff = min(r['eff_obs'] for r in base)
-        min_snr = min(r['snr_self'] for r in base)
-        eta_min = min(r['eta_256'] for r in base)
-        eta_max = max(r['eta_256'] for r in base)
-        print(f"    All base: min(eta*Feff)={min_eff:.2e} ({min_eff/F_1GAMMA:.2f} F1g), min SNR_self={min_snr:.2f}s, eta_256=[{eta_min:.4f}, {eta_max:.4f}]")
-        assert eta_min >= 1.0 - 1e-12, f"Expected eta_256 >= 1 for GCE-peak-consistent models, got {eta_min}"
-    if s_1g:
-        print(f"    Surviving <=1*F1g: logL0=[{min(r['lL0'] for r in s_1g):.2f},{max(r['lL0'] for r in s_1g):.2f}], "
-              f"sigL=[{min(r['sigL'] for r in s_1g):.2f},{max(r['sigL'] for r in s_1g):.2f}], "
-              f"N=[{min(r['N_msp'] for r in s_1g):,.0f},{max(r['N_msp'] for r in s_1g):,.0f}], "
-              f"Epk=[{min(r['E_pk'] for r in s_1g):.2f},{max(r['E_pk'] for r in s_1g):.2f}], "
-              f"SNR=[{min(r['snr_self'] for r in s_1g):.2f},{max(r['snr_self'] for r in s_1g):.2f}]s, "
-              f"f(<1ph)=[{min(r['f_sub1g'] for r in s_1g)*100:.1f}%,{max(r['f_sub1g'] for r in s_1g)*100:.1f}%], "
-              f"max F10={max(r['F_eff_10'] for r in s_1g):.2e}, r14/2=[{min(r['r14_2'] for r in s_1g):.2f},{max(r['r14_2'] for r in s_1g):.2f}]x")
-    if N_min < 35000.0 and s_2g:
-        print(f"    Model A <=2*F1g:   logL0=[{min(r['lL0'] for r in s_2g):.2f},{max(r['lL0'] for r in s_2g):.2f}], "
-              f"sigL=[{min(r['sigL'] for r in s_2g):.2f},{max(r['sigL'] for r in s_2g):.2f}], "
-              f"N=[{min(r['N_msp'] for r in s_2g):,.0f},{max(r['N_msp'] for r in s_2g):,.0f}], "
-              f"Epk=[{min(r['E_pk'] for r in s_2g):.2f},{max(r['E_pk'] for r in s_2g):.2f}], "
-              f"SNR=[{min(r['snr_self'] for r in s_2g):.2f},{max(r['snr_self'] for r in s_2g):.2f}]s, "
-              f"max F10={max(r['F_eff_10'] for r in s_2g):.2e}")
-    return dict(base=base, s_f90=s_f90, s_snr=s_snr, s_1g=s_1g, s_2g=s_2g, s_1g_h=s_1g_h)
+            all_recs.append(rec)
+    # Compute ROI SNR for sub-1-photon models (and models with E_pk >= 1.5)
+    for r in all_recs:
+        if (r['eff_obs'] <= F_1GAMMA and 1.0 <= r['E_pk'] <= 2.8) or (1.5 <= r['E_pk'] <= 2.8):
+            snr_s, _, _, eta_r = roi_snr(r, K256_2, use_self_flux=True)
+            r['snr_self'] = snr_s
+            r['eta_roi']  = eta_r
 
-print(f"\nPrimary 1,775-point fine-grid scan (NO Manconi requirement; optional >10 GeV count also shown):")
+    s_1g_all = [r for r in all_recs if r['eff_obs'] <= F_1GAMMA]
+    s_raw_all = [r for r in all_recs if r['F_eff_2'] <= F_1GAMMA]
+    s_2g_15  = [r for r in all_recs if (1.5 <= r['E_pk'] <= 2.8) and (r['eff_obs'] <= 2.0 * F_1GAMMA)]
+    s_f90_15 = [r for r in s_1g_all if (1.5 <= r['E_pk'] <= 2.8) and (r['eff_obs'] <= F90_256_FID)]
+    s_snr_15 = [r for r in s_1g_all if (1.5 <= r['E_pk'] <= 2.8) and (r['snr_self'] <= Z_90)]
 
-# Reference non-FP baselines (Gamma=1.45, Ec=3.5 GeV)
-res_comm   = run_fine_scan(lambda Lu, z2u: np.full_like(Lu, 3.5), ys_145, "Common Spectrum (G=1.45, Ec=3.5 GeV)")
-res_uncorr = run_fine_scan(lambda Lu, z2u: 3.5 * np.exp(SIG_LN_EC * z2u), ys_145, "Uncorrelated 0.35 dex scatter (G=1.45, Ec=3.5)")
-assert len(res_comm['s_1g_h']) == 0
-assert len(res_uncorr['s_1g_h']) == 0
+    counts_1g = {em: sum(1 for r in s_1g_all if em <= r['E_pk'] <= 2.8) for em in EMIN_GRID}
+    counts_raw = {em: sum(1 for r in s_raw_all if em <= r['E_pk'] <= 2.8) for em in [1.0, 1.4, 1.5]}
+    counts_f10 = {em: sum(1 for r in s_1g_all if (em <= r['E_pk'] <= 2.8) and (1.0e-12 <= r['F_eff_10'] <= 1.0e-11))
+                  for em in [1.0, 1.4, 1.5]}
 
-# Disk-anchored two-regime Fundamental-Plane scans (Model O: N >= 35,000)
+    # Direct Cholis+ 2022 Southern-sky p >= 0.05 (chi2 <= 22.362, 13 dof) under both 0.45^2 (pub) & 1.0 (unscaled)
+    s_ch_sp = [r for r in s_1g_all if r['c2_south_pub']  <= C2_P05_13]
+    s_ch_su = [r for r in s_1g_all if r['c2_south_unsc'] <= C2_P05_13]
+    min_c2_sp = min((r['c2_south_pub']  for r in s_1g_all), default=999.0)
+    min_c2_su = min((r['c2_south_unsc'] for r in s_1g_all), default=999.0)
+    min_c2_f3 = min((r['c2_full_3pc']   for r in s_1g_all), default=999.0)
+    max_epk_1g = max((r['E_pk'] for r in s_1g_all if r['E_pk'] <= 2.8), default=0.0)
+
+    r10 = [r for r in s_1g_all if 1.0 <= r['E_pk'] <= 2.8]
+    r14 = [r for r in s_1g_all if 1.4 <= r['E_pk'] <= 2.8]
+    r15 = [r for r in s_1g_all if 1.5 <= r['E_pk'] <= 2.8]
+    base15 = [r for r in all_recs if 1.5 <= r['E_pk'] <= 2.8]
+    base14 = [r for r in all_recs if 1.4 <= r['E_pk'] <= 2.8]
+    base10 = [r for r in all_recs if 1.0 <= r['E_pk'] <= 2.8]
+
+    return dict(label=label, all_recs=all_recs, s_1g_all=s_1g_all, counts_1g=counts_1g,
+                counts_raw=counts_raw, counts_f10=counts_f10, s_f90_15=s_f90_15,
+                s_snr_15=s_snr_15, s_2g_15=s_2g_15, s_ch_sp=s_ch_sp, s_ch_su=s_ch_su,
+                min_c2_sp=min_c2_sp, min_c2_su=min_c2_su, min_c2_f3=min_c2_f3, max_epk_1g=max_epk_1g,
+                r10=r10, r14=r14, r15=r15, base15=base15, base14=base14, base10=base10)
+
+# Reference non-FP baselines
+res_comm   = run_full_fp_scan(lambda Lu, z2u: np.full_like(Lu, 3.5), ys_145, "Common Spectrum (G=1.45, Ec=3.5 GeV)")
+res_uncorr = run_full_fp_scan(lambda Lu, z2u: 3.5 * np.exp(SIG_LN_EC * z2u), ys_145, "Uncorrelated 0.35 dex scatter (G=1.45, Ec=3.5)")
+assert res_comm['counts_f10'][1.5] == 0
+assert res_uncorr['counts_f10'][1.5] == 0
+
 fp_configs = [
-    (1.45, 1e33, 1.8, BETA_LO,  1.0, 35000.0, "Disk FP (G=1.45, Ltr=1e33, Ed=1.8, Model O)"),
-    (1.45, 1e33, 2.0, BETA_LO,  1.0, 35000.0, "Disk FP (G=1.45, Ltr=1e33, Ed=2.0, Model O)"),
-    (1.45, 1e33, 2.2, BETA_LO,  1.0, 35000.0, "Disk FP (G=1.45, Ltr=1e33, Ed=2.2, Model O)"),
-    (1.45, 2e33, 1.8, BETA_LO,  1.0, 35000.0, "Disk FP (G=1.45, Ltr=2e33, Ed=1.8, Model O)"),
-    (1.45, 2e33, 2.0, BETA_LO,  1.0, 35000.0, "Disk FP (G=1.45, Ltr=2e33, Ed=2.0, Model O)"),
-    (1.45, 3e33, 2.0, BETA_LO,  1.0, 35000.0, "Disk FP (G=1.45, Ltr=3e33, Ed=2.0, Model O)"),
+    (1.45, 1e33, 1.8, BETA_LO,  1.0, 35000.0, "Disk FP (G=1.45, Ltr=1e33, Ed=1.8)"),
+    (1.45, 1e33, 2.0, BETA_LO,  1.0, 35000.0, "Disk FP (G=1.45, Ltr=1e33, Ed=2.0, fid)"),
+    (1.45, 1e33, 2.2, BETA_LO,  1.0, 35000.0, "Disk FP (G=1.45, Ltr=1e33, Ed=2.2)"),
+    (1.45, 2e33, 1.8, BETA_LO,  1.0, 35000.0, "Disk FP (G=1.45, Ltr=2e33, Ed=1.8)"),
+    (1.45, 2e33, 2.0, BETA_LO,  1.0, 35000.0, "Disk FP (G=1.45, Ltr=2e33, Ed=2.0)"),
+    (1.45, 3e33, 2.0, BETA_LO,  1.0, 35000.0, "Disk FP (G=1.45, Ltr=3e33, Ed=2.0)"),
     (1.45, 1e33, 2.0, BETA_PDL, 1.0, 35000.0, "Disk FP PDL 7/11 (G=1.45, Ltr=1e33, Ed=2.0)"),
-    (1.20, 1e33, 2.0, BETA_LO,  1.0, 35000.0, "Disk FP (G=1.20, Ltr=1e33, Ed=2.0, Model O)"),
-    (1.00, 1e33, 2.0, BETA_LO,  1.0, 35000.0, "Disk FP (G=1.00, Ltr=1e33, Ed=2.0, Model O)"),
-    (1.00, 1e33, 2.2, BETA_LO,  1.0, 35000.0, "Disk FP (G=1.00, Ltr=1e33, Ed=2.2, Model O)"),
-    # Escape hatches: Model A diffuse systematic & shifted bulge FP
+    (1.20, 1e33, 2.0, BETA_LO,  1.0, 35000.0, "Disk FP (G=1.20, Ltr=1e33, Ed=2.0)"),
+    (1.00, 1e33, 2.0, BETA_LO,  1.0, 35000.0, "Disk FP (G=1.00, Ltr=1e33, Ed=2.0)"),
+    (1.00, 1e33, 2.2, BETA_LO,  1.0, 35000.0, "Disk FP (G=1.00, Ltr=1e33, Ed=2.2)"),
+    # Escape hatches
     (1.45, 1e33, 2.0, BETA_LO,  1.0, 10000.0, "Escape A: Model A (G=1.45, Ltr=1e33, N>=10k)"),
     (1.45, 2e33, 2.0, BETA_LO,  1.0, 10000.0, "Escape A: Model A (G=1.45, Ltr=2e33, N>=10k)"),
     (1.45, 2e33, 2.0, BETA_LO,  1.5, 35000.0, "Escape B: Shifted FP x1.5 (G=1.45, Ltr=2e33)"),
     (1.45, 2e33, 2.0, BETA_LO,  2.0, 35000.0, "Escape B: Shifted FP x2.0 (G=1.45, Ltr=2e33)"),
 ]
 
+print("\n--- Section 5D: 1,775-Point Survivor Counts (<=1*F_1gamma, N_3PC<=7.8) vs E_peak,min & Cholis+22 South ---")
+hdr = (f"{'Configuration':44s} | "
+       + " | ".join(f">={e:.1f}" for e in EMIN_GRID)
+       + " | maxEpk | S0.45/S1.0 | minC2_S0.45(p) | minC2_S1.0(p) | minC2_F | maxSigL(1.0/1.4/1.5)")
+print(hdr)
+print("-" * len(hdr))
+
 scan_out = {}
+disk_10_counts = []
+eta15_all, eta14_all, eta10_all = [], [], []
 for g, ltr, ed, blo, boost, nmin, lbl in fp_configs:
     ys_fn = get_plec_tables(g)
     Ec_t  = optimize.brentq(lambda x: sed_peak_2reg(L0_DISK_HH24, SIGL_DISK_HH24, x, ltr, blo, BETA_HI, SIG_LN_EC, ys_fn) - ed, 0.2, 20.0)
     ep_5x = sed_peak_2reg(L0_DISK_HH24 / 5.0, SIGL_DISK_HH24, Ec_t, ltr, blo, BETA_HI, SIG_LN_EC, ys_fn)
     Ec_t_eff = Ec_t * boost
-    out = run_fine_scan(lambda Lu, z2u, _ect=Ec_t_eff, _lt=ltr, _bl=blo: Ec_two_regime(Lu, z2u, _ect, _lt, _bl, BETA_HI, SIG_LN_EC),
-                        ys_fn, f"{lbl} | Ec_t={Ec_t:.2f}, Epk(5x)={ep_5x:.2f}", N_min=nmin)
+    out = run_full_fp_scan(
+        lambda Lu, z2u, _ect=Ec_t_eff, _lt=ltr, _bl=blo: Ec_two_regime(Lu, z2u, _ect, _lt, _bl, BETA_HI, SIG_LN_EC),
+        ys_fn, lbl, N_min=nmin
+    )
     scan_out[lbl] = (Ec_t, ep_5x, out)
-
-# Key Theorem 4A assertions (zero internal contradiction with nside=256 sensitivity!)
-assert len(scan_out["Disk FP (G=1.45, Ltr=1e33, Ed=1.8, Model O)"][2]['s_1g']) == 0
-assert len(scan_out["Disk FP (G=1.45, Ltr=2e33, Ed=1.8, Model O)"][2]['s_1g']) == 0
-assert len(scan_out["Disk FP (G=1.45, Ltr=2e33, Ed=2.0, Model O)"][2]['s_1g']) == 0
-assert len(scan_out["Disk FP (G=1.45, Ltr=3e33, Ed=2.0, Model O)"][2]['s_1g']) == 0
-assert len(scan_out["Disk FP PDL 7/11 (G=1.45, Ltr=1e33, Ed=2.0)"][2]['s_1g']) == 0
-assert len(scan_out["Disk FP (G=1.20, Ltr=1e33, Ed=2.0, Model O)"][2]['s_1g']) == 0
-assert len(scan_out["Disk FP (G=1.00, Ltr=1e33, Ed=2.0, Model O)"][2]['s_1g']) == 0
-# Zero disk-anchored FP models reach F_eff(>10) >= 1e-12 while obeying <= 1*F_1gamma!
-for g, ltr, ed, blo, boost, nmin, lbl in fp_configs:
+    c_str = " | ".join(f"{out['counts_1g'][e]:5d}" for e in EMIN_GRID)
+    sig10 = f"{max(r['sigL'] for r in out['r10']):.2f}" if out['r10'] else "  - "
+    sig14 = f"{max(r['sigL'] for r in out['r14']):.2f}" if out['r14'] else "  - "
+    sig15 = f"{max(r['sigL'] for r in out['r15']):.2f}" if out['r15'] else "  - "
+    p_sp = stats.chi2.sf(out['min_c2_sp'], 13)
+    p_su = stats.chi2.sf(out['min_c2_su'], 13)
+    print(f"{lbl:44s} | {c_str} | {out['max_epk_1g']:6.3f} | {len(out['s_ch_sp']):4d}/{len(out['s_ch_su']):<5d} | "
+          f"{out['min_c2_sp']:5.2f} ({p_sp:.3f})  | {out['min_c2_su']:5.2f} ({p_su:.3f}) | {out['min_c2_f3']:7.2f} | {sig10}/{sig14}/{sig15}")
     if boost == 1.0 and nmin == 35000.0:
-        assert len(scan_out[lbl][2]['s_1g_h']) == 0
-# Surviving Model O edge-case corner (G=1.45, Ltr=1e33, Ed=2.0) is genuinely consistent with smooth emission!
-surv_fid = scan_out["Disk FP (G=1.45, Ltr=1e33, Ed=2.0, Model O)"][2]['s_1g']
-assert len(surv_fid) == 4
-assert max(r['snr_self'] for r in surv_fid) < 1.5
-assert max(r['sigL'] for r in surv_fid) <= 0.75
+        disk_10_counts.append(out['counts_1g'][1.0])
+        assert max(r['sigL'] for r in out['r10']) <= 1.35  # universally << disk 2.33
+        assert out['min_c2_f3'] > 65.0  # full 40x40 ROI poor fit for all pure-CR FP models (A >= 0)
+    if out['base15']:
+        eta15_all.extend(r['eta_256'] for r in out['base15'])
+    if out['base14']:
+        eta14_all.extend(r['eta_256'] for r in out['base14'])
+    if out['base10']:
+        eta10_all.extend(r['eta_256'] for r in out['base10'])
 
-# Dim/soft pure-FP negative-bias check (Theorem 3 sign-flip verification)
+# Also print exact summary of raw F_eff<=F_1g vs eta*F_eff<=F_1g, F_eff(>10)>=1e-12, and Escape A / Escape B details
+print("\nDetailed diagnostics for disk-anchored FP models (raw <=F_1g, F_eff(>10)>=1e-12, Cholis+22 South sigL):")
+for g, ltr, ed, blo, boost, nmin, lbl in fp_configs:
+    Ec_t, ep_5x, out = scan_out[lbl]
+    if boost == 1.0 and nmin == 35000.0:
+        sp = out['s_ch_sp']
+        su = out['s_ch_su']
+        sp_sig = f"sigL<={max(r['sigL'] for r in sp):.2f}, Epk=[{min(r['E_pk'] for r in sp):.2f},{max(r['E_pk'] for r in sp):.2f}]" if sp else "none"
+        su_sig = f"sigL<={max(r['sigL'] for r in su):.2f}, Epk=[{min(r['E_pk'] for r in su):.2f},{max(r['E_pk'] for r in su):.2f}]" if su else "none"
+        print(f"  {lbl:44s} | Epk(5x)={ep_5x:.2f} | raw<=1g(1.5/1.4/1.0)={out['counts_raw'][1.5]:2d}/{out['counts_raw'][1.4]:2d}/{out['counts_raw'][1.0]:3d} | "
+              f"F10>=1e-12(1.5/1.4/1.0)={out['counts_f10'][1.5]}/{out['counts_f10'][1.4]}/{out['counts_f10'][1.0]} | S0.45: {sp_sig} | S1.0: {su_sig}")
+    elif nmin < 35000.0:
+        s2g = out['s_2g_15']
+        print(f"  {lbl:44s} | <=2*F1g (Epk>=1.5): {len(s2g):3d}, sigL<={max(r['sigL'] for r in s2g):.2f}, "
+              f"N=[{min(r['N_msp'] for r in s2g):,.0f},{max(r['N_msp'] for r in s2g):,.0f}]")
+    else:
+        s1g = out['r15']
+        s_snr = out['s_snr_15']
+        print(f"  {lbl:44s} | <=1*F1g (Epk>=1.5): {len(s1g):3d} (SNR<=1.28s:{len(s_snr):3d}, F10>=1e-12:{out['counts_f10'][1.5]:2d}), "
+              f"max N={max(r['N_msp'] for r in s1g):,.0f}, max Epk={max(r['E_pk'] for r in s1g):.2f}")
+
+# Exact assertions matching Reviewer Request 2 numbers verbatim & both Southern-sky covariance conventions!
+assert scan_out["Disk FP (G=1.45, Ltr=1e33, Ed=2.0, fid)"][2]['counts_1g'][1.5] == 4
+assert scan_out["Disk FP (G=1.45, Ltr=1e33, Ed=2.0, fid)"][2]['counts_1g'][1.4] == 17
+assert scan_out["Disk FP (G=1.20, Ltr=1e33, Ed=2.0)"][2]['counts_1g'][1.4] == 9
+assert scan_out["Disk FP (G=1.00, Ltr=1e33, Ed=2.0)"][2]['counts_1g'][1.4] == 7
+assert scan_out["Disk FP PDL 7/11 (G=1.45, Ltr=1e33, Ed=2.0)"][2]['counts_1g'][1.4] == 3
+assert min(disk_10_counts) == 28 and max(disk_10_counts) == 111
+assert len(scan_out["Disk FP (G=1.45, Ltr=1e33, Ed=2.0, fid)"][2]['s_ch_sp']) == 0
+assert len(scan_out["Disk FP (G=1.45, Ltr=1e33, Ed=2.2)"][2]['s_ch_sp']) == 14
+assert len(scan_out["Disk FP (G=1.45, Ltr=1e33, Ed=2.0, fid)"][2]['s_ch_su']) == 31
+assert len(scan_out["Disk FP (G=1.45, Ltr=1e33, Ed=2.0, fid)"][2]['s_f90_15']) == 3
+assert len(scan_out["Disk FP (G=1.45, Ltr=1e33, Ed=2.0, fid)"][2]['s_snr_15']) == 3
+
+# Exact parameter ranges for fiducial Disk FP (G=1.45, Ltr=1e33, Ed=2.0) across E_peak,min & Cholis+22 South
+fid_out = scan_out["Disk FP (G=1.45, Ltr=1e33, Ed=2.0, fid)"][2]
+print("\nFiducial Disk FP (G=1.45, Ltr=1e33, Ed=2.0) exact parameter ranges (<=1*F_1gamma):")
+for rlbl, rset in [("E_peak >= 1.5 GeV", fid_out['r15']),
+                   ("E_peak >= 1.4 GeV", fid_out['r14']),
+                   ("E_peak >= 1.0 GeV", fid_out['r10']),
+                   ("Cholis+22 South (1.0*sys)", fid_out['s_ch_su'])]:
+    print(f"  {rlbl:25s}: n={len(rset):2d} | logL0=[{min(r['lL0'] for r in rset):.2f},{max(r['lL0'] for r in rset):.2f}] | "
+          f"sigL=[{min(r['sigL'] for r in rset):.2f},{max(r['sigL'] for r in rset):.2f}] | "
+          f"N=[{min(r['N_msp'] for r in rset):,.0f},{max(r['N_msp'] for r in rset):,.0f}] | "
+          f"Epk=[{min(r['E_pk'] for r in rset):.2f},{max(r['E_pk'] for r in rset):.2f}] | "
+          f"SNR256=[{min(r['snr_self'] for r in rset):.2f},{max(r['snr_self'] for r in rset):.2f}]s | "
+          f"f(<1ph)=[{min(r['f_sub1g'] for r in rset)*100:.1f}%,{max(r['f_sub1g'] for r in rset)*100:.1f}%] | "
+          f"maxF10={max(r['F_eff_10'] for r in rset):.2e}")
+print(f"  Cholis+22 South (0.45^2) : n= 0 (fiducial min chi2 = {fid_out['min_c2_sp']:.2f}/13, p={stats.chi2.sf(fid_out['min_c2_sp'],13):.3f}; Ed=2.2 admits n=14, min chi2=19.80, p=0.100)")
+print(f"  Fiducial E_peak>=1.5 sub-counts: <=F90(256)={len(fid_out['s_f90_15'])}, SNR<=1.28s={len(fid_out['s_snr_15'])}")
+max_f10_all15 = max(max((r['F_eff_10'] for r in scan_out[lbl][2]['r15']), default=0.0)
+                    for g, ltr, ed, blo, boost, nmin, lbl in fp_configs if boost == 1.0 and nmin == 35000.0)
+max_f10_all10 = max(max((r['F_eff_10'] for r in scan_out[lbl][2]['r10']), default=0.0)
+                    for g, ltr, ed, blo, boost, nmin, lbl in fp_configs if boost == 1.0 and nmin == 35000.0)
+print(f"  Across all 10 disk-anchored FP configs (<=1*F_1gamma): max F_eff(>10) = {max_f10_all15:.2e} (Epk>=1.5) | {max_f10_all10:.2e} (Epk>=1.0)")
+
+# Theorem 3 quadratic-estimator eta_256 ranges across all scanned FP models
+print(f"\nTheorem 3 quadratic-estimator eta_256 across all FP scans:")
+print(f"  E_peak in [1.5, 2.8] GeV: eta_256 in [{min(eta15_all):.4f}, {max(eta15_all):.4f}] (strictly > 1)")
+print(f"  E_peak in [1.4, 2.8] GeV: eta_256 in [{min(eta14_all):.4f}, {max(eta14_all):.4f}] (strictly > 1)")
+print(f"  E_peak in [1.0, 2.8] GeV: eta_256 in [{min(eta10_all):.4f}, {max(eta10_all):.4f}] (dips to 0.9863 for G=1.0-1.2, Epk<1.4)")
+assert min(eta15_all) > 1.008 and max(eta15_all) < 1.13
+assert min(eta14_all) > 1.005
+assert min(eta10_all) > 0.985
+
+# Dim/soft pure-FP negative-bias sign-flip check (for quadratic estimator)
 L0_soft, sigL_soft = 1.0e31, 1.5
 rec_soft = eval_single_model(np.log10(L0_soft), sigL_soft,
                              lambda Lu, z2u: 3.5 * (Lu / 3.0e33)**BETA_LO, ys_145)
-print(f"\nTheorem 3 negative-bias sign-flip check (dim soft pure FP, logL0=31.0, sigL=1.5): eta_256 = {rec_soft['eta_256']:.4f} (< 1)")
+print(f"Theorem 3 quadratic-estimator sign-flip check (dim soft pure FP, logL0=31.0, sigL=1.5): eta_256 = {rec_soft['eta_256']:.4f} (< 1)")
 assert rec_soft['eta_256'] < 0.85
 
 # Direct Fisher SNR for surviving sub-1-photon edge-case benchmark (log10 L0=32.70, sigL=0.50)
 new_bench = eval_single_model(32.70, 0.50, lambda Lu, z2u: Ec_two_regime(Lu, z2u, Ec_t_fid, 1.0e33, BETA_LO, BETA_HI, SIG_LN_EC), ys_145)
-print(f"\nSurviving sub-1-photon edge-case benchmark (log10 L0=32.70, sigL=0.50, Ltr=1e33, Ed=2.0, G=1.45):")
+print(f"\nSurviving sub-1-photon benchmark (log10 L0=32.70, sigL=0.50, Ltr=1e33, Ed=2.0, G=1.45):")
 print(f"  N_msp={new_bench['N_msp']:,.0f}, N_3PC={new_bench['N_3pc']:.2e}, E_pk={new_bench['E_pk']:.2f} GeV, "
       f"F_eff(2-20)={new_bench['F_eff_2']:.2e} ({new_bench['F_eff_2']/F_1GAMMA:.2f} F_1g), "
-      f"f(<1 ph)={new_bench['f_sub1g']*100:.1f}%, F_eff(>10)={new_bench['F_eff_10']:.2e}")
+      f"f(<1 ph)={new_bench['f_sub1g']*100:.1f}%, F_eff(>10)={new_bench['F_eff_10']:.2e}, "
+      f"Cholis+22 South chi2={new_bench['c2_south_pub']:.2f}/13 (0.45^2 sys, p={stats.chi2.sf(new_bench['c2_south_pub'],13):.3f}) | "
+      f"{new_bench['c2_south_unsc']:.2f}/13 (1.0 sys, p={stats.chi2.sf(new_bench['c2_south_unsc'],13):.3f})")
 for mname, Kmat in [("HEALPix nside=256 (812 wk, 2-20 GeV)", K256_2),
                     ("Continuous PSF3  (812 wk, 2-20 GeV)", Kc_2)]:
     s_dm, s_fp, dc2_fp, eta_r = roi_snr(new_bench, Kmat, use_self_flux=True)
@@ -881,10 +1090,10 @@ for mname, Kmat in [("HEALPix nside=256 (812 wk, 2-20 GeV)", K256_2),
 assert roi_snr(new_bench, K256_2, use_self_flux=True)[0] < Z_90
 
 # ==============================================================================
-# SECTION 6: THEOREM 4B — FULL (Gamma, E_cut, b) COMMON-SPECTRUM >10 GeV MAP (REQ. 3)
+# SECTION 6: THEOREM 4B — FULL (Gamma, E_cut, b) CONDITIONAL >10 GeV MAP
 # ==============================================================================
 print("\n" + "=" * 80)
-print("SECTION 6: THEOREM 4B — FULL (Gamma, E_cut, b) >10 GeV SPECTRAL MAP (REQ. 3)")
+print("SECTION 6: THEOREM 4B — FULL (Gamma, E_cut, b) CONDITIONAL >10 GeV MAP")
 print("=" * 80)
 
 def r_gt10_plec(Gamma, Ec, b=1.0):
@@ -892,7 +1101,6 @@ def r_gt10_plec(Gamma, Ec, b=1.0):
     n10, _ = integrate.quad(lambda E: (E**(-Gamma))*np.exp(-np.minimum((E/Ec)**b, 500.0)), 10.0, 300.0)
     return n10 / n2
 
-# 6A. Exact verification of reviewer's counterexample: Gamma = 1.0, E_cut = 3.5 GeV (b = 1)
 r_10_35  = r_gt10_plec(1.0, 3.5, 1.0)
 r_145_35 = r_gt10_plec(1.45, 3.5, 1.0)
 F10_10_35_4g  = r_10_35 * 4.0 * F_1GAMMA
@@ -908,24 +1116,22 @@ assert abs(F10_10_35_4g - 1.146e-12) < 0.01e-12
 assert F10_10_35_4g > 1.0e-12
 assert F10_10_35_1g < 3.0e-13
 
-# 6B. Full (Gamma, E_cut) table for b=1 under 1*F_1gamma (List+ energy-dependent) and 4*F_1gamma
 Gammas = [0.5, 0.67, 0.8, 1.0, 1.2, 1.45, 1.6, 1.8]
 Ecuts  = [1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 5.0, 6.0]
 print("\nPure-exponential (b=1) max F_eff(>10 GeV) under F_eff(2-20) <= 1*F_1gamma = 8.80e-12 [units of 1e-12]:")
-hdr = "Gamma \\ Ec | " + " | ".join(f"{ec:5.1f} GeV" for ec in Ecuts)
-print(hdr)
-print("-" * len(hdr))
+hdr6 = "Gamma \\ Ec | " + " | ".join(f"{ec:5.1f} GeV" for ec in Ecuts)
+print(hdr6)
+print("-" * len(hdr6))
 for g in Gammas:
     vals = []
     for ec in Ecuts:
         val = r_gt10_plec(g, ec, 1.0) * F_1GAMMA / 1e-12
         epk = (2.0 - g) * ec
-        star = "*" if (1.5 <= epk <= 2.8) else " "
+        star = "*" if (1.0 <= epk <= 2.8) else " "
         vals.append(f"{val:8.3f}{star}")
     print(f"  {g:5.2f}    | " + " | ".join(vals))
-print("  (* marks GCE-consistent SED peak E_peak = (2 - Gamma)*E_cut in [1.5, 2.8] GeV)")
+print("  (* marks SED peak E_peak = (2 - Gamma)*E_cut in [1.0, 2.8] GeV)")
 
-# 6C. Exact critical cutoff E_cut_crit(Gamma) where F_eff_common(>10) = 1.0e-12 (b=1)
 print("\nExact b=1 boundary E_cut_crit(Gamma) where r(>10)*F_max = 1.0e-12 (and implied E_peak):")
 for lbl, fmax in [("F90(256) = 6.49e-12", F90_256_FID),
                   ("1*F_1g   = 8.80e-12", F_1GAMMA),
@@ -937,10 +1143,9 @@ for lbl, fmax in [("F90(256) = 6.49e-12", F90_256_FID),
         ep_c = (2.0 - g) * ec_c
         parts.append(f"G={g:.2f}: Ec={ec_c:.2f}(Epk={ep_c:.2f})")
         if fmax <= F_1GAMMA:
-            assert ep_c > 3.5, f"Expected E_peak > 3.5 GeV at {lbl}, G={g}, got {ep_c}"
+            assert ep_c > 3.5
     print(f"  {lbl}: " + " | ".join(parts))
 
-# 6D. Check upper GCE SED-peak edge (E_peak = 2.8 GeV) across Gamma and sub-exponential b in {1.0, 0.7, 2/3}
 print("\nMax F_eff_common(>10 GeV) at upper GCE peak E_peak = 2.8 GeV across Gamma and b in {1.0, 0.7, 2/3}:")
 for b_val in [1.0, 0.7, 2.0 / 3.0]:
     max_g16_1g = 0.0

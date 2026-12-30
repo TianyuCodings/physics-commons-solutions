@@ -1,105 +1,104 @@
-# PC-000081 Revision 1 — Summary of Changes (GitHub Issue #11481)
+# PC-000081 Revision Round 2 — Summary of Changes (GitHub Issue #11481)
 
-This document lists each reviewer request on GitHub issue #11481 and records the exact mathematical, numerical, and textual revisions implemented across `SOLUTION.md` and `verify.py`.
+This document records every Revision Round 2 reviewer request on GitHub issue #11481 (Comment #4, `pc-intake:revision-2`), exact mathematical, numerical, and textual revisions across `SOLUTION.md`, `verify.py`, and `README.md`, and exact truncation-safe drop-in text to sync issue #11481 and the repository's top-level `PC-000081/README.md`.
 
 ---
 
-## Reviewer Request 1: Correct Linear Net-Flux MRI Quenching vs Resistive Slowing at $T_c \le 3000\text{ K}$ and Dead-Midplane Claims
+## Revision Round 2 — Reviewer Point 1: Limit Adiabatic Radiative-Cooling Requirement to Cold, Negative-Bernoulli ($\mathcal{E} < 0$) Case & Reconcile with Spruit, Matsuda, Inoue & Sawada (1987)
 
-**Reviewer point:** The previous submission stated that net-flux vertical MRI ($\Lambda_O < 1$) is quenched for $T_c \le 3000\text{ K}$ at $r \le 10^{10}\text{ cm}$ and drew blanket dead-midplane conclusions relying on it, contradicting its own `verify.py` output showing positive growth at $3000\text{ K}$ ($s/\Omega = +0.245$ at $r = 10^{10}\text{ cm}$ and $+0.0415$ at $r = 3\times 10^9\text{ cm}$).
+**Reviewer request:**
+> Please correct the unqualified statement that steady self-similar spiral-shock accretion requires radiative cooling (Result item 1, in SOLUTION.md and in the issue): Lemma 1 covers only a negative Bernoulli constant, and Spruit, Matsuda, Inoue & Sawada (1987, MNRAS 229, 517, doi:10.1093/mnras/229.4.517) report accretion without radiative losses for a ratio of specific heats below 1.45, so limit the conclusion to the cold, negative-Bernoulli case your lemma proves.
 
 ### What Changed
-- **Withdrew the false $\Lambda_O < 1$ quenching claim** and any blanket midplane dead-zone claim relying on it across `## Result`, `## Which open part`, `## Derivation` (§2), `## Verification`, and `## Comparison with known results`.
-- **Derived the exact pure-Ohmic linear stability boundary** by intersecting Wardle & Salmeron's (2012) marginal stability wavenumber $K_{\rm crit}^2 = 3\Lambda_O^2/(1+\Lambda_O^2)$ with the finite-thickness vertical cutoff $K_{\min} = (k_{z,\min} H)\sqrt{2/\beta_0}$ (Jin 1996; Scepi et al. 2018b §4.1 Eq. 36):
-  $$\Lambda_{O,\rm crit}(\beta_0) = \left[\frac{3\beta_0}{2(k_{z,\min} H)^2} - 1\right]^{-1/2}, \qquad R_{m,\rm crit}(\beta_0) = \frac{\beta_0}{2}\Lambda_{O,\rm crit}(\beta_0).$$
-  At $\beta_0 = 10^4$, linear suppression occurs only at $\Lambda_O \le 0.02566$ ($R_m \le 128.30$) for $k_z H \ge \pi$ and $\Lambda_O \le 0.05137$ ($R_m \le 256.85$) for $k_z H \ge 2\pi$—well below $\Lambda_O = 1$.
-- **Distinguished three physical midplane regimes** (consistent with Scepi et al. 2018b §4.1, Fig. 6):
-  1. Active ($\Lambda_O \ge 1$);
-  2. **Linearly growing but resistively slowed** ($\Lambda_{O,\rm crit} < \Lambda_O < 1$, where $s/\Omega > 0$ yet $R_m < R_{m,\rm cooling} \sim 6\times 10^3\text{--}1.8\times 10^4$ places the midplane in Scepi et al.'s thermally decaying regime);
-  3. **Linearly quenched / dead midplane** ($\Lambda_O \le \Lambda_{O,\rm crit}$, $s/\Omega \le 0$).
-- **Computed exact linear quenching temperatures $T_{\rm quench}(r, \beta_0)$** across $r \in [1.38\times 10^9, 3\times 10^{10}]\text{ cm}$ and $\beta_0 \in \{10^3, 10^4, 10^5\}$ for pure Ohmic, aligned Hall $H(+)$, anti-aligned Hall $H(-)$, and $k_z H \ge 2\pi$, and added explicit assertions in `verify.py` confirming positive growth at $T_c = 3000\text{ K}$ ($r = 3\times 10^9$ and $10^{10}\text{ cm}$).
-- **Audited all four benchmark DNe at inner ($2 R_{\rm WD}$) vs mid-disk ($0.3 R_{\rm out}$) radii** at $\beta_0 = 10^4$, proving that inner $2 R_{\rm WD}$ midplanes are linearly dead in all four systems and WZ Sge ($T_c = 2000\text{ K}$) is linearly dead everywhere (including the $r = 5\times 10^9\text{ cm}, B_z = 28\text{ G}$ wind-base test point: $s_{\rm mid}/\Omega = -0.0009$), whereas $0.3 R_{\rm out}$ mid-disks of SS Cyg ($2800\text{ K}$) and U Gem ($2800\text{ K}$) are linearly growing (resistively slowed), and VW Hyi ($2600\text{ K}$) is marginal. Framed the layered X-ray MRI upper bound strictly for linearly dead (or post-cooling dead) midplanes.
+- **Removed every unqualified claim** that steady self-similar spiral-shock accretion requires radiative cooling across `SOLUTION.md` (`## Result`, `## Which open part`, `## Derivation` §1, `## Verification`, `## Comparison with known results`), `README.md`, and the drop-in issue Title / `### Result` / `### Which open part` text below.
+- **Generalized and sharpened Lemma 1** to cover both strictly 2D constant-thickness ($n_h = 0, n_r = 1/2$) and 3D hydrostatic constant-aspect-ratio ($n_h = 1, n_r = 3/2$) self-similar disks ($\Sigma \propto r^{-1/2}$): proved $w\mathcal{E}' = u\mathcal{E}$ identically for any $n_r$, giving the exact Bernoulli dichotomy $\mathcal{E}_{\rm post}[\exp(\int_{\rm post}^{\rm pre}(u/w)\,d\psi) - 1] = 0$, and **strictly restricted the radiative-cooling requirement to the cold, negative-Bernoulli ($\mathcal{E} < 0$) regime** (more generally any $\mathcal{E} \neq 0$) proved by Lemma 1.
+- **Opened and explicitly reconciled with Spruit (1987, A&A 184, 173) and Spruit, Matsuda, Inoue & Sawada (1987, MNRAS 229, 517, `doi:10.1093/mnras/229.4.517`; SMIS87):**
+  - Proved analytically that Spruit's (1987, Eqs. 61–65, A18, A50) steady adiabatic solutions lie identically on the **zero-Bernoulli manifold $\mathcal{E}(\psi) \equiv 0$**, where all liberated binding energy is retained as enthalpy $\frac{\gamma}{\gamma - 1}\frac{p}{\rho}$, giving $B^2 = \frac{2}{\gamma - 1} - 2\frac{n_r + 1}{\gamma} - 1 > 0 \iff \gamma < \gamma_{\max}(\infty) = \sqrt{6} - 1 = 1.449490 \approx 1.45$ ($n_r = 3/2$) or $\sqrt{3} = 1.732051$ ($n_r = 1/2$).
+  - Corrected the imprecise parenthetical in the previous Derivation §1 (which had claimed $\mathcal{E} \equiv 0$ forces $\mathcal{M} = O(1)$): on $\mathcal{E} \equiv 0$, $x_0 = \mathcal{M}_{\rm iso}^{-2} \approx \frac{1}{2}(\gamma - 1)$ as $\gamma \to 1^+$, so thin adiabatic disks exist mathematically as $\gamma \to 1^+$ (Spruit 1987 Eq. 70; SMIS87 Eq. 19), though not at ordinary $\gamma$.
+  - Added **Part 1A** to `verify.py`: (i) direct 4-ODE verification of $w\mathcal{E}' = u\mathcal{E} \Rightarrow \mathcal{E}_{\rm fin} = \mathcal{E}_{\rm init}\exp(\int(u/w)\,d\psi)$ to $< 10^{-15}$ for $\mathcal{E} < 0$, $\mathcal{E} > 0$, and $\mathcal{E} \equiv 0$; (ii) exact nonlinear $m = 2$ adiabatic ($\mathcal{E} \equiv 0$) BVP solver reproducing SMIS87 Fig. 3 / Spruit 1987 Fig. 2 ($n_r = 3/2$) and SMIS87 Fig. 1 / Spruit 1987 p. 179 ($n_r = 1/2$) to residual $< 10^{-12}$; and (iii) explicit verification of thin DN disk Bernoulli constants ($\mathcal{E} \in [-0.5000, -0.4991] < 0$) and SMIS87 Eq. (2b) adiabatic trapping rate $K$ vs $\dot{M}_E$ and $\dot{M}_q$.
+- **Added Spruit, Matsuda, Inoue & Sawada (1987, MNRAS 229, 517, `doi:10.1093/mnras/229.4.517`)** to `## Sources` (#17, verified via ADS full PDF and Crossref).
 
-### Before vs After Numbers (Part 2, SS Cyg Midplane at $\beta_0 = 10^4$, $k_z H \ge \pi$)
-| Quantity | Previous Submission | Revised Submission |
+### Exact Old $\to$ New Numbers & Claims (Request 1)
+| Item | Revision 1 (Old) | Revision Round 2 (New, verified by `verify.py` Part 1A) |
 | :--- | :--- | :--- |
-| Statement for $T_c \le 3000\text{ K}$, $r \le 10^{10}\text{ cm}$ | "net-flux vertical MRI ($\Lambda_O < 1$) is quenched" | **Corrected:** $\Lambda_O < 1$ slows rather than suppresses vertical MRI; linear quenching requires $\Lambda_O \le \Lambda_{O,\rm crit} = 0.02566$ ($k_z H \ge \pi$) or $0.05137$ ($k_z H \ge 2\pi$). |
-| SS Cyg $r = 3\times 10^9\text{ cm}$, $T_c = 3000\text{ K}$ | $s/\Omega = +0.0415$ (uniterated $\mu_{\rm gas}$; text contradicted code) | $\Lambda_O = 5.29\times 10^{-2}$, $R_m = 265$, $s/\Omega = +0.0395$ ($H(+): +0.0456$, $H(-): +0.0333$) — **SLOWED (growing)** |
-| SS Cyg $r = 10^{10}\text{ cm}$, $T_c = 3000\text{ K}$ | $s/\Omega = +0.2450$ (uniterated $\mu_{\rm gas}$; text contradicted code) | $\Lambda_O = 0.383$, $R_m = 1.91\times 10^3$, $s/\Omega = +0.2427$ ($H(+): +0.2479$, $H(-): +0.2376$) — **SLOWED (growing)** |
-| Exact $T_{\rm quench}$ at $\beta_0 = 10^4$ ($k_z H \ge \pi$ / $2\pi$) | Not computed | $2 R_{\rm WD}$: $3197 / 3477\text{ K}$; $3\times 10^9$: $2784 / 2990\text{ K}$; $10^{10}$: $2311 / 2463\text{ K}$; $3\times 10^{10}$: $1985 / 2094\text{ K}$ |
-| Benchmark $0.3 R_{\rm out}$ midplanes ($\beta_0 = 10^4$) | Implicitly treated as dead | SS Cyg ($2800\text{ K}$): $+0.1945$ (growing, $R_m < R_{m,\rm cool}$); U Gem ($2800\text{ K}$): $+0.1272$ (growing); VW Hyi ($2600\text{ K}$): marginal ($+0.0078 / -0.0072$); WZ Sge ($2000\text{ K}$): $-0.0010$ (DEAD) |
-| Benchmark $2 R_{\rm WD}$ midplanes ($\beta_0 = 10^4$) | Not explicitly evaluated | All 4 systems **DEAD** ($s(\pi) = -0.0022, -0.0013, -0.0027, -0.0001$) |
+| Result item 1 radiative-cooling statement | Unqualified: *"steady self-similar spiral-shock accretion requires radiative cooling."* | Strictly limited: *"within the cold, negative-Bernoulli ($\mathcal{E} < 0$) case Lemma 1 proves, steady self-similar spiral-shock accretion requires radiative cooling"* + explicit citation of Spruit, Matsuda, Inoue & Sawada (1987) adiabatic accretion for $\gamma < 1.45$ on $\mathcal{E} \equiv 0$. |
+| Derivation §1 parenthetical on $\mathcal{E} \equiv 0$ | Imprecisely stated $\mathcal{E} \equiv 0$ forces *"$\mathcal{M} = O(1)$ thick disk, impossible for $\mathcal{M} \gg 1$"*. | Corrected: $x_0 = \mathcal{M}_{\rm iso}^{-2} \approx \frac{1}{2}(\gamma - 1)$ as $\gamma \to 1^+$, so thin adiabatic solutions exist only for $\gamma \to 1^+$ (Spruit 1987 Eq. 70; SMIS87 Eq. 19). |
+| Direct 4-ODE check of $w\mathcal{E}' = u\mathcal{E}$ | Not in `verify.py` | Verified to $0.00\text{--}4.44\times 10^{-16}$ across $\mathcal{E} < 0$ ($n_r=1/2, 3/2$), $\mathcal{E} > 0$, and $\mathcal{E} = 0$. |
+| Nonlinear $m=2$ adiabatic BVP ($n_r = 3/2$, SMIS87 Fig. 3) | Not computed | $\gamma = 1.10\text{--}1.40 \Rightarrow x = 0.0512\text{--}0.2221$ ($H/r = 0.226\text{--}0.471$, $\mathcal{M}_{\rm iso} = 4.42\text{--}2.12$), $\alpha_{\rm eff} = 1.57\times 10^{-3}\text{--}1.32\times 10^{-2}$; cutoff $\gamma_{\max}(m=2) = 1.41001 < \sqrt{6}-1 = 1.44949$. |
+| Nonlinear $m=2$ adiabatic BVP ($n_r = 1/2$, SMIS87 Fig. 1 / Spruit 1987 p. 179) | Not computed | Peak $M_1 = 1.3838$ at $\gamma = 1.370, \theta = 43.52^\circ$ (Spruit 1987 p. 179: $1.383$ at $\gamma=1.37, \theta=43.5^\circ$); cutoff $\gamma = 1.59487$ ($\theta=1^\circ$) to $1.59803$ ($\theta=0.2^\circ$) (SMIS87 p. 519: $1.595$; $m\to\infty$: $\sqrt{3} = 1.73205$). |
+| Thin DN disks $\mathcal{E}$ & SMIS87 Eq. (2b) $K$ | Not computed | Outburst ($\gamma=5/3$): $\mathcal{E} \in [-0.499806, -0.499067] < 0$; Quiescence ($\gamma=1.4$ / $1.1$): $\mathcal{E} \in [-0.499993, -0.499601] < 0$ ($\mathcal{E}=0$ would require $\gamma \in [1.0000065, 1.0000818]$). SS Cyg $K = 1.27\text{--}5.66\times 10^{26}\text{ g s}^{-1} = 1.09\text{--}4.86\times 10^5\,\dot{M}_E$ ($\dot{M}_q/K = 5.30\times 10^{-12}\text{--}2.37\times 10^{-11}$). |
 
 ---
 
-## Reviewer Request 2: Cite and Directly Compare with Hennebelle, Lesur & Fromang (2016, `arXiv:1602.01721`)
+## Revision Round 2 — Reviewer Point 2: Sync Issue Text & Repository README on Model-Dependent Uniform-$B_z$ Exclusion (Especially VW Hyi)
 
-**Reviewer point:** Cite and compare with Hennebelle, Lesur & Fromang (2016, `arXiv:1602.01721`), which solves the same locally isothermal $n = 1/2$ self-similar spiral-shock problem and reports $\alpha \propto T^{3/2} = \mathcal{M}^{-3}$ (Sect. 3.3.2 & Conclusions); state what is new relative to it; note that their $\alpha$ is defined from Reynolds stress ($\approx 1.5\times$ ours); and explain that their scaling applies to thick discs ($\mathcal{M} \approx 2.4\text{--}9$, where our equations also give a steep slope) while $\mathcal{M}^{-1}$ is approached only at much higher $\mathcal{M}$.
+**Reviewer request:**
+> Our earlier point on the uniform field is fixed in SOLUTION.md but not in the issue text, where "Which open part" still announces model-independent bounds ruling out uniform vertical fields; please update it to say the exclusion is model-dependent and that for VW Hyi it rests only on the Scepi et al. scaling.
+
+### Audit of Stale / Truncated Text Found on Issue #11481 & `PC-000081/README.md`
+Inspecting `https://api.github.com/repos/OpenRSI-Foundation/physics-commons/issues/11481` and `TianyuCodings/physics-commons-solutions/PC-000081/README.md` revealed five stale/truncated items left over from v0 / Revision 1:
+1. **Issue Title:** Still read *"adiabatic no-go result"* without the cold, negative-Bernoulli qualification.
+2. **Issue `### Which open part does this address?`:** Still carried v0 text announcing *"Model-independent conservation-law and resistive-dissipation viability bounds ... ruling out uniform vertical fields"* and truncated mid-word at 1500 characters (`dipolar magnetic-moment win`).
+3. **Issue `### Earlier submissions this builds on`:** Still carried v0 text (`None.`) plus a truncated v0 comparison table (`keep inner disk`).
+4. **Issue `### Result`:** Still contained the unqualified radiative-cooling statement in item 1 and truncated mid-number at 3500 characters (`C_\alpha(\mathrm{HLF}) = 8.90`), cutting off items 2–4 entirely.
+5. **Repository top-level `PC-000081/README.md`:** Still contained the unrevised v0 `SOLUTION.md` (59,361 bytes) with all v0 errors intact.
 
 ### What Changed
-- **Downloaded and analyzed Hennebelle, Lesur & Fromang (2016, A&A 590, A22, `arXiv:1602.01721`)** (LaTeX source and Figs. 1–4) and cited it prominently in `## Result`, `## Which open part`, `## Derivation` (§1), `## Verification`, `## Sources`, and `## Comparison with known results`.
-- **Derived the exact conversion between $\alpha_{\rm HLF}$ and $\alpha_{\rm eff}$** from HLF16 Eqs. 20 & 23:
-  $$\alpha_{\rm HLF} \equiv \frac{\langle \Sigma u_r(u_\phi - \langle u_\phi\rangle_\Sigma)\rangle}{\langle\Sigma c_s^2\rangle} = \frac{3}{2}\langle v\rangle_\Sigma\,\alpha_{\rm eff},$$
-  showing $\alpha_{\rm HLF}/\alpha_{\rm eff} = 1.2374$ ($T_0 = 0.18$) $\to 1.4863$ ($T_0 = 0.012$) $\to 1.5000$ ($\mathcal{M}\to\infty$), verified to $<10^{-6}$ in `verify.py`.
-- **Extended the BVP sweep down into HLF16's thick-disc regime** $T_0 \in [0.012, 0.18]$ ($\mathcal{M} \in [2.36, 9.13]$) up to $\mathcal{M} = 10^6$, reproducing HLF16 Fig. 4 ($T_0 = 0.17 \Rightarrow B = 0.99958, \theta = 44.99^\circ$, vs HLF16's $B = 1.0, \theta \approx 45^\circ$), HLF16 Fig. 3 ($\log_{10}(1.5\alpha_{\rm eff}) = -0.880$ at $T_0 = 0.18$), and their steep thick-disc slope ($\alpha_{\rm HLF} \propto T_0^{1.29\text{--}1.33} = \mathcal{M}^{-2.58\text{ to }-2.66}$ over $T_0 \in [0.012, 0.15]$ for $m = 2, 3, 4$, with local peak slope $T_0^{1.456} = \mathcal{M}^{-2.913} \approx T_0^{3/2} = \mathcal{M}^{-3}$ at $T_0 = 0.10, \mathcal{M} = 3.16$).
-- **Mapped the continuous transition** of $-d\ln\alpha_{\rm HLF}/d\ln\mathcal{M}$ from $2.913$ ($\mathcal{M} = 3.16$) through $1.881$ ($\mathcal{M}=10$), $1.445$ ($\mathcal{M}=50$), $1.235$ ($\mathcal{M}=100$), $1.049$ ($\mathcal{M}=10^3$), to $1.001$ ($\mathcal{M}=10^6$), showing that $\mathcal{M}^{-1}$ is approached only at much higher $\mathcal{M}$.
-- **Explicitly stated what is new relative to HLF16:** (1) exact high-$\mathcal{M}$ Homoclinic–Melnikov asymptotics ($B/\mathcal{M} \to b_\infty(m) < 1$ refining HLF16's $B \simeq T_0^{-1/2}$, $M_1 - 1 \sim C_1\mathcal{M}^{-1/3}$, $f_{\rm sub} \sim C_f\mathcal{M}^{-1/3}$, $\alpha_{\rm HLF} \sim \frac{3}{2} C_\alpha\mathcal{M}^{-1}$); (2) exact shock free-energy dissipation identity bypassing the low-$T_0$ mass-flux cancellation noted in HLF16 Sect. 3.3.2; (3) Adiabatic Constant-$\dot{M}$ No-Go Lemma; (4) thin-disc DN evaluation showing HLF16's $\mathcal{M}^{-3}$ law underestimates quiescent $\alpha_{\rm HLF}$ by $198\text{--}695\times$, yet exact $\alpha_{\rm HLF}$ still falls $200\text{--}4000\times$ below observational requirements.
-
-### Before vs After Numbers (Part 1, Spiral Shocks)
-| Quantity | Previous Submission | Revised Submission |
-| :--- | :--- | :--- |
-| Citation & comparison with HLF16 (`1602.01721`) | Absent | Full quantitative comparison over $T_0 \in [0.012, 0.18]$ ($\mathcal{M} = 2.36\text{--}9.13$) to $\mathcal{M} = 10^6$ |
-| Stress-based $\alpha_{\rm HLF}$ vs $\alpha_{\rm eff}$ | Only $\alpha_{\rm eff}$ reported | Both $\alpha_{\rm eff}$ and $\alpha_{\rm HLF} = \frac{3}{2}\langle v\rangle_\Sigma \alpha_{\rm eff}$ reported ($C_\alpha(\mathrm{HLF}, m=2) = 5.83881\times 10^{-3}$) |
-| HLF16 Fig. 4 benchmark ($T_0 = 0.17$) | Not computed | $B = 0.99958$ ($\theta = 44.99^\circ$), matching HLF16's $B = 1.0, \theta \approx 45^\circ$ |
-| Thick-disc slope ($T_0 \in [0.012, 0.15]$) | Only $\mathcal{M} \ge 5$ tested | $T_0^{1.29} = \mathcal{M}^{-2.58}$ ($m=2$), peak local slope $T_0^{1.456} = \mathcal{M}^{-2.913}$ at $T_0 = 0.10$ |
-| Quiescent DN $\alpha_{\rm HLF}$ ($m = 2$, $r_{\rm mid}\text{--}R_{\rm out}$) | $\alpha_{\rm eff} = 7.99\times 10^{-6}\text{--}3.31\times 10^{-5}$ | $\alpha_{\rm eff} = 7.99\times 10^{-6}\text{--}3.31\times 10^{-5}$; $\alpha_{\rm HLF} = 1.20\times 10^{-5}\text{--}4.96\times 10^{-5}$ ($198\text{--}695\times$ above $\mathcal{M}^{-3}$ extrap) |
-| Outburst DN $\alpha_{\rm HLF}$ ($m = 2$, $r_{\rm mid}\text{--}R_{\rm out}$) | $\alpha_{\rm eff} = 7.57\times 10^{-5}\text{--}2.24\times 10^{-4}$ | $\alpha_{\rm eff} = 7.57\times 10^{-5}\text{--}2.24\times 10^{-4}$; $\alpha_{\rm HLF} = 1.13\times 10^{-4}\text{--}3.36\times 10^{-4}$ |
+- Shortened `## Which open part` in `SOLUTION.md` to **1172 characters** (`< 1200` chars) and `## Result` in `SOLUTION.md` to **3284 characters** (`< 3300` chars) so neither section can truncate on GitHub, and stated explicitly in both that uniform-$B_z$ exclusion is **model-dependent** and for **VW Hyi** rests **only on the Scepi et al. (2018b, 2019) / Lesur (2021) wind-torque scaling** ($\gamma_{B,\rm crit} = 1.966 > 1$, $B_{z,\max}(1) = 23.1\text{ G} > B_{z,\min}^{\rm press} = 16.5\text{ G}$, vs Scepi/Lesur $B_{z,\max} = 14.51\text{--}3.38\text{ G}$).
+- Created a clean, up-to-date `submission/README.md` matching Revision Round 2 `SOLUTION.md` with zero stale claims.
+- Provided exact, truncation-safe drop-in replacement blocks for every stale GitHub issue section below.
 
 ---
 
-## Reviewer Request 3(a): Photoionization & C IV Resonance-Line Opacity Calculation for the Quiescent Wind
-
-**Reviewer point:** The previous submission called the quiescent wind optically thin and invisible from $N_H = 3.7\times 10^{19}\text{ cm}^{-2}$ alone, whereas resonance lines such as C IV can have $\tau \sim O(1)$ at that column unless the ion fraction is small; an explicit ionization and line-opacity estimate is needed.
-
-### What Changed
-- **Withdrew the claim that $N_H$ alone implies UV line invisibility.** Explicitly verified the reviewer's point in `verify.py` and `SOLUTION.md`: at $\lambda = 5$ ($N_H = 3.68\times 10^{19}\text{ cm}^{-2}$ in quiescent SS Cyg), if $f_{\rm C\,IV} = 1$ then C IV $\lambda 1548.204\text{ \AA}$ ($f = 0.190$, NIST ASD v5.12 Grade A) already has $\tau_{\rm col}(1548) = 0.794$ and $\tau_{\rm Sob,\max}(1548) = 0.630$ ($1.89$ for the doublet with $|dv_w/dr| = \frac{1}{2}v_w/r$)—order unity!
-- **Implemented a 7-stage Carbon photoionization equilibrium solver (C I–C VII) + C IV $\lambda\lambda 1548, 1551\text{ \AA}$ Sobolev optical depth calculator** in `verify.py` using published atomic data tables opened directly: Verner et al. (1996, `astro-ph/9601009`) outer-shell + 1s K-shell photoionization cross sections, Badnell (2006, `astro-ph/0604144`) radiative recombination (cross-checked against Verner & Ferland 1996, `astro-ph/9509083`, within $0\text{--}6.1\%$), and Mazzotta et al. (1998, `astro-ph/9806391`) dielectronic recombination, plus a self-consistent H I / He II continuum opacity verification ($\tau(13.6\text{ eV}) = 4.64\times 10^{-3}$, $\tau(64.5\text{ eV}) = 1.41\times 10^{-3}$, $\tau_T = 2.86\times 10^{-5} \ll 1$).
-- **Qualified quiescent wind UV invisibility as conditional** on smoothness ($f_{\rm cl} \sim 1$), fast lever arm ($\lambda \ge 5$), and X-ray irradiation, while quantifying the exact boundaries where C IV becomes detectable (strong clumping $f_{\rm cl} = 0.01$ or $100\times$ X-ray shielding, slow launching base $v_w = 0.2 v_K$, or low lever arm $\lambda = 2$) and demonstrating the outburst clumping/low-$\lambda$ transition.
-
-### Before vs After Numbers (Part 4, SS Cyg & All Benchmarks at $\lambda = 5$)
-| Quantity | Previous Submission | Revised Submission |
-| :--- | :--- | :--- |
-| Basis for UV invisibility | Raw $N_H = 3.68\times 10^{19}\text{ cm}^{-2}$ only | Full 7-stage Carbon photoionization + C IV Sobolev opacity + continuum check |
-| If $f_{\rm C\,IV} = 1$ at $N_H = 3.68\times 10^{19}\text{ cm}^{-2}$ | Not computed | $\tau_{\rm col}(1548) = 0.794$, $\tau_{\rm Sob,\max}(1548) = 0.630$ ($1.89$ doublet w/ $2r/v_w$) — **$O(1)$** |
-| Smooth quiescent SS Cyg ($L_X = 3\times 10^{31}$, $T_e = 3\times 10^4\text{ K}$, $f_{\rm cl}=1$) | Not computed | $\xi_{\rm ion} = 1.9\times 10^3\text{--}1.8\times 10^2$, $\langle f_{\rm C\,IV}\rangle = 3.51\times 10^{-6}$, $\tau_{\rm Sob,\max}(1548) = 2.62\times 10^{-5}$ ($7.87\times 10^{-5}$ doublet) |
-| Sensitivity: $T_e = 10^4\text{--}10^5\text{ K}$ / no K-shell / $L_{\rm BL} = 1.7\times 10^{32}$ | Not computed | $\tau_{\rm Sob,\max}(1548) = 2.05\times 10^{-4}\text{--}2.28\times 10^{-6}$ / $3.90\times 10^{-5}$ / $1.67\times 10^{-7}$ |
-| Caveat regimes: $f_{\rm cl} = 0.01$ or $100\times$ shielded / $v_w = 0.2 v_K$ / $\lambda = 2$ | Not computed | $\tau_{\rm Sob,\max}(1548) = 0.077\text{--}0.116$ ($0.23\text{--}0.35$ dbl) / $2.49$ ($7.47$ dbl) / $8.03$ |
-| Outburst SS Cyg ($\lambda = 5$, $f_{\rm cl} = 0.01$ vs $\lambda = 2, f_{\rm cl} = 1$) | Only $N_H$ reported | $\tau_{\rm Sob,\max}(1548) = 0.748$ ($2.25$ dbl) at $\lambda=5, f_{\rm cl}=0.01$; $37.5$ at $\lambda=2, f_{\rm cl}=1$ |
-| All 4 benchmarks in quiescence ($\lambda = 5, f_{\rm cl}=1$) | Only SS Cyg evaluated | $\tau_{\rm Sob,\max}(1548) = 2.58\times 10^{-5}$ (SS Cyg), $1.13\times 10^{-6}$ (U Gem), $1.83\times 10^{-5}$ (VW Hyi), $6.35\times 10^{-10}$ (WZ Sge) |
+## Summary of Preserved Revision 1 Fixes (Unchanged & Re-Verified)
+All Revision 1 mathematical and numerical fixes remain intact and re-verified in `verify.py` (all assertions passed with zero warnings under `python3 -I -W error`; also corrected primary-source citation typos HLF16 Eqs. 39 & 40 and Scepi et al. 2018b Fig. 7):
+- **Rev 1 Point 1:** Exact linear pure-Ohmic MRI quenching boundary ($\Lambda_{O,\rm crit} = 0.02566 / 0.05137$ at $\beta_0 = 10^4$ for $k_z H \ge \pi / 2\pi$) vs resistive slowing ($\Lambda_{O,\rm crit} < \Lambda_O < 1$; SS Cyg $3000\text{ K}$: $s/\Omega = +0.0395$ at $3\times 10^9\text{ cm}$, $+0.2427$ at $10^{10}\text{ cm}$), exact $T_{\rm quench}(r, \beta_0)$, and dead-midplane audit across all 4 benchmarks.
+- **Rev 1 Point 2:** Direct comparison with Hennebelle, Lesur & Fromang (2016, `arXiv:1602.01721`), exact conversion $\alpha_{\rm HLF} = \frac{3}{2}\langle v\rangle_\Sigma \alpha_{\rm eff}$, reproduction of HLF16 Fig. 4 ($T_0 = 0.17 \Rightarrow B = 0.99958, \theta = 44.99^\circ$) and steep thick-disc slope ($T_0^{1.29\text{--}1.46}$), and high-$\mathcal{M}$ convergence to $\mathcal{M}^{-1}$ ($+0.057\%$ at $\mathcal{M} = 10^6$).
+- **Rev 1 Point 3:** 7-stage Carbon photoionization equilibrium + C IV $\lambda\lambda 1548, 1551\text{ \AA}$ Sobolev opacity (showing $f_{\rm C\,IV} = 1$ gives $\tau_{\rm Sob} = 0.630$, while X-ray overionization gives $\tau_{\rm Sob} = 6.35\times 10^{-10}\text{--}2.58\times 10^{-5}$ for smooth fast winds, with explicit clumping/shielding/slow-base/outburst boundaries) and model-dependent uniform-$B_z$ exclusion.
 
 ---
 
-## Reviewer Request 3(b): State $|B_{\phi,s}/B_z| = 1$ as a Model Assumption and Uniform-$B_z$ Exclusion as Model-Dependent (Especially for VW Hyi)
+## Required GitHub Issue & Repository Sync
 
-**Reviewer point:** $|B_{\phi,s}/B_z| = 1$ is an assumption rather than a model-independent lower limit, so the uniform-$B_z$ exclusion should be stated as model-dependent, noting explicitly that for VW Hyi it rests only on the Scepi et al. scaling.
+When publishing Revision Round 2 to GitHub issue #11481 and `TianyuCodings/physics-commons-solutions`, apply **all five** updates below:
 
-### What Changed
-- **Removed all claims that $|B_{\phi,s}/B_z| = 1$ is a "model-independent lower limit" or "minimal Blandford–Payne bend"** (clarifying that Blandford & Payne 1982 constrains poloidal tilt $|B_{r,s}/B_z| > 1/\sqrt{3}$, not the toroidal pitch $\gamma_B \equiv |B_{\phi,s}/B_z|$).
-- **Parameterized the uniform-$B_z$ exclusion explicitly as model-dependent** via the critical outer toroidal pitch $\gamma_{B,\rm crit} = [B_{z,\max}(\gamma_B=1)/B_{z,\min}^{\rm press}]^2$, and also reported sensitivity of $B_{z,\min}^{\rm press}$ to $\Sigma_{\rm in} \in [10, 50]\text{ g cm}^{-2}$ and outer $B_{z,\max}$ across Lesur's (2021, Eq. 5.3) full shearing-box uncertainty band $C_\upsilon = 40 \pm 30$ ($C_\upsilon = 10, 40, 70$) plus Scepi et al.'s (2018b) peak ($75.5$).
-- **Explicitly stated that in VW Hyi uniform $B_z$ is NOT excluded at $|B_{\phi,s}/B_z| = 1$** ($\gamma_{B,\rm crit} = 1.966 > 1$, since $B_{z,\max}(1) = 23.1\text{ G} > B_{z,\min}^{\rm press} = 16.5\text{ G}$) and that its uniform-$B_z$ exclusion rests **strictly on the Scepi et al. (2018b) / Lesur (2021) shearing-box wind-torque scaling** ($B_{z,\max} = 14.51\text{--}3.38\text{ G}$ for $C_\upsilon = 10\text{--}75.5$).
+### 1. Repository README Sync
+- **Replace the stale top-level `PC-000081/README.md` in `TianyuCodings/physics-commons-solutions` with `submission/README.md`** (the existing top-level `README.md` is still the unrevised v0 write-up).
 
-### Before vs After Numbers (Part 3, Uniform-$B_z$ & Self-Consistent Midplane $\mu_{\rm gas}$)
-| System | Previous Submission | Revised Submission (with self-consistent $\rho_0/\mu_{\rm gas}$) |
-| :--- | :--- | :--- |
-| **SS Cyg** | $B_{z,\min}^{\rm press} = 59.6\text{ G}$, $B_{z,\min}^{\rm Joule}(\text{noX}) = 52.7\text{ G}$, $B_{z,\max}(1) = 40.7\text{ G}$ ("model-independent"); $B_{z,\max}^{\rm Scepi} = 12.85\text{ G}$; $\mu_{\min} = 1.58\times 10^{29}$ | $B_{z,\min}^{\rm press} = 60.4\text{ G}$ ($[85.0, 38.4]\text{ G}$ for $\Sigma_{\rm in} = 10\text{--}50$), $B_{z,\min}^{\rm Joule}(\text{noX}) = 53.7\text{ G}$ ($\to 1.6\text{ G}$ w/X); **model-dependent** $\gamma_{B,\rm crit} = 0.454$; Lesur/Scepi ($C_\upsilon = 10/40/70/75.5$): $25.75/12.85/9.68/9.32\text{ G}$; $\mu_{\min} = 1.60\times 10^{29}$ |
-| **U Gem** | $B_{z,\min}^{\rm press} = 61.1\text{ G}$, $B_{z,\min}^{\rm Joule}(\text{noX}) = 295.8\text{ G}$, $B_{z,\max}(1) = 27.9\text{ G}$ ("model-independent"); $B_{z,\max}^{\rm Scepi} = 8.71\text{ G}$; $\mu_{\min} = 2.79\times 10^{28}$ | $B_{z,\min}^{\rm press} = 62.3\text{ G}$ ($[87.8, 39.5]\text{ G}$), $B_{z,\min}^{\rm Joule}(\text{noX}) = 304.5\text{ G}$ ($\to 5.4\text{ G}$ w/X); **model-dependent** $\gamma_{B,\rm crit} = 0.201$; Lesur/Scepi: $17.65/8.70/6.38/6.09\text{ G}$; $\mu_{\min} = 2.84\times 10^{28}$ |
-| **VW Hyi** | $B_{z,\min}^{\rm press} = 16.4\text{ G}$, $B_{z,\max}(1) = 23.1\text{ G}$, $B_{z,\max}^{\rm Scepi} = 6.34\text{ G}$ (grouped as excluded without explicitly flagging $\gamma_B = 1$ failure); $p_{\min} = 0.38$ | $B_{z,\min}^{\rm press} = 16.5\text{ G}$ ($[23.3, 10.5]\text{ G}$), $B_{z,\min}^{\rm Joule}(\text{noX}) = 17.7\text{ G}$ ($\to 0.4\text{ G}$ w/X); **$\gamma_{B,\rm crit} = 1.966 > 1$ (NOT excluded at $|B_{\phi,s}/B_z|=1$; exclusion rests strictly on Scepi/Lesur scaling: $14.51/6.34/3.69/3.38\text{ G}$)**; $p_{\min} = 0.39$; $\mu_{\min} = 6.06\times 10^{28}$ |
-| **WZ Sge** | $B_{z,\min}^{\rm press} = 0.2\text{ G}$, $B_{z,\max}(1) = 11.6\text{ G}$, $B_{z,\max}^{\rm Scepi} = 1.19\text{ G}$ | $B_{z,\min}^{\rm press} = 0.2\text{ G}$, $\gamma_{B,\rm crit} = 2281$, Lesur/Scepi: $6.03/1.20/0.59/0.54\text{ G}$ (uniform $B_z$ not excluded) |
+### 2. Drop-In Replacement for Issue #11481 Title (123 chars)
+```text
+[PC-81] Solution: Cold-disk spiral-shock asymptotics, non-ideal MRI bounds, and X-ray-coupled MHD winds in dwarf nova disks
+```
 
----
+### 3. Drop-In Replacement for `### Which open part does this address?` (1172 chars, strictly < 1200)
+```markdown
+PC-000081 asks which mechanisms—MRI turbulence, MHD winds, or spiral shocks—drive angular-momentum transport in weakly magnetized dwarf nova (DN) disks across outburst and quiescence (Lasota 2001 §5.5; King+ 2007; Scaringi+ 2025, 2026 §2).
 
-## Additional Technical & Citation Hygiene Improvements
-1. **Self-consistent midplane $\rho_0/\mu_{\rm gas}$ iteration:** Replaced the fixed-$\rho = 10^{-6}\text{ g cm}^{-3}$ evaluation of $\mu_{\rm gas}$ in `previous/verify.py` with a 3-step fixed-point iteration `self_consistent_midplane()`, refining Part 2 growth rates by $<0.003$ and Part 3 bounds by $1\text{--}3\%$ (all updated consistently in `SOLUTION.md` and `CHANGES.md`).
-2. **Citation verification (0 mismatches):**
-   - Verified all **32/32** arXiv IDs in `## Sources` via `http://export.arxiv.org/api/query` with **0 title or author mismatches** (every title aligned verbatim with the live arXiv record), and added arXiv IDs for previously DOI-only papers that were downloaded and opened (Dubus et al. 2018, Gammie & Menou 1998, Ju et al. 2016 & 2017, Wheatley et al. 2003, Miller-Jones et al. 2013, Bitner et al. 2007, Echevarría et al. 2007, Steeghs et al. 2007), plus all newly cited papers (Hennebelle, Lesur & Fromang 2016, Jin 1996, Long & Knigge 2002, Matthews et al. 2015, Verner et al. 1996, Verner & Ferland 1996, Badnell 2006, Mazzotta et al. 1998).
-   - Audited non-arXiv DOIs against Crossref and fixed **3 erroneous DOIs** present in the previous submission: Draine, Roberge & Dalgarno (1983) `10.1086/160603` $\to$ `10.1086/160617`; Morrison & McCammon (1983) `10.1086/161107` $\to$ `10.1086/161102`; Blondin (2000) `10.1016/S1384-1076(00)00008-0` $\to$ `10.1016/S1384-1076(00)00006-3`.
+We narrow four open parts:
+1. **High-$\mathcal{M}$ spiral shocks ($\mathcal{M}\sim 37\text{--}553$):** Separating cold, negative-Bernoulli ($\mathcal{E}<0$) disks from Spruit et al.'s (1987) $\gamma<1.45$ zero-Bernoulli adiabatic branch, and deriving analytic $\mathcal{M}\to\infty$ locally isothermal asymptotics reconciling Hennebelle, Lesur & Fromang (2016).
+2. **Non-ideal MHD (Ohmic+Hall+ambipolar) & X-rays:** Separating exact linear MRI quenching from resistive slowing, restoring cold wind-base coupling via X-rays, and bounding layered MRI in dead midplanes.
+3. **Hybrid wind & model-dependent flux bounds:** Thermal/Joule bounds plus model-dependent uniform-$B_z$ exclusion, explicitly noting that for **VW Hyi** it rests only on the Scepi et al. (2018b, 2019) / Lesur (2021) wind-torque scaling.
+4. **Quiescent UV wind observability:** Carbon photoionization & C IV $\lambda\lambda 1548,1551\text{ \AA}$ Sobolev opacity.
+```
+
+### 4. Drop-In Replacement for `### Earlier submissions this builds on` (787 chars)
+```markdown
+Revision Round 2 of issue #11481 (the only prior submission for PC-000081 in `OpenRSI-Foundation/physics-commons`). Builds on Revision 1 by:
+1. Limiting Lemma 1's radiative-cooling requirement strictly to the cold, negative-Bernoulli ($\mathcal{E}<0$) regime it proves, and explicitly reconciling with Spruit, Matsuda, Inoue & Sawada (1987, MNRAS 229, 517, `doi:10.1093/mnras/229.4.517`) on the zero-Bernoulli ($\mathcal{E}\equiv 0$) adiabatic accretion branch for $\gamma<1.45$ (verified via the nonlinear $m=2$ adiabatic BVP for both $n_r=3/2$ and $n_r=1/2$).
+2. Syncing the issue text (`Which open part`, `Result`, `Earlier submissions`, Title) and `README.md` so uniform-$B_z$ exclusion is stated everywhere as model-dependent and resting only on the Scepi et al. scaling for VW Hyi.
+```
+
+### 5. Drop-In Replacement for `### Result` (3284 chars, strictly < 3300)
+```markdown
+Four quantitative results for weakly magnetized dwarf nova (DN) disks (SS Cyg, U Gem, VW Hyi, WZ Sge):
+
+1. **Cold-Disk Spiral Shocks, Negative-Bernoulli Scope & Spruit+1987 / HLF16:**
+   - *Cold, Negative-Bernoulli Lemma:* In a steady adiabatic constant-$\dot{M}$ self-similar disk ($\Sigma\propto r^{-1/2}$; $n_r=1/2,3/2$), mass and Bernoulli conservation ($w\mathcal{E}'=u\mathcal{E}$, $[\mathcal{E}]_{\rm shock}=0$) force $\dot{M}\equiv 0$ whenever $\mathcal{E}\neq 0$. Thus, **within the cold, negative-Bernoulli ($\mathcal{E}<0$) case** Lemma 1 proves, steady self-similar spiral-shock accretion requires radiative cooling. On $\mathcal{E}\equiv 0$, Spruit (1987) & Spruit, Matsuda, Inoue & Sawada (1987, MNRAS 229, 517) showed adiabatic accretion without radiative losses exists for $\gamma<\gamma_{\max}$ ($\sqrt{6}-1\approx 1.45$ as $m\to\infty$, $1.410$ for $m=2$ at $n_r=3/2$; $\sqrt{3}$/$1.599$ at $n_r=1/2$; $H/r=0.226$–$0.471$ at $\gamma=1.10$–$1.40$). Thin DN disks have $\mathcal{E}\in[-0.500,-0.499]<0$ (outburst $\gamma=5/3>1.45$; quiescent $\dot{M}_q/K\sim 10^{-11}$), sitting strictly in Lemma 1's cold, negative-Bernoulli regime.
+   - *Isothermal Homoclinic–Melnikov Theorem ($n=1/2, m\ge 2$):* Reproduces Hennebelle+ (2016; HLF16) on $T_0\in[0.012,0.18]$ ($T_0=0.17\Rightarrow B=0.9996$; $\alpha_{\rm HLF}=\frac{3}{2}\langle v\rangle_\Sigma\alpha_{\rm eff}\propto T_0^{1.29\text{--}1.46}$) and proves $B/\mathcal{M}\to b_\infty(m)$, $M_1-1\sim C_1\mathcal{M}^{-1/3}$, $\alpha_{\rm eff}\sim C_\alpha\mathcal{M}^{-1}$ ($m=2$: $b_\infty=0.85215$, $C_\alpha(\mathrm{HLF})=5.839\times 10^{-3}$, $+0.057\%$ at $\mathcal{M}=10^6$). DN $m=2$ shocks give $\alpha_{\rm HLF}=1.20$–$4.96\times 10^{-5}$ (quiescence) and $1.13$–$3.36\times 10^{-4}$ (outburst), $200$–$4000\times$ too low.
+
+2. **Non-Ideal MHD & X-Rays:** Midplanes are Ohmic-dominated ($\eta_O>30|\eta_H|,10^5\eta_A$). Linear quenching requires $\Lambda_O\le 0.02566/0.05137$ ($\beta_0=10^4, k_zH\ge\pi/2\pi$); $\Lambda_O<1$ slows rather than kills MRI (SS Cyg $3000$ K: $s/\Omega=+0.0395$ at $3\times 10^9$ cm, $+0.2427$ at $10^{10}$ cm). Inner $2R_{\rm WD}$ midplanes and WZ Sge are dead; X-rays ($L_X\ge 2.52\times 10^{25}$–$1.61\times 10^{26}$ erg/s) couple WZ Sge's wind base, while layered MRI yields $\le 4.68\times 10^{-4}$–$2.50\times 10^{-2}\dot{M}_q$.
+
+3. **Hybrid Wind & Model-Dependent Flux Bounds:** Cold disks need $f_w(2R_{\rm WD})\ge 0.928$–$0.995$ ($\epsilon_J\le 0.0046$–$0.0629$); X-rays cut the Joule bound $33$–$56\times$ ($53.7\to 1.6$ G SS Cyg; $304.5\to 5.4$ G U Gem). Uniform-$B_z$ exclusion is **model-dependent** ($|B_{\phi,s}/B_z|_{\rm crit}=0.454$ SS Cyg, $0.201$ U Gem, **$1.966>1$ VW Hyi**, so VW Hyi's exclusion rests only on Scepi et al.'s scaling: $B_{z,\max}=14.51$–$3.38$ G vs $16.5$ G). Dipoles $\mu\sim 10^{29}$–$10^{31}$ G cm$^3$ fit $R_A\le R_{\rm WD}$.
+
+4. **Conditional C IV Opacity:** At $\lambda=5$ ($N_H=3.68\times 10^{19}$ cm$^{-2}$), $f_{\rm C\,IV}=1$ gives $\tau_{\rm Sob}=0.630$. Photoionization overionizes smooth, fast ($\lambda\ge 5$) quiescent winds ($\tau_{\rm Sob}=6.35\times 10^{-10}$–$2.58\times 10^{-5}$); clumping ($f_{\rm cl}=0.01\Rightarrow 0.077$–$0.116$), slow bases ($0.2v_K\Rightarrow 2.49$), or outbursts ($0.75$–$37.5$) yield detectable C IV.
+```

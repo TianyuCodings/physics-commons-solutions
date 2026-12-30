@@ -14,7 +14,7 @@ Theorem 2B (finite-S PS sky eps_true=2.0, GCE overfit delta_A=+0.50):
   Net bias (E[eps_hat]/true) = 0.6830 (< 1: downward 'too dim' bias!)
 
 ================================================================================
-SECTION 2: 2D PIXEL CHECK, IDEALIZED EXPECTED SENSITIVITY & PROFILING (REQ. 2)
+SECTION 2: 2D PIXEL CHECK, IDEALIZED EXPECTED SENSITIVITY & PROFILING
 ================================================================================
 2D 16x16 steep-cusp pixel-space check: I_exact=1.22936e+21, I_Parseval=1.20299e+21 (diff=-2.15%)
 3D gNFW (r<3 kpc) distance stats: d_eff=8.157 kpc, E[s^-4]/(E[s^-2])^2=1.0463
@@ -67,18 +67,18 @@ SECTION 3: E_min SCAN (2.0 -> 0.5 GeV) — 1-BIN DEGRADATION vs MULTI-E GAIN
   E_min=0.5 (16b): I_1b/I_1b(2)=0.930 | I_m/I_m(2)=2.378 | I_m/I_1b=2.803 | Ip(pi0)/Im2=1.1492 | Ip(pi0+IC)/Im2=0.2637 | Ret(blz)=0.150 | Ret(FB)=0.246 | BR(pi0)=0.458
 
 ================================================================================
-SECTION 4: THEOREM 3 — EXACT FINITE-S 3D-FFT COMMON-SPEC MLE UNDER FP
+SECTION 4: THEOREM 3 — QUADRATIC-ESTIMATOR BIAS & 3-BIN CPG MLE CHECK
 ================================================================================
-Exact tensor decomposition max err = 5.55e-17 | Analytical LMP eta(0) = 1.0868
-  S_eff= 0.1 ph/src: Multi-E MLE/true=1.0869 | 1-bin MLE/true=1.0010 | Ratio=1.0859
-  S_eff= 0.5 ph/src: Multi-E MLE/true=1.0975 | 1-bin MLE/true=1.0167 | Ratio=1.0795
-  S_eff= 1.0 ph/src: Multi-E MLE/true=1.1114 | 1-bin MLE/true=1.0406 | Ratio=1.0680
-  S_eff= 2.0 ph/src: Multi-E MLE/true=1.1252 | 1-bin MLE/true=1.0697 | Ratio=1.0519
-  S_eff= 4.0 ph/src: Multi-E MLE/true=1.1991 | 1-bin MLE/true=1.1368 | Ratio=1.0547
-  S_eff= 8.0 ph/src: Multi-E MLE/true=1.3917 | 1-bin MLE/true=1.3083 | Ratio=1.0638
+Exact tensor decomposition max err = 5.55e-17 | Quadratic LMP eta(0) = 1.0868
+  S_eff= 0.1 ph/src: 3-bin CPG MLE/true=1.0869 | 1-bin MLE/true=1.0010 | Ratio=1.0859
+  S_eff= 0.5 ph/src: 3-bin CPG MLE/true=1.0975 | 1-bin MLE/true=1.0167 | Ratio=1.0795
+  S_eff= 1.0 ph/src: 3-bin CPG MLE/true=1.1114 | 1-bin MLE/true=1.0406 | Ratio=1.0680
+  S_eff= 2.0 ph/src: 3-bin CPG MLE/true=1.1252 | 1-bin MLE/true=1.0697 | Ratio=1.0519
+  S_eff= 4.0 ph/src: 3-bin CPG MLE/true=1.1991 | 1-bin MLE/true=1.1368 | Ratio=1.0547
+  S_eff= 8.0 ph/src: 3-bin CPG MLE/true=1.3917 | 1-bin MLE/true=1.3083 | Ratio=1.0638
 
 ================================================================================
-SECTION 5: THEOREM 4A — RECOMPUTED FUNDAMENTAL-PLANE PINCH (< 1 PHOTON, REQ. 1)
+SECTION 5: THEOREM 4A — FUNDAMENTAL-PLANE SCAN vs E_peak,min & CHOLIS+22 FIT
 ================================================================================
 Holst-Hooper 3PC calibration: L_50 = 1.024e+35 erg/s (= 5.12 * 2e34; published kappa=5.1)
   5x dimmer disk LF -> N_3PC = 7.76 | 39% disk LF -> N_3PC = 7.80 (diff = 0.53%)
@@ -90,81 +90,84 @@ McCann (2015) stacked disk MSPs (b=1, Gamma=1.46, Ec=3.60 GeV): E_peak = 1.94 Ge
   Gamma=1.20 (Ec=2.50 GeV): L_1gamma = 1.020e+33 erg/s
   Gamma=1.00 (Ec=2.00 GeV): L_1gamma = 9.732e+32 erg/s
 
-Retracted previous benchmark (log10 L0=32.3, sigL=1.3, Ltr=1e33, Ed=2.0, G=1.45):
+Retracted Round-0 benchmark (log10 L0=32.3, sigL=1.3, Ltr=1e33, Ed=2.0, G=1.45):
   F_eff(2-20) = 2.34e-11 (2.66 F_1g), eta*F_eff = 2.43e-11
   f_flux(<1 ph) = 50.1%, SNR_256(BPL-norm) = 4.88s, SNR_256(self-cons) = 4.30s
-  => EXCLUDED under both List+ (< 1 photon) and our own nside=256 90% sensitivity!
 
-Primary 1,775-point fine-grid scan (NO Manconi requirement; optional >10 GeV count also shown):
+--- Section 5C: Cholis+ 2022 (arXiv:2112.09706, Zenodo 6423495) Spectral-Peak Diagnostics ---
+Cross-check Table VI Fixed MSP (alpha=1.57, Ec=3.78 GeV) Full 40x40: chi2 = 76.30/13 (bin-avg: 75.39/13; published: 76.6/13)
+Cross-check Table VI Free PLEC South (0.45^2*3PC): chi2 = 23.07/11 (alpha=1.33, Ec=3.36 GeV; published: 23.1/11, alpha=1.3+/-0.2, Ec=3.5+0.6-1.0)
+Cholis+22 South published (0.45^2 * 3-PC sys) (13 dof p>=0.05 threshold chi2 <= 22.36):
+  Gamma=1.45 | Single PLEC: best=2.15 GeV (chi2=23.45, p12=0.024), 95%=[1.83,2.53], p>=0.05=none
+             | Broad FP   : best=1.84 GeV (chi2=19.31, p12=0.081), 95%=[1.58,2.17], p>=0.05=[1.60,2.14]
+  Gamma=1.20 | Single PLEC: best=2.34 GeV (chi2=23.38, p12=0.025), 95%=[2.02,2.73], p>=0.05=none
+             | Broad FP   : best=2.01 GeV (chi2=16.98, p12=0.150), 95%=[1.73,2.34], p>=0.05=[1.68,2.43]
+  Gamma=1.00 | Single PLEC: best=2.44 GeV (chi2=24.70, p12=0.016), 95%=[2.12,2.82], p>=0.05=none
+             | Broad FP   : best=2.09 GeV (chi2=16.84, p12=0.156), 95%=[1.80,2.43], p>=0.05=[1.75,2.53]
+Conservative South unscaled (1.0 * 3-PC sys) (13 dof p>=0.05 threshold chi2 <= 22.36):
+  Gamma=1.45 | Single PLEC: best=1.98 GeV (chi2=17.95, p12=0.117), 95%=[1.61,2.45], p>=0.05=[1.58,2.49]
+             | Broad FP   : best=1.70 GeV (chi2=17.30, p12=0.139), 95%=[1.37,2.11], p>=0.05=[1.32,2.19]
+  Gamma=1.20 | Single PLEC: best=2.23 GeV (chi2=15.80, p12=0.200), 95%=[1.83,2.71], p>=0.05=[1.72,2.89]
+             | Broad FP   : best=1.91 GeV (chi2=14.58, p12=0.265), 95%=[1.56,2.34], p>=0.05=[1.41,2.59]
+  Gamma=1.00 | Single PLEC: best=2.36 GeV (chi2=15.05, p12=0.239), 95%=[1.95,2.85], p>=0.05=[1.80,3.07]
+             | Broad FP   : best=2.02 GeV (chi2=13.45, p12=0.337), 95%=[1.65,2.47], p>=0.05=[1.47,2.76]
 
-  [Common Spectrum (G=1.45, Ec=3.5 GeV)] Base(3PC+N+Epk)=1092/1775 | <=F90_256: 795 | SNR<=1.28s: 801 | <=1*F1g: 836 (w/ F10>=1e-12:  0) | <=2*F1g: 938
-    All base: min(eta*Feff)=8.43e-15 (0.00 F1g), min SNR_self=0.00s, eta_256=[1.0000, 1.0000]
-    Surviving <=1*F1g: logL0=[30.00,32.75], sigL=[0.10,2.20], N=[35,701,20,895,262], Epk=[1.92,1.92], SNR=[0.00,1.65]s, f(<1ph)=[65.8%,100.0%], max F10=1.61e-13, r14/2=[1.00,1.00]x
+--- Section 5D: 1,775-Point Survivor Counts (<=1*F_1gamma, N_3PC<=7.8) vs E_peak,min & Cholis+22 South ---
+Configuration                                | >=1.0 | >=1.1 | >=1.2 | >=1.3 | >=1.4 | >=1.5 | >=1.6 | maxEpk | S0.45/S1.0 | minC2_S0.45(p) | minC2_S1.0(p) | minC2_F | maxSigL(1.0/1.4/1.5)
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+Disk FP (G=1.45, Ltr=1e33, Ed=1.8)           |    61 |    41 |    26 |    11 |     0 |     0 |     0 |  1.393 |    0/10    | 28.28 (0.008)  | 19.97 (0.096) |   74.38 | 1.10/  - /  - 
+Disk FP (G=1.45, Ltr=1e33, Ed=2.0, fid)      |    87 |    65 |    47 |    29 |    17 |     4 |     0 |  1.547 |    0/31    | 22.51 (0.048)  | 17.96 (0.159) |   68.93 | 1.30/0.80/0.70
+Disk FP (G=1.45, Ltr=1e33, Ed=2.2)           |   111 |    87 |    67 |    49 |    34 |    19 |     9 |  1.701 |   14/52    | 19.80 (0.100)  | 17.34 (0.184) |   66.37 | 1.30/1.00/0.80
+Disk FP (G=1.45, Ltr=2e33, Ed=1.8)           |    28 |    12 |     1 |     0 |     0 |     0 |     0 |  1.217 |    0/0     | 38.44 (0.000)  | 24.45 (0.027) |   84.35 | 0.90/  - /  - 
+Disk FP (G=1.45, Ltr=2e33, Ed=2.0)           |    48 |    30 |    16 |     3 |     0 |     0 |     0 |  1.351 |    0/5     | 29.68 (0.005)  | 20.61 (0.081) |   75.90 | 1.00/  - /  - 
+Disk FP (G=1.45, Ltr=3e33, Ed=2.0)           |    36 |    20 |     7 |     0 |     0 |     0 |     0 |  1.277 |    0/0     | 33.89 (0.001)  | 22.43 (0.049) |   79.99 | 1.00/  - /  - 
+Disk FP PDL 7/11 (G=1.45, Ltr=1e33, Ed=2.0)  |    43 |    29 |    18 |    10 |     3 |     0 |     0 |  1.430 |    0/11    | 25.31 (0.021)  | 19.14 (0.119) |   72.23 | 1.00/0.70/  - 
+Disk FP (G=1.20, Ltr=1e33, Ed=2.0)           |    76 |    53 |    37 |    23 |     9 |     0 |     0 |  1.488 |    0/12    | 29.51 (0.006)  | 19.40 (0.111) |   71.26 | 1.20/0.70/  - 
+Disk FP (G=1.00, Ltr=1e33, Ed=2.0)           |    70 |    49 |    32 |    19 |     7 |     0 |     0 |  1.468 |    0/3     | 34.71 (0.001)  | 21.35 (0.066) |   73.86 | 1.10/0.60/  - 
+Disk FP (G=1.00, Ltr=1e33, Ed=2.2)           |    92 |    70 |    50 |    36 |    21 |    11 |     2 |  1.615 |    0/18    | 26.12 (0.016)  | 17.31 (0.186) |   65.12 | 1.20/0.80/0.70
+Escape A: Model A (G=1.45, Ltr=1e33, N>=10k) |   107 |    85 |    67 |    49 |    37 |    24 |    15 |  1.898 |   17/51    | 19.31 (0.114)  | 17.33 (0.185) |   65.70 | 1.30/0.80/0.70
+Escape A: Model A (G=1.45, Ltr=2e33, N>=10k) |    69 |    51 |    37 |    24 |    15 |     6 |     2 |  1.639 |    2/26    | 21.23 (0.068)  | 17.42 (0.181) |   67.32 | 1.00/0.60/0.40
+Escape B: Shifted FP x1.5 (G=1.45, Ltr=2e33) |   154 |   128 |   104 |    83 |    67 |    51 |    37 |  1.988 |   43/89    | 19.25 (0.116)  | 17.32 (0.185) |   65.68 | 1.50/1.20/1.10
+Escape B: Shifted FP x2.0 (G=1.45, Ltr=2e33) |   251 |   219 |   192 |   168 |   145 |   125 |   108 |  2.670 |   77/133   | 19.27 (0.115)  | 17.30 (0.186) |   65.68 | 1.80/1.50/1.40
 
-  [Uncorrelated 0.35 dex scatter (G=1.45, Ec=3.5)] Base(3PC+N+Epk)=1092/1775 | <=F90_256: 795 | SNR<=1.28s: 812 | <=1*F1g: 837 (w/ F10>=1e-12:  0) | <=2*F1g: 939
-    All base: min(eta*Feff)=8.37e-15 (0.00 F1g), min SNR_self=0.00s, eta_256=[1.0129, 1.0129]
-    Surviving <=1*F1g: logL0=[30.00,32.75], sigL=[0.10,2.20], N=[35,701,20,895,262], Epk=[1.59,1.59], SNR=[0.00,1.53]s, f(<1ph)=[71.3%,100.0%], max F10=6.82e-13, r14/2=[2.29,2.29]x
+Detailed diagnostics for disk-anchored FP models (raw <=F_1g, F_eff(>10)>=1e-12, Cholis+22 South sigL):
+  Disk FP (G=1.45, Ltr=1e33, Ed=1.8)           | Epk(5x)=1.33 | raw<=1g(1.5/1.4/1.0)= 0/ 0/ 63 | F10>=1e-12(1.5/1.4/1.0)=0/0/1 | S0.45: none | S1.0: sigL<=0.80, Epk=[1.31,1.39]
+  Disk FP (G=1.45, Ltr=1e33, Ed=2.0, fid)      | Epk(5x)=1.48 | raw<=1g(1.5/1.4/1.0)= 4/18/ 89 | F10>=1e-12(1.5/1.4/1.0)=0/0/5 | S0.45: none | S1.0: sigL<=1.00, Epk=[1.28,1.55]
+  Disk FP (G=1.45, Ltr=1e33, Ed=2.2)           | Epk(5x)=1.64 | raw<=1g(1.5/1.4/1.0)=20/35/113 | F10>=1e-12(1.5/1.4/1.0)=0/1/8 | S0.45: sigL<=0.80, Epk=[1.55,1.70] | S1.0: sigL<=1.10, Epk=[1.27,1.70]
+  Disk FP (G=1.45, Ltr=2e33, Ed=1.8)           | Epk(5x)=1.22 | raw<=1g(1.5/1.4/1.0)= 0/ 0/ 29 | F10>=1e-12(1.5/1.4/1.0)=0/0/0 | S0.45: none | S1.0: none
+  Disk FP (G=1.45, Ltr=2e33, Ed=2.0)           | Epk(5x)=1.36 | raw<=1g(1.5/1.4/1.0)= 0/ 0/ 50 | F10>=1e-12(1.5/1.4/1.0)=0/0/3 | S0.45: none | S1.0: sigL<=0.80, Epk=[1.28,1.35]
+  Disk FP (G=1.45, Ltr=3e33, Ed=2.0)           | Epk(5x)=1.31 | raw<=1g(1.5/1.4/1.0)= 0/ 0/ 36 | F10>=1e-12(1.5/1.4/1.0)=0/0/3 | S0.45: none | S1.0: none
+  Disk FP PDL 7/11 (G=1.45, Ltr=1e33, Ed=2.0)  | Epk(5x)=1.35 | raw<=1g(1.5/1.4/1.0)= 0/ 3/ 44 | F10>=1e-12(1.5/1.4/1.0)=0/0/2 | S0.45: none | S1.0: sigL<=0.70, Epk=[1.27,1.43]
+  Disk FP (G=1.20, Ltr=1e33, Ed=2.0)           | Epk(5x)=1.53 | raw<=1g(1.5/1.4/1.0)= 0/ 9/ 77 | F10>=1e-12(1.5/1.4/1.0)=0/0/3 | S0.45: none | S1.0: sigL<=0.80, Epk=[1.38,1.49]
+  Disk FP (G=1.00, Ltr=1e33, Ed=2.0)           | Epk(5x)=1.57 | raw<=1g(1.5/1.4/1.0)= 0/ 8/ 71 | F10>=1e-12(1.5/1.4/1.0)=0/0/3 | S0.45: none | S1.0: sigL<=0.60, Epk=[1.45,1.47]
+  Disk FP (G=1.00, Ltr=1e33, Ed=2.2)           | Epk(5x)=1.73 | raw<=1g(1.5/1.4/1.0)=11/21/ 92 | F10>=1e-12(1.5/1.4/1.0)=0/0/6 | S0.45: none | S1.0: sigL<=0.80, Epk=[1.44,1.61]
+  Escape A: Model A (G=1.45, Ltr=1e33, N>=10k) | <=2*F1g (Epk>=1.5):  79, sigL<=1.10, N=[11,575,45,653]
+  Escape A: Model A (G=1.45, Ltr=2e33, N>=10k) | <=2*F1g (Epk>=1.5):  49, sigL<=1.00, N=[11,575,31,994]
+  Escape B: Shifted FP x1.5 (G=1.45, Ltr=2e33) | <=1*F1g (Epk>=1.5):  51 (SNR<=1.28s: 42, F10>=1e-12: 6), max N=91,090, max Epk=1.99
+  Escape B: Shifted FP x2.0 (G=1.45, Ltr=2e33) | <=1*F1g (Epk>=1.5): 125 (SNR<=1.28s:104, F10>=1e-12:25), max N=222,132, max Epk=2.67
 
-  [Disk FP (G=1.45, Ltr=1e33, Ed=1.8, Model O) | Ec_t=3.81, Epk(5x)=1.33] Base(3PC+N+Epk)=  19/1775 | <=F90_256:   0 | SNR<=1.28s:   0 | <=1*F1g:   0 (w/ F10>=1e-12:  0) | <=2*F1g:   0
-    All base: min(eta*Feff)=3.01e-11 (3.42 F1g), min SNR_self=5.25s, eta_256=[1.0343, 1.0437]
+Fiducial Disk FP (G=1.45, Ltr=1e33, Ed=2.0) exact parameter ranges (<=1*F_1gamma):
+  E_peak >= 1.5 GeV        : n= 4 | logL0=[32.65,32.75] | sigL=[0.20,0.70] | N=[35,701,36,977] | Epk=[1.50,1.55] | SNR256=[0.84,1.47]s | f(<1ph)=[66.5%,99.6%] | maxF10=8.50e-13
+  E_peak >= 1.4 GeV        : n=17 | logL0=[32.50,32.75] | sigL=[0.10,0.80] | N=[35,701,48,222] | Epk=[1.41,1.55] | SNR256=[0.68,1.47]s | f(<1ph)=[66.5%,100.0%] | maxF10=9.07e-13
+  E_peak >= 1.0 GeV        : n=87 | logL0=[31.80,32.75] | sigL=[0.10,1.30] | N=[35,701,142,969] | Epk=[1.00,1.55] | SNR256=[0.26,1.47]s | f(<1ph)=[66.5%,100.0%] | maxF10=1.23e-12
+  Cholis+22 South (1.0*sys): n=31 | logL0=[32.30,32.75] | sigL=[0.10,1.00] | N=[35,701,63,837] | Epk=[1.28,1.55] | SNR256=[0.58,1.47]s | f(<1ph)=[66.5%,100.0%] | maxF10=1.03e-12
+  Cholis+22 South (0.45^2) : n= 0 (fiducial min chi2 = 22.51/13, p=0.048; Ed=2.2 admits n=14, min chi2=19.80, p=0.100)
+  Fiducial E_peak>=1.5 sub-counts: <=F90(256)=3, SNR<=1.28s=3
+  Across all 10 disk-anchored FP configs (<=1*F_1gamma): max F_eff(>10) = 9.53e-13 (Epk>=1.5) | 1.27e-12 (Epk>=1.0)
 
-  [Disk FP (G=1.45, Ltr=1e33, Ed=2.0, Model O) | Ec_t=4.21, Epk(5x)=1.48] Base(3PC+N+Epk)=  62/1775 | <=F90_256:   3 | SNR<=1.28s:   3 | <=1*F1g:   4 (w/ F10>=1e-12:  0) | <=2*F1g:  11
-    All base: min(eta*Feff)=4.92e-12 (0.56 F1g), min SNR_self=0.84s, eta_256=[1.0134, 1.0498]
-    Surviving <=1*F1g: logL0=[32.65,32.75], sigL=[0.20,0.70], N=[35,701,36,977], Epk=[1.50,1.55], SNR=[0.84,1.47]s, f(<1ph)=[66.5%,99.6%], max F10=8.50e-13, r14/2=[2.51,2.96]x
+Theorem 3 quadratic-estimator eta_256 across all FP scans:
+  E_peak in [1.5, 2.8] GeV: eta_256 in [1.0088, 1.1255] (strictly > 1)
+  E_peak in [1.4, 2.8] GeV: eta_256 in [1.0059, 1.1255] (strictly > 1)
+  E_peak in [1.0, 2.8] GeV: eta_256 in [0.9863, 1.1255] (dips to 0.9863 for G=1.0-1.2, Epk<1.4)
+Theorem 3 quadratic-estimator sign-flip check (dim soft pure FP, logL0=31.0, sigL=1.5): eta_256 = 0.8285 (< 1)
 
-  [Disk FP (G=1.45, Ltr=1e33, Ed=2.2, Model O) | Ec_t=4.62, Epk(5x)=1.64] Base(3PC+N+Epk)= 113/1775 | <=F90_256:  13 | SNR<=1.28s:  15 | <=1*F1g:  19 (w/ F10>=1e-12:  0) | <=2*F1g:  35
-    All base: min(eta*Feff)=4.18e-12 (0.48 F1g), min SNR_self=0.72s, eta_256=[1.0129, 1.0555]
-    Surviving <=1*F1g: logL0=[32.50,32.75], sigL=[0.10,0.80], N=[35,701,48,222], Epk=[1.51,1.70], SNR=[0.72,1.54]s, f(<1ph)=[67.1%,100.0%], max F10=9.53e-13, r14/2=[2.24,3.20]x
-
-  [Disk FP (G=1.45, Ltr=2e33, Ed=1.8, Model O) | Ec_t=4.41, Epk(5x)=1.22] Base(3PC+N+Epk)=   7/1775 | <=F90_256:   0 | SNR<=1.28s:   0 | <=1*F1g:   0 (w/ F10>=1e-12:  0) | <=2*F1g:   0
-    All base: min(eta*Feff)=5.10e-11 (5.79 F1g), min SNR_self=7.99s, eta_256=[1.0415, 1.0491]
-
-  [Disk FP (G=1.45, Ltr=2e33, Ed=2.0, Model O) | Ec_t=4.88, Epk(5x)=1.36] Base(3PC+N+Epk)=  26/1775 | <=F90_256:   0 | SNR<=1.28s:   0 | <=1*F1g:   0 (w/ F10>=1e-12:  0) | <=2*F1g:   0
-    All base: min(eta*Feff)=2.43e-11 (2.76 F1g), min SNR_self=4.26s, eta_256=[1.0415, 1.0566]
-
-  [Disk FP (G=1.45, Ltr=3e33, Ed=2.0, Model O) | Ec_t=5.50, Epk(5x)=1.31] Base(3PC+N+Epk)=  21/1775 | <=F90_256:   0 | SNR<=1.28s:   0 | <=1*F1g:   0 (w/ F10>=1e-12:  0) | <=2*F1g:   0
-    All base: min(eta*Feff)=3.21e-11 (3.65 F1g), min SNR_self=5.65s, eta_256=[1.0496, 1.0633]
-
-  [Disk FP PDL 7/11 (G=1.45, Ltr=1e33, Ed=2.0) | Ec_t=4.38, Epk(5x)=1.35] Base(3PC+N+Epk)=  31/1775 | <=F90_256:   0 | SNR<=1.28s:   0 | <=1*F1g:   0 (w/ F10>=1e-12:  0) | <=2*F1g:   0
-    All base: min(eta*Feff)=1.92e-11 (2.18 F1g), min SNR_self=3.35s, eta_256=[1.0375, 1.0532]
-
-  [Disk FP (G=1.20, Ltr=1e33, Ed=2.0, Model O) | Ec_t=2.76, Epk(5x)=1.53] Base(3PC+N+Epk)=  62/1775 | <=F90_256:   0 | SNR<=1.28s:   0 | <=1*F1g:   0 (w/ F10>=1e-12:  0) | <=2*F1g:   6
-    All base: min(eta*Feff)=9.32e-12 (1.06 F1g), min SNR_self=1.66s, eta_256=[1.0179, 1.0430]
-
-  [Disk FP (G=1.00, Ltr=1e33, Ed=2.0, Model O) | Ec_t=2.15, Epk(5x)=1.57] Base(3PC+N+Epk)=  61/1775 | <=F90_256:   0 | SNR<=1.28s:   0 | <=1*F1g:   0 (w/ F10>=1e-12:  0) | <=2*F1g:   3
-    All base: min(eta*Feff)=1.35e-11 (1.53 F1g), min SNR_self=2.44s, eta_256=[1.0162, 1.0383]
-
-  [Disk FP (G=1.00, Ltr=1e33, Ed=2.2, Model O) | Ec_t=2.35, Epk(5x)=1.73] Base(3PC+N+Epk)= 120/1775 | <=F90_256:   6 | SNR<=1.28s:   7 | <=1*F1g:  11 (w/ F10>=1e-12:  0) | <=2*F1g:  25
-    All base: min(eta*Feff)=5.05e-12 (0.57 F1g), min SNR_self=0.91s, eta_256=[1.0088, 1.0462]
-    Surviving <=1*F1g: logL0=[32.55,32.75], sigL=[0.10,0.70], N=[35,701,46,325], Epk=[1.51,1.61], SNR=[0.91,1.51]s, f(<1ph)=[67.7%,100.0%], max F10=8.38e-13, r14/2=[4.35,5.91]x
-
-  [Escape A: Model A (G=1.45, Ltr=1e33, N>=10k) | Ec_t=4.21, Epk(5x)=1.48] Base(3PC+N+Epk)= 233/1775 | <=F90_256:   9 | SNR<=1.28s:  13 | <=1*F1g:  24 (w/ F10>=1e-12:  0) | <=2*F1g:  79
-    All base: min(eta*Feff)=4.92e-12 (0.56 F1g), min SNR_self=0.84s, eta_256=[1.0131, 1.0498]
-    Surviving <=1*F1g: logL0=[32.65,33.00], sigL=[0.10,0.70], N=[20,895,36,977], Epk=[1.50,1.90], SNR=[0.84,1.63]s, f(<1ph)=[60.6%,100.0%], max F10=8.50e-13, r14/2=[1.95,2.96]x
-    Model A <=2*F1g:   logL0=[32.40,33.25], sigL=[0.10,1.10], N=[11,575,45,653], Epk=[1.50,2.07], SNR=[0.84,3.27]s, max F10=2.02e-12
-
-  [Escape A: Model A (G=1.45, Ltr=2e33, N>=10k) | Ec_t=4.88, Epk(5x)=1.36] Base(3PC+N+Epk)= 178/1775 | <=F90_256:   0 | SNR<=1.28s:   0 | <=1*F1g:   6 (w/ F10>=1e-12:  0) | <=2*F1g:  49
-    All base: min(eta*Feff)=7.45e-12 (0.85 F1g), min SNR_self=1.29s, eta_256=[1.0130, 1.0566]
-    Surviving <=1*F1g: logL0=[32.90,33.00], sigL=[0.10,0.40], N=[20,895,25,274], Epk=[1.52,1.64], SNR=[1.29,1.52]s, f(<1ph)=[61.6%,91.9%], max F10=7.87e-13, r14/2=[2.24,2.67]x
-    Model A <=2*F1g:   logL0=[32.60,33.25], sigL=[0.10,1.00], N=[11,575,31,994], Epk=[1.50,2.12], SNR=[1.29,3.29]s, max F10=2.20e-12
-
-  [Escape B: Shifted FP x1.5 (G=1.45, Ltr=2e33) | Ec_t=4.88, Epk(5x)=1.36] Base(3PC+N+Epk)= 218/1775 | <=F90_256:  39 | SNR<=1.28s:  42 | <=1*F1g:  51 (w/ F10>=1e-12:  6) | <=2*F1g:  85
-    All base: min(eta*Feff)=2.97e-12 (0.34 F1g), min SNR_self=0.51s, eta_256=[1.0130, 1.1006]
-    Surviving <=1*F1g: logL0=[32.10,32.75], sigL=[0.10,1.10], N=[35,701,91,090], Epk=[1.51,1.99], SNR=[0.51,1.55]s, f(<1ph)=[69.2%,100.0%], max F10=1.31e-12, r14/2=[1.94,4.47]x
-
-  [Escape B: Shifted FP x2.0 (G=1.45, Ltr=2e33) | Ec_t=4.88, Epk(5x)=1.36] Base(3PC+N+Epk)= 304/1775 | <=F90_256: 104 | SNR<=1.28s: 104 | <=1*F1g: 125 (w/ F10>=1e-12: 25) | <=2*F1g: 184
-    All base: min(eta*Feff)=1.48e-12 (0.17 F1g), min SNR_self=0.26s, eta_256=[1.0128, 1.1255]
-    Surviving <=1*F1g: logL0=[31.55,32.75], sigL=[0.10,1.40], N=[35,701,222,132], Epk=[1.50,2.67], SNR=[0.26,1.74]s, f(<1ph)=[70.0%,100.0%], max F10=1.75e-12, r14/2=[1.54,5.53]x
-
-Theorem 3 negative-bias sign-flip check (dim soft pure FP, logL0=31.0, sigL=1.5): eta_256 = 0.8285 (< 1)
-
-Surviving sub-1-photon edge-case benchmark (log10 L0=32.70, sigL=0.50, Ltr=1e33, Ed=2.0, G=1.45):
-  N_msp=36,977, N_3PC=1.07e-06, E_pk=1.52 GeV, F_eff(2-20)=6.23e-12 (0.71 F_1g), f(<1 ph)=84.4%, F_eff(>10)=5.83e-13
+Surviving sub-1-photon benchmark (log10 L0=32.70, sigL=0.50, Ltr=1e33, Ed=2.0, G=1.45):
+  N_msp=36,977, N_3PC=1.07e-06, E_pk=1.52 GeV, F_eff(2-20)=6.23e-12 (0.71 F_1g), f(<1 ph)=84.4%, F_eff(>10)=5.83e-13, Cholis+22 South chi2=23.69/13 (0.45^2 sys, p=0.034) | 18.20/13 (1.0 sys, p=0.150)
   [HEALPix nside=256 (812 wk, 2-20 GeV)] SNR(FP vs DM)=1.09s | SNR(FP vs common-spec PS)=0.13s (dchi2=0.0173) | eta_ROI=1.0188
   [Continuous PSF3  (812 wk, 2-20 GeV)] SNR(FP vs DM)=1.45s | SNR(FP vs common-spec PS)=0.21s (dchi2=0.0423) | eta_ROI=1.0408
 
 ================================================================================
-SECTION 6: THEOREM 4B — FULL (Gamma, E_cut, b) >10 GeV SPECTRAL MAP (REQ. 3)
+SECTION 6: THEOREM 4B — FULL (Gamma, E_cut, b) CONDITIONAL >10 GeV MAP
 ================================================================================
 Exact check of Gamma=1.0 vs Gamma=1.45 at E_cut=3.5 GeV (b=1):
   Gamma=1.45, Ec=3.5 (E_pk=1.93 GeV): r(>10/2-20)=0.01834 | 4*F1g->6.456e-13 | 1*F1g->1.614e-13 | F90(256)->1.190e-13
@@ -178,11 +181,11 @@ Gamma \ Ec |   1.5 GeV |   2.0 GeV |   2.5 GeV |   3.0 GeV |   3.5 GeV |   4.0 G
    0.67    |    0.018* |    0.071* |    0.162  |    0.285  |    0.427  |    0.582  |    0.905  |    1.228 
    0.80    |    0.015* |    0.060* |    0.138  |    0.243  |    0.366  |    0.499  |    0.780  |    1.061 
    1.00    |    0.012* |    0.046* |    0.107* |    0.189  |    0.286  |    0.392  |    0.616  |    0.840 
-   1.20    |    0.009  |    0.035* |    0.083* |    0.147* |    0.223  |    0.306  |    0.483  |    0.660 
-   1.45    |    0.006  |    0.025  |    0.059  |    0.106* |    0.161* |    0.222* |    0.352* |    0.483 
-   1.60    |    0.005  |    0.021  |    0.049  |    0.087  |    0.132  |    0.183* |    0.290* |    0.398*
-   1.80    |    0.004  |    0.016  |    0.037  |    0.066  |    0.101  |    0.140  |    0.222  |    0.306 
-  (* marks GCE-consistent SED peak E_peak = (2 - Gamma)*E_cut in [1.5, 2.8] GeV)
+   1.20    |    0.009* |    0.035* |    0.083* |    0.147* |    0.223  |    0.306  |    0.483  |    0.660 
+   1.45    |    0.006  |    0.025* |    0.059* |    0.106* |    0.161* |    0.222* |    0.352* |    0.483 
+   1.60    |    0.005  |    0.021  |    0.049  |    0.087* |    0.132* |    0.183* |    0.290* |    0.398*
+   1.80    |    0.004  |    0.016  |    0.037  |    0.066  |    0.101  |    0.140  |    0.222  |    0.306*
+  (* marks SED peak E_peak = (2 - Gamma)*E_cut in [1.0, 2.8] GeV)
 
 Exact b=1 boundary E_cut_crit(Gamma) where r(>10)*F_max = 1.0e-12 (and implied E_peak):
   F90(256) = 6.49e-12: G=0.67: Ec=6.41(Epk=8.52) | G=1.00: Ec=8.46(Epk=8.46) | G=1.20: Ec=10.44(Epk=8.35) | G=1.45: Ec=14.57(Epk=8.01) | G=1.60: Ec=18.88(Epk=7.55) | G=1.80: Ec=30.25(Epk=6.05)
@@ -196,5 +199,5 @@ Max F_eff_common(>10 GeV) at upper GCE peak E_peak = 2.8 GeV across Gamma and b 
   b=0.667 [1e-12]: G=0.50:0.22(256:0.17) | G=0.67:0.27(256:0.20) | G=1.00:0.39(256:0.28) | G=1.20:0.49(256:0.36) | G=1.45:0.67(256:0.50) | G=1.60:0.83(256:0.61) | G=1.80:1.16(256:0.85)
 
 ================================================================================
-ALL VERIFICATION CHECKS AND ASSERTIONS PASSED in 24.53 s.
+ALL VERIFICATION CHECKS AND ASSERTIONS PASSED in 27.78 s.
 ================================================================================

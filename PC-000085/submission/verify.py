@@ -491,7 +491,7 @@ f_gp_jup_hi = w_M * 0.065 + w_FGK * 0.120 + w_BA * 0.230
 f_gp_all_lo = w_M * 0.075 + w_FGK * 0.230 + w_BA * 0.250
 f_gp_all_hi = w_M * 0.100 + w_FGK * 0.270 + w_BA * 0.350
 
-f_fov_lo, f_fov_hi = f_fov_2c[2.0], f_fov_2c[1.0]  # 0.192 - 0.367
+f_fov_lo, f_fov_hi = f_fov_2c[2.0], f_fov_2c[1.0]  # 0.192 - 0.370
 y5_jup_lo = 5.0 * f_fov_lo * f_gp_jup_lo
 y5_jup_hi = 15.0 * f_fov_hi * f_gp_jup_hi
 y5_mean_lo = mean5_3 * f_fov_lo * f_gp_jup_lo
@@ -542,16 +542,33 @@ print("\n" + "=" * 78)
 print("PILLAR B: GI BINARY EJECTION AUDIT (2601.03820) — EQ.(10), DUST & SURVIVORS")
 print("=" * 78)
 
-# B1. Eq. (10) laminar 2*pi defect & physical Keplerian shear correction
-print("B1. Analytical audit of 2601.03820 Section 4.2 (Eqs. 7-10 & line 370):")
+# B1. Eq. (10) laminar 2*pi defect, single-pass circular-shear scaling, &
+#     honest comparison with arXiv:2601.03820 Sec. 6.3 (Figs. 7a-c)
+print("B1. Analytical audit of 2601.03820 Section 4.2 (Eqs. 7-10, line 370) vs Sec. 6.3:")
 for N_mig in [5.0, 10.0, 20.0]:
     q_lam_paper = np.sqrt(4.0 / 3.0) * N_mig**(-2.5)
     q_lam_exact = np.sqrt(4.0 / (3.0 * N_mig)) * (1.0 / (2.0 * np.pi * N_mig)) ** 2
     q_shear = np.sqrt(12.0) * N_mig**(-1.5)
     q_hill = 3.0 * (4.0 / (3.0 * N_mig)) ** 1.5
+    m_shear_mj = q_shear / MJUP_IN_MSUN
+    m_shear_1e3 = q_shear * 1000.0
     ratio = q_lam_paper / q_lam_exact
     assert abs(ratio - (2.0 * np.pi) ** 2) < 1e-10
-    print(f"  N_mig={N_mig:4.1f}: paper_lam={q_lam_paper:.6f}, exact_lam={q_lam_exact:.6f} (ratio={ratio:.2f}=(2pi)^2) | shear={q_shear:.4f}, Hill={q_hill:.4f}")
+    print(f"  N_mig={N_mig:4.1f}: paper_lam={q_lam_paper:.6f}, exact_lam={q_lam_exact:.6f} (ratio={ratio:.2f}=(2pi)^2) | single-pass shear q={q_shear:.4f} ({m_shear_mj:5.1f} M_Jup at 1047.56 M_J/Msun; {m_shear_1e3:5.1f} at 10^3), Hill q={q_hill:.4f}")
+
+# Check explicitly that single-pass q_crit,shear at N_mig=5-10 does NOT match Sec. 6.3's >4 M_Jup onset
+# (Sec. 6.3 reports ejections once M_s > 4 M_Jup; 32-64 M_Jup refers specifically to 140-200 au planets)
+assert (np.sqrt(12.0) * 5.0**(-1.5) / MJUP_IN_MSUN) > 300.0
+assert (np.sqrt(12.0) * 10.0**(-1.5) / MJUP_IN_MSUN) > 100.0
+print("  Sec. 6.3 stalling-residence & Hill-radius scales (M_*=1 Msun):")
+for N_eff in [50.0, 100.0, 150.0]:
+    q_st = np.sqrt(12.0) * N_eff**(-1.5)
+    print(f"    N_eff={N_eff:5.1f} orbits: q_crit,shear={q_st:.4f} ({q_st/MJUP_IN_MSUN:4.1f} M_Jup)")
+for a_s, t_stall_kyr, m_s_mj in [(3.5, 10.0, 4.0), (3.5, 10.0, 8.0), (15.0, 7.0, 16.0), (70.0, 12.0, 64.0)]:
+    t_orb_yr = a_s**1.5
+    n_orb = (t_stall_kyr * 1e3) / t_orb_yr
+    r_h = a_s * (m_s_mj * MJUP_IN_MSUN / 3.0) ** (1.0 / 3.0)
+    print(f"    M_s={m_s_mj:4.1f} M_Jup stalled at a_s={a_s:4.1f} au ({t_stall_kyr:4.1f} kyr ~ {n_orb:6.0f} orbits): R_H={r_h:5.2f} au (R_H/a_s={r_h/a_s:.3f}, a_s+3.5 R_H={a_s+3.5*r_h:5.1f} au)")
 
 # B2. IMF-weighted binary fraction f_bin(a_b < 200 au) from Offner+23 (2203.10066) & Chabrier (2005)
 logm_g = np.linspace(np.log10(0.08), np.log10(8.0), 50000)
@@ -697,20 +714,13 @@ for tag, s10_mk, a_hi_mk in [("Nominal (S10=0.15, a_hi=200)", 0.15, 200.0),
     mk_results[tag.split()[0]] = (mean_s200, f_no_pl, n_close_bin, n_lt12_bin)
     print(f"  MK21 {tag}: <S_bin>(<200)={mean_s200:.3f}, F_no_pl={f_no_pl:.3f} -> N_close_in_bin(<0.8 au)={n_close_bin:.3f}/star; if S_bin holds to 12 au -> N_in_bin(<12 au)={n_lt12_bin:.3f}/star")
 
-# Evaluate 2601.03820 Table 1 outcome: 5/9 ejected, 2/9 wide P-type (150-500 au), 2/9 inner S-type (3-6 au)
-# Even if wide P-type survivors P1/P2 count as muFFPs or are stripped by flybys/tides (F_muFFP = 7/9 = 0.778):
-ratio_tab1 = 2.0 / 7.0
-n_surv_tab1_033 = N_sub_s * ratio_tab1
-n_surv_tab1_1 = N_1_30_s * ratio_tab1
+# General conditional population-level upper limits on f_ret,in / F_muFFP
 med_N_sub = float(np.median(N_sub_s))
 med_N_1_30 = float(np.median(N_1_30_s))
-print(f"  2601.03820 Table 1 (5/9 ej + 2/9 at 150-500 au => F_muFFP=7/9=0.778; 2/9 inner S-type at 3-6 au => f_ret,in/F_muFFP = 2/7 = {ratio_tab1:.3f}):")
-print(f"    Predicted inner S-type binary survivors [0.33-30 Me]: {np.median(n_surv_tab1_033):.2f} [{np.percentile(n_surv_tab1_033,16):.2f}, {np.percentile(n_surv_tab1_033,84):.2f}]/star")
-print(f"    Predicted inner S-type binary survivors [1.0-30  Me]: {np.median(n_surv_tab1_1):.2f} [{np.percentile(n_surv_tab1_1,16):.2f}, {np.percentile(n_surv_tab1_1,84):.2f}]/star")
 n_bin_12_nom = mk_results["Nominal"][3]
 n_bin_12_lo = mk_results["Lower"][3]
 n_bin_12_hi = mk_results["Upper"][3]
-print(f"  Conditional upper limits on f_ret,in / F_muFFP to respect observed bound budgets (at Sumi+23 medians):")
+print(f"  General conditional population-level target limits on f_ret,in / F_muFFP (at Sumi+23 medians):")
 print(f"    vs all-star snow-line bound (Suzuki+16/Sumi+23, 1.1/star):                <= {1.1/med_N_sub:.3f} [0.33-30 Me], <= {1.1/med_N_1_30:.3f} [1-30 Me]")
 print(f"    vs all-star total bound <12 au (Sumi+23, 3.6/star):                       <= {3.6/med_N_sub:.3f} [0.33-30 Me], <= {3.6/med_N_1_30:.3f} [1-30 Me]")
 print(f"    vs MK21-suppressed binary share <12 au ({n_bin_12_nom:.3f} [{n_bin_12_lo:.3f}-{n_bin_12_hi:.3f}]/star): <= {n_bin_12_nom/med_N_sub:.3f} [0.33-30 Me], <= {n_bin_12_nom/med_N_1_30:.3f} [1-30 Me]")
@@ -718,6 +728,44 @@ print(f"    (Equivalently, if f_dest=0 & f_ret,in=1-F_muFFP, respecting 1.1/star
 print(f"     respecting 3.6/star needs F_muFFP >= {med_N_sub/(med_N_sub+3.6):.3f} [0.33-30 Me] / {med_N_1_30/(med_N_1_30+3.6):.3f} [1-30 Me];")
 print(f"     respecting MK21 {n_bin_12_nom:.3f}/star needs F_muFFP >= {med_N_sub/(med_N_sub+n_bin_12_nom):.3f} [0.33-30 Me] / {med_N_1_30/(med_N_1_30+n_bin_12_nom):.3f} [1-30 Me].)")
 
+# Single-run illustration ONLY: 2601.03820 Table 1 (k=2 inner S-type survivors out of n=9 arbitrary test planets)
+# Must include exact binomial small-sample uncertainty (prevents any overproduction claim from one run!)
+k_tab1, n_tab1 = 2, 9
+f_in_lo95 = float(beta_dist.ppf(0.025, k_tab1, n_tab1 - k_tab1 + 1))
+f_in_hi95 = float(beta_dist.ppf(0.975, k_tab1 + 1, n_tab1 - k_tab1))
+ratio_tab1 = k_tab1 / float(n_tab1 - k_tab1)
+r_lo95 = f_in_lo95 / (1.0 - f_in_lo95)
+r_hi95 = f_in_hi95 / (1.0 - f_in_hi95)
+
+# Joint MC propagation: Jeffreys Beta(2.5, 7.5) & Uniform Beta(3, 8) for 2/9 x Sumi+23 posterior
+rng_t1 = np.random.default_rng(202605)
+f_j_draw = rng_t1.beta(2.5, 7.5, N_MC)
+r_j_draw = f_j_draw / (1.0 - f_j_draw)
+s_j_033 = N_sub_s * r_j_draw
+s_j_1 = N_1_30_s * r_j_draw
+qj_033 = np.percentile(s_j_033, [2.5, 16, 50, 84, 97.5])
+qj_1 = np.percentile(s_j_1, [2.5, 16, 50, 84, 97.5])
+p_j033_lt11 = float((s_j_033 < 1.1).mean() * 100.0)
+p_j033_lt36 = float((s_j_033 < 3.6).mean() * 100.0)
+p_j1_lt11 = float((s_j_1 < 1.1).mean() * 100.0)
+p_j1_lt36 = float((s_j_1 < 3.6).mean() * 100.0)
+p_j1_ltmk = float((s_j_1 < n_bin_12_nom).mean() * 100.0)
+
+f_u_draw = rng_t1.beta(3.0, 8.0, N_MC)
+r_u_draw = f_u_draw / (1.0 - f_u_draw)
+qu_033 = np.percentile(N_sub_s * r_u_draw, [2.5, 16, 50, 84, 97.5])
+qu_1 = np.percentile(N_1_30_s * r_u_draw, [2.5, 16, 50, 84, 97.5])
+
+print(f"  Single-run illustration ONLY — 2601.03820 Table 1 (2/9 inner S-type survivors among arbitrary test planets):")
+print(f"    Exact Clopper-Pearson 95% CI on f_ret,in (2/9): [{f_in_lo95*100:.2f}%, {f_in_hi95*100:.2f}%] -> r=f_ret,in/(1-f_ret,in) = {ratio_tab1:.3f}, 95% CP [{r_lo95:.4f}, {r_hi95:.4f}]")
+print(f"    At Sumi+23 medians (binomial 95% CP only): [0.33-30 Me] pt={med_N_sub*ratio_tab1:.2f}, 95% CP [{med_N_sub*r_lo95:.2f}, {med_N_sub*r_hi95:.2f}]/star; [1-30 Me] pt={med_N_1_30*ratio_tab1:.2f}, 95% CP [{med_N_1_30*r_lo95:.2f}, {med_N_1_30*r_hi95:.2f}]/star")
+print(f"    Joint MC (Jeffreys Beta(2.5,7.5) x Sumi+23): [0.33-30 Me] med={qj_033[2]:.2f}, 68%=[{qj_033[1]:.2f}, {qj_033[3]:.2f}], 95%=[{qj_033[0]:.2f}, {qj_033[4]:.2f}]/star (P<1.1={p_j033_lt11:.1f}%, P<3.6={p_j033_lt36:.1f}%)")
+print(f"                                                 [1.0-30 Me]  med={qj_1[2]:.2f}, 68%=[{qj_1[1]:.2f}, {qj_1[3]:.2f}], 95%=[{qj_1[0]:.2f}, {qj_1[4]:.2f}]/star (P<1.1={p_j1_lt11:.1f}%, P<3.6={p_j1_lt36:.1f}%, P<0.296={p_j1_ltmk:.1f}%)")
+print(f"    Joint MC cross-check (Uniform Beta(3,8)):    [0.33-30 Me] 95%=[{qu_033[0]:.2f}, {qu_033[4]:.2f}]/star; [1.0-30 Me] 95%=[{qu_1[0]:.2f}, {qu_1[4]:.2f}]/star")
+print("    => Because 95% intervals extend well below 1.1/star (and below 0.296/star for 1-30 Me), Table 1 alone CANNOT establish inner-survivor overproduction.")
+
+assert abs(f_in_lo95 - 0.0281) < 0.001 and abs(f_in_hi95 - 0.6001) < 0.001
+assert med_N_sub * r_lo95 < 1.1 and med_N_1_30 * r_lo95 < n_bin_12_nom < 1.1
 assert abs(med_N_1_30 - 6.37) < 0.15
 assert abs(float(np.median(M_sub_s)) - 32.1) < 0.6
 assert abs(mk_results["Nominal"][2] - 0.206) < 0.01
@@ -737,8 +785,11 @@ is_cand = np.array([x in set(l25_cand_names) for x in lrl])
 m_c3_all = in_c3 & is_dedup
 m_c3_conf = in_c3 & is_dedup & (~is_cand)
 
+n_1_4_all = int((m_c3_all & (mass_mj >= 1.0) & (mass_mj < 4.0)).sum())
+n_1_4_conf = int((m_c3_conf & (mass_mj >= 1.0) & (mass_mj < 4.0)).sum())
 n_1_5_all = int((m_c3_all & (mass_mj >= 1.0) & (mass_mj < 5.0)).sum())
 n_1_5_conf = int((m_c3_conf & (mass_mj >= 1.0) & (mass_mj < 5.0)).sum())
+assert n_1_4_all == n_1_5_all and n_1_4_conf == n_1_5_conf  # zero C3 objects in [4, 5) M_Jup
 n_5_13_all = int((m_c3_all & (mass_mj >= 5.0) & (mass_mj < 13.0)).sum())
 n_5_13_conf = int((m_c3_conf & (mass_mj >= 5.0) & (mass_mj < 13.0)).sum())
 n_13_75_all = int((m_c3_all & (mass_mj >= 13.0) & (mass_mj < 75.0)).sum())
@@ -770,8 +821,8 @@ def fit_alpha3_mle(masses_arr, m_min, m_max):
 n_ic_2, ah_ic_2, l68_2, h68_2 = fit_alpha3_mle(mass_mj[m_c3_all], 2.0, 75.0)
 n_ic_3c, ah_ic_3c, l68_3c, h68_3c = fit_alpha3_mle(mass_mj[m_c3_conf], 3.0, 75.0)
 
-lam_ngc_all = 50.0 * (n_1_5_all / float(m_c3_all.sum()))
-lam_ngc_conf = 50.0 * (n_1_5_conf / float(m_c3_all.sum()))
+lam_ngc_all = 50.0 * (n_1_4_all / float(m_c3_all.sum()))
+lam_ngc_conf = 50.0 * (n_1_4_conf / float(m_c3_all.sum()))
 p0_ngc_all = float(np.exp(-lam_ngc_all))
 p0_ngc_conf = float(np.exp(-lam_ngc_conf))
 ul95_ngc = -np.log(0.05) / 50.0 * 100.0
