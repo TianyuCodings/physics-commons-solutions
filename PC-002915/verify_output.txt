@@ -1,0 +1,115 @@
+==============================================================================
+PART 1: SUBGRID CLOSURE REALIZABILITY, ORDERING, AND UNIDIRECTIONAL BIAS
+==============================================================================
+[PASS] Theorem 1 verified on 100000 states:
+       Delta_2f < Delta_3f < Delta_MB < Delta_MX strictly for all n_e != nbar_e
+       max|F(Delta_MB)|=5.12e-13, max|F(Delta_3f)-exact|=8.93e-14, max|F(Delta_MX)+(d_nb-d_nu)^2|=1.15e-13
+       MX positivity failure iff |N_e|>N/3 (33.3% of states); MB Birkhoff exit (58.7%)
+[PASS] Published DD2-NM t=4.20 ms (2510.15028 Figs. 2-3): alpha=3.252 > thresh=2.500
+       -> MX produces NEGATIVE n_e^eq = -0.0608 (-21.5% of n_e)!
+
+  Theorem 2 Closure Bias on DD2-NM [5,22]ms (alpha=1.421, r_x=0.110, Ye_eq0=0.3924):
+    2f-etau (muonic)  : p_nu=+0.500, <Ee>2w=13.52 | kap_1w=0.645, kap_2wg=0.771, kap_2ws=0.841 | lam_e(2ws/1w)= 1.57x | Yeq: 1w=0.3449, 2wg=0.3926, 2ws=0.4143
+    3f-mix1 (exact eq): p_nu=+0.333, <Ee>2w=15.15 | kap_1w=0.527, kap_2wg=0.701, kap_2ws=0.788 | lam_e(2ws/1w)= 2.01x | Yeq: 1w=0.3149, 2wg=0.3978, 2ws=0.4236
+    MB (Qiu+25)       : p_nu=+0.205, <Ee>2w=17.44 | kap_1w=0.436, kap_2wg=0.656, kap_2ws=0.747 | lam_e(2ws/1w)= 2.64x | Yeq: 1w=0.2807, 2wg=0.4086, 2ws=0.4316
+    MX (Qiu+25)       : p_nu=+0.171, <Ee>2w=18.35 | kap_1w=0.411, kap_2wg=0.646, kap_2ws=0.736 | lam_e(2ws/1w)= 2.89x | Yeq: 1w=0.2690, 2wg=0.4136, 2ws=0.4339
+
+  Theorem 2 Closure Bias on DD2-NM [1,5]ms (alpha=2.276, r_x=0.164, Ye_eq0=0.2585):
+    2f-etau (muonic)  : p_nu=+0.500, <Ee>2w=19.20 | kap_1w=0.786, kap_2wg=0.898, kap_2ws=0.941 | lam_e(2ws/1w)= 1.74x | Yeq: 1w=0.2085, 2wg=0.2790, 2ws=0.3024
+    3f-mix1 (exact eq): p_nu=+0.333, <Ee>2w=21.72 | kap_1w=0.715, kap_2wg=0.872, kap_2ws=0.922 | lam_e(2ws/1w)= 2.22x | Yeq: 1w=0.1852, 2wg=0.2934, 2ws=0.3182
+    MB (Qiu+25)       : p_nu=-0.007, <Ee>2w=34.07 | kap_1w=0.569, kap_2wg=0.866, kap_2ws=0.882 | lam_e(2ws/1w)= 4.57x | Yeq: 1w=0.1195, 2wg=0.3618, 2ws=0.3528
+    MX (Qiu+25)       : p_nu=-0.248, <Ee>2w=85.81 | kap_1w=0.466, kap_2wg=1.140, kap_2ws=0.853 | lam_e(2ws/1w)=14.44x | Yeq: 1w=0.0481, 2wg=0.5546, 2ws=0.3792
+
+[PASS] Theorem 2B (f_ELN persistence): alpha=1.10, f_e=0.25, f_ae=0.55 -> f_ELN: 3.55 -> 1.56 (>=1 persists after full MB!)
+
+==============================================================================
+PART 2: 3-FLAVOR COLLISIONAL PURITY-ELLIPSOID & ZERO-STEADY-YEDOT THEOREMS
+==============================================================================
+[PASS] Multi-angle 3x3 matrix identities: max|int[H,f-fb]|=2.67e-17, |Tr(f[H,f])|=6.91e-18
+[PASS] Test 1 (2611.11351 chaotic benchmark, kappa_e=0.055025):
+       <df_e>=-0.038659 in [-0.057052, +0.000000]; Coh+Var=3.2094e-04 <= ceil=3.6813e-04 (87.2%)
+       Purity exact-window err=3.70e-13, asymp err=9.68e-04; Zero-steady-Yedot diff=3.05e-16
+[PASS] Test 2 (3-flavor npe-mu QKE-fullC vs QKE-noDC, 2610.36486 hierarchy):
+       QKE-fullC <df> = [-0.014213, +0.006284, +0.272292] (tau hits 79.8% of ceiling +0.341312)
+       QKE-noDC  <df_e> = -0.165309 -> overestimates |df_e| by 11.63x!
+       Purity exact-window err=2.13e-13, asymp err=1.83e-03; Zero-steady-Yedot diff=2.44e-15
+[PASS] Test 3 (3-flavor QKE with H_vac != 0): Purity bounds STILL hold (exact err=3.64e-13, asymp=1.96e-03), while H_vac breaks ELN (int=0.00814 != Delta=0.01638)
+[PASS] Test 4 (3-flavor sign-reversal, f_e^cl=0.45 < fbar_G=0.4921):
+       Exact bound df_e in [-0.014522, +0.056628]; realized df_e = -0.011915 (82.0% of negative bound!; exact purity err=1.57e-13)
+
+==============================================================================
+PART 3: TWO-LAYER REACTION-DIFFUSION FINITE-TAU_A SHUNT THEOREM
+==============================================================================
+[PASS] Exact diffusion-limit amplification (3-flavor (npe)): F_tot(0)/F_NM = sqrt(3 + 2*kappa_a/kappa_s) verified to <1e-4
+[PASS] Exact diffusion-limit amplification (2-flavor e-tau (muonic)): F_tot(0)/F_NM = sqrt(2 + 1*kappa_a/kappa_s) verified to <1e-4
+       Published DD2-13 / DD2-11 luminosity ratios: L_nue=1.741, L_anue=1.563, L_nux=1.755 (vs diffusion floor sqrt(3)=1.732)
+[PASS] Non-monotonicity & DD2-13-slow paradox (tau_abs=150 ns, tau_adv2=30 us):
+       DD2-13 (0.5 ns):  F_tot/F_NM=2.5195, F_e2/F_NM=0.8398, n_e(0)/n_th=0.3699
+       DD2-13-slow(50ns):F_tot/F_NM=2.3846, F_e2/F_NM=0.7949, n_e(0)/n_th=0.3744
+       Optimal minimum:  F_e2/F_NM=0.4634 (vs DD2-11=0.3333) at tau_a* = 8081.2 ns
+
+==============================================================================
+PART 4: SIGN-FLIP THRESHOLD, MASS DECOMPOSITION & MECHANISM-RESOLVED BOUNDS
+==============================================================================
+[PASS] Theorem 6A: Exact kinetic-lag peak x*(1/3)=1.6479, g(x*)=0.3849
+
+  Theorem 6B: Exact Sign-Flip Threshold rho_x^crit on Published 2510.15028 Spectra:
+    DD2-NM [1,5]ms            : alpha=2.276, rho_x=0.2680 vs crit=0.1529 -> PROTONIZING eq (dYeq>0)
+    DD2-NM [5,22]ms           : alpha=1.421, rho_x=0.1338 vs crit=0.0886 -> PROTONIZING eq (dYeq>0)
+    SFHo-NM HMNS [1.5,7.5]ms  : alpha=1.930, rho_x=0.3788 vs crit=0.1182 -> PROTONIZING eq (dYeq>0)
+    SFHo-NM BH [12,22]ms      : alpha=1.079, rho_x=0.0866 vs crit=0.1303 -> NEUTRONIZING eq (dYeq<0)
+    SFHo-NM BH [18,28]ms      : alpha=1.027, rho_x=0.0255 vs crit=0.1481 -> NEUTRONIZING eq (dYeq<0)
+[PASS] SFHo crosses exact sign-flip threshold upon BH collapse (HMNS protonizing -> BH neutronizing)!
+
+  Published-Data Audit 1: Exact Absolute vs Fractional Mass in 2510.15028 Table I (SR):
+    DD2-NM : M_tot=0.2096, M(<0.25)=0.04695 (  +0.0%), M(>=0.25)=0.16265 (  +0.0%), M(<0.15)=0.02188
+    DD2-11 : M_tot=0.1676, M(<0.25)=0.11931 (+154.1%), M(>=0.25)=0.04829 ( -70.3%), M(<0.15)=0.06620
+    DD2-13 : M_tot=0.1312, M(<0.25)=0.05670 ( +20.8%), M(>=0.25)=0.07450 ( -54.2%), M(<0.15)=0.03070
+    DD2-FFI: M_tot=0.1077, M(<0.25)=0.04656 (  -0.8%), M(>=0.25)=0.06114 ( -62.4%), M(<0.15)=0.03307
+    SFHo-NM : M_tot=0.5889, M(<0.25)=0.27513 (  +0.0%), M(>=0.25)=0.31377 (  +0.0%), M(<0.15)=0.10318
+    SFHo-11 : M_tot=0.4244, M(<0.25)=0.28838 (  +4.8%), M(>=0.25)=0.13602 ( -56.6%), M(<0.15)=0.13640
+    SFHo-13 : M_tot=0.5252, M(<0.25)=0.39332 ( +43.0%), M(>=0.25)=0.13188 ( -58.0%), M(<0.15)=0.20325
+    SFHo-FFI: M_tot=0.6885, M(<0.25)=0.45276 ( +64.6%), M(>=0.25)=0.23574 ( -24.9%), M(<0.15)=0.17853
+
+  Published-Data Audit 2: Exact Polar-Wind Quenching & Blinder-Oaxaca Decomposition (2503.11758 Fig. 5 + 2510.15028 Fig. 9):
+    DD2-NM: f(lat<30)= 45.6%, f(lat>=50)= 39.8%, int<Ye>(th)dM/M = 0.3444
+    DD2-11: f(lat<30)= 72.9%, f(lat>=50)= 13.8%, int<Ye>(th)dM/M = 0.2148
+      Exact symmetric decomposition vs DD2-NM (d<Ye>=-0.1296): comp=-0.0635 (49.0%), mass-redistr=-0.0661 (51.0%)
+    DD2-13: f(lat<30)= 46.9%, f(lat>=50)= 38.8%, int<Ye>(th)dM/M = 0.3000
+      Exact symmetric decomposition vs DD2-NM (d<Ye>=-0.0444): comp=-0.0430 (96.8%), mass-redistr=-0.0014 ( 3.2%)
+[PASS] DD2-11 polar-wind mass fraction drops 2.89x (39.8% -> 13.8%), accounting for 51.0% of global d<Ye>!
+
+  Published Fig. 9 Angular Shifts dYe(theta) = Ye(mix) - Ye(NM) (2510.15028):
+    DD2-11 : eq(0deg)=+0.0004, peak=-0.1376 at 18.4deg, pole(77deg)=-0.0072
+    DD2-13 : eq(0deg)=-0.0146, peak=-0.1010 at 29.4deg, pole(77deg)=-0.0099
+    DD2-FFI: eq(0deg)=-0.0465, peak=-0.0813 at  7.3deg, pole(77deg)=-0.0069
+    SFHo-11 : eq(0deg)=-0.0574, peak=-0.0861 at 11.0deg, pole(77deg)=-0.0120
+    SFHo-13 : eq(0deg)=-0.0635, peak=-0.1077 at 11.0deg, pole(77deg)=-0.0191
+    SFHo-FFI: eq(0deg)=-0.0717, peak=-0.0717 at  0.0deg, pole(77deg)=-0.0373
+
+  Mechanism-Resolved Envelope Bounds on HMNS DD2-NM (fixed mass distribution):
+    DD2-NM (baseline hist)        : kap=1.000, dYeq=+0.0000 | dYe(18deg)=+0.0000, dYe(77deg)=+0.0000 | <Ye>=0.3453, <0.25=22.10%, <0.15=10.53%
+    CFI ceiling (G_tau/G_e=0.05)  : kap=0.971, dYeq=+0.0035 | dYe(18deg)=-0.0026, dYe(77deg)=+0.0025 | <Ye>=0.3450, <0.25=22.76%, <0.15=10.62%
+    FFC 3f shallow (eta=0.10)     : kap=0.979, dYeq=+0.0025 | dYe(18deg)=-0.0019, dYe(77deg)=+0.0018 | <Ye>=0.3451, <0.25=22.56%, <0.15=10.60%
+    FFC 2f muonic (e-tau, full)   : kap=0.841, dYeq=+0.0219 | dYe(18deg)=-0.0149, dYe(77deg)=+0.0145 | <Ye>=0.3439, <0.25=26.23%, <0.15=11.08%
+    FFC 3f npe (full, 2-way)      : kap=0.788, dYeq=+0.0312 | dYe(18deg)=-0.0203, dYe(77deg)=+0.0199 | <Ye>=0.3435, <0.25=27.70%, <0.15=11.32%
+    MB 1-way (Qiu+25 local bias)  : kap=0.436, dYeq=-0.1117 | dYe(18deg)=-0.1356, dYe(77deg)=-0.1575 | <Ye>=0.2121, <0.25=61.95%, <0.15=34.32%
+    MX 1-way (Qiu+25 local bias)  : kap=0.411, dYeq=-0.1234 | dYe(18deg)=-0.1428, dYe(77deg)=-0.1724 | <Ye>=0.2026, <0.25=66.71%, <0.15=38.67%
+    MNR std (P=0.20, Pbar=0.90)   : kap=0.896, dYeq=-0.0327 | dYe(18deg)=-0.0321, dYe(77deg)=-0.0357 | <Ye>=0.3139, <0.25=31.12%, <0.15=11.58%
+    MNR deep (P=0.05, Pbar=0.95)  : kap=0.899, dYeq=-0.0489 | dYe(18deg)=-0.0395, dYe(77deg)=-0.0513 | <Ye>=0.3035, <0.25=33.50%, <0.15=11.85%
+
+  Mechanism-Resolved Envelope Bounds on BH-Disk Regime (SFHo late BH / 2604.06404: r_x=0.02, alpha=1.4, <E>=(11,14,22) MeV):
+    CFI ceiling (G_tau/G_e=0.05)  : kap=0.930, dYeq=-0.0054 | x*=1.04, dYe(x*)=-0.0126, dYe(pole)=-0.0054
+    FFC 3f shallow (eta=0.10)     : kap=0.949, dYeq=-0.0039 | x*=1.03, dYe(x*)=-0.0092, dYe(pole)=-0.0039
+    FFC 2f muonic (e-tau, full)   : kap=0.617, dYeq=-0.0446 | x*=1.26, dYe(x*)=-0.0857, dYe(pole)=-0.0446
+    FFC 3f npe (full, 2-way)      : kap=0.489, dYeq=-0.0751 | x*=1.40, dYe(x*)=-0.1273, dYe(pole)=-0.0751
+    MB 1-way (Qiu+25 local bias)  : kap=0.381, dYeq=-0.1326 | x*=1.56, dYe(x*)=-0.1790, dYe(pole)=-0.1326
+    MX 1-way (Qiu+25 local bias)  : kap=0.355, dYeq=-0.1482 | x*=1.60, dYe(x*)=-0.1920, dYe(pole)=-0.1482
+    MNR std (P=0.20, Pbar=0.90)   : kap=0.665, dYeq=-0.2242 | x*=1.22, dYe(x*)=-0.1766, dYe(pole)=-0.2242
+    MNR deep (P=0.05, Pbar=0.95)  : kap=0.643, dYeq=-0.2993 | x*=1.24, dYe(x*)=-0.2206, dYe(pole)=-0.2993
+[PASS] Muonic 2-flavor (e-tau) FFC reduces peak |dYe| by 26.6% (HMNS) and 32.7% (BH-disk) vs 3-flavor npe FFC!
+[PASS] Just+2022 Table I cooling-velocity feedback: beta_v = v_FC/v_NM in [0.810, 0.931] (tau_exp boost 1.07-1.23x)
+
+==============================================================================
+ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 9.03 s.
+==============================================================================

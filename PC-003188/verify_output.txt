@@ -1,0 +1,134 @@
+
+==============================================================================
+  1. LF-INDEPENDENT CONDITIONAL RADIAL SELECTION & PIT AUDIT
+==============================================================================
+Catalog check: N=330, LLIIP(M_int>-16)=36, M_raw>-16=48, A_r>0=80, faintest M_int=-14.88
+Step m<20 lnL = -1572.96 | Paper I nominal lnL = -1566.56 | Radial-only lnL = -1556.37 (gD=1.214)
+Model B1 (logistic S(m)): k=2.799+/-0.650, m50=18.994+/-0.148, lnL=-1542.86 | 2dlnL vs P1 = 47.39 (p=5.13e-11, 6.6 sigma)
+Model B2 (logistic+RCF) : k=3.073+/-0.840, m50=19.111+/-0.211, gD=0.305+/-0.458, lnL=-1542.66 | 2dlnL vs rad-only = 27.43 (p=1.11e-06, 4.9 sigma)
+Interior 30-140 Mpc shell (n=276): 2dlnL(B2 vs P1)=25.13, 2dlnL(B2 vs rad-only)=14.97 (m50=19.20)
+PIT Uniformity: Model A <U>=0.4195 (KS p=1.23e-05, faint=0.2803) | B1 <U>=0.4917 (KS p=0.827, faint=0.4781) | B2 <U>=0.4963 (KS p=0.936, faint=0.4773)
+Extinction Malmquist bias: Spearman(D, A_r,host) = -0.1483 (p=0.0069)
+
+==============================================================================
+  2. EFFECTIVE VOLUMES, HOST-EXTINCTION MLE & RECALIBRATED LLIIP RATES
+==============================================================================
+Host-extinction MLE (B2, excl Av=5.09): p_dust=0.405, tau_r=1.688 mag (mean A_r=0.684 mag)
+Host-extinction MLE (B2, all 330)     : p_dust=0.442, tau_r=2.100 mag (mean A_r=0.929 mag)
+Bright-core anchor (M_int <= -17.0): R_anchor = 18236 Gpc^-3 yr^-1
+  Model A      : VT0=10.531e-3 Gpc^3 yr | R_IIP= 39043 | R_LL= 7466 | f_LL= 19.1% | 8-12 Msun shortfall=8.97x
+  Model B1     : VT0=10.224e-3 Gpc^3 yr | R_IIP= 55172 | R_LL=18234 | f_LL= 33.0% | 8-12 Msun shortfall=3.67x
+  Model B2     : VT0=12.465e-3 Gpc^3 yr | R_IIP= 51000 | R_LL=15531 | f_LL= 30.5% | 8-12 Msun shortfall=4.31x
+  Model B2e    : VT0=15.165e-3 Gpc^3 yr | R_IIP= 54951 | R_LL=17731 | f_LL= 32.3% | 8-12 Msun shortfall=3.78x
+  Model B2e_all: VT0=16.065e-3 Gpc^3 yr | R_IIP= 55201 | R_LL=17860 | f_LL= 32.4% | 8-12 Msun shortfall=3.75x
+
+==============================================================================
+  3. POISSON 95% CL UPPER BOUNDS ON Phi(M_r) & CRITICAL M_hide
+==============================================================================
+Bin [M1,M2)      k |   A Phi95  (%IIP) |  B1 Phi95  (%IIP) |  B2e Phi95  (%IIP)
+[-15.5,-15.0)  10 |      9646  12.35% |     23618  21.40% |      22728  20.68%
+[-15.0,-14.5)   3 |      8800  11.27% |     21542  19.52% |      20181  18.36%
+[-14.5,-14.0)   0 |      6783   8.69% |     16607  15.05% |      15228  13.86%
+[-14.0,-13.5)   0 |     13531  17.33% |     33133  30.03% |      29870  27.18%
+[-13.5,-13.0)   0 |     27000  34.58% |     66110  59.91% |      58794  53.50%
+[-13.0,-12.5)   0 |     53868  68.99% |    131905 119.54% |     116037 105.58%
+[-12.5,-12.0)   0 |    107588 137.78% |    263239 238.56% |     229498 208.82%
+Ratio of single-bin [-14.5,-14.0) 95% CL limit to Paper I's 1.5%: A=5.8x, B2e=9.2x
+
+Localized-population 95% CL upper bound R_95(M_0) = 2.9957 / E(M_0) [Gpc^-3 yr^-1]:
+  M_0=-14.5: A=   2451 (D_eff=73.2 Mpc) | B1=   5997 (D_eff=54.8) | B2e=   5547 (D_eff=49.3)
+  M_0=-14.0: A=   4877 (D_eff=58.2 Mpc) | B1=  11959 (D_eff=43.6) | B2e=  10857 (D_eff=39.5)
+  M_0=-13.5: A=   9740 (D_eff=46.2 Mpc) | B1=  23866 (D_eff=34.6) | B2e=  21343 (D_eff=31.5)
+  M_0=-13.0: A=  19520 (D_eff=36.6 Mpc) | B1=  47660 (D_eff=27.5) | B2e=  42108 (D_eff=25.1)
+  M_0=-12.5: A=  38796 (D_eff=29.1 Mpc) | B1=  95020 (D_eff=21.8) | B2e=  83153 (D_eff=20.0)
+  M_0=-12.0: A=  77395 (D_eff=23.1 Mpc) | B1= 189583 (D_eff=17.3) | B2e= 164555 (D_eff=15.9)
+Critical hiding magnitude M_hide (R_95 = 5.97e4 Gpc^-3 yr^-1): A=-12.19, B1=-12.84, B2e=-12.74
+
+Cumulative 95% CL upper bounds R_95(M_1 < M_r < M_2) [Gpc^-3 yr^-1] (% of Type IIP):
+  [-14.5,-14.0] Falling (g=-0.4)    : A=  3304 (  8.5%) | B1=  8090 ( 14.7%) | B2e=  7424 ( 13.5%)
+  [-14.5,-14.0] Flat (g=0.0)        : A=  3392 (  8.7%) | B1=  8303 ( 15.0%) | B2e=  7614 ( 13.9%)
+  [-14.5,-14.0] Rising ILRT (g=+0.6): A=  3528 (  9.0%) | B1=  8639 ( 15.7%) | B2e=  7913 ( 14.4%)
+  [-14.0,-13.0] Falling (g=-0.4)    : A=  8168 ( 20.9%) | B1= 20001 ( 36.3%) | B2e= 17982 ( 32.7%)
+  [-14.0,-13.0] Flat (g=0.0)        : A=  9014 ( 23.1%) | B1= 22071 ( 40.0%) | B2e= 19807 ( 36.0%)
+  [-14.0,-13.0] Rising ILRT (g=+0.6): A= 10542 ( 27.0%) | B1= 25813 ( 46.8%) | B2e= 23095 ( 42.0%)
+  [-14.0,-12.0] Falling (g=-0.4)    : A= 10382 ( 26.6%) | B1= 25421 ( 46.1%) | B2e= 22805 ( 41.5%)
+  [-14.0,-12.0] Flat (g=0.0)        : A= 14409 ( 36.9%) | B1= 35281 ( 63.9%) | B2e= 31515 ( 57.4%)
+  [-14.0,-12.0] Rising ILRT (g=+0.6): A= 26262 ( 67.3%) | B1= 64292 (116.5%) | B2e= 56892 (103.5%)
+
+==============================================================================
+  4. UNBINNED POISSON LF FITS, PARAMETRIC BOOTSTRAP & BAYES FACTORS
+==============================================================================
+
+[A (M_int)]
+  Gaussian   : mu=-16.903, sig=0.861, lnL=1185.75
+  SplitGauss : m0=-17.210, sb=0.678, sf=1.139, lnL=1189.55
+  Schechter  : M*=-16.757, alpha=+0.453, lnL=1188.86
+  LRT Turnover (free vs alpha<=-1): 2dlnL = 116.92 (p = 1.50e-27)
+  LRT HardCut  (Gauss+Cut vs G)   : 2dlnL = 1.10 | (Schech+Cut vs S): 2dlnL = 4.99
+
+[B2e (M_int)]
+  Gaussian   : mu=-16.568, sig=0.938, lnL=1189.44
+  SplitGauss : m0=-16.854, sb=0.796, sf=1.325, lnL=1191.59
+  Schechter  : M*=-16.911, alpha=-0.115, lnL=1190.00
+  LRT Turnover (free vs alpha<=-1): 2dlnL = 44.25 (p = 1.45e-11)
+  LRT HardCut  (Gauss+Cut vs G)   : 2dlnL = 2.52 | (Schech+Cut vs S): 2dlnL = 9.19
+
+[B2 (M_raw)]
+  Gaussian   : mu=-16.209, sig=1.091, lnL=1160.72
+  SplitGauss : m0=-16.949, sb=0.709, sf=2.589, lnL=1171.67
+  Schechter  : M*=-16.915, alpha=-0.317, lnL=1173.34
+  LRT Turnover (free vs alpha<=-1): 2dlnL = 29.13 (p = 3.39e-08)
+  LRT HardCut  (Gauss+Cut vs G)   : 2dlnL = 0.00 | (Schech+Cut vs S): 2dlnL = 0.07
+
+Numerical Bayes Factors (marginalized on uniform grids):
+  Model A  : lnBF(turnover)=+59.57 | BF(G+Cut/G)=0.870 | BF(S+Cut/S)=1.480 | BF(S+Cut>=-14.13/S)=1.009
+  Model B2e: lnBF(turnover)=+23.45 | BF(G+Cut/G)=0.991 | BF(S+Cut/S)=5.261 | BF(S+Cut>=-14.13/S)=1.158
+
+Parametric bootstrap for hard-cutoff LRT (n_boot=200):
+  Model A  : Gauss cutoff TS=1.10 (p_boot=0.525) | Schechter cutoff TS=4.99 (p_boot=0.055)
+  Model B2e: Gauss cutoff TS=2.52 (p_boot=0.295) | Schechter cutoff TS=9.19 (p_boot=0.010)
+
+==============================================================================
+  5. ZTF CLU RATE CROSSOVER (IIP vs ILRT vs LRN) & SEPARABILITY AUDIT
+==============================================================================
+  A-Gauss       : M_x(ILRT=IIP)=-14.71, M_x(LRN=IIP)=-14.69 | LRN/IIP at -13.0 = 10933.1x (max FPR for 90% purity = 1.02e-05)
+  A-SplitGauss  : M_x(ILRT=IIP)=-14.48, M_x(LRN=IIP)=-14.45 | LRN/IIP at -13.0 = 367.6x (max FPR for 90% purity = 3.02e-04)
+  B2e-Gauss     : M_x(ILRT=IIP)=-14.29, M_x(LRN=IIP)=-14.27 | LRN/IIP at -13.0 = 404.7x (max FPR for 90% purity = 2.75e-04)
+  B2e-SplitG    : M_x(ILRT=IIP)=-13.97, M_x(LRN=IIP)=-13.94 | LRN/IIP at -13.0 = 22.7x (max FPR for 90% purity = 4.89e-03)
+
+Velocity ROC AUCs:
+  Photospheric v_Ha (LLIIP n=11): vs LRN=1.000 (p=5.41e-04), vs ILRT=1.000 (p=3.18e-04), vs LBV=0.909 (p=3.85e-02)
+  Nebular FWHM_Ha   (LLIIP n=18): vs LRN=1.000 (p=1.51e-04), vs ILRT=0.972 (p=1.75e-04), vs LBV=0.352 (p=4.71e-01)
+  Gap-transient FWHM_Ha (ILRT vs LRN): AUC=0.759 (p=9.77e-02)
+
+Classification-loss single-event rate perturbations (scaled to Karambelkar+23 3.72 yr):
+  ZTF20abwilhb (M_r=-13.87): dR_A =   2365 | dR_B2e =   5227 Gpc^-3 yr^-1
+  ZTF20acivtfy (M_r=-13.72): dR_A =   2898 | dR_B2e =   6398 Gpc^-3 yr^-1
+  ZTF21aapngrj (M_r=-12.75): dR_A =  11077 | dR_B2e =  23876 Gpc^-3 yr^-1
+
+==============================================================================
+  6. PAPER III ECSN DIAGNOSTIC AUDIT & RIGOROUS RATE / dM_sAGB BOUNDS
+==============================================================================
+[Ca II]/[O I] maybe rate: 42/47 (89.4%) obs, 9/9 (100%) 9Msun models
+Resolved unit-weight ZTF LLIIP sample: n_eff = 14/19 (unresolved=5: ['SN 2022jzc', 'SN 2023mpz', 'SN 2023wcr', 'SN 2024cro', 'SN 2024ov'])
+  He I 7065 detected (Fe-CCSN favored): 11/14 | He-absent/no-CI candidates: 3/14 (['SN 2022zmb', 'SN 2023bvj', 'SN 2024btj'])
+Paper III point estimates (2/28, 2/19): R = 521, 768 Gpc^-3 yr^-1 | dM_sAGB(120) = 0.035, 0.052 Msun
+
+Clopper-Pearson & Jeffreys 95% upper bounds on f_{ECSN|LLIIP}, R_ECSN, and dM_sAGB:
+  Strict k=0/19 (MAR)       : CP95=0.146 (J95=0.095) | P1: R95=1065, dM(120/20)=0.072/0.051 | B2e: R95=2586, dM(120/20)=0.123/0.086
+  Strict k=0/14 (resolved)  : CP95=0.193 (J95=0.126) | P1: R95=1406, dM(120/20)=0.096/0.067 | B2e: R95=3416, dM(120/20)=0.163/0.114
+  Score k<=2/19 (MAR)       : CP95=0.296 (J95=0.262) | P1: R95=2159, dM(120/20)=0.148/0.104 | B2e: R95=5245, dM(120/20)=0.253/0.176
+  Score k<=2/14 (resolved)  : CP95=0.385 (J95=0.342) | P1: R95=2813, dM(120/20)=0.194/0.135 | B2e: R95=6833, dM(120/20)=0.333/0.232
+  He-absent k<=3/14         : CP95=0.466 (J95=0.426) | P1: R95=3399, dM(120/20)=0.235/0.164 | B2e: R95=8256, dM(120/20)=0.406/0.282
+
+Hierarchical 95% credible upper bounds (Jeffreys Beta x rate/fraction uncertainty):
+  P1 LLIIP strict (k=0/19)          : R95=  695 Gpc^-3 yr^-1 | f_CC,95= 0.73% | dM95(120)=0.045 | dM95(20)=0.032 Msun
+  P1 LLIIP score (k<=2/19)          : R95= 1925 Gpc^-3 yr^-1 | f_CC,95= 2.09% | dM95(120)=0.130 | dM95(20)=0.091 Msun
+  P1 LLIIP resolved (k<=2/14)       : R95= 2510 Gpc^-3 yr^-1 | f_CC,95= 2.72% | dM95(120)=0.170 | dM95(20)=0.119 Msun
+  B2e LLIIP strict (k=0/14)         : R95= 2227 Gpc^-3 yr^-1 | f_CC,95= 1.71% | dM95(120)=0.106 | dM95(20)=0.075 Msun
+  B2e LLIIP score (k<=2/19)         : R95= 4770 Gpc^-3 yr^-1 | f_CC,95= 3.68% | dM95(120)=0.232 | dM95(20)=0.162 Msun
+  B2e LLIIP resolved (k<=2/14)      : R95= 6206 Gpc^-3 yr^-1 | f_CC,95= 4.82% | dM95(120)=0.308 | dM95(20)=0.214 Msun
+  P1 LLIIP(2/19) + ILRT(M<=-13.5)   : R95= 6625 Gpc^-3 yr^-1 | f_CC,95= 6.64% | dM95(120)=0.430 | dM95(20)=0.298 Msun
+  B2e LLIIP(2/19) + ILRT(M<=-13.5)  : R95= 8645 Gpc^-3 yr^-1 | f_CC,95= 7.75% | dM95(120)=0.507 | dM95(20)=0.350 Msun
+
+ALL CHECKS PASSED in 13.9 s.

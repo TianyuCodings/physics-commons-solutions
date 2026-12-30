@@ -1,0 +1,73 @@
+Running full verification suite for PC-003735...
+
+==============================================================================
+CHECK 1: Self-duality, smooth periodic gauge A', and 2D grand-spin reduction
+==============================================================================
+  1a. Self-duality |F - F_tilde|/|F_01| = 1.91e-10
+  1b. Smooth gauge analytic vs 4D FD max rel err = 1.34e-10
+  1c. Smoothness at (0,0): |A'(1e-2)|=0.13624, |A'(1e-3)|=0.013631, ratio=9.9947 (expected 10.0)
+  1d. 2D grand-spin -D_A'(mu)^2 vs 4D max rel err = 7.94e-08
+
+==============================================================================
+CHECK 2: Exact imaginary-mu identities (R=1/2 cancellation & Sommerfeld)
+==============================================================================
+  2a. Fundamental R=1/2 volume coefficient d_R*Omega_R - R*(2R+2) = 0.0 (exact 0)
+  2b. Imaginary-mu identity W_KAS = W_GS = +0.5*rho^2*mu_I^2 max err = 5.97e-11
+  2c. Exact Sommerfeld forward-scattering identity max rel err = 1.39e-14
+  2d. BCCL Green's function |-D^2 tilde_Delta(x,y)|/scale (x!=y) = 1.02e-07
+
+==============================================================================
+CHECK 3: Full J=0 Dirac zero-mode persistence, norms, and -D_A'(mu)^2 gap
+==============================================================================
+  3a. J=0 chiral block D_+(mu) smallest two singular values (rho=0.5, T=1, R=4.0):
+      mu= 0.0: s_0=1.708e-04, s_1=1.8858, separation s_1/s_0=1.1e+04
+      mu=  1j: s_0=9.558e-04, s_1=2.0285, separation s_1/s_0=2.1e+03
+      mu= 1.0: s_0=2.668e-04, s_1=1.8828, separation s_1/s_0=7.1e+03
+      mu= 2.0: s_0=2.247e-04, s_1=1.8750, separation s_1/s_0=8.3e+03
+      mu= 4.0: s_0=2.748e-04, s_1=1.8505, separation s_1/s_0=6.7e+03
+  3b. Exact HS caloron zero-mode bi-orthonormal vs Euclidean L^2 norm (rho=0.5, T=1):
+      mu=0.0: <psi(-mu)|psi(mu)>=1.00000000 | ||psi(mu)||_2^2=1.000000
+      mu=0.5: <psi(-mu)|psi(mu)>=1.00000000 | ||psi(mu)||_2^2=1.086889
+      mu=1.0: <psi(-mu)|psi(mu)>=1.00000000 | ||psi(mu)||_2^2=1.235591
+      mu=2.0: <psi(-mu)|psi(mu)>=1.00000000 | ||psi(mu)||_2^2=1.733787
+      mu=4.0: <psi(-mu)|psi(mu)>=1.00000000 | ||psi(mu)||_2^2=3.725126
+  3c. Spectral gap min|eig(-D_A'(mu)^2)| in K=1/2 (rho=0.5, T=1, R=4.0):
+      mu= 0.000: min|eig|=  9.9916 (eig=  +9.992  -0.000j) | free_gap=  9.870
+      mu= 1.000: min|eig|= 10.9488 (eig=  +9.136  -6.033j) | free_gap= 10.870
+      mu= 2.000: min|eig|= 13.6069 (eig=  +6.217 -12.104j) | free_gap= 13.870
+      mu= 3.142: min|eig|= 18.8850 (eig=  +2.219 +18.754j) | free_gap= 19.739
+      mu= 4.000: min|eig|= 23.6586 (eig=  -0.710 +23.648j) | free_gap= 25.133
+      mu= 6.000: min|eig|= 34.8537 (eig=  +4.793 -34.523j) | free_gap= 37.699
+      Confirmed: Re(eig) < 0 occurs for mu > pi*T while |eig| stays strictly >= 2*pi*T*mu.
+
+==============================================================================
+CHECK 4: Direct 2D real-mu computation of W(rho1,mu) - W(rho2,mu) (no analytic cont.)
+==============================================================================
+  4a. PV-regulated (R=6.0, Nr=95, Nt=25, M_pv=9.0, rho1=0.5, rho2=0.3):
+      mu=  1j: Re(W)= +0.062675, Im(W)=+2.57e-13, pred= +0.080000, rel_diff vs imag-mu=0.0000e+00
+      mu= 1.0: Re(W)= -0.062524, Im(W)=+0.00e+00, pred= -0.080000, rel_diff vs imag-mu=2.4188e-03
+      mu= 2.0: Re(W)= -0.249480, Im(W)=+0.00e+00, pred= -0.320000, rel_diff vs imag-mu=4.8686e-03
+      mu= 3.5: Re(W)= -0.760225, Im(W)=+0.00e+00, pred= -0.980000, rel_diff vs imag-mu=9.8276e-03
+  4b. Non-Debye residual vanishing as O(1/R) -> 0: Moderate rho*T (rho1=0.5, rho2=0.3; lambda=1.57, 0.94)
+      R= 5.0:  1j:+1.3873e-03 | 1.0:-1.2491e-03 | 2.0:-3.7816e-03 | 4.0:-7.0317e-03
+      R= 8.0:  1j:+9.4527e-04 | 1.0:-6.5740e-04 | 2.0:-1.8610e-03 | 4.0:-2.6886e-03
+      R=12.0:  1j:+2.5936e-04 | 1.0:-6.3264e-04 | 2.0:-1.3904e-03 | 4.0:-2.4147e-03
+      R->inf:  1j:-3.9071e-04 | 1.0:-8.4904e-05 | 2.0:+5.2832e-04 | 4.0:+1.6389e-03
+  4b. Non-Debye residual vanishing as O(1/R) -> 0: Large rho*T    (rho1=0.8, rho2=0.5; lambda=2.51, 1.57)
+      R= 5.0:  1j:+1.0121e-04 | 1.0:-6.7470e-05 | 2.0:-6.2500e-05 | 4.0:+1.2616e-03
+      R= 8.0:  1j:+7.2192e-05 | 1.0:-1.7278e-05 | 2.0:+2.9732e-04 | 4.0:+2.4136e-03
+      R=12.0:  1j:+1.1577e-04 | 1.0:+2.1605e-04 | 2.0:+5.0417e-04 | 4.0:+1.9945e-03
+      R->inf:  1j:+1.0507e-04 | 1.0:+3.4597e-04 | 2.0:+9.0648e-04 | 4.0:+2.8922e-03
+  4c. Cross-kappa cancellation at mu=4.0, R=6.0 (k=1..55):
+      neg_sum=-0.22934, pos_sum=+0.22463, net=-0.00472 (97.94% cancellation!)
+
+==============================================================================
+CHECK 5: Adjoint (R=1) contrast — nonzero non-Debye correction B_adj(rho*T, mu/T)
+==============================================================================
+  rho*T=0.3: B_a(0)=0.11752 (KAS fit=0.11818) | dB_adj(mu/T=1,2,4,6) = +0.03227, +0.12421, +0.43310, +0.80667
+  rho*T=0.5: B_a(0)=0.23933 (KAS fit=0.23962) | dB_adj(mu/T=1,2,4,6) = +0.05904, +0.22010, +0.69751, +1.17486
+  rho*T=1.0: B_a(0)=0.43562 (KAS fit=0.43569) | dB_adj(mu/T=1,2,4,6) = +0.08907, +0.31947, +0.91906, +1.42899
+
+==============================================================================
+ALL PC-003735 VERIFICATION CHECKS PASSED (elapsed: 75.0s)
+==============================================================================

@@ -1,0 +1,111 @@
+================================================================================
+PC-3169 VERIFICATION SUITE — 3D Dynamically Thinning Reconnection Onset
+================================================================================
+
+[BLOCK 1] Exact Magnetic-Shear Invariance & Numerical Outer Delta'(ka, theta)
+  Exact shear invariance max |F'_alpha(ys) - kx*(1-mu^2)| = 1.11e-16
+  ka=0.3, mu=0.0: Delta'_exact(Harris)=+6.0666, Delta'_exact(FF)=+6.0666, Baalrud_approx=+6.0667
+  ka=0.8, mu=0.6: Delta'_exact(Harris)=+1.9721, Delta'_exact(FF)=+1.9404, Baalrud_approx=+1.8000
+  ka=1.2, mu=0.6: Delta'_exact(Harris)=+0.0015, Delta'_exact(FF)=-0.0249, Baalrud_approx=-0.1333
+  DeltaPrimeTable Harris              : max rel err vs DOP853 = 7.52e-03
+  DeltaPrimeTable Force-Free          : max rel err vs DOP853 = 7.53e-03
+  DeltaPrimeTable Asymmetric(Ap=0.4)  : max rel err vs DOP853 = 7.74e-03
+
+[BLOCK 2] Master Layer ODE Limits & Global 1D 3-Field / 4-Field Braginskii PDE
+  FKR small-Delta' MHD          : Master=2.39413e-06, Analytic=2.39419e-06 (rel diff=0.00%)
+  Coppi large-Delta' MHD        : Master=2.14267e-03, Analytic=2.15443e-03 (rel diff=0.55%)
+  Drake-Lee small-Delta' SC     : Master=1.85012e-05, Analytic=1.85009e-05 (rel diff=0.00%)
+  Bhat-Loureiro large-Delta' SC : Master=2.16805e-03, Analytic=2.20484e-03 (rel diff=1.67%)
+  Porcelli small-Delta' CLS     : Master=3.97937e-05, Analytic=3.97887e-05 (rel diff=0.01%)
+  Porcelli large-Delta' CLS     : Master=1.95898e-03, Analytic=1.99647e-03 (rel diff=1.88%)
+  Porcelli CLS drift cutoff (2*g_CL0): at 1.5*g0 -> g/g0=0.662 (exact sqrt(1-(1.5/2)^2)=0.661); at 2.2*g0 -> g/g0=0.0000
+  Global 3f-PDE MHD parallel    : Master=(+0.00000,0.00609) | PDE=(-0.00000,0.00561)
+  Global 3f-PDE Trans rho=.02   : Master=(+0.00000,0.00182) | PDE=(-0.00000,0.00186)
+  Global 3f-PDE SC rho=.05      : Master=(+0.00000,0.00240) | PDE=(+0.00000,0.00255)
+  Global 3f-PDE CLS de=.03      : Master=(+0.00000,0.00374) | PDE=(+0.00000,0.00416)
+  Global 3f-PDE Harris drift .2 : Master=(+0.00371,0.00132) | PDE=(+0.00346,0.00101)
+  Global 3f-PDE Asym th=-0.10   : Master=(-0.00082,0.00228) | PDE=(-0.00059,0.00268)
+  Global 3f-PDE Asym th=+0.10   : Master=(+0.00267,0.00164) | PDE=(+0.00202,0.00170)
+  4f-PDE Connor-Hastie-Zocco cold-ion freq: omega_r/omega_*Te = 0.7023 (analytic 0.6953)
+
+[BLOCK 3] Benchmark & Two-Fluid/Drift Extension of Leake et al. (2024, arXiv:2406.04486)
+  Sim_LS (HS)   : t_cross=975s(1,0) | t_50=3420s(7,0) | D1=2445s | D3=2385s
+  Sim_SS (HS)   : t_cross=1470s(1,1) | t_50=3435s(1,0) | D1=2640s | D3=2685s
+  Nanoflare     : t_cross=1020s(1,0) | t_50=2970s(1,0) | D1=1020s | D3=2250s
+  EruptiveFlare : t_cross=336s(5,0) | t_50=600s(80,1) | D1=368s | D3=488s
+  [Sim_SS (Lx=20Mm, Lz=50Mm, HS) Two-Fluid & Diamagnetic Shifts]
+    RMHD (Leake24)    : D1(t=2640s,a=0.71Mm) | D3(t=2685s) | D2=[t=2865s,a=0.57Mm,C1011=1.06]
+    SC no-drift       : D1(t=2280s,a=1.02Mm) | D3(t=2310s) | D2=[t=2475s,a=0.84Mm,C1011=1.00]
+    SC+FF+Joule(dT=2) : D1(t=2160s,a=1.15Mm) | D3(t=2175s) | D2=[QUENCHED(w11/w10@sat=0.0167)]
+    SC+Harris(dn)     : D1(t=2235s,a=1.07Mm) | D3(t=2265s) | D2=[QUENCHED(w11/w10@sat=0.0065)]
+    CLS+Harris(dn)    : D1(t=1935s,a=1.44Mm) | D3(t=1935s) | D2=[QUENCHED(w11/w10@sat=0.0104)]
+  [Short-Sheet Shear Switch-On ('Parker Angle'); geometric bound 2*atan(Lx/Lz) = 43.60 deg]
+    rho_s/a0=0.000: theta_sh_crit =   50 deg, w11/w10(70 deg) = 1.19
+    rho_s/a0=0.003: theta_sh_crit =   50 deg, w11/w10(70 deg) = 0.22
+    rho_s/a0=0.006: theta_sh_crit =  >90 deg, w11/w10(70 deg) = 0.05
+    rho_s/a0=0.020: theta_sh_crit =  >90 deg, w11/w10(70 deg) = 0.01
+
+[BLOCK 4] Benchmark & 3D Two-Fluid/Drift Extension of Huang et al. (2017/2019)
+  [2D MHD (Huang17)]
+    S_L=3.0e+04: t_d= 4.80, a_d=0.00578 ( 1.00 a_SP), kx= 12.7, th= 0.0d, t_out= 4.30, t_C=None
+    S_L=1.0e+05: t_d= 4.40, a_d=0.00321 ( 1.02 a_SP), kx= 24.6, th= 0.0d, t_out= 4.15, t_C=None
+    S_L=1.0e+06: t_d= 4.40, a_d=0.00114 ( 1.14 a_SP), kx= 82.6, th= 0.0d, t_out= 4.30, t_C=None
+    S_L=1.0e+07: t_d= 4.70, a_d=0.00048 ( 1.52 a_SP), kx=127.0, th= 0.0d, t_out= 4.65, t_C=None
+    S_L=1.0e+08: t_d= 5.10, a_d=0.00023 ( 2.26 a_SP), kx=254.7, th= 0.0d, t_out= 5.05, t_C=None
+    S_L=1.0e+09: t_d= 5.55, a_d=0.00011 ( 3.50 a_SP), kx=337.1, th= 0.0d, t_out= 5.55, t_C=None
+  [3D SC +drift]
+    S_L=3.0e+04: t_d= 3.85, a_d=0.00590 ( 1.02 a_SP), kx= 23.2, th= 0.3d, t_out= 3.60, t_C=3.85
+    S_L=1.0e+05: t_d= 3.55, a_d=0.00369 ( 1.17 a_SP), kx= 40.2, th= 0.2d, t_out= 3.40, t_C=3.55
+    S_L=1.0e+06: t_d= 3.55, a_d=0.00215 ( 2.15 a_SP), kx= 64.6, th= 0.1d, t_out= 3.40, t_C=3.55
+    S_L=1.0e+07: t_d= 3.70, a_d=0.00156 ( 4.94 a_SP), kx= 80.1, th= 0.0d, t_out= 3.60, t_C=3.70
+    S_L=1.0e+08: t_d= 3.85, a_d=0.00124 (12.36 a_SP), kx= 99.4, th= 0.0d, t_out= 3.75, t_C=3.90
+    S_L=1.0e+09: t_d= 4.05, a_d=0.00092 (29.21 a_SP), kx=117.2, th= 0.0d, t_out= 3.95, t_C=4.10
+  [3D CLS +drift]
+    S_L=3.0e+04: t_d= 3.80, a_d=0.00592 ( 1.03 a_SP), kx= 24.4, th= 0.3d, t_out= 3.60, t_C=3.80
+    S_L=1.0e+05: t_d= 3.50, a_d=0.00376 ( 1.19 a_SP), kx= 42.3, th= 0.2d, t_out= 3.35, t_C=3.50
+    S_L=1.0e+06: t_d= 3.35, a_d=0.00272 ( 2.72 a_SP), kx= 78.9, th= 0.1d, t_out= 3.30, t_C=3.35
+    S_L=1.0e+07: t_d= 3.35, a_d=0.00255 ( 8.08 a_SP), kx= 78.9, th= 0.1d, t_out= 3.30, t_C=3.35
+    S_L=1.0e+08: t_d= 3.35, a_d=0.00254 (25.36 a_SP), kx= 78.9, th= 0.1d, t_out= 3.30, t_C=3.35
+    S_L=1.0e+09: t_d= 3.35, a_d=0.00253 (80.15 a_SP), kx= 78.9, th= 0.1d, t_out= 3.30, t_C=3.35
+  [Critical Lundquist Threshold S_c(rho_s/L, eps=1e-7) Reduction]
+    2D MHD            : 2e+03:NO, 4e+03:NO, 7e+03:NO, 1e+04:NO, 2e+04:YES, 3e+04:YES
+    2D SC (rho=3e-3)  : 2e+03:NO, 4e+03:NO, 7e+03:YES, 1e+04:YES, 2e+04:YES, 3e+04:YES
+    2D SC (rho=1e-2)  : 2e+03:NO, 4e+03:YES, 7e+03:YES, 1e+04:YES, 2e+04:YES, 3e+04:YES
+
+[BLOCK 5] Stanier et al. (2019) t*Omega_ci=70: Exact Spitzer 4-Field Braginskii Global PDE
+  th= 0.0d: DP/DPc=   inf | g_BL(noDr)=0.05156 | g_4f_Spitz=0.04731 (1.000x), g_eff/Oci=0.0530, w_r/Oci=+0.0000
+  th=20.0d: DP/DPc=  11.7 | g_BL(noDr)=0.04840 | g_4f_Spitz=0.03648 (0.771x), g_eff/Oci=0.0395, w_r/Oci=+0.0198
+  th=35.0d: DP/DPc=   5.1 | g_BL(noDr)=0.04300 | g_4f_Spitz=0.02285 (0.483x), g_eff/Oci=0.0225, w_r/Oci=+0.0194
+  th=50.0d: DP/DPc=   4.5 | g_BL(noDr)=0.03199 | g_4f_Spitz=0.00940 (0.199x), g_eff/Oci=0.0057, w_r/Oci=+0.0031
+
+[BLOCK 6] Asymptotic Dynamic-Thinning Scaling Laws (SC & CLS, eps=1e-12, vx'=0)
+  SC vs S_L (1e6..1e10): a_d*sqrt(Lam) ~ S_L^(-0.1537) [-0.1667], k_d ~ S_L^(+0.0540) [0.0000], a_d/a_th(1e10)=0.976
+  SC vs rho_s (1e-3..3e-2): a_d*sqrt(Lam) ~ rho_s^(+0.3353) [+0.3333], k_d ~ rho_s^(-0.3272) [-0.3333]
+  SC vs tau_t (0.25..4.0): a_d*sqrt(Lam) ~ tau_t^(+0.5060) [+0.5000], k_d ~ tau_t^(-0.5826) [-0.6667]
+  CLS vs d_e (1e-4..3e-3): a_d*Lam^(1/3) ~ d_e^(+0.2815) [+0.3333], a_d/a_th(1e-4)=0.908
+  Compact-Lz(0.25) vx'=0, drift=False: t_D1=4.48, t_Chirikov=4.60
+  Compact-Lz(0.25) vx'=0, drift=True : t_D1=4.48, t_Chirikov=4.88
+  Compact-Lz(0.25) vx'=1, drift=False: t_D1=4.72, t_Chirikov=4.80
+  Compact-Lz(0.25) vx'=1, drift=True : t_D1=4.72, t_Chirikov=5.04
+
+[BLOCK 7] Chiral Oblique Mode Selection & Diamagnetic Handedness Reversal (A_p != 0)
+  Mixed(aff=0.5) A_p=0.0 (th0= -0.00d), drift=False: t_d=4.40, a_d=0.00307, th_d= -0.99d, w_r/g=+0.00
+  Mixed(aff=0.5) A_p=0.0 (th0= -0.00d), drift=True : t_d=4.40, a_d=0.00307, th_d= -0.17d, w_r/g=-0.00
+  Mixed(aff=0.5) A_p=0.3 (th0= -7.02d), drift=False: t_d=4.40, a_d=0.00307, th_d= +5.89d, w_r/g=+0.00
+  Mixed(aff=0.5) A_p=0.3 (th0= -7.02d), drift=True : t_d=4.40, a_d=0.00307, th_d= -5.89d, w_r/g=+0.03
+  Mixed(aff=0.5) A_p=0.6 (th0=-14.03d), drift=False: t_d=4.40, a_d=0.00307, th_d=+14.25d, w_r/g=+0.00
+  Mixed(aff=0.5) A_p=0.6 (th0=-14.03d), drift=True : t_d=4.45, a_d=0.00292, th_d=-11.74d, w_r/g=+0.07
+  Harris+ramp A_p=0.5 (th0= -7.24d), vx'=0: t_d=4.50, a_d=0.00278, th_d= -8.96d, w_r/g=-0.13
+  Harris+ramp A_p=0.5 (th0= -7.24d), vx'=1: t_d=4.75, a_d=0.00216, th_d= -9.36d, w_r/g=-0.12
+  Harris+ramp A_p=0.7 (th0=-10.24d), vx'=0: t_d=4.50, a_d=0.00278, th_d= -9.62d, w_r/g=+0.05
+  Harris+ramp A_p=0.7 (th0=-10.24d), vx'=1: t_d=4.80, a_d=0.00206, th_d=-15.04d, w_r/g=-0.17
+
+[BLOCK 8] Direct Time-Dependent 3-Field Thinning PDE vs WKB Characteristic Integral
+  1. Parallel MHD collapse         : a(0.10->0.0189) | TD-PDE ln|By/By0|=2.392 vs WKB=2.540 (rel=5.8%)
+  2. Oblique SC+drift (vx'=0)      : a(0.10->0.0189) | TD-PDE ln|By/By0|=3.136 vs WKB=3.555 (rel=11.8%)
+  3. Oblique SC+drift + ROTATION   : a(0.10->0.0264) | TD-PDE ln|By/By0|=2.000 vs WKB=1.934 (rel=3.4%)
+  4. Asymmetric chiral drift-null  : a(0.10->0.0189) | TD-PDE ln|By/By0|=3.368 vs WKB=3.780 (rel=10.9%)
+
+================================================================================
+ALL 8 VERIFICATION BLOCKS PASSED! Total runtime: 194.86 s
+================================================================================

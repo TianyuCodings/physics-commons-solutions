@@ -1,0 +1,228 @@
+================================================================================
+LAYER A: MATCHED 3D RELATIVISTIC VS. NEWTONIAN PM + SACHS RAY-TRACING TESTS
+================================================================================
+
+[Test 1] Matched 48^3 GR vs. Newtonian PM (L=400 Mpc/h, z=0.25) [5.3 s]:
+  k[h/Mpc] | (P_GR-P_N)/P_N | D_B(sim)   D_B(1L)  | D_slip(sim) D_slip(1L)
+    0.0222 |     -5.801e-05 |  5.83e-16   6.74e-16 |   2.32e-19    3.05e-19
+    0.0368 |     -1.734e-04 |  4.09e-16   4.81e-16 |   6.58e-20    9.33e-20
+    0.0653 |     -1.231e-04 |  2.43e-16   2.68e-16 |   1.55e-20    1.64e-20
+    0.1088 |     -1.992e-04 |  6.89e-17   1.15e-16 |   1.79e-21    2.73e-21
+    0.1817 |     -3.042e-04 |  1.28e-17   4.24e-17 |   1.55e-22    3.47e-22
+
+[Test 2] Exact Sachs vs. Born on 64 Periodic Observers (16,384 rays) [1.9 s]:
+  <kappa^2> = 6.6074e-06, 1st-order <kappa_Born> = +1.400e-05
+  Weinberg <detA>-1 + 2<k_B>        = +3.5644e-07  (exact = 0)
+  Sachs dir <D_A/D_A0>-1 + <k_B>    = -3.1268e-06  (theory -0.5<k^2>    = -3.3037e-06)
+  Area-avg  <D_A/D_A0>-1 + <k_B>    = +1.0087e-05  (theory +1.5<k^2>    = +9.9111e-06)
+  Area-avg  <Delta mu> + c*<k_B>    = +1.4736e-05  (theory +2.1715<k^2> = +1.4348e-05)
+  Dir-avg   <Delta mu> + c*<k_B>    = -1.3971e-05  (theory -2.1715<k^2> = -1.4348e-05)
+
+[Test 3] Direct 2-Epoch Matched GR vs. Newtonian Redshift Drift (43166 particles):
+  rms(acc_N) / zdot_bg(0.05)       = 3.086e-03
+  rms(acc_GR - acc_N) / rms(acc_N) = 2.031e-03
+  rms(dPsi/dt) / zdot_bg(0.05)     = 2.623e-04
+  rms(B_ind) / zdot_bg(0.05)       = 3.559e-07
+
+[Test 4] Direct 24-Observer Matched GR vs. Newtonian (w0, wa) (L=1600 Mpc/h) [5.0 s]:
+  GR      observer std(w0, wa) = (0.0658, 0.2316), max |dw0|=0.1469, max |dwa|=0.4991
+  Newt+PV observer std(w0, wa) = (0.0649, 0.2297)
+  GR-Newt observer rms(w0, wa) = (1.4518e-03, 4.4564e-03)
+  Matched correlation r(GR, Newt+PV): r_w0 = 0.999886, r_wa = 0.999878 (r^2 = 0.99977)
+
+[Layer B spectra precomputed in 0.12 s]
+
+================================================================================
+LAYER B — OBSERVABLE (i): WEAK-LENSING CONVERGENCE, SHEAR & ELLIPTICITY SPECTRA
+================================================================================
+
+Thin slice z_s = 0.5 (relative ratios; single-ell full-sky CV = sqrt(2/(2*ell+1))):
+  ell  | CV_1ell | Dop/kd    | Pot/kd    | pB/kd      | RedE/gE   | B_V/B_rot  | Sachs/B_rot | B_V/epsB
+     2 |   0.632 |  3.40e+00 |  1.95e-01 |  +3.38e-09 | +0.00e+00 |   7.83e+00 |   +1.91e+00 | 4.47e-02
+     5 |   0.426 |  1.96e+00 |  1.82e-02 |  -9.46e-09 | +0.00e+00 |   9.61e-01 |   +4.83e-01 | 1.97e-02
+    10 |   0.309 |  1.24e+00 |  2.65e-03 |  -8.32e-08 | +6.02e-04 |   2.20e-01 |   +1.81e-01 | 9.33e-03
+    50 |   0.141 |  3.67e-01 |  2.04e-05 |  -6.88e-07 | +1.67e-03 |   8.35e-03 |   +1.50e-02 | 8.83e-04
+   100 |   0.100 |  1.79e-01 |  2.42e-06 |  -5.83e-07 | +2.63e-03 |   1.78e-03 |   +3.22e-03 | 2.14e-04
+  1000 |   0.032 |  1.10e-04 |  2.31e-12 |  -4.85e-07 | +5.67e-03 |   4.85e-06 |   +7.37e-07 | 9.14e-07
+  2000 |   0.022 |  1.84e-05 |  5.78e-13 |  +1.36e-05 | +9.11e-03 |   9.31e-07 |   -1.46e-06 | 2.19e-07
+  5000 |   0.014 |  1.79e-06 |  9.25e-14 |  +3.44e-05 | +1.60e-02 |   1.14e-07 |   -7.59e-07 | 3.28e-08
+
+Thin slice z_s = 1.0 (relative ratios; single-ell full-sky CV = sqrt(2/(2*ell+1))):
+  ell  | CV_1ell | Dop/kd    | Pot/kd    | pB/kd      | RedE/gE   | B_V/B_rot  | Sachs/B_rot | B_V/epsB
+     2 |   0.632 |  7.09e-02 |  8.84e-02 |  +1.54e-08 | +0.00e+00 |   1.91e+00 |   +3.87e-01 | 4.57e-03
+     5 |   0.426 |  3.88e-02 |  7.39e-03 |  +1.54e-08 | +0.00e+00 |   2.06e-01 |   +1.07e-01 | 2.10e-03
+    10 |   0.309 |  2.36e-02 |  9.84e-04 |  -9.28e-08 | +6.53e-04 |   4.19e-02 |   +4.11e-02 | 1.05e-03
+    50 |   0.141 |  7.52e-03 |  9.16e-06 |  -2.38e-06 | +2.08e-03 |   1.49e-03 |   +3.05e-03 | 1.35e-04
+   100 |   0.100 |  3.59e-03 |  1.17e-06 |  -4.39e-06 | +3.27e-03 |   3.50e-04 |   +5.93e-04 | 4.13e-05
+  1000 |   0.032 |  3.74e-06 |  7.61e-13 |  +7.65e-06 | +7.24e-03 |   1.09e-06 |   -2.10e-06 | 1.74e-07
+  2000 |   0.022 |  4.66e-07 |  1.90e-13 |  +4.57e-05 | +9.96e-03 |   1.89e-07 |   -9.77e-07 | 3.65e-08
+  5000 |   0.014 |  4.40e-08 |  3.05e-14 |  +9.06e-05 | +1.77e-02 |   2.12e-08 |   -4.61e-07 | 5.41e-09
+
+Euclid & Rubin-LSST Cumulative SNR (Survey [CV+ShapeNoise] / CV-only), ell in [2, 3000]:
+  Bin: Photoz_z0.4
+    Doppler_kappa       : Euclid=  7.69 (CV=  8.14) | LSST=  8.47 (CV=  9.00)
+    Pot_SW_ISW_kappa    : Euclid=  1.22 (CV=  1.26) | LSST=  1.35 (CV=  1.39)
+    ReducedShear_epsE   : Euclid=  0.71 (CV= 11.99) | LSST=  0.72 (CV= 13.26)
+    PostBorn_kappa      : Euclid=  0.00 (CV=  0.01) | LSST=  0.00 (CV=  0.01)
+    FrameDrag_kappa     : Euclid=  0.00 (CV=  0.00) | LSST=  0.00 (CV=  0.00)
+    Slip_kappa_auto     : Euclid=  0.00 (CV=  0.00) | LSST=  0.00 (CV=  0.00)
+    ShearB_scalar_rot   : Euclid=  0.00 (CV=   nan) | LSST=  0.00 (CV=   nan)
+    ShearB_frameDrag    : Euclid=  0.00 (CV=   nan) | LSST=  0.00 (CV=   nan)
+    ShearB_SachsGR      : Euclid=  0.00 (CV=   nan) | LSST=  0.00 (CV=   nan)
+    EllipB_redShear     : Euclid=  0.00 (CV=   nan) | LSST=  0.00 (CV=   nan)
+  Bin: Photoz_z1.0
+    Doppler_kappa       : Euclid=  0.59 (CV=  0.68) | LSST=  0.65 (CV=  0.76)
+    Pot_SW_ISW_kappa    : Euclid=  0.70 (CV=  0.70) | LSST=  0.77 (CV=  0.78)
+    ReducedShear_epsE   : Euclid=  3.62 (CV= 13.24) | LSST=  3.74 (CV= 14.64)
+    PostBorn_kappa      : Euclid=  0.01 (CV=  0.04) | LSST=  0.01 (CV=  0.05)
+    FrameDrag_kappa     : Euclid=  0.00 (CV=  0.00) | LSST=  0.00 (CV=  0.00)
+    Slip_kappa_auto     : Euclid=  0.00 (CV=  0.00) | LSST=  0.00 (CV=  0.00)
+    ShearB_scalar_rot   : Euclid=  0.01 (CV=   nan) | LSST=  0.01 (CV=   nan)
+    ShearB_frameDrag    : Euclid=  0.00 (CV=   nan) | LSST=  0.00 (CV=   nan)
+    ShearB_SachsGR      : Euclid=  0.00 (CV=   nan) | LSST=  0.00 (CV=   nan)
+    EllipB_redShear     : Euclid=  0.08 (CV=   nan) | LSST=  0.08 (CV=   nan)
+  Bin: Specz_z0.4
+    Doppler_kappa       : Euclid= 22.89 (CV= 23.90) | LSST= 25.20 (CV= 26.42)
+    Pot_SW_ISW_kappa    : Euclid=  1.17 (CV=  1.20) | LSST=  1.29 (CV=  1.33)
+    ReducedShear_epsE   : Euclid=  0.71 (CV= 11.44) | LSST=  0.71 (CV= 12.65)
+    PostBorn_kappa      : Euclid=  0.00 (CV=  0.01) | LSST=  0.00 (CV=  0.01)
+    FrameDrag_kappa     : Euclid=  0.00 (CV=  0.00) | LSST=  0.00 (CV=  0.00)
+    Slip_kappa_auto     : Euclid=  0.00 (CV=  0.00) | LSST=  0.00 (CV=  0.00)
+    ShearB_scalar_rot   : Euclid=  0.00 (CV=   nan) | LSST=  0.00 (CV=   nan)
+    ShearB_frameDrag    : Euclid=  0.00 (CV=   nan) | LSST=  0.00 (CV=   nan)
+    ShearB_SachsGR      : Euclid=  0.00 (CV=   nan) | LSST=  0.00 (CV=   nan)
+    EllipB_redShear     : Euclid=  0.00 (CV=   nan) | LSST=  0.00 (CV=   nan)
+
+================================================================================
+LAYER B — OBSERVABLE (ii): COSMOLOGICAL REDSHIFT DRIFT z in [0.05, 5.0]
+================================================================================
+Exact LCDM redshift-drift zero-crossing: z_* = 1.91624
+
+  z     | vdot_bg  | rms_velNL/bg | rms_GR/bg | rms_B/bg  | mono_gal/bg | mono_dir/bg | vdot_GR   | vdot_B
+        |[cm/s/10y]|              |           |           |             |             |[cm/s/10y] |[cm/s/10y]
+  0.050 |   +0.501 |    2.576e-02 |  1.75e-03 |  6.71e-07 |   -9.91e-04 |   +2.41e-03 |  8.75e-04 |  3.36e-07
+  0.100 |   +0.922 |    1.567e-02 |  8.81e-04 |  4.01e-07 |   -3.17e-04 |   +6.17e-04 |  8.12e-04 |  3.70e-07
+  0.200 |   +1.569 |    1.101e-02 |  4.58e-04 |  2.56e-07 |   -1.18e-04 |   +1.59e-04 |  7.18e-04 |  4.01e-07
+  0.300 |   +2.008 |    9.824e-03 |  3.32e-04 |  2.45e-07 |   -7.16e-05 |   +7.22e-05 |  6.66e-04 |  4.92e-07
+  0.500 |   +2.445 |    9.632e-03 |  2.71e-04 |  2.16e-07 |   -4.10e-05 |   +2.62e-05 |  6.62e-04 |  5.28e-07
+  0.800 |   +2.426 |    1.123e-02 |  3.21e-04 |  2.47e-07 |   -2.60e-05 |   +9.27e-06 |  7.78e-04 |  5.98e-07
+  1.000 |   +2.160 |    1.333e-02 |  4.02e-04 |  2.92e-07 |   -2.14e-05 |   +4.79e-06 |  8.68e-04 |  6.30e-07
+  1.500 |   +1.084 |    2.848e-02 |  9.76e-04 |  6.22e-07 |   -1.87e-05 |   -3.01e-06 |  1.06e-03 |  6.74e-07
+  1.850 |   +0.177 |    1.777e-01 |  6.52e-03 |  3.85e-06 |   -5.57e-05 |   -4.10e-05 |  1.16e-03 |  6.83e-07
+  1.916 |   +0.001 |    4.999e+01 |  1.86e+00 |  1.09e-03 |   -1.32e-02 |   -1.23e-02 |  1.17e-03 |  6.86e-07
+  2.000 |   -0.226 |    1.404e-01 |  5.29e-03 |  3.06e-06 |   +2.93e-05 |   +3.71e-05 |  1.19e-03 |  6.91e-07
+  2.500 |   -1.586 |    2.019e-02 |  8.17e-04 |  4.44e-07 |   -6.33e-07 |   +6.70e-06 |  1.30e-03 |  7.03e-07
+  3.000 |   -2.931 |    1.096e-02 |  4.71e-04 |  2.44e-07 |   -1.88e-06 |   +3.99e-06 |  1.38e-03 |  7.14e-07
+  4.000 |   -5.503 |    5.844e-03 |  2.75e-04 |  1.30e-07 |   -1.83e-06 |   +2.26e-06 |  1.51e-03 |  7.18e-07
+  5.000 |   -7.896 |    4.068e-03 |  2.05e-04 |  9.07e-08 |   -1.52e-06 |   +1.57e-06 |  1.62e-03 |  7.16e-07
+
+Redshift-drift angular power spectra C_l^{Delta zdot} (tophat dz=+-0.01):
+  z = 0.1:
+    ell | C_vel_lin  | NL_excess% | GR_pot/vel | FrameDrag_B/vel | CV_1ell
+      2 |   2.12e-05 |       -1.0% |   5.72e-03 |        2.51e-09 |   0.632
+     10 |   1.16e-06 |       -1.6% |   7.17e-04 |        1.27e-09 |   0.309
+     20 |   1.32e-07 |       -0.2% |   3.65e-04 |        1.12e-09 |   0.221
+     50 |   2.50e-09 |      +27.8% |   1.58e-04 |        8.71e-10 |   0.141
+    200 |   1.33e-11 |    +1113.6% |   2.93e-06 |        2.10e-11 |   0.071
+  z = 0.3:
+    ell | C_vel_lin  | NL_excess% | GR_pot/vel | FrameDrag_B/vel | CV_1ell
+      2 |   3.50e-06 |       -0.5% |   8.18e-03 |        3.20e-09 |   0.632
+     10 |   7.15e-07 |       -1.0% |   6.79e-04 |        1.49e-09 |   0.309
+     20 |   1.88e-07 |       -1.4% |   2.54e-04 |        1.18e-09 |   0.221
+     50 |   1.48e-08 |       -1.0% |   7.78e-05 |        8.89e-10 |   0.141
+    200 |   3.44e-11 |      +41.7% |   2.33e-05 |        5.97e-10 |   0.071
+  z = 1.0:
+    ell | C_vel_lin  | NL_excess% | GR_pot/vel | FrameDrag_B/vel | CV_1ell
+      2 |   1.90e-06 |       -0.2% |   9.83e-03 |        2.33e-09 |   0.632
+     10 |   7.61e-07 |       -0.3% |   2.42e-04 |        1.48e-09 |   0.309
+     20 |   3.69e-07 |       -0.4% |   4.33e-05 |        1.08e-09 |   0.221
+     50 |   7.62e-08 |       -0.7% |   4.87e-06 |        7.94e-10 |   0.141
+    200 |   1.25e-09 |       +1.3% |   5.15e-07 |        6.69e-10 |   0.071
+  z = 2.5:
+    ell | C_vel_lin  | NL_excess% | GR_pot/vel | FrameDrag_B/vel | CV_1ell
+      2 |   2.01e-06 |       -0.0% |   3.22e-02 |        5.25e-10 |   0.632
+     10 |   1.03e-06 |       -0.1% |   1.59e-03 |        1.76e-09 |   0.309
+     20 |   5.85e-07 |       -0.1% |   5.00e-04 |        1.27e-09 |   0.221
+     50 |   1.86e-07 |       -0.1% |   1.33e-04 |        8.94e-10 |   0.141
+    200 |   1.30e-08 |       +0.4% |   1.55e-05 |        4.12e-10 |   0.071
+
+================================================================================
+LAYER B — OBSERVABLE (iii): DARK-ENERGY PARAMETERS (w0, wa) FROM DISTANCES
+================================================================================
+
+Mean distance-modulus biases Delta mu(z) [mag] and <kappa^2>(z):
+  z     | <k^2>(k<100) | <k^2>(k<0.09) | Ratio | dmu_lens(mag) | dmu_dop_shell | dmu_dop_rel | dmu_BR
+  0.025 |    2.448e-08 |     2.904e-10 |  84.3 |   +5.3155e-08 |   +6.4746e-03 |  -5.178e-05 | +1.00e-07
+  0.085 |    9.237e-07 |     1.121e-08 |  82.4 |   +2.0058e-06 |   +5.3066e-04 |  -1.298e-05 | +3.21e-07
+  0.240 |    1.857e-05 |     2.375e-07 |  78.2 |   +4.0318e-05 |   +5.2242e-05 |  -2.446e-06 | +7.72e-07
+  0.600 |    2.169e-04 |     3.041e-06 |  71.3 |   +4.7090e-04 |   +1.3321e-06 |  +9.141e-07 | +1.32e-06
+  1.200 |    1.051e-03 |     1.628e-05 |  64.5 |   +2.2819e-03 |   -1.6083e-06 |  +1.599e-06 | +1.50e-06
+  1.750 |    2.121e-03 |     3.497e-05 |  60.6 |   +4.6058e-03 |   -8.2316e-07 |  +1.546e-06 | +1.42e-06
+  2.100 |    2.849e-03 |     4.848e-05 |  58.8 |   +6.1860e-03 |   -4.1230e-07 |  +1.458e-06 | +1.34e-06
+
+Survey: Pantheon+DESI+CMB (1-sigma: sig_w0=0.0546, sig_wa=0.2456, sig_Om=0.0040)
+  Lens_MagAvg_k100 (std SNe Ia)      : dw0= +0.0016 ( +0.03s), dwa= -0.0107 ( -0.04s)
+  Lens_MagAvg_k30                    : dw0= +0.0013 ( +0.02s), dwa= -0.0087 ( -0.04s)
+  Lens_MagAvg_k10                    : dw0= +0.0009 ( +0.02s), dwa= -0.0061 ( -0.02s)
+  Lens_MagAvg_k009 (Macpherson cut)  : dw0= +0.0000 ( +0.00s), dwa= -0.0002 ( -0.00s)
+  Lens_DistAvg_Area (+1.5 k^2)       : dw0= +0.0023 ( +0.04s), dwa= -0.0161 ( -0.07s)
+  Lens_DistAvg_Dir (-0.5 k^2)        : dw0= -0.0008 ( -0.01s), dwa= +0.0054 ( +0.02s)
+  Lens_FluxAvg (Weinberg exact)      : dw0= +0.0000 ( +0.00s), dwa= +0.0000 ( +0.00s)
+  Doppler2_RedshiftShell (z>=0.025)  : dw0= +0.0158 ( +0.29s), dwa= -0.0624 ( -0.25s)
+  Doppler2_PureRel_Lorentz           : dw0= -0.0002 ( -0.00s), dwa= +0.0006 ( +0.00s)
+  Pot2_SW_ISW                        : dw0= +0.0000 ( +0.00s), dwa= -0.0000 ( -0.00s)
+  Backreaction_GR                    : dw0= -0.0000 ( -0.00s), dwa= +0.0000 ( +0.00s)
+  TOTAL_GR_MagAvg_k100               : dw0= +0.0173 ( +0.32s), dwa= -0.0731 ( -0.30s)
+  TOTAL_GR_FluxAvg                   : dw0= +0.0158 ( +0.29s), dwa= -0.0624 ( -0.25s)
+  [z>=0.05 cut] Lens_MagAvg_k100     : dw0= +0.0026 ( +0.04s), dwa= -0.0149 ( -0.05s)
+  [z>=0.05 cut] Doppler2_RedshiftSh. : dw0= +0.0037 ( +0.06s), dwa= -0.0139 ( -0.05s)
+
+Survey: Roman+LSST_SNe+CMB (1-sigma: sig_w0=0.0207, sig_wa=0.0991, sig_Om=0.0034)
+  Lens_MagAvg_k100 (std SNe Ia)      : dw0= +0.0105 ( +0.51s), dwa= -0.0557 ( -0.56s)
+  Lens_MagAvg_k30                    : dw0= +0.0085 ( +0.41s), dwa= -0.0452 ( -0.46s)
+  Lens_MagAvg_k10                    : dw0= +0.0059 ( +0.29s), dwa= -0.0317 ( -0.32s)
+  Lens_MagAvg_k009 (Macpherson cut)  : dw0= +0.0002 ( +0.01s), dwa= -0.0009 ( -0.01s)
+  Lens_DistAvg_Area (+1.5 k^2)       : dw0= +0.0157 ( +0.76s), dwa= -0.0835 ( -0.84s)
+  Lens_DistAvg_Dir (-0.5 k^2)        : dw0= -0.0052 ( -0.25s), dwa= +0.0278 ( +0.28s)
+  Lens_FluxAvg (Weinberg exact)      : dw0= +0.0000 ( +0.00s), dwa= +0.0000 ( +0.00s)
+  Doppler2_RedshiftShell (z>=0.025)  : dw0= +0.0119 ( +0.58s), dwa= -0.0427 ( -0.43s)
+  Doppler2_PureRel_Lorentz           : dw0= -0.0001 ( -0.01s), dwa= +0.0005 ( +0.00s)
+  Pot2_SW_ISW                        : dw0= +0.0000 ( +0.00s), dwa= -0.0000 ( -0.00s)
+  Backreaction_GR                    : dw0= -0.0000 ( -0.00s), dwa= +0.0000 ( +0.00s)
+  TOTAL_GR_MagAvg_k100               : dw0= +0.0224 ( +1.08s), dwa= -0.0984 ( -0.99s)
+  TOTAL_GR_FluxAvg                   : dw0= +0.0119 ( +0.58s), dwa= -0.0427 ( -0.43s)
+  [z>=0.05 cut] Lens_MagAvg_k100     : dw0= +0.0120 ( +0.51s), dwa= -0.0613 ( -0.57s)
+  [z>=0.05 cut] Doppler2_RedshiftSh. : dw0= +0.0041 ( +0.17s), dwa= -0.0136 ( -0.13s)
+
+Survey: Roman+LSST_SNe+BAO+CMB (1-sigma: sig_w0=0.0202, sig_wa=0.0979, sig_Om=0.0034)
+  Lens_MagAvg_k100 (std SNe Ia)      : dw0= +0.0105 ( +0.52s), dwa= -0.0558 ( -0.57s)
+  Lens_MagAvg_k30                    : dw0= +0.0085 ( +0.42s), dwa= -0.0453 ( -0.46s)
+  Lens_MagAvg_k10                    : dw0= +0.0060 ( +0.30s), dwa= -0.0318 ( -0.32s)
+  Lens_MagAvg_k009 (Macpherson cut)  : dw0= +0.0002 ( +0.01s), dwa= -0.0009 ( -0.01s)
+  Lens_DistAvg_Area (+1.5 k^2)       : dw0= +0.0158 ( +0.78s), dwa= -0.0838 ( -0.86s)
+  Lens_DistAvg_Dir (-0.5 k^2)        : dw0= -0.0053 ( -0.26s), dwa= +0.0279 ( +0.29s)
+  Lens_FluxAvg (Weinberg exact)      : dw0= +0.0000 ( +0.00s), dwa= +0.0000 ( +0.00s)
+  Doppler2_RedshiftShell (z>=0.025)  : dw0= +0.0111 ( +0.55s), dwa= -0.0401 ( -0.41s)
+  Doppler2_PureRel_Lorentz           : dw0= -0.0001 ( -0.01s), dwa= +0.0004 ( +0.00s)
+  Pot2_SW_ISW                        : dw0= +0.0000 ( +0.00s), dwa= -0.0000 ( -0.00s)
+  Backreaction_GR                    : dw0= -0.0000 ( -0.00s), dwa= +0.0000 ( +0.00s)
+  TOTAL_GR_MagAvg_k100               : dw0= +0.0216 ( +1.07s), dwa= -0.0959 ( -0.98s)
+  TOTAL_GR_FluxAvg                   : dw0= +0.0111 ( +0.55s), dwa= -0.0401 ( -0.41s)
+  [z>=0.05 cut] Lens_MagAvg_k100     : dw0= +0.0122 ( +0.54s), dwa= -0.0620 ( -0.59s)
+  [z>=0.05 cut] Doppler2_RedshiftSh. : dw0= +0.0036 ( +0.16s), dwa= -0.0120 ( -0.11s)
+
+Nonlinear chi^2 cross-check (Roman+LSST+CMB, TOTAL_GR_MagAvg_k100):
+  Linear Fisher: dw0=+0.02237, dwa=-0.09840
+  Exact chi^2  : dw0=+0.02230, dwa=-0.09852
+
+Analytical Observer-to-Observer Monopole Cosmic Variance (Newtonian PV vs. Pure GR Potentials):
+  z_min=0.02 | Pantheon+DESI+CMB   : PV sig(w0,wa)=(0.0905, 0.3592) | GR_pot sig(w0,wa)=(2.52e-03, 9.52e-03)
+  z_min=0.02 | Roman+LSST_SNe+CMB  : PV sig(w0,wa)=(0.0693, 0.2513) | GR_pot sig(w0,wa)=(2.37e-03, 7.51e-03)
+  z_min=0.05 | Pantheon+DESI+CMB   : PV sig(w0,wa)=(0.0347, 0.1333) | GR_pot sig(w0,wa)=(1.72e-03, 6.23e-03)
+  z_min=0.05 | Roman+LSST_SNe+CMB  : PV sig(w0,wa)=(0.0381, 0.1300) | GR_pot sig(w0,wa)=(2.12e-03, 6.28e-03)
+  z_min=0.10 | Pantheon+DESI+CMB   : PV sig(w0,wa)=(0.0081, 0.0289) | GR_pot sig(w0,wa)=(5.11e-04, 1.68e-03)
+  z_min=0.10 | Roman+LSST_SNe+CMB  : PV sig(w0,wa)=(0.0198, 0.0622) | GR_pot sig(w0,wa)=(1.63e-03, 4.33e-03)
+
+================================================================================
+ALL CHECKS AND ASSERTIONS PASSED in 30.58 s.
+================================================================================

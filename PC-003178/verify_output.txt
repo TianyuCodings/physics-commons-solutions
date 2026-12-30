@@ -1,0 +1,82 @@
+==============================================================================
+PC-3178 VERIFICATION SUITE
+==============================================================================
+
+--- Section 1: Equilibrium, Double-Adiabatic Crossover & Drift/Tearing ---
+beta_inf = 0.200000, beta_e_inf = 0.033333 (1/30), beta_i_inf = 0.166667 (1/6)
+V_A_inf/V_A = 2.236068, c_s_inf/V_A = 0.912871, v_ms_inf/V_A = 2.415229
+Psi_tot/(B0*ell) = 6.05342641
+Lambda_e(25)   = 0.027778 (beta_e/sqrt(me/mi) = 0.1667 << 1: non-adiabatic)
+Lambda_e(1836) = 2.040000 (beta_e/sqrt(me/mi) = 1.4283 > 1: double-adiabatic)
+Lambda_e jump = 73.44x | d_i/d_e ratio = 8.5697x | tearing ratio (1836/25)^(1/4) = 2.9274x
+Explicit 2D PIC cost ratio (1836/25)^2 = 5393.4x
+Egedal firehose B_H/B_inf = 0.3056, rho_BH/d_e_inf = 0.5052
+
+--- Section 2: Hall-Pressure Localization & EDR Contraction (25 -> 1836) ---
+R_liu peak: S_max = 0.329387 (18.23 deg), R_max = 0.201162
+  mu=  25: Bxe/Bxi=0.44721, S_lope=0.35682 (19.64 deg), dPzz=0.42419, pinch=0.57581, R_loc=0.19975
+  mu= 400: Bxe/Bxi=0.22361, S_lope=0.45990 (24.70 deg), dPzz=0.28498, pinch=0.71502, R_loc=0.17298
+  mu=1836: Bxe/Bxi=0.15277, S_lope=0.49496 (26.33 deg), dPzz=0.24594, pinch=0.75406, R_loc=0.15817
+  mu= inf: Bxe/Bxi=0.00010, S_lope=0.57729 (30.00 deg), dPzz=0.16672, pinch=0.83328, R_loc=0.11788
+  Ratios 1836/25: S_lope=1.3871, S^2=1.9241, pinch=1.3096, R_loc=0.7918
+  Daughton06 initial D_e ~ (me/mi)^(1/4)        : mu=25 ->  1.000, mu=1836 -> 0.3416 (contraction 2.93x)
+  Shay07 inner Delta_x (d_i) ~ (me/mi)^(3/8)    : mu=25 ->  2.900, mu=1836 -> 0.5790 (contraction 5.01x)
+  Egedal23 rotation l_u = 18 d_e_inf (d_i)      : mu=25 ->  8.050, mu=1836 -> 0.9393 (contraction 8.57x)
+  Egedal23 adiabatic l_jet = 20 d_e_inf (d_i)   : mu=25 ->  8.944, mu=1836 -> 1.0437 (contraction 8.57x)
+  Egedal23 half-width l_z = 3.2 rho_BH (d_i)    : mu=25 ->  0.723, mu=1836 -> 0.0844 (contraction 8.57x)
+  Akutagawa25 L_EDR = 20 d_e (d_i)              : mu=25 ->  4.000, mu=1836 -> 0.4668 (contraction 8.57x)
+  Akutagawa25 ion-scale tearing threshold mu_c = 100/pi^2 = 10.132 (Huang grid Delta = 0.05 d_i = 0.25 d_e at mu=25)
+
+--- Section 3: Zenodo Data, Depletion Cancellation & Separatrix Slopes ---
+[Pass] Raw Zenodo .npz cross-check across all 12 runs: max abs diff = 4.92e-07
+Exact harmonic mean of (1 - psi/Psi_tot)^2 over [0.5, 3.0]: 0.462749 (reciprocal = 2.160996)
+Harmonic mean of upstream (Bx*VA_loc)/(B0*VA): undepleted = 2.13305, with wall depletion = 1.00528
+
+PIC/Hall convergence and inverted effective separatrix slope S_eff (using R_dep = <E_R>/1.00528):
+  ell= 1: PIC=0.17086 (S_eff=0.2057, 11.6 deg) | Hall=0.24323 (S_eff=0.3294, 18.2 deg) | PIC/Hall=0.7025 (peak 0.6156)
+  ell= 3: PIC=0.09792 (S_eff=0.1021,  5.8 deg) | Hall=0.15954 (S_eff=0.1853, 10.5 deg) | PIC/Hall=0.6138 (peak 0.7313)
+  ell=10: PIC=0.07789 (S_eff=0.0797,  4.6 deg) | Hall=0.10574 (S_eff=0.1112,  6.3 deg) | PIC/Hall=0.7366 (peak 0.7960)
+  ell=30: PIC=0.06683 (S_eff=0.0679,  3.9 deg) | Hall=0.08068 (S_eff=0.0828,  4.7 deg) | PIC/Hall=0.8283 (peak 0.9009)
+  ell=100: Hall=0.07060 (S_eff=0.0719,  4.1 deg)
+
+--- Section 4: Quantitative Mass-Ratio Slope Shift Bounds (ell = 1 -> 30) ---
+Baseline slopes: PIC_ref(1->30)=0.27599, PIC_alt(1->30)=0.26206, Hall(1->30)=0.32446, Hall(30->100)=0.11086
+Single-X-point Hall/PIC upper-envelope ratio at ell=30: 1.20725
+  Lower slope bound (Liu2022 r1=0.7918, Hall cap r30=1.2072)  : d_alpha=-0.1240, alpha_1836=0.1520, drop(1->30)=1.677x
+  Central empirical-low (r1=0.90, plasmoid-free r30=1.14)     : d_alpha=-0.0695, alpha_1836=0.2065, drop(1->30)=2.018x
+  Central empirical-mid (r1=1.00, Hall cap r30=1.2072)        : d_alpha=-0.0554, alpha_1836=0.2206, drop(1->30)=2.118x
+  Mass-ratio invariant (r1=1.00, r30=1.00)                    : d_alpha=-0.0000, alpha_1836=0.2760, drop(1->30)=2.557x
+  Upper slope bound (r1=1.05, unchanged r30=1.00)             : d_alpha=+0.0143, alpha_1836=0.2903, drop(1->30)=2.684x
+
+--- Section 5: Causal Periodic-Feedback Decomposition ---
+Causal signal times: dt_back=5.2997 t_A, dt_causal_min(V_A_inf)=11.0240 t_A, dt_causal_med(1.5 V_A)=13.8330 t_A, inflow_wall_rt=5.2997 t_A
+  Hall_1   (ell=  1): dt=10.28 t_A (  10.3 wci^-1), N_rt=0.93, psi_c=3.00, post_frac=0.000, late/mid=0.756
+  Hall_3   (ell=  3): dt=15.67 t_A (  47.0 wci^-1), N_rt=1.42, psi_c=2.36, post_frac=0.297, late/mid=0.792
+  Hall_10  (ell= 10): dt=23.64 t_A ( 236.4 wci^-1), N_rt=2.14, psi_c=1.76, post_frac=0.534, late/mid=0.583
+  Hall_30  (ell= 30): dt=30.99 t_A ( 929.6 wci^-1), N_rt=2.81, psi_c=1.58, post_frac=0.644, late/mid=0.505
+  Hall_100 (ell=100): dt=35.41 t_A (3541.2 wci^-1), N_rt=3.21, psi_c=1.40, post_frac=0.689, late/mid=0.614
+  PIC_1a   (ell=  1): dt=14.63 t_A (  14.6 wci^-1), N_rt=1.33, psi_c=2.49, post_frac=0.247, late/mid=0.763
+  PIC_3a   (ell=  3): dt=25.53 t_A (  76.6 wci^-1), N_rt=2.32, psi_c=1.83, post_frac=0.568, late/mid=0.509
+  PIC_10a  (ell= 10): dt=32.10 t_A ( 321.0 wci^-1), N_rt=2.91, psi_c=1.52, post_frac=0.657, late/mid=0.473
+  PIC_10   (ell= 10): dt=36.61 t_A ( 366.1 wci^-1), N_rt=3.32, psi_c=1.47, post_frac=0.699, late/mid=0.326
+  PIC_30   (ell= 30): dt=37.41 t_A (1122.3 wci^-1), N_rt=3.39, psi_c=1.36, post_frac=0.705, late/mid=0.527
+  PIC_ref slopes (1->30): full=0.2760 | pre_causal=0.2471 (89.5%), early[0.5,1.35]=0.2653 (96.1%), peak=0.2350 (85.2%) | mid[1.5,2]=0.2306 -> late[2.5,3]=0.3395 (+47.2% steepening)
+  Hall    slopes (1->30): full=0.3245 | pre_causal=0.2682 (82.7%), early[0.5,1.35]=0.3226 (99.4%), peak=0.3470 (107.0%) | mid[1.5,2]=0.2755 -> late[2.5,3]=0.3940 (+43.0% steepening)
+
+--- Section 6: Exact Open-Outflow Chain-Rule Theorem & Lambert-W Scaling ---
+[Pass] Exact separable chain-rule theorem verified across ell in [1,100]: max FD err = 3.86e-10
+[Pass] Exact power-law case f(tau)=tau^(-p) (p=0.2, a_m=0.24): alpha_tot = 0.550000
+
+Pure transient-relaxation open-boundary scaling (alpha_macro = 0 baseline):
+  Open mu=25 (Daughton06 25di stretch: 0.073->0.018 x 1.826, tau=45)
+    ell=[1,3,10,30,100]: 0.11203, 0.07193, 0.04011, 0.03497, 0.03347 | alpha(1->30)=0.3423 (drop 3.20x), alpha(10->100)=0.0787
+  Open mu=25 (Daughton06 50di cyclic avg: 0.171->0.055, tau=50)
+    ell=[1,3,10,30,100]: 0.15406, 0.12167, 0.07159, 0.05961, 0.05631 | alpha(1->30)=0.2792 (drop 2.58x), alpha(10->100)=0.1043
+  Open mu=1836 (Egedal23 compact EDR, mild overshoot: 0.22->0.14, tau=30)
+    ell=[1,3,10,30,100]: 0.20578, 0.18371, 0.15479, 0.14463, 0.14136 | alpha(1->30)=0.1037 (drop 1.42x), alpha(10->100)=0.0394
+  Open mu=1836 (Egedal23 compact EDR, moderate overshoot: 0.22->0.11, tau=40)
+    ell=[1,3,10,30,100]: 0.20480, 0.17801, 0.13323, 0.11686, 0.11197 | alpha(1->30)=0.1650 (drop 1.75x), alpha(10->100)=0.0755
+
+==============================================================================
+ALL VERIFICATION CHECKS PASSED in 0.010 s.
+==============================================================================

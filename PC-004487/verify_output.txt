@@ -1,0 +1,129 @@
+===============================================================================================
+SECTION 1: EXPERIMENTAL BENCHMARK PARAMETERS (GUO ET AL. 2104.13922 & 6Li)
+===============================================================================================
+  Stanford confocal cavity (87Rb): g0/2pi=1.478 MHz (exp: 1.47), kappa/2pi=136.27 kHz (exp: 137), C=5.289 (exp: 5)
+  Exact cooperativity identity C = 24*F/(pi*(k_r*w_0)^2): diff = 3.55e-15
+  6Li recoil energy E_R/h = 73.67 kHz; 40K E_R/h = 8.49 kHz
+  Guo 2021 crystal phonon: zeta/k_r=0.0248, v_s=16.91 cm/s (exp: 16 cm/s), w_D/2pi=5.38 kHz, Gamma_0/2pi=0.0032 Hz, q_diff/k_r=7.28e-09
+
+===============================================================================================
+SECTION 2: 2D LINDHARD BENCHMARK, EXACT RPA f-SUM RULE & BLUE-DETUNED NO-GO CEILING
+===============================================================================================
+  2D Matsubara Lindhard analytic vs direct 2D quadrature max error: 8.90e-14
+  Exact bare & RPA (lam_q=0.90) f-sum rule max error across q/k_F in [0.3, 3.0]: 1.15e-08
+  Blue-detuned universal RPA ceiling: static lam_RPA^rep <= 0.0650 (< 0.07)
+  Blue-detuned Eliashberg (T=1e-3 TF, Qp=1.95, z=0.15, l0=20, dom=B1): rho(k=0)=0.3356, rho(k/D=.0075)=0.3296, rho(k/D=.05)=0.3021 (Anderson violation: -10.0%)
+
+===============================================================================================
+SECTION 3: EXACT T=0 2D CDW GRAND POTENTIAL & QUARTIC LANDAU COEFFICIENT u4_tilde(Qp/k_F)
+===============================================================================================
+  Qp/k_F |   u4_tilde |           CDW Regime |  Global min at lam0=0.95?
+  ----------------------------------------------------------------------
+    0.50 |    -0.0000 |   marginal (2Qp<2kF) |    YES (phi=0 global min)
+    0.80 |     0.0021 |   marginal (2Qp<2kF) |    YES (phi=0 global min)
+    1.00 |     0.1769 |    2Qp=2kF crossover |    YES (phi=0 global min)
+    1.20 |     2.1308 |   2nd-order (u4 > 0) |    YES (phi=0 global min)
+    1.50 |     1.1747 |   2nd-order (u4 > 0) |    YES (phi=0 global min)
+    1.80 |     0.6390 |   2nd-order (u4 > 0) |    YES (phi=0 global min)
+
+===============================================================================================
+SECTION 4: MECHANISM 1 - FULL VS D2 EQUIVALENCE, CONVERGENCE & PHASE DIAGRAM
+===============================================================================================
+  Full-matrix vs D2-block equivalence: |rho_full - rho_D2| = 8.88e-16
+  Grid convergence (Qp=1.2, zeta=1.0, lam0=0.90): (N_theta=24, N_mats=16) -> T_c/T_F = 0.07091
+  Grid convergence (Qp=1.2, zeta=1.0, lam0=0.90): (N_theta=32, N_mats=24) -> T_c/T_F = 0.07165
+  Grid convergence (Qp=1.2, zeta=1.0, lam0=0.90): (N_theta=48, N_mats=32) -> T_c/T_F = 0.07204
+  Full 2D k-space static BCS (Qp=1.2, z=1.0, l0=0.90, xi in [-1,15]): Tc/TF=0.04602, lam_FS=0.2646 -> bw_eff/E_F=1.778 (> 1.0 conservative!)
+
+    Qp  zeta  lam0   k/Dc |  Tc(k=0)  Tc(k>0) | A1(.03) B1(.03) A2(.03) B2(.03) | chi/chi0(.05) | Dom
+  ------------------------------------------------------------------------------------------------------
+   0.5  0.05  0.99 0.0075 |   <0.001   <0.001 |  0.0300  0.0057  0.0287  0.0044 |         1.03x |  A1
+   0.5  0.45  0.90 0.0075 |  0.00781  0.00774 |  0.6885  0.2871  0.5462  0.1758 |         2.41x |  A1
+   0.5  0.65  0.90 0.0075 |  0.02478  0.02476 |  0.9457  0.4586  0.6872  0.2871 |         5.32x |  A1
+   0.5  1.00  0.90 0.0075 |  0.05627  0.05627 |  1.1782  0.6455  0.7774  0.4377 |      DIV (SF) |  A1
+   0.8  1.00  0.90 0.0075 |  0.07184  0.07184 |  1.3409  0.3689  0.7748  0.1401 |      DIV (SF) |  A1
+   1.2  1.00  0.90 0.0075 |  0.07166  0.07165 |  1.3719  0.0272  0.6888  0.0151 |      DIV (SF) |  A1
+   1.2  1.00  0.90 0.0500 |  0.07163  0.07178 |  1.3730  0.0214  0.6414  0.0108 |      DIV (SF) |  A1
+   1.2  1.50  0.90 0.0075 |  0.13090  0.13089 |  1.7147  0.1436  0.7301  0.0457 |      DIV (SF) |  A1
+   1.2  1.50  0.95 0.0075 |  0.14657  0.14656 |  1.7010  0.1889  0.8432  0.0654 |      DIV (SF) |  A1
+   1.2  2.00  0.95 0.0075 |  0.18071  0.18069 |  1.3737  0.5903  0.8959  0.4089 |      DIV (SF) |  A1
+   0.0  1.50  0.90 0.0075 |  0.06646  0.06645 |  1.2884  0.5499  0.5499  0.2446 |      DIV (SF) |  A1
+  Anderson protection check at (Qp=1.2, z=1.0, l0=0.90, k/Dc=0.05): A1 |dTc/Tc|=0.21% (<0.5%), B1 drop=25.4%, B2 drop=33.0%
+
+===============================================================================================
+SECTION 5: MECHANISM 1 - NONLINEAR SELF-CONSISTENT GAP & PAIR COHERENCE VS eta=0 CONTROL
+===============================================================================================
+  Benchmark (Qp=1.2, zeta=1.0, lam0=0.90, Tc/TF=0.07165):
+    T/TF |         Case | D0_max/EF D0_rms/EF D0_min/EF |     Z0 |   F_anom  n_pair/n
+  --------------------------------------------------------------------------------------
+   0.065 |       k/Dc=0 |   0.07913   0.07547   0.07066 |  1.335 |  0.09534   0.01073
+   0.065 |  k/Dc=0.0075 |   0.07898   0.07545   0.07078 |  1.374 |  0.09532   0.01050
+   0.065 |    k/Dc=0.05 |   0.07972   0.07671   0.07265 |  1.598 |  0.09681   0.00972
+   0.050 |       k/Dc=0 |   0.12949   0.12264   0.11454 |  1.303 |  0.15100   0.02701
+   0.050 |  k/Dc=0.0075 |   0.12922   0.12263   0.11481 |  1.348 |  0.15101   0.02643
+   0.050 |    k/Dc=0.05 |   0.12881   0.12337   0.11679 |  1.600 |  0.15175   0.02381
+   0.030 |       k/Dc=0 |   0.15322   0.14379   0.13386 |  1.265 |  0.17159   0.03539
+   0.030 |  k/Dc=0.0075 |   0.15278   0.14378   0.13427 |  1.319 |  0.17160   0.03457
+   0.030 |    k/Dc=0.05 |   0.15148   0.14434   0.13667 |  1.623 |  0.17209   0.03077
+   0.015 |       k/Dc=0 |   0.15820   0.14789   0.13747 |  1.245 |  0.17477   0.03682
+   0.015 |  k/Dc=0.0075 |   0.15764   0.14787   0.13797 |  1.306 |  0.17477   0.03595
+   0.015 |    k/Dc=0.05 |   0.15591   0.14838   0.14064 |  1.652 |  0.17522   0.03192
+   0.030 |  CTRL(eta=0) |   0.00000   0.00000   0.00000 |  1.000 |  0.00000   0.00000
+   0.030 |  FinBW(0075) |   0.12919   0.12132   0.11326 |  1.317 |  0.14303   0.02950
+  Strong-coupling ratio 2*Delta_rms(0.015)/T_c = 4.128 (weak BCS: 3.528); nonlinear Anderson shift at k/Dc=0.05: 0.38%
+
+===============================================================================================
+SECTION 6: MECHANISM 1 - STEADY-STATE NO-GO (Tc < Teff^cav) & PRETHERMAL F*NA^2 BOUND
+===============================================================================================
+  6A. Good-cavity retarded regime (lam0=0.99, Qp=1.2, zeta=1.0): T_c vs T_eff^cav = (Dc^2+k^2)/(4|Dc|)
+      |Dc|/EF=0.005, k/|Dc|=0.05: Tc/TF=0.00054, Teff/TF=0.00125, Tc/Teff=0.4341
+      |Dc|/EF=0.005, k/|Dc|=0.50: Tc/TF=0.00058, Teff/TF=0.00156, Tc/Teff=0.3732
+      |Dc|/EF=0.020, k/|Dc|=0.05: Tc/TF=0.00214, Teff/TF=0.00501, Tc/Teff=0.4279
+      |Dc|/EF=0.020, k/|Dc|=0.50: Tc/TF=0.00230, Teff/TF=0.00625, Tc/Teff=0.3676
+      |Dc|/EF=0.100, k/|Dc|=0.05: Tc/TF=0.00999, Teff/TF=0.02506, Tc/Teff=0.3987
+      |Dc|/EF=0.100, k/|Dc|=0.50: Tc/TF=0.01066, Teff/TF=0.03125, Tc/Teff=0.3412
+      |Dc|/EF=0.500, k/|Dc|=0.05: Tc/TF=0.03655, Teff/TF=0.12531, Tc/Teff=0.2916
+      |Dc|/EF=0.500, k/|Dc|=0.50: Tc/TF=0.03895, Teff/TF=0.15625, Tc/Teff=0.2493
+      |Dc|/EF=1.000, k/|Dc|=0.05: Tc/TF=0.05403, Teff/TF=0.25062, Tc/Teff=0.2156
+      |Dc|/EF=1.000, k/|Dc|=0.50: Tc/TF=0.05838, Teff/TF=0.31250, Tc/Teff=0.1868
+  Universal steady-state bound verified: max(T_c / T_eff^cav) = 0.4341 < 0.45 (< 1!)
+
+  6B. Prethermal coherence figure of merit M_coh = tau_heat / tau_pair & critical F*NA^2 threshold:
+    Qp  zeta  lam0 |   Tc/TF | M(Lev,u1.5) M(5e5,.5,u1.5) M(2e6,.6,u1.5) | F*NA^2(u=1.5) F*NA^2(u=1.0)
+  ------------------------------------------------------------------------------------------------
+   1.2  1.00  0.90 |  0.0717 |      0.0124         0.0751         0.1802 |      2.22e+07      6.07e+06
+   1.2  1.50  0.90 |  0.1309 |      0.0364         0.2196         0.5270 |      2.59e+06      6.36e+05
+   1.2  1.50  0.95 |  0.1466 |      0.0490         0.2954         0.7089 |      1.43e+06      3.52e+05
+   1.2  2.00  0.95 |  0.1807 |      0.0486         0.2932         0.7036 |      1.45e+06      3.28e+05
+   0.0  1.50  0.90 |  0.0665 |      0.0086         0.0521         0.1251 |      4.60e+07      8.12e+06
+  Sharp threshold: F*NA^2 >= 3.28e+05 (u_max=1.0) to 1.43e+06 (u_max=1.5); Stanford confocal F*NA^2 = 3.44e+03 -> M_coh <= 0.0490
+
+===============================================================================================
+SECTION 7: MECHANISM 2 - EXACT VERIFICATION OF THEOREM 1 (WARD) & THEOREM 2 (T*M_z)
+===============================================================================================
+  Theorem 1 Ward identity error: intraband = 4.18e-16, interband = 3.66e-15
+  Theorem 1 shear-strain slope |dg/d(iq_x) - T_xz| = 6.37e-11 (T_xz = 0.31007 E_R)
+  Theorem 1 degenerate interband on-shell Adler zero (|dE|=1.8e-11): |g_01(0)| = 4.54e-17
+  Theorem 1 separable 1D stripe exact decoupling: max |g_nn^1D| = 9.25e-17
+  Theorem 2 antiunitary T*M_z reflection selection rule (qx=-2*kx): max |g_refl| = 4.50e-15
+
+===============================================================================================
+SECTION 8: MECHANISM 2 - QUANTITATIVE NO-GO BOUNDS & RIGID-LATTICE CONTROL (theta = 0)
+===============================================================================================
+  Computed checkerboard shear-strain deformation ceiling: max |T_xz| = 0.4688 E_R^(F)
+
+  Mechanism 2 Scenario (vs Rigid-Lattice Control theta=0)  |    lam_ph | chi/chi0 - 1 | Delta_0/E_F
+  ------------------------------------------------------------------------------------------------
+  Rigid-lattice control (theta = 0, identical Bloch bands) |  0.00e+00 |     0.00e+00 |    0.00e+00
+  Guo 2021 Rb87 crystal + 40K Fermi gas (xi = 5 um)        |  1.99e-07 |     5.84e-07 |    0.00e+00
+  Guo 2021 Rb87 crystal + 6Li Fermi gas (xi = 5 um)        |  1.73e-06 |     5.06e-06 |    0.00e+00
+  Pure fermionic self-organized crystal (xi = 5 um)        |  6.10e-08 |     1.79e-07 |    0.00e+00
+  Extreme short-range crystal (xi = 0.2 um, N_well = 2)    |  1.94e-03 |     5.73e-03 |   2.45e-224
+  2D longitudinal compressional phonon (zeta/Qp = 0.05)    |  2.35e-05 |     6.89e-05 |    0.00e+00
+  2D longitudinal compressional phonon (zeta/Qp = 0.40)    |  1.20e-02 |     3.66e-02 |    7.40e-37
+  Gapped Higgs amplitude mode (away from threshold, l=1.5) |  1.87e-02 |     5.82e-02 |    6.69e-24
+  Direct Bose-Fermi contact coupling g_BF (Guo density)    |  6.01e-03 |     1.80e-02 |    6.08e-73
+
+===============================================================================================
+ALL VERIFICATION ASSERTIONS PASSED SUCCESSFULLY! Total elapsed: 23.7s
+===============================================================================================

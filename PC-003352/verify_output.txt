@@ -1,0 +1,66 @@
+==============================================================================
+PC-3352 VERIFICATION SUITE: Sharp Bose-Polaron Peaks at Strong Coupling
+==============================================================================
+
+[1] EXACT BENCHMARKS & CONSISTENCY CHECKS
+  1ex ideal BEC unitary: E=-0.711545 (exact -0.711545), Z=0.666667 (exact 0.666667)
+  Vacuum Efimov (alpha=1): a_-/(2 R*) = -2466.89 (Yoshida/Alhyder: -2467), s_0 = 0.41370 (HHP: 0.41370)
+  Real-time TDGPE (a_B=0) vs exact FDA |S(t)| on [0, 6 t_n]: max abs err = 7.78e-05
+  Static GPE checks (a_B=0.05): Parseval err=1.66e-05, virial rel=3.76e-03, PT-vs-Gauss Z rel=1.57e-04
+  Continuum STM contour-angle invariance (k_n R*=5, w=0.409): th=0.14:2.15391, th=0.22:2.15396 (rel=2.47e-05)
+
+[2] REGIME I: Real-Time 3D TDGPE at Unitarity (alpha=1, r0=0.04, gam_rec=0.0644 E_n)
+  k_n a_B=0.000 | E_st=  +nan, Z_GP=0.00e+00, Z_Bog=0.00e+00 | t_1/e= 2.18 | E_m=-0.545, HWHM=0.756, G/|E|= 1.39
+  k_n a_B=0.008 | E_st=-1.575, Z_GP=2.60e-05, Z_Bog=2.58e-07 | t_1/e= 2.56 | E_m=-0.735, HWHM=0.655, G/|E|= 0.89
+  k_n a_B=0.028 | E_st=-1.009, Z_GP=1.02e-01, Z_Bog=3.79e-02 | t_1/e= 4.29 | E_m=-0.815, HWHM=0.346, G/|E|= 0.42
+  k_n a_B=0.050 | E_st=-0.820, Z_GP=3.25e-01, Z_Bog=2.00e-01 | t_1/e= 8.64 | E_m=-0.810, HWHM=0.179, G/|E|= 0.22
+  k_n a_B=0.080 | E_st=-0.693, Z_GP=5.32e-01, Z_Bog=4.05e-01 | t_1/e=  inf | E_m=-0.690, HWHM=0.102, G/|E|= 0.15
+  k_n a_B=0.120 | E_st=-0.600, Z_GP=6.81e-01, Z_Bog=5.77e-01 | t_1/e=  inf | E_m=-0.595, HWHM=0.075, G/|E|= 0.13
+  k_n a_B=0.200 | E_st=-0.500, Z_GP=8.14e-01, Z_Bog=7.45e-01 | t_1/e=  inf | E_m=-0.500, HWHM=0.068, G/|E|= 0.14
+
+[3] REGIME I: Sharp-Peak Multi-Boson Threshold (k_n a_B)_c vs Mass Ratio (1/a=0, k_n R=0.0315)
+  6Li-133Cs (light)    (eta_m=0.043, I/sq2pi=3.369): (k_n a_B)_c[Z=0.1]=0.7390, [Z=0.2]=0.9893, [Z=0.5]=nan
+  40K-87Rb (JILA)      (eta_m=0.315, I/sq2pi=1.644): (k_n a_B)_c[Z=0.1]=0.0571, [Z=0.2]=0.0766, [Z=0.5]=0.1521
+  39K-39K (equal)      (eta_m=0.500, I/sq2pi=1.461): (k_n a_B)_c[Z=0.1]=0.0329, [Z=0.2]=0.0438, [Z=0.5]=0.0874
+  40K-23Na (MIT)       (eta_m=0.635, I/sq2pi=1.386): (k_n a_B)_c[Z=0.1]=0.0248, [Z=0.2]=0.0333, [Z=0.5]=0.0660
+  87Rb-23Na (heavy)    (eta_m=0.791, I/sq2pi=1.327): (k_n a_B)_c[Z=0.1]=0.0192, [Z=0.2]=0.0258, [Z=0.5]=0.0513
+  133Cs-23Na (heavy)   (eta_m=0.853, I/sq2pi=1.309): (k_n a_B)_c[Z=0.1]=0.0175, [Z=0.2]=0.0236, [Z=0.5]=0.0470
+  Static (inf)         (eta_m=1.000, I/sq2pi=1.273): (k_n a_B)_c[Z=0.1]=0.0147, [Z=0.2]=0.0197, [Z=0.5]=0.0393
+
+[4] REGIME II: Repulsive Polaron in 0 <= 1/(k_n a) <= 1.0 (alpha=1, Broad R*=0.02)
+  1/(k_n a)=0.00 | 2ex-STM: [NO PEAK                        ] | dissolved
+  1/(k_n a)=0.20 | 2ex-STM: [NO PEAK                        ] | dissolved
+  1/(k_n a)=0.40 | 2ex-STM: [E=0.719, G/E=0.519, Z_2ex=0.313] | dissolved
+  1/(k_n a)=0.50 | 2ex-STM: [E=0.678, G/E=0.426, Z_2ex=0.344] | Z_cav(aB=0.008/0.10/0.20)=0.000/0.005/0.012
+  1/(k_n a)=0.60 | 2ex-STM: [E=0.622, G/E=0.362, Z_2ex=0.386] | Z_cav(aB=0.008/0.10/0.20)=0.000/0.033/0.061
+  1/(k_n a)=0.80 | 2ex-STM: [E=0.525, G/E=0.256, Z_2ex=0.484] | Z_cav(aB=0.008/0.10/0.20)=0.009/0.177/0.250
+  1/(k_n a)=1.00 | 2ex-STM: [E=0.441, G/E=0.181, Z_2ex=0.567] | Z_cav(aB=0.008/0.10/0.20)=0.051/0.354/0.442
+
+[5A] EXACT CONTINUUM 2ex STM: Efimov Hybridization & Upper-Branch Decay (1/a=0, a_B=0.05)
+  k_n|a_-|=  3.90: E_GS=-2.284 (Z_GS=0.044) | Upper(eta=0+): E_up=-0.368, G_up=0.0084, G/|E|=0.023, Z_up=0.810
+  k_n|a_-|= 10.00: E_GS=-1.387 (Z_GS=0.162) | Upper(eta=0+): E_up=-0.249, G_up=0.1080, G/|E|=0.433, Z_up=0.799
+  k_n|a_-|= 40.00: E_GS=-1.111 (Z_GS=0.255) | Upper(eta=0+): E_up=-0.232, G_up=0.2172, G/|E|=0.937, Z_up=0.754
+  k_n|a_-|=140.00: E_GS=-0.996 (Z_GS=0.303) | Upper(eta=0+): E_up=-0.259, G_up=0.2579, G/|E|=0.994, Z_up=0.669
+
+[5B] REGIME III: Broad-to-Narrow Feshbach Crossover at EXACT Unitarity (1/a=0, a_B=0.02)
+  k_n R*= 0.01 (OmR=9.213) | E-=-1.111 (Z-=0.263) | 2ex RP:[NO RP                      ] | N_ph_nar=793.11
+  k_n R*= 0.10 (OmR=2.913) | E-=-0.906 (Z-=0.338) | 2ex RP:[NO RP                      ] | N_ph_nar=79.31
+  k_n R*= 0.50 (OmR=1.303) | E-=-0.711 (Z-=0.387) | 2ex RP:[NO RP                      ] | N_ph_nar=15.86
+  k_n R*= 1.00 (OmR=0.921) | E-=-0.604 (Z-=0.407) | 2ex RP:[E+=0.695, G/E=0.751, Z+=0.596] | N_ph_nar=7.93
+  k_n R*= 2.00 (OmR=0.651) | E-=-0.491 (Z-=0.427) | 2ex RP:[E+=0.591, G/E=0.342, Z+=0.452] | N_ph_nar=3.97
+  k_n R*= 5.00 (OmR=0.412) | E-=-0.352 (Z-=0.453) | 2ex RP:[E+=0.404, G/E=0.165, Z+=0.451] | N_ph_nar=1.59
+  k_n R*=10.00 (OmR=0.291) | E-=-0.264 (Z-=0.470) | 2ex RP:[E+=0.293, G/E=0.094, Z+=0.459] | N_ph_nar=0.79
+
+[6] MASTER REAL-ATOMIC-MIXTURE TABLE AT EXACT UNITARITY (1/a = 0)
+  Mixture                  alpha  knaB   s_0  E_att  Z_Bog  G_rec Gr/|E|    n0aB3  Regime
+  39K-39K (Camb 526G)       1.00 0.008 0.414 -1.441  0.000  0.064  0.045 5.94e-05  BROAD (OC shakeup)
+  39K-39K (Camb 445G max)   1.00 0.028 0.414 -0.925  0.063  0.064  0.070 1.08e-03  MARGINAL (Z<0.1)
+  39K-39K (stiff BEC)       1.00 0.080 0.414 -0.636  0.465  0.064  0.101 1.22e-02  SHARP ATTRACTIVE
+  40K-87Rb (JILA box)       0.46 0.090 0.653 -0.800  0.201  0.044  0.056 1.32e-02  SHARP ATTRACTIVE
+  40K-23Na (MIT low-n)      1.74 0.040 0.285 -0.774  0.257  0.057  0.073 1.77e-03  SHARP ATTRACTIVE
+  40K-23Na (MIT high-n)     1.74 0.065 0.285 -0.699  0.424  0.057  0.081 3.86e-03  SHARP ATTRACTIVE
+  87Rb-23Na (heavy box)     3.78 0.055 0.157 -0.663  0.485  0.060  0.090 2.65e-03  SHARP ATTRACTIVE
+  133Cs-23Na (heavy box)    5.78 0.055 0.109 -0.668  0.499  0.060  0.090 2.14e-03  SHARP ATTRACTIVE
+  6Li-133Cs (light)         0.05 0.100 1.986 -1.454  0.000  0.022  0.015 9.33e-02  BROAD/UNSTABLE (OC+Efimov)
+
+ALL VERIFICATION CHECKS PASSED in 11.6s.

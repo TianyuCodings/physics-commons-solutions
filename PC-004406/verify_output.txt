@@ -1,0 +1,63 @@
+==============================================================================
+PC-4406 (PC-004406) VERIFICATION SUITE: HIGH-BIAS ALGAAS LTP TUNNEL BARRIER
+==============================================================================
+
+[CHECK 1 PASS] LTP Dispersion & Hopfield (zeta_1=pi/d, |Theta|^2=4|Omega|^2) [0.00s]
+  d=3 nm @ q=0.14 nm^-1: hw_LP=36.8926 meV, hw_UP=37.5637 meV, |X_LP|^2=0.4184, |X_UP|^2=0.5816
+  d=4 nm @ q=0.14 nm^-1: hw_LP=36.8797 meV, hw_UP=37.5733 meV, |X_LP|^2=0.3082, |X_UP|^2=0.6918
+
+[CHECK 2 PASS] O(N) RGF vs Dense Inversion: err=2.78e-17, Optical Theorem err=2.66e-15 [0.00s]
+
+[CHECK 3] Ballistic NEGF-Poisson Reproduction & Exact Jacobian Hopf Bifurcation (EF=46.173 meV):
+  d=3.0 nm V=0.000 V: res=8.1e-12 J=0.0000e+00 A/cm^2 phiR-phiL=+0.00000 V | npos=0 l0=-1.9723e-01+0.000e+00j (z= +0.2 nm)
+  d=3.0 nm V=0.300 V: res=6.8e-14 J=2.0233e+05 A/cm^2 phiR-phiL=-0.29685 V | npos=0 l0=-1.4691e-01+0.000e+00j (z= -6.8 nm)
+  d=3.0 nm V=0.375 V: res=3.5e-13 J=2.9553e+05 A/cm^2 phiR-phiL=-0.36983 V | npos=0 l0=-1.3133e-01+0.000e+00j (z= -7.8 nm)
+  d=3.0 nm V=0.435 V: res=1.7e-14 J=3.9328e+05 A/cm^2 phiR-phiL=-0.42466 V | npos=0 l0=-9.2830e-02+0.000e+00j (z= -5.2 nm)
+  d=3.0 nm V=0.436 V: res=2.6e-14 J=3.9584e+05 A/cm^2 phiR-phiL=-0.42529 V | npos=2 l0=+1.6575e-03-7.598e-01j (z=+13.2 nm)
+  d=3.0 nm V=0.450 V: res=3.3e-12 J=4.3184e+05 A/cm^2 phiR-phiL=-0.43430 V | npos=2 l0=+2.7534e+00+0.000e+00j (z= +9.2 nm)
+  d=4.0 nm V=0.000 V: res=8.0e-12 J=0.0000e+00 A/cm^2 phiR-phiL=+0.00000 V | npos=0 l0=-1.8600e-01+0.000e+00j (z= -0.2 nm)
+  d=4.0 nm V=0.300 V: res=1.0e-14 J=6.0540e+04 A/cm^2 phiR-phiL=-0.29837 V | npos=0 l0=-1.4176e-01+0.000e+00j (z= -6.8 nm)
+  d=4.0 nm V=0.375 V: res=1.7e-12 J=9.2749e+04 A/cm^2 phiR-phiL=-0.37248 V | npos=0 l0=-1.2953e-01+0.000e+00j (z= -7.8 nm)
+  d=4.0 nm V=0.450 V: res=3.6e-11 J=1.3489e+05 A/cm^2 phiR-phiL=-0.44553 V | npos=0 l0=-1.0708e-01+0.000e+00j (z= -7.8 nm)
+  d=4.0 nm V=0.455 V: res=2.2e-14 J=1.3852e+05 A/cm^2 phiR-phiL=-0.45003 V | npos=0 l0=-9.2792e-02+0.000e+00j (z= -6.2 nm)
+  d=4.0 nm V=0.460 V: res=2.1e-12 J=1.4621e+05 A/cm^2 phiR-phiL=-0.45135 V | npos=2 l0=+2.4316e+00+0.000e+00j (z= +9.2 nm)
+[CHECK 3 PASS] Ballistic Hopf bifurcation confirmed: Vc(3nm)=0.4360 V, Vc(4nm) in (0.455, 0.460) V
+
+[CHECK 4 PASS] Barrier-LTP-only SCBA collapses at V=0.45 V: lead distortion=0.0771 V, J=1.320e+06 vs full-SCBA 3.981e+05 A/cm^2  [Phase A total: 7.8s]
+
+[CHECK 5] Full Coupled NEGF-SCBA-Poisson-LTP Transport up to V = 1.20 V (d=3 nm & d=4 nm):
+
+  --- d = 3.0 nm (gamma_LO = 2e11 s^-1) ---
+    V   |   J (A/cm^2) | dJ(%) | n(0) cm^-3 | n_well cm^-3 | F1_LP(0.14) | F1_LP(max) | F1_UP(0.14) | F2_LP(all/25) | F2_UP(all/25) | min(geff/g)
+   0.00 |  -2.9705e-11 |   --- |  1.112e+16 |    6.170e+17 |     1.00000 |    1.00000 |     1.00000 | -0.000/-0.000 | -0.000/-0.000 |   1.000000
+   0.30 |   1.9634e+05 |  0.06 |  5.215e+16 |    1.153e+18 |     1.00195 |    1.00353 |     1.00250 |  0.032/0.017 |  0.033/0.017 |   1.000000
+   0.45 |   3.9813e+05 |  0.18 |  9.381e+16 |    1.554e+18 |     1.00540 |    1.00979 |     1.00694 |  0.096/0.047 |  0.098/0.048 |   1.000000
+   0.60 |   7.8453e+05 |  0.03 |  1.578e+17 |    1.638e+18 |     1.01916 |    1.03242 |     1.02460 |  0.375/0.166 |  0.382/0.168 |   1.000000
+   0.80 |   1.5619e+06 |  0.03 |  2.635e+17 |    1.659e+18 |     1.04720 |    1.06217 |     1.06154 |  1.119/0.416 |  1.160/0.428 |   1.000000
+   1.00 |   3.5709e+06 |  0.02 |  4.729e+17 |    1.423e+18 |     1.11925 |    1.18009 |     1.15361 |  3.576/1.061 |  3.664/1.080 |   1.000000
+   1.20 |   7.0962e+06 |  0.00 |  7.661e+17 |    1.260e+18 |     1.22997 |    1.34772 |     1.29631 |  8.090/2.059 |  8.301/2.096 |   1.000001
+
+  --- d = 4.0 nm (gamma_LO = 2e11 s^-1) ---
+    V   |   J (A/cm^2) | dJ(%) | n(0) cm^-3 | n_well cm^-3 | F1_LP(0.14) | F1_LP(max) | F1_UP(0.14) | F2_LP(all/25) | F2_UP(all/25) | min(geff/g)
+   0.00 |   1.1279e-10 |   --- |  5.043e+15 |    6.173e+17 |     1.00000 |    1.00000 |     1.00000 | -0.000/-0.000 | -0.000/-0.000 |   1.000000
+   0.30 |   5.9030e+04 |  0.20 |  2.646e+16 |    1.131e+18 |     1.00088 |    1.00178 |     1.00157 |  0.017/0.010 |  0.018/0.010 |   1.000000
+   0.45 |   1.3151e+05 |  0.07 |  5.079e+16 |    1.570e+18 |     1.00253 |    1.00505 |     1.00451 |  0.053/0.029 |  0.054/0.029 |   1.000000
+   0.60 |   2.6382e+05 |  0.20 |  8.865e+16 |    1.958e+18 |     1.00815 |    1.01703 |     1.01468 |  0.171/0.093 |  0.176/0.095 |   1.000000
+   0.80 |   5.4230e+05 |  0.01 |  1.528e+17 |    2.156e+18 |     1.02590 |    1.04600 |     1.04719 |  0.568/0.290 |  0.592/0.300 |   1.000000
+   1.00 |   1.2111e+06 |  0.12 |  2.725e+17 |    2.056e+18 |     1.07453 |    1.11832 |     1.13262 |  1.915/0.845 |  1.948/0.853 |   1.000000
+   1.20 |   3.2511e+06 |  0.02 |  5.468e+17 |    1.647e+18 |     1.25379 |    1.43627 |     1.44446 |  7.229/2.907 |  7.246/2.894 |   1.000000
+
+[CHECK 5 PASS] Coupled SCBA-LTP-Poisson verified up to V=1.20 V with current conservation & bosonic stability [Phase B: 10.2s]
+
+[CHECK 6] Exact Coupled SCBA-Poisson Jacobian Stabilization (taper-free GaAs LO):
+  d=3.0 nm V=0.45 V (taper-free): dJ=0.094% J=4.0294e+05 | n_pos=0, l0=-1.2942e-01+0.0e+00j (z= -9.2 nm)
+  d=4.0 nm V=0.45 V (taper-free): dJ=0.061% J=1.3122e+05 | n_pos=0, l0=-1.2095e-01+0.0e+00j (z= -8.8 nm)
+  Hot-LTP N_ss back-action (d=3 nm, V=1.20 V, gamma_LO=2e10 s^-1):
+    Barrier broadening Gamma_bar: 2.38 -> 3.36 meV (+41.1%)
+    J: 7.0705e+06 -> 7.0528e+06 A/cm^2 (-0.25%)
+    F1_LP(max): 4.1015 -> 4.1095 | F2_LP(all): 7.521 -> 7.511 W/m^2 (-0.14%)
+[CHECK 6 PASS] SCBA stabilization & self-consistent N_ss back-action verified [Phase C: 32.2s]
+
+==============================================================================
+ALL 6 VERIFICATION CHECKS PASSED! Total wall-clock time: 50.21 s
+==============================================================================

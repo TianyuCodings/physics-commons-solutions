@@ -1,0 +1,60 @@
+/tmp/pc-verify-qxtk1t2y/PC-003782/verify.py:338: RuntimeWarning: overflow encountered in scalar multiply
+  drp = -(4.0 / 3.0) * (thr + 0.5 * hsp) + Qc_v * (dm - dr)
+/tmp/pc-verify-qxtk1t2y/PC-003782/verify.py:339: RuntimeWarning: overflow encountered in scalar multiply
+  thrp = 0.25 * (k**2) * dr - Qc_v * thr
+/usr/local/lib/python3.12/site-packages/scipy/integrate/_ivp/radau.py:120: RuntimeWarning: invalid value encountered in scalar divide
+  rate = dW_norm / dW_norm_old
+==============================================================================
+SECTION 1: Published Linear Benchmarks & Exact Parseval Damping Theorem
+==============================================================================
+  [PASS] M_f=1e4 g: k_eva/k_UV = 4.3189e-07 (2409.12125: 4.32e-7), beta_min = 5.496e-10 (2409.12125: 5.48e-10)
+  [PASS] 2409.12125 Eq. (4.7) prefactor: ours=3.75162924e-05, exact=3.75162924e-05 (rel err=1.44e-15), J_UV(0)=1.1668 (paper: 1.167)
+  [PASS] Linear UV slopes 2*gamma-1-4b: mono=+11/3, Choptuik=-1/3, freeze-out=-7/3; Choptuik prefactor=2.856e-03 vs 2605.21474 fit=3.450e-03
+  [PASS] Resonant kernel factor-of-2: int Ci^2 dy = 3.14191 (pi), int (pi/2-Si)^2 dy = 3.14130 (pi), sum = 6.28322 (2*pi)
+  [PASS] Exact Parseval acoustic-damping theorem D_damp(lam) = 1 - 2*lam*e^(2lam)*E1(2lam) verified to <1e-9 (time) and <3% (FFT) for lam in [0, 20]
+
+==============================================================================
+SECTION 2: Exact Coupled Evaporation ODE Benchmarks (S_Phi(k; sigma, gamma_M))
+==============================================================================
+  [PASS] Monochromatic: slope = -0.3359 (exact -0.3333), S_num/(sqrt(3)*k_eva/k)^(1/3) = 1.063
+  [PASS] Choptuik (gamma_M=0.36): slope = -1.3367 (exact -1.3333), kappa_0 (at eta_cut) = 2.368 (2605.21474: 2.30), (a_cut/a_eq2)^2 = 2.26
+  [PASS] Narrow Choptuik (gamma_M=0.02): transitions cleanly from slope -0.70 (k/k_eva=20..50) to -1.31 (k/k_eva=200..400)
+  [PASS] Log-normal (sigma=0.01, k/k_eva=20..200): S_ODE=0.1301 vs Inomata=0.1447 at k/k_eva=100; S_ODE=0.0199 vs Inomata=0.0167 at k/k_eva=200 (max rel diff=0.19; elapsed 11.1s)
+
+==============================================================================
+SECTION 3 & 4: 3D PM N-Body (N=64^3) + Non-Gaussian Poltergeist Lattice Test
+==============================================================================
+  [PASS] 3D PM N-body (N=64^3, n=0 white noise, 12.1s):
+         Linear mode median D2_sim/D2_L = 0.944
+         Nonlinear slope gamma_sim = 1.757 (exact stable clustering 9/5 = 1.800; HKLM = 1.857)
+         Potential slope P_Phi ~ k^-2.241 (analytic gamma-4 = -2.200), A_NL = 0.764
+  [PASS] 3D Poltergeist Monochromatic (b=1/3) (103 steps, 8.8s):
+         UV slope (k_NL < k < 0.75 k_UV): True NG = +1.185, Phase-Rand G = +1.210, Exact analytic (2*gamma-1-4b) = +1.267
+         Amplitude at k=55.1: 3D_G=5.577e-06, Analytic=5.869e-06 (ratio=0.95), median NG/G = 1.083
+  [PASS] 3D Poltergeist Choptuik (b=4/3) (103 steps, 8.7s):
+         UV slope (k_NL < k < 0.75 k_UV): True NG = -2.309, Phase-Rand G = -2.465, Exact analytic (2*gamma-1-4b) = -2.733
+         Amplitude at k=55.1: 3D_G=1.864e-11, Analytic=2.080e-11 (ratio=0.90), median NG/G = 1.028
+  [PASS] 1-Halo connected trispectrum angular projection: eps=0 -> 3.33e-34 (exact 0), eps=0.3 -> 2.4495e-03 (analytic O(eps^2)=2.6667e-03)
+
+==============================================================================
+SECTION 5 & 6: Radiation-Linearity Theorem & Complete PBH Phase Table
+==============================================================================
+  [PASS] Exact hierarchical halo-collapse UV slopes (5n-13)/(n+3): n=0 -> -13/3, n=1 -> -2, n=4 -> +1 (peaks at k_eq halos)
+  Benchmark                         |     Lin[kNL..kUV] |    NL_und |    NL_dmp |  HaloColl |   max_dr
+  -------------------------------------------------------------------------------------------------
+  M=1e4g, b=1e-6, Mono (sig=0)      | 1.0e-15..1.1e-05 | 2.38e-12 | 6.39e-17 | 1.59e-28 | 2.33e+00
+  M=1e4g, b=1e-6, LN (sig=1e-4)     | 6.1e-16..0.0e+00 | 3.65e-16 | 4.59e-17 | 1.59e-28 | 5.92e-02
+  M=1e4g, b=1e-6, LN (sig=1e-3)     | 3.7e-39..0.0e+00 | 1.92e-39 | 1.92e-39 | 1.59e-28 | 8.20e-08
+  M=1e4g, b=1e-6, Choptuik (0.36)   | 6.1e-29..7.9e-30 | 3.22e-29 | 3.22e-29 | 1.59e-28 | 2.47e-05
+  M=1e4g, b=1e-5, Mono (sig=0)      | 1.7e-14..2.4e+00 | 3.77e-09 | 3.34e-15 | 7.16e-25 | 1.47e+01
+  M=1e4g, b=1e-5, Choptuik (0.36)   | 1.2e-25..1.7e-24 | 1.03e-25 | 1.03e-25 | 7.16e-25 | 1.60e-04
+  M=1e1g, b=1e-5, Mono (sig=0)      | 3.5e-15..1.1e-11 | 4.38e-14 | 2.46e-16 | 6.00e-27 | 2.72e-01
+  M=1e1g, b=1e-5, Choptuik (0.36)   | 1.6e-27..7.9e-28 | 8.61e-28 | 8.61e-28 | 6.00e-27 | 4.93e-05
+  M=1e7g, b=1e-7, Mono (sig=0)      | 1.3e-16..1.1e+01 | 1.29e-10 | 7.97e-18 | 2.81e-31 | 2.00e+01
+  M=1e7g, b=1e-7, Choptuik (0.36)   | 2.0e-31..7.9e-32 | 1.10e-31 | 1.10e-31 | 2.81e-31 | 7.95e-06
+  [PASS] All 10 PBH benchmarks satisfy exact physical inequalities and radiation-linearity bounds!
+  [PASS] Mixed adiabatic (A_R=2.1e-9) + PBH Poisson at M_f=1e4 g, beta=1e-6: k_NL^adia=1.62 k_eq < k_NL^iso=22.6 k_eq < k_P=211.8 k_eq (1.75e-02 k_UV; D2_iso/D2_adia at k_UV = 4.16e+04)
+
+==============================================================================
+ALL VERIFICATION CHECKS PASSED (exit 0) in 40.9s
+==============================================================================

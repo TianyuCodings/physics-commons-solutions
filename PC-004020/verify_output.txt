@@ -1,0 +1,225 @@
+========================================================================================
+PHYSICS COMMONS PC-004020: FULL VERIFICATION & REPRODUCIBILITY SUITE
+========================================================================================
+
+[1] CATALOG & COSMIC-PDF AUDIT
+    Clean localized spec-z FRBs: N = 110 (|b|>=10 deg: 106; PRS repeaters: 4)
+    Strictly DM_E > 1000 pc cm^-3 (both NE2025+YT2020 & NE2001+40): N = 9
+    Borderline 950 < DM_E <= 1000: N = 3 (['20220222C', '20220831A', '20230907D'])
+    Planck 2018 <DM_cosmic>(z=1.0, f_d=0.844) = 918.24 pc cm^-3
+    Planck 2018 <DM_cosmic>(z=2.148, f_d=0.844) = 1911.47 pc cm^-3
+    Cosmic DM PDF normalization & mean checks: PASSED (<0.2% error across z=0.2..2.0)
+
+[2] MULTI-START MCMC HIERARCHICAL INFERENCE (4 DISPERSED CHAINS EACH)
+
+  Model M_EP_ev (14.2s | acc=0.266 | ll_MAP=-702.54 | AIC=1415.1 | BIC=1428.6 | WAIC=1412.8 [p=3.67])
+    mu_h    :    4.681 (+0.169/-0.185) | MAP=   4.675 | Rhat=1.0073 | ESS=   957
+    sig_h   :    0.902 (+0.132/-0.107) | MAP=   0.876 | Rhat=1.0068 | ESS=   932
+    sigma_c :  181.738 (+45.995/-33.482) | MAP= 173.184 | Rhat=1.0026 | ESS=   931
+    f_d     :    0.870 (+0.037/-0.038) | MAP=   0.860 | Rhat=1.0069 | ESS=   945
+    n_z     :    1.344 (+0.701/-0.762) | MAP=   1.433 | Rhat=1.0055 | ESS=   960
+    med_h(0):    107.9 (+19.9/-18.2) pc cm^-3
+
+  Model M_EP_st (14.9s | acc=0.295 | ll_MAP=-703.66 | AIC=1415.3 | BIC=1426.1 | WAIC=1413.4 [p=2.98])
+    mu_h    :    4.860 (+0.139/-0.158) | MAP=   4.863 | Rhat=1.0038 | ESS=  1478
+    sig_h   :    0.950 (+0.125/-0.110) | MAP=   0.935 | Rhat=1.0011 | ESS=  1447
+    sigma_c :  186.308 (+34.015/-29.335) | MAP= 179.120 | Rhat=1.0036 | ESS=  1213
+    f_d     :    0.899 (+0.031/-0.032) | MAP=   0.895 | Rhat=1.0026 | ESS=  1456
+    med_h(0):    129.0 (+19.2/-18.9) pc cm^-3
+
+  Model M_Mac_ev (15.8s | acc=0.262 | ll_MAP=-704.38 | AIC=1418.8 | BIC=1432.3 | WAIC=1417.3 [p=4.40])
+    mu_h    :    4.693 (+0.153/-0.157) | MAP=   4.694 | Rhat=1.0078 | ESS=   971
+    sig_h   :    0.847 (+0.110/-0.096) | MAP=   0.841 | Rhat=1.0049 | ESS=  1175
+    F_mac   :    0.175 (+0.078/-0.048) | MAP=   0.154 | Rhat=1.0025 | ESS=   718
+    f_d     :    0.849 (+0.038/-0.039) | MAP=   0.840 | Rhat=1.0009 | ESS=   868
+    n_z     :    1.902 (+0.569/-0.669) | MAP=   1.854 | Rhat=1.0030 | ESS=   997
+    med_h(0):    109.1 (+18.1/-15.9) pc cm^-3
+
+  Model M_2comp_FLIM (46.8s | acc=0.222 | ll_MAP=-703.62 | AIC=1419.2 | BIC=1435.4 | WAIC=1414.9 [p=3.61])
+    mu_h    :    4.622 (+0.154/-0.185) | MAP=   4.608 | Rhat=1.0077 | ESS=   686
+    sig_h   :    0.985 (+0.129/-0.106) | MAP=   0.945 | Rhat=1.0067 | ESS=   728
+    sig_h1  :  167.073 (+102.675/-72.317) | MAP= 116.664 | Rhat=1.0097 | ESS=   657
+    f_IGM   :    0.633 (+0.118/-0.105) | MAP=   0.622 | Rhat=1.0077 | ESS=   629
+    f_halo  :    0.208 (+0.110/-0.110) | MAP=   0.208 | Rhat=1.0085 | ESS=   625
+    n_z     :    1.535 (+0.622/-0.778) | MAP=   1.691 | Rhat=1.0039 | ESS=   788
+    med_h(0):    101.7 (+16.9/-17.2) pc cm^-3
+
+  Auxiliary models on identical 110-FRB likelihood:
+    M_Mac_st (k=4): ll_MAP=-707.88 | AIC=1423.8 | BIC=1434.6
+    M_EP_mix (k=7): ll_MAP=-702.77 | AIC=1419.5 | BIC=1438.4 | pi_ext=0.031, med_ext=600
+
+  Likelihood quadrature check at Primary MAP: coarse(5x64)=-708.09271 vs fine(9x200)=-708.12998 | |Δ|=0.03726
+
+[3] EVENT-WISE f_i POSTERIORS FOR ALL DM_E > 1000 LOCALIZED FRBs (+ 3 BORDERLINE)
+  [HIGH] 20240304B  z=2.1480 DM_E=2399.7 | Hier(blind): 0.100 [0.027,0.214] (90%:0.010-0.282) | Flat: 0.202 [0.103,0.290]
+                      FG Virgo+235  | Hier(FG)   : 0.068 [0.021,0.147] (90%:0.009-0.205) | Flat: 0.120 [0.047,0.201]
+  [HIGH] 20220610A  z=1.0160 DM_E=1393.9 | Hier(blind): 0.197 [0.066,0.351] (90%:0.028-0.429) | Flat: 0.339 [0.209,0.440]
+                      Note IGrM     | Compact-group IGrM = 82+-27 obs (Δf = 0.059 if separated from host)
+  [HIGH] 20240123A  z=0.9680 DM_E=1344.2 | Hier(blind): 0.204 [0.070,0.361] (90%:0.030-0.439) | Flat: 0.348 [0.216,0.450]
+  [HIGH] 20221029A  z=0.9750 DM_E=1320.3 | Hier(blind): 0.194 [0.067,0.347] (90%:0.030-0.425) | Flat: 0.333 [0.200,0.436]
+  [HIGH] 20190417A  z=0.1282 DM_E=1259.4 | Hier(blind): 0.914 [0.833,0.939] (90%:0.201-0.950) | Flat: 0.922 [0.885,0.943]
+                      FG NoCluster  | Hier(FG)   : 0.913 [0.886,0.930] (90%:0.859-0.939) | Flat: 0.915 [0.891,0.932]
+  [HIGH] 20240104A  z=1.3300 DM_E=1198.1 | Hier(blind): 0.077 [0.032,0.151] (90%:0.016-0.212) | Flat: 0.088 [0.027,0.177]
+  [HIGH] 20230521B  z=1.3540 DM_E=1180.1 | Hier(blind): 0.072 [0.030,0.141] (90%:0.015-0.199) | Flat: 0.076 [0.022,0.159]
+  [HIGH] 20190520B  z=0.2410 DM_E=1075.2 | Hier(blind): 0.785 [0.525,0.847] (90%:0.137-0.872) | Flat: 0.818 [0.746,0.861]
+                      FG Lee23-M1   | Hier(FG)   : 0.181 [0.069,0.368] (90%:0.035-0.488) | Flat: 0.401 [0.220,0.548]
+                      FG Lee23-M2   | Hier(FG)   : 0.123 [0.051,0.251] (90%:0.027-0.352) | Flat: 0.255 [0.105,0.406]
+  [HIGH] 20220224C  z=0.6271 DM_E=1054.7 | Hier(blind): 0.331 [0.121,0.498] (90%:0.053-0.568) | Flat: 0.475 [0.338,0.571]
+  [BDR ] 20220831A  z=0.2620 DM_E= 985.9 | Hier(blind): 0.738 [0.442,0.814] (90%:0.133-0.844) | Flat: 0.783 [0.699,0.833]
+  [BDR ] 20230907D  z=0.4638 DM_E= 970.9 | Hier(blind): 0.471 [0.187,0.619] (90%:0.076-0.676) | Flat: 0.589 [0.463,0.671]
+  [BDR ] 20220222C  z=0.8530 DM_E= 970.6 | Hier(blind): 0.152 [0.062,0.275] (90%:0.031-0.355) | Flat: 0.231 [0.104,0.348]
+  [JWST] 20210912A* z=1.41+-0.23 DM_E=1169.9 | Hier(blind): 0.085 [0.033,0.182] (90%:0.017-0.264) | Flat: 0.122 [0.034,0.257]
+  Raw localized 9-FRB (DM_E>1000) empirical median of event-wise FG medians = 0.194
+
+[4] SURVEY-CONDITIONED P_S(f | DM_E > 1000) ACROSS 4 STATED SURVEYS
+  Forward-projection quadrature convergence (100x60x120 vs 200x120x240, Primary MAP):
+    CRAFT_ICS_1300 : max|Δquantile| = 0.00008 (med: 0.2388 vs 0.2387, q95: 0.7891 vs 0.7892)
+    DSA_110        : max|Δquantile| = 0.00044 (med: 0.1619 vs 0.1616, q95: 0.6026 vs 0.6029)
+    MeerTRAP_Coh   : max|Δquantile| = 0.00022 (med: 0.1108 vs 0.1107, q95: 0.4191 vs 0.4188)
+    CHIME_Cat2     : max|Δquantile| = 0.00013 (med: 0.1709 vs 0.1708, q95: 0.6437 vs 0.6436)
+
+  === ASKAP CRAFT/ICS (1.3 GHz) ===
+    q25      = 0.111 (+0.062/-0.048 stat) (+0.043/-0.023 radio-pop) [comb: +0.075/-0.053]
+    med      = 0.233 (+0.104/-0.090 stat) (+0.112/-0.058 radio-pop) [comb: +0.153/-0.107]
+    q75      = 0.471 (+0.118/-0.127 stat) (+0.205/-0.120 radio-pop) [comb: +0.236/-0.175]
+    q84      = 0.604 (+0.101/-0.126 stat) (+0.196/-0.143 radio-pop) [comb: +0.220/-0.190]
+    q90      = 0.707 (+0.082/-0.109 stat) (+0.165/-0.147 radio-pop) [comb: +0.184/-0.183]
+    q95      = 0.811 (+0.060/-0.084 stat) (+0.117/-0.133 radio-pop) [comb: +0.132/-0.157]
+    P_gt_05  = 0.232 (+0.098/-0.083 stat) (+0.149/-0.088 radio-pop) [comb: +0.178/-0.121]
+    z(DM_E>1000) = 0.80 [68%: 0.46-1.10] | pred ground optical frac(m_r<24.5) = 0.65
+    OPTICAL BIAS (m_r<24.5): med=0.320 (Δ=+0.088), q90=0.767 (Δ=+0.076), P(>0.5)=0.311 (×1.44)
+    OPTICAL BIAS (m_r<26.0): med=0.259 (Δ=+0.027), q90=0.716 (Δ=+0.025), P(>0.5)=0.244
+
+  === DSA-110 (1.4 GHz) ===
+    q25      = 0.084 (+0.038/-0.038 stat) (+0.010/-0.007 radio-pop) [comb: +0.040/-0.039]
+    med      = 0.156 (+0.065/-0.061 stat) (+0.028/-0.016 radio-pop) [comb: +0.070/-0.063]
+    q75      = 0.294 (+0.082/-0.095 stat) (+0.067/-0.034 radio-pop) [comb: +0.106/-0.101]
+    q84      = 0.387 (+0.083/-0.104 stat) (+0.088/-0.046 radio-pop) [comb: +0.121/-0.114]
+    q90      = 0.490 (+0.077/-0.106 stat) (+0.102/-0.059 radio-pop) [comb: +0.128/-0.121]
+    q95      = 0.624 (+0.061/-0.091 stat) (+0.106/-0.072 radio-pop) [comb: +0.123/-0.116]
+    P_gt_05  = 0.095 (+0.045/-0.036 stat) (+0.050/-0.026 radio-pop) [comb: +0.067/-0.044]
+    z(DM_E>1000) = 0.94 [68%: 0.64-1.20] | pred ground optical frac(m_r<24.5) = 0.54
+    OPTICAL BIAS (m_r<24.5): med=0.212 (Δ=+0.057), q90=0.592 (Δ=+0.112), P(>0.5)=0.158 (×1.74)
+    OPTICAL BIAS (m_r<26.0): med=0.172 (Δ=+0.018), q90=0.517 (Δ=+0.036), P(>0.5)=0.109
+
+  === MeerTRAP Coherent (1.3 GHz) ===
+    q25      = 0.055 (+0.045/-0.030 stat) (+0.005/-0.003 radio-pop) [comb: +0.045/-0.030]
+    med      = 0.104 (+0.071/-0.052 stat) (+0.011/-0.007 radio-pop) [comb: +0.072/-0.053]
+    q75      = 0.189 (+0.102/-0.079 stat) (+0.021/-0.015 radio-pop) [comb: +0.105/-0.081]
+    q84      = 0.250 (+0.110/-0.098 stat) (+0.030/-0.021 radio-pop) [comb: +0.114/-0.100]
+    q90      = 0.321 (+0.104/-0.119 stat) (+0.039/-0.028 radio-pop) [comb: +0.111/-0.122]
+    q95      = 0.424 (+0.099/-0.132 stat) (+0.053/-0.041 radio-pop) [comb: +0.112/-0.138]
+    P_gt_05  = 0.030 (+0.028/-0.016 stat) (+0.014/-0.010 radio-pop) [comb: +0.032/-0.019]
+    z(DM_E>1000) = 1.42 [68%: 0.97-2.16] | pred ground optical frac(m_r<24.5) = 0.22
+    OPTICAL BIAS (m_r<24.5): med=0.167 (Δ=+0.065), q90=0.493 (Δ=+0.179), P(>0.5)=0.097 (×3.46)
+    OPTICAL BIAS (m_r<26.0): med=0.135 (Δ=+0.033), q90=0.403 (Δ=+0.089), P(>0.5)=0.055
+
+  === CHIME/FRB Cat 2 (600 MHz) ===
+    q25      = 0.084 (+0.050/-0.040 stat) (+0.016/-0.012 radio-pop) [comb: +0.052/-0.041]
+    med      = 0.163 (+0.084/-0.069 stat) (+0.043/-0.026 radio-pop) [comb: +0.094/-0.074]
+    q75      = 0.320 (+0.106/-0.118 stat) (+0.085/-0.057 radio-pop) [comb: +0.136/-0.131]
+    q84      = 0.434 (+0.104/-0.133 stat) (+0.105/-0.078 radio-pop) [comb: +0.148/-0.154]
+    q90      = 0.538 (+0.092/-0.121 stat) (+0.128/-0.091 radio-pop) [comb: +0.157/-0.151]
+    q95      = 0.670 (+0.083/-0.100 stat) (+0.135/-0.094 radio-pop) [comb: +0.158/-0.138]
+    P_gt_05  = 0.119 (+0.069/-0.051 stat) (+0.063/-0.039 radio-pop) [comb: +0.094/-0.064]
+    z(DM_E>1000) = 0.99 [68%: 0.66-1.36] | pred ground optical frac(m_r<24.5) = 0.48
+    OPTICAL BIAS (m_r<24.5): med=0.239 (Δ=+0.077), q90=0.656 (Δ=+0.135), P(>0.5)=0.205 (×1.85)
+    OPTICAL BIAS (m_r<26.0): med=0.191 (Δ=+0.028), q90=0.575 (Δ=+0.054), P(>0.5)=0.142
+
+[5] MODELING SYSTEMATIC SENSITIVITY MATRIX (med / q90 / q95 / P>0.5)
+
+  --- Systematic Shifts for ASKAP CRAFT/ICS (1.3 GHz) ---
+  Variant                             | med    q84    q90    q95    P>0.5 
+  Primary (M_EP_ev, NE2025+YT2020)    | 0.232  0.583  0.691  0.803  0.216
+  Static host (n_z=0, M_EP_st)        | 0.111  0.531  0.701  0.843  0.172
+  Macquart cosmic (M_Mac_ev)          | 0.311  0.627  0.713  0.805  0.272
+  2-comp IGM+Halo (FLIMFLAM)          | 0.321  0.687  0.772  0.854  0.316
+  Heavy-tail PRS mix (M_EP_mix)       | 0.235  0.563  0.671  0.789  0.203
+  Scat-DM_local coupled (tau~DM^1.5)  | 0.229  0.570  0.675  0.788  0.208
+  MW: NE2025 + flat halo 30           | 0.251  0.572  0.673  0.783  0.213
+  MW: NE2025 + flat halo 50           | 0.225  0.587  0.695  0.807  0.218
+  MW: NE2001 + flat halo 40           | 0.234  0.577  0.683  0.795  0.213
+  FG: Blind (no fg overrides)         | 0.265  0.600  0.697  0.801  0.236
+  FG: Lee+23 M2 on 20190520B          | 0.235  0.568  0.674  0.787  0.207
+  Cut: |b|>=10 deg (N=106)            | 0.244  0.583  0.686  0.796  0.219
+  Cut: Excl PRS repeaters (N=106)     | 0.222  0.504  0.602  0.721  0.163
+  Sel: No DSA DM_max truncation       | 0.204  0.557  0.675  0.797  0.195
+
+  --- Systematic Shifts for DSA-110 (1.4 GHz) ---
+  Variant                             | med    q84    q90    q95    P>0.5 
+  Primary (M_EP_ev, NE2025+YT2020)    | 0.154  0.384  0.481  0.610  0.091
+  Static host (n_z=0, M_EP_st)        | 0.071  0.242  0.354  0.543  0.059
+  Macquart cosmic (M_Mac_ev)          | 0.226  0.468  0.553  0.660  0.135
+  2-comp IGM+Halo (FLIMFLAM)          | 0.180  0.450  0.549  0.670  0.127
+  Heavy-tail PRS mix (M_EP_mix)       | 0.163  0.384  0.477  0.603  0.089
+  Scat-DM_local coupled (tau~DM^1.5)  | 0.154  0.380  0.474  0.601  0.088
+  MW: NE2025 + flat halo 30           | 0.172  0.394  0.483  0.603  0.091
+  MW: NE2025 + flat halo 50           | 0.144  0.375  0.473  0.605  0.088
+  MW: NE2001 + flat halo 40           | 0.154  0.380  0.474  0.601  0.088
+  FG: Blind (no fg overrides)         | 0.179  0.414  0.506  0.625  0.103
+  FG: Lee+23 M2 on 20190520B          | 0.160  0.382  0.475  0.599  0.088
+  Cut: |b|>=10 deg (N=106)            | 0.164  0.392  0.485  0.610  0.093
+  Cut: Excl PRS repeaters (N=106)     | 0.167  0.366  0.447  0.559  0.073
+  Sel: No DSA DM_max truncation       | 0.135  0.350  0.448  0.584  0.077
+
+  --- Systematic Shifts for MeerTRAP Coherent (1.3 GHz) ---
+  Variant                             | med    q84    q90    q95    P>0.5 
+  Primary (M_EP_ev, NE2025+YT2020)    | 0.103  0.248  0.315  0.415  0.028
+  Static host (n_z=0, M_EP_st)        | 0.034  0.107  0.151  0.235  0.011
+  Macquart cosmic (M_Mac_ev)          | 0.170  0.347  0.415  0.508  0.053
+  2-comp IGM+Halo (FLIMFLAM)          | 0.121  0.299  0.376  0.487  0.046
+  Heavy-tail PRS mix (M_EP_mix)       | 0.109  0.249  0.310  0.403  0.024
+  Scat-DM_local coupled (tau~DM^1.5)  | 0.103  0.248  0.314  0.414  0.028
+  MW: NE2025 + flat halo 30           | 0.118  0.265  0.328  0.422  0.028
+  MW: NE2025 + flat halo 50           | 0.098  0.246  0.314  0.417  0.028
+  MW: NE2001 + flat halo 40           | 0.105  0.250  0.316  0.415  0.027
+  FG: Blind (no fg overrides)         | 0.127  0.287  0.355  0.454  0.036
+  FG: Lee+23 M2 on 20190520B          | 0.109  0.254  0.319  0.415  0.027
+  Cut: |b|>=10 deg (N=106)            | 0.112  0.262  0.329  0.427  0.030
+  Cut: Excl PRS repeaters (N=106)     | 0.123  0.262  0.320  0.406  0.023
+  Sel: No DSA DM_max truncation       | 0.085  0.212  0.272  0.369  0.020
+
+  --- Systematic Shifts for CHIME/FRB Cat 2 (600 MHz) ---
+  Variant                             | med    q84    q90    q95    P>0.5 
+  Primary (M_EP_ev, NE2025+YT2020)    | 0.163  0.418  0.521  0.654  0.110
+  Static host (n_z=0, M_EP_st)        | 0.066  0.251  0.382  0.598  0.069
+  Macquart cosmic (M_Mac_ev)          | 0.242  0.502  0.589  0.694  0.162
+  2-comp IGM+Halo (FLIMFLAM)          | 0.206  0.513  0.616  0.732  0.169
+  Heavy-tail PRS mix (M_EP_mix)       | 0.168  0.404  0.501  0.631  0.100
+  Scat-DM_local coupled (tau~DM^1.5)  | 0.130  0.296  0.368  0.478  0.043
+  MW: NE2025 + flat halo 30           | 0.181  0.422  0.517  0.640  0.109
+  MW: NE2025 + flat halo 50           | 0.155  0.417  0.523  0.658  0.111
+  MW: NE2001 + flat halo 40           | 0.164  0.415  0.516  0.647  0.108
+  FG: Blind (no fg overrides)         | 0.192  0.452  0.548  0.669  0.127
+  FG: Lee+23 M2 on 20190520B          | 0.168  0.413  0.512  0.640  0.106
+  Cut: |b|>=10 deg (N=106)            | 0.174  0.426  0.526  0.653  0.113
+  Cut: Excl PRS repeaters (N=106)     | 0.173  0.386  0.471  0.587  0.085
+  Sel: No DSA DM_max truncation       | 0.139  0.376  0.482  0.627  0.092
+
+[6] POSTERIOR PREDICTIVE CHECKS AGAINST REAL RADIO SURVEYS
+  CRAFT_ICS_1300 : pred P(DM_E>1000)=  7.4% vs obs 3/19 ( 15.8%) [binom p=0.164] | pred z_peak=0.22
+  DSA_110        : pred P(DM_E>1000)= 15.3% vs obs 5/60 (  8.3%) [binom p=0.153] | pred z_peak=0.32
+  MeerTRAP_Coh   : pred P(DM_E>1000)= 56.6% vs obs 5/12 ( 41.7%) [binom p=0.385] | pred z_peak=0.66
+  CHIME_Cat2     : pred P(DM_E>1000)= 21.2% | pred all-DM z_peak=0.32 vs Jain+26 obs 0.27 (+0.12/-0.08)
+
+[7] 20-MOCK FULL HYPERPARAMETER & TARGET-QUANTILE RECOVERY TEST (N=110 + DSA TRUNC)
+  20 mocks refitted (posterior-median + Laplace CI) in 15.9s:
+    mu_h    : true=  4.680 | mean_rec=  4.731 (bias=+0.051, sd=0.176, |bias|/SE=1.31) | cov68=14/20, cov90=17/20
+    sig_h   : true=  0.900 | mean_rec=  0.875 (bias=-0.025, sd=0.098, |bias|/SE=1.14) | cov68=15/20, cov90=19/20
+    sigma_c : true=185.000 | mean_rec=194.879 (bias=+9.879, sd=42.769, |bias|/SE=1.03) | cov68=15/20, cov90=19/20
+    f_d     : true=  0.844 | mean_rec=  0.849 (bias=+0.005, sd=0.009, |bias|/SE=2.51) | cov68=20/20, cov90=20/20
+    n_z     : true=  1.300 | mean_rec=  1.145 (bias=-0.155, sd=0.532, |bias|/SE=1.30) | cov68=16/20, cov90=20/20
+    Target quantile recovery (CRAFT_ICS_1300):
+      med : true=0.233 | mean_rec=0.227 (bias=-0.006, sd=0.068, RMSE=0.066, |bias|/SE=0.39) | cov68=17/20
+      q84 : true=0.593 | mean_rec=0.580 (bias=-0.013, sd=0.116, RMSE=0.113, |bias|/SE=0.48) | cov68=12/20
+      q90 : true=0.701 | mean_rec=0.683 (bias=-0.018, sd=0.112, RMSE=0.111, |bias|/SE=0.70) | cov68=13/20
+      q95 : true=0.812 | mean_rec=0.795 (bias=-0.017, sd=0.089, RMSE=0.088, |bias|/SE=0.87) | cov68=14/20
+    Target quantile recovery (DSA_110):
+      med : true=0.152 | mean_rec=0.145 (bias=-0.007, sd=0.046, RMSE=0.045, |bias|/SE=0.70) | cov68=15/20
+      q84 : true=0.384 | mean_rec=0.372 (bias=-0.012, sd=0.075, RMSE=0.074, |bias|/SE=0.71) | cov68=16/20
+      q90 : true=0.482 | mean_rec=0.466 (bias=-0.016, sd=0.079, RMSE=0.078, |bias|/SE=0.92) | cov68=13/20
+      q95 : true=0.614 | mean_rec=0.601 (bias=-0.012, sd=0.081, RMSE=0.080, |bias|/SE=0.68) | cov68=12/20
+
+========================================================================================
+ALL VERIFICATION ASSERTIONS PASSED CLEANLY in 155.6s.
+========================================================================================

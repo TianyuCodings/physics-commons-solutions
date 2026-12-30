@@ -1,0 +1,186 @@
+==============================================================================
+SECTION 1: UPPER INCOMPLETE GAMMA & 4*pi VOLUME-ELEMENT AUDIT
+==============================================================================
+  upper_inc_gamma(-0.41, x) vs quad across [1e-4, 50]: max rel err = 4.70e-15 (<1e-12 OK)
+  All-sky unique-source R(>5 Jy ms) at 600 MHz [sky^-1 d^-1]:
+    Shin+23  (2207.14316, tau<10ms): raw Phi0=7.3e4  ->  7534.1 | /4pi (Phi0=5.81e3) -> 599.5 (vs Cat1 Erratum 525)
+    Jain+26  Base (2611.28334, <30): raw Phi0=1.15e5 ->  5650.0 | /4pi (Phi0=9.14e3) -> 449.6
+    Jain+26  Rate (2611.28334, <30): raw Phi0=9.55e4 -> 12544.7 | /4pi (Phi0=7.60e3) -> 998.3
+    Lei+26   (2612.16024, S23 fw)  : raw Phi0=1.26e5 ->  3337.0 | /4pi (Phi0=1.00e4) -> 265.6
+    Gupta+25 (2501.09810, incl 4pi): raw Phi0=5.4e4  ->   469.3 (pub 552 +47/-52; already includes 4*pi)
+
+==============================================================================
+SECTION 2: CHIME CATALOG 2 REPEATER MULTIPLIER, 4D SELECTION & S/N SLOPE
+==============================================================================
+  Cat 2 clean (SNR>=12, DM>=100, tau600<30ms): N_all=2489, N_uniq=2099, N_rep_sub=390, N_rep_all=463 (73 repeaters)
+  Raw M_rep = 1.1858 | source bootstrap 68% CI [1.1058, 1.2635], 95% CI [1.0700, 1.3654]
+  Hyperactive sensitivity: FRB20220912A=148 bursts, FRB20180916B=63 bursts -> excl R117: 1.1158, excl top 2: 1.0863
+  Morphology medians: width non-rep=0.53 ms vs rep=2.25 ms (4.24x); BW non-rep=296.8 MHz vs rep=134.1 MHz
+
+  4D Selection Efficiency Ratio E_rep(F) = <S_rep_sub>/<S_uniq> (McGregor+26 official model):
+    F=  2.0 Jy ms: <S_uniq>=0.03794, <S_rep_sub>=0.02907, E_rep=0.7663 -> M_rep_sel=1.2425
+    F=  3.0 Jy ms: <S_uniq>=0.10771, <S_rep_sub>=0.08771, E_rep=0.8144 -> M_rep_sel=1.2282
+    F=  5.0 Jy ms: <S_uniq>=0.23380, <S_rep_sub>=0.20304, E_rep=0.8685 -> M_rep_sel=1.2139
+    F= 10.0 Jy ms: <S_uniq>=0.39146, <S_rep_sub>=0.36288, E_rep=0.9270 -> M_rep_sel=1.2004
+    F= 20.0 Jy ms: <S_uniq>=0.50100, <S_rep_sub>=0.48868, E_rep=0.9754 -> M_rep_sel=1.1905
+    F= 50.0 Jy ms: <S_uniq>=0.61231, <S_rep_sub>=0.62445, E_rep=1.0198 -> M_rep_sel=1.1822
+    F=100.0 Jy ms: <S_uniq>=0.70566, <S_rep_sub>=0.72809, E_rep=1.0318 -> M_rep_sel=1.1801
+
+  Exposure-baseline reconciliation:
+    Cat 1 subset (T=1.0 yr): N_all=305, N_uniq=287, raw M_rep=1.0627, 4D-sel(5 Jy ms)=1.0560
+    5 independent 1-yr Cat 2 slices: [1.0607, 1.0796, 1.1391, 1.0777, 1.5]
+    1-yr mean = 1.1714 +- 0.0832 (median 1.0796) -> 4D-sel(5 Jy ms) = 1.1974
+  Analytic M_rep(T_dwell) from Hoffmann+26 (arXiv:2609.27282, R_gamma=-2.20, logRmin=-4.23):
+    R_max= 1.0/d -> T=0.05d:1.001 | T=1.00d:1.018 | T=4.85d:1.064 | T=10.00d:1.101
+    R_max= 3.0/d -> T=0.05d:1.002 | T=1.00d:1.035 | T=4.85d:1.095 | T=10.00d:1.135
+    R_max=10.0/d -> T=0.05d:1.006 | T=1.00d:1.058 | T=4.85d:1.123 | T=10.00d:1.166
+
+  S/N-dependent repeat fraction & truncated Pareto MLE (SNR in [12, 200], DM>=100, tau600<30ms):
+    SNR>=10.0: N_all=3209, N_uniq=2631, M_rep=1.2197
+    SNR>=12.0: N_all=2489, N_uniq=2099, M_rep=1.1858
+    SNR>=15.0: N_all=1794, N_uniq=1574, M_rep=1.1398
+    SNR>=20.0: N_all=1156, N_uniq=1061, M_rep=1.0895
+    SNR>=30.0: N_all= 583, N_uniq= 565, M_rep=1.0319
+    SNR>=40.0: N_all= 343, N_uniq= 339, M_rep=1.0118
+    SNR>=60.0: N_all= 151, N_uniq= 151, M_rep=1.0000
+    Truncated Pareto MLE [12, 200]:
+      Unique sources (N=2099): alpha_SNR = -1.431 +- 0.037 | DM<500: -1.232 +- 0.053 | DM>=500: -1.600 +- 0.052 (4.9 sigma split)
+      All bursts     (N=2489): alpha_SNR = -1.560 +- 0.036 | DM<500: -1.503 +- 0.050 | DM>=500: -1.619 +- 0.052 (1.6 sigma split)
+      Repeat-burst steepening Delta_alpha_rep = -0.129
+
+==============================================================================
+SECTION 3: SCATTERING COMPLETENESS f_sc(nu, tau_max) & TWO-PATH 600 MHz RATE
+==============================================================================
+  Jain+26 Lognorm+UL (4.86ms, 2.03)  : f(<10)=0.639, f(<30)=0.815 (30/10=1.276), f_1.4G=0.979, f_350M=0.357, f_150M=0.057
+  McGregor+26 Lognorm (7.49ms, 1.79) : f(<10)=0.564, f(<30)=0.781 (30/10=1.384), f_1.4G=0.980, f_350M=0.256, f_150M=0.021
+  McGregor+26 SBI tail (cap 300ms)   : f(<10)=0.444, f(<30)=0.631 (30/10=1.421), f_1.4G=0.998, f_350M=0.203, f_150M=0.017
+  McGregor+26 SBI tail (cap 1000ms)  : f(<10)=0.376, f(<30)=0.535 (30/10=1.421), f_1.4G=0.845, f_350M=0.172, f_150M=0.014
+
+  Two-Path Reconciliation at 600 MHz (F > 5 Jy ms) [sky^-1 d^-1]:
+    Path (b) Direct transfer (unique, tau<30ms):     670 - 727 | all-tau: 822 - 931
+    Path (b) ALL-BURST (5-yr 1-yr M_rep=1.197): tau<30ms 802 - 870 | all-tau: 984 - 1114
+    Path (b) ALL-BURST (Yr-1 M_rep=1.056):      tau<30ms 707 - 767
+    Path (a) 4pi-corr Jain+26 (all-burst, tau<30ms): Base=546, Rate=1212 (all-tau Base=670)
+
+==============================================================================
+SECTION 4: MULTI-BAND JOINT POISSON-LOGNORMAL SYNTHESIS (145 MHz - 1.4 GHz)
+==============================================================================
+  Narrowband dilution check:
+    Small-r limit (B=40 vs 10 MHz, eta=0.0005):  num=0.5034, analytic 4^(-0.5)=0.5000
+    Finite-r band (B=400 vs 100 MHz, eta=0.005): num=0.5103, analytic exact=0.5069
+
+  Model comparison matrix (12 independent surveys, Jain+26 scattering):
+  Model                          | k  | -2lnL   | AICc    | BIC     | Best-fit parameters
+  ------------------------------------------------------------------------------------------------
+  M0_flat + euclid               |  1 |   97.67 |  100.07 |  100.15 | [2.627]
+  M0_flat + pl                   |  2 |   75.88 |   81.21 |   80.85 | [2.695, -1.242]
+  M0_flat + sbpl                 |  4 |   50.33 |   64.04 |   60.27 | [4.742, -0.615, -0.213, -1.592]
+  M1_BB + euclid                 |  2 |   88.78 |   94.12 |   93.75 | [2.497, -0.723]
+  M1_BB + pl                     |  3 |   70.93 |   79.93 |   78.38 | [2.598, -1.255, -0.647]
+  M1_BB + sbpl                   |  5 |   46.97 |   66.97 |   59.39 | [4.802, -0.696, -0.170, -1.605, -0.423]
+  M2_NB + euclid                 |  2 |   91.86 |   97.20 |   96.83 | [2.498, -1.347]
+  M2_NB + pl                     |  3 |   73.00 |   82.00 |   80.45 | [2.600, -1.246, -0.934]
+  M2_NB + sbpl                   |  5 |   51.78 |   71.78 |   64.21 | [4.850, -0.754, -0.078, -1.572, -0.974]
+  M3_MIX + euclid                |  2 |   88.91 |   94.24 |   93.88 | [2.496, -0.795]
+  M3_MIX + pl                    |  3 |   71.13 |   80.13 |   78.58 | [2.597, -1.255, -0.704]
+  M3_MIX + sbpl                  |  5 |   47.40 |   67.40 |   59.82 | [4.808, -0.701, -0.161, -1.605, -0.484]
+  M1_BB + cosmo_schechter        |  4 |   49.81 |   63.53 |   59.75 | [4.508, -0.500, 39.915, -0.222]
+
+  Key likelihood-ratio tests:
+    M1_BB+pl vs M1_BB+euclid:  Delta(-2lnL) = 17.85 (1 dof, p = 2.38e-05)
+    M1_BB+sbpl vs M1_BB+pl:    Delta(-2lnL) = 23.96 (2 dof, p = 6.27e-06)
+    M2_NB+sbpl vs M1_BB+sbpl:  Delta(-2lnL) = +4.82 (broadband preferred over pure narrowband)
+    UTMOST (843 MHz, B=31.25 MHz, obs=98): M1_BB+sbpl pred=284 vs M2_NB+sbpl pred=379 sky^-1 d^-1
+
+  Per-survey fit table (M1_BB + SBPL, Jain+26 scattering):
+  Survey          | nu    | F_lim    | f_sc  | N   | lam_p   | R_obs     | R_pred    | -2lnL_i
+  LOFAR_ARTEMIS   |   145 |      310 | 0.031 |   0 |    0.01 | <      29 |    0.0862 |    0.02
+  GBNCC           |   350 |      2.1 | 0.434 |   1 |    0.60 |   3.4e+03 |  2.04e+03 |    2.30
+  CHIME_Cat12     |   600 |        5 | 0.639 | 265 |  221.02 |       629 |       524 |   -0.34
+  UTMOST          |   843 |        8 | 0.945 |   6 |   17.40 |        98 |       284 |    9.73
+  FAST_CRAFTS     |  1250 |   0.0146 | 0.984 |   4 |    4.04 |  1.24e+05 |  1.25e+05 |    3.57
+  MeerTRAP_CB     |  1284 |     0.66 | 0.986 |   6 |    8.98 |   8.2e+03 |  1.23e+04 |    4.72
+  MeerTRAP_IBs    |  1284 |     3.44 | 0.986 |   5 |    2.56 |   1.7e+03 |       870 |    5.30
+  ASKAP_FE        |  1320 |    52.23 | 0.988 |  19 |   14.61 |      14.1 |      10.8 |    6.17
+  Parkes_HTRU24   |  1352 |      0.6 | 0.989 |  28 |   21.61 |  1.79e+04 |  1.38e+04 |    7.10
+  Apertif_ALERT   |  1370 |      4.1 | 0.990 |  20 |   26.28 |       459 |       603 |    6.24
+  Arecibo_PALFA   |  1375 |    0.132 | 0.990 |   1 |    1.04 |   7.8e+04 |   8.1e+04 |    2.12
+  GReX            |  1400 |    5e+04 | 0.979 |   0 |    0.02 | <  0.0229 |  0.000168 |    0.04
+
+  Scattering-spectrum degeneracy resolution (exact profile-likelihood CIs on alpha_sp):
+    scat=none     | sbpl: -2lnL= 45.05 | alpha_sp = -0.089 | 68% [-0.310, +0.140] | 95% [-0.516, +0.368]
+    scat=none     | pl  : -2lnL= 68.95 | alpha_sp = -0.174 | 68% [-0.437, +0.102] | 95% [-0.676, +0.378]
+    scat=jain     | sbpl: -2lnL= 46.97 | alpha_sp = -0.423 | 68% [-0.649, -0.194] | 95% [-0.866, +0.030]
+    scat=jain     | pl  : -2lnL= 70.93 | alpha_sp = -0.647 | 68% [-0.929, -0.362] | 95% [-1.192, -0.079]
+    scat=mcgregor | sbpl: -2lnL= 47.75 | alpha_sp = -0.516 | 68% [-0.742, -0.287] | 95% [-0.962, -0.064]
+    scat=mcgregor | pl  : -2lnL= 71.89 | alpha_sp = -0.769 | 68% [-1.053, -0.484] | 95% [-1.320, -0.201]
+    scat=sbi      | sbpl: -2lnL= 47.68 | alpha_sp = -0.746 | 68% [-0.972, -0.520] | 95% [-1.194, -0.300]
+    scat=sbi      | pl  : -2lnL= 71.54 | alpha_sp = -1.062 | 68% [-1.342, -0.779] | 95% [-1.606, -0.505]
+
+  Profile-likelihood 68% & 95% CIs for all 5 SBPL parameters (M1_BB, Jain+26 scattering):
+    log10_Rb   = +4.802 | 68% [+4.133, +5.207] | 95% [+3.704, +5.437]
+    log10_Fb   = -0.696 | 68% [-0.996, -0.229] | 95% [-1.201, +0.085]
+    alpha_lo   = -0.170 | 68% [-0.601, -0.000] | 95% [-0.825, -0.000]
+    alpha_hi   = -1.605 | 68% [-1.710, -1.502] | 95% [-1.868, -1.408]
+    alpha_sp   = -0.423 | 68% [-0.649, -0.194] | 95% [-0.866, +0.030]
+
+  Profile-likelihood confidence bands for R_all(>F) [sky^-1 d^-1] & alpha_eff(F):
+  --- 1.35 GHz (B = 330 MHz, all-burst, all-tau) ---
+    F=   0.015 Jy ms | R= 1.26e+05 | 68% [6.89e+04, 2.19e+05] | 95% [3.81e+04,  3.5e+05] | a_eff=-0.17
+    F=     0.1 Jy ms | R= 8.93e+04 | 68% [4.19e+04, 1.76e+05] | 95% [2.67e+04, 2.48e+05] | a_eff=-0.25
+    F=     0.2 Jy ms | R= 6.38e+04 | 68% [2.98e+04, 9.76e+04] | 95% [1.95e+04, 1.29e+05] | a_eff=-0.88
+    F=     0.5 Jy ms | R= 1.86e+04 | 68% [1.41e+04, 2.45e+04] | 95% [1.07e+04, 3.14e+04] | a_eff=-1.57
+    F=       1 Jy ms | R= 6.16e+03 | 68% [4.88e+03, 7.81e+03] | 95% [3.88e+03, 1.03e+04] | a_eff=-1.60
+    F=       5 Jy ms | R=      466 | 68% [     392,      559] | 95% [     328,      684] | a_eff=-1.61
+    F=      50 Jy ms | R=     11.6 | 68% [    8.34,     15.7] | 95% [    6.15,     20.9] | a_eff=-1.61
+    F=    1000 Jy ms | R=   0.0942 | 68% [   0.051,     0.17] | 95% [  0.0258,     0.29] | a_eff=-1.61
+    F=   50000 Jy ms | R= 0.000177 | 68% [6.38e-05, 0.000462] | 95% [1.77e-05,  0.00114] | a_eff=-1.61
+  --- 600 MHz (B = 400 MHz, all-burst, all-tau and tau600<30ms) ---
+    F=   0.1 Jy ms | all-tau R= 9.63e+04 [4.77e+04, 1.96e+05] | tau<30ms R=7.85e+04 [3.89e+04, 1.6e+05] | a_eff=-0.19
+    F=   0.5 Jy ms | all-tau R=  3.2e+04 [2.01e+04, 4.52e+04] | tau<30ms R=2.61e+04 [1.64e+04, 3.68e+04] | a_eff=-1.47
+    F=     1 Jy ms | all-tau R= 1.08e+04 [8.07e+03, 1.46e+04] | tau<30ms R=8.84e+03 [6.58e+03, 1.19e+04] | a_eff=-1.60
+    F=     5 Jy ms | all-tau R=      821 [     643, 1.05e+03] | tau<30ms R=     669 [    524,     853] | a_eff=-1.61
+    F=    50 Jy ms | all-tau R=     20.4 [    14.5,     28.5] | tau<30ms R=    16.6 [   11.8,    23.2] | a_eff=-1.61
+    F=  1000 Jy ms | all-tau R=    0.166 [  0.0906,    0.299] | tau<30ms R=   0.135 [ 0.0739,   0.244] | a_eff=-1.61
+
+==============================================================================
+SECTION 5: COSMOLOGICAL SCHECHTER+E_min & LEAVE-ONE-OUT JACKKNIFE SUITE
+==============================================================================
+  Physical cosmological Schechter + SFR^n + E_min fits (4 free params):
+    Jain+26    (g=-1.41, lEc=41.30): -2lnL=62.47 (Emin=0: 62.47) | logPhi0=3.14, n_sfr=1.67, logEmin=35.36, a_sp=-0.446
+    Arcus+24   (g=-1.82, lEc=41.80): -2lnL=60.66 (Emin=0: 60.91) | logPhi0=2.73, n_sfr=2.49, logEmin=38.82, a_sp=-0.231
+    Lei+26     (g=-1.84, lEc=41.83): -2lnL=60.40 (Emin=0: 60.81) | logPhi0=2.60, n_sfr=2.67, logEmin=38.87, a_sp=-0.213
+    Gupta+25   (g=-1.94, lEc=42.45): -2lnL=65.95 (Emin=0: 66.39) | logPhi0=1.53, n_sfr=4.00, logEmin=38.99, a_sp=-0.542
+
+  Leave-one-survey-out jackknife & systematic sensitivity suite (M1_BB, Jain+26 scattering):
+  Variant                        | d2lnL  | p_break   | F_b   | a_lo  | a_hi  | a_sp(SB) | a_sp(PL)
+  Full 12 independent surveys    |  23.96 |  6.27e-06 | 0.201 | -0.17 | -1.61 |   -0.423 |   -0.647
+  Drop FAST_CRAFTS               |   0.41 |  8.14e-01 | 0.195 | -0.00 | -1.61 |   -0.423 |   -0.442
+  Drop Parkes_HTRU24             |  10.88 |  4.34e-03 | 0.116 | -0.05 | -1.50 |   -0.571 |   -1.007
+  Drop Arecibo_PALFA             |  23.54 |  7.72e-06 | 0.151 | -0.00 | -1.60 |   -0.423 |   -0.662
+  Drop MeerTRAP_CB               |  23.80 |  6.78e-06 | 0.227 | -0.17 | -1.64 |   -0.385 |   -0.683
+  Drop UTMOST                    |  23.12 |  9.53e-06 | 0.197 | -0.17 | -1.57 |   -0.523 |   -0.784
+  Drop CHIME_Cat12               |  22.02 |  1.65e-05 | 0.202 | -0.17 | -1.59 |   +0.328 |   +0.711
+  Drop ASKAP_FE                  |  25.08 |  3.58e-06 | 0.321 | -0.26 | -1.90 |   -0.623 |   -0.460
+  Drop Apertif_ALERT             |  24.79 |  4.15e-06 | 0.225 | -0.19 | -1.61 |   -0.337 |   -0.639
+  Drop GReX                      |  23.01 |  1.01e-05 | 0.200 | -0.17 | -1.60 |   -0.422 |   -0.628
+  Drop LOFAR_ARTEMIS             |  23.89 |  6.49e-06 | 0.201 | -0.17 | -1.60 |   -0.424 |   -0.656
+  Add Parkes_SUPERB (13 surv)    |  24.36 |  5.13e-06 | 0.195 | -0.17 | -1.60 |   -0.438 |   -0.607
+  Drop MeerTRAP (CB+IBs)         |  22.14 |  1.56e-05 | 0.210 | -0.17 | -1.63 |   -0.428 |   -0.747
+  MeerTRAP eta_p=1.0             |  19.06 |  7.28e-05 | 0.148 | -0.12 | -1.54 |   -0.523 |   -0.730
+  Inflated sys error (sig=0.50)  |  13.26 |  1.32e-03 | 0.194 | -0.19 | -1.60 |   -0.532 |   -0.604
+
+==============================================================================
+SECTION 6: EXTERNAL CONSISTENCY CHECKS (LOFAR+R3, SUPERB, GReX, STARE2)
+==============================================================================
+  LOFAR+R3 (150 MHz, 50 Jy ms)          : pred =      2.94 sky^-1 d^-1 (a_eff=-1.61) | obs 90% CI [3, 450] (2012.08348)
+  Parkes SUPERB (1352 MHz, 2.0 Jy ms)   : pred =     2e+03 sky^-1 d^-1 (a_eff=-1.61) | obs 1700 +1500/-900 (1711.08110)
+  GReX (1400 MHz, 5.0e4 Jy ms)          : pred =  0.000168 sky^-1 d^-1 (a_eff=-1.61) | obs < 2.29e-2 95% UL (2504.18680)
+  STARE2 (1405 MHz, 1.5e6 Jy ms, Gal)   : pred =  7.14e-07 sky^-1 d^-1 (a_eff=-1.61) | obs 9.81e-3 +9.42e-3/-5.56e-3 (2005.10828)
+  STARE2 Galactic excess factor over extragalactic continuation: 1.37e+04 (4.14 dex)
+  LOFAR+R3 (150 MHz, 50 Jy ms) under mcgregor scattering: pred = 1.48 sky^-1 d^-1 (obs 90% CI [3, 450])
+  LOFAR+R3 (150 MHz, 50 Jy ms) under sbi      scattering: pred = 2.53 sky^-1 d^-1 (obs 90% CI [3, 450])
+
+==============================================================================
+ALL VERIFICATION CHECKS PASSED! Runtime: 56.9 s
+==============================================================================

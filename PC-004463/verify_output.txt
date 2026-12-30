@@ -1,0 +1,88 @@
+==============================================================================
+PART 1: EXACT ANALYTICAL CHECKS OF THEOREMS 1 AND 2
+==============================================================================
+
+1a. Theorem 1 — Bulk local slope d(ln c)/d(ln h) for g(h) ~ h^(-gamma_MF) [ln(1/h)]^(-2.5):
+  log10(h) | Exact xi=-2.5 | Asymp a - xi/ln(1/h) | Charb 2D (N=16384) | Charb 3D (N=16384)
+     -4.50 |        0.8044 |               0.8286 |             0.7087 |             0.6167
+     -4.00 |        0.8294 |               0.8587 |             0.6773 |             0.6125
+     -3.50 |        0.8612 |               0.8975 |             0.6685 |             0.6097
+     -3.00 |        0.9029 |               0.9492 |             0.6531 |             0.6112
+     -2.50 |        0.9601 |               1.0216 |             0.6519 |             0.6112
+     -2.00 |        1.0441 |               1.1302 |             0.6188 |             0.6112
+     -1.50 |        1.1800 |               1.3111 |             0.6142 |             0.6112
+
+  Charb 2D N=16384 bulk fit on log10(h) in [-4.5, -1.5]:
+    g(h) ~ h^(-gamma_MF) [ln(1/h)]^(-2.5): RMS = 0.28808 dex (catastrophic rejection)
+    Pure power law: gamma_bulk = 0.3509, RMS = 0.00749 dex (38.5x better)
+
+1b. Theorem 2 — Closed-form slope-projection predictions (gamma_eff=0.3556, s=0.77):
+    p_eff(s=0.77)          = -0.3734  (Issue #12064 fitted -0.367)
+    xi_Eq12(N_mid=2048)    = -2.8471  (Charbonneau Fig. 4(c) fitted -2.5 / opt -2.67)
+    xi_M1(N_mid=2048)      = -0.6755  (Charbonneau Fig. 4(a) M1 fit -0.696)
+
+==============================================================================
+PART 2: LIVE PURE-NUMPY/SCIPY 2D JAMMING VERIFICATION (N=32 & N=64)
+==============================================================================
+  LIVE N=32: ok=35/35 | phi_J=0.83829 (prod=0.83881) | rat=0.0616 (prod=0.0584) | buck=0.3467 (prod=0.3357) | gaps/Ns=4.007 (prod=4.015) | max|h_c|=8.5e-14 | max_fbal=3.6e-14
+  LIVE N=64: ok=20/20 | phi_J=0.84386 (prod=0.84357) | rat=0.0516 (prod=0.0586) | buck=0.3263 (prod=0.3278) | gaps/Ns=4.075 (prod=4.051) | max|h_c|=4.8e-14 | max_fbal=1.1e-13
+  Live simulation check completed in 14.56s (med_h1(32)/med_h1(64) = 2.93).
+
+==============================================================================
+PART 3: PRODUCTION ENSEMBLE (13,226 PACKINGS, N=32..2048) & CHARBONNEAU OOS TESTS
+==============================================================================
+
+3a. Exact extreme-value & linear-core scaling (N = 32..2048, 13,226 exact packings):
+  gmean(h_1) [all ss]   | slope = -1.5468 +- 0.0119 (MF=-1.7027, +13.1 sig) | gamma_eff = 0.3535 +- 0.0050 | chi2/5 = 3.37
+  median(h_1) [all ss]  | slope = -1.5525 +- 0.0122 (MF=-1.7027, +12.3 sig) | gamma_eff = 0.3559 +- 0.0051 | chi2/5 = 1.74
+  gmean(h_5) [all ss]   | slope = -1.5665 +- 0.0049 (MF=-1.7027, +27.9 sig) | gamma_eff = 0.3616 +- 0.0020 | chi2/5 = 11.49
+  g_0(N) [linear core]  | slope = +0.5461 +- 0.0122 (MF=+0.7027, -12.8 sig) | gamma_eff = 0.3532 +- 0.0051 | chi2/5 = 2.06
+  gmean(h_min) [BULK]   | slope = -1.6145 +- 0.0136 (MF=-1.7027,  +6.5 sig) | gamma_eff = 0.3806 +- 0.0052 | chi2/5 = 10.91
+  gmean(h_min) [BUCK]   | slope = -1.5345 +- 0.0121 (MF=-1.7027, +13.9 sig) | gamma_eff = 0.3483 +- 0.0051 | chi2/5 = 1.30
+  --> Bulk-vs-buckler splitting: gamma_bulk - gamma_buck = +0.0323 +- 0.0073 (+4.42 sigma)
+
+3b. Direct bulk PDF g(h) exponent gamma_PDF = -d(ln g)/d(ln h) (h in [20*med_h1, 0.03]):
+  N= 512 ( 7 bins): gamma_PDF = 0.3699 +- 0.0050 (diff vs MF = -8.6 sigma)
+  N=1024 (10 bins): gamma_PDF = 0.3695 +- 0.0041 (diff vs MF = -10.4 sigma)
+  N=2048 (12 bins): gamma_PDF = 0.3635 +- 0.0050 (diff vs MF = -9.8 sigma)
+
+3c. Global collapse model selection on OUR N=[32..2048] (h <= 0.03):
+  M0: Pure MF Eq. (8) [xi=0]               | fixed       | chi2/dof =  23975.3/277 (86.55) | rms=0.08738 | BIC= 23975.3
+  M2_Ch: Charb Eq. (12) [xi=-2.5]          | xi=-2.5000  | chi2/dof =  10033.7/304 (33.01) | rms=0.07369 | BIC= 10033.7
+  M2: Charb Eq. (12) [free xi]             | xi=-1.7044 | chi2/dof =   4020.1/296 (13.58) | rms=0.03401 | BIC=  4025.8
+  M3: Paired power [B=C=N^p]               | p=-0.3579  | chi2/dof =   3250.8/295 (11.02) | rms=0.03804 | BIC=  3256.5
+  M1: Matched bulk log [B=(lnN)^xi,C=1]    | xi=-0.4425 | chi2/dof =    735.2/282 ( 2.61) | rms=0.02747 | BIC=   740.8
+  M4: Standard Eq. (8) [C=1, gamma_eff]    | g=0.3557   | chi2/dof =    447.6/262 ( 1.71) | rms=0.01318 | BIC=   453.2
+
+3d. Rolling-window drift of Charbonneau Eq. (12) xi across N (h <= 0.1):
+  [32, 64, 128]      (<ln N>=4.16): best xi_Eq12 = -1.393 (xi/<ln N>=-0.335) | best g_M4 = 0.3708
+  [64, 128, 256]     (<ln N>=4.85): best xi_Eq12 = -1.827 (xi/<ln N>=-0.377) | best g_M4 = 0.3724
+  [128, 256, 512]    (<ln N>=5.55): best xi_Eq12 = -1.962 (xi/<ln N>=-0.354) | best g_M4 = 0.3640
+  [256, 512, 1024]   (<ln N>=6.24): best xi_Eq12 = -2.307 (xi/<ln N>=-0.370) | best g_M4 = 0.3560
+  [512, 1024, 2048]  (<ln N>=6.93): best xi_Eq12 = -2.890 (xi/<ln N>=-0.417) | best g_M4 = 0.3486
+
+3e. Apples-to-apples Charbonneau Fig. 4(a) comparison (Issue #12064 5 windows, N0=2048):
+  Model                                    | [0.5,2]  | [0,2]    | [0.5,3]  | [0,3]    | [-0.375,2]
+  M0: Pure MF Eq. (8) [xi=0]               | 0.085911 | 0.086796 | 0.078818 | 0.079843 | 0.083271
+  M2: Charb Eq. (12) [xi=-2.5 in-sample]   | 0.017274 | 0.024120 | 0.026018 | 0.028083 | 0.025334
+  M3: #12064 power [p=-0.367 in-sample]    | 0.015650 | 0.020467 | 0.023625 | 0.024765 | 0.022745
+  M2: Charb Eq. (12) [OOS xi from ours]    | 0.033047 | 0.039827 | 0.038477 | 0.041317 | 0.037211
+  M1: Matched log [OOS xi from ours]       | 0.035510 | 0.038150 | 0.031256 | 0.033982 | 0.040073
+  M4: Eq. (8) g_eff [OOS g from ours]      | 0.007537 | 0.013752 | 0.011256 | 0.015198 | 0.018727
+
+3f. Internal large-N extrapolation: Train on N=[32..512], predict N=[1024, 2048] (h <= 0.03):
+  M0: Pure MF Eq. (8)                  | par=fixed    | TEST chi2/n =  6410.8/101 (63.47)
+  M2: Charb Eq. (12) [free xi]         | par=-1.6121  | TEST chi2/n =  2809.7/102 (27.55)
+  M3: Paired power [B=C=N^p]           | par=-0.3508  | TEST chi2/n =  2170.5/102 (21.28)
+  M1: Matched log [B=(lnN)^xi, C=1]    | par=-0.4230  | TEST chi2/n =   469.4/102 ( 4.60)
+  M4: Eq. (8) gamma_eff [C=1]          | par=+0.3563  | TEST chi2/n =   160.5/102 ( 1.57)
+
+3g. 2D ensemble universality (N=64..512 h_5 scaling) & 3D control (Charbonneau Fig. 2(b)):
+  2D lognormal10 : h_5 slope = -1.5438 +- 0.0162 => gamma_eff = 0.3522 +- 0.0068 (degenerate h1<1e-10: 0)
+  2D lognormal30 : h_5 slope = -1.5226 +- 0.0171 => gamma_eff = 0.3432 +- 0.0074 (degenerate h1<1e-10: 0)
+  2D bidisperse14: h_5 slope = -1.5725 +- 0.0176 => gamma_eff = 0.3641 +- 0.0071 (degenerate h1<1e-10: 81)
+  3D Charb Fig. 2(b) [0.5,2.0]: pure MF Eq.(8) rms = 0.02939 dex (vs 2D 0.08591 dex) | free gamma = 0.3923 (rms = 0.01786 dex)
+
+==============================================================================
+ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 15.07s (exit code 0).
+==============================================================================

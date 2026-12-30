@@ -1,0 +1,105 @@
+==============================================================================
+PART 1: Exact O(Delta^2) CubeX Elasticity & MRS (hep-ph/0702021) Audit
+==============================================================================
+  eta = 1.1996786403,  psi_ring = arccos(1/eta) = 33.5342 deg
+  kappa / (mu^2 Delta^2) = 2*eta^2 / [pi^2 (eta^2-1)] = 0.664002
+  At mu=400 MeV, Delta=10 MeV:
+    Exact O(D^2) shear modulus (8/9)*kappa  = 1.2291 MeV/fm^3
+    MRS Eq.(41)/(53) published (16/9)*kappa = 2.4581 MeV/fm^3 (MRS quotes 2.47)
+  Exact O(D^2) Voigt stiffness C_IJ / kappa (MRS axes):
+    C_11=C_22=1.777778 (16/9), C_33=0.888889 (8/9), C_12=0.000000 (0)
+    C_13=C_23=0.888889 (8/9), C_44=C_55=0.888889 (8/9), C_66=0.000000 (0)
+  5x5 Deviatoric Born eigenvalues at O(D^2) (in units of kappa): [0.       0.       1.777778 1.777778 1.777778]
+    -> TWO identically zero deviatoric shear modes at O(D^2):
+       (i) basal shear E5 = MRS (010)[100] xy [C_66^(2) = 0, equiv. C'^(2) = 0 in Cube axes]
+       (ii) tetragonal c/a volume-preserving stretch E2 = diag(1,1,-2)/sqrt(6)
+  Phonon speed check: exact v_T(x)=sqrt(2/3)=0.81650 < 1; doubled Eq.(41) gives sqrt(4/3)=1.15470 > 1!
+  [PASS] Part 1 assertions passed.
+
+==============================================================================
+PART 2: RS Table II Benchmarks, Commensurate z-Locking & Ring Collisions
+==============================================================================
+  1PW   bar_beta      = +0.569179  (RS: +0.569)
+  CubeX bar_beta_2    = -10.980667  (RS Table II: -10.981)
+  CubeX bar_beta_32   = +6.960507  (RS Table II: +6.961)
+  CubeX bar_beta_eff  = -15.000826  (RS Table II: -15.001)
+  Fixed-mu D2-D3 curvature bar_beta_32 - 2*bar_beta_2 = +28.9218 > 0 (saddle in GL!)
+  Commensurate z-locking polygon |q3[0]-q3[2]+q2[2]-q2[0]| = 0.0e+00, J_32^comm = +0.8278 != 0
+  Undistorted CubeX pairing-ring clearance: 3.4604 deg (70.5288 - 67.0684)
+    Cube (010)[100] xy  : gamma_ring = 0.041369
+    MRS  (010)[100] xy  : gamma_ring = 0.205487
+    MRS  (100)[001] zx  : gamma_ring = 0.372844
+    MRS  (001)[100] xz  : gamma_ring = 0.501620
+    Cube (001)[100] xz  : gamma_ring = 0.709398
+    Cube (100)[001] zx  : gamma_ring = 0.709398
+  [PASS] Part 2 assertions passed.
+
+==============================================================================
+PART 3: Generalized Sextic GL Finite-Strain Mechanics & Born Matrix
+==============================================================================
+  At alpha0=-0.419: D0=0.7461, Om0=-2.018745, ev7_min=+7.5273, (8/9)kappa=1.6214
+  Residual stresses at c/a=1: sig_xx=+0.1265, sig_zz=-1.8826 (sig_zz - sig_xx = -2.0091)
+  5x5 Deviatoric Born eigenvalues (E1..E5): [ 8.4286 -4.572  10.2524 10.2524  1.4155]
+    -> Shear moduli B_ii/2: C'=4.2143, mu_yz=5.1262, mu_xz=5.1262, mu_xy=0.7077
+    -> Tetragonal c/a Born eigenvalue B_E2 = -4.5720 < 0 (driven toward ring tangency e_tet=+0.0414!)
+  Asymmetry check: mu_xz(0)=4.1207, mu_zx(0)=6.1300, avg=5.1253 vs B_E4/2=5.1262
+    mu_xz(0) - mu_zx(0) = -2.0093 vs sig_zz - sig_xx = -2.0091
+
+  Finite-shear sweep (sextic GL, alpha0=-0.419, deep CubeX, ~5.0 D0):
+    Cube (010)[100] xy  : mu(0)=+4.2154 | spin=0.043, amp=0.043, melt=None, minD_end=0.000
+    MRS  (010)[100] xy  : mu(0)=+0.7083 | spin=0.208, amp=0.208, melt=None, minD_end=0.161
+    MRS  (001)[100] xz  : mu(0)=+4.1236 | spin=None, amp=None, melt=None, minD_end=0.428
+    MRS  (100)[001] zx  : mu(0)=+6.1374 | spin=None, amp=None, melt=None, minD_end=0.442
+
+  Finite-shear sweep (sextic GL, alpha0=+0.050, near melting):
+    Cube (010)[100] xy  : mu(0)=+2.2097 | spin=0.043, amp=None, melt=0.043, minD_end=0.000
+    MRS  (010)[100] xy  : mu(0)=+0.3104 | spin=0.208, amp=None, melt=0.208, minD_end=0.000
+    MRS  (001)[100] xz  : mu(0)=+2.1219 | spin=0.43, amp=None, melt=0.43, minD_end=0.000
+    MRS  (100)[001] zx  : mu(0)=+3.0039 | spin=0.33, amp=None, melt=0.33, minD_end=0.000
+  [PASS] Part 3 assertions passed.
+
+==============================================================================
+PART 4: Exact Beyond-GL 3-Flavor Matsubara-Residue Bloch HDET
+==============================================================================
+  1PW benchmark (D=0.5): g2[0] = 0.057047 (exact T=0: 0.056923)
+  Rotational invariance (Orient A vs B, D=0.5): max|diff| = 2.28e-15
+
+  Fixed-mu amplitude stability phase diagram vs D0 (unconstrained CubeX):
+    D0=0.15: alpha0=-0.02042, ev_intra(D2a-D2b)=+0.1627, ev_inter(D2-D3)=-0.2060  [inter-set D2-D3 unstable]
+    D0=0.25: alpha0=-0.05771, ev_intra(D2a-D2b)=+0.3149, ev_inter(D2-D3)=-0.1175  [inter-set D2-D3 unstable]
+    D0=0.30: alpha0=-0.09627, ev_intra(D2a-D2b)=+0.2785, ev_inter(D2-D3)=+0.2655  [STABLE LOCAL MIN]
+    D0=0.35: alpha0=-0.15104, ev_intra(D2a-D2b)=+0.1484, ev_inter(D2-D3)=+0.8430  [STABLE LOCAL MIN]
+    D0=0.45: alpha0=-0.28849, ev_intra(D2a-D2b)=-0.2872, ev_inter(D2-D3)=+1.7559  [intra-set 4PW->2PW unstable]
+    D0=0.50: alpha0=-0.35991, ev_intra(D2a-D2b)=-0.5643, ev_inter(D2-D3)=+2.0493  [intra-set 4PW->2PW unstable]
+
+  HDET unconstrained local minimum D0=0.30: alpha0=-0.096272 (M_s^2/mu=6.90 D0), Om0=-0.038037, (8/9)kappa=0.26214
+  Unconstrained 5x5 deviatoric Born curvatures at D0=0.30:
+    E1=(xx-yy)/sq2      : B_ii = -0.94841  (mu = B/2 = -0.47421, ratio to (8/9)k = -1.809)
+    E2=(xx+yy-2zz)/sq6  : B_ii = +0.09199  (mu = B/2 = +0.04599, ratio to (8/9)k = +0.175)
+    E3=(yz+zy)/sq2      : B_ii = +0.24542  (mu = B/2 = +0.12271, ratio to (8/9)k = +0.468)
+    E4=(xz+zx)/sq2      : B_ii = +0.24542  (mu = B/2 = +0.12271, ratio to (8/9)k = +0.468)
+    E5=(xy+yx)/sq2      : B_ii = +0.15652  (mu = B/2 = +0.07826, ratio to (8/9)k = +0.299)
+  Unconstrained finite-shear failure curves at D0=0.30:
+    [MRS  (010)[100] xy] mu(0)=+0.0980 (+0.374 x (8/9)k) | spin=0.2, amp=None
+      g=0.00: dOm=+0.000000, ev4=+0.2688, D2=(0.300,0.300), D3=(0.300,0.300)
+      g=0.03: dOm=+0.000044, ev4=+0.2620, D2=(0.300,0.300), D3=(0.300,0.300)
+      g=0.10: dOm=+0.000383, ev4=+0.2297, D2=(0.299,0.299), D3=(0.301,0.301)
+      g=0.15: dOm=+0.000755, ev4=+0.2082, D2=(0.294,0.294), D3=(0.304,0.304)
+      g=0.20: dOm=+0.001210, ev4=+0.1754, D2=(0.284,0.284), D3=(0.310,0.310)
+      g=0.26: dOm=+0.001750, ev4=+0.1200, D2=(0.264,0.264), D3=(0.320,0.320)
+      g=0.50: dOm=-0.000050, ev4=+0.0211, D2=(0.000,0.000), D3=(0.366,0.366)
+    [MRS  (001)[100] xz] mu(0)=+0.0918 (+0.350 x (8/9)k) | spin=0.33, amp=0.24
+      g=0.00: dOm=+0.000000, ev4=+0.2688, D2=(0.300,0.300), D3=(0.300,0.300)
+      g=0.03: dOm=+0.000041, ev4=+0.2652, D2=(0.291,0.308), D3=(0.300,0.300)
+      g=0.12: dOm=+0.000932, ev4=+0.2356, D2=(0.263,0.328), D3=(0.302,0.302)
+      g=0.24: dOm=+0.003738, ev4=-0.0077, D2=(0.191,0.299), D3=(0.326,0.326)
+      g=0.33: dOm=+0.006569, ev4=-0.0078, D2=(0.188,0.299), D3=(0.325,0.325)
+      g=0.50: dOm=-0.000050, ev4=+0.0211, D2=(0.000,0.000), D3=(0.366,0.366)
+    [Cube (010)[100] xy] mu(0)=-0.4536 (-1.730 x (8/9)k) | spin=0.02, amp=None
+      g=0.00: dOm=+0.000000, ev4=+0.2688, D2=(0.300,0.300), D3=(0.300,0.300)
+      g=0.02: dOm=-0.000091, ev4=+0.2391, D2=(0.313,0.313), D3=(0.285,0.285)
+      g=0.06: dOm=-0.001084, ev4=+0.0027, D2=(0.344,0.344), D3=(0.223,0.223)
+      g=0.15: dOm=-0.008865, ev4=+0.1160, D2=(0.382,0.382), D3=(0.000,0.000)
+  [PASS] Part 4 assertions passed.
+
+ALL PC-003724 VERIFICATION CHECKS PASSED in 103.17s.

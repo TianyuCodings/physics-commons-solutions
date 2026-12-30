@@ -1,0 +1,57 @@
+==============================================================================
+PC-004415 INDEPENDENT VERIFICATION SUITE (Pure Python + NumPy + SciPy)
+==============================================================================
+
+[Suite 1] Literature RS Benchmarks, Special Points & alpha > 1/2 Corner Jump
+  2012.11558 Fig. 2 (h=0, alpha=0):   J_c(0) = 0.137138 (paper: 0.137138) OK
+  2611.27564 Fig. 2b (h=0.1975, a=0): J_c    = 0.227337 (paper: 0.2273)   OK
+  2611.27564 Fig. 2b (h=0.1975, a=1): J_c    = 0.251171 (paper: 0.2512)   OK
+  2611.27564 Fig. 2b (h=0.1975, a=2): J_c    = 0.264180 (paper: 0.2642)   OK
+  2611.27564 Fig. 3 (alpha_0, J*):    (1.125, 0.218282) OK
+  a=-0.25: J_sp=0.178433, h_sp=6.7749e-02 | (dJ/dh)_m0=+0.4126 (Lambda_RS=-inf for m_min>0) OK
+  a=+0.00: J_sp=0.167579, h_sp=1.7769e-02 | (dJ/dh)_m0=+0.6974 (Lambda_RS=-inf for m_min>0) OK
+  a=+0.60: J_sp=0.189601, h_sp=5.6783e-04 | (dJ/dh)_m0=+1.6495 vs (dJ/dh)_RS=+1.1548 (jump=-0.4946, lin=1.984) OK
+  a=+0.80: J_sp=0.200975, h_sp=6.2417e-05 | (dJ/dh)_m0=+2.6022 vs (dJ/dh)_RS=+1.1006 (jump=-1.5015, lin=2.006) OK
+  [elapsed: 1.4s]
+
+[Suite 2] Self-Organized Fractional Pseudogap (Discovery 1 & Refutation of alpha > -1/2 Cutoff)
+  Exact theta_0'(0) = 3.804393, numeric = 3.806776 (rel err 6.26e-04) OK
+  alpha -> -1^+: c_*=0.07934, theta_*=0.39664, nu_fRSB=1.09495 > 1 (integrable!) OK
+  alpha=-0.75: c_*=0.06450, theta_*=0.30587, nu_fRSB=1.2088 (RS=0.75), D(w)~w^2.6545 OK
+  alpha=-0.50: c_*=0.05014, theta_*=0.22609, nu_fRSB=1.3391 (RS=1.00), D(w)~w^2.4935 OK
+  alpha=-0.25: c_*=0.03638, theta_*=0.15640, nu_fRSB=1.4846 (RS=1.25), D(w)~w^2.3472 OK
+  alpha=+0.00: c_*=0.02329, theta_*=0.09577, nu_fRSB=1.6437 (RS=1.50), D(w)~w^2.2168 OK
+  alpha=+0.25: c_*=0.01108, theta_*=0.04372, nu_fRSB=1.8156 (RS=1.75), D(w)~w^2.1016 OK
+  [elapsed: 1.0s]
+
+[Suite 3] Exact Hopf-Cole PDE Validation, CN Sawtooth Diagnostic & Scale Invariance
+  Hopf-Cole single-well (m=+0.05, g=5.0): chi err = 7.83e-05 OK
+  Hopf-Cole double-well (m=-0.35, g=1.5): chi err = 1.28e-05 OK
+  Sawtooth test at l=1: SDIRK2 gsd(2o,4o)=(1.5905,1.5910) vs CN=(2.0403,2.3693) (+48.9% CN bias!) OK
+  Scale invariance (kmin=0.10 vs 0.35): J/kmin = (1.637110, 1.637110), rel err = 3.80e-15 OK
+  [elapsed: 2.2s]
+
+[Suite 4] Full-RSB Glass-Phase Line: Non-Monotonic J_end(alpha), alpha <= -1/2 & Finite-h Curves
+  h=0, a=-0.75: J_end=0.194331 (J/km=1.9433), qEA=6.745e-01, lamR(mid)=-0.0004 OK
+  h=0, a=-0.50: J_end=0.167852 (J/km=1.6785), qEA=2.165e-01, lamR(mid)=+0.0004 OK
+  h=0, a=-0.25: J_end=0.160895 (J/km=1.6090), qEA=6.393e-02, lamR(mid)=+0.0007 OK
+  h=0, a=+0.00: J_end=0.163674 (J/km=1.6367), qEA=1.618e-02, lamR(mid)=+0.0009 OK
+  h=0, a=+0.60: J_end=0.189534 (J/km=1.8953), qEA=9.117e-05, lamR(mid)=+0.0012 OK
+  Verified non-monotonic J_end(alpha) with minimum near alpha ~ -0.25 & existence for alpha <= -1/2 OK
+  a=+0.60, h=0.85 h_sp: J_GD=0.189582 in (0.189534, 0.189601), lamR(mid)=+0.0019 OK
+  a= 0.00, h=0.50 h_sp: J_GD=0.164448 in (0.163674, 0.167579), lamR(mid)=+0.0043 OK
+  a=-0.60, h=0.03 (h_sp=inf): J_GD=0.175931, q0=2.355e-01, qEA=3.496e-01, lamR(mid)=+0.0029 OK
+  [elapsed: 11.6s]
+
+[Suite 5] Global Double-Well Phase Diagram (J^2 chi > kmax) & Independent Finite-N Check
+  Pure-quartic m=0:  1/chi_0  = 2.5295, qEA = 7.164 (continuum extrap: 2.551, 7.110)
+  Pure-quartic k=0:  1/chi_KH = 3.7497, qEA = 9.551, J2*Delta_DW=0.9073, gap=0.4515
+  Verified 1/chi_0 != 1/chi_KH (43% separation) & strictly positive pure-quartic DW gap OK
+  r=1.5, J=0.85 (gapped DIAG-RSB):  S=0.2540>0.15, gap=0.1711>0, Lambda=+0.1698>0 OK
+  r=1.5, J=2.60 (gapped GOE-RSB):   S=0.7159>0.15, gap=0.9523>0, Lambda=-0.8120<0 OK
+  Finite-N (N=140, r=2): J=0.12 -> S=0.0922<0.10, lam_min=0.0138; J=0.90 -> S=0.3441>0.20, lam_min=0.2563 (gap!), a_min=0.6434 vs 3S-2kM=0.6323 OK
+  [elapsed: 4.3s]
+
+==============================================================================
+ALL 5 VERIFICATION SUITES PASSED (20.5s)
+==============================================================================

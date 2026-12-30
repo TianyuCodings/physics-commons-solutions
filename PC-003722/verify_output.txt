@@ -1,0 +1,38 @@
+=== PC-003722 STANDALONE VERIFICATION SUITE (workers=10) ===
+
+[1/4] Two-Flavor Pauli-Villars HDE/NJL Benchmarks (1502.03392 & 0811.2400)...
+  FF-N (Lam=400, D0=100): dmu2/D0 = 0.79858 (q/dmu2=1.20403), BCS-N dmu1/D0 = 0.75016
+  FF-N (Lam=800, D0=100): dmu2/D0 = 0.78374 | (Lam=400, D0=80): dmu2/D0 = 0.78366
+  1D LO Fig. 6(b) benchmark: dOmega/(4*Om0) = -0.09180 (published: -0.092)
+  FCC 4x primitive BCC (<N>=561) vs conventional cubic (<N>=2244): rel diff = 2.43e-13
+
+[2/4] Two-Flavor Exact 3D Bloch Comparison (1D LO, 3D BCC, 3D FCC) [9.6s]...
+  Convergence dmu=75 BCC (1502.03392 SBM=-0.3153): pc800/M6=-0.31064, pc1100/M6=-0.29178, pc1100/M8=-0.29719
+  Convergence dmu=75 FCC (D=12, q/dmu=1.05):       pc800/M6=-0.30289, pc1100/M6=-0.29059, pc1100/M8=-0.28571
+  D0=100, dmu=dmu2=79.863: LO=-0.05128, BCC=-0.04435, FCC=-0.10362  [FCC wins >2x!]
+  D0=100, dmu=81.2 MeV:    BCC=+0.00307 (melted >0), FCC=-0.05034 (condensed <0!)
+  D0=80,  dmu=dmu2=62.709: BCC=-0.04489, FCC=-0.07293  [FCC wins again!]
+
+[3/4] Weak-Coupling HDET Validation & Strict Weak-Coupling 2f BCC vs FCC [23.4s]...
+  WC constants: eta*=1.1996786, dmu2/D_2SC=0.7544398, x2_WC=7.60428 (190.11 MeV)
+  Analytic GL beta_FF=0.56918 (pub 0.56918) | beta_32: 2PW=0.2500 (0.2500), CubeX=6.9605 (6.9605), 2Cube45z=36.4126 (36.4126)
+  Riccati 3x3 small-D 3f 2PW: b2f=0.55789 (exact 0.56918), b32=0.24306 (exact 0.25000), beff=1.35884
+  Strict WC (D0/mu->0, q/dmu=1.12): BCC dmu*/dmu2=1.0309 (min Om=-0.00468), FCC dmu*/dmu2=1.0266 (min Om=-0.00352) [BCC narrowly beats FCC!]
+
+[4/4] Three-Flavor Beyond-GL CubeX & 2Cube45z with Exact Color Neutrality [10.0s]...
+  Homogeneous neutral check: CFL(x=2) num=-1.124981 vs an=-1.125000; 2SC(x=3.5) num=-0.410880 vs an=-0.410888; CFL-2SC crossing x=3.3617
+  Self-consistent color neutrality max residual |3*chi+2*dn_g| = 4.81e-04 (< 5e-4 PASS)
+  2Cube45z QMC offset convergence (0.17 vs 0.63 at Dbar=0.16, 12x8): +0.29777 vs +0.30180 (rel diff 1.36%)
+  Beyond-GL neutral upper critical points (vs sextic GL: CubeX a*=0.140, 2Cube45z a*=0.310):
+    2Cube45z_incomm    (eta=1.12): a* = +0.01347, x* = 7.707 (192.7 MeV), Dbar* = 0.087, max|chi| = 0.0173
+    2Cube45z_antiphase (eta=1.14): a* = +0.01770, x* = 7.740 (193.5 MeV), Dbar* = 0.085, max|chi| = 0.0129
+    CubeX   _incomm    (eta=1.08): a* = -0.01118, x* = 7.520 (188.0 MeV), Dbar* = 0.030, max|chi| = 0.0235
+    CubeX   _antiphase (eta=1.14): a* = +0.00363, x* = 7.632 (190.8 MeV), Dbar* = 0.118, max|chi| = 0.0051
+  Beyond-GL neutral phase ranking (Omega_tilde):
+    x=5.500 (137.5 MeV): CubeX=-0.16838 (D/D0=0.337, mu3/D0=-0.0154) | 2Cube45z=-0.11116 (D/D0=0.203, mu3/D0=-0.0109) | WIN=CubeX
+    x=6.500 (162.5 MeV): CubeX=-0.06739 (D/D0=0.307, mu3/D0=-0.0089) | 2Cube45z=-0.04352 (D/D0=0.165, mu3/D0=-0.0104) | WIN=CubeX
+    x=7.400 (185.0 MeV): CubeX=-0.00169 (D/D0=0.173, mu3/D0=-0.0018) | 2Cube45z=-0.00650 (D/D0=0.117, mu3/D0=-0.0066) | WIN=2Cube45z
+    x=7.604 (190.1 MeV): CubeX=+0.00000 (D/D0=0.000, mu3/D0=-0.0000) | 2Cube45z=-0.00174 (D/D0=0.096, mu3/D0=-0.0040) | WIN=2Cube45z
+  3D Bloch CubeX cross-check (D2=0 exact diff=1.12e-15): in-phase=+0.09591, quad=+0.03176, anti-phase=-0.03140 [anti-phase stabilized!]
+
+ALL PC-003722 CHECKS PASSED (exit 0) in 108.8 s!
