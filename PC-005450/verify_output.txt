@@ -1,0 +1,98 @@
+=============================================================================
+VERIFICATION SUITE FOR PC-005450: QUENCHED FULL-RSB MARGINAL COMPLEXITY
+=============================================================================
+
+[1] Published Benchmarks:
+  Kent-Dobias (2606.28298) annealed RNLS f=q^2+q^3, a=1.5: e in [0.011098, 0.023398] (OK)
+  Kent-Dobias (2407.02082) most-squares f=q^2+q^3, a=1.5: E in [-6.701719, -6.253022], mu(-6.47)=33.060733 (OK)
+  Urbani (2208.11730) a=0.25 SAT/UNSAT: f0*=3.4857190558, p0*=1.8670080492 (Urbani ~1.87; OK)
+
+[2] Algebraic Identities & Monte Carlo Spectral-Edge Check:
+  Analytic reverse-mode dK/dxs vs FD (c0_free=True, k=3): max err = 1.34e-09 (OK)
+  Monte Carlo Wishart+GOE edge (a=0.25, e=0.045, N=600): min_eig = +0.00271 +- 0.00522 (OK)
+  Monte Carlo Wishart+GOE edge (a=1.50, e=0.1335, N=600): min_eig = +0.01420 +- 0.01080 (OK)
+
+[3] Continuous Full-RSB ODE vs Independent Discrete k-RSB (k=4,8,16) O(1/k^4) Convergence:
+  Model A (a=0.25,f0=6.25,e=0.04492): ODE=+0.000017858173 | diffs(k=4,8,16)=(+6.02e-11, +3.81e-12, +2.36e-13) | ratios=(15.79, 16.15) (OK)
+  Model B (a=1.50,f0=1.00,e=0.13350): ODE=+0.002271243834 | diffs(k=4,8,16)=(+8.69e-11, +5.47e-12, +3.42e-13) | ratios=(15.89, 16.01) (OK)
+  Model C (2+3,x0>0,a=1.5,e=0.09900): ODE=+0.001121707520 | diffs(k=4,8,16)=(+2.42e-09, +1.53e-10, +9.60e-12) | ratios=(15.78, 15.96) (OK)
+  Model D (c0>0,a=1.5,e=0.13085): ODE=+0.000146623885 | diffs(k=4,8,16)=(+1.28e-11, +8.12e-13, +5.15e-14) | ratios=(15.78, 15.77) (OK)
+  Model E (non-poly exp(q)-q,a=1.5,e=0.0700): ODE=+0.003529256716 | diffs(k=4,8,16)=(+1.63e-11, +1.03e-12, +6.64e-14) | ratios=(15.86, 15.44) (OK)
+
+[4] Master Energy-Hierarchy Verification (e_gs, e_min^FRSB, e_alg, e_AT, e_max):
+  [Model A] Pure FRSB (a=0.25, f0=6.25):
+    e_gs = e_alg = 0.044884597700 | e_min^FRSB = 0.044884597716 (diff=+1.58e-11)
+    e_min^RS = 0.044872300435 (<e_gs!) | Sigma_m^RS(e_gs) = +0.000005156 | e_AT = 0.045028123653 | e_max = 0.046113451028
+    Ann band = [0.036989200, 0.053754736] | at e_min: cmax=0.946216, xmax=0.981922
+    Model A profile:
+      e=0.04550: Ann=+0.000134676 | RS=+0.000134671 | FRSB=RS (AT-stable)
+      e=0.04500: Ann=+0.000135267 | RS=+0.000048737 | FRSB=+0.000048715 | cmax=0.06642 xmax=0.13621
+      e=0.04496: Ann=+0.000135273 | RS=+0.000034618 | FRSB=+0.000034277 | cmax=0.17346 xmax=0.34650
+      e=0.04492: Ann=+0.000135273 | RS=+0.000019451 | FRSB=+0.000017858 | cmax=0.32542 xmax=0.57659
+      e=0.04489: Ann=+0.000135269 | RS=+0.000007390 | FRSB=+0.000003204 | cmax=0.58691 xmax=0.81504
+  [Model B1 (a=1.5, f0=1.00)]:
+    e_gs=0.131701497520 < e_min^FRSB=0.131701497562 < e_alg=0.131701500053 < e_AT=0.135165945 < e_max=0.158473821
+    e_min^RS=0.131571224845 | e_min^FRSB-e_gs=+4.213e-11 | e_alg-e_min^FRSB=+2.491e-09
+    Sigma_m(e_alg): RS=+0.000164410 -> FRSB=+0.000000004 | at e_min: cmax=0.71635, xmax=0.99174, pmax=+1.419e-06
+    Model B1 Ann band = [0.103320241, 0.184192199]
+      e=0.145000: Ann=+0.009011442 | RS=+0.008958038 | FRSB=RS (AT-stable)
+      e=0.135000: Ann=+0.009043354 | RS=+0.003836538 | FRSB=+0.003836527 | cmax=0.01106 xmax=0.03902 pmax=+2.722e-04
+      e=0.134000: Ann=+0.008982808 | RS=+0.002823642 | FRSB=+0.002819371 | cmax=0.08473 xmax=0.27841 pmax=+1.155e-03
+      e=0.133500: Ann=+0.008947927 | RS=+0.002284277 | FRSB=+0.002271244 | cmax=0.12912 xmax=0.40125 pmax=+1.205e-03
+      e=0.133000: Ann=+0.008909941 | RS=+0.001723093 | FRSB=+0.001692782 | cmax=0.18305 xmax=0.52798 pmax=+1.051e-03
+      e=0.132000: Ann=+0.008824557 | RS=+0.000535616 | FRSB=+0.000422521 | cmax=0.37752 xmax=0.81980 pmax=+2.670e-04
+      e=0.131800: Ann=+0.008805961 | RS=+0.000287750 | FRSB=+0.000143236 | cmax=0.48550 xmax=0.90563 pmax=+6.811e-05
+      e=0.131705: Ann=+0.008796949 | RS=+0.000168807 | FRSB=+0.000005210 | cmax=0.67089 xmax=0.98221 pmax=+5.536e-08
+  [Model B2 (a=1.5, f0=0.50)]:
+    e_gs=0.033899136921 < e_min^FRSB=0.033899907284 < e_alg=0.033904238114 < e_AT=0.036845808 < e_max=0.057311353
+    e_min^RS=0.033855606471 | e_min^FRSB-e_gs=+7.704e-07 | e_alg-e_min^FRSB=+4.331e-06
+    Sigma_m(e_alg): RS=+0.000237784 -> FRSB=+0.000022290 | at e_min: cmax=0.30990, xmax=0.86873, pmax=+4.881e-04
+  [Model B3 (a=1.5, f0=0.25)]:
+    e_gs=0.009596511345 < e_min^FRSB=0.009662078818 < e_alg=0.009774368207 < e_AT=0.010390121 < e_max=0.024972274
+    e_min^RS=0.009661690384 | e_min^FRSB-e_gs=+6.557e-05 | e_alg-e_min^FRSB=+1.123e-04
+    Sigma_m(e_alg): RS=+0.002233711 -> FRSB=+0.002229020 | at e_min: cmax=0.04529, xmax=0.28138, pmax=+3.294e-03
+  [Model B4 (a=5.0, f0=0.50)]:
+    e_gs=0.799675228499 < e_min^FRSB=0.799696767657 < e_alg=0.799764992970 < e_AT=0.807555195 < e_max=0.893666229
+    e_min^RS=0.799631341527 | e_min^FRSB-e_gs=+2.154e-05 | e_alg-e_min^FRSB=+6.823e-05
+    Sigma_m(e_alg): RS=+0.000101532 -> FRSB=+0.000053246 | at e_min: cmax=0.17580, xmax=0.70772, pmax=+2.245e-04
+  [Model B5 (1RSB GS, a=1.5, f0=0.10)]: e_gs=0.003663247 < e_min^RS=0.004214476 < e_alg=0.004811510 < e_max=0.011850769 | Sigma_m^RS(e_alg)=+0.042055706 (RS AT-stable: rep=-3.952e-01)
+  [Model C (Mixed 2+3, f=1+0.5q^2+0.1q^3, a=1.5)]:
+    e_gs=0.098468017582 < e_min^FRSB=0.098468067079 < e_alg=0.098468750165 < e_AT=0.101825950 < e_max=0.144494641
+    e_min^RS=0.098427188099 (<e_gs!) | Sigma_m(e_alg): RS=+0.000085587 -> FRSB=+0.000001475
+    at e_min: x0=0.430339->xmax=0.956513, cmax=0.429931, pmax=+4.391e-05
+  [Model D (Linear+Quad, f=1+0.05q+0.5q^2, a=1.5, c0>0)]:
+    e_gs=0.130749165074 < e_min^FRSB=0.130749165242 < e_alg=0.130749172655 < e_AT=0.131063610 < e_max=0.158345223
+    e_min^RS=0.130747673966 (<e_gs!) | Sigma_m(e_alg): RS=+0.000002174 -> FRSB=+0.000000011
+    c0(e_min)=0.345024 vs MS q_RS=0.345023 | cmax=0.661904, x0=0.767517->xmax=0.988521
+  [Model E (Non-Polynomial f=exp(q)-q, a=1.5, f''''>0)]:
+    e_gs=0.068898299325 < e_min^FRSB=0.068900194388 < e_alg=0.068912712297 < e_AT=0.071424802 < e_max=0.140974190
+    e_min^RS=0.068893476029 (<e_gs!) | Sigma_m(e_alg): RS=+0.000062614 -> FRSB=+0.000041110
+    at e_min: x0=0.626806->xmax=0.888249, cmax=0.202198, pmax=+1.785e-04
+
+[5] Quadratic SAT/UNSAT Phase Diagram f(q) = f0 + 0.5*q^2 (alpha < 1):
+  a=0.10: f0_G=2.5000 | f0_CS=9.0000 < f0_onset=9.4552697 < f0_AT(0+)=9.4901682 < f0_SAT=9.4947433 < f0_RS_lift=9.4951645
+  a=0.25: f0_G=1.0000 | f0_CS=3.0000 < f0_onset=3.3898172 < f0_AT(0+)=3.4734020 < f0_SAT=3.4857191 < f0_RS_lift=3.4868062
+  a=0.50: f0_G=0.5000 | f0_CS=1.0000 < f0_onset=1.2804881 < f0_AT(0+)=1.4375649 < f0_SAT=1.4661744 < f0_RS_lift=1.4684650
+  a=0.75: f0_G=0.3333 | f0_CS=0.3333 < f0_onset=0.4947360 < f0_AT(0+)=0.7159663 < f0_SAT=0.7688055 < f0_RS_lift=0.7723437
+  a=0.25 at f0=3.48570 (f0_SAT - 1.9e-5): Sig_RS(0+)=+0.00003184 vs Sig_FRSB(0+)=+0.00000091 -> 0 at f0_SAT (OK)
+
+[6] Higher-p Comparison f(q) = f0 + q^p vs Montanari-Subag Rigorous Bounds:
+  p= 3 f0= 5.0: a_CS=0.34783 < a_onset=0.36661 < a_alg=0.42482 | a_lb=0.24457 | a_lift=0.43383 < a_1RSB=0.43398 < a_ub=0.50000
+  p= 4 f0= 5.0: a_CS=0.37500 < a_onset=0.38673 < a_alg=0.46956 | a_lb=0.32884 | a_lift=0.49507 < a_1RSB=0.49573 < a_ub=0.64375
+  p= 7 f0=10.0: a_CS=0.25532 < a_onset=0.25641 < a_alg=0.29899 | a_lb=0.24674 | a_lift=0.34352 < a_1RSB=0.34751 < a_ub=0.40600
+  p=11 f0=10.0: a_CS=0.26667 < a_onset=0.26700 < a_alg=0.31552 | a_lb=0.30460 | a_lift=0.39005 < a_1RSB=0.39602 < a_ub=0.46898
+  p=15 f0=15.0: a_CS=0.19929 < a_onset=0.19931 < a_alg=0.22588 | a_lb=0.23260 | a_lift=0.29396 < a_1RSB=0.30203 < a_ub=0.34028
+  p=3 1RSB->1FRSB stability boundary: f0_stab=2.07578659 (a_1RSB=0.78221557)
+  p=4 1RSB->1FRSB stability boundary: f0_stab=1.65704518 (a_1RSB=0.95025564)
+
+[7] Discontinuous 1-FRSB Sub-Regime (Model F: f(q) = 1.5 + q^3, f0 < f0_stab(3)):
+  SAT/UNSAT threshold: alpha_SAT^1FRSB=0.9111193860 < alpha_SAT^1RSB=0.9111303659 (diff=-1.098e-05, q1=0.987115)
+  [Model F (p=3, f0=1.5, a=0.915)]:
+    e_min^RS=0.000003430294 < e_gs^1RSB=0.000003434477 (Hpsi=+4.01e-06>0!) < e_min^1RSB=0.000003441150 < e_gs^1FRSB=0.000003441162
+    e_AT(1RSB->1FRSB)=0.000003443025 (de=+1.863e-09) < e_alg=0.000050151157 (Sig_RS=+0.016298) < e_max=0.017590306
+    BRST check at e_gs^1FRSB: m_marg=48.57393999 == eq L(1)=48.57393999 | q1=0.990549, y0/y(1)=0.69594, y(q1+)/y(1)=0.86203
+    1-FRSB ODE at e_gs+1.35e-9: Sig_1FRSB=+1.611646132993e-06 < Sig_1RSB=+1.611761658804e-06 (diff=-1.16e-10)
+      c=[0.990555..0.991404], x0=0.76724, x1+=0.95035->xm=0.95959, max_Hpsi=-1.87e-05
+    Discrete (1+k)-RSB check (k_band=2,4,8): diffs=(-1.93e-13, -1.95e-13, -1.96e-13) (OK)
+
+ALL VERIFICATION CHECKS PASSED in 179.06s!

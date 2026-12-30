@@ -1,0 +1,166 @@
+==============================================================================
+PART 1: Theorem 1 — Wiener-Khinchin Localization Bounds & Folded Geometries
+==============================================================================
+Global maximum of w(x)=1-sin(x)/x: x1 = 4.493409457909, c2 = 1.217233628211
+
+Sharp lower bounds F(k >= kappa/lambda_*) >= (S(lambda_*) - w(kappa)) / (c2 - w(kappa)):
+  S(lambda_*)=1.00 -> kappa=0.5: >=0.8153 | kappa=1.0: >=0.7948 | kappa=1.5: >=0.7538 | kappa=2.0: >=0.6767
+  S(lambda_*)=0.75 -> kappa=0.5: >=0.6027 | kappa=1.0: >=0.5587 | kappa=1.5: >=0.4704 | kappa=2.0: >=0.3046
+  S(lambda_*)=0.50 -> kappa=0.5: >=0.3902 | kappa=1.0: >=0.3225 | kappa=1.5: >=0.1870 | kappa=2.0: >=0.0000
+
+Exact k^-1 integral identity verified to <1e-10:
+  I0 = int_0^1 (1-sin(x)/x)/x dx = 0.0812827268
+  lim_{R->inf} [I(R) - ln(R)] = gamma_E - 1 = -0.4227843351
+
+Exact vs asymptotic S(r) for M(k) ~ k^-1 on [kp, k*] (k*/kp=1e+04, p=2, beta=19/9):
+  r*k* =    1.0 | S_exact = 0.05886 | S_asym = 0.04569 | F(k >= k*) = 0.08618
+  r*k* =   10.0 | S_exact = 0.26617 | S_asym = 0.26617 | F(k >= k*) = 0.08618
+  r*k* =  100.0 | S_exact = 0.48665 | S_asym = 0.48665 | F(k >= k*) = 0.08618
+  r*k* = 1000.0 | S_exact = 0.70708 | S_asym = 0.70712 | F(k >= k*) = 0.08618
+
+Proposition 1c — Exact 3D single-reversal-scale folded geometries (L >> lambda_*):
+  Random-telegraph sheets: M(k)~k^0 (slope=+0.0008), peak(kM)=2/lambda_*, S(lambda_*)=0.5677, F(>=1/lambda_*)=0.7048
+  Gaussian flux ropes    : M(k)~k^1 (exact),           peak(kM)=2/lambda_*, S(lambda_*)=0.4619, F(>=1/lambda_*)=0.7788
+  [PASS] All Theorem 1 & Proposition 1c identities and bounds verified.
+
+==============================================================================
+PART 2: Theorem 2 — 3D Incompressible MHD Bernstein-Parseval Nonlocal Bounds
+==============================================================================
+GKS22 forcing band |k| <= 2 k0 on T_L^3: N_K = 32, Lambda_K * L = 2*pi*sqrt(78) = 55.491590
+Sharpness check (single shear mode): ||S||_op = 4.44288294 == 0.5*sum|k||u_k| = 4.44288294 (EXACT EQUALITY)
+  [Gaussian random B         ] kappa_B=  1.67 | max(|F_k|/bnd)=0.0225, ||dF||/bnd=0.0141, |dT_bu|/bnd=0.0001, |Pi_tot|/bnd=0.0001 (PASS)
+  [Intermittent current sheet] kappa_B= 16.34 | max(|F_k|/bnd)=0.0067, ||dF||/bnd=0.0017, |dT_bu|/bnd=0.0006, |Pi_tot|/bnd=0.0005 (PASS)
+  [Intermittent flux rope    ] kappa_B= 56.60 | max(|F_k|/bnd)=0.1507, ||dF||/bnd=0.0882, |dT_bu|/bnd=0.0117, |Pi_tot|/bnd=0.0056 (PASS)
+  [PASS] All Theorem 2 bounds verified across Gaussian & intermittent fields.
+
+==============================================================================
+PART 3: Theorem 3 — Exact All-n Exponent Cancellation & Forced Trilemma
+==============================================================================
+  n=0.5: beta_n=2.3333, gamma_*=0.3750, p_*=0.1250 | Rm_cancel=+0.0e+00, Pm_exp=-0.3333 | k_break(alpha=3/2): Rm^0.6000 Pm^0.2000 | k_break(alpha=5/3): Rm^0.7500 Pm^+0.2500 (>= k_nu) | k_d(iii,3/2): Rm^1.0312
+  n=1.0: beta_n=2.2000, gamma_*=0.3333, p_*=0.1667 | Rm_cancel=-1.1e-16, Pm_exp=-0.4000 | k_break(alpha=3/2): Rm^0.5714 Pm^0.2857 | k_break(alpha=5/3): Rm^0.7500 Pm^+0.3750 (>= k_nu) | k_d(iii,3/2): Rm^0.9583
+  n=2.0: beta_n=2.1111, gamma_*=0.3000, p_*=0.2000 | Rm_cancel=+0.0e+00, Pm_exp=-0.4444 | k_break(alpha=3/2): Rm^0.5455 Pm^0.3636 | k_break(alpha=5/3): Rm^0.7500 Pm^+0.5000 (>= k_nu) | k_d(iii,3/2): Rm^0.9187
+  n=3.0: beta_n=2.0769, gamma_*=0.2857, p_*=0.2143 | Rm_cancel=+0.0e+00, Pm_exp=-0.4615 | k_break(alpha=3/2): Rm^0.5333 Pm^0.4000 | k_break(alpha=5/3): Rm^0.7500 Pm^+0.5625 (>= k_nu) | k_d(iii,3/2): Rm^0.9048
+  n=5.0: beta_n=2.0476, gamma_*=0.2727, p_*=0.2273 | Rm_cancel=+0.0e+00, Pm_exp=-0.4762 | k_break(alpha=3/2): Rm^0.5217 Pm^0.4348 | k_break(alpha=5/3): Rm^0.7500 Pm^+0.6250 (>= k_nu) | k_d(iii,3/2): Rm^0.8932
+  [PASS] Exact all-n cancellation (Rm^0), MLB recovery (Rm^{4/7}Pm^{2/7} for n=1,alpha=3/2),
+         new n=2 break (Rm^{6/11}Pm^{4/11}), universal alpha>=5/3 elimination, and
+         Branch (iii) cutoff exponents (Rm^{23/24} for n=1, Rm^{147/160} for n=2) verified.
+
+==============================================================================
+PART 4: Theorem 4 — Moment-Bias Asymptotics & GKS22 Spectral Reanalysis
+==============================================================================
+
+Model: Outer-scale alpha=3/2, beta=19/9
+  Rm=5e4 : kp(kM)=  5.0, k_int= 7.69, k_geo=11.78, k_med= 9.89, k_ec= 21.54 | F>=k*=0.131, kec>=k*=0.525
+  Rm=1e10: kp(kM)=  5.0, k_int= 9.15, k_geo=20.77, k_med=13.28, k_ec=261.43 | F>=k*=0.022, kec>=k*=0.722
+  Exponents [1e4->5e4]:  k_int=+0.062, k_geo=+0.130, k_med=+0.090, k_ec=+0.269
+  Exponents [1e8->1e10]: k_int=+0.006, k_geo=+0.027, k_med=+0.011, k_ec=+0.184
+
+Model: Outer-scale alpha=5/3, beta=19/9
+  Rm=5e4 : kp(kM)=  5.0, k_int= 7.07, k_geo=10.44, k_med= 8.62, k_ec= 18.85 | F>=k*=0.105, kec>=k*=0.484
+  Rm=1e10: kp(kM)=  5.0, k_int= 7.79, k_geo=14.48, k_med= 9.88, k_ec=136.80 | F>=k*=0.010, kec>=k*=0.655
+  Exponents [1e4->5e4]:  k_int=+0.047, k_geo=+0.104, k_med=+0.062, k_ec=+0.238
+  Exponents [1e8->1e10]: k_int=+0.002, k_geo=+0.011, k_med=+0.003, k_ec=+0.138
+
+Model: Log-flat    alpha=1,   beta=19/9
+  Rm=5e4 : kp(kM)=  5.0, k_int=10.43, k_geo=17.41, k_med=16.78, k_ec= 31.06 | F>=k*=0.226, kec>=k*=0.629
+  Rm=1e10: kp(kM)=  5.0, k_int=21.96, k_geo=120.25, k_med=114.69, k_ec=1335.08 | F>=k*=0.128, kec>=k*=0.832
+  Exponents [1e4->5e4]:  k_int=+0.122, k_geo=+0.219, k_med=+0.209, k_ec=+0.348
+  Exponents [1e8->1e10]: k_int=+0.047, k_geo=+0.149, k_med=+0.150, k_ec=+0.295
+
+Model: Tearing-loc alpha=0,   beta=19/9
+  Rm=5e4 : kp(kM)= 40.7, k_int=21.36, k_geo=34.00, k_med=36.67, k_ec= 50.32 | F>=k*=0.441, kec>=k*=0.758
+  Rm=1e10: kp(kM)=1584.8, k_int=439.73, k_geo=1441.87, k_med=1506.82, k_ec=4545.15 | F>=k*=0.474, kec>=k*=0.908
+  Exponents [1e4->5e4]:  k_int=+0.271, k_geo=+0.352, k_med=+0.346, k_ec=+0.425
+  Exponents [1e8->1e10]: k_int=+0.252, k_geo=+0.299, k_med=+0.300, k_ec=+0.345
+
+Model: Pure IK     alpha=3/2, beta=3/2 
+  Rm=5e4 : kp(kM)=  5.0, k_int= 8.18, k_geo=13.71, k_med=10.90, k_ec= 29.55 | F>=k*=0.187, kec>=k*=0.676
+  Rm=1e10: kp(kM)=  5.0, k_int= 9.38, k_geo=24.59, k_med=13.93, k_ec=2840.87 | F>=k*=0.046, kec>=k*=0.975
+  Exponents [1e4->5e4]:  k_int=+0.073, k_geo=+0.170, k_med=+0.112, k_ec=+0.368
+  Exponents [1e8->1e10]: k_int=+0.001, k_geo=+0.012, k_med=+0.003, k_ec=+0.375
+
+------------------------------------------------------------------------------
+GKS22 Published Spectra Reanalysis (Figs. 5b & 6b, wavenumbers in units of 2*pi/L):
+------------------------------------------------------------------------------
+Run                      Rm    k* | kpM kpkM k_int k_geo k_med   Q75  k_ec   k_J | F>=k* kec>=k* a[10,40]
+fig5b:a2_280_Pm10       760  11.6 |   4    9  3.92  5.82  5.75  10.4  8.15 10.60 | 0.226   0.506     3.26
+fig5b:b2_560_Pm10      1890  15.2 |   4   10  5.27  7.94  7.81  14.5 11.36 15.12 | 0.239   0.541     2.19
+fig5b:c2_1120_Pm10     9400  24.7 |   4    9  6.52 10.53 10.14  20.1 16.50 24.02 | 0.198   0.534     1.68
+fig5b:d2_2240_Pm10    48000  40.2 |   5    9  7.31 12.81 11.81  25.5 23.05 38.37 | 0.149   0.526     1.55
+fig6b:d1_2240_Pm1     50000  25.7 |   5    9  7.94 13.74 12.53  27.4 25.29 44.05 | 0.274   0.704     1.50
+fig6b:d2_2240_Pm10    48000  40.2 |   5    9  7.32 12.91 11.87  25.8 23.82 41.46 | 0.152   0.543     1.55
+fig6b:d3_2240_Pm50    43000  53.7 |   2    9  6.59 12.41 11.72  26.5 23.64 40.45 | 0.109   0.457     1.47
+fig6b:d4_2240_Pm100   43000  61.7 |   5   10  9.76 16.25 14.86  32.8 27.64 43.64 | 0.112   0.424     1.36
+
+Matched-range (k <= 254) cross-panel check on d2 (fig5b vs fig6b): k_int=0.15%, k_geo=0.03%, k_med=0.12%, k_ec=0.11%, k_J=0.20%
+
+Effective Rm-scaling exponents in GKS22 Pm=10 (c2 1120^3 -> d2 2240^3, Rm=9400 -> 48000):
+  kpkM  :  9.00 ->  9.00 (fig6b, exp=+0.000) |  9.00 (fig5b k<=254, exp=+0.000)
+  k_int :  6.52 ->  7.32 (fig6b, exp=+0.070) |  7.31 (fig5b k<=254, exp=+0.070)
+  k_geo : 10.53 -> 12.91 (fig6b, exp=+0.125) | 12.81 (fig5b k<=254, exp=+0.120)
+  q50   : 10.14 -> 11.87 (fig6b, exp=+0.096) | 11.81 (fig5b k<=254, exp=+0.094)
+  q75   : 20.09 -> 25.75 (fig6b, exp=+0.152) | 25.54 (fig5b k<=254, exp=+0.147)
+  k_ec  : 16.50 -> 23.82 (fig6b, exp=+0.225) | 23.05 (fig5b k<=254, exp=+0.205)
+  k_J   : 24.02 -> 41.46 (fig6b, exp=+0.335) | 38.37 (fig5b k<=254, exp=+0.287)
+
+Theorem 3 consistency check (c2 -> d2, Pm=10):
+  f_M = eps_M/eps drops 0.433 -> 0.277 (effective exponent -0.274)
+  Predicted k_J(d2)/k_J(c2) from sqrt((fM/chi)*Rm)  = 1.659
+  Measured  k_J(d2)/k_J(c2) [fig6b d2, k<=390]      = 1.726 (rel diff 4.1%)
+  Measured  k_J(d2)/k_J(c2) [fig5b d2, k<=254]      = 1.597 (rel diff 3.7%)
+
+==============================================================================
+PART 5: Theorem 5 — Multi-Scale Nonlocal-to-Local Flux & Moment Hierarchy
+==============================================================================
+High-pass Ohmic-budget constants: c_g(lin) = 8/27 = 0.296296296296, c_g(C^3) = 0.369296587322
+C^3 Hermite radial kernel: norm = 1.00000002, C_psi3 = 33.8784 (tail r>4000 <= 3.34e-04 < 33.88)
+
+3D De-aliased Fourier MHD verification of Theorem 5b (nonlocal) & 5c (sub-scale residual):
+  [Gaussian random B         ] id_err=6.5e-19 | b1=0.0003, b2=0.0002, b3=0.0003 | 5c_str=0.0015, 5c_adv=0.0002 (PASS)
+  [Intermittent current sheet] id_err=6.8e-20 | b1=0.0005, b2=0.0003, b3=0.0001 | 5c_str=0.0006, 5c_adv=0.0039 (PASS)
+  [Intermittent flux rope    ] id_err=1.4e-20 | b1=0.0031, b2=0.0016, b3=0.0003 | 5c_str=0.0017, 5c_adv=0.0015 (PASS)
+
+Theorem 5d — Unconditional Spectral-Moment Broadness Hierarchy (k_int <= k_geo <= k_ec <= k_J):
+Run                     Rm | geo/int ec/geo ec/int  J/ec | sig_lnk 1+sig2  CV_k
+fig5b:a2_280_Pm10      760 |   1.483  1.401  2.077 1.301 |   0.867  1.751 0.832
+fig5b:b2_560_Pm10     1890 |   1.507  1.430  2.155 1.331 |   0.885  1.783 0.879
+fig5b:c2_1120_Pm10    9400 |   1.615  1.566  2.529 1.456 |   0.972  1.946 1.059
+fig5b:d2_2240_Pm10   48000 |   1.753  1.800  3.155 1.664 |   1.082  2.171 1.330
+fig6b:d1_2240_Pm1    50000 |   1.731  1.841  3.185 1.742 |   1.085  2.178 1.427
+fig6b:d2_2240_Pm10   48000 |   1.765  1.845  3.256 1.741 |   1.094  2.197 1.425
+fig6b:d3_2240_Pm50   43000 |   1.881  1.906  3.586 1.711 |   1.149  2.321 1.388
+fig6b:d4_2240_Pm100  43000 |   1.665  1.702  2.833 1.579 |   1.032  2.065 1.221
+Asymmetric broadness exponents (c2 -> d2): geo/int=+0.055 vs ec/geo=+0.100 (ec/geo grows 1.84x faster)
+  [PASS] All Theorem 5 identities, multi-scale flux bounds, and broadness inequalities verified.
+
+==============================================================================
+PART 6: Joint E(k) & M(k) Reanalysis of GKS22 Figs. 5(b), 6(b), and 11(a)
+==============================================================================
+Matched-range (k <= 160) cross-panel check on d2 E(k) (fig5b vs fig6b): median_pt=0.89%, sumE=1.79%, k_int=0.22%, k_u=1.26%, Omega^(1/2)=0.35%
+
+Joint E(k) & M(k) Metrics (k_eq crossover, M/E ratios, spectral vs Fig. 11a eps_K/eps_M):
+Run                     Rm  Pm |  sumE  k_eq M/E@kpk M/E@k* |   k_u   k_J |  spec  f11a     [lo,hi]   diff
+fig5b:a2_280_Pm10      760  10 | 0.483  3.05    7.26  10.68 |  2.76 10.60 |  0.95  1.10 [1.03,1.17] -13.4%
+fig5b:b2_560_Pm10     1890  10 | 0.459  3.00    5.51   8.53 |  3.45 15.12 |  0.83  0.90 [0.85,0.94]  -7.1%
+fig5b:c2_1120_Pm10    9400  10 | 0.450  3.00    4.38   5.11 |  7.33 24.02 |  1.24  1.36 [1.30,1.43]  -9.2%
+fig5b:d2_2240_Pm10   48000  10 | 0.504  3.00    4.56   3.26 | 16.95 38.37 |  2.26  2.61 [2.56,2.65] -13.4%
+fig6b:d1_2240_Pm1    50000   1 | 0.501  3.66    4.10   3.60 | 25.11 44.05 |  0.46  0.40 [0.36,0.43] +16.7%
+fig6b:d2_2240_Pm10   48000  10 | 0.514  3.05    4.57   3.33 | 19.70 41.46 |  2.64  2.61 [2.56,2.65]  +1.1%
+fig6b:d3_2240_Pm50   43000  50 | 0.452  2.83    4.69   8.70 | 11.31 40.45 |  3.42  3.09 [2.85,3.36] +10.7%
+fig6b:d4_2240_Pm100  43000 100 | 0.391  3.05    6.89  27.25 |  8.02 43.64 |  3.00  3.15 [2.96,3.35]  -4.6%
+
+Theorem 5 Kinetic-Spectrum & High-Pass Ohmic Budget Check on GKS22 (P = k_*, K = k_*/4):
+Run                    k* | epsM_g/epsM LB(5a) | a_u[10,40] k53E_pk Om>k*/4% E>k*/4% | epsMg/cap5c
+fig5b:a2_280_Pm10    11.6 |      0.8580 0.6455 |       4.32   0.68x    79.2%   16.2% |      0.0364
+fig5b:b2_560_Pm10    15.2 |      0.8854 0.6992 |       3.59   0.79x    84.7%   11.7% |      0.0263
+fig5b:c2_1120_Pm10   24.7 |      0.8894 0.6879 |       1.87   1.30x    94.2%   10.4% |      0.0079
+fig5b:d2_2240_Pm10   40.2 |      0.9050 0.6746 |       1.26   2.54x    98.1%   12.3% |      0.0021
+fig6b:d1_2240_Pm1    25.7 |      0.9666 0.8993 |       1.23   2.74x    99.5%   15.9% |      0.0017
+fig6b:d2_2240_Pm10   40.2 |      0.9189 0.7213 |       1.27   2.55x    98.6%   12.3% |      0.0022
+fig6b:d3_2240_Pm50   53.7 |      0.8705 0.4782 |       1.71   1.52x    93.0%    7.3% |      0.0041
+fig6b:d4_2240_Pm100  61.7 |      0.8402 0.4083 |       2.04   1.23x    86.0%    3.9% |      0.0063
+  [PASS] All Part 6 joint E(k)/M(k) cross-panel, crossover, dissipation, and Theorem 5 checks passed.
+
+==============================================================================
+ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 0.64 s.
+==============================================================================

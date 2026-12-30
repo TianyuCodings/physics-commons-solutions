@@ -1,0 +1,59 @@
+==============================================================================
+PC-005897 VERIFICATION SUITE — ENSO AMPLITUDE RESPONSE TO GREENHOUSE WARMING
+==============================================================================
+
+[SECTION 1] THEOREM 1: EXACT STOCHASTIC NONLINEAR RECHARGE OSCILLATOR
+  Linear autonomous RO: V_T=0.594595, sigma_T=0.7711 (SDE=0.7764), Lyapunov res=0.00e+00
+  Exact linear elasticities: sigT=+0.6436, F2=-0.4018, eps=-0.2728, R=+0.2200, F1=-0.0454 (neg-F1 thresh=0.7559 < 1.0000)
+  Multiplicative WWB criticality (B=0.4, cT=0): gamma_B0=0.0306, R_crit^MS=0.12409 < eps=0.1300 mo^-1 (subcritical shift=-0.0355 yr^-1)
+  Seasonal Floquet (Ra=0.16): linear sigma_T=0.8541 (SDE=0.8544, seasonal max/min SD=2.055); NL+B closure=0.9199; full SDE=0.9769 (skew=+0.557, kurt=5.96)
+  Seasonal-NL Floquet 20%-perturbation ranking (matches Han et al. 2026!): {'sigT': 15.75, 'eps': 8.31, 'F2': 8.14, 'R0': 4.48, 'F1': 0.47}
+  Zero-free-param Theorem 1 test on AWI-CM3 (2025-2090): actual 2090=2.016x | RO pred=2.305x (r=0.9950) | XRO pred=2.134x (r=0.9791, R^2=0.8465)
+
+[SECTION 2] THEOREM 2: STURM-LIOUVILLE SOLVER & ZHANG ET AL. (2026) AUDIT
+  Exact Parseval conservation sum(p_n)=1/H_m=20.0000e-3 m^-1 across all 72 epochs: max err = 1.70e-16
+  p1(x1e-3): P1=4.646, P2=5.292, peak=5.625 at yr 2145, P3=4.489 (Zhang WP_p1: [4.9, 5.5, 4.3])
+  p2(x1e-3): P1=1.928, P2=2.462, 2140=3.347, P3=5.434 (Zhang WP_p2: [2.1, 2.7, 5.7])
+  Wave speed c1 surge (refuting 'stable c_n'): 2.534 -> 2.638 -> 3.312 m/s (+30.7%, c1^2 +70.7%); c2=1.471->1.964 (+33.6%), c3=0.887->1.260 (+42.1%)
+  Mode-1 dynamic efficiency p1/c1^2: P1=0.7234, P2=0.7607, peak=0.7612 at yr 2085, 2140=0.7153, P3=0.4094 (-46.2% P2->P3)
+  Corr with CMIP6 8CMM TH(t) (1940-2295): corr(p1, TH)=+0.4984 (R^2=0.248) vs corr(p1/c1^2, TH)=+0.9076 (R^2=0.824)
+  BJ-index audit: CMIP6 I_BJ/sum = 0.857142 (exact 6/7=0.857143) vs ICM = 0.999998
+  CMIP6 8CMM P2->P3 feedback drop: sum=-2.021 yr^-1 (TH=-1.350, TD=-1.274, EK=+0.377, DD=+0.365, ZA=-0.138)
+  ICM 12-bar audit P2->P3: P2=0.71 -> P3=0.36 (-0.35 C); single-factor: N2=0.72 (+0.01 C, NO DROP!), U=0.64 (-0.07), Te=0.55 (-0.16); synergy=-0.13 C (37.1%)
+  ICM TD copied from CMIP6: ICM TD=[-2.07, -2.68, -3.96] vs CMIP6 TD=[-2.07, -2.68, -3.96]; ICM betah=[668.57253, 1100.46239, 668.57253] (P1==P3!), mua=[0.02558, 0.02558, 0.02558] (frozen!)
+  Clausius-Clapeyron TD audit (dT_CEP=+9.52 K): zero-free-param beta_CC=0.0599 K^-1 -> R^2=0.8095 (pred P3=-3.664 vs -3.959); fitted beta_eff=0.0729 K^-1 -> R^2=0.9399
+  8-model selection audit: MME peak=1.1636 C at yr 2091.2; individual peak years span 2011.1-2192.6 (181.5 yr span)
+
+[SECTION 3] THEOREM 3: MULTI-STAGE SIGN REVERSAL & COLD-TONGUE BIAS SHIFT
+  Lambert-W exact equilibrium (r=1.10): dT_peak= 1.59 K, dT_cross= 3.13 K (err=1.4e-16)
+  Lambert-W exact equilibrium (r=1.25): dT_peak= 3.73 K, dT_cross= 7.19 K (err=0.0e+00)
+  Lambert-W exact equilibrium (r=1.50): dT_peak= 6.77 K, dT_cross=12.73 K (err=6.7e-16)
+  Lambert-W exact equilibrium (r=2.00): dT_peak=11.57 K, dT_cross=20.97 K (err=4.4e-16)
+  2-param physical model on 8CMM (1940-2290): c_strat=0.5446 yr^-1/K, T_sat=3.75 K, R^2(dR_tot)=0.8222
+  RO criticality law on 8CMM: sigma_T = 1.238/sqrt(0.716 - R_BJ), R^2=0.9278
+  Cold-tongue bias shift (-1.5 K, dT/dt=0.0416 K/yr): geometric delay=36.1 yr | coupled peak shifts 2076 -> 2051 (-25 yr, matching ANNobs ~2050!)
+  Multi-stage SSP scenario trajectories (tau_sub=500 yr, gam_sub=0.857):
+    SSP1-2.6: Raw [pk=2066 (+14.4%), cross=>2300, 2290= +6.7%] | Bias-corr [pk=2042 ( +8.4%), cross=>2300, 2290= +2.0%]
+    SSP2-4.5: Raw [pk=2076 (+15.6%), cross=>2300, 2290= +5.2%] | Bias-corr [pk=2051 ( +8.4%), cross= 2142, 2290= -3.2%]
+    SSP3-7.0: Raw [pk=2070 (+16.0%), cross= 2194, 2290= -3.3%] | Bias-corr [pk=2050 ( +8.5%), cross= 2093, 2290=-13.1%]
+    SSP5-8.5: Raw [pk=2083 (+16.2%), cross= 2126, 2290=-28.3%] | Bias-corr [pk=2065 ( +8.4%), cross= 2098, 2290=-33.3%]
+
+[SECTION 4] FOUR-ARCHIVE CROSS-ENSEMBLE AUDIT & DETECTION THEORY
+  49-model CMIP6 SSP5-8.5 (2050-2100 vs 1900-2000): raw=+0.1698 C (40/49=81.6%>0); family (21 fam)=+0.1438 C, 95% CI=[+0.0804, +0.2141], frac>0=76.9%
+  RO criticality signature across 49 models: corr(dSD, dSampEn)=-0.6751 (p=1.03e-07)
+  46-model abrupt-4xCO2 (Tuckman & Yang 2026): alpha>0: 45/46; eq(alpha+beta)>0: 27/46 (58.7%), raw=+0.0472, fam (18 fam)=+0.0468 CI=[+0.0097, +0.0864], t_lag bound hits=12/46 (26.1%)
+  34-model Cross-Match (SSP5-8.5 vs abrupt alpha+beta): r=+0.6844 (p=8.08e-06), rho=+0.7852 (p=3.83e-08); family (18 fam) r=+0.6954 (p=1.36e-03)
+    2x2 table: eq>0 [21 inc, 1 dec, mean=+0.2687 C] vs eq<=0 [7 inc, 5 dec, mean=+0.0030 C] (Fisher p=0.0136, MW p=1.58e-05)
+  22-model Inverted-U (All 22          , n=22): R2_lin=0.0041, R2_quad=0.2576, a2=-0.2361, vertex=1.253 C, F=6.488, p=0.0197
+  22-model Inverted-U (No CESM2        , n=21): R2_lin=0.0478, R2_quad=0.1493, a2=-0.2240, vertex=1.271 C, F=2.147, p=0.1601
+  22-model Inverted-U (No EC-Earth3-Veg, n=21): R2_lin=0.0088, R2_quad=0.3064, a2=-0.1886, vertex=1.238 C, F=7.723, p=0.0124
+  Theorem 4 Exact RO Bartlett Detection: tau_var=12.381 mo (1.032 yr); k=4.5 95% vs PI-mean: L=20yr -> 29.0% (vs Cole 2026 coral +37+/-8%), L=70yr 2-win -> 22.2%
+    Minimum 30-yr ensemble size N_min (95% conf, k=4.5): 10% shift -> 12 members, 15% shift -> 6 members
+  Observational 21-yr running Nino3.4 SD (1900-50 vs 1990-2014, Zenodo 17148350):
+    HadISST : pre=0.659 C -> mod=0.842 C (+27.8%), peak=0.926 C at yr 1992
+    ERSSTv5 : pre=0.837 C -> mod=0.861 C ( +2.9%), peak=0.991 C at yr 1895
+    COBE2   : pre=0.683 C -> mod=0.879 C (+28.8%), peak=0.944 C at yr 2006
+    ERA5    : pre=0.772 C -> mod=0.901 C (+16.8%), peak=1.009 C at yr 1992
+==============================================================================
+ALL ASSERTIONS PASSED CLEANLY IN 24.46 s.
+==============================================================================

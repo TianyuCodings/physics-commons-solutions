@@ -1,0 +1,134 @@
+====================================================================================
+MODULE 1: EXACT AUDIT OF SADDIER ET AL. (2026a, GRL / ZENODO 17780090)
+====================================================================================
+  [Filchner-Ronne]
+    Observed Sigma_0: Saddier (4/9 bug) =  45.36 Gt/yr | True annual (2/3) =  68.04 Gt/yr (-33.3% bias)
+    Saddier code (1/nu bug, xi_ann):   c->w =  27.81, w->c =  459.90, dSig =  432.09 | Margin =  1.63x
+    Exact Eqs.6a-h (xi_ann):           c->w =  20.42, w->c =  319.51, dSig =  299.08 (-30.5%) | Margin =  3.33x
+    Exact Eqs.6a-h (xi_win):           c->w =  26.49, w->c =  320.75, dSig =  294.26 | Margin =  2.57x
+    Reese (2018) PICO param bounds:    c->w in [13.25, 52.98], w->c in [160.38,  641.50] Gt/yr
+  [Ross]
+    Observed Sigma_0: Saddier (4/9 bug) = 240.90 Gt/yr | True annual (2/3) = 361.35 Gt/yr (-33.3% bias)
+    Saddier code (1/nu bug, xi_ann):   c->w =  33.02, w->c = 1107.11, dSig = 1074.09 | Margin =  7.30x
+    Exact Eqs.6a-h (xi_ann):           c->w =  25.24, w->c =  761.88, dSig =  736.64 (-31.2%) | Margin = 14.32x
+    Exact Eqs.6a-h (xi_win):           c->w =  35.02, w->c =  766.96, dSig =  731.94 | Margin = 10.32x
+    Reese (2018) PICO param bounds:    c->w in [17.51, 70.03], w->c in [383.48, 1533.92] Gt/yr
+
+====================================================================================
+MODULE 2: EXACT VERIFICATION OF THEOREMS 1, 2 (COROLLARY 2.1), & 3
+====================================================================================
+  [Filchner-Ronne] Thm 3 convective density-excess cap: drho_cap(xi_win) = 0.0104, drho_cap(xi_ann) = 0.0069 kg/m^3
+  [Ross] Thm 3 convective density-excess cap: drho_cap(xi_win) = 0.0128, drho_cap(xi_ann) = 0.0085 kg/m^3
+  Theorem 1 max residual across 48 open-polynya/upstream/thinning states: 1.22e-10 Gt/yr [PASS]
+  Theorem 2 & Corollary 2.1 max |rho_d - rho_sb| at sigma=0:              2.27e-13 kg/m^3 [PASS]
+
+====================================================================================
+MODULE 3: UNESCO-80 SHELF-BREAK S_crit, UKESM DIAGNOSIS & SECTOR MARGIN ORDERING
+====================================================================================
+  [Filchner-Ronne, z_sill = 600.0 m]
+    dz=  0m (z= 600.0m): T_sb=+0.032C, S_sb=34.566 | S_crit: lin=34.378, u0=34.471, u_sill=34.428 (tb=-0.044, nl=+0.050)
+      Sensitivities: dS_crit/dT_sb=-0.0871 g/kg/K, dS_crit/dS_sb=+0.9925, 50/50 cabbeling=+0.0064 kg/m^3 | 100km S=34.563 (margin=+0.136, drho=+0.115)
+    dz=200m (z= 800.0m): T_sb=+0.167C, S_sb=34.597 | S_crit: lin=34.395, u0=34.493, u_sill=34.447 | 100km margin=+0.117
+    dz=400m (z=1000.0m): T_sb=+0.241C, S_sb=34.617 | S_crit: lin=34.409, u0=34.508, u_sill=34.460 | 100km margin=+0.103
+  [Ross, z_sill = 588.2 m]
+    dz=  0m (z= 588.2m): T_sb=+1.732C, S_sb=34.696 | S_crit: lin=34.342, u0=34.465, u_sill=34.387 (tb=-0.078, nl=+0.045)
+      Sensitivities: dS_crit/dT_sb=-0.1135 g/kg/K, dS_crit/dS_sb=+0.9863, 50/50 cabbeling=+0.0222 kg/m^3 | 100km S=34.522 (margin=+0.134, drho=+0.102)
+    dz=200m (z= 788.2m): T_sb=+1.604C, S_sb=34.716 | S_crit: lin=34.375, u0=34.497, u_sill=34.422 | 100km margin=+0.100
+    dz=400m (z= 868.3m): T_sb=+1.556C, S_sb=34.720 | S_crit: lin=34.384, u0=34.505, u_sill=34.431 | 100km margin=+0.091
+  [UKESM / Naughten et al. (2026) Quantitative Sill-Balance Diagnosis]
+    FRIS observed sill (600m)                                     : S_crit = 34.428 psu
+    FRIS UKESM warm/fresh slope (+2.0C, 34.50; Reese 2026 Fig.6)  : S_crit = 34.162 psu
+    FRIS UKESM warm/fresh ramp (+2.5C, 34.25 -> matches 33.87)    : S_crit = 33.855 psu
+    Ross observed sill (588m)                                     : S_crit = 34.387 psu
+    Ross UKESM recovery (+0.5C warmer, -0.09 fresher -> ~34.24)   : S_crit = 34.240 psu
+  [Observed Gate-1 Sector Freshness Margin & Effective Global-Warming Bounds]
+    Eastern Ross (LABT)      : S_obs=[34.40,34.52], S_crit=[34.387,34.431] -> dS=[0.000,0.133] (mid 0.051) -> GMST ~ 1.8 C [1.3, 3.2 C]
+    Filchner-Ronne (FRIS)    : S_obs=[34.56,34.75], S_crit=[34.428,34.460] -> dS=[0.100,0.322] (mid 0.211) -> GMST ~ 3.5 C [2.0, 5.9 C]
+    Western Ross (TNB/HSSW)  : S_obs=[34.70,34.90], S_crit=[34.387,34.431] -> dS=[0.269,0.513] (mid 0.391) -> GMST ~ 5.3 C [3.2, 8.6 C]
+
+====================================================================================
+MODULE 4: PSEUDO-ARCLENGTH FOLD BIFURCATIONS & EXACT CUSP BOUNDARY Lambda_c
+====================================================================================
+  [Filchner-Ronne] True Obs Sigma_0 = 68.04 Gt/yr
+    eps=1.00, phi=1.0: Lamb_c=0.2826 kg/m^3 | Lamb=0.03: c->w= 32.0, w->c= 243.2 (Rev=NO )   | Lamb=0.08: c->w= 27.4, w->c= 146.4 (Rev=NO )
+    eps=0.40, phi=1.0: Lamb_c=0.0889 kg/m^3 | Lamb=0.03: c->w= 13.9, w->c=  46.5 (Rev=YES)   | Lamb=0.08: c->w= 10.2, w->c=  11.0 (Rev=YES)
+    eps=0.40, phi=0.5: Lamb_c=0.0286 kg/m^3 | Lamb=0.03: MONO (mid=  7.0)                    | Lamb=0.08: MONO (mid=  7.2)
+    eps=0.25, phi=1.0: Lamb_c=0.0427 kg/m^3 | Lamb=0.03: c->w=  7.7, w->c=  10.5 (Rev=YES)   | Lamb=0.08: MONO (mid=  8.6)
+    eps=0.25, phi=0.5: Lamb_c=0.0077 kg/m^3 | Lamb=0.03: MONO (mid=  2.4)                    | Lamb=0.08: MONO (mid=  2.5)
+  [Ross] True Obs Sigma_0 = 361.35 Gt/yr
+    eps=1.00, phi=1.0: Lamb_c=0.5119 kg/m^3 | Lamb=0.03: c->w= 44.8, w->c= 648.0 (Rev=NO )   | Lamb=0.08: c->w= 43.7, w->c= 486.8 (Rev=NO )
+    eps=0.40, phi=1.0: Lamb_c=0.2620 kg/m^3 | Lamb=0.03: c->w= 40.4, w->c= 304.1 (Rev=YES)   | Lamb=0.08: c->w= 35.7, w->c= 174.6 (Rev=YES)
+    eps=0.40, phi=0.5: Lamb_c=0.1459 kg/m^3 | Lamb=0.03: c->w= 32.6, w->c= 128.3 (Rev=YES)   | Lamb=0.08: c->w= 27.8, w->c=  50.8 (Rev=YES)
+    eps=0.25, phi=1.0: Lamb_c=0.2016 kg/m^3 | Lamb=0.03: c->w= 38.1, w->c= 220.6 (Rev=YES)   | Lamb=0.08: c->w= 32.5, w->c= 107.6 (Rev=YES)
+    eps=0.25, phi=0.5: Lamb_c=0.1295 kg/m^3 | Lamb=0.03: c->w= 32.4, w->c= 113.9 (Rev=YES)   | Lamb=0.08: c->w= 26.5, w->c=  41.8 (Rev=YES)
+  Theorem 2 off-diagonal (sigma != 0) max residual: 5.43e-11 kg/m^3 [PASS]
+
+====================================================================================
+MODULE 5: COUPLED TWO-GATE NUMERICAL BOUNDS (ASF, EDDIES, dT_off, S_amb, F_up)
+====================================================================================
+  [Filchner-Ronne] True Obs Sigma_0 = 68.04 Gt/yr (Lamb=0.05, eps_ret=0.40, C_DSW=4e6, C_in=2e6)
+    ASF dz=  0m DSW+Trough only : c->w=13.81, w->c= 27.83, dSig= 14.03, F_up_crit= +54.2 Gt/yr
+    ASF dz=  0m +0.3 Sv eddy    : c->w=17.08, w->c= 30.39, dSig= 13.31, F_up_crit= +51.0 Gt/yr
+    ASF dz=  0m +0.8 Sv eddy    : c->w=19.86, w->c= 32.55, dSig= 12.69, F_up_crit= +48.2 Gt/yr
+    ASF dz=  0m +V-shaped Si23  : c->w=15.45, w->c= 28.98, dSig= 13.53, F_up_crit= +52.6 Gt/yr
+    ASF dz=200m DSW+Trough only : c->w=15.62, w->c= 37.31, dSig= 21.68, F_up_crit= +52.4 Gt/yr
+    ASF dz=200m +0.3 Sv eddy    : c->w=19.19, w->c= 39.81, dSig= 20.62, F_up_crit= +48.8 Gt/yr
+    ASF dz=200m +0.8 Sv eddy    : c->w=22.26, w->c= 42.21, dSig= 19.96, F_up_crit= +45.8 Gt/yr
+    ASF dz=200m +V-shaped Si23  : c->w=17.43, w->c= 38.30, dSig= 20.87, F_up_crit= +50.6 Gt/yr
+    ASF dz=400m DSW+Trough only : c->w=16.77, w->c= 43.58, dSig= 26.80, F_up_crit= +51.3 Gt/yr
+    ASF dz=400m +0.3 Sv eddy    : c->w=20.52, w->c= 46.50, dSig= 25.98, F_up_crit= +47.5 Gt/yr
+    ASF dz=400m +0.8 Sv eddy    : c->w=23.75, w->c= 48.92, dSig= 25.18, F_up_crit= +44.3 Gt/yr
+    ASF dz=400m +V-shaped Si23  : c->w=18.68, w->c= 44.86, dSig= 26.18, F_up_crit= +49.4 Gt/yr
+    dT_off=+0.00C: static(phi=1) c->w= 16.2, w->c=  29.7 (Rev=YES)    | coupled(phi=0.5) MONO (mid=  8.9, Rev=YES)
+    dT_off=+0.35C: static(phi=1) c->w= 17.4, w->c=  38.4 (Rev=YES)    | coupled(phi=0.5) MONO (mid=  8.5, Rev=YES)
+    dT_off=+1.00C: static(phi=1) c->w= 19.2, w->c=  58.5 (Rev=YES)    | coupled(phi=0.5) MONO (mid=  8.1, Rev=YES)
+    dT_off=+1.50C: static(phi=1) c->w= 20.5, w->c=  76.8 (Rev=NO )    | coupled(phi=0.5) MONO (mid=  7.7, Rev=YES)
+    dT_off=+2.00C: static(phi=1) c->w= 20.8, w->c=  97.6 (Rev=NO )    | coupled(phi=0.5) MONO (mid=  7.4, Rev=YES)
+    Offshore fresh ambient (S_off=33.85, Lamb=0.05, eps=0.40): c->w= 46.9, w->c= 165.4 (Rev@Obs=NO)
+  [Ross] True Obs Sigma_0 = 361.35 Gt/yr (Lamb=0.05, eps_ret=0.40, C_DSW=4e6, C_in=2e6)
+    ASF dz=  0m DSW+Trough only : c->w=40.82, w->c=245.91, dSig=205.09, F_up_crit=+320.5 Gt/yr
+    ASF dz=  0m +0.3 Sv eddy    : c->w=48.91, w->c=250.24, dSig=201.33, F_up_crit=+312.4 Gt/yr
+    ASF dz=  0m +0.8 Sv eddy    : c->w=55.66, w->c=253.78, dSig=198.11, F_up_crit=+305.7 Gt/yr
+    ASF dz=  0m +V-shaped Si23  : c->w=44.93, w->c=246.61, dSig=201.68, F_up_crit=+316.4 Gt/yr
+    ASF dz=200m DSW+Trough only : c->w=41.52, w->c=243.04, dSig=201.51, F_up_crit=+319.8 Gt/yr
+    ASF dz=200m +0.3 Sv eddy    : c->w=49.67, w->c=247.78, dSig=198.10, F_up_crit=+311.7 Gt/yr
+    ASF dz=200m +0.8 Sv eddy    : c->w=56.48, w->c=251.70, dSig=195.22, F_up_crit=+304.9 Gt/yr
+    ASF dz=200m +V-shaped Si23  : c->w=45.78, w->c=245.42, dSig=199.64, F_up_crit=+315.6 Gt/yr
+    ASF dz=400m DSW+Trough only : c->w=41.62, w->c=241.11, dSig=199.49, F_up_crit=+319.7 Gt/yr
+    ASF dz=400m +0.3 Sv eddy    : c->w=49.77, w->c=245.61, dSig=195.84, F_up_crit=+311.6 Gt/yr
+    ASF dz=400m +0.8 Sv eddy    : c->w=56.58, w->c=249.47, dSig=192.89, F_up_crit=+304.8 Gt/yr
+    ASF dz=400m +V-shaped Si23  : c->w=45.91, w->c=243.06, dSig=197.16, F_up_crit=+315.4 Gt/yr
+    dT_off=+0.00C: static(phi=1) c->w= 46.8, w->c= 248.9 (Rev=YES)    | coupled(phi=0.5) c->w= 35.2, w->c=  92.5 (Rev=YES)
+    dT_off=+0.35C: static(phi=1) c->w= 47.6, w->c= 276.4 (Rev=YES)    | coupled(phi=0.5) c->w= 35.0, w->c=  94.7 (Rev=YES)
+    dT_off=+1.00C: static(phi=1) c->w= 48.7, w->c= 328.4 (Rev=YES)    | coupled(phi=0.5) c->w= 34.4, w->c=  97.1 (Rev=YES)
+    dT_off=+1.50C: static(phi=1) c->w= 49.4, w->c= 371.2 (Rev=NO )    | coupled(phi=0.5) c->w= 33.8, w->c=  97.8 (Rev=YES)
+    dT_off=+2.00C: static(phi=1) c->w= 49.9, w->c= 414.6 (Rev=NO )    | coupled(phi=0.5) c->w= 33.1, w->c=  97.6 (Rev=YES)
+    Offshore fresh ambient (S_off=33.75, Lamb=0.05, eps=0.40): c->w= 63.2, w->c= 371.6 (Rev@Obs=NO)
+  [Eastern Ross / LABT Sector (f_A=0.40)]: c->w=40.1, w->c=199.1 Gt/yr (exceeds local polynya share 5-10% = 18.1-36.1 Gt/yr)
+
+====================================================================================
+MODULE 6: TRANSIENT COUPLED ODEs (BEDMACHINE V_c + SHELF V_d)
+====================================================================================
+  [Filchner-Ronne] BedMachine Vc=134.8e12 m^3: tau_c(cold)=26.4 yr (q=0.16 Sv) | tau_c(warm)=8.5 yr (q=0.50 Sv)
+  [Ross] BedMachine Vc=127.8e12 m^3: tau_c(cold)=42.2 yr (q=0.10 Sv) | tau_c(warm)=5.8 yr (q=0.70 Sv)
+  [Exp 6A: Abrupt Return to Present-Day Sigma_0 (Mathiot 2026 / Haid R_ERA benchmark)]
+    Filchner-Ronne | Bistable (Lamb=0.05, phi=1.0)         : recovery (Td<-1.5C) = 27.0 yr, Td_end=-1.60C
+    Filchner-Ronne | Coupled-thinning (Lamb=0.10, phi=0.5) : recovery (Td<-1.5C) = 20.5 yr, Td_end=-1.68C
+    Ross           | Bistable (Lamb=0.05, phi=1.0)         : recovery (Td<-1.5C) =  5.0 yr, Td_end=-1.76C
+    Ross           | Coupled-thinning (Lamb=0.10, phi=0.5) : recovery (Td<-1.5C) =  5.0 yr, Td_end=-1.78C
+  [Exp 6B: 150-yr Ramp-Down + 50-yr Plateau + 150-yr Ramp-Up on FRIS]
+    MONOSTABLE (Lamb=0.10, phi=0.5 -> Reese 2026 dynamic-only)    : tip t=170.0yr (Sig= 1.0), rec dt= 93.0yr (Sig=42.6, loop=+41.6 Gt/yr)
+    STATIC BISTABLE (Lamb=0.03, phi=1.0 -> Haid 2023)             : tip t=135.5yr (Sig= 7.5), rec dt=139.5yr (Sig=63.3, loop=+55.9 Gt/yr)
+    COUPLED + WARM WDW (Lamb=0.05, phi=0.5, +1C -> Naughten 2026) : tip t=153.5yr (Sig= 1.0), rec dt=140.0yr (Sig=63.6, loop=+62.6 Gt/yr)
+  [Exp 6C: Safe Overshoot vs Delayed Tipping during Constant Plateau (FRIS, Lamb=0.05, Sig_plat=10 < Sig_cw=16)]
+    Hold D= 10.0 yr: max Td=-0.85C, max M=151.2 Gt/yr -> SAFE OVERSHOOT (no tipping)
+    Hold D= 40.0 yr: max Td=-0.43C, max M=249.1 Gt/yr -> tips at t=97.0 yr (+17.0 yr into plateau)
+    Hold D=150.0 yr: max Td=+0.02C, max M=419.1 Gt/yr -> tips at t=97.0 yr (+17.0 yr into plateau)
+  [Exp 6D: Exact 5-Box Dynamic PICO Stage-1 Melt Decrease (BedMachine Vc, Naughten 2021)]
+    Steady Ronne HSSW (34.75 g/kg): q0=0.151 Sv, M0=15.69 Gt/yr, tau_c=28.3 yr
+    1pctCO2 (rS=0.0055 psu/yr)      : M: 15.69 -> min 9.97 Gt/yr (-36.4%) at t=140.0 yr | q: 0.151 -> 0.097 Sv
+    abrupt-4xCO2 (rS=0.0110 psu/yr) : M: 15.69 -> min 0.10 Gt/yr (-99.4%) at t=38.7 yr | q: 0.151 -> 0.001 Sv
+
+====================================================================================
+ALL ASSERTIONS PASSED. Total runtime: 63.49 s
+====================================================================================

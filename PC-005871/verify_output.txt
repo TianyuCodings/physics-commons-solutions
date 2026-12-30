@@ -1,0 +1,152 @@
+====================================================================================
+PART A: ANALYTICAL THEOREMS 1-4 & NUMERICAL PDE/ODE CROSS-CHECKS
+====================================================================================
+
+[A1] Permeation-Inverted Reversible Trap Binding Energy (Oriani exact identity):
+  PHS 1500 (Lin et al. 2026)    : D_app=6.50e-11 m^2/s, N_T=1.77e+26 m^-3 -> E_B_rev = 28.38 kJ/mol
+  PHS 1500Nb (Lin et al. 2026)  : D_app=5.40e-11 m^2/s, N_T=1.71e+26 m^-3 -> E_B_rev = 28.92 kJ/mol
+  05DP (Materials 2026)         : D_app=2.87e-11 m^2/s, N_T=3.86e+26 m^-3 -> E_B_rev = 28.48 kJ/mol
+  15DP (Materials 2026)         : D_app=1.14e-11 m^2/s, N_T=1.68e+27 m^-3 -> E_B_rev = 27.12 kJ/mol
+
+[A2] Theorem 1 — Exact RA Optimal Fraction f_gamma^opt(psi) & PDE Cross-Check:
+  1D Sheet PDE cross-check (15DP, 5m): analytical=0.109981, CN-PDE=0.110031, rel_err=4.571e-04
+  Microscale RA PDE cross-check (400nm, 5m): analytical=0.949503, CN-PDE=0.949503, rel_err=2.559e-07
+  Fixed-C_H optimal RA fraction f_gamma^opt(psi) at K_gamma = 350:
+    psi=0.0100: EXACT f_gamma^opt = 1/(1+sqrt(psi*K)) = 34.83% (num=34.83%, min C_post/C_H=0.0233)
+    psi=0.0500: EXACT f_gamma^opt = 1/(1+sqrt(psi*K)) = 19.29% (num=19.29%, min C_post/C_H=0.0750)
+    psi=0.1000: EXACT f_gamma^opt = 1/(1+sqrt(psi*K)) = 14.46% (num=14.46%, min C_post/C_H=0.1322)
+    psi=0.2000: EXACT f_gamma^opt = 1/(1+sqrt(psi*K)) = 10.68% (num=10.68%, min C_post/C_H=0.2391)
+    psi=0.2937: EXACT f_gamma^opt = 1/(1+sqrt(psi*K)) =  8.98% (num= 8.98%, min C_post/C_H=0.3348)
+    psi=0.5000: EXACT f_gamma^opt = 1/(1+sqrt(psi*K)) =  7.03% (num= 7.03%, min C_post/C_H=0.5371)
+  Pre-charged barrier-vs-TRIP crossover (beta_s=2, saturated RA): psi_TRIP* = 0.430%
+
+[A3] Theorem 2 — Unique Fixed-Point sigma_th(C_0) & High-C0 Identity:
+  sigma_th(x_L) sequence = [2154.78, 1335.94, 1134.92, 1103.72, 1100.37, 1100.0] MPa (strictly decreasing to 1100.0 MPa)
+
+[A4] Theorem 4 — Ramp Enrichment ODE Cross-Check & McNabb-Foster Damkohler Audit:
+  Fo_load= 0.05: analytical= 1.92998, solve_ivp= 1.92998, rel_err=2.19e-12
+  Fo_load= 0.50: analytical= 9.54759, solve_ivp= 9.54759, rel_err=6.73e-13
+  Fo_load= 3.00: analytical=36.03672, solve_ivp=36.03672, rel_err=5.36e-13
+  Fo_load=20.00: analytical=73.48337, solve_ivp=73.48337, rel_err=1.93e-12
+  McNabb-Foster detrapping rate p_d = nu_0*exp(-(E_m+E_B)/RT) & Damkohler Da_trap = p_d * t_load:
+    Reversible disl./lath (permeation)  (E_B=28.4 kJ/mol): p_d=6.283e+06 /s | Da(fast)= 1.26e+08 | Da(slow)= 1.26e+10
+    PAGB/HAGB intermediate              (E_B=58.6 kJ/mol): p_d=3.216e+01 /s | Da(fast)= 6.43e+02 | Da(slow)= 6.43e+04
+    NbC precipitate                     (E_B=65.0 kJ/mol): p_d=2.433e+00 /s | Da(fast)= 4.87e+01 | Da(slow)= 4.87e+03
+    Deep TiC / irreversible             (E_B=75.0 kJ/mol): p_d=4.307e-02 /s | Da(fast)= 8.61e-01 | Da(slow)= 8.61e+01
+  McNabb-Foster BDF ramp (t=20s, E_B=28.4 kJ/mol): th_MF=0.045121 vs Oriani=0.045121 (rel diff=5.80e-09)
+  McNabb-Foster BDF desorb (t=20s, x_L->0): E_B=28.4 -> th=-1.65e-51 (instant Oriani); E_B=75.0 -> th=0.3803 (exact 0.9*exp(-Da)=0.3803, frozen lag!)
+
+====================================================================================
+PART B: SUITE 1 — 1500 vs 1500Nb PHS (Lin et al., Metals 2026, 16(3), 343)
+  Calibration: 2 params (N_deep, M_h) on 5 slow pts of 1500 ONLY.
+  Strict OOS (11/16 pts, ZERO refitting): 1500 fast (100x rate) + 1500Nb slow & fast.
+====================================================================================
+  High-H limit check: 1500 slow 40m/0m = 0.3315 vs Jiang-Carter DFT sqrt(1-0.89) = 0.3317
+  Calibrated on 1500 slow (5 pts): N_deep=3.968 wppm, M_h=4.262 | Cal RMSE=71.9 MPa
+  [CAL] 1500   slow  0m: pred=1616.5 vs exp=1617.0 (err=  -0.5, Fo=64.48, th=0.001)
+  [CAL] 1500   slow 10m: pred=1380.8 vs exp=1380.0 (err=  +0.8, Fo=14.10, th=0.304)
+  [CAL] 1500   slow 20m: pred= 722.8 vs exp= 829.0 (err=-106.2, Fo= 3.17, th=0.899)
+  [CAL] 1500   slow 30m: pred= 670.6 vs exp= 615.0 (err= +55.6, Fo= 2.94, th=0.930)
+  [CAL] 1500   slow 40m: pred= 643.3 vs exp= 536.0 (err=+107.3, Fo= 2.82, th=0.946)
+  [OOS] 1500   fast  0m: pred=1649.9 vs exp=1650.0 (err=  -0.1, Fo= 0.64, th=0.000; eq-ablation=1649.4)
+  [OOS] 1500   fast 20m: pred=1232.0 vs exp=1250.0 (err= -18.0, Fo= 0.07, th=0.497; eq-ablation= 674.0)
+  [OOS] 1500   fast 40m: pred= 985.8 vs exp=1060.0 (err= -74.2, Fo= 0.04, th=0.723; eq-ablation= 615.3)
+  [OOS] 1500Nb slow  0m: pred=1550.9 vs exp=1551.0 (err=  -0.1, Fo=75.41, th=0.000)
+  [OOS] 1500Nb slow 10m: pred=1543.8 vs exp=1450.0 (err= +93.8, Fo=72.04, th=0.010)
+  [OOS] 1500Nb slow 20m: pred= 875.3 vs exp=1138.0 (err=-262.7, Fo= 4.49, th=0.766)
+  [OOS] 1500Nb slow 30m: pred= 825.0 vs exp= 887.0 (err= -62.0, Fo= 4.23, th=0.806)
+  [OOS] 1500Nb slow 40m: pred= 670.7 vs exp= 632.0 (err= +38.7, Fo= 3.44, th=0.913)
+  [OOS] 1500Nb fast  0m: pred=1565.0 vs exp=1565.0 (err=  -0.0, Fo= 0.75, th=0.000; eq-ablation=1564.9)
+  [OOS] 1500Nb fast 20m: pred=1355.8 vs exp=1400.0 (err= -44.2, Fo= 0.18, th=0.280; eq-ablation= 798.8)
+  [OOS] 1500Nb fast 40m: pred=1128.9 vs exp=1038.0 (err= +90.9, Fo= 0.06, th=0.539; eq-ablation= 628.7)
+  SUMMARY Suite 1: Cal(5pt)=71.9 MPa | OOS 1500-fast=44.1 MPa | OOS 1500Nb-slow=129.0 MPa | OOS 1500Nb-fast=58.4 MPa | ALL 11 OOS=95.0 MPa
+  ABLATION (6 fast-rate OOS pts): MCHAF finite-Fo=51.7 MPa vs Rate-independent equilibrium=420.0 MPa (8.12x improvement!)
+
+====================================================================================
+PART C: SUITE 2 — 05DP vs 15DP Multiphase DP1500 (Materials 2026, 19(1), 6)
+  Strictest 8/12 OOS split: calibrate ONLY 2 VTH surface params (xL_max, i_sat)
+  on 05DP at t_c = 1 min (4 pts). ZERO fitted TRIP params (K_gamma=350, a_g=35nm,
+  phi_ret=1.0, XRD psi_TRIP=29.37%). Predict 05DP 5m/30m + ALL 6 pts of 15DP OOS!
+====================================================================================
+  XRD TRIP kinetics (15DP): q=1.5017, k_p=6.493, psi_TRIP(14.24%)=29.37%
+  Theorem 1 exact competition (15DP vs 05DP): sheet_barrier=0.630 x TRIP_ratio=1.503 = R_net=0.947 (~1: explains near-cancellation!)
+  Calibrated on 05DP t_c=1m (4 pts): xL_max=6.084e-06, i_sat=1.77 mA/cm^2, xi_HELP=0.694 | 4-pt cal Rm RMSE=2.6 MPa
+  [CAL] 05DP ( 0mA, 0m): Rm=1434.9 (exp 1434.9, err= +0.0) | Rp=1043.6 (exp 1043.6) | ELloss= 0.0% (exp  0.0%)
+  [CAL] 05DP ( 1mA, 1m): Rm=1212.2 (exp 1215.9, err= -3.6) | Rp= 810.7 (exp  794.6) | ELloss=35.5% (exp 35.4%)
+  [CAL] 05DP ( 2mA, 1m): Rm=1136.6 (exp 1133.0, err= +3.7) | Rp= 740.6 (exp  645.8) | ELloss=45.4% (exp 54.2%)
+  [CAL] 05DP (15mA, 1m): Rm= 941.5 (exp  942.5, err= -0.9) | Rp= 580.4 (exp  650.5) | ELloss=66.6% (exp 73.3%)
+  [OOS] 05DP ( 2mA, 5m): Rm= 766.0 (exp  845.7, err=-79.7) | Rp= 462.0 (exp  508.8) | ELloss=80.4% (exp 67.9%)
+  [OOS] 05DP ( 2mA,30m): Rm= 592.9 (exp  538.6, err=+54.3) | Rp= 369.1 (exp  480.2) | ELloss=90.0% (exp 86.5%)
+  [OOS] 15DP ( 0mA, 0m): Rm=1530.4 (exp 1530.4, err= +0.0; no-TRIP=1530.4) | Rp=1055.5 (exp 1055.5) | ELloss= 0.0% (exp  0.0%)
+  [OOS] 15DP ( 1mA, 1m): Rm=1312.0 (exp 1274.5, err=+37.5; no-TRIP=1408.2) | Rp= 837.5 (exp  836.8) | ELloss=33.0% (exp 19.5%)
+  [OOS] 15DP ( 2mA, 1m): Rm=1238.6 (exp 1254.4, err=-15.7; no-TRIP=1373.6) | Rp= 771.7 (exp  808.7) | ELloss=42.3% (exp 37.5%)
+  [OOS] 15DP (15mA, 1m): Rm=1034.0 (exp 1037.2, err= -3.2; no-TRIP=1256.8) | Rp= 608.4 (exp  722.5) | ELloss=63.9% (exp 65.3%)
+  [OOS] 15DP ( 2mA, 5m): Rm= 835.2 (exp  897.0, err=-61.8; no-TRIP=1017.6) | Rp= 477.9 (exp  662.4) | ELloss=79.3% (exp 76.2%)
+  [OOS] 15DP ( 2mA,30m): Rm= 639.2 (exp  607.8, err=+31.5; no-TRIP= 705.5) | Rp= 376.4 (exp  507.3) | ELloss=89.7% (exp 79.7%)
+  SUMMARY Suite 2 (8/12 OOS): 05DP 5m/30m OOS=68.2 MPa | 15DP ALL-6 OOS Rm=32.9 MPa (Rp=104.6 MPa, EL=7.3%) | ALL 8 OOS=44.4 MPa
+  ABLATION (15DP OOS Rm): WITH zero-param TRIP=32.9 MPa vs WITHOUT TRIP=131.9 MPa (4.01x error reduction!)
+
+====================================================================================
+PART D: SUITE 3 — 2200 MPa Martensitic UHSS (Metals 2021, 11(6), 984)
+  Unified rising-load CERT + Theorem 2 CLT thresholds + HELP creep + CLT t_f.
+====================================================================================
+  CERT calibration (2 params: N_deep=0.505 wppm, E_B_gb=36.74 kJ/mol): RMSE=37.7 MPa
+    [CAL] CERT C_H=0.50 wppm: pred=2195.7 vs exp=2200.0 MPa (err= -4.3, th=0.0052)
+    [CAL] CERT C_H=0.65 wppm: pred=2116.4 vs exp=2100.0 MPa (err=+16.4, th=0.0994)
+    [CAL] CERT C_H=1.10 wppm: pred=1618.8 vs exp=1630.0 MPa (err=-11.2, th=0.6114)
+    [CAL] CERT C_H=3.75 wppm: pred=1172.6 vs exp=1100.0 MPa (err=+72.6, th=0.9546)
+  Theorem 2 ZERO-FIT CLT Thresholds (M_h=3.0):
+    Air (0.50 wppm):   pred=1697.8 MPa (exp safe threshold = 1600 MPa, 72% UTS)
+    -0.8V (0.67 wppm): pred=1187.2 MPa (< 1400 MPa -> fractures)
+    -1.0V (1.04 wppm): pred=1130.0 MPa (exp safe threshold = 1100 MPa, 50% UTS)
+    High-H (3.75 wppm):pred=1104.9 MPa (-> exact CERT lower plateau 1100.0 MPa!)
+  HELP creep barrier lowering (1 param): Delta_Q_HELP = 26.13 kJ/mol (0.271 eV)
+    C_H=0.50 wppm: pred edot=2.51e-07 vs exp=2.51e-07 /min (ratio=1.00x)
+    C_H=0.67 wppm: pred edot=8.02e-07 vs exp=7.03e-07 /min (ratio=1.14x)
+    C_H=1.04 wppm: pred edot=7.64e-05 vs exp=7.85e-05 /min (ratio=0.97x)
+  Theorem 3 CLT activation volume: V* = 45.46 cm^3/mol = 4.95 b^3 (bcc-Fe kink-pair range 3-10 b^3)
+    [CAL] 1600 MPa, 1.04 wppm (-1.0V): sigma_th=1130.0 MPa | pred t_f=    0.03 h | exp=0.033 h (2 min)
+    [CAL] 1400 MPa, 1.04 wppm (-1.0V): sigma_th=1130.0 MPa | pred t_f=    0.52 h | exp=0.52 h
+    [OOS] 1400 MPa, 0.67 wppm (-0.8V): sigma_th=1187.2 MPa | pred t_f=   12.48 h | exp=11.0 h
+    [OOS] 1400 MPa, 0.50 wppm (Air)  : sigma_th=1697.8 MPa | pred t_f=     inf h | exp=>85 h (No fracture)
+    [OOS] 1600 MPa, 0.50 wppm (Air)  : sigma_th=1697.8 MPa | pred t_f=     inf h | exp=>85 h (Air safe zone)
+    [OOS] 1100 MPa, 1.04 wppm (-1.0V): sigma_th=1130.0 MPa | pred t_f=     inf h | exp=>85 h (Charged safe zone)
+  Regime check (Theorem 3): tau_diff(r_p=80um) = 128.0 s (0.0356 h) << t_f(1400 MPa, 1.04wppm)=0.52 h -> HELP-creep controlled (Pi = 14.6)
+
+====================================================================================
+PART E: SUITE 4 — TRIP Duplex Steels A, B, C (Materials 2017, 10(6), 613)
+  Two-phase TRIP supersaturation release (K_gamma=350) + unified CLT t_f.
+====================================================================================
+  Calibrated ONLY on Steel B (3 fracture pts): V* = 753.2 cm^3/mol = 82.0 b^3 (forest-cutting regime)
+  Steel A (stable)   : C_alpha0=0.0304 -> C_bcc_post=0.176 wppm ( 5.8x) | pred r_th=0.9968
+    sig/NTS=0.970: pred t_f=     inf h | exp=>600 h
+    sig/NTS=0.960: pred t_f=     inf h | exp=>700 h
+  Steel B (unstable) : C_alpha0=0.0266 -> C_bcc_post=2.492 wppm (93.8x) | pred r_th=0.9350
+    sig/NTS=0.970: pred t_f=    0.12 h | exp=0.1 h
+    sig/NTS=0.960: pred t_f=    1.58 h | exp=2.1 h
+    sig/NTS=0.945: pred t_f=  115.46 h | exp=103 h
+    sig/NTS=0.930: pred t_f=     inf h | exp=>600 h
+  Steel C (intermed) : C_alpha0=0.0169 -> C_bcc_post=1.354 wppm (80.3x) | pred r_th=0.9682
+    sig/NTS=0.960: pred t_f=     inf h | exp=>600 h*
+    sig/NTS=0.945: pred t_f=     inf h | exp=>700 h*
+    sig/NTS=0.930: pred t_f=     inf h | exp=241 h (single inclusion)
+    sig/NTS=0.920: pred t_f=     inf h | exp=>750 h
+  TRIP H-pulse contrast: C_bcc(Steel B) / C_bcc(Steel A) = 14.18x
+
+====================================================================================
+PART F: SUITE 5 — Medium-Mn RA Stability Flip (Metals 2021, 11(2), 358)
+                  & Q&P 1180 Potential Sweep (Materials 2022, 15(9), 3406)
+====================================================================================
+  [5A] Medium-Mn Fe-0.22C-6.1Mn-3.1Al (1 param c_scale=2.1765e-02, D_L/D_eff~46):
+    [CAL] 740C/3min  (24.8% RA, stable  psi=0.10): pred=[16.2 23.1 40.3]% vs exp=[13.5 25.8 39.8]% (RMSE=2.2%)
+    [OOS] 740C/30min (37.4% RA, unstable psi=0.65): pred=[77.9 82.9 89. ]% vs exp=[79.2 82.1 88.2]% (OOS RMSE=1.0%)
+      sensitivity psi_unstable=0.50: pred=[72.1 79.2 87.6]% (RMSE=4.4%)
+      sensitivity psi_unstable=0.65: pred=[77.9 82.9 89. ]% (RMSE=1.0%)
+      sensitivity psi_unstable=0.80: pred=[81.1 84.9 89.8]% (RMSE=2.2%)
+  [5B] Q&P 1180 Potential Sweep (1 param c_scale=4.8847e-02 on Steel A -> ZERO-SHIFT OOS Steel B):
+    [CAL] Steel A (9.5% RA):  pred=[ 0.   9.9 27.8 74.4]% vs exp=[ 0.  11.9 30.1 71. ]% (RMSE=2.3%)
+    [OOS] Steel B (10.9% RA): pred=[ 0.  30.8 49.3 74.2]% vs exp=[ 0.  24.  38.3 82.9]% (OOS RMSE=7.8%)
+
+====================================================================================
+ALL THEOREMS, PDE/ODE CROSS-CHECKS, ABLATIONS, AND 5-SUITE VALIDATIONS PASSED (0.19 s)!
+====================================================================================

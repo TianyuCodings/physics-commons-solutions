@@ -1,0 +1,53 @@
+==============================================================================
+PC-006487 VERIFICATION: Unrestricted vs Single-Scale tanh Wall Velocity (xSM)
+==============================================================================
+
+[CHECK 1] Benchmark BM1 Thermodynamics, Direct J_B/J_F & WallGo tanh Reproduction
+  BM1 (ms=120, lHS=0.9, lSS=1.0, Tn=100 GeV): Tc=108.215544 GeV, vJ=0.644231, vw_LTE=0.620322
+  Direct quadrature vs WallGo v1.1.2 table: max|dJ_B|=2.29e-06, max|dJ_F(x>=0)|=3.42e-06
+  tanh (M=40, N=11, C11): vw=0.459858 (WallGo data_N_M40=0.460271), Lh=0.045634, Ls=0.031638, ds=0.543507
+    EOM RMS: R_h=0.50792 (R_h^2=0.25799), R_s=0.17966 (R_s^2=0.03228)
+
+[CHECK 2] Exact LTE Entropy-Conservation Validation (Tn = 106 GeV, Subsonic)
+  vw_LTE(exact s*gamma*v=const) = 0.55004572
+  Method B (solve_bvp) at vw_LTE: lam = -9.556e-07 (nodes=569, rms=2.00e-05)
+  tanh LTE velocity:              vw  = 0.54977290 (err=-2.73e-04, R_h=0.2547, R_s=0.2867)
+
+[CHECK 3] BM1 Spatial & Method Convergence at N = 11 (C11)
+  Method / Grid              |    vw_tanh |    vw_free |  shift(%) |  R_h(free)
+  Method A (M=40, N=11)      |  0.4598584 |  0.4724921 |   +2.6738 |   8.02e-13
+  Method A (M=60, N=11)      |  0.4590528 |  0.4731739 |   +2.9843 |   7.46e-13
+  Method A (M=80, N=11)      |  0.4585883 |  0.4730206 |   +3.0511 |   6.53e-07
+  Method B / exact-z (M=60)  |  0.4590310 |  0.4728859 |   +2.9299 | rms=2.0e-05
+
+[CHECK 4] Momentum-Basis Convergence with CollisionOutput_N21 (Dense-z tanh vs Method B)
+  Grid (C21)         | vw_tanh_ex |  vw_free_B |  shift(%) | R_h(tanh)
+  M=40, N=11         |  0.4591034 |  0.4729707 |   +2.9320 |   0.50730
+  M=40, N=15         |  0.4555182 |  0.4694341 |   +2.9644 |   0.50786
+  M=40, N=19         |  0.4544414 |  0.4686753 |   +3.0371 |   0.51068
+  M=40, N=21         |  0.4540042 |  0.4682144 |   +3.0350 |   0.51129
+  M=60, N=21         |  0.4540016 |  0.4682158 |   +3.0358 |   0.51131
+  WallGo-grid tanh (M=40, N=21): vw=0.454834 (WallGo data_N_M40=0.454917)
+
+[CHECK 5] Physical Decomposition & Adiabatic Tail-Cancellation Theorem (BM1, M=80, N=11)
+  At vw=vw_tanh (0.458588): P_direct=-2.6515e+05 (90.02%), P_feedback=-2.9398e+04 (9.98%), P_tot=-2.9455e+05
+  Tail z < -2 L_h (-9.2/Tn): tanh R_h^2 share=83.73% | free P_eq=-2.045e+05, P_out=+2.023e+05, NET=-2.20e+03 (cancel=98.91%, F^2/2m^2=1.723e+05)
+  Tail z < -3 L_h (-13.7/Tn): tanh R_h^2 share=60.17% | free P_eq=-1.146e+05, P_out=+1.142e+05, NET=-3.30e+02 (cancel=99.71%, F^2/2m^2=1.131e+05)
+  Tail z < -4 L_h (-18.3/Tn): tanh R_h^2 share=47.40% | free P_eq=-8.492e+04, P_out=+8.473e+04, NET=-1.85e+02 (cancel=99.78%, F^2/2m^2=8.145e+04)
+  Adiabatic tail at z*Tn=-60: h_free-h_-=-1.8299 GeV vs -F_out/m_h^2=-1.8014 GeV (ratio=1.0158, m_h,-=84.97 GeV)
+
+[CHECK 6] Robustness Across Collision Rate, Supercooling & xSM Couplings (M=60, N=11)
+  Scenario                   |   vw_tanh |   vw_free |  shift(%) | R_h(tanh) | R_s(tanh)
+  BM1 mult=0.25              |  0.359130 |  0.382046 |   +5.9983 |   0.65944 |   0.22171
+  BM1 mult=3.00              |  0.551562 |  0.554156 |   +0.4681 |   0.46960 |   0.14160
+  BM1 Tn=96 GeV              |  0.553707 |  0.562515 |   +1.5658 |   0.73566 |   0.17582
+  BM1 Tn=106 GeV             |  0.148234 |  0.149466 |   +0.8246 |   0.26807 |   0.28790
+  ms=100, lHS=0.72           |  0.472378 |  0.470317 |   -0.4384 |   0.45623 |   0.41656
+  ms=140, lHS=1.08           |  0.445070 |  0.463564 |   +3.9894 |   0.48988 |   0.14381
+
+==============================================================================
+HEADLINE RESULT (BM1 Fig. 9, continuum M=60, N=21):
+  v_w,tanh = 0.454002,  v_w,free = 0.468216
+  (v_w,free - v_w,tanh) / v_w,free = +3.0358%  (vs Higgs EOM R_RMS = 51.13%)
+ALL VERIFICATION CHECKS PASSED in 15.9s (parallel workers=12).
+==============================================================================

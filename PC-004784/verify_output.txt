@@ -1,0 +1,210 @@
+==================================================================================
+PC-004784 VERIFICATION: Giant-Phase Wind Mass Loss in CO+CO WD Merger Remnants
+==================================================================================
+
+[1] NIST-JANAF H-Free CO Chemical Equilibrium, Mean Molecular Weight, & Condensation
+  C/O=0.67 | mu(4400K)=23.97 mu(2000K)=24.19 | P_C/P=1.43e-13 P_C3/P=4.27e-34 P_CO/P=0.67
+  C/O=0.89 | mu(4400K)=26.34 mu(2000K)=26.75 | P_C/P=5.68e-13 P_C3/P=2.70e-32 P_CO/P=0.89
+  C/O=1.05 | mu(4400K)=26.59 mu(2000K)=28.06 | P_C/P=4.62e-03 P_C3/P=1.45e-02 P_CO/P=0.98
+  C/O=1.20 | mu(4400K)=25.13 mu(2000K)=28.37 | P_C/P=7.37e-03 P_C3/P=5.89e-02 P_CO/P=0.93
+  C/O=1.50 | mu(4400K)=22.62 mu(2000K)=28.95 | P_C/P=9.76e-03 P_C3/P=1.37e-01 P_CO/P=0.85
+  He dilution (C/O=0.89, 4200K, 1e3 dyn/cm^2): mu(XHe=0)=26.56 -> mu(XHe=0.10)=16.95
+  P=1.0e-05 dyn/cm^2 | C/O=1.20: C_gr=1825.2 C_am=1789.7 (1.05:1744.9) | C/O=0.89: Al2O3=1511.5 Mg2SiO4=1168.8 MgSiO3=1162.5 Fe= 984.9 K
+  P=1.0e-03 dyn/cm^2 | C/O=1.20: C_gr=2006.3 C_am=1965.4 (1.05:1911.4) | C/O=0.89: Al2O3=1664.1 Mg2SiO4=1284.4 MgSiO3=1274.9 Fe=1086.7 K
+  P=1.0e-01 dyn/cm^2 | C/O=1.20: C_gr=2226.8 C_am=2179.6 (1.05:2113.1) | C/O=0.89: Al2O3=1847.4 Mg2SiO4=1425.7 MgSiO3=1411.6 Fe=1212.0 K
+  P=1.0e+01 dyn/cm^2 | C/O=1.20: C_gr=2502.1 C_am=2447.7 (1.05:2363.5) | C/O=0.89: Al2O3=2070.1 Mg2SiO4=1602.8 MgSiO3=1582.0 Fe=1369.9 K
+  Stoichiometric f_dg,max: C/O=0.89 (Fe-free Mg-sil+Al2O3, Z=1) = 0.00270 | C/O=1.05: 0.0209 | C/O=1.20: 0.0787 | C/O=1.50: 0.1759
+
+[2] Exact Bohren-Huffman Mie Scattering Identities & Opacity Tables
+  Mie checks passed: Rayleigh err=1.01e-08, Optical theorem err=0.0e+00
+  amC Zubko (1996)         (a=0.10um) | kap_pr(4400K)= 59504.5 | kap_R(1000K)= 5090.3 cm^2/g | R_c/R_*(2100K)= 3.68
+  amC Preibisch (1993)     (a=0.10um) | kap_pr(4400K)= 49936.2 | kap_R(1000K)= 4562.0 cm^2/g | R_c/R_*(2100K)= 3.77
+  Graphite Draine (2003)   (a=0.10um) | kap_pr(4400K)= 52507.0 | kap_R(1000K)= 4259.6 cm^2/g | R_c/R_*(2100K)= 3.63
+  MgSiO3 Dorsch (1995)     (a=0.20um) | kap_pr(4400K)=  6740.7 | kap_R(1000K)=   86.0 cm^2/g | R_c/R_*(1400K)= 1.44
+  MgFeSiO4 Dorsch (1995)   (a=0.20um) | kap_pr(4400K)=  9794.8 | kap_R(1000K)=  201.1 cm^2/g | R_c/R_*(1400K)=15.78
+  Al2O3 Koike (1995)       (a=0.05um) | kap_pr(4400K)=   516.0 | kap_R(1000K)=   58.0 cm^2/g | R_c/R_*(1800K)= 4.56
+
+[3] Photosphere (Kasen CO + NIST-JANAF) & Shock-Independent Physical Bounds
+  Profile4 epoch (27195 Lsun, 4429.5 K, C/O=0.89): P_phot=631.2 dyn/cm^2, rho_phot=4.38e-08 g/cm^3, mu=25.57, Hp/R*=1.409e-03 (R*/Hp=709)
+  Static hydrostatic limit (alpha_lev=0, eps_mech=0): rho(1.10 R_*) = 1.80e-35 g/cm^3 -> Mdot_static < 1e-30 Msun/yr
+  O-rich EI bounds (Rc=1.5R_*): Z_crit = 0.082 Zsun | at Z=1: Mdot_min(drift)=7.62e-07, Mdot_max(red)=3.82e-04 Msun/yr
+  O-rich EI bounds (Rc=2.5R_*): Z_crit = 0.076 Zsun | at Z=1: Mdot_min(drift)=7.62e-07, Mdot_max(red)=5.10e-04 Msun/yr
+  O-rich EI bounds (Rc=5.0R_*): Z_crit = 0.069 Zsun | at Z=1: Mdot_min(drift)=7.62e-07, Mdot_max(red)=7.57e-04 Msun/yr
+
+  Envelope-exhaustion saturation law dM = dM0/(1 + dM0/M_env) vs Schwab (2021) MESA:
+    f=1e-5 | dM0=0.0127 | dM_pred=0.0123 vs dM_MESA=0.0124 Msun (err=0.0001)
+    f=3e-5 | dM0=0.0380 | dM_pred=0.0348 vs dM_MESA=0.0350 Msun (err=0.0002)
+    f=1e-4 | dM0=0.1268 | dM_pred=0.0970 vs dM_MESA=0.0976 Msun (err=0.0006)
+    f=3e-4 | dM0=0.3804 | dM_pred=0.1981 vs dM_MESA=0.1988 Msun (err=0.0007)
+    f=1e-3 | dM0=1.2679 | dM_pred=0.3117 vs dM_MESA=0.3116 Msun (err=0.0001)
+    He-bearing (q=0.90, M=1.10, XHe=0.1, f=1e-4): dM_pred=0.1987 vs dM_MESA=0.1903 Msun
+  Absolute ceiling q=0.67 (M_env/M_tot=0.2756): Si WD (<1.41)<=1.95, ONe WD (<1.35)<=1.86, CO WD (<1.05)<=1.45 Msun
+  Absolute ceiling q=0.90 (M_env/M_tot=0.2413): Si WD (<1.41)<=1.86, ONe WD (<1.35)<=1.78, CO WD (<1.05)<=1.38 Msun
+  Absolute ceiling q=1.00 (M_env/M_tot=0.2028): Si WD (<1.41)<=1.77, ONe WD (<1.35)<=1.69, CO WD (<1.05)<=1.32 Msun
+
+[4] Coupled Two-Fluid RHD Audits (t=2.1 s)
+  amC Zubko96 (s=1100)         | Mdot=2.61e-05 | vinf=378.8 km/s | xs=6.89 | a=0.028um | tB=6.07 | work_err=0.0e+00
+  amC Preibisch93 (s=1100)     | Mdot=2.86e-05 | vinf=443.4 km/s | xs=6.76 | a=0.003um | tB=6.83 | work_err=3.8e-16
+  Graphite Draine03 (s=1100)   | Mdot=2.76e-05 | vinf=344.5 km/s | xs=6.86 | a=0.061um | tB=7.46 | work_err=8.4e-16
+  amC Zubko96 (s=1400)         | Mdot=2.75e-05 | vinf=372.8 km/s | xs=6.76 | a=0.070um | tB=5.74 | work_err=7.2e-16
+
+  Chemical cliff across C/O, Z, X_He at fiducial (eps_mech=0.05, alpha_lev=0.28):
+    O-rich C/O=0.89 (homog)        | NO WIND (no_sonic_point)
+    O-rich C/O=0.89 (Fe-silicate)  | NO WIND (no_sonic_point)
+    O-rich C/O=0.89 Z=0.1          | NO WIND (no_sonic_point)
+    O-rich C/O=0.89 Z=0.3          | Mdot=4.58e-05 | vinf= 22.0 km/s | xs=5.40 | fc=0.92 | a=0.303um | tB=1.50 | z=0.74
+    O-rich C/O=0.89 Z=1.0 Koike    | Mdot=4.81e-05 | vinf= 39.8 km/s | xs=5.42 | fc=0.89 | a=0.316um | tB=2.24 | z=0.87
+    O-rich C/O=0.89 Z=1.0 H16al    | Mdot=1.10e-04 | vinf= 30.4 km/s | xs=4.45 | fc=0.96 | a=0.331um | tB=5.03 | z=0.94
+    O-rich C/O=0.89 Z=3.0 Koike    | Mdot=4.42e-05 | vinf= 56.2 km/s | xs=5.63 | fc=0.91 | a=0.323um | tB=3.00 | z=0.93
+    O-rich C/O=0.89 XHe=0.1        | Mdot=6.34e-05 | vinf= 33.4 km/s | xs=5.62 | fc=0.93 | a=0.257um | tB=2.72 | z=0.93
+    C-rich C/O=1.02                | Mdot=2.86e-05 | vinf=124.8 km/s | xs=6.34 | fc=1.00 | a=0.015um | tB=1.88 | z=0.97
+    C-rich C/O=1.05                | Mdot=3.17e-05 | vinf=202.2 km/s | xs=6.35 | fc=1.00 | a=0.016um | tB=3.68 | z=0.97
+    C-rich C/O=1.10                | Mdot=2.87e-05 | vinf=284.7 km/s | xs=6.64 | fc=1.00 | a=0.011um | tB=4.94 | z=0.98
+    C-rich C/O=1.20                | Mdot=2.61e-05 | vinf=378.8 km/s | xs=6.89 | fc=1.00 | a=0.028um | tB=6.07 | z=0.97
+    C-rich C/O=1.50                | Mdot=2.06e-05 | vinf=631.8 km/s | xs=7.45 | fc=1.00 | a=0.003um | tB=8.09 | z=0.99
+    C-rich C/O=1.20 XHe=0.1        | Mdot=3.25e-05 | vinf=353.0 km/s | xs=7.39 | fc=1.00 | a=0.024um | tB=7.37 | z=0.98
+
+  Shock-levitation sweep (C/O=1.20 amC vs C/O=0.89 Koike Al2O3 vs H16 pure Al2O3):
+    eps=0.00 al=0.00 | C1.2: NO WIND                      | O_K: NO WIND                    | O_H16: NO WIND
+    eps=0.01 al=0.22 | C1.2: NO WIND                      | O_K: NO WIND                    | O_H16: 7.80e-06 (v= 76.5, tB= 0.5)
+    eps=0.03 al=0.25 | C1.2: 5.53e-07 (v=320.1, tB= 0.0)  | O_K: NO WIND                    | O_H16: 3.52e-05 (v= 61.9, tB= 2.3)
+    eps=0.05 al=0.25 | C1.2: 1.20e-06 (v=372.3, tB= 0.1)  | O_K: NO WIND                    | O_H16: 4.32e-05 (v= 55.9, tB= 2.7)
+    eps=0.10 al=0.25 | C1.2: 6.19e-06 (v=388.0, tB= 0.9)  | O_K: 6.56e-06 (v= 45.1, tB= 0.3) | O_H16: 5.91e-05 (v= 46.6, tB= 3.4)
+    eps=0.05 al=0.28 | C1.2: 2.61e-05 (v=378.8, tB= 6.1)  | O_K: 4.81e-05 (v= 39.8, tB= 2.2) | O_H16: 1.10e-04 (v= 30.4, tB= 5.0)
+    eps=0.05 al=0.30 | C1.2: 5.58e-05 (v=353.2, tB=13.3)  | O_K: 1.30e-04 (v= 17.2, tB= 4.1) | O_H16: 2.14e-04 (v= 17.5, tB= 7.1)
+    eps=0.10 al=0.30 | C1.2: 7.22e-05 (v=309.5, tB=19.9)  | O_K: 2.25e-04 (v=  8.2, tB= 5.3) | O_H16: 3.39e-04 (v= 10.7, tB= 8.9)
+    eps=0.20 al=0.30 | C1.2: 1.17e-04 (v=294.7, tB=25.9)  | O_K: NO WIND                    | O_H16: 5.14e-04 (v=  5.7, tB=11.2)
+
+[5] Parametric Scaling Laws Mdot(L, Teff, M) & v_inf(L, Teff, M) (t=9.8 s)
+  C-rich C/O=1.20 (amC Zubko96) (n=13):
+    Mdot  = 2.21e-05 * (L/3e4)^+1.17 * (T/4400)^-5.44 * (M/1.5)^-1.02 Msun/yr [RMS=0.091 dex]
+    v_inf = 383.0 * (L/3e4)^+0.03 * (T/4400)^+0.70 * (M/1.5)^+0.20 km/s    [RMS=0.038 dex]
+  O-rich C/O=0.89 (Koike Al2O3) (n=13):
+    Mdot  = 4.19e-05 * (L/3e4)^+1.60 * (T/4400)^-8.28 * (M/1.5)^-1.54 Msun/yr [RMS=0.070 dex]
+    v_inf =  37.1 * (L/3e4)^-0.23 * (T/4400)^+4.66 * (M/1.5)^+0.80 km/s    [RMS=0.044 dex]
+  O-rich C/O=0.89 (H16 pure Al2O3) (n=13):
+    Mdot  = 1.05e-04 * (L/3e4)^+1.38 * (T/4400)^-4.07 * (M/1.5)^-1.02 Msun/yr [RMS=0.004 dex]
+    v_inf =  30.1 * (L/3e4)^+0.04 * (T/4400)^+3.40 * (M/1.5)^+0.48 km/s    [RMS=0.004 dex]
+
+[6] Exact 2D Roche Equipotential + Lucy (beta=0.08) & von Zeipel (beta=0.25) Rotation (t=14.8 s)
+  Roche critical-equator check: r_eq/R_pol = 1.49961 (exact 1.5), g_eff/g_pol = 3.44e-04 (exact 0)
+  Convective Lucy (beta=0.08) (C/O=1.20, eps=0.05, alev=0.28):
+    omega=0.00 | Mdot=2.61e-05 | enhance=1.00x | T_pol=4400 T_eq=4400 K | eq(|lat|<30)=50.0%
+    omega=0.05 | Mdot=2.61e-05 | enhance=1.00x | T_pol=4400 T_eq=4399 K | eq(|lat|<30)=49.9%
+    omega=0.40 | Mdot=2.79e-05 | enhance=1.07x | T_pol=4387 T_eq=4351 K | eq(|lat|<30)=51.4%
+    omega=0.60 | Mdot=3.10e-05 | enhance=1.19x | T_pol=4369 T_eq=4278 K | eq(|lat|<30)=53.8%
+    omega=0.75 | Mdot=3.54e-05 | enhance=1.36x | T_pol=4348 T_eq=4184 K | eq(|lat|<30)=56.7%
+    omega=0.85 | Mdot=4.13e-05 | enhance=1.58x | T_pol=4329 T_eq=4080 K | eq(|lat|<30)=60.6%
+    omega=0.96 | Mdot=5.47e-05 | enhance=2.10x | T_pol=4302 T_eq=3833 K | eq(|lat|<30)=67.5%
+  Radiative von Zeipel (beta=0.25) (C/O=1.20, eps=0.05, alev=0.28):
+    omega=0.00 | Mdot=2.61e-05 | enhance=1.00x | T_pol=4400 T_eq=4400 K | eq(|lat|<30)=50.0%
+    omega=0.05 | Mdot=2.61e-05 | enhance=1.00x | T_pol=4401 T_eq=4399 K | eq(|lat|<30)=50.1%
+    omega=0.40 | Mdot=2.79e-05 | enhance=1.07x | T_pol=4437 T_eq=4325 K | eq(|lat|<30)=51.0%
+    omega=0.60 | Mdot=3.07e-05 | enhance=1.18x | T_pol=4493 T_eq=4208 K | eq(|lat|<30)=53.2%
+    omega=0.75 | Mdot=3.49e-05 | enhance=1.34x | T_pol=4565 T_eq=4047 K | eq(|lat|<30)=55.6%
+    omega=0.85 | Mdot=4.00e-05 | enhance=1.53x | T_pol=4642 T_eq=3856 K | eq(|lat|<30)=58.0%
+    omega=0.96 | Mdot=5.13e-05 | enhance=1.97x | T_pol=4793 T_eq=3344 K | eq(|lat|<30)=63.8%
+
+[7] Self-Consistent Integrated Mass Loss Delta M & Final Fates Across Schwab (2021) Tracks (t=25.6 s)
+  Track quadrature convergence check (merger_q_0.67_Mtot_1.50, C/O=1.20 Fid): dM(full 20-pt)=0.0790 vs dM(11-pt)=0.0793 Msun (rel err=0.35%)
+
+  --- C/O=1.20 Mod (eps=0.05,al=0.25) ---
+    merger_q_0.67_Mtot_1.50    | Mi=1.50 | dM0=0.0015 | dM=0.0015 -> Mf=1.498 [NS (MIC)] | pk=7.56e-07 <v>=306.5
+    merger_q_0.90_Mtot_1.10    | Mi=1.10 | dM0=0.0000 | dM=0.0000 -> Mf=1.100 [ONe WD  ] | pk=0.00e+00 <v>=  0.0
+    merger_q_0.90_Mtot_1.30    | Mi=1.30 | dM0=0.0007 | dM=0.0007 -> Mf=1.299 [ONe WD  ] | pk=2.11e-07 <v>=232.1
+    merger_q_0.90_Mtot_1.40    | Mi=1.40 | dM0=0.0019 | dM=0.0019 -> Mf=1.398 [Si WD   ] | pk=5.51e-07 <v>=309.4
+    merger_q_0.90_Mtot_1.50    | Mi=1.50 | dM0=0.0009 | dM=0.0009 -> Mf=1.499 [NS (MIC)] | pk=4.26e-07 <v>=293.6
+    merger_q_0.90_Mtot_1.60    | Mi=1.60 | dM0=0.0004 | dM=0.0004 -> Mf=1.600 [NS (MIC)] | pk=3.19e-07 <v>=260.9
+    merger_q_0.90_Mtot_1.70    | Mi=1.70 | dM0=0.0003 | dM=0.0003 -> Mf=1.700 [NS (MIC)] | pk=2.53e-07 <v>=247.3
+    merger_q_0.90_Mtot_1.80    | Mi=1.80 | dM0=0.0002 | dM=0.0002 -> Mf=1.800 [NS (MIC)] | pk=2.13e-07 <v>=252.3
+    merger_q_0.90_Mtot_1.90    | Mi=1.90 | dM0=0.0001 | dM=0.0001 -> Mf=1.900 [NS (MIC)] | pk=1.83e-07 <v>=234.1
+    merger_q_1.00_Mtot_1.50    | Mi=1.50 | dM0=0.0001 | dM=0.0001 -> Mf=1.500 [NS (MIC)] | pk=2.13e-07 <v>=237.2
+    merger_q_1.00_Mtot_1.70    | Mi=1.70 | dM0=0.0000 | dM=0.0000 -> Mf=1.700 [NS (MIC)] | pk=3.58e-08 <v>=117.2
+    merger_q_1.00_Mtot_2.00    | Mi=2.00 | dM0=0.0000 | dM=0.0000 -> Mf=2.000 [NS (MIC)] | pk=3.16e-09 <v>= 36.9
+    S16_M15                    | Mi=1.49 | dM0=0.0000 | dM=0.0000 -> Mf=1.486 [NS (MIC)] | pk=0.00e+00 <v>=  0.0
+    S16_M15_noMLTpp            | Mi=1.49 | dM0=0.0274 | dM=0.0256 -> Mf=1.460 [NS (MIC)] | pk=8.12e-06 <v>=364.9
+    S16_M15_HELM_blend         | Mi=1.49 | dM0=0.0000 | dM=0.0000 -> Mf=1.486 [NS (MIC)] | pk=0.00e+00 <v>=  0.0
+
+  --- C/O=1.20 Fid (eps=0.05,al=0.28) ---
+    merger_q_0.67_Mtot_1.50    | Mi=1.50 | dM0=0.0982 | dM=0.0793 -> Mf=1.421 [NS (MIC)] | pk=2.35e-05 <v>=387.4
+    merger_q_0.90_Mtot_1.10    | Mi=1.10 | dM0=0.0158 | dM=0.0149 -> Mf=1.085 [ONe WD  ] | pk=5.94e-06 <v>=315.5
+    merger_q_0.90_Mtot_1.30    | Mi=1.30 | dM0=0.1313 | dM=0.0926 -> Mf=1.207 [ONe WD  ] | pk=1.87e-05 <v>=381.1
+    merger_q_0.90_Mtot_1.40    | Mi=1.40 | dM0=0.1213 | dM=0.0893 -> Mf=1.311 [ONe WD  ] | pk=2.20e-05 <v>=384.2
+    merger_q_0.90_Mtot_1.50    | Mi=1.50 | dM0=0.0852 | dM=0.0690 -> Mf=1.431 [NS (MIC)] | pk=2.15e-05 <v>=389.0
+    merger_q_0.90_Mtot_1.60    | Mi=1.60 | dM0=0.0675 | dM=0.0575 -> Mf=1.543 [NS (MIC)] | pk=1.97e-05 <v>=388.2
+    merger_q_0.90_Mtot_1.70    | Mi=1.70 | dM0=0.0671 | dM=0.0576 -> Mf=1.642 [NS (MIC)] | pk=2.01e-05 <v>=418.5
+    merger_q_0.90_Mtot_1.80    | Mi=1.80 | dM0=0.0701 | dM=0.0604 -> Mf=1.740 [NS (MIC)] | pk=2.03e-05 <v>=416.4
+    merger_q_0.90_Mtot_1.90    | Mi=1.90 | dM0=0.0753 | dM=0.0647 -> Mf=1.835 [NS (MIC)] | pk=1.98e-05 <v>=393.8
+    merger_q_1.00_Mtot_1.50    | Mi=1.50 | dM0=0.0511 | dM=0.0438 -> Mf=1.456 [NS (MIC)] | pk=1.73e-05 <v>=383.9
+    merger_q_1.00_Mtot_1.70    | Mi=1.70 | dM0=0.0442 | dM=0.0392 -> Mf=1.661 [NS (MIC)] | pk=1.85e-05 <v>=420.8
+    merger_q_1.00_Mtot_2.00    | Mi=2.00 | dM0=0.0425 | dM=0.0385 -> Mf=1.962 [NS (MIC)] | pk=1.77e-05 <v>=389.1
+    S16_M15                    | Mi=1.49 | dM0=0.0097 | dM=0.0095 -> Mf=1.477 [NS (MIC)] | pk=6.82e-06 <v>=346.1
+    S16_M15_noMLTpp            | Mi=1.49 | dM0=0.1479 | dM=0.1086 -> Mf=1.377 [Si WD   ] | pk=2.82e-05 <v>=370.9
+    S16_M15_HELM_blend         | Mi=1.49 | dM0=0.0000 | dM=0.0000 -> Mf=1.486 [NS (MIC)] | pk=0.00e+00 <v>=  0.0
+
+  --- C/O=1.20 Str (eps=0.10,al=0.30) ---
+    merger_q_0.67_Mtot_1.50    | Mi=1.50 | dM0=0.3690 | dM=0.1949 -> Mf=1.305 [ONe WD  ] | pk=7.08e-05 <v>=359.2
+    merger_q_0.90_Mtot_1.10    | Mi=1.10 | dM0=0.1302 | dM=0.0873 -> Mf=1.013 [CO WD   ] | pk=3.49e-05 <v>=321.5
+    merger_q_0.90_Mtot_1.30    | Mi=1.30 | dM0=0.4768 | dM=0.1892 -> Mf=1.111 [ONe WD  ] | pk=6.45e-05 <v>=357.7
+    merger_q_0.90_Mtot_1.40    | Mi=1.40 | dM0=0.4307 | dM=0.1893 -> Mf=1.211 [ONe WD  ] | pk=6.93e-05 <v>=348.6
+    merger_q_0.90_Mtot_1.50    | Mi=1.50 | dM0=0.3245 | dM=0.1711 -> Mf=1.329 [ONe WD  ] | pk=6.38e-05 <v>=352.4
+    merger_q_0.90_Mtot_1.60    | Mi=1.60 | dM0=0.2798 | dM=0.1622 -> Mf=1.438 [NS (MIC)] | pk=6.02e-05 <v>=359.9
+    merger_q_0.90_Mtot_1.70    | Mi=1.70 | dM0=0.2881 | dM=0.1692 -> Mf=1.531 [NS (MIC)] | pk=6.08e-05 <v>=395.5
+    merger_q_0.90_Mtot_1.80    | Mi=1.80 | dM0=0.3166 | dM=0.1831 -> Mf=1.617 [NS (MIC)] | pk=6.11e-05 <v>=383.7
+    merger_q_0.90_Mtot_1.90    | Mi=1.90 | dM0=0.3534 | dM=0.1996 -> Mf=1.700 [NS (MIC)] | pk=5.89e-05 <v>=409.6
+    merger_q_1.00_Mtot_1.50    | Mi=1.50 | dM0=0.2156 | dM=0.1262 -> Mf=1.374 [Si WD   ] | pk=5.76e-05 <v>=375.0
+    merger_q_1.00_Mtot_1.70    | Mi=1.70 | dM0=0.2071 | dM=0.1294 -> Mf=1.571 [NS (MIC)] | pk=5.84e-05 <v>=392.6
+    merger_q_1.00_Mtot_2.00    | Mi=2.00 | dM0=0.2616 | dM=0.1590 -> Mf=1.841 [NS (MIC)] | pk=5.86e-05 <v>=380.6
+    S16_M15                    | Mi=1.49 | dM0=0.0855 | dM=0.0708 -> Mf=1.415 [NS (MIC)] | pk=4.38e-05 <v>=353.8
+    S16_M15_noMLTpp            | Mi=1.49 | dM0=0.4260 | dM=0.2088 -> Mf=1.277 [ONe WD  ] | pk=7.88e-05 <v>=329.1
+    S16_M15_HELM_blend         | Mi=1.49 | dM0=0.0000 | dM=0.0000 -> Mf=1.486 [NS (MIC)] | pk=0.00e+00 <v>=  0.0
+
+  --- C/O=0.89 Z=1 Koike (0.05,0.28) ---
+    merger_q_0.67_Mtot_1.50    | Mi=1.50 | dM0=0.1521 | dM=0.1112 -> Mf=1.389 [Si WD   ] | pk=4.20e-05 <v>= 48.3
+    merger_q_0.90_Mtot_1.10    | Mi=1.10 | dM0=0.0204 | dM=0.0190 -> Mf=1.081 [ONe WD  ] | pk=7.99e-06 <v>= 43.1
+    merger_q_0.90_Mtot_1.30    | Mi=1.30 | dM0=0.1966 | dM=0.1209 -> Mf=1.179 [ONe WD  ] | pk=2.89e-05 <v>= 48.8
+    merger_q_0.90_Mtot_1.40    | Mi=1.40 | dM0=0.1898 | dM=0.1215 -> Mf=1.278 [ONe WD  ] | pk=3.57e-05 <v>= 47.3
+    merger_q_0.90_Mtot_1.50    | Mi=1.50 | dM0=0.1275 | dM=0.0943 -> Mf=1.406 [Si WD   ] | pk=3.40e-05 <v>= 49.3
+    merger_q_0.90_Mtot_1.60    | Mi=1.60 | dM0=0.1001 | dM=0.0795 -> Mf=1.521 [NS (MIC)] | pk=3.19e-05 <v>= 51.0
+    merger_q_0.90_Mtot_1.70    | Mi=1.70 | dM0=0.0957 | dM=0.0776 -> Mf=1.622 [NS (MIC)] | pk=3.15e-05 <v>= 52.6
+    merger_q_0.90_Mtot_1.80    | Mi=1.80 | dM0=0.0988 | dM=0.0805 -> Mf=1.720 [NS (MIC)] | pk=3.13e-05 <v>= 53.6
+    merger_q_0.90_Mtot_1.90    | Mi=1.90 | dM0=0.1047 | dM=0.0852 -> Mf=1.815 [NS (MIC)] | pk=2.74e-05 <v>= 54.2
+    merger_q_1.00_Mtot_1.50    | Mi=1.50 | dM0=0.0702 | dM=0.0570 -> Mf=1.443 [NS (MIC)] | pk=2.38e-05 <v>= 51.5
+    merger_q_1.00_Mtot_1.70    | Mi=1.70 | dM0=0.0597 | dM=0.0509 -> Mf=1.649 [NS (MIC)] | pk=2.50e-05 <v>= 53.9
+    merger_q_1.00_Mtot_2.00    | Mi=2.00 | dM0=0.0581 | dM=0.0508 -> Mf=1.949 [NS (MIC)] | pk=2.41e-05 <v>= 54.0
+    S16_M15                    | Mi=1.49 | dM0=0.0135 | dM=0.0131 -> Mf=1.473 [NS (MIC)] | pk=1.06e-05 <v>= 46.7
+    S16_M15_noMLTpp            | Mi=1.49 | dM0=0.3129 | dM=0.1773 -> Mf=1.309 [ONe WD  ] | pk=6.26e-05 <v>= 32.9
+    S16_M15_HELM_blend         | Mi=1.49 | dM0=0.0000 | dM=0.0000 -> Mf=1.486 [NS (MIC)] | pk=0.00e+00 <v>=  0.0
+
+  --- C/O=0.89 Z=1 H16al (0.05,0.28) ---
+    merger_q_0.67_Mtot_1.50    | Mi=1.50 | dM0=0.5292 | dM=0.2320 -> Mf=1.268 [ONe WD  ] | pk=1.01e-04 <v>= 39.5
+    merger_q_0.90_Mtot_1.10    | Mi=1.10 | dM0=0.1849 | dM=0.1090 -> Mf=0.991 [CO WD   ] | pk=4.68e-05 <v>= 43.9
+    merger_q_0.90_Mtot_1.30    | Mi=1.30 | dM0=0.6686 | dM=0.2135 -> Mf=1.086 [ONe WD  ] | pk=8.65e-05 <v>= 37.2
+    merger_q_0.90_Mtot_1.40    | Mi=1.40 | dM0=0.6100 | dM=0.2174 -> Mf=1.183 [ONe WD  ] | pk=9.82e-05 <v>= 37.1
+    merger_q_0.90_Mtot_1.50    | Mi=1.50 | dM0=0.4670 | dM=0.2039 -> Mf=1.296 [ONe WD  ] | pk=9.47e-05 <v>= 40.1
+    merger_q_0.90_Mtot_1.60    | Mi=1.60 | dM0=0.4109 | dM=0.1991 -> Mf=1.401 [Si WD   ] | pk=8.86e-05 <v>= 43.2
+    merger_q_0.90_Mtot_1.70    | Mi=1.70 | dM0=0.4355 | dM=0.2112 -> Mf=1.489 [NS (MIC)] | pk=8.94e-05 <v>= 45.4
+    merger_q_0.90_Mtot_1.80    | Mi=1.80 | dM0=0.4801 | dM=0.2280 -> Mf=1.572 [NS (MIC)] | pk=9.07e-05 <v>= 47.5
+    merger_q_0.90_Mtot_1.90    | Mi=1.90 | dM0=0.5463 | dM=0.2493 -> Mf=1.651 [NS (MIC)] | pk=8.78e-05 <v>= 49.6
+    merger_q_1.00_Mtot_1.50    | Mi=1.50 | dM0=0.3174 | dM=0.1553 -> Mf=1.345 [ONe WD  ] | pk=8.22e-05 <v>= 43.3
+    merger_q_1.00_Mtot_1.70    | Mi=1.70 | dM0=0.3124 | dM=0.1639 -> Mf=1.536 [NS (MIC)] | pk=8.73e-05 <v>= 48.1
+    merger_q_1.00_Mtot_2.00    | Mi=2.00 | dM0=0.4130 | dM=0.2046 -> Mf=1.795 [NS (MIC)] | pk=9.00e-05 <v>= 55.8
+    S16_M15                    | Mi=1.49 | dM0=0.1293 | dM=0.0983 -> Mf=1.388 [Si WD   ] | pk=5.99e-05 <v>= 52.0
+    S16_M15_noMLTpp            | Mi=1.49 | dM0=0.6593 | dM=0.2526 -> Mf=1.233 [ONe WD  ] | pk=1.22e-04 <v>= 27.4
+    S16_M15_HELM_blend         | Mi=1.49 | dM0=0.0000 | dM=0.0000 -> Mf=1.486 [NS (MIC)] | pk=0.00e+00 <v>=  0.0
+
+  --- C/O=0.89 Z=0.1 (0.10,0.30) ---
+    merger_q_0.67_Mtot_1.50    | Mi=1.50 | dM0=0.0000 | dM=0.0000 -> Mf=1.500 [NS (MIC)] | pk=0.00e+00 <v>=  0.0
+    merger_q_0.90_Mtot_1.40    | Mi=1.40 | dM0=0.0000 | dM=0.0000 -> Mf=1.400 [Si WD   ] | pk=0.00e+00 <v>=  0.0
+    merger_q_0.90_Mtot_1.50    | Mi=1.50 | dM0=0.0000 | dM=0.0000 -> Mf=1.500 [NS (MIC)] | pk=0.00e+00 <v>=  0.0
+    merger_q_0.90_Mtot_1.90    | Mi=1.90 | dM0=0.0000 | dM=0.0000 -> Mf=1.900 [NS (MIC)] | pk=0.00e+00 <v>=  0.0
+    S16_M15_noMLTpp            | Mi=1.49 | dM0=0.0000 | dM=0.0000 -> Mf=1.486 [NS (MIC)] | pk=0.00e+00 <v>=  0.0
+
+  --- He-bearing CO+CO Track: q_0.90_Mtot_1.10_XHe_0.1 (t_giant ~ 46 kyr) ---
+    C/O=1.20 XHe=0.1 Mod (0.05,0.25)   | Mi=1.10 | dM0=0.0728 | dM=0.0571 -> Mf=1.043 [CO WD   ] | pk=5.32e-06 <v>=305.0
+    C/O=1.20 XHe=0.1 Fid (0.05,0.28)   | Mi=1.10 | dM0=0.8888 | dM=0.2044 -> Mf=0.896 [CO WD   ] | pk=2.36e-05 <v>=336.9
+    C/O=0.89 XHe=0.1 Koike(0.05,0.28)  | Mi=1.10 | dM0=1.6859 | dM=0.2293 -> Mf=0.871 [CO WD   ] | pk=4.57e-05 <v>= 32.8
+
+==================================================================================
+ALL VERIFICATION ASSERTIONS PASSED in 143.38 s.
+==================================================================================

@@ -1,0 +1,69 @@
+
+=== MODULE 1: Covariant RMHD Wave Speeds vs Linearized PDE Eigenvalues ===
+  Linearized PDE: c_slow = 0.286376180289, c_fast = 0.862500530588
+  Quartic formula: c_slow = 0.286376180289, c_A = 0.517690032319, c_fast = 0.862500530588 (max_err = 1.11e-16)
+
+=== MODULE 2: Exact Analytic Limits & High-sigma Two-Stage Trichotomy ===
+  Harris-tanh resistive core Ohmic fraction = 0.6666666667 (exact 2/3)
+  Cold non-rel switch-off exhaust (sig=1e-4, Th=1e-8): rho2/rho1=4.00332 (exact 4), Ms_ex=2.44561 (exact sqrt(6)=2.44949)
+  High-sigma slow shock (sig=1000, Th=0.1, thB=0.003):
+    g2/sqrt(sig) = 1.00050, p2/(0.5*sig*h0) = 1.00014, rho2/(2*sqrt(sig)) = 1.02273
+    K2 / (2^(-7/3) h0 sig^(1/3)) = 0.97061
+  High-sigma termination fast shock:
+    v_sh = 0.33318 (exact 1/3), K3/K2 / ((4^(2/3)/3) g2^(2/3)) = 1.02232
+    K3 / ((1/6) h0 sig^(2/3)) = 0.99260 (exact 1.000)
+    ds_fast - ds_slow = -3.4317 vs asymptote -3.5884 (< 0 for all Th < 4.29)
+  Exact log-entropy parity temperature Theta0_eq (alpha_u=1, sig->inf) = 4.2906
+
+=== MODULE 3: Exact 1D Resistive Slow-Shock Sub-Shock Criticality Theorem ===
+  thB=0.05, sig=  1.0: Theta0_crit=0.000940 | 0.95*Th_c: Ms1=1.026, smooth=False | 1.05*Th_c: max_Ms=0.976, smooth=True
+  thB=0.05, sig= 10.0: Theta0_crit=0.001715 | 0.95*Th_c: Ms1=1.026, smooth=False | 1.05*Th_c: max_Ms=0.976, smooth=True
+  thB=0.05, sig=100.0: Theta0_crit=0.001869 | 0.95*Th_c: Ms1=1.026, smooth=False | 1.05*Th_c: max_Ms=0.976, smooth=True
+  thB=0.10, sig= 10.0: Theta0_crit=0.006985 | 0.95*Th_c: Ms1=1.026, smooth=False | 1.05*Th_c: max_Ms=0.976, smooth=True
+  thB=0.25, sig=  5.0: Theta0_crit=0.045167 | 0.95*Th_c: Ms1=1.023, smooth=False | 1.05*Th_c: max_Ms=0.979, smooth=True
+
+=== MODULE 4: Supersonic/Super-Fast Exhaust Onset & Two-Stage Crossovers ===
+   Theta0 | sig_naive | sig_sonic |  sig_fast
+    0.005 |    0.0066 |    0.0079 |    0.0079
+    0.020 |    0.0253 |    0.0302 |    0.0303
+    0.100 |    0.1053 |    0.1221 |    0.1223
+    0.500 |    0.2857 |    0.3100 |    0.3105
+    1.000 |    0.3636 |    0.3833 |    0.3838
+    5.000 |    0.4651 |    0.4722 |    0.4728
+
+  Finite-outflow-efficiency two-stage fast-shock crossover (Theta0=0.1, theta_B=0.05):
+  alpha_u | sig_onset | sig_50(dK) | sig_50(dQ) |   fK@10 |   fQ@10 |   fs@10
+     1.00 |     0.125 |      1.498 | <    0.125 |   60.9% |   78.6% |   34.3%
+     0.85 |     0.183 |      4.903 | <    0.183 |   56.0% |   74.0% |   31.2%
+     0.70 |     0.297 |     10.446 |      2.449 |   49.6% |   67.4% |   27.2%
+     0.55 |     0.565 |     21.761 |      6.297 |   40.7% |   57.2% |   22.0%
+     0.45 |     0.999 |     37.188 |     11.551 |   33.1% |   47.5% |   17.7%
+
+=== MODULE 5: Pure-NumPy 1D Shock-Capturing RRMHD PDE Verification ===
+  (a) Komissarov diffusion: dS_Ohm/dS_tot=0.99920, dK_Ohm/dK_tot=0.99991, dE/E=0.00e+00 (1.2s)
+  (b) Relativistic fast shock: Sdot_num=9.50628 vs exact 9.48985 (err=0.17%), Non-Ohmic=99.43% (2.6s)
+  (c) Slow shock (sub, Th0=0.1807, Th_c=0.0452): dFS=0.63474 (exact 0.63945), Ohmic=84.5%, Sub-shock=15.5% (3.8s)
+  (c) Slow shock (sup, Th0=0.0068, Th_c=0.0452): dFS=2.33104 (exact 2.35311), Ohmic=38.9%, Sub-shock=61.1% (4.7s)
+
+=== MODULE 6: 6-Invariant Relativistic RH Shock Analyzer Self-Test ===
+  Rotated slow shock: type=SLOW, err_RH6=3.15e-16, Ms:3.104->0.652, ds=4.5739
+  Moving fast shock:  type=FAST, v_sh=-0.38742, err_RH6=1.28e-15, Mf:6.877->0.509, ds=2.1339
+
+=== MODULE 6B: Independent 6-Invariant RH Check on Extracted 2D Plasmoid-Chain Shocks ===
+  [FAST] sig=2, S=2e4, t=4.30tA  : v_sh=-0.720 r2/r1=1.61 p2/p1= 2.5 ds=0.90 Ms: 1.83-> 1.51 Mf:1.14->0.97 errRH=0.016 err6=0.084
+  [FAST] sig=5, S=2e4, t=3.90tA  : v_sh=-0.773 r2/r1=2.66 p2/p1= 5.0 ds=0.91 Ms:149.79->213.74 Mf:3.61->1.03 errRH=0.065 err6=0.112
+  [FAST] sig=10, S=2e4, t=4.30tA : v_sh=-0.521 r2/r1=1.21 p2/p1= 1.6 ds=0.70 Ms:123.90->108.04 Mf:1.08->0.91 errRH=0.064 err6=0.116
+  [FAST] sig=20, S=2e4, t=3.50tA : v_sh=-0.454 r2/r1=1.61 p2/p1= 2.2 ds=0.47 Ms: 4.10-> 6.20 Mf:1.52->0.95 errRH=0.042 err6=0.183
+  [SLOW] sig=2, S=2e4, t=3.50tA  : v_sh=-0.005 r2/r1=2.35 p2/p1=12.2 ds=4.09 Ms: 1.49-> 0.29 Mf:0.01->0.01 errRH=0.003 err6=0.018
+  [SLOW] sig=5, S=2e4, t=2.70tA  : v_sh=-0.168 r2/r1=3.56 p2/p1=15.5 ds=3.15 Ms: 1.88-> 0.40 Mf:0.09->0.06 errRH=0.040 err6=0.040
+  [SLOW] sig=10, S=2e4, t=1.90tA : v_sh=+0.051 r2/r1=2.00 p2/p1=26.5 ds=7.06 Ms: 1.53-> 0.23 Mf:0.00->0.00 errRH=0.076 err6=0.076
+  [SLOW] sig=20, S=2e4, t=2.30tA : v_sh=-0.147 r2/r1=2.40 p2/p1=12.2 ds=3.99 Ms: 1.85-> 0.83 Mf:0.05->0.06 errRH=0.042 err6=0.050
+  [SLOW] sig=10, S=4e4, t=1.90tA : v_sh=-0.006 r2/r1=1.83 p2/p1=25.7 ds=7.33 Ms: 1.37-> 0.67 Mf:0.00->0.01 errRH=0.051 err6=0.094
+
+=== MODULE 7: 2D RRMHD Parameter-Sweep & Budget Consistency Audit ===
+  S-sweep (sigma=10, S=2e3..4e4): Ohm/JE falls monotonically 100% -> 21.7%, fSt_S rises monotonically 1.1% -> 69.4% (crosses 50% at S ~ 2e4) [PASS]
+  sigma-sweep (S=2e4): fSt_S crosses 50% between sigma=1 (44.2%) and sigma=2 (55.8%), peaking at 60.9% (fFa_Q=35.0%) at sigma=5 [PASS]
+  Theta0-sweep (sig=10, S=2e4): fSt_Q drops monotonically 37.6% -> 31.1% -> 26.9% and fFa_Q 22.0% -> 14.4% -> 11.4% [PASS]
+  3-level convergence (sig=10, S=2e4, 512->1024->1536): u_max/uA 0.63->0.80->1.00, fSt_S 50.5% vs 50.2%, fFa_Q 4.6%->14.4%->25.2% [PASS]
+
+ALL 7 MODULES PASSED in 12.8s!

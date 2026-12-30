@@ -1,0 +1,144 @@
+==============================================================================
+PART 1: EXACT VARIATIONAL 1-FORM THEOREM & 12-RUN CANONICAL MHD VALIDATION
+==============================================================================
+1A. Titov Straight HFT (kappa=3.0, Q=403.431):
+    Pinching shear: Jz(z=-L,0,+L) = (+4.00994, +4.00994, +4.00994) [analytic +4.00994], divB=0.0e+00
+    Rigid rotation: Jz(z=-L,0,+L) = (+0.00000, +0.00000, -0.00000) [identically 0 despite Q=403.4!]
+    Shear polarization selectivity (expanding v1 vs compressing v2): 403.429 vs e^(2*kappa)=403.429
+
+1B. Zero-flow perturbation check: Jmax=0.0e+00, E_ohm=0.0e+00, divB=0.0e+00
+    Jacobi Liouville flux identity max rel err |det(M) - B(0)/B(L)|: 4.750e-05
+
+  [ISOLATED 3D NULL DOME] (nulls=1, seps=0, Qmax=182)
+    spine-fan shear        | PRED Iabs= 1.74, V99= 2.464 | MHD Jcor=0.394, E_cor=6.465e-05, divB=6.7e-16
+    cross-dome shear       | PRED Iabs= 1.39, V99= 0.824 | MHD Jcor=0.376, E_cor=3.164e-05, divB=3.9e-16
+    torsional rotation     | PRED Iabs= 1.11, V99= 0.523 | MHD Jcor=0.297, E_cor=2.640e-05, divB=1.9e-16
+    far-field passive      | PRED Iabs= 0.07, V99= 0.229 | MHD Jcor=0.220, E_cor=6.741e-06, divB=1.4e-16
+    -> Within-topology Spearman(Iabs, E_cor) = 1.000, Spearman(V99, E_cor) = 1.000
+
+  [PURE HIGH-Q HFT/QSL (0 nulls)] (nulls=0, seps=0, Qmax=2875)
+    pinching shear y->x    | PRED Iabs= 5.22, V99= 5.757 | MHD Jcor=2.180, E_cor=2.656e-04, divB=8.9e-16
+    cross-PIL shear x->y   | PRED Iabs= 4.02, V99= 6.961 | MHD Jcor=1.142, E_cor=2.470e-04, divB=1.3e-15
+    rigid rotation         | PRED Iabs= 3.41, V99= 3.938 | MHD Jcor=1.195, E_cor=8.937e-05, divB=8.9e-16
+    far-field passive      | PRED Iabs= 0.23, V99= 1.028 | MHD Jcor=0.192, E_cor=6.124e-06, divB=1.9e-16
+    -> Within-topology Spearman(Iabs, E_cor) = 1.000, Spearman(V99, E_cor) = 0.800
+
+  [2-NULL CORONAL SEPARATOR] (nulls=2, seps=2, Qmax=30876)
+    rotational twist       | PRED Iabs=10.49, V99=15.609 | MHD Jcor=1.739, E_cor=5.074e-04, divB=7.1e-15
+    antisym shear x->y     | PRED Iabs= 9.81, V99=18.914 | MHD Jcor=1.512, E_cor=4.378e-04, divB=3.6e-15
+    cross-domain y->x      | PRED Iabs= 6.31, V99= 8.839 | MHD Jcor=0.531, E_cor=8.904e-05, divB=1.3e-15
+    far-field passive      | PRED Iabs= 0.15, V99= 0.251 | MHD Jcor=0.110, E_cor=2.951e-06, divB=8.7e-17
+    -> Within-topology Spearman(Iabs, E_cor) = 1.000, Spearman(V99, E_cor) = 0.800
+
+  Pooled 12-run canonical benchmark: Spearman(Iabs, E_cor) = 0.937, Spearman(V99, E_cor) = 0.888, Spearman(Iabs, J_cor) = 0.895
+
+==============================================================================
+PART 2: RESOLUTION INDEPENDENCE (POINCARE FAILURE, GRID CONVERGENCE, SOLAR CYCLE)
+==============================================================================
+2A. Opposite-sign pair (exact=2, signs=[-1, 1]): grid Poincare counts = {10: 0, 14: 2, 18: 2, 24: 2, 32: 2, 48: 2}
+    Cluster+Intercluster (exact nulls=3, seps=1): grid Poincare counts = {10: 2, 14: 2, 18: 2, 24: 2, 32: 2, 48: 3}
+
+2B. 3D MF MHD Grid-Resolution Convergence on Multi-Site S-Web (5 nulls, 3 separators):
+    Continuous exact skeleton: 5 nulls, 3 separators (lens=[0.707, 0.194, 0.423])
+    Grid 16x16x12 (Np=40, t=1.11s) | R1_E=(S:0.540, N:0.430, Q:0.030) | R1_Phi=(S:0.467, N:0.465, Q:0.068) | PRED=(S:0.549, N:0.362, Q:0.089)
+    Grid 20x20x14 (Np=40, t=1.95s) | R1_E=(S:0.534, N:0.435, Q:0.031) | R1_Phi=(S:0.459, N:0.467, Q:0.074) | PRED=(S:0.549, N:0.362, Q:0.089)
+    Grid 24x24x16 (Np=40, t=3.40s) | R1_E=(S:0.495, N:0.467, Q:0.038) | R1_Phi=(S:0.431, N:0.488, Q:0.080) | PRED=(S:0.549, N:0.362, Q:0.089)
+    Grid 28x28x18 (Np=40, t=6.02s) | R1_E=(S:0.491, N:0.454, Q:0.056) | R1_Phi=(S:0.459, N:0.448, Q:0.093) | PRED=(S:0.549, N:0.362, Q:0.089)
+    Finest-pair max fraction shift (24->28): Delta_f_E = 0.018, Delta_f_Phi = 0.040
+
+2C. Solar-Max vs Solar-Min Magnetic-Carpet Resolution Trend Reversal:
+    N_carpet= 0 | TOTAL NULLS: Max= 4 vs Min= 2 (MAX>MIN) | HIGH(z>0.2): Max=2 vs Min=1 | E_cor(z>=0.25): Max=3.523e-04, Min=2.505e-05
+    N_carpet= 8 | TOTAL NULLS: Max= 4 vs Min= 7 (MIN>MAX) | HIGH(z>0.2): Max=2 vs Min=1 | E_cor(z>=0.25): Max=3.552e-04, Min=1.428e-04
+    N_carpet=16 | TOTAL NULLS: Max= 4 vs Min= 9 (MIN>MAX) | HIGH(z>0.2): Max=2 vs Min=1 | E_cor(z>=0.25): Max=3.531e-04, Min=2.094e-04
+    N_carpet=24 | TOTAL NULLS: Max= 5 vs Min=13 (MIN>MAX) | HIGH(z>0.2): Max=2 vs Min=1 | E_cor(z>=0.25): Max=4.551e-04, Min=2.644e-04
+
+==============================================================================
+PART 3: 16-MEMBER REPRESENTATIVE CORONAL ENSEMBLE CENSUS (RULES I, II, III)
+==============================================================================
+  AR-1  (AR  ) | N= 2 (iso=0), S= 1, Open=0.02 | R1_E=(S:0.91, N:0.00, Q:0.09) | R1_Phi=(S:0.82, N:0.00, Q:0.18) | R1_GMR=(S:0.54, N:0.00, Q:0.46) | PRED=(S:0.92, N:0.00, Q:0.08)
+  AR-2  (AR  ) | N= 2 (iso=0), S= 2, Open=0.01 | R1_E=(S:0.73, N:0.00, Q:0.27) | R1_Phi=(S:0.63, N:0.00, Q:0.37) | R1_GMR=(S:0.68, N:0.00, Q:0.32) | PRED=(S:0.59, N:0.00, Q:0.41)
+  AR-3  (AR  ) | N= 2 (iso=2), S= 0, Open=0.02 | R1_E=(S:0.00, N:0.73, Q:0.27) | R1_Phi=(S:0.00, N:0.61, Q:0.39) | R1_GMR=(S:0.00, N:0.58, Q:0.42) | PRED=(S:0.00, N:0.64, Q:0.36)
+  AR-4  (AR  ) | N= 2 (iso=2), S= 0, Open=0.03 | R1_E=(S:0.00, N:0.64, Q:0.36) | R1_Phi=(S:0.00, N:0.66, Q:0.34) | R1_GMR=(S:0.00, N:0.54, Q:0.46) | PRED=(S:0.00, N:0.57, Q:0.43)
+  AR-5  (AR  ) | N= 2 (iso=2), S= 0, Open=0.03 | R1_E=(S:0.00, N:1.00, Q:0.00) | R1_Phi=(S:0.00, N:1.00, Q:0.00) | R1_GMR=(S:0.00, N:0.96, Q:0.04) | PRED=(S:0.00, N:1.00, Q:0.00)
+  AR-6  (AR  ) | N= 2 (iso=2), S= 0, Open=0.03 | R1_E=(S:0.00, N:1.00, Q:0.00) | R1_Phi=(S:0.00, N:1.00, Q:0.00) | R1_GMR=(S:0.00, N:0.94, Q:0.06) | PRED=(S:0.00, N:1.00, Q:0.00)
+  AR-7  (AR  ) | N= 0 (iso=0), S= 0, Open=0.01 | R1_E=(S:0.00, N:0.00, Q:1.00) | R1_Phi=(S:0.00, N:0.00, Q:1.00) | R1_GMR=(S:0.00, N:0.00, Q:1.00) | PRED=(S:0.00, N:0.00, Q:1.00)
+  AR-8  (AR  ) | N= 0 (iso=0), S= 0, Open=0.01 | R1_E=(S:0.00, N:0.00, Q:1.00) | R1_Phi=(S:0.00, N:0.00, Q:1.00) | R1_GMR=(S:0.00, N:0.00, Q:1.00) | PRED=(S:0.00, N:0.00, Q:1.00)
+  SW-1  (SWEB) | N= 5 (iso=1), S= 3, Open=0.35 | R1_E=(S:0.57, N:0.39, Q:0.04) | R1_Phi=(S:0.47, N:0.44, Q:0.09) | R1_GMR=(S:0.35, N:0.32, Q:0.33) | PRED=(S:0.52, N:0.40, Q:0.09)
+  SW-2  (SWEB) | N= 5 (iso=1), S= 3, Open=0.33 | R1_E=(S:0.45, N:0.38, Q:0.16) | R1_Phi=(S:0.30, N:0.56, Q:0.14) | R1_GMR=(S:0.35, N:0.34, Q:0.30) | PRED=(S:0.53, N:0.34, Q:0.13)
+  SW-3  (SWEB) | N= 5 (iso=1), S= 3, Open=0.31 | R1_E=(S:0.36, N:0.52, Q:0.12) | R1_Phi=(S:0.27, N:0.61, Q:0.12) | R1_GMR=(S:0.25, N:0.42, Q:0.33) | PRED=(S:0.37, N:0.52, Q:0.11)
+  SW-4  (SWEB) | N= 5 (iso=1), S= 3, Open=0.32 | R1_E=(S:0.58, N:0.39, Q:0.03) | R1_Phi=(S:0.49, N:0.46, Q:0.05) | R1_GMR=(S:0.62, N:0.24, Q:0.14) | PRED=(S:0.58, N:0.33, Q:0.09)
+  SW-5  (SWEB) | N= 5 (iso=1), S= 3, Open=0.33 | R1_E=(S:0.14, N:0.79, Q:0.07) | R1_Phi=(S:0.22, N:0.66, Q:0.12) | R1_GMR=(S:0.37, N:0.46, Q:0.17) | PRED=(S:0.42, N:0.43, Q:0.14)
+  SW-6  (SWEB) | N= 2 (iso=2), S= 0, Open=0.23 | R1_E=(S:0.00, N:0.83, Q:0.17) | R1_Phi=(S:0.00, N:0.88, Q:0.12) | R1_GMR=(S:0.00, N:0.53, Q:0.47) | PRED=(S:0.00, N:0.87, Q:0.13)
+  SW-7  (SWEB) | N= 2 (iso=2), S= 0, Open=0.19 | R1_E=(S:0.00, N:0.87, Q:0.13) | R1_Phi=(S:0.00, N:0.85, Q:0.15) | R1_GMR=(S:0.00, N:0.56, Q:0.44) | PRED=(S:0.00, N:0.81, Q:0.19)
+  SW-8  (SWEB) | N= 2 (iso=2), S= 0, Open=0.26 | R1_E=(S:0.00, N:0.97, Q:0.03) | R1_Phi=(S:0.00, N:0.94, Q:0.06) | R1_GMR=(S:0.00, N:0.71, Q:0.29) | PRED=(S:0.00, N:0.92, Q:0.08)
+
+TOPOLOGY CENSUS (16 fields): total_nulls=43 (19 isolated), total_separators=18, seps/null=0.42
+
+--- AR (8) ---
+  Rule I   f_Phi_slip: SEP= 18.1+/-12.0%, NULL= 40.8+/-16.2%, QSL= 41.0+/-13.9%
+  Rule I   f_Phi_GMR : SEP= 15.2+/-10.1%, NULL= 37.7+/-15.2%, QSL= 47.0+/-12.9%
+  Rule I   f_Phi_pred: SEP= 19.0+/-12.8%, NULL= 40.1+/-16.0%, QSL= 40.9+/-14.3%
+  Rule I   f_E_ohm   : SEP= 20.6+/-13.6%, NULL= 42.1+/-16.5%, QSL= 37.3+/-14.4%
+  Rule I   f_E_tot   : SEP= 17.6+/-12.3%, NULL= 40.8+/-16.2%, QSL= 41.6+/-14.4%
+  Rule I   f_E_pred  : SEP= 22.0+/-14.6%, NULL= 44.3+/-17.1%, QSL= 33.6+/-15.0%
+  Rule II  f_Phi_slip: SEP=  3.2+/- 2.2%, NULL=  2.2+/- 1.2%, QSL= 94.6+/- 2.0%
+  Rule II  f_Phi_GMR : SEP= 15.0+/- 9.9%, NULL= 20.1+/- 8.0%, QSL= 64.9+/- 8.7%
+  Rule II  f_Phi_pred: SEP=  5.4+/- 3.9%, NULL=  4.2+/- 1.8%, QSL= 90.4+/- 3.5%
+  Rule II  f_E_ohm   : SEP=  4.9+/- 3.2%, NULL=  6.9+/- 3.3%, QSL= 88.2+/- 3.4%
+  Rule II  f_E_tot   : SEP=  2.3+/- 1.6%, NULL=  6.2+/- 3.0%, QSL= 91.4+/- 2.7%
+  Rule II  f_E_pred  : SEP= 13.7+/- 9.4%, NULL=  9.7+/- 4.3%, QSL= 76.6+/- 8.3%
+  Rule III f_Phi_slip: SEP=  0.0+/- 0.0%, NULL= 59.0+/-13.9%, QSL= 41.0+/-13.9%
+  Rule III f_Phi_GMR : SEP=  0.0+/- 0.0%, NULL= 51.1+/-12.7%, QSL= 48.9+/-12.7%
+  Rule III f_Phi_pred: SEP=  0.0+/- 0.0%, NULL= 59.1+/-14.3%, QSL= 40.9+/-14.3%
+  Rule III f_E_ohm   : SEP=  0.0+/- 0.0%, NULL= 62.7+/-14.4%, QSL= 37.3+/-14.4%
+  Rule III f_E_tot   : SEP=  0.0+/- 0.0%, NULL= 58.4+/-14.4%, QSL= 41.6+/-14.4%
+  Rule III f_E_pred  : SEP=  0.0+/- 0.0%, NULL= 66.4+/-15.0%, QSL= 33.6+/-15.0%
+
+--- SWEB (8) ---
+  Rule I   f_Phi_slip: SEP= 21.9+/- 7.2%, NULL= 67.4+/- 6.9%, QSL= 10.6+/- 1.2%
+  Rule I   f_Phi_GMR : SEP= 24.3+/- 8.0%, NULL= 44.8+/- 5.4%, QSL= 31.0+/- 4.0%
+  Rule I   f_Phi_pred: SEP= 30.2+/- 9.1%, NULL= 57.8+/- 8.8%, QSL= 12.0+/- 1.2%
+  Rule I   f_E_ohm   : SEP= 26.3+/- 9.1%, NULL= 64.2+/- 8.7%, QSL=  9.5+/- 2.1%
+  Rule I   f_E_tot   : SEP= 24.6+/- 7.9%, NULL= 64.0+/- 8.9%, QSL= 11.4+/- 3.0%
+  Rule I   f_E_pred  : SEP= 34.0+/-11.3%, NULL= 53.9+/-11.2%, QSL= 12.1+/- 2.3%
+  Rule II  f_Phi_slip: SEP=  5.6+/- 2.1%, NULL=  0.6+/- 0.4%, QSL= 93.8+/- 2.0%
+  Rule II  f_Phi_GMR : SEP= 32.5+/-10.1%, NULL= 10.7+/- 5.6%, QSL= 56.8+/- 8.0%
+  Rule II  f_Phi_pred: SEP=  9.7+/- 3.1%, NULL=  0.7+/- 0.4%, QSL= 89.7+/- 2.9%
+  Rule II  f_E_ohm   : SEP=  8.1+/- 2.8%, NULL=  0.7+/- 0.4%, QSL= 91.2+/- 2.6%
+  Rule II  f_E_tot   : SEP=  7.8+/- 2.4%, NULL=  1.3+/- 0.9%, QSL= 90.9+/- 1.9%
+  Rule II  f_E_pred  : SEP= 20.6+/- 9.0%, NULL=  0.7+/- 0.4%, QSL= 78.7+/- 8.8%
+  Rule III f_Phi_slip: SEP=  0.0+/- 0.0%, NULL= 89.4+/- 1.2%, QSL= 10.6+/- 1.2%
+  Rule III f_Phi_GMR : SEP=  0.0+/- 0.0%, NULL= 59.4+/- 2.9%, QSL= 40.6+/- 2.9%
+  Rule III f_Phi_pred: SEP=  0.0+/- 0.0%, NULL= 88.0+/- 1.2%, QSL= 12.0+/- 1.2%
+  Rule III f_E_ohm   : SEP=  0.0+/- 0.0%, NULL= 90.5+/- 2.1%, QSL=  9.5+/- 2.1%
+  Rule III f_E_tot   : SEP=  0.0+/- 0.0%, NULL= 88.6+/- 3.0%, QSL= 11.4+/- 3.0%
+  Rule III f_E_pred  : SEP=  0.0+/- 0.0%, NULL= 87.9+/- 2.3%, QSL= 12.1+/- 2.3%
+
+--- ALL (16) ---
+  Rule I   f_Phi_slip: SEP= 20.0+/- 6.8%, NULL= 54.1+/- 9.2%, QSL= 25.8+/- 7.8%
+  Rule I   f_Phi_GMR : SEP= 19.7+/- 6.3%, NULL= 41.2+/- 7.8%, QSL= 39.0+/- 6.9%
+  Rule I   f_Phi_pred: SEP= 24.6+/- 7.7%, NULL= 49.0+/- 9.1%, QSL= 26.5+/- 7.9%
+  Rule I   f_E_ohm   : SEP= 23.5+/- 7.9%, NULL= 53.2+/- 9.4%, QSL= 23.4+/- 7.9%
+  Rule I   f_E_tot   : SEP= 21.1+/- 7.1%, NULL= 52.4+/- 9.4%, QSL= 26.5+/- 8.1%
+  Rule I   f_E_pred  : SEP= 28.0+/- 9.0%, NULL= 49.1+/- 9.9%, QSL= 22.9+/- 7.8%
+  Rule II  f_Phi_slip: SEP=  4.4+/- 1.5%, NULL=  1.4+/- 0.6%, QSL= 94.2+/- 1.4%
+  Rule II  f_Phi_GMR : SEP= 23.8+/- 7.2%, NULL= 15.4+/- 4.9%, QSL= 60.8+/- 5.8%
+  Rule II  f_Phi_pred: SEP=  7.6+/- 2.5%, NULL=  2.4+/- 1.0%, QSL= 90.0+/- 2.2%
+  Rule II  f_E_ohm   : SEP=  6.5+/- 2.1%, NULL=  3.8+/- 1.8%, QSL= 89.7+/- 2.1%
+  Rule II  f_E_tot   : SEP=  5.0+/- 1.6%, NULL=  3.8+/- 1.6%, QSL= 91.2+/- 1.6%
+  Rule II  f_E_pred  : SEP= 17.1+/- 6.3%, NULL=  5.2+/- 2.4%, QSL= 77.7+/- 5.9%
+  Rule III f_Phi_slip: SEP=  0.0+/- 0.0%, NULL= 74.2+/- 7.8%, QSL= 25.8+/- 7.8%
+  Rule III f_Phi_GMR : SEP=  0.0+/- 0.0%, NULL= 55.3+/- 6.4%, QSL= 44.7+/- 6.4%
+  Rule III f_Phi_pred: SEP=  0.0+/- 0.0%, NULL= 73.5+/- 7.9%, QSL= 26.5+/- 7.9%
+  Rule III f_E_ohm   : SEP=  0.0+/- 0.0%, NULL= 76.6+/- 7.9%, QSL= 23.4+/- 7.9%
+  Rule III f_E_tot   : SEP=  0.0+/- 0.0%, NULL= 73.5+/- 8.1%, QSL= 26.5+/- 8.1%
+  Rule III f_E_pred  : SEP=  0.0+/- 0.0%, NULL= 77.1+/- 7.8%, QSL= 22.9+/- 7.8%
+
+A Priori 1-Form Criterion vs 3D Resistive MF MHD Correlations (N=48 class shares):
+  Rule I  : Flux r=0.975 (rho_S=0.974) | Energy r=0.970 (rho_S=0.981)
+  Rule II : Flux r=0.995 (rho_S=0.993) | Energy r=0.893 (rho_S=0.963)
+  Rule III: Flux r=0.997 (rho_S=0.989) | Energy r=0.994 (rho_S=0.993)
+
+==============================================================================
+ALL PC-004824 VERIFICATIONS PASSED! Total runtime: 108.35 s
+==============================================================================

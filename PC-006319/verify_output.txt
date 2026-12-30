@@ -1,0 +1,136 @@
+==============================================================================
+PART I: VERIFICATION OF MATHEMATICALLY PROVED THEOREMS
+==============================================================================
+
+[Theorem 1A] Exact closed-form isotropic & axisymmetric Gaussian+settling flux:
+  Max quadrature-vs-closed-form error (6 isotropic cases): 4.44e-16
+  Oblate closed-form (sig_perp=2, sig_par=1, dW=0): 0.681871976573 (err 0.00e+00)
+  Large-drift expansion error at dW/sig=25: 2.22e-16
+
+[Theorem 1B] Exact k_3=0 spectral projection, Fouxon (2022) Eq. (70) correction, & strain-timescale ratios:
+  Vertical-derivative diffusion max|T_i3kl, T_ijk3| = 0.00e+00 (exact 0)
+  Horizontal-gradient vertical-velocity 8*T_3131 = 4.000000 (exact 4; 4x larger than 8*T_1111=1)
+  Exact strain-timescale ratios: S33=0.0, S11S33=-0.0, S11=1.0, S12=1.3333, S13=1.3333, S11S22=2.0
+  Exact total scalar strain lengthscale: L^(3)_SS / eta = 8.000000 * c_0
+  Exact smooth-flow boost over Fouxon (2022) Eq. (70): I_exact/I_foux = 1.526209 (+52.62%)
+  Exact quadrupole anisotropy C_2^0/C_0^0: exact k3=0 = -0.10687 vs Fouxon = -0.44721 [Ireland DNS St=3: -0.100]
+
+[Theorem 1C] Exact 1D reduction of bidisperse linear-filter structure-function double integral:
+  2D double integral = 0.131407003, exact 1D reduction = 0.131407028 (rel diff 1.89e-07)
+
+[Theorem 2] 3D-to-2D Fast-Settling Caustic Reduction & Exact 2D Horizontal Riccati Rate:
+  Exact 3x3 block lower-triangular eigenvalue decoupling residual: 5.55e-17
+  QR-stabilized 2D horizontal Riccati SDE (31.5s):
+  D=c0*Fr | Phi_2D(SDE)   +/-err | J_1D_exact | Phi/J_1D | sqrt(D)*Phi/J1D | Fit_err
+     0.10 |  1.2202e-02  4.0e-04 | 5.0235e-03 |    2.429 |          0.7681 |  +1.18%
+     0.12 |  1.8884e-02  4.3e-04 | 8.5542e-03 |    2.208 |          0.7647 |  +3.32%
+     0.15 |  3.0402e-02  6.6e-04 | 1.4529e-02 |    2.093 |          0.8104 |  +0.13%
+     0.20 |  4.8274e-02  7.2e-04 | 2.4745e-02 |    1.951 |          0.8724 |  -2.47%
+     0.40 |  9.6890e-02  9.3e-04 | 5.8009e-02 |    1.670 |          1.0564 |  -3.05%
+     0.60 |  1.2993e-01  1.1e-03 | 8.1342e-02 |    1.597 |          1.2372 |  -3.64%
+     1.00 |  1.7315e-01  1.1e-03 | 1.1398e-01 |    1.519 |          1.5192 |  -2.05%
+     2.00 |  2.4198e-01  1.4e-03 | 1.6452e-01 |    1.471 |          2.0800 |  -0.63%
+  Measured small-D instanton action S_2D (with Goldstone sqrt(D)): 0.3452 [exact theorem: 1/3 = 0.3333]
+  Vorticity ablation at D=0.20: full (w=1) = 4.8274e-02, zero-vorticity (w=0) = 1.2732e-01 (2.64x)
+
+[Theorem 3] Tilted Localized Viscous Strain-Sheet Caustic Cutoff & Ballistic Theorem:
+  Ballistic Jacobian convergence to sqrt(1+(2/beta)e^(-xi^2/2)) at beta=1 (alpha=100,400,1600): 1.658e-01 -> 9.010e-02 -> 4.710e-02 (ratio 1.84, 1.91; exact 2.00)
+  Localized Gaussian strain sheet caustic windows [alpha_min, alpha_max] vs beta = F_p cos^2(psi) / c_l^2:
+    beta=0.05: alpha_min= 0.329, alpha_max= >50.0
+    beta=0.10: alpha_min= 0.402, alpha_max= >50.0
+    beta=0.20: alpha_min= 0.572, alpha_max= >50.0
+    beta=0.30: alpha_min= 0.821, alpha_max= >50.0
+    beta=0.40: alpha_min= 1.265, alpha_max= 47.69
+    beta=0.45: alpha_min= 1.674, alpha_max= 27.41
+    beta=0.50: alpha_min= 2.490, alpha_max= 14.41
+    beta=0.52: alpha_min= 3.210, alpha_max= 10.20
+  Verified NO caustic at any alpha in [0.5, 100] for beta in {0.55, 0.70, 1.00, 2.00} (saddle-node cutoff beta_crit ~ 0.531).
+  Verified NO caustic for sudden in-sheet release above exact undamped ceiling beta_max = 2.0.
+
+==============================================================================
+PART II: MULTI-DNS CROSS-VALIDATION (6 PUBLISHED DNS DATASETS)
+==============================================================================
+
+[DNS-1] Ireland et al. (2016) R_l=398, Fr=0.052 acceleration variances (0 free params): MAE horiz = 5.7%, vert = 5.7% (14 St points)
+[DNS-2] Ireland et al. (2016) R_l=398, Fr=0.052 strain timescale T_SS^p (L=8*c0*eta, c0=1.55): MAE(all 14) = 11.6%, MAE(St>=1) = 7.7%
+[DNS-3] Ireland et al. (2016) R_l=398 S_-par(0.25 eta): MAE(Fr=inf) = 13.3%, MAE(Fr=0.052) = 10.8%
+[DNS-4] Batge et al. (2023) Re_l=271 F*tau_K: MAE = 5.4% (St=0.1..0.5)
+[DNS-5] Falkovich & Pumir (2007) R_l=105 gravity ratio f_bu(0.4)/f_bu(5): DNS=0.84->0.55, Mod=0.84->0.41 (MAE=17.5%)
+[DNS-6] Vosskuhle (2014) St=0.30: Gamma/(u_eta R^2) = 1.32 [DNS: 1.30]
+        Codispoti (2026) Table II (7 bidisp pairs, rho_p/rho_f=800): MAE = 14.9%
+        Codispoti Fr=0.173/Fr=inf: diagonal (1.0,1.0) = 0.42 (suppression), off-diag (0.3,1.0) = 2.79 (enhancement)
+
+==============================================================================
+PART III: WARM-RAIN ONSET PHASE DIAGRAMS, CRITICAL CURVES & SENSITIVITY
+==============================================================================
+
+[Table 1] Monodisperse sling fraction f_sling = Delta_S_sling / S_total at Re_lambda = 10^4:
+    eps     Fr | 10um  12um  15um  18um  20um  22um  25um  30um  35um  40um 
+     10  0.009 |  0.0%  0.0%  0.0%  0.0%  0.0%  0.1%  0.1%  0.4%  0.4%  0.2%
+     50  0.030 |  0.0%  0.0%  0.1%  0.8%  1.7%  3.0%  5.0%  6.6%  5.4%  2.6%
+    100  0.051 |  0.0%  0.1%  0.8%  3.6%  6.6%  9.7% 12.9% 12.8%  9.3%  4.6%
+    200  0.086 |  0.1%  0.6%  3.9% 11.5% 17.0% 20.9% 22.9% 18.9% 12.8%  7.2%
+    400  0.144 |  0.5%  2.8% 12.4% 24.6% 29.8% 32.0% 31.0% 23.9% 18.3% 17.9%
+    700  0.219 |  2.0%  8.0% 23.3% 34.5% 37.4% 37.4% 34.7% 28.4% 29.5% 34.6%
+   1000  0.287 |  4.1% 13.5% 30.4% 39.0% 40.1% 39.1% 36.2% 34.6% 39.7% 46.2%
+   2000  0.482 | 13.0% 27.4% 40.5% 42.9% 41.9% 40.6% 43.2% 51.8% 60.5% 66.1%
+
+[Table 2] Bounded monodisperse radius window [r_min, r_max] for f_sling >= 10% at Re_l=10^4:
+  eps=100 cm^2/s^3 (Fr=0.051): f_sling >= 10% ONLY inside r in [22.2, 34.1] um
+  eps=200 cm^2/s^3 (Fr=0.086): f_sling >= 10% ONLY inside r in [17.5, 37.4] um
+
+[Table 3] Monodisperse critical dissipation eps_crit [cm^2/s^3] (Re_l=400 vs Re_l=10^4):
+  r[um]     Fp | eps10(400) eps25(400) | eps10(1e4) eps25(1e4) eps50(1e4)
+     12  0.028 |     1637.3     3338.8 |      809.4     1781.4     >31600
+     15  0.106 |      694.4     1425.2 |      343.8      761.3    19408.3
+     18  0.317 |      365.0      763.9 |      181.1      409.1     9421.8
+     20  0.596 |      264.8      569.8 |      131.1      306.0     6290.7
+     25  2.274 |      163.9      426.4 |       80.6      234.4     2910.7
+     30  6.790 |      151.7      607.4 |       74.1      475.9     1872.9
+     35 17.122 |      220.4      596.9 |      114.7      579.5     1399.7
+     40 38.152 |      300.8      534.3 |      264.1      517.7     1130.5
+
+[Table 4] Bidisperse 4-way speed breakdown & critical size mismatch |Delta r|_crit (Re_l=10^4):
+   r1  eps    Fr | f_mono |  dr(10%)  dr(25%) |   At dr=2um [cm/s]: sh / set / acc / sl (f_sl)
+   15  100 0.051 |   0.8% |     ---      ---  | 0.008 /  0.18 / 0.031 / 0.000 ( 0.1%)
+   15  400 0.144 |  12.4% |   0.21um     ---  | 0.016 /  0.18 / 0.077 / 0.008 ( 3.7%)
+   15 1000 0.287 |  30.4% |   6.59um   0.43um | 0.026 /  0.18 / 0.137 / 0.041 (15.6%)
+   20  100 0.051 |   6.6% |     ---      ---  | 0.011 /  0.24 / 0.039 / 0.002 ( 0.7%)
+   20  400 0.144 |  29.8% |   1.66um   0.20um | 0.021 /  0.24 / 0.092 / 0.025 ( 9.1%)
+   20 1000 0.287 |  40.1% |   5.99um   1.02um | 0.034 /  0.24 / 0.158 / 0.071 (20.1%)
+   25  100 0.051 |  12.9% |   0.09um     ---  | 0.013 /  0.30 / 0.050 / 0.004 ( 1.2%)
+   25  400 0.144 |  31.0% |   1.39um   0.20um | 0.026 /  0.30 / 0.109 / 0.029 ( 8.4%)
+   25 1000 0.287 |  36.2% |   4.73um   0.56um | 0.040 /  0.30 / 0.180 / 0.064 (15.7%)
+   30  400 0.144 |  23.9% |   0.60um     ---  | 0.029 /  0.35 / 0.129 / 0.020 ( 5.1%)
+   30 1000 0.287 |  34.6% |   4.21um   0.43um | 0.046 /  0.35 / 0.203 / 0.064 (13.6%)
+   35 1000 0.287 |  39.7% |   4.71um   0.56um | 0.051 /  0.41 / 0.220 / 0.079 (14.6%)
+
+[Table 5] Full Uncertainty Bands [Low, Base, High] at Re_lambda = 10^4:
+  eps=  50: r=15:[ 0.0, 0.1, 0.4]%  r=20:[ 0.3, 1.7, 5.1]%  r=25:[ 0.7, 5.0,14.8]%  r=30:[ 0.5, 6.6,21.3]%  r=40:[ 0.0, 2.6,21.9]%
+  eps= 100: r=15:[ 0.2, 0.8, 2.4]%  r=20:[ 1.5, 6.6,15.8]%  r=25:[ 2.4,12.9,29.3]%  r=30:[ 1.5,12.8,32.3]%  r=40:[ 0.0, 4.6,26.0]%
+  eps= 400: r=15:[ 3.9,12.4,24.3]%  r=20:[11.4,29.8,46.7]%  r=25:[10.6,31.0,48.8]%  r=30:[ 5.8,23.9,42.8]%  r=40:[ 4.5,17.9,39.7]%
+  eps=1000: r=15:[13.4,30.4,46.0]%  r=20:[20.7,40.1,54.4]%  r=25:[16.8,36.2,50.5]%  r=30:[12.0,34.6,51.2]%  r=40:[23.3,46.2,63.4]%
+
+[Table 6] Scale-Separated K62 Log-Normal Cloud-Parcel Intermittency (ZERO double-counting):
+  Mean eps_bar =  50 cm^2/s^3 (outer sigma^2=1.28, inner Re_l,parcel=400):
+    r1=20um, dr=0.0um: hom(Re=1e4)= 1.7% | K62 speed <dS>/<S>= 2.7% | K62 flux <g*dS>/<g*S>= 7.1%
+    r1=25um, dr=0.0um: hom(Re=1e4)= 5.0% | K62 speed <dS>/<S>= 4.9% | K62 flux <g*dS>/<g*S>=11.5%
+    r1=20um, dr=1.0um: hom(Re=1e4)= 0.2% | K62 speed <dS>/<S>= 0.3% | K62 flux <g*dS>/<g*S>= 0.8%
+    r1=20um, dr=2.0um: hom(Re=1e4)= 0.1% | K62 speed <dS>/<S>= 0.2% | K62 flux <g*dS>/<g*S>= 0.5%
+    r1=25um, dr=2.0um: hom(Re=1e4)= 0.3% | K62 speed <dS>/<S>= 0.3% | K62 flux <g*dS>/<g*S>= 0.8%
+  Mean eps_bar = 100 cm^2/s^3 (outer sigma^2=1.28, inner Re_l,parcel=400):
+    r1=20um, dr=0.0um: hom(Re=1e4)= 6.6% | K62 speed <dS>/<S>= 6.7% | K62 flux <g*dS>/<g*S>=15.1%
+    r1=25um, dr=0.0um: hom(Re=1e4)=12.9% | K62 speed <dS>/<S>=10.3% | K62 flux <g*dS>/<g*S>=19.2%
+    r1=20um, dr=1.0um: hom(Re=1e4)= 1.0% | K62 speed <dS>/<S>= 1.1% | K62 flux <g*dS>/<g*S>= 3.0%
+    r1=20um, dr=2.0um: hom(Re=1e4)= 0.7% | K62 speed <dS>/<S>= 0.9% | K62 flux <g*dS>/<g*S>= 1.9%
+    r1=25um, dr=2.0um: hom(Re=1e4)= 1.2% | K62 speed <dS>/<S>= 1.1% | K62 flux <g*dS>/<g*S>= 2.5%
+  Mean eps_bar = 400 cm^2/s^3 (outer sigma^2=1.28, inner Re_l,parcel=400):
+    r1=20um, dr=0.0um: hom(Re=1e4)=29.8% | K62 speed <dS>/<S>=22.5% | K62 flux <g*dS>/<g*S>=32.8%
+    r1=25um, dr=0.0um: hom(Re=1e4)=31.0% | K62 speed <dS>/<S>=27.6% | K62 flux <g*dS>/<g*S>=34.9%
+    r1=20um, dr=1.0um: hom(Re=1e4)=12.4% | K62 speed <dS>/<S>= 8.5% | K62 flux <g*dS>/<g*S>=16.6%
+    r1=20um, dr=2.0um: hom(Re=1e4)= 9.1% | K62 speed <dS>/<S>= 6.7% | K62 flux <g*dS>/<g*S>=12.3%
+    r1=25um, dr=2.0um: hom(Re=1e4)= 8.4% | K62 speed <dS>/<S>= 7.2% | K62 flux <g*dS>/<g*S>=11.7%
+
+==============================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY in 48.66 s.
+==============================================================================

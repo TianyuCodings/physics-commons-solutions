@@ -1,0 +1,72 @@
+==============================================================================
+PART 1: EXACT SOLUTION OF PONTIN & PRIEST (2022) EQ. (86)-(93)
+==============================================================================
+  [1A] Resistive Priest-Forbes / Pontin-Priest Eq. (93) exact maxima & M_i=0.01 values:
+       R_me |     M_e*    M_i*  Bi/Be*    Me*Mi* |  Me(0.01) Bi/Be(.01)
+      1e+04 |  0.06552  1.0460  0.2503  0.068539 |  0.009798    0.98985
+      1e+05 |  0.05425  1.2635  0.2072  0.068539 |  0.009232    0.96083
+      1e+06 |  0.04637  1.4781  0.1771  0.068539 |  0.008784    0.93724
+      1e+08 |  0.03604  1.9020  0.1376  0.068539 |  0.008028    0.89602
+      1e+12 |  0.02504  2.7375  0.0956  0.068539 |  0.006897    0.83047
+  [1B] Fixed-width (l/Le = const) Eq. (93) exact maxima (pi^2/64 vs PP 1/64 slip):
+       Le/l |     M_e*    M_i*  Bi/Be*    Me*Mi* |   Me(0.1)
+      1e+02 |  0.09641  1.5995  0.2455  0.154207 |  0.057026
+      1e+04 |  0.05933  2.5991  0.1511  0.154213 |  0.037863
+      1e+06 |  0.04325  3.5654  0.1101  0.154213 |  0.028874
+      1e+08 |  0.03415  4.5160  0.0870  0.154213 |  0.023528
+  Exact peak hyperbolas: resistive (pi/12)^2 = 0.068539, fixed-l (pi/8)^2 = 0.154213 (PP p.72 typo: 1/64 = 0.015625).
+  [PASS] Part 1 verified.
+
+==============================================================================
+PART 2: THEOREM 1 EXACT SELF-SIMILAR & COMPRESSIBLE FLUX-BUDGET BOUNDS
+==============================================================================
+  [2A] Self-similar expansion identity: dPhi/dt = -0.1055988141, IBP RHS = -0.1055988141 (rel err = 0.00e+00)
+  [2B] Compressible converging-inflow bound M_e/M_i <= (Bi/Be)^1.5 < 1 (Bi/Be=0.75 -> 0.6495 < 1).
+  [2C] Transient pile-up ceiling (Me=0.10, Ei=0.02, Bi/Be=0.75, dy=L): T_max <= 3.125 tau_A.
+  [PASS] Part 2 verified.
+
+==============================================================================
+PART 3: THEOREM 2 HARRIS EQUIVALENCE & THEOREM 3 ULS SPECTRUM SCALING
+==============================================================================
+  [3A] Harris-sheet exact equivalence: max|E_cons - E_hyper|/peak = 4.50e-07
+       Cross-sheet zero integral: |int E dy|/int|E|dy = 3.59e-12
+       Negative wing/peak = -0.333333 (exact -1/3 = -0.333333)
+       Energy-dissipation ratio eta_eff^(E)/D0 = 0.400000 (exact 2/5 = 0.400000)
+  [3B] Parameter-free ULS plasmoid-spectrum anastrophy-ejection integral (S = 1e5 .. 1e12):
+    S= 1e+05: psi_min=1.0e-03, I_num=4.950000e-07 (exact 4.950000e-07), D_A_ULS/(V_A L)=2.475000e-05 (ratio to S_c^-1 = 0.2475)
+    S= 1e+06: psi_min=1.0e-04, I_num=4.999500e-07 (exact 4.999500e-07), D_A_ULS/(V_A L)=2.499750e-05 (ratio to S_c^-1 = 0.2500)
+    S= 1e+08: psi_min=1.0e-06, I_num=5.000000e-07 (exact 5.000000e-07), D_A_ULS/(V_A L)=2.500000e-05 (ratio to S_c^-1 = 0.2500)
+    S= 1e+10: psi_min=1.0e-08, I_num=5.000000e-07 (exact 5.000000e-07), D_A_ULS/(V_A L)=2.500000e-05 (ratio to S_c^-1 = 0.2500)
+    S= 1e+12: psi_min=1.0e-10, I_num=5.000000e-07 (exact 5.000000e-07), D_A_ULS/(V_A L)=2.500000e-05 (ratio to S_c^-1 = 0.2500)
+       Variation across 7 decades of S (1e5..1e12): 1.0000% (S-independent!).
+  [PASS] Part 3 verified.
+
+==============================================================================
+PART 4: PURE-NUMPY 2D FREE-SPACE MHD (LOCALIZED vs UNIFORM ETA, THEOREM 1)
+==============================================================================
+  [nitta_localized ] ( 5.3s) | x_tip=1.119 (0.56t), L_sh=0.042 (0.02t) | <EX>=0.05594, <Ee>=-0.00001 | Bi/Be=0.7687 | Mi=0.1036 > Mm=0.0221 > Me=-0.0000 | Thm1_res=1.60e-16
+  [uniform_eta     ] ( 5.0s) | x_tip=0.700 (0.35t), L_sh=0.208 (0.10t) | <EX>=0.00602, <Ee>=-0.00001 | Bi/Be=0.9316 | Mi=0.0127 > Mm=0.0020 > Me=-0.0000 | Thm1_res=1.93e-16
+  [PASS] Part 4 verified (10.3s).
+
+==============================================================================
+PART 5: PURE-NUMPY OPEN-OUTFLOW PLASMOID DNS (THM 2 & 3) + CLOSURES
+==============================================================================
+  [5A Laminar S=5e3] ( 6.9s) | <Np>=0.00, E0=0.00904, EB_err=0.0005
+      Anastrophy: D_A/eta=-0.0035x, eta_E/eta=0.0016x
+  [5B Plasmoid S=2.5e4] (61.8s) | <Np>=1.78 (max=6), <EX>=0.01050, E0=0.01228, d=0.00669, L=0.863, EB_err=0.0005
+      Thm2: div_err=0.0479, max=+0.00350, min=-0.00068, wing/pk=-0.194, cross_zero_int=0.001
+      Cross-sheet R^2: positive scalar eta(-Jz) R^2=0.235 vs Strauss/Harris conservative R^2=0.873 (d_pl=0.1050)
+      Longitudinal eta_turb(x,0)/eta: |x|=0.00:0.22x, |x|=0.25:-0.26x, |x|=0.50:1.37x, |x|=0.70:0.40x
+      Thm3: P_A=+1.850e-05 vs rhs=+1.954e-05 (D_eta=6.03e-07, Fx=+2.10e-05, Fy=-2.31e-06, Tb=+3.55e-06, err=0.053)
+      Diff: eta=4.00e-05, D_A_eff=4.776e-05 (1.19x), eta_E=5.672e-05 (1.42x), P_A/D_eta=30.7x, Fx/D_eta=34.9x
+  [5C A Posteriori Mean-Field Closures vs Plasmoid DNS Target]:
+    [M0_laminar_eta   ] ( 9.1s) | E0=0.00372 (err 69.7%) | d=0.01998 (ref 0.00669) | L=1.000 (ref 0.863) | err_Bx=0.1187
+    [M1_unif_etaE     ] ( 8.8s) | E0=0.00559 (err 54.5%) | d=0.01998 (ref 0.00669) | L=1.000 (ref 0.863) | err_Bx=0.0679
+    [M2_Petschek_loc  ] ( 9.0s) | E0=0.05432 (err 342.3%) | d=0.01998 (ref 0.00669) | L=0.459 (ref 0.863) | err_Bx=0.2997
+    [M3_cons_sech2    ] ( 9.3s) | E0=0.00481 (err 60.9%) | d=0.01998 (ref 0.00669) | L=1.000 (ref 0.863) | err_Bx=0.0977
+    [M4_Strauss_hyper ] (10.9s) | E0=0.00552 (err 55.1%) | d=0.03773 (ref 0.00669) | L=1.000 (ref 0.863) | err_Bx=0.0968
+  [PASS] Part 5 verified (115.9s).
+
+==============================================================================
+ALL PC-004822 VERIFICATION CHECKS PASSED (wall: 126.2s, cpu: 126.1s)
+==============================================================================

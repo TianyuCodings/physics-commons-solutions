@@ -1,0 +1,134 @@
+==============================================================================
+SECTION 1: EXACT 2D CONVERGING-FLUX THEOREMS (FLUX IDENTITY & FREE ENERGY)
+==============================================================================
+  [PASS] Algebraic flux constraint max |psi_below - psi_above| = 1.24e-13 (< 1e-12)
+  [PASS] Exact 1D W_free vs thermodynamic work int I dpsi max rel diff = 1.16e-05 (< 1e-4)
+  [PASS] Exact fin midpoint Bi(d=0.5, ideal) = 3*sqrt(3)/7 = 0.742307 (matches y1->0 of Eq. 39)
+  Ideal Fin  W_free(d=0.50) = 0.107045, W_free(d=0.25) = 0.557702
+  Ideal Float(dN=0.5) W_free(d=0.25) = 0.132330, L(0.25) = 0.5856
+
+==============================================================================
+SECTION 2: HARRIS TEARING EIGENVALUE & ADVECTION-STRETCHING S_c(noise, P_h)
+==============================================================================
+  FD Eigenvalue Sa=1e+04: gmax*tau_a*Sa^(1/2) = 0.6042 (PV14: 0.623), ka_max*Sa^(1/4) = 1.342
+  FD Eigenvalue Sa=1e+05: gmax*tau_a*Sa^(1/2) = 0.6181 (PV14: 0.623), ka_max*Sa^(1/4) = 1.342
+  FD Eigenvalue Sa=1e+06: gmax*tau_a*Sa^(1/2) = 0.6235 (PV14: 0.623), ka_max*Sa^(1/4) = 1.342
+  [PASS] Direct FD eigenvalue solver matches Pucci, Velli & Tenerani (2017) Harris peak 0.623 to < 1.5%
+
+  First-principles S_c(Lambda_crit, P_h):
+    Lambda_c= 8.0 (dB0/Bi~3.4e-04): S_c(MHD)=2.31e+03, S_c(Ph=1)=5.35e+02, S_c(Ph=3)=2.52e+02
+    Lambda_c=13.8 (dB0/Bi~1.0e-06): S_c(MHD)=9.96e+03, S_c(Ph=1)=2.07e+03, S_c(Ph=3)=8.94e+02
+    Lambda_c=17.6 (dB0/Bi~2.3e-08): S_c(MHD)=2.00e+04, S_c(Ph=1)=4.00e+03, S_c(Ph=3)=1.67e+03
+    Lambda_c=23.0 (dB0/Bi~1.0e-10): S_c(MHD)=4.45e+04, S_c(Ph=1)=8.55e+03, S_c(Ph=3)=3.46e+03
+    Lambda_c=30.0 (dB0/Bi~9.4e-14): S_c(MHD)=1.01e+05, S_c(Ph=1)=1.88e+04, S_c(Ph=3)=7.39e+03
+  [PASS] Reproduces 2D S_c ~ 1e4 (Lambda=13.8) and 3D null S_c ~ 2e4 (Lambda=17.6, WP14)
+
+==============================================================================
+SECTION 3: 2D UNPINNED CORONAL NULL vs CHROMOSPHERIC FIN & WP14 BENCHMARK
+==============================================================================
+
+  [Quiet-Sun XBP Float (Bg=0)] dN=0.5, d_i=7.20m, S0=1.36e+13, MA0=4.35e-04, P_h0=2.66, a_SP/d_kin=0.27
+    ideal  : W(0.25)=0.132330 (1.05e+27 erg), L(0.25)=0.5856, Bi(0.25)=0.9181, t_P50=0.0 min
+    mhd_pl : W(0.25)=0.001272 (1.01e+25 erg), L(0.25)=0.1598, Bi(0.25)=0.2744, t_P50=38.6 min
+    mhd_kin: W(0.25)=0.000017 (1.33e+23 erg), L(0.25)=0.0502, Bi(0.25)=0.0869, t_P50=6.4 min
+      -> Plasmoid onset: dt=1.61e-04s, L=400.7m (4.01e-05 d0), W=5.97e-18
+      -> Kinetic  onset: dt=1.67e-06s, L=36.6m (3.66e-06 d0), W=5.18e-22
+
+  [Quiet-Sun XBP Float (Bg=B0)] dN=0.5, rho_s(1B0)=1.64m, S0=1.36e+13, MA0=4.35e-04, P_h0=0.61, a_SP/d_kin=1.17
+    ideal  : W(0.25)=0.132330 (1.05e+27 erg), L(0.25)=0.5856, Bi(0.25)=0.9181, t_P50=0.0 min
+    mhd_pl : W(0.25)=0.001272 (1.01e+25 erg), L(0.25)=0.1598, Bi(0.25)=0.2744, t_P50=38.6 min
+    mhd_kin: W(0.25)=0.000017 (1.33e+23 erg), L(0.25)=0.0502, Bi(0.25)=0.0869, t_P50=6.4 min
+      -> Plasmoid onset: dt=1.61e-04s, L=400.7m (4.01e-05 d0), W=5.97e-18
+      -> Kinetic  onset: dt=2.13e-04s, L=463.2m (4.63e-05 d0), W=1.05e-17
+
+  [AR Flare Float (Bg=0)] dN=0.5, d_i=2.28m, S0=6.63e+13, MA0=4.58e-04, P_h0=1.85, a_SP/d_kin=0.38
+    ideal  : W(0.25)=0.132330 (1.05e+29 erg), L(0.25)=0.5856, Bi(0.25)=0.9181, t_P50=0.0 min
+    mhd_pl : W(0.25)=0.001403 (1.12e+27 erg), L(0.25)=0.1641, Bi(0.25)=0.2817, t_P50=12.1 min
+    mhd_kin: W(0.25)=0.000019 (1.47e+25 erg), L(0.25)=0.0515, Bi(0.25)=0.0892, t_P50=2.5 min
+      -> Plasmoid onset: dt=1.06e-05s, L=181.2m (1.81e-05 d0), W=2.69e-19
+      -> Kinetic  onset: dt=5.00e-07s, L=36.6m (3.66e-06 d0), W=5.18e-22
+
+  [AR Flare Float (Bg=B0)] dN=0.5, rho_s(1B0)=0.19m, S0=6.63e+13, MA0=4.58e-04, P_h0=0.15, a_SP/d_kin=4.58
+    ideal  : W(0.25)=0.132330 (1.05e+29 erg), L(0.25)=0.5856, Bi(0.25)=0.9181, t_P50=0.0 min
+    mhd_pl : W(0.25)=0.001403 (1.12e+27 erg), L(0.25)=0.1641, Bi(0.25)=0.2817, t_P50=12.1 min
+    mhd_kin: W(0.25)=0.000019 (1.47e+25 erg), L(0.25)=0.0515, Bi(0.25)=0.0892, t_P50=2.5 min
+      -> Plasmoid onset: dt=1.06e-05s, L=181.2m (1.81e-05 d0), W=2.69e-19
+      -> Kinetic  onset: dt=1.93e-04s, L=827.2m (8.27e-05 d0), W=1.01e-16
+
+  [AR Flare Fin (Bg=0)] dN=1.0, d_i=2.28m, S0=6.63e+13, MA0=4.58e-04, P_h0=1.85
+    ideal  : W(0.25)=0.557702 (4.44e+29 erg), L(0.25)=0.9682, Bi(0.25)=1.3674, t_P50=0.0 min
+    mhd_pl : W(0.25)=0.001404 (1.12e+27 erg), L(0.25)=0.1641, Bi(0.25)=0.2818, t_P50=74.7 min
+    mhd_kin: W(0.25)=0.000019 (1.48e+25 erg), L(0.25)=0.0516, Bi(0.25)=0.0893, t_P50=72.5 min
+      -> Plasmoid onset: dt=4.07e-03s, L=9017.5m (9.02e-04 d0), W=3.52e-20
+      -> Kinetic  onset: dt=8.56e-02s, L=41377.3m (4.14e-03 d0), W=3.28e-16
+
+  [Chromosphere/TR Fin (Bg=0)] dN=1.0, d_i=0.23m, S0=6.63e+08, MA0=9.17e-03, P_h0=0.00
+    ideal  : W(0.25)=0.557702 (8.88e+26 erg), L(0.25)=0.9682, Bi(0.25)=1.3674, t_P50=0.0 min
+    mhd_pl : W(0.25)=0.180464 (2.87e+26 erg), L(0.25)=0.6426, Bi(0.25)=0.9905, t_P50=20.7 min
+    mhd_kin: W(0.25)=0.180464 (2.87e+26 erg), L(0.25)=0.6426, Bi(0.25)=0.9905, t_P50=20.7 min
+      -> Plasmoid onset: dt=1.90e+00s, L=86977.5m (4.35e-02 d0), W=4.49e-10
+      -> Kinetic  onset: dt=1.81e+03s, L=1204451.8m (6.02e-01 d0), W=3.67e-01
+
+  Wyper & Pontin (2014) S_c=2e4 benchmark (simulation S0=1e5 vs corona S0=6.63e13):
+    Sim S0=1e5      : d_pl=0.296263, L_pl/d0=5.257e-01, W_pl=7.408e-02
+    Sim S0=1e6      : d_pl=0.465947, L_pl/d0=1.938e-01, W_pl=1.029e-03
+    XBP S0=1.36e13  : d_pl=0.500000, L_pl/d0=5.423e-05, W_pl=1.948e-17
+    AR S0=6.63e13   : d_pl=0.500000, L_pl/d0=2.456e-05, W_pl=8.820e-19
+  [PASS] 17-order-of-magnitude collapse of pre-tearing energy from S0=1e5 to corona S0=6.6e13 verified
+
+  Exact Fin Sheet + Line-Tied Guide Field LOE (3 u^2 + Gamma u - 4 = 0):
+    Bg/B0=0.5, Lsep/d0=1.5: L_LOE/d0=0.8002, d_LOE/d0=0.5997, Bi/B0=0.5335, W_free=0.04854 (K=1.000000000000)
+    Bg/B0=1.0, Lsep/d0=2.0: L_LOE/d0=0.9016, d_LOE/d0=0.4326, Bi/B0=0.9016, W_free=0.17206 (K=1.000000000000)
+    Bg/B0=1.0, Lsep/d0=1.5: L_LOE/d0=0.9583, d_LOE/d0=0.2857, Bi/B0=1.2778, W_free=0.44514 (K=1.000000000000)
+
+  Exact Floating Sheet (dN=0.5) Nonlinear LOE via finite-L steepening:
+    K0=0.95: d_LOE=0.4725, L_LOE=0.1716, Bi/L=1.053, W_free=0.00064
+    K0=0.85: d_LOE=0.4118, L_LOE=0.3317, Bi/L=1.176, W_free=0.00901
+    K0=0.75: d_LOE=0.3426, L_LOE=0.4573, Bi/L=1.333, W_free=0.03740
+    K0=0.65: d_LOE=0.2612, L_LOE=0.5718, Bi/L=1.538, W_free=0.11583
+    K0=0.55: d_LOE=0.1567, L_LOE=0.6876, Bi/L=1.818, W_free=0.36808
+
+==============================================================================
+SECTION 4: EXACT 3D BIPOLE SEPARATOR (LONGCOPE 1998) BENCHMARKS & LOE PHASE DIAGRAM
+==============================================================================
+  Longcope (1998) phi=120 deg benchmarks:
+    I_peak(theta=0.15) = 0.1478 x 10^10 A (L98 Fig. 5b: ~0.15)
+    Delta_rho_0(0.25)  = 0.0717 (L98 Sec. 4.2: ~0.075)
+    E / theta          = 0.0350 (L98 Eq. 18 & Fig. 9: 0.035)
+  [PASS] Exact 3D separator reproduces Longcope (1998) Figs. 5b, 8, 9
+
+  Exact 3D Separator Line-Tied LOE (K_apex = 1) across bipole angle phi:
+    phi= 60deg: rho_int=0.8406, K_ap(0.08)=0.601, K_ap(0.97*rint)=0.091 (subcritical K_ap < 1 everywhere!)
+    phi= 90deg: rho_int=0.6244, rho_LOE=0.1568 (drho=0.4676), psi=0.5397, th_LOE=3.5270, 2Del=1.167, sh=123.8deg, dE=5.563e-02, f_leg=0.51 | XBP:5.56e+27erg(259.8m) | AR:4.45e+30erg(311.7m)
+    phi=100deg: rho_int=0.5873, rho_LOE=0.2830 (drho=0.3042), psi=0.2907, th_LOE=0.7714, 2Del=0.595, sh=82.1deg, dE=9.058e-03, f_leg=0.53 | XBP:9.06e+26erg(169.0m) | AR:7.25e+29erg(202.8m)
+    phi=110deg: rho_int=0.5604, rho_LOE=0.3517 (drho=0.2086), psi=0.1666, th_LOE=0.4247, 2Del=0.424, sh=65.2deg, dE=2.628e-03, f_leg=0.53 | XBP:2.63e+26erg(115.9m) | AR:2.10e+29erg(139.1m)
+    phi=120deg: rho_int=0.5416, rho_LOE=0.3926 (drho=0.1491), psi=0.0990, th_LOE=0.2918, 2Del=0.326, sh=55.5deg, dE=9.087e-04, f_leg=0.53 | XBP:9.09e+25erg(82.8m) | AR:7.27e+28erg(99.4m)
+    phi=135deg: rho_int=0.5263, rho_LOE=0.4328 (drho=0.0935), psi=0.0454, th_LOE=0.2001, 2Del=0.235, sh=46.9deg, dE=2.012e-04, f_leg=0.53 | XBP:2.01e+25erg(52.0m) | AR:1.61e+28erg(62.4m)
+    phi=150deg: rho_int=0.5246, rho_LOE=0.4674 (drho=0.0572), psi=0.0183, th_LOE=0.1521, 2Del=0.174, sh=41.8deg, dE=3.705e-05, f_leg=0.56 | XBP:3.70e+24erg(31.8m) | AR:2.96e+27erg(38.1m)
+    phi=165deg: rho_int=0.5365, rho_LOE=0.5080 (drho=0.0286), psi=0.0046, th_LOE=0.1244, 2Del=0.119, sh=38.7deg, dE=3.019e-06, f_leg=0.66 | XBP:3.02e+23erg(15.9m) | AR:2.41e+26erg(19.0m)
+  [PASS] Monotonic phi-dependence & quantitative match to Longcope (1998) theta ~ 0.15-0.30 verified
+
+==============================================================================
+SECTION 5: POST-LOE ALFVENIC COLLAPSE, LINE-TYING GATE & TEARING DISRUPTION
+==============================================================================
+
+  [Quiet-Sun XBP (Longcope 1998)] Lcs=3.26Mm, Lsep=12.38Mm, tau_A=4.54s, tau_A_par=18.17s, S_hl=1.15e+12
+    a_SP=1.52m, rho_s=1.471m, di=7.20m | a_LT=285.5m vs a_LDK(1000s)=4131.9m (ratio=14.5x)
+    MHD           : [Lam=10: dt=41.6s(9.2tA), a_d=17.0m, din=0.29m, Npl=704] [Lam=15: dt=42.8s(9.4tA), a_d=13.3m, din=0.24m, Npl=955] [Lam=23: dt=44.0s(9.7tA), a_d=10.2m, din=0.20m, Npl=1327]
+    Kinetic(rho_s): [Lam=10: dt=39.4s(8.7tA), a_d=27.6m, din=0.41m, Npl=385] [Lam=15: dt=40.4s(8.9tA), a_d=22.3m, din=0.35m, Npl=503] [Lam=23: dt=41.5s(9.1tA), a_d=17.7m, din=0.30m, Npl=671]
+
+  [Active-Region Flare (n=1e10)] Lcs=6.51Mm, Lsep=24.76Mm, tau_A=2.87s, tau_A_par=11.49s, S_hl=1.12e+13
+    a_SP=0.97m, rho_s=0.170m, di=2.28m | a_LT=267.4m vs a_LDK(1000s)=5252.3m (ratio=19.6x)
+    MHD           : [Lam=10: dt=28.5s(9.9tA), a_d=15.9m, din=0.18m, Npl=1031] [Lam=15: dt=29.2s(10.2tA), a_d=12.4m, din=0.15m, Npl=1400] [Lam=23: dt=30.0s(10.4tA), a_d=9.6m, din=0.13m, Npl=1948]
+    Kinetic(rho_s): [Lam=10: dt=27.8s(9.7tA), a_d=20.3m, din=0.22m, Npl=757] [Lam=15: dt=28.5s(9.9tA), a_d=16.2m, din=0.19m, Npl=1004] [Lam=23: dt=29.2s(10.2tA), a_d=12.8m, din=0.16m, Npl=1357]
+
+  [Low-Density AR Flare (n=1e9)] Lcs=6.51Mm, Lsep=24.76Mm, tau_A=0.91s, tau_A_par=3.63s, S_hl=1.25e+13
+    a_SP=0.92m, rho_s=0.120m, di=7.20m | a_LT=257.7m vs a_LDK(1000s)=10902.7m (ratio=42.3x)
+    MHD           : [Lam=10: dt=9.1s(10.0tA), a_d=15.3m, din=0.17m, Npl=1051] [Lam=15: dt=9.3s(10.2tA), a_d=12.0m, din=0.15m, Npl=1425] [Lam=23: dt=9.5s(10.5tA), a_d=9.2m, din=0.12m, Npl=1983]
+    Kinetic(rho_s): [Lam=10: dt=8.9s(9.7tA), a_d=19.0m, din=0.21m, Npl=800] [Lam=15: dt=9.1s(10.0tA), a_d=15.2m, din=0.17m, Npl=1064] [Lam=23: dt=9.3s(10.2tA), a_d=11.9m, din=0.14m, Npl=1443]
+
+  [PASS] All post-LOE collapse, line-tying ratio (>10x), a_d >> a_SP, and noise insensitivity (<10%) assertions passed!
+
+==============================================================================
+ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 17.21 s
+==============================================================================

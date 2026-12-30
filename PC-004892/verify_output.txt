@@ -1,0 +1,193 @@
+==============================================================================
+1. ANGULAR-MOMENTUM IDENTITIES, EULER-ANGLE QUADRATURE & RESIDUE-RATIO CHECK
+==============================================================================
+  Max |D1_me(3j) - D1_me(Euler quad)|   = 7.99e-15  [PASS]
+  Doorway |1,+1,-1/2> norm              = 0.400000000000 (exact 2/5)
+  Doorway <D|sgn(Om')cos(b)|D> (Euler)  = -0.142857142857 (exact -1/7 = -0.142857142857)
+  Doorway <D|sgn(Om')cos(b)|D> (matrix) = -0.142857142857 (diff = 1.67e-16) [PASS]
+  Exact J'=3/2, 5/2 amplitudes: d32^2 = 0.320000 (8/25), d52^2 = 0.080000 (2/25), d32*d52*h35 = -0.064000 (< 0 => destructive)
+  Exact Honl-London weights (eps||B, Om'=3/2):
+    (0,0,+1/2):  J'=3/2^-: 0.333333 (1/3),  J'=5/2^-: 0         | sum = 0.333333
+    (1,+1,-1/2): J'=3/2^+: 0.320000 (8/25), J'=5/2^+: 0.080000 (2/25) | sum = 0.400000 (2/5)
+    (1,+1,+1/2): J'=3/2^+: 0.240000 (6/25), J'=5/2^+: 0.160000 (4/25) | sum = 0.400000 (2/5)
+    (1, 0,-1/2): J'=3/2^+: 0.040000 (1/25), J'=5/2^+: 0.160000 (4/25) | sum = 0.200000 (1/5)
+  Isolated Om'=3/2 exact residue weights: Res(a0)=+0.3333, Res(a1)=-0.5000, Res(a2)=-0.3333
+    => Exact ratio Res(a1)/Res(a0) = -1.5000 (-3/2), vs Fig. 8 double-counted ratio -3/4 (-0.7500) [PASS]
+
+==============================================================================
+2. 137Ba19F X 2Sigma+(v=0) BENCHMARK & TABLE 1 REPRODUCTION (arXiv:2608.06138v2)
+==============================================================================
+  Kogel  Nmax=2: Bc=3241.46364 G, E=6286.237 MHz, w+=99.9997%, w-=97.1614%, |C~|=0.44228, |d|/h=1.7289 kHz/(V/cm)
+  Kogel  Nmax=4: Bc=3241.44718 G, E=6286.215 MHz, w+=99.9997%, w-=97.1613%, |C~|=0.44228, |d|/h=1.7273 kHz/(V/cm)
+  Kogel  Nmax=6: Bc=3241.44718 G, E=6286.215 MHz, w+=99.9997%, w-=97.1613%, |C~|=0.44228, |d|/h=1.7273 kHz/(V/cm)
+  Dominant components of |psi+> and |psi-> at Bc = 3241.447 G (weight > 1e-6):
+    |psi+>: (0, 0, 0.5, 1.5, 0.5)  amp=+0.999999  weight= 99.9997%
+    |psi+>: (2, 1, -0.5, 1.5, 0.5)  amp=+0.001025  weight=  0.0001%
+    |psi->: (1, 1, -0.5, 1.5, 0.5)  amp=+0.985704  weight= 97.1613%
+    |psi->: (1, 1, 0.5, 0.5, 0.5)  amp=-0.168443  weight=  2.8373%
+    |psi->: (1, 0, 0.5, 1.5, 0.5)  amp=-0.002703  weight=  0.0007%
+    |psi->: (1, 1, 0.5, 1.5, -0.5)  amp=-0.002519  weight=  0.0006%
+  Eq.(1) notation audit: using b = b_F - c/3 shifts crossing to 3258.10 G (+16.65 G) => Table 1 uses b_F.
+  Preston2026 Nmax=4: Bc=3241.97973 G, w-=97.1634%, |C~|=0.44227, |d|/h=1.7260 kHz/(V/cm)
+  Table 1 mF=3/2: Bc=3547.55 G, w+=97.5%, w-=97.5%, |C~|=0.330, |d|/h=1.905  [Paper: 3547.6 G, 97.5%/97.5%, |C~|=0.330, |d|/h=1.905]
+  Table 1 mF=3/2: Bc=3264.80 G, w+=100.0%, w-=97.1%, |C~|=0.442, |d|/h=1.833  [Paper: 3264.8 G, 100.0%/97.1%, |C~|=0.442, |d|/h=1.833]
+
+==============================================================================
+3. EXCITED-STATE SPECTROSCOPY, SCHELLENBERG2026 CALIBRATION & DOORWAY LINES
+==============================================================================
+  Static A+A'+B: par=135.00, perp=205.04 a.u. => hi residual: par=34.82, perp=72.76 a.u.
+  1064 nm +BG-1 (NIST D=24176.5, C=20091.4 cm^-1): par=283.28, perp=638.28 a.u.
+  1064 nm +BG-2 (eff poles 19234, 14469 cm^-1): par=288.00, perp=671.00 a.u. [Schellenberg2026: 288, 671]
+  Self-check A' hyperfine(0,0) vs no-HF: diff = 6.35e-21 [PASS]
+  Exact A'^2Delta_3/2 (v'=0) doorway transitions at Bc = 3241.447 G (weight > 1e-4):
+    |psi+> -> J'~1.5 -, mJ'=+0.5: dE_rel =  +3.9202 GHz, weight = 0.332265
+    |psi+> -> J'~2.5 -, mJ'=+0.5: dE_rel = +34.9029 GHz, weight = 0.001109
+    |psi-> -> J'~1.5 +, mJ'=+0.5: dE_rel =  +3.9202 GHz, weight = 0.328737
+    |psi-> -> J'~1.5 +, mJ'=+1.5: dE_rel =  +5.7674 GHz, weight = 0.007341
+    |psi-> -> J'~2.5 +, mJ'=+0.5: dE_rel = +34.9029 GHz, weight = 0.059681
+    |psi-> -> J'~2.5 +, mJ'=+1.5: dE_rel = +35.6638 GHz, weight = 0.004006
+    |psi-> -> J'~3.5 +, mJ'=+0.5: dE_rel = +78.6718 GHz, weight = 0.000148
+  Off-resonant background rotational corrections at 932.2 nm:
+    A^2Pi_1/2 : d_alpha(rot)= -91.3043, d_alpha(closure)= -91.3950, rot_corr=+0.0907 a.u.
+    A^2Pi_3/2 : d_alpha(rot)= -56.2674, d_alpha(closure)= -56.2970, rot_corr=+0.0296 a.u.
+    B^2Sigma+ : d_alpha(rot)= +42.4957, d_alpha(closure)= +42.4762, rot_corr=+0.0195 a.u.
+
+==============================================================================
+4. ABLATION LADDER (MODELS I, II, III), QUADRATIC FORMULA & SCATTERING RATES
+==============================================================================
+  Model I Fig. 8 reproduction: a^(2)=0 at 930.463 nm (Fig.8: 930.445), a^(0)=0 at 930.769 nm (930.760), a^(1)=0 at 933.639 nm (933.665)
+
+  --- Model I (Fig.8 baseline, T_e=10734, mult=2) ---
+    pure_no_rot   : lam=930.46304 nm (det=+399.84 GHz), alpha=+266.19 a.u. (+12.477 Hz/(W/cm^2)), 1MHz-sens=1.393 Hz/MHz
+    hfs_no_rot    : lam=930.46304 nm (det=+399.84 GHz), alpha=+266.19 a.u. (+12.477 Hz/(W/cm^2)), 1MHz-sens=1.391 Hz/MHz
+    rot_no_Z      : lam=930.34619 nm (det=+440.30 GHz), alpha=+329.78 a.u. (+15.457 Hz/(W/cm^2)), 1MHz-sens=1.124 Hz/MHz
+    rot_Z_Ap_only : lam=930.36741 nm (det=+432.96 GHz), alpha=+316.71 a.u. (+14.845 Hz/(W/cm^2)), 1MHz-sens=1.172 Hz/MHz
+    full_rot_Z    : lam=930.36610 nm (det=+433.41 GHz), alpha=+317.34 a.u. (+14.874 Hz/(W/cm^2)), 1MHz-sens=1.167 Hz/MHz
+
+  --- Model II (Corrected Fig.8, T_e=10734, mult=1) ---
+    pure_no_rot   : lam=931.03553 nm (det=+201.72 GHz), alpha=+265.73 a.u. (+12.455 Hz/(W/cm^2)), 1MHz-sens=2.722 Hz/MHz
+    hfs_no_rot    : lam=931.03553 nm (det=+201.72 GHz), alpha=+265.73 a.u. (+12.455 Hz/(W/cm^2)), 1MHz-sens=2.718 Hz/MHz
+    rot_no_Z      : lam=930.91915 nm (det=+241.97 GHz), alpha=+379.48 a.u. (+17.786 Hz/(W/cm^2)), 1MHz-sens=1.900 Hz/MHz
+    rot_Z_Ap_only : lam=930.93882 nm (det=+235.17 GHz), alpha=+358.86 a.u. (+16.820 Hz/(W/cm^2)), 1MHz-sens=2.019 Hz/MHz
+    full_rot_Z    : lam=930.93816 nm (det=+235.40 GHz), alpha=+359.39 a.u. (+16.845 Hz/(W/cm^2)), 1MHz-sens=2.011 Hz/MHz
+
+  --- Model III (Full Physical Best Estimate: T_00=10717.75, exp lifetimes, Schellenberg2026 BG-1, mult=1) ---
+    pure_no_rot   : lam=932.28358 nm (det=+257.82 GHz), alpha=+362.43 a.u. (+16.987 Hz/(W/cm^2)), 1MHz-sens=1.224 Hz/MHz
+                    I_1MHz=58.87 kW/cm^2, R_sc(+/-)=2.01/2.39 s^-1 [Ap:1.15/1.38, A12:0.61/0.73, A32:0.22/0.26, B:0.03/0.02]
+    hfs_no_rot    : lam=932.28358 nm (det=+257.82 GHz), alpha=+362.43 a.u. (+16.987 Hz/(W/cm^2)), 1MHz-sens=1.222 Hz/MHz
+                    I_1MHz=58.87 kW/cm^2, R_sc(+/-)=2.01/2.39 s^-1 [Ap:1.15/1.38, A12:0.61/0.73, A32:0.22/0.26, B:0.03/0.02]
+    rot_no_Z      : lam=932.16654 nm (det=+298.20 GHz), alpha=+434.92 a.u. (+20.385 Hz/(W/cm^2)), 1MHz-sens=1.018 Hz/MHz
+                    I_1MHz=49.05 kW/cm^2, R_sc(+/-)=1.45/1.77 s^-1 [Ap:0.73/0.92, A12:0.51/0.61, A32:0.18/0.22, B:0.02/0.01]
+    rot_Z_Ap_only : lam=932.18694 nm (det=+291.16 GHz), alpha=+421.05 a.u. (+19.735 Hz/(W/cm^2)), 1MHz-sens=1.055 Hz/MHz
+                    I_1MHz=50.67 kW/cm^2, R_sc(+/-)=1.54/1.87 s^-1 [Ap:0.80/1.00, A12:0.53/0.63, A32:0.19/0.23, B:0.02/0.01]
+    full_rot_Z    : lam=932.18602 nm (det=+291.48 GHz), alpha=+421.53 a.u. (+19.758 Hz/(W/cm^2)), 1MHz-sens=1.051 Hz/MHz
+                    I_1MHz=50.61 kW/cm^2, R_sc(+/-)=1.53/1.86 s^-1 [Ap:0.80/0.99, A12:0.53/0.63, A32:0.19/0.23, B:0.02/0.01]
+
+  Closed-form quadratic formula check:
+    Effective 2-pole parameters at 3241.45 G: E32=3.9202 GHz, Delta_5/2=30.9827 GHz, dw32=+0.003815, dw52=+0.062732, r_eff=0.94267
+    Model I  : d0=399.84 GHz -> analytic=433.08 GHz vs Ap-rot=432.96 (+0.13 GHz), full=433.41 (-0.33 GHz) [PASS]
+    Model II : d0=201.72 GHz -> analytic=235.07 GHz vs Ap-rot=235.17 (-0.10 GHz), full=235.40 (-0.33 GHz) [PASS]
+    Model III: d0=257.82 GHz -> analytic=291.13 GHz vs Ap-rot=291.16 (-0.03 GHz), full=291.48 (-0.35 GHz) [PASS]
+  Analytical trapping bound check: alpha_magic (421.53) > alpha_bg,par (362.52) > 0 [PASS]
+
+==============================================================================
+5. WAVELENGTH DEPENDENCE OF AC STARK SHIFT (MODEL III & MODEL I, eps || B)
+==============================================================================
+  Model III (Physical Best Estimate, T_00 = 10717.75 cm^-1, lam_00 = 933.032 nm):
+      lam (nm)  nu-T00 (GHz)  alpha(+) au  alpha(-) au  d_alpha au  dnu/I Hz/(W/cm2)
+     926.00000      +2439.89      +923.01     +1033.39     -110.38           +5.1735
+     928.00000      +1742.16      +880.88      +983.11     -102.23           +4.7917
+     930.00000      +1047.42      +807.75      +895.25      -87.51           +4.1016
+     931.00000       +701.17      +729.91      +801.05      -71.13           +3.3341
+     931.50000       +528.33      +656.74      +711.89      -55.15           +2.5850
+     932.00000       +355.67      +515.84      +538.67      -22.83           +1.0699
+     932.18602       +291.48      +421.53      +421.53       -0.00           +0.0000 <-- MAGIC
+     932.50000       +183.19      +111.65       +29.13      +82.52           -3.8679
+     932.80000        +79.79     -1006.06     -1590.17     +584.11          -27.3781
+     932.95000        +28.12     -5023.84      -970.59    -4053.25         +189.9809
+     933.15000        -40.75     +4190.22     +4699.66     -509.44          +23.8780
+     933.50000       -161.20     +1804.55     +2066.00     -261.45          +12.2543
+     934.00000       -333.13     +1349.55     +1539.88     -190.33           +8.9208
+     936.00000      -1018.97     +1044.06     +1179.92     -135.85           +6.3676
+     938.00000      -1701.90      +972.71     +1095.20     -122.49           +5.7411
+
+  Model I (Paper Fig. 8 Electronic Baseline + Full Rot & Zeeman, T_e = 10734.0 cm^-1):
+      lam (nm)   nu-Te (GHz)  alpha(+) au  alpha(-) au  d_alpha au  dnu/I Hz/(W/cm2)
+     928.00000      +1254.99      +788.41      +890.97     -102.56           +4.8070
+     929.50000       +733.66      +606.10      +670.28      -64.17           +3.0079
+     930.00000       +560.26      +476.21      +512.03      -35.82           +1.6788
+     930.36610       +433.41      +317.34      +317.34       -0.00           +0.0000 <-- MAGIC
+     930.46304       +399.84      +258.64      +245.08      +13.56           -0.6354 <-- no-rot
+     931.00000       +214.01      -400.29      -579.12     +178.83           -8.3821
+     932.00000       -131.50     +3139.94     +3637.42     -497.48          +23.3173
+     934.00000       -820.29     +1318.75     +1526.85     -208.09           +9.7537
+
+==============================================================================
+6. GROUND-STATE COMPOSITION, A' EXCITED PERTURBATIONS & ROOT CLASSIFICATION
+==============================================================================
+  Pure decoupled (full rot+Z): lam=932.188917 nm (det=+290.477 GHz), alpha=419.72 a.u.
+  Exact HF+Z eigenstates:      lam=932.186024 nm (det=+291.475 GHz), alpha=421.53 a.u.
+  Isolated ground HF+Z shift:  dlam=-2.893 pm, dnu=+0.998 GHz, dalpha=+1.81 a.u.
+  Preston2026 constants (Bc=3241.98 G): lam=932.186030 nm (det=+291.473 GHz, dnu=-0.0021 GHz)
+  v1 B-field check (B=3215.7 G):          lam=932.186741 nm (det=+291.228 GHz, dnu=-0.247 GHz, dlam=+0.717 pm)
+
+  Excited-state A'^2Delta_3/2 perturbation sensitivity (Model III):
+    Ba HF h32=+200, eq0Q=-100 MHz     : lam=932.188114 nm (det=+290.754 GHz, dnu=-0.721 GHz), alpha=420.12 a.u.
+    Ba HF h32=-200, eq0Q=-100 MHz     : lam=932.183870 nm (det=+292.218 GHz, dnu=+0.743 GHz), alpha=422.96 a.u.
+    Omega-doubling +20 MHz            : lam=932.185764 nm (det=+291.565 GHz, dnu=+0.090 GHz), alpha=421.71 a.u.
+    Omega-doubling -20 MHz            : lam=932.186284 nm (det=+291.386 GHz, dnu=-0.090 GHz), alpha=421.35 a.u.
+    SO-mixed g_Om=+1.0088 (+1% A32)   : lam=932.186232 nm (det=+291.403 GHz, dnu=-0.072 GHz), alpha=421.39 a.u.
+    Spin-uncoupling to A'^2Delta_5/2  : lam=932.186022 nm (det=+291.476 GHz, dnu=+0.000 GHz), alpha=421.54 a.u.
+    L-uncoupling to A^2Pi_1/2 (+)     : lam=932.167801 nm (det=+297.762 GHz, dnu=+6.287 GHz), alpha=425.66 a.u.
+    L-uncoupling to A^2Pi_1/2 (-)     : lam=932.204040 nm (det=+285.260 GHz, dnu=-6.215 GHz), alpha=417.31 a.u.
+
+  Complete root classification across 931.8 - 933.3 nm:
+    [Nominal (no A' HF)]: 4 roots found
+      ATTRACTIVE lam=932.186024 nm (det=+291.475 GHz), alpha=    +421.53 a.u., 1MHz-sens=    1.05 Hz/MHz
+      REPULSIVE  lam=932.803608 nm (det= +78.552 GHz), alpha=   -1035.09 a.u., 1MHz-sens= 4323.52 Hz/MHz
+      REPULSIVE  lam=933.008742 nm (det=  +7.890 GHz), alpha=  -35753.52 a.u., 1MHz-sens=   18.28 Hz/MHz
+      ATTRACTIVE lam=933.022268 nm (det=  +3.232 GHz), alpha= +212646.84 a.u., 1MHz-sens=   12.88 Hz/MHz
+    [With A' Ba HF (h32=+200, eq0Q=-100 MHz)]: 4 roots found
+      ATTRACTIVE lam=932.188114 nm (det=+290.754 GHz), alpha=    +420.12 a.u., 1MHz-sens=    1.06 Hz/MHz
+      REPULSIVE  lam=932.803668 nm (det= +78.531 GHz), alpha=   -1037.77 a.u., 1MHz-sens= 3585.54 Hz/MHz
+      REPULSIVE  lam=933.011354 nm (det=  +6.990 GHz), alpha=  -47449.91 a.u., 1MHz-sens=   13.91 Hz/MHz
+      REPULSIVE  lam=933.017208 nm (det=  +4.974 GHz), alpha= -141991.23 a.u., 1MHz-sens=   17.59 Hz/MHz
+
+==============================================================================
+7. PARAMETER UNCERTAINTY BUDGET (MODEL III, U/h = 1 MHz)
+==============================================================================
+  M_Ap = 0.272 (Hao2019 nominal)    : lam=932.18602 nm (det= +291.48 GHz), alpha= 421.5 a.u., sens=1.05 Hz/MHz, Rsc=1.70 s^-1
+  M_Ap = 0.2176 (-20%, Hao2019 low) : lam=932.45288 nm (det= +199.44 GHz), alpha= 448.7 a.u., sens=1.53 Hz/MHz, Rsc=1.51 s^-1
+  M_Ap = 0.3264 (+20%, Hao2019 hi)  : lam=931.86294 nm (det= +402.98 GHz), alpha= 405.7 a.u., sens=0.77 Hz/MHz, Rsc=1.84 s^-1
+  M_Ap = 0.200 (Kang2016)           : lam=932.52689 nm (det= +173.92 GHz), alpha= 461.5 a.u., sens=1.75 Hz/MHz, Rsc=1.43 s^-1
+  M_Ap = 0.100 (very weak test)     : lam=932.83165 nm (det=  +68.89 GHz), alpha= 618.7 a.u., sens=5.46 Hz/MHz, Rsc=0.80 s^-1
+  M_Ap = 1.330 (Chen2016 220 ns)    : lam=919.15408 nm (det=+4851.20 GHz), alpha= 381.2 a.u., sens=0.10 Hz/MHz, Rsc=3.38 s^-1
+  BG-2 (Schellenberg 1064nm exact)  : lam=932.22919 nm (det= +276.58 GHz), alpha= 435.7 a.u., sens=1.15 Hz/MHz, Rsc=1.74 s^-1
+  M_A12/32/B +1sigma exp lifetimes  : lam=932.19221 nm (det= +289.34 GHz), alpha= 424.9 a.u., sens=1.06 Hz/MHz, Rsc=1.71 s^-1
+  M_A12/32/B -1sigma exp lifetimes  : lam=932.17977 nm (det= +293.63 GHz), alpha= 418.2 a.u., sens=1.04 Hz/MHz, Rsc=1.69 s^-1
+  T00_Ap +1.0 cm^-1 (10718.75)      : lam=932.09992 nm (det= +291.20 GHz), alpha= 421.7 a.u., sens=1.05 Hz/MHz, Rsc=1.70 s^-1
+  T00_Ap -1.0 cm^-1 (10716.75)      : lam=932.27214 nm (det= +291.75 GHz), alpha= 421.3 a.u., sens=1.05 Hz/MHz, Rsc=1.70 s^-1
+
+==============================================================================
+8. EXPERIMENTAL SENSITIVITIES & O(I^2) HYPERPOLARIZABILITY AT lam=932.18602 nm
+==============================================================================
+  B-field: d(Delta_alpha)/dB = +0.004260 a.u./G => d(Delta_nu_AC)/dB = -10.105 Hz/G (in 1 MHz trap)
+  Pol tilt beta: alpha_x(+)=419.89, alpha_x(-)=406.76, Delta_alpha(90 deg)=+13.13 a.u.
+    => d(Delta_nu)/dbeta|_0 = 0 exactly; Delta_nu(beta) = (-31.145 kHz)*sin^2(beta) (-9.49 Hz at 1 deg, -0.0311 Hz at 1 mrad)
+  Vector shift (if k||B): alpha_vec(+)=-344.0, alpha_vec(-)=+184.4 => Delta_nu_vec = (+1.253 MHz)*sin(2 xi)
+    => For k perp B, eps || B: linear-in-xi vector shift vanishes identically at 1st order.
+  X-X rot shift diff: +1.710e-04 a.u.; X(v=0->1) vib diff (mu_vib~0.1 au): -2.373e-03 a.u.
+  Full H_AC matrix self-check: <+|H_ac|+>=421.5333, <-|H_ac|->=421.5333, diff=-6.08e-08 a.u. [PASS]
+  O(I^2) hyperpolarizability at U/h=1 MHz (I=50.61 kW/cm^2): Delta_nu = +0.0677 Hz
+  O(I^2) hyperpolarizability at U/h=5 MHz (I=253.06 kW/cm^2): Delta_nu = +1.7063 Hz
+
+==============================================================================
+9. CONTRAST: m_F = 3/2 CROSSING AT 3547.55 G (N=1, m_N=0 STATE)
+==============================================================================
+  mF=3/2 (1,0,-1/2) M_Ap=0.272: 1 broad-blue (>80 GHz), 1 total attractive, 2 repulsive -> lam=932.4074 nm (det=+215.1 GHz, alpha=+234.2 a.u., sens=3.4 Hz/MHz)
+  mF=3/2 (1,0,-1/2) M_Ap=0.200: 0 broad-blue (>80 GHz), 0 total attractive, 1 repulsive -> NONE (attractive far-blue zero vanishes!)
+  mF=3/2 (1,0,-1/2) M_Ap=0.150: 0 broad-blue (>80 GHz), 1 total attractive, 0 repulsive -> lam=932.8043 nm (det=+78.3 GHz, alpha=+321.6 a.u., sens=1659.9 Hz/MHz)
+
+==============================================================================
+ALL ASSERTIONS PASSED. Total runtime: 8.77 s
+==============================================================================

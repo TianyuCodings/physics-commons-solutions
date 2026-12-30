@@ -1,0 +1,84 @@
+=== SECTION 1: THEOREM 1 (SATURATION PEAK & MASTER LINEARIZED RESPONSE) ===
+1a. Liu-Huang saturation: g2_opt=1.5041420917 (exact 1.5041420940), gamma1*gamma2=0.9999999970, G_max=6.494299 K
+1b. Baseline nonlinear state: T1*=33.06 C, T2*=28.25 C, T3*=T4*=21.57 C, G*=4.809 K, M*=6.677 K, q*=28.32 Sv
+    L1=8.392, L2=6.798, Locn1=4.532, Locn2=8.715 W m^-2 K^-1 | gamma1=0.5400, gamma2=1.2821, gamma1*gamma2=0.6924 (<1)
+    [Baseline+HS (SW=0.0)] L2=+6.798, L2_t=15.513, D_tilde=169.329 | g_fast=+0.038899 (err=1.04e-08), g_inf=-0.011709 (err=1.34e-08)
+    [CESM2 Strong Trades (SW=9.22, L2<0)] L2=-2.422, L2_t=6.293, D_tilde=23.261 | g_fast=-0.113204 (err=9.29e-09), g_inf=-0.486334 (err=1.21e-08)
+1c. Bjerknes sign-invariance (A_W=0..6 Sv/K): rho=3.322203 invariant (spread 4.4e-16)
+
+=== SECTION 2: THEOREM 2 (EXACT FAST VS. EQUILIBRIUM SIGN BOUNDARIES) ===
+  [Heede 2020/21 baseline (kHS=0, SW=0)         ] lsw_crit= 8.41 | g_fast=+0.0414 (+) | g_inf=-0.0129 (-) | dT3_crit=+0.0987 vs dT3=+0.1295 | 2x=-0.050K, 4x=-0.100K, W/C=1.02x
+  [Baseline + Held-Soden (kHS=0.05, SW=0)       ] lsw_crit= 6.59 | g_fast=+0.0389 (+) | g_inf=-0.0117 (-) | dT3_crit=+0.0871 vs dT3=+0.1133 | 2x=-0.048K, 4x=-0.101K, W/C=1.20x
+  [CESM2 Weak Trades SW (+1.27, SA&F 2026)      ] lsw_crit= 6.59 | g_fast=+0.0356 (+) | g_inf=-0.0224 (-) | dT3_crit=+0.0694 vs dT3=+0.1131 | 2x=-0.092K, 4x=-0.191K, W/C=1.17x
+  [Intermediate SW (+4.00)                      ] lsw_crit= 6.59 | g_fast=+0.0244 (+) | g_inf=-0.0591 (-) | dT3_crit=+0.0329 vs dT3=+0.1124 | 2x=-0.246K, 4x=-0.522K, W/C=1.24x
+  [CESM2 Moderate Trades SW (+8.38, SA&F 2026)  ] lsw_crit= 6.59 | g_fast=-0.0490 (-) | g_inf=-0.2922 (-) | dT3_crit=-0.0218 vs dT3=+0.1083 | 2x=-1.960K, 4x=-1.997K, W/C=1.46x
+  [CESM2 Strong Trades SW (+9.22, SA&F/Fu)      ] lsw_crit= 6.59 | g_fast=-0.1132 (-) | g_inf=-0.4863 (-) | dT3_crit=-0.0318 vs dT3=+0.1049 | 2x=-1.268K, 4x=-1.290K, W/C=1.10x
+  [Seager 2019 Obs RH/W (SW=0, Loophole 1)      ] lsw_crit=14.19 | g_fast=+0.0427 (+) | g_inf=+0.0253 (+) | dT3_crit=+0.3028 vs dT3=+0.1234 | 2x=+0.098K, 4x=+0.195K, W/C=1.00x
+  [Seager 2019 Obs RH/W + SW (+3.50)            ] lsw_crit=14.19 | g_fast=+0.0394 (+) | g_inf=+0.0147 (+) | dT3_crit=+0.2082 vs dT3=+0.1304 | 2x=+0.056K, 4x=+0.110K, W/C=0.96x
+  [Seager 2019 CMIP5-bias (RH2=0.84, W2=4.2)    ] lsw_crit= 2.71 | g_fast=+0.1239 (+) | g_inf=-0.1690 (-) | dT3_crit=+0.0172 vs dT3=+0.0408 | 2x=-0.879K, 4x=-2.050K, W/C=1.72x
+  Under-saturated guarantee (SW=1.27, B_tilde=+12.49>0, dT3=dF/L2): g_inf=-0.0573 < 0
+  Route 3 over-saturated check (Seager+SW=3.50, g1*g2=2.09>1, B_tilde=-36.77<0):
+    at alpha_ext=1.0: g_inf=+0.0029 > 0 (Walker-slowdown de-flushing); at alpha_ext=1.2: g_inf=-0.0044 < 0
+
+=== SECTION 3: THEOREM 3 (CROSSOVER LAW & HISTORICAL ACCELERATION) ===
+  rho=0.3: xa=0.26236, xr=0.54986, ratio=2.09579 (>2), mu_crit*tau=3.3333
+  rho=0.5: xa=0.40547, xr=0.87422, ratio=2.15609 (>2), mu_crit*tau=2.0000
+  rho=1.0: xa=0.69315, xr=1.59362, ratio=2.29911 (>2), mu_crit*tau=1.0000
+  rho=1.5: xa=0.91629, xr=2.23161, ratio=2.43548 (>2), mu_crit*tau=0.6667
+  rho=2.0: xa=1.09861, xr=2.82144, ratio=2.56818 (>2), mu_crit*tau=0.5000
+  rho=3.0: xa=1.38629, xr=3.92069, ratio=2.82818 (>2), mu_crit*tau=0.3333
+  Full 4-box ODE (SW=1.27, rho=1.588): eigenmode taus=[0.62, 0.62, 12.15, 34.65] yr
+    Abrupt 2xCO2 flip=43.04 yr (peak +0.133 K at yr 3.0, yr-300 -0.092 K)
+    1%/yr ramp flip=101.21 yr (Lambert-W pred 108.80 yr; ratio=2.352 > 2)
+  Causal exp forcing (mu=0.0080 vs mu_crit=0.0133): max_err=1.26e-13, dG(125)=+0.0062 K, d2G/dt2(100)=-0.000003 K/yr^2
+  Causal exp forcing (mu=0.0133 vs mu_crit=0.0133): max_err=2.67e-13, dG(125)=+0.0344 K, d2G/dt2(100)=-0.000002 K/yr^2
+  Causal exp forcing (mu=0.0220 vs mu_crit=0.0133): max_err=7.21e-13, dG(125)=+0.2150 K, d2G/dt2(100)=+0.000048 K/yr^2
+  IPCC AR6 historical ERF (1900-2024): mu_hist=0.0206 yr^-1 (doubling=33.6 yr)
+  [CMIP-like weak thermostat     ] mu_crit=0.0833: dG(2024)=-0.211 K, accel=-0.0239 K/dec | flip SSP2-4.5=2020.0, SSP5-8.5=2020.0
+  [Moderate ocean thermostat     ] mu_crit=0.0200: dG(2024)=+0.003 K, accel=-0.0137 K/dec | flip SSP2-4.5=2025.6, SSP5-8.5=2052.1
+  [Strong thermostat / SO delay  ] mu_crit=0.0111: dG(2024)=+0.167 K, accel=-0.0063 K/dec | flip SSP2-4.5=2066.5, SSP5-8.5=2102.2
+  [Very strong SO-delayed (ICON) ] mu_crit=0.0067: dG(2024)=+0.363 K, accel=+0.0040 K/dec | flip SSP2-4.5=2097.6, SSP5-8.5=2134.1
+  Nonlinear 4-box SSP2-4.5: dG(2024)=+0.042 K, sl(50-85)=+0.0047, sl(85-24)=+0.0051 K/dec (accel=+0.0004), flip=2084.5, dG(2100)=-0.020, dG(2200)=-0.092 K
+  Nonlinear 4-box SSP5-8.5: dG(2024)=+0.042 K, sl(50-85)=+0.0047, sl(85-24)=+0.0051 K/dec (accel=+0.0004), flip=2116.9, dG(2100)=+0.045, dG(2200)=-0.167 K
+
+=== SECTION 4: THEOREM 4 (MINIMUM AVERAGING INTERVAL L_min) ===
+  AR(1) exact variance check (phi=0.25, L=10): exact=0.157778, MC=0.158131
+  AR(1) exact variance check (phi=0.85, L=30): exact=0.327801, MC=0.325712
+  CESM2-LENS empirical SD(50yr-100yr)=0.0890 K -> asymptotic sigma_eff=0.514 K yr^0.5
+  Regime A (Moderate-IPO: sE=0.50, pE=0.00; sI=0.12, pI=0.85): ann SD=0.514 K, SD_50_100=0.1108 K, sigma_eff=0.654 K yr^0.5
+  Regime B (High-IPO 41/59%: sE=0.50, pE=0.25; sI=0.22, pI=0.85): ann SD=0.546 K, SD_50_100=0.1687 K, sigma_eff=1.007 K yr^0.5
+  Weak / Historical (|dG|=0.20 K)      : Mod-IPO(2w 95%sig/90%pow)= 80/223 yr | High-IPO(2w 95%sig/90%pow)=191/529 yr (ENSO-only 95%sig=80 yr)
+  2xCO2 eq / SSP2-4.5 (|dG|=0.40 K)    : Mod-IPO(2w 95%sig/90%pow)= 18/ 54 yr | High-IPO(2w 95%sig/90%pow)= 45/130 yr (ENSO-only 95%sig=20 yr)
+  SSP5-8.5 constrained (|dG|=0.64 K)   : Mod-IPO(2w 95%sig/90%pow)=  6/ 20 yr | High-IPO(2w 95%sig/90%pow)= 15/ 48 yr (ENSO-only 95%sig= 8 yr)
+  4xCO2 equilibrium (|dG|=0.894 K)     : Mod-IPO(2w 95%sig/90%pow)=  3/  9 yr | High-IPO(2w 95%sig/90%pow)=  6/ 23 yr (ENSO-only 95%sig= 4 yr)
+
+=== SECTION 5: AUDIT OF STUIVENVOLT-ALLEN & FEDOROV (2026, ZENODO 16942897) ===
+5a. Exact 25-model OLS: beta=[-2.179267, -53.229311, 0.196902], R2=0.736470, RMSE=0.2927 C (df=22)
+    At (-0.043, 3.0): y_exact=0.7003 C (plot.figure.6.py L176 at TAO 0.043752 gives 0.7299 C; exact at TAO=0.7403 C)
+    SE_mean=0.0808 C (95% CI [+0.533, +0.868]), SE_pred=0.3037 C (6.07x +/-0.05; 95% PI [+0.071, +1.330], P(str)=1.55%)
+    At ERA5 (-0.036, 2.5..3.0): 95% PI=[-0.421, +0.879] to [-0.315, +0.970], P(str)=15.1%..23.6%
+5b. Max Cook's D: CESM2 D=0.5704 (resid=+0.7184 C, leverage=0.1876)
+    16-family OLS       : R2=0.7848, RMSE=0.2579 | y(-0.043,3.0)=0.6521, 95% PI=[+0.057, +1.247], P(str)=1.71%
+    15-family OLS       : R2=0.7861, RMSE=0.2672 | y(-0.043,3.0)=0.6505, 95% PI=[+0.029, +1.272], P(str)=2.09%
+    23-model (no CESM2) : R2=0.6967, RMSE=0.2208 | y(-0.043,3.0)=0.7151, 95% PI=[+0.237, +1.193], P(str)=0.27%
+    LOFO CV (16 families): RMSE=0.3511 C, R2_LOFO=0.5693
+    Bayes MC [25-model OLS        | Box-Uniform          ]: median=+0.670 C, 95% PI=[-0.062, +1.396], P(weaken)=96.40%
+    Bayes MC [25-model OLS        | Obs-Gaussian/AR6-LogN]: median=+0.633 C, 95% PI=[-0.136, +1.402], P(weaken)=94.74%
+    Bayes MC [16-family OLS       | Box-Uniform          ]: median=+0.623 C, 95% PI=[-0.089, +1.316], P(weaken)=95.82%
+    Bayes MC [16-family OLS       | Obs-Gaussian/AR6-LogN]: median=+0.584 C, 95% PI=[-0.175, +1.332], P(weaken)=93.72%
+    Bayes MC [23-model (no CESM2) | Box-Uniform          ]: median=+0.687 C, 95% PI=[+0.128, +1.241], P(weaken)=99.14%
+    Bayes MC [23-model (no CESM2) | Obs-Gaussian/AR6-LogN]: median=+0.661 C, 95% PI=[+0.074, +1.247], P(weaken)=98.59%
+5d. NOAA 20CRv3 12-month LTM artifact: mean=0.04151, seasonal SD=0.00911, boot 95% CI=[0.03636, 0.04619] (width 22.9x ERA5)
+5e. CESM2 LENS (N=100) Fig. S3A: r=+0.4109 (p=2.17e-05), slope=+67.26+/-15.07 K/(N m^-2)
+    Null RTM (G_fut indep of tau_hist, Var_fut/Var_hist=2): req rho(tau,G)=0.712, implied |mu_a|=0.00753 N m^-2 K^-1 (cf. Fig 5D ~0.0108)
+5f. Archived PI-AB vs SSP-HIST (22 shared regression models): 21/22 within 0.0093 C; ACCESS-ESM1-5 diff=+0.4199 C
+
+=== SECTION 6: REANALYSIS OF CHUNG ET AL. (2025, ZENODO 14575519) ===
+6a. 40 equilibrium/paleo runs: 23/24 warm weaken, 13/16 cold strengthen
+    Through-origin slopes: warm=-0.1394, cold=-0.0479 K/K (ratio=2.91x)
+    Quadratic fit: b_quad=-0.00509+/-0.00269 K^-1, F(1,37)=3.575, p=0.0665
+6b. Paired same-model warm vs cold (N=11): warm steeper in 11/11 pairs! mean warm=-0.1640 vs cold=-0.0713 K/K (2.30x), t_10=-4.633 (p=0.0009), Wilcoxon p=0.0010
+6c. Proxy Clark et al. (2024)  : slope=-0.2900 K/K, r=-0.7896, N_eff(AR1)=48.0, N_eff(Bartlett)=7.9, t_eff=-3.13 (p=0.0209), BlockBoot95=[-0.3429, -0.2479]
+6c. Proxy Tierney et al. (2019): slope=-0.2862 K/K, r=-0.7450, N_eff(AR1)=26.8, N_eff(Bartlett)=9.0, t_eff=-2.96 (p=0.0209), BlockBoot95=[-0.3485, -0.2068]
+
+ALL ASSERTIONS PASSED in 0.99 s.

@@ -1,0 +1,79 @@
+=== SUITE 1: AFQMC COLD-CURVE FITS & BAUSCH (2026) B1 CALIBRATION ===
+  AFQMC B1 BM4: V0=11.0915 cm3/mol, B0=173.92 GPa, B0'=4.0649, a2=-0.0629 (RMS=0.366 mHa)
+  AFQMC B2 BM4: E0=159.916 kJ/mol, V0=10.7998 cm3/mol, B0=154.76 GPa, B0'=4.2174, a2=-0.4744 (RMS=0.306 mHa)
+  0 K Static B1-B2: P_tr=499.30 GPa (Zhang 2023 Table II: 499.2 GPa), V1=9.201 A3, V2=8.739 A3 (dV/V=-5.03%)
+  Bausch (2026) B1 gamma(V): g0=1.3639, ginf=0.6101, beta=1.2896 (RMS=0.0089)
+  B1 Debye calibration: th0_B1=778.16 K -> S(298.15K)=26.95 J/molK, rho(300K)=3.5829 g/cc (expt 3.584)
+
+=== SUITE 2: EXACT THERMODYNAMIC, CONTINUUM BUERGER & SMITH EQ.(1) CHECKS ===
+  Debye D3 table max err: 5.95e-12; Maxwell max |dP|=4.61e-07 GPa, |dS|=7.01e-11 kJ/(mol K)
+  Finite-strain Buerger: lam_111/lam_perp=0.500000 (exact 1/2), |w_num - w_exact|=2.21e-11
+  Buerger amplification A_BM(dV/V=-4.0%)=10.65 (1D relaxation fraction at t0=6 GPa, G=250 GPa: f_B2*=1.73%)
+  Smith (2026) Eq.(1) with '+1': T(266)=9638 K (pole at 215.5 GPa -> dT/dP=30.9 K/GPa), T(490)=12679, T(572)=13227 (dT/dP_525=6.76), T(1950)=17091 K
+
+=== SUITE 3: 3-PHASE MAP SOLUTIONS, RESIDUALS, HUGONIOT & CLOSURE ===
+  MAP I    | logP= -8.15 | TP=(316.0 GPa,  9717 K) | dP/dT(tp=-26.0, avg=-18.4, 1.5-6k=-16.7) | m1= 5.6 m2=20.4 | Hug(B12=343.1, B2m=457.5/11958, Comp=595.1/13383) | aB1=0.00 t0=0.00 | schr=3.5e-18
+  MAP II   | logP= -8.69 | TP=(296.6 GPa,  9421 K) | dP/dT(tp=-28.6, avg=-21.0, 1.5-6k=-19.6) | m1= 5.6 m2=22.3 | Hug(B12=331.1, B2m=460.2/12088, Comp=594.7/13446) | aB1=0.00 t0=0.00 | schr=3.5e-18
+  MAP IIIa | logP= -8.27 | TP=(313.4 GPa,  9694 K) | dP/dT(tp=-26.6, avg=-18.9, 1.5-6k=-17.2) | m1= 5.6 m2=20.6 | Hug(B12=341.8, B2m=458.1/11984, Comp=595.8/13391) | aB1=0.00 t0=1.88 | schr=1.4e-17
+  MAP IIIb | logP=-10.52 | TP=(320.2 GPa,  9656 K) | dP/dT(tp=-16.6, avg=-18.1, 1.5-6k=-18.9) | m1= 5.0 m2=20.7 | Hug(B12=341.7, B2m=458.0/11910, Comp=595.9/13415) | aB1=0.91 t0=1.52 | schr=6.9e-18
+  Residual audit MAP I: 29 data pts, chi2=9.71, max|z|=1.34 sigma
+  Residual audit MAP II: 29 data pts, chi2=9.96, max|z|=1.36 sigma
+
+=== SUITE 4: AFFINE-INVARIANT ENSEMBLE MCMC (2x28 WALKERS) ACROSS 4 REGIMES ===
+
+  REGIME I (21.9s | acc=0.34 | Rhat[P_tp,T_tp,dP/dT]=[1.006,1.009,1.001] | |dMean|=6.9 GPa, 111 K):
+    P_tp (GPa)         : 351.5 (+36.1/-28.8) [95%: 297.8..424.2]
+    T_tp (K)           : 10067 (+544/-402) [95%: 9266..11062]
+    dP/dT_tp (MPa/K)   : -16.6 (+10.3/-7.1) [95%: -27.9..+3.7]
+    dP/dT_avg (MPa/K)  : -14.2 (+3.9/-3.4) [95%: -20.8..-6.0]
+    dP/dT_1.5-6k(MPa/K): -13.8 (+2.7/-3.4) [95%: -20.0..-8.1]
+    P(300K), P(6000K)  : 489.4 (+2.9/-3.1) [95%: 482.4..494.9] | 415.0 (+15.8/-20.8) [95%: 376.2..448.9]
+    m1, m2 (K/GPa)     : m1=5.4 (+0.9/-1.0) [95%: 3.4..7.1] | m2=18.0 (+2.2/-2.5) [95%: 14.1..22.9]
+    P_H12 (GPa)        : 363.7 (+25.7/-18.7) [95%: 329.4..426.9] | a_B1(1e-5)=0.53 (+1.06/-0.41) [95%: 0.02..2.51] | t0(GPa)=0.00 (+0.00/-0.00) [95%: 0.00..0.00] | A_bm=11.64 (+0.75/-0.92) [95%: 9.78..13.10]
+    dV12(%), dS12      : -3.58 (+0.21/-0.36) [95%: -4.33..-3.18]% | 3.87 (+1.57/-2.30) [95%: -0.89..6.57] J/molK
+    Max closure errors : Schreinemakers=3.82e-17 GPa/K, Clausius-Clapeyron=1.53e-07 MPa/K
+
+  REGIME II (21.3s | acc=0.32 | Rhat[P_tp,T_tp,dP/dT]=[1.001,1.005,1.015] | |dMean|=0.1 GPa, 67 K):
+    P_tp (GPa)         : 311.4 (+20.9/-16.1) [95%: 274.8..347.3]
+    T_tp (K)           : 9522 (+368/-299) [95%: 8918..10161]
+    dP/dT_tp (MPa/K)   : -23.4 (+6.0/-4.1) [95%: -29.9..-12.0]
+    dP/dT_avg (MPa/K)  : -19.2 (+2.6/-2.0) [95%: -23.7..-14.8]
+    dP/dT_1.5-6k(MPa/K): -18.3 (+2.3/-2.7) [95%: -24.3..-14.0]
+    P(300K), P(6000K)  : 487.7 (+2.2/-2.2) [95%: 483.1..493.6] | 388.6 (+15.0/-16.3) [95%: 352.6..418.9]
+    m1, m2 (K/GPa)     : m1=5.6 (+0.9/-1.2) [95%: 2.8..7.3] | m2=20.6 (+2.4/-2.1) [95%: 17.0..26.4]
+    P_H12 (GPa)        : 338.2 (+12.7/-9.4) [95%: 314.8..361.1] | a_B1(1e-5)=0.38 (+0.59/-0.30) [95%: 0.01..1.50] | t0(GPa)=0.00 (+0.00/-0.00) [95%: 0.00..0.00] | A_bm=11.35 (+0.65/-0.73) [95%: 9.91..12.97]
+    dV12(%), dS12      : -3.63 (+0.24/-0.27) [95%: -4.23..-3.10]% | 5.61 (+0.99/-1.25) [95%: 3.08..7.29] J/molK
+    Max closure errors : Schreinemakers=3.47e-17 GPa/K, Clausius-Clapeyron=2.43e-07 MPa/K
+
+  REGIME IIIa (21.8s | acc=0.31 | Rhat[P_tp,T_tp,dP/dT]=[0.999,1.001,1.000] | |dMean|=1.4 GPa, 24 K):
+    P_tp (GPa)         : 334.7 (+33.1/-22.3) [95%: 284.8..400.0]
+    T_tp (K)           : 9836 (+418/-299) [95%: 9222..10636]
+    dP/dT_tp (MPa/K)   : -19.5 (+9.4/-5.8) [95%: -28.3..-2.0]
+    dP/dT_avg (MPa/K)  : -16.4 (+4.1/-2.4) [95%: -22.4..-8.9]
+    dP/dT_1.5-6k(MPa/K): -15.9 (+3.6/-2.6) [95%: -22.0..-10.0]
+    P(300K), P(6000K)  : 490.0 (+2.1/-3.0) [95%: 483.6..496.0] | 404.1 (+20.4/-18.5) [95%: 365.4..441.9]
+    m1, m2 (K/GPa)     : m1=5.6 (+1.0/-1.3) [95%: 2.7..7.6] | m2=19.1 (+2.4/-2.4) [95%: 15.1..23.1]
+    P_H12 (GPa)        : 351.7 (+23.2/-11.1) [95%: 322.4..400.6] | a_B1(1e-5)=0.53 (+0.76/-0.44) [95%: 0.01..2.14] | t0(GPa)=2.72 (+2.20/-1.78) [95%: 0.14..7.05] | A_bm=11.30 (+1.11/-0.92) [95%: 9.22..13.91]
+    dV12(%), dS12      : -3.69 (+0.38/-0.35) [95%: -4.58..-2.99]% | 4.64 (+1.12/-2.06) [95%: 0.55..6.74] J/molK
+    Max closure errors : Schreinemakers=3.82e-17 GPa/K, Clausius-Clapeyron=1.95e-07 MPa/K
+
+  REGIME IIIb (23.0s | acc=0.35 | Rhat[P_tp,T_tp,dP/dT]=[1.017,1.010,1.002] | |dMean|=10.2 GPa, 117 K):
+    P_tp (GPa)         : 342.1 (+38.4/-27.5) [95%: 297.0..412.5]
+    T_tp (K)           : 9911 (+509/-397) [95%: 9252..10854]
+    dP/dT_tp (MPa/K)   : -9.7 (+5.3/-5.9) [95%: -22.5..-0.1]
+    dP/dT_avg (MPa/K)  : -15.3 (+4.4/-3.3) [95%: -20.9..-8.0]
+    dP/dT_1.5-6k(MPa/K): -17.1 (+4.0/-3.5) [95%: -22.9..-9.3]
+    P(300K), P(6000K)  : 489.4 (+2.9/-3.1) [95%: 482.8..496.0] | 394.5 (+23.5/-22.5) [95%: 356.3..444.4]
+    m1, m2 (K/GPa)     : m1=5.2 (+1.1/-1.1) [95%: 2.7..7.1] | m2=18.6 (+2.7/-2.6) [95%: 14.1..23.1]
+    P_H12 (GPa)        : 354.5 (+29.2/-18.4) [95%: 325.1..411.1] | a_B1(1e-5)=1.47 (+0.54/-0.55) [95%: 0.43..2.58] | t0(GPa)=3.78 (+2.80/-2.45) [95%: 0.35..8.73] | A_bm=10.42 (+1.04/-0.96) [95%: 8.87..13.07]
+    dV12(%), dS12      : -4.03 (+0.38/-0.45) [95%: -4.83..-3.23]% | 2.66 (+1.56/-1.49) [95%: 0.03..5.65] J/molK
+    Max closure errors : Schreinemakers=3.47e-17 GPa/K, Clausius-Clapeyron=2.01e-07 MPa/K
+
+=== SUITE 5: EOS / DATASET SENSITIVITY & THERMODYNAMIC WALL CHECKS ===
+  Sensitivity (RT liquid c_RT=0.015): TP=(327.3 GPa, 9848 K), dP/dT_avg=-17.1 MPa/K
+  Sensitivity (no Smith 525.5 mid)  : TP=(324.8 GPa, 9744 K), dP/dT_avg=-17.5 MPa/K
+  Sensitivity (Smith-only B2 melt)  : TP=(344.4 GPa, 10039 K), dP/dT_avg=-15.1 MPa/K
+  Thermodynamic wall at ~265 GPa    : TP=(264.8 GPa, 8958 K), 2*dLogP = +5.4 vs MAP I
+  Thermodynamic wall at ~462 GPa    : TP=(463.0 GPa, 11318 K), 2*dLogP = +11.5 vs MAP I
+
+ALL 5 VERIFICATION SUITES PASSED (EXIT 0) IN 45.7 s.

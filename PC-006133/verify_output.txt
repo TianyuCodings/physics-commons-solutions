@@ -1,0 +1,125 @@
+==============================================================================
+SECTION 1: ELASTODYNAMIC RADIOMETRIC DETECTABILITY & SUB-CATALOG SHADOW
+==============================================================================
+Parseval Brune check: E_S/M0 num=2.11388352e-05, exact=2.11388352e-05, rel_err=2.83e-13
+Norisugi (2025) Table S1 nucleation length h*_RA = 20.01 mm (paper reports ~20 mm)
+
+Peterson (1993) NLNM means [0.5-1.5, 1.5-3.5, 3.5-7, 7-12, 12-16 Hz]: [-164.5, -167.1, -166.8, -167.7, -168.0] dB
+  PB.B001 (Cascadia borehole, 2015)          (N= 8395h):
+    Excess over NLNM (dB): [33.0, 22.1, 16.3, 18.2, 20.5] | Day-Night (dB): [-1.0, 4.0, 6.5, 5.0, 3.5] | trim CV_env: [1.03, 0.65, 1.12, 0.89, 0.67]
+  PB.B087 (San Jacinto borehole, 2012-2021)  (N=73880h):
+    Excess over NLNM (dB): [20.0, 15.6, 17.8, 24.2, 26.5] | Day-Night (dB): [0.0, 3.0, 3.5, 5.0, 4.5] | trim CV_env: [1.08, 1.55, 1.32, 1.05, 1.01]
+  PB.B921 (Ridgecrest borehole, 2017-2019)   (N=15965h):
+    Excess over NLNM (dB): [12.0, 13.1, 15.8, 18.7, 21.0] | Day-Night (dB): [0.0, 1.5, 2.0, 5.5, 6.0] | trim CV_env: [0.26, 0.63, 0.68, 0.97, 1.08]
+  BK.PKD  (Parkfield broadband, 2004)        (N= 3797h):
+    Excess over NLNM (dB): [26.5, 23.6, 27.3, 35.7, 27.0] | Day-Night (dB): [-0.5, 3.0, 3.5, 3.5, 4.0] | trim CV_env: [0.61, 1.17, 1.11, 2.06, 1.59]
+
+Sub-catalog radiometric detectability (D_KL >= 1 nat, Tw=1h, r=15 km, b=1.0):
+  Regime                            Mc    M0_dot_min(Nm/s)  Mw_eq_min  Implied N_cat(M>=Mc)  P(0 cat ev)
+  Ideal NLNM (stationary, CV=0)     1.5       7.25e+01       -2.46         5.82e-07         1.00e+00
+  Measured PB.B087 borehole (SJF)   1.0       2.64e+07       +1.25         1.19e+00         3.04e-01
+  Measured PB.B087 borehole (SJF)   1.5       5.20e+06       +0.78         4.18e-02         9.59e-01
+  Measured PB.B087 borehole (SJF)   2.0       1.19e+06       +0.35         1.70e-03         9.98e-01
+  Measured PB.B921 borehole (RC)    1.5       1.55e+06       +0.43         1.24e-02         9.88e-01
+  Measured BK.PKD surface (SAF)     1.5       1.15e+08       +1.68         9.23e-01         3.97e-01
+  Peterson NHNM (surface, CV=0.8)   1.5       1.55e+12       +4.43         1.24e+04         9.86e-305
+
+==============================================================================
+SECTION 2: EXACT POINT-PROCESS TRANSFER (THEOREMS 1 & 2) & BRUNE SHIFT
+==============================================================================
+  [Identical precursor (rL = rS)    ] D_KL(PL||P0)=+11.715 | 0-shot dIG: th=+11.715, MC=+11.714 (err=0.002) | eta=0.9995, d': th=5.075, MC=5.077
+  [Aligned shape, 2x amplitude      ] D_KL(PL||P0)=+43.056 | 0-shot dIG: th=+34.096, MC=+34.099 (err=0.003) | eta=0.9995, d': th=10.149, MC=10.158
+  [Low-freq shifted large precursor ] D_KL(PL||P0)= +7.602 | 0-shot dIG: th= -5.728, MC= -5.726 (err=0.002) | eta=0.2667, d': th=1.120, MC=1.119
+  [No large-event anomaly (rL = 0)  ] D_KL(PL||P0)= +0.000 | 0-shot dIG: th=-10.665, MC=-10.665 (err=0.000) | eta=0.0000, d': th=0.000, MC=-0.002
+
+Brune corner-frequency spectral-overlap efficiency (M_S=2.0, fc=22.93 Hz -> M_L, 0.1-16 Hz):
+  M_L=2.0 (fc=22.925 Hz): eta_spec=1.0000, retained oracle IG fraction eta^2=1.0000
+  M_L=3.0 (fc= 7.250 Hz): eta_spec=0.9191, retained oracle IG fraction eta^2=0.8447
+  M_L=4.0 (fc= 2.293 Hz): eta_spec=0.6802, retained oracle IG fraction eta^2=0.4627
+  M_L=5.0 (fc= 0.725 Hz): eta_spec=0.5020, retained oracle IG fraction eta^2=0.2520
+  M_L=6.0 (fc= 0.229 Hz): eta_spec=0.4588, retained oracle IG fraction eta^2=0.2105
+  M_L=7.0 (fc= 0.072 Hz): eta_spec=0.4536, retained oracle IG fraction eta^2=0.2058
+  M_L=8.0 (fc= 0.023 Hz): eta_spec=0.4531, retained oracle IG fraction eta^2=0.2053
+
+==============================================================================
+SECTION 3: ETAS+PRESLIP MIXTURE CEILING (THM 3) & TTF COLLAPSE (THM 4)
+==============================================================================
+  Moutote (2021) mainshock-specific (3/53, tau=0.01):
+    A_skill_max=0.528, Gain G=6.60, dIG=0.070 nats/ev, N_L(95%)=128.1, N_L(99%)=256.2
+  Moutote (2021) all non-ETAS (10/53, tau=0.032):
+    A_skill_max=0.594, Gain G=6.71, dIG=0.244 nats/ev, N_L(95%)=34.1, N_L(99%)=68.2
+  Hypothetical 50% preslip (tau=0.05):
+    A_skill_max=0.750, Gain G=10.50, dIG=0.905 nats/ev, N_L(95%)=7.6, N_L(99%)=15.3
+
+Theorem 4 (GR Recurrence-Scale TTF Regression Collapse, b=1.0, Var(log10 y_L)=0.50):
+  Delta M = M_L - M_S = 1.0 (rate ratio 10^1): logR2_TTF <= -1.00
+  Delta M = M_L - M_S = 2.0 (rate ratio 10^2): logR2_TTF <= -7.00
+  Delta M = M_L - M_S = 3.0 (rate ratio 10^3): logR2_TTF <= -17.00
+  Delta M = M_L - M_S = 4.0 (rate ratio 10^4): logR2_TTF <= -31.00
+
+==============================================================================
+SECTION 4: REAL METER-SCALE LAB FAULTS LB12-011 & LB12-012 (YAMASHITA 2021)
+==============================================================================
+LB12-011 (MH cascade): N_ev=1176, N_main(t>=200)=36, T_rec=20.65±4.55s (CV=0.220), aftershock frac(t*>0.9)=0.048
+LB12-012 (LH preslip): N_ev=641, N_main(t>=200)=181, T_rec=3.86±2.08s (CV=0.539), aftershock frac(t*>0.9)=0.284
+
+LB12-011 Test (16 held-out mainshocks, 6540 continuous 50-ms bins):
+  B1 (Lognormal Renewal):              A=0.916, dIG vs B0=+0.529
+  Oracle Mainshock-trained (20 train): A=0.971, dIG vs B0=+2.491, vs B1=+1.962
+  Small->Large (Mw>=-5.0, 0 main):     A=0.942, 0-shot dIG vs B0=+1.342, on B1 vs B1=+0.544
+
+LB12-011 Sub-Catalog Phase Transition (Continuous sensor sees all M>=-6.88; ETAS catalog cut at Mc):
+  Mc=-6.8: ETAS A=0.973 (dIG=+2.207) | ETAS+S->L A=0.968 (dIG vs ETAS=-0.176)
+  Mc=-5.0: ETAS A=0.945 (dIG=+2.453) | ETAS+S->L A=0.952 (dIG vs ETAS=-0.317)
+  Mc=-4.5: ETAS A=0.948 (dIG=+2.618) | ETAS+S->L A=0.973 (dIG vs ETAS=-0.122)
+  Mc=-4.2: ETAS A=0.798 (dIG=+1.771) | ETAS+S->L A=0.955 (dIG vs ETAS=+0.389) | Case B (train>=Mc, N=9): A=0.940, dIG=+0.214
+
+LB12-011 Ambient Noise Sweep (CV_env=0.5, 5-seed mean):
+  Noise/Med=0.0e+00: Molchan A=0.942±0.000, 0-shot dIG=+1.342±0.000
+  Noise/Med=1.0e+04: Molchan A=0.948±0.018, 0-shot dIG=+2.306±0.064
+  Noise/Med=1.0e+05: Molchan A=0.933±0.021, 0-shot dIG=+1.542±0.182
+  Noise/Med=1.0e+06: Molchan A=0.633±0.095, 0-shot dIG=+0.107±0.115
+  Noise/Med=1.0e+07: Molchan A=0.514±0.064, 0-shot dIG=-0.023±0.070
+  Noise/Med=1.0e+08: Molchan A=0.504±0.058, 0-shot dIG=-0.032±0.063
+
+Causal Lead-Time Transition (tau=0.2s): LB12-011 (cascade) vs LB12-012 (preslip):
+  Lead=  1.0 ms | LB12-011 A=0.978 | LB12-012 A=0.853
+  Lead=  5.0 ms | LB12-011 A=0.976 | LB12-012 A=0.743
+  Lead= 10.0 ms | LB12-011 A=0.972 | LB12-012 A=0.494
+  Lead= 20.0 ms | LB12-011 A=0.971 | LB12-012 A=0.299
+  Lead= 50.0 ms | LB12-011 A=0.943 | LB12-012 A=0.181
+  Lead=200.0 ms | LB12-011 A=0.916 | LB12-012 A=0.198
+
+LB12-011 Theorem 4 TTF check: Mainshock-trained logR2=+0.373 vs Small-trained logR2=+0.179 (bias=-0.592 dec)
+
+==============================================================================
+SECTION 5: REAL EARTH CONTINUOUS BOREHOLE/BROADBAND FAULT BENCHMARKS
+==============================================================================
+5A. San Jacinto Fault (PB.B087 borehole, 2012-2021, N_tr=34676h, N_te=42443h):
+    Catalog completeness check M in [1.5,1.8): N=1682, daytime frac=0.501 (0.500 = complete)
+    B087 train median PSD (0.5-16 Hz): [-145.0, -152.0, -150.0, -146.0, -143.0] dB
+    Pre-rupture 2013-03-11 16:56 M=4.70 (end 56m before): PSD-med(dB)=[-0.5, 0.0, 1.5, 5.5, 4.5]
+    Pre-rupture 2016-06-10 08:04 M=5.19 (end 5m before): PSD-med(dB)=[-2.0, -3.5, -3.0, -2.5, -1.5]
+    Pre-rupture 2018-08-15 01:24 M=4.41 (end 24m before): PSD-med(dB)=[19.0, 24.5, 21.5, 14.5, 10.5]
+    Pre-rupture 2020-04-04 01:53 M=4.87: station outage (gap=533h)
+    ETAS(Mc=1.5) fit: mu=0.611/d, A=0.0030, alpha=2.50, c=0.0162d, p=1.06 | A=0.764, dIG=+0.418
+      Train [1.5,2.5) (N_sm=869) -> Test M>=3.5 (N=12): PSD A=0.594 (vs ETAS=-0.411±0.257, p=0.138) | ETAS+PSD A=0.720 (vs ETAS=-0.035±0.056, p=0.548)
+      Train [2.0,3.2) (N_sm=227) -> Test M>=3.5 (N=12): PSD A=0.684 (vs ETAS=-0.267±0.221, p=0.254) | ETAS+PSD A=0.783 (vs ETAS=+0.091±0.059, p=0.148)
+    ETAS(Mc=2.5) fit: mu=0.056/d, A=0.0029, alpha=2.28, c=0.0174d, p=1.09 | A=0.664, dIG=+0.342
+      Train [1.5,2.5) (N_sm=869) -> Test M>=3.5 (N=12): PSD A=0.594 (vs ETAS=-0.334±0.255, p=0.217) | ETAS+PSD A=0.625 (vs ETAS=-0.062±0.048, p=0.219)
+      Train [2.0,3.2) (N_sm=227) -> Test M>=3.5 (N=12): PSD A=0.684 (vs ETAS=-0.190±0.224, p=0.415) | ETAS+PSD A=0.738 (vs ETAS=+0.082±0.060, p=0.202)
+
+5B. Ridgecrest (PB.B921 borehole, N_tr=15703h, N_sm=51 | N_te=864h, N_lg(M>=4)=19):
+    ETAS baseline:              A=0.988, dIG vs Poisson=+1.823
+    Diurnal-debiased PSD (S->L): A=0.027, 0-shot dIG vs Poisson=-8.519 (extrapolation sign-inversion collapse!)
+    Pre-M6.4 (2019-07-04 17:00): PSD-med(dB)=[2.0, 16.0, 20.0, 22.0, 22.5]
+    Pre-M7.1 (2019-07-06 03:00): PSD-med(dB)=[28.5, 45.0, 49.5, 51.5, 49.5]
+
+5C. Parkfield SAF (BK.PKD broadband, 2004-09-28 17:15 UTC Mw 5.97, causal 16-17 UTC window):
+    PSD minus overall median (dB):     [-3.5, 14.5, 11.0, -1.0, 3.5]
+    PSD minus 17:00-UTC diurnal med:   [-3.5, 11.5, 9.5, -3.0, 1.5]
+    Empirical 17:00-UTC percentiles:   [23.6, 96.2, 91.1, 42.7, 58.3]% (within ordinary 5%-10% quiet-day tail)
+
+==============================================================================
+ALL VERIFICATION ASSERTIONS PASSED in 11.3 s (zero network calls).
+==============================================================================

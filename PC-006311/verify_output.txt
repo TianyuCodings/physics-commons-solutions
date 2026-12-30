@@ -1,0 +1,107 @@
+==============================================================================
+PC-006311 VERIFICATION SUITE
+==============================================================================
+
+[SECTION 1] Theorems 1 & 2: Ditlevsen et al. (2026, rs-9180655) Audit
+------------------------------------------------------------------------------
+  1A. Fixed-Nuisance Slice vs Joint Fisher Info (Reproducing Table 1 of rs-9180655):
+    beta: Table1 90%-hw=0.2600 vs Strang-slice=0.2532 | CT-FP sqrt(VIF)=  7.96x (VIF=   63.3) | Strang-OPG sqrt(VIF)=  7.92x (VIF=   62.8)
+    A   : Table1 90%-hw=0.0015 vs Strang-slice=0.0015 | CT-FP sqrt(VIF)= 45.09x (VIF= 2033.2) | Strang-OPG sqrt(VIF)= 44.85x (VIF= 2011.8)
+    m   : Table1 90%-hw=0.2450 vs Strang-slice=0.2448 | CT-FP sqrt(VIF)= 86.32x (VIF= 7450.3) | Strang-OPG sqrt(VIF)= 85.94x (VIF= 7386.3)
+    lam0: Table1 90%-hw=0.7400 vs Strang-slice=0.7397 | CT-FP sqrt(VIF)= 36.42x (VIF= 1326.2) | Strang-OPG sqrt(VIF)= 36.46x (VIF= 1329.1)
+    True asymptotic coverage of nominal 66% / 90% slice CI for CO2_c:
+      Exact non-Gaussian CT-FP: 9.5% / 16.4%
+      Discrete monthly Strang:  9.6% / 16.4%
+  1B. Exact Nonlinear Profile-Likelihood Ratio 2*D_KL (Exact Non-Gaussian FP):
+    At Table 1 90% slice bounds (653.4 / 798.7 ppm): slice 2*D_KL = 2.718 / 2.712 (chi2_90=2.706)
+      True profile 2*D_KL at same bounds: 0.0454 / 0.0405 (60x / 67x smaller!)
+    Pure Linear Non-Tipping OU limit (CO2_c -> +inf): 2*D_KL = 2.367 < chi2_90 = 2.706!
+    Valid 66% expected profile CI for CO2_c: [538.1, 2376.5] ppm (Table 1 slice: [677.1, 760.0])
+    Valid 90% expected profile CI for CO2_c: [486.2, +infinity) ppm (Table 1 slice: [653.4, 798.7])
+  1C. Theorem 2 — Girsanov KL vs Globally Monostable Cubic Drift (1870-2025):
+    Unshifted (-alpha*eps):            D_KL = 0.8743 nats (2*D_KL = 1.7486)
+    Mean-matched cubic (c3=1e-4 > 0):  D_KL = 0.5916 nats (2*D_KL = 1.1832 < 2.706)
+    Bretagnolle-Huber TV <= 0.6683  =>  Optimal Bayes error >= 16.6%
+  1D. Fokker-Planck Replication of Table 1 Slice vs Valid Profile-Likelihood CIs (<2100 | <2200):
+    SSP1-1.9: MLE= 0.00% | Slice90=[ 0.00%,  0.00%] | Prof66=[ 0.00%,  1.22%] | Prof90=[ 0.00%, 58.56%] (<2200 MLE=  0.0%)
+    SSP1-2.6: MLE= 0.00% | Slice90=[ 0.00%,  0.00%] | Prof66=[ 0.00%, 26.33%] | Prof90=[ 0.00%, 99.76%] (<2200 MLE=  0.0%)
+    SSP2-4.5: MLE= 0.39% | Slice90=[ 0.00%, 13.20%] | Prof66=[ 0.00%,100.00%] | Prof90=[ 0.00%,100.00%] (<2200 MLE= 25.4%)
+    SSP3-7.0: MLE=99.99% | Slice90=[87.42%,100.00%] | Prof66=[ 0.00%,100.00%] | Prof90=[ 0.00%,100.00%] (<2200 MLE=100.0%)
+    SSP5-8.5: MLE=100.00% | Slice90=[100.00%,100.00%] | Prof66=[ 0.00%,100.00%] | Prof90=[ 0.00%,100.00%] (<2200 MLE=100.0%)
+
+[SECTION 2] CMIP6 24-Model B_surf Emergent Constraint + GrIS Meltwater
+------------------------------------------------------------------------------
+  2A. Joint Regression B_surf,0 ~ 1 + F_ovS + AMOC: R^2 = 0.845 (univariate: F_ovS 0.657, AMOC 0.687)
+      LOMOCV B_surf,0: R^2_LOO = 0.798, RMSE = 0.0703 J/kg (raw SD = 0.1599)
+      LOMOCV Sign-Change Classification: SSP2-4.5 Acc=87.5% (BSS=+0.464), SSP5-8.5 Acc=91.7% (BSS=+0.384)
+      Post-2000 sensitivity kappa_post ~ 1 + AMOC: R^2 = 0.442, slope = +0.0080 J/kg/K/Sv
+  2B. Observational B_surf(2000) Priors: (A) Indirect (F_ovS,AMOC)|B<0 = -0.127±0.074 | (B) SODA3.15.2 = -0.230±0.050 J/kg
+  2C. Observation-Constrained P(B_surf sign-change onset < 2100) [No GrIS -> +GrIS]:
+    SSP1-2.6: (B) SODA3.15.2 =   7.5% ->   9.0% | (A) F_ovS+AMOC EC =  43.1% ->  47.3% | dB_rad=+0.109, dB_GrIS=+0.010 J/kg
+    SSP2-4.5: (B) SODA3.15.2 =  44.8% ->  52.6% | (A) F_ovS+AMOC EC =  79.5% ->  84.6% | dB_rad=+0.227, dB_GrIS=+0.022 J/kg
+    SSP3-7.0: (B) SODA3.15.2 =  79.1% ->  86.0% | (A) F_ovS+AMOC EC =  94.1% ->  96.7% | dB_rad=+0.375, dB_GrIS=+0.038 J/kg
+    SSP5-8.5: (B) SODA3.15.2 =  90.5% ->  94.4% | (A) F_ovS+AMOC EC =  97.4% ->  98.8% | dB_rad=+0.519, dB_GrIS=+0.049 J/kg
+
+[SECTION 3] Theorem 3 & Process-Based Dynamical-Stochastic Hierarchy
+------------------------------------------------------------------------------
+  3A. E-CCM Saddle-Nodes: E_A^1(0C)=0.48612 Sv, E_A^1(+5C)=0.34205 Sv (pub: 0.486, 0.342 Sv)
+      Theorem 3a Competition Law: lambda_T=0.02881 Sv/K, alpha_n=0.6322 => gamma_crit=0.0456 Sv/K
+      arXiv:2602.09964 Fig. 6 check (bar_E_A=0.45, gamma=0.04): +0.01 K/yr -> 10.89 Sv (ON); +0.05 K/yr -> 0.00 Sv (R-tipped)
+  3B. Theorem 3b — Triple Observational Margin Convergence (F_ovS=-0.15 Sv, Psi=16.9 Sv):
+      Wood (2019) DePreSys 1999-2008 5-box:       H_usn = 0.2098 Sv (q0 = 16.94 Sv)
+      van Westen et al. (2025 ESD Eq. 15):        F_H^c = 0.2191 Sv (CESM PI: 0.4425 Sv; dF_H^c/dF_ovS = 0.547)
+      E-CCM 5-box direct M_ov=-0.15 Sv calib:     dE_A^c= 0.2553 Sv (q_N = 16.19 Sv)
+      Equilibrium CO2 stabilization in Wood AOGCMs: FAMOUS_B 0.221->0.489 Sv; HadGEM2 0.167->0.375->0.528 Sv
+  3C. Observation-Constrained E-CCM Commitment Onset Probabilities (<2100, N=1500):
+    [direct_Mov | gam~U[0,0.069], RAPID noise, no GrIS]
+      SSP1-2.6: Total=  2.2%  (B=  0.7%, R= 0.1%, N= 1.4%)
+      SSP2-4.5: Total=  2.7%  (B=  1.6%, R= 0.1%, N= 1.1%)
+      SSP3-7.0: Total=  5.5%  (B=  3.9%, R= 0.3%, N= 1.3%)
+      SSP5-8.5: Total=  8.3%  (B=  6.1%, R= 0.7%, N= 1.9%)
+    [direct_Mov | gam~U[0,0.069], RAPID noise, +GrIS]
+      SSP1-2.6: Total=  2.8%  (B=  1.2%, R= 0.1%, N= 1.5%)
+      SSP2-4.5: Total=  4.8%  (B=  3.4%, R= 0.2%, N= 1.3%)
+      SSP3-7.0: Total= 12.1%  (B=  9.1%, R= 1.4%, N= 1.7%)
+      SSP5-8.5: Total= 18.9%  (B= 15.1%, R= 2.0%, N= 2.2%)
+    [direct_Mov | gam=0 (upper B/R bound), +GrIS]
+      SSP1-2.6: Total=  2.8%  (B=  2.6%, R= 0.2%, N= 0.0%)
+      SSP2-4.5: Total=  9.7%  (B=  9.3%, R= 0.5%, N= 0.0%)
+      SSP3-7.0: Total= 29.3%  (B= 26.5%, R= 2.8%, N= 0.0%)
+      SSP5-8.5: Total= 53.1%  (B= 47.9%, R= 5.2%, N= 0.0%)
+    [cesm_align | gam~U[0,0.069], RAPID noise, +GrIS]
+      SSP1-2.6: Total= 28.1%  (B= 16.9%, R= 0.7%, N=11.1%)
+      SSP2-4.5: Total= 40.9%  (B= 31.2%, R= 0.7%, N= 9.9%)
+      SSP3-7.0: Total= 54.9%  (B= 46.1%, R= 1.7%, N= 8.3%)
+      SSP5-8.5: Total= 62.9%  (B= 53.4%, R= 3.1%, N= 8.2%)
+    [cesm_align | gam=0 (upper B/R bound), +GrIS]
+      SSP1-2.6: Total= 29.9%  (B= 28.9%, R= 1.0%, N= 0.0%)
+      SSP2-4.5: Total= 58.7%  (B= 57.9%, R= 0.7%, N= 0.0%)
+      SSP3-7.0: Total= 84.3%  (B= 82.8%, R= 1.5%, N= 0.0%)
+      SSP5-8.5: Total= 94.3%  (B= 93.1%, R= 1.2%, N= 0.0%)
+  3D. Wood (2019) DePreSys + Chapman (2024) RAPID-Scaled Noise (Freshwater-Only Lower Bound):
+    HadGEM3MM x RAPID  | H_GrIS=0.09 Sv (100 yr): P(q<5 Sv) =  0.00%, SD(q) = 0.38 Sv
+    CanESM5 x RAPID    | H_GrIS=0.09 Sv (100 yr): P(q<5 Sv) =  0.00%, SD(q) = 1.12 Sv
+    MPI x RAPID        | H_GrIS=0.09 Sv (100 yr): P(q<5 Sv) =  0.00%, SD(q) = 2.82 Sv
+
+[SECTION 4] Theorem 4: PlaSim-LSG Onset-vs-Arrival Lag Reconciliation
+------------------------------------------------------------------------------
+  SSP1-2.6: crosses PlaSim-LSG 460 ppm boundary crisis at year 2040.4 (2100 CO2 = 445.6 ppm)
+  SSP2-4.5: crosses PlaSim-LSG 460 ppm boundary crisis at year 2034.9 (2100 CO2 = 602.8 ppm)
+  SSP4-6.0: crosses PlaSim-LSG 460 ppm boundary crisis at year 2034.6 (2100 CO2 = 668.4 ppm)
+  SSP5-8.5: crosses PlaSim-LSG 460 ppm boundary crisis at year 2031.7 (2100 CO2 = 1135.2 ppm)
+  Constant-CO2 ghost escape times (Cini Table 1): 500 ppm -> 11463 yr; 600 ppm -> 1924 yr
+  SSP5-8.5 post-crisis (t_c=2031.7) transit-lag fit to (2150: 20.5%, 2200: 95.5%):
+    Median arrival lag = 132.7 yr (sigma_ln = 0.140) => OOS P(arr < 2100) = 1.02e-06 (Cini TAMS: 4.10e-5)
+
+[SECTION 5] Unified Observation-Constrained SSP Synthesis (<2100)
+------------------------------------------------------------------------------
+  SSP       | E-CCM B+R+N (+GrIS)    | CMIP6 B_surf (+GrIS)   | Combined Physics Range
+  ------------------------------------------------------------------------------------
+  SSP1-2.6  |   2.8% -  29.9%       |   9.0% -  47.3%       |   2.8% -  47.3%
+  SSP2-4.5  |   4.8% -  58.7%       |  52.6% -  84.6%       |   4.8% -  84.6%
+  SSP3-7.0  |  12.1% -  84.3%       |  86.0% -  96.7%       |  12.1% -  96.7%
+  SSP5-8.5  |  18.9% -  94.3%       |  94.4% -  98.8%       |  18.9% -  98.8%
+
+==============================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY. Runtime: 16.13 s
+==============================================================================

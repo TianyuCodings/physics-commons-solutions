@@ -1,0 +1,92 @@
+==============================================================================
+CHECK 1: Exact Evaluation of Ohmic Bath Integral & Correction of Eq. (14)
+==============================================================================
+  Max |G_quad - G_exact|       = 5.22e-15  [PASS]
+  Max |Gamma_quad - Gamma_ex|  = 1.78e-15  [PASS]
+  T=0 alpha-quartz (Eb=1200.0 meV): tau_b=  0.444 fs (pub   0.44), tau_d=  2.329 fs (pub   2.33)  [PASS]
+  T=0 Si           (Eb=  15.0 meV): tau_b= 35.516 fs (pub  35.52), tau_d=186.315 fs (pub 186.32)  [PASS]
+  T=0 GaAs         (Eb=   4.0 meV): tau_b=133.185 fs (pub 133.19), tau_d=698.682 fs (pub 698.68)  [PASS]
+  LO phonon (150 meV, 300 K, r=0.17235): exact overshoot G_max/G_inf = 1.0775 vs pub Eq.(14) = 2.0326  [PASS]
+  Asymptotic approach from below G_exact(x,r) = r - 2r/(pi x) + O(x^-3) verified  [PASS]
+
+==============================================================================
+CHECK 2: Exact Universal Critical Temperatures & Finite-T Shifts
+==============================================================================
+  r_d,inf (G_inf = G_max/e)        = 0.0598285172  (pub Eq.14: 0.123016, ratio = 2.056)
+  r_d,min (G_min = G_max/e)        = 0.0616231773
+  r_ov    (G_local_max = G_inf)    = 0.1918520939
+  r_sn    (strict monotonicity)    = 0.2582937332  at x* = 1.97342883
+  Discontinuous terminal decay c_d(r_d,min^-) = 16.1582 (x_min = 17.1817, x_pk = 1.0236)
+
+  Solid                  | T_d,inf(K) | T_d,min(K) | T_ov(K)  | T_sn(K)  | T_d,pub(K)
+  --------------------------------------------------------------------------------
+  alpha-quartz (1.2 eV)  |     833.14 |     858.13 |  2671.62 |  3596.85 |    1713.05
+  Si (15.0 meV)          |      10.41 |      10.73 |    33.40 |    44.96 |      21.41
+  Si (14.7 meV)          |      10.21 |      10.51 |    32.73 |    44.06 |      20.98
+  GaAs (4.0 meV)         |       2.78 |       2.86 |     8.91 |    11.99 |       5.71
+  GaAs (4.2 meV)         |       2.92 |       3.00 |     9.35 |    12.59 |       6.00
+
+  alpha-quartz at 300 K (r=0.02154): tau_b = 0.4454 fs (+0.33%), tau_d = 2.4587 fs (+5.57%)  [PASS]
+
+==============================================================================
+CHECK 3: Generalized Bath Spectral Densities & Cutoff Independence of T_d
+==============================================================================
+  Model                    |     x_pk |      c_b |      c_d |  c_d/c_b |   x_recoh
+  ------------------------------------------------------------------------------
+  Exp-cutoff s=0.5         |  1.73205 |  1.46003 | 26.77030 |  18.3354 |      none
+  Exp-cutoff s=1.0         |  1.00000 |  0.80938 |  4.24594 |   5.2459 |      none
+  Exp-cutoff s=1.5         |  0.72654 |  0.57746 |  1.81074 |   3.1357 |      none
+  Exp-cutoff s=2.0         |  0.57735 |  0.45423 |  1.06978 |   2.3552 |      none
+  Exp-cutoff s=2.5         |  0.48157 |  0.37643 |  0.74105 |   1.9686 |    3.0777
+  Exp-cutoff s=3.0         |  0.41421 |  0.32233 |  0.56231 |   1.7445 |    1.7321
+  Gaussian (s=1)           |  1.84828 |  1.43896 |  3.62496 |   2.5192 |      none
+  Lorentz-Drude (s=1)      |  0.87909 |  0.79760 |  3.77747 |   4.7361 |      none
+  Gaussian (s=3)           |  1.19136 |  0.91474 |  1.16365 |   1.2721 |    3.0040
+  Ohmic Exponential s=1   : r_d,inf=0.05983 => T_d(quartz)= 833.1 K, T_d(Si)=10.41 K, T_d(GaAs)=2.78 K  [PASS]
+  Ohmic Gaussian s=1      : r_d,inf=0.06646 => T_d(quartz)= 925.5 K, T_d(Si)=11.57 K, T_d(GaAs)=3.09 K  [PASS]
+  Ohmic Lorentz-Drude s=1 : r_d,inf=0.07818 => T_d(quartz)=1088.7 K, T_d(Si)=13.61 K, T_d(GaAs)=3.63 K  [PASS]
+
+==============================================================================
+CHECK 4: Exact Finite-Pulse TCL2 Convolution (No Ad-Hoc Switch-On t0)
+==============================================================================
+  tau_on=0.5 fs: quartz tau_b=1.031 fs (tau_d=3.110 fs, G_max/G_step=0.694) | tau_b(Si/q)=34.47 [step 80], tau_b(GaAs/q)=129.22 [step 300], tau_d(GaAs/q)=224.63  [PASS]
+  tau_on=1.0 fs: quartz tau_b=1.898 fs (tau_d=4.359 fs, G_max/G_step=0.485) | tau_b(Si/q)=18.73 [step 80], tau_b(GaAs/q)=70.14 [step 300], tau_d(GaAs/q)=160.30  [PASS]
+  tau_on=2.0 fs: quartz tau_b=3.614 fs (tau_d=6.775 fs, G_max/G_step=0.312) | tau_b(Si/q)=9.87 [step 80], tau_b(GaAs/q)=36.87 [step 300], tau_d(GaAs/q)=103.14  [PASS]
+
+==============================================================================
+CHECK 5: Exact Integrated Dephasing Identities & Strong-Field Regime Bounds
+==============================================================================
+  I(0->x+)  = 1 + ln(2) + arccosh(e) = 3.3506016347  [PASS]
+  I(x-->x+) = 2 arccosh(e)           = 3.3149089083  [PASS]
+  Observability window for hbar*G_max/E_b: [0.0030, 1.3744]
+
+  Solid         | E_LO/Eb | n_Mott(cm^-3) | F_OTB(V/A) | F_in/F_OTB | gamma_K^ex
+  ------------------------------------------------------------------------------
+  alpha-quartz  |   0.125 |      2.11e+20 |   3.57e-02 |       22.1 |      0.497
+  Si            |   4.267 |      1.97e+17 |   4.36e-05 |     1720.0 |      0.107
+  GaAs          |   9.000 |      9.04e+15 |   4.17e-06 |    12000.0 |      0.057
+
+==============================================================================
+CHECK 6: Reanalysis of Opened GaAs 10 K & 300 K FWM Data (arXiv:1602.05186)
+==============================================================================
+  10 K GaAs fit : 1/T2 = 0.00137 fs^-1 (T2,0=731.2 fs) + 4.6161e-08 n^(1/3) [rel RMS=1.42%]  [PASS]
+  300 K GaAs fit: 1/T2 = 0.00917 fs^-1 (T2,0=109.1 fs) + 9.6093e-08 n^(1/3) [rel RMS=1.64%]  [PASS]
+  Density upper bound for T2(10K) >= tau_b (133.2 fs)          : n_eh <= 2.35e+15 cm^-3
+  Density upper bound for T2(10K) >= (tau_b+tau_d)/3 (277.3 fs): n_eh <= 1.14e+14 cm^-3
+  At n=3.6e+16 cm^-3 (10K): T2= 60.2 fs, hbar/(T2*Eb)= 2.73, exp(-(tau_b+tau_d)/T2)=9.98e-07
+  At n=1.0e+18 cm^-3 (10K): T2= 21.0 fs, hbar/(T2*Eb)= 7.82, exp(-(tau_b+tau_d)/T2)=6.74e-18
+  At n=1.0e+19 cm^-3 (10K): T2=  9.9 fs, hbar/(T2*Eb)=16.59, exp(-(tau_b+tau_d)/T2)=3.77e-37
+
+==============================================================================
+CHECK 7: 2-Band Non-Markovian SBE for alpha-Quartz (Scaling & Identifiability)
+==============================================================================
+  Coherent SBE purity conservation max|(1-2n)^2 + 4|pi|^2 - 1| = 9.77e-15  [PASS]
+  Low-field population slope N_eff (0.12->0.22 V/A): Coherent=10.10, Markov(4fs)=2.01 [theory 2.00], EID=2.68 [theory 8/3=2.67]  [PASS]
+  HHG ShapeRMS vs M(4fs): slow Eb=0.10 eV -> 0.0362 dec (degenerate); quartz Eb=1.2 eV -> 0.3133 dec  [PASS]
+  Quartz peak rate enhancement for cycle-avg 0.25 fs^-1: G_max = 0.4602 fs^-1 (1.84x Markovian)
+  Best constant Markovian fit to NM(peak=0.25): T2_eff = 3.88 fs (gamma=0.2576 fs^-1), min ShapeRMS = 0.2411 dec  [PASS]
+  Self-consistent TCL2 (cycle-smoothed n(t), 3.5-fs pulse): G_max/G_step=0.3702, tau_b^eff=4.244 fs, tau_d^eff=3.768 fs  [PASS]
+
+==============================================================================
+ALL 7 VERIFICATION CHECKS PASSED in 3.46 s.
+==============================================================================

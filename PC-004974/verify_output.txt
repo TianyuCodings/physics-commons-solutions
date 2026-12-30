@@ -1,0 +1,130 @@
+========================================================================
+PILLAR 1: GENERALIZED PRECURSOR SELECTIVITY (THEOREMS 1 & 2)
+========================================================================
+LTOPO Wulff:     Lambda = 1.478788, D_crit/delta = 3.0886, D_opt/delta = 4.3558
+LTOPO Spherical: Lambda = 1.244054, D_crit/delta = 5.0974, D_opt/delta = 7.3810
+LTOPO 500 C (delta=16.67 meV/atom): D_crit=51.49 meV/atom, D_opt=72.61 meV/atom, Delta B_max=18.17 eV
+Static Delta B(500 C): R4 (18.17 eV) > R3 (13.56 eV) > R1 (2.59 eV) -- OPPOSITE to experimental purity/window ranking R1 > R3 > R4!
+Theorem 2 (Uniform f_het contradiction on LTOPO): R1 >=99% t requires f_het >= 0.1185; R2 observability (B/kBT<=80) requires f_het <= 0.0252; gap = 4.70x!
+
+Cross-System Zero-Parameter Selectivity Benchmark (Theorem 1 vs Zeng Eq. S4):
+  LiTiOPO4 (t vs o, 500 C, Zeng 2024):
+    Lambda=1.4788, delta=16.67 -> D_crit(exact)=51.49 vs Eq.S4=33.65 meV/atom, D_opt=72.6
+      R1 (Li2O+TiO2+P2O5)           : D=279.0 | obs=M | exact=M | Eq.S4=M
+      R3 (Li3PO4+TiO2+P2O5)         : D=104.0 | obs=M | exact=M | Eq.S4=M
+      R4 (LTP+Li2TiO3)              : D= 73.0 | obs=M | exact=M | Eq.S4=M
+      R2 (LTP+Li3PO4+TiO2)          : D= 40.0 | obs=S | exact=S | Eq.S4=M
+  b-Ga2O3 homoepitaxy (-201 vs 001, Kim 2026 S3):
+    Lambda=3.9826, delta=161.00 -> D_crit(exact)=214.98 vs Eq.S4=53.98 meV/atom, D_opt=267.4
+      TMGa + O2                     : D=359.0 | obs=M | exact=M | Eq.S4=M
+      TEGa + O2                     : D=185.0 | obs=S | exact=S | Eq.S4=M
+  Ga2O3 on a-Ga2O3 (kappa vs beta, Kim 2026 S6/S8):
+    Lambda=1.1997, delta=7.43 -> D_crit(exact)=44.63 vs Eq.S4=36.97 meV/atom, D_opt=65.0
+      TEGa 0.4e-6 atm               : D= 33.0 | obs=S | exact=S | Eq.S4=S
+      TEGa 2.3e-6 atm               : D= 42.0 | obs=S | exact=S | Eq.S4=M
+      TEGa 5.8e-6 atm               : D= 47.0 | obs=M | exact=M | Eq.S4=M
+      TEGa 46e-6 atm                : D= 57.0 | obs=M | exact=M | Eq.S4=M
+  TiO2 on SrTiO3 (anatase vs rutile, Kim 2026 S11):
+    Lambda=1.5436, delta=65.00 -> D_crit(exact)=184.57 vs Eq.S4=83.55 meV/atom, D_opt=258.6
+      TDMAT                         : D=240.0 | obs=M | exact=M | Eq.S4=M
+      TTIP                          : D=140.0 | obs=S | exact=S | Eq.S4=M
+  Bulk ZrO2 (t vs m, Navrotsky/Zeng 2024):
+    Lambda=4.9668, delta=45.00 -> D_crit(exact)=56.34 vs Eq.S4=12.04 meV/atom, D_opt=68.5
+      Reactive precursors (~100 meV): D=100.0 | obs=M | exact=M | Eq.S4=M
+Benchmark accuracy: Exact Theorem 1 = 13/13 (100.0%), Zeng Eq. S4 = 9/13 (69.2%)
+Prefactor sensitivity dD_crit/d(ln(A_M/A_S)) at 500 C: anal=-0.0228 vs num=-0.0228 meV/atom
+
+========================================================================
+PILLAR 2: CLOSED-FORM HOLD & COOLING EXTENSION OF DAI-HIPPALGAONKAR (2026)
+========================================================================
+Frozen Dai-Hippalgaonkar parameters: c=0.174, y0=0.457 eV/atom, nu=1e+13 s^-1 -> n_c=53.7084 atoms
+Ambient boundary identity 1/J(300K, X, Y_crit(X)) == 1 day verified to <1e-9.
+
+Theorem 4A (Monotropic Cooling Integral, 700 C -> 300 K, beta=1 K/s):
+  Y=0.8000 eV/atom: Num=2.1083e+07, Lap2=2.0751e+07 (err=-1.57%)
+  Y=1.2000 eV/atom: Num=2.2333e+02, Lap2=2.2191e+02 (err=-0.64%)
+  Y=1.5000 eV/atom: Num=4.3511e-02, Lap2=4.3340e-02 (err=-0.39%)
+  Y=1.5869 eV/atom: Num=3.6838e-03, Lap2=3.6710e-03 (err=-0.35%)
+
+Theorem 4B (Enantiotropic TTT Nose & Finite-Interval erfcx, Li3PS4 DFT, Y_ab=0.7729):
+  R=     4.9 nm | T_eq= 29.4 C | T_nose: num=298.23 K, an=298.16 K | I_cool err=-0.51% | beta_c^min=1.102e-17 K/s
+  R=     5.0 nm | T_eq= 36.5 C | T_nose: num=305.13 K, an=305.07 K | I_cool err=-1.47% | beta_c^min=3.095e-16 K/s
+  R=     6.0 nm | T_eq= 94.6 C | T_nose: num=361.38 K, an=361.27 K | I_cool err=-2.08% | beta_c^min=3.454e-11 K/s
+  R=     8.5 nm | T_eq=180.0 C | T_nose: num=443.53 K, an=443.32 K | I_cool err=-2.26% | beta_c^min=2.952e-06 K/s
+  R=    15.0 nm | T_eq=268.8 C | T_nose: num=528.26 K, an=527.90 K | I_cool err=-2.37% | beta_c^min=9.772e-03 K/s
+  R=    20.0 nm | T_eq=297.9 C | T_nose: num=555.80 K, an=555.38 K | I_cool err=-2.39% | beta_c^min=8.136e-02 K/s
+  R=    50.0 nm | T_eq=350.1 C | T_nose: num=605.19 K, an=604.64 K | I_cool err=-2.40% | beta_c^min=2.283e+00 K/s
+  R=   100.0 nm | T_eq=367.6 C | T_nose: num=621.59 K, an=621.00 K | I_cool err=-2.40% | beta_c^min=6.174e+00 K/s
+  R=1000000.0 nm | T_eq=385.0 C | T_nose: num=637.97 K, an=637.33 K | I_cool err=-2.40% | beta_c^min=1.587e+01 K/s
+
+========================================================================
+PILLAR 3: LiTiOPO4 (ZENG 2024) — 2-PARAM COUPLED TTP MODEL & OOS TESTS
+========================================================================
+Single-anchor calibration (R1=400 C, n_P=8, beta_lab=2 C/min): lam_P = 1.6174 eV/atom (B0=3.235 eV)
+  R1 (CAL, |dGo|=279.0 meV): pred T_on = 400.0 C vs exp = 400.0 C (err =  -0.0 K)
+  R3 (OOS, |dGo|=104.0 meV): pred T_on = 581.3 C vs exp = 560.0 C (err = +21.3 K)
+  R4 (OOS, |dGo|= 73.0 meV): pred T_on = 615.7 C vs exp = 620.0 C (err =  -4.3 K)
+  R2 (OOS, |dGo|= 40.0 meV): pred T_on = 655.3 C vs exp = 670.0 C (err = -14.7 K)
+  3-reaction OOS RMSE (trained on R1 only) = 15.2 K
+
+LORO-CV Onset Temperature Comparison (all 4 LTOPO reactions):
+  1-param Marcus (n_P=8)  : LORO-RMSE =  17.6 K
+  2-param Diff-Wagner     : LORO-RMSE =  73.7 K
+  2-param 2D CNT          : LORO-RMSE = 214.8 K
+  2-param 3D CNT          : LORO-RMSE = 563.8 K
+
+OOS Ramp-Rate Shift (R1 at 25 C/min synchrotron): pred T_on = 444.3 C (lab: 400 C; exp syn: ~500 C)
+
+Transformation Channel Calibration (R1 700 C 3 h hold) & Avrami m Sensitivity:
+  m=1: Y_to=1.5672 eV/atom (B_700=3.197 eV, Y_crit_RT=0.605) | OOS chi_o(500C,12h)=3.96e-04 | tau_300K=2.73e+42 s
+  m=2: Y_to=1.5869 eV/atom (B_700=3.243 eV, Y_crit_RT=0.605) | OOS chi_o(500C,12h)=3.93e-08 | tau_300K=1.62e+43 s
+  m=3: Y_to=1.5935 eV/atom (B_700=3.258 eV, Y_crit_RT=0.605) | OOS chi_o(500C,12h)=3.91e-12 | tau_300K=2.94e+43 s
+
+Coupled Non-Isothermal Formation-Conversion Trajectory (R1-R4, lab ramp 2 C/min, m=2):
+  R1: T_on=399.9 C (exp 400), T_o50=748.4 C, T_hi(5%)=766.9 C (exp 700), dT=367.0 C (exp 300), peak x_t=0.987
+  R3: T_on=581.4 C (exp 560), T_o50=748.9 C, T_hi(5%)=766.9 C (exp 750), dT=185.5 C (exp 190), peak x_t=0.982
+  R4: T_on=615.9 C (exp 620), T_o50=750.4 C, T_hi(5%)=767.9 C (exp 700), dT=152.0 C (exp 80), peak x_t=0.929
+  R2: T_on=655.4 C (exp 670), T_o50=757.4 C, T_hi(5%)=775.4 C (exp 750), dT=120.0 C (exp 80), peak x_t=0.664
+
+Full Ramp + Hold + Air-Cool Schedules (R1 = -279 meV/atom, m=2):
+  25 C/min -> 500 C, 1 h hold, cool 100 C/min    -> x_P=0.000, x_t=1.000, x_o=0.000 | OOS: pure t-LTOPO
+  25 C/min -> 500 C, 12 h hold, cool 100 C/min   -> x_P=0.000, x_t=1.000, x_o=0.000 | OOS: pure t-LTOPO
+   1 C/min -> 500 C, 1 h hold, cool 100 C/min    -> x_P=0.000, x_t=1.000, x_o=0.000 | OOS: pure t-LTOPO
+  25 C/min -> 600 C, 1 h hold, cool 100 C/min    -> x_P=0.000, x_t=1.000, x_o=0.000 | Pred: pure t-LTOPO
+  25 C/min -> 700 C, 0 h hold, cool 100 C/min    -> x_P=0.000, x_t=1.000, x_o=0.000 | Pred: quenchable t-LTOPO
+  25 C/min -> 700 C, 3 h hold, cool 100 C/min    -> x_P=0.000, x_t=0.048, x_o=0.952 | CAL: pure o-LTOPO
+  25 C/min -> 750 C, 0.5 h hold, cool 100 C/min  -> x_P=0.000, x_t=0.009, x_o=0.991 | Pred: pure o-LTOPO
+
+========================================================================
+PILLAR 4: Li3PS4 (MIURA & SUN DEC 2025) — NANOSCALE QUENCHABILITY
+========================================================================
+Universal geometric identity: (2/3)*R_cross(8.5 nm) = 5.67 nm vs Miura & Sun r_c* = 5.6 nm
+Reconstructed DFT thermodynamics: dGam_ba=26.006 meV*nm/atom, dS_ba=11.52 J/(mol*K), dS_gb=15.97 J/(mol*K)
+DFT RT (300 K) thermodynamic stability radii: R_stab(a-b)=4.87 nm, R_stab(a-g)=5.11 nm
+Exp-anchored (T_ba=480 C) crossover radii: R_c(25 C)=3.83 nm, R_c(350 C)=13.40 nm (inside TEM 5-20 nm!), R_c(440 C)=43.56 nm
+Exp-anchored Y_ab=0.7876 eV/atom: beta_c^min(bulk)=7.44e+02 K/s vs beta_c^min(8.5 nm)=7.29e-03 K/s (ratio = 1.02e+05x!)
+
+Coupled Coarsening-Conversion-Quench ODE Validation (Miura & Sun Regimes):
+  Q_g=0.8 eV:
+    350 C 10s fast (10K/s) : R= 12.2 nm, x_a(RT)=0.998 | 5min slow: R= 33.4 nm, x_a(RT)=0.030
+    340 C 120s hold x_a=0.600 (R=22.6 nm) | 440 C 120s hold x_a=0.824 (R=45.7 nm)
+    547 C 60s hold x_a=1.000 (R= 63.9 nm) | cool 1K/s: 0.000 | 10K/s: 0.295 | 1e4K/s: 0.999
+  Q_g=1.0 eV:
+    350 C 10s fast (10K/s) : R= 12.0 nm, x_a(RT)=0.998 | 5min slow: R= 33.3 nm, x_a(RT)=0.031
+    340 C 120s hold x_a=0.615 (R=22.1 nm) | 440 C 120s hold x_a=0.051 (R=53.4 nm)
+    547 C 60s hold x_a=1.000 (R= 86.0 nm) | cool 1K/s: 0.000 | 10K/s: 0.193 | 1e4K/s: 0.998
+  Q_g=1.2 eV:
+    350 C 10s fast (10K/s) : R= 11.8 nm, x_a(RT)=0.998 | 5min slow: R= 33.3 nm, x_a(RT)=0.031
+    340 C 120s hold x_a=0.629 (R=21.7 nm) | 440 C 120s hold x_a=0.000 (R=62.4 nm)
+    547 C 60s hold x_a=1.000 (R=115.9 nm) | cool 1K/s: 0.000 | 10K/s: 0.129 | 1e4K/s: 0.998
+
+========================================================================
+PILLAR 5: ANATASE -> RUTILE TiO2 CROSS-CHECK (NAVROTSKY / HANAOR / KIM)
+========================================================================
+Anhydrous TiO2: dH=9.02 meV/atom, dGam=340.7 meV*nm/atom -> R_c=37.78 nm
+  Nanocrystalline interface (Zhang & Banfield 2000): Ea=1.716 eV -> Y=0.835 eV/atom | T_hold^max(1h)=249.3 C | tau_300K=6.81e+15 s
+  Coarse-grained bulk (Hanaor & Sorrell 2011): Ea=3.099 eV -> Y=1.428 eV/atom | T_hold^max(1h)=670.2 C | tau_300K=1.15e+39 s
+
+========================================================================
+ALL VERIFICATION CHECKS AND ASSERTIONS PASSED (EXIT 0).
+========================================================================

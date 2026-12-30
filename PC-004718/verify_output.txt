@@ -1,0 +1,77 @@
+PC-004718 Standalone Verification (workers=10, numpy=2.2.6)
+========================================================================================
+
+[1] 2D TM MAXWELL FDFD (Au 30nm / Ti 5nm / 1um Graphene / 4H-SiC) [3.9s]
+    Bare-SiC analytic xi_SiC = 0.5556; max|-dA/dt - E| = 1.94e-06; tail = 8.63e-06
+    d_edge(nm) | xi_TD  | eta=xi/xi_SiC | t_bar(fs) | -argT(w0)/pi | dphi_CEP_true/pi | Fig.S4 xi / dphi/pi
+      -20.0    | 0.2362 |    0.4252     |  +0.6955  |    +0.5946   |      -0.8999     |   (under metal)
+       -5.0    | 0.2024 |    0.3643     |  +0.2115  |    +0.3381   |      +0.4914     |   (under metal)
+       -1.5    | 0.3476 |    0.6257     |  +0.1463  |    +0.0979   |      +0.2059     |   (under metal)
+       -0.5    | 0.4940 |    0.8891     |  +0.1694  |    +0.0215   |      +0.1464     |   (under metal)
+       +0.5    | 2.7999 |    5.0399     |  +0.3220  |    -0.3538   |      -0.1154     |   (under metal)
+       +1.5    | 1.7608 |    3.1694     |  +0.2274  |    -0.3745   |      -0.2044     |  1.8125 / -0.4252
+       +2.5    | 1.3030 |    2.3454     |  +0.1531  |    -0.3678   |      -0.2512     |  1.3490 / -0.3925
+       +4.5    | 0.9260 |    1.6669     |  +0.0568  |    -0.3359   |      -0.2884     |  0.9000 / -0.3469
+       +9.5    | 0.6366 |    1.1458     |  -0.0965  |    -0.2700   |      -0.3320     |  0.6223 / -0.2642
+      +19.5    | 0.4876 |    0.8777     |  -0.2699  |    -0.1796   |      -0.3669     |  0.4813 / -0.1647
+      +30.0    | 0.4530 |    0.8155     |  -0.3173  |    -0.1227   |      -0.3455     |  0.4479 / -0.1076
+      +50.0    | 0.4529 |    0.8152     |  -0.2720  |    -0.0545   |      -0.2463     |  0.4507 / -0.0404
+     +100.0    | 0.5137 |    0.9247     |  -0.0731  |    -0.0117   |      -0.0594     |  0.5193 / -0.0040
+     +200.0    | 0.5460 |    0.9827     |  +0.0445  |    -0.0222   |      +0.0140     |  0.5498 / -0.0208
+     +500.0    | 0.5554 |    0.9997     |  +0.1219  |    +0.0257   |      +0.1118     |  0.5606 / +0.0219
+
+[2] ORIGIN & GAUGE INVARIANCE PROOF (distributed contacts, T2=20 fs, complex128) [13.7s]
+    dt=0.0200 fs: |Vel-Len0|=6.47e-05, |Len0-Len370(origin)|=5.22e-15, |Vel-Mixed|=4.07e-06, |dN_cb|=2.03e-05, cons=6.47e-15, eq_I=3.0e-18
+    dt=0.0100 fs: |Vel-Len0|=4.19e-06, |Len0-Len370(origin)|=3.89e-15, |Vel-Mixed|=2.74e-07, |dN_cb|=1.34e-06, cons=8.74e-15, eq_I=3.0e-18
+    dt=0.0050 fs: |Vel-Len0|=2.69e-07, |Len0-Len370(origin)|=7.61e-15, |Vel-Mixed|=1.76e-08, |dN_cb|=1.07e-07, cons=5.44e-15, eq_I=3.0e-18
+    RK4 gauge convergence ratios (exact 2^4=16): 15.43x, 15.56x
+    Audit of unshifted length gauge (Delta_alpha=0, x0=0): QL_exact=+0.035278 e vs QL_bug=-0.005152 e (rel err=114.6%, max transient err=0.221 e)
+    Precision audit (Lw=10nm, ky=1.8): |c64-c128|=3.76e-08 e (c128 cons=7.11e-15); |StrangT2(c64)-ContT2(c128)|=5.32e-05 e (c128 cons=3.69e-15)
+
+[3a] CORE 2D-BZ COMPARISON: UNIFORM vs 2D MAXWELL FDFD (20 ky x 4 CEP, E0=2.3 V/nm, mu_F=0) [18.9s]
+    [uniform     ] Q_net(16fs): cos=+0.00012, sin=-0.00308 | A1=0.00308 e/nm, phi_pk=-0.487pi, A3/A1=0.013 | W=5.2nm: 0.0160 e | W=1.8um: 71.1 pA
+      Pulse(|t|<=4fs) P_int20(0/90)=0.4314/0.4109 e, P_int12(0/90)=0.3720/0.3057 e, Q_pile=0.3665 e/nm | CB_nf[0-15nm]: pk=0.5427, res=0.5340 nm^-2
+    [maxwell_fdfd] Q_net(16fs): cos=+0.00854, sin=-0.01610 | A1=0.01823 e/nm, phi_pk=-0.345pi, A3/A1=0.033 | W=5.2nm: 0.0948 e | W=1.8um: 420.5 pA
+      Pulse(|t|<=4fs) P_int20(0/90)=8.2099/7.6316 e, P_int12(0/90)=5.9721/6.0354 e, Q_pile=0.3218 e/nm | CB_nf[0-15nm]: pk=1.5169, res=1.4246 nm^-2
+    Spatial CB density dn_CB(x) [nm^-2] (cep=0) showing ballistic hotspot propagation at v_F:
+      d= 1.0 nm: UNIF pk/res=0.579/0.486 | MAXW pk/res=5.276/0.647 (pk 9.10x, res 1.33x)
+      d= 2.0 nm: UNIF pk/res=0.705/0.498 | MAXW pk/res=2.899/0.787 (pk 4.11x, res 1.58x)
+      d= 5.0 nm: UNIF pk/res=0.554/0.517 | MAXW pk/res=1.422/1.238 (pk 2.57x, res 2.40x)
+      d= 8.0 nm: UNIF pk/res=0.531/0.510 | MAXW pk/res=0.936/1.855 (pk 1.76x, res 3.63x)
+      d=12.0 nm: UNIF pk/res=0.529/0.571 | MAXW pk/res=0.650/1.812 (pk 1.23x, res 3.17x)
+      d=18.0 nm: UNIF pk/res=0.529/0.474 | MAXW pk/res=0.508/1.351 (pk 0.96x, res 2.85x)
+
+[3b] POST-PULSE REAL-CARRIER STREAM (18-22.5 fs, Lw=28nm) & CAUSAL CONVERGENCE
+    [uniform     ] Q_net(22.5fs,0/90)=+0.00048/-0.00469 | I_post(18-22.5fs,0/90)=-0.000007/-0.000261 e/fs/nm (A=0.00026, ph=-0.508pi)
+    [maxwell_fdfd] Q_net(22.5fs,0/90)=+0.00835/-0.01653 | I_post(18-22.5fs,0/90)=-0.000041/+0.000016 e/fs/nm (A=0.00004, ph=+0.882pi)
+    Causal window convergence (MAXW, cep=pi/2, t=16fs): Lw=20nm -0.016609 vs Lw=28nm -0.016618 (|diff|=9.75e-06)
+
+[3c] CONTACT OVERLAP (6 nm under Ti/Au), CORNER ROUNDING (2 nm), & FIG. S4 ABLATION [20.8s]
+    [overlap_6nm(G=0.1)] Q_net(0/90)=+0.00142/-0.00642 | A1~0.00657 e/nm, phi_pk~-0.431pi | P_int12=7.2739 e | CB_nf=1.2318 nm^-2
+    [overlap_6nm(G=0.4)] Q_net(0/90)=+0.00387/-0.02418 | A1~0.02449 e/nm, phi_pk~-0.449pi | P_int12=7.4279 e | CB_nf=1.2202 nm^-2
+    [maxwell_rounded2nm] Q_net(0/90)=+0.01629/+0.02075 | A1~0.02638 e/nm, phi_pk~+0.288pi | P_int12=5.7789 e | CB_nf=1.0943 nm^-2
+    [fig_s4(no_gdelay) ] Q_net(0/90)=-0.00548/+0.00803 | A1~0.00972 e/nm, phi_pk~+0.691pi | P_int12=6.6945 e | CB_nf=1.1806 nm^-2
+
+[3d] EXPERIMENTAL DOPING mu_F = +0.3 eV: PER-LEAD Q_L(cep) vs Q_R(cep) [26.7s]
+    [uniform     ] Q_net(0/90)=+0.00032/-0.00334 (A1=0.00336, ph=-0.470pi) | Q_sym(DC)=+0.03103 e/nm
+      Q_L(0, pi/2, pi, 3pi/2) = [0.0307, 0.03439, 0.03134, 0.0277]
+      Q_R(0, pi/2, pi, 3pi/2) = [0.03134, 0.0277, 0.0307, 0.03439]
+    [maxwell_fdfd] Q_net(0/90)=+0.01157/-0.01457 (A1=0.01861, ph=-0.286pi) | Q_sym(DC)=+0.08777 e/nm
+      Q_L(0, pi/2, pi, 3pi/2) = [0.07617, 0.10237, 0.09932, 0.07322]
+      Q_R(0, pi/2, pi, 3pi/2) = [0.09932, 0.07322, 0.07617, 0.10237]
+
+[3e] FIELD-STRENGTH ONSET SCALING, Gamma_L=0.4 eV, & T2=20 fs DEPHASING
+    E0(V/nm) | [UNIF] Q(0)    Q(pi/2)  A1     P12   CB_nf | [MAXW] Q(0)    Q(pi/2)  A1     P12   CB_nf
+      0.90   | -0.00015 -0.00013 0.00020 0.162 0.112 | +0.00716 +0.00741 0.01031 1.457 0.364
+      1.80   | -0.00042 -0.00050 0.00065 0.208 0.340 | +0.01516 +0.01372 0.02045 4.299 0.984
+      2.30   | +0.00016 -0.00308 0.00308 0.372 0.534 | +0.00821 -0.01662 0.01823 5.972 1.425
+    Gamma=0.4 eV | UNIF Q(0/90)=+0.00122/-0.00953 (A1=0.00960, P12=0.400, CB=0.471) | MAXW Q(0/90)=+0.02601/-0.03914 (A1=0.04699, P12=6.020, CB=1.305)
+    T2=20 fs     | UNIF Q(0/90)=-0.00001/-0.00173 (A1=0.00173, P12=0.335, CB=0.594) | MAXW Q(0/90)=+0.00413/-0.01015 (A1=0.01096, P12=5.718, CB=1.539)
+
+[4] FULL L = 1 um CONDUCTION-BAND EXCITATION BUDGET & LFA COMPARISON [0.0s]
+    Uniform 1um : contact(52nm)= 25.44, interior(948nm)=459.19, TOTAL=484.63 /nm
+    Maxwell 1um : contact(52nm)= 63.41 (2.49x), interior(948nm)=423.78 (0.923x), TOTAL=487.19 /nm (1.005x)
+    LFA vs Nonlocal TD-NEGF (t=16fs): d=1nm LFA=4.955 vs Nonlocal=0.647 (0.13x); d=12nm LFA=0.527 vs Nonlocal=1.812 (3.44x)
+
+========================================================================================
+ALL VERIFICATION CHECKS PASSED! Total runtime: 84.05 s

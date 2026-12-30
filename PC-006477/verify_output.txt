@@ -1,0 +1,128 @@
+PC-006477 Standalone Verification (using 64 CPU workers)
+Stucker+22 field HMF parameters (beta=2.1): a=0.6084, b=0.7797, c=-1.3234
+
+=== VALIDATION SUITE ===
+  [V1] Delos (2025) Fig. 12 benchmark (10 keV, 3e8 Msun, z=2): A = 3.733e+06 vs 3.80e6 Msun/kpc^1.5 (rel diff 1.76%)
+  [V2] GD-1 MW2022 orbit: phi1=-21.00 deg, phi2=-0.03 deg, r_p=13.93 kpc, r_a=22.64 kpc, <r>=18.79 kpc
+  [V3] Embedded Fig. 11 (cut30) medians = [1.67, 4.76, 3.68] km/s (unit area verified)
+  [V3] Embedded Fig. 11 (cut15) medians = [1.51, 2.25, 2.34] km/s (unit area verified)
+  [V4] STM+impulse vs Full 3D NL (stripped 5 keV +cusp, Mb=2.80e+07, y=0.60): r=0.8890, s_lin=[1.083, 0.642, 0.792], s_nl=[1.055, 0.697, 0.784], max_diff=0.056 km/s
+
+[Step 0] 6 calibrated GD-1 geometry banks built in 2.6s
+[Step 1] Synthesized 127 evolved subhalo populations in 28.3s
+
+=== TABLE 1: Evolved Subhalo Population Diagnostics (MW2022 + Du+24 Finite-Time Tides) ===
+Model                 | logMhm | fsub/CDM | N7/CDM | fb(1e7) | y(1e7) | Vmax7 |  rmax7 |  cV(1e7) | Ar_eq7 | Ar_eq8
+CDM NFW (evolved)     |   0.00 |   1.0000 |  1.000 |  0.1376 |   0.00 |  8.21 | 433.8p |  1.7e+05 |   0.42 |   0.32
+WDM 1.0 keV +cusp     |  10.29 |   0.0418 |  0.005 |  0.0169 |   0.22 |  7.73 | 447.4p |  9.4e+04 |   0.49 |   0.27
+WDM 1.0 keV NOcusp    |  10.29 |   0.0096 |  0.004 |  0.0158 |   0.00 |  7.25 | 603.1p |  5.1e+04 |   0.67 |   0.42
+WDM 2.0 keV +cusp     |   9.21 |   0.1896 |  0.066 |  0.0439 |   1.00 |  8.87 | 377.2p |  2.2e+05 |   0.39 |   0.28
+WDM 2.0 keV NOcusp    |   9.21 |   0.0652 |  0.033 |  0.0194 |   0.00 |  7.53 | 592.1p |  7.0e+04 |   0.58 |   0.37
+WDM 3.0 keV +cusp     |   8.59 |   0.3018 |  0.267 |  0.0761 |   1.00 |  8.53 | 380.3p |  2.2e+05 |   0.40 |   0.29
+WDM 3.0 keV NOcusp    |   8.59 |   0.1510 |  0.070 |  0.0280 |   0.00 |  7.45 | 541.2p |  8.7e+04 |   0.54 |   0.36
+WDM 4.0 keV +cusp     |   8.14 |   0.3985 |  0.470 |  0.0892 |   1.00 |  8.46 | 398.7p |  2.0e+05 |   0.41 |   0.30
+WDM 4.0 keV NOcusp    |   8.14 |   0.2393 |  0.152 |  0.0322 |   0.00 |  7.25 | 497.8p |  1.1e+05 |   0.52 |   0.32
+WDM 5.0 keV +cusp     |   7.79 |   0.4762 |  0.641 |  0.0930 |   0.69 |  8.32 | 405.6p |  2.0e+05 |   0.41 |   0.31
+WDM 5.0 keV NOcusp    |   7.79 |   0.3175 |  0.278 |  0.0579 |   0.00 |  7.62 | 509.4p |  9.4e+04 |   0.53 |   0.32
+WDM 6.0 keV +cusp     |   7.51 |   0.5410 |  0.757 |  0.0936 |   0.57 |  8.27 | 427.5p |  1.6e+05 |   0.42 |   0.31
+WDM 6.0 keV NOcusp    |   7.51 |   0.3820 |  0.364 |  0.0774 |   0.00 |  8.01 | 510.4p |  1.1e+05 |   0.50 |   0.32
+WDM 8.0 keV +cusp     |   7.07 |   0.6526 |  0.772 |  0.0979 |   0.42 |  8.40 | 432.4p |  1.5e+05 |   0.43 |   0.31
+WDM 10 keV +cusp      |   6.72 |   0.7367 |  0.856 |  0.1028 |   0.31 |  8.19 | 442.6p |  1.3e+05 |   0.43 |   0.31
+WDM 15 keV +cusp      |   6.09 |   0.8646 |  0.985 |  0.1167 |   0.21 |  8.39 | 431.7p |  1.6e+05 |   0.42 |   0.30
+WDM 25 keV +cusp      |   5.30 |   0.9583 |  1.134 |  0.1363 |   0.14 |  8.33 | 436.4p |  1.7e+05 |   0.42 |   0.30
+
+[Step 2] Finished 144 WDM/CDM/Model-C/Systematics likelihood blocks in 60.6s
+[Step 3] Baseline Hernquist 10x11x10 grid finished in 73.7s
+
+=== ANALYSIS 1: Baseline Nibauer+26 Model I (Smooth Hernquist) Reproduction ===
+  f_sub = 0.072 +0.063/-0.054 (68%), >0.0063 (95%)  [Nibauer+26: 0.05 +0.08/-0.03, >0.005]
+  log10(M_hm/Msun) < 8.09 (95%, prior [1,10])                           [Nibauer+26: < 8.6]
+  r_s/r_s,cdm (marg) = 0.34 +0.63/-0.20, < 1.55 (95%)   [Nibauer+26: < 1.0 (95%)]
+  Sliced f_sub~0.015: log10(M_hm) < 8.69 (95%) | r_s/r_s,cdm = 0.30 +0.54/-0.16 (<1.45 95%)
+  Sliced f_sub~0.060: log10(M_hm) < 8.01 (95%) | r_s/r_s,cdm = 0.33 +0.60/-0.19 (<1.50 95%)
+  Sliced f_sub~0.075: log10(M_hm) < 7.70 (95%) | r_s/r_s,cdm = 0.35 +0.63/-0.20 (<1.54 95%)
+  Sliced f_sub~0.150: log10(M_hm) < 6.34 (95%) | r_s/r_s,cdm = 0.39 +0.68/-0.23 (<1.61 95%)
+  Hernquist CDM (f_norm~1): L(Ar=1.0)=3.2408e-04, L(Ar=0.3)=4.8691e-04, Ratio=1.50x
+
+=== ANALYSIS 2: Physically Consistent WDM + Prompt Cusps vs Cusp-Less WDM vs Evolved CDM NFW ===
+  [Discovery 1] Tidal stripping of CDM NFW vs Unstripped Hernquist (at f_norm=1.0):
+    L(Hernquist CDM, Ar=1.0)    = 3.2408e-04
+    L(Hernquist Compact, Ar=0.3)= 4.8691e-04  (vs H1: 1.50x)
+    L(Evolved CDM NFW, Du+24)   = 4.3343e-04  (vs H1: 1.34x, vs H0.3: 0.89x)
+
+  [Discovery 2] Bayes Factors B(m_X / Evolved CDM) & Prompt-Cusp Rescue Factor B(+cusp / NOcusp):
+  m_X [keV] | logMhm | B_marg(+c/CDM) | B_marg(nc/CDM) | B_marg(+c/nc) | B_fn1(+c/CDM) | B_fn1(nc/CDM) | B_fn1(+c/nc) | medMaxSig
+       0.50 |  11.36 |         0.0106 |         0.0036 |         2.94x |        0.0118 |        0.0077 |        1.53x |   0.88 km/s
+       0.75 |  10.73 |         0.0619 |         0.0126 |         4.91x |        0.0565 |        0.0079 |        7.13x |   0.88 km/s
+       1.00 |  10.29 |         0.1557 |         0.0262 |         5.94x |        0.1102 |        0.0140 |        7.86x |   0.88 km/s
+       1.25 |   9.94 |         0.2605 |         0.0596 |         4.37x |        0.2025 |        0.0564 |        3.59x |   0.88 km/s
+       1.50 |   9.66 |         0.3631 |         0.0908 |         4.00x |        0.2793 |        0.0842 |        3.32x |   0.88 km/s
+       2.00 |   9.21 |         0.5237 |         0.2006 |         2.61x |        0.4171 |        0.1374 |        3.04x |   0.93 km/s
+       2.50 |   8.87 |         0.6230 |         0.3311 |         1.88x |        0.5318 |        0.2226 |        2.39x |   0.98 km/s
+       3.00 |   8.59 |         0.7186 |         0.4026 |         1.79x |        0.6519 |        0.2861 |        2.28x |   1.07 km/s
+       4.00 |   8.14 |         0.8248 |         0.5691 |         1.45x |        0.6947 |        0.4866 |        1.43x |   1.15 km/s
+       5.00 |   7.79 |         0.8454 |         0.7528 |         1.12x |        0.7454 |        0.6652 |        1.12x |   1.17 km/s
+       6.00 |   7.51 |         0.8880 |         0.7982 |         1.11x |        0.7924 |        0.6825 |        1.16x |   1.20 km/s
+       8.00 |   7.07 |         0.9917 |         0.8963 |         1.11x |        0.9515 |        0.8722 |        1.09x |   1.29 km/s
+      10.00 |   6.72 |         0.9739 |         0.9420 |         1.03x |        0.8539 |        0.9193 |        0.93x |   1.31 km/s
+      15.00 |   6.09 |         1.0072 |         0.9947 |         1.01x |        0.9480 |        0.9854 |        0.96x |   1.33 km/s
+      25.00 |   5.30 |         1.0786 |         1.0458 |         1.03x |        1.0575 |        1.0086 |        1.05x |   1.35 km/s
+        inf |   1.00 |         1.0000 |         1.0000 |         1.00x |        1.0000 |        1.0000 |        1.00x |   1.37 km/s
+
+  [Discovery 3] WDM Mass & Half-Mode Mass Constraints (Fully Interior to 0.5-inf keV Grid):
+  WDM + Prompt Cusps (Fiducial, |dvr|<30):
+    Prior-indep LR:       m_X > 0.97 keV (2-sig, B<0.147), > 0.83 keV (B<0.10), > 2.40 keV (1-sig, B<0.607)
+    Uniform 1/m_X prior:  m_X > 0.79 keV (95%), > 1.84 keV (68%)
+    logMhm prior [4,10]:  log10(Mhm) < 9.30 (95%, m_X > 1.90 keV) | [1,10]: < 9.01 (m_X > 2.28 keV)
+    Present-day f_sub:    0.025 +0.048/-0.020 (68%), > 0.0015 (95%)
+    Sliced f_norm=0.5: logMhm< 9.14 (m>2.09 [log4] | >0.83 [1/m] | >1.08 [2s LR] | >2.60 [1s LR])
+    Sliced f_norm=1.0: logMhm< 9.23 (m>1.98 [log4] | >0.78 [1/m] | >1.04 [2s LR] | >2.63 [1s LR])
+    Sliced f_norm=2.0: logMhm< 9.39 (m>1.78 [log4] | >0.76 [1/m] | >0.86 [2s LR] | >1.97 [1s LR])
+  WDM NO Cusps (A=0 Control, |dvr|<30):
+    Prior-indep LR:       m_X > 1.72 keV (2-sig, B<0.147), > 1.53 keV (B<0.10), > 4.17 keV (1-sig, B<0.607)
+    Uniform 1/m_X prior:  m_X > 1.17 keV (95%), > 3.21 keV (68%)
+    logMhm prior [4,10]:  log10(Mhm) < 8.75 (95%, m_X > 2.69 keV) | [1,10]: < 8.39 (m_X > 3.41 keV)
+    Present-day f_sub:    0.024 +0.060/-0.020 (68%), > 0.0010 (95%)
+    Sliced f_norm=0.5: logMhm< 8.65 (m>2.87 [log4] | >1.38 [1/m] | >1.89 [2s LR] | >4.61 [1s LR])
+    Sliced f_norm=1.0: logMhm< 8.65 (m>2.88 [log4] | >1.25 [1/m] | >1.94 [2s LR] | >4.48 [1s LR])
+    Sliced f_norm=2.0: logMhm< 8.83 (m>2.56 [log4] | >1.02 [1/m] | >1.60 [2s LR] | >3.86 [1s LR])
+  WDM + Prompt Cusps (Tight |dvr|<15):
+    Prior-indep LR:       m_X > 0.50 keV (2-sig, B<0.147), > 0.50 keV (B<0.10), > 0.50 keV (1-sig, B<0.607)
+    Uniform 1/m_X prior:  m_X > 0.53 keV (95%), > 0.75 keV (68%)
+    logMhm prior [4,10]:  log10(Mhm) < 9.69 (95%, m_X > 1.47 keV) | [1,10]: < 9.53 (m_X > 1.63 keV)
+    Present-day f_sub:    0.001 +0.011/-0.001 (68%), > 0.0000 (95%)
+    Sliced f_norm=0.5: logMhm< 9.68 (m>1.48 [log4] | >0.53 [1/m] | >0.50 [2s LR] | >0.50 [1s LR])
+    Sliced f_norm=1.0: logMhm< 9.67 (m>1.49 [log4] | >0.53 [1/m] | >0.50 [2s LR] | >0.50 [1s LR])
+    Sliced f_norm=2.0: logMhm< 9.69 (m>1.47 [log4] | >0.53 [1/m] | >0.50 [2s LR] | >0.50 [1s LR])
+  WDM + Prompt Cusps (DESI DR2 thin):
+    Prior-indep LR:       m_X > 1.01 keV (2-sig, B<0.147), > 0.84 keV (B<0.10), > 2.40 keV (1-sig, B<0.607)
+    Uniform 1/m_X prior:  m_X > 0.77 keV (95%), > 1.83 keV (68%)
+    logMhm prior [4,10]:  log10(Mhm) < 9.31 (95%, m_X > 1.88 keV) | [1,10]: < 9.03 (m_X > 2.26 keV)
+    Present-day f_sub:    0.024 +0.047/-0.019 (68%), > 0.0012 (95%)
+    Sliced f_norm=0.5: logMhm< 9.19 (m>2.03 [log4] | >0.88 [1/m] | >1.13 [2s LR] | >3.01 [1s LR])
+    Sliced f_norm=1.0: logMhm< 9.26 (m>1.94 [log4] | >0.76 [1/m] | >1.07 [2s LR] | >2.51 [1s LR])
+    Sliced f_norm=2.0: logMhm< 9.37 (m>1.81 [log4] | >0.78 [1/m] | >0.89 [2s LR] | >2.08 [1s LR])
+
+=== ANALYSIS 3: Joint Abundance & Internal-Structure Refit (Model C: m_X, f_norm, A/A_CHR) ===
+  Global marginalized A/A_CHR (m_X in [2,15] keV): 1.15 +1.61/-0.78 (68%), [0.24, 3.57] (90%)
+    m_X= 2.0 keV: A/A_CHR = 1.48 +1.49/-0.96 (68%) | at fn=1: B(A=1/CDM)=0.456, B(A=2/CDM)=0.741, B(A=4/CDM)=0.808
+    m_X= 3.0 keV: A/A_CHR = 1.35 +1.55/-0.93 (68%) | at fn=1: B(A=1/CDM)=0.720, B(A=2/CDM)=1.137, B(A=4/CDM)=1.027
+    m_X= 4.0 keV: A/A_CHR = 1.31 +1.57/-0.90 (68%) | at fn=1: B(A=1/CDM)=0.891, B(A=2/CDM)=1.060, B(A=4/CDM)=1.248
+    m_X= 5.0 keV: A/A_CHR = 1.18 +1.61/-0.80 (68%) | at fn=1: B(A=1/CDM)=0.814, B(A=2/CDM)=1.200, B(A=4/CDM)=1.107
+    m_X= 8.0 keV: A/A_CHR = 1.07 +1.63/-0.72 (68%) | at fn=1: B(A=1/CDM)=0.926, B(A=2/CDM)=1.178, B(A=4/CDM)=1.305
+    m_X=15.0 keV: A/A_CHR = 0.98 +1.65/-0.64 (68%) | at fn=1: B(A=1/CDM)=0.921, B(A=2/CDM)=1.087, B(A=4/CDM)=1.403
+
+=== ANALYSIS 4: Systematics Sensitivity Summary ===
+  Systematic Variant                     |  m_2sLR |  m_1sLR | m95(1/m) | logMhm95[4] | m95(log4) | B_fn1(5/CDM) | L_CDM/H1
+  Fiducial (Du+24 tides, bias ON, St22)  |  0.97kV |  2.40kV |   0.79kV |        9.30 |    1.90kV |        0.745 |    1.34x
+  Cusp-less WDM control (A=0)            |  1.72kV |  4.17kV |   1.17kV |        8.75 |    2.69kV |        0.665 |    1.34x
+  S1: Unstripped pre-infall cusp-NFW     |  1.64kV |  4.12kV |   1.16kV |        8.84 |    2.55kV |        0.716 |    1.14x
+  S2: Strong tides (2x, inner orbits)    |  0.69kV |  1.52kV |   0.70kV |        9.50 |    1.67kV |        0.890 |    1.33x
+  S3: Pre-infall bias OFF (bA=bc=1)      |  0.99kV |  2.48kV |   0.75kV |        9.33 |    1.86kV |        0.732 |    1.43x
+  S4: Merger-softened cusps (0.7x A)     |  1.06kV |  3.23kV |   0.76kV |        9.12 |    2.12kV |        0.681 |    1.28x
+  S5a: Lovell+14 SHMF (vs Stucker+22)    |  1.22kV |  2.94kV |   1.03kV |        9.10 |    2.15kV |        0.838 |    1.31x
+  S5b: Viel+05 transfer (vs VA23)        |  1.00kV |  2.58kV |   0.76kV |        9.35 |    1.90kV |        0.834 |    1.33x
+  S6a: Tight GD-1 cut (|dvr|<15 km/s)    |  0.50kV |  0.50kV |   0.53kV |        9.69 |    1.47kV |        0.972 |      ---
+  S6b: DESI DR2 thin stream (2.30+-0.31) |  1.01kV |  2.40kV |   0.77kV |        9.31 |    1.88kV |        0.766 |      ---
+
+ALL ASSERTIONS PASSED! Total standalone wall time: 166.7s
