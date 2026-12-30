@@ -1,0 +1,165 @@
+========================================================================================
+PC-001313 STANDALONE VERIFICATION: FINITE PHOTON FORMATION ON PODER ET AL. (PRX 2018)
+========================================================================================
+
+[SECTION 1] Poder et al. (PRX 2018) Digitized Data & 2-Gaussian Laser Focus Fit
+  OFF     : int(S/E dE)=1.0102, <E>=822.78 MeV, E_pk=1108.1 MeV, R^2=0.8170
+  ON      : int(S/E dE)=1.0149, <E>=736.48 MeV, E_pk= 960.0 MeV, R^2=1.0000
+  Pub-LL  : int(S/E dE)=0.9904, <E>=693.52 MeV, E_pk= 710.8 MeV, R^2=0.8884
+  Pub-SC  : int(S/E dE)=1.0124, <E>=731.91 MeV, E_pk= 793.9 MeV, R^2=0.9587
+  Pub-QED : int(S/E dE)=1.0063, <E>=732.70 MeV, E_pk= 585.0 MeV, R^2=0.9437
+  Pub-PIC : int(S/E dE)=1.0456, <E>=742.25 MeV, E_pk= 614.2 MeV, R^2=0.9657
+  2-Gaussian fit (5 slices dt=0..128 fs): a1=11.782, w1=1.510 um, a2=7.703, w2=7.027 um, phi0=0.284 rad, z0=0.321 um | 5-slice RMS=0.1331
+  Scaled to Poder focus a0=22.5 (a_scale=1.1639): E_pulse=8.15 J (exp: 8.8+-0.7 J * 0.90 = 7.9+-0.6 J)
+  42 fs envelope/carrier gradient ratio 2/sigma_phi^2 = 2.835e-04 (sigma_phi=83.99 rad)
+  3D ponderomotive check (E0= 500 MeV, r0=2.5 um): dr=+1.36e-03 um, d[int a^2 dphi]=-3.5187e-03%
+  3D ponderomotive check (E0=1000 MeV, r0=2.5 um): dr=+4.12e-04 um, d[int a^2 dphi]=-9.9421e-04%
+  3D ponderomotive check (E0=2000 MeV, r0=2.5 um): dr=+1.44e-04 um, d[int a^2 dphi]=-3.1341e-04%
+
+[SECTION 2] Exact Analytical Finite-Formation Theorems & Literature Audits
+  Ilderton (2019) Eq.(5) vs Di Piazza (2019) Eq.(19) max rel diff : 2.359e-13
+  Blackburn (2026) PRR Eqs.(5)-(6) printed finite-f diff (s=0.5)  : 23.83%
+  Exact classical Larmor cancellation |int xi*X1|=2.09e-14, |int xi*X2|=1.64e-14
+  Exact CP analytical constants (chi->0): C1 = -57*sqrt(3)/80 = -1.234086 (num -1.233352) | C2 = +57/275 = +0.207273 (num +0.207122)
+  CP Exact Nikishov-Ritus Bessel Sum vs NLO (chi = 0.25):
+    a0= 5.0: dP_LMA=-0.65449% (NLO -0.65249%, ratio=1.00306) | dS2_LMA=+0.24151% (NLO +0.23807%, ratio=1.01445) | dN=-21.86%
+    a0=10.0: dP_LMA=-0.16325% (NLO -0.16312%, ratio=1.00075) | dS2_LMA=+0.05973% (NLO +0.05952%, ratio=1.00356) | dN=-11.55%
+    a0=20.0: dP_LMA=-0.04079% (NLO -0.04078%, ratio=1.00019) | dS2_LMA=+0.01489% (NLO +0.01488%, ratio=1.00088) | dN=-5.93%
+    a0=50.0: dP_LMA=-0.00653% (NLO -0.00652%, ratio=1.00003) | dS2_LMA=+0.00238% (NLO +0.00238%, ratio=1.00016) | dN=-2.41%
+  Exact LP Zero-Crossing Logarithmic Theorems (chi_pk=0.002): A_LP = 33*sqrt(3)/(80*pi) = 0.227423, C_LP = 9/200 = 0.045000
+    a0= 5.0: -a0^2*(dP/P_cl)/chi = 1.84432 (B_LP = 1.47829) | +a0^2*(dS2/S2_cl) = 0.36047 (D_LP = 0.28805)
+    a0=10.0: -a0^2*(dP/P_cl)/chi = 2.00166 (B_LP = 1.47800) | +a0^2*(dS2/S2_cl) = 0.39160 (D_LP = 0.28799)
+    a0=20.0: -a0^2*(dP/P_cl)/chi = 2.15940 (B_LP = 1.47810) | +a0^2*(dS2/S2_cl) = 0.42281 (D_LP = 0.28800)
+    a0=40.0: -a0^2*(dP/P_cl)/chi = 2.31726 (B_LP = 1.47832) | +a0^2*(dS2/S2_cl) = 0.45401 (D_LP = 0.28801)
+    a0=80.0: -a0^2*(dP/P_cl)/chi = 2.47554 (B_LP = 1.47897) | +a0^2*(dS2/S2_cl) = 0.48521 (D_LP = 0.28802)
+    Measured log slopes (a0=10..40): A_LP_num = 0.22766 (exact 0.22742), C_LP_num = 0.04502 (exact 0.04500)
+  LP Double-Bessel vs 1D J0/J1 (a0=3, eta=0.05, s=0.20): DB=8.25211649e-03, 1D=8.25211637e-03, rel_diff=1.458e-08
+
+  Four-Model Cycle-Averaged LP Single-Particle Rate Benchmark (lambda=0.8 um):
+  E(GeV)   a0 chi_pk |  LMA dN%  LMA dP%  LMA dS2% | LCFA+ dP%   IR dP% Blk|W1|dP%
+     0.5   10  0.059 |  -15.91%  -0.111%   +0.401% |   +0.035%  -0.516% +- 1.000%
+     1.0    3  0.036 |  -38.74%  -0.634%   +3.588% |   -0.303%  -3.155% +- 5.659%
+     1.0    5  0.059 |  -27.30%  -0.398%   +1.389% |   -0.176%  -1.508% +- 2.759%
+     1.0   10  0.119 |  -16.39%  -0.213%   +0.401% |   -0.026%  -0.602% +- 1.101%
+     1.0   15  0.178 |  -12.07%  -0.150%   +0.201% |   +0.028%  -0.369% +- 0.661%
+     1.5   10  0.178 |  -16.80%  -0.311%   +0.396% |   -0.083%  -0.679% +- 1.189%
+     2.0    3  0.071 |  -39.51%  -1.187%   +3.362% |   -0.590%  -3.491% +- 5.897%
+     2.0    5  0.119 |  -28.11%  -0.743%   +1.308% |   -0.385%  -1.744% +- 2.981%
+     2.0   10  0.237 |  -17.17%  -0.404%   +0.385% |   -0.138%  -0.749% +- 1.269%
+     2.0   15  0.356 |  -12.80%  -0.289%   +0.196% |   -0.043%  -0.481% +- 0.796%
+
+[SECTION 3] Building 12-Digit CIC Master Tables & Exact 2-Moment LP LMA Kernel
+  Built 7 LCFA/LCFA+/IR/Blk tables in 0.41s + Exact 2-moment LP LMA table in 2.58s
+  LP LMA raw 1D vs Wick (a0>=2, E>=450): max rel err M1=1.958e-02, M2=1.032e-02 | post-tilt err M1=3.363e-16, M2=3.690e-16
+  [AUDIT] E=1010, a0=3.0: LCFA err=5.47e-10 | LMA dP%=-0.6383% (Wick -0.6399%) | LCFA+ -0.3068% | IR -3.1575%
+  [AUDIT] E=1010, a0=9.0: LCFA err=1.88e-10 | LMA dP%=-0.2359% (Wick -0.2363%) | LCFA+ -0.0456% | IR -0.6844%
+  [AUDIT] E=2000, a0=3.0: LCFA err=2.32e-10 | LMA dP%=-1.1874% (Wick -1.1874%) | LCFA+ -0.5902% | IR -3.4871%
+  [AUDIT] E=2000, a0=9.0: LCFA err=3.79e-10 | LMA dP%=-0.4421% (Wick -0.4421%) | LCFA+ -0.1695% | IR -0.8385%
+
+[SECTION 4] Dedicated Poder et al. Shot-d Beyond-LCFA Re-Analysis
+
+  --- 3D_Poder_a0f22.5 ---
+  Model        | <E>(MeV) dE_loss  loss% | E_pk(MeV) E_cut10 |     R^2   chi2 | d<E> vs LCFA dEpk vs LCFA  wt_rel%
+  LL           |   701.49  121.29  14.74 |    746.43  1450.1 |  0.9217  3.083 |   -30.468 MeV   +30.962 MeV  13.483%
+  SC-LCFA      |   731.13   91.65  11.14 |    839.40  1577.9 |  0.9736  0.638 |    +0.000 MeV    +0.000 MeV   0.000%
+  SC-LMA       |   731.41   91.37  11.10 |    839.94  1579.4 |  0.9737  0.640 |    +0.288 MeV    +0.545 MeV   0.114%
+  QED-LCFA     |   731.96   90.82  11.04 |    715.47  1678.6 |  0.9617  1.354 |    +0.000 MeV    +0.000 MeV   0.000%
+  QED-LMA      |   732.23   90.55  11.00 |    711.23  1678.1 |  0.9614  1.363 |    +0.274 MeV    -4.234 MeV   0.179%
+  QED-LCFA+    |   732.05   90.73  11.03 |    715.23  1679.2 |  0.9615  1.361 |    +0.089 MeV    -0.235 MeV   0.053%
+  QED-IR-LCFA  |   733.03   89.75  10.91 |    716.02  1683.6 |  0.9617  1.360 |    +1.073 MeV    +0.553 MeV   0.362%
+  Blk_u+1      |   730.09   92.69  11.27 |    714.21  1669.8 |  0.9612  1.358 |    -1.873 MeV    -1.258 MeV   0.632%
+  Blk_u-1      |   733.84   88.94  10.81 |    716.71  1687.5 |  0.9620  1.358 |    +1.884 MeV    +1.240 MeV   0.635%
+  Blk_u+2      |   728.94   93.84  11.41 |    713.33  1664.3 |  0.9608  1.366 |    -3.022 MeV    -2.132 MeV   1.019%
+  Blk_u-2      |   735.01   87.77  10.67 |    717.56  1693.1 |  0.9621  1.363 |    +3.052 MeV    +2.095 MeV   1.027%
+
+  --- 3D_Poder_Fig1c ---
+  Model        | <E>(MeV) dE_loss  loss% | E_pk(MeV) E_cut10 |     R^2   chi2 | d<E> vs LCFA dEpk vs LCFA  wt_rel%
+  LL           |   726.55   96.23  11.70 |    819.26  1529.8 |  0.9707  0.672 |   -23.016 MeV   +42.036 MeV  10.586%
+  SC-LCFA      |   749.55   73.23   8.90 |    893.47  1648.0 |  0.9821  1.114 |    +0.000 MeV    +0.000 MeV   0.000%
+  SC-LMA       |   749.82   72.96   8.87 |    893.99  1649.7 |  0.9819  1.133 |    +0.274 MeV    +0.517 MeV   0.108%
+  QED-LCFA     |   749.56   73.22   8.90 |    777.22  1741.3 |  0.9690  1.313 |    +0.000 MeV    +0.000 MeV   0.000%
+  QED-LMA      |   749.82   72.96   8.87 |    757.92  1742.7 |  0.9686  1.328 |    +0.256 MeV   -19.298 MeV   0.169%
+  QED-LCFA+    |   749.65   73.13   8.89 |    777.12  1742.0 |  0.9688  1.322 |    +0.091 MeV    -0.103 MeV   0.051%
+  QED-IR-LCFA  |   750.62   72.16   8.77 |    778.10  1746.6 |  0.9682  1.359 |    +1.062 MeV    +0.875 MeV   0.361%
+  Blk_u+1      |   747.71   75.07   9.12 |    775.50  1732.1 |  0.9700  1.245 |    -1.849 MeV    -1.718 MeV   0.628%
+  Blk_u-1      |   751.42   71.36   8.67 |    778.80  1750.5 |  0.9678  1.390 |    +1.860 MeV    +1.583 MeV   0.630%
+  Blk_u+2      |   746.58   76.20   9.26 |    774.40  1726.6 |  0.9705  1.208 |    -2.983 MeV    -2.818 MeV   1.011%
+  Blk_u-2      |   752.57   70.21   8.53 |    779.77  1756.0 |  0.9671  1.439 |    +3.010 MeV    +2.546 MeV   1.020%
+
+  --- 1D_PW_a0=10_42fs ---
+  Model        | <E>(MeV) dE_loss  loss% | E_pk(MeV) E_cut10 |     R^2   chi2 | d<E> vs LCFA dEpk vs LCFA  wt_rel%
+  LL           |   660.17  162.61  19.76 |    825.83  1264.9 |  0.7480  9.626 |   -42.605 MeV  +108.209 MeV  23.231%
+  SC-LCFA      |   701.54  121.24  14.74 |    890.00  1489.1 |  0.9254  1.791 |    +0.000 MeV    +0.000 MeV   0.000%
+  SC-LMA       |   701.87  120.91  14.69 |    890.60  1491.1 |  0.9263  1.767 |    +0.334 MeV    +0.599 MeV   0.171%
+  QED-LCFA     |   702.77  120.01  14.59 |    717.62  1527.3 |  0.9368  2.082 |    +0.000 MeV    +0.000 MeV   0.000%
+  QED-LMA      |   703.10  119.68  14.55 |    712.31  1526.8 |  0.9369  2.079 |    +0.329 MeV    -5.312 MeV   0.253%
+  QED-LCFA+    |   702.87  119.91  14.57 |    717.28  1527.9 |  0.9367  2.084 |    +0.101 MeV    -0.345 MeV   0.065%
+  QED-IR-LCFA  |   703.93  118.85  14.44 |    718.26  1532.3 |  0.9386  2.010 |    +1.160 MeV    +0.639 MeV   0.430%
+  Blk_u+1      |   700.73  122.05  14.83 |    716.36  1518.5 |  0.9330  2.227 |    -2.040 MeV    -1.265 MeV   0.759%
+  Blk_u-1      |   704.83  117.95  14.34 |    719.27  1536.0 |  0.9403  1.947 |    +2.055 MeV    +1.649 MeV   0.762%
+  Blk_u+2      |   699.46  123.32  14.99 |    715.45  1513.1 |  0.9305  2.326 |    -3.313 MeV    -2.169 MeV   1.233%
+  Blk_u-2      |   706.12  116.66  14.18 |    720.45  1541.9 |  0.9425  1.865 |    +3.351 MeV    +2.825 MeV   1.242%
+
+  Baseline 3D Poder reconstruction RMS vs published Fig. 4 curves: LL=0.0360, SC=0.0270, QED=0.0217, PIC=0.0224
+
+  High-Energy Tail (E >= 1000 MeV) & Spectrometer Resolution (5% @ 1.5 GeV) Check (3D_Poder_a0f22.5):
+    exp_OFF     : N(E>=1GeV)=28.13%, <E|E>=1GeV>=1286.33 MeV
+    exp_ON      : N(E>=1GeV)=15.97%, <E|E>=1GeV>=1197.72 MeV
+    SC-LCFA     : N(E>=1GeV)=15.79%, <E|E>=1GeV>=1228.21 MeV | conv: <E>=731.58 (d=+0.000), E_pk=838.38 (d=+0.000), R^2=0.9734
+    SC-LMA      : N(E>=1GeV)=15.83%, <E|E>=1GeV>=1228.56 MeV | conv: <E>=731.86 (d=+0.288), E_pk=838.89 (d=+0.510), R^2=0.9736
+    QED-LCFA    : N(E>=1GeV)=16.72%, <E|E>=1GeV>=1241.86 MeV | conv: <E>=732.43 (d=+0.000), E_pk=715.25 (d=+0.000), R^2=0.9613
+    QED-LMA     : N(E>=1GeV)=16.75%, <E|E>=1GeV>=1242.42 MeV | conv: <E>=732.70 (d=+0.274), E_pk=711.83 (d=-3.422), R^2=0.9611
+    QED-LCFA+   : N(E>=1GeV)=16.73%, <E|E>=1GeV>=1242.12 MeV | conv: <E>=732.52 (d=+0.089), E_pk=714.98 (d=-0.266), R^2=0.9611
+    QED-IR-LCFA : N(E>=1GeV)=16.85%, <E|E>=1GeV>=1242.84 MeV | conv: <E>=733.50 (d=+1.075), E_pk=715.80 (d=+0.551), R^2=0.9614
+
+[SECTION 5] Independent Cross-Checks: Blackburn (2026) 2 GeV Benchmark & Direct Stochastic MC
+  5a. Monoenergetic 2.0 GeV (1% rms), a0=10, 30 fs LP (Blackburn 2026 PRR Fig. 2):
+    QED-LCFA       : <E>=1590.14 MeV (loss=409.86, d<E>= +0.000 MeV), sigma_E=278.79 MeV, wt_L1= 0.000%
+    QED-LMA        : <E>=1591.89 MeV (loss=408.11, d<E>= +1.743 MeV), sigma_E=280.39 MeV, wt_L1= 1.894%
+    QED-LCFA+      : <E>=1590.81 MeV (loss=409.19, d<E>= +0.666 MeV), sigma_E=279.71 MeV, wt_L1= 0.694%
+    QED-IR-LCFA    : <E>=1594.58 MeV (loss=405.42, d<E>= +4.440 MeV), sigma_E=279.91 MeV, wt_L1= 1.637%
+    Blk_u+2 (2sig) : <E>=1578.09 MeV (loss=421.91, d<E>=-12.049 MeV), sigma_E=277.57 MeV, wt_L1= 4.004%
+    Blk_u-2 (2sig) : <E>=1602.36 MeV (loss=397.64, d<E>=+12.218 MeV), sigma_E=279.99 MeV, wt_L1= 4.093%
+  5b. Independent Vectorized Direct Stochastic Monte Carlo (N=120,000, CRN, 1D a0=10, 42 fs):
+    LCFA    : MasterEq <E>=702.79 MeV vs MC <E>=703.16 MeV (diff=+0.37 MeV), RMS=0.0146
+    LMA     : MasterEq <E>=703.12 MeV vs MC <E>=703.34 MeV (diff=+0.22 MeV), RMS=0.0129
+    IR-LCFA : MasterEq <E>=703.95 MeV vs MC <E>=704.06 MeV (diff=+0.11 MeV), RMS=0.0128
+    CRN MC shifts: (LMA-LCFA)=+0.182 MeV (ME +0.329 MeV) | (IR-LCFA)=+0.898 MeV (ME +1.160 MeV)
+
+[SECTION 6] Complete Collision-Parameter & Reference-Shot Uncertainty Budget (3D_Poder_a0f22.5)
+  Perturbation                     |   QED d<E>   QED dEpk  QED wt%  QED R2 |    SC d<E>    SC dEpk   SC wt%   SC R2
+  a0 +4% (1-sigma laser energy)    |    -4.97MeV    -9.71MeV    1.70%  0.9567 |    -5.25MeV   -15.57MeV    2.21%  0.9677
+  a0 -4% (1-sigma laser energy)    |    +4.99MeV   +11.24MeV    1.71%  0.9654 |    +5.25MeV   +15.07MeV    2.20%  0.9780
+  t_L = 45 fs (+3 fs, 1-sigma)     |    -5.23MeV    -8.57MeV    1.79%  0.9571 |    -5.36MeV   -16.31MeV    2.27%  0.9677
+  t_L = 39 fs (-3 fs, 1-sigma)     |    +5.38MeV    +9.91MeV    1.84%  0.9649 |    +5.52MeV   +16.05MeV    2.32%  0.9780
+  dt_coll = 44 fs (-20 fs)         |    +0.43MeV    -8.04MeV    0.82%  0.9598 |    +0.16MeV   -39.25MeV    2.11%  0.9739
+  dt_coll = 84 fs (+20 fs)         |    +0.59MeV   +11.12MeV    0.64%  0.9645 |    +0.82MeV   +26.09MeV    1.92%  0.9754
+  dt_coll = 24 fs (-40 fs, res)    |    +2.24MeV    -8.65MeV    1.84%  0.9597 |    +1.64MeV   -91.66MeV    3.80%  0.9760
+  dt_coll = 104 fs (+40 fs, res)   |    +1.82MeV   +42.73MeV    1.24%  0.9676 |    +2.17MeV   +46.11MeV    3.45%  0.9781
+  div = 0.75 mrad (+0.05 mrad)     |    +6.09MeV    +5.61MeV    2.10%  0.9635 |    +6.29MeV    +1.50MeV    2.43%  0.9764
+  div = 0.65 mrad (-0.05 mrad)     |    -6.57MeV    -5.00MeV    2.27%  0.9577 |    -6.79MeV    -1.53MeV    2.65%  0.9679
+  transverse offset b = 2.0 um     |    +9.43MeV    +9.49MeV    3.25%  0.9640 |    +9.75MeV    +2.54MeV    3.77%  0.9772
+  transverse offset b = 3.0 um     |   +19.71MeV   +46.73MeV    6.79%  0.9622 |   +20.39MeV    +6.21MeV    7.86%  0.9754
+  transverse offset b = 5.0 um     |   +43.97MeV  +166.91MeV   15.11%  0.9396 |   +45.60MeV   +22.54MeV   17.36%  0.9484
+
+  Reference-Shot Spread (4 individual Fig. 3d shots, stitched below 505 MeV):
+    Ref #1: QED <E>=730.41, E_pk= 726.5 | SC <E>=729.55, E_pk= 845.6
+    Ref #2: QED <E>=733.92, E_pk= 717.6 | SC <E>=733.14, E_pk= 847.2
+    Ref #3: QED <E>=737.06, E_pk= 729.1 | SC <E>=736.19, E_pk= 866.3
+    Ref #4: QED <E>=720.83, E_pk= 663.9 | SC <E>=719.91, E_pk= 839.6
+    1-sigma ref spread: QED std(<E>)=7.03 MeV, std(E_pk)=30.63 MeV | SC std(<E>)=7.07 MeV, std(E_pk)=11.55 MeV
+
+========================================================================================
+FINAL QUANTITATIVE VERDICT SUMMARY (3D Poder et al. shot d, a0_focus = 22.5, dt = 64 fs)
+========================================================================================
+  Exact LP LMA shift (QED): d<E> = +0.274 MeV (-0.301% of loss), dE_pk = -4.234 MeV, dR^2 = -0.0003
+  Exact LP LMA shift (SC) : d<E> = +0.288 MeV (-0.314% of loss), dE_pk = +0.545 MeV, dR^2 = +0.0001
+  Combined 1-sigma exp/coll uncertainty (no offset): sigma(<E>)_QED = 11.94 MeV, sigma(<E>)_SC = 12.25 MeV, sigma(E_pk)_SC = 41.20 MeV
+  Signal / 1-sigma exp-coll uncertainty : QED <E> = 0.0229 sigma (factor 43.7x smaller!)
+                                          SC  <E> = 0.0235 sigma (factor 42.6x smaller!)
+                                          SC E_pk = 0.0132 sigma (factor 75.5x smaller!)
+  Signal / Poder reported SC peak residual (60 MeV) : 0.0091 (0.91% of residual)
+  VERDICT: NEGATIVE — finite photon formation effects are > 30x smaller than 1-sigma collision
+           uncertainties and ~100x smaller than the 60 MeV SC spectral-peak residual.
+
+ALL AUDITS & VERDICT ASSERTIONS PASSED! Total elapsed: 14.20s

@@ -1,0 +1,199 @@
+==============================================================================
+SECTION 1: THEOREM 1 — PARAMETER-FREE DISORDER-TO-MARGIN BOUNDS D_lim
+==============================================================================
+Threshold t_c* = (alpha_p+1)/(alpha_p|K_rho|-1) = 0.082474 (D* = 91.75% of Tc,p)
+Minimum B for c_creep(B) < 1: B_min = 7.738e-09 T
+c_creep(15 T) = 2.2712e-05, ln c(15 T) = -10.6926
+PASS: Theorem 1(a-d) identities & monotonicities verified across dense grids.
+PASS: Initial slopes verified (rel err < 1e-6): |dF_dp/dD|=0.08403, |dF_D^lg/dD|=0.13372, |dF_D^dl/dD|=0.17459 K^-1
+
+Linear n(D) breakdown disorder D_break (where r_n^lin crosses below r_n^large):
+  SP_SCS09_S  : D_break = 14.39 K, D_pole = 20.35 K (dn/n_p = 0.0491 K^-1)
+  SP_SCS13_S  : D_break = 12.97 K, D_pole = 18.80 K (dn/n_p = 0.0532 K^-1)
+  SuN_HCN_S   : D_break = 15.94 K, D_pole = 21.83 K (dn/n_p = 0.0458 K^-1)
+
+Disorder-to-margin bounds D_lim(m) at B = 15 T (T -> 0, [K]):
+  m = 1.00:
+    Zero pinning gain (eta=1.00)     : dirty_lg= 0.00 | [large= 0.00, small= 0.00] | lin= 0.00 K
+    Small-defect / P (eta=1.85)      : dirty_lg= 2.95 | [large= 3.82, small= 7.98] | lin= 5.71 K
+    APC fast-n SP SCS13 (eta=2.75)   : dirty_lg= 5.56 | [large= 7.11, small=14.45] | lin= 9.05 K
+    Plain fast-n SP SCS09 (eta=2.85) : dirty_lg= 5.14 | [large= 6.62, small=14.64] | lin= 9.10 K
+    Plain fast-n SuN HCN (eta=3.25)  : dirty_lg= 5.45 | [large= 7.02, small=16.27] | lin=10.06 K
+  m = 0.80:
+    Zero pinning gain (eta=1.00)     : dirty_lg= 1.03 | [large= 1.35, small= 2.57] | lin= 2.06 K
+    Small-defect / P (eta=1.85)      : dirty_lg= 4.07 | [large= 5.26, small=11.38] | lin= 7.57 K
+    APC fast-n SP SCS13 (eta=2.75)   : dirty_lg= 6.86 | [large= 8.74, small=18.08] | lin=10.45 K
+    Plain fast-n SP SCS09 (eta=2.85) : dirty_lg= 6.29 | [large= 8.06, small=18.10] | lin=10.49 K
+    Plain fast-n SuN HCN (eta=3.25)  : dirty_lg= 6.53 | [large= 8.36, small=19.57] | lin=11.39 K
+  m = 0.70:
+    Zero pinning gain (eta=1.00)     : dirty_lg= 1.67 | [large= 2.18, small= 4.31] | lin= 3.33 K
+    Small-defect / P (eta=1.85)      : dirty_lg= 4.76 | [large= 6.13, small=13.46] | lin= 8.57 K
+    APC fast-n SP SCS13 (eta=2.75)   : dirty_lg= 7.65 | [large= 9.71, small=20.21] | lin=11.15 K
+    Plain fast-n SP SCS09 (eta=2.85) : dirty_lg= 6.98 | [large= 8.92, small=20.13] | lin=11.21 K
+    Plain fast-n SuN HCN (eta=3.25)  : dirty_lg= 7.17 | [large= 9.17, small=21.49] | lin=12.08 K
+  m = 0.50:
+    Zero pinning gain (eta=1.00)     : dirty_lg= 3.34 | [large= 4.32, small= 9.15] | lin= 6.38 K
+    Small-defect / P (eta=1.85)      : dirty_lg= 6.49 | [large= 8.31, small=18.68] | lin=10.71 K
+    APC fast-n SP SCS13 (eta=2.75)   : dirty_lg= 9.62 | [large=12.13, small=25.36] | lin=12.57 K
+    Plain fast-n SP SCS09 (eta=2.85) : dirty_lg= 8.71 | [large=11.07, small=25.01] | lin=12.71 K
+    Plain fast-n SuN HCN (eta=3.25)  : dirty_lg= 8.77 | [large=11.16, small=26.07] | lin=13.55 K
+
+Fixed absolute I_op = 41.0 A (15 T): SuN HCN (m=1.00) D_lim=[7.02, 16.27] K vs SP SCS13 APC (m=0.466) D_lim=[12.62, 26.37] K (lin=12.81 K)
+
+Magnetic-field sensitivity for SP SCS13 (eta=2.75, T -> 0):
+  B= 5.0 T (ln c=-10.143): m=1.0 [ 7.32, 14.63] K | m=0.7 [10.01, 20.48] K
+  B=12.0 T (ln c=-10.581): m=1.0 [ 7.15, 14.49] K | m=0.7 [ 9.77, 20.27] K
+  B=15.0 T (ln c=-10.693): m=1.0 [ 7.11, 14.45] K | m=0.7 [ 9.71, 20.21] K
+  B=20.0 T (ln c=-10.836): m=1.0 [ 7.05, 14.41] K | m=0.7 [ 9.63, 20.14] K
+
+Finite-T & stress (600 MPa, b_a=-2.0 K/GPa) for SP SCS13 (eta=2.75, 15 T, m=0.7):
+  T= 4.2 K: lg(a=1,600MPa)= 9.57 ( -1.4%), lg(a=1,0)= 9.59, lg(a=2,0)= 9.70 | sm(a=1)=19.53, sm(a=2)=20.14 K
+  T=20.0 K: lg(a=1,600MPa)= 8.97 ( -7.7%), lg(a=1,0)= 9.06, lg(a=2,0)= 9.45 | sm(a=1)=16.81, sm(a=2)=18.64 K
+  T=30.0 K: lg(a=1,600MPa)= 8.47 (-12.7%), lg(a=1,0)= 8.62, lg(a=2,0)= 9.10 | sm(a=1)=14.95, sm(a=2)=16.86 K
+  T=40.0 K: lg(a=1,600MPa)= 7.86 (-19.0%), lg(a=1,0)= 8.08, lg(a=2,0)= 8.58 | sm(a=1)=12.96, sm(a=2)=14.62 K
+  T=50.0 K: lg(a=1,600MPa)= 7.08 (-27.1%), lg(a=1,0)= 7.39, lg(a=2,0)= 7.85 | sm(a=1)=10.83, sm(a=2)=12.07 K
+
+Reversible a-axis stress factor (sigma=600 MPa, b_a=-2.0 K/GPa, Tc_p=92.6 K):
+  T= 4.2 K, D= 0.0 K: Ic(600 MPa)/Ic(0) = 0.9991 ( -0.09%)
+  T= 4.2 K, D=10.0 K: Ic(600 MPa)/Ic(0) = 0.9988 ( -0.12%)
+  T=20.0 K, D= 0.0 K: Ic(600 MPa)/Ic(0) = 0.9946 ( -0.54%)
+  T=20.0 K, D=10.0 K: Ic(600 MPa)/Ic(0) = 0.9929 ( -0.71%)
+  T=40.0 K, D= 0.0 K: Ic(600 MPa)/Ic(0) = 0.9851 ( -1.49%)
+  T=40.0 K, D=10.0 K: Ic(600 MPa)/Ic(0) = 0.9793 ( -2.07%)
+  T=77.0 K, D= 0.0 K: Ic(600 MPa)/Ic(0) = 0.9044 ( -9.56%)
+  T=77.0 K, D=10.0 K: Ic(600 MPa)/Ic(0) = 0.7119 (-28.81%)
+
+Empirical K_rho sensitivity (+/-20%) for SP SCS13 (eta=2.75, 15 T, m=0.7):
+  K_rho= -13.2: D_large=11.46 K, D_lin=11.47 K, D_small=21.51 K
+  K_rho= -16.5: D_large= 9.71 K, D_lin=11.15 K, D_small=20.21 K
+  K_rho= -19.8: D_large= 8.42 K, D_lin=10.86 K, D_small=19.12 K
+
+==============================================================================
+SECTION 2: THEOREM 2 — WARM-UP CYCLING BOUNDS & CRITICAL THRESHOLD R_crit
+==============================================================================
+PASS: 1000 random sawtooth trials verified (max |sim - exact| = 8.88e-16), two-sided envelope and iff R_crit theorem PASSED.
+
+Cold-referenced recovery fractions R(T_a):
+  Fischer 2025 (abstract, gamma=1.60) + Unterrainer 2022: RT=37.50%, 150C=53.12%, 400C=75.00%
+  Iliffe 2021 (full-text, gamma=1.833) + Unterrainer 2022: RT=45.45%, 150C=59.09%, 400C=78.18%
+
+Critical recovery threshold R_crit and frequent-cycle gain G_max (kappa_pin=0.85, 15 T):
+  [Reported for linear n(D), and parameter-free large / small envelopes]
+  m = 1.00:
+    Low-gain APC (eta=1.25)  : D_cold= 2.11-> 0.56 K | R_crit= 73.6% (lg:73.4%, sm:74.7%) | G_max[F->I] RT=0.42-0.48x, 150C=0.56-0.65x, 400C=1.06-1.21x
+    Small-def / P (eta=1.85) : D_cold= 5.71-> 4.23 K | R_crit= 25.9% (lg:27.1%, sm:29.5%) | G_max[F->I] RT=1.19-1.36x, 150C=1.58-1.81x, 400C=2.97-3.40x
+    APC fast-n (eta=2.75)    : D_cold= 9.05-> 7.86 K | R_crit= 13.2% (lg:16.7%, sm:18.3%) | G_max[F->I] RT=1.39-1.59x, 150C=1.85-2.12x, 400C=3.47-3.98x
+    Plain fast-n (eta=3.25)  : D_cold=10.06-> 8.95 K | R_crit= 11.0% (lg:14.1%, sm:15.1%) | G_max[F->I] RT=1.42-1.63x, 150C=1.90-2.17x, 400C=3.56-4.08x
+  m = 0.80:
+    Low-gain APC (eta=1.25)  : D_cold= 4.29-> 2.70 K | R_crit= 36.9% (lg:37.5%, sm:40.0%) | G_max[F->I] RT=1.01-1.16x, 150C=1.35-1.54x, 400C=2.52-2.89x
+    Small-def / P (eta=1.85) : D_cold= 7.57-> 6.23 K | R_crit= 17.7% (lg:20.0%, sm:21.9%) | G_max[F->I] RT=1.32-1.51x, 150C=1.76-2.01x, 400C=3.29-3.77x
+    APC fast-n (eta=2.75)    : D_cold=10.45-> 9.46 K | R_crit=  9.4% (lg:13.6%, sm:14.6%) | G_max[F->I] RT=1.45-1.66x, 150C=1.93-2.21x, 400C=3.62-4.15x
+    Plain fast-n (eta=3.25)  : D_cold=11.39->10.44 K | R_crit=  8.3% (lg:11.7%, sm:12.2%) | G_max[F->I] RT=1.47-1.68x, 150C=1.96-2.24x, 400C=3.67-4.20x
+  m = 0.70:
+    Low-gain APC (eta=1.25)  : D_cold= 5.55-> 4.01 K | R_crit= 27.8% (lg:29.0%, sm:31.5%) | G_max[F->I] RT=1.16-1.32x, 150C=1.54-1.77x, 400C=2.89-3.31x
+    Small-def / P (eta=1.85) : D_cold= 8.57-> 7.34 K | R_crit= 14.4% (lg:17.2%, sm:18.8%) | G_max[F->I] RT=1.37-1.57x, 150C=1.83-2.09x, 400C=3.42-3.92x
+    APC fast-n (eta=2.75)    : D_cold=11.15->10.28 K | R_crit=  7.8% (lg:12.2%, sm:12.9%) | G_max[F->I] RT=1.48-1.69x, 150C=1.97-2.25x, 400C=3.69-4.23x
+    Plain fast-n (eta=3.25)  : D_cold=12.08->11.23 K | R_crit=  7.1% (lg:10.7%, sm:10.9%) | G_max[F->I] RT=1.49-1.70x, 150C=1.98-2.27x, 400C=3.72-4.26x
+  m = 0.50:
+    Low-gain APC (eta=1.25)  : D_cold= 8.37-> 7.08 K | R_crit= 15.4% (lg:18.5%, sm:20.3%) | G_max[F->I] RT=1.35-1.55x, 150C=1.81-2.07x, 400C=3.38-3.88x
+    Small-def / P (eta=1.85) : D_cold=10.71-> 9.75 K | R_crit=  9.0% (lg:12.7%, sm:13.4%) | G_max[F->I] RT=1.46-1.67x, 150C=1.94-2.23x, 400C=3.64-4.17x
+    APC fast-n (eta=2.75)    : D_cold=12.57->11.94 K | R_crit=  5.0% (lg: 9.6%, sm: 9.6%) | G_max[F->I] RT=1.52-1.74x, 150C=2.03-2.32x, 400C=3.80-4.35x
+    Plain fast-n (eta=3.25)  : D_cold=13.55->12.89 K | R_crit=  4.9% (lg: 8.6%, sm: 8.3%) | G_max[F->I] RT=1.52-1.74x, 150C=2.03-2.33x, 400C=3.80-4.36x
+  Ideal kappa_pin=1.00 ceiling (G_max = 1/(1-R)): RT=1.60-1.83x, 150C=2.13-2.44x, 400C=4.00-4.58x
+
+Finite-spacing cycling gains G(dPhi/Phi_cold) for SP SCS13 APC (m=0.7, R_crit=7.80%):
+  RT (37.5%, F)   : dPhi_safe/Phi_c=0.792 | 1-warmup=1.30x | dPhi/Phi_c=0.50:1.30x, 0.25:1.39x, 0.05:1.45x | limit(0+)=1.48x
+  RT (45.5%, I)   : dPhi_safe/Phi_c=0.828 | 1-warmup=1.38x | dPhi/Phi_c=0.50:1.38x, 0.25:1.49x, 0.05:1.65x | limit(0+)=1.69x
+  150C (53.1%, F) : dPhi_safe/Phi_c=0.853 | 1-warmup=1.45x | dPhi/Phi_c=0.50:1.45x, 0.25:1.72x, 0.05:1.93x | limit(0+)=1.97x
+  150C (59.1%, I) : dPhi_safe/Phi_c=0.868 | 1-warmup=1.51x | dPhi/Phi_c=0.50:1.81x, 0.25:1.96x, 0.05:2.19x | limit(0+)=2.25x
+  400C (75.0%, F) : dPhi_safe/Phi_c=0.896 | 1-warmup=1.67x | dPhi/Phi_c=0.50:2.42x, 0.25:2.98x, 0.05:3.55x | limit(0+)=3.69x
+  400C (78.2%, I) : dPhi_safe/Phi_c=0.900 | 1-warmup=1.70x | dPhi/Phi_c=0.50:2.49x, 0.25:3.46x, 0.05:4.05x | limit(0+)=4.23x
+
+==============================================================================
+SECTION 3: FUSION-SPECTRUM FLUENCE-LIMIT & LIFETIME BOUNDS
+==============================================================================
+Spectral hardening ratios: S_ARC/TRIGA = 6.50x (same-code PHITS), S_14MeV/TRIGA = [1.82, 4.55]x
+ARC fast flux (>0.1 MeV, Torsello 2022 Table II): 1.6094 x10^22 n_f/m^2 per FPY
+Same-code PHITS RT disorder calibration: c_RT^PHITS = [0.54, 0.60] K/mdpa_PHITS (nom 0.57)
+Ledda 2024 50 cm ZrH2 abatement: flux 288.2x, damage 317.0x (0.311 mdpa_PHITS/FPY)
+Combined cold+spectral collapse factor S_ARC * gamma_cold: [10.40, 11.92]x (full-text-only: 11.92x)
+
+--- TABLE 3A: FLUENCE LIMITS [10^22 n_f/m^2] (FULL LITERATURE: gamma in [1.60, 1.833]) ---
+
+  Zero pinning gain (eta=1.00):
+    m=1.0: TRIGA_RT=[0.00, 0.00](nom 0.00) | TRIGA_c=[0.00,0.00](FT_hi=0.00) | 14MeV_c=[0.00,0.00](FT_hi=0.00)
+           ARC_c=[0.00,0.00](nom=0.00, FT_hi=0.00, FT_nom=0.00) | Unsh=0.00-0.00(FT_hi=0.00) FPY | ZrH2=  0.0-  0.0(FT_hi=  0.0, nom=  0.0, FT_nom=  0.0) FPY
+    m=0.7: TRIGA_RT=[0.73, 1.59](nom 1.17) | TRIGA_c=[0.40,1.00](FT_hi=0.87) | 14MeV_c=[0.09,0.55](FT_hi=0.48)
+           ARC_c=[0.06,0.15](nom=0.11, FT_hi=0.13, FT_nom=0.10) | Unsh=0.04-0.10(FT_hi=0.08) FPY | ZrH2=  6.4- 16.0(FT_hi= 14.0, nom= 11.7, FT_nom= 10.2) FPY
+    m=0.5: TRIGA_RT=[1.44, 3.39](nom 2.24) | TRIGA_c=[0.79,2.12](FT_hi=1.85) | 14MeV_c=[0.17,1.17](FT_hi=1.02)
+           ARC_c=[0.12,0.33](nom=0.22, FT_hi=0.28, FT_nom=0.19) | Unsh=0.08-0.20(FT_hi=0.18) FPY | ZrH2= 12.6- 34.1(FT_hi= 29.7, nom= 22.5, FT_nom= 19.6) FPY
+
+  Small-defect / P (eta=1.85):
+    m=1.0: TRIGA_RT=[1.27, 2.96](nom 2.00) | TRIGA_c=[0.69,1.85](FT_hi=1.61) | 14MeV_c=[0.15,1.02](FT_hi=0.89)
+           ARC_c=[0.11,0.28](nom=0.19, FT_hi=0.25, FT_nom=0.17) | Unsh=0.07-0.18(FT_hi=0.15) FPY | ZrH2= 11.2- 29.7(FT_hi= 25.9, nom= 20.1, FT_nom= 17.6) FPY
+    m=0.7: TRIGA_RT=[2.04, 4.99](nom 3.01) | TRIGA_c=[1.11,3.12](FT_hi=2.72) | 14MeV_c=[0.25,1.71](FT_hi=1.50)
+           ARC_c=[0.17,0.48](nom=0.29, FT_hi=0.42, FT_nom=0.25) | Unsh=0.11-0.30(FT_hi=0.26) FPY | ZrH2= 17.9- 50.1(FT_hi= 43.7, nom= 30.2, FT_nom= 26.4) FPY
+    m=0.5: TRIGA_RT=[2.77, 6.92](nom 3.76) | TRIGA_c=[1.51,4.32](FT_hi=3.77) | 14MeV_c=[0.33,2.38](FT_hi=2.08)
+           ARC_c=[0.23,0.67](nom=0.36, FT_hi=0.58, FT_nom=0.32) | Unsh=0.14-0.41(FT_hi=0.36) FPY | ZrH2= 24.3- 69.5(FT_hi= 60.7, nom= 37.7, FT_nom= 32.9) FPY
+
+  APC fast-n SP SCS13 (eta=2.75):
+    m=1.0: TRIGA_RT=[2.37, 5.35](nom 3.18) | TRIGA_c=[1.29,3.35](FT_hi=2.92) | 14MeV_c=[0.28,1.84](FT_hi=1.61)
+           ARC_c=[0.20,0.51](nom=0.31, FT_hi=0.45, FT_nom=0.27) | Unsh=0.12-0.32(FT_hi=0.28) FPY | ZrH2= 20.8- 53.8(FT_hi= 46.9, nom= 31.9, FT_nom= 27.9) FPY
+    m=0.7: TRIGA_RT=[3.24, 7.49](nom 3.91) | TRIGA_c=[1.77,4.68](FT_hi=4.08) | 14MeV_c=[0.39,2.58](FT_hi=2.25)
+           ARC_c=[0.27,0.72](nom=0.38, FT_hi=0.63, FT_nom=0.33) | Unsh=0.17-0.45(FT_hi=0.39) FPY | ZrH2= 28.4- 75.2(FT_hi= 65.7, nom= 39.3, FT_nom= 34.3) FPY
+    m=0.5: TRIGA_RT=[4.04, 9.39](nom 4.41) | TRIGA_c=[2.21,5.87](FT_hi=5.12) | 14MeV_c=[0.49,3.23](FT_hi=2.82)
+           ARC_c=[0.34,0.90](nom=0.42, FT_hi=0.79, FT_nom=0.37) | Unsh=0.21-0.56(FT_hi=0.49) FPY | ZrH2= 35.5- 94.4(FT_hi= 82.4, nom= 44.3, FT_nom= 38.7) FPY
+
+  Plain fast-n SuN HCN (eta=3.25):
+    m=1.0: TRIGA_RT=[2.34, 6.03](nom 3.53) | TRIGA_c=[1.28,3.77](FT_hi=3.29) | 14MeV_c=[0.28,2.07](FT_hi=1.81)
+           ARC_c=[0.20,0.58](nom=0.34, FT_hi=0.51, FT_nom=0.30) | Unsh=0.12-0.36(FT_hi=0.31) FPY | ZrH2= 20.5- 60.5(FT_hi= 52.8, nom= 35.5, FT_nom= 30.9) FPY
+    m=0.7: TRIGA_RT=[3.06, 7.96](nom 4.24) | TRIGA_c=[1.67,4.97](FT_hi=4.34) | 14MeV_c=[0.37,2.74](FT_hi=2.39)
+           ARC_c=[0.26,0.77](nom=0.41, FT_hi=0.67, FT_nom=0.36) | Unsh=0.16-0.48(FT_hi=0.41) FPY | ZrH2= 26.8- 80.0(FT_hi= 69.8, nom= 42.6, FT_nom= 37.2) FPY
+    m=0.5: TRIGA_RT=[3.72, 9.66](nom 4.75) | TRIGA_c=[2.03,6.03](FT_hi=5.27) | 14MeV_c=[0.45,3.32](FT_hi=2.90)
+           ARC_c=[0.31,0.93](nom=0.46, FT_hi=0.81, FT_nom=0.40) | Unsh=0.19-0.58(FT_hi=0.50) FPY | ZrH2= 32.6- 97.0(FT_hi= 84.7, nom= 47.8, FT_nom= 41.7) FPY
+
+--- TABLE 3B: UNSHIELDED ARC WITH WARM-UP CYCLING (SP SCS13 APC, m=0.7, eta=2.75) ---
+  SP SCS13 (m=0.7) D_cold=[9.71, 20.21] (lin=11.15) K -> D_ann(kpin=0.85)=[8.53, 17.61] (lin=10.28) K
+  Cold uninterrupted        : Phi_lim = [0.27, 0.72] x10^22 n_f/m^2 (nom=0.38, FT_hi=0.63) | Life = [0.17, 0.45] FPY
+  Frequent RT (kpin=0.85)   : Phi_lim = [0.44, 1.00] x10^22 n_f/m^2 (nom=0.56, FT_hi=1.00) | Life = [0.27, 0.62] FPY
+  Frequent RT (kpin=1.00)   : Phi_lim = [0.50, 1.15] x10^22 n_f/m^2 (nom=0.60, FT_hi=1.15) | Life = [0.31, 0.72] FPY
+  Frequent 150 C (Ar/vac)   : Phi_lim = [0.58, 1.34] x10^22 n_f/m^2 (nom=0.74, FT_hi=1.34) | Life = [0.36, 0.83] FPY
+  Frequent 400 C (O2)       : Phi_lim = [1.09, 2.51] x10^22 n_f/m^2 (nom=1.39, FT_hi=2.51) | Life = [0.68, 1.56] FPY
+
+Ledda 2024 3D unshielded ARC cross-check (1.83x higher dpa/FPY than Torsello 2022):
+  SP SCS13 (m=0.7) cold uninterrupted life = [0.093, 0.246] FPY ([34, 90] full-power days)
+
+Thermalization / point-defect sensitivity for ARC + 50 cm ZrH2 (chi_pd in [3, 12], eta->1.95):
+  D_lim(eta=1.95, m=0.7) = [6.47, 14.28] K (lin=8.94 K) -> ZrH2 thermalized life = [1.58, 17.72] FPY (mid chi_pd=6: 5.26 FPY)
+
+==============================================================================
+SECTION 4: QUANTITATIVE CONSISTENCY / IMPOSSIBILITY AUDIT OF ADAMS (2026)
+==============================================================================
+Bridge: V=1.60e-13 m^3, A=8.00e-04 cm^2, N_n=2.080e+09, N_PKA=1.248e+05, n_PKA=7.800e+17 m^-3, disp/PKA=570.5
+Sample 1: dIc/Ic0=-1.238% at 6.00e-06 mdpa -> rate=2064.0 /mdpa (linear fit: 2012.4 /mdpa)
+Sample 2: dIc/Ic0=-0.713% at 6.46e-07 mdpa -> rate=11028.2 /mdpa (5.34x steeper than Sample 1)
+
+4A. Internal voltage-drift scaling check (Fig. 2a vs Fig. 2b):
+  Fig. 2a (7.50 A, 5.5e7): V=19.0 uV -> pred=6.01 (Ic) -0.36 (n) = 5.65 nV/min [scaled V=19.93 uV -> 5.93] vs obs net = 7.6 nV/min
+  Fig. 2b (7.65 A, 7.3e7): V=30.0 uV -> pred=12.60 (Ic) -0.85 (n) = 11.75 nV/min [plot V=29.5 uV -> 11.55] vs obs net = 4.0 nV/min (tot 10.0, off 6.0)
+  Dimensionless ratio (2b/2a): expected=2.00x (power-law) / 2.10x (30/19) vs obs=0.53x -> deceleration shortfall = 3.80x - 3.98x
+
+4B. Bulk pair-breaking ceiling at B=0.01 T, n_p=20.65, Tc,p=90 K:
+  |dF_D/dD|_0: a3(T->0)=0.1337, a3(40K,a=1)=0.1501, dirty(40K,a=1)=0.1909 K^-1
+  Ceilings: nominal(a3,T->0,22.4 K/mdpa)=3.00 /mdpa -> S1=689x, S2=3682x
+            full-text(a3,40K,25.7 K/mdpa)=3.85 /mdpa -> S1=536x, S2=2863x
+            extreme(dirty,40K,25.7 K/mdpa)=4.90 /mdpa -> S1=421x, S2=2250x
+
+4C. Microscopic cascade-volume test (Torsello 2022 Table IV, 20 K MD):
+  V_eff/PKA = 1.588e+07 nm^3 (R_eff = 155.9 nm), suppressed atoms/disp = 2.064e+06
+  Gulf vs 110 keV Ba MD (185.6 nm^3): 8.55e+04x | vs 7 keV Ba MD (17.6 nm^3): 9.02e+05x
+
+4D. Reconciliation with Iliffe (2021) 40 K He+ (full text):
+  Rate ratio Adams S1 / Iliffe (0.30/mdpa) = 6880x
+  Linear extrapolation to Ic=0: 4.845e-04 mdpa (2.10e+18 n/m^2) vs Iliffe 4.1 mdpa survival (8462x higher dpa)
+
+4E. Saturating transient bound [1 - delta_max] on SP SCS13 (m=0.7, 15 T):
+  delta_max= 2.0% (m_eff=0.7143): D_large 9.71->9.56 K (-1.51%), D_lin 11.15->11.05 K (-0.90%)
+  delta_max= 5.0% (m_eff=0.7368): D_large 9.71->9.34 K (-3.84%), D_lin 11.15->10.89 K (-2.33%)
+
+ALL VERIFICATION CHECKS AND ASSERTIONS PASSED (exit 0).

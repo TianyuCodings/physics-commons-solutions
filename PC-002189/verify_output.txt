@@ -1,0 +1,68 @@
+==============================================================================
+VERIFICATION SUITE — PC-2189 (PC-002189)
+Low-Ekman-number extrapolation of wave torques in a stratified Earth core
+==============================================================================
+
+[Module 1] Background B0 normalization, regularity, and exact benchmarks
+  int_V |B0|^2 dV = 1.000000000000 (exact 1.0)
+  B0r(1)/max|B0r| = 0.086291 (Seuren Fig 1a: 0.086)
+  External-potential matching |(rw)'+2w|_{r=1} = 0.00e+00
+  min_theta |Lambda_c + 2i cos(theta)| (Lambda=10) = 0.036892 (equatorial Lambda_c = 0.036892 > 0)
+  Inertial mode n=4: computed 1.309690 vs exact inviscid 1.309307 (err=3.82e-04)
+  Free-decay l=1:    computed -20.190728556 vs exact -20.190728556 (err=1.52e-12)
+  [PASS] Module 1
+
+[Module 2] Full viscous vs matched asymptotic cross-validation & Seuren baseline
+  Seuren baseline Ek=2e-9, N0^2=0  : dw=0.03%, ds=0.31%, d(Geta/u)=0.12%, d(Gnu/u)=0.07%, d(Geta/br)=3.28%, d(Geta/Gnu)=0.05% (lam_m=-0.20540+1.02746j)
+  Low-Ek neutral  Ek=5e-10, N0^2=0 : dw=0.01%, ds=2.83%, d(Geta/u)=0.59%, d(Gnu/u)=0.60%, d(Geta/br)=0.50%, d(Geta/Gnu)=0.00% (lam_m=-0.11462+1.03253j)
+  Stratified      Ek=2e-9, N0^2=1  : dw=0.25%, ds=0.72%, d(Geta/u)=0.69%, d(Gnu/u)=0.54%, d(Geta/br)=4.15%, d(Geta/Gnu)=0.15% (lam_m=-0.20398+1.01133j)
+  [PASS] Module 2
+
+[Module 3] TA wave extrapolation: Path I (pure Ek), Path II (Seuren->Earth), Path III (c_sig)
+  Path I  Ek=2.0e-09: w=1.02746 s=-0.20542 | Geta/br=  6.50 Geta/u=0.00565 Gnu/u=7.267e-02 | br/u=8.681e-04
+  Path I  Ek=1.0e-12: w=1.03265 s=-0.02960 | Geta/br= 27.27 Geta/u=0.00540 Gnu/u=1.587e-03 | br/u=1.978e-04
+  Path I  Ek=1.0e-15: w=1.03255 s=-0.02574 | Geta/br= 28.82 Geta/u=0.00537 Gnu/u=4.997e-05 | br/u=1.864e-04
+  Path I  Ek=0.0e+00: w=1.03255 s=-0.02561 | Geta/br= 28.87 Geta/u=0.00537 Gnu/u=0.000e+00 | br/u=1.860e-04
+  -> Ekman-pumping b_r(CMB) inflation at Ek=2e-9 vs Ek=0: 4.67x
+  Path II eps=0.0 (Ek=2.0e-09,Lu=1.0e+04): w=1.02746 s=-0.20542 Q=2.50 res=9.4e-11 | Geta/br=   6.5 Gnu/br=83.71 Geta/u=0.00565 | s_EH=0.1739 s_wall=0.0139 s_bulk=0.0160
+  Path II eps=0.4 (Ek=6.0e-12,Lu=2.5e+04): w=1.03374 s=-0.06404 Q=8.07 res=3.5e-10 | Geta/br=  89.3 Gnu/br=64.20 Geta/u=0.01375 | s_EH=0.0244 s_wall=0.0340 s_bulk=0.0056
+  Path II eps=0.8 (Ek=1.8e-14,Lu=6.3e+04): w=1.03585 s=-0.09238 Q=5.61 res=6.8e-10 | Geta/br= 439.8 Gnu/br=17.33 Geta/u=0.03438 | s_EH=0.0034 s_wall=0.0861 s_bulk=0.0027
+  Path II eps=1.0 (Ek=1.0e-15,Lu=1.0e+05): w=1.03922 s=-0.14251 Q=3.65 res=1.2e-09 | Geta/br= 879.3 Gnu/br= 8.12 Geta/u=0.05442 | s_EH=0.0013 s_wall=0.1389 s_bulk=0.0020
+  -> Dissipation channel flip: Seuren EH=84.7%, Earth mantle-wall=97.5%
+  -> Asymptotic scaling check (eps 0.8->1.0): Geta/br ratio=1.999 (theory 1.995), Gnu/br ratio=0.468 (theory 0.468)
+  -> 1D analytic vs 2D Earth TA: Geta ratio=1.0082, Gnu ratio=1.0005, Hartmann enhancement=+7.24%
+  Path III c_sig=0.0e+00 (Q_eq=0.00): w=1.03460 s=-0.00299 Q=172.89 Geta/u=1.0209e-18
+  Path III c_sig=1.0e-04 (Q_eq=0.61): w=1.06231 s=-0.31209 Q=1.70 Geta/u=1.0694e-01
+  Path III c_sig=5.0e-04 (Q_eq=3.04): w=1.55532 s=-0.30175 Q=2.58 Geta/u=2.6088e-01
+  [PASS] Module 3
+
+[Module 4] Magnetostrophic Similarity, Exact L_z Balance & Earth Neutral Slow MC Modes
+  Le=1e-03 (Lam=10, Ek=0): lam/Le=-131.62125+146.57421j, Q=0.557, Geta/br=8.115e-04, |lam*Lz|/|Geta|=1.0021, tail=1.1e-09
+  Le=1e-04 (Lam=10, Ek=0): lam/Le=-131.66069+146.60330j, Q=0.557, Geta/br=3.749e-04, |lam*Lz|/|Geta|=0.9988, tail=1.1e-09
+  Le=1e-05 (Lam=10, Ek=0): lam/Le=-131.66398+146.60295j, Q=0.557, Geta/br=3.754e-06, |lam*Lz|/|Geta|=0.7989, tail=1.1e-09
+  -> Eigenvalue similarity rel diff (Le=1e-3->1e-4): 2.49e-04; Taylor-locking Geta/br drop (Le=1e-4->1e-5): 99.9x (O(Le^2) ~ 100x)
+  Earth neutral MC near w=0.145: lam=-0.09827+0.14854j, Q=0.76, tail=3.9e-08, Geta/br=4.123e-04 (band max=4.123e-04)
+  Earth neutral MC near w=0.345: lam=-0.22643+0.34510j, Q=0.76, tail=6.8e-03, Geta/br=1.914e-06 (band max=2.848e-06)
+  [PASS] Module 4
+
+[Module 5] Weak-stratification EM torque: Stratified TA waves & Layer-trapped MAC waves
+  Earth TA (n=1) N0^2=0.00: w=1.03922 s=-0.14251 | Geta/br=870.07 Geta/u=0.05443 Ekin/Em=1.005 Epot/Em=0.000
+  Earth TA (n=1) N0^2=0.10: w=1.03948 s=-0.14271 | Geta/br=185.66 Geta/u=0.05528 Ekin/Em=0.994 Epot/Em=0.007
+  Earth TA (n=1) N0^2=1.00: w=1.03668 s=-0.14778 | Geta/br= 45.16 Geta/u=0.05448 Ekin/Em=0.435 Epot/Em=0.463
+  Earth MAC N0^2=0.01: w=0.3898 s=-0.1042 Q=1.87 tail=5.4e-03 f_lay=0.98 Epot/Emag=0.93 s_bulk/|s|=1.01 | Geta/br=4.521e-02 Geta/u=1.071e-02 | enh=15877x (matched-w), 110x (vs max MC)
+  Earth MAC N0^2=0.10: w=0.1061 s=-0.0434 Q=1.22 tail=2.1e-07 f_lay=0.86 Epot/Emag=0.20 s_bulk/|s|=1.01 | Geta/br=1.144e+00 Geta/u=1.124e-01 | enh=2774x (matched-w), 2774x (vs max MC)
+  Earth MAC N0^2=0.36: w=0.2032 s=-0.0694 Q=1.46 tail=1.8e-06 f_lay=0.91 Epot/Emag=0.42 s_bulk/|s|=1.11 | Geta/br=8.894e-01 Geta/u=1.359e-01 | enh=2157x (matched-w), 2157x (vs max MC)
+  Prandtl invariance at Earth core (Pr=1 vs Pr=100): rel diff = 2.22e-07
+  [PASS] Module 5
+
+[Module 6] Dimensional torques & Delta-LOD estimates (Seuren Appendix A)
+  Seuren TA (60 nT, physical L2 RMS): G_eta=5.235e+16 Nm, dLOD=0.083 ms
+  Seuren TA (60 nT, Kore 2/L1 sum, L1/L2=4.00): G_eta=2.617e+16 Nm, dLOD=0.041 ms (published: ~3e16 Nm, ~0.05 ms)
+  Earth  TA (0.4 km/yr): G_eta=1.037e+16 Nm (dLOD=0.0162 ms), G_nu=9.574e+13 Nm (dLOD=0.150 us)
+  Earth neutral MC  (100 nT, w=0.0147): G_eta=5.03e+12 Nm (dLOD=0.56 us)
+  Earth weak MAC    (100 nT, w=0.1061): G_eta=1.53e+16 Nm (dLOD=0.235 ms)
+  [PASS] Module 6
+
+==============================================================================
+ALL 6 VERIFICATION MODULES PASSED CLEANLY in 27.7 s!
+==============================================================================

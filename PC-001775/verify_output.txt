@@ -1,0 +1,308 @@
+======================================================================================
+PC-001775 VERIFICATION: z > 7 RADIO-LOUD QUASAR DENSITY, f_RL, AND 21-CM FOREST BOUNDS
+======================================================================================
+
+[SECTION 1] REST-FRAME R VERIFICATION & COMPLETE z >= 7.00 QUASAR CENSUS
+  Momjian+14 (1310.7960) J1120+0641 check:
+    L_nu(4400A) = 3.304e+31 erg/s/Hz (published: 3.3e31)
+    R*_1.4(alpha_r=0) < 0.53 (published: <0.53); R*_1.4(alpha_r=-1) < 4.28 (published: <4.30)
+  Keller+24 (2402.08732 Table 1) J1558-0724 check:
+    log L_nu(5GHz) = 25.14 W/Hz (published: 25.12), log(L4400/Lsun) = 13.13 (published: 13.12), R = 1.82 [K24 cosmo: 1.87] (published: 1.8 +/- 0.8)
+  Novak+19 (1906.08569) J1342+0928 VLA 41 GHz (nu_rest=350 GHz) flat-spectrum check: R(alpha_r=0) < 0.39
+
+  Complete Optically/NIR-Selected z >= 7.00 Census: N_total=22 (N_radio_covered=19, N_unmeasured=3, 0 radio detections)
+  Quasar           z      M1450   Tier BestSurv(-0.75) R(-0.75) R(-0.50) R(-0.29)  R(0.00) BestSurv(0.00)
+  J0313-1806        7.642  -26.13 B2   VLASS-med         67.56    44.77    31.69    19.66 VLASS-med     
+  ULAS J1342+0928   7.541  -26.71 A+B1 Keller24-VLA       5.19     4.04     3.27     2.44 Keller24-VLA  
+  J1007+2115        7.515  -26.66 B2   VLASS-med         40.04    26.63    18.91    11.78 VLASS-med     
+  ULAS J1120+0641   7.085  -26.58 A    Momjian14-VLA      0.99     0.81     0.68     0.54 Momjian14-VLA 
+  HSC J1243+0100    7.075  -24.13 B2   VLASS-med        363.03   244.69   175.67   111.17 VLASS-med     
+  DELS J0038-1527   7.021  -27.01 B2   VLASS-med         25.18    17.00    12.22     7.75 VLASS-med     
+  HSC J1330+4234    7.020  -25.58 B2   LoTSS-DR2          9.63    13.90    18.90    28.92 LoTSS-DR2     
+  HSC J2356+0017    7.010  -25.31 B1   Keller24-VLA      16.19    12.80    10.50     7.99 Keller24-VLA  
+  DES J0252-0503    7.001  -26.63 B2   VLASS-med         35.51    23.99    17.26    10.95 VLASS-med     
+  EUCL J1729+6410   7.770  -25.05 B3   LoTSS-DR3         19.39    27.35    36.51    54.42 LoTSS-DR3     
+  EUCL J1253+7054   7.690  -24.06 B3   LoTSS-DR3         47.23    66.77    89.32   133.47 LoTSS-DR3     
+  EUCL J1012+6630   7.610  -23.98 B3   LoTSS-DR3         49.75    70.50    94.48   141.57 LoTSS-DR3     
+  EUCL J1355+7000   7.450  -25.01 B3   LoTSS-DR3         18.43    26.24    35.31    53.20 LoTSS-DR3     
+  EUCL J1445+7143   7.360  -24.10 B3   LoTSS-DR3         41.55    59.32    80.00   120.90 LoTSS-DR3     
+  EUCL J1418+6949   7.350  -24.00 B3   LoTSS-DR3         45.43    64.88    87.52   132.31 LoTSS-DR3     
+  EUCL J1631+6259   7.330  -24.69 B3   LoTSS-DR3         23.93    34.19    46.14    69.81 LoTSS-DR3     
+  EUCL J1340+6747   7.050  -23.67 B3   LoTSS-DR3         56.45    81.35   110.58   168.96 LoTSS-DR3     
+  EUCL J1722+5741   7.010  -23.93 B3   LoTSS-DR3         43.91    63.35    86.20   131.90 LoTSS-DR3     
+  EUCL J1614+4528   7.000  -23.80 B3   LoTSS-DR3         49.34    71.22    96.94   148.38 LoTSS-DR3     
+  Radio-unmeasured (excluded from radio f_RL denominator):
+    EUCL J0522-5127  z= 7.500, M1450=-24.75, Dec=-51.45 deg [Euclid-26a]
+    EUCL J0412-5639  z= 7.170, M1450=-24.41, Dec=-56.66 deg [Euclid-26a]
+    EUCL J1504+6252  z= 8.129, M1450=-24.08, Dec=+62.87 deg [Euclid-26b]
+
+[SECTION 2] CENSORED-DATA BOUNDS ON f_RL(z, M1450) AT z >= 7
+
+  --- Radio spectral index alpha_r = -0.75 (alpha_opt = -0.50) ---
+    Bin: All radio-cov 7.0<=z<8.0 (N=19, 0 det)
+      Dist-free (R_lim<=10)       : N_eff= 3.00 | Freq 68%< 31.8%, 90%< 53.6%, 95%< 63.2% | Flat 95%< 52.7% | Jeff 95%< 44.4%
+      R3 Weak-RLQ Pareto(g=1)     : N_eff= 7.68 | Freq 68%< 14.3%, 90%< 27.3%, 95%< 34.5% | Flat 95%< 31.9% | Jeff 95%< 22.6%
+      R2 Emp High-z LN(1.75,0.45) : N_eff=13.38 | Freq 68%<  8.3%, 90%< 16.1%, 95%< 20.5% | Flat 95%< 19.5% | Jeff 95%< 13.4%
+      R1 Niu+24 LN(2.67,0.55)     : N_eff=18.20 | Freq 68%<  6.1%, 90%< 11.9%, 95%< 15.2% | Flat 95%< 14.5% | Jeff 95%<  9.9%
+    Bin: Redshift 7.0<=z<7.5 (N=13, 0 det)
+      Dist-free (R_lim<=10)       : N_eff= 2.00 | Freq 68%< 43.7%, 90%< 68.4%, 95%< 77.6% | Flat 95%< 63.2% | Jeff 95%< 56.9%
+      R3 Weak-RLQ Pareto(g=1)     : N_eff= 5.35 | Freq 68%< 20.0%, 90%< 37.5%, 95%< 46.7% | Flat 95%< 42.0% | Jeff 95%< 31.0%
+      R2 Emp High-z LN(1.75,0.45) : N_eff= 9.21 | Freq 68%< 11.9%, 90%< 22.7%, 95%< 28.6% | Flat 95%< 26.6% | Jeff 95%< 18.8%
+      R1 Niu+24 LN(2.67,0.55)     : N_eff=12.36 | Freq 68%<  8.9%, 90%< 17.0%, 95%< 21.6% | Flat 95%< 20.2% | Jeff 95%< 14.2%
+    Bin: Redshift 7.5<=z<8.0 (N=6, 0 det)
+      Dist-free (R_lim<=10)       : N_eff= 1.00 | Freq 68%< 68.3%, 90%< 90.0%, 95%< 95.0% | Flat 95%< 77.6% | Jeff 95%< 77.1%
+      R3 Weak-RLQ Pareto(g=1)     : N_eff= 2.33 | Freq 68%< 42.1%, 90%< 70.7%, 95%< 82.0% | Flat 95%< 67.1% | Jeff 95%< 57.8%
+      R2 Emp High-z LN(1.75,0.45) : N_eff= 4.17 | Freq 68%< 24.8%, 90%< 45.0%, 95%< 55.2% | Flat 95%< 48.2% | Jeff 95%< 37.3%
+      R1 Niu+24 LN(2.67,0.55)     : N_eff= 5.84 | Freq 68%< 17.9%, 90%< 32.8%, 95%< 40.4% | Flat 95%< 35.8% | Jeff 95%< 27.2%
+    Bin: Bright M1450<=-25.5 (N=7, 0 det)
+      Dist-free (R_lim<=10)       : N_eff= 3.00 | Freq 68%< 31.8%, 90%< 53.6%, 95%< 63.2% | Flat 95%< 52.7% | Jeff 95%< 44.4%
+      R3 Weak-RLQ Pareto(g=1)     : N_eff= 4.08 | Freq 68%< 25.1%, 90%< 44.8%, 95%< 54.4% | Flat 95%< 46.9% | Jeff 95%< 37.1%
+      R2 Emp High-z LN(1.75,0.45) : N_eff= 5.64 | Freq 68%< 18.7%, 90%< 34.4%, 95%< 42.6% | Flat 95%< 37.9% | Jeff 95%< 28.5%
+      R1 Niu+24 LN(2.67,0.55)     : N_eff= 6.88 | Freq 68%< 15.4%, 90%< 28.5%, 95%< 35.4% | Flat 95%< 31.8% | Jeff 95%< 23.6%
+    Bin: Interm -25.5<M1450<=-23.5 (N=12, 0 det)
+      Dist-free (R_lim<=10)       : N_eff= 0.00 | Freq 68%<100.0%, 90%<100.0%, 95%<100.0% | Flat 95%<100.0% | Jeff 95%<100.0%
+      R3 Weak-RLQ Pareto(g=1)     : N_eff= 3.60 | Freq 68%< 29.9%, 90%< 56.2%, 95%< 70.3% | Flat 95%< 62.2% | Jeff 95%< 46.0%
+      R2 Emp High-z LN(1.75,0.45) : N_eff= 7.75 | Freq 68%< 14.0%, 90%< 26.7%, 95%< 33.7% | Flat 95%< 31.1% | Jeff 95%< 22.2%
+      R1 Niu+24 LN(2.67,0.55)     : N_eff=11.32 | Freq 68%<  9.7%, 90%< 18.5%, 95%< 23.4% | Flat 95%< 21.8% | Jeff 95%< 15.4%
+
+  --- Radio spectral index alpha_r = -0.50 (alpha_opt = -0.50) ---
+    Bin: All radio-cov 7.0<=z<8.0 (N=19, 0 det)
+      Dist-free (R_lim<=10)       : N_eff= 2.00 | Freq 68%< 43.7%, 90%< 68.4%, 95%< 77.6% | Flat 95%< 63.2% | Jeff 95%< 56.9%
+      R3 Weak-RLQ Pareto(g=1)     : N_eff= 7.22 | Freq 68%< 15.1%, 90%< 28.9%, 95%< 36.5% | Flat 95%< 33.7% | Jeff 95%< 24.0%
+      R2 Emp High-z LN(1.75,0.45) : N_eff=12.65 | Freq 68%<  8.8%, 90%< 17.0%, 95%< 21.6% | Flat 95%< 20.5% | Jeff 95%< 14.1%
+      R1 Niu+24 LN(2.67,0.55)     : N_eff=18.16 | Freq 68%<  6.1%, 90%< 11.9%, 95%< 15.3% | Flat 95%< 14.5% | Jeff 95%<  9.9%
+
+  --- Radio spectral index alpha_r = -0.29 (alpha_opt = -0.50) ---
+    Bin: All radio-cov 7.0<=z<8.0 (N=19, 0 det)
+      Dist-free (R_lim<=10)       : N_eff= 2.00 | Freq 68%< 43.7%, 90%< 68.4%, 95%< 77.6% | Flat 95%< 63.2% | Jeff 95%< 56.9%
+      R3 Weak-RLQ Pareto(g=1)     : N_eff= 7.32 | Freq 68%< 14.9%, 90%< 28.3%, 95%< 35.6% | Flat 95%< 32.8% | Jeff 95%< 23.5%
+      R2 Emp High-z LN(1.75,0.45) : N_eff=11.92 | Freq 68%<  9.3%, 90%< 17.9%, 95%< 22.8% | Flat 95%< 21.5% | Jeff 95%< 14.9%
+      R1 Niu+24 LN(2.67,0.55)     : N_eff=17.99 | Freq 68%<  6.2%, 90%< 12.1%, 95%< 15.4% | Flat 95%< 14.7% | Jeff 95%< 10.0%
+
+  --- Radio spectral index alpha_r = +0.00 (alpha_opt = -0.50) ---
+    Bin: All radio-cov 7.0<=z<8.0 (N=19, 0 det)
+      Dist-free (R_lim<=10)       : N_eff= 4.00 | Freq 68%< 24.9%, 90%< 43.8%, 95%< 52.7% | Flat 95%< 45.1% | Jeff 95%< 36.2%
+      R3 Weak-RLQ Pareto(g=1)     : N_eff= 7.73 | Freq 68%< 14.0%, 90%< 26.5%, 95%< 33.3% | Flat 95%< 30.4% | Jeff 95%< 22.0%
+      R2 Emp High-z LN(1.75,0.45) : N_eff=10.84 | Freq 68%< 10.2%, 90%< 19.5%, 95%< 24.8% | Flat 95%< 23.2% | Jeff 95%< 16.2%
+      R1 Niu+24 LN(2.67,0.55)     : N_eff=17.52 | Freq 68%<  6.4%, 90%< 12.4%, 95%< 15.8% | Flat 95%< 15.1% | Jeff 95%< 10.3%
+
+  --- Sensitivity Checks on All z >= 7 (N=19, alpha_r=-0.75) ---
+    Baseline (a_opt=-0.50, 1.0x)       (N=19): N_def= 3.0 (95%< 63.2%) | R2 N_eff=13.38 (95%< 20.5%, J<13.4%) | R1 N_eff=18.20 (95%< 15.2%, J< 9.9%)
+    a_opt = -0.44 (Vanden Berk+01)     (N=19): N_def= 2.0 (95%< 77.6%) | R2 N_eff=13.03 (95%< 21.1%, J<13.7%) | R1 N_eff=18.13 (95%< 15.3%, J< 9.9%)
+    a_opt = -0.61 (Lusso+15)           (N=19): N_def= 3.0 (95%< 63.2%) | R2 N_eff=14.01 (95%< 19.6%, J<12.8%) | R1 N_eff=18.32 (95%< 15.1%, J< 9.8%)
+    Shang+11 SED (f4400/f1450=1.811)   (N=19): N_def= 3.0 (95%< 63.2%) | R2 N_eff=13.59 (95%< 20.2%, J<13.2%) | R1 N_eff=18.24 (95%< 15.2%, J< 9.9%)
+    Survey limits -30% (deeper)        (N=19): N_def= 3.0 (95%< 63.2%) | R2 N_eff=15.13 (95%< 18.2%, J<11.9%) | R1 N_eff=18.50 (95%< 15.0%, J< 9.7%)
+    Survey limits +30% (shallower)     (N=19): N_def= 2.0 (95%< 77.6%) | R2 N_eff=11.93 (95%< 22.9%, J<15.0%) | R1 N_eff=17.90 (95%< 15.5%, J<10.1%)
+    Tier A published per-source only   (N= 2): N_def= 1.0 (95%< 95.0%) | R2 N_eff= 1.90 (95%< 81.4%, J<59.7%) | R1 N_eff= 2.00 (95%< 77.8%, J<57.1%)
+
+  --- Consistency with z ~ 5-6.7 Anchors & Jiang+07 Evolution (N=19, alpha_r=-0.75) ---
+    Keller+24 z~6.15 KM (3.8%)         (f= 3.80%): P(0 det | R2) = 0.597, P(0 det | R1) = 0.494
+    Gloudemans+26 z~4.7-6.7 (6.1%)     (f= 6.10%): P(0 det | R2) = 0.433, P(0 det | R1) = 0.318
+    Liu+21 z~6 KM (7.3%)               (f= 7.30%): P(0 det | R2) = 0.366, P(0 det | R1) = 0.252
+    Banados+15 z~6 KM (8.1%)           (f= 8.10%): P(0 det | R2) = 0.326, P(0 det | R1) = 0.215
+    Niu+24 constant fiducial (10.0%)   (f=10.00%): P(0 det | R2) = 0.248, P(0 det | R1) = 0.147
+    Jiang+07 at z=7.3, M2500=-25.5     (f= 0.77%): P(0 det | R2) = 0.902, P(0 det | R1) = 0.869
+
+  --- JWST Faint BL-AGN / LRD Radio-Silence Bounds (-22 <= M1450 <= -17) ---
+    Individual 0/679 COSMOS+GOODS-S (Gloudemans+25): f(S_1.3>17.5uJy) < 0.44% (all z), < 1.65% (N~180 at z>6.5), < 4.25% (conservative N=69)
+    At z=7.5, M1450=-20: VLA-COSMOS 5sig(11.5uJy) -> R_lim=423.1 (a=-0.75) / 200.0 (a=-0.29); MIGHTEE 5sig(17.5uJy) -> R_lim=343.9 (a=-0.75)
+    Unweighted MEAN stack (Mazzolari+24, 3 GHz 3sig < 0.45 uJy) at z=7.5:
+      M1450=-20: <R> < 16.6 (a=-0.75) / < 11.0 (a=-0.50); M1450=-21: <R> < 6.6 (a=-0.75)
+      Truncated log-normal means: E[R|R2] = 100.7, E[R|R1] = 1044.2
+      Markov bound f_RL <= <R>_mean / E[R|RL] at z=7.5, M1450=-20 (a=-0.75): < 16.4% (R2), < 1.59% (R1)
+    Note: Gloudemans+25 COSMOS median stack gives median R < 2 (a=-0.7), confirming the bulk (>50%) is RQ.
+
+  --- Boundary Radio-Selected Blazar VLASS J0410-0139 (z=6.9964; 2407.07236, 2609.05628) ---
+    Gamma > 9.7 (delta > 19.3, theta < 3 deg) -> 2*Gamma^2 > 188 parent jets per blazar
+    V(6.5<z<7.2, 14,000 deg^2) = 82.6 Gpc^3 -> rho_blazar ~ 0.0121 Gpc^-3, rho_parent > 2.28 Gpc^-3 vs Matsuoka+23 rho_opt(M<-25.6, z=7) = 0.43 Gpc^-3
+    Because rho_parent (2.28) > rho_opt (0.43), parent sources must be predominantly intrinsically radio-weak (R_intr < 10, de-boosted by delta > 19.3) and/or dust-obscured!
+
+[SECTION 3] COMOVING LUMINOSITY FUNCTION Phi_RL(M1450, z) ACROSS 7 < z < 12
+  2026 Empirical Optical Anchors:
+    Euclid 2026a (3,000 deg^2): 7.0-7.5 V=12.11 Gpc^3 (N=8, M=-25.0..-23.7 -> Phi_opt >= 0.330 Gpc^-3 mag^-1)
+    Euclid 2026a (3,000 deg^2): 7.5-8.0 V=11.49 Gpc^3 (N=4, M=-25.1..-24.0 -> Phi_opt >= 0.174 Gpc^-3 mag^-1)
+    Euclid 2026b (3,644 deg^2): 8.0-8.5 V=13.27 Gpc^3 (N=1, J1504+6252 M=-24.08 -> Phi_opt >= 0.0377 Gpc^-3 mag^-1)
+    VHS null (20,000 deg^2, M<-26): 8-10 V=271.2 Gpc^3 (rho_opt < 0.0110 Gpc^-3 95% CL); 10-12 V=225.9 Gpc^3 (rho_opt < 0.0133 Gpc^-3 95% CL)
+
+  Binned Comoving Type-1 Quasar & Radio-Loud Luminosity Function [Gpc^-3 mag^-1]
+  (Anchored to Matsuoka+23 standard DPL at z=7, k=-0.78; bracketed by k in [-1.10, -0.70])
+  z bin       M1450 bin             Phi_opt(k=-.78)       [k=-1.10, -.70] Phi_RL(3.8%) Phi_RL(6.1%) Phi_RL<95%(R2) Phi_RL<95%(DF)
+  [ 7.0, 7.5] Bright [-27.5,-25.5]       1.6109e-01 [1.38e-01, 1.68e-01]    6.121e-03    9.826e-03      3.440e-02      1.059e-01
+  [ 7.0, 7.5] Interm [-25.5,-23.5]       9.4837e-01 [8.15e-01, 9.87e-01]    3.604e-02    5.785e-02      2.025e-01      6.232e-01
+  [ 7.0, 7.5] Faint  [-23.5,-21.5]       1.5803e+00 [1.36e+00, 1.64e+00]    6.005e-02    9.640e-02      3.375e-01      1.038e+00
+  [ 7.5, 8.0] Bright [-27.5,-25.5]       6.5624e-02 [3.90e-02, 7.49e-02]    2.494e-03    4.003e-03      1.537e-02      4.728e-02
+  [ 7.5, 8.0] Interm [-25.5,-23.5]       3.8635e-01 [2.30e-01, 4.41e-01]    1.468e-02    2.357e-02      9.046e-02      2.784e-01
+  [ 7.5, 8.0] Faint  [-23.5,-21.5]       6.4378e-01 [3.83e-01, 7.34e-01]    2.446e-02    3.927e-02      1.507e-01      4.638e-01
+  [ 8.0, 9.0] Bright [-27.5,-25.5]       1.8812e-02 [7.05e-03, 2.42e-02]    7.149e-04    1.148e-03      4.965e-03      2.419e-02
+  [ 8.0, 9.0] Interm [-25.5,-23.5]       1.1075e-01 [4.15e-02, 1.42e-01]    4.209e-03    6.756e-03      2.923e-02      1.424e-01
+  [ 8.0, 9.0] Faint  [-23.5,-21.5]       1.8455e-01 [6.91e-02, 2.37e-01]    7.013e-03    1.126e-02      4.870e-02      2.373e-01
+  [ 9.0,10.0] Bright [-27.5,-25.5]       3.1221e-03 [5.60e-04, 4.83e-03]    1.186e-04    1.904e-04      9.906e-04      4.826e-03
+  [ 9.0,10.0] Interm [-25.5,-23.5]       1.8381e-02 [3.30e-03, 2.84e-02]    6.985e-04    1.121e-03      5.832e-03      2.841e-02
+  [ 9.0,10.0] Faint  [-23.5,-21.5]       3.0628e-02 [5.49e-03, 4.73e-02]    1.164e-03    1.868e-03      9.718e-03      4.734e-02
+  [10.0,12.0] Bright [-27.5,-25.5]       3.0206e-04 [2.40e-05, 5.78e-04]    1.148e-05    1.843e-05      1.185e-04      5.775e-04
+  [10.0,12.0] Interm [-25.5,-23.5]       1.7783e-03 [1.41e-04, 3.40e-03]    6.758e-05    1.085e-04      6.979e-04      3.400e-03
+  [10.0,12.0] Faint  [-23.5,-21.5]       2.9633e-03 [2.35e-04, 5.67e-03]    1.126e-04    1.808e-04      1.163e-03      5.666e-03
+
+  JWST Faint BL-AGN / LRD Bin (M1450 in [-22, -17], Kokorev+24 Schechter UVLF [Gpc^-3 mag^-1]):
+  z bin       Phi_JWST(k=-.78)  Phi_JWST(k=0)  Phi_RL<R2_indiv Phi_RL<R1_Markov
+  [ 7.0, 7.5]        4.626e+03      7.010e+03        1.157e+02        1.111e+02
+  [ 7.5, 8.0]        1.884e+03      7.010e+03        1.157e+02        1.111e+02
+  [ 8.0, 9.0]        5.402e+02      7.010e+03        1.157e+02        1.111e+02
+  [ 9.0,10.0]        8.965e+01      7.010e+03        1.157e+02        1.111e+02
+  [10.0,12.0]        8.674e+00      7.010e+03        1.157e+02        1.111e+02
+
+[SECTION 4] ALL-SKY (41,253 deg^2) 21-CM FOREST COUNTS N(>S_lim, z > z_abs) AT 1420.4 MHz/(1+z_abs)
+  Fiducial Type-1 Benchmark: Matsuoka+23 std QLF (k=-0.78), f_RL=6.1% (Gloudemans+26), Emp High-z LN(1.75,0.45)
+
+  Model: S1 Steep power-law (alpha_r=-0.75)
+  z_abs   nu_obs |  0.01 mJy   0.1 mJy     1 mJy     3 mJy     5 mJy    10 mJy
+    7.0  177.6MHz |    134.67     73.44    19.533    6.8061    3.6566   1.35998
+    8.0  157.8MHz |     19.77     10.25     2.540    0.8349    0.4349   0.15489
+    9.0  142.0MHz |      2.92      1.45     0.336    0.1047    0.0531   0.01821
+   10.0  129.1MHz |      0.43      0.21     0.045    0.0134    0.0066   0.00220
+   11.0  118.4MHz |      0.06      0.03     0.006    0.0017    0.0008   0.00027
+   12.0  109.3MHz |      0.01      0.00     0.001    0.0002    0.0001   0.00003
+
+  Model: S2a Interm power-law (alpha_r=-0.50)
+  z_abs   nu_obs |  0.01 mJy   0.1 mJy     1 mJy     3 mJy     5 mJy    10 mJy
+    7.0  177.6MHz |    129.48     64.71    15.165    4.7720    2.4297   0.83879
+    8.0  157.8MHz |     18.88      8.97     1.941    0.5739    0.2830   0.09359
+    9.0  142.0MHz |      2.77      1.26     0.253    0.0707    0.0339   0.01081
+   10.0  129.1MHz |      0.41      0.18     0.033    0.0089    0.0042   0.00129
+   11.0  118.4MHz |      0.06      0.03     0.004    0.0011    0.0005   0.00016
+   12.0  109.3MHz |      0.01      0.00     0.001    0.0001    0.0001   0.00002
+
+  Model: S2b Flat power-law (alpha_r=-0.29)
+  z_abs   nu_obs |  0.01 mJy   0.1 mJy     1 mJy     3 mJy     5 mJy    10 mJy
+    7.0  177.6MHz |    124.15     57.70    12.023    3.4568    1.6810   0.54548
+    8.0  157.8MHz |     17.98      7.95     1.517    0.4086    0.1924   0.05984
+    9.0  142.0MHz |      2.62      1.11     0.195    0.0496    0.0227   0.00681
+   10.0  129.1MHz |      0.38      0.16     0.026    0.0062    0.0028   0.00080
+   11.0  118.4MHz |      0.06      0.02     0.003    0.0008    0.0003   0.00010
+   12.0  109.3MHz |      0.01      0.00     0.000    0.0001    0.0000   0.00001
+
+  Model: S3a 50% Steep + 50% GPS (nu_p=5 GHz)
+  z_abs   nu_obs |  0.01 mJy   0.1 mJy     1 mJy     3 mJy     5 mJy    10 mJy
+    7.0  177.6MHz |    120.74     57.26    12.758    4.0731    2.1173   0.76038
+    8.0  157.8MHz |     17.49      7.90     1.631    0.4929    0.2490   0.08588
+    9.0  142.0MHz |      2.55      1.10     0.213    0.0612    0.0301   0.01003
+   10.0  129.1MHz |      0.37      0.16     0.028    0.0077    0.0037   0.00120
+   11.0  118.4MHz |      0.06      0.02     0.004    0.0010    0.0005   0.00015
+   12.0  109.3MHz |      0.01      0.00     0.001    0.0001    0.0001   0.00002
+
+  Model: S3b 100% GPS turnover (nu_p=5 GHz)
+  z_abs   nu_obs |  0.01 mJy   0.1 mJy     1 mJy     3 mJy     5 mJy    10 mJy
+    7.0  177.6MHz |    106.82     41.08     5.983    1.3400    0.5780   0.16078
+    8.0  157.8MHz |     15.21      5.54     0.723    0.1510    0.0631   0.01688
+    9.0  142.0MHz |      2.19      0.76     0.089    0.0176    0.0071   0.00185
+   10.0  129.1MHz |      0.32      0.11     0.011    0.0021    0.0008   0.00021
+   11.0  118.4MHz |      0.05      0.01     0.001    0.0003    0.0001   0.00002
+   12.0  109.3MHz |      0.01      0.00     0.000    0.0000    0.0000   0.00000
+
+  Model: S4a IC-CMB quenched (B=300 uG core)
+  z_abs   nu_obs |  0.01 mJy   0.1 mJy     1 mJy     3 mJy     5 mJy    10 mJy
+    7.0  177.6MHz |    130.37     66.56    16.151    5.2488    2.7211   0.96418
+    8.0  157.8MHz |     18.39      8.46     1.737    0.4967    0.2412   0.07824
+    9.0  142.0MHz |      2.56      1.06     0.180    0.0450    0.0205   0.00609
+   10.0  129.1MHz |      0.35      0.13     0.018    0.0039    0.0017   0.00046
+   11.0  118.4MHz |      0.05      0.02     0.002    0.0003    0.0001   0.00003
+   12.0  109.3MHz |      0.01      0.00     0.000    0.0000    0.0000   0.00000
+
+  Model: S4b IC-CMB quenched (B=100 uG)
+  z_abs   nu_obs |  0.01 mJy   0.1 mJy     1 mJy     3 mJy     5 mJy    10 mJy
+    7.0  177.6MHz |    122.02     56.15    11.611    3.3602    1.6441   0.53928
+    8.0  157.8MHz |     16.10      6.30     0.965    0.2264    0.1000   0.02871
+    9.0  142.0MHz |      2.08      0.69     0.077    0.0148    0.0060   0.00153
+   10.0  129.1MHz |      0.27      0.08     0.006    0.0010    0.0004   0.00008
+   11.0  118.4MHz |      0.03      0.01     0.000    0.0001    0.0000   0.00000
+   12.0  109.3MHz |      0.00      0.00     0.000    0.0000    0.0000   0.00000
+
+  Model: S4c IC-CMB quenched (B=30 uG lobe)
+  z_abs   nu_obs |  0.01 mJy   0.1 mJy     1 mJy     3 mJy     5 mJy    10 mJy
+    7.0  177.6MHz |    118.44     52.39    10.141    2.8025    1.3407   0.42696
+    8.0  157.8MHz |     15.24      5.63     0.771    0.1685    0.0721   0.01988
+    9.0  142.0MHz |      1.92      0.59     0.057    0.0100    0.0039   0.00096
+   10.0  129.1MHz |      0.24      0.06     0.004    0.0006    0.0002   0.00005
+   11.0  118.4MHz |      0.03      0.01     0.000    0.0000    0.0000   0.00000
+   12.0  109.3MHz |      0.00      0.00     0.000    0.0000    0.0000   0.00000
+
+  Quadrature convergence check (z_abs=7, 3 mJy, steep): GL(48x64)=6.806145, GL(96x128)=6.806140, rel_err=8.24e-07
+
+  --- Full Observational Envelope on N(>S_lim, z > z_abs) [All-sky | SKA-LOW 10,313 deg^2] ---
+  Lower : k=-0.92, f_RL=3.8% (Keller+24), Emp-R, IC-CMB(B=100 uG) or GPS5
+  Fid   : k=-0.78, f_RL=6.1% (Gloudemans+26), Emp-R, 50% steep + 50% GPS
+  Up-R2 : k=-0.70, f_RL=20.5% (95% CL R2), Emp-R, steep (-0.75)
+  Up-R1 : k=-0.70, f_RL=15.2% (95% CL R1), Niu-R(2.67,0.55), steep (-0.75)
+
+  Flux limit S_lim = 0.1 mJy:
+    z_abs |     Lower (All|SKA) |  Fiducial (All|SKA) |  95%Up-R2 (All|SKA) |  95%Up-R1 (All|SKA)
+      7.0 |   21.993 |    5.498 |   57.258 |   14.314 |  272.073 |   68.017 |  345.975 |   86.492
+      8.0 |    2.149 |    0.537 |    7.898 |    1.975 |   45.699 |   11.425 |   60.777 |   15.194
+      9.0 |    0.199 |    0.050 |    1.103 |    0.276 |    7.764 |    1.941 |   10.741 |    2.685
+     10.0 |    0.016 |    0.004 |    0.156 |    0.039 |    1.333 |    0.333 |    1.910 |    0.477
+     12.0 |    0.000 |    0.000 |    0.003 |    0.001 |    0.040 |    0.010 |    0.061 |    0.015
+
+  Flux limit S_lim = 1 mJy:
+    z_abs |     Lower (All|SKA) |  Fiducial (All|SKA) |  95%Up-R2 (All|SKA) |  95%Up-R1 (All|SKA)
+      7.0 |    3.220 |    0.805 |   12.758 |    3.189 |   71.990 |   17.997 |  182.825 |   45.705
+      8.0 |    0.281 |    0.070 |    1.631 |    0.408 |   11.264 |    2.816 |   30.679 |    7.670
+      9.0 |    0.022 |    0.006 |    0.213 |    0.053 |    1.792 |    0.448 |    5.208 |    1.302
+     10.0 |    0.001 |    0.000 |    0.028 |    0.007 |    0.289 |    0.072 |    0.893 |    0.223
+     12.0 |    0.000 |    0.000 |    0.001 |    0.000 |    0.008 |    0.002 |    0.027 |    0.007
+
+  Flux limit S_lim = 3 mJy:
+    z_abs |     Lower (All|SKA) |  Fiducial (All|SKA) |  95%Up-R2 (All|SKA) |  95%Up-R1 (All|SKA)
+      7.0 |    0.724 |    0.181 |    4.073 |    1.018 |   24.989 |    6.247 |  107.777 |   26.944
+      8.0 |    0.059 |    0.015 |    0.493 |    0.123 |    3.690 |    0.922 |   17.636 |    4.409
+      9.0 |    0.004 |    0.001 |    0.061 |    0.015 |    0.557 |    0.139 |    2.926 |    0.731
+     10.0 |    0.000 |    0.000 |    0.008 |    0.002 |    0.086 |    0.021 |    0.491 |    0.123
+     12.0 |    0.000 |    0.000 |    0.000 |    0.000 |    0.002 |    0.001 |    0.014 |    0.004
+
+  Flux limit S_lim = 10 mJy:
+    z_abs |     Lower (All|SKA) |  Fiducial (All|SKA) |  95%Up-R2 (All|SKA) |  95%Up-R1 (All|SKA)
+      7.0 |    0.087 |    0.022 |    0.760 |    0.190 |    4.971 |    1.243 |   48.848 |   12.212
+      8.0 |    0.007 |    0.002 |    0.086 |    0.021 |    0.682 |    0.170 |    7.695 |    1.924
+      9.0 |    0.000 |    0.000 |    0.010 |    0.003 |    0.096 |    0.024 |    1.233 |    0.308
+     10.0 |    0.000 |    0.000 |    0.001 |    0.000 |    0.014 |    0.004 |    0.201 |    0.050
+     12.0 |    0.000 |    0.000 |    0.000 |    0.000 |    0.000 |    0.000 |    0.005 |    0.001
+
+[SECTION 5] DIRECT 144 MHz LoTSS-DR3 EMPIRICAL BOUND & AUDIT OF NIU ET AL. (2407.18136)
+  5A. Direct spectral-index-independent 144 MHz LoTSS-DR3 empirical ceiling (7 <= z <= 8):
+      LoTSS-DR3 144 MHz directly overlaps nu_obs(21cm) = 178-142 MHz for z_abs = 7-9!
+      Observed 0/10 Northern Euclid (0/11 incl. J1330+4234) > 0.50 mJy:
+        f(S_144 > 0.50 mJy | M1450<=-23.5, 7<=z<=8) < 25.9% (0/10 CP 95%) / < 23.8% (0/11 CP 95%) / < 15.7% (0/11 Jeff 95%)
+      Total Matsuoka+23 Type-1 quasars (M1450<=-23.5, 7<=z<=8): 516.0 all-sky (129.0 in SKA-LOW)
+      -> Direct empirical ceiling N_SKA(S_144 > 0.50 mJy, M<=-23.5, 7<=z<=8) < 30.8 (CP 95%) / < 20.2 (Jeff 95%) — at 6x DEEPER flux than Niu+24's 3 mJy!
+
+  5B. Exact Reproduction & Audit of Niu et al. (2407.18136) Halo-QLF:
+      Faint-end overshoot at z=6.8, M1450=-23.25: Phi_Niu = 26.38 vs Matsuoka+23 = 2.50 +/- 1.80 (10.6x)
+      Faint-end overshoot at z=7.0, M1450=-22.00: Phi_Niu = 90.97 vs Matsuoka+23 std = 2.62 (34.7x)
+      Niu+24 effective redshift decline k_eff(z=7->9) at M1450=-26.0: -0.574 (vs Wang+19 k = -0.78)
+      Niu+24 effective redshift decline k_eff(z=7->9) at M1450=-24.0: -0.410 (vs Wang+19 k = -0.78)
+      Niu+24 effective redshift decline k_eff(z=7->9) at M1450=-22.0: -0.289 (vs Wang+19 k = -0.78)
+      Niu+24 effective redshift decline k_eff(z=7->9) at M1450=-20.0: -0.198 (vs Wang+19 k = -0.78)
+      Euclid 2026b (3,644 deg^2, 8.0<z<8.5, -25.5<=M<=-23.5): Observed N=1 (J1504+6252) | Matsuoka+23 (k=-0.78): 4.19 | Niu+24 HMF QLF: 54.6 (13.0x higher!)
+      SKA-LOW 21-cm forest threshold (2407.18136 Table 2): S_min(z=6) = 1.314 mJy (pub: ~1.3 mJy), S_min(z=9) = 3.120 mJy (pub: ~3 mJy)
+      Reproduced Niu+24/25 SKA-LOW (10,313 deg^2) with exact S_min(z):
+        7<z<8: 215.0 (a=-0.29), 425.8 (a=-0.75) [Niu+24 SKAhistogram: ~310 / ~620]
+        z>9  : 13.2 (a=-0.29), 31.9 (a=-0.75) [Niu+24 Abstract/Fig: ~19 / ~43; ~12-28 in 9-9.5]
+      Fraction of Niu+24 z>9 (>3 mJy, a=-0.75) counts from FAINT M1450 > -23.5: 86.5%!
+
+  5C. 4-Factor Quantitative Decomposition vs Niu+24/25 (SKA-LOW 10,313 deg^2, S > 3 mJy):
+    Stage                                                      | N(7<z<8)   Ratio |   N(z>9)   Ratio
+    Step 0: Niu+24 HMF QLF + R1(2.67,0.55) + f=10% + steep     |   268.78   1.00x |  44.7290   1.00x
+    Step 1: Replace HMF QLF -> Matsuoka+23 std (k=-0.78)       |    14.03  19.15x |   0.3022 148.03x
+    Step 2: Replace R1(2.67,0.55) -> Emp high-z R2(1.75,0.45)  |     2.48   5.65x |   0.0429   7.04x
+    Step 3: Replace f_RL=10% -> Gloudemans+26 6.1%             |     1.51   1.64x |   0.0262   1.64x
+    Step 4a: Add 50% GPS spectral turnover (nu_p=5 GHz)        |     0.90   1.67x |   0.0153   1.71x
+    Step 4b: Replace steep -> IC-CMB quenched (B=100 uG)       |     0.79   1.91x |   0.0037   7.10x
+    Cumulative reduction Step 0 -> Step 4a (50% GPS): 297x (7<z<8), 2926x (z>9)
+    Cumulative reduction Step 0 -> Step 4b (IC-CMB) : 340x (7<z<8), 12123x (z>9)
+
+  5D. JWST Faint-AGN / LRD 21-cm Forest Ceiling (SKA-LOW 10,313 deg^2, S > 3 mJy, alpha_r=-0.75):
+      Emp-R2 + 0/180 individual bound (f<1.65%, k=-0.78): N(z>7) < 0.024, N(z>9) < 0.00015
+      Niu-R1 + Mazzolari+24 mean-stack Markov bound (f<1.59%, k=-0.78): N(z>7) < 42.29, N(z>9) < 0.499 (no-evol k=0: N(z>9) < 79.17)
+
+======================================================================================
+ALL ASSERTIONS PASSED CLEANLY. Runtime: 8.51 s
+======================================================================================

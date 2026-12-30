@@ -1,0 +1,165 @@
+================================================================================
+VERIFICATION SUITE FOR PC-002019 (PC-2019)
+================================================================================
+
+[SECTION 1] BENCHMARK REPRODUCTION (2605.12023 Tab 1, QHD-I GS06 Tab 1, RK4 check)
+  1A. DD-ME2 Coulomb OFF: Nsh=12 (DIRHBS default) vs 2605.12023 Tab 1 vs Continuum Nsh=36:
+      16O: Pub(D=   -90.72, E/A= -8.418, rm=2.574) | N12(Dp=   -90.55, Ds=   -91.53, E/A= -8.419, rm=2.574) | N36(Dp=   -91.01, Ds=   -91.01, |Dp-Ds|=0.000%)
+     40Ca: Pub(D=  -930.45, E/A=-10.408, rm=3.303) | N12(Dp=  -929.41, Ds=  -932.30, E/A=-10.409, rm=3.303) | N36(Dp=  -931.19, Ds=  -931.17, |Dp-Ds|=0.003%)
+     68Ni: Pub(D= -1903.73, E/A=-10.665, rm=3.874) | N12(Dp= -1902.82, Ds= -1977.61, E/A=-10.666, rm=3.874) | N36(Dp= -1948.52, Ds= -1948.46, |Dp-Ds|=0.003%)
+     90Zr: Pub(D= -4123.97, E/A=-11.524, rm=4.170) | N12(Dp= -4010.17, Ds= -4123.25, E/A=-11.525, rm=4.170) | N36(Dp= -4089.64, Ds= -4089.67, |Dp-Ds|=0.001%)
+    132Sn: Pub(D= -4192.50, E/A=-11.091, rm=4.739) | N12(Dp= -4192.30, Ds= -4357.64, E/A=-11.092, rm=4.739) | N36(Dp= -4274.43, Ds= -4275.64, |Dp-Ds|=0.028%)
+    208Pb: Pub(D=-25374.21, E/A=-11.912, rm=5.459) | N12(Dp=-25461.03, Ds=-24534.70, E/A=-11.913, rm=5.459) | N36(Dp=-24166.25, Ds=-24179.28, |Dp-Ds|=0.054%)
+    -> Confirmed 2605.12023 N_F=12 truncation bias on 208Pb: 4.94% (-25374 vs -24179.3)
+     78Ni (Coulomb OFF): N12(Dp=   81.0, Ds=  -88.0) | N36(Dp=  -6.94, Ds=  -6.96, D_mes=-4970.0, D_nuc=+4963.1)
+  1B. Independent Coordinate-Space RK4 Shooting Cross-Check (40Ca, 208Pb):
+     40Ca: max|eps_RK4-eps_SHO|=1.16e-03 MeV | Ds_SHO36=  -931.17 vs Ds_RK4=  -931.17 (0.0004%)
+    208Pb: max|eps_RK4-eps_SHO|=1.25e-03 MeV | Ds_SHO36=-24179.28 vs Ds_RK4=-24179.33 (0.0002%)
+  1C. Walecka QHD-I vs Guzey & Siddikov (hep-ph/0509158 Tab 1, d_A = 5/4 D):
+     16O: d_A=  -143.8 (GS06:   -143.8, err=0.01%) | d_mes=   -189.1 (GS06:    -189.0)
+    40Ca: d_A= -1525.7 (GS06:  -1525.0, err=0.05%) | d_mes=  -1622.7 (GS06:   -1622.5)
+    90Zr: d_A= -8266.8 (GS06:  -8258.0, err=0.11%) | d_mes= -11274.2 (GS06:  -11270.2)
+
+[SECTION 2] EXACT 3D HARMONIC-OSCILLATOR ORBITAL SHEAR LAW & U(3) SHELL SUM RULE
+  Verified M* S^HO_{nr,l,j} = N(N+3)/2 - l(l+1) - (5/2)<L.S> and sum_{N_osc} (2j+1) S^HO == 0 for N_osc=0..6!
+    Intruder  0f7/2 (l=3, kap=-4, deg= 8): -deg*M*S = +54.0
+    Intruder  0g9/2 (l=4, kap=-5, deg=10): -deg*M*S = +110.0
+    Intruder 0h11/2 (l=5, kap=-6, deg=12): -deg*M*S = +195.0
+    Intruder 0i13/2 (l=6, kap=-7, deg=14): -deg*M*S = +315.0
+  Verified exact radial Dirac identity 4*pi*r^2*(s_a - 3*p_a) = 3*kappa*hbar*c*F_a*G_a/r (max err = 2.27e-13)
+
+[SECTION 3] 6 MODERN EDFS ACROSS 10 MAGIC NUCLEI, COULOMB THEOREMS, & SCALING EXPONENTS
+  3-0. Coulomb-ON Experimental Validation of All 6 Modern EDFs on 40Ca & 208Pb:
+       (Exp: 40Ca B/A=-8.551, r_ch=3.478; 208Pb B/A=-7.867, r_ch=5.501, r_skin~0.15-0.28)
+     DD-ME2: 40Ca(B/A= -8.363, r_ch=3.465) | 208Pb(B/A= -7.850, r_ch=5.519, r_skin=0.193 fm)
+     DD-ME1: 40Ca(B/A= -8.393, r_ch=3.462) | 208Pb(B/A= -7.883, r_ch=5.517, r_skin=0.202 fm)
+       TW99: 40Ca(B/A= -8.154, r_ch=3.421) | 208Pb(B/A= -7.778, r_ch=5.475, r_skin=0.196 fm)
+        NL3: 40Ca(B/A= -8.319, r_ch=3.470) | 208Pb(B/A= -7.851, r_ch=5.518, r_skin=0.281 fm)
+       NL3*: 40Ca(B/A= -8.315, r_ch=3.470) | 208Pb(B/A= -7.848, r_ch=5.509, r_skin=0.289 fm)
+    FSUGold: 40Ca(B/A= -8.299, r_ch=3.434) | 208Pb(B/A= -7.848, r_ch=5.530, r_skin=0.207 fm)
+
+  3-0b. DD-ME2 Microscopic Decomposition (Coulomb OFF) & Key Intruder Orbital Contributions:
+     40Ca: Ds=   -931.1 | D_mes=  -1062.1 | D_p=   +65.5 | D_n=    +65.5 | intruder(    none)=     +0.0
+     48Ca: Ds=   -557.0 | D_mes=  -1675.3 | D_p=    -5.6 | D_n=  +1123.9 | intruder( n 0f7/2)=  +1031.0
+     68Ni: Ds=  -1948.5 | D_mes=  -3539.9 | D_p= +1368.5 | D_n=   +222.8 | intruder( p 0f7/2)=  +1406.7
+     78Ni: Ds=     -7.3 | D_mes=  -4970.3 | D_p= +1418.5 | D_n=  +3544.4 | intruder( n 0g9/2)=  +3331.3
+     90Zr: Ds=  -4091.1 | D_mes=  -7049.5 | D_p=  -622.2 | D_n=  +3580.5 | intruder( n 0g9/2)=  +3753.2
+    132Sn: Ds=  -4281.7 | D_mes= -16598.6 | D_p= +3717.9 | D_n=  +8598.9 | intruder(n 0h11/2)=  +9699.0
+    208Pb: Ds= -24217.3 | D_mes= -45903.3 | D_p= +6373.8 | D_n= +15312.2 | intruder(n 0i13/2)= +24245.1
+  3A. DD-ME2 Exact Coulomb Theorems (16O, 40Ca, 48Ca, 90Zr, 132Sn, 208Pb):
+      16O: D_noC=    -91.0 | Ds_QCD=    -88.4(  -2.9%) | Dp_QCD=    -98.8(  +8.5%) | D_reg=    -116.1( +27.6%) | D_fin(q->0)=    -116.0 | c_bar0=3.792e-04 sqrt<r2>_cbar=2.189fm
+     40Ca: D_noC=   -931.1 | Ds_QCD=   -894.6(  -3.9%) | Dp_QCD=  -1104.1( +18.6%) | D_reg=   -1453.2( +56.1%) | D_fin(q->0)=   -1450.7 | c_bar0=7.243e-04 sqrt<r2>_cbar=2.844fm
+     48Ca: D_noC=   -557.0 | Ds_QCD=   -540.3(  -3.0%) | Dp_QCD=   -792.4( +42.3%) | D_reg=   -1212.4(+117.7%) | D_fin(q->0)=   -1209.4 | c_bar0=5.978e-04 sqrt<r2>_cbar=2.862fm
+     90Zr: D_noC=  -4091.1 | Ds_QCD=  -3949.5(  -3.5%) | Dp_QCD=  -6281.8( +53.5%) | D_reg=  -10169.1(+148.6%) | D_fin(q->0)=  -10151.6 | c_bar0=1.026e-03 sqrt<r2>_cbar=3.548fm
+    132Sn: D_noC=  -4281.7 | Ds_QCD=  -4758.7( +11.1%) | Dp_QCD= -10648.1(+148.7%) | D_reg=  -20463.9(+377.9%) | D_fin(q->0)=  -20443.0 | c_bar0=9.812e-04 sqrt<r2>_cbar=3.933fm
+    208Pb: D_noC= -24217.3 | Ds_QCD= -26197.6(  +8.2%) | Dp_QCD= -55494.3(+129.2%) | D_reg= -104322.1(+330.8%) | D_fin(q->0)= -104256.3 | c_bar0=1.424e-03 sqrt<r2>_cbar=4.619fm
+
+  3B. Full 10-Magic-Nucleus x 6-EDF Table (Coulomb OFF / Coulomb ON D_s^QCD) & Scaling Exponents:
+    Nuc   |        DD-ME2 |        DD-ME1 |          TW99 |           NL3 |          NL3* |       FSUGold
+      16O |         -91.0 |         -91.5 |         -95.4 |         -94.9 |         -95.9 |         -99.0  [OFF]
+          |         -88.4 |         -88.9 |         -93.1 |         -92.1 |         -93.1 |         -96.9  [ON ]
+     40Ca |        -931.1 |        -934.9 |        -979.1 |        -975.2 |        -977.2 |        -988.2  [OFF]
+          |        -894.6 |        -899.8 |        -949.9 |        -939.1 |        -941.2 |        -961.7  [ON ]
+     48Ca |        -557.0 |        -559.8 |        -623.2 |        -642.4 |        -644.8 |        -648.6  [OFF]
+          |        -540.3 |        -545.0 |        -616.4 |        -625.3 |        -627.9 |        -647.1  [ON ]
+     56Ni |        -133.2 |        -143.7 |        -200.1 |        -306.7 |        -321.8 |        -266.2  [OFF]
+          |         -90.0 |        -103.1 |        -178.7 |        -257.5 |        -270.7 |        -252.9  [ON ]
+     68Ni |       -1948.5 |       -1959.4 |       -2102.7 |       -2100.8 |       -2096.7 |       -2144.1  [OFF]
+          |       -1960.4 |       -1975.6 |       -2146.3 |       -2127.2 |       -2124.0 |       -2199.0  [ON ]
+     78Ni |          -7.3 |          -7.7 |        -212.2 |        -155.3 |        -137.2 |        -327.4  [OFF]
+          |         -92.4 |         -99.9 |        -329.0 |        -272.0 |        -257.9 |        -465.1  [ON ]
+     90Zr |       -4091.1 |       -4103.2 |       -4425.2 |       -4501.4 |       -4479.2 |       -4470.6  [OFF]
+          |       -3949.5 |       -3979.4 |       -4367.4 |       -4371.2 |       -4354.0 |       -4446.7  [ON ]
+    100Sn |       -2511.3 |       -2538.6 |       -2849.7 |       -3187.2 |       -3193.0 |       -3025.5  [OFF]
+          |       -2310.2 |       -2359.3 |       -2783.9 |       -2969.0 |       -2972.8 |       -3003.6  [ON ]
+    132Sn |       -4281.7 |       -4267.8 |       -5085.4 |       -4826.0 |       -4691.1 |       -5321.4  [OFF]
+          |       -4758.7 |       -4792.1 |       -5762.2 |       -5491.7 |       -5381.3 |       -6103.3  [ON ]
+    208Pb |      -24217.3 |      -24162.5 |      -26900.8 |      -26066.1 |      -25434.6 |      -27156.8  [OFF]
+          |      -26197.6 |      -26385.6 |      -29863.7 |      -28952.8 |      -28447.2 |      -30540.5  [ON ]
+     DD-ME2: D_mes=-0.228*A^2.297 | beta_HO4=2.141 | beta_Tab1(off)=2.020 | beta_Tab1(on)=2.071 | beta_Dreg=2.603
+     DD-ME1: D_mes=-0.227*A^2.296 | beta_HO4=2.139 | beta_Tab1(off)=2.017 | beta_Tab1(on)=2.072 | beta_Dreg=2.602
+       TW99: D_mes=-0.240*A^2.298 | beta_HO4=2.165 | beta_Tab1(off)=2.057 | beta_Tab1(on)=2.116 | beta_Dreg=2.601
+        NL3: D_mes=-0.225*A^2.293 | beta_HO4=2.155 | beta_Tab1(off)=2.044 | beta_Tab1(on)=2.106 | beta_Dreg=2.600
+       NL3*: D_mes=-0.227*A^2.294 | beta_HO4=2.142 | beta_Tab1(off)=2.028 | beta_Tab1(on)=2.093 | beta_Dreg=2.594
+    FSUGold: D_mes=-0.255*A^2.273 | beta_HO4=2.156 | beta_Tab1(off)=2.053 | beta_Tab1(on)=2.116 | beta_Dreg=2.596
+  3C. Total QCD D_surf + A^2 D_N(0) (DD-ME2, D_N=-1.5): beta_tot=2.008, 208Pb surf frac=27.2%
+  3C. Total QCD D_surf + A^2 D_N(0) (DD-ME2, D_N=-2.0): beta_tot=2.006, 208Pb surf frac=21.9%
+  3C. Total QCD D_surf + A^2 D_N(0) (DD-ME2, D_N=-4.0): beta_tot=2.004, 208Pb surf frac=12.3%
+
+[SECTION 4] SELF-CONSISTENT BCS PAIRING IMPACT (G_n = 18/A, pair_window = 12 MeV)
+   DD-ME2: Ca(40->48)=-40.2% (Ca40=-931.1, Ca48=-557.0) | Sn(120->132): noP=-55.4%(-9615.1), BCS=-48.1%(-8253.5->132:-4287.5) | Pb(196 vs 208): noP=-57.6%(-10271.3), BCS=-30.0%(-16977.2->208:-24237.7, Dn_196=0.84)
+      NL3: Ca(40->48)=-34.1% (Ca40=-975.2, Ca48=-642.3) | Sn(120->132): noP=-52.8%(-10242.9), BCS=-36.2%(-7566.0->132:-4830.2) | Pb(196 vs 208): noP=-52.4%(-12401.6), BCS=-29.2%(-18463.8->208:-26075.9, Dn_196=0.86)
+  FSUGold: Ca(40->48)=-34.4% (Ca40=-988.2, Ca48=-648.6) | Sn(120->132): noP=-48.4%(-10333.0), BCS=-36.4%(-8384.2->132:-5329.6) | Pb(196 vs 208): noP=-51.3%(-13244.3), BCS=-25.6%(-20217.1->208:-27176.0, Dn_196=0.87)
+  DD-ME2 Ca chain (A: noP/BCS): 36:-469/-469, 38:-687/-686, 40:-931/-931, 42:-858/-866, 44:-772/-784, 46:-671/-683, 48:-557/-557, 50:-679/-698, 52:-820/-847, 54:-1091/-1008, 56:-1289/-1189, 58:-1519/-1379, 60:-1782/-1551
+  DD-ME2 Sn chain (A: noP/BCS): 100:-2513/-2513, 102:-3029/-2959, 104:-3589/-3449, 106:-4196/-3991, 108:-4849/-4559, 110:-5318/-5128, 112:-5814/-5722, 114:-6340/-6340, 116:-7399/-7017, 118:-8479/-7633, 120:-9615/-8254, 122:-8805/-7502, 124:-7963/-7076, 126:-7090/-6496, 128:-6186/-5825, 130:-5252/-5086, 132:-4287/-4287, 134:-4244/-4487, 136:-4222/-4692, 138:-4223/-4915
+  DD-ME2 Pb chain (A: noP/BCS): 182:-23262/-23262, 184:-21546/-21794, 186:-19783/-20787, 188:-17972/-19822, 190:-16115/-18896, 192:-14213/-18044, 194:-12264/-17352, 196:-10271/-16977, 198:-12403/-17091, 200:-14614/-17721, 202:-16905/-18746, 204:-19079/-20027, 206:-21364/-21364, 208:-24238/-24238, 210:-24189/-24391, 212:-24163/-24583, 214:-24160/-24834
+  DD-ME2 208Pb neutron sub-shell gap at N=114: 0.727 MeV (vs Delta_n(196Pb)=0.836 MeV)
+  DD-ME2 Coulomb-ON BCS: 120Sn Ds=-8846.4 (Dn=0.67) | 196Pb noP=-11961.8 (-54.3%) -> BCS=-19950.6 (-23.8%, Dn=0.82)
+
+[SECTION 5] QUARK-TO-TOTAL QCD MATCHING (mu_0=2 GeV -> inf) & ISOSPIN SUPPRESSION
+   40Ca: D_QCD=   -894.6 | D_em(2G)=  -136.4 (R=0.1524, band=[ -103.0, -158.6]) | D_em(inf)=   -71.6 | kap_eff=0.0449
+   48Ca: D_QCD=   -540.3 | D_em(2G)=  -111.7 (R=0.2068, band=[  -58.6, -147.2]) | D_em(inf)=   -43.2 | kap_eff=0.0240
+   90Zr: D_QCD=  -3949.5 | D_em(2G)=  -711.0 (R=0.1800, band=[ -489.3, -858.8]) | D_em(inf)=  -316.0 | kap_eff=0.0353
+  120Sn: D_QCD=  -8846.4 | D_em(2G)= -1255.4 (R=0.1419, band=[ -846.5,-1528.0]) | D_em(inf)=  -707.7 | kap_eff=0.0318
+  132Sn: D_QCD=  -4758.7 | D_em(2G)=  -850.2 (R=0.1787, band=[ -320.1,-1203.6]) | D_em(inf)=  -380.7 | kap_eff=0.0172
+  196Pb: D_QCD= -19950.6 | D_em(2G)= -3344.3 (R=0.1676, band=[-2008.2,-4235.0]) | D_em(inf)= -1596.0 | kap_eff=0.0270
+  208Pb: D_QCD= -26197.6 | D_em(2G)= -4222.7 (R=0.1612, band=[-2763.0,-5195.8]) | D_em(inf)= -2095.8 | kap_eff=0.0297
+  FSUGold 208Pb: D_QCD=-30540.5, D_em(2G)=-4878.3, kap_eff=0.0343
+  LO spin-2 Q^2 evolution (208Pb DD-ME2): Q^2=4:-4222.7, Q^2=10:-4012.9, Q^2=100:-3675.1, Q^2=10000:-3327.3, Q^2=inf:-2095.8
+  -> Neutron-intruder charge-weight damping: 40->48Ca drop 39.6% (QCD) -> 18.1% (D_em); 120->132Sn drop 46.2% (QCD) -> 32.3% (D_em)
+
+[SECTION 6] FINITE-t D(t) STRUCTURE, COULOMB CROSSOVER, & COHERENT DVCS BOUNDS
+  6A. Microscopic RMF D_mat(t) vs Sharp-Edge D_LD(t) at Diffractive Dips & Coulomb |t_cross|:
+     40Ca: r_shear=3.83fm, r_Deff=4.10fm (R_1.2=4.10fm) | |t_1|=0.05434 GeV^2: D_mat=  -124.1 vs D_LD=   -91.9 (ratio=1.35), D_coul=  +17.5 | |t_2|=0.16165: ratio=+0.53 | |t_cross|=0.00420 GeV^2 (7.7% of |t_1|)
+    132Sn: r_shear=5.11fm, r_Deff=5.44fm (R_1.2=6.11fm) | |t_1|=0.02372 GeV^2: D_mat= -1020.1 vs D_LD=  -547.4 (ratio=1.86), D_coul= +722.6 | |t_2|=0.07274: ratio=-0.00 | |t_cross|=0.01727 GeV^2 (72.8% of |t_1|)
+    208Pb: r_shear=6.05fm, r_Deff=6.53fm (R_1.2=7.11fm) | |t_1|=0.01701 GeV^2: D_mat= -5772.2 vs D_LD= -3304.1 (ratio=1.75), D_coul=+3631.3 | |t_2|=0.05105: ratio=+0.26 | |t_cross|=0.01132 GeV^2 (66.6% of |t_1|)
+
+  6B. DVCS Fisher Calibration against Guo & Hatta (arXiv:2611.36693 Tab I, 208Pb, EIC 5x41, 10 fb^-1/A):
+    kappa=0.05: d1_true=  -8.90e3 | Fisher sig(d1)=10.81e3 (2611.36693 Tab I: 9.5..12.5e3) | SNR_prof= 8.01
+    kappa=0.20: d1_true= -35.60e3 | Fisher sig(d1)= 5.93e3 (2611.36693 Tab I: 5.0..7.0e3) | SNR_prof=30.06
+
+  6C. Realistic RMF Coherent DVCS Distinguishability Bounds (EIC 5x41 vs EIcC 3.5x10.213):
+    208Pb EIC (10 fb^-1/A): RMF n=2 SNR=0.65 (L_3s=210.9) vs Sharp j2 SNR=0.49 (L_3s=373.9) | GH 3-mom |t|<0.04 d1_SNR=0.019
+
+    --- EIC 5x41 (10 fb^-1/A, sig_t=0.005) ---
+       40Ca: D_em=  -136.4 | n=2 sig=  302.7 (SNR=0.44) | GH-3m sig=  652.6 (SNR_det= 3.82, d1_SNR=0.21)
+       48Ca: D_em=  -111.7 | n=2 sig=  357.0 (SNR=0.31) | GH-3m sig=  866.1 (SNR_det= 2.51, d1_SNR=0.13)
+      120Sn: D_em= -1255.4 | n=2 sig= 2422.1 (SNR=0.51) | GH-3m sig= 3166.4 (SNR_det= 4.69, d1_SNR=0.40)
+      132Sn: D_em=  -850.2 | n=2 sig= 2399.6 (SNR=0.35) | GH-3m sig= 4333.1 (SNR_det= 2.77, d1_SNR=0.20)
+      196Pb: D_em= -3344.3 | n=2 sig= 6778.9 (SNR=0.49) | GH-3m sig= 9838.4 (SNR_det= 4.60, d1_SNR=0.34)
+      208Pb: D_em= -4222.7 | n=2 sig= 6450.3 (SNR=0.65) | GH-3m sig=10619.5 (SNR_det= 5.07, d1_SNR=0.40)
+      Jump  40Ca- 48Ca: z_n2=0.05 (L_3s=  32487) | z_3m=0.02 (L_3s= 174379 fb^-1/A)
+      Jump 120Sn-132Sn: z_n2=0.12 (L_3s=   6373) | z_3m=0.08 (L_3s=  15789 fb^-1/A)
+      Jump 196Pb-208Pb: z_n2=0.09 (L_3s=  10214) | z_3m=0.06 (L_3s=  24447 fb^-1/A)
+      Scaling beta (n=2 RMF ): sig(beta)=1.633 | sep(7/3 vs 1.8)=0.33s (L_3s=  843.8 fb^-1/A)
+      Scaling beta (GH 3-mom): sig(beta)=3.274 | sep(7/3 vs 1.8)=0.16s (L_3s= 3390.9 fb^-1/A)
+
+    --- EIcC 3.5x10.2 (50 fb^-1/A, sig_t=0.005) ---
+       40Ca: D_em=  -136.4 | n=2 sig=   61.4 (SNR=2.17) | GH-3m sig=   93.0 (SNR_det=23.47, d1_SNR=1.47)
+       48Ca: D_em=  -111.7 | n=2 sig=   73.7 (SNR=1.49) | GH-3m sig=  113.7 (SNR_det=14.35, d1_SNR=0.98)
+      120Sn: D_em= -1255.4 | n=2 sig=  779.7 (SNR=1.57) | GH-3m sig=  419.0 (SNR_det=21.78, d1_SNR=3.00)
+      132Sn: D_em=  -850.2 | n=2 sig=  878.6 (SNR=0.95) | GH-3m sig=  576.1 (SNR_det=11.57, d1_SNR=1.48)
+      196Pb: D_em= -3344.3 | n=2 sig= 3173.1 (SNR=1.06) | GH-3m sig= 2055.6 (SNR_det=16.36, d1_SNR=1.63)
+      208Pb: D_em= -4222.7 | n=2 sig= 3309.2 (SNR=1.29) | GH-3m sig= 2340.5 (SNR_det=18.08, d1_SNR=1.80)
+      Jump  40Ca- 48Ca: z_n2=0.26 (L_3s=   6823) | z_3m=0.17 (L_3s=  15994 fb^-1/A)
+      Jump 120Sn-132Sn: z_n2=0.34 (L_3s=   3782) | z_3m=0.57 (L_3s=   1391 fb^-1/A)
+      Jump 196Pb-208Pb: z_n2=0.19 (L_3s=  12260) | z_3m=0.28 (L_3s=   5660 fb^-1/A)
+      Scaling beta (n=2 RMF ): sig(beta)=0.511 | sep(7/3 vs 1.8)=1.04s (L_3s=  412.7 fb^-1/A)
+      Scaling beta (GH 3-mom): sig(beta)=0.528 | sep(7/3 vs 1.8)=1.01s (L_3s=  441.7 fb^-1/A)
+
+    --- EIcC 3.5x10.2 (50 fb^-1/A, sig_t=0.002) ---
+       40Ca: D_em=  -136.4 | n=2 sig=   54.3 (SNR=2.42) | GH-3m sig=   88.2 (SNR_det=25.09, d1_SNR=1.55)
+       48Ca: D_em=  -111.7 | n=2 sig=   65.7 (SNR=1.66) | GH-3m sig=  106.4 (SNR_det=15.32, d1_SNR=1.05)
+      120Sn: D_em= -1255.4 | n=2 sig=  648.2 (SNR=1.90) | GH-3m sig=  343.0 (SNR_det=24.19, d1_SNR=3.66)
+      132Sn: D_em=  -850.2 | n=2 sig=  694.1 (SNR=1.21) | GH-3m sig=  459.5 (SNR_det=13.15, d1_SNR=1.85)
+      196Pb: D_em= -3344.3 | n=2 sig= 2469.8 (SNR=1.36) | GH-3m sig= 1400.5 (SNR_det=18.70, d1_SNR=2.39)
+      208Pb: D_em= -4222.7 | n=2 sig= 2631.4 (SNR=1.63) | GH-3m sig= 1580.8 (SNR_det=20.82, d1_SNR=2.67)
+      Jump  40Ca- 48Ca: z_n2=0.29 (L_3s=   5387) | z_3m=0.18 (L_3s=  14166 fb^-1/A)
+      Jump 120Sn-132Sn: z_n2=0.43 (L_3s=   2472) | z_3m=0.71 (L_3s=    901 fb^-1/A)
+      Jump 196Pb-208Pb: z_n2=0.24 (L_3s=   7596) | z_3m=0.42 (L_3s=   2602 fb^-1/A)
+      Scaling beta (n=2 RMF ): sig(beta)=0.421 | sep(7/3 vs 1.8)=1.27s (L_3s=  280.9 fb^-1/A)
+      Scaling beta (GH 3-mom): sig(beta)=0.453 | sep(7/3 vs 1.8)=1.18s (L_3s=  324.8 fb^-1/A)
+
+================================================================================
+ALL ASSERTIONS PASSED! Total runtime: 155.0 s
+================================================================================

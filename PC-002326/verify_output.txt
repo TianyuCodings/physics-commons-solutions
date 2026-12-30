@@ -1,0 +1,197 @@
+================================================================================
+SECTION 1: SELECTION RULES & EXACT RMT LINEWIDTH/DOS THEORY
+================================================================================
+
+[1A] Entrance-state & polarization partitioning (rho_{J_f} = (2*J_f+1) * rho_{e,0}):
+  J_i=0 (bosonic 23Na39K or unpolarized s-wave):
+    M_i=+0, q=-1 -> M_f=-1: (J_f=1:1.000) | rho_acc/rho0=3, rho_eff/rho0=3.000
+    M_i=+0, q=+0 -> M_f=+0: (J_f=1:1.000) | rho_acc/rho0=3, rho_eff/rho0=3.000
+    M_i=+0, q=+1 -> M_f=+1: (J_f=1:1.000) | rho_acc/rho0=3, rho_eff/rho0=3.000
+  J_i=1 (spin-polarized fermionic 23Na40K p-wave):
+    M_i=+0, q=-1 -> M_f=-1: (J_f=0:0.000, J_f=1:0.500, J_f=2:0.500) | rho_acc/rho0=8, rho_eff/rho0=7.500
+    M_i=+0, q=+0 -> M_f=+0: (J_f=0:0.333, J_f=1:0.000, J_f=2:0.667) | rho_acc/rho0=6, rho_eff/rho0=5.000
+    M_i=+0, q=+1 -> M_f=+1: (J_f=0:0.000, J_f=1:0.500, J_f=2:0.500) | rho_acc/rho0=8, rho_eff/rho0=7.500
+    M_i=+1, q=-1 -> M_f=+0: (J_f=0:0.333, J_f=1:0.500, J_f=2:0.167) | rho_acc/rho0=9, rho_eff/rho0=5.000
+    M_i=+1, q=+0 -> M_f=+1: (J_f=0:0.000, J_f=1:0.500, J_f=2:0.500) | rho_acc/rho0=8, rho_eff/rho0=7.500
+    M_i=+1, q=+1 -> M_f=+2: (J_f=0:0.000, J_f=1:0.000, J_f=2:1.000) | rho_acc/rho0=5, rho_eff/rho0=5.000
+
+[1B] Exact GOE+PT theory vs direct GOE matrix diagonalization & Poisson+PT MC:
+  Exact Levy-1/2 median prefactor for Poisson+PT: c_med = 1/(pi * erfcinv(1/2)^2) = 1.399360
+     eta | Var_PT(th)      (MC) | Var_C(th)      (MC) |  Med_GOE Med_Pois 1.399eta |  P5..P95 (GOE_PT)
+  ------------------------------------------------------------------------------------------------------
+   0.005 |   190.0151  214.2435 |  62.69118  62.23335 |   0.0095   0.0068   0.0070 | [ 0.002,   1.005]
+   0.020 |    46.8343   65.6102 |  15.00328  15.99772 |   0.0380   0.0273   0.0280 | [ 0.006,   3.137]
+   0.050 |    18.2704   25.7370 |   5.53798   5.61933 |   0.0947   0.0669   0.0700 | [ 0.015,   4.434]
+   0.100 |     8.8218   13.7790 |   2.45557   2.48262 |   0.1805   0.1326   0.1399 | [ 0.031,   5.019]
+   0.200 |     4.1827    5.8213 |   0.99959   1.00392 |   0.3309   0.2472   0.2799 | [ 0.061,   4.347]
+   0.500 |     1.5270    1.7018 |   0.25376   0.25088 |   0.5904   0.4919   0.6997 | [ 0.141,   3.482]
+   1.000 |     0.7147    0.7171 |   0.07805   0.07684 |   0.7694   0.6660   1.3994 | [ 0.238,   2.561]
+   2.000 |     0.3403    0.3241 |   0.02200   0.02159 |   0.8802   0.8150   2.7987 | [ 0.375,   2.051]
+   5.000 |     0.1311    0.1212 |   0.00382   0.00394 |   0.9585   0.9297   6.9968 | [ 0.549,   1.653]
+  10.000 |     0.0646    0.0578 |   0.00098   0.00104 |   0.9776   0.9685  13.9936 | [ 0.673,   1.454]
+
+[1C] Large-eta asymptotic expansion Var_GOE_PT = 2/(pi*eta) + 1/(pi^2*eta^2):
+  eta=  2.0: Var_PT exact=3.403062e-01, asym=3.436402e-01 (err=+9.80e-03) | Var_C exact=2.199628e-02, asym=2.533030e-02 (err=+1.52e-01)
+  eta=  5.0: Var_PT exact=1.311400e-01, asym=1.313768e-01 (err=+1.81e-03) | Var_C exact=3.816064e-03, asym=4.052847e-03 (err=+6.20e-02)
+  eta= 10.0: Var_PT exact=6.464436e-02, asym=6.467519e-02 (err=+4.77e-04) | Var_C exact=9.823831e-04, asym=1.013212e-03 (err=+3.14e-02)
+  eta= 50.0: Var_PT exact=1.277267e-02, asym=1.277292e-02 (err=+2.00e-05) | Var_C exact=4.027288e-05, asym=4.052847e-05 (err=+6.35e-03)
+  eta=100.0: Var_PT exact=6.376298e-03, asym=6.376330e-03 (err=+5.03e-06) | Var_C exact=1.010002e-05, asym=1.013212e-05 (err=+3.18e-03)
+
+[1D] Width-fluctuation variance inflation factor F_w = E[1/Gamma_nu]*E[Gamma_nu] (Gamma_diss/Gamma_rad = 100):
+  N_open=   1: F_w = 11.7086
+  N_open=   2: F_w = 4.1193
+  N_open=   5: F_w = 1.6191
+  N_open=  20: F_w = 1.1084
+  N_open= 100: F_w = 1.0204
+  N_open=1000: F_w = 1.0020
+
+[1E] Spin-Orbit Singlet-Triplet Mixing (rho_S=1, rho_T=3, Gamma=2 -> eta_S=2, eta_tot=8):
+  Omega_SO=0.00: mean(R)=0.9964 (exact=1.000), std(R)=0.5713 (th_unmixed=0.5834, th_mixed=0.2848)
+  Omega_SO=0.25: mean(R)=1.0185 (exact=1.000), std(R)=0.6184 (th_unmixed=0.5834, th_mixed=0.2848)
+  Omega_SO=0.75: mean(R)=0.9893 (exact=1.000), std(R)=0.5430 (th_unmixed=0.5834, th_mixed=0.2848)
+  Omega_SO=2.00: mean(R)=0.9974 (exact=1.000), std(R)=0.3472 (th_unmixed=0.5834, th_mixed=0.2848)
+  Omega_SO=5.00: mean(R)=0.9441 (exact=1.000), std(R)=0.3112 (th_unmixed=0.5834, th_mixed=0.2848)
+
+================================================================================
+SECTION 2: 1D NaK+NaK QUANTUM DVR BENCHMARK & DETAILED-BALANCE CHECK
+================================================================================
+
+[2A] Exact Lax Moment Sum Rules (entrance state E_i0 = -25.61 cm^-1):
+  M0: QM = 16.4753261244, Classical = 16.4753261244 (rel diff = 2.37e-14)
+  M1: QM = 188519.39, Condon = 188519.37, non-Condon kinetic = 0.0217 cm^-1*(ea0)^2 (ratio = 1.15e-07)
+
+[2B] 1064 nm Condon Point Diagnostics (classical gap range [901.6, 12059.3] cm^-1):
+  R_c = 13.50 a0, lambda_dB = 0.172 a0, Airy width = 99.6 cm^-1, Condon-zone width = 448.5 cm^-1
+  hw (cm^-1)                 Regime |     QM_env    QC_conv QM/QC_conv In cl. band?
+      1000.0     10 um (low-E edge) | 1.6540e-04 1.3454e-04     1.2294         True
+      6451.6     1550 nm (interior) | 1.5961e-04 1.5817e-04     1.0091         True
+      9398.5         1064 nm (peak) | 5.8403e-04 5.7837e-04     1.0098         True
+     11200.0             upper wing | 3.4289e-03 3.3991e-03     1.0088         True
+     12400.0      beyond cl. cutoff | 7.9320e-06 9.9046e-06     0.8008        False
+
+[2C] 1D Quantum Spontaneous Emission & Exact Detailed-Balance Verification:
+  1064 nm (E_exc=9410.5 cm^-1): A_tot = 27.32 MHz (tau=36.6 ns)
+    Bound S0 (E_f<0) fraction: QM = 0.823 vs Classical Reflection = 0.818
+    Continuum S0 (E_f>=0):     QM = 0.177 vs Classical Reflection = 0.182
+  10 um (E_exc=1040.4 cm^-1): A_tot = 1.517 MHz (Gamma/2pi = 0.241 MHz, ratio to 1064 nm = 0.056, bound frac = 1.000)
+  Detailed-balance check: QM <A_{nu->i0}> = 3.4339e+04 s^-1 vs formula = 3.4630e+04 s^-1 (ratio = 0.99160)
+
+================================================================================
+SECTION 3: 2D COUPLED-SURFACE QUANTUM DVR WITH CONICAL INTERSECTION
+================================================================================
+
+  Weakly chaotic (chaos_amp=0.25): N_g=41, <r>_g=0.5853, <r>_exc=0.5133, rho_exc=3.400, mean(QM/QC)=1.0198
+      eta | Mean(QM/QC)  Std(norm)  Th_GOE_PT   Emp/Th  Med(norm)
+     0.10 |      0.7799     2.3590     2.9701    0.794     0.1880
+     0.30 |      0.9914     1.8467     1.6378    1.128     0.3540
+     1.00 |      1.0502     1.2066     0.8454    1.427     0.6133
+     3.00 |      1.0515     0.6693     0.4716    1.419     0.8273
+     8.00 |      1.0393     0.3797     0.2848    1.333     0.9260
+
+  Strongly chaotic (chaos_amp=1.35): N_g=38, <r>_g=0.4964, <r>_exc=0.4947, rho_exc=3.100, mean(QM/QC)=0.9431
+      eta | Mean(QM/QC)  Std(norm)  Th_GOE_PT   Emp/Th  Med(norm)
+     0.10 |      0.8043     2.6863     2.9701    0.904     0.1723
+     0.30 |      0.9301     1.7388     1.6378    1.062     0.3714
+     1.00 |      0.9848     1.0318     0.8454    1.221     0.5778
+     3.00 |      0.9621     0.6160     0.4716    1.306     0.8199
+     8.00 |      0.9380     0.3360     0.2848    1.180     0.9430
+
+================================================================================
+SECTION 4: 4-ELECTRON SPIN ALGEBRA, 6D Na2K2 DIM & 6D PHASE-SPACE INTEGRALS
+================================================================================
+
+[4A] Exact 4-electron spin algebra verified: dim(S=0)=2 (sum s_ij^2=6I), dim(S=1)=3 (sum s_ij^2=8I).
+
+[4B] Exact DIM asymptotic correlations (cm^-1 relative to 2*NaK(X) equilibrium):
+  NaK(X) + NaK(X)         : S0=    -0.0, S1= 14391.4 | T1=  7195.7, T2=  7195.7, T3= 14391.4
+  Na2(X) + K2(X)          : S0=    74.3, S1= 14649.7 | T1=  6051.8, T2=  8672.2, T3= 14649.7
+  Na2(X) + K2(a3Su+)      : S0=  2513.3, S1= 12868.1 | T1=  4270.2, T2= 11111.2, T3= 12868.1
+  NaK(X) + NaK(a3S+)      : S0=  3261.8, S1= 12261.5 | T1=  5065.8, T2= 10457.4, T3= 12261.5
+  Na2(a3Su+) + K2(X)      : S0=  4178.8, S1= 11900.9 | T1=  5923.3, T2= 10156.3, T3= 11900.9
+  NaK(a3S+) + NaK(a3S+)   : S0=  6523.5, S1= 10131.6 | T1=  8327.6, T2=  8327.6, T3= 10131.6
+  DIM Na2K(1^2A')+Atom: S0=T1= 3245.5 cm^-1 | Na2K(2^2A')+Atom: S1=T2= 4171.7 cm^-1 (T_e2=926.2 cm^-1)
+  DIM NaK2(1^2A')+Atom: S0=T1= 3163.5 cm^-1 | NaK2(2^2A')+Atom: S1=T2= 4627.6 cm^-1 (T_e2=1464.1 cm^-1)
+
+[4C] 6D DIM Minima & Crossing Seams:
+  S0 global minimum (DIM): E = -4124.6 cm^-1 (ab initio GP9: -4534 cm^-1)
+  S0/S1 MECI (6D DIM):     E_S0 = -1194.2, E_S1 = -1194.2 cm^-1 (gap=0.02), T1=4461.6 cm^-1
+  S1/T1 MECX (6D DIM):     E_S1 = 641.3, E_T1 = 641.3 cm^-1 (gap=0.00), S0=-1290.7 cm^-1
+
+[4D] 6D Christianen Phase-Space Integral on Na2K2 DIM PES (R <= 22 a0):
+  J=0, E=0: rho_S0 = 0.3664 uK^-1 -> tau_RRKM = 17.59 +/- 0.51 us (Man et al. 2022: 18.5 us)
+  At E_exc = 9398.5 cm^-1: rho_S0(E_exc)/rho_S0(0) = 1100.8x, rho_S1_DIM/rho_S0(0) = 53.75x, rho_T1_DIM/rho_S0(0) = 540.1x (per spin, x3 for S=1)
+  J-conserved vs J-broken (M conserved) geometry weighting at E=0:
+    <R>:  10.22 a0 (J-cons) -> 9.94 a0 (J-broken, shift -2.7%)
+    <Vg>: -1677.2 cm^-1 (J-cons) -> -1913.5 cm^-1 (J-broken, shift -236.4 cm^-1)
+
+================================================================================
+SECTION 5: WAVELENGTH CROSSOVER, RABI SATURATION & EXPERIMENTAL BENCHMARKS
+================================================================================
+
+[5A] Einstein-A Cross-Check on K(4p -> 4s): lambda=768 nm, mu^2=8.415 (ea0)^2 -> A=37.64 MHz, tau=26.57 ns, Gamma/2pi=5.99 MHz (NIST: 26.4-26.7 ns)
+  Na2K2** pure-singlet radiative rate range:
+    Low  (1250 nm,  4.0 (ea0)^2): A =  4.15 MHz (tau=241.0 ns, G/2pi=0.66 MHz)
+    Nom  (1064 nm,  8.4 (ea0)^2): A = 14.13 MHz (tau= 70.8 ns, G/2pi=2.25 MHz)
+    High (1000 nm, 17.0 (ea0)^2): A = 34.44 MHz (tau= 29.0 ns, G/2pi=5.48 MHz)
+
+[5B] Calibrated 6D Excited-State DOS & Radiative Overlap Parameter eta_rad (J_f=1, alpha=4.2 [3.5..4.8]):
+  1064 nm (hw=9398.5 cm^-1, Gamma_rad/2pi=2.25 MHz):
+    S1 (+137)   : rho=   7.471 [4.53..11.5] uK^-1, d/h=     2.79 kHz, eta_rad=     806 [4.9e+02..1.2e+03]
+    S2 (+3500)  : rho=   1.123 [0.934..1.32] uK^-1, d/h=     18.6 kHz, eta_rad=     121 [1e+02..1.4e+02]
+    S3 (+5500)  : rho=  0.1973 [0.18..0.219] uK^-1, d/h=      106 kHz, eta_rad=    21.3 [19..24]
+  1550 nm (hw=6451.6 cm^-1, Gamma_rad/2pi=1.30 MHz):
+    S1 (+137)   : rho=   1.495 [1.19..1.82] uK^-1, d/h=     13.9 kHz, eta_rad=    93.3 [74..1.1e+02]
+    S2 (+3500)  : rho= 0.06131 [0.0474..0.0828] uK^-1, d/h=      340 kHz, eta_rad=    3.83 [3..5.2]
+    S3 (+5500)  : rho=0.0005282 [0.000207..0.00158] uK^-1, d/h= 3.94e+04 kHz, eta_rad=   0.033 [0.013..0.098]
+  10 um (hw=1000.0 cm^-1, Gamma_rad/2pi=0.22 MHz):
+    S1 (+137)   : rho=0.0003504 [0.00013..0.00112] uK^-1, d/h= 5.95e+04 kHz, eta_rad=  0.0037 [0.0014..0.012]
+    S2 (+3500)  : CLOSED
+    S3 (+5500)  : CLOSED
+
+[5C] Linear-Response Rabi Saturation Check (I = 10 kW/cm^2) & Experimental Benchmarks:
+  1064 nm (radiative floor) : Omega_rms/2pi= 35.75 kHz, eta=     806, s_sat= 5.05e-04, I_Rabi= 1.98e+07 W/cm^2
+  1064 nm (dissoc 1 GHz)    : Omega_rms/2pi= 35.75 kHz, eta=3.58e+05, s_sat= 2.56e-09, I_Rabi= 3.91e+12 W/cm^2
+  1550 nm (radiative floor) : Omega_rms/2pi= 35.44 kHz, eta=    93.5, s_sat= 1.49e-03, I_Rabi= 6.73e+06 W/cm^2
+  10 um   (radiative floor) : Omega_rms/2pi= 31.06 kHz, eta=  0.0037, s_sat= 3.99e-02, I_Rabi= 2.51e+05 W/cm^2
+  NaK+NaK RRKM saturation intensities (1064 nm): I_s(J=0) = 371.2 W/cm^2, I_s(J=1) = 122.9 W/cm^2
+  Cao et al. (PRL 2024, NaK+K 1558/1583 nm): d/h = 7.49-29.98 GHz, Gamma/2pi = 0.04-2.50 GHz -> eta = 0.0013..0.334 << 1
+
+================================================================================
+SECTION 6: OPEN CHANNELS, SPIN-ORBIT SCRAMBLING, BRANCHING & RECOVERY BOUND
+================================================================================
+
+[6A] Exact Open Quantum Channel Counts (J_f=1, E_exc=9398.5 cm^-1) vs Effective Radiative Count:
+  Effective radiative channel count N_rad^eff = 2*pi*hbar*rho_S * Gamma_rad = 5.96e+03 (range 1.75e+03..1.45e+04)
+  Singlet S=0 bound trimer+atom (E1+E2+E3):      N_S1 = 1.88e+07 (3149x N_rad^eff)
+  Triplet S=1 dimers (T5=4.81e+08, T6=1.08e+09, T7=1.54e+08): N_Tdim = 1.71e+09 (287204x N_rad^eff)
+  Triplet S=1 bound trimers (T1..T4):            N_Ttri = 3.86e+08 (64831x N_rad^eff)
+  Ground S0 hot channels (G1=9.33e+09, G2=4.53e+09, G3+G4=1.12e+08): N_S0 = 1.40e+10
+  S0 statistical branching (given IC to S0): NaK+NaK=0.668, Na2+K2=0.324, trimers=0.008
+
+[6B] Spin-Orbit ISC Rate & Scrambling Parameter Omega_SO (DeltaE_band = 5000 cm^-1):
+  |H_SO|= 1.60 cm^-1 -> Gamma_ISC=6.06e+08 s^-1 (tau=1650.2 ps), Gamma_ISC/Gamma_rad=   42.9, Omega_SO= 170.7
+  |H_SO|= 5.00 cm^-1 -> Gamma_ISC=5.92e+09 s^-1 (tau= 169.0 ps), Gamma_ISC/Gamma_rad=  418.8, Omega_SO= 533.5
+  |H_SO|=16.33 cm^-1 -> Gamma_ISC=6.31e+10 s^-1 (tau=  15.8 ps), Gamma_ISC/Gamma_rad= 4467.5, Omega_SO=1742.3
+  |H_SO|=25.00 cm^-1 -> Gamma_ISC=1.48e+11 s^-1 (tau=   6.8 ps), Gamma_ISC/Gamma_rad=10470.5, Omega_SO=2667.4
+
+[6C] Exact rho_T & rho_S0 Invariance of Branching Fractions Verified: max diff = 2.22e-16
+  Scenario                                                   |  B_rad B_S1tr B_Tdim B_Ttri B_S0ic | tau(ns) G/2pi(MHz)
+  ------------------------------------------------------------------------------------------------------------------------
+  1. Barrierless nominal (H_SO=16.3, IC=1e10)                |  0.000  0.381  0.435  0.098  0.086 |   0.009    17599.2
+  2. Barrierless weak IC (H_SO=16.3, IC=1e8)                 |  0.000  0.416  0.475  0.107  0.001 |   0.010    16108.1
+  3. Barriered S1 (x0.05), H_SO=5.0, IC=1e9                  |  0.002  0.243  0.527  0.119  0.109 |   0.110     1448.8
+  4. High barriers S1&T (x0.01), H_SO=5.0, IC=1e8            |  0.002  0.076  0.738  0.167  0.017 |   0.253      629.6
+  5. Extreme suppression (x1e-3), H_SO=1.6, IC=1e7           |  0.023  0.073  0.724  0.163  0.016 |   2.445       65.1
+  6. Deeply trapped (x1e-5, barrier > E_avail)               |  0.230  0.007  0.609  0.138  0.016 |  83.824        1.9
+
+[6D] Exact Detailed-Balance Recovery Probability P_rec (U_trap = 10 uK):
+  Single-state spontaneous rate back to entrance complex: A_{nu->i} = 4.440e-04 s^-1
+  Direct radiative recovery upper bound (Gamma_tot = Gamma_rad):
+    J_i=0 (N_trap=1.24): P_rec <= 3.897e-11
+    J_i=1 (N_trap=3.72): P_rec <= 1.169e-10
+  Realistic with sub-ns dissociation/IC (Gamma_tot = 1e9..1e10 s^-1, J_i=1): P_rec ~ 1.65e-13 .. 1.65e-12
+  Indirect S0 IC internal ground-state probability (13,520 K recoil -> 0% trapped): 1/N_S0 = 7.153e-11
+
+================================================================================
+ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 16.33 s.
+================================================================================

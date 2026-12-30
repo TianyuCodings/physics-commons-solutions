@@ -1,0 +1,58 @@
+==============================================================================
+PC-1077 VERIFICATION SUITE: Direct Real-Frequency Luttinger-Ward (GG)G
+==============================================================================
+
+[Check 1] Analytical Theorems, 2D Pole Integrator, KK Tail, & 3D Saha/Virial
+  1a. Non-pairing DOS theorem: max integral err < 1e-6, N_ref'>0 everywhere, exact inflection x = +Gamma/sqrt(3) (|f''|=2.65e-17) [PASS]
+  1b. 2D bilinear-denominator delta-pole integral at q=0: 0.4999999996 vs 0.5 (err=3.89e-10) [PASS]
+  1c. Smooth-reference KK tail err=2.82e-05; bare unitary Thouless beta*mu_c=1.50584 (exact 1.50448) [PASS]
+  1d. Beth-Uhlenbeck b2(0+/-)=0.353553 (exact 0.353553); Saha(v=1): T_50=2.018, T_Q80=0.985, f_dim(T*=0.613)=0.922 [PASS]
+
+[Check 2] Direct Real-Frequency (GG)G Grid Convergence & Literature Benchmarks
+  Std  (96,16,1201,150)   : T/TF=0.1518, mu/EF=+0.4034, C/kF^4=0.1046, SR=[0.9965,0.9990], conv=True
+  Fine (128,20,2001,250)  : T/TF=0.1515, mu/EF=+0.4027, C/kF^4=0.1045, SR=[0.9982,0.9996], conv=True
+  Enss BEC (bEb=8,mu=-4)  : T/TF=0.4941, mu/EF=-1.9766, C/kF^4=0.5952, SR=[0.9984,1.0014], conv=True
+  Grid convergence shift in T/TF = 0.17% (<1%), Pini/Enss benchmarks [PASS]
+
+[Check 3] Direct Real-Frequency BCS-BEC Crossover & Scheme Verification (35 parallel fresh solves)
+  Tag                   v    T/TF   mu/EF    C_p        th SR_min   min  depth  dNmax    kL   2pk  pole     rel
+  GGG_-0.90_Tc     -0.902  0.0757  +0.731  0.022 -6.15e-06 0.9763  True  0.045  0.104  0.99 False False 2.6e-04
+  GGG_-0.70_Tc     -0.701  0.0929  +0.686  0.029 -4.63e-06 0.9961  True  0.069  0.137  0.99 False False 1.6e-04
+  GGG_-0.50_Tc     -0.499  0.1108  +0.630  0.042 -8.17e-06 0.9951  True  0.103  0.159  0.98 False False 3.1e-04
+  GGG_-0.15_Tc     -0.150  0.1401  +0.487  0.080 -9.53e-06 0.9961  True  0.106  0.151  0.94 False False 2.3e-04
+  GGG_+0.00_Tc     +0.000  0.1508  +0.403  0.105 -1.01e-04 0.9964  True  0.088  0.165  0.91 False False 5.7e-05
+  GGG_+0.30_Tc     +0.302  0.1711  +0.179  0.171 -5.41e-05 0.9967  True  0.023  0.173  0.81 False False 1.9e-04
+  GGG_+0.40_Tc     +0.402  0.1751  +0.083  0.201 -2.18e-05 0.9967  True  0.008  0.173  0.75 False False 1.1e-04
+  GGG_+0.46_Tc     +0.463  0.1872  +0.019  0.219 -9.14e-05 0.9970 False  0.000  0.155  0.69 False False 4.1e-04
+  GGG_+0.51_Tc     +0.511  0.1878  -0.036  0.236 -5.54e-05 0.9970 False  0.000  0.151  0.65 False False 2.7e-04
+  GGG_+0.56_Tc     +0.556  0.1889  -0.090  0.252 -3.69e-05 0.9970 False  0.000  0.147  0.58 False  True 3.2e-04
+  GGG_+0.61_Tc     +0.609  0.1950  -0.157  0.272 -5.03e-05 0.9971 False  0.000  0.137  0.45 False  True 4.0e-04
+  GGG_+0.66_Tc     +0.665  0.2018  -0.233  0.292 -5.03e-05 0.9972  True  0.042  0.120  0.18  True  True 1.9e-04
+  GGG_+0.71_Tc     +0.710  0.2070  -0.299  0.311 -5.91e-05 0.9973  True  0.154  0.119  0.00  True  True 3.8e-04
+  GGG_+0.83_Tc     +0.830  0.2081  -0.493  0.368 -1.60e-05 0.9974  True  0.534  0.133  0.00  True  True 4.6e-04
+  GGG_+1.00_Tc     +1.002  0.2233  -0.822  0.436 -4.97e-05 0.9976  True  0.863  0.101  0.00  True  True 1.8e-04
+  GGG_-0.50_lo     -0.499  0.1237  +0.629  0.042 -3.31e-03 0.9956  True  0.004  0.093  0.97 False False 3.8e-05
+  GGG_-0.50_hi     -0.500  0.1289  +0.628  0.043 -4.78e-03 0.9959 False  0.000  0.076  0.97 False False 2.6e-04
+  GGG_-0.15_lo     -0.150  0.1590  +0.484  0.081 -2.19e-03 0.9968  True  0.003  0.089  0.94 False False 4.3e-04
+  GGG_-0.15_hi     -0.150  0.1621  +0.484  0.081 -2.61e-03 0.9969 False  0.000  0.081  0.94 False False 2.2e-04
+  GGG_+0.00_lo     +0.000  0.1647  +0.402  0.106 -1.15e-03 0.9969  True  0.004  0.114  0.90 False False 2.8e-04
+  GGG_+0.00_hi     +0.000  0.1681  +0.401  0.106 -1.47e-03 0.9970 False  0.000  0.108  0.90 False False 3.3e-04
+  GGG_+0.00_T23    +0.000  0.2273  +0.373  0.114 -7.86e-03 0.9980 False  0.000  0.052  0.87 False False 9.2e-05
+  GGG_+0.30_lo     +0.301  0.1755  +0.180  0.171 -1.26e-04 0.9968  True  0.002  0.161  0.81 False False 2.1e-04
+  GGG_+0.30_hi     +0.301  0.1776  +0.180  0.172 -1.72e-04 0.9969 False  0.000  0.155  0.80 False False 3.1e-04
+  GGG_+0.56_dn     +0.551  0.2655  -0.112  0.248 -2.14e-03 0.9983 False  0.000  0.099  0.51 False  True 3.4e-04
+  GGG_+0.71_lo     +0.704  0.2557  -0.306  0.303 -8.88e-04 0.9981  True  0.016  0.077  0.00  True  True 4.4e-04
+  GGG_+0.71_hi     +0.687  0.2600  -0.282  0.296 -1.05e-03 0.9981 False  0.000  0.073  0.00  True  True 4.7e-04
+  GGG_+1.00_lo     +1.013  0.6006  -1.154  0.410 -7.02e-03 0.9856  True  0.017  0.063  0.00  True  True 3.3e-04
+  GGG_+1.00_hi     +0.966  0.6251  -1.095  0.387 -8.01e-03 0.9892 False  0.000 -0.001  0.00  True  True 6.0e-05
+  G0G0G_+0.00_Tc   +0.000  0.2072  +0.312  0.114 -4.51e-05 0.9977 False  0.000  0.203  0.84 False False 1.9e-04
+  G0G0G_+0.40_Tc   +0.403  0.2357  -0.084  0.224 -3.55e-05 0.9979 False  0.000  0.184  0.55 False  True 4.3e-04
+  G0G0G_+0.50_Tc   +0.504  0.2440  -0.203  0.266 -3.06e-05 0.9980  True  0.099  0.157  0.18  True  True 2.1e-04
+  G0G0G0_+0.00_Tc  +0.000  0.2440  +0.367  0.158 -4.51e-05 0.9976  True  0.407  0.505  0.05  True False 1.0e+00
+  G0G0G0_+0.00_lo  +0.000  0.2864  +0.374  0.140 -3.70e-03 0.9978  True  0.011  0.395  0.15  True False 1.0e+00
+  G0G0G0_+0.00_hi  +0.000  0.3000  +0.370  0.139 -5.10e-03 0.9938 False  0.000  0.388  0.16  True False 1.0e+00
+
+==============================================================================
+ALL CHECKS PASSED cleanly in 50.8s (35 fresh real-frequency solves + theorems).
+Key verified metrics: v=0 Tc=0.1508, T*_min=0.1664; gap v in [0.46,0.61]; v=1 T*_min=0.6128, C/C_dim=1.025.
+==============================================================================

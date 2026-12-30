@@ -1,0 +1,106 @@
+==============================================================================
+MODULE 1: Tunneling Noise, Operator Decomposition, AP vs Luttinger Response
+==============================================================================
+  [PASS] 4D Fock-space identity for Averin-Pekola Eq. (22) verified (< 1e-14).
+
+     w/T |  Re G_AP/G0 | Re G_Lut/G0 |  SJ(+w)/SJ(-w) |       exp(w/T) | SJ_R/SJ_FDT | S_RL/SJ_FDT
+  ----------------------------------------------------------------------------------------------
+   0.500 |  1.00000000 |    1.006333 |       1.648721 |       1.648721 |    1.025330 |   -0.987335
+   1.000 |  1.00000000 |    1.025330 |       2.718282 |       2.718282 |    1.101321 |   -0.949339
+   2.000 |  1.00000000 |    1.101321 |       7.389056 |       7.389056 |    1.405285 |   -0.797358
+   4.443 |  1.00000000 |    1.500000 |      85.019695 |      85.019695 |    3.000000 |   +0.000000
+   6.283 |  1.00000000 |    2.000000 |     535.491656 |     535.491656 |    5.000000 |   +1.000000
+  10.000 |  1.00000000 |    3.533030 |   22026.465795 |   22026.465795 |   11.132118 |   +4.066059
+  [PASS] S_{dH_R, dH_L} sign reversal at hbar*w/(kB*T) = sqrt(2)*pi = 4.442883 verified (< 1e-12).
+
+==============================================================================
+MODULE 2: Exact P(E) Sideband Kernels & Global-Equilibrium FDT / WF Violation
+==============================================================================
+  [PASS] Sideband kernels G_th^(+-)(E), G_e^(+-)(E), and G_th^(+)+G_th^(-)=2*G_0 verified (< 1e-11).
+
+  Global-equilibrium single-mode P(E) Wiedemann-Franz excess L_eff/L_0 - 1:
+  x=hw0/kT |   rho=0.05 |   rho=0.25 |   rho=0.50 |   rho=1.00 |   rho=2.00 |  FDT SJ/(2T^2 Gth)
+  ------------------------------------------------------------------------------------------
+      1.00 |   +0.00232 |   +0.01127 |   +0.02184 |   +0.04116 |   +0.07419 |     1.000000000000
+      2.00 |   +0.00364 |   +0.01758 |   +0.03377 |   +0.06262 |   +0.10948 |     1.000000000000
+      3.00 |   +0.00375 |   +0.01825 |   +0.03534 |   +0.06636 |   +0.11776 |     1.000000000000
+      4.00 |   +0.00307 |   +0.01510 |   +0.02961 |   +0.05687 |   +0.10485 |     1.000000000000
+      5.00 |   +0.00216 |   +0.01070 |   +0.02117 |   +0.04143 |   +0.07917 |     1.000000000000
+      6.28 |   +0.00118 |   +0.00586 |   +0.01168 |   +0.02316 |   +0.04549 |     1.000000000000
+  [PASS] Exact equilibrium FDT restored to < 1e-11 across all (x, rho); positive WF excess confirmed.
+
+==============================================================================
+MODULE 3: Passive Emission Bound & Resonator/Filter Bandwidth Bounds
+==============================================================================
+  Passive emission bound: x* = 2.821439, max[S_J^(em,exc)/S_J(0)] = 0.01800269 (1.8003%).
+  Low-E leakage constant C_leak = 2*zeta(3) + 6*zeta(5)/pi^2 = 3.034490
+
+  Passive RLC emission convolution (x = 2*pi, exact excess = 1.0000; x = 10, exact = 2.5330):
+       x |      Q |  Conv/Delta | Apparent Excess | Q_min(10% leak)
+  -----------------------------------------------------------------
+    6.28 |    5.0 |      1.4908 |          0.5639 |           20.81
+    6.28 |   20.0 |      1.1283 |          0.8271 |           20.81
+    6.28 |  100.0 |      1.0260 |          0.9589 |           20.81
+    6.28 | 1000.0 |      1.0026 |          0.9957 |           20.81
+   10.00 |    5.0 |      4.4589 |          0.5405 |          120.43
+   10.00 |   20.0 |      1.8704 |          1.0168 |          120.43
+   10.00 |  100.0 |      1.1743 |          1.8549 |          120.43
+   10.00 | 1000.0 |      1.0174 |          2.4389 |          120.43
+
+  Active absorption UV tail check (x = 2*pi, Q = 100, E_filt = 2*x):
+   Lambda/T | 1-pole conv/peak |  Analytic asymp | 2-pole conv/peak
+  ------------------------------------------------------------------
+       20.0 |           1.0101 |          1.0101 |           1.0052
+      100.0 |           1.0533 |          1.0506 |           1.0091
+     1000.0 |           1.5104 |          1.5057 |           1.0100
+    10000.0 |           6.0758 |          6.0566 |           1.0101
+  [PASS] 1-pole linear UV divergence and 2-pole strict UV convergence verified.
+
+==============================================================================
+MODULE 4: Dual-Island Differential Cu Nanocalorimeter (Protocols 1, 2, 3)
+==============================================================================
+  Primary benchmark: Vol=1.0e-21 m^3, R_T=2.0 MOhm, C_J=0.1125 fF, V_ac=18.0 uV, P_isl=40.50 aW
+  T_base=50.0 mK -> T_on=115.51 mK | G_ep=1.780e-15, 2*G_th=2.822e-15 W/K
+  Thermal corners: f_+=25.03 kHz, f_-=64.70 kHz | C_e/kB=819.9
+  Validity checks (18 GHz): nontherm=2.73e-05, tau_diff=0.10 ns, P_diel/P_tot=2.54%, <D>=2.58e-07 [PASS]
+
+  Constant-T_on (115.51 mK) frequency sweep table (R_T = 2.0 MOhm, V_ac = 18 uV):
+  f0(GHz) | x=hw/kT |  alpha | dSJ_FDT/SJ0 |  dSJ_AP/SJ0 | dSJ_exc/SJ0 |  S_HT2/SJ0 |  rt(STm_AP)
+  ----------------------------------------------------------------------------------------------
+      1.0 |    0.42 |  4.352 |      0.1307 |      0.1807 |      0.0500 |     0.1500 |    6.064 uK
+      2.0 |    0.83 |  2.176 |      0.1298 |      0.1813 |      0.0515 |     0.1545 |    6.065 uK
+      4.0 |    1.66 |  1.088 |      0.1264 |      0.1837 |      0.0573 |     0.1719 |    6.070 uK
+      6.0 |    2.49 |  0.725 |      0.1209 |      0.1875 |      0.0666 |     0.1998 |    6.078 uK
+      8.0 |    3.32 |  0.544 |      0.1142 |      0.1928 |      0.0787 |     0.2360 |    6.088 uK
+     10.0 |    4.15 |  0.435 |      0.1068 |      0.1995 |      0.0927 |     0.2781 |    6.102 uK
+     14.0 |    5.82 |  0.311 |      0.0922 |      0.2163 |      0.1241 |     0.3722 |    6.136 uK
+     18.0 |    7.48 |  0.242 |      0.0797 |      0.2370 |      0.1573 |     0.4719 |    6.177 uK
+     22.0 |    9.14 |  0.198 |      0.0696 |      0.2608 |      0.1912 |     0.5735 |    6.224 uK
+  [PASS] Opposite frequency-sweep sign (1->18 GHz): AP = +0.0563, FDT = -0.0510.
+
+  Protocol 1 (Constant-T_on two-frequency sweep, 1 hr total = 30 min/freq):
+    2MOhm 1->18GHz (HEMT 60uK) : T_on=115.5mK, f_-= 64.7kHz, diel=2.54% | AP=+0.0563, FDT=-0.0510 | SNR(AP>0)=  5.1, SNR(vs FDT)=  9.7 (10kHz:  4.3)
+    2MOhm 1->18GHz (JPA  20uK) : T_on=115.5mK, f_-= 64.7kHz, diel=2.54% | AP=+0.0563, FDT=-0.0510 | SNR(AP>0)= 41.1, SNR(vs FDT)= 78.3 (10kHz: 33.0)
+    1MOhm 1->20GHz (HEMT 60uK) : T_on=132.5mK, f_-=117.1kHz, diel=1.41% | AP=+0.0406, FDT=-0.0384 | SNR(AP>0)=  3.5, SNR(vs FDT)=  6.8 (10kHz:  2.2)
+    1MOhm 1->20GHz (JPA  20uK) : T_on=132.5mK, f_-=117.1kHz, diel=1.41% | AP=+0.0406, FDT=-0.0384 | SNR(AP>0)= 29.2, SNR(vs FDT)= 56.8 (10kHz: 18.2)
+    1MOhm 80mK wk  (JPA  20uK) : T_on=122.7mK, f_-=109.3kHz, diel=1.41% | AP=+0.0330, FDT=-0.0297 | SNR(AP>0)= 24.3, SNR(vs FDT)= 46.2 (10kHz: 15.3)
+
+  Protocol 2 (Single-frequency f0=18 GHz two-pole cross-correlation, R_T=2 MOhm, tau=30 min):
+    HEMT 60 uK/rtHz: sigma(SQ_-)/SJ0=0.0249 -> SNR(excess)=  6.3 | sigma(SQ_+)/SJ0=0.0061 -> SNR(S_HT/2)= 77.8
+    JPA  20 uK/rtHz: sigma(SQ_-)/SJ0=0.0031 -> SNR(excess)= 50.7 | sigma(SQ_+)/SJ0=0.0008 -> SNR(S_HT/2)=576.5
+
+  Protocol 3 (Parametric barrier modulation, R_T=2 MOhm, T_base=50 mK, tau=30 min/state):
+    f0=18.0GHz (x=7.38), eta=0.25, NET=60uK: T_on=117.0mK, R_cal=2.3800, dG_th/G_th0=+3.12%, SNR(excess)= 13.9
+    f0=18.0GHz (x=7.38), eta=0.25, NET=20uK: T_on=117.0mK, R_cal=2.3800, dG_th/G_th0=+3.12%, SNR(excess)=112.6
+    f0=14.0GHz (x=5.90), eta=0.30, NET=20uK: T_on=113.9mK, R_cal=1.8815, dG_th/G_th0=+4.50%, SNR(excess)= 83.7
+
+==============================================================================
+MODULE 5: Asymmetric 2x2 Island Inversion & Monte Carlo Variance Verification
+==============================================================================
+  [PASS] 10% volume mismatch (T_L=114.842mK, T_R=114.001mK): 2x2 inversion rel err < 1e-13.
+  [PASS] Raw complex-Gaussian cross-corr check (10k trials): zero-bias z=0.76, var ratio=1.0024.
+  [PASS] Two-pole WLS Fisher check (10k fits): sigma_MC/sigma_Fisher = 1.0020.
+
+==============================================================================
+ALL VERIFICATIONS PASSED SUCCESSFULLY in 0.66 s.
+==============================================================================

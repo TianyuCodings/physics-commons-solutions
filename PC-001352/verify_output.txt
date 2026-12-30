@@ -1,0 +1,55 @@
+==============================================================================
+STAGE 1: EXACT 2D 1/r^3 LATTICE SUMS, ELASTIC MODULI & EWALD CHECK
+==============================================================================
+  S_3 = 11.034175734914808, S_5 = 6.761898524399, S_7 = 6.195242385735
+  Ewald check (N=168): |E/N - S_3/2| = 6.32e-13, max|F| = 3.44e-14
+  a_0 / a_WS = 1.90462561, (a_WS/a_0)^3 = 0.1447341912
+  Exact T=0 moduli (in Gamma k_B T / a_0^2):
+    mu_0      = 0.34576551 (von Grunberg 2004: 0.346)
+    B_0       = 3.45765514 (von Grunberg 2004: 3.46)
+    lam+2mu   = 3.80342065 (von Grunberg 2004: 3.806)
+    K_0       = 1.25732914 (von Grunberg 2004: 1.258)
+    B_0/mu_0 = 10, K_0/mu_0 = 40/11, nu_P = 9/11 = 0.81818182
+    Exact dipolar KTHNY exponent at K=16*pi: eta_G = 40/121 = 0.33057851
+  Shifted-force rc=5.2504 a_0: mu_sf/mu_0 = 0.99203, K_sf/K_0 = 0.97893
+  Unshifted Horn cutoff tail: S_3(r<5.25)/S_3 = 0.872682 (60.0 / 0.87268 = 68.75)
+
+==============================================================================
+STAGE 2: LIVE DISLOCATION CORE ENERGY E_c, KTHNY RG & PINNING MICROSCOPICS
+==============================================================================
+  Live 5-7 dislocation dipole (20x24, R=(+5.52,-10.36), fmax=4.8e-06):
+    E_c = 0.52739 eps_0 = 0.07633 Gamma k_B T (E_c / K = 0.06202)
+  KTHNY RG clean melting benchmark (E_c=0.0676*Gamma): Gamma_m = 60.00 (Keim 2007: 61.3 +- 0.4)
+  WS-averaged single-pin energetics (N=480, 9-pt exact wedge quadrature):
+    <|delta|^2>_WS = 5/36 = 0.138889 a_0^2; <dE_pin> = 0.2538 eps_0 (0.0367 G*kT)
+    F_rms = 1.3633 (0.5707 mu_0 a_0)
+    Bare Nelson (g=0) threshold: c_Nelson = 77.7% (fails by ~2 orders of magnitude!)
+    Zero-parameter Larkin length: R_c(c) = 2.244 a_0 / sqrt(c) = 2.412 * l_pin
+  Two-pin max WS mismatch at d=2 a_0: dE = 0.9506 (vs 2*E_c = 1.0548), f_def = 0.0000
+
+==============================================================================
+STAGE 3: LIVE PURE-NUMPY/SCIPY N=400 3-REGIME, SHEAR MODULUS & EWALD CHECK
+==============================================================================
+  c=0.004 (Solid          ): f_def=0.0000, disl= 0, discl= 0, eta_T=0.046, eta_6=0.002, |Psi6|^2=0.992, mu/mu0=0.994
+  c=0.025 (Hexatic glass  ): f_def=0.0100, disl= 2, discl= 0, eta_T=0.953, eta_6=0.030, |Psi6|^2=0.881, mu/mu0=0.928 | Ewald rms=0.00075 a_0, df_def=0.0000
+  c=0.070 (Amorphous glass): f_def=0.1000, disl= 9, discl= 2, eta_T=1.531, eta_6=1.366, |Psi6|^2=0.200, mu/mu0=0.384
+
+==============================================================================
+STAGE 4: 4-SIZE FSS (N=400..4900), OBSERVATION-WINDOW & FINITE-T AUDIT
+==============================================================================
+  4-size weighted fit:   c*(L)    = 0.2129 * (L/a_0)^(-0.862)
+  4-size unweighted fit: c*(L)    = 0.2879 * (L/a_0)^(-0.963)
+  4-size weighted fit:   c_hex(L) = 0.2534 * (L/a_0)^(-0.595)
+  Analytical pair-dislocation law: A_xi = 0.2160 a_0; z-residuals = [ 1.9   0.63 -1.38 -1.23]
+  N=2500 correlation-length laws:
+    xi_T(c) = 0.2323 * c^(-0.954) a_0  (consistent with close-pair ell_disl ~ c^-1)
+    xi_6(c) = 0.004954 * c^(-2.551) a_0  (Toner/CL Imry-Ma ~ xi_T^2/a_0 + disclination unbinding)
+  Finite-T N=2500 phase lines verified:
+    Clean: Gamma_m = 60.7, Gamma_i = 56.6 (Keim 2007: 61.3, 57.5)
+    Weak pinning (c <= 0.8%): T_i = 1/Gamma_i flat in [0.01756, 0.01778]
+    Solid-hexatic line hits T=0 at c*(46.5 a_0) = 0.59 +- 0.14% (0.59 +- 0.03% at N=4900)
+    Hexatic-isotropic line hits T=0 at c_hex(46.5 a_0) = 2.49 +- 0.11% (2.74 +- 0.34% at N=4900)
+
+==============================================================================
+ALL VERIFICATION ASSERTIONS PASSED (exit 0) in 19.06 s!
+==============================================================================

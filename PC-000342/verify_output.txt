@@ -1,0 +1,180 @@
+==============================================================================
+SECTION 1: MACROSCOPICITY-GRW/CSL DICTIONARY & PEDALINO (2026) SCALE AUDIT
+==============================================================================
+  (1 amu / m_e)^2 = 3.322922e+06  (log10 = 6.52152)
+  Standard GRW (lam=1e-16 s^-1, rC=100 nm):    tau_e = 3.3229e+22 s, mu_GRW = 22.5215
+  Standard CSL (lam=2.2e-17 s^-1, rC=100 nm):  tau_e = 1.5104e+23 s, mu_CSL = 23.1791
+
+  Pedalino (2026) Eq. (10) (m=172 kDa, R=4.13 nm, L=0.983 m, v=160 m/s, d=133 nm):
+    Peak sensitivity at hbar/sigma_q = 11.44 nm (rC = 8.09 nm)
+    Eq.(10) shift mu(rC=100 nm) - mu(hbar/sigma_q=10 nm) = -0.9564 dex
+    (Implies mu(rC=100 nm) ~ 14.496 vs external uncalibrated Zenodo Bayesian ref 14.4800, diff=0.016 dex)
+  Proposed vertical MUSCLE (100x m=17.2 MDa, R=19.17 nm, 100x T_flight, fixed L/L_T):
+    Peak at hbar/sigma_q = 28.7 nm (rC = 20.3 nm)
+    Delta mu_peak = +5.790 dex (vs naive +6.000; finite-sphere loss = -0.210 dex) -> mu_peak ~ 21.24
+    Delta mu(100nm) = +5.993 dex -> mu(100nm) ~ 20.47 (still 2.05 dex below GRW)
+
+==============================================================================
+SECTION 2: THEOREM 1 - EXACT SO(3) REDUCTION & PLANAR-BOUND RESOLUTION
+==============================================================================
+  [2a] Exact SO(3) Wigner-3j/6j tensor formula (975 matrix elements, K=1..2, L=1..2, s=-1..+1):
+       max |M_num - M_analytic| = 4.663e-15  (PASS)
+  [2b] Exact Fraction rational product identity (140 cases, p=1..7, j=0..19):
+       0 mismatches; strict inequality 0 <= M < [P_{2p}(0)]^2 verified for all cases (PASS)
+       Asymptotic coefficient 3*L*(L+1)/8 at j=500 (L=2..10): max rel err = 2.585e-05  (PASS)
+  [2c] Non-perturbative 3D revival decay (L=2, j0=30, theta_2D=0.75000000):
+       eps*T_rev= 0.031: theta_3D=0.75057218  (excess over 2D = +5.722e-04 > 0)
+       eps*T_rev= 1.257: theta_3D=0.75057221  (excess over 2D = +5.722e-04 > 0)
+       eps*T_rev= 6.283: theta_3D=0.75057301  (excess over 2D = +5.730e-04 > 0)
+       eps*T_rev=12.566: theta_3D=0.75059733  (excess over 2D = +5.973e-04 > 0)
+  [2d] Classical baseline (dj=0) decay rate:
+       L=1 exact 6/(2j+1)^2 (j=5..100): max abs err = 2.86e-13  (PASS)
+       L=2 vs 3L(L+1)/(2j+1)^2 at j=200: rel diff   = 5.83e-09  (PASS)
+
+==============================================================================
+SECTION 3: THEOREM 2 - CONE THEOREM, 3D THERMAL DECAY & MAGIC ANGLE
+==============================================================================
+  [3a] Cone theorem 1 - M -> 1 - [P_L(cos chi)]^2 (j=300, L=2,4,6, dj=1,2): max err = 0.0087 (O(1/j) PASS)
+  [3b] Full non-secular 3D symmetric-top thermal revival rate vs Gamma_par(1-c^2)+Gamma_perp(1+c^2) (j0=80):
+       k=0, par only    (c=0.000): exact=0.050000, formula=0.050000, rel_err=0.000%
+       k=0, perp only   (c=0.000): exact=0.050016, formula=0.050000, rel_err=0.033%
+       k=0, rod-like    (c=0.000): exact=0.055004, formula=0.055000, rel_err=0.008%
+       magic, isotropic (c=0.575): exact=0.060009, formula=0.060000, rel_err=0.015%
+       magic, rod (dj2) (c=0.575): exact=0.047054, formula=0.046734, rel_err=0.683%
+       magic, rod (dj1) (c=0.575): exact=0.046932, formula=0.046734, rel_err=0.422%
+  [3c] Magic angle (cos chi = 1/sqrt(3), chi = 54.74 deg) triple enhancement:
+       Quantum baseline at j=200: <cos^2 beta>_cl = 0.33336 (exact 1/3), revival contrast = 0.66664 (exact 2/3, +33.3% vs k=0)
+       Thin-rod peak theta_m: k=0 -> 0.119966 (x=8.076); magic -> 0.143915 (x=7.319, 1.1996x)
+       Optimal nutation angle u*=cos^2(chi*) for L=2 CSL / thermal ratio:
+         Si needle (r=0.025)     : u*=0.7855 (chi*=27.59 deg), gain(magic)=1.9527x, gain(opt)=2.8512x
+         SiO2 needle (r=0.416)   : u*=0.4424 (chi*=48.31 deg), gain(magic)=1.5457x, gain(opt)=1.5871x
+         Isotropic (r=1)         : u*=0.3333 (chi*=54.74 deg), gain(magic)=1.3333x, gain(opt)=1.3333x
+         Disk (r->inf)           : u*=0.1547 (chi*=66.84 deg), gain(magic)=1.0000x, gain(opt)=1.0718x
+  [3d] Thermal-k equilibrium averages (p(u) = (sqrt(aI)/2) u^{-1/2} (1+(aI-1)u)^{-3/2}):
+       Si nanorod (Ic/I=0.015)   : <cos^2 chi>=0.0276, <1-P2^2>=0.7756 (1.0342x k=0)
+       Isotropic (Ic/I=1.0)      : <cos^2 chi>=0.3333, <1-P2^2>=0.8000 (1.0667x k=0)
+       Thin disk (Ic/I=2.0)      : <cos^2 chi>=0.4292, <1-P2^2>=0.7467 (0.9956x k=0)
+  [3e] Theorem 2B Exact Finite-j Symmetric-Top Quadrupole Formulas (L=2, BOTH dj=1 & dj=2):
+       Exact Fraction verification (675 (j,k) pairs x 2 = 1350 cases, j=1..25): 0 mismatches; max float diff vs 3j/6j = 1.02e-13 (PASS)
+       Midpoint strict lower bound [P2(k/Jbar)]^2 - M > 0 verified in Fraction for all j=1..50 (dj=2) & j=2..50 (dj=1) (PASS)
+       Finite-j overshoot 1 - M > 1 at shifted magic angle: holds for ALL 100/100 j in 1..100 (dj=2) and 55/99 j in 2..100 (dj=1)
+       O(j^-1) & O(j^-2) expansion at fixed c=k/j (j=2000, 5 angles): max j^3*|rem| = 125.83 (O(1) PASS)
+       Sign regions at j=100 vs 1-[P2(k/j)]^2:
+         dj=2: enhanced k in [0..3], reduced k in [4..57] (c in [0.04,0.57]), enhanced k in [58..100]
+         dj=1: enhanced k in [0..7], reduced k in [8..57] (c in [0.08,0.57]), enhanced k in [58..100]
+       Aligned spinning (k=j, where 1-P2(1)^2=0): strictly positive for all j=1..100 (PASS); at j=100: dj=2 -> 0.086223 (~9/j), dj=1 -> 0.058794 (~6/j)
+
+==============================================================================
+SECTION 4: THEOREM 3 - UNIVERSAL SHAPE BOUNDS & GRW BENCHMARK AUDIT
+==============================================================================
+  [4a] Thin-rod real-space I_0 formula vs multipole sum at x=4: diff = 1.94e-16  (PASS)
+  [4b] Small-x quadrupole limit at x=0.05:
+       Thin rod:       exact=1.08466265e-08, x^4/576=1.08506944e-08, rel_diff=3.749e-04
+       Ideal dumbbell: exact=9.75952377e-08,  x^4/64 =9.76562500e-08, rel_diff=6.248e-04
+
+  [4c] 3D Axisymmetric Shape Optimization Table (k=0, FOM = [I/(Ml^2)] * theta_m):
+       Thin rod (R/l=0)               | I/Ml^2=0.0833 | th_m=0.11997 (x= 8.08) | FOM/rod= 1.00x | dmu=+0.00
+       TMV cylinder (R/l=1/30)        | I/Ml^2=0.0836 | th_m=0.11430 (x= 7.65) | FOM/rod= 0.96x | dmu=-0.02
+       Si nanorod (R/l=0.05)          | I/Ml^2=0.0840 | th_m=0.10821 (x= 7.27) | FOM/rod= 0.91x | dmu=-0.04
+       Thick cylinder (R/l=0.25)      | I/Ml^2=0.0990 | th_m=0.02852 (x= 4.49) | FOM/rod= 0.28x | dmu=-0.55
+       Isotropic cyl (R/l=1/sqrt(3))  | I/Ml^2=0.1667 | th_m=0.00108 (x= 5.09) | FOM/rod= 0.02x | dmu=-1.74
+       Prolate spheroid (R/l=0.05)    | I/Ml^2=0.0505 | th_m=0.08643 (x= 9.24) | FOM/rod= 0.44x | dmu=-0.36
+       Thin disk (h/D=0)              | I/Ml^2=0.0625 | th_m=0.04053 (x= 5.73) | FOM/rod= 0.25x | dmu=-0.60
+       Thin ring (h/D=0)              | I/Ml^2=0.1250 | th_m=0.06514 (x= 4.85) | FOM/rod= 0.81x | dmu=-0.09
+       Touching dimer (R/l=0.25)      | I/Ml^2=0.0875 | th_m=0.04147 (x= 5.14) | FOM/rod= 0.36x | dmu=-0.44
+       Nanodumbbell (R/l=0.10)        | I/Ml^2=0.1640 | th_m=0.25920 (x= 6.52) | FOM/rod= 4.25x | dmu=+0.63
+       Nanodumbbell (R/l=0.05)        | I/Ml^2=0.2035 | th_m=0.35239 (x= 9.16) | FOM/rod= 7.17x | dmu=+0.86
+       Ideal dumbbell (R/l->0)        | I/Ml^2=0.2500 | th_m=0.50000 (x=  inf) | FOM/rod=12.50x | dmu=+1.10
+
+  [4d] Scale-Resolved Benchmark Table (Headline mu_peak vs GRW-scale mu(rC=100 nm)):
+       Stickler 2018 CNT (n=1, k=0)        | T_rev= 0.004 s | rC_pk= 4.4 nm | mu_pk=14.40 | mu(100nm)=10.75 (-3.65)
+       Stickler 2018 CNT (n=10, k=0)       | T_rev= 0.004 s | rC_pk= 4.4 nm | mu_pk=15.40 | mu(100nm)=11.75 (-3.65)
+       Stickler 2018 Si rod (n=1, k=0)     | T_rev= 0.029 s | rC_pk= 4.9 nm | mu_pk=16.96 | mu(100nm)=13.35 (-3.62)
+       Stickler 2018 Si rod (n=10, k=0)    | T_rev= 0.029 s | rC_pk= 4.9 nm | mu_pk=17.96 | mu(100nm)=14.35 (-3.62)
+       Stickler 2018 Si rod (n=10, magic)  | T_rev= 0.029 s | rC_pk= 5.2 nm | mu_pk=18.05 | mu(100nm)=14.47 (-3.58)
+       2509.13398 SiO2 dimer (n=1, k=0)    | T_rev= 0.139 s | rC_pk= 5.5 nm | mu_pk=18.93 | mu(100nm)=15.11 (-3.83)
+       Stickler 2018 TMV (n=1, k=0)        | T_rev=29.780 s | rC_pk=27.7 nm | mu_pk=22.91 | mu(100nm)=22.13 (-0.78)
+       Stickler 2018 TMV (n=1, magic)      | T_rev=29.780 s | rC_pk=30.1 nm | mu_pk=22.99 | mu(100nm)=22.25 (-0.74)
+       Nanodumbbell 300nm (R/l=0.05, k=0)  | T_rev=72.480 s | rC_pk=23.2 nm | mu_pk=23.78 | mu(100nm)=23.19 (-0.59)
+       Nanodumbbell 300nm (R/l=0.05, mag)  | T_rev=72.480 s | rC_pk=27.6 nm | mu_pk=23.83 | mu(100nm)=23.31 (-0.52)
+
+==============================================================================
+SECTION 5: THEOREM 4 - EXACT THERMAL & RESIDUAL-GAS DECOHERENCE CEILINGS
+==============================================================================
+  [5a] Theorem 4A Orientational Thermal-Ceiling Constants S_th:
+       Universal analytic bound (all 3D inv-sym shapes): S_uni  = 0.199471
+       Ideal dumbbell (magic angle, x_opt=3.269):        S_dbm  = 0.053332 (0.2674 * S_uni)
+       Ideal dumbbell (k=0,         x_opt=3.490):        S_db0  = 0.042061 (0.2109 * S_uni)
+       Thin rod       (magic angle, x_opt=4.545):        S_rodm = 0.024933 (0.1250 * S_uni)
+       Thin rod       (k=0,         x_opt=4.735):        S_rod0 = 0.019486 (0.0977 * S_uni)
+
+       2407.01215 Fig 1b exact anchor (SiO2, 1000 K): rho=2197.9 kg/m^3, gamma_Ph/M=0.8890 Hz/amu, h_rot*R^2/kB=0.3594 K nm^2/s
+       Required max gamma_Ph/M [Hz/amu] to reach GRW mu(100nm)=22.52 (C_cal=B_env=n=1, eta_th=2/3):
+         Universal bound         : gamma_Ph/M <= 2.043e-09 Hz/amu  (4.35e+08x below SiO2 @ 1000 K)
+         Ideal dumbbell (magic)  : gamma_Ph/M <= 8.479e-10 Hz/amu  (1.05e+09x below SiO2 @ 1000 K)
+         Ideal dumbbell (k=0)    : gamma_Ph/M <= 7.238e-10 Hz/amu  (1.23e+09x below SiO2 @ 1000 K)
+         Thin rod (k=0)          : gamma_Ph/M <= 4.334e-10 Hz/amu  (2.05e+09x below SiO2 @ 1000 K)
+
+  [5b] Theorem 4B CoM Sphere Thermal-Emission Ceiling:
+       Closed-form I2(aR) verified to <1e-10; max[aR^3 I2] = 0.290393 at aR_opt = 1.6818 (R_opt = 2.3784 rC)
+       K_CoM = 1.720245;  tau_CoM(rC) <= C_cal * K_CoM * hbar^2 * rho * rC / (me^2 * h_cm(T_int))
+       Full 2D (R, Delta X) exact Green-tensor ratio check (lam=10 um, rC=100 nm): max ratio = 1.0000000 <= 1 (PASS)
+
+       SiO2 Thermal Ceilings at rC=100 nm (C_cal=B_env=n=1, eta_th=2/3) from 2407.01215:
+       T[K]  | gamma/M [Hz/amu] | lam_eff[um] | rot_uni | rot_db(mag) | CoM_max | CoM-rot [dex]
+         50  |        9.539e-07 |        40.7 |   18.52 |       17.94 |   26.30 |         +7.78
+         77  |        1.621e-05 |        24.0 |   16.67 |       16.10 |   24.61 |         +7.94
+        100  |        9.954e-05 |        21.6 |   15.49 |       14.92 |   23.73 |         +8.24
+        150  |        1.020e-03 |        17.9 |   13.97 |       13.40 |   22.56 |         +8.58
+        200  |        4.193e-03 |        14.4 |   13.05 |       12.48 |   21.75 |         +8.70
+        300  |        2.538e-02 |        11.0 |   11.88 |       11.31 |   20.74 |         +8.86
+        500  |        1.613e-01 |         9.7 |   10.68 |       10.10 |   19.83 |         +9.15
+       1000  |        8.890e-01 |         9.2 |    9.56 |        8.99 |   19.04 |         +9.47
+
+  [5c] Theorem 4C Residual-Gas Collision Ceilings (rC=100 nm, C_cal=B_env=n=1):
+       Stickler 2018 CNT gas check (N2, 300 K, 5e-9 mbar, d_eff=2d): 1/Gamma = 143.3 ms (published: ~145 ms)
+       Cylinder max[theta/x^3]:  k=0 -> 0.002005 (l_opt=282.0 nm); magic -> 0.002666 (l_opt=280.3 nm)
+       Dumbbell max[theta/x^1.6]: k=0 -> 0.038098 (l_opt=384.2 nm); magic -> 0.049606 (l_opt=373.0 nm)
+       Si cylinder (k=0, N2 300 K, c_eff=1): p_max(GRW)=3.41e-13 mbar (n_g=8.23e+03 cm^-3) | mu_max(1e-12 mbar)=21.59
+       Si cylinder (k=0, N2 300 K, c_eff=2): p_max(GRW)=1.70e-13 mbar (n_g=4.11e+03 cm^-3) | mu_max(1e-12 mbar)=20.98
+       Si cylinder (k=0, He 4 K  , c_eff=1): p_max(GRW)=1.49e-14 mbar (n_g=2.69e+04 cm^-3) | mu_max(1e-12 mbar)=18.87
+       Si cylinder (k=0, He 4 K  , c_eff=2): p_max(GRW)=7.44e-15 mbar (n_g=1.35e+04 cm^-3) | mu_max(1e-12 mbar)=18.26
+       Si dumbbell (k=0, N2 300 K, c_eff=1): p_max(GRW)=9.54e-13 mbar (n_g=2.30e+04 cm^-3) | mu_max(1e-12 mbar)=22.49
+
+  [5d] Theorem 4D(i) Small-Particle Validity Domain & Large-Particle Surface-Emission CoM Limit (2407.01215):
+       GRW-scale optima: R_opt(CoM)=237.8 nm, l_opt(db,mag)=462.4 nm, l_opt(rod,k=0)=669.6 nm
+       T[K]  | lam_eff[um] | k*R_opt(CoM) | k*(l_opt/2)[db] | k*(l_opt/2)[rod] | mu_CoM^surf(BB eps=1)
+         50  |        40.7 |       0.0367 |          0.0357 |           0.0517 |                 23.89
+        150  |        17.9 |       0.0835 |          0.0812 |           0.1175 |                 21.51
+        300  |        11.0 |       0.1355 |          0.1317 |           0.1907 |                 20.00
+       1000  |         9.2 |       0.1631 |          0.1586 |           0.2297 |                 17.39
+
+  [5e] Theorem 4D(ii) m-Fold Fractional-Revival Ceilings (t = T_rev/m; 2110.01301):
+       Thermal SiO2 (50 K) & Gas Si (N2 300 K, c_eff=1) GRW Ceilings for m in {1, 2, 4, 8}:
+       m | dmu_th | SiO2 50K(Tenv=0) | SiO2 50K(Teq) | Si cyl(k=0) p_max | Si cyl(mag) p_max | Si db(k=0) p_max | Si db(mag) p_max
+       1 | +0.000 |            18.52 |         18.07 |     3.41e-13 mbar |     3.93e-13 mbar |    9.54e-13 mbar |    1.11e-12 mbar
+       2 | +0.151 |            18.67 |         18.22 |     4.82e-13 mbar |     5.56e-13 mbar |    1.30e-12 mbar |    1.50e-12 mbar
+       4 | +0.301 |            18.82 |         18.37 |     6.81e-13 mbar |     7.86e-13 mbar |    1.77e-12 mbar |    2.05e-12 mbar
+       8 | +0.452 |            18.97 |         18.52 |     9.64e-13 mbar |     1.11e-12 mbar |    2.41e-12 mbar |    2.78e-12 mbar
+       Cryogenic He 4 K (k=0, c_eff=1): Si cyl p_max = 1.49e-14 (m=1) -> 4.21e-14 mbar (m=8); Si db p_max = 4.17e-14 (m=1) -> 1.05e-13 mbar (m=8)
+       Fractional-revival direct observable contrast vs k=0 classical baseline [P_L(0)]^2:
+         m=1 (t=T_rev/1): Delta<P_2>=+0.7500, Delta<P_4>=+0.8594, Delta<P_8>=+0.9252
+         m=2 (t=T_rev/2): Delta<P_2>=-0.7500, Delta<P_4>=+0.2344, Delta<P_8>=+0.1987
+         m=4 (t=T_rev/4): Delta<P_2>=+0.0000, Delta<P_4>=-0.5469, Delta<P_8>=+0.2236
+         m=8 (t=T_rev/8): Delta<P_2>=+0.0000, Delta<P_4>=+0.0000, Delta<P_8>=-0.3928
+
+  [5f] Theorem 4D(iii) Ambient Blackbody Absorption & Elastic Rayleigh Scattering (T_env):
+       Kirchhoff equilibrium (T_int = T_env): Gamma_em+abs >= 2*Gamma_em -> Delta mu_rot = -0.4515 dex (exact -3/2 log10 2)
+       (Exact cancellation with m=8 fractional gain +0.4515 dex; CoM shifts by -0.3010 dex -> CoM advantage widens by +0.1505 dex to +7.93..+9.62 dex)
+       Elastic Rayleigh angular prefactor 1/(18 pi^3) sin^2(theta): quadrature diff = 7.59e-19 (PASS)
+       Thermal Bose integral int x^6 n(1+n) dx = 16 pi^6/21 = 732.4870 (vs 720 zeta(7) = 726.0115, +0.89%)
+       Mass-independent elastic Rayleigh ceiling mu_rot^scat & 300nm-40MDa rate Gamma_rev(k=0) at T_env=4,50,300 K:
+         Si needle (eps=11.7)  : 4K: G=6.45e-13Hz, mu_rod<=32.99 (uni<=33.61) | 50K: G=3.08e-05Hz, mu_rod<=25.32 (uni<=25.94) | 300K: G=8.61e+00Hz, mu_rod<=19.87 (uni<=20.49)
+         SiO2 needle (eps=3.8) : 4K: G=2.38e-14Hz, mu_rod<=34.43 (uni<=35.05) | 50K: G=1.13e-06Hz, mu_rod<=26.75 (uni<=27.37) | 300K: G=3.18e-01Hz, mu_rod<=21.30 (uni<=21.92)
+         SiO2 needle (eps=2.1) : 4K: G=1.36e-15Hz, mu_rod<=35.67 (uni<=36.29) | 50K: G=6.48e-08Hz, mu_rod<=27.99 (uni<=28.61) | 300K: G=1.81e-02Hz, mu_rod<=22.55 (uni<=23.17)
+       Lossless Si needle GRW ambient-T limit: T_env <= 125.4 K (rod peak), <= 153.8 K (universal)
+       Si nanodumbbell (R/l=0.05): chi_aniso=9.415e-04 -> mu_scat_uni(300 K) <= 28.45 (at ~10^4x weaker optical alignment V0)
+
+==============================================================================
+ALL VERIFICATION CHECKS PASSED (exit 0) in 8.72 s
+==============================================================================

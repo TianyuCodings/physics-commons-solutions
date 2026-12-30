@@ -1,0 +1,138 @@
+================================================================================
+PC-002626 VERIFICATION SUITE
+================================================================================
+
+[A] DIHEDRAL GEOMETRY & THEOREM 1 (CARNAHAN-STARLING GB STABILITY)
+  LO (Odette 2024 EELS) : gamma_s=1.800 J/m^2, psi=70.53 deg, f_v=0.5185, h(psi)=0.6187
+  NOM (Taller 2026)     : gamma_s=2.003 J/m^2, psi=72.57 deg, f_v=0.5641, h(psi)=0.6495
+  HI (Aduloju 75deg)    : gamma_s=2.318 J/m^2, psi=75.00 deg, f_v=0.6204, h(psi)=0.6884
+
+  Isolated CS vs vdW vs Ideal + Finite-Coverage Universal Ceilings (gamma_s = 2.003 J/m^2):
+  T(C)  sig | R_c*(nm)   m_c*(CS)  CS/id  CS/vdW | N_ceil(.25) N_ceil(1.0) om*(1.0)   N_abs_id
+   450   50 |    54.58   8.60e+05  0.954   1.001 |   4.564e+19   9.917e+19    0.745  3.315e+20
+   450  100 |    27.74   2.06e+05  0.915   1.003 |   3.771e+19   7.675e+19    0.715  3.315e+20
+   450  150 |    18.74   8.83e+04  0.882   1.005 |   3.305e+19   6.486e+19    0.698  3.315e+20
+   450  200 |    14.21   4.80e+04  0.853   1.007 |   2.982e+19   5.709e+19    0.687  3.315e+20
+   450  300 |     9.65   2.01e+04  0.803   1.013 |   2.545e+19   4.713e+19    0.671  3.315e+20
+   500  100 |    27.68   1.94e+05  0.921   1.002 |   3.612e+19   7.405e+19    0.719  3.100e+20
+   500  150 |    18.69   8.33e+04  0.889   1.004 |   3.175e+19   6.275e+19    0.702  3.100e+20
+   550   50 |    54.43   7.60e+05  0.960   1.001 |   4.159e+19   9.171e+19    0.752  2.912e+20
+   550  100 |    27.62   1.83e+05  0.926   1.002 |   3.467e+19   7.157e+19    0.722  2.912e+20
+   550  150 |    18.64   7.88e+04  0.896   1.004 |   3.057e+19   6.080e+19    0.705  2.912e+20
+   550  200 |    14.13   4.30e+04  0.869   1.006 |   2.769e+19   5.371e+19    0.693  2.912e+20
+   550  300 |     9.58   1.81e+04  0.823   1.011 |   2.378e+19   4.457e+19    0.677  2.912e+20
+   600   50 |    54.37   7.18e+05  0.962   1.001 |   3.984e+19   8.844e+19    0.755  2.745e+20
+   600  100 |    27.57   1.74e+05  0.930   1.002 |   3.335e+19   6.929e+19    0.725  2.745e+20
+   600  150 |    18.60   7.48e+04  0.901   1.003 |   2.948e+19   5.900e+19    0.708  2.745e+20
+   600  200 |    14.09   4.09e+04  0.876   1.005 |   2.676e+19   5.221e+19    0.696  2.745e+20
+   600  300 |     9.55   1.72e+04  0.832   1.010 |   2.303e+19   4.343e+19    0.680  2.745e+20
+   650  100 |    27.53   1.65e+05  0.934   1.002 |   3.214e+19   6.718e+19    0.728  2.597e+20
+   650  150 |    18.56   7.11e+04  0.907   1.003 |   2.847e+19   5.733e+19    0.710  2.597e+20
+
+  Finite-coverage (1-omega) reduction at 600 C, 100 MPa, N_b=1e14 m^-2: -28.1% (R*=21.95 nm)
+
+[B] THEOREM 2: SINK STRENGTHS, CONTINUUM BDZ COLLECTION LENGTHS & ALLOY RANKING
+  EUROFER97 (Tan 2020 Table 3): k0^2=3.143e+14 m^-2 -> L0=56.4 nm (PAGB M23C6 site density=1.13e+13 m^-2)
+  EUROFER97 (Odette 2024 p.62): k0^2=4.009e+14 m^-2 -> L0=49.9 nm
+  EUROFER97 (creep-recovered) : k0^2=1.218e+14 m^-2 -> L0=90.6 nm
+  Yan 2026 STIP-III 511 C     : S_bub=7.197e+15 m^-2, km^-1=11.54 nm
+    w_BDZ = 20, 25, 30 nm    -> L_coll = 17.46, 19.44, 21.43 nm
+  CNA1      (Tan 2020 Table 3): k0^2=3.920e+14 m^-2 -> L0=50.5 nm
+  CNA3      (Tan 2020 Table 3): k0^2=1.006e+15 m^-2 -> L0=31.5 nm (L_tan/L_cna3 = 1.79x)
+  ODS-EU TM (Tan 2020 Table 3): k0^2=1.543e+15 m^-2 -> L0=25.5 nm
+  14YWT     (Tan 2020 Table 3): k0^2=1.552e+16 m^-2 -> L0=8.03 nm
+
+  HTHE-immunization design bound (600 C, 150 MPa, 1500 appm EOL, N_b=3e13 m^-2):
+    Required L_coll <= 8.25 nm  <=>  k_m,req^2 >= 1.47e+16 m^-2
+    Ratio k_m,req^2 / k0^2: E97=46.8x, CNA3=14.6x, ODS-EU=9.5x, 14YWT=0.95x
+
+[C] LOWER TEMPERATURE CUTOFF T_min & CAVITATION TIMESCALES (I_geom = 0.03498)
+  D0_sub = 3.97e-07 m^2/s (a0=0.2867 nm, nu_v=2.9e13 s^-1)
+  T(C) | L_He(s)(1FPY) L_He(GB)(1FPY) | t_HR(1e13,150) t_HR(1e14,150) | t_HR_Fe(1e14)
+   300 |       0.16 nm        23.0 um |    301858.80 h     9545.613 h |   3.418e-01 h
+   350 |       1.11 nm        59.9 um |     16123.09 h      509.857 h |   4.336e-02 h
+   400 |       5.65 nm       135.5 um |      1330.79 h       42.083 h |   7.519e-03 h
+   450 |      22.92 nm       273.7 um |       155.09 h        4.904 h |   1.670e-03 h
+   500 |      77.60 nm       504.9 um |        23.87 h        0.755 h |   4.527e-04 h
+   550 |     226.52 nm       864.6 um |         4.61 h        0.146 h |   1.443e-04 h
+   600 |     584.87 nm      1392.0 um |         1.08 h        0.034 h |   5.264e-05 h
+   650 |    1362.68 nm      2128.6 um |         0.29 h        0.009 h |   2.148e-05 h
+  STIP-III (68 wk) substitutional diffusion length: 307 C -> 0.25 nm, 511 C -> 113.5 nm (w_BDZ = 20-30 nm)
+
+  Dyson-Rice constrained coalescence strain & irradiation-creep accommodation (150 MPa):
+    EUROFER97 (16 um)       , N_b=1e+13: eps_c=0.1207%, dpa_irr(pre-sw)= 16.1 dpa, dpa_irr(swelling)=0.52 dpa
+    EUROFER97 (16 um)       , N_b=1e+14: eps_c=0.0382%, dpa_irr(pre-sw)=  5.1 dpa, dpa_irr(swelling)=0.16 dpa
+    Ausformed E97-2 (85 um) , N_b=1e+13: eps_c=0.0227%, dpa_irr(pre-sw)=  3.0 dpa, dpa_irr(swelling)=0.10 dpa
+    Ausformed E97-2 (85 um) , N_b=1e+14: eps_c=0.0072%, dpa_irr(pre-sw)=  1.0 dpa, dpa_irr(swelling)=0.03 dpa
+
+[D] TWO-SIDED C_He^crit(T, sigma) BOUNDS FOR EUROFER97/F82H [appm He]
+  T(C)  sig | C_lo(K=1.5)  C_lo(K=1) |  C_nom_lo  C_nom_hi | C_ceil(.25)  C_abs(<1)
+   450   50 |         152        328 |      1855     11176 |       18993      41270
+   450  100 |          37         86 |       568      4437 |       15693      31938
+   450  150 |          16         37 |       259      2220 |       13755      26994
+   450  200 |           9         20 |       144      1293 |       12410      23759
+   450  300 |           4          9 |        62       573 |       10591      19615
+   500   50 |         143        308 |      1743     10543 |       18107      39645
+   500  100 |          35         81 |       535      4184 |       15031      30815
+   500  150 |          15         35 |       244      2097 |       13215      26113
+   500  200 |           8         19 |       136      1223 |       11948      23027
+   500  300 |           3          8 |        58       543 |       10228      19062
+   550   50 |         135        290 |      1645      9978 |       17306      38163
+   550  100 |          33         76 |       505      3959 |       14430      29785
+   550  140 |          17         39 |       265      2247 |       13011      26040
+   550  150 |          14         33 |       231      1986 |       12721      25303
+   550  200 |           8         18 |       129      1160 |       11525      22352
+   550  300 |           3          8 |        55       516 |        9894      18549
+   600   50 |         128        274 |      1557      9470 |       16579      36806
+   600  100 |          32         72 |       479      3757 |       13880      28836
+   600  150 |          14         32 |       219      1887 |       12267      24554
+   600  200 |           7         17 |       123      1103 |       11135      21727
+   600  300 |           3          7 |        53       492 |        9586      18073
+   650   50 |         121        260 |      1477      9011 |       15914      35557
+   650  100 |          30         69 |       455      3574 |       13374      27957
+   650  150 |          13         30 |       209      1797 |       11849      23858
+   650  200 |           7         17 |       117      1051 |       10775      21144
+   650  300 |           3          7 |        50       470 |        9299      17627
+
+[E] TRANSGRANULAR CREEP CALIBRATION & HTHE-VS-TG PHASE DIAGRAM (10 appm/dpa)
+  F82H IAE   LMP_R = 45635.7 + (-7917.3)*log10(sig): RMSE_log10(t_R) = 0.177 (1.50x)
+  F82H JAERI LMP_R = 43823.6 + (-6742.7)*log10(sig): RMSE_log10(t_R) = 0.109 (1.29x)
+  Cross-check 100 MPa: F82H IAE LMP_R=29801 vs Tan E97 LMP_R(600C)=29964 (diff 0.54%)
+  Tan 2020 600 C, 100 MPa: E97 t_R=20756 h, CNA3 t_R=5274960 h (gain=254x; sink L_coll reduction only 1.79x!)
+  Design strain-rate check (C_MG=0.05): E97(550C,150MPa)=4.29e-10 s^-1, E97(600C,100MPa)=6.69e-10 s^-1, CNA3(600C,150MPa)=1.60e-10 s^-1 (all << 1e-7 s^-1)
+
+  Phase diagram at G_dpa = 1e-6 dpa/s (STEP peak) and [3e-7 dpa/s DEMO in brackets]:
+  T(C)  sig | dpa_sf(IAE)   [DEMO] dpa_sf(JAE)    Mode(E97) |    dpa_HTHE_nom | dpa_TG(CNA3)  CNA3_nom
+   450  200 |      9449.2   4234.6     6.3e+04 HTHE-EXPOSED |   14.4.. 129.3 |      2.4e+08      25.8
+   450  150 |     7.7e+04  3.5e+04     3.7e+05 HTHE-EXPOSED |   25.9.. 222.0 |      5.5e+09      46.3
+   450  100 |     1.5e+06  6.7e+05     4.7e+06 HTHE-EXPOSED |   56.8.. 443.7 |      4.7e+11     101.6
+   500  200 |       219.2     98.2      1284.9 HTHE-EXPOSED |   13.6.. 122.3 |      5.4e+05      24.4
+   500  150 |      1562.1    700.1      6843.6 HTHE-EXPOSED |   24.4.. 209.7 |      1.0e+07      43.7
+   500  100 |     2.5e+04  1.1e+04     7.2e+04 HTHE-EXPOSED |   53.5.. 418.4 |      6.6e+08      95.6
+   550  180 |        15.8      6.1        75.2  BORDER(JAE) |   16.0.. 141.8 |       7175.0      28.7
+   550  150 |        50.8     22.8       203.5 HTHE-EXPOSED |   23.1.. 198.6 |      41439.2      41.3
+   550  140 |        79.1     35.4       296.5 HTHE-EXPOSED |   26.5.. 224.7 |      80465.3      47.4
+   550  100 |       683.9    306.5      1862.4 HTHE-EXPOSED |   50.5.. 395.9 |      2.0e+06      90.4
+   600  150 |         1.2      0.4         8.8   TG-PREEMPT |   21.9.. 188.7 |        312.7      39.2
+   600  100 |        28.4     12.7        73.0  BORDER(JAE) |   47.9.. 375.7 |      12355.7      85.7
+   600   75 |       161.5     72.4       320.8 HTHE-EXPOSED |   80.4.. 577.8 |      1.7e+05     143.8
+   600   50 |      1873.4    839.6      2587.1 HTHE-EXPOSED |  155.7.. 947.0 |      6.6e+06     278.4
+   650  100 |         0.7      0.2         2.6   TG-PREEMPT |   45.5.. 357.4 |        129.7      81.4
+   650   75 |         8.1      2.4        16.5   TG-PREEMPT |   76.3.. 549.4 |       1529.5     136.5
+   650   50 |        87.4     39.2       118.6 HTHE-EXPOSED |  147.7.. 901.1 |      49519.9     264.3
+
+[F] FIVE EXPERIMENTAL BENCHMARK RECONCILIATIONS
+  1. Yan et al. (2026) STIP-III EUROFER97:
+     511 C, 1740 appm, w_BDZ=20-30 nm -> L_coll=17.5-21.4 nm -> GB bubble coverage omega=7.7%-9.5%
+     450 C tensile (1e-3 s^-1, eps_f=2.78% -> t_test=27.8 s) at 700 MPa: t_HR(1e14)=3783 s (136x > t_test!)
+  2. Schroeder & Ullmaier (1991) DIN 1.4914 in-beam creep (600 C, ~3000 appm):
+     Rate ratio beam/STEP=2778x, beam/DEMO=9259x -> fusion/beam N_b scaling=0.010-0.071
+     Predicted 600 C, 100 MPa high-rate threshold: 2658 appm (3e14, 56nm) to 3757 appm (1e14, 19nm)
+  3. Austenitic 316SS benchmark (Taller & Pauly 2026 p. 11: 3 appm at 69 MPa, 760 C):
+     Predicted C_crit (N_b=1e13 m^-2, L_coll=3.16-8.0 um): 2.1-5.4 appm (observed: 3 appm!)
+  4. FFTF/MOTA fast-reactor pressurized tubes (550 C, 100 MPa, ~20-30 appm at 100 dpa):
+     Even conservative lower bound C_lo(K=1) = 76 appm > 30 appm (no HTHE expected)
+  5. Shiba et al. (1996) 10B-doped F82H (>500 C, <0.1 dpa, unstressed + fast tensile):
+     sigma_irr = 0 -> R_c* = inf during irradiation; fast post-irr tensile t_test << t_HR -> no creep HTHE
+
+ALL ASSERTIONS PASSED in 4.20 s.

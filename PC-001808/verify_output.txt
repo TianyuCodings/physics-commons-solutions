@@ -1,0 +1,129 @@
+====================================================================================
+PHYSICS COMMONS PC-001808 — FULL VERIFICATION SUITE
+====================================================================================
+
+[SECTION 1] CALIBRATION BENCHMARKS AGAINST PRIMARY LITERATURE
+  1.1 Toroš-Bassi disk: lambda_min(1e-7 m)=6.944e-17, (1e-5 m)=3.139e-20, (1 m)=2.778e-10 s^-1
+  1.2 Vinante 2020 cantilever: lambda_max(1e-7 m)=1.892e-10, (1e-5 m)=1.083e-12 s^-1
+  1.3 LISA Pathfinder 2018: lambda_max(1e-7 m)=3.743e-09, (2 cm)=4.436e-19 s^-1
+  1.4 XENONnT 2026 95% CL rate: CSL=377.9, DP=368.4 events/(t*yr) (diff=2.51%)
+  1.5 Bulk heating: Moon CSL<9.534e+02 s^-1 m^-2; Cu DP R0>4.630e-12 m, Moon DP R0>7.008e-12 m
+  1.6 Cold atoms (Kovachy 2015): I_white=3.09657 s^3 -> lambda/rC^2 < 4.683e+06 s^-1 m^-2
+  1.7 Figurato 2024 (Penrose): 2D 25um tau=2.56 s; 2D 246um R0_max=1.290e-04 m
+      3D 1um cube: Penrose tau=7.47e-03 s, R0_max=2.428e-07 m | Diósi tau=1.878e-01 s (CLOSED! need L>1.798 um)
+      3D 10um cube: Penrose R0_max=3.9496e-04 m | Diósi R0_max=1.3455e-04 m (ratio=2.9355, (8pi)^1/3=2.9292)
+  1.8 Vinante 2020 CD-dCSL: (16um, 1nK)->1.116e-21 s^-1; (1mm, 1K)->1.270e-09 s^-1
+  1.9 LF-dCSL closure: T_beta^crit=6.121e-09 K (2401 params: 6.121e-09 K, bottleneck rC=1.977e-06 m)
+      LF-dDP plateaus: Dania(2401)=6.46e-12 K, Dania(95%CL)=2.29e-12 K, Vinante=1.40e-13 K
+
+[SECTION 2] ANALYTICAL IDENTITIES VERIFIED BY DIRECT QUADRATURE
+  2.1 g(t;Omega0)/t vs dblquad: OU rel_err=2.14e-16, Gauss rel_err=2.59e-16
+  2.2 Free cCSL variance vs dblquad: OU rel_err=1.30e-16, Gauss rel_err=3.33e-16
+      At u=1.7: exact=0.42708 | 1805.10100 fn.2=0.92708 (exact+0.5!) | 1605.01891 Eq.(55) dim-broken: t=1s->0.2943, t=10s->1.3786
+  2.3 Pinch-and-rebound: OU Om*=6.2833e-03 (an:6.2832e-03), fac=6.2831e-05 (an:6.2832e-05)
+      Gauss Om*=8.8858e-03 (an:8.8858e-03), fac=4.1327e-05 (an:4.1327e-05)
+  2.4 Exact finite-dim N-body LF operator proof (m1!=m2, |mu_k|^2/M^2=0.0799):
+      |T1|=3.8e-16, T2 rel_err=2.1e-15, T3(exact N-body) rel_err=1.8e-15, |D_full-sum|=2.8e-16, |D_diss(X)|=1.4e-17
+      (Rigid pre-projection inside L_k would underestimate T3 by 12.51x!)
+      J_4 quad check: DP rel_err=0.00e+00, CSL rel_err=0.00e+00
+  2.5 CD-dDP universal ceiling: C_*=0.31375 at y_*=1.4833 -> Vin/g_exp=8.431e-03, Dan/g_exp=2.282e-06
+  2.6 LF heating floors (c=hbar^2 beta/(8 m sigma^2)): CSL min=0.285714 (2/7), DP min=0.400000 (2/5)
+      Net-heating positivity ceiling T_mat/(E_sig/k_B): CSL < 3.2656 (T_eff_min=3.2656), DP < 2.1861 (T_eff_min=2.1861)
+  2.7 1D Schwinger Delta E_cube vs 3D Fourier (L=1,d=4,R0=0.5): 1D=0.7242745, 3D=0.7242743, rel_err=3.27e-07
+
+[SECTION 3] PHASE DIAGRAM 1: COLORED CSL (cCSL) IN (r_C, lambda, Omega_0)
+  White noise (Omega0=inf): rC in [1.17e-07, 6.03e-04] m | peak=1.18e+07 @ 1.00e-05 m | area=13.66 dec^2
+  --- cCSL (OU) key regimes ---
+    Om=1.000e+18 rad/s        : rC in [2.88e-08, 6.03e-04] m | peak=5.306e+07 | area=18.42 dec^2
+    Om=1.000e+12 rad/s        : rC in [3.09e-09, 6.03e-04] m | peak=5.390e+07 | area=24.86 dec^2
+    Om=1.000e+04 rad/s        : rC in [1.00e-10, 6.03e-04] m | peak=5.337e+07 | area=43.07 dec^2
+    Om=3.000e+03 rad/s        : rC in [1.00e-10, 6.03e-04] m | peak=5.211e+07 | area=44.76 dec^2
+    Om=1.000e+00 rad/s        : rC in [1.00e-10, 1.58e-04] m | peak=2.686e+05 | area=29.90 dec^2
+    Om=6.283e-03 rad/s [PINCH]: rC in [1.00e-10, 5.37e-05] m | peak=3.387e+03 | area=18.56 dec^2
+    Om=1.000e-03 rad/s        : rC in [1.00e-10, 7.08e-05] m | peak=1.091e+04 | area=21.51 dec^2
+    Om=1.000e-04 rad/s        : rC in [1.00e-10, 1.26e-04] m | peak=1.064e+05 | area=27.42 dec^2
+  --- cCSL (Gauss) key regimes ---
+    Om=1.000e+18 rad/s        : rC in [1.15e-08, 6.03e-04] m | peak=5.390e+07 | area=21.49 dec^2
+    Om=1.000e+12 rad/s        : rC in [6.31e-10, 6.03e-04] m | peak=5.390e+07 | area=25.24 dec^2
+    Om=1.000e+04 rad/s        : rC in [1.00e-10, 6.03e-04] m | peak=5.330e+07 | area=44.82 dec^2
+    Om=3.000e+03 rad/s        : rC in [1.00e-10, 6.03e-04] m | peak=5.188e+07 | area=44.75 dec^2
+    Om=1.000e+00 rad/s        : rC in [1.00e-10, 1.38e-04] m | peak=1.521e+05 | area=28.37 dec^2
+    Om=8.886e-03 rad/s [PINCH]: rC in [1.00e-10, 4.79e-05] m | peak=2.228e+03 | area=17.52 dec^2
+    Om=1.000e-03 rad/s        : rC in [1.00e-10, 1.00e-02] m | peak=2.125e+19 | area=134.66 dec^2
+    Om=1.000e-04 rad/s        : rC in [1.00e-10, 1.00e-02] m | peak=inf | area=  inf dec^2
+  AURIGA strictly subdominant everywhere; Fein 2019 caps Om->0 cCSL rebound at finite margin >= 1.89e+09 (at 1e-7 m)
+  Adler point (1e-7 m, 1e-8 s^-1) reopens in cCSL below Om = 4.860e-03 (OU) / 6.338e-03 rad/s (Gauss)
+
+[SECTION 4] PHASE DIAGRAM 2: DISSIPATIVE CSL (CD-dCSL & LF-dCSL)
+  4.1 CD-dCSL complete closure (all rC in (0,inf)):
+      Conv I  (m_a = m_0):   T_0^crit = 1.2400e-08 K (bottleneck rC = 3.802e-06 m)
+      Conv II (m_a = m_nuc): T_0^crit = 7.0422e-09 K (bottleneck rC = 2.551e-06 m)
+      Exact rC -> inf closure (Vinante 2020 alone, both CD & LF): T_0 < 2.188e-07 K
+      Low-T0 cantilever cooling check @ Conv-I bottleneck: lmax_cant_cool=1.11e-18 vs lmin_disk=1.04e-19 s^-1 (10.7x weaker)
+  4.2 LF-dCSL complete closure: raw T_beta < 6.1206e-09 K -> +micro stability T_beta < 9.1231e-09 K (+49.1%, rC*=5.012e-06 m)
+      Exact many-body LF-dCSL CM friction check: T_flip(Vin @ 1.98um)=6.19e-22 K, T_flip(Dan @ 0.1um)=2.57e-15 K;
+      (flips above 6.12 nK only for rC < 7.67e-09 m [Dan] / 1.35e-08 m [Vin], deep inside rC_stab=5.01 um!)
+      2/7 LF-dCSL injection-floor benchmark (T_beta >> T_mat or T_beta <= T_instab): Cu rC > 2.78e-09 m | Moon 3sig rC > 3.80e-09 m
+  4.3 GRW point (1e-7 m, 1e-16 s^-1) closure:
+      LF-dCSL: T < 1.007e-05 K (Dania 95%CL) | T < 2.274e-05 K (+micro stab)
+      CD-dCSL Conv I:  T < 1.378e-05 K (macroscopicity alone!)
+      CD-dCSL Conv II: T < 9.601e-06 K (Dania [7.23e-08, 9.60e-06] + macro < 1.15e-06 K)
+  4.4 Surviving mechanical viable windows at benchmark T_0 (CD-I, CD-II, LF+stab):
+      T0=1.0e-07 K | CD-I:[2.09e-07,2.00e-05] pk=1.45e+01 | CD-II:[3.69e-07,2.00e-05] pk=1.61e+01 | LF+stab:[1.51e-06,2.00e-05] pk=1.63e+01
+      T0=1.0e-04 K | CD-I:[2.00e-10,6.03e-04] pk=1.63e+04 | CD-II:[2.93e-09,6.03e-04] pk=1.63e+04 | LF+stab:[4.79e-08,6.03e-04] pk=1.63e+04
+      T0=1.0e+00 K | CD-I:[1.00e-11,6.03e-04] pk=5.39e+07 | CD-II:[1.00e-11,6.03e-04] pk=5.39e+07 | LF+stab:[4.79e-10,6.03e-04] pk=5.39e+07
+      T0=2.7e+00 K | CD-I:[1.00e-11,6.03e-04] pk=5.39e+07 | CD-II:[1.00e-11,6.03e-04] pk=5.39e+07 | LF+stab:[2.93e-10,6.03e-04] pk=5.39e+07
+
+[SECTION 5] PHASE DIAGRAM 3: COLORED DP (cDP) IN (R_0, Omega_0)
+  5.1 Exact complete-exclusion thresholds Omega_0^crit (all R_0 >= 1e-15 m closed for Omega_0 < Omega_0^crit):
+      L=10 um cube (Diósi):   OU < 3.757e-02 rad/s | Gauss < 6.659e-02 rad/s
+      L=10 um cube (Penrose): OU < 1.495e-03 rad/s | Gauss < 2.649e-03 rad/s
+      L=2.0 um cube (Diósi):  OU < 2.132e+02 rad/s | Gauss < 2.648e+02 rad/s
+      L=1.0 um cube (Penrose):OU < 3.840e+02 rad/s | Gauss < 4.425e+02 rad/s  (Diósi: ALREADY CLOSED at Om=inf!)
+  5.2 Mechanical granular white-noise DP limits (Diósi): LPF R0>5.09e-14 m (1-atom) / 8.08e-14 m (Helou 4-atom FCC), Cantilever R0>1.99e-15 m
+  5.3 Surviving cDP viable window [R0_min, R0_max] (Diósi conv., L=10 um cube, OU):
+      Om=      inf rad/s: [4.50e-10, 1.35e-04] m (5.48 dec) | xe=4.5e-10, mn=7.0e-12, lpf=5.1e-14
+      Om= 1.00e+18 rad/s: [8.77e-11, 1.35e-04] m (6.19 dec) | xe=8.8e-11, mn=7.0e-12, lpf=5.1e-14
+      Om= 1.00e+15 rad/s: [7.00e-12, 1.35e-04] m (7.28 dec) | xe=2.0e-12, mn=7.0e-12, lpf=5.1e-14
+      Om= 1.00e+14 rad/s: [6.07e-12, 1.35e-04] m (7.35 dec) | xe=4.4e-13, mn=6.1e-12, lpf=5.1e-14
+      Om= 1.00e+13 rad/s: [9.53e-14, 1.35e-04] m (9.15 dec) | xe=9.5e-14, mn=0.0e+00, lpf=5.1e-14
+      Om= 1.00e+10 rad/s: [5.09e-14, 1.35e-04] m (9.42 dec) | xe=9.5e-16, mn=0.0e+00, lpf=5.1e-14
+      Om= 1.00e+03 rad/s: [5.09e-14, 1.30e-04] m (9.41 dec) | xe=0.0e+00, mn=0.0e+00, lpf=5.1e-14
+      Om= 1.00e+00 rad/s: [5.09e-14, 2.10e-05] m (8.62 dec) | xe=0.0e+00, mn=0.0e+00, lpf=5.1e-14
+      Om= 1.00e-01 rad/s: [5.08e-14, 5.85e-06] m (8.06 dec) | xe=0.0e+00, mn=0.0e+00, lpf=5.1e-14
+      Om= 3.00e-02 rad/s: COMPLETELY CLOSED (r_max=0.00e+00 <= r_min=5.02e-14)
+  5.4 Penrose nuclear-spread surviving window (Diósi conv., L=10 um cube):
+      R0=5.0e-12 m (OU):    [3.76e-02, 6.12e+13] rad/s (w/ Moon 3sig) | up to 4.17e+15 rad/s (XENONnT alone)
+      R0=5.0e-12 m (Gauss): [6.66e-02, 8.02e+13] rad/s (w/ Moon 3sig)
+      R0=4.3e-12 m (OU):    [3.76e-02, 1.11e+14] rad/s (w/ Cu cryostat)
+
+[SECTION 6] PHASE DIAGRAM 4: DISSIPATIVE DP (CD-dDP & LF-dDP) IN (R_0, T_0)
+  6.1 CD-dDP exact macroscopicity closure T_DP^{crit,macro} = hbar^2 / (2 m_a k_B (R0_max)^2):
+      m_a = m_0:    Diósi < 1.340e-11 K | Penrose < 1.555e-12 K
+      m_a = 12 m_0: Diósi < 1.117e-12 K | Penrose < 1.296e-13 K
+      CD-dDP (Pontin m_a=M, T=2.7 K CMB): Pontin R0<1.41e-12 m, Dania R0<8.13e-12 m (5.8x better), Vinante R0<4.58e-10 m
+  6.2 LF-dDP exact many-body O(beta^2 k^4) CM friction sign-flip audit (omitted in 2401.04665):
+      Continuum density law T_CM,flip(R0) = 3 hbar^2 / (128 pi^1.5 rho k_B R0^5):
+        Dania 2024 (95% CL, rho=1521 kg/m^3): flips ABOVE T_lead=2.29e-12 K for ALL R0 < 1.683e-08 m (2401 params: < 1.181e-08 m)!
+        Vinante 2020 (rho=7399 kg/m^3):        flips ABOVE T_lead=1.40e-13 K for ALL R0 < 2.011e-08 m!
+      Granular limit (exact a=b): T_CM,flip(1e-15 m, m0)=9.095e+10 K (=2/3 T_instab); (1e-12 m): 4.21e+03 K [Dan] / 1.42e+03 K [Vin]
+      Vinante positive-damping closure at R0_max=1.35e-04 m: T_beta < 1.049e-16 K (CM friction flips <0 for R0 < 8.48e-08 m)
+  6.3 LF-dDP microscopic thermalization instability & universal net bulk-heating floor (ALL T_beta > 0):
+      Diósi+CMB (1e-15 m, 3 K): T_instab = 1.364e+11 K -> falsified by 4.55e+10x!
+      Penrose (5e-12 m): unstable for ALL T_beta < 5.457e+03 K
+      Complete LF-dDP L=10 um cube closure (Diósi): T_beta < 7.536e-12 K (m_0) | < 6.280e-13 K (12 m_0)
+      Universal net-heating floor (ALL T_beta > 0):
+        Cu (10 pW/kg):  T=0 -> R0>3.412e-12 m | T_ZPE=129 K -> 3.409e-12 m (m0) / 3.120e-12 m (63.5 m0)
+        Moon (2.88 pW): T=0 -> R0>5.164e-12 m | T=1200 K    -> 5.039e-12 m (m0) / 2.911e-12 m (22 m0)
+  6.4 Surviving LF-dDP viable window [R0_min, R0_max] (Diósi conv., L=10 um cube, w/ heating floor + micro stab):
+      T_beta=1.0e+03 K: lab [1.17e-11, 1.35e-04] m (7.06 dec) | +Moon [1.17e-11, 1.35e-04] m
+      T_beta=3.0e+00 K: lab [2.13e-10, 1.35e-04] m (5.80 dec) | +Moon [2.13e-10, 1.35e-04] m
+      T_beta=1.0e-03 K: lab [1.17e-08, 1.35e-04] m (4.06 dec) | +Moon [1.17e-08, 1.35e-04] m
+      T_beta=1.0e-06 K: lab [3.69e-07, 1.35e-04] m (2.56 dec) | +Moon [3.69e-07, 1.35e-04] m
+      T_beta=1.0e-09 K: lab [1.17e-05, 1.35e-04] m (1.06 dec) | +Moon [1.17e-05, 1.35e-04] m
+      T_beta=1.0e-11 K: lab [1.17e-04, 1.35e-04] m (0.06 dec) | +Moon [1.17e-04, 1.35e-04] m
+      T_beta=7.0e-12 K: COMPLETELY CLOSED (r_inst=1.40e-04 m >= R0_max=1.35e-04 m)
+
+====================================================================================
+ALL VERIFICATION ASSERTIONS PASSED CLEANLY in 1.25 s!
+====================================================================================

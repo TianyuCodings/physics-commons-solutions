@@ -1,0 +1,49 @@
+====================================================================================
+PC-1848 (PC-001848) INDEPENDENT QUANTITATIVE VERIFICATION
+====================================================================================
+
+[1/6] Verifying Foulon et al. DFT PES, OPLS-UA, and analytical derivatives...
+  Analytical grad/Hess FD error: 5.58e-11 eV/A, 4.79e-11 eV/A^2 [PASS]
+  OPLS-UA CH4 de Boer parameter Lambda* = 0.2411 [PASS]
+
+[2/6] Solving 1D vertical, 2D adiabatic, and full 3D coupled Bloch Schrödinger equations...
+  Full-3D single-CH4 ZPE = 5.112 meV (59.33 K)
+  Vertical ZPE: hollow=3.666 meV (h*nu10=7.177 meV), atop=3.709 meV (diff=+0.042 meV)
+  Full-3D ground Bloch bandwidth W_0 = 6.32 ueV (0.073 K), gap_xy = 1.019 meV
+  1D vertical 20 K dipole-contrast squared ratio r_mu = 0.9278
+  Single-CH4 FCC-HCP bridge: dV=1.995 meV, hw_im=1.252 meV, T_c=2.31 K (damped 1.79 K)
+  Single-CH4 QTST k_Q/k_C: 20 K=1.0303 (kappa_tun=1.0223), 40 K=1.0083
+  [PASS]
+
+[3/6] Computing cluster phonon ZPEs, exact transition states, T_c, WKB, and Grüneisen check...
+  Cluster N=25 (0.36 ML): ZPE/N = 9.033 meV (104.8 K), hw_max = 9.52 meV
+  Cluster N=36 (0.52 ML): ZPE/N = 9.263 meV (107.5 K), hw_max = 9.74 meV
+  Cluster N=49 (0.71 ML): ZPE/N = 9.383 meV (108.9 K), hw_max = 9.83 meV
+  N=7 IslandShift         : dV= 7.51 meV | dZPE=-0.29 meV | Tc=1.93 K (damped 1.42 K) | k_par/WKB(20K)=1.015/0.938 | chi_par/WKB(20K)=0.77/0.71x, 30K=0.88x, 40K=0.92x
+  N=20 EdgeHop            : dV= 9.28 meV | dZPE=-2.47 meV | Tc=3.79 K (damped 3.24 K) | k_par/WKB(20K)=1.061/0.980 | chi_par/WKB(20K)=1.31/1.21x, 30K=1.12x, 40K=1.07x
+  N=25 VacancyHop         : dV=25.60 meV | dZPE=-5.25 meV | Tc=4.84 K (damped 4.28 K) | k_par/WKB(20K)=1.103/1.070 | chi_par/WKB(20K)=2.08/2.02x, 30K=1.37x, 40K=1.19x
+  N=36 Shift_y (Grüneisen): dV=15.62 meV | dZPE=+1.58 meV | Tc=0.64 K (damped 0.28 K) | k_par/WKB(20K)=1.002/0.968 | chi_par/WKB(20K)=0.42/0.40x, 30K=0.64x, 40K=0.77x
+  Grüneisen check: N=49 d(ZPE_OPLS)/d(r_NN) = -463.6 meV/A (-9.46 meV/A per mol); N=36 Shift_y dr_NN=-0.0100 A, dV_OPLS=+0.18 meV, harmonic dZPE=+1.58 meV
+  [PASS]
+
+[4/6] Running live PILE-PIMD (P=16) vs Classical MD (P=1) on N=25 (0.36 ML) at 20 K & 40 K...
+  20 K (C vs Q): K_vir=2.59/4.73 meV | V_opls=-29.21/-27.94 meV | r_NN=4.227/4.287 A (dr=+0.060) | <z>=+0.0333/+0.0496 A | <Dz>/N=41.46/40.88 meA | Rg_xy=0.1462, Rg_z=0.0956 A
+  40 K (C vs Q): K_vir=5.17/6.35 meV | V_opls=-27.18/-24.28 meV | r_NN=4.288/4.330 A | <z>=+0.0460/+0.0538 A | Rg_xy=0.1074, Rg_z=0.0733 A
+  FK check @20 K: Rg_xy_FK=0.1477 A, Rg_z_FK=0.1001 A | Au(111) DW1=0.9661 (-3.39%) | Smeared OPLS dr_min=+0.0489 A, eps_eff/eps_cl=0.9464 (-5.36%)
+  [PASS]
+
+[5/6] Verifying biased centroid umbrella force identity & live N=7 Shift PMF (P=12 vs P=1, 20 K)...
+  Harmonic-oscillator P=12 biased centroid mean-force check: 0.04083 vs exact 0.04167 eV/A [PASS]
+  Live N=7 Island Shift PMF @20 K: dF_C = 6.19 meV, dF_Q(P=12) = 6.06 meV (ddF = -0.13 meV)
+  [PASS]
+
+[6/6] Verifying MHz-band S_mu(omega) & alpha(omega) bounds, Dutta-Horn ensembles, rotor & FDT...
+  Exact single-TLF bounds r_mu/chi <= S_Q/S_C <= r_mu*chi and |d_alpha| <= 2(chi-1)/(chi+1) verified to <1e-5 [PASS]
+  Dutta-Horn 0.36 ML (N=25): S_Q/S_C(1 MHz) @20/30/40 K = 0.95/0.79/0.79, d_alpha = -0.04/-0.07/-0.01
+  Dutta-Horn 0.52 ML (N=36): S_Q/S_C(1 MHz) @20/30/40 K = 1.01/0.92/0.81, d_alpha = -0.00/-0.05/-0.05
+  Dutta-Horn 0.71 ML (N=49): S_Q/S_C(1 MHz) @20/30/40 K = 1.01/0.98/0.88, d_alpha = -0.00/-0.02/-0.06
+  CH4 rotor: B_0 = 7.54 K, J=0->1 freq = 314.2 GHz (>> MHz); max beta*hbar*omega(10 MHz, 20 K) = 2.40e-05 [PASS]
+
+====================================================================================
+ALL 6 VERIFICATION MODULES PASSED CLEANLY in 33.6 s!
+====================================================================================

@@ -1,0 +1,83 @@
+==========================================================================
+PC-001777 Verification Suite: Gauge-Invariant NLO Thermal Axino Rate
+==========================================================================
+[PASS] Polylogarithm Li_3 verified to < 1e-12 on [-1, 1].
+
+=== Module 1: Dirac / Majorana spinor traces & D-term helicity suppression ===
+  [PASS] Tr[K/ Gamma^{mn} K/ GammaBar^{ab}] G_{mn} G_{ab} = +32 k^2 sum_i (v^m G_{mi})^2 (max err = 3.64e-12)
+  [PASS] Eikonal prefactor: Gamma_a~(k) = 4 c_PQ^2 I_F = (4 c_PQ^2 d_A / (g_s^2 C_A)) qhat_adj.
+  [PASS] D-term trace: Tr[K/ (-2) P/ (-2)] = 8(P^2 - Q^2) = -1.184000 (O(g_s^2 T^2) helicity suppression).
+  [PASS] Abelian G-D interference trace vanishes by Bianchi identity (|tr_GD| = 5.55e-16).
+
+=== Module 2: Exact covariant gauge-parameter (xi, xi^2) cancellation in d = 3 - 2 eps ===
+  [PASS] Covariant gauge xi, xi^2 cancellation verified to < 1e-15 across d in [2.8, 3-2e-6].
+  [PASS] 3D fundamental squark Ward identity q_i Pi^{sq}_{ij}(q) = 0 and closed-form Pi_T verified to < 1e-13.
+
+=== Module 3: 3D SQCD NLO collision kernel, delta qhat, and limiting cases ===
+  [PASS] 3D EQCD gluon int_0^inf [q^3 dC_g + 1/16] dq = 1.5545744028 vs analytic 1.5545744028 (err=5.38e-13)
+  [PASS] 3D SQCD squark int_0^inf [2 q^3 dC_sq + 1/16] dq = 0.0989726421 vs analytic 0.0989726421 (err=7.95e-14)
+  [PASS] Exact ln(q*) cancellation between squark A_0 tadpole (-m_sq/(2pi) ln(q*/m_D)) and A_z bubble (+m_sq/(2pi) ln(q*/(2m_sq))).
+  [PASS] N=4 SYM limit reproduces Ghiglieri & Kim (1809.01349) eq. (4.2): -q*/4 and 3 m_S (1-ln 2)/(4pi) (err=2.78e-17).
+  [PASS] Abelian SQED limit (C_A=0, N_f=1): nonzero scalar NLO coeff (1-ln 2)/(4pi) = 0.02441857 > 0.
+  [PASS] Squark NLO coefficient 1 + 2 ln(m_D/(2 m_sq)) > 1 - ln 2 > 0 for all N_c in [2..10], N_f in [1..12].
+
+=== Module 4 & 5: Thermal masses, D-term identities, q0-parity & HTL kinematics ===
+  [PASS] D-term algebraic identities: t+2s+2s^2/t = (s^2+u^2)/t (Process H) and s+2t+2t^2/s = (t^2+u^2)/s (Process J).
+  [PASS] Soft-gluon hidden shift (stats + vertex + m_inf^2 delta-fn): scales as g^2.0083 (O(g_s) vanishes identically!).
+  [PASS] HTL transverse plasmon T satisfies Q_T^2(q) >= m_D^2/3 > m_inf^2 w_T/(k+w_T): strictly forbidden for hard decay.
+
+=== Module 6: Exact ln(q_perp*) and linear q_perp* soft-hard cutoff cancellation ===
+  [PASS] Analytic x-integral: I2_sub (-2pi) + I0_sub (-pi^2+2pi) = -pi^2 => hard +1/(8pi) + soft (-1/(8pi)) = 5.55e-17.
+  [PASS] k/T=2.0: sharp-q* linear coeff = -0.03978875 vs -1/(8pi) = -0.03978874 (err=1.53e-08).
+  [PASS] k/T=3.0: sharp-q* linear coeff = -0.03978874 vs -1/(8pi) = -0.03978874 (err=6.83e-09).
+  [PASS] k/T=5.0: sharp-q* linear coeff = -0.03978874 vs -1/(8pi) = -0.03978874 (err=2.51e-09).
+
+=== Module 7: High-precision strict-LO constants & literature cross-checks ===
+  [PASS] Brandenburg-Steffen soft constant = -ln 3 + 2 ln 2 - 5/3 = -1.378985 (lit: -1.379).
+  [PASS] 3D quadrature convergence (n=20->28): max rel diff = 3.86e-06.
+         K_subtr = -128.563132, K_F1 = 2.826641, K_F2 = 20.334697, K_F3 = 20.816843
+  [PASS] Top Yukawa coeff = 1.285986 (lit: 1.2860); 2*s = 1.270919 (1.2709), 2*(-2t) = 1.301053 (1.3010).
+  [PASS] Universal strict-LO constants: c_gauge = 1.597931, c_matter = 0.578109
+  [PASS] Brandenburg-Steffen Erratum (no D-term): exp(c_gauge)/3 = 1.6476 (1.647), 3/4*c_matter = 0.4336 (0.4336), k_3 = 1.2110 (1.211).
+  [PASS] MSSM U(1)  strict-LO k_i = 1.265726 (2609.20937 Table 1: 1.266).
+  [PASS] MSSM SU(2) strict-LO k_i = 1.312255 (2609.20937 Table 1: 1.312).
+  [PASS] MSSM SU(3) strict-LO k_i = 1.270779 (2609.20937 Table 1: 1.271).
+
+=== Module 8: Strict NLO O(g_s) results, AutoTherm tuned comparison & tables ===
+  [PASS] Tuned - strict O(M) slope at k/T=3: m_D=0.01 -> 191.103, m_D=0.005 -> 190.650 (analytic = 189.469).
+
+--- Table 1: Strict LO k_3 and exact NLO O(g_s) coefficients across SUSY gauge theories ---
+Theory                         |    k_LO | c_log |  d_gluon | d_squark |    d_NLO |  d_tuned | NLO/tun
+MSSM SU(3) (N_c=3, N_f=6)      |  1.2708 |   9.0 |   9.3274 |   1.1877 |  10.5151 |   3.5521 |   2.960
+SQCD (N_c=3, N_f=5)            |  1.3317 |   8.0 |   8.7940 |   0.9132 |   9.7072 |   2.9769 |   3.261
+SQCD (N_c=3, N_f=3)            |  1.4832 |   6.0 |   7.6158 |   0.4358 |   8.0516 |   1.9335 |   4.164
+Pure N=1 SYM (N_c=3, N_f=0)    |  1.8153 |   3.0 |   5.3852 |   0.0000 |   5.3852 |   0.6836 |   7.878
+MSSM SU(2) (N_c=2, 14 dblts)   |  1.3123 |   9.0 |   6.2183 |   1.4317 |   7.6500 |   3.5521 |   2.154
+
+  [PASS] MSSM SU(3): delta_3^NLO = 10.515118 (gluon 9.327446 [88.7%] + squark 1.187672 [11.3%]).
+  [PASS] Minimum of [9 ln(k_3/g_3) + delta_3^NLO g_3] is +12.5570 > 0 at g_3 = 0.8559 (strictly positive for all g_3 > 0).
+
+--- Table 2: MSSM SU(3) rate function F_3(g_3) (N_c=3, N_f=6) ---
+   g_3 |     F3_LO |   dF3_NLO |    F3_NLO |   NLO/LO |  F3_tuned | F3_Strumia
+  0.05 |    0.2625 |    0.0047 |    0.2673 |   +0.018 |    0.2547 |     0.2047
+  0.10 |    0.8251 |    0.0379 |    0.8630 |   +0.046 |    0.8162 |     0.6802
+  0.20 |    2.4005 |    0.3034 |    2.7039 |   +0.126 |    2.4795 |     2.1664
+  0.30 |    4.2168 |    1.0238 |    5.2406 |   +0.243 |    4.5913 |     4.1447
+  0.50 |    7.5684 |    4.7399 |   12.3084 |   +0.626 |    9.5243 |     8.9588
+  0.72 |    9.5588 |   14.1533 |   23.7121 |   +1.481 |   15.4614 |    14.7963
+  0.85 |    9.4300 |   23.2872 |   32.7172 |   +2.469 |   19.0931 |    18.2233
+  1.00 |    7.7773 |   37.9193 |   45.6966 |   +4.876 |   23.3775 |    21.9722
+
+--- Table 3: MSSM SU(3) temperature scan (1-loop running at mu = pi T, g_3^2(2e16 GeV) = pi/6) ---
+   T [GeV] | g_3(pi T) |    F3_LO |  dF3_NLO |   F3_NLO |   NLO/LO | F3_tuned
+   1.0e+16 |    0.7204 |    9.560 |   14.175 |   23.735 |   +1.483 |   15.472
+   1.0e+14 |    0.7555 |    9.633 |   16.351 |   25.984 |   +1.697 |   16.445
+   1.0e+12 |    0.7963 |    9.619 |   19.146 |   28.766 |   +1.990 |   17.584
+   1.0e+10 |    0.8445 |    9.459 |   22.840 |   32.299 |   +2.415 |   18.939
+   1.0e+08 |    0.9027 |    9.044 |   27.895 |   36.940 |   +3.084 |   20.587
+   1.0e+06 |    0.9749 |    8.176 |   35.136 |   43.312 |   +4.298 |   22.653
+   1.0e+04 |    1.0677 |    6.442 |   46.157 |   52.599 |   +7.165 |   25.351
+
+==========================================================================
+ALL CHECKS PASSED SUCCESSFULLY in 1.31 s.
+==========================================================================

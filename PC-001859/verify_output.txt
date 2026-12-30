@@ -1,0 +1,61 @@
+
+============================================================================
+SUITE 1: Exact Dispersion Relations & Published Parameter Re-Analysis
+============================================================================
+Stokes (Gamma_S=0.2, l_S=10.0, q_*=0.10):
+  q=0.02 (overdamped): exact slow decay=2.020410e-03, diffusive D_el*q^2=2.000000e-03 (diff=1.01%)
+Kelvin-Voigt (nu=5.0, l_KV=2.5, q_*=0.40):
+  q < 0.4: ALL underdamped with Q_KV(q) = c_s/(nu*q) -> infinity as q -> 0
+SMR (2012/2013) 2D Stokes windows (c_s=3.4, L in [27, 875]):
+  Gamma=0.001: l_S=6800a => L/l_S in [0.0040, 0.1287] (strictly ballistic cavity!)
+  Gamma=0.100: l_S=68.0a  => L/l_S in [0.40, 12.87] (straddles turnover!)
+  Gamma=1.000: l_S=6.8a   => L/l_S in [3.97, 128.68] (overdamped!)
+SUITE 1 PASSED.
+
+============================================================================
+SUITE 2: Exact 2D & 3D Elastodynamic Wave-Front Theorems
+============================================================================
+2D KV wave front: C2_+=0.027630 (xi=-1.746), C2_-=0.060124 (xi=+0.551), r_cross^KV=26.02*nu/c_s (|sig|=9.23*nu/c_s)
+  Direct Hankel check (r=40000, nu=0.5): exact=7.87896e-08, asymp=8.21432e-08, err=4.08%
+3D KV wave front: C_3=0.019255, A_3=0.238732 (3/(4*pi)=0.238732), r_cross^KV=12.40*nu/c_s
+  Exact 3D tensor radial integral (nu=0.5): err(r=4000)=6.32%, err(r=40000)=2.02%
+  Direct 96^3 3D FFT static Eshelby (r=16): FFT/exact(x)=0.9510, |FFT(z)|/exact(x)=0.0301
+2D Compressible (K/mu=10, zero wraparound) FFT KV slopes: T-wave=-1.2170, L-wave=-1.2557 (theory -1.2500)
+2D Stokes (Gamma_S=0.1, l_S=20) peak/static at r=20,30,80,160: [7.44, 8.29, 3.49, 0.93]
+Marginal-stability triggering thresholds: theta_c^KV(2D) = 3/5 = 0.60, theta_c^KV(3D) = 1/2 = 0.50.
+SUITE 2 PASSED.
+
+============================================================================
+SUITE 3: Self-Contained 2D Spectral Elastodynamic EPM (Pure NumPy)
+============================================================================
+[3A] Undamped energy conservation (1000 steps): E0=0.21488710, rel_err=1.020e-14
+[3B] Lyapunov-Fourier stopping max |S_lyap - S_full|: periodic=0.000e+00, halo=0.000e+00
+
+[3C] Live Steady-State Finite-Size Flows (Stokes vs Kelvin-Voigt vs Overdamped):
+  static p=0.00 L=16       | Sc=  34.9 Sc/L= 2.18 f01=0.100 th=0.44 <S>/(L^2<xm>)=0.992 (0.1s)
+  static p=0.00 L=32       | Sc=  64.4 Sc/L= 2.01 f01=0.022 th=0.59 <S>/(L^2<xm>)=0.973 (0.2s)
+  static p=0.00 L=64       | Sc= 106.1 Sc/L= 1.66 f01=0.003 th=0.57 <S>/(L^2<xm>)=0.943 (0.7s)
+  stokes p=0.20 L=16       | Sc=  82.4 Sc/L= 5.15 f01=0.444 th=2.13 <S>/(L^2<xm>)=0.997 (2.2s)
+  stokes p=0.20 L=32       | Sc= 142.0 Sc/L= 4.44 f01=0.211 th=0.90 <S>/(L^2<xm>)=0.991 (3.3s)
+  stokes p=0.20 L=64       | Sc= 227.5 Sc/L= 3.55 f01=0.022 th=1.06 <S>/(L^2<xm>)=0.943 (4.6s)
+  stokes p=0.05 L=16       | Sc= 115.2 Sc/L= 7.20 f01=0.525 th=0.31 <S>/(L^2<xm>)=0.998 (5.0s)
+  stokes p=0.05 L=32       | Sc= 279.1 Sc/L= 8.72 f01=0.529 th=2.28 <S>/(L^2<xm>)=0.990 (6.8s)
+  kv     p=0.20 L=16       | Sc=  75.4 Sc/L= 4.71 f01=0.264 th=0.32 <S>/(L^2<xm>)=0.978 (2.2s)
+  kv     p=0.20 L=32       | Sc= 175.6 Sc/L= 5.49 f01=0.172 th=0.88 <S>/(L^2<xm>)=0.987 (6.0s)
+  kv     p=0.20 L=64       | Sc= 415.1 Sc/L= 6.49 f01=0.071 th=0.84 <S>/(L^2<xm>)=0.982 (16.3s)
+  HALO-kv     p=5.00 L=16  | Sc=  26.2 Sc/L= 1.64 f01=0.079 th=0.40 <S>/(L^2<xm>)=0.958 (5.2s)
+  HALO-kv     p=0.10 L=16  | Sc=  60.4 Sc/L= 3.77 f01=0.333 th=0.97 <S>/(L^2<xm>)=1.005 (3.4s)
+  HALO-kv     p=0.10 L=32  | Sc= 132.0 Sc/L= 4.13 f01=0.243 th=0.97 <S>/(L^2<xm>)=0.989 (7.3s)
+SUITE 3 PASSED in 66.1s.
+
+============================================================================
+SUITE 4: 2D Binary Mixing LJ Atomistic MD Shear-Wave Dispersion (Stokes vs DPD)
+============================================================================
+Quenched 2D binary-LJ glass (N=900, L=25.35): PE/N=-2.0149, fmax=4.05e-09
+  stokes: n=1,2,3 gamma=[0.09677, 0.09939, 0.10041] | c_s=[3.87, 4.26, 4.38] | Q=[5.0, 10.6, 16.2]
+  dpd   : n=1,2,3 gamma=[0.00933, 0.02578, 0.0561] | c_s=[4.49, 4.26, 4.38] | Q=[59.6, 40.9, 29.1]
+SUITE 4 PASSED in 5.9s.
+
+============================================================================
+ALL 4 VERIFICATION SUITES PASSED CLEANLY in 72.6s!
+============================================================================

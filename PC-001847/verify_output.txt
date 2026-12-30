@@ -1,0 +1,37 @@
+====================================================================================
+  PC-001847 SELF-CONTAINED VERIFICATION SUITE
+====================================================================================
+
+[Module 1] Planar Dipole-to-Field Electrostatics & Quadrature Identities...
+  PASS: I_perp = 3pi/4 (2.356194490192), I_par = 3pi/8 (1.178097245096), ratio = 2.000000
+  PASS: In-plane image-quadrupole suppression = 2.5*(z_a/d)^2 = 1.406e-10 at z_a=3A, d=40um
+
+[Module 2] 5-Site/7-DOF OPLS-UA/AA + Au(111) Force Field & Conservation Checks...
+  PASS: M1_DFT    analytical vs FD force check rel_err = 1.90e-10
+  PASS: M2_Heinz  analytical vs FD force check rel_err = 1.90e-10
+  PASS: M3_Defect analytical vs FD force check rel_err = 1.90e-10
+  PASS: OH torsion g-t = 72.23 meV, g-g = 76.43 meV | RATTLE max err = 4.33e-15 A | NVE std(E)/std(KE) = 0.0016
+  PASS: Monomer E_ads = -0.587 eV (z_O=2.59 A, mu=2.62 D) | Zigzag chain = -0.878 eV/mol (HB=1.00, mu=2.12 D)
+
+[Module 3] Fresh Deterministic 300 K Atomistic Langevin MD Verification (5 parallel runs)...
+  M1_0.5ML_300K           : <T>=309.9 K | HB/mol=0.88 | var= 4.40 D^2 | g_K=0.73 | perm= 86.6% | S_E(<150G)=4.15e-16
+  M1_0.5ML_300K_frozenOH  : <T>=299.8 K | HB/mol=0.86 | var= 3.03 D^2 | g_K=0.90 | perm= 90.9% | S_E(<150G)=1.44e-16
+  M1_1.0ML_300K           : <T>=293.8 K | HB/mol=0.99 | var= 5.29 D^2 | g_K=0.72 | perm= 51.6% | S_E(<150G)=7.51e-17
+  M1_1.5ML_300K           : <T>=312.4 K | HB/mol=0.94 | var=23.36 D^2 | g_K=0.90 | perm= 95.7% | S_E(<150G)=4.89e-15
+  M3_0.5ML_300K           : <T>=297.2 K | HB/mol=0.90 | var= 3.40 D^2 | g_K=0.56 | perm= 98.2% | S_E(<150G)=1.88e-16
+  PASS: Fresh 300 K MD checks completed in 44.9 s (nonmonotonic coverage & >80% perm-dipole confirmed)
+
+[Module 4] Fresh Adiabatic Barrier Spot-Checks Directly From 5-Site Force Field...
+  PASS: Fresh subML interior flip E_a = 0.463 eV | Fresh L1->L2 E_a = 0.473 eV (dE=0.315 eV, nu_z=3.41 THz)
+
+[Module 5] Exact 2^8-State Master Equation, Multi-Timescale Synthesis & UHV Lifetimes...
+  PASS: 256-st ME HBs/mol = 0.795 (MD 0.791), Parseval err = 5.35e-16
+  PASS: 0.50 ML Pristine Catalog: S_E(1MHz) = 1.32e-13, alpha(0.1-10M) = +0.24
+  PASS: 0.50 ML M3_Defect Catalog: S_E(1MHz) = 7.33e-14, alpha(0.1-10M) = +1.11, 1/w = 141k-3.2MHz (1.35 dec)
+  PASS: 1.50 ML L12-A Harm TST:   S_E(1MHz) = 1.58e-12, alpha(0.1-10M) = +1.00, 1/w = 335k-4.7MHz (1.15 dec)
+  PASS: 1.50 ML L12-B Free-E MD:  S_E(1MHz) = 3.13e-13, 452K val: p_vac=0.0047 (MD 0.0050), k12=1.38e+09 (MD 1.20e9)
+  PASS: 0.50 ML Polycryst. Au ME: S_E(1MHz) = 2.78e-11, alpha(0.1-10M) = +0.98, 1/w = 35k-53.1MHz (3.17 dec)
+  PASS: UHV 300K lifetimes: CH4=3.36e-10s, IPA_mon=8.85e-03s, IPA_chain=1.45e+04s, IPA_step=5.84e+06s
+====================================================================================
+ALL PC-001847 VERIFICATION CHECKS PASSED in 64.4 s.
+====================================================================================

@@ -1,0 +1,146 @@
+====================================================================================
+PC-001912 VERIFICATION: SYMMETRY-RESOLVED SELF-CONSISTENT GREEN'S FUNCTION THEORY
+====================================================================================
+
+[1] EXACT IBZ IDENTITY, O_h SYMMETRY BLOCK DIAGONALITY & 4 IV-VI HOSTS
+  IBZ (28 pts) vs Full BZ (216 pts) max error:   1.475e-16
+  O_h cation s/p12/p32 off-diagonal max error:   2.879e-16
+  Host PbTe: VBM=-0.0011, CBM=+0.1808, Eg=0.1819 eV | P_VBM=+1.00, P_CBM=-1.00 | 3d-p sum-rule errs: eg=1.11e-16, t2g=0.00e+00
+  Host SnTe: VBM=+0.0062, CBM=+0.2953, Eg=0.2891 eV | P_VBM=-1.00, P_CBM=+1.00 | 3d-p sum-rule errs: eg=1.11e-16, t2g=0.00e+00
+  Host PbSe: VBM=+0.0006, CBM=+0.2141, Eg=0.2135 eV | P_VBM=+1.00, P_CBM=-1.00 | 3d-p sum-rule errs: eg=2.22e-16, t2g=2.22e-16
+  Host PbS : VBM=-0.0033, CBM=+0.2906, Eg=0.2940 eV | P_VBM=+1.00, P_CBM=-1.00 | 3d-p sum-rule errs: eg=2.22e-16, t2g=0.00e+00
+  VCA Pb_{1-x}Sn_xTe topological inversion composition x_c = 0.3811
+
+[2] EXACT ANALYTICAL THEOREMS VERIFIED NUMERICALLY
+  Theorem 1 (Spectral Residue, PbTe c_s midgap): R^2/|R'|=0.384951 vs [1-ReSig']^-1=0.384231 (err=7.20e-04, f_host=0.6150)
+  Theorem 2 (Fold Bifurcation Boundaries & Critical Potentials, eV):
+    PbTe (Eg=0.182, Vsp=0.705): V_DDS_min=+4.544 (at -0.51), V_VBM=+6.090, V_mid=+6.336, V_CBM=+6.560, V_HDS_max=+9.984 | Vp12(VBM/CBM)=-5.262/-3.883
+    SnTe (Eg=0.289, Vsp=0.949): V_DDS_min=+3.664 (at -0.62), V_VBM=+4.936, V_mid=+5.444, V_CBM=+5.935, V_HDS_max=+11.115 | Vp12(VBM/CBM)=-3.806/-1.762
+    PbSe (Eg=0.214, Vsp=1.291): V_DDS_min=+2.820 (at -0.52), V_VBM=+4.728, V_mid=+5.147, V_CBM=+5.507, V_HDS_max=+inf | Vp12(VBM/CBM)=-5.428/-4.288
+    PbS  (Eg=0.294, Vsp=1.371): V_DDS_min=+2.659 (at -0.58), V_VBM=+4.368, V_mid=+4.987, V_CBM=+5.526, V_HDS_max=+inf | Vp12(VBM/CBM)=-5.564/-4.195
+    Virial scaling check |V_sp|*|eps_s|: PbTe=8.61, SnTe=10.22, RS-CdTe=8.14 eV^2
+  Theorem 3 (Chemical-Shift Compression, PbTe:In): chi_s=0.0918, chi_p=0.1368 eV^-1
+    dVs/dVs0 num=0.75545574 vs ana=0.75545577 (err=2.84e-08) | LCN limit chi_p/(chi_s+chi_p)=0.5985
+    Group III (Al-Tl) pole spread in PbTe: LCN=0.026 eV (collapsed!) vs Finite-U=0.420 eV
+  Theorem 4 (Parity-Inversion Switching & Generalized Friedel Carrier Counting):
+    Vacancy V_Pb (trivial L6+ VBM): T_vac(c_s)=-6.336, T_vac(c_p12)=+4.512 eV => widens gap (clean)
+    Vacancy V_Sn (inverted L6- VBM): T_vac(c_s)=-5.444, T_vac(c_p12)=+2.665 eV => pushes L6- VBM up into gap
+    Vacancy V_Te (anion site PbTe): T_vac(a_p12)=-3.610, T_vac(a_p32)=-3.115 eV => pushes L6+ down, Pb 6p CB states
+    PbTe->SnTe s-channel shift: Delta(Vs0)=-Delta(eps_s^host)=-1.435, Delta(V_mid)=-0.891 => net Delta(Vs0 - V_mid)=-0.544 eV
+    3d covalent crystal field Re[Sig_eg - Sig_t2g] at midgap: PbTe=-0.071 eV, SnTe=+0.031 eV
+    3d CB hybridization at +0.40 eV: eg PbTe(L6-)=0.0072 vs SnTe(L6+)=0.0229 eV (3.16x) | t2g PbTe=0.0303 vs SnTe=0.0801 eV (2.65x)
+    Generalized Friedel Carrier-Counting Law (PbTe, primary model):
+      PbTe:Na (dZ=-3): dN_below_gap=-2.02 => n_carrier=-0.98 (none)
+      PbTe:Tl (dZ=-1): dN_below_gap=-0.09 => n_carrier=-0.91 (s_VB(-0.34,f=0.17,W=0.18))
+      PbTe:In (dZ=-1): dN_below_gap=-0.39 => n_carrier=-0.61 (s_gap(+0.02,f=0.27))
+      PbTe:Al (dZ=-1): dN_below_gap=-0.83 => n_carrier=-0.17 (s_gap(+0.08,f=0.28))
+      PbTe:Cd (dZ=-2): dN_below_gap=-1.96 => n_carrier=-0.04 (s_CB(+0.73,f=0.29,W=0.25))
+      PbTe:I  (dZ=+1): dN_below_gap=+0.05 => n_carrier=+0.95 (none)
+    Overdamped sole-HDS bound (Bi:Sn/In/Ga, 1409.4358): rho0_s=0.04, |R'|=0.45 => Gamma=0.56 eV > 0.45 eV (Regime IV)
+
+[3] 44-DEFECT PUBLISHED BENCHMARK (41 SUBSTITUTIONAL + 3 VACANCIES)
+  Baseline 1: Valence-skipping (Group IIIA only)         | Bin: 22/41 ( 53.7%) F1=0.296 (TP= 4 FP= 1 TN=18 FN=18) | 5-Reg: 21/41 ( 51.2%)
+      Mismatches: PbTe:Zn(III->I), PbTe:Cd(III->I), PbTe:Hg(III->I), PbTe:In(II->III), PbTe:As(III->I), PbTe:Sb(III->I), PbTe:Bi(III->I), PbTe:Ti(V->I), PbTe:Cr(V->I), SnTe:Zn(III->I), SnTe:Ga(IV->III), SnTe:Bi(III->I), SnTe:Sb(III->I), SnTe:Ti(V->I), SnTe:V(V->I), SnTe:Cr(V->I), SnTe:Fe(V->I), SnTe:Co(V->I), SnTe:Ni(V->I), PbSe:Cr(V->I)
+  Baseline 2: Bare atomic energy-matching                | Bin: 27/41 ( 65.9%) F1=0.667 (TP=14 FP= 6 TN=13 FN= 8) | 5-Reg: 26/41 ( 63.4%)
+      Mismatches: PbTe:Ag(I->III), PbTe:Cu(I->III), PbTe:Tl(III->I), PbTe:Ga(III->I), PbTe:In(II->I), PbTe:S(I->III), PbTe:Se(I->III), PbTe:Cr(V->I), SnTe:Ag(I->III), SnTe:In(III->I), SnTe:Ga(IV->I), SnTe:Cr(V->I), SnTe:Ni(V->I), SnTe:Cu(I->V), PbSe:Cr(V->I)
+  Baseline 3: Non-SC Koster-Slater (U=0, Lent 1987)      | Bin: 26/41 ( 63.4%) F1=0.595 (TP=11 FP= 4 TN=15 FN=11) | 5-Reg: 24/41 ( 58.5%)
+      Mismatches: PbTe:Ag(I->III), PbTe:Cu(I->III), PbTe:Cd(III->II), PbTe:Tl(III->I), PbTe:Ga(III->I), PbTe:In(II->I), PbTe:As(III->I), PbTe:Sb(III->I), PbTe:Cr(V->I), SnTe:Ag(I->III), SnTe:In(III->IV), SnTe:Ga(IV->I), SnTe:Cr(V->I), SnTe:Co(V->I), SnTe:Ni(V->I), SnTe:Cu(I->V), PbSe:Cr(V->I)
+  Baseline 4: Infinite-U LCN (U->inf, sp + SC 3d)        | Bin: 40/41 ( 97.6%) F1=0.978 (TP=22 FP= 1 TN=18 FN= 0) | 5-Reg: 37/41 ( 90.2%)
+      Mismatches: PbTe:Tl(III->II), PbTe:Ga(III->II), SnTe:Zn(III->II), SnTe:Ga(IV->III)
+  Sensitivity A: Pure on-site (g=1, U_atom - e^2/d_NN)   | Bin: 36/41 ( 87.8%) F1=0.872 (TP=17 FP= 0 TN=19 FN= 5) | 5-Reg: 33/41 ( 80.5%)
+      Mismatches: PbTe:Zn(III->II), PbTe:Hg(III->II), PbTe:Tl(III->I), PbTe:Ga(III->IV), PbTe:In(II->I), PbTe:Bi(III->I), SnTe:Zn(III->II), SnTe:In(III->IV)
+  Sensitivity B: Pure on-site (g=1, U_atom)              | Bin: 41/41 (100.0%) F1=1.000 (TP=22 FP= 0 TN=19 FN= 0) | 5-Reg: 38/41 ( 92.7%)
+      Mismatches: PbTe:Hg(III->II), PbTe:In(II->III), SnTe:Zn(III->II)
+  Sensitivity C: Virial g_s (U_atom - e^2/d_NN)          | Bin: 39/41 ( 95.1%) F1=0.952 (TP=20 FP= 0 TN=19 FN= 2) | 5-Reg: 37/41 ( 90.2%)
+      Mismatches: PbTe:Tl(III->I), PbTe:In(II->III), PbTe:Bi(III->I), SnTe:Zn(III->II)
+  Sensitivity D: Virial g_s (U_atom - e^2/a0)            | Bin: 40/41 ( 97.6%) F1=0.977 (TP=21 FP= 0 TN=19 FN= 1) | 5-Reg: 38/41 ( 92.7%)
+      Mismatches: PbTe:Cd(III->I), PbTe:In(II->III), SnTe:Zn(III->II)
+
+  Detailed 41-case table for [PRIMARY (Zero-Free-Param): Virial g_s + NIST U_atom]:
+  Case      St Ch True Pred  OK | Spectral output              | Source
+  PbTe:Na    c sp    I    I YES | none                         | cond-mat/0605538 Fig.2
+  PbTe:K     c sp    I    I YES | none                         | cond-mat/0605538 Fig.2
+  PbTe:Rb    c sp    I    I YES | none                         | cond-mat/0605538 Fig.2
+  PbTe:Cs    c sp    I    I YES | none                         | cond-mat/0605538 Fig.2
+  PbTe:Ag    c sp    I    I YES | none                         | cond-mat/0605538 Fig.3; 2412.15512
+  PbTe:Cu    c sp    I    I YES | none                         | cond-mat/0605538 Fig.3
+  PbTe:Zn    c sp  III  III YES | s_CB(+0.63,f=0.25,W=0.16)    | cond-mat/0605538 Fig.4 (CB +0.38 eV)
+  PbTe:Cd    c sp  III  III YES | s_CB(+0.73,f=0.29,W=0.25)    | cond-mat/0605538 Fig.4 (CB +0.55 eV)
+  PbTe:Hg    c sp  III  III YES | s_CB(+0.38,f=0.33,W=0.10)    | cond-mat/0605538 Fig.4 (CB +0.32 eV)
+  PbTe:Sn    c sp    I    I YES | none                         | cond-mat/0605538 Fig.6
+  PbTe:Ge    c sp    I    I YES | none                         | cond-mat/0605538 Fig.6
+  PbTe:Tl    c sp  III  III YES | s_VB(-0.34,f=0.17,W=0.18)    | cond-mat/0605538 Fig.7 (-0.25 eV); 1311.1014
+  PbTe:Ga    c sp  III  III YES | s_VB(-0.17,f=0.23,W=0.12)    | cond-mat/0605538 Fig.7 (-0.20 eV)
+  PbTe:In    c sp   II   II YES | s_gap(+0.02,f=0.27)          | cond-mat/0605538 Fig.7 (gap +0.12 eV)
+  PbTe:As    c sp  III  III YES | p12(+0.83,f=0.28,W=0.41)     | cond-mat/0605538 Fig.9 (CB p +0.4 eV)
+  PbTe:Sb    c sp  III  III YES | p12(+0.76,f=0.17,W=0.21)     | cond-mat/0605538 Fig.9 (CB p +0.6-0.7 eV)
+  PbTe:Bi    c sp  III  III YES | p12(+0.51,f=0.17,W=0.17)     | cond-mat/0605538 Fig.9 (+0.8-1.0 eV); 2412.15512
+  PbTe:S     a sp    I    I YES | none                         | cond-mat/0605538 Fig.12
+  PbTe:Se    a sp    I    I YES | none                         | cond-mat/0605538 Fig.13
+  PbTe:I     a sp    I    I YES | none                         | cond-mat/0605538 Fig.14
+  PbTe:Ti    c 3d    V    V YES | eg_u(+0.25,f=0.85,W=13meV,m=0.0) | 1409.8089 (localized flat 3d band in CB)
+  PbTe:Cr    c 3d    V    V YES | t2g_u(+0.08,f=0.66,W=28meV,m=4.0) | 2412.15512; 2508.07911 (+95 meV, W=3 meV)
+  PbTe:Mn    c 3d    I    I YES | eg_u(-1.92,f=0.38,W=637meV,m=4.7) | 1203.4763 (clean gap, high-spin 3d^5)
+  SnTe:Na    c sp    I    I YES | none                         | 0911.2685
+  SnTe:K     c sp    I    I YES | none                         | 0911.2685
+  SnTe:Ag    c sp    I    I YES | none                         | 2412.15512; 0911.2685
+  SnTe:Zn    c sp  III   II  NO | s_gap(+0.19,f=0.16)          | 2609.24459 (CB 4s-RL, f_imp=0.17, f_host=0.83)
+  SnTe:In    c sp  III  III YES | s_VB(-0.24,f=0.15,W=0.16)    | 2305.02046; PMC11899516 (VB 5s-RL)
+  SnTe:Ga    c sp   IV   IV YES | deep(-0.59,HDS=-5.14)        | 2305.02046 (no E_F RL; band convergence/deep VB)
+  SnTe:Bi    c sp  III  III YES | p12(+0.16,f=0.15,W=0.07)     | 2412.15512 Fig.6; PMC11899516 (near-gap p1/2 RL)
+  SnTe:Sb    c sp  III  III YES | p12(+0.27,f=0.18,W=0.12)     | 0911.2685; PMC11899516 (CB p RL)
+  SnTe:Sc    c 3d    I    I YES | t2g_u(+1.01,f=0.86,W=178meV,m=0.0) | 1605.04781 Table I (mu=0, +3 donor above CBM)
+  SnTe:Ti    c 3d    V    V YES | t2g_u(+0.16,f=0.63,W=32meV,m=0.8) | 1605.04781 Table I (mu=1.56, t2g_up near CBM)
+  SnTe:V     c 3d    V    V YES | eg_u(+0.15,f=0.78,W=18meV,m=2.7) | 1605.04781 Table I (mu=3.0, t2g_up in gap)
+  SnTe:Cr    c 3d    V    V YES | eg_u(+0.12,f=0.77,W=18meV,m=4.1) | 1605.04781 Table I; 2412.15512 (mu=4.0)
+  SnTe:Mn    c 3d    I    I YES | t2g_d(+1.86,f=0.72,W=238meV,m=4.7) | 1605.04781 Table I (mu=5.0, clean gap)
+  SnTe:Fe    c 3d    V    V YES | t2g_d(+0.17,f=0.63,W=33meV,m=3.9) | 1605.04781 Table I (mu=4.0, t2g_dn in gap)
+  SnTe:Co    c 3d    V    V YES | t2g_d(+0.14,f=0.64,W=30meV,m=2.7) | 1605.04781 Table I (mu=2.80, t2g_dn at VBM/gap)
+  SnTe:Ni    c 3d    V    V YES | eg_d(+0.14,f=0.78,W=18meV,m=1.5) | 1605.04781 Table I (mu=1.87, eg_dn at VBM/gap)
+  SnTe:Cu    c 3d    I    I YES | t2g_u(-0.05,f=0.61,W=47meV,m=0.0) | 1605.04781 Table I (mu=0, filled 3d^10 below VBM)
+  PbSe:Cr    c 3d    V    V YES | t2g_u(+0.09,f=0.68,W=26meV,m=4.0) | 2508.07911 (+120 meV above CBM)
+  PRIMARY (Zero-Free-Param): Virial g_s + NIST U_atom    | Bin: 41/41 (100.0%) F1=1.000 (TP=22 FP= 0 TN=19 FN= 0) | 5-Reg: 40/41 ( 97.6%)
+
+  [3b] Non-Benchmark False-Positive & Cross-Channel Consistency Audit (PRIMARY):
+    sp PbTe:Mg -> I   (none)
+    sp PbTe:Ca -> I   (none)
+    sp PbTe:Al -> II  (s_gap(+0.08,f=0.28))
+    sp SnTe:Mg -> I   (none)
+    sp SnTe:Ca -> I   (none)
+    sp SnTe:Al -> III (s_VB(-0.11,f=0.20,W=0.10))
+    sp SnTe:Cd -> II  (s_gap(+0.22,f=0.17))
+    sp SnTe:Hg -> II  (s_gap(+0.14,f=0.20))
+    sp SnTe:Tl -> IV  (deep(-0.96,HDS=-5.42))
+    3d PbTe:Cu -> V (m=0.35, t2g_d=+0.07) | Zn -> I (m=0.00, eg_u=-5.44)
+    3d SnTe:Cu -> I (m=0.00, t2g_u=-0.05) | Zn -> I (m=0.00, eg_u=-5.59)
+
+  [3c] Delocalization & Linewidth Separation (s-RLs vs 3d Flat Bands):
+    PbTe:Tl (s-RL): f_imp=0.17, f_host=0.83, Gamma=184 meV
+    SnTe:In (s-RL): f_imp=0.15, f_host=0.85, Gamma=155 meV
+    SnTe:Zn (s-RL): f_imp=0.16, f_host=0.84 (cf. Pryga & Wiendlocha 2026: f_imp=0.17, f_host=0.83)
+    PbTe:Ti (3d):   f_imp=0.85, f_host=0.15, Gamma=12.5 meV, E=+0.25 eV
+    PbTe:Cr (3d):   f_imp=0.66, f_host=0.34, Gamma=28.1 meV, m=4.04 mu_B
+
+[4] FALSIFIABLE OUT-OF-SAMPLE SCREENING FOR PbSe & PbS (40-BAND PODDUBNY TB)
+
+  --- PbSe (Eg=0.2135 eV, host V_sp=1.291 eV) ---
+    sp cation (virial, U_atom):   Na:I(none); Ag:I(none); Mg:I(none); Ca:I(none); Cd:I(none); Zn:I(none); Hg:I(none); Al:II(s_gap(+0.13,f=0.20))
+                                  In:II(s_gap(+0.10,f=0.21)); Ga:II(s_gap(+0.08,f=0.21)); Tl:III(s_VB(-0.01,f=0.21,W=0.07)); Sn:I(none); Bi:III(p12(+0.61,f=0.27,W=0.29)); Sb:III(p12(+0.84,f=0.33,W=0.51)); As:III(p12(+0.90,f=0.38,W=0.62))
+    sp cation (g=1, U-e^2/d_NN):  Na:I(none); Ag:I(none); Mg:I(none); Ca:I(none); Cd:III(s_CB(+0.64,f=0.33,W=0.24)); Zn:III(s_CB(+0.61,f=0.28,W=0.18)); Hg:III(s_CB(+0.39,f=0.31,W=0.11)); Al:II(s_gap(+0.09,f=0.27))
+                                  In:III(s_VB(-0.02,f=0.24,W=0.07)); Ga:III(s_VB(-0.14,f=0.22,W=0.09)); Tl:III(s_VB(-0.31,f=0.19,W=0.15)); Sn:IV(deep(-0.98,HDS=-2.17)); Bi:III(p12(+0.77,f=0.24,W=0.33)); Sb:I(none); As:I(none)
+    sp anion:  I:I(none)
+    3d cation: Sc:I(+1.19,m=0.0); Ti:V(+0.30,m=0.0); V:V(+0.09,m=2.5); Cr:V(+0.09,m=4.0); Mn:I(+1.96,m=4.7)
+               Fe:V(+0.15,m=3.8); Co:V(+0.10,m=2.7); Ni:V(+0.11,m=1.6); Cu:V(+0.08,m=0.2); Zn:I(-6.19,m=0.0)
+
+  --- PbS (Eg=0.2940 eV, host V_sp=1.371 eV) ---
+    sp cation (virial, U_atom):   Na:I(none); Ag:I(none); Mg:III(s_CB(+0.88,f=0.10,W=0.31)); Ca:I(none); Cd:I(none); Zn:III(s_CB(+0.80,f=0.18,W=0.41)); Hg:III(s_CB(+0.69,f=0.17,W=0.25)); Al:II(s_gap(+0.17,f=0.18))
+                                  In:II(s_gap(+0.14,f=0.19)); Ga:II(s_gap(+0.12,f=0.20)); Tl:II(s_gap(+0.05,f=0.20)); Sn:I(none); Bi:III(p12(+0.66,f=0.35,W=0.40)); Sb:III(p12(+0.95,f=0.38,W=0.64)); As:III(p12(+0.99,f=0.35,W=0.62))
+    sp cation (g=1, U-e^2/d_NN):  Na:I(none); Ag:I(none); Mg:I(none); Ca:I(none); Cd:I(none); Zn:III(s_CB(+0.69,f=0.29,W=0.25)); Hg:III(s_CB(+0.49,f=0.26,W=0.12)); Al:II(s_gap(+0.14,f=0.26))
+                                  In:II(s_gap(+0.05,f=0.23)); Ga:III(s_VB(-0.05,f=0.32,W=0.15)); Tl:III(s_VB(-0.24,f=0.22,W=0.19)); Sn:I(none); Bi:I(none); Sb:I(none); As:III(p12(+1.15,f=0.32,W=0.65))
+    sp anion:  I:I(none)
+    3d cation: Sc:I(+1.36,m=0.0); Ti:V(+0.36,m=0.0); V:V(+0.11,m=2.4); Cr:V(+0.14,m=3.9); Mn:I(-1.59,m=4.7)
+               Fe:V(+0.19,m=3.9); Co:V(+0.14,m=2.7); Ni:V(+0.16,m=1.6); Cu:V(+0.12,m=0.3); Zn:I(-6.18,m=0.0)
+
+====================================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY in 15.77 s.
+====================================================================================

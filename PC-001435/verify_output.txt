@@ -1,0 +1,131 @@
+==============================================================================================
+PC-001435 STANDALONE VERIFICATION SUITE (pure stdlib + numpy + scipy)
+==============================================================================================
+
+[PART 1] Digitized Norris & Bawendi (1996) Branches & E1(R) Calibration
+  Branch (g) [N=44]: E1 in [1.9260, 2.5693], dE in [0.4367, 1.2235], E_abs in [2.3704, 3.7928] | dE = 0.275 + 1.339*(E1-1.839) (lin RMS=19.9 meV)
+  Branch (h) [N=11]: E1 in [2.1079, 2.3445], dE in [0.7219, 1.0489], E_abs in [2.8298, 3.3934] | dE = 0.324 + 1.466*(E1-1.839) (lin RMS=13.0 meV)
+  Branch (i) [N=22]: E1 in [1.9270, 2.1805], dE in [0.5717, 1.0104], E_abs in [2.4987, 3.1909] | dE = 0.383 + 1.869*(E1-1.839) (lin RMS=21.1 meV)
+  Branch (j) [N= 9]: E1 in [1.9415, 2.0762], dE in [0.9249, 1.1197], E_abs in [2.8664, 3.1959] | dE = 0.752 + 1.489*(E1-1.839) (lin RMS=13.6 meV)
+  Top-axis E1(R) calibration (R=40..14 A, eps=9.80): RMS = 0.33 meV
+
+[PART 2] Three Exact Mathematical Unit Tests for ExcitonCISolver
+  [Test 1] Exact dipole completeness sum rule err = 5.33e-15
+  [Test 2] 6j Coulomb angular factor vs brute-force CG max err = 2.22e-16
+  [Test 3] Sommerfeld enhancement f1_CI/f1_unmixed at R=30 A = 1.5792x
+
+[PART 3A] Norris & Bawendi (1996) Truncation Audit (n_h <= 4, F_h <= 5/2 vs Full CI)
+  R=41.0 A (E1=1.959) branch (j) low  [0.80,1.00]: f_tot= 7.68 | NB96=28.5% | omit(F>=7/2)=41.5% | omit(nh>4,SO)=24.6% | omit(nh>4,nonSO)= 5.2%
+  R=36.0 A (E1=1.998) branch (j) mid  [0.88,1.08]: f_tot= 6.50 | NB96=25.8% | omit(F>=7/2)=38.9% | omit(nh>4,SO)=29.6% | omit(nh>4,nonSO)= 5.6%
+  R=32.0 A (E1=2.041) branch (j) high [0.96,1.18]: f_tot= 6.40 | NB96=34.0% | omit(F>=7/2)=30.2% | omit(nh>4,SO)=30.4% | omit(nh>4,nonSO)= 5.5%
+  R=26.0 A (E1=2.141) branch (h) low  [0.68,0.90]: f_tot= 4.32 | NB96=61.9% | omit(F>=7/2)=11.8% | omit(nh>4,SO)=25.7% | omit(nh>4,nonSO)= 0.5%
+  R=22.0 A (E1=2.250) branch (h) high [0.85,1.10]: f_tot= 4.06 | NB96=82.3% | omit(F>=7/2)=10.7% | omit(nh>4,SO)= 0.1% | omit(nh>4,nonSO)= 6.9%
+
+[PART 3B] Basis Convergence Audit (BASE vs HIGH at R=39, 25, 21 A)
+  R=39.0 A: dE1_conv=0.04 meV | BASE(nb=24,Le<=4,Ec1.55) pks=[0.906, 1.046] vs HIGH(nb=28,Le<=5,Ec1.75) pks=[0.905]
+  R=25.0 A: dE1_conv=0.15 meV | BASE(nb=24,Le<=4,Ec1.55) pks=[0.729, 0.884] vs HIGH(nb=28,Le<=5,Ec1.75) pks=[0.728, 0.884]
+  R=21.0 A: dE1_conv=0.22 meV | BASE(nb=24,Le<=4,Ec1.55) pks=[0.94, 1.105] vs HIGH(nb=28,Le<=5,Ec1.75) pks=[0.941, 1.104]
+
+[PART 3C] Finite Valence Barrier Sensitivity (V_h = inf vs 5.0 & 3.5 eV) at R=23, 38 A
+  R=23.0 A, V_h=5.0 eV d_rel(meV): 2S3/2:-0.0, 3S3/2:-9.5, 7S3/2:-84.9, 1D5/2:-2.5, 5D5/2:-76.0, 7D5/2:-88.0, 1D7/2:-23.6, 4P3/2:-28.7, 5P3/2:-38.8
+  R=23.0 A, V_h=3.5 eV d_rel(meV): 2S3/2:-0.3, 3S3/2:-11.7, 7S3/2:-108.3, 1D5/2:-3.3, 5D5/2:-90.0, 7D5/2:-107.5, 1D7/2:-28.5, 4P3/2:-34.6, 5P3/2:-46.2
+  R=38.0 A, V_h=5.0 eV d_rel(meV): 2S3/2:+0.0, 3S3/2:-3.9, 7S3/2:-18.9, 1D5/2:-1.6, 5D5/2:-16.9, 7D5/2:-14.4, 1D7/2:-4.9, 4P3/2:-8.8, 5P3/2:-14.2
+  R=38.0 A, V_h=3.5 eV d_rel(meV): 2S3/2:-0.0, 3S3/2:-4.8, 7S3/2:-23.0, 1D5/2:-1.9, 5D5/2:-20.5, 7D5/2:-17.1, 1D7/2:-5.9, 4P3/2:-10.6, 5P3/2:-17.3
+
+[PART 3D] Exact Nonperturbative Wurtzite Crystal-Field Check (Delta_cr = 26 meV)
+  R=23.0 A: 1S3/2 A-B CF split = 15.8 meV | 2S3/2-1D5/2 (M=3/2) mixing: 73% / 27%
+  R=38.0 A: 1S3/2 A-B CF split = 15.6 meV | 2S3/2-1D5/2 (M=3/2) mixing: 80% / 19%
+
+[PART 4A] Leading CI Eigenvectors & Oscillator-Strength Transfer (Model A)
+  --- R=39.0 A (branch (j) E1=1.973, E1_CI=1.9727, f1_CI/f1_sp=1.787) ---
+    dE_CI= 0.863 | f_CI/f1= 0.98 (f_sp= 1.73) | SO=   4% | 1G9/2_1Ge:84.2%, 3F9/2_1Fe:8.9%, 6D7/2_1De:3.0%
+    dE_CI= 0.909 | f_CI/f1= 0.61 (f_sp= 0.88) | SO=  64% | 7D5/2_1De:67.0%, 5P5/2_1Fe:19.2%, 4F7/2_1Fe:4.4%
+    dE_CI= 0.923 | f_CI/f1= 0.51 (f_sp= 0.79) | SO=  21% | 4P5/2_2Pe:55.1%, 2P1/2_2Pe:17.9%, 1D5/2_2De:6.5%
+    dE_CI= 1.026 | f_CI/f1= 0.44 (f_sp= 0.34) | SO=   3% | 2D5/2_2De:35.2%, 3S3/2_2De:34.6%, 5P5/2_2Pe:14.5%
+    dE_CI= 0.979 | f_CI/f1= 0.35 (f_sp= 0.56) | SO=  13% | 1D7/2_2De:70.9%, 6P5/2_1Fe:20.5%, 5S1/2_1De:3.8%
+    dE_CI= 0.895 | f_CI/f1= 0.33 (f_sp= 0.36) | SO=  22% | 4P3/2_2Pe:84.8%, 1S3/2_2De:4.7%, 7D5/2_1De:3.8%
+    dE_CI= 0.939 | f_CI/f1= 0.26 (f_sp= 0.92) | SO=  82% | 9S3/2_1De:88.2%, 10P3/2_1Pe:3.9%, 7D5/2_1De:3.3%
+  --- R=33.0 A (branch (j) E1=2.029, E1_CI=2.0287, f1_CI/f1_sp=1.641) ---
+    dE_CI= 1.099 | f_CI/f1= 0.87 (f_sp= 1.86) | SO=   9% | 1G9/2_1Ge:82.4%, 3F7/2_1Fe:4.4%, 7S3/2_1De:4.2%
+    dE_CI= 1.012 | f_CI/f1= 0.52 (f_sp= 1.49) | SO=  12% | 2F9/2_1Fe:78.4%, 11S3/2_1Se:5.9%, 8P5/2_1Pe:4.7%
+    dE_CI= 1.091 | f_CI/f1= 0.49 (f_sp= 0.05) | SO=  46% | 7S3/2_1De:55.6%, 6D5/2_1De:21.5%, 1G9/2_1Ge:6.8%
+    dE_CI= 1.046 | f_CI/f1= 0.42 (f_sp= 0.68) | SO=   1% | 1D7/2_1Ge:97.5%, 4P5/2_1Fe:0.6%, 5D7/2_1De:0.4%
+    dE_CI= 1.158 | f_CI/f1= 0.40 (f_sp= 0.46) | SO=  35% | 2P1/2_2Pe:79.0%, 4P5/2_2Pe:7.8%, 2D7/2_1Ge:3.7%
+    dE_CI= 1.008 | f_CI/f1= 0.38 (f_sp= 0.18) | SO=  31% | 4P5/2_1Fe:93.3%, 5D5/2_1De:2.5%, 8P3/2_1Pe:0.8%
+    dE_CI= 1.014 | f_CI/f1= 0.36 (f_sp= 0.50) | SO=  66% | 5D5/2_1De:81.7%, 8P3/2_1Pe:12.5%, 4P5/2_1Fe:3.4%
+  --- R=23.0 A (branch (h) E1=2.218, E1_CI=2.2184, f1_CI/f1_sp=1.400) ---
+    dE_CI= 0.814 | f_CI/f1= 1.15 (f_sp= 0.53) | SO=   4% | 2S3/2_1De:48.5%, 1D5/2_1De:45.2%, 3P5/2_1Pe:3.2%
+    dE_CI= 0.961 | f_CI/f1= 0.58 (f_sp= 0.70) | SO=   2% | 1D7/2_1De:86.2%, 4P5/2_1Pe:9.1%, 4P3/2_1Pe:2.1%
+    dE_CI= 0.948 | f_CI/f1= 0.46 (f_sp= 0.22) | SO=  36% | 4P3/2_1Pe:95.1%, 5P3/2_1Pe:2.5%, 3S3/2_1De:0.7%
+    dE_CI= 0.989 | f_CI/f1= 0.45 (f_sp= 0.18) | SO=  51% | 5P3/2_1Pe:89.5%, 3S3/2_1De:4.9%, 4P3/2_1Pe:3.5%
+    dE_CI= 0.806 | f_CI/f1= 0.26 (f_sp= 0.08) | SO=  42% | 3P5/2_1Pe:88.4%, 1D5/2_1De:3.7%, 2P1/2_1Pe:3.3%
+    dE_CI= 1.014 | f_CI/f1= 0.25 (f_sp= 0.32) | SO=  42% | 1S1/2_1De:93.2%, 3P1/2_1Pe:2.7%, 3S3/2_1De:0.9%
+    dE_CI= 0.851 | f_CI/f1= 0.24 (f_sp= 0.17) | SO=   2% | 1S3/2_2Se:55.5%, 6S3/2_1Se:39.8%, 4P3/2_1Pe:1.2%
+  --- R=20.5 A (branch (h) E1=2.306, E1_CI=2.3058, f1_CI/f1_sp=1.338) ---
+    dE_CI= 0.956 | f_CI/f1= 1.19 (f_sp= 0.56) | SO=   5% | 1D5/2_1De:53.5%, 2S3/2_1De:41.2%, 3P5/2_1Pe:2.1%
+    dE_CI= 1.150 | f_CI/f1= 0.68 (f_sp= 0.29) | SO=   6% | 2S3/2_2Se:48.4%, 4P5/2_1Pe:30.3%, 1D7/2_1De:10.5%
+    dE_CI= 1.089 | f_CI/f1= 0.66 (f_sp= 0.35) | SO=  75% | 4P3/2_1Pe:96.4%, 3S3/2_1De:1.4%, 1D5/2_1De:0.5%
+    dE_CI= 1.181 | f_CI/f1= 0.34 (f_sp= 0.19) | SO=  44% | 3S3/2_1De:85.2%, 5P3/2_1Pe:10.3%, 4P3/2_1Pe:1.8%
+    dE_CI= 1.140 | f_CI/f1= 0.30 (f_sp= 0.70) | SO=   5% | 1D7/2_1De:75.9%, 4P5/2_1Pe:9.6%, 1S1/2_1De:6.0%
+    dE_CI= 0.937 | f_CI/f1= 0.28 (f_sp= 0.15) | SO=  46% | 3P5/2_1Pe:90.3%, 2P1/2_1Pe:4.0%, 1D5/2_1De:3.0%
+    dE_CI= 0.992 | f_CI/f1= 0.23 (f_sp= 0.18) | SO=   1% | 1S3/2_2Se:97.1%, 2P1/2_1Pe:1.3%, 2S3/2_2Se:0.5%
+
+[PART 4B] 3S1/2_1Se Darkening & Model A Ensemble -A'' Fit Across ALL 11 (h) & ALL 9 (j) Points
+  3S1/2_1Se darkening trajectory (R, E1, dE, f/f1): [(44.0, 1.941, 0.426, 0.63), (38.0, 1.98, 0.432, 0.45), (32.5, 2.035, 0.45, 0.2), (27.5, 2.111, 0.539, 0.02), (23.5, 2.204, 0.655, 0.01), (20.2, 2.318, 0.802, 0.01)]
+  Model A ensemble -A'' composite (j)      vs (j) [N= 9]: RMS= 42.5 meV, bias= +1.5 meV, slope=1.93
+  Model A 1S3/2_2Se state                  vs (h) [N=11]: RMS= 30.0 meV, bias=-23.9 meV, slope=1.63
+  Model A above-(g) multiplet (V_h=inf)    vs (h) [N=11]: RMS=108.3 meV, bias=+106.8 meV, slope=1.57
+  Above-(g) multiplet w/ V_h~4eV (-35meV)  vs (h) [N=11]: RMS= 74.1 meV, bias=+71.8 meV, slope=1.57
+
+[PART 4C] 4-Model Parameter Ablation (A: NB96 static, B: Haken-Resta, C: WZ98 Set1, D: Colloidal CB)
+  Model A (NB96 static) : E1=1.968->pks[0.888, 1.026] | E1=2.038->pks[0.69, 0.788, 1.008, 1.153] | E1=2.148->pks[0.711, 0.859, 1.101] | E1=2.279->pks[0.688, 0.932, 1.093]
+  Model B (Haken-Resta) : E1=1.964->pks[0.682, 0.893, 1.005] | E1=2.034->pks[0.771, 0.915, 1.162] | E1=2.144->pks[0.814, 0.96] | E1=2.275->pks[0.806, 1.051]
+  Model C (WZ98 Set1)   : E1=1.968->pks[0.679, 0.815, 0.963] | E1=2.038->pks[0.725, 0.814, 1.19] | E1=2.147->pks[0.733, 0.902, 1.109] | E1=2.277->pks[0.751, 0.965, 1.131]
+  Model D (Colloid CB)  : E1=1.968->pks[0.939] | E1=2.038->pks[0.723, 0.81, 1.118] | E1=2.147->pks[0.699, 0.883, 1.039, 1.149] | E1=2.280->pks[0.741, 0.9, 1.11]
+
+[PART 5A] Bulk Wurtzite 20-Band sp3d5s*+SO+CF Verification (Korkusinski et al. 2010 Table I)
+  Bulk WZ sp3d5s*: Eg=1.8324 eV, CF=22.7 meV, SO=422.6 meV | Valleys above CBM: Gamma3c=1.881, A_c=1.358, M_c=2.264 eV
+
+[PART 5B] Exact 20-Band sp3d5s* vs 10-Band sp3s* Equivalence Check on D = 24.0 A
+  D=24.0 A (N=262 atoms): max|E(20-band) - E(10-band)| = 0.071 meV (20 band-edge states)
+
+[PART 5C] Kramers-Complete Exact Atomistic Wurtzite sp3s*+SO+CF QD Spectra (D = 28, 32, 38, 44 A)
+
+  D=44.0 A (N=1570 atoms, 186V+62C exact states, Kramers err=6.2e-15, 65.3s):
+    E1_TB=2.0732 eV (J11=159.5 meV) | Cond centroids: 1Se:+0.000, 1Pe:+0.214, 1De:+0.447, 2Se:+0.560, 1Fe:+0.683, 2Pe:+0.837, 1Ge:+0.912
+    Atomistic splitting E(2Se) - E(1De) = +113.0 meV | Uniform(32meV) -A'' pks=[0.423, 0.599, 0.839, 0.975, 1.102, 1.22]
+    [A ] dE= 0.423 | -A''/a= 0.33 | F/F1=1.00 | SO=  33% | <Eh>=0.30 | e: 1Pe:51%, 1Se:48%, 1De:1%
+    [A ] dE= 0.598 | -A''/a= 0.16 | F/F1=1.96 | SO=   6% | <Eh>=0.14 | e: 1De:96%, 1Pe:3%, 1Se:1%, 2Se:0%
+    [A ] dE= 0.842 | -A''/a= 0.13 | F/F1=1.87 | SO=  23% | <Eh>=0.43 | e: 1Pe:46%, 1De:24%, 2Se:18%, 1Fe:11%
+    [sh] dE= 0.985 | -A''/a= 0.04 | F/F1=2.26 | SO=  12% | <Eh>=0.29 | e: 1Fe:60%, 2Pe:17%, 1De:13%, 2Se:10%
+    [(j) window 1.102+-0.045 eV]: F/F1=1.31 | e: 2Pe:52%, 1Fe:33%, 1De:11%, 1Ge:3%
+
+  D=38.0 A (N=1022 atoms, 170V+58C exact states, Kramers err=4.9e-15, 24.5s):
+    E1_TB=2.1414 eV (J11=187.6 meV) | Cond centroids: 1Se:+0.000, 1Pe:+0.262, 1De:+0.541, 2Se:+0.677, 1Fe:+0.813, 2Pe:+0.993, 1Ge:+1.070
+    Atomistic splitting E(2Se) - E(1De) = +136.0 meV | Uniform(32meV) -A'' pks=[0.467, 0.599, 0.722, 0.916, 1.021, 1.155]
+    [A ] dE= 0.462 | -A''/a= 0.57 | F/F1=1.43 | SO=  35% | <Eh>=0.30 | e: 1Pe:59%, 1Se:41%
+    [A ] dE= 0.723 | -A''/a= 0.17 | F/F1=2.05 | SO=  12% | <Eh>=0.22 | e: 1De:81%, 1Pe:18%, 1Se:1%, 2Se:0%
+    [sh] dE= 0.842 | -A''/a= 0.04 | F/F1=0.56 | SO=  13% | <Eh>=0.25 | e: 2Se:72%, 1Pe:20%, 1De:7%, 1Fe:0%
+    [A ] dE= 0.954 | -A''/a= 0.10 | F/F1=1.07 | SO=  34% | <Eh>=0.46 | e: 1Pe:36%, 1De:35%, 2Se:25%, 1Fe:4%
+    [A ] dE= 1.144 | -A''/a= 0.08 | F/F1=2.14 | SO=  22% | <Eh>=0.37 | e: 1Fe:55%, 1De:22%, 2Se:13%, 2Pe:9%
+
+  D=32.0 A (N= 615 atoms, 154V+52C exact states, Kramers err=5.3e-15, 9.4s):
+    E1_TB=2.2615 eV (J11=234.3 meV) | Cond centroids: 1Se:+0.000, 1Pe:+0.336, 1De:+0.675, 2Se:+0.825, 1Fe:+0.982, 2Pe:+1.178, 1Ge:+1.257
+    Atomistic splitting E(2Se) - E(1De) = +150.4 meV | Uniform(32meV) -A'' pks=[0.582, 0.738, 0.919, 1.034, 1.113, 1.244]
+    [A ] dE= 0.585 | -A''/a= 0.34 | F/F1=1.03 | SO=  17% | <Eh>=0.23 | e: 1Pe:100%
+    [A ] dE= 0.888 | -A''/a= 0.11 | F/F1=1.61 | SO=  19% | <Eh>=0.29 | e: 1De:73%, 1Pe:27%, 2Se:0%
+    [A ] dE= 1.035 | -A''/a= 0.12 | F/F1=0.58 | SO=  12% | <Eh>=0.28 | e: 2Se:77%, 1Pe:12%, 1De:10%, 1Fe:0%
+    [sh] dE= 1.143 | -A''/a= 0.03 | F/F1=0.78 | SO=  34% | <Eh>=0.46 | e: 1De:44%, 2Se:34%, 1Pe:19%, 1Fe:3%
+
+  D=28.0 A (N= 397 atoms, 134V+46C exact states, Kramers err=5.8e-15, 3.4s):
+    E1_TB=2.3809 eV (J11=279.6 meV) | Cond centroids: 1Se:+0.000, 1Pe:+0.395, 1De:+0.783, 2Se:+0.901, 1Fe:+1.130, 2Fe:+1.276, 1Ge:+1.402
+    Atomistic splitting E(2Se) - E(1De) = +117.1 meV | Uniform(32meV) -A'' pks=[0.414, 0.482, 0.673, 0.86, 0.996, 1.125, 1.223]
+    [A ] dE= 0.443 | -A''/a= 0.15 | F/F1=0.87 | SO=   9% | <Eh>=0.07 | e: 1Pe:89%, 1Se:11%
+    [A ] dE= 0.669 | -A''/a= 0.17 | F/F1=0.86 | SO=  18% | <Eh>=0.25 | e: 1Pe:100%
+    [sh] dE= 0.869 | -A''/a= 0.02 | F/F1=0.33 | SO=  19% | <Eh>=0.27 | e: 1Pe:59%, 2Se:36%, 1De:4%, 1Se:1%
+    [sh] dE= 1.003 | -A''/a= 0.03 | F/F1=0.95 | SO=  15% | <Eh>=0.28 | e: 1De:85%, 1Pe:15%
+    [A ] dE= 1.164 | -A''/a= 0.12 | F/F1=0.68 | SO=  14% | <Eh>=0.31 | e: 2Se:71%, 1De:20%, 1Pe:9%, 1Fe:0%
+
+==============================================================================================
+ALL VERIFICATION CHECKS & ASSERTIONS PASSED in 111.10s (exit 0)
+==============================================================================================

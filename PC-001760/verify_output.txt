@@ -1,0 +1,98 @@
+========================================================================
+MODULE 1: GATE II -- EXACT 1D KINETIC VLASOV-POISSON-BOLTZMANN-CX THEORY
+========================================================================
+[PASS] Closed-form Sagdeev integrals (Boltzmann & flat) verified to < 1e-12.
+
+1b. Exact 3D vs 1D Boltzmann CX detrapping enhancement R_3D / R_1D:
+    psi=0.10: R_3D / R_1D = 1.6044
+    psi=0.50: R_3D / R_1D = 1.3640
+    psi=1.00: R_3D / R_1D = 1.2622
+    psi=2.00: R_3D / R_1D = 1.1726
+    psi=4.00: R_3D / R_1D = 1.1025
+
+1c. Floating 1D planar wall (CU16 PRL: H+, tau=0.05, gamma=1.5) -- Universal Collapse:
+     theta   ThT    u_b    nt_c    rho_m  nt_eq/nt_c    Pi_B    Pi_F
+     0.005  0.10   5.32  0.5474  -0.0417     6944.02   2.218   3.528
+     0.010  0.20   2.65  0.5337  -0.0787      350.19   2.598   3.190
+     0.050  1.00   0.53  0.6154  -0.1869       16.27   2.183   1.848
+     0.100  2.00   0.26  0.7638  -0.2093        7.11   1.413   1.260
+     0.500 10.00   0.05  1.5271  -0.2276        1.29   0.160   0.144
+
+1d. Kraus & Raitses (2018 PoP) Xe Emissive Filament (zero free parameters):
+    Diffuse (0.08 mTorr, g=200): lam_cx=43.13 cm, Pi_B=1.569, Pi_F=5.147, Pi_exp=2.909 -> SCL
+    RF      (1.00 mTorr, g=1.5): lam_cx= 3.45 cm, Pi_B=2.039, Pi_F=2.045, Pi_exp=0.308 -> INVERSE
+    RF      (1.00 mTorr, g=4.0): lam_cx= 3.45 cm, Pi_B=2.495, Pi_F=3.949, Pi_exp=0.308 -> INVERSE
+
+1e. Pure-1D Planar Biased Cathode (Pi_perp=0, Te=3 eV, Vb=20 V, Tw=0.2 eV, Ar+):
+    G_emit'= 1.1: Theta_T_crit^1D =  0.714 (u_b=0.125, nt_c=7.240, G_ep'=0.6100)
+    G_emit'= 1.2: Theta_T_crit^1D =  1.046 (u_b=0.163, nt_c=6.222, G_ep'=0.6100)
+    G_emit'= 1.5: Theta_T_crit^1D =  1.726 (u_b=0.221, nt_c=5.139, G_ep'=0.6100)
+    G_emit'= 2.0: Theta_T_crit^1D =  2.472 (u_b=0.265, nt_c=4.493, G_ep'=0.6100)
+    G_emit'= 3.0: Theta_T_crit^1D =  3.421 (u_b=0.305, nt_c=3.983, G_ep'=0.6100)
+    G_emit'= 4.0: Theta_T_crit^1D =  4.054 (u_b=0.325, nt_c=3.739, G_ep'=0.6100)
+[PASS] Module 1 complete.
+
+========================================================================
+MODULE 2: DIRECT 1D-1V VLASOV-POISSON-EXACT-BOLTZMANN-CX PDE BENCHMARKS
+========================================================================
+2a. Pure-1D Planar Biased Diode (Pi_perp=0, V_bias=6, tau=0.15, mu=0.01, G_emit=1.4):
+    Cold (Theta_T=0.4) t=1050.0: Phi_mid=-0.181, x_TIP=13.88, N_tr=19.181, Ge=0.237 -> GLOBAL AGM/INVERSE COLLAPSE
+    Warm (Theta_T=3.5) t= 525.0: Phi_mid=+6.150, x_TIP= 1.25, N_tr= 0.130, nitr_m=0.351
+    Warm (Theta_T=3.5) t=1050.0: Phi_mid=+6.146, x_TIP= 1.25, N_tr= 0.130, nitr_m=0.351 (1D Boltz theory=0.332) -> STEADY 1D SCL
+
+2b. Floating 1D-1V Sheath with Lateral Pumping Pi_perp (tau=0.12, th=0.03, mu=0.01, gamma=2.2):
+       Pi   Phi_w   Phi_m    x_r   M_se   ntr_m   Gi/Pi
+     0.00  -0.068  -0.168  13.03  0.067   1.488     inf
+     0.50  -0.607  -0.718   4.11  0.260   0.665   0.490
+     1.50  -0.875  -0.997   2.57  0.622   0.269   0.238
+     6.00  -1.044  -1.171   2.06  0.695   0.065   0.063
+[PASS] Module 2 complete in 63.0s.
+
+========================================================================
+MODULE 3: GATE I -- SURROUNDING BOUNDARIES & GLOBAL BALANCE (JC21 PSST)
+========================================================================
+3a. JC21 Sec. 3.2 equipotential wall: Gamma_inv,min = 1 + A_a/A_c = 44.44 > Gamma = 10 -> LOCAL SCL FORCED.
+3b. JC21 Sec. 3.3 (Area-equivalent R_a/R_c=17.73): Gamma_inv,min = 9.365 (sim transition at Gamma > 10); I_e peaks at r_v/R_c=12.71 (I_max/I_0=6.73) -> 5.6% turnover at r_v=R_a.
+3b. JC21 Sec. 3.3 (Perimeter ratio A_a/A_c=20.00): Gamma_inv,min = 10.500 (sim transition at Gamma > 10); I_e peaks at r_v/R_c=14.33 (I_max/I_0=7.54) -> 5.6% turnover at r_v=R_a.
+[PASS] Module 3 complete.
+
+========================================================================
+MODULE 4: GATE IIIa -- EXACT FLUX-TUBE LOSS CONE (IDEMA & CAMPANELL 2026)
+========================================================================
+[PASS] Radial flux-tube ODE matches J_LC = 1 - exp(-2*tau_th) to 2.74e-13.
+4b. Pure-CX steady-branch threshold Theta_T > 2*pi*(G_ep')^2 = 2.3380 (vs IC26 unbounded 9.3519).
+    Pure-CX exact full-emission limit (d=2, H=5, Theta_T=4): Gamma_e,max'^LC = 17.5010 (r_full/R_c=4.1834).
+
+4c. Idema & Campanell (2026) Fig. 3 Argon benchmark vs upstream density N_up:
+     N_up (m^-3)  lam_ii1(mm)  r_min(Phi=0)  G_emit_fold   G_e_max
+        1.00e+16         5.42        1.2116         NONE    1.0000
+        1.50e+16         3.72        1.0020         NONE    1.0000
+        2.00e+16         2.84        0.8605       1.0554    3.5360
+        3.00e+16         1.95        0.6753       1.1693    4.2949
+        1.00e+17         0.64        0.2743       1.6794    4.6576
+        1.00e+19         0.01        0.0050       2.7843    4.6591
+    Exact Coulomb-thermalization threshold opening steady TIP-SCL branch: N_up,crit = 1.506e+16 m^-3.
+[PASS] Module 4 complete.
+
+========================================================================
+MODULE 5: GATE IIIb -- SENGUPTA & CAMPANELL (2025 PoP) EXACT PHASE PLANE
+========================================================================
+5a. Exact Saddle (Table I): r_v* = 1.1463 mm (xi*=0.117543), y* = 0.900931
+    det(J_dim) = -0.495490 == -y*(da2/dy)(da1/dxi) (diff=1.11e-16) < 0 ALWAYS.
+    Eigenvalues (cs/L_gap): lambda_u = +0.9534, lambda_s = -0.5197
+    Exact Hysteresis Window (at Delta_cx=3.753 mm): Delta_iz in (0.9200 m, 1.1298 m).
+      -> Fig. 3 (Delta_iz=0.997 m) INSIDE window; Fig. 4 (Delta_iz=2.25 m > 1.1298 m) -> pure AGM.
+5b. Three-Basin Partition: Separatrix r_v in [0.3000, 1.2792] mm; LM/TLM lens r_max = 0.7911 mm.
+    r_v= 0.34 mm: y_sep=0.0824 | y-0.015 -> AGM    | y+0.015 -> LM/TLM
+    r_v= 0.50 mm: y_sep=0.3147 | y-0.015 -> AGM    | y+0.015 -> LM/TLM
+    r_v= 0.80 mm: y_sep=0.6199 | y-0.015 -> AGM    | y+0.015 -> QUENCH
+    r_v= 1.00 mm: y_sep=0.7873 | y-0.015 -> AGM    | y+0.015 -> QUENCH
+5c. Pure-CX flux-tube loss cone at Table I: J_LC(r_v*)=0.3630 -> y_LC*=1.1773 (min over all r_v: 1.1446 > 1).
+5d. Finite anode sheath Delta_a=0.5 mm -> AGM breaks down to TLM when Delta_iz < 0.0785 m.
+5d. Finite anode sheath Delta_a=1.0 mm -> AGM breaks down to TLM when Delta_iz < 0.1569 m.
+5d. Finite anode sheath Delta_a=2.0 mm -> AGM breaks down to TLM when Delta_iz < 0.3138 m.
+[PASS] Module 5 complete.
+
+========================================================================
+ALL PC-1760 VERIFICATION CHECKS PASSED in 68.5s.
+========================================================================

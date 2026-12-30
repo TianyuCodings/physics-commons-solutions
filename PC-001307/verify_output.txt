@@ -1,0 +1,129 @@
+==============================================================================
+VERIFICATION SUITE FOR PC-1307: DIAMAGNETIC RECONNECTION RATE THEORY
+==============================================================================
+
+[1] Zero-drift limits (Liu et al. 2017 symmetric & 2018 asymmetric)
+  Symmetric (b=1, r=1, M*=0): S0 = 0.329386, theta0 = 18.2312 deg, R_CS = 0.201162
+  b=1.00, r=1.0: S1=0.32939 (th1=18.23 deg), S2=0.32939 (th2=18.23 deg), R_CS=0.20116
+  b=0.50, r=1.0: S1=0.39063 (th1=21.34 deg), S2=0.15023 (th2= 8.54 deg), R_CS=0.17519
+  b=0.30, r=1.0: S1=0.39698 (th1=21.65 deg), S2=0.08802 (th2= 5.03 deg), R_CS=0.15615
+  b=0.10, r=1.0: S1=0.40121 (th1=21.86 deg), S2=0.02904 (th2= 1.66 deg), R_CS=0.13467
+  b=0.01, r=1.0: S1=0.40269 (th1=21.93 deg), S2=0.00290 (th2= 0.17 deg), R_CS=0.12441
+
+[2] Exact small-M_* quadratic rolloff c2(b, r) and algebraic identity
+  (b=1.0, r= 1.0): R0=0.201162, c2_analytic=1.414271, c2_numeric=1.414272, rel_err=4.06e-07
+  (b=1.0, r=10.0): R0=0.201162, c2_analytic=1.414271, c2_numeric=1.414272, rel_err=4.07e-07
+  (b=0.5, r= 1.0): R0=0.175193, c2_analytic=0.970199, c2_numeric=0.970200, rel_err=6.57e-07
+  (b=0.5, r= 5.0): R0=0.170268, c2_analytic=0.991591, c2_numeric=0.991592, rel_err=6.05e-07
+  (b=0.3, r=10.0): R0=0.152049, c2_analytic=0.861254, c2_numeric=0.861254, rel_err=4.68e-07
+  (b=0.1, r=10.0): R0=0.133160, c2_analytic=0.746411, c2_numeric=0.746411, rel_err=3.26e-07
+
+[3] Symmetric B_x (b=1, any r) rolloff, opening angles, and (1 - M_*^2)^(3/2)
+  Density-ratio invariance for b=1 verified to < 1e-12.
+  Max |R(M*)/R(0) - (1-M*^2)^(3/2)| = 0.00926 at M* = 0.685
+  Leading opening angle peak: theta_+ = 24.30 deg at M* = 0.400 (up from 18.23 deg)
+   M*  | R_CS(b=1) | R/R0(b=1) | (1-M*^2)^1.5 | th1+(deg) | th1-(deg) |    q   | L-/delta
+  0.00 |  0.201162 |  1.000000 |   1.000000   |   18.23   |   18.23   |  1.000 |    3.04
+  0.20 |  0.189632 |  0.942679 |   0.940604   |   22.63   |   12.88   |  1.823 |    4.37
+  0.40 |  0.154718 |  0.769119 |   0.769873   |   24.30   |    7.83   |  3.286 |    7.28
+  0.60 |  0.101348 |  0.503811 |   0.512000   |   22.80   |    3.99   |  6.026 |   14.34
+  0.80 |  0.041972 |  0.208647 |   0.216000   |   18.20   |    1.37   | 13.756 |   41.85
+  0.90 |  0.015984 |  0.079456 |   0.082819   |   13.74   |    0.49   | 28.873 |  118.12
+  0.95 |  0.005864 |  0.029148 |   0.030444   |   10.07   |    0.17   | 58.935 |  332.03
+
+  Asymmetric field mitigation R_CS(M*)/R_CS(0) vs Doss et al. (2015) bulk flow shear:
+    M*=0.2: (1.0,1)=0.9427, (0.5,1)=0.9601, (0.3,10)=0.9649, (0.1,10)=0.9697
+    M*=0.4: (1.0,1)=0.7691, (0.5,1)=0.8269, (0.3,10)=0.8505, (0.1,10)=0.8735
+    M*=0.6: (1.0,1)=0.5038, (0.5,1)=0.5736, (0.3,10)=0.6270, (0.1,10)=0.6900
+    M*=0.8: (1.0,1)=0.2086, (0.5,1)=0.2465, (0.3,10)=0.2908, (0.1,10)=0.3738
+    Doss (2015) bulk flow shear at (b=1.0, r=1.0): c2_shear=1.0000, M_shear,crit=1.0000
+    Doss (2015) bulk flow shear at (b=0.3, r=10.0): c2_shear=0.1131, M_shear,crit=2.9734
+
+[4] Near-threshold asymptotics (1 - M_*)^(3/2) and extreme-b linear crossover
+  (b=1.0, r= 1.0): prefactor=0.544331, at 1-M*=5e-4 ratio=0.99963, q=5999.00
+  (b=0.5, r= 3.0): prefactor=0.577350, at 1-M*=5e-4 ratio=0.99949, q=5999.26
+  (b=0.3, r=10.0): prefactor=0.645975, at 1-M*=5e-4 ratio=0.99925, q=5999.75
+  (b=0.1, r=10.0): prefactor=0.946729, at 1-M*=5e-4 ratio=0.99815, q=6001.96
+  Extreme-b crossover (b=1e-5, r=10, 1-M*=0.01): R_CS/(1-M*)=0.348835 vs 1/(2*sqrt(2))=0.353553 (ratio=0.98666)
+
+[5] Saddle-node bifurcation at fixed slope S and finite system length L_max
+  Fixed S=0.0500: mu_c=0.90128, M*_c=0.89679, q_c=37.876, R_jump=0.01529
+  Fixed S=0.1000: mu_c=0.80526, M*_c=0.78932, q_c=18.024, R_jump=0.04085
+  Fixed S=0.2000: mu_c=0.62223, M*_c=0.57437, q_c= 8.134, R_jump=0.09679
+  Fixed S=0.3294: mu_c=0.40630, M*_c=0.32676, q_c= 4.305, R_jump=0.14310
+  Fixed S=0.4830: mu_c=0.18914, M*_c=0.11759, q_c= 2.467, R_jump=0.13558
+  Finite-system shutoff (b=1.0, r=1.0), analytic c_L=2.38110, R_jump*(L/d)->2.000:
+    L_max/delta= 12.8: M*_c=0.57171, (1-M*_c)*(L/d)^(2/3)=2.3436, R_jump*(L/d)=1.4010
+    L_max/delta= 20.0: M*_c=0.67606, (1-M*_c)*(L/d)^(2/3)=2.3868, R_jump*(L/d)=1.5723
+    L_max/delta= 50.0: M*_c=0.82227, (1-M*_c)*(L/d)^(2/3)=2.4121, R_jump*(L/d)=1.7877
+    L_max/delta=100.0: M*_c=0.88817, (1-M*_c)*(L/d)^(2/3)=2.4092, R_jump*(L/d)=1.8739
+    L_max/delta=500.0: M*_c=0.96199, (1-M*_c)*(L/d)^(2/3)=2.3943, R_jump*(L/d)=1.9610
+  Finite-system shutoff (b=0.3, r=10.0), analytic c_L=2.12427, R_jump*(L/d)->2.000:
+    L_max/delta= 12.8: M*_c=0.58103, (1-M*_c)*(L/d)^(2/3)=2.2926, R_jump*(L/d)=1.2455
+    L_max/delta= 20.0: M*_c=0.68698, (1-M*_c)*(L/d)^(2/3)=2.3063, R_jump*(L/d)=1.4879
+    L_max/delta= 50.0: M*_c=0.83262, (1-M*_c)*(L/d)^(2/3)=2.2717, R_jump*(L/d)=1.7649
+    L_max/delta=100.0: M*_c=0.89634, (1-M*_c)*(L/d)^(2/3)=2.2334, R_jump*(L/d)=1.8685
+    L_max/delta=500.0: M*_c=0.96558, (1-M*_c)*(L/d)^(2/3)=2.1683, R_jump*(L/d)=1.9631
+
+[6] Finite-beta M_*, Swisdak (2010) small-beta limit, profile bounds & obliquity theorem
+  Small-beta limit (beta1=1e-4, beta2=0): M_fb/M_Sw10 = 0.999950
+  Profile factor (Sw10 Loc 1    ): kappa=6.063 in [1, sec(th/2)=7.661] | at 2d=di_bar: M_LB=0.070, M_tanh=0.424, M_UB=0.536
+  Profile factor (Sw10 Loc 2    ): kappa=1.981 in [1, sec(th/2)=2.366] | at 2d=di_bar: M_LB=0.373, M_tanh=0.739, M_UB=0.883
+  Profile factor (Liu-Hesse 2016): kappa=1.292 in [1, sec(th/2)=1.424] | at 2d=di_bar: M_LB=1.675, M_tanh=2.165, M_UB=2.386
+  Obliquity theorem G(theta, Delta_phi) >= cot(theta/2) (min at bisection Delta_phi=0) verified to < 1e-13.
+
+[7] Exact 2D gyrotropic electron-flux slippage identity (Liu & Hesse 2016)
+  (div P_eg)_y|_{Bx=0} == B_z * d_z[(P_par - P_perp)*B_y/B^2] verified (max |diff| = 1.25e-11).
+
+[8] Quantitative Comparison Against Published Kinetic & Two-Fluid Simulations
+
+  (A) Swisdak et al. (2003) Fig. 7 (guide-field scan, alpha=0 deg):
+      Run 0 (no v*): E_norm=0.6784, R_MHD=0.1581, E_PIC=0.0478 (R_PIC=0.0705) => f_kin=0.4458
+      [Full sheet thickness 2*delta = 1.5 di_bar]:
+        Run 1 (Bz0=1.5): theta= 53.6°, M*=0.7311, R_CS=0.06207, f_kin*E_MHD=0.0373 vs E_PIC=0.0336
+        Run 2 (Bz0=1.0): theta= 66.6°, M*=0.8221, R_CS=0.03581, f_kin*E_MHD=0.0215 vs E_PIC=0.0264
+        Run 3 (Bz0=0.0): theta=113.3°, M*=0.9064, R_CS=0.01455, f_kin*E_MHD=0.0087 vs E_PIC=0.0000
+      [Full sheet thickness 2*delta = 1.6 di_bar]:
+        Run 1 (Bz0=1.5): theta= 53.6°, M*=0.6855, R_CS=0.07579, f_kin*E_MHD=0.0456 vs E_PIC=0.0336
+        Run 2 (Bz0=1.0): theta= 66.6°, M*=0.7707, R_CS=0.05040, f_kin*E_MHD=0.0303 vs E_PIC=0.0264
+        Run 3 (Bz0=0.0): theta=113.3°, M*=0.8497, R_CS=0.02838, f_kin*E_MHD=0.0171 vs E_PIC=0.0000
+      [Full sheet thickness 2*delta = 2.0 di_bar]:
+        Run 1 (Bz0=1.5): theta= 53.6°, M*=0.5484, R_CS=0.11630, f_kin*E_MHD=0.0699 vs E_PIC=0.0336
+        Run 2 (Bz0=1.0): theta= 66.6°, M*=0.6165, R_CS=0.09645, f_kin*E_MHD=0.0580 vs E_PIC=0.0264
+        Run 3 (Bz0=0.0): theta=113.3°, M*=0.6798, R_CS=0.07750, f_kin*E_MHD=0.0466 vs E_PIC=0.0000
+
+  (B) Swisdak et al. (2003) Fig. 10 (rotated planes, Bz0=1.5) & optimal alpha_opt:
+      [2*delta=2.0 di_bar (full-sheet I_perp)]:
+        alpha= +0°: b=1.000, u_rev=+0.00, M*=0.5484, E_MHD=0.1568, E/E(0)=1.000
+        alpha=+15°: b=0.344, u_rev=-0.61, M*=0.5477, E_MHD=0.1035, E/E(0)=0.660
+        alpha=-15°: b=0.185, u_rev=+0.92, M*=0.8927, E_MHD=0.0117, E/E(0)=0.075
+        Ratios vs PIC: E(+15)/E(0) = 0.660 (PIC 0.586), E(-15)/E(0) = 0.075 (PIC 0.372-0.503)
+      [2*delta=2.0 di_bar (reversal-local I_loc)]:
+        alpha= +0°: b=1.000, u_rev=+0.00, M*=0.4979, E_MHD=0.1757, E/E(0)=1.000
+        alpha=+15°: b=0.344, u_rev=-0.61, M*=0.4788, E_MHD=0.1159, E/E(0)=0.660
+        alpha=-15°: b=0.185, u_rev=+0.92, M*=0.6652, E_MHD=0.0467, E/E(0)=0.266
+        Ratios vs PIC: E(+15)/E(0) = 0.660 (PIC 0.586), E(-15)/E(0) = 0.266 (PIC 0.372-0.503)
+      Optimal orientation (zero-drift        ): alpha_opt = -0.55° (bisection = +6.91°)
+      Optimal orientation (2*delta=2.0 di_bar): alpha_opt = +2.26° (bisection = +6.91°)
+      Optimal orientation (2*delta=1.5 di_bar): alpha_opt = +4.43° (bisection = +6.91°)
+
+  (C) Swisdak et al. (2010) Heliopause PIC (Loc 1: th=165°, Db~2 vs Loc 2: th=130°, Db~4):
+      Loc 1 (th=165°, b=0.592, box M*_c=0.831): at 2d=di_bar: M_LB=0.070 (R/R0=0.995), M_tanh=0.424 (R/R0=0.784), M_UB=0.536 | PIC R~0.06
+      Loc 2 (th=130°, b=0.458, box M*_c=0.836): at 2d=di_bar: M_LB=0.373 (R/R0=0.865), M_tanh=0.739 (R/R0=0.345), M_UB=0.883 | PIC R~0.00
+
+  (D) Beidler & Cassak (2011) Fig. 2 (two-fluid sawtooth shutoff, B_z=5, m_i/m_e=25):
+      t=140.0: E=+0.0654, v_out=0.999, v_*e=0.121, v_*e/v_out=0.121
+      t=165.0: E=+0.0676, v_out=0.994, v_*e=0.372, v_*e/v_out=0.374
+      t=180.0: E=+0.0576, v_out=1.352, v_*e=0.996, v_*e/v_out=0.737
+      t=190.0: E=+0.0746, v_out=1.625, v_*e=1.604, v_*e/v_out=0.987
+      t=195.0: E=+0.0674, v_out=1.827, v_*e=1.758, v_*e/v_out=0.962
+      t=200.0: E=+0.0465, v_out=0.026, v_*e=1.136, v_*e/v_out=collapse
+
+  (E) Liu & Hesse (2016) high-Delta-beta PIC (beta1=23, beta2=0.1, theta=90.8 deg):
+      Exact finite-beta factor |u-1/u| = 1.6986 vs linear |Delta_beta|/2 = 11.4500 (6.74x reduction!)
+      At initial 2*lambda=0.74 di: M_LB=2.264, M_tanh=2.925 (vs linear Sw10 = 15.258)
+      After exhaust widens to 2*delta=2.5 di: M_LB=0.670, M_tanh=0.866 (< 1, enabling R~0.05 with slippage)
+
+==============================================================================
+ALL ASSERTIONS PASSED in 7.85 s.
+==============================================================================

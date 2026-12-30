@@ -1,0 +1,16 @@
+=== PC-002325 Independent Verification Suite ===
+[PASS] Module 1 (3.8s): size-consistency err=3.31e-05 cm^-1, Abelian FCI err=4.22e-15 Eh, 4e SO-ECP 3D-rot err=1.06e-08 cm^-1
+[PASS] Module 2 (1.9s): Na/K atomic IPs, 4p/5p FS within 6% of NIST, NaK <A^1Sig+|H_SO|b^3Pi_0+> = 18.36 cm^-1
+    V56_FS MIN_S0_D2h_Kshort   : RAW S0=-4345.2 S1=+3222.8 T1= +520.1 | CP S0=-4208.2 T1= +657.1
+    V56_FS MIN_T1_D2h          : RAW S0= -447.6 S1=+1322.1 T1=-1205.1 | CP S0= -295.9 T1=-1053.4
+    V56_FS MECP_ST_D2h_Nashort : RAW S0=-1117.9 S1=+1371.1 T1=-1117.3 | CP S0= -956.3 T1= -955.8
+    V56_FS MECP_ST_D2h_Kside   : RAW S0= -772.8 S1=+1870.8 T1= -772.9 | CP S0= -677.2 T1= -677.2
+    V56_FS MECI_D2h_AgB1g      : RAW S0=+2467.8 S1=+2468.2 T1= +727.8 | CP S0=+2584.1 T1= +844.1
+    V56_FS MECI_C2v_trap_A1B2  : RAW S0= +738.3 S1= +738.7 T1= -460.4 | CP S0= +807.8 T1= -391.0
+    MECI_C2v_trap diagnostics: V56_MM avg=+692.7 cm^-1 | V56_noCPP split=1018.2 cm^-1 | CAS(4,4) noCPP S0=+2688.0 cm^-1
+[PASS] Module 3 (141.6s): All V56 stationary points, MECIs, MECPs, BSSE, SO-ECP (9.20/4.63 cm^-1), CPP/CAS shifts, & MEP verified
+[PASS] Module 4 (52.6s): 4e-FCI Berry phase encircling prod=-0.5205 (gamma_B=pi, min|ov|=0.8975) vs control prod=+0.9735 (gamma_B=0)
+[PASS] Module 5 (1.0s): 2D CI <P_S1(E=0)>=6.50e-04 at +740 vs 0.28 at -500 cm^-1; 1D 2-ch RK4 matches Airy to <1% (unitarity <1e-6)
+[PASS] Module 6 (0.4s): kappa_ST(CP)=224.2 hops/coll, 4 exothermic M_I=-4 channels, Omega_hf^(T1)=1.32 (441x S0), Doorway RMT P_ret=1.000->0.834->0.671
+
+ALL 6 VERIFICATION MODULES PASSED in 201.3s!

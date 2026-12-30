@@ -1,0 +1,61 @@
+==============================================================================
+PC-001436 VERIFICATION: Multiband Excitonic CI of CdSe QD Avoided Crossings
+==============================================================================
+
+[1] 6-Band Luttinger-Kohn Hole Solver Cross-Check & Norris-Bawendi (1996) Baseline
+  Method A (Bessel secular) vs Method B (spectral): max |dE| = 6.5527e-03 meV
+  N&B Fig. 8 radius-axis calibration (R=40..14 A, eps=9.7): RMS = 0.67 meV
+  N&B uniform diagonal baseline (eps=9.7):
+    min(e,g) = 21.19 meV @ E1 = 2.0255 eV (R = 33.25 A)  [Exp: 81.9 +/- 4 meV]
+    min(c,e) = 123.56 meV @ E1 = 2.3281 eV (R = 19.75 A)  [Exp @ 2.31 eV: 266.7 +/- 5 meV]
+
+[2] Raw Valence-Electron 3-State Closed-Loop (k=1*k=1*k=2) & Optical Dipole Phase Check
+  Max eigenvalue error (raw vs symmetry-adapted CI): 1.332e-15 eV
+  Max oscillator-strength error:                     4.441e-16
+  (2S1/2 1Se, 1P3/2 1Pe) hybrid dipole interference: lower osc=1.40223 (constructive), upper osc=0.00018 (destructive)
+
+[3] Exact Diabatic k=0 Selection Rule & 1P3/2 1Pe k=1 Coupling at eps = 9.7
+  R=33.5 A ((e,g) crossing): diag V_C=(-66.03, -71.18, -71.49) meV | S1/2 off-diag V12=-3.92, V23=+0.10, V13=+9.63 meV | |V(1S1/2,1P3/2)|=7.47, |V(2S1/2,1P3/2)|=2.00 meV
+  R=20.0 A ((c,e) crossing): diag V_C=(-119.44, -107.60, -115.25) meV | S1/2 off-diag V12=+7.11, V23=+6.90, V13=+14.01 meV | |V(1S1/2,1P3/2)|=7.65, |V(2S1/2,1P3/2)|=9.32 meV
+  Channel decomposition of (c,e) @ R=20.0 A (eps=9.7): SP=123.75 -> ExactDiag=135.59 -> Sub(S1/2)=136.57 -> Sub+1P3/2=139.68 -> FullCI=139.01 meV
+
+[4] Strict CI Basis Convergence (eps=9.7, R=33.0 A and R=20.0 A)
+  R=33.0 A | Small  (N1/2= 48) | E1=2.02828 | gap_eg= 22.92 meV | gap_ce=211.40 meV
+  R=33.0 A | Medium (N1/2=104) | E1=2.02781 | gap_eg= 22.33 meV | gap_ce=211.23 meV
+  R=33.0 A | Large  (N1/2=220) | E1=2.02750 | gap_eg= 22.49 meV | gap_ce=211.28 meV
+  R=33.0 A | XLarge (N1/2=276) | E1=2.02749 | gap_eg= 22.52 meV | gap_ce=211.25 meV
+  R=20.0 A | Small  (N1/2= 48) | E1=2.32446 | gap_eg=334.63 meV | gap_ce=138.86 meV
+  R=20.0 A | Medium (N1/2=104) | E1=2.32383 | gap_eg=334.27 meV | gap_ce=139.01 meV
+  R=20.0 A | Large  (N1/2=220) | E1=2.32356 | gap_eg=334.18 meV | gap_ce=138.99 meV
+  R=20.0 A | XLarge (N1/2=276) | E1=2.32356 | gap_eg=334.17 meV | gap_ce=138.98 meV
+
+[5] All 6 Screening & Dielectric-Mismatch Models (Converged Medium Basis N1/2=104; delta=1.5 A reg. for D-F)
+  Dielectric mismatch quadrature check (nq_out=32 vs 64, delta=1.5 A, R=20 A): max |dE| = 3.109e-12 meV
+  (A) Static eps=9.7 (bulk)         | (e,g): Diag=21.0, Sub=21.2, FullCI=22.3 (@2.022) meV | (c,e) min: Diag=135.1, Sub=136.3, FullCI=135.4 meV | @2.31: c=0.335, gap_proj=138.3, gap_bright=138.3 meV | d1P=+14.4
+  (B) Optical eps=6.2 (bulk)        | (e,g): Diag=20.8, Sub=21.2, FullCI=22.2 (@1.977) meV | (c,e) min: Diag=140.0, Sub=142.7, FullCI=124.9 meV | @2.31: c=0.352, gap_proj=130.8, gap_bright=130.8 meV | d1P=+22.6
+  (C) Haken-Resta (W&Z 1998)        | (e,g): Diag=20.7, Sub=21.1, FullCI=22.1 (@1.992) meV | (c,e) min: Diag=141.2, Sub=144.2, FullCI=126.5 meV | @2.31: c=0.352, gap_proj=132.6, gap_bright=132.6 meV | d1P=+25.9
+  (D) Static eps_in=9.7, out=2.0    | (e,g): Diag=25.4, Sub=27.0, FullCI=28.8 (@2.046) meV | (c,e) min: Diag=140.1, Sub=144.9, FullCI=138.1 meV | @2.31: c=0.330, gap_proj=146.8, gap_bright=146.8 meV | d1P=+17.4
+  (E) Optical eps_in=6.2, out=2.0   | (e,g): Diag=25.7, Sub=28.2, FullCI=29.9 (@1.992) meV | (c,e) min: Diag=143.7, Sub=152.0, FullCI=130.0 meV | @2.31: c=0.346, gap_proj=139.0, gap_bright=128.9 meV | d1P=+26.1
+  (F) Haken-Resta + eps_out=2.0     | (e,g): Diag=25.2, Sub=27.2, FullCI=28.3 (@2.004) meV | (c,e) min: Diag=144.1, Sub=152.2, FullCI=123.6 meV | @2.31: c=0.347, gap_proj=129.9, gap_bright=129.9 meV | d1P=+29.0
+  Zero-cutoff hard-wall cross-check (Model E, eps=6.2/2.0, R_e(a)=0): min(e,g)=28.3 meV, min(c,e)=154.3 meV
+
+[6] Exact Relative Oscillator Strengths f / f(1S3/2 1Se) at eps = 9.7 (Full CI)
+  R=38.0 A (E1=1.980) | 1S1/2:  0.22% | 2S1/2:  0.51% | 3S1/2: 43.06%
+  R=33.0 A (E1=2.028) | 1S1/2:  0.08% | 2S1/2: 26.86% | 3S1/2: 29.10%
+  R=30.0 A (E1=2.067) | 1S1/2:  0.00% | 2S1/2: 46.21% | 3S1/2:  5.39%
+  R=26.0 A (E1=2.140) | 1S1/2:  0.43% | 2S1/2: 64.59% | 3S1/2:  1.87%
+  R=20.0 A (E1=2.324) | 1S1/2:  9.04% | 2S1/2: 41.88% | 3S1/2:  0.69%
+  R=18.0 A (E1=2.422) | 1S1/2: 17.09% | 2S1/2: 43.92% | 3S1/2:  0.39%
+  R=16.0 A (E1=2.553) | 1S1/2: 26.28% | 2S1/2: 44.06% | 3S1/2:  0.00%
+
+[7] Supplementary Effective-Mass Extensions (Wurtzite, Prolate, Exchange, 8-Band Kane, W&Z Luttinger)
+  Spherical Wurtzite (Delta_cr=39 meV) | min(e,g)= 24.0 meV | min(c,e)=124.2 meV
+  Prolate Wurtzite (aspect=1.15)       | min(e,g)= 14.0 meV | min(c,e)=134.1 meV
+  Short-range exchange @ R=33.5 A | 1S3/2 scale=1.07 meV | |V_ex(2S1/2,3S1/2)|<=0.20, |V_ex(1S1/2,2S1/2)|<=0.04 meV
+  Short-range exchange @ R=20.0 A | 1S3/2 scale=4.44 meV | |V_ex(2S1/2,3S1/2)|<=0.33, |V_ex(1S1/2,2S1/2)|<=1.43 meV
+  Spurious-free 8-band Kane nonparabolicity | R=33A eg= 17.2 meV | R=20A ce=101.2 meV
+  Wang & Zunger bulk Luttinger (g1=2.52, g=0.83) + Full CI (eps=9.7) | min(e,g)= 32.4 meV | min(c,e)=168.6 meV
+
+==============================================================================
+ALL VERIFICATION CHECKS PASSED in 18.98 s!
+==============================================================================

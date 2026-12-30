@@ -1,0 +1,80 @@
+====================================================================================
+PC-001753 VERIFICATION REPORT — POLAR-PLUME & JET MASS-FLUX BUDGET
+====================================================================================
+Physical constants: V_esc=617.7 km/s, (1 AU/R_sun)^2=46238.83, He factor=1.16
+
+[1] POLAR CORONAL HOLE FAST-WIND REFERENCE BENCHMARK (Ulysses / PSP / SolO)
+  F_p,PCH(R_sun) [10^13 cm^-2 s^-1]:  5.50 [68%: 4.54--6.56] [95%: 3.70--7.66]
+  Phi_m,PCH(R_sun) [10^-10 g/cm2/s]:  1.07 [68%: 0.88--1.27]
+  Mdot_PCH (both poles) [10^11 g/s]:  6.60 [68%: 5.56--7.76]
+  f_PCH (both poles, surface area) :  10.2% [68%: 8.6--12.1%]
+  F_E,FSW(R_sun) [10^5 erg/cm2/s]  :  5.04 [68%: 4.16--6.00]
+  Kopp-Holzer bridge ZG2020->1 AU  :  C99=1.96e8, DF01=1.92e8 cm^-2 s^-1 (const <4%, matches Ulysses 2.0e8)
+
+[2] POLAR-PLUME MASS-FLUX SHARE f_plume (FOUR PILLARS)
+  ZG2020 Table 4 exact sums        :  C_H=18.28% (IVW 17.38+/-2.27%), C_OVI=20.32% (IVW 18.50+/-2.34%)
+  ZG2020 denom-corrected raw       :   16.6%  [68%: 10.9--22.3%]  [95%:  4.7--27.2%]
+  Pillar 1A (ZG2020 Te+comp)       :   17.3%  [68%: 11.0--23.7%]  [95%:  4.7--29.9%]
+  Pillar 1B (Wilhelm11 low-fP)     :   18.1%  [68%: 11.1--26.4%]  [95%:  5.5--35.3%]
+  Pillar 1C (Cranmer99b 2 Rs)      :   28.0%  [68%: 18.1--38.2%]  [95%:  9.2--47.8%]
+  Pillar 2  (DeForest lat. exp.)   :   22.5%  [68%: 18.2--27.2%]  [95%: 15.0--30.8%]
+  Pillar 3  (FIP mixing alone)     :   38.2%  [68%: 14.2--66.3%]  [95%:  2.7--81.7%]
+  Remote-sensing model average     :   21.1%  [68%: 13.8--29.3%]  [95%:  6.7--41.4%]
+  JOINT CONSERVATIVE f_plume       :   21.5%  [68%: 14.4--29.5%]  [95%:  7.4--41.1%]
+  [Sensitivity] Indep. product     :   20.8%  [68%: 17.7--24.1%]  [95%: 15.2--27.5%]
+
+[3] POLAR MACRO-JETS & FLUX-TUBE CONTAINMENT BOUNDS
+  Paraschiv15 (18 XRT jets) M_base :  median=7.04e+11 g, mean=1.14e+12 g
+  f_macro (total, PCH-normalized)  :   1.77%  [68%: 0.76--4.10%]  [95%: 0.34--9.21%]
+  f_macro cap P (inside plumes)    :   1.45%  [68%: 0.62--3.39%]  [95%: 0.27--7.61%]
+  f_macro minus P (interplume)     :   0.28%  [68%: 0.11--0.74%]  [95%: 0.04--1.80%]
+  Kumar22 raw base / F_PCH         :  1.94x [68%: 1.62--2.35x]
+  eta_eff,max (Kumar22 jetlets)    :   10.9%  [68%:  7.0--16.0%]  [95%:  3.6--22.8%]
+  Panesar26 raw base / F_PCH       :  8.41x [68%: 7.06--10.20x]
+  eta_eff,max (Panesar26 microfl.) :   2.52%  [68%: 1.61--3.67%]  [95%: 0.83--5.24%]
+
+[4] SMALL-SCALE JETS AUDIT (RAOUAFI 2023 & CHITTA 2023 + BURA 2026)
+  Raouafi23 delta=0.03 -> h_max    :  40.33 Mm (0.33 Mm slab!), Poisson crowding=1.0286
+  Raouafi23 physical delta (rad)   :  0.276 [68%: 0.198--0.335]
+  Raouafi23 geom-corr (100% esc)   :    2.5%  [68%:  1.4-- 4.5%]  [95%:  0.8-- 7.6%]
+  Raouafi23 interplume (with eta)  :   0.58%  [68%: 0.27--1.19%]  [95%: 0.13--2.25%]
+  Chitta23 SM Eq.S3 c_s(1 MK)      :  95.3 km/s (mu=1) -> 127.3 km/s (ionized mu=0.56)
+  Chitta23 EM n_e,pico [10^8 cm-3] :  7.93 [68%: 5.68--10.98]
+  Chitta23 real-FWHM f_area,ip     :  0.084% [68%: 0.047--0.132%]
+  Chitta23 IP (n=2e8, real w, 100%):   3.74%  [68%: 1.81--7.35%]  [95%: 0.89--13.67%]
+  Chitta23 IP (EM n_e, real w,100%):   14.6%  [68%:  7.2--28.8%]  [95%:  3.7--54.7%]
+  Chitta23 IP resolved (with eta)  :    6.1%  [68%:  2.6--13.5%]  [95%:  1.1--27.8%]
+
+[5] FINAL NON-DOUBLE-COUNTED DISJOINT POLAR-CH MASS-FLUX BUDGET
+  Plume total         f_plume      :   21.5%  [68%: 14.4--29.5%]  [95%:  7.4--41.1%]
+  Plume-hosted jets   f_(J cap P)  :   11.7%  [68%:  5.7--20.2%]  [95%:  2.9--30.2%]
+  Plume non-jet       f_(pl,noJ)   :    8.0%  [68%:  2.3--16.0%]  [95%:  0.3--24.8%]
+  --- Regime I: Directly Resolved Empirical Budget (C_unres = 1) ---
+  Interplume jets     f_(J\P)^res  :    7.3%  [68%:  3.5--14.9%]  [95%:  1.8--29.4%]
+  Total polar jets    f_jet^res    :   20.7%  [68%: 12.4--31.9%]  [95%:  7.4--47.5%]
+  Combined filament.  f_fil^res    :   30.1%  [68%: 21.3--41.5%]  [95%: 13.4--57.2%]
+  Interplume steady   f_(ip,bg)^res:   69.9%  [68%: 58.5--78.7%]  [95%: 42.8--86.6%]
+  --- Regime II: Full Multi-Scale Regime (C_unres ~ LogUniform[1, 10]) ---
+  Interplume jets     f_(J\P)^full :   20.2%  [68%:  7.5--55.9%]  [95%:  3.2--82.3%]
+  Total polar jets    f_jet^full   :   34.3%  [68%: 18.7--70.1%]  [95%: 10.4--95.9%]
+  Combined filament.  f_fil^full   :   43.7%  [68%: 27.9--79.7%]  [95%: 17.8--100.0%]
+  Interplume steady   f_(ip,bg)    :   56.3%  [68%: 20.3--72.1%]  [95%:  0.0--82.2%]
+
+[6] SENSITIVITY TO UNRESOLVED MULTIPLICITY C_unres (MEDIAN & 68% CI)
+  C_unres= 1.0 | f_(J\P)= 7.3% [ 3.5-14.9] | f_jet=20.7% [12.4-31.9] | f_fil=30.1% [21.3-41.5] | f_ip,bg=69.9%
+  C_unres= 2.0 | f_(J\P)=13.4% [ 6.2-28.4] | f_jet=27.2% [16.4-43.9] | f_fil=36.5% [25.3-53.5] | f_ip,bg=63.5%
+  C_unres= 4.0 | f_(J\P)=25.6% [11.4-55.2] | f_jet=39.3% [22.9-69.4] | f_fil=48.7% [31.9-78.9] | f_ip,bg=51.3%
+  C_unres= 8.0 | f_(J\P)=49.8% [21.9-77.6] | f_jet=63.3% [34.3-91.5] | f_fil=72.6% [43.3-100.0] | f_ip,bg=27.4%
+  C_unres=15.0 | f_(J\P)=71.7% [40.2-82.5] | f_jet=85.3% [53.0-95.8] | f_fil=100.0% [62.1-100.0] | f_ip,bg= 0.0%
+
+[7] SENSITIVITY TO INTERNAL PLUME JET FRACTION chi_pl (PROVES f_fil INVARIANCE)
+  chi_pl=0.25 | f_(J cap P)= 5.5% [ 3.8- 7.6] | f_jet^res=13.2% [ 8.8-21.1] | f_fil^res=30.1% [21.3-41.5]
+  chi_pl=0.50 | f_(J cap P)=10.8% [ 7.2-14.8] | f_jet^res=18.9% [13.2-27.5] | f_fil^res=30.1% [21.3-41.5]
+  chi_pl=0.75 | f_(J cap P)=16.1% [10.8-22.1] | f_jet^res=24.5% [17.3-34.4] | f_fil^res=30.1% [21.3-41.5]
+  chi_pl=1.00 | f_(J cap P)=21.5% [14.4-29.5] | f_jet^res=30.1% [21.3-41.5] | f_fil^res=30.1% [21.3-41.5]
+
+====================================================================================
+ALL CONSERVATION, CONTAINMENT, GEOMETRIC & MC CONVERGENCE CHECKS PASSED!
+Max quantile difference across independent 200k-sample seeds: 0.251 pct pts
+Total runtime: 1.49 s
+====================================================================================
