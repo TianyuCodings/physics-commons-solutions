@@ -1,0 +1,25 @@
+# PC-000816: Spatial Partitioning of Cloud-Edge Dilution and Complete vs. Partial Droplet Evaporation via Matched Asymptotics and Resolved Multiscale LEM
+
+Full write-up, derivations, verification tables, literature comparisons, and references: **[SOLUTION.md](SOLUTION.md)**.  
+Revision history and reviewer response (Issue #11611, Revision Round 2): **[CHANGES.md](CHANGES.md)**.  
+Offline reproduction & verification suite: **[verify.py](verify.py)** (Python 3 stdlib + `numpy` + `scipy` only; zero network calls; passes under `python3 -W error` with exit code `0` in 143.61 s on 16 workers).
+
+## Overview of Results (Claim: `partial result`)
+
+Building on the **known classical equilibrium mixing line and critical mixing fraction of Korolev et al. (2016, *Atmos. Chem. Phys.* 16, 9235, Eqs. 5 and 7)**—which directly determine the saturated-parcel dilution fraction $f_{\mathrm{dil}} = 1 - \mu_{\mathrm{cr}} = (1+|R|)^{-1}$ and total evaporated fraction $f_{\mathrm{evap}} = \mu_{\mathrm{cr}} = |R|/(1+|R|)$ ($82.8\%$ for ESCAPE $|R|=4.802$; $20.3\%$ for Beals et al. 2015 RF05 $|R|=0.255$)—this work resolves how evaporation partitions **spatially** between complete evaporation ($f_{\mathrm{comp}}$) and partial droplet shrinkage ($f_{\mathrm{part}}$) across scales and distances from the cloud edge to the interior:
+
+1. **Nonequilibrium Three-Way Partition & General-$\Phi_{\mathrm{comp}}$ Mixing Slope:** Extends Korolev et al. (2016, Eqs. 5 and 7) to arbitrary transient/subsaturated continuum fields ($S \le 0$) via the exact identity $f_{\mathrm{dil}} + f_{\mathrm{comp}} + f_{\mathrm{part}} \equiv 1$ and pointwise subsaturated inequality $f_{\mathrm{dil}} \ge (1+|R|)^{-1}$ (equality iff $S = 0$), and generalizes Korolev et al. (2016, Eq. 18 & Sect. 2.7) to $\gamma_s(Z; |R|, \Phi_{\mathrm{comp}}) = -1 + \frac{2}{3}(1-\Phi_{\mathrm{comp}})\mu_{\mathrm{cr}}/(n/n_0)$ alongside the exact parameter identity $\mathscr{R} = \mathrm{Da}_d/\mathrm{Da}_s = \frac{2}{3}|R|$.
+2. **Matched-Asymptotic Cloud-Edge Reaction-Sheet PDE, Converged $\nu_c$, and Bounded Outer Spatial Partition Theory:**
+   - Derives the parameter-free universal inner reaction-sheet PDE ($\delta_{\mathrm{rxn}} \propto \mathrm{Da}_s^{-1/3} L$) and moment Theorems A ($\bar\zeta_{\mathrm{mass}} = 0$) and B ($\bar\zeta_{\mathrm{comp}} = c_N$; monodisperse $c_N^\infty = 0.8127 \pm 0.0002$).
+   - Determines the grid-converged critical polydisperse Gamma shape parameter **$\nu_c = 3.9541 \pm 0.0005$** ($\sigma_r/\bar r = 0.5029 \pm 0.0001$) via 2nd-order L-stable BDF2 ($N_s = 240 \to 3840, N_z = 441 \to 881, L = [-12,10] \to [-15,12]$) cross-checked against Richardson-extrapolated 1st-order upwind.
+   - Derives the global leakage law $1 - \Phi_{\mathrm{comp}}^{\mathrm{domain}} = \mathcal{A}(|R|)(t/\tau_s)^{-1/3}$ (explaining Pinsky et al. 2016 Fig. 17b), specifies the exact **intermediate-asymptotic validity window** ($\xi_f - \xi \ge 2.5\,\delta_{\mathrm{rxn}}/(2\sqrt{Kt})$ and $u \equiv f_{\mathrm{part}}^{\mathrm{asymp}}/Z_c \le 0.5$, max error $\le 4.72\%$ of $Z_c$) of the unregularized parabolic-cylinder profile, and derives the **zero-parameter regularized outer diffusion PDE** (strictly bounded $0 < f_{\mathrm{part}}, f_{\mathrm{comp}} < Z_c$ everywhere on $\xi < \xi_f$ for $t > t_*$, exact closed-form Duhamel integral at $|R|=1$, max error $\le 3.42\%$ of $Z_c$ across the saturated exterior $\xi_f - \xi \ge 2.5\,\delta_{\mathrm{rxn}}/(2\sqrt{Kt}), 1 - Q > 10^{-3}$ for $|R| \in [0.1, 10], t/\tau_s \in [60, 600]$) plus the closed-form composite approximation $f_{\mathrm{part}}^{\mathrm{comp}} = Z_c u/(1+u^3)^{1/3}$ (max error $\le 4.23\%$ of $Z_c$ for $|R| \in [0.255, 10]$).
+3. **Resolved Multiscale 10 m LEM ($l_{\min} < \min(\ell_s, \ell_d)$, $3 \times 64 = 192$ realizations):**
+   - Maps full position-dependent unconditional and saturated-parcel-conditioned $(f_{\mathrm{dil}}(x), f_{\mathrm{comp}}(x), f_{\mathrm{part}}(x))$ profiles across the cloud edge for ESCAPE Gamma-25 ($f_{\mathrm{comp}}(x|\mathrm{sat}) = 0.442\text{--}0.470$, $f_{\mathrm{part}}(x|\mathrm{sat}) = 0.357\text{--}0.380$, $\Phi_{\mathrm{sat}} = 0.537\text{--}0.568$; unconditional $f_{\mathrm{comp}}$ peaks at $0.584$ at $x = -4.25\text{ m}$) and Beals RF05 ($f_{\mathrm{comp}}(x|\mathrm{sat}) = 0.027\text{--}0.041$, $f_{\mathrm{part}}(x|\mathrm{sat}) = 0.161\text{--}0.177$, $\Phi_{\mathrm{sat}} = 0.134\text{--}0.204$; domain $\Phi_{\mathrm{comp}}^{\mathrm{domain}} = 0.393$).
+   - Quantifies deep-interior dry-filament penetration behind the moving Stefan front: $f_{\mathrm{deep}} = 0.0536$ ($32\times$ 1D diffusion; $55\times$ monodisperse) in ESCAPE Gamma-25 and $0.1194$ ($50\times$ 1D diffusion) in Beals RF05.
+   - Demonstrates grid-converged coarse-grained slopes $\gamma_s(\Delta)$ for $\Delta \in [0.16\text{ m}, 5.0\text{ m}]$ ($-0.837 \to -0.892$ in ESCAPE Gamma-25; $-0.818 \to -0.889$ in Beals RF05), confirming that macroscopic $\gamma_s$ alone cannot separate dry evaporation-dominated clouds from moist dilution-dominated clouds without joint supersaturation and $|R|$ constraints.
+
+## Running Verification
+
+```bash
+python3 -W error verify.py
+```

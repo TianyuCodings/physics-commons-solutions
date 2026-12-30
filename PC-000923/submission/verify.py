@@ -5,7 +5,7 @@ Self-contained verification script for Physics Commons PC-000923 (PC-923):
 
 Reproduces every numerical value and asserts every exact mathematical theorem,
 bound, counterexample, cooling-disorder transport model, and experimental audit
-in SOLUTION.md and CHANGES.md across all four organic QSL candidates:
+in SOLUTION.md, README.md, and CHANGES.md across all four organic QSL candidates:
   1. kappa-(BEDT-TTF)2Cu2(CN)3
   2. kappa-(BEDT-TTF)2Ag2(CN)3
   3. beta'-EtMe3Sb[Pd(dmit)2]2
@@ -17,7 +17,7 @@ Dependencies: Python 3 standard library, numpy, scipy only (no network, no exter
 import math
 import time
 import numpy as np
-from scipy import integrate
+from scipy import integrate, optimize
 
 # =============================================================================
 # Fundamental Physical Constants (CODATA 2018 / SI exact)
@@ -96,6 +96,10 @@ def exact_fs_geometry(L1_A, L2_A, t1, t2, tp, N=400):
     KX = UU * b1[0] + VV * b2[0]
     KY = UU * b1[1] + VV * b2[1]
 
+    a1x, a1y = 0.5 * L1_A, 0.5 * L2_A
+    a2x, a2y = 0.5 * L1_A, -0.5 * L2_A
+    a3x, a3y = 0.0, L2_A
+
     def process_triangles(e0, e1, e2, x0, x1, x2, y0, y1, y2):
         s0, s1, s2 = (e0 >= 0.0), (e1 >= 0.0), (e2 >= 0.0)
         cross = ~((s0 == s1) & (s1 == s2))
@@ -122,14 +126,27 @@ def exact_fs_geometry(L1_A, L2_A, t1, t2, tp, N=400):
         dl = np.hypot(dx, dy)
         nz = dl > 1e-15
         dl, dx, dy = dl[nz], dx[nz], dy[nz]
-        return float(np.sum(dl)), float(np.sum((dy ** 2) / dl)), float(np.sum((dx ** 2) / dl))
+        mx = 0.5 * (px1[nz] + px2[nz])
+        my = 0.5 * (py1[nz] + py2[nz])
+        p1 = mx * a1x + my * a1y
+        p2 = mx * a2x + my * a2y
+        p3 = mx * a3x + my * a3y
+        gx = 2.0 * t1 * np.sin(p1) * a1x + 2.0 * t2 * np.sin(p2) * a2x + 2.0 * tp * np.sin(p3) * a3x
+        gy = 2.0 * t1 * np.sin(p1) * a1y + 2.0 * t2 * np.sin(p2) * a2y + 2.0 * tp * np.sin(p3) * a3y
+        gmag = np.hypot(gx, gy)
+        return (
+            float(np.sum(dl)),
+            float(np.sum((dy ** 2) / dl)),
+            float(np.sum((dx ** 2) / dl)),
+            float(np.sum(dl / gmag)),
+        )
 
-    l1, ix1, iy1 = process_triangles(
+    l1, ix1, iy1, d1 = process_triangles(
         EE[:-1, :-1], EE[1:, :-1], EE[1:, 1:],
         KX[:-1, :-1], KX[1:, :-1], KX[1:, 1:],
         KY[:-1, :-1], KY[1:, :-1], KY[1:, 1:],
     )
-    l2, ix2, iy2 = process_triangles(
+    l2, ix2, iy2, d2 = process_triangles(
         EE[:-1, :-1], EE[1:, 1:], EE[:-1, 1:],
         KX[:-1, :-1], KX[1:, 1:], KX[:-1, 1:],
         KY[:-1, :-1], KY[1:, 1:], KY[:-1, 1:],
@@ -139,10 +156,7 @@ def exact_fs_geometry(L1_A, L2_A, t1, t2, tp, N=400):
     f2 = (iy1 + iy2) / L_fs
     assert abs(f1 + f2 - 1.0) < 1e-12
 
-    sig = 0.015 * max(t1, t2, tp)
-    dos_per_spin_per_meV = float(
-        np.mean(np.exp(-0.5 * ((E_cell - Ef) / sig) ** 2)) / (math.sqrt(2.0 * math.pi) * sig)
-    )
+    dos_per_spin_per_meV = (Adim / (4.0 * math.pi ** 2)) * (d1 + d2)
     dos_per_spin_SI = dos_per_spin_per_meV / (1e-3 * E_CHARGE)
     gamma_bare_mJ = (2.0 * math.pi ** 2 / 3.0) * (K_B ** 2) * N_A * dos_per_spin_SI * 1e3
     return {
@@ -280,7 +294,7 @@ def run_theorem_1():
 
     print("\nDmit Cooling-Rate Audit — (i) Simple Isotropic Matthiessen Picture (Excluded):")
     print(f"  Molar volume V_m (5K XRD) = {V_m_dmit:.5e} m^3/mol")
-    print(f"  Debye v_D (beta_C=22.8) = {vD_Y11:.1f} m/s; (beta_C=17.1) = {vD_N19:.1f} m/s")
+    print(f"  Debye v_D (beta_C=22.8) = {vD_Y11:.1f} m/s; (beta_C=17.1 unscaled Ni 2019; 1.36x=23.3) = {vD_N19:.1f} m/s")
     print(f"  Fujiyama 2025 DFT 3^(1/3)*<v>: EtMe3Sb = {vD_DFT_SL:.1f} m/s, Et2Me2Sb = {vD_DFT_CO:.1f} m/s")
     print(f"  Sample A (beta_k=5.75 W/K^4m): l_ph(v_D=1390) = {l_ph_A_vD:.1f} um, l_ph(v=2100) = {l_ph_A_v2100:.1f} um (Casimir 252 um)")
     print(f"  Y10A l_tr = {l_Y10A_nm:.2f} nm (TB: {l_Y10A_tb_nm:.2f} nm) vs Ni l_ph = {L_ph_Ni_nm:.0f} nm ({L_ph_Ni_nm/l_Y10A_nm:.1f}x) -> Matthiessen drop = {supp_A_matth:.2f}%")
@@ -293,7 +307,6 @@ def run_theorem_1():
     # => ratio kappa_bulk / (G_Sh/A) = (pi/2) * l0  ==>  1/l_eff^sp = 1/l0 + (pi/(2*L_dom))*(1 - t_s)/t_s
     # Exact 3D Debye Sharvin conductance G_Sh^ph/A = (1/4)*C_ph*v_D vs bulk kappa_bulk^ph = (1/3)*C_ph*v_D*l_ph0
     # => ratio kappa_bulk^ph / (G_Sh^ph/A) = (4/3)*l_ph0  ==>  1/l_eff^ph = 1/l_ph0 + (4/(3*L_dom))*(1 - t_ph)/t_ph
-    # Verify Sharvin-to-bulk ratios numerically:
     d_dmit_m = dmit["d_A"] * 1e-10
     kF_dmit_m = dmit["kF_iso_invA"] * 1e10
     G_Sh_sp_per_AT = (K_B ** 2 * kF_dmit_m) / (3.0 * HBAR * d_dmit_m)
@@ -314,17 +327,12 @@ def run_theorem_1():
     for label, l0_sp, leff_sp, l0_ph, leff_ph in barrier_cases:
         l_bar_sp = 1.0 / (1.0 / leff_sp - 1.0 / l0_sp)
         l_bar_ph = 1.0 / (1.0 / leff_ph - 1.0 / l0_ph)
-        # Spacing-independent selectivity ratio: [t_s/(1-t_s)] / [t_ph/(1-t_ph)] = (3*pi/8) * (l_bar_sp / l_bar_ph)
         sel_ratio = (3.0 * math.pi / 8.0) * (l_bar_sp / l_bar_ph)
-        # At diffuse-mismatch phonon walls (t_ph = 0.5 => L_dom = (4/3)*l_bar_ph):
         L_dom_dmm = (4.0 / 3.0) * l_bar_ph
         t_s_dmm = sel_ratio / (1.0 + sel_ratio)
-        # At L_dom = leff_ph directly:
         ratio_at_lph = (2.0 * leff_ph / math.pi) / l_bar_sp
         t_s_at_lph = 1.0 / (1.0 + ratio_at_lph)
-        # High-T hopping resistivity jump if open geometric crack (t_el = t_s) — spacing-independent!
         dR_geom = (2.0 / math.pi) * (a_eff_dmit_nm / l_bar_sp)
-        # Coherent tunneling slip scaling: J_bar/J ~ lambda^2, t_s ~ lambda^4 => t_el ~ lambda^2 = sqrt(t_s)
         t_el_coh = math.sqrt(t_s_dmm)
         dR_coh = (a_eff_dmit_nm / L_dom_dmm) * ((1.0 - t_el_coh) / t_el_coh)
         print(f"  {label}:")
@@ -334,9 +342,13 @@ def run_theorem_1():
         assert sel_ratio < 3e-4 and dR_coh < 0.02
 
     # (iii) Mechanism B: Non-conducting domains (2D & 3D Bruggeman EMT & percolation)
+    # Note: Existing inter-laboratory calorimetry (Ni 2019 vs Yamashita 2011) does NOT bound
+    # a cooling-induced gapped fraction f_nc: Ni et al. (arXiv:1904.10395) show their entire
+    # C/T curve (gamma=14.9, beta=17.1) collapses onto Yamashita 2011 (gamma=19.9, beta=24.1)
+    # upon scaling by 1.36x (sample-mass uncertainty on 0.4 +- 0.1 mg) and cooled their
+    # transport crystals slowly over 2 days (~-6 K/h).
     print("\nDmit Cooling-Rate Audit — (iii) Mechanism B: Non-Conducting Domains (2D/3D Bruggeman EMT):")
-    f_gamma_drop = 1.0 - 14.9 / 19.9  # 0.25126 (unscaled gamma_Ni / gamma_Y11)
-    print(f"  Unscaled specific-heat ratio gamma_Ni/gamma_Y11 = 14.9/19.9 = {14.9/19.9:.4f} (max gapped fraction f_nc <= {f_gamma_drop*100:.1f}%)")
+    print("  [Percolation thresholds f_c required to extinguish kappa_0/T -> 0; no current calorimetry bound on cooling-induced f_nc]")
     for eta in [1.0, 2.0, 5.0, 10.0, 50.0, 100.0]:
         M_eta = ((1.0 + eta) ** 2) / (2.0 * eta)
         fc_2d = (4.0 * eta) / (1.0 + 6.0 * eta + eta ** 2)
@@ -350,17 +362,21 @@ def run_theorem_1():
         y_mid = bruggeman_2d_y(f_mid)
         resid = (1.0 - f_mid) * 2.0 * (1.0 - y_mid) / (1.0 + y_mid) - f_mid * M_eta
         assert abs(resid) < 1e-13
-        y_at_fg = bruggeman_2d_y(f_gamma_drop)
-        print(f"  2D ellipse aspect ratio eta={eta:5.1f}: depolarization M={M_eta:5.2f}, f_c={fc_2d*100:5.2f}%, kappa_eff/kappa_c(f=25.1%) = {y_at_fg*100:5.1f}%")
+        assert abs(bruggeman_2d_y(fc_2d)) < 1e-14
+        print(f"  2D ellipse aspect ratio eta={eta:5.1f}: depolarization M={M_eta:5.2f}, f_c={fc_2d*100:5.2f}%, kappa_eff/kappa_c(f=f_c/2) = {y_mid*100:5.1f}%")
 
     fc_3d = 2.0 / 3.0
-    y_3d_at_fg = max(0.0, 1.0 - 1.5 * f_gamma_drop)
-    print(f"  3D isotropic spheres:                       f_c={fc_3d*100:5.2f}%, kappa_eff/kappa_c(f=25.1%) = {y_3d_at_fg*100:5.1f}%")
-    # Verify composite Wilson ratio if f_nc >= 0.50 are equal-gamma random-singlet domains (R_W^RS >= 3.135529) in SFS host (R_W^SFS = 1)
-    RW_RS_0 = (8.0 * math.pi ** 2 * math.log(2.0)) / (-9.0 * polylog_neg3(2.0))
+    y_3d_mid = max(0.0, 1.0 - 1.5 * (0.5 * fc_3d))
+    assert abs(y_3d_mid - 0.5) < 1e-14
+    print(f"  3D isotropic spheres:                       f_c={fc_3d*100:5.2f}%, kappa_eff/kappa_c(f=f_c/2) = {y_3d_mid*100:5.1f}%")
+    print(f"  Ni 2019 whole-curve mass scaling check: 1.36 * (gamma=14.9, beta=17.1) = ({1.36*14.9:.2f}, {1.36*17.1:.2f}) vs Y11 (19.9, 24.1)")
+    # Verify composite Wilson ratio & high-field C(T,B) drop if f_nc = 50% are equal-gamma RS domains in SFS host (R_W^SFS = 1)
+    li2_m3 = polylog_neg3(2.0)
+    RW_RS_0 = (8.0 * math.pi ** 2 * math.log(2.0)) / (-9.0 * li2_m3)
     RW_mix_50 = 0.5 * 1.0 + 0.5 * RW_RS_0
-    print(f"  50/50 SFS (R_W=1) + gapless RS (R_W>=3.1355, equal gamma) composite Wilson ratio: R_W^mix >= {RW_mix_50:.4f}")
-    assert abs(y_3d_at_fg - 0.6231) < 1e-3 and abs(RW_mix_50 - 2.0678) < 1e-3
+    min_C_drop_mix_50 = 0.5 * (1.0 - (math.pi ** 2) / (-6.0 * li2_m3)) * 100.0
+    print(f"  50/50 SFS (R_W=1) + gapless RS (R_W>=3.1355, equal gamma): R_W^mix >= {RW_mix_50:.4f}, high-B C drop >= {min_C_drop_mix_50:.2f}%")
+    assert abs(RW_mix_50 - 2.0678) < 1e-3 and abs(min_C_drop_mix_50 - 7.59) < 0.05
     return results
 
 
@@ -396,7 +412,6 @@ def run_theorem_2():
     assert abs(I_chi_0 - I_chi_analytic) < 1e-12
     assert abs(RW_num - RW_min) < 1e-11
 
-    # Verify exact equality for constant rho(J) = c > 0 across T = 0.1, 1.0, 10.0 K
     for T_test in [0.1, 1.0, 10.0]:
         rw_c, _, _ = rw_from_rho(lambda x, c=2.7: c, xmax=np.inf)
         assert abs(rw_c - RW_min) < 1e-11
@@ -415,29 +430,26 @@ def run_theorem_2():
     print(f"Choquet step check (y in [1e-4, 50]): max[r(y)-R_step(y)] = {max_diff:.6f} < 0, min R_step = {min_R_step:.10f} >= {RW_min:.10f}")
     assert max_diff < -1.0
     assert min_R_step >= RW_min - 1e-10
-    # Strict inequality check for non-constant non-increasing rho(x) = exp(-0.1*x) and step 1_{[0,10]}
+
     rw_exp, _, _ = rw_from_rho(lambda x: math.exp(-0.1 * x), xmax=200.0)
     rw_step10, _, _ = rw_from_rho(lambda x: 1.0 if x <= 10.0 else 0.0, xmax=10.0)
     print(f"Strict inequality examples (non-constant non-increasing): exp(-0.1x) -> {rw_exp:.6f}; step(y=10) -> {rw_step10:.6f} > {RW_min:.6f}")
     assert rw_exp > RW_min + 0.1 and rw_step10 > RW_min + 1e-3
 
-    # 3. Finite-T non-monotone counterexample (reviewer's Gaussian bump) + T -> 0+ convergence!
+    # 3. Finite-T non-monotone counterexample + universal T -> 0+ limit
     print("\nPart (b) Non-monotone counterexample at finite T > 0 & universal T -> 0+ limit:")
-    # rho(x) = 1 + (1/sqrt(2*pi)) * exp(-(x - 5)^2 / 2) [center 5, width 1, weight 1]
     rw_bump, _, _ = rw_from_rho(
         lambda x: 1.0 + (1.0 / math.sqrt(2.0 * math.pi)) * math.exp(-0.5 * (x - 5.0) ** 2),
         xmax=200.0,
     )
-    print(f"  Reviewer counterexample rho(x)=1+(1/sqrt(2pi))exp(-(x-5)^2/2): R_W = {rw_bump:.6f} (~2.83 < {RW_min:.4f})")
+    print(f"  Gaussian bump counterexample rho(x)=1+(1/sqrt(2pi))exp(-(x-5)^2/2): R_W = {rw_bump:.6f} (~2.83 < {RW_min:.4f})")
     assert abs(rw_bump - 2.829682) < 1e-5 and rw_bump < RW_min
 
-    # Pointwise ratio r(x) -> 0 as x -> inf => inf_{rho >= 0} R_W[rho](T) = 0 at finite T > 0
     r_vals = {x0: (8.0 * math.pi ** 2 / 9.0) * (1.0 + 3.0 * math.exp(-x0)) / (x0 ** 2) for x0 in [5.0, 10.0, 20.0]}
     print("  Pointwise ratio r(x0) = (8*pi^2/9)*(1+3e^-x0)/x0^2 -> 0: " +
           ", ".join(f"r({x0:.0f})={v:.4f}" for x0, v in r_vals.items()))
     assert r_vals[20.0] < 0.025
 
-    # Temperature scan for fixed rho(J) = 1 + (1/sqrt(2*pi))*exp(-(J-5)^2/2) [J in K]
     print("  Temperature evolution for fixed rho(J) = 1 + (1/sqrt(2pi))exp(-(J-5 K)^2/(2 K^2)):")
     min_rw_scan = np.inf
     for T in [0.01, 0.05, 0.10, 0.20, 0.50, 1.00, 1.20, 1.50, 2.00, 5.00]:
@@ -605,11 +617,15 @@ def run_theorem_2():
     print(f"Exact high-field chord/zero-field susceptibility ratio (alpha=0): (M/B)/chi(0) = 3/(4*ln2) = {M_chord_ratio:.6f}")
     assert abs(C_hiB_limit - 0.84817722) < 1e-6
 
-    gh_x, gh_w = np.polynomial.hermite.hermgauss(15)
-    gh_w = gh_w / math.sqrt(math.pi)
-    z_nodes = math.sqrt(2.0) * gh_x
+    # Clustered z = 6*s^2 Gauss-Legendre quadrature on s in [0, 1] (exploits exact D <-> -D
+    # symmetry under spin exchange P_12; resolves narrow avoided-crossing peak at |z| ~ 1/(delta*b)).
+    gl_x, gl_w = np.polynomial.legendre.leggauss(48)
+    s_nodes = 0.5 * (gl_x + 1.0)
+    ds_weights = 0.5 * gl_w
+    z_nodes = 6.0 * (s_nodes ** 2)
+    z_weights = math.sqrt(2.0 / math.pi) * np.exp(-0.5 * z_nodes ** 2) * (12.0 * s_nodes) * ds_weights
 
-    def C_RS_batched(alpha, delta, b):
+    def C_RS_batched_multi(alpha_list, delta, b, cos_theta=0.0):
         u1 = np.linspace(-13.0, math.log(max(b + 80.0, 100.0)), 450)
         xg = np.exp(u1)
         if b > 2.0:
@@ -624,10 +640,12 @@ def run_theorem_2():
             e2 = np.sum((ev ** 2) * w, axis=-1) / Z
             c_vals = e2 - e1 ** 2
         else:
+            sin_theta = math.sqrt(max(0.0, 1.0 - cos_theta ** 2))
+            B_op = sin_theta * Stot[0] + cos_theta * Stot[2]
+            base = xg[:, None, None] * S1dS2[None, :, :] - b * B_op[None, :, :]
             c_vals = np.zeros_like(xg)
-            for zn, wn in zip(z_nodes, gh_w):
-                Dz = zn * delta * xg
-                H_batch = xg[:, None, None] * S1dS2[None, :, :] + Dz[:, None, None] * S1xS2z[None, :, :] - b * Stot[0][None, :, :]
+            for zn, wn in zip(z_nodes, z_weights):
+                H_batch = base + (zn * delta * xg)[:, None, None] * S1xS2z[None, :, :]
                 ev = np.linalg.eigvalsh(H_batch)
                 ev -= ev[:, :1]
                 w = np.exp(-ev)
@@ -635,40 +653,60 @@ def run_theorem_2():
                 e1 = np.sum(ev * w, axis=-1) / Z
                 e2 = np.sum((ev ** 2) * w, axis=-1) / Z
                 c_vals += wn * (e2 - e1 ** 2)
-        return float(np.trapezoid((xg ** (-alpha)) * c_vals, xg))
+        return [float(np.trapezoid((xg ** (-a)) * c_vals, xg)) for a in alpha_list]
 
-    print("\nExact finite-field suppression C_RS(T,B)/C_RS(T,0) [b = g*muB*B/(kB*T)]:")
-    for alpha in [0.0, 0.2, 0.5]:
+    alphas_hiB = [0.0, 0.2, 0.5]
+    b_list = [10.75, 13.43, 18.81, 37.62]
+    print("\nExact finite-field suppression C_RS(T,B)/C_RS(T,0) [B perp D; b = g*muB*B/(kB*T)]:")
+    dm_cache = {}
+    for delta in [0.0, 0.015, 0.15]:
+        c0_vec = C_RS_batched_multi(alphas_hiB, delta, 0.0, cos_theta=0.0)
+        cb_map = {b: C_RS_batched_multi(alphas_hiB, delta, b, cos_theta=0.0) for b in b_list}
+        dm_cache[delta] = (c0_vec, cb_map)
+    for idx, alpha in enumerate(alphas_hiB):
         for delta in [0.0, 0.015, 0.15]:
-            c0 = C_RS_batched(alpha, delta, 0.0)
-            parts = []
-            for b in [10.75, 13.43, 18.81, 37.62]:
-                cb = C_RS_batched(alpha, delta, b)
-                parts.append(f"b={b:5.2f}:{cb/c0:.4f}")
+            c0 = dm_cache[delta][0][idx]
+            cb_map = dm_cache[delta][1]
+            parts = [f"b={b:5.2f}:{cb_map[b][idx]/c0:.4f}" for b in b_list]
             print(f"  alpha={alpha:.1f}, sigma_D/J={delta:.3f}: " + "  ".join(parts))
             if alpha == 0.0 and delta == 0.0:
-                cb_inf = C_RS_batched(0.0, 0.0, 37.62)
-                assert abs(cb_inf / c0 - C_hiB_limit) < 1e-3
+                assert abs(cb_map[37.62][idx] / c0 - C_hiB_limit) < 1e-3
+
+    # Field-orientation audit for Gaussian DM (delta=0.15, b=37.62): B perp D vs B || D vs 3D powder average
+    c0_dm15 = dm_cache[0.15][0]
+    cb_perp_dm15 = dm_cache[0.15][1][37.62]
+    cb_par_dm15 = C_RS_batched_multi(alphas_hiB, 0.15, 37.62, cos_theta=1.0)
+    mu_x, mu_w = np.polynomial.legendre.leggauss(8)
+    cb_pow_dm15 = np.zeros(len(alphas_hiB))
+    for mu_val, w_mu in zip(0.5 * (mu_x + 1.0), 0.5 * mu_w):
+        cb_pow_dm15 += w_mu * np.array(C_RS_batched_multi(alphas_hiB, 0.15, 37.62, cos_theta=float(mu_val)))
+    print("  DM orientation check (sigma_D/J=0.15, b=37.62):")
+    for idx, alpha in enumerate(alphas_hiB):
+        r_perp = cb_perp_dm15[idx] / c0_dm15[idx]
+        r_par = cb_par_dm15[idx] / c0_dm15[idx]
+        r_pow = cb_pow_dm15[idx] / c0_dm15[idx]
+        print(f"    alpha={alpha:.1f}: B_perp_D={r_perp:.4f}, 3D_powder={r_pow:.4f}, B||D={r_par:.4f}")
+        assert r_perp < r_pow < r_par
 
     # 8. Experimental Wilson ratios & minimum non-RS fractions (valid under Thm 2(a) or Thm 2(b) T->0+ limit)
     print("\nExperimental Wilson ratios R_W^exp and minimum non-RS fraction f_nonRS >= 1 - R_W^exp / 3.135529")
     print("[Valid for non-increasing rho(J) at measurement T, or in the T -> 0+ limit for rho(0+) in (0, inf)]:")
     exp_cases = [
-        ("Cu2(CN)3 (gamma=12, chi=2.9e-4)",    12.0, 2.9e-4, 2.006),
-        ("Cu2(CN)3 (gamma=15, chi=2.9e-4)",    15.0, 2.9e-4, 2.006),
-        ("Ag2(CN)3 (gamma=10, chi=2.0e-4)",    10.0, 2.0e-4, 2.006),
-        ("Ag2(CN)3 (gamma=10, chi=2.5e-4)",    10.0, 2.5e-4, 2.006),
-        ("Ag2(CN)3 (gamma=10, chi=3.0e-4)",    10.0, 3.0e-4, 2.006),
-        ("dmit SQUID (Y11 g=19.9, chi=4.5e-4)",19.9, 4.5e-4, 2.043),
-        ("dmit SQUID (N19 g=14.9, chi=4.5e-4)",14.9, 4.5e-4, 2.043),
-        ("dmit torque (Y11 g=19.9, chi=8.0e-4)",19.9,8.0e-4, 2.043),
-        ("dmit torque (N19 g=14.9, chi=8.0e-4)",14.9,8.0e-4, 2.043),
-        ("H-Cat (gamma=58.8, chi=12.0e-4)",    58.8,12.0e-4, 2.005),
+        ("Cu2(CN)3 (gamma=12, chi=2.9e-4)",             12.0, 2.9e-4, 2.006),
+        ("Cu2(CN)3 (gamma=15, chi=2.9e-4)",             15.0, 2.9e-4, 2.006),
+        ("Ag2(CN)3 (gamma=10, chi=2.0e-4)",             10.0, 2.0e-4, 2.006),
+        ("Ag2(CN)3 (gamma=10, chi=2.5e-4)",             10.0, 2.5e-4, 2.006),
+        ("Ag2(CN)3 (gamma=10, chi=3.0e-4)",             10.0, 3.0e-4, 2.006),
+        ("dmit SQUID (Y11 g=19.9, chi=4.5e-4)",         19.9, 4.5e-4, 2.043),
+        ("dmit SQUID (N19 unscaled g=14.9, chi=4.5e-4)",14.9, 4.5e-4, 2.043),
+        ("dmit torque (Y11 g=19.9, chi=8.0e-4)",        19.9, 8.0e-4, 2.043),
+        ("dmit torque (N19 unscaled g=14.9, chi=8.0e-4)",14.9, 8.0e-4, 2.043),
+        ("H-Cat (gamma=58.8, chi=12.0e-4)",             58.8, 12.0e-4, 2.005),
     ]
     for label, gam_mJ, chi_emu, g_val in exp_cases:
         rw_exp = (4.0 * math.pi ** 2 * K_B ** 2 / (3.0 * (g_val * MU_B) ** 2)) * ((EMU_TO_SI * chi_emu) / (gam_mJ * 1e-3))
         f_min = max(0.0, 1.0 - rw_exp / RW_min)
-        print(f"  {label:38s} (g={g_val:.3f}): R_W={rw_exp:5.3f} -> f_nonRS >= {f_min*100:5.1f}%")
+        print(f"  {label:46s} (g={g_val:.3f}): R_W={rw_exp:5.3f} -> f_nonRS >= {f_min*100:5.1f}%")
     return RW_min
 
 
@@ -704,80 +742,97 @@ def run_theorem_3():
             parts.append(f"T={T:.1f}K:{dCT:+6.2f}")
         print(f"  {label:40s} at B={B_eval:.0f}T: " + "  ".join(parts))
 
-    N_k = 200
-    k = np.linspace(0.0, 2.0 * np.pi, N_k, endpoint=False)
-    k1, k2 = np.meshgrid(k, k, indexing="ij")
-    eps_u = -2.0 * (np.cos(k1) + np.cos(k2) + np.cos(k1 - k2))
-    eps_u -= np.median(eps_u)
-
     def c_1D_triplon(Delta_ST, J_K, T, B):
         v = 0.5 * math.pi * J_K
         h = gmuB_kB * B
-        ks = np.linspace(0.0, math.pi, 3000)
-        Ek = np.sqrt(Delta_ST ** 2 + (v * np.sin(ks)) ** 2)
-        x0, xm, xp = Ek / T, (Ek - h) / T, (Ek + h) / T
-        emin = np.minimum(0.0, xm)
-        w0, wm, w00, wp = np.exp(-emin), np.exp(-(xm - emin)), np.exp(-(x0 - emin)), np.exp(-(xp - emin))
-        Zk = w0 + wm + w00 + wp
-        e1 = ((Ek - h) * wm + Ek * w00 + (Ek + h) * wp) / Zk
-        e2 = (((Ek - h) ** 2) * wm + (Ek ** 2) * w00 + ((Ek + h) ** 2) * wp) / Zk
-        return float(0.5 * R_GAS * np.mean((e2 - e1 ** 2) / (T ** 2)) / T * 1e3)
 
-    def c_2D_Z2_single(Delta_s, t_s_K, T, B):
+        def integrand(k):
+            Ek = math.hypot(Delta_ST, v * math.sin(k))
+            x0, xm, xp = Ek / T, (Ek - h) / T, (Ek + h) / T
+            emin = min(0.0, xm)
+            w0 = math.exp(-emin)
+            wm = math.exp(-(xm - emin))
+            w00 = math.exp(-(x0 - emin))
+            wp = math.exp(-(xp - emin))
+            Zk = w0 + wm + w00 + wp
+            e1 = ((Ek - h) * wm + Ek * w00 + (Ek + h) * wp) / Zk
+            e2 = (((Ek - h) ** 2) * wm + (Ek ** 2) * w00 + ((Ek + h) ** 2) * wp) / Zk
+            return (e2 - e1 ** 2) / (T ** 2)
+
+        pts = []
+        if h > Delta_ST:
+            s_star = math.sqrt(h ** 2 - Delta_ST ** 2) / v
+            if 0.0 < s_star < 1.0:
+                pts.append(math.asin(s_star))
+        val, _ = integrate.quad(integrand, 0.0, 0.5 * math.pi, points=pts, epsabs=1e-11, epsrel=1e-11, limit=200)
+        return float(0.5 * R_GAS * (val / (0.5 * math.pi)) / T * 1e3)
+
+    def c_2D_Z2_single(Delta_s, gamma_n_mJ, T, B):
+        """Exact continuum flat-DOS 2D BCS Z2 spinon C(T,B)/T [mJ/(mol K^2)] calibrated to
+        normal-state gamma_n (triangular-lattice DOS even curvature < 0.02% at |eps| ~ 23 K)."""
         hs = 0.5 * gmuB_kB * B
-        Ek = np.sqrt((t_s_K * eps_u) ** 2 + Delta_s ** 2)
 
-        def fc(x):
-            ax = np.abs(x)
-            return np.where(ax > 300.0, 0.0, (x / np.cosh(np.minimum(ax, 300.0))) ** 2)
+        def fc_scalar(x):
+            ax = abs(x)
+            if ax > 300.0:
+                return 0.0
+            c = math.cosh(ax)
+            return (x / c) ** 2
 
-        return float(R_GAS * np.mean(fc((Ek - hs) / (2.0 * T)) + fc((Ek + hs) / (2.0 * T))) / T * 1e3)
+        def integrand(eps):
+            Ek = math.hypot(eps, Delta_s)
+            return fc_scalar((Ek - hs) / (2.0 * T)) + fc_scalar((Ek + hs) / (2.0 * T))
 
-    g100 = c_2D_Z2_single(0.0, 100.0, 1.0, 0.0)
-    t_s_Cu = 100.0 * g100 / 12.0
-    t_s_Ag = 100.0 * g100 / 10.0
+        hi = max(Delta_s + hs, 10.0) + 100.0 * T
+        pts = [math.sqrt(hs ** 2 - Delta_s ** 2)] if hs > Delta_s else []
+        val, _ = integrate.quad(integrand, 0.0, hi, points=pts, epsabs=1e-11, epsrel=1e-11, limit=200)
+        return float((3.0 * gamma_n_mJ / (math.pi ** 2 * T)) * val)
+
+    gamma_n_Cu = 12.0
+    gamma_n_Ag = 10.0
+    assert abs(c_2D_Z2_single(0.0, gamma_n_Ag, 1.0, 0.0) - gamma_n_Ag) < 1e-10
+    assert abs(c_2D_Z2_single(0.0, gamma_n_Cu, 1.0, 0.0) - gamma_n_Cu) < 1e-10
 
     print("\nNon-perturbative field jump Delta(C/T) = [C(T, B_max) - C(T, 0)] / T [mJ/(mol K^2)]:")
     d_Ag_1D_10 = c_1D_triplon(10.0, 175.0, 1.00, 14.0) - c_1D_triplon(10.0, 175.0, 1.00, 0.0)
     d_Ag_1D_10_05 = c_1D_triplon(10.0, 175.0, 0.50, 14.0) - c_1D_triplon(10.0, 175.0, 0.50, 0.0)
-    d_Ag_Z2_Ds5_05 = c_2D_Z2_single(5.0, t_s_Ag, 0.50, 14.0) - c_2D_Z2_single(5.0, t_s_Ag, 0.50, 0.0)
-    d_Ag_Z2_Ds10_05 = c_2D_Z2_single(10.0, t_s_Ag, 0.50, 14.0) - c_2D_Z2_single(10.0, t_s_Ag, 0.50, 0.0)
-    d_Ag_Z2_Ds10_10 = c_2D_Z2_single(10.0, t_s_Ag, 1.00, 14.0) - c_2D_Z2_single(10.0, t_s_Ag, 1.00, 0.0)
-    d_Ag_Z2_Ds10_14 = c_2D_Z2_single(10.0, t_s_Ag, 1.41, 14.0) - c_2D_Z2_single(10.0, t_s_Ag, 1.41, 0.0)
+    d_Ag_Z2_Ds5_05 = c_2D_Z2_single(5.0, gamma_n_Ag, 0.50, 14.0) - c_2D_Z2_single(5.0, gamma_n_Ag, 0.50, 0.0)
+    d_Ag_Z2_Ds10_05 = c_2D_Z2_single(10.0, gamma_n_Ag, 0.50, 14.0) - c_2D_Z2_single(10.0, gamma_n_Ag, 0.50, 0.0)
+    d_Ag_Z2_Ds10_10 = c_2D_Z2_single(10.0, gamma_n_Ag, 1.00, 14.0) - c_2D_Z2_single(10.0, gamma_n_Ag, 1.00, 0.0)
+    d_Ag_Z2_Ds10_14 = c_2D_Z2_single(10.0, gamma_n_Ag, 1.41, 14.0) - c_2D_Z2_single(10.0, gamma_n_Ag, 1.41, 0.0)
     print(f"  Ag2(CN)3 (14 T) VBS 1D-triplon (Delta_ST=10 K): T=0.50K: {d_Ag_1D_10_05:+6.2f}, T=1.00K: {d_Ag_1D_10:+6.2f}")
     print(f"  Ag2(CN)3 (14 T) 2D Z2 (Delta_s=5 K, Delta_ST=10 K):  T=0.50K: {d_Ag_Z2_Ds5_05:+6.2f}")
     print(f"  Ag2(CN)3 (14 T) 2D Z2 (Delta_s=10 K, Delta_ST=20 K): T=0.50K: {d_Ag_Z2_Ds10_05:+6.2f}, T=1.00K: {d_Ag_Z2_Ds10_10:+6.2f}, T=1.41K: {d_Ag_Z2_Ds10_14:+6.2f}")
-    assert d_Ag_1D_10_05 > 35.0 and d_Ag_Z2_Ds5_05 > 13.0 and d_Ag_Z2_Ds10_05 > 10.0
+    assert d_Ag_1D_10_05 > 35.0 and d_Ag_Z2_Ds5_05 > 12.0 and d_Ag_Z2_Ds10_05 > 14.0
 
     d_grid = np.linspace(1.0, 22.0, 43)
     w_gauss = np.exp(-0.5 * ((d_grid - 10.0) / 3.0) ** 2)
     w_gauss /= np.sum(w_gauss)
     d_Ag_inhom_1D = sum(w * (c_1D_triplon(d, 175.0, 1.00, 14.0) - c_1D_triplon(d, 175.0, 1.00, 0.0)) for w, d in zip(w_gauss, d_grid))
-    d_Ag_inhom_Z2 = sum(w * (c_2D_Z2_single(d, t_s_Ag, 0.50, 14.0) - c_2D_Z2_single(d, t_s_Ag, 0.50, 0.0)) for w, d in zip(w_gauss, d_grid))
+    d_Ag_inhom_Z2 = sum(w * (c_2D_Z2_single(d, gamma_n_Ag, 0.50, 14.0) - c_2D_Z2_single(d, gamma_n_Ag, 0.50, 0.0)) for w, d in zip(w_gauss, d_grid))
     print(f"  Ag2(CN)3 (14 T) inhomogeneous Gaussian P(Delta)=N(10 K, 3 K): 1D-tr(1.0K)={d_Ag_inhom_1D:+6.2f}, 2D-Z2(Ds~N(10,3), 0.5K)={d_Ag_inhom_Z2:+6.2f}")
-    assert d_Ag_inhom_1D > 30.0 and d_Ag_inhom_Z2 > 7.0
+    assert d_Ag_inhom_1D > 35.0 and d_Ag_inhom_Z2 > 9.0
 
     d_Cu_1D_12 = c_1D_triplon(12.1, 250.0, 1.50, 8.0) - c_1D_triplon(12.1, 250.0, 1.50, 0.0)
     d_Cu_1D_73 = c_1D_triplon(7.3,  250.0, 1.50, 8.0) - c_1D_triplon(7.3,  250.0, 1.50, 0.0)
-    d_Cu_Z2_605_05 = c_2D_Z2_single(6.05, t_s_Cu, 0.50, 8.0) - c_2D_Z2_single(6.05, t_s_Cu, 0.50, 0.0)
-    d_Cu_Z2_121_15 = c_2D_Z2_single(12.1, t_s_Cu, 1.50, 8.0) - c_2D_Z2_single(12.1, t_s_Cu, 1.50, 0.0)
+    d_Cu_Z2_605_05 = c_2D_Z2_single(6.05, gamma_n_Cu, 0.50, 8.0) - c_2D_Z2_single(6.05, gamma_n_Cu, 0.50, 0.0)
+    d_Cu_Z2_121_15 = c_2D_Z2_single(12.1, gamma_n_Cu, 1.50, 8.0) - c_2D_Z2_single(12.1, gamma_n_Cu, 1.50, 0.0)
     print(f"  Cu2(CN)3 (8 T)  VBS 1D-triplon (Delta_ST=12.1 K, 1.5K): {d_Cu_1D_12:+6.2f}; (Delta_ST=7.3 K, 1.5K): {d_Cu_1D_73:+6.2f}")
     print(f"  Cu2(CN)3 (8 T)  2D Z2 (Delta_s=6.05 K, 0.5K): {d_Cu_Z2_605_05:+6.2f}; (Delta_s=12.1 K, 1.5K): {d_Cu_Z2_121_15:+6.2f}")
-    assert d_Cu_1D_12 > 18.0 and d_Cu_Z2_605_05 > 10.0
+    assert d_Cu_1D_12 > 18.0 and d_Cu_Z2_605_05 > 13.0
 
     def find_min_gap(model_fn, T_check, B_max, lo=10.0, hi=50.0):
-        for D in np.linspace(lo, hi, 81):
-            if abs(model_fn(D, T_check, B_max) - model_fn(D, T_check, 0.0)) <= 2.0:
-                return float(D)
-        return float(hi)
+        def f(D):
+            return abs(model_fn(D, T_check, B_max) - model_fn(D, T_check, 0.0)) - 2.0
+        return float(optimize.brentq(f, lo, hi, xtol=1e-6))
 
-    Dmin_Cu_1D = find_min_gap(lambda D, T, B: c_1D_triplon(D, 250.0, T, B), 1.50, 8.0)
-    Dmin_Ag_1D = find_min_gap(lambda D, T, B: c_1D_triplon(D, 175.0, T, B), 1.41, 14.0)
-    Dmin_Ag_Z2_Ds = find_min_gap(lambda Ds, T, B: c_2D_Z2_single(Ds, t_s_Ag, T, B), 1.41, 14.0, lo=10.0, hi=30.0)
+    Dmin_Cu_1D = find_min_gap(lambda D, T, B: c_1D_triplon(D, 250.0, T, B), 1.50, 8.0, lo=15.0, hi=30.0)
+    Dmin_Ag_1D = find_min_gap(lambda D, T, B: c_1D_triplon(D, 175.0, T, B), 1.41, 14.0, lo=20.0, hi=40.0)
+    Dmin_Ag_Z2_Ds = find_min_gap(lambda Ds, T, B: c_2D_Z2_single(Ds, gamma_n_Ag, T, B), 1.41, 14.0, lo=12.0, hi=25.0)
     print("\nMinimum uniform gap for |Delta(C/T)| <= 2 mJ/(mol K^2):")
-    print(f"  Cu2(CN)3 (8 T, 1.5 K):  1D-triplon Delta_ST >= {Dmin_Cu_1D:.1f} K")
-    print(f"  Ag2(CN)3 (14 T, 1.41 K): 1D-triplon Delta_ST >= {Dmin_Ag_1D:.1f} K; 2D-Z2 Delta_s >= {Dmin_Ag_Z2_Ds:.1f} K (Delta_ST >= {2*Dmin_Ag_Z2_Ds:.1f} K)")
-    assert Dmin_Cu_1D >= 20.0 and Dmin_Ag_1D >= 29.0 and Dmin_Ag_Z2_Ds >= 17.0
+    print(f"  Cu2(CN)3 (8 T, 1.5 K):  1D-triplon Delta_ST >= {Dmin_Cu_1D:.1f} K ({Dmin_Cu_1D:.3f} K)")
+    print(f"  Ag2(CN)3 (14 T, 1.41 K): 1D-triplon Delta_ST >= {Dmin_Ag_1D:.1f} K ({Dmin_Ag_1D:.3f} K); 2D-Z2 Delta_s >= {Dmin_Ag_Z2_Ds:.1f} K (Delta_ST >= {2*Dmin_Ag_Z2_Ds:.1f} K)")
+    assert Dmin_Cu_1D >= 20.5 and Dmin_Ag_1D >= 29.0 and Dmin_Ag_Z2_Ds >= 17.0
 
     print("\nExact Impurity-Entropy Sum Rule S_imp <= x_imp * R * ln(2) & Schottky Freeze-Out:")
     Rln2_mJ = R_GAS * math.log(2.0) * 1e3
@@ -796,14 +851,18 @@ def run_theorem_3():
     Smax_Ag_02 = 0.002 * Rln2_mJ
     b_Ag_14T = gmuB_kB * 14.0 / 1.41
     c_sch_Ag_14T = 0.002 * R_GAS * ((0.5 * b_Ag_14T) / math.cosh(0.5 * b_Ag_14T)) ** 2 / 1.41 * 1e3
-    T_pk_2T = gmuB_kB * 2.0 / 2.399357
-    c_sch_Ag_2T_xmin = x_min_Ag_S0 * R_GAS * 0.439229 / T_pk_2T * 1e3
+    u_pk_C = optimize.brentq(lambda u: u * math.tanh(u) - 1.0, 0.5, 3.0)
+    u_pk_CT = optimize.brentq(lambda u: u * math.tanh(u) - 1.5, 0.5, 3.0)
+    T_pk_C_2T = gmuB_kB * 2.0 / (2.0 * u_pk_C)
+    T_pk_CT_2T = gmuB_kB * 2.0 / (2.0 * u_pk_CT)
+    c_sch_Ag_2T_Cpk = x_min_Ag_S0 * R_GAS * ((u_pk_C / math.cosh(u_pk_C)) ** 2) / T_pk_C_2T * 1e3
+    c_sch_Ag_2T_CTpk = x_min_Ag_S0 * R_GAS * ((u_pk_CT / math.cosh(u_pk_CT)) ** 2) / T_pk_CT_2T * 1e3
 
     print(f"  R*ln(2) = {Rln2_mJ:.2f} mJ/(mol K)")
     print(f"  Cu2(CN)3: dS(0.1->1.5K)={dS_Cu:.2f} (0->1.5K:{S0_Cu:.2f}) mJ/(mol K) -> x_min>={x_min_Cu*100:.3f}% vs Cu2+ max 0.135% (S_max={Smax_Cu_esr:.2f}, deficit {dS_Cu/Smax_Cu_esr:.2f}x); 8T Schottky C/T(1.5K)={c_sch_Cu_8T:.4f}")
     print(f"  Ag2(CN)3: dS(0.5->1.41K)={dS_Ag:.2f} (0->1.41K:{S0_Ag:.2f}) mJ/(mol K) -> x_min>={x_min_Ag_dS*100:.3f}% (S0:{x_min_Ag_S0*100:.3f}%) vs x_imp=0.1% (S_max={Smax_Ag_01:.2f}, deficit {S0_Ag/Smax_Ag_01:.2f}x) or 0.2% (S_max={Smax_Ag_02:.2f})")
-    print(f"  Ag2(CN)3: at 14T (1.41K) free-spin Schottky C/T={c_sch_Ag_14T:.5f} mJ/(mol K^2); at 2T (T_pk={T_pk_2T:.2f}K) x_min=0.245% produces Schottky hump {c_sch_Ag_2T_xmin:.2f} mJ/(mol K^2)")
-    assert dS_Cu / Smax_Cu_esr > 2.1 and S0_Ag / Smax_Ag_01 > 2.4 and c_sch_Ag_14T < 0.01
+    print(f"  Ag2(CN)3: at 14T (1.41K) free-spin Schottky C/T={c_sch_Ag_14T:.5f} mJ/(mol K^2); at 2T x_min=0.245% produces C/T peak {c_sch_Ag_2T_CTpk:.2f} mJ/(mol K^2) at T={T_pk_CT_2T:.2f}K ({c_sch_Ag_2T_Cpk:.2f} at C(T) peak T={T_pk_C_2T:.2f}K)")
+    assert dS_Cu / Smax_Cu_esr > 2.1 and S0_Ag / Smax_Ag_01 > 2.4 and c_sch_Ag_14T < 0.01 and c_sch_Ag_2T_CTpk > 9.0
 
 
 def run_theorem_4():
@@ -813,17 +872,17 @@ def run_theorem_4():
 
     print("Exact 1D S=1/2 Heisenberg chain (Bethe ansatz) vs experiment:")
     for name, J_K, g_val, gam_exp, chi_exp in [
-        ("Cu2(CN)3",  250.0, 2.006, 12.0, 2.9e-4),
-        ("Ag2(CN)3",  175.0, 2.006, 10.0, 2.5e-4),
-        ("dmit(Y11)", 235.0, 2.043, 19.9, 4.5e-4),
-        ("dmit(N19)", 235.0, 2.043, 14.9, 4.5e-4),
-        ("H-Cat",      90.0, 2.005, 58.8, 12.0e-4),
+        ("Cu2(CN)3",           250.0, 2.006, 12.0, 2.9e-4),
+        ("Ag2(CN)3",           175.0, 2.006, 10.0, 2.5e-4),
+        ("dmit (Y11)",         235.0, 2.043, 19.9, 4.5e-4),
+        ("dmit (N19 unscaled)",235.0, 2.043, 14.9, 4.5e-4),
+        ("H-Cat",               90.0, 2.005, 58.8, 12.0e-4),
     ]:
         gam_1d = (2.0 / 3.0) * R_GAS / J_K * 1e3
         chi_1d_emu = (N_A * (g_val * MU_B) ** 2 / (math.pi ** 2 * K_B * J_K)) / EMU_TO_SI
         rw_1d = (4.0 * math.pi ** 2 * K_B ** 2 / (3.0 * (g_val * MU_B) ** 2)) * ((EMU_TO_SI * chi_1d_emu) / (gam_1d * 1e-3))
         assert abs(rw_1d - 2.0) < 1e-12
-        print(f"  {name:10s} (J={J_K:5.1f} K): gamma_1D={gam_1d:5.2f} (exp {gam_exp:4.1f}), chi_1D={chi_1d_emu*1e4:5.2f}e-4 (exp {chi_exp*1e4:4.1f}e-4), R_W^1D={rw_1d:.6f}")
+        print(f"  {name:19s} (J={J_K:5.1f} K): gamma_1D={gam_1d:5.2f} (exp {gam_exp:4.1f}), chi_1D={chi_1d_emu*1e4:5.2f}e-4 (exp {chi_exp*1e4:4.1f}e-4), R_W^1D={rw_1d:.6f}")
 
     h_10T = (2.043 * MU_B / K_B) * 10.0
     h_over_J = h_10T / 235.0
@@ -851,11 +910,11 @@ def run_theorem_4():
     print(f"  At ell_E = a_r: kappa_par/T = {k_par_1a:.5f}, kappa_a(ESR)/T = {k_a_esr_1a:.5f}, kappa_b(ESR)/T = {k_b_esr_1a:.5f} mW/(K^2 cm)")
 
     for label, k0 in [
-        ("Yamashita 2010 Sample A", 1.928),
+        ("Yamashita 2010 Sample A",         1.928),
         ("Yamashita 2020/22 #1 (-0.4 K/h)", 0.200),
-        ("Bourgeois-Hope 2019 upper", 0.020),
-        ("Ni 2019 #2 upper (+1 sigma)", 0.009),
-        ("Ni 2019 #2 central", 0.004),
+        ("Bourgeois-Hope 2019 upper",       0.020),
+        ("Ni 2019 #2 upper (+1 sigma)",     0.009),
+        ("Ni 2019 #2 central",              0.004),
     ]:
         ell_a_ar = k0 / k_a_esr_1a
         print(f"  {label:32s}: ell_E(along a) = {ell_a_ar:6.2f} a_r ({ell_a_ar*a_r*1e9:6.2f} nm)")
@@ -864,11 +923,22 @@ def run_theorem_4():
     hop_rate = vs_1D / a_r
     l_spin_28mK = 0.95e12 / hop_rate
     l_spin_2K = 3.1e12 / hop_rate
-    ratio_Y10A_spin = (1.928 / k_a_esr_1a) / l_spin_28mK
-    print(f"  Oshima 2024 LF-muSR: v_s={vs_1D:.0f} m/s (v_s/a_r={hop_rate:.3e} s^-1) -> l_spin(28 mK)={l_spin_28mK:.4f} a_r, l_spin(2 K)={l_spin_2K:.4f} a_r")
-    print(f"  Spin-vs-energy scale separation if Y10A is 1D intrinsic: ell_E / ell_spin(28 mK) = {ratio_Y10A_spin:.0f}x")
+    ell_E_Ni_upper = 0.009 / k_a_esr_1a
+    ell_E_BH_upper = 0.020 / k_a_esr_1a
+    ell_E_Y10A = 1.928 / k_a_esr_1a
+    ratio_Ni_spin = ell_E_Ni_upper / l_spin_28mK
+    ratio_BH_spin = ell_E_BH_upper / l_spin_28mK
+    ratio_Y10A_spin = ell_E_Y10A / l_spin_28mK
+    print(f"  Oshima 2024 LF-muSR spin-diffusion length: v_s={vs_1D:.0f} m/s (v_s/a_r={hop_rate:.3e} s^-1) -> l_spin(28 mK)={l_spin_28mK:.4f} a_r, l_spin(2 K)={l_spin_2K:.4f} a_r")
+    print(f"  Upper-bound separation vs l_spin(28 mK): Ni(+1sig) ell_E/l_spin = {ratio_Ni_spin:.1f}x; BH(upper) ell_E/l_spin = {ratio_BH_spin:.1f}x")
+    print("  [Non-discriminating audit: ell_E <= 0.91-2.01 a_r are upper bounds 46x-102x larger than l_spin,")
+    print("   spin diffusion (l_spin) != energy transport (ell_E), and ell_E <= O(a_r) excludes coherent")
+    print("   2D spinon transport too; hence kappa_0/T does NOT favor quasi-1D over other short-ell_E scenarios.]")
+    print(f"  Conversely, if Y10A (1.928 mW/K^2cm) is intrinsic 1D transport: ell_E = {ell_E_Y10A:.2f} a_r ({ratio_Y10A_spin:.0f}x above l_spin(28 mK))")
     assert abs(aniso_esr - 2.46) < 0.02
-    assert (0.009 / k_a_esr_1a) < 1.0
+    assert ell_E_Ni_upper < 1.0
+    assert 45.0 < ratio_Ni_spin < 48.0
+    assert 100.0 < ratio_BH_spin < 105.0
     assert ratio_Y10A_spin > 9000.0
 
     b_hcat = 8.36e-10

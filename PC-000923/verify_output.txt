@@ -7,11 +7,11 @@ Universal dirty U(1) Dirac (N_f=4) / MIR ratio = 4/pi                    = 1.273
 
 Material-by-material exact 2D Spinon-FS conductance thresholds [mW K^-2 cm^-1]:
 Material     d(A)   Adim  aeff LFS/Liso Ltor/Liso      MIR    ell=a   Dirac4 g_bare  vF/vJ
-Cu2(CN)3    14.77  57.45  8.14   1.0016    0.8371  0.00641  0.01726  0.00816  12.77   6.78
-Ag2(CN)3    15.05  58.36  8.21   1.0029    0.8349  0.00629  0.01694  0.00801  15.23  11.64
-dmit(2b)    18.37  45.28  7.23   1.0316    0.7488  0.00515  0.01388  0.00656  14.70   4.48
-dmit(8b)    18.37  45.28  7.23   1.0280    0.7488  0.00515  0.01388  0.00656  21.25   4.46
-H-Cat       14.45  46.52  7.33   1.0338    0.8142  0.00655  0.01764  0.00834  23.92   3.97
+Cu2(CN)3    14.77  57.45  8.14   1.0016    0.8371  0.00641  0.01726  0.00816  12.81   6.78
+Ag2(CN)3    15.05  58.36  8.21   1.0029    0.8349  0.00629  0.01694  0.00801  15.17  11.64
+dmit(2b)    18.37  45.28  7.23   1.0316    0.7488  0.00515  0.01388  0.00656  14.68   4.48
+dmit(8b)    18.37  45.28  7.23   1.0280    0.7488  0.00515  0.01388  0.00656  21.27   4.46
+H-Cat       14.45  46.52  7.33   1.0338    0.8142  0.00655  0.01764  0.00834  24.03   3.97
 
 Inferred exact 2D spinon coherence (k_F*l_tr and l_tr) from published kappa_0/T:
   dmit Yamashita 2010 Sample A       : k0/T= 1.928 mW/K^2cm -> kF*l=374.23, l_iso=138.94 a_eff (100.47 nm), l_TB= 97.39 nm
@@ -28,7 +28,7 @@ Inferred exact 2D spinon coherence (k_F*l_tr and l_tr) from published kappa_0/T:
 
 Dmit Cooling-Rate Audit — (i) Simple Isotropic Matthiessen Picture (Excluded):
   Molar volume V_m (5K XRD) = 5.01042e-04 m^3/mol
-  Debye v_D (beta_C=22.8) = 1390.4 m/s; (beta_C=17.1) = 1530.3 m/s
+  Debye v_D (beta_C=22.8) = 1390.4 m/s; (beta_C=17.1 unscaled Ni 2019; 1.36x=23.3) = 1530.3 m/s
   Fujiyama 2025 DFT 3^(1/3)*<v>: EtMe3Sb = 980.7 m/s, Et2Me2Sb = 1096.1 m/s
   Sample A (beta_k=5.75 W/K^4m): l_ph(v_D=1390) = 272.6 um, l_ph(v=2100) = 180.5 um (Casimir 252 um)
   Y10A l_tr = 100.47 nm (TB: 97.39 nm) vs Ni l_ph = 5880 nm (58.5x) -> Matthiessen drop = 1.68%
@@ -51,15 +51,16 @@ Dmit Cooling-Rate Audit — (ii) Mechanism A: Spinon-Selective Planar Barriers (
     High-T rho(T) jump: open crack (t_el=t_s) = +83.9% (L_dom-indep); coherent slip (t_el=sqrt(t_s)) = +0.67%
 
 Dmit Cooling-Rate Audit — (iii) Mechanism B: Non-Conducting Domains (2D/3D Bruggeman EMT):
-  Unscaled specific-heat ratio gamma_Ni/gamma_Y11 = 14.9/19.9 = 0.7487 (max gapped fraction f_nc <= 25.1%)
-  2D ellipse aspect ratio eta=  1.0: depolarization M= 2.00, f_c=50.00%, kappa_eff/kappa_c(f=25.1%) =  49.7%
-  2D ellipse aspect ratio eta=  2.0: depolarization M= 2.25, f_c=47.06%, kappa_eff/kappa_c(f=25.1%) =  45.2%
-  2D ellipse aspect ratio eta=  5.0: depolarization M= 3.60, f_c=35.71%, kappa_eff/kappa_c(f=25.1%) =  24.7%
-  2D ellipse aspect ratio eta= 10.0: depolarization M= 6.05, f_c=24.84%, kappa_eff/kappa_c(f=25.1%) =   0.0%
-  2D ellipse aspect ratio eta= 50.0: depolarization M=26.01, f_c= 7.14%, kappa_eff/kappa_c(f=25.1%) =   0.0%
-  2D ellipse aspect ratio eta=100.0: depolarization M=51.01, f_c= 3.77%, kappa_eff/kappa_c(f=25.1%) =   0.0%
-  3D isotropic spheres:                       f_c=66.67%, kappa_eff/kappa_c(f=25.1%) =  62.3%
-  50/50 SFS (R_W=1) + gapless RS (R_W>=3.1355, equal gamma) composite Wilson ratio: R_W^mix >= 2.0678
+  [Percolation thresholds f_c required to extinguish kappa_0/T -> 0; no current calorimetry bound on cooling-induced f_nc]
+  2D ellipse aspect ratio eta=  1.0: depolarization M= 2.00, f_c=50.00%, kappa_eff/kappa_c(f=f_c/2) =  50.0%
+  2D ellipse aspect ratio eta=  2.0: depolarization M= 2.25, f_c=47.06%, kappa_eff/kappa_c(f=f_c/2) =  48.6%
+  2D ellipse aspect ratio eta=  5.0: depolarization M= 3.60, f_c=35.71%, kappa_eff/kappa_c(f=f_c/2) =  43.8%
+  2D ellipse aspect ratio eta= 10.0: depolarization M= 6.05, f_c=24.84%, kappa_eff/kappa_c(f=f_c/2) =  40.0%
+  2D ellipse aspect ratio eta= 50.0: depolarization M=26.01, f_c= 7.14%, kappa_eff/kappa_c(f=f_c/2) =  35.0%
+  2D ellipse aspect ratio eta=100.0: depolarization M=51.01, f_c= 3.77%, kappa_eff/kappa_c(f=f_c/2) =  34.2%
+  3D isotropic spheres:                       f_c=66.67%, kappa_eff/kappa_c(f=f_c/2) =  50.0%
+  Ni 2019 whole-curve mass scaling check: 1.36 * (gamma=14.9, beta=17.1) = (20.26, 23.26) vs Y11 (19.9, 24.1)
+  50/50 SFS (R_W=1) + gapless RS (R_W>=3.1355, equal gamma): R_W^mix >= 2.0678, high-B C drop >= 7.59%
 
 ==============================================================================
 THEOREM 2: RANDOM-SINGLET WILSON-RATIO BOUND, EQUALITY, COUNTEREXAMPLE & B-DROP
@@ -71,7 +72,7 @@ Choquet step check (y in [1e-4, 50]): max[r(y)-R_step(y)] = -3.056867 < 0, min R
 Strict inequality examples (non-constant non-increasing): exp(-0.1x) -> 3.891345; step(y=10) -> 3.148708 > 3.135529
 
 Part (b) Non-monotone counterexample at finite T > 0 & universal T -> 0+ limit:
-  Reviewer counterexample rho(x)=1+(1/sqrt(2pi))exp(-(x-5)^2/2): R_W = 2.829682 (~2.83 < 3.1355)
+  Gaussian bump counterexample rho(x)=1+(1/sqrt(2pi))exp(-(x-5)^2/2): R_W = 2.829682 (~2.83 < 3.1355)
   Pointwise ratio r(x0) = (8*pi^2/9)*(1+3e^-x0)/x0^2 -> 0: r(5)=0.3580, r(10)=0.0877, r(20)=0.0219
   Temperature evolution for fixed rho(J) = 1 + (1/sqrt(2pi))exp(-(J-5 K)^2/(2 K^2)):
     T=0.01 K: R_W(T)=3.135528, (C/T)/gamma_0=1.0000, chi/chi_0=1.0000
@@ -113,29 +114,33 @@ Cluster generalizations (alpha=0):
 Exact high-field limit (alpha=0, D=0): lim_{B/T->inf} C(T,B)/C(T,0) = pi^2/(-6*Li_2(-3)) = 0.84817723 (15.18% drop)
 Exact high-field chord/zero-field susceptibility ratio (alpha=0): (M/B)/chi(0) = 3/(4*ln2) = 1.082021
 
-Exact finite-field suppression C_RS(T,B)/C_RS(T,0) [b = g*muB*B/(kB*T)]:
+Exact finite-field suppression C_RS(T,B)/C_RS(T,0) [B perp D; b = g*muB*B/(kB*T)]:
   alpha=0.0, sigma_D/J=0.000: b=10.75:0.8541  b=13.43:0.8488  b=18.81:0.8480  b=37.62:0.8480
   alpha=0.0, sigma_D/J=0.015: b=10.75:0.8557  b=13.43:0.8514  b=18.81:0.8529  b=37.62:0.8657
-  alpha=0.0, sigma_D/J=0.150: b=10.75:0.9173  b=13.43:0.9125  b=18.81:0.8821  b=37.62:0.6522
+  alpha=0.0, sigma_D/J=0.150: b=10.75:0.9173  b=13.43:0.9125  b=18.81:0.8827  b=37.62:0.6803
   alpha=0.2, sigma_D/J=0.000: b=10.75:0.6809  b=13.43:0.6418  b=18.81:0.5960  b=37.62:0.5169
   alpha=0.2, sigma_D/J=0.015: b=10.75:0.6822  b=13.43:0.6437  b=18.81:0.5994  b=37.62:0.5277
-  alpha=0.2, sigma_D/J=0.150: b=10.75:0.7307  b=13.43:0.6896  b=18.81:0.6199  b=37.62:0.3973
+  alpha=0.2, sigma_D/J=0.150: b=10.75:0.7307  b=13.43:0.6896  b=18.81:0.6202  b=37.62:0.4144
   alpha=0.5, sigma_D/J=0.000: b=10.75:0.4832  b=13.43:0.4166  b=18.81:0.3451  b=37.62:0.2411
   alpha=0.5, sigma_D/J=0.015: b=10.75:0.4841  b=13.43:0.4178  b=18.81:0.3471  b=37.62:0.2462
-  alpha=0.5, sigma_D/J=0.150: b=10.75:0.5171  b=13.43:0.4470  b=18.81:0.3586  b=37.62:0.1852
+  alpha=0.5, sigma_D/J=0.150: b=10.75:0.5171  b=13.43:0.4470  b=18.81:0.3589  b=37.62:0.1931
+  DM orientation check (sigma_D/J=0.15, b=37.62):
+    alpha=0.0: B_perp_D=0.6803, 3D_powder=0.7624, B||D=0.8498
+    alpha=0.2: B_perp_D=0.4144, 3D_powder=0.4644, B||D=0.5178
+    alpha=0.5: B_perp_D=0.1931, 3D_powder=0.2165, B||D=0.2414
 
 Experimental Wilson ratios R_W^exp and minimum non-RS fraction f_nonRS >= 1 - R_W^exp / 3.135529
 [Valid for non-increasing rho(J) at measurement T, or in the T -> 0+ limit for rho(0+) in (0, inf)]:
-  Cu2(CN)3 (gamma=12, chi=2.9e-4)        (g=2.006): R_W=1.752 -> f_nonRS >=  44.1%
-  Cu2(CN)3 (gamma=15, chi=2.9e-4)        (g=2.006): R_W=1.401 -> f_nonRS >=  55.3%
-  Ag2(CN)3 (gamma=10, chi=2.0e-4)        (g=2.006): R_W=1.450 -> f_nonRS >=  53.8%
-  Ag2(CN)3 (gamma=10, chi=2.5e-4)        (g=2.006): R_W=1.812 -> f_nonRS >=  42.2%
-  Ag2(CN)3 (gamma=10, chi=3.0e-4)        (g=2.006): R_W=2.174 -> f_nonRS >=  30.7%
-  dmit SQUID (Y11 g=19.9, chi=4.5e-4)    (g=2.043): R_W=1.580 -> f_nonRS >=  49.6%
-  dmit SQUID (N19 g=14.9, chi=4.5e-4)    (g=2.043): R_W=2.110 -> f_nonRS >=  32.7%
-  dmit torque (Y11 g=19.9, chi=8.0e-4)   (g=2.043): R_W=2.809 -> f_nonRS >=  10.4%
-  dmit torque (N19 g=14.9, chi=8.0e-4)   (g=2.043): R_W=3.752 -> f_nonRS >=   0.0%
-  H-Cat (gamma=58.8, chi=12.0e-4)        (g=2.005): R_W=1.481 -> f_nonRS >=  52.8%
+  Cu2(CN)3 (gamma=12, chi=2.9e-4)                (g=2.006): R_W=1.752 -> f_nonRS >=  44.1%
+  Cu2(CN)3 (gamma=15, chi=2.9e-4)                (g=2.006): R_W=1.401 -> f_nonRS >=  55.3%
+  Ag2(CN)3 (gamma=10, chi=2.0e-4)                (g=2.006): R_W=1.450 -> f_nonRS >=  53.8%
+  Ag2(CN)3 (gamma=10, chi=2.5e-4)                (g=2.006): R_W=1.812 -> f_nonRS >=  42.2%
+  Ag2(CN)3 (gamma=10, chi=3.0e-4)                (g=2.006): R_W=2.174 -> f_nonRS >=  30.7%
+  dmit SQUID (Y11 g=19.9, chi=4.5e-4)            (g=2.043): R_W=1.580 -> f_nonRS >=  49.6%
+  dmit SQUID (N19 unscaled g=14.9, chi=4.5e-4)   (g=2.043): R_W=2.110 -> f_nonRS >=  32.7%
+  dmit torque (Y11 g=19.9, chi=8.0e-4)           (g=2.043): R_W=2.809 -> f_nonRS >=  10.4%
+  dmit torque (N19 unscaled g=14.9, chi=8.0e-4)  (g=2.043): R_W=3.752 -> f_nonRS >=   0.0%
+  H-Cat (gamma=58.8, chi=12.0e-4)                (g=2.005): R_W=1.481 -> f_nonRS >=  52.8%
 
 ==============================================================================
 THEOREM 3: ZEEMAN GAP-CLOSING & IMPURITY-ENTROPY AUDIT OF GAPPED VBS / Z2 STATES
@@ -150,32 +155,32 @@ Exact low-field quadratic Maxwell estimate Delta(C/T) = (1/2)*B^2*chi''(T) [mJ/(
   Ag2(CN)3 Pal fit (A=6.8e-4, D=10.0K)     at B=6T: T=1.4K: +1.81  T=2.0K: +3.09  T=3.0K: +2.16
 
 Non-perturbative field jump Delta(C/T) = [C(T, B_max) - C(T, 0)] / T [mJ/(mol K^2)]:
-  Ag2(CN)3 (14 T) VBS 1D-triplon (Delta_ST=10 K): T=0.50K: +37.73, T=1.00K: +38.59
-  Ag2(CN)3 (14 T) 2D Z2 (Delta_s=5 K, Delta_ST=10 K):  T=0.50K: +13.98
-  Ag2(CN)3 (14 T) 2D Z2 (Delta_s=10 K, Delta_ST=20 K): T=0.50K: +11.18, T=1.00K: +10.13, T=1.41K:  +8.25
-  Ag2(CN)3 (14 T) inhomogeneous Gaussian P(Delta)=N(10 K, 3 K): 1D-tr(1.0K)=+37.64, 2D-Z2(Ds~N(10,3), 0.5K)=+10.12
-  Cu2(CN)3 (8 T)  VBS 1D-triplon (Delta_ST=12.1 K, 1.5K): +19.69; (Delta_ST=7.3 K, 1.5K): +10.19
-  Cu2(CN)3 (8 T)  2D Z2 (Delta_s=6.05 K, 0.5K): +11.38; (Delta_s=12.1 K, 1.5K):  +3.42
+  Ag2(CN)3 (14 T) VBS 1D-triplon (Delta_ST=10 K): T=0.50K: +37.75, T=1.00K: +38.61
+  Ag2(CN)3 (14 T) 2D Z2 (Delta_s=5 K, Delta_ST=10 K):  T=0.50K: +12.23
+  Ag2(CN)3 (14 T) 2D Z2 (Delta_s=10 K, Delta_ST=20 K): T=0.50K: +14.34, T=1.00K:  +9.41, T=1.41K:  +7.05
+  Ag2(CN)3 (14 T) inhomogeneous Gaussian P(Delta)=N(10 K, 3 K): 1D-tr(1.0K)=+37.70, 2D-Z2(Ds~N(10,3), 0.5K)= +9.69
+  Cu2(CN)3 (8 T)  VBS 1D-triplon (Delta_ST=12.1 K, 1.5K): +19.59; (Delta_ST=7.3 K, 1.5K): +10.27
+  Cu2(CN)3 (8 T)  2D Z2 (Delta_s=6.05 K, 0.5K): +14.03; (Delta_s=12.1 K, 1.5K):  +3.31
 
 Minimum uniform gap for |Delta(C/T)| <= 2 mJ/(mol K^2):
-  Cu2(CN)3 (8 T, 1.5 K):  1D-triplon Delta_ST >= 21.0 K
-  Ag2(CN)3 (14 T, 1.41 K): 1D-triplon Delta_ST >= 29.5 K; 2D-Z2 Delta_s >= 17.5 K (Delta_ST >= 35.0 K)
+  Cu2(CN)3 (8 T, 1.5 K):  1D-triplon Delta_ST >= 20.9 K (20.917 K)
+  Ag2(CN)3 (14 T, 1.41 K): 1D-triplon Delta_ST >= 29.4 K (29.450 K); 2D-Z2 Delta_s >= 17.2 K (Delta_ST >= 34.4 K)
 
 Exact Impurity-Entropy Sum Rule S_imp <= x_imp * R * ln(2) & Schottky Freeze-Out:
   R*ln(2) = 5763.15 mJ/(mol K)
   Cu2(CN)3: dS(0.1->1.5K)=16.80 (0->1.5K:18.00) mJ/(mol K) -> x_min>=0.292% vs Cu2+ max 0.135% (S_max=7.78, deficit 2.16x); 8T Schottky C/T(1.5K)=0.2920
   Ag2(CN)3: dS(0.5->1.41K)=9.10 (0->1.41K:14.10) mJ/(mol K) -> x_min>=0.158% (S0:0.245%) vs x_imp=0.1% (S_max=5.76, deficit 2.45x) or 0.2% (S_max=11.53)
-  Ag2(CN)3: at 14T (1.41K) free-spin Schottky C/T=0.00327 mJ/(mol K^2); at 2T (T_pk=1.12K) x_min=0.245% produces Schottky hump 7.95 mJ/(mol K^2)
+  Ag2(CN)3: at 14T (1.41K) free-spin Schottky C/T=0.00327 mJ/(mol K^2); at 2T x_min=0.245% produces C/T peak 9.31 mJ/(mol K^2) at T=0.83K (7.95 at C(T) peak T=1.12K)
 
 ==============================================================================
 THEOREM 4: QUASI-1D DIMENSIONAL REDUCTION AUDIT (OSHIMA 2024 dmit & H-Cat)
 ==============================================================================
 Exact 1D S=1/2 Heisenberg chain (Bethe ansatz) vs experiment:
-  Cu2(CN)3   (J=250.0 K): gamma_1D=22.17 (exp 12.0), chi_1D= 6.12e-4 (exp  2.9e-4), R_W^1D=2.000000
-  Ag2(CN)3   (J=175.0 K): gamma_1D=31.67 (exp 10.0), chi_1D= 8.74e-4 (exp  2.5e-4), R_W^1D=2.000000
-  dmit(Y11)  (J=235.0 K): gamma_1D=23.59 (exp 19.9), chi_1D= 6.75e-4 (exp  4.5e-4), R_W^1D=2.000000
-  dmit(N19)  (J=235.0 K): gamma_1D=23.59 (exp 14.9), chi_1D= 6.75e-4 (exp  4.5e-4), R_W^1D=2.000000
-  H-Cat      (J= 90.0 K): gamma_1D=61.59 (exp 58.8), chi_1D=16.98e-4 (exp 12.0e-4), R_W^1D=2.000000
+  Cu2(CN)3            (J=250.0 K): gamma_1D=22.17 (exp 12.0), chi_1D= 6.12e-4 (exp  2.9e-4), R_W^1D=2.000000
+  Ag2(CN)3            (J=175.0 K): gamma_1D=31.67 (exp 10.0), chi_1D= 8.74e-4 (exp  2.5e-4), R_W^1D=2.000000
+  dmit (Y11)          (J=235.0 K): gamma_1D=23.59 (exp 19.9), chi_1D= 6.75e-4 (exp  4.5e-4), R_W^1D=2.000000
+  dmit (N19 unscaled) (J=235.0 K): gamma_1D=23.59 (exp 14.9), chi_1D= 6.75e-4 (exp  4.5e-4), R_W^1D=2.000000
+  H-Cat               (J= 90.0 K): gamma_1D=61.59 (exp 58.8), chi_1D=16.98e-4 (exp 12.0e-4), R_W^1D=2.000000
 
 dmit 1D chain field scale at B=10 T: g*muB*B/kB = 13.72 K, h/J = 0.0584, (h/J)^2 = 0.00341 (<0.4% change)
 
@@ -187,10 +192,14 @@ dmit 1D Sologubenko-Ott conductance (a_r=7.835 A, A_perp=106.17 A^2):
   Bourgeois-Hope 2019 upper       : ell_E(along a) =   2.01 a_r (  1.58 nm)
   Ni 2019 #2 upper (+1 sigma)     : ell_E(along a) =   0.91 a_r (  0.71 nm)
   Ni 2019 #2 central              : ell_E(along a) =   0.40 a_r (  0.32 nm)
-  Oshima 2024 LF-muSR: v_s=37866 m/s (v_s/a_r=4.833e+13 s^-1) -> l_spin(28 mK)=0.0197 a_r, l_spin(2 K)=0.0641 a_r
-  Spin-vs-energy scale separation if Y10A is 1D intrinsic: ell_E / ell_spin(28 mK) = 9875x
+  Oshima 2024 LF-muSR spin-diffusion length: v_s=37866 m/s (v_s/a_r=4.833e+13 s^-1) -> l_spin(28 mK)=0.0197 a_r, l_spin(2 K)=0.0641 a_r
+  Upper-bound separation vs l_spin(28 mK): Ni(+1sig) ell_E/l_spin = 46.1x; BH(upper) ell_E/l_spin = 102.4x
+  [Non-discriminating audit: ell_E <= 0.91-2.01 a_r are upper bounds 46x-102x larger than l_spin,
+   spin diffusion (l_spin) != energy transport (ell_E), and ell_E <= O(a_r) excludes coherent
+   2D spinon transport too; hence kappa_0/T does NOT favor quasi-1D over other short-ell_E scenarios.]
+  Conversely, if Y10A (1.928 mW/K^2cm) is intrinsic 1D transport: ell_E = 194.12 a_r (9875x above l_spin(28 mK))
   H-Cat 1D chain along b (8.36 A): k_par(ell_E=b)/T = 0.01968 mW/(K^2 cm) -> Sh17 (0.60) gives ell_E = 30.5 b (25.5 nm)
 
 ==============================================================================
-ALL VERIFICATION ASSERTIONS PASSED IN 0.81 s.
+ALL VERIFICATION ASSERTIONS PASSED IN 1.30 s.
 ==============================================================================

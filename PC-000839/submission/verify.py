@@ -884,8 +884,10 @@ def main():
     ]:
         gs = [g for g in matched_m25 if pred(mw[g])]
         m_sk = sum(invert_gg23_M0(mw[g]["Mass"], mw[g]["R_apo"] * (1.0 - mw[g]["ecc"]), 10.0, False) for g in gs)
-        m_z = sum(invert_gg23_M0(mw[g]["Mass"], mw[g]["R_apo"] * (1.0 - mw[g]["ecc"]), 10.0,
-                                 (mw[g]["FeH"] if not np.isnan(mw[g]["FeH"]) else -0.8) < -1.0) for g in gs)
+        m_z = sum(invert_gg23_M0(
+            mw[g]["Mass"], mw[g]["R_apo"] * (1.0 - mw[g]["ecc"]), 10.0,
+            (mw[g]["FeH"] if not np.isnan(mw[g]["FeH"]) else (-0.8 if classify_m25_carma(mw[g]) == "In-situ" else -1.5)) < -1.0,
+        ) for g in gs)
         print(f"    BH boost {lbl:<26} (N={len(gs):2d}): {m_z/m_sk:.2f}x ({m_sk/1e7:.2f}e7 -> {m_z/1e7:.2f}e7 Msun)")
 
     M_grid = np.geomspace(1e3, 3e7, 400)
@@ -956,8 +958,8 @@ def main():
                 mb4["Stripped_NSC"] += mi
                 mb5["Stripped_NSC"] += mi
             else:
-                subc = c if c in tr89 else (classify_m25_carma(d) or "Accreted_GSE_Seq")
-                tru = tr89.get(subc, tr89["Accreted_GSE_Seq"])
+                subc = c if c in tr89 else classify_m25_carma(d)
+                tru = tr89[subc] if (subc in tr89 and subc != "In-situ") else tr89["Accreted_GSE_Seq"]
                 mb4["Accreted_Reg"] += mi * tru["M_b_over_Mp1"]
                 mb5["Accreted_Reg"] += mi * tru["M_b5_over_Mp1"]
         t4, t5 = sum(mb4.values()), sum(mb5.values())

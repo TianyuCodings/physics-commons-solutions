@@ -13,9 +13,11 @@ Verification Suites (all assertions must pass; exits 0 on success):
            screened Bethe-Heitler vs Skeltved 2014 Eq. 17, Klein-Nishina vs NIST XCOM,
            Compton backscatter pair-production kinematic bound, 2D Fokker-Planck P_run vs Lehtinen 1999).
   Suite 2: 1D all-order QED/FP X-ray Boltzmann-Fredholm + semi-empirical Dirac positron benchmark
-           vs Skeltved et al. (2014) Fig. 6 GEANT4, Pasko et al. (2023) E0x reproduction,
-           scattering-order & spatial-component ablation resolving the 2.4x field / 10^4x gain
-           contradiction, 1D X-ray <-> Positron crossover, and 2-level grid convergence.
+           vs ALL 11 plotted GEANT4 LBE points of Skeltved et al. (2014, Fig. 6) (plus separate
+           comparison against the Sec. 4.3 / Fig. 11 text estimate 390 kV/m at ~770 m), Pasko
+           et al. (2023) E0x reproduction, scattering-order & spatial-component ablation resolving
+           the 2.4x field / >10^3x gain contradiction, 1D X-ray <-> Positron crossover, and
+           2-level grid convergence.
   Suite 3: Positron-length audit & benchmark vs all 11 GEANT4 option4 points of Stadnichuk &
            Svechnikova (2022) Table 1 (explicitly reporting point ratios 0.68-1.16 and opposite
            electric-field trend + constant-l2 diagnostic), dual-3x error audit & low-field
@@ -221,7 +223,7 @@ def solve_Prun(E_V_per_m, N_E=80, N_mu=37, E_min=2.0e3, E_max=5.0e6, include_ann
     dmu = mu_grid[1] - mu_grid[0]
     FD = bethe_bloch_air(E_grid) + (E_grid / 283.2 if include_annihilation else 0.0)
     inv_ltr = inv_lambda_tr_air(E_grid)
-    inv_lann = exact_dirac_inv_lambda_ann(E_grid) if include_annihilation else np.zeros(N_E)
+    inv_lann = dirac_inv_lambda_ann(E_grid) if include_annihilation else np.zeros(N_E)
     gamma = 1.0 + E_grid / M_E_EV
     beta2 = 1.0 - 1.0 / (gamma * gamma)
     pv_eV = gamma * beta2 * M_E_EV
@@ -278,7 +280,7 @@ def solve_Prun(E_V_per_m, N_E=80, N_mu=37, E_min=2.0e3, E_max=5.0e6, include_ann
     return E_grid, mu_grid, P
 
 def dsigma_brem_BH_3BN(eps_eV, k_eV, Z=7.2):
-    """Exact Bethe-Heitler Koch & Motz (1959) Formula 3BN [m^2/eV] per atom."""
+    """Bethe-Heitler Koch & Motz (1959) Formula 3BN (Born approximation) [m^2/eV] per atom."""
     if np.ndim(eps_eV) == 0 and eps_eV <= k_eV:
         return 0.0
     E0 = 1.0 + eps_eV / M_E_EV; k = k_eV / M_E_EV; E = E0 - k
@@ -312,7 +314,7 @@ def dsigma_brem_BH_3BN(eps_eV, k_eV, Z=7.2):
     return out
 
 def d2sigma_BH_2BN_vec(eps_eV, k_eV, cos_t, Z2_eff=59.2):
-    """Exact Koch & Motz (1959) Formula 2BN [m^2/(eV*sr)] per atom."""
+    """Koch & Motz (1959) Formula 2BN (Born approximation) [m^2/(eV*sr)] per atom."""
     E0 = 1.0 + eps_eV / M_E_EV; k = k_eV / M_E_EV; E = E0 - k
     out = np.zeros(np.broadcast(E, cos_t).shape, dtype=float)
     E0_b, E_b, ct_b = np.broadcast_arrays(E0, E, cos_t)
@@ -357,15 +359,15 @@ def tfm_screening_factor(eps_eV, k_eV, Z=7.2):
     f_scr = (1.0 + (E / E0) ** 2) * (0.25 * phi1 - np.log(Z) / 3.0) - (2.0 / 3.0) * (E / E0) * (0.25 * phi2 - np.log(Z) / 3.0)
     return np.clip(f_scr / np.maximum(f_unscr, 1e-6), 0.1, 1.0)
 
-def exact_dirac_inv_lambda_ann(eps_eV):
-    """Exact Dirac two-photon positron annihilation inverse MFP [m^-1] at sea level (delta=1)."""
+def dirac_inv_lambda_ann(eps_eV):
+    """Analytic Dirac two-photon positron annihilation inverse MFP [m^-1] at sea level (delta=1)."""
     g = np.maximum(1.0 + eps_eV / M_E_EV, 1.01)
     sq = np.sqrt(g ** 2 - 1.0)
     sig = (np.pi * R_E ** 2 / (g + 1.0)) * (((g ** 2 + 4.0 * g + 1.0) / (g ** 2 - 1.0)) * np.log(g + sq) - (g + 3.0) / sq)
     return (14.4 * N0_AIR) * sig
 
 def klein_nishina_total_sigma(k_eV):
-    """Exact Klein-Nishina total Compton cross section per free electron [m^2]."""
+    """Analytic Klein-Nishina total Compton cross section per free electron [m^2]."""
     x = k_eV / M_E_EV
     t1 = ((1.0 + x) / (x ** 3)) * ((2.0 * x * (1.0 + x)) / (1.0 + 2.0 * x) - np.log(1.0 + 2.0 * x))
     t2 = np.log(1.0 + 2.0 * x) / (2.0 * x) - (1.0 + 3.0 * x) / ((1.0 + 2.0 * x) ** 2)
@@ -640,7 +642,7 @@ class HybridTransportEngine:
         for iu in range(1, len(u_g)):
             du = u_g[iu] - u_g[iu - 1]; ec = eps_u[iu - 1]
             eps_u[iu] = max(ec + (E_kVm * 1e3 - bethe_bloch_air(ec) - ec / 283.2) * du, 2e5)
-        inv_l_ann = exact_dirac_inv_lambda_ann(eps_u) / 0.89
+        inv_l_ann = dirac_inv_lambda_ann(eps_u) / 0.89
         S_u = np.exp(-np.concatenate([[0.0], np.cumsum(0.5 * (inv_l_ann[:-1] + inv_l_ann[1:]) * np.diff(u_g))]))
 
         # Dwyer (2012) empirical Monte Carlo reversal fits (Stadnichuk & Svechnikova 2022 Eqs. 5-6)
@@ -805,7 +807,7 @@ def run_scattering_order_ablation(eng, E_kVm, d_m, has_bot=True, has_top_air=Tru
     return res_full, g_pe_o, g_c_o
 
 def solve_pasko_1d_fredholm(d_m, xi_pe=5e-3):
-    """Exact 1D planar truncated uncollided-PE Fredholm eigenvalue reproducing Pasko (2023) Eq. (3)."""
+    """1D planar truncated uncollided-PE Fredholm eigenvalue reproducing Pasko (2023) Eq. (3)."""
     k_g = np.geomspace(1e3, 1e6, 220); dk = np.gradient(k_g)
     Z_eff = np.sqrt(0.8 * 49.0 + 0.2 * 64.0)
     t_grid = np.concatenate([np.geomspace(1e-7, 1e-1, 60, endpoint=False), np.linspace(1e-1, 25.0, 140)])
@@ -852,7 +854,7 @@ def positron_return_yield_table(E_kVm, L_max, lr, n_pts=220):
     for iu in range(1, n_pts):
         du = u_g[iu] - u_g[iu - 1]; ec = eps_u[iu - 1]
         eps_u[iu] = max(ec + (E_kVm * 1e3 - bethe_bloch_air(ec) - ec / 283.2) * du, 2e5)
-    inv_l_ann = exact_dirac_inv_lambda_ann(eps_u) / 0.89
+    inv_l_ann = dirac_inv_lambda_ann(eps_u) / 0.89
     S_u = np.exp(-np.concatenate([[0.0], np.cumsum(0.5 * (inv_l_ann[:-1] + inv_l_ann[1:]) * np.diff(u_g))]))
     P_plus = max(0.84 * (1.0 - np.exp((-E_kVm + 150.0) / 400.0)) * (1.0 - np.exp((-E_kVm + 276.0) / 55.0)), 0.0)
     P_minus = 0.582 * (1.0 - np.exp((-E_kVm + 235.0) / 310.0))
@@ -1126,20 +1128,40 @@ def run_mc_cone(eng, dU_st_MV, polarity="negative", theta_deg=45.0, r0_core=0.0,
               (1 - tk) * tm * P_c_tab[ik, im + 1] + tk * tm * P_c_tab[ik + 1, im + 1])
         return ppe, pc
 
-    n_in = int(round(N_phot * (tot_in / tot_phot))); n_ext = N_phot - n_in
-    idx_in = rng.choice(w_in_km.size, size=n_in, p=(w_in_km / tot_in).ravel())
-    ik_in = idx_in // eng.Nm; im_in = idx_in % eng.Nm
-    k_in = eng.edges[ik_in] * (eng.edges[ik_in + 1] / eng.edges[ik_in]) ** rng.random(n_in)
-    mu_rel_in = eng.mu_bin_edges[im_in] + (eng.mu_bin_edges[im_in + 1] - eng.mu_bin_edges[im_in]) * rng.random(n_in)
-    ex_L = np.exp(-L_act / lr); s_aval_in = L_act + lr * np.log(ex_L + rng.random(n_in) * (1.0 - ex_L))
-    idx_e = rng.choice(w_ext_zkm.size, size=n_ext, p=(w_ext_zkm / tot_ext).ravel())
-    iz_e = idx_e // (eng.Nk * eng.Nm); rem = idx_e % (eng.Nk * eng.Nm)
-    ik_e = rem // eng.Nm; im_e = rem % eng.Nm
-    k_e = eng.edges[ik_e] * (eng.edges[ik_e + 1] / eng.edges[ik_e]) ** rng.random(n_ext)
-    mu_rel_e = eng.mu_bin_edges[im_e] + (eng.mu_bin_edges[im_e + 1] - eng.mu_bin_edges[im_e]) * rng.random(n_ext)
-    s_ext = s_top_e[iz_e] + h_top[iz_e] * rng.random(n_ext)
+    # Unbiased 2-stratum hemisphere sampling (20% backward-born mu_rel<0, 80% forward-born mu_rel>=0)
+    Nmb = eng.Nmb
+    w_in_b = w_in_km[:, :Nmb]; w_in_f = w_in_km[:, Nmb:]
+    w_ex_b = w_ext_zkm[:, :, :Nmb]; w_ex_f = w_ext_zkm[:, :, Nmb:]
+    t_ib = float(np.sum(w_in_b)); t_eb = float(np.sum(w_ex_b)); tot_b = t_ib + t_eb
+    t_if = float(np.sum(w_in_f)); t_ef = float(np.sum(w_ex_f)); tot_f = t_if + t_ef
+
+    def sample_cone_hemi(n_tot, w_i, t_i, w_e, t_e, m_offset):
+        ni = int(round(n_tot * (t_i / (t_i + t_e)))); ne = n_tot - ni
+        n_m = w_i.shape[1]
+        id_i = rng.choice(w_i.size, size=ni, p=(w_i / t_i).ravel())
+        iki = id_i // n_m; imi = (id_i % n_m) + m_offset
+        ki = eng.edges[iki] * (eng.edges[iki + 1] / eng.edges[iki]) ** rng.random(ni)
+        mui = eng.mu_bin_edges[imi] + (eng.mu_bin_edges[imi + 1] - eng.mu_bin_edges[imi]) * rng.random(ni)
+        ex_L = np.exp(-L_act / lr); si = L_act + lr * np.log(ex_L + rng.random(ni) * (1.0 - ex_L))
+        id_e = rng.choice(w_e.size, size=ne, p=(w_e / t_e).ravel())
+        ize = id_e // (eng.Nk * n_m); rem = id_e % (eng.Nk * n_m)
+        ike = rem // n_m; ime = (rem % n_m) + m_offset
+        ke = eng.edges[ike] * (eng.edges[ike + 1] / eng.edges[ike]) ** rng.random(ne)
+        mue = eng.mu_bin_edges[ime] + (eng.mu_bin_edges[ime + 1] - eng.mu_bin_edges[ime]) * rng.random(ne)
+        se = s_top_e[ize] + h_top[ize] * rng.random(ne)
+        return ki, mui, si, ke, mue, se
+
+    n_b = int(round(0.20 * N_phot)); n_f = N_phot - n_b
+    k_ib, mu_ib, s_ib, k_eb, mu_eb, s_eb = sample_cone_hemi(n_b, w_in_b, t_ib, w_ex_b, t_eb, 0)
+    k_if, mu_if, s_if, k_ef, mu_ef, s_ef = sample_cone_hemi(n_f, w_in_f, t_if, w_ex_f, t_ef, Nmb)
+    k_in = np.concatenate([k_ib, k_if]); mu_rel_in = np.concatenate([mu_ib, mu_if]); s_aval_in = np.concatenate([s_ib, s_if])
+    k_e = np.concatenate([k_eb, k_ef]); mu_rel_e = np.concatenate([mu_eb, mu_ef]); s_ext = np.concatenate([s_eb, s_ef])
+    n_in = len(k_in)
+    w_in_arr = np.concatenate([np.full(len(k_ib), tot_b / n_b), np.full(len(k_if), tot_f / n_f)])
+    w_e_arr = np.concatenate([np.full(len(k_eb), tot_b / n_b), np.full(len(k_ef), tot_f / n_f)])
 
     k_cur = np.concatenate([k_in, k_e]); mu_rel = np.concatenate([mu_rel_in, mu_rel_e])
+    w = np.concatenate([w_in_arr, w_e_arr])
     cos_ray = cos_tc + (1.0 - cos_tc) * rng.random(N_phot); sin_ray = np.sqrt(np.maximum(1.0 - cos_ray ** 2, 0.0))
     phi_ray = 2.0 * np.pi * rng.random(N_phot)
     rx = sin_ray * np.cos(phi_ray); ry = sin_ray * np.sin(phi_ray); rz = cos_ray
@@ -1153,7 +1175,7 @@ def run_mc_cone(eng, dU_st_MV, polarity="negative", theta_deg=45.0, r0_core=0.0,
         z = np.concatenate([ri * rz[:n_in], (r0_core - s_ext) * rz[n_in:]])
         ex_h, ey_h, ez_h = -rx, -ry, -rz
     ux, uy, uz = rotate_dir_vec(ex_h, ey_h, ez_h, mu_rel, 2.0 * np.pi * rng.random(N_phot))
-    w = np.full(N_phot, tot_phot / N_phot); is_fb = mu_rel < 0.0
+    is_fb = mu_rel < 0.0
     sum_pe = 0.0; sum_c = 0.0; sum_pos = 0.0
     gl_x, gl_w = np.polynomial.legendre.leggauss(4); gl_u = 0.5 * (gl_x + 1.0); gl_w = 0.5 * gl_w
 
@@ -1242,7 +1264,7 @@ def suite1_qed_and_fp(eng):
     print(f"  [1d] Exact Compton backscattering bound sup_{{k, theta>=pi/2}} k' = {k_back_max*1e-3:.4f} keV < m_e c^2 = {M_E_EV*1e-3:.4f} keV < 2 m_e c^2 = {2*M_E_EV*1e-3:.4f} keV")
     assert k_back_max < M_E_EV
 
-    # 1e. Zero-parameter 2D Fokker-Planck P_run vs Lehtinen et al. (1999) Table 2
+    # 1e. 2D Fokker-Planck P_run vs Lehtinen et al. (1999) Table 2 (no fitted efficiency parameters)
     for E_k, leh_keV in [(436.0, 549.0), (3270.0, 24.0)]:
         Eg, mg, Pr = solve_Prun(E_k * 1e3, N_E=110, N_mu=45, E_min=1e3, E_max=5e6)
         e50_fwd = float(np.interp(0.5, Pr[:, -1], Eg)) * 1e-3
@@ -1255,15 +1277,24 @@ def suite2_1d_benchmarks_and_ablation(eng):
     print("=" * 100)
     print("SUITE 2: 1D QED/FP X-RAY + SEMI-EMPIRICAL POSITRON BENCHMARKS (SKELTVED 2014 & PASKO 2023), ABLATION & CONVERGENCE")
     print("=" * 100)
-    # 2a. Full 1D threshold curve vs Skeltved (2014) Fig. 6 GEANT4
-    #     (Pure QED/FP X-ray dominates for d*del <= 75 m; semi-empirical positron dominates for d*del >= 300 m)
-    sk_pts = [(10.0, None), (19.4, 2500.0), (26.5, 2000.0), (40.0, 1500.0),
-              (75.0, 1000.0), (150.0, None), (300.0, 500.0), (770.0, 390.0)]
-    print(f"  {'d*del':>5} | {'Skeltv':>6} | {'Mod_CD':>7} {'dU(MV)':>6} {'f_X':>5} {'f_PE':>5} {'f_Pos':>5} | {'Mod_LBE':>7} | {'Trunc':>7} | {'Pasko23':>7} | {'CD/Sk':>6} {'LBE/Sk':>6}")
-    print("  " + "-" * 96)
+    # 2a-1. Full 1D threshold curve vs ALL 11 plotted GEANT4 LBE points of Skeltved et al. (2014, Fig. 6)
+    #       Coordinates extracted directly from vector PDF of Skeltved et al. (2014, Fig. 6, p. 9182).
+    #       (Pure QED/FP X-ray dominates for d*del <= 78 m; semi-empirical positron dominates for d*del >= 290 m.)
+    sk_fig6_lbe = [
+        (19.4, 2500.0), (26.0, 2000.0), (39.0, 1500.0), (57.0, 1200.0),
+        (78.0, 1000.0), (110.0, 800.0), (185.0, 600.0), (290.0, 500.0),
+        (598.0, 400.0), (1120.0, 350.0), (3300.0, 310.0),
+    ]
+    print("  [2a-1] Comparison vs ALL 11 plotted GEANT4 LBE points of Skeltved et al. (2014, Fig. 6):")
+    print(f"  {'d*del':>6} | {'Sk_LBE':>6} | {'Mod_CD':>7} {'CD_err':>7} {'dU(MV)':>6} {'f_X':>5} {'f_PE':>5} {'f_Pos':>5} | {'Mod_LBE':>7} {'LBE_err':>7} | {'Trunc':>7} | {'Pasko23':>7}")
+    print("  " + "-" * 107)
     h_bot_std = np.diff(np.geomspace(1.0, 201.0, 14) - 1.0)[::-1]
     h_top_std = np.diff(np.geomspace(0.5, 450.5, 22) - 0.5)
-    for d_m, E_sk in sk_pts:
+    cd_errs_all, lbe_errs_all = [], []
+    cd_errs_compact, lbe_errs_compact = [], []
+    cd_errs_290, lbe_errs_290 = [], []
+    err_by_d = {}
+    for d_m, E_sk in sk_fig6_lbe:
         h_in = np.full(28, d_m / 28)
         T_open = build_transport_matrices(eng.kt_g, eng.mu, np.concatenate([h_bot_std, h_in, h_top_std]))
         E_cd, r_cd = eng.solve_E0_fast(d_m, True, True, True, False, N_in=28, T_cached=T_open)
@@ -1271,15 +1302,47 @@ def suite2_1d_benchmarks_and_ablation(eng):
         E_tr, _ = eng.solve_E0_fast(d_m, False, False, False, False, N_in=28)
         E_p = float(np.interp(d_m, PASKO_GAPSIZE_M, PASKO_E0X_ROW3_KVM))
         fx = r_cd["lam_x"] / r_cd["tot"]; fpe = r_cd["pe_tot"] / r_cd["tot"]; fpos = r_cd["g_pos"] / r_cd["tot"]
-        if E_sk is not None:
-            rcd = E_cd / E_sk; rlbe = E_lbe / E_sk
-            assert 0.92 < rcd < 1.05, f"CD/Sk out of bounds at d={d_m}: {rcd}"
-            assert 0.96 < rlbe < 1.07, f"LBE/Sk out of bounds at d={d_m}: {rlbe}"
-            print(f"  {d_m:5.1f} | {E_sk:6.0f} | {E_cd:7.1f} {E_cd*d_m*1e-3:6.1f} {fx:5.2f} {fpe:5.2f} {fpos:5.2f} | {E_lbe:7.1f} | {E_tr:7.1f} | {E_p:7.1f} | {rcd:6.3f} {rlbe:6.3f}")
-        else:
-            print(f"  {d_m:5.1f} | {'-':>6} | {E_cd:7.1f} {E_cd*d_m*1e-3:6.1f} {fx:5.2f} {fpe:5.2f} {fpos:5.2f} | {E_lbe:7.1f} | {E_tr:7.1f} | {E_p:7.1f} | {'-':>6} {'-':>6}")
+        ecd = 100.0 * (E_cd / E_sk - 1.0); elbe = 100.0 * (E_lbe / E_sk - 1.0)
+        cd_errs_all.append(ecd); lbe_errs_all.append(elbe); err_by_d[d_m] = (ecd, elbe)
+        if d_m <= 80.0:
+            cd_errs_compact.append(ecd); lbe_errs_compact.append(elbe)
+        if d_m <= 300.0:
+            cd_errs_290.append(ecd); lbe_errs_290.append(elbe)
+        assert -3.5 < ecd < 8.0, f"Mod_CD err out of bounds at d={d_m}: {ecd:+.2f}%"
+        assert 1.0 < elbe < 11.5, f"Mod_LBE err out of bounds at d={d_m}: {elbe:+.2f}%"
+        print(f"  {d_m:6.1f} | {E_sk:6.0f} | {E_cd:7.1f} {ecd:+6.2f}% {E_cd*d_m*1e-3:6.1f} {fx:5.2f} {fpe:5.2f} {fpos:5.2f} | {E_lbe:7.1f} {elbe:+6.2f}% | {E_tr:7.1f} | {E_p:7.1f}")
+    assert 4.0 < err_by_d[110.0][0] < 5.5 and 6.5 < err_by_d[110.0][1] < 8.5
+    assert 6.5 < err_by_d[185.0][0] < 8.0 and 10.0 < err_by_d[185.0][1] < 11.5
+    print(f"  -> All 11 plotted Fig. 6 LBE points (19.4-3300 m, 310-2500 kV/m):")
+    print(f"     Mod_CD : {min(cd_errs_all):+.2f}% to {max(cd_errs_all):+.2f}% (ratio {1+min(cd_errs_all)/100:.3f}-{1+max(cd_errs_all)/100:.3f})")
+    print(f"     Mod_LBE: {min(lbe_errs_all):+.2f}% to {max(lbe_errs_all):+.2f}% (ratio {1+min(lbe_errs_all)/100:.3f}-{1+max(lbe_errs_all)/100:.3f})")
+    print(f"  -> Compact + transition subset (19.4-290 m, 8 plotted points, 500-2500 kV/m):")
+    print(f"     Mod_CD : {min(cd_errs_290):+.2f}% to {max(cd_errs_290):+.2f}% | Mod_LBE: {min(lbe_errs_290):+.2f}% to {max(lbe_errs_290):+.2f}%")
+    print(f"     Transition peaks: (110 m, 800 kV/m) CD {err_by_d[110.0][0]:+.2f}% / LBE {err_by_d[110.0][1]:+.2f}%; (185 m, 600 kV/m) CD {err_by_d[185.0][0]:+.2f}% / LBE {err_by_d[185.0][1]:+.2f}%")
+    print(f"  -> Compact X-ray-dominated subset (19.4-78 m, 5 plotted points, f_X=96-100%):")
+    print(f"     Mod_CD : {min(cd_errs_compact):+.2f}% to {max(cd_errs_compact):+.2f}% | Mod_LBE: {min(lbe_errs_compact):+.2f}% to {max(lbe_errs_compact):+.2f}%")
 
-    # 2b. Pasko (2023) E0x Row 3 exact reproduction
+    # 2a-2. Separate non-plotted reference points (Pasko d=10 m minimum & Skeltved Sec. 4.3 / Fig. 11 text estimate)
+    print("\n  [2a-2] Separate Non-Plotted Reference Points (NOT plotted in Skeltved Fig. 6):")
+    for lbl, d_m, E_ref in [
+        ("Pasko 2023 min gap (not in Skeltved Fig. 6)", 10.0, None),
+        ("Skeltved Sec. 4.3 / Fig. 11 text est. (~300 MV)", 770.0, 390.0),
+    ]:
+        h_in = np.full(28, d_m / 28)
+        T_open = build_transport_matrices(eng.kt_g, eng.mu, np.concatenate([h_bot_std, h_in, h_top_std]))
+        E_cd, r_cd = eng.solve_E0_fast(d_m, True, True, True, False, N_in=28, T_cached=T_open)
+        E_lbe, _ = eng.solve_E0_fast(d_m, True, True, True, True, N_in=28, T_cached=T_open)
+        E_tr, _ = eng.solve_E0_fast(d_m, False, False, False, False, N_in=28)
+        E_p = float(np.interp(d_m, PASKO_GAPSIZE_M, PASKO_E0X_ROW3_KVM))
+        fx = r_cd["lam_x"] / r_cd["tot"]; fpe = r_cd["pe_tot"] / r_cd["tot"]; fpos = r_cd["g_pos"] / r_cd["tot"]
+        if E_ref is not None:
+            ecd = 100.0 * (E_cd / E_ref - 1.0); elbe = 100.0 * (E_lbe / E_ref - 1.0)
+            print(f"       d*del={d_m:5.1f} m ({lbl}): ref={E_ref:.0f} kV/m | Mod_CD={E_cd:6.1f} ({ecd:+.2f}%), Mod_LBE={E_lbe:6.1f} ({elbe:+.2f}%), f_X={fx:.2f}, f_Pos={fpos:.2f}, Pasko23={E_p:.1f}")
+            assert -7.0 < ecd < -5.0 and -2.5 < elbe < -0.5
+        else:
+            print(f"       d*del={d_m:5.1f} m ({lbl}): Mod_CD={E_cd:6.1f}, Mod_LBE={E_lbe:6.1f}, dU={E_cd*d_m*1e-3:.1f} MV, f_X={fx:.2f}, f_PE={fpe:.2f}, Trunc={E_tr:.1f}, Pasko23={E_p:.1f}")
+
+    # 2b. Pasko (2023) E0x Row 3 reproduction
     print("\n  [2b] Reproduction of Pasko (2023) E0x Row 3 (xi_pe=5e-3):")
     for dc in [10.0, 20.0, 40.0, 100.0, 300.0]:
         p_val = float(np.interp(dc, PASKO_GAPSIZE_M, PASKO_E0X_ROW3_KVM))
@@ -1288,10 +1351,10 @@ def suite2_1d_benchmarks_and_ablation(eng):
         print(f"       d*del={dc:5.1f} m: Pasko={p_val:7.1f} kV/m, Repro_1D={r_val:7.1f} kV/m (err={err_pct:+.2f}%)")
         assert abs(err_pct) < 2.5
 
-    # 2c. Exact scattering-order & spatial-component ablation
+    # 2c. Scattering-order & spatial-component ablation (at exact Skeltved Fig. 6 LBE points + d=10 m)
     print("\n  [2c] Scattering-Order (n=0..30) & Spatial-Component Ablation:")
     print(f"  {'d':>5} {'E':>6} | {'Full':>7} {'n=0PE':>7} {'n=0C':>7} {'n=1':>7} {'n>=2':>7} | {'NoLow':>7} {'NoStp':>7} {'Trunc':>7} | {'f_PE':>5} {'f_n>=2':>6} {'StpX':>5} {'AirX':>5}")
-    for d_m, E_k in [(10.0, 4536.4), (19.4, 2500.0), (26.5, 2000.0), (40.0, 1500.0), (75.0, 1000.0), (300.0, 500.0)]:
+    for d_m, E_k in [(10.0, 4543.3), (19.4, 2500.0), (26.0, 2000.0), (39.0, 1500.0), (78.0, 1000.0), (290.0, 500.0)]:
         rf, gpe_o, gc_o = run_scattering_order_ablation(eng, E_k, d_m, True, True, True)
         gt_o = gpe_o + gc_o; g_full = rf["lam_x"]; g_sum = float(np.sum(gt_o))
         ord_err = abs(g_sum / g_full - 1.0)
@@ -1302,7 +1365,7 @@ def suite2_1d_benchmarks_and_ablation(eng):
         print(f"  {d_m:5.1f} {E_k:6.1f} | {g_full:7.4f} {gpe_o[0]:7.4f} {gc_o[0]:7.4f} {gt_o[1]:7.4f} {np.sum(gt_o[2:]):7.4f} | "
               f"{g_nolow:7.4f} {g_nostp:7.4f} {g_trunc:7.4f} | {rf['pe_tot']/g_full:5.3f} {np.sum(gt_o[2:])/g_sum:6.3f} "
               f"{g_full/g_nostp:5.2f} {g_nostp/g_trunc:5.2f}")
-        if d_m in (19.4, 40.0):
+        if d_m in (19.4, 39.0):
             rt, gpe_t, _ = run_scattering_order_ablation(eng, E_k, d_m, False, False, False)
             mn_all = float(np.sum(np.arange(31) * gt_o) / g_sum)
             mn_pe = float(np.sum(np.arange(31) * gpe_o) / np.sum(gpe_o))
@@ -1322,7 +1385,7 @@ def suite2_1d_benchmarks_and_ablation(eng):
     # 2e. 2-Level Grid Refinement Convergence Check (identical E_cache so only (Nk, Nmu_h, N_in) changes)
     eng_fine = HybridTransportEngine(Nk=56, Nmu_half=8)
     print("\n  [2e] Grid Refinement Convergence (Nk=42,Nmu_h=6,N_in=28) vs (Nk=56,Nmu_h=8,N_in=44):")
-    for d_m, E_k in [(19.4, 2500.0), (40.0, 1500.0), (300.0, 500.0)]:
+    for d_m, E_k in [(19.4, 2500.0), (39.0, 1500.0), (290.0, 500.0)]:
         r1 = eng.solve_1d_fast(E_k, d_m, True, True, True, False, N_in=28)
         r2 = eng_fine.solve_1d_fast(E_k, d_m, True, True, True, False, N_in=44)
         dx = 100.0 * (r2["lam_x"] / r1["lam_x"] - 1.0)
@@ -1370,9 +1433,9 @@ def suite3_stadnichuk_and_chilingarian(eng):
     q_pp = np.sum(q_600[m_pp, :] * eng.w_mu[None, :], axis=1) / (0.89 * C_LIGHT)
     lam_gam = 1.0 / float(np.sum(q_pp))
     lam_pp = 1.0 / float(np.sum(q_pp * eng.n_spp_g[m_pp]) / np.sum(q_pp))
-    l_1p5 = 0.89 / exact_dirac_inv_lambda_ann(1.5e6)
-    l_7p3 = 0.89 / exact_dirac_inv_lambda_ann(7.3e6)
-    l_20 = 0.89 / exact_dirac_inv_lambda_ann(20e6)
+    l_1p5 = 0.89 / dirac_inv_lambda_ann(1.5e6)
+    l_7p3 = 0.89 / dirac_inv_lambda_ann(7.3e6)
+    l_20 = 0.89 / dirac_inv_lambda_ann(20e6)
     E_art = 276.0 + 7300.0 / 168.8
     gp_310_1500 = eng.semi_empirical_positron_1d(310.0, 1500.0, False)
     gp_310_2500 = eng.semi_empirical_positron_1d(310.0, 2500.0, False)
@@ -1507,10 +1570,19 @@ def suite5_nonplanar_leaders_and_corona(eng):
             gxs.append(gx); gps.append(gp)
         mx, sx = float(np.mean(gxs)), float(np.std(gxs) / np.sqrt(3))
         mp, sp = float(np.mean(gps)), float(np.std(gps) / np.sqrt(3))
+        if abs((mx + mp) - 1.0) > 0.04:
+            u_cr -= (7.3 * E_cr / (E_cr - 276.0)) * np.log(mx + mp)
+            gxs, gps = [], []
+            for sd in [804, 805, 806]:
+                gx, _, gp = run_mc_cone(eng, u_cr, pol, th, r0, N_phot=40000, seed=sd)
+                gxs.append(gx); gps.append(gp)
+            mx, sx = float(np.mean(gxs)), float(np.std(gxs) / np.sqrt(3))
+            mp, sp = float(np.mean(gps)), float(np.std(gps) / np.sqrt(3))
         fp = mp / (mx + mp)
         print(f"  {pol:>8} {th:3.0f} {r0:3.0f} | {u_cr:7.1f}MV {2*u_cr:6.1f}MV {u_cr*1e3/E_cr:7.1f} | {mx:6.4f}+/-{sx:5.4f} {mp:6.4f}+/-{sp:5.4f} {fp:6.3f}")
+        assert 0.90 < mx + mp < 1.10, f"Cone critical potential not at Gam_tot~1 for {pol}: {mx+mp:.4f}"
         assert fp > 0.65, f"Expected positron dominance in {pol} cone: f_Pos={fp}"
-    # Fast 4-step log-linear secant for X-ray-only negative cone threshold
+    # Fast 4-step log-linear secant + 3-seed verification for X-ray-only negative cone threshold
     ux_lo, ux_hi = 115.0, 155.0
     gx_lo = run_mc_cone(eng, ux_lo, "negative", 45.0, 0.0, N_phot=22000, seed=701)[0]
     gx_hi = run_mc_cone(eng, ux_hi, "negative", 45.0, 0.0, N_phot=22000, seed=701)[0]
@@ -1523,8 +1595,14 @@ def suite5_nonplanar_leaders_and_corona(eng):
         if abs(gm - 1.0) < 0.02: break
         if gm < 1.0: ux_lo, gx_lo = um, gm
         else: ux_hi, gx_hi = um, gm
-    print(f"  -> Negative cone (45 deg) X-ray-ONLY threshold: dU_st = {u_x_only:.1f} MV (U_l = {2*u_x_only:.1f} MV vs Pasko 2023 1D PE 160 / 320 MV)")
-    assert 120.0 < u_x_only < 145.0
+    gxs_x = [run_mc_cone(eng, u_x_only, "negative", 45.0, 0.0, N_phot=40000, seed=sd)[0] for sd in [801, 802, 803]]
+    mx_x, sx_x = float(np.mean(gxs_x)), float(np.std(gxs_x) / np.sqrt(3))
+    if abs(mx_x - 1.0) > 0.04:
+        u_x_only -= (7.3 * 1250.0 / (1250.0 - 276.0)) * np.log(mx_x)
+        gxs_x = [run_mc_cone(eng, u_x_only, "negative", 45.0, 0.0, N_phot=40000, seed=sd)[0] for sd in [804, 805, 806]]
+        mx_x, sx_x = float(np.mean(gxs_x)), float(np.std(gxs_x) / np.sqrt(3))
+    print(f"  -> Negative cone (45 deg) X-ray-ONLY threshold: dU_st = {u_x_only:.1f} MV (U_l = {2*u_x_only:.1f} MV; 3-seed Gam_X = {mx_x:.4f}+/-{sx_x:.4f}; vs Pasko 2023 1D PE 160 / 320 MV)")
+    assert 120.0 < u_x_only < 145.0 and 0.90 < mx_x < 1.10
 
     # 5b. Celestin et al. (2015) Eq. (1) Unscreened Negative Corona Flash with exact published ambient E0
     print("\n  [5b] Celestin, Xu, & Pasko (2015) Eq. (1) Unscreened Negative Corona Flash (strict on-axis upper bound):")
@@ -1689,9 +1767,11 @@ def suite6_wada2025_colliding_leaders(eng):
         print(f"  {dU_v:6.0f} {lr_84:5.1f}->{lr_30:4.1f} m | " + " | ".join(cells))
     t_R20 = t_crit_map[(80.0, 20.0)]; t_R80 = t_crit_map[(80.0, 80.0)]
     t_U70 = t_crit_map[(70.0, 40.0)]; t_U90 = t_crit_map[(90.0, 40.0)]
+    lr_all = [7300.0 / ((dU_v * 1e3 / dh_v) / delta - 276.0) / delta for dU_v in dU_grid for dh_v in (84.0, 30.0)]
+    ef_all = [dh_v / (7300.0 / ((dU_v * 1e3 / dh_v) / delta - 276.0) / delta) for dU_v in dU_grid for dh_v in (84.0, 30.0)]
     print(f"  -> Radius sensitivity at 80 MV (R=20 -> 80 m): t_crit shifts from {t_R20:.1f} us to {t_R80:.1f} us (delta={t_R20 - t_R80:.1f} us)")
     print(f"  -> Voltage sensitivity at 40 m (dU=70 -> 90 MV): t_crit shifts from {t_U70:.1f} us to {t_U90:.1f} us (delta={t_U70 - t_U90:.1f} us)")
-    print(f"  -> Robust conclusion (Chilingarian Sec. 7): across ALL dU in [70, 90] MV, lr = 2.6-12.7 m << 70 m (6.6-11.3 e-foldings).")
+    print(f"  -> Robust conclusion (Chilingarian Sec. 7): across ALL dU in [70, 90] MV, lr = {min(lr_all):.1f}-{max(lr_all):.1f} m << 70 m ({min(ef_all):.1f}-{max(ef_all):.1f} e-foldings).")
     assert -15.0 < t_R20 < -10.0 and -26.0 < t_R80 < -21.0
     assert -14.0 < t_U70 < -9.0 and -28.0 < t_U90 < -23.0
 

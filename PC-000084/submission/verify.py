@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """
-Offline verification script for Physics Commons PC-000084 (PC-84), Revision 1:
-Audit and like-for-like universal-IMF forward-model analysis of
-Steinhardt, Meyerhoff & Luening (2026, arXiv:2603.23594).
+Offline verification script for Physics Commons PC-000084 (PC-84), Revision 2:
+Audit of Steinhardt, Meyerhoff & Luening (2026, arXiv:2603.23594), including
+break-mass invariance, reconstructed initial dynamical timescales, like-for-like
+GAM correlation comparisons, and forward-model count chi-square / G < 18 /
+faint-end completeness diagnostics.
 
 Dependencies: Python 3 stdlib + numpy + scipy ONLY. Zero network calls.
 Local data files (resolved relative to this script):
@@ -16,12 +18,18 @@ Local data files (resolved relative to this script):
 """
 
 import csv
+import os
 import time
 from pathlib import Path
+
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
+
 import numpy as np
 from scipy.interpolate import BSpline
-from scipy.optimize import brentq, minimize_scalar
-from scipy.stats import pearsonr, rankdata, spearmanr
+from scipy.optimize import brentq, minimize
+from scipy.stats import ks_2samp, pearsonr, rankdata, spearmanr
 
 HERE = Path(__file__).resolve().parent
 CSV_PATH = HERE / "hr24_458_clusters.csv"
@@ -113,9 +121,6 @@ def invert_gieles10_rhi(rh_now, m_i, t_myr, mbar=0.50):
     Invert Lamers et al. (2013) Eq. (10) (Gieles et al. 2010):
       r_h(t) = r_h,i * [(t/t*)^(2*delta) + (chi * t / t_rh,i)^(4/3)]^(1/2)
     with delta=0.07, t*=2 Myr, chi=3*(t/t*)^(-0.3).
-    Because t_rh,i propto r_h,i^(3/2), the second term inside r_h(t)^2 is
-    independent of r_h,i, yielding a closed-form inversion (floored at
-    r_h,i = 0.10 pc when isolated expansion exceeds present tidally truncated r_h).
     """
     t_eff = max(t_myr, 2.0)
     term1 = (t_eff / 2.0) ** (2.0 * 0.07)
@@ -172,8 +177,6 @@ def reconstruct_initial_and_depletion(c, diss_mode, rhi_mode, age_key="logA", us
     Reconstruct initial (M_i, r_h,i, r_J,i, t_rh,i) from present-day Hunt &
     Reffert (2024) cluster parameters under a stated dissolution law and initial
     half-mass radius model, using corrected Galactocentric R_Gal = sqrt(X^2+Y^2).
-
-    Returns dict with M_i, r_h_i, r_J_i, t_rh_i, t_depl, m_depl, lum_rat.
     """
     age = 10.0 ** (c[age_key] - 6.0)
     m_now = c["M_use"]
@@ -235,7 +238,6 @@ def reconstruct_initial_and_depletion(c, diss_mode, rhi_mode, age_key="logA", us
         rh_rJ_i = min(rh_i / rJ_i, fill_lim) if (np.isfinite(rJ_i) and rJ_i > 0) else 0.08
         t_rh_i = t_rh_spitzer(m_i, rh_i)
     elif rhi_mode == "mk12":
-        # Marks & Kroupa (2012, arXiv:1205.1508) Eq. (7): r_h,i = 0.10 * M_i^0.13 pc
         rh_i = 0.10 * (m_i**0.13)
         fill_lim = 0.116 if diss_mode == "w7" else 0.187
         rh_rJ_i = min(rh_i / rJ_i, fill_lim) if (np.isfinite(rJ_i) and rJ_i > 0) else 0.05
@@ -273,43 +275,50 @@ def fit_bpl(m_arr, dndm, rel_err=None, fast_cut_filter=False):
     """
     Continuous two-segment broken power-law fit in log10(dN/dm) vs log10(m):
       y(x) = c - alpha_1*(x - x_b) [x <= x_b],  c - alpha_2*(x - x_b) [x > x_b].
-    Uses closed-form weighted linear least squares at each candidate x_b (via O(1)
-    prefix-sum moments for sorted x) plus bounded 1D refinement and
-    Gauss-Newton covariance for sigma(m_b).
+    Uses O(1) prefix-sum closed-form WLS + 70-point coarse scan + exact bounded
+    Brent refinement and Gauss-Newton covariance for sigma(m_b).
     """
     x = np.log10(m_arr)
     y = np.log10(dndm)
-    if rel_err is None:
-        w = np.ones_like(x)
-    else:
-        w = 1.0 / np.maximum(rel_err / np.log(10.0), 1e-4) ** 2
     n = len(x)
     if n < 7:
         return np.nan, np.nan, np.nan, np.nan, 0, 0
+    if rel_err is None:
+        w = np.ones(n, dtype=float)
+    else:
+        t = rel_err * 0.4342944819032518  # 1 / ln(10)
+        w = 1.0 / np.where(t > 1e-4, t, 1e-4) ** 2
 
-    # Precompute prefix sums for O(1) closed-form WLS evaluation at any candidate x_b
-    wx = w * x
-    wx2 = wx * x
-    wy = w * y
-    wxy = wx * y
-    pw = np.empty(n + 1); pw[0] = 0.0; np.cumsum(w, out=pw[1:])
-    px = np.empty(n + 1); px[0] = 0.0; np.cumsum(wx, out=px[1:])
-    px2 = np.empty(n + 1); px2[0] = 0.0; np.cumsum(wx2, out=px2[1:])
-    py = np.empty(n + 1); py[0] = 0.0; np.cumsum(wy, out=py[1:])
-    pxy = np.empty(n + 1); pxy[0] = 0.0; np.cumsum(wxy, out=pxy[1:])
-    sw = float(pw[n])
-    sx = float(px[n])
-    sx2 = float(px2[n])
-    sy = float(py[n])
-    sxy = float(pxy[n])
-    sy2 = float(np.dot(wy, y))
-    x_list = x.tolist()
-    pw_l, px_l, px2_l, py_l, pxy_l = pw.tolist(), px.tolist(), px2.tolist(), py.tolist(), pxy.tolist()
+    x_l = x.tolist()
+    y_l = y.tolist()
+    w_l = w.tolist()
+    pw_l = [0.0] * (n + 1)
+    px_l = [0.0] * (n + 1)
+    px2_l = [0.0] * (n + 1)
+    py_l = [0.0] * (n + 1)
+    pxy_l = [0.0] * (n + 1)
+    sw = sx = sx2 = sy = sxy = sy2 = 0.0
+    for i in range(n):
+        wi = w_l[i]
+        xi = x_l[i]
+        yi = y_l[i]
+        wxi = wi * xi
+        wyi = wi * yi
+        sw += wi
+        sx += wxi
+        sx2 += wxi * xi
+        sy += wyi
+        sxy += wxi * yi
+        sy2 += wyi * yi
+        pw_l[i + 1] = sw
+        px_l[i + 1] = sx
+        px2_l[i + 1] = sx2
+        py_l[i + 1] = sy
+        pxy_l[i + 1] = sxy
 
     def eval_xb(xb):
-        # Count k = number of x <= xb (x is strictly increasing)
         k = 0
-        while k < n and x_list[k] <= xb:
+        while k < n and x_l[k] <= xb:
             k += 1
         wl = pw_l[k]; xl = px_l[k]; x2l = px2_l[k]; yl = py_l[k]; xyl = pxy_l[k]
         wr = sw - wl; xr = sx - xl; x2r = sx2 - x2l; yr = sy - yl; xyr = sxy - xyl
@@ -328,58 +337,138 @@ def fit_bpl(m_arr, dndm, rel_err=None, fast_cut_filter=False):
         chi2 = sy2 - c_s * sy - a1_s * s1y - a2_s * s2y
         return chi2, c_s, a1_s, a2_s
 
-    # Vectorized 70-point coarse scan via prefix sums
-    grid = np.linspace(x[2] + 1e-4, x[-3] - 1e-4, 70)
-    ks = np.searchsorted(x, grid, side="right")
-    wl = pw[ks]; xl = px[ks]; x2l = px2[ks]; yl = py[ks]; xyl = pxy[ks]
-    wr = sw - wl; xr = sx - xl; x2r = sx2 - x2l; yr = sy - yl; xyr = sxy - xyl
-    s1 = wl * grid - xl
-    s2 = wr * grid - xr
-    s11 = wl * grid * grid - 2.0 * xl * grid + x2l
-    s22 = wr * grid * grid - 2.0 * xr * grid + x2r
-    s1y = yl * grid - xyl
-    s2y = yr * grid - xyr
-    det = sw * s11 * s22 - s1 * s1 * s22 - s2 * s2 * s11
-    valid = (det > 1e-18) & (s11 > 1e-18) & (s22 > 1e-18)
-    safe_det = np.where(valid, det, 1.0)
-    c_v = (sy * s11 * s22 - s1y * s1 * s22 - s2y * s2 * s11) / safe_det
-    a1_v = np.where(valid, (s1y - s1 * c_v) / np.where(valid, s11, 1.0), 0.0)
-    a2_v = np.where(valid, (s2y - s2 * c_v) / np.where(valid, s22, 1.0), 0.0)
-    vals = np.where(valid, sy2 - c_v * sy - a1_v * s1y - a2_v * s2y, np.inf)
-    ib = int(np.argmin(vals))
-    res = minimize_scalar(
-        lambda xb: eval_xb(xb)[0],
-        bounds=(float(grid[max(0, ib - 1)]), float(grid[min(len(grid) - 1, ib + 1)])),
-        method="bounded",
-    )
-    xb = float(res.x)
-    _, c, a1, a2 = eval_xb(xb)
+    g0 = x_l[2] + 1e-4
+    step = ((x_l[n - 3] - 1e-4) - g0) / 69.0
+    best_v = 1e300
+    ib = 0
+    k = 0
+    for idx in range(70):
+        xb_g = g0 + idx * step
+        while k < n and x_l[k] <= xb_g:
+            k += 1
+        wl = pw_l[k]; xl = px_l[k]; x2l = px2_l[k]; yl = py_l[k]; xyl = pxy_l[k]
+        wr = sw - wl; xr = sx - xl; x2r = sx2 - x2l; yr = sy - yl; xyr = sxy - xyl
+        s1 = wl * xb_g - xl
+        s2 = wr * xb_g - xr
+        s11 = wl * xb_g * xb_g - 2.0 * xl * xb_g + x2l
+        s22 = wr * xb_g * xb_g - 2.0 * xr * xb_g + x2r
+        det = sw * s11 * s22 - s1 * s1 * s22 - s2 * s2 * s11
+        if det > 1e-18 and s11 > 1e-18 and s22 > 1e-18:
+            s1y = yl * xb_g - xyl
+            s2y = yr * xb_g - xyr
+            c_s = (sy * s11 * s22 - s1y * s1 * s22 - s2y * s2 * s11) / det
+            a1_s = (s1y - s1 * c_s) / s11
+            a2_s = (s2y - s2 * c_s) / s22
+            val = sy2 - c_s * sy - a1_s * s1y - a2_s * s2y
+            if val < best_v:
+                best_v = val
+                ib = idx
 
-    n_lo = int(np.sum(x < xb))
-    n_hi = int(np.sum(x > xb))
+    # Bounded Brent refinement (xatol=1e-5)
+    a = g0 + max(0, ib - 1) * step
+    b = g0 + min(69, ib + 1) * step
+    golden = 0.3819660112501051
+    xf = a + golden * (b - a)
+    fulc = nfc = xf
+    fx = eval_xb(xf)[0]
+    ffulc = fnfc = fx
+    rat = e = 0.0
+    for _ in range(100):
+        xm = 0.5 * (a + b)
+        tol1 = 1.4901161193847656e-8 * abs(xf) + 1e-5 / 3.0
+        tol2 = 2.0 * tol1
+        if abs(xf - xm) <= tol2 - 0.5 * (b - a):
+            break
+        gs = True
+        if abs(e) > tol1:
+            gs = False
+            r = (xf - nfc) * (fx - ffulc)
+            q = (xf - fulc) * (fx - fnfc)
+            p = (xf - fulc) * q - (xf - nfc) * r
+            q = 2.0 * (q - r)
+            if q > 0.0:
+                p = -p
+            q = abs(q)
+            r = e
+            e = rat
+            if (abs(p) < abs(0.5 * q * r)) and (p > q * (a - xf)) and (p < q * (b - xf)):
+                rat = p / q
+                x_new = xf + rat
+                if (x_new - a) < tol2 or (b - x_new) < tol2:
+                    rat = tol1 if (xm - xf) >= 0.0 else -tol1
+            else:
+                gs = True
+        if gs:
+            e = (b - xf) if xf < xm else (a - xf)
+            rat = golden * e
+        si = 1.0 if rat >= 0.0 else -1.0
+        x_new = xf + (rat if abs(rat) >= tol1 else si * tol1)
+        fu = eval_xb(x_new)[0]
+        if fu <= fx:
+            if x_new >= xf:
+                a = xf
+            else:
+                b = xf
+            fulc, ffulc = nfc, fnfc
+            nfc, fnfc = xf, fx
+            xf, fx = x_new, fu
+        else:
+            if x_new < xf:
+                a = x_new
+            else:
+                b = x_new
+            if fu <= fnfc or nfc == xf:
+                fulc, ffulc = nfc, fnfc
+                nfc, fnfc = x_new, fu
+            elif fu <= ffulc or fulc == xf or fulc == nfc:
+                fulc, ffulc = x_new, fu
+
+    xb = xf
+    _, c, a1, a2 = eval_xb(xb)
+    n_lo = 0
+    n_hi = 0
+    for xi in x_l:
+        if xi < xb:
+            n_lo += 1
+        elif xi > xb:
+            n_hi += 1
     mb = 10.0**xb
     if fast_cut_filter and not (
         n_lo >= 3 and n_hi >= 3 and (-2.85 < -a2 < -1.9) and (-1.7 < -a1 < 1.0)
     ):
         return mb, a1, a2, np.nan, n_lo, n_hi
 
-    def pred_fn(p):
-        return np.where(x <= p[0], p[1] - p[2] * (x - p[0]), p[1] - p[3] * (x - p[0]))
-
-    p0 = np.array([xb, c, a1, a2])
-    J = np.zeros((n, 4))
     eps = 1e-4
-    for j in range(4):
-        dp = np.zeros(4)
-        dp[j] = eps
-        J[:, j] = (pred_fn(p0 + dp) - pred_fn(p0 - dp)) / (2.0 * eps)
-    H = (J.T * w) @ J
+    xb_p = xb + eps
+    xb_m = xb - eps
+    H = np.zeros((4, 4))
+    for i in range(n):
+        xi = x_l[i]
+        wi = w_l[i]
+        vp = (c - a1 * (xi - xb_p)) if xi <= xb_p else (c - a2 * (xi - xb_p))
+        vm = (c - a1 * (xi - xb_m)) if xi <= xb_m else (c - a2 * (xi - xb_m))
+        j0 = (vp - vm) * 5000.0
+        j1 = 1.0
+        if xi <= xb:
+            j2 = -(xi - xb)
+            j3 = 0.0
+        else:
+            j2 = 0.0
+            j3 = -(xi - xb)
+        jv = (j0, j1, j2, j3)
+        for r in range(4):
+            wrj = wi * jv[r]
+            for s in range(r, 4):
+                H[r, s] += wrj * jv[s]
+    for r in range(4):
+        for s in range(r):
+            H[r, s] = H[s, r]
     try:
         cov = np.linalg.inv(H)
         sig_xb = np.sqrt(max(cov[0, 0], 0.0))
     except np.linalg.LinAlgError:
         sig_xb = 9.9
-    sig_mb = mb * np.log(10.0) * sig_xb
+    sig_mb = mb * 2.302585092994046 * sig_xb
     return mb, a1, a2, sig_mb, n_lo, n_hi
 
 
@@ -471,7 +560,6 @@ def load_hr24_clusters():
             rh_3d = (4.0 / 3.0) * r50
             X_pc = float(r["X"])
             Y_pc = float(r["Y"])
-            # Verified Galactocentric coordinates (Sun at X = -8122 pc, Y = 0)
             R_gal = float(np.sqrt(X_pc**2 + Y_pc**2) / 1000.0)
             R_gal_old_bug = float(np.sqrt((8200.0 - X_pc) ** 2 + Y_pc**2) / 1000.0)
 
@@ -518,6 +606,8 @@ def load_hr24_clusters():
                     "m_max": m_max,
                     "m_G162": float(r["m_G162"]) if r["m_G162"] else np.nan,
                     "m_G180": float(r["m_G180"]) if r["m_G180"] else np.nan,
+                    "G_p95": float(r["G_p95"]),
+                    "G_max": float(r["G_max"]),
                     "mc": mc_all[ok],
                     "dm": dm_all[ok],
                     "obs_cnts": cnts_all[ok],
@@ -532,7 +622,7 @@ def load_hr24_clusters():
 def main():
     t_start = time.time()
     print("=" * 84)
-    print("VERIFICATION SUITE — PC-000084 Revision 1 (Audit of arXiv:2603.23594)")
+    print("VERIFICATION SUITE — PC-000084 Revision 2 (Audit of arXiv:2603.23594)")
     print("=" * 84)
 
     # =========================================================================
@@ -605,7 +695,6 @@ def main():
     )
     assert len(mdepl_tab) == 43 and mdepl_tab.min() > 1.09
 
-    # Dash-free solid-curve pixels extracted directly from arXiv:2603.23594 Fig6_1216.png (top-left panel, mu=0.3 - mu=1.0)
     fig6_lo = np.array([
         (0.0611, -1.2756), (0.0704, -1.1983), (0.0824, -1.1067), (0.0951, -1.0239),
         (0.1248, -0.8732), (0.1461, -0.7953), (0.1685, -0.7254), (0.2180, -0.5953),
@@ -694,7 +783,6 @@ def main():
           f"({100.0 * np.mean(m_min < 0.50):.1f}%)")
     assert r_da.statistic > 0.55 and 8.0 < np.median(R_gal) < 8.6
 
-    # Reconstructed initial-condition sensitivity across dissolution & initial-radius models
     bins = [(6.5, 7.5), (7.5, 8.0), (8.0, 8.5), (8.5, 9.0), (9.0, 9.8)]
     print("\n  3A. Lamers+13 Eq. (7) depletion-onset fractions using RECONSTRUCTED INITIAL (M_i, r_h,i, r_J,i):")
     for label, dm, rm, use_f in [
@@ -726,7 +814,6 @@ def main():
             f"med t_dep=[{' '.join(f'{x:4.0f}' for x in med_td)}] Myr | med M/Mi=[{' '.join(f'{x:4.2f}' for x in med_mu)}]{fl_s}"
         )
 
-    # Priority-age robustness check on tidal-filling onset fractions (bins up to 10.0 to include NGC 6791 & Berkeley 39)
     bins_pr = [(6.5, 7.5), (7.5, 8.0), (8.0, 8.5), (8.5, 9.0), (9.0, 10.0)]
     age_pr_all = 10.0 ** (logA_prio - 6.0)
     for label, dm, rm in [
@@ -841,9 +928,9 @@ def main():
     print(f"  Fixed-distance PMS rise ([6.6-7.3] -> [8.3-8.8]): m_p05 +{pct_p05:.1f}%, m(G=18.0) +{pct_g18:.1f}%")
     assert pct_p05 > 60.0 and pct_g18 > 20.0
 
-    # Real raw Gaia DR3 broken power-law fits: Final & Looser cuts, 6 distance methods, 500x bootstrap
     print("\n  4B. Real Gaia DR3 raw-count Kroupa fits (Final N=104 & Looser N=409):")
     pass104_idx = set()
+    real_fits_all = {}
     for age_key, age_lbl in [("logA", "HR24 ages"), ("logA_prio", "Priority ages")]:
         fin, loose = [], []
         for idx, c in enumerate(clusters):
@@ -854,6 +941,8 @@ def main():
             )
             if not np.isfinite(mb):
                 continue
+            if age_key == "logA":
+                real_fits_all[idx] = (mb, -a1_f, -a2_f, sig_mb)
             if nlo >= 1 and nhi >= 1 and (-5.0 < -a2_f < 5.0) and (-5.0 < -a1_f < 5.0) and sig_mb < 0.50:
                 loose.append((c[age_key], c["dist"], mb))
             if nlo >= 3 and nhi >= 3 and (-2.85 < -a2_f < -1.9) and (-1.7 < -a1_f < 1.0) and sig_mb < 0.15:
@@ -988,7 +1077,6 @@ def main():
     )
     assert min(g1.statistic, g2.statistic, g3.statistic, g4.statistic, g5.statistic, p_sp.statistic) > 0.65
 
-    # 5C. Like-for-like 40-trial Poisson Monte Carlo (real counts resampled vs universal-IMF models)
     print("\n  5C. Like-for-Like 40-Trial Poisson Monte Carlo (seed=20260324):")
 
     def run_real_mc(age_key, n_trials=40, fixed_104=False):
@@ -1024,21 +1112,25 @@ def main():
             ns.append(len(arr))
         return np.array(ns), np.array(rr), np.array(rg), np.array(pv)
 
-    def run_model_mc(imf_fn, dm, rm, age_key="logA", noise_mode="obs_rate", n_trials=40):
+    def run_model_mc(imf_fn, dm, rm, age_key="logA", noise_mode="obs_rate", n_trials=40, track_audit=False):
         pre = []
-        for c in clusters:
+        for idx, c in enumerate(clusters):
             mc, dm_b, obs_c = c["mc"], c["dm"], c["obs_cnts"]
             if len(mc) < 7:
                 continue
             p = reconstruct_initial_and_depletion(c, dm, rm, age_key)
             a1_L = 0.0 if dm == "none" else solve_a1_lamers13(p["lum_rat"], p["m_depl"], c["m_max"], imf_fn)
             dndm = imf_fn(mc) * (10.0 ** lamers13_delta(mc, a1_L, m_depl=p["m_depl"], flat_above=True))
-            pre.append((c[age_key], c["dist"], mc, dm_b, obs_c, dndm))
+            pre.append((idx, c[age_key], c["dist"], mc, dm_b, obs_c, dndm))
         rng = np.random.default_rng(20260324)
         rr, rg, pv, ns, ra2 = [], [], [], [], []
+        ov_l, jac_l, medmb_l, ksp_l = [], [], [], []
+        cl_pass = {i: 0 for i in range(len(clusters))}
+        cl_mbs = {i: [] for i in range(len(clusters))}
+        real_mb_104 = np.array([real_fits_all[i][0] for i in pass104_idx]) if track_audit else None
         for _ in range(n_trials):
-            rows = []
-            for la_i, d_i, mc, dm_b, obs_c, dndm in pre:
+            rows, ids_t = [], set()
+            for idx, la_i, d_i, mc, dm_b, obs_c, dndm in pre:
                 if noise_mode == "obs_rate":
                     k = rng.poisson(obs_c)
                     ok = k >= 3
@@ -1058,6 +1150,10 @@ def main():
                 )
                 if nlo >= 3 and nhi >= 3 and (-2.85 < -a2_f < -1.9) and (-1.7 < -a1_f < 1.0) and sig_mb < 0.15:
                     rows.append((la_i, d_i, mb, -a2_f))
+                    if track_audit:
+                        ids_t.add(idx)
+                        cl_pass[idx] += 1
+                        cl_mbs[idx].append(mb)
             arr = np.array(rows)
             la, ds, mb, sa2 = arr.T
             mbg = fit_gam_2d(la, ds, mb)
@@ -1067,7 +1163,36 @@ def main():
             pv.append(g.pvalue)
             ra2.append(spearmanr(la, sa2).statistic)
             ns.append(len(arr))
-        return np.array(ns), np.array(rr), np.array(rg), np.array(pv), np.array(ra2)
+            if track_audit:
+                ov = len(ids_t & pass104_idx)
+                ov_l.append(ov)
+                jac_l.append(ov / max(len(ids_t | pass104_idx), 1))
+                medmb_l.append(np.median(mb))
+                ksp_l.append(ks_2samp(real_mb_104, mb).pvalue)
+        if not track_audit:
+            return np.array(ns), np.array(rr), np.array(rg), np.array(pv), np.array(ra2)
+        pr_r, pr_m = [], []
+        for i in pass104_idx:
+            if len(cl_mbs[i]) >= 3:
+                pr_r.append(real_fits_all[i][0])
+                pr_m.append(np.median(cl_mbs[i]))
+        pr_r, pr_m = np.array(pr_r), np.array(pr_m)
+        p_r = np.mean([cl_pass[i] / n_trials for i in pass104_idx])
+        p_nr = np.mean([cl_pass[i] / n_trials for i in range(len(clusters)) if i not in pass104_idx])
+        audit = {
+            "med_ov": float(np.median(ov_l)),
+            "med_jac": float(np.median(jac_l)),
+            "sel": float(p_r / max(p_nr, 1e-9)),
+            "p_r": float(p_r),
+            "p_nr": float(p_nr),
+            "med_mb": float(np.median(medmb_l)),
+            "med_ks": float(np.median(ksp_l)),
+            "pair_n": len(pr_r),
+            "pair_med_diff": float(np.median(pr_m - pr_r)),
+            "pair_rms": float(np.sqrt(np.mean((pr_m - pr_r) ** 2))),
+            "pair_rho": float(spearmanr(pr_r, pr_m).statistic),
+        }
+        return np.array(ns), np.array(rr), np.array(rg), np.array(pv), np.array(ra2), audit
 
     def fmt_mc(label, ns, rr, rg, pv, ra2=None):
         ra2_s = f" | ra2={np.median(ra2):+.2f}" if ra2 is not None else ""
@@ -1118,15 +1243,478 @@ def main():
             assert np.median(rg) > 0.35
 
     print("\n    --- True model-rate Poisson noise (k ~ Poisson(model_expected_counts)) ---")
+    base_audits = {}
     for age_k, tag in [("logA", "HR24"), ("logA_prio", "PRIO")]:
         for lbl, dm, rm in [("NoDepl", "none", "fill"), ("W0=5 fill", "w5", "fill"), ("W0=7 fill", "w7", "fill")]:
-            ns, rr, rg, pv, ra2 = run_model_mc(chabrier05_single, dm, rm, age_k, "model_rate")
+            track = (lbl == "W0=5 fill")
+            res_mc = run_model_mc(chabrier05_single, dm, rm, age_k, "model_rate", track_audit=track)
+            if track:
+                ns, rr, rg, pv, ra2, aud = res_mc
+                base_audits[age_k] = (ns, rr, rg, pv, aud)
+            else:
+                ns, rr, rg, pv, ra2 = res_mc
             fmt_mc(f"Chab05_single + {lbl} ({tag}, mod_rate)", ns, rr, rg, pv, ra2)
             if tag == "PRIO" and lbl == "W0=5 fill":
                 assert np.median(rg) > 0.40
 
+    # =========================================================================
+    # PART 5D: COUNT GOODNESS-OF-FIT (chi2_red), CONSISTENT G<18 CUT, &
+    #          EMPIRICAL FAINT-END COMPLETENESS DIAGNOSTICS (REVISION 2)
+    # =========================================================================
+    print("\n[PART 5D] Count Goodness-of-Fit (chi2_red), Consistent G < 18 Cut, and Faint-End Completeness Audit")
+
+    def model_expected_counts(c, imf_fn, dm, rm, age_key, gcut=None, comp_fn=None):
+        mc, dm_b, obs_c, gmed = c["mc"], c["dm"], c["obs_cnts"], c["gmed"]
+        if gcut is not None:
+            ok = np.isfinite(gmed) & (gmed < gcut)
+            mc, dm_b, obs_c, gmed = mc[ok], dm_b[ok], obs_c[ok], gmed[ok]
+        if len(mc) < 2:
+            return None
+        p = reconstruct_initial_and_depletion(c, dm, rm, age_key)
+        a1_L = 0.0 if dm == "none" else solve_a1_lamers13(p["lum_rat"], p["m_depl"], c["m_max"], imf_fn)
+        dndm = imf_fn(mc) * (10.0 ** lamers13_delta(mc, a1_L, m_depl=p["m_depl"], flat_above=True))
+        if comp_fn is not None:
+            dndm = dndm * comp_fn(gmed, c)
+        raw_e = dndm * dm_b
+        E = raw_e * (np.sum(obs_c) / np.sum(raw_e))
+        return mc, dm_b, obs_c, gmed, dndm, E
+
+    print("  5D.1. Reduced Pearson chi2 (1 MLE normalization sum(E)=sum(O) per cluster, dof=n-1):")
+    for gcut_lbl, gcut in [("ALL BINS", None), ("G < 18.0", 18.0)]:
+        print(f"    --- {gcut_lbl} ---")
+        for lbl, fn, dm, rm, ak in [
+            ("Chab05_s + NoDepl (HR24)", chabrier05_single, "none", "fill", "logA"),
+            ("Chab05_s + W0=5 (HR24)", chabrier05_single, "w5", "fill", "logA"),
+            ("Chab05_s + W0=5 (PRIO)", chabrier05_single, "w5", "fill", "logA_prio"),
+            ("Chab05_s + W0=7 (HR24)", chabrier05_single, "w7", "fill", "logA"),
+            ("Chab05_sys + W0=5 (HR24)", chabrier05_system, "w5", "fill", "logA"),
+            ("MaschL3 + W0=5 (HR24)", maschberger13_l3, "w5", "fill", "logA"),
+            ("Kroupa01 + W0=5 (HR24)", kroupa01, "w5", "fill", "logA"),
+        ]:
+            rcs, devs, dofs, rcs_rp = [], [], [], []
+            for idx, c in enumerate(clusters):
+                out = model_expected_counts(c, fn, dm, rm, ak, gcut=gcut)
+                if out is None:
+                    continue
+                _, _, obs_c, _, _, E = out
+                dof = len(obs_c) - 1
+                rc_v = np.sum((obs_c - E) ** 2 / E) / dof
+                rcs.append(rc_v)
+                devs.append(2.0 * np.sum(obs_c * np.log(obs_c / E) - (obs_c - E)) / dof)
+                dofs.append(dof)
+                if gcut is None and idx in pass104_idx:
+                    rcs_rp.append(rc_v)
+            rcs = np.array(rcs)
+            rp_s = f" (Pass104 med={np.median(rcs_rp):.2f})" if (gcut is None and lbl == "Chab05_s + W0=5 (HR24)") else ""
+            print(
+                f"      {lbl:25s} (N={len(rcs):3d}, med dof={np.median(dofs):4.1f}): "
+                f"Pearson med={np.median(rcs):5.2f} [IQR {np.percentile(rcs,25):.2f}-{np.percentile(rcs,75):.2f}], "
+                f"Dev med={np.median(devs):5.2f}, <2: {100*np.mean(rcs<2):4.1f}%{rp_s}"
+            )
+            if gcut is None and lbl == "Chab05_s + NoDepl (HR24)":
+                assert 5.1 < np.median(rcs) < 5.4
+            if gcut is None and lbl == "Chab05_s + W0=5 (HR24)":
+                assert 4.6 < np.median(rcs) < 4.9
+            if gcut is None and lbl == "Chab05_s + W0=7 (HR24)":
+                assert 4.6 < np.median(rcs) < 4.9
+            if gcut == 18.0 and lbl == "Chab05_s + W0=5 (HR24)":
+                assert 1.35 < np.median(rcs) < 1.60
+
+        # Free 4-parameter BPL baseline reduced chi2 (dof = n - 4)
+        rcs_bpl, rcs_bpl_p = [], []
+        for c in clusters:
+            mc, dm_b, obs_c, gmed = c["mc"], c["dm"], c["obs_cnts"], c["gmed"]
+            if gcut is not None:
+                ok = np.isfinite(gmed) & (gmed < gcut)
+                mc, dm_b, obs_c, gmed = mc[ok], dm_b[ok], obs_c[ok], gmed[ok]
+            if len(mc) < 7:
+                continue
+            mb, a1_f, a2_f, sig_mb, nlo, nhi = fit_bpl(mc, obs_c / dm_b, 1.0 / np.sqrt(obs_c))
+            if not np.isfinite(mb):
+                continue
+            x, xb = np.log10(mc), np.log10(mb)
+            raw = (10.0 ** np.where(x <= xb, -a1_f * (x - xb), -a2_f * (x - xb))) * dm_b
+            E = raw * (np.sum(obs_c) / np.sum(raw))
+            rc = np.sum((obs_c - E) ** 2 / E) / (len(obs_c) - 4)
+            rcs_bpl.append(rc)
+            if nlo >= 3 and nhi >= 3 and (-2.85 < -a2_f < -1.9) and (-1.7 < -a1_f < 1.0) and sig_mb < 0.15:
+                rcs_bpl_p.append(rc)
+        print(
+            f"      {'Free 4-param BPL (dof=n-4)':25s} (N={len(rcs_bpl):3d}): "
+            f"ALL med={np.median(rcs_bpl):5.2f} [IQR {np.percentile(rcs_bpl,25):.2f}-{np.percentile(rcs_bpl,75):.2f}] | "
+            f"PASS (N={len(rcs_bpl_p):3d}) med={np.median(rcs_bpl_p):5.2f}"
+        )
+
+    # Drivers of residual chi2_red ~ 1.46 at G < 18.0
+    g18_diag = []
+    for c in clusters:
+        out = model_expected_counts(c, chabrier05_single, "w5", "fill", "logA", gcut=18.0)
+        mc_k, dm_k, obs_k, g_k, _, E_k = out
+        rc_k = np.sum((obs_k - E_k) ** 2 / E_k) / (len(obs_k) - 1)
+        slp = np.polyfit(np.log10(mc_k), np.log10(obs_k / E_k), 1)[0]
+        ok_cl = (g_k >= 12.0) & (g_k < c["G_p95"] - 1.5)
+        if np.sum(ok_cl) >= 2:
+            p = reconstruct_initial_and_depletion(c, "w5", "fill", "logA")
+            a1_L = solve_a1_lamers13(p["lum_rat"], p["m_depl"], c["m_max"], chabrier05_single)
+            raw_cl = chabrier05_single(mc_k[ok_cl]) * (
+                10.0 ** lamers13_delta(mc_k[ok_cl], a1_L, m_depl=p["m_depl"], flat_above=True)
+            ) * dm_k[ok_cl]
+            E_cl = raw_cl * (np.sum(obs_k[ok_cl]) / np.sum(raw_cl))
+            rc_cl = np.sum((obs_k[ok_cl] - E_cl) ** 2 / E_cl) / (len(obs_k[ok_cl]) - 1)
+        else:
+            rc_cl = np.nan
+        g18_diag.append((c["logA"], c["dist"], c["av"], np.sum(obs_k), rc_k, rc_cl, slp))
+    gd = np.array(g18_diag)
+    r_nstar = spearmanr(gd[:, 3], gd[:, 4])
+    r_age_c = spearmanr(gd[:, 0], gd[:, 4])
+    r_dst_c = spearmanr(gd[:, 1], gd[:, 4])
+    r_av_c = spearmanr(gd[:, 2], gd[:, 4])
+    frac_gp95_lt19 = 100.0 * np.mean([c["G_p95"] < 19.0 for c in clusters])
+    print("\n  5D.2. Drivers of residual G < 18.0 misfit (Chab05_s + W0=5, HR24):")
+    print(f"    Clusters with G_p95 < 19.0: {frac_gp95_lt19:.1f}% ({sum(c['G_p95'] < 19.0 for c in clusters)}/458)")
+    print(
+        f"    Spearman(chi2_red, N_star)={r_nstar.statistic:+.3f} (p={r_nstar.pvalue:.2e}) | "
+        f"vs logA={r_age_c.statistic:+.3f} (p={r_age_c.pvalue:.2f}), dist={r_dst_c.statistic:+.3f}, AV={r_av_c.statistic:+.3f}"
+    )
+    print(
+        f"    Clean plateau 12<=G<min(18, G_p95-1.5): med chi2_red={np.nanmedian(gd[:,5]):.2f} "
+        f"[IQR {np.nanpercentile(gd[:,5],25):.2f}-{np.nanpercentile(gd[:,5],75):.2f}] | "
+        f"med dlog10(O/E)/dlog10(m)={np.median(gd[:,6]):+.3f} [IQR {np.percentile(gd[:,6],25):+.3f},{np.percentile(gd[:,6],75):+.3f}]"
+    )
+    qs = np.percentile(gd[:, 3], [0, 25, 50, 75, 100])
+    q_strs = []
+    for i in range(4):
+        m = (gd[:, 3] >= qs[i]) & (gd[:, 3] <= qs[i + 1])
+        q_strs.append(f"[{qs[i]:.0f}-{qs[i+1]:.0f}]: {np.median(gd[m,4]):.2f} (clean {np.nanmedian(gd[m,5]):.2f})")
+    print("    N_star(G<18) quartiles med chi2_red: " + " | ".join(q_strs))
+    assert r_nstar.statistic > 0.40 and r_nstar.pvalue < 1e-20
+
+    # Empirical completeness O/E(G) anchored at G < 17 and logistic completeness fits
+    print("\n  5D.3. Empirical completeness profile O/E(G) (anchored at G < 17) & fitted logistic models:")
+    emp_rows = []
+    base_w5_hr = []
+    for c in clusters:
+        mc, dm_b, obs_c, gmed = c["mc"], c["dm"], c["obs_cnts"], c["gmed"]
+        p = reconstruct_initial_and_depletion(c, "w5", "fill", "logA")
+        a1_L = solve_a1_lamers13(p["lum_rat"], p["m_depl"], c["m_max"], chabrier05_single)
+        f0 = chabrier05_single(mc) * (10.0 ** lamers13_delta(mc, a1_L, m_depl=p["m_depl"], flat_above=True)) * dm_b
+        base_w5_hr.append((c, f0))
+        br = np.isfinite(gmed) & (gmed < 17.0)
+        if np.sum(br) >= 3:
+            e_br = f0 * (np.sum(obs_c[br]) / np.sum(f0[br]))
+            for gi, oi, ei in zip(gmed, obs_c, e_br):
+                if np.isfinite(gi):
+                    emp_rows.append((gi, gi - c["G_p95"], oi / ei, c["dist"]))
+    ea = np.array(emp_rows)
+    prof_g = []
+    for lo, hi in [(14.0, 17.0), (17.0, 17.5), (17.5, 18.0), (18.0, 18.5), (18.5, 19.0), (19.0, 19.5), (19.5, 20.0), (20.0, 21.0)]:
+        m = (ea[:, 0] >= lo) & (ea[:, 0] < hi)
+        prof_g.append(f"[{lo:.1f},{hi:.1f}): {np.median(ea[m,2]):.2f}")
+    print("    O/E vs G_med: " + ", ".join(prof_g))
+    prof_dg = []
+    for lo, hi in [(-3.0, -2.0), (-2.0, -1.5), (-1.5, -1.0), (-1.0, -0.5), (-0.5, 0.0), (0.0, 0.5), (0.5, 1.5)]:
+        m = (ea[:, 1] >= lo) & (ea[:, 1] < hi)
+        mn = m & (ea[:, 3] < 700.0)
+        mf = m & (ea[:, 3] >= 1200.0)
+        prof_dg.append(f"[{lo:+.1f},{hi:+.1f}): {np.median(ea[mn,2]):.2f}/{np.median(ea[mf,2]):.2f}")
+    print("    O/E vs (G-G_p95) [d<700 / d>=1200 pc]: " + ", ".join(prof_dg))
+
+    def fit_logistic_comp(mode):
+        x0 = [19.0, 0.65] if mode == "global" else [-0.3, 0.50]
+        def obj(par):
+            g0, w = par
+            if w <= 0.05 or w > 5.0:
+                return 1e12
+            tot = 0.0
+            for c, f0 in base_w5_hr:
+                g50 = (c["G_p95"] + g0) if mode == "gp95" else g0
+                S = 1.0 / (1.0 + np.exp(np.clip((c["gmed"] - g50) / w, -50, 50)))
+                raw = f0 * S
+                E = raw * (np.sum(c["obs_cnts"]) / np.sum(raw))
+                tot += 2.0 * np.sum(c["obs_cnts"] * np.log(c["obs_cnts"] / E) - (c["obs_cnts"] - E))
+            return tot
+        res = minimize(obj, x0, method="Nelder-Mead")
+        return float(res.x[0]), float(res.x[1])
+
+    g50_glob, w_glob = fit_logistic_comp("global")
+    dg0_p95, w_p95 = fit_logistic_comp("gp95")
+    print(f"    Fitted global logistic S(G):      G50={g50_glob:.3f}, w={w_glob:.3f}")
+    print(f"    Fitted cluster S(G - G_p95):      dG0={dg0_p95:+.3f}, w={w_p95:.3f}")
+
+    def S_global(g, c):
+        return 1.0 / (1.0 + np.exp(np.clip((g - g50_glob) / w_glob, -50, 50)))
+
+    def S_gp95(g, c):
+        return 1.0 / (1.0 + np.exp(np.clip((g - (c["G_p95"] + dg0_p95)) / w_p95, -50, 50)))
+
+    # Fit per-cluster (G50_c, w_c) completeness for Chab05_s + W0=5 (HR24 & PRIO)
+    def fit_per_cluster_comp(age_key):
+        E_map, rcs = {}, []
+        for idx, c in enumerate(clusters):
+            mc, dm_b, obs_c, gmed = c["mc"], c["dm"], c["obs_cnts"], c["gmed"]
+            p = reconstruct_initial_and_depletion(c, "w5", "fill", age_key)
+            a1_L = solve_a1_lamers13(p["lum_rat"], p["m_depl"], c["m_max"], chabrier05_single)
+            f0 = chabrier05_single(mc) * (10.0 ** lamers13_delta(mc, a1_L, m_depl=p["m_depl"], flat_above=True)) * dm_b
+            def obj(par):
+                g50, w = par
+                S = 1.0 / (1.0 + np.exp(np.clip((gmed - g50) / w, -50, 50)))
+                raw = f0 * S
+                E = raw * (np.sum(obs_c) / np.sum(raw))
+                return 2.0 * np.sum(obs_c * np.log(obs_c / E) - (obs_c - E))
+            res = minimize(obj, [c["G_p95"] - 0.3, 0.5], bounds=[(14.0, 23.0), (0.15, 2.5)])
+            g50, w = res.x
+            S = 1.0 / (1.0 + np.exp(np.clip((gmed - g50) / w, -50, 50)))
+            raw = f0 * S
+            E = raw * (np.sum(obs_c) / np.sum(raw))
+            rcs.append(np.sum((obs_c - E) ** 2 / E) / max(len(obs_c) - 3, 1))
+            E_map[idx] = E
+        return E_map, np.array(rcs)
+
+    # Four-metric generative audit helper (counts, passing sample, break masses, correlations)
+    def audit_real_and_mc(gcut=None, n_trials=40):
+        r_pass, r_all, pre = {}, {}, []
+        for idx, c in enumerate(clusters):
+            mc, dm_b, obs_c, gmed = c["mc"], c["dm"], c["obs_cnts"], c["gmed"]
+            if gcut is not None:
+                ok = np.isfinite(gmed) & (gmed < gcut)
+                mc, dm_b, obs_c, gmed = mc[ok], dm_b[ok], obs_c[ok], gmed[ok]
+            if len(mc) < 7:
+                continue
+            pre.append((idx, c["logA"], c["logA_prio"], c["dist"], mc, dm_b, obs_c))
+            mb, a1_f, a2_f, sig_mb, nlo, nhi = fit_bpl(mc, obs_c / dm_b, 1.0 / np.sqrt(obs_c))
+            if np.isfinite(mb):
+                passed = (nlo >= 3) and (nhi >= 3) and (-2.85 < -a2_f < -1.9) and (-1.7 < -a1_f < 1.0) and (sig_mb < 0.15)
+                r_all[idx] = (mb, -a1_f, -a2_f, sig_mb)
+                if passed:
+                    r_pass[idx] = (c["logA"], c["logA_prio"], c["dist"], mb, -a1_f, -a2_f)
+        r_ids = set(r_pass.keys())
+        r_arr = np.array(list(r_pass.values()))
+        rng = np.random.default_rng(20260324)
+        mc_N, mc_ov, mc_jac, mc_mb, mc_ks, mc_gh, mc_gp = [], [], [], [], [], [], []
+        cl_p = {i: 0 for i in range(len(clusters))}
+        cl_m = {i: [] for i in range(len(clusters))}
+        for _ in range(n_trials):
+            rows, ids_t = [], set()
+            for idx, la_h, la_p, d_i, mc, dm_b, obs_c in pre:
+                k = rng.poisson(obs_c)
+                ok = k >= 3
+                if np.sum(ok) < 7:
+                    continue
+                mb, a1_f, a2_f, sig_mb, nlo, nhi = fit_bpl(mc[ok], k[ok] / dm_b[ok], 1.0 / np.sqrt(k[ok]), fast_cut_filter=True)
+                if nlo >= 3 and nhi >= 3 and (-2.85 < -a2_f < -1.9) and (-1.7 < -a1_f < 1.0) and sig_mb < 0.15:
+                    rows.append((la_h, la_p, d_i, mb))
+                    ids_t.add(idx)
+                    cl_p[idx] += 1
+                    cl_m[idx].append(mb)
+            arr = np.array(rows)
+            mc_N.append(len(arr))
+            ov = len(ids_t & r_ids)
+            mc_ov.append(ov)
+            mc_jac.append(ov / max(len(ids_t | r_ids), 1))
+            mc_mb.append(np.median(arr[:, 3]))
+            mc_ks.append(ks_2samp(r_arr[:, 3], arr[:, 3]).pvalue)
+            mc_gh.append(spearmanr(arr[:, 0], fit_gam_2d(arr[:, 0], arr[:, 2], arr[:, 3])).statistic)
+            mc_gp.append(spearmanr(arr[:, 1], fit_gam_2d(arr[:, 1], arr[:, 2], arr[:, 3])).statistic)
+        pr_r, pr_m = [], []
+        for i in r_ids:
+            if len(cl_m[i]) >= 3:
+                pr_r.append(r_all[i][0])
+                pr_m.append(np.median(cl_m[i]))
+        pr_r, pr_m = np.array(pr_r), np.array(pr_m)
+        p_r = np.mean([cl_p[i] / n_trials for i in r_ids])
+        p_nr = np.mean([cl_p[i] / n_trials for i in range(len(clusters)) if i not in r_ids])
+        return {
+            "r_ids": r_ids, "r_all": r_all, "r_arr": r_arr,
+            "mc_N": float(np.median(mc_N)), "mc_ov": float(np.median(mc_ov)),
+            "mc_jac": float(np.median(mc_jac)), "sel": float(p_r / max(p_nr, 1e-9)),
+            "real_mb": float(np.median(r_arr[:, 3])), "real_a1": float(np.median(r_arr[:, 4])),
+            "mc_mb": float(np.median(mc_mb)), "mc_ks": float(np.median(mc_ks)),
+            "pair_rms": float(np.sqrt(np.mean((pr_m - pr_r) ** 2))),
+            "pair_rho": float(spearmanr(pr_r, pr_m).statistic),
+            "gam_h": (float(np.median(mc_gh)), float(np.percentile(mc_gh, 5)), float(np.percentile(mc_gh, 95))),
+            "gam_p": (float(np.median(mc_gp)), float(np.percentile(mc_gp, 5)), float(np.percentile(mc_gp, 95))),
+        }
+
+    def audit_model_mc(label, imf_fn, dm, rm, real_ref, age_keys=("logA", "logA_prio"),
+                       gcut=None, comp_fn=None, per_cl_E=None, per_cl_rcs=None, n_trials=40):
+        # If dm == "none" and len(age_keys) == 2, E is independent of age_key -> evaluate both ages in one pass!
+        shared_E = (dm == "none" and per_cl_E is None and len(age_keys) == 2)
+        run_keys = [age_keys[0]] if shared_E else list(age_keys)
+        r_ids, r_all, r_arr = real_ref["r_ids"], real_ref["r_all"], real_ref["r_arr"]
+
+        for ak in run_keys:
+            rcs_all, rcs_rp, pre = [], [], []
+            det_pass, det_all = set(), {}
+            for idx, c in enumerate(clusters):
+                mc, dm_b, obs_c, gmed = c["mc"], c["dm"], c["obs_cnts"], c["gmed"]
+                if gcut is not None:
+                    ok = np.isfinite(gmed) & (gmed < gcut)
+                    mc, dm_b, obs_c, gmed = mc[ok], dm_b[ok], obs_c[ok], gmed[ok]
+                if len(mc) < 2:
+                    continue
+                if per_cl_E is not None:
+                    E = per_cl_E[idx]
+                    dndm_obs = E / dm_b
+                else:
+                    out = model_expected_counts(c, imf_fn, dm, rm, ak, gcut=gcut, comp_fn=comp_fn)
+                    mc, dm_b, obs_c, gmed, dndm_obs, E = out
+                dof = max(len(obs_c) - (3 if per_cl_E is not None else 1), 1)
+                rc = np.sum((obs_c - E) ** 2 / E) / dof
+                rcs_all.append(rc)
+                if idx in r_ids:
+                    rcs_rp.append(rc)
+                if len(mc) < 7:
+                    continue
+                pre.append((idx, c["logA"], c["logA_prio"], c["dist"], mc, dm_b, E))
+                mb, a1_f, a2_f, sig_mb, nlo, nhi = fit_bpl(mc, dndm_obs, 1.0 / np.sqrt(E))
+                if np.isfinite(mb):
+                    det_all[idx] = (mb, -a1_f, -a2_f)
+                    if nlo >= 3 and nhi >= 3 and (-2.85 < -a2_f < -1.9) and (-1.7 < -a1_f < 1.0) and sig_mb < 0.15:
+                        det_pass.add(idx)
+
+            rng = np.random.default_rng(20260324)
+            mc_N, mc_ov, mc_jac, mc_mb, mc_ks = [], [], [], [], []
+            mc_gam = {k: [] for k in (age_keys if shared_E else [ak])}
+            cl_p = {i: 0 for i in range(len(clusters))}
+            cl_m = {i: [] for i in range(len(clusters))}
+            for _ in range(n_trials):
+                rows, ids_t = [], set()
+                for idx, la_h, la_p, d_i, mc, dm_b, E in pre:
+                    k = rng.poisson(E)
+                    ok = k >= 3
+                    if np.sum(ok) < 7:
+                        continue
+                    mb, a1_f, a2_f, sig_mb, nlo, nhi = fit_bpl(mc[ok], k[ok] / dm_b[ok], 1.0 / np.sqrt(k[ok]), fast_cut_filter=True)
+                    if nlo >= 3 and nhi >= 3 and (-2.85 < -a2_f < -1.9) and (-1.7 < -a1_f < 1.0) and sig_mb < 0.15:
+                        rows.append((la_h, la_p, d_i, mb))
+                        ids_t.add(idx)
+                        cl_p[idx] += 1
+                        cl_m[idx].append(mb)
+                arr = np.array(rows)
+                mc_N.append(len(arr))
+                ov = len(ids_t & r_ids)
+                mc_ov.append(ov)
+                mc_jac.append(ov / max(len(ids_t | r_ids), 1))
+                mc_mb.append(np.median(arr[:, 3]))
+                mc_ks.append(ks_2samp(r_arr[:, 3], arr[:, 3]).pvalue)
+                for k_eval in mc_gam:
+                    col = 0 if k_eval == "logA" else 1
+                    mc_gam[k_eval].append(spearmanr(arr[:, col], fit_gam_2d(arr[:, col], arr[:, 2], arr[:, 3])).statistic)
+
+            common = [i for i in r_ids if i in det_all]
+            da1 = float(np.median([det_all[i][1] - r_all[i][1] for i in common]))
+            dmb_det = float(np.median([det_all[i][0] - r_all[i][0] for i in common]))
+            pr_r, pr_m = [], []
+            for i in r_ids:
+                if len(cl_m[i]) >= 3:
+                    pr_r.append(r_all[i][0])
+                    pr_m.append(np.median(cl_m[i]))
+            pr_r, pr_m = np.array(pr_r), np.array(pr_m)
+            p_r = np.mean([cl_p[i] / n_trials for i in r_ids])
+            p_nr = np.mean([cl_p[i] / n_trials for i in range(len(clusters)) if i not in r_ids])
+            med_rc = float(np.median(per_cl_rcs if per_cl_rcs is not None else rcs_all))
+            gam_str = " | ".join(
+                f"{'HR24' if k=='logA' else 'PRIO'} GAM={np.median(v):+.3f} [{np.percentile(v,5):+.3f},{np.percentile(v,95):+.3f}]"
+                for k, v in mc_gam.items()
+            )
+            tag_ak = "HR24+PRIO" if shared_E else ("HR24" if ak == "logA" else "PRIO")
+            print(
+                f"    {label:30s} ({tag_ak:9s}): chi2={med_rc:4.2f} | DET N={len(det_pass):3d} (da1={da1:+.2f}, dmb={dmb_det:+.3f}) | "
+                f"MC N={np.median(mc_N):5.1f} (ov={np.median(mc_ov):4.1f}/{len(r_ids)}, Jac={np.median(mc_jac):.2f}, sel={p_r/max(p_nr,1e-9):.2f}x) | "
+                f"med_mb={np.median(mc_mb):.3f} (KS p={np.median(mc_ks):.1e}), pair_RMS={np.sqrt(np.mean((pr_m-pr_r)**2)):.3f} (rho={spearmanr(pr_r,pr_m).statistic:+.3f}) | {gam_str}"
+            )
+            if label == "G<18 Chab05_s + W0=5" and ak == "logA":
+                assert len(det_pass) < 15 and np.median(mc_N) < 55.0
+            if label == "ALL Kroupa01 + W0=5 + S(G)" and ak == "logA":
+                assert np.median(mc_gam["logA"]) > 0.35
+
+    print("\n  5D.4. Four-metric generative audit (Counts, Passing Sample, Break Masses, GAM Correlation):")
+    ref_all = audit_real_and_mc(gcut=None)
+    print(
+        f"    {'REAL-vs-REAL self-bench (ALL)':30s} (HR24+PRIO): N_real={len(ref_all['r_ids']):3d} (med_mb={ref_all['real_mb']:.3f}, -a1={ref_all['real_a1']:+.2f}) | "
+        f"MC N={ref_all['mc_N']:5.1f} (ov={ref_all['mc_ov']:4.1f}/{len(ref_all['r_ids'])}, Jac={ref_all['mc_jac']:.2f}, sel={ref_all['sel']:.2f}x) | "
+        f"med_mb={ref_all['mc_mb']:.3f} (KS p={ref_all['mc_ks']:.1e}), pair_RMS={ref_all['pair_rms']:.3f} (rho={ref_all['pair_rho']:+.3f}) | "
+        f"HR24 GAM={ref_all['gam_h'][0]:+.3f} [{ref_all['gam_h'][1]:+.3f},{ref_all['gam_h'][2]:+.3f}] | "
+        f"PRIO GAM={ref_all['gam_p'][0]:+.3f} [{ref_all['gam_p'][1]:+.3f},{ref_all['gam_p'][2]:+.3f}]"
+    )
+    # Report baseline unattenuated Chab05_s + W0=5 from Part 5C (zero duplicated MC)
+    for ak, tag in [("logA", "HR24"), ("logA_prio", "PRIO")]:
+        ns_b, _, rg_b, _, aud = base_audits[ak]
+        da1_b, dmb_b, det_n_b, a1_pass_b, rcs_b = [], [], 0, [], []
+        for idx, c in enumerate(clusters):
+            out = model_expected_counts(c, chabrier05_single, "w5", "fill", ak)
+            if out is None:
+                continue
+            obs_b, E_b = out[2], out[5]
+            rcs_b.append(np.sum((obs_b - E_b) ** 2 / E_b) / (len(obs_b) - 1))
+            if len(out[0]) < 7:
+                continue
+            mb_m, a1_m, a2_m, sig_m, nlo_m, nhi_m = fit_bpl(out[0], out[4], 1.0 / np.sqrt(E_b))
+            if np.isfinite(mb_m) and nlo_m >= 3 and nhi_m >= 3 and (-2.85 < -a2_m < -1.9) and (-1.7 < -a1_m < 1.0) and sig_m < 0.15:
+                det_n_b += 1
+                a1_pass_b.append(-a1_m)
+            if idx in ref_all["r_ids"]:
+                da1_b.append(-a1_m - ref_all["r_all"][idx][1])
+                dmb_b.append(mb_m - ref_all["r_all"][idx][0])
+        print(
+            f"    {'ALL Chab05_s + W0=5 (NoComp)':30s} ({tag:9s}): chi2={np.median(rcs_b):4.2f} | "
+            f"DET N={det_n_b:3d} (med -a1={np.median(a1_pass_b):+.2f}, da1={np.median(da1_b):+.2f}, dmb={np.median(dmb_b):+.3f}) | "
+            f"MC N={np.median(ns_b):5.1f} (ov={aud['med_ov']:4.1f}/104, Jac={aud['med_jac']:.2f}, sel={aud['sel']:.2f}x) | "
+            f"med_mb={aud['med_mb']:.3f} (KS p={aud['med_ks']:.1e}), pair_RMS={aud['pair_rms']:.3f} (rho={aud['pair_rho']:+.3f}) | "
+            f"{tag} GAM={np.median(rg_b):+.3f} [{np.percentile(rg_b,5):+.3f},{np.percentile(rg_b,95):+.3f}]"
+        )
+        assert aud["med_jac"] < 0.25 and aud["pair_rms"] > 0.15
+
+    audit_model_mc("ALL Chab05_s + W0=5 + S(G)", chabrier05_single, "w5", "fill", ref_all, ("logA", "logA_prio"), None, S_global)
+    audit_model_mc("ALL Chab05_s + W0=5 + S(Gp95)", chabrier05_single, "w5", "fill", ref_all, ("logA", "logA_prio"), None, S_gp95)
+    audit_model_mc("ALL Chab05_s + NoDepl + S(Gp95)", chabrier05_single, "none", "fill", ref_all, ("logA", "logA_prio"), None, S_gp95)
+    audit_model_mc("ALL Kroupa01 + W0=5 + S(G)", kroupa01, "w5", "fill", ref_all, ("logA", "logA_prio"), None, S_global)
+    for ak in ["logA", "logA_prio"]:
+        E_per, rcs_per = fit_per_cluster_comp(ak)
+        audit_model_mc("ALL Chab05_s + W0=5 + PerCl", chabrier05_single, "w5", "fill", ref_all, (ak,), None, None, E_per, rcs_per)
+
+    ref_g18 = audit_real_and_mc(gcut=18.0)
+    print(
+        f"    {'REAL-vs-REAL self-bench (G<18)':30s} (HR24+PRIO): N_real={len(ref_g18['r_ids']):3d} (med_mb={ref_g18['real_mb']:.3f}, -a1={ref_g18['real_a1']:+.2f}) | "
+        f"MC N={ref_g18['mc_N']:5.1f} (ov={ref_g18['mc_ov']:4.1f}/{len(ref_g18['r_ids'])}, Jac={ref_g18['mc_jac']:.2f}, sel={ref_g18['sel']:.2f}x) | "
+        f"med_mb={ref_g18['mc_mb']:.3f} (KS p={ref_g18['mc_ks']:.1e}), pair_RMS={ref_g18['pair_rms']:.3f} (rho={ref_g18['pair_rho']:+.3f}) | "
+        f"HR24 GAM={ref_g18['gam_h'][0]:+.3f} [{ref_g18['gam_h'][1]:+.3f},{ref_g18['gam_h'][2]:+.3f}] | "
+        f"PRIO GAM={ref_g18['gam_p'][0]:+.3f} [{ref_g18['gam_p'][1]:+.3f},{ref_g18['gam_p'][2]:+.3f}]"
+    )
+    audit_model_mc("G<18 Chab05_s + W0=5", chabrier05_single, "w5", "fill", ref_g18, ("logA", "logA_prio"), 18.0, None)
+    audit_model_mc("G<18 Chab05_s + NoDepl", chabrier05_single, "none", "fill", ref_g18, ("logA", "logA_prio"), 18.0, None)
+
+    # Bright flat plateau G < G_p95 - 1.5 deterministic check
+    r_plat, m_plat = [], 0
+    for c in clusters:
+        ok = np.isfinite(c["gmed"]) & (c["gmed"] < c["G_p95"] - 1.5)
+        if np.sum(ok) < 7:
+            continue
+        mc_k, dm_k, obs_k = c["mc"][ok], c["dm"][ok], c["obs_cnts"][ok]
+        mb, a1_f, a2_f, sig_mb, nlo, nhi = fit_bpl(mc_k, obs_k / dm_k, 1.0 / np.sqrt(obs_k))
+        if np.isfinite(mb) and nlo >= 3 and nhi >= 3 and (-2.85 < -a2_f < -1.9) and (-1.7 < -a1_f < 1.0) and sig_mb < 0.15:
+            r_plat.append((c["logA"], c["logA_prio"], c["dist"], mb))
+        p = reconstruct_initial_and_depletion(c, "w5", "fill", "logA")
+        a1_L = solve_a1_lamers13(p["lum_rat"], p["m_depl"], c["m_max"], chabrier05_single)
+        dndm = chabrier05_single(mc_k) * (10.0 ** lamers13_delta(mc_k, a1_L, m_depl=p["m_depl"], flat_above=True))
+        E = dndm * dm_k
+        E = E * (np.sum(obs_k) / np.sum(E))
+        mbm, a1m, a2m, sigm, nlom, nhim = fit_bpl(mc_k, dndm, 1.0 / np.sqrt(E))
+        if np.isfinite(mbm) and nlom >= 3 and nhim >= 3 and (-2.85 < -a2m < -1.9) and (-1.7 < -a1m < 1.0) and sigm < 0.15:
+            m_plat += 1
+    rp = np.array(r_plat)
+    gh_p = spearmanr(rp[:, 0], fit_gam_2d(rp[:, 0], rp[:, 2], rp[:, 3]))
+    gp_p = spearmanr(rp[:, 1], fit_gam_2d(rp[:, 1], rp[:, 2], rp[:, 3]))
+    print(
+        f"    Bright flat plateau G < G_p95 - 1.5: Real pass N={len(rp)} "
+        f"(HR24 GAM={gh_p.statistic:+.3f} p={gh_p.pvalue:.2f}, PRIO GAM={gp_p.statistic:+.3f} p={gp_p.pvalue:.2f}) | "
+        f"Model DET pass N={m_plat}"
+    )
+    assert len(rp) == 62 and m_plat < 10
+
+    elapsed = time.time() - t_start
     print("\n" + "=" * 84)
-    print(f"ALL ASSERTIONS PASSED in {time.time() - t_start:.1f}s (exit 0).")
+    print(f"ALL ASSERTIONS PASSED in {elapsed:.1f}s (exit 0).")
     print("=" * 84)
 
 

@@ -4,12 +4,13 @@ Verification script for PC-000821:
 Forcing Conditions and Early-Warning Indicators for AMOC Collapse.
 
 Uses ONLY Python 3 standard library, numpy, and scipy (no numba, no network).
-Reproduces every analytical identity, bifurcation threshold, Cramér-Rao bound,
+Reproduces every analytical identity, bifurcation threshold, exact-IC adiabatic
+and non-adiabatic Cramér-Rao lower bound (with Loewner ordering verification),
 nested nuisance-parameter FIM decomposition, R_mean sensitivity curve, oblique
 MVDR deflation filter, 4-hypothesis Neyman-Pearson ROC-AUC / T_min, monostable
 Monte Carlo false-alarm rate, rate-induced F_ovS^min lead-time reversal, and
-threshold-calibrated forcing-budget monitoring diagnostics in SOLUTION.md and
-CHANGES.md.
+threshold-calibrated forcing-budget monitoring diagnostics in SOLUTION.md,
+README.md, and CHANGES.md.
 """
 
 import time
@@ -346,6 +347,10 @@ assert lams_m[i_pk] < 0.0, "Monostable K=27 Sv must have strictly negative ceili
 print(f"    Monostable K=27 Sv: H=0 -> lam1={lams_m[0]:.6f}/yr (tau={-1/lams_m[0]:.1f} yr), FovS={fovs_m[0]:.5f} Sv")
 print(f"    Monostable peak:    H={Hs_m[i_pk]:.4f} Sv (q={qs_m[i_pk]:.3f} Sv) -> lam_max={lams_m[i_pk]:.6f}/yr "
       f"(tau={-1/lams_m[i_pk]:.1f} yr), Var/Var0={vars_m[i_pk]/vars_m[0]:.3f}x, AR1={ar1s_m[0]:.5f}->{ar1s_m[i_pk]:.5f}")
+x_qp_m, H_qp_m = solve_eq_given_q5(1e-5, K_MONO_ZIM, K_MONO_ZIM)
+lam_qp_m = float(np.max(np.linalg.eigvals(jac_5box(x_qp_m, H_qp_m, K_MONO_ZIM, K_MONO_ZIM, eps=1e-10)).real))
+assert lam_qp_m < 0.0, "Continuous q->0+ limit must remain strictly negative!"
+print(f"    Continuous q->0+ limit: H={H_qp_m:.5f} Sv -> lam1={lam_qp_m:.6f}/yr (tau={-1/lam_qp_m:.1f} yr, strictly negative)")
 print(f"    FovS strictly increasing on [0, 0.30] Sv (ZERO interior min): {bool(np.all(np.diff(fovs_m) > 0))}")
 
 # Exact structural thresholds K_FovS < K_cusp < K_osc dynamically computed via root-finding
@@ -458,7 +463,21 @@ print(f"  2A. Closed-form Girsanov integrals at u=96/133={u_chk:.6f}: "
 
 T_DIT = 96.0
 DTC_DIT = 133.0
-print("  2B. Exact Continuous-Time Girsanov CRLB SD(t_c) vs Exact Non-Adiabatic ODE (T=96 yr, Dtc=133 yr):")
+
+
+def crlb_ad_exact_ic(u_val, Dtc_val, tau0_val):
+    """Exact closed-form adiabatic CRLB including stationary IC term 1/(2*alpha0^2)."""
+    N0 = Dtc_val / tau0_val
+    return Dtc_val * 2.0 * np.sqrt(2.0) / np.sqrt(N0 * (G_f(u_val) - H_f(u_val) ** 2 / (K_f(u_val) + 1.0 / N0)))
+
+
+def crlb_ad_dropped_ic_approx(u_val, Dtc_val, tau0_val):
+    """Large-(alpha0*Dtc) asymptotic approximation omitting 1/(2*alpha0^2) (NOT a lower bound)."""
+    N0 = Dtc_val / tau0_val
+    return Dtc_val * 2.0 * np.sqrt(2.0) / np.sqrt(N0 * (G_f(u_val) - H_f(u_val) ** 2 / K_f(u_val)))
+
+
+print("  2B. Exact-IC Adiabatic Lower Bound vs Exact Non-Adiabatic ODE CRLB (T=96 yr, Dtc=133 yr):")
 for tau0 in [0.25, 0.50, 1.0, 2.0, 5.0, 10.0]:
     a0 = 1.0 / tau0
     I11 = (a0 / (8.0 * DTC_DIT)) * G_f(u_chk)
@@ -466,6 +485,25 @@ for tau0 in [0.25, 0.50, 1.0, 2.0, 5.0, 10.0]:
     I22 = (DTC_DIT / (2.0 * a0)) * K_f(u_chk) + 0.5 / (a0 ** 2)
     sd1 = 1.0 / np.sqrt(I11)
     sd2 = 1.0 / np.sqrt(I11 - I12 ** 2 / I22)
+    sd2_cf = crlb_ad_exact_ic(u_chk, DTC_DIT, tau0)
+    assert abs(sd2 - sd2_cf) < 1e-12, "Closed-form exact-IC formula must match matrix Schur complement!"
+    sd2_no_ic = crlb_ad_dropped_ic_approx(u_chk, DTC_DIT, tau0)
+
+    # Exact non-adiabatic variance ODE + Fisher integrals via DOP853 (cross-checked with exponential midpoint)
+    def _ode_na(t, y):
+        at = a0 * np.sqrt(1.0 - t / DTC_DIT)
+        vt = y[0]
+        d1 = 0.5 * a0 * (t / DTC_DIT ** 2) / np.sqrt(1.0 - t / DTC_DIT)
+        d2 = np.sqrt(1.0 - t / DTC_DIT)
+        return [-2.0 * at * vt + 1.0, d1 * d1 * vt, d1 * d2 * vt, d2 * d2 * vt]
+
+    sol_na = solve_ivp(_ode_na, [0.0, T_DIT], [1.0 / (2.0 * a0), 0.0, 0.0, 0.0],
+                       method='DOP853', rtol=1e-12, atol=1e-14)
+    J11, J12, J22 = sol_na.y[1, -1], sol_na.y[2, -1], sol_na.y[3, -1] + 0.5 / (a0 ** 2)
+    sd1_na = 1.0 / np.sqrt(J11)
+    sd2_na = 1.0 / np.sqrt(J11 - J12 ** 2 / J22)
+
+    # Independent exponential-midpoint quadrature cross-check
     ts_od = np.linspace(0.0, T_DIT, 4001)
     dt_od = ts_od[1] - ts_od[0]
     a_od = a0 * np.sqrt(1.0 - ts_od / DTC_DIT)
@@ -476,12 +514,54 @@ for tau0 in [0.25, 0.50, 1.0, 2.0, 5.0, 10.0]:
         v_od[k + 1] = v_od[k] * e + (1.0 - e) / (2.0 * am)
     da1 = 0.5 * a0 * (ts_od / DTC_DIT ** 2) / np.sqrt(1.0 - ts_od / DTC_DIT)
     da2 = np.sqrt(1.0 - ts_od / DTC_DIT)
-    J11 = np.trapezoid(da1 ** 2 * v_od, ts_od)
-    J12 = np.trapezoid(da1 * da2 * v_od, ts_od)
-    J22 = np.trapezoid(da2 ** 2 * v_od, ts_od) + 0.5 / (a0 ** 2)
-    sd1_na = 1.0 / np.sqrt(J11)
-    sd2_na = 1.0 / np.sqrt(J11 - J12 ** 2 / J22)
-    print(f"    tau0={tau0:5.2f}yr: Adiabatic 1p={sd1:5.1f}yr, 2p={sd2:5.1f}yr | Non-Adiabatic 1p={sd1_na:5.1f}yr, 2p={sd2_na:5.1f}yr")
+    sd2_na_trap = 1.0 / np.sqrt(
+        np.trapezoid(da1 ** 2 * v_od, ts_od)
+        - np.trapezoid(da1 * da2 * v_od, ts_od) ** 2 / (np.trapezoid(da2 ** 2 * v_od, ts_od) + 0.5 / (a0 ** 2))
+    )
+    assert abs(sd2_na - sd2_na_trap) < 1e-3, "DOP853 vs exponential-midpoint mismatch!"
+
+    # Verify strict Loewner ordering 0 < I_exact < I_ad and strict lower-bound inequalities
+    I_ad_mat = np.array([[I11, I12], [I12, I22]])
+    I_na_mat = np.array([[J11, J12], [J12, J22]])
+    assert np.linalg.eigvalsh(I_ad_mat - I_na_mat)[0] > 0.0, "Loewner ordering I_exact < I_ad failed!"
+    assert sd1_na > sd1 and sd2_na > sd2, "Exact-IC adiabatic lower bound failed!"
+    # Also confirm that omitting 1/(2*alpha0^2) overshoots the exact non-adiabatic CRLB at u=96/133
+    assert sd2_no_ic > sd2_na, "Dropped-IC asymptotic formula exceeds exact non-adiabatic CRLB here!"
+    if abs(tau0 - 10.0) < 1e-12:
+        assert abs(sd2 - 206.03) < 0.05, f"Expected 206.0 yr exact-IC adiabatic, got {sd2:.2f}"
+        assert abs(sd2_na - 211.82) < 0.05, f"Expected 211.8 yr exact non-adiabatic, got {sd2_na:.2f}"
+        assert abs(sd2_no_ic - 219.12) < 0.05, f"Expected 219.1 yr dropped-IC diagnostic, got {sd2_no_ic:.2f}"
+    rel_gap = 100.0 * (sd2_na - sd2) / sd2_na
+    print(f"    tau0={tau0:5.2f}yr: Adiab-IC 1p={sd1:5.1f}yr, 2p={sd2:5.1f}yr | "
+          f"Non-Adiab 1p={sd1_na:5.1f}yr, 2p={sd2_na:5.1f}yr (gap={rel_gap:4.2f}%) | "
+          f"dropped-IC approx={sd2_no_ic:5.1f}yr [invalid as LB]")
+
+# Global parameter-space check of Loewner theorem: 0 < I_exact < I_ad => SD_exact > SD_ad(exact-IC)
+n_loewner = 0
+min_sd_ratio = np.inf
+for u_v in [0.05, 0.10, 0.25, 0.50, u_chk, 0.90, 0.98]:
+    for N0_v in [0.5, 1.0, 2.0, 5.0, 13.3, 50.0, 266.0, 1000.0]:
+        def _ode_nd(s, y):
+            as_ = N0_v * np.sqrt(1.0 - s)
+            vt = y[0]
+            d1 = 0.5 * N0_v * s / np.sqrt(1.0 - s)
+            d2 = np.sqrt(1.0 - s)
+            return [-2.0 * as_ * vt + 1.0, d1 * d1 * vt, d1 * d2 * vt, d2 * d2 * vt]
+
+        sol_nd = solve_ivp(_ode_nd, [0.0, u_v], [1.0 / (2.0 * N0_v), 0.0, 0.0, 0.0],
+                           method='DOP853', rtol=1e-11, atol=1e-13)
+        J_nd = np.array([[sol_nd.y[1, -1], sol_nd.y[2, -1]],
+                         [sol_nd.y[2, -1], sol_nd.y[3, -1] + 0.5 / (N0_v ** 2)]])
+        I_nd = np.array([[(N0_v / 8.0) * G_f(u_v), 0.25 * H_f(u_v)],
+                         [0.25 * H_f(u_v), (1.0 / (2.0 * N0_v)) * K_f(u_v) + 0.5 / (N0_v ** 2)]])
+        assert np.linalg.eigvalsh(I_nd - J_nd)[0] > 0.0
+        sd_na_nd = 1.0 / np.sqrt(J_nd[0, 0] - J_nd[0, 1] ** 2 / J_nd[1, 1])
+        sd_ad_nd = 1.0 / np.sqrt(I_nd[0, 0] - I_nd[0, 1] ** 2 / I_nd[1, 1])
+        assert sd_na_nd > sd_ad_nd
+        min_sd_ratio = min(min_sd_ratio, sd_na_nd / sd_ad_nd)
+        n_loewner += 1
+print(f"    Global Loewner theorem check (u in [0.05,0.98], alpha0*Dtc in [0.5,1000]): "
+      f"{n_loewner}/{n_loewner} strict I_exact < I_ad & SD_exact > SD_ad(exact-IC) (min ratio={min_sd_ratio:.6f})")
 
 # 2C. Exact Nested Nuisance-Parameter FIM Decomposition (Reviewer Request #1)
 dt_f = 0.25; N_f = int(round(T_DIT / dt_f)); ts_f = np.arange(N_f) * dt_f
@@ -911,12 +991,10 @@ def dFovS_dT_eq(chi):
 
 CHI_STAR = brentq(dFovS_dT_eq, 0.0, 0.05, xtol=1e-8)
 
-Hs_eq = np.linspace(0.0, 0.218, 220)
-xc = x0_5.copy(); fov_eq = []
-for h in Hs_eq:
-    xc = fsolve(rhs_5box, xc, args=(h, K_N_BI, K_S_BI, 0.0), xtol=1e-13)
-    fov_eq.append(FovS_5box(xc, 0.0))
-H_FOVS_EQ = Hs_eq[np.argmin(fov_eq)]
+res_fov_eq = minimize_scalar(lambda qv: FovS_5box(solve_eq_given_q5(qv)[0], 0.0),
+                             bounds=(7.0, 15.0), method='bounded', options={'xatol': 1e-10})
+_, H_FOVS_EQ = solve_eq_given_q5(float(res_fov_eq.x))
+F_FOVS_EQ = float(res_fov_eq.fun)
 
 def step_collapses(H_sv, dT_PA):
     s = solve_ivp(lambda t, y: rhs_5box(y, H_sv, K_N_BI, K_S_BI, dT_PA), [0, 3000], x0_5,
@@ -940,25 +1018,25 @@ DT_STEP = 0.5 * (lo + hi)
 def fw_ramp_lead(r_msv, H_max=0.35):
     r = r_msv * 1e-3
     sol = solve_ivp(lambda t, y: rhs_5box(y, min(r * t, H_max)), [0, 2500], x0_5,
-                    method='Radau', rtol=1e-9, atol=1e-12, max_step=2.0)
+                    method='Radau', rtol=1e-10, atol=1e-12, max_step=2.0, dense_output=True)
     ts = sol.t
     qs = q_5box(sol.y[0], sol.y[2]) / SV
-    fovs = np.array([FovS_5box(sol.y[:, i]) for i in range(len(ts))])
-    t_q0 = ts[np.argmax(qs < 0.0)]
-    mask = ts <= t_q0
-    t_fmin = ts[mask][np.argmin(fovs[mask])]
+    t_q0 = float(ts[np.argmax(qs < 0.0)])
+    res_fm = minimize_scalar(lambda t: FovS_5box(sol.sol(t)), bounds=(10.0, t_q0),
+                             method='bounded', options={'xatol': 1e-5})
+    t_fmin = float(res_fm.x)
     def coll_hold(th):
-        s = solve_ivp(lambda t, y: rhs_5box(y, min(r * min(t, th), H_max)), [0, th + 3000], x0_5,
-                      method='Radau', rtol=1e-8, atol=1e-11, max_step=10.0)
+        s = solve_ivp(lambda t, y: rhs_5box(y, min(r * th, H_max)), [th, th + 3000], sol.sol(th),
+                      method='Radau', rtol=1e-9, atol=1e-12, max_step=15.0)
         return q_5box(s.y[0, -1], s.y[2, -1]) / SV < 1.0
     lo_t, hi_t = 0.0, t_q0
-    for _ in range(24):
+    for _ in range(28):
         mid_t = 0.5 * (lo_t + hi_t)
         if coll_hold(mid_t): hi_t = mid_t
         else: lo_t = mid_t
     return 0.5 * (lo_t + hi_t) - t_fmin
 
-R_FOVS_STAR = brentq(fw_ramp_lead, 0.30, 0.60, xtol=1e-3)
+R_FOVS_STAR = brentq(fw_ramp_lead, 0.30, 0.60, xtol=1e-5)
 
 f0_base = FovS_5box(x0_5, 0.0)
 def cc_fmin_depth(r_T_dec):
@@ -981,7 +1059,7 @@ for _ in range(20):
         hi_r = mid_r
 R_T_NOMIN_CC = 0.5 * (lo_r + hi_r)
 
-print(f"  5A. Equilibrium F_ovS min: H_FovS_eq={H_FOVS_EQ:.5f} Sv (F_ovS={min(fov_eq):.5f} Sv); "
+print(f"  5A. Equilibrium F_ovS min: H_FovS_eq={H_FOVS_EQ:.5f} Sv (F_ovS={F_FOVS_EQ:.5f} Sv); "
       f"Model step thresholds: H_step={H_STEP:.5f} Sv, dT_step={DT_STEP:.4f} C")
 print(f"  5B. Critical Clausius-Clapeyron ratio for F_ovS min existence: chi* = {CHI_STAR:.5f} Sv/C")
 print(f"      Transient C-C (chi=0.03) F_ovS-min disappearance rate:     r_T^no-min = {R_T_NOMIN_CC:.4f} C/dec")
@@ -991,19 +1069,19 @@ print("  5B-ii. Stabilization commitment t_comm(hold) vs Active-reversal rescue 
 for r_msv in [0.3, 1.0, 5.0]:
     r = r_msv * 1e-3
     sol_r = solve_ivp(lambda t, y: rhs_5box(y, min(r * t, 0.35)), [0.0, 2000.0], x0_5,
-                      method='Radau', rtol=1e-9, atol=1e-12, max_step=2.0)
+                      method='Radau', rtol=1e-10, atol=1e-12, max_step=2.0, dense_output=True)
     ts_r = sol_r.t
     qs_r = q_5box(sol_r.y[0], sol_r.y[2]) / SV
     i0_r = np.argmax(qs_r < 0.0)
-    t_q0_r = ts_r[i0_r]
-    fovs_r = np.array([FovS_5box(sol_r.y[:, i]) for i in range(i0_r + 1)])
-    t_fm_r = ts_r[np.argmin(fovs_r)]
+    t_q0_r = float(ts_r[i0_r])
+    t_fm_r = float(minimize_scalar(lambda t: FovS_5box(sol_r.sol(t)), bounds=(10.0, t_q0_r),
+                                   method='bounded', options={'xatol': 1e-5}).x)
     def coll_rev(th):
-        s = solve_ivp(lambda t, y: rhs_5box(y, min(r * t, 0.35) if t < th else 0.0),
-                      [0.0, th + 3000.0], x0_5, method='Radau', rtol=1e-8, atol=1e-11, max_step=10.0)
+        s = solve_ivp(lambda t, y: rhs_5box(y, 0.0), [th, th + 3000.0], sol_r.sol(th),
+                      method='Radau', rtol=1e-9, atol=1e-12, max_step=15.0)
         return q_5box(s.y[0, -1], s.y[2, -1]) / SV < 1.0
     lo_t, hi_t = 0.0, t_q0_r
-    for _ in range(24):
+    for _ in range(28):
         mid_t = 0.5 * (lo_t + hi_t)
         if coll_rev(mid_t): hi_t = mid_t
         else: lo_t = mid_t

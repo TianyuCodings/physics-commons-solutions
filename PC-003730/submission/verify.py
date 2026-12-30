@@ -13,13 +13,16 @@ incomplete lower-body LO-N4LO EOS/error bands/breakdown-density claims withdrawn
            = V^e + V^f (matching Epelbaum 2006/2007 alpha=0 convention).
   Stage 2: Exact multilinear Okubo Unitary Transformation (UT) benchmarks, exhaustive graph
            enumeration & vanishing theorem V_{4N}^{N4LO} == 0 across ALL 94 connected L=0
-           N4LO topologies (all 17 static Delta_v=1 topologies + all 77 single-1/m_N recoil/
-           kinetic insertions, including explicit I_pi=0 check and 7-vertex trees; 4pi-NN
-           proven impossible at A=4, L=0), heavy-Delta(1232) decoupling (O(1/Delta m) = 0,
-           O(1/Delta m^2) != 0), complete 17-topology N3LO reduction via (S_C, S_WT, S_A) +
-           H_WT^contact yielding ALL 7 canonical Epelbaum classes (V^a, V^c, V^e, V^f, V^k,
-           V^l, V^n -- now including V^n induced by [V_LO, S_C]!), and exhaustive 6-topology
-           N5LO-tree (sum Delta_v = 2) classification (only V^(c_i c_j), V^(c_D c_i), V^(c_D^2)).
+           N4LO topologies in Delta-less chiEFT (all 17 static Delta_v=1 topologies + all 77
+           single-1/m_N recoil/kinetic insertions, including explicit I_pi=0 check and 7-vertex
+           trees; 4pi-NN proven impossible at A=4, L=0), heavy-Delta(1232) decoupling
+           (O(1/Delta m) = 0, O(1/Delta m^2) != 0) plus exact finite-Delta m static Delta-full
+           Okubo UT verification (proving 2-Delta at N3LO and 1-Delta + residual c_i at N4LO
+           are exact static trees for any Delta m > 0 with non-vanishing N4LO cross term),
+           complete 17-topology N3LO reduction via (S_C, S_WT, S_A) + H_WT^contact yielding
+           ALL 7 canonical Epelbaum classes (V^a, V^c, V^e, V^f, V^k, V^l, V^n -- including
+           V^n induced by [V_LO, S_C]), and exhaustive 6-topology N5LO-tree (sum Delta_v = 2)
+           classification (only V^(c_i c_j), V^(c_D c_i), V^(c_D^2)).
   Stage 3: Exact 256x256 spin-isospin operator construction for ALL 10 4N classes (7 N3LO +
            3 N5LO-tree): direct Hamiltonian + Okubo UT (+ S_C for V^n) match to
            < 1e-14, Hermiticity, Parity, Isospin SU(2), exact PNM selection rules, and 20/20
@@ -37,10 +40,12 @@ incomplete lower-body LO-N4LO EOS/error bands/breakdown-density claims withdrawn
                  (1304.2212) published N3LO 4N energies using published C_T values.
   Stage 5: Complete 10-monomial quadratic LEC basis for N5LO-tree 4NFs across unregulated,
            nonlocal Jacobi (n=2,3,4), and local pion-propagator (n=2) regulators; evaluation
-           across published Roy-Steiner (Machleidt & Sammarruca 2402.14032 Table 1, Delta-less
-           and Delta-full), EGM (Kruger 1304.2212 Table II), Kaiser Delta-sat, and Drischler
-           et al. (1710.08220 / 2004.07805 Table I) c_D values; explicit waterfall from Kaiser
-           (2012) Fig. 13 to regulated Delta-less N5LO-tree 4NFs.
+           across published Roy-Steiner (Machleidt & Sammarruca 2402.14032 Table 3, Delta-less
+           and Delta-full residual LECs), EGM (Kruger 1304.2212 Table II), Kaiser Delta-sat,
+           and Drischler et al. (1710.08220 / 2004.07805 Table I) c_D values; explicit
+           waterfall from Kaiser (2012) Fig. 13 to regulated Delta-less N5LO-tree 4NFs; and
+           exact Delta-full bilinear decomposition (res [N5LO] + Delta-Delta [N3LO] +
+           cross [N4LO] = total Delta-less) showing order promotion rather than net reduction.
   Stage 6: Smooth density profiles E_4N(n) and pressures P_4N(n) = n^2 dE_4N/dn across
            n/n0 in [0.25, 2.50] for N3LO (all 7 classes), N4LO (= 0 exact), and N5LO-tree
            across regulators, contrasted directly with published complete N3LO 2N+3N+4N
@@ -80,7 +85,7 @@ FPI_KAISER = 92.4
 DELTA_KAISER = 293.0  # MeV (m_Delta - m_N)
 
 # Published Delta-less & Delta-full pi-N LEC sets (GeV^-1):
-# - RS NNLO/N3LO/N4LO: Hoferichter et al. (2015, 2016) / Machleidt & Sammarruca (2402.14032 Table 1)
+# - RS NNLO/N3LO/N4LO: Hoferichter et al. (2015, 2016) / Siemens et al. (1610.08978) / Machleidt & Sammarruca (2402.14032 Table 3)
 # - EGM N2/N3LO: Epelbaum et al. (2005) / Kruger et al. (1304.2212 Table II; c4=3.40)
 # - Kaiser Delta-sat: c1=0, c3=-gA^2/(2 Delta), c4=+gA^2/(4 Delta)
 PUBLISHED_LECS = {
@@ -688,6 +693,15 @@ def eval_basis(b, c1, c3, c4, cD=0.0):
     e_dd = (cD**2)*b['cD_2']
     return e_cc, e_dc, e_dd, e_cc + e_dc + e_dd
 
+def eval_basis_bilinear(b, a, d):
+    """Exact symmetric bilinear form B(a, d) on (c1, c3, c4) with B(c, c) == eval_basis(b, *c)[0]."""
+    return (b['c1_2']*a[0]*d[0]
+            + 0.5*b['c1c3']*(a[0]*d[1] + a[1]*d[0])
+            + b['c3_2']*a[1]*d[1]
+            + 0.5*b['c1c4']*(a[0]*d[2] + a[2]*d[0])
+            + 0.5*b['c3c4']*(a[1]*d[2] + a[2]*d[1])
+            + b['c4_2']*a[2]*d[2])
+
 # ===========================================================================
 # MODULE C: EXACT KAISER (2012, 1209.4556) & KAISER-MILKUS (2016, 1508.07323)
 # ===========================================================================
@@ -1062,6 +1076,41 @@ def stage2_okubo_theorem():
     assert abs(v_2D / asymp_2D - 1.0) < 1e-6
     print(f"  [PASS] Heavy-Delta decoupling: 1-Delta+gA2 ~ Dm^(-{p_1D:.3f}), 1-Delta+CT ~ Dm^(-{p_1D_ct:.3f}), 1-Delta+WT = 0 [O(1/Dm)=0 EXACT!]; 2-Delta ratio = {v_2D/asymp_2D:.5f}.")
 
+    # 2C'. Finite-Dm static Delta-full Okubo UT exactness (non-commuting transition operators d2a,d2b & d3a,d3b):
+    #      Proves that for ANY finite Delta m > 0 (even Dm <= w1,w2,w3!), in the static limit (q0 = 0):
+    #      - 2-Delta tree (N3LO, nu=4 in Delta-full SSE) equals -1/(Dm^2 w1^2 w2^2 w3^2) per {d2a,d2b}{d3a,d3b} ordering (zero w/Dm suppression!);
+    #      - 1-Delta + 1-residual c_i cross tree (N4LO, nu=5 in Delta-full SSE) is NON-VANISHING and equals +1/(Dm w1^2 w2^2 w3^2) per {d2a,d2b} c3 ordering;
+    #      - 1-Delta + c_D cross tree (N4LO, nu=5 in Delta-full SSE) is NON-VANISHING and equals -1/(Dm w1^2 w2^2) per c_D {d3a,d3b} ordering!
+    c3_4 = pion_op_matrix(4, {1:('pi',None), 2:('pi',None)})
+    p0_3c = pion_op_matrix(3, {0:('pi',None)}); p1_3c = pion_op_matrix(3, {1:('pi',None)})
+    d3a_c = pion_op_matrix(3, {0:('pi',None), 2:('pi',None)}); d3b_c = pion_op_matrix(3, {1:('pi',None), 2:('pi',None)})
+    max_df_err = 0.0
+    for Dm_fin in (2.0, 5.0, 100.0):
+        r_1Dc_nc = compute_okubo_multilinear(4, [w1,w2,w3,Dm_fin],
+            [('g1',d_p0),('d2a',d2a),('d2b',d2b),('c3',c3_4),('g4',d_p2)],
+            all_commute_except(['g1','d2a','d2b','c3','g4'], [('d2a','d2b')]))
+        assert len(r_1Dc_nc) == 2
+        tgt_1Dc = +1.0 / (Dm_fin * w1**2 * w2**2 * w3**2)
+        for v in r_1Dc_nc.values():
+            max_df_err = max(max_df_err, abs((v.real/(8*w1*w2*w3))/tgt_1Dc - 1.0))
+        r_1Dcd_nc = compute_okubo_multilinear(3, [w1,w2,Dm_fin],
+            [('cD',p0_3c),('d3a',d3a_c),('d3b',d3b_c),('g4',p1_3c)],
+            all_commute_except(['cD','d3a','d3b','g4'], [('d3a','d3b')]))
+        assert len(r_1Dcd_nc) == 2
+        tgt_1Dcd = -1.0 / (Dm_fin * w1**2 * w2**2)
+        for v in r_1Dcd_nc.values():
+            max_df_err = max(max_df_err, abs((v.real/(4*w1*w2))/tgt_1Dcd - 1.0))
+        r_2D_nc = compute_okubo_multilinear(5, [w1,w2,w3,Dm_fin,Dm_fin],
+            [('g1',e_p0),('d2a',e2a),('d2b',e2b),('d3a',e3a),('d3b',e3b),('g4',e_p2)],
+            all_commute_except(['g1','d2a','d2b','d3a','d3b','g4'], [('d2a','d2b'),('d3a','d3b')]))
+        assert len(r_2D_nc) == 4
+        tgt_2D = -1.0 / (Dm_fin**2 * w1**2 * w2**2 * w3**2)
+        for v in r_2D_nc.values():
+            max_df_err = max(max_df_err, abs((v.real/(8*w1*w2*w3))/tgt_2D - 1.0))
+    assert max_df_err < 1e-13
+    print(f"  [PASS] Finite-Dm static Delta-full Okubo exactness (Dm in {{2,5,100}}, non-commuting d2a/d2b, d3a/d3b): "
+          f"2-Delta (N3LO), 1-Delta+c_res (N4LO, NON-ZERO!), & 1-Delta+c_D (N4LO, NON-ZERO!) match static resonance trees identically (max rel err {max_df_err:.2e}).")
+
     # 2D. Simultaneous verification of ALL 17 N3LO topologies (7 annihilated, WT*WT cancelled by H_WT^contact,
     #     7 canonical Epelbaum classes Va, Vc, Ve, Vf, Vk, Vl, AND Vn induced by [V_LO, S_C]!) + N5LO-tree factors
     p0 = pion_op_matrix(3, {0:('pi',None)}); p1 = pion_op_matrix(3, {1:('pi',None)}); p2 = pion_op_matrix(3, {2:('pi',None)})
@@ -1335,8 +1384,11 @@ def stage4_benchmarks():
     km = eval_kaiser_milkus_ct(kF_s16, CT_egm)
     p_n3 = dict(gA=GA, fpi=FPI, mpi=MPI, CT=CT_egm, c1=0, c3=0, c4=0, D_lec=0)
     r_s16 = compute_4n_hf(kF_s16, p_n3, 'SNM', 'none', None, active=['Va','Vc','Ve','Vf','Vk','Vl','Vn'])
+    p_n3_em = dict(gA=GA, fpi=FPI, mpi=MPI, CT=PUBLISHED_CT_FM2['EM_500']/HC**2, c1=0, c3=0, c4=0, D_lec=0)
+    r_s16_em = compute_4n_hf(kF_s16, p_n3_em, 'SNM', 'none', None, active=['Va','Vc','Ve','Vf','Vk','Vl','Vn'])
     r_p16 = compute_4n_hf(kF_p16, p_n3, 'PNM', 'none', None, active=['Va','Vc','Ve','Vf','Vk','Vl','Vn'])
     print(f"      Kaiser-Milkus (SNM@0.16, CT=-0.45 fm^2): Vk={km['Vk']:+.5f} ({r_s16['Vk']:+.5f}), Vl={km['Vl']:+.5f} ({r_s16['Vl']:+.5f}), Vn={km['Vn']:+.5f} ({r_s16['Vn']:+.5f})")
+    print(f"      SNM@0.16 (unreg): EGM_450_500 (CT=-0.45) tot={r_s16['N3LO_tot']:+.4f}±{r_s16['N3LO_qmc_err']:.4f} MeV | EM_500 (CT=+0.22) tot={r_s16_em['N3LO_tot']:+.4f}±{r_s16_em['N3LO_qmc_err']:.4f} MeV")
     assert abs(r_s16['Vn']/km['Vn'] - 1.0) < 0.002 and abs(r_s16['Vl']/km['Vl'] - 1.0) < 0.005 and abs(r_s16['Vk']/km['Vk'] - 1.0) < 0.005
     print(f"      PNM@0.16 (unreg): Va={r_p16['Va']:+.4f}, Ve={r_p16['Ve']:+.4f}, Vf={r_p16['Vf']:+.4f} (Ve+Vf={r_p16['Ve']+r_p16['Vf']:+.4f}), Total={r_p16['N3LO_tot']:+.4f}±{r_p16['N3LO_qmc_err']:.4f} MeV [Tews 1206.0025: -0.174±0.010]")
     for nm, ct_f in PUBLISHED_CT_FM2.items():
@@ -1398,15 +1450,57 @@ def stage5_n5lo_basis_and_waterfall(kaiser_res):
                   f"c1c4={b['c1c4']:+.4f} c3c4={b['c3c4']:+.4f} c4^2={b['c4_2']:+.4f} | "
                   f"cDc1={b['cDc1']:+.4f} cDc3={b['cDc3']:+.4f} cDc4={b['cDc4']:+.4f} cD^2={b['cD_2']:+.4f}")
 
-    print("\n  [TABLE B: V^(c_i c_j) Across Published LEC Sets (c_D=0; MeV per baryon)]")
+    print("\n  [TABLE B: V^(c_i c_j) Across Published LEC Sets (c_D=0; MeV per baryon; Delta-full rows are RESIDUAL c_i ONLY)]")
     for mode in ('PNM', 'SNM'):
         print(f"  -- {mode} --")
         for nm in ['Kaiser_Dsat','RS_N2LO_Dless','EGM_N2N3LO','RS_N3LO_Dless','RS_N4LO_Dless','RS_N2LO_Dfull','RS_N3LO_Dfull','RS_N4LO_Dfull']:
             L = PUBLISHED_LECS[nm]
             vals1 = [eval_basis(basis[(t,mode,1)][0], L['c1'], L['c3'], L['c4'])[0] for t in ('Unreg','NL400_n2','NL450_n2','NL500_n2','NL550_n2','Loc450_n2','Loc500_n2')]
             vals2 = [eval_basis(basis[(t,mode,2)][0], L['c1'], L['c3'], L['c4'])[0] for t in ('Unreg','NL450_n2','NL500_n2','Loc450_n2')]
-            print(f"    {nm:14s}: @n0 [Unr={vals1[0]:+6.2f}, NL400={vals1[1]:+5.2f}, NL450={vals1[2]:+5.2f}, NL500={vals1[3]:+5.2f}, NL550={vals1[4]:+5.2f}, L450={vals1[5]:+5.2f}, L500={vals1[6]:+5.2f}] | "
+            tag_lbl = f"{nm}(res)" if nm.endswith('_Dfull') else nm
+            print(f"    {tag_lbl:19s}: @n0 [Unr={vals1[0]:+6.2f}, NL400={vals1[1]:+5.2f}, NL450={vals1[2]:+5.2f}, NL500={vals1[3]:+5.2f}, NL550={vals1[4]:+5.2f}, L450={vals1[5]:+5.2f}, L500={vals1[6]:+5.2f}] | "
                   f"@2n0 [Unr={vals2[0]:+6.2f}, NL450={vals2[1]:+6.2f}, NL500={vals2[2]:+6.2f}, L450={vals2[3]:+6.2f}]")
+
+    print("\n  [TABLE B2: EXACT DELTA-FULL BILINEAR DECOMPOSITION OF V^(c_i c_j) (c^(Delta) = c_Dless - c_Dfull)]")
+    print("  Identity: B(c_res + c_Delta, c_res + c_Delta) = res [N5LO] + DD [N3LO] + cross [N4LO] == total [Delta-less N5LO]")
+    c_Dsat = (0.0, -GA**2/(2*0.293), +GA**2/(4*0.293))
+    for nm, dl, df in [('RS_N2LO','RS_N2LO_Dless','RS_N2LO_Dfull'),
+                       ('RS_N3LO','RS_N3LO_Dless','RS_N3LO_Dfull'),
+                       ('RS_N4LO','RS_N4LO_Dless','RS_N4LO_Dfull')]:
+        Ld, Lf = PUBLISHED_LECS[dl], PUBLISHED_LECS[df]
+        c_tot = (Ld['c1'], Ld['c3'], Ld['c4'])
+        c_res = (Lf['c1'], Lf['c3'], Lf['c4'])
+        c_del = (Ld['c1']-Lf['c1'], Ld['c3']-Lf['c3'], Ld['c4']-Lf['c4'])
+        print(f"  -- {nm}: c_res={c_res}, c_Delta=({c_del[0]:+.2f}, {c_del[1]:+.2f}, {c_del[2]:+.2f}) GeV^-1 --")
+        # Verify exact bilinear identity res + DD + cross == total across ALL 13 regulators, 2 modes, 2 densities:
+        for nr_chk in (1, 2):
+            for mode_chk in ('PNM', 'SNM'):
+                for tag_chk, _, _, _ in reg_specs:
+                    b_chk = basis[(tag_chk, mode_chk, nr_chk)][0]
+                    assert abs((eval_basis_bilinear(b_chk, c_res, c_res) + eval_basis_bilinear(b_chk, c_del, c_del)
+                                + 2.0*eval_basis_bilinear(b_chk, c_res, c_del)) - eval_basis_bilinear(b_chk, c_tot, c_tot)) < 1e-12
+        for nr, dlab in [(1, 'n0'), (2, '2n0')]:
+            reg_list = ('Unreg','NL400_n2','NL450_n2','NL500_n2','NL550_n2','Loc450_n2','Loc500_n2') if (nr==1 and nm=='RS_N2LO') else ('Unreg','NL450_n2','Loc450_n2')
+            for mode in ('PNM', 'SNM'):
+                for tag in reg_list:
+                    b = basis[(tag, mode, nr)][0]
+                    e_res = eval_basis_bilinear(b, c_res, c_res)
+                    e_dd  = eval_basis_bilinear(b, c_del, c_del)
+                    e_crs = 2.0 * eval_basis_bilinear(b, c_res, c_del)
+                    e_tot = eval_basis_bilinear(b, c_tot, c_tot)
+                    e_ds  = eval_basis_bilinear(b, c_Dsat, c_Dsat)
+                    assert abs((e_res + e_dd + e_crs) - e_tot) < 1e-12
+                    print(f"    {mode}@{dlab:3s} {tag:9s}: res={e_res:+6.3f} + DD={e_dd:+6.3f} + cross={e_crs:+6.3f} = {e_tot:+6.3f} MeV | D-sat(gA=1.29)={e_ds:+6.3f} MeV")
+    # Static large-Nc Delta-sat (gA=1.29, Delta=293 MeV -> c3=-2.840, c4=+1.420) + RS residual at NL450 @ n0:
+    print("  -- Static large-Nc Delta-sat (c1=0, c3=-2.840, c4=+1.420) + RS_Dfull residual at NL450 @ n0 --")
+    for nm, df in [('RS_N2LO','RS_N2LO_Dfull'), ('RS_N4LO','RS_N4LO_Dfull')]:
+        Lf = PUBLISHED_LECS[df]; c_res = (Lf['c1'], Lf['c3'], Lf['c4'])
+        for mode in ('PNM', 'SNM'):
+            b = basis[('NL450_n2', mode, 1)][0]
+            e_res = eval_basis_bilinear(b, c_res, c_res)
+            e_ds  = eval_basis_bilinear(b, c_Dsat, c_Dsat)
+            e_crs = 2.0 * eval_basis_bilinear(b, c_res, c_Dsat)
+            print(f"    {nm} {mode}@n0 NL450_n2: res={e_res:+6.3f} + DD(Dsat)={e_ds:+6.3f} + cross={e_crs:+6.3f} = {e_res+e_ds+e_crs:+6.3f} MeV (Dsat/res={e_ds/e_res:.2f}x)")
 
     print("\n  [TABLE C: c_D-Dependent N5LO-Tree Terms V^(c_D c_i) + V^(c_D^2) in SNM @ n0 (Published Drischler et al. c_D)]")
     for lec_nm, cd_nm, reg_t in [
@@ -1452,10 +1546,10 @@ def _prof_worker(job):
     kFs = HC*(6*np.pi**2*n_grid/g)**(1/3)
     e3 = []; e5_rs2 = []; e5_rs4 = []
     for kf in kFs:
-        r = compute_4n_hf(kf, p_rs2, mode, rt, Lam, 2, active=['Va','Vc','Ve','Vf','Vk','Vl','Vn','V_cicj'], n_reps=2)
+        r = compute_4n_hf(kf, p_rs2, mode, rt, Lam, 2, active=['Va','Vc','Ve','Vf','Vk','Vl','Vn','V_cicj'], n_reps=4)
         e3.append(r['N3LO_tot']); e5_rs2.append(r['V_cicj'])
         if tag in ('Unreg','NL450','Loc450'):
-            r4 = compute_4n_hf(kf, p_rs4, mode, rt, Lam, 2, active=['V_cicj'], n_reps=2)
+            r4 = compute_4n_hf(kf, p_rs4, mode, rt, Lam, 2, active=['V_cicj'], n_reps=4)
             e5_rs4.append(r4['V_cicj'])
     P3 = n_grid**2 * CubicSpline(n_grid, e3)(n_grid, 1)
     P5_2 = n_grid**2 * CubicSpline(n_grid, e5_rs2)(n_grid, 1)
@@ -1511,12 +1605,13 @@ def stage7_assertions(kaiser_res, r_p16, r_s16, basis, prof):
     K_s1, o_s1 = kaiser_res[('SNM', 1)]; K_s2, o_s2 = kaiser_res[('SNM', 2)]
     K_p1, o_p1 = kaiser_res[('PNM', 1)]; K_p2, o_p2 = kaiser_res[('PNM', 2)]
     assert abs(K_s1['tot'] - 2.349) < 0.01 and abs(K_s1['s3'] - 2.549) < 0.01 and abs(o_s1['V_cicj'] - 2.548) < 0.01
-    assert abs(K_s2['tot'] - 23.31) < 0.05 and abs(K_s2['s3'] - 24.98) < 0.05 and abs(o_s2['V_cicj'] - 24.96) < 0.05
-    assert abs(K_p1['tot'] - 1.214) < 0.01 and abs(K_p1['s3'] - 1.345) < 0.01 and abs(o_p1['V_cicj'] - 1.342) < 0.02
-    assert abs(K_p2['tot'] - 11.57) < 0.05 and abs(K_p2['s3'] - 12.78) < 0.05 and abs(o_p2['V_cicj'] - 12.76) < 0.15
+    assert abs(K_s2['tot'] - 23.31) < 0.05 and abs(K_s2['s3'] - 24.98) < 0.05 and abs(o_s2['V_cicj'] - 24.973) < 0.02
+    assert abs(K_p1['tot'] - 1.214) < 0.01 and abs(K_p1['s3'] - 1.345) < 0.01 and abs(o_p1['V_cicj'] - 1.345) < 0.01
+    assert abs(K_p2['tot'] - 11.57) < 0.05 and abs(K_p2['s3'] - 12.78) < 0.05 and abs(o_p2['V_cicj'] - 12.779) < 0.05
 
     # 3. Exact N3LO 4N (all 7 classes) unregulated benchmarks at n0=0.16 fm^-3
     assert abs(r_p16['N3LO_tot'] - (-0.167)) < 0.005
+    assert abs(r_s16['N3LO_tot'] - (-0.2080)) < 0.002  # CT = -0.45 fm^2 (EGM 450/500)
     assert abs(r_s16['Va'] - (-0.287)) < 0.005 and abs(r_s16['Vc'] - (+0.190)) < 0.005
     assert abs((r_s16['Ve'] + r_s16['Vf']) - (-0.050)) < 0.003
     assert abs(r_s16['Vn'] - (-0.0573)) < 0.002  # CT = -0.45 fm^2
@@ -1529,21 +1624,55 @@ def stage7_assertions(kaiser_res, r_p16, r_s16, basis, prof):
     assert abs(eval_basis(basis[('NL450_n2','SNM',1)][0], L2['c1'], L2['c3'], L2['c4'])[0] - 3.36) < 0.02
     assert abs(eval_basis(basis[('Loc450_n2','PNM',1)][0], L2['c1'], L2['c3'], L2['c4'])[0] - 1.53) < 0.02
     assert abs(eval_basis(basis[('Loc450_n2','SNM',1)][0], L2['c1'], L2['c3'], L2['c4'])[0] - 2.62) < 0.02
-    # RS N4LO Delta-less & Delta-full contrast:
+    # RS N4LO Delta-less & exact Delta-full bilinear decomposition assertions:
     assert abs(eval_basis(basis[('NL450_n2','PNM',1)][0], L4['c1'], L4['c3'], L4['c4'])[0] - 3.25) < 0.03
     assert abs(eval_basis(basis[('NL450_n2','SNM',1)][0], L4['c1'], L4['c3'], L4['c4'])[0] - 7.27) < 0.03
-    assert eval_basis(basis[('NL450_n2','PNM',1)][0], L2d['c1'], L2d['c3'], L2d['c4'])[0] < 0.15
-    assert eval_basis(basis[('NL450_n2','SNM',1)][0], L2d['c1'], L2d['c3'], L2d['c4'])[0] < 0.25
+    # 4b. Verify exact Delta-full bilinear decomposition (res [N5LO] + DD [N3LO] + cross [N4LO] == total [Delta-less])
+    #     at NL450 @ n0 for RS-N2LO and RS-N4LO, plus static large-Nc Delta-sat dominance over residual:
+    L4d = PUBLISHED_LECS['RS_N4LO_Dfull']
+    c_Dsat = (0.0, -GA**2/(2*0.293), +GA**2/(4*0.293))
+    for mode, (r2_t, d2_t, x2_t, t2_t), (r4_t, d4_t, x4_t, t4_t), ds_t in [
+        ('PNM', (0.097, 0.781, 0.511, 1.388), (0.573, 1.120, 1.558, 3.251), 0.719),
+        ('SNM', (0.180, 2.058, 1.125, 3.364), (1.266, 2.550, 3.456, 7.272), 1.894),
+    ]:
+        b = basis[('NL450_n2', mode, 1)][0]
+        c2_r = (L2d['c1'], L2d['c3'], L2d['c4'])
+        c2_d = (L2['c1']-L2d['c1'], L2['c3']-L2d['c3'], L2['c4']-L2d['c4'])
+        c2_tot = (L2['c1'], L2['c3'], L2['c4'])
+        r2 = eval_basis_bilinear(b, c2_r, c2_r); d2 = eval_basis_bilinear(b, c2_d, c2_d)
+        x2 = 2.0*eval_basis_bilinear(b, c2_r, c2_d); t2 = eval_basis_bilinear(b, c2_tot, c2_tot)
+        assert abs((r2 + d2 + x2) - t2) < 1e-12
+        assert abs(r2 - r2_t) < 0.005 and abs(d2 - d2_t) < 0.005 and abs(x2 - x2_t) < 0.005 and abs(t2 - t2_t) < 0.005
+        c4_r = (L4d['c1'], L4d['c3'], L4d['c4'])
+        c4_d = (L4['c1']-L4d['c1'], L4['c3']-L4d['c3'], L4['c4']-L4d['c4'])
+        c4_tot = (L4['c1'], L4['c3'], L4['c4'])
+        r4 = eval_basis_bilinear(b, c4_r, c4_r); d4 = eval_basis_bilinear(b, c4_d, c4_d)
+        x4 = 2.0*eval_basis_bilinear(b, c4_r, c4_d); t4 = eval_basis_bilinear(b, c4_tot, c4_tot)
+        assert abs((r4 + d4 + x4) - t4) < 1e-12
+        assert abs(r4 - r4_t) < 0.01 and abs(d4 - d4_t) < 0.01 and abs(x4 - x4_t) < 0.01 and abs(t4 - t4_t) < 0.01
+        ds_val = eval_basis_bilinear(b, c_Dsat, c_Dsat)
+        assert abs(ds_val - ds_t) < 0.005 and ds_val > 7.0 * r2
+        # Coupling ratio check: (2.96 / (gA^2/(2*0.293)))^2 == d2 / ds_val identically!
+        assert abs((d2 / ds_val) - (2.96 / (GA**2/(2*0.293)))**2) < 1e-10
 
-    # 5. Regulator ranges at n0 (RS-N2LO, c_D=0)
-    assert abs(prof[('NL400','PNM')]['E5_rs2'][3] - 1.04) < 0.02
-    assert abs(prof[('NL550','PNM')]['E5_rs2'][3] - 1.85) < 0.02
-    assert abs(prof[('NL400','SNM')]['E5_rs2'][3] - 2.97) < 0.02
-    assert abs(prof[('NL550','SNM')]['E5_rs2'][3] - 3.79) < 0.02
-    assert abs(prof[('Loc400','PNM')]['E5_rs2'][3] - 1.29) < 0.02
-    assert abs(prof[('Loc550','PNM')]['E5_rs2'][3] - 1.86) < 0.02
-    assert abs(prof[('Loc400','SNM')]['E5_rs2'][3] - 2.23) < 0.02
-    assert abs(prof[('Loc550','SNM')]['E5_rs2'][3] - 3.24) < 0.02
+    # 5. Regulator ranges at n0 (RS-N2LO, c_D=0) & exact Stage 5 <-> Stage 6 consistency (both n_reps=4)
+    for tag_p, tag_b in [('Unreg','Unreg'), ('NL400','NL400_n2'), ('NL450','NL450_n2'), ('NL500','NL500_n2'), ('NL550','NL550_n2'),
+                         ('Loc400','Loc400_n2'), ('Loc450','Loc450_n2'), ('Loc500','Loc500_n2'), ('Loc550','Loc550_n2')]:
+        for mode in ('PNM', 'SNM'):
+            for idx, nr in [(3, 1), (7, 2)]:
+                e_b2 = eval_basis(basis[(tag_b, mode, nr)][0], L2['c1'], L2['c3'], L2['c4'])[0]
+                assert abs(prof[(tag_p, mode)]['E5_rs2'][idx] - e_b2) < 1e-11
+                if tag_p in ('Unreg','NL450','Loc450'):
+                    e_b4 = eval_basis(basis[(tag_b, mode, nr)][0], L4['c1'], L4['c3'], L4['c4'])[0]
+                    assert abs(prof[(tag_p, mode)]['E5_rs4'][idx] - e_b4) < 1e-11
+    assert abs(prof[('NL400','PNM')]['E5_rs2'][3] - 1.042) < 0.005
+    assert abs(prof[('NL550','PNM')]['E5_rs2'][3] - 1.856) < 0.005
+    assert abs(prof[('NL400','SNM')]['E5_rs2'][3] - 2.972) < 0.005
+    assert abs(prof[('NL550','SNM')]['E5_rs2'][3] - 3.786) < 0.005
+    assert abs(prof[('Loc400','PNM')]['E5_rs2'][3] - 1.287) < 0.005
+    assert abs(prof[('Loc550','PNM')]['E5_rs2'][3] - 1.867) < 0.005
+    assert abs(prof[('Loc400','SNM')]['E5_rs2'][3] - 2.230) < 0.005
+    assert abs(prof[('Loc550','SNM')]['E5_rs2'][3] - 3.239) < 0.005
     # 6. Verify c_D-dependent SNM values at n0 for published Drischler et al. (2004.07805) fits
     L3 = PUBLISHED_LECS['RS_N3LO_Dless']
     _, edc_n2_450, edd_n2_450, etot_n2_450 = eval_basis(basis[('NL450_n2','SNM',1)][0], L2['c1'], L2['c3'], L2['c4'], +2.25)

@@ -4,7 +4,7 @@ SECTION 1: UNIVERSAL LRO NEGATIVITY, NONLINEAR FDT & 2D BOXCAR IDENTITY
 [1A] Pure harmonic cycle (period 3.7 yr): g_LRO=-0.119956, -E||dZ||^2/(4dt)=-0.119956, (cos(w dt)-1)/dt=-0.119955
 [1B] Nonlinear Ito Fluctuation-Dissipation Identity (2D Fokker-Planck PDE):
      WT25 Self-Sust (white eqv)   : gamma_true=+0.09500 | g_eff^LRO=-0.188018 | -1/4 tr(Sig^-1 Qbar)=-0.188018 | diff=+2.70e-14
-     Han Tbl2 SS-2 (BJ=+0.05/mo)  : gamma_true=+0.05000 | g_eff^LRO=-0.007841 | -1/4 tr(Sig^-1 Qbar)=-0.007841 | diff=+1.63e-15
+     Han Tbl2 SS-1 (v2, BJ=+0.05) : gamma_true=+0.05000 | g_eff^LRO=-0.007841 | -1/4 tr(Sig^-1 Qbar)=-0.007841 | diff=+1.63e-15
      SS_opt2 (Ra=0, B=0.9 Ito)    : gamma_true=+0.01000 | g_eff^LRO=-0.066690 | -1/4 tr(Sig^-1 Qbar)=-0.066690 | diff=+7.83e-10
 [1C] 2D Boxcar Aggregation (WT25 Damped, true g=-0.605000 yr^-1):
      Snapshot FD=-0.706572 (FD bias -0.101572) | Boxcar lag-1 logm=-0.401783 (boxcar bias +0.203217) | Boxcar lag-1 FD=-0.513089
@@ -15,15 +15,15 @@ SECTION 2: 3*pi/4 SUPERCRITICAL KURTOSIS CEILING & BREAKING MECHANISMS
 ==============================================================================
 [2A] Analytical Kurt_avg(Lam): Lam=-20->2.9927, Lam=0->2.356194 (3pi/4=2.356194), Lam=+20->1.5037; strictly decreasing OK
 [2B] 2D FP Gaussian convergence (N=81,121,161): kurt=3.006403, 3.002846, 3.001601 (O(h^2) error ratio=2.250, exact 2.250)
-[2C] 2D FP PDE at critical Hopf (Lam=0) vs cT -> 0+ and supercritical Han Table 2 SS-2/SS-3:
+[2C] 2D FP PDE at critical Hopf (Lam=0) vs cT -> 0+ and supercritical Han Table 2 SS-1/SS-2 (v2):
      Crit cT=0.0800 (sqrt(cT*Deff)/w=0.6465): Kurt_FP2D=2.04518 (< 3pi/4=2.35619)
      Crit cT=0.0200 (sqrt(cT*Deff)/w=0.3232): Kurt_FP2D=2.14477 (< 3pi/4=2.35619)
      Crit cT=0.0050 (sqrt(cT*Deff)/w=0.1616): Kurt_FP2D=2.23650 (< 3pi/4=2.35619)
      Crit cT=0.0010 (sqrt(cT*Deff)/w=0.0723): Kurt_FP2D=2.30163 (< 3pi/4=2.35619)
      Crit cT=0.0002 (sqrt(cT*Deff)/w=0.0323): Kurt_FP2D=2.33338 (< 3pi/4=2.35619)
-     Han Tbl2 SS-2 (BJ=+0.05)  : Lam=+1.909, Kurt_avg=1.8339, Kurt_FP2D=1.6864, std=1.805
-     Han Tbl2 SS-3/WT25 (bT=0) : Lam=+0.248, Kurt_avg=2.2883, Kurt_FP2D=2.1348, std=0.665
-     Han Tbl2 SS-3/WT25 (bT>0) : Lam=+0.248, Kurt_avg=2.2883, Kurt_FP2D=2.1393, std=0.667
+     Han Tbl2 SS-1 (v2, +0.05) : Lam=+1.909, Kurt_avg=1.8339, Kurt_FP2D=1.6864, std=1.805
+     Han Tbl2 SS-2/WT25 (bT=0) : Lam=+0.248, Kurt_avg=2.2883, Kurt_FP2D=2.1348, std=0.665
+     Han Tbl2 SS-2/WT25 (bT>0) : Lam=+0.248, Kurt_avg=2.2883, Kurt_FP2D=2.1393, std=0.667
 [2D] 2D FP PDE breaking of 3pi/4 via multiplicative WWB noise B (Ra=0, BJ=+0.008/mo):
      B=0.0: Ito (std=1.017, sk=+0.106, kurt=2.1940) | Strat (std=1.017, sk=+0.106, kurt=2.1940)
      B=0.4: Ito (std=1.047, sk=+0.180, kurt=2.4499) | Strat (std=1.085, sk=+0.190, kurt=2.3883)
@@ -37,12 +37,50 @@ SECTION 2: 3*pi/4 SUPERCRITICAL KURTOSIS CEILING & BREAKING MECHANISMS
      HadISST Nino3.4 1870-2020: Kurt_all=3.377, Kurt_var_deseas=2.882, S_seas=1.169, k_Dec=2.66, k_May=2.73, s_max/s_min=1.78
      HadISST Nino3.4 1970-2024: Kurt_all=3.174, Kurt_var_deseas=2.700, S_seas=1.246, k_Dec=2.25, k_May=2.24, s_max/s_min=2.01
 [2F] Exact Floquet exponents, noise-free limit cycles & full Han et al. (2026) benchmarks:
-     Han26 Opt Damped (BJ=-0.050)  : Fl=-0.6000/yr, LC_std=0.000 | std=0.79 sk=+0.50 kt=4.19 (deseas=4.89) srat=2.06
+     Han26 Opt Damped (BJ=-0.050)  : Fl=-0.6000/yr, LC_std=0.000 | std=0.79 sk=+0.50 kt=4.19 (deseas=3.44) srat=2.06
        AC=(+0.95,+0.79,+0.48,-0.01,-0.24,-0.29,-0.03) rmse=0.066 | dur=(9.0/11.6mo) | Tr=44%/51%/38%/20%
-     SS_opt2 (BJ=+0.010, +0.12/yr) : Fl=+0.1200/yr, LC_std=0.427 | std=0.81 sk=+0.74 kt=3.41 (deseas=3.26) srat=1.70
+     SS_T3_strict (Tbl3+6,+.12/yr) : Fl=+0.1200/yr, LC_std=0.444 | std=0.83 sk=+0.74 kt=3.44 (deseas=3.20) srat=1.76
+       AC=(+0.92,+0.72,+0.37,-0.15,-0.28,-0.24,+0.03) rmse=0.064 | dur=(7.2/11.6mo) | Tr=65%/57%/45%/27%
+     SS_opt2 (BJ=+0.010, +0.12/yr) : Fl=+0.1200/yr, LC_std=0.427 | std=0.81 sk=+0.74 kt=3.41 (deseas=3.14) srat=1.70
        AC=(+0.91,+0.70,+0.37,-0.06,-0.18,-0.18,-0.03) rmse=0.017 | dur=(7.4/11.6mo) | Tr=56%/54%/50%/34%
-     SS_opt3 (BJ=+0.020, +0.24/yr) : Fl=+0.2400/yr, LC_std=0.532 | std=0.79 sk=+0.79 kt=3.50 (deseas=3.36) srat=1.63
+     SS_opt3 (BJ=+0.020, +0.24/yr) : Fl=+0.2400/yr, LC_std=0.532 | std=0.79 sk=+0.79 kt=3.50 (deseas=3.26) srat=1.63
        AC=(+0.89,+0.67,+0.33,-0.08,-0.18,-0.16,-0.03) rmse=0.037 | dur=(7.3/10.8mo) | Tr=55%/49%/45%/34%
+[2G] Han et al. (2026, v2) Sec. 4 Self-sustained 3 (B=1.0, bT=0.05) & SS_opt2/SS_opt3 ablation:
+  [2G-1] Han Table 3 grid sample (n=2000 of 97,200 combos with R>eps, cT>=0.02): mean BJ=0.0577/mo (0.69/yr), frac(BJ<=0.02)=0.228, oscillatory=1492/2000 (74.6%)
+     Tbl3 base (B=0, bT=0)    | osc (n=1492): sk=-0.004 (med -0.002, q90 +0.108), kt=1.78 (med 1.76, P>=2.8=0.000)
+       real-osc+amp (n=297): sk=-0.007 (med -0.006, P>=0.9=0.000), kt=1.80 | BJ=0.01: sk=-0.001, kt=2.04 | BJ>0.05: sk=-0.000, kt=1.64
+     Sec4 extra (B=1, bT=.05) | osc (n=1492): sk=+0.368 (med +0.348, q90 +0.591), kt=2.28 (med 2.21, P>=2.8=0.115)
+       real-osc+amp (n=307): sk=+0.367 (med +0.357, P>=0.9=0.000), kt=2.31 | BJ=0.01: sk=+0.477, kt=2.75 | BJ>0.05: sk=+0.307, kt=2.02
+     Weak-BJ corner on Tbl3 grid (R=.08,e=.06,F=.15,c=.06,s=.25/.15,B=1,bT=.05,Ra=0,bh=0) 2D FP: std=0.78K, sk=+0.735, kt=3.405
+  [2G-2] Common-random-number ablation of SS_opt2 & SS_opt3 (200 x 50 yr, shared Wiener paths):
+     SS_opt2 FULL                        : std=0.81K | sk=+0.74 (dsk=+0.00) | kt=3.41 (dkt=+0.00, des=3.14) | srat=1.70
+       SS2 - B=0 (no mult noise)         : std=0.80K | sk=+0.46 (dsk=-0.29) | kt=2.45 (dkt=-0.96, des=2.22) | srat=1.79
+       SS2 - bh=0 (no quad h disch)      : std=0.83K | sk=+0.55 (dsk=-0.20) | kt=3.05 (dkt=-0.37, des=2.94) | srat=1.72
+       SS2 - bh=0.05 (Tbl6 max)          : std=0.82K | sk=+0.68 (dsk=-0.06) | kt=3.28 (dkt=-0.14, des=3.06) | srat=1.71
+       SS2 - bT=0 (no quad T)            : std=0.82K | sk=+0.64 (dsk=-0.10) | kt=3.16 (dkt=-0.25, des=2.91) | srat=1.69
+       SS2 - sT=sH=0.25 (Tbl3 max)       : std=0.76K | sk=+0.68 (dsk=-0.06) | kt=3.21 (dkt=-0.20, des=2.91) | srat=1.78
+       SS2 - Ra=0 (no seasonality)       : std=0.78K | sk=+0.69 (dsk=-0.05) | kt=3.17 (dkt=-0.25, des=3.16) | srat=1.01
+       SS2 - F1=0.15 (Tbl3 min)          : std=0.81K | sk=+0.73 (dsk=-0.01) | kt=3.37 (dkt=-0.04, des=3.09) | srat=1.69
+       SS2 clamp Tbl3 (Ra=0,bh=0,F1,s)   : std=0.76K | sk=+0.49 (dsk=-0.25) | kt=2.74 (dkt=-0.68, des=2.74) | srat=1.01
+       SS2 clamp Tbl3+Sec4 (B=1,bT=.05)  : std=0.77K | sk=+0.63 (dsk=-0.12) | kt=2.95 (dkt=-0.46, des=2.95) | srat=1.01
+     SS_opt3 FULL                        : std=0.79K | sk=+0.79 (dsk=+0.00) | kt=3.50 (dkt=+0.00, des=3.26) | srat=1.63
+       SS3 - B=0 (no mult noise)         : std=0.79K | sk=+0.47 (dsk=-0.33) | kt=2.39 (dkt=-1.11, des=2.19) | srat=1.74
+       SS3 - bh=0 (no quad h disch)      : std=0.82K | sk=+0.58 (dsk=-0.21) | kt=3.07 (dkt=-0.43, des=2.96) | srat=1.64
+       SS3 - bh=0.05 (Tbl6 max)          : std=0.80K | sk=+0.72 (dsk=-0.07) | kt=3.31 (dkt=-0.19, des=3.14) | srat=1.64
+       SS3 - bT=0 (no quad T)            : std=0.80K | sk=+0.70 (dsk=-0.09) | kt=3.23 (dkt=-0.27, des=3.01) | srat=1.63
+       SS3 - sT=sH=0.25 (Tbl3 max)       : std=0.74K | sk=+0.72 (dsk=-0.08) | kt=3.18 (dkt=-0.32, des=2.91) | srat=1.74
+       SS3 - Ra=0 (no seasonality)       : std=0.76K | sk=+0.76 (dsk=-0.04) | kt=3.27 (dkt=-0.23, des=3.27) | srat=1.01
+       SS3 - F1=0.15 (Tbl3 min)          : std=0.79K | sk=+0.78 (dsk=-0.01) | kt=3.46 (dkt=-0.04, des=3.21) | srat=1.63
+       SS3 clamp Tbl3 (Ra=0,bh=0,F1,s)   : std=0.74K | sk=+0.49 (dsk=-0.30) | kt=2.67 (dkt=-0.83, des=2.67) | srat=1.01
+       SS3 clamp Tbl3+Sec4 (B=1,bT=.05)  : std=0.75K | sk=+0.57 (dsk=-0.23) | kt=2.78 (dkt=-0.72, des=2.78) | srat=1.01
+  [2G-3] Exact 2D FP PDE verification of b_h x c_T skewness sign reversal (Ra=0):
+     Han Sec6 Damped (cT=.001, bh=.015): mu_T=-0.149, induced -3cT*muT=+0.0004 -> sk=-0.221 (<0!)
+     SS_opt2 (Ra=0, cT=.075, B=.90) bh=0.00: mu_T=-0.019, bT_eff=+0.0343 (induced +0.0043) -> sk=+0.584, kt=3.025
+     SS_opt2 (Ra=0, cT=.075, B=.90) bh=0.05: mu_T=-0.245, bT_eff=+0.0852 (induced +0.0552) -> sk=+0.665, kt=3.196
+     SS_opt2 (Ra=0, cT=.075, B=.90) bh=0.07: mu_T=-0.351, bT_eff=+0.1089 (induced +0.0789) -> sk=+0.709, kt=3.279
+     SS_opt3 (Ra=0, cT=.095, B=.95) bh=0.00: mu_T=-0.030, bT_eff=+0.0437 (induced +0.0087) -> sk=+0.612, kt=3.039
+     SS_opt3 (Ra=0, cT=.095, B=.95) bh=0.05: mu_T=-0.243, bT_eff=+0.1043 (induced +0.0693) -> sk=+0.715, kt=3.258
+     SS_opt3 (Ra=0, cT=.095, B=.95) bh=0.07: mu_T=-0.339, bT_eff=+0.1317 (induced +0.0967) -> sk=+0.767, kt=3.370
 
 ==============================================================================
 SECTION 3: COORDINATE-INVARIANT TRAPZ-IV VALIDATION ON WT25 & HAN26 MODELS
@@ -71,44 +109,53 @@ SECTION 3: COORDINATE-INVARIANT TRAPZ-IV VALIDATION ON WT25 & HAN26 MODELS
 SECTION 4: EXACT CONTINUOUS-TIME FISHER INFO, MATCHED SIGN-FLIP CR & KL BOUNDS
 ==============================================================================
 [4A] Analytical cubic-linear VIF_3: Gaussian=2.5000x, Critical Hopf=3.4113x, Limit Cycle=10.0000x
-[4B] Matched sign-flip Cramer-Rao bounds (+gamma vs -gamma, all other params fixed):
+[4B] Matched sign-flip Cramer-Rao bounds (+gamma vs -gamma, all other params fixed; exact FDT-CR verified for B=0):
   WT25_SS (|g|=0.095/yr):
-    +gamma (+0.095/yr)          : std=0.461 VIF=3.79x CR_NRO=0.754 T_NRO= 389.5 yr | CR_FC=0.942 T_FC= 607.3 yr
-    -gamma shiftR (-0.095/yr)   : std=0.370 VIF=3.27x CR_NRO=0.879 T_NRO= 529.5 yr | CR_FC=1.072 T_FC= 787.2 yr
-    -gamma swap(R,e) (-0.095/yr): std=0.374 VIF=3.25x CR_NRO=0.877 T_NRO= 527.3 yr | CR_FC=1.081 T_FC= 800.5 yr
+    +gamma (+0.095/yr)          : std=0.461 |gLRO|=0.188 VIF_c=3.79x CR_NRO=0.754 T_NRO= 389.5 yr | T_FC= 607.3 yr
+    -gamma shiftR (-0.095/yr)   : std=0.370 |gLRO|=0.293 VIF_c=3.27x CR_NRO=0.879 T_NRO= 529.5 yr | T_FC= 787.2 yr
+    -gamma swap(R,e) (-0.095/yr): std=0.374 |gLRO|=0.295 VIF_c=3.25x CR_NRO=0.877 T_NRO= 527.3 yr | T_FC= 800.5 yr
     -> Min Girsanov KL to cT=0 manifold (g_proj=-0.212/yr): D_KL=0.1257 nats/yr -> T_KL(3 nats)=23.9 yr
+  SS_T3_strict (0.120/yr):
+    +gamma (+0.120/yr)          : std=0.917 |gLRO|=0.627 VIF_c=3.16x CR_NRO=1.374 T_NRO= 810.1 yr | T_FC=1034.5 yr
+    -gamma shiftR (-0.120/yr)   : std=0.824 |gLRO|=0.746 VIF_c=2.92x CR_NRO=1.451 T_NRO= 904.1 yr | T_FC=1136.3 yr
+    -gamma swap(R,e) (-0.120/yr): std=0.836 |gLRO|=0.768 VIF_c=3.01x CR_NRO=1.465 T_NRO= 921.1 yr | T_FC=1164.8 yr
   SS_opt2 (|g|=0.120/yr):
-    +gamma (+0.120/yr)          : std=0.894 VIF=5.66x CR_NRO=1.605 T_NRO=1105.7 yr | CR_FC=1.830 T_FC=1438.0 yr
-    -gamma shiftR (-0.120/yr)   : std=0.823 VIF=4.81x CR_NRO=1.675 T_NRO=1203.9 yr | CR_FC=1.894 T_FC=1540.5 yr
-    -gamma swap(R,e) (-0.120/yr): std=0.832 VIF=5.18x CR_NRO=1.690 T_NRO=1226.6 yr | CR_FC=1.913 T_FC=1571.5 yr
+    +gamma (+0.120/yr)          : std=0.894 |gLRO|=0.800 VIF_c=3.25x CR_NRO=1.605 T_NRO=1105.7 yr | T_FC=1438.0 yr
+    -gamma shiftR (-0.120/yr)   : std=0.823 |gLRO|=0.926 VIF_c=3.04x CR_NRO=1.675 T_NRO=1203.9 yr | T_FC=1540.5 yr
+    -gamma swap(R,e) (-0.120/yr): std=0.832 |gLRO|=0.947 VIF_c=3.17x CR_NRO=1.690 T_NRO=1226.6 yr | T_FC=1571.5 yr
     -> Min Girsanov KL to cT=0 manifold (g_proj=-0.633/yr): D_KL=0.2429 nats/yr -> T_KL(3 nats)=12.3 yr
   SS_opt3 (|g|=0.240/yr):
-    +gamma (+0.240/yr)          : std=0.878 VIF=5.87x CR_NRO=1.770 T_NRO= 336.4 yr | CR_FC=2.001 T_FC= 429.6 yr
-    -gamma shiftR (-0.240/yr)   : std=0.762 VIF=4.44x CR_NRO=1.900 T_NRO= 387.3 yr | CR_FC=2.125 T_FC= 484.6 yr
-    -gamma swap(R,e) (-0.240/yr): std=0.783 VIF=4.98x CR_NRO=1.918 T_NRO= 394.9 yr | CR_FC=2.165 T_FC= 503.2 yr
+    +gamma (+0.240/yr)          : std=0.878 |gLRO|=0.923 VIF_c=3.29x CR_NRO=1.770 T_NRO= 336.4 yr | T_FC= 429.6 yr
+    -gamma shiftR (-0.240/yr)   : std=0.762 |gLRO|=1.179 VIF_c=2.94x CR_NRO=1.900 T_NRO= 387.3 yr | T_FC= 484.6 yr
+    -gamma swap(R,e) (-0.240/yr): std=0.783 |gLRO|=1.227 VIF_c=3.12x CR_NRO=1.918 T_NRO= 394.9 yr | T_FC= 503.2 yr
     -> Min Girsanov KL to cT=0 manifold (g_proj=-0.696/yr): D_KL=0.2926 nats/yr -> T_KL(3 nats)=10.3 yr
-  Han Tbl2 SS-2 (0.60/yr):
-    +gamma (+0.600/yr)          : std=1.805 VIF=5.46x CR_NRO=0.554 T_NRO=   5.3 yr | CR_FC=0.956 T_FC=  15.7 yr
-    -gamma shiftR (-0.600/yr)   : std=0.604 VIF=2.83x CR_NRO=1.159 T_NRO=  23.1 yr | CR_FC=1.567 T_FC=  42.2 yr
-    -gamma swap(R,e) (-0.600/yr): std=0.786 VIF=2.50x CR_NRO=1.125 T_NRO=  21.7 yr | CR_FC=1.691 T_FC=  49.1 yr
-[4C] Reference damped benchmarks (strong |g|~0.60 vs weak |g|=0.12-0.24 at small cT):
-  Han26 Opt Damped (-0.600)     : g=-0.600/yr | std=0.866 VIF=2.07x CR_NRO=0.890 T_NRO=  13.6 yr | CR_FC=0.997 T_FC=  17.1 yr
-  WT25 Damped (-0.605, white)   : g=-0.605/yr | std=0.312 VIF=2.47x CR_NRO=1.106 T_NRO=  20.7 yr | CR_FC=1.348 T_FC=  30.7 yr
-  Han-like WeakDamp (-0.240)    : g=-0.240/yr | std=0.807 VIF=2.07x CR_NRO=0.572 T_NRO=  35.2 yr | CR_FC=0.631 T_FC=  42.7 yr
-  Han-like WeakDamp (-0.120)    : g=-0.120/yr | std=0.766 VIF=2.10x CR_NRO=0.432 T_NRO=  80.2 yr | CR_FC=0.486 T_FC= 101.3 yr
+  Han Tbl2 SS-1 (v2,0.60):
+    +gamma (+0.600/yr)          : std=1.805 |gLRO|=0.094 VIF_c=5.46x CR_NRO=0.554 T_NRO=   5.3 yr | T_FC=  15.7 yr
+    -gamma shiftR (-0.600/yr)   : std=0.604 |gLRO|=0.719 VIF_c=2.83x CR_NRO=1.159 T_NRO=  23.1 yr | T_FC=  42.2 yr
+    -gamma swap(R,e) (-0.600/yr): std=0.786 |gLRO|=0.789 VIF_c=2.50x CR_NRO=1.125 T_NRO=  21.7 yr | T_FC=  49.1 yr
+[4C] Contrasting damped/low-noise benchmarks & causal 3-step bridge at gamma=-0.24/yr:
+  Han26 Opt Damped (-0.600)           : g=-0.600 std=0.867 kt=4.84 |gLRO|=0.507 VIF_c=1.72x CR_NRO=0.866 T_NRO= 12.9 yr | T_FC= 15.4 yr
+  WT25 Damped (-0.605, white)         : g=-0.605 std=0.312 kt=3.00 |gLRO|=0.604 VIF_c=2.47x CR_NRO=1.106 T_NRO= 20.7 yr | T_FC= 30.7 yr
+  Han-like WeakDamp (-0.240)          : g=-0.240 std=0.808 kt=3.91 |gLRO|=0.217 VIF_c=1.80x CR_NRO=0.567 T_NRO= 34.5 yr | T_FC= 41.9 yr
+  Han-like WeakDamp (-0.120)          : g=-0.120 std=0.767 kt=3.59 |gLRO|=0.123 VIF_c=1.86x CR_NRO=0.430 T_NRO= 79.3 yr | T_FC= 99.2 yr
+  LowNoise SS (+0.240,cT=.04,s=.08)   : g=+0.240 std=0.826 kt=1.81 |gLRO|=0.064 VIF_c=4.78x CR_NRO=0.434 T_NRO= 20.2 yr | T_FC= 56.3 yr
+  LowNoise SS (+0.120,cT=.02,s=.08)   : g=+0.120 std=0.865 kt=1.95 |gLRO|=0.059 VIF_c=4.10x CR_NRO=0.389 T_NRO= 65.1 yr | T_FC=171.1 yr
+  Bridge-1 (-0.24: s->.32/.28 only)   : g=-0.240 std=2.359 kt=5.66 |gLRO|=0.123 VIF_c=2.57x CR_NRO=0.551 T_NRO= 32.6 yr | T_FC= 61.6 yr
+  Bridge-2 (-0.24: + cT->0.095)       : g=-0.240 std=0.781 kt=2.54 |gLRO|=1.075 VIF_c=3.26x CR_NRO=1.703 T_NRO=311.4 yr | T_FC=459.4 yr
+  Bridge-3 (-0.24: + B->0.95)         : g=-0.240 std=0.789 kt=3.39 |gLRO|=1.301 VIF_c=2.98x CR_NRO=1.902 T_NRO=388.5 yr | T_FC=539.6 yr
 
 ==============================================================================
 SECTION 5: REAL NOAA OBSERVATIONS (ERSSTv5 + PMEL WWV, 1980-2026, N=558 mo)
 ==============================================================================
 [5A] Estimators, Newey-West HAC SEs & 36-mo Block Bootstrap (2000 resamples):
      Nino3  +WWV_eq  : LRO_FD=-0.60 logm=-0.43 NRO_FD=-0.59 | SeasIV R0=-1.26 eps=+0.50 g_mean=-0.88+/-0.22 g_FP=-0.886 95%CI=[-1.46,-0.39] p_boot(>=0)=0.0010
-       c3=-0.094+/-0.15 T*=-0.012 | W-SeasIV=-0.78+/-0.30 | lag3=-1.26+/-0.29 | FullCubic=-0.77+/-0.30 | detrend g_FP=-0.901
+       c3=-0.094+/-0.15 T*=-0.012 | W-SeasIV=-0.78+/-0.30 | lag3=-1.26+/-0.29 | FullCubic=-0.767+/-0.30 | detrend g_FP=-0.901
      Nino3  +WWV_west: LRO_FD=-0.69 logm=-0.59 NRO_FD=-0.68 | SeasIV R0=-0.43 eps=+2.06 g_mean=-1.24+/-0.29 g_FP=-1.304 95%CI=[-1.93,-0.92] p_boot(>=0)=0.0005
-       c3=-0.062+/-0.16 T*=-0.136 | W-SeasIV=-1.14+/-0.39 | lag3=-1.56+/-0.36 | FullCubic=-0.55+/-0.49 | detrend g_FP=-1.404
+       c3=-0.062+/-0.16 T*=-0.136 | W-SeasIV=-1.14+/-0.39 | lag3=-1.56+/-0.36 | FullCubic=-0.548+/-0.49 | detrend g_FP=-1.404
      Nino3.4+WWV_eq  : LRO_FD=-0.54 logm=-0.40 NRO_FD=-0.43 | SeasIV R0=-0.94 eps=+0.58 g_mean=-0.76+/-0.20 g_FP=-0.736 95%CI=[-1.20,-0.29] p_boot(>=0)=0.0015
-       c3=-0.030+/-0.11 T*=+0.133 | W-SeasIV=-0.63+/-0.23 | lag3=-1.14+/-0.25 | FullCubic=-0.47+/-0.32 | detrend g_FP=-0.759
+       c3=-0.030+/-0.11 T*=+0.133 | W-SeasIV=-0.63+/-0.23 | lag3=-1.14+/-0.25 | FullCubic=-0.472+/-0.32 | detrend g_FP=-0.759
      Nino3.4+WWV_west: LRO_FD=-0.58 logm=-0.48 NRO_FD=-0.45 | SeasIV R0=-0.03 eps=+2.07 g_mean=-1.05+/-0.23 g_FP=-1.038 95%CI=[-1.57,-0.63] p_boot(>=0)=0.0000
-       c3=-0.033+/-0.12 T*=+0.070 | W-SeasIV=-0.95+/-0.26 | lag3=-1.41+/-0.28 | FullCubic=-0.32+/-0.49 | detrend g_FP=-1.168
+       c3=-0.033+/-0.12 T*=+0.070 | W-SeasIV=-0.95+/-0.26 | lag3=-1.41+/-0.28 | FullCubic=-0.318+/-0.49 | detrend g_FP=-1.168
 [5B] Model-based 46.5-yr Monte Carlo test on ALL FOUR pairs (original 5-null, n=300, seed=100):
      Han26 Opt Damped (g=-0.60) : med=-0.577 IQR=[-0.69,-0.46] med_c3=-0.04 | p(<=N34eq,N3eq,N34w,N3w)=[0.1933, 0.0433, 0.0067, 0.0033]
      Critical SeasRO  (g= 0.00) : med=+0.001 IQR=[-0.19,+0.22] med_c3=-0.57 | p(<=N34eq,N3eq,N34w,N3w)=[0.0067, 0.0000, 0.0000, 0.0000]
@@ -142,5 +189,5 @@ SECTION 5: REAL NOAA OBSERVATIONS (ERSSTv5 + PMEL WWV, 1980-2026, N=558 mo)
        FullCubic  med=+0.035 1s p(<=obs) = [0.2150, 0.0860, 0.2910, 0.1800]
 
 ==============================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY in 76.5 s.
+ALL ASSERTIONS PASSED SUCCESSFULLY in 130.5 s.
 ==============================================================================

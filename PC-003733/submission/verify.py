@@ -2,13 +2,18 @@
 """
 Verification script for PC-003733:
 Finite-temperature unified hadron-quark crossover (QHC-T) equation of state
-for binary neutron-star mergers, post-merger kilohertz GW oscillations, and
-remnant collapse dynamics.
+for binary neutron-star mergers: thermodynamic consistency diagnostics,
+static maximum-mass support limits, and static radial (F-mode) / relativistic
+Cowling (l=2 f-mode) oscillation estimates.
 
 Dependencies: Python 3 standard library, numpy, scipy ONLY. No network access.
 Deterministic; reproduces every numerical result in SOLUTION.md and CHANGES.md,
 and exits 0 on success.
 """
+import os
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
 import time
 import numpy as np
 from scipy.optimize import root, brentq, minimize_scalar
@@ -1368,8 +1373,9 @@ def main():
             fp_bad += 1
     assert fp_bad == 0, f"NJL fast-path picked metastable branch on {fp_bad} points"
 
-    # High-precision central-difference Maxwell relations on 12 diverse 3D points
+    # High-precision central-difference Maxwell relations & fine-step stability/causality on 12 diverse 3D points
     max_eul_m = max_M1 = max_M2 = max_M3 = 0.0
+    fine_stab_records = []
     maxwell_pts = [
         (0.5, 20.0, 0.10), (1.0, 30.0, 0.10), (1.5, 50.0, 0.25), (2.0, 40.0, 0.15),
         (3.0, 60.0, 0.10), (3.5, 50.0, 0.10), (4.0, 70.0, 0.08), (4.0, 98.0, 0.10),
@@ -1383,7 +1389,9 @@ def main():
         snp = qhc.eval(nb + dn_, T, Ye, gH, gQ); snm = qhc.eval(nb - dn_, T, Ye, gH, gQ)
         sTp = qhc.eval(nb, T + dT_, Ye, gH, gQ); sTm = qhc.eval(nb, T - dT_, Ye, gH, gQ)
         sYp = qhc.eval(nb, T, Ye + dY_, gH, gQ); sYm = qhc.eval(nb, T, Ye - dY_, gH, gQ)
+        dP_dn = (snp["P"] - snm["P"]) / (2 * dn_)
         dP_dT = (sTp["P"] - sTm["P"]) / (2 * dT_); ds_dn = (snp["s"] - snm["s"]) / (2 * dn_)
+        cv_pt = T * (sTp["s"] - sTm["s"]) / (2 * dT_)
         m1 = abs(dP_dT + nb**2 * ds_dn) / max(abs(dP_dT), nb**2 * abs(ds_dn), 0.1)
         ds_dY = (sYp["s"] - sYm["s"]) / (2 * dY_)
         dmu_dT = ((sTp["mu_Q"] + sTp["mu_e"]) - (sTm["mu_Q"] + sTm["mu_e"])) / (2 * dT_)
@@ -1391,8 +1399,48 @@ def main():
         dP_dY = (sYp["P"] - sYm["P"]) / (2 * dY_)
         dmu_dn = ((snp["mu_Q"] + snp["mu_e"]) - (snm["mu_Q"] + snm["mu_e"])) / (2 * dn_)
         m3 = abs(dP_dY - nb**2 * dmu_dn) / max(abs(dP_dY), nb**2 * abs(dmu_dn), 1.0)
+        dmu_dY_pt = ((sYp["mu_Q"] + sYp["mu_e"]) - (sYm["mu_Q"] + sYm["mu_e"])) / (2 * dY_)
+        cs2_pt = nb * (dP_dn + (T / (nb**2 * cv_pt)) * dP_dT**2) / (st["eps"] + st["P"])
+        fine_stab_records.append(dict(nb=nb, nb_n0=nb_n0, T=T, Ye=Ye, dPdn=dP_dn, cv=cv_pt, dmuY=dmu_dY_pt, cs2=cs2_pt))
         eul = abs((st["eps"] + st["P"]) - (T * st["s"] + st["mu_B"] + (st["mu_Q"] + st["mu_e"]) * Ye) * nb) / (st["eps"] + st["P"])
         max_eul_m = max(max_eul_m, eul); max_M1 = max(max_M1, m1); max_M2 = max(max_M2, m2); max_M3 = max(max_M3, m3)
+
+    # Targeted fine-step central-difference probes at low-density boundary (incl. 0.08 fm^-3, 1 MeV, Ye=0.05) and stiff core
+    boundary_probe_pts = [
+        (0.5, 1.0, 0.05), (0.5, 1.0, 0.10), (0.5, 1.0, 0.15), (0.5, 1.0, 0.30), (0.5, 1.0, 0.45),
+        (0.5, 0.0, 0.10), (4.0, 1.0, 0.30), (4.0, 0.0, 0.30),
+    ]
+    probe_08_1_005 = None
+    for (nb_n0, T, Ye) in boundary_probe_pts:
+        nb = nb_n0 * 0.16
+        st = qhc.eval(nb, T, Ye)
+        gH, gQ = st["H"]["sol_x"], st["Q"]["sol_x"]
+        dn_, dY_ = 2e-4 * nb, 2e-4
+        snp = qhc.eval(nb + dn_, T, Ye, gH, gQ); snm = qhc.eval(nb - dn_, T, Ye, gH, gQ)
+        sYp = qhc.eval(nb, T, Ye + dY_, gH, gQ); sYm = qhc.eval(nb, T, Ye - dY_, gH, gQ)
+        dP_dn = (snp["P"] - snm["P"]) / (2 * dn_)
+        dmu_dY_pt = ((sYp["mu_Q"] + sYp["mu_e"]) - (sYm["mu_Q"] + sYm["mu_e"])) / (2 * dY_)
+        if T > 0.1:
+            dT_ = 2e-3 * T
+            sTp = qhc.eval(nb, T + dT_, Ye, gH, gQ); sTm = qhc.eval(nb, T - dT_, Ye, gH, gQ)
+            dP_dT = (sTp["P"] - sTm["P"]) / (2 * dT_)
+            cv_pt = T * (sTp["s"] - sTm["s"]) / (2 * dT_)
+            cs2_pt = nb * (dP_dn + (T / (nb**2 * cv_pt)) * dP_dT**2) / (st["eps"] + st["P"])
+        else:
+            cv_pt = 0.0
+            cs2_pt = nb * dP_dn / (st["eps"] + st["P"])
+        rec = dict(nb=nb, nb_n0=nb_n0, T=T, Ye=Ye, dPdn=dP_dn, cv=cv_pt, dmuY=dmu_dY_pt, cs2=cs2_pt)
+        fine_stab_records.append(rec)
+        if abs(nb - 0.08) < 1e-9 and abs(T - 1.0) < 1e-9 and abs(Ye - 0.05) < 1e-9:
+            probe_08_1_005 = rec
+
+    min_dPdn_fine_rec = min(fine_stab_records, key=lambda r: r["dPdn"])
+    min_dPdn_fine_Tpos = min([r for r in fine_stab_records if r["T"] > 0.0], key=lambda r: r["dPdn"])
+    min_cv_fine_rec = min([r for r in fine_stab_records if r["T"] > 0.0], key=lambda r: r["cv"])
+    min_dmuY_fine_rec = min(fine_stab_records, key=lambda r: r["dmuY"])
+    min_cs2_fine_rec = min(fine_stab_records, key=lambda r: r["cs2"])
+    max_cs2_fine_rec = max(fine_stab_records, key=lambda r: r["cs2"])
+    max_cs2_fine_Tpos = max([r for r in fine_stab_records if r["T"] > 0.0], key=lambda r: r["cs2"])
 
     # All three Maxwell relations in neutrino-trapped (nB, T, YL) ensemble across 3 diverse points
     max_m1_trap = max_m2_trap = max_m3_trap = 0.0
@@ -1416,18 +1464,33 @@ def main():
         max_m2_trap = max(max_m2_trap, m2_t)
         max_m3_trap = max(max_m3_trap, m3_t)
 
-    print(f"\n[2] 3D THERMODYNAMIC AUDIT ({Nn*NT*NY} grid pts + {len(maxwell_pts)} Maxwell pts in {time.time()-t2:.1f} s)")
+    print(f"\n[2] 3D THERMODYNAMIC AUDIT ({Nn*NT*NY} grid pts + {len(fine_stab_records)} fine-step pts in {time.time()-t2:.1f} s)")
     print(f"  Third Law check: max |s(T=0)| = {max_s_T0:.2e}")
-    print(f"  Global 3D pion bound (384 pts incl. T=0): max |mu_pi*|/m_pi* = {max_pi_ratio_3d:.4f} < 1 "
+    print(f"  Sampled 3D pion bound (384 sampled pts incl. T=0): max |mu_pi*|/m_pi* = {max_pi_ratio_3d:.4f} < 1 "
           f"at (nB={max_pi_loc_3d[0]:.1f}n0, T={max_pi_loc_3d[1]:.1f}, Ye={max_pi_loc_3d[2]:.2f})")
     print(f"  NJL paired fast-path global-minimum audit: {len(fp_pts)} pts checked, {fp_bad} metastable returns")
-    print(f"  Stability: min(c_v) = {min_cv:.5f} > 0, min(dP/dnB) = {min_dPdn:.2f} MeV > 0, min(dmu/dYe) = {min_dmuY:.1f} MeV > 0")
-    print(f"  Causality: cs2_ad in [{min_cs2:.5f}, {max_cs2:.5f}] strictly in (0, 1)")
+    print(f"  Coarse-grid np.gradient stability (336 finite-T grid pts; boundary uses one-sided dn=0.08 fm^-3): "
+          f"min(c_v) = {min_cv:.5f} > 0, min(dP/dnB) = {min_dPdn:.2f} MeV > 0, min(dmu/dYe) = {min_dmuY:.1f} MeV > 0")
+    print(f"  Coarse-grid np.gradient causality (336 finite-T grid pts): cs2_ad in [{min_cs2:.5f}, {max_cs2:.5f}] in (0, 1)")
+    print(f"  Fine central-diff check at (0.08 fm^-3, 1.0 MeV, Ye=0.05) [dn=2e-4*nB]: "
+          f"dP/dnB = {probe_08_1_005['dPdn']:.4f} MeV ({probe_08_1_005['dPdn']:.2f} MeV, well below 25.05 MeV coarse min), "
+          f"c_v = {probe_08_1_005['cv']:.5f}, dmu/dYe = {probe_08_1_005['dmuY']:.2f} MeV, cs2_ad = {probe_08_1_005['cs2']:.6f}")
+    print(f"  Fine central-diff sampled probes ({len(fine_stab_records)} pts): "
+          f"min(dP/dnB) = {min_dPdn_fine_rec['dPdn']:.4f} MeV at ({min_dPdn_fine_rec['nb']:.2f} fm^-3, T={min_dPdn_fine_rec['T']:.1f}, Ye={min_dPdn_fine_rec['Ye']:.2f}) "
+          f"[{min_dPdn_fine_Tpos['dPdn']:.4f} MeV at T={min_dPdn_fine_Tpos['T']:.1f}, Ye={min_dPdn_fine_Tpos['Ye']:.2f}]; "
+          f"min(c_v, T>0) = {min_cv_fine_rec['cv']:.5f} at ({min_cv_fine_rec['nb_n0']:.1f}n0, T={min_cv_fine_rec['T']:.1f}, Ye={min_cv_fine_rec['Ye']:.2f}); "
+          f"min(dmu/dYe) = {min_dmuY_fine_rec['dmuY']:.2f} MeV at ({min_dmuY_fine_rec['nb']:.2f} fm^-3, T={min_dmuY_fine_rec['T']:.1f}, Ye={min_dmuY_fine_rec['Ye']:.2f}); "
+          f"cs2_ad in [{min_cs2_fine_rec['cs2']:.6f}, {max_cs2_fine_rec['cs2']:.5f}] "
+          f"(T>0 max {max_cs2_fine_Tpos['cs2']:.5f} at {max_cs2_fine_Tpos['nb_n0']:.1f}n0, T={max_cs2_fine_Tpos['T']:.1f}, Ye={max_cs2_fine_Tpos['Ye']:.2f})")
+    print("  Note: Stability and causality checks apply strictly to these sampled diagnostics (and barotropic tables), not as a global proof.")
     print(f"  Euler identity: max err (336 pts) = {max_eul_grid:.2e}, (12 Maxwell pts) = {max_eul_m:.2e}")
     print(f"  Maxwell (nB,T,Ye, 12 pts): max M1 = {max_M1:.2e}, M2 = {max_M2:.2e}, M3 = {max_M3:.2e}")
     print(f"  Maxwell (trapped nB,T,YL, 3 pts): max M1_trap = {max_m1_trap:.2e}, M2_trap = {max_m2_trap:.2e}, M3_trap = {max_m3_trap:.2e}")
     assert max_s_T0 == 0.0 and max_pi_ratio_3d < 0.90
     assert min_cv > 0 and min_dPdn > 0 and min_dmuY > 0 and 0 < min_cs2 and max_cs2 < 1.0
+    assert probe_08_1_005 is not None and abs(probe_08_1_005["dPdn"] - 8.2625) < 0.01
+    assert (min_dPdn_fine_rec["dPdn"] > 0.0 and min_cv_fine_rec["cv"] > 0.0 and min_dmuY_fine_rec["dmuY"] > 0.0
+            and 0.0 < min_cs2_fine_rec["cs2"] and max_cs2_fine_rec["cs2"] < 1.0)
     assert max_eul_grid < 1e-8 and max_eul_m < 1e-12 and max(max_M1, max_M2, max_M3) < 5e-5
     assert max(max_m1_trap, max_m2_trap, max_m3_trap) < 5e-5
 
@@ -1512,7 +1575,7 @@ def main():
               f"YL=0.30: Ye={s30['Ye']:.3f} Ynu={s30['Y_nue']:.3f} P={s30['P']:5.1f} D={s30['Q']['Delta']:5.1f} Gth={G30:.3f}")
 
     # -------------------------------------------------------------------------
-    # SECTION 4: GR PULSATIONS, COLD PULSARS & POST-MERGER REMNANT COMPARISON
+    # SECTION 4: GR PULSATIONS, COLD PULSARS & STATIC HOT-SEQUENCE COMPARISONS
     # -------------------------------------------------------------------------
     print("\n[4A] ANALYTIC VERIFICATION OF RELATIVISTIC COWLING l=2 SOLVER (NEWTONIAN LIMIT)")
     R_t, M_t = 10.0, 1e-3
@@ -1618,6 +1681,10 @@ def main():
             nc_unst = min(1.40, 1.15 * nc_max)
             bg_u = solve_tov_profile(float(sp_Pn(nc_unst)), logP, logeps, logn)
             mode_unstable = solve_radial_Fmode(bg_u, omega2_min=-0.012, omega2_max=0.002, n_scan=45)
+            mode_unstable["M"] = bg_u["M"]
+            mode_unstable["M_B"] = bg_u["M_B"]
+            mode_unstable["R"] = bg_u["R"]
+            mode_unstable["nc_n0"] = nc_unst / 0.16
 
         stars = {}
         for Mt in target_masses:
@@ -1679,8 +1746,9 @@ def main():
           f"R1.4={res_had['stars'][1.4]['R']:.2f} km, Lam1.4={res_had['stars'][1.4]['Lambda']:.1f}")
     print(f"  QHC-T    (T=0, beta-eq): Mmax={res_cold['Mmax']:.4f} Msun (MBmax={res_cold['MBmax']:.4f}, R={res_cold['Rmax']:.2f} km, nc={res_cold['nc_max_n0']:.2f} n0), "
           f"R1.4={res_cold['stars'][1.4]['R']:.2f} km, Lam1.4={res_cold['stars'][1.4]['Lambda']:.1f}")
-    print(f"  Turning-point check (beta-eq): omega0^2(nc_max) = {res_cold['mode_at_max']['omega2']:+.2e} km^-2, "
-          f"tau_coll(1.15 nc_max) = {res_cold['mode_unstable']['tau_coll_ms']:.3f} ms")
+    print(f"  Turning-point check (beta-eq): omega0^2(nc_max) = {res_cold['mode_at_max']['omega2']:+.2e} km^-2; "
+          f"unstable 1.15 nc_max model (M={res_cold['mode_unstable']['M']:.3f} Msun, nc={res_cold['mode_unstable']['nc_n0']:.2f} n0): "
+          f"linear radial growth tau = {res_cold['mode_unstable']['tau_coll_ms']:.3f} ms")
     for Mt, st in res_cold["stars"].items():
         print(f"    M={Mt:.2f} Msun (MB={st['M_B']:.4f}): R={st['R']:.2f} km, nc={st['nc_n0']:.2f} n0, "
               f"f_F={st['f_F_kHz']:.3f} kHz, f_l2={st['f_l2_kHz']:.3f} kHz")
@@ -1705,9 +1773,53 @@ def main():
     assert dM_conv < 2e-5 and dR14_conv < 5e-4 and dfF_conv < 1.0 and dfl2_conv < 0.5
 
     # Trapped baseline diagnostic: cold composition + degenerate neutrino energy vs true thermal energy
-    print("\n[4C] POST-MERGER HOT REMNANTS vs COLD QHC + CONSTANT Gamma_th (PROTOCOLS A & B)")
+    print("\n[4C] STATIC HOT SEQUENCES & LINEAR RADIAL/COWLING MODE ESTIMATES vs COLD QHC + CONSTANT Gamma_th (PROTOCOLS A & B)")
+    print("  Note: All f_F and f_l2 values below are static non-rotating radial and Cowling mode estimates computed with profile dP/deps;")
+    print("        they do not by themselves establish a post-merger gravitational-wave spectrum.")
     print(f"  Shock-heated profile continuous peak: T_max = {T_shock_pk:.2f} MeV at nB = {x_shock_pk:.2f} n0 "
           f"(grid peak on n_core: {np.max(eos_shock['T_core']):.2f} MeV at {n_core[int(np.argmax(eos_shock['T_core']))]/0.16:.2f} n0)")
+
+    # Diagnostic comparing profile derivative dP/deps vs fluid-element adiabatic cs2_ad on varying-entropy & matched-hybrid profiles
+    cs2_ad_shock = np.zeros_like(n_core)
+    gH_sh = gQ_sh = None
+    for idx_s, nb_s in enumerate(n_core):
+        T_s = float(eos_shock["T_core"][idx_s])
+        Ye_s = float(eos_shock["Ye_core"][idx_s])
+        st_s = qhc.eval(nb_s, T_s, Ye_s, gH_sh, gQ_sh)
+        gH_sh, gQ_sh = st_s["H"]["sol_x"], st_s["Q"]["sol_x"]
+        dn_s = 2e-4 * nb_s; dT_s = max(2e-3 * T_s, 1e-3)
+        snp_s = qhc.eval(nb_s + dn_s, T_s, Ye_s, gH_sh, gQ_sh)
+        snm_s = qhc.eval(nb_s - dn_s, T_s, Ye_s, gH_sh, gQ_sh)
+        sTp_s = qhc.eval(nb_s, T_s + dT_s, Ye_s, gH_sh, gQ_sh)
+        sTm_s = qhc.eval(nb_s, T_s - dT_s, Ye_s, gH_sh, gQ_sh)
+        dPdn_s = (snp_s["P"] - snm_s["P"]) / (2 * dn_s)
+        dPdT_s = (sTp_s["P"] - sTm_s["P"]) / (2 * dT_s)
+        cv_s = T_s * (sTp_s["s"] - sTm_s["s"]) / (2 * dT_s)
+        cs2_ad_shock[idx_s] = nb_s * (dPdn_s + (T_s / (nb_s**2 * cv_s)) * dPdT_s**2) / (st_s["eps"] + st_s["P"])
+    idx_diff_sh = int(np.argmax(np.abs(eos_shock["cs2_core"] - cs2_ad_shock)))
+    max_diff_sh_micro = float(abs(eos_shock["cs2_core"][idx_diff_sh] - cs2_ad_shock[idx_diff_sh]))
+    dPc_dn = np.gradient(eos_cold["P_core"], n_core)
+    eth_sh = np.maximum(eos_shock["eps_core"] - eos_cold["eps_core"], 0.0)
+    Ph_sh175 = eos_cold["P_core"] + 0.75 * eth_sh
+    eh_sh175 = eos_cold["eps_core"] + eth_sh
+    cs2_prof_sh175 = np.gradient(Ph_sh175, n_core) / np.gradient(eh_sh175, n_core)
+    cs2_ad_sh175 = (n_core * dPc_dn + 1.75 * 0.75 * eth_sh) / (eh_sh175 + Ph_sh175)
+    max_diff_sh_hyb175 = float(np.max(np.abs(cs2_prof_sh175 - cs2_ad_sh175)))
+    eth_s3 = np.maximum(eos_s3["eps_core"] - eos_cold["eps_core"], 0.0)
+    s3_hyb_diffs = []
+    for Gth_d in (1.50, 1.75, 2.00):
+        Ph_d = eos_cold["P_core"] + (Gth_d - 1.0) * eth_s3
+        eh_d = eos_cold["eps_core"] + eth_s3
+        cs2_p_d = np.gradient(Ph_d, n_core) / np.gradient(eh_d, n_core)
+        cs2_a_d = (n_core * dPc_dn + Gth_d * (Gth_d - 1.0) * eth_s3) / (eh_d + Ph_d)
+        s3_hyb_diffs.append(float(np.max(np.abs(cs2_p_d - cs2_a_d))))
+    print("  Profile dP/deps vs fluid-element adiabatic cs2_ad diagnostic:")
+    print(f"    Shock-heated micro (varying s, Ye): max |cs2_prof - cs2_ad| = {max_diff_sh_micro:.4f} "
+          f"at {n_core[idx_diff_sh]/0.16:.2f} n0 (prof={eos_shock['cs2_core'][idx_diff_sh]:.4f} vs ad={cs2_ad_shock[idx_diff_sh]:.4f})")
+    print(f"    Shock-heated ProtA Gth=1.75 hybrid: max |cs2_prof - cs2_ad| = {max_diff_sh_hyb175:.4f}")
+    print(f"    s=3.0 ProtA hybrids (Gth=1.50, 1.75, 2.00): max |cs2_prof - cs2_ad| = "
+          f"{s3_hyb_diffs[0]:.4f}, {s3_hyb_diffs[1]:.4f}, {s3_hyb_diffs[2]:.4f}")
+
     print("  Trapped YL=0.30 (s=2.0) baseline separation diagnostic (cold YL=0.30 vs cold beta-eq):")
     for nb_t in (2.0, 3.0, 4.0):
         idx = int(np.argmin(np.abs(n_core - nb_t * 0.16)))
@@ -1728,29 +1840,41 @@ def main():
     ]
 
     summary_rows = {}
+    hybrid_A_rows = {}
     protA_records = []
     protB_records = []
+    max_w0_micro = max(abs(res_cold["mode_at_max"]["omega2"]), abs(res_cold_nu["mode_at_max"]["omega2"]))
+    max_w0_hyb = 0.0
 
     for name, eos_m, eos_ref, res_ref, ens in scenarios:
         i2 = int(np.argmin(np.abs(eos_m["n_core"] - 0.32)))
         i4 = int(np.argmin(np.abs(eos_m["n_core"] - 0.64)))
         ref_tag = "dM_cold_beta" if ens == "beta" else "dM_cold_YL30"
         print(f"\n  --- {name} | T(2n0)={eos_m['T_core'][i2]:.1f}, T(4n0)={eos_m['T_core'][i4]:.1f}, T_max={np.max(eos_m['T_core']):.1f} MeV ---")
-        rm = analyze_sequence(eos_m, target_masses=(1.8, 2.0, 2.15), compute_tidal_at=())
+        need_220 = ("s=3.0" in name) or ("Shock-heated" in name)
+        t_masses_m = (1.8, 2.0, 2.15, 2.20) if need_220 else (1.8, 2.0, 2.15)
+        rm = analyze_sequence(eos_m, target_masses=t_masses_m, compute_tidal_at=())
         assert abs(rm["mode_at_max"]["omega2"]) < 1e-5, f"Turning point failed for {name}"
+        max_w0_micro = max(max_w0_micro, abs(rm["mode_at_max"]["omega2"]))
         s20, s215 = rm["stars"][2.0], rm["stars"][2.15]
+        mu_m = rm["mode_unstable"]
         extra_beta = (f", dM_cold_beta={rm['Mmax']-res_cold['Mmax']:+.4f}" if ens == "trapped" else "")
         print(f"    MICROSCOPIC    | Mmax={rm['Mmax']:.4f} ({ref_tag}={rm['Mmax']-res_ref['Mmax']:+.4f}{extra_beta}, "
               f"MBmax={rm['MBmax']:.4f}, dMB_ref={rm['MBmax']-res_ref['MBmax']:+.4f}, "
-              f"R={rm['Rmax']:.2f}, nc={rm['nc_max_n0']:.2f}n0, w0_max={rm['mode_at_max']['omega2']:+.1e}, tau={rm['mode_unstable']['tau_coll_ms']:.3f}ms)")
+              f"R={rm['Rmax']:.2f}, nc={rm['nc_max_n0']:.2f}n0, w0_max={rm['mode_at_max']['omega2']:+.1e}, "
+              f"tau_unst={mu_m['tau_coll_ms']:.3f}ms at M_unst={mu_m['M']:.3f}Msun)")
         print(f"                   | M=2.0: R={s20['R']:.2f} fF={s20['f_F_kHz']:.3f} fl2={s20['f_l2_kHz']:.3f} kHz | "
               f"M=2.15: R={s215['R']:.2f} fF={s215['f_F_kHz']:.3f} fl2={s215['f_l2_kHz']:.3f} kHz")
         summary_rows[name] = rm
+        hybrid_A_rows[name] = {}
         for Gth in [1.50, 1.75, 2.00]:
             ehA = build_hybrid_A(eos_ref, eos_m, Gth)
-            rA = analyze_sequence(ehA, target_masses=(1.8, 2.0, 2.15), compute_tidal_at=())
+            rA = analyze_sequence(ehA, target_masses=t_masses_m, compute_tidal_at=())
             assert abs(rA["mode_at_max"]["omega2"]) < 1e-5
+            max_w0_hyb = max(max_w0_hyb, abs(rA["mode_at_max"]["omega2"]))
+            hybrid_A_rows[name][Gth] = rA
             a20, a215 = rA["stars"][2.0], rA["stars"][2.15]
+            mu_a = rA["mode_unstable"]
             dM = rm["Mmax"] - rA["Mmax"]
             dMB = rm["MBmax"] - rA["MBmax"]
             df20 = 1e3 * (s20["f_l2_kHz"] - a20["f_l2_kHz"]); dfF20 = 1e3 * (s20["f_F_kHz"] - a20["f_F_kHz"])
@@ -1758,7 +1882,7 @@ def main():
             protA_records.append(dict(name=name, ens=ens, Gth=Gth, dM=dM, dMB=dMB,
                                       df20=df20, dfF20=dfF20, df215=df215, dfF215=dfF215))
             print(f"    ProtA Gth={Gth:.2f} | Mmax={rA['Mmax']:.4f} (dM={dM:+.4f}, MB={rA['MBmax']:.4f}, dMB={dMB:+.4f}, "
-                  f"R={rA['Rmax']:.2f}, tau={rA['mode_unstable']['tau_coll_ms']:.3f}ms)")
+                  f"R={rA['Rmax']:.2f}, tau_unst={mu_a['tau_coll_ms']:.3f}ms at M_unst={mu_a['M']:.3f}Msun)")
             print(f"                   | M=2.0: R={a20['R']:.2f} fF={a20['f_F_kHz']:.3f}({dfF20:+.0f}Hz) fl2={a20['f_l2_kHz']:.3f}({df20:+.0f}Hz) | "
                   f"M=2.15: fF={a215['f_F_kHz']:.3f}({dfF215:+.0f}Hz) fl2={a215['f_l2_kHz']:.3f}({df215:+.0f}Hz)")
         if "s=2.0 (beta-eq)" in name:
@@ -1774,7 +1898,7 @@ def main():
                       f"M=2.0: R={b20['R']:.2f} fF={b20['f_F_kHz']:.3f}({dfF20_B:+.0f}Hz) fl2={b20['f_l2_kHz']:.3f}({df20_B:+.0f}Hz) | "
                       f"M=2.15: fF={b215['f_F_kHz']:.3f}({dfF215_B:+.0f}Hz) fl2={b215['f_l2_kHz']:.3f}({df215_B:+.0f}Hz)")
 
-    # Programmatic signed-range summaries across all subsets (addressing Request #1 rigorously)
+    # Programmatic signed-range summaries across all subsets
     def summarize_subset(label, recs):
         dMs = [r["dM"] for r in recs]
         dfl2s = [r["df20"] for r in recs] + [r["df215"] for r in recs]
@@ -1783,7 +1907,7 @@ def main():
               f"df_l2=[{min(dfl2s):+.0f}, {max(dfl2s):+.0f}] Hz | df_F=[{min(dfFs):+.0f}, {max(dfFs):+.0f}] Hz")
         return dMs, dfl2s, dfFs
 
-    print("\n  === SIGNED-RANGE SUMMARY AT M = 2.00-2.15 Msun (MICROSCOPIC - HYBRID) ===")
+    print("\n  === SIGNED-RANGE SUMMARY OF STATIC RADIAL (F) & COWLING (l=2) MODE ESTIMATES AT M = 2.00-2.15 Msun (MICRO - HYB) ===")
     dM_all, dfl2_all, dfF_all = summarize_subset("All 5 regimes, Prot A, Gth in {1.50, 1.75, 2.00}", protA_records)
     summarize_subset("All 4 neutrino-free regimes, Prot A, Gth in {1.50..2.00}", [r for r in protA_records if r["ens"] == "beta"])
     summarize_subset("Hot neutrino-free (s=2,3,shock), Prot A, Gth in {1.5..2}", [r for r in protA_records if r["ens"] == "beta" and "s=1.0" not in r["name"]])
@@ -1791,6 +1915,8 @@ def main():
     summarize_subset("All 5 regimes, Prot A, Gth=1.75 only", [r for r in protA_records if abs(r["Gth"] - 1.75) < 1e-6])
     summarize_subset("Trapped s=2.0 (YL=0.30, cold YL=0.30 base), Gth=1.5..2.0", [r for r in protA_records if r["ens"] == "trapped"])
     summarize_subset("s=2.0 (beta-eq), Prot B, Gth in {1.50, 1.75, 2.00}", protB_records)
+    print(f"  Turning-point max |omega0^2(nc_max)|: {max_w0_micro:.2e} km^-2 (7 micro sequences), "
+          f"{max_w0_hyb:.2e} km^-2 (15 ProtA hybrids) [all < 1e-5]")
 
     # Assertions on universal signs and thermal destabilization
     assert summary_rows["Isentrope s=1.0 (beta-eq)"]["Mmax"] < res_cold["Mmax"]
@@ -1813,17 +1939,29 @@ def main():
               f"dMB_th={r2['MBmax']-r0['MBmax']:+.4f} Msun) | M=2.0: dfF_th={1e3*(r2['stars'][2.0]['f_F_kHz']-r0['stars'][2.0]['f_F_kHz']):+.0f} Hz, "
               f"dfl2_th={1e3*(r2['stars'][2.0]['f_l2_kHz']-r0['stars'][2.0]['f_l2_kHz']):+.0f} Hz")
 
-    print("\n[4E] DIRECT FIXED-MASS COLLAPSE DICHOTOMY AT M = 2.20 Msun (s=3.0 & SHOCK-HEATED)")
-    for scen, eos_m in [("s=3.0 (beta-eq)", eos_s3), (shock_label, eos_shock)]:
-        print(f"  Scenario: {scen}")
-        rm = analyze_sequence(eos_m, target_masses=(2.20,), compute_tidal_at=())
-        assert 2.20 not in rm["stars"], "Microscopic QHC-T must exceed Mmax at 2.20 Msun"
-        print(f"    Microscopic QHC-T  | Mmax={rm['Mmax']:.4f} < 2.20 Msun -> NO HYDROSTATIC EQUILIBRIUM (PROMPT COLLAPSE)")
+    print("\n[4E] STATIC SUPPORT AT M = 2.20 Msun & UNSTABLE-BRANCH LINEAR RADIAL GROWTH TIMES (s=3.0 & SHOCK-HEATED)")
+    unst_targets = [
+        ("Isentrope s=3.0 (beta-eq)", 2.1507, 0.1509),
+        (shock_label, 2.1620, 0.1388),
+    ]
+    for scen_key, expected_M_unst, expected_tau_ms in unst_targets:
+        print(f"  Scenario: {scen_key}")
+        rm = summary_rows[scen_key]
+        mu = rm["mode_unstable"]
+        assert 2.20 not in rm["stars"] and rm["Mmax"] < 2.20, f"Microscopic QHC-T must lack static support at 2.20 Msun ({scen_key})"
+        assert mu["M"] < rm["Mmax"] and mu["omega2"] < 0.0
+        assert abs(mu["M"] - expected_M_unst) < 2e-3 and abs(mu["tau_coll_ms"] - expected_tau_ms) < 2e-3
+        print(f"    Static support at M = 2.20 Msun:")
+        print(f"      Microscopic QHC-T  | Mmax={rm['Mmax']:.4f} < 2.20 Msun -> NO STATIC HYDROSTATIC SUPPORT AT 2.20 Msun")
         for Gth in [1.50, 1.75, 2.00]:
-            rA = analyze_sequence(build_hybrid_A(eos_cold, eos_m, Gth), target_masses=(2.20,), compute_tidal_at=())
+            rA = hybrid_A_rows[scen_key][Gth]
+            assert rA["Mmax"] > 2.20 and 2.20 in rA["stars"] and rA["stars"][2.20]["f_F_kHz"] > 0.0
             st22 = rA["stars"][2.20]
-            print(f"    Cold+Gth={Gth:.2f} (A) | Mmax={rA['Mmax']:.4f} > 2.20 Msun -> FALSELY STABLE (R={st22['R']:.2f} km, "
-                  f"f_F={st22['f_F_kHz']:.3f} kHz, f_l2={st22['f_l2_kHz']:.3f} kHz)")
+            print(f"      Cold+Gth={Gth:.2f} (A) | Mmax={rA['Mmax']:.4f} > 2.20 Msun -> STATICALLY SUPPORTED AT 2.20 Msun "
+                  f"(R={st22['R']:.2f} km, static radial f_F={st22['f_F_kHz']:.3f} kHz, Cowling f_l2={st22['f_l2_kHz']:.3f} kHz)")
+        print(f"    Unstable-branch linear radial growth time (microscopic, nc = 1.15 nc_max = {mu['nc_n0']:.2f} n0):")
+        print(f"      M_unst = {mu['M']:.3f} Msun ({mu['M']:.4f} Msun, MB={mu['M_B']:.4f} Msun, R={mu['R']:.2f} km), "
+              f"omega0^2 = {mu['omega2']:+.2e} km^-2, linear growth time tau = {mu['tau_coll_ms']:.3f} ms ({mu['tau_coll_ms']:.4f} ms)")
 
     print("\n" + "=" * 80)
     print(f"ALL VERIFICATION ASSERTIONS PASSED! Total runtime: {time.time() - t_start:.1f} s")

@@ -1,97 +1,92 @@
-# Changes Addressing Review on Issue #11619 (PC-000839 / PC-839)
+# Changes Addressing Review Round 2 (and Retained Round 1) on Issue #11619 (PC-000839 / PC-839)
 
-This revision addresses all three reviewer requests on GitHub issue #11619, updates `verify.py` to assert and reproduce every new diagnostic offline and standalone, and corrects several minor citation/equation-number inaccuracies found during re-verification against the primary papers.
-
----
-
-## 1. Catalog Disagreement Explanation (Kraken vs. CARMA LKH)
-
-**Reviewer request:** *Correct the explanation of why Callingham et al. (2022) and Belokurov & Kravtsov (2024) disagree, noting that 43 clusters flip from accreted to in-situ (35 in Callingham's Kraken group and only 6 in CARMA LKH) and that removing all CARMA LKH clusters shifts the in-situ shares only from `35.2%` and `63.6%` to `~34.7%` and `~61.4%`.*
-
-**What was wrong previously:**
-- The previous `SOLUTION.md` attributed the `35.2%`–`63.6%` surviving in-situ discrepancy primarily to *"11/12 CARMA LKH clusters being labeled in-situ in Belokurov & Kravtsov (2024) and Chen & Gnedin (2024)."* While 11/12 CARMA26 LKH clusters are indeed labeled in-situ in BK24 and CG24, 5 of those 12 (`NGC 6093`, `NGC 6144`, `NGC 6256`, `NGC 6453`, `NGC 6535`) were *already* classified `Bulge` (in-situ) by Callingham et al. (2022), and 1 (`NGC 5286`) is accreted in both Callingham (2022) and BK24. Thus CARMA26 LKH cannot explain the Callingham–BK24 gap.
-
-**Changes made (`SOLUTION.md` Result, Which open part, Derivation §1, Verification, Comparison; `verify.py` Part 1):**
-- Added the complete per-group confusion matrix between Callingham et al. (2022) ($N=159$) and Belokurov & Kravtsov (2024) ($N=165$) across the $N=157$ common clusters plus coverage differences ($8$ BK24-only clusters—6 in-situ, 2 accreted—and $2$ Callingham-only accreted clusters):
-  - **Callingham (Accreted-regular) $\to$ BK24 (In-situ-regular):** exactly **43** flips ($0$ reverse; $M_{\rm now} = 8.546 \times 10^6\,M_\odot$, $M_{\rm ini} = 3.768 \times 10^7\,M_\odot$):
-    - **35 / 43 (`81.4%`):** ALL 35 regular clusters in Callingham's **Kraken** group ($M_{\rm now} = 6.63 \times 10^6\,M_\odot$, $M_{\rm ini} = 3.24 \times 10^7\,M_\odot$; the 36th Kraken cluster, `NGC 6273`, is already separated as a firm NSC and also has `BK24=1`).
-    - **7 / 43 (`16.3%`):** Callingham's **GEn** group (`BH 140`, `NGC 5897`, `NGC 6205`, `NGC 6235`, `NGC 6656`, `NGC 7078`, `NGC 7099`).
-    - **1 / 43 (`2.3%`):** Callingham's **Ungr** group (`Pal 1`).
-  - **CARMA26 LKH share of the 43 flips:** only **6 / 43 (`14.0%`)** (`NGC 4833`, `NGC 5986`, `NGC 6121`, `NGC 6254`, `NGC 6541`, `NGC 6681`), all a subset of the 35 Callingham Kraken flips.
-  - Added cross-checks on the other catalog pairs: Callingham22 vs CG24 (`37` Acc$\to$In-situ flips: `33` Kraken, `3` GEn, `1` Ungr; `6` CARMA LKH; `0` reverse), BK24 vs CG24 (`147/150 = 98.0%` agreement), and Massari25+CARMA26 vs BK24 (`30` Acc$\to$In-situ flips: `21` LKH/low-E [`11` CARMA LKH + `10` M25 `low-E`], `6` GSE/Seq, `3` Outer; `1` reverse `NGC 288`).
-- Added explicit ablation / removal tests in both `SOLUTION.md` and `verify.py` (with `assert` checks):
-
-| Test | Callingham (2022) In-situ $N\%$ | Belokurov & Kravtsov (2024) In-situ $N\%$ | Gap (Full / Common-157) |
-|---|---:|---:|---:|
-| Full catalogs | `56/159 = 35.22%` | `105/165 = 63.64%` | `28.42 pp` / `27.39 pp` |
-| Removing all 12 CARMA26 LKH | **`51/147 = 34.69%`** (`34.7%`) | **`94/153 = 61.44%`** (`61.4%`) | `26.74 pp` / `25.52 pp` |
-| Removing all 36 Callingham Kraken | **`56/123 = 45.53%`** (`45.5%`) | **`70/129 = 54.26%`** (`54.3%`) | **`8.74 pp` / `6.61 pp`** |
-
-- Rewrote the physical explanation citing Callingham et al. (2022, Sec. 5.3.2 & 7) directly: Callingham's Kraken expansion absorbed ~10 Massari et al. (2019) disk clusters and several bulge clusters at low binding energy, whereas BK24's $[\mathrm{Al/Fe}]$-calibrated $E\text{--}L_z$ boundary and CG24's ensemble classifier assign the entire low-energy inner-Galaxy/Kraken population as in-situ.
+This revision directly addresses both Round-2 reviewer requests on GitHub issue `#11619` (`pc-intake:revision-2`), retains and re-verifies all Round-1 scientific and modeling revisions (`pc-intake:revision-1`), bundles `data/` alongside `verify.py` for 100% standalone offline execution (`python3 -W error verify.py`, exit code `0`, zero warnings, `1.71–1.79 s`), and provides complete, non-truncating drop-in replacement blocks for `PC-000839/README.md` and GitHub issue `#11619` (sized strictly within the GitHub issue form field limits: `<= 1500` / `<= 2500` / `<= 3500` chars so nothing cuts mid-sentence).
 
 ---
 
-## 2. Reframing the 166/168 MOCCA Survival Rule as an Empirical Fit & Fixing the `0.090` Coefficient
+## Round-2 Reviewer Requests Addressed
 
-**Reviewer request:** *Present the `166/168` survival rule as an empirical fit to the MOCCA grid rather than a zero-fitted-parameter derivation, list the hand-set mass floors (`5e5` and `1e6` $M_\odot$) and mode-specific filling thresholds (noting swapping thresholds between `fbON` and `fbOFF` yields only `75/84` and `77/84`), and either justify or correct the separate coefficient `0.090` used for the SP maximum radius in the channel table.*
+### 1. Replacement of Stale `PC-000839/README.md`
 
-**What was wrong previously:**
-- `SOLUTION.md` claimed `"zero fitted free parameters beyond the published model envelopes"` and called the `166/168` (`98.8%`) MOCCA rule an `"analytical reduction"`, hiding the 6 hand-set/fitted parameters and mode-specific thresholds.
-- Line 675 of `previous/verify.py` used an undocumented separate constant `0.090` for $r_{h,\max}$ SP in the 4-channel table instead of the fitted whole-cluster threshold `R_wh = 0.110` from line 610.
+**Reviewer request (verbatim):**
+> *Please replace PC-000839/README.md with the revised write-up (or a short pointer to submission/SOLUTION.md), because it is still the earlier version: it attributes the catalog disagreement to 11/12 CARMA LKH clusters, says the derivation has zero fitted parameters and calls the 166/168 rule an analytical reduction, keeps the table radii based on the 0.090 coefficient, and states the second-population tension that you have withdrawn.*
 
-**Changes made (`SOLUTION.md` Result, Which open part, Derivation §3, Verification, Comparison; `verify.py` Part 3):**
-- **Completely withdrew** all "zero fitted free parameters" and "analytical derivation" claims for the `166/168` rule. Clearly separated:
-  - *Exact analytical ingredients (0 fitted parameters):* King ($W_0=5$) two-component solution ($r_{h,1}/r_h = 1.3722$ for $q \le 0.10$) and Gieles & Gnedin (2023) Eqs. (4)/(6)/(21) integrated over the smooth mean tidal envelope ($I_{\rm tid} = 5.536\,\mathrm{Gyr}$, $M_{0,\min} = 7.78 \times 10^5\,M_\odot$ MP BH-retained vs $1.50 \times 10^5\,M_\odot$ MR/BH-weak; explicitly noting `2607.00206`'s $1/f$ stochastic fluctuation term $\overline{\lambda}(t)$ is omitted).
-  - *6-parameter empirical piecewise classification fit (`166/168 = 98.8%` in-sample):* explicitly listed all 6 parameters and their discrete-grid `83/84`-preserving feasible intervals:
-    1. Shared hand-set whole-cluster mass floor: $M_{\rm wh} = 5.0 \times 10^5\,M_\odot$.
-    2. Shared hand-set 2P-core mass floor: $M_{\rm mp} = 1.0 \times 10^6\,M_\odot$.
-    3. `fbON` fitted whole-cluster filling threshold: $R_{\rm wh}^{\rm ON} = 0.110$ (discrete-grid feasible interval $[0.1023, 0.1352]$).
-    4. `fbON` fitted 2P-core filling threshold: $R_{\rm mp}^{\rm ON} = 0.050$ (feasible interval $[0.0443, 0.0589]$).
-    5. `fbOFF` fitted whole-cluster filling threshold: $R_{\rm wh}^{\rm OFF} = 0.175$ (feasible interval $[0.1704, 0.2705]$).
-    6. `fbOFF` fitted 2P-core filling threshold: $R_{\rm mp}^{\rm OFF} = 0.080$ (feasible interval $[0.0737, 0.0884]$).
-- Added explicit **cross-mode threshold swap check** and baselines in `verify.py` (with `assert` checks) and `SOLUTION.md`:
-  - `fbON` evaluated with `fbOFF` thresholds `(0.175, 0.080)`: **`75 / 84` (`89.3%`, 9 FPs, 0 FNs)**.
-  - `fbOFF` evaluated with `fbON` thresholds `(0.110, 0.050)`: **`77 / 84` (`91.7%`, 0 FPs, 7 FNs)**.
-  - Best mode-independent pooled threshold pair: `160 / 168` (`95.2%`); whole-cluster branch alone: max `75 / 84` (`89.3%`) per mode; majority-class ("all dissolve") baseline: `126 / 168` (`75.0%`).
-- **Corrected the `0.090` SP coefficient** in the 4-channel extrapolated tidal-scaling table to use the **consistent fitted whole-cluster threshold $R_{\rm wh}^{\rm ON} = 0.110$**, while also reporting the exact discrete `fbON` SP grid bracket $R_{\rm SP}^{\rm ON} \in [0.0812, 0.1353]$ (between the surviving $3\,\mathrm{pc}$ and dissolving $5\,\mathrm{pc}$ models at $M_0 = 1.17 \times 10^6\,M_\odot$) and `fbOFF` $R_{\rm wh}^{\rm OFF} = 0.175$:
+**Changes made:**
+- Created a completely revised, concise [`README.md`](./README.md) (drop-in replacement for the repository root `PC-000839/README.md`) opening with direct pointers to `submission/SOLUTION.md`, `submission/CHANGES.md`, `submission/verify.py`, and `submission/data/`.
+- Audited and eliminated all four stale Round-0 claims from `README.md`:
+  1. **Catalog disagreement:** Explicitly attributes the Callingham et al. (2022) vs Belokurov & Kravtsov (2024) gap to **Callingham's low-energy Kraken group** (`35/43 = 81.4%` of flips, plus `7/43` `GEn` and `1/43` `Ungr`, vs only `6/43 = 14.0%` CARMA26 LKH; removing all 12 CARMA26 LKH shifts full-catalog in-situ shares only from `35.2%` and `63.6%` to `34.7%` and `61.4%`, whereas removing all 36 Callingham Kraken collapses the gap to `8.7 pp` full / `6.6 pp` common-157).
+  2. **`166/168` MOCCA rule:** Explicitly presents it as a **calibrated 6-parameter empirical piecewise classification fit** (listing its two hand-set mass floors $M_{\rm wh} = 5.0 \times 10^5\,M_\odot$, $M_{\rm mp} = 1.0 \times 10^6\,M_\odot$, four distinct mode-specific filling thresholds `fbON` $(0.110, 0.050)$ vs `fbOFF` $(0.175, 0.080)$, and cross-mode swap accuracies `75/84 = 89.3%` and `77/84 = 91.7%`).
+  3. **Channel-table maximum radii:** Reports the revised SP maximum radii using the consistent fitted threshold $R_{\rm wh}^{\rm ON} = 0.110$ (`3.16`, `3.70`, `3.42`, `4.07`, `3.87`, `5.29`, `8.79` pc at $M_0 = 1.17 \times 10^6\,M_\odot$, with discrete `fbON` SP grid bracket `[0.0812, 0.1353]` and `fbOFF` $R_{\rm wh}^{\rm OFF} = 0.175$).
+  4. **Withdrawn $f_{\rm 2P}$ claim:** Completely removed; replaced with the total-mass-only pigeonhole audit of Della Croce et al. (2026) Fig. 1 (proving $\ge 45\%\text{--}70\%$ of post-SE 2P mass also escaped, consistent with Vesperini et al. 2021 and `2607.00206` Sec. 2) and the explicitly scoped late-time secular Milone et al. (2017) audit (noting Phase-2 secular evolution is decoupled from early Phase-1 1P loss per Vesperini et al. 2021 Fig. 5).
 
-| Channel Tidal History ($M_0 = 1.17 \times 10^6\,M_\odot$) | Old $r_{h,\max}$ SP (ad-hoc `0.090`) | New $r_{h,\max}$ SP (consistent `R_wh_ON = 0.110`) | Discrete `fbON` SP Grid Bracket `[0.0812, 0.1353]` | `fbOFF` (`R_wh_OFF = 0.175`) |
-|---|---:|---:|---:|---:|
-| In-situ MW (`A=1.83e5, R_G=2.0`) | `2.59 pc` | **`3.16 pc`** | `2.33–3.89 pc` | `5.03 pc` |
-| In-situ MW (`A=1.00e5, R_G=2.0`) | `3.03 pc` | **`3.70 pc`** | `2.73–4.55 pc` | `5.89 pc` |
-| Accreted LKH (`t_m=1.5, R_G=1.43`) | `2.80 pc` | **`3.42 pc`** | `2.52–4.21 pc` | `5.44 pc` |
-| Accreted GSE (`2607.00206` fiducial, `R_G=6.0`) | `3.33 pc` | **`4.07 pc`** | `3.00–5.00 pc` | `6.47 pc` |
-| Accreted GSE (empirical `R_G=2.73`) | `3.17 pc` | **`3.87 pc`** | `2.86–4.76 pc` | `6.16 pc` |
-| Outer Dwarf (`A=4.7e4, R_G=22.0`) | `4.33 pc` | **`5.29 pc`** | `3.90–6.51 pc` | `8.42 pc` |
-| Outer Dwarf (`A=1.0e4, t_m=0.5, R_G=22.0`) | `7.19 pc` | **`8.79 pc`** | `6.49–10.81 pc` | `13.98 pc` |
+### 2. Synchronization of GitHub Issue `#11619` Fields (`Which open part`, `Earlier submissions this builds on`, and `Result`)
+
+**Reviewer request (verbatim):**
+> *Please update the issue's "Earlier submissions this builds on" and "Which open part" fields to match the revision; in particular, the former still says that 11/12 CARMA LKH labels resolve the disagreement, that you derive an analytical survival law matching 166/168 models, and that observations limit extreme first-population stripping as the dominant pathway.*
+
+**Changes made:**
+- Audited the live issue `#11619` body, confirming that `### Which open part does this address?` (truncated at 1,500 chars) and `### Earlier submissions this builds on` (truncated at 2,506 chars) still contained Round-0 text—including the three stale claims cited above—and that `### Result` was also truncated mid-sentence at 3,500 chars.
+- Audited [`SOLUTION.md`](./SOLUTION.md) line by line and applied targeted polish fixes:
+  - Added the top-level `# Title` H1 header while preserving the exact 7 required H2 sections (`## Result`, `## Claim`, `## Which open part`, `## Derivation`, `## Verification`, `## Sources`, `## Comparison with known results`).
+  - Rephrased Derivation §3.1's heading (`Fixed published structural and tidal-impulse scaling ingredients (distinct from the 6-parameter empirical fit below)`) and total-mass audit phrasing to remove any ambiguous leftover wording.
+  - Updated the GSE+Seq hybrid birth mass in Derivation §4.2 from `3.23e8` to `3.25e8 M_sun` to match `verify.py`'s exact `3.246e8 M_sun` to 3 significant figures, and `20.2x` to `20.0x` (`7.657% / 0.383%`).
+  - Added Claeyssens et al. (2026) published journal/DOI (`A&A 714, A148, DOI: 10.1051/0004-6361/202659135`) and Jordán et al. (2007, `ApJS 171, 101`, `arXiv:astro-ph/0702496`, cited in the text) to `## Sources` (all 24 sources opened and verified).
+  - Updated `## Comparison with known results` so it matches `### Earlier submissions this builds on` verbatim with zero stale Round-0 claims.
+- Provided complete, untruncated, 100%-consistent drop-in replacement blocks for **Issue Title**, **`### Which open part does this address?`**, **`### Earlier submissions this builds on`**, and **`### Result`** in the dedicated section below.
 
 ---
 
-## 3. Withdrawal of Claimed $f_{\rm 2P}$ Tension with Della Croce et al. (`arXiv:2607.00206`, Sec. 2)
+## Summary of Retained Round-1 Scientific & Verification Revisions
 
-**Reviewer request:** *Either compute the final second-population fraction ($f_{\rm 2P,final}$) of the surviving simulated clusters, or withdraw the claimed tension with observed Milone et al. (2017) fractions and the conclusions resting on it, since `verify.py` computes only final total masses and Della Croce et al. (`arXiv:2607.00206`, Section 2) state that the resulting ratios are broadly consistent with Galactic clusters.*
-
-**Direct audit of `arXiv:2607.00206` (LaTeX source `aa60579-26.tex`, Sec. 2 & Fig. 1) and Vesperini et al. (2021, `arXiv:2102.01717`):**
-- Della Croce et al. (`arXiv:2607.00206`) do **not** publish individual final $f_{\rm 2P}$ values, tables, or initial-condition-to-hexagon labels for the 42 surviving endpoints in Fig. 1 (Sec. 3 explicitly defers internal dynamical properties and stellar content to subsequent papers in the series).
-- In **Section 2**, Della Croce et al. explicitly state that early preferential 1P loss *"increases the 2P-to-1P ratio in clusters (Vesperini et al. 2021) to values broadly consistent with the range of present-day fractions observed in Galactic GCs (e.g., Milone et al. 2017)."*
-- Moreover, inspecting the digitized total final masses in `della_croce_2026_final_hexagons.csv` **proves quantitatively that total mass loss cannot force $f_{\rm 2P,final} \gtrsim 0.80\text{--}0.95$**:
-  - For an $M_0 = 1.17 \times 10^6\,M_\odot$ model ($f_{\rm 2P,0}=0.25, f_{\rm SE}=0.55$), the initial post-stellar-evolution 2P mass is $M_{\rm 2P,SE} = 1.609 \times 10^5\,M_\odot$.
-  - By the pigeonhole principle (only 3 of the 16 `fbON` MP survivors start at $M_0 = 5.86 \times 10^5\,M_\odot$), at least 6 of the 9 hexagons $<0.90 \times 10^5\,M_\odot$ must start at $M_0 = 1.17 \times 10^6\,M_\odot$, finishing at total mass $M_{\rm final} \le 0.892 \times 10^5\,M_\odot$ (down to $0.475 \times 10^5\,M_\odot$)—i.e., $M_{\rm final}/M_{\rm 2P,SE} \le 0.55$ (down to $0.30$).
-  - Thus **at least $45\%\text{--}70\%$ of the post-SE 2P mass also escaped over 12 Gyr**, fully consistent with Vesperini et al. (2021, Table 2 & Figs. 1–5), where spatial mixing after the first ~1–2 Gyr causes both 1P and 2P stars to escape together so models losing $>95\%$ of total stars still end at $M_{\rm 2P}/M_{\rm tot} = 0.53\text{--}0.80$.
-
-**Changes made (`SOLUTION.md` Result, Which open part, Derivation §2 & §3, Verification, Comparison; `verify.py` Parts 2 & 3):**
-- **Completely withdrew** the uncomputed claim that `2607.00206`'s extended `fbON` MP survivors reach $f_{\rm 2P,final} \gtrsim 0.80\text{--}0.95$.
-- **Completely withdrew** the claimed tension between `2607.00206` and observed Milone et al. (2017) $f_{\rm 2P}$ values (removed the `[0.4, 1.0]e5` $M_\odot$ window / `"0/44 Type I GCs exceed 0.85"` tension argument from `SOLUTION.md` and `verify.py`) and every conclusion resting on that claimed tension.
-- Replaced the unlabelled hexagon claim with a strict **total-mass-only pigeonhole audit** of the 42 Fig. 1 hexagons: exact population-averaged $\sum M_0/\sum M_{\rm final} = 6.78\times$ (`MP fbON`), $6.84\times$ (`MP fbOFF`), $2.26\times$ (`SP fbON`), $2.64\times$ (`SP fbOFF`), exact pigeonhole lower bounds for $\ge 6$ (`M_fin <= 0.892e5`, `M0/M_fin >= 13.1x`) and $\ge 7$ (`M_fin <= 1.177e5`, `M0/M_fin >= 9.9x`) survivors from $M_0 = 1.17 \times 10^6\,M_\odot$, the explicit 2P-mass-loss consistency proof ($M_{\rm final}/M_{\rm 2P,SE} \le 0.55$), and a clearly separated total-mass-only discussion of CARMA GSE / Fornax host stellar-mass budgets.
-- **Reframed Part 2** (Milone et al. 2017 + Baumgardt DR3 multivariate audit) strictly as an empirical test of **late-time secular (Phase-2)** tidal evolution (quantifying Baumgardt & Hilker 2018's escape-velocity dominance $R^2=0.566$ and $b_2/b_1 = 0.583 < 1$), explicitly citing Vesperini et al. (2021, Sec. 3.1 & Fig. 5) to state that late-time secular tracers decouple from early Phase-1 preferential 1P loss and therefore do **not** contradict Della Croce et al. (2026) Sec. 2.
+All three Round-1 scientific revisions remain intact and verified by `python3 -W error verify.py` (`1.71–1.79 s`, exit code `0`):
+1. **Kraken-driven catalog disagreement (Derivation §1, `verify.py` Part 1):** Complete Callingham (2022) vs Belokurov & Kravtsov (2024) confusion matrix on $N=157$ common clusters (`43` Acc$\to$In-situ flips, `0` reverse: `35/43 = 81.4%` Callingham Kraken, `7/43 = 16.3%` `GEn`, `1/43 = 2.3%` `Ungr`, only `6/43 = 14.0%` CARMA26 LKH) plus ablation tests (removing 12 CARMA LKH: `35.22% -> 34.69%` and `63.64% -> 61.44%`; removing 36 Callingham Kraken: `35.22% -> 45.53%` and `63.64% -> 54.26%`, collapsing the common-157 gap from `27.39 pp` to `6.61 pp`).
+2. **Calibrated 6-parameter empirical MOCCA fit & consistent $R_{\rm wh}^{\rm ON}=0.110$ radii (Derivation §3, `verify.py` Part 3):** Explicit separation of fixed published King ($W_0=5$) + GG23 Eqs. (4)/(6)/(21) scalings from the 6-parameter empirical piecewise fit (`166/168 = 98.8%` in-sample; hand-set floors `5.0e5` and `1.0e6 M_sun`; distinct mode-specific thresholds `fbON` `(0.110, 0.050)` vs `fbOFF` `(0.175, 0.080)`; cross-mode swap `75/84 = 89.3%` and `77/84 = 91.7%`; pooled ceiling `160/168 = 95.2%`), and replacement of the ad-hoc `0.090` SP coefficient with consistent $R_{\rm wh}^{\rm ON}=0.110$ (SP radii `3.16–8.79 pc`, discrete `fbON` SP grid bracket `[0.0812, 0.1353]`, `fbOFF` `0.175`).
+3. **Withdrawal of uncomputed $f_{\rm 2P,final}$ discrepancy & late-time secular scoping (Derivation §2 & §3.4, `verify.py` Parts 2–3):** Strict total-mass-only pigeonhole audit of the 42 Fig. 1 hexagons (`6.78x` population-averaged `fbON` MP mass loss; $\ge 6$ survivors from $1.17 \times 10^6\,M_\odot$ with $M_{\rm final}/M_{\rm 2P,SE} \le 0.55$, proving $\ge 45\%\text{--}70\%$ post-SE 2P mass loss, consistent with Vesperini et al. 2021 Table 2 and `2607.00206` Sec. 2), and explicit Phase-2 secular scoping of the Milone et al. (2017) audit ($b_2/b_1 = 0.583 < 1$; $\log v_{\rm esc}$ $R^2=0.566$ quantifying Baumgardt & Hilker 2018).
+4. **Bibliographic & packaging accuracy:** Corrected Gieles & Gnedin (2023) to Eqs. (4)/(6)/(21), Chen & Gnedin (2024) to *The Open Journal of Astrophysics* 7, 23, Kruijssen (2015) mass truncation to Eq. (4), Claeyssens et al. (2026) to *A&A* 714, A148, and bundled all 4 CSV tables in `data/` loaded relative to `verify.py`.
 
 ---
 
-## 4. Additional Accuracy & Packaging Improvements
+## Ready-to-Apply GitHub Issue & README Updates
 
-- **Standalone data loading:** Verified `verify.py` loads all four CSV files via `Path(__file__).resolve().parent / "data"` with bundled copies inside `data/` (byte-identical to the source tables), zero hardcoded absolute paths, zero network calls, and runs cleanly from `/tmp` in `~1.8 s` with exit code `0`.
-- **Bibliographic & equation-number corrections:**
-  - Corrected Gieles & Gnedin (2023) equation citation from "Eq. 1" (which is the no-BH Baumgardt & Makino 2003 rate) to **Eqs. (4), (6), and (21)** (implemented as Eq. 1 of Rostami-Shirazi et al. 2025), and added Gieles & Gnedin (2023, `arXiv:2303.03791`) explicitly to `## Sources`.
-  - Corrected Chen & Gnedin (2024, `arXiv:2401.17420`) journal citation from `MNRAS 527, 3692` to *The Open Journal of Astrophysics* 7, 23 (DOI `10.33232/001c.116169`).
-  - Corrected Kruijssen (2015) $\log(M_c/M_\odot) \simeq 6.5 + 0.7[\mathrm{Fe/H}]$ citation from Eq. (5) to **Eq. (4)**.
-  - Added Baumgardt & Hilker (2018, `arXiv:1804.08359`), Massari et al. (2019, `arXiv:1906.08271`), Vesperini et al. (2021, `arXiv:2102.01717`), and Hypki et al. (2022, `arXiv:2205.05397`) to `## Sources` (all opened and verified), and removed two uncited entries (`Souza et al. 2026`, `Webb et al. 2024`) from `## Sources`.
+- **Repository `PC-000839/README.md` replacement:** Replace the stale `PC-000839/README.md` directly with the revised `README.md` bundled alongside `SOLUTION.md`, `verify.py`, `CHANGES.md`, and `data/` in this submission package.
+- **GitHub Issue `#11619` drop-in replacement blocks (complete, untruncated, sized strictly within the GitHub issue form limits `1500` / `2500` / `3500` chars, and 100% consistent with `SOLUTION.md`):**
+
+### Issue Title
+
+```text
+[PC-839] Solution: Four-channel Milky Way globular cluster birth budget: in-situ formation dominates initial mass (57.8-77.4%) in all four origin catalogs
+```
+
+### `### Which open part does this address?`
+
+```markdown
+PC-839 asks what relative contributions the major birth channels made to surviving old globular clusters (GCs) after early destruction and migration. Four quantitative gaps remained open in the 2026 published record:
+
+1. **MW origin discrepancy & survival bias:** Surviving in-situ fractions span $35.2\%$ (Callingham et al. 2022) to $63.6\%$ (Belokurov & Kravtsov 2024) without cluster-level confusion matrices isolating Callingham's Kraken group vs CARMA LKH, or a unified inversion combining all four 2022–2026 catalogs, Baumgardt DR3 secular masses, $Z$-dependent BH heating (Gieles & Gnedin 2023; Rostami-Shirazi et al. 2025), CARMA migration times, and Kruijssen (2015) + Claeyssens et al. (2026) tidal shocks.
+2. **Della Croce et al. (2026, `arXiv:2607.00206`) & secular $f_{\rm 2P}$:** `2607.00206` simulated one GSE-like tidal track and published surviving total masses without a compact empirical survival fit, multi-channel scaling, or host-budget check; separately, late-time secular $f_{\rm 2P}$ stripping vs escape velocity (Milone et al. 2017; Baumgardt & Hilker 2018) needed isolation from early Phase-1 loss.
+3. **Stripped NSCs:** Bridging MW NSCs (Pfeffer et al. 2021) with $10^{11.5}\text{--}10^{15}\,M_\odot$ halo scaling (Pfeffer et al. 2014).
+4. **EDGE/LYRA GCDs:** Quantifying Taylor et al. (2025) / Gutcke (2024) ceilings against all 167 MW GCs.
+
+**Scope:** We do not compute unpublished per-population final $f_{\rm 2P}$ for `2607.00206`.
+```
+
+### `### Earlier submissions this builds on`
+
+```markdown
+None — searching `OpenRSI-Foundation/physics-commons` finds only issue `#11619` for `PC-839` (zero independent earlier submissions). Relative to the published record:
+
+- **MW origin catalogs (Callingham et al. 2022; Belokurov & Kravtsov 2024; Chen & Gnedin 2024; Massari 2025; Massari et al. 2026):** Confusion matrices on 157 common GCs prove the $28.4\,\mathrm{pp}$ surviving-number gap ($35.2\%$ vs $63.6\%$) comes overwhelmingly from Callingham's Kraken group (**35/43 = 81.4%** of Acc$\to$In-situ flips, plus 7 `GEn`, 1 `Ungr`), not CARMA LKH (only **6/43 = 14.0%**; removing all 12 CARMA LKH shifts shares only to $34.7\%$ and $61.4\%$, whereas removing all 36 Kraken collapses the common-157 gap from $27.4$ to $6.6\,\mathrm{pp}$). Combining all four catalogs with Baumgardt DR3, CARMA migration times, Pfeffer et al. (2021) NSCs, Kruijssen (2014, 2015) shocks, Claeyssens et al. (2026) ICMF ($\beta=-1.89$), and GG23 / Rostami-Shirazi et al. (2025) BH heating shows in-situ formation dominates secular initial mass ($57.8\%\text{--}77.4\%$; $57.0\%$ with $Z$-dependent BH heating) and pre-shock birth mass ($70.4\%\text{--}84.2\%$), while outer dwarfs gain $10\text{--}20\times$ from survival bias and stripped NSCs rise from $0.7\%$ of birth mass to $16.7\%$ of surviving mass ($53.5\%$ above $10^6\,M_\odot$).
+- **Della Croce et al. (2026, `arXiv:2607.00206`), Vesperini et al. (2021), Hypki et al. (2022), & Baumgardt & Hilker (2018):** We pair fixed King ($W_0=5$) + GG23 Eqs. (4)/(6)/(21) scalings with a **calibrated 6-parameter empirical piecewise fit** (`166/168 = 98.8%` in-sample; floors $5\times 10^5, 10^6\,M_\odot$; distinct `fbON`/`fbOFF` thresholds dropping to `75/84` and `77/84` when swapped), extrapolate consistently with $R_{\rm wh}^{\rm ON}=0.110$ across MW channels ($r_{h,\max}=3.16\text{--}8.79\,\mathrm{pc}$), and show via a total-mass pigeonhole audit that heavily stripped `fbON` MP survivors lose $\ge 45\%\text{--}70\%$ of post-SE 2P mass—consistent with Vesperini et al. (2021) and `2607.00206` Sec. 2. Our Milone et al. (2017) audit quantifies late-time secular $v_{\rm esc}$ dominance ($R^2=0.566, b_2/b_1=0.583<1$), decoupled from early Phase-1 1P loss.
+- **Taylor et al. (2025) & Pfeffer et al. (2014, 2021):** DM-halo GCDs supply $0/150$ MW GCs below $[\mathrm{Fe/H}]=-2.40$ ($<0.6\%$ mass); stripped NSCs stay $0.68\%\text{--}0.80\%\,N$ across $10^{11.5}\text{--}10^{15}\,M_\odot$ yet dominate above $2\text{--}5\times 10^6\,M_\odot$.
+```
+
+### `### Result`
+
+```markdown
+Cross-matching the 167 Baumgardt & Vasiliev *Gaia* DR3 GCs ($M_{\rm now}=3.777\times 10^7\,M_\odot$, secular $M_{\rm ini}=2.010\times 10^8\,M_\odot$) with Harris (2010), all four 2022–2026 origin catalogs (Massari 2025+CARMA 2026, Callingham et al. 2022, Chen & Gnedin 2024, Belokurov & Kravtsov 2024), Pfeffer et al. (2021) NSCs, Milone et al. (2017) $f_{\rm 2P}$ ($N=54$; 44 Type I), all 168 MOCCA models and 42 endpoints of Della Croce et al. (2026, `arXiv:2607.00206`), and Taylor et al. (2025) EDGE GCDs yields four results (full tables in `submission/SOLUTION.md`):
+
+1. **Four-channel MW budget, Kraken reconciliation, & In-Situ Birth-Mass Invariant:** Surviving in-situ shares span $35.2\%\text{--}63.6\%\,N$ ($32.7\%\text{--}56.4\%\,M_{\rm now}$), yet **in-situ regular GCs dominate secular $M_{\rm ini}$ ($57.8\%\text{--}77.4\%$) and pre-shock birth mass ($70.4\%\text{--}84.2\%$ above $10^4\,M_\odot$, $\beta=-1.89$)** in all four catalogs (M25+CARMA26 birth mass: $70.9\%$ in-situ, $28.4\%$ accreted [$9.9\%$ LKH, $17.2\%$ GSE/Seq, $1.2\%$ outer], $0.71\%$ NSCs, $<0.1\%$ GCDs). On 157 common GCs, the $28.4\,\mathrm{pp}$ Callingham–BK24 gap comes from **Callingham's Kraken group**: **43** Acc$\to$In-situ flips ($0$ reverse) comprise **35/43 ($81.4\%$)** Kraken, **7/43** `GEn`, **1/43** `Ungr`, vs only **6/43 ($14.0\%$)** CARMA LKH (5 of 12 CARMA LKH were already `Bulge` in Callingham 2022; 1 is accreted in both). Removing all 12 CARMA LKH shifts shares only from $35.2\%/63.6\%$ to **$34.7\%/61.4\%$**; removing all 36 Kraken collapses the gap to **$8.7\,\mathrm{pp}$** ($6.6\,\mathrm{pp}$ common-157). $Z$-dependent BH heating (GG23 Eqs. 4/21; Rostami-Shirazi et al. 2025) raises secular $M_0$ $+60.8\%$ ($1.529\to 2.458\times 10^8\,M_\odot$; $2.75\times$ in-situ MP, $2.09\times$ LKH) with in-situ at $57.0\%$.
+2. **Mass-regime segregation & NSC scaling:** Stripped NSCs supply $0\%$ below $10^5\,M_\odot$, $18.2\%$ of $M_{\rm now}$ above $10^5\,M_\odot$, and **$53.5\%$ (2/6: $\omega$ Cen, M54) above $10^6\,M_\odot$**, where **0/6** are regular accreted GCs. Across $M_{\rm vir}=10^{11.5}\text{--}10^{15}\,M_\odot$ (Pfeffer et al. 2014 + Jordán et al. 2007 GCMF), NSCs stay $0.68\%\text{--}0.80\%\,N$ ($3.2\%\text{--}7.3\%$ mass) yet supply $5.4\%\text{--}24.4\%$ above $10^6\,M_\odot$ and $43.2\%\text{--}99.8\%$ above $5\times 10^6\,M_\odot$.
+3. **Calibrated 6-parameter MOCCA fit, channel scaling, total-mass audit, & secular $f_{\rm 2P}$:** Pairing King ($W_0=5$) + GG23 scalings with a **calibrated 6-parameter empirical fit** (floors $5\times 10^5, 10^6\,M_\odot$; `fbON` $[0.110, 0.050]$ vs `fbOFF` $[0.175, 0.080]$) matches **166/168 ($98.8\%$)** in-sample (swapping modes drops to **`75/84` and `77/84`**). Consistent $R_{\rm wh}^{\rm ON}=0.110$ scaling gives SP $r_{h,\max}=3.16\text{--}4.07\,\mathrm{pc}$ (inner/GSE) rising to $5.29\text{--}8.79\,\mathrm{pc}$ in outer dwarfs. On 42 Fig. 1 hexagons (`fbON` MP mean loss $6.78\times$), $\ge 6$ survivors from $1.17\times 10^6\,M_\odot$ end at $M_{\rm final}/M_{\rm 2P,SE}\le 0.55$, proving $\ge 45\%\text{--}70\%$ 2P loss—consistent with `2607.00206` Sec. 2 and Vesperini et al. (2021). In Milone et al. (2017, Type I $N=44$), late-time secular 1P stripping is rejected ($b_2/b_1=0.583<1, p=0.00319$; $\log v_{\rm esc}$ $R^2=0.566$), decoupled from early Phase-1 loss.
+4. **EDGE/LYRA GCD ceiling:** **0/150** MW GCs have $[\mathrm{Fe/H}]<-2.40$, confining DM-halo GCDs to $<0.6\%$ of MW GC mass.
+```

@@ -4,7 +4,7 @@ Standalone offline verification script for Physics Commons problem PC-000820 (PC
 "Is the El Nino-Southern Oscillation damped or self-sustained?"
 
 Requirements: Python 3 stdlib, numpy, scipy only. No network access.
-Deterministic seeds throughout. Expected runtime: ~65-95 seconds (< 2 minutes).
+Deterministic seeds throughout. Expected runtime: ~100-140 seconds (< 3 minutes).
 
 Embedded public-domain observational datasets (downloaded 2026-12-27):
   1. HadISST1.1 Nino3 & Nino3.4 monthly SST anomalies (1870-01 to 2024-12, N=1860 mo)
@@ -227,13 +227,14 @@ def kurt_analytic_hopf(Lam):
 
 
 def solve_fp_2d(R, eps, F1, F2, bT, cT, bh, B, sigT, sigH,
-                strat=False, NT=141, Nh=141, LT=6.0, Lh=6.0):
+                strat=False, NT=141, Nh=141, LT=6.0, Lh=6.0,
+                Tmin=None, Tmax=None, hmin=None, hmax=None):
     """2nd-order conservative finite-volume solver for the stationary 2D Fokker-Planck PDE:
        -d_T(f_T p) - d_h(f_h p) + d_TT(D_T p) + D_h d_hh p = 0
-    on [-LT, LT] x [-Lh, Lh] with zero-flux boundaries.
+    on [Tmin, Tmax] x [hmin, hmax] (default [-LT, LT] x [-Lh, Lh]) with zero-flux boundaries.
     """
-    T = np.linspace(-LT, LT, NT)
-    h = np.linspace(-Lh, Lh, Nh)
+    T = np.linspace(-LT if Tmin is None else Tmin, LT if Tmax is None else Tmax, NT)
+    h = np.linspace(-Lh if hmin is None else hmin, Lh if hmax is None else hmax, Nh)
     dT = T[1] - T[0]
     dh = h[1] - h[0]
     N = NT * Nh
@@ -285,7 +286,7 @@ def solve_fp_2d(R, eps, F1, F2, bT, cT, bh, B, sigT, sigH,
                   + np.abs(p[:, 0]).sum() + np.abs(p[:, -1]).sum()) * dT * dh)
     return {
         "TT": TT, "HH": HH, "w": w, "fT": fT, "fh": fh, "gT": gT,
-        "std": np.sqrt(var), "skew": sk, "kurt": kt, "bdry": bdry,
+        "mu": mu, "std": np.sqrt(var), "skew": sk, "kurt": kt, "bdry": bdry,
     }
 
 
@@ -430,7 +431,7 @@ def verify_section_1():
     fdt_cases = [
         ("WT25 Self-Sust (white eqv)",    (0.45, 0.26, 0.21, 15.0, 0.79, 1.35, 0.0, 0.0,
                                            2.63 * np.sqrt(2 * 3 / 360.0), 13.8 * np.sqrt(2 * 3 / 360.0)), 4.0, 40.0),
-        ("Han Tbl2 SS-2 (BJ=+0.05/mo)",   (0.20, 0.10, 0.20, 0.20, 0.0, 0.02, 0.0, 0.0, 0.20, 0.20), 6.0, 6.0),
+        ("Han Tbl2 SS-1 (v2, BJ=+0.05)",  (0.20, 0.10, 0.20, 0.20, 0.0, 0.02, 0.0, 0.0, 0.20, 0.20), 6.0, 6.0),
         ("SS_opt2 (Ra=0, B=0.9 Ito)",     (0.08, 0.06, 0.14, 0.15, 0.03, 0.075, 0.07, 0.9, 0.30, 0.28), 8.0, 8.0),
     ]
     for name, p, LT, Lh in fdt_cases:
@@ -520,7 +521,7 @@ def verify_section_2(noaa):
     assert abs(ratio_conv - 2.25) < 0.02
 
     # 2C. Critical Hopf convergence up to 3pi/4 as cT -> 0+
-    print("[2C] 2D FP PDE at critical Hopf (Lam=0) vs cT -> 0+ and supercritical Han Table 2 SS-2/SS-3:")
+    print("[2C] 2D FP PDE at critical Hopf (Lam=0) vs cT -> 0+ and supercritical Han Table 2 SS-1/SS-2 (v2):")
     crit_ks = []
     for cT in [0.08, 0.02, 0.005, 0.001, 0.0002]:
         om = np.sqrt(0.20 * 0.20 - 0.15**2)
@@ -535,9 +536,9 @@ def verify_section_2(noaa):
     assert np.all(np.diff(crit_ks) > 0.0) and crit_ks[-1] > 2.32
 
     for name, p, LT, Lh in [
-        ("Han Tbl2 SS-2 (BJ=+0.05)", (0.20, 0.10, 0.20, 0.20, 0.0, 0.02, 0.0, 0.0, 0.20, 0.20), 5.5, 5.5),
-        ("Han Tbl2 SS-3/WT25 (bT=0)",(0.038, 0.022, 0.155, 0.138, 0.0, 0.088, 0.0, 0.0, 0.193, 0.144), 3.5, 3.5),
-        ("Han Tbl2 SS-3/WT25 (bT>0)",(0.038, 0.022, 0.155, 0.138, 0.02, 0.088, 0.0, 0.0, 0.193, 0.144), 3.5, 3.5),
+        ("Han Tbl2 SS-1 (v2, +0.05)", (0.20, 0.10, 0.20, 0.20, 0.0, 0.02, 0.0, 0.0, 0.20, 0.20), 5.5, 5.5),
+        ("Han Tbl2 SS-2/WT25 (bT=0)", (0.038, 0.022, 0.155, 0.138, 0.0, 0.088, 0.0, 0.0, 0.193, 0.144), 3.5, 3.5),
+        ("Han Tbl2 SS-2/WT25 (bT>0)", (0.038, 0.022, 0.155, 0.138, 0.02, 0.088, 0.0, 0.0, 0.193, 0.144), 3.5, 3.5),
     ]:
         R, eps, F1, F2, bT, cT, bh, B, sT, sH = p
         om = np.sqrt(F1 * F2 - 0.25 * (R + eps)**2)
@@ -610,12 +611,13 @@ def verify_section_2(noaa):
                   f"90%CI=[{obs_50yr_n3['kt_ci'][0]:.2f},{obs_50yr_n3['kt_ci'][1]:.2f}]")
             print(f"       Obs median AC(1,3,6,12,18,24,36)=({ac_o})")
 
-    # 2F. Explicit self-sustained counterexamples SS_opt2 & SS_opt3: Floquet + limit cycle + full Han26 benchmarks
+    # 2F. Explicit self-sustained counterexamples SS_T3_strict, SS_opt2 & SS_opt3: Floquet + LC + full Han26 benchmarks
     print("[2F] Exact Floquet exponents, noise-free limit cycles & full Han et al. (2026) benchmarks:")
     models = [
         ("Han26 Opt Damped (BJ=-0.050)", (0.03, 0.16, 0.13, 0.14, 0.16, 0.02, 0.001, 0.03, 0.4, 0.20, 0.20), -0.600),
-        ("SS_opt2 (BJ=+0.010, +0.12/yr)", (0.08, 0.17, 0.06, 0.14, 0.15, 0.03, 0.075, 0.07, 0.90, 0.30, 0.28), +0.120),
-        ("SS_opt3 (BJ=+0.020, +0.24/yr)", (0.10, 0.17, 0.06, 0.14, 0.15, 0.035, 0.095, 0.07, 0.95, 0.32, 0.28), +0.240),
+        ("SS_T3_strict (Tbl3+6,+.12/yr)",(0.08, 0.16, 0.06, 0.15, 0.15, 0.05, 0.060, 0.05, 1.00, 0.25, 0.25), +0.120),
+        ("SS_opt2 (BJ=+0.010, +0.12/yr)",(0.08, 0.17, 0.06, 0.14, 0.15, 0.03, 0.075, 0.07, 0.90, 0.30, 0.28), +0.120),
+        ("SS_opt3 (BJ=+0.020, +0.24/yr)",(0.10, 0.17, 0.06, 0.14, 0.15, 0.035, 0.095, 0.07, 0.95, 0.32, 0.28), +0.240),
     ]
     omega_a = 2.0 * np.pi / 12.0
     for name, p, g_true_yr in models:
@@ -672,7 +674,8 @@ def verify_section_2(noaa):
         std_med = float(np.median(Tf.std(axis=1)))
         sk_med = float(np.median(skew(Tf, axis=1)))
         kt_med = float(np.median(kurtosis(Tf, axis=1, fisher=False)))
-        kt_des = float(kurtosis((T3 / s_m[None, None, :]).ravel(), fisher=False))
+        kt_des = float(np.median(kurtosis((T3 / s_m[None, None, :]).reshape(n_ens, 600), axis=1, fisher=False)))
+        assert kt_des < kt_med, f"Seasonal deseasonalization must reduce kurtosis for {name}"
         acs = np.array([np.mean([np.corrcoef(Tf[i, :-l], Tf[i, l:])[0, 1] for i in range(n_ens)])
                         for l in [1, 3, 6, 12, 18, 24, 36]])
         ac_rmse = float(np.sqrt(np.mean((acs - obs_50yr_n3["ac_med"])**2)))
@@ -704,6 +707,174 @@ def verify_section_2(noaa):
             assert 0.20 <= sk_med <= 0.90
             assert 2.80 <= kt_med <= 4.50
             assert ac_rmse < 0.04
+        if "SS_T3_strict" in name:
+            assert 0.70 <= std_med <= 0.90
+            assert 0.65 <= sk_med <= 0.90
+            assert 3.00 <= kt_med <= 4.50
+            assert ac_rmse < 0.07
+
+    # 2G. Han et al. (2026, arXiv:2506.11206v2) Sec. 4 'Self-sustained 3' (B=1.0, bT=0.05) reproduction,
+    #     common-random-number ablation of SS_opt2/SS_opt3 vs Table 3/6 ranges, and b_h x c_T skewness reversal
+    print("[2G] Han et al. (2026, v2) Sec. 4 Self-sustained 3 (B=1.0, bT=0.05) & SS_opt2/SS_opt3 ablation:")
+
+    # 2G-1: Reproduce Table 3 (Self-sustained 3, R > eps, cT >= 0.02) baseline vs Sec. 4 extra (B=1.0, bT=0.05)
+    re_pairs = [(r / 100.0, e / 100.0) for r in range(0, 32, 2) for e in range(0, 32, 2) if r > e]
+    cT_vals = [c / 100.0 for c in range(2, 22, 2)]
+    F_vals = [0.15, 0.20, 0.25]
+    s_vals = [0.15, 0.20, 0.25]
+    rng_g = np.random.default_rng(20260)
+    n_samp = 2000
+    re_idx = rng_g.integers(0, len(re_pairs), size=n_samp)
+    R_s = np.array([re_pairs[i][0] for i in re_idx])
+    e_s = np.array([re_pairs[i][1] for i in re_idx])
+    F1_s = rng_g.choice(F_vals, size=n_samp)
+    F2_s = rng_g.choice(F_vals, size=n_samp)
+    cT_s = rng_g.choice(cT_vals, size=n_samp)
+    sT_s = rng_g.choice(s_vals, size=n_samp)
+    sH_s = rng_g.choice(s_vals, size=n_samp)
+    BJ_s = 0.5 * (R_s - e_s)
+    disc_s = F1_s * F2_s - 0.25 * (R_s + e_s)**2
+    osc_s = disc_s > 0.0
+    wyrtki_s = np.sqrt(np.maximum(0.0, disc_s))
+    print(f"  [2G-1] Han Table 3 grid sample (n={n_samp} of 97,200 combos with R>eps, cT>=0.02): "
+          f"mean BJ={BJ_s.mean():.4f}/mo ({12*BJ_s.mean():.2f}/yr), frac(BJ<=0.02)={np.mean(BJ_s<=0.0201):.3f}, "
+          f"oscillatory={osc_s.sum()}/{n_samp} ({100*osc_s.mean():.1f}%)")
+    dt_g = 0.025; spm_g = 40; sqdt_g = np.sqrt(dt_g); skip_g = 100 * 12; keep_g = 50 * 12
+    sec4_stats = {}
+    for tag, bT_v, B_v in [("Tbl3 base (B=0, bT=0)", 0.0, 0.0),
+                           ("Sec4 extra (B=1, bT=.05)", 0.05, 1.0)]:
+        rng_s = np.random.default_rng(777)
+        T = np.zeros(n_samp); h = np.zeros(n_samp)
+        Tout = np.empty((n_samp, keep_g))
+        for mo in range(skip_g + keep_g):
+            for _ in range(spm_g):
+                g = sT_s * (1.0 + B_v * np.where(T > 0.0, T, 0.0))
+                T = np.clip(T + (R_s * T + F1_s * h + bT_v * T**2 - cT_s * T**3) * dt_g
+                            + g * rng_s.standard_normal(n_samp) * sqdt_g, -50.0, 50.0)
+                h = np.clip(h + (-e_s * h - F2_s * T) * dt_g
+                            + sH_s * rng_s.standard_normal(n_samp) * sqdt_g, -50.0, 50.0)
+            if mo >= skip_g:
+                Tout[:, mo - skip_g] = T
+        Tk = Tout * 0.88
+        Tk -= Tk.mean(axis=1, keepdims=True)
+        stds = Tk.std(axis=1); sks = skew(Tk, axis=1); kts = kurtosis(Tk, axis=1, fisher=False)
+        ok = np.isfinite(sks) & np.isfinite(kts) & (stds < 20.0)
+        real_osc = ok & osc_s & (wyrtki_s >= 0.10) & (wyrtki_s <= 0.20) & (stds >= 0.7) & (stds <= 0.9)
+        m_osc = ok & osc_s
+        m_w1 = m_osc & (BJ_s <= 0.0101)
+        m_hi = m_osc & (BJ_s > 0.0501)
+        sec4_stats[tag] = (float(sks[m_osc].mean()), float(np.median(sks[m_osc])),
+                           float(kts[m_osc].mean()), float(np.median(kts[m_osc])),
+                           float(np.mean(sks[real_osc] >= 0.90)))
+        print(f"     {tag:24s} | osc (n={m_osc.sum()}): sk={sks[m_osc].mean():+.3f} (med {np.median(sks[m_osc]):+.3f}, q90 {np.percentile(sks[m_osc],90):+.3f}), "
+              f"kt={kts[m_osc].mean():.2f} (med {np.median(kts[m_osc]):.2f}, P>=2.8={np.mean(kts[m_osc]>=2.8):.3f})")
+        print(f"       real-osc+amp (n={real_osc.sum():3d}): sk={sks[real_osc].mean():+.3f} (med {np.median(sks[real_osc]):+.3f}, P>=0.9={np.mean(sks[real_osc]>=0.9):.3f}), "
+              f"kt={kts[real_osc].mean():.2f} | BJ=0.01: sk={sks[m_w1].mean():+.3f}, kt={kts[m_w1].mean():.2f} | "
+              f"BJ>0.05: sk={sks[m_hi].mean():+.3f}, kt={kts[m_hi].mean():.2f}")
+    assert abs(sec4_stats["Tbl3 base (B=0, bT=0)"][0]) < 0.05 and sec4_stats["Tbl3 base (B=0, bT=0)"][2] < 2.0
+    assert 0.30 < sec4_stats["Sec4 extra (B=1, bT=.05)"][0] < 0.45 and sec4_stats["Sec4 extra (B=1, bT=.05)"][4] < 0.02
+
+    # Exact 2D FP PDE at favorable weakly supercritical corner on Table 3 grid (B=1.0, bT=0.05, Ra=0, bh=0)
+    fp_t3 = solve_fp_2d(0.08, 0.06, 0.15, 0.15, 0.05, 0.06, 0.0, 1.0, 0.25, 0.15, NT=131, Nh=131, LT=10.0, Lh=10.0)
+    print(f"     Weak-BJ corner on Tbl3 grid (R=.08,e=.06,F=.15,c=.06,s=.25/.15,B=1,bT=.05,Ra=0,bh=0) 2D FP: "
+          f"std={fp_t3['std']*0.88:.2f}K, sk={fp_t3['skew']:+.3f}, kt={fp_t3['kurt']:.3f}")
+    assert 0.70 < fp_t3["std"] * 0.88 < 0.90 and fp_t3["skew"] > 0.70 and fp_t3["kurt"] > 3.20
+
+    # 2G-2: Common-random-number leave-one-out ablation of SS_opt2 and SS_opt3 vs Han Table 3 / Table 6
+    print("  [2G-2] Common-random-number ablation of SS_opt2 & SS_opt3 (200 x 50 yr, shared Wiener paths):")
+    ss2_p = (0.08, 0.17, 0.06, 0.14, 0.15, 0.030, 0.075, 0.07, 0.90, 0.30, 0.28)
+    ss3_p = (0.10, 0.17, 0.06, 0.14, 0.15, 0.035, 0.095, 0.07, 0.95, 0.32, 0.28)
+    pnames = ["R0", "Ra", "eps", "F1", "F2", "bT", "cT", "bh", "B", "sT", "sH"]
+
+    def mod_p(base, **kw):
+        lst = list(base)
+        for k, v in kw.items():
+            lst[pnames.index(k)] = v
+        return tuple(lst)
+
+    ab_specs = [
+        ("SS_opt2 FULL",                       ss2_p),
+        ("  SS2 - B=0 (no mult noise)",        mod_p(ss2_p, B=0.0)),
+        ("  SS2 - bh=0 (no quad h disch)",     mod_p(ss2_p, bh=0.0)),
+        ("  SS2 - bh=0.05 (Tbl6 max)",         mod_p(ss2_p, bh=0.05)),
+        ("  SS2 - bT=0 (no quad T)",           mod_p(ss2_p, bT=0.0)),
+        ("  SS2 - sT=sH=0.25 (Tbl3 max)",      mod_p(ss2_p, sT=0.25, sH=0.25)),
+        ("  SS2 - Ra=0 (no seasonality)",      mod_p(ss2_p, Ra=0.0)),
+        ("  SS2 - F1=0.15 (Tbl3 min)",         mod_p(ss2_p, F1=0.15)),
+        ("  SS2 clamp Tbl3 (Ra=0,bh=0,F1,s)",  mod_p(ss2_p, Ra=0.0, bh=0.0, F1=0.15, sT=0.25, sH=0.25)),
+        ("  SS2 clamp Tbl3+Sec4 (B=1,bT=.05)", mod_p(ss2_p, Ra=0.0, bh=0.0, F1=0.15, sT=0.25, sH=0.25, B=1.0, bT=0.05)),
+        ("SS_opt3 FULL",                       ss3_p),
+        ("  SS3 - B=0 (no mult noise)",        mod_p(ss3_p, B=0.0)),
+        ("  SS3 - bh=0 (no quad h disch)",     mod_p(ss3_p, bh=0.0)),
+        ("  SS3 - bh=0.05 (Tbl6 max)",         mod_p(ss3_p, bh=0.05)),
+        ("  SS3 - bT=0 (no quad T)",           mod_p(ss3_p, bT=0.0)),
+        ("  SS3 - sT=sH=0.25 (Tbl3 max)",      mod_p(ss3_p, sT=0.25, sH=0.25)),
+        ("  SS3 - Ra=0 (no seasonality)",      mod_p(ss3_p, Ra=0.0)),
+        ("  SS3 - F1=0.15 (Tbl3 min)",         mod_p(ss3_p, F1=0.15)),
+        ("  SS3 clamp Tbl3 (Ra=0,bh=0,F1,s)",  mod_p(ss3_p, Ra=0.0, bh=0.0, F1=0.15, sT=0.25, sH=0.25)),
+        ("  SS3 clamp Tbl3+Sec4 (B=1,bT=.05)", mod_p(ss3_p, Ra=0.0, bh=0.0, F1=0.15, sT=0.25, sH=0.25, B=1.0, bT=0.05)),
+    ]
+    n_ab = len(ab_specs); n_ea = 200; dt_a = 0.025; spm_a = 40; sqdt_a = np.sqrt(dt_a)
+    skip_a = 40 * 12; tot_a = (51 + 40) * 12
+    P_ab = np.array([p for _, p in ab_specs])
+    R0_a, Ra_a, eps_a, F1_a, F2_a, bT_a, cT_a, bh_a, B_a, sT_a, sH_a = [P_ab[:, k:k + 1] for k in range(11)]
+    rng_a = np.random.default_rng(7)
+    T_a = np.zeros((n_ab, n_ea)); h_a = np.zeros((n_ab, n_ea))
+    Tout_a = np.empty((n_ab, n_ea, 51 * 12))
+    for mo in range(tot_a):
+        for s in range(spm_a):
+            t = mo + s * dt_a
+            zT = rng_a.standard_normal(n_ea) * sqdt_a
+            zH = rng_a.standard_normal(n_ea) * sqdt_a
+            R = R0_a + Ra_a * np.sin(omega_a * t)
+            g = sT_a * (1.0 + B_a * np.where(T_a > 0.0, T_a, 0.0))
+            T_a = np.clip(T_a + (R * T_a + F1_a * h_a + bT_a * T_a**2 - cT_a * T_a**3) * dt_a + g * zT[None, :], -30.0, 30.0)
+            h_a = np.clip(h_a + (-eps_a * h_a - F2_a * T_a - bh_a * T_a**2) * dt_a + sH_a * zH[None, :], -30.0, 30.0)
+        if mo >= skip_a:
+            Tout_a[:, :, mo - skip_a] = T_a
+    ab_res = {}
+    for j, (lbl, p) in enumerate(ab_specs):
+        Tk = Tout_a[j] * 0.88
+        s_raw = Tk[:, :600].reshape(n_ea, 50, 12).std(axis=(0, 1))
+        st_m = (int(np.argmax(s_raw)) + 1) % 12 if p[1] > 0 else 0
+        T3 = Tk[:, st_m:st_m + 600].reshape(n_ea, 50, 12).copy()
+        T3 -= T3.mean(axis=1, keepdims=True)
+        Tf = T3.reshape(n_ea, 600); s_m = T3.std(axis=(0, 1))
+        st_med = float(np.median(Tf.std(axis=1)))
+        sk_med = float(np.median(skew(Tf, axis=1)))
+        kt_med = float(np.median(kurtosis(Tf, axis=1, fisher=False)))
+        kt_des = float(np.median(kurtosis((T3 / s_m[None, None, :]).reshape(n_ea, 600), axis=1, fisher=False)))
+        ab_res[lbl] = (st_med, sk_med, kt_med, kt_des)
+        ref_key = "SS_opt2 FULL" if (j < 10) else "SS_opt3 FULL"
+        dsk = sk_med - ab_res[ref_key][1]
+        dkt = kt_med - ab_res[ref_key][2]
+        print(f"     {lbl:36s}: std={st_med:.2f}K | sk={sk_med:+.2f} (dsk={dsk:+.2f}) | "
+              f"kt={kt_med:.2f} (dkt={dkt:+.2f}, des={kt_des:.2f}) | srat={s_m.max()/s_m.min():.2f}")
+    # Verify ranking: B > bh > bT > (sT,sH) / Ra >> F1 (negligible)
+    assert ab_res["SS_opt2 FULL"][1] - ab_res["  SS2 - B=0 (no mult noise)"][1] > 0.25
+    assert ab_res["SS_opt2 FULL"][1] - ab_res["  SS2 - bh=0 (no quad h disch)"][1] > 0.14
+    assert abs(ab_res["SS_opt2 FULL"][1] - ab_res["  SS2 - F1=0.15 (Tbl3 min)"][1]) < 0.03
+    assert ab_res["SS_opt3 FULL"][1] - ab_res["  SS3 - B=0 (no mult noise)"][1] > 0.28
+    assert ab_res["SS_opt3 FULL"][1] - ab_res["  SS3 - bh=0 (no quad h disch)"][1] > 0.15
+    assert abs(ab_res["SS_opt3 FULL"][1] - ab_res["  SS3 - F1=0.15 (Tbl3 min)"][1]) < 0.03
+
+    # 2G-3: Exact 2D FP PDE verification of b_h x c_T mean-rectification skewness sign reversal
+    print("  [2G-3] Exact 2D FP PDE verification of b_h x c_T skewness sign reversal (Ra=0):")
+    fp_h0 = solve_fp_2d(0.10, 0.20, 0.20, 0.20, 0.00, 0.001, 0.015, 0.0, 0.20, 0.20, NT=131, Nh=131, LT=9.0, Lh=9.0)
+    print(f"     Han Sec6 Damped (cT=.001, bh=.015): mu_T={fp_h0['mu']:+.3f}, induced -3cT*muT={-3*0.001*fp_h0['mu']:+.4f} -> sk={fp_h0['skew']:+.3f} (<0!)")
+    assert fp_h0["skew"] < -0.15
+    for name_b, base_b in [
+        ("SS_opt2 (Ra=0, cT=.075, B=.90)", (0.08, 0.06, 0.14, 0.15, 0.030, 0.075, 0.90, 0.30, 0.28)),
+        ("SS_opt3 (Ra=0, cT=.095, B=.95)", (0.10, 0.06, 0.14, 0.15, 0.035, 0.095, 0.95, 0.32, 0.28)),
+    ]:
+        R, eps, F1, F2, bT, cT, B, sT, sH = base_b
+        sk_seq = []
+        for bh in [0.00, 0.05, 0.07]:
+            fp_b = solve_fp_2d(R, eps, F1, F2, bT, cT, bh, B, sT, sH, NT=131, Nh=131, LT=9.0, Lh=9.0)
+            bT_eff = bT - 3.0 * cT * fp_b["mu"]
+            sk_seq.append(fp_b["skew"])
+            print(f"     {name_b} bh={bh:.2f}: mu_T={fp_b['mu']:+.3f}, bT_eff={bT_eff:+.4f} (induced {-3*cT*fp_b['mu']:+.4f}) -> sk={fp_b['skew']:+.3f}, kt={fp_b['kurt']:.3f}")
+        assert sk_seq[2] > sk_seq[1] > sk_seq[0] and (sk_seq[2] - sk_seq[0]) > 0.10
 
 
 # ---------------------------------------------------------------------------
@@ -929,25 +1100,44 @@ def verify_section_4():
 
     z2 = (1.6448536 + 0.8416212)**2  # 6.18256 for one-sided alpha=0.05, 80% power
 
-    def eval_cr_and_kl(p, tu, LT, Lh, calc_kl=False):
+    def eval_cr_and_kl(p, tu, LT, Lh, calc_kl=False, box=None, Ngrid=131):
         R, eps, F1, F2, bT, cT, bh, B, sT, sH = p
-        fp = solve_fp_2d(*p, NT=131, Nh=131, LT=LT, Lh=Lh)
+        if box is not None:
+            Tmin, Tmax, hmin, hmax = box
+            fp = solve_fp_2d(*p, NT=Ngrid, Nh=Ngrid, Tmin=Tmin, Tmax=Tmax, hmin=hmin, hmax=hmax)
+        else:
+            fp = solve_fp_2d(*p, NT=Ngrid, Nh=Ngrid, LT=LT, Lh=Lh)
+        assert fp["bdry"] < 1e-5, f"2D FP domain truncation too large: bdry={fp['bdry']:.2e}"
         T = fp["TT"].ravel(); h = fp["HH"].ravel(); w = fp["w"].ravel(); gT = fp["gT"].ravel()
         wT = w / (gT**2); wH = w / (sH**2); ones = np.ones_like(T)
+        fac = 12.0 if tu == "month" else 1.0
+        Tc = T - np.sum(w * T); hc = h - np.sum(w * h)
+        Sig0 = np.array([[np.sum(w * Tc * Tc), np.sum(w * Tc * hc)],
+                         [np.sum(w * Tc * hc), np.sum(w * hc * hc)]])
+        Qbar = np.diag([np.sum(w * gT**2), sH**2])
+        g_lro_abs = float(0.25 * np.trace(la.inv(Sig0) @ Qbar) * fac)
 
         def cr_g(PT, iR, PH, iE):
             vR = la.inv((PT.T * wT) @ PT)[iR, iR]
             vE = la.inv((PH.T * wH) @ PH)[iE, iE]
-            fac = 12.0 if tu == "month" else 1.0
-            return float(np.sqrt(fac * 0.25 * (vR + vE))), float(vR)
+            return float(np.sqrt(fac * 0.25 * (vR + vE))), float(vR), float(vE)
 
-        s_lro, vRl = cr_g(np.column_stack([T, h]), 0, np.column_stack([T, h]), 1)
-        s_nro, vRn = cr_g(np.column_stack([ones, T, h, T**2, T**3]), 1, np.column_stack([ones, T, h]), 2)
+        P_lin = np.column_stack([ones, T, h])
+        s_lin, vRl_c, vEl_c = cr_g(P_lin, 1, P_lin, 2)
+        s_nro, vRn, vEn = cr_g(np.column_stack([ones, T, h, T**2, T**3]), 1, P_lin, 2)
         fc = np.column_stack([ones, T, h, T**2, T * h, h**2, T**3, T**2 * h, T * h**2, h**3])
-        s_fc, _ = cr_g(fc, 1, fc, 2)
-        g_yr = 0.5 * (R - eps) * (12.0 if tu == "month" else 1.0)
+        s_fc, _, _ = cr_g(fc, 1, fc, 2)
+        g_yr = 0.5 * (R - eps) * fac
+        fT = vRl_c / (vRl_c + vEl_c)
+        vif_c = vRn / vRl_c
+        # Verify exact FDT-Cramer-Rao identity for all additive-noise (B=0) models!
+        if B == 0.0:
+            assert abs(s_lin**2 - g_lro_abs) < 1e-11, f"FDT-CR mismatch: {s_lin**2} vs {g_lro_abs}"
+            t_id = z2 * (g_lro_abs / g_yr**2) * (fT * vif_c + (1.0 - fT))
+            assert abs(t_id - z2 * (s_nro**2) / (g_yr**2)) < 1e-9
         out = {
-            "g": g_yr, "std": fp["std"], "vif": vRn / vRl,
+            "g": g_yr, "g_lro": g_lro_abs, "sig2_lin": s_lin**2,
+            "std": fp["std"], "kurt": fp["kurt"], "vif": vif_c, "fT": fT,
             "s_nro": s_nro, "s_fc": s_fc,
             "t_nro": z2 * (s_nro**2) / (g_yr**2),
             "t_fc": z2 * (s_fc**2) / (g_yr**2),
@@ -957,21 +1147,22 @@ def verify_section_4():
             Phi_d = np.column_stack([ones, T, h, T**2])
             b_proj = la.solve((Phi_d.T * wT) @ Phi_d, (Phi_d.T * wT) @ fp["fT"].ravel())
             dkl_unit = 0.5 * float(np.sum(wT * (fp["fT"].ravel() - Phi_d @ b_proj)**2))
-            dkl_yr = dkl_unit * (12.0 if tu == "month" else 1.0)
-            g_proj = 0.5 * (b_proj[1] - eps) * (12.0 if tu == "month" else 1.0)
+            dkl_yr = dkl_unit * fac
+            g_proj = 0.5 * (b_proj[1] - eps) * fac
             out["dkl_yr"] = dkl_yr
             out["t_kl"] = 3.0 / dkl_yr
             out["g_proj"] = g_proj
         return out
 
     # 4B. Matched sign-flip Cramer-Rao comparison (+gamma vs -gamma with ALL other parameters fixed!)
-    print("[4B] Matched sign-flip Cramer-Rao bounds (+gamma vs -gamma, all other params fixed):")
+    print("[4B] Matched sign-flip Cramer-Rao bounds (+gamma vs -gamma, all other params fixed; exact FDT-CR verified for B=0):")
     flip_bases = [
         ("WT25_SS (|g|=0.095/yr)", (0.45, 0.26, 0.21, 15.0, 0.79, 1.35, 0.0, 0.0,
                                     2.63 * np.sqrt(2 * 3 / 360.0), 13.8 * np.sqrt(2 * 3 / 360.0)), "year", 4.0, 40.0, True),
-        ("SS_opt2 (|g|=0.120/yr)", (0.08, 0.06, 0.14, 0.15, 0.03, 0.075, 0.07, 0.9, 0.30, 0.28), "month", 8.0, 8.0, True),
+        ("SS_T3_strict (0.120/yr)",(0.08, 0.06, 0.15, 0.15, 0.05, 0.060, 0.05, 1.00, 0.25, 0.25), "month", 9.0, 9.0, False),
+        ("SS_opt2 (|g|=0.120/yr)", (0.08, 0.06, 0.14, 0.15, 0.03, 0.075, 0.07, 0.90, 0.30, 0.28), "month", 8.0, 8.0, True),
         ("SS_opt3 (|g|=0.240/yr)", (0.10, 0.06, 0.14, 0.15, 0.035, 0.095, 0.07, 0.95, 0.32, 0.28), "month", 8.0, 8.0, True),
-        ("Han Tbl2 SS-2 (0.60/yr)",(0.20, 0.10, 0.20, 0.20, 0.0, 0.02, 0.0, 0.0, 0.20, 0.20), "month", 6.0, 6.0, False),
+        ("Han Tbl2 SS-1 (v2,0.60)",(0.20, 0.10, 0.20, 0.20, 0.0, 0.02, 0.0, 0.0, 0.20, 0.20), "month", 6.0, 6.0, False),
     ]
     for label, p, tu, LT, Lh, calc_kl in flip_bases:
         R, eps, F1, F2, bT, cT, bh, B, sT, sH = p
@@ -981,12 +1172,12 @@ def verify_section_4():
         r_shR = eval_cr_and_kl(p_shiftR, tu, LT, Lh, calc_kl=False)
         r_swp = eval_cr_and_kl(p_swap, tu, LT, Lh, calc_kl=False)
         print(f"  {label}:")
-        print(f"    +gamma ({r_pos['g']:+.3f}/yr)          : std={r_pos['std']:.3f} VIF={r_pos['vif']:.2f}x "
-              f"CR_NRO={r_pos['s_nro']:.3f} T_NRO={r_pos['t_nro']:6.1f} yr | CR_FC={r_pos['s_fc']:.3f} T_FC={r_pos['t_fc']:6.1f} yr")
-        print(f"    -gamma shiftR ({r_shR['g']:+.3f}/yr)   : std={r_shR['std']:.3f} VIF={r_shR['vif']:.2f}x "
-              f"CR_NRO={r_shR['s_nro']:.3f} T_NRO={r_shR['t_nro']:6.1f} yr | CR_FC={r_shR['s_fc']:.3f} T_FC={r_shR['t_fc']:6.1f} yr")
-        print(f"    -gamma swap(R,e) ({r_swp['g']:+.3f}/yr): std={r_swp['std']:.3f} VIF={r_swp['vif']:.2f}x "
-              f"CR_NRO={r_swp['s_nro']:.3f} T_NRO={r_swp['t_nro']:6.1f} yr | CR_FC={r_swp['s_fc']:.3f} T_FC={r_swp['t_fc']:6.1f} yr")
+        print(f"    +gamma ({r_pos['g']:+.3f}/yr)          : std={r_pos['std']:.3f} |gLRO|={r_pos['g_lro']:.3f} VIF_c={r_pos['vif']:.2f}x "
+              f"CR_NRO={r_pos['s_nro']:.3f} T_NRO={r_pos['t_nro']:6.1f} yr | T_FC={r_pos['t_fc']:6.1f} yr")
+        print(f"    -gamma shiftR ({r_shR['g']:+.3f}/yr)   : std={r_shR['std']:.3f} |gLRO|={r_shR['g_lro']:.3f} VIF_c={r_shR['vif']:.2f}x "
+              f"CR_NRO={r_shR['s_nro']:.3f} T_NRO={r_shR['t_nro']:6.1f} yr | T_FC={r_shR['t_fc']:6.1f} yr")
+        print(f"    -gamma swap(R,e) ({r_swp['g']:+.3f}/yr): std={r_swp['std']:.3f} |gLRO|={r_swp['g_lro']:.3f} VIF_c={r_swp['vif']:.2f}x "
+              f"CR_NRO={r_swp['s_nro']:.3f} T_NRO={r_swp['t_nro']:6.1f} yr | T_FC={r_swp['t_fc']:6.1f} yr")
         # Crucial sign-flip verification: at matched |gamma| and fixed other params, damped needs LONGER records!
         assert r_shR["t_nro"] > r_pos["t_nro"] and r_swp["t_nro"] > r_pos["t_nro"]
         assert r_shR["t_fc"] > r_pos["t_fc"] and r_swp["t_fc"] > r_pos["t_fc"]
@@ -996,23 +1187,38 @@ def verify_section_4():
                   f"D_KL={r_pos['dkl_yr']:.4f} nats/yr -> T_KL(3 nats)={r_pos['t_kl']:.1f} yr")
             assert r_pos["g_proj"] < 0.0 and 8.0 < r_pos["t_kl"] < 30.0
 
-    # 4C. Reference damped benchmarks (strong vs weak damping with small cT=0.001)
-    print("[4C] Reference damped benchmarks (strong |g|~0.60 vs weak |g|=0.12-0.24 at small cT):")
-    ref_damped = [
-        ("Han26 Opt Damped (-0.600)",     (0.03, 0.13, 0.14, 0.16, 0.02, 0.001, 0.03, 0.4, 0.20, 0.20), "month", 7.0, 7.0),
-        ("WT25 Damped (-0.605, white)",   (-1.08, 0.13, 0.19, 16.7, 0.28, 0.028, 0.0, 0.0,
-                                           3.11 * np.sqrt(2 * 3 / 360.0), 20.1 * np.sqrt(2 * 3 / 360.0)), "year", 6.0, 50.0),
-        ("Han-like WeakDamp (-0.240)",    (0.06, 0.10, 0.14, 0.16, 0.02, 0.001, 0.03, 0.4, 0.125, 0.125), "month", 8.0, 8.0),
-        ("Han-like WeakDamp (-0.120)",    (0.07, 0.09, 0.14, 0.16, 0.02, 0.001, 0.03, 0.4, 0.09, 0.09), "month", 8.0, 8.0),
+    # 4C. Contrasting short-T_min regimes at |g| = 0.12-0.24/yr (NO universal multi-century barrier!) + causal bridge
+    print("[4C] Contrasting damped/low-noise benchmarks & causal 3-step bridge at gamma=-0.24/yr:")
+    ref_contrast = [
+        ("Han26 Opt Damped (-0.600)",       (0.03, 0.13, 0.14, 0.16, 0.02, 0.001, 0.03, 0.40, 0.20, 0.20), "month", 7.0, 7.0, (-12.0, 20.0, -18.0, 12.0), 181),
+        ("WT25 Damped (-0.605, white)",     (-1.08, 0.13, 0.19, 16.7, 0.28, 0.028, 0.0, 0.0,
+                                             3.11 * np.sqrt(2 * 3 / 360.0), 20.1 * np.sqrt(2 * 3 / 360.0)), "year", 6.0, 50.0, None, 131),
+        ("Han-like WeakDamp (-0.240)",      (0.06, 0.10, 0.14, 0.16, 0.02, 0.001, 0.03, 0.40, 0.125, 0.125), "month", 8.0, 8.0, (-10.0, 16.0, -14.0, 10.0), 151),
+        ("Han-like WeakDamp (-0.120)",      (0.07, 0.09, 0.14, 0.16, 0.02, 0.001, 0.03, 0.40, 0.090, 0.090), "month", 8.0, 8.0, (-10.0, 16.0, -14.0, 10.0), 151),
+        ("LowNoise SS (+0.240,cT=.04,s=.08)",(0.10, 0.06, 0.14, 0.15, 0.00, 0.040, 0.00, 0.00, 0.080, 0.080), "month", 6.0, 6.0, None, 131),
+        ("LowNoise SS (+0.120,cT=.02,s=.08)",(0.08, 0.06, 0.14, 0.15, 0.00, 0.020, 0.00, 0.00, 0.080, 0.080), "month", 6.0, 6.0, None, 131),
+        ("Bridge-1 (-0.24: s->.32/.28 only)",(0.06, 0.10, 0.14, 0.16, 0.02, 0.001, 0.03, 0.40, 0.320, 0.280), "month", 14.0, 14.0, (-24.0, 52.0, -54.0, 24.0), 181),
+        ("Bridge-2 (-0.24: + cT->0.095)",   (0.06, 0.10, 0.14, 0.16, 0.02, 0.095, 0.03, 0.40, 0.320, 0.280), "month", 8.0, 8.0, None, 131),
+        ("Bridge-3 (-0.24: + B->0.95)",     (0.06, 0.10, 0.14, 0.16, 0.02, 0.095, 0.03, 0.95, 0.320, 0.280), "month", 8.0, 8.0, None, 131),
     ]
-    for label, p, tu, LT, Lh in ref_damped:
-        r = eval_cr_and_kl(p, tu, LT, Lh, calc_kl=False)
-        print(f"  {label:30s}: g={r['g']:+.3f}/yr | std={r['std']:.3f} VIF={r['vif']:.2f}x "
-              f"CR_NRO={r['s_nro']:.3f} T_NRO={r['t_nro']:6.1f} yr | CR_FC={r['s_fc']:.3f} T_FC={r['t_fc']:6.1f} yr")
+    bridge_t = {}
+    for label, p, tu, LT, Lh, box, Ngrid in ref_contrast:
+        r = eval_cr_and_kl(p, tu, LT, Lh, calc_kl=False, box=box, Ngrid=Ngrid)
+        bridge_t[label] = r["t_nro"]
+        print(f"  {label:36s}: g={r['g']:+.3f} std={r['std']:.3f} kt={r['kurt']:.2f} |gLRO|={r['g_lro']:.3f} "
+              f"VIF_c={r['vif']:.2f}x CR_NRO={r['s_nro']:.3f} T_NRO={r['t_nro']:5.1f} yr | T_FC={r['t_fc']:5.1f} yr")
         if "Opt Damped" in label or "WT25 Damped" in label:
             assert r["t_nro"] < 25.0 and r["t_fc"] < 35.0
-        elif "-0.120" in label:
-            assert r["t_nro"] > 70.0
+        elif "WeakDamp (-0.240)" in label:
+            # Explicitly shorter than the 46.5-yr satellite record for BOTH NRO and FullCubic!
+            assert r["t_nro"] < 40.0 and r["t_fc"] < 46.5
+        elif "WeakDamp (-0.120)" in label:
+            assert 70.0 < r["t_nro"] < 90.0
+        elif "LowNoise SS (+0.240" in label:
+            assert r["t_nro"] < 30.0 and r["kurt"] < 2.0
+    assert bridge_t["Bridge-1 (-0.24: s->.32/.28 only)"] < 50.0
+    assert bridge_t["Bridge-2 (-0.24: + cT->0.095)"] > 280.0
+    assert bridge_t["Bridge-3 (-0.24: + B->0.95)"] > 360.0
 
 
 # ---------------------------------------------------------------------------
@@ -1088,7 +1294,7 @@ def verify_section_5(noaa):
               f"g_FP={r2['g_fp']:+.3f} 95%CI=[{lo:+.2f},{hi:+.2f}] p_boot(>=0)={p_pos:.4f}")
         print(f"       c3={r2['cT']:+.3f}+/-{r2['se_cT']:.2f} T*={r2['Tstar']:+.3f} | "
               f"W-SeasIV={rw['g_mean']:+.2f}+/-{rw['se_mean']:.2f} | lag3={r3['g_mean']:+.2f}+/-{r3['se_mean']:.2f} | "
-              f"FullCubic={rfc['g_mean']:+.2f}+/-{rfc['se_mean']:.2f} | detrend g_FP={rd['g_fp']:+.3f}")
+              f"FullCubic={rfc['g_mean']:+.3f}+/-{rfc['se_mean']:.2f} | detrend g_FP={rd['g_fp']:+.3f}")
         assert r2["g_fp"] < -0.70
         assert p_pos < 0.005
         assert rd["g_fp"] < -0.70

@@ -272,16 +272,16 @@ Borok-Munich 2025 (>50 ka) + Chi25 + Bristol26: total=2964 | {'Ceno_0_5': 1747, 
     Ratio CNS_noSC/PostCNS  : clus=1.26x[0.83,1.83](P>1=0.855) | tbin5=1.44x[0.87,1.90](P>1=0.906)
 
   Borok-Munich T+ Declustered CNS vs Cenozoic (All Materials vs Excluding Single Crystals):
-    BM T+ all          [ALL ]: CNS= 55.1(160/25c) tbin= 53.9 | /C0-66 clus=0.95x[0.74,1.20] tbin=1.03x[0.79,1.31] | /C5-66 clus=1.01x[0.78,1.29] tbin=1.05x[0.80,1.35]
-    BM T+ all          [noSC]: CNS= 49.9(144/24c) tbin= 49.8 | /C0-66 clus=0.87x[0.69,1.09] tbin=0.97x[0.75,1.24] | /C5-66 clus=0.93x[0.73,1.19] tbin=0.99x[0.76,1.28]
-    BM T+ N>=3         [ALL ]: CNS= 53.1(135/23c) tbin= 52.6 | /C0-66 clus=0.96x[0.74,1.22] tbin=1.04x[0.77,1.37] | /C5-66 clus=1.02x[0.78,1.32] tbin=1.06x[0.79,1.42]
-    BM T+ N>=3         [noSC]: CNS= 47.1(119/22c) tbin= 45.4 | /C0-66 clus=0.86x[0.68,1.06] tbin=0.91x[0.72,1.14] | /C5-66 clus=0.92x[0.72,1.16] tbin=0.94x[0.74,1.18]
-    BM T+ N>=5         [ALL ]: CNS= 52.9( 78/19c) tbin= 53.7 | /C0-66 clus=0.86x[0.63,1.14] tbin=0.84x[0.62,1.22] | /C5-66 clus=0.93x[0.67,1.25] tbin=0.85x[0.63,1.27]
-    BM T+ N>=5         [noSC]: CNS= 46.3( 63/18c) tbin= 47.2 | /C0-66 clus=0.76x[0.59,0.97] tbin=0.75x[0.58,1.04] | /C5-66 clus=0.83x[0.62,1.07] tbin=0.76x[0.59,1.11]
-    BM T+ N>=5 RSE<=10 [ALL ]: CNS= 56.5( 72/17c) tbin= 59.1 | /C0-66 clus=0.94x[0.68,1.24] tbin=0.95x[0.67,1.32] | /C5-66 clus=1.00x[0.72,1.37] tbin=0.97x[0.68,1.39]
-    BM T+ N>=5 RSE<=10 [noSC]: CNS= 47.6( 57/15c) tbin= 50.4 | /C0-66 clus=0.80x[0.60,1.03] tbin=0.82x[0.59,1.09] | /C5-66 clus=0.86x[0.63,1.15] tbin=0.83x[0.60,1.16]
-    BM T+ N>=5 RSE<=5  [ALL ]: CNS= 65.6( 49/13c) tbin= 66.6 | /C0-66 clus=1.25x[0.90,1.66] tbin=1.37x[0.96,1.78] | /C5-66 clus=1.44x[1.00,2.02] tbin=1.50x[1.05,2.05]
-    BM T+ N>=5 RSE<=5  [noSC]: CNS= 55.1( 38/11c) tbin= 54.0 | /C0-66 clus=1.05x[0.77,1.39] tbin=1.11x[0.82,1.43] | /C5-66 clus=1.21x[0.86,1.68] tbin=1.22x[0.90,1.67]
+    BM T+ all          [ALL ]: CNS= 55.1[43.5,67.8](160/25c) tbin= 53.9[43.1,67.7] | /C0-66 clus=0.95x[0.74,1.20] tbin=1.03x[0.79,1.31] | /C5-66 clus=1.01x[0.78,1.29] tbin=1.05x[0.80,1.35]
+    BM T+ all          [noSC]: CNS= 49.9[40.2,61.3](144/24c) tbin= 49.8[39.9,63.0] | /C0-66 clus=0.87x[0.69,1.09] tbin=0.97x[0.75,1.24] | /C5-66 clus=0.93x[0.73,1.19] tbin=0.99x[0.76,1.28]
+    BM T+ N>=3         [ALL ]: CNS= 53.1[41.6,66.3](135/23c) tbin= 52.6[40.8,68.2] | /C0-66 clus=0.96x[0.74,1.22] tbin=1.04x[0.77,1.37] | /C5-66 clus=1.02x[0.78,1.32] tbin=1.06x[0.79,1.42]
+    BM T+ N>=3         [noSC]: CNS= 47.1[38.4,56.7](119/22c) tbin= 45.4[37.8,54.7] | /C0-66 clus=0.86x[0.68,1.06] tbin=0.91x[0.72,1.14] | /C5-66 clus=0.92x[0.72,1.16] tbin=0.94x[0.74,1.18]
+    BM T+ N>=5         [ALL ]: CNS= 52.9[40.0,67.4]( 78/19c) tbin= 53.7[40.4,69.8] | /C0-66 clus=0.86x[0.63,1.14] tbin=0.84x[0.62,1.22] | /C5-66 clus=0.93x[0.67,1.25] tbin=0.85x[0.63,1.27]
+    BM T+ N>=5         [noSC]: CNS= 46.3[36.8,56.3]( 63/18c) tbin= 47.2[37.6,57.3] | /C0-66 clus=0.76x[0.59,0.97] tbin=0.75x[0.58,1.04] | /C5-66 clus=0.83x[0.62,1.07] tbin=0.76x[0.59,1.11]
+    BM T+ N>=5 RSE<=10 [ALL ]: CNS= 56.5[42.3,72.3]( 72/17c) tbin= 59.1[43.5,74.3] | /C0-66 clus=0.94x[0.68,1.24] tbin=0.95x[0.67,1.32] | /C5-66 clus=1.00x[0.72,1.37] tbin=0.97x[0.68,1.39]
+    BM T+ N>=5 RSE<=10 [noSC]: CNS= 47.6[37.1,58.9]( 57/15c) tbin= 50.4[38.1,58.8] | /C0-66 clus=0.80x[0.60,1.03] tbin=0.82x[0.59,1.09] | /C5-66 clus=0.86x[0.63,1.15] tbin=0.83x[0.60,1.16]
+    BM T+ N>=5 RSE<=5  [ALL ]: CNS= 65.6[48.1,84.3]( 49/13c) tbin= 66.6[49.1,84.7] | /C0-66 clus=1.25x[0.90,1.66] tbin=1.37x[0.96,1.78] | /C5-66 clus=1.44x[1.00,2.02] tbin=1.50x[1.05,2.05]
+    BM T+ N>=5 RSE<=5  [noSC]: CNS= 55.1[41.3,69.8]( 38/11c) tbin= 54.0[42.4,68.1] | /C0-66 clus=1.05x[0.77,1.39] tbin=1.11x[0.82,1.43] | /C5-66 clus=1.21x[0.86,1.68] tbin=1.22x[0.90,1.67]
 
 === SECTION C3: TEMPORAL PROFILE, WR AGE TREND & BOUNDARY SENSITIVITIES ===
     [QPI_noSTAT>=4]
@@ -365,5 +365,5 @@ Borok-Munich 2025 (>50 ka) + Chi25 + Bristol26: total=2964 | {'Ceno_0_5': 1747, 
 [PASS] SC confounding & QPI>=3->5 audit verified: 0 Ceno SC at QPI_noSTAT>=4, C=1 (REF 510, 1.13-1.22x WR) at Prio/QPI>=3; no-SC CNS rises 59.5 -> 65.2 ZAm^2.
 [PASS] Point 2 verified: no-SC CNS/Ceno(0-66) drops to 0.92-1.04x (clus) and 1.13-1.19x (5-Myr bin); Prio BS vs 5-66 = 0.88x.
 [PASS] TK03.GAD (<4%, emp 1.0295) & complete GAD audit verified: PINT QnoS4 nonSC (N=85) ic=+16.7±8.0 (p=0.040), R=+0.165 (p=0.130); nonWR_nonSC (N=19) ic=+33.4 (p=0.039).
-[PASS] Harmonized declustered CNS bounds verified: All-mat QPI_noSTAT>=4=62.2 (no-SC 53.5), Prio=76.0 (no-SC 61.2) ZAm^2.
-ALL ASSERTIONS PASSED in 25.21 s.
+[PASS] Cross-database bounds verified: PINT all-mat 58.1-81.4 ZAm^2 (1.01-1.43x 0-66 Ma, all 12 CIs incl. 1); BM (no RSE<=5%) all-mat 52.6-59.1 ZAm^2 (0.84-1.04x, all 8 CIs incl. 1), no-SC 45.4-50.4 ZAm^2 (0.75-0.97x).
+ALL ASSERTIONS PASSED in 25.01 s.

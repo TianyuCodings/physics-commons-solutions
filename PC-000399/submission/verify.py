@@ -28,24 +28,33 @@ Self-contained numerical verification (stdlib + numpy + scipy only; no network c
              FFT nonlinear PDE ringdown (4B: fully independent 2D ground state + 2D heat
              diffusion at D=0.5; 4C: Cartesian nonlinear photon-dye ringdown on spline-
              interpolated LG static background in adiabatic GHz limit), linearized
-             Gaussian-source Talbot 3D pulsed buildup (condensate width l_ho AND pump
+             Gaussian-source Talbot 3D pulsed buildup (4D: condensate width l_ho vs pump
              spot 2.5 l_ho, bare & 2 um DBR, plus high-duty-cycle 0.5 us pulse trains),
-             and Cramér-Rao resolvability across Rc in {0.25, 1.0, 4.0} m and
-             eta_out in {1.00, 0.90, 0.70}.
+             exact two-source time-dependent 3D thermal buildup & collective-mode shifts
+             at both photon populations (4D-bis: bare & 2 um DBR, 0.1..200 us, causal
+             Volterra cross-check, non-thermal pulling baseline, and sub-linewidth
+             ringdown + Lorentzian peak-fitting detectability at 0.5 us), and exact 5x5
+             inhomogeneous Poisson ringdown FIM / CRLB with 4-run quadrature propagation
+             (4E: unknown vs known phase, 2 ps binning, 1000-trial Poisson MC MLE check,
+             matched-window / fixed-3ns / equal-time protocols across Rc and eta_out,
+             contrasted transparently against earlier unpropagated illustrative ratios).
   Section 5: Coupled 3-manifold singlet-triplet (S0, S1, T1) + photobleaching kinetics
              using published Rhodamine 6G photophysical parameters (Widengren et al. 1995;
-             Dempster et al. 1973; Pappalardo et al. 1970; Pavlopoulos & Hammond 1974;
-             Eggeling et al. 1998, 2005): physical triplet gain-killing threshold
-             chi_T_max = (Gamma_up - kappa_c)/(Gamma_TT + kappa_c) enforcing f_S0 > 0,
-             full spatial 3-manifold steady-state & full 3*Nr x 3*Nr frozen-T oBdG
-             spectra (with First-Law check & smooth-Hankel trap-inversion diagnostic),
-             and constant-pump single-pulse survival & bleaching over 0.5 -> 200 us
-             across air-saturated EG, viscosity-scaled EG + 3 mM COT, target flow/quench
-             EG, low-viscosity MeOH + 10 mM COT, and partially/fully deoxygenated EG.
+             Dempster et al. 1973; Pappalardo et al. 1970; Eggeling et al. 1998, 2005):
+             physical triplet gain-killing threshold chi_T_max = (Gamma_up - kappa_c)/
+             (Gamma_TT + kappa_c) enforcing f_S0 > 0 (5A), fixed-N raised-pump 3-manifold
+             steady states & frozen-T oBdG (5B), fixed-Gaussian no-heat survival baseline
+             (5C), and fully coupled constant-pump 0 -> 200 us evolution (5D: self-
+             consistent Laguerre-Gauss psi(r,t), N(t), f_1(r,t), f_T(r,t), f_B(r,t),
+             causal Volterra-Stieltjes 3D layered heat diffusion V_th(r,t), instantaneous
+             trap curvature V_eff''(0,t), full m=0,1,2 oBdG stability across air-saturated
+             EG [sigma_TT = 1,3,5e-17 cm^2; eta_out = 1.00,0.90,0.70], mitigated cases,
+             deoxygenated EG, matching N_init=1e4 reference runs + 4-run CRLB at 200 us,
+             and 2x time-grid convergence check).
 """
 
 import os
-os.environ.setdefault("OPENBLAS_NUM_THREADS", "4")
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 
 import time
 import numpy as np
@@ -301,23 +310,34 @@ def pump_profile(r, wp):
 # ==============================================================================
 # Open-Dissipative Steady State & Linearized oBdG Eigenproblem (2-Manifold)
 # ==============================================================================
+_BG_HANKEL_CACHE = {}
+_SMOOTH_HANKEL_CACHE = {}
+_G_STEP_CACHE = {}
+
+
 def _build_bg_hankel(r, p):
     """Direct Hankel convolution matrix for the wide Gaussian pump-spot background heat."""
-    rmax_bg = max(6.0 * p["wp"], 20.0)
-    Nr_bg, Nk_bg = 180, 200
-    t, wt = leggauss(Nr_bg)
-    rp = 0.5 * rmax_bg * (t + 1.0)
-    wrp = 0.5 * rmax_bg * wt * rp
-    prof_bg = pump_profile(rp, p["wp"])
-    tk1, wtk1 = leggauss(Nk_bg // 2)
-    k1 = 0.5 * (4.0 / p["wp"]) * (tk1 + 1.0)
-    wk1 = 0.5 * (4.0 / p["wp"]) * wtk1
-    tk2, wtk2 = leggauss(Nk_bg // 2)
-    k2 = (4.0 / p["wp"]) + 0.5 * (12.0 - 4.0 / p["wp"]) * (tk2 + 1.0)
-    wk2 = 0.5 * (12.0 - 4.0 / p["wp"]) * wtk2
-    k_bg = np.concatenate([k1, k2]); wk_bg = np.concatenate([wk1, wk2])
+    key = (len(r), float(r[0]), float(r[-1]), float(p["wp"]))
+    if key not in _BG_HANKEL_CACHE:
+        rmax_bg = max(6.0 * p["wp"], 20.0)
+        Nr_bg, Nk_bg = 180, 200
+        t, wt = leggauss(Nr_bg)
+        rp = 0.5 * rmax_bg * (t + 1.0)
+        wrp = 0.5 * rmax_bg * wt * rp
+        prof_bg = pump_profile(rp, p["wp"])
+        tk1, wtk1 = leggauss(Nk_bg // 2)
+        k1 = 0.5 * (4.0 / p["wp"]) * (tk1 + 1.0)
+        wk1 = 0.5 * (4.0 / p["wp"]) * wtk1
+        tk2, wtk2 = leggauss(Nk_bg // 2)
+        k2 = (4.0 / p["wp"]) + 0.5 * (12.0 - 4.0 / p["wp"]) * (tk2 + 1.0)
+        wk2 = 0.5 * (12.0 - 4.0 / p["wp"]) * wtk2
+        k_bg = np.concatenate([k1, k2]); wk_bg = np.concatenate([wk1, wk2])
+        J0_rk = j0(np.outer(r, k_bg)) * (wk_bg * k_bg)[None, :]
+        J0_krp = j0(np.outer(k_bg, rp)) * wrp[None, :]
+        _BG_HANKEL_CACHE[key] = (k_bg, J0_rk, J0_krp, prof_bg)
+    k_bg, J0_rk, J0_krp, prof_bg = _BG_HANKEL_CACHE[key]
     K_k = np.real(p["K_dimless"](k_bg, 0.0))
-    M_bg = (j0(np.outer(r, k_bg)) * (wk_bg * k_bg * K_k)[None, :]) @ (j0(np.outer(k_bg, rp)) * wrp[None, :])
+    M_bg = (J0_rk * K_k[None, :]) @ J0_krp
     return M_bg, prof_bg
 
 
@@ -519,18 +539,22 @@ def solve_mode(p, st, bm, w_guess, max_iter=12, tol=1e-13):
 def eval_smooth_hankel_Vth(p, st, b0):
     """Evaluate Gibbs-free pointwise V_th0(r) via direct Hankel transform for accurate T(0) and curvature."""
     r = b0["r"]; w_r = b0["w_r"]
-    tk1, wtk1 = leggauss(100); k1 = 0.5*2.0*(tk1+1.0); wk1 = 0.5*2.0*wtk1
-    tk2, wtk2 = leggauss(100); k2 = 2.0 + 0.5*18.0*(tk2+1.0); wk2 = 0.5*18.0*wtk2
-    k = np.concatenate([k1, k2]); wk = np.concatenate([wk1, wk2])
-    J0_rk = j0(np.outer(r, k))
-    J0_kr_wr = j0(np.outer(k, r)) * w_r[None, :]
+    key = (len(r), float(r[0]), float(r[-1]))
+    if key not in _SMOOTH_HANKEL_CACHE:
+        tk1, wtk1 = leggauss(100); k1 = 0.5*2.0*(tk1+1.0); wk1 = 0.5*2.0*wtk1
+        tk2, wtk2 = leggauss(100); k2 = 2.0 + 0.5*18.0*(tk2+1.0); wk2 = 0.5*18.0*wtk2
+        k = np.concatenate([k1, k2]); wk = np.concatenate([wk1, wk2])
+        J0_rk = j0(np.outer(r, k)) * (wk * k)[None, :]
+        J0_kr_wr = j0(np.outer(k, r)) * w_r[None, :]
+        _SMOOTH_HANKEL_CACHE[key] = (k, J0_rk, J0_kr_wr)
+    k, J0_rk, J0_kr_wr = _SMOOTH_HANKEL_CACHE[key]
     Kb = np.real(p["K_dimless"](k, 0.0))
-    V_dye = (J0_rk * (wk * k * Kb)[None, :]) @ (J0_kr_wr @ (st["Q_dye"] - st["Q_bg_r"]))
+    V_dye = (J0_rk * Kb[None, :]) @ (J0_kr_wr @ (st["Q_dye"] - st["Q_bg_r"]))
     if p.get("parasitic_loc", "bulk") == "surface":
         Ks_k = np.real(p["K_surf_dimless"](k, 0.0))
-        V_mir = (J0_rk * (wk * k * Ks_k)[None, :]) @ (J0_kr_wr @ st["Q_mir"])
+        V_mir = (J0_rk * Ks_k[None, :]) @ (J0_kr_wr @ st["Q_mir"])
     else:
-        V_mir = (J0_rk * (wk * k * Kb)[None, :]) @ (J0_kr_wr @ st["Q_mir"])
+        V_mir = (J0_rk * Kb[None, :]) @ (J0_kr_wr @ st["Q_mir"])
     return st["V_bg"] + V_dye + V_mir
 
 
@@ -1359,6 +1383,268 @@ def compute_pulsed_buildup(Km, Dm, Ks, Ds, Lz, w_src, tau_p_arr, d_dbr=0.0):
     return np.array(out)
 
 
+def G_step_talbot(k_phys, t_phys, Km, Dm, Ks, Ds, Lz, d_dbr=0.0, surf=False, M=32):
+    """
+    Exact 3D layered step-response thermal Green's function in Hankel space:
+      G_step(k, t) = L^{-1}{ G_th(k, i*s) / s }(t)   [K / (W/m^2)]
+    Vectorized over k_phys via Talbot Bromwich contour (~1e-12 precision), cached by grid & lag.
+    """
+    k = np.asarray(k_phys, dtype=np.float64)
+    fn = G_th_surf_phys if surf else G_th_3d_phys
+    if np.isinf(t_phys):
+        return np.real(fn(k, 0.0, Km, Dm, Ks, Ds, Lz, d_dbr=d_dbr))
+    if t_phys <= 0.0:
+        return np.zeros_like(k)
+    ckey = (len(k), round(float(k[0]), 6), round(float(k[-1]), 4), int(round(t_phys * 1e12)),
+            Km, Dm, Ks, Ds, Lz, d_dbr, surf, M)
+    if ckey in _G_STEP_CACHE:
+        return _G_STEP_CACHE[ckey]
+    j = np.arange(1, M)
+    th = j * np.pi / M
+    cot_th = 1.0 / np.tan(th)
+    ds_fac = 1.0 + 1j * (th / (np.sin(th)**2) - cot_th)
+    r_t = 0.4 * M / t_phys
+
+    G0 = np.real(fn(k, 1j * r_t, Km, Dm, Ks, Ds, Lz, d_dbr=d_dbr)) / r_t
+    val = 0.5 * np.exp(r_t * t_phys) * G0
+    s_j = r_t * th * (cot_th + 1j)
+    G_sj = fn(k[None, :], 1j * s_j[:, None], Km, Dm, Ks, Ds, Lz, d_dbr=d_dbr) / s_j[:, None]
+    weights = np.exp(s_j * t_phys) * ds_fac
+    val = val + np.sum(np.real(weights[:, None] * G_sj), axis=0)
+    out = (r_t / M) * val
+    _G_STEP_CACHE[ckey] = out
+    return out
+
+
+def compute_timedep_state_step(p, b0, b1, t_phys):
+    """
+    Self-consistent quasi-static open-dissipative state at time t_phys under step-turned-on
+    separate spatial heat sources Q_bg(r) (pump spot) + Delta Q_cond(r) (condensate core),
+    using exact 3D layered Talbot step-response Green's function G_step(k, t_phys),
+    followed by full 3*Nr x 3*Nr oBdG evaluation at GHz mode frequency.
+    """
+    Km, Dm, Ks, Ds, Lz, d_dbr = p["Km"], p["Dm"], p["Ks"], p["Ds"], p["Lz"], p["d_dbr"]
+    scale_K = p["alpha_th"] * p["Omega"] / (p["l_ho"]**2)
+    p_ss = dict(p)
+    p_ss["K_dimless"] = lambda k_t, w_t: (
+        scale_K * G_step_talbot(k_t / p["l_ho"], t_phys, Km, Dm, Ks, Ds, Lz, d_dbr=d_dbr, surf=False)
+        if w_t == 0.0 else p["K_dimless"](k_t, w_t)
+    )
+    p_ss["K_surf_dimless"] = lambda k_t, w_t: (
+        scale_K * G_step_talbot(k_t / p["l_ho"], t_phys, Km, Dm, Ks, Ds, Lz, d_dbr=d_dbr, surf=True)
+        if w_t == 0.0 else p["K_surf_dimless"](k_t, w_t)
+    )
+    st = compute_steady_state(p_ss, b0)
+    w1, _ = solve_mode(p, st, b1, 0.95)
+    V_sm = eval_smooth_hankel_Vth(p_ss, st, b0)
+    dT_tot0 = V_sm[0] * HBAR * p["Omega"] / p["alpha_th"]
+    dT_bg0 = st["V_bg"][0] * HBAR * p["Omega"] / p["alpha_th"]
+    return st, w1, dT_tot0, dT_bg0, dT_tot0 - dT_bg0
+
+
+def compute_timedep_volterra(p, b0, b1, t_grid_us):
+    """
+    Causal Volterra-Stieltjes time-marching of the two-source 3D thermal potential
+    at fixed N_phot to cross-check the step-source quasi-static approximation.
+    """
+    t_s = np.asarray(t_grid_us, dtype=np.float64) * 1e-6
+    M_t = len(t_s)
+    Nr = b0["Nr"]; r = b0["r"]; S = b0["S"]; A = b0["A"]; E0 = b0["E0"]
+    prof = pump_profile(r, p["wp"])
+    Km, Dm, Ks, Ds, Lz, d_dbr = p["Km"], p["Dm"], p["Ks"], p["Ds"], p["Lz"], p["d_dbr"]
+    scale_K = p["alpha_th"] * p["Omega"] / (p["l_ho"]**2)
+    l_ho = p["l_ho"]
+
+    rmax_bg = max(6.0 * p["wp"], 20.0)
+    tg, wtg = leggauss(140)
+    rp = 0.5 * rmax_bg * (tg + 1.0); wrp = 0.5 * rmax_bg * wtg * rp
+    prof_bg = pump_profile(rp, p["wp"])
+    tk1, wtk1 = leggauss(70); k1 = 0.5*(4.0/p["wp"])*(tk1+1.0); wk1 = 0.5*(4.0/p["wp"])*wtk1
+    tk2, wtk2 = leggauss(70); k2 = (4.0/p["wp"]) + 0.5*(12.0 - 4.0/p["wp"])*(tk2+1.0); wk2 = 0.5*(12.0 - 4.0/p["wp"])*wtk2
+    k_bg = np.concatenate([k1, k2]); wk_bg = np.concatenate([wk1, wk2])
+    J0_r_kbg = j0(np.outer(r, k_bg)) * (wk_bg * k_bg)[None, :]
+    J0_kbg_rp = j0(np.outer(k_bg, rp)) * wrp[None, :]
+
+    tkc1, wtkc1 = leggauss(60); kc1 = 0.5*2.0*(tkc1+1.0); wkc1 = 0.5*2.0*wtkc1
+    tkc2, wtkc2 = leggauss(60); kc2 = 2.0 + 0.5*14.0*(tkc2+1.0); wkc2 = 0.5*14.0*wtkc2
+    k_c = np.concatenate([kc1, kc2]); wk_c = np.concatenate([wkc1, wkc2])
+    J0_r_kc = j0(np.outer(r, k_c)) * (wk_c * k_c)[None, :]
+    J0_kc_r = j0(np.outer(k_c, r)) * b0["w_r"][None, :]
+
+    def solve_given_Vth(V_th_r, x_prev=None):
+        def eval_f(c_vec, P0):
+            psi_rad = S @ c_vec
+            n0 = (p["N_phot"] / (2.0 * np.pi)) * (np.abs(psi_rad)**2)
+            P_r = P0 * prof
+            denom_base = P_r + p["G_par"] + ((p["G_up"] + p["G_down"]) / p["rho_M"]) * n0
+            Hpsi_rad = S @ (E0 * c_vec) + (V_th_r + p["g0"]*n0) * psi_rad
+            Ed = (p["N_phot"] / (2.0 * np.pi)) * np.real(np.conj(psi_rad) * Hpsi_rad)
+            denom = denom_base - (2.0 * p["eta_prime"] / p["rho_M"]) * Ed
+            f0 = (P_r + (p["G_down"]/p["rho_M"])*n0 + (p["G_down"]*p["beta_down"]/p["rho_M"])*Ed) / denom
+            eta0 = 0.5 * (p["G_up"]*p["beta_up"]*f0 + p["G_down"]*p["beta_down"]*(1.0 - f0))
+            kloc = p["G_up"]*f0 - p["G_down"]*(1.0 - f0)
+            f_th = P_r / (P_r + p["G_par"])
+            Q_bg_r = p["E_p"]*p["rho_M"]*P_r*(1.0 - f_th) + p["E_nr"]*p["rho_M"]*p["G_par"]*f_th
+            Q_dye = (p["E_p"]*p["rho_M"]*P_r*(1.0 - f0) + p["E_nr"]*p["rho_M"]*p["G_par"]*f0
+                     + p["E_cav"]*(kloc*n0 - 2.0*eta0*Ed))
+            Q_mir = p["E_solv"]*p["kappa_solv"]*n0
+            P_bg = P0 * prof_bg; f_th_bg = P_bg / (P_bg + p["G_par"])
+            Q_bg_rp = p["E_p"]*p["rho_M"]*P_bg*(1.0 - f_th_bg) + p["E_nr"]*p["rho_M"]*p["G_par"]*f_th_bg
+            return dict(psi_rad=psi_rad, n0=n0, P_r=P_r, f0=f0, V_th0=V_th_r, eta0=eta0,
+                        kappa_loc=kloc, Hpsi_rad=Hpsi_rad, E_dens=Ed, Q_dye=Q_dye, Q_mir=Q_mir,
+                        Q_tot=Q_dye+Q_mir, Q_bg_r=Q_bg_r, Q_bg_rp=Q_bg_rp)
+
+        def unpack(x):
+            return x[:Nr] + 1j*np.concatenate([[0.0], x[Nr:2*Nr-1]]), x[2*Nr-1], x[2*Nr]
+
+        def res(x):
+            cv, mu, P0 = unpack(x)
+            st = eval_f(cv, P0)
+            Vt = V_th_r + p["g0"]*st["n0"]
+            Hc = E0*cv + A @ (Vt*st["psi_rad"])
+            etaH = A @ (st["eta0"]*st["Hpsi_rad"])
+            Heta = E0*(A @ (st["eta0"]*st["psi_rad"])) + A @ (Vt*st["eta0"]*st["psi_rad"])
+            rc = Hc + 0.5j*(A @ ((st["kappa_loc"] - p["kappa_c"])*st["psi_rad"])) - 0.5j*(etaH + Heta) - mu*cv
+            return np.concatenate([np.real(rc), np.imag(rc), [np.real(np.vdot(cv, cv)) - 1.0]])
+
+        if x_prev is None:
+            f_th_est = (p["G_down"] + p["kappa_c"]) / (p["G_up"] + p["G_down"])
+            P0_est = p["G_par"]*f_th_est/(1-f_th_est)*1.05 + (p["N_phot"]*p["kappa_c"])/(p["rho_M"]*np.pi*min(p["wp"],4.0)**2*0.5)
+            x0 = np.zeros(2*Nr+1); x0[0] = 1.0; x0[2*Nr-1] = 1.1; x0[2*Nr] = P0_est
+        else:
+            x0 = x_prev
+        sol = root(res, x0, method="hybr", tol=1e-13)
+        assert sol.success
+        cv, mu, P0 = unpack(sol.x)
+        if np.real(cv[0]) < 0:
+            cv = -cv
+        st = eval_f(cv, P0)
+        st.update(c_vec=cv, mu=mu, P0=P0, x_sol=sol.x)
+        return st
+
+    g_cache_bg, g_cache_c = {}, {}
+    def get_Kbg(dt):
+        if dt <= 0.0:
+            return np.zeros_like(k_bg)
+        key = int(round(dt * 1e12))
+        if key not in g_cache_bg:
+            g_cache_bg[key] = scale_K * G_step_talbot(k_bg / l_ho, dt, Km, Dm, Ks, Ds, Lz, d_dbr=d_dbr)
+        return g_cache_bg[key]
+
+    def get_Kc(dt):
+        if dt <= 0.0:
+            return np.zeros_like(k_c)
+        key = int(round(dt * 1e12))
+        if key not in g_cache_c:
+            g_cache_c[key] = scale_K * G_step_talbot(k_c / l_ho, dt, Km, Dm, Ks, Ds, Lz, d_dbr=d_dbr)
+        return g_cache_c[key]
+
+    st0 = solve_given_Vth(np.zeros_like(r))
+    Qbg_hist = [J0_kbg_rp @ st0["Q_bg_rp"]]
+    Qc_hist = [J0_kc_r @ (st0["Q_tot"] - st0["Q_bg_r"])]
+    x_prev = st0["x_sol"]
+    results = {}
+    for n in range(1, M_t):
+        tn = t_s[n]
+        Qbg_cur, Qc_cur = Qbg_hist[-1], Qc_hist[-1]
+        for _ in range(2):
+            V_bg_k = np.zeros_like(k_bg)
+            V_c_k = np.zeros_like(k_c)
+            for j in range(n):
+                dKbg = get_Kbg(tn - t_s[j]) - get_Kbg(tn - t_s[j+1])
+                dKc = get_Kc(tn - t_s[j]) - get_Kc(tn - t_s[j+1])
+                qbg_m = 0.5 * (Qbg_hist[j] + (Qbg_cur if j == n-1 else Qbg_hist[j+1]))
+                qc_m = 0.5 * (Qc_hist[j] + (Qc_cur if j == n-1 else Qc_hist[j+1]))
+                V_bg_k += dKbg * qbg_m
+                V_c_k += dKc * qc_m
+            V_th_r = J0_r_kbg @ V_bg_k + J0_r_kc @ V_c_k
+            stn = solve_given_Vth(V_th_r, x_prev)
+            Qbg_cur = J0_kbg_rp @ stn["Q_bg_rp"]
+            Qc_cur = J0_kc_r @ (stn["Q_tot"] - stn["Q_bg_r"])
+        Qbg_hist.append(Qbg_cur); Qc_hist.append(Qc_cur); x_prev = stn["x_sol"]
+        for tgt in [0.5, 2.0, 10.0, 50.0, 200.0]:
+            if abs(t_grid_us[n] - tgt) < 1e-6:
+                w1n, _ = solve_mode(p, stn, b1, 0.95)
+                results[tgt] = w1n
+    return results
+
+
+def poisson_fim_5p(R0, A, gamma, omega, phi, T_obs):
+    """
+    Exact continuous-time 5x5 inhomogeneous Poisson Fisher Information Matrix for
+      lambda(t; theta) = R0 * [1 + A * exp(-gamma*t) * cos(omega*t + phi)],  t in [0, T_obs],
+    over theta = (R0, A, gamma, omega, phi).
+    """
+    n_cycles = max(1, int(np.ceil(omega * T_obs / (2.0 * np.pi))))
+    if n_cycles <= 400:
+        n_sub = 2 * n_cycles
+        gl_x, gl_w = leggauss(8)
+    else:
+        n_sub = 800
+        gl_x, gl_w = leggauss(12)
+    edges = np.linspace(0.0, T_obs, n_sub + 1)
+    half_h = 0.5 * (edges[1:] - edges[:-1])
+    mids = 0.5 * (edges[1:] + edges[:-1])
+    t = (mids[:, None] + half_h[:, None] * gl_x[None, :]).ravel()
+    w = (half_h[:, None] * gl_w[None, :]).ravel()
+
+    e = np.exp(-gamma * t)
+    ph = omega * t + phi
+    c = np.cos(ph); s = np.sin(ph)
+    lam = R0 * (1.0 + A * e * c)
+    assert np.all(lam > 0.0)
+    J = np.vstack([
+        1.0 + A * e * c,
+        R0 * e * c,
+        -R0 * A * t * e * c,
+        -R0 * A * t * e * s,
+        -R0 * A * e * s,
+    ])
+    return (J * (w / lam)[None, :]) @ J.T
+
+
+def analytic_crlb_ringdown_Hz(R0, A, gamma_rad, T_obs, unknown_phase=True):
+    """Closed-form high-Q, small-A Poisson CRLB for frequency nu = omega/(2*pi)."""
+    u = 2.0 * gamma_rad * T_obs
+    eu = np.exp(-u)
+    J0 = (1.0 - eu) / (2.0 * gamma_rad)
+    J1 = (1.0 - eu * (1.0 + u)) / (4.0 * gamma_rad**2)
+    J2 = (1.0 - eu * (1.0 + u + 0.5 * u**2)) / (4.0 * gamma_rad**3)
+    I_eff = 0.5 * R0 * (A**2) * ((J2 - J1**2 / J0) if unknown_phase else J2)
+    return 1.0 / (2.0 * np.pi * np.sqrt(I_eff))
+
+
+def crlb_ringdown_Hz(R0, A, gamma_rad, omega_rad, T_obs, phi=0.3, unknown_phase=True):
+    """Exact 5-parameter (unknown phase) or 4-parameter (known phase) Poisson ringdown CRLB [Hz]."""
+    F = poisson_fim_5p(R0, A, gamma_rad, omega_rad, phi, T_obs)
+    cov = np.linalg.inv(F) if unknown_phase else np.linalg.inv(F[:4, :4])
+    return np.sqrt(cov[3, 3]) / (2.0 * np.pi)
+
+
+def crlb_lorentzian_peak_Hz(N_spec, gamma_rad, bg_ratio=0.0):
+    """
+    Poisson CRLB [Hz] for fitting the center frequency of a Lorentzian spectral peak
+      S(w) = N_spec * (gamma / pi) / [(w - w0)^2 + gamma^2] + B,
+    where bg_ratio is the flat background-to-signal count ratio across [-10*gamma, 10*gamma].
+    For bg_ratio == 0 over (-inf, inf), matches exact analytical sqrt(2)*gamma/(2*pi*sqrt(N_spec)).
+    """
+    if bg_ratio == 0.0:
+        gl_x, gl_w = leggauss(120)
+        th = 0.5 * np.pi * gl_x
+        wth = 0.5 * np.pi * gl_w
+        I_w0 = N_spec * np.sum(wth * (4.0 / (np.pi * gamma_rad**2)) * (np.sin(th)**2) * (np.cos(th)**2))
+        return 1.0 / (2.0 * np.pi * np.sqrt(I_w0))
+    W = 10.0 * gamma_rad
+    gl_x, gl_w = leggauss(200)
+    x = W * gl_x; wx = W * gl_w
+    L = (gamma_rad / np.pi) / (x**2 + gamma_rad**2)
+    bg = bg_ratio / (2.0 * W)
+    lam = N_spec * (L + bg)
+    d_w0 = N_spec * ((gamma_rad / np.pi) * 2.0 * x / (x**2 + gamma_rad**2)**2)
+    I_w0 = np.sum(wx * (d_w0**2) / lam)
+    return 1.0 / (2.0 * np.pi * np.sqrt(I_w0))
+
+
 def section4_response_pde_buildup_and_resolvability(bench1_results, hopf_table):
     print("\n" + "=" * 80)
     print("SECTION 4: LINEAR RESPONSE, 2D FFT PDEs, PULSED BUILDUP & RESOLVABILITY")
@@ -1431,7 +1717,17 @@ def section4_response_pde_buildup_and_resolvability(bench1_results, hopf_table):
         val += np.real(np.exp(s_j * 0.7) / (s_j * (s_j + 2.3)) * (1.0 + 1j*(th_j/np.sin(th_j)**2 - c_j)))
     talbot_err = abs((r_t / M) * val - (1.0 - np.exp(-2.3 * 0.7)) / 2.3)
     assert talbot_err < 1e-11
-    print(f"  Talbot analytic self-test error: {talbot_err:.2e}")
+    # Verify G_step_talbot against exact short-time t->0+ effusivity NLO and long-time t->inf steady-state limits
+    t_sh = 1.0e-9; h_s = 0.5 * p_fs["Lz"]; es_s = np.sqrt(p_fs["Ks"] * p_fs["cs"])
+    em_fs = p_fs["Km"] / np.sqrt(p_fs["Dm"])
+    g_sh_num = G_step_talbot(np.array([1.0e4]), t_sh, p_fs["Km"], p_fs["Dm"], p_fs["Ks"], p_fs["Ds"], p_fs["Lz"])[0]
+    g_sh_nlo = (t_sh / (p_fs["Lz"] * p_fs["cs"])) * (1.0 - (4.0 / (3.0 * np.sqrt(np.pi))) * (np.sqrt(p_fs["Ds"] * t_sh) / h_s) * (em_fs / (em_fs + es_s)))
+    talbot_short_err = abs(g_sh_num - g_sh_nlo) / g_sh_nlo
+    g_lg_num = G_step_talbot(np.array([1.0e5]), 10.0, p_fs["Km"], p_fs["Dm"], p_fs["Ks"], p_fs["Ds"], p_fs["Lz"])[0]
+    g_lg_ss = float(np.real(G_th_3d_phys(1.0e5, 0.0, p_fs["Km"], p_fs["Dm"], p_fs["Ks"], p_fs["Ds"], p_fs["Lz"])))
+    talbot_long_err = abs(g_lg_num - g_lg_ss) / g_lg_ss
+    assert talbot_short_err < 1e-7 and talbot_long_err < 1e-9
+    print(f"  Talbot analytic self-test error: {talbot_err:.2e} | G_step short-time NLO err: {talbot_short_err:.2e}, long-time SS err: {talbot_long_err:.2e}")
 
     tau_arr = np.array([0.5e-6, 2e-6, 10e-6, 50e-6, 200e-6, 1e-3])
     print("  tau_p [us]   : " + " ".join(f"{t*1e6:7.1f}" for t in tau_arr))
@@ -1448,26 +1744,125 @@ def section4_response_pde_buildup_and_resolvability(bench1_results, hopf_table):
                 print(f"    {mname:13s}: " + " ".join(f"{v:7.4f}" for v in bu))
                 assert bu[0] < bu[2] < bu[-1] <= 1.0 + 1e-6
 
-    # Short-pulse (0.5 us, Klaers 2010) effective shift & substrate contrast estimate (bare mirrors, condensate-width upper bound)
-    print("\n  Short-pulse (tau_p = 0.5 us, Klaers 2010) estimated Kohn shift & contrast (bare, cond-width buildup):")
+    # 4D-bis. Exact two-source time-dependent 3D thermal buildup & collective-mode shifts at BOTH photon populations
+    print("\n[4D-bis] Exact two-source time-dependent 3D thermal shifts at BOTH photon populations (separate pump spot + condensate core):")
+    print("         (Step-source quasi-static self-consistent LG + 3*Nr x 3*Nr oBdG; cross-checked against causal Volterra time-marching)")
+    # First check non-thermal (alpha_th = 0) open-dissipative baseline pulling
+    W_MHz = p_fs["Omega"] / (2.0 * np.pi * 1e6)
+    w_nt_map = {}
+    for Nv in [1.0, 1e3, 1e4, 1e5]:
+        p_nt = make_cavity_params(mirror="fused_silica", N_phot=Nv, Gamma_abs=1e11, kappa_c=1e9,
+                                  c_dye_mM=1.5, wp_over_lho=2.5, eta_out=0.90, thermo_scale=0.0)
+        st_nt = compute_steady_state(p_nt, b0)
+        w1_nt, _ = solve_mode(p_nt, st_nt, b1, 1.0)
+        w_nt_map[Nv] = w1_nt
+    print(f"  Non-thermal (alpha_th=0) baseline pulling: w1(1e5)-w1(1) = {(w_nt_map[1e5].real-w_nt_map[1.0].real)*W_MHz:+.2f} MHz, "
+          f"w1(1e5)-w1(1e4) = {(w_nt_map[1e5].real-w_nt_map[1e4].real)*W_MHz:+.2f} MHz (substrate-independent, cancels in FS-SA)")
+
+    # Exact two-source t = 0.5 us shifts (bare & 2 um DBR) vs old single-width heuristic
+    td_cache = {}
+    def get_td_step(mname, d_dbr_v, eta_v, N_v, t_us_v):
+        key = (mname, d_dbr_v, eta_v, N_v, t_us_v)
+        if key not in td_cache:
+            pm_ = make_cavity_params(mirror=mname, N_phot=N_v, Gamma_abs=1e11, kappa_c=1e9,
+                                     c_dye_mM=1.5, wp_over_lho=2.5, eta_out=eta_v, d_dbr=d_dbr_v)
+            td_cache[key] = compute_timedep_state_step(pm_, b0, b1, t_us_v * 1e-6)
+        return td_cache[key]
+
     b_fs_05 = bu_store[(0.0, 1.0, "Fused silica")][0]
     b_sa_05 = bu_store[(0.0, 1.0, "Sapphire")][0]
+    for d_dbr in [0.0, 2e-6]:
+        print(f"\n  Exact two-source t = 0.5 us shifts (d_DBR = {d_dbr*1e6:.0f} um; N_hi = 1e5 vs N_ref = 1 and N_ref = 1e4):")
+        for eta in [1.00, 0.95, 0.90, 0.70]:
+            res05 = {}
+            for mname in ["fused_silica", "sapphire"]:
+                _, w_hi, _, dTbg_hi, dTc_hi = get_td_step(mname, d_dbr, eta, 1e5, 0.5)
+                _, w_lo, _, dTbg_lo, _ = get_td_step(mname, d_dbr, eta, 1.0, 0.5)
+                _, w_1e4, _, _, _ = get_td_step(mname, d_dbr, eta, 1e4, 0.5)
+                cw = bench1_results[(d_dbr, eta, mname)]["dw1_cond"] if (d_dbr, eta, mname) in bench1_results else np.nan
+                res05[mname] = dict(dw=w_hi.real-w_lo.real, dw_1e4=w_hi.real-w_1e4.real, g1=-w_hi.imag,
+                                    w_hi=w_hi, w_1e4=w_1e4, cw=cw, dTbg_d=dTbg_hi-dTbg_lo, dTc=dTc_hi)
+            fs05, sa05 = res05["fused_silica"], res05["sapphire"]
+            gap05 = fs05["dw"] - sa05["dw"]
+            gap05_1e4 = fs05["dw_1e4"] - sa05["dw_1e4"]
+            R1_05 = abs(fs05["dw"]) / fs05["g1"]
+            Rdiff_05 = abs(gap05) / fs05["g1"]
+            heur_str = ""
+            if d_dbr == 0.0:
+                h_fs = b_fs_05 * bench1_results[(0.0, eta, "fused_silica")]["dw1_cond"]
+                h_sa = b_sa_05 * bench1_results[(0.0, eta, "sapphire")]["dw1_cond"]
+                heur_str = f" | old heur: FS={h_fs*100:+.3f}%, gap={(h_fs-h_sa)*100:+.3f}%"
+            print(f"    eta={eta:.2f}: FS={fs05['dw']*100:+.4f}% ({fs05['dw']*W_MHz:+.1f} MHz, R1={R1_05:.3f}, frac_cw={fs05['dw']/fs05['cw']:.4f}), "
+                  f"SA={sa05['dw']*100:+.4f}% ({sa05['dw']*W_MHz:+.1f} MHz), gap={gap05*100:+.4f}% ({gap05*W_MHz:+.2f} MHz, R_diff={Rdiff_05:.3f}) "
+                  f"[vs N_ref=1e4: gap={gap05_1e4*100:+.4f}%]{heur_str}")
+            assert R1_05 < 1.0 and Rdiff_05 < 0.08
+            if d_dbr == 2e-6:
+                assert abs(gap05) < 1e-6
+
+            # Sub-linewidth peak-fitting & ringdown detectability at t = 0.5 us (bare, N_ref = 1e4)
+            if d_dbr == 0.0 and eta in (1.00, 0.90, 0.70):
+                W_rad = p_fs["Omega"]
+                s_rd, s_pk = {}, {}
+                for mname, d in res05.items():
+                    for lbl, wm in [("hi", d["w_hi"]), ("ref", d["w_1e4"])]:
+                        T_opt = 2.0 / (-wm.imag * W_rad)
+                        s_rd[(mname, lbl)] = crlb_ringdown_Hz(1e6/T_opt, 0.10, -wm.imag*W_rad, wm.real*W_rad, T_opt, 0.3, True) / 1e6
+                        s_pk[(mname, lbl)] = crlb_lorentzian_peak_Hz(1e5, -wm.imag*W_rad, bg_ratio=0.0) / 1e6
+                        s_pk_ana = (np.sqrt(2.0) * (-wm.imag*W_rad) / (2.0 * np.pi * np.sqrt(1e5))) / 1e6
+                        assert abs(s_pk[(mname, lbl)] - s_pk_ana) / s_pk_ana < 1e-13
+                dw_fs_M = fs05["dw_1e4"] * W_MHz
+                gap_M = gap05_1e4 * W_MHz
+                sig2_rd = np.hypot(s_rd[("fused_silica","hi")], s_rd[("fused_silica","ref")])
+                sig4_rd = np.sqrt(sum(v**2 for v in s_rd.values()))
+                sig2_pk = np.hypot(s_pk[("fused_silica","hi")], s_pk[("fused_silica","ref")])
+                sig4_pk = np.sqrt(sum(v**2 for v in s_pk.values()))
+                N5_fs_rd = 1e6 * (5.0 * sig2_rd / abs(dw_fs_M))**2
+                N5_df_rd = 1e6 * (5.0 * sig4_rd / abs(gap_M))**2
+                N5_fs_pk = 1e5 * (5.0 * sig2_pk / abs(dw_fs_M))**2
+                N5_df_pk = 1e5 * (5.0 * sig4_pk / abs(gap_M))**2
+                print(f"      0.5us fitting (N_ref=1e4): FS={dw_fs_M:+.1f} MHz, gap={gap_M:+.2f} MHz | "
+                      f"Ringdown(1e6/run,2tau): SNR_FS={abs(dw_fs_M)/sig2_rd:.2f} (N_5sig={N5_fs_rd:.1e}), "
+                      f"SNR_diff={abs(gap_M)/sig4_rd:.3f} (N_5sig={N5_df_rd:.1e}) | "
+                      f"Lorentz(1e5/run,bg=0): SNR_FS={abs(dw_fs_M)/sig2_pk:.1f} (N_5sig={N5_fs_pk:.1e}), "
+                      f"SNR_diff={abs(gap_M)/sig4_pk:.2f} (N_5sig={N5_df_pk:.1e})")
+
+    # Two-source time trajectory 0.1 -> 200 us (bare mirrors, eta_out = 1.00, 0.90, 0.70)
+    print("\n  Exact two-source time trajectory t = 0.1 .. 200 us (bare mirrors, N_hi=1e5 vs N_ref=1):")
     for eta in [1.00, 0.90, 0.70]:
-        fs_cw = bench1_results[(0.0, eta, "fused_silica")]
-        sa_cw = bench1_results[(0.0, eta, "sapphire")]
-        dw_fs_05 = b_fs_05 * fs_cw["dw1_cond"]
-        dw_sa_05 = b_sa_05 * sa_cw["dw1_cond"]
-        R1_05 = abs(dw_fs_05) / fs_cw["g1"]
-        Rdiff_05 = abs(dw_fs_05 - dw_sa_05) / fs_cw["g1"]
-        print(f"    eta_out={eta:.2f}: FS(0.5us)={dw_fs_05*100:+.3f}% (R1={R1_05:.2f}), SA(0.5us)={dw_sa_05*100:+.3f}%, "
-              f"gap={abs(dw_fs_05-dw_sa_05)*100:.3f}% (R_diff={Rdiff_05:.2f})")
-        assert R1_05 < 1.0 and Rdiff_05 < 0.25
+        print(f"    --- eta_out = {eta:.2f} ---")
+        for t_us in [0.1, 0.5, 2.0, 10.0, 50.0, 200.0]:
+            tr = {}
+            for mname in ["fused_silica", "sapphire"]:
+                _, whi, _, _, _ = get_td_step(mname, 0.0, eta, 1e5, t_us)
+                _, wlo, _, _, _ = get_td_step(mname, 0.0, eta, 1.0, t_us)
+                tr[mname] = (whi.real - wlo.real, -whi.imag)
+            diff_t = tr["fused_silica"][0] - tr["sapphire"][0]
+            print(f"      t={t_us:5.1f} us: FS={tr['fused_silica'][0]*100:+.4f}% (R1={abs(tr['fused_silica'][0])/tr['fused_silica'][1]:5.2f}), "
+                  f"SA={tr['sapphire'][0]*100:+.4f}% (R1={abs(tr['sapphire'][0])/tr['sapphire'][1]:4.2f}), "
+                  f"FS-SA={diff_t*100:+.4f}% (R_diff={abs(diff_t)/tr['fused_silica'][1]:5.2f})")
+
+    # Causal Volterra time-marching cross-check (eta_out = 0.90, FS)
+    print("\n  Causal Volterra-Stieltjes time-marching cross-check vs step-source quasi-static (bare FS, eta_out=0.90):")
+    t_vgrid = np.array([0.0, 0.1, 0.25, 0.5, 1.0, 2.0, 5.0, 10.0, 20.0, 50.0, 100.0, 200.0])
+    p_vhi = make_cavity_params(mirror="fused_silica", N_phot=1e5, Gamma_abs=1e11, kappa_c=1e9, c_dye_mM=1.5, wp_over_lho=2.5, eta_out=0.90)
+    p_vlo = make_cavity_params(mirror="fused_silica", N_phot=1.0, Gamma_abs=1e11, kappa_c=1e9, c_dye_mM=1.5, wp_over_lho=2.5, eta_out=0.90)
+    v_hi = compute_timedep_volterra(p_vhi, b0, b1, t_vgrid)
+    v_lo = compute_timedep_volterra(p_vlo, b0, b1, t_vgrid)
+    for t_us in [0.5, 2.0, 10.0, 50.0, 200.0]:
+        dw_v = v_hi[t_us].real - v_lo[t_us].real
+        _, whi_s, _, _, _ = get_td_step("fused_silica", 0.0, 0.90, 1e5, t_us)
+        _, wlo_s, _, _, _ = get_td_step("fused_silica", 0.0, 0.90, 1.0, t_us)
+        dw_s = whi_s.real - wlo_s.real
+        reld = abs(dw_v - dw_s) / abs(dw_v)
+        print(f"    t={t_us:5.1f} us: Volterra={dw_v*100:+.5f}% | Step-source={dw_s*100:+.5f}% | rel_diff={reld:.2e}")
+        assert reld < 1e-2
 
     # High-duty-cycle 0.5 us pulse-train thermal accumulation (condensate-width source, bare mirrors)
     print("\n  High-duty-cycle 0.5 us pulse-train buildup (end of pulse after >>tau_th, bare, l_ho):")
     n_max = 60
     for t_on_us, T_rep_us, desc in [
-        (0.5, 2000.0, "0.5 us @ 500 Hz  (Klaers 2010, d=0.025%)"),
+        (0.5, 8000.0, "0.5 us @ 125 Hz  (Klaers 2010: 8 ms rep, d=0.00625%)"),
+        (0.5, 2000.0, "0.5 us @ 500 Hz  (d=0.025%)"),
         (0.5, 20.0,   "0.5 us @ 50 kHz  (air-sat EG, 3.9 tau_T dark, d=2.5%)"),
         (0.5, 5.0,    "0.5 us @ 200 kHz (air-sat MeOH / flow-EG, d=10%)"),
         (0.5, 2.0,    "0.5 us @ 500 kHz (air-sat MeOH / MeOH+COT, d=25%)"),
@@ -1481,41 +1876,150 @@ def section4_response_pde_buildup_and_resolvability(bench1_results, hopf_table):
             row.append(f"{mname}={B_tr:.4f}")
         print(f"    {desc:56s}: " + ", ".join(row))
 
-    # 4E. Quantitative Experimental Resolvability & Cramér-Rao Precision Across Rc and eta_out
-    print("\n[4E] Experimental Resolvability & Cramér-Rao Precision (Benchmark I, N=1e5, A=0.10, bare mirrors, steady-state thermal):")
-    print("     Cramér-Rao ringdown bound: delta_omega_CR = sqrt(2) * gamma_1 / (A * sqrt(N_det)), N_det = 1e6")
+    # 4E. Exact 5x5 Inhomogeneous Poisson Ringdown FIM/CRLB + 4-Run Quadrature Propagation
+    print("\n[4E] Exact 5x5 Inhomogeneous Poisson Ringdown FIM / CRLB & 4-Run Uncertainty Propagation:")
+    print("     Signal: lambda(t) = R0*[1 + A*exp(-gamma_1*t)*cos(omega_1*t + phi)], theta=(R0, A, gamma_1, omega_1, phi), A=0.10")
+    # 4E-1: Validate exact 5x5 continuous FIM vs closed-form Schur-complement CRLB, phase invariance, 2 ps binning & 1000-trial MC MLE
+    fs90 = bench1_results[(0.0, 0.90, "fused_silica")]
+    W_val = fs90["Omega"]; w_val = fs90["w1"].real * W_val; g_val = fs90["g1"] * W_val
+    tau_val = 1.0 / g_val; T_val = 3.0 * tau_val; N_mc = 1.0e6; R0_val = N_mc / T_val
     A_kick = 0.10
-    for eta in [1.00, 0.90, 0.70]:
-        print(f"  --- eta_out = {eta:.2f} ---")
-        for Rc_v in [0.25, 1.0, 4.0]:
-            p_rc_fs = make_cavity_params(mirror="fused_silica", N_phot=1e5, Gamma_abs=1e11, kappa_c=1e9,
-                                         c_dye_mM=1.5, wp_over_lho=2.5, eta_out=eta, Rc=Rc_v)
-            p_rc_fs0 = make_cavity_params(mirror="fused_silica", N_phot=1.0, Gamma_abs=1e11, kappa_c=1e9,
-                                          c_dye_mM=1.5, wp_over_lho=2.5, eta_out=eta, Rc=Rc_v)
-            p_rc_sa = make_cavity_params(mirror="sapphire", N_phot=1e5, Gamma_abs=1e11, kappa_c=1e9,
-                                         c_dye_mM=1.5, wp_over_lho=2.5, eta_out=eta, Rc=Rc_v)
-            p_rc_sa0 = make_cavity_params(mirror="sapphire", N_phot=1.0, Gamma_abs=1e11, kappa_c=1e9,
-                                          c_dye_mM=1.5, wp_over_lho=2.5, eta_out=eta, Rc=Rc_v)
-            st_fs_r = compute_steady_state(p_rc_fs, b0); st_fs0_r = compute_steady_state(p_rc_fs0, b0)
-            st_sa_r = compute_steady_state(p_rc_sa, b0); st_sa0_r = compute_steady_state(p_rc_sa0, b0)
-            w1_fs, _ = solve_mode(p_rc_fs, st_fs_r, b1, 0.92); w1_fs0, _ = solve_mode(p_rc_fs0, st_fs0_r, b1, 0.96)
-            w1_sa, _ = solve_mode(p_rc_sa, st_sa_r, b1, 0.97); w1_sa0, _ = solve_mode(p_rc_sa0, st_sa0_r, b1, 0.99)
-            W_GHz = p_rc_fs["Omega"] / (2.0 * np.pi * 1e9)
-            dw_fs = w1_fs.real - w1_fs0.real
-            dw_sa = w1_sa.real - w1_sa0.real
-            g1_fs = -w1_fs.imag; g1_sa = -w1_sa.imag
-            R1_fs = abs(dw_fs) / g1_fs; R1_sa = abs(dw_sa) / g1_sa
-            R_diff = abs(dw_fs - dw_sa) / g1_fs
-            T_osc_ps = 1e12 / (w1_fs.real * W_GHz * 1e9)
-            tau_damp_ns = 1e9 / (g1_fs * p_rc_fs["Omega"])
-            dw_CR_GHz = (np.sqrt(2.0) * g1_fs * W_GHz) / (A_kick * np.sqrt(1e6))
-            snr_diff = abs(dw_fs - dw_sa) * W_GHz / dw_CR_GHz
-            dlam_pm = (585e-9**2 / C_LIGHT) * (abs(dw_fs) * W_GHz * 1e9) * 1e12
-            print(f"  Rc={Rc_v:4.2f} m (W/2pi={W_GHz:5.2f} GHz, l_ho={p_rc_fs['l_ho']*1e6:5.2f} um): "
-                  f"dw_fs={dw_fs:+.5f} ({abs(dw_fs)*W_GHz:.3f} GHz, {dlam_pm:.2f} pm), dw_sa={dw_sa:+.5f}, "
-                  f"g1={g1_fs:.5f} (tau_d={tau_damp_ns:.2f} ns, T={T_osc_ps:.1f} ps), "
-                  f"R1_fs={R1_fs:5.2f}, R1_sa={R1_sa:4.2f}, R_diff={R_diff:5.2f}, CR={dw_CR_GHz*1e3:.2f} MHz (SNR_diff={snr_diff:.0f})")
-            assert R1_fs > 1.3 and R_diff > 1.2 and snr_diff > 90.0
+    ana5_MHz = analytic_crlb_ringdown_Hz(R0_val, A_kick, g_val, T_val, True) / 1e6
+    ana4_MHz = analytic_crlb_ringdown_Hz(R0_val, A_kick, g_val, T_val, False) / 1e6
+    phi_sigs = [crlb_ringdown_Hz(R0_val, A_kick, g_val, w_val, T_val, ph, True) / 1e6 for ph in [0.0, 0.7, 0.5*np.pi, 2.3]]
+    max_phi_err = max(abs(s - ana5_MHz) / ana5_MHz for s in phi_sigs)
+    sig4_exact = crlb_ringdown_Hz(R0_val, A_kick, g_val, w_val, T_val, 0.7, False) / 1e6
+    assert max_phi_err < 5e-3 and abs(sig4_exact - ana4_MHz) / ana4_MHz < 5e-3
+    # Verify exact int_0^T lambda(t) dt = R0*T_obs * [1 + O(1e-4)]
+    I_osc_chk = ((np.exp(-g_val*T_val)*(-g_val*np.cos(w_val*T_val+0.7) + w_val*np.sin(w_val*T_val+0.7))
+                  - (-g_val*np.cos(0.7) + w_val*np.sin(0.7))) / (g_val**2 + w_val**2))
+    assert abs(R0_val * (T_val + A_kick * I_osc_chk) - N_mc) / N_mc < 1e-3
+
+    # 2 ps streak-camera binning + deterministic 1000-trial Poisson Monte Carlo Fisher-scoring MLE check
+    dt_bin = 2.0e-12
+    n_bins = int(round(T_val / dt_bin))
+    T_bin_tot = n_bins * dt_bin
+    t_mid = (np.arange(n_bins) + 0.5) * dt_bin
+    R0_mc = N_mc / T_bin_tot
+    phi_mc = 0.7
+    eb0 = np.exp(-g_val * t_mid); phb0 = w_val * t_mid + phi_mc
+    cb0 = np.cos(phb0); sb0 = np.sin(phb0)
+    mu0 = R0_mc * dt_bin * (1.0 + A_kick * eb0 * cb0)
+    Jb0 = np.vstack([
+        dt_bin * (1.0 + A_kick * eb0 * cb0),
+        R0_mc * dt_bin * eb0 * cb0,
+        -R0_mc * dt_bin * A_kick * t_mid * eb0 * cb0,
+        -R0_mc * dt_bin * A_kick * t_mid * eb0 * sb0,
+        -R0_mc * dt_bin * A_kick * eb0 * sb0,
+    ])
+    F_bin = (Jb0 / mu0[None, :]) @ Jb0.T
+    sig_bin_MHz = np.sqrt(np.linalg.inv(F_bin)[3, 3]) / (2.0 * np.pi * 1e6)
+    rng_mc = np.random.default_rng(20260399)
+    n_trials = 1000
+    w_hats = np.empty(n_trials)
+    scales_mc = np.array([R0_mc, A_kick, g_val, g_val, 1.0])
+    for tr in range(n_trials):
+        y = rng_mc.poisson(mu0)
+        th = np.array([R0_mc, A_kick, g_val, w_val, phi_mc])
+        for _ in range(5):
+            eb = np.exp(-th[2] * t_mid); phb = th[3] * t_mid + th[4]
+            cb = np.cos(phb); sb = np.sin(phb)
+            mu = th[0] * dt_bin * (1.0 + th[1] * eb * cb)
+            Jb = np.vstack([
+                dt_bin * (1.0 + th[1] * eb * cb),
+                th[0] * dt_bin * eb * cb,
+                -th[0] * dt_bin * th[1] * t_mid * eb * cb,
+                -th[0] * dt_bin * th[1] * t_mid * eb * sb,
+                -th[0] * dt_bin * th[1] * eb * sb,
+            ])
+            grad = Jb @ ((y - mu) / mu)
+            H = (Jb / mu[None, :]) @ Jb.T
+            dth = solve(H * np.outer(scales_mc, scales_mc), grad * scales_mc) * scales_mc
+            th = th + dth
+            if abs(dth[3]) < 1e-8 * g_val:
+                break
+        w_hats[tr] = th[3]
+    mle_std_MHz = np.std(w_hats, ddof=1) / (2.0 * np.pi * 1e6)
+    mc_ratio = mle_std_MHz / sig_bin_MHz
+    print(f"  [FIM Validation, FS Rc=1m eta=0.90 T_obs=3*tau_d={T_val*1e9:.2f}ns N_det=1e6]:")
+    print(f"    5-param (unknown phi) exact={phi_sigs[1]:.4f} MHz vs closed-form={ana5_MHz:.4f} MHz (max phi spread={max_phi_err:.2e})")
+    print(f"    4-param (known phi)   exact={sig4_exact:.4f} MHz vs closed-form={ana4_MHz:.4f} MHz (ratio 5p/4p={phi_sigs[1]/sig4_exact:.4f}, asymp sqrt(2)=1.4142)")
+    print(f"    2 ps binned CRLB={sig_bin_MHz:.4f} MHz vs 1000-trial Poisson MLE std={mle_std_MHz:.4f} MHz (ratio={mc_ratio:.4f})")
+    assert 0.92 < mc_ratio < 1.08
+
+    # 4E-2: Full 4-run quadrature propagation across Rc in {0.25, 1.0, 4.0} m and eta_out in {1.00, 0.90, 0.70}
+    # Comparing N_ref = 1e4 (operational low-N condensate) and N_ref = 1e3, under:
+    #   (P1) Matched optimal window T_obs = 2*tau_damp per run, N_det = 1e6/run, unknown phi
+    #   (P2) Fixed common window T_obs = 3.0 ns, N_det = 1e6/run (R0 = 3.333e14 s^-1), unknown phi
+    #   (P3) Equal shot count / integration time (T_obs = 3.0 ns, R0_ref = (N_ref/1e5)*R0_hi)
+    #   Plus explicit comparison against old unpropagated single-error illustrative ratio (N_ref = 1)!
+    T_fix = 3.0e-9
+    N_det_run = 1.0e6
+    R0_fix = N_det_run / T_fix
+    run_4e_cache = {}
+    def get_4e_run(mname, Rc_v, eta_v, Nv):
+        key = (mname, Rc_v, eta_v, Nv)
+        if key not in run_4e_cache:
+            if Rc_v == 1.0 and Nv == 1e5 and (0.0, eta_v, mname) in bench1_results:
+                b1r = bench1_results[(0.0, eta_v, mname)]
+                W = b1r["Omega"]; w1m = b1r["w1"]
+            elif Rc_v == 1.0 and Nv == 1.0 and (0.0, eta_v, mname) in bench1_results:
+                b1r = bench1_results[(0.0, eta_v, mname)]
+                W = b1r["Omega"]; w1m = b1r["w1_th"]
+            else:
+                pm = make_cavity_params(mirror=mname, N_phot=Nv, Gamma_abs=1e11, kappa_c=1e9,
+                                        c_dye_mM=1.5, wp_over_lho=2.5, eta_out=eta_v, Rc=Rc_v)
+                stm = compute_steady_state(pm, b0)
+                w1m, _ = solve_mode(pm, stm, b1, 0.93)
+                W = pm["Omega"]
+            g_rad = -w1m.imag * W; w_rad = w1m.real * W
+            T_opt = 2.0 / g_rad
+            sig_opt = crlb_ringdown_Hz(N_det_run / T_opt, A_kick, g_rad, w_rad, T_opt, 0.3, True)
+            sig_3ns = crlb_ringdown_Hz(R0_fix, A_kick, g_rad, w_rad, T_fix, 0.3, True)
+            run_4e_cache[key] = dict(nu=w_rad/(2*np.pi), g_Hz=g_rad/(2*np.pi),
+                                     sig_opt=sig_opt, sig_3ns=sig_3ns, W=W, w1=w1m)
+        return run_4e_cache[key]
+
+    for N_ref in [1e4, 1e3]:
+        print(f"\n  [4-Run Propagated Unknown-Phase CRLB: N_hi=1e5 vs N_ref={N_ref:.0e}, N_det=1e6/run, A=0.10, bare mirrors]")
+        for eta in [1.00, 0.90, 0.70]:
+            print(f"  --- eta_out = {eta:.2f} ---")
+            for Rc_v in [0.25, 1.0, 4.0]:
+                runs = {}
+                for mname in ["fused_silica", "sapphire"]:
+                    for lbl, Nv in [("hi", 1e5), ("ref", N_ref)]:
+                        runs[(mname, lbl)] = get_4e_run(mname, Rc_v, eta, Nv)
+                dw_fs_Hz = runs[("fused_silica","hi")]["nu"] - runs[("fused_silica","ref")]["nu"]
+                dw_sa_Hz = runs[("sapphire","hi")]["nu"] - runs[("sapphire","ref")]["nu"]
+                ddnu_Hz = abs(dw_fs_Hz - dw_sa_Hz)
+                sig4_opt = np.sqrt(sum(runs[k]["sig_opt"]**2 for k in runs))
+                sig4_3ns = np.sqrt(sum(runs[k]["sig_3ns"]**2 for k in runs))
+                sig4_eqT = np.sqrt(
+                    runs[("fused_silica","hi")]["sig_3ns"]**2 + runs[("sapphire","hi")]["sig_3ns"]**2
+                    + (1e5 / N_ref) * (runs[("fused_silica","ref")]["sig_3ns"]**2 + runs[("sapphire","ref")]["sig_3ns"]**2)
+                )
+                ref_var_frac = (runs[("fused_silica","ref")]["sig_opt"]**2 + runs[("sapphire","ref")]["sig_opt"]**2) / (sig4_opt**2)
+
+                # Also compute old unpropagated illustrative ratio (N_ref = 1) for transparent before/after comparison
+                if N_ref == 1e4:
+                    r_fs1 = get_4e_run("fused_silica", Rc_v, eta, 1.0)
+                    r_sa1 = get_4e_run("sapphire", Rc_v, eta, 1.0)
+                    dw_fs_1 = runs[("fused_silica","hi")]["nu"] - r_fs1["nu"]
+                    dw_sa_1 = runs[("sapphire","hi")]["nu"] - r_sa1["nu"]
+                    old_err = np.sqrt(2.0) * runs[("fused_silica","hi")]["g_Hz"] / (A_kick * np.sqrt(N_det_run))
+                    old_ratio = abs(dw_fs_1 - dw_sa_1) / old_err
+                    R1_fs = abs(dw_fs_1) / runs[("fused_silica","hi")]["g_Hz"]
+                    R_diff = abs(dw_fs_1 - dw_sa_1) / runs[("fused_silica","hi")]["g_Hz"]
+                    extra = f" | [old 1-err ratio={old_ratio:.0f}, R1_fs={R1_fs:.2f}, R_diff={R_diff:.2f}]"
+                else:
+                    extra = ""
+                print(f"    Rc={Rc_v:4.2f}m: |ddnu|={ddnu_Hz/1e6:6.1f} MHz | "
+                      f"T=2tau: sig4={sig4_opt/1e6:5.1f} MHz (SNR={ddnu_Hz/sig4_opt:4.1f}, ref_var={100*ref_var_frac:.0f}%) | "
+                      f"T=3ns: sig4={sig4_3ns/1e6:5.1f} MHz (SNR={ddnu_Hz/sig4_3ns:4.1f}) | "
+                      f"eqTime: SNR={ddnu_Hz/sig4_eqT:4.1f}{extra}")
+                assert ref_var_frac > 0.85
+                if N_ref == 1e4:
+                    assert ddnu_Hz / sig4_opt > 4.0 and ddnu_Hz / sig4_opt < 55.0
 
 
 # ==============================================================================
@@ -1753,7 +2257,7 @@ def section5_triplets_and_bleaching():
     print("\n[5B] Full spatial 3-manifold steady state & full 3*Nr x 3*Nr frozen-T oBdG (eta_out_bare = 1.00, N=1e5, wp=2.5 l_ho):")
     print("     Parameters: Widengren et al. (1995) EG/MeOH k_isc, k_T; Dempster et al. (1973) ethanol COT k_q = 7.0e8 M^-1 s^-1")
     print("     (viscosity-scaled by eta_EtOH/eta_EG ~ 1/15 in static EG, conservatively unscaled in lower-viscosity MeOH);")
-    print("     Pavlopoulos & Hammond (1974) / Dempster et al. (1973) sig_TT in [1e-17, 5e-17] cm^2.")
+    print("     triplet-triplet absorption bracket sig_TT in [1e-17, 5e-17] cm^2 (Dempster et al. 1973).")
     cases_3m = [
         ("ethylene_glycol", 0.0,   2.0e5,  0.0,     "EG no triplets (eta_bare=1.00)"),
         ("ethylene_glycol", 3.5e5, 3.4e5,  3.0e-17, "EG + 3mM COT visc-scaled (tau_T=2.94us)"),
@@ -1890,6 +2394,407 @@ def section5_triplets_and_bleaching():
             assert snaps[200.0][0] < 2e3 and snaps[200.0][3] > 20.0
         if solv == "ethylene_glycol":
             assert snaps[0.5][0] > 8e4 and snaps[0.5][2] < 1e-4
+
+    # 5D. Fully Coupled Constant-Pump Long-Pulse Evolution (0 -> 200 us):
+    #     Evolving N(t), self-consistent LG psi(r,t), f_1(r,t), f_T(r,t), f_B(r,t),
+    #     causal Volterra-Stieltjes 3D layered heat diffusion V_th(r,t), trap curvature V_eff''(0,t),
+    #     and full 3*Nr x 3*Nr frozen-(f_T, f_B) oBdG stability (m = 0, 1, 2) at the SAME constant pump!
+    print("\n[5D] Fully Coupled Constant-Pump Long-Pulse Evolution (0 -> 200 us, self-consistent psi(r,t) + 3D heat + m=0,1,2 oBdG):")
+    print("     Tests stability, trap curvature, and contrast at the SAME fixed initial pump P0(0+) tuned for N(0+)=1e5.")
+
+    def build_obdg_inst_3m(p, st, bm, omega_th):
+        Nr_ = bm["Nr"]; S_ = bm["S"]; A_ = bm["A"]; E0_ = bm["E0"]
+        scale_psi = np.sqrt(st["N_phot"] / (2.0 * np.pi))
+        psi0 = scale_psi * st["psi_rad"]; psi0_c = np.conj(psi0)
+        Hpsi0 = scale_psi * st["Hpsi_rad"]; Hpsi0_c = np.conj(Hpsi0)
+        n0 = st["n0"]; V_tot0 = st["V_th0"] + p["g0"]*n0
+        eta0 = st["eta0"]; kappa_loc = st["kappa_loc"]; kappa_TT0 = st["kappa_TT"]
+        gamma_net0 = kappa_loc - p["kappa_c"] - kappa_TT0
+        P_r = st["P_r"]; E_dens = st["E_dens"]; eta_p = p["eta_prime"]
+        mul = lambda g: A_ @ (g[:, None] * S_)
+        HS = S_*E0_[None, :] + V_tot0[:, None]*S_
+        Hm = np.diag(E0_) + mul(V_tot0)
+        Anti_eta_H = A_ @ (eta0[:, None]*HS) + np.diag(E0_)@mul(eta0) + mul(V_tot0*eta0)
+        L0 = (Hm - st["mu"]*np.eye(Nr_)) + 0.5j*mul(gamma_net0) - 0.5j*Anti_eta_H
+        neg_L0_conj = -(Hm - st["mu"]*np.eye(Nr_)) + 0.5j*mul(gamma_net0) - 0.5j*Anti_eta_H
+        Km = build_K_th_matrix(bm, lambda k: p["K_dimless"](k, omega_th))
+        q_df = ((p["E_nr"]*p["G_par"] + p["E_zpl"]*p["k_isc"])*p["rho_M"] - p["E_p"]*p["rho_M"]*P_r
+                + p["E_cav"]*(p["G_up"] + p["G_down"])*n0 - 2.0*p["E_cav"]*eta_p*E_dens)
+        q_dn = p["E_cav"]*kappa_loc + p["E_solv"]*(p["kappa_solv"] + kappa_TT0) - 2.0*p["E_cav"]*p["g0"]*eta0*n0
+        RHS_u = mul(q_dn*psi0_c) - p["E_cav"]*(A_ @ ((eta0*Hpsi0_c)[:, None]*S_ + (eta0*psi0_c)[:, None]*HS))
+        RHS_v = mul(q_dn*psi0)   - p["E_cav"]*(A_ @ ((eta0*Hpsi0)[:, None]*S_   + (eta0*psi0)[:, None]*HS))
+        RHS_df = mul(q_df)
+        K_eff = solve(np.eye(Nr_) + 2.0*p["E_cav"]*(Km @ mul(eta0*n0)), Km)
+        Vth_u, Vth_v, Vth_df = K_eff @ RHS_u, K_eff @ RHS_v, K_eff @ RHS_df
+        M_1m = mul((1.0 - 1j*eta0)*psi0); M_1p = mul((1.0 + 1j*eta0)*psi0_c)
+        L_uu = L0 + mul((1.0 - 1j*eta0)*p["g0"]*n0) + M_1m @ Vth_u
+        L_uv = mul((1.0 - 1j*eta0)*p["g0"]*(psi0**2)) + M_1m @ Vth_v
+        L_uf = M_1m @ Vth_df + 0.5j*(p["G_up"]+p["G_down"])*mul(psi0) - 0.5j*eta_p*(mul(Hpsi0) + np.diag(E0_)@mul(psi0) + mul(V_tot0*psi0))
+        L_vu = -mul((1.0 + 1j*eta0)*p["g0"]*(psi0_c**2)) - M_1p @ Vth_u
+        L_vv = neg_L0_conj - mul((1.0 + 1j*eta0)*p["g0"]*n0) - M_1p @ Vth_v
+        L_vf = -M_1p @ Vth_df + 0.5j*(p["G_up"]+p["G_down"])*mul(psi0_c) - 0.5j*eta_p*(mul(Hpsi0_c) + np.diag(E0_)@mul(psi0_c) + mul(V_tot0*psi0_c))
+        Gamma_M0 = P_r + p["G_par_eff"] + ((p["G_up"]+p["G_down"])/p["rho_M"])*n0 - (2.0*eta_p/p["rho_M"])*E_dens
+        L_fu = (-1j*mul((kappa_loc/p["rho_M"])*psi0_c)
+                + (1j/p["rho_M"])*(A_ @ ((eta0*Hpsi0_c)[:, None]*S_ + (eta0*psi0_c)[:, None]*HS))
+                + (2j/p["rho_M"])*(mul(eta0*n0*p["g0"]*psi0_c) + mul(eta0*n0)@Vth_u))
+        L_fv = (-1j*mul((kappa_loc/p["rho_M"])*psi0)
+                + (1j/p["rho_M"])*(A_ @ ((eta0*Hpsi0)[:, None]*S_ + (eta0*psi0)[:, None]*HS))
+                + (2j/p["rho_M"])*(mul(eta0*n0*p["g0"]*psi0) + mul(eta0*n0)@Vth_v))
+        L_ff = -1j*mul(Gamma_M0) + (2j/p["rho_M"])*(mul(eta0*n0)@Vth_df)
+        return np.block([[L_uu, L_uv, L_uf], [L_vu, L_vv, L_vf], [L_fu, L_fv, L_ff]])
+
+    def solve_inst_modes_3m(p, st):
+        out = {}; max_im = -1e9
+        for m_, bm in [(1, b1), (0, b0), (2, b2)]:
+            Nr_ = bm["Nr"]; S_, A_, E0_ = bm["S"], bm["A"], bm["E0"]
+            mul = lambda g: A_ @ (g[:, None] * S_)
+            Vtot = st["V_th0"]; eta0 = st["eta0"]
+            HS = S_*E0_[None, :] + Vtot[:, None]*S_
+            Hm = np.diag(E0_) + mul(Vtot)
+            Anti = A_ @ (eta0[:, None]*HS) + np.diag(E0_)@mul(eta0) + mul(Vtot*eta0)
+            gnet = st["kappa_loc"] - p["kappa_c"] - st["kappa_TT"]
+            evs0 = eig((Hm - st["mu"]*np.eye(Nr_)) + 0.5j*mul(gnet) - 0.5j*Anti, right=False)
+            pos0 = evs0[np.real(evs0) > (0.3 if m_ == 0 else 0.1)]
+            w = complex(pos0[np.argmin(np.real(pos0))])
+            for _ in range(10):
+                L = build_obdg_inst_3m(p, st, bm, w)
+                evs = eig(L, right=False)
+                w_new = evs[np.argmin(np.abs(evs - w))]
+                if abs(w_new - w) < 1e-12:
+                    w = w_new; break
+                w = w_new
+            out[m_] = w
+            non_g = evs[np.abs(evs) > 1e-4]
+            max_im = max(max_im, float(np.max(np.imag(non_g))))
+        return out, max_im
+
+    # Shared Hankel grids & Volterra kernel cache for Section 5D
+    _5d_grid_cache = {}
+    def _get_5d_grids(p, refine):
+        wp = float(p["wp"])
+        gkey = (wp,)
+        if gkey not in _5d_grid_cache:
+            rmax_bg = max(6.0 * wp, 20.0)
+            tg, wtg = leggauss(120)
+            rp = 0.5*rmax_bg*(tg+1.0); wrp = 0.5*rmax_bg*wtg*rp
+            prof_bg = pump_profile(rp, wp)
+            tk1, wtk1 = leggauss(60); k1 = 0.5*(4.0/wp)*(tk1+1.0); wk1 = 0.5*(4.0/wp)*wtk1
+            tk2, wtk2 = leggauss(60); k2 = (4.0/wp) + 0.5*(12.0-4.0/wp)*(tk2+1.0); wk2 = 0.5*(12.0-4.0/wp)*wtk2
+            k_bg = np.concatenate([k1, k2]); wk_bg = np.concatenate([wk1, wk2])
+            J0_r_kbg = j0(np.outer(r, k_bg)) * (wk_bg * k_bg)[None, :]
+            J0_kbg_rp = j0(np.outer(k_bg, rp)) * wrp[None, :]
+            tkc1, wtkc1 = leggauss(60); kc1 = 0.5*2.0*(tkc1+1.0); wkc1 = 0.5*2.0*wtkc1
+            tkc2, wtkc2 = leggauss(60); kc2 = 2.0 + 0.5*14.0*(tkc2+1.0); wkc2 = 0.5*14.0*wtkc2
+            k_c = np.concatenate([kc1, kc2]); wk_c = np.concatenate([wkc1, wkc2])
+            J0_r_kc = j0(np.outer(r, k_c)) * (wk_c * k_c)[None, :]
+            J0_kc_r = j0(np.outer(k_c, r)) * b0["w_r"][None, :]
+            _5d_grid_cache[gkey] = (rp, prof_bg, k_bg, J0_r_kbg, J0_kbg_rp, k_c, J0_r_kc, J0_kc_r)
+        rp, prof_bg, k_bg, J0_r_kbg, J0_kbg_rp, k_c, J0_r_kc, J0_kc_r = _5d_grid_cache[gkey]
+
+        vkey = (p["mirror"], p["solvent"], p["d_dbr"], p["Rc"], p["Lz"], refine, wp)
+        if vkey not in _5d_grid_cache:
+            t_grid_us = np.unique(np.concatenate([
+                np.linspace(0.0, 0.5, 5*refine + 1),
+                np.linspace(0.5, 2.0, 6*refine + 1),
+                np.linspace(2.0, 10.0, 8*refine + 1),
+                np.linspace(10.0, 50.0, 16*refine + 1),
+                np.linspace(50.0, 200.0, 30*refine + 1),
+            ]))
+            t_s = t_grid_us * 1e-6; M_t = len(t_s)
+            Km, Dm, Ks, Ds, Lz = p["Km"], p["Dm"], p["Ks"], p["Ds"], p["Lz"]
+            l_ho = p["l_ho"]; scale_K = p["alpha_th"] * p["Omega"] / (l_ho**2)
+            # Precompute unique lags and build dK_bg[n, j] & dK_c[n, j]
+            Kbg_lag = {0: np.zeros_like(k_bg)}
+            Kc_lag = {0: np.zeros_like(k_c)}
+            for n in range(1, M_t):
+                for j in range(n):
+                    for dt_ in (t_s[n] - t_s[j], t_s[n] - t_s[j+1]):
+                        lk = int(round(dt_ * 1e10))
+                        if lk not in Kbg_lag:
+                            Kbg_lag[lk] = scale_K * G_step_talbot(k_bg / l_ho, dt_, Km, Dm, Ks, Ds, Lz)
+                            Kc_lag[lk] = scale_K * G_step_talbot(k_c / l_ho, dt_, Km, Dm, Ks, Ds, Lz)
+            dK_bg = [None] * M_t
+            dK_c = [None] * M_t
+            for n in range(1, M_t):
+                dK_bg[n] = np.array([Kbg_lag[int(round((t_s[n]-t_s[j])*1e10))] - Kbg_lag[int(round((t_s[n]-t_s[j+1])*1e10))] for j in range(n)])
+                dK_c[n] = np.array([Kc_lag[int(round((t_s[n]-t_s[j])*1e10))] - Kc_lag[int(round((t_s[n]-t_s[j+1])*1e10))] for j in range(n)])
+            _5d_grid_cache[vkey] = (t_grid_us, t_s, dK_bg, dK_c)
+        t_grid_us, t_s, dK_bg, dK_c = _5d_grid_cache[vkey]
+        return rp, prof_bg, J0_r_kbg, J0_kbg_rp, J0_r_kc, J0_kc_r, t_grid_us, t_s, dK_bg, dK_c
+
+    def run_coupled_pulse(mirror, solvent, k_isc, k_T, sig_TT_cm2, Phi_bS=1e-6, Phi_bTn=1e-4,
+                          eta_out=1.00, N_init=1e5, refine=1, snap_times=(0.5, 10.0, 50.0, 200.0)):
+        p_b = make_cavity_params(mirror=mirror, solvent=solvent, N_phot=N_init, Gamma_abs=1e11,
+                                 kappa_c=1e9, c_dye_mM=1.5, wp_over_lho=2.5, eta_out=eta_out)
+        p = _make_3m_params(p_b, k_isc, k_T, sig_TT_cm2)
+        S, A, E0 = b0["S"], b0["A"], b0["E0"]
+        prof = pump_profile(r, p["wp"])
+        Omega = p["Omega"]
+        rp, prof_bg, J0_r_kbg, J0_kbg_rp, J0_r_kc, J0_kc_r, t_grid_us, t_s, dK_bg, dK_c = _get_5d_grids(p, refine)
+        M_t = len(t_s)
+
+        # Solve initial constant pump P0_init at t=0+ (V_th=0, f_T=0, f_B=0) giving N = N_init
+        def res_t0(x):
+            cv = x[:Nr] + 1j*np.concatenate([[0.0], x[Nr:2*Nr-1]])
+            mu_, P0_ = x[2*Nr-1], x[2*Nr]
+            psi_r = S @ cv; n0_ = (N_init/(2*np.pi))*np.abs(psi_r)**2
+            P_r_ = P0_*prof; Hpsi_ = S @ (E0*cv)
+            Ed_ = (N_init/(2*np.pi))*np.real(np.conj(psi_r)*Hpsi_)
+            den_ = P_r_ + p["G_par_eff"] + ((p["G_up"]+p["G_down"])/p["rho_M"])*n0_ - (2*p["eta_prime"]/p["rho_M"])*Ed_
+            f1_ = (P_r_ + (p["G_down"]/p["rho_M"])*n0_ + (p["G_down"]*p["beta_down"]/p["rho_M"])*Ed_) / den_
+            eta_ = 0.5*(p["G_up"]*p["beta_up"]*f1_ + p["G_down"]*p["beta_down"]*(1-f1_))
+            kloc_ = p["G_up"]*f1_ - p["G_down"]*(1-f1_)
+            etaH_ = A @ (eta_*Hpsi_); Heta_ = E0*(A @ (eta_*psi_r))
+            rc = E0*cv + 0.5j*(A @ ((kloc_-p["kappa_c"])*psi_r)) - 0.5j*(etaH_ + Heta_) - mu_*cv
+            return np.concatenate([np.real(rc), np.imag(rc), [np.real(np.vdot(cv, cv)) - 1.0]])
+        f_th0 = (p["G_down"] + p["kappa_c"]) / (p["G_up"] + p["G_down"])
+        P0_g = p["G_par_eff"]*f_th0/(1-f_th0)*1.05 + (N_init*p["kappa_c"])/(p["rho_M"]*np.pi*min(p["wp"],4.0)**2*0.5)
+        x0_init = np.zeros(2*Nr+1); x0_init[0] = 1.0; x0_init[2*Nr-1] = 1.0; x0_init[2*Nr] = P0_g
+        sol0 = root(res_t0, x0_init, method="hybr", tol=1e-13)
+        assert sol0.success
+        P0_init = sol0.x[2*Nr]
+
+        def solve_fixed_P0(V_th_r, fT_r, fB_r, x_prev=None):
+            avail = np.clip(1.0 - fT_r - fB_r, 0.0, 1.0)
+            P_r_ = P0_init * prof; kTT_r = p["G_TT"] * fT_r
+
+            def eval_f(cv, N_val):
+                psi_r = S @ cv; n0_ = (N_val/(2*np.pi))*np.abs(psi_r)**2
+                Hpsi_ = S @ (E0*cv) + (V_th_r + p["g0"]*n0_)*psi_r
+                Ed_ = (N_val/(2*np.pi))*np.real(np.conj(psi_r)*Hpsi_)
+                den_ = P_r_ + p["G_par_eff"] + ((p["G_up"]+p["G_down"])/p["rho_M"])*n0_ - (2*p["eta_prime"]/p["rho_M"])*Ed_
+                f1_ = (P_r_*avail + (p["G_down"]/p["rho_M"])*avail*n0_ + (p["G_down"]*p["beta_down"]/p["rho_M"])*avail*Ed_) / den_
+                eta_ = 0.5*(p["G_up"]*p["beta_up"]*f1_ + p["G_down"]*p["beta_down"]*(avail - f1_))
+                kloc_ = p["G_up"]*f1_ - p["G_down"]*(avail - f1_)
+                Qd = (p["E_p"]*p["rho_M"]*P_r_*(avail - f1_) + (p["E_nr"]*p["G_par"] + p["E_zpl"]*p["k_isc"])*p["rho_M"]*f1_
+                      + p["E_cav"]*(kloc_*n0_ - 2*eta_*Ed_))
+                Qm = p["E_solv"]*(p["kappa_solv"] + kTT_r)*n0_
+                return dict(quenched=False, N_phot=N_val, psi_rad=psi_r, n0=n0_, P_r=P_r_, f0=f1_,
+                            fT=fT_r, fB=fB_r, V_th0=V_th_r, eta0=eta_, kappa_loc=kloc_, kappa_TT=kTT_r,
+                            Hpsi_rad=Hpsi_, E_dens=Ed_, Q_tot=Qd+Qm)
+
+            def unpack(x):
+                return x[:Nr] + 1j*np.concatenate([[0.0], x[Nr:2*Nr-1]]), x[2*Nr-1], np.exp(x[2*Nr])
+
+            def res(x):
+                cv, mu_, N_v = unpack(x)
+                st_ = eval_f(cv, N_v)
+                Vt = V_th_r + p["g0"]*st_["n0"]
+                Hc = E0*cv + A @ (Vt*st_["psi_rad"])
+                etaH = A @ (st_["eta0"]*st_["Hpsi_rad"])
+                Heta = E0*(A @ (st_["eta0"]*st_["psi_rad"])) + A @ (Vt*st_["eta0"]*st_["psi_rad"])
+                rc = Hc + 0.5j*(A @ ((st_["kappa_loc"] - p["kappa_c"] - kTT_r)*st_["psi_rad"])) - 0.5j*(etaH + Heta) - mu_*cv
+                return np.concatenate([np.real(rc), np.imag(rc), [np.real(np.vdot(cv, cv)) - 1.0]])
+
+            # Fast path when well above threshold (previous N > 500): try Newton continuation directly
+            if x_prev is not None and x_prev[2*Nr] > np.log(500.0):
+                sol = root(res, x_prev, method="hybr", tol=1e-12)
+                if sol.success and np.linalg.norm(sol.fun) < 1e-9 and sol.x[2*Nr] > np.log(1.0):
+                    cv, mu_, N_v = unpack(sol.x)
+                    if np.real(cv[0]) < 0:
+                        cv = -cv
+                    st_ = eval_f(cv, N_v)
+                    st_.update(c_vec=cv, mu=mu_, x_sol=sol.x)
+                    return st_
+
+            # Full linear-threshold check + fallback seeding
+            f1_l = P_r_*avail / (P_r_ + p["G_par_eff"])
+            eta_l = 0.5*(p["G_up"]*p["beta_up"]*f1_l + p["G_down"]*p["beta_down"]*(avail - f1_l))
+            kloc_l = p["G_up"]*f1_l - p["G_down"]*(avail - f1_l)
+            mul = lambda g: A @ (g[:, None] * S)
+            HS0 = S*E0[None, :] + V_th_r[:, None]*S
+            L_lin = np.diag(E0) + mul(V_th_r) + 0.5j*mul(kloc_l - p["kappa_c"] - kTT_r) - 0.5j*(A @ (eta_l[:, None]*HS0) + np.diag(E0)@mul(eta_l) + mul(V_th_r*eta_l))
+            evs_l = eig(L_lin, right=False)
+            if np.max(np.imag(evs_l)) <= 1e-12:
+                Qd = p["E_p"]*p["rho_M"]*P_r_*(avail - f1_l) + (p["E_nr"]*p["G_par"] + p["E_zpl"]*p["k_isc"])*p["rho_M"]*f1_l
+                return dict(quenched=True, N_phot=0.0, psi_rad=np.zeros_like(r, dtype=complex),
+                            n0=np.zeros_like(r), P_r=P_r_, f0=f1_l, fT=fT_r, fB=fB_r, V_th0=V_th_r,
+                            eta0=eta_l, kappa_loc=kloc_l, kappa_TT=kTT_r, Hpsi_rad=np.zeros_like(r, dtype=complex),
+                            E_dens=np.zeros_like(r), Q_tot=Qd, mu=0.0, x_sol=None)
+
+            x0_ = np.zeros(2*Nr+1) if x_prev is None else x_prev.copy()
+            if x_prev is None:
+                x0_[0] = 1.0; x0_[2*Nr-1] = 1.0 + V_th_r[0]; x0_[2*Nr] = np.log(max(N_init, 10.0))
+            sol = root(res, x0_, method="hybr", tol=1e-12)
+            if not (sol.success and np.linalg.norm(sol.fun) < 1e-9):
+                idx = np.argmax(np.imag(evs_l)); _, evs_v = eig(L_lin)
+                v0 = evs_v[:, idx]; v0 = v0*np.exp(-1j*np.angle(v0[0])); v0 /= np.linalg.norm(v0)
+                for lNg in [np.log(1e4), np.log(1e3), np.log(1e2), np.log(10.0)]:
+                    sol = root(res, np.concatenate([np.real(v0), np.imag(v0[1:]), [np.real(evs_l[idx]), lNg]]), method="hybr", tol=1e-12)
+                    if sol.success and np.linalg.norm(sol.fun) < 1e-9:
+                        break
+            assert sol.success and np.linalg.norm(sol.fun) < 1e-9
+            cv, mu_, N_v = unpack(sol.x)
+            if np.real(cv[0]) < 0:
+                cv = -cv
+            st_ = eval_f(cv, N_v)
+            st_.update(c_vec=cv, mu=mu_, x_sol=sol.x)
+            return st_
+
+        P_bg = P0_init * prof_bg; P_r0 = P0_init * prof
+        def bg_f1_Q(P_arr, fT_a, fB_a):
+            av = np.clip(1.0 - fT_a - fB_a, 0.0, 1.0)
+            f1_ = P_arr * av / (P_arr + p["G_par_eff"])
+            Q_ = p["E_p"]*p["rho_M"]*P_arr*(av - f1_) + (p["E_nr"]*p["G_par"] + p["E_zpl"]*p["k_isc"])*p["rho_M"]*f1_
+            return f1_, Q_
+
+        fT_r = np.zeros_like(r); fB_r = np.zeros_like(r)
+        fT_bg = np.zeros_like(rp); fB_bg = np.zeros_like(rp)
+        fT_bg_r = np.zeros_like(r); fB_bg_r = np.zeros_like(r)
+        st = solve_fixed_P0(np.zeros_like(r), fT_r, fB_r)
+        _, Q_bg_r = bg_f1_Q(P_r0, fT_bg_r, fB_bg_r); _, Q_bg_rp = bg_f1_Q(P_bg, fT_bg, fB_bg)
+        Qbg_hist = np.zeros((M_t, J0_kbg_rp.shape[0]))
+        Qc_hist = np.zeros((M_t, J0_kc_r.shape[0]))
+        Qbg_hist[0] = J0_kbg_rp @ Q_bg_rp
+        Qc_hist[0] = J0_kc_r @ (st["Q_tot"] - Q_bg_r)
+        x_prev = st["x_sol"]
+
+        k_bS_phys = Phi_bS * 2.5e8; G_TT_phys = p["G_TT"] * Omega; rhoM_ = p["rho_M"]
+        snaps = {}
+        for n in range(1, M_t):
+            dt_ = t_s[n] - t_s[n-1]
+            n_sub = max(1, int(np.ceil(dt_ / 0.25e-6))); dts = dt_ / n_sub
+            def adv_T(fT_in, fB_in, f1_v, n_v):
+                fTc, fBc = fT_in.copy(), fB_in.copy()
+                kbT = Phi_bTn * (G_TT_phys / rhoM_) * n_v
+                rT = k_T + kbT; eT = np.exp(-rT * dts)
+                for _ in range(n_sub):
+                    fTn = fTc*eT + (k_isc*f1_v / np.maximum(rT, 1e-30))*(1.0 - eT)
+                    fBn = fBc + dts*(k_bS_phys*f1_v + kbT*0.5*(fTc + fTn))
+                    fTc = np.clip(fTn, 0.0, 1.0); fBc = np.clip(fBn, 0.0, 1.0)
+                return fTc, fBc
+
+            # Advance no-condensate background (fT_bg, fB_bg) identically on rp and r grids (2-pass PC)
+            # so Q_bg(rp) + [Q_tot(r) - Q_bg(r)] == Q_tot(r) identically with exponential core decay.
+            f1_bg_rp1, _ = bg_f1_Q(P_bg, fT_bg, fB_bg)
+            fT_bg_n, fB_bg_n = adv_T(fT_bg, fB_bg, f1_bg_rp1, np.zeros_like(rp))
+            f1_bg_rp2, _ = bg_f1_Q(P_bg, fT_bg_n, fB_bg_n)
+            fT_bg_n, fB_bg_n = adv_T(fT_bg, fB_bg, 0.5*(f1_bg_rp1 + f1_bg_rp2), np.zeros_like(rp))
+            _, Q_bg_rp_n = bg_f1_Q(P_bg, fT_bg_n, fB_bg_n)
+            Qbg_hist[n] = J0_kbg_rp @ Q_bg_rp_n
+
+            f1_bg_r1, _ = bg_f1_Q(P_r0, fT_bg_r, fB_bg_r)
+            fT_bg_rn, fB_bg_rn = adv_T(fT_bg_r, fB_bg_r, f1_bg_r1, np.zeros_like(r))
+            f1_bg_r2, _ = bg_f1_Q(P_r0, fT_bg_rn, fB_bg_rn)
+            fT_bg_rn, fB_bg_rn = adv_T(fT_bg_r, fB_bg_r, 0.5*(f1_bg_r1 + f1_bg_r2), np.zeros_like(r))
+            _, Q_bg_rn = bg_f1_Q(P_r0, fT_bg_rn, fB_bg_rn)
+
+            # Vectorized Volterra prefix sum over j = 0 .. n-2 (identical on both PC passes!)
+            dKbg_n = dK_bg[n]; dKc_n = dK_c[n]
+            Qbg_mids_all = 0.5 * (Qbg_hist[:n] + Qbg_hist[1:n+1])
+            V_bg_r = J0_r_kbg @ np.sum(dKbg_n * Qbg_mids_all, axis=0)
+            if n > 1:
+                Qc_prefix = np.sum(dKc_n[:-1] * (0.5 * (Qc_hist[:n-1] + Qc_hist[1:n])), axis=0)
+            else:
+                Qc_prefix = 0.0
+
+            f1_prev, n0_prev = st["f0"], st["n0"]; Qc_new_k = Qc_hist[n-1]
+            for pc in range(2):
+                f1_u = f1_prev if pc == 0 else 0.5*(f1_prev + st_n["f0"])
+                n0_u = n0_prev if pc == 0 else 0.5*(n0_prev + st_n["n0"])
+                fT_rn, fB_rn = adv_T(fT_r, fB_r, f1_u, n0_u)
+                V_c_k = Qc_prefix + dKc_n[-1] * 0.5 * (Qc_hist[n-1] + Qc_new_k)
+                st_n = solve_fixed_P0(V_bg_r + J0_r_kc @ V_c_k, fT_rn, fB_rn, x_prev)
+                Qc_new_k = J0_kc_r @ (st_n["Q_tot"] - Q_bg_rn)
+
+            fT_r, fB_r, fT_bg, fB_bg, fT_bg_r, fB_bg_r, st = fT_rn, fB_rn, fT_bg_n, fB_bg_n, fT_bg_rn, fB_bg_rn, st_n
+            Qc_hist[n] = Qc_new_k
+            if not st["quenched"]:
+                x_prev = st["x_sol"]
+            for tgt in snap_times:
+                if abs(t_grid_us[n] - tgt) < 1e-6:
+                    V_eff = 0.5*r**2 + st["V_th0"]
+                    curv0 = 2.0*(V_eff[2] - V_eff[0]) / (r[2]**2 - r[0]**2)
+                    dT0 = st["V_th0"][0] * HBAR * Omega / p["alpha_th"]
+                    if not st["quenched"] and st["N_phot"] > 10.0:
+                        modes, max_im = solve_inst_modes_3m(p, st)
+                        if abs(tgt - 200.0) < 1e-6:
+                            # Also check zero-frequency (omega_th=0) relaxation stability across m=0,1,2
+                            for bm_ in (b0, b1, b2):
+                                ev0_ = eig(build_obdg_inst_3m(p, st, bm_, 0.0), right=False)
+                                max_im = max(max_im, float(np.max(np.imag(ev0_[np.abs(ev0_) > 1e-4]))))
+                    else:
+                        modes, max_im = None, 0.0
+                    snaps[tgt] = dict(N=st["N_phot"], fT0=fT_r[0], fB0=fB_r[0], kTT_kc=G_TT_phys*fT_r[0]/1e9,
+                                      dT0=dT0, curv0=curv0, modes=modes, max_im=max_im, quenched=st["quenched"], Omega=Omega)
+        return snaps
+
+    coupled_cases = [
+        ("EG air-sat (tau_T=5us, sig=1e-17, eta=1.00)",      "ethylene_glycol", 3.5e5, 2.0e5,  1e-17, 1e-4, 1.00, True),
+        ("EG air-sat (tau_T=5us, sig=3e-17, eta=1.00)",      "ethylene_glycol", 3.5e5, 2.0e5,  3e-17, 1e-4, 1.00, True),
+        ("EG air-sat (tau_T=5us, sig=5e-17, eta=1.00)",      "ethylene_glycol", 3.5e5, 2.0e5,  5e-17, 1e-4, 1.00, True),
+        ("EG air-sat (tau_T=5us, sig=3e-17, bTn=1e-3)",      "ethylene_glycol", 3.5e5, 2.0e5,  3e-17, 1e-3, 1.00, False),
+        ("EG air-sat (tau_T=5us, sig=1e-17, eta=0.90)",      "ethylene_glycol", 3.5e5, 2.0e5,  1e-17, 1e-4, 0.90, True),
+        ("EG air-sat (tau_T=5us, sig=1e-17, eta=0.70)",      "ethylene_glycol", 3.5e5, 2.0e5,  1e-17, 1e-4, 0.70, True),
+        ("EG + 3mM COT visc (tau_T=2.94us, sig=3e-17)",      "ethylene_glycol", 3.5e5, 3.4e5,  3e-17, 1e-4, 1.00, False),
+        ("EG target flow/quench (tau_T=0.43us, sig=3e-17)",  "ethylene_glycol", 3.5e5, 2.3e6,  3e-17, 1e-4, 1.00, False),
+        ("MeOH air-sat (tau_T=0.29us, sig=3e-17)",           "methanol",        3.0e6, 3.5e6,  3e-17, 1e-4, 1.00, False),
+        ("MeOH + 10mM COT (tau_T=0.095us, sig=3e-17)",       "methanol",        3.0e6, 1.05e7, 3e-17, 1e-4, 1.00, False),
+        ("EG partial deox (tau_T=50us, sig=3e-17)",          "ethylene_glycol", 3.5e5, 2.0e4,  3e-17, 1e-4, 1.00, False),
+        ("EG deoxygenated (tau_T=200us, sig=3e-17)",         "ethylene_glycol", 3.5e5, 5.0e3,  3e-17, 1e-4, 1.00, False),
+    ]
+    sn_conv_ref = None
+    for lbl, solv, k_isc, k_T, sig_TT, bTn, eta_v, do_ref in coupled_cases:
+        sn_m = {}
+        for mir in ["fused_silica", "sapphire"]:
+            sn_hi = run_coupled_pulse(mir, solv, k_isc, k_T, sig_TT, Phi_bTn=bTn, eta_out=eta_v, N_init=1e5)
+            sn_ref = run_coupled_pulse(mir, solv, k_isc, k_T, sig_TT, Phi_bTn=bTn, eta_out=eta_v, N_init=1e4, snap_times=(200.0,)) if do_ref else None
+            sn_m[mir] = (sn_hi, sn_ref)
+        if "sig=1e-17, eta=1.00" in lbl:
+            sn_conv_ref = sn_m["fused_silica"][0][200.0]
+        print(f"  {lbl}:")
+        for mir in ["fused_silica", "sapphire"]:
+            sn_hi, sn_ref = sn_m[mir]
+            s05, s50, s200 = sn_hi[0.5], sn_hi[50.0], sn_hi[200.0]
+            if s200["modes"] is not None:
+                w1, w0, w2 = s200["modes"][1], s200["modes"][0], s200["modes"][2]
+                mstr = f"w1={w1.real:.5f} (g1={-w1.imag:+.5f}, g0={-w0.imag:+.5f}, g2={-w2.imag:+.5f}, maxIm={s200['max_im']:+.2e})"
+            else:
+                mstr = "QUENCHED (N=0)"
+            print(f"    {mir:12s}: N(0.5/50/200us)={100*s05['N']/1e5:4.1f}%/{100*s50['N']/1e5:4.1f}%/{100*s200['N']/1e5:4.1f}% | "
+                  f"kTT/kc={s200['kTT_kc']:5.2f}, fB={100*s200['fB0']:.3f}%, dT={s200['dT0']:.2f}K, curv0={s200['curv0']:+.2f} | {mstr}")
+        # Verify key physical assertions
+        if "EG air-sat" in lbl:
+            for mir in ["fused_silica", "sapphire"]:
+                for t_ck in [0.5, 10.0, 50.0, 200.0]:
+                    s_ck = sn_m[mir][0][t_ck]
+                    assert s_ck["N"] > 1.5e4 and s_ck["curv0"] > 0.15 and s_ck["max_im"] < -5e-4
+        if "deoxygenated" in lbl:
+            assert sn_m["fused_silica"][0][200.0]["quenched"] and sn_m["sapphire"][0][200.0]["quenched"]
+        if "partial deox" in lbl:
+            assert sn_m["fused_silica"][0][200.0]["N"] < 1e3 and sn_m["sapphire"][0][200.0]["N"] < 1.2e3
+        if do_ref:
+            fs_h, fs_r = sn_m["fused_silica"][0][200.0], sn_m["fused_silica"][1][200.0]
+            sa_h, sa_r = sn_m["sapphire"][0][200.0], sn_m["sapphire"][1][200.0]
+            W_rad = fs_h["Omega"]; W_MHz_ = W_rad / (2.0 * np.pi * 1e6)
+            dw_fs_c = fs_h["modes"][1].real - fs_r["modes"][1].real
+            dw_sa_c = sa_h["modes"][1].real - sa_r["modes"][1].real
+            ddnu_MHz = abs(dw_fs_c - dw_sa_c) * W_MHz_
+            # 4-run unknown-phase Poisson CRLB at t = 200 us (N_det = 1e6/run, A = 0.10)
+            s_opt_l, s_3ns_l = [], []
+            for s_obj in [fs_h, fs_r, sa_h, sa_r]:
+                wm = s_obj["modes"][1]
+                gr, wr = -wm.imag * W_rad, wm.real * W_rad
+                T_o = 2.0 / gr
+                s_opt_l.append(crlb_ringdown_Hz(1e6 / T_o, 0.10, gr, wr, T_o, 0.3, True) / 1e6)
+                s_3ns_l.append(crlb_ringdown_Hz(1e6 / 3e-9, 0.10, gr, wr, 3e-9, 0.3, True) / 1e6)
+            sig4_o = np.sqrt(sum(v**2 for v in s_opt_l))
+            sig4_3 = np.sqrt(sum(v**2 for v in s_3ns_l))
+            print(f"    200us differential (N_init=1e5 vs 1e4; ref N_FS/SA={100*fs_r['N']/1e4:.1f}%/{100*sa_r['N']/1e4:.1f}%): "
+                  f"dw_FS={dw_fs_c*100:+.2f}%, dw_SA={dw_sa_c*100:+.2f}%, "
+                  f"gap={(dw_fs_c-dw_sa_c)*100:+.2f}% ({ddnu_MHz:.0f} MHz) | 4-run CRLB: T=2tau sig4={sig4_o:.1f} MHz (SNR={ddnu_MHz/sig4_o:.1f}), "
+                  f"T=3ns sig4={sig4_3:.1f} MHz (SNR={ddnu_MHz/sig4_3:.1f})")
+            assert fs_r["N"] > 1.5e3 and sa_r["N"] > 1.5e3 and fs_r["max_im"] < -5e-4 and sa_r["max_im"] < -5e-4
+            assert ddnu_MHz / sig4_o > 20.0
+
+    # Time-grid convergence check (refine=1 vs refine=2 on air-sat EG sig=1e-17, FS)
+    sn_fine = run_coupled_pulse("fused_silica", "ethylene_glycol", 3.5e5, 2.0e5, 1e-17, eta_out=1.00, N_init=1e5, refine=2, snap_times=(200.0,))[200.0]
+    dN_rel = abs(sn_conv_ref["N"] - sn_fine["N"]) / sn_fine["N"]
+    dw1_diff = abs(sn_conv_ref["modes"][1].real - sn_fine["modes"][1].real)
+    dg1_rel = abs(sn_conv_ref["modes"][1].imag - sn_fine["modes"][1].imag) / abs(sn_fine["modes"][1].imag)
+    print(f"\n  [5D Time-Grid Convergence, 65 -> 130 steps, air-sat EG sig=1e-17 FS t=200us]: "
+          f"dN/N={dN_rel:.2e}, |dw1|={dw1_diff:.2e}, dg1/g1={dg1_rel:.2e}")
+    assert dN_rel < 1e-4 and dw1_diff < 1e-4 and dg1_rel < 1e-4
 
 
 def main():

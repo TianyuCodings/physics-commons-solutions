@@ -16,7 +16,7 @@ Bohr M=35 local exchange plateau (Slater gauge) r * 4pi r^2 [e_x - e_x^LDA]:
   r in [  80,  160]: avg(Ex-LDA)=-0.0313991, avg(Ix_s2)=+0.1200597, ratio=-0.261529
   r in [ 160,  320]: avg(Ex-LDA)=-0.0321799, avg(Ix_s2)=+0.1248663, ratio=-0.257714
   r in [ 640, 1280]: avg(Ex-LDA)=-0.0809295, avg(Ix_s2)=+0.1831351, ratio=-0.441911
-Module 1 elapsed: 10.44 s
+Module 1 elapsed: 10.70 s
 
 ==============================================================================
 MODULE 2: NEUTRAL COULOMBIC ATOMS — ARGAMAN ET AL. RECONCILIATION & TF-KS AUDIT
@@ -76,7 +76,7 @@ Part 2B: Closed-shell SCF KS (Hartree + xLDA) neutral atoms (T_smear=0.002, zero
 Part 2C: Open-shell SCF diagnosis (N_grid=2400, T_smear=0.02, dn_L1/Z < 1e-6):
   Z= 976 (it=153, err=9.99e-07): N_scf=976.0, N_bound(TF-KS)=958.0 (deficit=18), dE_SCF/Z=-0.211604, dE_TFKS/Z=-0.240704, ratio=1.13752 | partial: (n=15,l=2):7.2/10, (n=10,l=8):10.8/34, (n=16,l=0):0.0/2
   Z=1538 (it=263, err=4.03e-07): N_scf=1538.0, N_bound(TF-KS)=1506.0 (deficit=32), dE_SCF/Z=-0.211719, dE_TFKS/Z=-0.247921, ratio=1.17099 | partial: (n=18,l=1):4.4/6, (n=17,l=3):9.5/14, (n=11,l=10):24.1/42
-Module 2 elapsed: 54.11 s
+Module 2 elapsed: 55.22 s
 
 ==============================================================================
 MODULE 3: SMOOTH PERIODIC MATTER — BLOCH EXCHANGE & FINITE-AMPLITUDE NONLOCALITY
@@ -92,12 +92,19 @@ Finite-amplitude smooth periodic cosine — NUMERICAL EVIDENCE (v1=0.15, mu=0.50
   0.12      83.33     7.9425     0.113785     0.039655     0.074130
   0.08     187.50     7.9745     0.113589     0.039494     0.074095
   Note: mu_ex drops monotonically (0.119279 -> 0.113589) and still drifts slowly at q=0.08 (Delta=-0.000196).
-Module 3 elapsed: 10.74 s
+Module 3 elapsed: 10.63 s
 
 ==============================================================================
 MODULE 4: UNIFIED PARAMETER-FREE FUNCTIONAL Delta E_X^{TF-KS}[n] ALL GEOMETRIES
 ==============================================================================
-4A. Exact uniform coordinate scaling (lam=2.5): dE[n_lam]/(lam*dE[n]) = 1.00000000000023, err=2.26e-13
+4A-i. Exact uniform coordinate scaling (lam=2.5): dE[n_lam]/(lam*dE[n]) = 1.00000000000023, err=2.26e-13
+
+4A-ii. Size-consistency failure counterexample (n_a(r) = N a^3 exp(-a r)/(8 pi), N=18, a_A=5, a_B=10):
+  Fragment A (a=5)  bound levels: (n=1,l=0):E=-29.421172, (n=2,l=1):E=-10.691660, (n=2,l=0):E=-5.105335, (n=3,l=2):E=-0.483615, (n=3,l=1):E=-0.051553
+  Fragment B (a=10) bound levels: (n=1,l=0):E=-117.684686, (n=2,l=1):E=-42.766640, (n=2,l=0):E=-20.421339, (n=3,l=2):E=-1.934458, (n=3,l=1):E=-0.206214
+  Isolated: A (N=18.0) dE_X=+0.00242829, B (N=18.0) dE_X=+0.00485659, sum=+0.00728488 Ha
+  Combined: A (N=16.0) dE_X=+0.32885159, B (N=20.0) dE_X=-1.50610701, sum=-1.17725542 Ha
+  Size-consistency discrepancy dE_X[n_A+n_B] - (dE_X[n_A]+dE_X[n_B]) = -1.18454031 Ha (identical A+A: N=(18.0,18.0), diff=+0.00e+00 Ha)
 
 4B-i. Delta E_X^{TF-KS}[n] on smooth periodic matter (fed ONLY n_ex(z), zero v_ext):
   -- Weak (v1=0.02) --
@@ -138,7 +145,7 @@ MODULE 4: UNIFIED PARAMETER-FREE FUNCTIONAL Delta E_X^{TF-KS}[n] ALL GEOMETRIES
 
 4E. Softened-Coulomb cusp invariance test v(r) = -1/sqrt(r^2 + 1) (M=10..22):
   Softened Coulomb ln(u): dE=-0.101378 (Argaman22 Bohr -1/pi^2=-0.101321), G=+0.301306 (3/pi^2=+0.303964), mu_eff=0.33646 (1/3=0.33333)
-Module 4 elapsed: 47.82 s
+Module 4 elapsed: 47.30 s
 
 ==============================================================================
 MODULE 5: 3D HARMONIC OSCILLATOR (M=1..36) & 3D AIRY GAS (SLATER GAUGE)
@@ -154,7 +161,7 @@ MODULE 5: 3D HARMONIC OSCILLATOR (M=1..36) & 3D AIRY GAS (SLATER GAUGE)
   y= -7.0 (z=-5.556, phase/pi=7.86): |z|*d_ex=+0.0000962, |z|*Ix_s2=+0.0088545
   y= -7.5 (z=-5.953, phase/pi=8.72): |z|*d_ex=+0.0005294, |z|*Ix_s2=+0.0092110
   Airy scan mean(|z|*d_ex) = +0.0002037 (positive, opposite sign to GGA -0.001120)
-Module 5 elapsed: 11.62 s
+Module 5 elapsed: 11.66 s
 
 ==============================================================================
 MODULE 6: CORRELATION (E_C) — CONDITIONAL NO-GO (ASSUMING E_C=RPA AT O(zeta)) & VLASOV-RPA
@@ -188,7 +195,7 @@ MODULE 6: CORRELATION (E_C) — CONDITIONAL NO-GO (ASSUMING E_C=RPA AT O(zeta)) 
    16.000    -0.00093901   -0.00005960   -0.12019332
 Sign-reversal root x_0 = 5.702786; F_univ(64)/64 = -0.01424962
 Closed-form lim_{x->inf} F_univ(x)/x = -0.01875234 (48x48 vs 96x96 diff = 2.95e-08)
-Module 6 elapsed: 4.45 s
+Module 6 elapsed: 4.40 s
 
 ====================================================================================
 MODULE 7: TRUE 3D TWO-CENTER DIATOMIC MOLECULES (PROLATE SPHEROIDAL + TF-KS)
@@ -232,7 +239,7 @@ MODULE 7: TRUE 3D TWO-CENTER DIATOMIC MOLECULES (PROLATE SPHEROIDAL + TF-KS)
      48   144    -0.151046     0.682956  0.3333357   1.099489
      96   288    -0.170716     0.737142  0.3333906   1.080249
     ln(zeta) slopes (last 4, per-atom Z_a<=260): dE_X=-0.026864, dE_TFKS=-0.028695 (slope_rat=1.0682), G_s2=+0.077220 (exact 3/4pi^2=+0.075991), mu_eff=0.34789
-Module 7 elapsed: 17.47 s
+Module 7 elapsed: 16.48 s
 
 ==============================================================================
 MODULE 8: NON-PERTURBATIVE 3D VLASOV-RPA CORRELATION ON FINITE ATOMS
@@ -246,20 +253,39 @@ MODULE 8: NON-PERTURBATIVE 3D VLASOV-RPA CORRELATION ON FINITE ATOMS
     M=16 (u=16.5): Q/u^5=0.05055009 vs Vlasov=0.05082672 (rel_err=-5.443e-03, err*u^2=-1.482)
 
 8C. Direct non-perturbative 3D Vlasov-RPA trace (extended box, Bessel LDA + UV p-tail):
-  Neutral Bohr atom (u=(3/2)^(1/3), N=1): sum(l<=14)=+0.0596264, tail=+0.0001947, C_C^{Bohr,Vl-RPA}=+0.0598211 (7.8s)
+  Neutral Bohr atom (u=(3/2)^(1/3), N=1): sum(l<=14)=+0.0596264, tail=+0.0001947, C_C^{Bohr,Vl-RPA}=+0.0598211 (6.9s)
     leading shells: l=0:+0.047111, l=1:+0.004481, l=2:+0.004451, l=3:+0.001149, l=14:+0.0000313
-  Universal Neutral TF atom (coarse Nb=90, NL=40,l<=12): C_C=+0.0425352 (5.5s)
-  Universal Neutral TF atom (fine   Nb=116,NL=48,l<=15): sum=+0.0424677, tail=+0.0001223, C_C^{TF,Vl-RPA}=+0.0425900 (12.1s, rel_diff=1.29e-03)
+  Universal Neutral TF atom (coarse Nb=90, NL=40,l<=12): C_C=+0.0425352 (4.2s)
+  Universal Neutral TF atom (fine   Nb=116,NL=48,l<=15): sum=+0.0424677, tail=+0.0001223, C_C^{TF,Vl-RPA}=+0.0425900 (11.1s, rel_diff=1.29e-03)
     leading shells: l=0:+0.036827, l=1:+0.001163, l=2:+0.002916, l=3:+0.000345, l=15:+0.0000179
 
 8D. Independent Quantum Radial RPA cross-check:
   Uniform-gas Q-RPA: c0^RPA(r_s=1e-3)=-0.071125 (-0.07110), eps_c^RPA(r_s=1)=-0.078800 (-0.07880)
   Neutral Bohr Q-RPA dE_C/N: M=2(N=10):+0.04846, M=3(N=28):+0.05263, M=4(N=60):+0.05475, M=5(N=110):+0.05600  -> Vl-RPA +0.05982
-  Neutral TF   Q-RPA dE_C/Z (non-monotonic shell variation): Z=18:+0.03639, Z=36:+0.03937, Z=54:+0.03953, Z=86:+0.04104, Z=118:+0.04083  -> Vl-RPA +0.04259 (5.7s)
-  Burke et al. (JCP 2016) comparison: I2=-3.334698, B_C^LDA=-0.00448, B_C^LDA-RPA=-0.02866;
-    Delta B_C^exact(37.2-(-4.5) mHa)=+0.0417, Delta B_C^PBE-RPA(15.18-(-28.66) mHa)=+0.04384 vs C_C^{TF,Vl-RPA}=+0.04259
-Module 8 elapsed: 32.89 s
+  Neutral TF   Q-RPA dE_C/Z (non-monotonic shell variation): Z=18:+0.03639, Z=36:+0.03937, Z=54:+0.03953, Z=86:+0.04104, Z=118:+0.04083, Z=168:+0.04181, Z=290:+0.04211  -> Vl-RPA +0.04259 (12.1s)
+
+8E. Burke et al. (JCP 145, 054112, 2016) comparison & 4.2-4.8 mHa discrepancy audit:
+  Exact UEG high-density c1^RPA (r_s=1e-5) = 0.071098 (vs Burke et al. 0.07082); I2=-3.334698
+  B_C^LDA=-4.48 mHa, B_C^LDA-RPA=-28.66 mHa (Burke c1) / -28.94 mHa (exact c1)
+  C_C^{TF,Vl-RPA}=+42.59 mHa => B_C^{TF,Vl-RPA}=+13.93 mHa (Burke c1) / +13.65 mHa (exact c1)
+  Discrepancy vs Burke Table III atomic RPA (B_C=18.1-18.7 mHa, Delta B_C=46.76-47.36 mHa):
+    Gap = 4.17-4.77 mHa (Burke c1) / 4.45-5.05 mHa (exact c1), exceeding their <=1.5 mHa extrap error.
+  KLI exact-exchange Q-RPA vs Burke et al. Tables I-II (LEXX):
+    Z=10 (nH=2): E_RPA/Z= -59.97 vs Burke  -60.1 (diff=+0.13 mHa), dE_C/Z=+34.52, e_ac=-12.25 mHa
+    Z=18 (nH=3): E_RPA/Z= -61.57 vs Burke  -61.5 (diff=-0.07 mHa), dE_C/Z=+38.00, e_ac= -1.66 mHa
+    Z=36 (nH=4): E_RPA/Z= -72.49 vs Burke  -71.9 (diff=-0.59 mHa), dE_C/Z=+39.62, e_ac= +1.79 mHa
+    Z=54 (nH=5): E_RPA/Z= -77.09 vs Burke  -75.9 (diff=-1.19 mHa), dE_C/Z=+40.36, e_ac= +5.59 mHa
+    Z=86 (nH=6): E_RPA/Z= -85.31 vs Burke  -83.9 (diff=-1.41 mHa), dE_C/Z=+41.30, e_ac= +7.02 mHa
+    Rn finer check (400,160,18,24,rmax=40): E_RPA/Z= -85.21 vs Burke  -83.9 (diff=-1.31 mHa), dE_C/Z=+41.35 mHa
+    KLI nH=3..6 linear 1/nH extrap: B_C^RPA=+15.89 mHa (vs Burke +18.7 mHa), dE_C/Z=+44.37 mHa
+  SCF (Hartree+xLDA) Q-RPA Z=18..290 (concave-down 1/nH curvature test):
+    dE_C/Z: Z=18(nH=3):+37.56, Z=36(nH=4):+39.17, Z=54(nH=5):+40.16, Z=86(nH=6):+41.10, Z=118(nH=7):+41.23, Z=168(nH=8):+41.84, Z=290(nH=10):+42.15 mHa (Z=290 finer (360,150,18,22): +42.19 mHa) -> Vl-RPA +42.59 mHa
+    Even-row 1/nH extrap nH=4,6 (36,86)    : B_C^RPA=+17.63, B_C^LDA-RPA=-27.32, dE_C/Z=+44.95 mHa
+    Even-row 1/nH extrap nH=6,8 (86,168)   : B_C^RPA=+17.08, B_C^LDA-RPA=-26.98, dE_C/Z=+44.06 mHa
+    Even-row 1/nH extrap nH=8,10 (168,290) : B_C^RPA=+16.17, B_C^LDA-RPA=-27.24, dE_C/Z=+43.41 mHa
+  8E elapsed: 27.6 s
+Module 8 elapsed: 63.67 s
 
 ==============================================================================
-ALL MODULES PASSED CLEANLY! Total runtime: 189.54 s
+ALL MODULES PASSED CLEANLY! Total runtime: 64.08 s
 ==============================================================================

@@ -12,8 +12,12 @@ and correlation (Delta E_C^{Vl-RPA}[n]) reported in submission/PC-007046/SOLUTIO
 """
 
 import os
-for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS", "BLIS_NUM_THREADS", "VECLIB_MAXIMUM_THREADS"):
     os.environ.setdefault(_v, "1")
+import concurrent.futures
+import contextlib
+import io
+import multiprocessing
 import time
 import numpy as np
 from numpy.polynomial.legendre import leggauss
@@ -1109,8 +1113,84 @@ def run_module_4(b_tf, phi_tf, bohr_dE_map):
     n2 = (lam_s**3) * n1
     _, dE2, _, _ = eval_tfks_radial(x2, dx1, r2, n2, N_sc, l_max_cap=M_sc + 2)
     sc_err = abs(dE2 / (lam_s * dE1) - 1.0)
-    print(f"4A. Exact uniform coordinate scaling (lam=2.5): dE[n_lam]/(lam*dE[n]) = {dE2/(lam_s*dE1):.14f}, err={sc_err:.2e}")
+    print(f"4A-i. Exact uniform coordinate scaling (lam=2.5): dE[n_lam]/(lam*dE[n]) = {dE2/(lam_s*dE1):.14f}, err={sc_err:.2e}")
     assert sc_err < 1e-11
+
+    # 4A-ii: Explicit size-consistency FAILURE counterexample for dissimilar infinitely separated fragments
+    # n_a(r) = N a^3 exp(-a r) / (8 pi), N = 18, a_A = 5 and a_B = 10 a.u.
+    # Because filling h_TF[n_A + n_B] to a single common Fermi level transfers 2 electrons from A to B
+    # (18 + 18 alone -> 16 + 20 together), E_X^{TF-KS} is NOT size consistent in general.
+    def _solve_exp_frag(N_val, a_val, Ng=2000, r_min=1e-6, r_max=20.0, l_max=10):
+        xf = np.linspace(np.log(r_min), np.log(r_max), Ng)
+        dxf = xf[1] - xf[0]
+        rf = np.exp(xf)
+        nf = (N_val * (a_val**3) / (8.0 * np.pi)) * np.exp(-a_val * rf)
+        norm_err = abs(float(np.sum(4.0 * np.pi * (rf**3) * nf) * dxf) - N_val)
+        assert norm_err < 1e-5, f"Normalization error {norm_err} for a={a_val}"
+        v_tf_f = -0.5 * ((3.0 * np.pi**2 * nf) ** (2.0 / 3.0))
+        st_f = []
+        for l in range(l_max):
+            ch = solve_radial_lapack(xf, dxf, rf, v_tf_f, l, 0.0, float(np.min(v_tf_f)) - 1.0, E_max=-1e-8)
+            if not ch:
+                break
+            st_f.extend(ch)
+        st_f.sort(key=lambda s: s[0])
+        return xf, dxf, rf, st_f
+
+    def _fill_combined_fragments(comb_states, N_total, deg_tol=1e-9):
+        """Occupy combined infinitely separated spectrum with equal-weight degenerate Fermi filling."""
+        ordered = sorted(comb_states, key=lambda item: item[1][0])
+        by_frag = {}
+        N_rem = float(N_total)
+        idx = 0
+        n_st = len(ordered)
+        while idx < n_st and N_rem > 1e-12:
+            E0 = ordered[idx][1][0]
+            j = idx + 1
+            while j < n_st and abs(ordered[j][1][0] - E0) <= deg_tol * max(1.0, abs(E0)):
+                j += 1
+            grp = ordered[idx:j]
+            grp_cap = sum(2.0 * (2 * s[1] + 1) for _, s in grp)
+            f_grp = 1.0 if N_rem >= grp_cap - 1e-12 else (N_rem / grp_cap)
+            for frag, (E, l, nr, P) in grp:
+                w = f_grp * 2.0 * (2 * l + 1)
+                if w > 1e-14:
+                    by_frag.setdefault(frag, []).append((E, l, nr, P, w))
+            N_rem -= f_grp * grp_cap
+            idx = j
+        return by_frag
+
+    xA, dxA, rA, stA = _solve_exp_frag(18.0, 5.0)
+    xB, dxB, rB, stB = _solve_exp_frag(18.0, 10.0)
+    assert len(stA) == len(stB) == 5
+    assert max(abs(b[0] / a[0] - 4.0) for a, b in zip(stA[:4], stB[:4])) < 1e-10
+    assert abs(stB[4][0] / stA[4][0] - 4.0) < 1e-4
+    occA_18 = fill_states_fermi(stA, 18.0, T_smear=0.0)
+    occB_18 = fill_states_fermi(stB, 18.0, T_smear=0.0)
+    NA_18, _, _, dEA_18, _, _, _ = compute_ex_radial_fft(xA, dxA, rA, occA_18)
+    NB_18, _, _, dEB_18, _, _, _ = compute_ex_radial_fft(xB, dxB, rB, occB_18)
+
+    # Infinitely separated dissimilar fragments filled to a single global Fermi level (N = 36)
+    occ_ab = _fill_combined_fragments([("A", s) for s in stA] + [("B", s) for s in stB], 36.0)
+    NA_c, _, _, dEA_c, _, _, _ = compute_ex_radial_fft(xA, dxA, rA, occ_ab["A"])
+    NB_c, _, _, dEB_c, _, _, _ = compute_ex_radial_fft(xB, dxB, rB, occ_ab["B"])
+    sc_fail_diff = (dEA_c + dEB_c) - (dEA_18 + dEB_18)
+
+    # Identical-fragment additivity check (n_A + n_A at a=5, N=18+18, equal-weight degenerate filling -> 18+18)
+    occ_id = _fill_combined_fragments([("A1", s) for s in stA] + [("A2", s) for s in stA], 36.0)
+    NA1_id, _, _, dEA1_id, _, _, _ = compute_ex_radial_fft(xA, dxA, rA, occ_id["A1"])
+    NA2_id, _, _, dEA2_id, _, _, _ = compute_ex_radial_fft(xA, dxA, rA, occ_id["A2"])
+    id_diff = (dEA1_id + dEA2_id) - 2.0 * dEA_18
+    print("\n4A-ii. Size-consistency failure counterexample (n_a(r) = N a^3 exp(-a r)/(8 pi), N=18, a_A=5, a_B=10):")
+    print(f"  Fragment A (a=5)  bound levels: " + ", ".join(f"(n={nr+l+1},l={l}):E={E:+.6f}" for E, l, nr, _ in stA[:5]))
+    print(f"  Fragment B (a=10) bound levels: " + ", ".join(f"(n={nr+l+1},l={l}):E={E:+.6f}" for E, l, nr, _ in stB[:5]))
+    print(f"  Isolated: A (N={NA_18:4.1f}) dE_X={dEA_18:+.8f}, B (N={NB_18:4.1f}) dE_X={dEB_18:+.8f}, sum={dEA_18+dEB_18:+.8f} Ha")
+    print(f"  Combined: A (N={NA_c:4.1f}) dE_X={dEA_c:+.8f}, B (N={NB_c:4.1f}) dE_X={dEB_c:+.8f}, sum={dEA_c+dEB_c:+.8f} Ha")
+    print(f"  Size-consistency discrepancy dE_X[n_A+n_B] - (dE_X[n_A]+dE_X[n_B]) = {sc_fail_diff:+.8f} Ha (identical A+A: N=({NA1_id:.1f},{NA2_id:.1f}), diff={id_diff:+.2e} Ha)")
+    assert abs(NA_18 - 18.0) < 1e-9 and abs(NB_18 - 18.0) < 1e-9
+    assert abs(NA_c - 16.0) < 1e-9 and abs(NB_c - 20.0) < 1e-9
+    assert abs(NA1_id - 18.0) < 1e-9 and abs(NA2_id - 18.0) < 1e-9 and abs(id_diff) < 1e-12
+    assert abs(sc_fail_diff - (-1.18454)) < 1e-3
 
     # 4B-i: Smooth periodic matter from cosine potentials (weak v1=0.02 & large finite amplitude v1=0.15)
     print("\n4B-i. Delta E_X^{TF-KS}[n] on smooth periodic matter (fed ONLY n_ex(z), zero v_ext):")
@@ -3064,6 +3144,64 @@ def compute_quantum_rpa_single(Z, v_fn, occ_spec, x_min, x_max, N_grid=260, N_b=
     return N_elec, E_tot, E_c_lda, E_tot - E_c_lda
 
 
+def compute_kli_potential_radial(x, dx, r, occ_w):
+    """Radial KLI (Krieger-Li-Iafrate) local exact-exchange potential for closed-shell spherical atoms."""
+    N_grid = len(x)
+    N_fft = 2 * N_grid
+    omega = 2.0 * np.pi * np.fft.rfftfreq(N_fft, d=dx)
+    sqrt_r = np.exp(0.5 * x)
+    orbs = []
+    n_tot = np.zeros(N_grid)
+    for E, l, nr, P, w_occ in occ_w:
+        f = w_occ / (2.0 * (2 * l + 1))
+        orbs.append((E, l, nr, P, w_occ, f))
+        n_tot += (w_occ / (4.0 * np.pi)) * (P**2) / (r**2)
+    ls = sorted(set(o[1] for o in orbs))
+    K_mat = {}
+    for l1 in ls:
+        for l2 in ls:
+            if l2 > l1:
+                continue
+            K = np.zeros_like(omega)
+            for k in range(abs(l1 - l2), l1 + l2 + 1, 2):
+                c = (2 * l1 + 1) * (2 * l2 + 1) * three_j_zero_sq(l1, k, l2)
+                alpha = k + 0.5
+                K += c * (2.0 * alpha) / (alpha**2 + omega**2)
+            K_mat[(l1, l2)] = K
+    n_orbs = len(orbs)
+    rho_u = np.zeros((n_orbs, N_grid))
+    rho_i = np.zeros((n_orbs, N_grid))
+    for i, (_, l1, _, P1, w1, f1) in enumerate(orbs):
+        rho_i[i] = w1 * r * (P1**2)
+        P1s = sqrt_r * P1
+        acc = np.zeros(N_grid)
+        for _, l2, _, P2, _, f2 in orbs:
+            f_prod = P1s * P2
+            K = K_mat[(max(l1, l2), min(l1, l2))]
+            conv = sp_irfft(sp_rfft(f_prod, n=N_fft) * K, n=N_fft)[:N_grid]
+            acc -= 2.0 * f1 * f2 * f_prod * conv
+        rho_u[i] = acc
+    rho_tot = 4.0 * np.pi * (r**3) * n_tot
+    safe = rho_tot > 1e-120
+    v_slater = np.zeros(N_grid)
+    v_slater[safe] = np.sum(rho_u, axis=0)[safe] / rho_tot[safe]
+    m_idx = n_orbs - 1
+    if m_idx <= 0:
+        return v_slater
+    M = np.zeros((m_idx, m_idx))
+    rhs = np.zeros(m_idx)
+    for j in range(m_idx):
+        wj = orbs[j][4]
+        rhs[j] = float(np.sum(rho_i[j, safe] * v_slater[safe] - rho_u[j, safe]) * dx / wj)
+        for i in range(m_idx):
+            M[j, i] = float(np.sum(rho_i[j, safe] * rho_i[i, safe] / rho_tot[safe]) * dx / wj)
+    c_kli = np.linalg.solve(np.eye(m_idx) - M, rhs)
+    v_kli = v_slater.copy()
+    for i in range(m_idx):
+        v_kli[safe] += (rho_i[i, safe] / rho_tot[safe]) * c_kli[i]
+    return v_kli
+
+
 def run_module_8():
     print("=" * 78)
     print("MODULE 8: NON-PERTURBATIVE 3D VLASOV-RPA CORRELATION ON FINITE ATOMS")
@@ -3228,17 +3366,20 @@ def run_module_8():
     assert bohr_q[-1][2] > bohr_q[0][2] and 0.054 < bohr_q[-1][2] < tot_b
 
     tf_q = []
-    for Z in [18, 36, 54, 86, 118]:
+    for Z in [18, 36, 54, 86, 118, 168, 290]:
         xm_z, xM_z = -np.log(Z) - 7.5, np.log(28.0)
-        xz = np.linspace(xm_z, xM_z, 240)
+        Ng_z = 240 if Z <= 118 else 300
+        Nb_z = 100 if Z <= 118 else 125
+        lm_z = 12 if Z <= 118 else 15
+        xz = np.linspace(xm_z, xM_z, Ng_z)
         dxz = xz[1] - xz[0]
         rz = np.exp(xz)
         vfz = lambda ra, ZZ=float(Z): -(ZZ / ra) * phi_tf((ZZ ** (1.0 / 3.0)) * ra / b_tf)
         vz = vfz(rz)
         st = []
-        for l in range(10):
+        for l in range(16):
             ev, _ = solve_radial_all(xz, dxz, rz, vz, l, float(Z))
-            for idx in range(min(14, len(ev))):
+            for idx in range(min(22, len(ev))):
                 if ev[idx] < 0.2:
                     st.append((float(ev[idx]), l, idx))
         st.sort(key=lambda s: s[0])
@@ -3255,26 +3396,306 @@ def run_module_8():
                 occ.setdefault(l, []).append((idx, rem / cap))
                 break
         _, _, _, dE = compute_quantum_rpa_single(
-            float(Z), vfz, occ, xm_z, xM_z, N_grid=240, N_b=100, l_max=12, N_w=18, w_scale=0.5 * Z,
+            float(Z), vfz, occ, xm_z, xM_z, N_grid=Ng_z, N_b=Nb_z, l_max=lm_z, N_w=18, w_scale=0.5 * Z,
         )
         tf_q.append((Z, dE / Z))
     print(f"  Neutral TF   Q-RPA dE_C/Z (non-monotonic shell variation): " + ", ".join(f"Z={z}:{v:+.5f}" for z, v in tf_q) + f"  -> Vl-RPA {tot_tf2:+.5f} ({time.time()-t1:.1f}s)")
-    assert tf_q[-1][1] > tf_q[0][1] and 0.039 < tf_q[-1][1] < tot_tf2
+    assert tf_q[-1][1] > tf_q[0][1] and 0.0415 < tf_q[-1][1] < tot_tf2
 
-    # Compare C_C^{TF,Vl-RPA} with Burke et al., JCP 145, 054112 (2016) (arXiv:1602.08546)
+    # 8E: Burke et al. (JCP 145, 054112, 2016) discrepancy audit (4.2-4.8 mHa gap vs Table III atomic RPA)
+    print("\n8E. Burke et al. (JCP 145, 054112, 2016) comparison & 4.2-4.8 mHa discrepancy audit:")
+    t_8e = time.time()
     x_tf_u = r_tf / b_tf
     f_tf_u = (phi_tf(x_tf_u) / x_tf_u) ** 1.5
     I2_tf = float(np.sum((x_tf_u**3) * f_tf_u * np.log(f_tf_u) * wx_tf))
     c0_gb_ex = (1.0 - np.log(2.0)) / (np.pi**2)
+    Ac_ex = 2.0 * c0_gb_ex / 3.0
+    ec_hd = eps_c_q_rpa_unif([1e-5], 64, 56)[0]
+    c1_rpa_exact = float(-(ec_hd - c0_gb_ex * np.log(1e-5)))
     Bc_lda_ex = (c0_gb_ex / 3.0) * (np.log(3.0 * b_tf**3) - I2_tf) - 0.04664
-    Bc_lda_rpa = (c0_gb_ex / 3.0) * (np.log(3.0 * b_tf**3) - I2_tf) - 0.07082
-    print(f"  Burke et al. (JCP 2016) comparison: I2={I2_tf:.6f}, B_C^LDA={Bc_lda_ex:+.5f}, B_C^LDA-RPA={Bc_lda_rpa:+.5f};")
-    print(f"    Delta B_C^exact(37.2-(-4.5) mHa)=+0.0417, Delta B_C^PBE-RPA(15.18-(-28.66) mHa)={0.01518-Bc_lda_rpa:+.5f} vs C_C^{{TF,Vl-RPA}}={tot_tf2:+.5f}")
+    Bc_lda_rpa_burke = (c0_gb_ex / 3.0) * (np.log(3.0 * b_tf**3) - I2_tf) - 0.07082
+    Bc_lda_rpa_exact = (c0_gb_ex / 3.0) * (np.log(3.0 * b_tf**3) - I2_tf) - c1_rpa_exact
+    Bc_vl_burke = Bc_lda_rpa_burke + tot_tf2
+    Bc_vl_exact = Bc_lda_rpa_exact + tot_tf2
+    dBc_rpa_ae = 0.0181 - Bc_lda_rpa_burke
+    dBc_rpa_nob = 0.0187 - Bc_lda_rpa_burke
+    print(f"  Exact UEG high-density c1^RPA (r_s=1e-5) = {c1_rpa_exact:.6f} (vs Burke et al. 0.07082); I2={I2_tf:.6f}")
+    print(f"  B_C^LDA={Bc_lda_ex*1e3:+.2f} mHa, B_C^LDA-RPA={Bc_lda_rpa_burke*1e3:+.2f} mHa (Burke c1) / {Bc_lda_rpa_exact*1e3:+.2f} mHa (exact c1)")
+    print(f"  C_C^{{TF,Vl-RPA}}={tot_tf2*1e3:+.2f} mHa => B_C^{{TF,Vl-RPA}}={Bc_vl_burke*1e3:+.2f} mHa (Burke c1) / {Bc_vl_exact*1e3:+.2f} mHa (exact c1)")
+    print(f"  Discrepancy vs Burke Table III atomic RPA (B_C=18.1-18.7 mHa, Delta B_C={dBc_rpa_ae*1e3:.2f}-{dBc_rpa_nob*1e3:.2f} mHa):")
+    print(f"    Gap = {(dBc_rpa_ae-tot_tf2)*1e3:.2f}-{(dBc_rpa_nob-tot_tf2)*1e3:.2f} mHa (Burke c1) / {(0.0181-Bc_vl_exact)*1e3:.2f}-{(0.0187-Bc_vl_exact)*1e3:.2f} mHa (exact c1), exceeding their <=1.5 mHa extrap error.")
+
+    # Direct KLI exact-exchange Q-RPA on noble gases Z=10..86 vs Burke et al. Tables I-II (LEXX)
+    burke_rpa_nob = {10: -0.0601, 18: -0.0615, 36: -0.0719, 54: -0.0759, 86: -0.0839}
+    kli_rows = []
+    for nH, Z in [(2, 10), (3, 18), (4, 36), (5, 54), (6, 86)]:
+        xk, dxk, rk, occ_k, n_k, _, _ = solve_scf_neutral_or_ion(
+            Z, Z, b_tf, phi_tf, N_grid=900, l_max_cap=8, max_iter=50, T_smear=0.001
+        )
+        v_eff_k = -Z / rk + compute_hartree_radial(xk, dxk, rk, n_k) - ((3.0 / np.pi) ** (1.0 / 3.0)) * (np.maximum(n_k, 0.0) ** (1.0 / 3.0))
+        kli_res = 1.0
+        for _ in range(45):
+            n_cur = np.zeros_like(rk)
+            for _, _, _, P, w in occ_k:
+                n_cur += (w / (4.0 * np.pi)) * (P**2) / (rk**2)
+            v_new = -Z / rk + compute_hartree_radial(xk, dxk, rk, n_cur) + compute_kli_potential_radial(xk, dxk, rk, occ_k)
+            v_eff_k = 0.7 * v_eff_k + 0.3 * v_new
+            st_k = []
+            for l in range(6):
+                ch = solve_radial_lapack(xk, dxk, rk, v_eff_k, l, float(Z), -0.6 * Z**2 - 2.0, E_max=-1e-6)
+                if ch:
+                    st_k.extend(ch)
+            st_k.sort(key=lambda s: s[0])
+            occ_new = fill_states_fermi(st_k, float(Z), T_smear=0.0)
+            n_new = np.zeros_like(rk)
+            for _, _, _, P, w in occ_new:
+                n_new += (w / (4.0 * np.pi)) * (P**2) / (rk**2)
+            occ_k = occ_new
+            kli_res = float(np.sum(4.0 * np.pi * (rk**3) * np.abs(n_new - n_cur)) * dxk / Z)
+            if kli_res < 1e-5:
+                break
+        assert kli_res < 1e-5, f"KLI SCF did not converge for Z={Z}: res={kli_res}"
+
+        def _vfn_k(ra, xs_=xk, vs_=v_eff_k, Z_=float(Z)):
+            lx = np.log(ra)
+            out = np.interp(lx, xs_, vs_)
+            return np.where(lx < xs_[0], -Z_ / ra, np.where(lx > xs_[-1], -1.0 / ra, out))
+
+        xm_z, xM_z = -np.log(Z) - 7.5, np.log(28.0)
+        xz = np.linspace(xm_z, xM_z, 260)
+        dxz = xz[1] - xz[0]
+        rz = np.exp(xz)
+        vz = _vfn_k(rz)
+        st = []
+        for l in range(8):
+            ev, _ = solve_radial_all(xz, dxz, rz, vz, l, float(Z))
+            for idx in range(min(14, len(ev))):
+                if ev[idx] < -1e-5:
+                    st.append((float(ev[idx]), l, idx))
+        st.sort(key=lambda s: s[0])
+        occ = {}
+        rem = float(Z)
+        for _, l, idx in st:
+            cap = 2.0 * (2 * l + 1)
+            if rem >= cap - 1e-12:
+                occ.setdefault(l, []).append((idx, 1.0))
+                rem -= cap
+                if rem < 1e-12:
+                    break
+            else:
+                occ.setdefault(l, []).append((idx, rem / cap))
+                break
+        _, Etot, Elda, dE = compute_quantum_rpa_single(
+            float(Z), _vfn_k, occ, xm_z, xM_z, N_grid=260, N_b=100, l_max=12, N_w=18, w_scale=0.5 * Z
+        )
+        kli_rows.append((nH, Z, Etot / Z, Elda / Z, dE / Z, Etot / Z + Ac_ex * np.log(Z)))
+        if Z == 86:
+            # Converged grid/basis check for Rn (Z=86): (Ng=400, Nb=160, l_max=18, N_w=24, r_max=40)
+            xm_f, xM_f = -np.log(86.0) - 7.5, np.log(40.0)
+            xz_f = np.linspace(xm_f, xM_f, 400)
+            dxz_f = xz_f[1] - xz_f[0]
+            rz_f = np.exp(xz_f)
+            vz_f = _vfn_k(rz_f)
+            st_f = []
+            for l in range(8):
+                ev_f, _ = solve_radial_all(xz_f, dxz_f, rz_f, vz_f, l, 86.0)
+                for idx in range(min(14, len(ev_f))):
+                    if ev_f[idx] < -1e-5:
+                        st_f.append((float(ev_f[idx]), l, idx))
+            st_f.sort(key=lambda s: s[0])
+            occ_f, rem_f = {}, 86.0
+            for _, l, idx in st_f:
+                cap = 2.0 * (2 * l + 1)
+                if rem_f >= cap - 1e-12:
+                    occ_f.setdefault(l, []).append((idx, 1.0))
+                    rem_f -= cap
+                    if rem_f < 1e-12:
+                        break
+                else:
+                    occ_f.setdefault(l, []).append((idx, rem_f / cap))
+                    break
+            _, Etot_rn_f, _, dE_rn_f = compute_quantum_rpa_single(
+                86.0, _vfn_k, occ_f, xm_f, xM_f, N_grid=400, N_b=160, l_max=18, N_w=24, w_scale=0.5 * 86.0
+            )
+            rn_fine = (Etot_rn_f / 86.0, dE_rn_f / 86.0)
+    print("  KLI exact-exchange Q-RPA vs Burke et al. Tables I-II (LEXX):")
+    for nH, Z, er, el, de, eac in kli_rows:
+        br = burke_rpa_nob[Z]
+        print(f"    Z={Z:2d} (nH={nH}): E_RPA/Z={er*1e3:+7.2f} vs Burke {br*1e3:+6.1f} (diff={(er-br)*1e3:+5.2f} mHa), dE_C/Z={de*1e3:+6.2f}, e_ac={eac*1e3:+6.2f} mHa")
+    print(f"    Rn finer check (400,160,18,24,rmax=40): E_RPA/Z={rn_fine[0]*1e3:+7.2f} vs Burke {burke_rpa_nob[86]*1e3:+6.1f} (diff={(rn_fine[0]-burke_rpa_nob[86])*1e3:+5.2f} mHa), dE_C/Z={rn_fine[1]*1e3:+6.2f} mHa")
+    inv_k36 = np.array([1.0 / r[0] for r in kli_rows[1:]])
+    Xk36 = np.column_stack([np.ones_like(inv_k36), inv_k36])
+    bk36 = float(np.linalg.lstsq(Xk36, [r[5] for r in kli_rows[1:]], rcond=None)[0][0])
+    dk36 = float(np.linalg.lstsq(Xk36, [r[4] for r in kli_rows[1:]], rcond=None)[0][0])
+    print(f"    KLI nH=3..6 linear 1/nH extrap: B_C^RPA={bk36*1e3:+.2f} mHa (vs Burke +18.7 mHa), dE_C/Z={dk36*1e3:+.2f} mHa")
+    assert kli_rows[-1][2] < burke_rpa_nob[86] - 0.0010 and rn_fine[0] < burke_rpa_nob[86] - 0.0010 and bk36 < 0.0165
+
+    # Extended SCF (Hartree + xLDA) Q-RPA Z=18..290 demonstrating concave-down 1/nH curvature
+    scf_q = []
+    z290_fine_de = None
+    for nH, Z in [(3, 18), (4, 36), (5, 54), (6, 86), (7, 118), (8, 168), (10, 290)]:
+        xs, dxs, rs, _, n_s, _, _ = solve_scf_neutral_or_ion(
+            Z, Z, b_tf, phi_tf, N_grid=1200, l_max_cap=16, max_iter=60, T_smear=0.001
+        )
+        v_eff_s = -Z / rs + compute_hartree_radial(xs, dxs, rs, n_s) - ((3.0 / np.pi) ** (1.0 / 3.0)) * (np.maximum(n_s, 0.0) ** (1.0 / 3.0))
+
+        def _vfn_s(ra, xs_=xs, vs_=v_eff_s, Z_=float(Z)):
+            lx = np.log(ra)
+            out = np.interp(lx, xs_, vs_)
+            return np.where(lx < xs_[0], -Z_ / ra, np.where(lx > xs_[-1], 0.0, out))
+
+        xm_z, xM_z = -np.log(Z) - 7.5, np.log(28.0)
+        Ng_z = 260 if Z <= 118 else 300
+        Nb_z = 100 if Z <= 118 else 125
+        lm_z = 12 if Z <= 118 else 15
+        xz = np.linspace(xm_z, xM_z, Ng_z)
+        dxz = xz[1] - xz[0]
+        rz = np.exp(xz)
+        vz = _vfn_s(rz)
+        st = []
+        for l in range(16):
+            ev, _ = solve_radial_all(xz, dxz, rz, vz, l, float(Z))
+            for idx in range(min(20, len(ev))):
+                if ev[idx] < -1e-6:
+                    st.append((float(ev[idx]), l, idx))
+        st.sort(key=lambda s: s[0])
+        occ = {}
+        rem = float(Z)
+        for _, l, idx in st:
+            cap = 2.0 * (2 * l + 1)
+            if rem >= cap - 1e-12:
+                occ.setdefault(l, []).append((idx, 1.0))
+                rem -= cap
+                if rem < 1e-12:
+                    break
+            else:
+                occ.setdefault(l, []).append((idx, rem / cap))
+                break
+        _, Etot, Elda, dE = compute_quantum_rpa_single(
+            float(Z), _vfn_s, occ, xm_z, xM_z, N_grid=Ng_z, N_b=Nb_z, l_max=lm_z, N_w=18, w_scale=0.5 * Z
+        )
+        scf_q.append((nH, Z, Etot / Z, Elda / Z, dE / Z, Etot / Z + Ac_ex * np.log(Z), Elda / Z + Ac_ex * np.log(Z)))
+        if Z == 290:
+            # Finer grid/basis check for Z=290 SCF Q-RPA: (Ng=360, Nb=150, l_max=18, N_w=22)
+            xz_f = np.linspace(xm_z, xM_z, 360)
+            dxz_f = xz_f[1] - xz_f[0]
+            rz_f = np.exp(xz_f)
+            vz_f = _vfn_s(rz_f)
+            st_f = []
+            for l in range(16):
+                ev_f, _ = solve_radial_all(xz_f, dxz_f, rz_f, vz_f, l, 290.0)
+                for idx in range(min(20, len(ev_f))):
+                    if ev_f[idx] < -1e-6:
+                        st_f.append((float(ev_f[idx]), l, idx))
+            st_f.sort(key=lambda s: s[0])
+            occ_f, rem_f = {}, 290.0
+            for _, l, idx in st_f:
+                cap = 2.0 * (2 * l + 1)
+                if rem_f >= cap - 1e-12:
+                    occ_f.setdefault(l, []).append((idx, 1.0))
+                    rem_f -= cap
+                    if rem_f < 1e-12:
+                        break
+                else:
+                    occ_f.setdefault(l, []).append((idx, rem_f / cap))
+                    break
+            _, _, _, dE_290_f = compute_quantum_rpa_single(
+                290.0, _vfn_s, occ_f, xm_z, xM_z, N_grid=360, N_b=150, l_max=18, N_w=22, w_scale=0.5 * 290.0
+            )
+            z290_fine_de = dE_290_f / 290.0
+    print("  SCF (Hartree+xLDA) Q-RPA Z=18..290 (concave-down 1/nH curvature test):")
+    print("    dE_C/Z: " + ", ".join(f"Z={z}(nH={n}):{de*1e3:+.2f}" for n, z, _, _, de, _, _ in scf_q) + f" mHa (Z=290 finer (360,150,18,22): {z290_fine_de*1e3:+.2f} mHa) -> Vl-RPA {tot_tf2*1e3:+.2f} mHa")
+    ev_pairs = [("nH=4,6 (36,86)", [1, 3]), ("nH=6,8 (86,168)", [3, 5]), ("nH=8,10 (168,290)", [5, 6])]
+    ex_de_list = []
+    for lbl, idxs in ev_pairs:
+        sub = [scf_q[i] for i in idxs]
+        inv_n = np.array([1.0 / r[0] for r in sub])
+        Xn = np.column_stack([np.ones_like(inv_n), inv_n])
+        b_r = float(np.linalg.lstsq(Xn, [r[5] for r in sub], rcond=None)[0][0])
+        b_l = float(np.linalg.lstsq(Xn, [r[6] for r in sub], rcond=None)[0][0])
+        c_d = float(np.linalg.lstsq(Xn, [r[4] for r in sub], rcond=None)[0][0])
+        ex_de_list.append(c_d)
+        print(f"    Even-row 1/nH extrap {lbl:18s}: B_C^RPA={b_r*1e3:+6.2f}, B_C^LDA-RPA={b_l*1e3:+6.2f}, dE_C/Z={c_d*1e3:+6.2f} mHa")
+    print(f"  8E elapsed: {time.time() - t_8e:.1f} s")
+    assert ex_de_list[2] < ex_de_list[1] < ex_de_list[0] and 0.0415 < scf_q[-1][4] < tot_tf2 and 0.0415 < z290_fine_de < tot_tf2
 
     print(f"Module 8 elapsed: {time.time() - t0:.2f} s\n")
 
+def _detect_workers(max_cap=4):
+    env_w = os.environ.get("VERIFY_WORKERS")
+    if env_w is not None:
+        try:
+            return max(1, min(max_cap, int(env_w)))
+        except ValueError:
+            return 1
+    cpus = os.cpu_count() or 1
+    try:
+        with open("/sys/fs/cgroup/cpu.max") as fh:
+            parts = fh.read().split()
+            if len(parts) == 2 and parts[0] != "max":
+                cpus = min(cpus, max(1, int(float(parts[0]) / float(parts[1]))))
+    except OSError:
+        pass
+    return max(1, min(max_cap, cpus))
+
+
+def _capture_call(fn, *args):
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        res = fn(*args)
+    return buf.getvalue(), res
+
+
+def _worker_group_14():
+    out1, bohr_dE_map = _capture_call(run_module_1)
+    b_tf, _, phi_tf = solve_tf_universal()
+    out4, _ = _capture_call(run_module_4, b_tf, phi_tf, bohr_dE_map)
+    return {1: out1, 4: out4}
+
+
+def _worker_group_2():
+    out2, _ = _capture_call(run_module_2)
+    return {2: out2}
+
+
+def _worker_group_3567():
+    out3, _ = _capture_call(run_module_3)
+    out5, _ = _capture_call(run_module_5)
+    out6, _ = _capture_call(run_module_6)
+    out7, _ = _capture_call(run_module_7)
+    return {3: out3, 5: out5, 6: out6, 7: out7}
+
+
+def _worker_group_8():
+    out8, _ = _capture_call(run_module_8)
+    return {8: out8}
+
+
 def main():
     t_all = time.time()
+    n_workers = _detect_workers(4)
+    if n_workers > 1:
+        try:
+            ctx = multiprocessing.get_context("spawn")
+            with concurrent.futures.ProcessPoolExecutor(max_workers=n_workers, mp_context=ctx) as pool:
+                futs = [
+                    pool.submit(_worker_group_8),
+                    pool.submit(_worker_group_14),
+                    pool.submit(_worker_group_2),
+                    pool.submit(_worker_group_3567),
+                ]
+                outputs = {}
+                for fut in futs:
+                    outputs.update(fut.result())
+            for k in range(1, 9):
+                print(outputs[k], end="")
+            print("=" * 78)
+            print(f"ALL MODULES PASSED CLEANLY! Total runtime: {time.time() - t_all:.2f} s")
+            print("=" * 78)
+            return
+        except (OSError, PermissionError, RuntimeError):
+            pass
+
     bohr_dE_map = run_module_1()
     b_tf, phi_tf = run_module_2()
     run_module_3()

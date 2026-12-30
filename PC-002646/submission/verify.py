@@ -38,7 +38,7 @@ def S_hall_closure(mime, ne_over_nstar=1.0):
 
 def li_liu_meso_inflow(S, beta_tot, beta_i):
     """
-    Finite-beta mesoscale inflow force balance generalizing Li & Liu (2021, ApJ 912, 152, Eq. 278):
+    Finite-beta mesoscale inflow force balance generalizing Li & Liu (2021, ApJ 912, 152, Eqs. 5 & 7):
         (1 - Bbar^2) + [beta_tot + beta_i*(sqrt(2*beta_i) + Bbar)] * C * (1 - Bbar)
             = eps(B_mid) * S^2 * (1 + Bbar)^2,
     where Bbar = B_xi / B_0, B_mid = (1 + Bbar)/2, C = 1/(sqrt(2*beta_i) + 1),
@@ -493,7 +493,7 @@ def main():
     )
     r_liang_obs = solve_model_II(1/3, 2.0, 8/9, mime=25.0, fi1=2/3, fi2=2/3, S1_override=S1_liang_obs)
     r_liang_hall = solve_model_II(1/3, 2.0, 8/9, mime=25.0, fi1=2/3, fi2=2/3)
-    print(f"  Liang24 geometry check: Model II S_eff={r_liang_hall['Seff']:.4f} -> R={r_liang_hall['R']:.4f} (+68.6%); "
+    print(f"  Liang24 geometry check: Model II S_eff={r_liang_hall['Seff']:.4f} -> R={r_liang_hall['R']:.4f} ({100*(r_liang_hall['R']-0.026)/0.026:+.1f}%); "
           f"at measured delta/L=0.10 (S1={S1_liang_obs:.4f}, S2={r_liang_obs['S2']:.4f}) -> R={r_liang_obs['R']:.4f} "
           f"({100*(r_liang_obs['R']-0.026)/0.026:+.1f}% vs PIC 0.026)")
 

@@ -177,9 +177,9 @@ PART 4: ROSTAMI-SHIRAZI+2025 / GG23 BH HEATING & KRUIJSSEN+CLAEYSSENS TRANSFER M
   [GG23 Z-dep BH Heating ([Fe/H]<-1.0 Jumping)] Total M_0=2.458e8 Msun | In-situ:57.0% | Accreted_LKH:17.8% | Accreted_GSE_Seq:15.8% | Accreted_Outer:3.6% | Stripped_NSC_firm:5.6%
     BH boost In-situ MR ([Fe/H]>=-1.0)  (N=42): 1.00x (5.69e7 -> 5.69e7 Msun)
     BH boost In-situ MP ([Fe/H]<-1.0)   (N=28): 2.75x (3.02e7 -> 8.31e7 Msun)
-    BH boost Accreted LKH               (N=22): 2.00x (2.09e7 -> 4.19e7 Msun)
-    BH boost Accreted GSE/Seq           (N=35): 1.65x (2.35e7 -> 3.88e7 Msun)
-    BH boost Accreted Outer             (N=26): 1.09x (0.81e7 -> 0.89e7 Msun)
+    BH boost Accreted LKH               (N=22): 2.09x (2.09e7 -> 4.37e7 Msun)
+    BH boost Accreted GSE/Seq           (N=35): 1.65x (2.35e7 -> 3.89e7 Msun)
+    BH boost Accreted Outer             (N=26): 1.10x (0.81e7 -> 0.89e7 Msun)
 
 Kruijssen (2015) + Claeyssens+2026 Birth-Epoch Transfer Matrix (M25+CARMA26):
   [beta=-2.00] Tot M_birth: Hyb(>1e4)=2.47e9, Hyb(>1e5)=1.06e9, PureK15=0.91e9 | N_birth(>1e4)=38008, (>1e5)=2760
@@ -207,8 +207,8 @@ Kruijssen (2015) + Claeyssens+2026 Birth-Epoch Transfer Matrix (M25+CARMA26):
 4-Catalog Birth-Epoch Systematic Envelope (Hybrid, beta=-1.89):
   Massari25+CARMA26 : In-situ  70.9% (>1e4) /  74.3% (>1e5) | Acc-Reg  28.4% /  24.2% | NSC 0.71% / 1.44%
   Callingham22      : In-situ  70.4% (>1e4) /  73.8% (>1e5) | Acc-Reg  28.9% /  24.7% | NSC 0.74% / 1.51%
-  Chen&Gnedin24     : In-situ  83.3% (>1e4) /  85.1% (>1e5) | Acc-Reg  16.0% /  13.6% | NSC 0.68% / 1.36%
-  Belokurov&Krav24  : In-situ  84.2% (>1e4) /  86.1% (>1e5) | Acc-Reg  15.1% /  12.7% | NSC 0.65% / 1.29%
+  Chen&Gnedin24     : In-situ  83.2% (>1e4) /  85.2% (>1e5) | Acc-Reg  16.1% /  13.5% | NSC 0.68% / 1.36%
+  Belokurov&Krav24  : In-situ  84.2% (>1e4) /  86.1% (>1e5) | Acc-Reg  15.1% /  12.6% | NSC 0.65% / 1.29%
 
 ==============================================================================================
 PART 5: STRIPPED NSC HOST-HALO SCALING (10^11.5-10^15 Msun) & EDGE/LYRA GCD AUDIT
@@ -231,5 +231,5 @@ MW ultra-low-mass GCs: M<2e4 N=21 (0.594% M_now); M<=3.02e4 N=26 (0.915% M_now)
 EDGE DM-free dwarf-GC box (-7<=M_V, [Fe/H]<=-1.5): N=23/150 (15.3% N, 3.6% M_now)
 
 ==============================================================================================
-ALL PC-000839 VERIFICATION CHECKS PASSED in 1.71 s.
+ALL PC-000839 VERIFICATION CHECKS PASSED in 1.70 s.
 ==============================================================================================

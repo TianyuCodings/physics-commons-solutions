@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """
-Standalone verification script for Physics Commons PC-000811 (Revision 1):
+Standalone verification script for Physics Commons PC-000811 (Issue #11606, Revision 2):
 Light-Element Abundances in Earth's Liquid Outer Core.
 
 Dependencies: Python 3 stdlib, numpy, scipy only. No network access, no external files.
-Reproduces every benchmark, theorem, LP dual certificate (both without and conditional on
+Reproduces every benchmark, theorem, full r_depth covariance sensitivity sweep across both
+PREM and EPOC (MLE and Bayesian MCMC), LP dual certificate (both without and conditional on
 Huang et al. 2026 H/Si), combined-relaxation Fe-C polytope audit, pure-seismic profile-
 likelihood audit (zero artificial eutectic penalty), SVD rank-lifting calculation, and
-Bayesian MCMC posterior reported in SOLUTION.md and CHANGES.md.
+Bayesian MCMC posterior reported in SOLUTION.md, README.md, and CHANGES.md.
 """
 
 import itertools
@@ -101,9 +102,9 @@ EUT_WTPCT = np.array([1.071, 3.5, 18.4, 8.0, 7.7])   # wt%
 DEP_K_WTPCT = np.array([1440.0, 720.0, 130.0, 0.0, 290.0])  # K / wt%
 TM_FE_330 = 6230.0  # K (Anzellini et al. 2013, adopted by Mita et al. 2024)
 
-# Ocean mass conversion: M_core = 1.94e24 kg, M_ocean = 1.41e21 kg (Takahashi et al. 2026),
+# Ocean mass conversion: M_core = 1.94e24 kg, M_ocean = 1.41e21 kg,
 # H mass fraction in H2O = 2*1.008 / 18.015 = 0.1119067 => 1 ocean H = 1.57788e20 kg
-# => 1 wt% H in core = 1.94e22 / 1.57788e20 = 122.95 oceans (matches Huang 2026: 0.072->8.9~9, 0.359->44.1~45)
+# => 1 wt% H in core = 1.94e22 / 1.57788e20 = 122.95 oceans (matches Huang 2026: 0.072->8.8~9, 0.359->44.1~45)
 OCEANS_PER_WTPCT_H = (0.01 * 1.94e24) / (1.41e21 * (2.0 * 1.008 / 18.015))
 
 # Verbatim pure liquid Fe80 (GGA-pressure-corrected) FPMD dataset from Liu & Jing (2026) Fe_Mg.xlsx Sheet 1 (Fe80, cols G-J)
@@ -176,9 +177,9 @@ for _k, _P in enumerate(P_OC):
 # =============================================================================
 # 1. VERBATIM BENCHMARK REPRODUCTIONS (2014-2026 PRIMARY PAPERS)
 # =============================================================================
-print("=" * 84)
+print("=" * 88)
 print("SECTION 1: VERBATIM REPRODUCTION OF PRIMARY PUBLISHED BENCHMARKS (2014-2026)")
-print("=" * 84)
+print("=" * 88)
 
 # 1A. Liu & Jing (2024) Bragg-Williams D_H vs GOAL.f90 exponential parameterization
 kB_eV = 8.617333262e-5
@@ -306,7 +307,7 @@ print(f"\n[1B] Liu & Jing (2024) exact PREM Fe-5%Ni-Si-H reproduction (GOAL.f90 
 print(f"  Exact MLE: Si={wSi_lj*100:.2f} wt% (pub. MCMC 4.1+/-1.4), "
       f"H={wH_lj*100:.3f} wt% (pub. MCMC 0.47+/-0.16)")
 print(f"  Inner core H={wH_lj*dh_lj[0]*100:.3f} wt% (pub. 0.15+/-0.05), min Delta(dof=17)={delta17_lj:.4f} (pub. 0.82)")
-print(f"  Implied molar H/Si = {h_si_lj:.2f} (3.1x higher than Huang et al. 2026 APT ratio ~1.0)")
+print(f"  Implied molar H/Si = {h_si_lj:.2f} (vs. Huang et al. 2026 APT ratio ~1.0)")
 assert abs(delta17_lj - 0.82) < 0.01
 
 # 1C. Reproduce Wilson, Davies, Walker & Alfe (2025) Table 1 CNT supercooling
@@ -365,11 +366,11 @@ print(f"  Adiabatic d(ln Vp)/dT_ICB : {DLNVP_DTICB[0]*1e5:.3f}% (135 GPa) to {DL
 
 
 # =============================================================================
-# 2. THEOREM 1: AFFINE-FRACTIONAL REFORMULATION, CONVEXITY & SVD RANK LIFTING
+# 2. THEOREM 1: AFFINE-FRACTIONAL REFORMULATION, SVD & COVARIANCE SENSITIVITY TEST
 # =============================================================================
-print("\n" + "=" * 84)
-print("SECTION 2: THEOREM 1 — EXACT AFFINE-FRACTIONAL STRUCTURE & SVD NULL-SPACE LIFTING")
-print("=" * 84)
+print("\n" + "=" * 88)
+print("SECTION 2: THEOREM 1 — AFFINE-FRACTIONAL STRUCTURE, SVD & COVARIANCE SENSITIVITY TEST")
+print("=" * 88)
 
 # 2A. Verify exact algebraic identity vs GOAL.f90 atomic-fraction formula on 1000 random compositions
 rng_chk = np.random.default_rng(12345)
@@ -450,26 +451,26 @@ row_C   = (np.array([0.0, 1.0, 0.0, 0.0, 0.0]) * w_1pct_icb) / 0.20
 print("\n[2B] Exact SVD Singular Values & Condition Number (1%-ICB-density-deficit units [H, C, O, Si, S]):")
 print(f"  1% ICB density-deficit wt% scale: H={w_1pct_icb[0]:.3f}, C={w_1pct_icb[1]:.3f}, O={w_1pct_icb[2]:.3f}, Si={w_1pct_icb[3]:.3f}, S={w_1pct_icb[4]:.3f}")
 svd_stages = [
-    ("1. Outer core only (18x5, diag)",                J_diag[:18]),
-    ("2. Outer + Inner core (19x5, diag)",             J_diag),
-    ("3. Outer + Inner core (19x5, corr r=0.80)",      J_corr),
-    ("4. Corr (19x5) + Huang26 H/Si=1+/-0.15 (20x5)",  np.vstack([J_corr, row_hsi])),
-    ("5. Corr + Huang26 + Cosmo S,C (22x5)",           np.vstack([J_corr, row_hsi, row_S, row_C])),
+    ("1. Outer core only (18x5, diag)",                         J_diag[:18]),
+    ("2. Outer + Inner core (19x5, diag)",                      J_diag),
+    ("3. Outer + Inner core (19x5, benchmark r_depth=0.80)",    J_corr),
+    ("4. Corr (19x5) + Huang26 H/Si=1+/-0.15 (20x5)",           np.vstack([J_corr, row_hsi])),
+    ("5. Corr + Huang26 + Cosmo S,C (22x5)",                    np.vstack([J_corr, row_hsi, row_S, row_C])),
 ]
 conds = []
 for name, M in svd_stages:
     _, s, vt = np.linalg.svd(M, full_matrices=False)
     cnd = s[0] / s[-1]
     conds.append(cnd)
-    print(f"  {name:48s}: s=[{', '.join(f'{v:5.2f}' for v in s)}] | cond={cnd:6.1f}")
+    print(f"  {name:52s}: s=[{', '.join(f'{v:5.2f}' for v in s)}] | cond={cnd:6.1f}")
     if name.startswith("2."):
         print(f"     Near-null mode 4 (s={s[3]:.2f}, O<->H): [{', '.join(f'{v:+.3f}' for v in vt[3])}]")
         print(f"     Near-null mode 5 (s={s[4]:.2f}, Si<->S): [{', '.join(f'{v:+.3f}' for v in vt[4])}]")
 assert conds[0] > 600.0 and conds[-1] < 10.0
 
-# 2C. Unconstrained-composition MLE (Seis + ICB + Eutectic only, NO Huang 2026 or S/C priors) vs r_depth
-# Uses exact stick-breaking parameterization of the eutectic simplex {w >= 0 : sum(100*w_i/w_i^eut) <= 1.0}
-# so zero penalty weight appears anywhere in the script.
+# 2C. COVARIANCE SENSITIVITY TEST (full r_depth sweep for BOTH PREM and EPOC, LJ24 & Gan26 Fe)
+# Explicitly framed strictly as a sensitivity test (NOT a unique reconciliation with Huang et al. 2026),
+# because no independent dataset uniquely fixes r_depth and PREM vs EPOC give divergent H/Si trajectories.
 def _w_from_eut_simplex(u):
     tot = u[0]
     s0 = tot * u[1]
@@ -482,10 +483,23 @@ def _w_from_eut_simplex(u):
     s4 = r3 - s3
     return np.array([s0, s1, s2, s3, s4]) * (EUT_WTPCT / 100.0)
 
-print("\n[2C] Unconstrained-Composition MLE (Seis + ICB + Eutectic only, NO H/Si or S/C priors) vs r_depth:")
+print("\n[2C] Covariance Sensitivity Test — Full r_depth Sweep of Unconstrained-Composition MLE")
+print("     (Seis + ICB + Eutectic only, NO H/Si or S/C priors; BOTH PREM & EPOC, LJ24 & Gan26 Fe):")
+r_sweep = [0.00, 0.25, 0.50, 0.65, 0.75, 0.80, 0.90, 0.95]
+print("  Equicorrelated Vp eigenvalue ratio lambda_mean(r)/lambda_shape(r) = (s_seis^2+(1+8r)s_sys^2)/(s_seis^2+(1-r)s_sys^2):")
+ratios_str = ", ".join(
+    f"r={rd:.2f}: {(0.002**2 + (1+8*rd)*0.008**2)/(0.002**2 + (1-rd)*0.008**2):.1f}x"
+    for rd in r_sweep
+)
+print(f"    {ratios_str}")
+
+hsi_sweep = {}
 for obs_name, obs in [("PREM", PREM), ("EPOC", EPOC)]:
-    for rFe in [13.6375, 13.4800]:
-        for rd in [0.0, 0.50, 0.80, 0.95]:
+    for fe_name, rFe in [("LJ24", 13.6375), ("Gan26", 13.4800)]:
+        key = (obs_name, fe_name)
+        hsi_sweep[key] = {}
+        print(f"  --- {obs_name} | {fe_name} solid Fe ({rFe:.4f} g/cm^3) ---")
+        for rd in r_sweep:
             _, Ci = build_cov_inv(r_depth=rd)
             def _obj_mle_u(u):
                 w = _w_from_eut_simplex(u)
@@ -506,20 +520,43 @@ for obs_name, obs in [("PREM", PREM), ("EPOC", EPOC)]:
             assert eut_best <= 1.0 + 1e-12, f"MLE exceeded eutectic: {eut_best}"
             w = w_opt * 100.0
             hs = (w[0] / w[3]) / MH_OVER_MSI if w[3] > 0.05 else np.inf
+            hsi_sweep[key][rd] = hs
             res_b, *_ = forward_batch(w_opt, obs=obs, rho_Fe_ic=rFe, D_C=0.25)
             chi2_pure = float(res_b[0] @ Ci @ res_b[0])
             dv = res_b[0, 9:18] * 100.0
-            print(f"  {obs_name} Fe_ic={rFe:6.3f} r={rd:.2f}: chi2={chi2_pure:5.2f} (eut={eut_best:.3f}) | "
+            print(f"    r={rd:.2f}: chi2={chi2_pure:5.2f} (eut={eut_best:.3f}) | "
                   f"H={w[0]:.3f}, C={w[1]:.2f}, O={w[2]:.2f}, Si={w[3]:.2f}, S={w[4]:.2f} | "
                   f"H/Si={hs:4.2f} | dVp={dv[0]:+.2f}%->{dv[8]:+.2f}% (slope={dv[8]-dv[0]:+.2f}%)")
+
+# Descriptive diagnostic of PREM-vs-EPOC profile difference (cannot fix FPMD r_depth!)
+dr_ep = (EPOC[:9, 0] - PREM[:9, 0]) / PREM[:9, 0] * 100.0
+dv_ep = (EPOC[:9, 1] - PREM[:9, 1]) / PREM[:9, 1] * 100.0
+lag1_r = float(np.corrcoef(dr_ep[:-1], dr_ep[1:])[0, 1])
+lag1_v = float(np.corrcoef(dv_ep[:-1], dv_ep[1:])[0, 1])
+print(f"  Descriptive PREM-vs-EPOC difference diagnostic (does NOT calibrate FPMD r_depth):")
+print(f"    EPOC - PREM: d_rho = [{dr_ep.min():+.2f}%, {dr_ep.max():+.2f}%] (lag-1 corr {lag1_r:.3f}), "
+      f"d_Vp = [{dv_ep.min():+.2f}%, {dv_ep.max():+.2f}%] (lag-1 corr {lag1_v:.3f})")
+print(f"  Summary of H/Si covariance-sensitivity span over r_depth in [0.00, 0.95]:")
+for key in [("PREM", "LJ24"), ("PREM", "Gan26"), ("EPOC", "LJ24"), ("EPOC", "Gan26")]:
+    vals = hsi_sweep[key]
+    print(f"    {key[0]:4s} {key[1]:5s}: H/Si = {vals[0.00]:.2f} (r=0) -> {vals[0.50]:.2f} (r=0.50) -> "
+          f"{vals[0.80]:.2f} (r=0.80) -> {vals[0.95]:.2f} (r=0.95)")
+
+# Assertions verifying strong parameter & reference-model dependence (sensitivity test, NOT reconciliation)
+assert abs(hsi_sweep[("PREM", "LJ24")][0.00] - 3.11) < 0.05
+assert abs(hsi_sweep[("PREM", "LJ24")][0.50] - 2.04) < 0.05
+assert abs(hsi_sweep[("PREM", "LJ24")][0.80] - 0.98) < 0.05
+assert hsi_sweep[("PREM", "LJ24")][0.95] < 0.01
+assert 0.55 < hsi_sweep[("EPOC", "LJ24")][0.80] < 0.65
+assert 0.62 < hsi_sweep[("EPOC", "Gan26")][0.80] < 0.72
 
 
 # =============================================================================
 # 3. THEOREM 2: ASSUMPTION-EXPLICIT LP BOUNDS, COMBINED RELAXATIONS & PURE-SEISMIC AUDIT
 # =============================================================================
-print("\n" + "=" * 84)
+print("\n" + "=" * 88)
 print("SECTION 3: THEOREM 2 — ASSUMPTION-EXPLICIT Fe-C NUCLEATION & COMBINED RELAXATION AUDIT")
-print("=" * 84)
+print("=" * 88)
 
 def solve_certified_lp_max_C(obs=PREM, rho_Fe_ic=13.6375, tol_oc=0.0116, tol_ic=0.0116,
                              D_H=0.38, D_H_env=None, D_C=0.25, D_Si=1.0, D_S=0.75, T_icb=6200.0,
@@ -557,7 +594,6 @@ def solve_certified_lp_max_C(obs=PREM, rho_Fe_ic=13.6375, tol_oc=0.0116, tol_ic=
         A_list.append(100.0 / EUT_WTPCT)
         b_list.append(eut_rhs)
     else:
-        # Only enforce physical sum(w) <= 1.0
         A_list.append(np.ones(5))
         b_list.append(1.0)
     if S_lo > 0.0:
@@ -661,7 +697,6 @@ for r in range(5):
             c15_single_xC.append(xC_m)
         if names == ["Eut<=1.15", "DC=0.50", "Tol2.16%"]:
             assert abs(xC_m - 16.32) < 0.05
-# Also check MG82 at nominal tol_ic=1.16% on Case 15
 wC_mg116, xC_mg116, _, gap_mg116 = solve_certified_lp_max_C(obs=EPOC, rho_Fe_ic=13.4200, D_C=0.25, T_icb=6200.0, d_ic_rho_shift=0.175, tol_ic=0.0116)
 print(f"    {'Case 15 + MG82 (nominal tol_ic=1.16%)':50s} | max w_C={wC_mg116:4.2f}% | exact max x_C={xC_mg116:5.2f} mol% -> dT>={W_INT+W_SLOPE*(xC_mg116/100.0):5.0f} K | gap={gap_mg116:.1e}")
 assert 11.7 < xC_mg116 < 11.8 and min(c15_single_xC) > 12.0 and max(c15_single_xC) > 12.6
@@ -822,9 +857,9 @@ for label, ckw, mkw in prof_cases:
 # =============================================================================
 # 4. EXACT LP POLYTOPE BOUNDS (WITHOUT vs CONDITIONAL ON H/Si) & BAYESIAN MCMC
 # =============================================================================
-print("\n" + "=" * 84)
+print("\n" + "=" * 88)
 print("SECTION 4: JOINT 5-ELEMENT BOUNDS — WITHOUT H/Si vs CONDITIONAL ON HUANG ET AL. H/Si")
-print("=" * 84)
+print("=" * 88)
 
 def lp_bounds_all5(obs=PREM, rho_Fe_ic=13.4800, tol_r=0.0116, tol_ic=0.0116,
                    D_H=0.38, D_C=0.25, D_Si=1.0, D_S=0.75,
@@ -918,8 +953,17 @@ for label, kw in lp_regimes:
 for key in ("LP-1a", "LP-1b", "LP-1c", "LP-1d"):
     assert lp_results[key]["H"][0] == 0.0 and 0.60 <= lp_results[key]["H"][1] <= 0.88
     assert lp_results[key]["O"][0] == 0.0
+assert lp_results["LP-1b"]["Si"][0] < 0.07  # Si = 0.06 wt% allowed without H/Si
 assert lp_results["LP-3"]["O"][0] > 0.30 and lp_results["LP-3"]["H"][1] < 0.21
 assert lp_results["LP-4"]["O"][0] == 0.0 and lp_results["LP-4"]["H"][1] < 0.21
+
+# Check D_H sensitivity of conditional LP-3 across the low-H Bragg-Williams (0.28) to Hirose21 (0.70) span
+lp3_dh28 = lp_bounds_all5(obs=PREM, rho_Fe_ic=13.4800, D_H=0.28, h_si_bounds=(0.85, 1.15), S_bounds=(0.011, 0.023), C_bounds=(0.0, 0.006))
+lp3_dh70 = lp_bounds_all5(obs=PREM, rho_Fe_ic=13.4800, D_H=0.70, h_si_bounds=(0.85, 1.15), S_bounds=(0.011, 0.023), C_bounds=(0.0, 0.006))
+print(f"  LP-3 D_H sensitivity (Gan26 Fe, Cond. H/Si[0.85,1.15] + S,C): "
+      f"D_H=0.28 -> H=[{lp3_dh28['H'][0]:.3f},{lp3_dh28['H'][1]:.3f}], O=[{lp3_dh28['O'][0]:.2f},{lp3_dh28['O'][1]:.2f}], Si=[{lp3_dh28['Si'][0]:.2f},{lp3_dh28['Si'][1]:.2f}] | "
+      f"D_H=0.70 -> H=[{lp3_dh70['H'][0]:.3f},{lp3_dh70['H'][1]:.3f}], O=[{lp3_dh70['O'][0]:.2f},{lp3_dh70['O'][1]:.2f}], Si=[{lp3_dh70['Si'][0]:.2f},{lp3_dh70['Si'][1]:.2f}]")
+assert lp3_dh28["H"][1] < 0.215 and lp3_dh70["H"][1] < 0.190 and lp3_dh28["O"][0] > 0.15
 
 # 4B. Affine-invariant ensemble MCMC (Goodman & Weare stretch move)
 def run_mcmc(log_prob_fn, init_center, n_walkers=40, n_steps=3200, burn=800, seed=42):
@@ -1007,7 +1051,9 @@ def make_logprob(obs, Cinv, regime="M2a", rho_Fe_ic=13.4800, T_mode="fixed6200",
     return log_prob
 
 _, Cinv_00 = build_cov_inv(r_depth=0.0)
+_, Cinv_50 = build_cov_inv(r_depth=0.50)
 _, Cinv_08 = build_cov_inv(r_depth=0.80)
+_, Cinv_95 = build_cov_inv(r_depth=0.95)
 
 init_centers = {
     "M0":  np.array([0.0035, 0.0005, 0.006, 0.044, 0.002]),
@@ -1017,14 +1063,14 @@ init_centers = {
     "M3":  np.array([0.0014, 0.0010, 0.024, 0.040, 0.014]),
 }
 
-# Preserve exact seeds 100..123 for the 24 original models; use 300+ for the new balanced no-H/Si models
+# Preserve exact seeds 100..123 and 301..311 for the 33 core/perturbation models
 mcmc_suite = [
     # Nested constraint progression (NO Huang et al. H/Si)
-    ("M0-diag  PREM (LJ24 Fe, Seis+ICB+Eut)",            PREM, Cinv_00, "M0",  dict(rho_Fe_ic=13.6375), 100),
+    ("M0-diag  PREM (LJ24 Fe, r=0.00, Seis+ICB+Eut)",    PREM, Cinv_00, "M0",  dict(rho_Fe_ic=13.6375), 100),
     ("M0-corr  PREM (LJ24 Fe, r=0.80, Seis+ICB+Eut)",    PREM, Cinv_08, "M0",  dict(rho_Fe_ic=13.6375), 101),
     ("M0-P-G   PREM (Gan26 Fe, r=0.80, Seis+ICB+Eut)",   PREM, Cinv_08, "M0",  dict(rho_Fe_ic=13.4800), 310),
     ("M0-E-G   EPOC (Gan26 Fe, r=0.80, Seis+ICB+Eut)",   EPOC, Cinv_08, "M0",  dict(rho_Fe_ic=13.4800), 311),
-    # Balanced 2x2x2 (8-Model) Synthesis WITHOUT Huang et al. H/Si (+Cosmo S,C only)
+    # Balanced 2x2x2 (8-Model) Synthesis WITHOUT Huang et al. H/Si (+Cosmo S,C only; benchmark r=0.80)
     ("M1-P-LJ  PREM (LJ24 Fe, +S,C, NO H/Si)",           PREM, Cinv_08, "M1",  dict(rho_Fe_ic=13.6375), 102),
     ("M1-P-G   PREM (Gan26 Fe, +S,C, NO H/Si)",          PREM, Cinv_08, "M1",  dict(rho_Fe_ic=13.4800), 301),
     ("M1-E-LJ  EPOC (LJ24 Fe, +S,C, NO H/Si)",           EPOC, Cinv_08, "M1",  dict(rho_Fe_ic=13.6375), 302),
@@ -1033,7 +1079,7 @@ mcmc_suite = [
     ("M1T-P-G  PREM (Gan26 Fe, self-T, +S,C, NO H/Si)",  PREM, Cinv_08, "M1",  dict(rho_Fe_ic=13.4800, T_mode="self_consistent"), 305),
     ("M1T-E-LJ EPOC (LJ24 Fe, self-T, +S,C, NO H/Si)",   EPOC, Cinv_08, "M1",  dict(rho_Fe_ic=13.6375, T_mode="self_consistent"), 306),
     ("M1T-E-G  EPOC (Gan26 Fe, self-T, +S,C, NO H/Si)",  EPOC, Cinv_08, "M1",  dict(rho_Fe_ic=13.4800, T_mode="self_consistent"), 307),
-    # Primary Conditional-on-Huang-H/Si 2x2x2 (8-Model) Synthesis
+    # Primary Conditional-on-Huang-H/Si 2x2x2 (8-Model) Synthesis (benchmark r=0.80)
     ("M2a-P-LJ PREM (LJ24 Fe, r=0.80, +Huang26)",        PREM, Cinv_08, "M2a", dict(rho_Fe_ic=13.6375), 103),
     ("M2a-P-G  PREM (Gan26 Fe 13.48, r=0.80, +Huang26)", PREM, Cinv_08, "M2a", dict(rho_Fe_ic=13.4800), 104),
     ("M2a-E-LJ EPOC (LJ24 Fe, r=0.80, +Huang26)",        EPOC, Cinv_08, "M2a", dict(rho_Fe_ic=13.6375), 105),
@@ -1058,10 +1104,11 @@ mcmc_suite = [
     ("S12-r+05 M2a PREM non-ideal rho=+0.5%",            PREM, Cinv_08, "M2a", dict(rho_Fe_ic=13.4800, nonideal_rho=0.005), 123),
 ]
 
-print(f"\n[4B] Bayesian MCMC Posteriors ({len(mcmc_suite)} models; Median [5th-95th pct], wt%) | All chains verified Rhat < 1.02:")
+print(f"\n[4B] Bayesian MCMC Posteriors ({len(mcmc_suite)} core/perturbation models; Median [5th-95th pct], wt%) | All chains Rhat < 1.02:")
 pool_no_hsi = {}
 pool_core = {}
 struct_stats = []
+saved_chains = {}
 max_rhat_all = 0.0
 for label, obs, Ci, reg, kw, seed in mcmc_suite:
     lp_fn = make_logprob(obs, Ci, reg, **kw)
@@ -1081,6 +1128,7 @@ for label, obs, Ci, reg, kw, seed in mcmc_suite:
           f"S={q[2,4]:.2f}[{q[1,4]:.2f}-{q[3,4]:.2f}] | "
           f"Ticb={np.median(Ticb):.0f}K (Tcmb={np.median(Tcmb):.0f}K)")
     short_key = label.split()[0]
+    saved_chains[short_key] = (q, float(rhat.max()))
     if label.startswith(("M1-", "M1T-")):
         pool_no_hsi[short_key] = s
     if label.startswith(("M2a-", "M3-")):
@@ -1091,7 +1139,7 @@ for label, obs, Ci, reg, kw, seed in mcmc_suite:
         corr_M2a_PG = np.corrcoef(s.T)
     if label.startswith("M1-P-G"):
         corr_M1_PG = np.corrcoef(s.T)
-print(f"  Max Gelman-Rubin Rhat across all {len(mcmc_suite)} models: {max_rhat_all:.4f}")
+print(f"  Max Gelman-Rubin Rhat across all {len(mcmc_suite)} core/perturbation models: {max_rhat_all:.4f}")
 
 def _print_balanced_mixture(title, pool_dict, keys_p, keys_e, keys_g, keys_lj, keys_t, keys_f):
     mix = np.vstack(list(pool_dict.values()))
@@ -1133,9 +1181,9 @@ def _print_balanced_mixture(title, pool_dict, keys_p, keys_e, keys_g, keys_lj, k
         print(f"      {ename}: dH={vec[0]:+.3f}, dC={vec[1]:+.2f}, dO={vec[2]:+.2f}, dSi={vec[3]:+.2f}, dS={vec[4]:+.2f}")
     return q
 
-print("\n[4C] Side-by-Side Balanced 2x2x2 (8-Model) Bayesian Syntheses (WITHOUT vs CONDITIONAL ON Huang26 H/Si):")
+print("\n[4C] Side-by-Side Balanced 2x2x2 (8-Model) Bayesian Syntheses at Benchmark r_depth=0.80:")
 q_no_hsi = _print_balanced_mixture(
-    "(A) WITHOUT Huang et al. H/Si (M1 + M1T; Seis+ICB+Eut+Cosmo S,C only):",
+    "(A) WITHOUT Huang et al. H/Si (M1 + M1T; Seis+ICB+Eut+Cosmo S,C only; r_depth=0.80 — see [4F] for r_depth sensitivity):",
     pool_no_hsi,
     ["M1-P-LJ", "M1-P-G", "M1T-P-LJ", "M1T-P-G"],
     ["M1-E-LJ", "M1-E-G", "M1T-E-LJ", "M1T-E-G"],
@@ -1146,7 +1194,7 @@ q_no_hsi = _print_balanced_mixture(
 )
 print()
 q_core = _print_balanced_mixture(
-    "(B) CONDITIONAL on Huang et al. H/Si = 1.0 +/- 0.15 (M2a + M3; Primary 8-Model Synthesis):",
+    "(B) CONDITIONAL on Huang et al. H/Si = 1.0 +/- 0.15 (M2a + M3; Primary 8-Model Synthesis; robust across r_depth in [0, 0.95]):",
     pool_core,
     ["M2a-P-LJ", "M2a-P-G", "M3-P-LJ", "M3-P-G"],
     ["M2a-E-LJ", "M2a-E-G", "M3-E-LJ", "M3-E-G"],
@@ -1186,12 +1234,58 @@ for cname, cmat in [("M1-P-G (WITHOUT H/Si)", corr_M1_PG), ("M2a-P-G (CONDITIONA
     for i, ei in enumerate(els):
         print(f"    {ei:2s} : " + "  ".join(f"{cmat[i, j]:+6.3f}" for j in range(5)))
 
+# 4F. Bayesian Posterior Covariance Sensitivity Sweep (r_depth in {0.00, 0.50, 0.80, 0.95} for PREM & EPOC, Gan26 Fe)
+print("\n[4F] Bayesian MCMC Covariance Sensitivity Sweep across r_depth in {0.00, 0.50, 0.80, 0.95}")
+print("     (Gan26 Fe 13.48 g/cm^3, BOTH PREM & EPOC; WITHOUT H/Si [M1] vs CONDITIONAL on Huang26 H/Si [M2a]):")
+cov_map = {0.00: Cinv_00, 0.50: Cinv_50, 0.80: Cinv_08, 0.95: Cinv_95}
+reuse_map = {
+    ("M1",  "PREM", 0.80): "M1-P-G",
+    ("M1",  "EPOC", 0.80): "M1-E-G",
+    ("M2a", "PREM", 0.00): "S1-diag",
+    ("M2a", "PREM", 0.80): "M2a-P-G",
+    ("M2a", "EPOC", 0.80): "M2a-E-G",
+}
+sweep_seed = 401
+bayes_r_medH = {}
+max_rhat_4f = 0.0
+for reg, reg_desc in [("M1", "WITHOUT H/Si (+S,C)"), ("M2a", "CONDITIONAL on Huang26 H/Si (+S,C)")]:
+    print(f"  --- {reg} ({reg_desc}) ---")
+    for obs_name, obs in [("PREM", PREM), ("EPOC", EPOC)]:
+        h_meds = []
+        for rd in [0.00, 0.50, 0.80, 0.95]:
+            rkey = (reg, obs_name, rd)
+            if rkey in reuse_map:
+                q, rh = saved_chains[reuse_map[rkey]]
+            else:
+                lp_fn = make_logprob(obs, cov_map[rd], reg, rho_Fe_ic=13.4800)
+                samps, _, rhat = run_mcmc(lp_fn, init_centers[reg], n_walkers=40, n_steps=3200, burn=800, seed=sweep_seed)
+                sweep_seed += 1
+                assert rhat.max() < 1.02, f"Rhat too high ({rhat.max():.3f}) for {rkey}"
+                rh = float(rhat.max())
+                q = np.percentile(samps * 100.0, [2.5, 5.0, 50.0, 95.0, 97.5], axis=0)
+            max_rhat_4f = max(max_rhat_4f, rh)
+            h_meds.append(float(q[2, 0]))
+            print(f"    {reg:3s} {obs_name:4s} Gan26 r={rd:.2f} (Rhat={rh:.3f}): "
+                  f"H={q[2,0]:.3f}[{q[1,0]:.3f}-{q[3,0]:.3f}] | "
+                  f"O={q[2,2]:.2f}[{q[1,2]:.2f}-{q[3,2]:.2f}] | "
+                  f"Si={q[2,3]:.2f}[{q[1,3]:.2f}-{q[3,3]:.2f}]")
+        bayes_r_medH[(reg, obs_name)] = h_meds
+print(f"  Max Gelman-Rubin Rhat across [4F] covariance sweep: {max_rhat_4f:.4f}")
+
+# Assertions verifying sharp contrast in r_depth sensitivity:
+# Without H/Si (M1): H median shifts >0.25 wt% across r_depth in [0, 0.95]
+assert max(bayes_r_medH[("M1", "PREM")]) - min(bayes_r_medH[("M1", "PREM")]) > 0.35
+assert max(bayes_r_medH[("M1", "EPOC")]) - min(bayes_r_medH[("M1", "EPOC")]) > 0.25
+# Conditional on Huang26 H/Si (M2a): H median shifts <0.015 wt% across the entire r_depth in [0, 0.95]
+assert max(bayes_r_medH[("M2a", "PREM")]) - min(bayes_r_medH[("M2a", "PREM")]) < 0.015
+assert max(bayes_r_medH[("M2a", "EPOC")]) - min(bayes_r_medH[("M2a", "EPOC")]) < 0.015
+
 # Final assertions verifying headline bounds & convergence
-assert q_no_hsi[1, 0] < 0.015 and q_no_hsi[3, 0] > 0.25  # Without H/Si, H extends near 0 and >0.25 wt%
+assert q_no_hsi[1, 0] < 0.015 and q_no_hsi[3, 0] > 0.25  # Without H/Si (r=0.80), H extends near 0 and >0.25 wt%
 assert q_core[3, 0] < 0.20, f"Expected conditional primary 95th pct H < 0.20 wt%, got {q_core[3,0]:.3f}"
 assert all_q95[:, 0].max() < 0.25, f"Expected conditional structural union 95th pct H < 0.25 wt%, got {all_q95[:,0].max():.3f}"
 assert all_q95[:, 1].max() < 0.50, f"Expected conditional structural union 95th pct C < 0.50 wt%, got {all_q95[:,1].max():.3f}"
 
-print("\n" + "=" * 84)
+print("\n" + "=" * 88)
 print(f"ALL ASSERTIONS AND DUAL CERTIFICATES PASSED. Elapsed: {time.time() - T_START:.1f} s")
-print("=" * 84)
+print("=" * 88)

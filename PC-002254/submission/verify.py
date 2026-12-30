@@ -1606,7 +1606,7 @@ def run_suites_3_4_5(bulk_data):
         q_gc = gc_map[rc["R"]]; q_ca = rc["qc1_norm_can"]; diffs.append(abs(q_ca - q_gc))
         print(f"  R={rc['R']:3.1f}: qc1_norm(CAN, exact N1,N2) = {q_ca:.3f}+/-{rc['qc1_se']:.3f} (du={rc['dual_dqc']:.3f})  vs  qc1_norm(GC) = {q_gc:.3f}")
     assert np.mean(diffs) < 0.16
-    print(f"  Strict N1, N2 conservation verified; mean |q_CAN - q_GC| = {np.mean(diffs):.3f} (note: R=3.0 du=0.367 incomplete convergence)\n")
+    print(f"  Strict N1, N2 conservation verified; mean |q_CAN - q_GC| = {np.mean(diffs):.3f} (note: R={res_can[-1]['R']:.1f} du={res_can[-1]['dual_dqc']:.3f} incomplete convergence)\n")
 
     # ---------------- SUITE 5 REPORT ----------------
     print("=" * 88)
@@ -1655,7 +1655,7 @@ def run_suites_3_4_5(bulk_data):
         print(f"         [Pos d>=0] th2={jk['pos2']['chi2']:5.2f} (d2={jk['pos2']['delta']:+.3f}) | "
               f"th3/2={jk['pos15']['chi2']:5.2f} (d3/2={jk['pos15']['delta']:+.3f})")
         print(f"         [Per-radius eps*] " + " ".join(
-            f"R{r['R']:.1f}:{float(np.nanmean(r['eps_star_c'])):+.2f}({float(np.nanstd(r['eps_star_c'],ddof=1)/np.sqrt(len(r['eps_star_c']))):.2f})"
+            f"R{r['R']:.1f}:{float(np.nanmean(r['eps_star_c'])):+.3f}({float(np.nanstd(r['eps_star_c'],ddof=1)/np.sqrt(len(r['eps_star_c']))):.3f})"
             for r in rl))
         print(f"         [Per-radius eps_c-eps*, R>=2] " + " ".join(
             f"R{r['R']:.1f}:{ec - float(np.nanmean(r['eps_star_c'])):+.3f}({float(np.nanstd(r['eps_star_c'],ddof=1)/np.sqrt(len(r['eps_star_c']))):.3f})"

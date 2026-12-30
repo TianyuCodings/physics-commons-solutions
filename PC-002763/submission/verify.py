@@ -217,7 +217,7 @@ class QuintessentialTrackerMagnetogenesis:
         assert self.dmS2 > 0.0, "Require m_S0 < m_chi / 2!"
         self.beta_S_inf = math.sqrt(1.0 - 4.0 * m_S0**2 / m_chi**2)
         G_chi_0 = self.Gamma_chi_over_H * self.H_rh_nom
-        self.mu_chiS = math.sqrt(16.0 * math.pi * m_chi * G_chi_0 / self.beta_S_inf)
+        self.mu_chiS = math.sqrt(8.0 * math.pi * m_chi * G_chi_0 / self.beta_S_inf)
         G_S_0 = self.Gamma_S_over_H * self.H_rh_nom
         self.Lambda_gamma = COS2_TW * math.sqrt(m_S0**3 / (64.0 * math.pi * G_S_0))
 
@@ -683,7 +683,7 @@ class QuintessentialTrackerMagnetogenesis:
         self.BR_Z_gamma_phi = (c_Zphi**2 * M_Z**3) / (96.0 * math.pi * GAMMA_Z)
         self.BR_Z_gamma_S = (SIN2_TW * COS2_TW * M_Z**3) / (96.0 * math.pi * self.Lambda_gamma**2 * GAMMA_Z)
         # Fifth-force dilaton coupling d_e = M_Pl * |d ln alpha / d phi| = 2 M_Pl * |d ln I_EM / d phi|:
-        self.d_e_today = (M_PL / self.M_cut) * COS2_TW * self.I_Y2_minus_1_today
+        self.d_e_today = 2.0 * (M_PL / self.M_cut) * COS2_TW * self.I_Y2_minus_1_today
         # Present-day variation of fine-structure constant |dot_alpha / alpha|_0 [yr^-1]:
         self.dot_alpha_over_alpha_yr = 2.0 * self.p3 * H0_YR_INV * COS2_TW * self.I_Y2_minus_1_today
 
@@ -1278,7 +1278,7 @@ if __name__ == "__main__":
     print(f"    sqrt(P_B(1 Mpc^-1)) TODAY = {B_1Mpc_pt:.4e} G")
     print(f"    Smoothed B_0(1 Mpc) TODAY (continuous finite-sigma RH) = {B_rms_1Mpc:.4e} G  [TARGET >= 1e-16 G]")
     print(f"    Smoothed B_0(1 Mpc) TODAY (sudden freezing at a_RH)    = {B_rms_1Mpc_sud:.4e} G (true ratio={B_rms_1Mpc/B_rms_1Mpc_sud:.6f})")
-    print(f"    Universal I^2(Y^2+W^2) projection (cos th_W factor)    = {B_rms_1Mpc_univ:.4e} G")
+    print(f"    Equal-SU(2)xU(1) I^2(Y^2+W^2) projection (cos th_W)    = {B_rms_1Mpc_univ:.4e} G")
     print(f"    Naive sudden reheating at a_end (no Stage-3 Faraday)   = {B_naive_aend_G:.3e} G (Faraday boost={B_1Mpc_pt/B_naive_aend_G:.2e}x)")
     print(f"  Dense {sw0['n_total']}-Point Schwinger Audit Across ALL Epochs [N_IR, N_FINAL]:")
     print(f"    Pre-EWSB (100 pts):  max sig_f/H = {sw0['max_sigH_pre']:.2e} (@ N={sw0['N_pre_w']:.2f}), min-Higgs = {sw0['max_sigH_higgs']:.2e}")
@@ -1523,7 +1523,7 @@ if __name__ == "__main__":
     print(f"    Pre-EWSB massless-fermion Schwinger ceiling at T_EW: {B_massless_TEW:.3e} G (<<< 1e-16 G!)")
     assert B_prop1_MD_sm_f1e2 < 2e-17 and B_massless_TEW < 1e-35
 
-    # Proposition 2 (single-field slow-roll curvature-perturbation no-go):
+    # Proposition 2 (single-field slow-roll sudden-reheating perturbation bound):
     H_max_r = math.sqrt(0.036 * math.pi**2 * M_PL**2 * P_ZETA_OBS / 2.0)
     B0_targ = 1.0e-16 * GAUSS_TO_GEV2
     ratio_sfsr_min = (25.0 / 4.0) * (8.0 * math.pi**2 * P_ZETA_OBS) * (B0_targ**2 * M_PL) / (H_max_r * k_ir_ref**2 * T0**2)
@@ -1554,7 +1554,7 @@ if __name__ == "__main__":
     ratio_cw_Z_mW = abs(dV_cw_Z_mW) / m.rho_rh_nom
     ratio_cw_Z_os_mZ = abs(dV_cw_Z_mZ_os) / m.rho_rh_nom
     ratio_cw_Z_os_mW = abs(dV_cw_Z_mW_os) / m.rho_rh_nom
-    # Universal coupling I_Y = I_W = I (6 W + 3 Z physical polarizations):
+    # Equal-SU(2)xU(1) coupling I_Y = I_W = I (6 W + 3 Z physical polarizations):
     dV_cw_WZ_mZ = -((6.0 / (64.0 * math.pi**2)) * M_W**4 * (math.log(M_W**2 / M_Z**2) - 5.0 / 6.0)
                     + (3.0 / (64.0 * math.pi**2)) * M_Z**4 * (-5.0 / 6.0))
     dV_cw_WZ_mW = -((6.0 / (64.0 * math.pi**2)) * M_W**4 * (-5.0 / 6.0)
@@ -1638,7 +1638,7 @@ if __name__ == "__main__":
     print(f"    MS-bar (s_W^2={SIN2_TW:.5f}): Delta V_CW^(Z) [mu=m_Z / mu=m_W] = {dV_cw_Z_mZ:+.4e} (({dV_cw_Z_mZ**0.25:.2f} GeV)^4) / {dV_cw_Z_mW:+.4e} (({dV_cw_Z_mW**0.25:.2f} GeV)^4) GeV^4")
     print(f"    On-shell (s_W^2={s2w_os:.5f}): Delta V_CW^(Z) [mu=m_Z / mu=m_W] = {dV_cw_Z_mZ_os:+.4e} (({dV_cw_Z_mZ_os**0.25:.2f} GeV)^4) / {dV_cw_Z_mW_os:+.4e} (({dV_cw_Z_mW_os**0.25:.2f} GeV)^4) GeV^4")
     print(f"    mu-independent d^3 V_CW^(Z) / d(I_Y^-2)^3 |_(I_Y=1) [MS-bar / OS] = {d3V_cw_Z:+.4e} / {d3V_cw_Z_os:+.4e} GeV^4")
-    print(f"    Universal I_Y=I_W=I (W+Z): Delta V_CW^(W,Z) [mu=m_Z / mu=m_W]     = {dV_cw_WZ_mZ:+.4e} / {dV_cw_WZ_mW:+.4e} GeV^4 ({dV_cw_WZ_mZ/dV_cw_Z_mZ:.2f}x Z-only)")
+    print(f"    Equal-SU(2)xU(1) I_Y=I_W=I (W+Z): Delta V_CW^(W,Z) [mu=m_Z / mu=m_W] = {dV_cw_WZ_mZ:+.4e} / {dV_cw_WZ_mW:+.4e} GeV^4 ({dV_cw_WZ_mZ/dV_cw_Z_mZ:.2f}x Z-only)")
     print(f"    Tuning ratio |Delta V_CW^(Z)| / rho_tot(N_RH): MS-bar [m_Z/m_W] = {ratio_cw_Z:.2e} / {ratio_cw_Z_mW:.2e}; OS [m_Z/m_W] = {ratio_cw_Z_os_mZ:.2e} / {ratio_cw_Z_os_mW:.2e} (S-loop: {abs(dV_cw_S):.2e} GeV^4)")
     print(f"    Dynamical check at H_trans [mu=m_Z]: H_trans={diag_mZ['H_tr']:.3e} GeV (N_trans={diag_mZ['N_tr']:.2f}), I_Y={diag_mZ['I_Y_tr']:.3e}, dV_bare={diag_mZ['dVb_tr']:+.3e}, dV_CW={diag_mZ['dVcw_tr']:+.3e} GeV^4, |dV_CW/dV_bare|={diag_mZ['slope_ratio']:.2e}")
     print(f"      => NOT prompt! Vacuum-driven e-folds before I_Y~1: N_SR={diag_mZ['N_sr_num']:.1f} (analytic={diag_mZ['N_sr_ana']:.1f}, full ODE={diag_mZ['dN_ode']:.1f})")

@@ -1,5 +1,5 @@
 ====================================================================================
-VERIFICATION SUITE — PC-000084 Revision 1 (Audit of arXiv:2603.23594)
+VERIFICATION SUITE — PC-000084 Revision 2 (Audit of arXiv:2603.23594)
 ====================================================================================
 
 [PART 1] Algebraic Closure of Log-Normal & Break-Mass Invariance Conditions
@@ -10,7 +10,7 @@ VERIFICATION SUITE — PC-000084 Revision 1 (Audit of arXiv:2603.23594)
   Chabrier (2005) d(log10 dN/dlog10 m)/d(log10 m) at 1 Msun = -1.0035 (stitched to -1.35)
 
   Pure power-law depletion m^gamma on fixed [0.15, 5.0] Msun (18 log bins):
-    Chabrier05_single : UNW mb=[0.701, 0.701, 0.701, 0.701, 0.701] (drift +0.00%, -a2: -2.32 -> -0.92) | POISSON mb=[0.600, 0.689, 0.699, 0.713, 0.727] (drift +21.1%)
+    Chabrier05_single : UNW mb=[0.701, 0.701, 0.701, 0.701, 0.701] (drift -0.00%, -a2: -2.32 -> -0.92) | POISSON mb=[0.600, 0.689, 0.699, 0.713, 0.727] (drift +21.1%)
     Maschberger13_L3  : UNW mb=[0.575, 0.575, 0.575, 0.575, 0.575] (drift -0.00%, -a2: -2.18 -> -0.78) | POISSON mb=[0.476, 0.485, 0.496, 0.578, 0.596] (drift +25.3%)
     Kroupa01          : UNW mb=[0.500, 0.500, 0.500, 0.500, 0.500] (drift +0.00%, -a2: -2.30 -> -0.90) | POISSON mb=[0.500, 0.500, 0.500, 0.500, 0.500] (drift +0.0%)
 
@@ -113,10 +113,10 @@ VERIFICATION SUITE — PC-000084 Revision 1 (Audit of arXiv:2603.23594)
 
 [PART 5] Like-for-Like Universal-IMF Forward Model (Corrected R_Gal & Reconstructed Initial Conditions)
   5A. Deterministic real-Gaia-bin fits (HR24 ages, reconstructed initial conditions):
-    Chabrier05_single | NoDepl    | Final N= 62 raw=+0.333 GAM=+0.741 (p=5.6e-12) ra2=-0.29 | Loose N=345 GAM=+0.544 (fail_sig_only=147)
+    Chabrier05_single | NoDepl    | Final N= 62 raw=+0.333 GAM=+0.741 (p=5.6e-12) ra2=-0.29 | Loose N=346 GAM=+0.533 (fail_sig_only=147)
     Chabrier05_single | W05_fill  | Final N= 53 raw=+0.490 GAM=+0.753 (p=8.2e-11) ra2=-0.33 | Loose N=320 GAM=+0.717
     Chabrier05_single | W07_fill  | Final N= 52 raw=+0.501 GAM=+0.769 (p=2.7e-11) ra2=-0.30 | Loose N=313 GAM=+0.694
-    Chabrier05_single | Disk_fill | Final N= 54 raw=+0.538 GAM=+0.784 (p=2.4e-12) ra2=-0.51 | Loose N=331 GAM=+0.567
+    Chabrier05_single | Disk_fill | Final N= 54 raw=+0.538 GAM=+0.784 (p=2.4e-12) ra2=-0.51 | Loose N=332 GAM=+0.558
     Chabrier05_single | Disk_1pc  | Final N= 58 raw=+0.599 GAM=+0.815 (p=7.0e-15) ra2=-0.53 | Loose N=344 GAM=+0.749
     Chabrier05_system | NoDepl    | Final N= 72 raw=+0.476 GAM=+0.785 (p=3.3e-16) ra2=-0.44 | Loose N=399 GAM=+0.433
     Chabrier05_system | W05_fill  | Final N= 63 raw=+0.645 GAM=+0.781 (p=4.5e-14) ra2=-0.47 | Loose N=381 GAM=+0.618
@@ -128,11 +128,11 @@ VERIFICATION SUITE — PC-000084 Revision 1 (Audit of arXiv:2603.23594)
     Maschberger13_L3  | W07_fill  | Final N= 33 raw=+0.050 GAM=+0.658 (p=3.1e-05) ra2=+0.00 | Loose N=140 GAM=+0.568
     Maschberger13_L3  | Disk_fill | Final N= 33 raw=+0.058 GAM=+0.662 (p=2.7e-05) ra2=-0.08 | Loose N=153 GAM=+0.664
     Maschberger13_L3  | Disk_1pc  | Final N= 35 raw=+0.227 GAM=+0.768 (p=7.5e-08) ra2=-0.25 | Loose N=194 GAM=+0.803
-    Kroupa01          | NoDepl    | Final N=158 raw=+0.155 GAM=+0.081 (p=3.1e-01) ra2=-0.17 | Loose N=340 GAM=-0.403
-    Kroupa01          | W05_fill  | Final N=137 raw=-0.252 GAM=-0.179 (p=3.7e-02) ra2=+0.50 | Loose N=255 GAM=-0.233
-    Kroupa01          | W07_fill  | Final N=128 raw=-0.336 GAM=-0.174 (p=4.9e-02) ra2=+0.50 | Loose N=249 GAM=-0.258
-    Kroupa01          | Disk_fill | Final N=140 raw=+0.173 GAM=+0.078 (p=3.6e-01) ra2=-0.15 | Loose N=327 GAM=-0.380
-    Kroupa01          | Disk_1pc  | Final N=126 raw=-0.005 GAM=-0.167 (p=6.2e-02) ra2=+0.17 | Loose N=308 GAM=-0.300
+    Kroupa01          | NoDepl    | Final N=158 raw=+0.155 GAM=+0.081 (p=3.1e-01) ra2=-0.17 | Loose N=352 GAM=-0.356
+    Kroupa01          | W05_fill  | Final N=137 raw=-0.252 GAM=-0.179 (p=3.7e-02) ra2=+0.50 | Loose N=262 GAM=-0.190
+    Kroupa01          | W07_fill  | Final N=128 raw=-0.336 GAM=-0.174 (p=4.9e-02) ra2=+0.50 | Loose N=253 GAM=-0.220
+    Kroupa01          | Disk_fill | Final N=140 raw=+0.173 GAM=+0.078 (p=3.6e-01) ra2=-0.15 | Loose N=340 GAM=-0.329
+    Kroupa01          | Disk_1pc  | Final N=126 raw=-0.005 GAM=-0.167 (p=6.2e-02) ra2=+0.17 | Loose N=316 GAM=-0.260
 
   5B. Distance-correction robustness (Chabrier05_single + W0=5 tidal-filling, HR24 ages):
     N=53: GAM(sh)=+0.753 (8.2e-11) | GAM(sep)=+0.705 | GAM(logd)=+0.751 | GAM(logm)=+0.744 | GAM(logm,logd)=+0.745 | PartSpear=+0.680 (2.1e-08)
@@ -167,6 +167,58 @@ VERIFICATION SUITE — PC-000084 Revision 1 (Audit of arXiv:2603.23594)
     Chab05_single + W0=5 fill (PRIO, mod_rate): N=102.0 [ 83-119] | raw=+0.581 | GAM=+0.425 (IQR [+0.333,+0.508], 5-95% [+0.261,+0.551], med p=9.9e-06, p<1e-3:  72%) | ra2=-0.14
     Chab05_single + W0=7 fill (PRIO, mod_rate): N= 98.0 [ 86-116] | raw=+0.613 | GAM=+0.435 (IQR [+0.361,+0.514], 5-95% [+0.212,+0.591], med p=9.2e-06, p<1e-3:  88%) | ra2=-0.12
 
+[PART 5D] Count Goodness-of-Fit (chi2_red), Consistent G < 18 Cut, and Faint-End Completeness Audit
+  5D.1. Reduced Pearson chi2 (1 MLE normalization sum(E)=sum(O) per cluster, dof=n-1):
+    --- ALL BINS ---
+      Chab05_s + NoDepl (HR24)  (N=458, med dof=14.0): Pearson med= 5.27 [IQR 3.36-8.74], Dev med= 5.71, <2:  5.2%
+      Chab05_s + W0=5 (HR24)    (N=458, med dof=14.0): Pearson med= 4.75 [IQR 3.04-8.05], Dev med= 5.19, <2:  8.1% (Pass104 med=4.28)
+      Chab05_s + W0=5 (PRIO)    (N=458, med dof=14.0): Pearson med= 4.62 [IQR 2.96-8.16], Dev med= 5.15, <2:  8.1%
+      Chab05_s + W0=7 (HR24)    (N=458, med dof=14.0): Pearson med= 4.70 [IQR 2.94-8.10], Dev med= 5.01, <2:  9.8%
+      Chab05_sys + W0=5 (HR24)  (N=458, med dof=14.0): Pearson med= 4.26 [IQR 2.73-6.90], Dev med= 4.60, <2: 11.1%
+      MaschL3 + W0=5 (HR24)     (N=458, med dof=14.0): Pearson med= 5.81 [IQR 3.56-10.40], Dev med= 6.34, <2:  5.9%
+      Kroupa01 + W0=5 (HR24)    (N=458, med dof=14.0): Pearson med= 6.24 [IQR 3.88-10.82], Dev med= 6.79, <2:  3.9%
+      Free 4-param BPL (dof=n-4) (N=458): ALL med= 1.18 [IQR 0.86-1.83] | PASS (N=104) med= 1.15
+    --- G < 18.0 ---
+      Chab05_s + NoDepl (HR24)  (N=458, med dof=10.0): Pearson med= 1.54 [IQR 1.00-2.58], Dev med= 1.56, <2: 64.4%
+      Chab05_s + W0=5 (HR24)    (N=458, med dof=10.0): Pearson med= 1.46 [IQR 1.00-2.47], Dev med= 1.54, <2: 65.1%
+      Chab05_s + W0=5 (PRIO)    (N=458, med dof=10.0): Pearson med= 1.55 [IQR 1.02-2.52], Dev med= 1.60, <2: 64.8%
+      Chab05_s + W0=7 (HR24)    (N=458, med dof=10.0): Pearson med= 1.54 [IQR 1.01-2.60], Dev med= 1.60, <2: 63.3%
+      Chab05_sys + W0=5 (HR24)  (N=458, med dof=10.0): Pearson med= 1.52 [IQR 0.99-2.60], Dev med= 1.58, <2: 65.1%
+      MaschL3 + W0=5 (HR24)     (N=458, med dof=10.0): Pearson med= 1.57 [IQR 1.05-2.67], Dev med= 1.67, <2: 60.9%
+      Kroupa01 + W0=5 (HR24)    (N=458, med dof=10.0): Pearson med= 1.61 [IQR 1.02-2.63], Dev med= 1.63, <2: 62.9%
+      Free 4-param BPL (dof=n-4) (N=455): ALL med= 1.07 [IQR 0.70-1.59] | PASS (N= 83) med= 0.89
+
+  5D.2. Drivers of residual G < 18.0 misfit (Chab05_s + W0=5, HR24):
+    Clusters with G_p95 < 19.0: 32.3% (148/458)
+    Spearman(chi2_red, N_star)=+0.474 (p=4.35e-27) | vs logA=+0.002 (p=0.97), dist=+0.037, AV=-0.020
+    Clean plateau 12<=G<min(18, G_p95-1.5): med chi2_red=1.38 [IQR 0.90-2.23] | med dlog10(O/E)/dlog10(m)=-0.175 [IQR -0.404,+0.094]
+    N_star(G<18) quartiles med chi2_red: [58-129]: 1.16 (clean 1.17) | [129-189]: 1.14 (clean 1.20) | [189-329]: 1.66 (clean 1.40) | [329-3106]: 2.72 (clean 1.92)
+
+  5D.3. Empirical completeness profile O/E(G) (anchored at G < 17) & fitted logistic models:
+    O/E vs G_med: [14.0,17.0): 1.03, [17.0,17.5): 0.96, [17.5,18.0): 0.88, [18.0,18.5): 0.69, [18.5,19.0): 0.55, [19.0,19.5): 0.35, [19.5,20.0): 0.23, [20.0,21.0): 0.17
+    O/E vs (G-G_p95) [d<700 / d>=1200 pc]: [-3.0,-2.0): 1.11/1.05, [-2.0,-1.5): 0.97/0.94, [-1.5,-1.0): 0.88/0.84, [-1.0,-0.5): 0.69/0.67, [-0.5,+0.0): 0.46/0.47, [+0.0,+0.5): 0.26/0.29, [+0.5,+1.5): 0.17/0.13
+    Fitted global logistic S(G):      G50=19.061, w=0.648
+    Fitted cluster S(G - G_p95):      dG0=-0.270, w=0.494
+
+  5D.4. Four-metric generative audit (Counts, Passing Sample, Break Masses, GAM Correlation):
+    REAL-vs-REAL self-bench (ALL)  (HR24+PRIO): N_real=104 (med_mb=0.584, -a1=+0.35) | MC N= 92.0 (ov=59.0/104, Jac=0.43, sel=5.87x) | med_mb=0.608 (KS p=8.0e-01), pair_RMS=0.035 (rho=+0.993) | HR24 GAM=+0.336 [+0.111,+0.521] | PRIO GAM=+0.316 [+0.118,+0.458]
+    ALL Chab05_s + W0=5 (NoComp)   (HR24     ): chi2=4.75 | DET N= 66 (med -a1=-1.17, da1=-1.70, dmb=+0.071) | MC N=107.0 (ov=32.0/104, Jac=0.18, sel=1.45x) | med_mb=0.635 (KS p=9.7e-02), pair_RMS=0.198 (rho=+0.525) | HR24 GAM=+0.356 [+0.111,+0.537]
+    ALL Chab05_s + W0=5 (NoComp)   (PRIO     ): chi2=4.62 | DET N= 68 (med -a1=-1.17, da1=-1.68, dmb=+0.074) | MC N=102.0 (ov=29.0/104, Jac=0.16, sel=1.35x) | med_mb=0.646 (KS p=9.9e-02), pair_RMS=0.197 (rho=+0.640) | PRIO GAM=+0.425 [+0.261,+0.551]
+    ALL Chab05_s + W0=5 + S(G)     (HR24     ): chi2=1.83 | DET N=132 (da1=+0.27, dmb=-0.092) | MC N=121.0 (ov=41.0/104, Jac=0.22, sel=1.68x) | med_mb=0.667 (KS p=7.3e-02), pair_RMS=0.121 (rho=+0.884) | HR24 GAM=+0.444 [+0.322,+0.549]
+    ALL Chab05_s + W0=5 + S(G)     (PRIO     ): chi2=1.88 | DET N=128 (da1=+0.27, dmb=-0.092) | MC N=117.0 (ov=39.0/104, Jac=0.21, sel=1.65x) | med_mb=0.672 (KS p=5.7e-02), pair_RMS=0.125 (rho=+0.892) | PRIO GAM=+0.424 [+0.273,+0.527]
+    ALL Chab05_s + W0=5 + S(Gp95)  (HR24     ): chi2=1.63 | DET N= 62 (da1=+1.05, dmb=-0.152) | MC N= 78.5 (ov=30.5/104, Jac=0.20, sel=2.08x) | med_mb=0.573 (KS p=3.0e-01), pair_RMS=0.108 (rho=+0.849) | HR24 GAM=+0.491 [+0.338,+0.584]
+    ALL Chab05_s + W0=5 + S(Gp95)  (PRIO     ): chi2=1.65 | DET N= 59 (da1=+1.05, dmb=-0.152) | MC N= 73.0 (ov=28.0/104, Jac=0.19, sel=2.08x) | med_mb=0.579 (KS p=4.5e-01), pair_RMS=0.124 (rho=+0.839) | PRIO GAM=+0.413 [+0.269,+0.569]
+    ALL Chab05_s + NoDepl + S(Gp95) (HR24+PRIO): chi2=1.65 | DET N= 64 (da1=+1.02, dmb=-0.152) | MC N= 88.0 (ov=33.0/104, Jac=0.21, sel=1.98x) | med_mb=0.557 (KS p=2.6e-01), pair_RMS=0.102 (rho=+0.897) | HR24 GAM=+0.413 [+0.253,+0.517] | PRIO GAM=+0.352 [+0.218,+0.458]
+    ALL Kroupa01 + W0=5 + S(G)     (HR24     ): chi2=1.97 | DET N=163 (da1=+0.14, dmb=-0.098) | MC N=142.0 (ov=49.0/104, Jac=0.25, sel=1.82x) | med_mb=0.532 (KS p=3.1e-01), pair_RMS=0.137 (rho=+0.893) | HR24 GAM=+0.452 [+0.331,+0.568]
+    ALL Kroupa01 + W0=5 + S(G)     (PRIO     ): chi2=2.01 | DET N=161 (da1=+0.14, dmb=-0.098) | MC N=142.0 (ov=48.0/104, Jac=0.24, sel=1.74x) | med_mb=0.542 (KS p=4.0e-01), pair_RMS=0.129 (rho=+0.897) | PRIO GAM=+0.413 [+0.277,+0.536]
+    ALL Chab05_s + W0=5 + PerCl    (HR24     ): chi2=1.41 | DET N= 69 (da1=+0.33, dmb=-0.090) | MC N= 79.5 (ov=37.5/104, Jac=0.25, sel=2.96x) | med_mb=0.669 (KS p=2.5e-01), pair_RMS=0.095 (rho=+0.897) | HR24 GAM=+0.340 [+0.157,+0.498]
+    ALL Chab05_s + W0=5 + PerCl    (PRIO     ): chi2=1.43 | DET N= 62 (da1=+0.33, dmb=-0.097) | MC N= 76.0 (ov=34.5/104, Jac=0.24, sel=2.82x) | med_mb=0.682 (KS p=1.6e-01), pair_RMS=0.093 (rho=+0.920) | PRIO GAM=+0.274 [+0.138,+0.436]
+    REAL-vs-REAL self-bench (G<18) (HR24+PRIO): N_real= 83 (med_mb=0.820, -a1=-0.40) | MC N= 67.0 (ov=42.0/83, Jac=0.38, sel=7.28x) | med_mb=0.818 (KS p=8.3e-01), pair_RMS=0.033 (rho=+0.994) | HR24 GAM=+0.129 [-0.159,+0.297] | PRIO GAM=+0.135 [-0.080,+0.350]
+    G<18 Chab05_s + W0=5           (HR24     ): chi2=1.46 | DET N=  9 (da1=-1.12, dmb=+0.114) | MC N= 45.0 (ov=15.0/83, Jac=0.13, sel=2.26x) | med_mb=0.811 (KS p=3.6e-01), pair_RMS=0.127 (rho=+0.863) | HR24 GAM=+0.291 [+0.010,+0.543]
+    G<18 Chab05_s + W0=5           (PRIO     ): chi2=1.55 | DET N= 11 (da1=-1.12, dmb=+0.118) | MC N= 43.0 (ov=15.0/83, Jac=0.14, sel=2.46x) | med_mb=0.826 (KS p=5.4e-01), pair_RMS=0.111 (rho=+0.910) | PRIO GAM=+0.488 [+0.079,+0.711]
+    G<18 Chab05_s + NoDepl         (HR24+PRIO): chi2=1.54 | DET N= 11 (da1=-1.17, dmb=+0.106) | MC N= 48.5 (ov=17.0/83, Jac=0.15, sel=2.48x) | med_mb=0.798 (KS p=3.1e-01), pair_RMS=0.112 (rho=+0.918) | HR24 GAM=+0.083 [-0.340,+0.374] | PRIO GAM=+0.142 [-0.215,+0.404]
+    Bright flat plateau G < G_p95 - 1.5: Real pass N=62 (HR24 GAM=+0.124 p=0.34, PRIO GAM=+0.015 p=0.91) | Model DET pass N=6
+
 ====================================================================================
-ALL ASSERTIONS PASSED in 133.6s (exit 0).
+ALL ASSERTIONS PASSED in 99.7s (exit 0).
 ====================================================================================

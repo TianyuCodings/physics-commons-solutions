@@ -92,5 +92,5 @@ VERIFICATION SUITE FOR PC-002646 (REVISED): ASYMMETRIC COLLISIONLESS RECONNECTIO
     nu=50.00: R_II(E1)=0.0678, R_II(E2)=0.0675, Vout/V*=0.2289, M_Ai1=0.2555
 
 ================================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY in 0.63 s.
+ALL ASSERTIONS PASSED SUCCESSFULLY in 0.73 s.
 ================================================================================

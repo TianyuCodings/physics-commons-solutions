@@ -2115,7 +2115,11 @@ def main():
             for ck in ["Ceno_0_66", "Ceno_5_66", "Ceno_0_5", "PostCNS"]:
                 rc = rmap["CNS"]["boot_cm"] / rmap[ck]["boot_cm"]
                 rt = rmap["CNS"]["boot_tbm"] / rmap[ck]["boot_tbm"]
-                print(f"    Ratio CNS/{ck:9s}: clus={rmap['CNS']['cl_mean']/rmap[ck]['cl_mean']:.2f}x[{np.percentile(rc,2.5):.2f},{np.percentile(rc,97.5):.2f}](P>1={np.mean(rc>1):.3f}) | tbin5={rmap['CNS']['tbin_mean']/rmap[ck]['tbin_mean']:.2f}x[{np.percentile(rt,2.5):.2f},{np.percentile(rt,97.5):.2f}](P>1={np.mean(rt>1):.3f})")
+                rmap[f"r_cl_{ck}"] = rmap["CNS"]["cl_mean"] / rmap[ck]["cl_mean"]
+                rmap[f"r_cl_{ck}_ci"] = (float(np.percentile(rc, 2.5)), float(np.percentile(rc, 97.5)))
+                rmap[f"r_tb_{ck}"] = rmap["CNS"]["tbin_mean"] / rmap[ck]["tbin_mean"]
+                rmap[f"r_tb_{ck}_ci"] = (float(np.percentile(rt, 2.5)), float(np.percentile(rt, 97.5)))
+                print(f"    Ratio CNS/{ck:9s}: clus={rmap[f'r_cl_{ck}']:.2f}x[{rmap[f'r_cl_{ck}_ci'][0]:.2f},{rmap[f'r_cl_{ck}_ci'][1]:.2f}](P>1={np.mean(rc>1):.3f}) | tbin5={rmap[f'r_tb_{ck}']:.2f}x[{rmap[f'r_tb_{ck}_ci'][0]:.2f},{rmap[f'r_tb_{ck}_ci'][1]:.2f}](P>1={np.mean(rt>1):.3f})")
             bounds_store[(flab, scen)] = rmap
 
     print("\n=== SECTION C2: DECLUSTERED INTERVAL AVERAGES EXCLUDING SINGLE CRYSTALS (NO-SC, POINT 2) ===")
@@ -2174,10 +2178,13 @@ def main():
             rc5 = s_cns["boot_cm"] / s_566["boot_cm"]
             rt5 = s_cns["boot_tbm"] / s_566["boot_tbm"]
             bm_decl_store[(flab, mode)] = {
-                "cns": s_cns, "r0_cl": s_cns["cl_mean"] / s_066["cl_mean"], "r0_tb": s_cns["tbin_mean"] / s_066["tbin_mean"],
-                "r5_cl": s_cns["cl_mean"] / s_566["cl_mean"], "r5_tb": s_cns["tbin_mean"] / s_566["tbin_mean"],
+                "cns": s_cns, "c066": s_066, "c566": s_566,
+                "r0_cl": s_cns["cl_mean"] / s_066["cl_mean"], "r0_cl_ci": (float(np.percentile(rc0, 2.5)), float(np.percentile(rc0, 97.5))),
+                "r0_tb": s_cns["tbin_mean"] / s_066["tbin_mean"], "r0_tb_ci": (float(np.percentile(rt0, 2.5)), float(np.percentile(rt0, 97.5))),
+                "r5_cl": s_cns["cl_mean"] / s_566["cl_mean"], "r5_cl_ci": (float(np.percentile(rc5, 2.5)), float(np.percentile(rc5, 97.5))),
+                "r5_tb": s_cns["tbin_mean"] / s_566["tbin_mean"], "r5_tb_ci": (float(np.percentile(rt5, 2.5)), float(np.percentile(rt5, 97.5))),
             }
-            print(f"    BM {flab:15s} [{mode:4s}]: CNS={s_cns['cl_mean']:5.1f}({s_cns['N']:3d}/{s_cns['C']:2d}c) tbin={s_cns['tbin_mean']:5.1f} | /C0-66 clus={s_cns['cl_mean']/s_066['cl_mean']:.2f}x[{np.percentile(rc0,2.5):.2f},{np.percentile(rc0,97.5):.2f}] tbin={s_cns['tbin_mean']/s_066['tbin_mean']:.2f}x[{np.percentile(rt0,2.5):.2f},{np.percentile(rt0,97.5):.2f}] | /C5-66 clus={s_cns['cl_mean']/s_566['cl_mean']:.2f}x[{np.percentile(rc5,2.5):.2f},{np.percentile(rc5,97.5):.2f}] tbin={s_cns['tbin_mean']/s_566['tbin_mean']:.2f}x[{np.percentile(rt5,2.5):.2f},{np.percentile(rt5,97.5):.2f}]")
+            print(f"    BM {flab:15s} [{mode:4s}]: CNS={s_cns['cl_mean']:5.1f}[{s_cns['cl_ci'][0]:4.1f},{s_cns['cl_ci'][1]:4.1f}]({s_cns['N']:3d}/{s_cns['C']:2d}c) tbin={s_cns['tbin_mean']:5.1f}[{s_cns['tbin_ci'][0]:4.1f},{s_cns['tbin_ci'][1]:4.1f}] | /C0-66 clus={s_cns['cl_mean']/s_066['cl_mean']:.2f}x[{np.percentile(rc0,2.5):.2f},{np.percentile(rc0,97.5):.2f}] tbin={s_cns['tbin_mean']/s_066['tbin_mean']:.2f}x[{np.percentile(rt0,2.5):.2f},{np.percentile(rt0,97.5):.2f}] | /C5-66 clus={s_cns['cl_mean']/s_566['cl_mean']:.2f}x[{np.percentile(rc5,2.5):.2f},{np.percentile(rc5,97.5):.2f}] tbin={s_cns['tbin_mean']/s_566['tbin_mean']:.2f}x[{np.percentile(rt5,2.5):.2f},{np.percentile(rt5,97.5):.2f}]")
 
     # ------------------------------------------------------------
     # SECTION C3: TEMPORAL PROFILE, WR AGE TREND & BOUNDARY SENSITIVITIES
@@ -2397,7 +2404,7 @@ def main():
     assert gad_store["BM_N5R10_CNS_WR"]["ols_ic"] < -20.0 and gad_store["BM_N5R10_CNS_WR"]["ols_ic_p"] < 0.05
     print(f"[PASS] TK03.GAD (<4%, emp {emp_vv:.4f}) & complete GAD audit verified: PINT QnoS4 nonSC (N={g_nsc['n']}) ic={g_nsc['ols_ic']:+.1f}±{g_nsc['ols_ic_se']:.1f} (p={g_nsc['ols_ic_p']:.3f}), R={g_nsc['R']:+.3f} (p={g_nsc['p']:.3f}); nonWR_nonSC (N={g_oth['n']}) ic={g_oth['ols_ic']:+.1f} (p={g_oth['ols_ic_p']:.3f}).")
 
-    # 7. Interval-averaged bounds consistency checks (All-material & no-SC)
+    # 7. Interval-averaged bounds consistency checks (PINT all-material, PINT no-SC, & Borok-Munich without RSE<=5%)
     qns4_nom = bounds_store[("QPI_noSTAT>=4", "Nominal")]
     prio_nom = bounds_store[("Prio", "Nominal")]
     qns4_cr  = bounds_store[("QPI_noSTAT>=4", "CR_Sens")]
@@ -2407,7 +2414,26 @@ def main():
     assert 35.0 < qns4_nom["CNS_WR"]["cl_mean"] < 46.0 and 65.0 < qns4_cr["CNS_nonWR"]["cl_mean"] < 80.0
     assert 50.0 < nosc_store[("QPI_noSTAT>=4", "Nominal")]["CNS_noSC"]["cl_mean"] < 58.0
     assert 58.0 < nosc_store[("Prio", "Nominal")]["CNS_noSC"]["cl_mean"] < 65.0
-    print(f"[PASS] Harmonized declustered CNS bounds verified: All-mat QPI_noSTAT>=4={qns4_nom['CNS']['cl_mean']:.1f} (no-SC {nosc_store[('QPI_noSTAT>=4','Nominal')]['CNS_noSC']['cl_mean']:.1f}), Prio={prio_nom['CNS']['cl_mean']:.1f} (no-SC {nosc_store[('Prio','Nominal')]['CNS_noSC']['cl_mean']:.1f}) ZAm^2.")
+    pint_cns_vals = [bounds_store[k]["CNS"][m] for k in bounds_store for m in ("cl_mean", "tbin_mean", "reml_lin")]
+    pint_r0_vals = [bounds_store[k][m] for k in bounds_store for m in ("r_cl_Ceno_0_66", "r_tb_Ceno_0_66")]
+    pint_r0_cis = [bounds_store[k][m] for k in bounds_store for m in ("r_cl_Ceno_0_66_ci", "r_tb_Ceno_0_66_ci")]
+    assert 57.5 < min(pint_cns_vals) < 58.5 and 81.0 < max(pint_cns_vals) < 82.0
+    assert 1.00 < min(pint_r0_vals) < 1.02 and 1.42 < max(pint_r0_vals) < 1.44
+    assert all(lo < 1.0 < hi for lo, hi in pint_r0_cis)
+    bm_nobias_keys = ["T+ all", "T+ N>=3", "T+ N>=5", "T+ N>=5 RSE<=10"]
+    bm_all_cns = [bm_decl_store[(f, "ALL")]["cns"][m] for f in bm_nobias_keys for m in ("cl_mean", "tbin_mean")]
+    bm_all_r0 = [bm_decl_store[(f, "ALL")][m] for f in bm_nobias_keys for m in ("r0_cl", "r0_tb")]
+    bm_all_r0_cis = [bm_decl_store[(f, "ALL")][m] for f in bm_nobias_keys for m in ("r0_cl_ci", "r0_tb_ci")]
+    bm_nosc_cns = [bm_decl_store[(f, "noSC")]["cns"][m] for f in bm_nobias_keys for m in ("cl_mean", "tbin_mean")]
+    bm_nosc_r0 = [bm_decl_store[(f, "noSC")][m] for f in bm_nobias_keys for m in ("r0_cl", "r0_tb")]
+    assert 52.0 < min(bm_all_cns) < 53.5 and 58.5 < max(bm_all_cns) < 59.8
+    assert 0.83 < min(bm_all_r0) < 0.85 and 1.03 < max(bm_all_r0) < 1.05
+    assert all(lo < 1.0 < hi for lo, hi in bm_all_r0_cis)
+    assert 45.0 < min(bm_nosc_cns) < 46.0 and 50.0 < max(bm_nosc_cns) < 51.0
+    assert 0.74 < min(bm_nosc_r0) < 0.76 and 0.96 < max(bm_nosc_r0) < 0.98
+    bm_bs_n5 = wm_store[("BM", "baked_sediment", "T+ N>=5")]
+    assert 0.92 < bm_bs_n5["cns"]["clus"] / bm_bs_n5["c566"]["clus"] < 0.96
+    print(f"[PASS] Cross-database bounds verified: PINT all-mat {min(pint_cns_vals):.1f}-{max(pint_cns_vals):.1f} ZAm^2 ({min(pint_r0_vals):.2f}-{max(pint_r0_vals):.2f}x 0-66 Ma, all 12 CIs incl. 1); BM (no RSE<=5%) all-mat {min(bm_all_cns):.1f}-{max(bm_all_cns):.1f} ZAm^2 ({min(bm_all_r0):.2f}-{max(bm_all_r0):.2f}x, all 8 CIs incl. 1), no-SC {min(bm_nosc_cns):.1f}-{max(bm_nosc_cns):.1f} ZAm^2 ({min(bm_nosc_r0):.2f}-{max(bm_nosc_r0):.2f}x).")
     print(f"ALL ASSERTIONS PASSED in {time.time() - t0:.2f} s.")
 
 

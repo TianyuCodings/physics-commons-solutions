@@ -1,5 +1,5 @@
 Initializing HybridTransportEngine (QED/FP X-ray + semi-empirical Dirac positron; Nk=42, Nmu_half=6)...
-Engine initialized in 2.58 s.
+Engine initialized in 2.67 s.
 
 ====================================================================================================
 SUITE 1: QED CROSS-SECTION IDENTITIES, KINEMATIC BOUND & 2D FOKKER-PLANCK P_RUN
@@ -20,16 +20,32 @@ SUITE 1: QED CROSS-SECTION IDENTITIES, KINEMATIC BOUND & 2D FOKKER-PLANCK P_RUN
 ====================================================================================================
 SUITE 2: 1D QED/FP X-RAY + SEMI-EMPIRICAL POSITRON BENCHMARKS (SKELTVED 2014 & PASKO 2023), ABLATION & CONVERGENCE
 ====================================================================================================
-  d*del | Skeltv |  Mod_CD dU(MV)   f_X  f_PE f_Pos | Mod_LBE |   Trunc | Pasko23 |  CD/Sk LBE/Sk
-  ------------------------------------------------------------------------------------------------
-   10.0 |      - |  4543.3   45.4  1.00  0.30  0.00 |  4610.3 |  9466.4 | 11820.5 |      -      -
-   19.4 |   2500 |  2544.3   49.4  1.00  0.39  0.00 |  2586.4 |  4654.9 |  6153.3 |  1.018  1.035
-   26.5 |   2000 |  1994.3   52.8  1.00  0.42  0.00 |  2028.5 |  3368.3 |  4593.5 |  0.997  1.014
-   40.0 |   1500 |  1493.7   59.7  0.99  0.42  0.01 |  1521.2 |  2250.8 |  3163.4 |  0.996  1.014
-   75.0 |   1000 |  1027.3   77.0  0.96  0.31  0.04 |  1051.1 |  1295.8 |  1893.0 |  1.027  1.051
-  150.0 |      - |   714.7  107.2  0.72  0.11  0.28 |   737.2 |   771.7 |  1139.2 |      -      -
-  300.0 |    500 |   507.7  152.3  0.21  0.01  0.79 |   527.6 |   512.2 |   776.0 |  1.015  1.055
-  770.0 |    390 |   366.5  282.2  0.02  0.00  0.98 |   383.7 |   366.6 |   525.4 |  0.940  0.984
+  [2a-1] Comparison vs ALL 11 plotted GEANT4 LBE points of Skeltved et al. (2014, Fig. 6):
+   d*del | Sk_LBE |  Mod_CD  CD_err dU(MV)   f_X  f_PE f_Pos | Mod_LBE LBE_err |   Trunc | Pasko23
+  -----------------------------------------------------------------------------------------------------------
+    19.4 |   2500 |  2544.3  +1.77%   49.4  1.00  0.39  0.00 |  2586.4  +3.46% |  4654.9 |  6153.3
+    26.0 |   2000 |  2022.6  +1.13%   52.6  1.00  0.42  0.00 |  2057.2  +2.86% |  3434.4 |  4663.6
+    39.0 |   1500 |  1518.3  +1.22%   59.2  0.99  0.42  0.01 |  1546.5  +3.10% |  2305.6 |  3243.4
+    57.0 |   1200 |  1199.8  -0.02%   68.4  0.98  0.37  0.02 |  1225.7  +2.14% |  1632.4 |  2364.5
+    78.0 |   1000 |  1004.5  +0.45%   78.3  0.96  0.30  0.04 |  1028.6  +2.86% |  1255.9 |  1827.5
+   110.0 |    800 |   837.1  +4.64%   92.1  0.88  0.20  0.12 |   860.0  +7.51% |   963.1 |  1415.7
+   185.0 |    600 |   643.6  +7.27%  119.1  0.55  0.05  0.45 |   664.5 +10.75% |   672.0 |   999.3
+   290.0 |    500 |   515.6  +3.13%  149.5  0.23  0.01  0.77 |   535.7  +7.14% |   520.8 |   789.0
+   598.0 |    400 |   391.8  -2.06%  234.3  0.04  0.00  0.96 |   409.4  +2.35% |   392.0 |   584.7
+  1120.0 |    350 |   339.9  -2.90%  380.6  0.01  0.00  0.99 |   356.7  +1.91% |   339.9 |   459.9
+  3300.0 |    310 |   303.4  -2.12% 1001.3  0.00  0.00  1.00 |   320.5  +3.38% |   303.4 |   367.5
+  -> All 11 plotted Fig. 6 LBE points (19.4-3300 m, 310-2500 kV/m):
+     Mod_CD : -2.90% to +7.27% (ratio 0.971-1.073)
+     Mod_LBE: +1.91% to +10.75% (ratio 1.019-1.108)
+  -> Compact + transition subset (19.4-290 m, 8 plotted points, 500-2500 kV/m):
+     Mod_CD : -0.02% to +7.27% | Mod_LBE: +2.14% to +10.75%
+     Transition peaks: (110 m, 800 kV/m) CD +4.64% / LBE +7.51%; (185 m, 600 kV/m) CD +7.27% / LBE +10.75%
+  -> Compact X-ray-dominated subset (19.4-78 m, 5 plotted points, f_X=96-100%):
+     Mod_CD : -0.02% to +1.77% | Mod_LBE: +2.14% to +3.46%
+
+  [2a-2] Separate Non-Plotted Reference Points (NOT plotted in Skeltved Fig. 6):
+       d*del= 10.0 m (Pasko 2023 min gap (not in Skeltved Fig. 6)): Mod_CD=4543.3, Mod_LBE=4610.3, dU=45.4 MV, f_X=1.00, f_PE=0.30, Trunc=9466.4, Pasko23=11820.5
+       d*del=770.0 m (Skeltved Sec. 4.3 / Fig. 11 text est. (~300 MV)): ref=390 kV/m | Mod_CD= 366.5 (-6.03%), Mod_LBE= 383.7 (-1.62%), f_X=0.02, f_Pos=0.98, Pasko23=525.4
 
   [2b] Reproduction of Pasko (2023) E0x Row 3 (xi_pe=5e-3):
        d*del= 10.0 m: Pasko=11820.5 kV/m, Repro_1D=11796.9 kV/m (err=-0.20%)
@@ -40,21 +56,21 @@ SUITE 2: 1D QED/FP X-RAY + SEMI-EMPIRICAL POSITRON BENCHMARKS (SKELTVED 2014 & P
 
   [2c] Scattering-Order (n=0..30) & Spatial-Component Ablation:
       d      E |    Full   n=0PE    n=0C     n=1    n>=2 |   NoLow   NoStp   Trunc |  f_PE f_n>=2  StpX  AirX
-   10.0 4536.4 |  0.9903  0.0133  0.0369  0.1494  0.7907 |  0.6129  0.0740  0.0055 | 0.297  0.798 13.39 13.38
+   10.0 4543.3 |  0.9996  0.0135  0.0372  0.1508  0.7983 |  0.6185  0.0746  0.0056 | 0.297  0.799 13.41 13.40
    19.4 2500.0 |  0.8844  0.0066  0.0375  0.1321  0.7083 |  0.5740  0.1144  0.0097 | 0.395  0.801  7.73 11.74
        -> d=19.4m: Trunc n=0 PE=0.00070 (Full/Trunc_n0PE = 1270.2x!), <n>_all=4.53, <n>_PE=6.95, <n>_C=2.94
-   26.5 2000.0 |  1.0202  0.0051  0.0471  0.1493  0.8187 |  0.6785  0.1608  0.0152 | 0.423  0.802  6.34 10.58
-   40.0 1500.0 |  1.0336  0.0028  0.0585  0.1544  0.8178 |  0.7276  0.2077  0.0251 | 0.420  0.791  4.98  8.27
-       -> d=40.0m: Trunc n=0 PE=0.00038 (Full/Trunc_n0PE = 2744.8x!), <n>_all=4.46, <n>_PE=7.16, <n>_C=2.51
-   75.0 1000.0 |  0.7089  0.0007  0.0701  0.1299  0.5083 |  0.5755  0.1847  0.0410 | 0.308  0.717  3.84  4.50
-  300.0  500.0 |  0.1570  0.0000  0.0417  0.0470  0.0683 |  0.1532  0.0505  0.0429 | 0.022  0.435  3.11  1.18
+   26.0 2000.0 |  0.9144  0.0047  0.0426  0.1348  0.7323 |  0.6086  0.1441  0.0137 | 0.422  0.801  6.34 10.52
+   39.0 1500.0 |  0.8887  0.0025  0.0510  0.1343  0.7010 |  0.6263  0.1787  0.0218 | 0.418  0.789  4.97  8.22
+       -> d=39.0m: Trunc n=0 PE=0.00034 (Full/Trunc_n0PE = 2630.9x!), <n>_all=4.44, <n>_PE=7.13, <n>_C=2.50
+   78.0 1000.0 |  0.9089  0.0009  0.0882  0.1635  0.6564 |  0.7368  0.2357  0.0518 | 0.311  0.722  3.86  4.55
+  290.0  500.0 |  0.1289  0.0000  0.0347  0.0387  0.0555 |  0.1258  0.0422  0.0358 | 0.023  0.430  3.06  1.18
 
   [2d] 1D X-ray <-> Positron crossover (semi-empirical positron): d*del=198.6 m, E0/del=620.4 kV/m, dU=123.2 MV (Gam_X=0.5000, Gam_Pos=0.5000)
 
   [2e] Grid Refinement Convergence (Nk=42,Nmu_h=6,N_in=28) vs (Nk=56,Nmu_h=8,N_in=44):
        d= 19.4m E=2500.0: Gam_X diff=-1.24%, Gam_Pos diff=-1.33%
-       d= 40.0m E=1500.0: Gam_X diff=-1.59%, Gam_Pos diff=-1.17%
-       d=300.0m E= 500.0: Gam_X diff=-3.23%, Gam_Pos diff=-0.62%
+       d= 39.0m E=1500.0: Gam_X diff=-1.58%, Gam_Pos diff=-1.17%
+       d=290.0m E= 500.0: Gam_X diff=-3.21%, Gam_Pos diff=-0.62%
   SUITE 2 PASSED.
 
 ====================================================================================================
@@ -126,13 +142,13 @@ SUITE 5: 3D CONICAL LEADER STREAMER ZONES & CELESTIN (2015) UNSCREENED CORONA FL
 ====================================================================================================
   [5a] 3D Conical Streamer Zone Critical Potentials (dU_st = E_cr*L_s; U_l = 2*dU_st; semi-empirical positron):
        Pol  th  r0 |  dU_st_cr   U_l_cr  L_s(m) |   Gam_X (3-sd) Gam_Pos (3-sd)  f_Pos
-  negative  30   0 |   107.1MV  214.2MV    85.7 | 0.0638+/-0.0013 1.0850+/-0.0366  0.944
-  negative  45   0 |   106.5MV  213.1MV    85.2 | 0.1323+/-0.0027 1.0354+/-0.0355  0.887
-  negative  45   5 |   112.1MV  224.1MV    89.7 | 0.2076+/-0.0039 0.9611+/-0.0339  0.822
-  negative  45  10 |   117.5MV  235.0MV    94.0 | 0.3151+/-0.0279 0.8797+/-0.0321  0.736
-  positive  30   0 |   197.7MV  395.4MV   449.3 | 0.0192+/-0.0115 0.9403+/-0.0090  0.980
-  positive  45   0 |   195.5MV  391.0MV   444.4 | 0.0430+/-0.0157 1.0047+/-0.0095  0.959
-  -> Negative cone (45 deg) X-ray-ONLY threshold: dU_st = 131.8 MV (U_l = 263.6 MV vs Pasko 2023 1D PE 160 / 320 MV)
+  negative  30   0 |   105.8MV  211.6MV    84.6 | 0.0559+/-0.0007 0.9273+/-0.0256  0.943
+  negative  45   0 |   104.9MV  209.8MV    83.9 | 0.1136+/-0.0039 0.8529+/-0.0251  0.882
+  negative  45   5 |   110.2MV  220.4MV    88.1 | 0.1889+/-0.0085 0.7855+/-0.0145  0.806
+  negative  45  10 |   115.6MV  231.2MV    92.5 | 0.2595+/-0.0094 0.7059+/-0.0210  0.731
+  positive  30   0 |   198.1MV  396.2MV   450.2 | 0.0288+/-0.0068 0.9817+/-0.0228  0.972
+  positive  45   0 |   193.0MV  386.0MV   438.6 | 0.0696+/-0.0184 0.9016+/-0.0234  0.928
+  -> Negative cone (45 deg) X-ray-ONLY threshold: dU_st = 128.8 MV (U_l = 257.7 MV; 3-seed Gam_X = 0.9190+/-0.1255; vs Pasko 2023 1D PE 160 / 320 MV)
 
   [5b] Celestin, Xu, & Pasko (2015) Eq. (1) Unscreened Negative Corona Flash (strict on-axis upper bound):
     U_l   E0  z_in    z_t  dU_eff Cel15    M_1p |    Gam_X Gam_P_ub  Gam_Tot
@@ -169,7 +185,7 @@ SUITE 6: WADA ET AL. (2025) COLLIDING LEADERS — ILLUSTRATIVE CHECK & 2D (R_per
       90   8.9-> 2.7 m | -20.5(55.7m) | -25.5(69.1m) | -29.0(78.6m) |  <-31.0(>84)
   -> Radius sensitivity at 80 MV (R=20 -> 80 m): t_crit shifts from -12.8 us to -23.1 us (delta=10.3 us)
   -> Voltage sensitivity at 40 m (dU=70 -> 90 MV): t_crit shifts from -11.0 us to -25.5 us (delta=14.4 us)
-  -> Robust conclusion (Chilingarian Sec. 7): across ALL dU in [70, 90] MV, lr = 2.6-12.7 m << 70 m (6.6-11.3 e-foldings).
+  -> Robust conclusion (Chilingarian Sec. 7): across ALL dU in [70, 90] MV, lr = 2.7-12.6 m << 70 m (6.7-11.3 e-foldings).
 
   [6c] Illustrative Closing-Gap ODE (dU_gap=80 MV, R_perp=40 m) & Seed-Rate Sensitivity:
     S_seed=3e+11 s^-1: Gam=1 at -17.8 us | 10x at -17.4 us | 100x at -14.6 us | peak at -10.2 us | N_e=1.99e+16
@@ -226,5 +242,5 @@ SUITE 7: PHOTON SPECTRA, MC-CONSISTENT FIRST-INTEGRAL THEOREM, v1 AUDIT & SENSIT
   SUITE 7 PASSED.
 
 ====================================================================================================
-ALL 7 VERIFICATION SUITES PASSED CLEANLY (EXIT 0) IN 132.26 s.
+ALL 7 VERIFICATION SUITES PASSED CLEANLY (EXIT 0) IN 159.03 s.
 ====================================================================================================

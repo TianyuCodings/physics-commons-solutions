@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """
 Self-contained verification script for Physics Commons Problem PC-000823 (PC-823):
-Present-day radiogenic heat and secular cooling of Earth (Revised Submission).
+Present-day radiogenic heat and secular cooling of Earth (Revision Round 2).
 
 Dependencies: Python 3 standard library, numpy, scipy only. No network access.
 Reproduces every theorem, published benchmark, 3D lateral-heterogeneity counterexample,
-inter-site correlation sensitivity sweep, table, and numerical bound in SOLUTION.md
-and CHANGES.md.
+inter-site correlation sensitivity sweep, like-for-like Li & Xin (2024) beta-spectrum
+shift audit (both rescaled 2D KamLAND profile and split-Gaussian on both sides),
+table, and numerical bound in SOLUTION.md, README.md, and CHANGES.md.
 """
 import time
 import numpy as np
@@ -25,14 +26,18 @@ H_TH = 2.6368e-5
 H_K = 3.4302e-9
 H_RARE_TW = 0.10  # 87Rb + 147Sm + 176Lu + 138La (McDonough et al. 2020 Table 3: 0.104 TW)
 
-# Antineutrino luminosity above IBD threshold [bar_nu / (kg natural element * s)] (Dye 2012; Bellini 2021)
+# Total antineutrino luminosity [bar_nu / (kg natural element * s)] (6 per 238U, 4 per 232Th; Dye 2012; Bellini 2021)
 L_U = 7.41e7
 L_TH = 1.62e7
 
 # IBD signal-to-flux conversion constants [TNU / (10^6 cm^-2 s^-1)]
 C_U_FI, C_TH_FI = 12.8, 4.04                                         # Fiorentini et al. (2007); Bellini (2021) Eq. 7
 C_U_EN, C_TH_EN = C_U_FI / (1.0 - 0.035), C_TH_FI / (1.0 - 0.029)    # Enomoto (2007) (+3.5% U, +2.9% Th)
-C_U_LX, C_TH_LX = C_U_EN * (1.0 - 0.0347), C_TH_EN * (1.0 - 0.0900)  # Li & Xin (2024, arXiv:2412.07711 Table I)
+C_U_LX, C_TH_LX = C_U_EN * (1.0 - 0.0347), C_TH_EN * (1.0 - 0.0900)  # Li & Xin (2024, arXiv:2412.07711 Table 1)
+
+# Li & Xin (2024, Table 2) observed-rate rescaling ratios (New flux / Enomoto flux, fixed Th/U=3.9):
+LX_KL_SCALE = 34.0 / 33.5  # KamLAND: 33.5 +/- 5.5 -> 34.0 +/- 5.5 TNU (+1.49%)
+LX_BX_SCALE = 48.3 / 46.5  # Borexino: 46.5 +/- 8.1 -> 48.3 +/- 8.1 TNU (+3.87%)
 
 # Neutrino oscillation survival probability <P_ee>_vac:
 # Baseline (peer-reviewed): JUNO Nature 2026 (arXiv:2511.14593) sin^2(theta_12)=0.3092 +/- 0.0087
@@ -369,14 +374,20 @@ hrad_b = (q50_b / 0.86) / 0.83 + 8.1
 assert abs(q50_b - 8.9) < 0.2 and abs(hrad_b - 20.8) < 0.3
 print(f"Benchmark B — Bellini et al. (2021) KL+BX: S_M = {q50_b:.2f} (+{q84_b-q50_b:.2f}/-{q50_b-q16_b:.2f}) TNU [pub: 8.9 +5.1/-5.5], H_rad = {hrad_b:.1f} TW [pub: 20.8]")
 
-# Benchmark C: KamLAND 2022 embedded exact 1D profile check
+# Benchmark C: KamLAND 2022 embedded exact 1D profile check (Enomoto + Li & Xin 34.0/33.5 rescaled)
 s_kl_dense = _KL_LUT_X
 c2_kl_dense = _KL_LUT_Y
 ib_kl = int(np.argmin(c2_kl_dense))
 s_kl_best = float(s_kl_dense[ib_kl])
 in1_kl = s_kl_dense[c2_kl_dense - c2_kl_dense[ib_kl] <= 1.0]
+s_kl_p, s_kl_m = float(in1_kl.max() - s_kl_best), float(s_kl_best - in1_kl.min())
 assert abs(s_kl_best - 30.8) < 0.1
-print(f"Benchmark C — KamLAND (2022) exact 1D profile (Enomoto, Th/U=3.9): S = {s_kl_best:.2f} (+{in1_kl.max()-s_kl_best:.2f}/-{s_kl_best-in1_kl.min():.2f}) TNU [LD26 Table 1 conv. of Abe22 flux: 30.7 +/- 4.5]")
+c2_20_2d, c2_40_2d = float(KL_SPLINE(20.0)), float(KL_SPLINE(40.0))
+c2_20_sg, c2_40_sg = ((20.0 - 30.7) / 4.5)**2, ((40.0 - 30.7) / 4.5)**2
+print(f"Benchmark C — KamLAND (2022) exact 1D profile (Th/U=3.9):")
+print(f"  Enomoto07: S = {s_kl_best:.2f} (+{s_kl_p:.2f}/-{s_kl_m:.2f}) TNU [LD26 Table 1 Gauss: 30.7 +/- 4.5]; "
+      f"skewness dchi2(20)={c2_20_2d:.2f} (G:{c2_20_sg:.2f}), dchi2(40)={c2_40_2d:.2f} (G:{c2_40_sg:.2f})")
+print(f"  LiXin24 (axis x 34.0/33.5): S = {s_kl_best*LX_KL_SCALE:.2f} (+{s_kl_p*LX_KL_SCALE:.2f}/-{s_kl_m*LX_KL_SCALE:.2f}) TNU")
 
 # Benchmark D: Leyton & Dye (Dec 2026, arXiv:2611.16715v3) Table 2 exact reproduction
 S_obs_ld = np.array([30.7, 47.0, 48.0, 73.0])
@@ -693,16 +704,14 @@ for slbl in ["3-site", "4-site"]:
         print(f"  {ek:8s} {slbl} | rho=0.50: KL2D={rk5[0]:5.2f}(+{rk5[1]:.2f}/-{rk5[2]:.2f}, {rk5[6]:.2f}s), logn={rl5[0]:5.2f} ({rl5[6]:.2f}s)"
               f" | rho=1.00: KL2D={rk1[0]:5.2f}(+{rk1[1]:.2f}/-{rk1[2]:.2f}, {rk1[6]:.2f}s), logn={rl1[0]:5.2f} ({rl1[6]:.2f}s)")
 
-# Assertions on Points 2 & 3 frequentist checks:
+# Assertions on frequentist checks:
 for rho in RHOS_SWEEP:
-    # Point 2: E4_W20 has the lowest 3-site chi2 at EVERY rho in [0, 1]
     assert prof_rho[("E4_W20", "3-site", rho)][3] < prof_rho[("E2_SM22", "3-site", rho)][3], f"3-site chi2 order failed at rho={rho}"
 assert abs(prof_rho[("E4_W20", "3-site", 1.0)][3] - 1.59) < 0.02 and abs(prof_rho[("E2_SM22", "3-site", 1.0)][3] - 1.60) < 0.02
 assert abs(prof_rho[("E4_W20", "3-site", 0.0)][3] - 0.78) < 0.02 and abs(prof_rho[("E2_SM22", "3-site", 0.0)][3] - 1.39) < 0.02
-# Point 3: Smooth dependence on rho matching reviewer's rho=0.5 check:
-assert abs(prof_rho[("E1_LD26", "4-site", 0.50)][6] - 3.00) < 0.05  # ~3.0 sigma at rho=0.5 vs 2.65 at rho=1.0
+assert abs(prof_rho[("E1_LD26", "4-site", 0.50)][6] - 3.00) < 0.05
 assert abs(prof_rho[("E1_LD26", "4-site", 1.00)][6] - 2.65) < 0.05
-assert abs(prof_rho[("E4_W20",  "4-site", 0.50)][5] - 0.042) < 0.005  # p~0.04 at rho=0.5 vs 0.010 at rho=1.0
+assert abs(prof_rho[("E4_W20",  "4-site", 0.50)][5] - 0.042) < 0.005
 assert abs(prof_rho[("E4_W20",  "4-site", 1.00)][5] - 0.010) < 0.002
 
 print("\n--- Part 4C: Jiangmen - Kamioka Contrast Delta S = S_M(Jiangmen) - S_M(Kamioka) vs. rho ---")
@@ -749,7 +758,12 @@ def wq(x, w):
 
 def sample_likelihood(ens_key, idxs, rho=1.0, mode="split", spectrum="Enomoto07",
                       use_kl_exact=True, pee_mean=PEE_VAC, pee_sig=SIG_PEE, N=80000, seed=20260823):
-    """Draw N prior realizations and marginalize over S_M on a 201-point grid at inter-site correlation rho."""
+    """Draw N prior realizations and marginalize over S_M on a 201-point grid at inter-site correlation rho.
+
+    When use_kl_exact=True, KamLAND (idx=0) ALWAYS uses the embedded 2D profile (Fig2_a.dat along Th/U=3.9),
+    with its flux/signal axis rescaled by obs_scales[0] (= 1.0 for Enomoto07, 34.0/33.5 for LiXin24).
+    When use_kl_exact=False, KamLAND uses the split-Gaussian approximation on all spectra.
+    """
     rng = np.random.default_rng(seed)
     S_grid = np.linspace(0.0, 50.0, 201)
     ed = ENSEMBLES[ens_key]
@@ -762,7 +776,7 @@ def sample_likelihood(ens_key, idxs, rho=1.0, mode="split", spectrum="Enomoto07"
     elif spectrum == "LiXin24":
         CU, CTh = C_U_LX, C_TH_LX
         ls_scale = 1.0 - (0.76 * 0.0347 + 0.24 * 0.0900)
-        obs_scales = [34.0 / 33.5, 48.3 / 46.5, 1.0, 1.0]
+        obs_scales = [LX_KL_SCALE, LX_BX_SCALE, 1.0, 1.0]
     else:
         raise ValueError(spectrum)
 
@@ -802,10 +816,12 @@ def sample_likelihood(ens_key, idxs, rho=1.0, mode="split", spectrum="Enomoto07"
         logL = np.zeros((end - start, n_grid), dtype=float)
         for idx in idxs:
             y0, sp0, sm0 = OBS_DATA[idx]
-            y, sp, sm = y0 * obs_scales[idx], sp0 * obs_scales[idx], sm0 * obs_scales[idx]
+            sc = obs_scales[idx]
+            y, sp, sm = y0 * sc, sp0 * sc, sm0 * sc
             sls_c = S_ls_sites[idx][start:end, None]
-            if idx == 0 and use_kl_exact and spectrum == "Enomoto07":
-                logL -= 0.5 * kl_exact_chi2_array(S_grid[None, :] + sls_c)
+            if idx == 0 and use_kl_exact:
+                # Like-for-like KamLAND 2D profile with flux/signal axis rescaled by sc (1.0 or 34.0/33.5)
+                logL -= 0.5 * kl_exact_chi2_array((S_grid[None, :] + sls_c) / sc)
             else:
                 res = S_grid[None, :] + (sls_c - y)
                 inv_sig = np.where(res >= 0.0, 1.0 / sp, 1.0 / sm)
@@ -915,15 +931,15 @@ def propagate_heat_budget(lik, rho_H=1.0, Q_surf_mean=47.0, Q_surf_sig=2.0,
     H_K_tot = H_ls_K + H_M_K
     hk_clip_bias = float(np.sum(w_n * (M_M_K - raw_M_K) * H_K * 1e-12))
     H_M_tot = H_M_UTh + H_M_K
-    H_core_K = rng.uniform(0.0, core_K_max, N) if core_K_max > 0 else np.zeros(N)
     H_rad_bse = H_ls + H_M_tot + H_RARE_TW
-    H_rad = H_rad_bse + H_core_K
 
     Q_surf = Q_surf_mean + Q_surf_sig * rng.standard_normal(N)
     Q_tide = np.maximum(0.0, 0.10 + 0.03 * rng.standard_normal(N))
     Q_diff = np.maximum(0.0, 0.20 + 0.10 * rng.standard_normal(N))
     Q_IC   = np.maximum(0.0, 5.3 + 1.5 * rng.standard_normal(N))
     Q_CMB  = np.clip(10.5 + 2.5 * rng.standard_normal(N), 5.0, 17.0)
+    H_core_K = rng.uniform(0.0, core_K_max, N) if core_K_max > 0 else np.zeros(N)
+    H_rad = H_rad_bse + H_core_K
 
     Q_prim     = Q_surf - H_rad - Q_tide - Q_diff
     Q_sec_sens = Q_prim - Q_IC
@@ -990,7 +1006,7 @@ def print_row(label, r, show_extra=False):
     ub = r["UR_bulk"]
     ess_s = f"{r['ESS']:6.0f}" if "ESS" in r else "   BMA"
     r_s = f"{r['r_lm']:+7.3f}" if "r_lm" in r else "    ---"
-    print(f"{label:33s} | {ess_s} | {r_s} | {fmt(r['S_M'])} | {fmt(r['H_M'])} | {fmt(r['H_K'])} | {fmt(r['H_rad'])} | {fmt(r['Q_prim'])} | {fmt(r['Q_sec_sens'])} | {fmt(r['Q_sec_M'])} | {ur[0]:.2f}(+{ur[1]:.2f}/-{ur[2]:.2f})")
+    print(f"{label:35s} | {ess_s} | {r_s} | {fmt(r['S_M'])} | {fmt(r['H_M'])} | {fmt(r['H_K'])} | {fmt(r['H_rad'])} | {fmt(r['Q_prim'])} | {fmt(r['Q_sec_sens'])} | {fmt(r['Q_sec_M'])} | {ur[0]:.2f}(+{ur[1]:.2f}/-{ur[2]:.2f})")
     if show_extra:
         bz = r["bse_z"]
         hl = r["H_LS"]; hmu = r["H_M_UTh"]
@@ -998,15 +1014,15 @@ def print_row(label, r, show_extra=False):
         print(f"   90% CI: H_rad=[{r['H_rad'][3]:.1f},{r['H_rad'][4]:.1f}], Q_prim=[{r['Q_prim'][3]:.1f},{r['Q_prim'][4]:.1f}], Q_sec,s=[{r['Q_sec_sens'][3]:.1f},{r['Q_sec_sens'][4]:.1f}], Q_S,M=[{r['Q_sec_M'][3]:.1f},{r['Q_sec_M'][4]:.1f}]")
         print(f"   Probs:  P(Q_prim>0)={r['p_prim_pos']*100:.2f}%, P(Q_sec,s>0)={r['p_sens_pos']*100:.2f}%, P(Q_S,M>0)={r['p_sm_pos']*100:.2f}% | BSE z: Poor={bz['Poor']:+.2f}, Med={bz['Med']:+.2f}, Rich={bz['Rich']:+.2f}")
 
-hdr = f"{'Case':33s} | {'ESS':6s} | {'r(LS,M)':7s} | {'S_M [TNU]':16s} | {'H_M [TW]':16s} | {'H_K [TW]':16s} | {'H_rad [TW]':16s} | {'Q_prim [TW]':16s} | {'Q_sec,s [TW]':16s} | {'Q_S,M [TW]':16s} | {'UR_conv':14s}"
+hdr = f"{'Case':35s} | {'ESS':6s} | {'r(LS,M)':7s} | {'S_M [TNU]':16s} | {'H_M [TW]':16s} | {'H_K [TW]':16s} | {'H_rad [TW]':16s} | {'Q_prim [TW]':16s} | {'Q_sec,s [TW]':16s} | {'Q_S,M [TW]':16s} | {'UR_conv':14s}"
 
-# Cache baseline likelihoods (rho=1.0) for all 4 ensembles x {3-site, 4-site}:
-lik3 = {ek: sample_likelihood(ek, [0, 1, 2],    rho=1.0) for ek in ["E4_W20", "E2_SM22", "E3_Ag20", "E1_LD26"]}
-lik4 = {ek: sample_likelihood(ek, [0, 1, 2, 3], rho=1.0) for ek in ["E2_SM22", "E3_Ag20", "E1_LD26", "E4_W20"]}
+# Cache baseline likelihoods (rho=1.0, Enomoto07, KamLAND exact 2D profile) for all 4 ensembles x {3-site, 4-site}:
+lik3 = {ek: sample_likelihood(ek, [0, 1, 2],    rho=1.0, use_kl_exact=True) for ek in ["E4_W20", "E2_SM22", "E3_Ag20", "E1_LD26"]}
+lik4 = {ek: sample_likelihood(ek, [0, 1, 2, 3], rho=1.0, use_kl_exact=True) for ek in ["E2_SM22", "E3_Ag20", "E1_LD26", "E4_W20"]}
 
 print("\n--- PART A: PEER-REVIEWED 3-SITE SYNTHESIS (KamLAND 2022 + Borexino 2020 + SNO+ PRL 2026; rho=1.0) ---")
 print(hdr)
-print("-" * 198)
+print("-" * 200)
 r3_e4 = propagate_heat_budget(lik3["E4_W20"],  return_samples=True)
 r3_e2 = propagate_heat_budget(lik3["E2_SM22"], return_samples=True)
 r3_e3 = propagate_heat_budget(lik3["E3_Ag20"], return_samples=True)
@@ -1022,7 +1038,7 @@ print_row("3-site BMA {E1,E2,E3} [ref-sub]",  bma3_ref, True)
 
 print("\n--- PART B: EXTENDED 4-SITE SYNTHESIS (+ JUNO 207.2d Preprint arXiv:2609.37895; rho=1.0) ---")
 print(hdr)
-print("-" * 198)
+print("-" * 200)
 r4_e2 = propagate_heat_budget(lik4["E2_SM22"], return_samples=True)
 r4_e3 = propagate_heat_budget(lik4["E3_Ag20"], return_samples=True)
 r4_e1 = propagate_heat_budget(lik4["E1_LD26"], return_samples=True)
@@ -1038,26 +1054,22 @@ print_row("4-site BMA {E1,E2,E3} [JULOC-I]",  bma4_ref, True)
 
 print("\n--- PART C: BAYESIAN INTER-SITE CORRELATION SENSITIVITY (rho in {0.00, 0.25, 0.50, 0.75, 1.00}) ---")
 print(hdr)
-print("-" * 198)
+print("-" * 200)
 rho_bayes = {}
-lik4_rho_cache = {}
 for rho_val in [0.0, 0.25, 0.50, 0.75]:
-    l4_e1_r = sample_likelihood("E1_LD26", [0, 1, 2, 3], rho=rho_val)
-    l4_e4_r = sample_likelihood("E4_W20",  [0, 1, 2, 3], rho=rho_val)
-    lik4_rho_cache[("E1_LD26", rho_val)] = l4_e1_r
-    lik4_rho_cache[("E4_W20",  rho_val)] = l4_e4_r
+    l4_e1_r = sample_likelihood("E1_LD26", [0, 1, 2, 3], rho=rho_val, use_kl_exact=True)
+    l4_e4_r = sample_likelihood("E4_W20",  [0, 1, 2, 3], rho=rho_val, use_kl_exact=True)
     r4_e1_r = propagate_heat_budget(l4_e1_r, return_samples=(rho_val in (0.0, 0.50)))
     r4_e4_r = propagate_heat_budget(l4_e4_r, return_samples=(rho_val in (0.0, 0.50)))
     rho_bayes[("4s_E1", rho_val)] = r4_e1_r
     rho_bayes[("4s_E4", rho_val)] = r4_e4_r
     print_row(f"4-site E1_LD26 (rho={rho_val:.2f})", r4_e1_r, False)
     print_row(f"4-site E4_W20  (rho={rho_val:.2f})", r4_e4_r, False)
-# Also 3-site & 4-site 4-ensemble BMAs at rho = 0.00 and rho = 0.50 (reusing cached E1/E4 4-site results):
 for rho_val in [0.0, 0.50]:
-    b3_r = combine_bma([propagate_heat_budget(sample_likelihood(ek, [0, 1, 2], rho=rho_val), return_samples=True)
+    b3_r = combine_bma([propagate_heat_budget(sample_likelihood(ek, [0, 1, 2], rho=rho_val, use_kl_exact=True), return_samples=True)
                         for ek in ["E1_LD26", "E2_SM22", "E3_Ag20", "E4_W20"]])
-    r4_e2_r = propagate_heat_budget(sample_likelihood("E2_SM22", [0, 1, 2, 3], rho=rho_val), return_samples=True)
-    r4_e3_r = propagate_heat_budget(sample_likelihood("E3_Ag20", [0, 1, 2, 3], rho=rho_val), return_samples=True)
+    r4_e2_r = propagate_heat_budget(sample_likelihood("E2_SM22", [0, 1, 2, 3], rho=rho_val, use_kl_exact=True), return_samples=True)
+    r4_e3_r = propagate_heat_budget(sample_likelihood("E3_Ag20", [0, 1, 2, 3], rho=rho_val, use_kl_exact=True), return_samples=True)
     b4_r = combine_bma([rho_bayes[("4s_E1", rho_val)], r4_e2_r, r4_e3_r, rho_bayes[("4s_E4", rho_val)]])
     rho_bayes[("3s_BMA4", rho_val)] = b3_r
     rho_bayes[("4s_BMA4", rho_val)] = b4_r
@@ -1066,44 +1078,74 @@ for rho_val in [0.0, 0.50]:
 
 print("\n--- PART D: COMPLETE PHYSICAL & STATISTICAL SENSITIVITY AUDIT (rho = 1.0) ---")
 print(hdr)
-print("-" * 198)
-# Unique extra likelihood draws needed:
-lik3_e2_lx  = sample_likelihood("E2_SM22", [0, 1, 2],    rho=1.0, spectrum="LiXin24")
-lik4_e1_lx  = sample_likelihood("E1_LD26", [0, 1, 2, 3], rho=1.0, spectrum="LiXin24")
-lik3_e2_ln  = sample_likelihood("E2_SM22", [0, 1, 2],    rho=1.0, mode="lognorm")
-lik4_e1_ln  = sample_likelihood("E1_LD26", [0, 1, 2, 3], rho=1.0, mode="lognorm")
-lik3_e2_pre = sample_likelihood("E2_SM22", [0, 1, 2],    rho=1.0, pee_mean=PEE_PRE, pee_sig=SIG_PEE_PRE)
-lik4_e1_pre = sample_likelihood("E1_LD26", [0, 1, 2, 3], rho=1.0, pee_mean=PEE_PRE, pee_sig=SIG_PEE_PRE)
+print("-" * 200)
+# Like-for-like Li & Xin (2024) vs Enomoto (2007) runs:
+# (A) 2D KamLAND profile on BOTH sides (flux/signal axis rescaled by 34.0/33.5 for LiXin24):
+lik3_lx_2d = {ek: sample_likelihood(ek, [0, 1, 2],    rho=1.0, spectrum="LiXin24", use_kl_exact=True)
+              for ek in ["E1_LD26", "E2_SM22", "E3_Ag20", "E4_W20"]}
+lik4_lx_2d = {ek: sample_likelihood(ek, [0, 1, 2, 3], rho=1.0, spectrum="LiXin24", use_kl_exact=True)
+              for ek in ["E1_LD26", "E2_SM22", "E3_Ag20", "E4_W20"]}
+# (B) Split-Gaussian KamLAND likelihood on BOTH sides (independent cross-check + artifact isolation):
+lik3_e2_en_sg = sample_likelihood("E2_SM22", [0, 1, 2],    rho=1.0, spectrum="Enomoto07", use_kl_exact=False)
+lik3_e2_lx_sg = sample_likelihood("E2_SM22", [0, 1, 2],    rho=1.0, spectrum="LiXin24",   use_kl_exact=False)
+lik4_e1_en_sg = sample_likelihood("E1_LD26", [0, 1, 2, 3], rho=1.0, spectrum="Enomoto07", use_kl_exact=False)
+lik4_e1_lx_sg = sample_likelihood("E1_LD26", [0, 1, 2, 3], rho=1.0, spectrum="LiXin24",   use_kl_exact=False)
+# Other sensitivity likelihoods:
+lik3_e2_ln  = sample_likelihood("E2_SM22", [0, 1, 2],    rho=1.0, mode="lognorm", use_kl_exact=True)
+lik4_e1_ln  = sample_likelihood("E1_LD26", [0, 1, 2, 3], rho=1.0, mode="lognorm", use_kl_exact=True)
+lik3_e2_pre = sample_likelihood("E2_SM22", [0, 1, 2],    rho=1.0, pee_mean=PEE_PRE, pee_sig=SIG_PEE_PRE, use_kl_exact=True)
+lik4_e1_pre = sample_likelihood("E1_LD26", [0, 1, 2, 3], rho=1.0, pee_mean=PEE_PRE, pee_sig=SIG_PEE_PRE, use_kl_exact=True)
 
 sens_cases = [
-    ("4-site E1 CORR (rhoH=0.00)",     lik4["E1_LD26"], dict(rho_H=0.0)),
-    ("4-site E1 CORR (rhoH=0.85)",     lik4["E1_LD26"], dict(rho_H=0.85)),
-    ("3-site E2 CORR (rhoH=0.00)",     lik3["E2_SM22"], dict(rho_H=0.0)),
-    ("3-site E2 CORR (rhoH=0.85)",     lik3["E2_SM22"], dict(rho_H=0.85)),
-    ("3-site E2 Li & Xin (2024)",      lik3_e2_lx,      dict()),
-    ("4-site E1 Li & Xin (2024)",      lik4_e1_lx,      dict()),
-    ("3-site E2 Log-Normal prior",     lik3_e2_ln,      dict()),
-    ("4-site E1 Log-Normal prior",     lik4_e1_ln,      dict()),
-    ("3-site E2 HOM end-member",       lik3["E2_SM22"], dict(beta_mode="hom")),
-    ("3-site E2 CMB+DM end-member",    lik3["E2_SM22"], dict(beta_mode="cmb_dm")),
-    ("3-site E2 CMB_PURE bound",       lik3["E2_SM22"], dict(beta_mode="cmb_pure")),
-    ("4-site E1 HOM end-member",       lik4["E1_LD26"], dict(beta_mode="hom")),
-    ("4-site E1 CMB+DM end-member",    lik4["E1_LD26"], dict(beta_mode="cmb_dm")),
-    ("4-site E1 CMB_PURE bound",       lik4["E1_LD26"], dict(beta_mode="cmb_pure")),
-    ("3-site E2 Q_surf=46+-3 (J15)",   lik3["E2_SM22"], dict(Q_surf_mean=46.0, Q_surf_sig=3.0)),
-    ("3-site E2 Q_surf=44+-2 (L19)",   lik3["E2_SM22"], dict(Q_surf_mean=44.0, Q_surf_sig=2.0)),
-    ("3-site E2 Core 40K [0,1.9]",     lik3["E2_SM22"], dict(core_K_max=1.9)),
-    ("3-site E2 Mantle MSW +1.2%",     lik3["E2_SM22"], dict(msw_factor=1.012)),
-    ("3-site E2 JUNO-pre Pee (0.553)", lik3_e2_pre,     dict()),
-    ("4-site E1 JUNO-pre Pee (0.553)", lik4_e1_pre,     dict()),
-    ("3-site E2 r_top=6336 (35km)",    lik3["E2_SM22"], dict(r_top_35km=True)),
-    ("4-site E1 r_top=6336 (35km)",    lik4["E1_LD26"], dict(r_top_35km=True)),
+    ("4-site E1 CORR (rhoH=0.00)",      lik4["E1_LD26"],       dict(rho_H=0.0)),
+    ("4-site E1 CORR (rhoH=0.85)",      lik4["E1_LD26"],       dict(rho_H=0.85)),
+    ("3-site E2 CORR (rhoH=0.00)",      lik3["E2_SM22"],       dict(rho_H=0.0)),
+    ("3-site E2 CORR (rhoH=0.85)",      lik3["E2_SM22"],       dict(rho_H=0.85)),
+    ("3-site E2 LiXin24 (KL 2D resc)",  lik3_lx_2d["E2_SM22"], dict(return_samples=True)),
+    ("4-site E1 LiXin24 (KL 2D resc)",  lik4_lx_2d["E1_LD26"], dict(return_samples=True)),
+    ("3-site E2 Enomoto07 (KL splitG)", lik3_e2_en_sg,         dict()),
+    ("3-site E2 LiXin24 (KL splitG)",   lik3_e2_lx_sg,         dict()),
+    ("4-site E1 Enomoto07 (KL splitG)", lik4_e1_en_sg,         dict()),
+    ("4-site E1 LiXin24 (KL splitG)",   lik4_e1_lx_sg,         dict()),
+    ("3-site E2 Log-Normal prior",      lik3_e2_ln,            dict()),
+    ("4-site E1 Log-Normal prior",      lik4_e1_ln,            dict()),
+    ("3-site E2 HOM end-member",        lik3["E2_SM22"],       dict(beta_mode="hom")),
+    ("3-site E2 CMB+DM end-member",     lik3["E2_SM22"],       dict(beta_mode="cmb_dm")),
+    ("3-site E2 CMB_PURE bound",        lik3["E2_SM22"],       dict(beta_mode="cmb_pure")),
+    ("4-site E1 HOM end-member",        lik4["E1_LD26"],       dict(beta_mode="hom")),
+    ("4-site E1 CMB+DM end-member",     lik4["E1_LD26"],       dict(beta_mode="cmb_dm")),
+    ("4-site E1 CMB_PURE bound",        lik4["E1_LD26"],       dict(beta_mode="cmb_pure")),
+    ("3-site E2 Q_surf=46+-3 (J15)",    lik3["E2_SM22"],       dict(Q_surf_mean=46.0, Q_surf_sig=3.0)),
+    ("3-site E2 Q_surf=44+-2 (L19)",    lik3["E2_SM22"],       dict(Q_surf_mean=44.0, Q_surf_sig=2.0)),
+    ("3-site E2 Core 40K [0,1.9]",      lik3["E2_SM22"],       dict(core_K_max=1.9)),
+    ("3-site E2 Mantle MSW +1.2%",      lik3["E2_SM22"],       dict(msw_factor=1.012)),
+    ("4-site E1 Mantle MSW +1.2%",      lik4["E1_LD26"],       dict(msw_factor=1.012)),
+    ("3-site E2 JUNO-pre Pee (0.553)",  lik3_e2_pre,           dict()),
+    ("4-site E1 JUNO-pre Pee (0.553)",  lik4_e1_pre,           dict()),
+    ("3-site E2 r_top=6336 (35km)",     lik3["E2_SM22"],       dict(r_top_35km=True)),
+    ("4-site E1 r_top=6336 (35km)",     lik4["E1_LD26"],       dict(r_top_35km=True)),
 ]
 sens_out = {}
 for lbl, lk, kw in sens_cases:
     r = propagate_heat_budget(lk, **kw)
     sens_out[lbl] = r
     print_row(lbl, r, False)
+
+# Full 4-ensemble BMAs under Li & Xin (2024) with rescaled KamLAND 2D profile:
+bma3_lx_2d = combine_bma([
+    propagate_heat_budget(lik3_lx_2d["E1_LD26"], return_samples=True),
+    sens_out["3-site E2 LiXin24 (KL 2D resc)"],
+    propagate_heat_budget(lik3_lx_2d["E3_Ag20"], return_samples=True),
+    propagate_heat_budget(lik3_lx_2d["E4_W20"],  return_samples=True),
+])
+bma4_lx_2d = combine_bma([
+    sens_out["4-site E1 LiXin24 (KL 2D resc)"],
+    propagate_heat_budget(lik4_lx_2d["E2_SM22"], return_samples=True),
+    propagate_heat_budget(lik4_lx_2d["E3_Ag20"], return_samples=True),
+    propagate_heat_budget(lik4_lx_2d["E4_W20"],  return_samples=True),
+])
+print_row("3-site BMA {E1..E4} LiXin24 (2D)", bma3_lx_2d, True)
+print_row("4-site BMA {E1..E4} LiXin24 (2D)", bma4_lx_2d, True)
 
 # Partial crust-FFC decorrelation (rho_H = 0.85) for BMAs:
 bma3_all_85 = combine_bma([propagate_heat_budget(lik3[ek], rho_H=0.85, return_samples=True)
@@ -1126,8 +1168,13 @@ print("\n" + "=" * 100)
 print("SECTION 6: AUTOMATED CONSISTENCY CHECKS")
 print("=" * 100)
 
-# 1. High Monte Carlo Effective Sample Size across all main runs:
-for r_chk in [r3_e1, r3_e2, r3_e3, r3_e4, r4_e1, r4_e2, r4_e3, r4_e4]:
+# 1. High Monte Carlo Effective Sample Size across all main & Li & Xin runs:
+for r_chk in [
+    r3_e1, r3_e2, r3_e3, r3_e4, r4_e1, r4_e2, r4_e3, r4_e4,
+    sens_out["3-site E2 LiXin24 (KL 2D resc)"], sens_out["4-site E1 LiXin24 (KL 2D resc)"],
+    sens_out["3-site E2 Enomoto07 (KL splitG)"], sens_out["3-site E2 LiXin24 (KL splitG)"],
+    sens_out["4-site E1 Enomoto07 (KL splitG)"], sens_out["4-site E1 LiXin24 (KL splitG)"],
+]:
     assert r_chk["ESS"] > 50000, f"Low ESS: {r_chk['ESS']}"
 
 # 2. Point 1 verification (Sramek 0.76 ratio + 3D P1 1.16x counterexample + DM-floor tightening):
@@ -1160,11 +1207,45 @@ tight_3 = sens_out["3-site E2 CMB_PURE bound"]["H_rad"][0] - sens_out["3-site E2
 tight_4 = sens_out["4-site E1 CMB_PURE bound"]["H_rad"][0] - sens_out["4-site E1 CMB+DM end-member"]["H_rad"][0]
 print(f"[PASS] 1D Radial extremal ordering verified; DM-floor tightens upper H_rad bound by {tight_3:.2f} TW (3-site E2) / {tight_4:.2f} TW (4-site E1)")
 
-# 7. Li & Xin (2024) systematic upward shift in H_rad:
-dlx_3 = sens_out["3-site E2 Li & Xin (2024)"]["H_rad"][0] - r3_e2["H_rad"][0]
-dlx_4 = sens_out["4-site E1 Li & Xin (2024)"]["H_rad"][0] - r4_e1["H_rad"][0]
-assert 1.5 < dlx_3 < 3.0 and 1.5 < dlx_4 < 3.0
-print(f"[PASS] Li & Xin (2024) spectrum shift: +{dlx_3:.2f} TW (3-site E2), +{dlx_4:.2f} TW (4-site E1)")
+# 7. Like-for-like Li & Xin (2024) systematic shift (BOTH 2D-profile-rescaled AND split-Gaussian on both sides):
+r3_e2_lx2d = sens_out["3-site E2 LiXin24 (KL 2D resc)"]
+r4_e1_lx2d = sens_out["4-site E1 LiXin24 (KL 2D resc)"]
+r3_e2_ensg = sens_out["3-site E2 Enomoto07 (KL splitG)"]
+r3_e2_lxsg = sens_out["3-site E2 LiXin24 (KL splitG)"]
+r4_e1_ensg = sens_out["4-site E1 Enomoto07 (KL splitG)"]
+r4_e1_lxsg = sens_out["4-site E1 LiXin24 (KL splitG)"]
+
+dlx_2d_3   = r3_e2_lx2d["H_rad"][0]      - r3_e2["H_rad"][0]
+dlx_2d_4   = r4_e1_lx2d["H_rad"][0]      - r4_e1["H_rad"][0]
+dq_2d_3    = r3_e2_lx2d["Q_sec_sens"][0] - r3_e2["Q_sec_sens"][0]
+dq_2d_4    = r4_e1_lx2d["Q_sec_sens"][0] - r4_e1["Q_sec_sens"][0]
+dlx_2d_b3  = bma3_lx_2d["H_rad"][0]      - bma3_all["H_rad"][0]
+dlx_2d_b4  = bma4_lx_2d["H_rad"][0]      - bma4_all["H_rad"][0]
+dq_2d_b3   = bma3_lx_2d["Q_sec_sens"][0] - bma3_all["Q_sec_sens"][0]
+dq_2d_b4   = bma4_lx_2d["Q_sec_sens"][0] - bma4_all["Q_sec_sens"][0]
+
+dlx_sg_3   = r3_e2_lxsg["H_rad"][0]      - r3_e2_ensg["H_rad"][0]
+dlx_sg_4   = r4_e1_lxsg["H_rad"][0]      - r4_e1_ensg["H_rad"][0]
+dq_sg_3    = r3_e2_lxsg["Q_sec_sens"][0] - r3_e2_ensg["Q_sec_sens"][0]
+dq_sg_4    = r4_e1_lxsg["Q_sec_sens"][0] - r4_e1_ensg["Q_sec_sens"][0]
+
+art_en_3   = r3_e2_ensg["H_rad"][0]      - r3_e2["H_rad"][0]
+art_lx_3   = r3_e2_lxsg["H_rad"][0]      - r3_e2_lx2d["H_rad"][0]
+art_en_4   = r4_e1_ensg["H_rad"][0]      - r4_e1["H_rad"][0]
+art_lx_4   = r4_e1_lxsg["H_rad"][0]      - r4_e1_lx2d["H_rad"][0]
+
+assert 3.0 < dlx_2d_3 < 3.4 and 3.7 < dlx_2d_4 < 4.1
+assert 3.0 < dlx_2d_b3 < 3.5 and 3.6 < dlx_2d_b4 < 4.0
+assert 2.8 < dlx_sg_3 < 3.2 and 3.5 < dlx_sg_4 < 3.9
+assert abs(dlx_2d_3 + dq_2d_3) < 0.15 and abs(dlx_2d_4 + dq_2d_4) < 0.15
+assert abs(dlx_sg_3 + dq_sg_3) < 0.15 and abs(dlx_sg_4 + dq_sg_4) < 0.15
+assert art_lx_3 < -0.8 and art_lx_4 < -1.3
+print(f"[PASS] Li & Xin (2024) like-for-like shift (KL 2D profile rescaled x 34.0/33.5 on both):")
+print(f"       H_rad: {dlx_2d_3:+.2f} TW (3s E2), {dlx_2d_4:+.2f} TW (4s E1), {dlx_2d_b3:+.2f} TW (3s BMA4), {dlx_2d_b4:+.2f} TW (4s BMA4)")
+print(f"       Q_sec,s: {dq_2d_3:+.2f} TW (3s E2), {dq_2d_4:+.2f} TW (4s E1), {dq_2d_b3:+.2f} TW (3s BMA4), {dq_2d_b4:+.2f} TW (4s BMA4)")
+print(f"[PASS] Li & Xin (2024) like-for-like shift (KL split-Gaussian on both):")
+print(f"       H_rad: {dlx_sg_3:+.2f} TW (3s E2), {dlx_sg_4:+.2f} TW (4s E1) | Q_sec,s: {dq_sg_3:+.2f} TW (3s E2), {dq_sg_4:+.2f} TW (4s E1)")
+print(f"[PASS] KamLAND likelihood-switch artifact (2D -> split-G): {art_en_3:+.2f} TW (En)/{art_lx_3:+.2f} TW (LX) [3s E2]; {art_en_4:+.2f} TW (En)/{art_lx_4:+.2f} TW (LX) [4s E1]")
 
 # 8. Exclusion of fully radiogenic Earth across all BMAs:
 assert bma3_all["p_prim_pos"] > 0.995 and bma4_all["p_prim_pos"] > 0.990 and bma4_ref["p_prim_pos"] > 0.995
@@ -1172,7 +1253,8 @@ print(f"[PASS] Fully radiogenic Earth excluded (1D radial mantle models): P(Q_pr
       f"{bma4_all['p_prim_pos']*100:.2f}% (4-site BMA {{E1..E4}}), {bma4_ref['p_prim_pos']*100:.2f}% (4-site BMA {{E1..E3}})")
 
 # 9. Energy conservation check on medians:
-for lbl, r in [("3-site BMA {E1..E4}", bma3_all), ("4-site BMA {E1..E4}", bma4_all), ("4-site BMA {E1..E3}", bma4_ref)]:
+for lbl, r in [("3-site BMA {E1..E4}", bma3_all), ("4-site BMA {E1..E4}", bma4_all), ("4-site BMA {E1..E3}", bma4_ref),
+               ("3-site BMA LiXin24", bma3_lx_2d), ("4-site BMA LiXin24", bma4_lx_2d)]:
     diff_e = abs((r["H_rad"][0] + r["Q_prim"][0] + 0.30) - 47.0)
     assert diff_e < 0.5, f"Energy closure check failed on {lbl}: diff={diff_e}"
 print(f"[PASS] Energy budget closure verified across all ensembles and BMAs.")
@@ -1194,10 +1276,15 @@ print(f"[PASS] Mantle 40K non-negativity clipping audit: max P(M_M(K)<0) = {max_
 
 drtop_3 = sens_out["3-site E2 r_top=6336 (35km)"]["H_rad"][0] - r3_e2["H_rad"][0]
 drtop_4 = sens_out["4-site E1 r_top=6336 (35km)"]["H_rad"][0] - r4_e1["H_rad"][0]
+dmsw_3  = sens_out["3-site E2 Mantle MSW +1.2%"]["H_rad"][0] - r3_e2["H_rad"][0]
+dmsw_4  = sens_out["4-site E1 Mantle MSW +1.2%"]["H_rad"][0] - r4_e1["H_rad"][0]
 dpre_3  = sens_out["3-site E2 JUNO-pre Pee (0.553)"]["H_rad"][0] - r3_e2["H_rad"][0]
 dpre_4  = sens_out["4-site E1 JUNO-pre Pee (0.553)"]["H_rad"][0] - r4_e1["H_rad"][0]
+assert sens_out["3-site E2 Core 40K [0,1.9]"]["Q_sec_M"] == r3_e2["Q_sec_M"], "Core 40K must leave Q_S,mantle strictly invariant!"
 assert abs(drtop_3) < 0.25 and abs(drtop_4) < 0.25
+assert -0.20 < dmsw_3 < -0.05 and -0.35 < dmsw_4 < -0.15
 assert -0.60 < dpre_3 < -0.10 and -0.60 < dpre_4 < -0.10
+print(f"[PASS] Core 40K Q_S,mantle strict invariance verified (17.3 TW); MSW +1.2% shift: {dmsw_3:+.2f} TW (3s E2), {dmsw_4:+.2f} TW (4s E1)")
 print(f"[PASS] PREM r_top (80->35km) shift: {drtop_3:+.2f} TW (3s E2), {drtop_4:+.2f} TW (4s E1) | JUNO-pre Pee shift: {dpre_3:+.2f} TW (3s E2), {dpre_4:+.2f} TW (4s E1)")
 
 print(f"\nALL CHECKS PASSED in {time.time() - T_START:.2f} s.")

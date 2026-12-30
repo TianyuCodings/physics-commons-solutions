@@ -1,6 +1,6 @@
-================================================================================================
-PC-002650 STANDALONE VERIFICATION SUITE (REVISED)
-================================================================================================
+====================================================================================================
+PC-002650 STANDALONE VERIFICATION SUITE (REVISION ROUND 2)
+====================================================================================================
 
 [BLOCK 1] 4-Population Vlasov-Maxwell Equilibrium, Existence Guard & 3D Velocity Moments
   Magnetopause (tau1=2, tau2=4) : L= 10.0 > Lmin= 2.59 | Ph=(0.25444,0.03856) By0=0.46896 | shoot=(2.2e-16,1.3e-12) | qn=7.3e-16 J=(5.3e-15,3.2e-15) P=2.7e-13 Vl=3.4e-11
@@ -17,15 +17,16 @@ PC-002650 STANDALONE VERIFICATION SUITE (REVISED)
   3rd-order (ln b, ln rho) O(eps^5) coeffs at th=90, eps=1e-01: rate=-0.01959, out=-0.02042, star=+0.33279
   3rd-order (ln b, ln rho) O(eps^5) coeffs at th=90, eps=1e-02: rate=-0.01965, out=-0.02037, star=+0.33798
 
-[BLOCK 3] Universal Lambda*(theta/2) = 1/sqrt(3) Theorem & Oblique Diamagnetic Survival Windows
-  Universal Lambda*(theta/2) = 1/sqrt(3) bisector crossing verified: max |a_eff - th/2| = 1.15e-08 rad.
+[BLOCK 3] Theorem 5: Positivity-Restricted Maximizer Bound on EM_eff, Lambda*(th/2)=1/sqrt(3) & Survival Windows
+  Positivity-restricted EM_eff maximizer monotonicity & strict containment in (a_rate, a_*) verified across 329 asymmetric configs (0 violations).
+  Universal Lambda*(theta/2) = 1/sqrt(3) bisector crossing verified (max |a_eff - th/2| = 1.15e-08 rad) & exact quenching verified at kappa_* >= kappa_*,c(a_*).
   Subsolar MP (150d)    : bis=75.0 | rate=70.22 out=71.37 eff(.8)=77.69 eff(1.0)=79.86 star=79.94 | win(1.0)=[75.00,84.89] | kc*/kcb=1.0078 kc*/kcr=1.0308
   Mod-shear MP (90d)    : bis=45.0 | rate=36.33 out=36.23 eff(.8)=49.90 eff(1.0)=54.54 star=56.21 | win(1.0)=[45.00,66.85] | kc*/kcb=1.0684 kc*/kcr=1.2344
   Low-shear Flank (45d) : bis=22.5 | rate=16.93 out=15.06 eff(.8)=25.66 eff(1.0)=28.71 star=30.96 | win(1.0)=[22.50,37.89] | kc*/kcb=1.1318 kc*/kcr=1.4015
   Strong asymm (90d)    : bis=45.0 | rate=34.52 out=38.55 eff(.8)=50.33 eff(1.0)=55.28 star=57.66 | win(1.0)=[45.00,69.48] | kc*/kcb=1.0911 kc*/kcr=1.3452
 
-[BLOCK 4] Near-Bisector (|alpha - theta/2| <= 5 deg) Phase Envelopes
-  Universal all-(b,rho) <=5 deg shear window for rate & star: theta <= 20.32 deg or theta >= 159.68 deg.
+[BLOCK 4] Near-Bisector (|alpha - theta/2| <= 5 deg) Phase Envelopes (for rate, star, and positive-EM_eff maximizer)
+  Universal all-(b,rho) <=5 deg shear window for rate, star, & positive-EM_eff maximizer: theta <= 20.32 deg or theta >= 159.68 deg.
   theta | max|d_r| | b_c(r=1) r b_c(r=1) * | r_c(b=1) r r_c(b=1) o r_c(b=1) * | b_c(r=1/b2) r b_c(r=1/b2) o
      20 |    4.92d |        ALL        ALL |        ALL      9.385        ALL |           ALL           ALL
      30 |    7.24d |     0.0915     0.3550 |        ALL      4.264        ALL |        0.2059           ALL
@@ -51,6 +52,9 @@ PC-002650 STANDALONE VERIFICATION SUITE (REVISED)
   Free-space Robin BC check (Flank 60d, a=16.2d, k=0.03): Rob(Z16)=4.395759e-04, Rob(Z24)=4.395968e-04, Dir(Z200)=4.395952e-04 (rel=3.60e-06)
   Free-space Robin BC check (Liu18 E, a=21.5d, k=0.04):   Rob(Z16)=8.150614e-04, Rob(Z24)=8.150674e-04, Dir(Z120)=8.150224e-04 (rel=5.52e-05)
   Large-Delta' k->0 threshold (Mod-shear MP L=3d_i, a=24d): v_tear(100)=1.4813e-02 > 0.5|dv_vf|=1.2850e-02 > v_tear(1836)=8.8968e-03 (ratio=1.665 vs 18.36^(1/6)=1.624); 0.5|dv_gb|=3.3883e-02
+  Near-aP shift & finite-band check (Mild asymm L=2.5d_i, beta(zP)=3.299, (1+beta)^2=18.5):
+    dg0/da(aP)=-2.109e-04 < 0 => shift vf: num=-0.2132d vs analytic=-0.2016d | gb: num=-0.0109d vs analytic=-0.0109d
+    Free-space unstable half-width around aP: vf ~ +-12.06d, gb ~ +-2.80d (nonzero off-aP band under both closures)
 
 [BLOCK 6] Zero-Drift Surface alpha_P == alpha_beta & Free-Space Cutoff k_c(alpha_P)
      b theta |     z_P  alpha_P  delta_P |  |zP-zB| | Dp(aP,0.1)  k_c(aP) | Band at k=0.1
@@ -75,49 +79,84 @@ PC-002650 STANDALONE VERIFICATION SUITE (REVISED)
    0.3   120 |  -0.657   83.84d  +23.84d |  0.0e+00 |    -0.3848   0.0795 | LONG-WAVE ONLY (k_c<0.1)
    0.3   150 |  -0.300   98.96d  +23.96d |  0.0e+00 |    -3.0940   0.0265 | LONG-WAVE ONLY (k_c<0.1)
 
-[BLOCK 7A] Vlasov-Verified Kinetic Benchmarks (ALL L/di1 > L_min, beta1=0.5, mi/me=100)
-  Benchmark               | L/di  Lmin      qn |  bis  rate   out  star | tear0       (g0,k0) | tD_vf        (gD_vf,k) | tD_gb  (gD_gb) |    aP
-  Symmetric 90d           |  2.0  1.57 8.0e-16 | 45.0  45.0  45.0  45.0 |  45.0 3.36e-04 0.08 |  45.0 3.36e-04 0.0764 |  45.0 3.36e-04 |  45.0
-  Mild asymm 90d          |  2.5  1.75 7.4e-16 | 45.0  41.8  40.3  50.0 |  26.4 3.46e-04 0.24 |  57.8 9.66e-05 0.0437 |  57.8 9.66e-05 |  57.8
-  Equal-n (rho=1) 90d     |  4.5  3.31 8.1e-16 | 45.0  41.1  45.0  51.1 |  31.7 7.52e-04 0.69 |  63.5 3.33e-05 0.0204 |  63.5 3.33e-05 |  63.5
-  Equal-vA (rho=b^2) 90d  |  9.0  6.63 8.0e-16 | 45.0  45.0  54.5  45.0 |  32.7 3.09e-04 0.69 |  63.5 6.10e-05 0.0204 |  63.5 6.10e-05 |  63.5
-  Mod-shear MP 90d        |  3.0  2.24 7.2e-16 | 45.0  36.3  36.2  56.2 |  29.1 1.09e-03 0.69 |  22.9 3.27e-05 0.0071 |  65.6 1.61e-06 |  65.6
-  Subsolar MP 150d        | 30.0 22.89 8.6e-16 | 75.0  70.2  71.4  79.9 |  58.1 1.69e-04 2.85 |  51.6 1.50e-06 0.0023 |  95.9 1.89e-08 |  95.9
-  Flank MP 60d            |  2.0  1.54 9.4e-16 | 30.0  24.3  22.3  39.2 |  18.9 1.45e-03 0.60 |  14.2 1.97e-04 0.0259 |  43.8 1.03e-05 |  43.8
-  Opposite dens 90d       | 10.0  7.41 8.6e-16 | 45.0  45.6  56.0  44.1 |  32.7 2.63e-04 0.69 |  63.5 6.78e-05 0.0204 |  63.5 6.78e-05 |  63.5
+[BLOCK 7A] Vlasov-Verified Kinetic Benchmarks (ALL L/di1 > L_min, beta1=0.5, mi/me=100; 2D (a,k) Refined)
+  Benchmark               | L/di  Lmin      qn |  bis  rate   out  star |       tear0 +-num (g0, k0) |      tD_vf +-num (gD_vf, k) [95% band] |      tD_gb +-num (gD_gb) [95%] |     aP
+  Symmetric 90d           |  2.0  1.57 8.0e-16 | 45.0  45.0  45.0  45.0 | 45.00+-0.02 (3.36e-04,0.08) | 45.000+-0.005 (3.36e-04,0.0790) [42.9,47.1] | 45.000+-0.005 (3.36e-04) [44.30,45.70] | 45.000
+  Mild asymm 90d          |  2.5  1.75 7.4e-16 | 45.0  41.8  40.3  50.0 | 27.40+-0.02 (3.47e-04,0.24) | 57.550+-0.005 (9.70e-05,0.0416) [56.5,58.3] | 57.753+-0.005 (9.67e-05) [57.55,57.95] | 57.764
+    -> competing vf peak: a=27.071d (a-aP=-30.692d, +-num=0.020d, 95%=[25.38,28.77]), g=5.09e-05, k=0.0073, rel=4.6e-07
+  Equal-n (rho=1) 90d     |  4.5  3.31 8.1e-16 | 45.0  41.1  45.0  51.1 | 31.16+-0.02 (7.53e-04,0.68) | 63.312+-0.005 (3.36e-05,0.0206) [62.6,63.8] | 63.525+-0.005 (3.34e-05) [63.47,63.57] | 63.527
+    -> competing vf peak: a=23.444d (a-aP=-40.082d, +-num=0.020d, 95%=[22.44,24.40]), g=2.45e-05, k=0.0053, rel=2.5e-05
+  Equal-vA (rho=b^2) 90d  |  9.0  6.63 8.0e-16 | 45.0  45.0  54.5  45.0 | 32.97+-0.02 (3.09e-04,0.69) | 63.359+-0.005 (6.14e-05,0.0207) [62.7,63.9] | 63.525+-0.005 (6.11e-05) [63.47,63.57] | 63.527
+    -> competing vf peak: a=23.498d (a-aP=-40.029d, +-num=0.020d, 95%=[22.49,24.45]), g=8.87e-06, k=0.0029, rel=6.6e-05
+  Mod-shear MP 90d        |  3.0  2.24 7.2e-16 | 45.0  36.3  36.2  56.2 | 27.59+-0.02 (1.12e-03,0.67) |  22.69+-0.020 (3.30e-05,0.0077) [21.8,23.5] | 65.604+-0.005 (1.61e-06) [65.58,65.63] | 65.605
+    -> competing vf peak: a=65.455d (a-aP=-0.149d, +-num=0.005d, 95%=[64.81,65.81]), g=1.63e-06, k=0.0107, rel=1.3e-04
+  Subsolar MP 150d        | 30.0 22.89 8.6e-16 | 75.0  70.2  71.4  79.9 | 58.13+-0.02 (1.69e-04,2.76) |  52.03+-0.020 (1.51e-06,0.0023) [50.5,53.5] | 95.862+-0.005 (1.89e-08) [95.86,95.87] | 95.862
+    -> competing vf peak: a=95.750d (a-aP=-0.112d, +-num=0.026d, 95%=[95.06,96.10]), g=1.90e-08, k=0.0009, rel=5.2e-04
+  Flank MP 60d            |  2.0  1.54 9.4e-16 | 30.0  24.3  22.3  39.2 | 19.03+-0.02 (1.46e-03,0.55) |  14.40+-0.020 (1.98e-04,0.0259) [13.4,15.3] | 43.761+-0.005 (1.03e-05) [43.71,43.81] | 43.763
+    -> competing vf peak: a=43.665d (a-aP=-0.098d, +-num=0.005d, 95%=[43.24,44.01]), g=1.03e-05, k=0.0216, rel=1.3e-04
+  Opposite dens 90d       | 10.0  7.41 8.6e-16 | 45.0  45.6  56.0  44.1 | 33.22+-0.02 (2.64e-04,0.69) | 63.371+-0.005 (6.82e-05,0.0208) [62.7,63.9] | 63.525+-0.005 (6.79e-05) [63.47,63.57] | 63.527
+    -> competing vf peak: a=23.502d (a-aP=-40.025d, +-num=0.020d, 95%=[22.50,24.45]), g=7.45e-06, k=0.0027, rel=8.6e-05
 
-  Vlasov-verified realistic mass-ratio checks (mi/me = 1836, L/di1 > L_min):
-  Mild asymm 90d     (L= 2.5d_i, qn=7.4e-16): tear0= 26.4d (g0=8.102e-05,k=0.24,rel=2.0e-04) | tD_vf= 57.8d (gD=2.364e-05,k=0.0221,rel=3.1e-06) | tD_gb= 57.8d (2.364e-05) | aP= 57.8d
-  Mod-shear MP 90d   (L= 3.0d_i, qn=7.2e-16): tear0= 26.4d (g0=2.613e-04,k=0.60,rel=1.0e-08) | tD_vf= 65.6d (gD=3.883e-07,k=0.0060,rel=1.8e-03) | tD_gb= 65.6d (3.883e-07) | aP= 65.6d
-  Subsolar MP 150d   (L=30.0d_i, qn=8.6e-16): tear0= 58.1d (g0=3.942e-05,k=2.85,rel=4.5e-09) | tD_vf= 95.9d (gD=4.501e-09,k=0.0006,rel=2.3e-03) | tD_gb= 95.9d (4.501e-09) | aP= 95.9d
+  Vlasov-verified realistic mass-ratio checks (mi/me = 1836, L/di1 > L_min; 2D (a,k) Refined):
+  Mild asymm 90d     (L= 2.5d_i, qn=7.4e-16, aP=57.764d):
+    tear0= 27.34+-0.02d (g0=8.130e-05, k=0.233, rel=1.6e-04, 95%=[22.80,31.13])
+    tD_vf=57.720+-0.005d (a-aP=-0.043d, gD=2.365e-05, k=0.02198, rel=2.7e-06, 95%=[57.17,58.14])
+    tD_gb=57.762+-0.005d (a-aP=-0.002d, gD=2.364e-05, k=0.02229, rel=2.7e-06, 95%=[57.65,57.87])
+  Mod-shear MP 90d   (L= 3.0d_i, qn=7.2e-16, aP=65.605d):
+    tear0= 27.60+-0.02d (g0=2.652e-04, k=0.647, rel=4.2e-09, 95%=[25.29,29.74])
+    tD_vf=65.575+-0.005d (a-aP=-0.029d, gD=3.890e-07, k=0.00576, rel=1.8e-03, 95%=[65.26,65.75])
+    tD_gb=65.604+-0.005d (a-aP=-0.000d, gD=3.883e-07, k=0.00606, rel=1.8e-03, 95%=[65.59,65.62])
+  Subsolar MP 150d   (L=30.0d_i, qn=8.6e-16, aP=95.862d):
+    tear0= 58.14+-0.02d (g0=3.944e-05, k=2.755, rel=8.6e-09, 95%=[55.72,60.36])
+    tD_vf=95.845+-0.006d (a-aP=-0.017d, gD=4.514e-09, k=0.00056, rel=2.9e-03, 95%=[95.52,96.00])
+    tD_gb=95.862+-0.005d (a-aP=+0.000d, gD=4.511e-09, k=0.00054, rel=3.7e-03, 95%=[95.86,95.86])
 
-[BLOCK 7B] Thin-Sheet Fluid-Pressure-Profile Scans (L=2 d_i, mi/me=100 & L=1 d_i, mi/me=1836)
+[BLOCK 7B] Thin-Sheet Fluid-Pressure-Profile Scans (Vlasov=NO, L <= L_min; 2D (a,k) Refined)
   NOTE: Rows marked Vlasov=NO violate A_w/di1 > sqrt(2 max T_i) and are fluid-profile scans ONLY (no Phi=0 Vlasov f_s).
-  Profile                 | L/di  Lmin Vl? | tear0       (g0,k0) | tD_vf        (gD_vf,k) | tD_gb  (gD_gb) |    aP
-  Equal-n (rho=1) 90d     |  2.0  3.31  NO |  31.7 3.68e-03 0.69 |  63.5 1.54e-04 0.0329 |  63.5 1.54e-04 |  63.5
-  Equal-vA (rho=b^2) 90d  |  2.0  6.63  NO |  32.7 5.92e-03 0.69 |  63.5 9.80e-04 0.0473 |  63.5 9.80e-04 |  63.5
-  Mod-shear MP 90d        |  2.0  2.24  NO |  27.7 2.47e-03 0.69 |  22.9 7.06e-05 0.0102 |  65.6 3.55e-06 |  65.6
-  Subsolar MP 150d        |  2.0 22.89  NO |  56.8 2.72e-02 3.35 |  52.8 7.27e-04 0.1164 |  95.9 3.36e-06 |  95.9
-  Opposite dens 90d       |  2.0  7.41  NO |  32.7 6.22e-03 0.69 |  63.5 1.30e-03 0.0556 |  63.5 1.30e-03 |  63.5
-  Mod-shear MP 90d (1836) |  1.0  2.24  NO |  29.1 2.29e-03 0.69 |  65.6 3.39e-06 0.0120 |  65.6 3.39e-06 |  65.6
-  Subsolar MP 150d (1836) |  1.0 22.89  NO |  58.1 3.02e-02 3.35 |  95.9 3.36e-06 0.0044 |  95.9 3.36e-06 |  95.9
+  Profile                 | L/di  Lmin Vl? |       tear0 +-num (g0, k0) |         tD_vf +-num (gD_vf, k) [95%] |      tD_gb +-num (gD_gb) [95%] |     aP
+  Equal-n (rho=1) 90d     |  2.0  3.31  NO | 31.01+-0.02 (3.70e-03,0.69) | 63.169+-0.005 (1.57e-04,0.0334) [62.4,63.8] | 63.524+-0.005 (1.54e-04) [63.46,63.59] | 63.527
+    -> competing vf peak: a=23.551d (a-aP=-39.976d, +-num=0.020d, 95%=[22.55,24.50]), g=1.32e-04, k=0.0126
+  Equal-vA (rho=b^2) 90d  |  2.0  6.63  NO | 32.58+-0.02 (5.93e-03,0.72) | 63.136+-0.005 (9.96e-04,0.0498) [62.3,63.9] | 63.523+-0.005 (9.81e-04) [63.45,63.59] | 63.527
+    -> competing vf peak: a=23.796d (a-aP=-39.730d, +-num=0.020d, 95%=[22.77,24.77]), g=2.12e-04, k=0.0150
+  Mod-shear MP 90d        |  2.0  2.24  NO | 27.57+-0.02 (2.47e-03,0.69) |  22.65+-0.020 (7.18e-05,0.0114) [21.8,23.5] | 65.604+-0.005 (3.55e-06) [65.58,65.63] | 65.605
+    -> competing vf peak: a=65.410d (a-aP=-0.195d, +-num=0.005d, 95%=[64.74,65.81]), g=3.59e-06, k=0.0139
+  Subsolar MP 150d        |  2.0 22.89  NO | 57.52+-0.02 (2.73e-02,3.41) |  52.51+-0.020 (7.31e-04,0.1169) [51.5,53.4] | 95.862+-0.005 (3.37e-06) [95.86,95.87] | 95.862
+    -> competing vf peak: a=95.122d (a-aP=-0.740d, +-num=0.007d, 95%=[94.18,95.91]), g=3.52e-06, k=0.0049
+  Opposite dens 90d       |  2.0  7.41  NO | 32.79+-0.02 (6.23e-03,0.72) | 63.147+-0.005 (1.32e-03,0.0529) [62.4,63.9] | 63.523+-0.005 (1.30e-03) [63.45,63.60] | 63.527
+    -> competing vf peak: a=23.830d (a-aP=-39.696d, +-num=0.020d, 95%=[22.80,24.80]), g=2.23e-04, k=0.0153
+  Mod-shear MP 90d (1836) |  1.0  2.24  NO | 27.61+-0.02 (2.35e-03,0.67) | 65.540+-0.006 (3.40e-06,0.0114) [65.2,65.8] | 65.604+-0.005 (3.39e-06) [65.59,65.62] | 65.605
+  Subsolar MP 150d (1836) |  1.0 22.89  NO | 58.02+-0.02 (3.02e-02,3.28) | 95.606+-0.005 (3.41e-06,0.0041) [95.0,96.1] | 95.862+-0.005 (3.36e-06) [95.86,95.87] | 95.862
 
 [BLOCK 8] Quantitative Comparison with 3D PIC Run of Liu et al. (2018, arXiv:1805.07774)
-  Asymptotic (b=0.62, rho=3.0, theta=82.9 deg, PIC ~43 deg [theta_box ~ -13 deg in [-56.3, +26.6] deg]):
-    Macroscopic: bis=41.45d | rate=36.24d | out=34.70d | star=49.52d
-    EM_eff match at 43.0d: Lambda*(th/2)=0.6756, kappa_*=0.9175 => c_* = 1.40 (L=0.8,beta1=0.31) | 1.22 (L=0.8,beta1=0.5) | 3.06 (L=2.0,beta1=0.5)
-    EM_eff match at 43.3d: Lambda*(th/2)=0.6939, kappa_*=0.9424 => c_* = 1.44 (L=0.8,beta1=0.31) | 1.26 (L=0.8,beta1=0.5) | 3.14 (L=2.0,beta1=0.5)
-  Linear two-fluid drift-tearing on our family E (b=0.62, rho=3, theta=82.9d, mi/me=25):
-    E(beta1=0.500, L=2.0d_i, Lmin=1.65, Vl(8e-16)): tear0=25.43d (1.94e-03) | tD_vf=20.98d (3.83e-04,k=0.033) | tD_gb=57.68d (1.02e-04) | aP=57.68d
-    E(beta1=0.308, L=2.0d_i, Lmin=1.29, Vl(9e-16)): tear0=25.43d (1.41e-03) | tD_vf=20.98d (2.50e-04,k=0.026) | tD_gb=57.68d (9.35e-05) | aP=57.68d
-    E(beta1=0.500, L=0.8d_i, Lmin=1.65, FLUID  ): tear0=24.48d (1.04e-02) | tD_vf=20.98d (2.36e-03,k=0.076) | tD_gb=57.68d (5.38e-04) | aP=57.68d
-    E(beta1=0.308, L=0.8d_i, Lmin=1.29, FLUID  ): tear0=25.43d (7.79e-03) | tD_vf=20.98d (1.56e-03,k=0.065) | tD_gb=57.68d (4.95e-04) | aP=57.68d
-  Linear two-fluid drift-tearing on asymmetric uniform-T tanh profiles (b=0.6202, rho=3, theta=82.88d, beta1=0.308, mi/me=25):
-    const_By_unifT (L=2.0d_i, aP=56.31d): tear0=44.77d (2.07e-03) | tD_vf=54.98d (1.96e-03,k=0.308) | tD_gb=56.31d (1.95e-03,k=0.302)
-    const_By_unifT (L=0.8d_i, aP=56.31d): tear0=36.41d (1.07e-02) | tD_vf=51.80d (9.66e-03,k=0.374) | tD_gb=55.98d (9.45e-03,k=0.381)
-    mono_P_unifT   (L=2.0d_i, aP= NONE ): tear0=19.69d (3.38e-03) | tD_vf=14.36d (1.60e-03,k=0.098) | tD_gb=10.36d (8.52e-04,k=0.065)
-    mono_P_unifT   (L=0.8d_i, aP= NONE ): tear0=26.54d (1.66e-02) | tD_vf=22.54d (8.20e-03,k=0.170) | tD_gb=12.85d (3.35e-03,k=0.100)
+  Exact Liu et al. (2018) parameters: b=sqrt(5/13)=0.6202, rho=3, theta=82.87d, beta1=4/13=0.3077, dbeta=2.0923, Ti/Te=5, mi/me=25
+  Sheet thickness conversion: L = 0.8 d_i,Liu (n_sheath=3 n1) => L/d_i1 = 0.8/sqrt(3) = 0.4619 (d_i1/L = 2.1651)
+  3D PIC X-line: theta_box ~ -13d => alpha_PIC = 43.31d (~43d); Liu18 App.1 tearing: thick=-8d (48.31d), de-scale=-13.8d (42.51d)
+  Liu15 mass-ratio 3D PIC angles: mi/me=1 => 28.31d (-28d), mi/me=4 => 35.31d (-21d) [BOTH OUTSIDE (a_rate, a_*)!], mi/me=25 => 43.31d
+  Macroscopic criteria: bis=41.44d | rate=36.23d | out=34.69d | star=49.51d
+  EM_eff match at 43.31d [-13d]: Lambda*(th/2)=0.6953, kappa_*=0.9438 => PRIMARY c_* = 0.833 (L/di1=0.8/sqrt3, beta1=0.308) | SENS c_* = 1.443 (L/di1=0.8) | 3.609 (L/di1=2.0)
+  EM_eff match at 43.00d: Lambda*(th/2)=0.6764, kappa_*=0.9182 => PRIMARY c_* = 0.811 (L/di1=0.8/sqrt3, beta1=0.308) | SENS c_* = 1.404 (L/di1=0.8) | 3.511 (L/di1=2.0)
 
-================================================================================================
-ALL CHECKS PASSED SUCCESSFULLY in 121.53 s.
-================================================================================================
+  [PRIMARY BENCHMARK] Liu et al. (2018) constant-guide-field uniform-T tanh sheet (L/di1 = 0.8/sqrt(3) = 0.4619, beta1 = 0.308, tau = 5, mi/me = 25):
+    const_By_unifT (PRIMARY L/di1=0.4619, aP=56.31d): tear0= 34.22+-0.020d (g=2.631e-02, k=0.419, rel=2.8e-13, 95%=[24.02,45.22])
+    const_By_unifT (PRIMARY L/di1=0.4619, aP=56.31d): tD_vf= 50.62+-0.020d, a-aP=-5.69d (g=2.245e-02, k=0.424, rel=2.2e-13, 95%=[45.00,55.92])
+    const_By_unifT (PRIMARY L/di1=0.4619, aP=56.31d): tD_gb= 55.89+-0.005d, a-aP=-0.42d (g=2.125e-02, k=0.463, rel=6.6e-13, 95%=[54.45,57.29])
+    const_By_unifT (PRIMARY) unstable angular bands (gamma_D > 0): vf in [20d, 78d], gb in [45d, 66d] (NOT single-angle pinning!)
+
+  [SENSITIVITY TESTS] Other thicknesses & profiles at Liu et al. (2018) asymptotic geometry (mi/me = 25):
+    SENS thickness: const_By_unifT L/di1=0.800 (beta1=0.308)         | aP=56.31d | tear0=37.57+-0.02d (1.07e-02,k=0.359) | vf=53.06+-0.020d (9.70e-03,k=0.387) | gb=56.08+-0.005d (9.48e-03,k=0.411)
+    SENS thickness: const_By_unifT L/di1=2.000 (beta1=0.308)         | aP=56.31d | tear0=43.20+-0.02d (2.07e-03,k=0.258) | vf=55.03+-0.005d (1.96e-03,k=0.286) | gb=56.23+-0.005d (1.95e-03,k=0.296)
+    SENS profile:   mono_P_unifT   L/di1=0.462 (beta1=0.308, no aP)  | aP= NONE  | tear0=28.59+-0.02d (3.86e-02,k=0.443) | vf=27.07+-0.020d (1.99e-02,k=0.232) | gb=14.97+-0.020d (5.84e-03,k=0.108)
+    SENS profile:   mono_P_unifT   L/di1=0.800 (beta1=0.308, no aP)  | aP= NONE  | tear0=25.93+-0.02d (1.66e-02,k=0.379) | vf=22.41+-0.020d (8.20e-03,k=0.171) | gb=11.82+-0.020d (3.37e-03,k=0.108)
+    SENS profile:   mono_P_unifT   L/di1=2.000 (beta1=0.308, no aP)  | aP= NONE  | tear0=20.62+-0.02d (3.39e-03,k=0.272) | vf=15.35+-0.020d (1.60e-03,k=0.095) | gb= 9.20+-0.020d (8.58e-04,k=0.071)
+    SENS family E:  E(b1=0.308,tau=5) L/di1=0.462 [FLUID]   NO(Lmin=1.67)      | aP=57.66d | tear0=24.98+-0.02d (1.91e-02) | vf=21.50+-0.020d (4.47e-03,k=0.114) | gb=57.625+-0.005d (1.25e-03,k=0.087)
+      -> competing vf peak on E: a=56.568d (a-aP=-1.092d, +-num=0.005d, 95%=[55.21,57.87]), g=1.30e-03, k=0.0844
+    SENS family E:  E(b1=0.308,tau=5) L/di1=0.800 [FLUID]   NO(Lmin=1.67)      | aP=57.66d | tear0=25.33+-0.02d (7.79e-03) | vf=21.34+-0.020d (1.57e-03,k=0.067) | gb=57.634+-0.005d (4.96e-04,k=0.070)
+      -> competing vf peak on E: a=56.821d (a-aP=-0.839d, +-num=0.005d, 95%=[55.54,57.96]), g=5.10e-04, k=0.0667
+    SENS family E:  E(b1=0.308,tau=5) L/di1=2.000 [VLASOV]  Vl(9e-16,Lmin=1.67) | aP=57.66d | tear0=25.52+-0.02d (1.41e-03) | vf=21.08+-0.020d (2.50e-04,k=0.026) | gb=57.645+-0.005d (9.36e-05,k=0.044)
+      -> competing vf peak on E: a=57.169d (a-aP=-0.491d, +-num=0.005d, 95%=[56.02,58.04]), g=9.50e-05, k=0.0409
+    SENS family E:  E(b1=0.500,tau=1) L/di1=2.000 [VLASOV]  Vl(8e-16,Lmin=1.65) | aP=57.66d | tear0=25.27+-0.02d (1.94e-03) | vf=21.06+-0.020d (3.84e-04,k=0.032) | gb=57.648+-0.005d (1.02e-04,k=0.045)
+      -> competing vf peak on E: a=57.126d (a-aP=-0.534d, +-num=0.005d, 95%=[55.93,58.03]), g=1.04e-04, k=0.0414
+
+====================================================================================================
+ALL CHECKS PASSED SUCCESSFULLY in 22.57 s.
+====================================================================================================

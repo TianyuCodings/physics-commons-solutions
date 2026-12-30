@@ -14,6 +14,7 @@ PC-000821 VERIFICATION: FORCING CONDITIONS & EARLY-WARNING INDICATORS FOR AMOC
   1B. Wood et al. (2019) FAMOUS_B Bistable vs Monostable Benchmark (K=27 Sv):
     Monostable K=27 Sv: H=0 -> lam1=-0.007302/yr (tau=136.9 yr), FovS=-0.03130 Sv
     Monostable peak:    H=0.2275 Sv (q=0.070 Sv) -> lam_max=-0.002160/yr (tau=463.0 yr), Var/Var0=3.374x, AR1=0.99685->0.99908
+    Continuous q->0+ limit: H=0.22844 Sv -> lam1=-0.002106/yr (tau=474.9 yr, strictly negative)
     FovS strictly increasing on [0, 0.30] Sv (ZERO interior min): True
     Exact structural thresholds: K_FovS=15.4280 Sv < K_cusp=21.4561 Sv < K_osc=24.0663 Sv < K_Zim=27.0 Sv
     MC Cessi monostable (mu^2=2.0, M=500, exact detrend): Var FA(tau>0)=98.6% (tau>0.3: 89.8%, mean=+0.558), AR1/lam FA(tau>0)=87.6% (tau>0.3: 61.6%, mean=+0.338)
@@ -21,13 +22,14 @@ PC-000821 VERIFICATION: FORCING CONDITIONS & EARLY-WARNING INDICATORS FOR AMOC
 
 [PART 2] THEOREM 2: CLOSED-FORM GIRSANOV CRLB, FIM LADDER & R_mean SENSITIVITY
   2A. Closed-form Girsanov integrals at u=96/133=0.721805: G=0.470498, H=0.376270, K=0.568845, Schur=0.221610, sqrt(G/Schur)=1.457x
-  2B. Exact Continuous-Time Girsanov CRLB SD(t_c) vs Exact Non-Adiabatic ODE (T=96 yr, Dtc=133 yr):
-    tau0= 0.25yr: Adiabatic 1p= 23.8yr, 2p= 34.6yr | Non-Adiabatic 1p= 23.8yr, 2p= 34.6yr
-    tau0= 0.50yr: Adiabatic 1p= 33.6yr, 2p= 48.8yr | Non-Adiabatic 1p= 33.7yr, 2p= 48.9yr
-    tau0= 1.00yr: Adiabatic 1p= 47.6yr, 2p= 68.8yr | Non-Adiabatic 1p= 47.7yr, 2p= 69.0yr
-    tau0= 2.00yr: Adiabatic 1p= 67.3yr, 2p= 96.6yr | Non-Adiabatic 1p= 67.8yr, 2p= 97.3yr
-    tau0= 5.00yr: Adiabatic 1p=106.3yr, 2p=149.8yr | Non-Adiabatic 1p=108.3yr, 2p=152.2yr
-    tau0=10.00yr: Adiabatic 1p=150.4yr, 2p=206.0yr | Non-Adiabatic 1p=155.4yr, 2p=211.8yr
+  2B. Exact-IC Adiabatic Lower Bound vs Exact Non-Adiabatic ODE CRLB (T=96 yr, Dtc=133 yr):
+    tau0= 0.25yr: Adiab-IC 1p= 23.8yr, 2p= 34.6yr | Non-Adiab 1p= 23.8yr, 2p= 34.6yr (gap=0.09%) | dropped-IC approx= 34.6yr [invalid as LB]
+    tau0= 0.50yr: Adiab-IC 1p= 33.6yr, 2p= 48.8yr | Non-Adiab 1p= 33.7yr, 2p= 48.9yr (gap=0.18%) | dropped-IC approx= 49.0yr [invalid as LB]
+    tau0= 1.00yr: Adiab-IC 1p= 47.6yr, 2p= 68.8yr | Non-Adiab 1p= 47.7yr, 2p= 69.0yr (gap=0.35%) | dropped-IC approx= 69.3yr [invalid as LB]
+    tau0= 2.00yr: Adiab-IC 1p= 67.3yr, 2p= 96.6yr | Non-Adiab 1p= 67.8yr, 2p= 97.3yr (gap=0.68%) | dropped-IC approx= 98.0yr [invalid as LB]
+    tau0= 5.00yr: Adiab-IC 1p=106.3yr, 2p=149.8yr | Non-Adiab 1p=108.3yr, 2p=152.2yr (gap=1.55%) | dropped-IC approx=154.9yr [invalid as LB]
+    tau0=10.00yr: Adiab-IC 1p=150.4yr, 2p=206.0yr | Non-Adiab 1p=155.4yr, 2p=211.8yr (gap=2.74%) | dropped-IC approx=219.1yr [invalid as LB]
+    Global Loewner theorem check (u in [0.05,0.98], alpha0*Dtc in [0.5,1000]): 56/56 strict I_exact < I_ad & SD_exact > SD_ad(exact-IC) (min ratio=1.000120)
 
   2C. Exact Nested Nuisance-Parameter FIM Decomposition (T=96 yr, Dtc=133 yr, dt=0.25 yr, illustrative R_mean=3.0):
     [tau0 = 0.5 yr, R_mean = 3.0]:
@@ -115,14 +117,14 @@ PC-000821 VERIFICATION: FORCING CONDITIONS & EARLY-WARNING INDICATORS FOR AMOC
     T=80 yr: AUC(vs H0, H1, H2)=(0.960, 0.916, 1.000) | Power@5%=(0.84, 0.71, 1.00)
 
 [PART 5] THEOREM 5: RATE-INDUCED F_ovS^min BREAKDOWN & KNOWN-THRESHOLD FORCING MONITORING
-  5A. Equilibrium F_ovS min: H_FovS_eq=0.16922 Sv (F_ovS=-0.04355 Sv); Model step thresholds: H_step=0.20253 Sv, dT_step=2.0199 C
+  5A. Equilibrium F_ovS min: H_FovS_eq=0.16884 Sv (F_ovS=-0.04355 Sv); Model step thresholds: H_step=0.20253 Sv, dT_step=2.0199 C
   5B. Critical Clausius-Clapeyron ratio for F_ovS min existence: chi* = 0.00528 Sv/C
       Transient C-C (chi=0.03) F_ovS-min disappearance rate:     r_T^no-min = 0.0178 C/dec
-      EXACT Freshwater F_ovS-min Lead-Time Reversal Rate:        r_FovS* = 0.4494 mSv/yr
+      EXACT Freshwater F_ovS-min Lead-Time Reversal Rate:        r_FovS* = 0.4460 mSv/yr
   5B-ii. Stabilization commitment t_comm(hold) vs Active-reversal rescue t_comm(H->0):
-      r_H= 0.3 mSv/yr: t_q0=1018.0yr, t_Fmin=649.1yr, t_comm(H->0)=964.7yr -> active-reversal rescue lead = +315.6 yr
-      r_H= 1.0 mSv/yr: t_q0= 444.1yr, t_Fmin=259.1yr, t_comm(H->0)=388.7yr -> active-reversal rescue lead = +129.6 yr
-      r_H= 5.0 mSv/yr: t_q0= 265.6yr, t_Fmin=106.4yr, t_comm(H->0)=207.5yr -> active-reversal rescue lead = +101.1 yr
+      r_H= 0.3 mSv/yr: t_q0=1018.0yr, t_Fmin=650.0yr, t_comm(H->0)=964.7yr -> active-reversal rescue lead = +314.7 yr
+      r_H= 1.0 mSv/yr: t_q0= 444.0yr, t_Fmin=258.9yr, t_comm(H->0)=388.7yr -> active-reversal rescue lead = +129.8 yr
+      r_H= 5.0 mSv/yr: t_q0= 265.6yr, t_Fmin=106.5yr, t_comm(H->0)=207.5yr -> active-reversal rescue lead = +101.0 yr
 
   5C. F_ovS^min (threshold-free) vs Known-Threshold Forcing Monitoring B_step(t) (alarm=0.80):
       [Note: t_ramp80 = 0.80/(rH/H_step + rT/dT_step); exact-derivative t_B80 == ceil(t_ramp80)]
@@ -144,4 +146,4 @@ PC-000821 VERIFICATION: FORCING CONDITIONS & EARLY-WARNING INDICATORS FOR AMOC
       W=15 yr: sig_S=0.002psu->SD(B)=0.068 | sig_S=0.005psu->SD(B)=0.143 | sig_S=0.010psu->SD(B)=0.277
       W=20 yr: sig_S=0.002psu->SD(B)=0.050 | sig_S=0.005psu->SD(B)=0.096 | sig_S=0.010psu->SD(B)=0.181
 
-ALL ASSERTIONS PASSED SUCCESSFULLY. Total runtime: 46.89 s.
+ALL ASSERTIONS PASSED SUCCESSFULLY. Total runtime: 43.40 s.

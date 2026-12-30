@@ -1,22 +1,38 @@
 #!/usr/bin/env python3
 """
-Verification suite for PC-000881 (Revised):
+Verification suite for PC-000881 (Revision Round 2):
 Deterministic photon-photon gates mediated by single emitters:
   - Section 0: Exact emitter-count resolution & single-physical-emitter theory:
       (0.1) Exact Multi-Port Factorization Lemma (algebraic + 4-port non-reciprocal RK4)
-      (0.2) Theorem 0: Exact closed-form passive 1-two-level-emitter no-go theorem
-            (unpostselected <= 90.91%, delivered-pair at eta>=90% <= 98.79% / 98.91% < 99%)
-            plus explicit asymmetric-arm 1-NS-unit frontier (73.14% unpost, 81.23% at eta=90%)
-      (0.3) Explicit 1-Emitter Passive Gate A (1 symmetric 3-level V-emitter + N cavities):
-            exact unitary isomorphism with single-NS-unit operator verified to < 1e-15 by RK4,
-            plus asymmetric V-emitter (gamma2 >> gamma1) non-identical-photon escape hatch
-      (0.4) Explicit 1-Emitter Switched Gate B (1 physical TLE + N cavities + 2 switches):
-            exact HOM zero-cross-talk check, finite-DeltaT window convergence, and loss budget
+      (0.2) Theorem 0: Exact closed-form no-go theorem for 1 physical two-level emitter
+            in ANY passive, time-independent linear optical network (identical-spectrum
+            orthogonal-port qubits): F_CZ < 90.914% (~90.913%),
+            F_surv(eta_code>=90%) <= 98.793% < 99%, F_deliv_avg(eta_code>=90%) < 98.914% < 99%;
+            plus explicit asymmetric-arm 1-ideal-NS-unit frontier (73.14% unpost, 81.23% at eta=90%)
+      (0.3) Explicit 1-Emitter Passive Gate A (1 symmetric 3-level V-emitter + N pol.-deg. cavities):
+            exact unitary isomorphism with single-NS-unit diag(1,a,a,b) scattering verified to
+            < 1e-15 by RK4, plus asymmetric V-emitter (gamma2 >> gamma1) non-identical-photon hatch
+      (0.4) Explicit 1-Emitter Switched Gate B (1 physical TLE + N cavities + 2 active switches):
+            exact HOM zero-cross-talk check, finite-DeltaT window convergence, and switch loss
       (0.5) Passive frequency-multiplexed 1 bare TLE escape hatch (70.06% unpost, 87.75% eff)
-  - Section 1: Bare Chiral Emitter — Exact Sobolev Theorems 1 & 2, global optima, finite-beta loss
-  - Section 2: Refutation of Duda & Kok (arXiv:2609.26429, 2N emitters) 60% Gaussian ceiling
-  - Section 3: Exact Wigner-delay refutation of Tian & Chen (arXiv:2312.10719) Table I gates
-  - Section 4: Detuned N-cavity polariton & leaky band-edge gates (86.37% - 92.88%) + N=inf CROW
+  - Section 1: Bare Chiral Emitter in the SPECIFIC diag(1, a, a, b) Scattering Circuit —
+            Exact Sobolev Theorems 1 & 2 (scoped strictly to M = diag(1, a, a, b), realized by
+            1 passive bare symmetric V-emitter [Gate A, N=0], 1 bare TLE + 2 active switches
+            [Gate B, N=0], or 2 passive bare TLEs [unmultiplexed dual-arm KLM]; NOT a general
+            no-go for arbitrary passive linear networks around 1 bare V-emitter), global optima,
+            finite-beta loss, and code-space projection check (eta_code >= 90%).
+  - Section 2: Refutation of Duda & Kok (arXiv:2609.26429; 2N TLEs in 2N cavities in unmultiplexed
+            passive dual-arm KLM) 60% Gaussian ceiling, plus compensated N=1 resonant cavity
+            Gaussian gate (82.49% in Gate A [1 V-emitter + 1 cav], Gate B [1 TLE + 1 cav + 2 sw],
+            or 2-emitter KLM [2 TLEs + 2 cav]).
+  - Section 3: Exact Wigner-delay refutation of Tian & Chen (arXiv:2312.10719) single-NS-node
+            Table I gates (1 TLE + N cavities per NS node -> Gate A / Gate B / 2-emitter KLM).
+  - Section 4: Detuned N-cavity polariton & leaky band-edge diag(1, a, a, b) gates
+            (86.37% - 92.88% unconditioned full-wavepacket overlap at 100% physical survival;
+            requiring 1 passive symmetric V-emitter + N cavities [Gate A], 1 TLE + N cavities
+            + 2 active switches [Gate B], or 2 TLEs + 2N cavities [unmultiplexed KLM] —
+            explicitly NOT realizable with 1 passive two-level emitter due to Theorem 0)
+            + code-space projected (eta_code, F_surv) + Gate B loss budget + N=inf CROW.
 
 Dependencies: Python 3 standard library, numpy, scipy only. No network calls.
 Run with: python3 -W error verify.py
@@ -31,11 +47,16 @@ from scipy.special import eval_hermite, factorial
 
 
 # ---------------------------------------------------------------------------
-# Common helper: full two-qubit Haar average CZ gate fidelity
+# Common helper: full two-qubit Haar average CZ gate fidelity & code efficiency
 # ---------------------------------------------------------------------------
 def F_cz_haar(a, b):
     """Exact full 2-qubit Haar average of |<psi| U_CZ^dag diag(1, a, a, b) |psi>|^2."""
     return float((abs(1.0 + 2.0 * a - b) ** 2 + 1.0 + 2.0 * abs(a) ** 2 + abs(b) ** 2) / 20.0)
+
+
+def eta_code_diag(a, b):
+    """Exact code-space efficiency Tr(M^dag M)/4 for M = diag(1, a, a, b)."""
+    return float((1.0 + 2.0 * abs(a) ** 2 + abs(b) ** 2) / 4.0)
 
 
 def build_H1_H2_general(H0, kap):
@@ -100,8 +121,8 @@ def verify_section_0_single_emitter():
                               abs(float(np.sum(np.abs(s_out) ** 2)) - seff2))
             max_rec_err = max(max_rec_err, float(np.max(np.abs(s_out - S1 @ np.conj(s_in)))))
         assert max_s_err < 1e-12 and max_opt_err < 1e-12 and max_rec_err < 1e-12
-    print("[0.1a] Multi-Port Factorization Lemma (M=4,6 non-reciprocal networks): "
-          f"unitarity/optical/factorization err < 1e-12.")
+    print("[0.1a] Multi-Port Factorization Lemma (M=4,6 non-reciprocal networks, 1 TLE): "
+          "unitarity/optical/factorization err < 1e-12.")
 
     # End-to-end 4-port non-reciprocal N=1 cavity + 1 TLE: RK4 vs rank-1 Lippmann-Schwinger
     rng_rk = np.random.default_rng(99)
@@ -235,7 +256,7 @@ def verify_section_0_single_emitter():
     assert err_4p < 1e-7, f"4-port RK4 vs factorized mismatch: {err_4p}"
     print(f"[0.1b] 4-port non-reciprocal N=1 cavity + 1 TLE (RK4 vs rank-1 factorized): max |M_err| = {err_4p:.2e}.")
 
-    # 0.2 Theorem 0: Exact closed-form passive 1-TLE no-go proof (100 random freq-dependent M=5 networks)
+    # 0.2 Theorem 0: Exact closed-form passive 1-TLE no-go proof (60 random freq-dependent M=5 networks)
     Nw_0 = 24
     sym_pairs = [(i, j) for i in range(Nw_0) for j in range(i, Nw_0)]
     Dsym = len(sym_pairs)
@@ -312,16 +333,16 @@ def verify_section_0_single_emitter():
     assert max_id0 < 1e-14 and max_tr_lin0 <= 2.0 * np.sqrt(2.0) + 1e-12
     assert max_vf2 <= 0.5 + 1e-12 and max_tr_ee0 <= 0.5 + 1e-12
     assert Fu_ub < 0.91 and Fr90_ub < 0.99 and Favg90_ub < 0.99
-    print(f"[0.2a] Theorem 0 (passive 1-TLE no-go, 60 random freq-dependent M=5 networks): two-angle id err={max_id0:.2e}")
+    print(f"[0.2a] Theorem 0 (ANY passive network + 1 physical TLE, 60 random freq-dep M=5): id err={max_id0:.2e}")
     print(f"       Exact closed-form bounds: |Tr(U_CZ^dag M)| <= {tr_ub:.6f}, F_unpost <= {Fu_ub:.6f},")
-    print(f"       F_deliv_ratio(eta>=0.90) <= {Fr90_ub:.6f} < 0.99, F_deliv_avg(eta>=0.90) <= {Favg90_ub:.6f} < 0.99.")
+    print(f"       F_surv=F_deliv_ratio(eta_code>=0.90) <= {Fr90_ub:.6f} < 0.99, F_deliv_avg(eta_code>=0.90) <= {Favg90_ub:.6f} < 0.99.")
 
-    # Explicit asymmetric-arm 1-ideal-NS-unit frontier (matches full U(5)xU(5) / U(6)xU(6) Pareto frontier)
+    # Explicit asymmetric-arm 1-ideal-NS-unit frontier (1 passive TLE + arbitrary passive linear optics)
     def F_asym_arm(phi1, phid, chi):
         aa = 0.5 * (np.exp(1j * phi1) + np.exp(1j * phid))
         bb = 0.5 * (np.exp(1j * (2.0 * phi1 + chi)) + np.exp(2j * phid))
         Fu = F_cz_haar(aa, bb)
-        eta = (1.0 + 2.0 * abs(aa) ** 2 + abs(bb) ** 2) / 4.0
+        eta = eta_code_diag(aa, bb)
         return Fu, Fu / eta, eta
 
     res_aa = minimize(lambda p: -F_asym_arm(*p)[0], [0.56, 1.35, 2.36], method="Nelder-Mead", options={"xatol": 1e-12, "fatol": 1e-14})
@@ -335,10 +356,10 @@ def verify_section_0_single_emitter():
     )
     Fu_aa90, Fr_aa90, eta_aa90 = F_asym_arm(*res_aa90.x)
     assert abs(Fu_aa - 0.73142871) < 1e-6 and abs(Fr_aa90 - 0.81228) < 2e-3 and eta_aa90 >= 0.90 - 1e-7
-    print(f"[0.2b] 1 ideal NS unit + passive linear optics frontier (asymmetric-arm): "
-          f"max F_unpost={Fu_aa:.6f} (eta={eta_aa:.5f}), F_ratio(eta=0.90)={Fr_aa90:.6f} (eta={eta_aa90:.6f}).")
+    print(f"[0.2b] 1 ideal 1-mode NS unit + passive linear optics frontier (asymmetric-arm): "
+          f"max F_unpost={Fu_aa:.6f} (eta_code={eta_aa:.5f}), F_surv(eta_code=0.90)={Fr_aa90:.6f} (eta_code={eta_aa90:.6f}).")
 
-    # 0.3 Explicit 1-Emitter Passive Gate A: 1 symmetric 3-level V-emitter in N polarization-degenerate cavities
+    # 0.3 Explicit 1-Emitter Passive Gate A: 1 symmetric 3-level V-emitter in N pol.-deg. cavities (diag(1,a,a,b))
     def check_V_iso(H0, kap):
         M = H0.shape[0]
         H1, H2_B, Adag_B, Aop_B = build_H1_H2_general(H0, kap)
@@ -431,7 +452,7 @@ def verify_section_0_single_emitter():
         err_i = check_V_iso(H0_i, kap_i)
         max_iso_err = max(max_iso_err, err_i)
         assert err_i < 1e-14, f"V-emitter isomorphism failed on {nm}: {err_i}"
-    print(f"[0.3a] Explicit 1-Emitter Passive Gate A (1 symmetric 3-level V-emitter, N=0..3): "
+    print(f"[0.3a] Explicit 1-Emitter Passive Gate A (1 symmetric 3-level V-emitter + N=0..3 cavities, diag(1,a,a,b)): "
           f"exact RK4 isomorphism max |b_V - b_2lvl| = {max_iso_err:.2e}.")
 
     # Asymmetric bare V-emitter (gamma2 >> gamma1) escape hatch: exact collision check + scaling
@@ -475,7 +496,6 @@ def verify_section_0_single_emitter():
 
     b_col20, F_col20 = collision_V_asym(20.0, 0.25)
     assert F_col20 > 0.85
-    # Exact analytical scaling b_disp = 1 - ((g1+g2)/2) int |c1|^2 |c2|^2 dt up to g2/g1 = 2000
     asym_res = {}
     for g2 in [10.0, 100.0, 2000.0]:
         best_a = (0.0, 0.0, 0.0)
@@ -495,18 +515,15 @@ def verify_section_0_single_emitter():
                 best_a = (F_d, b_d, tau2)
         asym_res[g2] = best_a
     assert asym_res[2000.0][0] > 0.99
-    print(f"[0.3b] Asymmetric bare V-emitter escape hatch (non-identical bandwidths): "
+    print(f"[0.3b] Passive asymmetric bare 3-level V-emitter escape hatch (non-identical bandwidths): "
           f"collision g2/g1=20 -> F={F_col20:.5f}; analytic g2/g1=100 -> F={asym_res[100.0][0]:.5f}, "
           f"g2/g1=2000 -> F={asym_res[2000.0][0]:.5f} (bw ratio ~{1.0/asym_res[2000.0][2]:.1f}x).")
 
-    # 0.4 Explicit 1-Emitter Switched Gate B (1 physical TLE + 2 optical switches): exact HOM check & finite-DeltaT convergence
-    # Verify exact HOM elimination of |1_u, 1_d> across random states in C^4
+    # 0.4 Explicit 1-Emitter Switched Gate B (1 physical TLE + 2 active optical switches): exact HOM & DeltaT
     U_bs = np.array([[1.0, 1.0], [1.0, -1.0]]) / np.sqrt(2.0)
-    # In |1A, 1B>: a_1A^dag a_1B^dag -> (a_u^dag + a_d^dag)(a_u^dag - a_d^dag)/2 = ((a_u^dag)^2 - (a_d^dag)^2)/2 => coeff(a_u^dag a_d^dag) == 0!
     hom_ud = U_bs[0, 0] * U_bs[1, 1] + U_bs[0, 1] * U_bs[1, 0]
     assert abs(hom_ud) < 1e-15
 
-    # Exact finite-DeltaT convergence on the converged optimal bare TLE wavepacket
     N_o, L_o = 512, 48.0
     dt_o = L_o / N_o
     t_o = (np.arange(N_o) - N_o // 2) * dt_o
@@ -547,7 +564,7 @@ def verify_section_0_single_emitter():
     F_inf = float(-res_b.fun)
     t_f = float(np.sum(t_o * f_opt ** 2) * dt_o)
     t_h = float(np.sum(t_o * h_opt ** 2) * dt_o)
-    print(f"[0.4] Explicit 1-Emitter Switched Gate B (1 bare TLE + 2 switches; HOM |1_u,1_d|={abs(hom_ud):.1e}):")
+    print(f"[0.4] Explicit 1-Emitter Switched Gate B (1 bare TLE + 2 active switches; HOM |1_u,1_d|={abs(hom_ud):.1e}):")
     for dT in [10.0, 16.0, 20.0, 24.0]:
         Win = (np.abs(t_o - t_f) <= 0.5 * dT).astype(float)
         Wout = (np.abs(t_o - t_h) <= 0.5 * dT).astype(float)
@@ -567,7 +584,6 @@ def verify_section_0_single_emitter():
             assert abs(F_inf - F_w) < 2e-5 and eta_bar > 0.99998
         print(f"      DeltaT={dT:4.1f}/gamma: F_CZ={F_w:.6f} (loss={F_inf-F_w:.2e}), eta1={eta1:.6f}, eta2={eta2:.6f}, eta_bar={eta_bar:.6f}")
 
-    # Smooth switch (tau_r = 0.5/gamma) at DeltaT = 24/gamma
     Win_s = 0.5 * (np.tanh((12.0 - np.abs(t_o - t_f)) / 0.5) + 1.0)
     Wout_s = 0.5 * (np.tanh((12.0 - np.abs(t_o - t_h)) / 0.5) + 1.0)
     fw_s, hw_s = Win_s * f_opt, Wout_s * h_opt
@@ -641,19 +657,22 @@ def verify_section_0_single_emitter():
     eta2_fm = float(np.sum(np.abs(psi_out_fm[mask_sp]) ** 2) * (dw_fm ** 2))
     eta_bar_fm = (3.0 + eta2_fm) / 4.0
     assert abs(norm2_fm - 1.0) < 1e-3 and abs(F_fm - 0.700612) < 5e-4
-    print(f"[0.5] Passive frequency-multiplexed 1 bare TLE (w>0, w<0): F_unpost={F_fm:.6f}, "
+    print(f"[0.5] Passive frequency-multiplexed 1 bare TLE (disjoint w>0, w<0): F_unpost={F_fm:.6f}, "
           f"eta2_split={eta2_fm:.5f}, eta_bar={eta_bar_fm:.5f}, F_ratio={F_fm/eta_bar_fm:.6f} (norm2={norm2_fm:.5f}).")
     print(f"      Section 0 passed in {time.time() - t0:.2f}s.\n")
 
 
 # ---------------------------------------------------------------------------
-# SECTION 1: Bare Chiral Emitter — Exact Sobolev Theorems & Numerics
-# (Applies verbatim to 1 symmetric 3-level V-emitter [passive],
-#  1 time-multiplexed TLE [switched], and 2-emitter dual-arm KLM.)
+# SECTION 1: Bare Chiral Emitter in the SPECIFIC diag(1, a, a, b) Circuit
+# (Applies ONLY to circuits realizing M = diag(1, a, a, b) with a bare chiral
+#  NS scattering kernel: 1 passive symmetric 3-level V-emitter [Gate A, N=0],
+#  1 bare TLE + 2 active switches [Gate B, N=0], or 2 passive bare TLEs
+#  [unmultiplexed dual-arm KLM]. NOT a general no-go for arbitrary passive
+#  linear optical networks around 1 bare V-emitter.)
 # ---------------------------------------------------------------------------
 def verify_section_1_bare_emitter():
     print("=" * 78)
-    print("SECTION 1: Bare Chiral Emitter — Sobolev Theorems & Numerics")
+    print("SECTION 1: Bare Chiral Emitter in Specific diag(1,a,a,b) Circuit (Thms 1 & 2)")
     print("=" * 78)
     t0 = time.time()
 
@@ -688,8 +707,10 @@ def verify_section_1_bare_emitter():
     a_sol = np.sum(np.conj(h_sol) * f1_sol) * dt
     b_sol = a_sol ** 2 + 2.0 * np.sum(c_sol * (q_sol ** 2) * f_sol) * dt
     F_sol = F_cz_haar(a_sol, b_sol)
+    eta_sol = eta_code_diag(a_sol, b_sol)
     assert abs(a_sol - 1.0) < 1e-10 and abs(b_sol - (-0.5)) < 1e-10 and abs(F_sol - 31.0 / 40.0) < 1e-10
-    print(f"[1.1] Sech soliton: a={a_sol.real:.10f}, b={b_sol.real:.10f}, F_CZ={F_sol:.10f} (= 31/40 = 0.775)")
+    print(f"[1.1] Sech soliton [diag(1,a,a,b)]: a={a_sol.real:.10f}, b={b_sol.real:.10f}, "
+          f"F_CZ={F_sol:.10f} (=31/40=0.775), eta_code={eta_sol:.4f}, F_surv={F_sol/eta_sol:.5f}")
 
     rng = np.random.default_rng(1234)
     max_id_err, max_g_ratio, max_perp_ratio, max_db_ratio = 0.0, 0.0, 0.0, 0.0
@@ -771,7 +792,7 @@ def verify_section_1_bare_emitter():
     c3c_ub = float(np.max(c3c_vals))
     assert c1_ub < 15.5 and c2_ub < 15.5 and c3a_ub < 15.5 and c3b_ub < 15.5 and abs(c3c_ub - 15.5) < 1e-12
     assert float(np.max(c3c_vals[:-1])) < 15.5
-    print(f"[1.3] Theorem 1 algebraic cases (all <= 15.5 => F_CZ <= 31/40 = 0.775): "
+    print(f"[1.3] Theorem 1 [diag(1,a,a,b) bare emitter, |a|=1] algebraic cases (all <= 15.5 => F_CZ <= 31/40 = 0.775): "
           f"C1={c1_ub:.4f}, C2={c2_ub:.4f}, C3a={c3a_ub:.4f}, C3b={c3b_ub:.4f}, C3c={c3c_ub:.6f} (strict <15.5 for u<1)")
 
     def circle_intersections(c1, r1, c2, r2):
@@ -918,9 +939,10 @@ def verify_section_1_bare_emitter():
                       [0.965, 0.971], method="Nelder-Mead", options={"xatol": 1e-9})
     F_thm2_real_cont, F_thm2_cplx_cont = float(-r_real.fun), float(-r_cplx.fun)
     assert F_thm2_real_cont < 0.929 and F_thm2_cplx_cont < 0.980
-    print("[1.4] Theorem 2 CERTIFIED by rigorous 5D interval B&B:")
+    print("[1.4] Theorem 2 [STRICTLY for diag(1,a,a,b) bare chiral emitter circuit] CERTIFIED by 5D interval B&B:")
     print(f"      Real (f, h)   : F_CZ <= 0.929 PROVED ({nodes_real} boxes; bound peak = {F_thm2_real_cont:.6f})")
     print(f"      Complex (f, h): F_CZ <= 0.980 < 0.99 PROVED ({nodes_cplx} boxes; bound peak = {F_thm2_cplx_cont:.6f})")
+    print("      Applies to: Gate A (1 passive bare V-emitter), Gate B (1 bare TLE + 2 switches), 2-emitter KLM.")
 
     N_o, L_o = 512, 48.0
     dt_o = L_o / N_o
@@ -971,17 +993,19 @@ def verify_section_1_bare_emitter():
         return F, a, b, eta1, eta2, eta_bar, f, g
 
     F_opt, a_opt, b_opt, e1_1, e2_1, _, f_opt, g_opt = opt_bare_beta(1.0)
+    eta_code_opt = eta_code_diag(a_opt, b_opt)
     assert abs(F_opt - 0.83106241) < 1e-5 and abs(e1_1 - 1.0) < 1e-10 and abs(e2_1 - 1.0) < 1e-10
     spec_diff = float(np.sqrt(np.sum((np.abs(np.fft.fft(g_opt)) - np.abs(np.fft.fft(f_opt))) ** 2) * dt_o / N_o))
     assert spec_diff < 1e-10
-    print(f"[1.5] Bare emitter global max (f,h): F_CZ={F_opt:.8f}, a={a_opt.real:.6f}, b={b_opt.real:.6f}, |||h|-|f|||_2={spec_diff:.2e}")
+    print(f"[1.5] Bare emitter diag(1,a,a,b) global max (f,h): F_CZ={F_opt:.8f}, a={a_opt.real:.6f}, b={b_opt.real:.6f}, "
+          f"eta_code={eta_code_opt:.5f} (<0.90), |||h|-|f|||_2={spec_diff:.2e}")
 
-    print("[1.6] Bare emitter finite-beta loss curve:")
+    print("[1.6] Bare emitter diag(1,a,a,b) finite-beta loss curve (Gate A / Gate B / 2-emitter KLM):")
     for beta in [1.00, 0.99, 0.98, 0.95, 0.90]:
         Fb, _, _, e1, e2, eb, *_ = opt_bare_beta(beta)
         if beta < 1.0:
             assert e2 > e1
-        print(f"      beta={beta:.2f}: F_unpost={Fb:.6f}, F_deliv_ratio={Fb/eb:.6f}, eta1={e1:.5f}, eta2={e2:.5f}, eta_bar={eb:.5f}")
+        print(f"      beta={beta:.2f}: F_unpost={Fb:.6f}, F_deliv_ratio(eta_phys)={Fb/eb:.6f}, eta1={e1:.5f}, eta2={e2:.5f}, eta_phys={eb:.5f}")
 
     def eval_gauss_delay(p):
         sig, Ld = p
@@ -1000,7 +1024,7 @@ def verify_section_1_bare_emitter():
     res_gd = minimize(eval_gauss_delay, [1.8, 2.1], method="Nelder-Mead", options={"xatol": 1e-8, "fatol": 1e-11})
     F_gd = float(-res_gd.fun)
     assert abs(F_gd - 0.801670) < 2e-4
-    print(f"[1.7] Bare emitter Gaussian + simple delay: F_CZ={F_gd:.6f} (sig_t={res_gd.x[0]:.4f}/gamma, L={res_gd.x[1]:.4f}/gamma)")
+    print(f"[1.7] Bare emitter diag(1,a,a,b) Gaussian + simple delay: F_CZ={F_gd:.6f} (sig_t={res_gd.x[0]:.4f}/gamma, L={res_gd.x[1]:.4f}/gamma)")
 
     M_hg, s_hg = 20, 1.6
     u_hg = t_o / s_hg
@@ -1028,7 +1052,56 @@ def verify_section_1_bare_emitter():
     res_ad = minimize(eval_arb_delay, x_hg0, method="BFGS", options={"gtol": 1e-7, "maxiter": 300})
     F_ad = float(-res_ad.fun)
     assert abs(F_ad - 0.805541) < 3e-4
-    print(f"[1.8] Bare emitter arbitrary pulse + simple delay: F_CZ={F_ad:.6f} (L={res_ad.x[0]:.4f}/gamma)")
+    print(f"[1.8] Bare emitter diag(1,a,a,b) arbitrary pulse + simple delay: F_CZ={F_ad:.6f} (L={res_ad.x[0]:.4f}/gamma)")
+
+    # [1.9] Constrained code-space efficiency check (eta_code >= 0.90) for bare emitter in diag(1,a,a,b)
+    N_c9, L_c9 = 256, 36.0
+    dt_c9 = L_c9 / N_c9
+    t_c9 = (np.arange(N_c9) - N_c9 // 2) * dt_c9
+    w_c9 = 2.0 * np.pi * np.fft.fftfreq(N_c9, d=dt_c9)
+    Lc_c9, LcT_c9 = -1.0 / (0.5 + 1j * w_c9), -1.0 / (0.5 - 1j * w_c9)
+    Lq_c9, LqT_c9 = 1.0 / (0.5 - 1j * w_c9), 1.0 / (0.5 + 1j * w_c9)
+
+    def obj_c9(x, pen_w=5000.0, eta_t=0.9002):
+        fr = x[:N_c9] + 1j * x[N_c9 : 2 * N_c9]
+        gr = x[2 * N_c9 : 3 * N_c9] + 1j * x[3 * N_c9 :]
+        nf, ng = np.sqrt(np.sum(np.abs(fr) ** 2) * dt_c9), np.sqrt(np.sum(np.abs(gr) ** 2) * dt_c9)
+        f, g = fr / nf, gr / ng
+        fh, gh = np.fft.fft(f), np.fft.fft(g)
+        c, q = np.fft.ifft(Lc_c9 * fh), np.fft.ifft(Lq_c9 * gh)
+        fo = f + c
+        a = np.sum(g * fo) * dt_c9
+        b = a ** 2 + 2.0 * np.sum(c * (q ** 2) * f) * dt_c9
+        z = 1.0 + 2.0 * a - b
+        F = float((abs(z) ** 2 + 1.0 + 2.0 * abs(a) ** 2 + abs(b) ** 2) / 20.0)
+        eta = eta_code_diag(a, b)
+        Fs = F / eta
+        viol = max(0.0, eta_t - eta)
+        J = Fs - pen_w * (viol ** 2)
+        dJ_dF = 1.0 / eta
+        dJ_deta = -F / (eta ** 2) + 2.0 * pen_w * viol
+        da = dJ_dF * (np.conj(z) + np.conj(a)) / 10.0 + dJ_deta * (np.conj(a) / 2.0)
+        db = dJ_dF * (-np.conj(z) + np.conj(b)) / 20.0 + dJ_deta * (np.conj(b) / 4.0)
+        eff = da + 2.0 * a * db
+        Gf = eff * (g + np.fft.ifft(LcT_c9 * gh)) + db * 2.0 * (np.fft.ifft(LcT_c9 * np.fft.fft((q ** 2) * f)) + c * (q ** 2))
+        Gg = eff * fo + db * 2.0 * np.fft.ifft(LqT_c9 * np.fft.fft(2.0 * c * q * f))
+        gf, gg = 2.0 * np.conj(Gf), 2.0 * np.conj(Gg)
+        gf_r = (gf - np.real(np.sum(np.conj(gf) * f) * dt_c9) * f) * (dt_c9 / nf)
+        gg_r = (gg - np.real(np.sum(np.conj(gg) * g) * dt_c9) * g) * (dt_c9 / ng)
+        return -J, -np.concatenate([gf_r.real, gf_r.imag, gg_r.real, gg_r.imag]), (F, eta, Fs, a, b)
+
+    rng_c9 = np.random.default_rng(7)
+    f_in9 = np.exp(-0.5 * (t_c9 / 6.0) ** 2)
+    g_in9 = 1j * f_in9
+    x0_c9 = np.concatenate([
+        f_in9.real, 0.05 * rng_c9.normal(size=N_c9) * np.exp(-0.5 * (t_c9 / 3.0) ** 2),
+        g_in9.real, g_in9.imag + 0.05 * rng_c9.normal(size=N_c9) * np.exp(-0.5 * (t_c9 / 3.0) ** 2),
+    ])
+    res_c9 = minimize(lambda x: obj_c9(x, 5000.0, 0.9003)[:2], x0_c9, jac=True, method="L-BFGS-B", options={"maxiter": 600})
+    _, _, (F_c9, eta_c9, Fs_c9, a_c9, b_c9) = obj_c9(res_c9.x, 5000.0, 0.9003)
+    assert eta_c9 >= 0.9000 and abs(Fs_c9 - 0.8343) < 0.005
+    print(f"[1.9] Bare emitter diag(1,a,a,b) constrained to eta_code>=0.90 (complex f,h): "
+          f"F_surv={Fs_c9:.6f} (F_CZ={F_c9:.6f}, eta_code={eta_c9:.5f}).")
     print(f"      Section 1 passed in {time.time() - t0:.2f}s.\n")
 
 
@@ -1063,7 +1136,7 @@ def verify_section_2_duda_kok():
     assert abs(np.max(F_lin_curve) - 0.60) < 1e-12
     print("[2.1] Exact algebraic identity verified: DK Eq.(13) == Haar F_CZ; linear limit 0.5 - 0.1 cos(2 phi) <= 0.60")
 
-    print("[2.2] Exact stage-by-stage scattering at Duda & Kok Fig. 6 crosses (N per arm => 2N emitters total):")
+    print("[2.2] Exact stage-by-stage scattering at Duda & Kok Fig. 6 crosses (unmultiplexed KLM: 2N TLEs, 2N cavities):")
     crosses = [(1, 0.81), (2, 1.71), (5, 4.44), (8, 7.14)]
     for N_cav, g in crosses:
         Gamma, sigma_fwhm = 1.0, 0.05
@@ -1116,7 +1189,7 @@ def verify_section_2_duda_kok():
         dphi_nl = float(np.angle(J2 / (I1 ** 2)) / np.pi)
         g_pred = 1.0 / (np.sqrt(2.0) * np.tan(np.pi / (4.0 * N_cav)))
         assert abs(norm2 - 1.0) < 1e-4 and F_dk < F_lin < 0.60
-        print(f"      N={N_cav} (2N={2*N_cav:2d} emitters), g/Gamma={g:4.2f} (lin pred {g_pred:5.3f}): "
+        print(f"      N={N_cav} (2N={2*N_cav:2d} TLEs, 2N cav), g/Gamma={g:4.2f} (lin pred {g_pred:5.3f}): "
               f"I1={I1.real:+.4f}{I1.imag:+.4f}i, dphi_NL={dphi_nl:+.4f}pi | F_DK={F_dk:.5f} < F_lin={F_lin:.5f}")
 
     N_f, W_f = 1024, 32.0
@@ -1146,7 +1219,8 @@ def verify_section_2_duda_kok():
     F_n1g = float(-res_n1g.fun)
     assert F_n1g > 0.824
     print(f"[2.3] Compensated N=1 resonant cavity (kappa/g=3.0) + Gaussian + passive delay: F_CZ={F_n1g:.6f} "
-          f"(sig_w={res_n1g.x[0]:.4f}g, L={res_n1g.x[1]:.4f}/g; applies to 1 V-emitter, 1 switched TLE, or 2-emitter KLM).")
+          f"(sig_w={res_n1g.x[0]:.4f}g, L={res_n1g.x[1]:.4f}/g;")
+    print("      realized by 1 passive V-emitter + 1 cav [Gate A], 1 TLE + 1 cav + 2 active sw [Gate B], or 2 TLEs + 2 cav [KLM]).")
     print(f"      Section 2 passed in {time.time() - t0:.2f}s.\n")
 
 
@@ -1155,7 +1229,7 @@ def verify_section_2_duda_kok():
 # ---------------------------------------------------------------------------
 def verify_section_3_tian_chen():
     print("=" * 78)
-    print("SECTION 3: Refutation of Tian & Chen (arXiv:2312.10719) Table I Gates")
+    print("SECTION 3: Refutation of Tian & Chen (arXiv:2312.10719) Table I Single-NS-Node Gates")
     print("=" * 78)
     t0 = time.time()
 
@@ -1167,6 +1241,8 @@ def verify_section_3_tian_chen():
     ]
     phis = np.linspace(0.0, 2.0 * np.pi, 360, endpoint=False)
 
+    print("      (Full CZ gate from their NS node requires Gate A [1 passive V-emitter + N cav],")
+    print("       Gate B [1 TLE + N cav + 2 active switches], or unmultiplexed KLM [2 TLEs + 2N cav]):")
     for N_cav, kap, Js, F1_pub, F2_pub in tian_cases:
         M = N_cav + 1
         H0 = np.zeros((M, M), dtype=float)
@@ -1296,7 +1372,10 @@ def verify_section_3_tian_chen():
 
 
 # ---------------------------------------------------------------------------
-# SECTION 4: Detuned N-Cavity Polariton & Leaky Band-Edge Gates
+# SECTION 4: Detuned N-Cavity Polariton & Leaky Band-Edge diag(1,a,a,b) Gates
+# (Requires Gate A [1 passive symmetric 3-level V-emitter + N pol.-deg. cav],
+#  Gate B [1 TLE + N cav + 2 active switches], or dual-arm KLM [2 TLEs + 2N cav].
+#  Explicitly NOT realizable with 1 passive two-level emitter due to Theorem 0!)
 # ---------------------------------------------------------------------------
 def opt_and_rk4_verify_network(H0, kap, N=512, W=14.0, sub=6, seed=42):
     M = H0.shape[0]
@@ -1429,7 +1508,7 @@ def opt_and_rk4_verify_network(H0, kap, N=512, W=14.0, sub=6, seed=42):
 
 def verify_section_4_detuned_cavities():
     print("=" * 78)
-    print("SECTION 4: Detuned N-Cavity Polariton & Leaky Band-Edge Gates")
+    print("SECTION 4: Detuned N-Cavity Polariton & Leaky Band-Edge diag(1,a,a,b) Gates")
     print("=" * 78)
     t0 = time.time()
 
@@ -1463,17 +1542,20 @@ def verify_section_4_detuned_cavities():
         ("N=5 detuned chain", chain_H0(0.3483, [-0.2757, 0.0020, -0.0010, 0.0009], [0.6712, 0.7002, 0.8084, 1.3311]), 3.7207, 14.0, 0.9285, 2e-5),
     ]
     print("[4.2] Independent frequency-space vs 4th-order RK4 verification")
-    print("      (1 V-emitter + N pol.-deg. cav [passive] | 1 TLE + N cav + 2 sw [switched] | 2 TLEs + 2N cav [KLM]):")
+    print("      Architectures: Gate A (1 passive 3-level V-emitter + N pol.-deg. cav) |")
+    print("                     Gate B (1 TLE + N cav + 2 active switches) | KLM (2 TLEs + 2N cav).")
+    print("      (NOT realizable with 1 passive two-level emitter, which Theorem 0 caps at < 90.914%.)")
     n5_ab = None
     for name, H0, kap, W_use, F_min, diff_tol in configs:
         F_f, F_t, F_d, a_f, b_f, sdiff, tt, pop = opt_and_rk4_verify_network(H0, kap, N=512, W=W_use, sub=6)
         assert F_t > F_min and abs(F_f - F_t) < diff_tol and sdiff < 1e-5 and pop < 5e-5
+        eta_c = eta_code_diag(a_f, b_f)
+        F_surv_c = F_f / eta_c
         if name.startswith("N=5"):
             n5_ab = (a_f, b_f)
         print(f"      {name:32s}: F_freq={F_f:.6f}, F_RK4={F_t:.6f} (diff={abs(F_f-F_t):.1e}) | "
-              f"F_disp={F_d:.5f}, |a|={abs(a_f):.5f}, |b|={abs(b_f):.5f}, |||h|-|f|||_2={sdiff:.1e}")
+              f"F_disp={F_d:.5f}, eta_code={eta_c:.5f}, F_surv={F_surv_c:.5f}, |||h|-|f|||_2={sdiff:.1e}")
 
-    # Exact switch + delay loss budget for Switched Gate B using exact complex (a, b) of N=5 detuned chain
     a5, b5 = n5_ab
     print("[4.3] Switched Gate B (1 TLE + 5 detuned cavities + 2 active switches) switch & delay loss budget:")
     for eta_sw, eta_del in [(1.00, 1.00), (0.99, 0.99), (0.98, 0.99), (0.95, 0.98)]:
@@ -1482,7 +1564,7 @@ def verify_section_4_detuned_cavities():
         m2 = eta_del * (eta_sw ** 2) * b5
         Fu = float((abs(m0 + 2.0 * m1 - m2) ** 2 + m0 ** 2 + 2.0 * abs(m1) ** 2 + abs(m2) ** 2) / 20.0)
         eta_tot = (eta_del ** 2) * (1.0 + 2.0 * (eta_sw ** 2) + (eta_sw ** 4)) / 4.0
-        print(f"      eta_sw={eta_sw:.2f}/sw, eta_del={eta_del:.2f}: F_unpost={Fu:.6f}, eta_bar={eta_tot:.5f}, F_deliv_ratio={Fu/eta_tot:.6f}")
+        print(f"      eta_sw={eta_sw:.2f}/sw, eta_del={eta_del:.2f}: F_unpost={Fu:.6f}, eta_phys={eta_tot:.5f}, F_ratio(eta_phys)={Fu/eta_tot:.6f}")
 
     # Exact N = infinity semi-infinite CROW bound-state trapping check
     De, Dc1, J = 0.45, -0.28, 0.72

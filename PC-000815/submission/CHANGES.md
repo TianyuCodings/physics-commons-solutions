@@ -1,73 +1,97 @@
-# Changes Made in Response to Reviewers' Requests (Issue #11610 — PC-000815)
+# Changes Made in Response to Reviewers' Requests (Issue #11610 — PC-000815, Revision Round 2)
 
-Every numbered point from the review on [issue #11610](https://github.com/OpenRSI-Foundation/physics-commons/issues/11610) has been addressed in full in `SOLUTION.md` and `verify.py`.
+Every numbered request from the Revision Round 2 review (`<!-- pc-intake:revision-2 -->`, 2026-12-29) on [issue #11610](https://github.com/OpenRSI-Foundation/physics-commons/issues/11610) has been addressed in full across `SOLUTION.md`, `verify.py`, `README.md`, and the non-truncating Ready-to-Apply GitHub issue replacement blocks below. All Revision Round 1 fixes (withdrawal of combined AR6+CMIP6 bounds, removal of unscreened phase-validation claims and unverified citations, Chao et al. 2024 `+0.06 ± 0.02` discussion, reclassification of Myers et al. 2021 as a parametric sensitivity test, full Supporting Check C sweep distribution, and narrowing `## Claim` to `partial result`) remain fully intact.
 
 ---
 
-## Request 1: Withdraw or rebuild harmonized bounds, remove `CALIPSO-T50-validated` label, reclassify Myers (2021) as a sensitivity test, and discuss Chao et al. (2024) `+0.06 ± 0.02`
+## Request 1: Bring the whole submission (issue Title, `Which open part`, `Earlier submissions`, and pinned `PC-000815/README.md`) in line with the revised Result
 
-**Reviewer request:**
-> "Please withdraw or rebuild the harmonized bounds: they combine the AR6 value with a CMIP6 mean as two lines of evidence with an assumed correlation of 0 to 0.5, although AR6 (Section 7.4.2.4, p. 974) already rests its value on observational estimates and improved model-observation agreement, and your 10 CMIP6 models are not screened by phase partitioning (Tan et al. 2025 find the CMIP6 mean T50 agrees with observations by averaging too-liquid and too-icy models), so neither the narrower interval nor the label 'CALIPSO-T50-validated' is supported. Likewise, the global values up to +0.133 rest on an assumed 0.35 to 0.50 optical-depth share of Myers et al.'s net amount-plus-optical-depth feedback, so they are a sensitivity test rather than a bound. Chao et al.'s positive short-term value for the 30-40/70-90 bands (+0.06 +/- 0.02) should be discussed where your 30-90 bound uses a near-zero model value."
+**Reviewer request (verbatim):**
+> "Please bring the whole submission in line with the revised Result: the issue fields 'Which open part does this address?' and 'Earlier submissions this builds on' still claim Theorems 1 to 3 and the harmonized bounds, and PC-000815/README.md in the pinned materials is still the earlier write-up (claiming to resolve the problem, with the AR6 plus CMIP6 bounds, the 'CALIPSO-T50-validated' label and the sigma-level exclusions), so update or remove these."
 
 **How addressed:**
-1. **Complete withdrawal of combined AR6 + CMIP6 harmonized bounds (`GLS` and `Gaussian Mixture`) and removal of `CALIPSO-T50-validated`:**
-   - **Old:** Combined IPCC AR6 SW-converted ($-0.034 \pm 0.056$) with the unscreened CMIP6-10 mean ($-0.061 \pm 0.051$, mislabeled *"CALIPSO-$T_{50}$-validated"*) via GLS ($\rho \in \{0, 0.25, 0.50\}$) and Gaussian mixture to claim narrower harmonized bounds: $40^\circ\text{–}70^\circ$ $-0.049 \pm 0.042$ (GLS) / $-0.047 \pm 0.055$ (Mix), $30^\circ\text{–}90^\circ$ $-0.055 \pm 0.056$ (GLS) / $-0.053 \pm 0.069$ (Mix), Global Case C1 $-0.050 \pm 0.067$ (GLS) / $-0.048 \pm 0.079$ (Mix), and unified 90% envelope $[-0.177, +0.133]$ with $2.66\text{–}3.68\sigma$ exclusion claims.
-   - **New:** All AR6+CMIP6 GLS/Mixture combinations, the unified $[-0.177, +0.133]$ envelope, the $2.66\text{–}3.68\sigma$ exclusion assertions, and the label `"CALIPSO-T50-validated"` have been **completely removed** from `SOLUTION.md` and `verify.py`. Both published assessments and unscreened model ensembles are now reported **separately** side by side on a common SW basis:
-     - IPCC AR6 (2021) $40^\circ\text{–}70^\circ$ SW-converted ($\div 0.8910$): **$-0.034 \pm 0.056$** (90% CI $[-0.126, +0.059]$; explicitly noting AR6 Section 7.4.2.4, p. 974 already rests on observational estimates and improved CMIP6 model-observation agreement).
-     - Sherwood et al. (2020) $40^\circ\text{–}70^\circ$ SW-converted: **$0.000 \pm 0.112$** (90% CI $[-0.185, +0.185]$).
-     - Unscreened CMIP6-10 `amip-p4K`: $40^\circ\text{–}70^\circ$ **$-0.061 \pm 0.048$** (median $-0.046$, range $[-0.178, -0.007]$), $50^\circ\text{–}90^\circ$ **$-0.057 \pm 0.030$** (17/17 CMIP5+6 $<0$), $30^\circ\text{–}90^\circ$ **$-0.067 \pm 0.061$** (Net $-0.059 \pm 0.055$), Global **$-0.061 \pm 0.071$** (explicitly caveated via Tan et al., 2025: CMIP6 mean $T_{50} = -21.0^\circ\text{C}$ matches CALIPSO-GOCCP $-19.7^\circ\text{C}$ by averaging 18 models that overestimate supercooled liquid water and 17 models that underestimate it, and the 10 models are not screened by $T_{50}$).
-     - Unscreened CMIP5-7 `amip4K`: $40^\circ\text{–}70^\circ$ $-0.095 \pm 0.057$, $50^\circ\text{–}90^\circ$ $-0.084 \pm 0.047$, $30^\circ\text{–}90^\circ$ $-0.107 \pm 0.064$, Global $-0.102 \pm 0.067$.
-2. **Myers et al. (2021) calculation explicitly reclassified as a parametric sensitivity test (not a bound):**
-   - **Old:** Presented Case C2 ($+0.032$ to $+0.060$, 90% CI up to $+0.133$) inside the "Harmonized Quantitative Bounds" table and merged it into a "Unified 90% structural envelope $[-0.177, +0.133]$".
-   - **New:** Removed from the main comparison table and explicitly presented as a **parametric sensitivity test (not a bound)** resting on an assumed optical-depth share $f_\tau \in [0.35, 0.50]$ ($\sigma_f = 0.10$) applied to Myers et al.'s $+0.19 \pm 0.12$ (90% CI) $60^\circ\text{S–}60^\circ\text{N}$ marine low-cloud total (amount + $\tau$) feedback plus the excluded CMIP6-10 complement ($-0.0350 \pm 0.0151$), yielding $+0.032 \pm 0.036$ ($[-0.028, +0.091]$) at $f_\tau = 0.35$ and $+0.060 \pm 0.045$ ($[-0.014, +0.133]$) at $f_\tau = 0.50$.
-3. **Explicit discussion of Chao et al. (2024)'s positive short-term value for $30^\circ\text{–}40^\circ / 70^\circ\text{–}90^\circ$ (`+0.06 ± 0.02`):**
-   - **Old:** Constructed a $30^\circ\text{–}90^\circ$ bound by adding the near-zero CMIP6 $30^\circ\text{–}40^\circ / 70^\circ\text{–}90^\circ$ sum ($-0.006 \pm 0.018$ SW) without mentioning Chao et al. (2024)'s positive short-term $30^\circ\text{–}40^\circ / 70^\circ\text{–}90^\circ$ result.
-   - **New:** Directly compares CMIP6-10's near-zero long-term $30^\circ\text{–}40^\circ / 70^\circ\text{–}90^\circ$ Net value ($-0.0050 \pm 0.0161$; SW $-0.0060 \pm 0.0176$) against Chao et al. (2024, Table 2) short-term observed Net unobscured `LO680` $\tau$: **$+0.06 \pm 0.02$** (2002–2022, 90% CI) and **$+0.09 \pm 0.05$** (2002–2014; 15/17 CMIP6 AMIP models biased low at 90% CI, 16/17 at 66% CI), alongside $40^\circ\text{–}70^\circ$ **$+0.05 \pm 0.04$** (2002–2022) / $+0.09 \pm 0.08$ (2002–2014; sum $+0.11$ / $+0.18$ across $30^\circ\text{–}90^\circ$ vs. CMIP6 long-term $-0.059$ Net). Discusses both the systematic short-term low bias of CMIP6 models and Chao et al. Section 3.8's finding that short-term interannual feedbacks are uncorrelated across models with long-term $4\times\text{CO}_2$ feedbacks.
+1. **Replaced stale `PC-000815/README.md`:** Wrote a completely clean, 100%-consistent [`README.md`](README.md) that replaces the stale Round-0 write-up pinned at `0b95bb442fabc3b4d5c89078a2f4b84223b0b3f6/PC-000815/README.md`. The revised `README.md` states `Claim: partial result`, points cleanly to `SOLUTION.md`, `CHANGES.md`, and `verify.py`, summarizes the revised diagnostic and Supporting Checks A–C, and contains zero references to Theorems 1–3, harmonized/combined AR6+CMIP6 bounds, resolving PC-000815, `CALIPSO-T50-validated`, Wall et al. (2025), or sigma-level exclusions.
+2. **Audited and updated `SOLUTION.md` and `verify.py` end-to-end:** Added a clean revised `# Title` to `SOLUTION.md`, kept strictly the 7 required `##` sections (`Result`, `Claim`, `Which open part`, `Derivation`, `Verification`, `Sources`, `Comparison with known results`), removed every residual reference to combined/harmonized bounds, `CALIPSO-T50-validated`, Theorems 1–3, problem resolution, or sigma-level exclusions across `SOLUTION.md`, `README.md`, and `verify.py`, updated Tan et al. (2025)'s printed CMIP6 mean $T_{50}$ to `$-21^\circ\text{C}$`, and verified all 1,105 embedded Zelinka et al. (2022) archive values against the official GitHub JSONs (0 mismatches) and `python3 -I -W error verify.py` (exit code `0` in `0.52 s`).
+3. **Provided complete, untruncated, form-cap-safe drop-in GitHub issue replacement blocks below** (strictly within the live GitHub form caps: Title `< 200`, `Which open part` `< 1,500`, `Earlier submissions` `< 2,500`, `Result` `< 3,500` chars; matching the corresponding sections in `SOLUTION.md` so no field is cut off mid-sentence):
+   - **Issue Title** (replacing the stale Round-0 title),
+   - **`### Which open part does this address?`** (removing Theorems 1–3 and harmonized bounds, aligning fully with the revised Result),
+   - **`### Earlier submissions this builds on`** (confirming 0 other submissions besides #11610 via live GitHub API search and replacing the stale, truncated Round-0 comparison table), and
+   - **`### Result`** (complete, untruncated revised Result incorporating Request 2 in full).
 
 ---
 
-## Request 2: Correct the statement that overlap ratio `0.366` (factor `1.37`) is an upper bound and update all-sky numbers and wording
+## Request 2: Credit Zhou et al. (2026)'s own mid- to high-level cloud attribution & all-level scope in `Result`, frame our high-vs-low regression as a quantification (with omitted LW compensation as the distinct added point), and note the non-like-for-like mid- to low-latitude ocean domain of `r = -0.96`
 
-**Reviewer request:**
-> "Please correct the statement that the overlap ratio 0.366 (factor 1.37) is a conservative upper-magnitude bound, since verify.py shows it is the median of your parameter sweep, with a 90th percentile of 0.501 and a maximum of 0.632 (absorption lowering the ratio does not turn a median into an upper bound), and update the all-sky numbers and wording to match."
+**Reviewer request (verbatim):**
+> "Please state in the Result that Zhou et al. (2026) already report that the global SW optical-depth feedback is driven primarily by mid- to high-level clouds (Results, citing fig. S5) and describe their constraint as covering clouds at all levels, so present your high-cloud versus low-cloud regression as a quantification of their statement rather than a new diagnosis (with the omitted longwave compensation as the distinct added point), and note that their r = -0.96 is for mid- to low-latitude oceans and so is not a like-for-like match with your global value."
 
 **How addressed:**
-- **Old:** Called $\eta_{\text{ov}} = 0.366$ (multiplier $\times 1.37$) a *"conservative upper-magnitude bound"* (and asserted *"amplifies unobscured `LO680` SW $\tau$ by at most $\sim 1.37$"*) based on non-conservative Delta-Eddington absorption lowering $\eta_{\text{ov}}$ relative to $\omega_0 = 1$, and tabulated all-sky numbers using only $\times 1.37$.
-- **New:** Removed the erroneous "conservative upper-magnitude bound" and "at most $\sim 1.37$" wording everywhere (including the `verify.py` assertion comment). Now reports the **full 162-configuration conservative sweep distribution** explicitly in `Result`, `Derivation`, `Verification`, and `verify.py`:
-  - **Median:** $\eta_{\text{ov}} = \mathbf{0.366}$ (multiplier $\mathbf{\times 1.366}$, i.e., $\times 1.37$),
-  - **10th–90th percentile:** $\eta_{\text{ov}} \in \mathbf{[0.262, 0.501]}$ ($\mathbf{\times 1.262\text{–}1.501}$),
-  - **Full sweep min–max:** $\eta_{\text{ov}} \in \mathbf{[0.204, 0.632]}$ ($\mathbf{\times 1.204\text{–}1.632}$),
-  - **Strict transparent-upper-cloud ceiling ($S = 1, \bar{U} = 0.45$):** $\eta_{\text{ov}} \le \mathbf{0.818}$ ($\mathbf{\times 1.818}$).
-- Explicitly states that while Delta-Eddington cloud absorption ($\omega_0 < 1$) strictly reduces $\eta_{\text{ov}}$ at every fixed configuration ($\omega_0 = 1.000$: median $0.353$, 90th $0.498$, max $0.614$; $\omega_0 = 0.990$: median $0.269$, 90th $0.387$, max $0.478$; $\omega_0 = 0.980$: median $0.229$, 90th $0.341$, max $0.418$), this does **not** make the conservative median ($0.366$) an upper bound.
-- **Updated all-sky illustrative numbers** now report **median ($\times 1.37$, sweep-spread propagated) | 90th percentile ($\times 1.50$) | sweep maximum ($\times 1.63$) | strict $S=1$ ceiling ($\times 1.82$)** side by side for every benchmark:
-  - IPCC AR6 SW-converted ($40^\circ\text{–}70^\circ$, unobscured $-0.034 \pm 0.056$): **$-0.046 \pm 0.077$** (med) | **$-0.051 \pm 0.084$** (90th) | **$-0.055 \pm 0.092$** (max) | $-0.061$ ($S=1$ ceiling).
-  - Unscreened CMIP6-10 ($40^\circ\text{–}70^\circ$, unobscured $-0.061 \pm 0.048$): **$-0.083 \pm 0.066$** (med) | **$-0.091 \pm 0.072$** (90th) | **$-0.099 \pm 0.079$** (max) | $-0.110$ ($S=1$).
-  - Unscreened CMIP6-10 ($50^\circ\text{–}90^\circ$, unobscured $-0.057 \pm 0.030$): **$-0.078 \pm 0.041$** (med) | **$-0.086 \pm 0.045$** (90th) | **$-0.093 \pm 0.049$** (max) | $-0.104$ ($S=1$).
-  - Unscreened CMIP6-10 ($30^\circ\text{–}90^\circ$, unobscured $-0.067 \pm 0.061$): **$-0.091 \pm 0.084$** (med) | **$-0.100 \pm 0.092$** (90th) | **$-0.109 \pm 0.100$** (max) | $-0.121$ ($S=1$).
-  - Unscreened CMIP6-10 (Global, unobscured $-0.061 \pm 0.071$): **$-0.084 \pm 0.098$** (med) | **$-0.092 \pm 0.107$** (90th) | **$-0.100 \pm 0.116$** (max) | $-0.112$ ($S=1$).
+Directly re-verified Zhou et al. (2026, *Science Advances* 12(23), eaea0731, `PMC13240212`) verbatim:
+- **Introduction:** *"This study aims to fill that gap by providing observational constraint on $\tau$ feedback for clouds at all levels globally."*
+- **Results (citing fig. S5):** *"Further analysis shows that the global SW $\tau$ feedback is driven primarily by mid- to high-level clouds (fig. S5). In particular, the underestimation of $R_{\text{CI2W}}$ over mid- to low-latitude oceans—where $R_{\text{CI2W}}$ exhibits a strong negative correlation with the feedback from these cloud levels ($r = -0.96$, $P < 0.001$)—propagates to influence the global $\tau$ feedback estimate."*
+- **Longwave omission:** Full-text verification confirms zero mentions of longwave optical-depth feedback or infrared emissivity compensation in Zhou et al. (2026).
+
+Accordingly, we updated `## Result` (and consistently `# Title`, `## Which open part`, `## Derivation`, `## Verification`, `## Comparison with known results`, `README.md`, and `verify.py`) to state all three points explicitly:
+1. **Explicit credit to Zhou et al. (2026) upfront in `## Result`:** States immediately that Zhou et al. (2026) explicitly describe their constraint as covering clouds at all levels globally (Introduction) and already report in their Results (citing fig. S5) that the global SW optical-depth feedback is driven primarily by mid- to high-level clouds.
+2. **High-cloud vs. low-cloud regression reframed as a quantification, with omitted LW compensation as the distinct added point:** Presents the `HI680` vs. `LO680` inter-model regression and LOOCV analysis on Zelinka et al. (2022)'s archive explicitly as a **quantification of Zhou et al.'s statement** (quantifying the 68.1% tropical / 31.9% extratropical `HI680` slope shares and demonstrating zero negative correlation or LOOCV skill for unobscured `LO680` SW $\tau$), and identifies the **omitted 50–59% compensating free-tropospheric (`HI680`) LW emissivity thickening** (collapsing `ALL` Net $\tau$ significance to $p = 0.055$, LOOCV skill to $r = +0.333$, and leave-`GFDL-CM4`-out $r$ to $-0.295$, and returning total net cloud feedback from $+0.30$ to $+0.417\text{--}+0.440\text{ W m}^{-2}\text{ K}^{-1}$) as the **distinct added point**.
+3. **Explicit non-like-for-like domain caveat everywhere `r = -0.96` appears:** Removed the earlier phrase *"matching Zhou et al.'s note of $r = -0.96$ for $\text{CTP} < 680\text{ hPa}$"* and explicitly stated in `## Result`, `## Which open part`, `## Derivation`, `## Verification`, `## Comparison with known results`, `README.md`, and `verify.py` that Zhou et al.'s $r = -0.96$ ($P < 0.001$) is computed over **mid- to low-latitude oceans** and is therefore **not a like-for-like match** with our global all-surface `HI680` SW $\tau$ vs. global-mean $R_{\text{CI2W}}$ correlation ($r = -0.9595$, $p = 1.61\times 10^{-4}$; Table S3 provides only global-mean $R_{\text{CI2W}}$).
 
 ---
 
-## Request 3: Narrow claim to what is genuinely new; frame kernel/two-stream identities as supporting checks and Zhou et al. (2026) re-analysis as an inter-model regression diagnostic
+## Ready-to-Apply GitHub Issue & README Updates
 
-**Reviewer request:**
-> "Please narrow the claim to what is new: Zelinka et al. 2025 (ACP 25, 1477) already states that the obscuration-induced term is by definition solely an amount component, Zelinka et al. 2016 introduced the low/free-troposphere split to avoid ambiguities and low-cloud aliasing in the unsplit decomposition, and the shielding formula is standard two-stream layer adding, so present these as supporting checks, and if the re-analysis of Zhou et al. 2026 is the main result, present it as an inter-model regression diagnostic rather than a new observational constraint or a resolution of PC-815."
+> **Note on `PC-000815/README.md`:** Replace the stale pinned `PC-000815/README.md` directly with the new [`README.md`](README.md) in this submission directory. Each GitHub issue block below is complete, untruncated, and sized strictly under the live GitHub form caps.
 
-**How addressed:**
-1. **Claim narrowed:** Changed `## Claim` from `improvement of the published record` to **`partial result`**, and removed all claims of "resolving PC-815" or establishing a new observational constraint.
-2. **Established theory explicitly framed as Supporting Checks A, B, and C (no longer called "Theorems 1–3"):**
-   - **Supporting Check A** prominently cites Zelinka et al. (2025, *ACP* 25, 1477, Section 2, p. 1480) upfront for establishing that the obscuration-induced term is by definition solely an amount component, presenting the machine-precision verification and finite-amplitude scaling $\gamma_{\text{LO}}$ ($|\Delta_{\text{obsc}}\lambda^{\text{LO}}_{\text{SW},\tau}| \le 0.0118$) as a supporting check.
-   - **Supporting Check B** prominently cites Zelinka et al. (2016, Section 5) upfront for introducing the $680\text{ hPa}$ split to avoid unsplit ambiguities and low-cloud aliasing, presenting the 17-model aliasing quantification ($+0.0656 \pm 0.0896$; Zhou-8 $+0.0772 \pm 0.0725$, uncorrelated with $R_{\text{CI2W}}$ at $r = +0.128$) as a supporting check.
-   - **Supporting Check C** explicitly describes the multilayer shielding formula as standard two-stream layer adding used as a supporting check to estimate static overlap magnitudes across its full distribution.
-3. **Main result strengthened and explicitly framed as an inter-model regression & LOOCV diagnostic of Zhou et al. (2026):**
-   - Directly incorporated Zhou et al. (2026)'s exact per-model $R_{\text{CI2W}}$ values from **Table S3** of their Supplementary Materials (`sciadv.aea0731_sm.pdf`, p. 15) alongside Zelinka et al. (2022)'s official JSONs.
-   - Reproduces Zhou et al.'s baseline (`-0.1802 ± 0.1416`, $r = -0.9306$, $R^2 = 0.866$, LOOCV $r = +0.893$, $\text{RMSE} = 0.064$) and directly demonstrates against $R_{\text{CI2W}}$ that:
-     - $R_{\text{CI2W}}$ tracks `HI680` SW $\tau$ ($r = -0.9595$, LOOCV $r = +0.939$; 68.1% tropical, 31.9% extratropical) and has zero negative correlation or LOOCV skill for unobscured `LO680` SW $\tau$ (global $r = +0.306$, LOOCV $-0.099$; $40^\circ\text{–}70^\circ$ $r = +0.198$, LOOCV $-0.360$; $50^\circ\text{–}90^\circ$ $r = +0.044$, LOOCV $-0.742$).
-     - `ALL` LW $\tau$ correlates strongly and positively with $R_{\text{CI2W}}$ ($r = +0.8288$, $p = 0.011$, LOOCV $r = +0.715$, slope $+0.910 \pm 0.251$), cancelling **58.8%** of the `ALL` SW $\tau$ vs. $R_{\text{CI2W}}$ slope (and 56.5% in Zhou-8 / 50.3% in CMIP6-10 via LW–SW regression), causing `ALL` Net $\tau$ vs. $R_{\text{CI2W}}$ to lose statistical significance ($r = -0.6967$, $p = 0.0548$), lose LOOCV skill ($r = +0.333$, $p = 0.420$), and collapse to $r = -0.295$ ($p = 0.521$) upon excluding the single leverage model `GFDL-CM4`.
-     - Propagating LW compensation moves Zhou et al.'s revised total net cloud feedback from $+0.30$ to $+0.417\text{–}+0.440\text{ W m}^{-2}\text{ K}^{-1}$ (consistent with IPCC AR6 $+0.42$), explicitly presented as a diagnostic sensitivity rather than a new observational constraint.
+### Replacement Issue Title (150 chars)
 
----
+```text
+[PC-815] Solution: Inter-model diagnostic of omitted longwave compensation and vertical attribution in global cloud optical-depth feedback constraints
+```
 
-## Additional Integrity Fix
+### Replacement `### Which open part does this address?`
 
-- **Removed unverified citation (Wall et al., 2025):** Inspection of `/workspace/work/PC-000815/papers/wall2025.pdf` showed it was a 919-byte HTTP 403 error page rather than the article PDF. In accordance with strict source-verification standards (cite only directly opened sources), Wall et al. (2025) and its numbers were removed from `SOLUTION.md` and `verify.py`. Every remaining source (19 references) was directly downloaded, opened, and verified.
+```markdown
+### Which open part does this address?
+
+PC-000815 (Ceppi et al., 2017; Gordon & Klein, 2014; Zelinka et al., 2016; IPCC AR6, 2021) leaves open (a) the true global/extratropical low-cloud ($\text{CTP} > 680\text{ hPa}$) SW $\tau$ feedback, and (b) how near-zero low-cloud assessments (AR6 $-0.03 \pm 0.05$ Net; Sherwood et al., 2020 $0.00 \pm 0.10$) relate to all-level global SW $\tau$ constraints such as Zhou et al. (2026, $-0.43 \pm 0.12\text{ W m}^{-2}\text{ K}^{-1}$), who cover all levels globally and already report mid- to high-level dominance (Results, fig. S5).
+
+We address **part (b)** via an inter-model regression/LOOCV diagnostic on Zelinka et al. (2022)'s CMIP5/CMIP6 archive plus three supporting checks (Zelinka et al., 2016, 2025; two-stream adding): (1) **quantifying** Zhou et al.'s vertical attribution (global `HI680` SW $\tau$ vs. global $R_{\text{CI2W}}$: $r = -0.960$, 68.1% tropical—noting Zhou et al.'s $r = -0.96$ is for mid- to low-latitude oceans and not like-for-like—vs. zero skill for unobscured `LO680`, $r = +0.306$, LOOCV $-0.099$); and (2) as the **distinct added point**, showing omitted `HI680` LW emissivity thickening cancels **50–59%** of the SW $\tau$ shift, collapsing `ALL` Net $\tau$ significance ($p = 0.055$), LOOCV ($+0.333$), and no-`GFDL-CM4` $r$ ($-0.295$) and shifting implied net cloud feedback back to $+0.417\text{--}+0.440$. Part (a) remains open (Myers et al., 2021; Chao et al., 2024; Tan et al., 2025; Mülmenstädt et al., 2021).
+```
+
+### Replacement `### Earlier submissions this builds on`
+
+```markdown
+### Earlier submissions this builds on
+
+None. Live GitHub search (`"[PC-815]"`) on `OpenRSI-Foundation/physics-commons` confirms **0 other submissions** besides #11610.
+
+Common-basis comparison ($\text{W m}^{-2}\text{ K}^{-1}$; $1\sigma$ unless 90% CI):
+
+| Study | Layer & Domain | Value | Relation & Caveats |
+| :--- | :--- | :---: | :--- |
+| **Terai (2016)** | `LO680`, $40\text{--}70^\circ$ | $+0.24$ loc. | $+0.071$ global (Sherwood 2020). |
+| **Ceppi (2016b)** | All-CTP, $45\text{--}60^\circ\text{S}$ | $-0.91\pm 0.82$ | Adj. $-0.059$ ($40\text{--}70^\circ$); incl. `HI680`. |
+| **Sherwood (2020)** | `LO680` Net, $40\text{--}70^\circ$ | $0.00\pm 0.10$ | SW ($\div 0.891$): $0.000\pm 0.112$. |
+| **IPCC AR6 (2021)** | `LO680` Net, $40\text{--}70^\circ$ | $-0.03\pm 0.05$ | SW: $-0.034\pm 0.056$ (all-sky $-0.046$/$-0.051$/$-0.055$); kept separate. |
+| **Myers (2021)** | `LO680`, $60^\circ\text{S--}60^\circ\text{N}$ ocn | $+0.19\pm 0.12$ (90%) | $f_\tau\in[0.35,0.50]$ + comp. ($-0.035$) $\to$ sensitivity test $+0.032\text{ to }+0.060$ (not bound). |
+| **Chao (2024)** | `LO680` short-term | $40\text{--}70$: $+0.05\pm 0.04$; $30\text{--}40/70\text{--}90$: $+0.06\pm 0.02$ | Positive short-term vs. CMIP6 $-0.005$ in $30\text{--}40/70\text{--}90$. |
+| **Mülmenstädt (2021)** | ECHAM-HAMMOZ | $\lambda_\ell: -0.059\to-0.171$ | Warm-rain sensitivity ($\Delta\lambda_\ell\in[-0.112,-0.018]$). |
+| **Tan (2025)** | $T_{50}$ ($>60^\circ$, 61 GCMs) | GOCCP $-19.7^\circ\text{C}$; CMIP5 $-15.8^\circ\text{C}$; CMIP6 $-21^\circ\text{C}$ | CMIP6 averages 18 too-liquid & 17 too-icy GCMs; unscreened. |
+| **CMIP5/6 (Zelinka 2022)** | `LO680` SW $\tau$ ($40\text{--}70$/$50\text{--}90$/Gl.) | CMIP5 $-0.095$/$-0.084$/$-0.102$; CMIP6 $-0.061$/$-0.057$/$-0.061$ | Unscreened (Zelinka 2020); 17/17 $<0$ in $50\text{--}90^\circ$. |
+| **Zelinka (2016, 2025)** | Kernel method | $680\text{ hPa}$ split; obscuration = amount | Verified by Checks A & B ($\Delta_{\text{obsc}}\le 0.012$; alias $+0.066\pm 0.090$). |
+| **Zhou (2026)** | All-level SW $\tau$ (8 GCMs; $r=-0.96$ mid- to low-lat oceans, fig. S5) | $-0.18\to-0.43\pm 0.12$; Net $+0.54\to+0.30$ | Already reports mid- to high-level dominance & all-level scope. We quantify global `HI680` ($r=-0.960$, not like-for-like w/ ocean $r=-0.96$) vs. `LO680` ($+0.306$, LOOCV $-0.099$), and add 50.3–58.8% LW cancellation (Net $\tau$ LOOCV $+0.333$, no-`GFDL-CM4` $-0.295$; net $+0.417\text{--}+0.440$). |
+```
+
+### Replacement `### Result`
+
+```markdown
+### Result
+
+This submission presents an **inter-model regression and LOOCV diagnostic** of Zhou et al. (2026) on Zelinka et al. (2022)'s CMIP5/CMIP6 ISCCP kernel archive ($N=17$, including Zhou et al.'s 8 CMIP6 models), plus **three supporting checks** of established theory (Zelinka et al., 2016, 2025; two-stream adding) and a **separate common-basis comparison** of low-cloud ($\text{CTP}>680\text{ hPa}$, `LO680`) SW $\tau$ feedback estimates ($\text{W m}^{-2}\text{ K}^{-1}$). It does **not** claim a new observational constraint or a resolution of PC-000815.
+
+Zhou et al. (2026) describe their constraint ($-0.43\pm 0.12$) as covering **clouds at all levels globally** (Introduction) and **already report (Results, citing fig. S5) that global SW $\tau$ feedback is driven primarily by mid- to high-level clouds** (Fig. 2: $\text{CTP}<680\text{ hPa}$). Our `HI680` vs. `LO680` regression is thus a **quantification of Zhou et al.'s statement**, while **omitted 50–59% compensating free-tropospheric (`HI680`) longwave (LW) emissivity thickening** is the **distinct added point**:
+
+- **Quantifying Zhou et al.'s vertical attribution (non-like-for-like $r=-0.96$):** Reproducing global `ALL` SW $\tau$ vs. Table S3 global $R_{\text{CI2W}}$ ($r=-0.931$, LOOCV $+0.893$, $-0.428$ at $0.41$) shows global all-surface `HI680` SW $\tau$ tracks global $R_{\text{CI2W}}$ at $r=-0.9595$ ($p=1.61\times 10^{-4}$, slope $-1.864\pm 0.223$, LOOCV $+0.939$; 68.1% tropical $0\text{--}30^\circ$, 31.9% extratropical $30\text{--}90^\circ$). **Domain caveat:** Zhou et al.'s $r=-0.96$ ($P<0.001$, Results, fig. S5) is for **mid- to low-latitude oceans** and is **not like-for-like** with our global all-surface value. Global $R_{\text{CI2W}}$ has zero negative correlation or LOOCV skill for unobscured `LO680` SW $\tau$ globally ($r=+0.306$, $p=0.461$, LOOCV $-0.099$), in $40\text{--}70^\circ$ ($+0.198$, $-0.360$), $30\text{--}90^\circ$ ($+0.232$, $-0.253$), or $50\text{--}90^\circ$ ($+0.044$, $-0.742$).
+- **Distinct added point — omitted LW compensation:** Propagating $-0.25$ SW $\tau$ into net cloud feedback ($+0.54\to+0.30$) omits LW $\tau$. Across the 8 models, `ALL` LW $\tau$ tracks $R_{\text{CI2W}}$ ($r=+0.829$, $p=0.011$, slope $+0.910\pm 0.251$, LOOCV $+0.715$; `HI680` LW $+0.854$), cancelling **58.8%** of the `ALL` SW $\tau$ slope (**50.3–56.5%** via LW–SW regression in Zhou-8/CMIP6-10). Thus `ALL` Net $\tau$ vs. $R_{\text{CI2W}}$ fails $p<0.05$ ($r=-0.697$, $p=0.055$), loses LOOCV skill ($+0.333$, $p=0.420$), and collapses without `GFDL-CM4` ($r=-0.295$, $p=0.521$). Restoring 50.3–58.8% LW cancellation returns implied net cloud feedback from $+0.30$ to **$+0.417\text{--}+0.440$** (matching AR6 $+0.42$; model sensitivity, not a new constraint).
+- **Checks A–C & comparison:** Checks confirm (A) dynamic obscuration shifts `LO680` SW $\tau$ by $\le 0.0118$ (Zelinka et al., 2025), (B) unsplit aliasing adds $+0.066\pm 0.090$ uncorrelated with $R_{\text{CI2W}}$ ($r=+0.128$; Zelinka et al., 2016), and (C) two-stream overlap $\eta_{\text{ov}}$ has median $0.366$ ($\times 1.37$), 10th–90th $[0.262,0.501]$ ($\times 1.26\text{--}1.50$), max $0.632$ ($\times 1.63$), $S=1$ ceiling $0.818$ ($\times 1.82$). AR6 ($-0.034\pm 0.056$ SW) and unscreened CMIP6-10 ($-0.061$; Tan et al., 2025) stay separate alongside Chao et al. (2024)'s $+0.06\pm 0.02$ and Myers et al. (2021) sensitivity test. Full tables in `SOLUTION.md`, reproduced by `verify.py`.
+```

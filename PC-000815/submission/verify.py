@@ -1,12 +1,19 @@
 #!/usr/bin/env python3
 """
-Self-contained verification script for Physics Commons PC-000815 (PC-815) Revision 1:
+Self-contained verification script for Physics Commons PC-000815 (PC-815) Revision 2:
 Shortwave optical-depth feedback of low clouds in a warming climate.
 
 Scope:
   - Main result: Inter-model regression and leave-one-out cross-validation (LOOCV)
     diagnostic of Zhou et al. (2026) on Zelinka et al. (2022)'s official CMIP5/CMIP6
-    ISCCP radiative-kernel archive, using Zhou et al. (2026) Table S3 R_CI2W directly.
+    ISCCP radiative-kernel archive, using Zhou et al. (2026) Table S3 global R_CI2W.
+    Zhou et al. (2026) already report (Results, fig. S5) that the global SW optical-depth
+    feedback is driven primarily by mid- to high-level clouds and describe their
+    constraint as covering clouds at all levels globally; our HI680 vs. LO680 regressions
+    quantify that statement on Zelinka et al.'s archive (noting Zhou et al.'s r = -0.96
+    is for mid- to low-latitude oceans and is therefore not like-for-like with our
+    global-mean correlation), while the omitted 50-59% compensating free-tropospheric
+    longwave (LW) emissivity thickening is the distinct added point.
   - Supporting checks: Machine-precision verification and 17-model quantification of
     (A) dynamic obscuration invariance & finite-amplitude scaling (Zelinka et al., 2025;
     Scott et al., 2020), (B) unsplit cross-layer amount-into-tau aliasing (Zelinka et al.,
@@ -1408,7 +1415,7 @@ PUBLISHED = {
     'Chao24_3040_7090_2014_mu': +0.09, 'Chao24_3040_7090_2014_90ci': 0.05,  # Table 2 (2002-2014)
     'Tan25_T50_GOCCP': -19.7,   # Tan et al. (2025) npj Clim. Atmos. Sci., poleward of 60 deg
     'Tan25_T50_CMIP5': -15.8,   # 26 CMIP5 GCMs (21/26 too icy)
-    'Tan25_T50_CMIP6': -21.0,   # 35 CMIP6 GCMs (18 too liquid, 17 too icy)
+    'Tan25_T50_CMIP6': -21,     # 35 CMIP6 GCMs (18 too liquid, 17 too icy; printed "-21 C")
 }
 
 
@@ -1503,8 +1510,8 @@ def ols_summary(x, y):
 def main():
     t0 = time.perf_counter()
     print("=" * 88)
-    print("VERIFICATION SUITE — PHYSICS COMMONS PC-000815 (PC-815), REVISION 1")
-    print("Inter-Model Diagnostic of Zhou et al. (2026) & Supporting Radiative-Kernel Checks")
+    print("VERIFICATION SUITE — PHYSICS COMMONS PC-000815 (PC-815), REVISION 2")
+    print("Omitted LW Compensation & Vertical Attribution Diagnostic of Zhou et al. (2026)")
     print("=" * 88)
 
     # Build structured model rows and verify 10-degree band closure
@@ -1650,9 +1657,11 @@ def main():
     trop_share_hi_rci = rci_stats['HI_0030_SW'][0]['slope'] / rci_stats['HI_SW_tau'][0]['slope']
     ext_share_hi_rci = rci_stats['HI_3090_SW'][0]['slope'] / rci_stats['HI_SW_tau'][0]['slope']
     rev_tot_direct_rci = float(z_net_tot.mean()) + rci_stats['ALL_NET_tau'][3]
-    print(f"  Direct R_CI2W slope cancellation: ALL LW/SW = {100*canc_all_rci:.1f}%, HI680 = {100*canc_hi_rci:.1f}% "
+    print(f"  Domain caveat (non-like-for-like): Global all-surface HI680 SW tau vs global R_CI2W r={rci_stats['HI_SW_tau'][0]['r']:+.4f} "
+          f"(p={rci_stats['HI_SW_tau'][0]['p']:.2e}) is NOT like-for-like with Zhou et al. (2026, Results, fig. S5) r=-0.96 (P<0.001), which is over mid- to low-latitude oceans.")
+    print(f"  Quantification of Zhou26 vertical attribution — HI680 SW vs R_CI2W latitudinal shares: tropical 0-30 = {100*trop_share_hi_rci:.1f}%, extratropical 30-90 = {100*ext_share_hi_rci:.1f}%")
+    print(f"  Distinct added point — direct R_CI2W LW slope cancellation: ALL LW/SW = {100*canc_all_rci:.1f}%, HI680 = {100*canc_hi_rci:.1f}% "
           f"(tropical HI 0-30 = {100*canc_hi0030_rci:.1f}%, extratropical HI 30-90 = {100*canc_hi3090_rci:.1f}%)")
-    print(f"  HI680 SW vs R_CI2W latitudinal shares: tropical 0-30 = {100*trop_share_hi_rci:.1f}%, extratropical 30-90 = {100*ext_share_hi_rci:.1f}%")
     print(f"  Direct R_CI2W @ 0.41 propagation: dSW={rci_stats['ALL_SW_tau'][3]:+.4f}, dLW={rci_stats['ALL_LW_tau'][3]:+.4f}, "
           f"dNET={rci_stats['ALL_NET_tau'][3]:+.4f} -> revised total net cloud fbk = {rev_tot_direct_rci:+.3f} [Zhou26: +0.30, AR6: +0.42]")
     assert abs(100 * canc_all_rci - 58.8) < 0.2 and abs(rev_tot_direct_rci - 0.440) < 0.002
@@ -1998,7 +2007,7 @@ def main():
     print(f"  Published assessments placed on SW basis (NOT combined with CMIP6):")
     print(f"    IPCC AR6 (2021) 40-70 Net -0.03±0.05 -> SW basis: {mu_ar6_sw:+.4f} ± {sd_ar6_sw:.4f} (90% CI [{mu_ar6_sw-1.64485*sd_ar6_sw:+.3f}, {mu_ar6_sw+1.64485*sd_ar6_sw:+.3f}])")
     print(f"    Sherwood (2020) 40-70 Net  0.00±0.10 -> SW basis: {mu_s20_sw:+.4f} ± {sd_s20_sw:.4f} (Terai +0.0713, Ceppi -0.0594)")
-    print(f"  Unscreened model ensembles (NOT phase-screened; Tan et al. 2025: CMIP6 mean T50=-21.0 C averages 18 too-liquid & 17 too-icy GCMs vs GOCCP -19.7 C):")
+    print(f"  Unscreened model ensembles (NOT phase-screened; Tan et al. 2025: CMIP6 mean T50=-21 C averages 18 too-liquid & 17 too-icy GCMs vs GOCCP -19.7 C):")
     print(f"    CMIP5-7  LO680 SW tau: 40-70={lo4070_5.mean():+.4f}±{lo4070_5.std(ddof=1):.4f}, 50-90={lo5090_5.mean():+.4f}±{lo5090_5.std(ddof=1):.4f}, 30-90={lo3090_5.mean():+.4f}±{lo3090_5.std(ddof=1):.4f}, global={lo_glob_5.mean():+.4f}±{lo_glob_5.std(ddof=1):.4f}")
     print(f"    CMIP6-10 LO680 SW tau: 40-70={lo4070_6.mean():+.4f}±{lo4070_6.std(ddof=1):.4f} (med {np.median(lo4070_6):+.4f}, [{lo4070_6.min():+.4f}, {lo4070_6.max():+.4f}]), "
           f"50-90={lo5090_6.mean():+.4f}±{lo5090_6.std(ddof=1):.4f} (med {np.median(lo5090_6):+.4f}, [{lo5090_6.min():+.4f}, {lo5090_6.max():+.4f}]; 17/17 < 0)")

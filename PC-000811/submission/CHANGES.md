@@ -1,54 +1,112 @@
-# Revision Summary for PC-000811 (Issue #11606, `pc-intake:revision-1`)
+# Revision Summary for PC-000811 (Issue #11606, `pc-intake:revision-2`)
 
-Every reviewer request on Issue #11606 has been addressed in `SOLUTION.md` and `verify.py`. All reported numbers are reproduced from `/tmp` under `python3 -W error verify.py` (exit code 0, zero warnings, runtime **38.3 s**).
+Both Revision Round 2 reviewer requests on Issue #11606 have been addressed completely across `SOLUTION.md`, `README.md`, `verify.py`, and the ready-to-apply GitHub issue replacement sections below. All reported numbers are reproduced cleanly by `python3 -W error verify.py` from the submission directory (exit code **0**, zero warnings, runtime **51.7 s**).
 
 ---
 
-## Request 1: Drop "prior-free" label for H/Si-conditioned bounds and report bounds without Huang et al. H/Si alongside
+## Request 1: Carry revision through to Issue Title, `Which open part`, `Earlier submissions this builds on`, and folder `README.md`
 
-> **Reviewer request:** *"Please stop calling the 0.070-0.206 wt% H range, the 43% cut in the H ceiling and the positive lower limits on H and O 'prior-free': LP-3 and LP-4 impose the Huang et al. H/Si ratio (0.85-1.15) as well as S and C windows, and rerunning your LP function with only the H/Si rows removed gives H from 0 to between 0.60 and 0.88 wt% and a minimum O of 0, so state these results as conditional on that ratio in the title, summary and tables and report the bounds without it alongside."*
+> **Reviewer request:** *"Please carry your revision through to the issue title, the issue sections 'Which open part' and 'Earlier submissions this builds on', and the folder README.md, which still say '0.206 wt% prior-free', '43% prior-free', '>60 sigma at 15.2 mol%' and state positive lower limits on H and higher ones on Si without their conditions (your own LP without H/Si allows H = 0 and Si = 0.06 wt%): label the H/Si-dependent numbers as conditional, including in the title, drop the >60 sigma claim, and state the Fe-C exclusion only for the listed assumption sets."*
 
 ### What Changed
-1. **Removed all `"prior-free"` (and `"prior-invariant"`) labels** everywhere in `SOLUTION.md` and `verify.py` (verified via grep: 0 remaining matches).
-2. **Explicitly labeled all H/Si-constrained bounds as conditional** on the Huang et al. (2026) APT ratio ($\text{H/Si} \in [0.85, 1.15]$ in LP; $\text{H/Si} = 1.0 \pm 0.15$ in MCMC) and cosmochemical S, C windows—across the `## Result` opening summary, subsection title (`### 1.`), main Result table, `## Claim`, `## Which open part`, `## Derivation`, `## Verification` (Table V3), and `## Comparison with known results`.
-   - *Suggested updated issue title (for coordinator submission):* `[PC-811] Solution: Outer-core light-element bounds without vs. conditional on Huang et al. (2026) H/Si (H 0.070–0.206 wt% conditional vs. 0–0.88 wt% LP / 0.006–0.270 wt% Bayesian without H/Si)`
-3. **Computed and reported all four constraint tiers side-by-side** in `verify.py` Section 4A (18 dual-certified LP polytopes, Table V3) and matched balanced $2\times 2\times 2$ (8-model) Bayesian MCMC syntheses in Section 4B–4C (`M1`+`M1T` without H/Si vs. `M2a`+`M3` conditional on H/Si), plus the posterior correlation matrices both without and with H/Si (`M1-P-G` vs. `M2a-P-G`, Section 4E):
+1. **Replaced stale folder `README.md` completely (`PC-000811/README.md`):** Removed the Round 0 draft that still contained `"Prior-Free LP Polytope"`, `"43% prior-free"`, `">60 sigma at 15.2 mol%"`, and unqualified H/Si/O lower bounds. The new `README.md` matches `SOLUTION.md` and `verify.py` 100%, with an explicit conditional-vs-without-H/Si title, side-by-side results table, covariance sensitivity framing (Request 2), and assumption-explicit Theorem 2 summary.
+2. **Updated `# Title` in `SOLUTION.md`, `README.md`, and provided exact drop-in GitHub Issue Title:**
+   - **Old Issue Title:** `[PC-811] Solution: Outer-core light elements from joint inversion: H 0.07-0.21 wt% (median 0.146 wt%), tighter O and Si ranges`
+   - **New Issue Title:** `[PC-811] Solution: Outer-core light elements: H 0.070-0.206 wt% LP (0.146 wt% median) conditional on Huang et al. (2026) H/Si vs. 0-0.88 wt% LP without H/Si`
+3. **Audited and revised `## Which open part` and `## Comparison with known results` in `SOLUTION.md` AND provided exact drop-in GitHub replacements below** for `### Which open part does this address?`, `### Earlier submissions this builds on`, and `### Result` (each comfortably below its GitHub character cap so no section truncates):
+   - Every occurrence of `0.070–0.206 wt%` H, `0.146 [0.107–0.187] wt%` H, the `43%` LP ceiling cut, the `48%` Bayesian 90%-CI cut, and positive lower limits (`H >= 0.070 wt%`, `Si >= 2.22 wt%`, PREM `O >= 0.34 wt%`) is explicitly labeled **conditional on Huang et al. (2026) H/Si (plus cosmochemical S, C windows)** and paired with the **without-H/Si** LP bounds (`LP-1a–1d`: `H = 0.000 to 0.601–0.875 wt%`, `O >= 0.00 wt%`, `Si >= 0.06 wt%` on PREM Gan26 / `0.15 wt%` on EPOC Gan26; `verify.py` explicitly asserts `LP-1b` `min Si < 0.07 wt%` and also audits `D_H` sensitivity in `LP-3` over `0.28–0.70`).
+   - Dropped `prior-free`, `prior-invariant`, and `>60 sigma` completely across all four deliverables (`SOLUTION.md`, `README.md`, `verify.py`, and all drop-in GitHub blocks).
+   - Scoped Theorem 2's Fe–C nucleation exclusion **strictly to the 20 listed baseline and single-perturbation assumption sets (Table V1A, including the assumed linear 330 GPa eutectic limit)** everywhere it appears, paired with the Case 15 combined relaxations (`11.75–16.32 mol%`) and no-eutectic limit (`20.65–24.35 mol%`).
 
-| Quantity / Regime | Old Submission Framing & Numbers | Revised Submission Framing & Numbers (`verify.py` Section 4) |
+| Field / File | Old Stale Text (GitHub Issue / Round 0 `README.md`) | Revised Text (Round 2 Deliverables & Drop-Ins Below) |
 |---|---|---|
-| **LP without H/Si** (only H/Si rows removed, keeping S $\in [1.1,2.3]$, C $\le 0.6$) | *Not reported* | **`LP-1a`–`LP-1d` (no H/Si):** H $= \mathbf{0.000\text{–}0.601}$ (EPOC LJ24), $\mathbf{0.000\text{–}0.629}$ (PREM LJ24), $\mathbf{0.000\text{–}0.739}$ (EPOC Gan26), $\mathbf{0.000\text{–}0.875}$ wt% (PREM Gan26) — i.e., **0 to 0.60–0.88 wt% H**; **min O = 0.00 wt%** across all four baselines (O $\le 3.23\text{–}5.32$ wt%; Si $= 0.06\text{–}6.74$ wt%). |
-| **LP without H/Si AND without S/C** (`LP-0a`–`LP-0d`, geophysical $\rho$+ICB+Eut only) | Only `LP-0`/`LP-1` (PREM only) printed in script, not tabulated alongside | All 4 baselines tabulated (Table V3): H $= 0.000$ to $0.621\text{–}0.896$ wt%, min O $= 0.00$ wt% (O $\le 3.39\text{–}5.48$ wt%), C $\le 1.03\text{–}1.69$ wt%, S $\le 3.48\text{–}5.71$ wt%. |
-| **LP conditional on Huang26 H/Si $[0.85, 1.15]$ + S, C** (`LP-3`/`LP-4` Gan26; `LP-3L`/`LP-4L` LJ24) | Called **"Prior-Free LP Polytope"** (`H = 0.070–0.206 wt%`, **"43% cut prior-free"**, **"O >= 0.34 wt% even prior-free"**) | Explicitly labeled **Deterministic LP Polytope CONDITIONAL on Huang26 H/Si $\in [0.85, 1.15]$ + S, C**: `LP-3`/`LP-4` (Gan26 Fe) gives H $= 0.070\text{–}0.206$ wt% (**43% conditional cut** vs. Huang et al.'s $0.36$ wt%), O $= 0.34\text{–}4.81$ wt% (PREM) / $0.00\text{–}3.63$ wt% (EPOC), Si $= 2.22\text{–}5.17$ wt%; `LP-3L`/`LP-4L` (LJ24 Fe) gives H $= 0.098\text{–}0.216$ wt%, O $= 0.14\text{–}3.75$ (PREM) / $0.00\text{–}2.57$ (EPOC). Relaxed `LP-5` ($\text{H/Si} \in [0.5, 2.0]$) returns min O $= 0.00$ wt% and H $= 0.043\text{–}0.320$ wt%. |
-| **Balanced 8-Model Bayesian Synthesis WITHOUT H/Si** (`M1`+`M1T`) | *Not reported as a balanced 8-model synthesis* (only single `M1-corr` PREM LJ24 model) | **Added full balanced 8-model no-H/Si synthesis (`M1`+`M1T`, $\hat{R} \le 1.006$):** H $= \mathbf{0.078\,[0.006\text{–}0.270]}$ (95% CI $0.003\text{–}0.317$) wt% ($9.6\,[0.8\text{–}33.2]$ oceans), C $= 0.10\,[0.01\text{–}0.33]$, O $= 1.56\,[0.20\text{–}3.32]$, Si $= 4.56\,[3.17\text{–}5.65]$, S $= 1.46\,[0.96\text{–}1.95]$ wt%, $T_{\text{ICB}} = 5363\,[5056\text{–}5642]$ K. |
-| **Balanced 8-Model Bayesian Synthesis CONDITIONAL on Huang26 H/Si** (`M2a`+`M3`) | Presented as standalone primary synthesis without matched no-H/Si counterpart | Explicitly labeled **CONDITIONAL on Huang26 H/Si $= 1.0 \pm 0.15$** alongside `M1`+`M1T`: H $= 0.146\,[0.107\text{–}0.187]$ (95% CI $0.100\text{–}0.195$) wt% ($18.0\,[13.1\text{–}23.0]$ oceans; **48% conditional cut** on 90% ceiling), C $= 0.10\,[0.01\text{–}0.33]$, O $= 1.39\,[0.14\text{–}3.03]$, Si $= 4.29\,[3.45\text{–}5.04]$, S $= 1.45\,[0.93\text{–}1.96]$ wt%, $T_{\text{ICB}} = 5329\,[5083\text{–}5545]$ K. |
+| **Issue Title** | `H 0.07-0.21 wt% (median 0.146 wt%), tighter O and Si ranges` (unqualified) | `H 0.070-0.206 wt% LP (0.146 wt% median) conditional on Huang et al. (2026) H/Si vs. 0-0.88 wt% LP without H/Si` |
+| **`Which open part`** | `0.206 wt% prior-free`; `reconcile all three studies prior-free`; truncated Fe–C closure claim | Explicitly separates without-H/Si LP (`H = 0–0.875`, `O >= 0`, `Si >= 0.06 wt%`) from conditional H/Si (`0.070–0.206 wt%`, 43% conditional cut); frames depth correlation strictly as a sensitivity test; scopes Theorem 2 to the 20 listed assumption sets. |
+| **`Earlier submissions` (Hirose 2021 row)** | `raises Si lower bound from 0 -> 2.2-3.5 wt%, establishes strictly positive H (>= 0.07 wt%)` (no conditions) | Explicitly notes without-H/Si LP still allows `H = 0`, `O = 0`, `Si = 0.06 wt%`, and that `H >= 0.070` and `Si >= 2.22 wt%` emerge conditionally on Huang et al. (2026) H/Si + S, C. |
+| **`Earlier submissions` (Wilson 2025 row)** | `Proven incompatible... >60 sigma at 15.2 mol%` | Excluded strictly for the 20 listed sets (Table V1A, incl. linear eutectic); Case 15 relaxations reach `11.75–16.32 mol%` (`20.65–24.35 mol%` no eutectic); `15.2 mol%` strictly infeasible under `eut<=1.0` (no `>60 sigma`); pure-seismic `2.5–3.8 sigma` at `r=0.80` without eutectic. |
+| **`Earlier submissions` (Huang 2026 row)** | `cuts the H upper bound by 43% prior-f` (stale & truncated) | Conditional on H/Si (+ S, C), cuts `0.36 wt%` ceiling by `43%` in LP (`0.206 wt%`) and `48%` in Bayesian synthesis (`0.187 wt%`); without H/Si, LP allows `0–0.875 wt%`. |
+| **`PC-000811/README.md`** | Stale Round 0 copy (`Prior-Free LP`, `>60 sigma`, `reconciles`) | Completely rewritten `README.md` in `PC-000811/`, 100% consistent with `SOLUTION.md` and `verify.py`. |
 
 ---
 
-## Request 2: Narrow Theorem 2 (Fe–C nucleation), report combined relaxation cases, and drop the `>60 sigma` penalty artifact
+## Request 2: Withdraw the claim that depth-correlated errors reconcile Liu & Jing (2024) with Huang et al. (2026) and present Section 2C as a full covariance sensitivity test across PREM and EPOC
 
-> **Reviewer request:** *"Please narrow the Fe-C nucleation conclusion (Theorem 2), because starting from your case 15 (9.66 mol% C) any one of your own relaxations (eutectic sum up to 1.15, D_C = 0.5, 2.16% density tolerance, or the Masters and Gubbins inner-core density) raises the maximum to 11.8-12.7 mol%, and the first three together give 16.3 mol%, so present it as holding only for the listed assumption sets (including the assumed linear eutectic limit) and report the combined cases, and likewise drop or relabel the '>60 sigma' rejection at 15.2 mol% C, which comes from the script penalty weight (1e6) for exceeding that assumed limit rather than from the seismic data (your table gives 3.8 sigma for the depth-correlated PREM case without it)."*
+> **Reviewer request:** *"Please withdraw or justify the claim that depth-correlated errors reconcile Liu & Jing (2024) with Huang et al. (2026), because your section 2C output gives H/Si = 3.11, 2.04, 0.98 and 0.00 at r_depth = 0, 0.5, 0.8 and 0.95 (PREM, LJ24 Fe) and 0.60-0.67 for EPOC at r_depth = 0.8, so agreement with H/Si of about 1 depends on the chosen r_depth and reference model: either derive r_depth from data independent of the H/Si result and report the EPOC values with it, or present this as a sensitivity test showing the full sweep for both reference models."*
+
+### Literature Audit & Why the Reconciliation Claim Is Withdrawn
+Direct verification of **Liu & Jing (2024)** (*Commun. Earth Environ.* 5, 282, Methods Eq. 9), **Umemoto & Hirose (2020)**, **Dziewonski & Anderson (1981)** (PREM), **Masters & Gubbins (2003)**, and **Irving, Cottaar & Lekić (2018)** (EPOC, *Sci. Adv.* 4, eaar2538) confirms that **no published study independently calibrates the off-diagonal depth-correlation parameter $r_{\text{depth}}$** for the dominant FPMD systematic $V_P$ uncertainty ($\sigma_{V_P}^{\text{sys}} = 0.8\%$ accounts for 94% of the total $V_P$ variance vs. $\sigma_{V_P}^{\text{seis}} = 0.2\%$). While low-dimensional seismic models (PREM polynomials, EPOC 3-parameter Vinet EOS; lag-1 correlation $0.964$ in $\Delta\rho$ and $0.961$ in $\Delta V_P$ between EPOC and PREM) and single-functional FPMD profiles physically imply positive depth correlation, **no single $r_{\text{depth}}$ simultaneously yields $\text{H/Si} \approx 1$ for both PREM and EPOC**.
 
 ### What Changed
-1. **Narrowed Theorem 2 explicitly throughout `SOLUTION.md`:** Theorem 2 is now stated strictly as holding **only for the 20 listed baseline and single-perturbation assumption sets (Table V1A), critically including the assumed linear 330 GPa Fe-liquidus eutectic limit** ($\sum w_i / w_i^{\text{eut}} \le 1$, noting Hirose et al. 2021's caveat that linear interpolation to 5 light elements is an approximation).
-2. **Added complete combined-relaxation and no-eutectic boundary audit (`verify.py` Section 3B & Table V1B):**
-   - Computed all 16 subsets ($2^4$) of `{Eut <= 1.15, D_C = 0.50, ±2.16% density tolerance, Masters & Gubbins rho_IC = 12.95}` starting from **Case 15** (EPOC, Badro15 Fe $13.42$, $D_{\text{C}} = 0.25$, $T = 6200$ K, base $9.66\text{ mol\%}$), plus key single/pairwise/triple/quadruple combinations from **Case 5** (PREM Gan26 6200 K), **Case 7** (PREM Gan26 5000 K), and **Case 15b** (EPOC Badro15 5000 K), plus the **no-eutectic** limit (`eut_rhs = None`).
-3. **Eliminated ALL artificial `1e6` penalty weights from `verify.py` and dropped the `>60 sigma` rejection claim everywhere:**
-   - Replaced the penalty-based optimizer in both Section 2C and Section 3C (`profile_min_chi2_xC_pure`) with **exact affine stick-breaking parameterization** of the feasible eutectic simplex $\{\mathbf{p} \ge \mathbf{0} : \text{eut}(\mathbf{p}) \le e_{\max}\}$, ensuring zero constraint violation and **zero penalty contribution to $\chi^2$**.
-   - Showed analytically that pure binary Fe–C at $w_{\text{C}}^{\text{eut}} = 3.5$ wt% corresponds to $14.43\text{ mol\%}$ C, so $x_{\text{C}} = 15.2\text{ mol\%}$ ($w_{\text{C}} \ge 3.712$ wt%, $\text{eut}_{\min} = 1.061 > 1.0$) is **strictly infeasible under the assumed `eut <= 1.0` limit** (previously masked by the script adding $10^6 \times (1.0606 - 1)^2 \approx 3672$ to $\chi^2$ and reporting $>60\sigma$).
-   - Reported genuine pure-seismic $\Delta\chi^2$ both without eutectic (`3.8σ` at $15.2$ mol% for depth-correlated PREM $r = 0.80$; `5.1σ` with self-consistent liquidus $T_{\text{ICB}}$ at $r = 0.80$), strictly feasible under `eut <= 1.0` (`infeasible` at $15.2$ mol%), and feasible under relaxed `eut <= 1.15` (including the combined relaxation `EPOC + Badro15 + D_C=0.50 + MG82 + eut<=1.15` with nominal and inflated FPMD systematics):
+1. **Withdrew the reconciliation claim completely** across `SOLUTION.md` (`## Result`, `## Claim`, `## Which open part`, `## Derivation` Section 3, `## Verification`, `## Comparison with known results`), `README.md`, `verify.py`, and all GitHub drop-in text.
+2. **Expanded Section 2C in `verify.py` and added full Table V0 in `SOLUTION.md`:** Reported the complete 8-point `r_depth` sweep ($r_{\text{depth}} \in \{0.00, 0.25, 0.50, 0.65, 0.75, 0.80, 0.90, 0.95\}$) and exact $V_P$ covariance eigenvalue ratio $\lambda_{\text{mean}}(r)/\lambda_{\text{shape}}(r) = 1.0\times \to 77.0\times$ across **all four** combinations of $\{\text{PREM}, \text{EPOC}\} \times \{\text{LJ24 } 13.6375, \text{Gan26 } 13.4800\text{ g cm}^{-3}\text{ solid Fe}\}$:
 
-| Fe–C Nucleation Test | Old Submission | Revised Submission (`verify.py` Sections 3A–3C) |
-|---|---|---|
-| **Scope of Theorem 2 polytope ceiling ($x_{\text{C}}^{\max} < 10.0\text{ mol\%}$)** | Framed as an unqualified incompatibility proof across 20 perturbations | Explicitly scoped to the **20 listed baseline/single-perturbation assumption sets (Table V1A)**, conditional on the assumed linear eutectic limit (`eut <= 1.0` except single-perturbation PREM LJ24). |
-| **Case 15 ($9.66\text{ mol\%}$) + single relaxations** | *Not reported* | `+ MG82 (tol 1.16%)` $= \mathbf{11.75\text{ mol\%}}$, `+ D_C=0.50` $= \mathbf{12.13\text{ mol\%}}$, `+ Tol 2.16%` $= \mathbf{12.24\text{ mol\%}}$, `+ MG82 (tol 1.5%)` $= \mathbf{12.25\text{ mol\%}}$, `+ Eut<=1.15` $= \mathbf{12.69\text{ mol\%}}$ (all exceed $11.07\text{ mol\%}$). |
-| **Case 15 + pairwise / triple / quad relaxations** | *Not reported* | Pairs: $\mathbf{12.94\text{–}15.72\text{ mol\%}}$ (`Eut<=1.15 + D_C=0.50` $= 15.72\%$, `Eut<=1.15 + MG82` $= 15.58\%$); Triple (`Eut<=1.15 + D_C=0.50 + Tol 2.16%`) & Quad: $\mathbf{16.32\text{ mol\%}}$ ($w_{\text{C}} = 4.02$ wt%, exceeding $15.2\text{ mol\%}$). |
-| **Case 5 (PREM Gan26 6200 K) & Case 7 (5000 K) combined relaxations** | *Not reported* | Case 5 (base $7.35\%$): singles $9.28\text{–}10.76\%$, pairs $11.49\text{–}13.68\%$, triple/quad $15.49\%$. Case 7 (5000 K, base $4.96\%$): singles $6.30\text{–}8.37\%$, quad $14.44\%$. Case 15b (EPOC Badro15 5000 K, base $7.23\%$): singles $9.14\text{–}10.68\%$, triple/quad $15.96\%$. |
-| **No linear eutectic limit (`eut_rhs = None`)** | *Not reported* | $x_{\text{C}}^{\max} = \mathbf{20.65\text{–}24.35\text{ mol\%}}$ (density + ICB partitioning alone do not exclude Fe–C). |
-| **Profile-likelihood at $x_{\text{C}} = 15.2\text{ mol\%}$ with `eut <= 1.0`** | Reported **$>60\sigma$** (`+3906.5` / `62.5σ` PREM $r=0.80$, `+3915.6` / `62.6σ` with Mg $\le 2\%$), driven by `1e6*(eut-1)^2` penalty | **`>60σ` completely dropped.** Reported accurately as **`infeasible (eut_min = 1.061 > 1.0)`** under `eut <= 1.0`. Pure seismic without eutectic at $r=0.80$: **`+14.52 (3.8σ)`** (PREM fixed-T) and **`+25.55 (5.1σ)`** (PREM self-T). Under relaxed `eut <= 1.15` (pure seismic, zero penalty): $+147.86\,(12.2\sigma)$ PREM LJ24, $+117.77\,(10.9\sigma)$ PREM Gan26, $+33.98\,(5.8\sigma)$ for `EPOC + Badro15 + D_C=0.50 + MG82 + eut<=1.15`, and $+12.57\,(3.5\sigma)$ with inflated FPMD systematics ($\sigma_{V_P}^{\text{sys}} = 1.5\%$). |
+| Baseline (Seis + ICB + Eutectic only, no H/Si or S/C priors) | $r=0.00$ | $r=0.25$ | $r=0.50$ | $r=0.65$ | $r=0.75$ | $r=0.80$ | $r=0.90$ | $r=0.95$ |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| **PREM, LJ24 Fe ($13.6375$)** — Molar H/Si | **3.11** | 2.46 | **2.04** | 1.66 | 1.23 | **0.98** | 0.35 | **0.00** |
+| **PREM, Gan26 Fe ($13.4800$)** — Molar H/Si | **6.08** | 4.56 | **2.82** | 2.01 | 1.44 | **1.12** | 0.32 | **0.10** |
+| **EPOC, LJ24 Fe ($13.6375$)** — Molar H/Si | **1.73** | 1.26 | **1.06** | 0.90 | 0.75 | **0.60** | 0.08 | **0.00** |
+| **EPOC, Gan26 Fe ($13.4800$)** — Molar H/Si | **3.46** | 2.59 | **2.20** | 1.65 | 1.03 | **0.67** | 0.24 | **0.00** |
+
+3. **Added Section 4F in `verify.py` and Table V4 in `SOLUTION.md` (16-cell Bayesian MCMC covariance sensitivity sweep across $r_{\text{depth}} \in \{0.00, 0.50, 0.80, 0.95\}$ for PREM & EPOC, Gan26 Fe; all $\hat{R} \le 1.008$):**
+   - **WITHOUT H/Si (`M1`):** Median $w_{\text{H}}$ shifts dramatically with $r_{\text{depth}}$ from **$0.518\,[0.257\text{--}0.702]$ ($r=0$) $\to 0.205$ ($0.50$) $\to 0.132$ ($0.80$) $\to 0.072\,[0.006\text{--}0.250]$ wt% ($0.95$)** on PREM, and **$0.334 \to 0.184 \to 0.114 \to 0.048$ wt%** on EPOC (so our balanced without-H/Si Bayesian synthesis `M1`+`M1T` is explicitly labeled as evaluated at benchmark $r_{\text{depth}} = 0.80$).
+   - **CONDITIONAL on Huang et al. (2026) H/Si (`M2a`):** Median $w_{\text{H}}$ is nearly invariant across the entire $r_{\text{depth}} \in [0, 0.95]$ sweep (**$0.137, 0.132, 0.131, 0.137$ wt%** on PREM; **$0.146, 0.140, 0.142, 0.143$ wt%** on EPOC), confirming that our conditional-on-H/Si H bounds do **not** depend on choosing $r_{\text{depth}}$.
 
 ---
 
-## Additional Verification & Citation Accuracy Improvements
-- **Corrected $D_{\text{C}}^{\text{s/l}}$ attribution:** In `Derivation` Section 2, attributed the $D_{\text{C}}^{\text{s/l}} \in [0, 0.33]$ range accurately to Hirose et al. (2021) Box 1 (citing Li et al. 2019 and Mashino et al. 2019) rather than Wilson et al. (2025), clarifying $D_{\text{C}} = 0.25$ as our nominal mid-high baseline and $0.50$ as an upper sensitivity test.
-- **Added self-consistent $T_{\text{ICB}}$ at $r_{\text{depth}} = 0.80$** to Table V2 (`+11.69 [3.4σ]` / `+14.12 [3.8σ]` / `+25.55 [5.1σ]`) alongside the diagonal $r = 0$ case (`9.2–12.5σ`) so self-consistent cooling is not evaluated only under uncorrelated errors.
-- **Zero-warning execution:** Fixed a divide-by-zero scalar guard at $x_{\text{C}} = 0$ in `verify.py` so `python3 -W error verify.py` completes cleanly from `/tmp` with exit code `0` and zero warnings in **38.3 s**.
+## Ready-to-Apply GitHub Issue & README Updates
+
+Update `PC-000811/README.md` with the revised `README.md` in the submission folder, and apply the exact drop-in texts below to GitHub Issue #11606.
+
+### Exact Replacement: GitHub Issue Title
+
+```text
+[PC-811] Solution: Outer-core light elements: H 0.070-0.206 wt% LP (0.146 wt% median) conditional on Huang et al. (2026) H/Si vs. 0-0.88 wt% LP without H/Si
+```
+
+### Exact Replacement: `### Which open part does this address?`
+
+```markdown
+**PC-811** seeks outer-core H, C, O, Si, S mass fractions jointly satisfying outer-core $\rho(P), V_P(P)$, ICB partitioning/nucleation, and core-formation constraints.
+
+- **Resolved / tightened:**
+  1. **Without-H/Si vs. conditional bounds:** Without Huang et al. (2026) H/Si, LP (`LP-1a–1d`, +S,C) allows H = 0–0.875, O $\ge 0$, Si $\ge 0.06$ wt% (`M1`+`M1T`, $r=0.80$: H = 0.078 [0.006–0.270] wt%). **Conditional on Huang et al. (2026) H/Si** (+S,C), LP gives H = 0.070–0.206 wt% (43% conditional cut vs. 0.36 wt%), Si = 2.22–5.17, PREM O $\ge 0.34$ wt%; Bayesian gives H = 0.146 [0.107–0.187] wt% (48% conditional cut, robust for $r_{\text{depth}}\in[0,0.95]$).
+  2. **Covariance sensitivity (PREM & EPOC):** Sweeping $r_{\text{depth}}\in[0,0.95]$ shifts MLE H/Si across $3.11\to 0.00$ (PREM LJ24), $6.08\to 0.10$ (PREM Gan26), $1.73\to 0.00$ (EPOC LJ24), $3.46\to 0.00$ (EPOC Gan26; EPOC 0.60–0.67 at $r=0.80$), showing covariance sensitivity rather than reconciling Liu & Jing (2024) with Huang et al. (2026).
+  3. **Assumption-explicit Fe–C audit (Thm. 2):** $x_{\text{C}}^{\max}\le 9.66$ mol% holds strictly for the 20 listed sets (Table V1A, incl. linear eutectic); Case 15 relaxations reach 11.75–16.32 mol% (20.65–24.35 no eutectic; seismic $r=0.80$: 2.5–3.8$\sigma$ no eutectic, 15.2 mol% infeasible under `eut<=1.0`).
+- **Open:** Uncalibrated $r_{\text{depth}}$, $\Delta\rho_{\text{ICB}}$, H supply/APT loss, core-$P$ $V_P$, multicomponent eutectics.
+```
+
+### Exact Replacement: `### Earlier submissions this builds on`
+
+```markdown
+None. Searching `OpenRSI-Foundation/physics-commons` (`[PC-811]`, `PC-811`, `PC-000811`) returned only Issue #11606 (**zero other earlier submissions**). Comparison with the 2014–2026 literature:
+
+| Study | H (wt%) | C | O | Si | S | Key Contrast with Present Synthesis |
+|---|---|---|---|---|---|---|
+| **Badro et al. (2014, 2015)** | *omitted* | $\le 3.9$ | 2.7–5.4 | 1.9–4.5 | 0–2.4 | Omitted H & nucleation; 2015 overlaps our PREM Gan26/MG82 upper-O models. |
+| **Hirose et al. (2021)** | 0–0.26 | ~0.2 | 0.8–5.3 | 0–4.0 | ~1.7 | **Without H/Si**, LP (`LP-1`) still allows H = 0 (to 0.88), O = 0, Si = 0.06 wt% (`M1`+`M1T`, $r=0.80$: H 0.006–0.270, Si 3.17–5.65, O 0.20–3.32). **Conditional on Huang26 H/Si** (+S,C), positive LP floors H $\ge 0.070$, Si $\ge 2.22$ wt% & tighter 90% CIs (H 0.107–0.187, Si 3.45–5.04, O 0.14–3.03) emerge. |
+| **Tagawa et al. (2021)** | 0.27–0.61 | — | — | — | — | Overlaps without-H/Si LP (0–0.88) & $r=0$ `M1`; excluded $>0.206$ (LP) / $>0.235$ wt% (union) **conditional on Huang26 H/Si**. |
+| **Liu & Jing (2024)** | 0.47±0.16 | ~0 | ~0 | 4.1±1.4 | ~0 | PREM ($r=0$, PBE Fe 13.638), H/Si = 3.11. Covariance sweep (Sec. 2C): H/Si = $3.11\to 0.00$ (PREM LJ24), $6.08\to 0.10$ (PREM Gan26), $1.73\to 0.00$ (EPOC LJ24), $3.46\to 0.00$ (EPOC Gan26) for $r_{\text{depth}}\in[0,0.95]$ (0.60–0.67 EPOC at $r=0.80$): sensitivity test, not a reconciliation with Huang 2026. |
+| **Wilson et al. (2025)** | — | 2.4–3.8 (10–15.2%) | — | — | — | Excluded by Thm. 2 **strictly for the 20 listed sets** (Table V1A, incl. linear eutectic: $x_{\text{C}}^{\max}\le 9.66$ mol%; 7.7–9.6$\sigma$ at 10 mol%, infeasible under `eut<=1.0` at 15.2 mol%). Case 15 relaxations reach 11.75–16.32 mol% (20.65–24.35 mol% no eutectic; seismic $r=0.80$: 2.5–3.8$\sigma$ no eutectic, 2.8–5.8$\sigma$ at `eut<=1.15`). |
+| **Luo et al. (2025)** | 0.04–0.10 | — | 2.9–3.1 | 3.5–4.1 | — | Matches without-H/Si median H (0.078) & conditional PREM Gan26/MG82 edge. |
+| **Huang et al. (2026)** | 0.07–0.36 | — | — | *(2–10)* | — | APT H/Si $\approx 1$. **Conditional on H/Si (+S,C)**, cuts 0.36 wt% H cap by **43% in LP** (0.206 wt%) and **48% in Bayesian synthesis** (0.187 wt%, robust in $r_{\text{depth}}$); without H/Si, LP allows 0–0.875 wt%. |
+| **Gan et al. (2026)** | — | — | $\ge 3.4$ | — | — | Shock Fe (13.48 solid); matches PREM `S8-MG82` (O 3.11 [2.09–4.18]). |
+```
+
+### Exact Replacement: `### Result` (Concise Non-Truncating Summary Matching Revision 2 `SOLUTION.md`)
+
+```markdown
+We establish audited 5-element outer-core mass-fraction bounds $\mathbf{w}=(w_{\text{H}},w_{\text{C}},w_{\text{O}},w_{\text{Si}},w_{\text{S}})$ coupling 2014–2026 ab initio PREM/EPOC $\rho(P),V_P(P)$ profiles, ICB partitioning and assumed linear 330 GPa eutectic limits, Fe–C nucleation supercooling, and cosmochemical S, C plus Huang et al. (2026) APT H/Si constraints (`verify.py`, 0 warnings, 51.7 s). We explicitly separate **without-H/Si** from **conditional-on-Huang-2026-H/Si** bounds, frame depth correlation strictly as a **covariance sensitivity test** across PREM & EPOC, and scope Theorem 2 strictly to its listed assumption sets:
+
+| El. | LP **WITHOUT H/Si** (`LP-1b` PREM / `LP-1c` EPOC; Gan26 + S,C) [`LP-1a–1d`] | 8-Model Bayes **WITHOUT H/Si** (`M1`+`M1T`, $r=0.80$; varies w/ $r_{\text{depth}}$) | LP **COND. Huang26 H/Si [0.85,1.15]** + S,C (`LP-3`/`LP-4`) | 8-Model Bayes **COND. Huang26 H/Si** (`M2a`+`M3`; robust in $r_{\text{depth}}$) | Cond. 21-Model Union [90%], wt% |
+|---|---|---|---|---|---|
+| **H** | **0.000–0.875** / **0.000–0.739** [0 to 0.601–0.875] | **0.078 [0.006–0.270]** (9.6 [0.8–33.2] oc.) | **0.070–0.206** (8.6–25.3 oc.; *cond.*) | **0.146 [0.107–0.187]** (18.0 [13.1–23.0] oc.; *cond.*) | **[0.072–0.235]** |
+| **C** | **0.00–0.60** (0–1.69 no S,C) | **0.10 [0.01–0.33]** | **0.00–0.60** | **0.10 [0.01–0.33]** | **[0.00–0.48]** |
+| **O** | **0.00–5.32** / **0.00–4.14** [min O = 0] | **1.56 [0.20–3.32]** | **0.34–4.81** (PREM) / **0–3.63** (EPOC; *cond.*) | **1.39 [0.14–3.03]** | **[0.04–4.18]** |
+| **Si** | **0.06–5.77** / **0.15–5.77** [0.06–6.74] | **4.56 [3.17–5.65]** | **2.22–5.17** (*cond.*) | **4.29 [3.45–5.04]** | **[2.21–5.31]** |
+| **S** | **1.10–2.30** (0–5.71 no S,C) | **1.46 [0.96–1.95]** | **1.10–2.30** | **1.45 [0.93–1.96]** | **[0.73–2.11]** |
+| **$T_{\text{ICB}}$** | — | **5363 [5056–5642] K** | — | **5329 [5083–5545] K** | **[4810–5620] K** |
+
+- **Result 1 (Without vs. Conditional on Huang26 H/Si):** Without H/Si, LP allows H = 0–0.875, O $\ge 0$, Si $\ge 0.06$ wt%. Conditional on Huang26 H/Si (+S,C), the 0.36 wt% H cap is cut by **43% in LP** (0.070–0.206 wt%) and **48% in Bayesian synthesis** (0.187 wt% 90% CI); conditional H is invariant over $r_{\text{depth}}\in[0,0.95]$ (`M2a` medians 0.131–0.146 vs. without-H/Si `M1` $0.518\to 0.072$ PREM / $0.334\to 0.048$ EPOC). `PREM − EPOC` shifts O by +1.49 to +1.51 wt%.
+- **Result 2 (Thm. 1 & Covariance Sensitivity):** $\rho_k^{-1}$ and $(\rho_k V_{P,k})^{-2}$ are exact affine in $\mathbf{w}$ ($<7\times 10^{-16}$); SVD collapses $\kappa = 660.1\to 7.0$. Sweeping $r_{\text{depth}}\in[0,0.95]$ shifts MLE H/Si across $3.11\to 0.00$ (PREM LJ24), $6.08\to 0.10$ (PREM Gan26), $1.73\to 0.00$ (EPOC LJ24), $3.46\to 0.00$ (EPOC Gan26; EPOC 0.60–0.67 at $r=0.80$): depth correlation does **not** reconcile Liu & Jing (2024) with Huang et al. (2026).
+- **Result 3 (Thm. 2 — Fe–C Audit):** $x_{\text{C}}^{\max}\le 9.66$ mol% holds strictly for the 20 listed sets (Table V1A, incl. linear eutectic). From Case 15 (9.66 mol%), single relaxations give 11.75–12.69, combined reach 16.32, and no eutectic gives 20.65–24.35 mol%. Penalty-free seismic tension ($r=0.80$, no eut) is 2.5–3.8$\sigma$ (15.2 mol% infeasible under `eut<=1.0`; 2.8–5.8$\sigma$ at `eut<=1.15` + combined baselines). See `SOLUTION.md`.
+```
