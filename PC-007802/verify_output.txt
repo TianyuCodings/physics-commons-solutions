@@ -1,0 +1,102 @@
+====================================================================================
+PC-7802 STANDALONE QUANTITATIVE VERIFICATION: VENUS LITHOSPHERIC HEAT LOSS
+====================================================================================
+A_V = 4.6023e+14 m^2 | M_sil = 3.513e+24 kg | dT_m/dt = 7.10 K/Gyr/TW
+Bulk Venus Q_rad = 11.17 - 16.14 TW (pyrolite 13.37 TW; 24.3-35.1 mW m^-2)
+
+[1] EXACT REPRODUCTION OF RUIZ ET AL. (2026, Comms Earth Env 7:286)
+  Dry dunite T_b(10 MPa): 1e-16 s^-1 -> 1161.5 K | 1e-15 s^-1 -> 1211.8 K
+  Venera/Vega basaltic mean H_c (0-1 Ga): 0.363 - 0.440 uW m^-3 (Ruiz26: 0.36-0.44)
+  Nominal (Te=40.5, Tc=25, Hc=0.45): Fs=31.12 mW/m2 (14.32 TW), Qm=9.15 TW (Ruiz26: 31.2, 14.4, 9.2)
+  Zero H_c (Hc=0.00):                Fs=23.85 mW/m2 (10.98 TW) (Ruiz26: 11.0 TW)
+  Fast strain (1e-15 s^-1):          Fs=33.97 mW/m2 (15.64 TW) (Ruiz26: 34.0, 15.6 TW)
+  Tc=20 vs 25 km at Te=40 km:        delta Fs = +0.27 mW/m2 (Ruiz26: +0.3)
+
+[2] 2-LAYER YSE RHEOLOGY + NONLINEAR k(T) + CURVATURE AUDIT (Te=40.5 km, Tc=25 km)
+  Flow law dry_dunite    : T_b(10 MPa, 1e-16) = 1161.5 K | (50 MPa) = 1051.5 K
+  Flow law maryland_diab : T_b(10 MPa, 1e-16) = 1172.7 K | (50 MPa) = 1017.9 K
+  Flow law columbia_diab : T_b(10 MPa, 1e-16) = 1102.5 K | (50 MPa) =  964.6 K
+  Flow law dry_anorthite : T_b(10 MPa, 1e-16) = 1067.7 K | (50 MPa) = 1001.5 K
+  Flow law plag_An75_R95 : T_b(10 MPa, 1e-16) =  790.9 K | (50 MPa) =  692.4 K
+  Flow law plag_An75_T23 : T_b(10 MPa, 1e-16) =  792.1 K | (50 MPa) =  693.3 K
+  Ruiz26 baseline (dunite, const k, K=0)           | Fs=31.12 (14.32 TW) | Qm= 9.15 TW | hc=25.0 hm=15.5 dec=NO  Tcb=1058.7K
+  Dry Maryland diabase + Miao14/MJP05 k(T), K=0    | Fs=27.43 (12.63 TW) | Qm= 7.45 TW | hc=25.0 hm=15.5 dec=NO  Tcb=1060.4K
+  Dry Columbia diabase + Miao14/MJP05 k(T), K=0    | Fs=27.43 (12.63 TW) | Qm= 7.45 TW | hc=25.0 hm=15.5 dec=NO  Tcb=1060.4K
+  Dry Anorthite (RD00) + Miao14/MJP05 k(T), K=0    | Fs=27.43 (12.63 TW) | Qm= 7.45 TW | hc=25.0 hm=15.5 dec=NO  Tcb=1060.4K
+  Plagioclase An75 (R95) + const k, K=0            | Fs=24.76 (11.39 TW) | Qm= 6.22 TW | hc= 4.3 hm=40.5 dec=YES Tcb= 979.2K
+  Plagioclase An75 (T23) + Miao14/MJP05 k(T)       | Fs=22.45 (10.33 TW) | Qm= 5.15 TW | hc= 4.4 hm=40.5 dec=YES Tcb= 982.7K
+  Dry Maryland diabase + k(T), K=5e-8 m^-1         | Fs=23.89 (10.99 TW) | Qm= 5.82 TW | hc=25.0 hm=31.2 dec=NO  Tcb=1004.9K
+  Dry Maryland diabase + k(T), K=1e-7 m^-1         | Fs=22.29 (10.26 TW) | Qm= 5.08 TW | hc=25.0 hm=41.7 dec=NO  Tcb= 980.3K
+  Plagioclase An75 (R95) + k(T), K=5e-8 m^-1       | Fs=20.37 ( 9.38 TW) | Qm= 4.20 TW | hc= 4.8 hm=59.0 dec=YES Tcb= 951.2K
+  Dry Maryland diabase + k(T), sigma_def=50 MPa    | Fs=22.55 (10.38 TW) | Qm= 5.20 TW | hc=25.0 hm=15.5 dec=NO  Tcb= 984.4K
+
+  Provincial crust-mantle coupling check (Tc=25 km, BAT Tc=27 km, Hc=0.45, Miao14/MJP05 k(T), K=0):
+    North Plains (Romeo+26)   (Te=36.4): MD= 28.7[C] | Col= 28.7[C] | Anorth= 27.9[C] | An75= 23.0[D]
+    South Plains (Romeo+26)   (Te=44.0): MD= 26.5[C] | Col= 26.5[C] | Anorth= 26.5[C] | An75= 22.0[D]
+    BAT Plains   (Romeo+26)   (Te=55.5): MD= 24.2[C] | Col= 24.2[C] | Anorth= 24.2[C] | An75= 20.9[D]
+    Alpha Regio  (Maia+22)    (Te=20.0): MD= 40.4[C] | Col= 35.1[C] | Anorth= 32.4[D] | An75= 26.2[D]
+    Coronae mean (Smrekar23)  (Te=11.0): MD= 67.8[C] | Col= 58.0[C] | Anorth= 53.1[C] | An75= 28.9[D]
+
+  Forward Te test on Tian+2023 preferred model E20P03Pl (Fs=44.37 mW/m^2, Tc=36.7 km):
+    plag_An75_T23  var_k=False: Te= 2.38 km (hc= 2.4, hm= 0.0), Tcb=1402.7 K (basalt solidus=1463 K)
+    plag_An75_T23  var_k=True : Te= 2.15 km (hc= 2.2, hm= 0.0), Tcb=1612.5 K (basalt solidus=1463 K)
+    columbia_diab  var_k=False: Te=17.98 km (hc=18.0, hm= 0.0), Tcb=1402.7 K (basalt solidus=1463 K)
+    columbia_diab  var_k=True : Te=14.90 km (hc=14.9, hm= 0.0), Tcb=1612.5 K (basalt solidus=1463 K)
+    maryland_diab  var_k=False: Te=21.95 km (hc=21.9, hm= 0.0), Tcb=1402.7 K (basalt solidus=1463 K)
+    maryland_diab  var_k=True : Te=17.79 km (hc=17.8, hm= 0.0), Tcb=1612.5 K (basalt solidus=1463 K)
+
+[3] EXACT ADVECTIVE-INTRUSIVE-CONDUCTIVE CONSERVATION & MOHO SUPPORT CEILING
+  Theorem 2 Moho ceiling (const k_c=2.0): 39.34 mW/m2 (18.11 TW)
+  Theorem 2 Moho ceiling (Miao14 k_c(T)): 33.68 mW/m2 (15.50 TW)
+  Moho intrusion sensitivity factor phi_m = 0.2925 (dT_cb/dq_intr = 3.66 K per mW/m2)
+
+  Exact inverse BVP solutions at fixed Te=40.5 km (Miao14/MJP05 k(T), Dry Maryland Diabase):
+    Stagnant (V=0)                           | Qt=12.63 (Qc0=12.63 Qr=5.18 Qmb=7.45 Qi=0.00 Qex= 0.00) | Qman= 7.45TW Tcb=1060.4K z_ecl=46.1km
+    Tian23/G26 (V_ex=1.6, eps=0.2 -> V=8)    | Qt=12.99 (Qc0=12.79 Qr=5.18 Qmb=7.10 Qi=0.58 Qex= 0.20) | Qman= 7.82TW Tcb=1065.1K z_ecl=46.4km
+    G26 mean  (V_ex=1.6, eps=0.1 -> V=16)    | Qt=13.25 (Qc0=13.04 Qr=5.18 Qmb=6.64 Qi=1.29 Qex= 0.20) | Qman= 8.07TW Tcb=1071.2K z_ecl=46.8km
+    Sulcanese-lo (V_ex=4, eps=0.2 -> V=20)   | Qt=13.54 (Qc0=13.04 Qr=5.18 Qmb=6.57 Qi=1.43 Qex= 0.50) | Qman= 8.36TW Tcb=1072.0K z_ecl=46.9km
+    Sulcanese-lo (V_ex=4, eps=0.1 -> V=40)   | Qt=14.15 (Qc0=13.64 Qr=5.18 Qmb=5.46 Qi=3.16 Qex= 0.50) | Qman= 8.97TW Tcb=1086.9K z_ecl=47.9km
+    Mid-crustal (V_ex=4, eps=0.1, zi=0.5)    | Qt=15.17 (Qc0=14.67 Qr=5.18 Qmb=6.42 Qi=3.21 Qex= 0.50) | Qman= 9.99TW Tcb=1074.0K z_ecl=47.0km
+    Sulcanese-hi (V_ex=30, eps=0.8->V=37.5)  | Qt=15.95 (Qc0=12.17 Qr=5.18 Qmb=7.38 Qi=0.68 Qex= 3.78) | Qman=10.77TW Tcb=1061.4K z_ecl=46.1km
+    Heat-pipe (V_ex=100, eps=1.0 -> V=100)   | Qt=23.08 (Qc0=10.47 Qr=5.18 Qmb=8.65 Qi=0.00 Qex=12.61) | Qman=17.90TW Tcb=1044.6K z_ecl=45.0km
+  Max Theorem 1 conservation residual across all BVP runs: 6.13e-09 W m^-2
+  Heat-pipe Pe=1 threshold (Tc=25 km): V_extr >= 333.9 km^3/yr -> Q_extr >= 42.1 TW
+
+[4] MONTE CARLO VENERA/VEGA CRUSTAL RADIOGENIC HEAT & MANTLE UREY RATIO
+  Basaltic 4-lander H_c:         0.393 [0.334, 0.457] uW m^-3 (68% CI)
+  Q_crust,rad (basalt 20-25 km): 4.06 [3.41, 4.78] TW (enrichment 29.5x-42.7x BSE)
+  Q_crust,rad (+8% V8 tesserae): 5.90 [5.17, 6.67] TW
+  Depleted mantle Q_mantle,rad:  7.10 - 12.08 TW (at median basalt crust)
+
+[5] SPATIALLY RESOLVED PROVINCIAL HEAT-LOSS BUDGET (100% OF VENUS SURFACE)
+  Ruiz26-equiv (dunite, const-k, K=0)       : Q_cond=15.45 TW (33.6 mW/m2) = Q_rad 5.40 (35.0%) + Q_man 10.05 TW (65.0%)
+  Dry Maryland Diabase + k(T), K=0          : Q_cond=13.57 TW (29.5 mW/m2) = Q_rad 5.40 (39.8%) + Q_man  8.17 TW (60.2%)
+  Dry Maryland Diabase + k(T) + finite K    : Q_cond=11.31 TW (24.6 mW/m2) = Q_rad 5.40 (47.8%) + Q_man  5.90 TW (52.2%)
+  Dry Columbia Diabase + k(T) + finite K    : Q_cond=11.16 TW (24.2 mW/m2) = Q_rad 5.40 (48.4%) + Q_man  5.75 TW (51.6%)
+  Plagioclase An75     + k(T), K=0          : Q_cond=10.54 TW (22.9 mW/m2) = Q_rad 5.40 (51.3%) + Q_man  5.13 TW (48.7%)
+  Plagioclase An75     + k(T) + finite K    : Q_cond= 9.50 TW (20.6 mW/m2) = Q_rad 5.40 (56.9%) + Q_man  4.10 TW (43.1%)
+  Coronae (Te=11 km, Tc=25 km, k(T)): MD=67.8, Col=58.0, An75=28.9 mW/m^2
+  Unresolved corona excess: 0.12 - 0.73 TW (extreme all-740 active: 1.45 TW)
+
+[6] TRANSIENT POST-OVERTURN COOLING & NORTH-SOUTH DICHOTOMY AGE TEST
+  Analytical half-space benchmark (500 Myr): qs err=6.29e-04, qbar err=2.48e-04
+  Dry Maryland Diabase (coupled, const-k)   : tau_N=138.6, tau_S=190.2 Myr (N younger by 27.1% > 13% CI!) | tau_G=165.5 Myr, Q_now=14.65 TW, Q_bar=22.02 TW
+  Dry Maryland Diabase (coupled, var-k)     : tau_N=168.2, tau_S=228.7 Myr (N younger by 26.5% > 13% CI!) | tau_G=199.8 Myr, Q_now=12.88 TW, Q_bar=18.66 TW
+  Plagioclase An75 (decoupled, const-k)     : tau_N=336.1, tau_S=412.1 Myr (N younger by 18.4% > 13% CI!) | tau_G=376.2 Myr, Q_now=11.71 TW, Q_bar=16.85 TW
+  Plagioclase An75 (decoupled, var-k)       : tau_N=398.1, tau_S=485.6 Myr (N younger by 18.0% > 13% CI!) | tau_G=444.3 Myr, Q_now=10.59 TW, Q_bar=14.67 TW
+
+[7] PREFERRED HYBRID/WEAKLY-PLUTONIC LID GLOBAL BUDGET CLOSURE CHECK
+  Illustrative central closed model (Tc=22.5 km, Hc=0.393 uW/m^3, V_tot=16.7 km^3/yr, eps=0.15, +0.80 TW corona/rift):
+    Total surface heat loss Q_tot        = 13.88 TW (30.2 mW m^-2)
+    1. Crustal radiogenic Q_crust,rad    = 4.07 TW (29.3% of Q_tot)
+    2. Deep mantle total  Q_mantle,tot   = 9.81 TW (70.7% of Q_tot):
+       - Basal mantle conduction         = 7.46 TW (53.8% of Q_tot; 76.1% of mantle)
+       - Plutonic intrusion+delam (cond) = 1.31 TW ( 9.5% of Q_tot; 13.4% of mantle)
+       - Coronae & rift localized excess = 0.80 TW ( 5.8% of Q_tot;  8.2% of mantle)
+       - Direct extrusive volcanism      = 0.32 TW ( 2.3% of Q_tot; minus burial 0.08 TW)
+    Surface conductive share Q_cond/Qtot = 97.7%
+    Bulk Urey ratio Ur_bulk              = 0.80 - 1.16
+    Mantle Urey ratio Ur_mantle          = 0.72 - 1.23
+    Closure identity residual            = 1.17e-06 TW
+
+ALL ASSERTIONS PASSED in 11.75 s.

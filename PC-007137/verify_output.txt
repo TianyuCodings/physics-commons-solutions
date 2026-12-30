@@ -1,0 +1,54 @@
+
+=== GROUP 1: Exact Mathematical & Physical Identities ===
+  n=3, k^-1   : p = 0.166667, s(31.25) = 1.7748
+  n=3, k^-3/2 : p = 0.181818, s(31.25) = 1.8698
+  n=3, k^-5/3 : p = 0.187500, s(31.25) = 1.9067
+  n=3, k^-2   : p = 0.200000, s(31.25) = 1.9905
+  Exact ODE vs closed-form k^-1 hyperviscous cutoff (k_d=89.55): max_rel_err = 9.826e-11
+  Exact identity |cos(phi) - sigma_r/sqrt(1-sigma_c^2)| max err = 1.099e-14
+  [PASS] Group 1 passed.
+
+=== GROUP 2: Exact Isothermal MHD Linear Wave Unitarity & Dispersion ===
+  Fast/slow dispersion err: wf=8.882e-16, ws=7.772e-16; unitarity err=7.772e-16
+  [PASS] Group 2 passed.
+
+=== GROUP 3: Forensic Audit of arXiv:2512.11973v2 Fig. A.1 & Fig. 4 ===
+  512^3 fitted slope on 30 <= k <= 100: -1.980 (IK = -1.500)
+  y=3.0e-04: k_128=18.62, k_256(0)= 26.77, k_256(10)= 26.31, k_512= 48.21 | 512/256_0=1.801
+  y=2.0e-04: k_128=23.14, k_256(0)= 36.53, k_256(10)= 31.71, k_512= 65.88 | 512/256_0=1.804
+  y=1.0e-04: k_128=35.30, k_256(0)= 62.24, k_256(10)= 62.30, k_512=110.98 | 512/256_0=1.783
+  y=5.0e-05: k_128=39.12, k_256(0)= 74.59, k_256(10)= 74.40, k_512=133.92 | 512/256_0=1.796
+  y=1.0e-05: k_128=47.20, k_256(0)= 94.68, k_256(10)= 94.49, k_512=168.81 | 512/256_0=1.783
+  256_nush0->SHOULDER: s=1.8547 [1.7883,1.8966], p=0.1795 [0.1689,0.1859], RMSE=0.0315 dex (s=1: 0.2817)
+  256_nush0->TAIL    : s=1.7826 [1.7801,1.7864], p=0.1680 [0.1675,0.1686], RMSE=0.0216 dex (s=1: nan)
+  256_nush0->FULL    : s=1.7843 [1.7801,1.7891], p=0.1682 [0.1675,0.1690], RMSE=0.0258 dex (s=1: 0.7746)
+  256_nush10->SHOULDER: s=1.8889 [1.7949,2.0370], p=0.1848 [0.1699,0.2067], RMSE=0.0424 dex (s=1: 0.2733)
+  256_nush10->TAIL    : s=1.7910 [1.7894,1.7938], p=0.1693 [0.1691,0.1698], RMSE=0.0177 dex (s=1: nan)
+  256_nush10->FULL    : s=1.7941 [1.7900,1.7975], p=0.1698 [0.1692,0.1704], RMSE=0.0332 dex (s=1: 0.8266)
+  Dissipation 256_nush0 : eps_spec=1.531e-05, eps_FD=8.842e-06, k_peak=72 (Nyquist=128)
+  Dissipation 256_nush10: eps_spec=1.503e-05, eps_FD=8.757e-06, k_peak=69 (Nyquist=128)
+  Dissipation 512_nush10: eps_spec=1.834e-05, eps_FD=1.096e-05, k_peak=132 (Nyquist=256)
+  Fig 4 kin/mag plateau=2.26 => u_k=0.0300, b_k=0.0199, k_tr(chi=0.35..1.0)=35.0..100.1
+  [PASS] Group 3 passed.
+
+=== GROUP 4: Live Self-Contained 3D MHD DNS Decoupling Test (Pure NumPy+SciPy) ===
+  L1 (64x64x16, nu3=5.0e-9) done in 22.5s: R_A=2.67, f2d_u=0.609, f2d_b=0.0013
+  L2 (64x64x16, nu3=8.0e-8) done in 4.6s
+  L3 (128x128x16, nu3=8.0e-8) done in 12.8s
+  <k>_Du: L1=14.11, L2=9.10, L3=9.07 | L1/L2 (16x nu3, fixed N)=1.552 (theory 16^1/6=1.587), L3/L2 (2x N, fixed nu3)=0.997
+  <k>_Db: L1=14.29, L2=9.31, L3=9.32 | L1/L2 (16x nu3, fixed N)=1.535 (theory 16^1/6=1.587), L3/L2 (2x N, fixed nu3)=1.001
+  [PASS] Group 4 passed.
+
+=== GROUP 5: Full Isothermal MHD DNS Suite Power-Law Regression (2000x nu_3 range) ===
+  Eu_k50 : p = 0.14227 (theory 1/6 = 0.16667), R^2 = 0.965462, rel_RMSE = 6.89%
+  Eu_k25 : p = 0.15820 (theory 1/6 = 0.16667), R^2 = 0.994741, rel_RMSE = 2.99%
+  Eu_k10 : p = 0.16292 (theory 1/6 = 0.16667), R^2 = 0.998305, rel_RMSE = 1.75%
+  Eu_kD  : p = 0.17274 (theory 1/6 = 0.16667), R^2 = 0.998254, rel_RMSE = 1.88%
+  Eb_k50 : p = 0.16165 (theory 1/6 = 0.16667), R^2 = 0.993799, rel_RMSE = 3.29%
+  Eb_k25 : p = 0.16631 (theory 1/6 = 0.16667), R^2 = 0.998579, rel_RMSE = 1.63%
+  Eb_k10 : p = 0.16921 (theory 1/6 = 0.16667), R^2 = 0.998441, rel_RMSE = 1.74%
+  Eb_kD  : p = 0.17277 (theory 1/6 = 0.16667), R^2 = 0.997668, rel_RMSE = 2.17%
+  Incomp 256->512 (nu3 ratio=31.25): <k>_Du ratio=1.7629, <k>_Db ratio=1.7770 (theory 31.25^1/6=1.7748)
+  [PASS] Group 5 passed.
+
+ALL 5 VERIFICATION GROUPS PASSED in 44.7 s.

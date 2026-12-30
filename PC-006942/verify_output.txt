@@ -1,0 +1,72 @@
+==============================================================================
+PC-006942 Verification Suite: High-Conversion Selectivity of TFLN QPG
+==============================================================================
+
+[CHECK 1] Closed-form zeta->inf SSVM Bessel theorems, exact rational series & RRM ceiling
+  Exact rational series verified: S_matched = 1 - (1/36)gt^4 - (1/288)gt^6 + (41/43200)gt^8 + ...
+  Closed-form eta_matched, Sigma^(inf), and S_DC verified against 120-pt GL quadrature to < 1e-12.
+  Universal single-stage RRM ceiling: max |rho1|^4/Sigma = 0.82964422 at gt = 1.594116
+  Target-conversion table (zeta->inf SSVM):
+    eta=  55%: S_match=98.00% (gt=0.905), S_DC=98.42%, S_delay=99.30% (gt=0.896, td=+0.157*t0), S_opt=99.37% (gt=0.896)
+    eta=  80%: S_match=88.55% (gt=1.409), S_DC=89.52%, S_delay=96.27% (gt=1.285, td=+0.304*t0), S_opt=96.63% (gt=1.280)
+    eta=  90%: S_match=47.30% (gt=2.986), S_DC= 9.16%, S_delay=90.82% (gt=1.568, td=+0.416*t0), S_opt=92.03% (gt=1.544)
+
+[CHECK 2] Unitarity, Low-Gain Parseval Identity, & Finite-zeta SSVM Analytical Cross-Check
+  SSVM zeta=4.0545, gt=0.2: u_err=2.29e-14, ana=0.039470, SSFM_pixel=0.039356 (rel_err=-0.0029)
+  SSVM zeta=4.0545, gt=1.5: u_err=2.22e-14, ana=1.148583, SSFM_pixel=1.142124 (rel_err=-0.0056)
+  Parseval low-gain (Fab-Meas (-3.0deg)): theory=0.0023755, pixel=0.0023677 (rel_err=-0.0033), S0(inf)=82.96%
+  Parseval low-gain (Fab-Sim (+2.29deg)): theory=0.0026041, pixel=0.0025937 (rel_err=-0.0040), S0(inf)=77.73%
+  Parseval low-gain (Design (+0.20deg) ): theory=0.0025088, pixel=0.0024992 (rel_err=-0.0038), S0(inf)=79.61%
+  Parseval low-gain (Inhom-GSrev       ): theory=0.0023755, pixel=0.0023554 (rel_err=-0.0084), S0(inf)=32.77%
+  Parseval low-gain (Inhom-SmoothF4    ): theory=0.0023755, pixel=0.0023568 (rel_err=-0.0079), S0(inf)=34.85%
+
+[CHECK 3] TFLN Device Models (Fab-Meas, Fab-Sim, Design, Long 18mm), Optimal Tilt & GVD Ablation
+  GVD ablation at gt=1.6: |d_eta0|=7.67e-07, |d_S0(inf)|=9.70e-05 (negligible: L/L_D <= 0.013)
+  Finite-zeta tilt ordering (gt=0.2): Fab-Sim(+2.29°)=77.64% < Design(+0.2°)=79.52% < Fab-Meas(-3.0°)=82.88% < Opt(-12°)=87.87%
+  Fab-Meas Uniform (L=3 mm, 583 GHz, -3.0 deg, GVD) HG0:
+    gt=0.90: eta0=47.62%, S0(5)=85.87%, S0(inf)=80.53%, S_opt=81.33% (|rho1|^2=48.10%), Box0.1 S0(inf)=99.22%
+    gt=1.70: eta0=83.03%, S0(5)=76.48%, S0(inf)=68.34%, S_opt=75.05% (|rho1|^2=91.18%), Box0.1 S0(inf)=91.57%
+    gt=3.00: eta0=77.94%, S0(5)=45.65%, S0(inf)=37.26%, S_opt=47.78% (|rho1|^2=99.92%), Box0.1 S0(inf)=23.98%
+    gt=3.80: eta0=89.30%, S0(5)=42.98%, S0(inf)=33.13%, S_opt=37.09% (|rho1|^2=100.00%), Box0.1 S0(inf)= 2.75%
+    Delay-only at gt=1.70 (td=+0.407*tau0=+153 fs): eta_del=90.28%, S_del(inf)=74.31% (99.0% of S_opt=75.05%)
+  Long L=18 mm (zeta=23.40): gt=0.20 S0(inf)=96.44%; gt=1.58 delay-only eta=90.03%, S_del=87.46% (S_opt=88.11%); gt=3.00 unadapted eta0=89.20%, S0(inf)=45.30%
+
+[CHECK 4] HG j^(-3/2) Power-Law Tail, Truncation Bias, & Row-vs-Column Matrix Asymmetry
+  HG tail exponent at gt=1.60 (j=20..84): -1.4874 (analytical theory: -1.5000)
+  5-mode Fab-Meas Uniform at gt=0.90 (3.5 mW):
+    Unfilt S_col(5) mean=67.81% vs S_col(inf) mean=60.15% (bias=+7.66 pp)
+    Box0.1 S_col(inf): [99.22 98.87 98.31 97.71 97.1 ] (mean=98.24%)
+    Box0.1 S_row(5)  : [99.59 98.57 98.14 97.56 98.84] (mean=98.54%)
+  5-mode Fab-Meas Uniform at gt=3.00 (high gain):
+    Unfilt S_col(5) mean=44.54% vs S_col(inf) mean=30.54% (bias=+14.01 pp)
+    Box0.1 S_col(inf): [23.98 49.19 68.08 76.8  81.17] (mean=59.84%)
+    Box0.1 S_row(5)  : [94.27 47.11 61.06 73.74 82.83] (mean=71.80%)
+
+[CHECK 5] Quantitative Fig. 6 (>15 mW) Diagnosis, Fig. 4(b) PM Inhomogeneity & Kerr Sensitivity
+  Fig. 4(b) reconstructions verified: Smooth-F4 RMSE=0.0680 (peak|Phi|^2=0.3243, max|dphi/dz|=8.13 rad/mm); GS-rev RMSE=0.0902 (peak|Phi|^2=0.3004, max|dphi/dz|=7.63 rad/mm)
+  Authors' TO curve (Fig. 6 blue): RMSE_all=0.04578, RMSE_hi=0.06276, e(45)=0.8443 (exp=0.8966)
+    Uniform Fab-Meas (-3deg, GVD)       : alpha=0.2061, RMSE_all=0.06740, RMSE_hi=0.09382, e(45)=0.7861
+    Uniform Fab-Sim (+2.29deg, GVD)     : alpha=0.1971, RMSE_all=0.09132, RMSE_hi=0.12768, e(45)=0.7161
+    Uniform + Pump chirp +0.10 ps^2     : alpha=0.2288, RMSE_all=0.12629, RMSE_hi=0.17757, e(45)=0.6983
+    Uniform + Kerr SPM/XPM (30%)        : alpha=0.2093, RMSE_all=0.10547, RMSE_hi=0.14835, e(45)=0.7183
+    Uniform + Delay td = +0.08 ps       : alpha=0.1989, RMSE_all=0.03904, RMSE_hi=0.03872, e(45)=0.8518
+    Inhomog GS-rev [Fig 4b]             : alpha=0.5476, RMSE_all=0.02953, RMSE_hi=0.03676, e(45)=0.8207
+    Inhomog GS-rev + td = +0.05 ps      : alpha=0.5393, RMSE_all=0.02771, RMSE_hi=0.02829, e(45)=0.8548
+    Inhomog Smooth-F4 [Fig 4b]          : alpha=0.5079, RMSE_all=0.03346, RMSE_hi=0.04285, e(45)=0.8158
+    Inhomog Smooth-F4 + td = +0.05 ps   : alpha=0.4995, RMSE_all=0.02872, RMSE_hi=0.02920, e(45)=0.8500
+    Inhomog Smooth-F4-rev + Kerr (30%)  : alpha=0.5007, RMSE_all=0.04363, RMSE_hi=0.05746, e(45)=0.7877
+  Converged selectivity sensitivity (HG0 pump, exact pixel HS trace):
+    Uniform (no Kerr)      P=45.0 mW: eta0=78.61%, S0(5)=45.27%, S0(inf)=36.87%, S_opt=46.88%, Sig=2.132, Box0.1=21.66%
+    Uniform (Kerr 30%)     P=45.0 mW: eta0=71.84%, S0(5)=42.00%, S0(inf)=31.01%, S_opt=43.13%, Sig=2.317, Box0.1=49.65%
+    GS-rev (no Kerr)       P= 3.5 mW: eta0=44.14%, S0(5)=49.59%, S0(inf)=30.13%, S_opt=35.79%, Sig=1.465, Box0.1=99.07%
+    GS-rev (no Kerr)       P=15.0 mW: eta0=85.37%, S0(5)=42.02%, S0(inf)=22.60%, S_opt=25.50%, Sig=3.778, Box0.1=90.55%
+    GS-rev (no Kerr)       P=45.0 mW: eta0=82.07%, S0(5)=33.25%, S0(inf)=15.79%, S_opt=19.24%, Sig=5.198, Box0.1=16.35%
+    Smooth-F4 (no Kerr)    P= 3.5 mW: eta0=43.99%, S0(5)=52.20%, S0(inf)=31.82%, S_opt=36.16%, Sig=1.383, Box0.1=99.17%
+    Smooth-F4 (no Kerr)    P=15.0 mW: eta0=85.25%, S0(5)=43.71%, S0(inf)=23.28%, S_opt=26.14%, Sig=3.661, Box0.1=91.06%
+    Smooth-F4 (no Kerr)    P=45.0 mW: eta0=81.58%, S0(5)=34.08%, S0(inf)=15.64%, S_opt=19.17%, Sig=5.216, Box0.1=18.35%
+    Smooth-F4 (Kerr 30%)   P=45.0 mW: eta0=71.71%, S0(5)=32.45%, S0(inf)=14.07%, S_opt=19.61%, Sig=5.098, Box0.1=46.20%
+    Smooth-F4r (Kerr 30%)  P=45.0 mW: eta0=78.77%, S0(5)=32.87%, S0(inf)=15.42%, S_opt=19.57%, Sig=5.109, Box0.1=74.56%
+
+==============================================================================
+ALL VERIFICATION CHECKS PASSED (runtime = 26.48 s)
+==============================================================================

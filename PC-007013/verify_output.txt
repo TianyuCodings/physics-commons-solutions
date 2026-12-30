@@ -1,0 +1,44 @@
+================================================================================================
+PC-007013 STANDALONE VERIFICATION SUITE (Relativistic DHF -> RPA+DCP -> Sigma^(2) -> PM-CCSD)
+================================================================================================
+
+[CHECK 1] Stage 1: Relativistic V^(N-1) DHF + DKB B-Spline Benchmarks & Cavity Audit
+  DHF Set B (R=100, N=65): E_PV=0.7394541 (Core=-0.001736, Main6-8=+0.726377, Main6-9=+0.734496, Tail>=9=+0.014813, Tail>=10=+0.006695, Neg=-1.17e-12)
+  DHF Set A (R=100, N=65): E_PV=0.7395293  (c=5.6710 vs 5.6748 shift = +0.000075)
+  Cavity transfer R=75 vs R=100 (DHF): dMain(6-9)=+0.000639, dTail(>=10)=-0.000643, sum=-4.01e-06
+  [PASS] Check 1 completed in 10.2s
+
+[CHECK 2] Stage 2: Exact PM-RPA == TDHF+DCP Gauge Invariance & Frequency Cancellation (N=65, R=100)
+  CPDF = PM-DHF (L)          : 0.9269252  (Core=-0.002005)
+  CPDF-RPA* (no DCP, w_HF)   : L=0.8918023, V=1.0583152, |L-V|=0.1665 (18.7% violation!)
+  PM-RPA = TDHF+DCP (w_HF)   : L=0.8903164, V=0.8903161, |L-V|=2.653e-07 (0.3 ppm exact!)
+  Core (w_HF -> w_exp)       : +0.001698 -> +0.002588 (shift +0.000890)
+  DCP  (w_HF -> w_exp)       : -0.001486 -> -0.001994 (shift -0.000508)
+  Freq shift w_HF -> w_exp   : CPDF-RPA*=+0.000509 vs PM-RPA |diff|=7.819e-07 (< 1 ppm cancellation!)
+  Dirac sea (-E) shift       : L=-0.000255
+  Cavity transfer R=75->100  : RPA dMain(6-9)=+0.001006, dTail(>=10)=-0.001011, sum=-4.79e-06
+  HFS A(6s) DHF -> RPA       : 1424.94 -> 1717.49 MHz  (lit: 1424.9 -> 1718.0)
+  [PASS] Check 2 completed in 53.0s
+
+[CHECK 3] Stage 3: Brueckner Sigma^(2)(eps) Fixed-E (Dzuba12) vs E-Dep (DFG02) + Norm + DCP
+  Sigma^(2) max symmetry err : s1/2=0.00e+00, p1/2=0.00e+00
+  BO_fixed (Dzuba 2012)      : Core=+0.00182, Main6-9=+0.87102, Tail>=10=+0.02525, DCP=-0.00192, SOS=+0.89809, Tot=+0.89617
+  BO_Edep  (DFG 2002)        : Core=+0.00200, Main6-9=+0.87035, Tail>=10=+0.03483, DCP=-0.00183, SOS=+0.90718, Tot=+0.90535
+  Fixed-E vs E-Dep Tail shift: -0.00959 (resolves Dzuba12 vs DFG02!)
+  Exact Norm Z_6s=0.98779, Z_7s=0.99754 -> Delta_Norm=-0.00665, BO_Edep+DCP+Norm=0.89870
+  Benchmark E1 |<6p1/2||d||6s>| = 4.5017 a.u. (exp 4.5057, err -0.09%)
+  [PASS] Check 3 completed in 18.8s
+
+[CHECK 4] Stage 4: Exact 36-Spin-Orbital Complex FD Verification of PM-SD & PM-CCSD
+WARNING: DHF SCF did not reach 1e-10, final max_de = 3.671e-09, rel = 7.705e-10
+  PM-SD   : Exact SO = +0.9111141126, Angular PM = +0.9111141126, |diff| = 2.710e-12
+  PM-CCSD : Exact SO = +0.9111195698, Angular PM = +0.9111195698, |diff| = 2.721e-12
+  [PASS] Check 4 completed in 46.9s
+
+[CHECK 5] Common-Definition Reconciliation Ledger (R=75 a_0 partition, units 10^-11 i|e|a0(-Q_W/N))
+  Reconciled X(R=75) = Core(+0.00183) + DCP(-0.00195) + Tail(+0.02380) = +0.02368 +/- 0.00191
+  Reconciled DC      = 0.9060 +/- 0.0026  (Porsev+fixes=0.9060, Dzuba12+DCP=0.9060)
+  Common Non-Coulomb = -0.0097 +/- 0.0006
+  RECONCILED E_PV    = 0.8963 +/- 0.0026 (0.29%)  [in 10^-11 i|e|a0(-Q_W/N)]
+
+ALL 5 CHECKS PASSED CLEANLY in 128.8s!

@@ -1,0 +1,79 @@
+====================================================================================
+PC-007192 VERIFICATION SUITE: Relativistic Superfluid r-Mode Instability Boundary
+====================================================================================
+
+[SUITE 1] TOV + Hartle Structure, Exact Entrainment/Maxwell Identities, & T_crit Theorem
+  BSk24 M=1.40 Msun: R=12.56 km, r_cc/R=0.919, rho_c= 7.30e14, omega(0)=0.410, omega(r_cc)=0.152
+  BSk24 M=1.80 Msun: R=12.48 km, r_cc/R=0.945, rho_c= 9.55e14, omega(0)=0.528, omega(r_cc)=0.202
+  APR   M=1.40 Msun: R=12.09 km, r_cc/R=0.926, rho_c= 9.47e14, omega(0)=0.439, omega(r_cc)=0.152
+  APR   M=1.80 Msun: R=11.35 km, r_cc/R=0.955, rho_c=15.78e14, omega(0)=0.606, omega(r_cc)=0.215
+  FSU2H M=1.40 Msun: R=13.47 km, r_cc/R=0.907, rho_c= 6.02e14, omega(0)=0.383, omega(r_cc)=0.144
+  FSU2H M=1.60 Msun: R=13.46 km, r_cc/R=0.923, rho_c= 7.23e14, omega(0)=0.438, omega(r_cc)=0.164
+  FSU2H M=1.70 Msun: R=13.40 km, r_cc/R=0.930, rho_c= 8.08e14, omega(0)=0.469, omega(r_cc)=0.175
+  TM1C  M=1.40 Msun: R=13.95 km, r_cc/R=0.905, rho_c= 5.72e14, omega(0)=0.375, omega(r_cc)=0.137
+  TM1C  M=1.80 Msun: R=13.76 km, r_cc/R=0.934, rho_c= 8.24e14, omega(0)=0.488, omega(r_cc)=0.179
+  Exact Galilean entrainment max rel err (T->0): 4.60e-16
+  Exact Maxwell identity (C1_sf + C2_sf = 0) max rel err: 2.03e-14
+
+  Frame-Dragging Compensation Theorem: min[omega(r) - omega(r_cc) + f_n^sf * dh(r,T)] = 0
+    BSk24 M=1.4 (TTav    ): T_cn,max^inf=4.23e8 K | T_crit^inf=1.74e8 K | ratio=0.412 | min_pot(1e7)=-0.1985
+    BSk24 M=1.8 (TTav    ): T_cn,max^inf=3.91e8 K | T_crit^inf=1.68e8 K | ratio=0.429 | min_pot(1e7)=-0.2023
+    APR   M=1.4 (TTav    ): T_cn,max^inf=4.18e8 K | T_crit^inf=1.58e8 K | ratio=0.379 | min_pot(1e7)=-0.1817
+    APR   M=1.8 (TTav    ): T_cn,max^inf=3.76e8 K | T_crit^inf=1.46e8 K | ratio=0.389 | min_pot(1e7)=-0.1649
+    BSk24 M=1.4 (C_narrow): T_cn,max^inf=4.01e8 K | T_crit^inf=0.64e8 K | ratio=0.160 | min_pot(1e7)=-0.1067
+    BSk24 M=1.8 (C_narrow): T_cn,max^inf=3.67e8 K | T_crit^inf=0.65e8 K | ratio=0.177 | min_pot(1e7)=-0.1072
+    BSk24 M=1.4 (A       ): T_cn,max^inf=4.72e8 K | T_crit^inf=2.16e8 K | ratio=0.457 | min_pot(1e7)=-0.1985
+
+[SUITE 2] 2x2 GR Normal r-Modes (2401.06200), GR Ekman Crossover, & Crust Resonances
+  nu=   20 Hz: sig1_GR=-0.1090 (Newt=-1.628e-05) | tau_eta/tau_D GR= 17.7 (Newt=0.000) | F_Ek^GR=9.088 | h1(0)/h1(R)=0.000
+  nu=   50 Hz: sig1_GR=-0.1241 (Newt=-1.017e-04) | tau_eta/tau_D GR=124.8 (Newt=0.002) | F_Ek^GR=3.971 | h1(0)/h1(R)=0.000
+  nu=  200 Hz: sig1_GR=-0.1481 (Newt=-1.628e-03) | tau_eta/tau_D GR=106.0 (Newt=0.027) | F_Ek^GR=1.016 | h1(0)/h1(R)=0.381
+  nu=  500 Hz: sig1_GR=-0.1624 (Newt=-1.017e-02) | tau_eta/tau_D GR= 18.9 (Newt=0.168) | F_Ek^GR=0.792 | h1(0)/h1(R)=0.772
+  nu=  700 Hz: sig1_GR=-0.1753 (Newt=-1.994e-02) | tau_eta/tau_D GR=  9.1 (Newt=0.330) | F_Ek^GR=0.771 | h1(0)/h1(R)=0.826
+  Crust resonances BSk24 1.4 Msun: GR shift=0.767 | Newt=[636.7, 1273.4, 1910.2] Hz -> GR=[488.6, 977.1, 1465.7] Hz
+  Crust resonances BSk24 1.8 Msun: GR shift=0.697 | Newt=[943.2, 1886.5, 2829.7] Hz -> GR=[657.8, 1315.6, 1973.5] Hz
+
+[SUITE 3] 4x4 Unified Relativistic Superfluid npeu Modes: Convergence, MF Boost & B_min
+  Grid convergence (nc=50 vs 110, 400Hz, 1e8K): sig1=-0.15836 vs -0.15807 (diff=2.88e-04), tau_MF=8552.22s vs 8662.82s (rel=1.28%)
+  Off-resonance GR vs Newtonian nu_crit(Tinf) [Hz] & MF amplification:
+    BSk24 1.4 (T8: GR/Newt Hz): 0.10:458/342 | 0.24:448/258 | 0.50:428/202 | 1.00:342/208 | 1.50:678/142 | 1.80:462/132 | 2.50:312/120
+    APR   1.8 (T8: GR/Newt Hz): 0.10:538/348 | 0.24:532/258 | 0.50:502/212 | 1.00:428/198 | 1.50:578/142 | 1.80:468/132 | 2.50:338/122
+  Direct Test of Kraav+ (2025) Conjecture — GR Mutual-Friction Boost & B_min Reduction:
+    IGR J00291+5934   BSk24 1.4: MF boost=  28.6x | B_min GR=4.24e-04 vs Newt=9.19e-03 (reduction=21.7x)
+    IGR J00291+5934   APR   1.8: MF boost=  39.5x | B_min GR=6.98e-05 vs Newt=1.81e-03 (reduction=25.9x)
+    SAX J1750.8-2900  BSk24 1.4: MF boost=  34.6x | B_min GR=9.47e-03 vs Newt=2.49e-01 (reduction=26.2x)
+    SAX J1750.8-2900  APR   1.8: MF boost= 119.6x | B_min GR=1.03e-02 vs Newt=8.01e-01 (reduction=77.9x)
+    PSR J1748-2446ad  BSk24 1.4: MF boost=  19.0x | B_min GR=1.90e-03 vs Newt=2.73e-02 (reduction=14.4x)
+    PSR J1748-2446ad  APR   1.8: MF boost=  46.6x | B_min GR=3.42e-04 vs Newt=1.05e-02 (reduction=30.7x)
+
+[SUITE 4] Relativistic Hyperon Nonleptonic Bulk Viscosity & Superfluid Shutoff
+  FSU2H 1.6 @600Hz (tau_GW=159.3s): GR BV boost(norm,1e8K)=461.3x (@300Hz: 4402.3x) | TTav SF tau_BV(2e8K)=4.2e+00s | tau_BV(2.4e7K)=2.9e+07s
+  FSU2H 1.7 @600Hz (tau_GW=147.1s): GR BV boost(norm,1e8K)=499.4x (@300Hz: 4381.2x) | TTav SF tau_BV(2e8K)=8.4e-01s | tau_BV(2.4e7K)=7.9e+05s
+  TM1C  1.8 @600Hz (tau_GW=124.5s): GR BV boost(norm,1e8K)=482.2x (@300Hz: 3827.7x) | TTav SF tau_BV(2e8K)=4.8e+00s | tau_BV(2.4e7K)=2.4e+06s
+
+[SUITE 5] Complete 20-LMXB + 5-MSP Static Stability Test Across Unified Models
+  S1: Minimal Newtonian (BSk24 1.4)              | LMXB fid:  5/20 | env: 10/20 | MSP: 3/5 | Unstab(env): ['4U 1608-522(620Hz)', 'SAX J1750.8-2900(601Hz)', 'IGR J00291+5934(599Hz)', 'MXB 1659-298(567Hz)']
+  S2: GR Normal SC Diff (2401.06200, BSk24 1.4)  | LMXB fid:  9/20 | env: 12/20 | MSP: 5/5 | Unstab(env): ['4U 1608-522(620Hz)', 'SAX J1750.8-2900(601Hz)', 'IGR J00291+5934(599Hz)', 'MXB 1659-298(567Hz)']
+  S3: GR Elastic Ekman + Crust Res (BSk24 1.4)   | LMXB fid:  7/20 | env: 12/20 | MSP: 3/5 | Unstab(env): ['4U 1608-522(620Hz)', 'SAX J1750.8-2900(601Hz)', 'IGR J00291+5934(599Hz)', 'MXB 1659-298(567Hz)']
+  S4: Newt SF npeu (2102.02716, APR 1.8, TTav)   | LMXB fid:  7/20 | env: 12/20 | MSP: 3/5 | Unstab(env): ['4U 1608-522(620Hz)', 'SAX J1750.8-2900(601Hz)', 'IGR J00291+5934(599Hz)', 'MXB 1659-298(567Hz)']
+  S5a: NEW GR SF npeu (BSk24 1.4, TTav, ALS)     | LMXB fid: 11/20 | env: 12/20 | MSP: 3/5 | Unstab(env): ['4U 1608-522(620Hz)', 'SAX J1750.8-2900(601Hz)', 'IGR J00291+5934(599Hz)', 'MXB 1659-298(567Hz)']
+  S5b: NEW GR SF npeu (APR 1.8, TTav, ALS)       | LMXB fid: 13/20 | env: 14/20 | MSP: 3/5 | Unstab(env): ['4U 1608-522(620Hz)', 'SAX J1750.8-2900(601Hz)', 'IGR J00291+5934(599Hz)', 'MXB 1659-298(567Hz)']
+  S5c: NEW GR SF Narrow (BSk24 1.4, C_narrow)    | LMXB fid:  8/20 | env: 12/20 | MSP: 3/5 | Unstab(env): ['4U 1608-522(620Hz)', 'SAX J1750.8-2900(601Hz)', 'IGR J00291+5934(599Hz)', 'MXB 1659-298(567Hz)']
+  S6: NEW GR SF Shifted (APR 1.8, Tcn=8.5e8 K)   | LMXB fid: 14/20 | env: 17/20 | MSP: 3/5 | Unstab(env): ['SAX J1750.8-2900(601Hz)', 'IGR J00291+5934(599Hz)', 'MXB 1659-298(567Hz)']
+  S7a: GR Hyp BV Only (2508.04226, FSU2H 1.7)    | LMXB fid: 13/20 | env: 17/20 | MSP: 3/5 | Unstab(env): ['IGR J00291+5934(599Hz)', 'MXB 1659-298(567Hz)', 'SAX J1808.4-3658(401Hz)']
+  S7b: GR Hyp BV Only (2508.04226, TM1C 1.8)     | LMXB fid: 13/20 | env: 16/20 | MSP: 3/5 | Unstab(env): ['IGR J00291+5934(599Hz)', 'MXB 1659-298(567Hz)', 'XTE J1751-305(435Hz)', 'SAX J1808.4-3658(401Hz)']
+  S8a: NEW UNIFIED GR (FSU2H 1.7: Hyp+SF+Ek+D)   | LMXB fid: 17/20 | env: 18/20 | MSP: 3/5 | Unstab(env): ['IGR J00291+5934(599Hz)', 'MXB 1659-298(567Hz)']
+  S8b: NEW UNIFIED GR (TM1C 1.8: Hyp+SF+Ek+D)    | LMXB fid: 17/20 | env: 18/20 | MSP: 3/5 | Unstab(env): ['IGR J00291+5934(599Hz)', 'MXB 1659-298(567Hz)']
+  S9a: UNIFIED GR + B_eff=1.0e-3 (FSU2H 1.7)     | LMXB fid: 20/20 | env: 20/20 | MSP: 3/5 | Unstab(env): []
+  S9b: UNIFIED GR + B_eff=2.5e-3 (FSU2H 1.7)     | LMXB fid: 20/20 | env: 20/20 | MSP: 5/5 | Unstab(env): []
+
+[SUITE 6] Dynamical Post-Accretion MSP Cooling Bottleneck (716.4 Hz, 2.0e8 K -> MSP)
+  M1: GR Hyp BV Only (FSU2H 1.7)            | a=1e-04: nu_f=715.8Hz, T_f=7.40e+07K | a=1e-06: nu_f=715.8Hz, T_f=7.35e+07K
+  M2: Newt SF npeu (APR 1.8, TTav)          | a=1e-04: nu_f= 60.0Hz, T_f=2.74e+08K | a=1e-06: nu_f=431.7Hz, T_f=3.29e+08K
+  M3: GR SF npeu (APR 1.8, ALS)             | a=1e-04: nu_f=271.3Hz, T_f=1.32e+07K | a=1e-06: nu_f=408.7Hz, T_f=3.20e+08K
+  M4: UNIFIED GR (FSU2H 1.7, ALS)           | a=1e-04: nu_f=715.9Hz, T_f=7.04e+07K | a=1e-06: nu_f=715.9Hz, T_f=6.99e+07K
+  M5: UNIFIED GR + B_eff=2.5e-3 (FSU2H 1.7) | a=1e-04: nu_f=716.4Hz, T_f=1.32e+07K | a=1e-06: nu_f=716.4Hz, T_f=1.32e+07K
+
+====================================================================================
+ALL 6 VERIFICATION SUITES PASSED! Total runtime: 48.2 s
+====================================================================================

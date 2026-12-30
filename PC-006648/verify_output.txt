@@ -1,0 +1,189 @@
+==============================================================================
+[1] THEOREM 1: EXACT 6TH-ORDER VISCORESISTIVE TEARING & MARGINAL STABILITY
+==============================================================================
+Dense vs CF cross-check (N=40, k=0.2, S=1e4, Pm=10): dense=7.309645986276338e-03, CF=7.309645986275831e-03, diff=5.07e-16, n_unstable=1, skew_err=1.87e-16
+Complex-gamma stability check at H=sqrt(2) (k=0.2, Pm=10, N=40): max_Re(gamma)=-1.1109e-03 < 0, n_unstable=0
+Exact sinusoidal threshold H_crit=sqrt(2)=1.4142135624 (at k=1e-3): g(H_c*(1-1e-4))=0.00e+00, g(H_c*(1+1e-4))=1.3903e-10
+Universal periodic fold k->0+ threshold H_crit = (0.5 * sum |B_m|^2 / m^2)^(-1/2):
+  B0=sin(x)+0.0sin(3x): H_pred=1.4142135624, H_num(k=1e-4)=1.4142135862, rel_diff=1.69e-08
+  B0=sin(x)+0.3sin(3x): H_pred=1.4071950895, H_num(k=1e-4)=1.4071951131, rel_diff=1.68e-08
+  B0=sin(x)+0.5sin(3x): H_pred=1.3949716649, H_num(k=1e-4)=1.3949716878, rel_diff=1.64e-08
+  B0=sin(x)-0.5sin(3x): H_pred=1.3949716649, H_num(k=1e-4)=1.3949716864, rel_diff=1.54e-08
+  B0=sin(x)+1.0sin(3x): H_pred=1.3416407865, H_num(k=1e-4)=1.3416408056, rel_diff=1.42e-08
+Exact sinusoidal n=2 prefactors (S,H=1e8): c_g_inv=0.67278, c_k_inv=0.89405 | c_g_visc=0.79807, c_k_visc=0.62082 | Pm_x=1.8180
+Exact Stokes curve G_max(H): peak G=0.182344 at H_peak=11.7844; saddle-node min Phi(H)=H/G_max(H)=35.6060 at H_turn=4.3372
+Stokes slope S_G(H) < 3/7=0.428571 check (H>H_peak): H=15:0.11639, H=100:0.37300, H=1e4:0.42397, H=1e6:0.42792, H=1e8:0.42843
+Exact resistive-separation critical Re_c(Pm) (alpha_A=1):
+  Lambda=1.0: Re_c(Pm=1)=   72.15, Re_c(Pm=10)=   42.77, Re_c(Pm->inf)=   39.47 (Re_c^(1/5)=2.086, saddle-node Lam*Phi_min=35.61)
+  Lambda=2.0: Re_c(Pm=1)=  310.83, Re_c(Pm=10)=  140.51, Re_c(Pm->inf)=  120.64 (Re_c^(1/5)=2.608, saddle-node Lam*Phi_min=71.21)
+  Lambda=4.0: Re_c(Pm=1)= 2005.50, Re_c(Pm=10)=  773.11, Re_c(Pm->inf)=  606.38 (Re_c^(1/5)=3.602, saddle-node Lam*Phi_min=142.42)
+Multi-profile Chebyshev collocation cross-check (finite-(S,H)=(1e5,1e4), N=160, L_map=1.0):
+  harris  : N120 vs N160 diff=3.60e-14, Pm=1e6 vs Stokes diff=9.92e-08 | finite-(1e5,1e4): c_inv=0.6173, c_visc=0.5967, Pm_x=0.873
+  pucci_n2: N120 vs N160 diff=2.55e-13, Pm=1e6 vs Stokes diff=3.21e-07 | finite-(1e5,1e4): c_inv=1.9165, c_visc=2.2554, Pm_x=1.768
+  pucci_n2 finite threshold check: max_g(H=2.5)=-8.73e-04 < 0, max_g(H=2.75)=+2.8945e-03 > 0 (H_crit ~ 2.68)
+
+==============================================================================
+[1B] THEOREM 1B: EXACT 3D OBLIQUE-MODE & GUIDE-FIELD VISCORESISTIVE TEARING
+==============================================================================
+1B-i. Pure 3D fold (b_g=0) exact Squire-Hartmann reduction vs full 4-field (u_x,u_z,b_x,b_z) matrix (M=36):
+  k=0.20, th= 0.0deg, S=10000.0, Pm= 10.0: g_4f=7.309645986276e-03, g_CF=7.309645986276e-03, |4f-CF|=3.13e-16, |4f-2f|=3.06e-16, max_alf=-5.162e-03
+  k=0.20, th=30.0deg, S=10000.0, Pm= 10.0: g_4f=6.718738141645e-03, g_CF=6.718738141645e-03, |4f-CF|=1.70e-16, |4f-2f|=3.54e-16, max_alf=-4.798e-03
+  k=0.20, th=60.0deg, S=10000.0, Pm= 10.0: g_4f=4.845265449477e-03, g_CF=4.845265449477e-03, |4f-CF|=2.29e-16, |4f-2f|=6.25e-17, max_alf=-3.626e-03
+  k=0.35, th=45.0deg, S= 1000.0, Pm=100.0: g_4f=7.869878760292e-03, g_CF=7.869878760292e-03, |4f-CF|=6.59e-16, |4f-2f|=4.86e-17, max_alf=-7.720e-03
+  3D oblique stability check at H_eff=sqrt(2) (th=60deg, H_lam=2*sqrt(2), Pm=10): max_Re=-5.5547e-04 < 0, n_unstable=0
+1B-ii. Nonzero guide field b_g != 0: 4-field reduction, theta=0 invariance, & universal H_eff,crit(mu):
+  b_g=1.0, th= 0.0deg (mu=0.00): max_Re(4f)=+9.761900e-03, max_Re(2f)=+9.761900e-03, max_alf=-7.729e-03
+  b_g=1.0, th=20.0deg (mu=0.36): max_Re(4f)=+8.610039e-03, max_Re(2f)=+8.610039e-03, max_alf=-7.034e-03
+  b_g=1.0, th=45.0deg (mu=1.00): max_Re(4f)=-3.716212e-03, max_Re(2f)=-4.721178e-03, max_alf=-3.716e-03
+  b_g=2.0, th= 0.0deg (mu=0.00): max_Re(4f)=+9.761900e-03, max_Re(2f)=+9.761900e-03, max_alf=-7.729e-03
+  b_g=2.0, th=20.0deg (mu=0.73): max_Re(4f)=+3.917665e-03, max_Re(2f)=+3.917665e-03, max_alf=-5.622e-03
+  b_g=2.0, th=30.0deg (mu=1.15): max_Re(4f)=-1.166128e-02, max_Re(2f)=-1.179213e-02, max_alf=-1.166e-02
+  Universal Pm-independent marginal curve H_eff,crit(mu) (approaching 2.169*(1-mu)^(-3/2) as mu->1-):
+    mu=0.00: k_crit= 0.0001, H_eff,crit=   1.4142 (H*eps^1.5=1.4142, k*sqrt(eps)=0.0001)
+    mu=0.30: k_crit= 0.3760, H_eff,crit=   2.7009 (H*eps^1.5=1.5818, k*sqrt(eps)=0.3146)
+    mu=0.50: k_crit= 0.4409, H_eff,crit=   4.7939 (H*eps^1.5=1.6949, k*sqrt(eps)=0.3118)
+    mu=0.80: k_crit= 0.7778, H_eff,crit=  23.4896 (H*eps^1.5=2.1010, k*sqrt(eps)=0.3478)
+    mu=0.90: k_crit= 1.1228, H_eff,crit=  67.7761 (H*eps^1.5=2.1433, k*sqrt(eps)=0.3551)
+    mu=0.95: k_crit= 1.5991, H_eff,crit= 192.9585 (H*eps^1.5=2.1573, k*sqrt(eps)=0.3576)
+    mu=1.05: STABLE for all H_eff (no resonant surfaces, H_eff,crit = inf)
+  Exact Pm-invariance at mu=0.5 (H_eff/Hc=0.9999,1.0001): Pm=1:(-1.13e-05,+1.13e-05), Pm=10:(-3.90e-06,+3.90e-06), Pm=100:(-1.25e-06,+1.25e-06)
+1B-iii. Universal parabolic crest double-tearing F(eta)=0.5*eta^2-1: C_parab=0.47837 at Ht_opt=118.40, kh_opt=0.28703
+  H_eff=1000: mu=0.7589, k=0.5845 | g_sin=0.045865 vs C_parab*H^(-1/3)=0.047837 (diff=4.12%, 1.144x 2D) | crest_frac=0.9940, |bx(0)/bx_pk|^2=1.02e-03
+  H_eff=3000: mu=0.8841, k=0.8430 | g_sin=0.032496 vs C_parab*H^(-1/3)=0.033168 (diff=2.03%, 1.282x 2D) | crest_frac=0.9989, |bx(0)/bx_pk|^2=1.49e-04
+  3D oblique vs 2D (b_g=1): H=100: 0.09719/0.10030 (0.969x, th=14.0deg) | H=500: 0.05132/0.05330 (0.963x, th=27.4deg) | H=2000: 0.03099/0.03005 (1.031x, th=39.0deg)
+  3D oblique vs 2D (b_g=2): H=100: 0.09860/0.10030 (0.983x, th=7.1deg) | H=500: 0.05478/0.05330 (1.028x, th=16.4deg) | H=2000: 0.03494/0.03005 (1.163x, th=22.7deg)
+
+==============================================================================
+[2] EXACT FINITE-(Rm, Pm) LOCAL EXPONENTS (alpha_eff, beta_eff) FOR SINUSOIDAL TEARING
+==============================================================================
+       Rm       Pm        Re   k_tear*L  alpha_eff   beta_eff      a+b  k_m*lam  lam/l_n
+  4.5e+04      1.0   45000.0     37.968    0.28990    0.07722  0.36713   0.2785    5.587
+  4.5e+04     10.0    4500.0     50.643    0.28359    0.17181  0.45540   0.2779    4.189
+  4.5e+04     50.0     900.0     69.476    0.26959    0.21781  0.48739   0.3007    3.053
+  4.5e+04    100.0     450.0     81.185    0.26228    0.23076  0.49305   0.3121    2.613
+  1.0e+06      1.0 1000000.0     94.450    0.29654    0.07541  0.37196   0.2100   10.588
+  1.0e+06     10.0  100000.0    124.687    0.29502    0.16328  0.45830   0.2104    8.020
+  1.0e+06    100.0   10000.0    192.285    0.28934    0.20471  0.49405   0.2435    5.201
+  1.0e+06   1000.0    1000.0    315.744    0.27166    0.22766  0.49932   0.2935    3.167
+  1.0e+08      1.0 100000000.0    372.833    0.29913    0.07498  0.37410   0.1350   26.822
+  1.0e+08     10.0 10000000.0    490.689    0.29891    0.16063  0.45953   0.1355   20.379
+  1.0e+08    100.0 1000000.0    747.914    0.29800    0.19641  0.49441   0.1584   13.371
+  1.0e+08  10000.0   10000.0   1911.309    0.28950    0.21044  0.49994   0.2413    5.232
+Simultaneous +-0.01 convergence benchmark (Rm=1e7, Pm=100, Re=1e5): alpha_eff=0.29556, beta_eff=0.19874, sum=0.49430
+
+==============================================================================
+[3] THEOREM 2 & DIRECT NONLINEAR 2D VISCORESISTIVE / STOKES-MHD TEARING PDEs
+==============================================================================
+3A. Exact RKC2 nonlinear 2D Stokes-MHD tearing of B_0=sin(x) (initial k_rev=1/sqrt(3)=0.5774):
+    H     grid    g_lin    err_g  tau50  t50*g  kr_50  kr_pk  kJ_pk    J_X   del_X   E_rec Enu/Eet npk   jtx50   jty50
+   15 128x96   0.17970  1.9e-04   6.77  1.216 0.7656 0.8277 1.2441  2.727  0.3317  0.1818  0.2210   1 6.6e-27 1.6e-28
+   30 160x112  0.15328  1.6e-04   9.66  1.481 1.0331 1.1343 1.6267  4.485  0.2298  0.1495  0.2268   1 4.3e-24 1.2e-20
+   60 192x144  0.12089  1.4e-04  14.72  1.779 1.4105 1.4608 2.0637  6.751  0.1696  0.1125  0.1949   1 2.3e-18 6.8e-16
+  120 256x192  0.09366  1.3e-04  23.25  2.178 1.6175 1.6212 2.3519  9.008  0.0896  0.0751  0.1819   2 2.1e-13 1.5e-11
+Exact source-separated nonlinear energy budget (-dE_B + E_src = E_eta + E_nu over [t_din, t_80]):
+  H= 15: E_src/E_eta=0.813, total Enu/Eet=0.2210, net Ohmic (E_eta-E_src)/(-dE_B)=0.4585, net Enu/(E_eta-E_src)=1.1810, ebal_err=1.99e-07
+  H= 30: E_src/E_eta=0.623, total Enu/Eet=0.2268, net Ohmic (E_eta-E_src)/(-dE_B)=0.6246, net Enu/(E_eta-E_src)=0.6010, ebal_err=2.94e-06
+  H= 60: E_src/E_eta=0.494, total Enu/Eet=0.1949, net Ohmic (E_eta-E_src)/(-dE_B)=0.7221, net Enu/(E_eta-E_src)=0.3849, ebal_err=4.34e-06
+  H=120: E_src/E_eta=0.478, total Enu/Eet=0.1819, net Ohmic (E_eta-E_src)/(-dE_B)=0.7416, net Enu/(E_eta-E_src)=0.3485, ebal_err=8.34e-06
+Measured H=30->120 exponents: tau50 ~ H^0.633 (lin=3/7=0.429, SP=4/7=0.571), kr_pk ~ H^0.258 (SP=3/14=0.214), J_X ~ H^0.503
+3B. Full 2D nonlinear viscoresistive MHD (with inertia) -> Stokes-MHD at H=30 (96x64):
+     Pm    g_hat  tau50_h    kr_pk    kJ_pk   J_X_pk      jtx      jty
+    1.0  0.10036   14.866   0.9669   1.4070    3.301  2.7e-14  1.3e-05
+    3.0  0.12340   12.033   1.0799   1.5454    3.919  2.4e-13  1.7e-06
+   10.0  0.14060   10.525   1.1302   1.6147    4.309  6.9e-13  1.7e-08
+   30.0  0.14838    9.850   1.1333   1.6237    4.436  8.2e-13  2.0e-09
+ Stokes  0.15328    9.662   1.1343   1.6267    4.485  4.3e-24  1.2e-20
+3C. Live unforced (P_src = 0) nonlinear 2D Stokes-MHD verification (eps_init=1e-2, exact -dE_B = E_eta + E_nu):
+    H     grid   kr_pk  kr/kr0   kJ_pk  JX/Bpk   del_X  f_et_nl  Enu/Eet  ebal_tot   ebal_nl      jtx      jty
+   30 128x96   0.8050   1.39x  1.2118   1.045  0.9931   0.8515   0.1745  5.78e-07  1.26e-07  8.5e-27  1.8e-20
+   60 160x112  1.2573   2.18x  1.7892   4.562  0.2161   0.8349   0.1977  6.79e-07  4.25e-07  2.8e-21  1.1e-13
+
+==============================================================================
+[4] THEOREMS 3 & 4: EXACT 3D MHD BOX-AVERAGE & POLARIZATION IDENTITIES
+==============================================================================
+Exact 3D polarization theorem (N=32^3, div-free dB): <|B0 x dJ|^2> rel_diff=2.10e-16, <|B0 . dJ|^2> rel_diff=2.17e-16, box_id_err=0.00e+00
+3D sinusoidal fold (k_rev0=0.5774=1/sqrt(3)) + 15%-energy sub-fold cascade (k in [4,12]):
+  Pure Alfvenic (aniso k_par<=1)  : k_rev=0.9318 (1.61x), k_B.J=1.8156, k_J=2.4722, sin^2(th)=0.208, id_err=5.6e-17
+  50/50 Alfven+Slow (aniso)       : k_rev=1.4334 (2.48x), k_B.J=1.2787, k_J=2.5038, sin^2(th)=0.557, id_err=0.0e+00
+  Pure Slow (aniso k_par<=1)      : k_rev=1.7680 (3.06x), k_B.J=0.0697, k_J=2.4933, sin^2(th)=0.998, id_err=1.1e-16
+
+==============================================================================
+[5] QUANTITATIVE AUDIT OF GKS22 (PRX 12, 041027) FIGS. 8, 9, 11 & TABLE I
+==============================================================================
+5A. Pairwise Pm-exponent beta_meas of k_BxJ / Rm^(3/10) within 2240^3 (d1-d4):
+  d1->d2 (Pm=  1-> 10, Re=50000->4800): q=0.8395->0.8146, beta_meas=-0.0131+-0.0232 (+9.2 sigma from +0.20)
+  d2->d3 (Pm= 10-> 50, Re= 4800-> 870): q=0.8146->0.8777, beta_meas=+0.0463+-0.0344 (+4.5 sigma from +0.20)
+  d3->d4 (Pm= 50->100, Re=  870-> 430): q=0.8777->1.0168, beta_meas=+0.2123+-0.0725 (-0.2 sigma from +0.20)
+
+5B. WLS & OLS model comparison (viscoresistive (0.3,0.2) vs inviscid (0.3,0.0) vs resistive (0.5,0.0)):
+  2240^3 tearing (d1-d3, Re>=870, n=3):
+    (0.3,0.2) visc: chi2/dof= 145.89/2 (rms=30.69%) | (0.3,0.0) inv: chi2/dof=  1.83/2 (rms= 3.22%) | (0.5,0.0) res: chi2/dof=   3.06/2
+  2240^3 all (d1-d4, n=4):
+    (0.3,0.2) visc: chi2/dof= 250.36/3 (rms=31.52%) | (0.3,0.0) inv: chi2/dof= 44.49/3 (rms= 9.85%) | (0.5,0.0) res: chi2/dof=  54.36/3
+  High-Rm tearing (Rm>=8000, Re>=400, n=7):
+    (0.3,0.2) visc: chi2/dof= 730.89/6 (rms=30.59%) | (0.3,0.0) inv: chi2/dof= 55.32/6 (rms= 9.23%) | (0.5,0.0) res: chi2/dof= 210.92/6
+    Free WLS: alpha=+0.2128+-0.0211, beta=+0.0475+-0.0080 (chi2/dof=19.68/4) | Free OLS: alpha=+0.2191, beta=+0.0332
+  All tearing candidates (Re>=400, n=9):
+    (0.3,0.2) visc: chi2/dof=1692.43/8 (rms=35.94%) | (0.3,0.0) inv: chi2/dof= 71.92/8 (rms= 9.08%) | (0.5,0.0) res: chi2/dof=1927.85/8
+    Free WLS: alpha=+0.2845+-0.0075, beta=+0.0370+-0.0076 (chi2/dof=36.24/6) | Free OLS: alpha=+0.2597, beta=+0.0308
+
+5C. Model-independent matched-Re Stokes-invariance test (k/Rm^.5 ratio vs Stokes Re^-.2):
+   c2 (Re= 940.0, Pm= 10) vs  d3 (Re= 870.0, Pm= 50): k/Rm^.5 = 0.1495 vs 0.1039 | obs_ratio=0.695 vs Stokes=1.016
+  c2d (Re=1130.0, Pm= 10) vs  d3 (Re= 870.0, Pm= 50): k/Rm^.5 = 0.1649 vs 0.1039 | obs_ratio=0.630 vs Stokes=1.054
+   b2 (Re= 189.0, Pm= 10) vs  c3 (Re= 163.0, Pm= 50): k/Rm^.5 = 0.2214 vs 0.1746 | obs_ratio=0.789 vs Stokes=1.030
+   a2 (Re=  76.0, Pm= 10) vs  c4 (Re=  82.0, Pm=100): k/Rm^.5 = 0.2013 vs 0.1800 | obs_ratio=0.894 vs Stokes=0.985
+   b3 (Re=  33.0, Pm= 50) vs  c6 (Re=  33.0, Pm=300): k/Rm^.5 = 0.2282 vs 0.1553 | obs_ratio=0.681 vs Stokes=1.000
+   b4 (Re=  18.7, Pm=100) vs  c7 (Re=  22.0, Pm=500): k/Rm^.5 = 0.2286 vs 0.1485 | obs_ratio=0.650 vs Stokes=0.968
+Resolution jumps at fixed (nu, eta), Pm=10: b2->b2d +12.9%, c2->c2d +14.4% in k_BxJ/Rm^.3
+
+5D. Exact 6th-order tearing y_tear (Lambda=1, Table I alpha_A) & Fig. 11 G_struct on d1-d4:
+ run   Pm     Re     Rm    aA  f_eta    G_str Pm/Re^.4 |  k_obs  y_tear  k/y_t   H_lam
+  d1    1  50000  50000 0.842 0.7164  0.00921    0.013 | 21.563   42.08 0.5124 1000.56
+  d2   10   4800  48000 0.944 0.2767  0.02869    0.337 | 20.670   52.87 0.3910  271.15
+  d3   50    870  43000 1.062 0.2443  0.04990    3.336 | 21.547   66.74 0.3228   96.81
+  d4  100    430  43000 1.000 0.2411  0.06012    8.843 | 24.963   80.22 0.3112   53.60
+Fig. 9 energy-balance k_u(d2)/k_u(b2): sqrt((1-f_eta)*Re) predicts 6.24x (observed Fig. 9: 20.5/3.75 = 5.47x)
+
+5E. Complete 4-sector (Re, Pm) phase diagram & classification of 27 GKS22 + 6 Schekochihin et al. (2004) S1-S6 runs:
+Exact boundaries (Lambda=1): Sector I (aA^2*Re < Phi_min=35.61) | Sector II (Pm < Re^0.9; IIa Pm < Re^0.4, IIb Re^0.4<=Pm<Re^0.9) | Sector III (Pm >= Re^0.9, 35.61 <= aA^2*Re < 3.16e+05) | Sector IV (aA^2*Re >= 3.16e+05)
+    Src    Run   Pm      Re  aA^2*Re Pm/Re^.4  Pm/Re^.9 k/Rm^.5 | Sec(L=1) Sec(L=3)
+  GKS22     a1    1   920.0   230.00    0.065    0.0022  0.2253 |      IIa      IIa
+  GKS22     a2   10    76.0    37.24    1.769    0.2029  0.2013 |      IIb        I
+  GKS22     a3   50    12.9    12.90   17.978    5.0054  0.2289 |        I        I
+  GKS22     a4  100     7.0     8.64   45.916   17.3545  0.2171 |        I        I
+  GKS22     a5  200     3.6     5.38  119.814   63.1477  0.2110 |        I        I
+  GKS22     a6  300     2.5     4.44  207.943  131.5150  0.2097 |        I        I
+  GKS22     a7  500     1.4     2.58  430.946  357.8811  0.2042 |        I        I
+  GKS22     b1    1  2200.0   909.18    0.046    0.0010  0.2172 |      IIa      IIa
+  GKS22     b2   10   189.0   106.31    1.229    0.0894  0.2214 |      IIb        I
+  GKS22     b3   50    33.0    39.93   12.347    2.1494  0.2282 |      III        I
+  GKS22     b4  100    18.7    21.95   30.993    7.1671  0.2286 |        I        I
+  GKS22     b5  200    10.2    15.45   78.993   24.7337  0.2054 |        I        I
+  GKS22     b6  300     7.2    11.90  136.203   50.7600  0.2042 |        I        I
+  GKS22     b7  500     4.7     7.54  269.235  124.1887  0.1993 |        I        I
+  GKS22     c1    1 10400.0  5850.00    0.025    0.0002  0.1419 |      IIa      IIa
+  GKS22     c2   10   940.0   706.04    0.647    0.0211  0.1495 |      IIa      IIa
+  GKS22     c3   50   163.0   163.00    6.518    0.5105  0.1746 |      IIb      IIb
+  GKS22     c4  100    82.0    95.10   17.158    1.8948  0.1800 |      III        I
+  GKS22     c5  200    47.0    60.37   42.874    6.2538  0.1618 |      III        I
+  GKS22     c6  300    33.0    46.54   74.083   12.8961  0.1553 |      III        I
+  GKS22     c7  500    22.0    35.92  145.211   30.9592  0.1485 |      III        I
+  GKS22     d1    1 50000.0 35457.06    0.013    0.0001  0.0964 |      IIa      IIa
+  GKS22     d2   10  4800.0  4281.48    0.337    0.0049  0.0943 |      IIa      IIa
+  GKS22     d3   50   870.0   982.15    3.336    0.1131  0.1039 |      IIb      IIb
+  GKS22     d4  100   430.0   430.00    8.843    0.4265  0.1204 |      IIb      IIb
+  GKS22    b2d   10   250.0   140.62    1.099    0.0695  0.2364 |      IIb      IIb
+  GKS22    c2d   10  1130.0   892.84    0.601    0.0179  0.1649 |      IIa      IIa
+    S04 S1-sat   50     2.0     0.67   37.893   26.7943  0.2800 |        I        I
+    S04 S2-sat  125     1.9     1.06   96.696   70.1507  0.2336 |        I        I
+    S04 S3-sat  250     1.9     2.01  193.392  140.3013  0.1973 |        I        I
+    S04 S4-sat  500     1.9     1.74  386.784  280.6026  0.1784 |        I        I
+    S04 S5-sat 1250     1.8     2.67  988.100  736.4864  0.1560 |        I        I
+    S04 S6-sat 2500     1.8     2.42 1976.201 1472.9729  0.1431 |        I        I
+Sector census (33 published DNS runs): Lam=1 -> I:15, IIa:7, IIb:6, III:5 (all marginal aA^2*Re<=95.1), IV:0 | Lam=3 -> I:22, IIa:7, IIb:4, III:0, IV:0
+S04 S1-S6 check: max(aA^2*Re)=2.67 << Phi_min=35.61 (100% Sector I), finite-Pm OLS slope k_BxJ ~ Pm^0.315
+Asymptotic reach thresholds: Sector III (Re>=1e4) needs Pm>=3981, Rm>=3.98e+07 | Sector IV needs Re>=3.16e+05, Pm>=8.91e+04, Rm>=2.82e+10
+
+==============================================================================
+ALL CHECKS PASSED (exit 0) in 89.02 s
+==============================================================================

@@ -1,0 +1,88 @@
+==============================================================================
+SUITE 1: Leading O(alpha) LCFA-Boundary Theorem (NLC & NBW, Pulses 1 & 2)
+==============================================================================
+  NLC p1 lam=1.00, s=0.50: A_th=0.0438019, A_num=0.0438019, rel_err=1.58e-06
+  NLC p1 lam=0.30, s=0.50: A_th=0.4427165, A_num=0.4427132, rel_err=7.42e-06
+  NLC p1 lam=3.00, s=0.50: A_th=0.0049071, A_num=0.0049072, rel_err=2.69e-06
+  NLC p1 ZERO lam_z=0.053052: val(1e3)=4.108982, val(5e3)=4.109045, |slope|=1.98e-05
+  NBW p1 lam_g=1.00, v=0.50: A_th=0.1217157, A_num=0.1217155, rel_err=2.14e-06
+  NBW p1 lam_g=3.00, v=0.50: A_th=0.0154620, A_num=0.0154619, rel_err=3.45e-06
+  NBW p1 ZERO lam_gz=0.212207: val(1e3)=0.821816, val(5e3)=0.821810, |slope|=2.01e-06
+  NLC p2 lam=1.00, s=0.50: A_th=0.1139892, A_num=0.1139892, rel_err=3.96e-08
+  NLC p2 lam=0.30, s=0.50: A_th=0.9813474, A_num=0.9813362, rel_err=1.14e-05
+  NLC p2 lam=3.00, s=0.50: A_th=0.0129447, A_num=0.0129447, rel_err=1.28e-06
+  NLC p2 ZERO lam_z=0.086238: val(1e3)=4.490708, val(5e3)=4.490741, |slope|=1.01e-05
+  NBW p2 lam_g=1.00, v=0.50: A_th=0.2485730, A_num=0.2485740, rel_err=3.75e-06
+  NBW p2 lam_g=3.00, v=0.50: A_th=0.0397603, A_num=0.0397603, rel_err=1.10e-06
+  NBW p2 ZERO lam_gz=0.344951: val(1e3)=0.898153, val(5e3)=0.898149, |slope|=1.41e-06
+SUITE 1 PASSED.
+
+==============================================================================
+SUITE 2: Exact 1-Loop Polarization Operator (Re & Im, 1812.08673 Eq. 83)
+==============================================================================
+  Re[-dP_b/(a*m^2*eta_g*dv)] ln(xi^2) coeff: th=+0.15468872, num=+0.15468867, rel=3.64e-07
+  Im[-dP_b/(a*m^2*eta_g*dv)] ln(xi^2) coeff: th=-0.12171572, num=-0.12171553, rel=1.55e-06
+SUITE 2 PASSED.
+
+==============================================================================
+SUITE 3: Lambda-Crossover (LCFA <-> KN) & Universal A_NLC(w), A_NBW(w_g)
+==============================================================================
+  (a) Convergence to massless LCFA along exact destructive zeros lam_k = u*W1/(4*pi*k) (A_log = 0):
+    k= 1, lam_k=0.053052: exact=  4.10903, LCFA=  5.45080, ratio=0.75384
+    k= 2, lam_k=0.026526: exact=  5.60752, LCFA=  6.86757, ratio=0.81652
+    k= 4, lam_k=0.013263: exact=  7.56118, LCFA=  8.65260, ratio=0.87386
+    k= 8, lam_k=0.006631: exact=  9.91819, LCFA= 10.90159, ratio=0.90979
+    Monotonic approach to 1.0; Richardson extrapolation in lam^(2/3) -> 0.97096
+  (b) Convergence to high-energy Klein-Nishina at large lambda (s = 0.5):
+    lam=  1.0: C_NLC=0.347064, KN=0.416667, C/KN=0.83295
+    lam=  3.0: C_NLC=0.137037, KN=0.138889, C/KN=0.98667
+    lam= 10.0: C_NLC=0.042050, KN=0.041667, C/KN=1.00920
+    lam= 30.0: C_NLC=0.013986, KN=0.013889, C/KN=1.00699
+  (c) Universal integrated coefficients A_NLC(w) and A_NBW(w_g) matching 1812.08673 & 1909.02484:
+    A_NLC(w=0.01)/w = 0.491981 (1812.08673 small-w limit = 0.500000)
+    A_NLC(w=100)    = 2.821967 (large-w asymp = 2.821744)
+    A_NBW(w=0.01)/w = 0.993599 (1812.08673 small-w limit = 1.000000)
+    A_NBW(w=50)     = 0.202615 (leading 2/(3pi) = 0.212207, with O(w^-1/2) stat-phase = 0.202612)
+SUITE 3 PASSED.
+
+==============================================================================
+SUITE 4: Regime IV (Fixed xi, eta -> inf) Tree, radpol & 6-Diagram Double Compton
+==============================================================================
+  (a) Fixed xi=1.0 tree benchmark dP^(1)/(alpha ds) vs (xi^2 * W1 / (2*eta)) * g(s) (no ln eta):
+    eta=  10.0: exact=3.820238e-02, analytic=4.166667e-02, ratio=0.91686
+    eta=  50.0: exact=8.205523e-03, analytic=8.333333e-03, ratio=0.98466
+    eta= 200.0: exact=2.076662e-03, analytic=2.083333e-03, ratio=0.99680
+  (b) Phase-ordering identity (Pulse 1   ): int psi^2(phi) int_phi^inf psi^2 / W^2 = 0.5000000000 (exact = 0.5)
+  (b) Phase-ordering identity (Pulse 2   ): int psi^2(phi) int_phi^inf psi^2 / W^2 = 0.5000000000 (exact = 0.5)
+  (b) Phase-ordering identity (Asymmetric): int psi^2(phi) int_phi^inf psi^2 / W^2 = 0.5000000000 (exact = 0.5)
+  (c) Exact 6-diagram QED soft-photon check (s2=1e-4): M2_DC/(M2_C*eik) = 1.000069
+  (d) Direct 2D double-log plateau verification of Channels I, II, III at eta = 1e10:
+    s=0.3: CI=0.53034(0.53052), CII=0.38735(0.38810), CIII=0.20625(0.20651) => c_DL=0.56197 (th=0.56256, rel=1.05e-03)
+    s=0.5: CI=0.31800(0.31831), CII=0.31804(0.31831), CIII=0.12720(0.12732) => c_DL=0.38161 (th=0.38197, rel=9.35e-04)
+    s=0.7: CI=0.22698(0.22736), CII=0.31084(0.31080), CIII=0.12084(0.12098) => c_DL=0.32933 (th=0.32957, rel=7.41e-04)
+SUITE 4 PASSED.
+
+==============================================================================
+SUITE 5: Regime IV O(alpha^3) Radiative Trident Impact-Factor eta^0 Scaling
+==============================================================================
+  eta=   1e+02: impact integral C_RT(eta) = 0.76997796
+  eta=   1e+03: impact integral C_RT(eta) = 0.80731782
+  eta=   1e+04: impact integral C_RT(eta) = 0.81281799
+  eta=   1e+06: impact integral C_RT(eta) = 0.81362754
+  eta=   1e+08: impact integral C_RT(eta) = 0.81363415
+  Converged eta-independent constant C_RT(inf) = 0.81363415 > 0 => P_RT^(3)/P^(1) ~ alpha^2 * eta!
+SUITE 5 PASSED.
+
+==============================================================================
+SUITE 6: Finite-Pulse Bubble-Chain Saturation on Exact 1812.08673 Eq. (83)
+==============================================================================
+  Exact CCF limit at chi_l=5.0: L_CCF = -0.103630-0.118098j, g_bub/(alpha*xi) -> 0.078560
+    xi=   50 (chi= 1.2e+05, chi^(2/3)=   2500, s=4.00e-05): (-P_b/(a*m^2*eta_l))/xi = -0.10360-0.11815j, g_bub/(a*xi)=0.07857 (rel Re=2.71e-04, Im=4.14e-04)
+    xi=  100 (chi= 1.0e+06, chi^(2/3)=  10000, s=5.00e-06): (-P_b/(a*m^2*eta_l))/xi = -0.10362-0.11811j, g_bub/(a*xi)=0.07856 (rel Re=6.27e-05, Im=1.12e-04)
+    xi=  200 (chi= 8.0e+06, chi^(2/3)=  40000, s=6.25e-07): (-P_b/(a*m^2*eta_l))/xi = -0.10363-0.11810j, g_bub/(a*xi)=0.07856 (rel Re=1.52e-05, Im=2.74e-05)
+    xi=  400 (chi= 6.4e+07, chi^(2/3)= 160000, s=7.81e-08): (-P_b/(a*m^2*eta_l))/xi = -0.10363-0.11810j, g_bub/(a*xi)=0.07856 (rel Re=3.81e-06, Im=6.83e-06)
+SUITE 6 PASSED.
+
+==============================================================================
+ALL 6 VERIFICATION SUITES PASSED in 15.6s!
+==============================================================================

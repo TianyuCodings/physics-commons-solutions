@@ -1,0 +1,136 @@
+==============================================================================
+SECTION 1: ALL-ORDERS THERMODYNAMIC IDENTITIES & INTEGRAL OBSTRUCTION (THEOREMS 1A/1B)
+==============================================================================
+Normal-phase drag check (1-loop, Lam=0.265, X=2):
+  All-orders formula max |err| = 1.56e-09
+  At mu=10 GeV:  FM -(5/36)mu*g0'/full = 1.29506, Corrected -(1/9)mu*g0'/full = 1.03605
+  At mu=1e5 GeV: FM -(5/36)mu*g0'/full = 1.25993, Corrected -(1/9)mu*g0'/full = 1.00795
+Log-coordinate bracket identity max error (scaled by (D/mu)^2) = 1.69e-07
+
+Theorem 1B sharp upper bounds on Delta(mu_L)/Delta(mu_H) if c_s^2 >= c_{s,norm}^2 on [mu_L, mu_H]:
+ Interval [GeV]  sQ(mu_H)   R_conf  D_L/D_H(conf)    R_NLO  D_L/D_H(const)  D_L/D_H(GGB)
+[0.5, 2.0]          +0.0   0.24902          2.834  0.24615           2.850         2.196
+[0.5, 2.0]          -0.5   0.24902          3.166  0.24615           3.177         2.447
+[0.5, 2.0]          -1.0   0.24902          3.466  0.24615           3.473         2.676
+[0.6, 2.0]          +0.0   0.24797          2.367  0.24519           2.380         1.949
+[0.6, 2.0]          -0.5   0.24797          2.642  0.24519           2.650         2.171
+[0.6, 2.0]          -1.0   0.24797          2.891  0.24519           2.896         2.372
+[0.6, 3.0]          +0.0   0.24960          3.538  0.24741           3.554         2.807
+[0.6, 3.0]          -0.5   0.24960          3.955  0.24741           3.965         3.132
+[0.6, 3.0]          -1.0   0.24960          4.331  0.24741           4.338         3.426
+[0.8, 3.0]          +0.0   0.24874          2.658  0.24661           2.670         2.262
+[0.8, 3.0]          -0.5   0.24874          2.969  0.24661           2.977         2.522
+[0.8, 3.0]          -1.0   0.24874          3.250  0.24661           3.255         2.758
+
+Extremal Q(mu)=A*mu^2+B/mu^2 saturation check: max |cs2 - 1/3| = 2.30e-08
+
+Concrete Scenario B smooth tanh bridges (Delta_H=10 MeV -> Delta_L=200 MeV, NLO+GGB):
+  w=0.25: min dcs2=-0.07356 (cs2=0.2521) at mu=0.975 GeV; peak cs2=0.5596 at mu=0.733 GeV; max dT=-1.30e-05 (<0 everywhere)
+  w=0.40: min dcs2=-0.03724 (cs2=0.2878) at mu=0.900 GeV; peak cs2=0.4872 at mu=0.541 GeV; max dT=-1.46e-05 (<0 everywhere)
+  w=0.60: min dcs2=-0.02066 (cs2=0.3034) at mu=0.803 GeV; peak cs2=0.3955 at mu=0.473 GeV; max dT=-2.05e-05 (<0 everywhere)
+
+==============================================================================
+SECTION 2: PERTURBATIVE / ELIASHBERG (2411.03781) / BESSEL-RG (2508.19728) AUDIT
+==============================================================================
+2A. Analytical Son/PR/BLR (J=0, 1-loop Nf=2):
+  Global min sigma = 1 - 87*pi^2/640 = -0.341649 > -1 at g* = 2.093659
+  Bracket [2(1-sig^2)-kap] > 0 for all g > 0; local min on g>=0.5 is +1.61319 at g=0.5002
+
+2B. Eliashberg g->0 limit: WR exp(-(4+pi^2)/8)=0.176630, FM Z^2 exp(-(4+pi^2)/4)=0.031198 (ratio=5.6616):
+  g=0.40: D/D_noZ -> noZ=1.01853, p_Z=1 (WR)=0.38934, p_Z=2 (FM)=0.13848
+  g=0.25: D/D_noZ -> noZ=1.01109, p_Z=1 (WR)=0.31512, p_Z=2 (FM)=0.09264
+  g=0.15: D/D_noZ -> noZ=1.00587, p_Z=1 (WR)=0.26400, p_Z=2 (FM)=0.06640
+  g=0.10: D/D_noZ -> noZ=0.99977, p_Z=1 (WR)=0.23714, p_Z=2 (FM)=0.05451
+  3 TeV matching (1-loop, Lam=0.2, X=1, g=0.92164):
+    Corrected WR (p_Z=1, clamped):   A =  8.299 (A*mD/mu = 2.435)
+    FM Eq.(20)   (p_Z=2, unclamped): A = 67.690 (A*mD/mu = 19.858)
+  Eliashberg scan on FM 1-loop (Lam=0.20, X=1):
+    FM Eq.(20) pZ=2, unclamped, A=67.69  D(1,2GeV)=(88.61,45.73) MeV | const: mu_flip=1.583 (sig=-0.920, kap=+0.313) | FM: mu_flip=2.097 (sig=-0.835, kap=+0.295) | GGB: mu_flip=2.498 (sig=-0.785, kap=+0.278)
+    WR pZ=1, clamped, A=8.30             D(1,2GeV)=(34.82,21.47) MeV | const: NO FLIP (min_br=+1.06) | FM: mu_flip=0.897 (sig=-0.798, kap=+0.186) | GGB: mu_flip=1.292 (sig=-0.718, kap=+0.233)
+    WR pZ=1, clamped, nu_max=b           D(1,2GeV)=(69.06,52.63) MeV | const: NO FLIP (min_br=+2.74) | FM: NO FLIP (min_br=+2.05) | GGB: NO FLIP (min_br=+1.26)
+  Eliashberg scan on Fujimoto 2-loop (Lam=0.34, X=2):
+    FM Eq.(20) pZ=2, unclamped, A=67.69  D(1,2GeV)=(15.79, 7.55) MeV | const: mu_flip=1.952 (sig=-0.880, kap=+0.456) | FM: mu_flip=2.216 (sig=-0.825, kap=+0.410) | GGB: mu_flip=2.390 (sig=-0.795, kap=+0.386)
+    WR pZ=1, clamped, A=8.30             D(1,2GeV)=( 7.76, 4.34) MeV | const: mu_flip=1.327 (sig=-0.859, kap=+0.532) | FM: mu_flip=1.515 (sig=-0.793, kap=+0.465) | GGB: mu_flip=1.652 (sig=-0.755, kap=+0.428)
+    WR pZ=1, clamped, nu_max=b           D(1,2GeV)=(19.87,12.67) MeV | const: mu_flip=0.876 (sig=-0.835, kap=+0.699) | FM: mu_flip=1.058 (sig=-0.752, kap=+0.438) | GGB: mu_flip=1.139 (sig=-0.722, kap=+0.414)
+
+2C. Fujimoto (2508.19728) Unexpanded Bessel RG root Y(t_BCS)=0 [Eq.(111)] vs Asymptotic Eq.(117):
+  Baseline: Fujimoto 2-loop (Lam=0.34, X=2)
+    1S0: mu=1GeV(z=0.822, D_ex=2.173, D_as=2.766MeV, ex/as=0.786); mu=2GeV(z=0.792, D_ex=1.415, D_as=1.903MeV, ex/as=0.744); mu=1000GeV(z=0.637, D_ex=1.139, D_as=1.621MeV, ex/as=0.703)
+      Unexp Bessel: const=1.011GeV(s=-0.805,k=+0.718) | FM=1.134GeV(s=-0.728,k=+0.619) | GGB=1.230GeV(s=-0.680,k=+0.561)
+      Asymp Eq.117: const=0.858GeV(s=-0.802,k=+0.730) | FM=0.976GeV(s=-0.715,k=+0.614) | GGB=1.072GeV(s=-0.661,k=+0.547)
+    J0 : mu=1GeV(z=0.997, D_ex=1.272, D_as=2.423MeV, ex/as=0.525); mu=2GeV(z=0.960, D_ex=0.738, D_as=1.567MeV, ex/as=0.471); mu=1000GeV(z=0.773, D_ex=0.265, D_as=0.637MeV, ex/as=0.416)
+      Unexp Bessel: const=1.245GeV(s=-0.843,k=+0.587) | FM=1.408GeV(s=-0.776,k=+0.511) | GGB=1.529GeV(s=-0.735,k=+0.468)
+      Asymp Eq.117: const=0.889GeV(s=-0.839,k=+0.604) | FM=1.037GeV(s=-0.754,k=+0.503) | GGB=1.153GeV(s=-0.704,k=+0.446)
+  Baseline: Fujimoto 2-loop (Lam=0.34, X=1)
+    1S0: mu=1GeV(z=0.852, D_ex=9.865, D_as=11.013MeV, ex/as=0.896); mu=2GeV(z=0.822, D_ex=4.346, D_as=5.532MeV, ex/as=0.786); mu=1000GeV(z=0.648, D_ex=2.034, D_as=2.903MeV, ex/as=0.701)
+      Unexp Bessel: const=2.022GeV(s=-0.805,k=+0.718) | FM=2.269GeV(s=-0.728,k=+0.619) | GGB=2.461GeV(s=-0.680,k=+0.561)
+      Asymp Eq.117: const=1.715GeV(s=-0.802,k=+0.730) | FM=1.953GeV(s=-0.715,k=+0.614) | GGB=2.143GeV(s=-0.661,k=+0.547)
+    J0 : mu=1GeV(z=1.035, D_ex=6.627, D_as=9.834MeV, ex/as=0.674); mu=2GeV(z=0.997, D_ex=2.543, D_as=4.846MeV, ex/as=0.525); mu=1000GeV(z=0.787, D_ex=0.513, D_as=1.239MeV, ex/as=0.414)
+      Unexp Bessel: const=2.489GeV(s=-0.843,k=+0.587) | FM=2.816GeV(s=-0.776,k=+0.511) | GGB=3.058GeV(s=-0.735,k=+0.468)
+      Asymp Eq.117: const=1.778GeV(s=-0.839,k=+0.605) | FM=2.074GeV(s=-0.754,k=+0.503) | GGB=2.307GeV(s=-0.704,k=+0.446)
+  Baseline: GGB 1-loop (Lam=0.265, X=2)
+    1S0: mu=1GeV(z=0.839, D_ex=4.420, D_as=5.344MeV, ex/as=0.827); mu=2GeV(z=0.814, D_ex=3.260, D_as=4.219MeV, ex/as=0.773); mu=1000GeV(z=0.655, D_ex=2.790, D_as=3.985MeV, ex/as=0.700)
+      Unexp Bessel: const=NONE(s_min=-0.686) | FM=NONE(s_min=-0.686) | GGB=0.721GeV(s=-0.643,k=+0.388)
+      Asymp Eq.117: const=NONE(s_min=-0.498) | FM=NONE(s_min=-0.498) | GGB=NONE(s_min=-0.498)
+    J0 : mu=1GeV(z=1.018, D_ex=2.767, D_as=4.776MeV, ex/as=0.579); mu=2GeV(z=0.988, D_ex=1.854, D_as=3.649MeV, ex/as=0.508); mu=1000GeV(z=0.795, D_ex=0.735, D_as=1.778MeV, ex/as=0.413)
+      Unexp Bessel: const=NONE(s_min=-0.829) | FM=0.750GeV(s=-0.771,k=+0.383) | GGB=0.911GeV(s=-0.702,k=+0.332)
+      Asymp Eq.117: const=NONE(s_min=-0.475) | FM=NONE(s_min=-0.475) | GGB=NONE(s_min=-0.475)
+
+==============================================================================
+SECTION 3: QCD-VACUUM-CALIBRATED RENORMALIZED QMD (2606.23772 -> 2505.22542)
+==============================================================================
+Quadrature check vs 2505.22542 Eq.(54): relerr L=8.94e-09, dL/dDg=2.79e-07, dL/dmu=6.54e-09
+
+--- 2505_TabII: mq_vac=300.30, Da=315.22 MeV, C(Da)=-6.263e+06 MeV^2, mD^2=3.600e+05, qloop=-2.775e+05, mDeff^2(0,0)=+1.134e+05 MeV^2, D_inst~1100.5 MeV ---
+  1st-order onset: mu_c = 272.852 MeV (mu_B=818.56), Dg(mu_c+)=153.86, mq(mu_c+)=85.05 MeV (spinodal=268.81)
+  Peak cs2 = 0.39922 at mu = 394.31 MeV (Dg=214.76, sig=+0.6121, kap=-0.8220)
+      mu     mq      Dg      sig      kap  2(1-s2)-k   cs2_2D   cs2_ch  cs2_con
+   300.0  41.46  174.76  +0.9729  -3.1792    +3.2862  0.35648  0.39482  0.40108
+   396.0  14.45  215.32  +0.6086  -0.8174    +2.0766  0.39922  0.40105  0.39314
+   500.0   7.88  243.15  +0.4407  -0.6375    +2.2491  0.39174  0.39203  0.38205
+   867.0   2.40  286.22  +0.1813  -0.3190    +2.2533  0.36014  0.36015  0.35670
+  1000.0   1.79  292.83  +0.1404  -0.2548    +2.2153  0.35409  0.35410  0.35186
+  2000.0   0.45  309.26  +0.0377  -0.0736    +2.0707  0.33880  0.33880  0.33860
+  Eq.(68) constant-gap error in (cs2-1/3) at mu=867 MeV: 12.83% (2D=0.36014 vs Eq.68=0.35670)
+
+--- QCD_r_flat: mq_vac=349.88, Da=255.43 MeV, C(Da)=+8.060e+06 MeV^2, mD^2=1.060e+06, qloop=-1.981e+06, mDeff^2(0,0)=-1.027e+06 MeV^2, D_inst~789.9 MeV ---
+  2SC favored down to spinodal mu_spin = 169.72 MeV (om2-omc = -3.099e+08 MeV^4)
+  Peak cs2 = 0.43504 at mu = 278.72 MeV (Dg=308.65, sig=-0.3065, kap=+0.4393)
+      mu     mq      Dg      sig      kap  2(1-s2)-k   cs2_2D   cs2_ch  cs2_con
+   200.0   9.02  353.00  -0.5526  +1.5109    -0.1215  0.33154  0.33044  0.67295
+   250.0   8.52  320.00  -0.3596  +0.5492    +1.1922  0.42832  0.42826  0.56882
+   300.0   7.25  302.11  -0.2759  +0.3930    +1.4547  0.43307  0.43325  0.50176
+   396.0   4.95  283.65  -0.1835  +0.2822    +1.6505  0.40786  0.40797  0.43069
+   500.0   3.34  273.68  -0.1262  +0.2107    +1.7575  0.38490  0.38494  0.39386
+   867.0   1.18  261.73  -0.0472  +0.0886    +1.9070  0.35201  0.35201  0.35299
+  1000.0   0.89  260.19  -0.0361  +0.0687    +1.9287  0.34749  0.34749  0.34805
+  2000.0   0.23  256.63  -0.0093  +0.0185    +1.9814  0.33694  0.33694  0.33697
+
+--- QCD_r_exp2: mq_vac=349.38, Da=264.71 MeV, C(Da)=-6.092e+05 MeV^2, mD^2=1.238e+06, qloop=-1.646e+06, mDeff^2(0,0)=-5.084e+05 MeV^2, D_inst~800.0 MeV ---
+  1st-order onset: mu_c = 195.488 MeV (mu_B=586.46), Dg(mu_c+)=256.23, mq(mu_c+)=22.33 MeV (stable down to mu=140.00)
+  Peak cs2 = 0.57391 at mu = 196.15 MeV (Dg=256.28, sig=+0.0574, kap=-0.1231)
+      mu     mq      Dg      sig      kap  2(1-s2)-k   cs2_2D   cs2_ch  cs2_con
+   200.0  21.48  256.56  +0.0551  -0.1157    +2.1096  0.56889  0.57821  0.56948
+   250.0  14.66  259.13  +0.0362  -0.0623    +2.0597  0.51134  0.51430  0.50913
+   300.0  10.64  260.61  +0.0268  -0.0433    +2.0418  0.46939  0.47052  0.46733
+   396.0   6.42  262.18  +0.0171  -0.0280    +2.0274  0.41946  0.41971  0.41832
+   500.0   4.14  263.05  +0.0116  -0.0199    +2.0196  0.39022  0.39028  0.38964
+   867.0   1.43  264.12  +0.0043  -0.0081    +2.0080  0.35342  0.35342  0.35334
+  1000.0   1.08  264.26  +0.0033  -0.0062    +2.0062  0.34855  0.34855  0.34850
+  2000.0   0.27  264.59  +0.0008  -0.0017    +2.0017  0.33720  0.33720  0.33720
+
+--- QCD_r_exp1: mq_vac=350.11, Da=267.19 MeV, C(Da)=-5.122e+06 MeV^2, mD^2=1.409e+06, qloop=-1.601e+06, mDeff^2(0,0)=-2.661e+05 MeV^2, D_inst~799.1 MeV ---
+  1st-order onset: mu_c = 227.135 MeV (mu_B=681.41), Dg(mu_c+)=218.91, mq(mu_c+)=26.18 MeV (spinodal=186.24)
+  Peak cs2 = 0.49245 at mu = 229.17 MeV (Dg=219.51, sig=+0.3020, kap=-0.5941)
+      mu     mq      Dg      sig      kap  2(1-s2)-k   cs2_2D   cs2_ch  cs2_con
+   250.0  19.93  224.92  +0.2613  -0.3766    +2.2400  0.48626  0.49516  0.47499
+   300.0  12.78  234.64  +0.2061  -0.2608    +2.1759  0.45971  0.46191  0.44625
+   396.0   7.06  246.16  +0.1415  -0.2071    +2.1670  0.41776  0.41810  0.40940
+   500.0   4.41  253.09  +0.0985  -0.1612    +2.1418  0.39026  0.39034  0.38579
+   867.0   1.49  262.11  +0.0371  -0.0695    +2.0668  0.35374  0.35375  0.35304
+  1000.0   1.12  263.33  +0.0284  -0.0540    +2.0524  0.34881  0.34881  0.34839
+  2000.0   0.28  266.20  +0.0074  -0.0145    +2.0144  0.33728  0.33728  0.33725
+
+Astrophysical NLO bound (2504.03834): Delta_CFL <= 140 MeV => Delta_2SC <= 2^(1/3)*140 = 176.39 MeV at mu=867 MeV (QCD-QMD ~ 263 MeV, ratio = 1.49x)
+
+ALL ASSERTIONS PASSED in 19.59 s.

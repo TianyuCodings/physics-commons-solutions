@@ -1,0 +1,94 @@
+==============================================================================
+CHECK 1: ANALYTICAL, EARTH PREM, DUMOULIN+2017, MUSSEAU+2024 & CONVERGENCE
+==============================================================================
+  [PASS] Kelvin elastic rel_err=2.19e-07, Kelvin fluid k2=1.50000000
+  [PASS] PREM static: k2=0.2983, h2=0.6038, l2=0.0840, k2'=-0.3055
+  [PASS] PREM M2 (alpha=0.25): Re(k2)=0.3017, Q=294.7 (obs 230-360, Dumoulin+2017 ~280)
+  [PASS] Dumoulin+2017 Table 2 (all 6 models): max Rc err=0.27%, max MOI err=0.32%
+  [PASS] Musseau+2024 Table 4 V5_Thot P1: Im(k2)=-0.0070 (ref -0.007), Re(k2)*atm=0.3062 (ref 0.296), Q=45.4 (ref 42.7)
+  [PASS] Convergence (Ric/Rc=0.995, dr=24 vs 6 km): dk2=6.78e-05
+
+==============================================================================
+CHECK 2 (RESULT 1): MANTLE-INDEPENDENT SOLID-CORE DISSIPATION BARRIER
+==============================================================================
+  Case                                |   Rc |  k2_el | k2_stf |  z_stf | Barrier [lo, hi] | f_crit |   tau | k2_sft
+  V5_Thot  Pure-Fe (Andrade, VCD)     | 3022 | 0.1680 | 0.1857 |  -3.31 | [ 15.71,  18.13] |  3.52x |  15.9 | 0.2647
+  V5_Thot  Pure-Fe (Maxwell, VCD)     | 3022 | 0.1680 | 0.1858 |  -3.31 | [ 15.68,  17.77] |  5.56x |   8.8 | 0.2647
+  V5_Thot  Pure-Fe (Andrade, L2015)   | 3022 | 0.1680 | 0.1750 |  -3.64 | [ 15.29,  19.61] |  8.80x |  12.9 | 0.2541
+  V5_Thot  Pure-Fe (Andrade, 2xVCD)   | 3022 | 0.1680 | 0.1995 |  -2.89 | [ 16.06,  17.42] |  1.76x |  26.4 | 0.2815
+  V1_Thot  Pure-Fe (Andrade, VCD)     | 3136 | 0.1658 | 0.1834 |  -3.38 | [ 15.65,  18.24] |  3.93x |  13.8 | 0.2707
+  V4_Tcold Pure-Fe (Andrade, VCD)     | 2691 | 0.1626 | 0.1805 |  -3.47 | [ 15.96,  17.68] |  2.21x |  32.7 | 0.2318
+  V5_Thot  Fe-9Si  (Andrade, VCD)     | 3274 | 0.1873 | 0.2051 |  -2.73 | [ 15.52,  18.41] |  4.59x |  11.3 | 0.3073
+  V1_Thot  Fe-6Si-4S(Andrade, VCD)    | 3401 | 0.1877 | 0.2054 |  -2.72 | [ 15.46,  18.55] |  5.19x |   9.8 | 0.3192
+  V1_Thot  Fe-12S  (Andrade, VCD)     | 3426 | 0.1897 | 0.2074 |  -2.65 | [ 15.44,  18.58] |  5.34x |   9.5 | 0.3240
+  V5_Thot  Pure-Fe soft-mu(0.7x vs)   | 3022 | 0.1971 | 0.2148 |  -2.43 | [ 15.75,  17.45] |  2.09x |  37.2 | 0.2647
+  V5_Thot  Pure-Fe stiff-mu(1.3x vs)  | 3022 | 0.1445 | 0.1621 |  -4.03 | [ 15.70,  18.45] |  4.93x |  10.2 | 0.2647
+
+  Solid-core rheology invariance & equilibrium-free dynamical spin-lock bands (V5_Thot Pure-Fe, VCD):
+    andrade a_c=0.20 z_c= 1.0: eq_forb=[15.70, 17.98], tau<100Myr=[15.90, 17.60], peak=3.46x, min_tau=16.3 Myr
+    andrade a_c=0.25 z_c= 1.0: eq_forb=[15.71, 18.13], tau<100Myr=[15.90, 17.70], peak=3.52x, min_tau=15.9 Myr
+    andrade a_c=0.30 z_c= 1.0: eq_forb=[15.72, 18.22], tau<100Myr=[15.90, 17.80], peak=3.58x, min_tau=15.6 Myr
+    andrade a_c=0.25 z_c= 0.1: eq_forb=[15.74, 18.44], tau<100Myr=[16.00, 17.70], peak=2.69x, min_tau=23.8 Myr
+    andrade a_c=0.25 z_c=10.0: eq_forb=[15.70, 17.97], tau<100Myr=[15.90, 17.70], peak=4.22x, min_tau=12.5 Myr
+    maxwell a_c=0.25 z_c= 1.0: eq_forb=[15.68, 17.77], tau<100Myr=[15.90, 17.60], peak=5.56x, min_tau=8.8 Myr
+
+==============================================================================
+CHECK 3 (RESULT 2): FRECHET KERNEL, DISPERSION THEOREM & STIFF EXCLUSION
+==============================================================================
+  [PASS] Frechet kernel K_mu(r) < 0 in all 8 mantle shells (integral = -0.08828)
+  Dispersion bound verification (stiff solid core eta_c=1e22, VCD equilibrium):
+    uniform Andrade a=0.20 z=1  : Re(k2)=0.1912, ratio=3.245 (cot=3.078), z_noA=-3.15, z_D17=-3.33
+    uniform Andrade a=0.25 z=1  : Re(k2)=0.1858, ratio=2.486 (cot=2.414), z_noA=-3.31, z_D17=-3.49
+    uniform Andrade a=0.30 z=1  : Re(k2)=0.1821, ratio=1.972 (cot=1.963), z_noA=-3.42, z_D17=-3.60
+    uniform Andrade a=0.20 z=10 : Re(k2)=0.1878, ratio=2.771 (cot=3.078), z_noA=-3.25, z_D17=-3.43
+    uniform Maxwell             : Re(k2)=0.1682, ratio=0.032 (cot=0.000), z_noA=-3.84, z_D17=-4.01
+    P1 asthenosphere a=0.25     : Re(k2)=0.1817, ratio=1.905 (cot=2.414), z_noA=-3.43, z_D17=-3.61
+    Arrhenius (4.7 dec) a=0.25  : Re(k2)=0.1842, ratio=2.255 (cot=2.414), z_noA=-3.36, z_D17=-3.54
+
+  Joint (MOI, Re(k2), Gamma_tot=0) chi^2 & 1-sigma exclusion comparison:
+    Liquid (V5_Thot, PREM, VCD)          | MOI=0.3312 | k2=0.3117 (z=+0.51, chi2= 0.32, p=0.8521) | D17A: k2=0.3017 (z=+0.20, p=0.9487)
+    Partial Ric/Rc=0.80 (Fe-5Si-5S)      | MOI=0.3299 | k2=0.3044 (z=+0.28, chi2= 0.18, p=0.9159) | D17A: k2=0.2946 (z=-0.01, p=0.9534)
+    Stiff solid Pure-Fe (VCD, a=.25)     | MOI=0.3285 | k2=0.1856 (z=-3.31, chi2=11.12, p=0.0038) | D17A: k2=0.1797 (z=-3.49, p=0.0021)
+    Stiff solid Pure-Fe (VCD, a=.20)     | MOI=0.3285 | k2=0.1897 (z=-3.19, chi2=10.31, p=0.0058) | D17A: k2=0.1837 (z=-3.37, p=0.0032)
+    Stiff solid Pure-Fe (L2015, a=.25)   | MOI=0.3285 | k2=0.1750 (z=-3.63, chi2=13.35, p=0.0013) | D17A: k2=0.1694 (z=-3.80, p=0.0007)
+    Stiff solid Fe-9Si  (VCD, a=.25)     | MOI=0.3308 | k2=0.2050 (z=-2.73, chi2= 7.52, p=0.0233) | D17A: k2=0.1984 (z=-2.93, p=0.0133)
+    Stiff solid Fe-9Si  (VCD, a=.20)     | MOI=0.3308 | k2=0.2088 (z=-2.61, chi2= 6.89, p=0.0319) | D17A: k2=0.2022 (z=-2.81, p=0.0184)
+    Stiff solid Fe-12S  (V1_Thot, VCD)   | MOI=0.3267 | k2=0.2074 (z=-2.66, chi2= 7.25, p=0.0267) | D17A: k2=0.2007 (z=-2.86, p=0.0153)
+    Soft solid Pure-Fe  (eta_c=1e14)     | MOI=0.3285 | k2=0.2642 (z=-0.93, chi2= 1.00, p=0.6055) | D17A: k2=0.2558 (z=-1.19, p=0.4615)
+    Soft solid Fe-9Si   (eta_c=1e14)     | MOI=0.3308 | k2=0.3067 (z=+0.35, chi2= 0.20, p=0.9051) | D17A: k2=0.2969 (z=+0.06, p=0.9621)
+  [PASS] Ultra-soft solid core (eta_c>=1e11 Pa s) Ekman number E>=3.18, spin-up<=12.2 d -> rigidly locked in Chandler wobble
+
+==============================================================================
+CHECK 4 (RESULT 3): ARCHIMEDES SHIELDING, MASS-CONSERVING PARTIAL CORE & LOCK JUMP
+==============================================================================
+  [PASS] Pure-Fe Archimedes test: dk2(0->0.995)=-0.00455, lock jump(0.995->1)=-0.08130
+  Mass-conserving Fe-5Si-5S solidification (V5_Thot, VCD equilibrium):
+    Ric/Rc=0.000 | wS_oc= 5.0% | Rc=3348.6 km | MOI=0.3318 | Re(k2)=0.3220 | Q=46.9
+    Ric/Rc=0.400 | wS_oc= 5.4% | Rc=3345.8 km | MOI=0.3315 | Re(k2)=0.3205 | Q=46.7
+    Ric/Rc=0.600 | wS_oc= 6.7% | Rc=3339.4 km | MOI=0.3309 | Re(k2)=0.3167 | Q=46.3
+    Ric/Rc=0.800 | wS_oc=11.9% | Rc=3326.0 km | MOI=0.3300 | Re(k2)=0.3067 | Q=45.2
+    Ric/Rc=0.900 | wS_oc=22.0% | Rc=3321.4 km | MOI=0.3299 | Re(k2)=0.2978 | Q=44.5
+    Ric/Rc=0.950 | wS_oc=22.0% | Rc=3320.6 km | MOI=0.3306 | Re(k2)=0.2979 | Q=44.5
+    Ric/Rc=0.995 | wS_oc=22.0% | Rc=3320.5 km | MOI=0.3314 | Re(k2)=0.2981 | Q=44.5
+    Ric/Rc=1.000 | wS_oc= 5.0% | Rc=3320.3 km | MOI=0.3315 | Re(k2)=0.2091 | Q=29.3
+  [PASS] Mass-conserving smooth shift dk2(0->0.995)=-0.0239, discontinuous lock jump(0.995->1)=-0.0889 (-29.8%)
+  [PASS] Lubrication decoupling thickness: liquid Fe ~5.7e-13 m, 1e10 Pa s mush ~0.38 m
+  [PASS] Inner-core viscosity insensitivity at Ric/Rc=0.95 (eta_ic=1e14..1e21): dk2=0.00644
+
+==============================================================================
+CHECK 5 (RESULT 4): ENVISION / VERITAS FISHER IDENTIFIABILITY & COLLINEARITY
+==============================================================================
+  [PASS] Whitened EnVision collinearity cos(d/dw_S, d/d(Ric/Rc)): (k2,eps2)=-0.999998, (k2,eps2,MOI)=-0.999952
+  [PASS] EnVision (k2,eps2,MOI) + weak priors:      sig(log_em)=0.276, sig(Ric/Rc)=0.337
+  [PASS] EnVision + P_cw(500 yr) + weak priors:     sig(log_em)=0.275, sig(Ric/Rc)=0.321
+  [PASS] Ultra-precise (MOI 0.03%, P_cw 20 yr):     sig(Ric/Rc)=0.237 (hard compositional floor!)
+  [PASS] Fixed mantle/core composition (EnVision):  sig(log_em)=0.278, sig(Ric/Rc)=0.054
+    EnVision with core S prior sig(w_S)=4.00 wt%: sig(Ric/Rc)=0.337
+    EnVision with core S prior sig(w_S)=2.00 wt%: sig(Ric/Rc)=0.256
+    EnVision with core S prior sig(w_S)=1.00 wt%: sig(Ric/Rc)=0.218
+    EnVision with core S prior sig(w_S)=0.50 wt%: sig(Ric/Rc)=0.206
+    EnVision with core S prior sig(w_S)=0.25 wt%: sig(Ric/Rc)=0.203
+
+==============================================================================
+ALL CHECKS PASSED SUCCESSFULLY in 93.06 s
+==============================================================================

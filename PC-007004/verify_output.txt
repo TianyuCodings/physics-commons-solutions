@@ -1,0 +1,77 @@
+==============================================================================
+PC-007004 VERIFICATION SUITE
+==============================================================================
+
+[BLOCK 1] Exact Mathematical Theorems
+  1A. M vs K compression: lim(eM/eK) = 0.500001 (exact 0.5); oblate cap = 0.159104 (exact 1 - 2^(-1/4)) [PASS]
+  1B. SO(3) spin-2 moments: <d3-d1>/Sig = 2.14091 (exact 2.14095), CV = 0.32477 (exact 0.32462) [PASS]
+  1C. Finite-Np shot-noise theorem sigma_shot^2 = 9*kappa_r / (4*(Np - 1)):
+      uniform_ball  (kappa_r=1.1905): max rel error across Np=20,50,100 = 1.05% [PASS]
+      thin_shell    (kappa_r=1.0000): max rel error across Np=20,50,100 = 4.46% [PASS]
+  1D. Integration-by-parts kernel identity K_Lag = K_geom + K_Eul: max err = 6.66e-16 [PASS]
+
+[BLOCK 2] Live 3D Poisson Voronoi ZOBOV Geometry & Scale Invariance
+  Poisson n=1e-2 : Nv=191, med(R/r_tr)=2.040, <eM>=0.1410, <eK>=0.2619, sigE=0.5384, sig_sh=0.3641 -> sig_ws0=0.3966, kap=1.309
+  Poisson n=3e-4 : Nv=137, med(R/r_tr)=2.041, <eM>=0.1427, <eK>=0.2654, sigE=0.5467, sig_sh=0.3716 -> sig_ws0=0.4010, kap=1.316
+  Derived from live 3D Poisson Voronoi: sig_ws0=0.3988, kappa_r=1.312, <u^2>=0.9164 (sqrt(<u^2>/0.6)=1.236), med(R/r_tr)=2.040 [PASS]
+
+[BLOCK 3] Live 3D WMAP7 2LPT + Biased-Tracer + ZOBOV & Spherical Mocks
+  DM Dense (s8=0.81, b=1)    : Nv= 76, medR=16.39, <eM>=0.1510 (<eMv>=0.1395) | Sig_cl=0.287 (pred 0.289) | Rt*= 8.0 (Rt*/R=0.49, cE=+0.40, slE=+1.21)
+    -> Spherical voids       : Nv= 19, medR=14.45, <eM>=0.1765 | Sig_cl=0.392 (pred W2_ball 0.358)
+  DM Dense (s8=0.40, b=1)    : Nv=126, medR=14.06, <eM>=0.1447 (<eMv>=0.1365) | Sig_cl=0.209 (pred 0.152) | Rt*= 8.0 (Rt*/R=0.57, cE=+0.35, slE=+1.89)
+  DM Sparse (s8=0.81, b=1)   : Nv=157, medR=33.80, <eM>=0.1444 (<eMv>=0.1344) | Sig_cl=0.215 (pred 0.172) | Rt*=18.0 (Rt*/R=0.53, cE=+0.31, slE=+1.60)
+  Bias2 Sparse (s8=0.81,b=2) : Nv= 92, medR=42.82, <eM>=0.1563 (<eMv>=0.1370) | Sig_cl=0.372 (pred 0.291) | Rt*=18.0 (Rt*/R=0.42, cE=+0.37, slE=+2.21)
+    -> Spherical voids       : Nv= 22, medR=32.51, <eM>=0.1869 | Sig_cl=0.402 (pred W2_ball 0.413)
+  All 3D 2LPT physical mechanism checks [PASS]
+
+[BLOCK 4] Zero-Free-Parameter Predictions vs ALL 7 Sutter et al. (2014) Samples
+  Tinker08/10 + Zheng07 biases: HalosDense=1.045, HODDense=1.269, HalosSparse=1.544, HODSparse=1.852
+
+  [4A] Zero-Free-Parameter Predictions (Catalog P(R_eff), strict cosmic P_tr vs PBS):
+  Sample        | eM_obs eM_cos eM_pbs |    TV    KS | a_Sut aG(obs) aG(prd) diff_aG
+  DM Full       | 0.1633 0.1607 0.1607 | 0.023 0.020 |  0.62   0.707   0.718  +0.010
+  DM Dense      | 0.1567 0.1485 0.1485 | 0.060 0.059 |  0.49   0.571   0.610  +0.040
+  Halos Dense   | 0.1478 0.1455 0.1455 | 0.032 0.020 |  0.51   0.596   0.595  -0.001
+  HOD Dense     | 0.1541 0.1646 0.1598 | 0.055 0.051 |  0.52   0.599   0.566  -0.033
+  DM Sparse     | 0.1478 0.1395 0.1395 | 0.075 0.075 |  0.26   0.307   0.330  +0.022
+  Halos Sparse  | 0.1461 0.1446 0.1446 | 0.055 0.040 |  0.25   0.291   0.302  +0.011
+  HOD Sparse    | 0.1494 0.1506 0.1489 | 0.059 0.042 |  0.23   0.253   0.265  +0.011
+  Summary [4A]: Mean |deM| (cosmic) = 0.0049, (PBS) = 0.0041; Mean TV = 0.051, Mean KS = 0.044, Mean |daG| = 0.018
+
+  [4B] 100% Standalone Predictions (ONLY nbar, b, P_tr(k) — NO measured P(R_eff)!) & 4-Regime Matrix:
+  Sample        | Rmed_o Rmed_s | eM_obs eM_std | a_Sut aM_ZOB aK_ZOB aK_Sph
+  DM Full       |  11.11  11.53 | 0.1633 0.1755 |  0.62  0.688  0.162  0.090
+  DM Dense      |  15.12  15.13 | 0.1567 0.1608 |  0.49  0.600  0.162  0.096
+  Halos Dense   |  15.50  16.33 | 0.1478 0.1525 |  0.51  0.601  0.174  0.110
+  HOD Dense     |  14.55  15.95 | 0.1541 0.1644 |  0.52  0.550  0.145  0.091
+  DM Sparse     |  32.60  33.15 | 0.1478 0.1432 |  0.26  0.324  0.100  0.064
+  Halos Sparse  |  32.97  31.95 | 0.1461 0.1518 |  0.25  0.309  0.090  0.054
+  HOD Sparse    |  36.56  34.57 | 0.1494 0.1591 |  0.23  0.267  0.073  0.043
+  Summary [4B]: Standalone Mean |deM| = 0.0073 [PASS]
+
+[BLOCK 5] 6-Step Mechanism Ablation (DM Full R=11.1 vs DM Sparse R=32.6)
+  DM Full (nbar=1.0e-02, R=11.11, Np=57.4, Sutter alpha=0.62):
+    1. Full model (ZOBOV + shot + clust, M): Sig=0.630, <e>=0.1683, R0= 8.11 -> alpha=0.730
+    2. Fix M->K tensor (ZOBOV+shot+clust)  : Sig=0.630, <e>=0.3230, R0= 2.10 -> alpha=0.189
+    3. Remove watershed floor (shot+cl, M) : Sig=0.487, <e>=0.1282, R0=11.87 -> alpha=1.068
+    4. Pure clustering only (M-tensor)     : Sig=0.430, <e>=0.1127, R0=13.92 -> alpha=1.253
+    5. Pure clustering only (proper K!)    : Sig=0.430, <e>=0.2168, R0= 5.30 -> alpha=0.477
+    6. Pure Poisson (clust=0, ZOBOV+sh, M) : Sig=0.460, <e>=0.1206, R0=12.82 -> alpha=1.154
+  DM Sparse (nbar=3.0e-04, R=32.60, Np=43.5, Sutter alpha=0.26):
+    1. Full model (ZOBOV + shot + clust, M): Sig=0.509, <e>=0.1341, R0=11.18 -> alpha=0.343
+    2. Fix M->K tensor (ZOBOV+shot+clust)  : Sig=0.509, <e>=0.2572, R0= 3.75 -> alpha=0.115
+    3. Remove watershed floor (shot+cl, M) : Sig=0.317, <e>=0.0828, R0=19.69 -> alpha=0.604
+    4. Pure clustering only (M-tensor)     : Sig=0.176, <e>=0.0461, R0=34.46 -> alpha=1.057
+    5. Pure clustering only (proper K!)    : Sig=0.176, <e>=0.0903, R0=17.93 -> alpha=0.550
+    6. Pure Poisson (clust=0, ZOBOV+sh, M) : Sig=0.478, <e>=0.1256, R0=12.18 -> alpha=0.374
+
+[BLOCK 6] Park & Lee (2007, astro-ph/0610520) Table 1 (Millennium Run)
+  Bin (a): R_E= 8.37, R_L=4.01 (a_TH=0.479), N_vg=18 | sig_TH=1.405, sig_shot=0.397 | <e_PL>=0.479 vs obs=0.48
+  Bin (b): R_E= 9.65, R_L=4.62 (a_TH=0.479), N_vg=28 | sig_TH=1.290, sig_shot=0.315 | <e_PL>=0.447 vs obs=0.43
+  Bin (c): R_E=10.92, R_L=5.23 (a_TH=0.479), N_vg=39 | sig_TH=1.196, sig_shot=0.265 | <e_PL>=0.418 vs obs=0.41
+  Bin (d): R_E=13.00, R_L=6.03 (a_TH=0.464), N_vg=63 | sig_TH=1.091, sig_shot=0.208 | <e_PL>=0.384 vs obs=0.36
+  Park & Lee (2007) Table 1 mean |err| = 0.0126 [PASS]
+
+==============================================================================
+ALL VERIFICATION ASSERTIONS PASSED in 18.3s!
+==============================================================================

@@ -1,0 +1,125 @@
+==============================================================================
+VERIFICATION SUITE FOR PC-6698 (PC-006698)
+QCD Critical Endpoint & Conserved-Charge Cumulants at Nonzero Isospin mu_I
+==============================================================================
+
+[SECTION 1] Reproduction of 2606.28282 Tables I & II + Convention Checks
+  Table I  muS/muB=-0.30 : T0c=140.2±2.2, Tc=107.5± 8.8, muBc=534.5± 56.3, dTc= -6.8±2.9, dmuBc= -67.6±18.8
+  Table I  muS/muB=+0.333: T0c=141.5±1.8, Tc=110.7±10.1, muBc=700.6± 97.0, dTc= -3.6±3.5, dmuBc= +98.5±37.4
+  Table II muQ/muB=-0.30 : T0c=140.7±2.0, Tc= 97.6±15.3, muBc=725.7±107.3, dTc=-16.7±8.9, dmuBc=+123.7±52.8
+  Table II muQ/muB=-0.10 : T0c=140.8±2.0, Tc=112.5± 7.4, muBc=625.4± 65.6, dTc= -1.8±0.7, dmuBc= +23.4± 5.4
+  Table II muQ/muB= 0.00 : T0c=140.9±1.9, Tc=114.3± 6.9, muBc=602.1± 62.1, dTc= +0.0±0.0, dmuBc=  +0.0± 0.0
+  Table II muQ/muB=+0.20 : T0c=141.2±1.9, Tc=111.3± 8.7, muBc=586.0± 70.3, dTc= -3.0±1.9, dmuBc= -16.0± 9.5
+  Verified: alpha_2^I'(T) strictly positive on [110, 180] MeV (min = +5.542e-06 MeV^-2)
+  -> Pure-mu_I axis has NO uncondensed CEC critical point (pion-driven contour defocusing).
+  Continuum WB chi_2^I(T) cross-check: T=123:0.910±0.009 (pi-gas 0.754), T=141:1.150±0.009 (pi-gas 0.815), T=149:1.255±0.009 (pi-gas 0.839), T=163:1.416±0.010 (pi-gas 0.875)
+
+[SECTION 2] Pure-Isospin Curvatures & Geometric Invariants (PC-6698 Basis)
+  T_{0,c}^0 (MeV)                               : +1.409403e+02 ± 1.945e+00 (72.5 sigma)
+  T_c^0 (MeV)                                   : +1.142887e+02 ± 6.851e+00 (16.7 sigma)
+  mu_{B,c}^0 (MeV)                              : +6.020661e+02 ± 6.205e+01 ( 9.7 sigma)
+  s_coex = (dT_coex/dmu_B)_c                    : -8.853373e-02 ± 1.136e-02 ( 7.8 sigma)
+  alpha_2^B(T_{0,c}^0) (MeV^-1)                 : -1.470498e-04 ± 1.194e-05 (12.3 sigma)
+  alpha_2^I(T_{0,c}^0) (MeV^-1)                 : -1.187962e-03 ± 1.515e-04 ( 7.8 sigma)
+  alpha_2^B'(T_{0,c}^0) (MeV^-2)                : -5.517490e-06 ± 1.137e-06 ( 4.9 sigma)
+  alpha_2^I'(T_{0,c}^0) (MeV^-2)                : +3.544164e-05 ± 1.219e-05 ( 2.9 sigma)
+  c_{T0} = d^2 T_{0,c}/dmu_I^2 (MeV^-1)         : +3.235803e-05 ± 2.578e-05 ( 1.3 sigma)
+  c_T = d^2 T_c/dmu_I^2 (MeV^-1)                : -2.132538e-03 ± 6.256e-04 ( 3.4 sigma)
+  c_B = d^2 mu_{B,c}/dmu_I^2 (MeV^-1)           : +1.066911e-02 ± 4.332e-03 ( 2.5 sigma)
+  kappa_perp = h_II/h_B (MeV^-1)                : +1.341819e-02 ± 1.234e-03 (10.9 sigma)
+  kappa_par = r_II/r_B [vertical] (MeV^-1)      : -1.066911e-02 ± 4.332e-03 ( 2.5 sigma)
+  T_c^0 * kappa_perp                            : +1.533547e+00 ± 1.886e-01 ( 8.1 sigma)
+  T_c^0 * kappa_par                             : -1.219358e+00 ± 4.336e-01 ( 2.8 sigma)
+  kappa_2^{I,CEP} [T_c(mu_I)]                   : +1.218625e-01 ± 2.954e-02 ( 4.1 sigma)
+  kappa_2^{B,CEP} [mu_{B,c}(mu_I)]              : +1.157339e-01 ± 3.086e-02 ( 3.7 sigma)
+  3*(T_c^0*kappa_perp)^2 [chi_4^I/chi_2^B]      : +7.055303e+00 ± 1.736e+00 ( 4.1 sigma)
+  lambda_s (CEC s''/s' asym)                    : +1.132430e+00 ± 4.359e-01 ( 2.6 sigma)
+  lambda_{g4} (CEC aB''''/aB''' asym)           : +3.389802e+00 ± 8.640e-01 ( 3.9 sigma)
+  T_c^0*(k_par+2*k_perp)/3 [sym h=0 chi22/chi3] : +6.159122e-01 ± 2.333e-01 ( 2.6 sigma)
+  T_c^0*(k_par+4*k_perp)/5 [sym h=0 chi42/chi5] : +9.829663e-01 ± 2.075e-01 ( 4.7 sigma)
+  CEC h=0 analytical chi22/chi3                 : +8.673762e-01 ± 1.515e-01 ( 5.7 sigma)
+  CEC h=0 analytical chi42/chi5                 : +1.139142e+00 ± 1.691e-01 ( 6.7 sigma)
+  3D Ising sym (a_p=0) h=0 (42/4)/(22/2)        : +9.383470e+00 ± 1.658e+00 ( 5.7 sigma)
+  CEC MF analytical h=0 (42/4)/(22/2)           : +8.873045e+00 ± 3.102e-01 (28.6 sigma)
+  kappa_2^{I,s}(156.5 MeV)                      : +6.140446e-02 ± 3.439e-03 (17.9 sigma)
+  kappa_2^{B,s}(156.5 MeV)                      : +1.328461e-02 ± 7.735e-04 (17.2 sigma)
+  HotQCD (1812.08235) converted to PC-6698: kappa_2^I(muB=0) = 0.104 ± 0.016 (diff from kappa_2^{I,CEP}: 0.53 sigma)
+
+  Sensitivity of kappa_par(s_r) = -c_B + c_T / s_r:
+    Vertical (CEC, s_r = inf)                 : k_par=-0.01067, chi22/chi3=+0.6159, chi42/chi5=+0.9830, Ising(42/4)/(22/2)=+9.383
+    Orthogonal (r perp h, 1/s_r = -s_coex)    : k_par=-0.01086, chi22/chi3=+0.6087, chi42/chi5=+0.9787, Ising(42/4)/(22/2)=+9.453
+    Tilted +45 deg (s_r = +1)                 : k_par=-0.01280, chi22/chi3=+0.5347, chi42/chi5=+0.9342, Ising(42/4)/(22/2)=+10.273
+    Tilted -45 deg (s_r = -1)                 : k_par=-0.00854, chi22/chi3=+0.6972, chi42/chi5=+1.0317, Ising(42/4)/(22/2)=+8.701
+
+[SECTION 3] Nonlinear Pure-Isospin Critical Curve (T_c(mu_I), mu_{B,c}(mu_I))
+  mu_I [MeV] | T_{0,c} [MeV] |   T_c [MeV]   |  mu_{B,c} [MeV]  |  Delta T_c [MeV] | Delta mu_{B,c} [MeV] | Quad err (T, muB)
+        0.0  | 140.94 ± 1.95 | 114.29 ±  6.85 | 602.07 ±  62.05 |   +0.00 ±  0.00 |    +0.00 ±   0.00 | (0.00%, 0.00%)
+       10.0  | 140.94 ± 1.94 | 114.18 ±  6.88 | 602.60 ±  62.20 |   -0.11 ±  0.03 |    +0.53 ±   0.22 | (0.00%, 0.05%)
+       20.0  | 140.95 ± 1.94 | 113.86 ±  6.96 | 604.20 ±  62.65 |   -0.43 ±  0.13 |    +2.13 ±   0.86 | (0.00%, 0.18%)
+       30.0  | 140.95 ± 1.94 | 113.33 ±  7.10 | 606.85 ±  63.39 |   -0.96 ±  0.28 |    +4.78 ±   1.93 | (0.01%, 0.41%)
+       40.0  | 140.97 ± 1.94 | 112.58 ±  7.29 | 610.54 ±  64.44 |   -1.71 ±  0.50 |    +8.47 ±   3.42 | (0.01%, 0.73%)
+       50.0  | 140.98 ± 1.93 | 111.62 ±  7.55 | 615.25 ±  65.80 |   -2.67 ±  0.78 |   +13.19 ±   5.30 | (0.02%, 1.13%)
+       60.0  | 141.00 ± 1.93 | 110.45 ±  7.86 | 620.96 ±  67.47 |   -3.84 ±  1.12 |   +18.90 ±   7.57 | (0.02%, 1.62%)
+       67.5  | 141.01 ± 1.92 | 109.43 ±  8.13 | 625.88 ±  68.92 |   -4.86 ±  1.42 |   +23.82 ±   9.50 | (0.03%, 2.05%)
+       70.0  | 141.01 ± 1.92 | 109.07 ±  8.23 | 627.64 ±  69.44 |   -5.22 ±  1.53 |   +25.58 ±  10.19 | (0.03%, 2.20%)
+      100.0  | 141.08 ± 1.90 | 103.63 ±  9.70 | 653.17 ±  77.21 |  -10.66 ±  3.12 |   +51.10 ±  20.01 | (0.06%, 4.39%)
+      150.0  | 141.21 ± 1.86 |  90.33 ± 13.42 | 711.78 ±  95.58 |  -23.96 ±  7.00 |  +109.72 ±  41.46 | (0.12%, 9.40%)
+      200.0  | 141.34 ± 1.84 |  71.71 ± 18.72 | 786.40 ± 118.98 |  -42.58 ± 12.41 |  +184.33 ±  67.04 | (0.17%, 15.76%)
+      250.0  | 141.45 ± 1.82 |  47.80 ± 25.58 | 872.89 ± 145.45 |  -66.49 ± 19.36 |  +270.83 ±  94.92 | (0.22%, 23.11%)
+      300.0  | 141.55 ± 1.81 |  18.58 ± 34.00 | 968.07 ± 173.65 |  -95.71 ± 27.84 |  +366.01 ± 124.02 | (0.27%, 31.18%)
+  Uncondensed T_c=0 termination: mu_I^max = 327.86 ± 56.53 MeV (mu_{B,c} = 1023.99 MeV, mu_I/mu_B = 0.320) >> m_pi/2 = 67.5 MeV.
+  Baryon density at CEP0 (T_low=80 MeV subtracted): n_B = 0.0772 fm^-3 (0.483 n_sat)
+
+[SECTION 4A] Verification of Universal Scaling Theorems on Nonlinear CEC EoS (Mean Field)
+  Off h=0 (dmuB=1e-4 MeV): chi22/chi3=+1.540594, chi42/chi5=+1.538472 (theory Tc*kp=+1.533547), chi4I/chi2B=+7.185191 (theory 3(Tc*kp)^2=+7.055303), chi2I=1.74341 (finite)
+  On h=0  (dmuB=1e-3 MeV): chi22/chi3=+0.867378 (analytic +0.867376), chi42/chi5=+1.139145 (analytic +1.139142), (42/4)/(22/2)=+8.873096 (analytic +8.873045)
+  Shifted h=0 (fixed muB): d2(ln|chi4B|)/d2(ln chi2B) = 4.000018 (exact MF = 4.000000, dln2=-1.067e+01 < 0)
+  Nonzero muI=20.0 MeV (dmuB=1e-5): chi11/chi2B=+0.268435 (kp*muI=+0.267302), chi2I/chi2B=+0.072303 ((kp*muI)^2=+0.071450)
+  Nonzero muI=40.0 MeV (dmuB=1e-5): chi11/chi2B=+0.530611 (kp*muI=+0.528379), chi2I/chi2B=+0.281794 ((kp*muI)^2=+0.279185)
+  Nonzero muI=67.5 MeV (dmuB=1e-5): chi11/chi2B=+0.870871 (kp*muI=+0.867236), chi2I/chi2B=+0.758663 ((kp*muI)^2=+0.752099)
+  First-order Maxwell construction & 2nd-order Clausius-Clapeyron identity (muI=0):
+    muB=607.07 (T_coex=113.84): T^2*Dchi2I=+2.5781e+03, -Ds*d2T/dmuI2=+2.5781e+03 (rel_err=3.33e-08), T^2*Dchi2I/DnB=+0.013320 (kp=+0.013418)
+    muB=622.07 (T_coex=112.49): T^2*Dchi2I=+5.1442e+03, -Ds*d2T/dmuI2=+5.1442e+03 (rel_err=4.03e-08), T^2*Dchi2I/DnB=+0.013033 (kp=+0.013418)
+    muB=652.07 (T_coex=109.68): T^2*Dchi2I=+8.0974e+03, -Ds*d2T/dmuI2=+8.0974e+03 (rel_err=3.18e-08), T^2*Dchi2I/DnB=+0.012501 (kp=+0.013418)
+
+[SECTION 4B] Verification of 3D-Ising Scaling Theorems (Kos et al. 1603.04436)
+  3D Ising exponents: beta=0.326419, delta=4.789841, gamma=1.237075, alpha=0.110087, nu=0.629971, beta*delta=1.563494
+  SGZJ normalization: th0=1.153694, M0=0.604194, H0=0.363817, 1+2*delta/(delta-1)=3.527727
+  3D Ising off h=0 (dmuB=1e-4): chi22/chi3=+1.542833, chi42/chi5=+1.540002 (Tc*kp=+1.533547), chi4I/chi2B=+7.213164 (3(Tc*kp)^2=+7.055303)
+  3D Ising on h=0 (a_p=0, dmuB=1e-2): chi22/chi3=+0.615914 (+0.615912), chi42/chi5=+0.982976 (+0.982966), (42/4)/(22/2)=+9.383655 (+9.383470)
+  3D Ising shifted h=0 (fixed muB): d2(ln|chi4B|)/d2(ln chi2B) = 3.527868 (exact 3.527727)
+  3D Ising Complete Scaling (a_p=0.1, b_p=0.2, r=1e-8) on tilde_h=0: (w5/w4)/(w3/w2) = 5.00000031 (exact universal integer = 5.00000000; also verified at a_p=0.3, b_p=0.5)
+  3D Ising Complete Scaling on bare h_bare=0 (with f0 ~ r^(2-alpha)): (w5/w4)/(w3/w2) = -6.460308 (universal theory = -6.460303)
+  3D Ising nonzero muI=20.0 MeV (dmuB=1e-6): chi11/chi2B=+0.268929 (kp*muI=+0.268364), chi2I/chi2B=+0.072323 ((kp*muI)^2=+0.072019)
+  3D Ising nonzero muI=40.0 MeV (dmuB=1e-6): chi11/chi2B=+0.537858 (kp*muI=+0.536728), chi2I/chi2B=+0.289293 ((kp*muI)^2=+0.288076)
+  3D Ising nonzero muI=67.5 MeV (dmuB=1e-6): chi11/chi2B=+0.907636 (kp*muI=+0.905728), chi2I/chi2B=+0.823808 ((kp*muI)^2=+0.820343)
+
+[SECTION 5] Quantitative Benchmark Susceptibilities Near CEP0 (CEC EoS)
+  T_low=80 MeV background check (T0_low=86.99 MeV, D=0.583): chi2B_low=3.21e-03, chi4B_low=6.90e-03, chi22_low=4.32e-02, chi42_low=8.44e-02
+  Hadronic (dT=-5, dmuB=-30) : chi2B=+9.314e-02, chi4B=+1.656e-01, chi22=+1.830e-01, chi42=+1.062e+00, chi4I=+2.776e+00
+     muI=10 MeV (O(muI^2)): dchi2B= +0.82%, dchi4B=  +2.68% | muI=30 MeV: dchi2B=  +7.4% (full   +7.9%), dchi4B=  +24.2% (full   +28.6%), chi11(30)=+7.131e-02, chi2I(30)=1.311
+  Hadronic (dT=-2, dmuB=-20) : chi2B=+1.558e-01, chi4B=+1.250e+00, chi22=+6.072e-01, chi42=+1.702e+01, chi4I=+3.581e+00
+     muI=10 MeV (O(muI^2)): dchi2B= +1.55%, dchi4B=  +5.40% | muI=30 MeV: dchi2B= +13.9% (full  +16.3%), dchi4B=  +48.6% (full   +68.9%), chi11(30)=+1.143e-01, chi2I(30)=1.445
+  Hadronic (dT= 0, dmuB=-30) : chi2B=+2.096e-01, chi4B=+4.051e+00, chi22=+1.247e+00, chi42=+8.176e+01, chi4I=+4.309e+00
+     muI=10 MeV (O(muI^2)): dchi2B= +2.28%, dchi4B=  +7.73% | muI=30 MeV: dchi2B= +20.5% (full  +25.9%), dchi4B=  +69.5% (full  +116.2%), chi11(30)=+1.567e-01, chi2I(30)=1.517
+  Hadronic (dT= 0, dmuB=-10) : chi2B=+4.825e-01, chi4B=+8.310e+01, chi22=+7.921e+00, chi42=+4.668e+03, chi4I=+7.331e+00
+     muI=10 MeV (O(muI^2)): dchi2B= +6.28%, dchi4B= +21.50% | muI=30 MeV: dchi2B= +56.6% (full +139.8%), dchi4B= +193.5% (full +1709.4%), chi11(30)=+5.802e-01, chi2I(30)=1.889
+  Hadronic (dT=-2, dmuB=  0) : chi2B=+2.421e-01, chi4B=+6.386e+00, chi22=+1.631e+00, chi42=+1.535e+02, chi4I=+4.584e+00
+     muI=10 MeV (O(muI^2)): dchi2B= +2.67%, dchi4B=  +9.53% | muI=30 MeV: dchi2B= +24.1% (full  +32.5%), dchi4B=  +85.8% (full  +171.0%), chi11(30)=+1.882e-01, chi2I(30)=1.578
+  QGP      (dT=+2, dmuB=  0) : chi2B=+9.653e-01, chi4B=+1.616e+01, chi22=-2.613e+00, chi42=-3.327e+02, chi4I=+2.517e+00
+     muI=10 MeV (O(muI^2)): dchi2B= -1.00%, dchi4B=  -7.61% | muI=30 MeV: dchi2B=  -9.0% (full   -7.5%), dchi4B=  -68.5% (full   -46.0%), chi11(30)=+1.919e-01, chi2I(30)=2.134
+  QGP      (dT=+5, dmuB=-10) : chi2B=+7.194e-01, chi4B=+2.135e+00, chi22=-7.921e-01, chi42=-2.446e+01, chi4I=+1.660e+00
+     muI=10 MeV (O(muI^2)): dchi2B= -0.39%, dchi4B=  -4.02% | muI=30 MeV: dchi2B=  -3.5% (full   -3.2%), dchi4B=  -36.2% (full   -29.2%), chi11(30)=+1.341e-01, chi2I(30)=2.106
+  On h=0   (dmuB=-30)        : chi2B=+2.747e+00, chi4B=-4.515e+03, chi22=+4.007e+01, chi42=-7.207e+05, chi4I=+2.186e+01
+     muI=10 MeV (O(muI^2)): dchi2B= +5.34%, dchi4B= +58.43% | muI=30 MeV: dchi2B= +48.0% (full  -38.8%), dchi4B= +525.8% (full  -104.5%), chi11(30)=+5.386e-01, chi2I(30)=2.010
+  On h=0   (dmuB=-10)        : chi2B=+8.778e+00, chi4B=-4.781e+05, chi22=+3.677e+02, chi42=-1.889e+08, chi4I=+6.448e+01
+     muI=10 MeV (O(muI^2)): dchi2B=+15.79%, dchi4B=+148.94% | muI=30 MeV: dchi2B=+142.1% (full  -79.5%), dchi4B=+1340.4% (full  -100.1%), chi11(30)=+5.273e-01, chi2I(30)=2.090
+
+  Two-scale non-monotonicity (mu_I^turn) and chi_4^B sign flip (mu_I^flip) on h=0:
+    dmuB=-30.0 MeV (T=116.88): muI_turn= 8.6592 MeV (+1.97% peak), muI_flip=22.1815 MeV (chi4B(0)=-4.52e+03 -> 0)
+    dmuB=-10.0 MeV (T=115.17): muI_turn= 2.8050 MeV (+0.62% peak), muI_flip= 8.2387 MeV (chi4B(0)=-4.78e+05 -> 0)
+    dmuB=- 1.0 MeV (T=114.38): muI_turn= 0.2771 MeV (+0.06% peak), muI_flip= 1.2910 MeV (chi4B(0)=-5.32e+09 -> 0)
+    dmuB=- 0.1 MeV (T=114.30): muI_turn= 0.0277 MeV (+0.01% peak), muI_flip= 0.2210 MeV (chi4B(0)=-5.38e+13 -> 0)
+  Verified asymptotic scaling on h=0 (dmuB 1.0 -> 0.1 MeV): muI_turn ~ r^1.0005 (exact MF: 1.0000), muI_flip ~ r^0.7665 (exact MF: 0.7500)
+
+ALL CHECKS PASSED SUCCESSFULLY (EXIT 0).

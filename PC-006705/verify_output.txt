@@ -1,0 +1,63 @@
+=== 1. EXACT YE-FLOOR THEOREM & AME2020 BINDING-ENERGY ENVELOPE DEFICIT ===
+Network      N  y_min  | Ye=0.35 Ye=0.40 Ye=0.43 Ye=0.45 Ye=0.48 Ye=0.50 Ye=0.52 Ye=0.55
+Flashing-2   5 0.5000 |   2.038   1.713   1.323   1.015   0.444   0.000   0.073   0.124
+aprox13+np  15 0.5000 |   2.038   1.713   1.323   1.015   0.444   0.000   0.073   0.124
+RN16        16 0.4815 |   1.737   1.370   0.954   0.628   0.032   0.000   0.073   0.124
+aprox21     20 0.4286 |   0.964   0.486   0.030   0.030   0.000   0.000   0.073   0.124
+NetMin-49   49 0.4167 |   0.808   0.308   0.000   0.000   0.000   0.000   0.003   0.059
+RN94        94 0.3846 |   0.417   0.000   0.000   0.000   0.000   0.000   0.003   0.059
+sn160      160 0.4167 |   0.808   0.308   0.018   0.000   0.000   0.000   0.061   0.113
+Exact QSE sign flip at Ye=0.50: 28Si->56Ni = +0.1950 MeV/u, 28Si->54Fe+2p = -0.0234 MeV/u (ENDOTHERMIC)
+
+=== 2. EXACT SAHA-NSE BOUNDARY AUDIT (T_NSE=5.8 GK, rho=1e7 g/cm^3) ===
+Ye=0.45 (REF b=8.647 MeV/u, Xn=1.28e-03, Xp=1.17e-04):
+  aprox13+np: db=-1.4493 MeV/u | dlogXn=+1.89, dlogXp=-1.53 | dQ_nu=+7148.9%
+  RN16      : db=-0.6423 MeV/u | dlogXn=+1.73, dlogXp=-1.69 | dQ_nu=+4863.1%
+  aprox21   : db=-0.0216 MeV/u | dlogXn=+0.28, dlogXp=-0.28 | dQ_nu=  +81.7%
+  NetMin-49 : db=+0.0019 MeV/u | dlogXn=-0.02, dlogXp=+0.03 | dQ_nu=   -3.8%
+  RN94      : db=+0.0012 MeV/u | dlogXn=-0.03, dlogXp=+0.04 | dQ_nu=   -5.1%
+  sn160     : db=+0.0042 MeV/u | dlogXn=+0.04, dlogXp=-0.04 | dQ_nu=   +7.4%
+Ye=0.48 (REF b=8.338 MeV/u, Xn=4.27e-05, Xp=6.33e-03):
+  aprox13+np: db=-0.6278 MeV/u | dlogXn=+2.97, dlogXp=-2.86 | dQ_nu= +599.4%
+  RN16      : db=+0.1449 MeV/u | dlogXn=+2.24, dlogXp=-2.38 | dQ_nu=  +30.7%
+  aprox21   : db=-0.0008 MeV/u | dlogXn=+0.04, dlogXp=-0.03 | dQ_nu=   -6.0%
+  NetMin-49 : db=-0.0040 MeV/u | dlogXn=-0.00, dlogXp=+0.01 | dQ_nu=   +1.2%
+  RN94      : db=-0.0073 MeV/u | dlogXn=-0.01, dlogXp=+0.01 | dQ_nu=   +3.2%
+  sn160     : db=+0.0000 MeV/u | dlogXn=+0.00, dlogXp=-0.00 | dQ_nu=   -0.0%
+Ye=0.50 (REF b=8.021 MeV/u, Xn=1.14e-05, Xp=2.71e-02):
+  aprox13+np: db=+0.0217 MeV/u | dlogXn=+1.72, dlogXp=-1.66 | dQ_nu=  -95.4%
+  RN16      : db=+0.0169 MeV/u | dlogXn=+0.07, dlogXp=-0.06 | dQ_nu=  -13.4%
+  aprox21   : db=-0.0021 MeV/u | dlogXn=+0.03, dlogXp=-0.02 | dQ_nu=   -4.6%
+  NetMin-49 : db=+0.0046 MeV/u | dlogXn=+0.02, dlogXp=-0.01 | dQ_nu=   -3.2%
+  RN94      : db=+0.0009 MeV/u | dlogXn=+0.02, dlogXp=-0.01 | dQ_nu=   -2.5%
+  sn160     : db=-0.0000 MeV/u | dlogXn=-0.00, dlogXp=+0.00 | dQ_nu=   +0.0%
+Ye=0.52 (REF b=7.683 MeV/u, Xn=5.55e-06, Xp=5.85e-02):
+  aprox13+np: db=+0.0274 MeV/u | dlogXn=+0.20, dlogXp=-0.16 | dQ_nu=  -31.6%
+  RN16      : db=-0.0053 MeV/u | dlogXn=+0.02, dlogXp=-0.01 | dQ_nu=   -2.8%
+  aprox21   : db=-0.0084 MeV/u | dlogXn=+0.02, dlogXp=-0.01 | dQ_nu=   -1.9%
+  NetMin-49 : db=-0.0001 MeV/u | dlogXn=+0.01, dlogXp=-0.00 | dQ_nu=   -0.8%
+  RN94      : db=-0.0067 MeV/u | dlogXn=+0.01, dlogXp=-0.00 | dQ_nu=   -0.1%
+  sn160     : db=-0.0000 MeV/u | dlogXn=-0.00, dlogXp=+0.00 | dQ_nu=   +0.0%
+Spin-weight sensitivity (T=5.8 GK, rho=1e7, Ye=0.48): |db_spin - db_flat| = 0.0052 MeV/u
+
+=== 3. TWO-CHANNEL ACCRETION-CUTOUT LAW VS CONTROLLED SIMULATIONS ===
+Theoretical alpha_acc = 50.8 x1e50 erg/Msun (5.08 B/Msun)
+Fitted      alpha_acc = 46.6 x1e50 erg/Msun (4.66 B/Msun) [rel diff 8.3%]
+  Jalin26 bRSG 1D (RN16e-None)  : dQ=+0.78, dM=-0.01 -> dE_pred=+0.27 vs dE_obs=+0.30 [1e50 erg]
+  Jalin26 bRSG 1D (RN94e-None)  : dQ=+0.78, dM=-0.01 -> dE_pred=+0.27 vs dE_obs=+0.30 [1e50 erg]
+  Jalin26 bHeS 1D (RN16e-None)  : dQ=+0.83, dM=+0.00 -> dE_pred=+0.83 vs dE_obs=+0.80 [1e50 erg]
+  Jalin26 bHeS 1D (RN94e-None)  : dQ=+0.77, dM=+0.00 -> dE_pred=+0.77 vs dE_obs=+1.00 [1e50 erg]
+  Jalin26 bRSG 2D (RN16e-None)  : dQ=+0.19, dM=-0.01 -> dE_pred=-0.32 vs dE_obs=-0.70 [1e50 erg]
+  Navo23  20M  2D (RN94E-RN16E) : dQ=-0.10, dM=-0.04 -> dE_pred=-2.13 vs dE_obs=-1.85 [1e50 erg]
+Sign-inversion threshold (Mdot=0.3 Msun/s): t_inv(burning 2D)=16.4 ms, t_inv(RN16 vs RN94)=3.3 ms
+
+=== 4. 3D STOCHASTIC SEPARATION (SNR) & COST SCALING ===
+  None -> RN16e (direct)        : SNR_E=1.76 (N_3s=    6), SNR_t=0.81 (N_3s=   28)
+  Flashing-2 -> RN16e (direct)  : SNR_E=2.47 (N_3s=    3), SNR_t=0.61 (N_3s=   49)
+  RN16e -> RN94e (decoupled)    : SNR_E=0.13 (N_3s= 1032), SNR_t=0.12 (N_3s= 1220)
+  RN16e -> RN94e (opac-coupled) : SNR_E=1.59 (N_3s=    8), SNR_t=1.82 (N_3s=    6)
+  RN16e -> RN94e (Ye<=0.45)     : SNR_E=0.70 (N_3s=   37), SNR_t=0.40 (N_3s=  110)
+  NetMin-49 -> AME2020          : SNR_E=0.03 (N_3s=25788), SNR_t=0.04 (N_3s=10978)
+NetMin-49 speedup vs RN94: 6.20x (dense N^2.8), 2.84x (sparse N^1.6); vs sn160: 27.5x (dense)
+
+ALL VERIFICATION CHECKS PASSED.

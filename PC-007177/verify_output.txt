@@ -1,0 +1,59 @@
+====================================================================================
+VERIFICATION SUITE FOR PC-007177 (Sign and size of a_1 in 199Hg)
+====================================================================================
+
+[1] Mathematical Invariants & Self-Consistency Checks
+  [PASS] 57Ni Ban10 Table I (SkM* ZR Diag A): (-0.02241, -0.05242) vs Ban10 HFODD (-0.0222, -0.0536), RPA (-0.0226, -0.0529)
+  [PASS] Procedure (a) == Procedure (b) reciprocity: |a1(a) - a1(b)| = 4.92e-12
+  [PASS] 208Pb SkM* 1^- spurious translation eigenvalue = 1.001936 (ideal 1.000000)
+  [PASS] 209Pb Translational Ward Identity (proves exact A/B relative sign): TermI=+0.117114, TermII=-0.117135, rel_sum=1.84e-04
+  [PASS] 4D spinor quadrature exchange checks: 0^- diff=7.20e-09, 1^- diff=5.95e-10
+
+[2] Benchmarks in 209Pb (Ban10 Table I) and 211Rn (Ban10 Table II)
+  [PASS] 209Pb Ban10 Table I (SkM* ZR Diag A): (-0.04559, -0.10018) vs Ban10 HFODD (-0.0466, -0.1059), RPA (-0.0507, -0.1048)
+  [PASS] Bogoliubov-HFB 2N eigh 4-pt FD verification of C+D (209Pb): rel_err = 8.64e-07
+         209Pb SkM* full (FR+SRC dir): A_pol=(-0.0219,-0.0438), B_scr=(-0.0061,+0.0345), C+D=(-0.0038,+0.0216), TOT=(-0.0317,+0.0115)
+
+  --- 211Rn (Z=86, N=124 core + 3p1/2, Delta_p=0.70 MeV) vs Ban et al. (2010) Table II ---
+    SkM*: A_pol=+0.0511 B_scr=-0.0779 C+D+rr=+0.0007 EX=-0.0019 | OURS=(+0.0419,-0.0280,+0.0798) vs Ban10=(+0.042,-0.0280,+0.078)
+    SLy4: A_pol=+0.0471 B_scr=-0.0729 C+D+rr=+0.0083 EX=-0.0020 | OURS=(+0.0387,-0.0196,+0.0740) vs Ban10=(+0.042,-0.0180,+0.071)
+    SIII: A_pol=+0.0287 B_scr=-0.0340 C+D+rr=+0.0044 EX=-0.0007 | OURS=(+0.0331,-0.0016,+0.0658) vs Ban10=(+0.034,-0.0004,+0.064)
+  [PASS] All three forces in 211Rn match Ban et al. (2010) Table II to ~0.001 e fm^3 in a_1!
+
+[3] Spherical 199Hg (Delta_n=0.85, Delta_p=0.70 MeV) Across All 6 Skyrme Functionals
+  Force | K_inf | m*/m  | Naive   | 1-iter  | A_bare  | A_pol   | B_bare  | B_scr   | C+D+r   | EXCH    | FULL (a0, a1, a2)
+  SkM*  | 216.4 | 0.789 | +0.1185 | +0.0827 | +0.0791 | +0.0454 | -0.1193 | -0.0679 | +0.0019 | -0.0018 | (+0.0391, -0.0225, +0.0707)
+  SLy4  | 229.9 | 0.695 | +0.1071 | +0.0762 | +0.0706 | +0.0412 | -0.1060 | -0.0681 | +0.0108 | -0.0016 | (+0.0366, -0.0176, +0.0650)
+  SIII  | 355.4 | 0.763 | +0.1173 | +0.0839 | +0.0460 | +0.0263 | -0.0494 | -0.0319 | +0.0038 | -0.0008 | (+0.0317, -0.0026, +0.0593)
+  SV    | 305.7 | 0.383 | +0.0316 | +0.0344 | +0.0482 | +0.0259 | -0.0755 | -0.0422 | -0.0001 | -0.0010 | (+0.0318, -0.0174, +0.0550)
+  SkO   | 223.3 | 0.896 | +0.1396 | +0.0946 | +0.0813 | +0.0442 | -0.1449 | -0.0964 | -0.0015 | -0.0003 | (+0.0440, -0.0539, +0.0753)
+  SkO'  | 222.3 | 0.896 | +0.1430 | +0.0961 | +0.0851 | +0.0463 | -0.1551 | -0.1022 | -0.0022 | -0.0010 | (+0.0451, -0.0591, +0.0793)
+  [PASS] All 6 spherical Skyrme forces yield a_1 < 0 (range [-0.0591, -0.0026] e fm^3)!
+  [PASS] Bogoliubov-HFB 2N eigh 4-pt FD check (199Hg BCS SkM*): rel_err = 5.94e-07
+  [PASS] Ban10 Table IV matches: SkM* full=(+0.0391,-0.0225,+0.0707) vs (+0.041,-0.027,+0.069); SLy4 dir=(+0.0322,-0.0161,+0.0644) vs (+0.03,-0.016,+0.064)
+  [PASS] de Jesus & Engel (2005) SkO' diagnosis confirmed: exact B_bare=(+0.0276,-0.1551,+0.0552) has exact opposite sign in all 3 channels to their (-0.008,+0.040,-0.013); exact A_bare[0]/0.018 = 1.92
+
+[4] Controlled 3-Step Bridge: Skyrme 1^- RPA -> dU only -> Landau-Migdal (DS03)
+  LM tuned f_in = +0.7077 (f_ex=-2.6, f'=1.07, C0=300 MeV fm^3)
+  (i)   Full Skyrme (dU+dM+dPhi): B_bare(a1) = -0.1217  [3s1/2 = -0.0254, 4s1/2 = -0.0790]
+  (ii)  Skyrme dU_n ONLY        : B_bare(a1) = -0.0645  [3s1/2 = -0.0179, 4s1/2 = -0.0527]
+  (iii) Landau-Migdal (DS03)    : B_bare(a1) = -0.0139  [3s1/2 = +0.0267, 4s1/2 = -0.0284]
+  [PASS] Dropping dM+dPhi cuts |B_bare| in half; Landau-Migdal flips 3s1/2 sign and collapses |B_bare| by ~9x!
+
+[5] Systematic Uncertainty Budget in Spherical 199Hg
+  --- (a) Time-odd coupling prescription (reusing cached HF + 1^- RPA) ---
+    SkM*: skyrme=-0.0225 | no_ds=-0.0271 | landau_04_12=-0.0375 | gauge_only=-0.0435
+    SLy4: skyrme=-0.0176 | no_ds=-0.0243 | landau_04_12=-0.0309 | gauge_only=-0.0374
+  --- (b) Neutron pairing gap Delta_n in [0.50, 1.20] MeV (SkM*) ---
+    SkM* (A+B+EX): Dn=0.50 -> -0.0248 | Dn=0.85 -> -0.0244 | Dn=1.20 -> -0.0251
+  --- (c) SRC & Exchange impact (SkM*) ---
+    FR bare dir=-0.0216 | FR+SRC dir=-0.0225 | FR+SRC dir+exch=-0.0244
+  --- (d) Radial grid convergence (dr = 0.125 vs 0.10 fm, SkM*) ---
+    dr=0.125: a1=-0.02263 vs dr=0.100: a1=-0.02253 (diff=1.08e-04)
+
+====================================================================================
+SUMMARY (realistic K_inf=216-230 MeV spherical Skyrme EDFs: SkM*, SLy4, SkO, SkO'):
+  Spherical a_1(199Hg) = -0.0383 +/- 0.0207 (EDF)  [range -0.0591 to -0.0176 e fm^3]
+  All 6 EDFs (incl. stiff SIII K=355 & SV K=306): range [-0.0591, -0.0026] e fm^3 (ALL NEGATIVE)
+  ALL ASSERTIONS PASSED! Total elapsed: 44.3s
+====================================================================================

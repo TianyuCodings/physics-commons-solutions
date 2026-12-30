@@ -1,0 +1,132 @@
+================================================================================
+PART 1: STOCHASTIC TOOLS-AND-COVER UPSCALING (TUROWSKI 2021 & DELISLE-YANITES 2023)
+================================================================================
+[Theorem 1A] Verified exact F_Qs > 0 on k > m + q*wa - 1 (max rel err vs quad = 1.82e-13)
+
+Table 1A: Exact F_Qs (Liwu Table 2: m=1, wa=0.4, Qct*=0.15; Qmax=inf vs Qmax=100):
+    q k_crit |          k=0.5 |          k=1.2 |          k=1.8 |          k=3.0
+  0.0   0.00 | 0.853 (0.773) | 0.850 (0.846) | 0.850 (0.850) | 0.850 (0.850)
+  1.0   0.40 | 3.947 (1.431) | 1.228 (1.185) | 1.065 (1.061) | 0.965 (0.965)
+  2.5   1.00 |   inf (6.881) | 5.850 (3.158) | 2.100 (2.004) | 1.350 (1.349)
+
+Forensic check of Gamma(a) - P(a, c) artifact (Table 2: m=1, wa=0.4, Qct*=0.15):
+  F_Qs (q=0.0, q*wa=0.0): spurious negative band k in [1.000, 2.189] (matches Figs. 3 & 4A)
+  F_Qs (q=1.0, q*wa=0.4): spurious negative band k in [1.400, 2.558] (matches Figs. 3 & 4A)
+  F_Qs (q=2.5, q*wa=1.0): spurious negative band k in [2.000, 3.125] (matches Figs. 3 & 4A)
+  SPIM Eq. (E3) (m'=0.5, Qce*=0.15): spurious negative band k in [0.602, 1.875], v(5.0)=0.573 (matches Fig. 7A)
+
+Table 1B: Coupled Supply-Discharge Quasi-Static Upscaling (m=1, q=0, wa=0.4, Qct*=0.15, r_bar=0.50, Qmax=100):
+    k eta a_eff |  Q_low  Q_high r_min | C_bar   I_qs I_mean      Cov
+  0.5 0.0  -1.0 |   0.54  100.00 0.004 | 0.791 0.1758 0.5451  +0.1231
+  0.5 1.0  +0.0 |   0.26  100.00 0.421 | 0.713 0.3454 0.5451  -0.0994
+  0.5 2.0  +1.0 |   0.15   18.01 0.033 | 0.153 0.1306 0.5451  +0.1530
+  0.5 2.5  +1.5 |   0.15   21.48 0.003 | 0.101 0.0569 0.5451  +0.1667
+  3.0 0.0  -1.0 |   0.57  100.00 0.004 | 0.648 0.3237 0.5000  +0.0592
+  3.0 1.0  +0.0 |   0.26  100.00 0.426 | 0.541 0.4616 0.5000  -0.0206
+  3.0 2.0  +1.0 |   0.16    3.37 0.170 | 0.333 0.3734 0.5000  +0.1609
+  3.0 2.5  +1.5 |   0.15    2.97 0.058 | 0.232 0.2914 0.5000  +0.2475
+[Theorem 1B] Proved r_min <= r_bar: at k=3.0, eta=2.0, Qct*=0.15, Local-QS shuts off only at super-grade r_bar_bur=2.940 > 1 (vs true mass-conserving aggradation cutoff r_bar=1)
+
+================================================================================
+PART 2: UNIVERSAL MASS-CONSERVING COVER-VARIANCE THEOREM & DYNAMIC STORAGE
+================================================================================
+Table 2A: Exact Local-QS Mass-Loss & Violation of Universal Mass-Conserving Ceiling r_bar*(1 - r_bar):
+    k r_bar eta |    E_qs Ceiling QS/Ceil |  mu_Q f_exc Var_Q(C)
+  0.5  0.50 0.0 | 0.10434 0.25000   0.417 | 0.309 0.149  0.10913
+  0.5  0.50 2.0 | 0.10067 0.25000   0.403 | 0.314 0.186  0.11469
+  0.5  0.90 0.0 | 0.10372 0.09000   1.152 | 0.433 0.392  0.14179
+  0.5  0.90 2.0 | 0.11304 0.09000   1.256 | 0.428 0.472  0.13173
+  3.0  0.90 0.0 | 0.12883 0.09000   1.431 | 0.698 0.202  0.08192
+  3.0  0.90 2.0 | 0.15199 0.09000   1.689 | 0.713 0.187  0.05255
+[Theorem 2] Exact identity E_qs/(beta*qac_bar) = mu_Q*(1-mu_Q) - Var_Q(C_qs) verified to <1e-10!
+
+Table 2B: Dynamic Storage Transition across De_C (35000 floods, k=0.8, Qct*=0.15):
+  r_bar eta |    E_qs |  De=1e-3     De=1    De=10   De=1e3 | EXP(De=1)    Ceil
+   0.50 0.0 | 0.12031 |  0.07381  0.12055  0.20908  0.25086 |   0.15651 0.25000
+   0.50 2.0 | 0.11858 |  0.08699  0.09350  0.12012  0.23217 |   0.09956 0.25000
+   0.90 0.0 | 0.11274 |  0.01020  0.01735  0.04560  0.09308 |   0.02744 0.09000
+   0.90 2.0 | 0.13344 |  0.02104  0.02356  0.03154  0.06492 |   0.02599 0.09000
+
+Table 2C: Variable-Width Generalization (W ~ Q^{0.4}, r_bar=0.80, ceiling=0.16000):
+  eta=0.0 | De=0.01: E_phi=0.01861, Delta_phi=+0.0948 | De=1e3: E_phi=0.16169, Delta_phi=+0.0001
+  eta=2.0 | De=0.01: E_phi=0.04467, Delta_phi=-0.0433 | De=1e3: E_phi=0.15168, Delta_phi=+0.0001
+
+================================================================================
+PART 3: EXNER vs. E-D DISPERSION, BESSEL STEP RESPONSE & SHIMANTO 1-D PDEs
+================================================================================
+Shimanto verification (Zhang 2015): tau*=0.1199 (pub: 0.12), Qac=3.56e+05 t/yr (pub: 3.5e5), T_Exner_lin=176.8 flood-days (9.68 yr)
+[Theorem 3] Exact T_mean^ED / T_Exner_lin = (1 + 1/Da)/(1 - C0) verified vs Bessel quad to 6.22e-15
+
+Table 3A: Exact T_90^ED / T_Exner_lin across cover C0 and Damkohler number Da_xi = L/xi:
+    C0 1/(1-C0) |   Da=0.5   Da=1.0   Da=5.0 Exner_exp
+  0.50      2.0 |    13.54     8.68     4.19       2.0
+  0.80      5.0 |    33.85    21.69    10.47       5.0
+  0.90     10.0 |    67.70    43.38    20.94      10.0
+  0.95     20.0 |   135.40    86.75    41.88      20.0
+  0.98     50.0 |   338.51   216.89   104.70      50.0
+
+Table 3B: Nonlinear 1-D PDE Step Verification vs Exact Bessel Theory (Nx=100):
+  C0=0.90, Da=1.0 | Analytic T_mean=20.00 | PDE(+0.01%): T_mean=19.91 (err 0.45%), T_90= 43.40 | Asym (+2%/-2%): 21.95/18.29 (1.20x)
+  C0=0.95, Da=1.0 | Analytic T_mean=40.00 | PDE(+0.01%): T_mean=39.89 (err 0.28%), T_90= 86.70 | Asym (+2%/-2%): 50.14/33.77 (1.48x)
+  C0=0.95, Da=0.5 | Analytic T_mean=60.00 | PDE(+0.01%): T_mean=59.91 (err 0.15%), T_90=135.40 | Asym (+2%/-2%): 75.30/50.72 (1.48x)
+
+Table 3C: Periodic-Forcing Incision Divergence (C0=0.85, A=0.60; Local QS=0.11873, Ceiling=0.12750):
+  P/T_Ex | Exner_Lin Exner_Exp  ED(Da=1)  ED(Da=5) | ED1/ExLin  ED1/QS
+     0.5 |   0.11346   0.12687   0.12744   0.12745 |     1.123   1.073
+     2.0 |   0.08227   0.12412   0.12720   0.12679 |     1.546   1.071
+    10.0 |   0.07118   0.11068   0.12418   0.11681 |     1.745   1.046
+  [Grid/dt convergence P=10, Nx=120, dt/2]: Exner_Lin diff=0.96%, ED1 diff=0.003%
+    40.0 |   0.06950   0.08970   0.10403   0.08936 |     1.497   0.876
+   150.0 |   0.06912   0.07708   0.08073   0.07560 |     1.168   0.680
+
+================================================================================
+PART 4: CATCHMENT NETWORK, PROFILE DISTORTION, CANYON STAGING & FIELD RIVERS
+================================================================================
+Table 4A: 100-km OTTERPy Graded Hydraulic & Wave-Routing Scales (k=0.8, r_bar=0.85, U=1 mm/yr):
+  x=  5.0 km | A=   7.6 km2 | D=233.6 mm | S0=0.1078 | Qct*=9.779 | l_wave=    5.7 m/d | T_route= 299.4 d | De_x=883.2
+  x= 21.9 km | A= 118.6 km2 | D=100.1 mm | S0=0.0254 | Qct*=1.878 | l_wave=   90.6 m/d | T_route= 978.5 d | De_x=242.1
+  x= 42.3 km | A= 401.6 km2 | D= 36.2 mm | S0=0.0097 | Qct*=0.449 | l_wave=  588.5 m/d | T_route=1067.8 d | De_x= 71.9
+  x= 72.8 km | A=1102.9 km2 | D=  7.9 mm | S0=0.0048 | Qct*=0.040 | l_wave= 5487.3 m/d | T_route=1086.7 d | De_x= 13.3
+  x=105.0 km | A=2179.8 km2 | D=  1.6 mm | S0=0.0042 | Qct*=0.002 | l_wave=44232.5 m/d | T_route=1089.0 d | De_x=  2.4
+
+Table 4B: 100-km Network Routing (eta=2.0, k=0.8, r_bar=0.85; Sync vs 5-Trib Async, Exner vs E-D):
+  x(km) | Sync Ex/QS Sync Ex/Hm Sync ED/Ex VarQ_Sy | Asyn Ex/Hm Asyn ED/Hm VarQ_As Qt_As/Sy
+    6.7 |      0.277      0.466      1.944  0.0039 |      0.466      0.907  0.0039    1.000
+   25.3 |      0.677      0.984      1.198  0.0476 |      0.000      0.004  0.0000    0.739
+   50.8 |      0.739      0.870      1.228  0.0931 |      0.562      0.657  0.0286    0.974
+   74.5 |      0.774      0.745      1.200  0.1150 |      0.611      0.694  0.0401    1.033
+   99.9 |      0.719      0.654      1.172  0.1278 |      0.856      0.909  0.0313    1.038
+  [Network grid/substep convergence Nx=60/sub=2 vs Nx=120/sub=4 at 50,75,100 km]: max rel diff = 2.13%
+
+Table 4C: Equilibrium River Profile Distortion (10-105 km OTTERPy, sigma_T=3.5 MPa, De_C=1.0, k=0.8):
+  eta=0.0 | Relief: z_hom=1290 m, z_dyn=2321 m (1.798x) | Concavity: th_hom=0.739, th_dyn=0.940 (+0.201)
+    x=10 km (vp=0.541): S_hom=0.08058, S_dyn=0.20061 (2.49x), S_qs=0.50551
+    x=55 km (vp=0.059): S_hom=0.00609, S_dyn=0.00703 (1.15x), S_qs=sub-grade
+    x=105km (vp=0.025): S_hom=0.00369, S_dyn=0.00396 (1.07x), S_qs=sub-grade
+  eta=2.0 | Relief: z_hom=1290 m, z_dyn=1434 m (1.111x) | Concavity: th_hom=0.739, th_dyn=0.752 (+0.013)
+    x=10 km (vp=0.541): S_hom=0.08058, S_dyn=0.09259 (1.15x), S_qs=0.09502
+    x=55 km (vp=0.059): S_hom=0.00609, S_dyn=0.00671 (1.10x), S_qs=sub-grade
+    x=105km (vp=0.025): S_hom=0.00369, S_dyn=0.00394 (1.07x), S_qs=sub-grade
+
+Table 4D: Bedrock Canyon CPW Width-Constriction Staging (r_bar=0.80, Fraser freshet + Shimanto hydraulics):
+  Wmin/W0    Scheme | E/E_unif E_dyn/QS E_con/wid | C_con C_wid | dH_con dH_wid
+     1.00 exner_lin |    1.000    0.608     1.000 | 0.708 0.708 |  0.000  0.761
+     1.00    ed_exp |    1.272    0.774     1.000 | 0.800 0.800 |  0.000  0.336
+     0.80 exner_lin |    1.419    0.723     1.449 | 0.603 0.757 |  0.508  1.137
+     0.80    ed_exp |    1.705    0.868     1.423 | 0.739 0.788 |  0.314  0.371
+     0.65 exner_lin |    1.807    0.784     1.850 | 0.527 0.767 |  0.576  1.207
+     0.65    ed_exp |    2.153    0.935     1.820 | 0.694 0.778 |  0.297  0.394
+     0.55 exner_lin |    2.140    0.820     2.174 | 0.483 0.761 |  0.608  1.250
+     0.55    ed_exp |    2.545    0.975     2.153 | 0.664 0.771 |  0.286  0.410
+
+Table 4E: Unified Upscaling Diagnostic Phase Diagram Across 6 Published Field Rivers:
+  River / Reach                |  L(km) r_bar    De_C T_ED/T_Ex | Upscaling Regime
+  Erlenbach (50 m reach)       |   0.05  0.07    0.03      2.2x | Starved; Local QS valid
+  Liwu at Lushui (10 km)       |  10.00  0.76    1.12      6.2x | Transitional (De_C~1; scheme-sensitive)
+  Shimanto at Tokawa (20 km)   |  20.00  0.95    9.82     40.0x | High-cover buffered (T_ED/T_Ex=40x)
+  Abukuma Takinosawa (5.2 km)  |   5.20  0.85  290.88     13.3x | Coarse buffered (De_C>>1 -> hom limit)
+  OTTERPy headwater (5 km)     |   5.00  0.85  883.17     13.3x | High-threshold coarse headwater
+  OTTERPy mainstem (105 km)    | 105.00  0.85    2.37      7.0x | Fine mainstem (fast local wave, high Ro_x)
+  Fraser Canyon (5 km CPW)     |   5.00  0.80    2.78      7.5x | CPW canyon staging (lateral traps)
+
+ALL ASSERTIONS PASSED WITH ZERO WARNINGS. Total runtime: 50.64 s

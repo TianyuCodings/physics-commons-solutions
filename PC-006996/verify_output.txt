@@ -1,0 +1,23 @@
+==========================================================================
+PC-006996 Verification Suite (stdlib + numpy + scipy, offline)
+==========================================================================
+[1/5] Verifying harmonic basis orthonormality & exact LCDM exterior-mode covariance...
+  R_max=200: |V0|_rms=114.80 km/s, v_shear_rms(R_max)=74.42 km/s (shear=0.3721 km/s/(h^-1 Mpc)), v_oct_rms(R_max)=73.95 km/s, rho_ie(l=2,r=100)=+0.0658
+  R_max=155: |V0|_rms=138.28 km/s, v_shear_rms(R_max)=85.53 km/s (shear=0.5518 km/s/(h^-1 Mpc)), v_oct_rms(R_max)=81.37 km/s, rho_ie(l=2,r=100)=+0.1280
+  PASS (orthonormality max err = 4.66e-15)
+[2/5] Verifying Harmonic Shell Theorem, parity blindness, ZoA decay, & footprint leakage...
+  PASS (alpha=2 mono=0, dip=300 exactly; +H/-H=217.2/82.8; parity=3.2e-15; ZoA dip: 299.4->219.6 km/s; SDSS Da=+0.0134 mag; Q(rhat) loss=25.8%)
+[3/5] Verifying 3D LCDM split box & analytical gradients across all 6 nested models...
+  PASS (box mono=+0.162 km/s; max rel grad err across 6 models = 5.56e-08)
+[4/5] Verifying Fisher projection bias, Schur identity & 2nd-order KL scatter partition...
+  [cf4_w1  ] Da_TFR: CRN=+0.0024 vs Fisher=+0.0024 | Prof=+0.0038 vs Schur=+0.0040 | Dsint=+0.00174 (KL=+0.00090), Dsv=-0.16 km/s
+  [cf4_sdss] Da_TFR: CRN=+0.0151 vs Fisher=+0.0150 | Prof=+0.0086 vs Schur=+0.0086 | Dsint=+0.00058 (KL=+0.00016), Dsv=-2.67 km/s
+  PASS
+[5/5] Verifying full nonlinear Bayesian evidence (Laplace & IS) and super-survey NN scaling...
+  [LCDM R=200 W1] |Da_TFR|=0.0002 mag, dlnZ_wide(M1-M0)=-6.34 (correctly disfavoured)
+  [Watkins+25 W1 N=3246] M3 vs M0: dlnZ_Lap=+16.52, dlnZ_IS=+16.57 | M1_lcdm dlnZ_Lap=+4.41 | M4 dlnZ_Lap=-5.30 | v_out100: 257.7 -> 89.2 km/s
+  [Super-survey NN] |V_ext| shrinks from 286.7 (eta=0) to 72.9 km/s (eta=0.75); beta=1.031
+  PASS
+==========================================================================
+ALL 5 VERIFICATION CHECKS PASSED in 94.8s
+==========================================================================

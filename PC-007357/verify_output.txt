@@ -1,0 +1,75 @@
+============================================================================
+SECTION 1: Bulk & Edge Self-Locking Cores (Theorems 1, 2, 3)
+============================================================================
+  [PASS] No bulk self-locking set exists in [0,4]^3 (HiGHS infeasible in 0.097s)
+  [PASS] No bulk self-locking set exists in [0,5]^3 (HiGHS infeasible in 0.106s)
+  [PASS] Bulk core K24 verified: |K24|=24, |U|=96, bbox=[0,6)^3, embedded in [0,10]^3 at +(1,2,2) with TTw(T0)=(0, 0, 0)
+  [PASS] Edge core K10 verified: |K10|=10, |U|=40, bbox=[0,4)x[0,4)x[0,6), embedded in [0,6]^3 with TTw=(0, 0, 2)
+  [PASS] TTw central-inversion negation ((0, 2, 2) -> (0, -2, -2)) and 3-axis disjoint-box additivity verified
+
+============================================================================
+SECTION 2: Universal Cylinder-Locked Walls for All Even (L,M) != (2,*),(4,4)
+============================================================================
+  [PASS] All 5 chessboard height-7 bricks + standalone (10,10,7) verified -> covers ALL even L>=6, M>=6
+  [PASS] Strip-4 bricks (4,6,6) [|K|=12] and (4,10,7) [|K|=20] verified -> covers ALL 4x(6b) & 4x(6b+10)
+  [PASS] 3-module height-16 wall (|B0|=81, |B1|=26, |B2|=42) verified -> covers ALL 4x(6b+8)
+         B0 z-range=[1,15], full planes z=11,12, compatible shifts in 1..15 = [13, 15] (min sep >= 13)
+
+============================================================================
+SECTION 3: 4x4xN Flip-Connectivity Proof & Free-Cylinder Transfer Matrices
+============================================================================
+  [PASS] Base cases 4x4x1 (Z=1), 4x4x2 (Z=165), 4x4x3 (Z=1065): each has 1 flip component
+  [PASS] Self-contained 4-floor inductive proof for ALL 4x4xN (70 plugs, 12 dist-3 cases, 0.43s)
+  [PASS] Free 4x4 (70 states, D_to_0=3, 0.00s):
+         Z(k=2,4,6,8) = 165, 44913, 14888469, 5381564421
+         CW certified lam in [19.63564030464736, 19.63564030464736]
+         log(lam_lo)/16 = 0.18608414361687
+  [PASS] Free 4x6 (1004 states, D_to_0=4, 0.14s):
+         Z(k=2,4,6,8) = 2773, 14888469, 102392031559, 792150062043762
+         CW certified lam in [93.18343428811717, 93.18343428811717]
+         log(lam_lo)/24 = 0.18894041509181
+  [PASS] Free 6x6 (9418 states, D_to_0=6, 3.60s):
+         Z(k=2,4,6,8) = 205879, 102392031559, 70099470938794461, 56234360532599536594335
+         CW certified lam in [983.84785227021200, 983.84785227050668]
+         log(lam_lo)/36 = 0.19142975731724
+  [PASS] Exact cross-checks: Z(4,4,4)=44913, Z(4,4,6)=Z(4,6,4)=14888469, Z(4,6,6)=Z(6,6,4)=102392031559
+         Exact Z_6 = Z(6,6,6) = 70099470938794461
+
+============================================================================
+SECTION 4: Symmetrized Torus Upper Bounds on s, I, and s_frozen
+============================================================================
+  [PASS] Brute-force cross-check Z_per(T_4xT_4xT_2) = Tr(T_sym^2) = 111376 (0.04s)
+  [PASS] Torus T_4xT_4 (7 orbits, 0.05s): CW lam in [57.19589126126431, 57.19589126126431] -> s <= 0.25290512904431
+  [PASS] Torus T_4xT_6 (52 orbits, 0.07s): CW lam in [293.65958756896470, 293.65958756896470] -> s <= 0.23676755129512
+  [PASS] Torus T_6xT_6 (744 orbits, 11.16s): CW lam in [2585.05094763816487, 2585.05094763818533] -> s <= 0.21826390265831
+  [PASS] Torus T_4xT_4 no-z-flips (31 states, F^(z)(2)=548, 0.09s):
+         CW lam in [36.64565271564553, 36.64565271564553] -> s_frozen <= 0.22508092531751
+  [PASS] Brute-force cross-check F^(z)(T_4xT_4x[0,2]) = 548 EXACT MATCH
+  [PASS] Torus T_4xT_6 no-z-flips (583 states, F^(z)(2)=5516, 2.72s):
+         CW lam in [146.28899999629422, 146.28899999629422] -> s_frozen <= 0.20773267155017
+
+============================================================================
+SECTION 5: Certified Renewal Decay Rate I_{4,6} > 0 on 4x6xN Cylinder
+============================================================================
+  [PASS] 4x6 M (1004 states):    CW lam in [93.183434288117169, 93.183434288117169]
+  [PASS] 4x6 M_av (1005 states): CW lam in [93.183434205758772, 93.183434205758772]
+  [PASS] Exact spectral gap:     lam_lo - av_hi = 8.235838817908e-08 > 0 (p_K ~ 8.839330e-10)
+  [PASS] Exact Z_ex(1..10):      [0, 1, 0, 33, 0, 7179, 17197, 11485113, 317917519, 56676902549]
+  [PASS] Exact Fraction bound:   F_2(x^2) <= 3.907645e-05 < 1 at x=(1-10^-14)/av_hi
+  [PASS] CERTIFIED LOWER BOUND:  I_{4,6} >= 1.767641587876e-09 > 0 (0.16s)
+  [PASS] Non-degeneracy witness: Delta=2 has |C|=1 (Z_ex=1), Delta=4 has Z_ex=33 with flippable cube (|C|>=3) -> sigma_{4,6}^2 > 0
+
+============================================================================
+ALL VERIFICATIONS PASSED — SUMMARY OF CERTIFIED BOUNDS
+============================================================================
+  Cube B_N = [0,N]^3:
+    Z_4 (exact)        = 44,913  (1 flip component)
+    Z_6 (exact)        = 70,099,470,938,794,461
+    m (largest comp)  >= 0.186084143617  (prior #12026: 0.1673825401)
+    s (total entropy) >= 0.191429757317  (prior #12026: 0.1673825401)
+    s (total entropy) <= 0.218263902658  (prior #12026: 0.2734061868)
+    I (collision rate)<= 0.064359518083  (prior #12026: 0.2120472934 -> 3.29x tighter)
+    s_frozen (no-flip)<= 0.207732671550  (strictly below full s upper bound)
+  Cylinder 4x6xN:
+    I_{4,6}           >= 1.767641587876e-09 > 0  (and s_{4,6}-m_{4,6} >= 3.682587e-11/voxel)
+  Total wall time      = 18.82s

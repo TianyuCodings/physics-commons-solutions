@@ -1,0 +1,100 @@
+==============================================================================
+BLOCK 1: EXACT ANALYTICAL THEOREMS (DEPOLARIZATION, ABEL, EDDINGTON, FOG)
+==============================================================================
+  [1A Depolarization, eta=+0.01 oblate] alpha_par=0.3360083 vs 1/3+4/15*eta=0.3360000 (err=8.27e-06)
+                                        alpha_perp=0.3319959 vs 1/3-2/15*eta=0.3320000 (err=4.14e-06)
+  [1B Abel Quadrupole Theorem] max |A^-1 A[xi0+xi2 P2] - (xi0 - xi2/2 + 3/2 int xi2/y dy)| = 2.17e-05
+                               Kaiser corollary max_err = 3.16e-06, M_exact = 1+beta/3 = 1.142333
+  [1C Eddington Boundary-Flux Theorem] 4-quadrant & full-sample check:
+      Q1: kappa>0, Large (falling VSF): exact=+0.014133 vs theorem=+0.014169
+      Q2: kappa>0, Small (rising VSF) : exact=-0.020177 vs theorem=-0.020285
+      Q3: kappa<0, Large (falling VSF): exact=-0.014133 vs theorem=-0.014169
+      Q4: kappa<0, Small (rising VSF) : exact=+0.020177 vs theorem=+0.020285
+      Full sample (no radius cut)     : exact=-0.000000 vs theorem=+0.000000
+  [1D Kaiser-to-FoG Crossover] at beta=0.407: exact alpha_flip=0.6976 vs 2b/(1+3b/7)=0.6931 (max rel err across beta in [0.25,0.75] = 1.75%)
+
+==============================================================================
+BLOCK 2: 3D GAUSSIAN THRESHOLD & ANISOTROPIC BBKS MINIMA VALIDATION
+==============================================================================
+  [sigma_p= 0.0] r=[21. 33. 51. 69.]:
+    Threshold xi2: sim=[0.0333 0.0538 0.0513 0.0349] vs exact=[0.0355 0.0549 0.0522 0.0357]
+    BBKS min  xi2: sim=[0.041  0.0561 0.0398 0.0153] vs exact=[0.0435 0.0564 0.038  0.0195]
+  [sigma_p=12.0] r=[21. 33. 51. 69.]:
+    Threshold xi2: sim=[-0.0218 -0.017   0.012   0.0236] vs exact=[-0.0209 -0.0167  0.0123  0.024 ]
+    BBKS min  xi2: sim=[-0.0934 -0.0667  0.0275  0.0312] vs exact=[-0.0899 -0.0601  0.0304  0.0333]
+  [sigma_p=25.0] r=[21. 33. 51. 69.]:
+    Threshold xi2: sim=[-0.09   -0.1282 -0.0871 -0.0252] vs exact=[-0.0919 -0.1298 -0.0882 -0.0257]
+    BBKS min  xi2: sim=[-0.2534 -0.2742 -0.0717  0.0385] vs exact=[-0.2635 -0.2836 -0.0674  0.0416]
+
+==============================================================================
+BLOCK 3: 3D LCDM 2LPT MOCKS — VOXEL WATERSHED & SPHERICAL FINDERS
+==============================================================================
+  [3A 4-Quadrant Eddington Sign Flip, voxel rrSel r=16.5..22.5]:
+      LOW_FOG  Large (k>0, fall): +0.0114 (>0 oblate) | Small (k>0, rise): -0.0148 (<0 prolate)
+      HIGH_FOG Large (k<0, fall): -0.0083 (<0 prolate)| Small (k<0, rise): +0.0171 (>0 oblate)
+  [3B HIGH_FOG Kaiser-to-FoG Crossover, voxel sr]: xi2(r=22.5)=-0.0387 (prolate) -> xi2(r=46.5)=+0.0388 (oblate)
+  [3C Correa Spherical Subsamples, r=19.5..25.5]: OE=+0.0748 > C=-0.0055 > UE=-0.0487
+  [3D Bulk-Velocity Artifact in v_r^sr] r=16.5: sim dvr2=+0.605 vs analytic Psi_par=6.20 -> +0.529; mean(dvr2/dvr0)=2.28 (exact=2.0)
+
+==============================================================================
+BLOCK 4: 3D PERIODIC VORONOI ZOBOV / REVOLVER / VIDE ON 2LPT MOCKS
+==============================================================================
+  [4A Voronoi Volume & Void Conservation] max vol_err=1.60e-05, dN_v/N_v=-10.31% (Nadathur+19 BigMD: -8.6%)
+  [4B Voronoi xi2_sr] REVOLVER-L peak=+0.0983 | VIDE-L (r=37.5..49.5)=+0.0471 vs VIDE-ALL=+0.0159 (0.34x, boundary-flux drop!) | VIDE-Small rrSel (r=22.5..28.5)=-0.0061
+
+==============================================================================
+BLOCK 5: 2-BASIS SEPARATION, ABEL M, FISHER/NONLINEAR BIASES & RECOVERY
+==============================================================================
+
+  >>> Voxel-Large (lowFoG) (beta_true=0.429, 1/(1+b/3)=0.875)
+    [2-Basis]   AK=+0.750, e_par=+0.0020 (R^2=0.9679) | [Abel M] emp=1.1275 vs exact=1.1205
+    [Cai+16+AP] sim shift: dbeta=+0.435, deps=-0.0145 | Fisher: dbeta=+0.443, deps=+0.0008 [5-box SE: +/-0.0298 (14.9sig), +/-0.0081]
+    [NP+19+AP]  rs=(b=0.398, e=0.9796) -> ss=(b=0.977, e=0.8552) | shift: dbeta=+0.579, deps=-0.1245
+    [PC-7000 Corrected (xi2_sr+v2)] beta=0.356 (ctrl 0.398), eps=0.9817 (ctrl 0.9796)
+    [PC-7000 Analytic  (0-param)  ] beta=0.397 (true 0.429), eps=0.9537 (true 1.0000)
+
+  >>> Voxel-Large (highFoG) (beta_true=0.429, 1/(1+b/3)=0.875)
+    [2-Basis]   AK=+0.881, e_par=-0.0882 (R^2=0.8393) | [Abel M] emp=1.0962 vs exact=1.1087
+    [Cai+16+AP] sim shift: dbeta=+0.430, deps=+0.0624 | Fisher: dbeta=+0.404, deps=+0.0672 [5-box SE: +/-0.0466 (8.7sig), +/-0.0103]
+    [NP+19+AP]  rs=(b=0.343, e=1.0134) -> ss=(b=1.270, e=0.9086) | shift: dbeta=+0.927, deps=-0.1048
+
+  >>> Spherical-Large (lowFoG) (beta_true=0.429, 1/(1+b/3)=0.875)
+    [2-Basis]   AK=+0.711, e_par=+0.0089 (R^2=0.9373) | [Abel M] emp=1.1147 vs exact=1.1157
+    [Cai+16+AP] sim shift: dbeta=+0.383, deps=-0.0336 | Fisher: dbeta=+0.391, deps=-0.0205 [5-box SE: +/-0.0283 (13.8sig), +/-0.0065]
+    [NP+19+AP]  rs=(b=0.443, e=0.9746) -> ss=(b=0.998, e=0.8465) | shift: dbeta=+0.555, deps=-0.1281
+    [PC-7000 Corrected (xi2_sr+v2)] beta=0.417 (ctrl 0.443), eps=0.9664 (ctrl 0.9746)
+    [PC-7000 Analytic  (0-param)  ] beta=0.424 (true 0.429), eps=0.9446 (true 1.0000)
+
+  >>> ZOBOV-REVOLVER-Large (beta_true=0.421, 1/(1+b/3)=0.877)
+    [2-Basis]   AK=+0.801, e_par=+0.0052 (R^2=0.7897) | [Abel M] emp=1.1498 vs exact=1.1245
+    [Cai+16+AP] sim shift: dbeta=+0.494, deps=+0.0011 | Fisher: dbeta=+0.496, deps=+0.0173
+    [NP+19+AP]  rs=(b=0.369, e=0.9934) -> ss=(b=0.717, e=0.9034) | shift: dbeta=+0.348, deps=-0.0900
+    [PC-7000 Corrected (xi2_sr+v2)] beta=0.324 (ctrl 0.369), eps=0.9912 (ctrl 0.9934)
+    [PC-7000 Analytic  (0-param)  ] beta=0.380 (true 0.421), eps=0.9672 (true 1.0000)
+
+  >>> ZOBOV-VIDE-Large (beta_true=0.421, 1/(1+b/3)=0.877)
+    [2-Basis]   AK=+0.713, e_par=+0.0022 (R^2=0.8473) | [Abel M] emp=1.1264 vs exact=1.1128
+    [Cai+16+AP] sim shift: dbeta=+0.450, deps=+0.0074 | Fisher: dbeta=+0.452, deps=+0.0163
+    [NP+19+AP]  rs=(b=0.472, e=0.9715) -> ss=(b=1.674, e=0.8463) | shift: dbeta=+1.201, deps=-0.1252
+    [Hamaus+20] beta=0.757, eps=0.9893, M=0.925, Q=1.192 | [Hamaus+22] beta=0.318 (0.75x true!), eps=1.0253
+    [PC-7000 Corrected (xi2_sr+v2)] beta=0.456 (ctrl 0.472), eps=0.9683 (ctrl 0.9715)
+    [PC-7000 Analytic  (0-param)  ] beta=0.434 (true 0.421), eps=0.9613 (true 1.0000)
+
+  >>> ZOBOV-VIDE-ALL (Degni+26) (beta_true=0.421, 1/(1+b/3)=0.877)
+    [2-Basis]   AK=+0.538, e_par=+0.0131 (R^2=0.9498) | [Abel M] emp=1.0964 vs exact=1.0860
+    [Cai+16+AP] sim shift: dbeta=+0.328, deps=-0.0251 | Fisher: dbeta=+0.330, deps=-0.0225
+    [NP+19+AP]  rs=(b=0.120, e=1.0117) -> ss=(b=0.543, e=0.9429) | shift: dbeta=+0.423, deps=-0.0688
+    [Hamaus+20] beta=0.345, eps=0.9792, M=1.012, Q=1.493 | [Hamaus+22] beta=0.153 (0.36x true!), eps=0.9890
+
+==============================================================================
+BLOCK 6: DIRECT QUANTITATIVE LITERATURE BENCHMARK COMPARISON
+==============================================================================
+  1. Nadathur+19 (1805.09349, beta=0.407): Pub Cai beta=0.673+/-0.016 (1.65x) | Analytic (1+A_K_VIDE) -> 0.697
+  2. Hamaus+20   (2007.07895, beta=0.344): Pub M=1.138+/-0.027                | Exact Abel M=1+b/3    -> 1.115 (0.9 sig)
+  3. Hamaus+22   (2108.10347, beta=0.583): Pub 2*M*Q=2.146+/-0.10             | Exact (2+6b/7)/(1+b/3)-> 2.093 (0.5 sig)
+  4. Degni+26    (2509.08884, beta=0.408): Pub H22 beta=0.239+/-0.030         | Analytic ((1+AK)/3)*b -> 0.209 (within 1 sig)
+  5. Correa+22   (2107.01314, beta=0.650): Pub q_RSD=1.092, OE>UE LOS-flat    | Analytic 1+b|D|/6     -> 1.0924 & OE>C>UE verified
+
+==============================================================================
+ALL PC-007000 VERIFICATION ASSERTIONS PASSED in 59.1s!
+==============================================================================

@@ -1,0 +1,87 @@
+==============================================================================
+MODULE 1: PHYSICAL PARAMETERS & BENCHMARKS (AFIFY+ 2024, 2025, 2026)
+==============================================================================
+Table 1 exact ratios: nb/nc = 0.02541, VD/vth_c_par = 6.6311, Tb_par/Tc_par = 2.7625, Te/Tc_par = 6.5000
+Derived scales: vth_c_par = 27.145 km/s, f_pc = 7318.8 Hz, f_ce = 5598.0 Hz, f_cp = 3.049 Hz
+                lam_Dc = 0.5903 m, rho_e = 84.31 m (rho_e/lam_Dc = 142.82), beta_c_par = 0.0945, beta_e_par = 0.6297
+Benchmark Afify+ (2025) Table 3 (5 cases): PASS (max |diff| = 0.00033)
+Benchmark Afify+ (2026) Table 2 (6 runs, e-frame wr & gam): PASS (max |diff| = 0.00043)
+Baseline (theta=0, Table 1): |Im H_b|_max = 0.00699 < Im H_e(u=4.97) = 0.00869 -> strictly monotonic Im H > 0
+
+==============================================================================
+MODULE 2: PILLAR 1 — OBLIQUE PROPAGATION, MAGNETIZATION & FULL 3x3 EM
+==============================================================================
+Exact proton bump cutoff angle: theta_max = 47.701 deg (strictly monotonic for theta > theta_max)
+Universal Boltzmann bound (ZERO electron Landau damping):
+  theta = 0 deg: Te_eff/Tc_par >= 10.1504 | global min over all theta: 9.8986 at theta = 27.04 deg (obs = 6.50)
+Unmagnetized Maxwellian Te_crit/Tc_par (exact ratios): th=0 -> 11.719, th=27.5 -> 11.200, th=45 -> 16.662
+Unmagnetized Maxwellian Te_crit/Tc_par (Table 1 rounded 0.025, 2.75, 6.63): th=0 -> 11.764, th=27.5 -> 11.237
+Magnetized electrons (B0=200 nT, k*lam_Dc=0.015, th=30 deg): Te_crit/Tc_par = 11.242
+Full 3x3 EM tensor checks: |k.chi_e.k - H_e| = 1.01e-15, Onsager err = 2.78e-12
+  EM vs ES shift at k=0.02, th=30: Te=12 -> |dw|=6.63e-07; Te=6.5 -> |dw|=8.40e-07
+
+==============================================================================
+MODULE 3: PILLAR 2 — NON-MAXWELLIAN ELECTRONS, PROTONS & ALPHAS
+==============================================================================
+Kappa electrons (1D standard kappa, Afify+ 2025 Eq. 1):
+  kappa=3.0: Te_eff/Te = 0.6000 (Te_eff/Tc_par = 3.900), e-Landau slope ratio = 2.457x Maxw (strictly stabilizing)
+  kappa=5.0: Te_eff/Te = 0.7778 (Te_eff/Tc_par = 5.056), e-Landau slope ratio = 1.576x Maxw (strictly stabilizing)
+  kappa=7.0: Te_eff/Te = 0.8462 (Te_eff/Tc_par = 5.500), e-Landau slope ratio = 1.357x Maxw (strictly stabilizing)
+Core-strahl thresholds at Table 1 (V_es=0, optimal th=27 deg):
+  Tes/Tec=3 -> n_es/n_e >= 64.24%; Tes/Tec=5 -> >= 54.24%; Tes->inf -> >= 44.59% (th=0: 47.71%; zero-damping bound: 34.33%)
+Sunward Forslund test (V_es=+6910 km/s): n_es=5% (V_ec=-359 km/s) stable (Re H=+0.0143); n_es=7% (V_ec=-515 km/s) sunward-unstable (Re H=-0.0088)
+3D isotropic flat-top Te_crit/Tc_par (th=27 deg): s=4 -> 7.971, Dum s=5 -> 7.514, spherical waterbag (Te_eff/Te=5/3, damp ratio=0.3363) -> 6.488
+1D field-aligned flat-top electrons (th=0, Table 1): UNSTABLE for s >= 2.7183 (Te_eff/Tc_par = 10.365)
+Non-Maxwellian protons (fixed Tb/Tc=2.76, Maxw-e, th=0): super-Gaussian beam s_b=10 -> STABLE (min Re H=+0.03191); kappa beam kb=3 -> STABLE (min Re H=+0.10672)
+Alpha particles check (n_a/n_c=0.05, Ta/Tc=4, Va=4): strictly stable (min Re H = +0.01684)
+
+==============================================================================
+MODULE 4: PILLAR 3A — SMOOTH FLUID / CGL LF MODULATION (NO TRAPPING)
+==============================================================================
+1D passing-fluid crest (+7 V, v_LF=120 km/s, isothermal-p): STABLE (min Re H = +0.08368)
+CGL slow-mode trough (dn/n=-0.13, dB/B=+0.13, th=30 deg):   STABLE (min Re H = +0.03444)
+
+==============================================================================
+MODULE 5: PILLAR 3B — EXACT MAGNETIZED SCHAMEL TRAPPED ELECTRONS (7 V LF WAVE)
+==============================================================================
+Verify H_e_mag_schamel (beta_trap=1) vs magnetized Maxwellian: err = 2.79e-17
+Closed-form Schamel crest boost (14 eV / 50 eV = 0.28): Te_eff/Te = 1.9934 (Te_eff/Tc_par = 12.96)
+Critical LF potential (beta_trap=0, Table 1 protons): delta_phi_crit = 3.710 V (< 7.0 V measured)
+At 7.0 V: unstable for phi > -1.32 V -> duty cycle = 56.0% (374 ms of 667 ms)
+Critical Schamel trapping parameter at crest (+7 V): beta_trap <= 0.1837
+Magnetized Schamel complex roots at crest (phi=+7 V, beta_trap=0, UNMODULATED Table 1 protons):
+  th= 0 deg, k*lam=0.070 (lam= 53.0m): f0=1985.6Hz, fsc=5760.3Hz, gam/wpc=0.002323 (tau=  9.4ms), vph=105.2 km/s
+  th= 0 deg, k*lam=0.010 (lam=370.9m): f0= 289.0Hz, fsc= 828.2Hz, gam/wpc=0.000497 (tau= 43.8ms), vph=107.2 km/s
+  th= 0 deg, k*lam=0.015 (lam=247.3m): f0= 433.3Hz, fsc=1242.1Hz, gam/wpc=0.000739 (tau= 29.4ms), vph=107.1 km/s
+  th=10 deg, k*lam=0.015 (lam=247.3m): f0= 424.5Hz, fsc=1221.1Hz, gam/wpc=0.000501 (tau= 43.4ms), vph=105.0 km/s
+  th=15 deg, k*lam=0.015 (lam=247.3m): f0= 415.2Hz, fsc=1196.5Hz, gam/wpc=0.000227 (tau= 95.8ms), vph=102.7 km/s
+  th=20 deg, k*lam=0.010 (lam=370.9m): f0= 249.8Hz, fsc= 756.5Hz, gam/wpc=0.000227 (tau= 95.9ms), vph= 92.6 km/s
+
+==============================================================================
+MODULE 6: PILLAR 3C — EXACT VLASOV PROTON LF MODULATION & SPAN-I 1s SMEARING
+==============================================================================
+Verify 8th-order Gregory Fourier-Laplace H_ion(3.7): err = 1.20e-05
+Coarse-grained LF Vlasov (sigma_v=0.30) CREST  (+7V): Maxw-e -> STABLE (Re H=+1.0000) | Schamel-e -> UNSTABLE (Re H=-0.0127)
+Coarse-grained LF Vlasov (sigma_v=0.30) TROUGH (-7V): Maxw-e -> STABLE (Re H=+1.0000) | Schamel-e -> STABLE (Re H=+0.0333)
+SPAN-I 1-second cadence averaging over 7 V, 1.5 Hz LF wave (v_LF = 120 km/s):
+  True Tb/Tc=1.50 -> 1s-averaged fit: Tb/Tc=2.116 (1.41x inflation), nb/nc=0.0263, VD/vtc=6.56
+  True Tb/Tc=1.75 -> 1s-averaged fit: Tb/Tc=2.805 (1.60x inflation), nb/nc=0.0275, VD/vtc=6.48
+  True Tb/Tc=2.00 -> 1s-averaged fit: Tb/Tc=3.468 (1.73x inflation), nb/nc=0.0283, VD/vtc=6.40
+
+==============================================================================
+MODULE 7: PILLAR 4 — MEASUREMENT UNCERTAINTY MARGINS (MAXWELLIAN MODEL)
+==============================================================================
+Single-parameter thresholds:
+  Te/Tc_par alone: 11.719 (th=0, +80.3%) / 11.200 (oblique, +72.3%)
+  nb/nc alone    : 0.4579 (th=0, 18.0x) / 0.2307 (oblique, 9.1x)
+  Tb/Tc alone    : STABLE even at Tb/Tc = 0.1 (min Re H = +0.0508)
+Joint margins (all 4 params):
+  L_inf (unconstrained VD) : delta = 34.51%
+  L_inf (VD capped +-10%)  : delta = 36.91% (oblique) / 42.59% (parallel)
+  L_2 (4D Euclidean norm)  : ||dp/p||_2 = 58.13% (d_nb=+16.5%, d_Te=+47.3%, d_Tb=-23.7%, d_VD=-17.6%)
+  Cadence-debiased (1.75)  : L_inf delta = 24.93% (oblique Te_crit = 10.399)
+TPS FOV core-obscuration check (true nb/nc = 31/1969 = 0.0157): Te_crit(27.5 deg) = 12.921 (MORE stable)
+
+==============================================================================
+ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 4.1 s!
+==============================================================================

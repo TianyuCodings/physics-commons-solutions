@@ -1,0 +1,106 @@
+========================================================================================
+PC-006650 VERIFICATION: Magnetization Scaling of Plasmoid Density Compression
+in Radiatively Cooled Proton-Electron Reconnection (m_p/m_e = 1836)
+========================================================================================
+
+[PART 1] Exact Analytical & Semi-Analytical Relativistic Theory
+  Fiducial Zhang+2024: sigma_e=4.0e4, sigma=21.79, w0/(n0 m_p c^2)=1.3593, sigma_hot=16.03, beta_up=0.0100
+  Scales: d_e=12.29 d_e0, lam_De=10.00 d_e0, d_p=42.85 d_e0 (d_p/d_e=3.49)
+  Lyubarsky (2005) Eq.(29) breakdown at bg=0.2: sigma_crit = 8.50
+  Exact guide-field ceilings at bg=0.2: R'_max = Gamma_A,max = sqrt(1+bg^-2) = 5.0990
+  Closed-box mass bound (w/L=0.65, w_par/w=1.6): f_A=0.2655 => <n_e>/n_init <= 3.77
+  Elliptical (a/b=1.6) Grad-Shafranov 2D Virial Check: LHS=1.089994, RHS=1.090000, rel_err=5.76e-06, R_mean=4.106, alpha_g=1.116
+  Exact Force-Free Sheet Excess B_y Integral I(bg):
+    bg=0.0: I(bg)=3.141593
+    bg=0.1: I(bg)=2.480743
+    bg=0.2: I(bg)=2.095182
+    bg=0.3: I(bg)=1.810442
+
+  Two-Species Relativistic Virial Equilibrium Predictions (m_p/m_e=1836, Te=Tp=100, C104=200):
+    sigma  Gam_A r_retE  R_inf  R_Lz8k R_Lz2.6k phi_2.6k  R_bg0 fPp_inf fPe_inf fBy_inf
+     2.72   1.69  0.725  2.204   2.140    2.010    1.267  2.684   0.576   0.216   0.208
+     5.45   2.11  0.585  2.437   2.318    2.090    1.378  3.189   0.547   0.189   0.264
+    10.89   2.66  0.445  2.669   2.460    2.096    1.534  3.793   0.518   0.160   0.323
+    21.79   3.28  0.325  2.879   2.535    2.006    1.756  4.458   0.493   0.128   0.379
+    43.57   3.88  0.230  3.046   2.520    1.827    2.068  5.105   0.476   0.097   0.426
+    87.15   4.36  0.160  3.167   2.413    1.586    2.511  5.660   0.467   0.071   0.462
+   300.00   4.84  0.080  3.293   2.039    1.116    3.803  6.338   0.463   0.037   0.500
+  1000.00   5.02  0.039  3.350   1.555    0.720    6.118  6.685   0.463   0.018   0.518
+
+[PART 2] Live Pure-NumPy 2D3V Radiative PIC Core & A_y/Otsu Segmentation Self-Test
+  Single-electron LL cooling (t=1 tau_lc, C104=200): gamma_num=1111.1117, gamma_exact=1111.1114, rel_err=2.70e-07
+  Live 2D3V Yee+Vay+Esirkepov PIC (32x16, 30 steps, unfiltered): rel_dE=1.3629e-03, max|divB|=2.37e-16, rms(Gauss)=1.35e-17
+  Live Synthetic A_y+Otsu Segmentation: O-points=4, isolated=2, mergers=1 (wall=0.22s)
+
+[PART 3] Full 2D3V Relativistic Radiative PIC Campaign Verification (from raw per-plasmoid catalog)
+  Loaded 22 converged 2D3V radiative PIC runs (1882 total isolated-plasmoid samples).
+
+  --- 3A. Primary Magnetization Scan (m_p/m_e=1836, bg=0.2, Te=Tp=100, C104=200, 512x256, Lx=5120 d_e0) ---
+  Run             sig    N   dE%       ne/n0     ne/ninf     fg/ninf n_c/ninf   Gam   w/L   ar   chi V_rat phi_m phi_a
+  M01_sig2.7     2.72  109  0.34  1.86+-0.11  2.35+-0.12  3.00+-0.10     2.16  1.09 0.118 1.65  0.69  0.86  1.31  1.34
+  M02_sig5.4     5.45  104  0.56  1.79+-0.12  2.33+-0.10  3.18+-0.06     2.15  1.09 0.147 1.70  0.67  0.87  1.29  1.46
+  M03_sig10.9   10.89  100  0.81  1.73+-0.13  2.36+-0.10  3.40+-0.03     2.15  1.10 0.241 1.77  0.61  0.89  1.34  1.59
+  M04_sig21.8   21.79   68  0.73  1.73+-0.18  2.29+-0.18  3.51+-0.12     1.97  1.15 0.224 1.77  0.66  0.87  1.47  1.90
+  M05_sig43.6   43.57   49  0.56  1.76+-0.16  2.23+-0.22  3.35+-0.17     2.02  1.08 0.394 2.08  0.56  0.91  1.79  2.32
+  M06_sig87.1   87.15   43  0.39  1.91+-0.17  2.23+-0.22  3.40+-0.38     2.16  1.02 0.463 2.68  0.52  0.92  2.08  3.10
+
+  --- 3B. Term-by-Term 2D Plasmoid Virial Pressure Budget (Primary Scan, normalized to P_B0) ---
+  Run             sig  Pp_2d  Pe_2d   P_By    LHS  P_bdy LHS/bdy  f_Pp  f_Pe  f_By alpha_g  eps_p  eps_e
+  M01_sig2.7     2.72  0.200  0.120  0.302  0.622  0.704   0.864  0.32  0.19  0.49   1.225   0.39    765
+  M02_sig5.4     5.45  0.141  0.079  0.285  0.505  0.566   0.875  0.28  0.16  0.56   1.262   0.70   1308
+  M03_sig10.9   10.89  0.098  0.056  0.321  0.474  0.514   0.890  0.21  0.12  0.68   1.374   1.15   1939
+  M04_sig21.8   21.79  0.073  0.047  0.331  0.450  0.492   0.872  0.16  0.10  0.74   1.286   2.71   4286
+  M05_sig43.6   43.57  0.054  0.029  0.515  0.598  0.642   0.910  0.09  0.05  0.86   1.318   5.41   7175
+  M06_sig87.1   87.15  0.039  0.025  0.578  0.642  0.674   0.923  0.06  0.04  0.90   1.230  14.16  16703
+
+  --- 3C. Weighted Scaling Fits & Hypothesis Tests vs. sqrt(sigma) (alpha = 0.5) ---
+  Dataset / Observable                  alpha +- se  z_rej chi2_PL  chi2_sq    p_sqrt     dAIC     dBIC
+  Primary (all, ne/n0)               -0.002+-0.027   18.4    1.17    280.6  1.51e-58   +277.4   +277.6
+  Primary (all, ne/n_inflow)         -0.014+-0.025   20.7    0.27    501.2 4.40e-106   +498.9   +499.1
+  Primary (all, ne_fg/n_inflow)      +0.058+-0.019   22.7    7.36   1093.1 4.13e-234  +1083.8  +1084.0
+  Primary (all, n_comov/n_inflow)    -0.021+-0.023   23.1    1.81    573.1 1.34e-121   +569.2   +569.5
+  Primary (w/L>=0.02, ne/n0)         -0.035+-0.024   22.6    0.70    344.6  2.60e-72   +341.9   +342.1
+  Primary (w/L>=0.02, ne/n_inf)      -0.051+-0.022   24.6    1.11    666.7 7.69e-142   +663.6   +663.8
+  Thin-sheet const-lam (ne/n0)       +0.064+-0.040   11.0    0.04    100.5  1.50e-22    +98.5    +99.4
+  Thin-sheet const-lam (ne/n_inf)    +0.112+-0.026   14.8    0.00    210.5  1.94e-46   +208.5   +209.4
+  Thin-sheet const-lam (fg/n_inf)    +0.138+-0.019   19.6    1.53    649.7 8.48e-142   +646.1   +647.0
+  Zero-Bg cooled p-e (ne/n0)         +0.035+-0.071    6.6    0.06     33.2  6.08e-08    +31.2    +32.1
+  Zero-Bg cooled p-e (ne/n_inf)      +0.027+-0.051    9.3    0.02     66.0  4.77e-15    +63.9    +64.8
+
+  --- 3C-bis. Primary Scan under Zhang et al. Resolved Size Cut (w/L >= 0.02, t >= 1.0) ---
+  Run             sig N_res       ne/n0     ne/ninf     fg/ninf    w/L    ar V_rat
+  M01_sig2.7     2.72   101  1.88+-0.12  2.37+-0.13  3.01+-0.10  0.126  1.63  0.86
+  M02_sig5.4     5.45    90  1.76+-0.11  2.30+-0.08  3.17+-0.06  0.167  1.64  0.88
+  M03_sig10.9   10.89    90  1.71+-0.14  2.33+-0.12  3.36+-0.04  0.266  1.73  0.89
+  M04_sig21.8   21.79    64  1.69+-0.17  2.25+-0.19  3.51+-0.13  0.237  1.68  0.87
+  M05_sig43.6   43.57    45  1.61+-0.11  2.03+-0.16  3.20+-0.13  0.428  2.05  0.91
+  M06_sig87.1   87.15    40  1.68+-0.12  1.96+-0.16  3.18+-0.35  0.497  2.67  0.92
+
+  --- 3D. Mechanistic Ablations & Convergence Table (t >= 1.0 tau_lc) ---
+  Run                       sig    m   bg    N   dE%       ne/n0     ne/ninf ne_max  f_Pp  f_Pe  f_By V_rat
+  M07_sig21.8_thinlam     21.79 1836 0.20   87  0.72  1.92+-0.16  2.73+-0.19    9.2  0.31  0.09  0.60  0.88
+  M08_sig87.1_thinlam     87.15 1836 0.20   67  0.93  2.14+-0.18  3.18+-0.19   15.3  0.33  0.05  0.62  0.95
+  A01_bg0_s5.4             5.45 1836 0.00  102  0.48  2.26+-0.22  3.11+-0.21    9.5  0.49  0.21  0.30  0.87
+  A02_bg0_s21.8           21.79 1836 0.00   94  0.77  2.35+-0.10  3.24+-0.12   18.7  0.28  0.10  0.61  0.83
+  A03_bg0_s87.1           87.15 1836 0.00   22  0.41  2.62+-0.66  3.25+-0.82   21.2  0.13  0.08  0.79  0.90
+  A04_nocool_s21.8        21.79 1836 0.20   67  0.49  1.56+-0.13  2.01+-0.13    9.1  0.14  0.13  0.73  0.91
+  C03_nocool_s87.1        87.15 1836 0.20   39  0.27  1.71+-0.21  1.98+-0.27   14.5  0.05  0.05  0.90  0.97
+  A05_bg01_s21.8          21.79 1836 0.10   77  0.61  1.93+-0.13  2.43+-0.12   11.2  0.19  0.08  0.72  0.72
+  M04_sig21.8             21.79 1836 0.20   68  0.73  1.73+-0.18  2.29+-0.18   10.7  0.16  0.10  0.74  0.87
+  A06_bg03_s21.8          21.79 1836 0.30   81  0.68  1.65+-0.15  2.04+-0.15    8.5  0.12  0.07  0.81  0.90
+  A07_fixcool_s87.1       87.15 1836 0.20   33  0.28  2.01+-0.32  2.34+-0.35   16.6  0.08  0.06  0.86  0.93
+  C02_synchic_s21.8       21.79 1836 0.20   78  1.02  1.81+-0.16  2.44+-0.22   15.5  0.15  0.06  0.79  0.89
+  A08_pair_bg0_cool      108.00    1 0.00  118  1.49  2.97+-0.48  4.73+-0.47   15.8  0.31  0.31  0.37  0.81
+  A09_pair_bg02_cool     108.00    1 0.20  113  1.59  1.76+-0.14  2.44+-0.12    7.4  0.10  0.10  0.79  0.82
+  C01_ppc16_s21.8         21.79 1836 0.20   67  0.74  1.72+-0.08  2.31+-0.11   11.6  0.16  0.09  0.75  0.89
+  val_fiducial_1024x512   21.79 1836 0.20   83  0.79  1.68+-0.09     n/a       18.1  0.23  0.09  0.68  0.89
+  diag_Lx16000_1024x512   21.79 1836 0.20  127  3.52  1.71+-0.11     n/a        8.0  0.25  0.13  0.62  0.89
+
+  --- 3E. Zero-Free-Parameter Analytic Virial Theory (R_inf) vs. Constant-lam PIC (ne/n_inflow) ---
+    M02_sig5.4             (sig= 5.45): PIC ne/ninf=2.33+-0.10 vs Theory R_inf=2.44 (diff=-4.3%)
+    M07_sig21.8_thinlam    (sig=21.79): PIC ne/ninf=2.73+-0.19 vs Theory R_inf=2.88 (diff=-5.3%)
+    M08_sig87.1_thinlam    (sig=87.15): PIC ne/ninf=3.18+-0.19 vs Theory R_inf=3.17 (diff=+0.5%)
+
+========================================================================================
+ALL ANALYTICAL, LIVE PIC, SEGMENTATION, AND STATISTICAL CHECKS PASSED (0.36s)
+========================================================================================

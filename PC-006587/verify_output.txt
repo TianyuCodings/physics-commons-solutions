@@ -1,0 +1,105 @@
+==============================================================================
+PILLAR (A): EXACT O(alpha_s^2 C_F T_F) PERTURBATIVE b -> u (g* -> s sbar) l nu
+==============================================================================
+[Check A.1] Ward identity max |k_a M^a|^2 = 3.72e-17; Analytic W123 vs 4x4 Dirac trace rel_diff = 2.17e-15
+[Check A.2] Analytic c(y) vs Ball-Beneke-Braun Eq. (A.11) D^brems(0,y) max rel_diff = 4.44e-07
+Baseline: m_b=4.66 GeV, alpha_s(m_b)=0.2180, alpha_s(2m_K)=0.4593, B_0=1.935e-3, f_NNLO=0.7300
+
+Region                       R0(mb)             5-body MC   pull       R0(mb/2..2mb) R0(run lam)  B_phys(mb) B_phys(run) G/G_NNLO(run)
+Full PS                  9.2141e-05 9.1691e-05+-1.81e-06 -0.25s [6.41e-05,1.53e-04]  3.0975e-04  1.7832e-07  5.9947e-07    4.2431e-04
+Fit 1 (El>1.0)           5.5175e-05 5.5968e-05+-1.51e-06 +0.52s [3.84e-05,9.18e-05]  1.9012e-04  1.0678e-07  3.6795e-07    2.6044e-04
+Fit 2 (El>1.0, MX<1.7)   1.7956e-05 1.8183e-05+-9.06e-07 +0.25s [1.25e-05,2.99e-05]  6.7755e-05  3.4750e-08  1.3113e-07    9.2814e-05
+Fit 3 (+q2>8)            1.2821e-06 1.3743e-06+-1.18e-07 +0.78s [8.92e-07,2.13e-06]  4.9356e-06  2.4812e-09  9.5520e-09    6.7610e-06
+
+Perturbative parameter sensitivity (Full PS):
+  lam_min = 2*m_K0 (0.9952 GeV)   : B(mu=mb)=1.730e-07, B(mu=lam)=5.758e-07
+  lam_min = m_phi (1.0195 GeV)    : B(mu=mb)=1.575e-07, B(mu=lam)=5.092e-07
+  lam_min = 1.20 GeV              : B(mu=mb)=7.890e-08, B(mu=lam)=2.132e-07
+  m_s = 0.15 GeV (1 GeV scale)    : B(mu=mb)=1.781e-07, B(mu=lam)=5.985e-07
+  m_s = 0.45 GeV (constituent)    : B(mu=mb)=1.450e-07, B(mu=lam)=4.737e-07
+  m_b = 4.573 GeV (kinetic)       : B(mu=mb)=1.527e-07, B(mu=lam)=5.089e-07
+  m_b = 4.78 GeV (pole)           : B(mu=mb)=2.198e-07, B(mu=lam)=7.464e-07
+DFN Fermi-motion (rate-normalized, m_b^KN=4.66, a^KN=1.3):
+  Fit 2: B(mu=mb) = 1.140e-08, B(mu=lam) = 4.395e-08
+  Fit 3: B(mu=mb) = 3.337e-09, B(mu=lam) = 1.289e-08
+
+==============================================================================
+PILLAR (B): EXCLUSIVE TWO-BODY B -> K anti-K l nu PARTIAL-WAVE BUDGET (M < 1.7 GeV)
+==============================================================================
+[Check B.1] Isospin sum rule |A(K+K-)|^2 + |A(K0K0b)|^2 == |A_0|^2 + |A_1|^2 diff = 8.88e-16
+[Check B.2] 2-channel coupled unitarity Im(F)=T* sigma F: I=0 err=1.13e-14, I=1 err=3.06e-14
+
+1. I=0, S-wave (uChPT 2-ch calibrated to Belle 2502.20960):
+   R(KK/pi+pi-) across 4 LEC sets (M<1.5): ['GomezNicola01:0.0825', 'uChPT_Fit1:0.1071', 'uChPT_Fit2:0.1013', 'ChPT_Op4:0.0616']
+   B(B+ -> (KK)_{I=0,S} l+ nu) = (1.86 +1.28 -0.98) x 10^-6  (B0 = 0)
+
+2. I=1, S-wave (a_0(980) -> K Kbar, Shi-Meissner 2103.12977 + Flatte):
+   R_B(KK/pi eta) across 5 Flatte fits: [0.1203, 0.2826] (kinematic suppression R_B/R_flat = 0.8793; uChPT Fit1: 0.3976)
+   B(B0 -> (a0- -> K- K0) l+ nu) = (12.09 +- 5.07) x 10^-6; B+ = (6.53 +- 2.74) x 10^-6
+
+3. I=0, P-wave (phi(1020) -> K Kbar via omega-phi mixing):
+   Phase-space ratio Gamma(B->phi)/Gamma(B->omega) = 0.6855, B(phi->KK) = 0.8374
+   B(B+ -> phi(->KK) l+ nu) = 0.24 x 10^-6 (range [0.15, 0.45] x 10^-6; B0 = 0)
+
+4. I=1, P-wave (Data-driven BaBar 1806.10280 / ALEPH 1312.1501 T1; int rho_2pi ds = 0.8995 GeV^2):
+   Kernel=V_pole: R = 0.00593 +- 0.00016 -> B(B0->(K-K0)_P l+ nu) = (1.74 +- 0.13) x 10^-6
+   Kernel=lam32 : R = 0.01021 +- 0.00028 -> B(B0->(K-K0)_P l+ nu) = (3.00 +- 0.23) x 10^-6
+   Kernel=flat  : R = 0.01392 +- 0.00038 -> B(B0->(K-K0)_P l+ nu) = (4.09 +- 0.31) x 10^-6
+   Combined I=1 P-wave: B0 = (2.92 +- 1.20), B+ = (1.58 +- 0.65) x 10^-6
+
+5. I=0, D-wave (f_2(1270) -> K Kbar, strictly data-driven Belle 2502.20960 + PDG 2024):
+   Inferred B(B+ -> f_2 l+ nu) = 6.23 x 10^-5 (cf. LCSR 6.0e-5, PQCD 6.9e-5)
+   B(B+ -> f_2(->KK) l+ nu) = (2.85 +1.09 -0.94) x 10^-6  (B0 = 0)
+
+6. I=1, D-wave (a_2(1320) -> K Kbar, U(3)/isospin anchored to f_2 + PDG 2024):
+   Phase-space ratio a_2/f_2 = 0.8983 -> B(B0->a2- l+ nu) = 10.37e-5 (cf. LCSR 10.3e-5)
+   B(B0 -> a2-(->K- K0) l+ nu) = (5.05 +- 2.07), B+ = (2.73 +- 1.12) x 10^-6
+
+==> TOTAL 2-body B -> K Kbar l nu (M_KK < 1.7 GeV):
+    B+          = (1.58 +- 0.34) x 10^-5
+    B0          = (2.01 +- 0.56) x 10^-5  (B0/B+ = 1.27)
+    Isospin avg = (1.79 +- 0.44) x 10^-5  (0.97% of incl. B->X_u l nu)
+    Strictly data-driven subset (f2 + I=1 P + phi): avg = (3.79 +- 1.05) x 10^-6
+
+==============================================================================
+PILLAR (C): UNFOLDED NON-STRANGE TAU SPECTRAL AUDIT vs BELLE II PYTHIA (gamma_s=0.30)
+==============================================================================
+[Check C.1] ALEPH sum(dB_VA) = 0.5112 (V=0.3175, A=0.1937); <v1+a1>_[2.2,3.0] = 1.1641
+[Check C.2] Belle 1001.0083 T3 norm = 0.999974, peak M = 1.495 GeV, mean M = 1.5168 GeV
+
+Unfolded I=1 (V+A) K Kbar (X) spectral fractions by invariant-mass window:
+Window                         int(v1+a1)ds   KK (%)  KKpi (%)        2+3b (%)  +4b(1.58GeV)
+M in [0.99, 1.20] GeV                0.5228    0.38%     0.00%   0.38+-0.01%         0.38%
+M in [1.20, 1.50] GeV                0.9122    0.85%     2.55%   3.40+-0.15%         3.40%
+M in [1.50, 1.73] GeV                0.8721    0.45%    10.45%  10.90+-0.88%        12.21%
+s in [1.0, 2.0] GeV^2                1.1192    0.66%     0.36%   1.02+-0.03%         1.02%
+s in [2.0, 2.89] GeV^2               1.0250    0.57%     9.21%   9.78+-0.61%        10.89%
+s in [2.0, 3.0] GeV^2                1.1641    0.55%     9.48%  10.03+-0.70%        11.00%
+s in [1.0, 2.89] (Fit 2)             2.1442    0.61%     4.59%   5.21+-0.28%         5.74%
+s in [1.0, 3.0] (Belle M_X^2)        2.2833    0.60%     5.01%   5.61+-0.32%         6.11%
+
+[Check C.3] Belle 2107.13855 unfolded B->X_u l nu (El>1 GeV): sum(M_X^2)=1.5681e-3, sum(M_X)=1.5796e-3
+            M_X^2 fractions: [0,1]=29.0%, [1,2]=21.0%, [2,3]=29.7%, [3,4]=8.2%, [4,14]=12.1%
+
+Convolved tau-calibrated I=1 (V+A) benchmark in Belle M_X^2 < 3 GeV^2 (M_X < 1.732 GeV):
+  dB_KK(I=1, V+A; M_X<1.73) = 5.46 x 10^-5  (range [5.26, 6.00]e-5; w/ UL: 6.38e-5)
+  Fraction of M_X < 1.73 GeV = 4.37% (range [4.21%, 4.80%]; fine M_X<1.8 check: 4.96%)
+  Fraction of [1.0, 1.73] GeV = 6.86% (range [6.61%, 7.54%])
+  + J^P = 0+, 2+ (and phi) 2-body modes (absent in tau): +1.38 x 10^-5 (+1.10%)
+  [Benchmark] B+ -> f_1(1285)(->K Kbar pi) l+ nu (isospin-avg, E_l>1): [0.35, 0.69] x 10^-5 ([+0.28%, +0.55%])
+  ==> Combined M_X < 1.73 GeV benchmark (tau I=1 V+A + 2-body 0+/2+): 5.47% of M_X<1.73 GeV (8.60% of [1.0, 1.73] GeV)
+
+Audit of Belle II (2512.08056) PYTHIA 8 gamma_s = 0.30 +- 0.09:
+  Lund p_s(0.30)=0.1304, dp_s/p_s for +-0.09 = +25.1% / -27.1% (sym 26.1%)
+  Scaling PYTHIA 8 Monash (2603.25785, probStoUD=0.217 -> 8.5% hybrid, 10.5% DFN) by 1.333x:
+    -> gamma_s=0.30 implies 11.3% (hybrid) / 14.0% (DFN) -> B = 2.08 x 10^-4 (matches Belle II 'roughly 0.02%')
+  Kaon-veto inversion Fit 1 (1.7%)   : eta_V*f = 6.11% -> f_KK(PYTHIA) = [7.2%, 8.1%] (for eta_V in [0.75, 0.85])
+  Kaon-veto inversion Fit 2/3 (2.1%) : eta_V*f = 7.44% -> f_KK(PYTHIA) = [8.8%, 9.9%] (for eta_V in [0.75, 0.85])
+  Since 36.4% of M_X<1.73 GeV lies below 1.0 GeV, Fit 2 PYTHIA f_KK in [1.0, 1.7] GeV is [13.8%, 15.6%]!
+
+  Implied Fit 2 shift if f_KK = 5.47% vs PYTHIA 9.30% (at eta_V=0.8):
+    delta(Delta B)/Delta B = -3.20%,  delta(|V_ub|)/|V_ub| = -1.62%
+
+==============================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY. Runtime: 2.32 s
+==============================================================================

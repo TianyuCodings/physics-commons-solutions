@@ -1,0 +1,90 @@
+Running PC-007405 verification suite (stdlib + numpy + scipy ONLY, concurrent workers=22)...
+
+================================================================================
+MODULE 1: Analytical Identities, Exact Reciprocity & 2D Smoluchowski Law
+================================================================================
+  [1a] Reciprocal torque sum on random cluster (M=120):
+       Additive RVM |sum tau_i|   = 7.11e-15 (exact 0)
+       Normalized KVM |sum tau_i| = 0.0416 (non-zero, non-reciprocal!)
+  [1b] Nonlocal Fokker-Planck f2-closure matches 1701.00091 Eqs. (2)-(3) to <1e-14.
+  [1c] Closed-form 2D Smoluchowski integral vs ODE max rel error: 3.42e-10
+  [1d] Theoretical effective exponent z_eff = d ln(l_sep) / d ln(t) (a=2.5):
+       l_sep=    7.0 (l/a=   2.8): asymptotic-branch z_eff = 0.1893 (< 0.2500 < 0.3333)
+       l_sep=   10.0 (l/a=   4.0): asymptotic-branch z_eff = 0.2049 (< 0.2500 < 0.3333)
+       l_sep=   20.0 (l/a=   8.0): asymptotic-branch z_eff = 0.2199 (< 0.2500 < 0.3333)
+       l_sep=  100.0 (l/a=  40.0): asymptotic-branch z_eff = 0.2331 (< 0.2500 < 0.3333)
+       l_sep=10000.0 (l/a=4000.0): asymptotic-branch z_eff = 0.2425 (< 0.2500 < 0.3333)
+
+================================================================================
+MODULE 2: Single-Microflock Strict Condensation & Reciprocal Goldstone D_gc(M)
+================================================================================
+  Label           | M_mean | Rg    | r50   | rho_pk  | rho_g  | P_cl   | D_gc     | D_th     | D/Dth | Adt  
+  ----------------------------------------------------------------------------------------------------
+  RVM_M100_GRO    |  120.1 | 1.403 | 0.938 |    29.2 |  0.178 | 0.8813 | 0.000644 | 0.000359 |  1.79 |  1.63
+  RVM_M200_GRO    |  217.8 | 1.191 | 0.938 |    69.3 |  0.165 | 0.9482 | 0.000098 | 0.000229 |  0.43 |  2.58
+  RVM_M200_Eul    |  206.0 | 1.189 | 0.812 |    76.0 |  0.215 | 0.9399 | 0.000610 | 0.000238 |  2.56 |  0.32
+  RVM_M400_GRO    |  420.6 | 1.031 | 0.812 |   126.1 |  0.108 | 0.9830 | 0.000082 | 0.000128 |  0.64 |  5.02
+  RVM_M600_GRO    |  609.6 | 0.970 | 0.812 |   230.9 |  0.110 | 0.9889 | 0.000054 | 0.000089 |  0.61 |  7.71
+  RVM_M600_Naive  |  608.8 | 0.997 | 0.812 |   219.7 |  0.109 | 0.9880 | 0.000006 | 0.000089 |  0.07 |  7.30
+  KVM_M200_Norm   |  148.8 | 2.354 | 2.062 |     6.6 |  0.529 | 0.4654 | 0.002317 | 0.000081 | 28.64 |  0.11
+  KVM_M400_Norm   |  271.3 | 2.522 | 2.312 |    10.8 |  0.625 | 0.5465 | 0.002393 | 0.000061 | 39.13 |  0.11
+
+  Additive RVM strict condensation & Goldstone scaling fits (M = 120..610):
+    rho_pk ~ M^beta       : beta  = 1.221  (theory: 1.00)
+    r50    ~ M^gamma      : gamma = -0.105 (Rg slope -0.228; theory: <= 0, strict localization)
+    1 - P_cl ~ M^alpha_P  : alpha_P = -1.495 (theory: -1.00)
+    D_gc   ~ M^alpha_D    : alpha_D = -1.393 (theory: -1.00; mean D_gc/D_th = 0.56)
+    Euler dt=0.005 vs GR-OU dt=0.04 at M=200: Rg=1.189 vs 1.191, P_cl=0.9399 vs 0.9482
+    Naive-OU Goldstone damping artifact at M=600 (Adt=7.3): D_gc/D_th = 0.07 vs GR-OU 0.61
+    Normalized KVM contrast at M=400: r50=2.31 vs RVM 0.81, rho_pk=10.8 vs RVM 126.1, D/Dth=39.1 (non-reciprocal!)
+
+================================================================================
+MODULE 3: Multi-Cluster Coarsening, Finite-Size Scaling & Universal Collapse
+================================================================================
+  Case         | Nc:pk->end | lsep        | Rg   | rpk   | rg   | mrg% | z_lsep | z_M/2  | z_LS   | z_lG   | z_Rg   | dPhi/dtau
+  ----------------------------------------------------------------------------------------------------------------------------
+  R1_L32_s1    |  27 ->  17 |  6.2 ->  7.8 | 0.89 |  16.2 | 0.09 |  55% | +0.127 | +0.186 | +0.042 | +0.043 | -0.012 |      4.45
+  R1_L32_s2    |  26 ->  14 |  6.3 ->  8.6 | 0.96 |  18.4 | 0.11 |  58% | +0.174 | +0.204 | +0.052 | +0.072 | -0.020 |      8.76
+  R1_L32_s3    |  24 ->  11 |  6.5 ->  9.6 | 1.12 |  20.7 | 0.09 |  64% | +0.169 | +0.223 | +0.068 | +0.181 | +0.093 |     14.28
+  R1_L32_s4    |  29 ->  12 |  5.9 ->  9.2 | 1.21 |  17.9 | 0.13 |  80% | +0.162 | +0.216 | +0.081 | +0.156 | +0.153 |     11.11
+  R1_L24_FS    |  14 ->   8 |  6.4 ->  8.5 | 0.94 |  18.5 | 0.12 |  65% | +0.081 | +0.191 | +0.051 | +0.056 | -0.074 |      5.18
+  R1_L42_FS    |  45 ->  29 |  6.3 ->  7.8 | 0.96 |  15.7 | 0.14 |  67% | +0.141 | +0.218 | +0.057 | +0.089 | +0.099 |      7.11
+  R1_L32_Pe07  |  29 ->  20 |  5.9 ->  7.2 | 1.04 |  13.3 | 0.15 |  63% | +0.151 | +0.238 | +0.081 | +0.076 | +0.152 |      5.93
+  R1_L36_Pe20  |  30 ->  11 |  6.6 -> 10.9 | 1.00 |  27.5 | 0.08 |  68% | +0.132 | +0.226 | +0.049 | +0.137 | +0.021 |      7.59
+  R1_L36_Om15  |  31 ->  12 |  6.5 -> 10.4 | 1.01 |  25.6 | 0.07 |  68% | +0.189 | +0.233 | +0.052 | +0.083 | +0.026 |      7.89
+  R1_L32_Om45  |  24 ->  16 |  6.5 ->  8.0 | 1.10 |  14.3 | 0.16 |  83% | +0.075 | +0.175 | +0.053 | +0.042 | +0.020 |      7.28
+  R1_L32_gr36  |  29 ->  14 |  5.9 ->  8.6 | 1.09 |  15.7 | 0.10 |  87% | +0.182 | +0.265 | +0.109 | +0.157 | +0.085 |      8.24
+  R2_L30_dens  |  28 ->  16 |  5.7 ->  7.5 | 0.92 |  25.8 | 0.33 |  88% | +0.139 | +0.202 | +0.062 | +0.038 | +0.016 |     10.96
+  KVM_R1_L32   |  13 ->   8 |  8.9 -> 11.3 | 1.11 |   5.8 | 0.36 |  30% | +0.411 | +0.379 | +0.160 | +1.189 | +0.424 |     28.15
+
+  4-Seed Ensemble Average (R1_L32: rho0=1, g=2.8, Om=3.0, Pe=1.0, L=32):
+    t=  40.0 | lsep= 7.42+-0.18 | lM= 4.46 | LS=3.66 | lG=1.66 | Rg=0.87 | rpk=  6.8
+    t= 160.0 | lsep= 6.57+-0.22 | lM= 5.33 | LS=3.98 | lG=1.82 | Rg=0.90 | rpk=  9.0
+    t= 280.0 | lsep= 6.59+-0.16 | lM= 5.97 | LS=4.22 | lG=1.88 | Rg=0.92 | rpk= 10.2
+    t= 440.0 | lsep= 6.91+-0.12 | lM= 6.55 | LS=4.35 | lG=1.93 | Rg=0.95 | rpk= 11.4
+    t= 840.0 | lsep= 7.61+-0.16 | lM= 7.44 | LS=4.57 | lG=2.06 | Rg=0.97 | rpk= 13.9
+    t=1600.0 | lsep= 8.80+-0.36 | lM= 8.76 | LS=4.71 | lG=2.35 | Rg=1.04 | rpk= 18.3
+
+  SUMMARY OF COARSENING LAWS (12 Additive RVM runs vs Normalized KVM):
+    4-seed R1_L32 ensemble (t=240..1600): z(l_sep) = 0.155 +- 0.009 (ensemble fit 0.156)
+    Distance below Lifshitz-Slyozov 1/3:  18.9 sigma!
+    Scale splitting on R1_L32 ensemble:   z(l_sep)=0.156, z(l_M)=0.212, z(l_G)=0.117, z(L_S)=0.063, z(R_g)=0.064
+    Coalescence fraction across 12 RVM runs: mean = 70.4% (min 55%)
+    Normalized KVM contrast (KVM_R1_L32):    merges=42, evaps=96 (30% mergers)
+    Zero-free-parameter Smoluchowski collapse dPhi/dtau across 12 RVM runs:
+      c0 = 8.23 +- 2.65 (median 7.74, CV = 0.32, log10-std = 0.137 dex)
+      vs unscaled d(l^3)/dt: spans 5.9x (log10-std = 0.240 dex)
+
+================================================================================
+MODULE 4: Deterministic Nonlocal Fokker-Planck Continuum PDE (D_gc == 0)
+================================================================================
+  t= 40.0 | Nc=  5 | rho_max= 2.49 | rho_min=0.479
+  t= 80.0 | Nc=  6 | rho_max= 2.08 | rho_min=0.518
+  t=120.0 | Nc=  5 | rho_max= 1.93 | rho_min=0.515
+  t=180.0 | Nc=  6 | rho_max= 2.07 | rho_min=0.446
+  t=240.0 | Nc= 10 | rho_max= 2.14 | rho_min=0.396
+  Deterministic nonlocal Fokker-Planck PDE finished in 70.1s (ran concurrently).
+
+================================================================================
+ALL PC-007405 CHECKS PASSED in 193.1s (< 300s limit). EXIT 0.
+================================================================================

@@ -1,0 +1,55 @@
+==============================================================================
+PC-007009 VERIFICATION SUITE (pure stdlib + numpy + scipy)
+==============================================================================
+
+[1] Bag-EOS Parameters, Friction Jump at xi_J, and Steady-Droplet Limit xi_drop(alpha_N)
+  Cutting+20 BVP benchmark aN=0.05, xw=0.56: eta=0.5312 vs pub 0.53 (rel=0.23%)
+  Cutting+20 BVP benchmark aN=0.16, xw=0.56: eta=0.7555 vs pub 0.76 (rel=0.60%)
+  Cutting+20 BVP benchmark aN=0.34, xw=0.56: eta=1.1470 vs pub 1.20 (rel=4.42%)
+  Cutting+20 BVP benchmark aN=0.16, xw=0.82: eta=0.2166 vs pub 0.22 (rel=1.56%)
+     aN |xid|_mx  eta_drp  xi_drop     xi_J  eta(J-)  eta(J+)   jump  xi_slow
+   0.05   0.3877   0.5719   0.5057   0.7301   0.4512   0.2649  1.70x   0.6477
+   0.10   0.3227   0.7021   0.4965   0.7766   0.5001   0.2437  2.05x   0.6789
+   0.15   0.2823   0.8055   0.5044   0.8064   0.5272   0.2288  2.30x   0.6991
+   0.16   0.2760   0.8242   0.5072   0.8112   0.5315   0.2264  2.35x   0.7025
+   0.25   0.2337   0.9714   0.5415   0.8449   0.5599   0.2091  2.68x   0.7258
+   0.34   0.2073   1.0912   0.5795   0.8675   0.5782   0.1973  2.93x   0.7421
+   0.50   0.1785   1.2601   0.6361   0.8941   0.5991   0.1832  3.27x   0.7624
+  [PASS] Steady-droplet limit matches Bhusal+26 and crosses above c_s = 0.5774 between aN=0.25 and 0.34.
+
+[2] Exact Rankine-Hugoniot Shock Reflection & Post-Impact Subsonic-Forcing Criterion
+  aN=0.16 xw=0.62: xi_r=0.499 T2/Tn=1.529 f_hot=0.094 s2m/s1m=1.0105 D_RH=0.0498 eta/eta_cs(w2)=1.51
+  aN=0.16 xw=0.74: xi_r=0.443 T2/Tn=1.864 f_hot=0.018 s2m/s1m=1.0288 D_RH=0.0636 eta/eta_cs(w2)=1.57
+  aN=0.34 xw=0.68: xi_r=0.461 T2/Tn=1.839 f_hot=0.071 s2m/s1m=1.0297 D_RH=0.0640 eta/eta_cs(w2)=1.87
+  aN=0.50 xw=0.66: xi_r=0.463 T2/Tn=1.887 f_hot=0.100 s2m/s1m=1.0353 D_RH=0.0663 eta/eta_cs(w2)=2.35
+  aN=0.50 xw=0.84: xi_r=0.393 T2/Tn=2.667 f_hot=0.009 s2m/s1m=1.1014 D_RH=0.0753 eta/eta_cs(w2)=2.05
+  [PASS] Exact RH shock-reflection relations & eta > eta_cs(w_2) verified across all hybrids.
+
+[3] Live Pure-NumPy 1D Spherical KT-KG Dynamical vs Fixed-Wall Hybrid Verification
+  aN=0.16 xw=0.56 (vw_pre=0.531, def) [ 8.2s] f_hot=0.201 vw_min=+0.164 K_dyn/K_exp=0.752 K_fix/K_exp=0.945 dyn/fix=0.796 dE=5.5e-05
+  aN=0.16 xw=0.68 (vw_pre=0.632, hyb) [ 7.2s] f_hot=0.083 vw_min=+0.295 K_dyn/K_exp=0.777 K_fix/K_exp=0.794 dyn/fix=0.979 dE=1.0e-04
+  aN=0.16 xw=0.78 (vw_pre=0.703, hyb) [ 6.6s] f_hot=0.035 vw_min=+0.709 K_dyn/K_exp=0.608 K_fix/K_exp=0.617 dyn/fix=0.986 dE=1.5e-04
+  aN=0.16 xw=0.86 (vw_pre=0.829, det) [ 5.9s] f_hot=0.000 vw_min=+0.810 K_dyn/K_exp=0.505 K_fix/K_exp=0.669 dyn/fix=0.754 dE=5.7e-04
+  aN=0.50 xw=0.66 (vw_pre=0.641, hyb) [ 7.3s] f_hot=0.117 vw_min=-0.187 K_dyn/K_exp=0.670 K_fix/K_exp=0.896 dyn/fix=0.748 dE=2.0e-04
+  aN=0.50 xw=0.84 (vw_pre=0.780, hyb) [ 6.2s] f_hot=0.027 vw_min=+0.784 K_dyn/K_exp=0.605 K_fix/K_exp=0.651 dyn/fix=0.929 dE=5.4e-04
+  [PASS] All live 1D relativistic scalar-fluid PDE assertions passed!
+
+[4] Exact 3D Axisymmetric Fourier-Bessel TT GW Projector Verification
+  Axisym vs 3D Cartesian TT Parseval ratio = 0.99652 (within 0.35%)
+  Single spherical shell TT/total shear ratio = 1.17e-05
+  Uniform S_z v_z = 1 Neumann-zero leakage = 1.60e-06
+  [PASS] Axisymmetric 3D TT GW projector verified against 3D Cartesian TT projection.
+
+[5] Unified Physical S(alpha_N, xi_w) Model Benchmarked on All 40 Cutting+20 Table 1 Rows
+  40-row Cutting+20 fit params: s_def=1.168, s_det=0.499, d1=10.20, q=1.61, b_nl=0.715, b_v=1.098
+  RMS(log10 S) = 0.0918 dex across 2.6 orders of magnitude; median rel error = 14.6%
+
+  Predicted Hybrid-Band S(alpha_N, xi_w) Map (including shock-dissipation dip near xi_J^-):
+    aN=0.05 (xi_drop=0.506, xi_J=0.730): 0.56(d):0.899  0.62(h):0.724  0.68(h):0.493  0.92(d):0.456
+    aN=0.16 (xi_drop=0.507, xi_J=0.811): 0.56(d):0.590  0.62(h):0.554  0.68(h):0.450  0.74(h):0.336  0.79(h):0.247  0.92(d):0.366
+    aN=0.34 (xi_drop=0.579, xi_J=0.867): 0.56(d):0.332  0.62(h):0.376  0.68(h):0.354  0.74(h):0.297  0.79(h):0.240  0.85(h):0.174  0.92(d):0.263
+    aN=0.50 (xi_drop=0.636, xi_J=0.894): 0.56(d):0.208  0.62(h):0.276  0.68(h):0.290  0.74(h):0.264  0.79(h):0.225  0.85(h):0.171  0.92(d):0.206
+
+==============================================================================
+ALL VERIFICATION CHECKS PASSED in 59.1s (exit 0).
+==============================================================================

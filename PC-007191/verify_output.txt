@@ -1,0 +1,96 @@
+================================================================================
+SUITE 1: MICROSCOPIC T=0 BCS & NEAR-Tc GL OF 1S0 + 3P2 & HYDROSTATIC LAYER
+================================================================================
+1A. Yasui-Inotani-Nitta (2020) GL quartic ratios verified: 1 : 0.133333 (2/15) : 0.666667 (2/3)
+    Near-Tc quartic determinant = 20 > 0 => coexistence window 1 < (1-T/TcP)/(1-T/TcS) < 6/5 = 1.2000
+1B. Exact T=0 BCS coexistence boundaries (verified to <1e-14 vs quadrature):
+    UN (r=-1/2): Cov = 1/2 - 2*pi/(9*sqrt(3)) = 0.0969334746, (TcP/TcS)_max = 1.1017870744
+    D4 (r=-1)  : Cov = 1/6                    = 0.1666666667, (TcP/TcS)_max = 1.1813604129
+1C. UN midpoint (TcP/TcS=1.05): (ds, dp) = (0.7093, 0.7223) Delta_S0
+    Phase barrier Delta_Omega(pi/2) = 0.323867 N_n(0) Delta_S0^2 (64.8% of |E_BCS,S|)
+    Curvature C_J = 0.488105 (num=0.488105), soliton length ell_J = 1.8358 xi_n
+    Zeeman ratio mu_n*B/Delta_S = 6.03e-05 (1e12 G), 6.03e-04 (1e13 G)
+1D. TOV hydrostatic scale height at n_cc=0.08 fm^-3 (R_cc=10.81 km, 2GM/Rc^2=0.3825):
+    H_n = 380.2 m (H2_MM), 417.3 m (H3_MM), 452.2 m (SLy4)
+    xi_T(1e6 K) = 1.130e-10 m; separated strip (dn/n=0.01): d_N=4.17 m => 2 d_N/xi_T = 7.39e+10
+    Touching-gap Airy width d_eff = (H_n xi_n^2)^(1/3) = 2.513e-08 m (222.4 * xi_T at 1e6 K)
+    Overlapping-gap UN coexistence slab width (slope 2..10): L_coex = 4.04 - 20.22 m (> 1e13 * ell_J)
+
+================================================================================
+SUITE 2: PROTON JUNCTION AUDIT, CHAMBERS THEOREM 2, PIPPARD & GUSAKOV DRAG
+================================================================================
+2A. 2407.13686 App. B proton audit: xi_p=47.42 fm, lam_L=227.71 fm, kappa_GL=4.8019
+    j0_pp = 6.1242e+28 A/m^2 = 0.9032 * j_depair_p; lam_J = 96.90 fm < lam_L!
+    Exact Delta_p-invariant surface current d_J*j0_pp = 5.8084e+15 A/m
+    Electron plasma freq omega_pe = 4.791e+21 rad/s; equatorial chord sqrt(R*lam_L) = 4.772e-05 m
+2B. Chambers Theorem 2 verified: K'(s) > 0 and K(s) < pi/2 = 1.5707963268 for all s > 0
+    Shternin (2018) J(zeta) verified: J(0)=1.000000, J(1)=0.969225, J(100)=0.068495
+2C. Flux-tube electron Landau drag eta_e (matching Gusakov 2019 Eqs. 28 & 39):
+    London exact         = 1.875008e+06 kg/(m s)
+    Pippard (Shternin18) = 1.849772e+06 kg/(m s)  (ratio 0.98654)
+    Finite-core (Gus19)  = 1.857397e+06 kg/(m s)  (ratio 0.99061)
+
+================================================================================
+SUITE 3: RESOLUTION OF DIRECT PROTON-PAIR FLUX-TUBE CHANNEL
+================================================================================
+3A. Benchmark A (B=1e12G, tau_sd=1e6yr, 2407.13686 microparameters) convergence & geometry:
+    Square N=128 (Gusakov) : P_3D(sin)=6.7431e+03 W, P_3D(cos)=2.9920e+04 W
+    Square N=256 (Gusakov) : P_3D(sin)=6.7445e+03 W, P_3D(cos)=2.9969e+04 W
+    Square N=128 (Gaussian): P_3D(sin)=6.8117e+03 W, P_3D(cos)=1.6609e+04 W
+    Triangular 0deg (N=192): P_3D(sin)=6.7141e+03 W, P_3D(cos)=3.4424e+04 W
+    Triangular 30deg(N=192): P_3D(sin)=6.7477e+03 W, P_3D(cos)=3.0820e+04 W
+    No-Meissner (crust)    : P_3D(sin)=1.3685e+05 W, P_3D(cos)=1.3805e+06 W
+    Longitudinal Sharvin-RSJ: P_RSJ(d_J)=1.4311e+03 W, P_RSJ(2*lam_L)=3.2998e+04 W
+    Self-consistent shell drag: P_drag_shell = 3.2129e+05 W
+    Single-mode comparison : #12055 sigma_opt=6.832e+23 W (at sigma=1.64e+29 S/m) -> Thm 2 homog=1.040e+07 W (at sigma_LD=1.24e+12 S/m)
+    Reviewer #12055 lam=60fm check reproduced: P_opt(60 fm) = 5.119e+22 W
+
+3B. Benchmark B (2407.13686: B=1e13G, tau_SR=1e5yr):
+    2407.13686 Eq. (24) vacuum dipole = 2.000e+21 W (2e28 erg/s)
+    P_3D(sin)=1.9677e+07 W, P_3D(cos)=3.7556e+07 W, no-Meissner max=1.2105e+08 W
+    P_RSJ(d_J)=5.7243e+06 W, P_RSJ(2*lam_L)=1.3199e+08 W, P_drag_shell=1.2852e+09 W
+    Single-mode #12055 sigma_opt=2.526e+25 W -> Thm 2 homog=4.544e+09 W
+
+3C. Microparameter sensitivity at Benchmark A (x_p, Delta_p, lam_L):
+    x_p=0.010, Dp=0.1 MeV (lam=227.7 fm, xi=47.4 fm): P_3D_max=2.992e+04 W, P_RSJ(2lam)=3.300e+04 W, P_drag_sh=3.213e+05 W
+    x_p=0.010, Dp=0.6 MeV (lam=227.7 fm, xi= 7.9 fm): P_3D_max=3.739e+04 W, P_RSJ(2lam)=3.300e+04 W, P_drag_sh=3.255e+05 W
+    x_p=0.050, Dp=0.1 MeV (lam=101.8 fm, xi=81.1 fm): P_3D_max=2.018e+04 W, P_RSJ(2lam)=9.649e+04 W, P_drag_sh=8.732e+05 W
+    x_p=0.050, Dp=0.6 MeV (lam=101.8 fm, xi=13.5 fm): P_3D_max=1.018e+05 W, P_RSJ(2lam)=9.649e+04 W, P_drag_sh=9.462e+05 W
+    x_p=0.144, Dp=0.5 MeV (lam= 60.0 fm, xi=23.1 fm): P_3D_max=1.063e+05 W, P_RSJ(2lam)=1.953e+05 W, P_drag_sh=1.863e+06 W
+
+3D. Width-uniformity sweep d_J in [1, 2000] fm (Bench A, x_p=0.01, Dp=0.1 MeV):
+    d_J =    1.00 fm: P_3D(sin)=7.470e-01 W, P_3D(cos)=3.181e+00 W
+    d_J =   10.00 fm: P_3D(sin)=7.469e+01 W, P_3D(cos)=3.181e+02 W
+    d_J =   50.00 fm: P_3D(sin)=1.865e+03 W, P_3D(cos)=7.946e+03 W
+    d_J =   94.84 fm: P_3D(sin)=6.684e+03 W, P_3D(cos)=2.854e+04 W
+    d_J =  200.00 fm: P_3D(sin)=6.575e+03 W, P_3D(cos)=2.829e+04 W
+    d_J =  500.00 fm: P_3D(sin)=6.038e+03 W, P_3D(cos)=2.695e+04 W
+    d_J = 2000.00 fm: P_3D(sin)=3.536e+03 W, P_3D(cos)=1.833e+04 W
+
+================================================================================
+SUITE 4: KINETIC TIGHTENING OF #12055 CHANNELS 1 & 2 VIA THEOREM 2
+================================================================================
+  Channel 1 (g=0.01, eps=0.15, lam=228fm): #12055=8.456e+11 W (sigma_opt=3.46e+36 S/m) -> Thm 2=1.398e-05 W (factor 1.65e-17)
+  Channel 1 (g=1.00, eps=1.00, lam=228fm): #12055=3.758e+17 W (sigma_opt=3.46e+36 S/m) -> Thm 2=6.215e+00 W (factor 1.65e-17)
+  Channel 2 (g=0.01, eps=0.15, lam=228fm, xp=0.01): #12055_sq=1.493e+13 W -> Thm 2_sq=6.865e-04 W (factor 4.60e-17)
+  Channel 2 (g=1.00, eps=0.15, lam=228fm, xp=0.01): #12055_sq=1.493e+17 W -> Thm 2_sq=6.865e+00 W (factor 4.60e-17)
+
+================================================================================
+SUITE 5: OPERATING CONDITION, BULK-VS-INTERFACE HIERARCHY & OLD PULSARS
+================================================================================
+5A. Exact geometric bulk-core / interface-shell drag ratio R/(6*lam_L) = 7.3192e+15
+    Flux-tube line energy E_Phi = 8.193 J/m, core energy E_core = 1.306 J/m, V-F mag pinning E_int = 3.49 MeV
+
+Object               |     B(G) |  L_obs(W) |  L_creep |  P_Ohmic |   P_Eq24 | P_3D_max |    P_RSJ |  P_shell |   P_core |  P_expel |   fd/fp
+----------------------------------------------------------------------------------------------------------------------------------------
+Bench A (#12055)     | 1.00e+12 |     ---   | 1.58e+22 | 1.00e+18 | 1.58e+17 | 2.99e+04 | 3.30e+04 | 3.21e+05 | 2.35e+21 | 2.63e+22 | 1.44e-01
+Bench B (2407.13686) | 1.00e+13 |     ---   | 3.17e+24 | 1.00e+20 | 2.00e+21 | 3.76e+07 | 1.32e+08 | 1.29e+09 | 9.41e+24 | 5.26e+24 | 9.11e-01
+PSR J0633+1746       | 1.79e+12 |  6.44e+24 | 1.26e+23 | 3.21e+18 | 3.79e+18 | 4.67e+05 | 5.91e+05 | 5.75e+06 | 4.21e+22 | 1.49e+23 | 2.43e-01
+PSR B0950+08         | 2.53e+11 |  1.94e+22 | 2.51e+21 | 6.40e+16 | 8.01e+13 | 3.02e+01 | 3.32e+01 | 3.24e+02 | 2.37e+18 | 4.20e+20 | 1.82e-03
+PSR J0108-1431       | 1.79e+11 |  8.49e+20 | 7.94e+19 | 3.21e+16 | 3.01e+11 | 1.35e-01 | 1.48e-01 | 1.45e+00 | 1.06e+16 | 2.36e+19 | 3.05e-04
+PSR J2144-3933       | 2.53e+12 | <2.81e+20 | 3.98e+18 | 6.40e+18 | 1.01e+13 | 9.29e-01 | 1.32e+00 | 1.29e+01 | 9.43e+16 | 2.65e+20 | 1.45e-02
+PSR J0437-4715       | 6.36e+08 |  1.35e+24 | 1.00e+21 | 4.04e+11 | 1.01e+06 | 7.57e-06 | 8.35e-06 | 8.13e-05 | 5.95e+11 | 1.05e+16 | 2.29e-08
+
+Note (#12055 Bench A conventions): creep(J=1e41 erg s)=1.584e+21 W, ohm(b=1km,sig=1e14 S/m)=7.958e+19 W, Eq.24(tau_5=10)=6.325e+17 W
+
+ALL 5 PC-7191 VERIFICATION SUITES PASSED in 1.20 s!
