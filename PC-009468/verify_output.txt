@@ -1,0 +1,43 @@
+==============================================================================
+Independent Verification for PC-9468 (PC-009468)
+==============================================================================
+[Suite 1] Verifying Weinstein UCT cancellation & Lefschetz duality...
+  PASS: Verified 1200 Weinstein UCT / Lefschetz duality configurations (n=3..8).
+[Suite 2] Verifying isotropic subspace bounds & Seidel Cardy pairing I...
+  PASS: Verified isotropic bounds over R, F_2, F_3, F_5, sharpness of c_k=2, and dual exact sequence.
+[Suite 3] Verifying (n-3)-ADC grading vanishing, Viterbo transfer collar, & product ADC...
+  PASS: Verified (n-3)-ADC vanishing, Viterbo collar >= 1, and product ADC indices.
+[Suite 4] Exhaustively verifying mu_CZ >= n - 1 for Brieskorn links Sigma(2,2,2,a_3,...,a_n)...
+  PASS: Verified exact mu_CZ_min = n - 1 across 125 Brieskorn tuples (all (n-3)-ADC!).
+[Suite 5] Verifying Pham-Brieskorn intersection forms, Milnor-Orlik cross-check, & Theorem C bounds...
+
+  --- Family A_m^(6) = V(2, 2, 2, m+1) and Product T*S^2 x A_m^(6) (n=5) ---
+    m=1: mu=1, rank(Q)=0, nu=1 (MO=1) => N_R(d(T*S^2 x A_1^(6))) <= 1
+    m=2: mu=2, rank(Q)=2, nu=0 (MO=0) => N_R(d(T*S^2 x A_2^(6))) <= 1
+    m=3: mu=3, rank(Q)=2, nu=1 (MO=1) => N_R(d(T*S^2 x A_3^(6))) <= 2
+    m=4: mu=4, rank(Q)=4, nu=0 (MO=0) => N_R(d(T*S^2 x A_4^(6))) <= 2
+    m=5: mu=5, rank(Q)=4, nu=1 (MO=1) => N_R(d(T*S^2 x A_5^(6))) <= 3
+    m=6: mu=6, rank(Q)=6, nu=0 (MO=0) => N_R(d(T*S^2 x A_6^(6))) <= 3
+
+  --- Exceptional & Higher Brieskorn Product Stabilizations T*S^2 x V ---
+    T*S^2 x E_6^(6) (n=5 odd):  b_n=6, rank(Q)=6, nu=0 (MO=0) => N_R(Y) <= 3
+    T*S^2 x E_8^(6) (n=5 odd):  b_n=8, rank(Q)=8, nu=0 (MO=0) => N_R(Y) <= 4
+    T*S^2 x V(2,2,2,3,3) (n=6 even): b_n=4, rank(Q)=4, nu=0 (MO=0) => N(Y) <= 4
+    T*S^2 x V(2,2,2,3,4) (n=6 even): b_n=6, rank(Q)=6, nu=0 (MO=0) => N(Y) <= 6
+    T*S^2 x V(2,2,2,3,5) (n=6 even): b_n=8, rank(Q)=8, nu=0 (MO=0) => N(Y) <= 8
+    T*S^2 x V(2,2,2,2,3,3) (n=7 odd):  b_n=4, rank(Q)=2, nu=2 (MO=2) => N_R(Y) <= 3
+
+  --- Cotangent-Bundle Families ST*Q ---
+    ST*CP^2 (n=4 even): b_n(W';Q)=1, chi=3 => N(ST*CP^2) <= 1
+    ST*CP^3 (n=6 even): b_n(W';Q)=1, chi=4 => N(ST*CP^3) <= 1
+    ST*CP^4 (n=8 even): b_n(W';Q)=1, chi=5 => N(ST*CP^4) <= 1
+    ST*(S^2 x S^3) (n=5 odd): (n-3)-ADC, b_n(W';Q)=1 => N_R <= 1 (general char!=2: <= 2)
+    ST*(S^2 x S^5) (n=7 odd): (n-3)-ADC, b_n(W';Q)=1 => N_R <= 1 (general char!=2: <= 2)
+    ST*(S^2 x S^7) (n=9 odd): (n-3)-ADC, b_n(W';Q)=1 => N_R <= 1 (general char!=2: <= 2)
+    ST*(S^2 x T^2) (n=4 even): chi=0 => Q_{W'} = 0 => N(Y) = 0 (sharp!)
+    ST*(S^2 x T^4) (n=6 even): chi=0 => Q_{W'} = 0 => N(Y) = 0 (sharp!)
+    ST*(S^2 x T^6) (n=8 even): chi=0 => Q_{W'} = 0 => N(Y) = 0 (sharp!)
+  PASS: All Pham-Brieskorn intersection forms, Milnor-Orlik checks, and Theorem C bounds verified.
+==============================================================================
+ALL VERIFICATION SUITES PASSED (EXIT 0).
+==============================================================================

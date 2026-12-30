@@ -1,0 +1,77 @@
+=== 1. SOUTH AMERICA EMISSION PARTITION (DustCOMM emis_PM20) ===
+  Total SA (0-60S)      : Mean=221.06 Tg/yr, MedSum=85.94 Tg/yr
+  Patagonia HLD (40-60S): Mean=116.21 Tg/yr (52.6%), MedSum=59.83 Tg/yr (69.6%)
+  Mid-lat trough 30-35S : Mean=  4.67 Tg/yr (separates Atacama/Altiplano from Patagonia)
+
+=== 2. DUSTCOMM OCEAN MASK VALIDATION vs KOK ET AL. (2021) TABLE 3 ===
+  SO50 (<= -50S): All_med=25.54 (Kok T3: 25 [6-51]) Tg/yr, All_mean=28.65 Tg/yr
+  Source shares : SA=84.4% (Kok: 88%), Aus=12.0% (Kok: 10%), SAfr=3.2% (Kok: 2%)
+
+=== 3. STOKES SETTLING VERIFICATION (Demasy et al., 2024) ===
+  Demasy check (10 um, mu=1.17e-3 Pa s): HNLC(89m)=14.1 d (ref 14 d), PFZ(50m)=7.9 d (ref 8 d)
+  Cold SO (2C, mu=1.65e-3 Pa s) [1, 5, 14.1 um]: HNLC=[1982.6   79.3   10. ] d, PFZ=[1113.8   44.6    5.6] d
+
+=== 4. PATAGONIA HLD SOLUBLE-Fe BUDGETS (Mean DustCOMM, Gg Fe yr-1) ===
+  Region                        A   Dust    TFe     A1     A2   fA2     A3   fA3  B_cap    fB  B2100   uA2    uB  PM25   Wet  Grow
+  SO40 (<= -40S)             74.9  57.08   2249  12.82  27.03 1.20%  21.72 0.97%  70.44  3.1%  47.47  6.46  16.8  9.0% 44.9% 63.4%
+  SO50 (<= -50S, Kok)        46.5  23.71    934   5.32  12.47 1.33%  11.49 1.23%  37.97  4.1%  24.47  4.80  14.6 10.8% 50.9% 67.2%
+  SO60 (<= -60S, GESAMP)     18.4   3.55    140   0.80   2.19 1.57%   3.01 2.15%   8.36  6.0%   5.12  2.13   8.2 14.8% 57.6% 71.1%
+  SO30 (<= -30S, Weis/Liu)  104.1  62.87   2477  14.12  30.56 1.23%  25.95 1.05%  82.95  3.3%  55.28  5.26  14.3  9.5% 46.0% 62.6%
+  Atlantic <=-40S            18.0  51.98   2048  11.67  23.18 1.13%  12.42 0.61%  57.66  2.8%  39.37 23.06  57.4  7.8% 42.9% 62.3%
+    SW Atl Plume (40-60S)     6.8  44.28   1745   9.94  18.42 1.06%   9.24 0.53%  40.29  2.3%  28.64 48.35 105.7  6.7% 39.8% 60.9%
+    SE Atlantic (40-60S)      6.6   5.13    202   1.15   3.26 1.61%   2.01 0.99%  11.49  5.7%   7.15  8.90  31.4 14.3% 62.2% 70.2%
+  Indian <=-40S              26.0   4.01    158   0.90   2.98 1.89%   4.63 2.93%   9.95  6.3%   6.30  2.05   6.9 20.0% 66.1% 76.0%
+  Pacific <=-40S             31.0   1.09     43   0.25   0.87 2.02%   4.68 10.84%   2.83  6.6%   1.81  0.50   1.6 25.3% 63.6% 68.7%
+  SAZ (40-50S)               28.4  34.10   1343   7.66  14.94 1.11%  10.58 0.79%  33.63  2.5%  23.75  9.43  21.2  7.7% 40.9% 60.9%
+  PFZ (50-60S)               28.2  19.54    770   4.39   9.97 1.29%   8.22 1.07%  28.70  3.7%  18.76  6.33  18.2 10.1% 49.7% 66.5%
+  AZ (>60S, f_HLD=0.95)      18.4   3.44    135   0.77   2.12 1.57%   2.92 2.15%   8.11  6.0%   4.97  2.07   7.9 14.8% 57.6% 71.1%
+  Weddell (>60S)              3.5   2.30     90   0.52   1.32 1.46%   0.99 1.09%   5.20  5.7%   3.16  6.73  26.4 12.3% 57.6% 70.3%
+  Ross Sea (>60S)             3.6   0.10      4   0.02   0.08 2.03%   0.45 11.17%   0.28  6.9%   0.18  0.41   1.4 27.1% 59.8% 77.4%
+
+  Model B viscosity check (SO40): cold(2C)=70.44 vs warm(Demasy)=66.68 Gg/yr (diff=-5.3%)
+  2100 dissolution slowdown (3.8->1.6%/d, const dust): SO40=-32.6%, SO50=-35.5%, SO60=-38.7%
+  Weis >7 mg/m2/d scavenging cap: SO40 71.5% of dust mass on 6.5% of area (B_raw=108.4 -> B_cap=70.4 Gg/yr)
+  SO40 seasonal shares (DJF/MAM/JJA/SON): [np.float64(31.3), np.float64(21.4), np.float64(15.2), np.float64(32.1)]
+  SO50 seasonal shares (DJF/MAM/JJA/SON): [np.float64(33.5), np.float64(21.7), np.float64(11.2), np.float64(33.6)]
+  SO60 seasonal shares (DJF/MAM/JJA/SON): [np.float64(36.9), np.float64(18.9), np.float64(10.0), np.float64(34.3)]
+
+=== 5. CARCASS ISLAND BENCHMARK (-52.11S, -60.00W) ===
+  Dust=29.80 mg m-2 d-1, C_FeT=1280 ng m-3, PM2.5=4.5%, PM10-20=68.2%, Wet=24.2%
+  f_sol(A2)=0.82%, f_sol(A3)=0.49%, sFe(A2)=9.66 ug m-2 d-1 (173 nmol m-2 d-1)
+
+=== 6. MISSING SOUTHERN HLD SOURCES (Outside DustCOMM) ===
+  McMurdo Sound (0.6 kt/yr, 4% Fe, 0.7% sFe) : 0.00017 Gg sFe yr-1
+  Pan-Antarctic coastal (1-20 kt/yr, 0.7%)   : 0.00028 - 0.00560 Gg sFe yr-1 (3x freeze-thaw: 0.00084 - 0.01680 Gg/yr)
+  Share of SO40 / SO60 Patagonia A2 budget   : <0.06% (SO40), <0.77% (SO60)
+  Local Ross Sea McMurdo areal flux          : 5.72 - 275.8 vs long-range Patagonia 0.41 umol m-2 yr-1 (14.0x - 674x)
+  New Zealand HLD order-of-magnitude bound   : 0.038 - 0.570 Gg sFe yr-1 (2.1% of SO40; up to 40% of Pacific HLD)
+
+=== 7. LITERATURE RECONCILIATION AUDIT ===
+  Liu et al. (2022) implied dust (>30S)      : 1.73 Tg/yr vs DustCOMM All=91.2 Tg/yr (52.6x), SA=69.9 Tg/yr (40.3x)
+  GESAMP (Myriokefalitakis 2018) >60S        : TFe=31 Gg/yr, LFe<1 Gg/yr vs DustCOMM Pat HLD TFe=140 Gg/yr (4.5x), A2=2.19 Gg/yr
+  Tagliabue (2014) SAZ diapycnal/winter Fe   : 5.5 / ~55 umol m-2 yr-1 vs SW Atl A2=48.3 (B=105.7), SO40 A2=6.46 (B=16.8) umol m-2 yr-1
+
+=== 8. MONTE CARLO (50,000 DRAWS) & SALTELLI/SOBOL VARIANCE DECOMPOSITION ===
+
+  [SO40 (<= -40S)] (Kok regional sigma_ln_dust=0.85; pointwise-corr upper bound=1.11):
+    Model A2 (Atm sFe): Median= 18.81, Mean= 30.73, 68%CI=[ 6.97,  50.13], 90%CI=[ 3.66,  96.50] Gg Fe/yr
+    Model B  (SW dFe) : Median= 43.30, Mean= 65.71, 68%CI=[17.56, 107.59], 90%CI=[ 9.71, 193.13] Gg Fe/yr
+    Sobol A2 (log sFe) (sigma_log=0.993): Dust_dep=72.7%/73.3%, Fe_wt%=1.2%/1.3%, Dry_sol=19.7%/20.5%, Wet_enh=5.4%/5.5%, f_HLD=0.2%/0.2%
+    Sobol B  (log dFe) (sigma_log=0.911): Dust_dep=86.8%/87.1%, Fe_wt%=1.5%/1.6%, Dry_sol=3.4%/3.9%, Wet_enh=0.9%/1.1%, f_HLD=0.3%/0.3%, f_max_sw=3.2%/3.1%, tau_agg=3.2%/3.6%
+    Pointwise-corr sensitivity (A2): Median=14.53, 68%CI=[4.28, 48.81] Gg Fe/yr
+
+  [SO50 (<= -50S)] (Kok regional sigma_ln_dust=1.07; pointwise-corr upper bound=1.30):
+    Model A2 (Atm sFe): Median=  7.05, Mean= 14.34, 68%CI=[ 2.14,  23.08], 90%CI=[ 0.98,  49.88] Gg Fe/yr
+    Model B  (SW dFe) : Median= 18.93, Mean= 35.30, 68%CI=[ 6.11,  56.98], 90%CI=[ 2.95, 118.59] Gg Fe/yr
+    Sobol A2 (log sFe) (sigma_log=1.195): Dust_dep=81.0%/81.0%, Fe_wt%=0.9%/0.9%, Dry_sol=13.7%/14.0%, Wet_enh=4.3%/4.3%, f_HLD=0.0%/0.0%
+    Sobol B  (log dFe) (sigma_log=1.122): Dust_dep=91.7%/91.8%, Fe_wt%=1.1%/1.1%, Dry_sol=1.5%/1.8%, Wet_enh=0.6%/0.6%, f_HLD=0.0%/0.0%, f_max_sw=2.4%/2.5%, tau_agg=2.7%/2.8%
+    Pointwise-corr sensitivity (A2): Median=5.36, 68%CI=[1.32, 21.57] Gg Fe/yr
+
+  [SO60 (<= -60S)] (Kok regional sigma_ln_dust=1.30; pointwise-corr upper bound=1.66):
+    Model A2 (Atm sFe): Median=  0.95, Mean=  2.56, 68%CI=[ 0.23,   3.81], 90%CI=[ 0.09,   9.73] Gg Fe/yr
+    Model B  (SW dFe) : Median=  3.06, Mean=  7.67, 68%CI=[ 0.81,  11.75], 90%CI=[ 0.33,  28.29] Gg Fe/yr
+    Sobol A2 (log sFe) (sigma_log=1.407): Dust_dep=85.3%/85.6%, Fe_wt%=0.7%/0.7%, Dry_sol=10.5%/10.2%, Wet_enh=3.5%/3.4%, f_HLD=0.0%/0.0%
+    Sobol B  (log dFe) (sigma_log=1.347): Dust_dep=93.0%/93.4%, Fe_wt%=0.8%/0.7%, Dry_sol=0.7%/0.8%, Wet_enh=0.3%/0.3%, f_HLD=0.0%/0.0%, f_max_sw=2.0%/2.2%, tau_agg=2.7%/2.8%
+    Pointwise-corr sensitivity (A2): Median=0.55, 68%CI=[0.10, 3.14] Gg Fe/yr
+
+ALL VERIFICATION CHECKS PASSED in 0.98 s.

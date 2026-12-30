@@ -1,0 +1,82 @@
+=== PC-009912 OFFLINE EMPIRICAL VERIFICATION SUITE ===
+Bundle SHA-256 verified: e3dd8be07e7232e8...
+
+--- 1. Quantitative Hydroclimate Anomalies (HS1=18.0-14.8 vs LGM=23.0-19.0 ka; + = wetter) ---
+  Santo Tomas (CM_2019)    lat=+22.55 lon= -83.84 | dRaw=  -0.71 g=-1.95 (1a=-0.20, 1b=-2.45) dH1-BA= +0.08 p=0.0000
+  Larga (PR-LA-1)          lat=+18.32 lon= -66.80 | dRaw=  -1.37 g=-2.48 (1a=-1.67, 1b=-6.37) dH1-BA=  +nan p=0.0000
+  Juxtlahuaca (JX-2)       lat=+17.40 lon= -99.20 | dRaw=  -1.82 g=-3.96 (1a=-3.62, 1b=-6.39) dH1-BA= +0.54 p=0.0000
+  Cariaco MD03-2621 L*     lat=+10.66 lon= -64.96 | dRaw= -12.86 g=-2.90 (1a=-7.17, 1b=-5.02) dH1-BA=-21.56 p=0.0000
+  GeoB16206-1 Ti/Ca        lat= -1.56 lon= -43.01 | dRaw=  +0.74 g=+4.62 (1a=+6.05, 1b=+4.95) dH1-BA= +0.71 p=0.0000
+  Santiago Cave            lat= -3.02 lon= -78.13 | dRaw=  +0.67 g=+3.26 (1a=+4.39, 1b=+3.26) dH1-BA= +0.59 p=0.0000
+  Paraiso (PAR07+24)       lat= -4.07 lon= -55.45 | dRaw=  +1.03 g=+4.04 (1a=+2.28, 1b=+5.74) dH1-BA=  +nan p=0.0000
+  Rainha (RN1)             lat= -5.58 lon= -37.64 | dRaw=  +1.15 g=+1.36 (1a=+1.36, 1b= +nan) dH1-BA=  +nan p=0.0000
+  Diamante (NAR-C)         lat= -5.73 lon= -77.50 | dRaw=  +0.12 g=+0.33 (1a=+1.05, 1b=-1.36) dH1-BA= +0.50 p=0.0814
+  El Condor (ELC-B)        lat= -5.93 lon= -77.30 | dRaw=  +0.66 g=+2.21 (1a=+2.18, 1b=+1.95) dH1-BA= +0.88 p=0.0000
+  Huascaran IC             lat= -9.00 lon= -77.50 | dRaw=  +1.41 g=+1.45 (1a=+3.15, 1b=+1.37) dH1-BA= +2.46 p=0.0000
+  Junin Caves (comp)       lat=-11.16 lon= -75.51 | dRaw=  -0.97 g=-1.46 (1a=-0.10, 1b=-4.59) dH1-BA= +1.91 p=0.0000
+  Paixao (PX7_2018)        lat=-12.62 lon= -41.02 | dRaw=  +1.67 g=+1.82 (1a=+2.10, 1b=+1.78) dH1-BA=  +nan p=0.0000
+  Lake Titicaca dD         lat=-16.13 lon= -69.15 | dRaw=  -8.97 g=-0.77 (1a=+0.19, 1b=-2.00) dH1-BA=+21.71 p=0.0961
+  Lapa sem fim (LSF3)      lat=-16.15 lon= -44.63 | dRaw=  +1.63 g=+2.41 (1a=+2.41, 1b= +nan) dH1-BA=  +nan p=0.0000
+  Jaragua (JAR_comp)       lat=-21.08 lon= -56.58 | dRaw=  +0.90 g=+1.14 (1a=+1.88, 1b=+0.19) dH1-BA= +1.44 p=0.0000
+  Santana (St8-a)          lat=-24.53 lon= -48.73 | dRaw=  +0.66 g=+1.37 (1a=+1.69, 1b=+1.01) dH1-BA= +0.97 p=0.0001
+  Botuvera (BT-2)          lat=-27.22 lon= -49.16 | dRaw=  +1.06 g=+3.37 (1a=+2.65, 1b=+4.85) dH1-BA= +0.78 p=0.0000
+  Paraiso Cave (-4.07°S) HS1a hiatus gap = 1356 yr (17957 to 16601 yr BP)
+  Paraiso wetting (+=-d18O): PAR24 HS1b=+1.16‰ (p=3.18e-16), HS2=+0.78‰, PAR07 HS3=+0.32‰, PAR15 HS4=+1.33‰
+  YD-BA wetting (+=-d18O): Santiago=-0.69‰, Diamante=-0.24‰, El Condor=+0.38‰, LSF15=+1.98‰, Jaragua=+0.95‰
+
+--- 2. Continuous Speleothem Dipole (<2000m, n=13) & Chronological MC (M=500) ---
+  Speleothem tanh phi0 = +0.30°N (A=1.20‰, w=6.40°), linear = +2.69°N
+  Chronological age-MC (M=500): median = +0.26°N, 95% interval = [-0.44, +0.90]° (width = 1.34°)
+  Window HS1 18.0-14.8 vs LGM 23-19              : n=13, tanh phi0 = +0.30°N (w=6.40°)
+  Window HS1 18.6-14.6 vs LGM 23-19 (Grigolato)  : n=13, tanh phi0 = -0.65°N (w=5.99°)
+  Window HS1 18.0-14.8 vs LGM 21-19 (Akabane)    : n=13, tanh phi0 = +0.79°N (w=6.42°)
+  Window HS1a 18.0-16.6 vs LGM 23-19             : n=13, tanh phi0 = -0.13°N (w=5.43°)
+  Window HS1b 16.6-14.8 vs LGM 23-19             : n=11, tanh phi0 = -0.82°N (w=7.80°)
+
+--- 3. Binary Hydroclimate Dipole (1D & 2D Tilted, Profile CI, LOSO, Spatial-Block Bootstrap) ---
+  Full non-plume (n=24)               : 1D=+0.34° prof95=[-1.25,+5.30] LOSO=[-0.62,+1.43] blkBoot=[-2.48,+8.69]
+     2D(-60W)=-0.46° tilt=+0.102 °lat/°lon (LRT=4.11, p=0.043) | bracket=[+0.33, -0.38]°
+  Strict continental (n=19)           : 1D=-1.68° prof95=[-3.75,+1.80] LOSO=[-2.20,-0.19] blkBoot=[-3.00,+7.97]
+     2D(-60W)=-2.04° tilt=-0.045 °lat/°lon (LRT=0.04, p=0.845) | bracket=[-3.02, -0.38]°
+  Drop CDH_86 (n=23)                  : 1D=-0.62° prof95=[-1.60,+2.50] LOSO=[-0.92,+0.88] blkBoot=[-2.38,+7.46]
+     2D(-60W)=-0.86° tilt=+0.066 °lat/°lon (LRT=1.02, p=0.313) | bracket=[-0.91, -0.38]°
+  Drop Temedaui (n=23)                : 1D=+1.43° prof95=[-0.40,+6.00] LOSO=[+0.88,+5.54] blkBoot=[-1.02,+9.68]
+     2D(-60W)=+0.86° tilt=+0.099 °lat/°lon (LRT=0.13, p=0.720) | bracket=[+0.33, +2.51]°
+  HS1a continental (no Paraiso, n=18) : 1D=-1.70° prof95=[-4.15,+1.90] LOSO=[-2.71,-0.24] blkBoot=[-3.21,+7.92]
+     2D(-60W)=-2.22° tilt=-0.055 °lat/°lon (LRT=0.06, p=0.814) | bracket=[-3.02, -0.38]°
+
+--- 4. Continental Lowland Vegetation Dipole & Identifiability Gap (Akabane 2025) ---
+  Ref  30 Lake Peten-Itza              lat=+16.95 lon= -89.87 nL=24 nH=20 dAP=-30.53pp g=-3.97 p=0.0000
+  Ref  31 Lake Quexil                  lat=+16.92 lon= -89.82 nL= 7 nH= 4 dAP=-19.64pp g=-0.92 p=0.1991
+  Ref  76 Laguna El Piñal              lat= +4.66 lon= -71.46 nL= 2 nH= 2 dAP= +0.16pp g=+0.09 p=0.8896
+  Ref 106 Lake Pata                    lat= +0.29 lon= -66.68 nL= 4 nH= 5 dAP= +0.56pp g=+0.13 p=0.8340
+  Ref 130 Caco MA97-1                  lat= -2.97 lon= -43.27 nL=14 nH=20 dAP=+32.16pp g=+1.74 p=0.0000
+  Ref 185 Lake Consuelo                lat=-13.95 lon= -68.99 nL=10 nH= 8 dAP= -1.08pp g=-0.47 p=0.3223
+  Ref 186 Chapada dos Veadeiros        lat=-14.00 lon= -47.50 nL= 8 nH= 2 dAP= -3.22pp g=-0.32 p=0.4380
+  Ref 211 Crominia                     lat=-17.27 lon= -49.41 nL= 5 nH= 3 dAP= +1.42pp g=+1.26 p=0.0549
+  Ref 218 Pinheiro mire                lat=-18.06 lon= -43.66 nL= 2 nH= 2 dAP= -3.77pp g=-0.61 p=0.4786
+  Ref 225 Lagoa Campestre de Salitre   lat=-19.00 lon= -46.77 nL= 2 nH= 4 dAP=-16.01pp g=-1.40 p=0.4183
+  Lowland continental pollen (n=10): tanh phi0 = -12.64°N, 95% boot CI = [-15.00, +19.99]° (width = 35.0°)
+  Central-Amazon continental pollen void (Lake Pata 0.29°N to Carajas 6.33°S) = 6.62° (736 km)
+
+--- 5. Dual-Proxy Basin-Integrated Mass-Balance Inversion (GeoB16224-1) ---
+  Taxon montane        : LGM=27.85% -> HS1=12.59% (d=-15.27pp, p=0.0000 | d1a=-13.38, d1b=-16.35)
+  Taxon rainforest     : LGM= 8.84% -> HS1=12.23% (d= +3.39pp, p=0.0008 | d1a= +3.94, d1b= +3.07)
+  Taxon floodplain     : LGM= 4.81% -> HS1= 5.46% (d= +0.65pp, p=0.3745 | d1a= +1.62, d1b= +0.10)
+  Taxon seasonal_forest: LGM= 6.21% -> HS1= 5.96% (d= -0.26pp, p=0.8113 | d1a= -0.80, d1b= +0.05)
+  Taxon savannah       : LGM= 5.17% -> HS1= 6.30% (d= +1.13pp, p=0.3162 | d1a= +1.24, d1b= +1.06)
+  Taxon poaceae        : LGM=13.28% -> HS1=14.48% (d= +1.20pp, p=0.5297 | d1a= -0.67, d1b= +2.27)
+  Taxon asteraceae     : LGM= 4.19% -> HS1= 5.99% (d= +1.80pp, p=0.0356 | d1a= +2.41, d1b= +1.45)
+
+  Leaf-wax d13C (C29-C31) mass-balance (M=10000 MC):
+    HS1 total : d13C=+0.567±0.126‰ (p=0.0003) | basin C4 pure=+4.36% [+2.46,+6.40] | stress-adj=+3.28% [+0.65,+5.68] | local N.Am adj=14.8% [2.6,30.7]
+    HS1a      : d13C=+0.022±0.085‰ (p=0.7991) | basin C4 pure=+0.16% [-1.13,+1.45] | stress-adj=+0.00% [+0.00,+0.80] | local N.Am adj=0.0% [0.0,3.9]
+    HS1b      : d13C=+0.913±0.097‰ (p=0.0000) | basin C4 pure=+7.05% [+5.42,+8.87] | stress-adj=+6.13% [+3.87,+8.29] | local N.Am adj=27.4% [14.5,47.1]
+    HS2       : d13C=+0.468±0.091‰ (p=0.0002) | basin C4 pure=+3.59% [+2.21,+5.12] | stress-adj=+2.48% [+0.23,+4.47] | local N.Am adj=11.1% [0.9,24.1]
+
+  Marine Arboreal Pollen AP(%) mass-balance (M=10000 MC):
+    HS1 total : dAP=-4.30±2.00pp (p=0.0419) | basin open=+5.96% [+0.63,+11.56] | local N.Am=26.5% [2.7,59.7]
+    HS1a      : dAP=-2.72±2.73pp (p=0.3642) | basin open=+3.71% [-3.64,+11.31] | local N.Am=16.6% [-16.7,55.9]
+    HS1b      : dAP=-5.20±2.35pp (p=0.0465) | basin open=+7.27% [+0.85,+13.68] | local N.Am=32.3% [3.9,69.7]
+
+ALL VERIFICATION CHECKS PASSED (exit 0).

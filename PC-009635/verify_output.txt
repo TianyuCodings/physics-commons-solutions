@@ -1,0 +1,14 @@
+[Suite 1] Verifying Theorems 1 & 2 (Active-Subspace Metamer Law, Weyl Interlacing, Poincare Bound, M=16 Subunit Trap)...
+  PASS: rank(C)=16, E2=0.9017, 1-E2=0.0983, max_Taylor_err=9.70e-07, Weyl & Ky Fan & Poincare verified.
+[Suite 2] Verifying pure-NumPy Hoefling 2024 CNN exact forward pass & analytic Jacobian...
+  PASS: 3,144 neurons across 32 Baden types loaded; mean perf=0.4916; analytic grad vs central FD err=4.22e-08.
+[Suite 3] Verifying Theorem 1 metamer-violation law directly on real Hoefling CNN (G10 ON-OFF W3 & G24 ON alpha)...
+  G10 ON-OFF W3   k=2: empirical metamer ratio=0.1360 vs theory (1-E_k)=0.1607
+  G10 ON-OFF W3   k=8: empirical metamer ratio=0.0307 vs theory (1-E_k)=0.0314
+  G24 ON alpha    k=2: empirical metamer ratio=0.0449 vs theory (1-E_k)=0.0432
+  G24 ON alpha    k=8: empirical metamer ratio=0.0131 vs theory (1-E_k)=0.0120
+  PASS: Theorem 1 metamer-violation law verified directly on real Hoefling 2024 CNN.
+[Suite 4] Verifying 32-type mouse RGC census & statistical separations...
+  PASS: All 32 Baden types & 3,144 neurons cross-checked (KW H=486.7, p=5.15e-104; MWU R2@2 p=2.95e-21).
+
+ALL PC-009635 VERIFICATION SUITES PASSED in 4.18s.

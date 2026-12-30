@@ -1,0 +1,223 @@
+====================================================================================
+PC-009304 VERIFICATION SUITE — ESCAPING IONIZING EFFICIENCY OF UV-FAINT GALAXIES
+====================================================================================
+
+[SECTION 1] GIOVINAZZO+26b (2607.22834) TABLE 1-2 INVERSION & ATEK+26 (2604.23823) UVLF
+   z | log rho(<-13) | log ndot(T2) | log(ndot/rho) | f_faint(-13) | f_faint(-12)
+   5 |        26.498 |        51.12 |        24.622 |        0.490 |        0.525
+   6 |        26.419 |        51.05 |        24.631 |        0.614 |        0.655
+   7 |        26.197 |        50.83 |        24.633 |        0.683 |        0.722
+   8 |        26.006 |        50.64 |        24.634 |        0.689 |        0.728
+   9 |        25.820 |        50.47 |        24.650 |        0.702 |        0.742
+  10 |        25.650 |        50.27 |        24.620 |        0.714 |        0.755
+  11 |        25.450 |        50.10 |        24.650 |        0.719 |        0.761
+  12 |        25.267 |        49.88 |        24.613 |        0.731 |        0.774
+  13 |        25.078 |        49.70 |        24.622 |        0.737 |        0.779
+  14 |        24.897 |        49.41 |        24.513 |        0.749 |        0.792
+  15 |        24.722 |        49.30 |        24.578 |        0.760 |        0.804
+  Recovered G26 arithmetic mean log10<xi_ion f_esc> (z=5..13): 24.630 +/- 0.013
+  G26 factorized mean (0.10 * 10^25.45):                      24.450
+  Joint vs factorized offset (positive cov + Jensen boost):   +0.180 dex (1.52x)
+  Two-cloud decomposition (20% -> 87%): log10<Xi>_strong = 25.27, log10<Xi>_weak = 23.84
+  G26 Table 2 replication (M_lim=-13, C=3, Planck18): x_HI(6,7,8,9,10)=(0.00, 0.51, 0.76, 0.88, 0.94), tau=0.0527, z99=6.10
+  G26 Table 2 replication (M_lim=-13, C=3, G26 cosmo): x_HI(6,7,8,9,10)=(0.00, 0.50, 0.76, 0.88, 0.94), tau=0.0511, z99=6.12
+  Atek+26 z~7 Schechter: log10 rho_UV(<-12)=26.338 (pub: 26.34), (<-13)=26.288, (<-17)=25.987 (pub: 25.95), (<-18)=25.859
+  Atek+26 z~7 faint fraction (-18..-12): 0.668; (-18..-13): 0.628
+
+[SECTION 2] PILLAR 1A: CLUMPING-INDEPENDENT Ly-ALPHA FOREST BOUNDS (z = 5.0-6.0, M_lim = -12)
+
+  --- Dust convention: none (UVLF = G26 DPL, M_lim = -12) ---
+  Probe & z          | Anchor         | ndot_b/1e50 | R_fb(med) | R_fb(+1s) | R_fb(+2s) | log Xi_f(+1s)
+  G23 z=5.0          | G26 24.63      |        6.86 |     -0.16 |      0.30 |      0.77 |         24.11
+  G23 z=5.0          | G26-zevol      |        4.53 |      0.22 |      0.92 |      1.63 |         24.42
+  G23 z=5.0          | Fact 24.45     |        4.53 |      0.22 |      0.92 |      1.63 |         24.42
+  G23 z=5.5          | G26 24.63      |        5.44 |      0.05 |      0.58 |      1.11 |         24.40
+  G23 z=5.8          | G26 24.63      |        4.74 |      0.17 |      0.69 |      1.21 |         24.47
+  G23 z=6.0          | G26 24.63      |        4.32 |      0.33 |      0.76 |      1.20 |         24.51
+  G23 z=6.0          | G26-zevol      |        3.51 |      0.52 |      1.06 |      1.60 |         24.57
+  G23 z=6.0          | Fact 24.45     |        2.86 |      0.77 |      1.43 |      2.08 |         24.60
+  B21 z=5.1          | G26 24.63      |        6.55 |      0.45 |      1.04 |      1.88 |         24.65
+  B21 z=6.0          | G26 24.63      |        4.32 |      3.70 |     10.85 |     50.29 |         25.67
+
+  --- Dust convention: SMC (UVLF = G26 DPL, M_lim = -12) ---
+  Probe & z          | Anchor         | ndot_b/1e50 | R_fb(med) | R_fb(+1s) | R_fb(+2s) | log Xi_f(+1s)
+  G23 z=5.0          | G26 24.63      |       11.72 |     -0.63 |     -0.27 |      0.10 |          -inf
+  G23 z=5.0          | G26-zevol      |        7.74 |     -0.33 |      0.22 |      0.77 |         23.80
+  G23 z=5.0          | Fact 24.45     |        7.74 |     -0.33 |      0.22 |      0.77 |         23.80
+  G23 z=5.5          | G26 24.63      |        9.04 |     -0.32 |      0.10 |      0.51 |         23.63
+  G23 z=5.8          | G26 24.63      |        7.74 |     -0.16 |      0.25 |      0.66 |         24.02
+  G23 z=6.0          | G26 24.63      |        6.98 |      0.00 |      0.34 |      0.68 |         24.17
+  G23 z=6.0          | G26-zevol      |        5.67 |      0.16 |      0.58 |      1.00 |         24.30
+  G23 z=6.0          | Fact 24.45     |        4.61 |      0.35 |      0.86 |      1.38 |         24.39
+  B21 z=5.1          | G26 24.63      |       11.12 |     -0.12 |      0.34 |      1.01 |         24.17
+  B21 z=6.0          | G26 24.63      |        6.98 |      2.64 |      8.25 |     39.14 |         25.55
+
+  --- Dust convention: Meurer99 (UVLF = G26 DPL, M_lim = -12) ---
+  Probe & z          | Anchor         | ndot_b/1e50 | R_fb(med) | R_fb(+1s) | R_fb(+2s) | log Xi_f(+1s)
+  G23 z=5.0          | G26 24.63      |        9.71 |     -0.54 |     -0.07 |      0.39 |          -inf
+  G23 z=5.0          | G26-zevol      |        6.42 |     -0.16 |      0.55 |      1.25 |         24.19
+  G23 z=5.0          | Fact 24.45     |        6.42 |     -0.16 |      0.55 |      1.25 |         24.19
+  G23 z=5.5          | G26 24.63      |        7.34 |     -0.19 |      0.34 |      0.87 |         24.17
+  G23 z=5.8          | G26 24.63      |        6.20 |     -0.01 |      0.51 |      1.03 |         24.33
+  G23 z=6.0          | G26 24.63      |        5.54 |      0.18 |      0.61 |      1.05 |         24.42
+  G23 z=6.0          | G26-zevol      |        4.50 |      0.38 |      0.91 |      1.45 |         24.50
+  G23 z=6.0          | Fact 24.45     |        3.66 |      0.62 |      1.28 |      1.94 |         24.56
+  B21 z=5.1          | G26 24.63      |        9.18 |      0.11 |      0.69 |      1.54 |         24.47
+  B21 z=6.0          | G26 24.63      |        5.54 |      3.55 |     10.70 |     50.14 |         25.66
+
+  Dust-tightening check at z=6.0 (G23 +1sig, G26 24.63): R_fb_max = none:0.763 > Meurer99:0.614 > SMC:0.344 > Calzetti18:-0.083
+  UVLF cross-check at z=6.0 (B21+A26+C26, none, G23 +1sig): R_fb_max = 0.774 (vs G26 0.763)
+
+[SECTION 3] PILLAR 1B: TWO-SIDED BOUNDS ON FAINT-END SLOPE gamma (M_UV > -18 to -12, G26 24.63)
+
+  === UVLF = G26 (dust_law = none, M_lim = -12, log10 Xi_bright = 24.63) ===
+  Clumping | g_max(tau) | g_max(x6>=.05) | g_max(x7>=.25) | g_min(x53<=.05) | g_best(chi2) | chi2_min | R_fb(x6)
+  C1       |     +0.104 |         -0.140 |         +0.002 |           <-1.5 |       -0.240 |     7.81 |     0.44
+  LUMINA   |     +0.129 |         -0.074 |         +0.039 |          -0.507 |       -0.150 |     8.68 |     0.62
+  Madau24  |     +0.119 |         -0.067 |         +0.037 |          -0.399 |       -0.130 |     8.79 |     0.65
+  C3       |     +0.141 |         -0.060 |         +0.050 |          -0.411 |       -0.120 |     9.51 |     0.68
+  THESAN1  |     +0.137 |         -0.055 |         +0.051 |          -0.389 |       -0.120 |     9.15 |     0.70
+  C6.2     |     +0.181 |         +0.008 |         +0.098 |          -0.161 |       -0.040 |    13.81 |     1.06
+  C12      |     +0.226 |         +0.074 |         +0.149 |          -0.024 |       +0.010 |    25.84 |     1.75
+
+  === UVLF = B21_A26_C26 (dust_law = none, M_lim = -12, log10 Xi_bright = 24.63) ===
+  Clumping | g_max(tau) | g_max(x6>=.05) | g_max(x7>=.25) | g_min(x53<=.05) | g_best(chi2) | chi2_min | R_fb(x6)
+  C1       |     +0.100 |         -0.190 |         -0.039 |           <-1.5 |       -0.310 |     7.76 |     0.36
+  LUMINA   |     +0.124 |         -0.115 |         -0.007 |          -0.617 |       -0.190 |     7.82 |     0.51
+  Madau24  |     +0.113 |         -0.106 |         -0.008 |          -0.473 |       -0.170 |     7.80 |     0.53
+  C3       |     +0.139 |         -0.098 |         +0.003 |          -0.492 |       -0.170 |     8.40 |     0.55
+  THESAN1  |     +0.132 |         -0.092 |         +0.004 |          -0.458 |       -0.160 |     7.98 |     0.57
+  C6.2     |     +0.179 |         -0.018 |         +0.047 |          -0.179 |       -0.100 |     9.85 |     0.88
+  C12      |     +0.224 |         +0.061 |         +0.100 |          -0.021 |       +0.010 |    15.99 |     1.56
+
+[SECTION 3B] COMPREHENSIVE SENSITIVITY SWEEPS (G26 DPL, LUMINA vs C3 vs C6.2)
+  (a) Faint-end limit M_lim sweep (log10 Xi_bright = 24.63, dust = none):
+    M_lim=-15.0: LUMINA: x6<=+0.064/tau<=+0.425 | C3: x6<=+0.087/tau<=+0.447 | C6.2: x6<=+0.196/tau<=+0.519 | C12: x6<=+0.308/tau<=+0.603
+    M_lim=-13.0: LUMINA: x6<=-0.052/tau<=+0.183 | C3: x6<=-0.036/tau<=+0.197 | C6.2: x6<=+0.040/tau<=+0.243 | C12: x6<=+0.115/tau<=+0.296
+    M_lim=-12.0: LUMINA: x6<=-0.074/tau<=+0.129 | C3: x6<=-0.060/tau<=+0.141 | C6.2: x6<=+0.008/tau<=+0.181 | C12: x6<=+0.074/tau<=+0.226
+    M_lim=-10.0: LUMINA: x6<=-0.096/tau<=+0.067 | C3: x6<=-0.084/tau<=+0.076 | C6.2: x6<=-0.026/tau<=+0.108 | C12: x6<=+0.028/tau<=+0.143
+  (b) Dust-consistency sweep in ODE (M_lim = -12, log10 Xi_bright = 24.63):
+    dust=none      : LUMINA: g_max(x6)=-0.074, flat z99=6.33/tau=0.0560 | C3: g_max(x6)=-0.060, flat z99=6.26/tau=0.0546 | C6.2: g_max(x6)=+0.008, flat z99=5.90/tau=0.0504
+    dust=SMC       : LUMINA: g_max(x6)=-0.234, flat z99=6.73/tau=0.0602 | C3: g_max(x6)=-0.199, flat z99=6.66/tau=0.0588 | C6.2: g_max(x6)=-0.074, flat z99=6.28/tau=0.0543
+    dust=Meurer99  : LUMINA: g_max(x6)=-0.108, flat z99=6.41/tau=0.0567 | C3: g_max(x6)=-0.089, flat z99=6.35/tau=0.0554 | C6.2: g_max(x6)=-0.008, flat z99=5.99/tau=0.0511
+    dust=Calzetti18: LUMINA: g_max(x6)=br-only<0.05, flat z99=7.18/tau=0.0651 | C3: g_max(x6)=br-only<0.05, flat z99=7.10/tau=0.0636 | C6.2: g_max(x6)=-0.347, flat z99=6.69/tau=0.0588
+  (c) Critical bright-sample anchor log10 Xi_bright^crit for flat (gamma=0, M_lim=-12, dust=none) to give x_HI(6) = 0.05:
+    G26        : LUMINA:24.497, Madau24:24.508, C3:24.520, THESAN1:24.528, C6.2:24.647, C12:24.807
+    B21_A26_C26: LUMINA:24.437, Madau24:24.448, C3:24.459, THESAN1:24.469, C6.2:24.593, C12:24.768
+  (d) Redshift-evolution sweep eta_z = d log10 Xi / dz (z_piv=7.0, M_lim=-12, G26 DPL):
+    eta_z=+0.00: LUMINA: x6<=-0.074/tau<=+0.129 | C3: x6<=-0.060/tau<=+0.141 | C6.2: x6<=+0.008/tau<=+0.181
+    eta_z=+0.05: LUMINA: x6<=-0.073/tau<=+0.083 | C3: x6<=-0.057/tau<=+0.098 | C6.2: x6<=+0.015/tau<=+0.144
+    eta_z=+0.09: LUMINA: x6<=-0.076/tau<=+0.041 | C3: x6<=-0.058/tau<=+0.058 | C6.2: x6<=+0.020/tau<=+0.113
+    eta_z=+0.15: LUMINA: x6<=-0.085/tau<=-0.038 | C3: x6<=-0.065/tau<=-0.014 | C6.2: x6<=+0.025/tau<=+0.060
+  (e) UVLF normalization (-0.13 Atek+26 rollover, +/-0.09 dex) & Heinrich+Hu 2021 tau<=0.0748 check:
+    dlog(rho_UV)=-0.13: LUMINA g_max(x6)=-0.001, C3 g_max(x6)=+0.009, C3 g_max(tau_HH21<=0.0748)=+0.213
+    dlog(rho_UV)=-0.09: LUMINA g_max(x6)=-0.021, C3 g_max(x6)=-0.010, C3 g_max(tau_HH21<=0.0748)=+0.203
+    dlog(rho_UV)=+0.00: LUMINA g_max(x6)=-0.074, C3 g_max(x6)=-0.060, C3 g_max(tau_HH21<=0.0748)=+0.181
+    dlog(rho_UV)=+0.09: LUMINA g_max(x6)=-0.146, C3 g_max(x6)=-0.126, C3 g_max(tau_HH21<=0.0748)=+0.158
+
+[SECTION 4] PILLAR 2: COVARIANCE, JENSEN BIAS, AND INTRINSIC-VS-OBSERVED AUDIT
+  4A. THESAN-ZOOM variance-inversion bound (sigma_Nesc=0.628, sigma_fesc=0.829 dex):
+      Model-free finite-variance upper bound: Cov(log10 xi^obs, log10 f_esc | M_UV) <= -0.1464 dex^2
+      Bivariate lognormal suppression factor: <= 0.460 (-0.337 dex)
+      For sigma_xi=0.25 dex: Cov=-0.1777 dex^2, rho=-0.857, suppression=0.390 (-0.409 dex)
+      For sigma_xi=0.30 dex: Cov=-0.1914 dex^2, rho=-0.770, suppression=0.362 (-0.441 dex)
+      For sigma_xi=0.35 dex: Cov=-0.2077 dex^2, rho=-0.716, suppression=0.333 (-0.478 dex)
+      For sigma_xi=0.42 dex: Cov=-0.2346 dex^2, rho=-0.674, suppression=0.288 (-0.540 dex)
+
+  4B. Saxena+24 (2306.04536, N=17) direct Table 2-3 audit:
+      r(log xi_0, log f_esc) = -0.582 (-0.700 ex. ID 13607)
+      log10<xi_corr*f_esc> = 25.011 (ID 13607 share: 74.2%; ex. ID 13607: 24.448)
+      Factorized log10(<xi_corr><f_esc>) = 24.763, geom mean = 24.415, median = 24.230
+      Arithmetic vs median offset = +0.781 dex; OLS slope = +0.0058 dex/mag
+
+  4C. Jecmen+26 (2601.19995, Table 4) mean/median f_esc ratios:
+      [-21,-19) (M=-19.6): mean=0.08, median=0.05, mean/median=1.60x
+      [-19,-17) (M=-17.9): mean=0.14, median=0.09, mean/median=1.56x
+      [-17,-15) (M=-16.5): mean=0.18, median=0.10, mean/median=1.80x
+      [-15,-13) (M=-14.4): mean=0.11, median=0.09, mean/median=1.22x
+
+  4D. Dust-attenuation slope transformation on Summerfield+26 (z=7, lognormal boost +0.6051 dex = 4.03x):
+      Model       | Dust law   | slope[-21,-18] | slope[-18,-12] | logXi(-20) | logXi(-18) | logXi(-12)
+      THESAN-ZOOM | none       |         -0.270 |         -0.270 |      24.82 |      24.28 |      22.66
+      THESAN-ZOOM | SMC        |         -0.205 |         -0.273 |      24.60 |      24.17 |      22.54
+      THESAN-ZOOM | Meurer99   |         -0.182 |         -0.270 |      24.71 |      24.28 |      22.66
+      THESAN-ZOOM | Calzetti18 |         -0.141 |         -0.276 |      24.37 |      24.06 |      22.40
+      JWST-RF     | none       |         -0.220 |         -0.220 |      24.82 |      24.39 |      23.07
+      JWST-RF     | SMC        |         -0.155 |         -0.223 |      24.60 |      24.28 |      22.94
+      JWST-RF     | Meurer99   |         -0.132 |         -0.220 |      24.71 |      24.39 |      23.07
+      JWST-RF     | Calzetti18 |         -0.090 |         -0.226 |      24.37 |      24.16 |      22.81
+
+  4E. Korber+26 (2601.19989, Table 1, N=51) H-beta Case-B xi_ion,0 selection-bias audit:
+      OLS d(log10 xi_ion,0)/dM_UV = +0.134 dex/mag (all N=51), +0.100 dex/mag (ex. ID 54637)
+      Median log10 xi_ion,0: bright (M<=-18, N=20) = 25.51; faint (M>-18, N=31) = 25.78
+
+[SECTION 5] PILLAR 3: UNIFIED CONFRONTATION OF PUBLISHED FAINT-END MODELS (G26 DPL, M_lim = -12)
+
+  --- Clumping = LUMINA ---
+  Model                      |    tau |   z50 |   z99 |   x53 |   x60 |   x70 |   lnd6 |    chi2
+  G26 flat (24.63)           | 0.0560 |  7.28 |  6.33 |  0.00 |  0.00 |  0.39 |  51.10 |   23.23
+  G26 flat + zevol (+0.09)   | 0.0640 |  7.87 |  6.47 |  0.00 |  0.00 |  0.25 |  51.01 |   17.35
+  Jecmen+26 SDPL * S24b      | 0.0506 |  6.74 |  5.82 |  0.00 |  0.13 |  0.58 |  50.92 |    9.70
+  Jecmen+26 SDPL + Cov       | 0.0408 |  5.73 |  <4.9 |  0.34 |  0.59 |  0.80 |  50.58 |  308.21
+  Jecmen+26 const 14%        | 0.0524 |  6.92 |  6.02 |  0.00 |  0.00 |  0.53 |  51.00 |   16.66
+  Chisholm+22(J26 beta)      | 0.0485 |  6.52 |  5.56 |  0.00 |  0.27 |  0.64 |  50.84 |    8.12
+  THESAN-ZOOM (Eq 7+8)       | 0.0463 |  6.29 |  5.55 |  0.00 |  0.35 |  0.71 |  50.85 |   19.54
+  JWST-RF (Eq 6+8)           | 0.0473 |  6.39 |  5.61 |  0.00 |  0.30 |  0.69 |  50.87 |   14.28
+  Wu+25 Model 1 (24.39)      | 0.0487 |  6.53 |  5.62 |  0.00 |  0.25 |  0.64 |  50.86 |    7.67
+  Wu+25 Model 2 (powerlaw)   | 0.0714 |  8.79 |  7.68 |  0.00 |  0.00 |  0.00 |  51.46 |  113.78
+
+  --- Clumping = C3 ---
+  Model                      |    tau |   z50 |   z99 |   x53 |   x60 |   x70 |   lnd6 |    chi2
+  G26 flat (24.63)           | 0.0546 |  7.17 |  6.26 |  0.00 |  0.00 |  0.44 |  51.10 |   23.02
+  G26 flat + zevol (+0.09)   | 0.0617 |  7.65 |  6.36 |  0.00 |  0.00 |  0.30 |  51.01 |   15.81
+  Jecmen+26 SDPL * S24b      | 0.0493 |  6.63 |  5.75 |  0.00 |  0.18 |  0.62 |  50.92 |    8.11
+  Jecmen+26 SDPL + Cov       | 0.0397 |  5.62 |  <4.9 |  0.38 |  0.62 |  0.83 |  50.58 |  367.83
+  Jecmen+26 const 14%        | 0.0511 |  6.81 |  5.96 |  0.00 |  0.04 |  0.57 |  51.00 |   15.80
+  Chisholm+22(J26 beta)      | 0.0472 |  6.42 |  5.48 |  0.00 |  0.31 |  0.68 |  50.84 |    8.25
+  THESAN-ZOOM (Eq 7+8)       | 0.0452 |  6.21 |  5.50 |  0.00 |  0.39 |  0.74 |  50.85 |   21.55
+  JWST-RF (Eq 6+8)           | 0.0461 |  6.30 |  5.56 |  0.00 |  0.34 |  0.72 |  50.87 |   18.78
+  Wu+25 Model 1 (24.39)      | 0.0474 |  6.43 |  5.55 |  0.00 |  0.30 |  0.68 |  50.86 |   10.89
+  Wu+25 Model 2 (powerlaw)   | 0.0698 |  8.65 |  7.60 |  0.00 |  0.00 |  0.00 |  51.46 |  111.92
+
+  --- Clumping = C6.2 ---
+  Model                      |    tau |   z50 |   z99 |   x53 |   x60 |   x70 |   lnd6 |    chi2
+  G26 flat (24.63)           | 0.0504 |  6.74 |  5.90 |  0.00 |  0.09 |  0.59 |  51.10 |   21.22
+  G26 flat + zevol (+0.09)   | 0.0544 |  6.91 |  5.76 |  0.00 |  0.14 |  0.52 |  51.01 |    8.77
+  Jecmen+26 SDPL * S24b      | 0.0454 |  6.24 |  5.32 |  0.00 |  0.39 |  0.72 |  50.92 |   37.59
+  Jecmen+26 SDPL + Cov       | 0.0370 |  5.17 |  <4.9 |  0.54 |  0.72 |  0.87 |  50.58 |  605.28
+  Jecmen+26 const 14%        | 0.0472 |  6.43 |  5.59 |  0.00 |  0.28 |  0.68 |  51.00 |   14.80
+  Chisholm+22(J26 beta)      | 0.0431 |  6.03 |  4.97 |  0.18 |  0.49 |  0.76 |  50.84 |  139.10
+  THESAN-ZOOM (Eq 7+8)       | 0.0422 |  5.93 |  5.25 |  0.06 |  0.53 |  0.81 |  50.85 |  123.86
+  JWST-RF (Eq 6+8)           | 0.0429 |  6.00 |  5.28 |  0.03 |  0.50 |  0.79 |  50.87 |   95.28
+  Wu+25 Model 1 (24.39)      | 0.0435 |  6.06 |  5.11 |  0.12 |  0.47 |  0.76 |  50.86 |  108.81
+  Wu+25 Model 2 (powerlaw)   | 0.0643 |  8.11 |  7.12 |  0.00 |  0.00 |  0.00 |  51.46 |  107.22
+
+  --- Clumping = C12 ---
+  Model                      |    tau |   z50 |   z99 |   x53 |   x60 |   x70 |   lnd6 |    chi2
+  G26 flat (24.63)           | 0.0456 |  6.27 |  5.38 |  0.00 |  0.37 |  0.72 |  51.10 |   34.77
+  G26 flat + zevol (+0.09)   | 0.0466 |  6.19 |  <4.9 |  0.18 |  0.43 |  0.70 |  51.01 |  115.40
+  Jecmen+26 SDPL * S24b      | 0.0406 |  5.78 |  <4.9 |  0.31 |  0.58 |  0.81 |  50.92 |  276.06
+  Jecmen+26 SDPL + Cov       | 0.0346 |  <4.9 |  <4.9 |  0.68 |  0.81 |  0.91 |  50.58 |  876.52
+  Jecmen+26 const 14%        | 0.0427 |  6.00 |  5.07 |  0.15 |  0.50 |  0.79 |  51.00 |  139.81
+  Chisholm+22(J26 beta)      | 0.0387 |  5.49 |  <4.9 |  0.44 |  0.65 |  0.84 |  50.84 |  434.67
+  THESAN-ZOOM (Eq 7+8)       | 0.0388 |  5.60 |  4.93 |  0.32 |  0.67 |  0.87 |  50.85 |  370.06
+  JWST-RF (Eq 6+8)           | 0.0393 |  5.64 |  4.93 |  0.30 |  0.65 |  0.86 |  50.87 |  337.31
+  Wu+25 Model 1 (24.39)      | 0.0391 |  5.58 |  <4.9 |  0.40 |  0.64 |  0.84 |  50.86 |  387.79
+  Wu+25 Model 2 (powerlaw)   | 0.0581 |  7.50 |  6.58 |  0.00 |  0.00 |  0.28 |  51.46 |  101.62
+
+  Effective z=7 efficiency diagnostics (G26 DPL, bright M<=-18 vs faint -18<M<=-12):
+  Model                      | log<Xi>_br | log<Xi>_ft | R_fb(z=7) | f_faint(ndot)
+  G26 flat (24.63)           |      24.63 |      24.63 |      1.00 |         0.722
+  G26 flat + zevol (+0.09)   |      24.63 |      24.63 |      1.00 |         0.722
+  Jecmen+26 SDPL * S24b      |      24.42 |      24.47 |      1.15 |         0.749
+  Jecmen+26 SDPL + Cov       |      24.08 |      24.14 |      1.15 |         0.749
+  Jecmen+26 const 14%        |      24.61 |      24.48 |      0.74 |         0.658
+  Chisholm+22(J26 beta)      |      24.24 |      24.43 |      1.58 |         0.804
+  THESAN-ZOOM (Eq 7+8)       |      24.76 |      23.69 |      0.09 |         0.183
+  JWST-RF (Eq 6+8)           |      24.76 |      23.88 |      0.13 |         0.256
+  Wu+25 Model 1 (24.39)      |      24.39 |      24.39 |      1.00 |         0.722
+  Wu+25 Model 2 (powerlaw)   |      22.96 |      25.18 |    167.60 |         0.998
+
+====================================================================================
+ALL ASSERTIONS PASSED CLEANLY. Total runtime: 18.45 s
+====================================================================================

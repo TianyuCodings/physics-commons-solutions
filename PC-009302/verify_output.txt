@@ -1,0 +1,111 @@
+==============================================================================
+SUITE 1: EXACT PHYSICAL BENCHMARKS (2607.22816 LS & 2605.06795 ALSS)
+==============================================================================
+ALSS QED (g*=5.5):    C5=0.061908, C_flow=16.1529, C_omega=1.412105e-03, chi2=0.276331
+  eta*k_mu=4.645639e-05, Omega(q=4k_CPI)=3.1069e+05, 1-w=1.036e-11
+  kappa=0.5, mu5=1e-2: dTh_heat=+4.029820e-06, B'_fixedT=3.034966e-03
+LS EW   (g*=106.75):  C5=0.272742, C_flow=3.6665, C_omega=1.412105e-03, chi2=0.014237
+  eta*k_mu=8.475216e-06, Omega(q=4k_CPI)=1.7031e+06, 1-w=3.448e-13
+  kappa=0.5, mu5=1e-2: dTh_heat=+2.076254e-07, B'_fixedT=6.888921e-04
+  Sub-EW viscous acoustic crossover T_ac,damp (q=k_CPI): 17.69 GeV (mu5=1e-2), 31.45 GeV (mu5=0.1)
+SUITE 1 PASSED.
+
+==============================================================================
+SUITE 2: STATIC-T0 1D FINITE-q BLOCH, BRAGG RESONANCE, & 3D HOMOGENIZATION
+==============================================================================
+2a. 1D static Bloch finite-q verification (Prescription A):
+  k=0.2500, q=1.0000 | meas=+0.750000 | exact=+0.750000 | err=2.94e-07
+  k=0.5000, q=1.0000 | meas=+0.250000 | exact=+0.250000 | err=2.19e-07
+  k=0.5000, q=2.0000 | meas=+0.062500 | exact=+0.062500 | err=2.31e-08
+  k=0.6667, q=2.6667 | meas=+0.015873 | exact=+0.015873 | err=2.89e-09
+2b. Bragg resonance (k=0.25, q=0.50): first-order splitting/(g0*eps) = 0.500000 (exact 0.500000)
+2c. 3D static effective-medium homogenization (k=0.5, q=40 >> k):
+  theta= 0 deg | meas=+0.000156 | exact -0.5*sin^2=-0.000000 | err=1.56e-04
+  theta=30 deg | meas=-0.124788 | exact -0.5*sin^2=-0.125000 | err=2.12e-04
+  theta=45 deg | meas=-0.249692 | exact -0.5*sin^2=-0.250000 | err=3.08e-04
+  theta=60 deg | meas=-0.374557 | exact -0.5*sin^2=-0.375000 | err=4.43e-04
+  theta=90 deg | meas=-0.499384 | exact -0.5*sin^2=-0.500000 | err=6.16e-04
+SUITE 2 PASSED.
+
+==============================================================================
+SUITE 3: UNIVERSAL 3D (Omega, theta, k) MASTER FORMULA & RS PERTURBATION PROOF
+==============================================================================
+3a. Exact RS sum vs Master Formula across 160 (Omega, theta, k) points: max_err = 1.935e-08
+3b. Exact 3D isotropic crossover at Omega_c=1/sqrt(3) (w_c=0.2500): F_iso(w_c) = 4.16e-17
+3c. Full 14x14 Bloch matrix verification at k=0.5, k_CPI=1.0:
+  Om= 0.010 | th= 0: -0.00001 (-0.00002) | th=45: -0.06249 (-0.06252) | th=90: -0.12515 (-0.12501)
+  Om= 0.300 | th= 0: -0.02067 (-0.02064) | th=45: -0.06787 (-0.06776) | th=90: -0.11510 (-0.11487)
+  Om= 0.577 | th= 0: -0.06282 (-0.06250) | th=45: -0.01565 (-0.01563) | th=90: +0.03142 (+0.03125)
+  Om= 1.000 | th= 0: -0.12515 (-0.12500) | th=45: +0.21900 (+0.21875) | th=90: +0.56262 (+0.56250)
+  Om= 2.000 | th= 0: -0.20004 (-0.20000) | th=45: +0.74747 (+0.74750) | th=90: +1.69512 (+1.69500)
+  Om=10.000 | th= 0: -0.24747 (-0.24752) | th=45: +1.22219 (+1.22230) | th=90: +2.69213 (+2.69213)
+  Max abs error across Bloch matrix scan = 3.200e-04
+SUITE 3 PASSED.
+
+==============================================================================
+SUITE 4: 3D NONLINEAR RELATIVISTIC FLUID FLOQUET MONODROMY (PRES A & B)
+==============================================================================
+--- Prescription A (k=0.5, k_CPI=1.0, q=4.0, eta=1e-4, eps=0.002) ---
+  theta= 0 deg | meas=-0.062548 | theory=-0.062500 | err=-4.75e-05
+  theta=30 deg | meas=+0.312448 | theory=+0.312500 | err=-5.24e-05
+  theta=45 deg | meas=+0.687441 | theory=+0.687500 | err=-5.89e-05
+  theta=60 deg | meas=+1.062434 | theory=+1.062500 | err=-6.58e-05
+  theta=90 deg | meas=+1.437430 | theory=+1.437500 | err=-7.03e-05
+  3D isotropic peak shift dg_max/(eta k_CPI^2 sig_T0^2): meas=+0.937437 vs exact=+0.937500 (dg_max/g_max0 = +3.7497 * sig_T0^2)
+--- Prescription B (k=0.5, k_CPI=1.0, q=4.0, eta=1e-4, eps=0.002) ---
+  theta= 0 deg | meas=+0.312442 | theory=+0.312500 | err=-5.81e-05
+  theta=30 deg | meas=+0.687443 | theory=+0.687500 | err=-5.68e-05
+  theta=45 deg | meas=+1.062436 | theory=+1.062500 | err=-6.42e-05
+  theta=60 deg | meas=+1.437442 | theory=+1.437500 | err=-5.76e-05
+  theta=90 deg | meas=+1.812431 | theory=+1.812500 | err=-6.90e-05
+  3D isotropic peak shift dg_max/(eta k_CPI^2 sig_T0^2): meas=+1.312435 vs exact=+1.312500 (dg_max/g_max0 = +5.2497 * sig_T0^2)
+  Exact physical ALSS QED (Omega=3.107e+05, Pres B, q=4k_CPI): th=0:+0.31250, th=90:+1.81250, iso:+1.31250 (asymptote +1.31250)
+  Exact physical LS EW    (Omega=1.703e+06, Pres B, q=4k_CPI): th=0:+0.31250, th=90:+1.81250, iso:+1.31250 (asymptote +1.31250)
+SUITE 4 PASSED.
+
+==============================================================================
+SUITE 5: 1D NONLINEAR RELATIVISTIC CHIRAL MHD (EOS, BATH REVERSAL, MULTIMODE)
+==============================================================================
+5a. Single-mode ALSS QED (g*=5.5, mu5_0=0.05, kappa=0.5, B_seed=1e-4): B_fixedT=0.01517516, ALSS dTh=+0.00010075
+  Exact EOS, eps=0.00 (N=32)         | dTh=+0.00010073 (an=+0.00010073) | B_f=0.01517363 (an=0.01517363, vs fixedT -0.01007%) | dS=+5.75e-05 | dE=3.0e-14, dQ=2.8e-17
+  Exact EOS, Pres A eps=0.05 (N=32)  | dTh=+0.00197152 (an=+0.00197152) | B_f=0.01520209 (an=0.01520209, vs fixedT +0.17749%) | dS=+2.55e-03 | dE=1.5e-14, dQ=2.8e-16
+  Exact EOS, Pres A eps=0.05 (N=48)  | dTh=+0.00197152 (an=+0.00197152) | B_f=0.01520209 (an=0.01520209, vs fixedT +0.17749%) | dS=+2.55e-03 | dE=3.2e-14, dQ=2.0e-15
+  Exact EOS, Pres B eps=0.05 (N=32)  | dTh=+0.00010073 (an=+0.00010073) | B_f=0.01517363 (an=0.01517363, vs fixedT -0.01007%) | dS=+2.54e-03 | dE=1.3e-14, dQ=1.3e-16
+  Incomplete EOS (rho5=0), eps=0.00  | dTh=-0.00002879 (an=-0.00002879) | B_f=0.01517559 (an=0.01517559, vs fixedT +0.00288%) | dS=-4.61e-04 | dE=1.7e-14, dQ=4.5e-16
+  Grid convergence (N=32 -> N=48): |dB_f| = 7.25e-12
+5b. Equipartitioned traveling acoustic bath saturation reversal (ALSS g*=5.5, mu5=0.01, eps=0.04):
+  kappa=0.50 | (dB/B)/sig_rms^2 = +2.00174 | theory = +2.00000
+  kappa=0.85 | (dB/B)/sig_rms^2 = +0.82978 | theory = +0.83333
+  kappa=0.90 | (dB/B)/sig_rms^2 = -0.00802 | theory = +0.00000
+  kappa=0.95 | (dB/B)/sig_rms^2 = -2.52478 | theory = -2.50000
+5c. Multi-mode 1D broadband CPI saturation (9 unstable modes, matched conserved E & Q, Pres B):
+  eps=0.00 | B_peak=0.0138464 | k_eff_peak=0.413407 | H_peak=0.0004638 | Th_std=0.0000 | dE=2.2e-16, dQ=1.2e-16
+  eps=0.05 | B_peak=0.0138670 | k_eff_peak=0.400248 | H_peak=0.0004804 | Th_std=0.0201 | dE=4.0e-09, dQ=4.7e-08
+  eps=0.08 | B_peak=0.0139162 | k_eff_peak=0.399005 | H_peak=0.0004854 | Th_std=0.0146 | dE=9.9e-09, dQ=1.2e-07
+SUITE 5 PASSED.
+
+==============================================================================
+SUITE 6: FULL 2.5D NONLINEAR RELATIVISTIC CHIRAL MHD (ALL 6 CURRENTS ACTIVE)
+==============================================================================
+6a. 2.5D PDE verification of 3D angular theorem & multi-wave linear additivity (Pres B, q=2k):
+  theta0   | 2.5D PDE dg/(eta*sig2)=+0.32324 | 3D theory=+0.31258 | diff=+0.01066
+  iso2d    | 2.5D PDE dg/(eta*sig2)=+1.07017 | 3D theory=+1.06155 | diff=+0.00862
+  theta90  | 2.5D PDE dg/(eta*sig2)=+1.79968 | 3D theory=+1.81052 | diff=-0.01084
+  Linear additivity check |iso2d - (theta0+theta90)/2| = 0.00871
+6b. 2.5D Nonlinear competing-angle saturation (k_x [90 deg] vs k_z [0 deg], ALL 6 currents, Pres B):
+  eps=0.00, N=24 | B_f=0.014249 | E_perp/E_para=1.000000 (E_perp=9.9976e-05, E_para=9.9976e-05) | dE=0.0e+00, dQ=2.8e-16, divB=4.9e-17
+  eps=0.06, N=24 | B_f=0.014254 | E_perp/E_para=1.055081 (E_perp=1.0263e-04, E_para=9.7272e-05) | dE=2.4e-11, dQ=2.1e-10, divB=5.3e-17
+  eps=0.06, N=32 | B_f=0.014254 | E_perp/E_para=1.057055 (E_perp=1.0269e-04, E_para=9.7144e-05) | dE=3.3e-11, dQ=1.9e-10, divB=7.5e-17
+  eps=0.10, N=24 | B_f=0.014261 | E_perp/E_para=1.107581 (E_perp=1.0514e-04, E_para=9.4932e-05) | dE=4.7e-11, dQ=4.4e-10, divB=5.3e-17
+  Grid convergence at eps=0.06 (N=24 -> N=32): |Delta(E_perp/E_para)| = 1.97e-03
+6c. Newly unlocked O(delta) AVE pumping, thermo-C-flow, thermo-CVE, & Gauss-law charge (EW g*=106.75):
+  Instantaneous O(delta) checks (EW g*=106.75, eps=0.05):
+    AVE pumping  max|dq5|=2.322961e-06, err=2.27e-20
+    Thermo-Cflow max|dBx|=7.332933e-05, err=6.10e-19
+    Thermo-CVE   max|dBy|=5.436307e-10, err=1.25e-23
+  Nonlinear quarter-period AVE from mu5(0)=0, B(0)=0: max|mu5|=1.988743e-06 (an=2.011621e-06, rel diff=1.14%), <q5>=-7.70e-25
+SUITE 6 PASSED.
+
+==============================================================================
+ALL 6 VERIFICATION SUITES PASSED SUCCESSFULLY in 168.63s!
+==============================================================================

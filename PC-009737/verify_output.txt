@@ -1,0 +1,96 @@
+==============================================================================
+PC-009737 INDEPENDENT VERIFICATION SUITE (stdlib + numpy + scipy ONLY)
+==============================================================================
+
+[SUITE 1] Competing Defect Motifs & Full Riemannian Hessian Spectra (Minima)
+  gm_132  (N=132): V= 7875.04534280 | ||g||=5.21e-10 | idx=0 l_min=2.1941 | n5=12 n7= 0
+  gm_392  (N=392): V=72546.25837089 | ||g||=1.55e-11 | idx=0 l_min=4.0458 | n5=12 n7= 0
+  gm_432  (N=432): V=88353.70968196 | ||g||=2.44e-11 | idx=0 l_min=2.7736 | n5=24 n7=12
+  ck_432  (N=432): V=88354.22938070 | ||g||=1.22e-11 | idx=0 l_min=4.3772 | n5=12 n7= 0
+  gm_482  (N=482): V=110317.99660438 | ||g||=5.36e-11 | idx=0 l_min=1.9551 | n5=22 n7=10
+  ck_482  (N=482): V=110318.13992014 | ||g||=1.55e-11 | idx=0 l_min=4.4651 | n5=12 n7= 0
+  gm_492  (N=492): V=115005.09326231 | ||g||=2.81e-11 | idx=0 l_min=3.0836 | n5=24 n7=12
+  ck_492  (N=492): V=115006.98225804 | ||g||=3.23e-09 | idx=0 l_min=4.8663 | n5=12 n7= 0
+  -> Competing-funnel splitting N=432: V(CK) - V(GM) = +0.51969875
+  -> Competing-funnel splitting N=482: V(CK) - V(GM) = +0.14331576
+  -> Competing-funnel splitting N=492: V(CK) - V(GM) = +1.88899573
+
+[SUITE 2] Palais Symmetric-Criticality Higher-Index Saddle Certificates
+  k2_inv_482: V=110319.22413652 (dV=+1.08422) | ||g||=1.52e-11 | FULL_INDEX=2 | ev[:6]=[-36.7093 -36.6372   1.7672   3.891    4.2234   4.4196]
+  k5_c5_482 : V=110319.08607086 (dV=+0.94615) | ||g||=1.29e-10 | FULL_INDEX=5 | ev[:6]=[-17.7314 -15.7208 -15.7208 -13.2309 -13.2309   4.2901]
+  k3_c3_432 : V=88354.64968593 (dV=+0.42031) | ||g||=1.26e-11 | FULL_INDEX=3 | ev[:6]=[-22.8626  -2.749   -2.749    1.9313   1.9313   4.177 ]
+
+[SUITE 3] Complete 33-Step Inter-Funnel Pathway Certificate (GM_482 <-> CK_482)
+  Verified ALL 34 path minima (max ||g||=9.73e-10, n_7: 10 -> 0)
+  Verified ALL 33 bridge saddles: EVERY ONE has ||g|| <= 6.56e-10 and exact Morse index == 1!
+  Bridge saddle PR: median=19.79 (4.11% of N=482)
+  Bottleneck TS #19: V_TS=110319.248381 (+1.251776 above GM, +1.108461 above CK)
+  Running pure-numpy Riemannian steepest-descent connectivity on steps [0, 8, 19, 26, 32]...
+    step  0: SD endpoints match path minima 0 & 1 (|dV|=9.46e-10, g_sd<=2.74e-04)
+    step  8: SD endpoints match path minima 8 & 9 (|dV|=1.51e-09, g_sd<=3.54e-04)
+    step 19: SD endpoints match path minima 19 & 20 (|dV|=1.05e-09, g_sd<=2.93e-04)
+    step 26: SD endpoints match path minima 26 & 27 (|dV|=1.56e-09, g_sd<=7.38e-04)
+    step 32: SD endpoints match path minima 32 & 33 (|dV|=1.32e-09, g_sd<=1.08e-03)
+
+[SUITE 4] Multi-N Index-1 Saddle Spot-Checks & Full-Database Locality Invariance
+  Verified ALL 14 spot-checked index-1 saddles across N=132..492 (100% idx=1, ||g||<1e-6).
+  ktn_132          N=132 (n_TS=2175): PR_med=18.77 (14.2%N) | flips=21.0 | nmoved=41.0 (31.1%N) | bar=0.2335
+  ladder_132       N=132 (n_TS= 347): PR_med=17.60 (13.3%N) | flips=18.0 | nmoved=30.0 (22.7%N) | bar=0.2069
+  ladder_200       N=200 (n_TS= 482): PR_med=16.95 ( 8.5%N) | flips=13.0 | nmoved=19.0 ( 9.5%N) | bar=0.1397
+  ladder_300       N=300 (n_TS= 468): PR_med=16.10 ( 5.4%N) | flips=13.0 | nmoved=18.0 ( 6.0%N) | bar=0.2264
+  ladder_392       N=392 (n_TS= 389): PR_med=17.66 ( 4.5%N) | flips=14.0 | nmoved=20.0 ( 5.1%N) | bar=0.2903
+  ridge_bridge_432 N=432 (n_TS= 195): PR_med=18.23 ( 4.2%N) | flips=14.0 | nmoved=16.0 ( 3.7%N) | bar=0.2519
+  ladder_482       N=482 (n_TS= 501): PR_med=17.95 ( 3.7%N) | flips=14.0 | nmoved=23.0 ( 4.8%N) | bar=0.3746
+  ridge_bridge_492 N=492 (n_TS= 148): PR_med=17.57 ( 3.6%N) | flips=15.0 | nmoved=21.0 ( 4.3%N) | bar=0.2968
+  Total certified non-degenerate index-1 saddles across databases: 4705
+
+[SUITE 5] KTN Small-World, Configuration-Model, 2-Core & Modularity Metrics
+  Mehta et al. (2016) Table 1 N=132 null check: ER L0=2.8966 (Table 1: 2.8959), C0=0.0124 (Table 1: 0.0124)
+  ktn_132    (N=132, n=341, m=1264, <k>=7.41, k_gm=172[50.4%], bc_gm=0.379):
+      L= 2.636 L0=3.127 L/L0=0.8431 (L/Lcm=1.0125 * Lcm/L0=0.8327) diam= 6 | C/C0=14.67 Q=0.2874(ex=-0.0477) | 2core(n=232,<k>=9.96): L/L0=0.864 L/Lcm=1.009 C/C0=11.42
+  ladder_132 (N=132, n=118, m= 260, <k>=4.41, k_gm= 49[41.5%], bc_gm=0.404):
+      L= 2.686 L0=3.338 L/L0=0.8045 (L/Lcm=0.9740 * Lcm/L0=0.8260) diam= 5 | C/C0= 6.50 Q=0.3888(ex=-0.0553) | 2core(n=89,<k>=5.19): L/L0=0.859 L/Lcm=0.990 C/C0=5.72
+  ladder_200 (N=200, n=211, m= 256, <k>=2.43, k_gm= 19[ 9.0%], bc_gm=0.347):
+      L= 5.623 L0=5.579 L/L0=1.0078 (L/Lcm=1.1780 * Lcm/L0=0.8555) diam=14 | C/C0= 2.40 Q=0.7379(ex=+0.0576) | 2core(n=72,<k>=3.25): L/L0=1.071 L/Lcm=1.084 C/C0=2.60
+  ladder_300 (N=300, n=155, m= 189, <k>=2.44, k_gm= 26[16.8%], bc_gm=0.633):
+      L= 4.435 L0=5.237 L/L0=0.8469 (L/Lcm=1.0673 * Lcm/L0=0.7935) diam=10 | C/C0= 4.39 Q=0.6886(ex=+0.0299) | 2core(n=50,<k>=3.36): L/L0=0.929 L/Lcm=1.034 C/C0=4.35
+  ladder_392 (N=392, n=146, m= 242, <k>=3.32, k_gm= 11[ 7.5%], bc_gm=0.130):
+      L= 4.042 L0=4.147 L/L0=0.9746 (L/Lcm=1.1567 * Lcm/L0=0.8425) diam=10 | C/C0= 4.53 Q=0.5450(ex=+0.0039) | 2core(n=58,<k>=5.31): L/L0=1.069 L/Lcm=1.106 C/C0=3.88
+  ladder_482 (N=482, n=171, m= 202, <k>=2.36, k_gm=  4[ 2.3%], bc_gm=0.047):
+      L=12.171 L0=5.505 L/L0=2.2109 (L/Lcm=2.2645 * Lcm/L0=0.9763) diam=33 | C/C0= 7.92 Q=0.8388(ex=+0.1604) | 2core(n=75,<k>=2.83): L/L0=2.710 L/Lcm=2.492 C/C0=10.89
+      -> ladder_482 inter-funnel check: d(GM,CK)=30, minimax barrier above GM=+1.251776
+      -> GM_ball (d<=12)     : n=58 m= 66 <k>=2.28 L/L0=1.190 L/Lcm=1.204 C/C0=3.82
+      -> CK_ball (d<=12)     : n=65 m= 80 <k>=2.46 L/L0=1.255 L/Lcm=1.434 C/C0=4.57
+      -> GM_half (d_gm<d_ck) : n=73 m= 84 <k>=2.30 L/L0=1.572 L/Lcm=1.521 C/C0=4.08
+      -> CK_half (d_ck<d_gm) : n=97 m=116 <k>=2.39 L/L0=1.251 L/Lcm=1.385 C/C0=3.84
+
+[SUITE 6A] Matched-Sparsity Subsampling Control on ktn_132 (n=171, m=202, <k>=2.36)
+  bfs_sparse_m202 : L/L0=0.493+-0.076 | L/Lcm=1.087+-0.059 | C/C0=8.49
+  rw_sparse_m202  : L/L0=0.515+-0.018 | L/Lcm=1.035+-0.011 | C/C0=8.60
+  dfs_sparse_m202 : L/L0=1.220+-0.055 | L/Lcm=1.059+-0.035 | C/C0=0.24
+
+[SUITE 6B] Control C: Frozen-Core Induced-Subgraph Edge Completion (n_core = 50)
+  N=132 (n=50, m:160->184, <k>=7.36, k_gm=38[76%]): L/L0=0.9287 (L/Lcm=1.0056) diam= 3 C/C0=2.92 Q=0.237 | hits d=2:6/50, d>=3:2/40
+  N=200 (n=50, m:84->93, <k>=3.72, k_gm=13[26%]): L/L0=1.0991 (L/Lcm=1.1250) diam= 9 C/C0=2.38 Q=0.508 | hits d=2:4/50, d>=3:1/40
+  N=300 (n=50, m:81->88, <k>=3.52, k_gm=18[36%]): L/L0=0.9229 (L/Lcm=0.9953) diam= 6 C/C0=3.48 Q=0.503 | hits d=2:4/50, d>=3:1/40
+  N=392 (n=50, m:141->158, <k>=6.32, k_gm=11[22%]): L/L0=1.0549 (L/Lcm=1.0567) diam= 5 C/C0=2.57 Q=0.317 | hits d=2:4/50, d>=3:4/40
+  N=482 (n=50, m:67->73, <k>=2.92, k_gm=1[2%]): L/L0=2.3437 (L/Lcm=2.2782) diam=22 C/C0=5.31 Q=0.684 | hits d=2:2/50, d>=3:0/40
+
+[SUITE 7] Random-Quench Basin-Volume Collapse (N=132..500) & Scaling Check
+  N=132:  36/100 distinct ( 36.0%) | GM hits=25/100 (25.0%) | med_dV=0.2679 | med_n7=0.0
+  N=150:  59/ 99 distinct ( 59.6%) | GM hits= 3/ 99 ( 3.0%) | med_dV=0.1635 | med_n7=1.0
+  N=200:  99/100 distinct ( 99.0%) | GM hits= 0/100 ( 0.0%) | med_dV=0.1993 | med_n7=2.0
+  N=300: 100/100 distinct (100.0%) | GM hits= 0/100 ( 0.0%) | med_dV=0.4323 | med_n7=6.0
+  N=392: 100/100 distinct (100.0%) | GM hits= 0/100 ( 0.0%) | med_dV=0.8240 | med_n7=8.0
+  N=432:  99/ 99 distinct (100.0%) | GM hits= 0/ 99 ( 0.0%) | med_dV=0.8821 | med_n7=10.0
+  N=450:  98/ 98 distinct (100.0%) | GM hits= 0/ 98 ( 0.0%) | med_dV=0.9248 | med_n7=11.0
+  N=482: 100/100 distinct (100.0%) | GM hits= 0/100 ( 0.0%) | med_dV=1.1539 | med_n7=12.0
+  N=500:  99/ 99 distinct (100.0%) | GM hits= 0/ 99 ( 0.0%) | med_dV=1.1771 | med_n7=13.0
+  Asymptotic scaling N= 150: ln(M_CGS)~  11.8, L0_ER(<k>~0.1N)~  4.4, ratio N/L0 ~ 34.32 ~ O(ln N)
+  Asymptotic scaling N= 482: ln(M_CGS)~  38.0, L0_ER(<k>~0.1N)~  9.8, ratio N/L0 ~ 49.12 ~ O(ln N)
+  Asymptotic scaling N=1000: ln(M_CGS)~  78.9, L0_ER(<k>~0.1N)~ 17.1, ratio N/L0 ~ 58.37 ~ O(ln N)
+  Asymptotic scaling N=5000: ln(M_CGS)~ 394.5, L0_ER(<k>~0.1N)~ 63.5, ratio N/L0 ~ 78.77 ~ O(ln N)
+
+==============================================================================
+ALL 7 VERIFICATION SUITES PASSED IN 15.81s (EXIT 0)
+==============================================================================

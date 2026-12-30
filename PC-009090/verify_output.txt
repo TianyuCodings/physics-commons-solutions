@@ -1,0 +1,118 @@
+==============================================================================
+SUITE 1: Worldsheet-Axion Boundary Reduction, T-Independence & Bessel Series
+==============================================================================
+Jacobi-Anger expansion error: 8.01e-16
+  T=4.0: strip = +1.945802152937, exact Bessel = +1.945802152937, diff = 2.62e-16
+  T=6.0: strip = +1.945802152937, exact Bessel = +1.945802152937, diff = 2.62e-16
+  T=8.0: strip = +1.945802152937, exact Bessel = +1.945802152937, diff = 1.83e-15
+Small-z check (z=1e-3): F_avg/z^2 = 0.249998 (exact 0.25), F_osc/z^2 = -0.750000 (exact -0.75)
+  z=0.50: F_avg= +0.047362, F_osc=      -0.2112, (F_avg+F_osc)/(-0.5 z^2)=   1.311, F_osc/asymp=0.38957
+  z=1.00: F_avg= +0.142435, F_osc=      -1.2340, (F_avg+F_osc)/(-0.5 z^2)=   2.183, F_osc/asymp=0.59201
+  z=1.85: F_avg= +0.340614, F_osc=     -11.4328, (F_avg+F_osc)/(-0.5 z^2)=   6.482, F_osc/asymp=0.73668
+  z=2.50: F_avg= +0.506464, F_osc=     -52.3930, (F_avg+F_osc)/(-0.5 z^2)=  16.604, F_osc/asymp=0.79147
+  z=4.00: F_avg= +0.911881, F_osc=   -1443.3057, (F_avg+F_osc)/(-0.5 z^2)= 180.299, F_osc/asymp=0.85818
+  z=8.00: F_avg= +2.059014, F_osc=-6542845.5868, (F_avg+F_osc)/(-0.5 z^2)=204463.860, F_osc/asymp=0.92282
+SUITE 1 PASSED.
+
+==============================================================================
+SUITE 2: Kress BIE Accuracy, Hadamard Shape Derivative & Nonlinear Bounce
+==============================================================================
+Kress BIE vs exact Bessel (circle M=64, z=2.405): diff = 3.73e-14
+  Hadamard mode m=0: FD=-3.5365292608, Analytic=-3.5365292606, diff=1.64e-10
+  Hadamard mode m=2: FD=+2.3446861759, Analytic=+2.3446861760, diff=1.08e-10
+  Hadamard mode m=4: FD=-0.7380681897, Analytic=-0.7380681895, diff=1.36e-10
+  Hadamard mode m=6: FD=+0.6912150423, Analytic=+0.6912150421, diff=2.58e-10
+
+Quark-mass Keldysh crossover (m_a = 1.85 sqrt(kappa), A = 0.20, phi = 0):
+m_q/sqrt(k) | gamma_a |       B_0 |      B_LW |      B_NL | dB_NL/dB_LW |    r(0) | r(pi/2) |  max|eom|
+       0.40 |   0.740 |   0.50265 |   0.47045 |   0.45521 |       1.473 |  0.3475 |  0.3558 |  1.30e-15
+       0.60 |   1.110 |   1.13097 |   1.05852 |   0.99072 |       1.936 |  0.4810 |  0.5087 |  3.77e-15
+       0.80 |   1.480 |   2.01062 |   1.88181 |   1.68904 |       2.497 |  0.5787 |  0.6397 |  7.17e-12
+       1.00 |   1.850 |   3.14159 |   2.94033 |   2.51531 |       3.112 |  0.6441 |  0.7496 |  2.73e-12
+       1.20 |   2.220 |   4.52389 |   4.23407 |   3.43982 |       3.740 |  0.6851 |  0.8411 |  8.50e-11
+       1.50 |   2.775 |   7.06858 |   6.61574 |   4.96301 |       4.650 |  0.7171 |  0.9516 |  7.61e-09
+       2.00 |   3.700 |  12.56637 |  11.76131 |   7.75276 |       5.979 |  0.7315 |  1.0871 |  5.05e-07
+       2.50 |   4.625 |  19.63495 |  18.37705 |  10.75433 |       7.060 |  0.7270 |  1.1853 |  5.17e-06
+       3.00 |   5.550 |  28.27433 |  26.46295 |  13.90521 |       7.933 |  0.7168 |  1.2612 |  1.77e-05
+
+Spectral convergence at m_q=2.0, A=0.20: B64=7.7527648573 (eom=3.3e-05), B96=7.7527648573 (eom=5.0e-07), B128=7.7527648573 (eom=5.8e-10)
+
+Finite-tube standing-wave enhancement (k=pi/L, m_q=1.0, m_a=1.85, A=0.20):
+  L*sqrt(k)= 100.0, w_k/m_a=1.0001: B_NL=2.515221, r(0)=0.6441, r(pi/2)=0.7495, eom=2.9e-12
+  L*sqrt(k)=  10.0, w_k/m_a=1.0143: B_NL=2.505793, r(0)=0.6371, r(pi/2)=0.7466, eom=4.5e-12
+  L*sqrt(k)=   6.0, w_k/m_a=1.0393: B_NL=2.488259, r(0)=0.6248, r(pi/2)=0.7408, eom=1.4e-11
+  L*sqrt(k)=   4.0, w_k/m_a=1.0864: B_NL=2.452259, r(0)=0.6013, r(pi/2)=0.7284, eom=3.2e-10
+  L*sqrt(k)=   3.0, w_k/m_a=1.1491: B_NL=2.399423, r(0)=0.5703, r(pi/2)=0.7091, eom=4.5e-09
+  L*sqrt(k)=   2.0, w_k/m_a=1.3118: B_NL=2.246272, r(0)=0.4952, r(pi/2)=0.6517, eom=2.9e-07
+
+Destructive phase phi = pi/2 (m_q=1.0, m_a=1.85):
+  A=0.020: B_NL=3.156687 (B_LW=3.145899), r(0)=1.0139, r(pi/2)=1.0074, eom=2.0e-14
+  A=0.040: B_NL=3.206150 (B_LW=3.158891), r(0)=1.0641, r(pi/2)=1.0327, eom=1.1e-13
+  A=0.050: B_NL=3.248618 (B_LW=3.168705), r(0)=1.1142, r(pi/2)=1.0558, eom=6.9e-13
+  A=0.060: B_NL=3.310112 (B_LW=3.180783), r(0)=1.2042, r(pi/2)=1.0924, eom=8.5e-12
+  A=0.062: B_NL=3.325850 (B_LW=3.183475), r(0)=1.2321, r(pi/2)=1.1026, eom=2.5e-11
+SUITE 2 PASSED.
+
+==============================================================================
+SUITE 3: Nonlinear Nambu-Goto Helicoid Bounce & Finite-Strip 2/27 Theorem
+==============================================================================
+Finite-strip conformal theorem check: (lam_exact - [1 + ln(2L/(pi R))]) / alpha^4 -> 2/27:
+  L/R= 4.0: lam_exact=1.9364681837, 1+ln(2L/piR)=1.9347116558, coeff=0.0738610557 (2/27=0.0740740741)
+  L/R= 8.0: lam_exact=2.6279689171, 1+ln(2L/piR)=2.6278588364, coeff=0.0740613606 (2/27=0.0740740741)
+  L/R=16.0: lam_exact=3.3210128981, 1+ln(2L/piR)=3.3210060170, coeff=0.0740732818 (2/27=0.0740740741)
+  L/R=32.0: lam_exact=4.0141536276, 1+ln(2L/piR)=4.0141531975, coeff=0.0740740245 (2/27=0.0740740741)
+
+Small-P^4 expansion (L=2.0 fm, m_u=0.30 GeV, kappa0=0.18 GeV^2):
+  c2_num = 7.4154722054, c2_ana = 7.4154722054, rel_err = 1.66e-14
+  c4_num = 4.0023726441, c4_ana = 4.0023722097, rel_err = 1.09e-07
+  Direct dB check at P=0.00635 GeV: exact=2.9944361496e-04, Taylor(P^4)=2.9944361493e-04, rel_err=7.53e-11
+  Saddle stationarity at P=0.400 GeV: |dB/dR|=2.22e-09, |dB/da|=2.22e-09
+SUITE 3 PASSED.
+
+==============================================================================
+SUITE 4: Expanding-Tube Breakup Diagnostics & Two-Break Bipolar Hadrons
+==============================================================================
+Fixed-length tube (kappa0 = 0.18 GeV^2; naive Lund sigma0 = 0.2394 GeV; Monash = 0.335 GeV):
+ L (fm) | sig_quad(u) | sig_NL(u) |  kurt(u) | P_crit(u) | sig_NL(s0) | s/u sig
+   1.00 |      0.3084 |    0.1939 |  -0.2671 |    0.3044 |     0.1673 |  0.8625
+   1.50 |      0.3440 |    0.2790 |  -0.1828 |    0.5071 |     0.2582 |  0.9255
+   2.00 |      0.3672 |    0.3255 |  -0.1088 |    0.7069 |     0.3071 |  0.9436
+   2.50 |      0.3842 |    0.3510 |  -0.0724 |    0.9050 |     0.3336 |  0.9502
+   3.00 |      0.3976 |    0.3683 |  -0.0584 |    1.1017 |     0.3513 |  0.9538
+   4.00 |      0.4178 |    0.3928 |  -0.0465 |    1.4930 |     0.3763 |  0.9582
+
+Expanding tube averaged over Lund P(Gamma) (a=0.68, b=0.98 GeV^-2, kappa0=0.18 GeV^2):
+  u/d (0.300 GeV): sqrt(<P^2>)_NL=0.3448 GeV (kappa_eff=0.3734 GeV^2), kurt_NL=+0.0062, kurt_Q=+0.0273, tail(0.9/1.2 GeV)=1.019/0.967
+  s   (0.421 GeV): sqrt(<P^2>)_NL=0.3303 GeV (kappa_eff=0.3427 GeV^2), kurt_NL=+0.0127, kurt_Q=+0.0302, tail(0.9/1.2 GeV)=1.135/1.393
+  s*  (0.500 GeV): sqrt(<P^2>)_NL=0.3233 GeV (kappa_eff=0.3284 GeV^2), kurt_NL=+0.0091, kurt_Q=+0.0296, tail(0.9/1.2 GeV)=1.163/1.586
+
+Two-break finite hadron spectra (exact bipolar conformal modulus, kappa0=0.18 GeV^2):
+  rho(770)  [u ubar]: ell=0.85 fm, lam_bip=1.7463, sig_q=0.3163 GeV, sqrt(<pT_h^2>)=0.4473 GeV
+  K*(892)   [u sbar]: ell=0.98 fm, lam_bip=1.6834, sig_q=0.3106 GeV, sqrt(<pT_h^2>)=0.4392 GeV
+  phi(1020) [s sbar]: ell=1.12 fm, lam_bip=1.6361, sig_q=0.3062 GeV, sqrt(<pT_h^2>)=0.4330 GeV
+  a2(1320)  [u ubar]: ell=1.44 fm, lam_bip=2.4237, sig_q=0.3727 GeV, sqrt(<pT_h^2>)=0.5270 GeV
+  rho3(1690)[u ubar]: ell=1.85 fm, lam_bip=2.6950, sig_q=0.3929 GeV, sqrt(<pT_h^2>)=0.5557 GeV
+
+Luscher transverse broadening vs Wong-Wang-Wu transverse confinement threshold (m_0=0.005 GeV):
+  L=0.6 fm: w_perp(L)=0.415 fm, m_perp0(WWW)=1.142 GeV, L_th(WWW)=2.50 fm
+  L=1.0 fm: w_perp(L)=0.456 fm, m_perp0(WWW)=1.041 GeV, L_th(WWW)=2.28 fm
+  L=2.0 fm: w_perp(L)=0.505 fm, m_perp0(WWW)=0.939 GeV, L_th(WWW)=2.06 fm
+  L=3.0 fm: w_perp(L)=0.532 fm, m_perp0(WWW)=0.891 GeV, L_th(WWW)=1.95 fm
+SUITE 4 PASSED.
+
+==============================================================================
+SUITE 5: Flavor-Ratio Diagnostics under Realistic Lattice Worldsheet Axions
+==============================================================================
+All 25 nonlinear bounces converged (max |eom| = 9.20e-05):
+    A | (s/u)_NL (s/u)_LW  enh_s/u | (qq/u)_NL (qq/u)_LW   enh_qq | log10(c/u)_NL log10(c/u)_LW
+ 0.00 |   0.2170   0.2170    1.00x |   0.00093   0.00093    1.00x |       -11.543       -11.543
+ 0.10 |   0.2571   0.2227    1.18x |   0.00422   0.00104    4.54x |        -6.785       -11.349
+ 0.15 |   0.2888   0.2296    1.33x |   0.00760   0.00120    8.18x |        -6.002       -11.115
+ 0.20 |   0.3203   0.2393    1.48x |   0.01198   0.00145   12.89x |        -5.436       -10.804
+ 0.25 |   0.3503   0.2515    1.61x |   0.01729   0.00182   18.61x |        -4.994       -10.428
+ 0.30 |   0.3785   0.2661    1.74x |   0.02348   0.00236   25.27x |        -4.632       -10.003
+SUITE 5 PASSED.
+
+==============================================================================
+ALL 5 VERIFICATION SUITES PASSED SUCCESSFULLY in 65.36 s.
+==============================================================================

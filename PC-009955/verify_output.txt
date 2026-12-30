@@ -1,0 +1,86 @@
+==============================================================================
+SECTION 1: PUBLISHED BENCHMARK REPRODUCTIONS
+==============================================================================
+[Benchmark 1A] STAR BES-II Lambda slope : b = 0.4980 +- 0.1029 (published 2611.03044: 0.498 +- 0.103)
+[Benchmark 1B] STAR BES-II Xi Direct  : b = 0.073 +- 0.700 (published 2611.03237: 0.07 +- 0.70)
+[Benchmark 1B] STAR BES-II Xi Indirect: b = 0.706 +- 0.438 (published 2611.03237: 0.71 +- 0.44)
+[Benchmark 1C] 3FD 3 GeV Eq.(29) repro  : [3.756 4.346 5.087 5.42 ] vs Fig.4 [3.616 4.292 5.098 5.361] (max diff=0.140%)
+
+==============================================================================
+SECTION 2: CORRELATED-GLS ANALYSIS & 10-ENERGY WORLD CURVATURE SIGN INVERSION
+==============================================================================
+BES-II (7.7-17.3, r_unc=2.0%): k2 = +0.4049 +- 0.0650, chi2/ndf = 10.32/13 vs flat 56.84/14, dchi2 = 46.52 (6.82 sigma)
+  Sensitivity r_unc=0.0%: k2 = +0.4043 +- 0.0615 (7.14 sigma)
+  Sensitivity r_unc=2.0%: k2 = +0.4049 +- 0.0650 (6.82 sigma)
+  Sensitivity r_unc=3.5%: k2 = +0.4058 +- 0.0712 (6.31 sigma)
+  Functional form comparison (ndf=13): quad chi2=10.32, cosh chi2=10.26 (alpha=0.874), linear-cusp chi2=13.09
+All 7 BES energies (7.7-27.0): k2 = +0.3546 +- 0.0581 (6.66 sigma, chi2/ndf=25.33/20)
+FXT (2.55-3.0 GeV, u<=0.86)  : k2 = -0.699 +- 0.477, k_u = -0.61 +- 0.41
+BES-II (7.7-17.3, u<=0.52)   : k_u = +2.32 +- 0.38
+Scaled-curvature sign change : Delta k_u = +2.93 +- 0.56 (5.23 sigma)
+GLS Xi Direct (7.7-27)       : k2 = +0.006 +- 0.468 (chi2/ndf=14.73/18)
+GLS Xi Indirect (7.7-27)     : k2 = +0.505 +- 0.326 (chi2/ndf=12.64/18)
+
+==============================================================================
+SECTION 3: COMPLETE DISENTANGLEMENT OF ALL SIX NON-VORTICAL EFFECTS
+==============================================================================
+[Effect 1: Acceptance] pT_floor(|y|=0.91)=0.623, (|y|=1.193)=1.103 GeV/c; Delta<pT> = +0.084 (0.91), +0.472 GeV/c (1.193)
+  STAR  7.7 GeV dP/dpT = -0.7509 +- 0.1863 %/(GeV/c) (-4.03 sigma)
+  STAR  9.2 GeV dP/dpT = -0.3794 +- 0.1368 %/(GeV/c) (-2.77 sigma)
+  STAR 11.5 GeV dP/dpT = -0.1593 +- 0.1147 %/(GeV/c) (-1.39 sigma)
+  STAR 14.6 GeV dP/dpT = +0.0679 +- 0.1025 %/(GeV/c) (+0.66 sigma)
+  STAR 17.3 GeV dP/dpT = +0.0361 +- 0.1254 %/(GeV/c) (+0.29 sigma)
+  Acceptance-corrected BES-II: k2 = +0.4209 +- 0.0657 (dchi2=49.53, 7.04 sigma)
+[Effect 2: pT-coupled feed-down (7.7 GeV)] 1+delta_L(pT>0.50)=0.8833 -> (pT>1.103)=0.8697 (-1.55%)
+[Effect 3: Chemical muB(y), T(y) (7.7 GeV)] Benchmark delta_Xi(7.7,200)=+23.56%, +26.93% (pub +24.2%, +27.1%); 1+delta_L(y=0)=0.9006 -> (y=1.2)=0.8741 (-2.94%)
+[Effect 4: Exact 3D Wigner rotation (y=0->2.0)] Sig0: -0.033%, Sig*: -0.266%, Xi: -0.119%
+[Effect 5: Exact Pauli-Lubanski theorem] k2_BI(pT=1.2)=-0.03845, exact global min=-1/16=-0.0625; Gaussian const-vort k2 = {'7.7 GeV (sig_f=0.95)': -0.0104, '17.3 GeV (sig_f=1.25)': -0.018}
+
+==============================================================================
+SECTION 4: EXACT PROOFS OF PUBLISHED ARTIFACTS (3FD & SMASH+CLVisc)
+==============================================================================
+[Artifact A: 3FD Covariant Identity] 3D integral vs analytic max error = 1.96e-08
+  Spurious Ivanov boost factor R_Iv(y_h, T=120 MeV): y_h=0.0: 1.000x, y_h=0.5: 1.246x, y_h=0.7: 1.517x, y_h=1.0: 2.220x, y_h=1.3: 3.500x, y_h=1.5: 4.878x, y_h=2.0: 11.905x
+  3FD 3 GeV vs STAR (|y|<=0.7, 5 bins): RAW chi2=11.84 -> Cov-corr chi2=4.05 -> Cov+N_part chi2=2.41
+    Cov+N_part profile at y_h=[0,0.3,0.5,0.7]: [3.325 3.549 3.666 3.408]% (turns over past y_h=0.5!)
+[Artifact B: CLVisc (2606.10341v2) vs constant-vorticity Cooper-Frye box |y_f| <= Y_edge]
+   7.7 GeV (y_b=2.09, Y_edge=1.31): CLV(2.0/0)=1.400 vs Box=1.387 | CLV(2.5/0)=2.057 vs Box=2.056 | max_err=0.034
+   9.2 GeV (y_b=2.27, Y_edge=1.52): CLV(2.0/0)=1.198 vs Box=1.210 | CLV(2.5/0)=1.734 vs Box=1.720 | max_err=0.044
+  11.5 GeV (y_b=2.50, Y_edge=1.65): CLV(2.0/0)=1.150 vs Box=1.127 | CLV(2.5/0)=1.539 vs Box=1.554 | max_err=0.032
+  14.6 GeV (y_b=2.74, Y_edge=1.83): CLV(2.0/0)=1.081 vs Box=1.038 | CLV(2.5/0)=1.339 vs Box=1.359 | max_err=0.043
+
+==============================================================================
+SECTION 5: SIX-MODEL QUANTITATIVE DISCRIMINATION TABLE (GLS chi^2)
+==============================================================================
+  SMASH+CLVisc+FD (2606.10341, 7.7-17.3)     | abs= 87.83/19 | shp= 68.85/14 (p=3.12e-09, 5.93sig)
+  Liang geometric (2611.03044, 9.2-14.6)     | abs= 57.12/12 | shp= 25.30/ 9 (p=2.65e-03, 3.01sig)
+  MUSIC+3DGlauber (2106.08125, 7.7)          | abs= 34.49/ 3 | shp=  5.04/ 2 (p=8.05e-02, 1.75sig)
+  AMPT (2105.13481, 7.7)                     | abs= 70.33/ 3 | shp= 49.53/ 2 (p=1.75e-11, 6.73sig)
+  3FD RAW varpi+V (2201.04527, 7.7)          | abs=443.73/ 3 | shp=105.16/ 2 (p=1.46e-23, 10.00sig)
+  3FD COV-CORR varpi+V (7.7)                 | abs= 26.35/ 3 | shp= 17.69/ 2 (p=1.44e-04, 3.80sig)
+  SMASH HRG EOS (2603.27521, 3.0)            | abs=  2.87/ 6 | shp=  2.33/ 5 (p=8.02e-01, 0.25sig)
+  AMPT (2105.13481, 3.0)                     | abs= 24.29/ 6 | shp=  0.78/ 5 (p=9.78e-01, 0.03sig)
+
+==============================================================================
+SECTION 6: FORWARD-RAPIDITY (|y| > 1.2) KINEMATIC & OAM BOUNDS TABLE
+==============================================================================
+   sNN   y_b  yL_NN   yL_F  yOm_NN  Y_pk(J)  J(|Y|<1)
+   3.0  1.05   0.48   0.90    0.00     0.74       544
+   7.7  2.09   1.80   2.07    1.37     0.97       659
+   9.2  2.27   1.99   2.26    1.58     0.99       733
+  11.5  2.50   2.22   2.49    1.84     1.03       662
+  14.6  2.74   2.47   2.74    2.09     1.06       756
+  17.3  2.91   2.64   2.91    2.27     1.06       732
+  19.6  3.04   2.77   3.03    2.40     1.10       614
+  27.0  3.36   3.09   3.36    2.73     1.13       698
+ 200.0  5.36   5.10   5.36    4.74     1.68       301
+
+Quantum-statistical nonlinear saturation: P_1/2 = tanh(varpi*/2) <= 1; >10% linear-response breakdown for varpi* > 1.168 (P_lin > 58.4%, P_exact > 52.5%)
+
+BES-II (7.7-17.3 GeV) acceptance-corrected ratio P(|y|)/P0:
+  |y| = 1.2: 1.606 +- 0.095 (95% CL lower bound > 1.421; excludes flat/CLVisc & Liang)
+  |y| = 1.5 (quad continuation ref): 1.947 +- 0.148
+  MUSIC+3DGlauber 7.7 GeV (converted to |y|): P(1.2)/P0=2.180, P(1.5)/P0=2.637, P(1.8)/P0=2.978
+  MUSIC+3DGlauber 200 GeV (converted to |y|): P(1.0)=0.174%, P(2.5)=0.442%, P(3.5)=0.910%, P(4.0)=1.012%
+
+ALL ASSERTIONS PASSED SUCCESSFULLY in 1.72 s.

@@ -1,0 +1,65 @@
+========================================================================
+TEST 1: Small-Sphere Expansions, Minkowski Hawking Excess, Momentum Flux
+========================================================================
+  Minkowski graph constraints at x0: mu = -2.257e-13, |J|_g = 7.597e-14
+  Minkowski geodesic sphere m_H/r^3: num=0.467796973974, (1/10)|K_tf|^2=0.467796973974
+  Momentum flux identity |int_S2(-P X + omega^perp) - (4pi/3)(8pi J)| = 5.024e-15
+  [PASS] TEST 1
+
+========================================================================
+TEST 2: Closed-Form Linearized Static h^(2) and Papkovich-Neuber q^(2)
+========================================================================
+  Closed-form static h^(2): E^(2)=0.7178761748 (Delta_R/12=0.7178761748), res_gamma=4.44e-16, res_H=4.44e-16
+  Papkovich-Neuber q^(2): rank=28, max|div LW|=3.74e-08, bdy_res=1.34e-10, |P_ADM - (4pi/3)J|=5.34e-11
+  [PASS] TEST 2
+
+========================================================================
+TEST 3: Full Nonlinear Theorem 1 DEC Extensions on 3 Initial Data Sets
+========================================================================
+
+  --- Case: Generic timelike matter (mu = 1.6 |J|, K != 0, shear != 0) ---
+  mu(p)=0.045016, |J(p)|=0.028135, sqrt(mu^2-|J|^2)=0.035140, M0=12.0
+    r=0.0400: min(mu-|J|)=+1.157e-09, min(H-|P|)=+0.3997, m_ADM/Vol=0.272752, diff=+2.376e-01
+    r=0.0200: min(mu-|J|)=+1.446e-10, min(H-|P|)=+0.4000, m_ADM/Vol=0.157108, diff=+1.220e-01
+    r=0.0100: min(mu-|J|)=+1.808e-11, min(H-|P|)=+0.4000, m_ADM/Vol=0.098367, diff=+6.323e-02
+    r=0.0050: min(mu-|J|)=+2.260e-12, min(H-|P|)=+0.4000, m_ADM/Vol=0.068079, diff=+3.294e-02
+
+  --- Case: Boosted FLRW dust (rho_0=0.05, v=0.6, gamma=1.25 => gamma*rho_0=0.0625 < mu=0.078125) ---
+  mu(p)=0.078125, |J(p)|=0.046875, sqrt(mu^2-|J|^2)=0.062500, M0=12.0
+    r=0.0400: min(mu-|J|)=+1.158e-09, min(H-|P|)=+0.3997, m_ADM/Vol=0.303712, diff=+2.412e-01
+    r=0.0200: min(mu-|J|)=+1.447e-10, min(H-|P|)=+0.3999, m_ADM/Vol=0.186929, diff=+1.244e-01
+    r=0.0100: min(mu-|J|)=+1.808e-11, min(H-|P|)=+0.4000, m_ADM/Vol=0.127049, diff=+6.455e-02
+    r=0.0050: min(mu-|J|)=+2.260e-12, min(H-|P|)=+0.4000, m_ADM/Vol=0.095933, diff=+3.343e-02
+
+  --- Case: Null matter (mu = |J| > 0 => sqrt(mu^2-|J|^2) = 0, rules out mu(p)) ---
+  mu(p)=0.028135, |J(p)|=0.028135, sqrt(mu^2-|J|^2)=0.000000, M0=12.0
+    r=0.0400: min(mu-|J|)=+1.157e-09, min(H-|P|)=+0.3997, m_ADM/Vol=0.255775, diff=+2.558e-01
+    r=0.0100: min(mu-|J|)=+1.808e-11, min(H-|P|)=+0.4000, m_ADM/Vol=0.080665, diff=+8.066e-02
+    r=0.0025: min(mu-|J|)=+2.825e-13, min(H-|P|)=+0.4000, m_ADM/Vol=0.031799, diff=+3.180e-02
+    r=0.0005: min(mu-|J|)=+2.260e-15, min(H-|P|)=+0.4000, m_ADM/Vol=0.013016, diff=+1.302e-02
+  Null-matter decay rate: ratio(r=0.0025)/ratio(r=0.0005) = 2.4431 (asymptotic sqrt(5) = 2.2361)
+  Null-matter at r=0.0005: m_ADM/Vol = 0.013016 < mu(p) = 0.028135 (strictly rules out mu(p)!)
+  [PASS] TEST 3
+
+========================================================================
+TEST 4: Theorem 3 Boosted-Schwarzschild DEC Fill-in with Horizon
+========================================================================
+  v=0.0: DR(h)=-8.88e-08, |div pi|=0.00e+00, E=1.00000000 (gamma*m=1.00000000), P_z=0.00000000 (+gamma*v*m=0.00000000), |J_ang|=0.00e+00
+  v=0.4: DR(h)=-2.00e-07, |div pi|=4.44e-11, E=1.09108945 (gamma*m=1.09108945), P_z=0.43643578 (+gamma*v*m=0.43643578), |J_ang|=1.82e-16
+  v=0.8: DR(h)=+2.11e-07, |div pi|=4.05e-10, E=1.66666667 (gamma*m=1.66666667), P_z=1.33333333 (+gamma*v*m=1.33333333), |J_ang|=1.79e-15
+  Annulus [1/2, 1] BVP determinant strictly nonzero for all l=2..40 (min |det| = 372.0)
+  Log-bent Schwarzschild slice (v=0.85, r=0.001): max spacelike ratio = 0.940690 (< 1), min radial-proj area ratio = 1.003e+06 (>> 1)
+  Unconditional ABKK lower-bound coefficient sqrt(16*pi / 10^18) = 7.089815e-09 > 0
+  [PASS] TEST 4
+
+========================================================================
+TEST 5: Boost-Balanced Spinor Pairing, Spherical Monotonicity, Separation
+========================================================================
+  Spinor pairing (200 trials + eta=8.0): F=1.000000, (t1+t2)/2=2.5000000000 (exact sqrt(mu^2-|J|^2)=2.5000000000)
+  Spherically symmetric monotonicity: analytic_err=8.327e-17, fd_err=2.101e-10
+  Wiggly Minkowski graph enclosing S_1 at rho=1.02: |S_rho|/|S_1| = 0.664969 < 1 (no MOTS/MITS)
+  [PASS] TEST 5
+
+========================================================================
+ALL 5 VERIFICATION SUITES PASSED SUCCESSFULLY in 19.42s!
+========================================================================
