@@ -4,10 +4,11 @@ Standalone Verification Script for PC-001747:
 Kinetic Heating and Acceleration of Minor Ions in Solar Coronal Holes.
 
 Dependencies: Python 3 standard library, numpy, scipy ONLY (zero network, zero external files).
-Runtime: < 120 s single-threaded. Exit code 0 confirms all mathematical identities, Vlasov
-benchmarks, LOS radiative-transfer benchmarks, PDE validations & accuracy audits, full
-110-observable (Cranmer+2008 53-point O VI compilation + 8 Mg X) and 36-observable (Table 1
-+ 8 Mg X) UVCS confrontations, misfit-aware error models (Birge variance rescaling and
+Runtime: < 5 min (uses multiprocessing capped at <= 16 workers, <= 32 cores). Exit code 0
+confirms all mathematical identities, Vlasov benchmarks, LOS radiative-transfer benchmarks,
+PDE validations & accuracy audits, SEPARATE wave-amplitude optimization for every model
+and every dataset (36-obs Table 1 + Mg X, 68-obs r>=2.0 + Mg X, 110-obs replicate-floor,
+and 110-obs published raw errors), misfit-aware error models (Birge variance rescaling and
 additive fractional systematic error floors), full collisional+resonant non-Maxwellian 2D VDF
 LOS synthesis, low-corona Mg X budgets, and volumetric power/wave-transport diagnostics.
 """
@@ -22,6 +23,7 @@ from scipy.special import erf, wofz
 from scipy.optimize import brentq, curve_fit, root
 from scipy.integrate import solve_ivp
 from scipy.linalg import lapack
+from concurrent.futures import ProcessPoolExecutor
 
 # ======================================================================
 # 0. PHYSICAL CONSTANTS (SI) & PUBLISHED OBSERVATIONAL DATASETS
@@ -1229,21 +1231,30 @@ def make_pcw_ql_fn(P_ref, A_i, Z_i, f_P=0.0, eta_O=3.2, eta_P=1.5, k_grid=None,
 
 def solve_coupled_pcw(bg, r_e, P_ref, f_P=0.0, eta_O=3.2, eta_P=1.5, active_depletion=True,
                       sigma_c=0.92, radial_law="kolm", n_couple=3, Nvp=44, Nvt=32,
-                      compute_disc_mom_res_O5=False):
+                      compute_disc_mom_res_O5=False, fit_only=False, warm_state=None,
+                      return_warm=False):
     k_grid = np.linspace(0.05, 1.45, 281)
     def ip(): return {"Tpar": bg["Tp"].copy(), "Tperp": bg["Tp"].copy(), "u_i": bg["up"].copy()}
-    profs = {"p": {"Tpar": bg["Tp"].copy(), "Tperp": bg["Tp"] * 1.3, "u_i": bg["up"].copy()},
-             "He2+": ip(), "O6+": ip(), "O5+": ip(), "Mg9+": ip(), "Fe9+": ip()}
+    if warm_state is not None:
+        profs = {k: {mk: mv.copy() for mk, mv in v.items()} for k, v in warm_state["profs"].items()}
+        F_prev = dict(warm_state["F"])
+    else:
+        profs = {"p": {"Tpar": bg["Tp"].copy(), "Tperp": bg["Tp"] * 1.3, "u_i": bg["up"].copy()},
+                 "He2+": ip(), "O6+": ip(), "O5+": ip(), "Mg9+": ip(), "Fe9+": ip()}
+        F_prev = {}
     A_O = A_P = None; khO = np.full(len(bg["r"]), 0.85); khP = khO.copy()
     sols = {}
-    n_it = n_couple if active_depletion else 1
+    n_it = (2 if (warm_state is not None and active_depletion and fit_only) else n_couple) if active_depletion else 1
     for ci in range(n_it):
         if active_depletion:
             k_grid, A_O, khO = compute_self_consistent_attenuation(bg, profs, "O", sigma_c, 1.0, k_grid)
             if f_P > 0.0:
                 _, A_P, khP = compute_self_consistent_attenuation(bg, profs, "P", sigma_c, 1.0, k_grid)
         is_last = (ci == n_it - 1)
-        sp_list = (["O5+", "Mg9+", "O6+", "He2+"] if active_depletion else ["O5+", "Mg9+", "He2+"]) if is_last else ["O6+", "He2+", "O5+"]
+        if is_last:
+            sp_list = ["O5+", "Mg9+"] if fit_only else (["O5+", "Mg9+", "O6+", "He2+"] if active_depletion else ["O5+", "Mg9+", "He2+"])
+        else:
+            sp_list = ["O6+", "He2+", "O5+"]
         nvp_i, nvt_i = (Nvp, Nvt) if is_last else (28, 20)
         n_out = 7 if is_last else 3
         n_bgs = 14 if is_last else 8
@@ -1254,10 +1265,14 @@ def solve_coupled_pcw(bg, r_e, P_ref, f_P=0.0, eta_O=3.2, eta_P=1.5, active_depl
                                   A_O if active_depletion else None,
                                   A_P if active_depletion else None, radial_law)
             vpr, vpm = ((-400e3, 1400e3), 1400e3) if nm == "He2+" else (((-300e3, 1100e3), 1100e3) if nm == "Mg9+" else ((-350e3, 1300e3), 1350e3))
-            # Warm-start (ui, Ti_eff) from prior coupling iteration for rapid identical convergence
-            ui0 = profs[nm]["u_i"] if ci > 0 else None
-            Ti0 = (2.0 * profs[nm]["Tperp"] + profs[nm]["Tpar"]) / 3.0 if ci > 0 else None
-            F0 = sols[nm]["F"] if (nm in sols and sols[nm]["F"].shape == (len(bg["r"]), nvp_i, nvt_i)) else None
+            has_w = (ci > 0) or (warm_state is not None)
+            ui0 = profs[nm]["u_i"] if has_w else None
+            Ti0 = (2.0 * profs[nm]["Tperp"] + profs[nm]["Tpar"]) / 3.0 if has_w else None
+            F0 = None
+            if nm in sols and sols[nm]["F"].shape == (len(bg["r"]), nvp_i, nvt_i):
+                F0 = sols[nm]["F"]
+            elif (nm, nvp_i, nvt_i) in F_prev:
+                F0 = F_prev[(nm, nvp_i, nvt_i)]
             sol = solve_gyrotropic_fp(
                 bg, sp["A"], sp["Z"], D_fn, r_e, vpr, nvp_i, vpm, nvt_i,
                 True, True, True, n_out, n_bgs, ui0, Ti0, F0,
@@ -1265,22 +1280,29 @@ def solve_coupled_pcw(bg, r_e, P_ref, f_P=0.0, eta_O=3.2, eta_P=1.5, active_depl
             )
             sols[nm] = sol
             profs[nm] = {"Tpar": sol["Tpar"], "Tperp": sol["Tperp"], "u_i": sol["u_i"]}
-    if active_depletion:
+            F_prev[(nm, nvp_i, nvt_i)] = sol["F"]
+    if active_depletion and not fit_only:
         k_grid, A_O, khO = compute_self_consistent_attenuation(bg, profs, "O", sigma_c, 1.0, k_grid)
         if f_P > 0.0:
             _, A_P, khP = compute_self_consistent_attenuation(bg, profs, "P", sigma_c, 1.0, k_grid)
-    return sols, {"k_grid": k_grid, "A_O": A_O, "A_P": A_P, "khO": khO, "khP": khP}
+    att = {"k_grid": k_grid, "A_O": A_O, "A_P": A_P, "khO": khO, "khP": khP}
+    if return_warm:
+        return sols, att, {"profs": profs, "F": F_prev}
+    return sols, att
 
 
-def solve_stochastic_fp(bg, A_i, Z_i, r_e, mode_stoch, c1, c2, Lb, slope_a, sigma_c=0.92, amp=1.0, Nvp=44, Nvt=32):
+def solve_stochastic_fp(bg, A_i, Z_i, r_e, mode_stoch, c1, c2, Lb, slope_a, sigma_c=0.92, amp=1.0,
+                        Nvp=44, Nvt=32, warm_sol=None):
     Om_i = (Z_i / A_i) * bg["Op"]
     Lperp = Lb * np.sqrt(bg["B_base"] / bg["B"])
     rho_p = np.sqrt(2.0 * KB * bg["Tp"] / MP) / bg["Op"]
     w_th = np.sqrt(2.0 * KB * bg["Tp"] / (A_i * MP))
-    w_est = np.maximum(w_th, 0.8 * bg["v_rms"])
-    sol = None
-    in_fine = False
-    for it in range(11):
+    w_est = warm_sol["w_perp"].copy() if warm_sol is not None else np.maximum(w_th, 0.8 * bg["v_rms"])
+    sol = warm_sol
+    in_fine = (warm_sol is not None)
+    max_it = 14 if warm_sol is not None else 11
+    tol_fin = 2.0e-3 if warm_sol is not None else 6.0e-3
+    for it in range(max_it):
         rho_i = w_est / Om_i
         if mode_stoch == "johnston_hb":
             lam_hb = rho_p * ((1.0 - sigma_c)**(-0.25))
@@ -1301,32 +1323,278 @@ def solve_stochastic_fp(bg, A_i, Z_i, r_e, mode_stoch, c1, c2, Lb, slope_a, sigm
                                   True, True, False, 7 if is_fin else 3, 14 if is_fin else 8, ui0, Ti0, F0)
         rel = float(np.max(np.abs(sol["w_perp"] - w_est) / np.maximum(sol["w_perp"], 1e4)))
         w_est = 0.40 * sol["w_perp"] + 0.60 * w_est
-        if is_fin and (rel < 6.0e-3 or is_tiny):
+        if is_fin and ((rel < tol_fin and (warm_sol is None or it >= 1)) or is_tiny):
             break
         if (not is_fin) and it >= 3 and rel < 2.0e-2:
             in_fine = True
     return sol
 
 
-def solve_isotropic_fp(bg, A_i, Z_i, r_e, D_iso_ref, Nvp=44, Nvt=32):
+def solve_isotropic_fp(bg, A_i, Z_i, r_e, D_iso_ref, Nvp=44, Nvt=32, warm_sol=None):
     v25 = float(np.interp(2.5, bg["r"], bg["v_rms"])); B25 = float(np.interp(2.5, bg["r"], bg["B"]))
     Dr = D_iso_ref * ((bg["v_rms"] / v25)**3) * np.sqrt(bg["B"] / B25)
     def D_fn(b, vp, vt):
         sh = (len(b["r"]), len(vp), len(vt)); D3 = np.broadcast_to(Dr[:, None, None], sh).copy()
         return D3, np.zeros(sh), D3
-    return solve_gyrotropic_fp(bg, A_i, Z_i, D_fn, r_e, (-350e3, 1250e3), Nvp, 1350e3, Nvt, True, True, False, 8, 16)
+    ui0 = warm_sol["u_i"] if warm_sol is not None else None
+    Ti0 = (2.0 * warm_sol["Tperp"] + warm_sol["Tpar"]) / 3.0 if warm_sol is not None else None
+    F0 = warm_sol["F"] if warm_sol is not None else None
+    return solve_gyrotropic_fp(bg, A_i, Z_i, D_fn, r_e, (-350e3, 1250e3), Nvp, 1350e3, Nvt,
+                               True, True, False, 8, 16, ui0, Ti0, F0)
 
 
 # ======================================================================
+# 5B. SEPARATE WAVE-AMPLITUDE OPTIMIZER (EVERY MODEL x EVERY DATASET)
+# ======================================================================
+MODEL_SPECS = [
+    # Undamped WKB Model C cyclotron models
+    {"key": "M1a",      "label": "M1a Oblique passive (etaO=3.2)",      "kind": "pcw", "bg_key": "C",     "mod": "C", "p_init": 3.1e7, "f_P": 0.0,  "eta_O": 3.2, "eta_P": 1.5, "active": False, "sc": 0.92,  "rlaw": "kolm"},
+    {"key": "M1b",      "label": "M1b Oblique ACTIVE (etaO=3.2,sc=.92)","kind": "pcw", "bg_key": "C",     "mod": "C", "p_init": 3.1e7, "f_P": 0.0,  "eta_O": 3.2, "eta_P": 1.5, "active": True,  "sc": 0.92,  "rlaw": "kolm"},
+    {"key": "M1c",      "label": "M1c Oblique ACTIVE (etaO=4.0,sc=.92)","kind": "pcw", "bg_key": "C",     "mod": "C", "p_init": 3.0e7, "f_P": 0.0,  "eta_O": 4.0, "eta_P": 1.5, "active": True,  "sc": 0.92,  "rlaw": "kolm"},
+    {"key": "M1b_96",   "label": "M1b ACTIVE high-imb (sc=0.96)",       "kind": "pcw", "bg_key": "C",     "mod": "C", "p_init": 3.1e7, "f_P": 0.0,  "eta_O": 3.2, "eta_P": 1.5, "active": True,  "sc": 0.96,  "rlaw": "kolm"},
+    {"key": "M1b_985",  "label": "M1b ACTIVE high-imb (sc=0.985)",      "kind": "pcw", "bg_key": "C",     "mod": "C", "p_init": 3.1e7, "f_P": 0.0,  "eta_O": 3.2, "eta_P": 1.5, "active": True,  "sc": 0.985, "rlaw": "kolm"},
+    {"key": "M2",       "label": "M2  Hybrid ACTIVE (fP=0.30,sc=.92)",  "kind": "pcw", "bg_key": "C",     "mod": "C", "p_init": 3.2e7, "f_P": 0.30, "eta_O": 3.2, "eta_P": 1.5, "active": True,  "sc": 0.92,  "rlaw": "kolm"},
+    {"key": "M3a",      "label": "M3a PurePar passive (etaP=1.5)",      "kind": "pcw", "bg_key": "C",     "mod": "C", "p_init": 3.2e7, "f_P": 1.0,  "eta_O": 3.2, "eta_P": 1.5, "active": False, "sc": 0.92,  "rlaw": "kolm"},
+    {"key": "M3b",      "label": "M3b PurePar ACTIVE (etaP=1.5,sc=.92)","kind": "pcw", "bg_key": "C",     "mod": "C", "p_init": 3.3e7, "f_P": 1.0,  "eta_O": 3.2, "eta_P": 1.5, "active": True,  "sc": 0.92,  "rlaw": "kolm"},
+    # Constant resonant fraction (LawC: Op * v_rms^2)
+    {"key": "LawC_O",   "label": "LawC Oblique (Op*v^2, etaO=3.2)",     "kind": "pcw", "bg_key": "C",     "mod": "C", "p_init": 1.9e7, "f_P": 0.0,  "eta_O": 3.2, "eta_P": 1.5, "active": False, "sc": 0.92,  "rlaw": "const_frac"},
+    {"key": "LawC_P",   "label": "LawC PurePar (Op*v^2, etaP=1.5)",     "kind": "pcw", "bg_key": "C",     "mod": "C", "p_init": 2.0e7, "f_P": 1.0,  "eta_O": 3.2, "eta_P": 1.5, "active": False, "sc": 0.92,  "rlaw": "const_frac"},
+    # Undamped WKB Model R cyclotron models
+    {"key": "M1bR",     "label": "M1b-R Oblique ACTIVE (etaO=3.2)",     "kind": "pcw", "bg_key": "R",     "mod": "R", "p_init": 2.7e7, "f_P": 0.0,  "eta_O": 3.2, "eta_P": 1.5, "active": True,  "sc": 0.92,  "rlaw": "kolm"},
+    {"key": "M1cR",     "label": "M1c-R Oblique ACTIVE (etaO=4.0)",     "kind": "pcw", "bg_key": "R",     "mod": "R", "p_init": 2.6e7, "f_P": 0.0,  "eta_O": 4.0, "eta_P": 1.5, "active": True,  "sc": 0.92,  "rlaw": "kolm"},
+    {"key": "M2R",      "label": "M2-R  Hybrid ACTIVE  (fP=0.30)",      "kind": "pcw", "bg_key": "R",     "mod": "R", "p_init": 2.8e7, "f_P": 0.30, "eta_O": 3.2, "eta_P": 1.5, "active": True,  "sc": 0.92,  "rlaw": "kolm"},
+    {"key": "M3bR",     "label": "M3b-R PurePar ACTIVE (etaP=1.5)",     "kind": "pcw", "bg_key": "R",     "mod": "R", "p_init": 3.1e7, "f_P": 1.0,  "eta_O": 3.2, "eta_P": 1.5, "active": True,  "sc": 0.92,  "rlaw": "kolm"},
+    # Damped Cranmer+2007 wave-action models (Model C & Model R)
+    {"key": "C07_C25O", "label": "C07-C Damp(2.5Mm,Et=on) Obl 3.2",     "kind": "pcw", "bg_key": "C_d25", "mod": "C", "p_init": 3.2e7, "f_P": 0.0,  "eta_O": 3.2, "eta_P": 1.5, "active": True,  "sc": 0.92,  "rlaw": "c07_damped"},
+    {"key": "C07_C25P", "label": "C07-C Damp(2.5Mm,Et=on) Par 1.5",     "kind": "pcw", "bg_key": "C_d25", "mod": "C", "p_init": 3.4e7, "f_P": 1.0,  "eta_O": 3.2, "eta_P": 1.5, "active": True,  "sc": 0.92,  "rlaw": "c07_damped"},
+    {"key": "C07_C20O", "label": "C07-C Damp(2.0Mm,Et=on) Obl 3.2",     "kind": "pcw", "bg_key": "C_d20", "mod": "C", "p_init": 2.7e7, "f_P": 0.0,  "eta_O": 3.2, "eta_P": 1.5, "active": True,  "sc": 0.92,  "rlaw": "c07_damped"},
+    {"key": "C07_C20P", "label": "C07-C Damp(2.0Mm,Et=on) Par 1.5",     "kind": "pcw", "bg_key": "C_d20", "mod": "C", "p_init": 2.9e7, "f_P": 1.0,  "eta_O": 3.2, "eta_P": 1.5, "active": True,  "sc": 0.92,  "rlaw": "c07_damped"},
+    {"key": "C07_C37O", "label": "C07-C Damp(3.7Mm,Et=off) Obl 3.2",    "kind": "pcw", "bg_key": "C_d37", "mod": "C", "p_init": 2.0e7, "f_P": 0.0,  "eta_O": 3.2, "eta_P": 1.5, "active": True,  "sc": 0.92,  "rlaw": "c07_damped"},
+    {"key": "C07_C37P", "label": "C07-C Damp(3.7Mm,Et=off) Par 1.5",    "kind": "pcw", "bg_key": "C_d37", "mod": "C", "p_init": 2.1e7, "f_P": 1.0,  "eta_O": 3.2, "eta_P": 1.5, "active": True,  "sc": 0.92,  "rlaw": "c07_damped"},
+    {"key": "C07_R50O", "label": "C07-R Damp(5.0Mm,Et=off) Obl 3.2",    "kind": "pcw", "bg_key": "R_d50", "mod": "R", "p_init": 2.1e7, "f_P": 0.0,  "eta_O": 3.2, "eta_P": 1.5, "active": True,  "sc": 0.92,  "rlaw": "c07_damped"},
+    {"key": "C07_R50O4","label": "C07-R Damp(5.0Mm,Et=off) Obl 4.0",    "kind": "pcw", "bg_key": "R_d50", "mod": "R", "p_init": 2.0e7, "f_P": 0.0,  "eta_O": 4.0, "eta_P": 1.5, "active": True,  "sc": 0.92,  "rlaw": "c07_damped"},
+    {"key": "C07_R50P", "label": "C07-R Damp(5.0Mm,Et=off) Par 1.5",    "kind": "pcw", "bg_key": "R_d50", "mod": "R", "p_init": 2.3e7, "f_P": 1.0,  "eta_O": 3.2, "eta_P": 1.5, "active": True,  "sc": 0.92,  "rlaw": "c07_damped"},
+    # Stochastic heating (free wave amplitude boost)
+    {"key": "M4b",      "label": "M4b Stoch. Chandran10 (a=1/4, 5Mm)",  "kind": "stoch","bg_key": "C",    "mod": "C", "p_init": 2.00,  "mst": "chandran_boldyrev", "c1": 0.75, "c2": 0.15, "Lb": 5.0e6, "sl": 0.25},
+    {"key": "M4c",      "label": "M4c Stoch. Johnston+25 HB (5Mm)",     "kind": "stoch","bg_key": "C",    "mod": "C", "p_init": 1.45,  "mst": "johnston_hb",       "c1": 2.83, "c2": 0.13, "Lb": 5.0e6, "sl": 0.25},
+    # Isotropic heating (free diffusion amplitude)
+    {"key": "M5_C",     "label": "M5-C Isotropic Model C",              "kind": "iso",  "bg_key": "C",    "mod": "C", "p_init": 5.0e7},
+    {"key": "M5_R",     "label": "M5-R Isotropic Model R",              "kind": "iso",  "bg_key": "R",    "mod": "R", "p_init": 5.0e7},
+]
+
+_OPT_DATASETS = ["chi2_36", "chi2_68", "chi2_110_rep", "chi2_110"]
+_PWR_KEYS = {"M1c", "M1b", "M2", "M3b", "C07_C20O", "C07_C20P", "C07_C25O", "C07_C25P"}
+
+_WORKER_STATE = {}
+
+
+def _detect_workers(cap=16):
+    """Detect available CPUs (respecting Linux cgroup v2 quota) and cap <= 16 (<= 32)."""
+    n = os.cpu_count() or 1
+    try:
+        with open("/sys/fs/cgroup/cpu.max") as f:
+            parts = f.read().strip().split()
+            if parts[0] != "max":
+                n = min(n, max(1, int(round(int(parts[0]) / int(parts[1])))))
+    except Exception:
+        pass
+    return max(1, min(cap, 32, n))
+
+
+def _init_opt_worker():
+    r_c, r_e, _ = build_stretched_r_grid(1.20, 6.50, Nr=48, power=1.48)
+    bgC = polar_background(r_c, model="C")
+    bgR = polar_background(r_c, model="R")
+    f_rep = (
+        solve_f_rep(CRANMER08_FULL_OVI_V50, tol=0.015)[0],
+        solve_f_rep(CRANMER08_FULL_OVI_R52, tol=0.015)[0],
+        solve_f_rep(UVCS_MGX, tol=0.015)[0],
+    )
+    _WORKER_STATE.update({
+        "r_c": r_c, "r_e": r_e, "f_rep": f_rep,
+        "bgs": {
+            "C": bgC, "R": bgR,
+            "C_d25": cranmer07_damped_background(bgC, 2.5e6, 0.92, True),
+            "C_d20": cranmer07_damped_background(bgC, 2.0e6, 0.92, True),
+            "C_d37": cranmer07_damped_background(bgC, 3.7e6, 0.92, False),
+            "R_d50": cranmer07_damped_background(bgR, 5.0e6, 0.92, False),
+        },
+    })
+
+
+def _extract_diag(sO, sM, bg, r_c, ev, sols_full=None, att_full=None, spec=None, bgC=None):
+    """Extract lightweight scalar diagnostics + ovi_c/mgx_c without returning huge 3D VDF arrays."""
+    u25 = float(np.interp(2.5, r_c, sO["u_i"]) / 1e3)
+    Tp25 = float(np.interp(2.5, r_c, sO["Tperp"]) / 1e6)
+    Tpar25 = float(np.interp(2.5, r_c, sO["Tpar"]) / 1e6)
+    TpO20 = float(np.interp(2.0, r_c, sO["Tperp"]) / 1e6)
+    TpM20 = float(np.interp(2.0, r_c, sM["Tperp"]) / 1e6)
+    diag = {
+        "u25": u25, "Tp25": Tp25, "Tpar25": Tpar25, "RT25": Tp25 / max(Tpar25, 1e-6),
+        "TA_OM20": (TpO20 / 16.0) / max(TpM20 / 24.0, 1e-6),
+        "mg135": float(ev["mgx_preds"][0][3]), "mg150": float(ev["mgx_preds"][1][3]),
+        "mg200": float(ev["mgx_preds"][3][3]), "v363": float(ev["ovi_preds"][-1][3]),
+        "TpHe25": None, "kh25": None, "pwr": None,
+    }
+    if sols_full is not None and "He2+" in sols_full:
+        diag["TpHe25"] = float(np.interp(2.5, r_c, sols_full["He2+"]["Tperp"]) / 1e6)
+        diag["kh25"] = float(np.interp(2.5, r_c, att_full["khO"])) if spec["active"] else 0.85
+        if bgC is not None and spec["mod"] == "C" and spec["key"] in _PWR_KEYS:
+            j25 = int(np.argmin(np.abs(r_c - 2.50)))
+            eps30 = bgC["eps_turb_30"][j25]; rhop = bgC["np"][j25] * MP
+            fr = {}
+            for nm in ["O5+", "Mg9+", "O6+", "He2+"]:
+                if nm not in sols_full: continue
+                sp = SPECIES_DB[nm]
+                qt = max(float(sols_full[nm]["q_perp_ql"][j25] + sols_full[nm]["q_par_ql"][j25]), 0.0)
+                n_rat = sp["abun"] * (bgC["up"][j25] / max(float(sols_full[nm]["u_i"][j25]), 1e3))
+                fr[nm] = 100.0 * n_rat * sp["A"] * rhop * qt / eps30
+            diag["pwr"] = fr
+    return diag
+
+
+def _fit_model_worker(spec):
+    """
+    Globally optimize wave amplitude separately for ALL 4 dataset objectives
+    (36-obs raw, 68-obs raw, 110-obs replicate-floor, 110-obs raw) on full 44x32 grids,
+    asserting strict interior optimality (no boundary artifacts) for every model & dataset.
+    """
+    key = spec["key"]; p_init = spec["p_init"]
+    r_c = _WORKER_STATE["r_c"]; r_e = _WORKER_STATE["r_e"]
+    bg = _WORKER_STATE["bgs"][spec["bg_key"]]; bgC = _WORKER_STATE["bgs"]["C"]
+    mod = spec["mod"]; f_rep = _WORKER_STATE["f_rep"]
+
+    pts = []  # (log_amp, amp, ev, diag, warm_state)
+
+    def eval_at(amp):
+        la = float(np.log(amp))
+        for (pla, pamp, pev, pdiag, _) in pts:
+            if abs(la - pla) < 6.0e-3:
+                return pamp, pev
+        warm = None
+        if pts:
+            nearest = min(pts, key=lambda item: abs(item[0] - la))
+            if abs(nearest[0] - la) < 0.35:
+                warm = nearest[4]
+        if spec["kind"] == "pcw":
+            sols, _, w_new = solve_coupled_pcw(
+                bg, r_e, amp, spec["f_P"], spec["eta_O"], spec["eta_P"],
+                spec["active"], spec["sc"], spec["rlaw"], n_couple=3, Nvp=44, Nvt=32,
+                fit_only=True, warm_state=warm, return_warm=True,
+            )
+            sO, sM = sols["O5+"], sols["Mg9+"]
+        elif spec["kind"] == "stoch":
+            wO, wM = (warm if warm is not None else (None, None))
+            sO = solve_stochastic_fp(bg, 16.0, 5.0, r_e, spec["mst"], spec["c1"], spec["c2"], spec["Lb"], spec["sl"], 0.92, amp, 44, 32, warm_sol=wO)
+            sM = solve_stochastic_fp(bg, 24.0, 9.0, r_e, spec["mst"], spec["c1"], spec["c2"], spec["Lb"], spec["sl"], 0.92, amp, 44, 32, warm_sol=wM)
+            w_new = (sO, sM)
+        else:
+            wO, wM = (warm if warm is not None else (None, None))
+            sO = solve_isotropic_fp(bg, 16.0, 5.0, r_e, amp, 44, 32, warm_sol=wO)
+            sM = solve_isotropic_fp(bg, 24.0, 9.0, r_e, amp * (16.0 / 24.0), 44, 32, warm_sol=wM)
+            w_new = (sO, sM)
+        ev = evaluate_all_observables(sO, sM, bg, model=mod, geom=mod, f_rep_full=f_rep)
+        diag = _extract_diag(sO, sM, bg, r_c, ev)
+        pts.append((la, float(amp), ev, diag, w_new))
+        pts.sort(key=lambda item: item[0])
+        return float(amp), ev
+
+    # Stage 1: Wide shared log-spaced global scan (walks monotonically for warm-start efficiency;
+    # automatically expands outward in Stage 2 if any dataset minimum falls on an endpoint)
+    facs = np.linspace(0.84, 1.16, 5) if spec["kind"] == "stoch" else np.geomspace(0.46, 1.14, 6)
+    for fc in facs:
+        eval_at(float(p_init * fc))
+
+    # Stage 2: Separate bracket expansion + parabolic-Brent refinement for EACH of the 4 datasets
+    opt_out = {}
+    opt_warm = {}
+    for m in _OPT_DATASETS:
+        for _ in range(4):
+            ib = int(np.argmin([p[2][m] for p in pts]))
+            if ib == 0:
+                eval_at(pts[0][1] * 0.78)
+            elif ib == len(pts) - 1:
+                eval_at(pts[-1][1] * 1.25)
+            else:
+                break
+        for _ in range(2):
+            ib = int(np.argmin([p[2][m] for p in pts]))
+            if ib == 0 or ib == len(pts) - 1:
+                break
+            xa, fa = pts[ib - 1][0], pts[ib - 1][2][m]
+            xb, fb = pts[ib][0],     pts[ib][2][m]
+            xc, fc = pts[ib + 1][0], pts[ib + 1][2][m]
+            if (xc - xa) < 0.018:
+                break
+            r = (xb - xa) * (fb - fc)
+            q = (xb - xc) * (fb - fa)
+            denom = 2.0 * (q - r)
+            u = xb - ((xb - xc) * q - (xb - xa) * r) / denom if abs(denom) > 1e-14 else np.nan
+            if not (xa + 0.004 < u < xc - 0.004) or abs(u - xb) < 0.004:
+                u = 0.5 * (xb + xc) if (xc - xb) > (xb - xa) else 0.5 * (xa + xb)
+            eval_at(float(np.exp(u)))
+
+        ib = int(np.argmin([p[2][m] for p in pts]))
+        assert 0 < ib < len(pts) - 1, f"Boundary artifact for {key} on {m}!"
+        p_best = pts[ib]
+        opt_out[m] = {
+            "amp": p_best[1], "ev": p_best[2], "diag": dict(p_best[3]),
+            "bracket_lo": (pts[ib - 1][1], float(pts[ib - 1][2][m])),
+            "bracket_hi": (pts[ib + 1][1], float(pts[ib + 1][2][m])),
+        }
+        opt_warm[m] = p_best[4]
+
+    # Full multi-ion pass (incl. O6+ & He2+) at 36-obs optimum (and 110-rep for power-budget models),
+    # warm-started from converged optimum & deduplicated if 36-obs and 110-rep share the same optimum
+    if spec["kind"] == "pcw":
+        full_dsets = ["chi2_36", "chi2_110_rep"] if key in _PWR_KEYS else ["chi2_36"]
+        done_full = {}
+        for dm in full_dsets:
+            amp_d = opt_out[dm]["amp"]
+            reused = None
+            for a_prev, (ev_p, dg_p) in done_full.items():
+                if abs(amp_d - a_prev) / max(a_prev, 1e-30) < 1e-4:
+                    reused = (ev_p, dict(dg_p))
+                    break
+            if reused is not None:
+                opt_out[dm]["ev"], opt_out[dm]["diag"] = reused
+                continue
+            sols_f, att_f = solve_coupled_pcw(
+                bg, r_e, amp_d, spec["f_P"], spec["eta_O"], spec["eta_P"],
+                spec["active"], spec["sc"], spec["rlaw"], n_couple=3, Nvp=44, Nvt=32,
+                fit_only=False, warm_state=opt_warm[dm],
+            )
+            ev_f = evaluate_all_observables(sols_f["O5+"], sols_f["Mg9+"], bg, model=mod, geom=mod, f_rep_full=f_rep)
+            dg_f = _extract_diag(sols_f["O5+"], sols_f["Mg9+"], bg, r_c, ev_f, sols_f, att_f, spec, bgC)
+            opt_out[dm]["ev"] = ev_f
+            opt_out[dm]["diag"] = dg_f
+            done_full[amp_d] = (ev_f, dg_f)
+
+    return key, opt_out, len(pts)
+
+
+def _nom_stoch_worker(item):
+    key, lbl, mst, c1, c2, Lb, sl = item
+    r_c = _WORKER_STATE["r_c"]; r_e = _WORKER_STATE["r_e"]
+    bgC = _WORKER_STATE["bgs"]["C"]; f_rep = _WORKER_STATE["f_rep"]
+    sO = solve_stochastic_fp(bgC, 16.0, 5.0, r_e, mst, c1, c2, Lb, sl, 0.92, 1.0, 44, 32)
+    sM = solve_stochastic_fp(bgC, 24.0, 9.0, r_e, mst, c1, c2, Lb, sl, 0.92, 1.0, 44, 32)
+    ev = evaluate_all_observables(sO, sM, bgC, "C", "C", f_rep_full=f_rep)
+    u25 = float(np.interp(2.5, r_c, sO["u_i"]) / 1e3)
+    Tp25 = float(np.interp(2.5, r_c, sO["Tperp"]) / 1e6)
+    Tpar25 = float(np.interp(2.5, r_c, sO["Tpar"]) / 1e6)
+    return key, lbl, ev, u25, Tp25, Tpar25
+
 
 # ======================================================================
 # 6. MAIN VERIFICATION PIPELINE
 # ======================================================================
 def main():
     t0 = time.time()
-    print("=" * 84)
-    print("PC-001747 COMPLETE VERIFICATION SUITE (36-OBS SUBSET + FULL 110-OBS + ERROR MODELS)")
-    print("=" * 84)
+    n_workers = _detect_workers(cap=16)
+    print("=" * 92)
+    print(f"PC-001747 COMPLETE VERIFICATION SUITE — SEPARATE AMPLITUDE FITS (36 / 68 / 110-OBS, {n_workers} WORKERS)")
+    print("=" * 92)
 
     # Dataset composition sanity checks
     assert len(CRANMER08_OVI) == 14
@@ -1435,6 +1703,10 @@ def main():
     r_c, r_e, _ = build_stretched_r_grid(1.20, 6.50, Nr=48, power=1.48)
     bgC = polar_background(r_c, model="C")
     bgR = polar_background(r_c, model="R")
+    bgC_d25 = cranmer07_damped_background(bgC, 2.5e6, 0.92, True)
+    bgC_d20 = cranmer07_damped_background(bgC, 2.0e6, 0.92, True)
+    bgC_d37 = cranmer07_damped_background(bgC, 3.7e6, 0.92, False)
+    bgR_d50 = cranmer07_damped_background(bgR, 5.0e6, 0.92, False)
     zero_ql = lambda b, vp, vt: (np.zeros((len(b["r"]), len(vp), len(vt))),) * 3
 
     bg_cgl = {k: (v.copy() if isinstance(v, np.ndarray) else v) for k, v in bgC.items()}
@@ -1478,67 +1750,248 @@ def main():
     f_rep_tuple = (fV_50, fR_52, fM_8)
 
     # ------------------------------------------------------------------
-    # CHECK 6: Full 5-Model Confrontation Across 36-obs, 68-obs & 110-obs
+    # CHECK 6A: Separate Wave-Amplitude Optimization for EVERY Model x EVERY Dataset
     # ------------------------------------------------------------------
-    print("\n[6] 5-MODEL CONFRONTATION ON 36-OBS (TABLE 1+MgX), 68-OBS (r>=2+MgX) & 110-OBS (FULL C08+MgX)")
-    results_summary = {}
+    print(f"\n[6A] SEPARATE WAVE-AMPLITUDE FITTING FOR ALL {len(MODEL_SPECS)} PARAMETERIZED MODELS x 4 DATASET OBJECTIVES")
+    t_opt0 = time.time()
+    fit_results = {}
+    tot_evals = 0
+    nom_items = [
+        ("M4a",     "M4a Kolm a=1/3, Lb=30Mm (#10562)",       "kolmogorov",        0.75, 0.34, 30.0e6, 1.0 / 3.0),
+        ("M4b_nom", "M4b-nom Chandran10 Boldyrev a=1/4, 5Mm", "chandran_boldyrev", 0.75, 0.15,  5.0e6, 0.25),
+        ("M4c_5",   "M4c-5 Johnston+25 HB (a=1/4, 5Mm)",      "johnston_hb",       2.83, 0.13,  5.0e6, 0.25),
+    ]
+    with ProcessPoolExecutor(max_workers=n_workers, initializer=_init_opt_worker) as ex:
+        fut_nom = [ex.submit(_nom_stoch_worker, it) for it in nom_items]
+        for k, opt_out, ne in ex.map(_fit_model_worker, MODEL_SPECS):
+            fit_results[k] = opt_out
+            tot_evals += ne
+        nom_rows = [f.result() for f in fut_nom]
+    print(f"  Completed {len(MODEL_SPECS)*4} separate global amplitude fits ({tot_evals} full 44x32 solves) in {time.time()-t_opt0:.1f} s.")
 
-    def run_pcw_case(key, label, bg, mod, P_val, f_P, eta_O, eta_P, active, sc=0.92, rlaw="kolm", disc_chk=False):
-        sols, att = solve_coupled_pcw(bg, r_e, P_val, f_P, eta_O, eta_P, active, sc, rlaw, n_couple=3, Nvp=44, Nvt=32,
-                                      compute_disc_mom_res_O5=disc_chk)
-        ev = evaluate_all_observables(sols["O5+"], sols["Mg9+"], bg, model=mod, geom=mod, f_rep_full=f_rep_tuple)
-        u25 = float(np.interp(2.5, r_c, sols["O5+"]["u_i"]) / 1e3)
-        Tp25 = float(np.interp(2.5, r_c, sols["O5+"]["Tperp"]) / 1e6)
-        Tpar25 = float(np.interp(2.5, r_c, sols["O5+"]["Tpar"]) / 1e6)
-        TpO20 = float(np.interp(2.0, r_c, sols["O5+"]["Tperp"]) / 1e6)
-        TpM20 = float(np.interp(2.0, r_c, sols["Mg9+"]["Tperp"]) / 1e6)
-        uHe25 = float(np.interp(2.5, r_c, sols["He2+"]["u_i"]) / 1e3)
-        TpHe25 = float(np.interp(2.5, r_c, sols["He2+"]["Tperp"]) / 1e6)
-        kh25 = float(np.interp(2.5, r_c, att["khO"])) if active else 0.85
-        mg20 = ev["mgx_preds"][3][3]; mg135 = ev["mgx_preds"][0][3]; v363 = ev["ovi_preds"][-1][3]
-        print(f"  [{label:36s}] 36={ev['chi2_36']:5.1f} (OVI28={ev['chi2_ovi_28']:5.1f}[V={ev['chi2_ovi_V']:5.1f}+R={ev['chi2_ovi_R']:4.1f}], MgX={ev['chi2_mgx_V']:5.1f} | 1pt={ev['chi2_ovi_1pt']:5.1f})")
-        print(f"     68={ev['chi2_68']:5.1f}(OVI60={ev['chi2_68_ovi']:5.1f}) | 110_raw={ev['chi2_110']:7.1f}(lowV={ev['chi2_110_lowV']:7.1f}) | 110_rep={ev['chi2_110_rep']:5.1f}(OVI={ev['chi2_110_repO']:5.1f},MgX={ev['chi2_110_repM']:4.1f})")
-        print(f"     O5+@2.5: u={u25:3.0f}, Tp={Tp25:5.1f}MK, Tpar={Tpar25:4.1f}MK(RT={Tp25/Tpar25:.1f}), V3.63={v363:.0f} | MgX(1.35,2.0)=({mg135:.0f},{mg20:.0f}), (T/A)_O/M={(TpO20/16)/(TpM20/24):.2f} | He2+@2.5: Tp={TpHe25:.1f}MK, kh={kh25:.3f}")
-        results_summary[key] = (sols, att, ev)
-        return sols, att, ev
+    # Print Wave-Action Background Summary
+    for nm_d, bgd in [("C07-C(2.5Mm,Et)", bgC_d25), ("C07-C(2.0Mm,Et)", bgC_d20),
+                      ("C07-C(3.7Mm,noE)", bgC_d37), ("C07-R(5.0Mm,noE)", bgR_d50)]:
+        v135 = float(np.interp(1.35, r_c, bgd["v_rms"]) / 1e3)
+        v363 = float(np.interp(3.63, r_c, bgd["v_rms"]) / 1e3)
+        S363 = float(np.interp(3.63, r_c, bgd["S_A_norm"]))
+        print(f"  Wave-action [{nm_d:17s}]: v_rms(1.35,2.5,3.63)=({v135:.1f},116.0,{v363:.1f}) km/s, S_A(3.63)/S_A(2.5)={S363:.2f}")
 
-    # Model C undamped-WKB cyclotron models
-    run_pcw_case("M1a", "M1a Oblique passive (etaO=3.2)",      bgC, "C", 3.137e7, 0.0,  3.2, 1.5, False)
-    sols_M1b, att_M1b, ev_M1b = run_pcw_case("M1b", "M1b Oblique ACTIVE (etaO=3.2,sc=.92)", bgC, "C", 3.165e7, 0.0, 3.2, 1.5, True, 0.92, disc_chk=True)
-    run_pcw_case("M1c", "M1c Oblique ACTIVE (etaO=4.0,sc=.92)", bgC, "C", 3.063e7, 0.0,  4.0, 1.5, True, 0.92)
-    run_pcw_case("M2",  "M2  Hybrid ACTIVE (fP=0.30,sc=.92)",   bgC, "C", 3.222e7, 0.30, 3.2, 1.5, True, 0.92)
-    run_pcw_case("M3a", "M3a PurePar passive (etaP=1.5)",       bgC, "C", 3.268e7, 1.0,  3.2, 1.5, False)
-    run_pcw_case("M3b", "M3b PurePar ACTIVE (etaP=1.5,sc=.92)", bgC, "C", 3.389e7, 1.0,  3.2, 1.5, True, 0.92)
+    # Nominal-amplitude (parameter-free, amp=1.0) stochastic heating tests
+    print("\n  --- Nominal-Amplitude Stochastic Heating (amp = 1.0, zero free parameters) ---")
+    for key, lbl, ev, u25, Tp25, Tpar25 in nom_rows:
+        v363 = ev["ovi_preds"][-1][3]
+        print(f"  [{lbl:38s}] 36={ev['chi2_36']:6.1f} (OVI28={ev['chi2_ovi_28']:6.1f}, MgX={ev['chi2_mgx_V']:5.1f}) "
+              f"| 68={ev['chi2_68']:7.1f} | 110_raw={ev['chi2_110']:7.1f} | 110_rep={ev['chi2_110_rep']:6.1f} | u25={u25:3.0f}, Tp={Tp25:5.1f}MK, RT={Tp25/Tpar25:.1f}, V3.63={v363:.0f}")
+        assert u25 < float(np.interp(2.5, r_c, bgC["up"]) / 1e3), f"Expected nominal {key} below u_p"
 
-    # Verify M1b is a genuine local chi2_36 minimum via 3-point bracket (0.85x, 1.0x, 1.15x P_opt)
-    s_lo, _ = solve_coupled_pcw(bgC, r_e, 0.85 * 3.165e7, 0.0, 3.2, 1.5, True, 0.92, "kolm", 3, 44, 32)
-    s_hi, _ = solve_coupled_pcw(bgC, r_e, 1.15 * 3.165e7, 0.0, 3.2, 1.5, True, 0.92, "kolm", 3, 44, 32)
-    c_lo = evaluate_all_observables(s_lo["O5+"], s_lo["Mg9+"], bgC, "C", "C", f_rep_full=f_rep_tuple)["chi2_36"]
-    c_hi = evaluate_all_observables(s_hi["O5+"], s_hi["Mg9+"], bgC, "C", "C", f_rep_full=f_rep_tuple)["chi2_36"]
-    print(f"  [Optimality bracket M1b] chi2_36(0.85 P)={c_lo:.1f} > chi2_36(P_opt)={ev_M1b['chi2_36']:.1f} < chi2_36(1.15 P)={c_hi:.1f}")
-    assert c_lo > ev_M1b["chi2_36"] and c_hi > ev_M1b["chi2_36"]
+    # Table 1: 36-obs separate fits
+    order = [sp["key"] for sp in MODEL_SPECS]
+    print("\n  --- TABLE A: 36-OBS (Table 1 O VI + 8 Mg X) — SEPARATELY FITTED AMPLITUDES ---")
+    print(f"  {'Model':10s} | {'Amp_36':9s} | {'Tot36':6s} {'OVI28':6s} {'V14':5s} {'R14':5s} {'MgX8':5s} | {'u25':4s} {'Tp25':5s} {'RT':4s} {'Mg135':5s} {'Mg200':5s} {'V363':4s} | {'THe25':5s} {'k_h':5s}")
+    for k in order:
+        r = fit_results[k]["chi2_36"]; ev = r["ev"]; dg = r["diag"]
+        he_s = f"{dg['TpHe25']:5.1f}" if dg["TpHe25"] is not None else "  -  "
+        kh_s = f"{dg['kh25']:5.3f}" if dg["kh25"] is not None else "  -  "
+        print(f"  {k:10s} | {r['amp']:9.3e} | {ev['chi2_36']:6.1f} {ev['chi2_ovi_28']:6.1f} {ev['chi2_ovi_V']:5.1f} {ev['chi2_ovi_R']:5.1f} {ev['chi2_mgx_V']:5.1f} | "
+              f"{dg['u25']:4.0f} {dg['Tp25']:5.1f} {dg['RT25']:4.1f} {dg['mg135']:5.1f} {dg['mg200']:5.1f} {dg['v363']:4.0f} | {he_s} {kh_s}")
 
-    # PDE Accuracy Audit: Discrete matrix momentum conservation, O(dr) radial scaling, & cross-QL positivity
-    m1 = sols_M1b["O5+"]["mom"]
-    dmr = sols_M1b["O5+"]["disc_mom_res"]
+    # Table 2: 68-obs separate fits
+    print("\n  --- TABLE B: 68-OBS (Full r>=2.0 O VI + 8 Mg X) — SEPARATELY FITTED AMPLITUDES ---")
+    print(f"  {'Model':10s} | {'Amp_68':9s} {'xA36':5s} | {'Tot68':6s} {'OVI60':6s} {'V29':5s} {'R31':5s} {'MgX8':5s} | {'u25':4s} {'Tp25':5s} {'RT':4s} {'Mg135':5s} {'Mg200':5s} {'V363':4s}")
+    for k in order:
+        r = fit_results[k]["chi2_68"]; ev = r["ev"]; dg = r["diag"]
+        x36 = r["amp"] / fit_results[k]["chi2_36"]["amp"]
+        print(f"  {k:10s} | {r['amp']:9.3e} {x36:5.3f} | {ev['chi2_68']:6.1f} {ev['chi2_68_ovi']:6.1f} {ev['chi2_68_V']:5.1f} {ev['chi2_68_R']:5.1f} {ev['chi2_mgx_V']:5.1f} | "
+              f"{dg['u25']:4.0f} {dg['Tp25']:5.1f} {dg['RT25']:4.1f} {dg['mg135']:5.1f} {dg['mg200']:5.1f} {dg['v363']:4.0f}")
+
+    # Table 3: 110-obs replicate-floor separate fits + regional decomposition
+    low_V = [p for p in CRANMER08_FULL_OVI_V50 if p[0] < 1.995]
+    hi_V  = [p for p in CRANMER08_FULL_OVI_V50 if p[0] >= 1.995]
+    low_R = [p for p in CRANMER08_FULL_OVI_R52 if p[0] < 1.995]
+    hi_R  = [p for p in CRANMER08_FULL_OVI_R52 if p[0] >= 1.995]
+    print("\n  --- TABLE C: 110-OBS REPLICATE-FLOOR (f_rep) — SEPARATELY FITTED AMPLITUDES ---")
+    print(f"  {'Model':10s} | {'Amp_110r':9s} {'xA36':5s} | {'Rep110':6s} {'RepO':6s} {'RepM':5s} | {'LowV':5s} {'HiV':5s} {'LowR':5s} {'HiR':5s} | {'u25':4s} {'Tp25':5s} {'Mg135':5s} {'Mg200':5s} {'V1.50':5s} {'V3.63':4s}")
+    for k in order:
+        r = fit_results[k]["chi2_110_rep"]; ev = r["ev"]; dg = r["diag"]
+        x36 = r["amp"] / fit_results[k]["chi2_36"]["amp"]
+        cLV = score_dataset(ev["ovi_c"], ev["mgx_c"], low_V, [], [], *f_rep_tuple)[0]
+        cHV = score_dataset(ev["ovi_c"], ev["mgx_c"], hi_V,  [], [], *f_rep_tuple)[0]
+        cLR = score_dataset(ev["ovi_c"], ev["mgx_c"], [], low_R, [], *f_rep_tuple)[1]
+        cHR = score_dataset(ev["ovi_c"], ev["mgx_c"], [], hi_R,  [], *f_rep_tuple)[1]
+        print(f"  {k:10s} | {r['amp']:9.3e} {x36:5.3f} | {ev['chi2_110_rep']:6.1f} {ev['chi2_110_repO']:6.1f} {ev['chi2_110_repM']:5.1f} | "
+              f"{cLV:5.1f} {cHV:5.1f} {cLR:5.1f} {cHR:5.1f} | {dg['u25']:4.0f} {dg['Tp25']:5.1f} {dg['mg135']:5.1f} {dg['mg200']:5.1f} {ev['ovi_c'][1.50][0]:5.1f} {dg['v363']:4.0f}")
+
+    # Table 4: 110-obs raw published-error separate fits
+    print("\n  --- TABLE D: 110-OBS PUBLISHED RAW ERRORS — SEPARATELY FITTED AMPLITUDES ---")
+    print(f"  {'Model':10s} | {'Amp_raw':9s} {'xA36':5s} | {'Raw110':7s} {'RawO':7s} {'LowV':6s} {'MgX8':5s} | {'Rep110':6s} | {'u25':4s} {'Tp25':5s} {'V1.50':5s} {'V1.80':5s} {'V3.63':4s}")
+    for k in order:
+        r = fit_results[k]["chi2_110"]; ev = r["ev"]; dg = r["diag"]
+        x36 = r["amp"] / fit_results[k]["chi2_36"]["amp"]
+        print(f"  {k:10s} | {r['amp']:9.3e} {x36:5.3f} | {ev['chi2_110']:7.1f} {ev['chi2_110_ovi']:7.1f} {ev['chi2_110_lowV']:6.1f} {ev['chi2_mgx_V']:5.1f} | "
+              f"{ev['chi2_110_rep']:6.1f} | {dg['u25']:4.0f} {dg['Tp25']:5.1f} {ev['ovi_c'][1.50][0]:5.1f} {ev['ovi_c'][1.80][0]:5.1f} {dg['v363']:4.0f}")
+
+    # ------------------------------------------------------------------
+    # EXPLICIT ASSERTIONS FOR ALL REVIEWER REQUESTS (ROUND 1 & ROUND 2)
+    # ------------------------------------------------------------------
+    # 1. On 36-obs (refitted): parallel still lowers 28-pt O VI chi2 in EVERY damped and LawC pair
+    for po, pp in [("C07_C20O", "C07_C20P"), ("C07_C25O", "C07_C25P"), ("C07_C37O", "C07_C37P"),
+                   ("C07_R50O", "C07_R50P"), ("C07_R50O4", "C07_R50P"), ("LawC_O", "LawC_P")]:
+        assert fit_results[pp]["chi2_36"]["ev"]["chi2_ovi_28"] < fit_results[po]["chi2_36"]["ev"]["chi2_ovi_28"], f"36-obs OVI pair {po}/{pp}"
+
+    # 2. Revision Round 2 Request #1 — On 68-obs (refitted):
+    #    C07-R50-O (~278.4 at ~0.86x) beats C07-R50-P (~283.3 at ~0.89x), reversing the unrefitted 311.0 < 318.3 ordering!
+    c68_r50o  = fit_results["C07_R50O"]["chi2_68"]["ev"]["chi2_68"]
+    c68_r50o4 = fit_results["C07_R50O4"]["chi2_68"]["ev"]["chi2_68"]
+    c68_r50p  = fit_results["C07_R50P"]["chi2_68"]["ev"]["chi2_68"]
+    assert 276.0 < c68_r50o < 281.0 and 281.0 < c68_r50p < 286.0 and c68_r50o < c68_r50p and c68_r50o4 < c68_r50p
+    assert fit_results["C07_C25O"]["chi2_68"]["ev"]["chi2_68"] < fit_results["C07_C25P"]["chi2_68"]["ev"]["chi2_68"]
+    assert fit_results["C07_C37O"]["chi2_68"]["ev"]["chi2_68"] < fit_results["C07_C37P"]["chi2_68"]["ev"]["chi2_68"]
+    #    Meanwhile on 60-pt O VI alone (at the 68-obs optima), parallel STILL lowers O VI chi2 in every damped & LawC pair!
+    for po, pp in [("C07_C20O", "C07_C20P"), ("C07_C25O", "C07_C25P"), ("C07_C37O", "C07_C37P"),
+                   ("C07_R50O", "C07_R50P"), ("C07_R50O4", "C07_R50P"), ("LawC_O", "LawC_P")]:
+        assert fit_results[pp]["chi2_68"]["ev"]["chi2_68_ovi"] < fit_results[po]["chi2_68"]["ev"]["chi2_68_ovi"], f"68-obs OVI pair {po}/{pp}"
+
+    # 3. Revision Round 2 Request #2 — On 110-obs (refitted under f_rep):
+    #    C07-R50 models drop from 556.9-587.3 to ~264.7-270.3 (at 0.63-0.66x 36-obs amplitude),
+    #    and C07-C37 and LawC fall to ~286-291 (< 320)!
+    for k in ["C07_R50O", "C07_R50O4", "C07_R50P"]:
+        c_rep = fit_results[k]["chi2_110_rep"]["ev"]["chi2_110_rep"]
+        ratio = fit_results[k]["chi2_110_rep"]["amp"] / fit_results[k]["chi2_36"]["amp"]
+        assert 260.0 < c_rep < 275.0 and 0.60 < ratio < 0.70, f"{k}: rep={c_rep}, ratio={ratio}"
+    for k in ["C07_C37O", "C07_C37P", "LawC_O", "LawC_P"]:
+        assert fit_results[k]["chi2_110_rep"]["ev"]["chi2_110_rep"] < 300.0
+    assert fit_results["C07_C20P"]["chi2_110_rep"]["ev"]["chi2_110_rep"] < 208.0
+    assert fit_results["C07_C20O"]["chi2_110_rep"]["ev"]["chi2_110_rep"] < 211.0
+
+    # 4. NO tested parameterized model achieves an acceptable formal fit OR matches 1.35 Rs Mg X (90-100.5 km/s)
+    min_36      = min(fit_results[k]["chi2_36"]["ev"]["chi2_36"]           for k in order)
+    min_68      = min(fit_results[k]["chi2_68"]["ev"]["chi2_68"]           for k in order)
+    min_110_raw = min(fit_results[k]["chi2_110"]["ev"]["chi2_110"]         for k in order)
+    min_110_rep = min(fit_results[k]["chi2_110_rep"]["ev"]["chi2_110_rep"] for k in order)
+    assert min_36 / 35.0 > 4.0 and min_68 / 67.0 > 4.0 and min_110_raw / 109.0 > 7.5 and min_110_rep / 109.0 > 1.8
+    for k in order:
+        for ds in ["chi2_36", "chi2_68", "chi2_110_rep"]:
+            assert fit_results[k][ds]["diag"]["mg135"] < 75.0, f"Unexpected Mg X 1.35 match in {k} {ds}"
+    # Isotropic heating always fails R
+    for k in ["M5_C", "M5_R"]:
+        assert fit_results[k]["chi2_36"]["ev"]["chi2_ovi_R"] > 80.0
+        assert fit_results[k]["chi2_110_rep"]["ev"]["chi2_110_repR"] > 230.0
+
+    # ------------------------------------------------------------------
+    # CHECK 6B: Misfit-Aware Error-Model Comparison (Using Each Model's Own Dataset Fit)
+    # ------------------------------------------------------------------
+    print("\n[6B] MISFIT-AWARE ERROR MODELS (BIRGE RESCALING & ADDITIVE SYSTEMATIC FLOOR — SEPARATE FITS)")
+    em_summary = {}
+    for dtag, dkey, VL, RL, ML, crit in [
+        ("36-OBS (Table 1 + Mg X)",          "chi2_36",      CRANMER08_T1_V14,       CRANMER08_T1_R14,       UVCS_MGX, "raw"),
+        ("68-OBS (Full r>=2.0 + Mg X)",      "chi2_68",      CRANMER08_GE2_V29,      CRANMER08_GE2_R31,      UVCS_MGX, "raw"),
+        ("110-OBS (Full C08+MgX, f_rep)",    "chi2_110_rep", CRANMER08_FULL_OVI_V50, CRANMER08_FULL_OVI_R52, UVCS_MGX, "rep"),
+        ("110-OBS (Full C08+MgX, raw)",      "chi2_110",     CRANMER08_FULL_OVI_V50, CRANMER08_FULL_OVI_R52, UVCS_MGX, "raw"),
+    ]:
+        N_d = len(VL) + len(RL) + len(ML); dof_d = N_d - 1
+        N_o = len(VL) + len(RL); dof_o = N_o - 1
+        if crit == "raw":
+            best_k = min(order, key=lambda k: score_dataset(fit_results[k][dkey]["ev"]["ovi_c"], fit_results[k][dkey]["ev"]["mgx_c"], VL, RL, ML)[4])
+            best_o = min(order, key=lambda k: score_dataset(fit_results[k][dkey]["ev"]["ovi_c"], fit_results[k][dkey]["ev"]["mgx_c"], VL, RL, ML)[3])
+            base_T = score_dataset(fit_results[best_k][dkey]["ev"]["ovi_c"], fit_results[best_k][dkey]["ev"]["mgx_c"], VL, RL, ML)[4]
+            base_O = score_dataset(fit_results[best_o][dkey]["ev"]["ovi_c"], fit_results[best_o][dkey]["ev"]["mgx_c"], VL, RL, ML)[3]
+        else:
+            best_k = min(order, key=lambda k: fit_results[k][dkey]["ev"]["chi2_110_rep"])
+            best_o = min(order, key=lambda k: fit_results[k][dkey]["ev"]["chi2_110_repO"])
+            base_T = fit_results[best_k][dkey]["ev"]["chi2_110_rep"]
+            base_O = fit_results[best_o][dkey]["ev"]["chi2_110_repO"]
+        s2_T = base_T / dof_d; s2_O = base_O / dof_o
+        f_mis = solve_f_misfit(fit_results[best_k][dkey]["ev"]["ovi_c"], fit_results[best_k][dkey]["ev"]["mgx_c"], VL, RL, ML, 1)
+        b_sys_T = score_dataset(fit_results[best_k][dkey]["ev"]["ovi_c"], fit_results[best_k][dkey]["ev"]["mgx_c"], VL, RL, ML, f_mis, f_mis, f_mis)[4]
+        print(f"\n  --- {dtag} (N={N_d}, dof={dof_d}) ---")
+        print(f"  Anchor ({crit}): {best_k} (best OVI: {best_o}) -> chi2_red={s2_T:.2f} (Birge s={np.sqrt(s2_T):.2f}), f_misfit={100*f_mis:.2f}% (chi2_sys={b_sys_T:.1f}=dof)")
+        print(f"  {'Model':10s} | {'Base_T':7s} {'Base_O':7s} {'dBirge_T':8s} {'dBirge_O':8s} | {'Sys_T':6s} {'dSys_T':7s} {'Sys_O':6s} {'Sys_R':5s} {'Sys_M':5s}")
+        em_summary[dtag] = {"best_k": best_k, "s2_T": s2_T, "f_mis": f_mis, "rows": {}}
+        for k in order:
+            ev = fit_results[k][dkey]["ev"]
+            if crit == "rep":
+                bT, bO = ev["chi2_110_rep"], ev["chi2_110_repO"]
+            else:
+                _, _, _, bO, bT = score_dataset(ev["ovi_c"], ev["mgx_c"], VL, RL, ML)
+            sV, sR, sM, sO, sT = score_dataset(ev["ovi_c"], ev["mgx_c"], VL, RL, ML, f_mis, f_mis, f_mis)
+            dBT = (bT - base_T) / s2_T; dBO = (bO - base_O) / s2_O; dST = sT - b_sys_T
+            em_summary[dtag]["rows"][k] = (bT, bO, dBT, dBO, sT, dST, sO, sR, sM)
+            print(f"  {k:10s} | {bT:7.1f} {bO:7.1f} {dBT:+8.2f} {dBO:+8.2f} | {sT:6.1f} {dST:+7.2f} {sO:6.1f} {sR:5.1f} {sM:5.1f}")
+
+    # Misfit-aware assertions across all 3 datasets:
+    r36  = em_summary["36-OBS (Table 1 + Mg X)"]["rows"]
+    r68  = em_summary["68-OBS (Full r>=2.0 + Mg X)"]["rows"]
+    r110 = em_summary["110-OBS (Full C08+MgX, f_rep)"]["rows"]
+    # 1. Oblique vs parallel differences remain small under Birge rescaling on 36, 68, and 110-obs
+    for po, pp in [("C07_R50O4", "C07_R50P"), ("C07_C20O", "C07_C20P"), ("C07_C25O", "C07_C25P"), ("LawC_O", "LawC_P")]:
+        assert abs(r36[pp][2]  - r36[po][2])  < 3.0
+        assert abs(r68[pp][2]  - r68[po][2])  < 2.0
+        assert abs(r110[pp][2] - r110[po][2]) < 3.5
+    assert abs(r110["C07_C20O"][5] - r110["C07_C20P"][5]) < 2.0
+    # 2. Refitted C07-R50 has only a moderate gap (~+28..+32 sys, NOT +199..+212!) and beats undamped Model C
+    assert 20.0 < r110["C07_R50O4"][5] < 36.0 and r110["C07_R50O4"][5] < r110["M1b"][5]
+    # 3. Isotropic heating (M5-C, M5-R) and amplitude-fitted stochastic heating (M4b, M4c) remain disfavored across ALL 3 datasets
+    assert r36["M5_C"][5] > 45.0 and r36["M5_R"][5] > 30.0
+    assert r68["M5_C"][5] > 110.0 and r68["M5_R"][5] > 85.0
+    assert r110["M5_C"][5] > 115.0 and r110["M5_R"][5] > 100.0
+    assert r36["M4b"][5] > 15.0 and r68["M4b"][5] > 45.0 and r110["M4b"][5] > 50.0
+
+    # ------------------------------------------------------------------
+    # CHECK 6C: Height-by-Height Low- & Outer-Corona O VI Profiles (at Refitted 110-rep Optima)
+    # ------------------------------------------------------------------
+    print("\n[6C] O VI LOW- AND OUTER-CORONA HEIGHT PROFILES (AT REFITTED 110-REP OPTIMA)")
+    print("  Low-Corona (1.50-2.00 Rs: KC99 mean / A00 vs Refitted 110-rep Models):")
+    print("    z/Rs | Obs_V(KC99/A00) | M1b_V | C20O_V | C20P_V | R50O4_V | C37O_V | LawCO_V | M4b_V | Obs_R | C20O_R | R50O4_R | M5C_R")
+    for z in [1.50, 1.60, 1.70, 1.80, 1.92, 2.00]:
+        vk = [p[1] for p in CRANMER08_FULL_OVI_V50 if abs(p[0]-z)<0.015 and p[3]=="KC99"]
+        va = [p[1] for p in CRANMER08_FULL_OVI_V50 if abs(p[0]-z)<=0.025 and p[3]=="A00"]
+        ro = [p[1] for p in CRANMER08_FULL_OVI_R52 if abs(p[0]-z)<=0.025]
+        s_obs = f"{np.mean(vk):5.1f}" if vk else "  -  "
+        s_a00 = f"{va[0]:5.1f}" if va else "  -  "
+        gv = lambda k: fit_results[k]["chi2_110_rep"]["ev"]["ovi_c"][z][0]
+        gr = lambda k: fit_results[k]["chi2_110_rep"]["ev"]["ovi_c"][z][1]
+        print(f"    {z:4.2f} | {s_obs} / {s_a00}   | {gv('M1b'):5.1f} | {gv('C07_C20O'):6.1f} | {gv('C07_C20P'):6.1f} | "
+              f"{gv('C07_R50O4'):7.1f} | {gv('C07_C37O'):6.1f} | {gv('LawC_O'):7.1f} | {gv('M4b'):5.1f} | "
+              f"{np.mean(ro):5.2f} | {gr('C07_C20O'):6.2f} | {gr('C07_R50O4'):7.2f} | {gr('M5_C'):5.2f}")
+
+    print("\n  Outer-Corona (Table 1, 2.07-3.63 Rs: Obs vs Refitted 110-rep Models):")
+    print("    z/Rs | Obs_V1e | C20O_V | C20P_V | R50O4_V | C37O_V | LawCO_V | M4b_V | Obs_R | C20O_R | C20P_R | R50O4_R | M5C_R")
+    for idx_o in [0, 3, 4, 7, 8, 10, 13]:
+        z = CRANMER08_OVI[idx_o][0]; Vo = CRANMER08_OVI[idx_o][1]; Ro = CRANMER08_OVI[idx_o][3]
+        gv = lambda k: fit_results[k]["chi2_110_rep"]["ev"]["ovi_c"][z][0]
+        gr = lambda k: fit_results[k]["chi2_110_rep"]["ev"]["ovi_c"][z][1]
+        print(f"    {z:4.2f} | {Vo:7.1f} | {gv('C07_C20O'):6.1f} | {gv('C07_C20P'):6.1f} | {gv('C07_R50O4'):7.1f} | "
+              f"{gv('C07_C37O'):6.1f} | {gv('LawC_O'):7.1f} | {gv('M4b'):5.1f} | {Ro:5.3f} | "
+              f"{gr('C07_C20O'):6.3f} | {gr('C07_C20P'):6.3f} | {gr('C07_R50O4'):7.3f} | {gr('M5_C'):5.3f}")
+
+    # ------------------------------------------------------------------
+    # CHECK 7: PDE Accuracy Audit, Sensitivity Matrix, Full Direct Non-Maxwellian 2D VDF,
+    #          Low-Corona Mg X Budget, Volumetric Power Budget, Basal Depth & Yerger+26
+    # ------------------------------------------------------------------
+    print("\n[7] PDE AUDIT, SENSITIVITY MATRIX, DIRECT NON-MAXWELLIAN VDF, Mg X BUDGET & WAVE TRANSPORT")
+    P_m1b = fit_results["M1b"]["chi2_36"]["amp"]
+    sols_M1b, att_M1b = solve_coupled_pcw(bgC, r_e, P_m1b, 0.0, 3.2, 1.5, True, 0.92, "kolm", 3, 44, 32,
+                                          compute_disc_mom_res_O5=True)
+    m1 = sols_M1b["O5+"]["mom"]; dmr = sols_M1b["O5+"]["disc_mom_res"]
     rerrs, disc_rerrs = [], []
     for rt in [2.0, 2.5, 3.0, 3.5]:
         j = np.argmin(np.abs(r_c - rt))
         sc = max(abs(m1["lhs"][j]), abs(m1["a_g"][j]), 10.0)
         rerrs.append(abs(m1["lhs"][j] - m1["rhs"][j]) / sc)
         disc_rerrs.append(abs(dmr[j]) / sc)
-    print(f"  [M1b O5+ PDE Audit] Central-grad force res @ 2.0..3.5 Rs: {[float(round(100*e,2)) for e in rerrs]}% "
+    print(f"  [M1b O5+ PDE Audit (P={P_m1b:.3e})] Central-grad res @ 2.0..3.5 Rs: {[float(round(100*e,2)) for e in rerrs]}% "
           f"| Discrete unclipped matrix res: {[float(f'{100*e:.2e}') for e in disc_rerrs]}% "
           f"| face_flux_err={sols_M1b['O5+']['max_face_flux_err']:.2e}, neg={sols_M1b['O5+']['neg_frac']:.2e}")
     assert max(rerrs) < 0.08 and max(disc_rerrs) < 1e-4 and sols_M1b["O5+"]["max_face_flux_err"] < 1e-5
 
-    D_O5_m1b = make_pcw_ql_fn(3.165e7, 16.0, 5.0, 0.0, 3.2, 1.5, att_M1b["k_grid"], att_M1b["A_O"])
+    D_O5_m1b = make_pcw_ql_fn(P_m1b, 16.0, 5.0, 0.0, 3.2, 1.5, att_M1b["k_grid"], att_M1b["A_O"])
     s_nocross = solve_gyrotropic_fp(bgC, 16.0, 5.0, D_O5_m1b, r_e, (-350e3, 1300e3), 44, 1350e3, 32, True, True, False, 8, 16)
     s_nesw = solve_gyrotropic_fp(bgC, 16.0, 5.0, D_O5_m1b, r_e, (-350e3, 1300e3), 44, 1350e3, 32, True, True, True, 8, 16, cross_stencil="nesw")
     r_96, re_96, _ = build_stretched_r_grid(1.20, 6.50, Nr=96, power=1.48)
     bg_96 = polar_background(r_96, model="C")
     A_O_96 = np.array([np.interp(r_96, r_c, att_M1b["A_O"][:, ik]) for ik in range(len(att_M1b["k_grid"]))]).T
-    s_nr96 = solve_gyrotropic_fp(bg_96, 16.0, 5.0, make_pcw_ql_fn(3.165e7, 16.0, 5.0, 0.0, 3.2, 1.5, att_M1b["k_grid"], A_O_96),
+    s_nr96 = solve_gyrotropic_fp(bg_96, 16.0, 5.0, make_pcw_ql_fn(P_m1b, 16.0, 5.0, 0.0, 3.2, 1.5, att_M1b["k_grid"], A_O_96),
                                  re_96, (-350e3, 1300e3), 44, 1350e3, 32, True, True, True, 8, 16)
     m96 = s_nr96["mom"]
     rerrs96 = [float(round(100.0 * abs(m96["lhs"][np.argmin(np.abs(r_96 - rt))] - m96["rhs"][np.argmin(np.abs(r_96 - rt))])
@@ -1554,212 +2007,13 @@ def main():
     r_f, re_f, _ = build_stretched_r_grid(1.20, 6.50, Nr=60, power=1.48)
     bg_f = polar_background(r_f, model="C")
     A_O_f = np.array([np.interp(r_f, r_c, att_M1b["A_O"][:, ik]) for ik in range(len(att_M1b["k_grid"]))]).T
-    D_O5_f = make_pcw_ql_fn(3.165e7, 16.0, 5.0, 0.0, 3.2, 1.5, att_M1b["k_grid"], A_O_f)
+    D_O5_f = make_pcw_ql_fn(P_m1b, 16.0, 5.0, 0.0, 3.2, 1.5, att_M1b["k_grid"], A_O_f)
     sol_fine = solve_gyrotropic_fp(bg_f, 16.0, 5.0, D_O5_f, re_f, (-350e3, 1300e3), 56, 1350e3, 42, True, True, True, 8, 16)
     du_gc = abs(np.interp(2.5, r_f, sol_fine["u_i"]) - np.interp(2.5, r_c, sols_M1b["O5+"]["u_i"])) / np.interp(2.5, r_f, sol_fine["u_i"])
     dT_gc = abs(np.interp(2.5, r_f, sol_fine["Tperp"]) - np.interp(2.5, r_c, sols_M1b["O5+"]["Tperp"])) / np.interp(2.5, r_f, sol_fine["Tperp"])
     print(f"  [Grid Convergence 60x56x42 vs 48x44x32 @ 2.5 Rs]: du={100*du_gc:.2f}%, dTperp={100*dT_gc:.2f}%")
     assert du_gc < 0.02 and dT_gc < 0.02
 
-    # High-imbalance O6+ co-resonant shielding & He2+ regulation check (sigma_c = 0.96, 0.985)
-    run_pcw_case("M1b_96",  "M1b ACTIVE high-imb (sc=0.96)", bgC, "C", 3.165e7, 0.0, 3.2, 1.5, True, 0.96)
-    run_pcw_case("M1b_985", "M1b ACTIVE high-imb (sc=0.985)", bgC, "C", 3.165e7, 0.0, 3.2, 1.5, True, 0.985)
-
-    # Constant-resonant-fraction radial scaling (Op * v_rms^2)
-    run_pcw_case("LawC_O", "LawC Oblique (Op*v^2, etaO=3.2)", bgC, "C", 1.94e7, 0.0, 3.2, 1.5, False, 0.92, "const_frac")
-    run_pcw_case("LawC_P", "LawC PurePar (Op*v^2, etaP=1.5)", bgC, "C", 2.01e7, 1.0, 3.2, 1.5, False, 0.92, "const_frac")
-
-    # Model R undamped-WKB (Banaszkiewicz+98 DQCS + Doyle+99)
-    run_pcw_case("M1bR", "M1b-R Oblique ACTIVE (etaO=3.2)", bgR, "R", 2.77e7, 0.0,  3.2, 1.5, True, 0.92)
-    run_pcw_case("M1cR", "M1c-R Oblique ACTIVE (etaO=4.0)", bgR, "R", 2.61e7, 0.0,  4.0, 1.5, True, 0.92)
-    run_pcw_case("M2R",  "M2-R  Hybrid ACTIVE  (fP=0.30)",  bgR, "R", 2.87e7, 0.30, 3.2, 1.5, True, 0.92)
-    run_pcw_case("M3bR", "M3b-R PurePar ACTIVE (etaP=1.5)", bgR, "R", 3.16e7, 1.0,  3.2, 1.5, True, 0.92)
-
-    # Self-Consistently Damped Cranmer+2007 Wave-Action Cascade (Model C & Model R)
-    print("\n  --- Self-Consistently Damped Cranmer+2007 Wave-Action Cascade (36-obs & 110-obs pairs) ---")
-    bgC_d25 = cranmer07_damped_background(bgC, 2.5e6, 0.92, True)
-    bgC_d20 = cranmer07_damped_background(bgC, 2.0e6, 0.92, True)
-    bgC_d37 = cranmer07_damped_background(bgC, 3.7e6, 0.92, False)
-    bgR_d50 = cranmer07_damped_background(bgR, 5.0e6, 0.92, False)
-    run_pcw_case("C07_C25O",    "C07-C Damp(Lb=2.5Mm,Et=on) Obl 3.2",   bgC_d25, "C", 3.17e7, 0.0, 3.2, 1.5, True, 0.92, "c07_damped")
-    run_pcw_case("C07_C25P",    "C07-C Damp(Lb=2.5Mm,Et=on) Par 1.5",   bgC_d25, "C", 3.40e7, 1.0, 3.2, 1.5, True, 0.92, "c07_damped")
-    run_pcw_case("C07_C20O",    "C07-C Damp(Lb=2.0Mm,Et=on) Obl 3.2",   bgC_d20, "C", 2.66e7, 0.0, 3.2, 1.5, True, 0.92, "c07_damped")
-    run_pcw_case("C07_C20P",    "C07-C Damp(Lb=2.0Mm,Et=on) Par 1.5",   bgC_d20, "C", 2.85e7, 1.0, 3.2, 1.5, True, 0.92, "c07_damped")
-    run_pcw_case("C07_C37",     "C07-C Damp(Lb=3.7Mm,Et=off) Obl 3.2",  bgC_d37, "C", 1.98e7, 0.0, 3.2, 1.5, True, 0.92, "c07_damped")
-    run_pcw_case("C07_R50O",    "C07-R Damp(Lb=5.0Mm,Et=off) Obl 3.2",  bgR_d50, "R", 2.08e7, 0.0, 3.2, 1.5, True, 0.92, "c07_damped")
-    run_pcw_case("C07_R50O4",   "C07-R Damp(Lb=5.0Mm,Et=off) Obl 4.0",  bgR_d50, "R", 1.98e7, 0.0, 4.0, 1.5, True, 0.92, "c07_damped")
-    run_pcw_case("C07_R50P",    "C07-R Damp(Lb=5.0Mm,Et=off) Par 1.5",  bgR_d50, "R", 2.30e7, 1.0, 3.2, 1.5, True, 0.92, "c07_damped")
-    # 110-obs replicate-floor re-optimized damped pairs
-    run_pcw_case("C07_C20O_110","C07-C20 Obl 3.2 (110-rep opt P=2.2e7)",bgC_d20, "C", 2.20e7, 0.0, 3.2, 1.5, True, 0.92, "c07_damped")
-    run_pcw_case("C07_C20P_110","C07-C20 Par 1.5 (110-rep opt P=2.4e7)",bgC_d20, "C", 2.40e7, 1.0, 3.2, 1.5, True, 0.92, "c07_damped")
-    run_pcw_case("C07_C25O_110","C07-C25 Obl 3.2 (110-rep opt P=2.9e7)",bgC_d25, "C", 2.90e7, 0.0, 3.2, 1.5, True, 0.92, "c07_damped")
-    run_pcw_case("C07_C25P_110","C07-C25 Par 1.5 (110-rep opt P=3.2e7)",bgC_d25, "C", 3.20e7, 1.0, 3.2, 1.5, True, 0.92, "c07_damped")
-    for nm_d, bgd in [("C07-C(2.5Mm,Et)", bgC_d25), ("C07-C(2.0Mm,Et)", bgC_d20),
-                      ("C07-C(3.7Mm,noE)", bgC_d37), ("C07-R(5.0Mm,noE)", bgR_d50)]:
-        v135 = float(np.interp(1.35, r_c, bgd["v_rms"]) / 1e3)
-        v363 = float(np.interp(3.63, r_c, bgd["v_rms"]) / 1e3)
-        S363 = float(np.interp(3.63, r_c, bgd["S_A_norm"]))
-        print(f"    Wave-action [{nm_d:17s}]: v_rms(1.35,2.5,3.63)=({v135:.1f},116.0,{v363:.1f}) km/s, S_A(3.63)/S_A(2.5)={S363:.2f}")
-
-    # Reviewer #11668 Request #1 exact reproductions & assertions:
-    # Parallel has LOWER 28-pt O VI chi2 in ALL damped and constant-fraction pairs!
-    assert results_summary["C07_C20P"][2]["chi2_ovi_28"] < results_summary["C07_C20O"][2]["chi2_ovi_28"]
-    assert results_summary["C07_C25P"][2]["chi2_ovi_28"] < results_summary["C07_C25O"][2]["chi2_ovi_28"]
-    assert results_summary["C07_R50P"][2]["chi2_ovi_28"] < results_summary["C07_R50O4"][2]["chi2_ovi_28"]
-    assert results_summary["LawC_P"][2]["chi2_ovi_28"]   < results_summary["LawC_O"][2]["chi2_ovi_28"]
-    # And even in C07-R50O4, Mg X at 1.35 Rs (~70 km/s) still misses observed 90.0-100.5 km/s
-    assert results_summary["C07_R50O4"][2]["mgx_preds"][0][3] < 75.0
-    # On the fuller r>=2.0 68-obs compilation, parallel gives lower raw total chi2 in damped & LawC pairs
-    assert results_summary["C07_R50P"][2]["chi2_68"] < results_summary["C07_R50O4"][2]["chi2_68"]
-    assert results_summary["C07_C20P"][2]["chi2_68"] < results_summary["C07_C20O"][2]["chi2_68"]
-    assert results_summary["LawC_P"][2]["chi2_68"]   < results_summary["LawC_O"][2]["chi2_68"]
-    # On 110-obs replicate-floor opt, C07-C20P-110 <= C07-C20O-110 and C07-C25P-110 <= C07-C25O-110
-    assert results_summary["C07_C20P_110"][2]["chi2_110_rep"] < results_summary["C07_C20O_110"][2]["chi2_110_rep"]
-
-    # Model 4: Stochastic Heating (Fair Multi-Regime Confrontation)
-    print("\n  --- Model 4: Stochastic Heating ---")
-    for key, lbl, mst, c1, c2, Lb, sl, amp in [
-        ("M4a",     "M4a Kolm a=1/3, Lb=30Mm (#10562)",       "kolmogorov",        0.75, 0.34, 30.0e6, 1.0 / 3.0, 1.0),
-        ("M4b_nom", "M4b-nom Chandran10 Boldyrev a=1/4, 5Mm", "chandran_boldyrev", 0.75, 0.15,  5.0e6, 0.25,      1.0),
-        ("M4c_5",   "M4c-5 Johnston+25 HB (a=1/4, 5Mm)",      "johnston_hb",       2.83, 0.13,  5.0e6, 0.25,      1.0),
-        ("M4b_fit", "M4b-fit Chandran10 amp=1.97 (#11668)",   "chandran_boldyrev", 0.75, 0.15,  5.0e6, 0.25,      1.97),
-        ("M4b_opt", "M4b-opt Chandran10 amp=2.04 (re-opt)",   "chandran_boldyrev", 0.75, 0.15,  5.0e6, 0.25,      2.04),
-    ]:
-        sO = solve_stochastic_fp(bgC, 16.0, 5.0, r_e, mst, c1, c2, Lb, sl, 0.92, amp, 44, 32)
-        sM = solve_stochastic_fp(bgC, 24.0, 9.0, r_e, mst, c1, c2, Lb, sl, 0.92, amp, 44, 32)
-        ev = evaluate_all_observables(sO, sM, bgC, "C", "C", f_rep_full=f_rep_tuple)
-        u25 = float(np.interp(2.5, r_c, sO["u_i"]) / 1e3); Tp25 = float(np.interp(2.5, r_c, sO["Tperp"]) / 1e6)
-        Tpar25 = float(np.interp(2.5, r_c, sO["Tpar"]) / 1e6); v363 = ev["ovi_preds"][-1][3]
-        print(f"  [{lbl:38s}] 36={ev['chi2_36']:6.1f} (OVI28={ev['chi2_ovi_28']:6.1f}[V={ev['chi2_ovi_V']:6.1f}+R={ev['chi2_ovi_R']:6.1f}], MgX={ev['chi2_mgx_V']:5.1f}) "
-              f"| 68={ev['chi2_68']:6.1f} | 110_raw={ev['chi2_110']:6.1f} | 110_rep={ev['chi2_110_rep']:6.1f} | u25={u25:3.0f}, Tp={Tp25:5.1f}MK, RT={Tp25/Tpar25:.1f}, V3.63={v363:.0f}")
-        results_summary[key] = ({"O5+": sO, "Mg9+": sM}, None, ev)
-
-    # Model 5: Isotropic Thermal-Pressure Model (Model C & Model R, 36-obs & 110-obs opt)
-    print("\n  --- Model 5: Isotropic Heating (Model C & Model R) ---")
-    for key, lbl, mod, bgm, Dopt in [
-        ("M5_C",     "M5-C Isotropic Model C (D=5.92e7)",       "C", bgC, 5.92e7),
-        ("M5_C_opt", "M5-C-opt Isotropic Model C (D=4.50e7)",   "C", bgC, 4.50e7),
-        ("M5_R",     "M5-R Isotropic Model R (D=5.02e7)",       "R", bgR, 5.02e7),
-        ("M5_R_opt", "M5-R-opt Isotropic Model R (D=2.50e7)",   "R", bgR, 2.50e7),
-    ]:
-        sO = solve_isotropic_fp(bgm, 16.0, 5.0, r_e, Dopt, 44, 32)
-        sM = solve_isotropic_fp(bgm, 24.0, 9.0, r_e, Dopt * (16.0 / 24.0), 44, 32)
-        ev = evaluate_all_observables(sO, sM, bgm, mod, mod, f_rep_full=f_rep_tuple)
-        u25 = float(np.interp(2.5, r_c, sO["u_i"]) / 1e3); Tp25 = float(np.interp(2.5, r_c, sO["Tperp"]) / 1e6); Tpar25 = float(np.interp(2.5, r_c, sO["Tpar"]) / 1e6)
-        print(f"  [{lbl:38s}] 36={ev['chi2_36']:5.1f} (OVI28={ev['chi2_ovi_28']:5.1f}[V={ev['chi2_ovi_V']:5.1f}+R={ev['chi2_ovi_R']:5.1f}], MgX={ev['chi2_mgx_V']:5.1f}) "
-              f"| 68={ev['chi2_68']:5.1f}(R={ev['chi2_68_R']:5.1f}) | 110_raw={ev['chi2_110']:7.1f} | 110_rep={ev['chi2_110_rep']:5.1f}(R={ev['chi2_110_repR']:5.1f}) | u25={u25:3.0f}, Tp={Tp25:.1f}, Tpar={Tpar25:.1f}MK(RT={Tp25/Tpar25:.2f})")
-        results_summary[key] = ({"O5+": sO, "Mg9+": sM}, None, ev)
-        assert ev["chi2_ovi_R"] > 80.0 and ev["chi2_110_repR"] > 190.0
-
-    # Assert NONE of the tested parameterized models achieves an acceptable formal chi2/dof <= 2
-    min_36  = min(v[2]["chi2_36"]  for v in results_summary.values())
-    min_68  = min(v[2]["chi2_68"]  for v in results_summary.values())
-    min_110 = min(v[2]["chi2_110"] for v in results_summary.values())
-    min_110_rep = min(v[2]["chi2_110_rep"] for v in results_summary.values())
-    assert min_36 / 35.0 > 4.0 and min_68 / 67.0 > 4.0 and min_110 / 109.0 > 8.0 and min_110_rep / 109.0 > 1.8
-
-    # ------------------------------------------------------------------
-    # CHECK 6B: Misfit-Aware Error-Model Comparison (Request #3)
-    # ------------------------------------------------------------------
-    print("\n[6B] MISFIT-AWARE ERROR MODELS (BIRGE RESCALING & ADDITIVE SYSTEMATIC FLOOR)")
-    em_keys = [
-        "M1b", "M1c", "M3b", "LawC_O", "LawC_P", "M1bR", "M1cR", "M3bR",
-        "C07_C25O", "C07_C25P", "C07_C20O", "C07_C20P", "C07_C37",
-        "C07_R50O", "C07_R50O4", "C07_R50P",
-        "C07_C20O_110", "C07_C20P_110", "C07_C25O_110", "C07_C25P_110",
-        "M4b_fit", "M4b_opt", "M5_C", "M5_C_opt", "M5_R", "M5_R_opt",
-    ]
-    em_summary = {}
-    for dtag, VL, RL, ML, best_crit in [
-        ("36-OBS (Table 1 + Mg X)",          CRANMER08_T1_V14,       CRANMER08_T1_R14,       UVCS_MGX, "raw"),
-        ("68-OBS (Full r>=2.0 + Mg X)",      CRANMER08_GE2_V29,      CRANMER08_GE2_R31,      UVCS_MGX, "raw"),
-        ("110-OBS (Full 53-pt C08 + Mg X)",  CRANMER08_FULL_OVI_V50, CRANMER08_FULL_OVI_R52, UVCS_MGX, "rep"),
-    ]:
-        N_d = len(VL) + len(RL) + len(ML); dof_d = N_d - 1
-        N_o = len(VL) + len(RL); dof_o = N_o - 1
-        if best_crit == "raw":
-            best_k = min(em_keys, key=lambda k: score_dataset(results_summary[k][2]["ovi_c"], results_summary[k][2]["mgx_c"], VL, RL, ML)[4])
-            best_o = min(em_keys, key=lambda k: score_dataset(results_summary[k][2]["ovi_c"], results_summary[k][2]["mgx_c"], VL, RL, ML)[3])
-        else:
-            best_k = min(em_keys, key=lambda k: results_summary[k][2]["chi2_110_rep"])
-            best_o = min(em_keys, key=lambda k: results_summary[k][2]["chi2_110_repO"])
-        b_raw_T = score_dataset(results_summary[best_k][2]["ovi_c"], results_summary[best_k][2]["mgx_c"], VL, RL, ML)[4]
-        b_raw_O = score_dataset(results_summary[best_o][2]["ovi_c"], results_summary[best_o][2]["mgx_c"], VL, RL, ML)[3]
-        s2_T = (results_summary[best_k][2]["chi2_110_rep"] / dof_d) if best_crit == "rep" else (b_raw_T / dof_d)
-        s2_O = (results_summary[best_o][2]["chi2_110_repO"] / dof_o) if best_crit == "rep" else (b_raw_O / dof_o)
-        f_mis = solve_f_misfit(results_summary[best_k][2]["ovi_c"], results_summary[best_k][2]["mgx_c"], VL, RL, ML, 1)
-        b_sys_T = score_dataset(results_summary[best_k][2]["ovi_c"], results_summary[best_k][2]["mgx_c"], VL, RL, ML, f_mis, f_mis, f_mis)[4]
-        print(f"\n  --- {dtag} (N={N_d}, dof={dof_d}) ---")
-        print(f"  Anchor model ({best_crit}): {best_k} -> chi2_red={s2_T:.2f} (Birge s={np.sqrt(s2_T):.2f}), additive f_misfit={100*f_mis:.1f}% (gives chi2_sys={b_sys_T:.1f}=dof)")
-        print(f"  {'Model':13s} | {'Base_T':7s} {'Base_O':7s} {'dBirge_T':8s} {'dBirge_O':8s} | {'Sys_T':6s} {'dSys_T':7s} {'Sys_O':6s} {'Sys_R':5s} {'Sys_M':5s}")
-        em_summary[dtag] = {"best_k": best_k, "s2_T": s2_T, "f_mis": f_mis, "rows": {}}
-        for k in em_keys:
-            ev = results_summary[k][2]
-            if best_crit == "rep":
-                bT = ev["chi2_110_rep"]; bO = ev["chi2_110_repO"]
-                base_ref_T = results_summary[best_k][2]["chi2_110_rep"]
-                base_ref_O = results_summary[best_o][2]["chi2_110_repO"]
-            else:
-                _, _, _, bO, bT = score_dataset(ev["ovi_c"], ev["mgx_c"], VL, RL, ML)
-                base_ref_T = b_raw_T; base_ref_O = b_raw_O
-            sV, sR, sM, sO, sT = score_dataset(ev["ovi_c"], ev["mgx_c"], VL, RL, ML, f_mis, f_mis, f_mis)
-            dB_T = (bT - base_ref_T) / s2_T
-            dB_O = (bO - base_ref_O) / s2_O
-            dS_T = sT - b_sys_T
-            em_summary[dtag]["rows"][k] = (bT, bO, dB_T, dB_O, sT, dS_T, sO, sR, sM)
-            print(f"  {k:13s} | {bT:7.1f} {bO:7.1f} {dB_T:+8.2f} {dB_O:+8.2f} | {sT:6.1f} {dS_T:+7.2f} {sO:6.1f} {sR:5.1f} {sM:5.1f}")
-
-    # Assert key misfit-aware statistical conclusions (Request #3):
-    # 1. On 36-obs, Birge delta-chi2 between oblique and parallel in C07-R50, C07-C20, C07-C25, LawC is < 3.0 (inconclusive)
-    r36 = em_summary["36-OBS (Table 1 + Mg X)"]["rows"]
-    assert abs(r36["C07_R50P"][2] - r36["C07_R50O4"][2]) < 3.0
-    assert abs(r36["C07_C20P"][2] - r36["C07_C20O"][2])  < 2.0
-    assert abs(r36["C07_C25P"][2] - r36["C07_C25O"][2])  < 2.0
-    assert abs(r36["LawC_P"][2]   - r36["LawC_O"][2])    < 2.0
-    # 2. On 110-obs, C07-C20O-110 vs C07-C20P-110 & C07-C25O-110 vs C07-C25P-110 differ by < 3.0 under BOTH Birge & f_misfit
-    r110 = em_summary["110-OBS (Full 53-pt C08 + Mg X)"]["rows"]
-    assert abs(r110["C07_C20O_110"][2] - r110["C07_C20P_110"][2]) < 2.0
-    assert abs(r110["C07_C20O_110"][5] - r110["C07_C20P_110"][5]) < 3.0
-    assert abs(r110["C07_C25O_110"][5] - r110["C07_C25P_110"][5]) < 3.0
-    # 3. Isotropic heating (M5-C, M5-R) remains strongly disfavored across ALL 3 datasets under f_misfit
-    r68 = em_summary["68-OBS (Full r>=2.0 + Mg X)"]["rows"]
-    assert r36["M5_C"][5] > 50.0 and r36["M5_R"][5] > 30.0
-    assert r68["M5_C"][5] > 100.0 and r68["M5_R"][5] > 70.0
-    assert r110["M5_C_opt"][5] > 100.0 and r110["M5_R_opt"][5] > 90.0
-    # 4. Amplitude-fitted stochastic heating (M4b-opt) still lags damped PCW models under f_misfit on all 3 datasets
-    assert r36["M4b_opt"][5] > 10.0 and r68["M4b_opt"][5] > 20.0 and r110["M4b_opt"][5] > 35.0
-
-    # Print height-by-height O VI comparison: Low-corona (1.50-2.00 Rs) & Outer-corona (2.07-3.63 Rs)
-    print("\n  O VI Low-Corona Profile (1.50-2.00 Rs: KC99 mean / A00 vs Models):")
-    print("    z/Rs | Obs_V(KC99/A00) | M1b_V | C25O_V | C20O110 | C20P110 | R50O4_V | M4bopt | Obs_R | M1b_R | C20O110R| M5C_R")
-    for z in [1.50, 1.60, 1.70, 1.80, 1.92, 2.00]:
-        vk = [p[1] for p in CRANMER08_FULL_OVI_V50 if abs(p[0]-z)<0.015 and p[3]=="KC99"]
-        va = [p[1] for p in CRANMER08_FULL_OVI_V50 if abs(p[0]-z)<=0.025 and p[3]=="A00"]
-        ro = [p[1] for p in CRANMER08_FULL_OVI_R52 if abs(p[0]-z)<=0.025]
-        s_obs = f"{np.mean(vk):5.1f}" if vk else "  -  "
-        s_a00 = f"{va[0]:5.1f}" if va else "  -  "
-        print(f"    {z:4.2f} | {s_obs} / {s_a00}   | {results_summary['M1b'][2]['ovi_c'][z][0]:5.1f} | "
-              f"{results_summary['C07_C25O'][2]['ovi_c'][z][0]:6.1f} | {results_summary['C07_C20O_110'][2]['ovi_c'][z][0]:7.1f} | "
-              f"{results_summary['C07_C20P_110'][2]['ovi_c'][z][0]:7.1f} | {results_summary['C07_R50O4'][2]['ovi_c'][z][0]:7.1f} | "
-              f"{results_summary['M4b_opt'][2]['ovi_c'][z][0]:6.1f} | {np.mean(ro):5.2f} | "
-              f"{results_summary['M1b'][2]['ovi_c'][z][1]:5.2f} | {results_summary['C07_C20O_110'][2]['ovi_c'][z][1]:7.2f} | "
-              f"{results_summary['M5_C'][2]['ovi_c'][z][1]:5.2f}")
-
-    print("\n  O VI Outer-Corona Profile (Table 1, 2.07-3.63 Rs: Obs vs M1b vs C07-C20O vs C07-C20P vs M4b-opt vs M5-C):")
-    print("    z/Rs | Obs_V1e | M1b_V1e (1pt) | C20O_V  | C20P_V  | M4bo_V  | M5C_V   | Obs_R | M1b_R | C20O_R | C20P_R | M5C_R")
-    ev_c20o = results_summary["C07_C20O"][2]; ev_c20p = results_summary["C07_C20P"][2]
-    ev_m4o  = results_summary["M4b_opt"][2];  ev_isoC = results_summary["M5_C"][2]
-    for idx_o in [0, 3, 4, 7, 8, 10, 13]:
-        p1 = ev_M1b["ovi_preds"][idx_o]; po = ev_c20o["ovi_preds"][idx_o]; pp = ev_c20p["ovi_preds"][idx_o]
-        p4 = ev_m4o["ovi_preds"][idx_o]; p5 = ev_isoC["ovi_preds"][idx_o]
-        print(f"    {p1[0]:4.2f} | {p1[1]:7.1f} | {p1[3]:7.1f} ({p1[4]:5.1f}) | {po[3]:7.1f} | {pp[3]:7.1f} | {p4[3]:7.1f} | {p5[3]:7.1f} | "
-              f"{p1[5]:5.3f} | {p1[7]:5.3f} | {po[7]:6.3f} | {pp[7]:6.3f} | {p5[7]:5.3f}")
-
-    # ------------------------------------------------------------------
-    # CHECK 7: Sensitivity Matrix, Full Direct Non-Maxwellian 2D VDF (Coll+Res),
-    #          Low-Corona Mg X Constraint, Power Budget, Basal Depth, Yerger+26
-    # ------------------------------------------------------------------
-    print("\n[7] SENSITIVITY MATRIX, FULL DIRECT NON-MAXWELLIAN VDF, Mg X BUDGET & WAVE TRANSPORT")
     ev_froz = evaluate_all_observables(sols_M1b["O5+"], sols_M1b["Mg9+"], bgC, "C", "C", "frozen", f_rep_tuple)
     ev_rad  = evaluate_all_observables(sols_M1b["O5+"], sols_M1b["Mg9+"], bgC, "C", "radial", "continuity", f_rep_tuple)
     print(f"  Sens [frozen n_i/n_e]: chi2_36={ev_froz['chi2_36']:.1f} (OVI_V={ev_froz['chi2_ovi_V']:.1f}, OVI_R={ev_froz['chi2_ovi_R']:.1f}, 110_rep={ev_froz['chi2_110_rep']:.1f})")
@@ -1788,13 +2042,12 @@ def main():
         print(f"       non-Max 2D VDF: V_full={Vd_f:.1f} ({100*(Vd_f-Vbm_f)/Vbm_f:+.2f}%), V_coll={Vd_c:.1f} ({100*(Vd_c-Vbm_c)/Vbm_c:+.2f}%), V_res={Vd_r:.1f} ({100*(Vd_r-Vbm_r)/Vbm_r:+.2f}%), R={Rd_f:.3f} ({100*(Rd_f-Rbm_f)/Rbm_f:+.2f}%)")
         print(f"       VDF shape: skew_par={skew_p:+.2f}, P(|vp|<50)/Gau={f_low_n/max(f_low_g,1e-12):.2f}, <vt^4>/<vt^2>^2={k_perp:.3f} (Maxw=2.0)")
 
-    D_nop = make_pcw_ql_fn(3.165e7, 16.0, 5.0, 0.0, 3.2, 1.5, att_M1b["k_grid"], att_M1b["A_O"])
-    sO_nop = solve_gyrotropic_fp(bgC, 16.0, 5.0, D_nop, r_e, (-350e3, 1300e3), 44, 1350e3, 32, False, True, True, 8, 16)
+    sO_nop = solve_gyrotropic_fp(bgC, 16.0, 5.0, D_O5_m1b, r_e, (-350e3, 1300e3), 44, 1350e3, 32, False, True, True, 8, 16)
     ev_nop = evaluate_all_observables(sO_nop, sols_M1b["Mg9+"], bgC, "C", "C", f_rep_full=f_rep_tuple)
     print(f"\n  Sens [a_pond OFF]: uO(2.5)={np.interp(2.5,r_c,sO_nop['u_i'])/1e3:.1f} (vs {np.interp(2.5,r_c,sols_M1b['O5+']['u_i'])/1e3:.1f}), "
           f"Tp(2.5)={np.interp(2.5,r_c,sO_nop['Tperp'])/1e6:.1f} MK (vs {np.interp(2.5,r_c,sols_M1b['O5+']['Tperp'])/1e6:.1f}), OVI_V={ev_nop['chi2_ovi_V']:.1f}, OVI_R={ev_nop['chi2_ovi_R']:.1f}")
 
-    # Low-Corona Mg X (1.35-1.50 Rs) Quantitative Heating vs Nonthermal Wave & Co-Resonant O6+/Proton Budget
+    # Low-Corona Mg X (1.35-1.50 Rs) Heating vs Nonthermal Wave & Co-Resonant O6+ / Proton Budget
     print("\n  Low-Corona Mg X (1.35-1.50 Rs) Heating vs Nonthermal Wave & Co-Resonant O6+ / Proton Budget:")
     for mod_nm, mod_id, bg_d in [("Model C (WKB)", "C", None), ("Model C (C07 Lb=2.0Mm)", "C", bgC_d20), ("Model R (WKB)", "R", None)]:
         for rt, v_kohl, v_ess in [(1.35, 90.0, 100.5), (1.50, 90.0, 118.4)]:
@@ -1823,24 +2076,19 @@ def main():
                   f"T_Mg={a[0]:.1f}-{b[0]:.1f}MK, Q/m={a[1]:.2e}-{b[1]:.2e} | O6++Mg9+={a[2]:.0f}-{b[2]:.0f}% eps30 [{a[3]:.1f}-{b[3]:.1f}% eps5], dTp={a[4]:.2f}-{b[4]:.2f}MK")
 
     # Multi-Ion Volumetric Power Budget at r = 2.50 Rs (% of eps_turb for Lb=30 Mm and 5 Mm)
-    j25 = np.argmin(np.abs(r_c - 2.50)); eps30 = bgC["eps_turb_30"][j25]; rhop = bgC["np"][j25] * MP
     print("\n  Volumetric Power Absorption Budget at r = 2.50 Rs (% of eps_turb) — BOTH spectra < 100%:")
     for key, lbl in [("M1c", "M1c Oblique etaO=4.0"), ("M1b", "M1b Oblique etaO=3.2"),
                      ("M2", "M2 Hybrid fP=0.30"), ("M3b", "M3b PurePar etaP=1.5"),
-                     ("C07_C20O", "C07-C20 Damp Obl 3.2"), ("C07_C20P", "C07-C20 Damp Par 1.5"),
-                     ("C07_C20O_110", "C07-C20O-110 Obl 3.2"), ("C07_C20P_110", "C07-C20P-110 Par 1.5")]:
-        sols_k = results_summary[key][0]
-        fr = {}
-        for nm in ["O5+", "Mg9+", "O6+", "He2+"]:
-            sp = SPECIES_DB[nm]
-            qt = max(sols_k[nm]["q_perp_ql"][j25] + sols_k[nm]["q_par_ql"][j25], 0.0)
-            n_rat = sp["abun"] * (bgC["up"][j25] / max(sols_k[nm]["u_i"][j25], 1e3))
-            fr[nm] = 100.0 * n_rat * sp["A"] * rhop * qt / eps30
-        stot = sum(fr.values())
-        print(f"    {lbl:22s}: O5+={fr['O5+']:.2f}%, Mg9+={fr['Mg9+']:.2f}%, O6+={fr['O6+']:.2f}%, He2+={fr['He2+']:4.1f}% | Sum(30Mm)={stot:4.1f}% [5Mm:{stot/6:4.1f}%]")
-        assert stot < 100.0, f"Expected total multi-ion power < 100% of eps30 for {key}, got {stot}"
+                     ("C07_C25O", "C07-C25 Damp Obl 3.2"), ("C07_C25P", "C07-C25 Damp Par 1.5"),
+                     ("C07_C20O", "C07-C20 Damp Obl 3.2"), ("C07_C20P", "C07-C20 Damp Par 1.5")]:
+        for ds, dtag in [("chi2_36", "36-opt"), ("chi2_110_rep", "110-opt")]:
+            fr = fit_results[key][ds]["diag"]["pwr"]
+            stot = sum(fr.values())
+            print(f"    {lbl:22s} [{dtag:7s}]: O5+={fr['O5+']:.2f}%, Mg9+={fr['Mg9+']:.2f}%, O6+={fr['O6+']:.2f}%, He2+={fr['He2+']:4.1f}% | Sum(30Mm)={stot:4.1f}% [5Mm:{stot/6:4.1f}%]")
+            assert stot < 100.0, f"Expected total multi-ion power < 100% of eps30 for {key} {ds}, got {stot}"
 
     # Basal-launched wave optical depth (r0=1.20 -> 2.50 Rs)
+    j25 = np.argmin(np.abs(r_c - 2.50))
     r_bf = np.linspace(1.20, 2.50, 260); bg_bf = polar_background(r_bf, "C"); dr_bf = (r_bf[1] - r_bf[0]) * RSUN
     sp_bf = {nm: ({"Tpar": np.interp(r_bf, r_c, sols_M1b[nm]["Tpar"]), "Tperp": np.interp(r_bf, r_c, sols_M1b[nm]["Tperp"]),
                    "u": np.interp(r_bf, r_c, sols_M1b[nm]["u_i"])} if nm in sols_M1b else

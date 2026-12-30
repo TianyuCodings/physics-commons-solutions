@@ -1,9 +1,9 @@
-========================================================================================
-PC-001794 REVISED VERIFICATION SUITE: PRIMORDIAL LEPTON ASYMMETRIES FOR eV 3+1 STERILES
-(parallel workers = 24, single-threaded BLAS, stdlib+numpy+scipy only)
-========================================================================================
+==========================================================================================
+PC-001794 REVISION ROUND 2 VERIFICATION SUITE: PRIMORDIAL LEPTON ASYMMETRIES (3+1)
+(parallel workers = 16, single-threaded BLAS, stdlib+numpy+scipy only)
+==========================================================================================
 
-[SECTION 1] SOLVER VALIDATION & FULL (Ny, Lambda) CONVERGENCE SUITE
+[SECTION 1] SOLVER VALIDATION, LITERATURE CROSS-CHECKS & (Ny, Lambda) CONVERGENCE
   1a. Born vacuum neutron phase space I_vac/Delta_m^5 = 0.0157528 (Domcke 2510.02438: 0.0157527)
       Yp(xi_e=+0.00, dNeff=0.0): Born=0.24700, Domcke/PRIMAT=0.24700
       Yp(xi_e=+0.00, dNeff=1.0): Born=0.25952, Domcke/PRIMAT=0.26044
@@ -12,81 +12,40 @@ PC-001794 REVISED VERIFICATION SUITE: PRIMORDIAL LEPTON ASYMMETRIES FOR eV 3+1 S
       LBT 2026 (0.2458+-0.0013) at dNeff=0.000: [-0.0057, +0.0159]
       LBT 2026 (0.2458+-0.0013) at dNeff=0.107: [+0.0003, +0.0218]
       PDG 2024 (0.245 +-0.003 ) at dNeff=0.000: [-0.0163, +0.0335]
-  1c. Pure 3nu COFLASY QKE validation:
+  1c. Pure 3nu COFLASY QKE & Abazajian et al. (astro-ph/0410175) closure-floor identity:
       SM baseline: N_eff = 3.01596
-      (-0.5, +0.75, +0.25) NH: xi_e^fin = +0.2066, dNeff = +0.0851 (Domcke 2510.02438 Fig.1: ~+0.21, ~+0.085)
-      (-1.0, +1.0,  0.00)  NH: xi_e^fin = +0.0819, dNeff = +0.1394 (L_err = 1.5e-10)
-  1d. 3+1 Momentum-Resolved Boltzmann vs Saviano et al. (1302.1200) Table I (dm2=0.89, Ue4^2=0.025, Umu4^2=0.023):
+      (-0.5, +0.75, +0.25) NH: xi_e^fin = +0.2066, dNeff = +0.0851
+      (-1.0, +1.0,  0.00)  NH: xi_e^fin = +0.0819, dNeff = +0.1394 (L_err = 1.7e-09)
+      Abazajian (0410175) beta=4/3 closure floor (xi=0.01, dm2=1.2): 2.122666e-04 vs ours 2.123162e-04 (rel diff=2.33e-04)
+  1d. 3+1 Momentum-Resolved Boltzmann vs Saviano et al. (1302.1200) Table I:
       xi=0              : dNeff=1.000 (Sav13: 1.00) | Yp=0.2595 (Sav13: 0.259)
-      xi_e=+xi_mu=1e-3  : dNeff=0.723 (Sav13: 0.77) | Yp=0.2568 (Sav13: 0.256)
+      xi_e=+xi_mu=1e-3  : dNeff=0.722 (Sav13: 0.77) | Yp=0.2568 (Sav13: 0.256)
       xi_e=-xi_mu=1e-3  : dNeff=0.950 (Sav13: 0.98) | Yp=0.2591 (Sav13: 0.257)
       xi_e=+xi_mu=1e-2  : dNeff=0.034 (Sav13: 0.22) | Yp=0.2485 (Sav13: 0.251)
       xi_e=-xi_mu=1e-2  : dNeff=0.163 (Sav13: 0.52) | Yp=0.2505 (Sav13: 0.255)
   1e. Bright-State Reduction (2+1 vs 1+1, H_vac^act = 0, DOP853):
-      2+1 (e,mu,s) Rn4 = 0.15876019 (tr_err=1.2e-16)
+      2+1 (e,mu,s) Rn4 = 0.15876019 (tr_err=1.1e-15)
       1+1 (B, s)   Rn4 = 0.15876047 (u_err=1.1e-06) | |diff| = 2.82e-07
-  1f. Full (Ny, Lambda) & Domain Convergence Matrix (DOP853, resolving Requests 1 & 2):
-      [Rev1_B2(-0.008)_28]:
-        L=150 N= 21 span=(0.28, 2.5) y=[0.3,12.0]: Rn4=0.09268 meff4=0.08744 eV (u_err=1.2e-04)
-        L=150 N= 61 span=(0.28, 2.5) y=[0.3,12.0]: Rn4=0.05876 meff4=0.05543 eV (u_err=6.1e-05)
-        L=150 N= 81 span=(0.28, 2.5) y=[0.3,12.0]: Rn4=0.05818 meff4=0.05489 eV (u_err=6.4e-05)
-        L=150 N=121 span=(0.28, 2.5) y=[0.3,12.0]: Rn4=0.05762 meff4=0.05436 eV (u_err=5.8e-05)
-        L=300 N= 81 span=(0.28, 2.5) y=[0.3,12.0]: Rn4=0.05961 meff4=0.05624 eV (u_err=2.0e-04)
-        L=300 N=121 span=(0.28, 2.5) y=[0.3,12.0]: Rn4=0.05874 meff4=0.05542 eV (u_err=1.3e-04)
-      [Conv_B2(-0.008)]:
-        L=150 N= 21 span=(0.25, 3.0) y=[0.3,12.0]: Rn4=0.09143 meff4=0.08626 eV (u_err=2.2e-04)
-        L=150 N= 81 span=(0.25, 3.0) y=[0.3,12.0]: Rn4=0.05792 meff4=0.05464 eV (u_err=1.2e-04)
-        L=150 N=161 span=(0.25, 3.0) y=[0.3,12.0]: Rn4=0.05735 meff4=0.05410 eV (u_err=1.2e-04)
-        L=150 N=321 span=(0.25, 3.0) y=[0.3,12.0]: Rn4=0.05745 meff4=0.05420 eV (u_err=1.2e-04)
-        L=300 N= 81 span=(0.25, 3.0) y=[0.3,12.0]: Rn4=0.05995 meff4=0.05656 eV (u_err=3.8e-04)
-        L=300 N=161 span=(0.25, 3.0) y=[0.3,12.0]: Rn4=0.05774 meff4=0.05447 eV (u_err=3.4e-04)
-        L=300 N=321 span=(0.25, 3.0) y=[0.3,12.0]: Rn4=0.05737 meff4=0.05412 eV (u_err=3.5e-04)
-        L=600 N=321 span=(0.25, 3.0) y=[0.3,12.0]: Rn4=0.05771 meff4=0.05445 eV (u_err=8.0e-04)
-      [Conv_B2(+0.015)]:
-        L=150 N= 21 span=(0.25, 3.0) y=[0.3,12.0]: Rn4=0.07577 meff4=0.07148 eV (u_err=1.5e-04)
-        L=150 N= 81 span=(0.25, 3.0) y=[0.3,12.0]: Rn4=0.07145 meff4=0.06740 eV (u_err=9.9e-05)
-        L=150 N=161 span=(0.25, 3.0) y=[0.3,12.0]: Rn4=0.07093 meff4=0.06691 eV (u_err=9.1e-05)
-        L=150 N=321 span=(0.25, 3.0) y=[0.3,12.0]: Rn4=0.07082 meff4=0.06682 eV (u_err=8.1e-05)
-        L=300 N= 21 span=(0.25, 3.0) y=[0.3,12.0]: Rn4=0.12901 meff4=0.12170 eV (u_err=5.0e-04)
-        L=300 N= 81 span=(0.25, 3.0) y=[0.3,12.0]: Rn4=0.07238 meff4=0.06829 eV (u_err=5.5e-04)
-        L=300 N=321 span=(0.25, 3.0) y=[0.3,12.0]: Rn4=0.07167 meff4=0.06761 eV (u_err=5.4e-04)
-        L=600 N=321 span=(0.25, 3.0) y=[0.3,12.0]: Rn4=0.07217 meff4=0.06809 eV (u_err=1.3e-03)
-      [Conv_B1(-0.010)]:
-        L=150 N= 21 span=(0.25, 3.0) y=[0.3,12.0]: Rn4=0.06762 meff4=0.07408 eV (u_err=8.2e-05)
-        L=150 N= 81 span=(0.25, 3.0) y=[0.3,12.0]: Rn4=0.06811 meff4=0.07461 eV (u_err=3.3e-04)
-        L=150 N=161 span=(0.25, 3.0) y=[0.3,12.0]: Rn4=0.06752 meff4=0.07396 eV (u_err=2.6e-04)
-        L=150 N=321 span=(0.25, 3.0) y=[0.3,12.0]: Rn4=0.06743 meff4=0.07387 eV (u_err=2.2e-04)
-        L=300 N= 21 span=(0.25, 3.0) y=[0.3,12.0]: Rn4=0.09789 meff4=0.10723 eV (u_err=3.9e-04)
-        L=300 N= 81 span=(0.25, 3.0) y=[0.3,12.0]: Rn4=0.07077 meff4=0.07753 eV (u_err=5.4e-04)
-        L=300 N=321 span=(0.25, 3.0) y=[0.3,12.0]: Rn4=0.06742 meff4=0.07386 eV (u_err=6.3e-04)
-        L=600 N=321 span=(0.25, 3.0) y=[0.3,12.0]: Rn4=0.06782 meff4=0.07429 eV (u_err=1.4e-03)
-      [Dom_B2(-0.008)]:
-        L=150 N=161 span=(0.2, 3.5)  y=[0.3,12.0]: Rn4=0.05731 meff4=0.05407 eV (u_err=1.8e-04)
-        L=150 N=161 span=(0.25, 3.0) y=[0.1,16.0]: Rn4=0.05788 meff4=0.05460 eV (u_err=2.5e-05)
-      [Dom_B1(-0.010)]:
-        L=150 N=161 span=(0.2, 3.5)  y=[0.3,12.0]: Rn4=0.06763 meff4=0.07408 eV (u_err=3.8e-04)
-        L=150 N=161 span=(0.25, 3.0) y=[0.1,16.0]: Rn4=0.06747 meff4=0.07391 eV (u_err=1.8e-05)
-      [Min_B1_muDom]:
-        L=150 N=161 span=(0.25, 3.0) y=[0.3,12.0]: Rn4=0.10980 meff4=0.12027 eV (u_err=3.2e-04)
-        L=300 N=321 span=(0.25, 3.0) y=[0.3,12.0]: Rn4=0.10889 meff4=0.11929 eV (u_err=7.3e-04)
-      [Min_B3_sym]:
-        L=150 N=161 span=(0.25, 3.0) y=[0.3,12.0]: Rn4=0.19323 meff4=0.08445 eV (u_err=5.0e-04)
-        L=300 N=321 span=(0.25, 3.0) y=[0.3,12.0]: Rn4=0.19075 meff4=0.08336 eV (u_err=9.5e-04)
-      [Min_B3_best]:
-        L=150 N=161 span=(0.25, 3.0) y=[0.3,12.0]: Rn4=0.46716 meff4=0.20417 eV (u_err=4.6e-04)
-        L=300 N=321 span=(0.25, 3.0) y=[0.3,12.0]: Rn4=0.45579 meff4=0.19919 eV (u_err=1.2e-03)
-        L=600 N=321 span=(0.25, 3.0) y=[0.3,12.0]: Rn4=0.37167 meff4=0.16243 eV (u_err=2.4e-03)
-      [Min_B4_Wood26]:
-        L=150 N=161 span=(0.25, 3.0) y=[0.3,12.0]: Rn4=0.34522 meff4=0.10917 eV (u_err=4.5e-04)
-        L=300 N=321 span=(0.25, 3.0) y=[0.3,12.0]: Rn4=0.34194 meff4=0.10813 eV (u_err=9.0e-04)
-      [Min_B5_7eV2]:
-        L=150 N=161 span=(0.25, 3.0) y=[0.3,12.0]: Rn4=0.10989 meff4=0.29073 eV (u_err=2.6e-06)
-        L=300 N=321 span=(0.25, 3.0) y=[0.3,12.0]: Rn4=0.11114 meff4=0.29404 eV (u_err=9.3e-06)
-      [Min_B6_2sig]:
-        L=150 N=161 span=(0.25, 3.0) y=[0.3,12.0]: Rn4=0.05861 meff4=0.06420 eV (u_err=1.3e-04)
-        L=300 N=321 span=(0.25, 3.0) y=[0.3,12.0]: Rn4=0.05874 meff4=0.06434 eV (u_err=4.6e-04)
+  1f. 1+1 Bright-State MSW (Ny, Lambda) & Domain Convergence Matrix:
+      Conv_B2(-0.008)  L=150 N= 21 span=(0.25, 3.0) y=[0.3,12.0]: Rn4=0.09143 meff4=0.08626 eV (u_err=2.2e-04)
+      Conv_B2(-0.008)  L=150 N= 81 span=(0.25, 3.0) y=[0.3,12.0]: Rn4=0.05792 meff4=0.05464 eV (u_err=1.2e-04)
+      Conv_B2(-0.008)  L=150 N=161 span=(0.25, 3.0) y=[0.3,12.0]: Rn4=0.05735 meff4=0.05410 eV (u_err=1.2e-04)
+      Conv_B2(-0.008)  L=150 N=321 span=(0.25, 3.0) y=[0.3,12.0]: Rn4=0.05745 meff4=0.05420 eV (u_err=1.2e-04)
+      Conv_B2(-0.008)  L=300 N=321 span=(0.25, 3.0) y=[0.3,12.0]: Rn4=0.05737 meff4=0.05412 eV (u_err=3.5e-04)
+      Conv_B2(-0.008)  L=600 N=321 span=(0.25, 3.0) y=[0.3,12.0]: Rn4=0.05771 meff4=0.05445 eV (u_err=8.0e-04)
+      Conv_B2(+0.015)  L=300 N= 21 span=(0.25, 3.0) y=[0.3,12.0]: Rn4=0.12901 meff4=0.12170 eV (u_err=5.0e-04)
+      Conv_B2(+0.015)  L=150 N=161 span=(0.25, 3.0) y=[0.3,12.0]: Rn4=0.07093 meff4=0.06691 eV (u_err=9.1e-05)
+      Conv_B2(+0.015)  L=300 N=321 span=(0.25, 3.0) y=[0.3,12.0]: Rn4=0.07167 meff4=0.06761 eV (u_err=5.4e-04)
+      Conv_B2(+0.015)  L=600 N=321 span=(0.25, 3.0) y=[0.3,12.0]: Rn4=0.07217 meff4=0.06809 eV (u_err=1.3e-03)
+      Conv_B1(-0.010)  L=150 N=161 span=(0.25, 3.0) y=[0.3,12.0]: Rn4=0.06752 meff4=0.07396 eV (u_err=2.6e-04)
+      Conv_B1(-0.010)  L=300 N=321 span=(0.25, 3.0) y=[0.3,12.0]: Rn4=0.06742 meff4=0.07386 eV (u_err=6.3e-04)
+      Conv_B1(-0.010)  L=600 N=321 span=(0.25, 3.0) y=[0.3,12.0]: Rn4=0.06782 meff4=0.07429 eV (u_err=1.4e-03)
+      Dom_B2(-0.008)   L=150 N=161 span=(0.2, 3.5)  y=[0.3,12.0]: Rn4=0.05731 meff4=0.05407 eV (u_err=1.8e-04)
+      Dom_B2(-0.008)   L=150 N=161 span=(0.25, 3.0) y=[0.1,16.0]: Rn4=0.05788 meff4=0.05460 eV (u_err=2.5e-05)
+      Min_B3_best      L=150 N=161 span=(0.25, 3.0) y=[0.3,12.0]: Rn4=0.46716 meff4=0.20417 eV (u_err=4.6e-04)
+      Min_B3_best      L=600 N=321 span=(0.25, 3.0) y=[0.3,12.0]: Rn4=0.37167 meff4=0.16243 eV (u_err=2.4e-03)
 
-[SECTION 2] ANALYTIC BOUNDS, ADIABATICITY & INVERTED-STERILE CLOSURE (t=51.8s)
+[SECTION 2] ANALYTIC BOUNDS, ADIABATICITY & INVERTED-STERILE CLOSURE (t=26.3s)
   Benchmark         dm2    m4  s2_mue   U4^2 s2_2thB | T_res(0.05)   gamma_ad | m4*sqrt(s2)
   B1_LSND_sym     1.200 1.095  0.0030 0.0548  0.2071 |    0.745 MeV   6.00e+07 |   0.0600 eV
   B1_LSND_muDom   1.200 1.095  0.0030 0.1075  0.3838 |    0.722 MeV   1.39e+08 |   0.0600 eV
@@ -96,163 +55,129 @@ PC-001794 REVISED VERIFICATION SUITE: PRIMORDIAL LEPTON ASYMMETRIES FOR eV 3+1 S
   B4_Wood26       0.100 0.316  0.1149 0.3510  0.9112 |    0.304 MeV   9.64e+08 |   0.1072 eV
   B5_LSND_7eV2    7.000 2.646  0.0030 0.0548  0.2071 |    1.158 MeV   9.33e+07 |   0.1449 eV
   B6_LSND_2sig    1.200 1.095  0.0020 0.0447  0.1709 |    0.749 MeV   4.76e+07 |   0.0490 eV
-  2a. Two-flavor neutralization identity min(floor / [0.5 max(|ve|,|vm|)]) over 10^4 samples = 1.000078 (>= 1.0)
+  2a. Two-flavor neutralization identity min ratio over 10^4 samples = 1.000078 (>= 1.0)
   2b. Inverted sterile ordering (dm41^2 <= -0.10 eV^2): sum m_active >= 0.9487 eV (14.8x DESI LCDM, 5.8x DESI w0waCDM)
 
-[SECTION 3] REGIME I: FINE TWO-SIGN UNIFORM xi_0 SCAN & SEQUENTIAL EVOLUTION (t=51.8s)
-  3a. Fine two-sign uniform scan (268 Boltzmann + 123 converged Lam=150/Ny=161 Bright MSW runs; max u_err = 5.97e-04):
-      B1_LSND_sym    (35 pts): global min=0.0740 eV @ xi=-0.0100 | LBT+dN min=0.0740 eV @ xi=-0.0100 (coll=0.0719, msw=0.0740, Yp=0.2478, dN=0.0356) | xi>=0 LBT min: 0.0946 eV (xi=+0.0200) | floor(0.10)=0.200 eV
-        --> below 0.0756 eV (massless-active ceiling) at 1 LBT-allowed pts, xi_0 in [-0.0100, -0.0100]
-      B1_LSND_muDom  (35 pts): global min=0.1211 eV @ xi=-0.0085 | LBT+dN min=0.1211 eV @ xi=-0.0085 (coll=0.1211, msw=0.1203, Yp=0.2477, dN=0.0680) | xi>=0 LBT min: 0.1365 eV (xi=+0.0150) | floor(0.10)=0.200 eV
-      B2_Saviano     (51 pts): global min=0.0541 eV @ xi=-0.0080 | LBT+dN min=0.0541 eV @ xi=-0.0080 (coll=0.0528, msw=0.0541, Yp=0.2478, dN=0.0300) | xi>=0 LBT min: 0.0702 eV (xi=+0.0170) | floor(0.10)=0.172 eV
-        --> SURVIVES 0.0560 eV (Case B.2.2 NO) in xi_0 in [-0.0088, -0.0076] (8 pts, min=0.05410 eV; still > IO max 0.0528 eV!)
-        --> below 0.0756 eV (massless-active ceiling) at 19 LBT-allowed pts, xi_0 in [-0.0150, +0.0200]
-      B3_MB_sym      (27 pts): global min=0.0820 eV @ xi=-0.0030 | LBT+dN min=0.0844 eV @ xi=-0.0050 (coll=0.0228, msw=0.0844, Yp=0.2483, dN=0.0113) | xi>=0 LBT min: 0.0876 eV (xi=+0.0080) | floor(0.10)=0.080 eV
-      B3_MB_best     (27 pts): global min=0.2042 eV @ xi=-0.0050 | LBT+dN min=0.2042 eV @ xi=-0.0050 (coll=0.0111, msw=0.2042, Yp=0.2469, dN=0.0041) | xi>=0 LBT min: 0.2042 eV (xi=+0.0050) | floor(0.10)=0.080 eV
-      B4_Wood26      (27 pts): global min=0.1062 eV @ xi=-0.0020 | LBT+dN min=0.1092 eV @ xi=-0.0040 (coll=0.0082, msw=0.1092, Yp=0.2476, dN=0.0035) | xi>=0 LBT min: 0.1092 eV (xi=+0.0040) | floor(0.10)=0.058 eV
-      B5_LSND_7eV2   (31 pts): global min=0.2925 eV @ xi=-0.0340 | LBT+dN min=0.2925 eV @ xi=-0.0340 (coll=0.2925, msw=0.2907, Yp=0.2466, dN=0.0697) | xi>=0 LBT min: NONE (all xi>=0 violate LBT Yp/dN) | floor(0.10)=0.483 eV
-      B6_LSND_2sig   (35 pts): global min=0.0642 eV @ xi=-0.0100 | LBT+dN min=0.0642 eV @ xi=-0.0100 (coll=0.0617, msw=0.0642, Yp=0.2476, dN=0.0299) | xi>=0 LBT min: 0.0835 eV (xi=+0.0200) | floor(0.10)=0.200 eV
-        --> below 0.0756 eV (massless-active ceiling) at 6 LBT-allowed pts, xi_0 in [-0.0150, -0.0085]
-      B2_Saviano ultra-fine negative-xi_0 profile (Lam=150, Ny=161):
-        xi0=-0.0092: coll=0.04611, msw=0.05642, max=0.05642 eV | dN=0.0222, Yp=0.24749
-        xi0=-0.0090: coll=0.04707, msw=0.05608, max=0.05608 eV | dN=0.0233, Yp=0.24755
-        xi0=-0.0088: coll=0.04807, msw=0.05571, max=0.05571 eV | dN=0.0244, Yp=0.24761
-        xi0=-0.0086: coll=0.04915, msw=0.05543, max=0.05543 eV | dN=0.0257, Yp=0.24767
-        xi0=-0.0084: coll=0.05030, msw=0.05501, max=0.05501 eV | dN=0.0270, Yp=0.24773
-        xi0=-0.0082: coll=0.05153, msw=0.05442, max=0.05442 eV | dN=0.0285, Yp=0.24778
-        xi0=-0.0080: coll=0.05285, msw=0.05410, max=0.05410 eV | dN=0.0300, Yp=0.24783
-        xi0=-0.0078: coll=0.05425, msw=0.05377, max=0.05425 eV | dN=0.0317, Yp=0.24788
-        xi0=-0.0076: coll=0.05574, msw=0.05341, max=0.05574 eV | dN=0.0335, Yp=0.24793
-        xi0=-0.0074: coll=0.05735, msw=0.05298, max=0.05735 eV | dN=0.0354, Yp=0.24798
+[SECTION 3] REGIME I: FINE TWO-SIGN SCAN & FINE 2D (xi_0, T_h) SEQUENTIAL SCAN (t=26.3s)
+  3a. Fine two-sign uniform scan under decoupled max() rule (172 Boltzmann + 80 L150/N161 Bright MSW; max u_err=2.09e-03):
+      B1_LSND_sym    (21 pts): global=0.0740@xi=-0.0100 | LBT+dN=0.0740@xi=-0.0100 (Yp=0.2478,dN=0.0356) | xi>=0 LBT=0.0936@xi=+0.0195 (Yp=0.2482,dN=0.0054)
+      B1_LSND_muDom  (21 pts): global=0.1211@xi=+0.0085 | LBT+dN=0.1211@xi=-0.0085 (Yp=0.2477,dN=0.0680) | xi>=0 LBT=0.1365@xi=+0.0150 (Yp=0.2481,dN=0.0150)
+      B2_Saviano     (31 pts): global=0.0541@xi=-0.0080 | LBT+dN=0.0541@xi=-0.0080 (Yp=0.2478,dN=0.0300) | xi>=0 LBT=0.0681@xi=+0.0158 (Yp=0.2482,dN=0.0040)
+      B3_MB_sym      (19 pts): global=0.0820@xi=-0.0030 | LBT+dN=0.0844@xi=-0.0050 (Yp=0.2483,dN=0.0110) | xi>=0 LBT=0.0857@xi=+0.0065 (Yp=0.2480,dN=0.0024)
+      B3_MB_best     (19 pts): global=0.2042@xi=-0.0050 | LBT+dN=0.2042@xi=-0.0050 (Yp=0.2469,dN=0.0038) | xi>=0 LBT=0.2042@xi=+0.0050 (Yp=0.2482,dN=0.0038)
+      B4_Wood26      (19 pts): global=0.1062@xi=-0.0020 | LBT+dN=0.1088@xi=-0.0038 (Yp=0.2480,dN=0.0042) | xi>=0 LBT=0.1088@xi=+0.0038 (Yp=0.2483,dN=0.0042)
+      B5_LSND_7eV2   (21 pts): global=0.2925@xi=+0.0340 | LBT+dN=0.2925@xi=-0.0340 (Yp=0.2466,dN=0.0697) | xi>=0 LBT=0.3828@xi=+0.0550 (Yp=0.2480,dN=0.0282)
+      B6_LSND_2sig   (21 pts): global=0.0642@xi=-0.0100 | LBT+dN=0.0642@xi=-0.0100 (Yp=0.2476,dN=0.0299) | xi>=0 LBT=0.0817@xi=+0.0190 (Yp=0.2481,dN=0.0050)
 
-  3b. Sequential Evolution (Boltzmann -> physical-T 2+1 MSW, Lam=80, Ny=61) across all 8 Regime I minima (t=110.5s):
-      B1_LSND_sym    (xi0=-0.0100, T_res=1.114 MeV, max tr_err=2.5e-16):
-        T_h=2.0->T_end=0.40 MeV: coll=0.0019 eV, ve=-0.03909 | flav=0.0744 eV, matt=0.0759 eV
-        T_h=1.5->T_end=0.40 MeV: coll=0.0188 eV, ve=-0.01771 | flav=0.0787 eV
-        T_h=1.0->T_end=0.40 MeV: coll=0.0719 eV, ve=-0.00027 | flav=0.1280 eV, matt=0.1285 eV
-        T_h=0.7->T_end=0.28 MeV: coll=0.0839 eV, ve=-0.00061 | flav=0.1395 eV
-        ==> flav range [0.0744, 0.1395] eV (spread=0.0651 eV; margin vs 0.0560=+0.0184, vs 0.0756=-0.0012 eV)
-      B1_LSND_muDom  (xi0=-0.0085, T_res=1.124 MeV, max tr_err=1.2e-16):
-        T_h=2.0->T_end=0.40 MeV: coll=0.0041 eV, ve=-0.03263 | flav=0.1187 eV, matt=0.1293 eV
-        T_h=1.5->T_end=0.40 MeV: coll=0.0546 eV, ve=-0.00220 | flav=0.1641 eV
-        T_h=1.0->T_end=0.40 MeV: coll=0.1211 eV, ve=-0.00107 | flav=0.2218 eV, matt=0.2230 eV
-        T_h=0.7->T_end=0.28 MeV: coll=0.1382 eV, ve=-0.00130 | flav=0.2369 eV
-        ==> flav range [0.1187, 0.2369] eV (spread=0.1181 eV; margin vs 0.0560=+0.0627, vs 0.0756=+0.0431 eV)
-      B2_Saviano     (xi0=-0.0080, T_res=1.098 MeV, max tr_err=4.9e-16):
-        T_h=2.0->T_end=0.39 MeV: coll=0.0012 eV, ve=-0.03134 | flav=0.0550 eV, matt=0.0560 eV
-        T_h=1.5->T_end=0.39 MeV: coll=0.0121 eV, ve=-0.01553 | flav=0.0573 eV
-        T_h=1.0->T_end=0.39 MeV: coll=0.0528 eV, ve=-0.00017 | flav=0.0957 eV, matt=0.0963 eV
-        T_h=0.7->T_end=0.28 MeV: coll=0.0622 eV, ve=-0.00039 | flav=0.1047 eV
-        ==> flav range [0.0550, 0.1047] eV (spread=0.0496 eV; margin vs 0.0560=-0.0010, vs 0.0756=-0.0206 eV)
-      B3_MB_sym      (xi0=-0.0050, T_res=0.756 MeV, max tr_err=7.3e-16):
-        T_h=2.0->T_end=0.27 MeV: coll=0.0002 eV, ve=-0.01993 | flav=0.0859 eV, matt=0.0870 eV
-        T_h=1.5->T_end=0.27 MeV: coll=0.0010 eV, ve=-0.01908 | flav=0.0848 eV
-        T_h=1.0->T_end=0.27 MeV: coll=0.0228 eV, ve=-0.00005 | flav=0.1058 eV, matt=0.1169 eV
-        T_h=0.7->T_end=0.27 MeV: coll=0.0391 eV, ve=-0.00021 | flav=0.1178 eV
-        ==> flav range [0.0848, 0.1178] eV (spread=0.0330 eV; margin vs 0.0560=+0.0288, vs 0.0756=+0.0092 eV)
-      B3_MB_best     (xi0=-0.0050, T_res=0.407 MeV, max tr_err=4.9e-16):
-        T_h=1.5->T_end=0.15 MeV: coll=0.0012 eV, ve=-0.01976 | flav=0.2198 eV, matt=0.2199 eV
-        T_h=1.0->T_end=0.15 MeV: coll=0.0111 eV, ve=-0.00356 | flav=0.2227 eV, matt=0.2471 eV
-        T_h=0.7->T_end=0.15 MeV: coll=0.0266 eV, ve=-0.00081 | flav=0.2290 eV
-        T_h=0.5->T_end=0.15 MeV: coll=0.0333 eV, ve=-0.00084 | flav=0.2327 eV
-        ==> flav range [0.2198, 0.2327] eV (spread=0.0129 eV; margin vs 0.0560=+0.1638, vs 0.0756=+0.1442 eV)
-      B4_Wood26      (xi0=-0.0040, T_res=0.573 MeV, max tr_err=4.9e-16):
-        T_h=1.5->T_end=0.20 MeV: coll=0.0005 eV, ve=-0.01569 | flav=0.1057 eV, matt=0.1102 eV
-        T_h=1.0->T_end=0.20 MeV: coll=0.0082 eV, ve=+0.00010 | flav=0.1150 eV, matt=0.1304 eV
-        T_h=0.7->T_end=0.20 MeV: coll=0.0275 eV, ve=-0.00016 | flav=0.1248 eV
-        T_h=0.5->T_end=0.20 MeV: coll=0.0335 eV, ve=-0.00032 | flav=0.1280 eV
-        ==> flav range [0.1057, 0.1280] eV (spread=0.0223 eV; margin vs 0.0560=+0.0497, vs 0.0756=+0.0301 eV)
-      B5_LSND_7eV2   (xi0=-0.0340, T_res=1.275 MeV, max tr_err=3.6e-16):
-        T_h=2.5->T_end=0.46 MeV: coll=0.0042 eV, ve=-0.13536 | flav=0.2911 eV, matt=0.2919 eV
-        T_h=2.0->T_end=0.46 MeV: coll=0.0157 eV, ve=-0.13113 | flav=0.2903 eV
-        T_h=1.5->T_end=0.46 MeV: coll=0.1465 eV, ve=-0.05738 | flav=0.2937 eV
-        T_h=1.0->T_end=0.40 MeV: coll=0.2926 eV, ve=-0.01406 | flav=0.4225 eV, matt=0.4226 eV
-        ==> flav range [0.2903, 0.4225] eV (spread=0.1322 eV; margin vs 0.0560=+0.2343, vs 0.0756=+0.2147 eV)
-      B6_LSND_2sig   (xi0=-0.0100, T_res=1.121 MeV, max tr_err=4.9e-16):
-        T_h=2.0->T_end=0.40 MeV: coll=0.0016 eV, ve=-0.03922 | flav=0.0671 eV, matt=0.0665 eV
-        T_h=1.5->T_end=0.40 MeV: coll=0.0149 eV, ve=-0.02233 | flav=0.0646 eV
-        T_h=1.0->T_end=0.40 MeV: coll=0.0617 eV, ve=-0.00015 | flav=0.1082 eV, matt=0.1085 eV
-        T_h=0.7->T_end=0.28 MeV: coll=0.0717 eV, ve=-0.00045 | flav=0.1179 eV
-        ==> flav range [0.0646, 0.1179] eV (spread=0.0532 eV; margin vs 0.0560=+0.0086, vs 0.0756=-0.0110 eV)
-      Sequential Lam=150, Ny=81 convergence cross-checks:
-        B2_Saviano   T_h=2.0 MeV (L150/N81): flav=0.05700 eV (tr_err=3.7e-16)
-        B3_MB_sym    T_h=1.5 MeV (L150/N81): flav=0.08334 eV (tr_err=3.7e-16)
-        B4_Wood26    T_h=1.5 MeV (L150/N81): flav=0.10448 eV (tr_err=4.9e-16)
+  3b. Fine 2D (xi_0, T_h) Sequential Scan (Boltzmann -> 2+1 MSW, BOTH signs of xi_0) (t=68.1s):
+      Completed 113 fine 2D (xi_0, T_h) L80/N61 sequential runs + 24 L150/N121, L300/N181 & matter-basis checks!
+      3b-i. Reviewer Round-2 Diagnostic Reproduction & Convergence (L80/N61 -> L150/N121 -> L300/N181):
+        Rev2_B2(-0.008,1.8) : L80/N61=0.04966, L150/N121=0.04983, L300/N181=0.04983 eV (max tr_err=3.7e-16)
+        Rev2_B6(-0.008,2.0) : L80/N61=0.05515, L150/N121=0.05567, L300/N181=0.05579 eV (max tr_err=2.5e-16)
+      3b-ii. Fine 2D (xi_0, T_h) Sequential Summary per Benchmark (LBT+dNeff allowed, L80/N61):
+        B1_LSND_sym   : neg_min=0.06478@(xi=-0.0082,Th=1.95,sp=0.0903,Yp=0.2483,dN=0.0532) | pos_min=0.07767@(xi=+0.0195,Th=1.30,sp=0.0346,Yp=0.2482,dN=0.0054) | <0.0528:0 <0.0560:0 <0.0756:4
+        B1_LSND_muDom : neg_min=0.11315@(xi=-0.0075,Th=2.20,sp=0.1416,Yp=0.2480,dN=0.0892) | pos_min=0.12647@(xi=+0.0150,Th=1.70,sp=0.0587,Yp=0.2481,dN=0.0150) | <0.0528:0 <0.0560:0 <0.0756:0
+        B2_Saviano    : neg_min=0.04816@(xi=-0.0062,Th=2.00,sp=0.0726,Yp=0.2483,dN=0.0509) | pos_min=0.05720@(xi=+0.0158,Th=1.30,sp=0.0269,Yp=0.2482,dN=0.0040) | <0.0528:7 <0.0560:11 <0.0756:17
+        B3_MB_sym     : neg_min=0.07976@(xi=-0.0055,Th=1.60,sp=0.0383,Yp=0.2479,dN=0.0064) | pos_min=0.07980@(xi=+0.0065,Th=1.50,sp=0.0329,Yp=0.2480,dN=0.0023) | <0.0528:0 <0.0560:0 <0.0756:0
+        B3_MB_best    : neg_min=0.21693@(xi=-0.0020,Th=1.70,sp=0.0272,Yp=0.2480,dN=0.0490) | pos_min=0.21983@(xi=+0.0050,Th=1.50,sp=0.0129,Yp=0.2482,dN=0.0038) | <0.0528:0 <0.0560:0 <0.0756:0
+        B4_Wood26     : neg_min=0.10568@(xi=-0.0040,Th=1.50,sp=0.0223,Yp=0.2476,dN=0.0029) | pos_min=0.10568@(xi=+0.0040,Th=1.50,sp=0.0223,Yp=0.2482,dN=0.0029) | <0.0528:0 <0.0560:0 <0.0756:0
+        B5_LSND_7eV2  : neg_min=0.21901@(xi=-0.0245,Th=2.00,sp=0.2654,Yp=0.2480,dN=0.1052) | pos_min=0.29517@(xi=+0.0550,Th=1.30,sp=0.0890,Yp=0.2480,dN=0.0282) | <0.0528:0 <0.0560:0 <0.0756:0
+        B6_LSND_2sig  : neg_min=0.05350@(xi=-0.0070,Th=2.00,sp=0.0892,Yp=0.2483,dN=0.0587) | pos_min=0.06686@(xi=+0.0190,Th=1.25,sp=0.0308,Yp=0.2481,dN=0.0050) | <0.0528:0 <0.0560:4 <0.0756:10
+      3b-iii. Convergence (L150/N121 & L300/N181) and Matter-Basis Checks at Key 2D Minima:
+        Min_B2_neg      (xi=-0.0062, Th=2.00, L150/N121, flavor): meff4=0.04757 eV (tr_err=3.7e-16)
+        Min_B2_neg      (xi=-0.0062, Th=2.00, L300/N181, flavor): meff4=0.04787 eV (tr_err=2.5e-16)
+        Min_B2_pos      (xi=+0.0158, Th=1.30, L150/N121, flavor): meff4=0.05721 eV (tr_err=1.2e-16)
+        Min_B6_neg      (xi=-0.0070, Th=2.00, L150/N121, flavor): meff4=0.05379 eV (tr_err=3.7e-16)
+        Min_B6_pos      (xi=+0.0190, Th=1.25, L150/N121, flavor): meff4=0.06689 eV (tr_err=1.2e-16)
+        Min_B1s_neg     (xi=-0.0085, Th=1.90, L150/N121, flavor): meff4=0.06580 eV (tr_err=0.0e+00)
+        Min_B1s_pos     (xi=+0.0195, Th=1.30, L150/N121, flavor): meff4=0.07752 eV (tr_err=3.7e-16)
+        Min_B1m_neg     (xi=-0.0075, Th=2.20, L150/N121, flavor): meff4=0.11122 eV (tr_err=0.0e+00)
+        Min_B3s_neg     (xi=-0.0055, Th=1.60, L150/N121, flavor): meff4=0.07701 eV (tr_err=0.0e+00)
+        Min_B3s_pos     (xi=+0.0065, Th=1.50, L150/N121, flavor): meff4=0.07872 eV (tr_err=2.5e-16)
+        Min_B3b_neg     (xi=-0.0020, Th=1.70, L150/N121, flavor): meff4=0.21901 eV (tr_err=0.0e+00)
+        Min_B4_pos      (xi=+0.0040, Th=1.50, L150/N121, flavor): meff4=0.10441 eV (tr_err=2.5e-16)
+        Min_B4_pos      (xi=+0.0040, Th=1.50, L300/N181, flavor): meff4=0.10404 eV (tr_err=1.2e-16)
+        Min_B5_neg      (xi=-0.0245, Th=2.00, L150/N121, flavor): meff4=0.21909 eV (tr_err=6.2e-16)
+        Min_B5_pos      (xi=+0.0550, Th=1.30, L150/N121, flavor): meff4=0.29608 eV (tr_err=1.2e-16)
+        Matt_B2_neg     (xi=-0.0080, Th=1.80, L 80/N 61, matter): meff4=0.05896 eV (tr_err=0.0e+00)
+        Matt_B2_pos     (xi=+0.0158, Th=1.30, L 80/N 61, matter): meff4=0.08686 eV (tr_err=1.2e-16)
+        Matt_B6_neg     (xi=-0.0070, Th=2.00, L 80/N 61, matter): meff4=0.06633 eV (tr_err=1.2e-16)
+        Matt_B1s_neg    (xi=-0.0085, Th=1.90, L 80/N 61, matter): meff4=0.07803 eV (tr_err=1.2e-16)
+        Matt_B4_pos     (xi=+0.0040, Th=1.50, L 80/N 61, matter): meff4=0.11017 eV (tr_err=6.2e-16)
 
-[SECTION 4] REGIME II: SCAN OF SAMPLED POINTS ON THE L_tot = 0 FLAVOR-CANCELING CIRCLE (t=146.9s)
-  4a. LSND best fit B1 (dm2=1.20, Ue4^2=Umu4^2=0.02739), 40 sampled points on Domcke circle (NH & IH):
-      Ord  phi    A |   dNeff  meff_s  meff_B    xi_e      Yp |   L_err
-       NH    0  0.5 | +0.0724  0.1630  0.1633 +0.0027  0.2483 | 1.7e-07
-       NH    0  1.0 | +0.0740  0.1285  0.1294 +0.0120  0.2457 | 4.0e-07
-       NH    0  1.8 | +0.1161  0.0995  0.0996 +0.0252  0.2423 | 6.1e-07
-       NH   90  0.5 | +1.0965  1.1184  1.1282 +0.1140  0.2335 | 9.0e-08
-       NH   90  1.0 | +1.3205  1.1648  1.1918 +0.2224  0.2096 | 7.6e-07
-       NH   90  1.8 | +1.8237  1.2735  1.3392 +0.3731  0.1779 | 3.1e-06
-       NH  139  0.5 | +0.2788  0.3169  0.3281 +0.0307  0.2445 | 1.1e-06
-       NH  139  1.0 | +0.3470  0.2803  0.3185 +0.0687  0.2357 | 4.3e-06
-       NH  139  1.8 | +0.5788  0.3417  0.4060 +0.1097  0.2276 | 9.4e-06
-       NH  150  0.5 | +0.3297  0.4324  0.4327 +0.0028  0.2525 | 3.0e-07
-       NH  150  1.0 | +0.2769  0.2491  0.2736 +0.0464  0.2401 | 2.7e-06
-       NH  150  1.8 | +0.4425  0.2823  0.3252 +0.0732  0.2348 | 5.1e-06
-       NH  270  1.0 | +1.3200  1.1644  1.1914 -0.2223  0.3242 | 1.6e-06
-       NH  330  1.0 | +0.2770  0.2493  0.2737 -0.0464  0.2623 | 2.6e-06
-       IH    0  0.5 | +0.4013  0.4941  0.4942 -0.0031  0.2548 | 1.7e-07
-       IH    0  1.0 | +0.3221  0.3343  0.3563 -0.0446  0.2628 | 2.4e-06
-       IH    0  1.8 | +0.3772  0.3134  0.3581 -0.0804  0.2721 | 5.8e-06
-       IH   90  0.5 | +1.0329  1.0850  1.0901 -0.0739  0.2792 | 1.6e-07
-       IH   90  1.0 | +1.0888  1.0394  1.0492 -0.1400  0.2973 | 1.2e-08
-       IH   90  1.8 | +1.2283  0.9706  0.9950 -0.2268  0.3242 | 7.0e-07
-       IH  139  0.5 | +0.7325  0.7882  0.7883 -0.0036  0.2584 | 1.4e-07
-       IH  139  1.0 | +0.3623  0.4478  0.4478 -0.0020  0.2539 | 1.3e-07
-       IH  139  1.8 | +0.7639  0.7767  0.7895 -0.0312  0.2653 | 1.1e-06
-       IH  150  0.5 | +0.8437  0.9014  0.9014 +0.0002  0.2586 | 2.8e-08
-       IH  150  1.0 | +0.8464  0.9038  0.9039 +0.0003  0.2586 | 2.2e-08
-       IH  150  1.8 | +0.8509  0.9082  0.9082 +0.0004  0.2587 | 7.2e-08
-       IH  270  1.0 | +1.0889  1.0394  1.0496 +0.1402  0.2262 | 7.7e-08
-       IH  330  1.0 | +0.8464  0.9038  0.9039 -0.0003  0.2588 | 7.7e-08
-      ==> B1 (40 sampled L_tot=0 pts) minima: NH meff_B >= 0.0996 eV (dNeff >= +0.0724); IH meff_B >= 0.3563 eV (dNeff >= +0.3221)
+[SECTION 4] REGIME II: SCAN OF 58 SAMPLED POINTS ON L_tot = 0 CIRCLE (t=171.3s)
+  4a. LSND best fit B1, 40 sampled points on Domcke circle (NH & IH):
+       NH phi=  0 A=0.5 | dN=+0.0724 ms=0.1629 mB=0.1633 xi_e=+0.0027 Yp=0.2483 (L_err=1.7e-07)
+       NH phi=  0 A=1.0 | dN=+0.0740 ms=0.1286 mB=0.1294 xi_e=+0.0120 Yp=0.2457 (L_err=4.0e-07)
+       NH phi=  0 A=1.8 | dN=+0.1161 ms=0.0995 mB=0.0996 xi_e=+0.0252 Yp=0.2423 (L_err=6.2e-07)
+       NH phi= 90 A=0.5 | dN=+1.0963 ms=1.1182 mB=1.1281 xi_e=+0.1140 Yp=0.2334 (L_err=2.2e-07)
+       NH phi= 90 A=1.0 | dN=+1.3199 ms=1.1643 mB=1.1914 xi_e=+0.2224 Yp=0.2096 (L_err=8.4e-07)
+       NH phi= 90 A=1.8 | dN=+1.8240 ms=1.2738 mB=1.3394 xi_e=+0.3731 Yp=0.1779 (L_err=4.1e-06)
+       NH phi=139 A=0.5 | dN=+0.2788 ms=0.3169 mB=0.3281 xi_e=+0.0307 Yp=0.2445 (L_err=1.1e-06)
+       NH phi=139 A=1.0 | dN=+0.3473 ms=0.2807 mB=0.3188 xi_e=+0.0687 Yp=0.2357 (L_err=4.9e-06)
+       NH phi=139 A=1.8 | dN=+0.5788 ms=0.3418 mB=0.4060 xi_e=+0.1097 Yp=0.2276 (L_err=7.7e-06)
+       NH phi=150 A=0.5 | dN=+0.3297 ms=0.4325 mB=0.4327 xi_e=+0.0028 Yp=0.2525 (L_err=3.4e-07)
+       NH phi=150 A=1.0 | dN=+0.2771 ms=0.2493 mB=0.2738 xi_e=+0.0464 Yp=0.2401 (L_err=2.7e-06)
+       NH phi=150 A=1.8 | dN=+0.4425 ms=0.2822 mB=0.3251 xi_e=+0.0732 Yp=0.2348 (L_err=5.1e-06)
+       NH phi=270 A=1.0 | dN=+1.3204 ms=1.1647 mB=1.1918 xi_e=-0.2224 Yp=0.3242 (L_err=1.3e-06)
+       NH phi=330 A=1.0 | dN=+0.2771 ms=0.2494 mB=0.2738 xi_e=-0.0464 Yp=0.2623 (L_err=3.2e-06)
+       IH phi=  0 A=0.5 | dN=+0.4013 ms=0.4940 mB=0.4942 xi_e=-0.0031 Yp=0.2548 (L_err=2.5e-07)
+       IH phi=  0 A=1.0 | dN=+0.3220 ms=0.3343 mB=0.3563 xi_e=-0.0446 Yp=0.2628 (L_err=2.6e-06)
+       IH phi=  0 A=1.8 | dN=+0.3773 ms=0.3135 mB=0.3582 xi_e=-0.0804 Yp=0.2721 (L_err=5.4e-06)
+       IH phi= 90 A=0.5 | dN=+1.0325 ms=1.0844 mB=1.0896 xi_e=-0.0739 Yp=0.2792 (L_err=5.9e-08)
+       IH phi= 90 A=1.0 | dN=+1.0900 ms=1.0406 mB=1.0509 xi_e=-0.1402 Yp=0.2974 (L_err=6.5e-08)
+       IH phi= 90 A=1.8 | dN=+1.2257 ms=0.9687 mB=0.9931 xi_e=-0.2268 Yp=0.3241 (L_err=1.2e-06)
+       IH phi=139 A=0.5 | dN=+0.8093 ms=0.8532 mB=0.8533 xi_e=-0.0039 Yp=0.2593 (L_err=6.1e-09)
+       IH phi=139 A=1.0 | dN=+0.8244 ms=0.8590 mB=0.8608 xi_e=-0.0135 Yp=0.2618 (L_err=7.7e-07)
+       IH phi=139 A=1.8 | dN=+0.4154 ms=0.5305 mB=0.5308 xi_e=-0.0037 Yp=0.2553 (L_err=2.9e-07)
+       IH phi=150 A=0.5 | dN=+0.8437 ms=0.9014 mB=0.9014 xi_e=+0.0002 Yp=0.2586 (L_err=2.8e-08)
+       IH phi=150 A=1.0 | dN=+0.8464 ms=0.9039 mB=0.9039 xi_e=+0.0003 Yp=0.2586 (L_err=7.1e-08)
+       IH phi=150 A=1.8 | dN=+0.8509 ms=0.9082 mB=0.9082 xi_e=+0.0004 Yp=0.2587 (L_err=9.1e-08)
+       IH phi=270 A=1.0 | dN=+1.0888 ms=1.0396 mB=1.0497 xi_e=+0.1401 Yp=0.2262 (L_err=5.1e-09)
+       IH phi=330 A=1.0 | dN=+0.8464 ms=0.9039 mB=0.9039 xi_e=-0.0003 Yp=0.2588 (L_err=3.1e-08)
+      ==> B1 (40 sampled L_tot=0 pts) minima: NH mB >= 0.0996 eV; IH mB >= 0.3563 eV (dN >= +0.3220)
   4b. LSND B1 asymmetric splits (6 sampled points, NH phi=0, 139, 150; A=1.0):
-      muDom (0.0075,0.10)  phi=  0: dNeff=+0.1166, meff_s=0.2359, meff_B=0.2380 eV, xi_e=+0.0175, Yp=0.2454
-      muDom (0.0075,0.10)  phi=139: dNeff=+0.4216, meff_s=0.4723, meff_B=0.4783 eV, xi_e=+0.1251, Yp=0.2240
-      muDom (0.0075,0.10)  phi=150: dNeff=+0.3503, meff_s=0.4303, meff_B=0.4337 eV, xi_e=+0.0853, Yp=0.2324
-      eDom (0.10,0.0075)   phi=  0: dNeff=+0.0675, meff_s=0.1397, meff_B=0.1397 eV, xi_e=+0.0098, Yp=0.2467
-      eDom (0.10,0.0075)   phi=139: dNeff=+0.4567, meff_s=0.4845, meff_B=0.4886 eV, xi_e=+0.0718, Yp=0.2383
-      eDom (0.10,0.0075)   phi=150: dNeff=+0.3751, meff_s=0.4376, meff_B=0.4397 eV, xi_e=+0.0486, Yp=0.2428
-  4c. Low-dm2 benchmarks (12 sampled points) + converged 2+1 coherent MSW (Ny=41, L150) on NH phi=0:
-      B3_MB_sym   NH phi=139 A=1.0: dNeff=+0.5025, meff_s=0.2189, meff_B=0.2353 eV, xi_e=+0.0711
-      B3_MB_sym   IH phi=150 A=1.0: dNeff=+0.9171, meff_s=0.4087, meff_B=0.4087 eV, xi_e=+0.0000
-      B3_MB_sym   NH phi=  0 A=0.5: coll meff_s=0.0635 eV, Yp=0.2466 | 2+1 MSW (N41): Rn4=0.2563, meff4=0.1120 eV (tr_err=5.7e-16)
-      B3_MB_sym   NH phi=  0 A=1.0: coll meff_s=0.0335 eV, Yp=0.2422 | 2+1 MSW (N41): Rn4=0.2058, meff4=0.0899 eV (tr_err=4.7e-16)
-      B3_MB_best  NH phi=139 A=1.0: dNeff=+0.2394, meff_s=0.0641, meff_B=0.0969 eV, xi_e=+0.0719
-      B3_MB_best  IH phi=150 A=1.0: dNeff=+0.7274, meff_s=0.3539, meff_B=0.3539 eV, xi_e=+0.0001
-      B3_MB_best  NH phi=  0 A=0.5: coll meff_s=0.0353 eV, Yp=0.2457 | 2+1 MSW (N41): Rn4=0.3777, meff4=0.1651 eV (tr_err=2.4e-16)
-      B3_MB_best  NH phi=  0 A=1.0: coll meff_s=0.0221 eV, Yp=0.2421 | 2+1 MSW (N41): Rn4=0.3560, meff4=0.1556 eV (tr_err=4.8e-16)
-      B4_Wood26   NH phi=139 A=1.0: dNeff=+0.4517, meff_s=0.1525, meff_B=0.1695 eV, xi_e=+0.1268
-      B4_Wood26   IH phi=150 A=1.0: dNeff=+0.7162, meff_s=0.2659, meff_B=0.2659 eV, xi_e=-0.0000
-      B4_Wood26   NH phi=  0 A=0.5: coll meff_s=0.0339 eV, Yp=0.2451 | 2+1 MSW (N41): Rn4=0.3169, meff4=0.1002 eV (tr_err=2.3e-16)
-      B4_Wood26   NH phi=  0 A=1.0: coll meff_s=0.0144 eV, Yp=0.2417 | 2+1 MSW (N41): Rn4=0.2543, meff4=0.0804 eV (tr_err=4.8e-16)
-      Convergence check on tightest R2 point (B4_Wood26 A=1.0): L150/N41=0.0804, L150/N81=0.0817, L300/N81=0.0809 eV
+      muDom (0.0075,0.10)  phi=  0: dN=+0.1166, mB=0.2379 eV, xi_e=+0.0175, Yp=0.2454
+      muDom (0.0075,0.10)  phi=139: dN=+0.4216, mB=0.4782 eV, xi_e=+0.1251, Yp=0.2240
+      muDom (0.0075,0.10)  phi=150: dN=+0.3504, mB=0.4337 eV, xi_e=+0.0853, Yp=0.2324
+      eDom (0.10,0.0075)   phi=  0: dN=+0.0675, mB=0.1397 eV, xi_e=+0.0098, Yp=0.2467
+      eDom (0.10,0.0075)   phi=139: dN=+0.4567, mB=0.4886 eV, xi_e=+0.0718, Yp=0.2383
+      eDom (0.10,0.0075)   phi=150: dN=+0.3751, mB=0.4397 eV, xi_e=+0.0486, Yp=0.2428
+  4c. Low-dm2 benchmarks (12 sampled points) + converged 2+1 MSW (Ny=41, L150) on NH phi=0:
+      B3_MB_sym   NH phi=139 A=1.0: dN=+0.5025, mB=0.2353 eV
+      B3_MB_sym   IH phi=150 A=1.0: dN=+0.8743, mB=0.3992 eV
+      B3_MB_sym   NH phi=  0 A=0.5: Yp=0.2466 | 2+1 MSW (N41): meff4=0.1121 eV (tr_err=1.1e-16)
+      B3_MB_sym   NH phi=  0 A=1.0: Yp=0.2422 | 2+1 MSW (N41): meff4=0.0903 eV (tr_err=2.4e-16)
+      B3_MB_best  NH phi=139 A=1.0: dN=+0.2394, mB=0.0969 eV
+      B3_MB_best  IH phi=150 A=1.0: dN=+0.7273, mB=0.3538 eV
+      B3_MB_best  NH phi=  0 A=0.5: Yp=0.2457 | 2+1 MSW (N41): meff4=0.1636 eV (tr_err=0.0e+00)
+      B3_MB_best  NH phi=  0 A=1.0: Yp=0.2421 | 2+1 MSW (N41): meff4=0.1508 eV (tr_err=3.6e-16)
+      B4_Wood26   NH phi=139 A=1.0: dN=+0.5840, mB=0.2105 eV
+      B4_Wood26   IH phi=150 A=1.0: dN=+0.6340, mB=0.2512 eV
+      B4_Wood26   NH phi=  0 A=0.5: Yp=0.2451 | 2+1 MSW (N41): meff4=0.1009 eV (tr_err=0.0e+00)
+      B4_Wood26   NH phi=  0 A=1.0: Yp=0.2417 | 2+1 MSW (N41): meff4=0.0805 eV (tr_err=2.4e-16)
+      Convergence check (B4_Wood26 A=1.0): L150/N41=0.0805, L150/N81=0.0816, L300/N81=0.0805 eV
 
-[SECTION 5] REGIME III: SCAN OF SAMPLED NON-ZERO TOTAL L & OBLIQUE POINTS (t=179.9s)
+[SECTION 5] REGIME III: SCAN OF 37 SAMPLED NON-ZERO TOTAL L & OBLIQUE POINTS (t=272.8s)
   5a. Coupled 3+1 COFLASY scan on 32 sampled oblique points across L in {+-0.04, +-0.08} (LSND B1):
-      NH L=+0.04 min-mB: xi=(+0.39,-0.16,+0.00) | dNeff=+0.022 meff_s=0.0012 meff_B=0.1600 meff_2f=0.2130 eV | xi_e=+0.0684 Yp=0.2309
-      NH L=+0.08 min-mB: xi=(-0.39,+0.82,+0.00) | dNeff=+0.108 meff_s=0.0003 meff_B=0.3174 meff_2f=0.4231 eV | xi_e=+0.2334 Yp=0.1941
-      NH L=-0.04 min-mB: xi=(-0.39,+0.16,+0.00) | dNeff=+0.022 meff_s=0.0012 meff_B=0.1600 meff_2f=0.2130 eV | xi_e=-0.0684 Yp=0.2636
-      NH L=-0.08 min-mB: xi=(+0.39,-0.82,+0.00) | dNeff=+0.108 meff_s=0.0003 meff_B=0.3174 meff_2f=0.4231 eV | xi_e=-0.2334 Yp=0.3079
-      IH L=+0.04 min-mB: xi=(-0.39,+0.62,+0.00) | dNeff=+0.015 meff_s=0.0012 meff_B=0.1565 meff_2f=0.2083 eV | xi_e=+0.0653 Yp=0.2316
-      IH L=+0.08 min-mB: xi=(-0.39,+0.82,+0.00) | dNeff=+0.041 meff_s=0.0003 meff_B=0.3084 meff_2f=0.4111 eV | xi_e=+0.1291 Yp=0.2173
-      IH L=-0.04 min-mB: xi=(+0.39,-0.62,+0.00) | dNeff=+0.015 meff_s=0.0012 meff_B=0.1565 meff_2f=0.2083 eV | xi_e=-0.0653 Yp=0.2628
-      IH L=-0.08 min-mB: xi=(+0.39,-0.82,+0.00) | dNeff=+0.041 meff_s=0.0003 meff_B=0.3084 meff_2f=0.4111 eV | xi_e=-0.1291 Yp=0.2792
-      ==> All 32 sampled oblique points: meff_s in [0.0002, 0.3569] eV, Yp(L>0) <= 0.2338, Yp(L<0) >= 0.2628, max L_err = 9.2e-06
-  5b. Direct 2+1 (e,mu,s) coherent MSW QKE on 5 sampled BBN-evading oblique & zero-vB states (converged Ny=41 + L300/N81 checks):
-      Oblique B1 (0,+0.05,+0.05)   (L150/N41): Rn4 = 0.1060, meff4 = 0.1161 eV (tr_err=4.9e-16)
-      Oblique B1 (0,+0.10,+0.10)   (L150/N41): Rn4 = 0.1682, meff4 = 0.1842 eV (tr_err=8.6e-16)
-      Zero-vB B1 (+0.05,-0.05,0)   (L150/N41): Rn4 = 0.1334, meff4 = 0.1461 eV (tr_err=2.5e-16)
-      Oblique B3 (0,+0.10,+0.10)   (L150/N41): Rn4 = 0.3052, meff4 = 0.1334 eV (tr_err=1.2e-16)
-      Oblique B4 (0,+0.10,+0.10)   (L150/N41): Rn4 = 0.4403, meff4 = 0.1392 eV (tr_err=7.4e-16)
-      Chk Obl B1 (0,+0.05,+0.05)   (L300/N81): Rn4 = 0.1074, meff4 = 0.1176 eV (tr_err=1.2e-16)
-      Chk ZvB B1 (+0.05,-0.05,0)   (L300/N81): Rn4 = 0.1365, meff4 = 0.1496 eV (tr_err=0.0e+00)
+      NH L=+0.04 min-mB: mB=0.1600, m2f=0.2130 eV | xi_e=+0.0684, Yp=0.2309
+      NH L=+0.08 min-mB: mB=0.3174, m2f=0.4231 eV | xi_e=+0.2334, Yp=0.1941
+      NH L=-0.04 min-mB: mB=0.1600, m2f=0.2130 eV | xi_e=-0.0684, Yp=0.2636
+      NH L=-0.08 min-mB: mB=0.3174, m2f=0.4231 eV | xi_e=-0.2334, Yp=0.3079
+      IH L=+0.04 min-mB: mB=0.1591, m2f=0.2117 eV | xi_e=+0.0663, Yp=0.2314
+      IH L=+0.08 min-mB: mB=0.3084, m2f=0.4111 eV | xi_e=+0.1291, Yp=0.2173
+      IH L=-0.04 min-mB: mB=0.1591, m2f=0.2117 eV | xi_e=-0.0663, Yp=0.2631
+      IH L=-0.08 min-mB: mB=0.3084, m2f=0.4111 eV | xi_e=-0.1291, Yp=0.2792
+      ==> All 32 points: ms in [0.0002, 0.4652] eV, 32/32 outside LBT 95% CL, max L_err=1.1e-05
+  5b. Direct 2+1 (e,mu,s) coherent MSW QKE on 5 sampled BBN-evading oblique & zero-vB states:
+      Oblique B1 (0,+0.05,+0.05)   (L150/N41): Rn4=0.1060, meff4=0.1161 eV (tr_err=2.5e-16)
+      Oblique B1 (0,+0.10,+0.10)   (L150/N41): Rn4=0.1682, meff4=0.1842 eV (tr_err=4.9e-16)
+      Zero-vB B1 (+0.05,-0.05,0)   (L150/N41): Rn4=0.1334, meff4=0.1461 eV (tr_err=1.2e-16)
+      Oblique B3 (0,+0.10,+0.10)   (L150/N41): Rn4=0.3052, meff4=0.1334 eV (tr_err=2.5e-16)
+      Oblique B4 (0,+0.10,+0.10)   (L150/N41): Rn4=0.4403, meff4=0.1392 eV (tr_err=2.5e-16)
+      Chk Obl B1 (0,+0.05,+0.05)   (L300/N81): Rn4=0.1074, meff4=0.1176 eV (tr_err=2.5e-16)
+      Chk ZvB B1 (+0.05,-0.05,0)   (L150/N81): Rn4=0.1326, meff4=0.1453 eV (tr_err=1.2e-16)
 
-========================================================================================
-ALL VALIDATIONS, CONVERGENCE CHECKS, FINE SCANS & SEQUENTIAL ASSERTIONS PASSED! (runtime = 194.8 s)
-========================================================================================
+==========================================================================================
+ALL VALIDATIONS, CONVERGENCE CHECKS & FINE 2D (xi_0, T_h) ASSERTIONS PASSED! (wall = 290.4 s, CPU = 1951.8 s)
+==========================================================================================

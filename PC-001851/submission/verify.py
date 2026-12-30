@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """
-Verification suite for PC-001851 (Revision 1):
+Verification suite for PC-001851 (Revision 2):
 Microscopic theory of the crossover from Mode-Coupling Theory to thermally activated glassy dynamics.
 
 Uses ONLY Python 3 standard library, numpy, and scipy (no network, no numba).
-Reproduces every analytical identity, theorem certificate, counterexample, published hard-sphere
-benchmark comparison, and sensitivity sweep reported in SOLUTION.md.
+Reproduces every analytical identity, bounded-model theorem certificate, counterexample,
+published hard-sphere benchmark comparison, Chong (2008, arXiv:0807.4274) 1/f_k^s comparison,
+and delta_k sensitivity sweep reported in SOLUTION.md.
 """
 
 import os
@@ -349,6 +350,38 @@ def solve_self_mct_rs(k, dk, phi, f_coll, sfn=py_c_and_S):
     return np.sqrt(r_rms_sq / 6.0)
 
 
+def solve_self_mct_fs_exact(k, dk, phi, f_coll, sfn=py_c_and_S):
+    """Exact sub-cell q-integrated incoherent nonergodicity parameter (Lamb-Mossbauer factor) f_k^s(phi).
+
+    Uses the analytic antiderivative of q*(k_i^2 + k_j^2 - q^2)^2 on each grid bin intersected
+    with [|k_i - k_j|, k_i + k_j], preserving exact small-k behavior f_k^s = 1 - k^2 r_s^2 + O(k^4).
+    """
+    M = len(k)
+    rho = 6.0 * phi / np.pi
+    c_k, S_k = sfn(k, phi)
+    ki = k[:, None, None]
+    kj = k[None, :, None]
+    l_edges_lo = (np.arange(M) * dk)[None, None, :]
+    l_edges_hi = ((np.arange(M) + 1) * dk)[None, None, :]
+    q_lo = np.abs(ki - kj)
+    q_hi = ki + kj
+    a = np.maximum(q_lo, l_edges_lo)
+    b = np.minimum(q_hi, l_edges_hi)
+    A = ki ** 2 + kj ** 2
+    integ = np.where(b > a, ((A - a ** 2) ** 3 - (A - b ** 2) ** 3) / 6.0, 0.0)
+    w_ij = (rho / (16.0 * np.pi ** 2 * ki ** 5)) * dk * kj * (c_k[None, :, None] ** 2) * S_k[None, :, None] * f_coll[None, :, None]
+    M_mat = np.sum(w_ij * integ, axis=1)
+    fs = np.exp(-k ** 2 * 0.075 ** 2 / 6.0)
+    for _ in range(4000):
+        ms = M_mat @ fs
+        fs_new = ms / (1.0 + ms)
+        if np.max(np.abs(fs_new - fs)) < 1e-13:
+            fs = fs_new
+            break
+        fs = fs_new
+    return fs
+
+
 # ==============================================================================
 # 3. BOUNDED-CORRELATOR FRONT-PINNING & MELTING SOLVERS (FULL alpha in [-1, 1])
 # ==============================================================================
@@ -438,8 +471,9 @@ def check_hs_halfspace_state(phi_val, k, dk, sfn, K_mat, case=3, max_iter=3500):
     M_k = len(k)
     N = K_mat.shape[0]
     W, _, _ = build_mct_weights(k, dk, phi_val, sfn)
-    W_T = W.transpose(2, 0, 1).reshape(M_k, M_k * M_k)
+    W_T = np.ascontiguousarray(W.transpose(2, 0, 1).reshape(M_k, M_k * M_k))
     f = np.ones((N, M_k)) * 0.99
+    err = 1.0
     for it in range(max_iter):
         if case == 3:
             g = K_mat @ f
@@ -470,8 +504,9 @@ def check_hs_bivariate_state(phi_val, alpha, k, dk, sfn=py_c_and_S, ell_pts=4, L
     M_k = len(k)
     N, Ka, rad_b, k_b = build_bivariate_ops(alpha, ell_pts, L_ell)
     W, _, _ = build_mct_weights(k, dk, phi_val, sfn)
-    W_T = W.transpose(2, 0, 1).reshape(M_k, M_k * M_k)
+    W_T = np.ascontiguousarray(W.transpose(2, 0, 1).reshape(M_k, M_k * M_k))
     f = np.ones((N, M_k)) * 0.99
+    err = 1.0
     if k_b is None:
         for it in range(max_iter):
             A = (f @ W_T).reshape(N, M_k, M_k)
@@ -508,7 +543,7 @@ def check_hs_bivariate_state(phi_val, alpha, k, dk, sfn=py_c_and_S, ell_pts=4, L
 def check_hs_3d_cavity_state(phi_val, R_ell, k, dk, sfn=py_c_and_S, ell_pts=4, L_ell=18, max_iter=3500):
     M_k = len(k)
     W, _, _ = build_mct_weights(k, dk, phi_val, sfn)
-    W_T = W.transpose(2, 0, 1).reshape(M_k, M_k * M_k)
+    W_T = np.ascontiguousarray(W.transpose(2, 0, 1).reshape(M_k, M_k * M_k))
     dx = 1.0 / ell_pts
     N = int(L_ell * ell_pts)
     r = R_ell + (np.arange(N) + 0.5) * dx
@@ -522,6 +557,7 @@ def check_hs_3d_cavity_state(phi_val, R_ell, k, dk, sfn=py_c_and_S, ell_pts=4, L
     K_mat[:, -1] += np.sum(K_tail, axis=1)
 
     f = np.ones((N, M_k)) * 0.99
+    err = 1.0
     for it in range(max_iter):
         g = K_mat @ f
         A = (g @ W_T).reshape(N, M_k, M_k)
@@ -674,13 +710,16 @@ def ecnle_params(phi, sfn=py_c_and_S):
 
 
 def solve_brownian_exact_fg(k, dk, phi_val, delta_k, sfn=py_c_and_S, n_block=48, n_dec=36, dt0=1e-4, stop_thresh=1e-4, precomp=None):
-    """Vectorized exact Fuchs-Götze (1991) moment-preserving decimation solver for Brownian conserved MCT+ECNLE."""
+    """Vectorized exact Fuchs-Götze (1991) moment-preserving decimation solver for Brownian conserved MCT+ECNLE.
+
+    Uses linear extrapolation predictor + Anderson(1) acceleration on the per-step fixed point (< 1e-12).
+    """
     M = len(k)
     if precomp is None:
         W, _, S_k = build_mct_weights(k, dk, phi_val, sfn)
     else:
         W, S_k = precomp
-    W2 = W.reshape(M * M, M)
+    W2 = np.ascontiguousarray(W.reshape(M * M, M))
     tau_k = S_k / (k ** 2)
     a1 = 1.0 + delta_k * tau_k
     a2 = delta_k
@@ -757,14 +796,29 @@ def solve_brownian_exact_fg(k, dk, phi_val, delta_k, sfn=py_c_and_S, n_block=48,
             c_m = -a1 * (phi[0] - dPhi[0]) + 0.5 * dt * a2 * dPhi[0]
             rhs_base = -(bdf_prev + a1 * hist1 + a2 * hist2)
 
-            phi_try = phi[i - 1].copy()
-            for it_fp in range(25):
-                phi_next = (rhs_base - c_m * calc_m(phi_try)) / c_phi
-                if np.max(np.abs(phi_next - phi_try)) < 1e-12:
-                    phi_try = phi_next
+            x_cur = np.clip(2.0 * phi[i - 1] - phi[i - 2], 0.0, 1.0)
+            g_prev = None
+            r_prev = None
+            for _ in range(25):
+                g_cur = (rhs_base - c_m * calc_m(x_cur)) / c_phi
+                r_cur = g_cur - x_cur
+                if np.max(np.abs(r_cur)) < 1e-12:
+                    x_cur = g_cur
                     break
-                phi_try = 0.6 * phi_next + 0.4 * phi_try if it_fp > 8 else phi_next
-            phi[i] = phi_try
+                if r_prev is not None:
+                    dr = r_cur - r_prev
+                    denom = float(np.dot(dr, dr))
+                    if denom > 1e-30:
+                        beta = float(np.dot(r_cur, dr)) / denom
+                        beta = max(-2.0, min(2.0, beta))
+                        x_next = (1.0 - beta) * g_cur + beta * g_prev
+                    else:
+                        x_next = g_cur
+                else:
+                    x_next = g_cur
+                g_prev, r_prev = g_cur, r_cur
+                x_cur = x_next
+            phi[i] = x_cur
             m[i] = calc_m(phi[i])
             dPhi[i - 1] = 0.5 * (phi[i - 1] + phi[i])
             dM[i - 1] = 0.5 * (m[i - 1] + m[i])
@@ -782,7 +836,7 @@ def solve_newtonian_exact_fg(k, dk, phi_val, delta_k, sfn=py_c_and_S, n_block=48
         W, _, S_k = build_mct_weights(k, dk, phi_val, sfn)
     else:
         W, S_k = precomp
-    W2 = W.reshape(M * M, M)
+    W2 = np.ascontiguousarray(W.reshape(M * M, M))
     inv_Om2 = S_k / (k ** 2)
 
     def calc_m(phi_vec):
@@ -861,14 +915,29 @@ def solve_newtonian_exact_fg(k, dk, phi_val, delta_k, sfn=py_c_and_S, n_block=48
             c_m = -a1 * (phi[0] - dPhi[0]) + 0.5 * dt * delta_k * dPhi[0]
             rhs_base = -(d2_prev + dI1_prev + a1 * hist1 + delta_k * hist2)
 
-            phi_try = phi[i - 1].copy()
-            for it_fp in range(25):
-                phi_next = (rhs_base - c_m * calc_m(phi_try)) / c_phi
-                if np.max(np.abs(phi_next - phi_try)) < 1e-12:
-                    phi_try = phi_next
+            x_cur = np.clip(2.0 * phi[i - 1] - phi[i - 2], 0.0, 1.0)
+            g_prev = None
+            r_prev = None
+            for _ in range(25):
+                g_cur = (rhs_base - c_m * calc_m(x_cur)) / c_phi
+                r_cur = g_cur - x_cur
+                if np.max(np.abs(r_cur)) < 1e-12:
+                    x_cur = g_cur
                     break
-                phi_try = 0.6 * phi_next + 0.4 * phi_try if it_fp > 8 else phi_next
-            phi[i] = phi_try
+                if r_prev is not None:
+                    dr = r_cur - r_prev
+                    denom = float(np.dot(dr, dr))
+                    if denom > 1e-30:
+                        beta = float(np.dot(r_cur, dr)) / denom
+                        beta = max(-2.0, min(2.0, beta))
+                        x_next = (1.0 - beta) * g_cur + beta * g_prev
+                    else:
+                        x_next = g_cur
+                else:
+                    x_next = g_cur
+                g_prev, r_prev = g_cur, r_cur
+                x_cur = x_next
+            phi[i] = x_cur
             m[i] = calc_m(phi[i])
             I1_arr[i] = hist1 + dM[0] * phi[i] - (phi[0] - dPhi[0]) * m[i]
             dPhi[i - 1] = 0.5 * (phi[i - 1] + phi[i])
@@ -908,37 +977,39 @@ def interp_log(pts, phi_q):
     return 10.0 ** np.interp(phi_q, pts[:, 0], np.log10(pts[:, 1]))
 
 
-def run_parallel(fn, items, max_workers=8):
+def run_parallel(fn, items, max_workers=10):
     nw = min(max_workers, os.cpu_count() or 1, len(items))
     if nw <= 1:
         return [fn(x) for x in items]
     try:
-        with ProcessPoolExecutor(max_workers=nw) as ex:
-            return list(ex.map(fn, items))
-    except Exception:
+        ex = ProcessPoolExecutor(max_workers=nw)
+    except (OSError, PermissionError):
         return [fn(x) for x in items]
+    with ex:
+        return list(ex.map(fn, items))
 
 
-def _worker_pos_pin(task):
-    name, sfn_id, k, dk, phi_c, C_sep, case, label, p_est, eps_cert, K_half = task
+# ==============================================================================
+# PARALLEL WORKER DISPATCHERS (UNPACKED FOR 10-vCPU LOAD BALANCING)
+# ==============================================================================
+
+def _worker_pos_pin_single(task):
+    idx, side, sfn_id, phi_val, k, dk, case, K_half = task
     sfn = py_c_and_S if sfn_id == "PY" else vw_c_and_S
-    f_lo, _, _ = check_hs_halfspace_state(p_est - eps_cert, k, dk, sfn, K_half, case=case, max_iter=4000)
-    f_hi, err_hi, _ = check_hs_halfspace_state(p_est + eps_cert, k, dk, sfn, K_half, case=case, max_iter=4000)
-    return name, phi_c, C_sep, label, p_est, eps_cert, f_lo, f_hi, err_hi
+    f_end, err, _ = check_hs_halfspace_state(phi_val, k, dk, sfn, K_half, case=case, max_iter=4000)
+    return idx, side, f_end, err
 
 
-def _worker_neg_pin(task):
-    alpha, p_est, eps_n, k, dk = task
-    f_lo, _, _ = check_hs_bivariate_state(p_est - eps_n, alpha, k, dk, py_c_and_S, ell_pts=4, L_ell=14, max_iter=3000)
-    f_hi, err_hi, _ = check_hs_bivariate_state(p_est + eps_n, alpha, k, dk, py_c_and_S, ell_pts=4, L_ell=14, max_iter=3000)
-    return alpha, p_est, eps_n, f_lo, f_hi, err_hi
+def _worker_neg_pin_single(task):
+    idx, side, alpha, phi_val, k, dk, L_ell, max_it = task
+    f_end, err, _ = check_hs_bivariate_state(phi_val, alpha, k, dk, py_c_and_S, ell_pts=4, L_ell=L_ell, max_iter=max_it)
+    return idx, side, f_end, err
 
 
-def _worker_cav_pin(task):
-    R_ell, p_est, eps_c, k, dk = task
-    f_lo, _, _ = check_hs_3d_cavity_state(p_est - eps_c, R_ell, k, dk, py_c_and_S, max_iter=5000)
-    f_hi, err_hi, _ = check_hs_3d_cavity_state(p_est + eps_c, R_ell, k, dk, py_c_and_S, max_iter=5000)
-    return R_ell, p_est, eps_c, f_lo, f_hi, err_hi
+def _worker_cav_pin_single(task):
+    idx, side, R_ell, phi_val, k, dk = task
+    f_end, err, _ = check_hs_3d_cavity_state(phi_val, R_ell, k, dk, py_c_and_S, max_iter=5000)
+    return idx, side, f_end, err
 
 
 def _worker_3d_disordered(task):
@@ -953,8 +1024,8 @@ def _worker_3d_disordered(task):
     Wp, _, _ = build_mct_weights(k3, dk3, phi_val + 0.002, py_c_and_S)
     Wm, _, _ = build_mct_weights(k3, dk3, phi_val - 0.002, py_c_and_S)
     dW = (Wp - Wm) / 0.004
-    W0_T = W0.transpose(2, 0, 1).reshape(60, 3600)
-    dW_T = dW.transpose(2, 0, 1).reshape(60, 3600)
+    W0_T = np.ascontiguousarray(W0.transpose(2, 0, 1).reshape(60, 3600))
+    dW_T = np.ascontiguousarray(dW.transpose(2, 0, 1).reshape(60, 3600))
     f = np.ones((L_lat, L_lat, L_lat, 60)) * 0.99
     for _ in range(1000):
         g = ((1.0 - 6.0 * w_lat) * f + w_lat * (
@@ -976,7 +1047,7 @@ def _worker_3d_disordered(task):
 
 
 def _worker_py_phi(task):
-    phi, k, dk, ik_star = task
+    phi, k, dk, ik_star, phi_c_py, f_c_py, fs_crit = task
     ep = ecnle_params(phi, py_c_and_S)
     W_phi, _, S_k = build_mct_weights(k, dk, phi, py_c_and_S)
     pre = (W_phi, S_k)
@@ -985,19 +1056,43 @@ def _worker_py_phi(task):
         tau_m, _ = extract_tau_and_beta(tm, pm[:, ik_star])
     else:
         tau_m = np.inf
+    if phi <= phi_c_py + 1e-9:
+        fs_phi = fs_crit
+    else:
+        f_coll, ok = solve_glass_fixed_point(W_phi, f0=f_c_py)
+        assert ok, f"Glass fixed point failed at phi={phi}"
+        fs_phi = solve_self_mct_fs_exact(k, dk, phi, f_coll, py_c_and_S)
+
     x = k * ep["delta_r"]
     j0 = np.sin(x) / x
     dk_ec = ((1.0 / (ep["tau_ecnle"] * ep["g_cs"])) / S_k) * (1.0 - j0)
     dk_nl = ((1.0 / (ep["tau_local"] * ep["g_cs"])) / S_k) * (1.0 - j0)
+    dk_ch = dk_ec / fs_phi
     assert np.all(dk_ec > 0.0) and abs(dk_ec[0] / (k[0] ** 2) - (ep["delta_r"] ** 2 / (6.0 * ep["tau_ecnle"] * ep["g_cs"] * S_k[0]))) / (dk_ec[0] / k[0] ** 2) < 1e-3
+    assert np.all(dk_ch > 0.0) and abs(dk_ch[0] / dk_ec[0] - 1.0 / fs_phi[0]) < 1e-12
+
     tf, pf, _ = solve_brownian_exact_fg(k, dk, phi, dk_ec, py_c_and_S, n_block=48, n_dec=38, dt0=1e-4, precomp=pre)
     tn, pn, _ = solve_brownian_exact_fg(k, dk, phi, dk_nl, py_c_and_S, n_block=48, n_dec=38, dt0=1e-4, precomp=pre)
+    tc, pc, _ = solve_brownian_exact_fg(k, dk, phi, dk_ch, py_c_and_S, n_block=48, n_dec=38, dt0=1e-4, precomp=pre)
+
     tau_f, beta_f = extract_tau_and_beta(tf, pf[:, ik_star])
     tau_n, _ = extract_tau_and_beta(tn, pn[:, ik_star])
+    tau_c, beta_c = extract_tau_and_beta(tc, pc[:, ik_star])
+    tau_cn = np.nan
+    if phi in (0.540, 0.550):
+        tcn, pcn, _ = solve_brownian_exact_fg(k, dk, phi, dk_nl / fs_phi, py_c_and_S, n_block=48, n_dec=38, dt0=1e-4, precomp=pre)
+        tau_cn, _ = extract_tau_and_beta(tcn, pcn[:, ik_star])
+
     chi_act = 1.0 - tau_f / tau_m if np.isfinite(tau_m) else 1.0
     chi_el = 1.0 - tau_n / tau_f
     keep_curve = phi in (0.515912, 0.580, 0.585)
-    return phi, tau_m, tau_n, tau_f, beta_f, chi_act, chi_el, ep, (tf if keep_curve else None), (pf if keep_curve else None)
+    keep_chong_curve = phi in (0.580, 0.585)
+    return (
+        phi, tau_m, tau_n, tau_f, beta_f, chi_act, chi_el, ep,
+        (tf if keep_curve else None), (pf if keep_curve else None),
+        tau_c, beta_c, tau_cn, float(fs_phi[ik_star]),
+        (tc if keep_chong_curve else None), (pc if keep_chong_curve else None),
+    )
 
 
 def _worker_vw_phi(task):
@@ -1023,45 +1118,41 @@ def _worker_vw_phi(task):
     return phi, ep, tau_m, tau_n, tau_f, beta_f
 
 
-def _worker_sens_ansatz(task):
-    nm, kind, A, phi_sens, k, dk, ik_star = task
-    taus_f_l, taus_n_l = [], []
-    t06 = t42 = t74 = b58 = np.nan
-    for p in phi_sens:
-        ep = ecnle_params(p, py_c_and_S)
-        W_p, _, S_p = build_mct_weights(k, dk, p, py_c_and_S)
-        x = k * ep["delta_r"]
-        def mk_dk(use_el):
-            tau = ep["tau_ecnle"] if use_el else ep["tau_local"]
-            if kind == "ce":
-                return (A / (tau * ep["g_cs"] * S_p)) * (1.0 - np.sin(x) / x)
-            elif kind == "fick":
-                return (A / (tau * ep["g_cs"] * S_p)) * ((x ** 2) / 6.0)
-            elif kind == "nodg":
-                return (A / (tau * ep["g_cs"])) * (1.0 - np.sin(x) / x)
-            else:
-                return np.full_like(k, A / (tau * ep["g_cs"]))
-        tf, pf, _ = solve_brownian_exact_fg(k, dk, p, mk_dk(True), py_c_and_S, n_block=48, n_dec=38, dt0=1e-4, precomp=(W_p, S_p))
-        tau_f, beta_f = extract_tau_and_beta(tf, pf[:, ik_star])
-        taus_f_l.append(tau_f)
-        if p in (0.540, 0.550):
-            tn, pn, _ = solve_brownian_exact_fg(k, dk, p, mk_dk(False), py_c_and_S, n_block=48, n_dec=38, dt0=1e-4, precomp=(W_p, S_p))
-            tau_n, _ = extract_tau_and_beta(tn, pn[:, ik_star])
+def _worker_sens_single(task):
+    nm, kind, A, p, k, dk, ik_star = task
+    ep = ecnle_params(p, py_c_and_S)
+    W_p, _, S_p = build_mct_weights(k, dk, p, py_c_and_S)
+    x = k * ep["delta_r"]
+
+    def mk_dk(use_el):
+        tau = ep["tau_ecnle"] if use_el else ep["tau_local"]
+        if kind == "ce":
+            return (A / (tau * ep["g_cs"] * S_p)) * (1.0 - np.sin(x) / x)
+        elif kind == "fick":
+            return (A / (tau * ep["g_cs"] * S_p)) * ((x ** 2) / 6.0)
+        elif kind == "nodg":
+            return (A / (tau * ep["g_cs"])) * (1.0 - np.sin(x) / x)
         else:
-            tau_n = np.nan
-        taus_n_l.append(tau_n)
-        if p == 0.580:
-            b58 = beta_f
-            t06, _ = extract_tau_and_beta(tf, pf[:, 1])
-            t42, _ = extract_tau_and_beta(tf, pf[:, 10])
-            t74, _ = extract_tau_and_beta(tf, pf[:, 18])
-    return nm, np.array(taus_f_l), np.array(taus_n_l), t06, t42, t74, b58
+            return np.full_like(k, A / (tau * ep["g_cs"]))
+
+    tf, pf, _ = solve_brownian_exact_fg(k, dk, p, mk_dk(True), py_c_and_S, n_block=48, n_dec=38, dt0=1e-4, precomp=(W_p, S_p))
+    tau_f, beta_f = extract_tau_and_beta(tf, pf[:, ik_star])
+    tau_n = np.nan
+    if p in (0.540, 0.550):
+        tn, pn, _ = solve_brownian_exact_fg(k, dk, p, mk_dk(False), py_c_and_S, n_block=48, n_dec=38, dt0=1e-4, precomp=(W_p, S_p))
+        tau_n, _ = extract_tau_and_beta(tn, pn[:, ik_star])
+    t06 = t42 = t74 = np.nan
+    if p == 0.580:
+        t06, _ = extract_tau_and_beta(tf, pf[:, 1])
+        t42, _ = extract_tau_and_beta(tf, pf[:, 10])
+        t74, _ = extract_tau_and_beta(tf, pf[:, 18])
+    return nm, p, tau_f, tau_n, t06, t42, t74, beta_f
 
 
 def main():
     t_start = time.time()
     print("=" * 84)
-    print("VERIFICATION SUITE FOR PC-001851 (Revision 1: Bounded-Model Dichotomy & HS Benchmark)")
+    print("VERIFICATION SUITE FOR PC-001851 (Revision 2: Bounded Dichotomy & Chong/ECNLE Audit)")
     print("=" * 84)
 
     # --------------------------------------------------------------------------
@@ -1080,6 +1171,8 @@ def main():
     res_py = find_critical_point_newton(M=100, dk=0.4, phi_init=0.520, structure_fn=py_c_and_S)
     res_vw = find_critical_point_newton(M=100, dk=0.4, phi_init=0.530, structure_fn=vw_c_and_S)
     rs_py = solve_self_mct_rs(res_py["k"], res_py["dk"], res_py["phi_c"], res_py["f_c"], py_c_and_S)
+    fs_crit_py = solve_self_mct_fs_exact(res_py["k"], res_py["dk"], res_py["phi_c"], res_py["f_c"], py_c_and_S)
+    assert abs(fs_crit_py[0] - np.exp(-(res_py["k"][0] ** 2) * (rs_py ** 2))) < 5e-6
 
     print(f"  [PY] phi_c = {res_py['phi_c']:.8f}, E0 = {res_py['E0']:.10f}, lam = {res_py['lam']:.6f}, "
           f"a = {res_py['a']:.4f}, b = {res_py['b']:.4f}, gamma = {res_py['gamma']:.4f}, C_sep = {res_py['C_sep']:.4f}, r_s = {rs_py:.5f}")
@@ -1133,7 +1226,6 @@ def main():
         ok_lo, f_lo, n_lo = check_f2_bivariate(v_est - eps_v, alpha, ell_pts=8, L_ell=14, max_iter=15000)
         ok_hi, f_hi, n_hi = check_f2_bivariate(v_est + eps_v, alpha, ell_pts=8, L_ell=14, max_iter=15000)
         assert (not ok_lo) and ok_hi and n_lo < 15000 and n_hi < 15000 and v_est < ub, f"F2 biv cert failed at alpha={alpha}"
-        # Also confirm explicit step sub-solution pins at v = 4/p_++ + 0.05
         ok_ub, _, _ = check_f2_bivariate(ub + 0.05, alpha, ell_pts=8, L_ell=14, max_iter=2000)
         assert ok_ub
         ode_str = f"{v_ode_map[alpha]:8.5f}" if alpha in v_ode_map else "diverges"
@@ -1141,9 +1233,8 @@ def main():
     print(f"    alpha=-0.45: exact ODE root v_coex_ODE = {v_ode_map[-0.45]:.5f} (diverges as 1/(2*alpha+1) -> inf at alpha -> -0.5+)")
     print(f"    Case 3 ODE (M = v(f + D f'')^2): v_coex = {vc_case3_ode:.8f} (+{(vc_case3_ode / 4.0 - 1.0) * 100:.3f}%)")
 
-    # 2B: Reviewer's exact alpha = -1 (v = -u) total-melting counterexample (lattice + continuum Gaussian!)
-    print("  2B. Reviewer's alpha = -1 (v = -u, p_++ = 0) Total-Melting Counterexample:")
-    # Lattice: M_i = v f_{i-1} f_{i+1}, f_0 = 0
+    # 2B: Exact alpha = -1 (v = -u) total-melting counterexample (lattice + continuum Gaussian)
+    print("  2B. Exact alpha = -1 (v = -u, p_++ = 0) Total-Melting Counterexample:")
     for v_lat in [5.0, 20.0, 1000.0]:
         fl = np.ones(25)
         fl[0] = 0.0
@@ -1155,16 +1246,14 @@ def main():
         assert np.max(fl) == 0.0
     print("    1D lattice (M_i = v f_{i-1} f_{i+1}, f_0=0): exact total melting (f_i == 0) verified at v = 5, 20, 1000.")
 
-    # Continuum Gaussian alpha = -1: melts for v = 4.3 to 20 (and 50 at dx = ell/8);
-    # exact discrete-grid self-term threshold is 4/k_0(dx) = 4*sqrt(2*pi)*ell/dx -> inf as dx -> 0:
     for v_g in [4.3, 5.0, 10.0, 20.0, 50.0]:
-        ok_m, f_end, nit = check_f2_bivariate(v_g, -1.0, ell_pts=8, L_ell=14, max_iter=5000)
+        ok_m, f_end, _ = check_f2_bivariate(v_g, -1.0, ell_pts=8, L_ell=14, max_iter=5000)
         assert (not ok_m) and f_end < 1e-3
-    for ep in [4, 8, 16]:
-        v_th = 4.0 * np.sqrt(2.0 * np.pi) * ep
-        ok_lo, _, _ = check_f2_bivariate(0.95 * v_th, -1.0, ell_pts=ep, L_ell=6, max_iter=6000)
-        ok_hi, _, _ = check_f2_bivariate(1.03 * v_th, -1.0, ell_pts=ep, L_ell=6, max_iter=1000)
-        assert (not ok_lo) and ok_hi, f"Grid threshold check failed at ell/dx={ep}"
+    for ep_g in [4, 8, 16]:
+        v_th = 4.0 * np.sqrt(2.0 * np.pi) * ep_g
+        ok_lo, _, _ = check_f2_bivariate(0.95 * v_th, -1.0, ell_pts=ep_g, L_ell=6, max_iter=6000)
+        ok_hi, _, _ = check_f2_bivariate(1.03 * v_th, -1.0, ell_pts=ep_g, L_ell=6, max_iter=1000)
+        assert (not ok_lo) and ok_hi, f"Grid threshold check failed at ell/dx={ep_g}"
     print("    Gaussian alpha=-1 (v=-u, ell/dx=8): total melting verified for v = 4.3, 5, 10, 20, 50;")
     print("    exact discrete-grid self-term threshold 4/k_0(dx) = 4*sqrt(2*pi)*ell/dx verified at ell/dx=4 (40.11), 8 (80.21), 16 (160.42) -> inf.")
 
@@ -1191,7 +1280,7 @@ def main():
     vm2 = vtilde_hs(kb2 - 0.5 * q2, pb2 - 0.5 * q2, kb2 - pb2, res_py["phi_c"])
     boch_ratio = abs(vp2 * vm2) / (v02 ** 2)
     assert vp1 * vm1 < -30.0 and boch_ratio > 1.50
-    print(f"  2D. Microscopic inhomogeneous HS MCT vertex (arXiv:2512.13092 Eq. 597) non-monotonicity witnesses:")
+    print("  2D. Microscopic inhomogeneous HS MCT vertex (arXiv:2512.13092 Eq. 597) non-monotonicity witnesses:")
     print(f"      Sign flip: k=(0,0,5), p=(0,0,5.5), q1=(0,0,2) => v+*v- = {vp1 * vm1:+.4f} < 0")
     print(f"      Bochner violation: k=(0,0,7), p=(0,0,6), q1=(0,0,3) => |W(q1,0)|/W(0,0) = {boch_ratio:.4f} > 1 (K not >= 0)")
 
@@ -1199,16 +1288,24 @@ def main():
     K_half = build_halfspace_gaussian_matrix(ell_pts=4, L_ell=18)
     Delta_sig_LJS = np.sqrt(0.0045)
     eps_cert = 5.0e-4
-    pin_tasks_pos = [
-        ("PY", "PY", res_py["k"], res_py["dk"], res_py["phi_c"], res_py["C_sep"], 2, "alpha=1 (K*M[f])", 0.518688, eps_cert, K_half),
-        ("PY", "PY", res_py["k"], res_py["dk"], res_py["phi_c"], res_py["C_sep"], 1, "alpha=0.5 (blend)", 0.520944, eps_cert, K_half),
-        ("PY", "PY", res_py["k"], res_py["dk"], res_py["phi_c"], res_py["C_sep"], 3, "alpha=0 (M[K*f])", 0.526630, eps_cert, K_half),
-        ("VW", "VW", res_vw["k"], res_vw["dk"], res_vw["phi_c"], res_vw["C_sep"], 2, "alpha=1 (K*M[f])", 0.527878, eps_cert, K_half),
-        ("VW", "VW", res_vw["k"], res_vw["dk"], res_vw["phi_c"], res_vw["C_sep"], 1, "alpha=0.5 (blend)", 0.530139, eps_cert, K_half),
-        ("VW", "VW", res_vw["k"], res_vw["dk"], res_vw["phi_c"], res_vw["C_sep"], 3, "alpha=0 (M[K*f])", 0.535908, eps_cert, K_half),
+    pos_specs = [
+        ("PY", "PY", res_py["k"], res_py["dk"], res_py["phi_c"], res_py["C_sep"], 2, "alpha=1 (K*M[f])", 0.518688, eps_cert),
+        ("PY", "PY", res_py["k"], res_py["dk"], res_py["phi_c"], res_py["C_sep"], 1, "alpha=0.5 (blend)", 0.520944, eps_cert),
+        ("PY", "PY", res_py["k"], res_py["dk"], res_py["phi_c"], res_py["C_sep"], 3, "alpha=0 (M[K*f])", 0.526630, eps_cert),
+        ("VW", "VW", res_vw["k"], res_vw["dk"], res_vw["phi_c"], res_vw["C_sep"], 2, "alpha=1 (K*M[f])", 0.527878, eps_cert),
+        ("VW", "VW", res_vw["k"], res_vw["dk"], res_vw["phi_c"], res_vw["C_sep"], 1, "alpha=0.5 (blend)", 0.530139, eps_cert),
+        ("VW", "VW", res_vw["k"], res_vw["dk"], res_vw["phi_c"], res_vw["C_sep"], 3, "alpha=0 (M[K*f])", 0.535908, eps_cert),
     ]
+    pos_single_tasks = []
+    for idx, (_, sfn_id, kv, dkv, _, _, case, _, p_est, ec) in enumerate(pos_specs):
+        pos_single_tasks.append((idx, "lo", sfn_id, p_est - ec, kv, dkv, case, K_half))
+        pos_single_tasks.append((idx, "hi", sfn_id, p_est + ec, kv, dkv, case, K_half))
+    pos_res = {(idx, side): (f_end, err) for idx, side, f_end, err in run_parallel(_worker_pos_pin_single, pos_single_tasks, max_workers=10)}
+
     print(f"  2E. Full M=100 Continuum Half-Space Pinning Certificates (LJS 2026 Delta_sigma = {Delta_sig_LJS:.5f}):")
-    for name, phi_c_v, C_sep_v, label, p_est, ec, f_lo, f_hi, err_hi in run_parallel(_worker_pos_pin, pin_tasks_pos, max_workers=6):
+    for idx, (name, _, _, _, phi_c_v, C_sep_v, _, label, p_est, ec) in enumerate(pos_specs):
+        f_lo, _ = pos_res[(idx, "lo")]
+        f_hi, err_hi = pos_res[(idx, "hi")]
         assert f_lo < 1e-3 and f_hi > 0.7 and err_hi < 1e-8
         dphi = p_est - phi_c_v
         sig_pin = C_sep_v * dphi / phi_c_v
@@ -1218,36 +1315,53 @@ def main():
         assert ratio < 0.50
 
     print("    [PY] Bivariate Gaussian K_alpha Negative-alpha Certificates (M=100, dk=0.4, ell/dx=4, L=14):")
-    neg_tasks = [
-        (0.50, 0.521180, 0.001, res_py["k"], res_py["dk"]),
-        (-0.25, 0.532555, 0.001, res_py["k"], res_py["dk"]),
-        (-0.50, 0.543320, 0.001, res_py["k"], res_py["dk"]),
-        (-0.75, 0.565867, 0.002, res_py["k"], res_py["dk"]),
-        (-0.90, 0.595117, 0.003, res_py["k"], res_py["dk"]),
+    neg_specs = [
+        (0.50, 0.521180, 0.001),
+        (-0.25, 0.532555, 0.001),
+        (-0.50, 0.543320, 0.001),
+        (-0.75, 0.565867, 0.002),
+        (-0.90, 0.595117, 0.003),
     ]
-    for alpha, p_est, eps_n, f_lo, f_hi, err_hi in run_parallel(_worker_neg_pin, neg_tasks, max_workers=5):
+    neg_single_tasks = []
+    for idx, (alpha, p_est, eps_n) in enumerate(neg_specs):
+        neg_single_tasks.append((idx, "lo", alpha, p_est - eps_n, res_py["k"], res_py["dk"], 14, 3000))
+        neg_single_tasks.append((idx, "hi", alpha, p_est + eps_n, res_py["k"], res_py["dk"], 14, 3000))
+    for j_m, pv in enumerate([0.55, 0.60, 0.65]):
+        neg_single_tasks.append((100 + j_m, "melt", -1.0, pv, res_py["k"], res_py["dk"], 10, 500))
+    neg_res = {(idx, side): (f_end, err) for idx, side, f_end, err in run_parallel(_worker_neg_pin_single, neg_single_tasks, max_workers=10)}
+
+    for idx, (alpha, p_est, eps_n) in enumerate(neg_specs):
+        f_lo, _ = neg_res[(idx, "lo")]
+        f_hi, err_hi = neg_res[(idx, "hi")]
         assert f_lo < 1e-3 and f_hi > 0.7 and err_hi < 1e-7, f"PY biv alpha={alpha} failed: f_lo={f_lo}, f_hi={f_hi}, err_hi={err_hi}"
         dphi = p_est - res_py["phi_c"]
         sig_pin = res_py["C_sep"] * dphi / res_py["phi_c"]
         p_pp = 0.25 + np.arcsin(alpha) / (2.0 * np.pi)
         print(f"    [PY] biv alpha={alpha:+5.2f} (p_++={p_pp:.4f}): phi_pin = {p_est:.6f} +/- {eps_n:.4f} "
               f"(+{dphi / res_py['phi_c'] * 100:5.2f}%, sigma_pin={sig_pin:.5f}, sigma_pin/Delta_sigma={sig_pin / Delta_sig_LJS:.3f})")
-    # Full M=100 PY melting at alpha = -1.0
-    for pv in [0.55, 0.60, 0.65]:
-        fm, _, _ = check_hs_bivariate_state(pv, -1.0, res_py["k"], res_py["dk"], py_c_and_S, ell_pts=4, L_ell=10, max_iter=500)
+    for j_m in range(3):
+        fm, _ = neg_res[(100 + j_m, "melt")]
         assert fm < 1e-3
     print("    [PY] biv alpha=-1.00 (p_++=0.0000): TOTAL MELTING verified at phi = 0.55, 0.60, 0.65 (f_end < 1e-3).")
 
     # 2F: 3D Spherical Liquid Cavity Pinning & Gibbs-Thomson 1/R Law (PY, M=80, dk=0.5, Case 3)
     res_py80 = find_critical_point_newton(M=80, dk=0.5, phi_init=0.520, structure_fn=py_c_and_S)
-    cav_tasks = [
-        (R_ell, p_est, (4.0e-4 if R_ell >= 2.0 else 4.0e-5), res_py80["k"], res_py80["dk"])
+    cav_specs = [
+        (R_ell, p_est, (4.0e-4 if R_ell >= 2.0 else 4.0e-5))
         for R_ell, p_est in [(1.0, 0.516797), (2.0, 0.517559), (4.0, 0.519609), (8.0, 0.522110), (16.0, 0.524177), (64.0, 0.526232)]
     ]
+    cav_single_tasks = []
+    for idx, (R_ell, p_est, eps_c) in enumerate(cav_specs):
+        cav_single_tasks.append((idx, "lo", R_ell, p_est - eps_c, res_py80["k"], res_py80["dk"]))
+        cav_single_tasks.append((idx, "hi", R_ell, p_est + eps_c, res_py80["k"], res_py80["dk"]))
+    cav_res = {(idx, side): (f_end, err) for idx, side, f_end, err in run_parallel(_worker_cav_pin_single, cav_single_tasks, max_workers=10)}
+
     print(f"  2F. 3D Spherical Liquid Cavity Pinning Certificates (PY, M=80, dk=0.5, phi_c={res_py80['phi_c']:.6f}, Case 3):")
     phi_pin_1d_80 = 0.52695
     prev_p = res_py80["phi_c"]
-    for R_ell, p_est, eps_c, f_lo, f_hi, err_hi in run_parallel(_worker_cav_pin, cav_tasks, max_workers=6):
+    for idx, (R_ell, p_est, eps_c) in enumerate(cav_specs):
+        f_lo, _ = cav_res[(idx, "lo")]
+        f_hi, err_hi = cav_res[(idx, "hi")]
         assert f_lo < 1e-3 and f_hi > 0.6 and err_hi < 1e-8 and p_est > prev_p
         prev_p = p_est
         print(f"    R/ell = {R_ell:5.1f}: phi_pin^(3D) = {p_est:.6f} +/- {eps_c:.5f} "
@@ -1275,9 +1389,9 @@ def main():
             assert mf > 0.85 and fa == 1.0
 
     # --------------------------------------------------------------------------
-    # SECTION 3: PHENOMENOLOGICAL CONSERVED MCT + ECNLE CLOSURE, BENCHMARK & SENSITIVITY
+    # SECTION 3: PHENOMENOLOGICAL CONSERVED MCT + ECNLE CLOSURE, CHONG 1/f_k^s, BENCHMARK & SENSITIVITY
     # --------------------------------------------------------------------------
-    print("\n[SECTION 3] Phenomenological Conserved Collective MCT + ECNLE Closure, Benchmarks & Sensitivity")
+    print("\n[SECTION 3] Phenomenological Conserved Collective MCT + ECNLE Closure, Chong 1/f_k^s & Benchmarks")
 
     def find_nle_onset(sfn):
         def fmax(phi):
@@ -1299,20 +1413,28 @@ def main():
     ik_74 = int(np.argmin(np.abs(k - 7.4)))
 
     phi_table = [0.44, 0.46, 0.48, 0.49, 0.50, 0.510, 0.515912, 0.525, 0.540, 0.550, 0.560, 0.570, 0.580, 0.585, 0.590, 0.595, 0.600]
-    print("\n  [PY] Baseline MCT+ECNLE Crossover Table (M=100, dk=0.4, k*=7.00, exact Fuchs-Götze):")
-    print(f"  {'phi':>8s} | {'F_B':>6s} {'F_el':>6s} {'dr':>6s} | {'tau_MCT':>9s} {'tau_NLE':>9s} {'tau_full':>9s} {'beta_K':>6s} | {'chi_act':>7s} {'chi_el':>7s}")
+    print("\n  [PY] Baseline MCT+ECNLE (no 1/f_k^s) vs Chong (2008, Eq. 14-15) 1/f_k^s Crossover Table (M=100, dk=0.4, k*=7.00):")
+    print(f"  {'phi':>8s} | {'F_B':>6s} {'F_el':>6s} {'dr':>6s} | {'tau_MCT':>9s} {'tau_NLE':>9s} {'tau_full':>9s} {'beta_K':>6s} | {'chi_act':>7s} {'chi_el':>7s} | {'fs(k*)':>6s} {'tau_Chfs':>9s} {'Ch/base':>7s}")
     py_records = {}
-    for phi, tau_m, tau_n, tau_f, beta_f, chi_act, chi_el, ep, tf, pf in run_parallel(
-        _worker_py_phi, [(p, k, dk, ik_star) for p in phi_table], max_workers=8
+    chong_records = {}
+    for (
+        phi, tau_m, tau_n, tau_f, beta_f, chi_act, chi_el, ep, tf, pf,
+        tau_c, beta_c, tau_cn, fs_kstar, tc, pc
+    ) in run_parallel(
+        _worker_py_phi, [(p, k, dk, ik_star, res_py["phi_c"], res_py["f_c"], fs_crit_py) for p in phi_table], max_workers=10
     ):
         py_records[phi] = (tau_m, tau_n, tau_f, beta_f, chi_act, chi_el, ep, tf, pf)
+        chong_records[phi] = (tau_c, beta_c, tau_cn, fs_kstar, tc, pc)
         print(f"  {phi:8.5f} | {ep['F_B']:6.3f} {ep['F_el']:6.3f} {ep['delta_r']:6.4f} | "
-              f"{tau_m:9.2e} {tau_n:9.2e} {tau_f:9.2e} {beta_f:6.3f} | {chi_act:7.4f} {chi_el:7.4f}")
+              f"{tau_m:9.2e} {tau_n:9.2e} {tau_f:9.2e} {beta_f:6.3f} | {chi_act:7.4f} {chi_el:7.4f} | "
+              f"{fs_kstar:6.4f} {tau_c:9.2e} {tau_c/tau_f:7.4f}")
 
     assert py_records[0.48][4] < 0.50 < py_records[0.49][4]
     assert 4.5 < py_records[0.515912][2] < 6.0
     assert py_records[0.540][5] < 0.50 < py_records[0.550][5]
     assert py_records[0.580][5] > 0.90 and py_records[0.600][5] > 0.99
+    assert 0.60 < chong_records[0.515912][0] / py_records[0.515912][2] < 0.70
+    assert 0.94 < chong_records[0.580][0] / py_records[0.580][2] < 0.97
 
     phi_fit_pts = np.array([0.510, 0.515912, 0.525, 0.540, 0.550, 0.560, 0.570])
     tau_fit_pts = np.array([py_records[p][2] for p in phi_fit_pts])
@@ -1320,16 +1442,23 @@ def main():
     slope, intercept = np.polyfit(phi_fit_pts, y_rect, 1)
     phi_c_app = -intercept / slope
     r2_rect = 1.0 - np.sum((y_rect - (slope * phi_fit_pts + intercept)) ** 2) / np.sum((y_rect - np.mean(y_rect)) ** 2)
-    print(f"\n  Rectified apparent MCT extrapolation (gamma=2.4631, phi in [0.51, 0.57]): phi_c^app = {phi_c_app:.4f} (R^2 = {r2_rect:.5f})")
+    tau_fit_ch = np.array([chong_records[p][0] for p in phi_fit_pts])
+    y_rect_ch = tau_fit_ch ** (-1.0 / res_py["gamma"])
+    sl_ch, ic_ch = np.polyfit(phi_fit_pts, y_rect_ch, 1)
+    phi_c_app_ch = -ic_ch / sl_ch
+    r2_rect_ch = 1.0 - np.sum((y_rect_ch - (sl_ch * phi_fit_pts + ic_ch)) ** 2) / np.sum((y_rect_ch - np.mean(y_rect_ch)) ** 2)
+    print(f"\n  Rectified apparent MCT extrapolation (gamma=2.4631, phi in [0.51, 0.57]):")
+    print(f"    Base (no 1/f_k^s): phi_c^app = {phi_c_app:.4f} (R^2 = {r2_rect:.5f}) | Chong 1/f_k^s: phi_c^app = {phi_c_app_ch:.4f} (R^2 = {r2_rect_ch:.5f})")
     assert 0.565 < phi_c_app < 0.580 and r2_rect > 0.95
+    assert 0.565 < phi_c_app_ch < 0.580 and r2_rect_ch > 0.94
 
-    # Verlet-Weis crossover table (also includes 0.50, 0.54, 0.56, 0.57, 0.585, 0.59, 0.595 for full benchmark!)
+    # Verlet-Weis crossover table
     print("\n  [VW] Verlet-Weis Crossover Check (M=100, dk=0.4, k*=7.00):")
     print(f"  {'phi':>8s} | {'F_B':>6s} {'F_el':>6s} | {'tau_MCT':>9s} {'tau_NLE':>9s} {'tau_full':>9s} {'beta_K':>6s} | {'chi_act':>7s} {'chi_el':>7s}")
     vw_phis = [0.48, 0.50, 0.51, 0.525155, 0.54, 0.55, 0.56, 0.57, 0.58, 0.585, 0.59, 0.595, 0.60]
     vw_records = {}
     for phi, ep, tau_m, tau_n, tau_f, beta_f in run_parallel(
-        _worker_vw_phi, [(p, k, dk, ik_star) for p in vw_phis], max_workers=8
+        _worker_vw_phi, [(p, k, dk, ik_star) for p in vw_phis], max_workers=10
     ):
         if phi in (0.48, 0.51, 0.525155, 0.55, 0.58, 0.60):
             chi_act = 1.0 - tau_f / tau_m if np.isfinite(tau_m) else 1.0
@@ -1340,10 +1469,11 @@ def main():
                 assert chi_el > 0.89
         vw_records[phi] = tau_f
 
-    # 3B: Quantitative Comparison Against Published Hard-Sphere Data (Brambilla 2009, Weysser 2010, Mirigian-Schweizer 2014)
+    # 3B: Quantitative Comparison Against Published Hard-Sphere Data (incl. Chong 1/f_k^s variant)
     print("\n  3B. Quantitative Benchmark Against Published Hard-Sphere Data (Brambilla 2009, Weysser 2010, MS-ECNLE 2014):")
     phi_bench = np.array([0.50, 0.51, 0.525, 0.54, 0.55, 0.56, 0.57, 0.58, 0.585, 0.59, 0.595])
     py_t_all = np.array([py_records[p][2] for p in phi_table])
+    ch_t_all = np.array([chong_records[p][0] for p in phi_table])
     ms_t_all = np.array([py_records[p][6]["tau_ms_ecnle"] for p in phi_table])
     vw_t_all = np.array([vw_records[p] for p in vw_phis])
 
@@ -1351,24 +1481,25 @@ def main():
     tau_mc_50 = interp_log(BRAMBILLA_MC, 0.50)
     tau_wey_50 = interp_log(WEYSSER_TAU, 0.50)
 
-    print(f"    {'phi':>6s} | {'PY g(phi)':>9s} {'VW g(phi)':>9s} {'MS_ECNLE':>9s} | {'Bramb_Exp':>9s} {'Bramb_MC':>9s} {'Weysser':>9s} | {'PY/Exp':>6s} {'VW/Exp':>6s}")
+    print(f"    {'phi':>6s} | {'PY_base':>9s} {'PY_Chfs':>9s} {'VW_base':>9s} {'MS_ECNLE':>9s} | {'Bramb_Exp':>9s} {'Bramb_MC':>9s} {'Weysser':>9s} | {'PY/Exp':>6s} {'Ch/Exp':>6s}")
     for p in phi_bench:
         g_py = 10.0 ** (np.interp(p, phi_table, np.log10(py_t_all)) - np.log10(py_records[0.50][2]))
+        g_ch = 10.0 ** (np.interp(p, phi_table, np.log10(ch_t_all)) - np.log10(chong_records[0.50][0]))
         g_vw = 10.0 ** (np.interp(p, vw_phis, np.log10(vw_t_all)) - np.log10(vw_records[0.50]))
         g_ms = 10.0 ** (np.interp(p, phi_table, np.log10(ms_t_all)) - np.log10(py_records[0.50][6]["tau_ms_ecnle"]))
         g_exp = interp_log(BRAMBILLA_EXP, p) / tau_exp_50
         g_mc = interp_log(BRAMBILLA_MC, p) / tau_mc_50
         g_wey = interp_log(WEYSSER_TAU, p) / tau_wey_50 if p <= 0.5855 else np.nan
         w_str = f"{g_wey:9.2e}" if np.isfinite(g_wey) else f"{'---':>9s}"
-        print(f"    {p:6.3f} | {g_py:9.2e} {g_vw:9.2e} {g_ms:9.2e} | {g_exp:9.2e} {g_mc:9.2e} {w_str} | {g_py/g_exp:6.2f} {g_vw/g_exp:6.2f}")
+        print(f"    {p:6.3f} | {g_py:9.2e} {g_ch:9.2e} {g_vw:9.2e} {g_ms:9.2e} | {g_exp:9.2e} {g_mc:9.2e} {w_str} | {g_py/g_exp:6.2f} {g_ch/g_exp:6.2f}")
 
-    # Unshifted vs linearly shifted RMS log10 error on [0.50, 0.595]
     phis_ev = np.linspace(0.50, 0.595, 20)
     log_exp_ev = np.log10(interp_log(BRAMBILLA_EXP, phis_ev) / tau_exp_50)
     log_mc_ev = np.log10(interp_log(BRAMBILLA_MC, phis_ev) / tau_mc_50)
     print("    Log10 RMS errors on phi in [0.50, 0.595] (unshifted vs optimal linear shift phi_model = phi_data - dphi):")
-    for lbl, p_arr, t_arr in [("PY MCT+ECNLE", np.array(phi_table), py_t_all),
-                              ("VW MCT+ECNLE", np.array(vw_phis), vw_t_all),
+    for lbl, p_arr, t_arr in [("PY MCT+ECNLE (base)", np.array(phi_table), py_t_all),
+                              ("PY MCT+ECNLE (1/fs)", np.array(phi_table), ch_t_all),
+                              ("VW MCT+ECNLE (base)", np.array(vw_phis), vw_t_all),
                               ("Pure MS-ECNLE (PY)", np.array(phi_table), ms_t_all)]:
         log0 = np.interp(phis_ev, p_arr, np.log10(t_arr)) - np.interp(0.50, p_arr, np.log10(t_arr))
         rms0_e = float(np.sqrt(np.mean((log0 - log_exp_ev) ** 2)))
@@ -1384,17 +1515,19 @@ def main():
               f"shifted vs Exp: dphi={dp_e:+.4f} (RMS={best_e:.3f}), MC: dphi={dp_m:+.4f} (RMS={best_m:.3f})")
         if lbl == "Pure MS-ECNLE (PY)":
             assert rms0_e < 0.28 and rms0_m < 0.22
-        if lbl == "PY MCT+ECNLE":
+        if lbl == "PY MCT+ECNLE (base)":
             assert 0.80 < rms0_e < 0.95 and 0.45 < best_e < 0.60
+        if lbl == "PY MCT+ECNLE (1/fs)":
+            assert 0.85 < rms0_e < 1.05 and 0.45 < best_e < 0.56
 
-    # High-phi steepness ratio tau(0.595)/tau(0.580):
     st_py = py_records[0.595][2] / py_records[0.580][2]
+    st_ch = chong_records[0.595][0] / chong_records[0.580][0]
     st_vw = vw_records[0.595] / vw_records[0.580]
     st_ms = py_records[0.595][6]["tau_ms_ecnle"] / py_records[0.580][6]["tau_ms_ecnle"]
     st_exp = interp_log(BRAMBILLA_EXP, 0.595) / interp_log(BRAMBILLA_EXP, 0.580)
     st_mc = interp_log(BRAMBILLA_MC, 0.595) / interp_log(BRAMBILLA_MC, 0.580)
-    print(f"    High-phi steepness tau(0.595)/tau(0.580): PY={st_py:.1f}x, VW={st_vw:.1f}x, MS-ECNLE={st_ms:.1f}x vs Brambilla Exp={st_exp:.0f}x, MC={st_mc:.0f}x")
-    assert st_py < st_mc < st_exp
+    print(f"    High-phi steepness tau(0.595)/tau(0.580): PY_base={st_py:.1f}x, PY_1/fs={st_ch:.1f}x, VW={st_vw:.1f}x, MS-ECNLE={st_ms:.1f}x vs Brambilla Exp={st_exp:.0f}x, MC={st_mc:.0f}x")
+    assert st_py < st_ch < st_mc < st_exp
 
     # Collective F(k_p, t/tau_{1/e}) shape & wavenumber dispersion comparison vs Weysser et al. (2010) at phi=0.585
     u_w = WEYSSER_FKT_585[:, 0]
@@ -1412,25 +1545,31 @@ def main():
     tau_585_74, b_585_74 = extract_tau_and_beta(tf_585, pf_585[:, ik_74])
     f_585_u = np.interp(np.log10(u_w * tau_585_74), np.log10(tf_585[1:]), pf_585[1:, ik_74])
 
+    tc_585, pc_585 = chong_records[0.585][4], chong_records[0.585][5]
+    tau_c585_74, b_c585_74 = extract_tau_and_beta(tc_585, pc_585[:, ik_74])
+    f_c585_u = np.interp(np.log10(u_w * tau_c585_74), np.log10(tc_585[1:]), pc_585[1:, ik_74])
+
     mask_a = (u_w >= 0.1) & (u_w <= 3.0)
     rms_f_id = float(np.sqrt(np.mean((f_id_u[mask_a] - f_w[mask_a]) ** 2)))
     rms_f_516 = float(np.sqrt(np.mean((f_516_u[mask_a] - f_w[mask_a]) ** 2)))
     rms_f_585 = float(np.sqrt(np.mean((f_585_u[mask_a] - f_w[mask_a]) ** 2)))
-    print(f"    Collective F(k_p=7.4, t/tau_1/e) vs Weysser (phi=0.585, beta_K=0.638) RMS on t/tau in [0.1, 3.0]:")
+    rms_f_c585 = float(np.sqrt(np.mean((f_c585_u[mask_a] - f_w[mask_a]) ** 2)))
+    print("    Collective F(k_p=7.4, t/tau_1/e) vs Weysser (phi=0.585, beta_K=0.638) RMS on t/tau in [0.1, 3.0]:")
     print(f"      Ideal PY MCT (0.512, beta_K={b_id:.3f}): RMS={rms_f_id:.4f} | "
-          f"MCT+ECNLE (0.516, beta_K={b_516_74:.3f}): RMS={rms_f_516:.4f} | "
-          f"MCT+ECNLE (0.585, beta_K={b_585_74:.3f}): RMS={rms_f_585:.4f}")
-    assert rms_f_id < 0.03 and rms_f_585 > 0.10
+          f"MCT+ECNLE base (0.516, beta_K={b_516_74:.3f}): RMS={rms_f_516:.4f}")
+    print(f"      MCT+ECNLE base (0.585, beta_K={b_585_74:.3f}): RMS={rms_f_585:.4f} | "
+          f"MCT+ECNLE 1/f_k^s (0.585, beta_K={b_c585_74:.3f}): RMS={rms_f_c585:.4f}")
+    assert rms_f_id < 0.03 and rms_f_585 > 0.10 and rms_f_c585 > 0.10
 
-    # Wavenumber dispersion comparison at phi=0.585 vs Weysser et al. (2010)
-    print("    Collective Wavenumber Dispersion at phi = 0.585 (PY MCT+ECNLE vs Weysser et al. 2010):")
+    print("    Collective Wavenumber Dispersion at phi = 0.585 (Base vs Chong 1/f_k^s vs Weysser et al. 2010):")
     for q_t, r_wey, b_wey in WEYSSER_DISP_585:
         ik_q = int(np.argmin(np.abs(k - q_t)))
         tq_m, bq_m = extract_tau_and_beta(tf_585, pf_585[:, ik_q])
-        print(f"      kd={k[ik_q]:5.2f}: Model tau_q/tau_qp={tq_m/tau_585_74:7.4f} (Weysser={r_wey:6.4f}) | "
-              f"Model beta_q={bq_m:.3f} (Weysser={b_wey:.3f})")
+        tq_c, bq_c = extract_tau_and_beta(tc_585, pc_585[:, ik_q])
+        print(f"      kd={k[ik_q]:5.2f}: Base={tq_m/tau_585_74:7.4f} (b={bq_m:.3f}) | "
+              f"1/fs={tq_c/tau_c585_74:7.4f} (b={bq_c:.3f}) | Weysser={r_wey:6.4f} (b={b_wey:.3f})")
 
-    # 3C: Sensitivity of Crossover Milestones to delta_k Prefactor & Wavenumber Form
+    # 3C: Sensitivity of Crossover Milestones to delta_k Prefactor, Wavenumber Form & Chong 1/f_k^s
     print("\n  3C. Sensitivity Analysis of Phenomenological delta_k Closure (PY, M=100, k*=7.00):")
     phi_sens = np.array([0.44, 0.46, 0.48, 0.49, 0.50, 0.510, 0.515912, 0.525, 0.540, 0.550, 0.560, 0.570, 0.580])
     idx_50 = int(np.where(phi_sens == 0.50)[0][0])
@@ -1442,14 +1581,21 @@ def main():
         ("CE/dG  A=0.1", "ce", 0.1),
         ("CE/dG  A=0.3", "ce", 0.3),
         ("CE/dG  A=1.0 (base)", "ce", 1.0),
+        ("CE/dG + Chong 1/fs", "chong_fs", 1.0),
         ("CE/dG  A=3.0", "ce", 3.0),
         ("CE/dG  A=10.0", "ce", 10.0),
         ("Fick/dG A=1.0", "fick", 1.0),
         ("CE no-1/S(k) A=1.0", "nodg", 1.0),
         ("Const delta_k A=1.0", "const", 1.0),
     ]
-    non_base = [(nm, kind, A, phi_sens, k, dk, ik_star) for nm, kind, A in ansatze if not (kind == "ce" and A == 1.0)]
-    non_base_res = {r[0]: r for r in run_parallel(_worker_sens_ansatz, non_base, max_workers=7)}
+    non_base_tasks = [
+        (nm, kind, A, float(p), k, dk, ik_star)
+        for nm, kind, A in ansatze if kind not in ("ce", "chong_fs") or A != 1.0
+        for p in phi_sens
+    ]
+    non_base_map = {}
+    for nm, p, tau_f, tau_n, t06, t42, t74, bf in run_parallel(_worker_sens_single, non_base_tasks, max_workers=10):
+        non_base_map[(nm, p)] = (tau_f, tau_n, t06, t42, t74, bf)
 
     print(f"    {'Ansatz':20s} | {'phi_act50':>9s} {'tau(pc)':>9s} {'phi_el50':>8s} {'pc_app':>7s} | {'g(0.58)':>8s} | {'t74/t42':>7s} {'t06/t42':>7s} {'beta58':>6s}")
     sens_out = {}
@@ -1463,8 +1609,18 @@ def main():
             t06, _ = extract_tau_and_beta(tf58, pf58[:, 1])
             t42, _ = extract_tau_and_beta(tf58, pf58[:, 10])
             t74, _ = extract_tau_and_beta(tf58, pf58[:, 18])
+        elif kind == "chong_fs":
+            taus_f = np.array([chong_records[p][0] for p in phi_sens])
+            taus_n = np.array([chong_records[p][2] for p in phi_sens])
+            tc58, pc58 = chong_records[0.580][4], chong_records[0.580][5]
+            b58 = chong_records[0.580][1]
+            t06, _ = extract_tau_and_beta(tc58, pc58[:, 1])
+            t42, _ = extract_tau_and_beta(tc58, pc58[:, 10])
+            t74, _ = extract_tau_and_beta(tc58, pc58[:, 18])
         else:
-            _, taus_f, taus_n, t06, t42, t74, b58 = non_base_res[nm]
+            taus_f = np.array([non_base_map[(nm, float(p))][0] for p in phi_sens])
+            taus_n = np.array([non_base_map[(nm, float(p))][1] for p in phi_sens])
+            _, _, t06, t42, t74, b58 = non_base_map[(nm, 0.580)]
 
         chi_act = np.where(np.isfinite(taus_m), 1.0 - taus_f / taus_m, 1.0)
         if chi_act[0] >= 0.50:
@@ -1483,10 +1639,10 @@ def main():
         sens_out[nm] = (phi_act50, taus_f[idx_pc], phi_el50, pc_app, g58, t74 / t42, t06 / t42, b58)
         print(f"    {nm:20s} | {act_str} {taus_f[idx_pc]:9.2e} {phi_el50:8.4f} {pc_app:7.4f} | {g58:8.2e} | {t74/t42:7.1f} {t06/t42:7.2f} {b58:6.3f}")
 
-    # Assert key sensitivity conclusions: phi_act50 & tau(pc) vary strongly with A_hop, while phi_el50 is invariant!
     assert sens_out["CE/dG  A=0.1"][0] - sens_out["CE/dG  A=10.0"][0] > 0.04
     assert sens_out["CE/dG  A=0.1"][1] / sens_out["CE/dG  A=10.0"][1] > 35.0
     assert abs(sens_out["CE/dG  A=0.1"][2] - sens_out["CE/dG  A=10.0"][2]) < 0.002
+    assert abs(sens_out["CE/dG + Chong 1/fs"][2] - sens_out["CE/dG  A=1.0 (base)"][2]) < 0.001
     assert sens_out["CE/dG  A=1.0 (base)"][5] > 50.0 and sens_out["CE no-1/S(k) A=1.0"][5] < 3.0
 
     # 3D: Exact Newtonian vs Brownian Dynamics Equivalence (phi = 0.55 and 0.58)

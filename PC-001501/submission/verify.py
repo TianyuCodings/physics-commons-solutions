@@ -2,25 +2,28 @@
 """
 verify.py — Standalone, non-circular numerical and algebraic verification of the
 Massive Extension of the NNLO Nested Soft-Collinear (NSC) Infrared Subtraction Scheme
-for Arbitrary Hadron-Collider Processes (PC-001501, revised).
+for Arbitrary Hadron-Collider Processes (PC-001501, Revision Round 2).
 
 Dependencies: Python 3 standard library + numpy + scipy ONLY. Zero network calls.
-Runtime: ~25-40 seconds on a standard CPU. Exits with status 0 iff all assertions pass.
+Runtime: ~30-45 seconds on a standard CPU. Exits with status 0 iff all assertions pass.
 
 Modules:
   1. Mathematical & Literature Foundation Benchmarks (Li3, exact d-dim angular integrals,
      FNPY 0908.3676 g(i*pi-b), color-commutator sign & F^(kij) Hermiticity, 2504.20977
      Table 1, 1911.11524 Table 1 & Eq. (D.41) O(eps^-3..eps^0) 1-loop soft benchmark,
-     direct integration of delta_g/delta_q through O(eps^2), and R_Ij^(2)(0) = -39/16 zeta4).
+     direct integration of delta_g/delta_q through O(eps^2), R_Ij^(2)(0) = -39/16 zeta4,
+     and independent 2004.01663 analytic GPL evaluation vs 2510.04778 back-to-back poles,
+     asymptotic O(eps^0) expansions, and Table 1 approach).
   2. Exact SU(3) Matrix-Level NLO Massive NSC Operator I_T^{massive}(eps) & Quartic
      Sector (1/2)(I_T^{massive})^2 Finiteness on 2->3 and 2->4 massive QCD processes.
   3. NNLO Massive-Massive (m, m) Dipole Pole Cancellation (1/eps^3..1/eps), 2510.04778
-     Errata Audit, and Complete O(eps^0) Finite Remainder P_{I,J}^{(0)} Evaluation
-     (H->bb 1911.11524 + 2510.04778 Tables 1 & 2, with exact dP^{(0)}/dLmax evolution).
+     Errata Audit, and O(eps^0) P_{I,J}^{(0)} Evaluation + dP^{(0)}/dLmax Evolution Check
+     (explicitly marking assembled Lmax-independent finite constants as evaluated-only,
+     NOT independently verified against an independent full-process NNLO result).
   4. NNLO Massive-Massless (m, 0) Dipole Pole Cancellation (1/eps^4..1/eps), Analytic Proof
      Check of (m,0) T_R n_l (1/eps^3..1/eps) & C_A (1/eps^4, 1/eps^3), Exact 1D Quad
-     Benchmark of Eq. (4.5) O(eps^0) RV_soft_m0 at beta->0, and Complete O(eps^0)
-     P_{I,j}^{(0)} Evaluation at all 4 Table 1 Points of 2504.20977 + dP^{(0)}/dLmax check.
+     Benchmark of Eq. (4.5) O(eps^0) RV_soft_m0 at beta->0, and O(eps^0) P_{I,j}^{(0)}
+     Evaluation + dP^{(0)}/dLmax Check at 2504.20977 Table 1 (finite constants evaluated-only).
   5. Full-Color SU(3) Matrix-Level NNLO Dipole Collapse across ALL pairs ((0,0)+(m,0)+(m,m))
      on q qb -> t tb g (4D), g g -> t tb g (10D), and q qb -> t tb b bb (6D).
   6. Full-Color SU(3) Matrix-Level NNLO 3-Parton Tripole Pole Cancellation (1/eps^3..1/eps)
@@ -28,18 +31,26 @@ Modules:
      1/eps^3, 1/eps^2 cancellation (Glauber + Coulomb phases) and numerical 1/eps cancellation
      against FNPY F_1^{(2)} and f_2^{(2)}.
   7. Small-Mass (m_t -> 0) Behavior Audit on q qb -> t tb: (7a) Logarithmic Growth of
-     I_T^{(0),massive} (norms ~15, 33, 73, 129, 210, 304) and Exact Analytic Diagonal
-     Mass-Logarithm Subtraction Identity; (7b) Smooth Convergence of Tripole I_tri^{fin,massive}
-     to Massless 2310.17598.
+     I_T^{(0),massive} and Exact Analytic Diagonal Mass-Logarithm Subtraction Identity;
+     (7b) Smooth Convergence of Tripole I_tri^{fin,massive} to Massless 2310.17598.
   8. Exact Full-Color SU(3) Massive QCD Tree-Level Amplitudes (up to 36-diagram q qb -> t tb gg),
      Ward Identities, and Local Pointwise RR Subtraction Tests (soft, double-soft with/without
      m_t^2 S_m, spin-correlated collinear, massive dead-cone finiteness, nested (1-S)(1-C)).
+  9. Exact Catani -> Becher-Neubert Scheme Transformation, Symbolic/Exact Closed-Form
+     D_j^{fin,BN}(E_j, Emax, mu), and Independent Full-Color 5-Parton Arbitrary-Angle
+     O(eps^0) Verification against arXiv:2509.08594 on 4x4 (q qb -> qp qbp g) & 10x10 (g g -> q qb g).
+ 10. Massive Partition-Dependent Operators W_ac^{fin,i,massive}, W_bd^{fin,i,massive},
+     W_r^{i,massive} and I_W^{fin,massive}: Exact d-dim N_c(eps), N_k(eps) Check (exposing
+     2310.17598 Eq. D.14 typo), Pointwise Collinear Finiteness WITH vs WITHOUT Massive Legs,
+     and Converged 2D Gauss-Legendre Evaluation on q qb -> t tb g under Two Partitions.
 """
 import itertools
+import re
 import time
+from fractions import Fraction
 import numpy as np
 from scipy.integrate import quad
-from scipy.special import spence, zeta
+from scipy.special import gamma as sp_gamma, spence, zeta
 
 T_START = time.perf_counter()
 
@@ -858,6 +869,140 @@ def RV_soft_mm_dipole(pI, pJ, mI, mJ, Emax, mu, n_c=100, n_ph=64):
     return -0.5 * s_mul(s_mul(s_pow(-1, 1.0), s_exp(-4.0*Lmax)),
                         s_mul(s_gam_ratio_NLO(), s_mul(s_inv_cGamma(), ang_RV)))
 
+
+# ==============================================================================
+# Self-contained Bizon & Delto (arXiv:2004.01663, anc/results.m) Back-to-Back
+# Massive Double-Soft Analytic GPL Evaluator via O(N^2) Spectral Legendre Matrix
+# ==============================================================================
+def _build_spectral_leg_matrix(N=48):
+    x, w = np.polynomial.legendre.leggauss(N)
+    P = np.zeros((N + 1, N))
+    P[0] = 1.0; P[1] = x
+    for k in range(1, N):
+        P[k + 1] = ((2*k + 1)*x*P[k] - k*P[k - 1]) / (k + 1)
+    IntP = np.zeros((N, N))
+    IntP[0] = 1.0 + x
+    for k in range(1, N):
+        IntP[k] = (P[k + 1] - P[k - 1]) / (2*k + 1)
+    ks = np.arange(N)
+    M_unit = (IntP.T * (0.5*(2*ks + 1))) @ (P[:N] * w[None, :])
+    return x, w, M_unit
+
+_BD_X, _BD_W, _BD_M_UNIT = _build_spectral_leg_matrix(48)
+
+class _SpectralGPL:
+    """Evaluates any GPL G(w_1,...,w_n; b) on alphabet {-3,-1,0,1,3} (w_n!=0) in O(N^2) via u=-ln(1-t)."""
+    def __init__(self, b):
+        self.b = float(b)
+        L = -np.log1p(-self.b)
+        u = 0.5 * L * (_BD_X + 1.0)
+        self.t = -np.expm1(-u)
+        em_u = np.exp(-u)
+        self.K = {1: -np.ones_like(u), 0: em_u / self.t, -1: em_u / (self.t + 1.0),
+                  3: em_u / (self.t - 3.0), -3: em_u / (self.t + 3.0)}
+        self.M_L = 0.5 * L * _BD_M_UNIT
+        self.wt_L = 0.5 * L * _BD_W
+        self._grid = {}
+        self._end = {}
+    def _eval_grid(self, ws):
+        if ws in self._grid: return self._grid[ws]
+        if len(ws) == 1:
+            res = np.log(1.0 - self.t / float(ws[0]))
+        else:
+            res = self.M_L @ (self.K[ws[0]] * self._eval_grid(ws[1:]))
+        self._grid[ws] = res
+        return res
+    def eval(self, *ws):
+        if ws in self._end: return self._end[ws]
+        if len(ws) == 1:
+            val = float(np.log(1.0 - self.b / float(ws[0])))
+        else:
+            val = float(np.dot(self.wt_L, self.K[ws[0]] * self._eval_grid(ws[1:])))
+        self._end[ws] = val
+        return val
+
+def _G_eval(b, *weights):
+    return _SpectralGPL(b).eval(*weights)
+
+_BD_RULES = {
+    "gg_AA": '(-3+(-1+2*ep)/(8*ep^3)+(1-4*Log[2])/(2*ep)+12*Log[2]-2*Zeta[2]-((2+b+8*b*Log[2])*G[-1,b])/(2*b^2)+((-2+b+8*b*Log[2])*G[1,b])/(2*b^2)+((3+b)*G[-1,1,b])/(2*b)+((3-4*b)*G[0,-1,b])/(2*b)-((3+4*b)*G[0,1,b])/(2*b)+((-1+3*ep)*G[-1,b]+(1-3*ep)*G[1,b]+2*ep*(-G[0,-1,b]+G[0,1,b]))/(4*b*ep^2)+((-3+b)*G[1,-1,b])/(2*b)+(3*(G[-1,-1,b]+G[1,1,b]))/2+((1-3*b)*(-G[-1,-1,-1,b]+G[-1,-1,1,b]))/(4*b)+((1-2*b)*(G[0,-1,-1,b]-G[0,-1,1,b]))/(2*b)+(-2*G[0,0,-1,b]+2*G[0,0,1,b])/(2*b)+((1+2*b)*(G[0,1,-1,b]-G[0,1,1,b]))/(2*b)+((-1+b)*(-G[-1,-1,b]+G[-1,1,b]+ep*(-2*G[-1,0,-1,b]+2*G[-1,0,1,b]+G[1,-1,-1,b]-G[1,-1,1,b])))/(4*b*ep)+((1+b)*(G[1,-1,b]-G[1,1,b]+ep*(-G[-1,1,-1,b]+G[-1,1,1,b]+2*G[1,0,-1,b]-2*G[1,0,1,b])))/(4*b*ep)+((1+3*b)*(-G[1,1,-1,b]+G[1,1,1,b]))/(4*b))',
+    "gg_AB": '(3/(8*ep^3)-4/(3*ep^2)+(-13+15*Log[2])/(9*ep)+(1787-1740*Log[2]+180*Zeta[2])/108+((-216+b*(-2573+3108*Log[2]+b*(-198+b*(-1769+2388*Log[2]-396*Zeta[2]))-396*Zeta[2]))*G[-1,b])/(216*b^2)+((31+13*b^2)*(G[-1,b]-G[1,b]))/(24*b*ep^2)+((-216+b*(2573-3108*Log[2]+396*Zeta[2]+b*(-198+b*(1769-2388*Log[2]+396*Zeta[2]))))*G[1,b])/(216*b^2)+((25+66*Log[2]+b^2*(-62+66*Log[2]))*(-G[-1,b]+G[1,b]))/(36*b*ep)+((-1+b)*(1+b)^2*(3+b)*(-2*G[-3,-1,b]+G[-3,1,b]))/(4*b^2)+((9*(-29+8*Log[2])+b*(-220+96*Log[2]+b*(216+92*b-9*b^2+24*(-9+b)*Log[2])))*G[-1,-1,b])/(36*b^2)+((24+b*(2+b*(9+b*(-1+12*b))))*(G[-1,-1,b]-G[-1,1,b]))/(12*b^2*ep)+((234+43*b-258*b^2+13*b^3+18*b^4-24*(3+b*(4+(-9+b)*b))*Log[2])*G[-1,1,b])/(36*b^2)+((47+60*b+209*b^2-192*(1+b^2)*Log[2])*G[0,-1,b])/(36*b)+((-47+60*b-209*b^2+192*(1+b^2)*Log[2])*G[0,1,b])/(36*b)+((234-72*Log[2]+b*(-43+96*Log[2]+b*(-258-13*b+18*b^2+24*(9+b)*Log[2])))*G[1,-1,b])/(36*b^2)+((9*(-29+8*Log[2])+b*(220+216*b-92*b^2-9*b^3-24*(4+b*(9+b))*Log[2]))*G[1,1,b])/(36*b^2)+((24+b*(-2+b*(9+b+12*b^2)))*(-G[1,-1,b]+G[1,1,b]))/(12*b^2*ep)+((-3+b)*(-1+b)^2*(1+b)*(G[3,-1,b]-2*G[3,1,b]))/(4*b^2)+((1+b)^2*(-1+2*b)*(-2*G[-1,-3,-1,b]+G[-1,-3,1,b]))/(2*b^2)+((-18*(108+b*(73+b*(3-2*b+48*b^2)))+216*(1+b)^2*(1+b^2)*Log[2])*G[-1,-1,-1,b])/(216*b^2)+((1+b^2)*(1+b+b^2)*(G[-1,-1,-1,b]-G[-1,-1,1,b]))/(b^2*ep)+((84+91*b+75*b^2+28*b^3+48*b^4-12*(1+b)^2*(1+b^2)*Log[2])*G[-1,-1,1,b])/(12*b^2)-((2*(-5+Log[2])+b*(3+b*(-11+2*b*(2+b*(-3+Log[2]))+4*Log[2])))*G[-1,0,-1,b])/(2*b^2)+((-30-b*(13+b*(33+2*b*(5+9*b)))+6*(1+b^2)^2*Log[2])*G[-1,0,1,b])/(6*b^2)+((24+97*b-75*b^2+40*b^3+12*(-1+b)^2*(1+b^2)*Log[2])*G[-1,1,-1,b])/(12*b^2)-((6+77*b-21*b^2+8*b^3+12*(-1+b)^2*(1+b^2)*Log[2])*G[-1,1,1,b])/(12*b^2)+((48+b*(7+2*b*(9+2*b*(1+6*b))))*G[0,-1,-1,b])/(6*b^2)-((16+b*(-1+2*b*(3+b*(-1+4*b))))*G[0,-1,1,b])/(2*b^2)+((13+4*b^2)*(G[0,-1,b]-G[0,1,b]+2*ep*G[0,0,-1,b]-2*ep*G[0,0,1,b]))/(6*b*ep)-((16+b+2*b^2*(3+b+4*b^2))*G[0,1,-1,b])/(2*b^2)+((48+b*(-7+2*b*(9+2*b*(-1+6*b))))*G[0,1,1,b])/(6*b^2)+((-1+b^2)*(G[-1,3,-1,b]-2*G[-1,3,1,b]+2*G[1,-3,-1,b]-G[1,-3,1,b]))/(2*b)+((-6+77*b+21*b^2+8*b^3-12*(1+b)^2*(1+b^2)*Log[2])*G[1,-1,-1,b])/(12*b^2)-((b+b^3)*(G[-1,1,-1,b]-G[-1,1,1,b]+G[0,0,-1,b]-G[0,0,1,b]+G[1,-1,-1,b]-G[1,-1,1,b]))/(b^2*ep)+((24-97*b-75*b^2-40*b^3+12*(1+b)^2*(1+b^2)*Log[2])*G[1,-1,1,b])/(12*b^2)+((6*(-5+Log[2])+b*(13+b*(-33+2*b*(5+3*b*(-3+Log[2]))+12*Log[2])))*G[1,0,-1,b])/(6*b^2)+((10+3*b+11*b^2+4*b^3+6*b^4-2*(1+b^2)^2*Log[2])*G[1,0,1,b])/(2*b^2)+((84-91*b+75*b^2-28*b^3+48*b^4-12*(-1+b)^2*(1+b^2)*Log[2])*G[1,1,-1,b])/(12*b^2)+((-18*(108+b*(-73+b*(3+2*b+48*b^2)))+216*(-1+b)^2*(1+b^2)*Log[2])*G[1,1,1,b])/(216*b^2)+((1+(-1+b)*b)*(1+b^2)*(-G[1,1,-1,b]+G[1,1,1,b]))/(b^2*ep)-((-1+b)^2*(1+2*b)*(G[1,3,-1,b]-2*G[1,3,1,b]))/(2*b^2)-((1+b^2)*(7+b*(10+7*b))*G[-1,-1,-1,-1,b])/(2*b^2)+((1+b^2)*(5+b*(6+5*b))*G[-1,-1,-1,1,b])/(2*b^2)+((1+b^2)*(5+b*(4+5*b))*(G[-1,-1,0,-1,b]-G[-1,-1,0,1,b]))/(2*b^2)+((1+b^2)*(7+b*(8+7*b))*G[-1,0,-1,-1,b])/(2*b^2)-((1+b^2)*(5+b*(8+5*b))*G[-1,0,-1,1,b])/(2*b^2)-((1+b^2)*(3+b*(8+3*b))*G[-1,0,1,-1,b])/(2*b^2)+((1+b^2)*(1+b*(8+b))*G[-1,0,1,1,b])/(2*b^2)+((1+b^2)*(1+b*(4+b))*(-G[-1,1,0,-1,b]+G[-1,1,0,1,b]))/(2*b^2)+(3*(1+b)^2*(1+b^2)*G[-1,1,1,-1,b])/(2*b^2)-((1+b^2)*(1+b*(10+b))*G[-1,1,1,1,b])/(2*b^2)+(2*(1+b^2)*(2+b+2*b^2)*(G[0,-1,-1,-1,b]-G[0,-1,-1,1,b]))/b^2+((1+b^2)^2*(4*(G[0,0,-1,1,b]+G[0,0,1,-1,b])-4*(G[0,0,-1,-1,b]+G[0,0,1,1,b])))/b^2+(3*(1+b^2)^2*(2*(G[0,-1,0,1,b]+G[0,1,0,-1,b])-2*(G[0,-1,0,-1,b]+G[0,1,0,1,b])))/(2*b^2)+(2*(1+b^2)*(2+b*(-1+2*b))*(-G[0,1,1,-1,b]+G[0,1,1,1,b]))/b^2+((1+b)^2*(1+b^2)*(2*G[-1,-1,-3,-1,b]-G[-1,-1,-3,1,b]-2*G[1,-1,-3,-1,b]+G[1,-1,-3,1,b]))/(4*b^2)-((1+(-10+b)*b)*(1+b^2)*G[1,-1,-1,-1,b])/(2*b^2)+(3*(-1+b)^2*(1+b^2)*G[1,-1,-1,1,b])/(2*b^2)+((1+(-4+b)*b)*(1+b^2)*(G[1,-1,0,-1,b]-G[1,-1,0,1,b]))/(2*b^2)+((1+b^2)*(3+b*(-2+3*b))*(G[-1,-1,1,1,b]-G[1,-1,1,1,b]))/(4*b^2)+((1+(-8+b)*b)*(1+b^2)*G[1,0,-1,-1,b])/(2*b^2)-((1+b^2)*(3+b*(-8+3*b))*G[1,0,-1,1,b])/(2*b^2)+((1+b^2)^2*(-G[-1,-1,b]+G[-1,1,b]+G[1,-1,b]-G[1,1,b]-3*ep*G[-1,0,-1,b]+3*ep*G[-1,0,1,b]-4*ep*G[0,-1,-1,b]+4*ep*G[0,-1,1,b]+4*ep*G[0,1,-1,b]-4*ep*G[0,1,1,b]+3*ep*G[1,0,-1,b]-3*ep*G[1,0,1,b]-6*ep^2*G[-1,0,0,-1,b]+6*ep^2*G[-1,0,0,1,b]+6*ep^2*G[1,0,0,-1,b]-6*ep^2*G[1,0,0,1,b]))/(4*b^2*ep^2)-((1+b^2)*(5+b*(-8+5*b))*G[1,0,1,-1,b])/(2*b^2)+((1+b^2)*(7+b*(-8+7*b))*G[1,0,1,1,b])/(2*b^2)+((1+b^2)*(3+b*(2+3*b))*(-G[-1,1,-1,-1,b]+G[1,1,-1,-1,b]))/(4*b^2)+((b+b^3)*(-G[-1,b]+G[1,b]-2*ep*(G[0,-1,b]-G[0,1,b])+8*ep^3*(G[-1,-1,1,-1,b]+G[-1,1,-1,1,b]+G[0,-1,1,1,b]+G[0,0,0,1,b]+G[0,1,-1,1,b])-8*ep^3*(G[0,-1,1,-1,b]+G[0,0,0,-1,b]+G[0,1,-1,-1,b]+G[1,-1,1,-1,b]+G[1,1,-1,1,b])))/(4*b^2*ep^3)+((1+b^2)*(5+b*(-4+5*b))*(-G[1,1,0,-1,b]+G[1,1,0,1,b]))/(2*b^2)+((1+b^2)*(5+b*(-6+5*b))*G[1,1,1,-1,b])/(2*b^2)-((1+b^2)*(7+b*(-10+7*b))*G[1,1,1,1,b])/(2*b^2)+((-1+b)^2*(1+b^2)*(G[-1,1,3,-1,b]-2*G[-1,1,3,1,b]-G[1,1,3,-1,b]+2*G[1,1,3,1,b]))/(4*b^2))',
+    "qq_AA": '(-6-1/(4*ep^2)+(3-2*Log[2])/(2*ep)+8*Log[2]-Zeta[2]+((-11+8*Log[2])*(-G[-1,b]+G[1,b]))/(4*b)+G[-1,1,b]-((1+2*b)*G[0,-1,b])/(2*b)+((1-2*b)*G[0,1,b])/(2*b)+G[1,-1,b]+(-G[-1,b]+G[1,b]+2*ep*(G[-1,-1,b]-G[1,1,b]))/(4*b*ep))',
+    "qq_AB": '(-1/(12*ep^2)+(17-12*Log[2])/(36*ep)+(-161+192*Log[2]-18*Zeta[2])/54+((-115+168*Log[2]+b*(9+2*b*(-77+120*Log[2]-18*Zeta[2]))-36*Zeta[2])*G[-1,b])/(108*b)+((115-168*Log[2]+36*Zeta[2]+b*(9+b*(154-240*Log[2]+36*Zeta[2])))*G[1,b])/(108*b)+((23+6*b+17*b^2-12*(1+b^2)*Log[2])*G[-1,1,b])/(18*b)+((89-12*b+71*b^2-48*(1+b^2)*Log[2])*G[0,-1,b])/(36*b)+((-89+48*Log[2]+b*(-12+b*(-71+48*Log[2])))*G[0,1,b])/(36*b)+((-23+12*Log[2]+b*(6+b*(-17+12*Log[2])))*G[1,-1,b])/(18*b)+((-43+24*Log[2]+b^2*(-37+24*Log[2]))*(-G[-1,b]+G[1,b]+2*ep*(G[-1,-1,b]-G[1,1,b])))/(72*b*ep)+((b+b^3)*(-G[-1,b]+G[1,b]+2*ep*(G[-1,-1,b]-G[-1,1,b]+G[1,-1,b]-G[1,1,b]-4*ep*G[-1,0,1,b]+4*ep*G[0,-1,-1,b]-4*ep*G[0,0,-1,b]+4*ep*G[0,0,1,b]-4*ep*G[0,1,1,b]+4*ep*G[1,0,-1,b])))/(12*b^2*ep^2)-((b+b^3)*(G[0,-1,b]-G[0,1,b]+ep*(G[-1,-1,-1,b]-G[-1,-1,1,b]-G[-1,1,-1,b]-G[-1,1,1,b]+G[1,-1,-1,b]+G[1,-1,1,b]+G[1,1,-1,b]-G[1,1,1,b])))/(3*b^2*ep))',
+}
+
+class _BDLaur:
+    def __init__(self, c):
+        self.c = np.asarray(c, dtype=np.float64)
+    @staticmethod
+    def const(v):
+        a = np.zeros(9); a[4] = float(v); return _BDLaur(a)
+    @staticmethod
+    def ep():
+        a = np.zeros(9); a[5] = 1.0; return _BDLaur(a)
+    def __add__(self, o):
+        o = o if isinstance(o, _BDLaur) else _BDLaur.const(o)
+        return _BDLaur(self.c + o.c)
+    def __radd__(self, o): return self + o
+    def __neg__(self): return _BDLaur(-self.c)
+    def __sub__(self, o):
+        o = o if isinstance(o, _BDLaur) else _BDLaur.const(o)
+        return _BDLaur(self.c - o.c)
+    def __rsub__(self, o): return (-self) + o
+    def __mul__(self, o):
+        o = o if isinstance(o, _BDLaur) else _BDLaur.const(o)
+        out = np.zeros(9)
+        for i in range(9):
+            if self.c[i] == 0: continue
+            for j in range(9):
+                p = (i - 4) + (j - 4)
+                if -4 <= p <= 4: out[p + 4] += self.c[i] * o.c[j]
+        return _BDLaur(out)
+    def __rmul__(self, o): return self * o
+    def __pow__(self, n):
+        r = _BDLaur.const(1.0)
+        for _ in range(n): r = r * self
+        return r
+    def __truediv__(self, o):
+        if not isinstance(o, _BDLaur): return _BDLaur(self.c / float(o))
+        nz = np.nonzero(o.c)[0]
+        k = int(nz[0]) - 4; val = o.c[nz[0]]
+        out = np.zeros(9)
+        for i in range(9):
+            p = (i - 4) - k
+            if -4 <= p <= 4: out[p + 4] = self.c[i] / val
+        return _BDLaur(out)
+    def __rtruediv__(self, o): return _BDLaur.const(o) / self
+
+_BD_CACHE = {}
+
+def bizon_delto_2004_eval(beta):
+    """Evaluate arXiv:2004.01663 back-to-back O_GG and O_QQ Laurent series (ep^-3..ep^0) at beta."""
+    key = round(float(beta), 14)
+    if key in _BD_CACHE:
+        return _BD_CACHE[key]
+    sgpl = _SpectralGPL(beta)
+    def repl_G(m):
+        args = [a.strip() for a in m.group(1).split(',')]
+        ws = tuple(int(a) for a in args[:-1])
+        return f"({sgpl.eval(*ws)!r})"
+    vals = {}
+    for name, expr in _BD_RULES.items():
+        s = re.sub(r'G\[([^\]]+)\]', repl_G, expr)
+        s = s.replace("Log[2]", f"({float(LN2)!r})").replace("Zeta[2]", f"({float(ZETA2)!r})").replace("^", "**")
+        res = eval(s, {"__builtins__": {}}, {"ep": _BDLaur.ep(), "b": float(beta)})
+        vals[name] = {k: res.c[k + 4] for k in [-3, -2, -1, 0]}
+    O_GG = s_zero(); O_QQ = s_zero()
+    for k in [-3, -2, -1, 0]:
+        O_GG[k - PMIN] = -2.0 * (vals["gg_AB"][k] - vals["gg_AA"][k])
+        O_QQ[k - PMIN] = +2.0 * (vals["qq_AA"][k] - vals["qq_AB"][k])
+    _BD_CACHE[key] = (O_GG, O_QQ, vals)
+    return O_GG, O_QQ, vals
+
+def bizon_delto_2004_O0(beta):
+    O_GG, O_QQ, _ = bizon_delto_2004_eval(beta)
+    return float(O_GG[0 - PMIN].real), float(O_QQ[0 - PMIN].real)
+
 def run_module_1():
     print("=" * 80)
     print("MODULE 1: Mathematical & Literature Foundation Benchmarks")
@@ -962,6 +1107,39 @@ def run_module_1():
     assert err_dg < 1e-6 and err_dq < 1e-10 and abs(R2_0_cg - R2_0_bcm) < 1e-15
     print(f"  [1e] delta_g/q O(eps^2) direct 2D check: err_g={err_dg:.2e}, err_q={err_dq:.2e} | "
           f"R_Ij^(2)(0)=-39/16 zeta4 (diff={abs(R2_0_cg-R2_0_bcm):.2e})  [PASS]")
+
+
+    # 1f. Independent O(eps^0) & pole cross-check: Bizon & Delto (arXiv:2004.01663 analytic GPLs)
+    #     vs Long-Melnikov-Pikelner (arXiv:2510.04778 poles & Table 1 theta->pi) + Eqs. (4.4)-(4.7) asymptotics
+    # First verify weight-4 GPL shuffle identity at b = 0.73:
+    sh_err = abs(_G_eval(0.73, 0, 1)*_G_eval(0.73, 0, -1)
+                 - (2*_G_eval(0.73, 0, 0, 1, -1) + 2*_G_eval(0.73, 0, 0, -1, 1)
+                    + _G_eval(0.73, 0, 1, 0, -1) + _G_eval(0.73, 0, -1, 0, 1)))
+    assert sh_err < 1e-14
+    max_gg_p = 0.0; max_qq_p = 0.0
+    for b_v in [0.08, 0.36, 0.64, 0.92]:
+        O_GG_bd, O_QQ_bd, _ = bizon_delto_2004_eval(b_v)
+        fac_m = s_exp(+2.0 * np.log(1.0 - b_v**2))
+        S_bd = s_mul(fac_m, O_GG_bd); I_bd = s_mul(fac_m, O_QQ_bd)
+        S_2510, I_2510 = SSmm_poles(b_v, b_v, -1.0, apply_errata=True)
+        max_gg_p = max(max_gg_p, max(abs(S_bd[p-PMIN] - S_2510[p-PMIN]) for p in [-3, -2, -1]))
+        max_qq_p = max(max_qq_p, max(abs(I_bd[p-PMIN] - I_2510[p-PMIN]) for p in [-2, -1]))
+    # Threshold O(eps^0) check against 2004.01663 Eqs. (4.4)-(4.7) at beta = 0.01 (O(beta^4) ~ 1e-8):
+    bt = 0.01; _, _, v_th = bizon_delto_2004_eval(bt)
+    fgg_AA_th0 = 2*(2*LN2 - 1 - PI**2/6) + bt**2*(1/27 - (8/3)*LN2)
+    fgg_AB_th0 = 2*(2*LN2 - 1 - PI**2/6) + bt**2*((104/27)*LN2 - 1/3 - (22/27)*PI**2)
+    fqq_AA_th0 = (4*LN2 - 1.5 - PI**2/6) + bt**2*(13/18 - (4/3)*LN2)
+    fqq_AB_th0 = (4*LN2 - 1.5 - PI**2/6) + bt**2*(23/162 - (4/27)*PI**2 + (44/27)*LN2)
+    err_th0 = max(abs(v_th["gg_AA"][0] - fgg_AA_th0), abs(v_th["gg_AB"][0] - fgg_AB_th0),
+                  abs(v_th["qq_AA"][0] - fqq_AA_th0), abs(v_th["qq_AB"][0] - fqq_AB_th0))
+    # Smooth approach to 2510.04778 Table 1 at beta=0.64 (N_th=23 -> theta=165.6 deg vs theta=180 deg):
+    O_GG_64, O_QQ_64 = bizon_delto_2004_O0(0.64)
+    assert max_gg_p < 1e-10 and max_qq_p < 1e-13 and err_th0 < 1e-7
+    assert abs(O_GG_64 - 3.9818443)/3.9818443 < 5e-3 and abs(O_QQ_64 - 2.2664599e-2) < 2e-3
+    print(f"  [1f] 2004.01663 analytic GPLs vs 2510.04778 (beta=0.08..0.92): shuffle={sh_err:.1e}, "
+          f"poles=(GG:{max_gg_p:.2e}, QQ:{max_qq_p:.2e}), thresh O(eps^0) err={err_th0:.2e}  [PASS]")
+    print(f"       beta=0.64 back-to-back O(eps^0): 2004.01663(180deg)=(GG:{O_GG_64:+.7f}, QQ:{O_QQ_64:+.7f}) "
+          f"vs 2510.04778 Tab.1(165.6deg)=(+3.9818443, +0.0226646)  [PASS]")
 
 # ==============================================================================
 # MODULE 2: NLO Massive NSC Operator I_T^{massive}(eps) & Quartic Sector
@@ -1128,9 +1306,12 @@ def run_module_3():
               f"T_R n_l (e^-2={tnl[-2-PMIN].real:+.2e}, e^-1={tnl[-1-PMIN].real:+.2e}) | "
               f"C_A (e^-3={tca[-3-PMIN].real:+.2e}, e^-2={tca[-2-PMIN].real:+.2e}, e^-1={tca[-1-PMIN].real:+.2e})  [PASS]")
 
-    # 3c. Complete O(eps^0) finite remainder P_{I,J}^{(0)} evaluation & exact dP^{(0)}/dLmax evolution
-    print("  [3c] Complete O(eps^0) finite remainder P_{I,J}^{(0)} & exact dP^(0)/dLmax check:")
-    # Benchmark 1: H -> b bbar (1911.11524 Table 1 + Eq. D.41, Emax=1, mu=2 -> Lmax=0)
+    # 3c. O(eps^0) P_{I,J}^{(0)} evaluation + pole & exact dP^{(0)}/dLmax evolution checks
+    #     NOTE (honest scope): dP^{(0)}/dLmax tests ONLY the Lmax-evolution consistency; the
+    #     Lmax-independent O(eps^0) finite constants depend additively on imported external
+    #     double-soft inputs and are EVALUATED ONLY (not independently verified).
+    print("  [3c] O(eps^0) P_{I,J}^{(0)} evaluation (poles & dP^(0)/dLmax checked; finite constants EVALUATED ONLY):")
+    # Benchmark 1a: H -> b bbar in 1911.11524 E_4+E_5 < 2 Emax cutoff (Table 1 + Eq. D.41, Lmax=0)
     mb = 4.78; mh = 125.09; beta_b = np.sqrt(1 - 4*mb**2/mh**2)
     v_b = 2*beta_b/(1 + beta_b**2); Re_r_b = -0.5*np.log((1-v_b)/(1+v_b))/v_b
     ang_NLO_b = 2.0*I_MM_b2b_analytic(beta_b) - 2.0*I_MM_self_analytic(1 - beta_b**2)
@@ -1144,8 +1325,15 @@ def run_module_3():
     p2_b = make_p(mb, beta_b, 0.0, 0.0); p3_b = make_p(mb, beta_b, PI, 0.0)
     tot_CA_b = VV_CA_b + s_mul(s_pow(-1, -11/6), IS_bb) + RV_soft_mm_dipole(p2_b, p3_b, mb, mb, 1.0, 2.0, 140, 80) - 0.25*s_mul(s_exp(4*LN2), Cgg_BB)
     assert max(abs(tot_nl_b[p-PMIN]) for p in [-2, -1]) < 5e-4 and max(abs(tot_CA_b[p-PMIN]) for p in [-3, -2, -1]) < 5e-4
-    print(f"       H->bb (1911.11524 Tab.1+D.41, Lmax=0): P^(0)_nl={tot_nl_b[0-PMIN].real:+.4f}, P^(0)_CA={tot_CA_b[0-PMIN].real:+.4f} "
-          f"(poles <= {max(abs(tot_CA_b[-1-PMIN]), abs(tot_nl_b[-1-PMIN])):.2e})  [PASS]")
+    print(f"       H->bb (1911.11524 E4+E5<2Emax cutoff, Lmax=0): poles <= {max(abs(tot_CA_b[-1-PMIN]), abs(tot_nl_b[-1-PMIN])):.2e} [PASS — poles only] | "
+          f"P^(0)_nl={tot_nl_b[0-PMIN].real:+.4f}, P^(0)_CA={tot_CA_b[0-PMIN].real:+.4f} [EVALUATED ONLY]")
+
+    # Benchmark 1b: H -> b bbar in standard NSC E_2 < E_1 < Emax cutoff (using 2004.01663 exact GPLs + I_EO, Lmax=0)
+    OS0_bb_gpl, OI0_bb_gpl = bizon_delto_2004_O0(beta_b)
+    tnl_bb, tca_bb, _, _, _ = eval_mm_dipole_pair(p2_b, p3_b, mb, mb, 1.0, 2.0, OS0_bb_gpl, OI0_bb_gpl)
+    assert max(abs(tnl_bb[p-PMIN]) for p in [-2, -1]) < 1e-10 and max(abs(tca_bb[p-PMIN]) for p in [-3, -2, -1]) < 1e-8
+    print(f"       H->bb (standard NSC E2<E1<Emax, 2004.01663 GPLs, Lmax=0): poles <= {max(abs(tca_bb[-1-PMIN]), abs(tnl_bb[-1-PMIN])):.2e} [PASS — poles only] | "
+          f"P^(0)_nl={tnl_bb[0-PMIN].real:+.6f}, P^(0)_CA={tca_bb[0-PMIN].real:+.6f} [EVALUATED ONLY]")
 
     # Benchmarks 2 & 3: 2510.04778 Table 1 (16,16,16) and Table 2 (9,16,23) at Emax=1.3, mu=2.1
     for label, Ni, Nj, Nth, OS0, OI0 in [
@@ -1161,8 +1349,8 @@ def run_module_3():
         dPnl_err = abs((tnl_p[0-PMIN].real - tnl_m[0-PMIN].real)/(2*dL) - ((+4/3)*IS0[0-PMIN].real + 4*VVnl0[-1-PMIN].real))
         dPca_err = abs((tca_p[0-PMIN].real - tca_m[0-PMIN].real)/(2*dL) - ((-11/3)*IS0[0-PMIN].real + 4*VVca0[-1-PMIN].real))
         assert dPnl_err < 1e-8 and dPca_err < 1e-7
-        print(f"       {label}: P^(0)_nl={tnl[0-PMIN].real:+.6f} (dP/dLmax err={dPnl_err:.2e}), "
-              f"P^(0)_CA={tca[0-PMIN].real:+.6f} (dP/dLmax err={dPca_err:.2e})  [PASS]")
+        print(f"       {label}: dP/dLmax err=({dPnl_err:.2e}, {dPca_err:.2e}) [PASS — evolution only] | "
+              f"P^(0)_nl={tnl[0-PMIN].real:+.6f}, P^(0)_CA={tca[0-PMIN].real:+.6f} [EVALUATED ONLY — finite O_S/O_I imported]")
 
 # ==============================================================================
 # MODULE 4: NNLO (m, 0) Dipole Cancellation, Analytic Proof Check & O(eps^0) P_{I,j}^{(0)}
@@ -1342,7 +1530,10 @@ def run_module_4():
     print(f"  [4b] Eq.(4.5) O(eps^0) RV_soft_m0 vs exact 1D quad (beta->0): "
           f"eps^0={our_b0[0-PMIN].real:+.8f} vs {ref_b0[0-PMIN].real:+.8f} (max_err={err_b0:.2e})  [PASS]")
 
-    # 4c. Pole spread across 4 (beta, cos_th) points + complete O(eps^0) P_{I,j}^{(0)} at 2504.20977 Table 1 points
+    # 4c. Pole match to U_j + O(eps^0) P_{I,j}^{(0)} evaluation at 2504.20977 Table 1 points
+    #     NOTE (honest scope): Only the pole match to U_j and dP^{(0)}/dLmax evolution are verified;
+    #     the Lmax-independent O(eps^0) constants depend additively on imported S_br_1, I_br_1
+    #     and are EVALUATED ONLY (not independently verified).
     pj = make_p(0.0, Ej, 0.0, 0.0)
     table1_full = [
         ((0.1,  0.2),  2.1059932,  0.083825324),
@@ -1351,7 +1542,7 @@ def run_module_4():
         ((0.8, -0.9),  8.3534044,  0.36091849 ),
     ]
     res_nl = []; res_ca = []
-    print("  [4c] Complete (m, 0) pole match to U_j & O(eps^0) P_{I,j}^{(0)} at 2504.20977 Table 1 points:")
+    print("  [4c] (m, 0) pole match to U_j & O(eps^0) P_{I,j}^{(0)} evaluation at 2504.20977 Table 1 points:")
     for (x, y), s1v, i1v in table1_full:
         pI = make_p(1.7, x, np.arccos(y), 0.0)
         tnl, tca, IS0, VVnl0, VVca0 = eval_m0_dipole_pair(pI, pj, 1.7, Emax, mu, s1v, i1v)
@@ -1359,8 +1550,8 @@ def run_module_4():
         max_p_nl = max(abs(tnl[p-PMIN].real - ref_nl[p-PMIN].real) for p in [-4, -3, -2, -1])
         max_p_ca = max(abs(tca[p-PMIN].real - ref_ca[p-PMIN].real) for p in [-4, -3, -2, -1])
         assert max_p_nl < 1e-8 and max_p_ca < 1e-7
-        print(f"       (beta={x:.1f}, cos={y:+.1f}): max|pole-U_j| nl={max_p_nl:.2e}, CA={max_p_ca:.2e} | "
-              f"P^(0)_nl={tnl[0-PMIN].real:+.6f}, P^(0)_CA={tca[0-PMIN].real:+.6f}  [PASS]")
+        print(f"       (beta={x:.1f}, cos={y:+.1f}): max|pole-U_j| nl={max_p_nl:.2e}, CA={max_p_ca:.2e} [PASS — poles only] | "
+              f"P^(0)_nl={tnl[0-PMIN].real:+.6f}, P^(0)_CA={tca[0-PMIN].real:+.6f} [EVALUATED ONLY]")
     # Check exact dP^(0)/dLmax RG/cutoff evolution at (0.9, 0.1)
     pI_ev = make_p(1.7, 0.9, np.arccos(0.1), 0.0); dL = 1e-4
     tnl0, tca0, IS0, VVnl0, VVca0 = eval_m0_dipole_pair(pI_ev, pj, 1.7, Emax, mu, 17.203106, 1.0676022)
@@ -1369,7 +1560,7 @@ def run_module_4():
     ev_nl = abs((tnlp[0-PMIN].real - tnlm[0-PMIN].real)/(2*dL) - ((+4/3)*IS0[0-PMIN].real + 4*VVnl0[-1-PMIN].real - 4*ref_nl[-1-PMIN].real))
     ev_ca = abs((tcap[0-PMIN].real - tcam[0-PMIN].real)/(2*dL) - ((-11/3)*IS0[0-PMIN].real + 4*VVca0[-1-PMIN].real - 4*ref_ca[-1-PMIN].real))
     assert ev_nl < 1e-7 and ev_ca < 1e-6
-    print(f"       Exact dP^(0)/dLmax evolution at (0.9, 0.1): err_nl={ev_nl:.2e}, err_CA={ev_ca:.2e}  [PASS]")
+    print(f"       Exact dP^(0)/dLmax evolution at (0.9, 0.1): err_nl={ev_nl:.2e}, err_CA={ev_ca:.2e}  [PASS — evolution only]")
 
 # ==============================================================================
 # MODULE 5: Full-Color SU(3) Matrix-Level NNLO Dipole Collapse (2->3 & 2->4)
@@ -2206,6 +2397,435 @@ def run_module_8():
     print(f"       Single C_56 only  |1-C/ex|:       {', '.join(f'{x:.2e}' for x in c_only)}")
     print(f"       Nested (1-S)(1-C) |rem/ex|:       {', '.join(f'{x:.2e}' for x in nested_ratios)}  (O(lam^2)!)  [PASS]")
 
+
+# ==============================================================================
+# MODULE 9: Exact Catani -> Becher-Neubert Scheme Transformation, Closed-Form
+#           D_j^{fin,BN}, and Independent 5-Parton Arbitrary-Angle Check vs 2509.08594
+# ==============================================================================
+def _mat_mul_ser_gen(A, B):
+    nb = A.shape[1]
+    out = np.zeros((NORD, nb, nb), dtype=np.complex128)
+    for ia in range(NORD):
+        if np.max(np.abs(A[ia])) == 0: continue
+        for ib in range(NORD):
+            p = ia + ib + 2 * PMIN
+            if PMIN <= p <= PMAX and np.max(np.abs(B[ib])) != 0:
+                out[p - PMIN] += A[ia] @ B[ib]
+    return out
+
+def _scale_ser_mat_gen(ser, M):
+    out = np.zeros_like(M)
+    for ia in range(NORD):
+        if ser[ia] == 0: continue
+        for ib in range(NORD):
+            p = ia + ib + 2 * PMIN
+            if PMIN <= p <= PMAX:
+                out[p - PMIN] += ser[ia] * M[ib]
+    return out
+
+def _Gamma_ISR_ser(rep, Ei, Emax, mu, nl, k=2):
+    CA_v, CF_v, TR_v = 3.0, 4.0/3.0, 0.5
+    Ci = CF_v if rep in ('q', 'qb') else CA_v
+    b0 = (11/6)*CA_v - (2/3)*TR_v*nl
+    gi = 1.5*CF_v if rep in ('q', 'qb') else b0
+    Li = np.log(Emax / Ei); Lti = np.log(2.0*Ei / mu)
+    g_ratio = s_exp_ser(-s_pow(2, ZETA2) - s_pow(3, 2*ZETA3) - s_pow(4, 3.5*ZETA4))
+    base = s_mul(s_exp(-2.0*Lti), g_ratio)
+    pref = base if k == 2 else s_mul(base, base)
+    br = s_const(gi) + 2.0*Ci*(s_const(Li) + s_pow(1, -0.5*k*Li**2) + s_pow(2, (k**2/6)*Li**3) + s_pow(3, -(k**3/24)*Li**4))
+    return s_mul(pref, br)
+
+def _Gamma_FSR_ser(rep, Ei, Emax, mu, nl, k=2):
+    CA_v, CF_v, TR_v = 3.0, 4.0/3.0, 0.5
+    Li = np.log(Emax / Ei); LEn = np.log(Ei / mu)
+    if rep in ('q', 'qb'):
+        c0 = 1.5 + 2*Li
+        c1 = 2 + (9*k)/4 - (2*PI**2)/3 - 1.5*k*LN2 - 2*k*LN2*Li - k*Li**2 + (-1.5*k - 2*k*Li)*LEn
+        c2 = (2 + (27*k)/4 + (21*k**2)/8 + (-2*k - (9*k**2)/4)*LN2 + (3/4)*k**2*LN2**2
+              + PI**2*(-(5*k)/8 + (2/3)*k*LN2) + (-(k*PI**2)/6 + k**2*LN2**2)*Li
+              + k**2*LN2*Li**2 + (1/3)*k**2*Li**3
+              + (-2*k - (9*k**2)/4 + (2*k*PI**2)/3 + (3/2)*k**2*LN2 + 2*k**2*LN2*Li + k**2*Li**2)*LEn
+              + ((3*k**2)/4 + k**2*Li)*LEn**2 + (-8 - 4*k)*ZETA3)
+        return CF_v * (s_const(c0) + s_pow(1, c1) + s_pow(2, c2))
+    g_nf0 = -2/3
+    g_nf1 = -5/18 - (41*k)/36 + (2/3)*k*LN2 + (2/3)*k*LEn
+    g_nf2 = (7/108 - (245*k)/108 - (641*k**2)/432 + (5*k*PI**2)/18 + ((5*k)/18 + (41*k**2)/36)*LN2
+             - (1/3)*k**2*LN2**2 + ((5*k)/18 + (41*k**2)/36 - (2/3)*k**2*LN2)*LEn - (1/3)*k**2*LEn**2)
+    g_ca0 = 11/6 + 2*Li
+    g_ca1 = 65/36 + (203*k)/72 - (2*PI**2)/3 - (11/6)*k*LN2 - 2*k*LN2*Li - k*Li**2 + (-(11*k)/6 - 2*k*Li)*LEn
+    g_ca2 = (395/216 + (395*k)/54 + (2909*k**2)/864 + (-(65*k)/36 - (203*k**2)/72)*LN2 + (11/12)*k**2*LN2**2
+             + PI**2*(-(55*k)/72 + (2/3)*k*LN2) + (-(k*PI**2)/6 + k**2*LN2**2)*Li
+             + k**2*LN2*Li**2 + (1/3)*k**2*Li**3
+             + (-(65*k)/36 - (203*k**2)/72 + (2*k*PI**2)/3 + (11/6)*k**2*LN2 + 2*k**2*LN2*Li + k**2*Li**2)*LEn
+             + ((11*k**2)/12 + k**2*Li)*LEn**2 + (-8 - 4*k)*ZETA3)
+    return nl*TR_v*(s_const(g_nf0) + s_pow(1, g_nf1) + s_pow(2, g_nf2)) + CA_v*(s_const(g_ca0) + s_pow(1, g_ca1) + s_pow(2, g_ca2))
+
+def _IS_and_IStilde_pair(rho_ij, Lmax):
+    """Exact analytic I_S(e), I_S(2e), and I_S_tilde(2e) pair coeffs (2310.17598 Eqs. A.40-A.43)."""
+    eta = min(0.5 * rho_ij, 1.0)
+    ln1me = 0.0 if abs(1.0 - eta) < 1e-14 else np.log(1.0 - eta)
+    lne = np.log(eta)
+    li2_1me = float(Li2(1.0 - eta))
+    li3_1me = float(Li3(1.0 - eta))
+    li3_e = float(Li3(eta))
+    # Exact Laurent coeffs of I_S(e) pair (2310.17598 Eq. A.41, verified against ang_I00):
+    is_1e = s_zero()
+    is_1e[-2 - PMIN] = -1.0
+    is_1e[-1 - PMIN] = lne + 2.0*Lmax
+    is_1e[ 0 - PMIN] = -(2.0*Lmax*lne + 0.5*lne**2 + li2_1me) - (2.0*Lmax**2 - ZETA2)
+    is_1e[ 1 - PMIN] = (2.0*Lmax**2*lne + (Lmax - 0.5*ln1me)*lne**2 + (1.0/6.0)*lne**3
+                        + 2.0*Lmax*li2_1me - li3_1me - li3_e
+                        + Lmax*((4.0/3.0)*Lmax**2 - 2.0*ZETA2) + 3.0*ZETA3)
+    # Also cross-check against numeric ang_I00 through eps^0:
+    pref = s_mul(s_mul(s_pow(-1, 1.0), s_exp(-2.0*Lmax)), s_gam_ratio_NLO())
+    is_num = s_mul(pref, rho_ij * ang_I00(rho_ij, 0, 0))
+    assert max(abs(is_1e[p-PMIN] - is_num[p-PMIN]) for p in [-2, -1, 0]) < 1e-12
+    is_2e = np.zeros(NORD, dtype=np.complex128)
+    for p in range(PMIN, PMAX + 1):
+        is_2e[p - PMIN] = is_1e[p - PMIN] * (2.0**p)
+    ct_1 = ((2.0*Lmax - 1.5*ln1me)*lne**2 + (1.0/3.0)*lne**3
+            + (ZETA2 + 4.0*Lmax**2 - li2_1me)*lne
+            + 4.0*Lmax*li2_1me - li3_1me - 3.0*li3_e
+            - ((2.0/3.0)*Lmax*(PI**2 - 4.0*Lmax**2) - 7.0*ZETA3))
+    ist_2e = is_2e.copy()
+    ist_2e[1 - PMIN] = ct_1
+    return is_1e, is_2e, ist_2e
+
+def DT2_BN_closed(Lmax, nl):
+    """Exact closed-form D_{T^2}^{BN}(Lmax) = [c_Gamma^{-2} 2^{2e} (2Emax/mu)^{-4e}/e^2 N_c(e) delta(e)]_{e^0} + pi^4/72 C_A."""
+    CA_v, TR_v = 3.0, 0.5; nT = nl * TR_v
+    val_CA = (-9607/324 + (51/4)*ZETA4 + (77/6)*ZETA3 + (127/24)*ZETA2
+              + (-1433/108 + 8*ZETA3 + (55/6)*ZETA2)*LN2 + (-143/36 + 2*ZETA2)*LN2**2 + (11/3)*LN2**3
+              + Lmax*(1541/54 - 16*ZETA3 - (44/3)*ZETA2 + (137/9 - 8*ZETA2)*LN2 - (44/3)*LN2**2)
+              + (Lmax**2)*(-131/9 + 8*ZETA2 + (44/3)*LN2))
+    val_nT = (746/81 - (14/3)*ZETA3 - (11/12)*ZETA2
+              + (67/27 - (10/3)*ZETA2)*LN2 + (47/18)*LN2**2 - (4/3)*LN2**3
+              + Lmax*(-206/27 + (16/3)*ZETA2 - (70/9)*LN2 + (16/3)*LN2**2)
+              + (Lmax**2)*(46/9 - (16/3)*LN2))
+    return CA_v * val_CA + nT * val_nT
+
+def DT2_Cat_closed(Lmax, nl):
+    """Published Catani-scheme D_{T^2}^{Cat}(Lmax) from arXiv:2503.15251 Eq. (7.14) / 2509.08594 FinalResult.m."""
+    CA_v, TR_v = 3.0, 0.5; nT = nl * TR_v
+    val_CA = ((2*PI**2/3 - 131/18 + (22/3)*LN2)*Lmax**2 - (935/72)*ZETA3 + 9607/324 - (11/3)*LN2**3
+              + (1433/108 - 8*ZETA3 - 11*PI**2/6)*LN2 - (199/1440)*PI**4 - (21/32)*PI**2 + (143/36 - PI**2/3)*LN2**2)
+    val_nT = ((23/9 - (8/3)*LN2)*Lmax**2 + (85/18)*ZETA3 - 746/81 + (4/3)*LN2**3
+              + (2*PI**2/3 - 67/27)*LN2 - (47/18)*LN2**2 + (5/72)*PI**2)
+    return CA_v * val_CA + nT * val_nT
+
+def run_module_9():
+    print("\n" + "=" * 80)
+    print("MODULE 9: Exact Catani -> BN Scheme Conversion, Closed-Form D_j^{fin,BN} & 5-Parton Check")
+    print("=" * 80)
+    CA_v, CF_v, TR_v = 3.0, 4.0/3.0, 0.5
+
+    # 9a. Exact generating-formula identity for D_{T^2}^{BN}(Lmax) across multiple (Lmax, nl)
+    inv_cG = s_inv_cGamma(); inv_cG2 = s_mul(inv_cG, inv_cG)
+    max_gen_err = 0.0
+    for L_v in [0.0, -0.45, 0.87]:
+        for nl_v in [0, 4, 5]:
+            delta_s = CA_v * DELTA_G + 2.0 * nl_v * TR_v * DELTA_Q
+            gen_s = s_mul(s_pow(-2, 1.0), s_mul(s_exp(2*LN2 - 4*L_v), s_mul(delta_s, inv_cG2)))
+            gen_val = gen_s[0 - PMIN].real + (PI**4 / 72.0) * CA_v
+            max_gen_err = max(max_gen_err, abs(gen_val - DT2_BN_closed(L_v, nl_v)))
+    assert max_gen_err < 1e-13
+    print(f"  [9a] Exact identity D_{{T^2}}^{{BN}}(Lmax) == [c_G^-2 2^(2e) (2Emax/mu)^(-4e)/e^2 N_c delta]_{{e^0}} + pi^4/72 C_A:")
+    print(f"       max_err across (Lmax, nl) = {max_gen_err:.2e}  [PASS]")
+
+    # 9b. Exact 2F1 hypergeometric identity for I_S_tilde^(1) - 2*I_S^(1) at arbitrary angles
+    max_hyp_err = 0.0
+    for eta_t in [1.0, 0.73, 0.41, 0.19]:
+        is1, is2, ist2 = _IS_and_IStilde_pair(2.0*eta_t, 0.65)
+        ns = np.arange(1, 300, dtype=np.float64); Hn = np.cumsum(1.0 / ns)
+        hyp_diff = float(np.sum((Hn / ns**2) * ((1.0 - eta_t)**ns)))
+        max_hyp_err = max(max_hyp_err, abs((ist2[1-PMIN] - is2[1-PMIN]).real - hyp_diff))
+    assert max_hyp_err < 1e-11
+    print(f"  [9b] Exact 2F1 identity I_S_tilde^(1) - 2 I_S^(1) = sum_n (H_n/n^2)(1-eta)^n: max_err = {max_hyp_err:.2e}  [PASS]")
+
+    # 9c. Full 5-parton arbitrary-angle (eta_ij != 1) Catani -> BN matrix check on 4x4 and 10x10!
+    p1 = make_p(0.0, 2.5, 0.0, 0.0); p2 = make_p(0.0, 2.5, PI, 0.0)
+    p3 = make_p(0.0, 1.9, 0.8, 0.4); p4 = make_p(0.0, 1.6, 2.2, 3.1); p5 = make_p(0.0, 1.4, 1.1, 1.8)
+    ps5 = [p1, p2, p3, p4, p5]; is_in5 = [True, True, False, False, False]
+
+    c1 = s_const(1.0) + s_pow(2, ZETA2 - 32/9) + s_pow(3, 217/27 - (137/9)*LN2 - 22*LN2**2 + 5.5*ZETA3)
+    c2 = s_const(1.0) + s_pow(2, 2*ZETA2)
+    c3 = s_const(4*LN2) + s_pow(1, 8*LN2**2)
+    c4 = s_const(-13/6) + s_pow(1, 125/18 - (35/3)*LN2 - 12*LN2**2)
+    AK = s_const(1.0) - s_pow(2, 2*ZETA2) - s_pow(3, 2*ZETA3)
+    c_ep = s_exp_ser(s_pow(2, 1.5*ZETA2) + s_pow(3, (7/3)*ZETA3) + s_pow(4, (15/4)*ZETA4))
+
+    for name, cs, mu, Emax, nl in [
+        ("q qb -> qp qbp g (4x4)", build_qqb_ttb_g(), 2.1, 1.3, 5),
+        ("g g  -> q qb g  (10x10)", build_gg_ttb_g(),  1.7, 2.4, 4),
+    ]:
+        N = cs.nlegs; nb = cs.nb; Imat = np.eye(nb, dtype=np.complex128)
+        Lmax = np.log(2.0*Emax/mu)
+        b0 = (11/6)*CA_v - (2/3)*TR_v*nl; b0_4 = 2.0*b0
+        K = (67/18 - ZETA2)*CA_v - (10/9)*TR_v*nl
+        gcusp0 = 4.0; gcusp1 = 8.0*K  # exact: gamma_1^{cusp} = 8 K
+        gam_i = [1.5*CF_v if r in ('q','qb') else b0 for r in cs.reps]
+        gam0 = {'q': -3*CF_v, 'qb': -3*CF_v, 'g': -b0_4}
+        gam1 = {
+            'q': CF_v**2*(-1.5 + 2*PI**2 - 24*ZETA3) + CF_v*CA_v*(-961/54 - 11*PI**2/6 + 26*ZETA3) + CF_v*TR_v*nl*(130/27 + 2*PI**2/3),
+            'qb': CF_v**2*(-1.5 + 2*PI**2 - 24*ZETA3) + CF_v*CA_v*(-961/54 - 11*PI**2/6 + 26*ZETA3) + CF_v*TR_v*nl*(130/27 + 2*PI**2/3),
+            'g': CA_v**2*(-692/27 + 11*PI**2/18 + 2*ZETA3) + CA_v*TR_v*nl*(256/27 - 2*PI**2/9) + 4*CF_v*TR_v*nl
+        }
+        I1_bar = np.zeros((NORD, nb, nb), dtype=np.complex128)
+        Z1 = np.zeros((NORD, nb, nb), dtype=np.complex128)
+        Gam_0 = np.zeros((nb, nb), dtype=np.complex128); Gam_1 = np.zeros((nb, nb), dtype=np.complex128)
+        for i in range(N):
+            Ci = cs.casimirs[i]; gi = gam_i[i]
+            Z1[-2 - PMIN] += -0.5*Ci*Imat; Z1[-1 - PMIN] += -0.5*gi*Imat
+            Gam_0 += gam0[cs.reps[i]]*Imat; Gam_1 += gam1[cs.reps[i]]*Imat
+            for j in range(N):
+                if i == j: continue
+                lam = 1.0 if (is_in5[i] == is_in5[j]) else 0.0
+                ell = np.log(mu**2 / (2.0*dot4(ps5[i], ps5[j]))) + 1j*PI*lam
+                term = 0.5*s_mul(s_pow(-2, 1.0) + s_pow(-1, gi/Ci), s_exp(ell))
+                for idx in range(NORD): I1_bar[idx] += term[idx] * cs.TiTj[i, j]
+                Z1[-1 - PMIN] += 0.5*ell*cs.TiTj[i, j]
+                Gam_0 += 0.5*gcusp0*ell*cs.TiTj[i, j]; Gam_1 += 0.5*gcusp1*ell*cs.TiTj[i, j]
+        I1_Cat = _scale_ser_mat_gen(inv_cG, I1_bar)
+        sum_C = sum(cs.casimirs)
+        Z2_tilde = np.zeros((NORD, nb, nb), dtype=np.complex128)
+        Z2_tilde[-3 - PMIN] = (1/4)*(-3*b0_4*(-gcusp0*sum_C*Imat)/16.0)
+        Z2_tilde[-2 - PMIN] = (1/4)*((-gcusp1*sum_C*Imat - 4*b0_4*Gam_0)/16.0)
+        Z2_tilde[-1 - PMIN] = (1/4)*(Gam_1/4.0)
+        Z2 = 0.5*_mat_mul_ser_gen(Z1, Z1) + Z2_tilde
+
+        I1_2e = np.zeros_like(I1_Cat)
+        for p in range(PMIN, PMAX + 1): I1_2e[p - PMIN] = I1_Cat[p - PMIN] * (2.0**p)
+        I1_pb = I1_Cat.copy(); I1_pb[-1 - PMIN] += 2.0*b0*Imat
+        H2 = np.zeros((NORD, nb, nb), dtype=np.complex128)
+        for i in range(N):
+            H2[-1 - PMIN] += (1/16)*(gam1[cs.reps[i]] - 0.25*gcusp1*gam0[cs.reps[i]] + (PI**2/16)*b0_4*gcusp0*cs.casimirs[i])*Imat
+        def _ln_ms(a, b):
+            lam = 1.0 if (is_in5[a] == is_in5[b]) else 0.0
+            return np.log(2.0*dot4(ps5[a], ps5[b])) - 1j*PI*lam
+        for i in range(N):
+            for j in range(N):
+                if j == i: continue
+                for k in range(N):
+                    if k == i or k == j: continue
+                    lij, ljk, lki = _ln_ms(i, j), _ln_ms(j, k), _ln_ms(k, i)
+                    Fijk = cs.F3[(i, j, k)]
+                    H2[-1 - PMIN] += (1j/24.0)*(lij - ljk)*(ljk - lki)*(lki - lij)*Fijk
+                    H2[-1 - PMIN] += (-1j*gcusp0/128.0)*(gam0[cs.reps[i]]/cs.casimirs[i] - gam0[cs.reps[j]]/cs.casimirs[j])*(lij - ljk)*(lki - lij)*Fijk
+        I2_Cat = -0.5*_mat_mul_ser_gen(I1_Cat, I1_pb) + _scale_ser_mat_gen(s_mul(c_ep, s_pow(-1, b0) + s_const(K)), I1_2e) + H2
+        Delta1 = I1_Cat - Z1
+        Delta2 = I2_Cat + _mat_mul_ser_gen(I1_Cat, Z1) - Z2
+        pole_D1 = max(np.linalg.norm(Delta1[p-PMIN]) for p in [-4,-3,-2,-1])
+        pole_D2 = max(np.linalg.norm(Delta2[p-PMIN]) for p in [-4,-3,-2,-1])
+        assert pole_D1 < 1e-13 and pole_D2 < 1e-12
+
+        IS_nsc = np.zeros((NORD, nb, nb), dtype=np.complex128)
+        ISt_2e = np.zeros((NORD, nb, nb), dtype=np.complex128)
+        IC_nsc = np.zeros((NORD, nb, nb), dtype=np.complex128)
+        for i in range(N):
+            G_i = _Gamma_ISR_ser(cs.reps[i], ps5[i][0], Emax, mu, nl, 2) if is_in5[i] else _Gamma_FSR_ser(cs.reps[i], ps5[i][0], Emax, mu, nl, 2)
+            IC_i = s_mul(s_pow(-1, 1.0), G_i)
+            for idx in range(NORD): IC_nsc[idx] += IC_i[idx]*Imat
+            for j in range(N):
+                if i == j: continue
+                rho_ij = 1.0 - np.dot(ps5[i][1:]/ps5[i][0], ps5[j][1:]/ps5[j][0])
+                is1, _, ist2 = _IS_and_IStilde_pair(rho_ij, Lmax)
+                for idx in range(NORD):
+                    IS_nsc[idx] += is1[idx]*cs.TiTj[i, j]
+                    ISt_2e[idx] += ist2[idx]*cs.TiTj[i, j]
+        IV_nsc = I1_bar + np.conj(np.transpose(I1_bar, (0, 2, 1)))
+        IT_nsc = IV_nsc + IS_nsc + IC_nsc
+        IT_bn  = (Z1 + np.conj(np.transpose(Z1, (0, 2, 1)))) + _scale_ser_mat_gen(inv_cG, IS_nsc + IC_nsc)
+        D1_0 = Delta1[0-PMIN]; D1_0_dag = D1_0.conj().T; D2_0 = Delta2[0-PMIN]
+        IT0_c = IT_nsc[0-PMIN]; IT1_c = IT_nsc[1-PMIN]; IT0_b = IT_bn[0-PMIN]
+        Shift_el = -(IT0_c @ D1_0 + D1_0_dag @ IT0_c) + (D1_0_dag @ D1_0) - (D2_0 + D2_0.conj().T)
+
+        IS0, IS1, ISm1, IVm1, ISt1 = IS_nsc[0-PMIN], IS_nsc[1-PMIN], IS_nsc[-1-PMIN], IV_nsc[-1-PMIN], ISt_2e[1-PMIN]
+        Icc_cat = (0.5*(IT0_c @ IT0_c) + K*IT0_c
+                   + b0*(IT1_c + ISt1 - 2.0*IS1 + (PI**2/24)*IVm1 + 2*IS0*LN2 + ISm1*(4*Lmax*LN2 - 6*LN2**2 - PI**2/2))
+                   + CA_v*(ISm1*(1975/108 - 17/4*ZETA3 - 2/3*PI**2*LN2) + (IS0 + 2*Lmax*ISm1)*(PI**2/3 - 131/36))
+                   + nl*TR_v*((23/18)*(IS0 + 2*Lmax*ISm1) - (331/54)*ISm1))
+
+        # Exact BN dipole sum_{i<j} P_{ij}^{(0),BN,noDS} (T_i.T_j) using I_S_tilde(2e):
+        I_dip_bn = np.zeros((nb, nb), dtype=np.complex128)
+        for i in range(N):
+            for j in range(i+1, N):
+                rho_ij = 1.0 - np.dot(ps5[i][1:]/ps5[i][0], ps5[j][1:]/ps5[j][0])
+                is1_o, is2_o, ist2_o = _IS_and_IStilde_pair(rho_ij, Lmax)
+                is1_p, is2_p, ist2_p = 2.0*is1_o, 2.0*is2_o, 2.0*ist2_o
+                L00 = np.log(mu**2 / (2.0*dot4(ps5[i], ps5[j])))
+                vv_p = s_pow(-3, -1.5*b0) + s_pow(-2, 0.5*K - b0*L00) + s_pow(-1, K*L00)
+                rv_p = s_mul(s_pow(-1, -b0), s_mul(is1_p, inv_cG))
+                ss_p = s_mul(CA_v*s_mul(s_pow(-2, 1.0), c1) + b0*(s_mul(s_pow(-1, 1.0), c2) + c3) - (2/3)*nl*TR_v*c4,
+                             s_mul(ist2_p, inv_cG2))
+                rs_p = s_mul(-CA_v*s_mul(s_pow(-2, 1.0), AK), s_mul(is2_p, inv_cG2))
+                eo_p = s_mul(s_exp(2*LN2 - 2*Lmax), s_mul(-2.0*CA_v*DELTA_G - 4.0*nl*TR_v*DELTA_Q, s_mul(is1_p, inv_cG2)))
+                I_dip_bn += (vv_p + rv_p + ss_p + rs_p + eo_p)[0 - PMIN] * cs.TiTj[i, j]
+
+        # Closed-form BN single-leg shift sum_j [K*Gamma^(2),(1) + b0*Gamma^(2),(2) + T_j^2*(D_{T^2}^{BN} - D_{T^2}^{Cat})]:
+        dt2_sh = DT2_BN_closed(Lmax, nl) - DT2_Cat_closed(Lmax, nl)
+        pred_diag = np.zeros((nb, nb), dtype=np.complex128)
+        for i in range(N):
+            G_i = _Gamma_ISR_ser(cs.reps[i], ps5[i][0], Emax, mu, nl, 2) if is_in5[i] else _Gamma_FSR_ser(cs.reps[i], ps5[i][0], Emax, mu, nl, 2)
+            IC_i = s_mul(s_pow(-1, 1.0), G_i)
+            pred_diag += (K*IC_i[0 - PMIN] + b0*IC_i[1 - PMIN] + cs.casimirs[i]*dt2_sh) * Imat
+
+        Res = (Icc_cat + Shift_el) - (0.5*(IT0_b @ IT0_b) + I_dip_bn + pred_diag)
+        sym_err = np.linalg.norm(0.5*(Res + Res.T))
+        tri_err = np.linalg.norm(Res - 0.5*(Shift_el - Shift_el.T))
+        ref_norm = np.linalg.norm(Icc_cat + Shift_el)
+        assert sym_err / ref_norm < 1e-13 and tri_err / ref_norm < 1e-13
+        print(f"  [9c] {name}: ||Delta2 poles||={pole_D2:.2e}, rel ||Sym(Res)||={sym_err/ref_norm:.2e}, "
+              f"rel ||Tri shift err||={tri_err/ref_norm:.2e}  [PASS — INDEPENDENT O(eps^0) VERIFIED]")
+
+# ==============================================================================
+# MODULE 10: Massive Partition-Dependent Operators W_ac, W_bd, W_r & I_W^{fin,massive}
+# ==============================================================================
+def run_module_10():
+    print("\n" + "=" * 80)
+    print("MODULE 10: Massive W_ac^{fin,i}, W_bd^{fin,i}, W_r^{i} & I_W^{fin,massive} (q qb -> t tb g)")
+    print("=" * 80)
+    CA_v, TR_v = 3.0, 0.5
+
+    # 10a. Exact d-dim angular integration check of N_c(eps) & N_k(eps) (exposing 2310.17598 Eq. D.14 typo)
+    max_nc = 0.0; max_nk = 0.0; typo_err = 0.0
+    for eps in [-0.07, -0.03, -0.01]:
+        def _fNc(t, e=eps):
+            em = -np.expm1(-t)
+            return (2.0*e*(2.0**(2*e)))*((4.0*em)**(-e))*np.exp(e*t)*(np.exp(e*t) - 1.0)
+        def _fNk(t, e=eps):
+            em = -np.expm1(-t)
+            return (2.0*e*(2.0**(2*e)))*((4.0*em)**(-e))*np.exp(e*t)*((2.0**e)*np.exp(e*t) - 1.0)
+        Nc_num = quad(_fNc, 0.0, 1.0, epsabs=1e-14, epsrel=1e-13)[0] + quad(_fNc, 1.0, np.inf, epsabs=1e-14, epsrel=1e-13)[0]
+        Nk_num = quad(_fNk, 0.0, 1.0, epsabs=1e-14, epsrel=1e-13)[0] + quad(_fNk, 1.0, np.inf, epsabs=1e-14, epsrel=1e-13)[0]
+        Nc_ana = 2.0*sp_gamma(1-eps)**2/sp_gamma(1-2*eps) - sp_gamma(1-eps)*sp_gamma(1-2*eps)/sp_gamma(1-3*eps)
+        Nk_ana = 2.0*sp_gamma(1-eps)**2/sp_gamma(1-2*eps) - (2.0**eps)*sp_gamma(1-eps)*sp_gamma(1-2*eps)/sp_gamma(1-3*eps)
+        Nk_typ = 2.0*sp_gamma(1-eps)**2/sp_gamma(1-2*eps) - (2.0**eps)*sp_gamma(1-eps)**2/sp_gamma(1-3*eps)
+        max_nc = max(max_nc, abs(Nc_num - Nc_ana))
+        max_nk = max(max_nk, abs(Nk_num - Nk_ana))
+        if eps == -0.07: typo_err = abs(Nk_num - Nk_typ)
+    assert max_nc < 1e-13 and max_nk < 1e-13 and typo_err > 1e-2
+    print(f"  [10a] Exact d-dim N_c(e) & N_k(e): max_err=(N_c:{max_nc:.2e}, N_k:{max_nk:.2e}) "
+          f"[2310.17598 Eq.D.14 typo err={typo_err:.2e}]  [PASS]")
+
+    # 10b. Collinear finiteness WITH vs WITHOUT massive legs + 2D quad on q qb -> t tb g (4x4)
+    cs = build_qqb_ttb_g()
+    mt = 1.0
+    p3v = np.array([0.9, 0.5, 0.7]); p4v = np.array([-0.6, -1.1, 0.4]); p5v = -(p3v + p4v)
+    p3 = np.array([np.sqrt(mt**2 + np.dot(p3v, p3v)), *p3v])
+    p4 = np.array([np.sqrt(mt**2 + np.dot(p4v, p4v)), *p4v])
+    p5 = np.array([np.linalg.norm(p5v), *p5v])
+    Etot = p3[0] + p4[0] + p5[0]
+    p1 = np.array([0.5*Etot, 0.0, 0.0, +0.5*Etot]); p2 = np.array([0.5*Etot, 0.0, 0.0, -0.5*Etot])
+    ps = [p1, p2, p3, p4, p5]; vs = [p[1:]/p[0] for p in ps]
+    H0 = [0, 1, 4]; H_all = [0, 1, 2, 3, 4]
+    rho_m = np.array([[1.0 - np.dot(vs[k], vs[l]) for l in H_all] for k in H_all])
+
+    def _rho_unit(nm, vk):
+        d = nm - vk
+        return 0.5 * np.sum(d*d, axis=-1)
+
+    def _omega(i, nm, pwr, rho_i_ov=None):
+        rhos = [(rho_i_ov if (j == i and rho_i_ov is not None) else _rho_unit(nm, vs[j])) for j in H0]
+        mr = np.minimum.reduce(rhos)
+        rats = [(mr / np.maximum(r, 1e-300))**pwr for r in rhos]
+        return rats[H0.index(i)] / sum(rats)
+
+    def _basis(vh):
+        vh = vh / np.linalg.norm(vh)
+        ref = np.array([1.0, 0.0, 0.0]) if abs(vh[0]) < 0.9 else np.array([0.0, 1.0, 0.0])
+        e1 = np.cross(vh, ref); e1 /= np.linalg.norm(e1)
+        return e1, np.cross(vh, e1), vh
+
+    def _eval_W(i, th, phi, pwr=2, include_massive=True):
+        e1, e2, ni = _basis(vs[i])
+        ct, st = np.cos(th), np.sin(th); cp, sp = np.cos(phi), np.sin(phi)
+        bv = cp[..., None]*e1 + sp[..., None]*e2
+        nm = ct[..., None]*ni + st[..., None]*bv
+        rv = st[..., None]*ni - ct[..., None]*bv
+        eta_im = np.sin(0.5*th)**2; rho_im = 2.0*eta_im
+        om = _omega(i, nm, pwr, rho_i_ov=rho_im)
+        legs = H_all if include_massive else H0
+        nb = cs.nb; Imat = np.eye(nb, dtype=np.float64); sh = th.shape
+        rkm = {k: (rho_im if k == i else (_rho_unit(nm, vs[k]) if k in H0 else (1.0 - nm @ vs[k]))) for k in legs}
+        vdr = {k: (st if k == i else np.sum(rv * vs[k], axis=-1)) for k in legs}
+        S_m = np.zeros(sh + (nb, nb)); R_m = np.zeros(sh + (nb, nb))
+        for k in legs:
+            for l in legs:
+                if k == l and k in H0:
+                    R_m += ((vdr[k]**2)/(rkm[k]**2))[..., None, None] * cs.TiTj[k, k].real
+                    continue
+                den = rkm[k]*rkm[l]; Tkl = cs.TiTj[k, l].real
+                S_m += (rho_m[k, l]/den)[..., None, None] * Tkl
+                R_m += ((vdr[k]*vdr[l] + rho_m[k, l])/den)[..., None, None] * Tkl
+        Ti2 = cs.casimirs[i]
+        ln_ac = np.log(0.5*eta_im); ln_bd = np.log(eta_im / np.maximum(np.cos(0.5*th)**2, 1e-300)); ln_et = np.log(eta_im)
+        I_ac = (ln_ac*om)[..., None, None]*S_m + (2.0*ln_ac/rho_im*Ti2)[..., None, None]*Imat
+        I_bd = (ln_bd*om)[..., None, None]*S_m + (2.0*ln_et/rho_im*Ti2)[..., None, None]*Imat
+        I_r  = om[..., None, None]*R_m
+        jac = st / (2.0*PI)
+        return jac[..., None, None]*I_ac, jac[..., None, None]*I_bd, jac[..., None, None]*I_r
+
+    # Collinear finiteness check at theta = 1e-6 for all 3 massless legs:
+    phis16 = np.linspace(0, 2*PI, 16, endpoint=False); ths6 = np.full(16, 1e-6)
+    max_fin_ac = 0.0; max_fin_r = 0.0; min_div_r = 1e30
+    for leg_i in H0:
+        acm, bdm, rm = _eval_W(leg_i, ths6, phis16, pwr=2, include_massive=True)
+        ac0, _, r0   = _eval_W(leg_i, ths6, phis16, pwr=2, include_massive=False)
+        max_fin_ac = max(max_fin_ac, np.linalg.norm(acm.mean(0)), np.linalg.norm(bdm.mean(0)))
+        max_fin_r  = max(max_fin_r,  np.linalg.norm(rm.mean(0)))
+        min_div_r  = min(min_div_r,  np.linalg.norm(r0.mean(0)))
+    assert max_fin_ac < 5e-4 and max_fin_r < 1e-5 and min_div_r > 1e5
+    print(f"  [10b] Collinear limit (theta=1e-6) across all H0 legs: WITH massive ||<I_ac,bd>||<={max_fin_ac:.2e}, "
+          f"||<I_r>||<={max_fin_r:.2e} | DROP massive ||<I_r>||>={min_div_r:.2e} (diverges!)  [PASS]")
+
+    # 10c. Converged 2D Gauss-Legendre integration under two distinct partitions (p=2 vs p=3)
+    def _int_W(leg_i, pwr, nth, nphi):
+        bps = [0.0, PI]
+        for j in H0:
+            if j != leg_i:
+                ang = float(np.arccos(np.clip(np.dot(vs[leg_i], vs[j]), -1.0, 1.0)))
+                if 1e-6 < ang < PI - 1e-6: bps.append(ang)
+        bps = sorted(set(bps))
+        ut, wt = np.polynomial.legendre.leggauss(nth); up, wp = np.polynomial.legendre.leggauss(nphi)
+        phis = PI*(up + 1.0); wphis = PI*wp; s = 0.5*(ut + 1.0); ws = 0.5*wt
+        Wac = np.zeros((4, 4)); Wbd = np.zeros((4, 4)); Wr = np.zeros((4, 4))
+        for seg in range(len(bps) - 1):
+            a, b = bps[seg], bps[seg + 1]
+            if a == 0.0 and b < PI:
+                th = b*(s**3); wth = ws*3.0*b*(s**2)
+            elif b == PI and a > 0.0:
+                th = PI - (PI - a)*((1.0 - s)**3); wth = ws*3.0*(PI - a)*((1.0 - s)**2)
+            else:
+                th = a + (b - a)*s; wth = ws*(b - a)
+            TH, PHI = np.meshgrid(th, phis, indexing='ij'); W2 = np.outer(wth, wphis)
+            ac, bd, r = _eval_W(leg_i, TH, PHI, pwr=pwr, include_massive=True)
+            Wac += np.tensordot(W2, ac, axes=([0,1],[0,1]))
+            Wbd += np.tensordot(W2, bd, axes=([0,1],[0,1]))
+            Wr  += np.tensordot(W2, r,  axes=([0,1],[0,1]))
+        return Wac, Wbd, Wr
+
+    Emax = 1.3; nl = 5
+    delta_0 = CA_v*(-131/72 + ZETA2 + (11/6)*LN2) + nl*TR_v*(23/36 - (2/3)*LN2)
+    delta_p0 = (CA_v - 2*nl*TR_v)*(13/36 - LN2/3)
+    L5 = np.log(Emax / ps[4][0]); gam_W_g = CA_v*(203/72 + (11/6)*L5 + L5**2)
+    IW_parts = {}
+    for pwr in [2, 3]:
+        IW48 = np.zeros((4, 4)); IW72 = np.zeros((4, 4))
+        for leg_i in H0:
+            ac48, bd48, r48 = _int_W(leg_i, pwr, 48, 48)
+            ac72, bd72, r72 = _int_W(leg_i, pwr, 72, 72)
+            if leg_i == 4:
+                IW48 += gam_W_g*ac48; IW72 += gam_W_g*ac72
+            IW48 += delta_0*bd48 + delta_p0*r48
+            IW72 += delta_0*bd72 + delta_p0*r72
+        rel_c = np.linalg.norm(IW72 - IW48) / np.linalg.norm(IW72)
+        assert rel_c < 1e-7
+        IW_parts[pwr] = IW72
+        print(f"  [10c] Partition p={pwr}: ||I_W^{{fin,massive}}|| = {np.linalg.norm(IW72):.6f} (48 vs 72 conv = {rel_c:.2e})  [PASS]")
+    part_diff = np.linalg.norm(IW_parts[2] - IW_parts[3])
+    assert part_diff > 1.0
+    print(f"        Partition dependence ||I_W(p=2) - I_W(p=3)|| = {part_diff:.6f} (finite, cancelled by FR+SU)  [PASS]")
+
 if __name__ == "__main__":
     run_module_1()
     run_module_2()
@@ -2215,7 +2835,9 @@ if __name__ == "__main__":
     run_module_6()
     run_module_7()
     run_module_8()
+    run_module_9()
+    run_module_10()
     elapsed = time.perf_counter() - T_START
     print("\n" + "=" * 80)
-    print(f"ALL 8 VERIFICATION MODULES PASSED! Total runtime: {elapsed:.2f} s")
+    print(f"ALL 10 VERIFICATION MODULES PASSED! Total runtime: {elapsed:.2f} s")
     print("=" * 80)

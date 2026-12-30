@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Independent Verification Script for Physics Commons Problem PC-001509:
+Independent Verification Script for Physics Commons Problem PC-001509 (Revision Round 2):
   "Ultraviolet protection of the QCD axion's Peccei-Quinn symmetry"
 
 Self-contained Python 3 verification using ONLY stdlib, numpy, and scipy.
@@ -11,15 +11,17 @@ Recomputes and verifies:
   - Section 2: Literature validation against pure GS (2203.01956), Hertog et al.
                (2405.02072), Marolf & Missoni (2505.21118, all 12 Appendix B Table 1
                entries at r_min=1e-3 + exact continuum r_min=0 refinement & direct ODE
-               shooting), and massive axion-dilaton (2312.08971) with new selected-point
+               shooting), and massive axion-dilaton (2312.08971) with selected-point
                inhomogeneous n=3,4 checks.
   - Section 3: Canonical & non-minimally coupled PQ wormholes (Metric & Palatini, exact
                vacuum normalization M^2 = M_P^2 - xi f_a^2) -- selected-point fixed-topology
                linear stability checks (n=1, n=3,4 even/odd) and quantitative refinement of
                the critical-coupling bounds of 2108.13245 (Metric) and 2210.11330 (Palatini).
   - Section 4: 5D Wilson-line axion / critical radion (beta_c = 2*sqrt(2/3), 2607.08814,
-               2611.12765) -- exact bifurcation threshold, universal action/EFT bounds,
-               selected-point n=1 & n=3,4 stability checks, and anharmonic potential scan.
+               2611.12765) -- global two-branch parameterization z = V_0 a_0^2 in (0, 2],
+               exact fold & upper-branch extrema (including m_r^2 N = 3.6), branch-resolved
+               a_0 m_r and universal action bounds, selected-point n=1 & n=3,4 stability
+               checks across both branches, and anharmonic potential scan.
 """
 import time
 import numpy as np
@@ -119,19 +121,22 @@ def L_6var_E(a, H, p, dp, F, Fp, Fpp, V, Vp, Vpp, Q, D, A, B, psi, dpsi, E, dE, 
     return L_ax + L_gr + L_V
 
 
-def solve_bg_conformal(F, Fp, V, Vp, Q, phi0, r_max=9.0, rtol=1e-12, atol=1e-13):
+def solve_bg_conformal(F, Fp, V, Vp, Q, phi0, r_max=9.0, rtol=1e-12, atol=1e-13, a0_override=None):
     """Integrate conformal-time wormhole EOMs from throat r=0."""
-    V0 = float(V(phi0))
-    C0 = 0.5 * Q * Q / float(F(phi0))
-    if abs(V0) < 1e-30:
-        u = np.sqrt(C0 / 3.0)
+    if a0_override is not None:
+        a0 = float(a0_override)
     else:
-        roots = np.roots([V0, -3.0, 0.0, C0])
-        rp = [np.real(r) for r in roots if abs(np.imag(r)) < 1e-10 and np.real(r) > 0 and 2.0 - V0 * np.real(r) > 0]
-        if not rp:
-            return None, None
-        u = min(rp)
-    a0 = np.sqrt(u)
+        V0 = float(V(phi0))
+        C0 = 0.5 * Q * Q / float(F(phi0))
+        if abs(V0) < 1e-30:
+            u = np.sqrt(C0 / 3.0)
+        else:
+            roots = np.roots([V0, -3.0, 0.0, C0])
+            rp = [np.real(r) for r in roots if abs(np.imag(r)) < 1e-10 and np.real(r) > 0 and 2.0 - V0 * np.real(r) > 0]
+            if not rp:
+                return None, None
+            u = min(rp)
+        a0 = np.sqrt(u)
 
     def rhs(r, y):
         a, H, p, dp = y
@@ -368,7 +373,7 @@ def nm_funcs_of_f(f, xi, lam_eff, fa, alpha, exact_vac=True):
     Fp_phi = 2.0 * c0 * f / (om2 * sqA)
     Fpp_phi = 2.0 * c0 * (c0 * c0 - c0 * xi * f2 - 2.0 * xi * a_xi * f2 * f2) / (om2 * A * A)
     diff = f2 - fa * fa
-    c_fa = c0 + xi * fa * fa  # == 1.0 when exact_vac=True, == 1 + xi fa^2 when exact_vac=False
+    c_fa = c0 + xi * fa * fa
     V = 0.25 * lam_eff * diff * diff / (om2 * om2)
     Vp_phi = lam_eff * c_fa * f * diff / (om2 * om2 * sqA)
     g_num = f * diff
@@ -498,9 +503,9 @@ def shoot_nm_f0(xi, lam_eff, fa, alpha, exact_vac=True):
 # VERIFICATION SECTIONS
 # ==============================================================================
 def verify_section_1():
-    print("=" * 94)
+    print("=" * 96)
     print("SECTION 1: EXACT GENERAL-(F(phi), V(phi)) QUADRATIC ACTION & REGULAR-GAUGE IDENTITIES")
-    print("=" * 94)
+    print("=" * 96)
     F_g   = lambda p: 1.0 + 0.5 * p**2 + 0.3 * np.exp(0.6 * p)
     Fp_g  = lambda p: p + 0.18 * np.exp(0.6 * p)
     Fpp_g = lambda p: 1.0 + 0.108 * np.exp(0.6 * p)
@@ -666,9 +671,9 @@ def verify_section_1():
 
 
 def verify_section_2():
-    print("=" * 94)
+    print("=" * 96)
     print("SECTION 2: LITERATURE BENCHMARKS (2203.01956, 2405.02072, 2505.21118, 2312.08971) & EXTENSIONS")
-    print("=" * 94)
+    print("=" * 96)
     # 2a. Pure Giddings-Strominger (2203.01956 odd Table 1 + even bound states per 2505.21118 Sec. 3)
     N_g = 500
     rs = np.linspace(-7.0, 7.0, 2 * N_g + 1)
@@ -723,7 +728,6 @@ def verify_section_2():
             assert rel_gs < 1e-4
 
     # 2b. Full 12-entry benchmark vs Marolf & Missoni (2505.21118 Appendix B Table 1, Q=0.5, c=-1)
-    #     showing exact match (<1.2e-4, 11/12 <7e-6) at r_min=1e-3 AND exact continuum r_min=0 values!
     mm_table = {
         (0.5, 3): (0.83399,  1.85909), (0.5, 4): (1.75748,  2.08380),
         (0.5, 5): (2.53844,  2.65972), (0.5, 6): (3.12698,  3.53721),
@@ -756,7 +760,6 @@ def verify_section_2():
                                                    z_fn, z_fn, z_fn, Q_mm, nh, "regular_even", "2405", sr_fn, dsr_fn)
             lam_mm, rat_mm = mm_table[(bv, nh)]
             rat0 = ec0[0, 0] / ec0[Ng0 - 1, 0]
-            rat1 = ec1[0, 0] / ec1[Ng1 - 1, 0]
             rel_1e3 = (ev1[0] - lam_mm) / lam_mm
             rel_r0 = (ev0[0] - lam_mm) / lam_mm
             assert abs(rel_1e3) < 2e-4 and ev0[0] > 0.0 and mk0 > 0.0
@@ -855,8 +858,8 @@ def verify_section_2():
         assert ev3[0] > 0.0
         print(f"       b={bv_s:6.4f} (b/beta_c={bv_s/BETA_C:.4f}): REG-EVEN n=3 = ({ev3[0]:+.5f}, {ev3[1]:+.5f})")
 
-    # 2e. Massive dilaton (2312.08971, beta=1.579, m^2 N = 2.2): n=1 + NEW selected-point n=3,4 checks
-    print("  [2e] Massive dilaton (2312.08971, beta=1.579, m^2 N = 2.2): n=1 + NEW n=3,4 checks (exact r=0):")
+    # 2e. Massive dilaton (2312.08971, beta=1.579, m^2 N = 2.2): n=1 + selected-point n=3,4 checks
+    print("  [2e] Massive dilaton (2312.08971, beta=1.579, m^2 N = 2.2): n=1 + n=3,4 checks (exact r=0):")
     bv_m = 1.579; m2n = 2.2
     Fbm = lambda p: np.exp(bv_m * p); Fpbm = lambda p: bv_m * np.exp(bv_m * p); Fppbm = lambda p: bv_m * bv_m * np.exp(bv_m * p)
     Vbm = lambda p: 0.5 * m2n * p * p; Vpbm = lambda p: m2n * p
@@ -892,9 +895,9 @@ def verify_section_2():
 
 
 def verify_section_3():
-    print("=" * 94)
+    print("=" * 96)
     print("SECTION 3: CANONICAL & NON-MINIMAL PQ WORMHOLES (METRIC & PALATINI) — CHECKS & REFINED BOUNDS")
-    print("=" * 94)
+    print("=" * 96)
     fa = 1e-6  # fa ~ 2.435e12 GeV
 
     # 3a. Actions & selected-point fixed-topology linear stability checks (exact vacuum normalization)
@@ -1012,7 +1015,6 @@ def verify_section_3():
                 x_c = brentq(res_fn, 10.0, xi_hi, xtol=1e-6)
                 S_c = exact_S_V0(x_c, fa_v, alpha, exact_f0_V0(x_c, fa_v, alpha, exact_vac=True), exact_vac=True)
                 out.append((x_c, S_c))
-            # Also record difference vs approximate-vacuum (2310.11260) at M_P for transparency
             x_ap = brentq(lambda xv: exact_S_V0(xv, fa_v, alpha, exact_f0_V0(xv, fa_v, alpha, exact_vac=False), exact_vac=False) - S_crit_MP, 10.0, 5e4, xtol=1e-6)
             d_vac_pct = (out[1][0] - x_ap) / x_ap * 100.0
             print(f"       fa={fa_GeV:7.1e}: S=190:{out[0][0]:8.2f} | M_P:{out[1][0]:8.2f} (S={out[1][1]:6.2f}, dvac={d_vac_pct:+.3f}%) | "
@@ -1021,14 +1023,234 @@ def verify_section_3():
 
 
 def verify_section_4():
-    print("=" * 94)
-    print("SECTION 4: 5D WILSON-LINE AXION (beta_c = 2*sqrt(2/3)) — BIFURCATION, CHECKS & UV BOUNDS")
-    print("=" * 94)
+    print("=" * 96)
+    print("SECTION 4: 5D WILSON-LINE AXION (beta_c = 2*sqrt(2/3)) — TWO-BRANCH PHASE DIAGRAM & BOUNDS")
+    print("=" * 96)
     Fc = lambda p: np.exp(BETA_C * p)
     Fpc = lambda p: BETA_C * np.exp(BETA_C * p)
     Fppc = lambda p: BETA_C * BETA_C * np.exp(BETA_C * p)
 
-    def shoot_rad(m2n, p0, Vfun, Vpfun, r_end=12.0):
+    # Exact global single-throat parameterization z = V_0 a_0^2 = 2 - H'(0) in (0, 2]:
+    #   m_r^2 N = 2 z sqrt(3 - z) exp(beta_c phi_0 / 2) / phi_0^2
+    #   a_0 m_r = sqrt(2 z) / phi_0
+    def shoot_rad_z(z, p0, r_end=13.0, rtol=1e-10, atol=1e-11):
+        m2n = 2.0 * z * np.sqrt(3.0 - z) * np.exp(0.5 * BETA_C * p0) / (p0 * p0)
+        a0 = np.sqrt(2.0 * z / (m2n * p0 * p0))
+        if 2.0 * z / p0 - BETA_C * (3.0 - z) >= 0.0:
+            return +1e3
+
+        def rhs(r, y):
+            a, H, p, dp = y
+            if a > 1e6 or a < 1e-6 or p > 50.0 or p < -5.0:
+                return [0.0, 0.0, 0.0, 0.0]
+            return [a * H, -2.0 * H * H + 2.0 - 0.5 * m2n * a * a * p * p, dp,
+                    -2.0 * H * dp + m2n * a * a * p - 0.5 * BETA_C * Q_UNIT**2 * np.exp(-BETA_C * p) / (a**4)]
+
+        def ev0(r, y): return y[2]
+        ev0.terminal = True; ev0.direction = -1
+        def ev1(r, y): return y[3] if r > 1e-4 else -1.0
+        ev1.terminal = True; ev1.direction = 1
+        def ev_a(r, y): return y[0] - 1e4
+        ev_a.terminal = True
+        s = solve_ivp(rhs, [0.0, r_end], [a0, 0.0, p0, 0.0], method="DOP853",
+                      rtol=rtol, atol=atol, events=[ev0, ev1, ev_a])
+        if len(s.t_events[0]) > 0:
+            return float(s.y_events[0][0][3] / (s.y_events[0][0][0] * np.sqrt(m2n)))
+        if len(s.t_events[1]) > 0:
+            return float(s.y_events[1][0][2])
+        return float(s.y[2, -1])
+
+    def solve_p0_at_z(z, p_guess, high_acc=False, dp_init=None):
+        r_end = 18.0 if z > 1.75 else 13.0
+        rtol, atol = (1e-12, 1e-13) if high_acc else (1e-10, 1e-11)
+        xtol = 1e-13 if high_acc else 1e-10
+        p_min = 2.0 * z / (BETA_C * (3.0 - z)) + 1e-7
+        dp = dp_init if dp_init is not None else max(0.015, 0.03 * p_guess)
+        lo, hi = max(p_min, p_guess - dp), p_guess + dp
+        flo = shoot_rad_z(z, lo, r_end, rtol, atol)
+        fhi = shoot_rad_z(z, hi, r_end, rtol, atol)
+        for _ in range(10):
+            if flo * fhi < 0:
+                break
+            dp *= 2.0
+            lo, hi = max(p_min, p_guess - dp), p_guess + dp
+            flo = shoot_rad_z(z, lo, r_end, rtol, atol)
+            fhi = shoot_rad_z(z, hi, r_end, rtol, atol)
+        p0 = brentq(lambda p: shoot_rad_z(z, p, r_end, rtol, atol), lo, hi, xtol=xtol)
+        m2n = 2.0 * z * np.sqrt(3.0 - z) * np.exp(0.5 * BETA_C * p0) / (p0 * p0)
+        a0_mr = np.sqrt(2.0 * z) / p0
+        return m2n, a0_mr, p0
+
+    # Global single-throat continuation across z in [0.10, 2.00] (maps BOTH branches in one sweep!)
+    from scipy.interpolate import CubicSpline
+    z_grid_lo = np.array([0.815, 0.78, 0.74, 0.68, 0.60, 0.50, 0.35, 0.22, 0.14, 0.08])
+    z_grid_hi = np.array([0.815, 0.85, 0.90, 0.95, 1.00, 1.04, 1.10, 1.20, 1.35, 1.55, 1.75, 1.90, 1.96, 2.00])
+    z_pts, p_pts, m_pts, a_pts = [], [], [], []
+    p_cur = 2.075
+    for zv in z_grid_lo:
+        mv, av, pv = solve_p0_at_z(float(zv), p_cur)
+        z_pts.append(float(zv)); p_pts.append(pv); m_pts.append(mv); a_pts.append(av); p_cur = pv
+    # Verify strict lower-branch monotonicity as z decreases (m_r^2 N increases)
+    assert all(a_pts[i + 1] > a_pts[i] for i in range(len(a_pts) - 1))
+    assert all(m_pts[i + 1] > m_pts[i] for i in range(len(m_pts) - 1))
+    p_cur = p_pts[0]
+    for zv in z_grid_hi[1:]:
+        mv, av, pv = solve_p0_at_z(float(zv), p_cur)
+        z_pts.append(float(zv)); p_pts.append(pv); m_pts.append(mv); a_pts.append(av); p_cur = pv
+    order = np.argsort(z_pts)
+    z_arr = np.array(z_pts)[order]; p_arr = np.array(p_pts)[order]
+    m_arr = np.array(m_pts)[order]; a_arr = np.array(a_pts)[order]
+    sp_p = CubicSpline(z_arr, p_arr)
+    sp_m = CubicSpline(z_arr, m_arr)
+    sp_a = CubicSpline(z_arr, a_arr)
+
+    def exact_at_z(z, high_acc=False):
+        return solve_p0_at_z(float(z), float(sp_p(z)), high_acc=high_acc, dp_init=0.005)
+
+    # 4a. Refine all exact critical points on tight spline-guided brackets
+    z0_f = float(minimize_scalar(lambda z: float(sp_m(z)), bounds=(0.80, 0.83), method="bounded").x)
+    z_fold = float(minimize_scalar(lambda z: exact_at_z(z)[0], bounds=(z0_f - 0.004, z0_f + 0.004),
+                                   method="bounded", options={"xatol": 2e-6}).x)
+    m2n_crit, a0mr_fold, p0_crit = exact_at_z(z_fold, high_acc=True)
+
+    z0_a = float(minimize_scalar(lambda z: float(sp_a(z)), bounds=(0.98, 1.05), method="bounded").x)
+    z_amin = float(minimize_scalar(lambda z: exact_at_z(z)[1], bounds=(z0_a - 0.004, z0_a + 0.004),
+                                   method="bounded", options={"xatol": 2e-6}).x)
+    m2n_amin, a0mr_amin, p0_amin = exact_at_z(z_amin, high_acc=True)
+
+    def root_z(target_fn, sp_fn, zlo, zhi):
+        z0 = brentq(sp_fn, zlo, zhi)
+        return brentq(target_fn, max(zlo, z0 - 0.005), min(zhi, z0 + 0.005), xtol=1e-7)
+
+    z_36_lo = root_z(lambda z: exact_at_z(z)[0] - 3.6, lambda z: float(sp_m(z)) - 3.6, 0.72, 0.78)
+    _, a36_lo, p36_lo = exact_at_z(z_36_lo, high_acc=True)
+    z_36_hi = root_z(lambda z: exact_at_z(z)[0] - 3.6, lambda z: float(sp_m(z)) - 3.6, 1.00, 1.06)
+    _, a36_hi, p36_hi = exact_at_z(z_36_hi, high_acc=True)
+
+    z_q0 = root_z(lambda z: exact_at_z(z)[2] - np.sqrt(6.0), lambda z: float(sp_p(z)) - np.sqrt(6.0), 0.88, 0.94)
+    m2n_q0, a0mr_q0, p0_q0 = exact_at_z(z_q0, high_acc=True)
+
+    z0_p = float(minimize_scalar(lambda z: -float(sp_p(z)), bounds=(1.48, 1.62), method="bounded").x)
+    z_pmax = float(minimize_scalar(lambda z: -exact_at_z(z)[2], bounds=(z0_p - 0.006, z0_p + 0.006),
+                                   method="bounded", options={"xatol": 2e-6}).x)
+    m2n_pmax, a0mr_pmax, p0_pmax = exact_at_z(z_pmax, high_acc=True)
+
+    z0_m = float(minimize_scalar(lambda z: -float(sp_m(z)), bounds=(1.88, 1.96), method="bounded").x)
+    z_mmax = float(minimize_scalar(lambda z: -exact_at_z(z)[0], bounds=(z0_m - 0.006, z0_m + 0.006),
+                                   method="bounded", options={"xatol": 2e-6}).x)
+    m2n_mmax, a0mr_mmax, p0_mmax = exact_at_z(z_mmax, high_acc=True)
+
+    m2n_z2, a0mr_z2, p0_z2 = exact_at_z(2.0, high_acc=True)
+
+    print("  [4a] Exact single-throat critical points at beta_c = 2*sqrt(2/3) (z = V_0 a_0^2 = 2 - H'(0) in (0, 2]):")
+    print(f"       Saddle-node fold (exact)   : z={z_fold:.6f}, (m_r^2 N)_min={m2n_crit:.8f}, phi_0={p0_crit:.6f}, a0*m_r={a0mr_fold:.6f}")
+    print(f"       Q_2 = 0 exact crossover    : z={z_q0:.6f},  m_r^2 N={m2n_q0:.6f}, phi_0={p0_q0:.6f} (=sqrt(6)), a0*m_r={a0mr_q0:.6f}")
+    print(f"       Global min a0*m_r [UPPER]  : z={z_amin:.6f},  m_r^2 N={m2n_amin:.6f}, phi_0={p0_amin:.6f}, a0*m_r={a0mr_amin:.6f}")
+    print(f"       m_r^2 N = 3.600 [LOWER/UP] : LOWER a0*m_r={a36_lo:.6f} (phi_0={p36_lo:.6f}) | UPPER a0*m_r={a36_hi:.6f} (phi_0={p36_hi:.6f})")
+    print(f"       Upper-branch max phi_0     : z={z_pmax:.6f},  m_r^2 N={m2n_pmax:.6f}, phi_0={p0_pmax:.6f}, a0*m_r={a0mr_pmax:.6f}")
+    print(f"       Upper-branch max m_r^2 N   : z={z_mmax:.6f},  m_r^2 N={m2n_mmax:.6f}, phi_0={p0_mmax:.6f}, a0*m_r={a0mr_mmax:.6f}")
+    print(f"       Single-throat limit z=2.0  : z=2.000000,  m_r^2 N={m2n_z2:.6f}, phi_0={p0_z2:.6f}, a0*m_r={a0mr_z2:.6f} (H'(0)=0)")
+    assert abs(m2n_crit - 3.04512448) < 1e-5
+    assert abs(a0mr_fold - 0.615078) < 1e-4
+    assert abs(a0mr_amin - 0.537241) < 1e-4
+    assert abs(a36_hi - 0.537576) < 1e-4
+    assert abs(m2n_mmax - 5.005415) < 1e-4
+    assert float(np.min(a_arr)) >= a0mr_amin - 1e-5
+
+    # 4b. Detailed phase diagram, actions, throat EFT ratios, and selected-point stability checks (exact r=0)
+    print("  [4b] Two-branch phase diagram, actions, throat EFT ratios, and selected-point stability checks (exact r=0):")
+    z_3046_lo = root_z(lambda z: exact_at_z(z)[0] - (m2n_crit + 1e-3), lambda z: float(sp_m(z)) - (m2n_crit + 1e-3), 0.79, z_fold)
+    z_3046_hi = root_z(lambda z: exact_at_z(z)[0] - (m2n_crit + 1e-3), lambda z: float(sp_m(z)) - (m2n_crit + 1e-3), z_fold, 0.84)
+    z_4_lo = root_z(lambda z: exact_at_z(z)[0] - 4.0, lambda z: float(sp_m(z)) - 4.0, 0.70, 0.76)
+    z_4_hi = root_z(lambda z: exact_at_z(z)[0] - 4.0, lambda z: float(sp_m(z)) - 4.0, 1.15, 1.22)
+    z_5_lo = root_z(lambda z: exact_at_z(z)[0] - 5.0, lambda z: float(sp_m(z)) - 5.0, 0.65, 0.72)
+    z_10_lo = root_z(lambda z: exact_at_z(z)[0] - 10.0, lambda z: float(sp_m(z)) - 10.0, 0.52, 0.58)
+    z_30_lo = root_z(lambda z: exact_at_z(z)[0] - 30.0, lambda z: float(sp_m(z)) - 30.0, 0.30, 0.36)
+    z_100_lo = root_z(lambda z: exact_at_z(z)[0] - 100.0, lambda z: float(sp_m(z)) - 100.0, 0.12, 0.18)
+
+    table_pts = [
+        ("FOLD ", z_fold,    True),
+        ("LOWER", z_3046_lo, True),
+        ("UPPER", z_3046_hi, True),
+        ("UPPER", z_amin,    True),
+        ("LOWER", z_36_lo,   True),
+        ("UPPER", z_36_hi,   True),
+        ("LOWER", z_4_lo,    True),
+        ("UPPER", z_4_hi,    True),
+        ("UPPER", z_pmax,    True),
+        ("LOWER", z_5_lo,    True),
+        ("UPPER", z_mmax,    True),
+        ("UPPER", 2.0,       False),
+        ("LOWER", z_10_lo,   True),
+        ("LOWER", z_30_lo,   True),
+        ("LOWER", z_100_lo,  True),
+    ]
+
+    min_ratio_GS_all = np.inf
+    S_ratio_fold = np.nan
+    for br, zv, do_stab in table_pts:
+        m2n, a0_mr, p0 = exact_at_z(zv, high_acc=True)
+        a0 = a0_mr / np.sqrt(m2n)
+        Vc = lambda p, m=m2n: 0.5 * m * p * p
+        Vpc = lambda p, m=m2n: m * p
+        Vppc = lambda p, m=m2n: m * np.ones_like(p) if isinstance(p, np.ndarray) else m
+        _, sol = solve_bg_conformal(Fc, Fpc, Vc, Vpc, Q_UNIT, p0, r_max=10.0, a0_override=a0)
+        rs = np.linspace(0.0, min(sol.t[-1], 9.0), 4001); ys = sol.sol(rs)
+        bad = np.where((ys[3, 1:] > 0) | (ys[2, 1:] < 0))[0]
+        rm = min(rs[bad[0]] if len(bad) > 0 else rs[-1], 6.5)
+        re = np.linspace(0.0, rm, 4001)
+        av, Hv, pv, dpv = sol.sol(re)
+        S_resc = 2.0 * np.pi**2 * (np.trapezoid(Q_UNIT**2 / (Fc(pv) * av**2) - (av**4) * Vc(pv), re)
+                                   + Q_UNIT**2 / (Fc(pv[-1]) * 2.0 * av[-1] ** 2))
+        rat_GS = S_resc / S_GS_RESC
+        min_ratio_GS_all = min(min_ratio_GS_all, rat_GS)
+        if br == "FOLD ":
+            S_ratio_fold = rat_GS
+        L_rat = np.exp(-np.sqrt(2.0 / 3.0) * p0)
+        Qc, Up, Q2c = compute_n1_QU(re, av, Hv, pv, dpv, Fc, Fpc, Vc, Vpc, Q_UNIT)
+        Q_pos = bool(np.all(Qc[1:] > 0))
+        if do_stab:
+            af = lambda r, s=sol: s.sol(r)[0]; Hf = lambda r, s=sol: s.sol(r)[1]
+            pf = lambda r, s=sol: s.sol(r)[2]; dpf = lambda r, s=sol: s.sol(r)[3]
+            srf = lambda r, s=sol, a0_=a0: s.sol(r)[0] / a0_; dsrf = lambda r, s=sol, a0_=a0: s.sol(r)[0] * s.sol(r)[1] / a0_
+            rm_s = min(rm, 5.5)
+            su1 = np.linspace(0.0, 1.0, 141); rn1 = rm_s * (0.15 * su1 + 0.85 * su1**2)
+            lam1 = solve_n1_fem(rn1, af, Hf, pf, dpf, Fc, Fpc, Vc, Vpc, Q_UNIT)[0] if Q_pos else np.nan
+            su_r = np.linspace(0.0, 1.0, 76); rn_r = rm_s * (0.2 * su_r + 0.8 * su_r**2)
+            ev3e, _, _, _ = solve_2field_P2_reg(rn_r, af, Hf, pf, dpf, Fc, Fpc, Fppc, Vc, Vpc, Vppc, Q_UNIT, 3, "regular_even", "kin", srf, dsrf)
+            ev3o, _, _, _ = solve_2field_P2_reg(rn_r, af, Hf, pf, dpf, Fc, Fpc, Fppc, Vc, Vpc, Vppc, Q_UNIT, 3, "odd", "kin", srf, dsrf)
+            ev4e, _, _, _ = solve_2field_P2_reg(rn_r, af, Hf, pf, dpf, Fc, Fpc, Fppc, Vc, Vpc, Vppc, Q_UNIT, 4, "regular_even", "kin", srf, dsrf)
+            if br == "LOWER":
+                assert Q_pos and lam1 > 0.0 and ev3e[0] > 0.0 and ev3o[0] > 0.0 and ev4e[0] > 0.0
+            elif br == "FOLD ":
+                assert Q_pos and abs(lam1) < 5e-3 and ev3e[0] > 0.0 and ev3o[0] > 0.0 and ev4e[0] > 0.0
+            else:
+                assert ev3e[0] > 0.0 and ev3o[0] > 0.0 and ev4e[0] > 0.0
+                if Q_pos:
+                    assert lam1 < 0.0
+            n1_str = f"{lam1:+9.4f}" if Q_pos else "    (Q<0)"
+            st_str = f"n1={n1_str} | n3(REG-E={ev3e[0]:+.4f}, ODD={ev3o[0]:+.4f}) | n4(E={ev4e[0]:+.4f})"
+        else:
+            st_str = "n1=    (Q<0) | H'(0)=0 quartic-throat single-throat boundary"
+        print(f"       m2N={m2n:7.3f} [{br}] (z={zv:5.3f}): p0={p0:.5f}, a0*mr={a0_mr:.4f}, L(0)/L={L_rat:.4f}, "
+              f"S/S_GS={rat_GS:.5f}, {st_str}")
+
+    c_univ = S_ratio_fold * S_GS_RESC * m2n_crit
+    mr_max_203 = np.sqrt(c_univ / np.log(2.0e10 * (M_P_GeV**4) / CHI_QCD_GeV4))
+    assert abs(min_ratio_GS_all - S_ratio_fold) < 1e-6
+    assert abs(c_univ - 131.45) < 0.05
+    print("  [4c] Branch-resolved quadratic-radion bounds (beta_c = 2*sqrt(2/3), single-throat family z in (0, 2]):")
+    print(f"       LOWER branch (stable, lower action, m_r^2 N >= {m2n_crit:.6f}): a0 * m_r >= {a0mr_fold:.4f} (exact minimum at fold)")
+    print(f"       UPPER branch (unstable, higher action, {m2n_crit:.4f} < m_r^2 N <= {m2n_mmax:.4f}): "
+          f"a0 * m_r >= {a0mr_amin:.4f} (min at m_r^2 N = {m2n_amin:.4f}; {a36_hi:.4f} at m_r^2 N = 3.6)")
+    print(f"       ALL single-throat solutions (both branches): a0 * m_r >= {a0mr_amin:.4f} "
+          f"(4D EFT throat validity a0 >> L > L_phys(0) holds whenever m_r L << 0.54; upper branch has larger phi_0 <= {p0_pmax:.3f} M_P)")
+    print(f"       Universal action bound (BOTH branches, minimized at exact fold): "
+          f"S_half >= {S_ratio_fold:.5f} * S_GS >= {c_univ:.2f} * (M_P / m_r)^2  (>= 203.40 for m_r <= {mr_max_203:.4f} M_P)")
+    print(f"       Extremal BPS floor for steep potentials: (2/pi)*S_GS = sqrt(3/2)*n*M_P/fa = {np.sqrt(1.5):.5f}*n*M_P/fa")
+
+    # 4d. Non-quadratic potential comparison
+    def shoot_rad_gen(m2n, p0, Vfun, Vpfun, r_end=12.0):
         V0 = float(Vfun(p0, m2n))
         C0 = 0.5 * Q_UNIT**2 * np.exp(-BETA_C * p0)
         if V0 > 1e12:
@@ -1055,84 +1277,8 @@ def verify_section_4():
             return -1.0 / (1.0 + s.t_events[0][0])
         if len(s.t_events[1]) > 0:
             return +s.y_events[1][0][2]
-        return s.y[2, -1]
+        return float(s.y[2, -1])
 
-    V_q = lambda p, m: 0.5 * m * p * p
-    Vp_q = lambda p, m: m * p
-
-    def max_sh_q(m2n):
-        ps = np.linspace(1.5, 2.8, 27)
-        vs = [shoot_rad(m2n, p, V_q, Vp_q) for p in ps]
-        i0 = int(np.argmax(vs))
-        res = minimize_scalar(lambda p: -shoot_rad(m2n, p, V_q, Vp_q),
-                              bounds=(ps[max(0, i0 - 1)], ps[min(len(ps) - 1, i0 + 1)]),
-                              method="bounded", options={"xatol": 1e-10})
-        return -res.fun, res.x
-
-    m2n_crit = brentq(lambda x: max_sh_q(x)[0], 2.9, 3.2, xtol=1e-8)
-    _, p0_crit = max_sh_q(m2n_crit)
-    print(f"  [4a] Exact quadratic-radion bifurcation threshold at beta_c = 2*sqrt(2/3):")
-    print(f"       (m_r^2 N)_min = {m2n_crit:.8f},  phi_0,crit = {p0_crit:.6f}")
-    assert abs(m2n_crit - 3.04512448) < 1e-5
-
-    print("  [4b] Phase diagram, actions, throat EFT ratios, and selected-point stability checks (exact r=0):")
-    min_ratio_GS = np.inf
-    min_a0_mr = np.inf
-    for m2n in [m2n_crit + 1e-3, 4.0, 5.0, 10.0, 30.0, 100.0]:
-        Vc = lambda p, m=m2n: 0.5 * m * p * p
-        Vpc = lambda p, m=m2n: m * p
-        Vppc = lambda p, m=m2n: m * np.ones_like(p) if isinstance(p, np.ndarray) else m
-        ps = np.concatenate([np.geomspace(1e-2, 0.5, 18), np.linspace(0.5, 3.5, 61)])
-        vs = [shoot_rad(m2n, p, V_q, Vp_q) for p in ps]
-        roots = []
-        for i in range(len(ps) - 1):
-            if vs[i] * vs[i + 1] < 0 and abs(vs[i]) < 1e4 and abs(vs[i + 1]) < 1e4:
-                roots.append(brentq(lambda p: shoot_rad(m2n, p, V_q, Vp_q), ps[i], ps[i + 1], xtol=1e-13))
-        for k, p0 in enumerate(roots[:2]):
-            if k == 1 and m2n > 4.5:
-                continue
-            a0, sol = solve_bg_conformal(Fc, Fpc, Vc, Vpc, Q_UNIT, p0, r_max=8.0)
-            rs = np.linspace(0.0, min(sol.t[-1], 7.0), 4001); ys = sol.sol(rs)
-            bad = np.where((ys[3, 1:] > 0) | (ys[2, 1:] < 0))[0]
-            rm = min(rs[bad[0]] if len(bad) > 0 else rs[-1], 5.5)
-            re = np.linspace(0.0, rm, 4001)
-            av, Hv, pv, dpv = sol.sol(re)
-            S_resc = 2.0 * np.pi**2 * (np.trapezoid(Q_UNIT**2 / (Fc(pv) * av**2) - (av**4) * Vc(pv), re)
-                                       + Q_UNIT**2 / (Fc(pv[-1]) * 2.0 * av[-1] ** 2))
-            rat_GS = S_resc / S_GS_RESC
-            Qc, Up, Q2c = compute_n1_QU(re, av, Hv, pv, dpv, Fc, Fpc, Vc, Vpc, Q_UNIT)
-            Q_pos = bool(np.all(Qc[1:] > 0))
-            af = lambda r, s=sol: s.sol(r)[0]; Hf = lambda r, s=sol: s.sol(r)[1]
-            pf = lambda r, s=sol: s.sol(r)[2]; dpf = lambda r, s=sol: s.sol(r)[3]
-            srf = lambda r, s=sol, a0_=a0: s.sol(r)[0] / a0_; dsrf = lambda r, s=sol, a0_=a0: s.sol(r)[0] * s.sol(r)[1] / a0_
-            su1 = np.linspace(0.0, 1.0, 141); rn1 = rm * (0.15 * su1 + 0.85 * su1**2)
-            lam1 = solve_n1_fem(rn1, af, Hf, pf, dpf, Fc, Fpc, Vc, Vpc, Q_UNIT)[0] if Q_pos else np.nan
-            su_r = np.linspace(0.0, 1.0, 76); rn_r = rm * (0.2 * su_r + 0.8 * su_r**2)
-            ev3e, _, _, _ = solve_2field_P2_reg(rn_r, af, Hf, pf, dpf, Fc, Fpc, Fppc, Vc, Vpc, Vppc, Q_UNIT, 3, "regular_even", "kin", srf, dsrf)
-            ev3o, _, _, _ = solve_2field_P2_reg(rn_r, af, Hf, pf, dpf, Fc, Fpc, Fppc, Vc, Vpc, Vppc, Q_UNIT, 3, "odd", "kin", srf, dsrf)
-            ev4e, _, _, _ = solve_2field_P2_reg(rn_r, af, Hf, pf, dpf, Fc, Fpc, Fppc, Vc, Vpc, Vppc, Q_UNIT, 4, "regular_even", "kin", srf, dsrf)
-            L_rat = np.exp(-np.sqrt(2.0 / 3.0) * p0)
-            a0_mr = a0 * np.sqrt(m2n)
-            if k == 0:
-                min_ratio_GS = min(min_ratio_GS, rat_GS)
-                min_a0_mr = min(min_a0_mr, a0_mr)
-                assert Q_pos and lam1 > 0.0 and ev3e[0] > 0.0 and ev3o[0] > 0.0 and ev4e[0] > 0.0
-            else:
-                assert ev3e[0] > 0.0 and ev3o[0] > 0.0 and ev4e[0] > 0.0
-                if Q_pos:
-                    assert lam1 < 0.0
-            br = "LOWER" if k == 0 else "UPPER"
-            print(f"       m2N={m2n:7.3f} [{br}]: p0={p0:.5f}, a0*mr={a0_mr:.4f}, L(0)/L={L_rat:.4f}, S/S_GS={rat_GS:.5f}, "
-                  f"n1={lam1:+.4f} | n3(REG-E={ev3e[0]:+.4f}, ODD={ev3o[0]:+.4f}) | n4(E={ev4e[0]:+.4f})")
-
-    c_univ = min_ratio_GS * S_GS_RESC * m2n_crit
-    print(f"  [4c] Universal quadratic-radion bounds:")
-    print(f"       a0 * m_r >= {min_a0_mr:.4f} (automatic 4D EFT validity a0 >> L whenever m_r << L^-1)")
-    print(f"       S_half >= {min_ratio_GS:.5f} * S_GS >= {c_univ:.2f} * (M_P / m_r)^2  (independent of fa and n!)")
-    print(f"       Extremal BPS floor for steep GW potentials: (2/pi)*S_GS = sqrt(3/2)*n*M_P/fa = {np.sqrt(1.5):.5f}*n*M_P/fa")
-    assert c_univ > 130.0 and min_a0_mr > 0.61
-
-    # 4d. Non-quadratic potential comparison
     print("  [4d] Non-quadratic 5D-radion potential sensitivity:")
     for pname, Vf_p, Vpf_p, br_lo, br_hi in [
         ("Bounded plateau (a=0.3): m^2/(2 a^2)(1-e^{-a p})^2",
@@ -1143,10 +1289,10 @@ def verify_section_4():
          lambda p, m: m * p * (1.0 + p**2), 0.1, 0.5),
     ]:
         def max_sh_p(m2n):
-            ps = np.linspace(0.5, 5.5, 51)
-            vs = [shoot_rad(m2n, p, Vf_p, Vpf_p) for p in ps]
+            ps = np.linspace(0.5, 5.5, 21)
+            vs = [shoot_rad_gen(m2n, p, Vf_p, Vpf_p) for p in ps]
             i0 = int(np.argmax(vs))
-            res = minimize_scalar(lambda p: -shoot_rad(m2n, p, Vf_p, Vpf_p),
+            res = minimize_scalar(lambda p: -shoot_rad_gen(m2n, p, Vf_p, Vpf_p),
                                   bounds=(ps[max(0, i0 - 1)], ps[min(len(ps) - 1, i0 + 1)]),
                                   method="bounded", options={"xatol": 1e-8})
             return -res.fun, res.x

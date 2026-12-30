@@ -1,83 +1,102 @@
-# Summary of Revisions Addressing Reviewer Requests on Issue #11664 (PC-001501)
+# Summary of Revisions Addressing Reviewer Requests on Issue #11664 (PC-001501 — Revision Round 2)
 
-This document records every change made in [SOLUTION.md](file:///workspace/submission/PC-001501/SOLUTION.md) and [verify.py](file:///workspace/submission/PC-001501/verify.py) in response to the three numbered reviewer requests on `OpenRSI-Foundation/physics-commons` Issue `#11664` (`pc-intake:revision-1`), together with additional internal mathematical and numerical improvements uncovered during the primary-source audit.
-
----
-
-## Reviewer Request 1: Supply the missing $\mathcal{O}(\epsilon^0)$ finite pieces of the master formula (or withdraw completeness claims), extend Eq. (4.5) by one order in $\epsilon$, and evaluate dipole terms through $\mathcal{O}(\epsilon^0)$ in `verify.py`
-
-### What changed in `SOLUTION.md`
-1. **Explicit resolution of $D_I^{\mathrm{fin,massive}}$ (Sec. 6.3, Eq. (6.9))**:
-   - *Old*: Sec. 6.3 described $D_I^{\mathrm{fin,massive}}$ only in words ("plus the diagonal massive-quark self-eikonal and $\gamma_Q^{(1)}$ finite terms on $\mathcal{H}_m$") with no formula, and simultaneously wrote Catani's $+K\mathbf{I}_T^{(0)} + \beta_0^{\mathrm{NSC}}\mathbf{I}_T^{(1)}$ inside $\mathbf{I}_{\mathrm{cc}}^{\mathrm{fin,massive}}$ alongside Becher–Neubert $P_{\{a,b\}}$ (which would double-count $\beta_0$ and $K = \frac{1}{4}\gamma_{\mathrm{cusp}}^{(1)}$), while omitting the partition-dependent operator $\mathbf{I}_{\mathcal{W}}^{\mathrm{fin,massive}}$.
-   - *New*: Sec. 6.3 (Eqs. (6.8)–(6.10)) formulates the elastic double-unresolved master formula cleanly in the **Becher–Neubert minimal-pole $\mathbf{Z}$ scheme** ($\mathbf{Z}^{(1)}, \mathbf{Z}^{(2)}$ pure poles in $\epsilon$):
-     - $\mathbf{I}_{\mathrm{quart}}^{\mathrm{fin,massive}} \equiv \frac{1}{2}\big(\mathbf{I}_T^{(0),\mathrm{massive,BN}}\big)^2$ (Catani $+K, \beta_0$ double-counting removed);
-     - **Explicit formula $D_I^{\mathrm{fin,massive}} \equiv 0$ identically** (Eq. (6.9)): massive legs have zero collinear counterterms (dead-cone), minimal-pole $\mathbf{Z}^{(2)}$ has zero $\mathcal{O}(\epsilon^0)$ component, and all massive self-eikonals and $\gamma_Q^{(0),(1)}$ terms are already folded into $\mathbf{I}_{\mathrm{quart}}^{\mathrm{fin,massive}}$ and $\mathbf{I}_{\mathrm{dip}}^{\mathrm{fin,massive}} = \sum_{a<b} P_{\{a,b\}}^{(0)}(\mathbf{T}_a\cdot\mathbf{T}_b)$ via $\mathbf{T}_I^2 = -\sum_{b\neq I}\mathbf{T}_I\cdot\mathbf{T}_b$ (confirmed on $H\to b\bar{b}$ in Module 3c); for $j\in\mathcal{H}_0$, $D_j^{\mathrm{fin,BN}} \equiv [\mathbf{C}_j^{\mathrm{coll}}(\epsilon) - \mathbf{T}_j^2 U_j^{\mathrm{sing}}(\epsilon)]_{\epsilon^0}$;
-     - Restores the partition-dependent operator $\mathbf{I}_{\mathcal{W}}^{\mathrm{fin,massive}}$ (Eq. (6.10), outer sum over $i\in\mathcal{H}_0$, inner soft eikonal sum over all $k,l\in\mathcal{H}_0\cup\mathcal{H}_m$).
-   - **Transparent scope for tree-level double-soft $\mathcal{O}(\epsilon^0)$ inputs**: Explicitly states in `## Result`, `## Claim`, and Sec. 6.3 that while every operator constructed in this work is given and evaluated through $\mathcal{O}(\epsilon^0)$, the $\mathcal{O}(\epsilon^0)$ finite parts of the isolated tree-level double-soft integrals (`RR_SS`) for arbitrary non-back-to-back $(m,m)$ and $(m,0)$ angles are supplied as external inputs from the published libraries of `arXiv:2504.20977` and `arXiv:2510.04778` (benchmarked in Modules 3c and 4c).
-2. **Exact $\mathcal{O}(\epsilon^1)$ expansion of Eq. (4.5) for $(m,0)$ 1-loop soft-current dipole (Sec. 4.1, Eqs. (4.5a)–(4.5b))**:
-   - *Old*: Eq. (4.5) stopped at $\mathcal{O}(\epsilon^0)$ inside the bracket (yielding only $1/\epsilon$ after multiplying by $-1/(2\epsilon)$) and omitted $R_{Ij}^{(2)}(\alpha_I=0)$.
-   - *New*: Derived and verified $R_{Ij}^{(2)}(\alpha_I=0) = -\frac{39}{16}\zeta_4 = -\frac{13}{480}\pi^4$ (matching `arXiv:1107.4384` Eqs. (310)–(314) and the all-orders massless Catani–Grazzini formula to `0.00e+00` in Module 1e), wrote both Term A (Eq. (4.5a)) and Term B (Eq. (4.5b)) explicitly through $\mathcal{O}(\epsilon^1)$ inside $\mathcal{D}_{\{I,j\}}(\epsilon)$ (yielding exact $\mathcal{O}(\epsilon^0)$ in $I_{\mathrm{RV,soft}}^{\mathrm{dip},\{I,j\}}$), and extended the universal energy-ordering constants $\delta_g(\epsilon), \delta_q(\epsilon)$ in Eqs. (5.2)–(5.3) through $\mathcal{O}(\epsilon^2)$ (required for the $\mathcal{O}(\epsilon^0)$ part of $\mathbf{I}_{\mathrm{EO}}^{(m,0)}$).
-3. **Exact $\mathcal{O}(\epsilon^1)$ expansion of $(m,m)$ 1-loop soft-current bracket (Sec. 4.1, Eq. (4.2))**:
-   - Included $R_{IJ}^{(1)}$ and $\frac{1}{6}L_{\mathrm{tot}}^3 + \frac{1}{2}L_{\mathrm{tot}}^2 R_{IJ}^{(-1)} + L_{\mathrm{tot}} R_{IJ}^{(0)}$ explicitly in $\mathcal{D}_{\{I,J\}}(\epsilon)$ through $\mathcal{O}(\epsilon^1)$ (giving $I_{\mathrm{RV,soft}}^{\mathrm{dip},\{I,J\}}$ through $\mathcal{O}(\epsilon^0)$).
-
-### What changed in `verify.py` (old vs. new numbers)
-- Upgraded Laurent series engine from `PMAX = 3` to `PMAX = 4` (including exact $\zeta_4$ coefficients in `s_inv_cGamma`, `s_gam_ratio_NLO`, `s_gam_ratio_SS`, `ang_I1_n`, `ang_I10`, `ang_I00`), upgraded `DELTA_G`/`DELTA_Q` to $\mathcal{O}(\epsilon^2)$ (verified by direct 2D quadrature in **Module 1e**: `err_g = 4.96e-08`, `err_q = 5.55e-17`, and `R_Ij^(2)(0)` diff `= 0.00e+00`).
-- **Module 1d (new)**: Benchmarks general `RV_soft_mm_dipole` through $\mathcal{O}(\epsilon^0)$ against `arXiv:1911.11524` Sec. D.3 Eq. (D.41) ($\mathcal{R}_1^{(-3)..(0)}$):
-  - Ours: `(5.52628705, 35.39235345, 111.99267797, 245.65462182)` vs published `(5.52628705, 35.39235345, 111.99267797, 245.65462181)` (`rel_err = 5.30e-15, 1.75e-13, 3.12e-12, 3.73e-11`).
-- **Module 3c (new)**: Evaluates complete $\mathcal{O}(\epsilon^0)$ $(m,m)$ dipole finite remainders $P_{\{I,J\}}^{(0)}$ and checks exact $\partial P^{(0)}/\partial L_{\max}$ RG/cutoff evolution (previously evaluated only through $1/\epsilon$):
-  - $H\to b\bar{b}$ (`1911.11524` Tab. 1 + Eq. (D.41), $L_{\max}=0$): $P_{nl}^{(0)} = -89.4747$, $P_{C_A}^{(0)} = +160.5960$ (poles $\le 2.99\times 10^{-5}$).
-  - `2510.04778` Tab. 1 $(16,16,16)$: $P_{nl}^{(0)} = -2.740577$ (`dP/dLmax err = 9.41e-13`), $P_{C_A}^{(0)} = -6.181882$ (`6.52e-10`).
-  - `2510.04778` Tab. 2 $(9,16,23)$: $P_{nl}^{(0)} = -1.975775$ (`2.17e-12`), $P_{C_A}^{(0)} = -6.268037$ (`4.94e-10`).
-- **Module 4b & 4c (new)**:
-  - **Module 4b**: Independent 1D `scipy.integrate.quad` benchmark of Eq. (4.5) $\mathcal{O}(\epsilon^0)$ `RV_soft_m0_dipole` as $\beta_I \to 0$: `-10.74736219` vs `-10.74736198` (`max_err = 2.08e-07` across $\epsilon^{-4}\dots\epsilon^0$).
-  - **Module 4c**: Evaluates complete $\mathcal{O}(\epsilon^0)$ $(m,0)$ dipole remainders $P_{\{I,j\}}^{(0)}$ at all 4 Table 1 benchmark points of `2504.20977` ($(0.1,+0.2)$: $+1.548114, +21.360555$; $(0.9,+0.1)$: $-5.187184, +36.593103$; $(0.8,+0.9)$: $+7.079236, +11.665376$; $(0.8,-0.9)$: $-4.741024, +29.496475$) and checks exact $\partial P^{(0)}/\partial L_{\max}$ evolution at $(0.9,0.1)$ (`err_nl = 8.89e-09`, `err_CA = 2.23e-08`).
+This document records every change made across [SOLUTION.md](file:///workspace/submission/PC-001501/SOLUTION.md), [verify.py](file:///workspace/submission/PC-001501/verify.py), and [README.md](file:///workspace/submission/PC-001501/README.md) in response to the three numbered reviewer requests on `OpenRSI-Foundation/physics-commons` Issue `#11664` (Revision Round 2).
 
 ---
 
-## Reviewer Request 2: Correct the statement that the massive finite remainder smoothly recovers the massless one as $m \to 0$
+## Reviewer Request 1: Supply explicit definitions for massive $W_{ac}, W_{bd}, W_r$ and $D_j^{\mathrm{fin,BN}}$ in the Becher–Neubert scheme (converting from Catani-subtracted `arXiv:2509.08594`), or withdraw claims that Eq. (6.10) is explicit and complete
 
-### What changed in `SOLUTION.md`
-- *Old*: Claimed in `## Result` (item 4) and `## Comparison with known results` (item 1) that the massive finite-remainder master formula smoothly recovers the massless NSC finite remainder as $m_I \to 0$, based solely on Module 7's test of $\mathbf{I}_{\mathrm{tri}}^{\mathrm{fin,massive}}$.
-- *New*: Withdrew that general claim everywhere and added **Sec. 3.2 (Exact Small-Mass ($m_I \to 0$) Behavior: Quasi-Collinear Color-Diagonal Mass Logarithms)**, deriving and proving Eq. (3.4):
-  $$\mathbf{I}_T^{(0),\mathrm{massive,BN}}(\{m_I\}) - \mathbf{I}_T^{(0),\mathrm{massless,BN}}\Big|_{\text{no }I_{C,\mathcal{H}_m}^{(0)}} = \sum_{I\in\mathcal{H}_m}\mathbf{T}_I^2\left[-2\ln^2\!\left(\frac{\mu E_I}{m_I E_{\max}}\right) + 2\ln\!\left(\frac{\mu E_I}{m_I E_{\max}}\right) - \frac{\pi^2}{12}\right]\mathbf{1} + \mathcal{O}\!\left(\frac{m_I^2}{E_I^2}\ln^2\frac{E_I}{m_I}\right).$$
-  This explains the physics accurately (paralleling Becher–Neubert `arXiv:0904.1021` Eqs. (251)–(264)): because massive legs carry no collinear subtraction $C_{I\mathfrak{m}}$ (dead-cone), $\mathbf{I}_T^{(0),\mathrm{massive,BN}}$ grows logarithmically as $m_I\to 0$ via strictly **color-diagonal** quasi-collinear mass logarithms, while its off-diagonal (color-correlated) entries and the 3-parton tripole $\mathbf{I}_{\mathrm{tri}}^{\mathrm{fin,massive}}$ (which forbids $\propto\mathbf{T}_I^2$ single-leg logs by antisymmetry + color conservation, with $F_1^{(2)}, f_2^{(2)} = \mathcal{O}(m^4/s^2)$) converge smoothly.
+### 1.1 Exact Catani $\to$ Becher–Neubert (BN) conversion and closed-form $D_j^{\mathrm{fin,BN}}$ (`SOLUTION.md` Sec. 6.3, Eqs. (6.4)–(6.8); `verify.py` Module 9)
+- **What was missing**: The previous Round 1 submission wrote $D_j^{\mathrm{fin,BN}} \equiv [\mathbf{C}_j^{\mathrm{coll}}(\epsilon) - \mathbf{T}_j^2 U_j^{\mathrm{sing}}(\epsilon)]_{\epsilon^0}$ without giving $\mathbf{C}_j^{\mathrm{coll}}(\epsilon)$ explicitly in the Becher–Neubert minimal-pole $\mathbf{Z}$ scheme (whereas `arXiv:2509.08594` defines $D_j$ for Catani-subtracted virtual remainders). In addition, Table 1 and text contained a typographical error writing $K = \frac{1}{4}\gamma_1^{\mathrm{cusp}}$ instead of $\gamma_1^{\mathrm{cusp}} = 8K$.
+- **What we derived and added**:
+  1. **Exact Catani–BN amplitude conversion** (Eqs. (6.4)–(6.6)): Starting from $|\mathcal{M}^{\mathrm{fin,BN}}\rangle = \mathbf{Z}^{-1}|\mathcal{M}\rangle$ and $|\mathcal{M}^{\mathrm{fin,Cat}}\rangle = (\mathbf{1} - a_2\mathbf{I}_{\mathrm{Cat}}^{(1)} - a_2^2\mathbf{I}_{\mathrm{Cat}}^{(2)})|\mathcal{M}\rangle$ (`hep-ph/9802439`, `arXiv:0903.1126`), we derived the exact finite matching operators $\mathbf{\Delta}_1 = \mathbf{I}_{\mathrm{Cat}}^{(1)} - \mathbf{Z}^{(1)}$ and $\mathbf{\Delta}_2 = \mathbf{I}_{\mathrm{Cat}}^{(2)} - \mathbf{Z}^{(2)} - \mathbf{\Delta}_1\mathbf{Z}^{(1)}$ (proving all $1/\epsilon^4\dots 1/\epsilon$ poles cancel in $\mathbf{\Delta}_2$, verified to $\le 6.26\times 10^{-13}$ in Module 9c), and fixed the cusp anomalous dimension ratio in Table 1 and Sec. 6 to exact $\gamma_1^{\mathrm{cusp}} = 8K$.
+  2. **Closed-form $D_j^{\mathrm{fin,BN}}(E_j, E_{\max}, \mu)$** (Eqs. (6.7)–(6.8)): Matching the Catani-scheme elastic operator of `arXiv:2509.08594` Eqs. (3.15)–(3.17) against the BN elastic operator yields the exact closed-form relation
+     $$D_j^{\mathrm{fin,BN}}(E_j, E_{\max}, \mu) = D_{f_j}^{\mathrm{Cat}}(E_j, E_{\max}, \mu) + K\,\Gamma_{j,f_j}^{(2),(1)} + \beta_0^{\mathrm{NSC}}\,\Gamma_{j,f_j}^{(2),(2)} + \mathbf{T}_j^2\,D_{T^2}^{\mathrm{BN}}(L_{\max}),$$
+     with $D_{f_j}^{\mathrm{Cat}}$ from `arXiv:2509.08594` Eqs. (3.16)–(3.17) (full explicit formulas written out in Eq. (6.7b)–(6.7c) with $\Gamma_{j,f_j}^{(2),(k)}$ in Eq. (6.7d)) and exact generating identity
+     $$D_{T^2}^{\mathrm{BN}}(L_{\max}) = \left[c_\Gamma^{-2}(\epsilon)\,\frac{2^{2\epsilon}(2E_{\max}/\mu)^{-4\epsilon}}{\epsilon^2}\,N_c(\epsilon)\,\delta(\epsilon)\right]_{\epsilon^0} + \frac{\pi^4}{72}\,C_A$$
+     (all $L_{\max}^3$ terms cancel identically; verified to `1.42e-14` in Module 9a).
+  3. **Exact massless $(0,0)$ BN dipole operator** (Sec. 6.3): Restored the exact $\widetilde{\mathbf{I}}_S(2\epsilon)$ angular integral (`arXiv:2310.17598` Eqs. (A.42)–(A.43), proving $\widetilde{\mathbf{I}}_S^{(1)} - 2\mathbf{I}_S^{(1)} = \sum_{n\ge 1}\frac{H_n}{n^2}(1-\eta_{ij})^n$ to `3.28e-15` in Module 9b) and the non-singular double-soft remainder $+2\,\mathrm{DS}^{\mathrm{fin}}_{ij}(\eta_{ij})$ from `arXiv:2509.08594` Eq. (3.14), plus the exact BN$\leftrightarrow$Catani imaginary-phase tripole shift $\mathbf{\Delta}_{\mathrm{tri}}^{\mathrm{Cat}\to\mathrm{BN}}$ (`-2 Im(Delta1)` commutator).
+  4. **Independent 5-parton full-color matrix check (Module 9c)**: At arbitrary non-symmetric kinematics ($\eta_{ij} \neq 1$), our BN elastic operator matches `arXiv:2509.08594` + exact Catani$\to$BN conversion to machine precision:
+     - $q\bar{q}\to q'\bar{q}'g$ ($4\times 4$): $\|\mathbf{\Delta}_2\text{ poles}\| = 1.92\times 10^{-13}$, rel $\|\mathrm{Sym}(\mathrm{Res})\| = 4.15\times 10^{-15}$, rel tripole shift err $= 4.17\times 10^{-15}$.
+     - $gg\to q\bar{q}g$ ($10\times 10$): $\|\mathbf{\Delta}_2\text{ poles}\| = 6.26\times 10^{-13}$, rel $\|\mathrm{Sym}(\mathrm{Res})\| = 1.03\times 10^{-15}$, rel tripole shift err $= 1.03\times 10^{-15}$.
 
-### What changed in `verify.py` (old vs. new numbers)
-- **Module 7a (new)** tests $\mathbf{I}_T^{\mathrm{massive}}(\epsilon)$ on $q\bar{q}\to t\bar{t}$ ($E_t=5, \theta_t=1.05, E_{\max}=1.3, \mu=2.1$; massless reference $\|\mathbf{I}_T^{(0)}\|=14.4258$, $\|\text{off}\|=5.5326$) across $m_t = 2.5, 1.0, 0.3, 0.1, 0.03, 0.01$ (also cross-checked directly against Module 2's quadrature routines at $m_t=1.0, 0.3, 0.1$ to $\le 3.31\times 10^{-8}$):
-  - Poles vanish at every $m_t$: $\|\mathbf{I}_T^{(-2)}, \mathbf{I}_T^{(-1)}\| \le 1.4\times 10^{-14}$;
-  - $\|\mathbf{I}_T^{(0),\mathrm{massive}}\|$ grows monotonically: `14.7105, 32.8328, 73.4047, 128.8575, 210.4473, 303.9774` (directly reproducing the reviewer's `~33, 73, 129` at $m_t = 1.0, 0.3, 0.1$);
-  - Off-diagonal norm converges smoothly: `6.0549 -> 5.8257 -> 5.5852 -> 5.5411 -> 5.5336 -> 5.5327` (vs `5.5326`);
-  - Subtracting the exact diagonal mass-log term $\mathbf{\Delta}_{\mathrm{mass}}^{(1)}$ recovers the massless limit quadratically: `4.577 -> 1.305 -> 1.913e-01 -> 2.891e-02 -> 3.360e-03 -> 4.502e-04`.
-- **Module 7b** retains the 3-parton tripole $m_t\to 0$ check (`+20.8029 -> +14.7404 -> +12.5123 -> +12.2069 -> +12.1609 -> +12.1551`, rel diff at $m_t=0.03$: `4.83e-04`, old `4.67e-04`) in explicit contrast with Module 7a.
+### 1.2 Explicit definitions and computations of massive $W_{ac}^{\mathrm{fin},i,\mathrm{massive}}, W_{bd}^{\mathrm{fin},i,\mathrm{massive}}, W_r^{i,\mathrm{massive}}$ (`SOLUTION.md` Sec. 6.4, Eqs. (6.9a)–(6.9c); `verify.py` Module 10)
+- **What was missing**: Eq. (6.10) previously named $W_{ac}, W_{bd}, W_r$ without defining or computing them when massive emitters enter their soft sums.
+- **What we derived and added**:
+  1. **Exact $d$-dimensional pole extraction and finite integral definitions** (Sec. 6.4, Eqs. (6.9a)–(6.9c)): The outer index runs strictly over massless legs $i\in\mathcal{H}_0$ (matching dead-cone-excluded partitions $\sum_{i\in\mathcal{H}_0}\omega^{\mathfrak{m}i,\mathfrak{n}i} = 1$), while the inner soft-eikonal sum runs over **all** colored legs $k, l \in \mathcal{H} = \mathcal{H}_0 \cup \mathcal{H}_m$, **including diagonal massive self-eikonals** $k=l\in\mathcal{H}_m$ ($\rho_{II} = m_I^2/E_I^2 > 0$). Full-process color conservation extracts $N_c(\epsilon)$ and $N_k(\epsilon)$ strictly on $i\in\mathcal{H}_0$ (consistent with $D_I^{\mathrm{fin,massive}}\equiv 0$).
+  2. **Printed typo exposed in `arXiv:2310.17598` Eq. (D.14) (Module 10a)**: Direct $d$-dimensional integration confirms $N_c(\epsilon)$ to `4.44e-16` and $N_k(\epsilon) = \frac{2\Gamma^2(1-\epsilon)}{\Gamma(1-2\epsilon)} - \frac{2^\epsilon\Gamma(1-\epsilon)\Gamma(1-2\epsilon)}{\Gamma(1-3\epsilon)}$ to `2.22e-16`, whereas `2310.17598` Eq. (D.14) printed $\Gamma(1-\epsilon)\Gamma(1-\epsilon)/\Gamma(1-3\epsilon)$ (error `2.78e-02`).
+  3. **Collinear finiteness proof & numerical test (Module 10b)**: On $q\bar{q}\to t\bar{t}g$ ($4\times 4$) at $\theta_{i\mathfrak{m}} = 10^{-6}$, keeping massive legs $k,l\in\mathcal{H}_m$ in Eqs. (6.9a)–(6.9c) keeps all integrands finite ($\|\langle\mathcal{I}_{ac,bd}\rangle\| \le 3.96\times 10^{-4}$, $\|\langle\mathcal{I}_r\rangle\| \le 6.48\times 10^{-6}$); dropping massive legs breaks color conservation and induces a non-integrable $1/\theta$ divergence ($\|\langle\mathcal{I}_r\rangle\| \ge 1.06\times 10^{6}$, $>10^{11}\times$ larger).
+  4. **Converged 2D quadrature on $q\bar{q}\to t\bar{t}g$ under two partition choices (Module 10c)**:
+     - Partition $p=2$: $\|\mathbf{I}_{\mathcal{W}}^{\mathrm{fin,massive}}\| = 456.450389$ (48 vs 72 convergence `1.51e-11`);
+     - Partition $p=3$: $\|\mathbf{I}_{\mathcal{W}}^{\mathrm{fin,massive}}\| = 417.857888$ (48 vs 72 convergence `1.65e-08`);
+     - Partition difference $\|\mathbf{I}_{\mathcal{W}}(p=2) - \mathbf{I}_{\mathcal{W}}(p=3)\| = 62.546810$ (finite, cancelling against $\mathrm{d}\hat{\sigma}^{\mathrm{fr}} + \mathrm{d}\hat{\sigma}^{\mathrm{su}}$).
+
+### 1.3 Withdrawal of "explicit and complete" overstatement for Eq. (6.10)
+- Removed all wording claiming Eq. (6.10) is "explicit and complete" or "with every operator explicitly defined" in closed form. `## Result`, `## Claim`, and Sec. 6.5 now state plainly that Eq. (6.10) is **not** a closed-form analytic formula for general massive kinematics: practical $\mathcal{O}(\epsilon^0)$ evaluation combines closed-form analytic pieces ($D_j^{\mathrm{fin,BN}}$, massless dipoles, $\mathbf{I}_T^{(0)}$) with deterministic 2D angular quadrature (massive 1-loop soft-current remainders and $W_{ac}, W_{bd}, W_r$) and external published double-soft finite remainder inputs (`arXiv:2004.01663`, `arXiv:2504.20977`, `arXiv:2510.04778`).
 
 ---
 
-## Reviewer Request 3: Credit `arXiv:1911.11524` Sec. D.3 properly (do not claim "first integration for $(m,m)$ dipoles"), and either supply analytic proofs for Theorems 1 and 2 or describe them honestly as numerical checks
+## Reviewer Request 2: Sync `README.md` and GitHub issue metadata/sections with the revised `SOLUTION.md`
 
-### What changed in `SOLUTION.md`
-1. **Proper credit to Behring & Bizoń (`arXiv:1911.11524`, Sec. D.3)**:
-   - *Old*: `## Result` item 2 and Sec. 4 heading claimed *"First NSC integration of the massive one-loop soft-gluon current"* including $(m,m)$ dipoles.
-   - *New*: Withdrew that priority claim everywhere (`## Result`, `## Which open part`, Sec. 4, `## Comparison with known results`), explicitly crediting `arXiv:1911.11524` Sec. D.3 (`anc/single-soft-1loop.m`, Eq. (D.41)) for the analytic equal-mass back-to-back $b\bar{b}$ NSC integration of the massive one-loop soft function, stating accurately that our work generalizes it to arbitrary unequal-velocity, non-back-to-back $(m,m)$ dipoles, $(m,0)$ dipoles, and all four 3-parton tripole topologies, and directly benchmarking against Eq. (D.41) through $\mathcal{O}(\epsilon^0)$ in Module 1d.
-2. **Replacing overclaimed "Theorems 1 and 2" with explicit analytic proofs vs. clearly labeled numerical checks**:
-   - *Old*: Labeled all dipole and tripole pole cancellations (including $1/\epsilon$) as "Theorem 1" and "Theorem 2" without analytic proofs of the $1/\epsilon$ cancellations.
-   - *New*: Strictly separates what is **analytically proved** from what is **numerically verified at the tested kinematic points**:
-     - **Proposition 1 (Analytic Proof, Sec. 3.1)**: Complete analytic proof of NLO $\mathbf{I}_T^{\mathrm{massive,BN}}(\epsilon)$ and NNLO quartic $\frac{1}{2}(\mathbf{I}_T^{\mathrm{massive,BN}})^2$ finiteness for arbitrary $(N_0, N_m)$.
-     - **Proposition 2 (Analytic Proofs + Collapse Lemma, Sec. 6.1)**: Complete term-by-term analytic proofs of (i) $(m,m)$ $T_R n_l$ at $1/\epsilon^2$ and $C_A$ at $1/\epsilon^3$; (ii) **all** $(m,0)$ $T_R n_l$ poles ($1/\epsilon^3, 1/\epsilon^2, 1/\epsilon$) cancelling every $(\beta_I, \cos\theta_{Ij})$ term (including $\mathrm{Li}_2(d_1)+\mathrm{Li}_2(d_2)$ and $L_{xm}/\beta_I$) identically to exact closed-form $U_j^{T_R n_l}$ (Eq. (6.2), verified in Module 4a to `4.44e-16`); (iii) $(m,0)$ $C_A$ at $1/\epsilon^4$ and $1/\epsilon^3$; and (iv) the exact Color-Conservation Dipole Collapse Lemma (Eq. (6.3)). Explicitly labels the remaining quadrature-evaluated dipole poles—$(m,m)$ $T_R n_l$ at $1/\epsilon$, $(m,m)$ $C_A$ at $1/\epsilon^2, 1/\epsilon$, and $(m,0)$ $C_A$ at $1/\epsilon^2, 1/\epsilon$—as **numerical verifications at the tested kinematic points** (Modules 3b, 4c, 5).
-     - **Proposition 3 (Analytic Proof of $1/\epsilon^3$ and $1/\epsilon^2$ Tripole Cancellation, Sec. 6.2)**: Complete analytic proof that **every $1/\epsilon^3$ and $1/\epsilon^2$ tripole pole** vanishes identically across arbitrary $(N_0, N_m)$ and arbitrary $SU(N_c)$ color-singlet states (simultaneously cancelling massless Glauber and massive Coulomb $1/v_{ij}$ phases via $\lambda_{ij}^{\mathrm{eff}} + \mathcal{I}_{ij}^{(-1),\mathrm{CM}} = 2 - \delta_{i\in\mathrm{in}} - \delta_{j\in\mathrm{in}}$, $i\leftrightarrow j$ symmetry of $\mathcal{I}_{ij}^{(0),\mathrm{CM}}(\hat{n}_k)$, and $\sum_k F^{(kij)} = 0$). Explicitly labels the **$1/\epsilon$ tripole cancellation** (including FNPY $F_1^{(2)}, f_2^{(2)}$) as a **numerical verification at the tested kinematic points** across the 6 QCD processes and $(\mu, E_{\max})$ test in Module 6.
+- **Rewrote [README.md](file:///workspace/submission/PC-001501/README.md) completely**: Replaced the stale Round-0 copy in the submission folder with a clean overview 100% synchronized with the revised `SOLUTION.md` and `verify.py`. Verified programmatically that **zero** stale claims remain in either `README.md` or `SOLUTION.md`:
+  - Zero claims of "first NSC integration of the one-loop soft current" (`arXiv:1911.11524` Sec. D.3 is explicitly credited);
+  - Zero references to "Theorems 1 and 2" or "Massive Dipole Collapse Theorem" (strictly Propositions 1–3 separating analytic proofs from numerical pole checks);
+  - Zero claims of "smooth recovery of the massless finite remainder as $m \to 0$" or that the construction "reduces to `arXiv:2509.08594` as $m_I \to 0$" (explicitly states the color-diagonal mass-log shift $\mathbf{\Delta}_{\mathrm{mass}}^{(1)}$ in Eq. (3.4));
+  - Zero unqualified claims of "proving complete NNLO pole cancellation" or that assembled massive $\mathcal{O}(\epsilon^0)$ remainders are verified.
+- **Shortened all four issue-mirrored sections of `SOLUTION.md` below GitHub anti-truncation limits** (verified programmatically including headings) so the public issue body and its `Earlier submissions this builds on` / `Comparison with known results` text will update cleanly with zero mid-sentence truncation and zero stale claims:
+  - `## Result`: `3366` body / `3377` with heading ($\le 3400$);
+  - `## Which open part`: `1289` body / `1309` with heading ($\le 1400$);
+  - `## Comparison with known results`: `2293` body / `2327` with heading ($\le 2400$);
+  - `## Sources`: `2382` body / `2394` with heading ($\le 2700$).
 
 ---
 
-## Additional Internal Rigor & Numerical Improvements
+## Reviewer Request 3: Stop describing assembled massive $\mathcal{O}(\epsilon^0)$ dipole remainders as verified (or compare them against an independent result) and audit mutation sensitivity
 
-1. **Two algebraic typographical fixes in `SOLUTION.md` Sec. 1**:
-   - Table 1: Corrected $(F^{(kij)})^\dagger = +F^{(kij)}$ (**Hermitian**, with $i F^{(kij)}$ anti-Hermitian; previously misstated as anti-Hermitian).
-   - Eq. (1.1): Corrected the color-commutator sign from $+4i$ to **$-4i$** (verified to `1.85e-14` in Module 1a).
-2. **Opened-sources-only audit in `## Sources`**:
-   - Removed all comparative citations that were not opened from primary sources (`arXiv:0907.4791`, `arXiv:1408.2500`, and former item 16); every one of the 15 arXiv papers plus Issue `#11664` now listed in `## Sources` was directly downloaded, opened, and audited.
-3. **Numerical accuracy upgrades in `verify.py`** (cancellation-free degree-7 endpoint clustering `_poly7_grid`, `log1p`-based `ang_I10`, cancellation-free `r_timelike` and `I_MM_*_analytic`, and explicit `rel(e^-3)` tracking in Module 6):
-   - Module 1a `I^(1)_(1,1)` error: `8.58e-15` $\to$ `3.05e-16`.
-   - Module 3b $(m,m)$ pole cancellation: $T_R n_l$ `6.04e-11` $\to$ `9.41e-15`; $C_A$ `3.34e-08` $\to$ `1.60e-10`.
-   - Module 4c $(m,0)$ pole match: $T_R n_l$ `1.28e-09` $\to$ `8.54e-13`; $C_A$ `4.78e-08` $\to$ `5.30e-10`.
-   - Module 5 full-color matrix dipole collapse relative error: `2.69e-09..8.19e-09` $\to$ `1.22e-11..3.66e-11`.
-   - Module 6 tripole cancellation: added explicit `rel(e^-3)` (`4.67e-17..3.80e-15`); $q\bar{q}\to t\bar{t}, gg\to t\bar{t}, q\bar{q}\to t\bar{t}b\bar{b}$ `rel(e^-1)` improved from `6.71e-11..7.20e-11` $\to$ `2.15e-13..2.32e-13`.
-   - Total runtime: `22.90 s` (old, poles only) $\to$ `33.13 s` (new, with full $\mathcal{O}(\epsilon^0)$ evaluations, `PMAX=4`, 1D `quad` benchmark, Eq. (D.41) benchmark, $\partial P^{(0)}/\partial L_{\max}$ checks, and Module 7a small-mass scan), well under the 5-minute limit with exit code 0 and zero warnings under `-W error`.
+### 3.1 Honest relabeling of Modules 3c and 4c & withdrawal of verification claims for $P_{\{I,J\}}^{(0)}, P_{\{I,j\}}^{(0)}$
+- **Why the previous test was blind**: The $\partial P^{(0)}/\partial L_{\max}$ check differentiates with respect to $L_{\max} = \ln(2E_{\max}/\mu)$, which annihilates every $L_{\max}$-independent additive finite constant imported from `arXiv:2504.20977` or `arXiv:2510.04778`.
+- **What changed**:
+  - In `SOLUTION.md` (`## Result`, `## Claim`, `## Verification`, `## Comparison with known results`), `README.md`, and `verify.py` (Modules 3c and 4c), we **stopped describing the assembled massive dipole remainders $P_{\{I,J\}}^{(0)}$ and $P_{\{I,j\}}^{(0)}$ as verified**.
+  - Modules 3c and 4c now explicitly print `[PASS — poles only]` / `[PASS — evolution only]` for the pole and $\partial P^{(0)}/\partial L_{\max}$ assertions, and `[EVALUATED ONLY]` for the numerical $P_{\{I,J\}}^{(0)}, P_{\{I,j\}}^{(0)}$ values.
+  - In Module 3c, we also resolved and explicitly documented the energy-cutoff difference for $H\to b\bar{b}$: `arXiv:1911.11524` Table 1 uses $E_4+E_5 < 2E_{\max}$ (no $\mathbf{I}_{\mathrm{EO}}$; poles $\le 2.99\times 10^{-5}$, $P^{(0)} = (-89.4747, +160.5960)$), whereas standard NSC (`arXiv:2004.01663`, `2510.04778`) uses $E_2 < E_1 < E_{\max}$ (with $\mathbf{I}_{\mathrm{EO}}$; poles $\le 1.91\times 10^{-9}$, $P^{(0)} = (-86.468178, +208.006126)$). Both cancel poles, and both finite constants are marked `[EVALUATED ONLY]`.
+
+### 3.2 New genuinely independent $\mathcal{O}(\epsilon^0)$ checks & automated mutation-sensitivity audit
+- **Module 1f (new)**: Built a self-contained $O(N^2)$ spectral Legendre Goncharov polylogarithm (GPL) evaluator directly implementing `arXiv:2004.01663` (`anc/results.m`) for back-to-back $(m,m)$ double-soft integrals:
+  - Weight-4 shuffle identity check: `1.9e-15`;
+  - Independent check of `arXiv:2510.04778` (corrected) poles across $\beta \in [0.08, 0.92]$: `(GG: 5.50e-11, QQ: 4.44e-15)`;
+  - Independent check of $\mathcal{O}(\epsilon^0)$ against `arXiv:2004.01663` Eqs. (4.4)–(4.7) threshold expansions: `2.83e-08`;
+  - Independent $\beta = 0.64$ back-to-back (`180°`) value `(+3.9979962, +0.0210619)` smoothly approaching `arXiv:2510.04778` Table 1 (`165.6°`): `(+3.9818443, +0.0226646)`.
+- **Module 9 (new)**: Independent full-color 5-parton $\mathcal{O}(\epsilon^0)$ check of $D_j^{\mathrm{fin,BN}}, P_{\{i,j\}}^{(0),\mathrm{BN}}, \mathbf{I}_{\mathrm{tri}}^{\mathrm{fin,BN}}$ vs `arXiv:2509.08594` ($4\times 4$: `4.15e-15`; $10\times 10$: `1.03e-15`).
+- **Module 10 (new)**: Independent $d$-dimensional quadrature check of $N_c(\epsilon), N_k(\epsilon)$ (`4.44e-16, 2.22e-16`), collinear-finiteness check (with vs without massive legs: `3.96e-04` vs `1.06e+06`), and converged 2D quadrature of massive $W_{ac}, W_{bd}, W_r$.
+- **Automated mutation-sensitivity audit** (`/workspace/work/PC-001501/scratch_mutation_audit.py`, run under `python3 -W error`):
+  - **Part A (8/8 claimed-verified $\mathcal{O}(\epsilon^0)$ components fail immediately on `+1e-3` to `+0.1` mutation)**:
+    1. `D_{T^2}^{BN}` (`+0.01`): `AssertionError` in Module 9a (`max_err = 1.00e-02`);
+    2. `I_S_tilde^(1)` (`+0.01`): `AssertionError` in Module 9b (`max_err = 1.00e-02`);
+    3. `2004.01663` GPL `GG` (`+0.01`): `AssertionError` in Module 1f (`err = 1.00e-02`);
+    4. `(m,m)` 1-loop soft $\mathcal{R}_1^{(0)}$ (`+0.1`): `AssertionError` in Module 1d (`rel_err = 4.07e-04`);
+    5. `DELTA_G[2]` (`+0.01`): `AssertionError` in Module 1e (`err_g = 1.00e-02`);
+    6. `(m,0)` 1-loop soft Eq. (4.5) $\epsilon^0$ (`+0.001`): `AssertionError` in Module 4b (`max_err = 1.00e-03`);
+    7. `D_{T^2}^{Cat}` (`+0.01`): `AssertionError` in Module 9c (`rel_sym = 3.21e-05`);
+    8. `K * Gamma_FSR^{(2),(1)}` (`+0.01`): `AssertionError` in Module 9c (`rel_sym = 1.66e-04`).
+  - **Part B (transparent confirmation of evaluation-only boundary in Modules 3c/4c)**: Mutating `O_S_0 = 3.5712515 -> 999.0` shifts $P_{C_A}^{(0)}$ from `-6.181882` to `+989.246866` while the $\partial P^{(0)}/\partial L_{\max}$ check stays at `8.82e-10 < 1e-7`, directly reproducing the reviewer's finding and justifying the strict `[EVALUATED ONLY]` classification.
+
+---
+
+## Verification Runtime & Summary Comparison (Round 1 $\to$ Round 2)
+
+- **Command**: `python3 -W error /workspace/submission/PC-001501/verify.py`
+- **Round 1**: 8 modules, `33.13 s`, exit code 0.
+- **Round 2**: **10 modules** (adding Module 1f, standard-NSC $H\to b\bar{b}$ in Module 3c, Module 9, and Module 10), **`70.95 s`**, **exit code 0**, **zero warnings** under `-W error`, Python 3 stdlib + `numpy` + `scipy` only, zero network calls.
+
+---
+
+## Updated Public Issue Metadata
+
+- **Proposed Updated Issue Title**: `[PC-1501] Partial Result: Massive Extension of the General NNLO Nested Soft-Collinear Subtraction Framework (Operators, Pole Cancellations, Catani-to-BN Conversion & Errata)`
+- **Claim Status**: `partial result`
+- **Pinned Folder Sync Confirmation**: [README.md](file:///workspace/submission/PC-001501/README.md) has been rewritten from scratch and verified 100% synchronized with [SOLUTION.md](file:///workspace/submission/PC-001501/SOLUTION.md) and [verify.py](file:///workspace/submission/PC-001501/verify.py) (zero leftover Round-0 claims of "first NSC integration", "Theorems 1 and 2", smooth $m_I\to 0$ reduction to `arXiv:2509.08594`, or unqualified pole-cancellation / $\mathcal{O}(\epsilon^0)$ verification).
+- **Issue Body / `Earlier submissions this builds on` Anti-Truncation Check**: All four issue-mirrored sections in `SOLUTION.md` are verified under their character limits (heading included) so the issue description and `Earlier submissions this builds on` (`## Comparison with known results`) update cleanly without truncation:
+  - `## Result`: `3377 / 3400` chars
+  - `## Which open part`: `1309 / 1400` chars
+  - `## Comparison with known results`: `2327 / 2400` chars
+  - `## Sources`: `2394 / 2700` chars

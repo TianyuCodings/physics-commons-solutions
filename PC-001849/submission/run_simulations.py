@@ -6,7 +6,8 @@ Physics Commons problem PC-001849 (PC-1849):
 
 Generates all compact JSON datasets archived in ./data/:
   --stage bethe    -> data/bethe_50k.json      (N_pop=50000 coupled-cavity Bethe 1RSB + Gardner)
-  --stage statics  -> data/statics_3d.json     (L=4,6,8 PT statics, L=4,6 entropy, L=6 FP, annealed e_GS UB)
+  --stage statics  -> data/statics_3d.json     (L=4,6,8 PT statics, L=4,6 entropy, L=4,6 equilibrated loop-PT FP, annealed e_GS UB)
+  --stage fp_eq    -> updates the equilibrated L=4,6 loop-PT Franz-Parisi block inside data/statics_3d.json
   --stage rattler  -> data/rattler_pinning.json (L=10 static-vs-dynamic rattler pinning decomposition)
   --stage pts_dyn  -> data/pts_dyn_L14.json    (L=14 bulk PT + dynamics + chi4/xi4 + k=0..5 dual-start PTS
                                                 + L=10,12 finite-size checks)
@@ -676,72 +677,201 @@ def run_anneal_gs_ub(nbr, J_nbr, n_restarts, seed):
 
 
 @njit(cache=True)
-def run_fp_dual_eps_pt(ref, nbr, J_nbr, beta, eps_grid, n_therm, n_meas, seed):
+def run_fp_loop_pt(ref, nbr, J_nbr, loop_betas, loop_eps, n_target, n_therm, n_meas, seed):
+    """
+    Closed-loop (beta, eps) Parallel Tempering + exact global S_7 color-permutation moves
+    for the quenched Franz-Parisi ensemble P(sigma | ref) propto exp(-beta H(sigma) + beta eps M(sigma, ref)).
+    Runs two independent ensembles: planted start (all replicas initialized at ref) and
+    random start (all replicas initialized i.i.d. uniform).
+    Uses exact lookup tables for exp(-beta * d) and exp(beta * eps) for speed.
+    """
     np.random.seed(seed)
-    N = len(ref); nG = len(eps_grid)
-    sp_pl = np.empty((nG, N), dtype=np.int8)
-    sp_rn = np.empty((nG, N), dtype=np.int8)
-    M_pl = np.empty(nG, dtype=np.int64)
-    M_rn = np.empty(nG, dtype=np.int64)
-    for g in range(nG):
-        m2 = 0
-        for i in range(N):
-            sp_pl[g, i] = ref[i]
-            s = np.random.randint(0, 7)
-            sp_rn[g, i] = s
-            if s == ref[i]: m2 += 1
-        M_pl[g] = N; M_rn[g] = m2
+    N = len(ref)
+    nL = len(loop_betas)
+    exp_tabs = make_exp_tabs(loop_betas)
+    eb_ep = np.empty(nL, dtype=np.float64)
+    for g in range(nL):
+        eb_ep[g] = math.exp(loop_betas[g] * loop_eps[g])
 
-    h = np.empty(7, dtype=np.float64)
+    sp = np.empty((2, nL, N), dtype=np.int8)
+    E = np.empty((2, nL), dtype=np.int64)
+    M = np.empty((2, nL), dtype=np.int64)
+
+    for g in range(nL):
+        m_rn = 0
+        for i in range(N):
+            sp[0, g, i] = ref[i]
+            s = np.random.randint(0, 7)
+            sp[1, g, i] = s
+            if s == ref[i]:
+                m_rn += 1
+        E[0, g] = compute_energy_all(sp[0, g], nbr, J_nbr)
+        E[1, g] = compute_energy_all(sp[1, g], nbr, J_nbr)
+        M[0, g] = N
+        M[1, g] = m_rn
+
+    h = np.empty(7, dtype=np.int32)
     w = np.empty(7, dtype=np.float64)
-    q_pl = np.zeros(nG); q_rn = np.zeros(nG); cnt = 0
+    Cmat = np.empty((7, 7), dtype=np.int64)
+    perm = np.empty(7, dtype=np.int8)
+
+    q_sum = np.zeros((2, n_target), dtype=np.float64)
+    q2_sum = np.zeros((2, n_target), dtype=np.float64)
+    nbins = 35
+    q_hist = np.zeros((2, n_target, nbins), dtype=np.float64)
+    acc = np.zeros(nL, dtype=np.int64)
+    att = np.zeros(nL, dtype=np.int64)
+    cnt = 0
+
     for sw in range(n_therm + n_meas):
-        for g in range(nG):
-            ep = eps_grid[g]
-            for is_rn in range(2):
-                sp = sp_rn[g] if is_rn == 1 else sp_pl[g]
-                dm = 0
+        for ens in range(2):
+            for g in range(nL):
+                beta = loop_betas[g]
+                ep = loop_eps[g]
+                efac = eb_ep[g]
+                etab = exp_tabs[g]
+                dE = 0
+                dM = 0
                 for i in range(N):
-                    old_s = sp[i]; rs = ref[i]
-                    for c in range(7): h[c] = 0.0
-                    for m in range(26): h[sp[nbr[i, m]]] += J_nbr[i, m]
-                    h[rs] += ep
+                    old_s = sp[ens, g, i]
+                    rs = ref[i]
+                    for c in range(7):
+                        h[c] = 0
+                    for m in range(26):
+                        h[sp[ens, g, nbr[i, m]]] += J_nbr[i, m]
                     hmax = h[0]
                     for c in range(1, 7):
-                        if h[c] > hmax: hmax = h[c]
+                        if h[c] > hmax:
+                            hmax = h[c]
                     tot = 0.0
                     for c in range(7):
-                        tot += math.exp(beta * (h[c] - hmax))
+                        wv = etab[hmax - h[c]]
+                        if c == rs and ep != 0.0:
+                            wv *= efac
+                        tot += wv
                         w[c] = tot
                     u = np.random.random() * tot
                     new_s = 6
                     for c in range(6):
-                        if u < w[c]: new_s = c; break
+                        if u < w[c]:
+                            new_s = c
+                            break
                     if new_s != old_s:
-                        sp[i] = new_s
-                        if new_s == rs: dm += 1
-                        elif old_s == rs: dm -= 1
-                if is_rn == 1: M_rn[g] += dm
-                else: M_pl[g] += dm
+                        sp[ens, g, i] = new_s
+                        dE -= (h[new_s] - h[old_s])
+                        if new_s == rs:
+                            dM += 1
+                        elif old_s == rs:
+                            dM -= 1
+                E[ens, g] += dE
+                M[ens, g] += dM
+
+                # Exact global S_7 color-permutation move (leaves E strictly invariant!)
+                if ep == 0.0:
+                    for c in range(7):
+                        perm[c] = c
+                    for c in range(6, 0, -1):
+                        j = np.random.randint(0, c + 1)
+                        tmp = perm[c]; perm[c] = perm[j]; perm[j] = tmp
+                    m_new = 0
+                    for i in range(N):
+                        ns = perm[sp[ens, g, i]]
+                        sp[ens, g, i] = ns
+                        if ns == ref[i]:
+                            m_new += 1
+                    M[ens, g] = m_new
+                else:
+                    for a in range(7):
+                        for b in range(7):
+                            Cmat[a, b] = 0
+                    for i in range(N):
+                        Cmat[sp[ens, g, i], ref[i]] += 1
+                    for c in range(7):
+                        perm[c] = c
+                    cur_m = M[ens, g]
+                    changed = False
+                    for _ in range(6):
+                        a = np.random.randint(0, 7)
+                        b = np.random.randint(0, 6)
+                        if b >= a:
+                            b += 1
+                        pa = 0; pb = 0
+                        for c in range(7):
+                            if perm[c] == a: pa = c
+                            if perm[c] == b: pb = c
+                        dm = (Cmat[pa, b] + Cmat[pb, a]) - (Cmat[pa, a] + Cmat[pb, b])
+                        arg = beta * ep * dm
+                        if arg >= 0.0 or np.random.random() < math.exp(arg):
+                            perm[pa] = b; perm[pb] = a
+                            cur_m += dm
+                            changed = True
+                    if changed:
+                        for i in range(N):
+                            sp[ens, g, i] = perm[sp[ens, g, i]]
+                        M[ens, g] = cur_m
+
+        # Cyclic-ring (beta, eps) Parallel Tempering swaps (even nL)
         off = sw & 1
-        for g in range(off, nG - 1, 2):
-            deps = beta * (eps_grid[g + 1] - eps_grid[g])
-            arg1 = deps * (M_pl[g] - M_pl[g + 1])
-            if arg1 >= 0.0 or np.random.random() < math.exp(arg1):
-                tm = M_pl[g]; M_pl[g] = M_pl[g + 1]; M_pl[g + 1] = tm
-                for i in range(N):
-                    ts = sp_pl[g, i]; sp_pl[g, i] = sp_pl[g + 1, i]; sp_pl[g + 1, i] = ts
-            arg2 = deps * (M_rn[g] - M_rn[g + 1])
-            if arg2 >= 0.0 or np.random.random() < math.exp(arg2):
-                tm = M_rn[g]; M_rn[g] = M_rn[g + 1]; M_rn[g + 1] = tm
-                for i in range(N):
-                    ts = sp_rn[g, i]; sp_rn[g, i] = sp_rn[g + 1, i]; sp_rn[g + 1, i] = ts
+        for ens in range(2):
+            for k in range(off, nL, 2):
+                k2 = k + 1 if (k + 1) < nL else 0
+                if ens == 0:
+                    att[k] += 1
+                arg = ((loop_betas[k] - loop_betas[k2]) * (E[ens, k] - E[ens, k2])
+                       - (loop_betas[k] * loop_eps[k] - loop_betas[k2] * loop_eps[k2]) * (M[ens, k] - M[ens, k2]))
+                if arg >= 0.0 or np.random.random() < math.exp(arg):
+                    if ens == 0:
+                        acc[k] += 1
+                    te = E[ens, k]; E[ens, k] = E[ens, k2]; E[ens, k2] = te
+                    tm = M[ens, k]; M[ens, k] = M[ens, k2]; M[ens, k2] = tm
+                    for i in range(N):
+                        ts = sp[ens, k, i]; sp[ens, k, i] = sp[ens, k2, i]; sp[ens, k2, i] = ts
+
         if sw >= n_therm and ((sw - n_therm) % 4 == 0):
             cnt += 1
-            for g in range(nG):
-                q_pl[g] += (7.0 * (M_pl[g] / N) - 1.0) / 6.0
-                q_rn[g] += (7.0 * (M_rn[g] / N) - 1.0) / 6.0
-    return q_pl / cnt, q_rn / cnt
+            for ens in range(2):
+                for g in range(n_target):
+                    qv = (7.0 * (M[ens, g] / N) - 1.0) / 6.0
+                    q_sum[ens, g] += qv
+                    q2_sum[ens, g] += qv * qv
+                    bi = int((qv + 1.0 / 6.0) / (7.0 / 6.0) * nbins)
+                    if bi < 0: bi = 0
+                    if bi >= nbins: bi = nbins - 1
+                    q_hist[ens, g, bi] += 1.0
+
+    min_acc = 1.0
+    for k in range(nL):
+        if att[k] > 0:
+            r = acc[k] / att[k]
+            if r < min_acc:
+                min_acc = r
+    return q_sum / cnt, q2_sum / cnt, q_hist / cnt, min_acc
+
+
+def build_fp_loop(T_star, eps_grid, L):
+    """Build an even-length closed loop in (T, eps) around the crossover region."""
+    N = L ** 3
+    eps_max = float(eps_grid[-1])
+    T_top = 1.05
+    T_list = [float(T_star)] * len(eps_grid)
+    E_list = [float(e) for e in eps_grid]
+    Ts_up = build_optimal_ladder(T_star, T_top, N, target_dS=0.90)
+    for Tv in Ts_up[1:]:
+        T_list.append(float(Tv))
+        E_list.append(eps_max)
+    n_hi_eps = 6 if L == 4 else 10
+    for ev in np.linspace(eps_max, 0.0, n_hi_eps + 2)[1:-1]:
+        T_list.append(float(T_top))
+        E_list.append(float(ev))
+    Ts_dn = build_optimal_ladder(T_star, T_top, N, target_dS=0.88)
+    for Tv in Ts_dn[::-1][:-1]:
+        T_list.append(float(Tv))
+        E_list.append(0.0)
+    if len(T_list) % 2 == 1:
+        mid_idx = len(eps_grid) + len(Ts_up)
+        T_list.insert(mid_idx, float(T_top))
+        E_list.insert(mid_idx, 0.5 * (E_list[mid_idx - 1] + E_list[mid_idx]))
+    return 1.0 / np.array(T_list, dtype=np.float64), np.array(E_list, dtype=np.float64)
 
 
 def _worker_statics(args):
@@ -765,35 +895,133 @@ def _worker_anneal(args):
     return run_anneal_gs_ub(nbr, J, n_restarts, base_seed + sid * 31337 + 9)
 
 
-def _worker_fp(args):
-    sid, base_seed, fp_targets, eps_grid = args
-    L = 6; N = 216
+def _worker_fp_eq(args):
+    L, sid, base_seed, fp_targets, eps_grid, n_therm, n_meas = args
+    N = L ** 3
     nbr, eid, ne, _, _ = build_neighbors(L)
     J = sample_J(eid, ne, base_seed + sid * 10007)
-    Ts = build_optimal_ladder(0.410, 1.25, N, target_dS=0.82)
-    betas = 1.0 / Ts
-    # Equilibrate reference configuration
+    Ts_bulk = build_optimal_ladder(min(fp_targets) - 0.01, 1.25, N, target_dS=0.80)
+    Ts_all = np.sort(np.unique(np.concatenate([Ts_bulk, np.array(fp_targets, dtype=np.float64)])))
+    betas_all = 1.0 / Ts_all
     np.random.seed(base_seed + sid * 1777)
-    sp = np.random.randint(0, 7, size=(len(Ts), N)).astype(np.int8)
-    E = np.array([compute_energy_all(sp[t], nbr, J) for t in range(len(Ts))], dtype=np.int64)
-    exp_tabs = make_exp_tabs(betas)
+    sp = np.random.randint(0, 7, size=(len(Ts_all), N)).astype(np.int8)
+    E = np.array([compute_energy_all(sp[t], nbr, J) for t in range(len(Ts_all))], dtype=np.int64)
+    exp_tabs = make_exp_tabs(betas_all)
     all_sites = np.arange(N, dtype=np.int32)
-    for sw in range(2500):
-        for t in range(len(Ts)):
+    for sw in range(3000):
+        for t in range(len(Ts_all)):
             E[t] = hb_sweep_subset(sp[t], all_sites, nbr, J, exp_tabs[t], E[t])
         off = sw & 1
-        for t in range(off, len(Ts) - 1, 2):
-            arg = (betas[t] - betas[t + 1]) * (E[t] - E[t + 1])
+        for t in range(off, len(Ts_all) - 1, 2):
+            arg = (betas_all[t] - betas_all[t + 1]) * (E[t] - E[t + 1])
             if arg >= 0.0 or np.random.random() < math.exp(arg):
                 E[t], E[t + 1] = E[t + 1], E[t]
                 tmp = sp[t].copy(); sp[t] = sp[t + 1]; sp[t + 1] = tmp
-    t_idxs = [int(np.argmin(np.abs(Ts - tt))) for tt in fp_targets]
-    qpl = np.zeros((len(t_idxs), len(eps_grid)))
-    qrn = np.zeros((len(t_idxs), len(eps_grid)))
-    for fi, ti in enumerate(t_idxs):
-        qp, qr = run_fp_dual_eps_pt(sp[ti], nbr, J, float(betas[ti]), eps_grid, 1000, 1000, base_seed + sid * 500 + fi)
-        qpl[fi] = qp; qrn[fi] = qr
-    return Ts[t_idxs], qpl, qrn
+    nT_t = len(fp_targets); nG = len(eps_grid)
+    qm = np.zeros((nT_t, 2, nG))
+    q2m = np.zeros((nT_t, 2, nG))
+    qh = np.zeros((nT_t, 2, nG, 35))
+    min_accs = np.zeros(nT_t)
+    for fi, Tv in enumerate(fp_targets):
+        ti = int(np.argmin(np.abs(Ts_all - Tv)))
+        lb, le = build_fp_loop(float(Ts_all[ti]), eps_grid, L)
+        qs, q2s, hst, ma = run_fp_loop_pt(sp[ti], nbr, J, lb, le, nG, n_therm, n_meas, base_seed + sid * 700 + fi)
+        qm[fi] = qs; q2m[fi] = q2s; qh[fi] = hst; min_accs[fi] = ma
+    return qm, q2m, qh, min_accs
+
+
+def compute_fp_eq_block():
+    """Run genuinely equilibrated closed-loop (T, eps)-PT + global S_7 FP scans on L=4 and L=6."""
+    nbr4, eid4, ne4, _, _ = build_neighbors(4)
+    J4 = sample_J(eid4, ne4, 1)
+    lb4, le4 = build_fp_loop(0.5, np.array([0.0, 0.2]), 4)
+    run_fp_loop_pt(np.zeros(64, dtype=np.int8), nbr4, J4, lb4, le4, 2, 5, 10, 1)
+
+    target_Ts = [0.435, 0.459, 0.511, 0.590]
+    fp_eq_out = {}
+    configs = [
+        (4, 32, np.array([0.0, 0.04, 0.08, 0.12, 0.16, 0.20, 0.24, 0.29, 0.35, 0.43, 0.54]), 2500, 3500),
+        (6, 24, np.array([0.0, 0.02, 0.04, 0.05, 0.06, 0.08, 0.10, 0.125, 0.155, 0.19, 0.235, 0.29, 0.36, 0.44]), 5000, 7000),
+    ]
+    n_w = min(24, os.cpu_count() or 8)
+    for L, nsamp, eps_grid, nth, nme in configs:
+        tfp = time.time()
+        N = L ** 3
+        with ProcessPoolExecutor(max_workers=n_w) as ex:
+            outs = list(ex.map(_worker_fp_eq, [(L, s, 61415 + 1000 * L, target_Ts, eps_grid, nth, nme) for s in range(nsamp)]))
+        qm = np.array([o[0] for o in outs])
+        q2m = np.array([o[1] for o in outs])
+        qh = np.array([o[2] for o in outs])
+        ma = np.min([o[3] for o in outs], axis=0)
+        rows = []
+        for fi, Tv in enumerate(target_Ts):
+            q_pl = qm[:, fi, 0, :].mean(axis=0)
+            q_rn = qm[:, fi, 1, :].mean(axis=0)
+            diff = q_pl - q_rn
+            diff_err = (qm[:, fi, 0, :] - qm[:, fi, 1, :]).std(axis=0) / math.sqrt(nsamp)
+            q_eq = 0.5 * (q_pl + q_rn)
+            var_pl = q2m[:, fi, 0, :] - qm[:, fi, 0, :] ** 2
+            var_rn = q2m[:, fi, 1, :] - qm[:, fi, 1, :] ** 2
+            chi_th = (6.0 / 7.0) * N * (1.0 / Tv) * 0.5 * (var_pl.mean(axis=0) + var_rn.mean(axis=0))
+            ipk = int(np.argmax(chi_th))
+            p_pk = 0.5 * (qh[:, fi, 0, ipk, :].mean(axis=0) + qh[:, fi, 1, ipk, :].mean(axis=0))
+            # Legendre potential beta * [V_FP(q_ref=0.65) - V_FP(0)] = (6/7) * beta * int_0^{0.65} eps_eq(q) dq
+            q_leg = 0.65
+            # Interpolate eps(q) on monotone q_eq
+            idx_hi = int(np.searchsorted(q_eq, q_leg))
+            if 0 < idx_hi < len(q_eq):
+                q_arr = np.concatenate([[0.0], q_eq[1:idx_hi], [q_leg]])
+                frac = (q_leg - q_eq[idx_hi - 1]) / max(1e-12, q_eq[idx_hi] - q_eq[idx_hi - 1])
+                eps_hi = eps_grid[idx_hi - 1] + frac * (eps_grid[idx_hi] - eps_grid[idx_hi - 1])
+                e_arr = np.concatenate([[0.0], eps_grid[1:idx_hi], [eps_hi]])
+                beta_dV_065 = float((6.0 / 7.0) / Tv * np.sum(0.5 * (e_arr[:-1] + e_arr[1:]) * np.diff(q_arr)))
+            else:
+                beta_dV_065 = float("nan")
+            rows.append({
+                "T": float(Tv),
+                "min_loop_acc": float(ma[fi]),
+                "max_abs_diff": float(np.max(np.abs(diff))),
+                "max_z": float(np.max(np.abs(diff) / np.maximum(1e-9, diff_err))),
+                "chi_peak": float(chi_th[ipk]),
+                "chi_peak_over_N": float(chi_th[ipk] / N),
+                "eps_peak": float(eps_grid[ipk]),
+                "q_at_peak": float(q_eq[ipk]),
+                "beta_dV_q065": beta_dV_065,
+                "s_sym_ln7f_over_N": float(math.lgamma(8.0) / N),
+                "q_pl": [float(v) for v in q_pl],
+                "q_rn": [float(v) for v in q_rn],
+                "q_eq": [float(v) for v in q_eq],
+                "diff_err": [float(v) for v in diff_err],
+                "chi_th": [float(v) for v in chi_th],
+                "P_eq_at_peak": [float(v) for v in p_pk],
+            })
+        fp_eq_out[f"L{L}"] = {
+            "L": L, "N": N, "nsamp": nsamp, "n_therm": nth, "n_meas": nme,
+            "eps_grid": [float(v) for v in eps_grid],
+            "hist_bin_centers": [float(-1.0 / 6.0 + (b + 0.5) * (7.0 / 6.0) / 35.0) for b in range(35)],
+            "rows": rows,
+        }
+        print(f"  Equilibrated FP loop-PT L={L} (nsamp={nsamp}) in {time.time()-tfp:.1f}s:")
+        for r in rows:
+            print(f"    T={r['T']:.3f} | min_acc={r['min_loop_acc']:.3f} | q(0)={r['q_pl'][0]:+.4f}/{r['q_rn'][0]:+.4f} | "
+                  f"max|pl-rn|={r['max_abs_diff']:.4f} (max_z={r['max_z']:.2f}) | "
+                  f"chi_pk={r['chi_peak']:.2f} (chi/N={r['chi_peak_over_N']:.4f}) at eps*={r['eps_peak']:.3f} | "
+                  f"beta*dV(0.65)={r['beta_dV_q065']:.4f} vs ln(7!)/N={r['s_sym_ln7f_over_N']:.4f}")
+    return fp_eq_out
+
+
+def run_stage_fp_eq():
+    t0 = time.time()
+    print("=== STAGE B-FP: Equilibrated Closed-Loop (T, eps)-PT + Global S_7 Franz-Parisi (L=4, 6) ===")
+    fp_eq_out = compute_fp_eq_block()
+    path = os.path.join(DATA_DIR, "statics_3d.json")
+    with open(path, "r") as f:
+        d = json.load(f)
+    d.pop("franz_parisi_L6", None)
+    d["franz_parisi_eq"] = fp_eq_out
+    with open(path, "w") as f:
+        json.dump(d, f, indent=2)
+    print(f"Updated {path} with franz_parisi_eq in {time.time()-t0:.1f}s.")
 
 
 def run_stage_statics():
@@ -805,7 +1033,6 @@ def run_stage_statics():
     run_pt_statics_3rep(nbr4, J4, linf4, np.array([2.0, 1.0]), 5, 10, 2, 1)
     run_pt_entropy_1rep(nbr4, J4, np.array([2.0, 1.0]), 5, 10, 1)
     run_anneal_gs_ub(nbr4, J4, 1, 1)
-    run_fp_dual_eps_pt(np.zeros(64, dtype=np.int8), nbr4, J4, 1.5, np.array([0.0, 0.2]), 5, 10, 1)
 
     statics_out = {}
     for L, nsamp, n_th, n_me, T_min, dS, targets in [
@@ -910,32 +1137,14 @@ def run_stage_statics():
         }
         print(f"  Annealed e_GS UB L={L}: {vals.mean():+.5f} +/- {vals.std()/math.sqrt(nsamp):.5f} J ({time.time()-ta:.1f}s)")
 
-    # Dual-start Franz-Parisi on L=6
-    tfp = time.time()
-    fp_targets = [0.425, 0.447, 0.470, 0.517, 0.591, 0.669]
-    eps_grid = np.array([0.0, 0.02, 0.04, 0.06, 0.085, 0.11, 0.14, 0.18, 0.23, 0.29, 0.36, 0.45, 0.56, 0.70, 0.90, 1.15], dtype=np.float64)
-    nsamp_fp = 24
-    with ProcessPoolExecutor(max_workers=N_WORKERS) as ex:
-        fouts = list(ex.map(_worker_fp, [(s, 61415, fp_targets, eps_grid) for s in range(nsamp_fp)]))
-    T_fp = fouts[0][0]
-    qpl_fp = np.mean([o[1] for o in fouts], axis=0)
-    qrn_fp = np.mean([o[2] for o in fouts], axis=0)
-    fp_rows = []
-    for fi, Tv in enumerate(T_fp):
-        hyst = float(np.max(np.abs(qpl_fp[fi] - qrn_fp[fi])))
-        fp_rows.append({
-            "T": float(Tv), "max_hyst": hyst,
-            "q_pl": [float(v) for v in qpl_fp[fi]],
-            "q_rn": [float(v) for v in qrn_fp[fi]],
-        })
-    print(f"  Franz-Parisi L=6 (nsamp={nsamp_fp}) in {time.time()-tfp:.1f}s: " +
-          ", ".join([f"T={r['T']:.3f}:hyst={r['max_hyst']:.3f}" for r in fp_rows]))
+    # Equilibrated closed-loop (T, eps)-PT + global S_7 Franz-Parisi on L=4 and L=6
+    fp_eq_out = compute_fp_eq_block()
 
     out = {
         "statics": statics_out,
         "entropy": entropy_out,
         "annealed_gs_upper_bound": anneal_out,
-        "franz_parisi_L6": {"nsamp": nsamp_fp, "eps_grid": [float(v) for v in eps_grid], "rows": fp_rows},
+        "franz_parisi_eq": fp_eq_out,
         "runtime_sec": round(time.time() - t0, 2),
     }
     os.makedirs(DATA_DIR, exist_ok=True)
@@ -1704,12 +1913,14 @@ def run_stage_pts_dyn():
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--stage", choices=["bethe", "statics", "rattler", "pts_dyn", "all"], default="all")
+    ap.add_argument("--stage", choices=["bethe", "statics", "fp_eq", "rattler", "pts_dyn", "all"], default="all")
     args = ap.parse_args()
     if args.stage in ("bethe", "all"):
         run_stage_bethe()
     if args.stage in ("statics", "all"):
         run_stage_statics()
+    if args.stage == "fp_eq":
+        run_stage_fp_eq()
     if args.stage in ("rattler", "all"):
         run_stage_rattler()
     if args.stage in ("pts_dyn", "all"):

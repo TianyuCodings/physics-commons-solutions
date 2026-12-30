@@ -1,5 +1,5 @@
 ====================================================================================
-VERIFICATION SUITE FOR PC-001851 (Revision 1: Bounded-Model Dichotomy & HS Benchmark)
+VERIFICATION SUITE FOR PC-001851 (Revision 2: Bounded Dichotomy & Chong/ECNLE Audit)
 ====================================================================================
 
 [SECTION 1] 3D Hard-Sphere Structure Factors & Ideal MCT Critical Manifold (M=100, dk=0.4)
@@ -18,7 +18,7 @@ VERIFICATION SUITE FOR PC-001851 (Revision 1: Bounded-Model Dichotomy & HS Bench
     alpha=-0.90: p_++=0.0718, 4/p_++= 55.72, v_coex_ODE=diverges, v_pin_Gauss=11.24487 +/- 0.100 (f_hi=0.9023)
     alpha=-0.45: exact ODE root v_coex_ODE = 14.82100 (diverges as 1/(2*alpha+1) -> inf at alpha -> -0.5+)
     Case 3 ODE (M = v(f + D f'')^2): v_coex = 4.73089889 (+18.272%)
-  2B. Reviewer's alpha = -1 (v = -u, p_++ = 0) Total-Melting Counterexample:
+  2B. Exact alpha = -1 (v = -u, p_++ = 0) Total-Melting Counterexample:
     1D lattice (M_i = v f_{i-1} f_{i+1}, f_0=0): exact total melting (f_i == 0) verified at v = 5, 20, 1000.
     Gaussian alpha=-1 (v=-u, ell/dx=8): total melting verified for v = 4.3, 5, 10, 20, 50;
     exact discrete-grid self-term threshold 4/k_0(dx) = 4*sqrt(2*pi)*ell/dx verified at ell/dx=4 (40.11), 8 (80.21), 16 (160.42) -> inf.
@@ -55,30 +55,31 @@ VERIFICATION SUITE FOR PC-001851 (Revision 1: Bounded-Model Dichotomy & HS Bench
     seed=456, phi=0.5260 (p_loc_liq=0.361): <f(k*, inf)>=0.90011, frac_arrest=1.0000
     seed=789, phi=0.5260 (p_loc_liq=0.377): <f(k*, inf)>=0.88349, frac_arrest=1.0000
 
-[SECTION 3] Phenomenological Conserved Collective MCT + ECNLE Closure, Benchmarks & Sensitivity
+[SECTION 3] Phenomenological Conserved Collective MCT + ECNLE Closure, Chong 1/f_k^s & Benchmarks
   3A. Microscopic NLE barrier onset: phi_c^NLE(PY) = 0.43154, phi_c^NLE(VW) = 0.43825
 
-  [PY] Baseline MCT+ECNLE Crossover Table (M=100, dk=0.4, k*=7.00, exact Fuchs-Götze):
-       phi |    F_B   F_el     dr |   tau_MCT   tau_NLE  tau_full beta_K | chi_act  chi_el
-   0.44000 |  0.052  0.001 0.0840 |  2.39e-01  2.16e-01  2.16e-01  0.915 |  0.0967  0.0000
-   0.46000 |  0.351  0.009 0.1457 |  4.62e-01  3.52e-01  3.53e-01  0.927 |  0.2363  0.0018
-   0.48000 |  0.852  0.034 0.1811 |  1.26e+00  6.91e-01  7.00e-01  0.933 |  0.4447  0.0123
-   0.49000 |  1.182  0.060 0.1948 |  2.71e+00  1.06e+00  1.09e+00  0.937 |  0.5983  0.0276
-   0.50000 |  1.572  0.099 0.2070 |  8.71e+00  1.74e+00  1.84e+00  0.940 |  0.7887  0.0573
-   0.51000 |  2.026  0.157 0.2183 |  9.87e+01  3.06e+00  3.44e+00  0.942 |  0.9652  0.1093
-   0.51591 |  2.329  0.203 0.2249 |       inf  4.42e+00  5.22e+00  0.944 |  1.0000  0.1533
-   0.52500 |  2.846  0.299 0.2349 |       inf  8.04e+00  1.06e+01  0.949 |  1.0000  0.2390
-   0.54000 |  3.855  0.554 0.2523 |       inf  2.31e+01  3.99e+01  0.957 |  1.0000  0.4207
-   0.55000 |  4.650  0.830 0.2651 |       inf  4.90e+01  1.12e+02  0.961 |  1.0000  0.5627
-   0.56000 |  5.556  1.247 0.2793 |       inf  1.10e+02  3.82e+02  0.961 |  1.0000  0.7123
-   0.57000 |  6.587  1.748 0.2949 |       inf  2.67e+02  1.54e+03  0.960 |  1.0000  0.8258
-   0.58000 |  7.759  2.624 0.3117 |       inf  7.20e+02  9.92e+03  0.959 |  1.0000  0.9275
-   0.58500 |  8.402  3.199 0.3204 |       inf  1.24e+03  3.03e+04  0.960 |  1.0000  0.9592
-   0.59000 |  9.088  3.895 0.3291 |       inf  2.20e+03  1.08e+05  0.961 |  1.0000  0.9797
-   0.59500 |  9.818  4.723 0.3378 |       inf  4.05e+03  4.55e+05  0.963 |  1.0000  0.9911
-   0.60000 | 10.595  5.698 0.3464 |       inf  7.78e+03  2.32e+06  0.966 |  1.0000  0.9966
+  [PY] Baseline MCT+ECNLE (no 1/f_k^s) vs Chong (2008, Eq. 14-15) 1/f_k^s Crossover Table (M=100, dk=0.4, k*=7.00):
+       phi |    F_B   F_el     dr |   tau_MCT   tau_NLE  tau_full beta_K | chi_act  chi_el | fs(k*)  tau_Chfs Ch/base
+   0.44000 |  0.052  0.001 0.0840 |  2.39e-01  2.16e-01  2.16e-01  0.915 |  0.0967  0.0000 | 0.7608  2.04e-01  0.9441
+   0.46000 |  0.351  0.009 0.1457 |  4.62e-01  3.52e-01  3.53e-01  0.927 |  0.2363  0.0018 | 0.7608  3.14e-01  0.8897
+   0.48000 |  0.852  0.034 0.1811 |  1.26e+00  6.91e-01  7.00e-01  0.933 |  0.4447  0.0123 | 0.7608  5.76e-01  0.8228
+   0.49000 |  1.182  0.060 0.1948 |  2.71e+00  1.06e+00  1.09e+00  0.937 |  0.5983  0.0276 | 0.7608  8.48e-01  0.7803
+   0.50000 |  1.572  0.099 0.2070 |  8.71e+00  1.74e+00  1.84e+00  0.940 |  0.7887  0.0573 | 0.7608  1.35e+00  0.7321
+   0.51000 |  2.026  0.157 0.2183 |  9.87e+01  3.06e+00  3.44e+00  0.942 |  0.9652  0.1093 | 0.7608  2.34e+00  0.6819
+   0.51591 |  2.329  0.203 0.2249 |       inf  4.42e+00  5.22e+00  0.944 |  1.0000  0.1533 | 0.7608  3.42e+00  0.6545
+   0.52500 |  2.846  0.299 0.2349 |       inf  8.04e+00  1.06e+01  0.949 |  1.0000  0.2390 | 0.8727  8.38e+00  0.7926
+   0.54000 |  3.855  0.554 0.2523 |       inf  2.31e+01  3.99e+01  0.957 |  1.0000  0.4207 | 0.9220  3.44e+01  0.8618
+   0.55000 |  4.650  0.830 0.2651 |       inf  4.90e+01  1.12e+02  0.961 |  1.0000  0.5627 | 0.9401  1.00e+02  0.8927
+   0.56000 |  5.556  1.247 0.2793 |       inf  1.10e+02  3.82e+02  0.961 |  1.0000  0.7123 | 0.9529  3.50e+02  0.9158
+   0.57000 |  6.587  1.748 0.2949 |       inf  2.67e+02  1.54e+03  0.960 |  1.0000  0.8258 | 0.9623  1.43e+03  0.9332
+   0.58000 |  7.759  2.624 0.3117 |       inf  7.20e+02  9.92e+03  0.959 |  1.0000  0.9275 | 0.9694  9.39e+03  0.9466
+   0.58500 |  8.402  3.199 0.3204 |       inf  1.24e+03  3.03e+04  0.960 |  1.0000  0.9592 | 0.9723  2.88e+04  0.9521
+   0.59000 |  9.088  3.895 0.3291 |       inf  2.20e+03  1.08e+05  0.961 |  1.0000  0.9797 | 0.9749  1.03e+05  0.9570
+   0.59500 |  9.818  4.723 0.3378 |       inf  4.05e+03  4.55e+05  0.963 |  1.0000  0.9911 | 0.9772  4.38e+05  0.9612
+   0.60000 | 10.595  5.698 0.3464 |       inf  7.78e+03  2.32e+06  0.966 |  1.0000  0.9966 | 0.9792  2.24e+06  0.9649
 
-  Rectified apparent MCT extrapolation (gamma=2.4631, phi in [0.51, 0.57]): phi_c^app = 0.5695 (R^2 = 0.96215)
+  Rectified apparent MCT extrapolation (gamma=2.4631, phi in [0.51, 0.57]):
+    Base (no 1/f_k^s): phi_c^app = 0.5695 (R^2 = 0.96215) | Chong 1/f_k^s: phi_c^app = 0.5680 (R^2 = 0.94771)
 
   [VW] Verlet-Weis Crossover Check (M=100, dk=0.4, k*=7.00):
        phi |    F_B   F_el |   tau_MCT   tau_NLE  tau_full beta_K | chi_act  chi_el
@@ -90,42 +91,45 @@ VERIFICATION SUITE FOR PC-001851 (Revision 1: Bounded-Model Dichotomy & HS Bench
    0.60000 |  9.671  4.874 |       inf  3.16e+03  4.14e+05  0.969 |  1.0000  0.9924
 
   3B. Quantitative Benchmark Against Published Hard-Sphere Data (Brambilla 2009, Weysser 2010, MS-ECNLE 2014):
-       phi | PY g(phi) VW g(phi)  MS_ECNLE | Bramb_Exp  Bramb_MC   Weysser | PY/Exp VW/Exp
-     0.500 |  1.00e+00  1.00e+00  1.00e+00 |  1.00e+00  1.00e+00  1.00e+00 |   1.00   1.00
-     0.510 |  1.87e+00  1.72e+00  1.17e+00 |  1.12e+00  1.41e+00  1.36e+00 |   1.67   1.54
-     0.525 |  5.74e+00  4.87e+00  1.64e+00 |  2.02e+00  2.45e+00  2.15e+00 |   2.84   2.41
-     0.540 |  2.17e+01  1.80e+01  3.07e+00 |  2.87e+00  4.32e+00  3.75e+00 |   7.55   6.26
-     0.550 |  6.09e+01  4.93e+01  6.53e+00 |  5.26e+00  9.51e+00  5.62e+00 |  11.58   9.38
-     0.560 |  2.08e+02  1.57e+02  2.08e+01 |  2.25e+01  2.09e+01  1.24e+01 |   9.21   6.95
-     0.570 |  8.34e+02  5.50e+02  9.28e+01 |  3.82e+01  5.89e+01  2.73e+01 |  21.84  14.40
-     0.580 |  5.39e+03  2.84e+03  7.37e+02 |  2.56e+02  3.45e+02  1.45e+02 |  21.03  11.06
-     0.585 |  1.65e+04  7.44e+03  2.55e+03 |  1.42e+03  1.30e+03  4.51e+02 |  11.56   5.23
-     0.590 |  5.86e+04  2.22e+04  1.04e+04 |  7.77e+03  8.58e+03       --- |   7.55   2.86
-     0.595 |  2.47e+05  7.71e+04  5.09e+04 |  1.45e+05  8.78e+04       --- |   1.71   0.53
+       phi |   PY_base   PY_Chfs   VW_base  MS_ECNLE | Bramb_Exp  Bramb_MC   Weysser | PY/Exp Ch/Exp
+     0.500 |  1.00e+00  1.00e+00  1.00e+00  1.00e+00 |  1.00e+00  1.00e+00  1.00e+00 |   1.00   1.00
+     0.510 |  1.87e+00  1.74e+00  1.72e+00  1.17e+00 |  1.12e+00  1.41e+00  1.36e+00 |   1.67   1.55
+     0.525 |  5.74e+00  6.22e+00  4.87e+00  1.64e+00 |  2.02e+00  2.45e+00  2.15e+00 |   2.84   3.08
+     0.540 |  2.17e+01  2.55e+01  1.80e+01  3.07e+00 |  2.87e+00  4.32e+00  3.75e+00 |   7.55   8.88
+     0.550 |  6.09e+01  7.42e+01  4.93e+01  6.53e+00 |  5.26e+00  9.51e+00  5.62e+00 |  11.58  14.12
+     0.560 |  2.08e+02  2.60e+02  1.57e+02  2.08e+01 |  2.25e+01  2.09e+01  1.24e+01 |   9.21  11.53
+     0.570 |  8.34e+02  1.06e+03  5.50e+02  9.28e+01 |  3.82e+01  5.89e+01  2.73e+01 |  21.84  27.84
+     0.580 |  5.39e+03  6.97e+03  2.84e+03  7.37e+02 |  2.56e+02  3.45e+02  1.45e+02 |  21.03  27.19
+     0.585 |  1.65e+04  2.14e+04  7.44e+03  2.55e+03 |  1.42e+03  1.30e+03  4.51e+02 |  11.56  15.04
+     0.590 |  5.86e+04  7.67e+04  2.22e+04  1.04e+04 |  7.77e+03  8.58e+03       --- |   7.55   9.86
+     0.595 |  2.47e+05  3.25e+05  7.71e+04  5.09e+04 |  1.45e+05  8.78e+04       --- |   1.71   2.24
     Log10 RMS errors on phi in [0.50, 0.595] (unshifted vs optimal linear shift phi_model = phi_data - dphi):
-      PY MCT+ECNLE       : unshifted RMS vs Exp=0.878 dec, MC=0.775 dec | shifted vs Exp: dphi=+0.0215 (RMS=0.524), MC: dphi=+0.0190 (RMS=0.410)
-      VW MCT+ECNLE       : unshifted RMS vs Exp=0.740 dec, MC=0.625 dec | shifted vs Exp: dphi=+0.0160 (RMS=0.512), MC: dphi=+0.0140 (RMS=0.399)
+      PY MCT+ECNLE (base): unshifted RMS vs Exp=0.878 dec, MC=0.775 dec | shifted vs Exp: dphi=+0.0215 (RMS=0.524), MC: dphi=+0.0190 (RMS=0.410)
+      PY MCT+ECNLE (1/fs): unshifted RMS vs Exp=0.953 dec, MC=0.852 dec | shifted vs Exp: dphi=+0.0225 (RMS=0.505), MC: dphi=+0.0210 (RMS=0.395)
+      VW MCT+ECNLE (base): unshifted RMS vs Exp=0.740 dec, MC=0.625 dec | shifted vs Exp: dphi=+0.0160 (RMS=0.512), MC: dphi=+0.0140 (RMS=0.399)
       Pure MS-ECNLE (PY) : unshifted RMS vs Exp=0.238 dec, MC=0.177 dec | shifted vs Exp: dphi=+0.0015 (RMS=0.218), MC: dphi=+0.0010 (RMS=0.169)
-    High-phi steepness tau(0.595)/tau(0.580): PY=45.9x, VW=27.2x, MS-ECNLE=69.0x vs Brambilla Exp=565x, MC=255x
+    High-phi steepness tau(0.595)/tau(0.580): PY_base=45.9x, PY_1/fs=46.6x, VW=27.2x, MS-ECNLE=69.0x vs Brambilla Exp=565x, MC=255x
     Collective F(k_p=7.4, t/tau_1/e) vs Weysser (phi=0.585, beta_K=0.638) RMS on t/tau in [0.1, 3.0]:
-      Ideal PY MCT (0.512, beta_K=0.862): RMS=0.0220 | MCT+ECNLE (0.516, beta_K=0.909): RMS=0.0695 | MCT+ECNLE (0.585, beta_K=0.986): RMS=0.1151
-    Collective Wavenumber Dispersion at phi = 0.585 (PY MCT+ECNLE vs Weysser et al. 2010):
-      kd= 1.40: Model tau_q/tau_qp= 0.0252 (Weysser=6.2888) | Model beta_q=0.959 (Weysser=0.751)
-      kd= 2.60: Model tau_q/tau_qp= 0.0117 (Weysser=1.6848) | Model beta_q=0.979 (Weysser=0.723)
-      kd= 3.80: Model tau_q/tau_qp= 0.0105 (Weysser=0.4797) | Model beta_q=0.976 (Weysser=0.500)
-      kd= 5.00: Model tau_q/tau_qp= 0.0164 (Weysser=0.1075) | Model beta_q=0.964 (Weysser=0.422)
-      kd= 6.20: Model tau_q/tau_qp= 0.0573 (Weysser=0.2532) | Model beta_q=0.955 (Weysser=0.483)
-      kd= 7.40: Model tau_q/tau_qp= 1.0000 (Weysser=1.0000) | Model beta_q=0.986 (Weysser=0.627)
-      kd= 9.00: Model tau_q/tau_qp= 0.0599 (Weysser=0.2499) | Model beta_q=0.945 (Weysser=0.506)
-      kd=12.60: Model tau_q/tau_qp= 0.1503 (Weysser=0.2798) | Model beta_q=0.912 (Weysser=0.522)
-      kd=15.40: Model tau_q/tau_qp= 0.0553 (Weysser=0.0839) | Model beta_q=0.911 (Weysser=0.404)
-      kd=18.20: Model tau_q/tau_qp= 0.0816 (Weysser=0.1257) | Model beta_q=0.900 (Weysser=0.467)
+      Ideal PY MCT (0.512, beta_K=0.862): RMS=0.0220 | MCT+ECNLE base (0.516, beta_K=0.909): RMS=0.0695
+      MCT+ECNLE base (0.585, beta_K=0.986): RMS=0.1151 | MCT+ECNLE 1/f_k^s (0.585, beta_K=0.984): RMS=0.1145
+    Collective Wavenumber Dispersion at phi = 0.585 (Base vs Chong 1/f_k^s vs Weysser et al. 2010):
+      kd= 1.40: Base= 0.0252 (b=0.959) | 1/fs= 0.0257 (b=0.949) | Weysser=6.2888 (b=0.751)
+      kd= 2.60: Base= 0.0117 (b=0.979) | 1/fs= 0.0121 (b=0.976) | Weysser=1.6848 (b=0.723)
+      kd= 3.80: Base= 0.0105 (b=0.976) | 1/fs= 0.0108 (b=0.974) | Weysser=0.4797 (b=0.500)
+      kd= 5.00: Base= 0.0164 (b=0.964) | 1/fs= 0.0167 (b=0.962) | Weysser=0.1075 (b=0.422)
+      kd= 6.20: Base= 0.0573 (b=0.955) | 1/fs= 0.0574 (b=0.947) | Weysser=0.2532 (b=0.483)
+      kd= 7.40: Base= 1.0000 (b=0.986) | 1/fs= 1.0000 (b=0.984) | Weysser=1.0000 (b=0.627)
+      kd= 9.00: Base= 0.0599 (b=0.945) | 1/fs= 0.0590 (b=0.939) | Weysser=0.2499 (b=0.506)
+      kd=12.60: Base= 0.1503 (b=0.912) | 1/fs= 0.1416 (b=0.898) | Weysser=0.2798 (b=0.522)
+      kd=15.40: Base= 0.0553 (b=0.911) | 1/fs= 0.0500 (b=0.908) | Weysser=0.0839 (b=0.404)
+      kd=18.20: Base= 0.0816 (b=0.900) | 1/fs= 0.0708 (b=0.891) | Weysser=0.1257 (b=0.467)
 
   3C. Sensitivity Analysis of Phenomenological delta_k Closure (PY, M=100, k*=7.00):
     Ansatz               | phi_act50   tau(pc) phi_el50  pc_app |  g(0.58) | t74/t42 t06/t42 beta58
     CE/dG  A=0.1         |    0.5029  3.56e+01   0.5454  0.5666 | 1.80e+04 |    76.0    5.31  0.959
     CE/dG  A=0.3         |    0.4960  1.41e+01   0.5455  0.5680 | 9.35e+03 |    76.0    5.31  0.959
     CE/dG  A=1.0 (base)  |    0.4836  5.22e+00   0.5456  0.5695 | 5.39e+03 |    76.0    5.31  0.959
+    CE/dG + Chong 1/fs   |    0.4761  3.42e+00   0.5456  0.5680 | 6.97e+03 |    74.1    5.03  0.952
     CE/dG  A=3.0         |    0.4664  2.15e+00   0.5459  0.5710 | 3.55e+03 |    76.0    5.31  0.959
     CE/dG  A=10.0        |    0.4478  8.46e-01   0.5464  0.5731 | 2.28e+03 |    76.0    5.32  0.959
     Fick/dG A=1.0        |    0.4819  4.36e+00   0.5457  0.5705 | 4.01e+03 |    66.2    3.74  0.911
@@ -137,5 +141,5 @@ VERIFICATION SUITE FOR PC-001851 (Revision 1: Bounded-Model Dichotomy & HS Bench
     phi=0.58: Brownian tau_a=9.92288e+03 (beta=0.9593) | Newtonian tau_a=9.92291e+03 (beta=0.9593) | ratio N/B = 1.000003
 
 ====================================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY in 85.74s!
+ALL ASSERTIONS PASSED SUCCESSFULLY in 62.00s!
 ====================================================================================

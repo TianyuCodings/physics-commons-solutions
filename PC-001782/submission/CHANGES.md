@@ -1,64 +1,108 @@
-# Revision Summary for PC-001782 (Addressing Issue #11671 Review Requests)
+# Revision Summary for PC-001782 (Revision Round 2 — Addressing Issue #11671 Comment 4)
 
-This revision addresses every technical point raised by the reviewer in Comment 2 of Issue #11671 (`pc-intake:revision-1`), updates every dependent theorem, table, formula, and numerical check across `SOLUTION.md` and `verify.py`, and verifies all results cleanly from scratch.
+This revision addresses every technical request raised by the reviewer in Comment 4 of Issue #11671 (`pc-intake:revision-2`), builds cleanly on Revision Round 1 (Comment 2: removal of 8-valent `BCC` and 4-valent `DIAMOND` via exact 3D Voronoi polyhedron audit, addition of pyrochlore `PYRO`, and removal of completeness/uniqueness claims), updates every dependent theorem, table, formula, and numerical verification across `SOLUTION.md`, `verify.py`, and `README.md`, and verifies all results cleanly from scratch (`python3 -W error verify.py`, exit code `0`, wall-clock runtime `184.55 s`).
 
 ---
 
-## Request 1: Dual-Cell Geometry of BCC and Diamond (Removal + 3D Voronoi Polyhedron Auditor + All Dependent Updates)
+## Request 1: Lattice-Fixed Lorentzian Normalization ($C_L / C_E^2 = \mathcal{R}_\Gamma$) on `PYRO` and Withdrawal of `PYRO-tri3`, `PYRO-hex6`, `PYRO-all`
 
 ### What the reviewer pointed out
-- Assumed space-filling dual cells with one perpendicular-bisector face per nearest-neighbor (NN) edge do **not** exist for 8-valent `BCC` or 4-valent `DIAMOND`.
-- With cubic lattice constant $a = 1$, the NN bisector planes bound volumes $0.5625$ (`BCC`) and $0.140625$ (`DIAMOND`) against true cell volumes $0.5$ and $0.125$.
-- The true Voronoi cells have 14 faces (`BCC`, truncated octahedron) and 16 faces (`DIAMOND`, triakis truncated tetrahedron), with NN hexagonal face area $3\sqrt{3}/16 \approx 0.32476$ rather than the erroneous $\sqrt{3}/4 \approx 0.43301$ set by formula `6.0 * vol_unit / (z * nn_dist)` on line 147 of the previous `verify.py`.
-- Requested removing `BCC` and `DIAMOND` (or redoing their dual geometry with the extra faces accounted for) and updating every dependent statement (`1/48` and `1/96` volume normalizations, $\sqrt{2}$ raw-AL overestimate, area-gap ratios $g_\gamma$, bounce densities, $\Lambda_{\mathrm{eff}}$, low-density $c_\rho$, and fluctuation coefficients).
+- On `PYRO`, the previous submission normalized each loop set with a separate $C_L$ rather than a single Lorentzian normalization fixed by the lattice geometry.
+- Under the full-graph engine, $C_L/C_E^2 = 32/3$ identically for all `FCC` loop sets, whereas on `PYRO` the ratio was $2, 2/9, 18/49, 1/2$ for `tri3`, `hex6`, `all`, and `invlen` respectively.
+- Only `PYRO-invlen` agreed at small angle with the $(c,p)$-reduced bracket $\{V, H_E\}$, so `tri3`, `hex6`, and `all` produced $4$, $4/9$, and $36/49$ times the classical Lorentzian Hamiltonian $H_L$.
+- Requested enforcing one lattice-fixed Lorentzian normalization and correcting or withdrawing the inconsistent models and every number depending on them (including the upper bounce density `2.3232` from `PYRO-tri3`).
 
 ### How we addressed Request 1
-1. **Replaced formula-assumed face areas with an explicit 3D Voronoi polyhedron auditor in `verify.py`:**
-   - Removed the formula `A_face = 6.0 * vol_unit / (z * nn_dist)` from `build_lattice`.
-   - Implemented `polyhedron_from_bisectors` and `audit_voronoi_geometry` using `scipy.spatial.HalfspaceIntersection` and `scipy.spatial.ConvexHull`, which construct **both** the NN-only bisector polyhedron and the true multi-shell 3D Voronoi cell directly from lattice coordinates, computing exact polyhedron volumes, vertex counts, face counts, polygon areas, outward normals, and face centroids.
-   - `build_lattice` now enforces `n_faces_vor == z_nn`, `|vol_vor - V_cell| < 1e-13`, `|vol_nn - V_cell| < 1e-13`, exact outward-normal-to-edge correspondence, and the exact single-cell centroid divergence theorem $\sum_f A_f (\bar{x}_f - v)^a \hat{n}_f^b = V_{\mathrm{cell}}\delta^{ab}$ before accepting any lattice, taking `A_face` directly from the 3D Voronoi polygon vertices.
-   - Also corrected the Section 2 derivation of $\sum_f \ell_f A_f = 6 V_{\mathrm{cell}}$ to use the exact single-cell face-centroid divergence theorem and perpendicular-bisector pyramid volume sum $V_{\mathrm{cell}} = \frac{1}{3}\sum_f (\ell_f/2) A_f$, noting that the midpoint tensor $\frac{1}{2}\sum_f \ell_f A_f \hat{u}_f^a \hat{u}_f^b$ equals $V_{\mathrm{cell}}\delta^{ab}$ only at locally cubic vertices (`SC`, `FCC`) or after unit-cell averaging (`PYRO`, `PERM`).
-
-2. **Reproduced the exact 3D Voronoi obstruction and excluded 8-valent `BCC` and 4-valent `DIAMOND`:**
-   - In `verify.py` (Theorem 1 exclusion audit), we reproduce every number cited by the reviewer and verify why both lattices fail the uniform-edge 1-face-per-edge Voronoi-dual criterion:
-     - **`BCC` ($a = 1, V_{\mathrm{cell}} = 0.5$):** 8 NN bisector planes ($\ell_{\mathrm{NN}} = \sqrt{3}/2$) bound a regular octahedron of volume $9/16 = 0.5625$ ($9/8\times$ excess). The true Voronoi cell is the 14-face truncated octahedron ($24$ vertices, exact volume $0.5$) with 8 hexagonal NN faces of area $3\sqrt{3}/16 \approx 0.32475953$ (not $0.43301270$) plus 6 square NNN faces ($\ell_{\mathrm{NNN}} = 1$, area $1/8 = 0.125$). Including all 14 Voronoi faces breaks uniform edge length / edge transitivity and shifts the Ashtekar–Lewandowski normalization from $48$ to $1/\kappa_v = 381/8 = 47.625$.
-     - **`DIAMOND` ($a = 1, V_{\mathrm{cell}} = 0.125$):** 4 NN bisector planes ($\ell_{\mathrm{NN}} = \sqrt{3}/4$) bound a regular tetrahedron of volume $9/64 = 0.140625$ ($9/8\times$ excess). The true Voronoi cell is the 16-face triakis truncated tetrahedron ($16$ vertices, exact volume $0.125$) with 4 hexagonal NN faces of area $3\sqrt{3}/16 \approx 0.32475953$ (not $0.43301270$) plus 12 triangular NNN faces ($\ell_{\mathrm{NNN}} = 1/\sqrt{2}$, area $\sqrt{2}/64 \approx 0.02209709$). Including all 16 Voronoi faces breaks uniform edge length and shifts $1/\kappa_v$ from $96$ to $78$ (no $\sqrt{2}$ raw-AL overestimate).
-   - Both 8-valent `BCC` and 4-valent `DIAMOND` have been **completely removed** from our uniform-edge Voronoi-dual suite and from all Theorems 2–5 dynamical and fluctuation results.
-
-3. **Verified all four retained/added lattices pass exact 3D 1-face-per-edge Voronoi duality (`SC`, `FCC`, `PYRO`, `PERM`) and updated every dependent quantity:**
-
-| Quantity / Claim | Previous Submission (Issue #11671) | Revised Submission |
-|---|---|---|
-| Included uniform-edge Voronoi-dual suite | `SC`, `BCC`, `FCC`, `DIAMOND`, `PERM` ($z \in \{4,6,8,12\}$) | **`SC`, `FCC`, `PYRO`, `PERM`** ($z \in \{4,6,12\}$); `BCC` & `DIAMOND` removed (with explicit 3D Voronoi exclusion audit) |
-| Dual face area `A_face` source | Assumed formula `6*V_cell/(z*l_e)` (gave erroneous $0.433013$ for `BCC`/`DIAMOND`) | Computed directly from exact 3D `HalfspaceIntersection` + `ConvexHull` Voronoi faces (`SC`: $1$, `FCC`: $\sqrt{2}/8$, `PYRO`: $\sqrt{2}/8$, `PERM`: $4\sqrt{2}$) |
-| AL volume normalization $1/\kappa_v$ | `SC`: $48$, `BCC`: $48$, `FCC`: $48$, `DIAMOND`: $96$ ($\sqrt{2}$ raw-AL overestimate), `PERM`: $108$ ($3/2$ factor) | `SC`: $48$, `FCC`: $48$, **`PYRO`: $48$** (proved via general parallelotope identity $\|\det(\vec{A}_1,\vec{A}_2,\vec{A}_3)\| = V_{\mathrm{cell}}^2$), `PERM`: $108$ ($3/2$ factor). `BCC` ($48$) and `DIAMOND` ($96$, $\sqrt{2}$) removed (true Voronoi: $47.625$ and $78$). |
-| Transverse gradient invariant $\chi_\perp^\gamma$ | `SC`, `BCC`, `FCC`, `DIAMOND`: $0$; `PERM`: $1/9$ | `SC`, `FCC`: $0$; **`PYRO`: $1/2$** (centrosymmetric $D_{3d}$); `PERM`: $1/9$ (non-centrosymmetric $D_{2d}$) |
-| Area-gap ratios $g_\gamma = \ell_e^2/A_f$ | `SC`: $1$, `BCC`: $\sqrt{3}$, `FCC`: $2\sqrt{2}$, `DIAMOND`: $\sqrt{3}/4$, `PERM`: $\sqrt{2}/4$ | `SC`: $1$, `FCC`: $2\sqrt{2}$, **`PYRO`: $1/\sqrt{2}$**, `PERM`: $\sqrt{2}/4$ (`BCC` and `DIAMOND` removed) |
-| Theorem 2 axial-stabilizer models ($f_L = (\frac{1}{2}f_E')^2$) | `SC`, `BCC`, `DIAMOND`, `FCC-tri3`, `FCC-sq4`, `FCC-all` | `SC`, `FCC-tri3`, `FCC-sq4`, `FCC-all` (`BCC` and `DIAMOND` removed) |
-| Theorem 3 non-Abelian breaking & Minkowski anomaly | Only `PERM` ($\chi_\perp=1/9$) analyzed; parity vs $\chi_\perp$ unseparated | Both **`PYRO`** ($\chi_\perp=1/2$, centrosymmetric, **zero Minkowski anomaly** under both $V_v$ and $V_{\mathrm{tot}}$, yet exact rational non-Abelian $f_L$ with $K_{\mathrm{flux}}\neq 0$ and $f_L<0$) and **`PERM`** ($\chi_\perp=1/9$, Minkowski anomaly uniquely canceled by $w_\alpha=1/n_\alpha$ under $V_v$) |
-| Bounce density range $\rho_b^\gamma/\rho_c^{\mathrm{I}}$ (fixed $\Delta$, $\gamma_{\mathrm{DL}}$) | $[0.4684, 1.5870]$ (included invalid `BCC` $0.5774$, `DIAMOND` $1.0264$) | **$[0.4684, 2.3232]$** (`FCC-sq4` $0.468399$ to `PYRO-tri3` $2.323152$; `PERM(1/n)` $1.587047$) |
-| Emergent $\Lambda_{\mathrm{eff}}^\gamma/\Lambda_{\mathrm{eff}}^{\mathrm{I}}$ range (fixed $\Delta$, $\gamma_{\mathrm{DL}}$) | $[0.3234, 5.9383]$ (included invalid `BCC` $0.5774$, `DIAMOND` $1.0264$) | **$[0.3234, 5.9383]$** (`FCC-sq4` $0.323355$, `PYRO-tri3` $4.898322$, `PERM(1/n)` $5.938330$); $\Lambda_{\mathrm{eff}}^\gamma/\Lambda_{\mathrm{eff}}^{\mathrm{I}} \propto \beta^{-2}$ ($\beta\to 0^+$) now proved on both `PYRO` and `PERM` |
-| Low-density coefficient $c_\rho(\Delta)$ range | $[-9.1392, -2.5777]$ (included invalid `BCC` $-7.2214$, `DIAMOND` $-4.0620$) | **$[-9.1392, -1.7803]$** (`FCC-sq4` $-9.13916$ to `PYRO-tri3` $-1.78032$; `PERM(1/n)` $-2.57773$) |
-| Theorem 5 $O(t)$ Giesel–Thiemann coefficients $(c_{\coth}, c_{P^{-2}})$ | `SC` $(-3/4, 21/32)$, `BCC` $(-3/4, 87/128)$, `FCC` $(-3/4, 45/64)$, `DIAMOND` $(-3/4, 39/64)$, `PERM` $(-49/64, 39/64)$ | `SC` $(-3/4, 21/32)$, `FCC` $(-3/4, 45/64)$, **`PYRO` $(-51/64, 21/32)$** ($7.0000\times$ same-valence $P=12$ variance enhancement over `SC`), `PERM` $(-49/64, 39/64)$ (`BCC` and `DIAMOND` removed) |
+1. **Derived the universal lattice-fixed Lorentzian normalization ratio $\mathcal{R}_\Gamma$ (Derivation Sec. 1):**
+   Because $H_E^{\mathrm{phys}} \propto H_E^{\mathrm{raw}}/C_E$ fixes the continuum Euclidean limit and $H_L^{\mathrm{phys}}$ is quadratic in $K^{\mathrm{phys}} \propto \{V, H_E^{\mathrm{phys}}\}$, the classical ratio $\mathcal{R}_\Gamma := C_{L,\mathrm{cl}}/C_E^2$ is strictly fixed by lattice geometry alone:
+   $$\mathcal{R}_\Gamma = \frac{z\,\ell_e^6\,(1+\chi_\perp^\Gamma)}{864\,\kappa_v\,V_{\mathrm{cell}}\,A_f^2} = \begin{cases} 1/3 & (\mathrm{SC}), \\ 32/3 & (\mathrm{FCC}), \\ 1/2 & (\mathrm{PYRO}), \\ 5/192 & (\mathrm{PERM}). \end{cases}$$
+   Verified in `verify.py` across `SC` (`1/3`), all four `FCC` loop sets including newly added `FCC-invlen` (`32/3`), `PYRO-invlen` (`1/2`), and `PERM-invlen` (`5/192`).
+2. **Identified the exact mathematical root cause (Unified Minkowski Linear-Gradient Obstruction, Theorem 3C):**
+   Working on the exact 4D invariant phase space $\mathcal{P}_4 \cong T^*S^2$ (see Request 2), flat Minkowski space $(\alpha, \beta) = (0,0)$ exhibits a spurious linear gradient in the transverse connection coordinate $\beta$:
+   $$\left.\frac{\partial H_{E,0}^{\mathrm{raw}}}{\partial\beta}\right|_0 = \frac{9\sqrt{2}}{4}\,(w_3 - 2w_6)\quad (\mathrm{PYRO}), \qquad \left.\frac{\partial H_{E,0}^{\mathrm{raw}}}{\partial\beta}\right|_0 = \frac{8}{3}\,(2w_4 - 3w_6)\quad (\mathrm{PERM}).$$
+   - On `PYRO`, vertex inversion symmetry eliminates $x_b$ from $Q_v^{\mathrm{PYRO}}$, protecting $H_L(0) = 0$ identically; however, at small $\alpha > 0$, $\partial V_0/\partial p_\beta = O(\alpha)$ couples to $\partial H_{E,0}/\partial \beta = O(1)$ inside the full bracket $\{V, H_E\}_{4\mathrm{D}}$, contaminating $K_{\mathrm{tot}}$ at **leading classical order**:
+     - `PYRO-tri3` ($w_3=1, w_6=0$): $K_{\mathrm{full}}/K_{\mathrm{red}} = 2$, $C_L/C_E^2 = 2 = 4 \times \frac{1}{2}$;
+     - `PYRO-hex6` ($w_3=0, w_6=1$): $K_{\mathrm{full}}/K_{\mathrm{red}} = 2/3$, $C_L/C_E^2 = 2/9 = \frac{4}{9} \times \frac{1}{2}$;
+     - `PYRO-all` ($w_3=1, w_6=1$): $K_{\mathrm{full}}/K_{\mathrm{red}} = 6/7$, $C_L/C_E^2 = 18/49 = \frac{36}{49} \times \frac{1}{2}$;
+     - **`PYRO-invlen` ($w_3=1/3, w_6=1/6$): $\partial_\beta H_E|_0 = 0$, $K_{\mathrm{full}}/K_{\mathrm{red}} = 1$, $C_L/C_E^2 = 1/2 = 1 \times \mathcal{R}_{\mathrm{PYRO}}$ (unique).**
+   - On `PERM`, lack of inversion symmetry activates $\partial^2 V_0/\partial p_\beta^2|_0 \neq 0$, turning the same $\partial_\beta H_E|_0 \neq 0$ obstruction into the $O(\ell_e^{-2})$ flat-space anomaly $H_{L,0}(0) = -\frac{8}{243}(3w_6 - 2w_4)^2$, likewise canceled uniquely by inverse-perimeter weighting $w_\alpha = 1/n_\alpha$ ($C_L/C_E^2 = 5/192 = \mathcal{R}_{\mathrm{PERM}}$).
+3. **Withdrew `PYRO-tri3`, `PYRO-hex6`, and `PYRO-all` and every dependent number:**
+   Removed all cosmological models and predictions derived from `PYRO-tri3`, `PYRO-hex6`, and `PYRO-all` — including the upper bounce density `2.3232` (`2.323152`), $\Lambda_{\mathrm{eff}}/\Lambda_{\mathrm{eff}}^{\mathrm{I}} = 4.898322$, $c_\rho = -1.78032$, and all `PYRO-tri3/hex6/all` entries in Theorems 3–4. Retained them strictly as diagnostic counterexamples inside Theorem 3C demonstrating the exact failure factors $4, 4/9, 36/49$.
 
 ---
 
-## Request 2: Completeness Claim, Pyrochlore Graph, and PERM Uniqueness Claim
+## Request 2: Non-Invariance of the 2D $(c,p)$ Ansatz on `PYRO` and `PERM`, Exact 2D Invariance Proof on `SC`/`FCC`, and Exact 4D $T^*S^2$ Dynamics
 
 ### What the reviewer pointed out
-- The statement that the previous five lattices are *all* isotropic, vertex-transitive, uniform-edge flat lattices is false: the **pyrochlore graph** (edges of the quarter cubic honeycomb, valence 6) has cubic symmetry, equivalent vertices and edges, and non-coplanar edges, and was omitted.
-- Requested dropping the completeness claim (in the summary, result, and novelty/comparison statements) or proving completeness under exact selection criteria, and either proving or removing the claim that the `PERM` tetrahedral dual is unique.
+- On `PYRO` and `PERM` (including `invlen`), the 2-variable $(c,p)$ ansatz is **not** preserved by full-graph dynamics: at edge angle $\theta = 1$, already the Euclidean gradient $\partial H_E/\partial \vec{p}_e$ has a nonzero transverse component ($\approx 0.048$ vs $0.43$ parallel on `PYRO-tri3`, and $\approx 0.0045$ vs $0.031$ parallel on `PERM-invlen`, whereas it vanishes on `FCC`).
+- Requested either deriving the dynamics on the larger invariant phase space or withdrawing the Theorem 4 bounce, cosmological-constant, and anti-gravity predictions (and the related Theorem 3 profiles as cosmological Hamiltonians) for `PYRO` and `PERM`.
 
-### How we addressed Request 2
-1. **Dropped all completeness / exhaustiveness claims everywhere:**
-   - Removed every claim that our lattice list is exhaustive or complete (from `## Result`, `## Which open part`, `## Derivation`, `## Verification`, and `## Comparison with known results`).
-   - Explicitly frame `{SC, FCC, PYRO, PERM}` as a **four-lattice representative suite** of cubic-symmetry, vertex- and edge-transitive, uniform-edge-length, 1-face-per-edge Voronoi-dual flat 3D spin-network lattices spanning valences $z \in \{4, 6, 12\}$, explicitly noting that no exhaustiveness claim is made.
-2. **Explicitly included and solved the pyrochlore graph (`PYRO`, $z=6$):**
-   - Verified via our 3D Voronoi auditor that `PYRO` (edges of the quarter cubic honeycomb, 4-site FCC basis) is an exact 1-face-per-edge Voronoi-dual lattice whose dual cell is a congruent **trigonal rhombohedron (parallelotope)** with 6 rhombic faces ($V_{\mathrm{cell}} = 1/16$, $\ell_e = \sqrt{2}/4$, $A_f = \sqrt{2}/8$, $g_{\mathrm{PYRO}} = 1/\sqrt{2}$, $1/\kappa_v = 48$, $\chi_\perp^{\mathrm{PYRO}} = 1/2$).
-   - Derived its full-phase-space Euclidean and Lorentzian effective Hamiltonians (`PYRO-tri3`, `PYRO-hex6`, `PYRO-all`, `PYRO-invlen`), verified them against dual-number differentiation ($\le 5.4\times 10^{-15}$) and an independent raw canonical $T^*\mathrm{SU}(2)^{324}$ Poisson-bracket calculation ($4.08\times 10^{-9}$), and verified its $O(t)$ Peter–Weyl quantum volume fluctuations.
-   - Incorporating `PYRO` yields a sharp new physical separation: because `PYRO` is locally anisotropic ($\chi_\perp = 1/2$) yet **centrosymmetric** at every vertex, it is completely free of the Minkowski flat-space anomaly under both single-vertex $V_v$ and Liegener–Rudnicki $V_{\mathrm{tot}}$, while still activating non-Abelian $K_{\mathrm{flux}}$ at $O(t^0)$ (e.g., `PYRO-tri3` shares the identical $f_E$ with `FCC-tri3`, yet breaks $f_L = (\frac{1}{2}f_E')^2$ by $8/9$ at $\theta=\pi$, excites $\cos(4\theta),\cos(5\theta)$, receives a $29.73\%$ $K_{\mathrm{flux}}$ shift at $\theta=\pi/2$, and goes strictly negative with $\min f_L = -0.164097$).
-3. **Removed the unproved uniqueness claim for the `PERM` tetrahedral dual:**
-   - Removed every claim that the `PERM` dual is the "unique" uniform space-filling simplicial triangulation of $\mathbb{R}^3$ into congruent tetrahedra.
-   - Accurately describe `PERM` as the 1-skeleton of the bitruncated cubic honeycomb (the Voronoi 1-skeleton of the BCC lattice, dual to the tetragonal-disphenoid / Sommerville #1 tetrahedral honeycomb, i.e., the Delaunay triangulation of BCC), explicitly noting that multiple distinct space-filling congruent-tetrahedron tilings of $\mathbb{R}^3$ exist and making no uniqueness claim.
-4. **Tightened literature citations and attribution:**
-   - Restricted `## Sources` strictly to primary sources directly downloaded and checked from arXiv LaTeX or GitHub (`1612.04551`, `2301.10215`, `1706.09833`, `1710.04015`, `1801.00768`, `1906.05315`, `1910.03763`, `1910.04710`, `2009.06311`, `2012.07813`, `2102.03591`, `2105.14067`, and Physics Commons Issues #8106, #11337, #11671), accurately crediting `1706.09833`/`1710.04015` for the cubic-graph full-LQG coherent-state calculation and `1801.00768` for its symmetry-reduced LQC quantization (consistent with upheld Challenge Issue #11337).
+### How we addressed Request 2 (Both Withdrawal of 2D Claims + Exact 4D Invariant Derivation)
+1. **Reproduced the reviewer's exact transverse components and proved 2D non-invariance on `PYRO`/`PERM` (Theorem 3A):**
+   Direct full-graph evaluation at $\theta = 1$ in `verify.py` confirms:
+   - `PYRO-tri3*` (diagnostic): $|\partial H_E/\partial \vec{p}_s|_\perp = 0.048353$ vs $+0.427894$ parallel (ratio $0.1130$); $|\dot{\vec{p}}_{s,E}|_\perp = 0.865334$ vs $+0.235599$ parallel;
+   - `PYRO-invlen`: $|\partial H_E/\partial \vec{p}_s|_\perp = 0.043921$ vs $+0.388677$ parallel (ratio $0.1130$); $|\dot{\vec{p}}_{s,E}|_\perp = 0.172071$ vs $+0.106457$ parallel; total $|\partial H_{\mathrm{eff}}/\partial p_\beta|/|\partial H_{\mathrm{eff}}/\partial p_\alpha| = 0.124$;
+   - `PERM-invlen`: $|\partial H_E/\partial \vec{p}_s|_\perp = 0.004486$ vs $+0.030935$ parallel (ratio $0.1450$); $|\dot{\vec{p}}_{s,E}|_\perp = 0.241441$ vs $+0.226014$ parallel; total $|\partial H_{\mathrm{eff}}/\partial p_\beta|/|\partial H_{\mathrm{eff}}/\partial p_\alpha| = 16.692$.
+2. **Withdrew ALL 2D $(c,p)$ cosmological predictions for `PYRO` and `PERM`:**
+   - Withdrew all 2D Theorem 4 bounce densities (`PYRO-tri3` `2.3232`, `PYRO-invlen` `1.3999`, `PERM(1/n)` `1.5870`), emergent cosmological constants (`4.8983`, `5.9383`), low-density $c_\rho$ values (`-1.7803`, `-2.5777`), and the 2D universal anti-gravity claim ($G_\alpha^{\mathrm{PERM}}/G = -0.278474 < 0$ for all $\beta > 0$).
+   - Explicitly reclassified the 1D profiles $f_E(\theta), f_L(\theta)$ of `PYRO-invlen` and `PERM-invlen` in Theorem 3D strictly as **instantaneous FLRW-slice evaluations** (NOT closed 2D cosmological Hamiltonians).
+3. **Proved and numerically verified strict 2D full-graph invariance of BOTH $H_E$ and $H_L$ on `SC` and `FCC` (Theorems 1C & 2):**
+   - Under the orientation-preserving crystallographic space group $G_\Gamma^+$, `SC` ($|\mathrm{Stab}_{G^+}(e_0)| = 4$, $C_4$) and `FCC` ($|\mathrm{Stab}_{G^+}(e_0)| = 2$, $C_2$) satisfy $\mathrm{Fix}(G_\Gamma^+) = \mathcal{P}_{\mathrm{cosmo}} = \{(c,p)\}$ (2D). By Kamiński–Liegener (`arXiv:2009.06311`, Theorem 1), BOTH $H_E$ and $H_L$ full-graph flows are strictly tangent to 2D $(c,p)$.
+   - Independently verified numerically in `verify.py` at $\theta = 1$ for BOTH $H_E$ and $H_L$ (via Euler's homogeneous adjoint identity for $H_L$) across `SC`, `FCC-tri3`, `FCC-sq4`, `FCC-all`, and `FCC-invlen`: all transverse components vanish to numerical FD precision (`dH_E/dp` & `p_dot_E` $\le 1.2\times 10^{-9}$; `dH_L/dp` & `p_dot_L` relative error $\le 6\times 10^{-10}$).
+4. **Derived and solved the exact 4D invariant phase space $\mathcal{P}_4 = \mathrm{Fix}(G_\Gamma^+) \cong T^*S^2$ on `PYRO` and `PERM` (Theorems 1C, 3B, & 4B):**
+   - Because `PYRO` and `PERM` have trivial proper oriented-edge stabilizer $|\mathrm{Stab}_{G^+}(e_0)| = 1$ plus a single edge-reversing proper $C_2$ rotation $R_{\mathrm{rev}}$, their minimal $G_\Gamma^+$-invariant symplectic submanifold is **4-dimensional**: $\mathcal{P}_4 = \mathrm{Fix}(G_\Gamma^+) \cong T^*S^2$.
+   - Constructed exact global Darboux coordinates $(\alpha, \beta, p_\alpha, p_\beta)$ ($\Omega = |E|(dp_\alpha\wedge d\alpha + dp_\beta\wedge d\beta)$), proved **exact Gauss closure $G_v \equiv \mathbf{0}$ everywhere on $T^*S^2$** (so $(\beta, p_\beta)$ is a genuine gauge-invariant physical degree of freedom), derived exact closed factorizations for $Q_v^{\mathrm{PYRO}}$ and $Q_v^{\mathrm{PERM}}$, and obtained the one-line exact full-graph Lorentzian formula $H_{L,0} = \frac{1}{12z\kappa_v}\nabla_{\vec{x}} V_0\cdot\nabla_{\vec{x}} Q_v(\vec{k}_{s0})$, verified against `FullLQGDualEngine` to $1.4\times 10^{-17}$ (`PYRO`) and $8.7\times 10^{-19}$ (`PERM`) and generic 4D $H_E$ tangency to $\le 1.5\times 10^{-10}$.
+   - Solved the exact 4D fixed-$\mu_0$ massless-scalar cosmology (with exact 3rd-order 4-variable Taylor jets `Jet3` and exact 16$\times$16 2D FFT of $\vec{E}(\alpha,\beta)$):
+     - **`PYRO-invlen`:** Massless transverse mode ($\partial_\beta^2\hat{H}_g|_0 = 0$) with secular logarithmic drift $r(\alpha) \simeq \frac{\sqrt{2}}{6}\gamma_{\mathrm{BI}}^2\alpha\ln(\alpha/\alpha_0)$ ($c_1 = \frac{\sqrt{2}}{3}\gamma_{\mathrm{DL}}^2 = 0.02659754$); undergoes a **clean non-singular 4D bounce** at $(\alpha_b,\beta_b,r_b) = (0.640743, +0.049678, +0.048345)$ ($\hat{Q}_b = 0.982277$, $+3.57\%$ density shift vs the inconsistent 2D slice, err $1.1\times 10^{-12}$) and converges exponentially to a **strictly hyperbolic non-FLRW vacuum attractor** $(\alpha_*,\beta_*,r_*) = (1.076622, +0.367289, +0.484951)$, $\hat{Q}_* = 1.188132$, eigenvalues $(-0.286008, -0.167903, -0.049798)$, shifting $(aH)^2$ by $-0.81\%$; robust even at $r(0.01) = 0.01$ ($\alpha_0 \sim 10^{-35}$).
+     - **`PERM-invlen`:** Planck-mass transverse mode ($f_E(0,\beta) \sim +\frac{1}{6}\beta^2$, $f_L(0,\beta) \sim -\frac{40}{81}\beta^2$, $\partial_\beta^2\hat{H}_g|_0 = \frac{80}{81}+\frac{107}{81}\gamma_{\mathrm{BI}}^2 = 1.062187$ at $\gamma_{\mathrm{DL}}$). At $\gamma_{\mathrm{DL}}$ (and $\beta_{\mathrm{BI}} = 0.10$), hits a temporary volume minimum $(0.57445, -0.00165, +0.04728)$ ($+4.08\%$ shift) then collapses within finite proper time ($\Delta\tau = 6.1858$ at $\gamma_{\mathrm{DL}}$; $7.8928$ at $\beta_{\mathrm{BI}} = 0.10$) to a **degenerate-tetrahedron zero-volume singularity $Q_v \to 0$** ($(1-x_a)^2-2x_b^2 \to 0^+$ at $(0.9628,+0.4050,+0.8644)$), **refuting the earlier inconsistent 2D emergent de Sitter and universal anti-gravity claims**. (At larger $\beta_{\mathrm{BI}} = 0.50$, the Euclidean term stabilizes non-singular deformed expansion reaching $(0.8316,+0.1750,+0.1614)$, $\hat{Q} = 0.9167$.)
+
+---
+
+## Request 3: Complete Synchronization of Issue Text, Metadata, and `README.md`
+
+### What the reviewer pointed out
+- The public issue text (title still citing valence 8, open-part and builds-on fields still describing five lattices including `BCC` and `DIAMOND`) and the materials `README.md` (still carrying the original five-lattice theorems) had not been updated to match the revised `SOLUTION.md`.
+
+### How we addressed Request 3
+1. **Rewrote `/workspace/submission/PC-001782/README.md` synced 100% with the revised `SOLUTION.md`:**
+   `README.md` now matches `SOLUTION.md` verbatim across all 7 sections plus the `# PC-1782` header and updated `## Reproduce` instructions (`python3 -W error verify.py`, `184.55 s`, exit `0`). Zero active five-lattice, `BCC`, `DIAMOND`, valence-8, `PYRO-tri3`, or 2D `PERM` anti-gravity claims remain.
+2. **Synced every issue-mapped section in `SOLUTION.md` and verified zero GitHub truncation:**
+   - `## Result`: `3360 / 3400` chars `[PASS]`
+   - `## Which open part`: `1340 / 1400` chars `[PASS]` (zero mention of `BCC`, `DIAMOND`, or valence 8)
+   - `## Comparison with known results`: `2258 / 2400` chars `[PASS]`
+   - `## Sources`: `2010 / 2700` chars `[PASS]`
+3. **Provided updated public issue metadata below** (including revised title removing valence 8) for direct sync onto GitHub Issue #11671.
+
+---
+
+## Summary Table: Old vs Revised Numbers & Status
+
+| Quantity / Claim | Previous Revision (Round 1 / Old Issue) | Revised Submission (Round 2) |
+|---|---|---|
+| Public issue title & `README.md` | Valence `4, 6, 8, 12`, 5 lattices (`BCC`, `DIAMOND` in old issue/README) | **Valence `4, 6, 12`**, 4-lattice 1-face-per-edge Voronoi suite `{SC, FCC, PYRO, PERM}`; `README.md` 100% synced with `SOLUTION.md` |
+| Minimal $G_\Gamma^+$-invariant phase space | Implicitly assumed 2D $(c,p)$ on all lattices | **Proved & verified:** 2D $(c,p)$ on `SC` ($C_4$) & `FCC` ($C_2$); **4D $T^*S^2$** on `PYRO` & `PERM` ($|\mathrm{Stab}_{G^+}(e_0)| = 1$) |
+| Full-graph $H_E$ & $H_L$ invariance check | Not tested on full graph | Directly verified at $\theta=1$: **zero** transverse flow on `SC` & all 4 `FCC` loop sets; **nonzero** on `PYRO` (`0.0439/0.3887`) & `PERM` (`0.00449/0.03094`) |
+| Lattice-fixed Lorentzian ratio $C_L/C_E^2$ | Separate $C_L$ per `PYRO` loop set (`2, 2/9, 18/49, 1/2`) | Single lattice-fixed $\mathcal{R}_\Gamma$: `SC` `1/3`, all `FCC` (`tri3, sq4, all, invlen`) `32/3`, `PYRO-invlen` `1/2`, `PERM-invlen` `5/192` |
+| `PYRO-tri3`, `PYRO-hex6`, `PYRO-all` models | Included as active cosmological models (`rho_b = 2.3232`, `Lam = 4.8983`, `c_rho = -1.7803`) | **WITHDRAWN** (violate classical $H_L$ by factors $4, 4/9, 36/49$ due to $\partial_\beta H_E|_0 \propto w_3-2w_6 \neq 0$) |
+| `FCC` loop sets (strictly 2D-invariant) | `FCC-tri3`, `FCC-sq4`, `FCC-all` | Added **`FCC-invlen`** ($\theta_b=0.9028$, $\rho_b/\rho_c^{\mathrm{I}}=0.492232$, $\Lambda/\Lambda^{\mathrm{I}}=0.395851$, $G_\alpha/G=+0.574592$, $c_\rho=-8.63377$) |
+| Strictly 2D-invariant cosmological ranges ($\bar\mu, \gamma_{\mathrm{DL}}$) | $\rho_b/\rho_c^{\mathrm{I}} \in [0.4684, 2.3232]$, $\Lambda/\Lambda^{\mathrm{I}} \in [0.3234, 5.9383]$, $c_\rho \in [-9.1392, -1.7803]$ | **`SC` & `FCC` only:** $\rho_b/\rho_c^{\mathrm{I}} \in [0.468399, 1.000000]$, $\Lambda/\Lambda^{\mathrm{I}} \in [0.323355, 1.000000]$, $G_\alpha/G \in [+0.527710, +0.752986]$, $c_\rho \in [-9.13916, -4.16927]$ |
+| `PYRO-invlen` cosmological dynamics | Inconsistent 2D $(c,p)$ slice ($\rho_b/\rho_c^{\mathrm{I}} = 1.3999$) | **Withdrawn 2D; solved exact 4D $T^*S^2$ (fixed $\mu_0$):** massless transverse mode, clean 4D bounce ($+3.57\%$ density shift) to hyperbolic non-FLRW attractor $(1.076622,+0.367289,+0.484951)$, $\hat{Q}_* = 1.188132$ |
+| `PERM-invlen` cosmological dynamics & anti-gravity | Inconsistent 2D $(c,p)$ slice ($\rho_b/\rho_c^{\mathrm{I}} = 1.5870$, $\Lambda/\Lambda^{\mathrm{I}} = 5.9383$, universal $G_\alpha/G = -0.2785 < 0$) | **Withdrawn 2D & refuted anti-gravity; solved exact 4D $T^*S^2$ (fixed $\mu_0$):** Planck-mass mode ($\partial_\beta^2\hat{H}_g|_0 = 1.062187$), temporary bounce ($+4.08\%$ shift) then **finite-time $Q_v \to 0$ collapse** ($\Delta\tau = 6.1858$ at $\gamma_{\mathrm{DL}}$; $7.8928$ at $\beta_{\mathrm{BI}}=0.10$); Euclidean-stabilized deformed expansion at $\beta_{\mathrm{BI}}=0.50$ |
+| Theorem 5 $O(t)$ volume fluctuations | Unchanged on `{SC, FCC, PYRO, PERM}` | Confirmed unchanged: $7.0000\times$ (`PYRO`) and $3.5000\times$ (`PERM`) $P=12$ enhancement over `SC` |
+| `verify.py` verification runtime | Previous script (no full-graph invariance or 4D ODEs) | `python3 -W error verify.py` exits `0` in `184.55 s` (`T1: 7.5s, T2: 39.0s, T3: 100.2s, T4: 27.3s, T5: 10.5s`) |
+
+---
+
+## Updated Public Issue Metadata
+
+- **Previous Issue Title (Issue #11671):**
+  `[PC-1782] Solution: Effective loop quantum cosmology Hamiltonians derived from the full LQG Thiemann constraint on spin-network lattices of valence 4, 6, 8, 12`
+- **Revised Issue Title (for Issue #11671 update — removes valence 8 and matches Revision Round 2 scope):**
+  `[PC-1782] Solution: Full-LQG effective cosmological dynamics on 1-face-per-edge Voronoi-dual lattices of valence 4, 6, 12 (2D FLRW invariance on SC/FCC and 4D T*S^2 reduction on PYRO/PERM)`
+- **Claim:** `partial result`
+- **Synced Issue Body Sections (verified under GitHub field truncation limits):**
+  - `## Result`: `3360 / 3400` chars
+  - `## Which open part`: `1340 / 1400` chars
+  - `## Comparison with known results` (builds-on field): `2258 / 2400` chars
+  - `## Sources`: `2010 / 2700` chars
+- **Synced Materials `README.md`:** `/workspace/submission/PC-001782/README.md` has been completely regenerated directly from the revised `SOLUTION.md` (plus `# PC-1782` title header and `## Reproduce` instructions), eliminating all stale five-lattice, `BCC`, `DIAMOND`, valence-8, `PYRO-tri3/hex6/all`, and 2D `PERM` anti-gravity statements.

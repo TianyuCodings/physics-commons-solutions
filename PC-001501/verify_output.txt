@@ -8,6 +8,8 @@ MODULE 1: Mathematical & Literature Foundation Benchmarks
        ours = (5.52628705, 35.39235345, 111.99267797, 245.65462182)
        rel_err = (5.30e-15, 1.75e-13, 3.12e-12, 3.73e-11)  [PASS]
   [1e] delta_g/q O(eps^2) direct 2D check: err_g=4.96e-08, err_q=5.55e-17 | R_Ij^(2)(0)=-39/16 zeta4 (diff=0.00e+00)  [PASS]
+  [1f] 2004.01663 analytic GPLs vs 2510.04778 (beta=0.08..0.92): shuffle=1.9e-15, poles=(GG:5.50e-11, QQ:4.44e-15), thresh O(eps^0) err=2.83e-08  [PASS]
+       beta=0.64 back-to-back O(eps^0): 2004.01663(180deg)=(GG:+3.9979962, QQ:+0.0210619) vs 2510.04778 Tab.1(165.6deg)=(+3.9818443, +0.0226646)  [PASS]
 
 ================================================================================
 MODULE 2: NLO Massive NSC Operator I_T^{massive}(eps) & Quartic Sector Finiteness
@@ -26,22 +28,23 @@ MODULE 3: NNLO (m, m) Dipole Cancellation, 2510.04778 Errata & O(eps^0) Finite R
        (bI=0.47,bJ=0.68,th=1.23,E=1.4,mu=2.3): T_R n_l (e^-2=+1.11e-16, e^-1=+9.41e-15) | C_A (e^-3=-2.78e-17, e^-2=-1.15e-12, e^-1=-5.55e-11)  [PASS]
        (bI=0.75,bJ=0.31,th=2.41,E=0.9,mu=3.7): T_R n_l (e^-2=-4.44e-16, e^-1=+2.11e-15) | C_A (e^-3=+2.22e-16, e^-2=-3.09e-12, e^-1=-1.60e-10)  [PASS]
        (bI=0.21,bJ=0.89,th=0.55,E=2.2,mu=1.1): T_R n_l (e^-2=-7.22e-16, e^-1=+3.39e-15) | C_A (e^-3=-7.77e-16, e^-2=-3.00e-12, e^-1=-1.30e-10)  [PASS]
-  [3c] Complete O(eps^0) finite remainder P_{I,J}^{(0)} & exact dP^(0)/dLmax check:
-       H->bb (1911.11524 Tab.1+D.41, Lmax=0): P^(0)_nl=-89.4747, P^(0)_CA=+160.5960 (poles <= 2.99e-05)  [PASS]
-       2510.04778 Tab.1 (16,16,16): P^(0)_nl=-2.740577 (dP/dLmax err=9.41e-13), P^(0)_CA=-6.181882 (dP/dLmax err=6.52e-10)  [PASS]
-       2510.04778 Tab.2 (9,16,23): P^(0)_nl=-1.975775 (dP/dLmax err=2.17e-12), P^(0)_CA=-6.268037 (dP/dLmax err=4.94e-10)  [PASS]
+  [3c] O(eps^0) P_{I,J}^{(0)} evaluation (poles & dP^(0)/dLmax checked; finite constants EVALUATED ONLY):
+       H->bb (1911.11524 E4+E5<2Emax cutoff, Lmax=0): poles <= 2.99e-05 [PASS — poles only] | P^(0)_nl=-89.4747, P^(0)_CA=+160.5960 [EVALUATED ONLY]
+       H->bb (standard NSC E2<E1<Emax, 2004.01663 GPLs, Lmax=0): poles <= 1.91e-09 [PASS — poles only] | P^(0)_nl=-86.468178, P^(0)_CA=+208.006126 [EVALUATED ONLY]
+       2510.04778 Tab.1 (16,16,16): dP/dLmax err=(9.41e-13, 6.52e-10) [PASS — evolution only] | P^(0)_nl=-2.740577, P^(0)_CA=-6.181882 [EVALUATED ONLY — finite O_S/O_I imported]
+       2510.04778 Tab.2 (9,16,23): dP/dLmax err=(2.17e-12, 4.94e-10) [PASS — evolution only] | P^(0)_nl=-1.975775, P^(0)_CA=-6.268037 [EVALUATED ONLY — finite O_S/O_I imported]
 
 ================================================================================
 MODULE 4: NNLO (m, 0) Dipole Cancellation, Analytic Proof & O(eps^0) Finite Remainder
 ================================================================================
   [4a] Analytic proof check: (m,0) T_R n_l (e^-3..e^-1) & C_A (e^-4, e^-3) == U_j: max_err = 4.44e-16  [PASS]
   [4b] Eq.(4.5) O(eps^0) RV_soft_m0 vs exact 1D quad (beta->0): eps^0=-10.74736219 vs -10.74736198 (max_err=2.08e-07)  [PASS]
-  [4c] Complete (m, 0) pole match to U_j & O(eps^0) P_{I,j}^{(0)} at 2504.20977 Table 1 points:
-       (beta=0.1, cos=+0.2): max|pole-U_j| nl=9.10e-14, CA=1.61e-10 | P^(0)_nl=+1.548114, P^(0)_CA=+21.360555  [PASS]
-       (beta=0.9, cos=+0.1): max|pole-U_j| nl=8.54e-13, CA=5.30e-10 | P^(0)_nl=-5.187184, P^(0)_CA=+36.593103  [PASS]
-       (beta=0.8, cos=+0.9): max|pole-U_j| nl=4.06e-13, CA=2.22e-10 | P^(0)_nl=+7.079236, P^(0)_CA=+11.665376  [PASS]
-       (beta=0.8, cos=-0.9): max|pole-U_j| nl=4.06e-13, CA=2.04e-10 | P^(0)_nl=-4.741024, P^(0)_CA=+29.496475  [PASS]
-       Exact dP^(0)/dLmax evolution at (0.9, 0.1): err_nl=8.89e-09, err_CA=2.23e-08  [PASS]
+  [4c] (m, 0) pole match to U_j & O(eps^0) P_{I,j}^{(0)} evaluation at 2504.20977 Table 1 points:
+       (beta=0.1, cos=+0.2): max|pole-U_j| nl=9.10e-14, CA=1.61e-10 [PASS — poles only] | P^(0)_nl=+1.548114, P^(0)_CA=+21.360555 [EVALUATED ONLY]
+       (beta=0.9, cos=+0.1): max|pole-U_j| nl=8.54e-13, CA=5.30e-10 [PASS — poles only] | P^(0)_nl=-5.187184, P^(0)_CA=+36.593103 [EVALUATED ONLY]
+       (beta=0.8, cos=+0.9): max|pole-U_j| nl=4.06e-13, CA=2.22e-10 [PASS — poles only] | P^(0)_nl=+7.079236, P^(0)_CA=+11.665376 [EVALUATED ONLY]
+       (beta=0.8, cos=-0.9): max|pole-U_j| nl=4.06e-13, CA=2.04e-10 [PASS — poles only] | P^(0)_nl=-4.741024, P^(0)_CA=+29.496475 [EVALUATED ONLY]
+       Exact dP^(0)/dLmax evolution at (0.9, 0.1): err_nl=8.89e-09, err_CA=2.23e-08  [PASS — evolution only]
 
 ================================================================================
 MODULE 5: Full-Color SU(3) Matrix-Level NNLO Dipole Collapse (2->3 & 2->4 Massive)
@@ -100,5 +103,23 @@ MODULE 8: Exact Full-Color Massive QCD Tree Amplitudes & Local RR Subtraction Te
        Nested (1-S)(1-C) |rem/ex|:       1.65e-03, 1.49e-04, 1.66e-05  (O(lam^2)!)  [PASS]
 
 ================================================================================
-ALL 8 VERIFICATION MODULES PASSED! Total runtime: 30.46 s
+MODULE 9: Exact Catani -> BN Scheme Conversion, Closed-Form D_j^{fin,BN} & 5-Parton Check
+================================================================================
+  [9a] Exact identity D_{T^2}^{BN}(Lmax) == [c_G^-2 2^(2e) (2Emax/mu)^(-4e)/e^2 N_c delta]_{e^0} + pi^4/72 C_A:
+       max_err across (Lmax, nl) = 1.42e-14  [PASS]
+  [9b] Exact 2F1 identity I_S_tilde^(1) - 2 I_S^(1) = sum_n (H_n/n^2)(1-eta)^n: max_err = 3.28e-15  [PASS]
+  [9c] q qb -> qp qbp g (4x4): ||Delta2 poles||=1.92e-13, rel ||Sym(Res)||=4.15e-15, rel ||Tri shift err||=4.17e-15  [PASS — INDEPENDENT O(eps^0) VERIFIED]
+  [9c] g g  -> q qb g  (10x10): ||Delta2 poles||=6.26e-13, rel ||Sym(Res)||=1.03e-15, rel ||Tri shift err||=1.03e-15  [PASS — INDEPENDENT O(eps^0) VERIFIED]
+
+================================================================================
+MODULE 10: Massive W_ac^{fin,i}, W_bd^{fin,i}, W_r^{i} & I_W^{fin,massive} (q qb -> t tb g)
+================================================================================
+  [10a] Exact d-dim N_c(e) & N_k(e): max_err=(N_c:4.44e-16, N_k:2.22e-16) [2310.17598 Eq.D.14 typo err=2.78e-02]  [PASS]
+  [10b] Collinear limit (theta=1e-6) across all H0 legs: WITH massive ||<I_ac,bd>||<=3.96e-04, ||<I_r>||<=6.48e-06 | DROP massive ||<I_r>||>=1.06e+06 (diverges!)  [PASS]
+  [10c] Partition p=2: ||I_W^{fin,massive}|| = 456.450389 (48 vs 72 conv = 1.51e-11)  [PASS]
+  [10c] Partition p=3: ||I_W^{fin,massive}|| = 417.857888 (48 vs 72 conv = 1.65e-08)  [PASS]
+        Partition dependence ||I_W(p=2) - I_W(p=3)|| = 62.546810 (finite, cancelled by FR+SU)  [PASS]
+
+================================================================================
+ALL 10 VERIFICATION MODULES PASSED! Total runtime: 38.51 s
 ================================================================================

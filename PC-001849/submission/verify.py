@@ -18,7 +18,8 @@ Suites:
   - Suite 2: Exact SK-limit Potts 1RSB (Frullani-Laplace vs Maxwell cross-check), pure-NumPy
              coupled-cavity Bethe 1RSB + Type-II Gardner stability, and audit of data/bethe_50k.json.
   - Suite 3: Pure-SciPy CSR 8-sublattice exact Heat-Bath 3D PT statics (L=4, L=6), entropy (L=4),
-             dual-start Franz-Parisi (L=6), and audit of data/statics_3d.json.
+             equilibrated closed-loop (T, eps)-PT + global S_7 Franz-Parisi (L=4), and audit of
+             data/statics_3d.json (including equilibrated L=4, L=6 Franz-Parisi scans).
   - Suite 4: Pure-SciPy CSR 3D resolved-decay PTS (L=10, k=0..3 at T>=0.55) + dynamics + rattler
              check, and full deterministic + bootstrap audit of data/rattler_pinning.json and
              data/pts_dyn_L14.json (L=10, 12, and headline L=14 with k=0..5 cavities).
@@ -203,6 +204,7 @@ def run_suite1():
 
     max_tree_err = 0.0
     for nv, el, jl, Tv in [
+        (1, [], [], 1.20),  # free non-interacting spin: lambda = (p-2)/2 = 2.5 identically
         (2, [(0, 1)], [-1.37], 0.421),
         (4, [(0, 1), (0, 2), (0, 3)], [1.0, -1.0, -0.73], 0.50),
         (4, [(0, 1), (1, 2), (2, 3)], [-1.0, 1.25, -0.85], 0.421),
@@ -238,7 +240,7 @@ def run_suite1():
     tri0 = sum(1 for u, v in combinations(nbrs0, 2) if v in adj[u])
     k4_0 = sum(1 for a, b, c in combinations(nbrs0, 3) if (b in adj[a] and c in adj[a] and c in adj[b]))
     assert tri0 == 132 and k4_0 == 268
-    print(f"  [Theorem 2] Exact Potts tree-invariance verified: max|lam - 2.5| = {max_tree_err:.2e}.")
+    print(f"  [Theorem 2] Exact free-spin & tree invariance verified: max|lam - 2.5| = {max_tree_err:.2e} (exceeding 1 does NOT identify transition type).")
     print(f"              Small-loop motif dependence (bimodal x=x_TH):")
     print(f"                K_3 (triangle): lam(0.421)={lam_k3[0.421][0]:.6f}, lam(0.80)={lam_k3[0.80][0]:.6f}, lam(1.20)={lam_k3[1.20][0]:.6f} (>2.5)")
     print(f"                C_4 (4-cycle):  lam(0.421)={lam_c4[0.421][0]:.6f} (>2.5), lam(0.60)={lam_c4[0.60][0]:.6f}, lam(0.80)={lam_c4[0.80][0]:.6f} (<2.5), lam(1.20)={lam_c4[1.20][0]:.6f} (<2.5)")
@@ -673,11 +675,18 @@ def _worker_entropy_L4_blk(args):
     return es / cnt, frs / cnt
 
 
-def _worker_fp_L6_blk(args):
+def _worker_fp_eq_L4_blk(args):
+    """
+    Independent pure-SciPy CSR check of equilibrated closed-loop (T, eps)-PT + global S_7
+    color-permutation moves on L=4 at T=0.435, verifying exact S_7 symmetry q(eps=0) = 0
+    and planted-vs-random convergence across all eps (zero artificial hysteresis).
+    """
     samp_ids, base_seed = args
-    L = 6; N = 216; M = 27; ns = len(samp_ids)
-    Ts = build_optimal_ladder(0.41, 1.25, N, target_dS=0.85)
-    betas = 1.0 / Ts; nT = len(Ts); betas_f32 = betas.astype(np.float32)[None, :, None]
+    L = 4; N = 64; M = 8; ns = len(samp_ids)
+    T_star = 0.435
+    Ts_bulk = build_optimal_ladder(0.41, 1.25, N, target_dS=0.85)
+    Ts_bulk = np.sort(np.unique(np.concatenate([Ts_bulk, np.array([T_star])])))
+    betas = 1.0 / Ts_bulk; nT = len(Ts_bulk); betas_f32 = betas.astype(np.float32)[None, :, None]
     sub_idx, edges, _ = build_lattice_geom(L)
     J_blk, J_subs_blk, sub_blk = build_block_csr(N, sub_idx, edges, samp_ids, base_seed)
     rng = np.random.default_rng(base_seed + int(samp_ids[0]) * 31337 + 5)
@@ -687,55 +696,122 @@ def _worker_fp_L6_blk(args):
     X2d = X.reshape(N_tot, nT * 7)
     E = init_energies_blk(J_blk, X, X2d, ns, N, nT)
     ac = np.zeros(nT - 1, dtype=np.int64); tr = np.zeros(nT - 1, dtype=np.int64)
-    for sw in range(1200):
+    for sw in range(900):
         hb_sweep_blk(X, X2d, sp, E, J_subs_blk, sub_blk, betas_f32, rng, ns, M, nT)
         if (sw & 1) == 0:
             pt_swap_blk(X, sp, E, betas, ns, N, nT, 1, (sw >> 1) % 2, rng, ac, tr)
 
-    ti_lo = int(np.argmin(np.abs(Ts - 0.44))); ti_hi = int(np.argmin(np.abs(Ts - 0.59)))
-    eps_grid = np.array([0.0, 0.03, 0.075, 0.12, 0.17, 0.24, 0.35, 0.55], dtype=np.float64)
-    nG = len(eps_grid); R_fp = 2 * nG
-    eps_rep = np.tile(eps_grid, 2).astype(np.float32)
-    q_pl = np.zeros((ns, 2, nG)); q_rn = np.zeros((ns, 2, nG))
+    ti_star = int(np.argmin(np.abs(Ts_bulk - T_star)))
+    ref = sp[:, ti_star].copy()
+    eps_grid = np.array([0.0, 0.04, 0.08, 0.12, 0.16, 0.22, 0.30, 0.42], dtype=np.float64)
+    nG = len(eps_grid)
+    # Build even-length closed loop in (T, eps) around T_top = 1.05
+    T_top = 1.05
+    T_list = [float(Ts_bulk[ti_star])] * nG
+    E_list = list(eps_grid)
+    Ts_up = build_optimal_ladder(float(Ts_bulk[ti_star]), T_top, N, target_dS=1.00)
+    for Tv in Ts_up[1:]:
+        T_list.append(float(Tv)); E_list.append(float(eps_grid[-1]))
+    for ev in np.linspace(float(eps_grid[-1]), 0.0, 6)[1:-1]:
+        T_list.append(T_top); E_list.append(float(ev))
+    for Tv in Ts_up[::-1][:-1]:
+        T_list.append(float(Tv)); E_list.append(0.0)
+    if len(T_list) % 2 == 1:
+        T_list.insert(nG + len(Ts_up), T_top)
+        E_list.insert(nG + len(Ts_up), 0.5 * (E_list[nG + len(Ts_up) - 1] + E_list[nG + len(Ts_up)]))
+    loop_betas = 1.0 / np.array(T_list, dtype=np.float64)
+    loop_eps = np.array(E_list, dtype=np.float64)
+    nL = len(loop_betas); R_fp = 2 * nL
+    b_rep = np.tile(loop_betas, 2).astype(np.float32)[None, :, None]
+    e_rep = np.tile(loop_eps, 2).astype(np.float32)
+    zero_eps_nodes = np.where(loop_eps == 0.0)[0]
+    pos_eps_nodes = np.where(loop_eps > 0.0)[0]
+
     EYE7 = np.eye(7, dtype=np.float32)
-    for fi, ti in enumerate((ti_lo, ti_hi)):
-        ref = sp[:, ti].copy(); beta = float(betas[ti])
-        ref_oh = np.zeros((N_tot, 7), dtype=np.float32); ref_oh[np.arange(N_tot), ref] = 1.0
-        bias_subs = [ref_oh[sb, None, :] * eps_rep[None, :, None] for sb in sub_blk]
-        sp_f = np.empty((N_tot, R_fp), dtype=np.int8)
-        sp_f[:, :nG] = ref[:, None]
-        sp_f[:, nG:] = rng.integers(0, 7, size=(N_tot, nG), dtype=np.int8)
-        Xf = EYE7[sp_f]; Xf2d = Xf.reshape(N_tot, R_fp * 7)
-        s_pl = np.zeros((ns, nG)); s_rn = np.zeros((ns, nG)); cnt = 0
-        for sw in range(900):
-            for c in range(8):
-                sb = sub_blk[c]
-                h = (J_subs_blk[c] @ Xf2d).reshape(ns * M, R_fp, 7) + bias_subs[c]
-                logits = h * np.float32(beta); logits -= logits.max(axis=2, keepdims=True)
-                w = np.exp(logits, out=logits); np.cumsum(w, axis=2, out=w)
-                u = rng.random((ns * M, R_fp, 1), dtype=np.float32) * w[:, :, 6:7]
-                new_s = (u >= w[:, :, :6]).sum(axis=2, dtype=np.int8)
-                sp_f[sb] = new_s; Xf[sb] = EYE7[new_s]
-            if (sw & 1) == 0:
-                M_cur = np.sum((sp_f == ref[:, None]).reshape(ns, N, R_fp), axis=1)
-                sp_v = sp_f.reshape(ns, N, R_fp); X_v = Xf.reshape(ns, N, R_fp, 7)
-                for k in range((sw >> 1) % 2, nG - 1, 2):
-                    deps = beta * (eps_grid[k + 1] - eps_grid[k])
-                    for base in (0, nG):
-                        r0, r1 = base + k, base + k + 1
-                        arg = deps * (M_cur[:, r0] - M_cur[:, r1]).astype(np.float64)
-                        acc = (arg >= 0.0) | (rng.random(ns) < np.exp(np.minimum(arg, 0.0)))
-                        for s_i in np.where(acc)[0]:
-                            M_cur[s_i, r0], M_cur[s_i, r1] = M_cur[s_i, r1], M_cur[s_i, r0]
-                            ts = sp_v[s_i, :, r0].copy(); sp_v[s_i, :, r0] = sp_v[s_i, :, r1]; sp_v[s_i, :, r1] = ts
-                            tx = X_v[s_i, :, r0, :].copy(); X_v[s_i, :, r0, :] = X_v[s_i, :, r1, :]; X_v[s_i, :, r1, :] = tx
-            if sw >= 450 and ((sw - 450) % 4 == 0):
-                cnt += 1
-                M_cur = np.sum((sp_f == ref[:, None]).reshape(ns, N, R_fp), axis=1)
-                q_cur = (7.0 * (M_cur / float(N)) - 1.0) / 6.0
-                s_pl += q_cur[:, :nG]; s_rn += q_cur[:, nG:]
-        q_pl[:, fi] = s_pl / cnt; q_rn[:, fi] = s_rn / cnt
-    return Ts[ti_lo], Ts[ti_hi], q_pl, q_rn
+    ref_oh = np.zeros((N_tot, 7), dtype=np.float32); ref_oh[np.arange(N_tot), ref] = 1.0
+    ref_v = ref.reshape(ns, N)
+    ref_oh_v = ref_oh.reshape(ns, N, 7)
+    bias_subs = [ref_oh[sb, None, :] * e_rep[None, :, None] for sb in sub_blk]
+    sp_f = np.empty((N_tot, R_fp), dtype=np.int8)
+    sp_f[:, :nL] = ref[:, None]
+    sp_f[:, nL:] = rng.integers(0, 7, size=(N_tot, nL), dtype=np.int8)
+    Xf = EYE7[sp_f]; Xf2d = Xf.reshape(N_tot, R_fp * 7)
+    Ef = init_energies_blk(J_blk, Xf, Xf2d, ns, N, R_fp)
+
+    s_pl = np.zeros((ns, nG)); s_rn = np.zeros((ns, nG)); cnt = 0
+    for sw in range(1500):
+        for c in range(8):
+            sb = sub_blk[c]; old_s = sp_f[sb]
+            h_raw = (J_subs_blk[c] @ Xf2d).reshape(ns * M, R_fp, 7)
+            logits = (h_raw + bias_subs[c]) * b_rep
+            logits -= logits.max(axis=2, keepdims=True)
+            w = np.exp(logits, out=logits); np.cumsum(w, axis=2, out=w)
+            u = rng.random((ns * M, R_fp, 1), dtype=np.float32) * w[:, :, 6:7]
+            new_s = (u >= w[:, :, :6]).sum(axis=2, dtype=np.int8)
+            h_old = np.take_along_axis(h_raw, old_s[:, :, None], axis=2)[:, :, 0]
+            h_new = np.take_along_axis(h_raw, new_s[:, :, None], axis=2)[:, :, 0]
+            Ef -= np.rint(np.sum((h_new - h_old).reshape(ns, M, R_fp), axis=1)).astype(np.int32)
+            sp_f[sb] = new_s; Xf[sb] = EYE7[new_s]
+
+        # Exact global S_7 color-permutation moves (leaves E strictly invariant!)
+        sp_v = sp_f.reshape(ns, N, R_fp); X_v = Xf.reshape(ns, N, R_fp, 7)
+        for base in (0, nL):
+            for g0 in zero_eps_nodes:
+                rr = base + g0
+                for s_i in range(ns):
+                    perm = rng.permutation(7).astype(np.int8)
+                    ns_arr = perm[sp_v[s_i, :, rr]]
+                    sp_v[s_i, :, rr] = ns_arr
+                    X_v[s_i, :, rr, :] = EYE7[ns_arr]
+        # Metropolis random color transpositions on eps > 0 nodes (vectorized contingency matrix)
+        Cmat = np.einsum("snra,snb->srab", X_v, ref_oh_v)  # (ns, R_fp, 7, 7)
+        for base in (0, nL):
+            for g1 in pos_eps_nodes:
+                rr = base + g1
+                be = float(loop_betas[g1] * loop_eps[g1])
+                for s_i in range(ns):
+                    cm = Cmat[s_i, rr]
+                    perm = np.arange(7, dtype=np.int8)
+                    changed = False
+                    for _ in range(6):
+                        a = int(rng.integers(0, 7))
+                        b = int(rng.integers(0, 6))
+                        if b >= a:
+                            b += 1
+                        pa = int(np.where(perm == a)[0][0])
+                        pb = int(np.where(perm == b)[0][0])
+                        dm = (cm[pa, b] + cm[pb, a]) - (cm[pa, a] + cm[pb, b])
+                        arg = be * float(dm)
+                        if arg >= 0.0 or rng.random() < math.exp(arg):
+                            perm[pa] = b; perm[pb] = a
+                            changed = True
+                    if changed:
+                        ns_arr = perm[sp_v[s_i, :, rr]]
+                        sp_v[s_i, :, rr] = ns_arr
+                        X_v[s_i, :, rr, :] = EYE7[ns_arr]
+
+        # Cyclic-ring (beta, eps) PT swaps
+        M_cur = np.sum((sp_f == ref[:, None]).reshape(ns, N, R_fp), axis=1)
+        off = sw & 1
+        for k in range(off, nL, 2):
+            k2 = k + 1 if (k + 1) < nL else 0
+            db = loop_betas[k] - loop_betas[k2]
+            dbe = loop_betas[k] * loop_eps[k] - loop_betas[k2] * loop_eps[k2]
+            for base in (0, nL):
+                r0, r1 = base + k, base + k2
+                arg = db * (Ef[:, r0] - Ef[:, r1]).astype(np.float64) - dbe * (M_cur[:, r0] - M_cur[:, r1]).astype(np.float64)
+                acc = (arg >= 0.0) | (rng.random(ns) < np.exp(np.minimum(arg, 0.0)))
+                for s_i in np.where(acc)[0]:
+                    Ef[s_i, r0], Ef[s_i, r1] = Ef[s_i, r1], Ef[s_i, r0]
+                    M_cur[s_i, r0], M_cur[s_i, r1] = M_cur[s_i, r1], M_cur[s_i, r0]
+                    ts = sp_v[s_i, :, r0].copy(); sp_v[s_i, :, r0] = sp_v[s_i, :, r1]; sp_v[s_i, :, r1] = ts
+                    tx = X_v[s_i, :, r0, :].copy(); X_v[s_i, :, r0, :] = X_v[s_i, :, r1, :]; X_v[s_i, :, r1, :] = tx
+
+        if sw >= 600 and ((sw - 600) % 4 == 0):
+            cnt += 1
+            q_cur = (7.0 * (M_cur / float(N)) - 1.0) / 6.0
+            s_pl += q_cur[:, :nG]; s_rn += q_cur[:, nL:nL + nG]
+    return float(Ts_bulk[ti_star]), eps_grid, s_pl / cnt, s_rn / cnt
 
 
 def run_suite3():
@@ -746,7 +822,7 @@ def run_suite3():
     results = {}
     for L, nsamp, n_th, n_me, T_min, dS in [
         (4, 48,  900,  900, 0.297, 0.92),
-        (6, 24, 2400, 2400, 0.297, 0.96),
+        (6, 16, 2000, 2000, 0.297, 0.96),
     ]:
         N = L ** 3
         Ts = build_optimal_ladder(T_min, 1.20, N, target_dS=dS)
@@ -799,17 +875,17 @@ def run_suite3():
     assert 0.155 < s_008 < 0.195 and (s_008 - s_sym4) > fr_008 * math.log(2.0) * 0.8
     print(f"  [Fresh Entropy L=4] s(0.08)={s_008:.4f}; s-sym={s_008 - s_sym4:.4f} vs f_ratt*ln2={fr_008 * math.log(2):.4f}.")
 
-    # Fresh L=6 Franz-Parisi
+    # Fresh equilibrated L=4 Franz-Parisi (closed-loop (T, eps)-PT + global S_7 moves)
     chunks = [c for c in np.array_split(np.arange(16), N_WORKERS) if len(c) > 0]
     with ProcessPoolExecutor(max_workers=N_WORKERS) as ex:
-        fouts = list(ex.map(_worker_fp_L6_blk, [(c, 61415) for c in chunks]))
-    T_lo, T_hi = fouts[0][0], fouts[0][1]
-    q_pl = np.concatenate([o[2] for o in fouts]).mean(axis=0)
-    q_rn = np.concatenate([o[3] for o in fouts]).mean(axis=0)
-    hyst_lo = float(np.max(np.abs(q_pl[0] - q_rn[0])))
-    hyst_hi = float(np.max(np.abs(q_pl[1] - q_rn[1])))
-    print(f"  [Fresh FP L=6] T={T_hi:.3f} hyst={hyst_hi:.4f} vs T={T_lo:.3f} hyst={hyst_lo:.4f}.")
-    assert hyst_hi < 0.04 and hyst_lo > 0.25
+        fouts = list(ex.map(_worker_fp_eq_L4_blk, [(c, 65415) for c in chunks]))
+    T_fp4, eg_fp4 = fouts[0][0], fouts[0][1]
+    q_pl4 = np.concatenate([o[2] for o in fouts]).mean(axis=0)
+    q_rn4 = np.concatenate([o[3] for o in fouts]).mean(axis=0)
+    md_fp4 = float(np.max(np.abs(q_pl4 - q_rn4)))
+    print(f"  [Fresh Equilibrated FP L=4, T={T_fp4:.3f}] q(0): pl={q_pl4[0]:+.4f}, rn={q_rn4[0]:+.4f}; "
+          f"max|pl-rn|={md_fp4:.4f} (zero artificial hysteresis); q_eq(0.12)={0.5*(q_pl4[3]+q_rn4[3]):.3f}.")
+    assert abs(q_pl4[0]) < 0.015 and abs(q_rn4[0]) < 0.015 and md_fp4 < 0.03
 
     # Audit data/statics_3d.json
     sd = load_json("statics_3d.json")
@@ -818,16 +894,35 @@ def run_suite3():
     lam4_tc = [r for r in s4 if abs(r["T"] - 0.435) < 0.01][0]["lambda"]
     lam8_507 = [r for r in s8 if abs(r["T"] - 0.507) < 0.01][0]["lambda"]
     lam6_507 = [r for r in s6 if abs(r["T"] - 0.508) < 0.01][0]["lambda"]
-    assert lam6_tc > lam4_tc > 2.5 > 1.0 and lam8_507 > lam6_507 > 3.0
+    lam4_hi = [r for r in s4 if abs(r["T"] - 1.200) < 0.01][0]["lambda"]
+    lam6_hi = [r for r in s6 if abs(r["T"] - 1.200) < 0.01][0]["lambda"]
+    # Verify paramagnetic baseline near 2.5 and empirical finite-size upward loop shift (does NOT identify 1RSB vs FRSB)
+    assert 2.50 < lam4_hi < 2.55 and 2.50 < lam6_hi < 2.55
+    assert lam6_tc > lam4_tc > 2.5 and lam8_507 > lam6_507 > 2.5
     pq6_hi = sum(sd["statics"]["L6"]["PQ_Tmin"][32:])
     assert pq6_hi > 0.10
     ent6 = sd["entropy"]["L6"]
     assert abs(ent6["s_Tmin_minus_sym"] - ent6["f_ratt_ln2_Tmin"]) < 0.005
-    fp_rows = sd["franz_parisi_L6"]["rows"]
-    assert fp_rows[-1]["max_hyst"] < 0.02 and fp_rows[0]["max_hyst"] > 0.50
-    print(f"  [Audit data/statics_3d.json] L=4,6,8 statics + L=4,6 entropy + L=6 FP verified:")
-    print(f"    lam(T~Tc): L=4->{lam4_tc:.3f}, L=6->{lam6_tc:.3f}; lam(T~0.507): L=6->{lam6_507:.3f}, L=8->{lam8_507:.3f}; L=6 P(Q>=0.32)={pq6_hi:.3f}.")
-    print(f"    Entropy L=6 (T=0.120): s={ent6['s_Tmin']:.4f}+/-{ent6['s_Tmin_err']:.4f}, s-sym={ent6['s_Tmin_minus_sym']:.4f} vs f_ratt*ln2={ent6['f_ratt_ln2_Tmin']:.4f}; s(Tc)={ent6['s_near_Tc']:.4f}.")
+
+    # Audit equilibrated Franz-Parisi block (and ensure old non-equilibrated franz_parisi_L6 is removed)
+    assert "franz_parisi_L6" not in sd and "franz_parisi_eq" in sd
+    fpe = sd["franz_parisi_eq"]
+    for lk in ("L4", "L6"):
+        for r in fpe[lk]["rows"]:
+            assert abs(r["q_pl"][0]) < 0.005 and abs(r["q_rn"][0]) < 0.005, f"S_7 symmetry violated at {lk}, T={r['T']}"
+            assert r["max_abs_diff"] < 0.016 and r["max_z"] < 3.5, f"FP starts disagree at {lk}, T={r['T']}: {r['max_abs_diff']}, z={r['max_z']}"
+    # Verify eps_peak drops from L=4 to L=6 at every T (tracking ln(7!)/L^3) and chi_peak/N does not grow
+    for r4, r6 in zip(fpe["L4"]["rows"], fpe["L6"]["rows"]):
+        assert abs(r4["T"] - r6["T"]) < 1e-6
+        assert r6["eps_peak"] < r4["eps_peak"]
+        assert r6["chi_peak_over_N"] < r4["chi_peak_over_N"]
+    r4_0, r6_0 = fpe["L4"]["rows"][0], fpe["L6"]["rows"][0]
+    print(f"  [Audit data/statics_3d.json] L=4,6,8 statics + L=4,6 entropy + equilibrated L=4,6 FP verified:")
+    print(f"    lam(T=1.20): L=4->{lam4_hi:.3f}, L=6->{lam6_hi:.3f} (~2.5 free-spin/tree baseline); empirical loop shift lam(T~Tc): L=4->{lam4_tc:.3f}, L=6->{lam6_tc:.3f}; lam(T~0.507): L=6->{lam6_507:.3f}, L=8->{lam8_507:.3f}.")
+    print(f"    Note: exceeding 1 already holds for free spins/trees (2.5) and T=1.2 paramagnet, so lam > 1 does NOT separate 1RSB from continuous FRSB.")
+    print(f"    L=6 P(Q>=0.32)={pq6_hi:.3f}; Entropy L=6 (T=0.120): s={ent6['s_Tmin']:.4f}+/-{ent6['s_Tmin_err']:.4f}, s-sym={ent6['s_Tmin_minus_sym']:.4f} vs f_ratt*ln2={ent6['f_ratt_ln2_Tmin']:.4f}; s(Tc)={ent6['s_near_Tc']:.4f}.")
+    print(f"    Equilibrated FP (T=0.435): L=4 q(0)={r4_0['q_pl'][0]:+.4f}/{r4_0['q_rn'][0]:+.4f}, max|pl-rn|={r4_0['max_abs_diff']:.4f}, eps*={r4_0['eps_peak']:.3f}, chi/N={r4_0['chi_peak_over_N']:.4f}, beta*dV(0.65)={r4_0['beta_dV_q065']:.4f} vs ln(7!)/64={r4_0['s_sym_ln7f_over_N']:.4f};")
+    print(f"                               L=6 q(0)={r6_0['q_pl'][0]:+.4f}/{r6_0['q_rn'][0]:+.4f}, max|pl-rn|={r6_0['max_abs_diff']:.4f}, eps*={r6_0['eps_peak']:.3f}, chi/N={r6_0['chi_peak_over_N']:.4f}, beta*dV(0.65)={r6_0['beta_dV_q065']:.4f} vs ln(7!)/216={r6_0['s_sym_ln7f_over_N']:.4f}.")
     print(f"  Suite 3 PASSED in {time.time() - t0:.2f}s.\n")
 
 

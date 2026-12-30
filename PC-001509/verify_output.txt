@@ -1,6 +1,6 @@
-==============================================================================================
+================================================================================================
 SECTION 1: EXACT GENERAL-(F(phi), V(phi)) QUADRATIC ACTION & REGULAR-GAUGE IDENTITIES
-==============================================================================================
+================================================================================================
   [1a] General (F,V) n=1 action vs direct nonlinear 2nd variation: rel_err = 3.58e-06
   [1b] General (F,V) 6-var 4D diff invariance (n=4): spatial=2.05e-16, radial=5.52e-15
   [1c] Regular-gauge throat identity (eps=1e-03): I_GI=   +63.476, bdy0=   -63.399 -> I_reg=+0.07733866, I_6var=+0.07733185, rel=8.81e-05
@@ -9,9 +9,9 @@ SECTION 1: EXACT GENERAL-(F(phi), V(phi)) QUADRATIC ACTION & REGULAR-GAUGE IDENT
   [1d] Exact-vacuum non-minimal PQ (Omega^2 = 1 + xi(f^2-fa^2)) Einstein-frame derivatives verified (<1e-7).
   >>> SECTION 1 PASSED!
 
-==============================================================================================
+================================================================================================
 SECTION 2: LITERATURE BENCHMARKS (2203.01956, 2405.02072, 2505.21118, 2312.08971) & EXTENSIONS
-==============================================================================================
+================================================================================================
   [2a] Pure Giddings-Strominger (2203.01956 odd + 2505.21118 Sec. 3 even bound states):
        j=2 (n=3, L= 8): REG-EVEN= 3.50468 | ODD= 7.46633 (2203.01956=7.4665)
        j=2 EVEN direct 5-var regular-gauge action: 1.752356 vs 0.5*lam_e=1.752339 (rel=9.87e-06)
@@ -49,14 +49,14 @@ SECTION 2: LITERATURE BENCHMARKS (2203.01956, 2405.02072, 2505.21118, 2312.08971
        b=1.4000 (b/beta_c=0.8573): REG-EVEN n=3 = (+0.82732, +3.70776)
        b=1.6000 (b/beta_c=0.9798): REG-EVEN n=3 = (+0.43637, +1.47289)
        b=1.6300 (b/beta_c=0.9982): REG-EVEN n=3 = (+0.31288, +0.74078)
-  [2e] Massive dilaton (2312.08971, beta=1.579, m^2 N = 2.2): n=1 + NEW n=3,4 checks (exact r=0):
+  [2e] Massive dilaton (2312.08971, beta=1.579, m^2 N = 2.2): n=1 + n=3,4 checks (exact r=0):
        STABLE   (p0=2.170515, a0(N=100)=3.411817): lam_n1/100=+0.02315 | n=3(REG-E=+0.5733, ODD=+1.2978) | n=4(REG-E=+2.5530)
        UNSTABLE (p0=3.477067, a0(N=100)=2.024878): lam_n1/100=-10.39187 (t_min=2e-3: -10.36016, 2312=-10.36025) | n=3(REG-E=+0.4199, ODD=+0.7343) | n=4(REG-E=+2.1448)
   >>> SECTION 2 PASSED!
 
-==============================================================================================
+================================================================================================
 SECTION 3: CANONICAL & NON-MINIMAL PQ WORMHOLES (METRIC & PALATINI) — CHECKS & REFINED BOUNDS
-==============================================================================================
+================================================================================================
   [3a] Selected-point actions & fixed-topology linear stability checks at fa/M_P = 1.0e-06 (2.435e+12 GeV):
        Canonical PQ (xi=0,  lam=0) : S/n= 15.163 (ex= 15.163), Q2=+2.38, n1=3.99e-04 | n3(REG-E=+1.3826, ODD=+2.8181) | n4(E=+4.5381)
        Canonical PQ (xi=0,  lam=1) : S/n= 15.663             , Q2=+2.31, n1=4.14e-04 | n3(REG-E=+1.3770, ODD=+2.8024) | n4(E=+4.5313)
@@ -95,27 +95,42 @@ SECTION 3: CANONICAL & NON-MINIMAL PQ WORMHOLES (METRIC & PALATINI) — CHECKS &
        fa=1.0e+16: S=190: 9594.93 | M_P:11016.23 (S=203.40, dvac=+0.093%) | L0^-1:10848.48 (S=201.87) | Lam: 9106.23 (S=185.17)
   >>> SECTION 3 PASSED!
 
-==============================================================================================
-SECTION 4: 5D WILSON-LINE AXION (beta_c = 2*sqrt(2/3)) — BIFURCATION, CHECKS & UV BOUNDS
-==============================================================================================
-  [4a] Exact quadratic-radion bifurcation threshold at beta_c = 2*sqrt(2/3):
-       (m_r^2 N)_min = 3.04512448,  phi_0,crit = 2.075613
-  [4b] Phase diagram, actions, throat EFT ratios, and selected-point stability checks (exact r=0):
-       m2N=  3.046 [LOWER]: p0=2.04574, a0*mr=0.6224, L(0)/L=0.1882, S/S_GS=0.80383, n1=+1.1008 | n3(REG-E=+0.5397, ODD=+1.2286) | n4(E=+2.5169)
-       m2N=  3.046 [UPPER]: p0=2.10533, a0*mr=0.6081, L(0)/L=0.1792, S/S_GS=0.80383, n1=-1.3332 | n3(REG-E=+0.5277, ODD=+1.1825) | n4(E=+2.4885)
-       m2N=  4.000 [LOWER]: p0=1.22045, a0*mr=0.9900, L(0)/L=0.3692, S/S_GS=0.83143, n1=+4.1879 | n3(REG-E=+0.7826, ODD=+2.1771) | n4(E=+3.0958)
-       m2N=  4.000 [UPPER]: p0=2.79647, a0*mr=0.5500, L(0)/L=0.1019, S/S_GS=0.83985, n1=+nan | n3(REG-E=+0.3924, ODD=+0.6736) | n4(E=+2.2374)
-       m2N=  5.000 [LOWER]: p0=0.95788, a0*mr=1.2268, L(0)/L=0.4574, S/S_GS=0.85246, n1=+5.2216 | n3(REG-E=+0.9259, ODD=+2.7168) | n4(E=+3.4102)
-       m2N= 10.000 [LOWER]: p0=0.51160, a0*mr=2.0513, L(0)/L=0.6585, S/S_GS=0.90722, n1=+10.3970 | n3(REG-E=+1.4140, ODD=+4.2966) | n4(E=+4.3847)
-       m2N= 30.000 [LOWER]: p0=0.20519, a0*mr=3.9393, L(0)/L=0.8457, S/S_GS=0.96073, n1=+31.0373 | n3(REG-E=+2.3234, ODD=+6.2568) | n4(E=+6.2381)
-       m2N=100.000 [LOWER]: p0=0.07273, a0*mr=7.4697, L(0)/L=0.9423, S/S_GS=0.98646, n1=+102.5157 | n3(REG-E=+3.0950, ODD=+7.5544) | n4(E=+8.0692)
-  [4c] Universal quadratic-radion bounds:
-       a0 * m_r >= 0.6224 (automatic 4D EFT validity a0 >> L whenever m_r << L^-1)
-       S_half >= 0.80383 * S_GS >= 131.46 * (M_P / m_r)^2  (independent of fa and n!)
-       Extremal BPS floor for steep GW potentials: (2/pi)*S_GS = sqrt(3/2)*n*M_P/fa = 1.22474*n*M_P/fa
+================================================================================================
+SECTION 4: 5D WILSON-LINE AXION (beta_c = 2*sqrt(2/3)) — TWO-BRANCH PHASE DIAGRAM & BOUNDS
+================================================================================================
+  [4a] Exact single-throat critical points at beta_c = 2*sqrt(2/3) (z = V_0 a_0^2 = 2 - H'(0) in (0, 2]):
+       Saddle-node fold (exact)   : z=0.814936, (m_r^2 N)_min=3.04512448, phi_0=2.075613, a0*m_r=0.615078
+       Q_2 = 0 exact crossover    : z=0.904451,  m_r^2 N=3.224791, phi_0=2.449490 (=sqrt(6)), a0*m_r=0.549075
+       Global min a0*m_r [UPPER]  : z=1.011002,  m_r^2 N=3.533558, phi_0=2.646803, a0*m_r=0.537241
+       m_r^2 N = 3.600 [LOWER/UP] : LOWER a0*m_r=0.875587 (phi_0=1.397212) | UPPER a0*m_r=0.537576 (phi_0=2.675260)
+       Upper-branch max phi_0     : z=1.547091,  m_r^2 N=4.723354, phi_0=2.882306, a0*m_r=0.610285
+       Upper-branch max m_r^2 N   : z=1.919890,  m_r^2 N=5.005415, phi_0=2.796286, a0*m_r=0.700764
+       Single-throat limit z=2.0  : z=2.000000,  m_r^2 N=4.988980, phi_0=2.735960, a0*m_r=0.731005 (H'(0)=0)
+  [4b] Two-branch phase diagram, actions, throat EFT ratios, and selected-point stability checks (exact r=0):
+       m2N=  3.045 [FOLD ] (z=0.815): p0=2.07561, a0*mr=0.6151, L(0)/L=0.1836, S/S_GS=0.80379, n1=  +0.0001 | n3(REG-E=+0.5336, ODD=+1.2053) | n4(E=+2.5025)
+       m2N=  3.046 [LOWER] (z=0.811): p0=2.04574, a0*mr=0.6224, L(0)/L=0.1882, S/S_GS=0.80383, n1=  +1.1008 | n3(REG-E=+0.5397, ODD=+1.2286) | n4(E=+2.5169)
+       m2N=  3.046 [UPPER] (z=0.819): p0=2.10533, a0*mr=0.6081, L(0)/L=0.1792, S/S_GS=0.80383, n1=  -1.3332 | n3(REG-E=+0.5277, ODD=+1.1825) | n4(E=+2.4885)
+       m2N=  3.534 [UPPER] (z=1.011): p0=2.64680, a0*mr=0.5372, L(0)/L=0.1152, S/S_GS=0.82203, n1=    (Q<0) | n3(REG-E=+0.4270, ODD=+0.8015) | n4(E=+2.2815)
+       m2N=  3.600 [LOWER] (z=0.748): p0=1.39721, a0*mr=0.8756, L(0)/L=0.3196, S/S_GS=0.82102, n1=  +3.7149 | n3(REG-E=+0.7119, ODD=+1.9025) | n4(E=+2.9323)
+       m2N=  3.600 [UPPER] (z=1.034): p0=2.67526, a0*mr=0.5376, L(0)/L=0.1126, S/S_GS=0.82455, n1=    (Q<0) | n3(REG-E=+0.4212, ODD=+0.7800) | n4(E=+2.2729)
+       m2N=  4.000 [LOWER] (z=0.730): p0=1.22045, a0*mr=0.9900, L(0)/L=0.3692, S/S_GS=0.83143, n1=  +4.1081 | n3(REG-E=+0.7826, ODD=+2.1770) | n4(E=+3.0958)
+       m2N=  4.000 [UPPER] (z=1.183): p0=2.79647, a0*mr=0.5500, L(0)/L=0.1019, S/S_GS=0.83985, n1=    (Q<0) | n3(REG-E=+0.3924, ODD=+0.6736) | n4(E=+2.2374)
+       m2N=  4.723 [UPPER] (z=1.547): p0=2.88231, a0*mr=0.6103, L(0)/L=0.0950, S/S_GS=0.86918, n1=    (Q<0) | n3(REG-E=+0.3435, ODD=+0.5037) | n4(E=+2.1747)
+       m2N=  5.000 [LOWER] (z=0.690): p0=0.95788, a0*mr=1.2268, L(0)/L=0.4574, S/S_GS=0.85246, n1=  +5.1674 | n3(REG-E=+0.9259, ODD=+2.7167) | n4(E=+3.4102)
+       m2N=  5.005 [UPPER] (z=1.920): p0=2.79629, a0*mr=0.7008, L(0)/L=0.1020, S/S_GS=0.88244, n1=    (Q<0) | n3(REG-E=+0.2381, ODD=+0.3352) | n4(E=+1.7673)
+       m2N=  4.989 [UPPER] (z=2.000): p0=2.73596, a0*mr=0.7310, L(0)/L=0.1071, S/S_GS=0.88144, n1=    (Q<0) | H'(0)=0 quartic-throat single-throat boundary
+       m2N= 10.000 [LOWER] (z=0.551): p0=0.51160, a0*mr=2.0513, L(0)/L=0.6585, S/S_GS=0.90722, n1= +10.3180 | n3(REG-E=+1.4140, ODD=+4.2958) | n4(E=+4.3847)
+       m2N= 30.000 [LOWER] (z=0.327): p0=0.20519, a0*mr=3.9393, L(0)/L=0.8457, S/S_GS=0.96073, n1= +30.8351 | n3(REG-E=+2.3222, ODD=+6.2355) | n4(E=+6.2379)
+       m2N=100.000 [LOWER] (z=0.148): p0=0.07273, a0*mr=7.4697, L(0)/L=0.9423, S/S_GS=0.98647, n1=+102.3923 | n3(REG-E=+3.0917, ODD=+7.5257) | n4(E=+8.0680)
+  [4c] Branch-resolved quadratic-radion bounds (beta_c = 2*sqrt(2/3), single-throat family z in (0, 2]):
+       LOWER branch (stable, lower action, m_r^2 N >= 3.045124): a0 * m_r >= 0.6151 (exact minimum at fold)
+       UPPER branch (unstable, higher action, 3.0451 < m_r^2 N <= 5.0054): a0 * m_r >= 0.5372 (min at m_r^2 N = 3.5336; 0.5376 at m_r^2 N = 3.6)
+       ALL single-throat solutions (both branches): a0 * m_r >= 0.5372 (4D EFT throat validity a0 >> L > L_phys(0) holds whenever m_r L << 0.54; upper branch has larger phi_0 <= 2.882 M_P)
+       Universal action bound (BOTH branches, minimized at exact fold): S_half >= 0.80379 * S_GS >= 131.45 * (M_P / m_r)^2  (>= 203.40 for m_r <= 0.8039 M_P)
+       Extremal BPS floor for steep potentials: (2/pi)*S_GS = sqrt(3/2)*n*M_P/fa = 1.22474*n*M_P/fa
   [4d] Non-quadratic 5D-radion potential sensitivity:
        Bounded plateau (a=0.3): m^2/(2 a^2)(1-e^{-a p})^2  : (m_r^2 N)_min = 5.87310, phi_0,crit = 1.4968
        Quartic-stiff: 1/2 m^2 p^2 (1 + 0.5 p^2)            : (m_r^2 N)_min = 0.23058, phi_0,crit = 4.3066
   >>> SECTION 4 PASSED!
 
-ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 67.0s!
+ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 112.6s!

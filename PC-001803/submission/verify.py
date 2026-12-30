@@ -5,9 +5,10 @@ Self-contained verification script for Physics Commons PC-001803 (PC-1803):
 
 Dependencies: Python 3 standard library, numpy, scipy ONLY. No network access, no external file reads.
 Reproduces and asserts every numerical claim, analytical identity, coupled ODE bound, ACT DR6 Neff
-closure (pure-EM, mixed Chu & Pradler Table 1 update, and minimal fractional mDM
-across m_chi in [1, 15] MeV), EDGES multi-configuration coherence statistic, Extended Data Table 1 & 2 test, and
-EDGES/SARAS 3 foreground-orthogonal subspace projection reported in SOLUTION.md.
+closure (pure-EM, direct re-evaluation of Chu & Pradler 2024 Table 1 / Figs. 2-3, independent 2-sector
+Escudero 2019 ODE benchmark, and minimal fractional mDM across m_chi in [1, 15] MeV), EDGES
+multi-configuration coherence statistic, Extended Data Table 1 & 2 test, and EDGES/SARAS 3
+foreground-orthogonal subspace projection reported in SOLUTION.md.
 """
 import base64
 import csv
@@ -19,7 +20,7 @@ import numpy as np
 from scipy import stats
 from scipy.integrate import quad, solve_ivp
 from scipy.optimize import brentq, least_squares, minimize_scalar
-from scipy.interpolate import CubicSpline
+from scipy.interpolate import CubicSpline, PchipInterpolator
 from scipy.special import erf, kn
 
 T_START = time.time()
@@ -610,7 +611,8 @@ assert abs(m_sensei_max - 17.91) < 0.05
 #     Includes:
 #       [A6a] Creque-Sarbinowski (2019) instantaneous pure-EM (1:0) update & Chu-Pradler (2024) Table III check
 #       [A6b] Non-instantaneous coupled (T_gamma, T_nu) neutrino-decoupling ODE (Escudero 2019, arXiv:1812.05605),
-#             validated vs Escudero Tables 1, 2, 8 & Chu-Pradler Tables 1 & 3, updating Chu-Pradler Table 1 to ACT DR6
+#             validated vs Escudero Tables 1, 2, 6 & 8; direct ACT DR6 re-evaluation of Chu & Pradler (2024)
+#             Table 1 from published Figs. 2 & 3 (arXiv:2310.06611); and independent 2-sector Escudero benchmark
 #       [A6c] Permitted minimal-mDM branching ratios Br_EM(m_chi, f_chi<=0.4%, eps) & ACT DR6 bounds across
 #             m_chi in [1, 15] MeV (unconditional global nu-dominated minimum + 21-cm-optimal/SENSEI/SLAC/Coulomb tracks)
 print("\n[A6a] Pure-EM (1:0) instantaneous Creque-Sarbinowski update & Chu-Pradler (2024) Table III vs ACT DR6:")
@@ -658,7 +660,8 @@ for m, neff in chu_tab3:
     print(f"       m={m:2d} MeV (Neff={neff:.3f}): P-ACT +{z_pa:.2f}s | P-ACT-LB +{z_lb:.2f}s | P-ACT-LB+He +{z_he:.2f}s | P-ACT-LB+D+He +{z_all:.2f}s (1s CL={(1-stats.norm.sf(z_all))*100:.2f}%)")
 
 # [A6b] Non-instantaneous coupled (T_gamma, T_nu) neutrino-decoupling ODE (Escudero 2019, arXiv:1812.05605)
-print("\n[A6b] Non-instantaneous neutrino-decoupling ODE (Escudero 2019) & ACT DR6 update of Chu & Pradler Table 1:")
+#       + direct ACT DR6 re-evaluation of Chu & Pradler (2024) Table 1 from Figs. 2 & 3 (arXiv:2310.06611)
+print("\n[A6b] Non-instantaneous ODE (Escudero 2019) & Chu-Pradler (2024) Table 1 ACT DR6 reconciliation:")
 _m_Pl_MeV = 1.22091e22
 _G_F_MeV = 1.1663787e-11
 _sW2 = 0.223
@@ -774,19 +777,39 @@ print(f"     SM validation (Escudero Tab 1): no-QED={NEFF_SM_NOQ:.4f} (ref 3.042
 def Neff_cal(m_chi, g_chi, ferm, mode, sv_exch_cm3s=0.0):
     return 3.044 + (solve_neff_ode(m_chi, g_chi, ferm, mode, sv_exch_cm3s, use_qed=True) - NEFF_SM_QED)
 
-# Validate Escudero Table 2 (pure e, pure nu) & Table 8 (Dirac mixed, sv=3e-26)
-for lbl, g, fm, md, sv, targ, ref in [
-    ("Escudero Tab 2 Dirac DM-e",     4, True,  "EM_dom", 0.0,          2.66, 9.2),
-    ("Escudero Tab 2 cScalar DM-e",   2, False, "EM_dom", 0.0,          2.66, 6.5),
-    ("Escudero Tab 2 Dirac DM-nu",    4, True,  "NU_dom", 0.0,          3.33, 11.2),
-    ("Escudero Tab 2 cScalar DM-nu",  2, False, "NU_dom", 0.0,          3.33, 8.5),
-    ("Escudero Tab 8 Dirac 1:10^3",   4, True,  "NU_dom", 3e-26/1001.0, 3.33, 4.3),
-    ("Escudero Tab 8 Dirac 1:10^2",   4, True,  "NU_dom", 3e-26/101.0,  3.33, 4.3),
-    ("Escudero Tab 8 Dirac 1:9",      4, True,  "NU_dom", 3e-26*0.1,    3.33, 4.7),
-]:
-    mr = brentq(lambda m: solve_neff_ode(m, g, fm, md, sv) - targ, 1.5, 20.0, xtol=1e-2)
-    assert abs(mr - ref) < 0.12, f"Mismatch {lbl}: {mr} vs {ref}"
-print("     Validated vs Escudero (2019) Tables 2 & 8 (Dirac & cScalar pure + mixed) to <=0.06 MeV.")
+# Validate Escudero (2019) Table 2 (pure e/nu), Table 6 (charged/complex scalar, <sv>_eff=3e-26),
+# and Table 8 (Dirac, <sv>_eff=3e-26; note Tab 8 prints a typographical 0.6 MeV at Dirac 10^4:1 <3.33
+# despite monotonically giving 1.0 at <3.57 and 1.6 at <3.095, both reproduced here to <=0.02 MeV)
+_esc_checks = [
+    ("Tab2 Dirac DM-e",     4, True,  "EM_dom", 0.0,              2.660, 9.2),
+    ("Tab2 cScalar DM-e",   2, False, "EM_dom", 0.0,              2.660, 6.5),
+    ("Tab2 Dirac DM-nu",    4, True,  "NU_dom", 0.0,              3.330, 11.2),
+    ("Tab2 cScalar DM-nu",  2, False, "NU_dom", 0.0,              3.330, 8.5),
+    ("Tab6 cS 1:10^4",      2, False, "NU_dom", 3e-26/10001.0,    3.330, 5.3),
+    ("Tab6 cS 1:10^3",      2, False, "NU_dom", 3e-26/1001.0,     3.330, 3.7),
+    ("Tab6 cS 1:10^2",      2, False, "NU_dom", 3e-26/101.0,      3.330, 3.8),
+    ("Tab6 cS 1:9",         2, False, "NU_dom", 3e-26*0.1,        3.330, 4.3),
+    ("Tab6 cS 9:1",         2, False, "EM_dom", 3e-26*0.1,        3.330, 4.0),
+    ("Tab6 cS 10^2:1",      2, False, "EM_dom", 3e-26/101.0,      3.330, 3.1),
+    ("Tab6 cS 10^3:1",      2, False, "EM_dom", 3e-26/1001.0,     3.330, 2.1),
+    ("Tab6 cS 10^4:1",      2, False, "EM_dom", 3e-26/10001.0,    3.330, 1.0),
+    ("Tab8 Dirac 1:10^4",   4, True,  "NU_dom", 3e-26/10001.0,    3.330, 6.9),
+    ("Tab8 Dirac 1:10^3",   4, True,  "NU_dom", 3e-26/1001.0,     3.330, 4.3),
+    ("Tab8 Dirac 1:10^2",   4, True,  "NU_dom", 3e-26/101.0,      3.330, 4.3),
+    ("Tab8 Dirac 1:9",      4, True,  "NU_dom", 3e-26*0.1,        3.330, 4.7),
+    ("Tab8 Dirac 9:1",      4, True,  "EM_dom", 3e-26*0.1,        3.330, 4.4),
+    ("Tab8 Dirac 10^2:1",   4, True,  "EM_dom", 3e-26/101.0,      3.330, 3.5),
+    ("Tab8 Dirac 10^3:1",   4, True,  "EM_dom", 3e-26/1001.0,     3.330, 2.4),
+    ("Tab8 Dirac 10^4:1<3.57",  4, True, "EM_dom", 3e-26/10001.0, 3.570, 1.0),
+    ("Tab8 Dirac 10^4:1<3.095", 4, True, "EM_dom", 3e-26/10001.0, 3.095, 1.6),
+]
+_max_esc_err = 0.0
+for lbl, g, fm, md, sv, targ, ref in _esc_checks:
+    mr = brentq(lambda m: solve_neff_ode(m, g, fm, md, sv) - targ, max(0.4, ref - 0.5), ref + 0.5, xtol=1e-2)
+    err = abs(mr - ref)
+    _max_esc_err = max(_max_esc_err, err)
+    assert err < 0.08, f"Mismatch {lbl}: {mr:.3f} vs {ref}"
+print(f"     Validated vs Escudero (2019) Tables 2, 6 & 8 (21 pure/mixed entries) to max diff {_max_esc_err:.3f} MeV.")
 
 # Pure-EM (1:0) non-instantaneous ACT DR6 bounds (comparing vs instantaneous Creque-Sarbinowski)
 m_pure_em_ni = {}
@@ -804,10 +827,94 @@ for dname, mu, sig in [
     print(f"     Non-inst. pure-EM (1:0) {dname:15s} (>{lo95:.3f}): Dirac m>{m_df:.2f} MeV, cScalar m>{m_cs:.2f} MeV")
 assert m_pure_em_ni["P-ACT-LB+He"][0] > 8.40 and m_pure_em_ni["P-ACT-LB+He"][1] > 5.70
 
-# Update of Chu & Pradler Table 1 (f_chi=100%, <sv>_eff = 4e-26 cm^3/s = Dirac 8e-26/2) under ACT DR6
-# Use fast 1D spline over m grid per branching ratio so all 5 dataset thresholds evaluate in ~0.01 s!
+# [A6b-CP] Table 4.2a: Direct ACT DR6 re-evaluation of Chu & Pradler (2024) Table 1
+# Exact integer-MeV (m_start..30 MeV) N_eff(m) vector coordinates extracted from the official arXiv:2310.06611
+# figure PDFs Fig/{DS,DP,SS,SP}_Nefflog.pdf (calibrated against the SM 3.044 & CMB-S4 2.984/3.104 lines to 1e-4).
+CP_TAB1_PUB = {
+    "Dirac_s":   {"1:0": 9.5, "10^4:1": 2.5, "1:1": 5.0, "1:10^4": 4.1, "0:1": 11.2},
+    "Dirac_p":   {"1:0": 9.5, "10^4:1": 3.0, "1:1": 5.7, "1:10^4": 4.3, "0:1": 11.2},
+    "cScalar_s": {"1:0": 6.9, "10^4:1": 2.0, "1:1": 4.8, "1:10^4": 3.8, "0:1": 8.7},
+    "cScalar_p": {"1:0": 6.9, "10^4:1": 2.9, "1:1": 5.2, "1:10^4": 3.9, "0:1": 8.7},
+}
+CP_FIG_CURVES = {
+    "Dirac_s": {
+        "1:0":    (2, [1.6911, 1.8152, 1.9578, 2.1042, 2.2443, 2.3759, 2.4965, 2.6003, 2.6868, 2.7621, 2.8178, 2.8592, 2.8967, 2.9293, 2.9563, 2.9767, 2.9897, 2.9985, 3.0066, 3.0141, 3.0210, 3.0272, 3.0326, 3.0373, 3.0412, 3.0442, 3.0465, 3.0478, 3.0483]),
+        "10^4:1": (2, [3.4413, 3.1678, 3.0787, 3.0341, 3.0127, 3.0014, 2.9961, 2.9938, 2.9956, 2.9995, 3.0031, 3.0057, 3.0081, 3.0104, 3.0126, 3.0149, 3.0173, 3.0198, 3.0223, 3.0248, 3.0273, 3.0299, 3.0325, 3.0351, 3.0378, 3.0404, 3.0431, 3.0458, 3.0486]),
+        "1:1":    (3, [3.8803, 3.5277, 3.3430, 3.2476, 3.1892, 3.1505, 3.1241, 3.1046, 3.0892, 3.0788, 3.0715, 3.0649, 3.0592, 3.0548, 3.0518, 3.0506, 3.0503, 3.0501, 3.0499, 3.0497, 3.0495, 3.0494, 3.0492, 3.0492, 3.0491, 3.0490, 3.0490, 3.0490]),
+        "1:10^4": (2, [3.9575, 3.5219, 3.3455, 3.2464, 3.1910, 3.1566, 3.1351, 3.1202, 3.1085, 3.0990, 3.0915, 3.0852, 3.0793, 3.0741, 3.0697, 3.0662, 3.0638, 3.0621, 3.0605, 3.0590, 3.0576, 3.0563, 3.0552, 3.0542, 3.0534, 3.0528, 3.0523, 3.0520, 3.0519]),
+        "0:1":    (7, [3.9300, 3.7351, 3.5800, 3.4555, 3.3508, 3.2800, 3.2337, 3.1932, 3.1592, 3.1319, 3.1121, 3.1000, 3.0923, 3.0852, 3.0787, 3.0728, 3.0676, 3.0630, 3.0591, 3.0559, 3.0533, 3.0515, 3.0504, 3.0500]),
+    },
+    "Dirac_p": {
+        "1:0":    (2, [1.6911, 1.8153, 1.9579, 2.1044, 2.2446, 2.3762, 2.4969, 2.6006, 2.6863, 2.7606, 2.8160, 2.8578, 2.8959, 2.9292, 2.9567, 2.9772, 2.9898, 2.9978, 3.0051, 3.0119, 3.0180, 3.0235, 3.0283, 3.0324, 3.0358, 3.0385, 3.0404, 3.0416, 3.0420]),
+        "10^4:1": (2, [3.7109, 3.3172, 3.1849, 3.1158, 3.0794, 3.0571, 3.0419, 3.0327, 3.0279, 3.0245, 3.0232, 3.0236, 3.0247, 3.0263, 3.0280, 3.0298, 3.0314, 3.0328, 3.0342, 3.0356, 3.0370, 3.0384, 3.0399, 3.0413, 3.0428, 3.0442, 3.0457, 3.0471, 3.0486]),
+        "1:1":    (3, [4.0573, 3.6416, 3.4192, 3.3070, 3.2359, 3.1830, 3.1460, 3.1201, 3.0998, 3.0851, 3.0734, 3.0624, 3.0527, 3.0451, 3.0400, 3.0382, 3.0382, 3.0383, 3.0384, 3.0387, 3.0392, 3.0399, 3.0409, 3.0422, 3.0439, 3.0460, 3.0485, 3.0516]),
+        "1:10^4": (2, [4.0506, 3.5532, 3.3607, 3.2537, 3.1939, 3.1556, 3.1291, 3.1107, 3.0973, 3.0867, 3.0792, 3.0736, 3.0685, 3.0641, 3.0606, 3.0581, 3.0567, 3.0560, 3.0553, 3.0547, 3.0542, 3.0537, 3.0533, 3.0530, 3.0527, 3.0525, 3.0523, 3.0522, 3.0522]),
+        "0:1":    (7, [3.9299, 3.7343, 3.5795, 3.4569, 3.3543, 3.2838, 3.2358, 3.1934, 3.1573, 3.1285, 3.1076, 3.0957, 3.0888, 3.0824, 3.0766, 3.0714, 3.0668, 3.0628, 3.0593, 3.0565, 3.0543, 3.0528, 3.0518, 3.0515]),
+    },
+    "cScalar_s": {
+        "1:0":    (1, [2.0469, 2.1411, 2.2542, 2.3698, 2.4802, 2.5802, 2.6681, 2.7421, 2.8026, 2.8518, 2.8938, 2.9246, 2.9475, 2.9681, 2.9860, 3.0007, 3.0118, 3.0187, 3.0232, 3.0275, 3.0313, 3.0349, 3.0380, 3.0408, 3.0432, 3.0452, 3.0467, 3.0479, 3.0486, 3.0488]),
+        "10^4:1": (2, [3.3437, 3.1406, 3.0729, 3.0386, 3.0222, 3.0129, 3.0072, 3.0046, 3.0053, 3.0071, 3.0091, 3.0113, 3.0142, 3.0172, 3.0204, 3.0232, 3.0255, 3.0274, 3.0293, 3.0312, 3.0329, 3.0346, 3.0362, 3.0376, 3.0390, 3.0402, 3.0412, 3.0420, 3.0427]),
+        "1:1":    (3, [3.6946, 3.4258, 3.2831, 3.2008, 3.1477, 3.1079, 3.0834, 3.0728, 3.0656, 3.0604, 3.0556, 3.0511, 3.0470, 3.0438, 3.0416, 3.0408, 3.0408, 3.0408, 3.0408, 3.0408, 3.0409, 3.0409, 3.0410, 3.0411, 3.0412, 3.0414, 3.0416, 3.0418]),
+        "1:10^4": (2, [3.7449, 3.4180, 3.2832, 3.2064, 3.1625, 3.1348, 3.1171, 3.1047, 3.0952, 3.0876, 3.0815, 3.0764, 3.0717, 3.0674, 3.0638, 3.0608, 3.0585, 3.0566, 3.0548, 3.0531, 3.0514, 3.0499, 3.0486, 3.0474, 3.0464, 3.0455, 3.0449, 3.0445, 3.0444]),
+        "0:1":    (4, [3.9421, 3.7581, 3.6051, 3.4803, 3.3833, 3.3083, 3.2499, 3.2014, 3.1671, 3.1421, 3.1195, 3.1000, 3.0843, 3.0733, 3.0675, 3.0648, 3.0623, 3.0601, 3.0581, 3.0563, 3.0548, 3.0536, 3.0525, 3.0517, 3.0512, 3.0508, 3.0507]),
+    },
+    "cScalar_p": {
+        "1:0":    (1, [2.0470, 2.1411, 2.2544, 2.3701, 2.4805, 2.5805, 2.6684, 2.7423, 2.8028, 2.8520, 2.8941, 2.9248, 2.9476, 2.9682, 2.9860, 3.0007, 3.0118, 3.0187, 3.0233, 3.0275, 3.0314, 3.0350, 3.0382, 3.0410, 3.0434, 3.0454, 3.0470, 3.0482, 3.0489, 3.0491]),
+        "10^4:1": (2, [3.6047, 3.2779, 3.1640, 3.1043, 3.0729, 3.0550, 3.0457, 3.0400, 3.0357, 3.0324, 3.0310, 3.0311, 3.0313, 3.0316, 3.0320, 3.0325, 3.0329, 3.0334, 3.0339, 3.0345, 3.0352, 3.0360, 3.0368, 3.0377, 3.0386, 3.0396, 3.0406, 3.0417, 3.0429]),
+        "1:1":    (3, [3.9285, 3.5675, 3.3740, 3.2575, 3.1901, 3.1602, 3.1393, 3.1168, 3.0963, 3.0831, 3.0758, 3.0694, 3.0642, 3.0602, 3.0574, 3.0560, 3.0554, 3.0548, 3.0543, 3.0538, 3.0534, 3.0530, 3.0528, 3.0525, 3.0523, 3.0522, 3.0521, 3.0521]),
+        "1:10^4": (2, [3.8503, 3.4567, 3.3020, 3.2154, 3.1666, 3.1352, 3.1134, 3.0982, 3.0872, 3.0784, 3.0722, 3.0677, 3.0637, 3.0603, 3.0575, 3.0553, 3.0537, 3.0524, 3.0512, 3.0500, 3.0490, 3.0480, 3.0471, 3.0464, 3.0457, 3.0452, 3.0448, 3.0446, 3.0445]),
+        "0:1":    (4, [3.9423, 3.7583, 3.6053, 3.4805, 3.3834, 3.3084, 3.2500, 3.2015, 3.1672, 3.1422, 3.1196, 3.1001, 3.0845, 3.0734, 3.0676, 3.0648, 3.0623, 3.0600, 3.0580, 3.0562, 3.0547, 3.0534, 3.0524, 3.0515, 3.0510, 3.0506, 3.0505]),
+    },
+}
+
+def _cp_crossing(m_start, neff_arr, thresh, increasing=False):
+    ms = np.arange(m_start, m_start + len(neff_arr), dtype=float)
+    ns = np.asarray(neff_arr, dtype=float)
+    lm = np.log(ms)
+    idx = np.where(ns < thresh)[0][-1] if increasing else np.where(ns > thresh)[0][-1]
+    t = (thresh - ns[idx]) / (ns[idx + 1] - ns[idx])
+    m_ll = float(np.exp(lm[idx] + t * (lm[idx + 1] - lm[idx])))
+    sp = PchipInterpolator(lm, ns)
+    m_pc = float(np.exp(brentq(lambda x: float(sp(x)) - thresh, lm[idx], lm[idx + 1], xtol=1e-7)))
+    return m_ll, m_pc
+
+print("     [Table 4.2a] Direct ACT DR6 re-evaluation of Chu & Pradler (2024) Table 1 from published Figs. 2 & 3:")
+cp_act_bounds = {}
+_max_cp_tab1_err = 0.0
+_max_cp_interp_diff = 0.0
+for cname in ["Dirac_s", "Dirac_p", "cScalar_s", "cScalar_p"]:
+    for r_lbl in ["1:0", "10^4:1", "1:1", "1:10^4", "0:1"]:
+        m0, narr = CP_FIG_CURVES[cname][r_lbl]
+        inc = (r_lbl == "1:0")
+        pub = CP_TAB1_PUB[cname][r_lbl]
+        if inc:
+            b_pl, pc_pl = _cp_crossing(m0, narr, 2.660, True)
+            b_he, pc_he = _cp_crossing(m0, narr, 2.586, True)
+            b_lb, pc_lb = _cp_crossing(m0, narr, 2.605, True)
+            b_all, pc_all = _cp_crossing(m0, narr, 2.674, True)
+            b_1t, pc_1t = np.nan, np.nan
+            _max_cp_interp_diff = max(_max_cp_interp_diff, abs(b_pl-pc_pl), abs(b_he-pc_he), abs(b_lb-pc_lb), abs(b_all-pc_all))
+            print(f"       {cname:9s} {r_lbl:6s}: Tab1={pub:4.1f} | FigPl={b_pl:5.2f} | ACT+He(>{2.586:.3f})>{b_he:5.2f} | ACT-LB(>{2.605:.3f})>{b_lb:5.2f} | ACT+D+He(>{2.674:.3f})>{b_all:5.2f} | 1t: -- MeV")
+        else:
+            b_pl, pc_pl = _cp_crossing(m0, narr, 3.330, False)
+            b_he, pc_he = _cp_crossing(m0, narr, 3.134, False)
+            b_lb, pc_lb = _cp_crossing(m0, narr, 3.115, False)
+            b_all, pc_all = _cp_crossing(m0, narr, 3.106, False)
+            b_1t, pc_1t = _cp_crossing(m0, narr, 3.080, False)
+            _max_cp_interp_diff = max(_max_cp_interp_diff, abs(b_pl-pc_pl), abs(b_he-pc_he), abs(b_lb-pc_lb), abs(b_all-pc_all), abs(b_1t-pc_1t))
+            print(f"       {cname:9s} {r_lbl:6s}: Tab1={pub:4.1f} | FigPl={b_pl:5.2f} | ACT+He(<3.134)>{b_he:5.2f} | ACT-LB(<3.115)>{b_lb:5.2f} | ACT+D+He(<3.106)>{b_all:5.2f} | 1t(<3.08)>{b_1t:5.2f} MeV")
+        _max_cp_tab1_err = max(_max_cp_tab1_err, abs(b_pl - pub))
+        cp_act_bounds[(cname, r_lbl)] = dict(pub=pub, pl=b_pl, he=b_he, lb=b_lb, all=b_all, t1=b_1t)
+        if r_lbl in ("1:0", "1:1", "1:10^4", "0:1"):
+            assert b_he > 6.00 and b_lb > 6.20 and b_all > 7.00
+print(f"     Reproduced all 20 published Chu & Pradler Table 1 entries to max diff {_max_cp_tab1_err:.3f} MeV (log-m lin vs PCHIP max diff {_max_cp_interp_diff:.3f} MeV).")
+assert _max_cp_tab1_err < 0.19 and _max_cp_interp_diff < 0.08
+
+# Table 4.2b: Independent 2-sector Escudero (2019) ODE benchmark (f_chi=100%, <sv>_eff=4e-26 cm^3/s)
+# Explicitly distinct from Chu & Pradler's 3-sector 5-variable calculation (validated above vs Escudero Tables 2, 6, 8).
 _m_tab1 = np.array([1.0, 1.4, 1.8, 2.3, 3.0, 3.8, 4.8, 6.0, 7.5, 9.2, 11.5, 14.0, 17.0, 20.5])
-print("     ACT DR6 update of Chu & Pradler Table 1 (f_chi=100%, <sv>_eff=4e-26 cm^3/s):")
+print("     [Table 4.2b] Independent 2-sector Escudero (2019) ODE benchmark (f_chi=100%, <sv>_eff=4e-26 cm^3/s):")
+esc2_bounds = {}
 for cname, g, fm in [("Dirac", 4, True), ("cScalar", 2, False)]:
     for r_lbl, r_val in [("0:1", 0.0), ("1:10^4", 1e-4), ("1:10^3", 1e-3), ("1:10^2", 1e-2),
                          ("1:1", 1.0), ("10^2:1", 1e2), ("10^3:1", 1e3), ("10^4:1", 1e4)]:
@@ -826,9 +933,13 @@ for cname, g, fm in [("Dirac", 4, True), ("cScalar", 2, False)]:
             return brentq(lambda m: float(sp_n(m)) - lim, _m_tab1[idx], _m_tab1[idx + 1], xtol=1e-3)
         b_pl = _hi_root(3.330); b_he = _hi_root(3.134); b_lb = _hi_root(3.115)
         b_all = _hi_root(3.106); b_1t = _hi_root(3.080)
+        esc2_bounds[(cname, r_lbl)] = dict(pl=b_pl, he=b_he, lb=b_lb, all=b_all, t1=b_1t)
         print(f"       {cname:7s} {r_lbl:7s}: Pl(<3.33)>{b_pl:5.2f} | ACT+He(<3.134)>{b_he:5.2f} | ACT-LB(<3.115)>{b_lb:5.2f} | ACT+D+He(<3.106)>{b_all:5.2f} | 1t(<3.08)>{b_1t:5.2f} MeV")
         if r_val <= 1.0:
             assert b_he > 6.90 and b_lb > 7.80
+# Verify exact 10^2:1 threshold behavior (complex scalar at P-ACT-LB+He dips to 5.01 MeV < 5.15 MeV, still > 4.45 MeV)
+assert 4.45 < esc2_bounds[("cScalar", "10^2:1")]["he"] < 5.15
+assert esc2_bounds[("cScalar", "10^2:1")]["lb"] > 5.15 and esc2_bounds[("Dirac", "10^2:1")]["he"] > 5.15
 
 # [A6c] Minimal fractional thermal mDM (f_chi <= 0.4%): permitted Br_EM + global nu-dominated bounds + tracks
 print("\n[A6c] Minimal thermal fractional mDM (f_chi <= 0.4%) across m_chi in [1, 15] MeV:")
@@ -931,6 +1042,17 @@ assert glob_bounds["Dirac"]["he"] > 1.50 * roots["CMB500_z172_m10"][2]    # Dira
 assert glob_bounds["cScalar"]["he"] > 1.34 * roots["CMB500_z172_m10"][2]  # cScalar nu-dom >= 1.34x gap under P-ACT-LB+He
 assert m_pure_em_ni["P-ACT-LB+He"][0] > 1.64 * roots["CMB500_z172_m10"][2]
 assert m_pure_em_ni["P-ACT-LB+He"][1] > 1.11 * roots["CMB500_z172_m10"][2]
+
+# Assert that our parameter-free global nu-dominated floor conservatively bounds from below EVERY
+# neutrino-dominated (1:10^4 and 0:1, s- and p-wave) curve in Chu & Pradler Figs. 2 & 3 across ALL datasets!
+for g_key, cp_keys in [("Dirac", ("Dirac_s", "Dirac_p")), ("cScalar", ("cScalar_s", "cScalar_p"))]:
+    for cpk in cp_keys:
+        for r_nu in ("1:10^4", "0:1"):
+            for d_k in ("pl", "he", "lb", "all", "t1"):
+                assert glob_bounds[g_key][d_k] < cp_act_bounds[(cpk, r_nu)][d_k], (
+                    f"Global NU_dom floor {g_key} {d_k}={glob_bounds[g_key][d_k]:.3f} >= CP {cpk} {r_nu}={cp_act_bounds[(cpk, r_nu)][d_k]:.3f}"
+                )
+print("     Confirmed: global NU_dom lower floor strictly bounds ALL Chu & Pradler nu-dominated (1:10^4, 0:1) curves from below across Planck & ACT DR6.")
 
 # ==============================================================================
 # PART B: MULTI-CONFIGURATION EDGES (FIG 1, FIG 2 H1-H6, TABLES 1-2) & SARAS 3

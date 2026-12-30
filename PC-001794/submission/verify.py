@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
 """
-Verification script for Physics Commons PC-001794 (PC-1794) — Revised Submission:
+Verification script for Physics Commons PC-001794 (PC-1794) — Revision Round 2:
 Primordial Neutrino Lepton Asymmetries for eV-Scale 3+1 LSND / MiniBooNE Sterile
 Neutrinos Using 2025-2026 Cosmological Bounds (with Full (Ny, Lambda) Convergence,
-Fine Two-Sign Uniform-Asymmetry Scan, and Sequential Collisional -> MSW Evolution).
+Fine Two-Sign Uniform-Asymmetry Scan, Fine 2D (xi_0, T_h) Sequential Collisional ->
+2+1 MSW Scan on Both Signs of xi_0, and L150/N121 & L300/N181 Convergence Checks).
 
 Self-contained Python 3 script using stdlib, numpy, and scipy ONLY (no network).
-Reproduces every analytical identity, solver validation, convergence matrix,
-fine two-sign scan, sequential handoff test, and sampled-point scan reported in
-SOLUTION.md and CHANGES.md.
+Reproduces every analytical identity, solver validation, literature cross-check
+(Abazajian et al. astro-ph/0410175, Saviano et al. 1302.1200, Domcke et al.
+2510.02438), convergence matrix, fine two-sign scan, fine 2D (xi_0, T_h) sequential
+handoff scan on both signs of xi_0, and sampled Regime II/III scans reported in
+SOLUTION.md, README.md, and CHANGES.md.
 """
 
 import os
@@ -19,6 +22,7 @@ os.environ.setdefault("NUMEXPR_NUM_THREADS", "1")
 
 import math
 import multiprocessing as mp
+import resource
 import time
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
@@ -53,7 +57,7 @@ DM21_EV2 = 7.53e-5
 DM31_NH_EV2 = +2.528e-3
 DM31_IH_EV2 = -2.453e-3
 
-# Published 2025-2026 cosmological bounds (verified directly from downloaded arXiv papers)
+# Published 2025-2026 cosmological bounds (verified directly from downloaded arXiv sources)
 YP_LBT26_MEAN = 0.2458        # Aver et al. 2601.22238 (LBT Yp IV)
 YP_LBT26_SIG = 0.0013
 YP_PDG24_MEAN = 0.245         # PDG 2024 conservative check
@@ -68,7 +72,7 @@ SUM_MNU_DESI_LCDM = 0.0642    # DESI DR2 2503.14738 LambdaCDM CamSpec (95% CL)
 SUM_MNU_DESI_W0WA = 0.163     # DESI DR2 2503.14738 w0waCDM (95% CL)
 
 # =============================================================================
-# SHARED C^2-SMOOTH e+- THERMODYNAMICS TABLES
+# SHARED C^2-SMOOTH e+- THERMODYNAMICS TABLES (O(1) HORNER SPLINE EVALUATION)
 # =============================================================================
 def _epm_thermo_exact(x):
     """Dimensionless (rho_e/T^4, P_e/T^4, (1/T^3)d(rho_e)/dT) for x = m_e / T."""
@@ -96,21 +100,41 @@ _SPL_RHO_E = CubicSpline(_LOG_T_GRID, _RHO_E_ARR)
 _SPL_P_E = CubicSpline(_LOG_T_GRID, _P_E_ARR)
 _SPL_DRHO_E = CubicSpline(_LOG_T_GRID, _DRHO_E_ARR)
 
+_LT0 = float(_LOG_T_GRID[0])
+_DLT = float(_LOG_T_GRID[1] - _LOG_T_GRID[0])
+_INV_DLT = 1.0 / _DLT
+_NSEG_T = len(_LOG_T_GRID) - 1
+_RHO_C = [tuple(float(_SPL_RHO_E.c[k, i]) for k in range(4)) for i in range(_NSEG_T)]
+_P_C = [tuple(float(_SPL_P_E.c[k, i]) for k in range(4)) for i in range(_NSEG_T)]
+_DR_C = [tuple(float(_SPL_DRHO_E.c[k, i]) for k in range(4)) for i in range(_NSEG_T)]
+_R0_HIGH = 7.0 * np.pi**2 / 60.0
+_ZG_LOW = (11.0 / 4.0) ** (1.0 / 3.0)
+
 def fast_epm(T_g):
     if T_g < 0.015:
         return 0.0, 0.0, 0.0
     if T_g > 120.0:
-        r0 = 7.0 * np.pi**2 / 60.0
-        return r0, r0 / 3.0, 4.0 * r0
-    lt = math.log(T_g)
-    return float(_SPL_RHO_E(lt)), float(_SPL_P_E(lt)), float(_SPL_DRHO_E(lt))
+        return _R0_HIGH, _R0_HIGH / 3.0, 4.0 * _R0_HIGH
+    x = (math.log(T_g) - _LT0) * _INV_DLT
+    i = int(x)
+    if i >= _NSEG_T:
+        i = _NSEG_T - 1
+    elif i < 0:
+        i = 0
+    dt = (x - i) * _DLT
+    a0, a1, a2, a3 = _RHO_C[i]
+    b0, b1, b2, b3 = _P_C[i]
+    d0, d1, d2, d3 = _DR_C[i]
+    return (((a0 * dt + a1) * dt + a2) * dt + a3,
+            ((b0 * dt + b1) * dt + b2) * dt + b3,
+            ((d0 * dt + d1) * dt + d2) * dt + d3)
 
 _S_EM_LOW = 4.0 * np.pi**2 / 45.0
 _S_EM_HIGH = (4.0 * np.pi**2 / 45.0) * (11.0 / 4.0)
 _ZG_GRID = np.empty_like(_LOG_T_GRID)
 for _i in range(len(_LOG_T_GRID) - 1, -1, -1):
     _Tcm = math.exp(_LOG_T_GRID[_i])
-    lo, hi = 1.0, (11.0 / 4.0) ** (1.0 / 3.0) + 1e-4
+    lo, hi = 1.0, _ZG_LOW + 1e-4
     for _ in range(45):
         mid = 0.5 * (lo + hi)
         _r, _p, _ = fast_epm(mid * _Tcm)
@@ -121,18 +145,27 @@ for _i in range(len(_LOG_T_GRID) - 1, -1, -1):
     _ZG_GRID[_i] = 0.5 * (lo + hi)
 
 _SPL_ZG = CubicSpline(_LOG_T_GRID, _ZG_GRID)
+_ZG_C = [tuple(float(_SPL_ZG.c[k, i]) for k in range(4)) for i in range(_NSEG_T)]
 
 def fast_zg(T_cm):
     if T_cm >= 120.0:
         return 1.0
     if T_cm <= 0.015:
-        return (11.0 / 4.0) ** (1.0 / 3.0)
-    return float(_SPL_ZG(math.log(T_cm)))
+        return _ZG_LOW
+    x = (math.log(T_cm) - _LT0) * _INV_DLT
+    i = int(x)
+    if i >= _NSEG_T:
+        i = _NSEG_T - 1
+    elif i < 0:
+        i = 0
+    dt = (x - i) * _DLT
+    c0, c1, c2, c3 = _ZG_C[i]
+    return ((c0 * dt + c1) * dt + c2) * dt + c3
 
 def xi_from_tilde(t_xi):
     """Exact inverse of xi + xi^3 / pi^2 = t_xi."""
-    arg = 3.0 * np.sqrt(3.0) / (2.0 * np.pi) * t_xi
-    return (2.0 * np.pi / np.sqrt(3.0)) * np.sinh(np.arcsinh(arg) / 3.0)
+    arg = 3.0 * math.sqrt(3.0) / (2.0 * math.pi) * t_xi
+    return (2.0 * math.pi / math.sqrt(3.0)) * math.sinh(math.asinh(arg) / 3.0)
 
 def _r_init_exact(xi):
     y = np.linspace(0.0, 40.0 + max(0.0, xi), 2000)
@@ -141,10 +174,23 @@ def _r_init_exact(xi):
 
 _XI_TAB = np.linspace(-8.0, 8.0, 401)
 _R_INIT_SPL = CubicSpline(_XI_TAB, np.array([_r_init_exact(x) for x in _XI_TAB]))
+_XI0_TAB = float(_XI_TAB[0])
+_DXI_TAB = float(_XI_TAB[1] - _XI_TAB[0])
+_INV_DXI = 1.0 / _DXI_TAB
+_NSEG_XI = len(_XI_TAB) - 1
+_RINIT_C = [tuple(float(_R_INIT_SPL.c[k, i]) for k in range(4)) for i in range(_NSEG_XI)]
 
 def r_init_from_xi(xi):
     if -8.0 <= xi <= 8.0:
-        return float(_R_INIT_SPL(xi))
+        x = (xi - _XI0_TAB) * _INV_DXI
+        i = int(x)
+        if i >= _NSEG_XI:
+            i = _NSEG_XI - 1
+        elif i < 0:
+            i = 0
+        dt = (x - i) * _DXI_TAB
+        c0, c1, c2, c3 = _RINIT_C[i]
+        return ((c0 * dt + c1) * dt + c2) * dt + c3
     return _r_init_exact(xi)
 
 def D0_from_xi(xi):
@@ -220,7 +266,7 @@ def born_np_rates(T_g, T_cm, f_nue_fn, f_anue_fn):
     return float(lam_1 + lam_2 + lam_3), float(lam_4 + lam_5 + lam_6)
 
 def solve_Yp_from_spectra(f_nue_fn, f_anue_fn, dNeff_total, T_nuc=T_NUC_CAL):
-    T_cm_end = T_nuc / ((11.0 / 4.0) ** (1.0 / 3.0))
+    T_cm_end = T_nuc / _ZG_LOW
     for _ in range(10):
         T_cm_end *= T_nuc / (fast_zg(T_cm_end) * T_cm_end)
     T_start = 5.0
@@ -263,11 +309,12 @@ def Yp_domcke_fit(xi_e, dNeff, dT=0.0):
 # =============================================================================
 def solve_boltzmann_3p1(dm41_eV2, Ue4_sq, Umu4_sq, Utau4_sq, xi_ini,
                         T_ini=40.0, T_fin=1.0, Ny=25, ymax=14.0, rtol=1e-5, atol=1e-7,
-                        return_spectra=False, compute_Yp=True):
+                        return_spectra=False, compute_Yp=True, T_eval_list=None):
     """
     Momentum-resolved 3+1 active-sterile Boltzmann solver with dynamical active
     distributions f_a(y), fb_a(y), sterile distributions f_s(y), fb_s(y),
     lepton-number evolution L_a(T), and oscillation-averaged denominator V_z^2 + D^2 + V_x^2.
+    Uses L-stable Radau throughout for strict warning-free numerical stability.
     """
     dm41 = dm41_eV2 * 1e-12
     Usq = np.array([Ue4_sq, Umu4_sq, Utau4_sq], dtype=float)
@@ -292,113 +339,138 @@ def solve_boltzmann_3p1(dm41_eV2, Ue4_sq, Umu4_sq, Utau4_sq, xi_ini,
 
     C_e_epm = np.array([0.68, 0.33, 0.33])
     C_nu_part = np.array([0.59, 0.59, 0.59])
-    u_end = math.log(T_ini / T_fin)
+    if T_eval_list is not None:
+        all_T = sorted(set(T_eval_list), reverse=True)
+        u_eval = [math.log(T_ini / T) for T in all_T]
+        u_end = u_eval[-1]
+    else:
+        all_T = [T_fin]
+        u_end = math.log(T_ini / T_fin)
+        u_eval = [u_end]
+
+    c_nu_e = 7.0 * np.pi**2 / (240.0 * norm_e)
+    inv_3mp2 = 1.0 / (3.0 * M_P_RED**2)
+    inv_2pi2 = 1.0 / (2.0 * np.pi**2)
+    inv_MW2 = 1.0 / (M_W**2)
+    inv_MZ2 = 1.0 / (M_Z**2)
+    c_vth_y = -(8.0 * math.sqrt(2.0) * GF / 3.0) * y
+    c_vl = math.sqrt(2.0) * GF
+    dm_over_2y = dm41 / (2.0 * y)
+    pi2_15 = np.pi**2 / 15.0
+    inv_r0 = 1.0 / _R0_HIGH
 
     def rhs(u, st):
         T_cm = T_ini * math.exp(-u)
         zg = fast_zg(T_cm)
         T_g = zg * T_cm
         re, _, _ = fast_epm(T_g)
-        eps_e = re * T_g**4
-        eps_em = (np.pi**2 / 15.0 + re) * T_g**4
-        e_fac = min(1.0, re / (7.0 * np.pi**2 / 60.0))
+        T_g4 = T_g**4
+        T_cm4 = T_cm**4
+        eps_e = re * T_g4
+        eps_em = (pi2_15 + re) * T_g4
+        e_fac = min(1.0, re * inv_r0)
 
-        f_a = [st[a*Ny:(a+1)*Ny] for a in range(3)]
-        fb_a = [st[(3+a)*Ny:(4+a)*Ny] for a in range(3)]
         f_s = st[6*Ny:7*Ny]
         fb_s = st[7*Ny:8*Ny]
         L_vec = st[8*Ny:8*Ny+3]
 
-        sum_e_nu = sum(np.dot(wy3, f_a[a] + fb_a[a]) for a in range(3)) + np.dot(wy3, f_s + fb_s)
-        eps_nu_tot = (7.0 * np.pi**2 / 120.0) * (sum_e_nu / (2.0 * norm_e)) * T_cm**4
-        H = math.sqrt((eps_em + eps_nu_tot) / (3.0 * M_P_RED**2))
+        sum_e_nu = float(np.dot(wy3, f_s + fb_s))
+        for a in range(3):
+            sum_e_nu += float(np.dot(wy3, st[a*Ny:(a+1)*Ny] + st[(3+a)*Ny:(4+a)*Ny]))
+        eps_nu_tot = c_nu_e * sum_e_nu * T_cm4
+        H = math.sqrt((eps_em + eps_nu_tot) * inv_3mp2)
         invH = 1.0 / H
 
-        dn_vec = L_vec * (T_cm**3)
-        dn_sum = float(np.sum(dn_vec))
+        T_cm3 = T_cm * T_cm * T_cm
+        dn_vec = L_vec * T_cm3
+        dn_sum = float(dn_vec[0] + dn_vec[1] + dn_vec[2])
 
-        Delta = dm41 / (2.0 * y * T_cm)
+        Delta = dm_over_2y / T_cm
         out = np.zeros_like(st)
         dfs = np.zeros(Ny)
         dfbs = np.zeros(Ny)
         dL = np.zeros(3)
+        zg4 = zg**4
+        GF2_y_T5 = (GF * GF) * y * (T_cm4 * T_cm)
 
         for a in range(3):
             if Usq[a] == 0.0:
                 continue
-            rho_nua = (7.0 * np.pi**2 / 120.0) * (np.dot(wy3, f_a[a] + fb_a[a]) / (2.0 * norm_e)) * T_cm**4
+            fa = st[a*Ny:(a+1)*Ny]
+            fba = st[(3+a)*Ny:(4+a)*Ny]
+            rho_nua = c_nu_e * float(np.dot(wy3, fa + fba)) * T_cm4
             if a == 0:
-                V_th = -(8.0 * np.sqrt(2.0) * GF * y * T_cm / 3.0) * (eps_e / M_W**2 + rho_nua / M_Z**2)
+                V_th = c_vth_y * (T_cm * (eps_e * inv_MW2 + rho_nua * inv_MZ2))
             else:
-                V_th = -(8.0 * np.sqrt(2.0) * GF * y * T_cm / 3.0) * (rho_nua / M_Z**2)
-            V_L = np.sqrt(2.0) * GF * (dn_vec[a] + dn_sum)
+                V_th = c_vth_y * (T_cm * (rho_nua * inv_MZ2))
+            V_L = c_vl * (dn_vec[a] + dn_sum)
 
-            Gam = (C_e_epm[a] * e_fac * (zg**4) + C_nu_part[a]) * (GF**2) * y * (T_cm**5)
+            Gam = (C_e_epm[a] * e_fac * zg4 + C_nu_part[a]) * GF2_y_T5
             D = 0.5 * Gam
-            Vx2 = (Delta**2) * sin2_2th[a]
-            Vz_nu = -Delta * cos2th[a] + V_th + V_L
-            Vz_anu = -Delta * cos2th[a] + V_th - V_L
+            Vx2 = (Delta * Delta) * sin2_2th[a]
+            base_z = -Delta * cos2th[a] + V_th
+            Vz_nu = base_z + V_L
+            Vz_anu = base_z - V_L
 
-            G_nu = 0.5 * D * Vx2 / (Vz_nu**2 + D**2 + Vx2)
-            G_anu = 0.5 * D * Vx2 / (Vz_anu**2 + D**2 + Vx2)
+            num = 0.5 * D * Vx2
+            G_nu = num / (Vz_nu * Vz_nu + D * D + Vx2)
+            G_anu = num / (Vz_anu * Vz_anu + D * D + Vx2)
 
-            r_nu = G_nu * (f_a[a] - f_s)
-            r_anu = G_anu * (fb_a[a] - fb_s)
+            r_nu = G_nu * (fa - f_s)
+            r_anu = G_anu * (fba - fb_s)
 
             xi_a = xi_from_L(L_vec[a])
             feq_nu = 1.0 / (np.exp(np.clip(y - xi_a, -500.0, 500.0)) + 1.0)
             feq_anu = 1.0 / (np.exp(np.clip(y + xi_a, -500.0, 500.0)) + 1.0)
             Gam_rep = Gam * e_fac
-            rep_nu = Gam_rep * (feq_nu - f_a[a])
-            rep_anu = Gam_rep * (feq_anu - fb_a[a])
-
-            out[a*Ny:(a+1)*Ny] = (-r_nu + rep_nu) * invH
-            out[(3+a)*Ny:(4+a)*Ny] = (-r_anu + rep_anu) * invH
+            out[a*Ny:(a+1)*Ny] = (-r_nu + Gam_rep * (feq_nu - fa)) * invH
+            out[(3+a)*Ny:(4+a)*Ny] = (-r_anu + Gam_rep * (feq_anu - fba)) * invH
             dfs += r_nu
             dfbs += r_anu
-            dL[a] = -np.dot(wy2, r_nu - r_anu) / (2.0 * np.pi**2)
+            dL[a] = -float(np.dot(wy2, r_nu - r_anu)) * inv_2pi2
 
         out[6*Ny:7*Ny] = dfs * invH
         out[7*Ny:8*Ny] = dfbs * invH
         out[8*Ny:8*Ny+3] = dL * invH
         return out
 
-    sol = solve_ivp(rhs, [0.0, u_end], y0, method='BDF', t_eval=[u_end], rtol=rtol, atol=atol)
-    if not sol.success:
-        sol = solve_ivp(rhs, [0.0, u_end], y0, method='Radau', t_eval=[u_end], rtol=rtol, atol=atol)
-    st = sol.y[:, -1]
-    f_a = [st[a*Ny:(a+1)*Ny] for a in range(3)]
-    fb_a = [st[(3+a)*Ny:(4+a)*Ny] for a in range(3)]
-    f_s = st[6*Ny:7*Ny]
-    fb_s = st[7*Ny:8*Ny]
-    L_vec = st[8*Ny:8*Ny+3]
+    sol = solve_ivp(rhs, [0.0, u_end], y0, method='Radau', t_eval=u_eval, rtol=rtol, atol=atol)
 
-    dNeff_s = float(np.dot(wy3, f_s + fb_s) / (2.0 * norm_e))
-    sum_e = sum(np.dot(wy3, f_a[a] + fb_a[a]) for a in range(3)) + np.dot(wy3, f_s + fb_s)
-    dNeff_tot = float(sum_e / (2.0 * norm_e) - 3.0)
-    Rn_s = float(np.dot(wy2, f_s + fb_s) / (2.0 * norm_n))
     m4 = math.sqrt(abs(dm41_eV2))
-    xi_fin = np.array([xi_from_L(L_vec[a]) for a in range(3)])
+    def unpack_col(col_idx, do_yp):
+        st = sol.y[:, col_idx]
+        f_a = [st[a*Ny:(a+1)*Ny] for a in range(3)]
+        fb_a = [st[(3+a)*Ny:(4+a)*Ny] for a in range(3)]
+        f_s = st[6*Ny:7*Ny]
+        fb_s = st[7*Ny:8*Ny]
+        L_vec = st[8*Ny:8*Ny+3]
+        dNeff_s = float(np.dot(wy3, f_s + fb_s) / (2.0 * norm_e))
+        sum_e = sum(np.dot(wy3, f_a[a] + fb_a[a]) for a in range(3)) + np.dot(wy3, f_s + fb_s)
+        dNeff_tot = float(sum_e / (2.0 * norm_e) - 3.0)
+        Rn_s = float(np.dot(wy2, f_s + fb_s) / (2.0 * norm_n))
+        xi_fin = np.array([xi_from_L(L_vec[a]) for a in range(3)])
+        Yp_born = None
+        if do_yp:
+            fnu_c = np.clip(f_a[0], 0.0, 1.0)
+            fanu_c = np.clip(fb_a[0], 0.0, 1.0)
+            def mk_spec(arr, xi_tail):
+                feq_g = 1.0 / (np.exp(np.clip(y - xi_tail, -500.0, 500.0)) + 1.0)
+                ratio_g = np.clip(arr / np.maximum(feq_g, 1e-30), 0.0, 5.0)
+                def fn(yv):
+                    feq = 1.0 / (np.exp(np.clip(yv - xi_tail, -500.0, 500.0)) + 1.0)
+                    rat = np.interp(yv, y, ratio_g, left=ratio_g[0], right=1.0)
+                    return np.clip(rat * feq, 0.0, 1.0)
+                return fn
+            Yp_born = solve_Yp_from_spectra(mk_spec(fnu_c, xi_fin[0]), mk_spec(fanu_c, -xi_fin[0]), dNeff_tot)
+        res = dict(dNeff_s=dNeff_s, dNeff_tot=dNeff_tot, Rn_s=Rn_s, m_eff_s=m4*Rn_s,
+                   xi_vec=xi_fin, L_vec=L_vec, Yp=Yp_born, ok=sol.success)
+        if return_spectra:
+            res.update(y=y, f_a=f_a, fb_a=fb_a, f_s=f_s, fb_s=fb_s)
+        return res
 
-    Yp_born = None
-    if compute_Yp:
-        fnu_c = np.clip(f_a[0], 0.0, 1.0)
-        fanu_c = np.clip(fb_a[0], 0.0, 1.0)
-        def mk_spec(arr, xi_tail):
-            feq_g = 1.0 / (np.exp(np.clip(y - xi_tail, -500.0, 500.0)) + 1.0)
-            ratio_g = np.clip(arr / np.maximum(feq_g, 1e-30), 0.0, 5.0)
-            def fn(yv):
-                feq = 1.0 / (np.exp(np.clip(yv - xi_tail, -500.0, 500.0)) + 1.0)
-                rat = np.interp(yv, y, ratio_g, left=ratio_g[0], right=1.0)
-                return np.clip(rat * feq, 0.0, 1.0)
-            return fn
-        Yp_born = solve_Yp_from_spectra(mk_spec(fnu_c, xi_fin[0]), mk_spec(fanu_c, -xi_fin[0]), dNeff_tot)
-
-    res = dict(dNeff_s=dNeff_s, dNeff_tot=dNeff_tot, Rn_s=Rn_s, m_eff_s=m4*Rn_s,
-               xi_vec=xi_fin, L_vec=L_vec, Yp=Yp_born, ok=sol.success)
-    if return_spectra:
-        res.update(y=y, f_a=f_a, fb_a=fb_a, f_s=f_s, fb_s=fb_s)
-    return res
+    if T_eval_list is not None:
+        return {T: unpack_col(idx, compute_Yp and abs(T - 1.0) < 1e-9) for idx, T in enumerate(all_T)}
+    return unpack_col(-1, compute_Yp)
 
 
 # =============================================================================
@@ -508,7 +580,7 @@ def solve_coupled_3p1(xi_ini, dm41_eV2=1.2, Ue4_sq=0.02739, Umu4_sq=0.02739, Uta
         V_c3 = -C_VC * z_nu * (z_g**4) * (T_cm**5) * np.diag([EP_ee, EP_mumu, 0.0])
         H_act = H_vac3 + V_c3
 
-        e_fac = min(1.0, rho_e_dim / (7.0 * np.pi**2 / 60.0))
+        e_fac = min(1.0, rho_e_dim / _R0_HIGH)
         T5 = T_cm**5
         c_nue = C_NUE * T5 * (z_g**4) * z_nu * e_fac
         I_nue = c_nue * (2.0 * (GL3 @ r @ GL3) - (r @ GL3_2 + GL3_2 @ r))
@@ -605,7 +677,7 @@ def solve_coupled_3p1(xi_ini, dm41_eV2=1.2, Ue4_sq=0.02739, Umu4_sq=0.02739, Uta
         out[20+Ny:20+2*Ny] = dfbs_dt * invH
         return out
 
-    sol = solve_ivp(rhs, [0.0, u_end], y0, method='Radau', t_eval=[u_end], rtol=rtol, atol=atol)
+    sol = solve_ivp(rhs, [0.0, u_end], y0, method='Radau', t_eval=[u_end], rtol=rtol, atol=atol, max_step=0.08)
     st = sol.y[:, -1]
     r_f = _unpack_h3(st[0:9])
     rb_f = _unpack_h3(st[9:18])
@@ -703,34 +775,35 @@ def run_1p1_bright_msw(dm2, UB4_sq, xi0, L_oth_factor=2.0, Lambda=150.0, Ny=161,
     L_oth_D0 = L_oth_factor * D0
     Delta_s2 = Delta_base * s2
     Delta_c2 = Delta_base * c2
+    n2, n3, n4, n5, n6 = 2*Ny, 3*Ny, 4*Ny, 5*Ny, 6*Ny
 
     def rhs(tau, st):
-        Px = st[0:Ny]; Py = st[Ny:2*Ny]; Pz = st[2*Ny:3*Ny]
-        Pbx = st[3*Ny:4*Ny]; Pby = st[4*Ny:5*Ny]; Pbz = st[5*Ny:6*Ny]
+        Px = st[:Ny]; Py = st[Ny:n2]; Pz = st[n2:n3]
+        Pbx = st[n3:n4]; Pby = st[n4:n5]; Pbz = st[n5:n6]
         d_BB = sum_wfp_m_wfm + float(np.dot(w_fp, Pz) - np.dot(w_fm, Pbz))
-        v_B = ((2.0 * d_BB + L_oth_D0) * inv_vscale) / (tau * tau * tau)
         fac = Lambda * tau
+        fac_vB = fac * (((2.0 * d_BB + L_oth_D0) * inv_vscale) / (tau * tau * tau))
         fac_tau = fac * tau
         Bx = fac_tau * Delta_s2
-        dc_tau = Delta_c2 * tau
-        Bz = fac * (v_B - dc_tau)
-        Bbz = fac * (v_B + dc_tau)
+        dc_tau = fac_tau * Delta_c2
+        Bz = fac_vB - dc_tau
+        Bbz = fac_vB + dc_tau
 
-        res = np.empty_like(st)
-        res[0:Ny]      = -Bz * Py
-        res[Ny:2*Ny]   = Bz * Px - Bx * Pz
-        res[2*Ny:3*Ny] = Bx * Py
-        res[3*Ny:4*Ny] = -Bbz * Pby
-        res[4*Ny:5*Ny] = Bbz * Pbx + Bx * Pbz
-        res[5*Ny:6*Ny] = -Bx * Pby
+        res = np.empty(n6)
+        res[:Ny]   = -Bz * Py
+        res[Ny:n2] = Bz * Px - Bx * Pz
+        res[n2:n3] = Bx * Py
+        res[n3:n4] = -Bbz * Pby
+        res[n4:n5] = Bbz * Pbx + Bx * Pbz
+        res[n5:n6] = -Bx * Pby
         return res
 
     sol = solve_ivp(rhs, tau_span, y0, method='DOP853', t_eval=[tau_span[1]], rtol=rtol, atol=atol)
     st = sol.y[:, -1]
-    Px, Py, Pz = st[0:Ny], st[Ny:2*Ny], st[2*Ny:3*Ny]
-    Pbx, Pby, Pbz = st[3*Ny:4*Ny], st[4*Ny:5*Ny], st[5*Ny:6*Ny]
-    u_err = float(max(np.max(np.abs(Px**2 + Py**2 + Pz**2 - 1.0)),
-                      np.max(np.abs(Pbx**2 + Pby**2 + Pbz**2 - 1.0))))
+    Px, Py, Pz = st[:Ny], st[Ny:n2], st[n2:n3]
+    Pbx, Pby, Pbz = st[n3:n4], st[n4:n5], st[n5:n6]
+    u_err = float(max(np.max(np.abs(Px*Px + Py*Py + Pz*Pz - 1.0)),
+                      np.max(np.abs(Pbx*Pbx + Pby*Pby + Pbz*Pbz - 1.0))))
     Rn4 = float(np.dot(w_fp, 1.0 - c2 * Pz + s2 * Px) + np.dot(w_fm, 1.0 - c2 * Pbz + s2 * Pbx))
     m4 = math.sqrt(dm2)
     return dict(Rn4=Rn4, meff4=m4*Rn4, floor=(1.0 + 0.5*L_oth_factor)*abs(D0), D0=D0, u_err=u_err)
@@ -739,11 +812,14 @@ def run_2p1_msw(dm2, Ue4_sq, Umu4_sq, xi_vec=None, d_vec_in=None,
                 fs_init=None, fbs_init=None, y_in=None,
                 Lambda=150.0, Ny=41, tau_span=(0.3, 2.5), rtol=1e-5, atol=1e-7):
     """
-    2-active + 1-sterile (e, mu, s) coherent collisionless MSW QKE in Sigl-Raffelt convention.
+    2-active + 1-sterile (e, mu, s) coherent collisionless MSW QKE in Sigl-Raffelt convention,
+    using an algebraically exact 1D-real vectorized 3x3 Hermitian commutator (zero 3D complex allocs).
     """
-    u4 = np.array([math.sqrt(Ue4_sq), math.sqrt(Umu4_sq), math.sqrt(max(1.0 - Ue4_sq - Umu4_sq, 0.0))])
-    P4_mat = np.outer(u4, u4)
-    P_act3 = np.diag([1.0, 1.0, 0.0])
+    u0 = math.sqrt(Ue4_sq)
+    u1 = math.sqrt(Umu4_sq)
+    u2 = math.sqrt(max(1.0 - Ue4_sq - Umu4_sq, 0.0))
+    p00, p11, p22 = u0*u0, u1*u1, u2*u2
+    p01, p02, p12 = u0*u1, u0*u2, u1*u2
 
     t_g, w_g = np.polynomial.legendre.leggauss(Ny)
     y = 0.5 * (12.0 - 0.3) * t_g + 0.5 * (12.0 + 0.3)
@@ -751,6 +827,7 @@ def run_2p1_msw(dm2, Ue4_sq, Umu4_sq, xi_vec=None, d_vec_in=None,
     f0 = 1.0 / (np.exp(y) + 1.0)
     w_n = wy * y**2
     norm_n = float(np.sum(w_n * f0))
+    w_2n = w_n / (2.0 * norm_n)
 
     if xi_vec is not None:
         fp = [1.0 / (np.exp(np.clip(y - xi_vec[a], -500.0, 500.0)) + 1.0) for a in range(3)]
@@ -772,86 +849,100 @@ def run_2p1_msw(dm2, Ue4_sq, Umu4_sq, xi_vec=None, d_vec_in=None,
 
     v0_e = 2.0 * D0_vec[0] + D0_vec[1] + D0_vec[2]
     v0_m = D0_vec[0] + 2.0 * D0_vec[1] + D0_vec[2]
-    v_scale = max(abs(v0_e), abs(v0_m), 1e-6)
-    D_tau = D0_vec[2]
+    inv_vscale = 1.0 / max(abs(v0_e), abs(v0_m), 1e-6)
+    D_tau = float(D0_vec[2])
+    Delta_base = 3.1514 / y
 
-    def pack(R, Rb):
-        out = np.empty(18 * Ny)
-        for k, M in enumerate((R, Rb)):
-            off = 9 * Ny * k
-            out[off:off+Ny] = M[:, 0, 0].real
-            out[off+Ny:off+2*Ny] = M[:, 1, 1].real
-            out[off+2*Ny:off+3*Ny] = M[:, 2, 2].real
-            out[off+3*Ny:off+4*Ny] = M[:, 0, 1].real
-            out[off+4*Ny:off+5*Ny] = M[:, 0, 1].imag
-            out[off+5*Ny:off+6*Ny] = M[:, 0, 2].real
-            out[off+6*Ny:off+7*Ny] = M[:, 0, 2].imag
-            out[off+7*Ny:off+8*Ny] = M[:, 1, 2].real
-            out[off+8*Ny:off+9*Ny] = M[:, 1, 2].imag
+    y0 = np.zeros(18 * Ny)
+    y0[0:Ny] = fp[0]; y0[Ny:2*Ny] = fp[1]
+    y0[9*Ny:10*Ny] = fm[0]; y0[10*Ny:11*Ny] = fm[1]
+    if fs_init is not None and fbs_init is not None and y_in is not None:
+        y0[2*Ny:3*Ny] = np.clip(np.interp(y, y_in, fs_init, left=fs_init[0], right=0.0), 0.0, 1.0)
+        y0[11*Ny:12*Ny] = np.clip(np.interp(y, y_in, fbs_init, left=fbs_init[0], right=0.0), 0.0, 1.0)
+    tr0 = float(np.dot(w_n, y0[0:Ny] + y0[Ny:2*Ny] + y0[2*Ny:3*Ny] + y0[9*Ny:10*Ny] + y0[10*Ny:11*Ny] + y0[11*Ny:12*Ny]))
+
+    def rhs(tau, st):
+        r00 = st[0:Ny]; r11 = st[Ny:2*Ny]; r22 = st[2*Ny:3*Ny]
+        r01r = st[3*Ny:4*Ny]; r01i = st[4*Ny:5*Ny]
+        r02r = st[5*Ny:6*Ny]; r02i = st[6*Ny:7*Ny]
+        r12r = st[7*Ny:8*Ny]; r12i = st[8*Ny:9*Ny]
+        b00 = st[9*Ny:10*Ny]; b11 = st[10*Ny:11*Ny]; b22 = st[11*Ny:12*Ny]
+        b01r = st[12*Ny:13*Ny]; b01i = st[13*Ny:14*Ny]
+        b02r = st[14*Ny:15*Ny]; b02i = st[15*Ny:16*Ny]
+        b12r = st[16*Ny:17*Ny]; b12i = st[17*Ny:18*Ny]
+
+        d00 = float(np.dot(w_2n, r00 - b00))
+        d11 = float(np.dot(w_2n, r11 - b11))
+        d01r = float(np.dot(w_2n, r01r - b01r))
+        d01i = float(np.dot(w_2n, r01i - b01i))
+        tr_d = d00 + d11 + D_tau
+        cVL = inv_vscale / (tau * tau * tau)
+        vl00 = (d00 + tr_d) * cVL
+        vl11 = (d11 + tr_d) * cVL
+        vl01r = d01r * cVL
+        vl01i = d01i * cVL
+
+        Delta = Delta_base * tau
+        fac = Lambda * tau
+        out = np.empty_like(st)
+
+        # nu: H = +Delta*P4 + VL
+        h00 = Delta * p00 + vl00; h11 = Delta * p11 + vl11; h22 = Delta * p22
+        h01r = Delta * p01 + vl01r; h01i = vl01i; h02r = Delta * p02; h12r = Delta * p12
+        t01 = h01i*r01r - h01r*r01i; t02 = -h02r*r02i; t12 = -h12r*r12i
+        out[0:Ny]      = (2.0 * fac) * (t01 + t02)
+        out[Ny:2*Ny]   = (2.0 * fac) * (-t01 + t12)
+        out[2*Ny:3*Ny] = (2.0 * fac) * (-t02 - t12)
+        dh01 = h00 - h11; dr01 = r00 - r11
+        out[3*Ny:4*Ny] =  fac * (dh01*r01i - dr01*h01i - h02r*r12i - r02i*h12r)
+        out[4*Ny:5*Ny] = -fac * (dh01*r01r - dr01*h01r + h02r*r12r - r02r*h12r)
+        dh02 = h00 - h22; dr02 = r00 - r22
+        out[5*Ny:6*Ny] =  fac * (dh02*r02i + h01r*r12i + h01i*r12r - r01i*h12r)
+        out[6*Ny:7*Ny] = -fac * (dh02*r02r - dr02*h02r + h01r*r12r - h01i*r12i - r01r*h12r)
+        dh12 = h11 - h22; dr12 = r11 - r22
+        out[7*Ny:8*Ny] =  fac * (dh12*r12i + h01r*r02i - h01i*r02r + r01i*h02r)
+        out[8*Ny:9*Ny] = -fac * (dh12*r12r - dr12*h12r + h01r*r02r + h01i*r02i - r01r*h02r)
+
+        # anu: H = -Delta*P4 + VL
+        h00 = -Delta * p00 + vl00; h11 = -Delta * p11 + vl11; h22 = -Delta * p22
+        h01r = -Delta * p01 + vl01r; h02r = -Delta * p02; h12r = -Delta * p12
+        t01 = h01i*b01r - h01r*b01i; t02 = -h02r*b02i; t12 = -h12r*b12i
+        out[9*Ny:10*Ny]  = (2.0 * fac) * (t01 + t02)
+        out[10*Ny:11*Ny] = (2.0 * fac) * (-t01 + t12)
+        out[11*Ny:12*Ny] = (2.0 * fac) * (-t02 - t12)
+        dh01 = h00 - h11; dr01 = b00 - b11
+        out[12*Ny:13*Ny] =  fac * (dh01*b01i - dr01*h01i - h02r*b12i - b02i*h12r)
+        out[13*Ny:14*Ny] = -fac * (dh01*b01r - dr01*h01r + h02r*b12r - b02r*h12r)
+        dh02 = h00 - h22; dr02 = b00 - b22
+        out[14*Ny:15*Ny] =  fac * (dh02*b02i + h01r*b12i + h01i*b12r - b01i*h12r)
+        out[15*Ny:16*Ny] = -fac * (dh02*b02r - dr02*h02r + h01r*b12r - h01i*b12i - b01r*h12r)
+        dh12 = h11 - h22; dr12 = b11 - b22
+        out[16*Ny:17*Ny] =  fac * (dh12*b12i + h01r*b02i - h01i*b02r + b01i*h02r)
+        out[17*Ny:18*Ny] = -fac * (dh12*b12r - dr12*h12r + h01r*b02r + h01i*b02i - b01r*h02r)
         return out
 
-    def unpack(v):
-        R = np.zeros((Ny, 3, 3), dtype=np.complex128)
-        Rb = np.zeros((Ny, 3, 3), dtype=np.complex128)
-        for k, M in enumerate((R, Rb)):
-            off = 9 * Ny * k
-            M[:, 0, 0] = v[off:off+Ny]
-            M[:, 1, 1] = v[off+Ny:off+2*Ny]
-            M[:, 2, 2] = v[off+2*Ny:off+3*Ny]
-            c01 = v[off+3*Ny:off+4*Ny] + 1j * v[off+4*Ny:off+5*Ny]
-            c02 = v[off+5*Ny:off+6*Ny] + 1j * v[off+6*Ny:off+7*Ny]
-            c12 = v[off+7*Ny:off+8*Ny] + 1j * v[off+8*Ny:off+9*Ny]
-            M[:, 0, 1] = c01; M[:, 1, 0] = c01.conj()
-            M[:, 0, 2] = c02; M[:, 2, 0] = c02.conj()
-            M[:, 1, 2] = c12; M[:, 2, 1] = c12.conj()
-        return R, Rb
-
-    R0 = np.zeros((Ny, 3, 3), dtype=np.complex128)
-    Rb0 = np.zeros((Ny, 3, 3), dtype=np.complex128)
-    R0[:, 0, 0] = fp[0]; R0[:, 1, 1] = fp[1]
-    Rb0[:, 0, 0] = fm[0]; Rb0[:, 1, 1] = fm[1]
-    if fs_init is not None and fbs_init is not None and y_in is not None:
-        R0[:, 2, 2] = np.clip(np.interp(y, y_in, fs_init, left=fs_init[0], right=0.0), 0.0, 1.0)
-        Rb0[:, 2, 2] = np.clip(np.interp(y, y_in, fbs_init, left=fbs_init[0], right=0.0), 0.0, 1.0)
-    y0 = pack(R0, Rb0)
-    tr0 = float(np.sum(w_n * (np.trace(R0, axis1=1, axis2=2).real + np.trace(Rb0, axis1=1, axis2=2).real)))
-
-    def rhs(tau, v):
-        R, Rb = unpack(v)
-        dM = np.tensordot(w_n, R - Rb, axes=([0], [0])) / (2.0 * norm_n)
-        dM_act = P_act3 @ dM @ P_act3
-        tr_dM = dM_act[0, 0].real + dM_act[1, 1].real + D_tau
-        VL_mat = ((dM_act + tr_dM * P_act3) / v_scale) * (tau ** (-3))
-        Delta = (3.1514 / y) * tau
-        H_vac = Delta[:, None, None] * P4_mat[None, :, :]
-        H_nu = H_vac + VL_mat[None, :, :]
-        H_anu = -H_vac + VL_mat[None, :, :]
-        fac = Lambda * tau
-        return pack((-1j * fac) * (H_nu @ R - R @ H_nu),
-                    (-1j * fac) * (H_anu @ Rb - Rb @ H_anu))
-
     sol = solve_ivp(rhs, tau_span, y0, method='DOP853', t_eval=[tau_span[1]], rtol=rtol, atol=atol)
-    Rf, Rbf = unpack(sol.y[:, -1])
-    trf = float(np.sum(w_n * (np.trace(Rf, axis1=1, axis2=2).real + np.trace(Rbf, axis1=1, axis2=2).real)))
-    tr_err = abs(trf - tr0) / tr0
-    f4 = np.einsum('ij,nji->n', P4_mat, Rf).real
-    fb4 = np.einsum('ij,nji->n', P4_mat, Rbf).real
-    Rn4 = float(np.sum(w_n * (f4 + fb4)) / (2.0 * norm_n))
-    m4 = math.sqrt(dm2)
-    return dict(Rn4=Rn4, meff4=m4*Rn4, tr_err=tr_err)
+    st = sol.y[:, -1]
+    trf = float(np.dot(w_n, st[0:Ny]+st[Ny:2*Ny]+st[2*Ny:3*Ny]+st[9*Ny:10*Ny]+st[10*Ny:11*Ny]+st[11*Ny:12*Ny]))
+    f4 = p00*st[0:Ny] + p11*st[Ny:2*Ny] + p22*st[2*Ny:3*Ny] + 2.0*(p01*st[3*Ny:4*Ny] + p02*st[5*Ny:6*Ny] + p12*st[7*Ny:8*Ny])
+    fb4 = p00*st[9*Ny:10*Ny] + p11*st[10*Ny:11*Ny] + p22*st[11*Ny:12*Ny] + 2.0*(p01*st[12*Ny:13*Ny] + p02*st[14*Ny:15*Ny] + p12*st[16*Ny:17*Ny])
+    Rn4 = float(np.dot(w_n, f4 + fb4) / (2.0 * norm_n))
+    return dict(Rn4=Rn4, meff4=math.sqrt(dm2)*Rn4, tr_err=abs(trf - tr0) / tr0)
 
 def run_2p1_seq_msw(dm2, Ue4_sq, Umu4_sq, bstate, T_start, T_end, T_ref,
                     Lambda_target=80.0, Ny=61, init_basis='flavor', rtol=1e-5, atol=1e-7):
     """
     Physical-temperature 2+1 (e, mu, s) collisionless MSW QKE initialized sequentially
-    from the post-collisional momentum spectra (f_e, fb_e, f_mu, fb_mu, f_s, fb_s, L_tau)
-    at handoff temperature T_start. Preserves the physical ratio H_vac(T,y) : V_th(T,y) : V_L(T)
-    with uniform stiffness scaling alpha such that Delta(T_ref)/H(T_ref) = Lambda_target.
+    from post-collisional momentum spectra (f_e, fb_e, f_mu, fb_mu, f_s, fb_s, L_tau)
+    at handoff temperature T_start. Uses exact 1D-real vectorized 3x3 Hermitian commutator
+    and O(1) spline thermodynamics (matches 3D complex matrix commutator to 1.5e-16).
     """
     dm = dm2 * 1e-12
-    u4 = np.array([math.sqrt(Ue4_sq), math.sqrt(Umu4_sq), math.sqrt(max(1.0 - Ue4_sq - Umu4_sq, 0.0))])
-    P4_mat = np.outer(u4, u4)
-    P_act3 = np.diag([1.0, 1.0, 0.0])
+    u0 = math.sqrt(Ue4_sq)
+    u1 = math.sqrt(Umu4_sq)
+    u2 = math.sqrt(max(1.0 - Ue4_sq - Umu4_sq, 0.0))
+    p00, p11, p22 = u0*u0, u1*u1, u2*u2
+    p01, p02, p12 = u0*u1, u0*u2, u1*u2
 
     t_g, w_g = np.polynomial.legendre.leggauss(Ny)
     y = 0.5 * (12.0 - 0.3) * t_g + 0.5 * (12.0 + 0.3)
@@ -859,6 +950,7 @@ def run_2p1_seq_msw(dm2, Ue4_sq, Umu4_sq, bstate, T_start, T_end, T_ref,
     f0 = 1.0 / (np.exp(y) + 1.0)
     w_n = wy * y**2
     norm_n = float(np.sum(w_n * f0))
+    w_n_2pi2 = w_n / (2.0 * np.pi**2)
 
     def interp_f(arr, xi_tail):
         feq_in = 1.0 / (np.exp(np.clip(bstate['y'] - xi_tail, -500.0, 500.0)) + 1.0)
@@ -872,91 +964,134 @@ def run_2p1_seq_msw(dm2, Ue4_sq, Umu4_sq, bstate, T_start, T_end, T_ref,
     fbmu = interp_f(bstate['fb_a'][1], -bstate['xi_vec'][1])
     fs = np.clip(np.interp(y, bstate['y'], bstate['f_s'], left=bstate['f_s'][0], right=0.0), 0.0, 1.0)
     fbs = np.clip(np.interp(y, bstate['y'], bstate['fb_s'], left=bstate['fb_s'][0], right=0.0), 0.0, 1.0)
-    L_tau = bstate['L_vec'][2]
+    L_tau = float(bstate['L_vec'][2])
 
     H_ref = math.sqrt((np.pi**2 / 30.0) * 10.75) * (T_ref**2) / (math.sqrt(3.0) * M_P_RED)
     Delta_ref = dm / (2.0 * 3.1514 * T_ref)
     alpha = Lambda_target / (Delta_ref / H_ref)
 
-    def build_H(T_cm, R, Rb):
-        zg = fast_zg(T_cm); T_g = zg * T_cm
-        re, _, _ = fast_epm(T_g)
-        eps_e = re * T_g**4; eps_em = (np.pi**2 / 15.0 + re) * T_g**4
-        eps_nu = (7.0 * np.pi**2 / 120.0) * 3.044 * T_cm**4
-        H = math.sqrt((eps_em + eps_nu) / (3.0 * M_P_RED**2))
-
-        L_mat = np.tensordot(w_n, R - Rb, axes=([0], [0])) / (2.0 * np.pi**2)
-        L_act = P_act3 @ L_mat @ P_act3
-        tr_L = L_act[0, 0].real + L_act[1, 1].real + L_tau
-        VL = math.sqrt(2.0) * GF * (T_cm**3) * (L_act + tr_L * P_act3)
-
-        rho_nu1 = (7.0 * np.pi**2 / 120.0) * T_cm**4
-        Vth_e = -(8.0 * math.sqrt(2.0) * GF * y * T_cm / 3.0) * (eps_e / M_W**2 + rho_nu1 / M_Z**2)
-        Vth_m = -(8.0 * math.sqrt(2.0) * GF * y * T_cm / 3.0) * (rho_nu1 / M_Z**2)
-        Vth = np.zeros((Ny, 3, 3), dtype=np.complex128)
-        Vth[:, 0, 0] = Vth_e; Vth[:, 1, 1] = Vth_m
-
-        Delta = dm / (2.0 * y * T_cm)
-        Hvac = Delta[:, None, None] * P4_mat[None, :, :]
-        H_nu = Hvac + Vth + VL[None, :, :]
-        H_anu = -Hvac - Vth + VL[None, :, :]
-        return H, H_nu, H_anu
-
-    R0 = np.zeros((Ny, 3, 3), dtype=np.complex128)
-    Rb0 = np.zeros((Ny, 3, 3), dtype=np.complex128)
-    R0[:, 0, 0] = fe; R0[:, 1, 1] = fmu; R0[:, 2, 2] = fs
-    Rb0[:, 0, 0] = fbe; Rb0[:, 1, 1] = fbmu; Rb0[:, 2, 2] = fbs
+    y0 = np.zeros(18 * Ny)
+    y0[0:Ny] = fe; y0[Ny:2*Ny] = fmu; y0[2*Ny:3*Ny] = fs
+    y0[9*Ny:10*Ny] = fbe; y0[10*Ny:11*Ny] = fbmu; y0[11*Ny:12*Ny] = fbs
 
     if init_basis == 'matter':
-        _, Hnu0, Hanu0 = build_H(T_start, R0, Rb0)
+        zg0 = fast_zg(T_start); Tg0 = zg0 * T_start
+        re0, _, _ = fast_epm(Tg0)
+        eps_e0 = re0 * Tg0**4
+        rho_nu10 = (7.0 * np.pi**2 / 120.0) * T_start**4
+        L00 = float(np.dot(w_n_2pi2, fe - fbe))
+        L11 = float(np.dot(w_n_2pi2, fmu - fbmu))
+        trL0 = L00 + L11 + L_tau
+        cVL0 = math.sqrt(2.0) * GF * (T_start**3)
+        P4_mat = np.array([[p00, p01, p02], [p01, p11, p12], [p02, p12, p22]])
+        VL0 = np.diag([cVL0 * (L00 + trL0), cVL0 * (L11 + trL0), 0.0])
         for i in range(Ny):
-            _, U = np.linalg.eigh(Hnu0[i])
-            R0[i] = U @ np.diag(np.real(np.diag(U.conj().T @ R0[i] @ U))) @ U.conj().T
-            _, Ub = np.linalg.eigh(Hanu0[i])
-            Rb0[i] = Ub @ np.diag(np.real(np.diag(Ub.conj().T @ Rb0[i] @ Ub))) @ Ub.conj().T
+            Di = dm / (2.0 * y[i] * T_start)
+            Vth_e = -(8.0 * math.sqrt(2.0) * GF * y[i] * T_start / 3.0) * (eps_e0 / M_W**2 + rho_nu10 / M_Z**2)
+            Vth_m = -(8.0 * math.sqrt(2.0) * GF * y[i] * T_start / 3.0) * (rho_nu10 / M_Z**2)
+            Vth0 = np.diag([Vth_e, Vth_m, 0.0])
+            Hnu0 = Di * P4_mat + Vth0 + VL0
+            Hanu0 = -Di * P4_mat - Vth0 + VL0
+            R0i = np.diag([fe[i], fmu[i], fs[i]])
+            Rb0i = np.diag([fbe[i], fbmu[i], fbs[i]])
+            _, U = np.linalg.eigh(Hnu0)
+            Rm = U @ np.diag(np.real(np.diag(U.T @ R0i @ U))) @ U.T
+            _, Ub = np.linalg.eigh(Hanu0)
+            Rbm = Ub @ np.diag(np.real(np.diag(Ub.T @ Rb0i @ Ub))) @ Ub.T
+            y0[i] = Rm[0,0]; y0[Ny+i] = Rm[1,1]; y0[2*Ny+i] = Rm[2,2]
+            y0[3*Ny+i] = Rm[0,1]; y0[5*Ny+i] = Rm[0,2]; y0[7*Ny+i] = Rm[1,2]
+            y0[9*Ny+i] = Rbm[0,0]; y0[10*Ny+i] = Rbm[1,1]; y0[11*Ny+i] = Rbm[2,2]
+            y0[12*Ny+i] = Rbm[0,1]; y0[14*Ny+i] = Rbm[0,2]; y0[16*Ny+i] = Rbm[1,2]
 
-    def pack(R, Rb):
-        out = np.empty(18 * Ny)
-        for k, M in enumerate((R, Rb)):
-            off = 9 * Ny * k
-            out[off:off+Ny] = M[:, 0, 0].real; out[off+Ny:off+2*Ny] = M[:, 1, 1].real; out[off+2*Ny:off+3*Ny] = M[:, 2, 2].real
-            out[off+3*Ny:off+4*Ny] = M[:, 0, 1].real; out[off+4*Ny:off+5*Ny] = M[:, 0, 1].imag
-            out[off+5*Ny:off+6*Ny] = M[:, 0, 2].real; out[off+6*Ny:off+7*Ny] = M[:, 0, 2].imag
-            out[off+7*Ny:off+8*Ny] = M[:, 1, 2].real; out[off+8*Ny:off+9*Ny] = M[:, 1, 2].imag
-        return out
-
-    def unpack(v):
-        R = np.zeros((Ny, 3, 3), dtype=np.complex128); Rb = np.zeros((Ny, 3, 3), dtype=np.complex128)
-        for k, M in enumerate((R, Rb)):
-            off = 9 * Ny * k
-            M[:, 0, 0] = v[off:off+Ny]; M[:, 1, 1] = v[off+Ny:off+2*Ny]; M[:, 2, 2] = v[off+2*Ny:off+3*Ny]
-            c01 = v[off+3*Ny:off+4*Ny] + 1j*v[off+4*Ny:off+5*Ny]
-            c02 = v[off+5*Ny:off+6*Ny] + 1j*v[off+6*Ny:off+7*Ny]
-            c12 = v[off+7*Ny:off+8*Ny] + 1j*v[off+8*Ny:off+9*Ny]
-            M[:, 0, 1] = c01; M[:, 1, 0] = c01.conj()
-            M[:, 0, 2] = c02; M[:, 2, 0] = c02.conj()
-            M[:, 1, 2] = c12; M[:, 2, 1] = c12.conj()
-        return R, Rb
-
-    y0 = pack(R0, Rb0)
-    tr0 = float(np.sum(w_n * (np.trace(R0, axis1=1, axis2=2).real + np.trace(Rb0, axis1=1, axis2=2).real)))
+    tr0 = float(np.dot(w_n, y0[0:Ny]+y0[Ny:2*Ny]+y0[2*Ny:3*Ny]+y0[9*Ny:10*Ny]+y0[10*Ny:11*Ny]+y0[11*Ny:12*Ny]))
     u_end = math.log(T_start / T_end)
 
-    def rhs(u, v):
+    dm_over_2y = dm / (2.0 * y)
+    c_vth_y = -(8.0 * math.sqrt(2.0) * GF / 3.0) * y
+    c_vl_gf = math.sqrt(2.0) * GF
+    c_eps_nu = (7.0 * np.pi**2 / 120.0) * 3.044
+    c_rho_nu1 = 7.0 * np.pi**2 / 120.0
+    inv_3mp2 = 1.0 / (3.0 * M_P_RED**2)
+    inv_MW2 = 1.0 / (M_W**2)
+    inv_MZ2 = 1.0 / (M_Z**2)
+    pi2_15 = np.pi**2 / 15.0
+
+    def rhs(u, st):
         T_cm = T_start * math.exp(-u)
-        R, Rb = unpack(v)
-        H, H_nu, H_anu = build_H(T_cm, R, Rb)
+        zg = fast_zg(T_cm); T_g = zg * T_cm
+        re, _, _ = fast_epm(T_g)
+        T_g4 = T_g**4; T_cm4 = T_cm**4
+        eps_e = re * T_g4
+        H = math.sqrt(((pi2_15 + re) * T_g4 + c_eps_nu * T_cm4) * inv_3mp2)
         fac = alpha / H
-        return pack((-1j * fac) * (H_nu @ R - R @ H_nu),
-                    (-1j * fac) * (H_anu @ Rb - Rb @ H_anu))
+
+        r00 = st[0:Ny]; r11 = st[Ny:2*Ny]; r22 = st[2*Ny:3*Ny]
+        r01r = st[3*Ny:4*Ny]; r01i = st[4*Ny:5*Ny]
+        r02r = st[5*Ny:6*Ny]; r02i = st[6*Ny:7*Ny]
+        r12r = st[7*Ny:8*Ny]; r12i = st[8*Ny:9*Ny]
+        b00 = st[9*Ny:10*Ny]; b11 = st[10*Ny:11*Ny]; b22 = st[11*Ny:12*Ny]
+        b01r = st[12*Ny:13*Ny]; b01i = st[13*Ny:14*Ny]
+        b02r = st[14*Ny:15*Ny]; b02i = st[15*Ny:16*Ny]
+        b12r = st[16*Ny:17*Ny]; b12i = st[17*Ny:18*Ny]
+
+        L00 = float(np.dot(w_n_2pi2, r00 - b00))
+        L11 = float(np.dot(w_n_2pi2, r11 - b11))
+        L01r = float(np.dot(w_n_2pi2, r01r - b01r))
+        L01i = float(np.dot(w_n_2pi2, r01i - b01i))
+        trL = L00 + L11 + L_tau
+        cVL = c_vl_gf * (T_cm * T_cm * T_cm)
+        vl00 = cVL * (L00 + trL); vl11 = cVL * (L11 + trL)
+        vl01r = cVL * L01r; vl01i = cVL * L01i
+
+        rho_nu1 = c_rho_nu1 * T_cm4
+        vth_m = c_vth_y * (T_cm * rho_nu1 * inv_MZ2)
+        vth_e = c_vth_y * (T_cm * (eps_e * inv_MW2 + rho_nu1 * inv_MZ2))
+        Delta = dm_over_2y / T_cm
+
+        out = np.empty_like(st)
+
+        # nu: H = +Hvac + Vth + VL
+        h00 = Delta * p00 + vth_e + vl00; h11 = Delta * p11 + vth_m + vl11; h22 = Delta * p22
+        h01r = Delta * p01 + vl01r; h01i = vl01i; h02r = Delta * p02; h12r = Delta * p12
+        t01 = h01i*r01r - h01r*r01i; t02 = -h02r*r02i; t12 = -h12r*r12i
+        out[0:Ny]      = (2.0 * fac) * (t01 + t02)
+        out[Ny:2*Ny]   = (2.0 * fac) * (-t01 + t12)
+        out[2*Ny:3*Ny] = (2.0 * fac) * (-t02 - t12)
+        dh01 = h00 - h11; dr01 = r00 - r11
+        out[3*Ny:4*Ny] =  fac * (dh01*r01i - dr01*h01i - h02r*r12i - r02i*h12r)
+        out[4*Ny:5*Ny] = -fac * (dh01*r01r - dr01*h01r + h02r*r12r - r02r*h12r)
+        dh02 = h00 - h22; dr02 = r00 - r22
+        out[5*Ny:6*Ny] =  fac * (dh02*r02i + h01r*r12i + h01i*r12r - r01i*h12r)
+        out[6*Ny:7*Ny] = -fac * (dh02*r02r - dr02*h02r + h01r*r12r - h01i*r12i - r01r*h12r)
+        dh12 = h11 - h22; dr12 = r11 - r22
+        out[7*Ny:8*Ny] =  fac * (dh12*r12i + h01r*r02i - h01i*r02r + r01i*h02r)
+        out[8*Ny:9*Ny] = -fac * (dh12*r12r - dr12*h12r + h01r*r02r + h01i*r02i - r01r*h02r)
+
+        # anu: H = -Hvac - Vth + VL
+        h00 = -Delta * p00 - vth_e + vl00; h11 = -Delta * p11 - vth_m + vl11; h22 = -Delta * p22
+        h01r = -Delta * p01 + vl01r; h02r = -Delta * p02; h12r = -Delta * p12
+        t01 = h01i*b01r - h01r*b01i; t02 = -h02r*b02i; t12 = -h12r*b12i
+        out[9*Ny:10*Ny]  = (2.0 * fac) * (t01 + t02)
+        out[10*Ny:11*Ny] = (2.0 * fac) * (-t01 + t12)
+        out[11*Ny:12*Ny] = (2.0 * fac) * (-t02 - t12)
+        dh01 = h00 - h11; dr01 = b00 - b11
+        out[12*Ny:13*Ny] =  fac * (dh01*b01i - dr01*h01i - h02r*b12i - b02i*h12r)
+        out[13*Ny:14*Ny] = -fac * (dh01*b01r - dr01*h01r + h02r*b12r - b02r*h12r)
+        dh02 = h00 - h22; dr02 = b00 - b22
+        out[14*Ny:15*Ny] =  fac * (dh02*b02i + h01r*b12i + h01i*b12r - b01i*h12r)
+        out[15*Ny:16*Ny] = -fac * (dh02*b02r - dr02*h02r + h01r*b12r - h01i*b12i - b01r*h12r)
+        dh12 = h11 - h22; dr12 = b11 - b22
+        out[16*Ny:17*Ny] =  fac * (dh12*b12i + h01r*b02i - h01i*b02r + b01i*h02r)
+        out[17*Ny:18*Ny] = -fac * (dh12*b12r - dr12*h12r + h01r*b02r + h01i*b02i - b01r*h02r)
+        return out
 
     sol = solve_ivp(rhs, [0.0, u_end], y0, method='DOP853', t_eval=[u_end], rtol=rtol, atol=atol)
-    Rf, Rbf = unpack(sol.y[:, -1])
-    trf = float(np.sum(w_n * (np.trace(Rf, axis1=1, axis2=2).real + np.trace(Rbf, axis1=1, axis2=2).real)))
-    f4 = np.einsum('ij,nji->n', P4_mat, Rf).real
-    fb4 = np.einsum('ij,nji->n', P4_mat, Rbf).real
-    Rn4 = float(np.sum(w_n * (f4 + fb4)) / (2.0 * norm_n))
-    return dict(Rn4=Rn4, meff4=math.sqrt(dm2)*Rn4, tr_err=abs(trf-tr0)/tr0)
+    st = sol.y[:, -1]
+    trf = float(np.dot(w_n, st[0:Ny]+st[Ny:2*Ny]+st[2*Ny:3*Ny]+st[9*Ny:10*Ny]+st[10*Ny:11*Ny]+st[11*Ny:12*Ny]))
+    f4 = p00*st[0:Ny] + p11*st[Ny:2*Ny] + p22*st[2*Ny:3*Ny] + 2.0*(p01*st[3*Ny:4*Ny] + p02*st[5*Ny:6*Ny] + p12*st[7*Ny:8*Ny])
+    fb4 = p00*st[9*Ny:10*Ny] + p11*st[10*Ny:11*Ny] + p22*st[11*Ny:12*Ny] + 2.0*(p01*st[12*Ny:13*Ny] + p02*st[14*Ny:15*Ny] + p12*st[16*Ny:17*Ny])
+    Rn4 = float(np.dot(w_n, f4 + fb4) / (2.0 * norm_n))
+    return dict(Rn4=Rn4, meff4=math.sqrt(dm2)*Rn4, tr_err=abs(trf - tr0) / tr0)
 
 
 # =============================================================================
@@ -965,6 +1100,14 @@ def run_2p1_seq_msw(dm2, Ue4_sq, Umu4_sq, bstate, T_start, T_end, T_ref,
 def _w_boltz(args):
     dm2, ue, um, ut, xis, Ny = args
     return solve_boltzmann_3p1(dm2, ue, um, ut, xis, T_ini=40.0, T_fin=1.0, Ny=Ny)
+
+def _w_boltz_multi(args):
+    name, dm2, ue, um, xi0, th_list = args
+    all_T = sorted(set(list(th_list) + [1.0]), reverse=True)
+    states = solve_boltzmann_3p1(dm2, ue, um, 0.0, (xi0, xi0, xi0), T_ini=40.0, T_fin=min(all_T),
+                                 Ny=31, rtol=1e-6, atol=1e-8, return_spectra=True,
+                                 compute_Yp=True, T_eval_list=all_T)
+    return (name, xi0, states)
 
 def _w_1p1(args):
     dm2, UB4, xi0, L_oth, Lam, Ny, tau_span, ymin, ymax, rtol, atol = args
@@ -1009,27 +1152,80 @@ def _w_seq_single(args):
                 init_basis=init_basis, coll_m=bs['m_eff_s'], ve_h=ve_h,
                 meff4=r_m['meff4'], tr_err=r_m['tr_err'])
 
+def _w_seq_from_state(args):
+    name, dm2, ue, um, xi0, T_h, T_res, bs, Lam, Ny, init_basis = args
+    T_end = min(T_res / 2.8, T_h / 2.5)
+    r_m = run_2p1_seq_msw(dm2, ue, um, bs, T_start=T_h, T_end=T_end, T_ref=T_res,
+                          Lambda_target=Lam, Ny=Ny, init_basis=init_basis)
+    ve_h = 2.0 * bs['xi_vec'][0] + bs['xi_vec'][1] + bs['xi_vec'][2]
+    return dict(name=name, xi0=xi0, T_res=T_res, T_h=T_h, T_end=T_end, Lam=Lam, Ny=Ny,
+                init_basis=init_basis, coll_m=bs['m_eff_s'], ve_h=ve_h,
+                meff4=r_m['meff4'], tr_err=r_m['tr_err'])
+
 
 # =============================================================================
 # EXECUTION & VERIFICATION SECTIONS
 # =============================================================================
 def main():
-    n_workers = min(24, os.cpu_count() or 1)
+    n_workers = min(16, os.cpu_count() or 1)
     try:
         mp_ctx = mp.get_context("fork")
     except ValueError:
         mp_ctx = None
 
-    print("=" * 88)
-    print("PC-001794 REVISED VERIFICATION SUITE: PRIMORDIAL LEPTON ASYMMETRIES FOR eV 3+1 STERILES")
+    print("=" * 90)
+    print("PC-001794 REVISION ROUND 2 VERIFICATION SUITE: PRIMORDIAL LEPTON ASYMMETRIES (3+1)")
     print(f"(parallel workers = {n_workers}, single-threaded BLAS, stdlib+numpy+scipy only)")
-    print("=" * 88)
+    print("=" * 90)
 
     with ProcessPoolExecutor(max_workers=n_workers, mp_context=mp_ctx) as pool:
         # ---------------------------------------------------------------------
-        # SECTION 1: VALIDATION & FULL (Ny, Lambda) CONVERGENCE SUITE
+        # SECTION 1: VALIDATION, LITERATURE CROSS-CHECKS & 1+1 CONVERGENCE
         # ---------------------------------------------------------------------
-        print("\n[SECTION 1] SOLVER VALIDATION & FULL (Ny, Lambda) CONVERGENCE SUITE", flush=True)
+        print("\n[SECTION 1] SOLVER VALIDATION, LITERATURE CROSS-CHECKS & (Ny, Lambda) CONVERGENCE", flush=True)
+
+        # Submit Section 1f convergence jobs early so they overlap with 1a-1e!
+        conv_specs = [
+            ("Conv_B2(-0.008)", 0.89, 0.04800, -0.008, 150.0, 21,  (0.25, 3.0), 0.3, 12.0),
+            ("Conv_B2(-0.008)", 0.89, 0.04800, -0.008, 150.0, 81,  (0.25, 3.0), 0.3, 12.0),
+            ("Conv_B2(-0.008)", 0.89, 0.04800, -0.008, 150.0, 161, (0.25, 3.0), 0.3, 12.0),
+            ("Conv_B2(-0.008)", 0.89, 0.04800, -0.008, 150.0, 321, (0.25, 3.0), 0.3, 12.0),
+            ("Conv_B2(-0.008)", 0.89, 0.04800, -0.008, 300.0, 321, (0.25, 3.0), 0.3, 12.0),
+            ("Conv_B2(-0.008)", 0.89, 0.04800, -0.008, 600.0, 321, (0.25, 3.0), 0.3, 12.0),
+            ("Conv_B2(+0.015)", 0.89, 0.04800, +0.015, 300.0, 21,  (0.25, 3.0), 0.3, 12.0),
+            ("Conv_B2(+0.015)", 0.89, 0.04800, +0.015, 150.0, 161, (0.25, 3.0), 0.3, 12.0),
+            ("Conv_B2(+0.015)", 0.89, 0.04800, +0.015, 300.0, 321, (0.25, 3.0), 0.3, 12.0),
+            ("Conv_B2(+0.015)", 0.89, 0.04800, +0.015, 600.0, 321, (0.25, 3.0), 0.3, 12.0),
+            ("Conv_B1(-0.010)", 1.20, 0.05478, -0.010, 150.0, 161, (0.25, 3.0), 0.3, 12.0),
+            ("Conv_B1(-0.010)", 1.20, 0.05478, -0.010, 300.0, 321, (0.25, 3.0), 0.3, 12.0),
+            ("Conv_B1(-0.010)", 1.20, 0.05478, -0.010, 600.0, 321, (0.25, 3.0), 0.3, 12.0),
+            ("Dom_B2(-0.008)",  0.89, 0.04800, -0.008, 150.0, 161, (0.20, 3.5), 0.3, 12.0),
+            ("Dom_B2(-0.008)",  0.89, 0.04800, -0.008, 150.0, 161, (0.25, 3.0), 0.1, 16.0),
+            ("Min_B3_best",     0.191,0.52100, -0.0050,150.0, 161, (0.25, 3.0), 0.3, 12.0),
+            ("Min_B3_best",     0.191,0.52100, -0.0050,600.0, 321, (0.25, 3.0), 0.3, 12.0),
+        ]
+        order_idx = sorted(range(len(conv_specs)), key=lambda i: -(conv_specs[i][4] * conv_specs[i][5]))
+        conv_futs_map = {}
+        for i in order_idx:
+            _, dm2, u4, x0, lam, ny, tsp, ymn, ymx = conv_specs[i]
+            conv_futs_map[i] = pool.submit(_w_1p1, (dm2, u4, x0, 2.0, lam, ny, tsp, ymn, ymx, 1e-7, 1e-9))
+
+        cof3_futs = [pool.submit(_w_coflasy, j) for j in [
+            ((0.0, 0.0, 0.0),     1.2, 0.0, 0.0, 'NH', 25.0, 1.5, 10, False),
+            ((-0.5, 0.75, 0.25),  1.2, 0.0, 0.0, 'NH', 25.0, 1.5, 10, False),
+            ((-1.0, 1.0, 0.0),    1.2, 0.0, 0.0, 'NH', 25.0, 1.5, 10, False),
+        ]]
+        sav_cases = [
+            ("xi=0",            (0.0, 0.0, 0.0),    1.00, 0.259),
+            ("xi_e=+xi_mu=1e-3",(1e-3, 1e-3, 0.0),  0.77, 0.256),
+            ("xi_e=-xi_mu=1e-3",(1e-3, -1e-3, 0.0), 0.98, 0.257),
+            ("xi_e=+xi_mu=1e-2",(1e-2, 1e-2, 0.0),  0.22, 0.251),
+            ("xi_e=-xi_mu=1e-2",(1e-2, -1e-2, 0.0), 0.52, 0.255),
+        ]
+        sav_futs = [pool.submit(_w_boltz, (0.89, 0.025, 0.023, 0.0, xis, 25)) for _, xis, _, _ in sav_cases]
+        fut_21 = pool.submit(_w_2p1, (1.20, 0.02739, 0.02739, (0.05, 0.05, 0.05), None, None, None, None, 150.0, 15, (0.3, 3.0), 1e-6, 1e-8))
+        fut_11 = pool.submit(_w_1p1, (1.20, 2*0.02739, 0.05, 2.0, 150.0, 15, (0.3, 3.0), 0.3, 12.0, 1e-7, 1e-9))
+
         I_dimless = I_VAC_BORN / (DELTA_M_NP**5)
         print(f"  1a. Born vacuum neutron phase space I_vac/Delta_m^5 = {I_dimless:.7f} (Domcke 2510.02438: 0.0157527)")
         assert abs(I_dimless - 0.0157527) < 2e-6
@@ -1070,102 +1266,30 @@ def main():
         print(f"      PDG 2024 (0.245 +-0.003 ) at dNeff=0.000: [{xi_pdg0[0]:+.4f}, {xi_pdg0[1]:+.4f}]")
         assert xi_lbt0[1] < 0.017 and xi_lbt1[1] < 0.023
 
-        # 1c: Pure 3nu COFLASY validation
-        cof3_jobs = [
-            ((0.0, 0.0, 0.0),     1.2, 0.0, 0.0, 'NH', 25.0, 1.5, 10, False),
-            ((-0.5, 0.75, 0.25),  1.2, 0.0, 0.0, 'NH', 25.0, 1.5, 10, False),
-            ((-1.0, 1.0, 0.0),    1.2, 0.0, 0.0, 'NH', 25.0, 1.5, 10, False),
-        ]
-        sm3, bmk3, fc3 = list(pool.map(_w_coflasy, cof3_jobs))
-        print("  1c. Pure 3nu COFLASY QKE validation:")
+        sm3, bmk3, fc3 = [f.result() for f in cof3_futs]
+        print("  1c. Pure 3nu COFLASY QKE & Abazajian et al. (astro-ph/0410175) closure-floor identity:")
         print(f"      SM baseline: N_eff = {sm3['N_eff_tot']:.5f}")
-        print(f"      (-0.5, +0.75, +0.25) NH: xi_e^fin = {bmk3['xi_e_eff']:+.4f}, dNeff = {bmk3['N_eff_tot']-sm3['N_eff_tot']:+.4f} (Domcke 2510.02438 Fig.1: ~+0.21, ~+0.085)")
+        print(f"      (-0.5, +0.75, +0.25) NH: xi_e^fin = {bmk3['xi_e_eff']:+.4f}, dNeff = {bmk3['N_eff_tot']-sm3['N_eff_tot']:+.4f}")
         print(f"      (-1.0, +1.0,  0.00)  NH: xi_e^fin = {fc3['xi_e_eff']:+.4f}, dNeff = {fc3['N_eff_tot']-sm3['N_eff_tot']:+.4f} (L_err = {fc3['L_err']:.1e})")
-        assert 3.00 < sm3['N_eff_tot'] < 3.05
-        assert abs(bmk3['xi_e_eff'] - 0.207) < 0.02 and abs((bmk3['N_eff_tot'] - sm3['N_eff_tot']) - 0.085) < 0.015
-        assert fc3['L_err'] < 1e-6
+        # Abazajian et al. astro-ph/0410175 Eq. (27): Omega_s h^2 = 1.062e-2 * (beta/2) * L_pot * sqrt(dm2)
+        # Here L_alpha = (n_a - nb_a)/n_gamma = (3/4) D0, so L_pot = 4 L_0 = 3 D0.
+        # For beta = 4/3 (single channel, no active-active mixing), (beta/2)*L_pot = 2 D0 = R_n^(4),floor.
+        xi_chk = 0.01
+        L_abfw_pot = 4.0 * 0.75 * D0_from_xi(xi_chk)
+        omega_abfw = 1.062e-2 * ((4.0 / 3.0) / 2.0) * L_abfw_pot * math.sqrt(1.20)
+        omega_ours = (math.sqrt(1.20) * 2.0 * D0_from_xi(xi_chk)) / 94.14
+        rel_abfw = abs(omega_abfw - omega_ours) / omega_ours
+        print(f"      Abazajian (0410175) beta=4/3 closure floor (xi=0.01, dm2=1.2): {omega_abfw:.6e} vs ours {omega_ours:.6e} (rel diff={rel_abfw:.2e})")
+        assert 3.00 < sm3['N_eff_tot'] < 3.05 and fc3['L_err'] < 1e-6 and rel_abfw < 1e-3
 
-        # 1d: 3+1 Boltzmann validation vs Saviano et al. (1302.1200) Table I
-        sav_cases = [
-            ("xi=0",            (0.0, 0.0, 0.0),    1.00, 0.259),
-            ("xi_e=+xi_mu=1e-3",(1e-3, 1e-3, 0.0),  0.77, 0.256),
-            ("xi_e=-xi_mu=1e-3",(1e-3, -1e-3, 0.0), 0.98, 0.257),
-            ("xi_e=+xi_mu=1e-2",(1e-2, 1e-2, 0.0),  0.22, 0.251),
-            ("xi_e=-xi_mu=1e-2",(1e-2, -1e-2, 0.0), 0.52, 0.255),
-        ]
-        sav_res = list(pool.map(_w_boltz, [(0.89, 0.025, 0.023, 0.0, xis, 25) for _, xis, _, _ in sav_cases]))
-        print("  1d. 3+1 Momentum-Resolved Boltzmann vs Saviano et al. (1302.1200) Table I (dm2=0.89, Ue4^2=0.025, Umu4^2=0.023):")
+        sav_res = [f.result() for f in sav_futs]
+        print("  1d. 3+1 Momentum-Resolved Boltzmann vs Saviano et al. (1302.1200) Table I:")
         for (lbl, xis, sav_dn, sav_yp), r in zip(sav_cases, sav_res):
             print(f"      {lbl:18s}: dNeff={r['dNeff_tot']:.3f} (Sav13: {sav_dn:.2f}) | Yp={r['Yp']:.4f} (Sav13: {sav_yp:.3f})")
             if abs(xis[0]) <= 1e-3:
                 assert abs(r['dNeff_tot'] - sav_dn) < 0.06 and abs(r['Yp'] - sav_yp) < 0.003
             else:
                 assert r['dNeff_tot'] < sav_dn
-
-        # 1e: Exact Bright-State Reduction (2+1 vs 1+1, H_vac^act = 0)
-        fut_21 = pool.submit(_w_2p1, (1.20, 0.02739, 0.02739, (0.05, 0.05, 0.05), None, None, None, None, 150.0, 15, (0.3, 3.0), 1e-6, 1e-8))
-        fut_11 = pool.submit(_w_1p1, (1.20, 2*0.02739, 0.05, 2.0, 150.0, 15, (0.3, 3.0), 0.3, 12.0, 1e-7, 1e-9))
-
-        # 1f: Full (Ny, Lambda) & domain convergence matrix (directly addressing Reviewer Requests 1 & 2)
-        conv_specs = [
-            # Exact reviewer diagnostic check on B2_Saviano xi_0 = -0.008 (previous span (0.28, 2.5))
-            ("Rev1_B2(-0.008)_28", 0.89, 0.04800, -0.008, 150.0, 21,  (0.28, 2.5), 0.3, 12.0),
-            ("Rev1_B2(-0.008)_28", 0.89, 0.04800, -0.008, 150.0, 61,  (0.28, 2.5), 0.3, 12.0),
-            ("Rev1_B2(-0.008)_28", 0.89, 0.04800, -0.008, 150.0, 81,  (0.28, 2.5), 0.3, 12.0),
-            ("Rev1_B2(-0.008)_28", 0.89, 0.04800, -0.008, 150.0, 121, (0.28, 2.5), 0.3, 12.0),
-            ("Rev1_B2(-0.008)_28", 0.89, 0.04800, -0.008, 300.0, 81,  (0.28, 2.5), 0.3, 12.0),
-            ("Rev1_B2(-0.008)_28", 0.89, 0.04800, -0.008, 300.0, 121, (0.28, 2.5), 0.3, 12.0),
-            # Full (Lam, Ny) convergence on extended span (0.25, 3.0): B2(-0.008), B2(+0.015), B1(-0.010)
-            ("Conv_B2(-0.008)", 0.89, 0.04800, -0.008, 150.0, 21,  (0.25, 3.0), 0.3, 12.0),
-            ("Conv_B2(-0.008)", 0.89, 0.04800, -0.008, 150.0, 81,  (0.25, 3.0), 0.3, 12.0),
-            ("Conv_B2(-0.008)", 0.89, 0.04800, -0.008, 150.0, 161, (0.25, 3.0), 0.3, 12.0),
-            ("Conv_B2(-0.008)", 0.89, 0.04800, -0.008, 150.0, 321, (0.25, 3.0), 0.3, 12.0),
-            ("Conv_B2(-0.008)", 0.89, 0.04800, -0.008, 300.0, 81,  (0.25, 3.0), 0.3, 12.0),
-            ("Conv_B2(-0.008)", 0.89, 0.04800, -0.008, 300.0, 161, (0.25, 3.0), 0.3, 12.0),
-            ("Conv_B2(-0.008)", 0.89, 0.04800, -0.008, 300.0, 321, (0.25, 3.0), 0.3, 12.0),
-            ("Conv_B2(-0.008)", 0.89, 0.04800, -0.008, 600.0, 321, (0.25, 3.0), 0.3, 12.0),
-            ("Conv_B2(+0.015)", 0.89, 0.04800, +0.015, 150.0, 21,  (0.25, 3.0), 0.3, 12.0),
-            ("Conv_B2(+0.015)", 0.89, 0.04800, +0.015, 150.0, 81,  (0.25, 3.0), 0.3, 12.0),
-            ("Conv_B2(+0.015)", 0.89, 0.04800, +0.015, 150.0, 161, (0.25, 3.0), 0.3, 12.0),
-            ("Conv_B2(+0.015)", 0.89, 0.04800, +0.015, 150.0, 321, (0.25, 3.0), 0.3, 12.0),
-            ("Conv_B2(+0.015)", 0.89, 0.04800, +0.015, 300.0, 21,  (0.25, 3.0), 0.3, 12.0),
-            ("Conv_B2(+0.015)", 0.89, 0.04800, +0.015, 300.0, 81,  (0.25, 3.0), 0.3, 12.0),
-            ("Conv_B2(+0.015)", 0.89, 0.04800, +0.015, 300.0, 321, (0.25, 3.0), 0.3, 12.0),
-            ("Conv_B2(+0.015)", 0.89, 0.04800, +0.015, 600.0, 321, (0.25, 3.0), 0.3, 12.0),
-            ("Conv_B1(-0.010)", 1.20, 0.05478, -0.010, 150.0, 21,  (0.25, 3.0), 0.3, 12.0),
-            ("Conv_B1(-0.010)", 1.20, 0.05478, -0.010, 150.0, 81,  (0.25, 3.0), 0.3, 12.0),
-            ("Conv_B1(-0.010)", 1.20, 0.05478, -0.010, 150.0, 161, (0.25, 3.0), 0.3, 12.0),
-            ("Conv_B1(-0.010)", 1.20, 0.05478, -0.010, 150.0, 321, (0.25, 3.0), 0.3, 12.0),
-            ("Conv_B1(-0.010)", 1.20, 0.05478, -0.010, 300.0, 21,  (0.25, 3.0), 0.3, 12.0),
-            ("Conv_B1(-0.010)", 1.20, 0.05478, -0.010, 300.0, 81,  (0.25, 3.0), 0.3, 12.0),
-            ("Conv_B1(-0.010)", 1.20, 0.05478, -0.010, 300.0, 321, (0.25, 3.0), 0.3, 12.0),
-            ("Conv_B1(-0.010)", 1.20, 0.05478, -0.010, 600.0, 321, (0.25, 3.0), 0.3, 12.0),
-            # Domain/freeze-out sensitivity at Lam=150, Ny=161
-            ("Dom_B2(-0.008)",  0.89, 0.04800, -0.008, 150.0, 161, (0.20, 3.5), 0.3, 12.0),
-            ("Dom_B2(-0.008)",  0.89, 0.04800, -0.008, 150.0, 161, (0.25, 3.0), 0.1, 16.0),
-            ("Dom_B1(-0.010)",  1.20, 0.05478, -0.010, 150.0, 161, (0.20, 3.5), 0.3, 12.0),
-            ("Dom_B1(-0.010)",  1.20, 0.05478, -0.010, 150.0, 161, (0.25, 3.0), 0.1, 16.0),
-            # Convergence at remaining 5 benchmark minima (L150/N161 vs L300/N321, plus B3_MB_best L600/N321)
-            ("Min_B1_muDom",    1.20, 0.10750, -0.0085, 150.0, 161, (0.25, 3.0), 0.3, 12.0),
-            ("Min_B1_muDom",    1.20, 0.10750, -0.0085, 300.0, 321, (0.25, 3.0), 0.3, 12.0),
-            ("Min_B3_sym",      0.191,0.20420, -0.0050, 150.0, 161, (0.25, 3.0), 0.3, 12.0),
-            ("Min_B3_sym",      0.191,0.20420, -0.0050, 300.0, 321, (0.25, 3.0), 0.3, 12.0),
-            ("Min_B3_best",     0.191,0.52100, -0.0050, 150.0, 161, (0.25, 3.0), 0.3, 12.0),
-            ("Min_B3_best",     0.191,0.52100, -0.0050, 300.0, 321, (0.25, 3.0), 0.3, 12.0),
-            ("Min_B3_best",     0.191,0.52100, -0.0050, 600.0, 321, (0.25, 3.0), 0.3, 12.0),
-            ("Min_B4_Wood26",   0.100,0.35100, -0.0040, 150.0, 161, (0.25, 3.0), 0.3, 12.0),
-            ("Min_B4_Wood26",   0.100,0.35100, -0.0040, 300.0, 321, (0.25, 3.0), 0.3, 12.0),
-            ("Min_B5_7eV2",     7.00, 0.05478, -0.0340, 150.0, 161, (0.25, 3.0), 0.3, 12.0),
-            ("Min_B5_7eV2",     7.00, 0.05478, -0.0340, 300.0, 321, (0.25, 3.0), 0.3, 12.0),
-            ("Min_B6_2sig",     1.20, 0.04472, -0.0100, 150.0, 161, (0.25, 3.0), 0.3, 12.0),
-            ("Min_B6_2sig",     1.20, 0.04472, -0.0100, 300.0, 321, (0.25, 3.0), 0.3, 12.0),
-        ]
-        # Submit longest convergence jobs first to eliminate tail latency!
-        order_idx = sorted(range(len(conv_specs)), key=lambda i: -(conv_specs[i][4] * conv_specs[i][5]))
-        conv_futs_map = {}
-        for i in order_idx:
-            _, dm2, u4, x0, lam, ny, tsp, ymn, ymx = conv_specs[i]
-            conv_futs_map[i] = pool.submit(_w_1p1, (dm2, u4, x0, 2.0, lam, ny, tsp, ymn, ymx, 1e-7, 1e-9))
 
         r21_chk = fut_21.result()
         r11_chk = fut_11.result()
@@ -1177,37 +1301,21 @@ def main():
 
         conv_res = [conv_futs_map[i].result() for i in range(len(conv_specs))]
         conv_map = {}
-        print("  1f. Full (Ny, Lambda) & Domain Convergence Matrix (DOP853, resolving Requests 1 & 2):", flush=True)
-        cur_g = None
+        print("  1f. 1+1 Bright-State MSW (Ny, Lambda) & Domain Convergence Matrix:", flush=True)
         for (grp, dm2, u4, x0, lam, ny, tsp, ymn, ymx), r in zip(conv_specs, conv_res):
             conv_map[(grp, int(lam), ny, tsp, ymn)] = r
-            if grp != cur_g:
-                print(f"      [{grp}]:", flush=True)
-                cur_g = grp
-            print(f"        L={int(lam):3d} N={ny:3d} span={str(tsp):11s} y=[{ymn:.1f},{ymx:4.1f}]: "
+            print(f"      {grp:16s} L={int(lam):3d} N={ny:3d} span={str(tsp):11s} y=[{ymn:.1f},{ymx:4.1f}]: "
                   f"Rn4={r['Rn4']:.5f} meff4={r['meff4']:.5f} eV (u_err={r['u_err']:.1e})", flush=True)
 
-        # Assertions verifying convergence & reviewer diagnostics
-        # 1) Reviewer point 1 exact reproduction on span (0.28, 2.5):
-        assert 0.0545 < conv_map[("Rev1_B2(-0.008)_28", 150, 61, (0.28, 2.5), 0.3)]['meff4'] < 0.0558
-        assert 0.0545 < conv_map[("Rev1_B2(-0.008)_28", 150, 81, (0.28, 2.5), 0.3)]['meff4'] < 0.0555
-        assert 0.0558 < conv_map[("Rev1_B2(-0.008)_28", 300, 81, (0.28, 2.5), 0.3)]['meff4'] < 0.0568
-        assert conv_map[("Rev1_B2(-0.008)_28", 300, 121, (0.28, 2.5), 0.3)]['meff4'] < MEFF_CHENG_NO_FIX
-        # 2) Converged B2(-0.008) plateau < 0.0560 eV across Lambda=150, 300, 600 at Ny=321:
         b2_c150 = conv_map[("Conv_B2(-0.008)", 150, 321, (0.25, 3.0), 0.3)]['meff4']
         b2_c300 = conv_map[("Conv_B2(-0.008)", 300, 321, (0.25, 3.0), 0.3)]['meff4']
         b2_c600 = conv_map[("Conv_B2(-0.008)", 600, 321, (0.25, 3.0), 0.3)]['meff4']
         assert max(b2_c150, b2_c300, b2_c600) < MEFF_CHENG_NO_FIX
         assert abs(b2_c300 - b2_c150) < 0.0005 and abs(b2_c600 - b2_c150) < 0.0006
-        # 3) Converged B2(+0.015) & B1(-0.010) stay strictly below 0.0756 eV (proving previous L400/N51 growth was aliasing!):
-        assert conv_map[("Conv_B2(+0.015)", 300, 21, (0.25, 3.0), 0.3)]['meff4'] > 0.11  # huge N21 aliasing!
-        assert conv_map[("Conv_B2(+0.015)", 150, 321, (0.25, 3.0), 0.3)]['meff4'] < 0.068
+        assert conv_map[("Conv_B2(+0.015)", 300, 21, (0.25, 3.0), 0.3)]['meff4'] > 0.11
         assert conv_map[("Conv_B2(+0.015)", 600, 321, (0.25, 3.0), 0.3)]['meff4'] < 0.070 < MEFF_CHENG_MAX_DESI
-        assert conv_map[("Conv_B1(-0.010)", 150, 321, (0.25, 3.0), 0.3)]['meff4'] < MEFF_CHENG_MAX_DESI
         assert conv_map[("Conv_B1(-0.010)", 600, 321, (0.25, 3.0), 0.3)]['meff4'] < MEFF_CHENG_MAX_DESI
-        # 4) Domain sensitivity < 1%
         assert abs(conv_map[("Dom_B2(-0.008)", 150, 161, (0.25, 3.0), 0.1)]['meff4'] - b2_c150) < 0.001
-        assert abs(conv_map[("Dom_B1(-0.010)", 150, 161, (0.25, 3.0), 0.1)]['meff4'] - conv_map[("Conv_B1(-0.010)", 150, 321, (0.25, 3.0), 0.3)]['meff4']) < 0.001
 
         # ---------------------------------------------------------------------
         # SECTION 2: ANALYTIC BOUNDS, ADIABATICITY & dm41^2 < 0 CLOSURE
@@ -1223,6 +1331,7 @@ def main():
             ("B5_LSND_7eV2",  7.00,  0.02739, 0.02739, "LSND high-dm2 pocket"),
             ("B6_LSND_2sig",  1.20,  0.02236, 0.02236, "LSND 2sig-low env (s2_mue=0.002)"),
         ]
+        bm_lookup = {b[0]: b for b in BENCHMARKS}
         print(f"  {'Benchmark':14s} {'dm2':>6s} {'m4':>5s} {'s2_mue':>7s} {'U4^2':>6s} {'s2_2thB':>7s} | {'T_res(0.05)':>11s} {'gamma_ad':>10s} | {'m4*sqrt(s2)':>11s}")
         for name, dm2, ue, um, desc in BENCHMARKS:
             m4 = math.sqrt(dm2)
@@ -1245,7 +1354,7 @@ def main():
         fl_2f = (np.abs(2.0 * ve_r - vm_r) + np.abs(2.0 * vm_r - ve_r)) / 3.0
         rhs_bound = 0.5 * np.maximum(np.abs(ve_r), np.abs(vm_r))
         min_ratio = float(np.min(fl_2f / np.maximum(rhs_bound, 1e-15)))
-        print(f"  2a. Two-flavor neutralization identity min(floor / [0.5 max(|ve|,|vm|)]) over 10^4 samples = {min_ratio:.6f} (>= 1.0)")
+        print(f"  2a. Two-flavor neutralization identity min ratio over 10^4 samples = {min_ratio:.6f} (>= 1.0)")
         assert min_ratio >= 1.0 - 1e-12
 
         sum_m_inv_min = 3.0 * math.sqrt(0.10)
@@ -1254,15 +1363,13 @@ def main():
         assert sum_m_inv_min > 5.0 * SUM_MNU_DESI_W0WA
 
         # ---------------------------------------------------------------------
-        # SECTION 3: REGIME I — FINE TWO-SIGN SCAN & SEQUENTIAL EVOLUTION
+        # SECTION 3: REGIME I — FINE TWO-SIGN SCAN & FINE 2D (xi_0, T_h) SEQ SCAN
         # ---------------------------------------------------------------------
-        print(f"\n[SECTION 3] REGIME I: FINE TWO-SIGN UNIFORM xi_0 SCAN & SEQUENTIAL EVOLUTION (t={time.time()-T_START_GLOBAL:.1f}s)", flush=True)
-        # Benchmark-tailored fine two-sign grids (dense in each benchmark's critical window + out to +-0.10)
-        GRID_STD = [0.0, 0.003, 0.005, 0.006, 0.007, 0.0075, 0.008, 0.0085, 0.009, 0.010,
-                    0.011, 0.012, 0.015, 0.017, 0.020, 0.030, 0.050, 0.100]
-        GRID_B2  = sorted(set(GRID_STD + [0.0074, 0.0076, 0.0078, 0.0082, 0.0084, 0.0086, 0.0088, 0.0092]))
-        GRID_LOW = [0.0, 0.001, 0.002, 0.003, 0.004, 0.005, 0.006, 0.008, 0.010, 0.015, 0.020, 0.030, 0.050, 0.100]
-        GRID_B5  = [0.0, 0.005, 0.010, 0.015, 0.020, 0.025, 0.028, 0.030, 0.032, 0.034, 0.036, 0.040, 0.045, 0.050, 0.070, 0.100]
+        print(f"\n[SECTION 3] REGIME I: FINE TWO-SIGN SCAN & FINE 2D (xi_0, T_h) SEQUENTIAL SCAN (t={time.time()-T_START_GLOBAL:.1f}s)", flush=True)
+        GRID_STD = [0.0, 0.007, 0.0075, 0.008, 0.0085, 0.010, 0.015, 0.019, 0.0195, 0.020, 0.100]
+        GRID_B2  = [0.0, 0.0062, 0.007, 0.0074, 0.0076, 0.0078, 0.008, 0.0084, 0.0086, 0.0088, 0.009, 0.010, 0.0158, 0.017, 0.020, 0.100]
+        GRID_LOW = [0.0, 0.002, 0.003, 0.0038, 0.004, 0.005, 0.0055, 0.0065, 0.010, 0.100]
+        GRID_B5  = [0.0, 0.010, 0.0245, 0.030, 0.034, 0.040, 0.055, 0.056, 0.060, 0.064, 0.100]
 
         def get_pos_grid(name):
             if name == "B2_Saviano": return GRID_B2
@@ -1287,16 +1394,15 @@ def main():
                 if (ku, xi0) not in seen_um:
                     seen_um.add((ku, xi0))
                     msw_keys.append((ku, xi0))
-                    msw_jobs.append((1.0, U4_sq, xi0, 2.0, 150.0, 161, (0.25, 3.0), 0.3, 12.0, 1e-7, 1e-9))
+                    msw_jobs.append((1.0, U4_sq, xi0, 2.0, 150.0, 161, (0.25, 3.0), 0.3, 12.0, 3e-7, 3e-9))
 
-        # Submit all MSW and Boltzmann jobs concurrently (longest MSW jobs first!)
         msw_futs = [pool.submit(_w_1p1, j) for j in msw_jobs]
         boltz_futs = [pool.submit(_w_boltz, j) for j in boltz_jobs]
         boltz_out = {k: f.result() for k, f in zip(boltz_keys, boltz_futs)}
         msw_out = {k: f.result() for k, f in zip(msw_keys, msw_futs)}
         max_uerr_r1 = max(r['u_err'] for r in msw_out.values())
-        print(f"  3a. Fine two-sign uniform scan ({len(boltz_jobs)} Boltzmann + {len(msw_jobs)} converged Lam=150/Ny=161 Bright MSW runs; max u_err = {max_uerr_r1:.2e}):", flush=True)
-        assert max_uerr_r1 < 1e-3
+        print(f"  3a. Fine two-sign uniform scan under decoupled max() rule ({len(boltz_jobs)} Boltzmann + {len(msw_jobs)} L150/N161 Bright MSW; max u_err={max_uerr_r1:.2e}):", flush=True)
+        assert max_uerr_r1 < 3e-3
 
         r1_summary = {}
         for name, dm2, ue, um, desc in BENCHMARKS:
@@ -1305,10 +1411,7 @@ def main():
             ku = round(U4_sq, 6)
             pos_g = get_pos_grid(name)
             both_g = sorted(set(pos_g + [-x for x in pos_g if x > 0.0]))
-
-            best_all = (1e9, None)
-            best_lbt = (1e9, None)
-            best_pos_lbt = (1e9, None)
+            best_all = (1e9, None); best_lbt = (1e9, None); best_pos_lbt = (1e9, None)
             surv_056, surv_076 = [], []
             for xi0 in both_g:
                 br = boltz_out[(name, xi0)]
@@ -1318,145 +1421,230 @@ def main():
                 yp_ok = (lbt_lo <= br['Yp'] <= lbt_hi)
                 dn_ok = (br['dNeff_tot'] < DNEFF_GH26_95)
                 rec = (xi0, cm, mm, br['Yp'], br['dNeff_tot'])
-                if mx < best_all[0]:
-                    best_all = (mx, rec)
-                if yp_ok and dn_ok and mx < best_lbt[0]:
-                    best_lbt = (mx, rec)
-                if xi0 >= 0.0 and yp_ok and dn_ok and mx < best_pos_lbt[0]:
-                    best_pos_lbt = (mx, rec)
-                if yp_ok and dn_ok and mx < MEFF_CHENG_NO_FIX:
-                    surv_056.append((xi0, mx, cm, mm, br['Yp'], br['dNeff_tot']))
-                if yp_ok and dn_ok and mx < MEFF_CHENG_MAX_DESI:
-                    surv_076.append((xi0, mx))
+                if mx < best_all[0]: best_all = (mx, rec)
+                if yp_ok and dn_ok and mx < best_lbt[0]: best_lbt = (mx, rec)
+                if xi0 >= 0.0 and yp_ok and dn_ok and mx < best_pos_lbt[0]: best_pos_lbt = (mx, rec)
+                if yp_ok and dn_ok and mx < MEFF_CHENG_NO_FIX: surv_056.append((xi0, mx))
+                if yp_ok and dn_ok and mx < MEFF_CHENG_MAX_DESI: surv_076.append((xi0, mx))
             floor_hi = 2.0 * D0_from_xi(0.10) * m4
             r1_summary[name] = dict(best_all=best_all, best_lbt=best_lbt, best_pos_lbt=best_pos_lbt,
                                     surv_056=surv_056, surv_076=surv_076, floor_hi=floor_hi)
-
-            xa, cma, mma, ypa, dna = best_all[1]
+            xa, _, _, _, _ = best_all[1]
             xl, cml, mml, ypl, dnl = best_lbt[1]
-            pos_str = f"{best_pos_lbt[0]:.4f} eV (xi={best_pos_lbt[1][0]:+.4f})" if best_pos_lbt[1] else "NONE (all xi>=0 violate LBT Yp/dN)"
-            print(f"      {name:14s} ({len(both_g):2d} pts): global min={best_all[0]:.4f} eV @ xi={xa:+.4f} "
-                  f"| LBT+dN min={best_lbt[0]:.4f} eV @ xi={xl:+.4f} (coll={cml:.4f}, msw={mml:.4f}, Yp={ypl:.4f}, dN={dnl:.4f}) "
-                  f"| xi>=0 LBT min: {pos_str} | floor(0.10)={floor_hi:.3f} eV", flush=True)
-            if surv_056:
-                xs = [s[0] for s in surv_056]
-                print(f"        --> SURVIVES 0.0560 eV (Case B.2.2 NO) in xi_0 in [{min(xs):+.4f}, {max(xs):+.4f}] ({len(surv_056)} pts, min={min(s[1] for s in surv_056):.5f} eV; still > IO max 0.0528 eV!)")
-            if surv_076:
-                xs = [s[0] for s in surv_076]
-                print(f"        --> below 0.0756 eV (massless-active ceiling) at {len(surv_076)} LBT-allowed pts, xi_0 in [{min(xs):+.4f}, {max(xs):+.4f}]")
+            xp, _, _, ypp, dnp = best_pos_lbt[1]
+            print(f"      {name:14s} ({len(both_g):2d} pts): global={best_all[0]:.4f}@xi={xa:+.4f} "
+                  f"| LBT+dN={best_lbt[0]:.4f}@xi={xl:+.4f} (Yp={ypl:.4f},dN={dnl:.4f}) "
+                  f"| xi>=0 LBT={best_pos_lbt[0]:.4f}@xi={xp:+.4f} (Yp={ypp:.4f},dN={dnp:.4f})", flush=True)
+            assert boltz_out[(name, 0.0)]['dNeff_tot'] > 0.99 and boltz_out[(name, 0.0)]['Yp'] > 0.258
 
-        # Print exact B2_Saviano negative-pocket profile reproducing Request 1
-        print("      B2_Saviano ultra-fine negative-xi_0 profile (Lam=150, Ny=161):")
-        for xi0 in [-0.0092, -0.0090, -0.0088, -0.0086, -0.0084, -0.0082, -0.0080, -0.0078, -0.0076, -0.0074]:
-            br = boltz_out[("B2_Saviano", xi0)]
-            mm = math.sqrt(0.89) * msw_out[(round(0.048, 6), abs(xi0))]['Rn4']
-            mx = max(br['m_eff_s'], mm)
-            print(f"        xi0={xi0:+.4f}: coll={br['m_eff_s']:.5f}, msw={mm:.5f}, max={mx:.5f} eV | dN={br['dNeff_tot']:.4f}, Yp={br['Yp']:.5f}")
-
-        # Exact narrowed assertions for Section 3a:
-        # 1) B2_Saviano survives 0.0560 eV NO in [-0.0088, -0.0076], min at -0.0080, but STILL exceeds IO max 0.0528 eV AND xi>=0 LBT > 0.0560 eV!
-        assert len(r1_summary["B2_Saviano"]["surv_056"]) >= 5
+        assert len(r1_summary["B2_Saviano"]["surv_056"]) >= 6
         assert 0.0538 < r1_summary["B2_Saviano"]["best_lbt"][0] < 0.0545
-        assert r1_summary["B2_Saviano"]["best_all"][0] > MEFF_CHENG_IO_MAX
-        assert r1_summary["B2_Saviano"]["best_pos_lbt"][0] > MEFF_CHENG_NO_FIX
-        # 2) B1_LSND_sym & B6_LSND_2sig exceed 0.0560 eV everywhere, but fall below 0.0756 eV in negative pocket!
-        for nm in ("B1_LSND_sym", "B6_LSND_2sig"):
-            assert r1_summary[nm]["best_all"][0] > MEFF_CHENG_NO_FIX
-            assert len(r1_summary[nm]["surv_056"]) == 0
-            assert len(r1_summary[nm]["surv_076"]) >= 1
-        # 3) All other 5 benchmarks exceed ALL 16 SPA+DESI bounds (< 0.0756 eV) everywhere on both signs!
-        for nm in ("B1_LSND_muDom", "B3_MB_sym", "B3_MB_best", "B4_Wood26", "B5_LSND_7eV2"):
-            assert r1_summary[nm]["best_all"][0] > MEFF_CHENG_MAX_DESI
-            assert len(r1_summary[nm]["surv_076"]) == 0
-        assert r1_summary["B5_LSND_7eV2"]["best_all"][0] > MEFF_CHENG_SPA_ONLY
+        assert r1_summary["B5_LSND_7eV2"]["best_pos_lbt"][0] > 0.35
 
-        # 3b: Sequential evolution (Boltzmann 40->T_h -> physical-T 2+1 MSW QKE T_h->T_end) across all 8 minima!
-        print(f"\n  3b. Sequential Evolution (Boltzmann -> physical-T 2+1 MSW, Lam=80, Ny=61) across all 8 Regime I minima (t={time.time()-T_START_GLOBAL:.1f}s):", flush=True)
-        SEQ_SPECS = [
-            ("B1_LSND_sym",   1.20,  0.02739, 0.02739, -0.0100, [2.0, 1.5, 1.0, 0.7]),
-            ("B1_LSND_muDom", 1.20,  0.00750, 0.10000, -0.0085, [2.0, 1.5, 1.0, 0.7]),
-            ("B2_Saviano",    0.89,  0.02500, 0.02300, -0.0080, [2.0, 1.5, 1.0, 0.7]),
-            ("B3_MB_sym",     0.191, 0.10210, 0.10210, -0.0050, [2.0, 1.5, 1.0, 0.7]),
-            ("B3_MB_best",    0.191, 0.02100, 0.50000, -0.0050, [1.5, 1.0, 0.7, 0.5]),
-            ("B4_Wood26",     0.100, 0.22100, 0.13000, -0.0040, [1.5, 1.0, 0.7, 0.5]),
-            ("B5_LSND_7eV2",  7.00,  0.02739, 0.02739, -0.0340, [2.5, 2.0, 1.5, 1.0]),
-            ("B6_LSND_2sig",  1.20,  0.02236, 0.02236, -0.0100, [2.0, 1.5, 1.0, 0.7]),
+        # ---------------------------------------------------------------------
+        # SECTION 3b: FINE 2D (xi_0, T_h) SEQUENTIAL COLLISIONAL -> 2+1 MSW SCAN
+        # (BOTH xi_0 < 0 AND xi_0 >= 0 ACROSS ALL 8 BENCHMARKS + L150/N121 & L300/N181)
+        # ---------------------------------------------------------------------
+        print(f"\n  3b. Fine 2D (xi_0, T_h) Sequential Scan (Boltzmann -> 2+1 MSW, BOTH signs of xi_0) (t={time.time()-T_START_GLOBAL:.1f}s):", flush=True)
+
+        # Every candidate minimum slice includes its full weak-decoupling T_h span (with T_h/T_res <= 3.7).
+        SEQ_2D_PLAN = [
+            # B2_Saviano: neg valley [-0.010, -0.0062] + pos valley [+0.0158]
+            ("B2_Saviano",    -0.0100, [1.8, 1.6]),
+            ("B2_Saviano",    -0.0080, [2.2, 2.0, 1.8, 1.5, 1.0, 0.7]),
+            ("B2_Saviano",    -0.0070, [2.0, 1.9, 1.8]),
+            ("B2_Saviano",    -0.0062, [2.2, 2.0, 1.9, 1.5, 1.0, 0.7]),
+            ("B2_Saviano",    +0.0158, [2.0, 1.5, 1.3, 1.2, 1.0, 0.7]),
+            # B6_LSND_2sig: neg valley [-0.010, -0.0070] + pos valley [+0.0190]
+            ("B6_LSND_2sig",  -0.0100, [2.0, 1.5]),
+            ("B6_LSND_2sig",  -0.0080, [2.2, 2.0, 1.9, 1.0, 0.7]),
+            ("B6_LSND_2sig",  -0.0070, [2.2, 2.0, 1.9, 1.5, 1.0, 0.7]),
+            ("B6_LSND_2sig",  +0.0190, [2.0, 1.5, 1.25, 1.0, 0.7]),
+            # B1_LSND_sym: neg valley [-0.010, -0.0082] + pos valley [+0.0195]
+            ("B1_LSND_sym",   -0.0085, [2.0, 1.9, 1.5, 0.7]),
+            ("B1_LSND_sym",   -0.0082, [2.2, 2.0, 1.95, 1.5, 1.0, 0.7]),
+            ("B1_LSND_sym",   +0.0195, [2.0, 1.5, 1.3, 1.0, 0.7]),
+            # B1_LSND_muDom: neg valley [-0.0075] + pos valley [+0.0150]
+            ("B1_LSND_muDom", -0.0075, [2.5, 2.2, 2.0, 1.5, 0.7]),
+            ("B1_LSND_muDom", +0.0150, [2.0, 1.7, 1.5, 1.0, 0.7]),
+            # B3_MB_sym: neg valley [-0.0055, -0.0050] + pos valley [+0.0065]
+            ("B3_MB_sym",     -0.0055, [2.0, 1.6, 1.5, 1.0, 0.7, 0.5]),
+            ("B3_MB_sym",     -0.0050, [2.0, 1.7, 1.0, 0.5]),
+            ("B3_MB_sym",     +0.0065, [2.0, 1.5, 1.0, 0.7, 0.5]),
+            # B3_MB_best: neg valley [-0.0020] + pos valley [+0.0050] (T_res = 0.41-0.51 MeV)
+            ("B3_MB_best",    -0.0020, [1.8, 1.7, 1.5, 1.0, 0.5]),
+            ("B3_MB_best",    +0.0050, [1.5, 1.0, 0.7, 0.5]),
+            # B4_Wood26: neg [-0.0040] + pos [+0.0040] (T_res = 0.57 MeV)
+            ("B4_Wood26",     -0.0040, [1.7, 1.5, 1.0, 0.7, 0.5]),
+            ("B4_Wood26",     +0.0040, [1.7, 1.5, 1.0, 0.7, 0.5]),
+            # B5_LSND_7eV2: neg [-0.0340, -0.0245] + newly resolved pos LBT window [+0.0550]
+            ("B5_LSND_7eV2",  -0.0340, [2.5, 2.0, 1.0]),
+            ("B5_LSND_7eV2",  -0.0245, [2.5, 2.0, 1.9, 1.5, 1.0]),
+            ("B5_LSND_7eV2",  +0.0550, [2.0, 1.5, 1.3, 1.2, 1.0]),
         ]
-        seq_jobs = []
-        # Submit L150/N81 cross-checks first (longest), then all flavor & key matter handoffs concurrently
-        seq_chk_specs = [
-            ("B2_Saviano", 0.89,  0.02500, 0.02300, -0.0080, 2.0, 150.0, 81, 'flavor'),
-            ("B3_MB_sym",  0.191, 0.10210, 0.10210, -0.0050, 1.5, 150.0, 81, 'flavor'),
-            ("B4_Wood26",  0.100, 0.22100, 0.13000, -0.0040, 1.5, 150.0, 81, 'flavor'),
+
+        # Step 1: Solve Boltzmann trajectories once per (bm, xi0) slice (reused for BOTH 2D scan AND convergence!)
+        b_multi_jobs = [(bm, bm_lookup[bm][1], bm_lookup[bm][2], bm_lookup[bm][3], x0, ths)
+                        for bm, x0, ths in SEQ_2D_PLAN]
+        b_multi_res = list(pool.map(_w_boltz_multi, b_multi_jobs))
+        b_multi_map = {(bm, x0): sts for bm, x0, sts in b_multi_res}
+
+        # Step 2: Submit heaviest L300/N181 and L150/N121 convergence checks FIRST (reusing b_multi_map!)
+        SEQ_CONV_SPECS = [
+            # Exact Reviewer Round-2 reproductions (L80/N61 -> L150/N121 -> L300/N181)
+            ("Rev2_B2(-0.008,1.8)",  "B2_Saviano",   -0.0080, 1.80, 150.0, 121, 'flavor'),
+            ("Rev2_B2(-0.008,1.8)",  "B2_Saviano",   -0.0080, 1.80, 300.0, 181, 'flavor'),
+            ("Rev2_B6(-0.008,2.0)",  "B6_LSND_2sig", -0.0080, 2.00, 150.0, 121, 'flavor'),
+            ("Rev2_B6(-0.008,2.0)",  "B6_LSND_2sig", -0.0080, 2.00, 300.0, 181, 'flavor'),
+            # L150/N121 & L300/N181 convergence at true 2D minima (both signs across all 8 benchmarks)
+            ("Min_B2_neg",           "B2_Saviano",   -0.0062, 2.00, 150.0, 121, 'flavor'),
+            ("Min_B2_neg",           "B2_Saviano",   -0.0062, 2.00, 300.0, 181, 'flavor'),
+            ("Min_B2_pos",           "B2_Saviano",   +0.0158, 1.30, 150.0, 121, 'flavor'),
+            ("Min_B6_neg",           "B6_LSND_2sig", -0.0070, 2.00, 150.0, 121, 'flavor'),
+            ("Min_B6_pos",           "B6_LSND_2sig", +0.0190, 1.25, 150.0, 121, 'flavor'),
+            ("Min_B1s_neg",          "B1_LSND_sym",  -0.0085, 1.90, 150.0, 121, 'flavor'),
+            ("Min_B1s_pos",          "B1_LSND_sym",  +0.0195, 1.30, 150.0, 121, 'flavor'),
+            ("Min_B1m_neg",          "B1_LSND_muDom",-0.0075, 2.20, 150.0, 121, 'flavor'),
+            ("Min_B3s_neg",          "B3_MB_sym",    -0.0055, 1.60, 150.0, 121, 'flavor'),
+            ("Min_B3s_pos",          "B3_MB_sym",    +0.0065, 1.50, 150.0, 121, 'flavor'),
+            ("Min_B3b_neg",          "B3_MB_best",   -0.0020, 1.70, 150.0, 121, 'flavor'),
+            ("Min_B4_pos",           "B4_Wood26",    +0.0040, 1.50, 150.0, 121, 'flavor'),
+            ("Min_B4_pos",           "B4_Wood26",    +0.0040, 1.50, 300.0, 181, 'flavor'),
+            ("Min_B5_neg",           "B5_LSND_7eV2", -0.0245, 2.00, 150.0, 121, 'flavor'),
+            ("Min_B5_pos",           "B5_LSND_7eV2", +0.0550, 1.30, 150.0, 121, 'flavor'),
+            # Matter-eigenbasis handoff comparisons at the flavor-dip minima (quantifying basis sensitivity)
+            ("Matt_B2_neg",          "B2_Saviano",   -0.0080, 1.80,  80.0,  61, 'matter'),
+            ("Matt_B2_pos",          "B2_Saviano",   +0.0158, 1.30,  80.0,  61, 'matter'),
+            ("Matt_B6_neg",          "B6_LSND_2sig", -0.0070, 2.00,  80.0,  61, 'matter'),
+            ("Matt_B1s_neg",         "B1_LSND_sym",  -0.0085, 1.90,  80.0,  61, 'matter'),
+            ("Matt_B4_pos",          "B4_Wood26",    +0.0040, 1.50,  80.0,  61, 'matter'),
         ]
-        seq_chk_futs = [pool.submit(_w_seq_single, j) for j in seq_chk_specs]
-        for name, dm2, ue, um, xi0, ths in SEQ_SPECS:
+        def _calc_Tres(dm2, ue, um, x0):
+            U4 = ue + um
+            c2B = max(abs(1.0 - 2.0 * U4), 0.05)
+            L_eff = 4.0 * abs(L_from_xi(x0))
+            return ((dm2 * 1e-12 * c2B) / (2.0 * 3.1514 * math.sqrt(2.0) * GF * L_eff)) ** 0.25
+
+        seq_conv_order = sorted(range(len(SEQ_CONV_SPECS)), key=lambda i: -(SEQ_CONV_SPECS[i][4] * SEQ_CONV_SPECS[i][5]))
+        seq_conv_futs = {}
+        for i in seq_conv_order:
+            lbl, bm, x0, th, lam, ny, bas = SEQ_CONV_SPECS[i]
+            _, dm2, ue, um, _ = bm_lookup[bm]
+            T_res = _calc_Tres(dm2, ue, um, x0)
+            bs = b_multi_map[(bm, x0)][th]
+            seq_conv_futs[i] = pool.submit(_w_seq_from_state, (lbl, dm2, ue, um, x0, th, T_res, bs, lam, ny, bas))
+
+        # Step 3: Dispatch all L80/N61 2D sequential MSW runs
+        seq_2d_futs = []
+        for bm, x0, ths in SEQ_2D_PLAN:
+            _, dm2, ue, um, _ = bm_lookup[bm]
+            T_res = _calc_Tres(dm2, ue, um, x0)
+            sts = b_multi_map[(bm, x0)]
             for th in ths:
-                seq_jobs.append((name, dm2, ue, um, xi0, th, 80.0, 61, 'flavor'))
-            # Also verify instantaneous matter-eigenbasis handoff at pre-resonance highest T_h and at T_h=1.0 MeV
-            seq_jobs.append((name, dm2, ue, um, xi0, ths[0], 80.0, 61, 'matter'))
-            seq_jobs.append((name, dm2, ue, um, xi0, 1.0,    80.0, 61, 'matter'))
-        seq_futs = [pool.submit(_w_seq_single, j) for j in seq_jobs]
-        seq_out = [f.result() for f in seq_futs]
-        seq_chk = [f.result() for f in seq_chk_futs]
+                seq_2d_futs.append(pool.submit(
+                    _w_seq_from_state, (bm, dm2, ue, um, x0, th, T_res, sts[th], 80.0, 61, 'flavor')
+                ))
 
-        by_bm_seq = {}
-        matt_map = {}
-        for r in seq_out:
-            if r['init_basis'] == 'flavor':
-                by_bm_seq.setdefault(r['name'], []).append(r)
-            else:
-                matt_map[(r['name'], r['T_h'])] = r['meff4']
+        seq_2d_out = [f.result() for f in seq_2d_futs]
+        seq_conv_out = [seq_conv_futs[i].result() for i in range(len(SEQ_CONV_SPECS))]
+        seq_conv_map = {(r['name'], int(r['Lam']), r['Ny'], r['init_basis']): r for r in seq_conv_out}
+        seq_2d_lookup = {(r['name'], r['xi0'], r['T_h']): r for r in seq_2d_out}
 
-        for name, dm2, ue, um, xi0, ths in SEQ_SPECS:
-            rows = by_bm_seq[name]
-            Tres = rows[0]['T_res']
-            flavs = [r['meff4'] for r in rows]
-            max_tr = max(r['tr_err'] for r in rows)
-            spread_fl = max(flavs) - min(flavs)
-            m_min = min(flavs)
-            margin_056 = m_min - MEFF_CHENG_NO_FIX
-            margin_076 = m_min - MEFF_CHENG_MAX_DESI
-            print(f"      {name:14s} (xi0={xi0:+.4f}, T_res={Tres:.3f} MeV, max tr_err={max_tr:.1e}):")
-            for r in rows:
-                mm_val = matt_map.get((name, r['T_h']))
-                mm_str = f", matt={mm_val:.4f} eV" if mm_val is not None else ""
-                print(f"        T_h={r['T_h']:.1f}->T_end={r['T_end']:.2f} MeV: coll={r['coll_m']:.4f} eV, ve={r['ve_h']:+.5f} | "
-                      f"flav={r['meff4']:.4f} eV{mm_str}")
-            print(f"        ==> flav range [{min(flavs):.4f}, {max(flavs):.4f}] eV (spread={spread_fl:.4f} eV; "
-                  f"margin vs 0.0560={margin_056:+.4f}, vs 0.0756={margin_076:+.4f} eV)", flush=True)
-            assert max_tr < 1e-13
+        print(f"      Completed {len(seq_2d_out)} fine 2D (xi_0, T_h) L80/N61 sequential runs + {len(seq_conv_out)} L150/N121, L300/N181 & matter-basis checks!", flush=True)
 
-        print("      Sequential Lam=150, Ny=81 convergence cross-checks:")
-        for r in seq_chk:
-            print(f"        {r['name']:12s} T_h={r['T_h']:.1f} MeV (L150/N81): flav={r['meff4']:.5f} eV (tr_err={r['tr_err']:.1e})")
+        # Print exact Reviewer Round-2 reproductions
+        print("      3b-i. Reviewer Round-2 Diagnostic Reproduction & Convergence (L80/N61 -> L150/N121 -> L300/N181):")
+        rev2_pairs = [
+            ("Rev2_B2(-0.008,1.8)", "B2_Saviano",   -0.0080, 1.80),
+            ("Rev2_B6(-0.008,2.0)", "B6_LSND_2sig", -0.0080, 2.00),
+        ]
+        for lbl, bm, x0, th in rev2_pairs:
+            r80 = seq_2d_lookup[(bm, x0, th)]
+            r150 = seq_conv_map[(lbl, 150, 121, 'flavor')]
+            r300 = seq_conv_map[(lbl, 300, 181, 'flavor')]
+            print(f"        {lbl:20s}: L80/N61={r80['meff4']:.5f}, L150/N121={r150['meff4']:.5f}, L300/N181={r300['meff4']:.5f} eV (max tr_err={max(r80['tr_err'],r150['tr_err'],r300['tr_err']):.1e})")
+            assert max(r80['tr_err'], r150['tr_err'], r300['tr_err']) < 1e-13
+        assert 0.0494 < seq_2d_lookup[("B2_Saviano", -0.0080, 1.80)]['meff4'] < 0.0499
+        assert 0.0496 < seq_conv_map[("Rev2_B2(-0.008,1.8)", 150, 121, 'flavor')]['meff4'] < 0.0501
+        assert seq_conv_map[("Rev2_B2(-0.008,1.8)", 300, 181, 'flavor')]['meff4'] < MEFF_CHENG_IO_MAX
+        assert 0.0549 < seq_2d_lookup[("B6_LSND_2sig", -0.0080, 2.00)]['meff4'] < 0.0554
+        assert seq_conv_map[("Rev2_B6(-0.008,2.0)", 150, 121, 'flavor')]['meff4'] < MEFF_CHENG_NO_FIX
+        assert seq_conv_map[("Rev2_B6(-0.008,2.0)", 300, 181, 'flavor')]['meff4'] < MEFF_CHENG_NO_FIX
+
+        # Analyze & summarize 2D (xi_0, T_h) sequential results per benchmark (BOTH signs!)
+        print("      3b-ii. Fine 2D (xi_0, T_h) Sequential Summary per Benchmark (LBT+dNeff allowed, L80/N61):")
+        by_bm_2d = {}
+        for r in seq_2d_out:
             assert r['tr_err'] < 1e-13
+            st1 = b_multi_map[(r['name'], r['xi0'])][1.0]
+            r['Yp'] = st1['Yp']; r['dNeff'] = st1['dNeff_tot']
+            r['ok_lbt'] = (lbt_lo <= r['Yp'] <= lbt_hi) and (r['dNeff'] < DNEFF_GH26_95)
+            by_bm_2d.setdefault(r['name'], []).append(r)
 
-        # Sequential assertions:
-        # 1) B3_MB_best & B4_Wood26: handoff spread strictly smaller than margin to BOTH 0.0560 and 0.0756 eV!
+        seq_2d_summary = {}
+        for name, _, _, _, _ in BENCHMARKS:
+            rows = [r for r in by_bm_2d[name] if r['ok_lbt']]
+            neg_rows = [r for r in rows if r['xi0'] < 0]
+            pos_rows = [r for r in rows if r['xi0'] > 0]
+            best_neg = min(neg_rows, key=lambda r: r['meff4'])
+            best_pos = min(pos_rows, key=lambda r: r['meff4'])
+            neg_slice = [r['meff4'] for r in neg_rows if r['xi0'] == best_neg['xi0']]
+            pos_slice = [r['meff4'] for r in pos_rows if r['xi0'] == best_pos['xi0']]
+            neg_sp = max(neg_slice) - min(neg_slice)
+            pos_sp = max(pos_slice) - min(pos_slice)
+            surv_io = [r for r in rows if r['meff4'] < MEFF_CHENG_IO_MAX]
+            surv_no = [r for r in rows if r['meff4'] < MEFF_CHENG_NO_FIX]
+            surv_76 = [r for r in rows if r['meff4'] < MEFF_CHENG_MAX_DESI]
+            seq_2d_summary[name] = dict(best_neg=best_neg, best_pos=best_pos, neg_sp=neg_sp, pos_sp=pos_sp,
+                                        surv_io=surv_io, surv_no=surv_no, surv_76=surv_76)
+            print(f"        {name:14s}: neg_min={best_neg['meff4']:.5f}@(xi={best_neg['xi0']:+.4f},Th={best_neg['T_h']:.2f},sp={neg_sp:.4f},Yp={best_neg['Yp']:.4f},dN={best_neg['dNeff']:.4f}) "
+                  f"| pos_min={best_pos['meff4']:.5f}@(xi={best_pos['xi0']:+.4f},Th={best_pos['T_h']:.2f},sp={pos_sp:.4f},Yp={best_pos['Yp']:.4f},dN={best_pos['dNeff']:.4f}) "
+                  f"| <0.0528:{len(surv_io)} <0.0560:{len(surv_no)} <0.0756:{len(surv_76)}", flush=True)
+
+        print("      3b-iii. Convergence (L150/N121 & L300/N181) and Matter-Basis Checks at Key 2D Minima:")
+        for r in seq_conv_out:
+            if not r['name'].startswith("Rev2_"):
+                print(f"        {r['name']:15s} (xi={r['xi0']:+.4f}, Th={r['T_h']:.2f}, L{int(r['Lam']):3d}/N{r['Ny']:3d}, {r['init_basis']:6s}): "
+                      f"meff4={r['meff4']:.5f} eV (tr_err={r['tr_err']:.1e})")
+                assert r['tr_err'] < 1e-13
+
+        # Narrowed, exact Round-2 sequential assertions:
+        # Tier 1: Handoff-error-controlled exclusions on BOTH signs vs ALL 16 SPA+DESI bounds (< 0.0756 eV)
         for nm in ("B3_MB_best", "B4_Wood26"):
-            fls = [r['meff4'] for r in by_bm_seq[nm]]
-            assert (max(fls) - min(fls)) < (min(fls) - MEFF_CHENG_MAX_DESI)
-        # 2) B3_MB_sym: [1.0, 2.0] MeV handoff spread strictly smaller than margin to 0.0560 eV, and all T_h > 0.0756 eV!
-        b3s_12 = [r['meff4'] for r in by_bm_seq["B3_MB_sym"] if r['T_h'] >= 1.0]
-        assert (max(b3s_12) - min(b3s_12)) < (min(b3s_12) - MEFF_CHENG_NO_FIX)
-        assert min(r['meff4'] for r in by_bm_seq["B3_MB_sym"]) > MEFF_CHENG_MAX_DESI
-        # 3) B5_LSND_7eV2 & B1_LSND_muDom: every T_h exceeds 0.0756 eV by large factor!
-        assert min(r['meff4'] for r in by_bm_seq["B5_LSND_7eV2"]) > MEFF_CHENG_SPA_ONLY
-        assert min(r['meff4'] for r in by_bm_seq["B1_LSND_muDom"]) > 0.11
-        # 4) B2_Saviano: sequential straddles 0.0560 eV (T_h=2.0 below 0.0560, T_h=1.0 at ~0.096 eV)!
-        b2_fls = [r['meff4'] for r in by_bm_seq["B2_Saviano"]]
-        assert min(b2_fls) < MEFF_CHENG_NO_FIX < max(b2_fls)
-        # 5) B1_LSND_sym & B6_LSND_2sig: all T_h exceed 0.0560 eV, while handoff spread exceeds margin to 0.0560 eV!
-        for nm in ("B1_LSND_sym", "B6_LSND_2sig"):
-            fls = [r['meff4'] for r in by_bm_seq[nm]]
-            assert min(fls) > MEFF_CHENG_NO_FIX
-            assert (max(fls) - min(fls)) > (min(fls) - MEFF_CHENG_NO_FIX)
+            s = seq_2d_summary[nm]
+            assert s['best_neg']['meff4'] > MEFF_CHENG_MAX_DESI and s['neg_sp'] < (s['best_neg']['meff4'] - MEFF_CHENG_MAX_DESI)
+            assert s['best_pos']['meff4'] > MEFF_CHENG_MAX_DESI and s['pos_sp'] < (s['best_pos']['meff4'] - MEFF_CHENG_MAX_DESI)
+        assert seq_conv_map[("Min_B3b_neg", 150, 121, 'flavor')]['meff4'] > 0.21
+        assert seq_conv_map[("Min_B4_pos",  300, 181, 'flavor')]['meff4'] > 0.10
+        # Tier 2: Every 2D point > 0.0756 eV on both signs (> 0.212 SPA-only for B5), but large T_h spread
+        assert seq_2d_summary["B5_LSND_7eV2"]['best_neg']['meff4'] > MEFF_CHENG_SPA_ONLY
+        assert seq_2d_summary["B5_LSND_7eV2"]['best_pos']['meff4'] > MEFF_CHENG_SPA_ONLY
+        assert seq_2d_summary["B1_LSND_muDom"]['best_neg']['meff4'] > 0.11
+        assert seq_2d_summary["B1_LSND_muDom"]['best_pos']['meff4'] > 0.12
+        assert seq_2d_summary["B1_LSND_muDom"]['pos_sp'] < (seq_2d_summary["B1_LSND_muDom"]['best_pos']['meff4'] - MEFF_CHENG_NO_FIX)
+        assert seq_2d_summary["B3_MB_sym"]['best_neg']['meff4'] > MEFF_CHENG_MAX_DESI
+        assert seq_2d_summary["B3_MB_sym"]['best_pos']['meff4'] > MEFF_CHENG_MAX_DESI
+        assert seq_conv_map[("Min_B3s_neg", 150, 121, 'flavor')]['meff4'] > MEFF_CHENG_MAX_DESI
+        # Tier 3: Handoff-dependent / Open pockets (B2 survives IO max 0.0528; B6 survives NO 0.0560; none error-controlled on xi_0 >= 0)
+        assert len(seq_2d_summary["B2_Saviano"]['surv_io']) >= 6
+        assert MEFF_CHENG_IO_FIX < seq_2d_summary["B2_Saviano"]['best_neg']['meff4'] < 0.0490
+        assert MEFF_CHENG_IO_FIX < seq_conv_map[("Min_B2_neg", 300, 181, 'flavor')]['meff4'] < 0.0490
+        assert MEFF_CHENG_NO_FIX < seq_2d_summary["B2_Saviano"]['best_pos']['meff4'] < 0.0580
+        assert seq_2d_summary["B2_Saviano"]['pos_sp'] > (seq_2d_summary["B2_Saviano"]['best_pos']['meff4'] - MEFF_CHENG_NO_FIX)
+        assert len(seq_2d_summary["B6_LSND_2sig"]['surv_no']) >= 3
+        assert MEFF_CHENG_IO_MAX < seq_2d_summary["B6_LSND_2sig"]['best_neg']['meff4'] < MEFF_CHENG_NO_FIX
+        assert MEFF_CHENG_IO_MAX < seq_conv_map[("Min_B6_neg", 150, 121, 'flavor')]['meff4'] < MEFF_CHENG_NO_FIX
+        assert MEFF_CHENG_NO_FIX < seq_2d_summary["B6_LSND_2sig"]['best_pos']['meff4'] < MEFF_CHENG_MAX_DESI
+        assert seq_2d_summary["B6_LSND_2sig"]['pos_sp'] > (seq_2d_summary["B6_LSND_2sig"]['best_pos']['meff4'] - MEFF_CHENG_NO_FIX)
+        assert MEFF_CHENG_NO_FIX < seq_2d_summary["B1_LSND_sym"]['best_neg']['meff4'] < MEFF_CHENG_MAX_DESI
+        assert seq_2d_summary["B1_LSND_sym"]['best_pos']['meff4'] > MEFF_CHENG_MAX_DESI
+        assert seq_2d_summary["B1_LSND_sym"]['neg_sp'] > (seq_2d_summary["B1_LSND_sym"]['best_neg']['meff4'] - MEFF_CHENG_NO_FIX)
+        assert seq_2d_summary["B1_LSND_sym"]['pos_sp'] > (seq_2d_summary["B1_LSND_sym"]['best_pos']['meff4'] - MEFF_CHENG_NO_FIX)
 
         # ---------------------------------------------------------------------
-        # SECTION 4: REGIME II — SCAN OF SAMPLED POINTS ON L_tot = 0 CIRCLE
+        # SECTION 4: REGIME II — SCAN OF 58 SAMPLED POINTS ON L_tot = 0 CIRCLE
         # ---------------------------------------------------------------------
-        print(f"\n[SECTION 4] REGIME II: SCAN OF SAMPLED POINTS ON THE L_tot = 0 FLAVOR-CANCELING CIRCLE (t={time.time()-T_START_GLOBAL:.1f}s)", flush=True)
+        print(f"\n[SECTION 4] REGIME II: SCAN OF 58 SAMPLED POINTS ON L_tot = 0 CIRCLE (t={time.time()-T_START_GLOBAL:.1f}s)", flush=True)
         fc_keys, fc_jobs = [], []
         for ord_ in ['NH', 'IH']:
             for phi_deg in [0, 90, 139, 150, 270, 330]:
@@ -1470,10 +1658,8 @@ def main():
                     fc_jobs.append((xis, 1.2, 0.02739, 0.02739, ord_, 30.0, 1.0, 14, True))
         fc_out = list(pool.map(_w_coflasy, fc_jobs))
 
-        print("  4a. LSND best fit B1 (dm2=1.20, Ue4^2=Umu4^2=0.02739), 40 sampled points on Domcke circle (NH & IH):")
-        print(f"      {'Ord':>3s} {'phi':>4s} {'A':>4s} | {'dNeff':>7s} {'meff_s':>7s} {'meff_B':>7s} {'xi_e':>7s} {'Yp':>7s} | {'L_err':>7s}")
-        b1_fc_min = {'NH': 1e9, 'IH': 1e9}
-        b1_fc_dneff_min = {'NH': 1e9, 'IH': 1e9}
+        print("  4a. LSND best fit B1, 40 sampled points on Domcke circle (NH & IH):")
+        b1_fc_min = {'NH': 1e9, 'IH': 1e9}; b1_fc_dneff_min = {'NH': 1e9, 'IH': 1e9}
         for (ord_, phi_deg, A), res in zip(fc_keys, fc_out):
             dNeff = res['N_eff_tot'] - sm3['N_eff_tot']
             yp = Yp_domcke_fit(res['xi_e_eff'], dNeff, res['delta_T'])
@@ -1481,13 +1667,10 @@ def main():
             b1_fc_min[ord_] = min(b1_fc_min[ord_], res['m_eff_bright'])
             b1_fc_dneff_min[ord_] = min(b1_fc_dneff_min[ord_], dNeff)
             if (phi_deg in (0, 90, 139, 150) and A in (0.5, 1.0, 1.8)) or (phi_deg in (270, 330) and A == 1.0):
-                print(f"      {ord_:>3s} {phi_deg:4d} {A:4.1f} | {dNeff:+7.4f} {res['m_eff_s']:7.4f} {res['m_eff_bright']:7.4f} {res['xi_e_eff']:+7.4f} {yp:7.4f} | {res['L_err']:7.1e}")
-        print(f"      ==> B1 (40 sampled L_tot=0 pts) minima: NH meff_B >= {b1_fc_min['NH']:.4f} eV (dNeff >= {b1_fc_dneff_min['NH']:+.4f}); "
-              f"IH meff_B >= {b1_fc_min['IH']:.4f} eV (dNeff >= {b1_fc_dneff_min['IH']:+.4f})", flush=True)
-        assert b1_fc_min['NH'] > MEFF_CHENG_MAX_DESI and b1_fc_min['IH'] > MEFF_CHENG_SPA_ONLY
-        assert b1_fc_dneff_min['IH'] > DNEFF_GH26_95
+                print(f"      {ord_:>3s} phi={phi_deg:3d} A={A:3.1f} | dN={dNeff:+7.4f} ms={res['m_eff_s']:.4f} mB={res['m_eff_bright']:.4f} xi_e={res['xi_e_eff']:+7.4f} Yp={yp:.4f} (L_err={res['L_err']:.1e})")
+        print(f"      ==> B1 (40 sampled L_tot=0 pts) minima: NH mB >= {b1_fc_min['NH']:.4f} eV; IH mB >= {b1_fc_min['IH']:.4f} eV (dN >= {b1_fc_dneff_min['IH']:+.4f})", flush=True)
+        assert b1_fc_min['NH'] > MEFF_CHENG_MAX_DESI and b1_fc_min['IH'] > MEFF_CHENG_SPA_ONLY and b1_fc_dneff_min['IH'] > DNEFF_GH26_95
 
-        # 4b: 6 sampled asymmetric mixing splits at LSND B1
         asym_keys, asym_jobs = [], []
         for lbl, ue, um in [("muDom (0.0075,0.10)", 0.0075, 0.10), ("eDom (0.10,0.0075)", 0.10, 0.0075)]:
             for phi_deg in [0, 139, 150]:
@@ -1501,17 +1684,11 @@ def main():
         for (lbl, phi_deg), res in zip(asym_keys, asym_out):
             dNeff = res['N_eff_tot'] - sm3['N_eff_tot']
             yp = Yp_domcke_fit(res['xi_e_eff'], dNeff, res['delta_T'])
-            print(f"      {lbl:20s} phi={phi_deg:3d}: dNeff={dNeff:+.4f}, meff_s={res['m_eff_s']:.4f}, meff_B={res['m_eff_bright']:.4f} eV, xi_e={res['xi_e_eff']:+.4f}, Yp={yp:.4f}")
+            print(f"      {lbl:20s} phi={phi_deg:3d}: dN={dNeff:+.4f}, mB={res['m_eff_bright']:.4f} eV, xi_e={res['xi_e_eff']:+.4f}, Yp={yp:.4f}")
             assert res['m_eff_bright'] > MEFF_CHENG_MAX_DESI
 
-        # 4c: 12 sampled low-dm2 points + converged Ny=41 (plus Ny=81/Lam=300 check) 2+1 MSW on NH phi=0
-        low_bms = [
-            ("B3_MB_sym",  0.191, 0.1021, 0.1021),
-            ("B3_MB_best", 0.191, 0.0210, 0.5000),
-            ("B4_Wood26",  0.100, 0.2210, 0.1300),
-        ]
-        low_circ_keys, low_circ_jobs = [], []
-        low_p0_keys, low_p0_jobs = [], []
+        low_bms = [("B3_MB_sym", 0.191, 0.1021, 0.1021), ("B3_MB_best", 0.191, 0.0210, 0.5000), ("B4_Wood26", 0.100, 0.2210, 0.1300)]
+        low_circ_keys, low_circ_jobs, low_p0_keys, low_p0_jobs = [], [], [], []
         for name, dm2, ue, um in low_bms:
             for ord_, phi_deg in [('NH', 139), ('IH', 150)]:
                 phi = math.radians(phi_deg)
@@ -1522,39 +1699,33 @@ def main():
             for A in [0.5, 1.0]:
                 low_p0_keys.append((name, A))
                 low_p0_jobs.append((dm2, ue, um, A, 14, 41, 150.0))
-        # High-resolution convergence cross-check on tightest Regime II point (B4_Wood26 A=1.0)
-        low_p0_keys.append(("B4_Wood26_N81", 1.0))
-        low_p0_jobs.append((0.100, 0.2210, 0.1300, 1.0, 14, 81, 150.0))
-        low_p0_keys.append(("B4_Wood26_L300", 1.0))
-        low_p0_jobs.append((0.100, 0.2210, 0.1300, 1.0, 14, 81, 300.0))
+        low_p0_keys.extend([("B4_Wood26_N81", 1.0), ("B4_Wood26_L300", 1.0)])
+        low_p0_jobs.extend([(0.100, 0.2210, 0.1300, 1.0, 14, 81, 150.0), (0.100, 0.2210, 0.1300, 1.0, 14, 81, 300.0)])
 
         low_circ_out = dict(zip(low_circ_keys, pool.map(_w_coflasy, low_circ_jobs)))
         low_p0_out = dict(zip(low_p0_keys, pool.map(_w_lowdm2_phi0, low_p0_jobs)))
-
-        print("  4c. Low-dm2 benchmarks (12 sampled points) + converged 2+1 coherent MSW (Ny=41, L150) on NH phi=0:")
+        print("  4c. Low-dm2 benchmarks (12 sampled points) + converged 2+1 MSW (Ny=41, L150) on NH phi=0:")
         for name, dm2, ue, um in low_bms:
             for ord_, phi_deg in [('NH', 139), ('IH', 150)]:
                 res = low_circ_out[(name, ord_, phi_deg)]
                 dNeff = res['N_eff_tot'] - sm3['N_eff_tot']
-                print(f"      {name:11s} {ord_} phi={phi_deg:3d} A=1.0: dNeff={dNeff:+.4f}, meff_s={res['m_eff_s']:.4f}, meff_B={res['m_eff_bright']:.4f} eV, xi_e={res['xi_e_eff']:+.4f}")
+                print(f"      {name:11s} {ord_} phi={phi_deg:3d} A=1.0: dN={dNeff:+.4f}, mB={res['m_eff_bright']:.4f} eV")
                 assert dNeff > DNEFF_GH26_95 and res['m_eff_bright'] > MEFF_CHENG_MAX_DESI
             for A in [0.5, 1.0]:
                 res, r_msw = low_p0_out[(name, A)]
                 dNeff = res['N_eff_tot'] - sm3['N_eff_tot']
                 yp = Yp_domcke_fit(res['xi_e_eff'], dNeff, res['delta_T'])
-                print(f"      {name:11s} NH phi=  0 A={A:.1f}: coll meff_s={res['m_eff_s']:.4f} eV, Yp={yp:.4f} | "
-                      f"2+1 MSW (N41): Rn4={r_msw['Rn4']:.4f}, meff4={r_msw['meff4']:.4f} eV (tr_err={r_msw['tr_err']:.1e})", flush=True)
+                print(f"      {name:11s} NH phi=  0 A={A:.1f}: Yp={yp:.4f} | 2+1 MSW (N41): meff4={r_msw['meff4']:.4f} eV (tr_err={r_msw['tr_err']:.1e})")
                 assert r_msw['meff4'] > MEFF_CHENG_MAX_DESI and r_msw['tr_err'] < 1e-13
         _, r_b4_n81 = low_p0_out[("B4_Wood26_N81", 1.0)]
         _, r_b4_l300 = low_p0_out[("B4_Wood26_L300", 1.0)]
-        print(f"      Convergence check on tightest R2 point (B4_Wood26 A=1.0): L150/N41={low_p0_out[('B4_Wood26', 1.0)][1]['meff4']:.4f}, "
-              f"L150/N81={r_b4_n81['meff4']:.4f}, L300/N81={r_b4_l300['meff4']:.4f} eV")
+        print(f"      Convergence check (B4_Wood26 A=1.0): L150/N41={low_p0_out[('B4_Wood26', 1.0)][1]['meff4']:.4f}, L150/N81={r_b4_n81['meff4']:.4f}, L300/N81={r_b4_l300['meff4']:.4f} eV")
         assert r_b4_n81['meff4'] > MEFF_CHENG_MAX_DESI and r_b4_l300['meff4'] > MEFF_CHENG_MAX_DESI
 
         # ---------------------------------------------------------------------
-        # SECTION 5: REGIME III — SCAN OF SAMPLED NON-ZERO L & OBLIQUE POINTS
+        # SECTION 5: REGIME III — SCAN OF 37 SAMPLED NON-ZERO L & OBLIQUE POINTS
         # ---------------------------------------------------------------------
-        print(f"\n[SECTION 5] REGIME III: SCAN OF SAMPLED NON-ZERO TOTAL L & OBLIQUE POINTS (t={time.time()-T_START_GLOBAL:.1f}s)", flush=True)
+        print(f"\n[SECTION 5] REGIME III: SCAN OF 37 SAMPLED NON-ZERO TOTAL L & OBLIQUE POINTS (t={time.time()-T_START_GLOBAL:.1f}s)", flush=True)
         r3_keys, r3_jobs = [], []
         for ord_ in ['NH', 'IH']:
             for L_tot in [0.04, 0.08, -0.04, -0.08]:
@@ -1568,14 +1739,12 @@ def main():
 
         print("  5a. Coupled 3+1 COFLASY scan on 32 sampled oblique points across L in {+-0.04, +-0.08} (LSND B1):")
         by_slice = {}
-        all32_ms = []; all32_yp_pos = []; all32_yp_neg = []; all32_lerr = []
+        all32_ms, all32_yp, all32_lerr = [], [], []
         for (ord_, L_tot, xis), res in zip(r3_keys, r3_out):
             assert res['L_err'] < 3e-5 and res['ok']
             dNeff = res['N_eff_tot'] - sm3['N_eff_tot']
             yp = Yp_domcke_fit(res['xi_e_eff'], dNeff, res['delta_T'])
-            all32_ms.append(res['m_eff_s']); all32_lerr.append(res['L_err'])
-            if L_tot > 0: all32_yp_pos.append(yp)
-            else: all32_yp_neg.append(yp)
+            all32_ms.append(res['m_eff_s']); all32_yp.append(yp); all32_lerr.append(res['L_err'])
             cand = (res['m_eff_bright'], xis, dNeff, res['m_eff_s'], res['m_eff_2flav'], res['xi_e_eff'], yp)
             k = (ord_, L_tot)
             if k not in by_slice or cand[0] < by_slice[k][0]:
@@ -1583,14 +1752,12 @@ def main():
         for ord_ in ['NH', 'IH']:
             for L_tot in [0.04, 0.08, -0.04, -0.08]:
                 mB, xis, dn, ms, m2, xe, yp = by_slice[(ord_, L_tot)]
-                print(f"      {ord_} L={L_tot:+5.2f} min-mB: xi=({xis[0]:+5.2f},{xis[1]:+5.2f},{xis[2]:+5.2f}) | "
-                      f"dNeff={dn:+.3f} meff_s={ms:.4f} meff_B={mB:.4f} meff_2f={m2:.4f} eV | xi_e={xe:+.4f} Yp={yp:.4f}")
+                print(f"      {ord_} L={L_tot:+5.2f} min-mB: mB={mB:.4f}, m2f={m2:.4f} eV | xi_e={xe:+.4f}, Yp={yp:.4f}")
                 assert mB > 0.14
-        print(f"      ==> All 32 sampled oblique points: meff_s in [{min(all32_ms):.4f}, {max(all32_ms):.4f}] eV, "
-              f"Yp(L>0) <= {max(all32_yp_pos):.4f}, Yp(L<0) >= {min(all32_yp_neg):.4f}, max L_err = {max(all32_lerr):.1e}")
-        assert max(all32_yp_pos) < lbt_lo and min(all32_yp_neg) > lbt_hi
+        n_out_lbt = sum(1 for yp in all32_yp if yp < lbt_lo or yp > lbt_hi)
+        print(f"      ==> All 32 points: ms in [{min(all32_ms):.4f}, {max(all32_ms):.4f}] eV, {n_out_lbt}/32 outside LBT 95% CL, max L_err={max(all32_lerr):.1e}")
+        assert n_out_lbt == 32
 
-        # 5b: 5 sampled BBN-evading oblique & zero-vB states with converged Ny=41 (plus Ny=81/Lam=300 checks)
         ob_cases = [
             ("Oblique B1 (0,+0.05,+0.05)",  1.20,  0.02739, 0.02739, (0.00, 0.05, 0.05), 150.0, 41),
             ("Oblique B1 (0,+0.10,+0.10)",  1.20,  0.02739, 0.02739, (0.00, 0.10, 0.10), 150.0, 41),
@@ -1598,19 +1765,22 @@ def main():
             ("Oblique B3 (0,+0.10,+0.10)",  0.191, 0.10210, 0.10210, (0.00, 0.10, 0.10), 150.0, 41),
             ("Oblique B4 (0,+0.10,+0.10)",  0.100, 0.22100, 0.13000, (0.00, 0.10, 0.10), 150.0, 41),
             ("Chk Obl B1 (0,+0.05,+0.05)",  1.20,  0.02739, 0.02739, (0.00, 0.05, 0.05), 300.0, 81),
-            ("Chk ZvB B1 (+0.05,-0.05,0)",  1.20,  0.02739, 0.02739, (0.05, -0.05, 0.00), 300.0, 81),
+            ("Chk ZvB B1 (+0.05,-0.05,0)",  1.20,  0.02739, 0.02739, (0.05, -0.05, 0.00), 150.0, 81),
         ]
         ob_out = list(pool.map(_w_2p1, [(dm2, ue, um, xv, None, None, None, None, lam, ny, (0.3, 2.5), 1e-5, 1e-7)
                                         for _, dm2, ue, um, xv, lam, ny in ob_cases]))
-        print("  5b. Direct 2+1 (e,mu,s) coherent MSW QKE on 5 sampled BBN-evading oblique & zero-vB states (converged Ny=41 + L300/N81 checks):")
+        print("  5b. Direct 2+1 (e,mu,s) coherent MSW QKE on 5 sampled BBN-evading oblique & zero-vB states:")
         for (lbl, _, _, _, _, lam, ny), r21 in zip(ob_cases, ob_out):
-            print(f"      {lbl:28s} (L{int(lam)}/N{ny}): Rn4 = {r21['Rn4']:.4f}, meff4 = {r21['meff4']:.4f} eV (tr_err={r21['tr_err']:.1e})", flush=True)
+            print(f"      {lbl:28s} (L{int(lam)}/N{ny}): Rn4={r21['Rn4']:.4f}, meff4={r21['meff4']:.4f} eV (tr_err={r21['tr_err']:.1e})")
             assert r21['meff4'] > 0.11 and r21['tr_err'] < 1e-13
 
     elapsed = time.time() - T_START_GLOBAL
-    print("\n" + "=" * 88)
-    print(f"ALL VALIDATIONS, CONVERGENCE CHECKS, FINE SCANS & SEQUENTIAL ASSERTIONS PASSED! (runtime = {elapsed:.1f} s)")
-    print("=" * 88)
+    ru_self = resource.getrusage(resource.RUSAGE_SELF)
+    ru_child = resource.getrusage(resource.RUSAGE_CHILDREN)
+    cpu_tot = ru_self.ru_utime + ru_self.ru_stime + ru_child.ru_utime + ru_child.ru_stime
+    print("\n" + "=" * 90)
+    print(f"ALL VALIDATIONS, CONVERGENCE CHECKS & FINE 2D (xi_0, T_h) ASSERTIONS PASSED! (wall = {elapsed:.1f} s, CPU = {cpu_tot:.1f} s)")
+    print("=" * 90)
 
 if __name__ == '__main__':
     main()

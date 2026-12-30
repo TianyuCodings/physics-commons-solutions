@@ -68,15 +68,37 @@ PART A: MODEL-INDEPENDENT CMB-21cm THERMODYNAMIC CLOSURE & ACT DR6 mDM BOUNDS
        m= 7 MeV (Neff=3.268): P-ACT +3.84s | P-ACT-LB +3.14s | P-ACT-LB+He +2.91s | P-ACT-LB+D+He +3.44s (1s CL=99.97%)
        m= 6 MeV (Neff=3.352): P-ACT +4.44s | P-ACT-LB +3.78s | P-ACT-LB+He +3.51s | P-ACT-LB+D+He +4.20s (1s CL=100.00%)
 
-[A6b] Non-instantaneous neutrino-decoupling ODE (Escudero 2019) & ACT DR6 update of Chu & Pradler Table 1:
+[A6b] Non-instantaneous ODE (Escudero 2019) & Chu-Pradler (2024) Table 1 ACT DR6 reconciliation:
      SM validation (Escudero Tab 1): no-QED=3.0424 (ref 3.042), +QED=3.0526 (ref 3.053)
-     Validated vs Escudero (2019) Tables 2 & 8 (Dirac & cScalar pure + mixed) to <=0.06 MeV.
+     Validated vs Escudero (2019) Tables 2, 6 & 8 (21 pure/mixed entries) to max diff 0.052 MeV.
      Non-inst. pure-EM (1:0) P-ACT           (>2.456): Dirac m>7.29 MeV, cScalar m>4.53 MeV
      Non-inst. pure-EM (1:0) P-ACT-LB        (>2.605): Dirac m>8.65 MeV, cScalar m>5.96 MeV
      Non-inst. pure-EM (1:0) P-ACT-LB+He     (>2.586): Dirac m>8.46 MeV, cScalar m>5.76 MeV
      Non-inst. pure-EM (1:0) P-ACT-LB_freeYp (>2.650): Dirac m>9.13 MeV, cScalar m>6.45 MeV
      Non-inst. pure-EM (1:0) P-ACT-LB+D+He   (>2.674): Dirac m>9.41 MeV, cScalar m>6.74 MeV
-     ACT DR6 update of Chu & Pradler Table 1 (f_chi=100%, <sv>_eff=4e-26 cm^3/s):
+     [Table 4.2a] Direct ACT DR6 re-evaluation of Chu & Pradler (2024) Table 1 from published Figs. 2 & 3:
+       Dirac_s   1:0   : Tab1= 9.5 | FigPl= 9.68 | ACT+He(>2.586)> 8.86 | ACT-LB(>2.605)> 9.05 | ACT+D+He(>2.674)> 9.85 | 1t: -- MeV
+       Dirac_s   10^4:1: Tab1= 2.5 | FigPl= 2.36 | ACT+He(<3.134)> 3.35 | ACT-LB(<3.115)> 3.56 | ACT+D+He(<3.106)> 3.66 | 1t(<3.08)> 3.98 MeV
+       Dirac_s   1:1   : Tab1= 5.0 | FigPl= 5.13 | ACT+He(<3.134)> 8.61 | ACT-LB(<3.115)> 9.45 | ACT+D+He(<3.106)> 9.92 | 1t(<3.08)>11.88 MeV
+       Dirac_s   1:10^4: Tab1= 4.1 | FigPl= 4.14 | ACT+He(<3.134)> 8.07 | ACT-LB(<3.115)> 9.43 | ACT+D+He(<3.106)>10.25 | 1t(<3.08)>13.88 MeV
+       Dirac_s   0:1   : Tab1=11.2 | FigPl=11.28 | ACT+He(<3.134)>15.92 | ACT-LB(<3.115)>16.85 | ACT+D+He(<3.106)>17.50 | 1t(<3.08)>20.80 MeV
+       Dirac_p   1:0   : Tab1= 9.5 | FigPl= 9.68 | ACT+He(>2.586)> 8.85 | ACT-LB(>2.605)> 9.05 | ACT+D+He(>2.674)> 9.85 | 1t: -- MeV
+       Dirac_p   10^4:1: Tab1= 3.0 | FigPl= 2.96 | ACT+He(<3.134)> 4.71 | ACT-LB(<3.115)> 5.02 | ACT+D+He(<3.106)> 5.25 | 1t(<3.08)> 5.98 MeV
+       Dirac_p   1:1   : Tab1= 5.7 | FigPl= 5.78 | ACT+He(<3.134)> 9.45 | ACT-LB(<3.115)>10.24 | ACT+D+He(<3.106)>10.68 | 1t(<3.08)>12.43 MeV
+       Dirac_p   1:10^4: Tab1= 4.3 | FigPl= 4.26 | ACT+He(<3.134)> 7.80 | ACT-LB(<3.115)> 8.76 | ACT+D+He(<3.106)> 9.34 | 1t(<3.08)>11.89 MeV
+       Dirac_p   0:1   : Tab1=11.2 | FigPl=11.33 | ACT+He(<3.134)>15.80 | ACT-LB(<3.115)>16.64 | ACT+D+He(<3.106)>17.13 | 1t(<3.08)>20.41 MeV
+       cScalar_s 1:0   : Tab1= 6.9 | FigPl= 6.90 | ACT+He(>2.586)> 6.06 | ACT-LB(>2.605)> 6.27 | ACT+D+He(>2.674)> 7.07 | 1t: -- MeV
+       cScalar_s 10^4:1: Tab1= 2.0 | FigPl= 2.06 | ACT+He(<3.134)> 3.09 | ACT-LB(<3.115)> 3.34 | ACT+D+He(<3.106)> 3.48 | 1t(<3.08)> 3.88 MeV
+       cScalar_s 1:1   : Tab1= 4.8 | FigPl= 4.65 | ACT+He(<3.134)> 7.33 | ACT-LB(<3.115)> 7.81 | ACT+D+He(<3.106)> 8.07 | 1t(<3.08)> 9.31 MeV
+       cScalar_s 1:10^4: Tab1= 3.8 | FigPl= 3.62 | ACT+He(<3.134)> 7.04 | ACT-LB(<3.115)> 8.16 | ACT+D+He(<3.106)> 8.89 | 1t(<3.08)>12.29 MeV
+       cScalar_s 0:1   : Tab1= 8.7 | FigPl= 8.70 | ACT+He(<3.134)>13.35 | ACT-LB(<3.115)>14.22 | ACT+D+He(<3.106)>14.68 | 1t(<3.08)>16.38 MeV
+       cScalar_p 1:0   : Tab1= 6.9 | FigPl= 6.90 | ACT+He(>2.586)> 6.06 | ACT-LB(>2.605)> 6.26 | ACT+D+He(>2.674)> 7.07 | 1t: -- MeV
+       cScalar_p 10^4:1: Tab1= 2.9 | FigPl= 2.81 | ACT+He(<3.134)> 4.47 | ACT-LB(<3.115)> 4.80 | ACT+D+He(<3.106)> 4.97 | 1t(<3.08)> 5.76 MeV
+       cScalar_p 1:1   : Tab1= 5.2 | FigPl= 5.36 | ACT+He(<3.134)> 9.23 | ACT-LB(<3.115)>10.08 | ACT+D+He(<3.106)>10.51 | 1t(<3.08)>12.41 MeV
+       cScalar_p 1:10^4: Tab1= 3.9 | FigPl= 3.80 | ACT+He(<3.134)> 7.05 | ACT-LB(<3.115)> 7.92 | ACT+D+He(<3.106)> 8.47 | 1t(<3.08)>10.81 MeV
+       cScalar_p 0:1   : Tab1= 8.7 | FigPl= 8.70 | ACT+He(<3.134)>13.35 | ACT-LB(<3.115)>14.23 | ACT+D+He(<3.106)>14.69 | 1t(<3.08)>16.40 MeV
+     Reproduced all 20 published Chu & Pradler Table 1 entries to max diff 0.182 MeV (log-m lin vs PCHIP max diff 0.071 MeV).
+     [Table 4.2b] Independent 2-sector Escudero (2019) ODE benchmark (f_chi=100%, <sv>_eff=4e-26 cm^3/s):
        Dirac   0:1    : Pl(<3.33)>11.03 | ACT+He(<3.134)>15.38 | ACT-LB(<3.115)>16.27 | ACT+D+He(<3.106)>16.79 | 1t(<3.08)>18.97 MeV
        Dirac   1:10^4 : Pl(<3.33)> 6.09 | ACT+He(<3.134)>13.60 | ACT-LB(<3.115)>14.87 | ACT+D+He(<3.106)>15.57 | 1t(<3.08)>18.14 MeV
        Dirac   1:10^3 : Pl(<3.33)> 4.17 | ACT+He(<3.134)> 9.60 | ACT-LB(<3.115)>11.23 | ACT+D+He(<3.106)>12.18 | 1t(<3.08)>15.82 MeV
@@ -122,6 +144,7 @@ PART A: MODEL-INDEPENDENT CMB-21cm THERMODYNAMIC CLOSURE & ACT DR6 mDM BOUNDS
      Minimal mDM eps=1e-4(Dirac  ): m_min: ACT+He>9.21, ACT+D+He>10.58, 1t<3.08>12.76 MeV
      Minimal mDM eps_opt (cScalar): Neff(5.15)=3.226 | m_min: posEx>5.32, ACT+He>7.11, ACT-LB>7.91, ACT+D+He>8.41, 1t<3.08>10.73 MeV
      Minimal mDM eps=1e-4(cScalar): m_min: ACT+He>8.05, ACT+D+He>9.25, 1t<3.08>11.22 MeV
+     Confirmed: global NU_dom lower floor strictly bounds ALL Chu & Pradler nu-dominated (1:10^4, 0:1) curves from below across Planck & ACT DR6.
 
 ==============================================================================
 PART B: MULTI-CONFIGURATION EDGES SYSTEMATICS & SARAS 3 SUBSPACE IDENTIFIABILITY
@@ -178,5 +201,5 @@ PART B: MULTI-CONFIGURATION EDGES SYSTEMATICS & SARAS 3 SUBSPACE IDENTIFIABILITY
      Rescaled to 60 mK joint-fit amplitude: Singh19 E[zeta]=0.757 (1.48s), Sims20 E[zeta]=0.761 (1.49s)
 
 ==============================================================================
-ALL VERIFICATION ASSERTIONS PASSED IN 94.22 s (exit 0)
+ALL VERIFICATION ASSERTIONS PASSED IN 115.34 s (exit 0)
 ==============================================================================

@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """
-Verification script for PC-001778 (PC-1778):
+Verification script for PC-001778 (PC-1778, Revision Round 2):
 "Origin of the PAMELA and AMS-02 cosmic-ray positron excess"
 
 Uses only Python stdlib, numpy, and scipy; requires no network access.
-Reproduces every quantitative result in SOLUTION.md and CHANGES.md and asserts
-all analytical identities, numerical convergence tests, strong LP duality gaps,
-seed-stability checks, and multi-messenger physical bounds.
+Reproduces every quantitative result in SOLUTION.md, README.md, and CHANGES.md and
+asserts all analytical identities, numerical convergence tests, strong LP duality gaps,
+channel- and mass-dependent decaying-DM limits digitized from Blanco & Hooper (1811.05988,
+Figs. 11 & 12) and Cohen et al. (1612.05638), directly computed irregularity suppression
+ratios, and multi-messenger physical bounds.
 """
 
 import time
@@ -64,15 +66,71 @@ AMS_PHI = 1.10      # +/- 0.03 GeV
 AMS_DIPOLE_LIM = 0.019  # 95% CL upper limit for E > 16 GeV
 
 # H.E.S.S. 2024 CRe (e+ + e-) broken power law (Aharonian et al. 2024, PRL 133, 221001, arXiv:2411.08189, Eq. 1)
-HESS_F0 = 126.1     # GeV^2 m^-2 sr^-1 s^-1 (normalisation at 1 TeV in E^3-weighted units / (1 TeV)^3)
-HESS_G1 = 3.25      # low-energy index
-HESS_G2 = 4.49      # high-energy index
+HESS_F0 = 126.1       # GeV^2 m^-2 sr^-1 s^-1
+HESS_G1 = 3.25        # low-energy index
+HESS_G2 = 4.49        # high-energy index
 HESS_EB_GEV = 1170.0  # break energy 1.17 TeV
-HESS_ALPHA = 0.21   # break sharpness
+HESS_ALPHA = 0.21     # break sharpness
 
 # Planck 2018 CMB 95% CL s-wave annihilation ceiling (Aghanim et al. 2020, arXiv:1807.06209, Sec. 7.9)
 P_ANN_PLANCK = 3.2e-28  # cm^3 s^-1 GeV^-1
 F_EFF_FLOOR = 0.40      # Conservative high-E asymptote floor for e+- (Slatyer 2016, arXiv:1506.03811, Fig. 3)
+
+# Vector-extracted 95% CL Fermi-LAT IGRB lifetime limits tau_min(m_X) [s] from
+# Blanco & Hooper (2019, JCAP 03, 019, arXiv:1811.05988, Figs. 11 & 12: limit-leptons.pdf,
+# limit-quarks.pdf, limit-ee-compare.pdf, limit-mumu-compare.pdf).
+# Solid curves = primary (uncorrelated systematics); dashed = fully correlated systematics.
+BH_M_LEP = np.array([
+    10.0, 22.0, 46.0, 100.0, 215.0, 464.0, 1000.0,
+    2154.0, 4642.0, 10000.0, 21544.0, 46416.0, 100000.0
+])
+BH_TAU_EE_UNCORR = 10.0**np.array([
+    27.25, 27.46, 27.76, 27.91, 28.13, 28.42, 28.56,
+    28.68, 28.74, 28.79, 28.79, 28.73, 28.55
+])
+BH_TAU_EE_CORR = 10.0**np.array([
+    27.00, 27.05, 27.31, 27.45, 27.37, 27.79, 27.83,
+    28.05, 28.09, 28.26, 28.29, 28.28, 28.06
+])
+BH_TAU_MUMU_UNCORR = 10.0**np.array([
+    27.00, 27.11, 27.41, 27.62, 27.79, 28.00, 28.12,
+    28.32, 28.41, 28.52, 28.61, 28.62, 28.53
+])
+BH_TAU_MUMU_CORR = 10.0**np.array([
+    27.00, 27.00, 27.00, 27.15, 27.13, 27.37, 27.40,
+    27.63, 27.69, 27.82, 27.99, 28.13, 28.07
+])
+BH_TAU_TAUTAU_UNCORR = 10.0**np.array([
+    27.69, 27.81, 27.91, 28.04, 28.17, 28.36, 28.47,
+    28.56, 28.66, 28.54, 28.40, 28.36, 28.33
+])
+BH_M_BB = np.array([
+    10.0, 25.0, 50.0, 100.0, 250.0, 500.0, 1000.0,
+    2500.0, 5000.0, 10000.0, 25000.0, 50000.0, 100000.0
+])
+BH_TAU_BB_UNCORR = 10.0**np.array([
+    27.72, 27.88, 27.96, 28.05, 28.16, 28.25, 28.35,
+    28.49, 28.58, 28.66, 28.74, 28.73, 28.66
+])
+
+# Vector-extracted Fermi-LAT Inner-Galaxy lifetime limits from Cohen et al. (2017, PRL 119, 021102,
+# arXiv:1612.05638, plots/Lim_lep.pdf; freely marginalizes over IGRB, CMB-only ICS)
+COHEN_M_EE = np.array([
+    20.0, 30.0, 40.0, 50.0, 75.0, 100.0, 130.0, 200.0, 300.0, 500.0,
+    750.0, 1000.0, 1500.0, 2000.0, 3000.0, 5000.0, 10000.0, 30000.0, 100000.0
+])
+COHEN_TAU_EE = np.array([
+    1.56e27, 9.75e26, 7.01e26, 5.20e26, 4.45e26, 4.04e26, 3.39e26, 5.07e26, 7.07e26, 5.92e27,
+    1.83e28, 2.91e28, 3.24e28, 3.21e28, 2.48e28, 1.81e28, 1.48e28, 4.19e28, 2.55e28
+])
+COHEN_M_MUMU = np.array([
+    20.0, 30.0, 40.0, 50.0, 75.0, 100.0, 130.0, 200.0, 300.0, 500.0,
+    750.0, 1000.0, 1500.0, 2000.0, 3000.0, 5000.0, 10000.0, 30000.0, 100000.0
+])
+COHEN_TAU_MUMU = np.array([
+    6.90e26, 4.86e26, 3.59e26, 2.68e26, 2.34e26, 1.91e26, 1.87e26, 2.94e26, 4.50e26, 1.45e27,
+    4.07e27, 5.48e27, 9.35e27, 1.13e28, 1.32e28, 1.23e28, 8.20e27, 1.17e28, 1.38e28
+])
 
 # Representative AMS-02 high-energy positron bin centers above 20 GeV (38 bins)
 E_AMS_BINS = np.array([
@@ -209,7 +267,6 @@ def phi_ams_lis(E_GeV, E_s=AMS_E_S):
 def phi_hess_2024(E_GeV):
     """H.E.S.S. 2024 (arXiv:2411.08189, Eq. 1) CRe (e+ + e-) differential flux [(cm^2 sr s GeV)^-1]."""
     E = np.asarray(E_GeV, dtype=float)
-    # E^3 F(E) = F0 * (E/1 TeV)^(3 - G1) * [1 + (E/Eb)^(1/alpha)]^(-(G2 - G1)*alpha) [GeV^2 m^-2 sr^-1 s^-1]
     E3_F = HESS_F0 * (E / 1000.0)**(3.0 - HESS_G1) * (1.0 + (E / HESS_EB_GEV)**(1.0 / HESS_ALPHA))**(-(HESS_G2 - HESS_G1) * HESS_ALPHA)
     return (E3_F / E**3) * 1e-4
 
@@ -326,43 +383,10 @@ def trapz_weights(E):
     return w
 
 
-def solve_dm_lp_suite(B_uG=4.0, K10=0.31, delta=0.48, L_kpc=4.64,
-                      profile="NFW", power=2, P_budget=None, f_eff_floor=F_EFF_FLOOR,
-                      E_s=AMS_E_S, isrf=ISRF_BENCH4, N_20_1000=300, check_duals=True):
-    """
-    Primal-dual LP suite for arbitrary non-negative DM injection Q(E') >= 0 subject to:
-      (1) Energy-injection budget: int E' f_eff_floor Q(E') dE' <= P_budget
-      (2) Non-overshoot everywhere on [1, 1000] GeV: Phi_DM(E) <= Phi_source(E)
-
-    Computes five distinct physical metrics:
-      - alpha_unif_20_1000 : max uniform simultaneous coverage across [20, 1000] GeV
-      - alpha_unif_200_1000: max uniform simultaneous coverage across [200, 1000] GeV
-      - f_N                : max integrated [20, 1000] GeV source-component number-flux share
-      - f_E                : max integrated [20, 1000] GeV source-component energy-flux share
-      - f_P                : max integrated [20, 1000] GeV 3D radiative-power-weighted share
-    """
-    E_lo = np.geomspace(1.0, 20.0, 60, endpoint=False)
-    n_mid = int(round(N_20_1000 * 0.58))
-    E_mid = np.geomspace(20.0, 200.0, n_mid, endpoint=False)
-    E_hi = np.geomspace(200.0, 1000.0, N_20_1000 - n_mid)
-    E_grid = np.concatenate([E_lo, E_mid, E_hi])
-    Ep_grid = np.concatenate([E_mid, E_hi, np.geomspace(1000.0, 1e5, 80)[1:]])
-
-    NE, NP = len(E_grid), len(Ep_grid)
-    bt = b_tot_exact(E_grid, B_uG=B_uG, isrf=isrf)
-    phi_d, phi_s, phi_tot = phi_ams_lis(E_grid, E_s=E_s)
-    lam_tab, I_tab = get_halo_table(L_kpc, profile, power)
-    F_E, F_Ep = get_F_lambda_sq_interp(E_grid, Ep_grid, K10=K10, delta=delta, B_uG=B_uG, isrf=isrf)
-
-    M = np.zeros((NE, NP))
-    for i in range(NE):
-        m = Ep_grid >= E_grid[i] - 1e-12
-        lam = np.sqrt(np.maximum(F_E[i] - F_Ep[m], 0.0))
-        M[i, m] = (C_CGS / (4.0 * np.pi * bt[i])) * np.interp(lam, lam_tab, I_tab)
-
-    K_eff = (M * P_budget) / (Ep_grid * f_eff_floor)[None, :]
-    A = K_eff / phi_s[:, None]   # (A @ y)_i = Phi_DM(E_i) / Phi_source(E_i)
-
+def _solve_primal_dual_metrics(K_eff, E_grid, phi_s, bt, check_duals=True):
+    """Generic primal-dual LP solver for all 5 metrics given response matrix K_eff[NE, NV]."""
+    NE, NV = K_eff.shape
+    A = K_eff / phi_s[:, None]
     m20 = E_grid >= 20.0 - 1e-12
     m200 = E_grid >= 200.0 - 1e-12
     E20 = E_grid[m20]
@@ -371,19 +395,14 @@ def solve_dm_lp_suite(B_uG=4.0, K10=0.31, delta=0.48, L_kpc=4.64,
     ps20 = phi_s[m20]
     bt20 = bt[m20]
 
-    # Pointwise single-energy ceiling (without non-overshoot; shows max Phi_DM(E)/Phi_source(E) at a single E)
-    f_pt_src = np.max(A[m20, :], axis=1)
-    f_pt_tot = (f_pt_src * ps20) / phi_tot[m20]
-
     def _solve_uniform(mask):
         idx = np.where(mask)[0]
         Nm = len(idx)
-        c_obj = np.zeros(NP + 1)
+        c_obj = np.zeros(NV + 1)
         c_obj[-1] = -1.0
-        # Primal: max alpha s.t. -A[idx] y + alpha <= 0, 1^T y <= 1, A y <= 1, y >= 0, alpha >= 0
         A_ub = np.vstack([
             np.hstack([-A[idx, :], np.ones((Nm, 1))]),
-            np.hstack([np.ones((1, NP)), np.zeros((1, 1))]),
+            np.hstack([np.ones((1, NV)), np.zeros((1, 1))]),
             np.hstack([A, np.zeros((NE, 1))]),
         ])
         b_ub = np.concatenate([np.zeros(Nm), np.ones(1), np.ones(NE)])
@@ -392,21 +411,20 @@ def solve_dm_lp_suite(B_uG=4.0, K10=0.31, delta=0.48, L_kpc=4.64,
         val = float(-rp.fun)
         gap = 0.0
         if check_duals:
-            # Dual: min lam0 + 1^T mu s.t. A[idx]^T w - lam0 1_NP - A^T mu <= 0, 1^T w = 1, w,lam0,mu >= 0
             c_d = np.concatenate([np.zeros(Nm), np.ones(1 + NE)])
-            A_ub_d = np.hstack([A[idx, :].T, -np.ones((NP, 1)), -A.T])
+            A_ub_d = np.hstack([A[idx, :].T, -np.ones((NV, 1)), -A.T])
             A_eq_d = np.zeros((1, Nm + 1 + NE))
             A_eq_d[0, :Nm] = 1.0
-            rd = optimize.linprog(c_d, A_ub=A_ub_d, b_ub=np.zeros(NP),
+            rd = optimize.linprog(c_d, A_ub=A_ub_d, b_ub=np.zeros(NV),
                                   A_eq=A_eq_d, b_eq=np.array([1.0]), bounds=(0, None), method="highs")
             assert rd.success, f"Uniform dual LP failed: {rd.message}"
             gap = float(abs(val - rd.fun))
-        return val, gap, rp.x[:NP]
+        return val, gap, rp.x[:NV]
 
-    u20, gap_u20, y_u20 = _solve_uniform(m20)
-    u200, gap_u200, y_u200 = _solve_uniform(m200)
+    u20, gap_u20, _ = _solve_uniform(m20)
+    u200, gap_u200, _ = _solve_uniform(m200)
 
-    A_ub_int = np.vstack([np.ones((1, NP)), A])
+    A_ub_int = np.vstack([np.ones((1, NV)), A])
     b_ub_int = np.concatenate([np.ones(1), np.ones(NE)])
 
     def _solve_integrated(weight_vec):
@@ -417,26 +435,202 @@ def solve_dm_lp_suite(B_uG=4.0, K10=0.31, delta=0.48, L_kpc=4.64,
         val = float(-rp.fun)
         gap = 0.0
         if check_duals:
-            # Dual: min lam0 + 1^T mu s.t. -A_ub_int^T [lam0; mu] <= -grad
             rd = optimize.linprog(np.ones(1 + NE), A_ub=-A_ub_int.T, b_ub=-grad, bounds=(0, None), method="highs")
             assert rd.success, f"Integrated dual LP failed: {rd.message}"
             gap = float(abs(val - rd.fun))
         y = rp.x
         nz = np.where(y > 1e-4)[0]
-        supp = (float(Ep_grid[nz[0]]), float(Ep_grid[nz[-1]])) if len(nz) else (0.0, 0.0)
         max_r = float(np.max(A @ y))
-        return val, gap, supp, max_r
+        return val, gap, nz, max_r
 
-    fN, gap_fN, supp_N, maxr_N = _solve_integrated(np.ones_like(E20))
-    fE, gap_fE, supp_E, maxr_E = _solve_integrated(E20)
-    fP, gap_fP, supp_P, maxr_P = _solve_integrated(bt20)
+    fN, gap_fN, nz_N, maxr_N = _solve_integrated(np.ones_like(E20))
+    fE, gap_fE, nz_E, maxr_E = _solve_integrated(E20)
+    fP, gap_fP, nz_P, maxr_P = _solve_integrated(bt20)
 
     return {
         "u20": u20, "u200": u200, "fN": fN, "fE": fE, "fP": fP,
         "max_gap": max(gap_u20, gap_u200, gap_fN, gap_fE, gap_fP),
-        "supp_N": supp_N, "supp_E": supp_E, "supp_P": supp_P,
+        "nz_N": nz_N, "nz_E": nz_E, "nz_P": nz_P,
         "maxr_N": maxr_N, "maxr_E": maxr_E, "maxr_P": maxr_P,
-        "E20": E20, "f_pt_src": f_pt_src, "f_pt_tot": f_pt_tot,
+        "A": A, "m20": m20, "m200": m200, "E20": E20, "w20": w20, "ps20": ps20, "bt20": bt20,
+    }
+
+
+def solve_dm_lp_suite(B_uG=4.0, K10=0.31, delta=0.48, L_kpc=4.64,
+                      profile="NFW", power=2, P_budget=None, f_eff_floor=F_EFF_FLOOR,
+                      E_s=AMS_E_S, isrf=ISRF_BENCH4, N_20_1000=300, check_duals=True):
+    """
+    Primal-dual LP suite for arbitrary non-negative DM injection Q(E') >= 0 subject to:
+      (1) Energy-injection budget: int E' f_eff_floor Q(E') dE' <= P_budget
+      (2) Non-overshoot everywhere on [1, 1000] GeV: Phi_DM(E) <= Phi_source(E)
+    """
+    E_lo = np.geomspace(1.0, 20.0, 60, endpoint=False)
+    n_mid = int(round(N_20_1000 * 0.58))
+    E_mid = np.geomspace(20.0, 200.0, n_mid, endpoint=False)
+    E_hi = np.geomspace(200.0, 1000.0, N_20_1000 - n_mid)
+    E_grid = np.concatenate([E_lo, E_mid, E_hi])
+    Ep_grid = np.concatenate([E_mid, E_hi, np.geomspace(1000.0, 1e5, 80)[1:]])
+
+    NE, NP = len(E_grid), len(Ep_grid)
+    bt = b_tot_exact(E_grid, B_uG=B_uG, isrf=isrf)
+    _, phi_s, phi_tot = phi_ams_lis(E_grid, E_s=E_s)
+    lam_tab, I_tab = get_halo_table(L_kpc, profile, power)
+    F_E, F_Ep = get_F_lambda_sq_interp(E_grid, Ep_grid, K10=K10, delta=delta, B_uG=B_uG, isrf=isrf)
+
+    M = np.zeros((NE, NP))
+    for i in range(NE):
+        m = Ep_grid >= E_grid[i] - 1e-12
+        lam = np.sqrt(np.maximum(F_E[i] - F_Ep[m], 0.0))
+        M[i, m] = (C_CGS / (4.0 * np.pi * bt[i])) * np.interp(lam, lam_tab, I_tab)
+
+    K_eff = (M * P_budget) / (Ep_grid * f_eff_floor)[None, :]
+    res = _solve_primal_dual_metrics(K_eff, E_grid, phi_s, bt, check_duals=check_duals)
+
+    def _supp(nz):
+        return (float(Ep_grid[nz[0]]), float(Ep_grid[nz[-1]])) if len(nz) else (0.0, 0.0)
+
+    f_pt_src = np.max(res["A"][res["m20"], :], axis=1)
+    f_pt_tot = (f_pt_src * res["ps20"]) / phi_tot[res["m20"]]
+    return {
+        "u20": res["u20"], "u200": res["u200"], "fN": res["fN"], "fE": res["fE"], "fP": res["fP"],
+        "max_gap": res["max_gap"],
+        "supp_N": _supp(res["nz_N"]), "supp_E": _supp(res["nz_E"]), "supp_P": _supp(res["nz_P"]),
+        "maxr_N": res["maxr_N"], "maxr_E": res["maxr_E"], "maxr_P": res["maxr_P"],
+        "E20": res["E20"], "f_pt_src": f_pt_src, "f_pt_tot": f_pt_tot,
+    }
+
+
+def interp_log_tau(m_arr, m_tab, tau_tab):
+    lm = np.clip(np.log10(np.asarray(m_arr, dtype=float)), np.log10(m_tab[0]), np.log10(m_tab[-1]))
+    return 10.0**np.interp(lm, np.log10(m_tab), np.log10(tau_tab))
+
+
+def inf_above_tau(m_min_arr, m_tab, tau_tab):
+    """Exact inf_{m in [m_min, max(m_tab)]} tau(m) for kinematic constraint m_X >= 2 E'."""
+    vals = interp_log_tau(m_min_arr, m_tab, tau_tab)
+    out = np.empty_like(vals)
+    for i, mm in enumerate(m_min_arr):
+        m_gt = m_tab >= mm
+        out[i] = min(vals[i], float(np.min(tau_tab[m_gt]))) if np.any(m_gt) else vals[i]
+    return out
+
+
+def find_tau_crossing(m_tab, tau_tab, target=1e28):
+    """Log-log crossing mass where tau_min(m_X) crosses target [s]."""
+    for k in range(len(m_tab) - 1):
+        if (tau_tab[k] - target) * (tau_tab[k + 1] - target) <= 0.0 and tau_tab[k] != tau_tab[k + 1]:
+            frac = (np.log10(target) - np.log10(tau_tab[k])) / (np.log10(tau_tab[k + 1]) - np.log10(tau_tab[k]))
+            return float(10.0**(np.log10(m_tab[k]) + frac * (np.log10(m_tab[k + 1]) - np.log10(m_tab[k]))))
+    return np.nan
+
+
+def solve_decay_channel_mass_dep(rho, kw, mode, isrf=ISRF_BENCH4, N_20_1000=300, check_duals=True):
+    """
+    Channel- and mass-dependent decaying DM ceilings using Blanco & Hooper (1811.05988, Figs. 11-12)
+    or Cohen et al. (1612.05638, Lim_lep.pdf) lifetime limits tau_min^(c)(m_X), enforcing
+    non-overshoot Phi_DM(E) <= Phi_source(E) on [1, 1000] GeV.
+
+    Returns both:
+      - Exact single-species maxima across m_X in [40 GeV, 100 TeV] (single-mass scan)
+      - Multi-mass convex-combination primal-dual LP ceilings (sum_k y_k <= 1, A y <= 1)
+    """
+    E_lo = np.geomspace(1.0, 20.0, 60, endpoint=False)
+    n_mid = int(round(N_20_1000 * 0.58))
+    E_mid = np.geomspace(20.0, 200.0, n_mid, endpoint=False)
+    E_hi = np.geomspace(200.0, 1000.0, N_20_1000 - n_mid)
+    E_grid = np.concatenate([E_lo, E_mid, E_hi])
+    NE = len(E_grid)
+
+    bt = b_tot_exact(E_grid, B_uG=kw["B_uG"], isrf=isrf)
+    _, phi_s, _ = phi_ams_lis(E_grid, E_s=kw["E_s"])
+    lam_tab, I_tab = get_halo_table(kw["L_kpc"], kw["profile"], 1)
+
+    if mode in ("mumu_uncorr", "mumu_corr", "cohen_mumu"):
+        # Exact boosted unpolarized Michel positron spectrum: dN/dz = 5/3 - 3 z^2 + 4/3 z^3, z = 2 E'/m_X
+        m_grid = np.geomspace(40.0, 1e5, 220)
+        if mode == "mumu_uncorr":
+            tau_k = interp_log_tau(m_grid, BH_M_LEP, BH_TAU_MUMU_UNCORR)
+        elif mode == "mumu_corr":
+            tau_k = interp_log_tau(m_grid, BH_M_LEP, BH_TAU_MUMU_CORR)
+        else:
+            tau_k = interp_log_tau(m_grid, COHEN_M_MUMU, COHEN_TAU_MUMU)
+        K_eff = np.zeros((NE, len(m_grid)))
+        gx, gw = np.polynomial.legendre.leggauss(48)
+        s_n, s_w = 0.5 * (gx + 1.0), 0.5 * gw
+        FE_all, _ = get_F_lambda_sq_interp(E_grid, np.array([100.0]), K10=kw["K10"], delta=kw["delta"], B_uG=kw["B_uG"], isrf=isrf)
+        for k, mk in enumerate(m_grid):
+            Emax = 0.5 * mk
+            active = E_grid < Emax
+            if not np.any(active):
+                continue
+            Ea = E_grid[active]
+            Ep_mat = Ea[:, None] + (Emax - Ea)[:, None] * s_n[None, :]
+            dEp_w = (Emax - Ea)[:, None] * s_w[None, :]
+            z_mat = Ep_mat / Emax
+            dNdEp = (1.0 / Emax) * (5.0 / 3.0 - 3.0 * z_mat**2 + (4.0 / 3.0) * z_mat**3)
+            _, FEp_m = get_F_lambda_sq_interp(np.array([10.0]), Ep_mat.ravel(), K10=kw["K10"], delta=kw["delta"], B_uG=kw["B_uG"], isrf=isrf)
+            lam_m = np.sqrt(np.maximum(FE_all[active][:, None] - FEp_m.reshape(Ep_mat.shape), 0.0))
+            I_m = np.interp(lam_m, lam_tab, I_tab)
+            K_eff[active, k] = (C_CGS / (4.0 * np.pi * bt[active])) * (rho / (tau_k[k] * mk)) * np.sum(dEp_w * I_m * dNdEp, axis=1)
+        M_var = m_grid
+    else:
+        # Monochromatic E' = m_X / 2 (exact for X -> e+e-) or kinematic upper bound m_X >= 2 E' (eps_e+ = 1)
+        Ep_grid = np.concatenate([E_mid, E_hi, np.geomspace(1000.0, 5e4, 80)[1:]])
+        NP = len(Ep_grid)
+        F_E, F_Ep = get_F_lambda_sq_interp(E_grid, Ep_grid, K10=kw["K10"], delta=kw["delta"], B_uG=kw["B_uG"], isrf=isrf)
+        M = np.zeros((NE, NP))
+        for i in range(NE):
+            m = Ep_grid >= E_grid[i] - 1e-12
+            lam = np.sqrt(np.maximum(F_E[i] - F_Ep[m], 0.0))
+            M[i, m] = (C_CGS / (4.0 * np.pi * bt[i])) * np.interp(lam, lam_tab, I_tab)
+        m_min = 2.0 * Ep_grid
+        if mode == "ee_uncorr":
+            tau_j = interp_log_tau(m_min, BH_M_LEP, BH_TAU_EE_UNCORR)
+        elif mode == "ee_corr":
+            tau_j = interp_log_tau(m_min, BH_M_LEP, BH_TAU_EE_CORR)
+        elif mode == "cohen_ee":
+            tau_j = interp_log_tau(m_min, COHEN_M_EE, COHEN_TAU_EE)
+        elif mode == "tautau_kin":
+            tau_j = inf_above_tau(m_min, BH_M_LEP, BH_TAU_TAUTAU_UNCORR)
+        elif mode == "bb_kin":
+            tau_j = inf_above_tau(m_min, BH_M_BB, BH_TAU_BB_UNCORR)
+        elif mode == "env_uncorr":
+            # Weakest SM two-body channel in Blanco & Hooper Fig. 11 over [10 GeV, 100 TeV] is mu+mu-
+            tau_j = inf_above_tau(m_min, BH_M_LEP, BH_TAU_MUMU_UNCORR)
+        elif mode == "env_corr":
+            tau_j = inf_above_tau(m_min, BH_M_LEP, BH_TAU_MUMU_CORR)
+        else:
+            raise ValueError(mode)
+        K_eff = M * (0.5 * rho / (tau_j * Ep_grid))[None, :]
+        M_var = m_min
+
+    lp = _solve_primal_dual_metrics(K_eff, E_grid, phi_s, bt, check_duals=check_duals)
+
+    # Exact single-mass maxima (each column scaled by min(1, 1/max(A[:,k])) to enforce non-overshoot)
+    A = lp["A"]
+    m20, m200 = lp["m20"], lp["m200"]
+    E20, w20, ps20, bt20 = lp["E20"], lp["w20"], lp["ps20"], lp["bt20"]
+    K20 = K_eff[m20, :]
+    sc = np.minimum(1.0, 1.0 / np.maximum(np.max(A, axis=0), 1e-30))
+    u20_col = np.min(A[m20, :], axis=0) * sc
+    u200_col = np.min(A[m200, :], axis=0) * sc
+    iu20, iu200 = int(np.argmax(u20_col)), int(np.argmax(u200_col))
+
+    def _s1(wt):
+        vals = ((w20 * wt) @ K20 / float(np.sum(w20 * wt * ps20))) * sc
+        ix = int(np.argmax(vals))
+        return float(vals[ix]), float(M_var[ix])
+
+    fN_1m, mN_1m = _s1(np.ones_like(E20))
+    fE_1m, mE_1m = _s1(E20)
+    fP_1m, mP_1m = _s1(bt20)
+
+    return {
+        "u20_lp": lp["u20"], "u200_lp": lp["u200"], "fN_lp": lp["fN"], "fE_lp": lp["fE"], "fP_lp": lp["fP"],
+        "max_gap": lp["max_gap"],
+        "u20_1m": float(u20_col[iu20]), "m_u20_1m": float(M_var[iu20]),
+        "u200_1m": float(u200_col[iu200]), "m_u200_1m": float(M_var[iu200]),
+        "fN_1m": fN_1m, "mN_1m": mN_1m, "fE_1m": fE_1m, "mE_1m": mE_1m, "fP_1m": fP_1m, "mP_1m": mP_1m,
     }
 
 
@@ -645,9 +839,9 @@ def analytic_continuous_binned(age_kyr, B_uG=4.0, mode="burst", tau0_kyr=10.0, g
 # ==============================================================================
 def main():
     t_start = time.time()
-    print("=" * 92)
-    print("PC-001778 VERIFICATION SUITE (REVISED): COSMIC-RAY POSITRON EXCESS CONSTRAINTS")
-    print("=" * 92)
+    print("=" * 94)
+    print("PC-001778 VERIFICATION SUITE (REV. 2): COSMIC-RAY POSITRON EXCESS CONSTRAINTS")
+    print("=" * 94)
 
     # --- SECTION A: Cooling, Kernel & Propagation Identities ---
     planck_err = abs(np.sum(_PW) / _PNORM - 1.0)
@@ -671,23 +865,27 @@ def main():
     slab_diff = float(np.max(np.abs(G_z_slab(z_chk, 0.7 * 4.64 - 1e-6, 4.64) - G_z_slab(z_chk, 0.7 * 4.64 + 1e-6, 4.64))))
     assert slab_diff < 1e-6
 
-    # Verify vectorized F(E) = lambda_D^2(E, E_top) against direct 48-pt Gauss-Legendre integration
     E_lam_chk = np.array([1.0, 20.0, 100.0, 300.0, 810.0])
     Ep_lam_chk = np.array([20.0, 200.0, 500.0, 1000.0, 1e4])
     F_e_v, F_ep_v = get_F_lambda_sq_interp(E_lam_chk, Ep_lam_chk, K10=0.31, delta=0.48, B_uG=4.0)
-    lam_errs = []
-    for i in range(len(E_lam_chk)):
-        lam_fast = np.sqrt(max(F_e_v[i] - F_ep_v[i], 0.0))
-        lam_ref = compute_lambda_D_kpc(E_lam_chk[i], Ep_lam_chk[i], K10=0.31, delta=0.48, B_uG=4.0)
-        lam_errs.append(abs(lam_fast / lam_ref - 1.0))
+    lam_errs = [abs(np.sqrt(max(F_e_v[i] - F_ep_v[i], 0.0)) / compute_lambda_D_kpc(E_lam_chk[i], Ep_lam_chk[i], K10=0.31, delta=0.48, B_uG=4.0) - 1.0)
+                for i in range(len(E_lam_chk))]
     assert max(lam_errs) < 1e-5, f"Vectorized lambda_D check failed: {max(lam_errs)}"
 
-    print(f"\n[A] Blumenthal-Gould KN Kernel & Propagation Verified:")
+    # Verify exact boosted Michel spectrum normalization & energy fraction (mu+ -> e+ nu_e nu_mubar)
+    z_m = np.linspace(0.0, 1.0, 10001)
+    michel_pdf = 5.0 / 3.0 - 3.0 * z_m**2 + (4.0 / 3.0) * z_m**3
+    michel_norm = float(np.trapezoid(michel_pdf, z_m))
+    michel_ez = float(np.trapezoid(z_m * michel_pdf, z_m))
+    assert abs(michel_norm - 1.0) < 1e-8 and abs(michel_ez - 0.35) < 1e-8
+
+    print(f"\n[A] Blumenthal-Gould KN Kernel, Propagation & Michel Spectrum Verified:")
     print(f"    Planck err={planck_err:.2e}, Thomson err={th_err:.2e}, max K_IC mean-loss err={max(k_errs):.2e}")
     print(f"    3D Slab Image-vs-Fourier diff={slab_diff:.2e}, vectorized lambda_D max rel err={max(lam_errs):.2e}")
+    print(f"    Boosted Michel spectrum: int(dN/dz)={michel_norm:.8f}, <E_e+/E_mu>={michel_ez:.6f} (65% lost to neutrinos)")
 
     # --- SECTION B: Part I — Theorem 1 & Multi-Metric 3D Halo LP (s-Wave, Decaying, p-Wave) ---
-    print("\n[B] PART I: MODEL-INDEPENDENT DARK MATTER CEILINGS (ALL METRICS: UNIFORM, SUB-BAND, INTEGRATED)")
+    print("\n[B] PART I: MODEL-INDEPENDENT & CHANNEL-DEPENDENT DARK MATTER CEILINGS")
 
     # B1. Theorem 1: Discrete-KN Radiative-Power Inequality across all 3 astrophysical corners
     print("  [B1] Theorem 1 (Discrete-KN Radiative-Power Inequality, E_min=20 GeV, f_eff>=0.40):")
@@ -710,7 +908,6 @@ def main():
     assert 0.165 < t1_res["fiducial"][4] < 0.175 and 0.350 < t1_res["favorable"][4] < 0.365
 
     # B2. 3D Finite-Halo Primal-Dual LP Suite for s-Wave Annihilating DM
-    #     Non-overshoot enforced across [1, 1000] GeV: Phi_DM(E) <= Phi_source(E)
     P_str = 0.5 * (0.3**2) * P_ANN_PLANCK
     P_fid = 0.5 * (0.4**2) * P_ANN_PLANCK
     P_fav = 0.5 * (0.5**2) * P_ANN_PLANCK
@@ -731,33 +928,28 @@ def main():
         s_res[lbl] = out
         print(f"    {lbl:20s} | {out['u20']:13.4f} | {out['u200']:14.4f} | {out['fN']:12.4f} | {out['fE']:12.4f} | {out['fP']:12.4f} | {out['max_gap']:8.1e}")
 
-    # Verify grid convergence (N=200 vs N=400) on Fiducial NFW & Favorable Einasto
+    # Grid convergence (N=200 vs N=400)
     r_fid_200 = solve_dm_lp_suite(**s_cases[1][1], N_20_1000=200, check_duals=False)
     r_fid_400 = solve_dm_lp_suite(**s_cases[1][1], N_20_1000=400, check_duals=False)
     r_fav_200 = solve_dm_lp_suite(**s_cases[5][1], N_20_1000=200, check_duals=False)
     r_fav_400 = solve_dm_lp_suite(**s_cases[5][1], N_20_1000=400, check_duals=False)
     max_grid_diff = max(
-        abs(r_fid_400[k] - r_fid_200[k]) / r_fid_400[k] for k in ["u20", "u200", "fN", "fE", "fP"]
+        max(abs(r_fid_400[k] - r_fid_200[k]) / r_fid_400[k] for k in ["u20", "u200", "fN", "fE", "fP"]),
+        max(abs(r_fav_400[k] - r_fav_200[k]) / r_fav_400[k] for k in ["u20", "u200", "fN", "fE", "fP"]),
     )
-    max_grid_diff = max(max_grid_diff, max(
-        abs(r_fav_400[k] - r_fav_200[k]) / r_fav_400[k] for k in ["u20", "u200", "fN", "fE", "fP"]
-    ))
     assert max_grid_diff < 0.005, f"LP grid convergence > 0.5%: {max_grid_diff}"
     print(f"    Grid convergence check (N=200 vs N=400): max relative change across all 5 metrics = {max_grid_diff:.3%}")
 
-    # Assert key reviewer-verified benchmarks
     rfid = s_res["fiducial (NFW)"]
     rfav = s_res["favorable (Einasto)"]
     assert 0.190 < rfid["u20"] < 0.196 and 0.408 < rfav["u20"] < 0.418
     assert 0.540 < rfid["fN"] < 0.555 and 0.915 < rfav["fN"] < 0.925
     assert 0.368 < rfid["fE"] < 0.378 and 0.715 < rfav["fE"] < 0.725
-    assert rfav["u200"] >= 0.590, f"Expected favorable [200-1000] uniform >= 0.59, got {rfav['u200']}"
+    assert rfav["u200"] >= 0.590
     print(f"    Optimal injection supports (Fiducial NFW): f_N E'={rfid['supp_N'][0]:.1f} GeV (max Phi/Phi_s={rfid['maxr_N']:.3f}), "
           f"f_E E'={rfid['supp_E'][0]:.1f} GeV (max={rfid['maxr_E']:.3f}), f_P E'={rfid['supp_P'][0]:.1f} GeV")
     print(f"    Optimal injection supports (Favorable Ein): f_N E'=[{rfav['supp_N'][0]:.1f},{rfav['supp_N'][1]:.1f}] GeV (saturated), "
           f"f_E E'=[{rfav['supp_E'][0]:.1f},{rfav['supp_E'][1]:.1f}] GeV, f_P E'=[{rfav['supp_P'][0]:.1f},{rfav['supp_P'][1]:.1f}] GeV")
-
-    # Guaranteed minimum astrophysical primary shares (honestly separated by metric!)
     print("    Guaranteed Minimum Astrophysical Primary Shares (1 - DM ceiling, s-wave):")
     print(f"      At most-constrained energy in [20,1000] GeV (1 - alpha_unif): fiducial >= {1-rfid['u20']:.4f}, favorable >= {1-rfav['u20']:.4f}")
     print(f"      At most-constrained energy in [200,1000] GeV (1 - u200)     : fiducial >= {1-rfid['u200']:.4f}, favorable >= {1-rfav['u200']:.4f}")
@@ -765,7 +957,6 @@ def main():
     print(f"      Integrated [20,1000] GeV energy flux (1 - f_E)              : fiducial >= {1-rfid['fE']:.4f}, favorable >= {1-rfav['fE']:.4f}")
     print(f"      Integrated [20,1000] GeV 3D radiative power (1 - f_P)       : fiducial >= {1-rfid['fP']:.4f}, favorable >= {1-rfav['fP']:.4f}")
 
-    # Sensitivity check against 6-component Delahaye et al. (2010) / Fang et al. (2021) ISRF
     r_fid_6 = solve_dm_lp_suite(**s_cases[1][1], isrf=ISRF_FANG21_6, N_20_1000=300, check_duals=False)
     r_fav_6 = solve_dm_lp_suite(**s_cases[5][1], isrf=ISRF_FANG21_6, N_20_1000=300, check_duals=False)
     print("    Sensitivity to 6-comp Delahaye+10 / Fang+21 ISRF (u_rad=1.285 eV/cm^3):")
@@ -773,15 +964,6 @@ def main():
           f"f_N={r_fid_6['fN']:.4f}, f_E={r_fid_6['fE']:.4f}, f_P={r_fid_6['fP']:.4f}")
     print(f"      Favorable Ein: unif[20-1000]={r_fav_6['u20']:.4f}, unif[200-1000]={r_fav_6['u200']:.4f}, "
           f"f_N={r_fav_6['fN']:.4f}, f_E={r_fav_6['fE']:.4f}, f_P={r_fav_6['fP']:.4f}")
-
-    # Pointwise single-energy ceiling table (fiducial NFW)
-    print("    Pointwise single-energy s-wave DM ceiling f_DM^max(E) (fiducial NFW, vs source / vs total):")
-    for E_c in [20.0, 50.0, 100.0, 300.0, 500.0, 810.0, 1000.0]:
-        idx = int(np.argmin(np.abs(rfid["E20"] - E_c)))
-        E_val = rfid["E20"][idx]
-        pd_i, ps_i, pt_i = phi_ams_lis(E_val)
-        print(f"      E={E_val:6.1f} GeV: f_sec(AMS-diff)={pd_i/pt_i:.3f}, "
-              f"f_DM^max(src)={rfid['f_pt_src'][idx]:.3f}, f_DM^max(tot)={rfid['f_pt_tot'][idx]:.3f}")
 
     # B3. Discrete-KN vs Continuous Invariance Across ALL 5 Metrics (Homogeneous N=200)
     N_bol = 200
@@ -821,8 +1003,7 @@ def main():
     _, ps_cap, _ = phi_ams_lis(Eg_b[m_cap])
     _, ps_20, _ = phi_ams_lis(Eg_b[m_20])
     w20_b = trapz_weights(Eg_b[m_20])
-    bol_res = []
-    pts100, pts300 = [], []
+    bol_res, pts100, pts300 = [], [], []
     for Gm in [G_cont, G_disc]:
         K_cap = (C_CGS / (4 * np.pi)) * (Gm[m_cap, :] / dE_b[m_cap, None]) * P_fid / (Eg_b * F_EFF_FLOOR)[None, :]
         A_cap = K_cap / ps_cap[:, None]
@@ -858,8 +1039,10 @@ def main():
     print(f"    Single-energy peak enhancement: @100 GeV {pts100[0]:.3f}->{pts100[1]:.3f} (+{(pts100[1]/pts100[0]-1):.1%}), "
           f"@300 GeV {pts300[0]:.3f}->{pts300[1]:.3f} (+{(pts300[1]/pts300[0]-1):.1%})")
 
-    # B4. Decaying Dark Matter (ALL 5 METRICS + Critical Lifetimes) & p-Wave Halo Bound
-    print("\n  [B4] Decaying DM 3D Halo LP Suite (Phi_DM <= Phi_source on [1, 1000] GeV, f_eff=1):")
+    # B4. Decaying Dark Matter:
+    #     (B4a) Fixed-lifetime reference benchmarks (NOT a universal floor!)
+    #     (B4b) Channel- and mass-dependent Blanco & Hooper (1811.05988, Figs. 11 & 12) + Cohen et al. (1612.05638) limits
+    print("\n  [B4a] Decaying DM Fixed-Lifetime Reference Benchmarks (arbitrary Q(E')>=0, eps_e+=1, NOT a universal floor):")
     print(f"    {'Case':24s} | {'unif[20-1000]':>13s} | {'unif[200-1000]':>14s} | {'f_N[20-1000]':>12s} | {'f_E[20-1000]':>12s} | {'f_P[20-1000]':>12s} | {'max gap':>8s}")
     dec_cfg = [
         ("strict NFW",    0.3, dict(B_uG=5.0, K10=0.36, delta=0.53, L_kpc=3.7,  profile="NFW",     power=1, f_eff_floor=1.0, E_s=1120.0)),
@@ -870,13 +1053,12 @@ def main():
     for tau in [2e27, 1e28, 5e28]:
         for name_d, rho_d, kw_d in dec_cfg:
             out_d = solve_dm_lp_suite(**kw_d, P_budget=0.5 * rho_d / tau, N_20_1000=300, check_duals=True)
-            assert out_d["max_gap"] < 1e-10, f"Decaying LP duality gap too large: {out_d['max_gap']}"
+            assert out_d["max_gap"] < 1e-10
             dec_res[(name_d, tau)] = out_d
             lbl_d = f"{name_d} tau={tau:.0e}"
             print(f"    {lbl_d:24s} | {out_d['u20']:13.4f} | {out_d['u200']:14.4f} | {out_d['fN']:12.4f} | {out_d['fE']:12.4f} | {out_d['fP']:12.4f} | {out_d['max_gap']:8.1e}")
 
-    # Decaying DM threshold lifetimes for 100% uniform vs 50% integrated f_N / f_E
-    print("    Decaying DM Critical Lifetimes:")
+    print("    Decaying DM Critical Lifetimes (constant-tau reference):")
     for name_d, rho_d, kw_d in dec_cfg:
         r_ref = dec_res[(name_d, 1e28)]
         tau_100_u20 = 1e28 * r_ref["u20"]
@@ -893,6 +1075,65 @@ def main():
         tau_50_fE = _find_tau("fE", 0.50)
         print(f"      {name_d:13s}: tau(100% unif[20-1000])<={tau_100_u20:.2e} s, tau(100% unif[200-1000])<={tau_100_u200:.2e} s | "
               f"tau(50% f_N)<={tau_50_fN:.2e} s, tau(50% f_E)<={tau_50_fE:.2e} s")
+
+    # B4b. Channel- & Mass-Dependent Decaying DM Bounds from Blanco & Hooper (1811.05988, Figs. 11 & 12) + Cohen et al. (1612.05638)
+    m_x_ee = find_tau_crossing(BH_M_LEP, BH_TAU_EE_UNCORR, 1e28)
+    m_x_mu = find_tau_crossing(BH_M_LEP, BH_TAU_MUMU_UNCORR, 1e28)
+    m_x_tau = find_tau_crossing(BH_M_LEP, BH_TAU_TAUTAU_UNCORR, 1e28)
+    m_x_bb = find_tau_crossing(BH_M_BB, BH_TAU_BB_UNCORR, 1e28)
+    assert 130.0 < m_x_ee < 150.0 and 450.0 < m_x_mu < 500.0
+    assert interp_log_tau(100.0, BH_M_LEP, BH_TAU_MUMU_UNCORR) < 5e27
+    print("\n  [B4b] Channel- & Mass-Dependent Decaying DM Limits (Blanco & Hooper 1811.05988 Figs. 11-12; Cohen+17 1612.05638):")
+    print(f"    BH19 primary (uncorr sys) 1e28 s crossing masses: mu+mu-={m_x_mu:.1f} GeV (tau@100GeV={interp_log_tau(100.0, BH_M_LEP, BH_TAU_MUMU_UNCORR):.2e} s), "
+          f"e+e-={m_x_ee:.1f} GeV (tau@100GeV={interp_log_tau(100.0, BH_M_LEP, BH_TAU_EE_UNCORR):.2e} s), tau+tau-={m_x_tau:.1f} GeV, bb={m_x_bb:.1f} GeV")
+    print(f"    BH19 corr sys (Fig. 11 dashed): mu+mu- @100GeV/1TeV={interp_log_tau(100.0, BH_M_LEP, BH_TAU_MUMU_CORR):.2e}/{interp_log_tau(1000.0, BH_M_LEP, BH_TAU_MUMU_CORR):.2e} s; "
+          f"e+e- @100GeV/1TeV={interp_log_tau(100.0, BH_M_LEP, BH_TAU_EE_CORR):.2e}/{interp_log_tau(1000.0, BH_M_LEP, BH_TAU_EE_CORR):.2e} s")
+    print(f"    {'Channel / Limit':22s} | {'Cfg':7s} | {'1m u20':>6s} {'1m u200':>7s} {'1m fN':>6s} (m_X)   {'1m fE':>6s} || {'LP u20':>6s} {'LP u200':>7s} {'LP fN':>6s} {'LP fE':>6s} {'LP fP':>6s} | {'gap':>7s}")
+
+    dec_ch_cfg = [
+        ("fid NFW", 0.4, dict(B_uG=4.0, K10=0.31, delta=0.48, L_kpc=4.64, profile="NFW",     E_s=810.0)),
+        ("fav Ein", 0.5, dict(B_uG=3.0, K10=0.26, delta=0.43, L_kpc=6.0,  profile="Einasto", E_s=630.0)),
+    ]
+    dec_ch_res = {}
+    modes_bh = [
+        ("BH19 e+e- (uncorr)",    "ee_uncorr"),
+        ("BH19 mu+mu- (uncorr)",  "mumu_uncorr"),
+        ("BH19 tau+tau- (kin)",   "tautau_kin"),
+        ("BH19 bb (kin)",         "bb_kin"),
+        ("BH19 SM-env (uncorr)",  "env_uncorr"),
+        ("BH19 e+e- (corr sys)",  "ee_corr"),
+        ("BH19 mu+mu- (corr)",    "mumu_corr"),
+        ("BH19 SM-env (corr)",    "env_corr"),
+        ("Cohen17 e+e- (IG)",     "cohen_ee"),
+        ("Cohen17 mu+mu- (IG)",   "cohen_mumu"),
+    ]
+    for lbl_m, mode_m in modes_bh:
+        for cname, rho_c, kw_c in dec_ch_cfg:
+            chk_d = mode_m in ("ee_uncorr", "mumu_uncorr", "env_uncorr", "ee_corr")
+            r = solve_decay_channel_mass_dep(rho_c, kw_c, mode=mode_m, N_20_1000=300, check_duals=chk_d)
+            if chk_d:
+                assert r["max_gap"] < 1e-7, f"Decay channel LP gap too large: {r['max_gap']}"
+            dec_ch_res[(mode_m, cname)] = r
+            gap_s = f"{r['max_gap']:.1e}" if chk_d else "  --   "
+            print(f"    {lbl_m:22s} | {cname:7s} | {r['u20_1m']:6.4f} {r['u200_1m']:7.4f} {r['fN_1m']:6.4f} ({r['mN_1m']:4.0f}G) {r['fE_1m']:6.4f} || "
+                  f"{r['u20_lp']:6.4f} {r['u200_lp']:7.4f} {r['fN_lp']:6.4f} {r['fE_lp']:6.4f} {r['fP_lp']:6.4f} | {gap_s}")
+
+    # Assert key physical findings of Request #2
+    assert dec_ch_res[("ee_uncorr", "fid NFW")]["fN_1m"] > dec_res[("fiducial NFW", 1e28)]["fN"]  # exceeds erroneous flat 1e28 cap!
+    assert dec_ch_res[("env_uncorr", "fav Ein")]["fN_lp"] > 0.50   # channel-agnostic SM envelope exceeds 50% in fav corner!
+    assert dec_ch_res[("ee_corr", "fid NFW")]["fN_1m"] > 0.50      # correlated-sys e+e- exceeds 50% even in fiducial NFW!
+    assert dec_ch_res[("cohen_mumu", "fid NFW")]["fN_1m"] > 0.80   # Cohen+17 low-mass mu+mu- reaches >80% f_N!
+    assert dec_ch_res[("ee_uncorr", "fav Ein")]["u200_lp"] < 0.05 and dec_ch_res[("mumu_uncorr", "fav Ein")]["u200_lp"] < 0.05
+    assert dec_ch_res[("ee_corr", "fav Ein")]["u200_lp"] < 0.20 and dec_ch_res[("mumu_corr", "fav Ein")]["u200_lp"] < 0.15
+
+    # 6-component Fang et al. (2021) ISRF sensitivity on primary BH19 e+e- & mu+mu-
+    r_ee6_fid = solve_decay_channel_mass_dep(0.4, dec_ch_cfg[0][2], mode="ee_uncorr", isrf=ISRF_FANG21_6, N_20_1000=300, check_duals=False)
+    r_ee6_fav = solve_decay_channel_mass_dep(0.5, dec_ch_cfg[1][2], mode="ee_uncorr", isrf=ISRF_FANG21_6, N_20_1000=300, check_duals=False)
+    r_mu6_fid = solve_decay_channel_mass_dep(0.4, dec_ch_cfg[0][2], mode="mumu_uncorr", isrf=ISRF_FANG21_6, N_20_1000=300, check_duals=False)
+    r_mu6_fav = solve_decay_channel_mass_dep(0.5, dec_ch_cfg[1][2], mode="mumu_uncorr", isrf=ISRF_FANG21_6, N_20_1000=300, check_duals=False)
+    print("    6-comp Fang+21 ISRF check (BH19 primary uncorr): "
+          f"e+e- 1m f_N={r_ee6_fid['fN_1m']:.4f}/{r_ee6_fav['fN_1m']:.4f} (fid/fav), "
+          f"mu+mu- 1m f_N={r_mu6_fid['fN_1m']:.4f}/{r_mu6_fav['fN_1m']:.4f}")
 
     # Velocity-independent / p-wave halo bound for 100% uniform coverage of [20, 1000] GeV
     sv_m_nfw = (P_ANN_PLANCK / F_EFF_FLOOR) / s_res["fiducial (NFW)"]["u20"]
@@ -919,14 +1160,13 @@ def main():
               f"D_E shares: Opt+UV={de_ou/de:.1%}, IR(30K)={de_ir/de:.1%}, CMB={1.0-(de_ou+de_ir)/de:.1%}")
     assert ir_shares[500.0] > 0.50 and ir_shares[1000.0] > 0.75
 
-    # Check IR turnover under 6-component Fang et al. (2021) ISRF as well
     de6_810 = D_E_KN_exact(810.0, isrf=ISRF_FANG21_6)
     de6_1000 = D_E_KN_exact(1000.0, isrf=ISRF_FANG21_6)
     ir6_810 = D_E_KN_exact(810.0, isrf=ISRF_FANG21_6[1:3]) / de6_810
     ir6_1000 = D_E_KN_exact(1000.0, isrf=ISRF_FANG21_6[1:3]) / de6_1000
     print(f"    (6-comp Fang+21 ISRF check: FIR+MIR D_E share = {ir6_810:.1%} @810 GeV, {ir6_1000:.1%} @1000 GeV)")
 
-    # C2. Deterministic Zero-Diffusion Comoving Discrete-KN Solver (B=4 uG primary + B=3,5 uG sensitivity)
+    # C2. Deterministic Zero-Diffusion Comoving Discrete-KN Solver
     _, _, phi_tot_ams = phi_ams_lis(E_AMS_BINS)
     N_est = phi_tot_ams * DE_AMS
     N_est = N_est / N_est[np.argmin(np.abs(E_AMS_BINS - 30.0))] * 4500.0
@@ -963,7 +1203,6 @@ def main():
                   f"max_z2(C/KN)={z2_c:5.2f}/{z2_k:5.2f} (KN/C={z2_k/z2_c:.3f})")
     assert all(0.25 < r < 0.60 for r in pure_kn_ratios)
 
-    # Grid convergence dxi=5.0 vs dxi=2.5 kyr
     sol_2p5 = build_comoving_solver(B_uG=4.0, E_min=150.0, E_max=3e4, dxi_kyr=2.5)
     N_b5, _ = evolve_comoving(sol_5, 535.0, mode="burst")
     N_b25, _ = evolve_comoving(sol_2p5, 535.0, mode="burst")
@@ -977,7 +1216,6 @@ def main():
     assert conv_err < 0.01
     print(f"    Comoving Grid Convergence (B1055-52 burst, dxi=5.0 vs 2.5 kyr): dI2={I2_5:.3f} vs {I2_25:.3f} (rel diff={conv_err:.2%})")
 
-    # Magnetic-field bracket sensitivity (B=3 uG and B=5 uG)
     bfield_kn_ratios = []
     for B_var in [3.0, 5.0]:
         sol_B = build_comoving_solver(B_uG=B_var, E_min=150.0, E_max=3e4, dxi_kyr=5.0)
@@ -1040,7 +1278,6 @@ def main():
     log_E_tab_s = np.log(E_tab)
 
     def det_cont_2z_binned(age_s_k, G_tab_s, mode):
-        """Exact deterministic 2-zone continuous-cooling binned spectrum (zero MC noise)."""
         age_s = age_s_k * KYR_S
         out = np.zeros(len(E_AMS_BINS))
         for b in np.where(mask_hi)[0]:
@@ -1089,7 +1326,6 @@ def main():
             ph_c = 0.50 * pb + (0.50 / np.max(Nc_ex / pb)) * Nc_ex
             I2c_fk, _, z2c_fk = compute_triplet_I2(Eb, ph_c, ph_c * eb)
 
-            # Stratified variance-reduced Feynman-Kac discrete-KN MC (N=400k)
             rng = np.random.default_rng(123)
             N_p = 400000
             g1 = 1.0 - 1.7
@@ -1151,8 +1387,7 @@ def main():
             print(f"    {lbl_fk} [{mode_fk:8s}]: dI2_20yr(C_2z/KN_2z)={I2c_fk:.3f}/{I2k_fk:.3f} "
                   f"(KN/C_2z={r_fk:.4f}, vs 1z-C={r_cum:.4f}) | max_z2={z2c_fk:.2f}/{z2k_fk:.2f}")
 
-    # C4. Non-Central Chi-Square 20-year AMS-02 3-sigma Detection Rate
-    #     DERIVED DIRECTLY FROM COMPUTED SUPPRESSION RATIOS (ZERO HARDCODED FACTORS!)
+    # C4. Non-Central Chi-Square 20-year AMS-02 3-sigma Detection Rate (ZERO hand-set ratios)
     all_b4_kn_ratios = pure_kn_ratios + fk_kn_ratios
     all_b345_kn_ratios = all_b4_kn_ratios + bfield_kn_ratios
     R_pure_min, R_pure_med, R_pure_max = min(pure_kn_ratios), float(np.median(pure_kn_ratios)), max(pure_kn_ratios)
@@ -1334,16 +1569,15 @@ def main():
     print("    Dipole anisotropy upper bound (<0.019 PASS): " +
           ", ".join([f"@{e:.0f}GeV={d:.4f}" for e, d in dips]))
 
-    # Global Galactic PWN pair power density sanity check
     P_pair_ams = 2.0 * t1_res["fiducial"][2]
     V_halo = np.pi * (12.0 * KPC_CM)**2 * (2.0 * 4.64 * KPC_CM)
     P_psr_gal = ((1.0 / (50.0 * YR_S)) * 0.10 * (1e49 / GEV_TO_ERG)) / V_halo
     print(f"  Global Galactic PWN Energy Budget: P_PSR/P_AMS = {P_psr_gal/P_pair_ams:.2f} "
           f"(only eta_eff={0.10*P_pair_ams/P_psr_gal:.2%} needed above 20 GeV)")
 
-    print("\n" + "=" * 92)
+    print("\n" + "=" * 94)
     print(f"ALL ASSERTIONS PASSED SUCCESSFULLY! Total runtime: {time.time()-t_start:.1f}s")
-    print("=" * 92)
+    print("=" * 94)
 
 
 if __name__ == "__main__":
