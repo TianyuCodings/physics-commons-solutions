@@ -57,9 +57,15 @@ TEST 5: Boost-Balanced Spinor Pairing, Spherical Monotonicity, Separation
 ========================================================================
   Spinor pairing (200 trials + eta=8.0): F=1.000000, (t1+t2)/2=2.5000000000 (exact sqrt(mu^2-|J|^2)=2.5000000000)
   Spherically symmetric monotonicity: analytic_err=8.327e-17, fd_err=2.101e-10
-  Wiggly Minkowski graph enclosing S_1 at rho=1.02: |S_rho|/|S_1| = 0.664969 < 1 (no MOTS/MITS)
+  Smooth cosine graph t = psi(rho) eps T_200(z/rho) (a=0.999, rho0=1.02, w=0.018):
+    max|psi'|=121.9440, A_max=0.386004, B_max=0.998001, global max|grad t|^2=0.998001 (< 1)
+    Pole smoothness: max|g-g_fd|=1.43e-09, max|H-H_fd|=1.26e-06, north-pole vacuum |mu|/(|K|^2/16pi)=3.36e-10, |J|_g=6.38e-11
+    Exact area ratio |S_1.02|/|S_1| = 0.66498225 (< 1; N->inf elliptic limit = 0.66498487)
+  Sharpened smooth graph t_kappa = (rho*b(rho)/15000) arcsin(0.9999 T_15000(z/rho)):
+    Analytic ub |grad t_k|^2 <= 0.999967 (< 1), exact max|grad t_k|^2 = 0.999800 (< 1), 3D FD peak=0.999800
+    Exact area ratio |S_1.02|/|S_1| = 0.05287617 (<< 1; N->inf limit = 0.05287617 -> 0 as kappa->1^-)
   [PASS] TEST 5
 
 ========================================================================
-ALL 5 VERIFICATION SUITES PASSED SUCCESSFULLY in 19.42s!
+ALL 5 VERIFICATION SUITES PASSED SUCCESSFULLY in 17.08s!
 ========================================================================

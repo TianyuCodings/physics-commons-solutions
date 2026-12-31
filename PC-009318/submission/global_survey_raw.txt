@@ -1,0 +1,47 @@
+PC-009318 Global Stratified Survey (workers=16, numba=True, quick=False)
+==============================================================================
+  [0.00,  0.35] N= 128000 ( 12.6s): cap=90.351+/-0.083%, to=0.040%, cumV_cap=    0.2+/-  0.0, med|dH|=8.8e-10
+  [0.35,  1.20] N= 160000 (  6.6s): cap=71.722+/-0.113%, to=0.124%, cumV_cap=    5.2+/-  0.0, dV/dlnR=   4.1+/- 0.0, med|dH|=3.8e-10
+  [1.20,  2.50] N= 160000 (  7.9s): cap=53.703+/-0.125%, to=0.281%, cumV_cap=   36.5+/-  0.1, dV/dlnR=  42.6+/- 0.1, med|dH|=2.3e-10
+  [2.50,  6.00] N= 192000 (  5.4s): cap=22.199+/-0.095%, to=0.387%, cumV_cap=  222.8+/-  0.8, dV/dlnR= 212.8+/- 0.9, med|dH|=2.0e-10
+  [6.00, 15.00] N= 192000 (  6.6s): cap= 3.380+/-0.041%, to=0.048%, cumV_cap=  670.1+/-  5.5, dV/dlnR= 488.1+/- 6.0, med|dH|=2.5e-10
+  [15.00, 35.00] N= 128000 (  4.3s): cap= 0.360+/-0.017%, to=0.013%, cumV_cap= 1266.0+/- 28.2, dV/dlnR= 703.3+/-32.7, med|dH|=2.2e-10
+  [35.00, 80.00] N=  96000 (  2.8s): cap= 0.024+/-0.005%, to=0.001%, cumV_cap= 1736.8+/-102.1, dV/dlnR= 569.5+/-118.7, med|dH|=1.8e-10
+
+Combined [0.00, 2.50]: cap = 55.746 +/- 0.112% (to = 0.263%)
+Cumulative capture volume at R=80: 1736.8 +/- 102.1 (timeout upper shift <= +51.0; exact asymptotic slope K_cap = 72*sqrt(3)*pi = 391.78)
+
+Voxel-coverage support test on F = S^3 / D_3 (N_fund=1,056,000 = 6,336,000 full-space):
+  Coarse 10x5x10 (500 voxels = 3,000 S^3 cells):    500 / 500 (100.00%)
+  Fine   16x8x16 (2,048 voxels = 12,288 S^3 cells): 2040 / 2048 (99.61%)
+  Unhit fine voxels (8): theta_mid in [144.9 deg, 164.9 deg]
+
+Truncated Angular Profile f_bar_{R=80}(theta):
+  [  0.0,   5.0] deg: f_bar =   3.0662e+08 +/-  1.131e+06 (raw hits=  41955)
+  [  5.0,  15.0] deg: f_bar =   1.1730e+07 +/-  4.320e+04 (raw hits= 129708)
+  [ 15.0,  30.0] deg: f_bar =   4.6778e+05 +/-  3.810e+03 (raw hits= 122296)
+  [ 30.0,  45.0] deg: f_bar =   6.9331e+04 +/-  9.639e+02 (raw hits=  98985)
+  [ 45.0,  60.0] deg: f_bar =   2.3319e+04 +/-  4.336e+02 (raw hits=  90522)
+  [ 60.0,  75.0] deg: f_bar =   1.3608e+04 +/-  2.813e+02 (raw hits=  86404)
+  [ 75.0,  90.0] deg: f_bar =   1.3058e+04 +/-  2.613e+02 (raw hits=  72909)
+  [ 90.0, 105.0] deg: f_bar =   2.5056e+03 +/-  1.108e+02 (raw hits=  26436)
+  [105.0, 120.0] deg: f_bar =   2.1449e+02 +/-  2.983e+01 (raw hits=  11941)
+  [120.0, 135.0] deg: f_bar =   9.6228e+01 +/-  2.261e+01 (raw hits=   5464)
+  [135.0, 150.0] deg: f_bar =   9.1747e+01 +/-  2.953e+01 (raw hits=   1714)
+  [150.0, 160.0] deg: f_bar =   1.1390e+01 +/-  5.688e+00 (raw hits=    154)
+  [160.0, 170.0] deg: f_bar =   5.9590e-04 +/-  2.956e-04 (raw hits=     34)
+  [170.0, 180.0] deg: f_bar =   1.2678e-04 +/-  8.964e-05 (raw hits=      2)
+
+Truncated Shape-Latitude Profile f_lat_{R=80}(w_3):
+  w3 in [-1.0, -0.8]: f_lat =   1.2647e+04 +/-  3.316e+02 (raw hits=  26387)
+  w3 in [-0.8, -0.6]: f_lat =   7.1433e+03 +/-  2.464e+02 (raw hits=  31164)
+  w3 in [-0.6, -0.4]: f_lat =   7.2495e+03 +/-  2.455e+02 (raw hits=  38923)
+  w3 in [-0.4, -0.2]: f_lat =   7.5211e+03 +/-  2.495e+02 (raw hits=  43724)
+  w3 in [-0.2, +0.0]: f_lat =   8.1986e+03 +/-  2.617e+02 (raw hits=  47484)
+  w3 in [+0.0, +0.2]: f_lat =   1.0428e+04 +/-  2.970e+02 (raw hits=  48176)
+  w3 in [+0.2, +0.4]: f_lat =   1.4217e+04 +/-  3.445e+02 (raw hits=  48570)
+  w3 in [+0.4, +0.6]: f_lat =   2.1847e+04 +/-  4.277e+02 (raw hits=  56688)
+  w3 in [+0.6, +0.8]: f_lat =   4.3648e+04 +/-  6.009e+02 (raw hits=  67866)
+  w3 in [+0.8, +1.0]: f_lat =   9.5269e+05 +/-  1.006e+03 (raw hits= 279542)
+
+Completed in 73.9 s.

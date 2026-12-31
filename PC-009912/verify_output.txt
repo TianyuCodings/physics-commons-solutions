@@ -1,5 +1,6 @@
-=== PC-009912 OFFLINE EMPIRICAL VERIFICATION SUITE ===
-Bundle SHA-256 verified: e3dd8be07e7232e8...
+=== PC-009912 REVISED OFFLINE EMPIRICAL VERIFICATION SUITE ===
+Primary time-series bundle SHA-256 verified: e3dd8be07e7232e8...
+Haggi 2016 riverbed table SHA-256 verified : fdf2a3d7d8628093... (n=53 samples)
 
 --- 1. Quantitative Hydroclimate Anomalies (HS1=18.0-14.8 vs LGM=23.0-19.0 ka; + = wetter) ---
   Santo Tomas (CM_2019)    lat=+22.55 lon= -83.84 | dRaw=  -0.71 g=-1.95 (1a=-0.20, 1b=-2.45) dH1-BA= +0.08 p=0.0000
@@ -20,30 +21,51 @@ Bundle SHA-256 verified: e3dd8be07e7232e8...
   Jaragua (JAR_comp)       lat=-21.08 lon= -56.58 | dRaw=  +0.90 g=+1.14 (1a=+1.88, 1b=+0.19) dH1-BA= +1.44 p=0.0000
   Santana (St8-a)          lat=-24.53 lon= -48.73 | dRaw=  +0.66 g=+1.37 (1a=+1.69, 1b=+1.01) dH1-BA= +0.97 p=0.0001
   Botuvera (BT-2)          lat=-27.22 lon= -49.16 | dRaw=  +1.06 g=+3.37 (1a=+2.65, 1b=+4.85) dH1-BA= +0.78 p=0.0000
-  Paraiso Cave (-4.07°S) HS1a hiatus gap = 1356 yr (17957 to 16601 yr BP)
-  Paraiso wetting (+=-d18O): PAR24 HS1b=+1.16‰ (p=3.18e-16), HS2=+0.78‰, PAR07 HS3=+0.32‰, PAR15 HS4=+1.33‰
-  YD-BA wetting (+=-d18O): Santiago=-0.69‰, Diamante=-0.24‰, El Condor=+0.38‰, LSF15=+1.98‰, Jaragua=+0.95‰
+  Paraiso Cave (-4.07 deg S) HS1a hiatus gap = 1356 yr (17957 to 16601 yr BP)
+  Paraiso wetting (+=-d18O): PAR24 HS1b=+1.16 permil (p=3.18e-16), HS2=+0.78 permil, PAR07 HS3=+0.32 permil, PAR15 HS4=+1.33 permil
+  YD-BA wetting (+=-d18O): Santiago=-0.69, Diamante=-0.24, El Condor=+0.38, LSF15=+1.98, Jaragua=+0.95 permil
 
---- 2. Continuous Speleothem Dipole (<2000m, n=13) & Chronological MC (M=500) ---
-  Speleothem tanh phi0 = +0.30°N (A=1.20‰, w=6.40°), linear = +2.69°N
-  Chronological age-MC (M=500): median = +0.26°N, 95% interval = [-0.44, +0.90]° (width = 1.34°)
-  Window HS1 18.0-14.8 vs LGM 23-19              : n=13, tanh phi0 = +0.30°N (w=6.40°)
-  Window HS1 18.6-14.6 vs LGM 23-19 (Grigolato)  : n=13, tanh phi0 = -0.65°N (w=5.99°)
-  Window HS1 18.0-14.8 vs LGM 21-19 (Akabane)    : n=13, tanh phi0 = +0.79°N (w=6.42°)
-  Window HS1a 18.0-16.6 vs LGM 23-19             : n=13, tanh phi0 = -0.13°N (w=5.43°)
-  Window HS1b 16.6-14.8 vs LGM 23-19             : n=11, tanh phi0 = -0.82°N (w=7.80°)
+--- 2. Speleothem Dipole Identifiability Audit (<2000 m, n=13) [Reviewer Request #1] ---
+  Equatorial cave-free gap: Santiago (-3.02 deg) to Juxtlahuaca (+17.40 deg) = 20.42 deg (2271 km)
+  All 13 caves: tanh phi0 = +0.30 deg (A=1.20, w=6.40, RSS=2.3571) | OLS linear = +2.69 deg (RSS=4.8903) | WLS linear = +4.70 deg
+  LEAVE-NORTH-OUT (10 southern caves ONLY, all 3 northern caves removed): tanh phi0 = +1.45 deg (A=1.14, w=7.23) | OLS linear = +74.17 deg
+  LOSO ranges (n=13): tanh = [-0.62, +1.16] deg | OLS linear = [+1.32, +6.63] deg
+  Age-only MC (M=500, WITHDRAWN as standalone CI): med=+0.26 deg, 95%=[-0.44, +0.90] deg (width=1.34 deg)
+  Site-level bootstrap (B=1000, 4-start, both hemi n=966): tanh med=-0.12 deg, 95% CI=[-5.34, +10.27] deg (width=15.62 deg)
+  Combined site+age bootstrap (n=917):                      tanh med=-0.25 deg, 95% CI=[-5.37, +10.44] deg (width=15.81 deg)
+  Site-level bootstrap OLS linear (n=966):                   lin  med=+2.98 deg, 95% CI=[-3.44, +13.45] deg (width=16.89 deg)
+  Model-form & F-profile RSS sensitivity across the 20.42 deg gap:
+    Symmetric tanh (3p)       : phi0 = +0.30 deg, RSS=2.3571, F-profile 95% CI=[-3.50, +16.90] deg (width=20.40 deg)
+    Asymmetric logistic (4p)  : phi0 = +0.46 deg, RSS=2.3004, F-profile 95% CI=[-3.60, +16.70] deg (width=20.30 deg)
+    Linear OLS / WLS (2p)     : phi0 = +2.69 / +4.70 deg (OLS RSS=4.8903)
+    Quadratic polynomial (3p) : phi0 = +7.49 deg, RSS=3.1994
+    2-level step (aS=+0.96, aN=-1.30): IDENTICAL RSS=2.5960 for ALL phi0 in (-3.02, +17.40) deg (vs tanh F=1.01, p=0.338)
+    Gaussian kernel (h= 3.0 deg): phi0 = +6.85 deg (in-sample RSS=0.9462)
+    Gaussian kernel (h= 5.0 deg): phi0 = +6.75 deg (in-sample RSS=1.6033)
+    Gaussian kernel (h= 8.0 deg): phi0 = +6.93 deg (in-sample RSS=2.2643)
+    Gaussian kernel (h=12.0 deg): phi0 = +8.25 deg (in-sample RSS=3.2198)
+  HS1a vs HS1b site-bootstrap (B=1000, 4-start; speleothem shift WITHDRAWN):
+    HS1a (n=13): point=-0.13 deg, site-boot 95% CI=[-4.87, +20.00] deg
+    HS1b (n=11): point=-0.82 deg, site-boot 95% CI=[-10.61, +7.34] deg
+    Paired (n=11 common): HS1a=+0.20 -> HS1b=-0.82 (shift=-1.02 deg), paired boot 95% CI=[-18.97, +3.27] deg, P(shift<0)=0.825
 
---- 3. Binary Hydroclimate Dipole (1D & 2D Tilted, Profile CI, LOSO, Spatial-Block Bootstrap) ---
-  Full non-plume (n=24)               : 1D=+0.34° prof95=[-1.25,+5.30] LOSO=[-0.62,+1.43] blkBoot=[-2.48,+8.69]
-     2D(-60W)=-0.46° tilt=+0.102 °lat/°lon (LRT=4.11, p=0.043) | bracket=[+0.33, -0.38]°
-  Strict continental (n=19)           : 1D=-1.68° prof95=[-3.75,+1.80] LOSO=[-2.20,-0.19] blkBoot=[-3.00,+7.97]
-     2D(-60W)=-2.04° tilt=-0.045 °lat/°lon (LRT=0.04, p=0.845) | bracket=[-3.02, -0.38]°
-  Drop CDH_86 (n=23)                  : 1D=-0.62° prof95=[-1.60,+2.50] LOSO=[-0.92,+0.88] blkBoot=[-2.38,+7.46]
-     2D(-60W)=-0.86° tilt=+0.066 °lat/°lon (LRT=1.02, p=0.313) | bracket=[-0.91, -0.38]°
-  Drop Temedaui (n=23)                : 1D=+1.43° prof95=[-0.40,+6.00] LOSO=[+0.88,+5.54] blkBoot=[-1.02,+9.68]
-     2D(-60W)=+0.86° tilt=+0.099 °lat/°lon (LRT=0.13, p=0.720) | bracket=[+0.33, +2.51]°
-  HS1a continental (no Paraiso, n=18) : 1D=-1.70° prof95=[-4.15,+1.90] LOSO=[-2.71,-0.24] blkBoot=[-3.21,+7.92]
-     2D(-60W)=-2.22° tilt=-0.055 °lat/°lon (LRT=0.06, p=0.814) | bracket=[-3.02, -0.38]°
+--- 3. Tiered Binary Non-Plume Hydroclimate Brackets & Logistic Dipoles [Reviewer Request #1] ---
+  Tier 1a: Continuous continental (n=17)          : bracket=[-3.02, +17.40] | 1D=+7.40 prof95=[-3.65,+18.65] LOSO=[+6.94,+8.19] blkBoot=[+5.99,+10.70]
+     2D(-60W)=+8.62 tilt=+0.073 (LRT=0.00, p=0.989)
+  Tier 1b: Continuous non-plume (n=22)            : bracket=[+0.33, +10.66] | 1D=+5.54 prof95=[-0.30,+11.90] LOSO=[+5.07,+6.19] blkBoot=[+3.01,+10.62]
+     2D(-60W)=+5.24 tilt=+0.111 (LRT=0.00, p=0.949)
+  Tier 2a: Continental + Boa Vista (n=18)         : bracket=[-3.02, +2.51] | 1D=-0.19 prof95=[-3.70,+6.60] LOSO=[-0.68,+7.40] blkBoot=[-1.46,+9.55]
+     2D(-60W)=-0.41 tilt=-0.050 (LRT=0.01, p=0.931)
+  Tier 2b: Non-plume + Boa Vista (n=23)           : bracket=[+0.33, +2.51] | 1D=+1.43 prof95=[-0.40,+6.00] LOSO=[+0.88,+5.54] blkBoot=[-1.03,+9.69]
+     2D(-60W)=+0.86 tilt=+0.099 (LRT=0.13, p=0.720)
+  Tier 3a: Non-strict cont + Tem(-0.38S, n=19)    : bracket=[-3.02, -0.38] | 1D=-1.68 prof95=[-3.75,+1.80] LOSO=[-2.20,-0.19] blkBoot=[-2.98,+7.98]
+     2D(-60W)=-2.04 tilt=-0.045 (LRT=0.04, p=0.845)
+  Tier 3b: Non-strict cont + Tem(+0.58N, n=19)    : bracket=[-3.02, +0.58] | 1D=-1.19 prof95=[-3.70,+2.35] LOSO=[-1.71,-0.19] blkBoot=[-2.46,+7.89]
+     2D(-60W)=-1.51 tilt=-0.046 (LRT=0.02, p=0.889)
+  Tier 3c: Non-strict non-plume + Tem(-0.38S, 24) : bracket=[+0.33, -0.38] | 1D=+0.34 prof95=[-1.25,+5.30] LOSO=[-0.62,+1.43] blkBoot=[-2.61,+8.58]
+     2D(-60W)=-0.46 tilt=+0.102 (LRT=4.11, p=0.043)
+  Tier 3d: Non-strict non-plume + Tem(+0.58N, 24) : bracket=[+0.33, +0.58] | 1D=+0.47 prof95=[-0.80,+3.45] LOSO=[-0.13,+1.43] blkBoot=[-2.03,+8.22]
+     2D(-60W)=-0.03 tilt=+0.101 (LRT=1.90, p=0.168)
 
 --- 4. Continental Lowland Vegetation Dipole & Identifiability Gap (Akabane 2025) ---
   Ref  30 Lake Peten-Itza              lat=+16.95 lon= -89.87 nL=24 nH=20 dAP=-30.53pp g=-3.97 p=0.0000
@@ -56,27 +78,68 @@ Bundle SHA-256 verified: e3dd8be07e7232e8...
   Ref 211 Crominia                     lat=-17.27 lon= -49.41 nL= 5 nH= 3 dAP= +1.42pp g=+1.26 p=0.0549
   Ref 218 Pinheiro mire                lat=-18.06 lon= -43.66 nL= 2 nH= 2 dAP= -3.77pp g=-0.61 p=0.4786
   Ref 225 Lagoa Campestre de Salitre   lat=-19.00 lon= -46.77 nL= 2 nH= 4 dAP=-16.01pp g=-1.40 p=0.4183
-  Lowland continental pollen (n=10): tanh phi0 = -12.64°N, 95% boot CI = [-15.00, +19.99]° (width = 35.0°)
-  Central-Amazon continental pollen void (Lake Pata 0.29°N to Carajas 6.33°S) = 6.62° (736 km)
+  Lowland continental pollen (n=10): tanh phi0 = -12.64 deg, 95% boot CI = [-15.00, +20.00] deg (width = 35.0 deg)
+  Central-Amazon continental pollen void (Lake Pata 0.29N to Carajas 6.33S) = 6.62 deg (736 km)
 
---- 5. Dual-Proxy Basin-Integrated Mass-Balance Inversion (GeoB16224-1) ---
-  Taxon montane        : LGM=27.85% -> HS1=12.59% (d=-15.27pp, p=0.0000 | d1a=-13.38, d1b=-16.35)
-  Taxon rainforest     : LGM= 8.84% -> HS1=12.23% (d= +3.39pp, p=0.0008 | d1a= +3.94, d1b= +3.07)
-  Taxon floodplain     : LGM= 4.81% -> HS1= 5.46% (d= +0.65pp, p=0.3745 | d1a= +1.62, d1b= +0.10)
-  Taxon seasonal_forest: LGM= 6.21% -> HS1= 5.96% (d= -0.26pp, p=0.8113 | d1a= -0.80, d1b= +0.05)
-  Taxon savannah       : LGM= 5.17% -> HS1= 6.30% (d= +1.13pp, p=0.3162 | d1a= +1.24, d1b= +1.06)
-  Taxon poaceae        : LGM=13.28% -> HS1=14.48% (d= +1.20pp, p=0.5297 | d1a= -0.67, d1b= +2.27)
-  Taxon asteraceae     : LGM= 4.19% -> HS1= 5.99% (d= +1.80pp, p=0.0356 | d1a= +2.41, d1b= +1.45)
+--- 5a. GeoB16224-1 Pollen Taxon Decomposition & SVI Denominator Contraction [Reviewer Request #3] ---
+  Sample counts: LGM=16, HS1=11 (HS1a=4, HS1b=7)
+  Taxon montane        : LGM=27.85% -> HS1=12.59% (d=-15.27pp, p=0.0000 | 1a=-13.38 p=0.0298 | 1b=-16.35 p=0.0001)
+  Taxon rainforest     : LGM= 8.84% -> HS1=12.23% (d= +3.39pp, p=0.0008 | 1a= +3.94 p=0.0354 | 1b= +3.07 p=0.0040)
+  Taxon floodplain     : LGM= 4.81% -> HS1= 5.46% (d= +0.65pp, p=0.3745 | 1a= +1.62 p=0.1958 | 1b= +0.10 p=0.8976)
+  Taxon seasonal_forest: LGM= 6.21% -> HS1= 5.96% (d= -0.26pp, p=0.8113 | 1a= -0.80 p=0.4503 | 1b= +0.05 p=0.9718)
+  Taxon savannah       : LGM= 5.17% -> HS1= 6.30% (d= +1.13pp, p=0.3162 | 1a= +1.24 p=0.5086 | 1b= +1.06 p=0.4370)
+  Taxon poaceae        : LGM=13.28% -> HS1=14.48% (d= +1.20pp, p=0.5297 | 1a= -0.67 p=0.7679 | 1b= +2.27 p=0.3415)
+  Taxon asteraceae     : LGM= 4.19% -> HS1= 5.99% (d= +1.80pp, p=0.0356 | 1a= +2.41 p=0.0469 | 1b= +1.45 p=0.1986)
+  SF + Savannah (abs %)         : LGM=11.39% -> HS1=12.26% (d= +0.87pp, p=0.5573 | 1b=12.50%, p=0.5308)
+  Defined 5-grp (M+R+F+SF+Sav)  : LGM=52.89% -> HS1=42.53% (d=-10.36pp, p=0.0001 | 1b=40.83%, p=0.0000)
+  Unclassified/wide residual (%): LGM=29.64% -> HS1=37.00% (d= +7.36pp, p=0.0010 | 1b=37.97%, p=0.0016)
+  SVI = (SF+Sav)/5-grp (%)      : LGM=21.76% -> HS1=29.27% (d= +7.51pp, p=0.0361 | 1b=30.83%, p=0.0451)
 
-  Leaf-wax d13C (C29-C31) mass-balance (M=10000 MC):
-    HS1 total : d13C=+0.567±0.126‰ (p=0.0003) | basin C4 pure=+4.36% [+2.46,+6.40] | stress-adj=+3.28% [+0.65,+5.68] | local N.Am adj=14.8% [2.6,30.7]
-    HS1a      : d13C=+0.022±0.085‰ (p=0.7991) | basin C4 pure=+0.16% [-1.13,+1.45] | stress-adj=+0.00% [+0.00,+0.80] | local N.Am adj=0.0% [0.0,3.9]
-    HS1b      : d13C=+0.913±0.097‰ (p=0.0000) | basin C4 pure=+7.05% [+5.42,+8.87] | stress-adj=+6.13% [+3.87,+8.29] | local N.Am adj=27.4% [14.5,47.1]
-    HS2       : d13C=+0.468±0.091‰ (p=0.0002) | basin C4 pure=+3.59% [+2.21,+5.12] | stress-adj=+2.48% [+0.23,+4.47] | local N.Am adj=11.1% [0.9,24.1]
+--- 5b. Amazon River n-Alkane & Sediment Transport Budget (Haggi 2016 Table 2) [Reviewer Request #2] ---
+  Negro           (n= 9): TOC=2.39+/-1.88% | nC29-31= 693.8+/-332.1 ng/g | d13C=-35.37 | dD=-149.9+/-4.4 permil
+  Solimoes        (n=10): TOC=0.60+/-0.22% | nC29-31= 214.8+/- 87.2 ng/g | d13C=-34.34 | dD=-159.5+/-5.5 permil
+  Madeira         (n= 9): TOC=0.33+/-0.16% | nC29-31=  56.4+/- 39.7 ng/g | d13C=-33.17 | dD=-164.1+/-2.7 permil
+  Xingu           (n= 6): TOC=3.43+/-0.28% | nC29-31=1326.0+/-621.4 ng/g | d13C=-35.36 | dD=-148.4+/-3.2 permil
+  Xingu conflu.   (n= 4): TOC=1.09+/-0.60% | nC29-31= 386.9+/-267.6 ng/g | d13C=-34.53 | dD=-154.8+/-4.3 permil
+  Para            (n= 5): TOC=0.87+/-0.56% | nC29-31= 256.1+/- 89.4 ng/g | d13C=-34.32 | dD=-148.7+/-5.0 permil
+  Amazon estuary  (n=10): TOC=0.66+/-0.34% | nC29-31= 195.4+/-122.3 ng/g | d13C=-34.32 | dD=-156.4+/-4.4 permil
+  nC29-31 ratios: Negro/Estuary = 3.55x, Negro/Solimoes = 3.23x, Negro/Madeira = 12.31x
+  Rio Negro modern TSS flux (Marinho 2020, Q=28,655 m3/s): 1.47 Mt/yr (downstream) to 2.97 Mt/yr (upstream)
+    Negro downstream (1.47 Mt/yr) / 1000 Mt/yr  : TSS= 0.15% -> wax share= 0.52%
+    Negro upstream   (2.97 Mt/yr) / 1000 Mt/yr  : TSS= 0.30% -> wax share= 1.05%
+    Negro upstream   (2.97 Mt/yr) /  610 Mt/yr  : TSS= 0.49% -> wax share= 1.73%
+    Negro upper-bound (10 Mt/yr)  /  610 Mt/yr  : TSS= 1.64% -> wax share= 5.82%
+    All shields 7.4% (45 Mt/yr)   /  610 Mt/yr  : TSS= 7.38% -> wax share=26.20%
+  2-endmember dD mixing (ALL lowlands Negro+Xingu -149.3 vs Sol+Mad -160.8 -> Estuary -156.4): 38.6%
 
-  Marine Arboreal Pollen AP(%) mass-balance (M=10000 MC):
-    HS1 total : dAP=-4.30±2.00pp (p=0.0419) | basin open=+5.96% [+0.63,+11.56] | local N.Am=26.5% [2.7,59.7]
-    HS1a      : dAP=-2.72±2.73pp (p=0.3642) | basin open=+3.71% [-3.64,+11.31] | local N.Am=16.6% [-16.7,55.9]
-    HS1b      : dAP=-5.20±2.35pp (p=0.0465) | basin open=+7.27% [+0.85,+13.68] | local N.Am=32.3% [3.9,69.7]
+--- 5c. GeoB16224-1 Dual-Proxy Basin-Integrated Conversion & Parametric w_N Table [Reviewer Request #2] ---
+  Basin-integrated conversion (GeoB16224-1, M=20000 MC):
+    d13C HS1 total: d=+0.567+/-0.126 permil (p=0.0003) | basin pure=+4.37% [+2.44,+6.46] | stress-adj(wN in 0.05-0.30)=+3.62% [+0.91,+5.99]
+    d13C HS1a     : d=+0.022+/-0.085 permil (p=0.7991) | basin pure=+0.17% [-1.12,+1.48] | stress-adj(wN in 0.05-0.30)=+0.00% [+0.00,+0.99]
+    d13C HS1b     : d=+0.913+/-0.097 permil (p=0.0000) | basin pure=+7.03% [+5.42,+8.87] | stress-adj(wN in 0.05-0.30)=+6.44% [+4.10,+8.58]
+    d13C HS2      : d=+0.468+/-0.091 permil (p=0.0002) | basin pure=+3.58% [+2.17,+5.10] | stress-adj(wN in 0.05-0.30)=+2.81% [+0.43,+4.68]
+    AP%  HS1 total: d=-4.30+/-2.00 pp     (p=0.0419) | basin open=+5.96% [+0.55,+11.47]
+    AP%  HS1a     : d=-2.72+/-2.73 pp     (p=0.3642) | basin open=+3.74% [-3.79,+11.46]
+    AP%  HS1b     : d=-5.20+/-2.35 pp     (p=0.0465) | basin open=+7.16% [+0.88,+13.79]
+
+  Peak HS1b (16.6-14.8 ka) implied local northern-sector conversion f_north(w_N) [clipped to 0-100%]:
+    w_N=0.05: d13C_pure=100.0% [100.0,100.0] (P>50%=1.00) | d13C_adj=100.0% [100.0,100.0] (P>50%=1.00) | AP%=100.0% [17.7,100.0] (P>50%=0.93)
+    w_N=0.08: d13C_pure= 87.8% [67.7,100.0] (P>50%=1.00) | d13C_adj= 87.1% [65.8,100.0] (P>50%=1.00) | AP%= 89.5% [11.1,100.0] (P>50%=0.84)
+    w_N=0.10: d13C_pure= 70.3% [54.2, 88.7] (P>50%=0.99) | d13C_adj= 68.5% [51.3, 88.0] (P>50%=0.98) | AP%= 71.6% [ 8.8,100.0] (P>50%=0.75)
+    w_N=0.15: d13C_pure= 46.8% [36.1, 59.1] (P>50%=0.30) | d13C_adj= 43.7% [31.6, 56.9] (P>50%=0.17) | AP%= 47.7% [ 5.9, 91.9] (P>50%=0.46)
+    w_N=0.20: d13C_pure= 35.1% [27.1, 44.3] (P>50%=0.00) | d13C_adj= 31.2% [21.4, 41.6] (P>50%=0.00) | AP%= 35.8% [ 4.4, 68.9] (P>50%=0.20)
+    w_N=0.25: d13C_pure= 28.1% [21.7, 35.5] (P>50%=0.00) | d13C_adj= 23.8% [15.1, 32.6] (P>50%=0.00) | AP%= 28.6% [ 3.5, 55.1] (P>50%=0.06)
+    w_N=0.30: d13C_pure= 23.4% [18.1, 29.6] (P>50%=0.00) | d13C_adj= 18.8% [10.8, 26.7] (P>50%=0.00) | AP%= 23.9% [ 2.9, 46.0] (P>50%=0.01)
+
+  Integrated local northern-sector conversion over w_N priors [clipped to 0-100%]:
+    HS1 total | Broad w_N in [0.05, 0.30]: d13C_pure= 25.1% [10.9, 83.4] | d13C_adj= 20.9% [ 3.8, 82.4] | AP%= 34.0% [ 3.2,100.0]
+    HS1 total | Old   w_N in [0.15, 0.30]: d13C_pure= 19.5% [10.0, 34.4] | d13C_adj= 14.7% [ 2.6, 30.9] | AP%= 26.4% [ 2.5, 59.1]
+    HS1a      | Broad w_N in [0.05, 0.30]: d13C_pure=  0.9% [ 0.0, 13.6] | d13C_adj=  0.0% [ 0.0,  9.1] | AP%= 21.3% [ 0.0,100.0]
+    HS1a      | Old   w_N in [0.15, 0.30]: d13C_pure=  0.8% [ 0.0,  7.1] | d13C_adj=  0.0% [ 0.0,  4.1] | AP%= 16.5% [ 0.0, 56.0]
+    HS1b      | Broad w_N in [0.05, 0.30]: d13C_pure= 40.1% [21.7,100.0] | d13C_adj= 36.5% [15.6,100.0] | AP%= 40.8% [ 4.7,100.0]
+    HS1b      | Old   w_N in [0.15, 0.30]: d13C_pure= 31.4% [20.9, 50.0] | d13C_adj= 27.4% [14.4, 47.3] | AP%= 32.1% [ 3.8, 71.5]
+
+  Mass-balance minimum northern export weight w_N,min (if northern sector is sole HS1b C4 source; f_north<=100%):
+    w_N,min = median 7.03% [95% CI: 5.42%, 8.87%]
 
 ALL VERIFICATION CHECKS PASSED (exit 0).

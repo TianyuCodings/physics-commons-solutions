@@ -15,8 +15,8 @@ THEOREM 2: Exact 1-Loop MHV Amplitudes & IR-Finite Hard-Function Branch Cut
   [PASS] n=6: 1a_set12 (-s12)^(-eps) sum / M_tree = 1.93e-15 (exact zero).
   [PASS] n=7: 1a_set12 (-s12)^(-eps) sum / M_tree = 1.48e-14 (exact zero).
   [PASS] Exact trace identity tr[p1, p2, i, N] = -2 s_{p1 p2} s_{p2 i} verified to < 1e-13 (n=5,6).
-  [PASS] n=5 N=8 1-loop MHV: 1/eps err=2.60e-07, 2a_S12 exact err=1.01e-07, IR-finite H_n ln(-s12) slope err=3.73e-06.
-  [PASS] n=6 N=8 1-loop MHV: 1/eps err=1.66e-05, 2a_S12 exact err=2.67e-06, IR-finite H_n ln(-s12) slope err=1.32e-04.
+  [PASS] n=5 N=8 1-loop MHV: 1/eps err=2.60e-07, 2a_S12 exact err=1.01e-07, IR-finite H_n ln(-s12) slope err: min-sub=4.12e-06, eik-sub=3.73e-06.
+  [PASS] n=6 N=8 1-loop MHV: 1/eps err=1.66e-05, 2a_S12 exact err=2.67e-06, IR-finite H_n ln(-s12) slope err: min-sub=4.29e-05, eik-sub=1.32e-04.
   [PASS] Hard-function Mellin identity & cancellation of 1/(e1+e2)^2 -> -(1/(e1^2 e2) + 1/(e1 e2^2)) verified.
   [PASS] Dunbar-Norridge 4-pt pure gravity A^{[2]} = A^{N=8} - 8 A^{N=6} + 20 A^{N=4} - 16 A^{N=1} + A^{[0]}
          verified with exact rationals; zero ln(-s_{34}) in all matter multiplets confirmed.
@@ -25,15 +25,17 @@ THEOREM 2: Exact 1-Loop MHV Amplitudes & IR-Finite Hard-Function Branch Cut
 THEOREM 3: Exact Rational Higher-Pole Soft Algebra & Refutation of 2310.16687
 ========================================================================
   [PASS] Tree-level Lw_{1+infty} mode projection (p<=4) & Jacobi identity (p<=3): 0 mismatches.
+  [PASS] Truncated current algebra Lw_{1+infty} (x) C[t]/(t^2) (and quotient w^1_{0,-2}=0): skew-symmetry (900 pairs) & Jacobi (4060 unordered triples, p<=3) exact 0; lam1=lam2=1 => lam1+lam2=2 != 1 (excluded from linear residue sum rule).
   [PASS] Refutation of 2310.16687 eqs. (com1w)-(com3w): J = (1/4) ad_{[X,Y]}(Z) verified on 1836 nonzero triples (witnesses: J(w^2_1, w^2_-1, w^2_{1,-2}) = -1/2, J(w^2_1, w^2_-1, w^{5/2}_{3/2,-2}) = -3/4).
-  [PASS] All-loop (L=1..5) diagonal-pole sum rule & Jacobi failure lam(1-lam) != 0 verified.
+  [PASS] All-loop (L=1..5) diagonal-pole sum rule: symmetric scaling fails Jacobi lam(1-lam) != 0; Lw (x) C[t]/(t^{L+1}) gives sum = 2^L != 1.
   [PASS] Beta-function Laurent expansion (harmonic-number & tail-pole terms) verified numerically.
-  [PASS] Exact antisymmetry of harmonic+tail mixing omega_sym verified for all p <= 4; (2,2) entries (-1/4, +1/2, -1) confirmed.
-  [PASS] Harmonic+tail mixing Jacobiator J_{-2}(w_{-1},w_{-1},w_{-1}): 198 nonzero triples (p,q,r in {2,5/2,3});
-         J(w^2_-1, w^2_0, w^2_1) = (3/2)*lam * w^2_{0,-2} (fails for all lam != 0);
-         J(w^2_-1, w^2_1, w^{5/2}_{-3/2}) = (1) * w^{5/2}_{-3/2,-2} (fails for ALL lam in C).
+  [PASS] Exact antisymmetry & uniqueness of harmonic+tail mixing omega_sym verified for all p <= 4; (2,2) entries (-1/4, +1/2, -1) confirmed.
+  [PASS] Wedge-projected mixing Jacobiator J_{-2}(w_{-1},w_{-1},w_{-1}): 198 nonzero triples (p,q,r in {2,5/2,3});
+         J(w^2_-1, w^2_0, w^2_1) = (3/2)*lam * w^2_{0,-2} (fails at lam=1 of Lw(x)C[t]/(t^2));
+         J(w^2_0, w^2_1, w^{5/2}_{-1/2}) = (1/4) * w^{5/2}_{1/2,-2} (strict interior, fails for ALL lam in C);
+         J(w^2_-1, w^2_1, w^{5/2}_{-3/2}) = (1) * w^{5/2}_{-3/2,-2} (fails for ALL lam in C); d_CE^2(phi)=0 verified.
   [PASS] Direct 2D Cauchy contour integration confirms out-of-wedge leakage (-1/2 zb1^3 + 1/2 zb1^2 zb2 - 1/2 zb1 zb2^2 + 1/2 zb2^3) to 1.86e-14.
 
 ========================================================================
-ALL VERIFICATIONS PASSED (exit 0) in 1.01s.
+ALL VERIFICATIONS PASSED (exit 0) in 1.05s.
 ========================================================================

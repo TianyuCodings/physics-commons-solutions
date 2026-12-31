@@ -1,49 +1,57 @@
-PC-009318 Independent SciPy Verification Suite (workers=32)
-========================================================================
+PC-009318 Independent SciPy Verification Suite (workers=16, branches=78)
+==============================================================================
 
-[1/6] Exact Fourier coordinates, 3rd-order Chazy, and D_3 equivariance...
+[1/7] Exact Fourier coordinates, 3rd-order Chazy, and D_3 equivariance...
   PASS: Isometry, 3rd-order Chazy (|dH|=1.7e-13), and all 6 D_3 symmetries verified (<1e-10).
 
-[2/6] Exact Lagrange homographic fiber (L_+) & McGehee exponent sqrt(13)...
-  PASS: Lagrange fiber exact (err <1e-10), 1D Hill match (4.785851 vs 4.785852),
+[2/7] Exact Lagrange homographic fiber (L_+) & McGehee exponent sqrt(13)...
+  PASS: Lagrange fiber exact (<1e-10), 1D Hill match (4.785851 vs 4.785852),
         McGehee exponent = 3.605579 vs exact sqrt(13) = 3.605551.
 
-[3/6] Undeflected direction omega_0 (theta^{-6} anisotropic Born formula)...
+[3/7] Undeflected direction omega_0 (theta^{-6} anisotropic Born formula)...
         R= 50.0: theta=0.06190 rad, f_exact/f_Born = 0.861738
         R=150.0: theta=0.02059 rad, f_exact/f_Born = 0.952690
         R=500.0: theta=0.00617 rad, f_exact/f_Born = 0.985681
   PASS: Born theta^{-6} formula verified converging to 1.000 as O(1/R).
 
-[4/6] Single-binary circles C_ij, tidal shift, rho^{-4}, chi=pi, & caustics...
+[4/7] Single-binary circles C_ij, tidal shift, rho^{-4}, chi=pi, & caustics...
         R= 50.0: chi_act=1.59210 (tgt 1.57080), f_exact/f_bin = 0.92847
         R=150.0: chi_act=1.57852 (tgt 1.57080), f_exact/f_bin = 0.96565
         R=400.0: chi_act=1.57371 (tgt 1.57080), f_exact/f_bin = 0.98457
   PASS: Tidal shift, rho^{-4} cross section, chi=pi exact form, and caustics
-        chi_c1=53.399300 deg, chi_c2=67.446848 deg verified.
+        chi_c1=53.399300 deg (phi=112.8704 deg), chi_c2=67.446848 deg (phi=224.4926 deg), chi=pi/2 fold psi=+/-107.06 deg verified.
 
-[5/6] Double/triple-binary hierarchy, rho^{-2} law, & K_cap = 72*sqrt(3)*pi...
+[5/7] Multi-binary hierarchy (k=2,3,4), K_cap = 72*sqrt(3)*pi, & Delta_23 transversality...
         Double-binary (+120,-70) T=250: T*rho/kappa=0.97648, f_scipy/(C_dbl*rho^-2)=0.98542
+        Delta_23 approach (P10 br#2, phi_s=0.14->0.005): E_23=6.25e-06, ||grad E_23||=1.6218 > 0, f=3.0187 (finite limit).
   PASS: Double-binary dE=-5.6e-17, max_theta(S)=158.158 deg, k=4 empty (0 hits),
         K_cap = 391.78066300 == 72*sqrt(3)*pi = 391.78066267 (rel diff 8.2e-10).
 
-[6/6] Independent SciPy DOP853+LC verification of all 12 benchmark points (52 branches)...
-        P1_Born          ( 1 br): f_scipy= 3.0673832e+09, claim= 3.0673832e+09, rel_diff=2.74e-09
-        P2_Lagrange90    ( 7 br): f_scipy= 3.7754604e+00, claim= 3.7754604e+00, rel_diff=5.71e-10
-        P3_Lagrange135   ( 1 br): f_scipy= 6.9130977e-05, claim= 6.9130977e-05, rel_diff=1.75e-09
-        P4_Lminus_anti   ( 4 br): f_scipy= 2.3276130e+00, claim= 2.3276129e+00, rel_diff=1.01e-09
-        P5_Lminus_nearC  ( 3 br): f_scipy= 4.4979616e+05, claim= 4.4979632e+05, rel_diff=3.48e-07
-        P6_C23_shadow    ( 5 br): f_scipy= 3.7948861e+04, claim= 3.7948863e+04, rel_diff=5.85e-08
-        P7_C23_lit2      ( 5 br): f_scipy= 3.2015261e+08, claim= 3.2015243e+08, rel_diff=5.64e-07
-        P8_Euler90       ( 6 br): f_scipy= 2.5510154e+01, claim= 2.5510154e+01, rel_diff=1.76e-08
-        P9_Euler180      ( 5 br): f_scipy= 2.5657350e+00, claim= 2.5657349e+00, rel_diff=2.02e-08
-        P10_NearDelta    ( 6 br): f_scipy= 1.8191941e+04, claim= 1.8191941e+04, rel_diff=1.67e-09
-        P11_IntNorth     ( 5 br): f_scipy= 1.0764742e+01, claim= 1.0764743e+01, rel_diff=9.62e-08
-        P12_IntSouth     ( 4 br): f_scipy= 2.1028690e+01, claim= 2.1028687e+01, rel_diff=1.60e-07
+[6/7] Independent SciPy DOP853+LC verification of all 12 benchmarks (78 branches)...
+        P1_Born          ( 7 br): f_lower= 3.0673831e+09, claim= 3.0673831e+09, rel_diff=1.55e-11
+        P2_Lagrange90    ( 7 br): f_lower= 3.7754604e+00, claim= 3.7754604e+00, rel_diff=4.14e-13
+        P3_Lagrange135   ( 4 br): f_lower= 1.4113950e-04, claim= 1.4113950e-04, rel_diff=5.76e-12
+        P4_Lminus_anti   ( 4 br): f_lower= 2.3276130e+00, claim= 2.3276130e+00, rel_diff=1.15e-11
+        P5_Lminus_nearC  ( 3 br): f_lower= 4.4979578e+05, claim= 4.4979578e+05, rel_diff=8.96e-12
+        P6_C23_shadow    ( 9 br): f_lower= 3.7948848e+04, claim= 3.7948848e+04, rel_diff=1.11e-11
+        P7_C23_lit2      ( 9 br): f_lower= 3.2015260e+08, claim= 3.2015260e+08, rel_diff=9.25e-12
+        P8_Euler90       ( 8 br): f_lower= 2.5510154e+01, claim= 2.5510154e+01, rel_diff=9.81e-12
+        P9_Euler180      ( 5 br): f_lower= 2.5657350e+00, claim= 2.5657350e+00, rel_diff=7.56e-12
+        P10_NearDelta    (10 br): f_lower= 1.8191963e+04, claim= 1.8191963e+04, rel_diff=2.14e-11
+        P11_IntNorth     ( 6 br): f_lower= 1.0764743e+01, claim= 1.0764743e+01, rel_diff=1.12e-11
+        P12_IntSouth     ( 6 br): f_lower= 2.1031342e+01, claim= 2.1031342e+01, rel_diff=1.23e-11
+        P9 off-plane neighbor (eps=1e-4): strictly collision-free (dmin=3.87e-05), f_br3=0.82130954.
         Shadow boundary layer (C_23, chi=pi/2): f(0.015)/f(0.030) = 7.7235 (exponent 2.9493 ~ 3).
 
-========================================================================
-ALL 6 VERIFICATION MODULES PASSED in 4.5 s!
-  Max benchmark |omega_scipy - omega_target| = 2.81e-08
-  Max benchmark |H_final - 1|                = 2.14e-12
-  Max benchmark relative |f_scipy - claim|   = 5.64e-07
-  Tolerance convergence (1e-12 vs 1e-13)     = d_om=1.40e-11, d_f/f=9.50e-10
+[7/7] Auditing global_survey_output.json & mc_estimator_output.json + SciPy spot-checks...
+  PASS: Raw outputs verified (global_survey N_fund=1,056,000, mc_estimator N_fund=3,008,000, P3 MC hits@0.10=3);
+        15/15 pure-SciPy spot-checks matched 100% (9 hyp, 6 cap, max |d_omega|=3.10e-07).
+
+==============================================================================
+ALL 7 VERIFICATION MODULES PASSED in 24.5 s!
+  Verified benchmarks / total branches       = 12 / 78 (77 strictly collision-free + P9#3 codim-2 limit)
+  Max benchmark |omega_scipy - omega_target| = 5.36e-10
+  Max benchmark |H_final - 1|                = 1.11e-11
+  Max benchmark relative |f_scipy - claim|   = 2.14e-11
+  Min pair separation (77 collision-free br) = 1.60e-04
+  Tolerance convergence (1e-12 vs 1e-13)     = d_om=1.42e-11, d_f/f=9.85e-10

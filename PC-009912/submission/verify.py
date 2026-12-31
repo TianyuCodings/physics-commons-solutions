@@ -1,16 +1,27 @@
 #!/usr/bin/env python3
 """
-Verification script for Physics Commons problem PC-009912:
+Verification script for Physics Commons problem PC-009912 (revised):
 Southward extent of northern Amazon drying and forest response during Heinrich stadials.
 
-Runs completely offline using ONLY Python stdlib, numpy, and scipy.
-Reproduces all empirical site statistics, hydroclimate dipole zero-crossing bounds
-(nonparametric sign brackets, continuous speleothem tanh/linear dipole, 1D/2D penalized
-logistic regression with profile-likelihood 95% CIs, LRT, LOSO jackknife, spatial-block
-bootstrap, chronological age-uncertainty Monte Carlo, window-definition sensitivity,
-Paraíso Cave HS1a hiatus / HS1b & HS2-HS4 wetting, and YD-BA cross-check),
-continental vegetation identifiability bounds (Akabane 2025 raw pollen dataset),
-and dual-proxy GeoB16224-1 mass-balance bounds (leaf-wax d13C + marine arboreal pollen).
+Runs completely offline using ONLY Python stdlib, numpy, and scipy (deterministic).
+Reproduces all revised empirical site statistics and reviewer-requested audits:
+  1. Primary hydroclimate anomalies (18 dated series), Paraiso Cave 1,356-yr HS1a hiatus
+     and HS1b/HS2-HS4 wetting, and YD-BA cross-check.
+  2. Pure speleothem dipole identifiability audit (<2000 m, n=13): 20.42 deg cave-free gap,
+     leave-all-3-northern-caves-out extrapolation (+1.45 deg N), site-level and combined
+     site+age bootstraps (4-start), exact F-profile 95% confidence sets, model-form
+     sensitivity across 7 model families (tanh, asymmetric logistic, OLS/WLS linear,
+     quadratic, Gaussian kernel, 2-level step), and HS1a vs HS1b paired site-bootstrap
+     (demonstrating why the narrow age-only CI and HS1a->HS1b speleothem shift are withdrawn).
+  3. Tiered binary non-plume hydroclimate brackets and 1D/2D logistic regressions separating
+     strict continuous HS1-resolved records (Tier 1), OSL/14C Boa Vista Fm (Tier 2), and
+     non-strict late-glacial-inclusive Temedaui paleodune sensitivity (Tier 3, tested at both
+     Grigolato 2025 Table 2 -0.38S and Carneiro Filho 2002 abstract 00 deg 35'N = +0.58N).
+  4. Continental lowland pollen identifiability gap (Akabane 2025 Table S1, n=10).
+  5. GeoB16224-1 pollen taxon & SVI denominator-contraction decomposition (PANGAEA.968664),
+     Amazon river n-alkane & sediment transport budget (Haggi 2016 Table 2, PANGAEA.863917),
+     and dual-proxy (leaf-wax d13C pure/stress-adjusted + marine AP%) basin-wide and
+     parametric northern-sector conversion tables across transport weights w_N in [0.05, 0.30].
 """
 
 import base64
@@ -722,34 +733,60 @@ Nuc/+1rfSTentEu1zsPsrmbp5Cwhhav6JR8UtTXZ8cpB+YS93VAqdTFauatZskPhp0ty32XOOt7HoaCV
 9mZvE8YhSpf7GvcXCpmt3r1QWcnZ2t1LDBd/fgGYgOL4
 """.strip()
 
+# ---------------------------------------------------------------------------
+# Embedded Haggi et al. (2016) Table 2 Amazon riverbed n-alkane dataset
+# (53 samples from PANGAEA.863917, supplement to GCA 192, 149-165):
+#   Fields per row: [event, area, TOC_pct, nC29_31_ng_g, d13C_permil, dD_permil]
+# ---------------------------------------------------------------------------
+HAGGI_SHA256 = "fdf2a3d7d8628093ebe91d39bc3d23d41258db124d6445462772e93530e5021b"
+HAGGI_B64 = """
+eNqFVl1vFEkM/Cton5vett1fftxwEULKXlZEh5BQNFqyC0QKWSlcHuDXn7vd87GTgXsve8rl6vJ8+rTabq47h3crs/r7+PXptDJg
+MRvMZMG8Jm+TN68hkOVb04MPU7D3hjhbFnCwHAXspWgEH0cwWiaTEzQwJO0cRvCX7sPb95uLMzJoYnSWaknk0j9ZP5TQftofyHgM
+1lcwZQWPZOjbCHY2CDizdRXsKhnp0INp2jehAeRokzaOSjz3WD/FEpjs+hllYOGA44zsRmy0nAw4SI2wC9p3JBwOgyA3p4f776fj
+j8pcymKon/BlDKmKIxuX9zO87BCYba74XDSMOMV/nuEJDbKorQYAVSYOeJ7jxTAAfX+v8KE9wJxOMFH1IR05+tFdAHczNBuUlWLt
+HcusMvkgJ9CcS/YGU2jm9aSz4oift09J8L7hc5k1TrRMNIPHaCiUEQocsko/mCalxX0RG8iufkO2W/QPftQTq4e3+8Px/mlf9Slu
+6+UnVoUGSuhncECj2svw2Tw+PzwM0DCDkpFOjXuYQT/PoMHkXI1J6uKYxjkxHGYcxGEqumyWZ52P51ifDGMT3BUF5XmPYuQ5ZW9E
+LNLO/rxzPrwQjrA+aIkaVN3GB40zypJyGhXe4ijGx01H5Y1+vH/8+vzq7vT45eHZVmORIYBqRLKxxgVrEJUSeFkCFkC8RVVwcXB9
+p0FfdymhpRIGk8QqGkpU04N1hlLil4gVu2Ss2US2mYtbBYa+YmUksAQZE7Vs8kG7U9/9DCuBCJx9dWGLJh+HvhSnWPQmJWxzVsNK
+AAxz5ilUXrCQdS1JQ01Sp+Z+gZXBPORq7WArARq6pnMCEkCYQ7sSqLnvChTd2nF3cXl1ue22m/dvpWq3VwO4aLzrjwXUy5I1WYDW
+LqwBtG4okWMnnhEVqDos4OTYTb4zwZcglab6kqsuSeVu8KvthI8cGYQ+WkI7XuG36CC75Kqj5FzJLR/0GTkW9t2OWdCb7/tfp8dX
+xx//Pu+ffravgBt8H9WTOrWDjtdBZHqz2W0Wi2XPoX1Sz45vpbh21G3f7JY/GSXCoa+rRw6UKvgymNR128ulWnluEp2ieEuL6RMa
+ahe/mSWmqWkZNaXVD2HNZbPXF+/+ur5ZLI0gZqJGN+vS6hfTn8WpPx9U7UqWNB9cX7fjsDifk4iQa+jGfy05b/Vc/c8qZHW+34Wf
+xEQR8+afq26Xl/cfZf+cWowxK814e/sfwOVviw==
+""".strip()
+
+
 # Non-plume binary hydroclimate sign network for HS1 vs LGM (1 = wetter, 0 = drier).
 # Strictly excludes basin-integrated Amazon River plume cores (CDH-5, GeoB16224-1, Site 942).
-# Fields: (site_name, lat_degN, lon_degE, is_wet_HS1_vs_LGM, spatial_block, is_continental, source)
+# Fields: (site_name, lat_degN, lon_degE, is_wet_HS1_vs_LGM, spatial_block, is_continental, chron_tier, source)
+# chron_tier: 1 = continuous high-res U/Th speleothem / ice / 14C lake / 14C non-plume marine
+#             2 = OSL/14C fluvial-aeolian continental unit (Boa Vista Fm, LGM+HS1 aeolian unit)
+#             3 = broad TL-dated paleodunes (Temedaui, 32-8 ka TL; non-strict HS1-LGM sensitivity only)
 BINARY_HYDRO_NETWORK = [
-    ("Santo Tomas cave",    22.55, -83.84, 0, "C1",  True,  "SISALv3 eid=608 (Warken et al. 2019)"),
-    ("Larga cave",          18.32, -66.80, 0, "C2",  True,  "SISALv3 eid=812 (Warken et al. 2020)"),
-    ("Juxtlahuaca cave",    17.40, -99.20, 0, "C3",  True,  "SISALv3 eid=287 (Lachniet et al. 2013)"),
-    ("M-78/1-235-1 Tobago", 11.60, -60.95, 0, "C4",  False, "Grigolato 2025 Table 2 (Hoffmann et al. 2014)"),
-    ("Cariaco MD03-2621",   10.66, -64.96, 0, "C4",  False, "PANGAEA.815850 (Deplazes et al. 2013)"),
-    ("Boa Vista Fm",         2.51, -60.86, 0, "C5",  True,  "Grigolato 2025 Table 2 (Zular et al. 2019)"),
-    ("CDH_86 (NEB shelf)",   0.33, -44.20, 1, "C6",  False, "Grigolato 2025 Table 2 (Nace et al. 2014)"),
-    ("Temedaui paleodunes", -0.38, -64.55, 0, "C7",  True,  "Grigolato 2025 Table 2 (Carneiro Filho et al. 2002)"),
-    ("GL-1248 (NEB shelf)", -0.91, -43.40, 1, "C6",  False, "Grigolato 2025 Table 2 (Venancio et al. 2018)"),
-    ("GeoB16206-1 (NEB)",   -1.56, -43.01, 1, "C6",  False, "PANGAEA.875266 (Portilho-Ramos et al. 2017)"),
-    ("GeoB16202-2 (NEB)",   -1.90, -41.58, 1, "C6",  False, "Grigolato 2025 Table 2 (Mulitza et al. 2017)"),
-    ("Santiago Cave",       -3.02, -78.13, 1, "C8",  True,  "NOAA 10.25921/25ev-w989 (Mosblech et al. 2012)"),
-    ("Paraiso Cave",        -4.07, -55.45, 1, "C9",  True,  "SISALv3 eid=424/23/26 (Wang et al. 2017)"),
-    ("Rainha/Abissal",      -5.58, -37.64, 1, "C10", True,  "SISALv3 eid=219 (Cruz et al. 2009)"),
-    ("Diamante Cave",       -5.73, -77.50, 1, "C11", True,  "SISALv3 eid=500 (Cheng et al. 2013)"),
-    ("El Condor Cave",      -5.93, -77.30, 1, "C11", True,  "SISALv3 eid=593 (Cheng et al. 2013)"),
-    ("Serra Sul Carajas",   -6.35, -50.38, 1, "C12", True,  "Grigolato 2025 Table 2 (Reis et al. 2017, 2022)"),
-    ("Huascaran IC",        -9.00, -77.50, 1, "C13", True,  "NOAA 10.25921/swwy-sg59 (Thompson et al. 1995/2000)"),
-    ("Toca da Boa Vista",  -10.16, -40.86, 1, "C14", True,  "Grigolato 2025 Table 2 (Wang et al. 2004)"),
-    ("Paixao Cave",        -12.62, -41.02, 1, "C15", True,  "SISALv3 eid=612 (Strikis et al. 2018)"),
-    ("Lapa sem fim",       -16.15, -44.63, 1, "C16", True,  "SISALv3 eid=604 (Strikis et al. 2018)"),
-    ("Jaragua Cave",       -21.08, -56.58, 1, "C17", True,  "SISALv3 eid=449 (Novello et al. 2017)"),
-    ("Santana Cave",       -24.53, -48.73, 1, "C18", True,  "SISALv3 eid=512 (Cruz et al. 2006)"),
-    ("Botuvera Cave",      -27.22, -49.16, 1, "C18", True,  "SISALv3 eid=312 (Cruz et al. 2005)"),
+    ("Santo Tomas cave",    22.55, -83.84, 0, "C1",  True,  1, "SISALv3 eid=608 (Warken et al. 2019)"),
+    ("Larga cave",          18.32, -66.80, 0, "C2",  True,  1, "SISALv3 eid=812 (Warken et al. 2020)"),
+    ("Juxtlahuaca cave",    17.40, -99.20, 0, "C3",  True,  1, "SISALv3 eid=287 (Lachniet et al. 2013)"),
+    ("M-78/1-235-1 Tobago", 11.60, -60.95, 0, "C4",  False, 1, "Grigolato 2025 Table 2 (Hoffmann et al. 2014)"),
+    ("Cariaco MD03-2621",   10.66, -64.96, 0, "C4",  False, 1, "PANGAEA.815850 (Deplazes et al. 2013)"),
+    ("Boa Vista Fm",         2.51, -60.86, 0, "C5",  True,  2, "Grigolato 2025 Table 2 (Zular et al. 2019)"),
+    ("CDH_86 (NEB shelf)",   0.33, -44.20, 1, "C6",  False, 1, "Grigolato 2025 Table 2 (Nace et al. 2014)"),
+    ("Temedaui paleodunes", -0.38, -64.55, 0, "C7",  True,  3, "Grigolato 2025 Table 2 Site 04 (Carneiro Filho et al. 2002)"),
+    ("GL-1248 (NEB shelf)", -0.91, -43.40, 1, "C6",  False, 1, "Grigolato 2025 Table 2 (Venancio et al. 2018)"),
+    ("GeoB16206-1 (NEB)",   -1.56, -43.01, 1, "C6",  False, 1, "PANGAEA.875266 (Portilho-Ramos et al. 2017)"),
+    ("GeoB16202-2 (NEB)",   -1.90, -41.58, 1, "C6",  False, 1, "Grigolato 2025 Table 2 (Mulitza et al. 2017)"),
+    ("Santiago Cave",       -3.02, -78.13, 1, "C8",  True,  1, "NOAA 10.25921/25ev-w989 (Mosblech et al. 2012)"),
+    ("Paraiso Cave",        -4.07, -55.45, 1, "C9",  True,  1, "SISALv3 eid=424/23/26 (Wang et al. 2017)"),
+    ("Rainha/Abissal",      -5.58, -37.64, 1, "C10", True,  1, "SISALv3 eid=219 (Cruz et al. 2009)"),
+    ("Diamante Cave",       -5.73, -77.50, 1, "C11", True,  1, "SISALv3 eid=500 (Cheng et al. 2013)"),
+    ("El Condor Cave",      -5.93, -77.30, 1, "C11", True,  1, "SISALv3 eid=593 (Cheng et al. 2013)"),
+    ("Serra Sul Carajas",   -6.35, -50.38, 1, "C12", True,  1, "Grigolato 2025 Table 2 (Reis et al. 2017, 2022)"),
+    ("Huascaran IC",        -9.00, -77.50, 1, "C13", True,  1, "NOAA 10.25921/swwy-sg59 (Thompson et al. 1995/2000)"),
+    ("Toca da Boa Vista",  -10.16, -40.86, 1, "C14", True,  1, "Grigolato 2025 Table 2 (Wang et al. 2004)"),
+    ("Paixao Cave",        -12.62, -41.02, 1, "C15", True,  1, "SISALv3 eid=612 (Strikis et al. 2018)"),
+    ("Lapa sem fim",       -16.15, -44.63, 1, "C16", True,  1, "SISALv3 eid=604 (Strikis et al. 2018)"),
+    ("Jaragua Cave",       -21.08, -56.58, 1, "C17", True,  1, "SISALv3 eid=449 (Novello et al. 2017)"),
+    ("Santana Cave",       -24.53, -48.73, 1, "C18", True,  1, "SISALv3 eid=512 (Cruz et al. 2006)"),
+    ("Botuvera Cave",      -27.22, -49.16, 1, "C18", True,  1, "SISALv3 eid=312 (Cruz et al. 2005)"),
 ]
 
 
@@ -757,6 +794,13 @@ def load_bundle():
     raw = zlib.decompress(base64.b64decode(DATA_B64))
     sha = hashlib.sha256(raw).hexdigest()
     assert sha == EXPECTED_SHA256, f"Data checksum mismatch: {sha} != {EXPECTED_SHA256}"
+    return json.loads(raw.decode("utf-8"))
+
+
+def load_haggi2016():
+    raw = zlib.decompress(base64.b64decode(HAGGI_B64))
+    sha = hashlib.sha256(raw).hexdigest()
+    assert sha == HAGGI_SHA256, f"Haggi 2016 checksum mismatch: {sha} != {HAGGI_SHA256}"
     return json.loads(raw.decode("utf-8"))
 
 
@@ -783,9 +827,10 @@ def calc_anom(pts, w_ev, w_ref, higher_is_wetter=False, age_shift=0.0):
     return g, se_g, diff, se_diff, pval, len(v1), len(v0)
 
 
-def fit_tanh_zero(lats, ys, fast=False):
+def fit_tanh_zero(lats, ys, multi_start="full"):
     lats = np.asarray(lats, float)
     ys = np.asarray(ys, float)
+
     def loss_and_grad(p):
         A, phi0, w = p
         u = (phi0 - lats) / w
@@ -797,9 +842,15 @@ def fit_tanh_zero(lats, ys, fast=False):
         gp = float(2.0 * A / w * np.sum(r * sech2))
         gw = float(-2.0 * A / w * np.sum(r * sech2 * u))
         return val, np.array([gA, gp, gw])
-    best = None
-    inits = [(0.5, 6.0), (5.0, 3.0)] if fast else [(-2.0, 3.0), (0.5, 6.0), (5.0, 10.0), (2.0, 15.0)]
+
+    if multi_start == "fast":
+        inits = [(0.5, 6.0), (5.0, 3.0)]
+    elif multi_start == "wide4":
+        inits = [(-2.0, 3.0), (0.5, 6.0), (6.0, 4.0), (12.0, 3.0)]
+    else:
+        inits = [(-2.0, 3.0), (0.5, 6.0), (5.0, 10.0), (12.0, 3.0), (2.0, 15.0)]
     A0 = max(0.2, float(np.max(np.abs(ys))) * 0.8)
+    best = None
     for phi_init, w_init in inits:
         res = optimize.minimize(
             loss_and_grad, [A0, phi_init, w_init], jac=True,
@@ -807,15 +858,41 @@ def fit_tanh_zero(lats, ys, fast=False):
         )
         if best is None or res.fun < best.fun:
             best = res
-    return best.x  # A, phi0, w
+    return best.x, float(best.fun)
 
 
-def fit_linear_zero(lats, ys):
+def fit_linear_zero(lats, ys, weights=None):
     lats = np.asarray(lats, float)
     ys = np.asarray(ys, float)
     X = np.column_stack([np.ones_like(lats), lats])
-    beta = np.linalg.lstsq(X, ys, rcond=None)[0]
-    return float(-beta[0] / beta[1]), beta
+    if weights is None:
+        beta = np.linalg.lstsq(X, ys, rcond=None)[0]
+    else:
+        W = np.diag(np.asarray(weights, float))
+        beta = np.linalg.solve(X.T @ W @ X, X.T @ W @ ys)
+    rss = float(np.sum((X @ beta - ys) ** 2))
+    return float(-beta[0] / beta[1]), beta, rss
+
+
+def fit_asym_logistic(lats, ys):
+    lats = np.asarray(lats, float)
+    ys = np.asarray(ys, float)
+    best = None
+    for c0 in [-2.0, 2.0, 7.0, 12.0]:
+        for s0 in [1.0, 3.0, 8.0]:
+            def obj(p):
+                pred = p[0] + (p[1] - p[0]) / (1.0 + np.exp(np.clip((lats - p[2]) / p[3], -40.0, 40.0)))
+                return float(np.sum((pred - ys) ** 2))
+            res = optimize.minimize(
+                obj, [-1.3, 1.0, c0, s0],
+                bounds=[(-5.0, -0.1), (0.1, 5.0), (-10.0, 20.0), (0.5, 25.0)],
+                method="L-BFGS-B"
+            )
+            if best is None or res.fun < best.fun:
+                best = res
+    aN, aS, c, s = best.x
+    phi0 = c + s * math.log(-aS / aN)
+    return float(phi0), float(best.fun), best.x
 
 
 def fit_logreg_nr(X, y, reg=0.05, max_iter=35):
@@ -848,7 +925,9 @@ def profile_ci_1d(lats, y, reg=0.05):
             b -= g / h
         z = np.clip(b * x, -30.0, 30.0)
         return float(np.sum(np.logaddexp(0.0, z) - y * z) + 0.5 * reg * b * b)
-    grid = np.linspace(-8.0, 12.0, 401)
+
+    # Wide unclipped search grid [-12, +22] deg
+    grid = np.linspace(-12.0, 22.0, 681)
     vals = np.array([prof_nll(g) for g in grid])
     ci = grid[vals <= np.min(vals) + 1.9207294]  # chi2_1(0.95) / 2
     return float(ci[0]), float(ci[-1])
@@ -888,12 +967,12 @@ def analyze_binary_subset(ds, rng, B=2000):
         bw2, _ = fit_logreg_nr(X2[idx], yy[idx], reg=0.05)
         if abs(bw1[1]) > 1e-3:
             bp1 = float(-bw1[0] / bw1[1])
-            if -15.0 < bp1 < 15.0:
+            if -20.0 < bp1 < 25.0:
                 b1s.append(bp1)
         if abs(bw2[1]) > 1e-3:
             bp2 = float(-bw2[0] / bw2[1])
             bsl = float(-bw2[2] / bw2[1])
-            if -15.0 < bp2 < 15.0:
+            if -20.0 < bp2 < 25.0:
                 b2s.append(bp2)
                 bsls.append(bsl)
 
@@ -912,8 +991,10 @@ def analyze_binary_subset(ds, rng, B=2000):
 def main():
     rng = np.random.default_rng(2026)
     data = load_bundle()
-    print("=== PC-009912 OFFLINE EMPIRICAL VERIFICATION SUITE ===")
-    print(f"Bundle SHA-256 verified: {EXPECTED_SHA256[:16]}...")
+    haggi_rows = load_haggi2016()
+    print("=== PC-009912 REVISED OFFLINE EMPIRICAL VERIFICATION SUITE ===")
+    print(f"Primary time-series bundle SHA-256 verified: {EXPECTED_SHA256[:16]}...")
+    print(f"Haggi 2016 riverbed table SHA-256 verified : {HAGGI_SHA256[:16]}... (n={len(haggi_rows)} samples)")
 
     # -----------------------------------------------------------------------
     # 1. Quantitative hydroclimate table & Paraiso Cave hiatus / multi-stadial
@@ -937,37 +1018,60 @@ def main():
     _, _, par24_h2, _, _, _, _ = calc_anom(data["paraiso_extra"]["PAR24_HS1_HS2"], (23800, 26000), (19000, 23000), False)
     _, _, par07_h3, _, _, _, _ = calc_anom(data["paraiso_extra"]["PAR07_HS3_HS4"], (29000, 31500), (32000, 35000), False)
     _, _, par15_h4, _, _, _, _ = calc_anom(data["paraiso_extra"]["PAR15_HS4"], (38000, 40500), (41000, 43500), False)
-    print(f"  Paraiso Cave (-4.07°S) HS1a hiatus gap = {max_gap:.0f} yr (17957 to 16601 yr BP)")
-    print(f"  Paraiso wetting (+=-d18O): PAR24 HS1b={par24_h1b:+.2f}‰ (p={p_par24:.2e}), HS2={par24_h2:+.2f}‰, PAR07 HS3={par07_h3:+.2f}‰, PAR15 HS4={par15_h4:+.2f}‰")
-    assert par24_h1b > 1.10 and par24_h2 > 0.70 and par07_h3 > 0.25 and par15_h4 > 0.70
+    print(f"  Paraiso Cave (-4.07 deg S) HS1a hiatus gap = {max_gap:.0f} yr (17957 to 16601 yr BP)")
+    print(f"  Paraiso wetting (+=-d18O): PAR24 HS1b={par24_h1b:+.2f} permil (p={p_par24:.2e}), HS2={par24_h2:+.2f} permil, PAR07 HS3={par07_h3:+.2f} permil, PAR15 HS4={par15_h4:+.2f} permil")
+    assert par24_h1b > 1.10 and par24_h2 > 0.70 and par07_h3 > 0.25 and par15_h4 > 1.25
 
     # Verify YD-BA check on western Amazonia & Brazil speleothems
     santiago = [r for r in hydro_rows if "Santiago" in r["name"]][0]
     diamante = [r for r in hydro_rows if "Diamante" in r["name"]][0]
     elcondor = [r for r in hydro_rows if "El Condor" in r["name"]][0]
-    jaragua  = [r for r in hydro_rows if "Jaragua" in r["name"]][0]
+    jaragua = [r for r in hydro_rows if "Jaragua" in r["name"]][0]
     _, _, yd_san, _, _, _, _ = calc_anom(santiago["pts"], (11700, 12900), (12900, 14600), False)
     _, _, yd_dia, _, _, _, _ = calc_anom(diamante["pts"], (11700, 12900), (12900, 14600), False)
     _, _, yd_elc, _, _, _, _ = calc_anom(elcondor["pts"], (11700, 12900), (12900, 14600), False)
-    _, _, yd_jar, _, _, _, _ = calc_anom(jaragua["pts"],  (11700, 12900), (12900, 14600), False)
+    _, _, yd_jar, _, _, _, _ = calc_anom(jaragua["pts"], (11700, 12900), (12900, 14600), False)
     _, _, yd_lsf, _, _, _, _ = calc_anom(data["paraiso_extra"]["LSF15_YD_BA"], (11700, 12900), (12900, 14600), False)
-    print(f"  YD-BA wetting (+=-d18O): Santiago={yd_san:+.2f}‰, Diamante={yd_dia:+.2f}‰, El Condor={yd_elc:+.2f}‰, LSF15={yd_lsf:+.2f}‰, Jaragua={yd_jar:+.2f}‰")
+    print(f"  YD-BA wetting (+=-d18O): Santiago={yd_san:+.2f}, Diamante={yd_dia:+.2f}, El Condor={yd_elc:+.2f}, LSF15={yd_lsf:+.2f}, Jaragua={yd_jar:+.2f} permil")
     assert yd_san < -0.50 and yd_dia < -0.15 and yd_elc > 0.30 and yd_lsf > 1.80
 
     # -----------------------------------------------------------------------
-    # 2. Pure Speleothem Continuous Dipole + Chronological Age-Uncertainty MC
+    # 2. Pure Speleothem Dipole Identifiability Audit (<2000 m, n=13)
     # -----------------------------------------------------------------------
-    print("\n--- 2. Continuous Speleothem Dipole (<2000m, n=13) & Chronological MC (M=500) ---")
+    print("\n--- 2. Speleothem Dipole Identifiability Audit (<2000 m, n=13) [Reviewer Request #1] ---")
     spel_low = [r for r in hydro_rows if r["ptype"] == "speleothem" and r["elev"] < 2000]
+    spel_low.sort(key=lambda r: -r["lat"])
     assert len(spel_low) == 13
     sl_lats = np.array([r["lat"] for r in spel_low])
     sl_dL = np.array([r["dL"] for r in spel_low])
-    A_sl, phi0_sl_tanh, w_sl = fit_tanh_zero(sl_lats, sl_dL)
-    phi0_sl_lin, _ = fit_linear_zero(sl_lats, sl_dL)
+    sl_se = np.array([r["sedL"] for r in spel_low])
 
-    # Chronological age-jitter Monte Carlo (M=500)
+    gap_lo = float(np.max(sl_lats[sl_lats < 0]))
+    gap_hi = float(np.min(sl_lats[sl_lats > 0]))
+    gap_w = gap_hi - gap_lo
+    print(f"  Equatorial cave-free gap: Santiago ({gap_lo:+.2f} deg) to Juxtlahuaca ({gap_hi:+.2f} deg) = {gap_w:.2f} deg ({gap_w * 111.195:.0f} km)")
+    assert abs(gap_w - 20.42) < 0.05
+
+    (A_sl, phi0_sl_tanh, w_sl), rss_tanh = fit_tanh_zero(sl_lats, sl_dL, multi_start="full")
+    phi0_sl_lin, _, rss_lin = fit_linear_zero(sl_lats, sl_dL)
+    phi0_sl_wls, _, _ = fit_linear_zero(sl_lats, sl_dL, weights=1.0 / np.maximum(sl_se, 0.05) ** 2)
+
+    # Leave-all-3-northern-caves-out extrapolation diagnostic
+    s_mask = sl_lats < 0
+    (As10, ps10_tanh, ws10), _ = fit_tanh_zero(sl_lats[s_mask], sl_dL[s_mask], multi_start="full")
+    ps10_lin, _, _ = fit_linear_zero(sl_lats[s_mask], sl_dL[s_mask])
+    print(f"  All 13 caves: tanh phi0 = {phi0_sl_tanh:+.2f} deg (A={A_sl:.2f}, w={w_sl:.2f}, RSS={rss_tanh:.4f}) | OLS linear = {phi0_sl_lin:+.2f} deg (RSS={rss_lin:.4f}) | WLS linear = {phi0_sl_wls:+.2f} deg")
+    print(f"  LEAVE-NORTH-OUT (10 southern caves ONLY, all 3 northern caves removed): tanh phi0 = {ps10_tanh:+.2f} deg (A={As10:.2f}, w={ws10:.2f}) | OLS linear = {ps10_lin:+.2f} deg")
+    assert 1.2 < ps10_tanh < 1.7
+
+    # LOSO on 13 caves
+    loso_t = [float(fit_tanh_zero(np.delete(sl_lats, i), np.delete(sl_dL, i), multi_start="wide4")[0][1]) for i in range(13)]
+    loso_l = [float(fit_linear_zero(np.delete(sl_lats, i), np.delete(sl_dL, i))[0]) for i in range(13)]
+    print(f"  LOSO ranges (n=13): tanh = [{min(loso_t):+.2f}, {max(loso_t):+.2f}] deg | OLS linear = [{min(loso_l):+.2f}, {max(loso_l):+.2f}] deg")
+
+    # Chronological age-only MC (M=500) — reproduced solely to contrast with site-resampling uncertainty
     sl_arrs = [(np.asarray(r["pts"], float)[:, 0], np.asarray(r["pts"], float)[:, 1], float(r["aerr"])) for r in spel_low]
-    mc_spel = []
+    mc_age_only = []
     for _ in range(500):
         ys = []
         ok = True
@@ -976,58 +1080,185 @@ def main():
             v1 = vals_r[(a_sh >= 14800) & (a_sh <= 18000)]
             v0 = vals_r[(a_sh >= 19000) & (a_sh <= 23000)]
             if len(v1) < 2 or len(v0) < 2:
-                ok = False; break
+                ok = False
+                break
             ys.append(float(-(np.mean(v1) - np.mean(v0))))
         if ok:
-            mc_spel.append(float(fit_tanh_zero(sl_lats, ys, fast=True)[1]))
-    mc_med = float(np.median(mc_spel))
-    mc_lo, mc_hi = float(np.percentile(mc_spel, 2.5)), float(np.percentile(mc_spel, 97.5))
-    print(f"  Speleothem tanh phi0 = {phi0_sl_tanh:+.2f}°N (A={A_sl:.2f}‰, w={w_sl:.2f}°), linear = {phi0_sl_lin:+.2f}°N")
-    print(f"  Chronological age-MC (M=500): median = {mc_med:+.2f}°N, 95% interval = [{mc_lo:+.2f}, {mc_hi:+.2f}]° (width = {mc_hi-mc_lo:.2f}°)")
-    assert -0.5 < phi0_sl_tanh < 1.0 and (mc_hi - mc_lo) < 2.0
+            mc_age_only.append(float(fit_tanh_zero(sl_lats, ys, multi_start="fast")[0][1]))
+    age_lo, age_hi = float(np.percentile(mc_age_only, 2.5)), float(np.percentile(mc_age_only, 97.5))
+    print(f"  Age-only MC (M=500, WITHDRAWN as standalone CI): med={np.median(mc_age_only):+.2f} deg, 95%=[{age_lo:+.2f}, {age_hi:+.2f}] deg (width={age_hi - age_lo:.2f} deg)")
 
-    # Window-definition sensitivity on speleothem tanh dipole
-    for wlbl, wev, wref in [
-        ("HS1 18.0-14.8 vs LGM 23-19", (14800, 18000), (19000, 23000)),
-        ("HS1 18.6-14.6 vs LGM 23-19 (Grigolato)", (14600, 18600), (19000, 23000)),
-        ("HS1 18.0-14.8 vs LGM 21-19 (Akabane)", (14800, 18000), (19000, 21000)),
-        ("HS1a 18.0-16.6 vs LGM 23-19", (16600, 18000), (19000, 23000)),
-        ("HS1b 16.6-14.8 vs LGM 23-19", (14800, 16600), (19000, 23000)),
-    ]:
-        la_w, y_w = [], []
-        for r in spel_low:
-            _, _, d, _, _, _, _ = calc_anom(r["pts"], wev, wref, False)
-            if np.isfinite(d):
-                la_w.append(r["lat"])
-                y_w.append(d)
-        _, p0w, ww = fit_tanh_zero(la_w, y_w)
-        print(f"  Window {wlbl:<40}: n={len(la_w):2d}, tanh phi0 = {p0w:+.2f}°N (w={ww:.2f}°)")
+    # Site-level bootstrap & combined site+age bootstrap (B=1000, wide 4-start)
+    B_site = 1000
+    boot_t_all, boot_t_both, boot_t_site_age, boot_lin_both = [], [], [], []
+    for _ in range(B_site):
+        idx = rng.integers(0, 13, 13)
+        bl, by = sl_lats[idx], sl_dL[idx]
+        if np.ptp(bl) < 5.0:
+            continue
+        bp_t = float(fit_tanh_zero(bl, by, multi_start="wide4")[0][1])
+        boot_t_all.append(bp_t)
+        if np.any(bl > 0) and np.any(bl < 0):
+            boot_t_both.append(bp_t)
+            bp_l, _, _ = fit_linear_zero(bl, by)
+            if -30.0 < bp_l < 30.0:
+                boot_lin_both.append(bp_l)
+            by_age = []
+            ok = True
+            for k in idx:
+                ages_r, vals_r, aerr_r = sl_arrs[k]
+                a_sh = ages_r + float(rng.normal(0.0, aerr_r))
+                v1 = vals_r[(a_sh >= 14800) & (a_sh <= 18000)]
+                v0 = vals_r[(a_sh >= 19000) & (a_sh <= 23000)]
+                if len(v1) < 2 or len(v0) < 2:
+                    ok = False
+                    break
+                by_age.append(float(-(np.mean(v1) - np.mean(v0))))
+            if ok:
+                boot_t_site_age.append(float(fit_tanh_zero(bl, by_age, multi_start="wide4")[0][1]))
+
+    bt_lo, bt_hi = float(np.percentile(boot_t_both, 2.5)), float(np.percentile(boot_t_both, 97.5))
+    bsa_lo, bsa_hi = float(np.percentile(boot_t_site_age, 2.5)), float(np.percentile(boot_t_site_age, 97.5))
+    blin_lo, blin_hi = float(np.percentile(boot_lin_both, 2.5)), float(np.percentile(boot_lin_both, 97.5))
+    print(f"  Site-level bootstrap (B={B_site}, 4-start, both hemi n={len(boot_t_both)}): tanh med={np.median(boot_t_both):+.2f} deg, 95% CI=[{bt_lo:+.2f}, {bt_hi:+.2f}] deg (width={bt_hi - bt_lo:.2f} deg)")
+    print(f"  Combined site+age bootstrap (n={len(boot_t_site_age)}):                      tanh med={np.median(boot_t_site_age):+.2f} deg, 95% CI=[{bsa_lo:+.2f}, {bsa_hi:+.2f}] deg (width={bsa_hi - bsa_lo:.2f} deg)")
+    print(f"  Site-level bootstrap OLS linear (n={len(boot_lin_both)}):                   lin  med={np.median(boot_lin_both):+.2f} deg, 95% CI=[{blin_lo:+.2f}, {blin_hi:+.2f}] deg (width={blin_hi - blin_lo:.2f} deg)")
+    assert (bt_hi - bt_lo) > 14.0 and bt_lo < -4.5 and bt_hi > 9.5
+
+    # Model-form & F-profile RSS sensitivity across the 20.42 deg gap
+    phi_grid = np.linspace(-6.0, 18.0, 241)
+    prof_tanh = []
+    for pf in phi_grid:
+        bf = 1e9
+        for wi in [1.5, 5.0, 15.0]:
+            res = optimize.minimize(
+                lambda p: float(np.sum((p[0] * np.tanh((pf - sl_lats) / p[1]) - sl_dL) ** 2)),
+                [1.2, wi], bounds=[(0.1, 100.0), (0.5, 30.0)], method="L-BFGS-B"
+            )
+            if res.fun < bf:
+                bf = res.fun
+        prof_tanh.append(bf)
+    prof_tanh = np.array(prof_tanh)
+    F95_3 = float(stats.f.ppf(0.95, 1, 10))
+    ci_ftanh = phi_grid[prof_tanh <= np.min(prof_tanh) * (1.0 + F95_3 / 10.0)]
+
+    p_asym, rss_asym, pars_asym = fit_asym_logistic(sl_lats, sl_dL)
+    prof_asym = []
+    for pf in phi_grid:
+        bf = 1e9
+        for s0 in [0.5, 3.0]:
+            def obj_a(p):
+                aN, aS, s = p
+                c = pf - s * math.log(-aS / aN)
+                pred = aN + (aS - aN) / (1.0 + np.exp(np.clip((sl_lats - c) / s, -40.0, 40.0)))
+                return float(np.sum((pred - sl_dL) ** 2))
+            res = optimize.minimize(obj_a, [-1.3, 1.0, s0], bounds=[(-5.0, -0.1), (0.1, 5.0), (0.5, 25.0)], method="L-BFGS-B")
+            if res.fun < bf:
+                bf = res.fun
+        prof_asym.append(bf)
+    prof_asym = np.array(prof_asym)
+    F95_4 = float(stats.f.ppf(0.95, 1, 9))
+    ci_fasym = phi_grid[prof_asym <= np.min(prof_asym) * (1.0 + F95_4 / 9.0)]
+
+    coef_q = np.polyfit(sl_lats, sl_dL, 2)
+    root_q = [float(r.real) for r in np.roots(coef_q) if abs(r.imag) < 1e-6 and -15 <= r.real <= 20][0]
+    rss_q = float(np.sum((np.polyval(coef_q, sl_lats) - sl_dL) ** 2))
+
+    mean_S = float(np.mean(sl_dL[sl_lats < 0]))
+    mean_N = float(np.mean(sl_dL[sl_lats > 0]))
+    rss_step = float(np.sum((sl_dL[sl_lats < 0] - mean_S) ** 2) + np.sum((sl_dL[sl_lats > 0] - mean_N) ** 2))
+    F_step_vs_tanh = ((rss_step - rss_tanh) / 1.0) / (rss_tanh / 10.0)
+    p_step_vs_tanh = float(1.0 - stats.f.cdf(F_step_vs_tanh, 1, 10))
+
+    print("  Model-form & F-profile RSS sensitivity across the 20.42 deg gap:")
+    print(f"    Symmetric tanh (3p)       : phi0 = {phi0_sl_tanh:+.2f} deg, RSS={rss_tanh:.4f}, F-profile 95% CI=[{ci_ftanh[0]:+.2f}, {ci_ftanh[-1]:+.2f}] deg (width={ci_ftanh[-1] - ci_ftanh[0]:.2f} deg)")
+    print(f"    Asymmetric logistic (4p)  : phi0 = {p_asym:+.2f} deg, RSS={rss_asym:.4f}, F-profile 95% CI=[{ci_fasym[0]:+.2f}, {ci_fasym[-1]:+.2f}] deg (width={ci_fasym[-1] - ci_fasym[0]:.2f} deg)")
+    print(f"    Linear OLS / WLS (2p)     : phi0 = {phi0_sl_lin:+.2f} / {phi0_sl_wls:+.2f} deg (OLS RSS={rss_lin:.4f})")
+    print(f"    Quadratic polynomial (3p) : phi0 = {root_q:+.2f} deg, RSS={rss_q:.4f}")
+    print(f"    2-level step (aS={mean_S:+.2f}, aN={mean_N:+.2f}): IDENTICAL RSS={rss_step:.4f} for ALL phi0 in ({gap_lo:+.2f}, {gap_hi:+.2f}) deg (vs tanh F={F_step_vs_tanh:.2f}, p={p_step_vs_tanh:.3f})")
+    kern_zeros = {}
+    grid_k = np.linspace(-5.0, 18.0, 2301)
+    for h in [3.0, 5.0, 8.0, 12.0]:
+        Wk = np.exp(-0.5 * ((grid_k[:, None] - sl_lats[None, :]) / h) ** 2)
+        yk = (Wk @ sl_dL) / np.sum(Wk, axis=1)
+        iz = int(np.where(np.diff(np.sign(yk)) != 0)[0][0])
+        zk = float(grid_k[iz] - yk[iz] * (grid_k[iz + 1] - grid_k[iz]) / (yk[iz + 1] - yk[iz]))
+        Ws = np.exp(-0.5 * ((sl_lats[:, None] - sl_lats[None, :]) / h) ** 2)
+        rk = float(np.sum(((Ws @ sl_dL) / np.sum(Ws, axis=1) - sl_dL) ** 2))
+        kern_zeros[h] = zk
+        print(f"    Gaussian kernel (h={h:4.1f} deg): phi0 = {zk:+.2f} deg (in-sample RSS={rk:.4f})")
+    assert (ci_ftanh[-1] - ci_ftanh[0]) > 19.5 and p_step_vs_tanh > 0.20
+
+    # HS1a vs HS1b paired site-bootstrap (B=1000, wide4) — justifies withdrawing speleothem shift
+    la_a = np.array([r["lat"] for r in spel_low if np.isfinite(r["da"])])
+    y_a = np.array([r["da"] for r in spel_low if np.isfinite(r["da"])])
+    la_b = np.array([r["lat"] for r in spel_low if np.isfinite(r["db"])])
+    y_b = np.array([r["db"] for r in spel_low if np.isfinite(r["db"])])
+    p_1a = float(fit_tanh_zero(la_a, y_a, multi_start="full")[0][1])
+    p_1b = float(fit_tanh_zero(la_b, y_b, multi_start="full")[0][1])
+    common = [r for r in spel_low if np.isfinite(r["da"]) and np.isfinite(r["db"])]
+    la_ab = np.array([r["lat"] for r in common])
+    ya_ab = np.array([r["da"] for r in common])
+    yb_ab = np.array([r["db"] for r in common])
+    p_1a_11 = float(fit_tanh_zero(la_ab, ya_ab, multi_start="full")[0][1])
+    p_1b_11 = float(fit_tanh_zero(la_ab, yb_ab, multi_start="full")[0][1])
+
+    b1a, b1b, bdiff = [], [], []
+    for _ in range(B_site):
+        ia = rng.integers(0, len(la_a), len(la_a))
+        if np.any(la_a[ia] > 0) and np.any(la_a[ia] < 0):
+            b1a.append(float(fit_tanh_zero(la_a[ia], y_a[ia], multi_start="wide4")[0][1]))
+        ib = rng.integers(0, len(la_b), len(la_b))
+        if np.any(la_b[ib] > 0) and np.any(la_b[ib] < 0):
+            b1b.append(float(fit_tanh_zero(la_b[ib], y_b[ib], multi_start="wide4")[0][1]))
+        ip = rng.integers(0, len(la_ab), len(la_ab))
+        if np.any(la_ab[ip] > 0) and np.any(la_ab[ip] < 0):
+            pa = float(fit_tanh_zero(la_ab[ip], ya_ab[ip], multi_start="wide4")[0][1])
+            pb = float(fit_tanh_zero(la_ab[ip], yb_ab[ip], multi_start="wide4")[0][1])
+            bdiff.append(pb - pa)
+    bd_lo, bd_hi = float(np.percentile(bdiff, 2.5)), float(np.percentile(bdiff, 97.5))
+    p_neg_shift = float(np.mean(np.array(bdiff) < 0))
+    print(f"  HS1a vs HS1b site-bootstrap (B={B_site}, 4-start; speleothem shift WITHDRAWN):")
+    print(f"    HS1a (n=13): point={p_1a:+.2f} deg, site-boot 95% CI=[{np.percentile(b1a,2.5):+.2f}, {np.percentile(b1a,97.5):+.2f}] deg")
+    print(f"    HS1b (n=11): point={p_1b:+.2f} deg, site-boot 95% CI=[{np.percentile(b1b,2.5):+.2f}, {np.percentile(b1b,97.5):+.2f}] deg")
+    print(f"    Paired (n=11 common): HS1a={p_1a_11:+.2f} -> HS1b={p_1b_11:+.2f} (shift={p_1b_11 - p_1a_11:+.2f} deg), paired boot 95% CI=[{bd_lo:+.2f}, {bd_hi:+.2f}] deg, P(shift<0)={p_neg_shift:.3f}")
+    assert bd_lo < 0.0 < bd_hi  # Shift is NOT statistically distinguishable from zero
 
     # -----------------------------------------------------------------------
-    # 3. Binary Non-Plume Hydroclimate Dipole (1D & 2D Tilted + Sensitivity)
+    # 3. Tiered Binary Hydroclimate Dipole (Without vs. With Temedaui)
     # -----------------------------------------------------------------------
-    print("\n--- 3. Binary Hydroclimate Dipole (1D & 2D Tilted, Profile CI, LOSO, Spatial-Block Bootstrap) ---")
-    subsets = [
-        ("Full non-plume (n=24)", BINARY_HYDRO_NETWORK),
-        ("Strict continental (n=19)", [x for x in BINARY_HYDRO_NETWORK if x[5]]),
-        ("Drop CDH_86 (n=23)", [x for x in BINARY_HYDRO_NETWORK if "CDH_86" not in x[0]]),
-        ("Drop Temedaui (n=23)", [x for x in BINARY_HYDRO_NETWORK if "Temedaui" not in x[0]]),
-        ("HS1a continental (no Paraiso, n=18)", [x for x in BINARY_HYDRO_NETWORK if x[5] and "Paraiso" not in x[0]]),
+    print("\n--- 3. Tiered Binary Non-Plume Hydroclimate Brackets & Logistic Dipoles [Reviewer Request #1] ---")
+    net = BINARY_HYDRO_NETWORK
+    net_tem_abs = [
+        (x[0], 0.58, -63.23, x[3], x[4], x[5], x[6], "Carneiro Filho 2002 abstract (00 deg 35'N, 63 deg 14'W)")
+        if "Temedaui" in x[0] else x
+        for x in net
     ]
-    bin_res = {}
-    for lbl, ds in subsets:
-        res = analyze_binary_subset(ds, rng, B=2000)
-        bin_res[lbl] = res
-        print(f"  {lbl:<36}: 1D={res['phi1']:+.2f}° prof95=[{res['prof'][0]:+.2f},{res['prof'][1]:+.2f}] LOSO=[{res['loso'][0]:+.2f},{res['loso'][1]:+.2f}] blkBoot=[{res['blk1'][0]:+.2f},{res['blk1'][1]:+.2f}]")
-        print(f"     2D(-60W)={res['phi2']:+.2f}° tilt={res['tilt']:+.3f} °lat/°lon (LRT={res['lrt']:.2f}, p={res['p_lrt']:.3f}) | bracket=[{res['max_wet']:+.2f}, {res['min_dry']:+.2f}]°")
+    tiers = [
+        ("Tier 1a: Continuous continental (n=17)",          [x for x in net if x[5] and x[6] == 1]),
+        ("Tier 1b: Continuous non-plume (n=22)",            [x for x in net if x[6] == 1]),
+        ("Tier 2a: Continental + Boa Vista (n=18)",         [x for x in net if x[5] and x[6] <= 2]),
+        ("Tier 2b: Non-plume + Boa Vista (n=23)",           [x for x in net if x[6] <= 2]),
+        ("Tier 3a: Non-strict cont + Tem(-0.38S, n=19)",    [x for x in net if x[5]]),
+        ("Tier 3b: Non-strict cont + Tem(+0.58N, n=19)",    [x for x in net_tem_abs if x[5]]),
+        ("Tier 3c: Non-strict non-plume + Tem(-0.38S, 24)", net),
+        ("Tier 3d: Non-strict non-plume + Tem(+0.58N, 24)", net_tem_abs),
+    ]
+    tier_res = {}
+    for lbl, ds in tiers:
+        r = analyze_binary_subset(ds, rng, B=2000)
+        tier_res[lbl] = r
+        print(f"  {lbl:<48}: bracket=[{r['max_wet']:+.2f}, {r['min_dry']:+.2f}] | 1D={r['phi1']:+.2f} prof95=[{r['prof'][0]:+.2f},{r['prof'][1]:+.2f}] LOSO=[{r['loso'][0]:+.2f},{r['loso'][1]:+.2f}] blkBoot=[{r['blk1'][0]:+.2f},{r['blk1'][1]:+.2f}]")
+        print(f"     2D(-60W)={r['phi2']:+.2f} tilt={r['tilt']:+.3f} (LRT={r['lrt']:.2f}, p={r['p_lrt']:.3f})")
 
-    r_full = bin_res["Full non-plume (n=24)"]
-    r_cont = bin_res["Strict continental (n=19)"]
-    assert -2.0 < r_cont["phi1"] < -1.3 and r_cont["max_wet"] == -3.02 and r_cont["min_dry"] == -0.38
-    assert 0.0 < r_full["phi1"] < 0.7 and r_full["p_lrt"] < 0.05 and bin_res["Drop CDH_86 (n=23)"]["p_lrt"] > 0.20
+    assert tier_res["Tier 1a: Continuous continental (n=17)"]["max_wet"] == -3.02
+    assert tier_res["Tier 1a: Continuous continental (n=17)"]["min_dry"] == 17.40
+    assert tier_res["Tier 2a: Continental + Boa Vista (n=18)"]["min_dry"] == 2.51
+    assert tier_res["Tier 2b: Non-plume + Boa Vista (n=23)"]["p_lrt"] > 0.50
+    assert tier_res["Tier 3d: Non-strict non-plume + Tem(+0.58N, 24)"]["p_lrt"] > 0.10
 
     # -----------------------------------------------------------------------
-    # 4. Continental Vegetation Dipole & Identifiability Gap (Akabane 2025)
+    # 4. Continental Lowland Vegetation Dipole & Identifiability Gap (Akabane 2025)
     # -----------------------------------------------------------------------
     print("\n--- 4. Continental Lowland Vegetation Dipole & Identifiability Gap (Akabane 2025) ---")
     veg_low = []
@@ -1039,90 +1270,186 @@ def main():
                 print(f"  Ref {rec['ref']:>3} {rec['name']:<28} lat={rec['lat']:+6.2f} lon={rec['lon']:+7.2f} nL={nL:2d} nH={nH:2d} dAP={dAP:+6.2f}pp g={g:+5.2f} p={p:.4f}")
     assert len(veg_low) == 10
     pata = [r for r in veg_low if r["name"] == "Lake Pata"][0]
-    assert abs(pata["dAP"] - 0.55) < 0.1 and pata["p"] > 0.5
+    assert abs(pata["dAP"] - 0.56) < 0.05 and pata["p"] > 0.5
 
     vl_lats = np.array([r["lat"] for r in veg_low])
     vl_dAP = np.array([r["dAP"] for r in veg_low])
-    _, phi0_vl, _ = fit_tanh_zero(vl_lats, vl_dAP)
+    phi0_vl = float(fit_tanh_zero(vl_lats, vl_dAP, multi_start="full")[0][1])
     boots_vl = []
     for _ in range(1000):
         idx = rng.integers(0, len(vl_lats), len(vl_lats))
         if np.ptp(vl_lats[idx]) < 5.0:
             continue
-        boots_vl.append(float(fit_tanh_zero(vl_lats[idx], vl_dAP[idx], fast=True)[1]))
+        boots_vl.append(float(fit_tanh_zero(vl_lats[idx], vl_dAP[idx], multi_start="fast")[0][1]))
     vl_lo, vl_hi = float(np.percentile(boots_vl, 2.5)), float(np.percentile(boots_vl, 97.5))
     vl_width = vl_hi - vl_lo
     gap_deg = 0.29 - (-6.33)  # Lake Pata (0.29N) to Carajas (-6.33S)
     gap_km = gap_deg * 111.195
-    print(f"  Lowland continental pollen (n=10): tanh phi0 = {phi0_vl:+.2f}°N, 95% boot CI = [{vl_lo:+.2f}, {vl_hi:+.2f}]° (width = {vl_width:.1f}°)")
-    print(f"  Central-Amazon continental pollen void (Lake Pata 0.29°N to Carajas 6.33°S) = {gap_deg:.2f}° ({gap_km:.0f} km)")
+    print(f"  Lowland continental pollen (n=10): tanh phi0 = {phi0_vl:+.2f} deg, 95% boot CI = [{vl_lo:+.2f}, {vl_hi:+.2f}] deg (width = {vl_width:.1f} deg)")
+    print(f"  Central-Amazon continental pollen void (Lake Pata 0.29N to Carajas 6.33S) = {gap_deg:.2f} deg ({gap_km:.0f} km)")
     assert vl_width > 18.0 and abs(gap_deg - 6.62) < 1e-6
 
     # -----------------------------------------------------------------------
-    # 5. Dual-Proxy Basin-Integrated Mass-Balance Inversion (GeoB16224-1)
+    # 5. GeoB16224-1 Taxon/SVI Audit, River Transport Budget & Multi-Proxy Inversion
     # -----------------------------------------------------------------------
-    print("\n--- 5. Dual-Proxy Basin-Integrated Mass-Balance Inversion (GeoB16224-1) ---")
-    # 5a. Taxon decomposition (PANGAEA.968664)
+    print("\n--- 5a. GeoB16224-1 Pollen Taxon Decomposition & SVI Denominator Contraction [Reviewer Request #3] ---")
     gp = np.asarray(data["geob_pollen"], float)
     cols = ["montane", "rainforest", "floodplain", "seasonal_forest", "savannah", "poaceae", "asteraceae"]
     mL = (gp[:, 0] >= 19000) & (gp[:, 0] <= 23000)
     mH = (gp[:, 0] >= 14800) & (gp[:, 0] <= 18000)
     mHa = (gp[:, 0] >= 16600) & (gp[:, 0] <= 18000)
     mHb = (gp[:, 0] >= 14800) & (gp[:, 0] <= 16600)
+    print(f"  Sample counts: LGM={int(np.sum(mL))}, HS1={int(np.sum(mH))} (HS1a={int(np.sum(mHa))}, HS1b={int(np.sum(mHb))})")
     for i, cname in enumerate(cols, start=1):
-        dH = float(np.mean(gp[mH, i]) - np.mean(gp[mL, i]))
-        pH = float(stats.ttest_ind(gp[mH, i], gp[mL, i], equal_var=False).pvalue)
-        dHa = float(np.mean(gp[mHa, i]) - np.mean(gp[mL, i]))
-        dHb = float(np.mean(gp[mHb, i]) - np.mean(gp[mL, i]))
-        print(f"  Taxon {cname:<15}: LGM={np.mean(gp[mL,i]):5.2f}% -> HS1={np.mean(gp[mH,i]):5.2f}% (d={dH:+6.2f}pp, p={pH:.4f} | d1a={dHa:+6.2f}, d1b={dHb:+6.2f})")
-    assert (np.mean(gp[mH, 1]) - np.mean(gp[mL, 1])) < -14.0  # montane collapse
-    assert (np.mean(gp[mH, 2]) - np.mean(gp[mL, 2])) > +3.0   # lowland rainforest increase
+        xL, xH, xHa, xHb = gp[mL, i], gp[mH, i], gp[mHa, i], gp[mHb, i]
+        dH = float(np.mean(xH) - np.mean(xL))
+        pH = float(stats.ttest_ind(xH, xL, equal_var=False).pvalue)
+        dHa = float(np.mean(xHa) - np.mean(xL))
+        pHa = float(stats.ttest_ind(xHa, xL, equal_var=False).pvalue)
+        dHb = float(np.mean(xHb) - np.mean(xL))
+        pHb = float(stats.ttest_ind(xHb, xL, equal_var=False).pvalue)
+        print(f"  Taxon {cname:<15}: LGM={np.mean(xL):5.2f}% -> HS1={np.mean(xH):5.2f}% (d={dH:+6.2f}pp, p={pH:.4f} | 1a={dHa:+6.2f} p={pHa:.4f} | 1b={dHb:+6.2f} p={pHb:.4f})")
 
-    # 5b. Leaf-wax d13C mass balance (Haggi 2017, PANGAEA.881516)
+    sf_d = float(np.mean(gp[mH, 4]) - np.mean(gp[mL, 4]))
+    sf_p = float(stats.ttest_ind(gp[mH, 4], gp[mL, 4], equal_var=False).pvalue)
+    assert abs(sf_d - (-0.26)) < 0.02 and abs(sf_p - 0.8113) < 0.005
+
+    sf_sav = gp[:, 4] + gp[:, 5]
+    def_5 = gp[:, 1] + gp[:, 2] + gp[:, 3] + gp[:, 4] + gp[:, 5]
+    def_7 = def_5 + gp[:, 6] + gp[:, 7]
+    unclass = 100.0 - def_7
+    svi_5 = 100.0 * sf_sav / def_5
+    for lbl, vec in [
+        ("SF + Savannah (abs %)", sf_sav),
+        ("Defined 5-grp (M+R+F+SF+Sav)", def_5),
+        ("Unclassified/wide residual (%)", unclass),
+        ("SVI = (SF+Sav)/5-grp (%)", svi_5),
+    ]:
+        xL, xH, xHa, xHb = vec[mL], vec[mH], vec[mHa], vec[mHb]
+        print(f"  {lbl:<30}: LGM={np.mean(xL):5.2f}% -> HS1={np.mean(xH):5.2f}% (d={np.mean(xH)-np.mean(xL):+6.2f}pp, p={stats.ttest_ind(xH,xL,equal_var=False).pvalue:.4f} | 1b={np.mean(xHb):5.2f}%, p={stats.ttest_ind(xHb,xL,equal_var=False).pvalue:.4f})")
+    assert (np.mean(svi_5[mH]) - np.mean(svi_5[mL])) > 7.0 and stats.ttest_ind(svi_5[mH], svi_5[mL], equal_var=False).pvalue < 0.05
+    assert (np.mean(def_5[mH]) - np.mean(def_5[mL])) < -10.0
+
+    # 5b. Amazon River Transport Budget (Haggi et al. 2016 Table 2, PANGAEA.863917)
+    print("\n--- 5b. Amazon River n-Alkane & Sediment Transport Budget (Haggi 2016 Table 2) [Reviewer Request #2] ---")
+    by_area = defaultdict(list)
+    for ev, area, toc, nc, c13, dd in haggi_rows:
+        by_area[area].append((toc if toc is not None else np.nan, nc if nc is not None else np.nan,
+                              c13 if c13 is not None else np.nan, dd if dd is not None else np.nan))
+    ast = {}
+    for area in ["Negro", "Solimoes", "Madeira", "Xingu", "Xingu conflu.", "Para", "Amazon estuary"]:
+        arr = np.array(by_area[area], float)
+        ast[area] = dict(
+            n=len(arr), toc_m=float(np.nanmean(arr[:, 0])), toc_s=float(np.nanstd(arr[:, 0], ddof=1)),
+            nc_m=float(np.nanmean(arr[:, 1])), nc_s=float(np.nanstd(arr[:, 1], ddof=1)),
+            c13_m=float(np.nanmean(arr[:, 2])), dd_m=float(np.nanmean(arr[:, 3])), dd_s=float(np.nanstd(arr[:, 3], ddof=1))
+        )
+        s = ast[area]
+        print(f"  {area:<15} (n={s['n']:2d}): TOC={s['toc_m']:.2f}+/-{s['toc_s']:.2f}% | nC29-31={s['nc_m']:6.1f}+/-{s['nc_s']:5.1f} ng/g | d13C={s['c13_m']:.2f} | dD={s['dd_m']:.1f}+/-{s['dd_s']:.1f} permil")
+
+    r_neg_est = ast["Negro"]["nc_m"] / ast["Amazon estuary"]["nc_m"]
+    r_neg_sol = ast["Negro"]["nc_m"] / ast["Solimoes"]["nc_m"]
+    r_neg_mad = ast["Negro"]["nc_m"] / ast["Madeira"]["nc_m"]
+    sec_yr = 365.25 * 86400.0
+    tss_neg_dn = 28655.0 * sec_yr * 1.63 * 1e-12  # Marinho et al. (2020) downstream Anavilhanas
+    tss_neg_up = 28655.0 * sec_yr * 3.28 * 1e-12  # Marinho et al. (2020) upstream Anavilhanas
+    print(f"  nC29-31 ratios: Negro/Estuary = {r_neg_est:.2f}x, Negro/Solimoes = {r_neg_sol:.2f}x, Negro/Madeira = {r_neg_mad:.2f}x")
+    print(f"  Rio Negro modern TSS flux (Marinho 2020, Q=28,655 m3/s): {tss_neg_dn:.2f} Mt/yr (downstream) to {tss_neg_up:.2f} Mt/yr (upstream)")
+    for lbl, qn, qa in [
+        ("Negro downstream (1.47 Mt/yr) / 1000 Mt/yr", tss_neg_dn, 1000.0),
+        ("Negro upstream   (2.97 Mt/yr) / 1000 Mt/yr", tss_neg_up, 1000.0),
+        ("Negro upstream   (2.97 Mt/yr) /  610 Mt/yr", tss_neg_up, 610.0),
+        ("Negro upper-bound (10 Mt/yr)  /  610 Mt/yr", 10.0, 610.0),
+        ("All shields 7.4% (45 Mt/yr)   /  610 Mt/yr", 45.0, 610.0),
+    ]:
+        print(f"    {lbl:<44}: TSS={100*qn/qa:5.2f}% -> wax share={100*(qn*ast['Negro']['nc_m'])/(qa*ast['Amazon estuary']['nc_m']):5.2f}%")
+    dd_west = float(np.mean([x[3] for x in by_area["Solimoes"] + by_area["Madeira"] if np.isfinite(x[3])]))
+    dd_low = float(np.mean([x[3] for x in by_area["Negro"] + by_area["Xingu"] if np.isfinite(x[3])]))
+    f_low_dd = (ast["Amazon estuary"]["dd_m"] - dd_west) / (dd_low - dd_west)
+    print(f"  2-endmember dD mixing (ALL lowlands Negro+Xingu {dd_low:.1f} vs Sol+Mad {dd_west:.1f} -> Estuary {ast['Amazon estuary']['dd_m']:.1f}): {100*f_low_dd:.1f}%")
+    assert 3.5 < r_neg_est < 3.6 and 1.4 < tss_neg_dn < 1.55 and 2.9 < tss_neg_up < 3.05
+
+    # 5c & 5d. Basin-wide & parametric northern-sector dual-proxy mass balance (M=20000 MC)
+    print("\n--- 5c. GeoB16224-1 Dual-Proxy Basin-Integrated Conversion & Parametric w_N Table [Reviewer Request #2] ---")
     gw = [x for x in data["geob_wax"] if x[2] is not None]
     w_age = np.array([x[0] for x in gw], float)
     w_c13 = np.array([x[2] for x in gw], float)
     vL_c = w_c13[(w_age >= 19000) & (w_age <= 23000)]
-    M = 10000
-    print("\n  Leaf-wax d13C (C29-C31) mass-balance (M=10000 MC):")
-    wax_res = {}
-    for lbl, lo, hi in [("HS1 total", 14800, 18000), ("HS1a", 16600, 18000), ("HS1b", 14800, 16600), ("HS2", 23800, 26000)]:
-        vE = w_c13[(w_age >= lo) & (w_age <= hi)]
-        dm = float(np.mean(vE) - np.mean(vL_c))
-        dse = math.sqrt(np.var(vE, ddof=1) / len(vE) + np.var(vL_c, ddof=1) / len(vL_c))
-        pv = float(stats.ttest_ind(vE, vL_c, equal_var=False).pvalue)
-        dd = rng.normal(dm, dse, M)
-        d43 = rng.uniform(11.5, 14.5, M)
-        wN = rng.uniform(0.15, 0.30, M)
-        c3s = rng.uniform(0.0, 1.5, M)
-        f_pure = 100.0 * dd / d43
-        f_adj = 100.0 * np.maximum(0.0, (dd - wN * c3s) / (d43 - c3s))
-        loc_pure = f_pure / wN
-        loc_adj = f_adj / wN
-        wax_res[lbl] = (dm, dse, pv, float(np.median(f_pure)), float(np.percentile(f_pure, 2.5)), float(np.percentile(f_pure, 97.5)),
-                        float(np.median(f_adj)), float(np.percentile(f_adj, 2.5)), float(np.percentile(f_adj, 97.5)),
-                        float(np.median(loc_adj)), float(np.percentile(loc_adj, 2.5)), float(np.percentile(loc_adj, 97.5)))
-        print(f"    {lbl:<10}: d13C={dm:+.3f}±{dse:.3f}‰ (p={pv:.4f}) | basin C4 pure={np.median(f_pure):+.2f}% [{np.percentile(f_pure,2.5):+.2f},{np.percentile(f_pure,97.5):+.2f}] | stress-adj={np.median(f_adj):+.2f}% [{np.percentile(f_adj,2.5):+.2f},{np.percentile(f_adj,97.5):+.2f}] | local N.Am adj={np.median(loc_adj):.1f}% [{np.percentile(loc_adj,2.5):.1f},{np.percentile(loc_adj,97.5):.1f}]")
-    assert abs(wax_res["HS1a"][0]) < 0.05 and wax_res["HS1a"][2] > 0.5
-    assert 6.5 < wax_res["HS1b"][3] < 7.5 and wax_res["HS1b"][2] < 1e-4
 
-    # 5c. Marine AP(%) mass balance (Akabane 2024/2025 Table S1 Ref 53)
     ap53 = [r for r in data["pollen"] if r["ref"] == 53][0]["pts"]
     a53 = np.array([x[0] for x in ap53], float)
     v53 = np.array([x[1] for x in ap53], float)
     vL_p = v53[(a53 >= 19000) & (a53 <= 23000)]
-    print("\n  Marine Arboreal Pollen AP(%) mass-balance (M=10000 MC):")
+
+    M = 20000
+    d43 = rng.uniform(11.5, 14.5, M)
+    c3s = rng.uniform(0.0, 1.5, M)
+    dfs = rng.uniform(65.0, 80.0, M)
+
+    # Basin-wide conversions (w_N-independent for pure d13C and AP%; slight w_N dependence for stress-adj)
+    print("  Basin-integrated conversion (GeoB16224-1, M=20000 MC):")
+    basin_draws = {}
+    for lbl, lo, hi in [("HS1 total", 14800, 18000), ("HS1a", 16600, 18000), ("HS1b", 14800, 16600), ("HS2", 23800, 26000)]:
+        vEc = w_c13[(w_age >= lo) & (w_age <= hi)]
+        dmc = float(np.mean(vEc) - np.mean(vL_c))
+        sec = math.sqrt(np.var(vEc, ddof=1) / len(vEc) + np.var(vL_c, ddof=1) / len(vL_c))
+        pvc = float(stats.ttest_ind(vEc, vL_c, equal_var=False).pvalue)
+        ddc = rng.normal(dmc, sec, M)
+        fp_b = 100.0 * ddc / d43
+        # stress-adjusted under broad transport prior w_N in [0.05, 0.30]
+        w_broad = rng.uniform(0.05, 0.30, M)
+        fa_b_broad = 100.0 * np.maximum(0.0, (ddc - w_broad * c3s) / (d43 - c3s))
+        basin_draws[lbl] = (dmc, sec, pvc, ddc)
+        print(f"    d13C {lbl:<9}: d={dmc:+.3f}+/-{sec:.3f} permil (p={pvc:.4f}) | basin pure={np.median(fp_b):+.2f}% [{np.percentile(fp_b,2.5):+.2f},{np.percentile(fp_b,97.5):+.2f}] | stress-adj(wN in 0.05-0.30)={np.median(fa_b_broad):+.2f}% [{np.percentile(fa_b_broad,2.5):+.2f},{np.percentile(fa_b_broad,97.5):+.2f}]")
+
+    ap_draws = {}
     for lbl, lo, hi in [("HS1 total", 14800, 18000), ("HS1a", 16600, 18000), ("HS1b", 14800, 16600)]:
-        vE = v53[(a53 >= lo) & (a53 <= hi)]
-        dm = float(np.mean(vE) - np.mean(vL_p))
-        dse = math.sqrt(np.var(vE, ddof=1) / len(vE) + np.var(vL_p, ddof=1) / len(vL_p))
-        pv = float(stats.ttest_ind(vE, vL_p, equal_var=False).pvalue)
-        dd = rng.normal(-dm, dse, M)
-        dfs = rng.uniform(65.0, 80.0, M)
-        wN = rng.uniform(0.15, 0.30, M)
-        f_open = 100.0 * dd / dfs
-        loc_open = f_open / wN
-        print(f"    {lbl:<10}: dAP={dm:+.2f}±{dse:.2f}pp (p={pv:.4f}) | basin open={np.median(f_open):+.2f}% [{np.percentile(f_open,2.5):+.2f},{np.percentile(f_open,97.5):+.2f}] | local N.Am={np.median(loc_open):.1f}% [{np.percentile(loc_open,2.5):.1f},{np.percentile(loc_open,97.5):.1f}]")
+        vEp = v53[(a53 >= lo) & (a53 <= hi)]
+        dmp = float(np.mean(vEp) - np.mean(vL_p))
+        sep = math.sqrt(np.var(vEp, ddof=1) / len(vEp) + np.var(vL_p, ddof=1) / len(vL_p))
+        pvp = float(stats.ttest_ind(vEp, vL_p, equal_var=False).pvalue)
+        ddp = rng.normal(-dmp, sep, M)
+        fo_b = 100.0 * ddp / dfs
+        ap_draws[lbl] = (dmp, sep, pvp, ddp)
+        print(f"    AP%  {lbl:<9}: d={dmp:+.2f}+/-{sep:.2f} pp     (p={pvp:.4f}) | basin open={np.median(fo_b):+.2f}% [{np.percentile(fo_b,2.5):+.2f},{np.percentile(fo_b,97.5):+.2f}]")
+
+    # Parametric table for Peak HS1b across fixed w_N in {0.05, 0.08, 0.10, 0.15, 0.20, 0.25, 0.30}
+    ddc_1b = basin_draws["HS1b"][3]
+    ddp_1b = ap_draws["HS1b"][3]
+    print("\n  Peak HS1b (16.6-14.8 ka) implied local northern-sector conversion f_north(w_N) [clipped to 0-100%]:")
+    for w_fix in [0.05, 0.08, 0.10, 0.15, 0.20, 0.25, 0.30]:
+        fp_r = 100.0 * (ddc_1b / d43) / w_fix
+        fa_r = 100.0 * np.maximum(0.0, (ddc_1b - w_fix * c3s) / (d43 - c3s)) / w_fix
+        fo_r = 100.0 * (ddp_1b / dfs) / w_fix
+        fp_c, fa_c, fo_c = np.clip(fp_r, 0.0, 100.0), np.clip(fa_r, 0.0, 100.0), np.clip(fo_r, 0.0, 100.0)
+        print(f"    w_N={w_fix:.2f}: d13C_pure={np.median(fp_c):5.1f}% [{np.percentile(fp_c,2.5):4.1f},{np.percentile(fp_c,97.5):5.1f}] (P>50%={np.mean(fp_r>50):.2f}) | "
+              f"d13C_adj={np.median(fa_c):5.1f}% [{np.percentile(fa_c,2.5):4.1f},{np.percentile(fa_c,97.5):5.1f}] (P>50%={np.mean(fa_r>50):.2f}) | "
+              f"AP%={np.median(fo_c):5.1f}% [{np.percentile(fo_c,2.5):4.1f},{np.percentile(fo_c,97.5):5.1f}] (P>50%={np.mean(fo_r>50):.2f})")
+
+    # Integrated over broad transport-motivated prior w_N in [0.05, 0.30] vs previous [0.15, 0.30]
+    print("\n  Integrated local northern-sector conversion over w_N priors [clipped to 0-100%]:")
+    for wlbl in ["HS1 total", "HS1a", "HS1b"]:
+        ddc_w = basin_draws[wlbl][3]
+        ddp_w = ap_draws[wlbl][3]
+        for plbl, wlo, whi in [("Broad w_N in [0.05, 0.30]", 0.05, 0.30), ("Old   w_N in [0.15, 0.30]", 0.15, 0.30)]:
+            wN = rng.uniform(wlo, whi, M)
+            fp_c = np.clip(100.0 * (ddc_w / d43) / wN, 0.0, 100.0)
+            fa_c = np.clip(100.0 * np.maximum(0.0, (ddc_w - wN * c3s) / (d43 - c3s)) / wN, 0.0, 100.0)
+            fo_c = np.clip(100.0 * (ddp_w / dfs) / wN, 0.0, 100.0)
+            print(f"    {wlbl:<9} | {plbl}: d13C_pure={np.median(fp_c):5.1f}% [{np.percentile(fp_c,2.5):4.1f},{np.percentile(fp_c,97.5):5.1f}] | "
+                  f"d13C_adj={np.median(fa_c):5.1f}% [{np.percentile(fa_c,2.5):4.1f},{np.percentile(fa_c,97.5):5.1f}] | "
+                  f"AP%={np.median(fo_c):5.1f}% [{np.percentile(fo_c,2.5):4.1f},{np.percentile(fo_c,97.5):5.1f}]")
+            if wlbl == "HS1b" and wlo == 0.05:
+                assert np.percentile(fp_c, 97.5) > 99.0 and np.percentile(fa_c, 97.5) > 99.0 and np.percentile(fo_c, 97.5) > 99.0
+            if wlbl == "HS1b" and wlo == 0.15:
+                assert np.percentile(fo_c, 97.5) > 68.0  # confirms AP% allows ~70% conversion even at old weights
+
+    # Minimum northern export weight required if northern Amazonia is sole source of HS1b d13C anomaly
+    w_min_pure = ddc_1b / d43
+    w_min_adj = ddc_1b / d43  # note: at f_north=100%, remaining northern C3 fraction = 0, so C3 drought term vanishes!
+    print(f"\n  Mass-balance minimum northern export weight w_N,min (if northern sector is sole HS1b C4 source; f_north<=100%):")
+    print(f"    w_N,min = median {100*np.median(w_min_pure):.2f}% [95% CI: {100*np.percentile(w_min_pure,2.5):.2f}%, {100*np.percentile(w_min_pure,97.5):.2f}%]")
+    assert 0.05 < np.percentile(w_min_pure, 2.5) < 0.06 and 0.08 < np.percentile(w_min_pure, 97.5) < 0.095
 
     print("\nALL VERIFICATION CHECKS PASSED (exit 0).")
     return 0

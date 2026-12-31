@@ -1,49 +1,127 @@
 
 === SUITE 1: Exact T=0 3D RFIM Max-Flow & Continuum Scale Invariance ===
   [1a] Max-flow vs 2^8 brute force (L=2, 40 random-bond instances): max |err| = 6.82e-06
-  [1b] Exact factor-of-2 continuum invariant R_cont = sigma_df/(Upsilon*V_c^(1/6)) == h*V_c^(1/3)/J verified to 1e-14
-  [1c] Live exact max-flow crossings (reproducing full L<=24 table within finite-L tolerance):
-       iid (V_c=1.0)             : V_c=  1.00, h_c(8,12)=2.462±0.155 -> R_c=2.462±0.155
-       gauss xi=0.75 (V_c=7.0)   : V_c=  7.06, h_c(8,12)=1.321±0.045 -> R_c=2.534±0.087
-       gauss xi=1.25 (V_c=31)    : V_c= 30.77, h_c(10,14)=0.740±0.075 -> R_c=2.318±0.236
-       exp xi=0.75 (V_c=18.2)    : V_c= 18.16, h_c(10,14)=0.934±0.125 -> R_c=2.456±0.328
-       RB sigJ=0.5 (V_c=1.0)     : V_c=  1.00, h_c(8,12)=2.215±0.077 -> R_c=2.215±0.077
-       skew gamma1=1.5           : V_c=  1.00, h_c(8,12)=2.404±0.044 -> R_c=2.404±0.044
-       rb_corr rho=+0.6          : V_c=  1.00, h_c(8,12)=1.938±0.128 -> R_c=1.938±0.128
-  [1d] Full L<=24 continuum collapse across V_c in [7.04, 126.0]: R_c^cont in [2.579, 2.834] (mean = 2.719)
+  [1b] Exact factor-of-2 identity R_cont = sigma_df/(Upsilon*V_c^(1/6)) == h*V_c^(1/3)/J verified to <1e-14
+  [1c] Live deterministic exact max-flow crossings (fixed explicit seeds, L=8 vs L=12):
+       iid (V_c=1.0)             : V_c=  1.00, h_c(8,12)=2.183±0.126 -> R_c=2.183±0.126
+       gauss xi=0.75 (V_c=7.0)   : V_c=  7.06, h_c(8,12)=1.344±0.096 -> R_c=2.578±0.184
+       gauss xi=1.25 (V_c=31)    : V_c= 30.77, h_c(10,14)=0.685±0.166 -> R_c=2.147±0.521
+       exp xi=0.75 (V_c=18.2)    : V_c= 18.16, h_c(10,14)=1.162±0.146 -> R_c=3.054±0.383
+       RB sigJ=0.5 (V_c=1.0)     : V_c=  1.00, h_c(8,12)=2.113±0.078 -> R_c=2.113±0.078
+       skew gamma1=1.5           : V_c=  1.00, h_c(8,12)=2.544±0.190 -> R_c=2.544±0.190
+       rb_corr rho=+0.6          : V_c=  1.00, h_c(8,12)=2.217±0.128 -> R_c=2.217±0.128
+  [1d] Full L<=24 production table recomputed live from data/rfim_T0_L24.npz (scripts/prod_rfim_T0.py):
+       i.i.d. Gaussian (cubic)        L=(14,18) Vc=  1.00 H=+0.0000 hc=2.2343±0.0705 Rc=2.2343±0.0705
+       i.i.d. Gaussian (10,14 base)   L=(10,14) Vc=  1.00 H=+0.0000 hc=2.2811±0.0567 Rc=2.2811±0.0567
+       Gaussian corr xi=0.75          L=(16,20) Vc=  7.04 H=+0.0000 hc=1.3256±0.0352 Rc=2.5404±0.0675
+       Gaussian corr xi=1.25          L=(16,20) Vc= 30.77 H=+0.0000 hc=0.7755±0.0358 Rc=2.4303±0.1120
+       Gaussian corr xi=2.00          L=(20,24) Vc=126.00 H=+0.0000 hc=0.4939±0.0358 Rc=2.4762±0.1797
+       Exponential (3D OU) xi=1.00    L=(18,22) Vc= 37.07 H=+0.0000 hc=0.8239±0.0307 Rc=2.7473±0.1025
+       Random bonds sigJ/J=0.3        L=(14,18) Vc=  1.00 H=+0.0000 hc=2.2508±0.0586 Rc=2.2508±0.0586
+       Random bonds sigJ/J=0.5        L=(14,18) Vc=  1.00 H=+0.0000 hc=2.1407±0.0516 Rc=2.1407±0.0516
+       Random bonds sigJ/J=0.8        L=(14,18) Vc=  1.00 H=+0.0000 hc=1.9589±0.0321 Rc=1.9589±0.0321
+       Gamma skewed gamma1=0.5        L=(10,14) Vc=  1.00 H=+0.0305 hc=2.3575±0.0826 Rc=2.3575±0.0826
+       Gamma skewed gamma1=1.0        L=(10,14) Vc=  1.00 H=+0.0458 hc=2.4136±0.0347 Rc=2.4136±0.0347
+       Gamma skewed gamma1=1.5        L=(10,14) Vc=  1.00 H=+0.0667 hc=2.4789±0.0267 Rc=2.4789±0.0267
+       Cross-corr sigJ=0.4 rho=-0.6   L=(10,14) Vc=  1.00 H=+0.0477 hc=2.2982±0.0518 Rc=2.2982±0.0518
+       Cross-corr sigJ=0.4 rho=0.0    L=(10,14) Vc=  1.00 H=+0.0000 hc=2.1921±0.0509 Rc=2.1921±0.0509
+       Cross-corr sigJ=0.4 rho=+0.6   L=(10,14) Vc=  1.00 H=-0.0537 hc=2.2835±0.0323 Rc=2.2835±0.0323
+       Continuum collapse (V_c in [7.04, 126.0]): R_c^cont in [2.430, 2.747] (mean = 2.549)
 
-=== SUITE 2: Finite-T 3D RFIM Phase Boundary & Live Pure-NumPy Spot Check ===
-  [2a] Pure 3D Ising benchmark: T_c(0)/J = 4.5015±0.0049 vs exact 4.5115 (rel err = 0.22%)
-  [2b] Phase boundary fit (h/h_c)^p + (T_c/T_c0)^q = 1: p=2.170, q=1.612, RMSE=0.1796 J, red_chi2=2.28
-  [2c] Live pure-NumPy 3D RFIM MC (L=6, h/J=1.0): <|m|>(T=2.0)=0.991 (ordered) vs <|m|>(T=5.5)=0.141 (disordered)
+=== SUITE 2: Finite-T 3D RFIM Phase Boundary & Correlated-Field UV Proof ===
+  [2a] Live Binder-crossing recomputation from data/rfim_finiteT.npz (scripts/prod_rfim_finiteT.py):
+       iid_h000   (iid, Vc=1.00, h=0.00): T_c(8,12) = 4.5039±0.0012 | hot-cold=(0.0057,0.0044)
+       iid_h080   (iid, Vc=1.00, h=0.80): T_c(8,12) = 4.2379±0.0103 | hot-cold=(0.0071,0.0068)
+       iid_h140   (iid, Vc=1.00, h=1.40): T_c(8,12) = 3.5048±0.0942 | hot-cold=(0.0088,0.0104)
+       iid_h180   (iid, Vc=1.00, h=1.80): T_c(8,12) = 2.6008±0.1372 | hot-cold=(0.0176,0.0389)
+       iid_h200   (iid, Vc=1.00, h=2.00): T_c(8,12) = 1.3449±0.3353 | hot-cold=(0.0316,0.1042)
+       g075_h050  (gauss xi=0.75, Vc=7.06, h=0.50): T_c(8,12) = 4.0407±0.0360
+       g075_h090  (gauss xi=0.75, Vc=7.06, h=0.90): L12 midpoint(U4=0.5) = 3.718 (< Tc0=4.51)
+       g075_h115  (gauss xi=0.75, Vc=7.06, h=1.15): U4(L=12, T=2.90) = 0.705 (transition near T~3.0 << 15)
+  [2b] Pure 3D Ising h=0 benchmark: T_c(0)/J = 4.5039±0.0012 vs exact 4.5115 (rel err = 0.17%)
+  [2c] i.i.d. phase-boundary fit (h>0, fixed Tc0=4.5115, hc0=2.27205): p=2.3051, q=1.5152, RMSE=0.2006 J, red_chi2=1.25
+  [2d] Correlated-field finite-T UV test (xi=0.75, V_c=7.06, h/J=0.50, R_cont=0.959):
+       Direct PT-MC T_c(8,12)/J = 4.0407±0.0360 | UV-cutoff pred = 4.190 (err 3.7%) | Rigid-block V_c^(2/3) pred = 15.42 (WRONG by 3.8x!)
+  [2e] Live pure-NumPy 3D RFIM MC (L=6, h/J=1.0): <|m|>(T=2.0)=0.991 (ordered) vs <|m|>(T=5.5)=0.141 (disordered)
 
-=== SUITE 3: 3D-SS12-NA Potential Audit, Pure-NumPy Swap Check & 8-Ref PT-UI Data ===
-  [3a] C^2 cutoff check at x_c=1.25: |v|=2.2e-16, |v'|=0.0e+00, |v''|=0.0e+00
-  [3b] Exact random overlap Q_rand(a=0.22, rho=1) = 0.053961 (quad err = 1.4e-17)
-  [3c] Pure-NumPy 3D-SS12-NA swap dE audit (N=64): |dE_inc - (E1-E0)| = 1.44e-14
-  [3d] 3D-SS12-NA (N=216, T=0.15, T0=0.06, 8 refs; 7/8 subcritical, 1/8 locally supercritical):
-       eps* = 0.1505±0.0032 (arXiv:2105.08946: ~0.168) | sigma_eps = 0.1339 (pub sqrt(Delta)=0.097)
-       Y_1D  (all 8) = 0.00949±0.00159 | (7 subcrit) = 0.01083±0.00098 (pub Fig.7c: 0.0137[N=300]->0.0071[N=2400]->0.0041)
-       Y_stag(all 8) = 0.03149±0.00596 | (7 subcrit) = 0.03598±0.00452 | interface width w_0 = 0.86 sigma
-       sigma_df (from sigma_eps*dQ) = 0.05975 (7 subcrit: 0.07235) | intra-box half-diff = 0.05377
+=== SUITE 3: 3D Ising & RFIM Estimator Benchmarks (Request #1 & #2 Validation) ===
+  [3a] 3D Ising APBC-vs-PBC reference vs Symmetrized Wall-Pinned DW-TI (scripts/prod_ising_estimator_benchmark.py):
+       APBC ref T=3.0000 (12x8x8): Ups_raw=1.2195, Ups_HP=1.3360 (s1=77.79, s2=78.31)
+       APBC ref T=3.5000 (12x8x8): Ups_raw=0.7739, Ups_HP=0.9098 (s1=49.61, s2=49.45)
+       APBC ref T=4.0000 (12x8x8): Ups_raw=0.3296, Ups_HP=0.4850 (s1=21.10, s2=21.10)
+       APBC ref T=4.1823 (12x10x10): Ups_raw=0.2018, Ups_HP=0.3057 (s1=20.06, s2=20.30)
+       Wall-DW  T=3.0000 (12x6x6, d_int=5): Ups_raw=1.2468, Ups_corr=1.3809 (ref HP=1.3360, acc=0.89)
+       Wall-DW  T=3.0000 (16x8x8, d_int=7): Ups_raw=1.2094, Ups_corr=1.3006 (ref HP=1.3360, acc=0.89)
+       Wall-DW  T=3.5000 (12x6x6, d_int=5): Ups_raw=0.8665, Ups_corr=1.0230 (ref HP=0.9098, acc=0.87)
+       Wall-DW  T=3.5000 (16x8x8, d_int=7): Ups_raw=0.7944, Ups_corr=0.9008 (ref HP=0.9098, acc=0.85)
+       Wall-DW  T=4.0000 (12x6x6, d_int=5): Ups_raw=0.4782, Ups_corr=0.6571 (ref HP=0.4850, acc=0.83)
+       Wall-DW  T=4.0000 (16x8x8, d_int=7): Ups_raw=0.4418, Ups_corr=0.5634 (ref HP=0.4850, acc=0.79)
+       Wall-DW  T=4.0000 (20x8x8, d_int=9): Ups_raw=0.4010, Ups_corr=0.5383 (ref HP=0.4850, acc=0.80)
+  [3b] Old Upsilon_stag disproof (3D Ising 12x6x6): exact T=0 E(aligned, D=2) = E(shifted, D=0) = -1152
+       MC T=3.0: at D=0, <|D_shifted|>=1.642; at relaxed D=1.598, (F-F0)/(2A)=+0.0163 vs true Ups=1.3360 (98.8% miss!)
+       Over-compressed D=1.865: F(D)-F(0)=+16.34 (spurious bulk compression)
+  [3c] Zero-bias two-replica Fourier V_c benchmark on 3D RFIM (h^2_true = 0.360, M=48):
+       iid_000   : Vc_true=  1.00, Vc_est=  0.82±0.19 | h2_est=0.363
+       gauss_075 : Vc_true=  7.06, Vc_est=  5.24±0.74 | h2_est=0.361
+       gauss_125 : Vc_true= 30.77, Vc_est= 44.81±7.91 | h2_est=0.383
+       exp_075   : Vc_true= 18.17, Vc_est= 15.06±3.60 | h2_est=0.363
 
-=== SUITE 4: Quantitative 3D Glass-Former Mapping & Identifiability Bounds ===
-  [4a] 3D-SS12-NA at T=0.15, T0=0.06 (known T_c = 0.167 > 0.15 -> MUST lie inside ordered phase!):
-       V_c= 5.0: macro Y=0.0041 -> R_cont=10.31 (FALSE NEGATIVE >> 2.7!) | bare Y_stag=0.0315 -> R_cont=1.34, T/J=3.26, boundary_idx=0.86 (ORDERED)
-       V_c=15.0: macro Y=0.0041 -> R_cont= 8.59 (FALSE NEGATIVE >> 2.7!) | bare Y_stag=0.0315 -> R_cont=1.12, T/J=1.57, boundary_idx=0.36 (ORDERED)
-       V_c=50.0: macro Y=0.0041 -> R_cont= 7.03 (FALSE NEGATIVE >> 2.7!) | bare Y_stag=0.0315 -> R_cont=0.92, T/J=0.70, boundary_idx=0.17 (ORDERED)
-  [4b] 3D-SS12-NA unbiased bulk extrapolation to T_K = 0.0357 (arXiv:1905.08179 Table I):
-       V_c= 5.0 (const Y_0/sig_df): T_K/J=0.77 (<< 4.51), R_cont=1.34, boundary_idx=0.33 -> T_K>0 ORDERED
-       V_c=15.0 (const Y_0/sig_df): T_K/J=0.37 (<< 4.51), R_cont=1.12, boundary_idx=0.20 -> T_K>0 ORDERED
-       V_c=50.0 (const Y_0/sig_df): T_K/J=0.17 (<< 4.51), R_cont=0.92, boundary_idx=0.12 -> T_K>0 ORDERED
-       Required coupling floor at V_c=15 for sharp T_K>0 (if sigma_df(T_K)~0.055): Y_0(T_K) > 0.0144 (measured Y_stag(0.15)=0.0315)
-  [4c] 3D-HS (arXiv:1704.08257 xi_0=2.0 + arXiv:2010.12244 Fig. 3d,f N=111, T=1, Z_K=39.84):
-       P=25: sig_df=0.77, Y_box=0.021 (sig/Y_box=36.4, R_box[Vc=15]=23.18) | Y_PTS=0.69 (R_PTS[Vc=15]=0.71, T/J_PTS=0.47)
-       P=30: sig_df=0.77, Y_box=0.045 (sig/Y_box=17.1, R_box[Vc=15]=10.91) | Y_PTS=0.69 (R_PTS[Vc=15]=0.71, T/J_PTS=0.47)
-       P=35: sig_df=1.06, Y_box=0.079 (sig/Y_box=13.4, R_box[Vc=15]=8.50) | Y_PTS=0.69 (R_PTS[Vc=15]=0.97, T/J_PTS=0.47)
-       P=40: sig_df=1.15, Y_box=0.145 (sig/Y_box= 7.9, R_box[Vc=15]=5.06) | Y_PTS=0.69 (R_PTS[Vc=15]=1.06, T/J_PTS=0.47)
-       Cooling trend P=25->40: sigma_df/Y_box drops by 4.58x (from 36.4 to 7.9)!
-  [4d] Unconstrained-cavity exterior bias (eps_out=0, supercritical V''=T/chi_low): Y_cav(k_hi)=0.3600 > Y_cav(k_lo)=0.2205 > Y_coex=0 (num err=4.5e-08)
-  [4e] Published arXiv:1905.08179 Table I S_conf checks: SSV3D(T=0.060, rho=1)=0.586, HS3D(Z=33.2)=0.503
+=== SUITE 4: 3D-SS12-NA Microscopic Audits, Direct V_c & Interface Datasets ===
+  [4a] C^2 cutoff check at x_c=1.25: |v|=2.2e-16, |v'|=0.0e+00, |v''|=0.0e+00
+  [4b] Exact random overlap Q_rand(a=0.22, rho=1) = 0.053961 (quad err = 1.4e-17)
+  [4c] Pure-NumPy 3D-SS12-NA audits (N=64): swap |dE_inc-(E1-E0)|=1.44e-14, overlap |F_ana-F_fd|=1.59e-11
+  [4d] Equilibrated T0=0.06 reference configurations audit (scripts/prod_ss12_refs.py):
+       cube125  (M=20): min_MSD=6.33, mean_MSD=11.36, max_Q6=0.0933, U/N=0.2690±0.0019
+       cube216  (M=20): min_MSD=4.77, mean_MSD=8.22, max_Q6=0.0512, U/N=0.2656±0.0017
+       slab288  (M=12): min_MSD=4.49, mean_MSD=6.38, max_Q6=0.0464, U/N=0.2657±0.0015
+       slab432  (M= 8): min_MSD=2.58, mean_MSD=4.43, max_Q6=0.0433, U/N=0.2648±0.0015
+       cube512  (M=20): min_MSD=2.57, mean_MSD=4.58, max_Q6=0.0341, U/N=0.2661±0.0007
+  [4e] Direct V_c & bare stiffness K measurements in 3D-SS12-NA (N=512, L=8.0, M=20, T0=0.06):
+       T022_Erg      (T=0.22, eps=0.180, <Q>=0.1040, |Q1-Q2|=0.0023, MSD=16.30): Vc_bare=1.87±2.31, Vc_dressed=14.87±19.87, K=0.2311±0.0071
+       T028_Erg      (T=0.28, eps=0.300, <Q>=0.1311, |Q1-Q2|=0.0029, MSD=25.57): Vc_bare=1.38±0.93, Vc_dressed=-3.39±17.98, K=0.2938±0.0059
+       T032_Erg      (T=0.32, eps=0.360, <Q>=0.1358, |Q1-Q2|=0.0027, MSD=33.35): Vc_bare=2.65±0.91, Vc_dressed=4.37±7.42, K=0.3085±0.0060
+       T015_HiQ_e26  (T=0.15, eps=0.260, <Q>=0.8451, |Q1-Q2|=0.0038, MSD= 0.04): Vc_bare=0.98±0.05, Vc_dressed=2.80±0.94, K=0.2809±0.0067
+       T018_HiQ_e32  (T=0.18, eps=0.320, <Q>=0.8285, |Q1-Q2|=0.0049, MSD= 0.07): Vc_bare=1.04±0.08, Vc_dressed=3.59±1.56, K=0.3029±0.0063
+       T022_HiQ_e40  (T=0.22, eps=0.400, <Q>=0.7993, |Q1-Q2|=0.0048, MSD= 0.21): Vc_bare=1.26±0.12, Vc_dressed=6.33±1.65, K=0.3030±0.0065
+       Box-size scaling (N=64,125,216): sqrt(N*Var(eps*)) = 0.1506, 0.1526, 0.0939 (confirms V_c << 64)
+  [4f] 3D-SS12-NA converged 1D PT-UI, bare Upsilon_LG, and Wall-Pinned DW-TI (from data/ss12_interface.npz):
+       1D T015_N125   (M=8, T=0.150): eps*=0.1670±0.0049 (hi-lo=-0.0056), dQ=0.590, Y_1D=0.01435±0.00123, Y_LG=0.02276±0.00128, sig_df=0.09087, MSD=4.23
+       1D T0125_N125  (M=8, T=0.125): eps*=0.1271±0.0048 (hi-lo=-0.0168), dQ=0.612, Y_1D=0.01270±0.00168, Y_LG=0.02250±0.00177, sig_df=0.09333, MSD=2.38
+       1D T015_N216   (M=8, T=0.150): eps*=0.1677±0.0024 (hi-lo=-0.0130), dQ=0.548, Y_1D=0.01134±0.00097, Y_LG=0.01689±0.00095, sig_df=0.05535, MSD=3.58
+       1D T0125_N216  (M=8, T=0.125): eps*=0.1372±0.0015 (hi-lo=-0.0371), dQ=0.554, Y_1D=0.00775±0.00068, Y_LG=0.01435±0.00089, sig_df=0.03516, MSD=2.01
+       1D T015_N288   (M=4, T=0.150): eps*=0.1722±0.0057 (hi-lo=-0.0162), dQ=0.431, Y_1D=0.01088±0.00260, Y_LG=0.00881±0.00191, sig_df=0.08345, MSD=3.53
+       DW DW_T015_N216_d20   (M=6, d_int=2.0): dF=+1.7512±0.1176 (hi=+2.179, lo=+1.323), Y_raw=+0.02432±0.00163, Y_corr=0.02721±0.00163, sat=(0.008,0.017), PT=0.58, MSD=2.69
+       DW DW_T0125_N216_d20  (M=6, d_int=2.0): dF=+1.0313±0.1115 (hi=+1.558, lo=+0.504), Y_raw=+0.01432±0.00155, Y_corr=0.01673±0.00155, sat=(0.008,0.007), PT=0.53, MSD=1.42
+       DW DW_T015_N288_d48   (M=4, d_int=4.8): dF=-0.0251±0.0867 (hi=-0.251, lo=+0.201), Y_raw=-0.00052±0.00181, Y_corr=0.00928±0.00181, sat=(0.002,0.010), PT=0.63, MSD=2.34
+  [4g] Staggered-D disproof directly in 3D-SS12-NA (4 slabs, N=288, T=0.15):
+       At D=0: <|D_shifted|>=0.408 (Lx/4-shifted 2-interface slab!) | At D=0.322: (F-F0)/(2A)=-0.00136 | At D=0.546: (F-F0)/(2A)=+0.01405
 
-ALL 4 VERIFICATION SUITES PASSED (exit 0) in 14.9s!
+=== SUITE 5: Quantitative 3D Glass-Former Mapping, T_c Sensitivity & Cavity Bias ===
+  [5a] Bare vs renormalized coupling in 3D-SS12-NA (T=0.15, T0=0.06, sig_df=0.05535):
+       Y_macro(pub)=0.00410 -> RFIM de-renormalized Y_0=0.01952 (mu=nu(2-theta)=0.699)
+       Direct Y_LG(N=125)=0.02276±0.00128 (T=0.125: 0.02250) | Y_LG(N=216)=0.01689 | Y_DW(d=4.8)=0.00928 | Y_DW(d=2.0)=0.02721
+       Y_macro=0.00410       -> Vc_bare=0.98: R=13.54 | Vc_dress(0.15)=2.80: R=11.37 | Vc_dress(0.22)=6.33: R=9.93
+       Y_DW(d=4.8)=0.00928   -> Vc_bare=0.98: R=5.98 | Vc_dress(0.15)=2.80: R=5.02 | Vc_dress(0.22)=6.33: R=4.39
+       Y_LG(N=216)=0.01689   -> Vc_bare=0.98: R=3.29 | Vc_dress(0.15)=2.80: R=2.76 | Vc_dress(0.22)=6.33: R=2.41
+       Y_LG(N=125)=0.02276   -> Vc_bare=0.98: R=2.44 | Vc_dress(0.15)=2.80: R=2.05 | Vc_dress(0.22)=6.33: R=1.79
+       Y_DW(d=2.0)=0.02721   -> Vc_bare=0.98: R=2.04 | Vc_dress(0.15)=2.80: R=1.71 | Vc_dress(0.22)=6.33: R=1.50
+  [5b] Rigid-block T_c formula sensitivity audit (explaining withdrawal of parameter-free T_c=0.17 claim):
+       Old formula (Y_stag=0.03149, V_c= 5.0): T_c = 0.171
+       Old formula (Y_stag=0.03149, V_c=15.0): T_c = 0.381
+       Old formula (Y_stag=0.03149, V_c=50.0): T_c = 0.892
+       New Y_LG=0.02276, measured V_c=0.98: R_cont=2.439, rigid-block T_c(Rc=2.30)=0.0000, T_c(Rc=2.55)=0.0109
+       New Y_LG=0.02276, measured V_c=2.80: R_cont=2.049, rigid-block T_c(Rc=2.30)=0.0391, T_c(Rc=2.55)=0.0553
+       New Y_LG=0.02276, measured V_c=6.33: R_cont=1.788, rigid-block T_c(Rc=2.30)=0.1022, T_c(Rc=2.55)=0.1196
+  [5c] 3D-SS12-NA bulk T_K = 0.0357 (arXiv:1905.08179 Table I, rho^4 scaled to rho=1):
+       T=0 coupling floor Y_0(T_K) > 0.0177 (Vc=6.33), 0.0203 (Vc=2.80), 0.0241 (Vc=0.98) at Rc_eff=2.3
+       Measured Y_LG(N=125)=0.0228 straddles/barely exceeds floor -> 3D-SS12-NA sits NEAR the 3D RFIM boundary!
+  [5d] 3D-HS (arXiv:1704.08257 xi_0=2.0 + arXiv:2010.12244 Fig. 3d,f N=111, T=1, Z_K=39.84):
+       P=25: sig_df=0.77, Y_box=0.021 (sig/Y_box=36.4, R_box[Vc=2.8]=30.67) | Y_PTS=0.69 (R_PTS[Vc=2.8]=0.93)
+       P=30: sig_df=0.77, Y_box=0.045 (sig/Y_box=17.1, R_box[Vc=2.8]=14.43) | Y_PTS=0.69 (R_PTS[Vc=2.8]=0.93)
+       P=35: sig_df=1.06, Y_box=0.079 (sig/Y_box=13.4, R_box[Vc=2.8]=11.25) | Y_PTS=0.69 (R_PTS[Vc=2.8]=1.28)
+       P=40: sig_df=1.15, Y_box=0.145 (sig/Y_box= 7.9, R_box[Vc=2.8]= 6.69) | Y_PTS=0.69 (R_PTS[Vc=2.8]=1.40)
+       Cooling drop P=25->40: sigma_df/Y_box falls by 4.58x (36.4 -> 7.9)
+  [5e] Unconstrained-cavity bias (eps_out=0): Y_cav(k_hi)=0.3600 > Y_cav(k_lo)=0.2205 > Y_coex=0 (num err=4.5e-08)
+  [5f] Published arXiv:1905.08179 Table I S_conf checks: SSV3D(T=0.060, rho=1)=0.586, HS3D(Z=33.2)=0.503
+
+ALL 5 VERIFICATION SUITES PASSED (exit 0) in 16.3s!

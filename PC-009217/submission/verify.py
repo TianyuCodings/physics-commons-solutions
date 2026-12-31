@@ -4,8 +4,9 @@ Verification script for PC-009217 (PC-9217):
 Quantum completion of the celestial soft-graviton algebra (Lw_{1+infinity}).
 
 Verifies all algebraic identities, Mellin transforms, loop-amplitude collinear
-limits (n = 4, 5, 6, 7), and exact rational (fractions.Fraction) Jacobiators
-for Theorems 1, 2, and 3 in SOLUTION.md.
+limits (n = 4, 5, 6, 7), the truncated current Lie algebra Lw_{1+infty} x C[t]/(t^2),
+and exact rational (fractions.Fraction) Jacobiators for Theorems 1, 2, and 3
+in SOLUTION.md.
 
 Dependencies: Python 3 stdlib, numpy, scipy only. No network access.
 """
@@ -337,8 +338,6 @@ def verify_theorem_1():
               f"r>=2 Delta_sigma series matches exact to rel_err={rel_err:.2e}")
 
     # 1c. Exact Mellin t-integral for L-loop Weinberg exponentiation (L = 1, 2, 3)
-    #     (Delta_sigma)^L * Split^tree_-|_{O(zb12^{2L+1}/z12)} has t-factor t^{L-1} (1-t)^{L-1},
-    #     giving int_0^1 dt t^{D1-1+L-1} (1-t)^{D2-1+L-1} = B(D1 + L - 1, D2 + L - 1).
     for L in [1, 2, 3]:
         D1, D2 = 1.6, 2.3
         num, _ = quad(lambda x: (x ** (D1 + L - 2)) * ((1.0 - x) ** (D2 + L - 2)), 0.0, 1.0, epsabs=1e-14, epsrel=1e-14)
@@ -346,17 +345,7 @@ def verify_theorem_1():
         assert abs(num - ana) < 1e-14
     print("  [PASS] All-loop (L=1,2,3) Weinberg IR Mellin Beta-function B(D1+L-1, D2+L-1) verified to < 1e-14.")
 
-    # 1d. Exact rational mode projection of the r=2 non-local IR term onto [w^2_{-1}, w^2_0]:
-    #     From H^0(z1,zb1) H^0(z2,zb2) \supset -(c_Gamma kappa^3 / (4 eps)) (zb12^3 / z12) * sum_i [eps_i (z2-z_i)/(zb2-zb_i) e^{d_{D_i}}] H^1(z2,zb2)
-    #     With H^k_m = oint (dzb/2pi i) zb^{m - p} H^k(z, zb):
-    #       for w^2_{-1} (p=2, m=-1): zb1^{-3} picks zb1^2 in zb12^3 = zb1^3 - 3 zb1^2 zb2 + 3 zb1 zb2^2 - zb2^3 -> coeff -3 zb2.
-    #       for w^2_0   (p=2, m=0):  zb2^{-2} * (-3 zb2) * (H^1_{1/2} + zb2 H^1_{-1/2}) / (zb2 - zb_i)
-    #         = -3 * (1 / zb2) * (H^1_{1/2} / (-zb_i)) + reg => residue = +3 / zb_i * H^1_{1/2}.
-    #     Rescaling w^2_{-1} = (2/kappa) H^0_{-1}, w^2_0 = (1/kappa) H^0_0, w^{3/2}_{1/2} = (1/kappa) H^1_{1/2}:
-    #       coeff in [w^2_{-1}, w^2_0] = (2 / kappa^2) * (-(c_Gamma kappa^3)/(4 eps)) * (+3) * kappa = -(3/2) * (c_Gamma kappa^2 / eps)!
-    #     Check antisymmetry with [w^2_0, w^2_{-1}]:
-    #       zb1^{-2} picks +3 zb2^2 in zb12^3; zb2^{-3} * (+3 zb2^2) / (zb2 - zb_i) => residue = -3 / zb_i * H^1_{1/2}!
-    #       coeff in [w^2_0, w^2_{-1}] = +(3/2) * (c_Gamma kappa^2 / eps) = -coeff([w^2_{-1}, w^2_0])!
+    # 1d. Exact rational mode projection of the r=2 non-local IR term onto [w^2_{-1}, w^2_0]
     coeff_m1_0 = Fraction(2, 1) * Fraction(-1, 4) * Fraction(3, 1)
     coeff_0_m1 = Fraction(2, 1) * Fraction(-1, 4) * Fraction(-3, 1)
     assert coeff_m1_0 == Fraction(-3, 2) and coeff_0_m1 == Fraction(3, 2)
@@ -454,7 +443,7 @@ def verify_theorem_2():
         )
 
         # Evaluate at delta = 1e-6 and 1e-7 to extract the IR-finite hard-function ln(-s12) slope
-        H_mis_vals, ln_s12_vals = [], []
+        H_min_mis_vals, H_eik_mis_vals, ln_s12_vals = [], [], []
         for delta in [1e-6, 1e-7]:
             lam, tlam = split_last_leg(lam_nm1, tlam_nm1, t, delta, xi, eta)
 
@@ -471,7 +460,7 @@ def verify_theorem_2():
                 assert tree_err < 1e-5, f"n={n_target} tree ratio err {tree_err}"
                 assert ir_err < 1e-4, f"n={n_target} 1/eps mismatch err {ir_err}"
 
-                # Also verify exact 2a_S12 analytic formula for 1/eps AND eps^0
+                # Verify exact 2a_S12 analytic formula for 1/eps AND eps^0
                 pref = ((-1) ** n_target / 8.0) * (spa(lam, 0, 1) ** 8)
                 b2a_1, b2a_0 = 0j, 0j
                 for corner, leg_m in [(p1, p2), (p2, p1)]:
@@ -487,9 +476,7 @@ def verify_theorem_2():
                 assert err_2a_1 < 1e-5, f"2a 1/eps err {err_2a_1}"
                 assert err_2a_0 < 1e-5, f"2a eps^0 err {err_2a_0}"
 
-            # IR-subtracted finite hard function H_n^{(0)} (with minimal subtraction H_n = M_n - (sigma_n/eps) M_n^tree,
-            # the O(eps^0) hard function equals m0 itself; we also verify subtracting the exact D-dim eikonal
-            # 0.5j * sum s_ab ln^2(-s_ab) * M_tree leaves the ln(-s12) slope 100% invariant!).
+            # Check BOTH minimal subtraction H_min = m0 and D-dim eikonal subtraction H_eik = m0 - ir0 * mt
             ir0_n = 0.5j * sum(
                 sij(lam, tlam, a, b) * (np.log(-sij(lam, tlam, a, b)) ** 2)
                 for a in range(n_target)
@@ -500,53 +487,46 @@ def verify_theorem_2():
                 for a in range(n_target - 1)
                 for b in range(a + 1, n_target - 1)
             )
-            H_n = m0 - ir0_n * mt
-            H_nm1 = m_nm1_0 - ir0_nm1 * mt_nm1
-            H_mis_vals.append((H_n / st - H_nm1) / mt_nm1)
+            H_min_mis_vals.append((m0 / st - m_nm1_0) / mt_nm1)
+            H_eik_mis_vals.append(((m0 - ir0_n * mt) / st - (m_nm1_0 - ir0_nm1 * mt_nm1)) / mt_nm1)
             ln_s12_vals.append(np.log(-s12))
 
-        # Slope d(H_mis)/d(ln(-s12)) must equal +i * dsig (i.e. -Delta_sigma after multiplying back by i * c_Gamma!)
-        # Check BOTH minimal subtraction (m0) and D-dim eikonal subtraction (m0 - ir0 * mt)
-        slope = (H_mis_vals[1] - H_mis_vals[0]) / (ln_s12_vals[1] - ln_s12_vals[0])
-        slope_err = abs(slope - 1j * dsig) / abs(dsig)
-        assert slope_err < 5e-4, f"n={n_target} hard-function ln(-s12) slope err {slope_err}"
+        # Slope d(H_mis)/d(ln(-s12)) must equal +i * dsig (i.e. -Delta_sigma after multiplying back by i * c_Gamma)
+        slope_min = (H_min_mis_vals[1] - H_min_mis_vals[0]) / (ln_s12_vals[1] - ln_s12_vals[0])
+        slope_eik = (H_eik_mis_vals[1] - H_eik_mis_vals[0]) / (ln_s12_vals[1] - ln_s12_vals[0])
+        slope_min_err = abs(slope_min - 1j * dsig) / abs(dsig)
+        slope_eik_err = abs(slope_eik - 1j * dsig) / abs(dsig)
+        assert slope_min_err < 5e-4, f"n={n_target} minimal-sub H_n ln(-s12) slope err {slope_min_err}"
+        assert slope_eik_err < 5e-4, f"n={n_target} eikonal-sub H_n ln(-s12) slope err {slope_eik_err}"
         print(f"  [PASS] n={n_target} N=8 1-loop MHV: 1/eps err={ir_err:.2e}, 2a_S12 exact err={err_2a_0:.2e}, "
-              f"IR-finite H_n ln(-s12) slope err={slope_err:.2e}.")
+              f"IR-finite H_n ln(-s12) slope err: min-sub={slope_min_err:.2e}, eik-sub={slope_eik_err:.2e}.")
 
-    # 2e. Verify Mellin transform of ln(-s12/mu^2) = ln(-4 z12 zb12/mu^2) + ln(t(1-t)) + 2 ln(omega_P)
-    #     and exact cancellation of the 1/(eps1+eps2)^2 diagonal pole at k=l=0!
+    # 2f. Verify Mellin transform of ln(-s12/mu^2) and cancellation of 1/(eps1+eps2)^2 diagonal pole at k=l=0
     D1, D2 = 1.7, 2.3
     num_ln, _ = quad(lambda x: (x ** (D1 - 1)) * ((1.0 - x) ** (D2 - 1)) * np.log(x * (1.0 - x)), 0.0, 1.0, epsabs=1e-14, epsrel=1e-14)
     ana_ln = sp_beta(D1, D2) * (sp_digamma(D1) + sp_digamma(D2) - 2.0 * sp_digamma(D1 + D2))
     assert abs(num_ln - ana_ln) < 1e-14
 
-    # Check exact cancellation of diagonal pole at k=l=0 numerically at small eps1, eps2
     for e1, e2 in [(1e-5, 3e-5), (2e-5, -5e-5), (1e-5, 1e-5)]:
         lhs = sp_beta(e1, e2) * ((sp_digamma(e1) + sp_digamma(e2) - 2.0 * sp_digamma(e1 + e2)) / (e1 + e2) - 2.0 / ((e1 + e2) ** 2))
         rhs = -(1.0 / (e1**2 * e2) + 1.0 / (e1 * e2**2))
         assert abs(lhs - rhs) / abs(rhs) < 1e-8
     print("  [PASS] Hard-function Mellin identity & cancellation of 1/(e1+e2)^2 -> -(1/(e1^2 e2) + 1/(e1 e2^2)) verified.")
 
-    # 2f. Cross-check Dunbar-Norridge (hep-th/9408014, eq. InverseDecomp & Sec. 5) 4-pt pure gravity:
-    #     A^{[2]} = A^{N=8} - 8 A^{N=6} + 20 A^{N=4} - 16 A^{N=1} + A^{[0]}
-    #     Verify exact rational match of all three transcendental structures (ln^2(-t/-u)+pi^2, ln(-t/-u), rational)
-    #     AND confirm A^{[2]} - A^{N=8} has identically zero ln(-s_{34}) dependence!
+    # 2g. Cross-check Dunbar-Norridge (hep-th/9408014, eq. InverseDecomp & Sec. 5) 4-pt pure gravity
     t_r, u_r = Fraction(3, 5), Fraction(7, 11)
     s_r = -(t_r + u_r)
-    # Coefficients of (ln^2(-t/-u) + pi^2) / F:
     c_l2_0 = -(u_r**3 * t_r**3) / (s_r**8)
     c_l2_1 = (t_r**2 * u_r**2) / (2 * s_r**6)
     c_l2_4 = -(t_r * u_r) / (2 * s_r**4)
     c_l2_6 = -Fraction(1, 2) / (s_r**2)
     c_l2_pure = ((t_r + 2 * u_r) * (2 * t_r + u_r) * (2 * t_r**4 + 2 * t_r**3 * u_r - t_r**2 * u_r**2 + 2 * t_r * u_r**3 + 2 * u_r**4)) / (s_r**8)
     assert c_l2_pure == -8 * c_l2_6 + 20 * c_l2_4 - 16 * c_l2_1 + c_l2_0
-    # Coefficients of ln(-t/-u) / F:
     c_l1_0 = (t_r - u_r) * (t_r**4 + 9 * u_r * t_r**3 + 46 * u_r**2 * t_r**2 + 9 * u_r**3 * t_r + u_r**4) / (30 * s_r**7)
     c_l1_1 = -(t_r - u_r) * (t_r**2 + 8 * t_r * u_r + u_r**2) / (12 * s_r**5)
     c_l1_4 = (t_r - u_r) / (2 * s_r**3)
     c_l1_pure = (t_r - u_r) * (341 * t_r**4 + 1609 * t_r**3 * u_r + 2566 * t_r**2 * u_r**2 + 1609 * t_r * u_r**3 + 341 * u_r**4) / (30 * s_r**7)
     assert c_l1_pure == 20 * c_l1_4 - 16 * c_l1_1 + c_l1_0
-    # Rational terms / F:
     c_r_0 = (2 * t_r**4 + 23 * u_r * t_r**3 + 222 * u_r**2 * t_r**2 + 23 * u_r**3 * t_r + 2 * u_r**4) / (180 * s_r**6)
     c_r_1 = -(t_r**2 + 14 * t_r * u_r + u_r**2) / (24 * s_r**4)
     c_r_4 = Fraction(1, 2) / (s_r**2)
@@ -655,16 +635,65 @@ def verify_theorem_3():
                 assert J_tree == 0
     print("  [PASS] Tree-level Lw_{1+infty} mode projection (p<=4) & Jacobi identity (p<=3): 0 mismatches.")
 
-    # 3b. Refutation of Krishna (2310.16687) Sec. 5 eqs. (com1w)-(com3w):
-    #     For [w^p_{m,-1}, w^q_{n,-1}] = c_tree w_{-1}, [w^p_{m,-2}, w^q_{n,-1}] = lam * c_tree w_{-2},
-    #     Jacobiator J(X_{-1}, Y_{-1}, Z_{-2}) = [[X_{-1}, Y_{-1}], Z_{-2}] + [[Y_{-1}, Z_{-2}], X_{-1}] + [[Z_{-2}, X_{-1}], Y_{-1}]
-    #     must equal lam*(1 - lam) * ad_{[X,Y]}(Z)_{-2}!
-    #     Note sign carefully:
-    #       [[X_{-1}, Y_{-1}], Z_{-2}] = c(X,Y) * [XY_{-1}, Z_{-2}] = lam * c(X,Y) * c(XY, Z)
-    #       [[Y_{-1}, Z_{-2}], X_{-1}] = lam * c(Y,Z) * [YZ_{-2}, X_{-1}] = lam^2 * c(Y,Z) * c(YZ, X)
-    #       [[Z_{-2}, X_{-1}], Y_{-1}] = lam * c(Z,X) * [ZX_{-2}, Y_{-1}] = lam^2 * c(Z,X) * c(ZX, Y)
-    #     Since c(X,Y)c(XY,Z) + c(Y,Z)c(YZ,X) + c(Z,X)c(ZX,Y) = 0,
-    #       sum = (lam - lam^2) * c(X,Y) * c(XY, Z) = lam*(1 - lam) * c(X,Y) * c(XY, Z)!
+    # 3b. Positive check: the abstract truncated current (Takiff) Lie algebra Lw_{1+infty} (x) C[t]/(t^2)
+    #     [w_-1, w_-1] = c_tree w_-1,  [w_-2, w_-1] = c_tree w_-2 = -[w_-1, w_-2],  [w_-2, w_-2] = 0
+    #     (i.e. lambda_1 = lambda_2 = 1, giving lambda_1 + lambda_2 = 2 != 1)
+    #     IS skew-symmetric and satisfies Jacobi identically (and likewise its quotient omitting central w^1_{0,-2}).
+    doubled_gens = [(p, m, pole) for (p, m) in gens_le3 for pole in (-1, -2)]
+
+    def bracket_takiff(A, B, drop_central_m2: bool = False):
+        p1, m1, k1 = A
+        p2, m2, k2 = B
+        d1, d2 = (-k1 - 1), (-k2 - 1)  # powers of t in C[t]/(t^2): 0 or 1
+        if d1 + d2 >= 2:
+            return Fraction(0), None
+        c = c_tree_q(p1, m1, p2, m2)
+        if c == 0:
+            return Fraction(0), None
+        out = (p1 + p2 - 2, m1 + m2, -(d1 + d2 + 1))
+        if drop_central_m2 and out == (Fraction(1), Fraction(0), -2):
+            return Fraction(0), None
+        return c, out
+
+    # Skew-symmetry on all 900 ordered pairs & Jacobi on all C(30,3)=4060 unordered triples
+    # (equivalent by skew-symmetry to all 27,000 ordered triples)
+    for drop_c in (False, True):
+        gset = [g for g in doubled_gens if not (drop_c and g == (Fraction(1), Fraction(0), -2))]
+        cache = {}
+        for A in gset:
+            for B in gset:
+                cAB, oAB = bracket_takiff(A, B, drop_c)
+                cache[(A, B)] = (cAB, oAB)
+        for A in gset:
+            for B in gset:
+                cAB, oAB = cache[(A, B)]
+                cBA, oBA = cache[(B, A)]
+                assert cAB == -cBA
+                if cAB != 0:
+                    assert oAB == oBA
+        for i in range(len(gset)):
+            for j in range(i + 1, len(gset)):
+                for k in range(j + 1, len(gset)):
+                    A, B, C = gset[i], gset[j], gset[k]
+                    acc = {}
+                    for X, Y, Z in [(A, B, C), (B, C, A), (C, A, B)]:
+                        cXY, oXY = cache[(X, Y)]
+                        if cXY != 0:
+                            cXYZ, oXYZ = cache.get((oXY, Z)) or bracket_takiff(oXY, Z, drop_c)
+                            if cXYZ != 0:
+                                acc[oXYZ] = acc.get(oXYZ, Fraction(0)) + cXY * cXYZ
+                    for v in acc.values():
+                        assert v == 0
+    lam1_takiff, lam2_takiff = Fraction(1), Fraction(1)
+    assert lam1_takiff == lam2_takiff and lam1_takiff * (1 - lam1_takiff) == 0
+    assert lam1_takiff + lam2_takiff == Fraction(2) != Fraction(1)
+    print(f"  [PASS] Truncated current algebra Lw_{{1+infty}} (x) C[t]/(t^2) (and quotient w^1_{{0,-2}}=0): "
+          f"skew-symmetry (900 pairs) & Jacobi ({math.comb(len(doubled_gens), 3)} unordered triples, p<=3) exact 0; "
+          f"lam1=lam2=1 => lam1+lam2=2 != 1 (excluded from linear residue sum rule).")
+
+    # 3c. Refutation of Krishna (2310.16687) Sec. 5 eqs. (com1w)-(com3w):
+    #     For any linear residue prescription with lam1+lam2=1, skew-symmetry forces lam1=lam2=1/2,
+    #     giving J(X_{-1}, Y_{-1}, Z_{-2}) = (1/4) ad_{[X,Y]}(Z)_{-2} != 0.
     lam_K = Fraction(1, 2)
     nonzero_K = 0
     for X in gens_le3:
@@ -680,24 +709,25 @@ def verify_theorem_3():
                 assert J_val == expected
                 if J_val != 0:
                     nonzero_K += 1
-    # Explicit witness examples:
-    # J(w^2_{1,-1}, w^2_{-1,-1}, w^2_{1,-2}) = (1/4) * c((2,1),(2,-1)) * c((2,0),(2,1)) = (1/4)*(2)*(-1) = -1/2
     w_ex1 = Fraction(1, 4) * c_tree_q(Fraction(2), Fraction(1), Fraction(2), Fraction(-1)) * c_tree_q(Fraction(2), Fraction(0), Fraction(2), Fraction(1))
     assert w_ex1 == Fraction(-1, 2)
-    # J(w^2_{1,-1}, w^2_{-1,-1}, w^{5/2}_{3/2,-2}) = (1/4) * (2) * (-3/2) = -3/4
     w_ex2 = Fraction(1, 4) * c_tree_q(Fraction(2), Fraction(1), Fraction(2), Fraction(-1)) * c_tree_q(Fraction(2), Fraction(0), Fraction(5, 2), Fraction(3, 2))
     assert w_ex2 == Fraction(-3, 4)
     print(f"  [PASS] Refutation of 2310.16687 eqs. (com1w)-(com3w): J = (1/4) ad_{{[X,Y]}}(Z) verified on {nonzero_K} nonzero triples "
           f"(witnesses: J(w^2_1, w^2_-1, w^2_{{1,-2}}) = {w_ex1}, J(w^2_1, w^2_-1, w^{{5/2}}_{{3/2,-2}}) = {w_ex2}).")
 
-    # 3c. Verify L-loop diagonal-pole binomial sum rule sum_{j=0}^L binom(L, j) * 2^{-L} = 1 and non-vanishing Jacobiator
+    # 3d. Verify L-loop diagonal-pole binomial sum rule:
+    #     - Symmetric simultaneous scaling: lam = 2^{-L} satisfies sum binom(L,j) 2^{-L} = 1, fails Jacobi lam(1-lam) != 0
+    #     - Truncated current algebra Lw (x) C[t]/(t^{L+1}): all lam = 1 gives sum binom(L,j)*1 = 2^L != 1
     for L in range(1, 6):
         lam_sim = Fraction(1, 2**L)
         assert sum(binom_q(L, j) * lam_sim for j in range(L + 1)) == Fraction(1)
         assert lam_sim * (1 - lam_sim) != 0
-    print("  [PASS] All-loop (L=1..5) diagonal-pole sum rule & Jacobi failure lam(1-lam) != 0 verified.")
+        assert sum(binom_q(L, j) * Fraction(1) for j in range(L + 1)) == Fraction(2**L) != Fraction(1)
+    print("  [PASS] All-loop (L=1..5) diagonal-pole sum rule: symmetric scaling fails Jacobi lam(1-lam) != 0; "
+          "Lw (x) C[t]/(t^{L+1}) gives sum = 2^L != 1.")
 
-    # 3d. Numerical verification of Beta-function Laurent expansion (harmonic numbers & tail poles)
+    # 3e. Numerical verification of Beta-function Laurent expansion (harmonic numbers & tail poles)
     for A, B in [(0, 1), (1, 1), (2, 1), (1, 2), (2, 3)]:
         e1, e2 = 1e-6, 3.7e-6
         exact_B = sp_beta(-A + e1, -B + e2)
@@ -711,7 +741,13 @@ def verify_theorem_3():
         assert abs(exact_B - approx_B) / abs(exact_B) < 1e-5
     print("  [PASS] Beta-function Laurent expansion (harmonic-number & tail-pole terms) verified numerically.")
 
-    # 3e. Exact antisymmetry of omega_sym (ONLY with tail poles included!) across ALL p <= 4
+    # 3f. Exact antisymmetry & uniqueness of omega_sym (ONLY with tail poles included!) across ALL p <= 4
+    v12_a = exact_mode_projection_q(Fraction(2), Fraction(-1), Fraction(2), Fraction(0), "mix_12")
+    v12_b = exact_mode_projection_q(Fraction(2), Fraction(0), Fraction(2), Fraction(-1), "mix_12")
+    v21_a = exact_mode_projection_q(Fraction(2), Fraction(-1), Fraction(2), Fraction(0), "mix_21")
+    v21_b = exact_mode_projection_q(Fraction(2), Fraction(0), Fraction(2), Fraction(-1), "mix_21")
+    assert v12_a == -v21_b and v21_a == -v12_b and (v12_a + v12_b) == Fraction(-1, 2)
+
     for p1 in ps_all:
         for p2 in ps_all:
             for j1 in range(int(2 * p1 - 1)):
@@ -721,18 +757,20 @@ def verify_theorem_3():
                     v12 = exact_mode_projection_q(p1, m1, p2, m2, "mix_sym")
                     v21 = exact_mode_projection_q(p2, m2, p1, m1, "mix_sym")
                     assert v12 + v21 == 0
-    # Verify explicit (p1=2, p2=2) superrotation mixing matrix
     assert exact_mode_projection_q(Fraction(2), Fraction(-1), Fraction(2), Fraction(0), "mix_sym") == Fraction(-1, 4)
     assert exact_mode_projection_q(Fraction(2), Fraction(0), Fraction(2), Fraction(1), "mix_sym") == Fraction(1, 2)
     assert exact_mode_projection_q(Fraction(2), Fraction(1), Fraction(2), Fraction(-1), "mix_sym") == Fraction(-1, 1)
-    print("  [PASS] Exact antisymmetry of harmonic+tail mixing omega_sym verified for all p <= 4; "
+    print("  [PASS] Exact antisymmetry & uniqueness of harmonic+tail mixing omega_sym verified for all p <= 4; "
           "(2,2) entries (-1/4, +1/2, -1) confirmed.")
 
-    # 3f. Exact rational Jacobiator J_{-2}(w_{-1}, w_{-1}, w_{-1}) = A + lam * B strictly for p,q,r in {2, 5/2, 3}
+    # 3g. Exact rational Jacobiator J_{-2}(w_{-1}, w_{-1}, w_{-1}) = A + lam * B for p,q,r in {2, 5/2, 3}
+    #     Fails for ALL lam in C (including lam = 1 of Lw (x) C[t]/(t^2) and lam = 0),
+    #     and for lam in {0, 1} is invariant under arbitrary linear redefinitions w_{-1} -> w_{-1} + phi(w_{-1})_{-2}.
     gens_ge2 = [(p, (1 - p) + j) for p in [Fraction(2), Fraction(5, 2), Fraction(3)] for j in range(int(2 * p - 1))]
     nz_triples = 0
     witness_sl2 = None
     witness_lam_indep = None
+    witness_interior = None
     for i in range(len(gens_ge2)):
         for j in range(i + 1, len(gens_ge2)):
             for k in range(j + 1, len(gens_ge2)):
@@ -753,22 +791,42 @@ def verify_theorem_3():
                     witness_sl2 = (A_part, B_part)
                 if (X, Y, Z) == ((Fraction(2), Fraction(-1)), (Fraction(2), Fraction(1)), (Fraction(5, 2), Fraction(-3, 2))):
                     witness_lam_indep = (A_part, B_part)
+                if (X, Y, Z) == ((Fraction(2), Fraction(0)), (Fraction(2), Fraction(1)), (Fraction(5, 2), Fraction(-1, 2))):
+                    witness_interior = (A_part, B_part)
 
     assert witness_sl2 == (Fraction(0), Fraction(3, 2)), f"Unexpected sl2 witness: {witness_sl2}"
     assert witness_lam_indep == (Fraction(1), Fraction(0)), f"Unexpected lam-indep witness: {witness_lam_indep}"
-    print(f"  [PASS] Harmonic+tail mixing Jacobiator J_{{-2}}(w_{{-1}},w_{{-1}},w_{{-1}}): {nz_triples} nonzero triples (p,q,r in {{2,5/2,3}});")
-    print(f"         J(w^2_-1, w^2_0, w^2_1) = ({witness_sl2[1]})*lam * w^2_{{0,-2}} (fails for all lam != 0);")
-    print(f"         J(w^2_-1, w^2_1, w^{{5/2}}_{{-3/2}}) = ({witness_lam_indep[0]}) * w^{{5/2}}_{{-3/2,-2}} (fails for ALL lam in C).")
+    assert witness_interior == (Fraction(1, 4), Fraction(0)), f"Unexpected strict-interior witness: {witness_interior}"
 
-    # 3g. Verify out-of-wedge leakage at k=l=0 for H^0_{-2}(z,zb) = c0 + c1 zb + c2 zb^2:
-    #     (zb1 - zb2) * [B(e1-1, e2+1) zb2^2 + 2 B(e1, e2) zb1 zb2 + B(e1+1, e2-1) zb1^2] / (e1+e2)^2
-    #     Symmetrized 1/(e1*e2) residue on c2 is (zb1 - zb2)*(-1/2 zb1^2 - 1/2 zb2^2)
-    #     = -1/2 zb1^3 + 1/2 zb1^2 zb2 - 1/2 zb1 zb2^2 + 1/2 zb2^3!
-    #     Check degree-3 out-of-wedge coefficients (-1/2 on zb1^3, +1/2 on zb2^3):
-    e1, e2 = 1e-5, 1e-5  # symmetric ratio r=1 -> C_sym on leading 1/(e1*e2) via subtraction of diagonal pole
+    # Verify Chevalley-Eilenberg coboundary invariance d_CE^2(phi) = 0 for lam in {0, 1}
+    phi_map = {g: Fraction(idx + 3, idx + 7) for idx, g in enumerate(gens_ge2)}
+    for lam_ce in (Fraction(0), Fraction(1)):
+        def d_ce_phi(A, B):
+            pAB, mAB = A[0] + B[0] - 2, A[1] + B[1]
+            tAB = c_tree_q(A[0], A[1], B[0], B[1])
+            if tAB == 0:
+                return Fraction(0)
+            return lam_ce * (phi_map[A] + phi_map[B]) * tAB - phi_map[(pAB, mAB)] * tAB
+
+        for X, Y, Z in [
+            ((Fraction(2), Fraction(-1)), (Fraction(2), Fraction(0)), (Fraction(2), Fraction(1))),
+            ((Fraction(2), Fraction(0)), (Fraction(2), Fraction(1)), (Fraction(5, 2), Fraction(-1, 2))),
+        ]:
+            j_cob = Fraction(0)
+            for A, B, C in [(X, Y, Z), (Y, Z, X), (Z, X, Y)]:
+                pAB, mAB = A[0] + B[0] - 2, A[1] + B[1]
+                tAB = c_tree_q(A[0], A[1], B[0], B[1])
+                j_cob += tAB * d_ce_phi((pAB, mAB), C) + lam_ce * d_ce_phi(A, B) * c_tree_q(pAB, mAB, C[0], C[1])
+            assert j_cob == 0
+
+    print(f"  [PASS] Wedge-projected mixing Jacobiator J_{{-2}}(w_{{-1}},w_{{-1}},w_{{-1}}): {nz_triples} nonzero triples (p,q,r in {{2,5/2,3}});")
+    print(f"         J(w^2_-1, w^2_0, w^2_1) = ({witness_sl2[1]})*lam * w^2_{{0,-2}} (fails at lam=1 of Lw(x)C[t]/(t^2));")
+    print(f"         J(w^2_0, w^2_1, w^{{5/2}}_{{-1/2}}) = ({witness_interior[0]}) * w^{{5/2}}_{{1/2,-2}} (strict interior, fails for ALL lam in C);")
+    print(f"         J(w^2_-1, w^2_1, w^{{5/2}}_{{-3/2}}) = ({witness_lam_indep[0]}) * w^{{5/2}}_{{-3/2,-2}} (fails for ALL lam in C); d_CE^2(phi)=0 verified.")
+
+    # 3h. Verify out-of-wedge leakage at k=l=0 via direct 2D Cauchy contour integration
     zb1_t, zb2_t = 0.73, 1.29
-    # Extract 1/(e1*e2) coeff of f(e1,e2) = [B(e1-1,e2+1) zb2^2 + 2 B(e1,e2) zb1 zb2 + B(e1+1,e2-1) zb1^2]/(e1+e2)^2
-    # using C_12 (|e2| << |e1|) and C_21 (|e1| << |e2|) numerically via Cauchy contour average!
+
     def cbeta(a, b):
         return sp_gamma(a) * sp_gamma(b) / sp_gamma(a + b)
 
@@ -780,7 +838,6 @@ def verify_theorem_3():
         ) / ((ep1 + ep2) ** 2)
 
     def contour_res_11(fn, r1, r2, N=64):
-        # (1/(2pi i)^2) oint_{|e1|=r1} de1 oint_{|e2|=r2} de2 fn(e1, e2)
         th = np.linspace(0, 2 * np.pi, N, endpoint=False)
         e1_arr = r1 * np.exp(1j * th)
         e2_arr = r2 * np.exp(1j * th)

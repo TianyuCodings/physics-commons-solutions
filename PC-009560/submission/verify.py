@@ -4,7 +4,7 @@ Independent numerical verification script for Physics Commons problem PC-009560 
 Leading small-geodesic-sphere limit of the spacetime Bartnik mass.
 
 Dependencies: Python 3 standard library, numpy, scipy ONLY (no numba, no network calls).
-Runtime: < 15 seconds. Exits with status 0 iff all assertions pass.
+Runtime: < 60 seconds. Exits with status 0 iff all assertions pass.
 
 Tests performed:
   1. Small-geodesic-sphere expansion of the 4 McCormick/Bartnik boundary data,
@@ -22,14 +22,18 @@ Tests performed:
      (l = 2..40), logarithmically-bent Schwarzschild slice spacelikeness & radial-
      projection area-outer-minimizing bound, and ABKK universal constant.
   5. Boost-balanced Witten spinor SL(2,C) symplectic pairing inequality, spherically
-     symmetric Hayward/Misner-Sharp monotonicity identity, and explicit wiggly Minkowski
-     graph demonstrating separation between no-GAH and area-outer-minimizing.
+     symmetric Hayward/Misner-Sharp monotonicity identity, and globally smooth C_c^infty
+     zonal Minkowski graphs t = psi(rho) eps cos(N theta) = psi(rho) eps T_N(z/rho)
+     and t_kappa = (rho b(rho)/N) arcsin(kappa T_N(z/rho)) = (rho0 psi(rho)/N) arcsin(kappa T_N(z/rho))
+     (pole smoothness, global spacelikeness |grad t|^2 < 1, nonlinear vacuum constraints
+     at poles, and exact enclosing sphere area ratios < 1 and -> 0).
 """
 
 import math
 import time
 import numpy as np
 from scipy.linalg import lstsq
+from scipy.special import ellipe, ellipk
 
 
 # ---------------------------------------------------------------------------
@@ -504,7 +508,6 @@ def run_theorem1_case(label, A, S1, B1, mu_p, T_mat, M0, r_list):
         v = (r**2) * (m2 / rho - (1.0 / 12.0) * float(n @ T_mat @ n) / (rho**3)) + M0 * (r**3) / rho
         h_tot = -np.outer(f1, f1) + 2.0 * v * I + eval_LY_delta(x, r)
         u = M0 * (r**3) * (0.5 / rho - 0.5 / (rho**2))  # phi = 1 + u
-        # phi^4 (I + h_tot) - I = (phi^4 - 1) I + phi^4 h_tot
         phi4_m1 = u * (4.0 + u * (6.0 + u * (4.0 + u)))
         phi4 = 1.0 + phi4_m1
         return phi4_m1 * I + phi4 * h_tot
@@ -609,12 +612,10 @@ def test_3_full_nonlinear_theorem1():
     mu_c = float(np.linalg.norm(J_a))
     ratios_null = run_theorem1_case("Null matter (mu = |J| > 0 => sqrt(mu^2-|J|^2) = 0, rules out mu(p))",
                                     A_a, S1_a, B1_a, mu_c, T_a, M0=12.0, r_list=[0.04, 0.01, 0.0025, 0.0005])
-    # Check O(r^{1/2}) decay in the small-r regime (r=0.0025 -> r=0.0005, ratio ~ sqrt(5) = 2.236)
     rate_check = ratios_null[-2] / ratios_null[-1]
     print(f"  Null-matter decay rate: ratio(r=0.0025)/ratio(r=0.0005) = {rate_check:.4f} "
           f"(asymptotic sqrt(5) = {math.sqrt(5.0):.4f})")
     assert 1.9 < rate_check < 2.6
-    # Verify m_ADM / Vol drops strictly below mu(p) = 0.028135!
     print(f"  Null-matter at r=0.0005: m_ADM/Vol = {ratios_null[-1]:.6f} < mu(p) = {mu_c:.6f} (strictly rules out mu(p)!)")
     assert ratios_null[-1] < mu_c
     print("  [PASS] TEST 3")
@@ -733,8 +734,76 @@ def test_4_boosted_schwarzschild_fillin():
 
 
 # ---------------------------------------------------------------------------
+# Smooth C_c^infty Chebyshev Minkowski-graph utilities for TEST 5
+# ---------------------------------------------------------------------------
+
+def _cheb_T_d012(n, u):
+    """Exact T_n(u), T_n'(u), T_n''(u) by polynomial recurrence (smooth at poles u = +-1)."""
+    t0, t1 = 1.0, u
+    dt0, dt1 = 0.0, 1.0
+    d2t0, d2t1 = 0.0, 0.0
+    for _ in range(2, n + 1):
+        t2 = 2.0 * u * t1 - t0
+        dt2 = 2.0 * t1 + 2.0 * u * dt1 - dt0
+        d2t2 = 4.0 * dt1 + 2.0 * u * d2t1 - d2t0
+        t0, t1 = t1, t2
+        dt0, dt1 = dt1, dt2
+        d2t0, d2t1 = d2t1, d2t2
+    return t1, dt1, d2t1
+
+
+def _smooth_bump_and_deriv(rho, rho0, w):
+    """Compactly supported C^infty bump b(rho) = exp(1 - 1/(1 - ((rho-rho0)/w)^2)) on (rho0-w, rho0+w)."""
+    rho = np.asarray(rho, dtype=float)
+    u = (rho - rho0) / w
+    b = np.zeros_like(rho)
+    bp = np.zeros_like(rho)
+    m = np.abs(u) < 1.0
+    um = u[m]
+    om = 1.0 - um * um
+    bm = np.exp(1.0 - 1.0 / om)
+    b[m] = bm
+    bp[m] = bm * (-2.0 * um / (om * om)) / w
+    return b, bp
+
+
+def _smooth_cos_graph_grad_hess(x, rho0, w, eps, N):
+    """Exact Cartesian value, gradient, and Hessian of t(x) = psi(rho) * eps * T_N(z/rho)."""
+    rho = math.sqrt(float(np.dot(x, x)))
+    n = x / rho
+    u_b = (rho - rho0) / w
+    if abs(u_b) >= 1.0:
+        return 0.0, np.zeros(3), np.zeros((3, 3))
+    om = 1.0 - u_b * u_b
+    b = math.exp(1.0 - 1.0 / om)
+    db_du = b * (-2.0 * u_b / (om * om))
+    d2b_du2 = b * (4.0 * u_b**2 - 2.0 * om**2 - 8.0 * u_b**2 * om) / (om**4)
+    bp = db_du / w
+    bpp = d2b_du2 / (w * w)
+    psi = (rho / rho0) * b
+    psip = (b + rho * bp) / rho0
+    psipp = (2.0 * bp + rho * bpp) / rho0
+
+    I = np.eye(3)
+    e3 = np.array([0.0, 0.0, 1.0])
+    s = x[2] / rho
+    T0, T1, T2 = _cheb_T_d012(N, s)
+    grad_psi = psip * n
+    hess_psi = (psipp - psip / rho) * np.outer(n, n) + (psip / rho) * I
+    grad_s = (e3 - s * n) / rho
+    hess_s = (-(np.outer(e3, n) + np.outer(n, e3)) + 3.0 * s * np.outer(n, n) - s * I) / (rho * rho)
+    grad_T = T1 * grad_s
+    hess_T = T2 * np.outer(grad_s, grad_s) + T1 * hess_s
+
+    val = eps * psi * T0
+    grad = eps * (T0 * grad_psi + psi * grad_T)
+    hess = eps * (T0 * hess_psi + np.outer(grad_psi, grad_T) + np.outer(grad_T, grad_psi) + psi * hess_T)
+    return val, grad, hess
+
+
+# ---------------------------------------------------------------------------
 # TEST 5: Boost-balanced Witten spinor pairing, spherical monotonicity,
-#         and no-GAH vs area-outer-minimizing separation
+#         and globally smooth C_c^infty Minkowski graphs (no-GAH vs outer-min)
 # ---------------------------------------------------------------------------
 
 def test_5_spinor_spherical_and_separation():
@@ -800,12 +869,146 @@ def test_5_spinor_spherical_and_separation():
     print(f"  Spherically symmetric monotonicity: analytic_err={max_err_sph:.3e}, fd_err={max_err_sph_fd:.3e}")
     assert max_err_sph < 1e-14 and max_err_sph_fd < 1e-9
 
-    rho_w = 1.02; a_w = 0.999; N_w = 100
-    t_gl, w_gl = np.polynomial.legendre.leggauss(2000)
-    th = 0.5 * np.pi * (t_gl + 1.0); w_th = 0.5 * np.pi * w_gl
-    area_ratio = float((rho_w**2 / 2.0) * np.sum(w_th * np.sin(th) * np.sqrt(1.0 - (a_w * np.cos(N_w * th))**2)))
-    print(f"  Wiggly Minkowski graph enclosing S_1 at rho={rho_w}: |S_rho|/|S_1| = {area_ratio:.6f} < 1 (no MOTS/MITS)")
-    assert area_ratio < 0.70
+    # (5c-i) Smooth C_c^infty cosine/Chebyshev Minkowski graph:
+    #   t(x) = psi(rho) * eps * cos(N*theta) = psi(rho) * eps * T_N(z/rho)
+    #   psi(rho) = (rho / rho0) * b(rho), supp(b) = [1.002, 1.038] subset (1, 1.04)
+    rho0 = 1.02
+    w_b = 0.018
+    a_w = 0.999
+    N_w = 200
+    eps_w = a_w * rho0 / N_w
+
+    rhos = np.linspace(1.0, 1.04, 20001)
+    b_arr, bp_arr = _smooth_bump_and_deriv(rhos, rho0, w_b)
+    psip_arr = (b_arr + rhos * bp_arr) / rho0
+    M_psi = float(np.max(np.abs(psip_arr)))
+    # Analytic maximum of |d/du exp(1 - 1/(1-u^2))| is at y = (3+sqrt(3))/2
+    y_star = 0.5 * (3.0 + math.sqrt(3.0))
+    max_db_du_exact = 2.0 * math.sqrt(y_star**4 - y_star**3) * math.exp(1.0 - y_star)
+    assert abs(float(np.max(np.abs(bp_arr))) - max_db_du_exact / w_b) < 1e-4
+
+    # Global strict spacelikeness: |grad t|^2 = A(rho) cos^2(N th) + B(rho) sin^2(N th) <= max(A, B)
+    A_max = float(np.max((eps_w * psip_arr)**2))
+    B_max = float(np.max((a_w * b_arr)**2))
+    # Also verify directly on a 2D (rho, theta) grid
+    r_sub = np.linspace(rho0 - w_b, rho0 + w_b, 401)
+    b_s, bp_s = _smooth_bump_and_deriv(r_sub, rho0, w_b)
+    psip_s = (b_s + r_sub * bp_s) / rho0
+    th_sub = np.linspace(0.0, np.pi, 2001)
+    grad2_grid = np.outer((eps_w * psip_s)**2, np.cos(N_w * th_sub)**2) + np.outer((a_w * b_s)**2, np.sin(N_w * th_sub)**2)
+    max_grad2 = float(np.max(grad2_grid))
+    assert A_max < a_w**2 and abs(B_max - a_w**2) < 1e-12 and max_grad2 <= a_w**2 + 1e-12 and max_grad2 < 1.0
+
+    # Verify 3D Cartesian smoothness & Minkowski vacuum constraints directly at BOTH poles and off-pole
+    pole_pts = [
+        np.array([0.0, 0.0, rho0]),
+        np.array([0.0, 0.0, -rho0]),
+        np.array([0.0, 0.0, 1.015]),
+        np.array([0.5976, -0.3984, 0.7172]),
+    ]
+    max_pole_g_err = 0.0
+    max_pole_H_err = 0.0
+    h_chk = 1e-6
+    for pt in pole_pts:
+        _, g_an, H_an = _smooth_cos_graph_grad_hess(pt, rho0, w_b, eps_w, N_w)
+        assert float(np.dot(g_an, g_an)) < a_w**2 + 1e-12
+        g_fd = np.zeros(3)
+        H_fd = np.zeros((3, 3))
+        for i in range(3):
+            ei = np.zeros(3); ei[i] = h_chk
+            vp, gp, _ = _smooth_cos_graph_grad_hess(pt + ei, rho0, w_b, eps_w, N_w)
+            vm, gm, _ = _smooth_cos_graph_grad_hess(pt - ei, rho0, w_b, eps_w, N_w)
+            g_fd[i] = (vp - vm) / (2.0 * h_chk)
+            H_fd[:, i] = (gp - gm) / (2.0 * h_chk)
+        max_pole_g_err = max(max_pole_g_err, float(np.max(np.abs(g_an - g_fd))))
+        max_pole_H_err = max(max_pole_H_err, float(np.max(np.abs(H_an - H_fd))))
+    # At north/south poles on S_{rho0}, tangential derivatives vanish identically and t_xx = t_yy = -eps*N^2/rho0^2
+    _, g_np, H_np = _smooth_cos_graph_grad_hess(np.array([0.0, 0.0, rho0]), rho0, w_b, eps_w, N_w)
+    assert abs(g_np[0]) < 1e-15 and abs(g_np[1]) < 1e-15
+    assert abs(H_np[0, 0] - (-eps_w * N_w**2 / rho0**2 + eps_w / rho0**2)) < 1e-10
+    assert max_pole_g_err < 1e-8 and max_pole_H_err < 1e-5
+
+    # Nonlinear Einstein vacuum constraints (mu = 0, |J|_g = 0) directly at the north pole (0, 0, 1.02)
+    def cos_g_pert(x):
+        _, g, _ = _smooth_cos_graph_grad_hess(x, rho0, w_b, eps_w, N_w)
+        return -np.outer(g, g)
+
+    def cos_K_fn(x):
+        _, g, H = _smooth_cos_graph_grad_hess(x, rho0, w_b, eps_w, N_w)
+        return H / math.sqrt(1.0 - float(np.dot(g, g)))
+
+    mu_pole, _, J_pole = compute_constraints_split(cos_g_pert, cos_K_fn, np.array([0.0, 0.0, rho0]), h_d1=1e-5, h_d2=2e-5)
+    K_pole = cos_K_fn(np.array([0.0, 0.0, rho0]))
+    K2_scale = float(np.sum(K_pole * K_pole)) / (16.0 * np.pi)
+    assert abs(mu_pole) / K2_scale < 1e-8 and J_pole < 1e-8
+
+    # High-precision quarter-period composite Gauss-Legendre quadrature for |S_{rho0}| / |S_1|
+    def integrate_cos_area_ratio(n_gl):
+        t_gl, w_gl = np.polynomial.legendre.leggauss(n_gl)
+        ks = np.arange(2 * N_w)
+        lo = ks[:, None] * (np.pi / (2 * N_w))
+        hi = (ks[:, None] + 1) * (np.pi / (2 * N_w))
+        th = 0.5 * (hi - lo) * t_gl[None, :] + 0.5 * (hi + lo)
+        wt = 0.5 * (hi - lo) * w_gl[None, :]
+        return float((rho0**2 / 2.0) * np.sum(wt * np.sin(th) * np.sqrt(1.0 - (a_w * np.sin(N_w * th))**2)))
+
+    area_cos_32 = integrate_cos_area_ratio(32)
+    area_cos_64 = integrate_cos_area_ratio(64)
+    area_cos_lim = float((rho0**2) * (2.0 / np.pi) * ellipe(a_w**2))
+    assert abs(area_cos_64 - area_cos_32) < 1e-10
+    assert abs(area_cos_64 - area_cos_lim) < 1e-5 and area_cos_64 < 0.67
+    print(f"  Smooth cosine graph t = psi(rho) eps T_{N_w}(z/rho) (a={a_w}, rho0={rho0}, w={w_b}):")
+    print(f"    max|psi'|={M_psi:.4f}, A_max={A_max:.6f}, B_max={B_max:.6f}, global max|grad t|^2={max_grad2:.6f} (< 1)")
+    print(f"    Pole smoothness: max|g-g_fd|={max_pole_g_err:.2e}, max|H-H_fd|={max_pole_H_err:.2e}, "
+          f"north-pole vacuum |mu|/(|K|^2/16pi)={abs(mu_pole)/K2_scale:.2e}, |J|_g={J_pole:.2e}")
+    print(f"    Exact area ratio |S_{rho0}|/|S_1| = {area_cos_64:.8f} (< 1; N->inf elliptic limit = {area_cos_lim:.8f})")
+
+    # (5c-ii) Sharpened globally smooth C_c^infty zonal graph:
+    #   t_kappa(x) = (rho * b(rho) / N_k) * arcsin(kappa * T_{N_k}(z/rho))
+    #              = (rho0 * psi(rho) / N_k) * arcsin(kappa * T_{N_k}(z/rho))
+    #   -> arbitrarily small enclosing area as kappa -> 1^-
+    kappa = 0.9999
+    N_k = 15000
+    s1mk2 = math.sqrt(1.0 - kappa**2)
+    M_rhob = rho0 * M_psi
+    crude_grad2_ub = (M_rhob * math.asin(kappa) / N_k)**2 + kappa**2
+    u_grid = np.linspace(0.0, kappa, 2001)
+    grad2_k_grid = np.outer((rho0 * psip_s / N_k)**2, np.arcsin(u_grid)**2) + np.outer(b_s**2, (kappa**2 - u_grid**2) / (1.0 - u_grid**2))
+    max_grad2_k = float(np.max(grad2_k_grid))
+    assert crude_grad2_ub < 1.0 and max_grad2_k <= kappa**2 + 1e-12 and max_grad2_k < 1.0
+
+    # Direct 3D Cartesian gradient check of t_kappa at north pole and S_{rho0} maximal-slope point
+    def _t_kappa_3d(x):
+        r = math.sqrt(float(np.dot(x, x)))
+        u_b = (r - rho0) / w_b
+        if abs(u_b) >= 1.0:
+            return 0.0
+        b_v = math.exp(1.0 - 1.0 / (1.0 - u_b * u_b))
+        s_cl = max(-1.0, min(1.0, float(x[2]) / r))
+        return (r * b_v / N_k) * math.asin(kappa * math.cos(N_k * math.acos(s_cl)))
+
+    th_max_slope = (0.5 * math.pi + 1000.0 * math.pi) / N_k
+    x_ms = np.array([rho0 * math.sin(th_max_slope), 0.0, rho0 * math.cos(th_max_slope)])
+    h_k = 1e-9
+    g_ms = np.array([(_t_kappa_3d(x_ms + h_k * e) - _t_kappa_3d(x_ms - h_k * e)) / (2.0 * h_k) for e in np.eye(3)])
+    g_ms_sq = float(np.dot(g_ms, g_ms))
+    assert abs(g_ms_sq - kappa**2) < 1e-5
+    x_np = np.array([0.0, 0.0, rho0])
+    g_np_k = np.array([(_t_kappa_3d(x_np + 1e-7 * e) - _t_kappa_3d(x_np - 1e-7 * e)) / (2.0e-7) for e in np.eye(3)])
+    assert abs(g_np_k[0]) < 1e-10 and abs(g_np_k[1]) < 1e-10 and abs(g_np_k[2] - math.asin(kappa) / N_k) < 1e-7
+
+    t_gl64, w_gl64 = np.polynomial.legendre.leggauss(64)
+    ks_k = np.arange(2 * N_k)
+    lo_k = ks_k[:, None] * (np.pi / (2 * N_k))
+    hi_k = (ks_k[:, None] + 1) * (np.pi / (2 * N_k))
+    th_k = 0.5 * (hi_k - lo_k) * t_gl64[None, :] + 0.5 * (hi_k + lo_k)
+    wt_k = 0.5 * (hi_k - lo_k) * w_gl64[None, :]
+    area_arcsin = float((rho0**2 / 2.0) * np.sum(wt_k * np.sin(th_k) * s1mk2 / np.sqrt(1.0 - (kappa * np.cos(N_k * th_k))**2)))
+    area_arcsin_lim = float((rho0**2) * (2.0 / np.pi) * s1mk2 * ellipk(kappa**2))
+    assert abs(area_arcsin - area_arcsin_lim) < 1e-7 and area_arcsin < 0.06
+    print(f"  Sharpened smooth graph t_kappa = (rho*b(rho)/{N_k}) arcsin({kappa} T_{N_k}(z/rho)):")
+    print(f"    Analytic ub |grad t_k|^2 <= {crude_grad2_ub:.6f} (< 1), exact max|grad t_k|^2 = {max_grad2_k:.6f} (< 1), 3D FD peak={g_ms_sq:.6f}")
+    print(f"    Exact area ratio |S_{rho0}|/|S_1| = {area_arcsin:.8f} (<< 1; N->inf limit = {area_arcsin_lim:.8f} -> 0 as kappa->1^-)")
     print("  [PASS] TEST 5")
 
 

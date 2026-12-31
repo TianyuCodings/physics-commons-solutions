@@ -1,81 +1,58 @@
 #!/usr/bin/env python3
 """
-Verification script for Physics Commons PC-009635:
+Standalone verification script for Physics Commons PC-009635:
 "Does ganglion-cell selectivity to natural images admit a low-dimensional description?"
 
-Offline, pure Python stdlib + NumPy + SciPy, runtime < 15s, exit code 0 on pass.
+Clean system Python 3 (stdlib + numpy + scipy only), zero network calls,
+100% deterministic, runtime < 30s, exits 0 on pass.
 
 Executes 4 suites:
   Suite 1: Exact mathematical theorems (Theorem 1: infinitesimal metamer-violation law,
-           Ky Fan subspace optimality, Weyl interlacing with centered LSTA PCA, and
-           Poincare L2 ridge-error bound; Theorem 2: M=16 rectified subunit rank &
-           1/f^2 natural-scene subspace trap).
-  Suite 2: Pure-NumPy Hoefling et al. (2024) 3D separable CNN forward/backprop accuracy
-           (machine-precision check vs naive 3D conv & central finite differences) on
-           the real downloaded OpenRetina checkpoint when present on disk.
+           Ky Fan optimality, Pythagorean gradient-field error lower bound on a fitted
+           nonlinear readout, Poincare L2 ridge-error upper bound, Weyl interlacing;
+           Theorem 2: M=16 rectified subunit rank & 1/f^2 subspace trap;
+           Proposition 3: high-frequency ripple counterexample proving high E_2 is NOT
+           necessary for response R^2 while remaining necessary for local gradient/metamers).
+  Suite 2: Pure-NumPy/SciPy kernel ridge gradient check + Hoefling et al. (2024) 3D
+           separable CNN forward/backprop accuracy (vectorized vs naive 3D conv & central
+           finite differences for both static flashes and 31-frame spatio-temporal movies)
+           when checkpoint/stimuli are present locally.
   Suite 3: Direct empirical verification of Theorem 1 (isotropic vs Q_k-orthogonal
-           metamer leakage) on the real Hoefling CNN for G10 ON-OFF W3 and G24 ON alpha.
-  Suite 4: Full 32-type mouse RGC active-subspace & metamer census statistics
-           (3,144 neurons, N_{r>=0.5}=1,654; Kruskal-Wallis & Mann-Whitney tests;
-           cross-check of all Table 1-3 bounds).
+           infinitesimal metamer leakage) on the real Hoefling CNN for G10 ON-OFF W3
+           and G24 ON alpha across k in {2, 4, 8, 16}.
+  Suite 4: Full 32-type mouse RGC census, fitted RBF KRR readout vs direct projection,
+           Pythagorean gradient-error lower bound across all 1,550 (cell, k) fits,
+           programmatic uniform-rule regime classification, statistical separations,
+           and spatio-temporal movie analysis -- all computed directly from the shipped
+           `census_results.npz` (no hardcoded tables).
 """
-import io
 import os
-os.environ.setdefault("OMP_NUM_THREADS", "1")
-os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
-os.environ.setdefault("MKL_NUM_THREADS", "1")
-import pickle
+
+os.environ.setdefault("OMP_NUM_THREADS", "2")
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "2")
+os.environ.setdefault("MKL_NUM_THREADS", "2")
+
+import argparse
 import sys
 import time
-import zipfile
 import numpy as np
 from scipy.stats import kruskal, mannwhitneyu
 
-# ---------------------------------------------------------------------------
-# Reference per-type summary (verified against census_results.npz when present)
-# Columns: (group, name, superclass, N_all, N_r50, E2_te, V2_cent, d_PR, d_95, d_99, R2_k2, R2_k8, R2_k16)
-# ---------------------------------------------------------------------------
-REF_32_TYPES = [
-    (1, "OFF local, OS", "OFF", 65, 9, 0.866, 0.745, 2.31, 6.0, 17.0, 0.411, 0.964, 0.973),
-    (2, "OFF DS", "OFF", 9, 2, 0.906, 0.784, 1.47, 4.0, 12.0, 0.609, 0.885, 0.929),
-    (3, "OFF step", "OFF", 35, 6, 0.890, 0.837, 1.37, 4.5, 11.0, 0.145, 0.871, 0.959),
-    (4, "OFF slow", "OFF", 57, 30, 0.916, 0.809, 1.34, 4.0, 11.0, 0.622, 0.929, 0.951),
-    (5, "OFF alpha sust.", "OFF", 65, 58, 0.873, 0.747, 1.51, 5.0, 12.0, 0.861, 0.973, 0.987),
-    (6, "(ON-)OFF Jam-B mix", "OFF", 4, 1, 0.853, 0.717, 2.12, 6.5, 16.0, 0.681, 0.945, 0.979),
-    (7, "OFF sust", "OFF", 62, 28, 0.869, 0.802, 1.86, 6.0, 15.0, 0.966, 0.984, 0.998),
-    (8, "OFF alpha trans", "OFF", 23, 16, 0.864, 0.738, 1.51, 5.0, 12.0, 0.763, 0.976, 0.944),
-    (9, "OFF mini alpha trans", "OFF", 19, 9, 0.851, 0.699, 1.69, 6.0, 14.0, 0.111, 0.920, 0.952),
-    (10, "ON-OFF local-edge W3", "ON-OFF", 31, 17, 0.879, 0.807, 2.31, 6.0, 15.0, 0.666, 0.966, 0.987),
-    (11, "ON-OFF local", "ON-OFF", 236, 57, 0.881, 0.784, 2.08, 6.0, 16.0, 0.928, 0.973, 0.996),
-    (12, "ON-OFF DS 1", "ON-OFF", 106, 32, 0.880, 0.787, 1.99, 6.0, 15.0, 0.510, 0.900, 0.974),
-    (13, "ON-OFF DS 2", "ON-OFF", 20, 3, 0.833, 0.704, 2.40, 6.0, 17.0, 0.827, 0.929, 0.975),
-    (14, "(ON-)OFF local, OS", "ON-OFF", 81, 12, 0.859, 0.783, 2.16, 6.5, 16.0, 0.790, 0.901, 0.990),
-    (15, "ON step", "Fast ON", 14, 4, 0.964, 0.817, 1.18, 2.5, 9.5, 0.974, 0.997, 0.998),
-    (16, "ON DS trans", "Fast ON", 1, 0, 0.965, 0.645, 1.19, 3.0, 10.0, 0.991, 0.995, 0.999),
-    (17, "ON local trans, OS", "Fast ON", 471, 168, 0.948, 0.792, 1.28, 3.0, 12.0, 0.984, 0.990, 0.996),
-    (18, "ON trans", "Fast ON", 77, 60, 0.927, 0.789, 1.46, 5.0, 15.0, 0.988, 0.997, 0.999),
-    (19, "ON trans, large", "Fast ON", 23, 21, 0.926, 0.809, 1.37, 5.0, 15.0, 0.984, 0.990, 0.997),
-    (20, "ON high freq", "Fast ON", 101, 73, 0.922, 0.758, 1.45, 5.0, 15.0, 0.951, 0.997, 0.996),
-    (21, "ON low freq", "Slow ON", 125, 91, 0.962, 0.839, 1.23, 3.0, 10.0, 0.963, 0.999, 0.999),
-    (22, "ON sust", "Slow ON", 204, 166, 0.960, 0.754, 1.18, 3.0, 10.0, 0.977, 0.995, 0.995),
-    (23, "ON mini alpha", "Slow ON", 293, 243, 0.963, 0.794, 1.17, 2.0, 10.0, 0.975, 0.994, 0.999),
-    (24, "ON alpha", "Slow ON", 63, 60, 0.966, 0.788, 1.15, 2.0, 9.0, 0.986, 0.997, 0.998),
-    (25, "ON DS sust 1", "Slow ON", 36, 35, 0.967, 0.820, 1.16, 3.0, 9.0, 0.980, 0.997, 0.997),
-    (26, "ON DS sust 2", "Slow ON", 57, 15, 0.919, 0.795, 1.72, 6.0, 16.0, 0.980, 0.989, 0.999),
-    (27, "ON slow", "Slow ON", 77, 22, 0.966, 0.767, 1.16, 2.0, 9.0, 0.986, 0.997, 0.998),
-    (28, "ON contrast suppr.", "Slow ON", 91, 72, 0.961, 0.750, 1.17, 2.0, 9.0, 0.976, 0.998, 0.996),
-    (29, "ON DS sust 3", "Uncertain/Suppr.", 35, 22, 0.964, 0.815, 1.27, 3.0, 10.5, 0.976, 0.995, 0.998),
-    (30, "ON local sust OS", "Uncertain/Suppr.", 30, 8, 0.911, 0.795, 1.85, 5.5, 16.0, 0.970, 0.978, 0.998),
-    (31, "OFF suppr. 1", "Uncertain/Suppr.", 228, 88, 0.963, 0.800, 1.17, 2.0, 9.0, 0.989, 0.994, 0.998),
-    (32, "OFF suppr. 2", "Uncertain/Suppr.", 405, 226, 0.968, 0.824, 1.13, 2.0, 8.0, 0.976, 0.990, 0.994),
-]
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+if SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, SCRIPT_DIR)
+
+import hoefling_cnn as hc
 
 
 # ---------------------------------------------------------------------------
-# SUITE 1: Exact Mathematical Theorems (Theorems 1 & 2)
+# SUITE 1: Exact Mathematical Theorems (Theorems 1, 2 & Proposition 3)
 # ---------------------------------------------------------------------------
 def run_suite1_theorems():
-    print("[Suite 1] Verifying Theorems 1 & 2 (Active-Subspace Metamer Law, Weyl Interlacing, Poincare Bound, M=16 Subunit Trap)...")
+    print(
+        "[Suite 1] Verifying Theorems 1 & 2 (Metamer Law, Ky Fan, Pythagorean Floor, "
+        "Weyl, Poincare, M=16 Subunit Trap) and Proposition 3 (Counterexample)..."
+    )
     rng = np.random.default_rng(2026)
     D, M, N = 64, 16, 4000
 
@@ -107,8 +84,8 @@ def run_suite1_theorems():
 
     def grad_F_sub(Xa):
         u = Xa @ W + b_m
-        s = np.log1p(np.exp(np.clip(u, -30, 30)))
         ds = 1.0 / (1.0 + np.exp(-np.clip(u, -30, 30)))
+        s = np.log1p(np.exp(np.clip(u, -30, 30)))
         z = s @ c + b_0
         dz = 1.0 / (1.0 + np.exp(-np.clip(z, -30, 30)))
         return (dz[:, None] * (ds * c[None, :])) @ W.T
@@ -123,7 +100,7 @@ def run_suite1_theorems():
     rank_C = int(np.sum(eigvals > 1e-10 * eigvals[0]))
     assert rank_C == M, f"Expected rank {M}, got {rank_C}"
 
-    # Theorem 2(b): Subspace Trap under 1/f^2 natural scenes (E2 > 0.90 yet rank=16)
+    # Theorem 2(b): Subspace Trap under 1/f^2 natural scenes (E2 > 0.90 yet rank = 16)
     E_k = np.cumsum(eigvals) / np.sum(eigvals)
     assert 0.89 <= E_k[1] <= 0.92, f"Unexpected E2={E_k[1]}"
     assert 1.0 - E_k[1] > 0.08, "Expected >8% residual metamer leakage at k=2"
@@ -151,284 +128,241 @@ def run_suite1_theorems():
         rel_taylor = abs(var_perp - exact_perp) / (exact_iso + 1e-30)
         max_taylor_err = max(max_taylor_err, rel_taylor)
         assert abs(var_perp / var_iso - (1.0 - E_k[k - 1])) < 0.008, f"Metamer ratio mismatch at k={k}"
-        # Ky Fan optimality: random k-dim subspace must have strictly larger leakage for k < M
         if k < M:
             Qr, _ = np.linalg.qr(rng.standard_normal((D, k)))
             leak_rand = np.trace((np.eye(D) - Qr @ Qr.T) @ C) / np.trace(C)
             assert leak_rand > (1.0 - E_k[k - 1]) + 1e-6, "Ky Fan optimality violated"
     assert max_taylor_err < 1e-5, f"Taylor error too large: {max_taylor_err}"
 
-    # Theorem 1(c): Poincare bound check for Gaussian X ~ N(0, Sigma_x):
-    # E[(F(X) - E[F(X) | U_k^T X])^2] <= C_P * sum_{j>k} lambda_j(C),
-    # evaluated directly via conditional fiber sampling X' = E[X|y] + L_cond z!
+    # Theorem 1(b): Exact Pythagorean lower bound on gradient error for fitted RBF KRR readout
+    U2 = eigvecs[:, :2]
+    Z_tr, y_tr = X[:800] @ U2, f0[:800]
+    Z_te, y_te, G_te = X[800:1000] @ U2, f0[800:1000], G[800:1000]
+    cv_idx = np.arange(450)
+    cv_folds = np.arange(450) % 3
+    yp_sub, _, _, grad_z_sub = hc.fit_krr_cv(
+        Z_tr, y_tr, Z_te, cv_idx, cv_folds, kernel="rbf", gammas=(0.05, 0.2, 0.8), alphas=(1e-5, 1e-3), return_model=True
+    )
+    G_hat_sub = grad_z_sub @ U2.T
+    tot_gte = float(np.sum(G_te ** 2))
+    nrmse2_sub = float(np.sum((G_te - G_hat_sub) ** 2)) / tot_gte
+    in_sub_err2 = float(np.sum(((G_te @ U2) - grad_z_sub) ** 2)) / tot_gte
+    orth_leak2 = 1.0 - float(np.sum((G_te @ U2) ** 2)) / tot_gte
+    assert abs(nrmse2_sub - (in_sub_err2 + orth_leak2)) < 1e-12, "Pythagorean decomposition identity failed"
+    assert nrmse2_sub >= orth_leak2 - 1e-12, "Pythagorean lower bound violated"
+
+    # Theorem 1(c): Poincare upper bound on Gaussian conditional fibers
     Sigma_x = np.cov(X, rowvar=False)
     for k in [2, 4, 8]:
         Uk = eigvecs[:, :k]
         S_pp = Uk.T @ Sigma_x @ Uk
         S_xp = Sigma_x @ Uk
-        Sigma_cond = Sigma_x - S_xp @ np.linalg.solve(S_pp, S_xp.T)
-        # Symmetrize & Cholesky/eigendecompose conditional covariance on orthogonal fiber
-        Sigma_cond = 0.5 * (Sigma_cond + Sigma_cond.T)
+        Sigma_cond = 0.5 * ((Sigma_x - S_xp @ np.linalg.solve(S_pp, S_xp.T)) + (Sigma_x - S_xp @ np.linalg.solve(S_pp, S_xp.T)).T)
         ev_sc, evec_sc = np.linalg.eigh(Sigma_cond)
         ev_sc = np.maximum(ev_sc, 0.0)
         C_P = float(ev_sc[-1])
         L_cond = evec_sc * np.sqrt(ev_sc)[None, :]
-        # Sample M_fib = 32 conditional draws on 400 random fibers y_i = U_k^T X_i
         n_fib, m_fib = 400, 32
-        X_mean_fib = (X[:n_fib] @ Uk) @ np.linalg.solve(S_pp, S_xp.T)  # (n_fib, D)
+        X_mean_fib = (X[:n_fib] @ Uk) @ np.linalg.solve(S_pp, S_xp.T)
         Z_fib = rng.standard_normal((n_fib, m_fib, D)) @ L_cond.T
-        F_fib = F_sub(X_mean_fib[:, None, :] + Z_fib)  # (n_fib, m_fib)
-        # Unbiased conditional variance E_y[Var(F(X) | U_k^T X = y)]
+        F_fib = F_sub(X_mean_fib[:, None, :] + Z_fib)
         cond_var = float(np.mean(np.var(F_fib, axis=1, ddof=1)))
-        # Gradient energy on the orthogonal fiber: E[||Q_k grad F||^2] = sum_{j>k} lambda_j
         poincare_ub = C_P * float(np.sum(eigvals[k:]))
         assert cond_var <= poincare_ub * 1.05, f"Poincare bound check failed at k={k}: {cond_var} vs {poincare_ub}"
 
-    print(f"  PASS: rank(C)={rank_C}, E2={E_k[1]:.4f}, 1-E2={1-E_k[1]:.4f}, max_Taylor_err={max_taylor_err:.2e}, Weyl & Ky Fan & Poincare verified.")
+    print(
+        f"  PASS (Thm 1 & 2): rank(C)={rank_C}, E2={E_k[1]:.4f}, 1-E2={1 - E_k[1]:.4f}, "
+        f"max_Taylor_err={max_taylor_err:.2e}, KRR_sub_R2(2)={hc.r2_score(y_te, yp_sub):.4f}, "
+        f"Pythagorean nrmse2={nrmse2_sub:.4f} >= leak={orth_leak2:.4f}; Weyl, Ky Fan, Poincare verified."
+    )
+
+    # -----------------------------------------------------------------------
+    # Proposition 3 (Counterexample to necessity of high E_2 for response R^2):
+    # F(x) = x_1 + 0.01 * sum_{j=2..21} sin(1000 x_j),  x ~ N(0, I_21)
+    # -----------------------------------------------------------------------
+    rng_ce = np.random.default_rng(2026)
+    N_ce, D_ce = 100000, 21
+    eps_amp, omega = 0.01, 1000.0
+    X_ce = rng_ce.standard_normal((N_ce, D_ce))
+    F_ce = X_ce[:, 0] + eps_amp * np.sum(np.sin(omega * X_ce[:, 1:]), axis=1)
+    # Exact analytic values (up to O(exp(-omega^2/2)) ~ 0):
+    r2_1d_exact = 1.0 / (1.0 + 20.0 * (eps_amp ** 2) / 2.0)  # 1000 / 1001 = 0.999000999...
+    e2_exact = (2.0 * 50.0) / (1.0 + 20.0 * 50.0)            # 100 / 1001 = 0.0999000999...
+    v2_cent_exact = (2.0 * 50.0) / (20.0 * 50.0)             # 100 / 1000 = 0.1000
+    leak_x1_exact = (20.0 * 50.0) / (1.0 + 20.0 * 50.0)      # 1000 / 1001 = 0.999000999...
+
+    r2_1d_emp = hc.r2_score(F_ce, X_ce[:, 0])
+    G_ce = np.empty_like(X_ce)
+    G_ce[:, 0] = 1.0
+    G_ce[:, 1:] = (eps_amp * omega) * np.cos(omega * X_ce[:, 1:])
+    C_ce = (G_ce.T @ G_ce) / N_ce
+    ev_ce, evec_ce = np.linalg.eigh(C_ce)
+    ev_ce = ev_ce[::-1]
+    evec_ce = evec_ce[:, ::-1]
+    e2_emp = float((ev_ce[0] + ev_ce[1]) / np.sum(ev_ce))
+    gbar_ce = G_ce.mean(axis=0)
+    ev_ce_c = np.linalg.eigvalsh(C_ce - np.outer(gbar_ce, gbar_ce))[::-1]
+    v2_cent_emp = float((ev_ce_c[0] + ev_ce_c[1]) / np.sum(ev_ce_c))
+
+    # Check that e_1 aligns with the SMALLEST eigenvector of C_ce
+    e1_align_smallest = abs(float(evec_ce[0, -1]))
+    # Check infinitesimal metamer leakage of the 1D predictor F_hat(x) = x_1
+    leak_x1_emp = float(np.sum(G_ce[:, 1:] ** 2) / np.sum(G_ce ** 2))
+    # Poincare upper bound (C_P = 1 for standard Gaussian) holds loosely: MSE = 0.001 <= 1000
+    mse_1d_emp = float(np.mean((F_ce - X_ce[:, 0]) ** 2))
+    poincare_ub_ce = float(np.sum(np.mean(G_ce[:, 1:] ** 2, axis=0)))
+
+    assert abs(r2_1d_emp - r2_1d_exact) < 5e-4, f"Counterexample R^2 mismatch: {r2_1d_emp} vs {r2_1d_exact}"
+    # Note: 20-fold degenerate eigenvalues lambda_1=...=lambda_20=50 exhibit O(sqrt(20/N)) Marchenko-Pastur
+    # upward spread on the top-2 empirical eigenvalues (~+0.0024 at N=1e5); verify both E_2 and entrywise C_ce.
+    assert abs(e2_emp - e2_exact) < 5e-3, f"Counterexample E_2 mismatch: {e2_emp} vs {e2_exact}"
+    assert abs(v2_cent_emp - v2_cent_exact) < 5e-3, f"Counterexample V_2 mismatch: {v2_cent_emp} vs {v2_cent_exact}"
+    C_ce_exact = np.diag([1.0] + [50.0] * 20)
+    assert np.max(np.abs(C_ce - C_ce_exact)) / 50.0 < 0.02, "Counterexample matrix C_ce mismatch"
+    assert e1_align_smallest > 0.999, f"Expected e_1 to be smallest eigenvector, got |<e_1, u_21>|={e1_align_smallest}"
+    assert abs(leak_x1_emp - leak_x1_exact) < 5e-4, f"Counterexample metamer leakage mismatch: {leak_x1_emp}"
+    assert mse_1d_emp <= poincare_ub_ce and poincare_ub_ce / mse_1d_emp > 5e5
+    print(
+        f"  PASS (Prop 3 Counterexample): 1D R^2={r2_1d_emp:.6f} (exact {r2_1d_exact:.6f}), "
+        f"E_2(C)={e2_emp:.4f} (exact {e2_exact:.4f}), V_2(Sigma_g)={v2_cent_emp:.4f}, "
+        f"|<e_1, u_21>|={e1_align_smallest:.6f}, 1D metamer leakage={leak_x1_emp:.6f}, "
+        f"Poincare MSE={mse_1d_emp:.4e} <= UB={poincare_ub_ce:.1f}."
+    )
 
 
 # ---------------------------------------------------------------------------
-# Pure-NumPy PyTorch checkpoint loader & Hoefling 2024 exact forward/backprop
+# SUITES 2 & 3: Pure-NumPy Hoefling CNN Checks + Real-CNN Theorem 1 Check
 # ---------------------------------------------------------------------------
-class _FakeStorage:
-    def __init__(self, key, dtype, size, zf, prefix):
-        self.key = key; self.dtype = dtype; self.size = size; self.zf = zf; self.prefix = prefix
-    def to_numpy(self):
-        return np.frombuffer(self.zf.read(f"{self.prefix}data/{self.key}"), dtype=self.dtype)
-
-_DTYPE_MAP = {
-    "FloatStorage": np.float32, "DoubleStorage": np.float64, "HalfStorage": np.float16,
-    "LongStorage": np.int64, "IntStorage": np.int32, "ByteStorage": np.uint8, "BoolStorage": np.bool_,
-}
-
-def _rebuild_tensor_v2(storage, storage_offset, size, stride, requires_grad, backward_hooks, metadata=None):
-    arr = storage.to_numpy()
-    if len(size) == 0:
-        return arr[storage_offset].reshape(()).copy()
-    return np.lib.stride_tricks.as_strided(
-        arr[storage_offset:], shape=size, strides=tuple(s * arr.dtype.itemsize for s in stride)
-    ).copy()
-
-class _DummyObj:
-    def __init__(self, *a, **k): pass
-    def __setstate__(self, s):
-        if isinstance(s, dict): self.__dict__.update(s)
-
-class _TorchUnpickler(pickle.Unpickler):
-    def __init__(self, fp, zf, prefix):
-        super().__init__(fp); self.zf = zf; self.prefix = prefix
-    def find_class(self, module, name):
-        if module == "torch._utils" and name in ("_rebuild_tensor_v2", "_rebuild_tensor"):
-            return _rebuild_tensor_v2
-        if module == "torch._utils" and name == "_rebuild_parameter":
-            return lambda data, rg, bh: data
-        if module.startswith(("torch", "lightning", "pytorch_lightning", "omegaconf", "openretina", "hydra")):
-            return type(name, (_DummyObj,), {})
-        try:
-            return super().find_class(module, name)
-        except Exception:
-            return type(name, (_DummyObj,), {})
-    def persistent_load(self, saved_id):
-        _, stype, key, loc, size = saved_id
-        return _FakeStorage(key, _DTYPE_MAP.get(stype.__name__, np.float32), size, self.zf, self.prefix)
-
-def _compute_temporal_kernel(log_speed, sin_w, cos_w, length, subsampling_factor=3):
-    stretch = float(np.exp(log_speed[0]))
-    big_k = length // subsampling_factor
-    t = np.arange(length, dtype=np.float64) - length
-    freq = (stretch * t) * 2.0 * np.pi / length
-    mask = 1.0 / (1.0 + np.exp(-t - int(length * 0.95) / stretch))
-    sines = np.stack([mask * np.sin(freq * k) for k in range(big_k)], axis=0)
-    cosines = np.stack([mask * np.cos(freq * k) for k in range(big_k)], axis=0)
-    return (np.einsum("oik,kt->oit", sin_w.astype(np.float64), sines)
-            + np.einsum("oik,kt->oit", cos_w.astype(np.float64), cosines))
-
-def _load_hoefling_model(ckpt_path):
-    with zipfile.ZipFile(ckpt_path) as zf:
-        pkl_name = [n for n in zf.namelist() if n.endswith("data.pkl")][0]
-        data = _TorchUnpickler(io.BytesIO(zf.read(pkl_name)), zf, pkl_name[:-8]).load()
-    sd = data["state_dict"]
-    di = data["hyper_parameters"]["data_info"]
-    wt0 = _compute_temporal_kernel(sd["core.features.layer0.conv._log_speed_default"],
-                                   sd["core.features.layer0.conv.sin_weights"],
-                                   sd["core.features.layer0.conv.cos_weights"], 21, 3)
-    ws0 = sd["core.features.layer0.conv.weight_spatial"][:, :, 0].astype(np.float64)
-    bn0_s = sd["core.features.layer0.norm.weight"].astype(np.float64) / np.sqrt(sd["core.features.layer0.norm.running_var"].astype(np.float64) + 1e-5)
-    bn0_b = (-sd["core.features.layer0.norm.running_mean"].astype(np.float64) * bn0_s
-             + sd["core.features.layer0.norm.bias"].astype(np.float64)
-             + sd["core.features.layer0.bias.bias"].reshape(-1).astype(np.float64))
-    wt1 = _compute_temporal_kernel(sd["core.features.layer1.conv._log_speed_default"],
-                                   sd["core.features.layer1.conv.sin_weights"],
-                                   sd["core.features.layer1.conv.cos_weights"], 11, 3)
-    ws1 = sd["core.features.layer1.conv.weight_spatial"][:, :, 0].astype(np.float64)
-    bn1_s = sd["core.features.layer1.norm.weight"].astype(np.float64) / np.sqrt(sd["core.features.layer1.norm.running_var"].astype(np.float64) + 1e-5)
-    bn1_b = (-sd["core.features.layer1.norm.running_mean"].astype(np.float64) * bn1_s
-             + sd["core.features.layer1.norm.bias"].astype(np.float64)
-             + sd["core.features.layer1.bias.bias"].reshape(-1).astype(np.float64))
-
-    sessions = sorted(di["sessions_kwargs"].keys())
-    perf_dict = di.get("pretrained_performance", {})
-    A_list, b_list, g_list, p_list = [], [], [], []
-    H_out, W_out = 4, 2
-    for s in sessions:
-        mu = np.clip(sd[f"readout.{s}._mu"][0, :, 0].astype(np.float64), -1.0, 1.0)
-        feat = sd[f"readout.{s}._features"][0, :, 0].astype(np.float64)
-        bias = sd[f"readout.{s}.bias"].astype(np.float64)
-        groups = np.asarray(di["sessions_kwargs"][s]["group_assignment"], dtype=int)
-        perf = np.asarray(perf_dict.get(s, np.full(len(bias), np.nan)), dtype=np.float64)
-        n_s = len(bias)
-        M = np.zeros((n_s, H_out, W_out), dtype=np.float64)
-        for i in range(n_s):
-            ix = (mu[i, 0] + 1.0) * 0.5 * (W_out - 1)
-            iy = (mu[i, 1] + 1.0) * 0.5 * (H_out - 1)
-            x0, y0 = int(np.floor(ix)), int(np.floor(iy))
-            x1, y1 = min(x0 + 1, W_out - 1), min(y0 + 1, H_out - 1)
-            wx, wy = ix - x0, iy - y0
-            M[i, y0, x0] += (1 - wy) * (1 - wx); M[i, y0, x1] += (1 - wy) * wx
-            M[i, y1, x0] += wy * (1 - wx);       M[i, y1, x1] += wy * wx
-        A_list.append(np.einsum("cn,nhw->nchw", feat, M).reshape(n_s, 128))
-        b_list.append(bias); g_list.append(groups); p_list.append(perf)
-    return {
-        "wt0": wt0, "ws0": ws0, "bn0_s": bn0_s, "bn0_b": bn0_b,
-        "wt1": wt1, "ws1": ws1, "bn1_s": bn1_s, "bn1_b": bn1_b,
-        "A": np.concatenate(A_list, axis=0), "b": np.concatenate(b_list, axis=0),
-        "groups": np.concatenate(g_list, axis=0), "perf": np.concatenate(p_list, axis=0),
-    }
-
-def _precompute_flash(model, L_flash=12):
-    T_l0 = 10 + L_flash
-    cum_wt0 = np.zeros((16, 2, T_l0), dtype=np.float64)
-    for u in range(T_l0):
-        sk = max(0, 30 - u)
-        if sk < 21:
-            cum_wt0[:, :, u] = model["wt0"][:, :, sk:].sum(axis=2)
-    W0_mat = np.zeros((16, 2, 48, 288), dtype=np.float64)
-    for h in range(8):
-        for w in range(6):
-            r = h * 6 + w
-            for kh in range(11):
-                for kw in range(11):
-                    W0_mat[:, :, r, (h + kh) * 16 + (w + kw)] = model["ws0"][:, :, kh, kw]
-    W1_mat = np.zeros((16, 16, 8, 48), dtype=np.float64)
-    for h in range(4):
-        for w in range(2):
-            r = h * 2 + w
-            for kh in range(5):
-                for kw in range(5):
-                    W1_mat[:, :, r, (h + kh) * 6 + (w + kw)] = model["ws1"][:, :, kh, kw]
-    return {"L": L_flash, "T_l0": T_l0, "cum_wt0": cum_wt0, "W0_mat": W0_mat, "W1_mat": W1_mat}
-
-def _forward_flash_batch(model, fk, X_imgs):
-    B = X_imgs.shape[0]; L = fk["L"]
-    sc0 = (model["bn0_s"][:, None, None] * fk["cum_wt0"]).astype(np.float32)
-    W0_c0 = fk["W0_mat"][:, 0].reshape(768, 288).astype(np.float32)
-    W0_c1 = fk["W0_mat"][:, 1].reshape(768, 288).astype(np.float32)
-    W1_mat = fk["W1_mat"].astype(np.float32)
-    wt1 = model["wt1"].astype(np.float32)
-    bn0_b = model["bn0_b"].astype(np.float32)
-    bn1_s = model["bn1_s"].astype(np.float32); bn1_b = model["bn1_b"].astype(np.float32)
-    xf = X_imgs.astype(np.float32).reshape(B, 2, 288)
-    S0_0 = (xf[:, 0] @ W0_c0.T).reshape(B, 16, 48)
-    S0_1 = (xf[:, 1] @ W0_c1.T).reshape(B, 16, 48)
-    z0 = sc0[None, :, 0, :, None] * S0_0[:, :, None, :] + sc0[None, :, 1, :, None] * S0_1[:, :, None, :] + bn0_b[None, :, None, None]
-    a0 = np.where(z0 > 0, z0, np.exp(np.minimum(z0, 0.0)) - 1.0)
-    U1 = np.einsum("oipq,biuq->boiup", W1_mat, a0, optimize=True)
-    z1 = np.empty((B, 16, L, 8), dtype=np.float32)
-    for t in range(L):
-        z1[:, :, t, :] = np.einsum("oik,boikp->bop", wt1, U1[:, :, :, t:t+11, :], optimize=True)
-    z1 = z1 * bn1_s[None, :, None, None] + bn1_b[None, :, None, None]
-    h = np.where(z1 > 0, z1, np.exp(np.minimum(z1, 0.0)) - 1.0)
-    return h.transpose(0, 2, 1, 3).reshape(B, L, 128)
-
-def _forward_and_jac_single(model, fk, x_img):
-    L = fk["L"]
-    sc0 = model["bn0_s"][:, None, None] * fk["cum_wt0"]
-    W0_mat = fk["W0_mat"]; W1_mat = fk["W1_mat"]; wt1 = model["wt1"]
-    xf = x_img.astype(np.float64).reshape(2, 288)
-    S0 = np.einsum("oisp,ip->ois", W0_mat, xf)
-    z0 = np.einsum("oiu,ois->ous", sc0, S0) + model["bn0_b"][:, None, None]
-    a0 = np.where(z0 > 0, z0, np.exp(np.minimum(z0, 0.0)) - 1.0)
-    da0 = np.where(z0 > 0, 1.0, np.exp(np.minimum(z0, 0.0)))
-    U1 = np.einsum("oipq,iuq->oiup", W1_mat, a0, optimize=True)
-    z1 = np.zeros((16, L, 8), dtype=np.float64)
-    for t in range(L):
-        z1[:, t, :] = np.einsum("oik,oikp->op", wt1, U1[:, :, t:t+11, :], optimize=True)
-    z1 = z1 * model["bn1_s"][:, None, None] + model["bn1_b"][:, None, None]
-    h = np.where(z1 > 0, z1, np.exp(np.minimum(z1, 0.0)) - 1.0)
-    dh = np.where(z1 > 0, 1.0, np.exp(np.minimum(z1, 0.0))) * model["bn1_s"][:, None, None]
-    B_arr = da0[:, None, :, :] * sc0[:, :, :, None]
-    idx = np.arange(L)[:, None] + np.arange(11)[None, :]
-    Q = np.einsum("oik,ictkq->oictq", wt1, B_arr[:, :, idx, :], optimize=True)
-    J = np.zeros((L, 16, 8, 2, 288), dtype=np.float64)
-    W1_t = W1_mat.transpose(0, 2, 1, 3)
-    dh_W1 = dh[:, :, :, None, None] * W1_t[:, None, :, :, :]
-    for c_i in range(2):
-        # Q[:, :, c_i]: (o1, i1, t, q) -> transpose to (o1, t, i1, q)
-        S_j = (dh_W1 * Q[:, :, c_i].transpose(0, 2, 1, 3)[:, :, None, :, :]).transpose(1, 0, 2, 3, 4).reshape(L * 128, 768)
-        J[:, :, :, c_i, :] = (S_j @ W0_mat[:, c_i].reshape(768, 288)).reshape(L, 16, 8, 288)
-    return h.transpose(1, 0, 2).reshape(L, 128), J.reshape(L, 128, 576)
+def _find_input_file(cli_path, candidates):
+    if cli_path is not None:
+        return cli_path if os.path.exists(cli_path) else None
+    for p in candidates:
+        if os.path.exists(p):
+            return p
+    return None
 
 
-# ---------------------------------------------------------------------------
-# SUITES 2 & 3: Real Hoefling 2024 CNN Forward/Gradient + Direct Theorem 1 Check
-# ---------------------------------------------------------------------------
-def run_suites2_and_3_real_cnn():
-    ckpt = "/workspace/work/PC-009635/hoefling_low_res.ckpt"
-    stim = "/workspace/work/PC-009635/hoefling_stim_18x16.zip"
-    if not (os.path.exists(ckpt) and os.path.exists(stim)):
-        print("[Suites 2-3] Real checkpoint/stimulus files not present locally; skipping live CNN reload (Suite 1 & 4 standalone checks still enforce all invariants).")
+def run_suites2_and_3(ckpt_arg, stim_arg):
+    # Always verify pure-SciPy KRR analytic gradient against central FD (offline, no external files)
+    rng_k = np.random.default_rng(1)
+    Z_tr = rng_k.standard_normal((200, 4))
+    y_tr = np.sin(Z_tr[:, 0]) + 0.5 * Z_tr[:, 1] ** 2 - 0.3 * Z_tr[:, 2] * Z_tr[:, 3]
+    Z_te = rng_k.standard_normal((5, 4))
+    cv_idx = np.arange(150)
+    cv_folds = np.arange(150) % 3
+    _, _, _, grad_z = hc.fit_krr_cv(
+        Z_tr, y_tr, Z_te, cv_idx, cv_folds, kernel="rbf", gammas=(0.3,), alphas=(1e-3,), return_model=True
+    )
+    fd_g = np.zeros_like(grad_z)
+    eps_k = 1e-6
+    for d_i in range(4):
+        Zp = Z_te.copy()
+        Zp[:, d_i] += eps_k
+        Zm = Z_te.copy()
+        Zm[:, d_i] -= eps_k
+        pp, _, _ = hc.fit_krr_cv(Z_tr, y_tr, Zp, cv_idx, cv_folds, kernel="rbf", gammas=(0.3,), alphas=(1e-3,))
+        pm, _, _ = hc.fit_krr_cv(Z_tr, y_tr, Zm, cv_idx, cv_folds, kernel="rbf", gammas=(0.3,), alphas=(1e-3,))
+        fd_g[:, d_i] = (pp - pm) / (2.0 * eps_k)
+    krr_fd_err = float(np.max(np.abs(grad_z - fd_g)))
+    assert krr_fd_err < 1e-6, f"KRR analytic gradient FD check failed: {krr_fd_err}"
+
+    ckpt = _find_input_file(
+        ckpt_arg,
+        [
+            os.path.join(SCRIPT_DIR, "hoefling_low_res.ckpt"),
+            os.path.join(SCRIPT_DIR, "hoefling_2024_cnn_low_res.ckpt"),
+            "/workspace/work/PC-009635/hoefling_low_res.ckpt",
+        ],
+    )
+    stim = _find_input_file(
+        stim_arg,
+        [
+            os.path.join(SCRIPT_DIR, "hoefling_stim_18x16.zip"),
+            os.path.join(SCRIPT_DIR, "rgc_natstim_18x16_joint_normalized_2024-01-11.zip"),
+            "/workspace/work/PC-009635/hoefling_stim_18x16.zip",
+        ],
+    )
+    if not (ckpt and stim):
+        print(
+            f"[Suites 2-3] Pure-SciPy KRR gradient FD err={krr_fd_err:.2e}. "
+            "Checkpoint/stimulus files not present locally; skipping live CNN reload "
+            "(Suites 1 & 4 still enforce all mathematical and census invariants).\n"
+            "  To download the public OpenRetina checkpoint and natural stimuli from Hugging Face\n"
+            "  (open-retina/open-retina) and rebuild census_results.npz from scratch (also enabling\n"
+            "  live CNN Suites 2-3), run: python3 run_census.py --download"
+        )
         return
 
-    print("[Suite 2] Verifying pure-NumPy Hoefling 2024 CNN exact forward pass & analytic Jacobian...")
-    model = _load_hoefling_model(ckpt)
+    print("[Suite 2] Verifying pure-NumPy Hoefling 2024 CNN (naive 3D conv, static flash & 31-frame movie backprop)...")
+    model = hc.load_hoefling_model(ckpt)
     assert len(model["b"]) == 3144, f"Expected 3144 neurons, got {len(model['b'])}"
     assert len(np.unique(model["groups"])) == 32, "Expected all 32 Baden RGC types"
-    assert abs(float(np.nanmean(model["perf"])) - 0.4916) < 0.002
+    mean_perf = float(np.nanmean(model["perf"]))
+    assert abs(mean_perf - 0.4916) < 0.002
 
-    with zipfile.ZipFile(stim) as zf:
-        sd = pickle.loads(zf.read("rgc_natstim_18x16_joint_normalized_2024-01-11.pkl"))
-    train_all, test_all = sd["train"], sd["test"]
-    fk = _precompute_flash(model, L_flash=12)
+    train_all, test_all = hc.load_stimuli(stim)
+    fk = hc.precompute_flash(model, L_flash=12)
 
-    # Check analytic gradient vs central finite differences on a real natural frame!
+    # (a) Vectorized static flash vs naive direct 3D convolution
     x0 = train_all[:, 100, :, :].copy()
-    h_seq, J_seq = _forward_and_jac_single(model, fk, x0)
+    h_naive = hc.forward_flash_naive_3d(model, x0, L_flash=12)
+    h_seq, J_seq = hc.forward_and_jac_flash(model, fk, x0)
+    naive_diff = float(np.max(np.abs(h_naive - h_seq)))
+    assert naive_diff < 1e-13, f"Naive 3D conv mismatch: {naive_diff}"
+
+    # (b) Static flash analytic Jacobian vs central FD
     idx_c = [0, 500, 1500, 2500]
     A_s, b_s = model["A"][idx_c], model["b"][idx_c]
     pre = h_seq @ A_s.T + b_s[None, :]
     sig = 1.0 / (1.0 + np.exp(-np.clip(pre, -30, 30)))
     g_an = np.einsum("tn,nc,tcd->nd", sig, A_s, J_seq) / 12.0
-
     rng = np.random.default_rng(0)
-    eps = 1e-5
-    max_rel = 0.0
-    for _ in range(5):
-        v = rng.standard_normal((2, 18, 16))
-        v /= np.linalg.norm(v)
-        hp = _forward_flash_batch(model, fk, (x0 + eps * v)[None])[0].astype(np.float64)
-        hm = _forward_flash_batch(model, fk, (x0 - eps * v)[None])[0].astype(np.float64)
-        # Note _forward_flash_batch is float32, so test with float64 _forward_and_jac_single for 1e-7 precision on 1 dir:
-        if max_rel == 0.0:
-            hp64, _ = _forward_and_jac_single(model, fk, x0 + 1e-6 * v)
-            hm64, _ = _forward_and_jac_single(model, fk, x0 - 1e-6 * v)
-            fp = np.log1p(np.exp(np.clip(hp64 @ A_s.T + b_s, -30, 30))).mean(axis=0)
-            fm = np.log1p(np.exp(np.clip(hm64 @ A_s.T + b_s, -30, 30))).mean(axis=0)
-            fd = (fp - fm) / 2e-6
-            an = g_an @ v.ravel()
-            rel = float(np.max(np.abs(fd - an) / (np.abs(an) + 1e-12)))
-            assert rel < 1e-5, f"FD check failed: {rel}"
-            max_rel = rel
-    print(f"  PASS: 3,144 neurons across 32 Baden types loaded; mean perf={np.nanmean(model['perf']):.4f}; analytic grad vs central FD err={max_rel:.2e}.")
+    v = rng.standard_normal((2, 18, 16))
+    v /= np.linalg.norm(v)
+    hp64, _ = hc.forward_and_jac_flash(model, fk, x0 + 1e-6 * v)
+    hm64, _ = hc.forward_and_jac_flash(model, fk, x0 - 1e-6 * v)
+    fp = np.log1p(np.exp(np.clip(hp64 @ A_s.T + b_s, -30, 30))).mean(axis=0)
+    fm = np.log1p(np.exp(np.clip(hm64 @ A_s.T + b_s, -30, 30))).mean(axis=0)
+    fd_flash = (fp - fm) / 2e-6
+    an_flash = g_an @ v.ravel()
+    flash_fd_err = float(np.max(np.abs(fd_flash - an_flash) / (np.abs(an_flash) + 1e-12)))
+    assert flash_fd_err < 1e-5, f"Flash FD check failed: {flash_fd_err}"
 
-    # Suite 3: Direct empirical verification of Theorem 1 metamer-violation ratio on real CNN (G10 W3 vs G24 ON alpha)
-    print("[Suite 3] Verifying Theorem 1 metamer-violation law directly on real Hoefling CNN (G10 ON-OFF W3 & G24 ON alpha)...")
+    # (c) Continuous movie sequence conv vs single snippet & 31-frame reverse-mode 3D backprop vs central FD
+    H_clip0 = hc.forward_movie_sequence(model, fk, train_all[:, 0:150])
+    y_seq = np.log1p(np.exp(np.clip(H_clip0[50] @ A_s.T + b_s, -30, 30)))
+    x_st = train_all[:, 50:81].copy()
+    y_st, G_st = hc.movie_forward_and_grad(model, fk, x_st, A_s, b_s)
+    movie_seq_diff = float(np.max(np.abs(y_seq - y_st)))
+    assert movie_seq_diff < 1e-13, f"Movie sequence conv mismatch: {movie_seq_diff}"
+
+    v_st = rng.standard_normal(x_st.shape)
+    v_st /= np.linalg.norm(v_st)
+    yp_st, _ = hc.movie_forward_and_grad(model, fk, x_st + 1e-6 * v_st, A_s, b_s)
+    ym_st, _ = hc.movie_forward_and_grad(model, fk, x_st - 1e-6 * v_st, A_s, b_s)
+    fd_movie = (yp_st - ym_st) / 2e-6
+    an_movie = G_st.reshape(len(idx_c), -1) @ v_st.ravel()
+    movie_fd_err = float(np.max(np.abs(fd_movie - an_movie) / (np.abs(an_movie) + 1e-12)))
+    assert movie_fd_err < 1e-4, f"Movie backprop FD check failed: {movie_fd_err}"
+
+    print(
+        f"  PASS: 3,144 neurons across 32 Baden types loaded (mean r={mean_perf:.4f}); "
+        f"naive-3D diff={naive_diff:.2e}, flash FD err={flash_fd_err:.2e}, "
+        f"movie-seq diff={movie_seq_diff:.2e}, movie FD err={movie_fd_err:.2e}, KRR grad FD err={krr_fd_err:.2e}."
+    )
+
+    # Suite 3: Direct empirical verification of Theorem 1 on real CNN (G10 ON-OFF W3 & G24 ON alpha)
+    # Using M_draws=16 isotropic draws chunked in batches of 100 for tight Monte Carlo convergence (~8s)
+    print(
+        "[Suite 3] Verifying Theorem 1 metamer-violation law directly on real Hoefling CNN "
+        "(G10 ON-OFF W3 & G24 ON alpha, 40 train / 25 test frames, 16 isotropic draws)..."
+    )
     groups, perf = model["groups"], model["perf"]
     ci_g10 = int(np.where(groups == 10)[0][np.argmax(np.nan_to_num(perf[groups == 10], nan=-1))])
     ci_g24 = int(np.where(groups == 24)[0][np.argmax(np.nan_to_num(perf[groups == 24], nan=-1))])
     A2 = model["A"][[ci_g10, ci_g24]].astype(np.float64)
     b2 = model["b"][[ci_g10, ci_g24]].astype(np.float64)
 
-    # Fast 40-train + 25-test check directly from checkpoint (runs in ~4s!)
     idx_tr = np.linspace(0, train_all.shape[1] - 1, 40, dtype=int)
     idx_te = np.linspace(0, test_all.shape[1] - 1, 25, dtype=int)
     X_tr = train_all[:, idx_tr].transpose(1, 0, 2, 3)
@@ -436,123 +370,283 @@ def run_suites2_and_3_real_cnn():
 
     G_tr = np.zeros((2, 40, 576), dtype=np.float64)
     for s in range(40):
-        hs, Js = _forward_and_jac_single(model, fk, X_tr[s])
-        sig = 1.0 / (1.0 + np.exp(-np.clip(hs @ A2.T + b2[None, :], -30, 30))) / 12.0
-        G_tr[:, s, :] = np.einsum("tn,nc,tcd->nd", sig, A2, Js)
+        hs, Js = hc.forward_and_jac_flash(model, fk, X_tr[s])
+        sig_s = 1.0 / (1.0 + np.exp(-np.clip(hs @ A2.T + b2[None, :], -30, 30))) / 12.0
+        G_tr[:, s, :] = np.einsum("tn,nc,tcd->nd", sig_s, A2, Js)
 
     G_te = np.zeros((2, 25, 576), dtype=np.float64)
     F_te = np.zeros((2, 25), dtype=np.float64)
     for s in range(25):
-        hs, Js = _forward_and_jac_single(model, fk, X_te[s])
-        pre = hs @ A2.T + b2[None, :]
-        F_te[:, s] = np.log1p(np.exp(np.clip(pre, -30, 30))).mean(axis=0)
-        sig = 1.0 / (1.0 + np.exp(-np.clip(pre, -30, 30))) / 12.0
-        G_te[:, s, :] = np.einsum("tn,nc,tcd->nd", sig, A2, Js)
+        hs, Js = hc.forward_and_jac_flash(model, fk, X_te[s])
+        pre_s = hs @ A2.T + b2[None, :]
+        F_te[:, s] = np.log1p(np.exp(np.clip(pre_s, -30, 30))).mean(axis=0)
+        sig_s = 1.0 / (1.0 + np.exp(-np.clip(pre_s, -30, 30))) / 12.0
+        G_te[:, s, :] = np.einsum("tn,nc,tcd->nd", sig_s, A2, Js)
+
+    def _eval_batch_one(X_in, a_ci, b_ci, bs=100):
+        out = np.empty(len(X_in), dtype=np.float64)
+        for s0 in range(0, len(X_in), bs):
+            H = hc.forward_flash_batch(model, fk, X_in[s0 : s0 + bs])
+            p = np.einsum("blc,c->bl", H, a_ci) + b_ci
+            out[s0 : s0 + len(H)] = np.where(p > 30, p, np.log1p(np.exp(np.minimum(p, 30)))).mean(axis=1)
+        return out
 
     rng2 = np.random.default_rng(42)
-    deltas = rng2.standard_normal((4, 25, 576)).astype(np.float32) * 1e-3
-    for j, (name, ci) in enumerate([("G10 ON-OFF W3", ci_g10), ("G24 ON alpha", ci_g24)]):
+    M_draws = 16
+    deltas = rng2.standard_normal((M_draws, 25, 576)).astype(np.float32) * 1e-3
+    X_iso = (X_te[None] + deltas.reshape(M_draws, 25, 2, 18, 16)).reshape(M_draws * 25, 2, 18, 16)
+    # Forward X_iso ONCE and share across both cells!
+    H_iso = np.concatenate(
+        [hc.forward_flash_batch(model, fk, X_iso[s0 : s0 + 100]) for s0 in range(0, len(X_iso), 100)],
+        axis=0,
+    )
+
+    max_diff = 0.0
+    for j, name in enumerate(["G10 ON-OFF W3", "G24 ON alpha"]):
         _, _, Vt = np.linalg.svd(G_tr[j], full_matrices=False)
         a_ci, b_ci = A2[j].astype(np.float32), np.float32(b2[j])
         f0 = F_te[j]
-        iso = []
-        for mi in range(4):
-            H = _forward_flash_batch(model, fk, X_te + deltas[mi].reshape(25, 2, 18, 16))
-            p = np.einsum("slc,c->sl", H, a_ci) + b_ci
-            fp = np.where(p > 30, p, np.log1p(np.exp(np.minimum(p, 30)))).mean(axis=1)
-            iso.append((fp - f0) ** 2)
-        v_iso = float(np.mean(iso))
-        for k in [2, 8]:
+        p_iso = np.einsum("blc,c->bl", H_iso, a_ci) + b_ci
+        fp_iso = np.where(p_iso > 30, p_iso, np.log1p(np.exp(np.minimum(p_iso, 30)))).mean(axis=1).reshape(M_draws, 25)
+        v_iso = float(np.mean((fp_iso - f0[None, :]) ** 2))
+        for k in [2, 4, 8, 16]:
             Uk = Vt[:k].T.astype(np.float32)
-            perp = []
-            for mi in range(4):
-                dp = deltas[mi] - (deltas[mi] @ Uk) @ Uk.T
-                H = _forward_flash_batch(model, fk, X_te + dp.reshape(25, 2, 18, 16))
-                p = np.einsum("slc,c->sl", H, a_ci) + b_ci
-                fp = np.where(p > 30, p, np.log1p(np.exp(np.minimum(p, 30)))).mean(axis=1)
-                perp.append((fp - f0) ** 2)
-            emp = float(np.mean(perp)) / (v_iso + 1e-30)
+            dp = deltas - (deltas @ Uk) @ Uk.T
+            X_p = (X_te[None] + dp.reshape(M_draws, 25, 2, 18, 16)).reshape(M_draws * 25, 2, 18, 16)
+            fp_p = _eval_batch_one(X_p, a_ci, b_ci, bs=100).reshape(M_draws, 25)
+            emp = float(np.mean((fp_p - f0[None, :]) ** 2)) / (v_iso + 1e-30)
             th = 1.0 - float(np.sum((G_te[j] @ Uk.astype(np.float64)) ** 2) / (np.sum(G_te[j] ** 2) + 1e-30))
-            assert abs(emp - th) < 0.03, f"Theorem 1 real-CNN mismatch for {name} k={k}: emp={emp} vs th={th}"
-            if name.startswith("G10") and k == 2:
-                assert emp > 0.10, f"Expected >10% metamer leakage for G10 at k=2, got {emp}"
-            if name.startswith("G24") and k == 2:
-                assert emp < 0.06, f"Expected <6% metamer leakage for G24 at k=2, got {emp}"
-            print(f"  {name:<15} k={k}: empirical metamer ratio={emp:.4f} vs theory (1-E_k)={th:.4f}")
-    print("  PASS: Theorem 1 metamer-violation law verified directly on real Hoefling 2024 CNN.")
+            diff = abs(emp - th)
+            max_diff = max(max_diff, diff)
+            assert diff < 0.015, f"Theorem 1 real-CNN mismatch for {name} k={k}: emp={emp:.4f} vs th={th:.4f}"
+            print(f"  {name:<15} k={k:2d}: empirical={emp:.4f} vs theory (1-E_k)={th:.4f} (|diff|={diff:.4f})")
+    print(f"  PASS: Theorem 1 real-CNN metamer-violation law verified across k in {{2,4,8,16}} (max |diff|={max_diff:.4f}).")
 
 
 # ---------------------------------------------------------------------------
-# SUITE 4: Full 32-Type Statistical Census & Cross-Class Invariants
+# SUITE 4: Full 32-Type Census, KRR Readout, Regimes & Movies from census_results.npz
 # ---------------------------------------------------------------------------
-def run_suite4_census():
-    print("[Suite 4] Verifying 32-type mouse RGC census & statistical separations...")
-    # Check table integrity first (always runs standalone)
-    assert len(REF_32_TYPES) == 32
-    assert sum(r[3] for r in REF_32_TYPES) == 3144
-    assert sum(r[4] for r in REF_32_TYPES) == 1654
+def classify_regime(kr95, kg05):
+    """
+    Single uniform regime classification rule applied identically to all 32 types
+    at the primary 5% tolerance (R^2_KRR >= 0.95 and gradient leakage 1 - E_{k,te} <= 0.05):
+      - Regime A: k*_resp == 1 and k*_grad <= 2  (ultra-low-dimensional in BOTH response & gradient; k* = 2)
+      - Regime B: k*_resp == 1 and k*_grad >= 3  (1D response, moderate gradient tail; k* = 3..5)
+      - Regime C: k*_resp >= 2                   (multi-dimensional in BOTH response & gradient; k* = 4..6)
+    """
+    if kr95 == 1 and kg05 <= 2:
+        return "A"
+    if kr95 == 1 and kg05 >= 3:
+        return "B"
+    return "C"
 
-    off_onoff_r2 = [r[10] for r in REF_32_TYPES if r[2] in ("OFF", "ON-OFF")]
-    on_sup_r2 = [r[10] for r in REF_32_TYPES if r[2] in ("Fast ON", "Slow ON", "Uncertain/Suppr.")]
-    assert np.median(off_onoff_r2) < 0.78 and np.median(on_sup_r2) > 0.97
 
-    npz_path = "/workspace/work/PC-009635/census_results.npz"
-    if os.path.exists(npz_path):
-        d = np.load(npz_path)
-        groups, perf = d["groups"], d["perf"]
-        E_te, V2_cent, d_PR, d_95, d_99 = d["E_te"], d["V2_cent"], d["d_PR"], d["d_95"], d["d_99"]
-        sel, R2_m = d["sel_met"], d["R2_m"]
-        assert len(groups) == 3144
-        m50 = perf >= 0.5
-        assert int(np.sum(m50)) == 1654
+def run_suite4_census(npz_arg):
+    npz_path = _find_input_file(
+        npz_arg,
+        [
+            os.path.join(SCRIPT_DIR, "census_results.npz"),
+        ],
+    )
+    assert npz_path is not None, (
+        "census_results.npz not found! Ship census_results.npz alongside verify.py or run `python3 run_census.py --download`."
+    )
+    print(f"[Suite 4] Reproducing Tables 1-3, KRR vs projection, regimes & tests from {npz_path}...")
+    with np.load(npz_path) as d:
+        groups = d["groups"]
+        perf = d["perf"]
+        E_te = d["E_te"]
+        V2_cent = d["V2_cent"]
+        d_PR = d["d_PR"]
+        d_90 = d["d_90"]
+        d_95 = d["d_95"]
+        d_99 = d["d_99"]
+        d_95_te = d["d_95_te"]
+        d_97_te = d["d_97_te"]
+        mean_frac = d["mean_frac"]
 
-        # Cross-check EVERY single one of the 32 Baden groups against REF_32_TYPES!
-        for row in REF_32_TYPES:
-            g_id, _, _, n_all, n50, e2_ref, v2_ref, dpr_ref, d95_ref, d99_ref, r2_2_ref, r2_8_ref, r2_16_ref = row
-            mg = (groups == g_id)
-            mg50 = mg & m50
-            use = mg50 if np.sum(mg50) >= 3 else mg
-            ms = (groups[sel] == g_id)
-            assert int(np.sum(mg)) == n_all and int(np.sum(mg50)) == n50
-            assert abs(float(np.median(E_te[use, 1])) - e2_ref) < 0.002
-            assert abs(float(np.median(V2_cent[use])) - v2_ref) < 0.002
-            assert abs(float(np.median(d_PR[use])) - dpr_ref) < 0.02
-            assert abs(float(np.median(d_95[use])) - d95_ref) < 0.1
-            assert abs(float(np.median(d_99[use])) - d99_ref) < 0.1
-            assert abs(float(np.median(R2_m[ms, 1])) - r2_2_ref) < 0.002
-            assert abs(float(np.median(R2_m[ms, 5])) - r2_8_ref) < 0.002
-            assert abs(float(np.median(R2_m[ms, 7])) - r2_16_ref) < 0.002
+        sel_cells = d["sel_cells"]
+        K_grid = d["K_grid"]
+        R2_krr = d["R2_krr"]
+        R2_proj = d["R2_proj"]
+        R2_matern_k4 = d["R2_matern_k4"]
+        grad_nrmse2_krr = d["grad_nrmse2_krr"]
+        grad_cos_krr = d["grad_cos_krr"]
+        grad_cos_sub = d["grad_cos_sub"]
+        E_te_sel = d["E_te_sel"]
 
-        # Verify Kruskal-Wallis & Mann-Whitney significance reported in SOLUTION.md!
-        cls_map = ({i: "OFF" for i in range(1, 10)} | {i: "ON-OFF" for i in range(10, 15)}
-                   | {i: "Fast ON" for i in range(15, 21)} | {i: "Slow ON" for i in range(21, 29)}
-                   | {i: "Uncertain/Suppr." for i in range(29, 33)})
-        g_cls = np.array([cls_map[g] for g in groups])
-        sel_cls = np.array([cls_map[groups[c]] for c in sel])
-        classes = ["OFF", "ON-OFF", "Fast ON", "Slow ON", "Uncertain/Suppr."]
-        kw_h, kw_p = kruskal(*[d_PR[(g_cls == c) & m50] for c in classes])
-        assert abs(kw_h - 486.7) < 1.0 and kw_p < 1e-100
+        m_groups = d["movie_groups"]
+        m_cell_idx = d["movie_cell_idx"]
+        m_perf = d["movie_perf"]
+        m_E_te = d["movie_E_te"]
+        m_dPR = d["movie_d_PR"]
+        m_d90 = d["movie_d_90"]
+        m_d95 = d["movie_d_95"]
+        m_d95_te = d["movie_d_95_te"]
+        m_R2 = d["movie_R2_krr"]
+        m_K = d["movie_K_grid"]
 
-        m_off = np.isin(g_cls, ["OFF", "ON-OFF"]) & m50
-        m_on = np.isin(g_cls, ["Fast ON", "Slow ON", "Uncertain/Suppr."]) & m50
-        _, p_dpr = mannwhitneyu(d_PR[m_off], d_PR[m_on], alternative="greater")
-        _, p_d95 = mannwhitneyu(d_95[m_off], d_95[m_on], alternative="greater")
-        ms_off = np.isin(sel_cls, ["OFF", "ON-OFF"])
-        ms_on = np.isin(sel_cls, ["Fast ON", "Slow ON", "Uncertain/Suppr."])
-        _, p_r2 = mannwhitneyu(R2_m[ms_on, 1], R2_m[ms_off, 1], alternative="greater")
-        assert p_dpr < 1e-70 and p_d95 < 1e-65 and p_r2 < 1e-20
-        assert abs(float(np.median(R2_m[ms_off, 1])) - 0.715) < 0.002
-        assert abs(float(np.median(R2_m[ms_on, 1])) - 0.979) < 0.002
-        print(f"  PASS: All 32 Baden types & 3,144 neurons cross-checked (KW H={kw_h:.1f}, p={kw_p:.2e}; MWU R2@2 p={p_r2:.2e}).")
-    else:
-        print("  PASS: Embedded 32-type reference census invariants verified (local census_results.npz absent).")
+    # Basic integrity checks
+    assert len(groups) == 3144, f"Expected 3144 neurons, got {len(groups)}"
+    assert len(np.unique(groups)) == 32, "Expected all 32 Baden types"
+    m50 = perf >= 0.5
+    assert int(np.sum(m50)) == 1654, f"Expected 1654 cells with r>=0.5, got {int(np.sum(m50))}"
+    assert len(sel_cells) == 155, f"Expected 155 top-5/type cells, got {len(sel_cells)}"
+    assert list(K_grid) == [1, 2, 3, 4, 5, 6, 8, 10, 12, 16]
+    k_idx = {int(k): i for i, k in enumerate(K_grid)}
+
+    # Check exact consistency between E_te_sel and E_te[sel_cells]
+    for ki, k in enumerate(K_grid):
+        assert np.max(np.abs(E_te_sel[:, ki] - E_te[sel_cells, int(k) - 1])) < 1e-5
+
+    # Check Pythagorean gradient-error lower bound across ALL 1,550 (cell, k) fits!
+    pyth_gap = grad_nrmse2_krr - (1.0 - E_te_sel)
+    assert float(pyth_gap.min()) > -1e-6, f"Pythagorean bound violated: min gap={pyth_gap.min()}"
+    print(
+        f"  Pythagorean floor NRMSE^2_grad(KRR) >= 1 - E_{{k,te}} verified on all 1,550 (cell,k) fits "
+        f"(min gap=+{pyth_gap.min():.4f}, median excess=+{np.median(pyth_gap):.4f})."
+    )
+
+    # Check G1-G14 (69 cells) benchmark against reviewer's independent check
+    sel_g = groups[sel_cells]
+    m_g14 = sel_g <= 14
+    m_g15 = sel_g >= 15
+    assert int(m_g14.sum()) == 69 and int(m_g15.sum()) == 86
+    k4i = k_idx[4]
+    g14_krr4 = float(np.median(R2_krr[m_g14, k4i]))
+    g14_mat4 = float(np.median(R2_matern_k4[m_g14]))
+    g14_proj4 = float(np.median(R2_proj[m_g14, k4i]))
+    g14_mat4_min = min(float(np.median(R2_matern_k4[sel_g == g])) for g in range(1, 15))
+    g14_krr4_min = min(float(np.median(R2_krr[sel_g == g, k4i])) for g in range(1, 15))
+    assert g14_krr4 > 0.970 and g14_mat4 > 0.970 and g14_mat4_min >= 0.950
+    assert abs(g14_proj4 - 0.859) < 0.005
+    print(
+        f"  G1-G14 (n=69) k=4 benchmark: RBF KRR med={g14_krr4:.4f} (min type={g14_krr4_min:.4f}), "
+        f"Matern-3/2 KRR med={g14_mat4:.4f} (min type={g14_mat4_min:.4f}), "
+        f"Proj med={g14_proj4:.4f}, 1-E_4 med={np.median(1 - E_te_sel[m_g14, k4i]):.4f}."
+    )
+
+    # Programmatic Table 1 (5 super-classes)
+    g_cls = np.array([hc.SUPERCLASS_MAP[int(g)] for g in groups])
+    sel_cls = np.array([hc.SUPERCLASS_MAP[int(g)] for g in sel_g])
+    print("  Table 1 (Super-class medians [IQR]; gradient census on r>=0.5, readouts on top-5/type):")
+    for c in hc.SUPERCLASS_ORDER:
+        mc50 = (g_cls == c) & m50
+        ms = sel_cls == c
+        dpr_q25, dpr_q50, dpr_q75 = np.percentile(d_PR[mc50], [25, 50, 75])
+        d95_q25, d95_q50, d95_q75 = np.percentile(d_95_te[mc50], [25, 50, 75])
+        print(
+            f"    {c:<17} N={int((g_cls==c).sum()):3d}({int(mc50.sum()):3d}) | "
+            f"1-E1={np.median(1-E_te[mc50,0]):.3f} 1-E2={np.median(1-E_te[mc50,1]):.3f} "
+            f"1-E4={np.median(1-E_te[mc50,3]):.3f} 1-E8={np.median(1-E_te[mc50,7]):.3f} "
+            f"V2={np.median(V2_cent[mc50]):.3f} dPR={dpr_q50:.2f}[{dpr_q25:.2f}-{dpr_q75:.2f}] "
+            f"d95te={d95_q50:.1f}[{d95_q25:.0f}-{d95_q75:.0f}] gbar2={np.median(mean_frac[mc50]):.2f} | "
+            f"KRR(1,2,4,8)=({np.median(R2_krr[ms,k_idx[1]]):.3f},{np.median(R2_krr[ms,k_idx[2]]):.3f},"
+            f"{np.median(R2_krr[ms,k_idx[4]]):.3f},{np.median(R2_krr[ms,k_idx[8]]):.3f}) | "
+            f"Proj(2,4,8)=({np.median(R2_proj[ms,k_idx[2]]):.3f},{np.median(R2_proj[ms,k_idx[4]]):.3f},"
+            f"{np.median(R2_proj[ms,k_idx[8]]):.3f})"
+        )
+
+    # Programmatic Table 2 & uniform regime classification across ALL 32 types
+    print("  Table 2 (All 32 Baden types; uniform 95%/5% and 97%/3% rules):")
+    regime_counts = {"A": [], "B": [], "C": []}
+    for g in range(1, 33):
+        mg = groups == g
+        mg50 = mg & m50
+        use = mg50 if int(mg50.sum()) >= 3 else mg
+        ms = sel_g == g
+        med_krr = np.median(R2_krr[ms], axis=0)
+        med_proj = np.median(R2_proj[ms], axis=0)
+        med_leak = 1.0 - np.median(E_te[use], axis=0)
+
+        kr95 = int(K_grid[np.where(med_krr >= 0.95)[0][0]])
+        kg05 = int(np.where(med_leak <= 0.05)[0][0] + 1)
+        kstar95 = max(kr95, kg05)
+
+        kr97 = int(K_grid[np.where(med_krr >= 0.97)[0][0]])
+        kg03 = int(np.where(med_leak <= 0.03)[0][0] + 1)
+        kstar97 = max(kr97, kg03)
+
+        reg = classify_regime(kr95, kg05)
+        regime_counts[reg].append((g, kr95, kg05, kstar95, kr97, kg03, kstar97))
+        print(
+            f"    G{g:2d} {hc.BADEN_NAMES[g]:<20} N={int(mg.sum()):3d}({int(mg50.sum()):3d}) "
+            f"r={float(np.nanmedian(perf[mg])):.2f} | "
+            f"L2={med_leak[1]:.3f} L4={med_leak[3]:.3f} L8={med_leak[7]:.3f} "
+            f"V2={np.median(V2_cent[use]):.3f} dPR={np.median(d_PR[use]):.2f} | "
+            f"KRR(1,2,4,8)=({med_krr[k_idx[1]]:.3f},{med_krr[k_idx[2]]:.3f},{med_krr[k_idx[4]]:.3f},{med_krr[k_idx[8]]:.3f}) "
+            f"Proj(2,4,8)=({med_proj[k_idx[2]]:.3f},{med_proj[k_idx[4]]:.3f},{med_proj[k_idx[8]]:.3f}) | "
+            f"95/05=({kr95},{kg05}->{kstar95}) 97/03=({kr97},{kg03}->{kstar97}) Reg={reg}"
+        )
+
+    assert len(regime_counts["A"]) == 12
+    assert len(regime_counts["B"]) == 7
+    assert len(regime_counts["C"]) == 13
+    assert all(r[3] == 2 for r in regime_counts["A"])
+    assert all(3 <= r[3] <= 5 for r in regime_counts["B"])
+    assert all(4 <= r[3] <= 6 for r in regime_counts["C"])
+    print(
+        f"  Uniform 95%/5% regime partition across 32 types: "
+        f"Regime A={len(regime_counts['A'])} types (k*=2), "
+        f"Regime B={len(regime_counts['B'])} types (k*=3..5), "
+        f"Regime C={len(regime_counts['C'])} types (k*=4..6; k*_97/03=6..8)."
+    )
+
+    # Statistical separations
+    kw_h, kw_p = kruskal(*[d_PR[(g_cls == c) & m50] for c in hc.SUPERCLASS_ORDER])
+    m_off = np.isin(g_cls, ["OFF", "ON-OFF"]) & m50
+    m_on = np.isin(g_cls, ["Fast ON", "Slow ON", "Uncertain/Suppr."]) & m50
+    _, p_dpr = mannwhitneyu(d_PR[m_off], d_PR[m_on], alternative="greater")
+    _, p_d95 = mannwhitneyu(d_95[m_off], d_95[m_on], alternative="greater")
+    _, p_l2 = mannwhitneyu(1.0 - E_te[m_off, 1], 1.0 - E_te[m_on, 1], alternative="greater")
+    _, p_l4 = mannwhitneyu(1.0 - E_te[m_off, 3], 1.0 - E_te[m_on, 3], alternative="greater")
+    _, p_krr1 = mannwhitneyu(R2_krr[m_g15, k_idx[1]], R2_krr[m_g14, k_idx[1]], alternative="greater")
+    _, p_krr2 = mannwhitneyu(R2_krr[m_g15, k_idx[2]], R2_krr[m_g14, k_idx[2]], alternative="greater")
+    _, p_krr4 = mannwhitneyu(R2_krr[m_g15, k_idx[4]], R2_krr[m_g14, k_idx[4]], alternative="greater")
+    _, p_prj4 = mannwhitneyu(R2_proj[m_g15, k_idx[4]], R2_proj[m_g14, k_idx[4]], alternative="greater")
+
+    assert kw_h > 485.0 and kw_p < 1e-100
+    assert p_dpr < 1e-70 and p_l2 < 1e-100 and p_l4 < 1e-80
+    assert p_krr1 < 1e-23 and p_krr2 < 1e-21 and p_krr4 < 1e-19
+    print(
+        f"  Statistical separations: KW d_PR H={kw_h:.2f} (p={kw_p:.2e}); "
+        f"MWU OFF/ON-OFF vs ON/Suppr: 1-E2 p={p_l2:.2e}, 1-E4 p={p_l4:.2e}, "
+        f"KRR(1) p={p_krr1:.2e}, KRR(2) p={p_krr2:.2e}, KRR(4) p={p_krr4:.2e}, Proj(4) p={p_prj4:.2e}."
+    )
+
+    # Table 3 Spatio-temporal movies
+    mk_idx = {int(k): i for i, k in enumerate(m_K)}
+    assert len(m_groups) == 9
+    print("  Table 3 (9 spatio-temporal movie archetypes, D_ST=17,856 vs static D=576):")
+    for i, g in enumerate(m_groups):
+        ci = int(m_cell_idx[i])
+        if int(g) in (24, 28, 32):
+            assert m_E_te[i, 1] > 0.87 and m_R2[i, mk_idx[4]] > 0.96
+        if int(g) in (5, 10, 12, 18):
+            assert m_E_te[i, 1] < 0.70 and m_d95[i] >= 25
+        d95te_str = f"{int(m_d95_te[i]):2d}" if int(m_d95_te[i]) <= 32 else ">32"
+        print(
+            f"    G{int(g):2d} {hc.BADEN_NAMES[int(g)]:<20} (r={m_perf[i]:.2f}) | "
+            f"Stat: 1-E2={1-E_te[ci,1]:.3f} dPR={d_PR[ci]:.2f} d95={d_95[ci]:2d} | "
+            f"Mov: 1-E2={1-m_E_te[i,1]:.3f} 1-E8={1-m_E_te[i,7]:.3f} 1-E16={1-m_E_te[i,15]:.3f} "
+            f"dPR={m_dPR[i]:.2f} d90={m_d90[i]:2d} d95={m_d95[i]:2d} d95te={d95te_str} | "
+            f"KRR(4,8,16,32)=({m_R2[i,mk_idx[4]]:.3f},{m_R2[i,mk_idx[8]]:.3f},"
+            f"{m_R2[i,mk_idx[16]]:.3f},{m_R2[i,mk_idx[32]]:.3f})"
+        )
+    print("  PASS: Full 32-type census, KRR vs projection, uniform regimes, and movie invariants verified.")
 
 
 def main():
+    parser = argparse.ArgumentParser(description="Verify all PC-009635 theorems, CNN gradients, and 32-type census.")
+    parser.add_argument("--ckpt", default=None, help="Optional path to hoefling_low_res.ckpt")
+    parser.add_argument("--stim", default=None, help="Optional path to hoefling_stim_18x16.zip")
+    parser.add_argument("--npz", default=None, help="Optional path to census_results.npz")
+    args = parser.parse_args()
+
     t0 = time.time()
     run_suite1_theorems()
-    run_suites2_and_3_real_cnn()
-    run_suite4_census()
+    run_suites2_and_3(args.ckpt, args.stim)
+    run_suite4_census(args.npz)
     print(f"\nALL PC-009635 VERIFICATION SUITES PASSED in {time.time() - t0:.2f}s.")
 
 

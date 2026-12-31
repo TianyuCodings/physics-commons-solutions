@@ -1,53 +1,102 @@
 ==============================================================================
-MODULE 1: SYMMETRY & CONTINUUM AUDIT OF CLQCD Delta G (arXiv:2512.24315)
+MODULE 1: SYMMETRY, CONTINUUM & COVARIANCE AUDIT OF CLQCD Delta G (2512.24315)
 ==============================================================================
 
-[1A] Parity-violation diagnostic on CLQCD Eq. (15) [M0: (S^mu/E)(DG + c_ht/E^2) + c_a a^2]:
-  tot_diag | ALL 24 pts         : DG=0.2219(0.0185)  c_ht=-0.0489(0.0248)  c_a=+0.80(0.40) | chi2/dof=27.75/21
-  tot_diag | drop ONLY Kt(p=0)  : DG=0.1467(0.0278)  c_ht=-0.0327(0.0252)  c_a=+8.52(2.16) | chi2/dof=14.44/18
-  tot_diag | drop ALL p=0 (6pt) : DG=0.1414(0.0316)  c_ht=-0.0043(0.0572)  c_a=+7.75(2.44) | chi2/dof=13.71/15
-  tot_corr | ALL 24 pts         : DG=0.2088(0.0188)  c_ht=-0.0619(0.0178)  c_a=+0.69(0.41) | chi2/dof=44.62/21
-  tot_corr | drop ONLY Kt(p=0)  : DG=0.1237(0.0279)  c_ht=-0.0432(0.0184)  c_a=+10.78(2.48) | chi2/dof=27.59/18
-  tot_corr | drop ALL p=0 (6pt) : DG=0.1129(0.0293)  c_ht=+0.0127(0.0380)  c_a=+9.70(2.56) | chi2/dof=21.11/15
+[1A] Like-for-like covariance dependence: M0 (Eq. 15) vs M1 (parity-only) vs M2 (parity + boost-breaking):
+     (3-loop Z_11, total Z error, M_p = 1.0 GeV, N = 24; published 2512.24315 Eq. 15 = 0.231(17)(44))
+  tot_diag  | M0=0.2219(0.0185) [c2=27.75/21 p=0.1475] | M1=0.1549(0.0330) [c2=24.35/21 p=0.2762, d(M1-M0)=-0.0670] | M2=0.1201(0.0341) [c2= 7.20/20 p=0.996, d(M2-M0)=-0.1019]
+  data_corr | M0=0.2088(0.0188) [c2=44.62/21 p=0.0019] | M1=0.1555(0.0457) [c2=45.61/21 p=0.0014, d(M1-M0)=-0.0533] | M2=0.1153(0.0462) [c2=12.57/20 p=0.895, d(M2-M0)=-0.0935]
+  t0_iter   | M0=0.2382(0.0195) [c2=51.76/21 p=0.0002] | M1=0.1693(0.0466) [c2=52.71/21 p=0.0002, d(M1-M0)=-0.0689] | M2=0.0884(0.0463) [c2=12.71/20 p=0.889, d(M2-M0)=-0.1498]
+  nuis_lin  | M0=0.2390(0.0198) [c2=51.75/21 p=0.0002] | M1=0.1702(0.0469) [c2=52.71/21 p=0.0002, d(M1-M0)=-0.0688] | M2=0.0888(0.0453) [c2=12.71/20 p=0.890, d(M2-M0)=-0.1502]
+  nuis_bare | M0=0.2354(0.0195) [c2=51.60/21 p=0.0002] | M1=0.1707(0.0414) [c2=52.71/21 p=0.0002, d(M1-M0)=-0.0647] | M2=0.0900(0.0450) [c2=12.72/20 p=0.889, d(M2-M0)=-0.1454]
 
-[1B] Symmetry-consistent continuum/IMF suite (M1..M6, obeying exact lattice parity <K^t>(p=0)=0):
+[1B] Parity-violation clamping diagnostic on CLQCD Eq. (15) [M0: (S^mu/E)(DG + c_ht/E^2) + c_a a^2]:
+  tot_diag  | ALL 24 pts         : DG=0.2219(0.0185) c_ht=-0.0489(0.0248) c_a= +0.80(0.40) | c2/dof=27.75/21
+  tot_diag  | drop ONLY Kt(p=0)  : DG=0.1467(0.0278) c_ht=-0.0327(0.0252) c_a= +8.52(2.16) | c2/dof=14.44/18
+  tot_diag  | drop ALL p=0 (6pt) : DG=0.1414(0.0316) c_ht=-0.0043(0.0572) c_a= +7.75(2.44) | c2/dof=13.71/15
+  data_corr | ALL 24 pts         : DG=0.2088(0.0188) c_ht=-0.0619(0.0178) c_a= +0.69(0.41) | c2/dof=44.62/21
+  data_corr | drop ONLY Kt(p=0)  : DG=0.1237(0.0279) c_ht=-0.0432(0.0184) c_a=+10.78(2.48) | c2/dof=27.59/18
+  data_corr | drop ALL p=0 (6pt) : DG=0.1129(0.0293) c_ht=+0.0127(0.0380) c_a= +9.70(2.56) | c2/dof=21.11/15
+  t0_iter   | ALL 24 pts         : DG=0.2382(0.0195) c_ht=-0.0687(0.0183) c_a= +0.79(0.41) | c2/dof=51.76/21
+  t0_iter   | drop ONLY Kt(p=0)  : DG=0.1214(0.0294) c_ht=-0.0447(0.0187) c_a=+13.17(2.76) | c2/dof=28.59/18
+  t0_iter   | drop ALL p=0 (6pt) : DG=0.1115(0.0311) c_ht=+0.0162(0.0381) c_a=+11.33(2.80) | c2/dof=21.44/15
+  nuis_bare | ALL 24 pts         : DG=0.2354(0.0195) c_ht=-0.0669(0.0187) c_a= +0.76(0.37) | c2/dof=51.60/21
+  nuis_bare | drop ONLY Kt(p=0)  : DG=0.1166(0.0324) c_ht=-0.0441(0.0191) c_a=+13.58(3.02) | c2/dof=28.67/18
+  nuis_bare | drop ALL p=0 (6pt) : DG=0.1078(0.0345) c_ht=+0.0146(0.0417) c_a=+11.58(3.11) | c2/dof=21.47/15
 
-  --- Error covariance: tot_corr (3-loop Z_11, M_p = 1.0 GeV, N = 24) ---
-    M1: Covariant 1/E^2 + common a^2      | DG=0.1555(0.0457) drop_p0=-0.0344 | c2/dof=45.61/21 p=0.001 AICc= 52.8 w_a2=0.000 w_all=0.000
-    M2: Sep 1/E^2 (t,i) + common a^2      | DG=0.1153(0.0462) drop_p0=-0.0208 | c2/dof=12.57/20 p=0.895 AICc= 22.7 w_a2=0.376 w_all=0.278
-    M3: Sep 1/E^2 (t,i) + sep a^2 (t,i)   | DG=0.1186(0.0465) drop_p0=-0.0251 | c2/dof=12.22/19 p=0.876 AICc= 25.6 w_a2=0.089 w_all=0.066
-    M4: Sep 1/E^2 (t,i) + a^2 + a^2 p^2   | DG=0.1221(0.0487) drop_p0=-0.0504 | c2/dof=12.38/19 p=0.869 AICc= 25.7 w_a2=0.083 w_all=0.061
-    M5: Sep 1/E (t,i) + common a^2        | DG=0.1092(0.0522) drop_p0=-0.0425 | c2/dof=12.21/20 p=0.909 AICc= 22.3 w_a2=0.452 w_all=0.333
-    M6: Sep 1/E^2 (t,i) + linear O(a)     | DG=0.0492(0.0897) drop_p0=-0.0392 | c2/dof=12.69/20 p=0.890 AICc= 22.8 w_a2=0.000 w_all=0.262
-    M2 boost-breaking HT splitting: c_ht^t=+0.1406(0.0396), c_ht^i=-0.0116(0.0199), diff=+0.1522(0.0265) [5.75 sigma, Delta chi2=33.04]
-    AICc avg O(a^2) [M1..M5]: DG(10 GeV^2) = 0.1134 +- 0.0492(stat+Z) +- 0.0042(model) = 0.1134(0.0494)
-    AICc avg All    [M1..M6]: DG(10 GeV^2) = 0.0966 +- 0.0624(stat+Z) +- 0.0285(model) = 0.0966(0.0686)
+[1C] Symmetry-consistent continuum/IMF suite (M1..M6, obeying exact lattice parity <K^t>(p=0)=0):
 
-  --- Error covariance: tot_diag (3-loop Z_11, M_p = 1.0 GeV, N = 24) ---
-    M1: Covariant 1/E^2 + common a^2      | DG=0.1549(0.0330) drop_p0=-0.0169 | c2/dof=24.35/21 p=0.276 AICc= 31.6 w_a2=0.000 w_all=0.000
-    M2: Sep 1/E^2 (t,i) + common a^2      | DG=0.1201(0.0341) drop_p0=+0.0020 | c2/dof= 7.20/20 p=0.996 AICc= 17.3 w_a2=0.372 w_all=0.268
-    M3: Sep 1/E^2 (t,i) + sep a^2 (t,i)   | DG=0.1198(0.0342) drop_p0=+0.0020 | c2/dof= 7.19/19 p=0.993 AICc= 20.5 w_a2=0.074 w_all=0.054
-    M4: Sep 1/E^2 (t,i) + a^2 + a^2 p^2   | DG=0.1202(0.0369) drop_p0=-0.0127 | c2/dof= 7.20/19 p=0.993 AICc= 20.5 w_a2=0.074 w_all=0.053
-    M5: Sep 1/E (t,i) + common a^2        | DG=0.1098(0.0466) drop_p0=-0.0122 | c2/dof= 6.69/20 p=0.998 AICc= 16.8 w_a2=0.479 w_all=0.346
-    M6: Sep 1/E^2 (t,i) + linear O(a)     | DG=0.0501(0.0580) drop_p0=+0.0076 | c2/dof= 7.12/20 p=0.996 AICc= 17.2 w_a2=0.000 w_all=0.279
+  --- Covariance scheme: tot_diag (3-loop Z_11, M_p = 1.0 GeV, N = 24) ---
+    M1: Covariant 1/E^2 + common a^2      | DG=+0.1549(0.0330) drop_p0=-0.0169 | c2/dof=24.35/21 p=0.276 AICc= 31.6 w_a2=0.000 w_all=0.000
+    M2: Sep 1/E^2 (t,i) + common a^2      | DG=+0.1201(0.0341) drop_p0=+0.0020 | c2/dof= 7.20/20 p=0.996 AICc= 17.3 w_a2=0.372 w_all=0.268
+    M3: Sep 1/E^2 (t,i) + sep a^2 (t,i)   | DG=+0.1198(0.0342) drop_p0=+0.0020 | c2/dof= 7.19/19 p=0.993 AICc= 20.5 w_a2=0.074 w_all=0.054
+    M4: Sep 1/E^2 (t,i) + a^2 + a^2 p^2   | DG=+0.1202(0.0369) drop_p0=-0.0127 | c2/dof= 7.20/19 p=0.993 AICc= 20.5 w_a2=0.074 w_all=0.053
+    M5: Sep 1/E (t,i) + common a^2        | DG=+0.1098(0.0466) drop_p0=-0.0122 | c2/dof= 6.69/20 p=0.998 AICc= 16.8 w_a2=0.479 w_all=0.346
+    M6: Sep 1/E^2 (t,i) + linear O(a)     | DG=+0.0501(0.0580) drop_p0=+0.0076 | c2/dof= 7.12/20 p=0.996 AICc= 17.2 w_a2=0.000 w_all=0.279
     M2 boost-breaking HT splitting: c_ht^t=+0.1390(0.0502), c_ht^i=-0.0076(0.0263), diff=+0.1465(0.0354) [4.14 sigma, Delta chi2=17.16]
     AICc avg O(a^2) [M1..M5]: DG(10 GeV^2) = 0.1152 +- 0.0407(stat+Z) +- 0.0051(model) = 0.1152(0.0411)
     AICc avg All    [M1..M6]: DG(10 GeV^2) = 0.0970 +- 0.0462(stat+Z) +- 0.0295(model) = 0.0970(0.0548)
 
-[1C] Single-component continuum fits (tot_corr) & 2-loop Z_11 shift:
-  K^i-only (n=12): DG=0.0953(0.0474), c_ht=+0.0033(0.0221), c_a=+10.49(5.82) | chi2/dof=2.10/9
-  K^t-only (n= 9): DG=0.1902(0.0746), c_ht=+0.0748(0.0784), c_a=+4.05(8.22) | chi2/dof=2.89/6
-  M2 with 2-loop Z_11 (tot_corr): DG=0.1066(0.0382) | chi2/dof=13.05/20 (2L-3L shift = -0.0087)
+  --- Covariance scheme: data_corr (3-loop Z_11, M_p = 1.0 GeV, N = 24) ---
+    M1: Covariant 1/E^2 + common a^2      | DG=+0.1555(0.0457) drop_p0=-0.0344 | c2/dof=45.61/21 p=0.001 AICc= 52.8 w_a2=0.000 w_all=0.000
+    M2: Sep 1/E^2 (t,i) + common a^2      | DG=+0.1153(0.0462) drop_p0=-0.0208 | c2/dof=12.57/20 p=0.895 AICc= 22.7 w_a2=0.376 w_all=0.278
+    M3: Sep 1/E^2 (t,i) + sep a^2 (t,i)   | DG=+0.1186(0.0465) drop_p0=-0.0251 | c2/dof=12.22/19 p=0.876 AICc= 25.6 w_a2=0.089 w_all=0.066
+    M4: Sep 1/E^2 (t,i) + a^2 + a^2 p^2   | DG=+0.1221(0.0487) drop_p0=-0.0504 | c2/dof=12.38/19 p=0.869 AICc= 25.7 w_a2=0.083 w_all=0.061
+    M5: Sep 1/E (t,i) + common a^2        | DG=+0.1092(0.0522) drop_p0=-0.0425 | c2/dof=12.21/20 p=0.909 AICc= 22.3 w_a2=0.452 w_all=0.333
+    M6: Sep 1/E^2 (t,i) + linear O(a)     | DG=+0.0492(0.0897) drop_p0=-0.0392 | c2/dof=12.69/20 p=0.890 AICc= 22.8 w_a2=0.000 w_all=0.262
+    M2 boost-breaking HT splitting: c_ht^t=+0.1406(0.0396), c_ht^i=-0.0116(0.0199), diff=+0.1522(0.0265) [5.75 sigma, Delta chi2=33.04]
+    AICc avg O(a^2) [M1..M5]: DG(10 GeV^2) = 0.1134 +- 0.0492(stat+Z) +- 0.0042(model) = 0.1134(0.0494)
+    AICc avg All    [M1..M6]: DG(10 GeV^2) = 0.0966 +- 0.0624(stat+Z) +- 0.0285(model) = 0.0966(0.0686)
 
-[1D] Omitted quark-singlet mixing at mu^2=10 GeV^2 (BLM mu_RI=4 GeV -> mu_i=1.738 GeV):
-  R_12(mu_i) = 0.0611 -> RG-evolved R_12(10 GeV^2) = 0.2473 -> (Z_A - Z_11) R_12 DeltaSigma^B ~ -0.0250
+  --- Covariance scheme: t0_iter (3-loop Z_11, M_p = 1.0 GeV, N = 24) ---
+    M1: Covariant 1/E^2 + common a^2      | DG=+0.1693(0.0466) drop_p0=-0.0197 | c2/dof=52.71/21 p=0.000 AICc= 59.9 w_a2=0.000 w_all=0.000
+    M2: Sep 1/E^2 (t,i) + common a^2      | DG=+0.0884(0.0463) drop_p0=-0.0114 | c2/dof=12.71/20 p=0.889 AICc= 22.8 w_a2=0.390 w_all=0.288
+    M3: Sep 1/E^2 (t,i) + sep a^2 (t,i)   | DG=+0.0916(0.0468) drop_p0=-0.0153 | c2/dof=12.48/19 p=0.864 AICc= 25.8 w_a2=0.087 w_all=0.064
+    M4: Sep 1/E^2 (t,i) + a^2 + a^2 p^2   | DG=+0.0958(0.0493) drop_p0=-0.0393 | c2/dof=12.55/19 p=0.861 AICc= 25.9 w_a2=0.084 w_all=0.062
+    M5: Sep 1/E (t,i) + common a^2        | DG=+0.0856(0.0518) drop_p0=-0.0321 | c2/dof=12.47/20 p=0.899 AICc= 22.6 w_a2=0.439 w_all=0.324
+    M6: Sep 1/E^2 (t,i) + linear O(a)     | DG=-0.0138(0.0900) drop_p0=-0.0162 | c2/dof=12.90/20 p=0.882 AICc= 23.0 w_a2=0.000 w_all=0.262
+    M2 boost-breaking HT splitting: c_ht^t=+0.1469(0.0395), c_ht^i=-0.0115(0.0201), diff=+0.1585(0.0265) [5.99 sigma, Delta chi2=40.00]
+    AICc avg O(a^2) [M1..M5]: DG(10 GeV^2) = 0.0881 +- 0.0491(stat+Z) +- 0.0030(model) = 0.0881(0.0492)
+    AICc avg All    [M1..M6]: DG(10 GeV^2) = 0.0614 +- 0.0625(stat+Z) +- 0.0449(model) = 0.0614(0.0769)
+
+  --- Covariance scheme: nuis_bare (3-loop Z_11, M_p = 1.0 GeV, N = 24) ---
+    M1: Covariant 1/E^2 + common a^2      | DG=+0.1707(0.0414) drop_p0=-0.0190 | c2/dof=52.71/21 p=0.000 AICc= 59.9 w_a2=0.000 w_all=0.000
+    M2: Sep 1/E^2 (t,i) + common a^2      | DG=+0.0900(0.0450) drop_p0=-0.0085 | c2/dof=12.72/20 p=0.889 AICc= 22.8 w_a2=0.389 w_all=0.287
+    M3: Sep 1/E^2 (t,i) + sep a^2 (t,i)   | DG=+0.0928(0.0452) drop_p0=-0.0118 | c2/dof=12.49/19 p=0.864 AICc= 25.8 w_a2=0.087 w_all=0.064
+    M4: Sep 1/E^2 (t,i) + a^2 + a^2 p^2   | DG=+0.0969(0.0469) drop_p0=-0.0358 | c2/dof=12.56/19 p=0.860 AICc= 25.9 w_a2=0.084 w_all=0.062
+    M5: Sep 1/E (t,i) + common a^2        | DG=+0.0869(0.0498) drop_p0=-0.0300 | c2/dof=12.48/20 p=0.899 AICc= 22.6 w_a2=0.440 w_all=0.325
+    M6: Sep 1/E^2 (t,i) + linear O(a)     | DG=-0.0110(0.0863) drop_p0=-0.0084 | c2/dof=12.91/20 p=0.881 AICc= 23.0 w_a2=0.000 w_all=0.262
+    M2 boost-breaking HT splitting: c_ht^t=+0.1479(0.0397), c_ht^i=-0.0113(0.0202), diff=+0.1592(0.0265) [6.00 sigma, Delta chi2=39.99]
+    AICc avg O(a^2) [M1..M5]: DG(10 GeV^2) = 0.0894 +- 0.0474(stat+Z) +- 0.0030(model) = 0.0894(0.0474)
+    AICc avg All    [M1..M6]: DG(10 GeV^2) = 0.0631 +- 0.0601(stat+Z) +- 0.0442(model) = 0.0631(0.0746)
+
+[1D] Single-component continuum fits, 2-loop Z_11 comparison & quark-singlet mixing:
+  K^i-only (n=12) [data_corr]: DG=0.0953(0.0474), c_ht=+0.0033, c_a=+10.49 | c2/dof=2.10/9
+  K^i-only (n=12) [t0_iter  ]: DG=0.0906(0.0465), c_ht=+0.0038, c_a=+11.24 | c2/dof=2.12/9
+  K^i-only (n=12) [nuis_bare]: DG=0.0907(0.0458), c_ht=+0.0041, c_a=+11.18 | c2/dof=2.13/9
+  K^t-only (n= 9) [data_corr]: DG=0.1902(0.0746), c_ht=+0.0748, c_a=+4.05 | c2/dof=2.89/6
+  K^t-only (n= 9) [t0_iter  ]: DG=0.1852(0.0781), c_ht=+0.0793, c_a=+4.85 | c2/dof=3.06/6
+  K^t-only (n= 9) [nuis_bare]: DG=0.1865(0.0801), c_ht=+0.0793, c_a=+4.52 | c2/dof=2.90/6
+  M2 with 2-loop Z_11 [data_corr]: DG=0.1066(0.0382) | c2/dof=13.05/20 (2L-3L shift=-0.0087)
+  M2 with 2-loop Z_11 [t0_iter  ]: DG=0.0875(0.0381) | c2/dof=13.13/20 (2L-3L shift=-0.0009)
+  M2 with 2-loop Z_11 [nuis_bare]: DG=0.0881(0.0368) | c2/dof=13.14/20 (2L-3L shift=-0.0018)
+  Quark-singlet mixing (BLM mu_RI=4 GeV -> mu_i=1.738 GeV): R_12(mu_i)=0.0611 -> R_12(10 GeV^2)=0.2473 -> shift ~ -0.0250
 
 [1E] 2-loop MS-bar DGLAP evolution of continuum Delta G (Delta Sigma(10 GeV^2) = 0.35 +- 0.08):
   Verified exact anomalous-dimension identity gamma_22^(3) = -2 n_f gamma_12^(2) to <1e-12.
-  CLQCD published M0 (2512.24315)  : mu^2=1.64 -> 0.079(0.035) | mu^2=4 -> 0.156(0.040) | mu^2=10 -> 0.231(0.047) | mu^2=100 -> 0.401(0.068) | vs JAMpol25: 1.42sig
-  CLQCD parity-exact M1 (tot_corr) : mu^2=1.64 -> 0.029(0.035) | mu^2=4 -> 0.094(0.039) | mu^2=10 -> 0.155(0.046) | mu^2=100 -> 0.297(0.066) | vs JAMpol25: 1.93sig
-  CLQCD boost-sep M2 (tot_corr)    : mu^2=1.64 -> 0.003(0.035) | mu^2=4 -> 0.060(0.039) | mu^2=10 -> 0.115(0.046) | mu^2=100 -> 0.241(0.067) | vs JAMpol25: 2.20sig
-  CLQCD O(a^2) AICc avg (tot_corr) : mu^2=1.64 -> 0.001(0.037) | mu^2=4 -> 0.059(0.042) | mu^2=10 -> 0.113(0.049) | mu^2=100 -> 0.238(0.071) | vs JAMpol25: 2.20sig
+  CLQCD published M0 (2512.24315)      : 1.64->+0.079(0.035) | 4->+0.156(0.040) | 10->0.231(0.047) | 100->0.401(0.068) | vsJAM:1.41sig
+  M0 Eq.15 (data_corr)                 : 1.64->+0.065(0.021) | 4->+0.138(0.018) | 10->0.209(0.019) | 100->0.371(0.032) | vsJAM:1.64sig
+  M0 Eq.15 (t0_iter)                   : 1.64->+0.084(0.021) | 4->+0.162(0.018) | 10->0.238(0.019) | 100->0.411(0.033) | vsJAM:1.43sig
+  M1 parity-only (tot_diag)            : 1.64->+0.029(0.028) | 4->+0.093(0.029) | 10->0.155(0.033) | 100->0.296(0.049) | vsJAM:1.98sig
+  M1 parity-only (data_corr, poor fit) : 1.64->+0.029(0.035) | 4->+0.094(0.039) | 10->0.155(0.046) | 100->0.297(0.066) | vsJAM:1.93sig
+  M1 parity-only (t0_iter, poor fit)   : 1.64->+0.038(0.035) | 4->+0.105(0.040) | 10->0.169(0.047) | 100->0.316(0.067) | vsJAM:1.83sig
+  M2 boost-sep (tot_diag)              : 1.64->+0.006(0.028) | 4->+0.064(0.029) | 10->0.120(0.034) | 100->0.248(0.051) | vsJAM:2.22sig
+  M2 boost-sep (data_corr)             : 1.64->+0.003(0.035) | 4->+0.060(0.039) | 10->0.115(0.046) | 100->0.241(0.067) | vsJAM:2.20sig
+  M2 boost-sep (t0_iter)               : 1.64->-0.015(0.035) | 4->+0.038(0.039) | 10->0.088(0.046) | 100->0.204(0.067) | vsJAM:2.38sig
+  M2 boost-sep (nuis_bare)             : 1.64->-0.014(0.034) | 4->+0.039(0.038) | 10->0.090(0.045) | 100->0.206(0.065) | vsJAM:2.38sig
+  AICc O(a^2) [M1..M5] (data_corr)     : 1.64->+0.001(0.037) | 4->+0.059(0.042) | 10->0.113(0.049) | 100->0.238(0.071) | vsJAM:2.20sig
+  AICc O(a^2) [M1..M5] (t0_iter)       : 1.64->-0.015(0.037) | 4->+0.038(0.042) | 10->0.088(0.049) | 100->0.203(0.071) | vsJAM:2.37sig
+  AICc O(a^2) [M1..M5] (nuis_bare)     : 1.64->-0.014(0.036) | 4->+0.039(0.040) | 10->0.089(0.047) | 100->0.205(0.068) | vsJAM:2.37sig
 
 ==============================================================================
 MODULE 2: DEC 2026 MS-BAR MATCHING & HADSTRUC 48-PT REANALYSIS (2207.08733)
@@ -60,45 +109,55 @@ MODULE 2: DEC 2026 MS-BAR MATCHING & HADSTRUC 48-PT REANALYSIS (2207.08733)
   nu=1.5: Eq(50-51)=-0.056294009542 | Eq(39)=-0.056294009542 | |diff_12|=5.55e-17 | |diff_Mellin|=6.56e-12
   nu=3.0: Eq(50-51)=-0.075081755764 | Eq(39)=-0.075081755764 | |diff_12|=5.55e-17 | |diff_Mellin|=4.90e-08
 
-[2C] Numerator vs Unpolarized-Denominator 1-loop breakdown at n=1 (JAM scale mu(z), r(2GeV)=1.342):
+[2C] Numerator vs Unpolarized-Denominator 1-loop breakdown at n=1 (JAM scale mu(z), <x_g>(2GeV)=0.420, r(2GeV)=1.381):
   z=1a (0.094fm) mu=2.357 L=+0.000 | d_num=-0.110 d_den_MS=+0.456 | C1_BMR=0.692 C1_MS_lin=0.434 C1_MS_rat=0.611
   z=2a (0.188fm) mu=1.280 L=+0.165 | d_num=-0.080 d_den_MS=+0.635 | C1_BMR=0.690 C1_MS_lin=0.285 C1_MS_rat=0.563
   z=3a (0.282fm) mu=1.280 L=+0.976 | d_num=+0.257 d_den_MS=+0.623 | C1_BMR=1.205 C1_MS_lin=0.634 C1_MS_rat=0.774
   z=4a (0.376fm) mu=1.280 L=+1.551 | d_num=+0.496 d_den_MS=+0.614 | C1_BMR=1.570 C1_MS_lin=0.882 C1_MS_rat=0.927
   z=6a (0.564fm) mu=1.280 L=+2.362 | d_num=+0.832 d_den_MS=+0.602 | C1_BMR=2.085 C1_MS_lin=1.231 C1_MS_rat=1.144
 
-[2D] Fixed-z contamination separation c0(p,z)/nu = B_0(z)/p^2 + A_eff(z) across z=1a..8a:
-  z=1a (0.094fm): B_0(z) = 0.6025(0.0431) | A_eff(z) = +0.0501(0.0184)
-  z=2a (0.188fm): B_0(z) = 0.5573(0.0379) | A_eff(z) = +0.0303(0.0170)
-  z=3a (0.282fm): B_0(z) = 0.5250(0.0354) | A_eff(z) = +0.0282(0.0156)
-  z=4a (0.376fm): B_0(z) = 0.4796(0.0364) | A_eff(z) = +0.0195(0.0155)
-  z=5a (0.470fm): B_0(z) = 0.4623(0.0422) | A_eff(z) = +0.0154(0.0173)
-  z=6a (0.564fm): B_0(z) = 0.3999(0.0415) | A_eff(z) = +0.0020(0.0157)
-  z=7a (0.658fm): B_0(z) = 0.3505(0.0432) | A_eff(z) = +0.0147(0.0172)
-  z=8a (0.752fm): B_0(z) = 0.3305(0.0417) | A_eff(z) = -0.0005(0.0155)
-  Monotonic B_0(z) drop z=1a -> 8a: 0.6025 -> 0.3305 (-45.1%, 4.53 sigma)
+[2D] Fixed-z point-estimate separation c0(p,z)/nu = B_0(z)/p^2 + A_eff(z) across z=1a..8a:
+     (Diagonal-weighted point estimates ONLY; full 48x48 covariance is not published, so no z-score is claimed)
+  z=1a (0.094fm): B_0(z) = 0.6025 (diag_err=0.0431) | A_eff(z) = +0.0501 (diag_err=0.0184) | c2_diag=0.47/4
+  z=2a (0.188fm): B_0(z) = 0.5573 (diag_err=0.0379) | A_eff(z) = +0.0303 (diag_err=0.0170) | c2_diag=0.24/4
+  z=3a (0.282fm): B_0(z) = 0.5250 (diag_err=0.0354) | A_eff(z) = +0.0282 (diag_err=0.0156) | c2_diag=0.44/4
+  z=4a (0.376fm): B_0(z) = 0.4796 (diag_err=0.0364) | A_eff(z) = +0.0195 (diag_err=0.0155) | c2_diag=0.50/4
+  z=5a (0.470fm): B_0(z) = 0.4623 (diag_err=0.0422) | A_eff(z) = +0.0154 (diag_err=0.0173) | c2_diag=0.44/4
+  z=6a (0.564fm): B_0(z) = 0.3999 (diag_err=0.0415) | A_eff(z) = +0.0020 (diag_err=0.0157) | c2_diag=0.89/4
+  z=7a (0.658fm): B_0(z) = 0.3505 (diag_err=0.0432) | A_eff(z) = +0.0147 (diag_err=0.0172) | c2_diag=0.57/4
+  z=8a (0.752fm): B_0(z) = 0.3305 (diag_err=0.0417) | A_eff(z) = -0.0005 (diag_err=0.0155) | c2_diag=1.64/4
+  Central-value trend z=1a -> 8a: 0.6025 -> 0.3305 (-45.1%, strictly monotonic across all 8 z)
+  Combined diagonal residual sum: chi2_diag/dof = 5.19/32 = 0.162 << 1 (confirms strong positive intra-ensemble correlation)
 
-[2E] Global Moment Extractions from HadStruc Table V (mu_ref=2.0 GeV, <x_g>=0.420, <x^2 DeltaSigma>=0.050):
-  LO Method-I (const B0, z in [2a,7a]): <x^2 Dg>=+0.0202(0.0042), <x^4 Dg>=+0.00272(0.00063), chi2=39.24/33
-  LO Free-B0(z)         (z in [2a,7a]): <x^2 Dg>=+0.0118(0.0045), <x^4 Dg>=+0.00084(0.00071), chi2=3.76/28 (Delta chi2=35.48)
+[2E] Global Moment Point Estimates from HadStruc Table V (mu_ref=2.0 GeV, <x_g>=0.420, <x^2 DeltaSigma>=0.050):
+     (Diagonal-weighted fits; diag_err & chi2_diag/dof are NOT valid correlated significances)
+  LO Method-I (const B0, z in [2a,7a]): <x^2 Dg>=+0.0202 (diag=0.0042), <x^4 Dg>=+0.00272 (diag=0.00063), c2_diag=39.24/33
+  LO Free-B0(z)         (z in [2a,7a]): <x^2 Dg>=+0.0118 (diag=0.0045), <x^4 Dg>=+0.00084 (diag=0.00071), c2_diag=3.76/28 (c2_diag/dof=0.134 << 1)
 
-  --- JAM-scale mu(z) + RG-evolved Free-B0(z) fit, z in [1a, 4a] (N=24, with quark-singlet mixing) ---
-    BMR_printed | <x^2 Dg>(4)=+0.0135(0.0041) [ +0.0% vs BMR] | <x^2 Dg>(10)=+0.0117(0.0033) | <x^4 Dg>(4)=+0.00245(0.00167) | c2/dof=5.66/18
-    BMR_CFfixed | <x^2 Dg>(4)=+0.0156(0.0046) [+14.9% vs BMR] | <x^2 Dg>(10)=+0.0133(0.0036) | <x^4 Dg>(4)=+0.00292(0.00209) | c2/dof=4.88/18
-    MSbar_lin   | <x^2 Dg>(4)=+0.0229(0.0064) [+68.8% vs BMR] | <x^2 Dg>(10)=+0.0191(0.0051) | <x^4 Dg>(4)=+0.00548(0.00334) | c2/dof=5.53/18
-    MSbar_ratio | <x^2 Dg>(4)=+0.0193(0.0060) [+42.1% vs BMR] | <x^2 Dg>(10)=+0.0162(0.0048) | <x^4 Dg>(4)=+0.00341(0.00263) | c2/dof=4.49/18
+  --- JAM-scale mu(z) + RG-evolved Free-B0(z), z in [1a, 4a] (N=24, diagonal weights) ---
+    BMR_printed | <x^2 Dg>(4)=+0.0135 (diag=0.0041) [ +0.0% vs BMR] | <x^2 Dg>(10)=+0.0117 (0.0033) | <x^4 Dg>(4)=+0.00245 (0.00167) | c2_diag=5.66/18
+    BMR_CFfixed | <x^2 Dg>(4)=+0.0156 (diag=0.0046) [+14.9% vs BMR] | <x^2 Dg>(10)=+0.0133 (0.0036) | <x^4 Dg>(4)=+0.00292 (0.00209) | c2_diag=4.88/18
+    MSbar_lin   | <x^2 Dg>(4)=+0.0229 (diag=0.0064) [+68.8% vs BMR] | <x^2 Dg>(10)=+0.0191 (0.0051) | <x^4 Dg>(4)=+0.00548 (0.00334) | c2_diag=5.53/18
+    MSbar_ratio | <x^2 Dg>(4)=+0.0193 (diag=0.0060) [+42.1% vs BMR] | <x^2 Dg>(10)=+0.0162 (0.0048) | <x^4 Dg>(4)=+0.00341 (0.00263) | c2_diag=4.49/18
 
-  --- JAM-scale mu(z) + RG-evolved Free-B0(z) fit, z in [2a, 6a] (N=30, with quark-singlet mixing) ---
-    BMR_printed | <x^2 Dg>(4)=+0.0096(0.0026) [ +0.0% vs BMR] | <x^2 Dg>(10)=+0.0086(0.0020) | <x^4 Dg>(4)=+0.00112(0.00041) | c2/dof=3.42/23
-    BMR_CFfixed | <x^2 Dg>(4)=+0.0115(0.0031) [+19.2% vs BMR] | <x^2 Dg>(10)=+0.0100(0.0024) | <x^4 Dg>(4)=+0.00137(0.00052) | c2/dof=3.02/23
-    MSbar_lin   | <x^2 Dg>(4)=+0.0155(0.0043) [+60.7% vs BMR] | <x^2 Dg>(10)=+0.0132(0.0035) | <x^4 Dg>(4)=+0.00196(0.00074) | c2/dof=3.76/23
-    MSbar_ratio | <x^2 Dg>(4)=+0.0141(0.0041) [+46.2% vs BMR] | <x^2 Dg>(10)=+0.0121(0.0033) | <x^4 Dg>(4)=+0.00162(0.00070) | c2/dof=2.91/23
+  --- JAM-scale mu(z) + RG-evolved Free-B0(z), z in [2a, 6a] (N=30, diagonal weights) ---
+    BMR_printed | <x^2 Dg>(4)=+0.0096 (diag=0.0026) [ +0.0% vs BMR] | <x^2 Dg>(10)=+0.0086 (0.0020) | <x^4 Dg>(4)=+0.00112 (0.00041) | c2_diag=3.42/23
+    BMR_CFfixed | <x^2 Dg>(4)=+0.0115 (diag=0.0031) [+19.2% vs BMR] | <x^2 Dg>(10)=+0.0100 (0.0024) | <x^4 Dg>(4)=+0.00137 (0.00052) | c2_diag=3.02/23
+    MSbar_lin   | <x^2 Dg>(4)=+0.0155 (diag=0.0043) [+60.7% vs BMR] | <x^2 Dg>(10)=+0.0132 (0.0035) | <x^4 Dg>(4)=+0.00196 (0.00074) | c2_diag=3.76/23
+    MSbar_ratio | <x^2 Dg>(4)=+0.0141 (diag=0.0041) [+46.2% vs BMR] | <x^2 Dg>(10)=+0.0121 (0.0033) | <x^4 Dg>(4)=+0.00162 (0.00070) | c2_diag=2.91/23
 
-  --- JAM-scale mu(z) + RG-evolved Free-B0(z) fit, z in [2a, 7a] (N=36, with quark-singlet mixing) ---
-    BMR_printed | <x^2 Dg>(4)=+0.0082(0.0022) [ +0.0% vs BMR] | <x^2 Dg>(10)=+0.0074(0.0017) | <x^4 Dg>(4)=+0.00076(0.00026) | c2/dof=5.24/28
-    BMR_CFfixed | <x^2 Dg>(4)=+0.0098(0.0026) [+20.7% vs BMR] | <x^2 Dg>(10)=+0.0088(0.0021) | <x^4 Dg>(4)=+0.00092(0.00033) | c2/dof=4.78/28
-    MSbar_lin   | <x^2 Dg>(4)=+0.0127(0.0037) [+56.3% vs BMR] | <x^2 Dg>(10)=+0.0111(0.0029) | <x^4 Dg>(4)=+0.00122(0.00045) | c2/dof=5.89/28
-    MSbar_ratio | <x^2 Dg>(4)=+0.0120(0.0036) [+47.4% vs BMR] | <x^2 Dg>(10)=+0.0105(0.0028) | <x^4 Dg>(4)=+0.00105(0.00045) | c2/dof=4.54/28
+  --- JAM-scale mu(z) + RG-evolved Free-B0(z), z in [2a, 7a] (N=36, diagonal weights) ---
+    BMR_printed | <x^2 Dg>(4)=+0.0082 (diag=0.0022) [ +0.0% vs BMR] | <x^2 Dg>(10)=+0.0074 (0.0017) | <x^4 Dg>(4)=+0.00076 (0.00026) | c2_diag=5.24/28
+    BMR_CFfixed | <x^2 Dg>(4)=+0.0098 (diag=0.0026) [+20.7% vs BMR] | <x^2 Dg>(10)=+0.0088 (0.0021) | <x^4 Dg>(4)=+0.00092 (0.00033) | c2_diag=4.78/28
+    MSbar_lin   | <x^2 Dg>(4)=+0.0127 (diag=0.0037) [+56.3% vs BMR] | <x^2 Dg>(10)=+0.0111 (0.0029) | <x^4 Dg>(4)=+0.00122 (0.00045) | c2_diag=5.89/28
+    MSbar_ratio | <x^2 Dg>(4)=+0.0120 (diag=0.0036) [+47.4% vs BMR] | <x^2 Dg>(10)=+0.0105 (0.0028) | <x^4 Dg>(4)=+0.00105 (0.00045) | c2_diag=4.54/28
+
+[2F] Synthetic separable Toeplitz correlation sensitivity diagnostic (Corr = rho_z^|dz| * rho_p^|dip|):
+     (DIAGNOSTIC ONLY -- illustrates error/chi2 sensitivity; true 48x48 HadStruc covariance is unavailable)
+  rho_z=0.00, rho_p=0.00 | LO[2-7a] Free-B0: M2=0.0118(0.0045) c2= 3.76/28 (M-I c2=39.24/33) | MS_rat[2-6a]: M2=0.0141(0.0041) [+46.2% vs BMR, c2= 2.91/23]
+  rho_z=0.50, rho_p=0.30 | LO[2-7a] Free-B0: M2=0.0118(0.0069) c2= 6.96/28 (M-I c2=24.66/33) | MS_rat[2-6a]: M2=0.0151(0.0062) [+51.8% vs BMR, c2= 4.98/23]
+  rho_z=0.70, rho_p=0.50 | LO[2-7a] Free-B0: M2=0.0115(0.0077) c2=15.22/28 (M-I c2=30.73/33) | MS_rat[2-6a]: M2=0.0158(0.0069) [+58.8% vs BMR, c2=11.15/23]
+  rho_z=0.85, rho_p=0.50 | LO[2-7a] Free-B0: M2=0.0102(0.0079) c2=30.90/28 (M-I c2=54.94/33) | MS_rat[2-6a]: M2=0.0160(0.0068) [+70.9% vs BMR, c2=22.62/23]
 
 ==============================================================================
 MODULE 3: MODEL-INDEPENDENT CONVEX POSITIVITY BOUNDS (THEOREMS 1-3)
@@ -107,18 +166,71 @@ MODULE 3: MODEL-INDEPENDENT CONVEX POSITIVITY BOUNDS (THEOREMS 1-3)
 [3A] Exact Ioffe-time monotonicity limit nu_mono (tan(nu) = -nu): nu_mono = 2.0287578
 
 [3B] Theorem 1 verification (analytical Neyman-Pearson U_2(DG) vs LP & strong duality):
+  DG=0.038: x_*=0.37994 | U2_ana=0.007946 vs U2_LP=0.007948 (rel=2.96e-04) | primal-dual=6.94e-18
   DG=0.060: x_*=0.34309 | U2_ana=0.010803 vs U2_LP=0.010806 (rel=3.07e-04) | primal-dual=1.04e-17
   DG=0.094: x_*=0.30582 | U2_ana=0.014357 vs U2_LP=0.014362 (rel=3.74e-04) | primal-dual=1.21e-17
   DG=0.156: x_*=0.26285 | U2_ana=0.019318 vs U2_LP=0.019326 (rel=4.16e-04) | primal-dual=3.47e-18
   DG=0.240: x_*=0.22594 | U2_ana=0.024291 vs U2_LP=0.024301 (rel=4.44e-04) | primal-dual=1.04e-17
 
-[3C] Theorem 2: Minimum Negative-Helicity Deficit Delta G_- across lattice scenarios (mu^2=4 GeV^2):
-  Soft (b=7.0)  | U2(0.060)=0.0080, U2(0.094)=0.0107, U2(0.156)=0.0143 | min DG_-[M2_clqcd, HS 2-6a]=0.0919, [M2_clqcd, HS 1-4a]=0.2158, [M1_clqcd, HS 1-4a]=0.1818
-  Std  (b=5.5)  | U2(0.060)=0.0108, U2(0.094)=0.0144, U2(0.156)=0.0193 | min DG_-[M2_clqcd, HS 2-6a]=0.0312, [M2_clqcd, HS 1-4a]=0.0956, [M1_clqcd, HS 1-4a]=0.0616
-  Hard (b=4.5)  | U2(0.060)=0.0140, U2(0.094)=0.0187, U2(0.156)=0.0254 | min DG_-[M2_clqcd, HS 2-6a]=0.0006, [M2_clqcd, HS 1-4a]=0.0386, [M1_clqcd, HS 1-4a]=0.0046
-  Std +10% NLO  | U2(0.060)=0.0112, U2(0.094)=0.0149, U2(0.156)=0.0201 | min DG_-[M2_clqcd, HS 2-6a]=0.0261, [M2_clqcd, HS 1-4a]=0.0847, [M1_clqcd, HS 1-4a]=0.0507
+[3C] Theorem 2 central-value sensitivity (WITHOUT uncertainties -- diagnostic reference only, mu^2=4 GeV^2):
+  Soft (b=7.0)  | U2(0.038)=0.0059, U2(0.060)=0.0081, U2(0.094)=0.0106 | cen min DG_-: [M2_dc,2-6a]=0.0911, [M2_dc,1-4a]=0.2142, [M1_dc,2-6a]=0.0578, [M1_dc,1-4a]=0.1808, [M2_t0,2-6a]=0.1135
+  Std  (b=5.5)  | U2(0.038)=0.0079, U2(0.060)=0.0108, U2(0.094)=0.0143 | cen min DG_-: [M2_dc,2-6a]=0.0307, [M2_dc,1-4a]=0.0948, [M1_dc,2-6a]=0.0000, [M1_dc,1-4a]=0.0614, [M2_t0,2-6a]=0.0531
+  Hard (b=4.5)  | U2(0.038)=0.0102, U2(0.060)=0.0140, U2(0.094)=0.0187 | cen min DG_-: [M2_dc,2-6a]=0.0002, [M2_dc,1-4a]=0.0380, [M1_dc,2-6a]=0.0000, [M1_dc,1-4a]=0.0046, [M2_t0,2-6a]=0.0225
+  Std +10% NLO  | U2(0.038)=0.0082, U2(0.060)=0.0112, U2(0.094)=0.0149 | cen min DG_-: [M2_dc,2-6a]=0.0257, [M2_dc,1-4a]=0.0840, [M1_dc,2-6a]=0.0000, [M1_dc,1-4a]=0.0506, [M2_t0,2-6a]=0.0480
+  Rounded benchmark check (DG=0.060, M2=0.0141): Std g(x) -> 0.0312, Hard g(x) -> 0.0006 (unrounded 0.0602, 0.01407: 0.0307 / 0.0002)
 
-[3D] Theorem 3: Exact Negative-Large-x Exclusion Ceilings M2_neg(x0) & M4_neg(x0) (mu^2=4 GeV^2):
+[3D] Theorem 2 FULL uncertainty propagation (N=200,000 MC + linear Gaussian z-score for M2 - U2(DG) > 0):
+
+  Unpolarized g(x) = Std  (b=5.5):
+    M2(data_corr) + HS_rat[2-6a]  | DG=0.060(0.039) M2=0.0141(0.0041) | cen=0.0307 | z(M2-U2)=+0.52 | P(DG_->0)= 72.2% | 68%=[0.0000,0.0949] 95%LB=0.0000
+    M2(data_corr) + HS_rat[1-4a]  | DG=0.060(0.039) M2=0.0193(0.0060) | cen=0.0948 | z(M2-U2)=+1.11 | P(DG_->0)= 88.5% | 68%=[0.0146,0.2080] 95%LB=0.0000
+    M1(data_corr) + HS_rat[2-6a]  | DG=0.094(0.039) M2=0.0141(0.0041) | cen=0.0000 | z(M2-U2)=-0.05 | P(DG_->0)= 49.7% | 68%=[0.0000,0.0613] 95%LB=0.0000
+    M1(data_corr) + HS_rat[1-4a]  | DG=0.094(0.039) M2=0.0193(0.0060) | cen=0.0614 | z(M2-U2)=+0.70 | P(DG_->0)= 77.3% | 68%=[0.0000,0.1736] 95%LB=0.0000
+    M2(t0_iter)   + HS_rat[2-6a]  | DG=0.038(0.039) M2=0.0141(0.0041) | cen=0.0531 | z(M2-U2)=+0.87 | P(DG_->0)= 83.9% | 68%=[0.0000,0.1173] 95%LB=0.0000
+    M2(t0_iter)   + HS_rat[1-4a]  | DG=0.038(0.039) M2=0.0193(0.0060) | cen=0.1171 | z(M2-U2)=+1.37 | P(DG_->0)= 93.6% | 68%=[0.0364,0.2294] 95%LB=0.0000
+    M1(t0_iter)   + HS_rat[2-6a]  | DG=0.105(0.040) M2=0.0141(0.0041) | cen=0.0000 | z(M2-U2)=-0.24 | P(DG_->0)= 42.3% | 68%=[0.0000,0.0500] 95%LB=0.0000
+    M1(t0_iter)   + HS_rat[1-4a]  | DG=0.105(0.040) M2=0.0193(0.0060) | cen=0.0499 | z(M2-U2)=+0.56 | P(DG_->0)= 72.8% | 68%=[0.0000,0.1623] 95%LB=0.0000
+
+  Unpolarized g(x) = Hard (b=4.5):
+    M2(data_corr) + HS_rat[2-6a]  | DG=0.060(0.039) M2=0.0141(0.0041) | cen=0.0002 | z(M2-U2)=+0.00 | P(DG_->0)= 51.9% | 68%=[0.0000,0.0507] 95%LB=0.0000
+    M2(data_corr) + HS_rat[1-4a]  | DG=0.060(0.039) M2=0.0193(0.0060) | cen=0.0380 | z(M2-U2)=+0.61 | P(DG_->0)= 75.1% | 68%=[0.0000,0.1084] 95%LB=0.0000
+    M1(data_corr) + HS_rat[2-6a]  | DG=0.094(0.039) M2=0.0141(0.0041) | cen=0.0000 | z(M2-U2)=-0.72 | P(DG_->0)= 25.6% | 68%=[0.0000,0.0168] 95%LB=0.0000
+    M1(data_corr) + HS_rat[1-4a]  | DG=0.094(0.039) M2=0.0193(0.0060) | cen=0.0046 | z(M2-U2)=+0.07 | P(DG_->0)= 54.8% | 68%=[0.0000,0.0749] 95%LB=0.0000
+    M2(t0_iter)   + HS_rat[2-6a]  | DG=0.038(0.039) M2=0.0141(0.0041) | cen=0.0225 | z(M2-U2)=+0.45 | P(DG_->0)= 69.8% | 68%=[0.0000,0.0728] 95%LB=0.0000
+    M2(t0_iter)   + HS_rat[1-4a]  | DG=0.038(0.039) M2=0.0193(0.0060) | cen=0.0603 | z(M2-U2)=+0.94 | P(DG_->0)= 85.5% | 68%=[0.0034,0.1306] 95%LB=0.0000
+    M1(t0_iter)   + HS_rat[2-6a]  | DG=0.105(0.040) M2=0.0141(0.0041) | cen=0.0000 | z(M2-U2)=-0.96 | P(DG_->0)= 19.0% | 68%=[0.0000,0.0061] 95%LB=0.0000
+    M1(t0_iter)   + HS_rat[1-4a]  | DG=0.105(0.040) M2=0.0193(0.0060) | cen=0.0000 | z(M2-U2)=-0.11 | P(DG_->0)= 47.3% | 68%=[0.0000,0.0636] 95%LB=0.0000
+
+  Unpolarized g(x) = Soft (b=7.0):
+    M2(data_corr) + HS_rat[2-6a]  | DG=0.060(0.039) M2=0.0141(0.0041) | cen=0.0911 | z(M2-U2)=+1.12 | P(DG_->0)= 88.8% | 68%=[0.0149,0.1940] 95%LB=0.0000
+    M2(data_corr) + HS_rat[1-4a]  | DG=0.060(0.039) M2=0.0193(0.0060) | cen=0.2142 | z(M2-U2)=+1.62 | P(DG_->0)= 95.5% | 68%=[0.0713,0.4427] 95%LB=0.0048
+    M1(data_corr) + HS_rat[2-6a]  | DG=0.094(0.039) M2=0.0141(0.0041) | cen=0.0578 | z(M2-U2)=+0.70 | P(DG_->0)= 77.3% | 68%=[0.0000,0.1598] 95%LB=0.0000
+    M1(data_corr) + HS_rat[1-4a]  | DG=0.094(0.039) M2=0.0193(0.0060) | cen=0.1808 | z(M2-U2)=+1.31 | P(DG_->0)= 91.4% | 68%=[0.0397,0.4125] 95%LB=0.0000
+    M2(t0_iter)   + HS_rat[2-6a]  | DG=0.038(0.039) M2=0.0141(0.0041) | cen=0.1135 | z(M2-U2)=+1.38 | P(DG_->0)= 93.9% | 68%=[0.0371,0.2163] 95%LB=0.0000
+    M2(t0_iter)   + HS_rat[1-4a]  | DG=0.038(0.039) M2=0.0193(0.0060) | cen=0.2365 | z(M2-U2)=+1.82 | P(DG_->0)= 97.5% | 68%=[0.0944,0.4671] 95%LB=0.0267
+    M1(t0_iter)   + HS_rat[2-6a]  | DG=0.105(0.040) M2=0.0141(0.0041) | cen=0.0462 | z(M2-U2)=+0.55 | P(DG_->0)= 72.2% | 68%=[0.0000,0.1489] 95%LB=0.0000
+    M1(t0_iter)   + HS_rat[1-4a]  | DG=0.105(0.040) M2=0.0193(0.0060) | cen=0.1693 | z(M2-U2)=+1.20 | P(DG_->0)= 89.2% | 68%=[0.0268,0.4002] 95%LB=0.0000
+
+  Unpolarized g(x) = Std +10% NLO:
+    M2(data_corr) + HS_rat[2-6a]  | DG=0.060(0.039) M2=0.0141(0.0041) | cen=0.0257 | z(M2-U2)=+0.45 | P(DG_->0)= 69.5% | 68%=[0.0000,0.0865] 95%LB=0.0000
+    M2(data_corr) + HS_rat[1-4a]  | DG=0.060(0.039) M2=0.0193(0.0060) | cen=0.0840 | z(M2-U2)=+1.05 | P(DG_->0)= 87.0% | 68%=[0.0087,0.1851] 95%LB=0.0000
+    M1(data_corr) + HS_rat[2-6a]  | DG=0.094(0.039) M2=0.0141(0.0041) | cen=0.0000 | z(M2-U2)=-0.14 | P(DG_->0)= 46.2% | 68%=[0.0000,0.0528] 95%LB=0.0000
+    M1(data_corr) + HS_rat[1-4a]  | DG=0.094(0.039) M2=0.0193(0.0060) | cen=0.0506 | z(M2-U2)=+0.62 | P(DG_->0)= 74.6% | 68%=[0.0000,0.1519] 95%LB=0.0000
+    M2(t0_iter)   + HS_rat[2-6a]  | DG=0.038(0.039) M2=0.0141(0.0041) | cen=0.0480 | z(M2-U2)=+0.82 | P(DG_->0)= 82.4% | 68%=[0.0000,0.1088] 95%LB=0.0000
+    M2(t0_iter)   + HS_rat[1-4a]  | DG=0.038(0.039) M2=0.0193(0.0060) | cen=0.1063 | z(M2-U2)=+1.31 | P(DG_->0)= 92.9% | 68%=[0.0316,0.2078] 95%LB=0.0000
+    M1(t0_iter)   + HS_rat[2-6a]  | DG=0.105(0.040) M2=0.0141(0.0041) | cen=0.0000 | z(M2-U2)=-0.34 | P(DG_->0)= 38.4% | 68%=[0.0000,0.0418] 95%LB=0.0000
+    M1(t0_iter)   + HS_rat[1-4a]  | DG=0.105(0.040) M2=0.0193(0.0060) | cen=0.0391 | z(M2-U2)=+0.47 | P(DG_->0)= 69.5% | 68%=[0.0000,0.1397] 95%LB=0.0000
+
+[3E] Theorem 2 x-localization counterexample (g_std, DG=0.060, M2=0.0141):
+     Forbidding ALL negative helicity on [0, x_loc) -- negative helicity allowed ONLY on [x_loc, 1]:
+  Dg(x) >= 0 on [0, 0.00), neg allowed ONLY on [0.00, 1]: FEASIBLE (min DG_- = 0.0312)
+  Dg(x) >= 0 on [0, 0.05), neg allowed ONLY on [0.05, 1]: FEASIBLE (min DG_- = 0.0321)
+  Dg(x) >= 0 on [0, 0.10), neg allowed ONLY on [0.10, 1]: FEASIBLE (min DG_- = 0.0349)
+  Dg(x) >= 0 on [0, 0.15), neg allowed ONLY on [0.15, 1]: FEASIBLE (min DG_- = 0.0420)
+  Dg(x) >= 0 on [0, 0.20), neg allowed ONLY on [0.20, 1]: FEASIBLE (min DG_- = 0.0625)
+  Dg(x) >= 0 on [0, 0.25), neg allowed ONLY on [0.25, 1]: INFEASIBLE
+
+[3F] Theorem 3: Exact Negative-Large-x Exclusion Ceilings M2_neg(x0) & M4_neg(x0) (mu^2=4 GeV^2):
   x0=0.05 | M2_neg = [0.0035, 0.0029, 0.0023] | M4_neg = [0.000004, 0.000003, 0.000003]
   x0=0.10 | M2_neg = [0.0108, 0.0097, 0.0085] | M4_neg = [0.000048, 0.000045, 0.000041]
   x0=0.15 | M2_neg = [0.0184, 0.0176, 0.0164] | M4_neg = [0.000169, 0.000172, 0.000169]
@@ -127,7 +239,7 @@ MODULE 3: MODEL-INDEPENDENT CONVEX POSITIVITY BOUNDS (THEOREMS 1-3)
   x0=0.30 | M2_neg = [0.0349, 0.0385, 0.0413] | M4_neg = [0.000968, 0.001220, 0.001454]
   x0=0.40 | M2_neg = [0.0399, 0.0470, 0.0539] | M4_neg = [0.001561, 0.002233, 0.002972]
 
-[3E] Exact Joint (Delta G, M2, M4) Convex LP Envelopes for Large-x Truncated Helicity Delta G_{[x0,1]} (g_std, mu^2=4 GeV^2):
+[3G] Exact Joint (Delta G, M2, M4) Convex LP Envelopes for Large-x Truncated Helicity Delta G_{[x0,1]} (g_std, mu^2=4 GeV^2):
   Scenario: CLQCD pub (0.156) + HS MSbar_ratio (0.0141, 0.00162)
     x0=0.10 | (DG,M2) non-neg: [0.0843, 0.1560] | (DG,M2,M4) non-neg: [0.1272, 0.1560]
     x0=0.20 | (DG,M2) non-neg: [0.0585, 0.1560] | (DG,M2,M4) non-neg: [0.0988, 0.1560]
@@ -139,11 +251,11 @@ MODULE 3: MODEL-INDEPENDENT CONVEX POSITIVITY BOUNDS (THEOREMS 1-3)
     x0=0.30 | (DG,M2) non-neg: [0.0009, 0.0994] | (DG,M2,M4) non-neg: [0.0092, 0.0892]
     x0=0.50 | (DG,M2) non-neg: [0.0000, 0.0076] | (DG,M2,M4) non-neg: [0.0000, 0.0076]
 
-[3F] Quantitative 3-sigma / 5-sigma Future Physical-Point Continuum Lattice Precision Targets (mu^2=4 GeV^2):
+[3H] Quantitative 3-sigma / 5-sigma Future Physical-Point Continuum Lattice Precision Targets (mu^2=4 GeV^2):
   Exclude Dg<=0 on [0.10,1] | via M2 (3sig): <= 0.0018                   | via M4 (3sig): <= 0.00052     | via M4 (5sig): <= 0.00031
   Exclude Dg<=0 on [0.15,1] | via M2 (3sig): impossible (M2_ref <= ceil) | via M4 (3sig): <= 0.00048     | via M4 (5sig): <= 0.00029
   Exclude Dg<=0 on [0.20,1] | via M2 (3sig): impossible (M2_ref <= ceil) | via M4 (3sig): <= 0.00040     | via M4 (5sig): <= 0.00024
   Exclude Dg<=0 on [0.25,1] | via M2 (3sig): impossible (M2_ref <= ceil) | via M4 (3sig): <= 0.00028     | via M4 (5sig): <= 0.00017
   Exclude Dg<=0 on [0.30,1] | via M2 (3sig): impossible (M2_ref <= ceil) | via M4 (3sig): <= 0.00013     | via M4 (5sig): <= 0.00008
 
-ALL ASSERTIONS PASSED. Runtime: 1.77 s.
+ALL ASSERTIONS PASSED. Runtime: 2.75 s.
