@@ -45,7 +45,7 @@ SECTION 1: 6-LOOP MZM & 5-LOOP 3D MSbar AUDIT OF PUTATIVE U(2)xU(2) FP
   3D MSbar [3/2] PB (b=2) exponents at (-0.466,1.154): eta[2/1]=0.1366, eta[1/2]=0.1571, nu[3/2]=0.8296
 
 ==============================================================================
-SECTION 2: CANDIDATE EXPONENT TABLE & U_A(1) RG CROSSOVER BOUNDS
+SECTION 2: CANDIDATE EXPONENT TABLE & U_A(1) RG CROSSOVER SCALING
 ==============================================================================
   Universality class               |       1/delta |       1/Delta |     nu_c
   3D O(4) [2112.03783]             | 0.2088(0.0000) | 0.5386(0.0002) | 0.40292
@@ -56,101 +56,150 @@ SECTION 2: CANDIDATE EXPONENT TABLE & U_A(1) RG CROSSOVER BOUNDS
   3D SU(2)_0 [2603.09977]          | 0.2195(0.0106) | 0.4312(0.2550) | 0.40650
   4D Mean-Field                    | 0.3333(0.0000) | 0.6667(0.0000) | 0.44444
 
-[U_A(1) Crossover Exponents for O^{(4)}_{11} = det(Phi)+det(Phi^dag) in ST irrep]:
+[2a. Exact RG Crossover Exponents for O^{(4)}_{11} = det(Phi)+det(Phi^dag) in ST irrep]:
   Bootstrap [1407.6195]: y_UA1=2.170(0.030), phi_UA1=1.486(0.064), psi_UA1=0.8879(0.0125), 1/psi_UA1=1.126(0.016)
-  Susceptibility splitting exponents at U(2)xU(2) FP: Delta_pidelta(Tc,H) ~ g_A * H^(-1.660)
+  Susceptibility splitting at U(2)xU(2) FP: Delta_pidelta(Tc0,H) ~ g_A * H^(-1.660)
   6-loop MZM [0408130+1309.5446]: y4=2.05(0.15), phi_UA1=1.46(0.18), psi_UA1=0.840(0.061)
   5-loop MSbar [0408130+1309.5446]: y4=2.00(0.30), phi_UA1=1.52(0.30), psi_UA1=0.818(0.123)
 
-  Crossover scales anchored at T=1.05 Tc0 (~139 MeV, 2102.06136) (z0=1.5):
-    R_A(T_ref) |  t_cross | dT_cr[MeV] |  1/H_cross | m_pi^cr[MeV]
-         0.500 |  0.03136 |       4.14 |      166.8 |         54.3
-         0.100 |  0.01062 |       1.40 |     1021.8 |         21.9
-         0.050 |  0.00666 |       0.88 |     2230.6 |         14.9
-         0.010 |  0.00226 |       0.30 |    13666.3 |          6.0
-         0.001 |  0.00048 |       0.06 |   182775.7 |          1.6
+[2b. ILLUSTRATIVE Crossover Benchmarks (depend on unfixed O(1) constant kappa_A = A_R * u_{A,cr})]:
+  Exact parametric scaling: t_cross = t_ref*(R_A/kappa_A)^(1/phi_UA1), H_cross = (z0*t_ref)^Delta*(R_A/kappa_A)^(1/psi_UA1)
+  Illustrative baseline (kappa_A = 1) at T_ref = 153 MeV (t_ref = 0.1591, z0 = 1.5):
+    R_A/kappa_A |  t_cross | dT_cr[MeV] |  1/H_cross | m_pi^cr[MeV]
+          0.500 |  0.09980 |      13.17 |       24.0 |        143.1
+          0.100 |  0.03379 |       4.46 |      147.2 |         57.8
+          0.050 |  0.02120 |       2.80 |      321.3 |         39.1
+          0.010 |  0.00718 |       0.95 |     1968.7 |         15.8
+          0.001 |  0.00152 |       0.20 |    26330.2 |          4.3
 
-  Crossover scales anchored at T=1.16 Tc0 (153 MeV, 2401.14022) (z0=1.5):
-    R_A(T_ref) |  t_cross | dT_cr[MeV] |  1/H_cross | m_pi^cr[MeV]
-         0.500 |  0.09980 |      13.17 |       24.0 |        143.1
-         0.100 |  0.03380 |       4.46 |      147.2 |         57.8
-         0.050 |  0.02120 |       2.80 |      321.3 |         39.1
-         0.010 |  0.00718 |       0.95 |     1968.5 |         15.8
-         0.001 |  0.00152 |       0.20 |    26327.7 |          4.3
+  Sensitivity of illustrative R_A(153 MeV) threshold to unknown kappa_A in [0.2, 5.0]:
+     kappa_A |  R_A for 1/H_cr>=160 |  R_A for 1/H_cr>=240
+         0.2 |               0.0186 |               0.0130
+         0.5 |               0.0464 |               0.0324
+         1.0 |               0.0929 |               0.0648
+         2.0 |               0.1857 |               0.1296
+         5.0 |               0.4643 |               0.3240
 
 ==============================================================================
 SECTION 3: WIDOM-GRIFFITHS EOS & MULTI-DATASET LATTICE DISCRIMINATION
 ==============================================================================
-[3a. Widom-Griffiths Universal Peak Locations & Scale-Free Ratios]:
-  Z(2) [2304.01710]       : zt=0.8965, zp=1.9775, ztM=0.7008 | zp/zt=2.2057, zp/ztM=2.8217, zt/ztM=1.2793
-  O(2) [2304.01710]       : zt=0.7990, zp=1.6686, ztM=0.6285 | zp/zt=2.0884, zp/ztM=2.6549, zt/ztM=1.2713
-  O(4) [2304.01710 EK]    : zt=0.7323, zp=1.3472, ztM=0.5835 | zp/zt=1.8398, zp/ztM=2.3090, zt/ztM=1.2551
-  O(4) [2112.03783 HV+WG] : zt=0.7157, zp=1.3318, ztM=0.5704 | zp/zt=1.8608, zp/ztM=2.3348, zt/ztM=1.2547
+[3a. Widom-Griffiths Universal Peak Locations & Scale-Free Ratios (Published Classes)]:
+  Z(2) [2304.01710]   : zt=0.8965, zp=1.9775, ztM=0.7008 | zp/zt=2.2057, zp/ztM=2.8217, zt/ztM=1.2793
+  O(2) [2304.01710]   : zt=0.7990, zp=1.6686, ztM=0.6285 | zp/zt=2.0884, zp/ztM=2.6549, zt/ztM=1.2713
+  O(4) [HV21+WG]      : zt=0.7157, zp=1.3318, ztM=0.5704 | zp/zt=1.8608, zp/ztM=2.3348, zt/ztM=1.2547
+  O(4) [EK11+WG]      : zt=0.7323, zp=1.3472, ztM=0.5835 | zp/zt=1.8398, zp/ztM=2.3090, zt/ztM=1.2551
 
-[3b. Dataset 1: arXiv:2602.23118 Table I (Infinite-Volume M_0(T,H), 9 pts)]:
-  -- pure_leading (dof=6) --
-    Z(2)              : chi2/6= 49.27 (p=0.0000), Tc=143.17, z0=1.306, A=40.58 | 
-    O(2)              : chi2/6= 39.63 (p=0.0000), Tc=143.10, z0=1.324, A=40.98 | 
+[3b. Dataset 1: arXiv:2602.23118 Table I — Side-by-Side Correction Forms (Published WG Classes Only)]:
+  -- Model 0: Pure leading WG (dof=6) --
+    Z(2) [2304.01710] : chi2/6= 49.27 (p=0.0000), Tc=143.17, z0=1.306, A=40.58 | 
+    O(2) [2304.01710] : chi2/6= 39.63 (p=0.0000), Tc=143.10, z0=1.324, A=40.98 | 
     O(4) [HV21+WG]    : chi2/6= 30.61 (p=0.0000), Tc=142.87, z0=1.405, A=41.35 | 
     O(4) [EK11+WG]    : chi2/6= 30.57 (p=0.0000), Tc=142.84, z0=1.377, A=41.07 | 
-    U(2)xU(2) [Boot]  : chi2/6= 30.55 (p=0.0000), Tc=143.67, z0=1.180, A=43.86 | 
-    U(2)xU(2) [MZM]   : chi2/6= 29.22 (p=0.0001), Tc=143.81, z0=1.220, A=44.78 | 
-  -- with_H3_reg (dof=5) --
-    Z(2)              : chi2/5= 21.84 (p=0.0006), Tc=144.67, z0=1.511, A=36.88 | r27=+0.997 (+6.45% at 1/27, +0.34% at 1/80)
-    O(2)              : chi2/5= 13.94 (p=0.0160), Tc=144.62, z0=1.535, A=37.24 | r27=+0.961 (+6.22% at 1/27, +0.32% at 1/80)
-    O(4) [HV21+WG]    : chi2/5=  7.95 (p=0.1589), Tc=144.41, z0=1.632, A=37.61 | r27=+0.898 (+5.81% at 1/27, +0.30% at 1/80)
-    O(4) [EK11+WG]    : chi2/5=  7.41 (p=0.1919), Tc=144.39, z0=1.600, A=37.37 | r27=+0.906 (+5.86% at 1/27, +0.31% at 1/80)
-    U(2)xU(2) [Boot]  : chi2/5=  9.61 (p=0.0871), Tc=145.03, z0=1.357, A=40.13 | r27=+0.871 (+5.64% at 1/27, +0.29% at 1/80)
-    U(2)xU(2) [MZM]   : chi2/5=  9.84 (p=0.0799), Tc=145.14, z0=1.397, A=40.99 | r27=+0.841 (+5.44% at 1/27, +0.28% at 1/80)
-  -- with_CTS_omega (dof=5) --
-    Z(2)              : chi2/5=  6.13 (p=0.2935), Tc=146.24, z0=1.802, A=23.64 | c_om=+1.690 (+56.2% at 1/27, +39.1% at 1/80)
-    O(2)              : chi2/5=  9.20 (p=0.1012), Tc=145.79, z0=1.740, A=25.87 | c_om=+1.306 (+45.8% at 1/27, +32.4% at 1/80)
-    O(4) [HV21+WG]    : chi2/5= 15.65 (p=0.0079), Tc=144.93, z0=1.711, A=29.90 | c_om=+0.813 (+29.8% at 1/27, +21.4% at 1/80)
-    O(4) [EK11+WG]    : chi2/5= 13.74 (p=0.0173), Tc=144.99, z0=1.696, A=29.18 | c_om=+0.868 (+31.9% at 1/27, +22.9% at 1/80)
-    U(2)xU(2) [Boot]  : chi2/5=  9.26 (p=0.0990), Tc=145.82, z0=1.474, A=34.00 | c_om=+1.190 (+20.6% at 1/27, +11.6% at 1/80)
-    U(2)xU(2) [MZM]   : chi2/5= 13.16 (p=0.0220), Tc=145.73, z0=1.480, A=35.77 | c_om=+1.028 (+17.7% at 1/27, +9.9% at 1/80)
-  -- Free 1/delta Profile Likelihood (O(2) WG shape) --
-    add_H3=False: 1/delta=0.2196 (1sig [0.1976, 0.2426]), chi2_min=39.40, Tc=143.51 | dchi2(O2)=0.23, dchi2(U2b)=0.13, dchi2(U2m)=0.34
-    add_H3=True : 1/delta=0.1921 (1sig [0.1711, 0.2131]), chi2_min=13.26, Tc=144.05 | dchi2(O2)=0.68, dchi2(U2b)=2.84, dchi2(U2m)=3.68
-    => Omitting H^3 shifts 1/delta upward by +0.0275 (vs O(4)-U(2)xU(2)[Boot] gap = 0.0187)!
-  -- Direct slope ratio (s1-s2): (1/80)/(1/27)=1.439(0.055), (1/80)/(1/40)=1.247(0.045) [targets (1/80)/(1/40): O(4)=1.257, U(2)xU(2)b=1.292, O(2)=1.311]
+  -- Form A: Leading WG + analytic r27*(27H)^3 (dof=5) --
+    Z(2) [2304.01710] : chi2/5= 21.84 (p=0.0006), Tc=144.67, z0=1.511, A=36.88 | r27=+0.997 (+6.45%@1/27, +0.34%@1/80)
+    O(2) [2304.01710] : chi2/5= 13.94 (p=0.0160), Tc=144.62, z0=1.535, A=37.24 | r27=+0.961 (+6.22%@1/27, +0.32%@1/80)
+    O(4) [HV21+WG]    : chi2/5=  7.95 (p=0.1589), Tc=144.41, z0=1.631, A=37.61 | r27=+0.897 (+5.80%@1/27, +0.30%@1/80)
+    O(4) [EK11+WG]    : chi2/5=  7.41 (p=0.1919), Tc=144.39, z0=1.600, A=37.37 | r27=+0.906 (+5.86%@1/27, +0.31%@1/80)
+  -- Form B: Leading WG * (1 + c_om*H^{omega*nu_c}) (dof=5) --
+    Z(2) [2304.01710] : chi2/5=  6.13 (p=0.2935), Tc=146.24, z0=1.802, A=23.64 | c_om=+1.690 (+56.2%@1/27, +39.1%@1/80)
+    O(2) [2304.01710] : chi2/5=  9.20 (p=0.1012), Tc=145.79, z0=1.740, A=25.87 | c_om=+1.306 (+45.8%@1/27, +32.4%@1/80)
+    O(4) [HV21+WG]    : chi2/5= 15.65 (p=0.0079), Tc=144.93, z0=1.711, A=29.90 | c_om=+0.813 (+29.8%@1/27, +21.4%@1/80)
+    O(4) [EK11+WG]    : chi2/5= 13.74 (p=0.0173), Tc=144.99, z0=1.696, A=29.17 | c_om=+0.869 (+31.9%@1/27, +23.0%@1/80)
+  -- Form B': Differentiated CTS proxy (dof=5) --
+    Z(2) [2304.01710] : chi2/5=  8.86 (p=0.1148), Tc=146.02, z0=1.606, A=24.89 | c_om=+2.579 (+85.7%@1/27, +59.6%@1/80)
+    O(2) [2304.01710] : chi2/5= 11.73 (p=0.0387), Tc=145.56, z0=1.584, A=27.15 | c_om=+1.914 (+67.1%@1/27, +47.5%@1/80)
+    O(4) [HV21+WG]    : chi2/5= 17.74 (p=0.0033), Tc=144.68, z0=1.600, A=31.25 | c_om=+1.125 (+41.3%@1/27, +29.7%@1/80)
+    O(4) [EK11+WG]    : chi2/5= 15.78 (p=0.0075), Tc=144.75, z0=1.582, A=30.44 | c_om=+1.215 (+44.6%@1/27, +32.1%@1/80)
+  -- Form A+B: Combined H^3 + multiplicative CTS (dof=4) --
+    Z(2) [2304.01710] : chi2/4=  2.57 (p=0.6323), Tc=146.32, z0=1.828, A=25.20 | r27=+0.434, c_om=+1.284 (+42.7%@1/27)
+    O(2) [2304.01710] : chi2/4=  3.63 (p=0.4582), Tc=145.88, z0=1.768, A=28.07 | r27=+0.543, c_om=+0.857 (+30.0%@1/27)
+    O(4) [HV21+WG]    : chi2/4=  6.08 (p=0.1934), Tc=145.01, z0=1.737, A=33.29 | r27=+0.714, c_om=+0.323 (+11.9%@1/27)
+    O(4) [EK11+WG]    : chi2/4=  4.81 (p=0.3074), Tc=145.07, z0=1.722, A=32.39 | r27=+0.689, c_om=+0.383 (+14.1%@1/27)
+  -- External Tc Prior Diagnostic: Tc^{Nt=8} = 144.4(4) MeV from arXiv:2609.36010 (dof=6) --
+    [Form A + Tc prior]
+      Z(2) [2304.01710] : chi2/6= 22.12 (data=21.95, prior=0.17, p=0.0012), Tc=144.56, A=37.13
+      O(2) [2304.01710] : chi2/6= 14.11 (data=14.01, prior=0.10, p=0.0284), Tc=144.53, A=37.45
+      O(4) [HV21+WG]    : chi2/6=  7.95 (data= 7.95, prior=0.00, p=0.2417), Tc=144.41, A=37.63
+      O(4) [EK11+WG]    : chi2/6=  7.41 (data= 7.41, prior=0.00, p=0.2846), Tc=144.39, A=37.36
+    [Form B + Tc prior]
+      Z(2) [2304.01710] : chi2/6= 16.02 (data=11.77, prior=4.25, p=0.0137), Tc=145.22, A=28.68
+      O(2) [2304.01710] : chi2/6= 14.45 (data=12.31, prior=2.14, p=0.0250), Tc=144.99, A=29.93
+      O(4) [HV21+WG]    : chi2/6= 16.32 (data=16.08, prior=0.25, p=0.0121), Tc=144.60, A=31.58
+      O(4) [EK11+WG]    : chi2/6= 14.59 (data=14.27, prior=0.32, p=0.0237), Tc=144.63, A=31.00
 
-[3c. Dataset 2: arXiv:2403.09390 Table III (Joint 3-curve T_pc(H) fits)]:
-  -- H <= 1/27 (12 pts) --
-    Z(2)              : no-reg chi2/8=119.84 (Tc=142.87) | +O(H) reg chi2/5=16.71 (Tc=143.42, Ap/At=2.202)
-    O(2)              : no-reg chi2/8=112.88 (Tc=142.33) | +O(H) reg chi2/5=16.22 (Tc=143.26, Ap/At=2.142)
-    O(4) [HV21]       : no-reg chi2/8=107.66 (Tc=141.31) | +O(H) reg chi2/5=15.56 (Tc=142.96, Ap/At=2.043)
-    U(2)xU(2) [Boot]  : no-reg chi2/8=112.45 (Tc=142.29) | +O(H) reg chi2/5=16.18 (Tc=143.25, Ap/At=2.137)
-    U(2)xU(2) [MZM]   : no-reg chi2/8=110.50 (Tc=142.04) | +O(H) reg chi2/5=16.00 (Tc=143.17, Ap/At=2.112)
-    SU(2)_0 [2603]    : no-reg chi2/8=118.28 (Tc=138.82) | +O(H) reg chi2/5=14.82 (Tc=142.22, Ap/At=1.860)
-    Mean-Field        : no-reg chi2/8=126.48 (Tc=143.23) | +O(H) reg chi2/5=17.10 (Tc=143.52, Ap/At=2.245)
-  -- H <= 1/40 (9 pts) --
-    Z(2)              : no-reg chi2/5= 45.12 (Tc=143.01) | +O(H) reg chi2/2= 1.93 (Tc=140.78, Ap/At=1.614)
-    O(2)              : no-reg chi2/5= 39.34 (Tc=142.54) | +O(H) reg chi2/2= 1.75 (Tc=140.49, Ap/At=1.582)
-    O(4) [HV21]       : no-reg chi2/5= 32.62 (Tc=141.66) | +O(H) reg chi2/2= 1.48 (Tc=139.94, Ap/At=1.530)
-    U(2)xU(2) [Boot]  : no-reg chi2/5= 38.93 (Tc=142.51) | +O(H) reg chi2/2= 1.73 (Tc=140.47, Ap/At=1.580)
-    U(2)xU(2) [MZM]   : no-reg chi2/5= 36.96 (Tc=142.30) | +O(H) reg chi2/2= 1.66 (Tc=140.33, Ap/At=1.567)
-    SU(2)_0 [2603]    : no-reg chi2/5= 29.37 (Tc=139.52) | +O(H) reg chi2/2= 1.09 (Tc=138.59, Ap/At=1.434)
-    Mean-Field        : no-reg chi2/5= 49.95 (Tc=143.31) | +O(H) reg chi2/2= 2.07 (Tc=140.97, Ap/At=1.637)
+[3c. Free 1/delta Profile Likelihood — Form & Shape Dependence on 2602.23118 Table I]:
+  [O(2) WG shape]
+    Pure leading                : 1/delta=0.2196 (1sig [0.1976, 0.2426]), chi2_min=39.40, Tc=143.51, A=42.42
+    Form A (H^3)                : 1/delta=0.1921 (1sig [0.1711, 0.2131]), chi2_min=13.26, Tc=144.05, A=35.06
+    Form B (CTS, unconstrained) : 1/delta=0.2830 (1sig [0.2550, 0.3150]), chi2_min= 0.65, Tc=147.65, A=32.49
+    Form B (CTS + Tc=144.4(4))  : 1/delta=0.2075 (1sig [0.1945, 0.2215]), chi2_min=14.43, Tc=144.95, A=29.63
+    => Shift vs Pure leading: Form A = -0.0275 vs Form B (unconstrained) = +0.0634 (opposite signs!)
+  [O(4) WG shape]
+    Pure leading                : 1/delta=0.2756 (1sig [0.2506, 0.3046]), chi2_min=21.39, Tc=145.20, A=52.24
+    Form A (H^3)                : 1/delta=0.2400 (1sig [0.2180, 0.2640]), chi2_min= 5.72, Tc=145.29, A=42.29
+    Form B (CTS, unconstrained) : 1/delta=0.3079 (1sig [0.2739, 0.3499]), chi2_min= 1.51, Tc=147.44, A=43.10
+    Form B (CTS + Tc=144.4(4))  : 1/delta=0.2326 (1sig [0.2186, 0.2476]), chi2_min=13.00, Tc=144.95, A=36.96
+    => Shift vs Pure leading: Form A = -0.0356 vs Form B (unconstrained) = +0.0324 (opposite signs!)
 
-[3d. Dataset 3: arXiv:2105.09842 Table 3 (Nf=2+1+1 Twisted-Mass Wilson, 12 pts, dof=8)]:
-  Z(2)              : chi2/8=18.15 (p=0.020), T0=140.7 MeV
-  O(2)              : chi2/8=16.96 (p=0.031), T0=139.0 MeV
-  O(4) [HV21]       : chi2/8=15.14 (p=0.056), T0=135.7 MeV
-  U(2)xU(2) [Boot]  : chi2/8=16.87 (p=0.032), T0=138.8 MeV
-  U(2)xU(2) [MZM]   : chi2/8=16.40 (p=0.037), T0=138.0 MeV
-  SU(2)_0 [2603]    : chi2/8=12.29 (p=0.139), T0=127.4 MeV
-  Mean-Field        : chi2/8=19.03 (p=0.015), T0=141.8 MeV
+[3d. U(2)xU(2) Scaling-Function Shape Sensitivity on 2602.23118 Table I (Fixed-Shape Fit Withdrawn)]:
+  [U(2)xU(2) [Boot]: beta=0.381, delta=4.396]
+    O(4) WG shape (0.306, -0.00338, 1.359)  : Form A chi2/5=  6.12 (Tc=144.98), a2/a1^2=-0.3615
+    O(2) WG shape (0.162, -0.0226, 1.610)   : Form A chi2/5= 11.78 (Tc=145.06), a2/a1^2=-0.2704
+    Linear Goldstone (0, 0, th0=1.25)       : Form A chi2/5=  4.74 (Tc=144.84), a2/a1^2=-0.5336
+    Linear Goldstone (0, 0, th0=2.00)       : Form A chi2/5= 16.85 (Tc=145.08), a2/a1^2=-0.2147
+    Admissible Goldstone WG grid (89 shapes) Form A chi2/5 range: [3.66, 62.31] (min at (0.7, -0.03, 1.2), max at (0.7, 0.03, 2.0))
+  [U(2)xU(2) [MZM]: beta=0.4, delta=4.3]
+    O(4) WG shape (0.306, -0.00338, 1.359)  : Form A chi2/5=  6.19 (Tc=145.08), a2/a1^2=-0.3249
+    O(2) WG shape (0.162, -0.0226, 1.610)   : Form A chi2/5= 11.87 (Tc=145.16), a2/a1^2=-0.2481
+    Linear Goldstone (0, 0, th0=1.25)       : Form A chi2/5=  1.78 (Tc=144.92), a2/a1^2=-0.4862
+    Linear Goldstone (0, 0, th0=2.00)       : Form A chi2/5= 16.08 (Tc=145.18), a2/a1^2=-0.2050
+    Admissible Goldstone WG grid (89 shapes) Form A chi2/5 range: [1.72, 59.99] (min at (0.3, -0.03, 1.2), max at (0.7, 0.03, 2.0))
+
+[3e. Shape-Independent Lattice Comparisons (Include U(2)xU(2) Without f_G(z) Assumptions)]:
+  Direct slope ratio (s1-s2) on 2602.23118 Table I: (1/80)/(1/27)=1.439(0.055), (1/80)/(1/40)=1.247(0.045)
+    [leading-order targets (1/80)/(1/40): O(4)=1.257, U(2)xU(2)[MZM]=1.273, U(2)xU(2)[Boot]=1.292, O(2)=1.311, Z(2)=1.348]
+
+  Dataset 2: arXiv:2403.09390 Table III (Joint 3-curve T_pc(H) fits, depends only on Delta):
+    -- H <= 1/27 (12 pts) --
+      Z(2)              : no-reg chi2/8=119.84 (Tc=142.87) | +O(H) reg chi2/5=16.71 (Tc=143.42, Ap/At=2.202)
+      O(2)              : no-reg chi2/8=112.88 (Tc=142.33) | +O(H) reg chi2/5=16.22 (Tc=143.26, Ap/At=2.142)
+      O(4) [HV21]       : no-reg chi2/8=107.66 (Tc=141.31) | +O(H) reg chi2/5=15.56 (Tc=142.96, Ap/At=2.043)
+      U(2)xU(2) [Boot]  : no-reg chi2/8=112.45 (Tc=142.29) | +O(H) reg chi2/5=16.18 (Tc=143.25, Ap/At=2.137)
+      U(2)xU(2) [MZM]   : no-reg chi2/8=110.50 (Tc=142.04) | +O(H) reg chi2/5=16.00 (Tc=143.17, Ap/At=2.112)
+      SU(2)_0 [2603]    : no-reg chi2/8=118.28 (Tc=138.82) | +O(H) reg chi2/5=14.82 (Tc=142.22, Ap/At=1.860)
+      Mean-Field        : no-reg chi2/8=126.48 (Tc=143.23) | +O(H) reg chi2/5=17.10 (Tc=143.52, Ap/At=2.245)
+    -- H <= 1/40 (9 pts) --
+      Z(2)              : no-reg chi2/5= 45.12 (Tc=143.01) | +O(H) reg chi2/2= 1.93 (Tc=140.78, Ap/At=1.614)
+      O(2)              : no-reg chi2/5= 39.34 (Tc=142.54) | +O(H) reg chi2/2= 1.75 (Tc=140.49, Ap/At=1.582)
+      O(4) [HV21]       : no-reg chi2/5= 32.62 (Tc=141.66) | +O(H) reg chi2/2= 1.48 (Tc=139.94, Ap/At=1.530)
+      U(2)xU(2) [Boot]  : no-reg chi2/5= 38.93 (Tc=142.51) | +O(H) reg chi2/2= 1.73 (Tc=140.47, Ap/At=1.580)
+      U(2)xU(2) [MZM]   : no-reg chi2/5= 36.96 (Tc=142.30) | +O(H) reg chi2/2= 1.66 (Tc=140.33, Ap/At=1.567)
+      SU(2)_0 [2603]    : no-reg chi2/5= 29.37 (Tc=139.52) | +O(H) reg chi2/2= 1.09 (Tc=138.59, Ap/At=1.434)
+      Mean-Field        : no-reg chi2/5= 49.95 (Tc=143.31) | +O(H) reg chi2/2= 2.07 (Tc=140.97, Ap/At=1.637)
+
+  Dataset 3: arXiv:2105.09842 Table 3 (Nf=2+1+1 Twisted-Mass Wilson, 12 pts, dof=8, depends only on Delta):
+    Z(2)              : chi2/8=18.15 (p=0.020), T0=140.7 MeV
+    O(2)              : chi2/8=16.96 (p=0.031), T0=139.0 MeV
+    O(4) [HV21]       : chi2/8=15.14 (p=0.056), T0=135.7 MeV
+    U(2)xU(2) [Boot]  : chi2/8=16.87 (p=0.032), T0=138.8 MeV
+    U(2)xU(2) [MZM]   : chi2/8=16.40 (p=0.037), T0=138.0 MeV
+    SU(2)_0 [2603]    : chi2/8=12.29 (p=0.139), T0=127.4 MeV
+    Mean-Field        : chi2/8=19.03 (p=0.015), T0=141.8 MeV
 
 ==============================================================================
 SECTION 4: STAGGERED O(4)->O(2) TASTE-BREAKING RG CROSSOVER LAW
 ==============================================================================
-  3D O(4) spin-2 taste-breaking crossover exponents:
-    phi_taste = nu * Y2     = 1.35755(0.00052)
-    psi_taste = Y2 / y_h    = 0.73110(0.00020)
+[4a. Exact Derived RG Exponents & Normalization-Independent Ratios]:
+  phi_taste = nu * Y2     = 1.35755(0.00052)
+  psi_taste = Y2 / y_h    = 0.73110(0.00020)
   HISQ Delta M^2 = M_RMS^2 - M_pi^2 [1903.04801]: Nt=6: 141775, Nt=8: 71775, Nt=12: 21775 MeV^2 (emp ~ Nt^-2.72)
+  Fixed-Nt growth of u_taste (exact, normalization-independent): H=1/27 -> 1/160: 3.67x | H=1/27 -> 1/240: 4.94x
+  Constant-u_taste lattice refinement law N_tau ~ H^(-psi_taste/p):
+    Asymptotic O(a^2) (p=2):       N_tau ~ H^(-0.36555) (1.92x at 1/160, 2.22x at 1/240 vs 1/27)
+    Empirical HISQ (p=2.72):       N_tau ~ H^(-0.2689) (1.61x at 1/160, 1.80x at 1/240 vs 1/27)
 
-  Xi_taste(Nt, H) = [Delta M^2(Nt)/M_pi,phys^2]*(H_phys/H)^psi_taste  [conservative O(a^2) (emp Nt^-2.72)]:
+[4b. ILLUSTRATIVE Benchmarks (Conventional Bare-Splitting Anchor M_ref = M_pi,phys, u_taste = c_taste * Xi_taste)]:
+  Xi_taste(Nt, H) = [Delta M^2(Nt)/M_pi,phys^2]*(H_phys/H)^psi_taste  [asymp O(a^2) (emp Nt^-2.72)]:
     Nt |      H=1/27 |      H=1/80 |     H=1/160 |     H=1/240 |     H=1/320
      8 |  3.94(3.69) |  8.71(8.17) | 14.46(13.57) | 19.45(18.25) | 24.01(22.52)
     12 |  1.19(1.23) |  2.64(2.71) |  4.39(4.51) |  5.90(6.06) |  7.28(7.48)
@@ -159,7 +208,13 @@ SECTION 4: STAGGERED O(4)->O(2) TASTE-BREAKING RG CROSSOVER LAW
     24 |  0.30(0.19) |  0.66(0.41) |  1.10(0.68) |  1.48(0.92) |  1.82(1.14)
     32 |  0.17(0.09) |  0.37(0.19) |  0.62(0.31) |  0.83(0.42) |  1.02(0.52)
     48 |  0.07(0.03) |  0.17(0.06) |  0.27(0.10) |  0.37(0.14) |  0.46(0.17)
-  Fixed-Nt growth from H=1/27 to H=1/240: factor 4.94x deeper into O(2)!
+
+  Sensitivity of illustrative N_tau benchmark to assumed tolerance Xi_max / c_taste:
+    Xi_max/c_taste |   H=1/160 (emp..a^2) |   H=1/240 (emp..a^2)
+               0.1 |        48.7 ..  79.5 |        54.3 ..  92.2
+               0.3 |        32.5 ..  45.9 |        36.3 ..  53.2
+               0.5 |        26.9 ..  35.5 |        30.0 ..  41.2
+               1.0 |        20.9 ..  25.1 |        23.3 ..  29.2
 
 ==============================================================================
 SECTION 5: FSS AMPLIFICATION ON M, 3-MASS LEVERAGE & FISHER PRECISION BOUNDS
@@ -177,20 +232,26 @@ SECTION 5: FSS AMPLIFICATION ON M, 3-MASS LEVERAGE & FISHER PRECISION BOUNDS
     H = 1/320: L_min(|dM/M|<=0.1%) = 17.79
     H = 1/640: L_min(|dM/M|<=0.1%) = 23.52
 
-[5b. Single-T Three-Mass Intersection B12=B23 Leverage & H^3 Bias (gap O4-Boot=0.01872)]:
-  1/H=(40,80,160)  : lev=  9.63, H^3 bias=+0.07412 (+396.0% gap) | 3sig=0.065%, 5sig=0.039%
-  1/H=(80,160,240) : lev= 15.92, H^3 bias=+0.01249 (+66.7% gap) | 3sig=0.039%, 5sig=0.024%
-  1/H=(80,160,320) : lev=  9.63, H^3 bias=+0.01071 (+57.2% gap) | 3sig=0.065%, 5sig=0.039%
-  1/H=(160,240,360): lev= 27.83, H^3 bias=+0.00274 (+14.6% gap) | 3sig=0.022%, 5sig=0.013%
-  1/H=(160,320,640): lev=  9.63, H^3 bias=+0.00155 ( +8.3% gap) | 3sig=0.065%, 5sig=0.039%
+[5b. Single-T Three-Mass Intersection B12=B23 Leverage & Subleading Bias (gap O4-Boot=0.01872)]:
+  1/H=(40,80,160)  : lev=  9.63 | H^3(6.2%@1/27) bias=+0.07404 (+395.6% gap) | CTS(5%@1/27) bias=+0.01646 (+87.9% gap) | 3sig=0.065%, 5sig=0.039%
+  1/H=(80,160,240) : lev= 15.92 | H^3(6.2%@1/27) bias=+0.01248 (+66.7% gap) | CTS(5%@1/27) bias=+0.01379 (+73.7% gap) | 3sig=0.039%, 5sig=0.024%
+  1/H=(80,160,320) : lev=  9.63 | H^3(6.2%@1/27) bias=+0.01070 (+57.2% gap) | CTS(5%@1/27) bias=+0.01345 (+71.9% gap) | 3sig=0.065%, 5sig=0.039%
+  1/H=(160,240,360): lev= 27.83 | H^3(6.2%@1/27) bias=+0.00273 (+14.6% gap) | CTS(5%@1/27) bias=+0.01187 (+63.4% gap) | 3sig=0.022%, 5sig=0.013%
+  1/H=(160,320,640): lev=  9.63 | H^3(6.2%@1/27) bias=+0.00155 ( +8.3% gap) | CTS(5%@1/27) bias=+0.01098 (+58.6% gap) | 3sig=0.065%, 5sig=0.039%
 
 [5c. Multi-Temperature (N_T=5, Tc+/-4 MeV) Fisher Cramer-Rao Precision Bounds]:
-  1/H=(80, 160, 240)    : [free Delta] 3sig=0.359%, 5sig=0.215% (O4 vs O2 3sig=0.773%) | [free Delta+r3] 3sig=0.235%, 5sig=0.141%
-  1/H=(80, 160, 320)    : [free Delta] 3sig=0.498%, 5sig=0.299% (O4 vs O2 3sig=1.210%) | [free Delta+r3] 3sig=0.367%, 5sig=0.220%
-  1/H=(160, 240, 360)   : [free Delta] 3sig=0.462%, 5sig=0.277% (O4 vs O2 3sig=1.237%) | [free Delta+r3] 3sig=0.263%, 5sig=0.158%
-  1/H=(160, 320, 640)   : [free Delta] 3sig=0.869%, 5sig=0.521% (O4 vs O2 3sig=3.092%) | [free Delta+r3] 3sig=0.619%, 5sig=0.371%
-  1/H=(40, 80, 160, 240): [free Delta] 3sig=0.467%, 5sig=0.280% (O4 vs O2 3sig=0.928%) | [free Delta+r3] 3sig=0.340%, 5sig=0.204%
+  Fixed O(4) WG shape (null-hypothesis precision on 1/delta vs U(2)xU(2)[Boot]):
+    1/H=(80, 160, 240)    : [free Delta] 3sig=0.359%, 5sig=0.215% (O4 vs O2 3sig=0.773%) | [free Delta+r3] 3sig=0.235%, 5sig=0.141%
+    1/H=(80, 160, 320)    : [free Delta] 3sig=0.498%, 5sig=0.299% (O4 vs O2 3sig=1.210%) | [free Delta+r3] 3sig=0.367%, 5sig=0.220%
+    1/H=(160, 240, 360)   : [free Delta] 3sig=0.462%, 5sig=0.277% (O4 vs O2 3sig=1.236%) | [free Delta+r3] 3sig=0.263%, 5sig=0.158%
+    1/H=(160, 320, 640)   : [free Delta] 3sig=0.869%, 5sig=0.521% (O4 vs O2 3sig=3.091%) | [free Delta+r3] 3sig=0.619%, 5sig=0.371%
+    1/H=(40, 80, 160, 240): [free Delta] 3sig=0.467%, 5sig=0.280% (O4 vs O2 3sig=0.927%) | [free Delta+r3] 3sig=0.340%, 5sig=0.204%
+  Shape-agnostic (marginalizing unknown dc2*z^2 + dc3*z^3 around z=0, free Delta+r3):
+    1/H=(80, 160, 240)    : [+dc2] 3sig=0.080%, 5sig=0.048% | [+dc2,dc3] 3sig=0.039%, 5sig=0.023%
+    1/H=(80, 160, 320)    : [+dc2] 3sig=0.112%, 5sig=0.067% | [+dc2,dc3] 3sig=0.053%, 5sig=0.032%
+    1/H=(160, 320, 640)   : [+dc2] 3sig=0.155%, 5sig=0.093% | [+dc2,dc3] 3sig=0.085%, 5sig=0.051%
+    1/H=(40, 80, 160, 240): [+dc2] 3sig=0.114%, 5sig=0.068% | [+dc2,dc3] 3sig=0.087%, 5sig=0.052%
 
 ==============================================================================
-ALL VERIFICATION CHECKS PASSED (elapsed 3.92s).
+ALL VERIFICATION CHECKS PASSED (elapsed 31.71s).
 ==============================================================================

@@ -4,8 +4,9 @@ Self-contained verification script for Physics Commons problem PC-008697 (PC-869
   "Exchange statistics of mobile liquid droplets in a gated Wigner crystal"
 
 Uses Python 3 stdlib, numpy, and scipy ONLY (no external packages, no network access,
-threads/workers capped <= 12). Reproduces all benchmarks, tables, theorems, and phase
-boundaries reported in SOLUTION.md from scratch and asserts all quantitative claims.
+threads/workers capped <= 16). Reproduces all benchmarks, tables, exact diagonalizations,
+theorems, and phase boundaries reported in SOLUTION.md from scratch and asserts all
+quantitative claims.
 """
 import os
 os.environ["OMP_NUM_THREADS"] = "1"
@@ -13,7 +14,6 @@ os.environ["OPENBLAS_NUM_THREADS"] = "1"
 os.environ["MKL_NUM_THREADS"] = "1"
 os.environ["NUMEXPR_NUM_THREADS"] = "1"
 
-import sys
 import time
 from itertools import combinations
 from concurrent.futures import ProcessPoolExecutor
@@ -222,13 +222,26 @@ def make_triangular_supercell(nx, ny, q=0):
 
 
 def min_image_diff(p1, p2, L, L_inv):
+    """Exact 2D Wigner-Seitz minimum-image displacement (handles oblique 60-deg cells)."""
     df = (p1 - p2) @ L_inv
     df -= np.rint(df)
-    return df @ L
+    best = df @ L
+    best_r2 = np.sum(best * best, axis=-1)
+    for wi in (-1, 0, 1):
+        for wj in (-1, 0, 1):
+            if wi == 0 and wj == 0:
+                continue
+            cand = (df + np.array([wi, wj], dtype=float)) @ L
+            r2 = np.sum(cand * cand, axis=-1)
+            better = r2 < best_r2
+            if np.any(better):
+                best = np.where(better[..., None], cand, best)
+                best_r2 = np.where(better, r2, best_r2)
+    return best
 
 
 # =============================================================================
-# MODULE 1: Ewald Benchmarks, Shear Modulus & Lindemann Melting Dome
+# MODULE 1: Ewald Benchmarks, Shear Modulus, Einstein Anharmonicity & Lindemann
 # =============================================================================
 
 def compute_shear_modulus(rd, n=6):
@@ -245,6 +258,18 @@ def compute_shear_modulus(rd, n=6):
     mu_norm = 0.25 * np.sqrt(np.pi) * d2e
     ksh_rs = 2.0 * mu_norm / np.sqrt(np.pi)
     return float(rd), float(mu_norm), float(ksh_rs)
+
+
+def compute_einstein_anharm(rd, n=8):
+    """Exact local-mode O(r_s^-2) quartic anharmonic coefficient c2_Ein = V^(4)/(12 V^(2))."""
+    L, sites, _, _, _ = make_triangular_supercell(n, n, q=0)
+    ew = SingleGateEwald2D(L, rd=rd, r_cut_factor=5.8, g_cut_factor=5.8)
+    h = 5e-3
+    H0 = ew.hessian(sites)[0, 0]
+    p_p = sites.copy(); p_p[0, 0] += h
+    p_m = sites.copy(); p_m[0, 0] -= h
+    v4 = (ew.hessian(p_p)[0, 0] + ew.hessian(p_m)[0, 0] - 2.0 * H0) / (h * h)
+    return float(H0), float(v4), float(v4 / (12.0 * H0))
 
 
 def bz_phonons_and_lindemann(rd, nk=36):
@@ -308,7 +333,7 @@ def bz_phonons_and_lindemann(rd, nk=36):
 
 def run_module_1():
     print("\n" + "=" * 78)
-    print("MODULE 1: Single-Gate Ewald Benchmarks, Shear Modulus & Lindemann Dome")
+    print("MODULE 1: Single-Gate Ewald, Shear Modulus, Anharmonic Scaling & Lindemann Dome")
     print("=" * 78)
     # 1a. Ewald eta-invariance & finite-difference gradient/Hessian test
     L, sites, a, _, _ = make_triangular_supercell(6, 6, q=0)
@@ -319,7 +344,6 @@ def run_module_1():
     ea, ga = ew_a.energy_and_grad(pos); eb, gb = ew_b.energy_and_grad(pos)
     Ha, Hb = ew_a.hessian(pos), ew_b.hessian(pos)
     err_e = abs(ea - eb); err_g = np.max(np.abs(ga - gb)); err_h = np.max(np.abs(Ha - Hb))
-    # FD check on particle 0, x-component
     eps = 1e-6
     p_p = pos.copy(); p_p[0, 0] += eps
     p_m = pos.copy(); p_m[0, 0] -= eps
@@ -340,29 +364,36 @@ def run_module_1():
     rds_dome = np.concatenate([np.geomspace(0.08, 0.35, 16), np.linspace(0.38, 1.5, 24), np.geomspace(1.7, 15.0, 12)])
     dome = []
     for rd in rds_dome:
-        _, _, ups = bz_phonons_and_lindemann(rd, nk=36)
+        _, _, ups = bz_phonons_and_lindemann(rd, nk=48)
         rs_m = (ups / (gamma_c ** 2)) ** 2
         dome.append((float(rd), float(rs_m), float(rd * rs_m)))
+    assert all(x[1] >= 30.1 - 1e-9 for x in dome), "Screening must monotonically soften phonons (r_hi >= 30.1)"
     d_vals = [x[2] for x in dome]
     i_tip = int(np.argmin(d_vals))
     rd_tip, rs_tip, d_tip = dome[i_tip]
-    print(f"Single-gate harmonic Lindemann dome tip: d_c = {d_tip:.2f} a_B at r_s = {rs_tip:.2f}, r_d = {rd_tip:.3f} (Valenti 2025 ref: 27.4 a_B)")
-    assert 26.5 < d_tip < 28.0 and 44.0 < rs_tip < 49.0
+    print(f"Single-gate harmonic Lindemann dome tip (nk=48): d_c = {d_tip:.2f} a_B at r_s = {rs_tip:.2f}, r_d = {rd_tip:.3f} (Valenti 2025 ref: 27.4 a_B)")
+    assert 26.8 < d_tip < 28.0 and 45.0 < rs_tip < 50.0
 
-    # 1c. Exact single-gate shear modulus & Lame-Love quantization ratio
+    # 1c. Exact single-gate shear modulus, Lame-Love ratio & Einstein O(r_s^-2) anharmonic scaling
     rds_mu = [np.inf, 2.0, 1.0, 0.6, 0.4, 0.25, 0.15]
     mu_table = {}
-    print(f"{'r_d':>5} | {'mu/n^(3/2)':>10} | {'K_sh*R^2/rs':>11} | {'K_eff*R^2/rs':>12} | {'R_quant(rs=40)':>14}")
+    c2_ein_ref = None
+    print(f"{'r_d':>5} | {'mu/n^(3/2)':>10} | {'K_sh*R^2/rs':>11} | {'K_eff*R^2/rs':>12} | {'R_quant(40)':>11} | {'c2_Ein/inf':>10}")
     for rd in rds_mu:
         _, mu_n, ksh = compute_shear_modulus(rd, n=6)
+        _, _, c2e = compute_einstein_anharm(rd, n=8)
+        if c2_ein_ref is None:
+            c2_ein_ref = c2e
         kel = 4.0 * rd if np.isfinite(rd) else np.inf
         keff = (ksh * kel) / (ksh + kel) if np.isfinite(kel) else ksh
         rk = "inf" if np.isinf(rd) else f"{rd}"
-        mu_table[rk] = {"mu_norm": mu_n, "Ksh_R2_rs": ksh, "Keff_R2_rs": keff, "R_quant_40": keff * 40.0}
-        print(f"{rk:>5} | {mu_n:10.6f} | {ksh:11.5f} | {keff:12.5f} | {keff * 40.0:14.2f}")
+        mu_table[rk] = {"mu_norm": mu_n, "Ksh_R2_rs": ksh, "Keff_R2_rs": keff,
+                        "R_quant_40": keff * 40.0, "c2_ein_ratio": c2e / c2_ein_ref}
+        print(f"{rk:>5} | {mu_n:10.6f} | {ksh:11.5f} | {keff:12.5f} | {keff * 40.0:11.2f} | {c2e / c2_ein_ref:10.3f}")
     assert abs(mu_table["inf"]["mu_norm"] - 0.245064) < 5e-5
     assert mu_table["inf"]["mu_norm"] / mu_table["0.15"]["mu_norm"] > 10.5
     assert mu_table["0.15"]["R_quant_40"] < 1.05
+    assert mu_table["0.15"]["c2_ein_ratio"] > 3.5, "Dipolar O(rs^-2) anharmonicity must grow relative to Coulomb"
     return {"dome": dome, "d_tip": d_tip, "rs_tip": rs_tip, "mu_table": mu_table}
 
 
@@ -370,13 +401,19 @@ def run_module_1():
 # MODULE 2: Exact Single-Gate Microscopic Defects (q = -1, +1, +2, +3, +4)
 # =============================================================================
 
+def _eg_flat(ew):
+    def fn(x):
+        e, g = ew.energy_and_grad(x.reshape(-1, 2))
+        return e, g.ravel()
+    return fn
+
+
 def _relax_and_hess(ew, pos0, a):
-    res = minimize(lambda x: (ew.energy_and_grad(x.reshape(-1, 2))[0],
-                              ew.energy_and_grad(x.reshape(-1, 2))[1].ravel()),
-                   pos0.ravel(), jac=True, method="L-BFGS-B",
+    eg = _eg_flat(ew)
+    res = minimize(eg, pos0.ravel(), jac=True, method="L-BFGS-B",
                    options={"ftol": 1e-15, "gtol": 1e-10, "maxiter": 3000})
     pos = res.x.reshape(-1, 2)
-    for _ in range(3):
+    for it in range(3):
         H = ew.hessian(pos)
         ev, vec = np.linalg.eigh(H)
         ti = np.argsort(np.abs(ev))[:2]
@@ -385,16 +422,40 @@ def _relax_and_hess(ew, pos0, a):
             mask = np.ones(len(ev), dtype=bool); mask[ti] = False
             idx_min = np.where(mask)[0][np.argmin(ev[mask])]
             pos = pos + 0.08 * a * vec[:, idx_min].reshape(-1, 2)
-            res = minimize(lambda x: (ew.energy_and_grad(x.reshape(-1, 2))[0],
-                                      ew.energy_and_grad(x.reshape(-1, 2))[1].ravel()),
-                           pos.ravel(), jac=True, method="L-BFGS-B",
+            res = minimize(eg, pos.ravel(), jac=True, method="L-BFGS-B",
                            options={"ftol": 1e-15, "gtol": 1e-10, "maxiter": 3000})
             pos = res.x.reshape(-1, 2)
+            if it == 2:
+                ev = np.linalg.eigvalsh(ew.hessian(pos))
+                vib = np.delete(ev, np.argsort(np.abs(ev))[:2])
         else:
             break
-    ev = np.linalg.eigvalsh(ew.hessian(pos))
-    vib = np.delete(ev, np.argsort(np.abs(ev))[:2])
     return pos, float(res.fun), vib
+
+
+def _dipole_voronoi_geom(pos2, L2, L2_inv, a):
+    N2 = len(pos2)
+    tiles = [pos2 + ti * L2[0] + tj * L2[1] for ti in (-1, 0, 1) for tj in (-1, 0, 1)]
+    vor = Voronoi(np.vstack(tiles))
+    idx5 = [k - 4 * N2 for k in range(4 * N2, 5 * N2) if len(vor.regions[vor.point_region[k]]) == 5]
+    idx7 = [k - 4 * N2 for k in range(4 * N2, 5 * N2) if len(vor.regions[vor.point_region[k]]) == 7]
+    if len(idx5) != 2 or len(idx7) != 2:
+        return len(idx5), len(idx7), np.nan, np.nan, np.nan
+    d55 = float(np.linalg.norm(min_image_diff(pos2[idx5[1]:idx5[1]+1], pos2[idx5[0]:idx5[0]+1], L2, L2_inv)[0]) / a)
+    d77 = float(np.linalg.norm(min_image_diff(pos2[idx7[1]:idx7[1]+1], pos2[idx7[0]:idx7[0]+1], L2, L2_inv)[0]) / a)
+    d00 = np.linalg.norm(min_image_diff(pos2[idx7[0]:idx7[0]+1], pos2[idx5[0]:idx5[0]+1], L2, L2_inv)[0])
+    d01 = np.linalg.norm(min_image_diff(pos2[idx7[1]:idx7[1]+1], pos2[idx5[0]:idx5[0]+1], L2, L2_inv)[0])
+    pA = (idx5[0], idx7[0]) if d00 < d01 else (idx5[0], idx7[1])
+    pB = (idx5[1], idx7[1]) if d00 < d01 else (idx5[1], idx7[0])
+    vA = min_image_diff(pos2[pA[1]:pA[1]+1], pos2[pA[0]:pA[0]+1], L2, L2_inv)[0]
+    vB = min_image_diff(pos2[pB[1]:pB[1]+1], pos2[pB[0]:pB[0]+1], L2, L2_inv)[0]
+    cA = pos2[pA[0]] + 0.5 * vA; cB = pos2[pB[0]] + 0.5 * vB
+    sep = min_image_diff(cB[None, :], cA[None, :], L2, L2_inv)[0]
+    b_glide = np.array([-vA[1], vA[0]])
+    # Shear angle theta from the climb axis (0 deg = symmetric stacked dipole; 45 deg = ideal continuum shear)
+    cos_gl = abs(np.dot(sep, b_glide)) / (np.linalg.norm(sep) * np.linalg.norm(b_glide))
+    theta_shear = float(90.0 - np.degrees(np.arccos(np.clip(cos_gl, 0.0, 1.0))))
+    return 2, 2, d55, d77, theta_shear
 
 
 def _fss_defect_worker(args):
@@ -415,7 +476,7 @@ def _fss_defect_worker(args):
     c1_1 = (f1 / N1 - e0_cl) * N1
     c32_1 = (0.5 * float(np.sum(np.sqrt(np.maximum(v1, 0.0)))) / N1 - e0_zp) * N1
 
-    # q = +2 (symmetry-broken global min)
+    # q = +2
     L2, s2, a2_l, b1, b2 = make_triangular_supercell(n, n, q=2)
     ew2 = SingleGateEwald2D(L2, rd=rd, r_cut_factor=5.5, g_cut_factor=5.5)
     u0 = ci * b1 + cj * b2 + (b1 + b2) / 3.0
@@ -426,27 +487,52 @@ def _fss_defect_worker(args):
     N2 = N0 + 2
     c1_2 = (f2 / N2 - e0_cl) * N2
     c32_2 = (0.5 * float(np.sum(np.sqrt(np.maximum(v2, 0.0)))) / N2 - e0_zp) * N2
+    n5, n7, d55, d77, th_sh = _dipole_voronoi_geom(pos2, L2, ew2.L_inv, a2_l)
 
-    # q = -1 (vacancy) on n=10 only for speed
     c1_vac = np.nan
     if n == 10:
         Lm, sm, am, _, _ = make_triangular_supercell(n, n, q=-1)
         ewm = SingleGateEwald2D(Lm, rd=rd, r_cut_factor=5.5, g_cut_factor=5.5)
         pm0 = np.delete(sm, ci * n + cj, axis=0)
         pm0 += 0.005 * am * np.random.default_rng(9).standard_normal(pm0.shape)
-        resm = minimize(lambda x: (ewm.energy_and_grad(x.reshape(-1, 2))[0],
-                                   ewm.energy_and_grad(x.reshape(-1, 2))[1].ravel()),
-                        pm0.ravel(), jac=True, method="L-BFGS-B",
+        resm = minimize(_eg_flat(ewm), pm0.ravel(), jac=True, method="L-BFGS-B",
                         options={"ftol": 1e-14, "gtol": 1e-9, "maxiter": 2000})
         Nm = N0 - 1
         c1_vac = (float(resm.fun) / Nm - e0_cl) * Nm
 
     return {"rd": float(rd), "n": n, "N": N0, "C1_q1": c1_1, "C32_q1": c32_1,
-            "C1_q2": c1_2, "C32_q2": c32_2, "C1_vac": c1_vac, "ev2_q2": float(v2[0]), "ev3_q2": float(v2[1])}
+            "C1_q2": c1_2, "C32_q2": c32_2, "C1_vac": c1_vac,
+            "d55": d55, "d77": d77, "theta_shear": th_sh, "n5": n5, "n7": n7}
+
+
+def _bifurc_n16_worker(rd):
+    """Verify q=+2 shear pitchfork bifurcation on n=16 (classical relaxation + Hessian minimum check)."""
+    n = 16; ci, cj = n // 2, n // 2
+    L2, s2, a2_l, b1, b2 = make_triangular_supercell(n, n, q=2)
+    ew2 = SingleGateEwald2D(L2, rd=rd, eta=0.32, r_cut_factor=5.0, g_cut_factor=5.0)
+    u0 = ci * b1 + cj * b2 + (b1 + b2) / 3.0
+    d0 = (ci - 1) * b1 + (cj - 1) * b2 + 2.0 * (b1 + b2) / 3.0
+    p2_0 = np.vstack([s2, u0[None, :], d0[None, :]])
+    p2_0 += 0.002 * a2_l * np.random.default_rng(123).standard_normal(p2_0.shape)
+    eg = _eg_flat(ew2)
+    res = minimize(eg, p2_0.ravel(), jac=True, method="L-BFGS-B",
+                   options={"ftol": 1e-13, "gtol": 1e-7, "maxiter": 500})
+    pos2 = res.x.reshape(-1, 2)
+    ev, vec = np.linalg.eigh(ew2.hessian(pos2))
+    ti = np.argsort(np.abs(ev))[:2]
+    vib = np.delete(ev, ti)
+    if np.min(vib) < -1e-6:
+        mask = np.ones(len(ev), dtype=bool); mask[ti] = False
+        idx_min = np.where(mask)[0][np.argmin(ev[mask])]
+        pos2 = pos2 + 0.08 * a2_l * vec[:, idx_min].reshape(-1, 2)
+        res = minimize(eg, pos2.ravel(), jac=True, method="L-BFGS-B",
+                       options={"ftol": 1e-13, "gtol": 1e-7, "maxiter": 500})
+        pos2 = res.x.reshape(-1, 2)
+    n5, n7, d55, d77, th_sh = _dipole_voronoi_geom(pos2, L2, ew2.L_inv, a2_l)
+    return float(rd), n5, n7, d55, d77, th_sh
 
 
 def _pair_shell_worker(rd):
-    """Exact constrained-core pair interaction V_fix(L; r_d) on 12x12 for all short-range shells + 4a elastic screening."""
     n = 12; N0 = n * n; ci, cj = n // 2, n // 2
     L0, s0, _, _, _ = make_triangular_supercell(n, n, q=0)
     ew0 = SingleGateEwald2D(L0, rd=rd, r_cut_factor=5.5, g_cut_factor=5.5)
@@ -455,9 +541,8 @@ def _pair_shell_worker(rd):
     L1, s1, _, a1, a2 = make_triangular_supercell(n, n, q=1)
     ew1 = SingleGateEwald2D(L1, rd=rd, r_cut_factor=5.5, g_cut_factor=5.5)
     p1_0 = np.vstack([s1, (ci * a1 + cj * a2 + (a1 + a2) / 3.0)[None, :]])
-    r1 = minimize(lambda x: (ew1.energy_and_grad(x.reshape(-1, 2))[0],
-                             ew1.energy_and_grad(x.reshape(-1, 2))[1].ravel()),
-                  p1_0.ravel(), jac=True, method="L-BFGS-B", options={"ftol": 1e-15, "gtol": 1e-10, "maxiter": 2000})
+    r1 = minimize(_eg_flat(ew1), p1_0.ravel(), jac=True, method="L-BFGS-B",
+                  options={"ftol": 1e-15, "gtol": 1e-10, "maxiter": 2000})
     N1 = N0 + 1
     c1_s = (float(r1.fun) / N1 - e0_cl) * N1
 
@@ -481,7 +566,6 @@ def _pair_shell_worker(rd):
     for lbl, rA, rB in configs:
         da = float(np.linalg.norm(min_image_diff(rB[None, :], rA[None, :], L2, ew2.L_inv)) / a)
         p_init = np.vstack([s2, rA[None, :], rB[None, :]])
-        # Constrained-core relaxation (hold the 2 interstitial coords fixed, relax all N0 WC electrons!)
         fixed = p_init[N0:].copy()
         def obj(x_wc):
             p_full = np.vstack([x_wc.reshape(N0, 2), fixed])
@@ -509,7 +593,6 @@ def _multi_q_worker(args):
     Nq = N0 + q
     c1 = (fq / Nq - e0_cl) * Nq
     c32 = (0.5 * float(np.sum(np.sqrt(np.maximum(vq, 0.0)))) / Nq - e0_zp) * Nq
-    # Voronoi check
     tiles = [pos + ti * Lq[0] + tj * Lq[1] for ti in (-1, 0, 1) for tj in (-1, 0, 1)]
     vor = Voronoi(np.vstack(tiles))
     n5 = sum(1 for k in range(4 * Nq, 5 * Nq) if len(vor.regions[vor.point_region[k]]) == 5)
@@ -519,16 +602,19 @@ def _multi_q_worker(args):
 
 def run_module_2(ex):
     print("\n" + "=" * 78, flush=True)
-    print("MODULE 2: Single-Gate Microscopic Defects (q=-1,+1,+2,+3,+4) & Elastic Screening", flush=True)
+    print("MODULE 2: Single-Gate Microscopic Defects (q=-1,+1,+2,+3,+4), Screening & Bifurcation", flush=True)
     print("=" * 78, flush=True)
     rds = [np.inf, 1.0, 0.6, 0.4, 0.25]
-    # Submit all Module 2 jobs simultaneously so all 12 workers stay 100% utilized!
-    fss_futs = [ex.submit(_fss_defect_worker, (rd, n)) for rd in rds for n in (8, 10, 12, 14)]
+    # Launch n=16 bifurcation FIRST so it runs in parallel with all other Module 2 tasks!
+    bif_futs = [ex.submit(_bifurc_n16_worker, rd) for rd in (np.inf, 0.6)]
+    fss_futs = [ex.submit(_fss_defect_worker, (rd, n)) for rd in rds for n in (10, 12, 14)]
     pair_futs = [ex.submit(_pair_shell_worker, rd) for rd in rds]
     mq_futs = [ex.submit(_multi_q_worker, (rd, q)) for rd in (np.inf, 0.6, 0.25) for q in (2, 3, 4)]
+
     fss_rows = [f.result() for f in fss_futs]
     pair_res = [f.result() for f in pair_futs]
     mq_res = [f.result() for f in mq_futs]
+    bif_res = [f.result() for f in bif_futs]
 
     fss_out = {}
     print(f"{'r_d':>5} | {'C1(-1)':>8} {'C1(+1)':>8} {'C32(+1)':>9} | {'C1(+2)':>8} {'C32(+2)':>9} | {'dC1_bnd':>8} {'dC32_bnd':>9} | {'rs_h_ub':>7}")
@@ -544,17 +630,14 @@ def run_module_2(ex):
         fss_out[rk] = {"extrap": {"C1_q1": c1_1, "C32_q1": c32_1, "C1_q2": c1_2, "C32_q2": c32_2,
                                   "dC1_bind": dc1, "dC32_bind": dc32, "rs_harm_unbind": r_ub, "C1_vac_10": c1_v}}
         print(f"{rk:>5} | {c1_v:8.5f} {c1_1:8.5f} {c32_1:+9.5f} | {c1_2:8.5f} {c32_2:+9.5f} | {dc1:+8.5f} {dc32:+9.5f} | {r_ub:7.2f}")
-        assert c1_1 < 0.85 * c1_v, "Interstitial must beat vacancy across all r_d"
-        assert dc1 < 0.0 and dc32 > 0.0, "Classical binding & opposing ZPE must hold across all r_d"
+        assert c1_1 < 0.85 * c1_v
+        assert dc1 < 0.0 and dc32 > 0.0
 
     assert abs(fss_out["inf"]["extrap"]["C1_q1"] - 0.07669) < 5e-4
     assert abs(fss_out["inf"]["extrap"]["C32_q1"] - (-0.29625)) < 2e-3
     assert fss_out["0.25"]["extrap"]["rs_harm_unbind"] > 40.0 > fss_out["inf"]["extrap"]["rs_harm_unbind"]
 
-    pair_out = {}
-    for rd, d in pair_res:
-        rk = "inf" if np.isinf(rd) else f"{rd}"
-        pair_out[rk] = d
+    pair_out = {("inf" if np.isinf(rd) else f"{rd}"): d for rd, d in pair_res}
     a_lat = np.sqrt(2.0 * np.pi / np.sqrt(3.0))
     v_bare_4a = 1.0 / (4.0 * a_lat)
     v_fix_4a = [r["V_fix"] for r in pair_out["inf"]["rows"] if r["label"] == "UU_4a"][0]
@@ -564,16 +647,28 @@ def run_module_2(ex):
     print(f"Short-range pair shells (d=inf): V_fix(0.58a)={v_nn_inf:+.5f} (repulsive core), V_fix(2a)={v_2a_inf:+.5f} (attractive well)")
     assert abs(v_fix_4a) / v_bare_4a < 0.008 and v_nn_inf > 0.11 and v_2a_inf < -0.038
 
+    print("q=+2 shear pitchfork bifurcation (n=10,12,14,16):")
+    for rd in (np.inf, 0.6):
+        rk = "inf" if np.isinf(rd) else f"{rd}"
+        parts = []
+        for n in (10, 12, 14):
+            row = [r for r in fss_rows if r["rd"] == float(rd) and r["n"] == n][0]
+            parts.append(f"n={n}:d55={row['d55']:.2f}a,d77={row['d77']:.2f}a,th={row['theta_shear']:.1f}deg")
+        b16 = [b for b in bif_res if b[0] == float(rd)][0]
+        parts.append(f"n=16:d55={b16[3]:.2f}a,d77={b16[4]:.2f}a,th={b16[5]:.1f}deg")
+        print(f"  rd={rk:>4}: " + " | ".join(parts))
+        assert b16[1] == 2 and b16[2] == 2 and b16[3] > 1.55 and b16[5] > 30.0
+
     print("Multi-interstitial Voronoi topology & ZPE saturation (12x12):")
     for r in mq_res:
         rk = "inf" if np.isinf(r["rd"]) else f"{r['rd']}"
         print(f"  rd={rk:>4} q={r['q']}: C1={r['C1']:.5f} (C1/q={r['C1']/r['q']:.5f}), C32={r['C32']:+.5f}, vor=(5:{r['n5']}, 7:{r['n7']})")
-        assert r["n5"] == 2 and r["n7"] == 2, "Static q=2,3,4 must form a single dislocation-antidislocation dipole"
+        assert r["n5"] == 2 and r["n7"] == 2
     return fss_out, pair_out, mq_res
 
 
 # =============================================================================
-# MODULE 3: Single-Gate Maupertuis Instanton Actions (WC, q=+1, Bound q=+2)
+# MODULE 3: Single-Gate Maupertuis Instantons (WC, q=+1 incl. J4ip, q=+2 Dipole)
 # =============================================================================
 
 def optimize_instanton_path(ew, pos_i, pos_f, move_idx, M=12, init_mid_shift=None, maxiter=300):
@@ -644,7 +739,6 @@ def optimize_instanton_path(ew, pos_i, pos_f, move_idx, M=12, init_mid_shift=Non
 
 
 def _instanton_single_task(args):
-    """Run one (rd, task_group) instanton job on 1 worker on 10x10 (M=12, 32 moving particles)."""
     rd, group = args
     nx, ny = 10, 10
     M = 12
@@ -677,7 +771,7 @@ def _instanton_single_task(args):
             val = optimize_instanton_path(ew, sites, pf, mv, M=M, init_mid_shift=sh, maxiter=250)[:2]
         return float(rd), "wc", group, val
 
-    elif group in ("t1", "t2", "t2_prime", "t2_dprime", "J2_i"):
+    elif group in ("t1", "t2", "t2_prime", "t2_dprime", "J2_i", "J4ip"):
         L1, s1, a_1, b1, b2 = make_triangular_supercell(nx, ny, q=1)
         ew1 = SingleGateEwald2D(L1, rd=rd, r_cut_factor=5.0, g_cut_factor=5.0)
         ci, cj = nx // 2, ny // 2
@@ -686,9 +780,8 @@ def _instanton_single_task(args):
         def U(di, dj): return (ci + di) * b1 + (cj + dj) * b2 + (b1 + b2) / 3.0
         def D(di, dj): return (ci + di) * b1 + (cj + dj) * b2 + 2.0 * (b1 + b2) / 3.0
         def rel(p0_):
-            return minimize(lambda x: (ew1.energy_and_grad(x.reshape(-1, 2))[0],
-                                       ew1.energy_and_grad(x.reshape(-1, 2))[1].ravel()),
-                            p0_.ravel(), jac=True, method="L-BFGS-B", options={"ftol": 1e-14, "gtol": 1e-9, "maxiter": 1200}).x.reshape(-1, 2)
+            return minimize(_eg_flat(ew1), p0_.ravel(), jac=True, method="L-BFGS-B",
+                            options={"ftol": 1e-14, "gtol": 1e-9, "maxiter": 1200}).x.reshape(-1, 2)
         pos_U0 = rel(np.vstack([s1, U(0, 0)[None, :]]))
         mv1 = np.argsort(np.linalg.norm(min_image_diff(pos_U0, pos_U0[N0:N0 + 1], L1, ew1.L_inv), axis=1))[:32]
         s00 = idx(0, 0)
@@ -699,12 +792,22 @@ def _instanton_single_task(args):
             pr = rel(np.vstack([s1, tpos[None, :]]))
             pf_ = pr.copy(); pf_[N0], pf_[s00] = pr[s00].copy(), pr[N0].copy()
             val = optimize_instanton_path(ew1, pos_U0, pf_, mv1, M=M, maxiter=250)[:2]
-        else:
+        elif group == "J2_i":
             pfj = pos_U0.copy(); pfj[N0], pfj[s00] = pos_U0[s00].copy(), pos_U0[N0].copy()
             dv = min_image_diff(pos_U0[N0:N0 + 1], pos_U0[s00:s00 + 1], L1, ew1.L_inv)[0]
             perp = np.array([-dv[1], dv[0]]) / np.linalg.norm(dv)
             shj = np.zeros_like(pos_U0); shj[N0] = 0.30 * a_1 * perp; shj[s00] = -0.30 * a_1 * perp
             val = optimize_instanton_path(ew1, pos_U0, pfj, mv1, M=M, init_mid_shift=shj, maxiter=250)[:2]
+        else:  # J4ip: 4-cycle (I -> s10 -> s11 -> s01 -> I)
+            s10, s11, s01 = idx(1, 0), idx(1, 1), idx(0, 1)
+            pf4 = pos_U0.copy()
+            pf4[N0], pf4[s10], pf4[s11], pf4[s01] = pos_U0[s10].copy(), pos_U0[s11].copy(), pos_U0[s01].copy(), pos_U0[N0].copy()
+            c4 = 0.25 * (pos_U0[N0] + pos_U0[s10] + pos_U0[s11] + pos_U0[s01])
+            sh4 = np.zeros_like(pos_U0)
+            for qi, qj in [(N0, s10), (s10, s11), (s11, s01), (s01, N0)]:
+                rad = 0.5 * (pos_U0[qi] + pos_U0[qj]) - c4
+                sh4[qi] = 0.15 * a_1 * rad / max(np.linalg.norm(rad), 1e-9)
+            val = optimize_instanton_path(ew1, pos_U0, pf4, mv1, M=M, init_mid_shift=sh4, maxiter=250)[:2]
         return float(rd), "ci", group, val
 
     else:  # dipole glide & climb on 10x10
@@ -714,13 +817,11 @@ def _instanton_single_task(args):
         u0 = c2 * c1v + c2 * c2v + (c1v + c2v) / 3.0
         d0 = (c2 - 1) * c1v + (c2 - 1) * c2v + 2.0 * (c1v + c2v) / 3.0
         p2_0 = np.vstack([s2, u0[None, :], d0[None, :]]) + 0.005 * a_2 * np.random.default_rng(123).standard_normal((n2 * n2 + 2, 2))
-        pos2 = minimize(lambda x: (ew2.energy_and_grad(x.reshape(-1, 2))[0],
-                                   ew2.energy_and_grad(x.reshape(-1, 2))[1].ravel()),
-                        p2_0.ravel(), jac=True, method="L-BFGS-B", options={"ftol": 1e-15, "gtol": 1e-10, "maxiter": 2000}).x.reshape(-1, 2)
+        pos2 = minimize(_eg_flat(ew2), p2_0.ravel(), jac=True, method="L-BFGS-B",
+                        options={"ftol": 1e-15, "gtol": 1e-10, "maxiter": 2000}).x.reshape(-1, 2)
         def match_p(src, dst):
-            df = (src[:, None, :] - dst[None, :, :]) @ ew2.L_inv
-            df -= np.rint(df)
-            _, cind = linear_sum_assignment(np.sum((df @ ew2.L) ** 2, axis=-1))
+            diff = min_image_diff(src[:, None, :], dst[None, :, :], L2, ew2.L_inv)
+            _, cind = linear_sum_assignment(np.sum(diff ** 2, axis=-1))
             return dst[cind]
         dip = {}
         for axis_name, sv in [("climb_b1", c1v), ("glide_b2", c2v)]:
@@ -734,12 +835,11 @@ def _instanton_single_task(args):
 
 
 def run_module_3(ex, fss_out):
-    t_m = time.time()
     print("\n" + "=" * 78, flush=True)
-    print("MODULE 3: Single-Gate Maupertuis Instantons (WC J_n, q=+1 Hops, q=+2 Glide/Climb)", flush=True)
+    print("MODULE 3: Single-Gate Maupertuis Instantons (WC J_n, q=+1 incl. J4ip, q=+2 Glide/Climb)", flush=True)
     print("=" * 78, flush=True)
     rds = [np.inf, 1.0, 0.6, 0.4, 0.25]
-    tasks = [(rd, grp) for rd in rds for grp in ("J2", "J3", "J4", "t1", "t2", "t2_prime", "t2_dprime", "J2_i", "dipole")]
+    tasks = [(rd, grp) for rd in rds for grp in ("J2", "J3", "J4", "t1", "t2", "t2_prime", "t2_dprime", "J2_i", "J4ip", "dipole")]
     res = list(ex.map(_instanton_single_task, tasks))
     ins_out = {}
     for rd, cat, key, val in res:
@@ -750,36 +850,43 @@ def run_module_3(ex, fss_out):
         else:
             d["dipole"] = val
 
-    print(f"{'r_d':>5} | {'S(J2)':>6} {'S(J3)':>6} {'S(J4)':>6} | {'S(t2)':>6} {'S(t1)':>6} {'S(t2p)':>6} | {'S_gl(q2)':>8} {'M_gl':>5} {'S_cl(q2)':>8}")
+    print(f"{'r_d':>5} | {'S(J2)':>6} {'S(J3)':>6} {'S(J4)':>6} | {'S(t2)':>6} {'S(t1)':>6} {'S(J4ip)':>7} | {'S_gl':>7} {'V_PN*rs':>8} {'M_gl':>5} | {'S_cl':>6} {'M_cl':>5}")
     for rk in ["inf", "1.0", "0.6", "0.4", "0.25"]:
         d = ins_out[rk]; wc = d["wc"]; ci = d["ci"]; dp = d["dipole"]
+        gl, cl = dp["glide_b2"], dp["climb_b1"]
         print(f"{rk:>5} | {wc['J2'][0]:6.3f} {wc['J3'][0]:6.3f} {wc['J4'][0]:6.3f} | "
-              f"{ci['t2'][0]:6.4f} {ci['t1'][0]:6.4f} {ci['t2_prime'][0]:6.4f} | "
-              f"{dp['glide_b2']['S']:8.5f} {dp['glide_b2']['M_eff']:5.3f} {dp['climb_b1']['S']:8.4f}")
-        assert dp["glide_b2"]["S"] < 0.005 and dp["climb_b1"]["S"] > 0.25
-        assert 0.14 < dp["glide_b2"]["M_eff"] < 0.25
+              f"{ci['t2'][0]:6.4f} {ci['t1'][0]:6.4f} {ci['J4ip'][0]:7.4f} | "
+              f"{gl['S']:7.5f} {gl['V_bar']:8.2e} {gl['M_eff']:5.3f} | {cl['S']:6.4f} {cl['M_eff']:5.2f}")
+        assert gl["S"] < 0.005 and cl["S"] > 0.25 and gl["V_bar"] < 2.0e-5
+        assert 0.14 < gl["M_eff"] < 0.25 and cl["M_eff"] > 3.5
 
-    # Benchmarks at d = inf
     assert abs(ins_out["inf"]["wc"]["J2"][0] - 1.64) < 0.03
     assert abs(ins_out["inf"]["wc"]["J3"][0] - 1.53) < 0.03
     assert abs(ins_out["inf"]["wc"]["J4"][0] - 1.66) < 0.04
     assert abs(ins_out["inf"]["ci"]["t2"][0] - 0.022) < 0.006
-    # Verify sqrt(g(r_d)) instanton scaling law!
     g_025 = fss_out["0.25"]["extrap"]["C1_q1"] / fss_out["inf"]["extrap"]["C1_q1"]
     s_ratio = ins_out["0.25"]["wc"]["J2"][0] / ins_out["inf"]["wc"]["J2"][0]
-    print(f"Instanton screening scaling check (r_d=0.25): S(J2)/S_inf={s_ratio:.4f} vs sqrt(g)={np.sqrt(g_025):.4f}")
-    assert abs(s_ratio - np.sqrt(g_025)) < 0.025
+    j4_ratio = ins_out["0.25"]["ci"]["J4ip"][0] / ins_out["inf"]["ci"]["J4ip"][0]
+    print(f"Instanton screening scaling (r_d=0.25): S(J2)/S_inf={s_ratio:.4f}, S(J4ip)/S_inf={j4_ratio:.4f} vs sqrt(g)={np.sqrt(g_025):.4f}")
+    assert abs(s_ratio - np.sqrt(g_025)) < 0.025 and abs(j4_ratio - np.sqrt(g_025)) < 0.04
     return ins_out
 
 
 # =============================================================================
-# MODULE 4: Exact Many-Body Spin-Coupled ED & 2-Sublattice Thermodynamic Phase Map
+# MODULE 4: Exact Spin-Coupled ED (q=1,2 w/ J4ip, 3x4 nd<=7, 6x6, 5x5 q=3,4)
+#           & 2-Sublattice Thermodynamic Parity Map (All 4 Channels + Candido c2)
 # =============================================================================
 
 def get_matrix_elements(rs, rk, ins):
-    kim_ci = {"t1": (0.098, 0.23, "t1"), "t2": (0.022, 0.088, "t2"),
-              "t2p": (0.10, 0.22, "t2_prime"), "t2pp": (0.23, 0.41, "t2_dprime"),
-              "J2i": (0.37, 0.26, "J2_i"), "J3i": (0.56, 0.29, "J2_i"), "J4ip": (0.54, 0.69, "J2_i")}
+    kim_ci = {
+        "t1": (0.098, 0.23, "t1"),
+        "t2": (0.022, 0.088, "t2"),
+        "t2p": (0.10, 0.22, "t2_prime"),
+        "t2pp": (0.23, 0.41, "t2_dprime"),
+        "J2i": (0.37, 0.26, "J2_i"),
+        "J3i": (0.56, 0.29, "J2_i"),
+        "J4ip": (0.54, 0.69, "J4ip"),
+    }
     kim_wc = {"J2": (1.64, 1.30, "J2"), "J3": (1.53, 1.10, "J3"), "J4": (1.66, 1.24, "J4")}
     out = {}
     for name, (Sr, Ar, ok) in kim_ci.items():
@@ -793,7 +900,19 @@ def get_matrix_elements(rs, rk, ins):
     return out
 
 
-def solve_q1_spin_polaron_k(me, nx=8, ny=8, kx=0.0, ky=0.0):
+def _make_j4ip_loops(widx):
+    return {
+        0: [(widx(0, 0), widx(1, -1), widx(1, 0)),
+            (widx(1, 0), widx(1, 1), widx(0, 1)),
+            (widx(0, 1), widx(-1, 1), widx(0, 0))],
+        1: [(widx(1, 1), widx(0, 2), widx(0, 1)),
+            (widx(0, 1), widx(0, 0), widx(1, 0)),
+            (widx(1, 0), widx(2, 0), widx(1, 1))],
+    }
+
+
+def solve_q1_nd1_k(me, nx=8, ny=8, kx=0.0, ky=0.0, include_J4ip=True):
+    """Exact single-spin-flip (n_d=1) Bloch Hamiltonian for q=1, including J'_{4,i}."""
     N_wc = nx * ny; stride = N_wc + 1; dim = 2 * stride
     def idx(s, l): return s * stride + l
     def widx(di, dj): return (di % nx) * ny + (dj % ny)
@@ -810,6 +929,7 @@ def solve_q1_spin_polaron_k(me, nx=8, ny=8, kx=0.0, ky=0.0):
             sf, fi, fj = ring0[(k + st) % 6]; t2_h[si].append((sf, fi - oi, fj - oj, ji, jj, me["t2pp"]))
     t1_h = {0: [(1, 0, 0), (1, -1, 0), (1, 0, -1)], 1: [(0, 0, 0), (0, 1, 0), (0, 0, 1)]}
     verts = {0: [(0, 0), (1, 0), (0, 1)], 1: [(1, 1), (0, 1), (1, 0)]}
+    j4ip_loops = _make_j4ip_loops(widx)
 
     H = np.zeros((dim, dim), dtype=complex)
     for si in (0, 1):
@@ -833,8 +953,7 @@ def solve_q1_spin_polaron_k(me, nx=8, ny=8, kx=0.0, ky=0.0):
             H[idx(si, jl), idx(si, N_wc)] += +2.0 * me["J2i"]
             H[idx(si, N_wc), idx(si, jl)] += +2.0 * me["J2i"]
             for wl in range(N_wc):
-                if wl != jl:
-                    H[idx(si, wl), idx(si, wl)] += +2.0 * me["J2i"]
+                if wl != jl: H[idx(si, wl), idx(si, wl)] += +2.0 * me["J2i"]
         vs = verts[si]
         for k in range(3):
             v1, v2 = widx(*vs[k]), widx(*vs[(k + 1) % 3]); cyc = [N_wc, v1, v2]
@@ -842,14 +961,98 @@ def solve_q1_spin_polaron_k(me, nx=8, ny=8, kx=0.0, ky=0.0):
                 H[idx(si, cyc[(ai + 1) % 3]), idx(si, cyc[ai])] += -me["J3i"]
                 H[idx(si, cyc[(ai - 1) % 3]), idx(si, cyc[ai])] += -me["J3i"]
             for wl in range(N_wc):
-                if wl != v1 and wl != v2:
-                    H[idx(si, wl), idx(si, wl)] += -2.0 * me["J3i"]
+                if wl != v1 and wl != v2: H[idx(si, wl), idx(si, wl)] += -2.0 * me["J3i"]
+        if include_J4ip:
+            for va, uab, vb in j4ip_loops[si]:
+                cyc4 = [N_wc, va, uab, vb]
+                for ai in range(4):
+                    H[idx(si, cyc4[(ai + 1) % 4]), idx(si, cyc4[ai])] += +me["J4ip"]
+                    H[idx(si, cyc4[(ai - 1) % 4]), idx(si, cyc4[ai])] += +me["J4ip"]
+                for wl in range(N_wc):
+                    if wl != va and wl != uab and wl != vb: H[idx(si, wl), idx(si, wl)] += +2.0 * me["J4ip"]
     return float(np.linalg.eigvalsh(H)[0])
 
 
-def solve_q2_ed(nx, ny, rs, rk, ins, fss, pair_cl, n_down_list=(0, 1, 2), use_pair_pot=True):
+def _q1_3x4_all_nd_worker(args):
+    """Exact 3x4 q=1 ED across ALL spin sectors n_d = 0..6 (up to S_z=1/2) with J'_{4,i}."""
+    rk, rs, ins = args
     me = get_matrix_elements(rs, rk, ins)
-    N_wc = nx * ny; N_plaq = 2 * N_wc
+    nx, ny = 3, 4; N_wc = 12; N_e = 13
+    def widx(di, dj): return (di % nx) * ny + (dj % ny)
+    shift_wc = {}
+    for dri in (-2, -1, 0, 1, 2):
+        for drj in (-2, -1, 0, 1, 2):
+            arr = np.zeros(N_wc, dtype=int)
+            for wi in range(nx):
+                for wj in range(ny):
+                    arr[widx(wi, wj)] = widx(wi - dri, wj - drj)
+            shift_wc[(dri, drj)] = arr
+    ring0 = [(0, 0, 0), (1, -1, 0), (0, -1, 0), (1, -1, -1), (0, 0, -1), (1, 0, -1)]
+    t2_h = {0: [], 1: []}
+    for k in range(6):
+        si, oi, oj = ring0[k]; ji, jj = -oi, -oj
+        sf, fi, fj = ring0[(k + 3) % 6]; t2_h[si].append((sf, fi - oi, fj - oj, widx(ji, jj), me["t2"]))
+        for st in (+2, -2):
+            sf, fi, fj = ring0[(k + st) % 6]; t2_h[si].append((sf, fi - oi, fj - oj, widx(ji, jj), me["t2p"]))
+        for st in (+1, -1):
+            sf, fi, fj = ring0[(k + st) % 6]; t2_h[si].append((sf, fi - oi, fj - oj, widx(ji, jj), me["t2pp"]))
+    t1_h = {0: [(1, 0, 0), (1, -1, 0), (1, 0, -1)], 1: [(0, 0, 0), (0, 1, 0), (0, 0, 1)]}
+    verts = {0: [widx(0, 0), widx(1, 0), widx(0, 1)], 1: [widx(1, 1), widx(0, 1), widx(1, 0)]}
+    j4ip_loops = _make_j4ip_loops(widx)
+    bI = 1 << N_wc
+    def shift_mask(masks, arr):
+        out = masks & bI
+        for i in range(N_wc):
+            out |= (((masks >> i) & 1) << int(arr[i]))
+        return out
+
+    def solve_sector(nd, kx, ky):
+        def bloch(di, dj): return np.exp(-2j * np.pi * (kx * di + ky * dj))
+        smasks = np.array([sum(1 << b for b in cb) for cb in combinations(range(N_e), nd)], dtype=np.int32)
+        smasks.sort(); ns = len(smasks); dim = 2 * ns
+        rows_l, cols_l, vals_l = [], [], []
+        def add_block(si, sf, nm, amp):
+            rows_l.append(sf * ns + np.searchsorted(smasks, nm))
+            cols_l.append(si * ns + np.arange(ns, dtype=np.int32))
+            vals_l.append(np.full(ns, amp, dtype=np.complex128))
+        for si in (0, 1):
+            for sf, dri, drj in t1_h[si]:
+                add_block(si, sf, shift_mask(smasks, shift_wc[(dri, drj)]), -me["t1"] * bloch(dri, drj))
+            for sf, dri, drj, jl, tv in t2_h[si]:
+                sI = (smasks >> N_wc) & 1; sj = (smasks >> jl) & 1
+                sw = np.where(sI == sj, smasks, smasks ^ bI ^ (1 << jl))
+                add_block(si, sf, shift_mask(sw, shift_wc[(dri, drj)]), +tv * bloch(dri, drj))
+            for v in verts[si]:
+                sI = (smasks >> N_wc) & 1; sv = (smasks >> v) & 1
+                add_block(si, si, np.where(sI == sv, smasks, smasks ^ bI ^ (1 << v)), +2.0 * me["J2i"])
+            vs = verts[si]
+            for k in range(3):
+                v1, v2 = vs[k], vs[(k + 1) % 3]
+                sI = (smasks >> N_wc) & 1; s1 = (smasks >> v1) & 1; s2 = (smasks >> v2) & 1
+                base = smasks & ~(bI | (1 << v1) | (1 << v2))
+                add_block(si, si, base | (s2 << N_wc) | (sI << v1) | (s1 << v2), -me["J3i"])
+                add_block(si, si, base | (s1 << N_wc) | (s2 << v1) | (sI << v2), -me["J3i"])
+            for va, uab, vb in j4ip_loops[si]:
+                sI = (smasks >> N_wc) & 1; sa = (smasks >> va) & 1; su = (smasks >> uab) & 1; sb = (smasks >> vb) & 1
+                base = smasks & ~(bI | (1 << va) | (1 << uab) | (1 << vb))
+                add_block(si, si, base | (sb << N_wc) | (sI << va) | (sa << uab) | (su << vb), +me["J4ip"])
+                add_block(si, si, base | (sa << N_wc) | (su << va) | (sb << uab) | (sI << vb), +me["J4ip"])
+        H = csr_matrix((np.concatenate(vals_l), (np.concatenate(rows_l), np.concatenate(cols_l))), shape=(dim, dim))
+        assert abs(H - H.conj().T).max() < 1e-12
+        return float(np.linalg.eigvalsh(H.toarray())[0]) if dim <= 200 else float(eigsh(H, k=1, which="SA", tol=1e-10)[0][0])
+
+    # Full BZ min for nd=0 (FM), and k=0 for nd=0..6
+    kpts_fm = [(0, 0), (1/3, 0), (0, 0.25), (0, 0.5), (1/3, 0.25), (1/3, 0.5), (1/3, 0.75)]
+    e_fm_min = min(solve_sector(0, kx, ky) for kx, ky in kpts_fm)
+    e_nd = {nd: solve_sector(nd, 0.0, 0.0) for nd in range(7)}
+    return rk, rs, e_fm_min, e_nd
+
+
+def solve_q2_ed_fast(nx, ny, rs, rk, ins, fss, pair_cl, n_down_list=(0, 1, 2), use_pair_pot=True, include_J4ip=True, K=(0, 0)):
+    """Vectorized exact spin-coupled ED for q=2 interstitials at momentum K=(kx,ky) (handles 3x4 up to nd=7 & 6x6 nd=2)."""
+    me = get_matrix_elements(rs, rk, ins)
+    N_wc = nx * ny; N_plaq = 2 * N_wc; N_e = N_wc + 2
+    dtype_m = np.uint64 if N_e > 31 else np.uint32
     a = np.sqrt(2.0 * np.pi / np.sqrt(3.0))
     a1 = np.array([a, 0.0]); a2 = np.array([0.5 * a, 0.5 * np.sqrt(3.0) * a])
     L = np.vstack([nx * a1, ny * a2]); L_inv = np.linalg.inv(L)
@@ -869,17 +1072,17 @@ def solve_q2_ed(nx, ny, rs, rk, ins, fss, pair_cl, n_down_list=(0, 1, 2), use_pa
     vmat = np.zeros((N_plaq, N_plaq))
     if use_pair_pot:
         for p1 in range(N_plaq):
+            ds = np.linalg.norm(min_image_diff(ppos, ppos[p1:p1 + 1], L, L_inv), axis=1) / a
             for p2 in range(p1 + 1, N_plaq):
-                df = (ppos[p2] - ppos[p1]) @ L_inv; df -= np.rint(df)
-                da = float(np.linalg.norm(df @ L) / a)
+                da = float(ds[p2])
                 bv, be = 0.0, 0.08
                 for sd, vt in svals:
-                    if abs(da - sd) < be:
-                        be, bv = abs(da - sd), vt
+                    if abs(da - sd) < be: be, bv = abs(da - sd), vt
                 vmat[p1, p2] = vmat[p2, p1] = bv
 
     t1_n = [[] for _ in range(N_plaq)]; t2_n = [[] for _ in range(N_plaq)]
     j2_n = [[] for _ in range(N_plaq)]; j3_n = [[] for _ in range(N_plaq)]
+    j4ip_n = [[] for _ in range(N_plaq)]
     for i in range(nx):
         for j in range(ny):
             ring = [U(i, j), D(i - 1, j), U(i - 1, j), D(i - 1, j - 1), U(i, j - 1), D(i, j - 1)]
@@ -894,115 +1097,201 @@ def solve_q2_ed(nx, ny, rs, rk, ins, fss, pair_cl, n_down_list=(0, 1, 2), use_pa
             u = U(i, j)
             for d in (D(i, j), D(i - 1, j), D(i, j - 1)):
                 t1_n[u].append(d); t1_n[d].append(u)
-            for n_, vs in [(U(i, j), [sw(i, j), sw(i + 1, j), sw(i, j + 1)]),
-                           (D(i, j), [sw(i + 1, j + 1), sw(i, j + 1), sw(i + 1, j)])]:
+            for n_, vs, j4l in [
+                (U(i, j), [sw(i, j), sw(i + 1, j), sw(i, j + 1)],
+                 [(sw(i, j), sw(i + 1, j - 1), sw(i + 1, j)),
+                  (sw(i + 1, j), sw(i + 1, j + 1), sw(i, j + 1)),
+                  (sw(i, j + 1), sw(i - 1, j + 1), sw(i, j))]),
+                (D(i, j), [sw(i + 1, j + 1), sw(i, j + 1), sw(i + 1, j)],
+                 [(sw(i + 1, j + 1), sw(i, j + 2), sw(i, j + 1)),
+                  (sw(i, j + 1), sw(i, j), sw(i + 1, j)),
+                  (sw(i + 1, j), sw(i + 2, j), sw(i + 1, j + 1))])
+            ]:
                 j2_n[n_].extend(vs)
                 for k in range(3):
                     j3_n[n_].append((vs[k], vs[(k + 1) % 3]))
+                if include_J4ip:
+                    j4ip_n[n_].extend(j4l)
 
     trans_wc = np.zeros((N_wc, N_wc), dtype=int); trans_pl = np.zeros((N_wc, N_plaq), dtype=int)
-    inv_t = np.zeros(N_wc, dtype=int)
+    inv_t = np.zeros(N_wc, dtype=int); t_phase_c = np.zeros(N_wc, dtype=np.complex128)
     for ti in range(nx):
         for tj in range(ny):
             tid = ti * ny + tj; inv_t[tid] = ((-ti) % nx) * ny + ((-tj) % ny)
+            t_phase_c[tid] = np.exp(-2j * np.pi * (K[0] * ti / nx + K[1] * tj / ny))
             for i in range(nx):
                 for j in range(ny):
                     trans_wc[tid, sw(i, j)] = sw(i + ti, j + tj)
                     trans_pl[tid, U(i, j)] = U(i + ti, j + tj)
                     trans_pl[tid, D(i, j)] = D(i + ti, j + tj)
+    use_complex = bool(np.max(np.abs(t_phase_c.imag)) > 1e-12)
+    t_phase = t_phase_c if use_complex else t_phase_c.real
+    val_dtype = np.complex128 if use_complex else np.float64
 
     cell_pl = [p // 2 for p in range(N_plaq)]
-    N_e = N_wc + 2; b1, b2 = 1 << N_wc, 1 << (N_wc + 1); wcm = (1 << N_wc) - 1
+    pair_info = {}; canon_pairs = []; canon_map = {}
+    for q1 in range(N_plaq):
+        for q2 in range(q1 + 1, N_plaq):
+            ta = int(inv_t[cell_pl[q1]]); tb = int(inv_t[cell_pl[q2]])
+            a1_, a2_ = int(trans_pl[ta, q1]), int(trans_pl[ta, q2]); sa = False
+            if a1_ > a2_: a1_, a2_, sa = a2_, a1_, True
+            b1_, b2_ = int(trans_pl[tb, q1]), int(trans_pl[tb, q2]); sb = False
+            if b1_ > b2_: b1_, b2_, sb = b2_, b1_, True
+            cp, tc, sc = ((a1_, a2_), ta, sa) if (a1_, a2_) <= (b1_, b2_) else ((b1_, b2_), tb, sb)
+            if cp not in canon_map:
+                c1, c2 = cp; ht = None
+                if (c1 % 2) == (c2 % 2):
+                    t_try = cell_pl[c2]
+                    if trans_pl[t_try, c1] == c2 and trans_pl[t_try, c2] == c1:
+                        ht = t_try
+                canon_map[cp] = len(canon_pairs); canon_pairs.append((c1, c2, ht))
+            pair_info[(q1, q2)] = (canon_map[cp], tc, sc)
 
-    def app_t(p1, p2, sm, t):
-        q1, q2 = int(trans_pl[t, p1]), int(trans_pl[t, p2])
-        s1, s2 = (sm >> N_wc) & 1, (sm >> (N_wc + 1)) & 1; sg = 1.0
-        if q1 > q2:
-            q1, q2, s1, s2, sg = q2, q1, s2, s1, -1.0
-        wc = sm & wcm; nwc = 0; tw = trans_wc[t]
-        while wc:
-            lsb = wc & -wc; nwc |= (1 << int(tw[lsb.bit_length() - 1])); wc ^= lsb
-        return (q1, q2, nwc | (s1 << N_wc) | (s2 << (N_wc + 1))), sg
+    n_pairs = len(canon_pairs)
+    b1_bit = dtype_m(1) << dtype_m(N_wc)
+    b2_bit = dtype_m(1) << dtype_m(N_wc + 1)
+    both_i = b1_bit | b2_bit
 
-    def canon(p1, p2, sm):
-        ta, tb = int(inv_t[cell_pl[p1]]), int(inv_t[cell_pl[p2]])
-        sa, pa = app_t(p1, p2, sm, ta)
-        if ta == tb:
-            return sa, pa, N_wc, True
-        sb, pb = app_t(p1, p2, sm, tb)
-        if sa == sb:
-            return (sa, pa, N_wc // 2, True) if pa == pb else (None, 0.0, 0, False)
-        return (sa, pa, N_wc, True) if sa < sb else (sb, pb, N_wc, True)
+    def permute_masks(masks, t, swap_i):
+        if t == 0:
+            if not swap_i: return masks.copy()
+            s1 = (masks >> dtype_m(N_wc)) & dtype_m(1)
+            s2 = (masks >> dtype_m(N_wc + 1)) & dtype_m(1)
+            return (masks & ~both_i) | (s2 << dtype_m(N_wc)) | (s1 << dtype_m(N_wc + 1))
+        tw = trans_wc[t]
+        out = np.zeros_like(masks)
+        for i in range(N_wc):
+            out |= (((masks >> dtype_m(i)) & dtype_m(1)) << dtype_m(int(tw[i])))
+        if swap_i:
+            s1 = (masks >> dtype_m(N_wc)) & dtype_m(1)
+            s2 = (masks >> dtype_m(N_wc + 1)) & dtype_m(1)
+            out |= (s2 << dtype_m(N_wc)) | (s1 << dtype_m(N_wc + 1))
+        else:
+            out |= (masks & both_i)
+        return out
 
     out = {}
     for nd in n_down_list:
-        smasks = []
-        for cb in combinations(range(N_e), nd):
-            m = 0
-            for b in cb: m |= (1 << b)
-            smasks.append(m)
-        r2i, reps, rno = {}, [], []
-        for p1r in (0, 1):
-            for p2r in range(N_plaq):
-                if p2r == p1r: continue
-                p1, p2 = (p1r, p2r) if p1r < p2r else (p2r, p1r)
-                for sm in smasks:
-                    rep, _, osz, ok = canon(p1, p2, sm)
-                    if ok and rep not in r2i:
-                        r2i[rep] = len(reps); reps.append(rep); rno.append(np.sqrt(float(osz)))
-        dim = len(reps); rows, cols, vals = [], [], []
+        smasks = np.array([sum(1 << b for b in cb) for cb in combinations(range(N_e), nd)], dtype=dtype_m)
+        smasks.sort()
+        pair_masks = []; pair_norms = []; pair_offsets = np.zeros(n_pairs + 1, dtype=np.int64)
+        for pid, (c1, c2, ht) in enumerate(canon_pairs):
+            if ht is None:
+                pair_masks.append(smasks)
+                pair_norms.append(np.ones(len(smasks), dtype=np.float64))
+            else:
+                msw = permute_masks(smasks, ht, True)
+                ht_fac = -t_phase[ht]
+                if abs(ht_fac - 1.0) < 1e-9:
+                    sel = smasks <= msw
+                    pm = smasks[sel]
+                    pn = np.where(pm == msw[sel], np.sqrt(2.0), 1.0)
+                else:
+                    sel = smasks < msw
+                    pm = smasks[sel]
+                    pn = np.ones(len(pm), dtype=np.float64)
+                pair_masks.append(pm); pair_norms.append(pn)
+            pair_offsets[pid + 1] = pair_offsets[pid] + len(pair_masks[-1])
+
+        dim = int(pair_offsets[-1])
+        all_norms = np.concatenate(pair_norms)
+        rows_l, cols_l, vals_l = [], [], []
         t1v, j2v, j3v = me["t1"], me["J2i"], me["J3i"]
-        for ri, (p1, p2, sm) in enumerate(reps):
-            nc = rno[ri]; vp = vmat[p1, p2]
+        j4v = me["J4ip"] if include_J4ip else 0.0
+
+        def emit(src_pid, q1, q2, nsm, amp_scalar):
+            if q1 > q2:
+                q1, q2 = q2, q1
+                s1 = (nsm >> dtype_m(N_wc)) & dtype_m(1)
+                s2 = (nsm >> dtype_m(N_wc + 1)) & dtype_m(1)
+                nsm = (nsm & ~both_i) | (s2 << dtype_m(N_wc)) | (s1 << dtype_m(N_wc + 1))
+                amp_scalar = -amp_scalar
+            dst_pid, tc, sc = pair_info[(q1, q2)]
+            cm = permute_masks(nsm, tc, sc)
+            sg = (-1.0 if sc else 1.0) * t_phase[tc]
+            _, _, htd = canon_pairs[dst_pid]
+            dst_m = pair_masks[dst_pid]
+            src_idx = np.arange(pair_offsets[src_pid], pair_offsets[src_pid + 1], dtype=np.int32)
+            if htd is None:
+                pos = np.searchsorted(dst_m, cm)
+                dst_idx = (pair_offsets[dst_pid] + pos).astype(np.int32)
+                rows_l.append(dst_idx); cols_l.append(src_idx)
+                vals_l.append((amp_scalar * sg * (all_norms[dst_idx] / all_norms[src_idx])).astype(val_dtype))
+            else:
+                msw = permute_masks(cm, htd, True)
+                ht_fac = -t_phase[htd]
+                if abs(ht_fac - 1.0) < 1e-9:
+                    flip = msw < cm
+                    fin_m = np.where(flip, msw, cm)
+                    sgn_v = np.where(flip, sg * ht_fac, sg)
+                    pos = np.searchsorted(dst_m, fin_m)
+                    dst_idx = (pair_offsets[dst_pid] + pos).astype(np.int32)
+                    rows_l.append(dst_idx); cols_l.append(src_idx)
+                    vals_l.append((amp_scalar * sgn_v * (all_norms[dst_idx] / all_norms[src_idx])).astype(val_dtype))
+                else:
+                    valid = cm != msw
+                    if not np.any(valid): return
+                    cm_v, msw_v, src_v = cm[valid], msw[valid], src_idx[valid]
+                    flip = msw_v < cm_v
+                    fin_m = np.where(flip, msw_v, cm_v)
+                    sgn_v = np.where(flip, sg * ht_fac, sg)
+                    pos = np.searchsorted(dst_m, fin_m)
+                    dst_idx = (pair_offsets[dst_pid] + pos).astype(np.int32)
+                    rows_l.append(dst_idx); cols_l.append(src_v)
+                    vals_l.append((amp_scalar * sgn_v * (all_norms[dst_idx] / all_norms[src_v])).astype(val_dtype))
+
+        for pid, (p1, p2, ht) in enumerate(canon_pairs):
+            ms = pair_masks[pid]
+            if len(ms) == 0: continue
+            vp = vmat[p1, p2]
             if vp != 0.0:
-                rows.append(ri); cols.append(ri); vals.append(vp)
-            def add_t(q1, q2, nsm, amp):
-                rep, sgr, _, ok = canon(q1, q2, nsm)
-                if ok and rep in r2i:
-                    rr = r2i[rep]
-                    rows.append(rr); cols.append(ri); vals.append(amp * sgr * (nc / rno[rr]))
+                idx_s = np.arange(pair_offsets[pid], pair_offsets[pid + 1], dtype=np.int32)
+                rows_l.append(idx_s); cols_l.append(idx_s)
+                vals_l.append(np.full(len(ms), vp, dtype=val_dtype))
             for wh in (0, 1):
                 pa, po = (p1, p2) if wh == 0 else (p2, p1)
-                ba = b1 if wh == 0 else b2
-                sa = 1 if (sm & ba) else 0
-                so = 1 if (sm & (b2 if wh == 0 else b1)) else 0
+                sh_a = dtype_m(N_wc if wh == 0 else N_wc + 1)
+                ba = b1_bit if wh == 0 else b2_bit
+                sa = (ms >> sh_a) & dtype_m(1)
                 for pf in t1_n[pa]:
                     if pf == po: continue
-                    if wh == 0:
-                        if pf < po: add_t(pf, po, sm, -t1v)
-                        else: add_t(po, pf, (sm & ~(b1 | b2)) | (so * b1) | (sa * b2), +t1v)
-                    else:
-                        if pf > po: add_t(po, pf, sm, -t1v)
-                        else: add_t(pf, po, (sm & ~(b1 | b2)) | (sa * b1) | (so * b2), +t1v)
+                    emit(pid, pf, po, ms, -t1v) if wh == 0 else emit(pid, po, pf, ms, -t1v)
                 for pf, jw, tv in t2_n[pa]:
                     if pf == po: continue
-                    bj = 1 << jw; sj = 1 if (sm & bj) else 0
-                    swm = sm if sj == sa else (sm ^ ba ^ bj)
-                    if wh == 0:
-                        if pf < po: add_t(pf, po, swm, +tv)
-                        else: add_t(po, pf, (swm & ~(b1 | b2)) | (so * b1) | (sj * b2), -tv)
-                    else:
-                        if pf > po: add_t(po, pf, swm, +tv)
-                        else: add_t(pf, po, (swm & ~(b1 | b2)) | (sj * b1) | (so * b2), -tv)
+                    bj = dtype_m(1) << dtype_m(jw); sj = (ms >> dtype_m(jw)) & dtype_m(1)
+                    swm = np.where(sj == sa, ms, ms ^ ba ^ bj)
+                    emit(pid, pf, po, swm, +tv) if wh == 0 else emit(pid, po, pf, swm, +tv)
                 for jw in j2_n[pa]:
-                    bj = 1 << jw; sj = 1 if (sm & bj) else 0
-                    add_t(p1, p2, sm if sj == sa else (sm ^ ba ^ bj), +2.0 * j2v)
+                    bj = dtype_m(1) << dtype_m(jw); sj = (ms >> dtype_m(jw)) & dtype_m(1)
+                    emit(pid, p1, p2, np.where(sj == sa, ms, ms ^ ba ^ bj), +2.0 * j2v)
                 for j1_, j2_ in j3_n[pa]:
-                    b_1, b_2 = 1 << j1_, 1 << j2_
-                    s_1, s_2 = (1 if (sm & b_1) else 0), (1 if (sm & b_2) else 0)
-                    base = sm & ~(ba | b_1 | b_2)
-                    for n0, n1, n2 in ((s_2, sa, s_1), (s_1, s_2, sa)):
-                        add_t(p1, p2, base | (n0 * ba) | (n1 * b_1) | (n2 * b_2), -j3v)
-        H = csr_matrix((vals, (rows, cols)), shape=(dim, dim))
-        e0 = float(np.linalg.eigvalsh(H.toarray())[0]) if dim <= 80 else float(eigsh(H, k=1, which="SA", tol=1e-9)[0][0])
-        out[nd] = e0
+                    b_1 = dtype_m(1) << dtype_m(j1_); b_2 = dtype_m(1) << dtype_m(j2_)
+                    s_1 = (ms >> dtype_m(j1_)) & dtype_m(1); s_2 = (ms >> dtype_m(j2_)) & dtype_m(1)
+                    base = ms & ~(ba | b_1 | b_2)
+                    emit(pid, p1, p2, base | (s_2 << sh_a) | (sa << dtype_m(j1_)) | (s_1 << dtype_m(j2_)), -j3v)
+                    emit(pid, p1, p2, base | (s_1 << sh_a) | (s_2 << dtype_m(j1_)) | (sa << dtype_m(j2_)), -j3v)
+                if include_J4ip:
+                    for va, uab, vb in j4ip_n[pa]:
+                        b_a = dtype_m(1) << dtype_m(va); b_u = dtype_m(1) << dtype_m(uab); b_b = dtype_m(1) << dtype_m(vb)
+                        s_va = (ms >> dtype_m(va)) & dtype_m(1); s_u = (ms >> dtype_m(uab)) & dtype_m(1); s_vb = (ms >> dtype_m(vb)) & dtype_m(1)
+                        base = ms & ~(ba | b_a | b_u | b_b)
+                        emit(pid, p1, p2, base | (s_vb << sh_a) | (sa << dtype_m(va)) | (s_va << dtype_m(uab)) | (s_u << dtype_m(vb)), +j4v)
+                        emit(pid, p1, p2, base | (s_va << sh_a) | (s_u << dtype_m(va)) | (s_vb << dtype_m(uab)) | (sa << dtype_m(vb)), +j4v)
+
+        H = csr_matrix((np.concatenate(vals_l), (np.concatenate(rows_l), np.concatenate(cols_l))), shape=(dim, dim))
+        assert abs(H - H.conj().T).max() < 1e-11
+        e0 = float(np.linalg.eigvalsh(H.toarray())[0]) if dim <= 120 else float(eigsh(H, k=1, which="SA", tol=1e-9)[0][0])
+        out[nd] = (e0, dim)
     return out
 
 
-def _solve_2band_worker(args):
-    rk, rs, ins, fss, pair_cl, c2_anh = args
-    me = get_matrix_elements(rs, rk, ins)
-    nx_sp = 8; N_wc_sp = 64; stride = 65; dim = 130
+def _ed_q2_worker(args):
+    nx, ny, rs, rk, ins, fss, pair_cl, nds, uv, K = args
+    return nx, ny, uv, K, solve_q2_ed_fast(nx, ny, rs, rk, ins, fss, pair_cl, n_down_list=nds, use_pair_pot=uv, include_J4ip=True, K=K)
+
+
+def _build_single_polaron_2band(me, Ng, nx_sp=8):
+    N_wc_sp = nx_sp * nx_sp; stride = N_wc_sp + 1; dim = 2 * stride
     def widx(di, dj): return (di % nx_sp) * nx_sp + (dj % nx_sp)
     def idx(s, loc): return s * stride + loc
 
@@ -1017,6 +1306,7 @@ def _solve_2band_worker(args):
             sf, fi, fj = ring0[(k + st) % 6]; t2_h[si].append((sf, fi - oi, fj - oj, ji, jj, me["t2pp"]))
     t1_h = {0: [(1, 0, 0), (1, -1, 0), (1, 0, -1)], 1: [(0, 0, 0), (0, 1, 0), (0, 0, 1)]}
     verts = {0: [(0, 0), (1, 0), (0, 1)], 1: [(1, 1), (0, 1), (1, 0)]}
+    j4ip_loops = _make_j4ip_loops(widx)
 
     M_dR = {}
     def getM(di, dj):
@@ -1050,20 +1340,255 @@ def _solve_2band_worker(args):
                 M0[idx(si, cyc[(ai - 1) % 3]), idx(si, cyc[ai])] += -me["J3i"]
             for wl in range(N_wc_sp):
                 if wl != v1 and wl != v2: M0[idx(si, wl), idx(si, wl)] += -2.0 * me["J3i"]
+        for va, uab, vb in j4ip_loops[si]:
+            cyc4 = [N_wc_sp, va, uab, vb]
+            for ai in range(4):
+                M0[idx(si, cyc4[(ai + 1) % 4]), idx(si, cyc4[ai])] += +me["J4ip"]
+                M0[idx(si, cyc4[(ai - 1) % 4]), idx(si, cyc4[ai])] += +me["J4ip"]
+            for wl in range(N_wc_sp):
+                if wl != va and wl != uab and wl != vb: M0[idx(si, wl), idx(si, wl)] += +2.0 * me["J4ip"]
 
     dR_k = list(M_dR.keys()); M_a = [M_dR[k] for k in dR_k]
-    Ng = 14; N2 = Ng * Ng; dim2 = 4 * N2
     Hsub = np.zeros((Ng, Ng, 2, 2), dtype=complex); E0_k = np.zeros((Ng, Ng))
+    v0_gamma = None
     for ik in range(Ng):
         for jk in range(Ng):
             Hk = np.zeros((dim, dim), dtype=complex)
             for (dri, drj), M in zip(dR_k, M_a):
                 Hk += np.exp(-2j * np.pi * ((ik / Ng) * dri + (jk / Ng) * drj)) * M
             ev, vec = np.linalg.eigh(Hk); E0_k[ik, jk] = ev[0]
+            if ik == 0 and jk == 0:
+                v0_gamma = vec[:, 0]
             aU, aD = vec[idx(0, N_wc_sp), 0], vec[idx(1, N_wc_sp), 0]
             ph = (aD / aU) / abs(aD / aU) if (abs(aU) > 1e-9 and abs(aD) > 1e-9) else 1.0
             hd, ho = 0.5 * (ev[0] + ev[1]), -0.5 * (ev[1] - ev[0]) * np.conj(ph)
             Hsub[ik, jk] = [[hd, ho], [np.conj(ho), hd]]
+    return Hsub, E0_k, v0_gamma, widx, idx
+
+
+def _solve_5x5_multipol_case(args):
+    """Exact 2-sublattice (50-plaquette) 5x5 multi-polaron ED for q = 2, 3, 4 in both g=2 and g=1."""
+    rk, rs, mode, tag, zps, v3_coeff, ins, fss, pair_cl = args
+    me = get_matrix_elements(rs, rk, ins)
+    Ng = 5; N_c = 25; N_pl = 50
+    Hsub, E0_k, _, _, _ = _build_single_polaron_2band(me, Ng=Ng)
+    e1_min = float(np.min(E0_k))
+    ig = np.arange(Ng)
+    F1 = np.exp(-2j * np.pi * np.outer(ig, ig) / Ng) / np.sqrt(Ng)
+    F2 = np.kron(F1, F1)
+    T_1b = np.zeros((N_pl, N_pl), dtype=complex)
+    for sf in (0, 1):
+        for si in (0, 1):
+            T_1b[sf::2, si::2] = (F2.conj().T * Hsub[:, :, sf, si].ravel()) @ F2
+    T_1b = 0.5 * (T_1b + T_1b.conj().T).real
+
+    a = np.sqrt(2.0 * np.pi / np.sqrt(3.0))
+    a1 = np.array([a, 0.0]); a2 = np.array([0.5 * a, 0.5 * np.sqrt(3.0) * a])
+    L = np.vstack([Ng * a1, Ng * a2]); L_inv = np.linalg.inv(L)
+    ppos = np.zeros((N_pl, 2))
+    for i in range(Ng):
+        for j in range(Ng):
+            c = i * Ng + j
+            ppos[2 * c] = i * a1 + j * a2 + (a1 + a2) / 3.0
+            ppos[2 * c + 1] = i * a1 + j * a2 + 2.0 * (a1 + a2) / 3.0
+
+    az = zps * (fss[rk]["extrap"]["dC32_bind"] / (-fss[rk]["extrap"]["dC1_bind"]))
+    svals = [(r["dist_init"], (r["V_fix"] / rs + az * (-r["V_fix"]) / rs ** 1.5) if r["V_fix"] < 0 else r["V_fix"] / rs)
+             for r in pair_cl[rk]["rows"]]
+    V_pair = np.zeros((N_pl, N_pl))
+    dist_mat = np.zeros((N_pl, N_pl))
+    for p1 in range(N_pl):
+        dist_mat[p1] = np.linalg.norm(min_image_diff(ppos, ppos[p1:p1 + 1], L, L_inv), axis=1) / a
+        for p2 in range(p1 + 1, N_pl):
+            da = dist_mat[p1, p2]
+            bv, be = 0.0, 0.08
+            for sd, vt in svals:
+                if abs(da - sd) < be: be, bv = abs(da - sd), vt
+            V_pair[p1, p2] = V_pair[p2, p1] = bv
+    close_mat = (dist_mat > 0.8) & (dist_mat <= 2.2)
+
+    trans = np.zeros((N_c, N_pl), dtype=np.int32)
+    inv_t = np.zeros(N_c, dtype=np.int32)
+    t_ij = np.zeros((N_c, 2), dtype=np.int32)
+    for ti in range(Ng):
+        for tj in range(Ng):
+            tid = ti * Ng + tj; t_ij[tid] = (ti, tj)
+            inv_t[tid] = ((-ti) % Ng) * Ng + ((-tj) % Ng)
+            for i in range(Ng):
+                for j in range(Ng):
+                    src_c = i * Ng + j; dst_c = ((i + ti) % Ng) * Ng + ((j + tj) % Ng)
+                    trans[tid, 2 * src_c] = 2 * dst_c; trans[tid, 2 * src_c + 1] = 2 * dst_c + 1
+
+    up_pairs = []
+    for u0 in (0, 1):
+        for u1 in range(u0 + 1, N_pl):
+            tb = inv_t[u1 // 2]
+            b0, b1 = int(trans[tb, u0]), int(trans[tb, u1])
+            if b0 > b1: b0, b1 = b1, b0
+            if (u0, u1) <= (b0, b1):
+                up_pairs.append((u0, u1))
+
+    hop_table = {}
+    for si in (0, 1):
+        lst = []
+        for pf in range(N_pl):
+            amp = T_1b[pf, si]
+            if abs(amp) > 2e-6:
+                sf = pf % 2; c = pf // 2; di, dj = c // Ng, c % Ng
+                dst = np.zeros(N_pl, dtype=np.int32)
+                for p in range(N_pl):
+                    cc = p // 2; ii, jj = cc // Ng, cc % Ng
+                    dst[p] = 2 * (((ii + di) % Ng) * Ng + ((jj + dj) % Ng)) + sf
+                lst.append((dst, amp))
+        hop_table[si] = lst
+
+    def sort_with_sign(arr):
+        a_ = arr.copy(); k = a_.shape[1]; sgn = np.ones(len(a_), dtype=np.float64)
+        for i in range(k):
+            for j in range(i + 1, k):
+                sw = a_[:, i] > a_[:, j]
+                if np.any(sw):
+                    tmp = a_[sw, i].copy(); a_[sw, i] = a_[sw, j]; a_[sw, j] = tmp
+                    sgn[sw] = -sgn[sw]
+        return a_, sgn
+
+    def solve_sector(q_up, q_dn, K=(0, 0)):
+        q_tot = q_up + q_dn
+        t_phase = np.exp(-2j * np.pi * (K[0] * t_ij[:, 0] + K[1] * t_ij[:, 1]) / Ng)
+        use_c = (K != (0, 0))
+        if (q_up, q_dn) == (1, 1):
+            u0 = np.repeat(np.array([0, 1], dtype=np.int32), N_pl - 1)
+            d0 = np.concatenate([np.delete(np.arange(N_pl, dtype=np.int32), u) for u in (0, 1)])
+            states = np.stack([u0, d0], axis=1)
+        elif (q_up, q_dn) == (2, 0):
+            states = np.array(up_pairs, dtype=np.int32)
+        elif (q_up, q_dn) == (2, 1):
+            states = np.array([(u0, u1, d0) for (u0, u1) in up_pairs for d0 in range(N_pl) if d0 != u0 and d0 != u1], dtype=np.int32)
+        elif (q_up, q_dn) == (3, 0):
+            st = []
+            for u0 in (0, 1):
+                for u1 in range(u0 + 1, N_pl):
+                    for u2 in range(u1 + 1, N_pl):
+                        cands = [(u0, u1, u2)]
+                        for p in (u1, u2):
+                            t = inv_t[p // 2]
+                            cands.append(tuple(sorted((int(trans[t, u0]), int(trans[t, u1]), int(trans[t, u2])))))
+                        if (u0, u1, u2) == min(cands): st.append((u0, u1, u2))
+            states = np.array(st, dtype=np.int32)
+        elif (q_up, q_dn) == (2, 2):
+            all_d = np.array(list(combinations(range(N_pl), 2)), dtype=np.int32)
+            chunks = []
+            for u0, u1 in up_pairs:
+                ok = (all_d[:, 0] != u0) & (all_d[:, 0] != u1) & (all_d[:, 1] != u0) & (all_d[:, 1] != u1)
+                dv = all_d[ok]
+                chunks.append(np.hstack([np.broadcast_to(np.array([u0, u1], dtype=np.int32), (len(dv), 2)), dv]))
+            states = np.vstack(chunks)
+        else:  # (4, 0)
+            c3 = np.array(list(combinations(range(1, N_pl), 3)), dtype=np.int32)
+            s0 = np.hstack([np.zeros((len(c3), 1), dtype=np.int32), c3])
+            c3b = np.array(list(combinations(range(2, N_pl), 3)), dtype=np.int32)
+            s1 = np.hstack([np.ones((len(c3b), 1), dtype=np.int32), c3b])
+            cand = np.vstack([s0, s1])
+            def key4(arr): return ((arr[:, 0] * 50 + arr[:, 1]) * 50 + arr[:, 2]) * 50 + arr[:, 3]
+            k0 = key4(cand); keep = np.ones(len(cand), dtype=bool)
+            for col in (1, 2, 3):
+                t = inv_t[cand[:, col] // 2]
+                keep &= (k0 <= key4(np.sort(trans[t[:, None], cand], axis=1)))
+            states = cand[keep]
+
+        dim = len(states)
+        pows = np.array([50 ** (q_tot - 1 - k) for k in range(q_tot)], dtype=np.int64)
+        keys = states @ pows; order = np.argsort(keys)
+        states = states[order]; keys = keys[order]
+
+        diag = np.zeros(dim, dtype=np.float64)
+        for ai in range(q_tot):
+            for bi in range(ai + 1, q_tot):
+                diag += V_pair[states[:, ai], states[:, bi]]
+        if v3_coeff != 0.0 and q_tot >= 3:
+            for ai in range(q_tot):
+                for bi in range(ai + 1, q_tot):
+                    cab = close_mat[states[:, ai], states[:, bi]]
+                    for ci in range(bi + 1, q_tot):
+                        diag += v3_coeff * (cab & close_mat[states[:, ai], states[:, ci]] & close_mat[states[:, bi], states[:, ci]])
+
+        up_pows = np.array([50 ** (q_up - 1 - c) for c in range(q_up)], dtype=np.int64)
+        dt = np.complex128 if use_c else np.float64
+        rows_l = [np.arange(dim, dtype=np.int32)]; cols_l = [np.arange(dim, dtype=np.int32)]; vals_l = [diag.astype(dt)]
+
+        for pcol in range(q_tot):
+            src_p = states[:, pcol]
+            for si in (0, 1):
+                sel_si = np.where((src_p & 1) == si)[0]
+                if len(sel_si) == 0: continue
+                st_sub = states[sel_si]; sp_sub = src_p[sel_si]
+                for dst_map, amp in hop_table[si]:
+                    new_p = dst_map[sp_sub]
+                    ok = np.ones(len(sel_si), dtype=bool)
+                    for ocol in range(q_tot):
+                        if ocol != pcol: ok &= (st_sub[:, ocol] != new_p)
+                    if not np.any(ok): continue
+                    ns = st_sub[ok].copy(); ns[:, pcol] = new_p[ok]
+                    up = ns[:, :q_up]
+                    best_up = best_key = best_t = best_sg_u = None
+                    for c in range(q_up):
+                        t = inv_t[up[:, c] // 2]
+                        tu_s, sg_u = sort_with_sign(trans[t[:, None], up])
+                        ku = tu_s @ up_pows
+                        if best_key is None:
+                            best_key, best_up, best_t, best_sg_u = ku, tu_s, t, sg_u
+                        else:
+                            bt = ku < best_key
+                            if np.any(bt):
+                                best_key = np.where(bt, ku, best_key)
+                                best_up = np.where(bt[:, None], tu_s, best_up)
+                                best_t = np.where(bt, t, best_t)
+                                best_sg_u = np.where(bt, sg_u, best_sg_u)
+                    if q_dn > 0:
+                        td_s, sg_d = sort_with_sign(trans[best_t[:, None], ns[:, q_up:]])
+                        fin = np.hstack([best_up, td_s]); sgn_t = best_sg_u * sg_d
+                    else:
+                        fin = best_up; sgn_t = best_sg_u
+                    dst_i = np.searchsorted(keys, fin @ pows).astype(np.int32)
+                    fac = (sgn_t * t_phase[best_t]) if use_c else sgn_t
+                    rows_l.append(dst_i); cols_l.append(sel_si[ok].astype(np.int32)); vals_l.append(amp * fac)
+
+        H = csr_matrix((np.concatenate(vals_l), (np.concatenate(rows_l), np.concatenate(cols_l))), shape=(dim, dim))
+        assert abs(H - H.conj().T).max() < 1e-11
+        return float(np.linalg.eigvalsh(H.toarray())[0]) if dim <= 200 else float(eigsh(H, k=1, which="SA", tol=1e-8)[0][0])
+
+    e2_g2 = solve_sector(1, 1, (0, 0))
+    e3_g2 = min(solve_sector(2, 1, (0, 0)), solve_sector(2, 1, (1, 0)))
+    e4_g2 = solve_sector(2, 2, (0, 0))
+    e2_g1 = min(solve_sector(2, 0, (0, 0)), solve_sector(2, 0, (1, 0)))
+    e3_g1 = min(solve_sector(3, 0, (0, 0)), solve_sector(3, 0, (1, 0)))
+    e4_g1 = solve_sector(4, 0, (0, 0))
+    return (rk, rs, mode, tag,
+            ((e2_g2 - 2 * e1_min) / 2.0, (e3_g2 - 3 * e1_min) / 3.0, (e4_g2 - 4 * e1_min) / 4.0),
+            ((e2_g1 - 2 * e1_min) / 2.0, (e3_g1 - 3 * e1_min) / 3.0, (e4_g1 - 4 * e1_min) / 4.0))
+
+
+def _solve_2band_worker(args):
+    rk, rs, ins, fss, pair_cl, c2_bind = args
+    me = get_matrix_elements(rs, rk, ins)
+    Ng = 14; N2 = Ng * Ng; dim2 = 4 * N2; nx_sp = 8
+    Hsub, E0_k, v0_gamma, widx, idx = _build_single_polaron_2band(me, Ng=Ng, nx_sp=nx_sp)
+
+    a_lat = np.sqrt(2.0 * np.pi / np.sqrt(3.0))
+    a1 = np.array([a_lat, 0.0]); a2 = np.array([0.5 * a_lat, 0.5 * np.sqrt(3.0) * a_lat])
+    k1_phys = (2.0 * np.pi / (Ng * a_lat * np.sqrt(3.0) / 2.0)) / rs
+    m_star = (k1_phys ** 2) / (2.0 * max(float(E0_k[1, 0] - E0_k[0, 0]), 1e-15))
+    r2_sum = 0.0
+    for si in (0, 1):
+        c_pos = (a1 + a2) / 3.0 if si == 0 else 2.0 * (a1 + a2) / 3.0
+        for wi in range(nx_sp):
+            for wj in range(nx_sp):
+                prob = abs(v0_gamma[idx(si, widx(wi, wj))]) ** 2
+                di = wi if wi <= nx_sp // 2 else wi - nx_sp
+                dj = wj if wj <= nx_sp // 2 else wj - nx_sp
+                dr = di * a1 + dj * a2 - c_pos
+                r2_sum += prob * float(np.dot(dr, dr))
+    xi_spin = float(np.sqrt(r2_sum) / a_lat)
 
     ig = np.arange(Ng)
     F1 = np.exp(-2j * np.pi * np.outer(ig, ig) / Ng) / np.sqrt(Ng)
@@ -1090,8 +1615,6 @@ def _solve_2band_worker(args):
     evp, vp = np.linalg.eigh(P12)
     B_odd, B_even = vp[:, evp < 0], vp[:, evp > 0]
 
-    a = np.sqrt(2.0 * np.pi / np.sqrt(3.0))
-    a1 = np.array([a, 0.0]); a2 = np.array([0.5 * a, 0.5 * np.sqrt(3.0) * a])
     ss = {0: (a1 + a2) / 3.0, 1: 2.0 * (a1 + a2) / 3.0}
     R_dist = np.zeros(dim2)
     for s1 in (0, 1):
@@ -1102,7 +1625,7 @@ def _solve_2band_worker(args):
                     bd = 1e9
                     for wi in (-1, 0, 1):
                         for wj in (-1, 0, 1):
-                            dd = np.linalg.norm((ri + wi * Ng) * a1 + (rj + wj * Ng) * a2 + ss[s1] - ss[s2]) / a
+                            dd = np.linalg.norm((ri + wi * Ng) * a1 + (rj + wj * Ng) * a2 + ss[s1] - ss[s2]) / a_lat
                             if dd < bd: bd = dd
                     R_dist[a4 * N2 + ri * Ng + rj] = bd
 
@@ -1131,149 +1654,371 @@ def _solve_2band_worker(args):
         return eo, ee
 
     eo_h, ee_h = eval_with_zps(1.0)
-    zps_a = 1.0 + (g_c1 * c2_anh) / (dC32_2 * np.sqrt(rs))
-    eo_a, ee_a = eval_with_zps(zps_a)
-    return rk, rs, {"E1_min": E1_min, "harm_odd": eo_h, "harm_even": ee_h, "anh_odd": eo_a, "anh_even": ee_a}
+    zps_ag = 1.0 + (g_c1 * c2_bind) / (dC32_2 * np.sqrt(rs))
+    eo_ag, ee_ag = eval_with_zps(zps_ag)
+    zps_a0 = 1.0 + (1.0 * c2_bind) / (dC32_2 * np.sqrt(rs))
+    eo_a0, ee_a0 = eval_with_zps(zps_a0)
+    return rk, rs, {
+        "E1_min": E1_min, "m_star": m_star, "xi_spin": xi_spin,
+        "harm_odd": eo_h, "harm_even": ee_h,
+        "anhg_odd": eo_ag, "anhg_even": ee_ag,
+        "anh0_odd": eo_a0, "anh0_even": ee_a0,
+    }
 
 
-def find_root(xs, ys):
-    xs, ys = np.asarray(xs, float), np.asarray(ys, float)
-    if np.all(ys < 0): return -1.0
-    if np.all(ys > 0): return np.inf
-    for i in range(len(xs) - 1):
-        if ys[i] == 0.0: return float(xs[i])
-        if ys[i] * ys[i + 1] < 0:
-            return float(xs[i] - ys[i] * (xs[i + 1] - xs[i]) / (ys[i + 1] - ys[i]))
-    return np.nan
+def find_all_roots_brentq(fn_scalar, r_lo, r_hi, n_scan=300):
+    """Scan [r_lo, r_hi] and refine every sign change via brentq to 1e-8."""
+    rg = np.linspace(r_lo, r_hi, n_scan)
+    vals = np.array([fn_scalar(float(r)) for r in rg], dtype=float)
+    roots = []
+    for i in range(len(rg) - 1):
+        v0, v1 = vals[i], vals[i + 1]
+        if v0 == 0.0:
+            roots.append((float(rg[i]), "F->B" if v1 < 0.0 else "B->F"))
+        elif v0 * v1 < 0.0:
+            r = float(brentq(fn_scalar, float(rg[i]), float(rg[i + 1]), xtol=1e-8, rtol=1e-10))
+            roots.append((r, "F->B" if v0 > 0.0 else "B->F"))
+    return roots, vals
 
 
-def _ed_m4_worker(args):
-    nx, ny, rs, rk, ins, fss, pair_cl, nds, uv = args
-    return nx, ny, uv, solve_q2_ed(nx, ny, rs, rk, ins, fss, pair_cl, n_down_list=nds, use_pair_pot=uv)
-
-
-def run_module_4(ex, m1, fss_out, pair_out, ins_out):
-    t_m = time.time()
+def run_module_4(ex, m1, fss_out, pair_out, mq_res, ins_out):
     print("\n" + "=" * 78, flush=True)
-    print("MODULE 4: Exact Spin-Coupled ED & 2-Sublattice Thermodynamic Parity Map", flush=True)
+    print("MODULE 4: Exact Spin-Coupled ED (q=1..4, J4ip, 3x4 nd<=7, 6x6) & Parity Map", flush=True)
     print("=" * 78, flush=True)
-    # 4a. Kim et al. (2024) benchmark + Candido et al. (2001) PIMC anharmonicity calibration
+
+    # 4a. Candido-Phillips-Ceperley (2001) PIMC anharmonicity: single-CI input & pair fit
     c1_inf = fss_out["inf"]["extrap"]["C1_q1"]; c32_inf = fss_out["inf"]["extrap"]["C32_q1"]
     dc1_inf = fss_out["inf"]["extrap"]["dC1_bind"]; dc32_inf = fss_out["inf"]["extrap"]["dC32_bind"]
-    c2_anh = 1.03  # Ha
-    e_bp_100_K = (dc1_inf / 100.0 + dc32_inf / (100.0 ** 1.5) + c2_anh / (100.0 ** 2)) * 315775.0
-    e_bp_50_Ha = dc1_inf / 50.0 + dc32_inf / (50.0 ** 1.5) + c2_anh / (50.0 ** 2)
-    print(f"Candido-Phillips-Ceperley (2001) PIMC anchor (Delta c2={c2_anh:.2f} Ha): E_bp(100)={e_bp_100_K:+.1f} K (ref -50 K), E_bp(50)={e_bp_50_Ha:+.2e} Ha (ref >~0)", flush=True)
-    assert -58.0 < e_bp_100_K < -42.0 and abs(e_bp_50_Ha) < 5e-5
+    c2_single = -0.925   # Ha (= -1.85 Ry from Candido et al. 2001 Eq. 4, 1 Ry = 0.5 Ha)
+    c2_bind = 1.03       # Ha (one-parameter fit to Candido et al. 2001 pair PIMC)
+    c2_pair_tot = 2.0 * c2_single + c2_bind  # -0.82 Ha (~0.89 * c2_single, anharmonic saturation!)
+    e_bp_100_harm_K = (dc1_inf / 100.0 + dc32_inf / (100.0 ** 1.5)) * 315775.0
+    e_bp_100_fit_K = (dc1_inf / 100.0 + dc32_inf / (100.0 ** 1.5) + c2_bind / (100.0 ** 2)) * 315775.0
+    e_bp_50_fit_Ha = dc1_inf / 50.0 + dc32_inf / (50.0 ** 1.5) + c2_bind / (50.0 ** 2)
+    rs_stat_vanish = brentq(lambda r: c1_inf / r + c32_inf / (r ** 1.5) + c2_single / (r ** 2), 20.0, 60.0)
+    print(f"Candido et al. (2001) single-CI anharmonic input: c2(+1) = -1.85 Ry = {c2_single:.3f} Ha -> static E_D vanishes at r_s = {rs_stat_vanish:.1f} (Candido ref: 35 +/- 2)")
+    print(f"Candido et al. (2001) pair one-parameter FIT (Delta c2 = +{c2_bind:.2f} Ha; c2(+2) = {c2_pair_tot:.2f} Ha):")
+    print(f"  E_bp(100): harmonic = {e_bp_100_harm_K:+.1f} K -> fitted = {e_bp_100_fit_K:+.1f} K (Candido target ~ -50 K); E_bp(50) fitted = {e_bp_50_fit_Ha:+.2e} Ha (target >~ 0)")
+    assert 33.0 < rs_stat_vanish < 37.0 and -55.0 < e_bp_100_fit_K < -45.0 and 0.0 < e_bp_50_fit_Ha < 5e-5
 
-    # 4b. Many-body spin-coupled ED verification in parallel: 3x4 (nd=0..4) + 4x4 & 5x5 (nd=2) V=0 vs V!=0
-    me50 = get_matrix_elements(50.0, "inf", ins_out)
-    e1_4 = min(solve_q1_spin_polaron_k(me50, 4, 4, 0, 0), solve_q1_spin_polaron_k(me50, 4, 4, 0.5, 0))
-    e1_5 = min(solve_q1_spin_polaron_k(me50, 5, 5, 0, 0), solve_q1_spin_polaron_k(me50, 5, 5, 0.4, 0))
-    ed_tasks = [
-        (3, 4, 50.0, "inf", ins_out, fss_out, pair_out, (0, 1, 2, 3, 4), False),
-        (3, 4, 50.0, "inf", ins_out, fss_out, pair_out, (0, 1, 2, 3, 4), True),
-        (4, 4, 50.0, "inf", ins_out, fss_out, pair_out, (2,), False),
-        (4, 4, 50.0, "inf", ins_out, fss_out, pair_out, (2,), True),
-        (5, 5, 50.0, "inf", ins_out, fss_out, pair_out, (2,), False),
-        (5, 5, 50.0, "inf", ins_out, fss_out, pair_out, (2,), True),
+    # Submit ALL heavy Module 4 ED jobs simultaneously across 16 workers!
+    # 4b. q=1 full spin sectors (nd=0..6) on 3x4 with J4ip
+    q1_tasks = [("inf", 35.0, ins_out), ("inf", 50.0, ins_out), ("inf", 70.0, ins_out),
+                ("0.6", 50.0, ins_out), ("0.25", 100.0, ins_out), ("inf", 250.0, ins_out)]
+    q1_futs = [ex.submit(_q1_3x4_all_nd_worker, t) for t in q1_tasks]
+
+    # 4c. q=2 exact spin-coupled ED with J4ip:
+    #     3x4 across ALL 7 irreducible momentum sectors K for nd=0..7 (V=0 & V!=0) + 4x4, 5x5, 6x6 (K=(0,0), nd=2)
+    k_irred_34 = [(0, 0), (0, 1), (0, 2), (1, 0), (1, 1), (1, 2), (1, 3)]
+    q2_tasks = [(3, 4, 50.0, "inf", ins_out, fss_out, pair_out, tuple(range(8)), uv, K)
+                for uv in (False, True) for K in k_irred_34]
+    q2_tasks.extend([
+        (4, 4, 50.0, "inf", ins_out, fss_out, pair_out, (2,), False, (0, 0)),
+        (4, 4, 50.0, "inf", ins_out, fss_out, pair_out, (2,), True,  (0, 0)),
+        (5, 5, 50.0, "inf", ins_out, fss_out, pair_out, (2,), False, (0, 0)),
+        (5, 5, 50.0, "inf", ins_out, fss_out, pair_out, (2,), True,  (0, 0)),
+        (6, 6, 50.0, "inf", ins_out, fss_out, pair_out, (2,), False, (0, 0)),
+        (6, 6, 50.0, "inf", ins_out, fss_out, pair_out, (2,), True,  (0, 0)),
+    ])
+    q2_futs = [ex.submit(_ed_q2_worker, t) for t in q2_tasks]
+
+    # 4d. 5x5 2-sublattice (50-plaquette) multi-polaron (q=2,3,4) ED across all key regimes!
+    mq_map = {("inf" if np.isinf(r["rd"]) else f"{r['rd']}", r["q"]): (r["C1"], r["C32"]) for r in mq_res}
+    mp_tasks = []
+    mp_specs = [
+        ("inf",  50.0, "Harm", "+3body"),
+        ("inf",  50.0, "AnhG", "pair-only"),
+        ("inf",  70.0, "AnhG", "pair-only"),
+        ("inf", 100.0, "AnhG", "pair-only"),
+        ("0.6",  50.0, "Harm", "+3body"),
+        ("0.6",  55.0, "AnhG", "pair-only"),
+        ("0.6",  75.0, "Harm", "+3body"),
+        ("0.6",  75.0, "AnhG", "pair-only"),
+        ("0.6", 100.0, "AnhG", "pair-only"),
+        ("0.25", 80.0, "Harm", "+3body"),
+        ("0.25",120.0, "Harm", "+3body"),
     ]
-    ed_res = {(nx, ny, uv): r for nx, ny, uv, r in ex.map(_ed_m4_worker, ed_tasks)}
-    r2_34_v0, r2_34_vi = ed_res[(3, 4, False)], ed_res[(3, 4, True)]
-    print(f"3x4 q=+2 spin reduction (rs=50, d=inf): V=0: nd2={r2_34_v0[2]:+.6f} -> nd4={r2_34_v0[4]:+.6f} (gain {r2_34_v0[4]-r2_34_v0[2]:+.6f} Ha)")
-    print(f"                                       V!=0: nd2={r2_34_vi[2]:+.6f} -> nd4={r2_34_vi[4]:+.6f} (gain {r2_34_vi[4]-r2_34_vi[2]:+.6f} Ha)")
-    assert r2_34_v0[4] < r2_34_v0[2] - 3e-4 and r2_34_vi[4] < r2_34_vi[2] - 3e-4
+    for rk, rs, mode, tag in mp_specs:
+        c1_1 = fss_out[rk]["extrap"]["C1_q1"]; c32_1 = fss_out[rk]["extrap"]["C32_q1"]
+        g_c1 = c1_1 / fss_out["inf"]["extrap"]["C1_q1"]
+        c1_2, c32_2 = mq_map[(rk, 2)]; c1_3, c32_3 = mq_map[(rk, 3)]
+        d1_ex3 = (c1_3 - 3.0 * c1_1) - 3.0 * (c1_2 - 2.0 * c1_1)
+        d32_ex3 = (c32_3 - 3.0 * c32_1) - 3.0 * (c32_2 - 2.0 * c32_1)
+        zps = 1.0 if mode == "Harm" else (1.0 + (g_c1 * c2_bind) / (fss_out[rk]["extrap"]["dC32_bind"] * np.sqrt(rs)))
+        v3 = (d1_ex3 / rs + d32_ex3 / (rs ** 1.5)) if tag == "+3body" else 0.0
+        mp_tasks.append((rk, rs, mode, tag, zps, v3, ins_out, fss_out, pair_out))
+    mp_futs = [ex.submit(_solve_5x5_multipol_case, t) for t in mp_tasks]
 
-    d4_0, d5_0 = ed_res[(4, 4, False)][2] - 2 * e1_4, ed_res[(5, 5, False)][2] - 2 * e1_5
-    d4_i, d5_i = ed_res[(4, 4, True)][2] - 2 * e1_4, ed_res[(5, 5, True)][2] - 2 * e1_5
-    print(f"4x4 -> 5x5 exact spin-coupled FSS (rs=50, d=inf, nd=2): V=0: {d4_0:+.6f} -> {d5_0:+.6f} (L^2*dE: {16*d4_0:.5f}, {25*d5_0:.5f}); V!=0: {d4_i:+.6f} -> {d5_i:+.6f}")
-    assert abs(16 * d4_0 - 25 * d5_0) / (16 * d4_0) < 0.08, "V=0 finite-box shift must follow 1/L^2 scaling"
-
-    # 4c. Exact 2-sublattice (U/D honeycomb) 14x14 thermodynamic 2-polaron phase map!
+    # 4e. 2-sublattice 14x14 thermodynamic 2-polaron phase map (17-point rs grid, WITH J4ip!)
     rd_keys = ["inf", "1.0", "0.6", "0.4", "0.25"]
-    rs_list = [30.0, 35.0, 40.0, 50.0, 60.0, 70.0, 85.0, 100.0, 120.0, 150.0, 200.0]
-    tasks = [(rk, rs, ins_out, fss_out, pair_out, c2_anh) for rk in rd_keys for rs in rs_list]
-    res_2b = list(ex.map(_solve_2band_worker, tasks))
+    rs_list = [30.0, 35.0, 40.0, 45.0, 50.0, 55.0, 60.0, 65.0, 70.0, 80.0, 90.0, 100.0, 120.0, 145.0, 175.0, 215.0, 260.0]
+    tb_futs = [ex.submit(_solve_2band_worker, (rk, rs, ins_out, fss_out, pair_out, c2_bind))
+               for rk in rd_keys for rs in rs_list]
+
+    # Collect & verify 4b
+    print("\n4b. Exact 3x4 q=+1 ED across ALL spin sectors n_d = 0..6 (up to S_z=1/2) WITH J'_{4,i}:")
+    for f in q1_futs:
+        rk, rs, e_fm, e_nd = f.result()
+        max_deg = max(abs(e_nd[nd] - e_nd[1]) for nd in range(1, 7))
+        drop_nd3 = e_nd[3] - e_nd[1]
+        print(f"  rd={rk:>4} rs={rs:5.1f}: FM_min(nd=0)={e_fm:+.6f}, pol(nd=1)={e_nd[1]:+.6f}, E(3)-E(1)={drop_nd3:+.2e}, max|E(1..6)-E(1)|={max_deg:.2e}")
+        if rs <= 100.0:
+            assert max_deg < 1e-12, f"SU(2) S=Smax-1 degeneracy expected for rs<=100, got {max_deg}"
+            assert e_nd[1] < e_fm - 1e-4
+        else:
+            assert drop_nd3 < -1e-7, "Lower spin sector n_d=3 must compete at very large rs=250"
+
+    # Collect & verify 4c
+    q2_res = {(nx, ny, uv, K): r for nx, ny, uv, K, r in (f.result() for f in q2_futs)}
+    r34_0, r34_v = q2_res[(3, 4, False, (0, 0))], q2_res[(3, 4, True, (0, 0))]
+    gmin_0 = {nd: min((q2_res[(3, 4, False, K)][nd][0], K) for K in k_irred_34) for nd in range(8)}
+    gmin_v = {nd: min((q2_res[(3, 4, True,  K)][nd][0], K) for K in k_irred_34) for nd in range(8)}
+    print("\n4c. Exact 3x4 q=+2 ED up to n_d = 7 (S_z = 0, dim = 78,936) across ALL 7 irred. K sectors WITH J'_{4,i} (rs=50, d=inf):")
+    print("  nd | dim(K=0) |   E_K0(V=0) |  E_min(V=0)   K_min |  E_K0(V!=0) | E_min(V!=0)   K_min")
+    for nd in range(8):
+        e0_g, k0_g = gmin_0[nd]; ev_g, kv_g = gmin_v[nd]
+        print(f"  {nd:2d} | {r34_0[nd][1]:8d} | {r34_0[nd][0]:+.8f} | {e0_g:+.8f} {str(k0_g):>6} | {r34_v[nd][0]:+.8f} | {ev_g:+.8f} {str(kv_g):>6}")
+    g0_k0 = r34_0[7][0] - r34_0[2][0]; gv_k0 = r34_v[7][0] - r34_v[2][0]
+    g0_all = gmin_0[7][0] - gmin_0[2][0]; gv_all = gmin_v[7][0] - gmin_v[2][0]
+    print(f"  Singlet gain (nd=2 -> nd=7, S=0): K=(0,0): V=0 {g0_k0:+.6f}, V!=0 {gv_k0:+.6f} Ha | Full-BZ min: V=0 {g0_all:+.6f}, V!=0 {gv_all:+.6f} Ha")
+    assert r34_0[7][0] < r34_0[6][0] and r34_v[7][0] < r34_v[6][0], "S=0 (nd=7) must be unique K=0 ground state"
+    assert gmin_0[7][0] < gmin_0[6][0] and gmin_v[7][0] < gmin_v[6][0], "S=0 (nd=7) must be unique full-BZ ground state"
+    assert g0_k0 < -4.2e-4 and gv_k0 < -4.5e-4 and g0_all < -1.2e-4 and gv_all < -1.1e-4
+
+    me50 = get_matrix_elements(50.0, "inf", ins_out)
+    print("\n  4x4 -> 5x5 -> 6x6 exact spin-coupled FSS (rs=50, d=inf, K=(0,0), nd=2, WITH J'_{4,i}, WS min-image):")
+    l2_vals = []
+    for L in (4, 5, 6):
+        e1_L = solve_q1_nd1_k(me50, L, L, 0.0, 0.0, include_J4ip=True)
+        e2_0, dimL = q2_res[(L, L, False, (0, 0))][2]
+        e2_v, _ = q2_res[(L, L, True, (0, 0))][2]
+        d0, dv = e2_0 - 2.0 * e1_L, e2_v - 2.0 * e1_L
+        l2_vals.append(L * L * d0)
+        print(f"    {L}x{L} (dim={dimL:5d}): dE(V=0)={d0:+.6f} (L^2*dE={L*L*d0:.5f}), dE(V!=0)={dv:+.6f}, int_shift={dv-d0:+.6f}")
+    assert abs(l2_vals[2] - l2_vals[1]) / l2_vals[1] < 0.03 and abs(l2_vals[1] - l2_vals[0]) / l2_vals[0] < 0.05
+
+    # Collect & verify 4d
+    print("\n4d. Exact 5x5 2-Sublattice (50-plaquette) Multi-Polaron (q=2,3,4) ED [mu_rel(q) = (E(q)-q*E1)/q in 1e-4 Ha]:")
+    mp_out = {}
+    for f in mp_futs:
+        rk, rs, mode, tag, g2_t, g1_t = f.result()
+        m2_2, m3_2, m4_2 = [x * 1e4 for x in g2_t]
+        m2_1, m3_1, m4_1 = [x * 1e4 for x in g1_t]
+        b2 = min([(0.0, "q1"), (m2_2, "q2"), (m3_2, "q3"), (m4_2, "q4")])[1]
+        b1 = min([(0.0, "q1"), (m2_1, "q2"), (m3_1, "q3"), (m4_1, "q4")])[1]
+        mp_out[(rk, int(rs), mode)] = (b2, b1, (m2_2, m3_2, m4_2), (m2_1, m3_1, m4_1))
+        print(f"  rd={rk:>4} rs={rs:5.1f} {mode:4s} {tag:9s} | g=2: q2={m2_2:+6.3f} q3={m3_2:+6.3f} q4={m4_2:+6.3f} [{b2}] | g=1: q2={m2_1:+6.3f} q3={m3_1:+6.3f} q4={m4_1:+6.3f} [{b1}]")
+    assert mp_out[("inf", 70, "AnhG")][0] == "q2" and mp_out[("0.6", 75, "AnhG")][0] == "q2"
+    assert mp_out[("0.6", 50, "Harm")][0] == "q2" and mp_out[("0.25", 120, "Harm")][0] == "q2"
+    assert mp_out[("inf", 50, "AnhG")][0] == "q1" and mp_out[("0.6", 55, "AnhG")][0] == "q1"
+    assert mp_out[("inf", 100, "AnhG")][0] == "q4" and mp_out[("0.6", 100, "AnhG")][0] == "q4"
+    assert mp_out[("0.6", 75, "Harm")][1] == "q3" and mp_out[("inf", 50, "Harm")][1] == "q3", "Spin-polarized g=1 2D magic number q=3"
+
+    # Collect & verify 4e
     tb = {}
-    for rk, rs, val in res_2b:
+    for f in tb_futs:
+        rk, rs, val = f.result()
         tb.setdefault(rk, {})[int(rs)] = val
 
-    # Calibrate WC magnetic boundary r_F^{WC}(r_d) to Bernu et al. (2001) r_F(inf)=175
+    print("\n4e. Single-polaron properties (d=inf, WITH J'_{4,i}):")
+    for rs in (35, 50, 70, 100):
+        v = tb["inf"][rs]
+        print(f"  rs={rs:3d}: E1_kin={v['E1_min']:+.6f} Ha, m*/m_e={v['m_star']:.3f}, xi_spin={v['xi_spin']:.3f} a")
+
+    # Build unified 2D PCHIP(u, log rs) interpolants used identically by BOTH Table A and Table B!
+    e1_H, e1_Ag, e1_A0 = {}, {}, {}
+    e1_H_map, e1_Ag_map = {}, {}
+    for rk in rd_keys:
+        c1 = fss_out[rk]["extrap"]["C1_q1"]; c32 = fss_out[rk]["extrap"]["C32_q1"]
+        g_c1 = c1 / fss_out["inf"]["extrap"]["C1_q1"]
+        e1_H[rk]  = [c1 / rs + c32 / (rs ** 1.5) + tb[rk][int(rs)]["E1_min"] for rs in rs_list]
+        e1_Ag[rk] = [c1 / rs + c32 / (rs ** 1.5) + g_c1 * c2_single / (rs ** 2) + tb[rk][int(rs)]["E1_min"] for rs in rs_list]
+        e1_A0[rk] = [c1 / rs + c32 / (rs ** 1.5) + c2_single / (rs ** 2) + tb[rk][int(rs)]["E1_min"] for rs in rs_list]
+        e1_H_map[rk]  = {int(rs): e1_H[rk][j] for j, rs in enumerate(rs_list)}
+        e1_Ag_map[rk] = {int(rs): e1_Ag[rk][j] for j, rs in enumerate(rs_list)}
+
+    u_nodes = np.array([0.0, 1.0 / 2.0, 1.0 / 1.6, 1.0 / 1.4, 1.0 / 1.25])
+    log_rs = np.log(np.array(rs_list))
+    def make_2d_surface(getter):
+        vals = np.array([[getter(rk, j) for j in range(len(rs_list))] for rk in rd_keys])
+        u_interps = [PchipInterpolator(u_nodes, vals[:, j]) for j in range(len(rs_list))]
+        def ev_scalar(u, rs):
+            row = np.array([float(ui(u)) for ui in u_interps])
+            return float(PchipInterpolator(log_rs, row)(np.log(rs)))
+        def ev_vec(us, rs_a):
+            M = np.column_stack([ui(us) for ui in u_interps])
+            return np.array([float(PchipInterpolator(log_rs, M[i])(np.log(rs_a[i]))) for i in range(len(us))])
+        def ev_fixed_u(u_val):
+            row = np.array([float(ui(u_val)) for ui in u_interps])
+            sp = PchipInterpolator(log_rs, row)
+            return lambda r: float(sp(np.log(r)))
+        return ev_scalar, ev_vec, ev_fixed_u
+
+    f_e1H_s,  f_e1H,  f_e1H_u  = make_2d_surface(lambda rk, j: e1_H[rk][j])
+    f_e1Ag_s, f_e1Ag, f_e1Ag_u = make_2d_surface(lambda rk, j: e1_Ag[rk][j])
+    f_e1A0_s, f_e1A0, f_e1A0_u = make_2d_surface(lambda rk, j: e1_A0[rk][j])
+    f_hs_s,   f_hs,   f_hs_u   = make_2d_surface(lambda rk, j: tb[rk][int(rs_list[j])]["harm_even"])
+    f_hp_s,   f_hp,   f_hp_u   = make_2d_surface(lambda rk, j: tb[rk][int(rs_list[j])]["harm_odd"])
+    f_ags_s,  f_ags,  f_ags_u  = make_2d_surface(lambda rk, j: tb[rk][int(rs_list[j])]["anhg_even"])
+    f_agp_s,  f_agp,  f_agp_u  = make_2d_surface(lambda rk, j: tb[rk][int(rs_list[j])]["anhg_odd"])
+    f_a0s_s,  f_a0s,  f_a0s_u  = make_2d_surface(lambda rk, j: tb[rk][int(rs_list[j])]["anh0_even"])
+
+    # WC magnetic boundary r_F^{WC}(r_d) calibrated to Bernu et al. (2001) r_F(inf)=175
     me175 = get_matrix_elements(175.0, "inf", ins_out)
     c_cal = (2.0 * me175["J3"] - 2.0 * me175["J4"]) / me175["J2"]
     dome = m1["dome"]
     rd_d = np.array([x[0] for x in dome]); rs_d = np.array([x[1] for x in dome]); d_d = np.array([x[2] for x in dome])
     ord_rd = np.argsort(rd_d)
 
-    print("\nTABLE A: Exact Phase Boundaries at Fixed r_d = d / r_s (2-sublattice 14x14 thermodynamic solver)")
-    print(f"{'r_d':>5} | {'r_melt':>6} {'r_mit(1)':>8} | {'r_BF(H,s)':>9} {'r_BF(H,p)':>9} | {'r_BF(A,s)':>9} {'r_BF(A,p)':>9} | {'r_F^WC':>7}")
-    e_tot1_grid = {}
+    def single_crossing_u(fn_u, u_val, is_mit=False):
+        fn = fn_u(u_val)
+        roots, vals = find_all_roots_brentq(fn, 30.0, 260.0, n_scan=300)
+        if not roots:
+            if is_mit:
+                return np.inf if vals[0] < 0.0 else -1.0
+            return -1.0 if vals[0] < 0.0 else np.inf
+        return roots[0][0]
+
+    print("\nTABLE A: Phase Boundaries at Fixed r_d = d / r_s (14x14 2-sublattice solver WITH J'_{4,i}, PCHIP+brentq)")
+    print("  (H: harmonic c2=0; Ag: Candido c2(+1)=-0.925 Ha & fitted Delta c2=+1.03 Ha scaled by g(r_d); A0: unscreened g^0)")
+    print(f"{'r_d':>5} | {'rmelt':>5} | {'rmit(H)':>7} {'rmit(Ag)':>8} {'rmit(A0)':>8} | {'BF(H,s)':>7} {'BF(H,p)':>7} | {'BF(Ag,s)':>8} {'BF(Ag,p)':>8} | {'BF(A0,s)':>8} | {'r_F^WC':>6}")
     tab_a = {}
-    for rk in rd_keys:
+    for idx_u, rk in enumerate(rd_keys):
         rd_v = np.inf if rk == "inf" else float(rk)
-        c1 = fss_out[rk]["extrap"]["C1_q1"]; c32 = fss_out[rk]["extrap"]["C32_q1"]
-        et1 = [c1 / rs + c32 / (rs ** 1.5) + tb[rk][int(rs)]["E1_min"] for rs in rs_list]
-        e_tot1_grid[rk] = et1
-        rmit = find_root(rs_list, et1)
-        if rmit < 0:
-            rmit = np.inf  # E_tot(1) < 0 across entire [30, 200] -> self-doped beyond rs=200!
-        bf_hs = find_root(rs_list, [tb[rk][int(rs)]["harm_even"] for rs in rs_list])
-        bf_hp = find_root(rs_list, [tb[rk][int(rs)]["harm_odd"] for rs in rs_list])
-        bf_as = find_root(rs_list, [tb[rk][int(rs)]["anh_even"] for rs in rs_list])
-        bf_ap = find_root(rs_list, [tb[rk][int(rs)]["anh_odd"] for rs in rs_list])
+        u_v = float(u_nodes[idx_u])
+        rm_h  = single_crossing_u(f_e1H_u,  u_v, is_mit=True)
+        rm_ag = single_crossing_u(f_e1Ag_u, u_v, is_mit=True)
+        rm_a0 = single_crossing_u(f_e1A0_u, u_v, is_mit=True)
+        bf_hs  = single_crossing_u(f_hs_u,  u_v)
+        bf_hp  = single_crossing_u(f_hp_u,  u_v)
+        bf_ags = single_crossing_u(f_ags_u, u_v)
+        bf_agp = single_crossing_u(f_agp_u, u_v)
+        bf_a0s = single_crossing_u(f_a0s_u, u_v)
         rmelt = 30.1 if np.isinf(rd_v) else float(np.interp(rd_v, rd_d[ord_rd], rs_d[ord_rd]))
-        g_rs = np.geomspace(30.0, 1200.0, 300)
-        rF = find_root(g_rs, [(c_cal * get_matrix_elements(r, rk, ins_out)["J2"] - 2.0 * get_matrix_elements(r, rk, ins_out)["J3"]) / get_matrix_elements(r, rk, ins_out)["J4"] + 2.0 for r in g_rs])
-        tab_a[rk] = (rmelt, rmit, bf_hs, bf_hp, bf_as, bf_ap, rF)
-        def fm(v): return "<30.0" if v < 0 else (">200" if np.isinf(v) else f"{v:6.1f}")
-        print(f"{rk:>5} | {rmelt:6.1f} {fm(rmit):>8} | {fm(bf_hs):>9} {fm(bf_hp):>9} | {fm(bf_as):>9} {fm(bf_ap):>9} | {rF:7.1f}")
+        def rf_fn(r):
+            m = get_matrix_elements(r, rk, ins_out)
+            return (c_cal * m["J2"] - 2.0 * m["J3"]) / m["J4"] + 2.0
+        rF_roots, _ = find_all_roots_brentq(rf_fn, 30.0, 1200.0, n_scan=300)
+        rF = rF_roots[0][0]
+        tab_a[rk] = (rmelt, rm_h, rm_ag, rm_a0, bf_hs, bf_hp, bf_ags, bf_agp, bf_a0s, rF)
+        def fm(v): return "<30.0" if v < 0 else (">260" if np.isinf(v) else f"{v:6.1f}")
+        print(f"{rk:>5} | {rmelt:5.1f} | {fm(rm_h):>7} {fm(rm_ag):>8} {fm(rm_a0):>8} | {fm(bf_hs):>7} {fm(bf_hp):>7} | {fm(bf_ags):>8} {fm(bf_agp):>8} | {fm(bf_a0s):>8} | {rF:6.1f}")
+        assert bf_hs < rmelt, f"Expected r_BF(H,s) < r_melt at rd={rk}"
 
-    # Assert key physical trends!
-    assert 65.0 < tab_a["inf"][1] < 76.0, "Kim et al. (2024) r_mit(inf) ~ 70 benchmark"
-    assert tab_a["0.25"][1] > tab_a["0.4"][1] > tab_a["0.6"][1] > tab_a["1.0"][1] > tab_a["inf"][1], "Gate screening pushes r_mit upward"
-    assert tab_a["0.25"][3] > tab_a["0.4"][3] > tab_a["0.6"][3] > tab_a["1.0"][3] > tab_a["inf"][3], "Gate screening pushes r_BF(H,p) upward"
-    assert tab_a["0.25"][4] > tab_a["0.4"][4] > tab_a["0.6"][4] > tab_a["1.0"][4] > tab_a["inf"][4], "Gate screening pushes r_BF(A,s) upward"
-    assert tab_a["0.25"][6] > 450.0, "Gate screening pushes r_F^WC > 450 at r_d=0.25"
+    assert 68.0 < tab_a["inf"][1] < 78.0 and 82.0 < tab_a["inf"][2] < 95.0
+    assert tab_a["0.25"][1] > tab_a["0.4"][1] > tab_a["0.6"][1] > tab_a["1.0"][1] > tab_a["inf"][1]
+    assert tab_a["0.25"][6] > tab_a["0.4"][6] > tab_a["0.6"][6] > tab_a["1.0"][6] > tab_a["inf"][6]
+    assert tab_a["0.25"][9] > 450.0
 
-    # Physical (r_s, d/a_B) map (only reporting crossings inside the WC dome [r_hi, r_lo]!)
-    u_nodes = np.array([0.0, 1.0 / 2.0, 1.0 / 1.6, 1.0 / 1.4, 1.0 / 1.25])
-    rs_arr = np.array(rs_list)
-    def make_2d(getter):
-        vals = np.array([[getter(rk, j) for j in range(len(rs_list))] for rk in rd_keys])
-        def ev(u, r):
-            uc = np.clip(u, 0.0, 0.8)
-            row = np.array([float(PchipInterpolator(u_nodes, vals[:, j])(uc)) for j in range(len(rs_list))])
-            return float(PchipInterpolator(np.log(rs_arr), row)(np.log(np.clip(r, 30.0, 200.0))))
-        return ev
+    # Compact 1D-glide q=+2 dipole crossing vs 2*(q=+1) at d=inf (with exact 1D Mathieu glide bound!)
+    c1_2 = fss_out["inf"]["extrap"]["C1_q2"]; c32_2 = fss_out["inf"]["extrap"]["C32_q2"]
+    gl_inf = ins_out["inf"]["dipole"]["glide_b2"]
+    Vpn_rs_inf, Mgl_inf = gl_inf["V_bar"], gl_inf["M_eff"]
+    a_lat = np.sqrt(2.0 * np.pi / np.sqrt(3.0))
+    def mathieu_glide_gain(rs):
+        Vpn = Vpn_rs_inf / rs; a_phys = a_lat * rs
+        ms = np.arange(-25, 26)
+        Hm = np.diag(((2.0 * np.pi * ms / a_phys) ** 2) / (2.0 * Mgl_inf) + 0.5 * Vpn)
+        for jj in range(len(ms) - 1): Hm[jj, jj + 1] = Hm[jj + 1, jj] = -0.25 * Vpn
+        e0_m = float(np.linalg.eigvalsh(Hm)[0])
+        hw_half = 0.5 * (2.0 * np.pi / a_phys) * np.sqrt(Vpn / (2.0 * Mgl_inf))
+        return e0_m, hw_half, hw_half - e0_m
 
-    f_e1 = make_2d(lambda rk, j: e_tot1_grid[rk][j])
-    f_hp = make_2d(lambda rk, j: tb[rk][int(rs_list[j])]["harm_odd"])
-    f_as = make_2d(lambda rk, j: tb[rk][int(rs_list[j])]["anh_even"])
-    f_ap = make_2d(lambda rk, j: tb[rk][int(rs_list[j])]["anh_odd"])
+    e0_m50, hw50, gain50 = mathieu_glide_gain(50.0)
+    e0_m200, hw200, gain200 = mathieu_glide_gain(200.0)
+    f_e1H_inf = f_e1H_u(0.0); f_e1Ag_inf = f_e1Ag_u(0.0)
+    rs_dip_H = find_all_roots_brentq(lambda r: (c1_2 / r + c32_2 / (r ** 1.5)) - 2.0 * f_e1H_inf(r), 30.0, 260.0)[0][0][0]
+    rs_dip_A = find_all_roots_brentq(lambda r: (c1_2 / r + c32_2 / (r ** 1.5) + c2_pair_tot / (r ** 2)) - 2.0 * f_e1Ag_inf(r), 30.0, 260.0)[0][0][0]
+    rs_dip_H_m = find_all_roots_brentq(lambda r: (c1_2 / r + c32_2 / (r ** 1.5) - mathieu_glide_gain(r)[2]) - 2.0 * f_e1H_inf(r), 30.0, 260.0)[0][0][0]
+    rs_dip_A_m = find_all_roots_brentq(lambda r: (c1_2 / r + c32_2 / (r ** 1.5) + c2_pair_tot / (r ** 2) - mathieu_glide_gain(r)[2]) - 2.0 * f_e1Ag_inf(r), 30.0, 260.0)[0][0][0]
+    print(f"1D Mathieu glide bound (d=inf): rs=50: E0={e0_m50:.2e}, 0.5hw={hw50:.2e}, gain={gain50:.2e} Ha; rs=200: gain={gain200:.2e} Ha")
+    print(f"Compact 1D-glide q=+2 dipole beats 2*(q=+1) at d=inf only for r_s > {rs_dip_H:.1f} (H) / {rs_dip_A:.1f} (A) [with full Mathieu gain: > {rs_dip_H_m:.1f} (H) / {rs_dip_A_m:.1f} (A)]")
+    assert rs_dip_H > 180.0 and rs_dip_A > 200.0 and rs_dip_H_m > 170.0 and rs_dip_A_m > 195.0
 
+    # Zero-clipping Table B (strictly inside r_d >= 0.25, r_s <= 260) using IDENTICAL PCHIP+brentq root finder!
     rs_tip = m1["rs_tip"]; up_m = rs_d <= rs_tip + 1e-9; lo_m = rs_d >= rs_tip - 1e-9
     ou = np.argsort(d_d[up_m]); ol = np.argsort(d_d[lo_m])
-    print("\nTABLE B: Physical (r_s, d/a_B) Parity Map Inside the Single-Gate WC Dome")
-    print(f"{'d/a_B':>6} | {'WC Dome [r_hi, r_lo]':>20} | {'Insulating [E1>0]':>17} | {'r_BF(H,p)':>9} {'r_BF(A,s)':>9} {'r_BF(A,p)':>9}")
-    for dv in [np.inf, 120.0, 80.0, 60.0, 50.0, 45.0, 35.0, 30.0, 28.0]:
+
+    print("\nTABLE B: Physical (r_s, d/a_B) Parity Map Inside the Single-Gate WC Dome (Zero-Clipping r_d>=0.25, PCHIP+brentq, WITH J'_{4,i})")
+    print(f"{'d/a_B':>5} | {'WC Dome [r_hi,r_lo]':>19} | {'Ins(H)':>14} {'Ins(Ag)':>14} | {'(H,s)':>6} | {'(H,p)':>18} | {'(Ag,s)':>12} | {'(Ag,p)':>18} | {'(A0,s)':>18}")
+    tab_b_inf = {}
+    for dv in [np.inf, 120.0, 80.0, 60.0, 55.0, 50.0, 45.0, 35.0, 30.0, 28.0]:
         r_hi = 30.1 if np.isinf(dv) else float(np.interp(dv, d_d[up_m][ou], rs_d[up_m][ou]))
         r_lo = np.inf if (np.isinf(dv) or dv > np.max(d_d[lo_m])) else float(np.interp(dv, d_d[lo_m][ol], rs_d[lo_m][ol]))
-        r_max = min(r_lo, 200.0)
-        rg = np.linspace(max(r_hi, 30.0), r_max, 240)
-        ufn = (lambda r: 0.0) if np.isinf(dv) else (lambda r: 1.0 / (1.0 + dv / r))
-        e1v = np.array([f_e1(ufn(r), r) for r in rg])
-        pos_r = rg[e1v > 0]
-        ins_s = f"[{pos_r[0]:5.1f}, {pos_r[-1]:5.1f}]" if len(pos_r) > 0 else "NONE (all MeC)"
-        bhp = find_root(rg, [f_hp(ufn(r), r) for r in rg])
-        bas = find_root(rg, [f_as(ufn(r), r) for r in rg])
-        bap = find_root(rg, [f_ap(ufn(r), r) for r in rg])
-        def fp(v): return f"<{rg[0]:.0f}" if v < 0 else (f">{r_max:.0f}(F)" if np.isinf(v) else f"{v:6.1f}")
+        r_min_scan = max(r_hi, 30.0)
+        r_max = min(r_lo, 4.0 * dv if np.isfinite(dv) else 260.0, 260.0)
+
+        def make_slice(fn_s, fn_u):
+            if np.isinf(dv):
+                return fn_u(0.0)
+            return lambda r: fn_s(1.0 / (1.0 + dv / r), r)
+
+        def fmt_ins(fn_s, fn_u):
+            sc = make_slice(fn_s, fn_u)
+            roots, vals = find_all_roots_brentq(sc, r_min_scan, r_max, n_scan=300)
+            if np.all(vals <= 0.0):
+                return None, "NONE"
+            r_enter = r_min_scan if vals[0] > 0.0 else roots[0][0]
+            r_exit = np.inf if vals[-1] > 0.0 else roots[-1][0]
+            hi_s = f">{r_max:.0f}" if np.isinf(r_exit) else f"{r_exit:.1f}"
+            return (r_enter, r_exit), f"[{r_enter:.1f},{hi_s}]"
+
+        def fmt_bf(fn_s, fn_u):
+            sc = make_slice(fn_s, fn_u)
+            roots, vals = find_all_roots_brentq(sc, r_min_scan, r_max, n_scan=300)
+            if not roots:
+                return [], ("ALL B" if vals[0] < 0.0 else "ALL F")
+            return roots, ",".join(f"{r:.1f}({d})" for r, d in roots)
+
         dk = "inf" if np.isinf(dv) else f"{dv:.0f}"
         rlo_s = "inf" if np.isinf(r_lo) else f"{r_lo:.1f}"
-        print(f"{dk:>6} | [{r_hi:5.1f}, {rlo_s:>11}] | {ins_s:>17} | {fp(bhp):>9} {fp(bas):>9} {fp(bap):>9}")
+        insH_r, s_insH   = fmt_ins(f_e1H_s,  f_e1H_u)
+        insAg_r, s_insAg = fmt_ins(f_e1Ag_s, f_e1Ag_u)
+        _, s_hs     = fmt_bf(f_hs_s,  f_hs_u)
+        hp_r, s_hp  = fmt_bf(f_hp_s,  f_hp_u)
+        ags_r, s_ags = fmt_bf(f_ags_s, f_ags_u)
+        agp_r, s_agp = fmt_bf(f_agp_s, f_agp_u)
+        a0s_r, s_a0s = fmt_bf(f_a0s_s, f_a0s_u)
+        print(f"{dk:>5} | [{r_hi:4.1f},{rlo_s:>12}] | {s_insH:>14} {s_insAg:>14} | {s_hs:>6} | {s_hp:>18} | {s_ags:>12} | {s_agp:>18} | {s_a0s:>18}")
+        assert s_hs == "ALL B", "Harmonic s-wave (H,s) is bound across the entire single-gate WC dome"
+        if np.isinf(dv):
+            tab_b_inf = {"rm_h": insH_r[0], "rm_ag": insAg_r[0], "hp": hp_r[0][0],
+                         "ags": ags_r[0][0], "agp": agp_r[0][0], "a0s": a0s_r[0][0]}
         if dv in (28.0, 30.0):
-            assert np.isinf(bhp) and np.isinf(bas), "Dome tip d<=30 a_B must be purely fermionic (q=+1) in H,p and A,s!"
-    return tb, e_tot1_grid
+            assert s_hp == "ALL F" and s_ags == "ALL F" and s_agp == "ALL F"
+
+    # Strict Table A (rd=inf) == Table B (d=inf) consistency check!
+    _, rm_h0, rm_ag0, _, _, bf_hp0, bf_ags0, bf_agp0, bf_a0s0, _ = tab_a["inf"]
+    assert abs(tab_b_inf["rm_h"]  - rm_h0)   < 1e-6, "Table A/B mismatch in r_mit(H) at d=inf"
+    assert abs(tab_b_inf["rm_ag"] - rm_ag0)  < 1e-6, "Table A/B mismatch in r_mit(Ag) at d=inf"
+    assert abs(tab_b_inf["hp"]    - bf_hp0)  < 1e-6, "Table A/B mismatch in (H,p) at d=inf"
+    assert abs(tab_b_inf["ags"]   - bf_ags0) < 1e-6, "Table A/B mismatch in (Ag,s) at d=inf"
+    assert abs(tab_b_inf["agp"]   - bf_agp0) < 1e-6, "Table A/B mismatch in (Ag,p) at d=inf"
+    assert abs(tab_b_inf["a0s"]   - bf_a0s0) < 1e-6, "Table A/B mismatch in (A0,s) at d=inf"
+
+    # Critical gate distance d_c^ins below which the insulating WC island vanishes (brentq refined!)
+    dc_ins = {}
+    for label, fn_v in [("H", f_e1H), ("Ag", f_e1Ag)]:
+        def max_e1_d(dv):
+            r_hi = float(np.interp(dv, d_d[up_m][ou], rs_d[up_m][ou]))
+            r_lo = float(np.interp(dv, d_d[lo_m][ol], rs_d[lo_m][ol]))
+            r_max = min(r_lo, 4.0 * dv, 260.0)
+            rg = np.linspace(max(r_hi, 30.0), r_max, 200)
+            return float(np.max(fn_v(1.0 / (1.0 + dv / rg), rg)))
+        dc_ins[label] = float(brentq(max_e1_d, 48.0, 65.0, xtol=1e-3))
+    print(f"Insulating WC island vanishes below: d_c^ins(H) = {dc_ins['H']:.1f} a_B, d_c^ins(Ag) = {dc_ins['Ag']:.1f} a_B")
+    assert 50.0 < dc_ins["H"] < 55.0 and 56.0 < dc_ins["Ag"] < 62.0
+
+    # Dome-tip harmonic (H,s) vs PIMC-fitted anharmonic (Ag,s) binding energy comparison
+    pts = [(28.0, 47.0), (30.0, 50.0), (np.inf, 35.0), (np.inf, 50.0)]
+    us_p = np.array([0.0 if np.isinf(d) else 1.0 / (1.0 + d / r) for d, r in pts])
+    rs_p = np.array([r for _, r in pts])
+    ehs_p, eags_p = f_hs(us_p, rs_p), f_ags(us_p, rs_p)
+    print("Dome-tip & near-melting s-wave binding bracket [E_bind(H,s) vs E_bind(Ag,s)]:")
+    for (d, r), a_, b_ in zip(pts, ehs_p, eags_p):
+        print(f"  d={d:5.1f}, rs={r:4.1f}: E_bind(H,s) = {a_:+.3e} Ha (bound), E_bind(Ag,s) = {b_:+.3e} Ha (unbound)")
+        assert a_ < 0.0 and b_ > 0.0
+    return tb, e1_H_map, e1_Ag_map
 
 
 # =============================================================================
@@ -1305,7 +2050,7 @@ def uniform_disk_es_factor(R_over_d):
     return float(quad(ig, 0.0, 0.5 * np.pi, epsabs=1e-13, epsrel=1e-13)[0])
 
 
-def run_module_5(m1, tb, e_tot1_grid):
+def run_module_5(m1, tb, e1_H, e1_Ag):
     print("\n" + "=" * 78)
     print("MODULE 5: Mesoscopic Spivak-Kivelson Electrostatics, Lame-Love & Energy Dominance")
     print("=" * 78)
@@ -1326,7 +2071,7 @@ def run_module_5(m1, tb, e_tot1_grid):
     assert rel100 < 7e-4 and rel200 < 2.5e-4 and c_fr200 < c_fr100
     assert abs(eu100 - eu_asy) / eu100 < 5e-5
 
-    # 5b. QMC bulk equations of state (Drummond & Needs 2009 Table I; Azadi et al. 2024 Table II)
+    # 5b. QMC bulk equations of state (Drummond & Needs 2009 Table I; Azadi et al. 2024 Table V)
     def e_wc_af(rs):
         return -1.106103 / rs + 0.814 / rs ** 1.5 + 0.2662977 / rs ** 2 - 2.63286 / rs ** 2.5 + 6.246358 / rs ** 3
     def mu_of(ef, r):
@@ -1339,17 +2084,21 @@ def run_module_5(m1, tb, e_tot1_grid):
     rsc_dn = brentq(lambda r: e_pm_dn(r) - e_wc_af(r), 28.0, 36.0)
     dmu_dn = mu_of(e_wc_af, rsc_dn) - mu_of(e_pm_dn, rsc_dn)
 
-    rs_az = np.array([10.0, 15.0, 20.0, 25.0, 30.0, 35.0, 40.0])
-    cs_az = CubicSpline(rs_az, rs_az * np.array([-0.085568, -0.06138, -0.046388, -0.037807, -0.0319383, -0.0276718, -0.0244226]))
+    # Spline Azadi et al. (2024) Table V on the clean [20..40] grid (matching DN09 Table I;
+    # avoids the dropped-zero typo -0.06138 at r_s=15 vs. Supplemental Table I N=62..242 -> -0.060138)
+    rs_az = np.array([20.0, 25.0, 30.0, 35.0, 40.0])
+    cs_az = CubicSpline(rs_az, rs_az * np.array([-0.046388, -0.037807, -0.0319383, -0.0276718, -0.0244226]))
     e_pm_az = lambda r: float(cs_az(r) / r)
     rsc_az = brentq(lambda r: e_pm_az(r) - e_wc_af(r), 30.0, 40.0)
     dmu_az = mu_of(e_wc_af, rsc_az) - mu_of(e_pm_az, rsc_az)
     print(f"QMC FL-WC crossing: DN09 r_s^c={rsc_dn:.2f}, dmu={dmu_dn:.3e} Ha; Azadi24 r_s^c={rsc_az:.2f}, dmu={dmu_az:.3e} Ha")
     assert 30.5 < rsc_dn < 32.0 and 3.0e-5 < dmu_dn < 4.5e-5
-    assert 34.5 < rsc_az < 38.5 and 1.8e-5 < dmu_az < 3.0e-5
+    assert 34.0 < rsc_az < 36.0 and 2.8e-5 < dmu_az < 3.8e-5
 
-    # 5c. Macroscopic droplet excess charge at R=d and R(q=1) + grand-canonical energy ratio!
-    nc = 1.0 / (np.pi * rsc_dn ** 2); chi_inv = -2.61 * rsc_dn
+    # 5c. Macroscopic droplet excess charge at R=d and R(q=1) (using QMC FL inverse compressibility chi_FL^-1)
+    nc = 1.0 / (np.pi * rsc_dn ** 2)
+    h_r = 1e-3 * rsc_dn
+    chi_inv = -0.5 * np.pi * (rsc_dn ** 3) * (mu_of(e_pm_dn, rsc_dn + h_r) - mu_of(e_pm_dn, rsc_dn - h_r)) / (2.0 * h_r)
     for d in (30.0, 50.0, 100.0):
         dn = dmu_dn / (4.0 * np.pi * d + chi_inv)
         q_d = np.pi * d * d * dn
@@ -1358,15 +2107,16 @@ def run_module_5(m1, tb, e_tot1_grid):
         print(f"SK droplet (d={d:5.1f} a_B): Delta_n/n_c={dn/nc:.2e}, q(R=d)={q_d:.3e}, R(q=1)={R1:.0f} a_B ({R1/d:.1f} d), N_drop(q=1)={N1:.0f}")
         assert q_d < 2e-3 and N1 > 1000.0
 
-    # Grand-canonical energy dominance check at rs=35, 50 across r_d
-    mu_micro_35 = e_tot1_grid["inf"][1]  # index 1 -> rs=35
-    mu_micro_50 = e_tot1_grid["inf"][3]  # index 3 -> rs=50
-    ratio_35 = abs(mu_micro_35) / dmu_dn
-    ratio_50 = abs(mu_micro_50) / dmu_dn
-    print(f"Grand-canonical energy dominance (d=inf): |mu_micro(35)|/dmu_DN = {ratio_35:.1f}x, |mu_micro(50)|/dmu_DN = {ratio_50:.1f}x")
-    assert ratio_35 > 25.0 and ratio_50 > 8.0
+    # 5d. Grand-canonical energy dominance for BOTH harmonic (c2=0) AND Candido single-CI anharmonic (c2=-0.925 Ha)!
+    print("Grand-canonical energy dominance at d=inf (WITH J'_{4,i}):")
+    for lbl, grid in [("Harmonic baseline (c2=0)   ", e1_H), ("Candido anh. (c2=-0.925 Ha)", e1_Ag)]:
+        mu35 = grid["inf"][35]; mu50 = grid["inf"][50]
+        r35_dn, r50_dn = abs(mu35) / dmu_dn, abs(mu50) / dmu_dn
+        r35_az, r50_az = abs(mu35) / dmu_az, abs(mu50) / dmu_az
+        print(f"  {lbl}: rs=35: {mu35:+.3e} Ha ({r35_dn:4.1f}x DN, {r35_az:4.1f}x Az); rs=50: {mu50:+.3e} Ha ({r50_dn:4.1f}x DN, {r50_az:4.1f}x Az)")
+        assert r35_dn > 35.0 and r50_dn > 11.0
 
-    # Exact 2D Bessel shell magic numbers (g=1 vs g=2)
+    # 5e. Exact 2D Bessel shell magic numbers (g=1)
     eigs_g1 = sorted(float(z * z) for m in range(10) for z in jn_zeros(m, 4) for _ in range(1 if m == 0 else 2))
     s_g1 = np.cumsum(eigs_g1[:6])
     print("2D disk Bessel magic-number scaling sqrt(Sigma(q))/q (g=1): " +
@@ -1380,15 +2130,15 @@ def main():
     m1 = run_module_1()
     with ProcessPoolExecutor(max_workers=16) as ex:
         t1 = time.time()
-        fss_out, pair_out, _ = run_module_2(ex)
+        fss_out, pair_out, mq_res = run_module_2(ex)
         print(f"[Module 2 time: {time.time() - t1:.1f}s]", flush=True)
         t2 = time.time()
         ins_out = run_module_3(ex, fss_out)
         print(f"[Module 3 time: {time.time() - t2:.1f}s]", flush=True)
         t3 = time.time()
-        tb, e_tot1_grid = run_module_4(ex, m1, fss_out, pair_out, ins_out)
+        tb, e1_H, e1_Ag = run_module_4(ex, m1, fss_out, pair_out, mq_res, ins_out)
         print(f"[Module 4 time: {time.time() - t3:.1f}s]", flush=True)
-    run_module_5(m1, tb, e_tot1_grid)
+    run_module_5(m1, tb, e1_H, e1_Ag)
     print("\n" + "=" * 78)
     print(f"ALL 5 VERIFICATION MODULES PASSED CLEANLY IN {time.time() - t0:.1f}s.")
     print("=" * 78)

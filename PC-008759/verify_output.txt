@@ -1,72 +1,105 @@
-============================================================================
+==============================================================================
 PART 1: Exact (1+1)D Tracy-Widom GOE & GUE Benchmark (Bornemann Nystrom)
-============================================================================
-  TW FLAT: mean=-0.76007, var=0.63823, R=-0.9514, S=0.2933, K=0.1652, C5=0.1024, C6=0.0426
-  TW CURV: mean=-1.77109, var=0.81364, R=-1.9635, S=0.2239, K=0.0933, C5=0.0386, C6=0.0040
-  1D ratios: Var_curv/Var_flat=1.2749, <chi_c>/<chi_f>=2.3302 > 2^(2/3)=1.5874
-  1D Left CGF  w= 0.5: 2Lam_f=  0.701 <= Lam_c=  0.984 <= 2Lam_c=  1.531 | R_CGF=1.4041
-  1D Left CGF  w= 1.0: 2Lam_f=  1.586 <= Lam_c=  2.153 <= 2Lam_c=  3.299 | R_CGF=1.3577
-  1D Left CGF  w= 2.0: 2Lam_f=  3.852 <= Lam_c=  4.986 <= 2Lam_c=  7.483 | R_CGF=1.2942
-  1D Left CGF  w= 4.0: 2Lam_f= 10.088 <= Lam_c= 12.332 <= 2Lam_c= 18.107 | R_CGF=1.2224
-  1D Left CGF  w= 8.0: 2Lam_f= 27.963 <= Lam_c= 32.314 <= 2Lam_c= 46.630 | R_CGF=1.1556
+==============================================================================
+  TW FLAT: mean=-0.76007, var=0.63805, R=-0.9515, S=0.2935, K=0.1652, C5=0.1024, C6=0.0427
+  TW CURV: mean=-1.77109, var=0.81319, R=-1.9640, S=0.2241, K=0.0934, C5=0.0386, C6=0.0040
+  1D ratios: Var_curv/Var_flat=1.27450, <chi_c>/<chi_f>=2.33017 > 2^(2/3)=1.5874
+  1D Left CGF w= 0.5: 2Lam_f=  0.701 <= Lam_c=  0.984 <= 2Lam_c=  1.530 | R_CGF=1.4041
+  1D Left CGF w= 1.0: 2Lam_f=  1.586 <= Lam_c=  2.153 <= 2Lam_c=  3.298 | R_CGF=1.3576
+  1D Left CGF w= 2.0: 2Lam_f=  3.852 <= Lam_c=  4.985 <= 2Lam_c=  7.482 | R_CGF=1.2941
+  1D Left CGF w= 4.0: 2Lam_f= 10.086 <= Lam_c= 12.328 <= 2Lam_c= 18.102 | R_CGF=1.2223
+  1D Left CGF w= 8.0: 2Lam_f= 27.956 <= Lam_c= 32.299 <= 2Lam_c= 46.612 | R_CGF=1.1554
+  Subleading-term PDF check [-lnP in [10,65]]: c_f_2p bias=+8.28%, c_c_2p bias=-1.90%, ratio=0.4530 (bias -9.40%), free eta_f/c=2.908/3.062, R_CGF_inf=1.0022
   [PASS] Part 1 complete (1.0s)
 
-============================================================================
+==============================================================================
 PART 2: Analytical Convexity, Holder Bound & Anisotropic KK ODE (d in (1,2))
-============================================================================
-  Softplus convexity verified: max |g''_num - sigma(1-sigma)| = 4.17e-06 > 0
-  d=1 (beta=0.3333, eta_-=3.0000): tau*=0.500 => exact bound c_-^curv/c_-^flat <= 0.500000 = 2^(-1)
-  d=2 (beta=0.2405, eta_-=3.9500): tau*=0.500 => exact bound c_-^curv/c_-^flat <= 0.250000 = 2^(-2)
-  Isotropic KK09 Eq.(66b) K_d check: analytic rel_err=8.51e-15, DOP853 ODE rel_err=3.23e-12
-  Inviscid KK d=1.20: S_curv/S_flat = 0.435275, S_cyl/S_flat = 0.559047
-  Inviscid KK d=1.50: S_curv/S_flat = 0.353553, S_cyl/S_flat = 0.676733
-  Inviscid KK d=1.80: S_curv/S_flat = 0.287175, S_cyl/S_flat = 0.845438
-  Inviscid KK d=1.95: S_curv/S_flat = 0.258816, S_cyl/S_flat = 0.957402
-  Inviscid KK d=1.99: S_curv/S_flat = 0.251739, S_cyl/S_flat = 0.991246
-  [PASS] Part 2 complete: inviscid S_cyl/S_flat -> 1 as d -> 2^- (3.7s)
+==============================================================================
+  Softplus convexity verified: max |g''_num - sigma(1-sigma)| = 4.17e-06
+  d=1 (beta=0.3333, eta_-=3.0000): tau*=0.500 => c_-^curv/c_-^flat <= 0.500000 = 2^(-1)
+  d=2 (beta=0.2405, eta_-=3.9500): tau*=0.500 => c_-^curv/c_-^flat <= 0.250000 = 2^(-2)
+  Isotropic KK09 Eq.(66b) K_d check: analytic rel_err=8.51e-15, DOP853 rel_err=3.23e-12
+  Inviscid KK d=1.010: S_curv/S_flat=0.496546, S_cyl/S_flat=0.502658
+  Inviscid KK d=1.200: S_curv/S_flat=0.435275, S_cyl/S_flat=0.559047
+  Inviscid KK d=1.500: S_curv/S_flat=0.353553, S_cyl/S_flat=0.676733
+  Inviscid KK d=1.800: S_curv/S_flat=0.287175, S_cyl/S_flat=0.845438
+  Inviscid KK d=1.950: S_curv/S_flat=0.258816, S_cyl/S_flat=0.957402
+  Inviscid KK d=1.990: S_curv/S_flat=0.251739, S_cyl/S_flat=0.991246
+  Inviscid KK d=1.995: S_curv/S_flat=0.250868, S_cyl/S_flat=0.995608
+  [PASS] Part 2 complete (5.0s)
 
-============================================================================
-PART 3: Exact Theorem 1 Dominance (5 Models) & Bulk Variance/Cumulant Ratios
-============================================================================
-  softplus5 (T=0.00)      : min_gaps = (+0.00e+00, +0.00e+00, +0.00e+00, -3.55e-15) | site-mid-fac=0.0e+00 [PASS]
-  softplus5 SHE (T=0.25)  : min_gaps = (+1.49e-01, +1.21e-01, +4.48e-01, +4.33e-04) | site-mid-fac=0.0e+00 [PASS]
-  moore9 Gauss (T=0.00)   : min_gaps = (+0.00e+00, +0.00e+00, -3.55e-15, -3.55e-15) | site-mid-fac=0.0e+00 [PASS]
-  bcc_bond Gauss (T=0.00) : min_gaps = (+0.00e+00, +0.00e+00, -3.55e-15, -3.55e-15) | bond zero-shift [PASS]
-  bcc_bond SHE (T=0.30)   : min_gaps = (+1.24e-02, +4.89e-03, +1.93e-01, +1.48e-04) | bond zero-shift [PASS]
-  Bulk softplus5 L=24 M=28 (N=3000): vr_cyl=1.1166, vr_curv=1.3780
-    FLAT: m/L=1.74254, var=1.9373, S=0.4335, K=0.3461, C5=0.293
-    CYL : m/L=1.71021, var=2.1633, S=0.3961, K=0.3012, C5=0.350
-    CURV: m/L=1.65890, var=2.6696, S=0.3337, K=0.1495, C5=-0.116
-    Ref Gumbel G(6.0): S=0.4247, K=0.3597, C5=0.456
-  [PASS] Part 3 complete (3.9s)
+==============================================================================
+PART 3: Stage 0 (1+1)D Bond DPRM Validation (Raw-Sample Recomputation + Live Check)
+==============================================================================
+  Seed check 1D flat (L=128, M=128, K=20, seed=11000): init_h match < 1e-12, slice_err=1.4e-13 [PASS]
+  Seed check 1D curv (L=128, M=128, K=20, seed=11002): init_h match < 1e-12, slice_err=1.3e-13 [PASS]
+  Recomputed 1D [raw       ] (L=128): eta_+=1.514/1.470 (exact 1.500), c_+^c/f=1.0078(0.0046) | eta_-=2.649/2.706 (exact 3.000), c_-^c/f=0.4694(0.0020) | R_CGF(10.0)=1.1001
+  Recomputed 1D [shift_corr] (L=128): eta_+=1.500/1.446 (exact 1.500), c_+^c/f=1.0250(0.0061) | eta_-=2.665/2.762 (exact 3.000), c_-^c/f=0.4579(0.0041) | R_CGF(10.0)=1.1219
+  Live 1D PT-pCN check (L=32, M=40, K=12): slice=1.1e-14, drift=7.1e-15, BFGS |g|=2.0e-08, med_swap=0.537 [PASS]
+  [PASS] Part 3 complete (3.0s)
 
-============================================================================
-PART 4: Self-Contained Pure-NumPy (2+1)D Far-Tail PT-pCN + BFGS-MBAR
-============================================================================
-  Self-estimated softplus5 v_inf=1.81738, sigma_flat(L=28)~1.4412 (1.8s)
-  PT-MBAR FLAT L=28 (34.1s): mean=48.995, std=1.468, S=0.474 | BFGS |g|=1.1e-08 | med_swap=0.480
-  PT-MBAR CYL  L=28 (34.1s): mean=48.151, std=1.553, S=0.411 | BFGS |g|=4.2e-09 | med_swap=0.495
-  PT-MBAR CURV L=28 (34.3s): mean=46.771, std=1.713, S=0.370 | BFGS |g|=7.8e-09 | med_swap=0.531
-  PT-MBAR FLAT L=14 (7.7s): exact zero-param Theorem 2 CGF test curv(L=28) vs 2*flat(L=14):
-    theta=-0.80: 2*Lam_flat(L=14)=  3.03 <= Lam_curv(L=28)=  4.10 | ratio=1.3526
-    theta=-2.22: 2*Lam_flat(L=14)= 11.52 <= Lam_curv(L=28)= 14.36 | ratio=1.2464
-    theta=-3.65: 2*Lam_flat(L=14)= 22.87 <= Lam_curv(L=28)= 27.16 | ratio=1.1875
-    theta=-5.07: 2*Lam_flat(L=14)= 36.30 <= Lam_curv(L=28)= 41.84 | ratio=1.1526
-    theta=-6.50: 2*Lam_flat(L=14)= 51.42 <= Lam_curv(L=28)= 58.09 | ratio=1.1298
-  Checking Theorem 2 CGF inequalities:
-    w= 1.5: 2Lam_f=  4.62 <= Lam_c=  5.48 <= 2Lam_c=  8.99 | R_CGF=1.1862
-    w= 3.2: 2Lam_f= 12.29 <= Lam_c= 13.99 <= 2Lam_c= 22.67 | R_CGF=1.1382
-    w= 5.0: 2Lam_f= 22.52 <= Lam_c= 24.83 <= 2Lam_c= 40.02 | R_CGF=1.1023
-    w= 6.8: 2Lam_f= 34.51 <= Lam_c= 37.11 <= 2Lam_c= 59.65 | R_CGF=1.0751
-    w= 8.6: 2Lam_f= 47.93 <= Lam_c= 50.60 <= 2Lam_c= 81.18 | R_CGF=1.0558
-  FLAT tails: eta_+=1.286 (c_+=1.204) | eta_-=3.749 (c_-=0.01707)
-  CYL  tails: eta_+=1.204 (c_+=1.210) | eta_-=3.496 (c_-=0.01037)
-  CURV tails: eta_+=1.247 (c_+=1.225) | eta_-=3.610 (c_-=0.00477)
-  LEFT  ratios: c_-^curv/c_-^flat=0.2793 (pred ~0.25), c_-^cyl/c_-^flat=0.6073 (pred ~0.55)
-  RIGHT ratios: c_+^curv/c_+^flat=1.0176 (pred ~1.00), c_+^cyl/c_+^flat=1.0046 (pred ~1.00)
-  3D Instanton check: curv half1/half2 action ratio=1.050 (~1.0), cyl early (t<4) rms_x=2.03 < rms_y=9.95
-  [PASS] Part 4 complete (112.0s)
+==============================================================================
+PART 4: Live Theorem 1 (5 Models), Live Bulk Check & Stage 1 Table 1 Audit
+==============================================================================
+  Live Thm1 softplus5 (T=0.00)      : min_gaps=(+0.00e+00,+0.00e+00,+0.00e+00,-3.55e-15) | site-mid-fac=0.0e+00 [PASS]
+  Live Thm1 softplus5 SHE (T=0.25)  : min_gaps=(+1.49e-01,+1.21e-01,+4.48e-01,+4.33e-04) | site-mid-fac=0.0e+00 [PASS]
+  Live Thm1 moore9 Gauss (T=0.00)   : min_gaps=(+0.00e+00,+0.00e+00,-3.55e-15,-3.55e-15) | site-mid-fac=0.0e+00 [PASS]
+  Live Thm1 bcc_bond Gauss (T=0.00) : min_gaps=(+0.00e+00,+0.00e+00,-3.55e-15,-3.55e-15) | bond zero-shift [PASS]
+  Live Thm1 bcc_bond SHE (T=0.30)   : min_gaps=(+1.24e-02,+4.89e-03,+1.93e-01,+1.48e-04) | bond zero-shift [PASS]
+  Live bulk softplus5 L=24 (N=2000): vr_cyl=1.1188(0.0182), vr_curv=1.3069(0.0510), S=(0.441/0.438/0.373) [PASS]
+  Independent Table 1 recomputation from outputs/stage1_bulk_table1.json:
+    Softplus5 (T=0)         : v_inf=1.81341(0.00046) | vr_y=1.1201, vr_c=1.3619 | a_y/f=1.779, a_c/f=2.688 (> 1.6929) | flat(S=0.433,K=0.349,C5=0.317,C6=0.11)
+    Softplus5 SHE (T=0.25)  : v_inf=1.44584(0.00104) | vr_y=1.1322, vr_c=1.3991 | a_y/f=1.832, a_c/f=2.781 (> 1.6929) | flat(S=0.463,K=0.395,C5=0.405,C6=0.38)
+    Moore9 Gauss (T=0)      : v_inf=1.85417(0.00075) | vr_y=1.1323, vr_c=1.3994 | a_y/f=1.760, a_c/f=2.664 (> 1.6929) | flat(S=0.401,K=0.309,C5=0.259,C6=0.03)
+    BCC Gauss bond (T=0)    : v_inf=1.53002(0.00042) | vr_y=1.1297, vr_c=1.4063 | a_y/f=1.730, a_c/f=2.687 (> 1.6929) | flat(S=0.388,K=0.312,C5=0.320,C6=0.36)
+    BCC SHE bond (T=0.30)   : v_inf=1.13025(0.00081) | vr_y=1.1325, vr_c=1.4276 | a_y/f=1.727, a_c/f=2.646 (> 1.6929) | flat(S=0.410,K=0.353,C5=0.398,C6=0.51)
+  5-Model Summary verified: vr_cyl=1.129+/-0.005, vr_curv=1.399+/-0.024, a_cyl/f=1.766+/-0.043, a_curv/f=2.693+/-0.052
+  [PASS] Part 4 complete (2.5s)
 
-============================================================================
-ALL VERIFICATION CHECKS PASSED CLEANLY in 120.5s!
-============================================================================
+==============================================================================
+PART 5: Audit & Independent Recomputation of ALL 7 Stage 2 Production Runs
+==============================================================================
+  softplus5_T0_L32_M40        [raw       ] | eta_+=1.32/1.31/1.32 c+c/f=1.029(0.016) | eta_-=3.46/3.69/3.74 c-c/f=0.268(0.004) c-y/f=0.584 | R_CGF=1.0728
+  softplus5_T0_L32_M40        [shift_corr] | eta_+=1.30/1.27/1.24 c+c/f=1.101(0.021) | eta_-=3.67/4.24/4.43 c-c/f=0.188(0.003) c-y/f=0.455 | R_CGF=1.2255
+  softplus5_T0_L48_M48        [raw       ] | eta_+=1.33/1.30/1.32 c+c/f=1.002(0.008) | eta_-=3.51/3.80/3.72 c-c/f=0.255(0.002) c-y/f=0.585 | R_CGF=1.0916
+  softplus5_T0_L48_M48        [shift_corr] | eta_+=1.31/1.24/1.28 c+c/f=1.064(0.009) | eta_-=3.72/4.21/4.26 c-c/f=0.188(0.001) c-y/f=0.467 | R_CGF=1.2270
+  softplus5_T0_L48_M64        [raw       ] | eta_+=1.34/1.36/1.32 c+c/f=1.000(0.007) | eta_-=3.54/3.74/3.75 c-c/f=0.258(0.002) c-y/f=0.577 | R_CGF=1.0914
+  softplus5_T0_L48_M64        [shift_corr] | eta_+=1.31/1.29/1.24 c+c/f=1.064(0.009) | eta_-=3.71/4.18/4.37 c-c/f=0.190(0.001) c-y/f=0.460 | R_CGF=1.2266
+  softplus5_T0_L64_M56        [raw       ] | eta_+=1.28/1.32/1.29 c+c/f=1.027(0.009) | eta_-=3.46/3.69/3.87 c-c/f=0.247(0.003) c-y/f=0.560 | R_CGF=1.1084
+  softplus5_T0_L64_M56        [shift_corr] | eta_+=1.27/1.26/1.23 c+c/f=1.089(0.010) | eta_-=3.66/4.12/4.40 c-c/f=0.187(0.002) c-y/f=0.462 | R_CGF=1.2317
+  softplus5_SHE_T025_L48_M48  [raw       ] | eta_+=1.30/1.29/1.33 c+c/f=1.013(0.005) | eta_-=3.55/3.78/3.91 c-c/f=0.224(0.002) c-y/f=0.526 | R_CGF=1.1640
+  softplus5_SHE_T025_L48_M48  [shift_corr] | eta_+=1.28/1.26/1.29 c+c/f=1.065(0.006) | eta_-=3.76/4.21/4.41 c-c/f=0.179(0.002) c-y/f=0.451 | R_CGF=1.2524
+  moore9_T0_L48_M48           [raw       ] | eta_+=1.34/1.31/1.34 c+c/f=1.018(0.004) | eta_-=3.03/3.41/3.30 c-c/f=0.251(0.002) c-y/f=0.576 | R_CGF=1.1091
+  moore9_T0_L48_M48           [shift_corr] | eta_+=1.32/1.25/1.26 c+c/f=1.090(0.004) | eta_-=3.22/3.77/3.76 c-c/f=0.188(0.003) c-y/f=0.481 | R_CGF=1.2373
+  bcc_bond_T0_L32_M40         [raw       ] | eta_+=1.32/1.35/1.34 c+c/f=1.026(0.013) | eta_-=2.73/3.15/3.19 c-c/f=0.251(0.006) c-y/f=0.608 | R_CGF=1.1480
+  bcc_bond_T0_L32_M40         [shift_corr] | eta_+=1.27/1.30/1.30 c+c/f=1.090(0.015) | eta_-=2.88/3.42/3.58 c-c/f=0.194(0.002) c-y/f=0.524 | R_CGF=1.2494
+  Beta/b_g-free curv(64)/[2*flat(32)] verified: 1.3805 -> 1.1277 (extrap p=0.34..0.50: R_inf=0.9816..1.0638) [PASS]
+  Range [ALL 7 RUNS]:
+    eta_-  : raw=2.73..3.91, shift-corr=2.88..4.43 (all=2.73..4.43)
+    eta_+  : raw=1.28..1.36, shift-corr=1.23..1.32 (all=1.23..1.36)
+    c+ c/f : raw=1.000..1.029, shift-corr=1.064..1.101
+    c- c/f : raw=0.224..0.268, shift-corr=0.179..0.194
+    c- y/f : raw=0.526..0.608, shift-corr=0.451..0.524
+  Range [BOTTLENECK-FREE L>=48]:
+    eta_-  : raw=3.46..3.91, shift-corr=3.66..4.41 (all=3.46..4.41)
+    eta_+  : raw=1.28..1.36, shift-corr=1.23..1.31 (all=1.23..1.36)
+    c+ c/f : raw=1.000..1.027, shift-corr=1.064..1.089
+    c- c/f : raw=0.224..0.258, shift-corr=0.179..0.190
+    c- y/f : raw=0.526..0.585, shift-corr=0.451..0.467
+  [PASS] Part 5 complete: all 21 production seeds & 7 MBAR runs independently verified (17.9s)
+
+==============================================================================
+PART 6: Live Pure-NumPy (2+1)D Active-Cone PT-pCN + BFGS-MBAR (L=28 & L=14)
+==============================================================================
+  Live self-estimated softplus5 v_inf=1.81523, sigma_flat(L=28)~1.4623 (2.5s)
+  Live PT-pCN FLAT L=28 (17.7s): slice=2.1e-14, drift=2.8e-14, med_swap=0.444
+  Live PT-pCN CYL  L=28 (11.3s): slice=2.1e-14, drift=1.4e-14, med_swap=0.453
+  Live PT-pCN CURV L=28 (8.8s): slice=1.4e-14, drift=2.1e-14, med_swap=0.480
+  Live beta/b_g-free curv(28)/[2*flat(14)]: 1.3174 -> 1.1104 [PASS]
+  Live L=28 [raw]: eta_+=1.30/1.29/1.34 (c+c/f=1.027, c+y/f=1.026) | eta_-=3.38/3.53/3.61 (c-c/f=0.285, c-y/f=0.628)
+  Live linear instanton <z> (theta_min): curv t=0/end=-0.889/-0.691 (both ends), flat t=0/end=-0.003/-0.931 (one-sided), cyl t=0 core/outer=-0.082/+0.015 / end=-0.852
+  [PASS] Part 6 complete (44.7s)
+
+==============================================================================
+ALL VERIFICATION CHECKS (PARTS 1-6) PASSED CLEANLY in 74.1s!
+==============================================================================

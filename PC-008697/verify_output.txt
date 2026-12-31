@@ -1,22 +1,22 @@
 Verifying PC-008697 (PC-8697): Exchange statistics of mobile liquid droplets in a gated WC
 
 ==============================================================================
-MODULE 1: Single-Gate Ewald Benchmarks, Shear Modulus & Lindemann Dome
+MODULE 1: Single-Gate Ewald, Shear Modulus, Anharmonic Scaling & Lindemann Dome
 ==============================================================================
 Ewald eta-invariance (rd=0.6): dE=0.00e+00, dG=4.58e-16, dH=3.89e-16; FD: dG=4.78e-10, dH=1.05e-10
 Bonsall-Maradudin (d=inf): C0=-1.106102587 (ref -1.106102587), C3/2=0.813643 (ref 0.8137), gamma_c(30.1)=0.30071
-Single-gate harmonic Lindemann dome tip: d_c = 27.01 a_B at r_s = 46.99, r_d = 0.575 (Valenti 2025 ref: 27.4 a_B)
-  r_d | mu/n^(3/2) | K_sh*R^2/rs | K_eff*R^2/rs | R_quant(rs=40)
-  inf |   0.245064 |     0.27653 |      0.27653 |          11.06
-  2.0 |   0.245046 |     0.27651 |      0.26727 |          10.69
-  1.0 |   0.236522 |     0.26689 |      0.25019 |          10.01
-  0.6 |   0.184190 |     0.20784 |      0.19127 |           7.65
-  0.4 |   0.117923 |     0.13306 |      0.12285 |           4.91
- 0.25 |   0.057002 |     0.06432 |      0.06043 |           2.42
- 0.15 |   0.022580 |     0.02548 |      0.02444 |           0.98
+Single-gate harmonic Lindemann dome tip (nk=48): d_c = 27.38 a_B at r_s = 47.63, r_d = 0.575 (Valenti 2025 ref: 27.4 a_B)
+  r_d | mu/n^(3/2) | K_sh*R^2/rs | K_eff*R^2/rs | R_quant(40) | c2_Ein/inf
+  inf |   0.245064 |     0.27653 |      0.27653 |       11.06 |      1.000
+  2.0 |   0.245046 |     0.27651 |      0.26727 |       10.69 |      1.028
+  1.0 |   0.236522 |     0.26689 |      0.25019 |       10.01 |      1.363
+  0.6 |   0.184190 |     0.20784 |      0.19127 |        7.65 |      2.219
+  0.4 |   0.117923 |     0.13306 |      0.12285 |        4.91 |      2.998
+ 0.25 |   0.057002 |     0.06432 |      0.06043 |        2.42 |      3.616
+ 0.15 |   0.022580 |     0.02548 |      0.02444 |        0.98 |      3.940
 
 ==============================================================================
-MODULE 2: Single-Gate Microscopic Defects (q=-1,+1,+2,+3,+4) & Elastic Screening
+MODULE 2: Single-Gate Microscopic Defects (q=-1,+1,+2,+3,+4), Screening & Bifurcation
 ==============================================================================
   r_d |   C1(-1)   C1(+1)   C32(+1) |   C1(+2)   C32(+2) |  dC1_bnd  dC32_bnd | rs_h_ub
   inf |  0.10886  0.07669  -0.29625 |  0.11051  -0.42510 | -0.04287  +0.16739 |   15.24
@@ -26,6 +26,9 @@ MODULE 2: Single-Gate Microscopic Defects (q=-1,+1,+2,+3,+4) & Elastic Screening
  0.25 |  0.02180  0.01689  -0.07707 |  0.02424  -0.09062 | -0.00955  +0.06351 |   44.26
 Elastic screening (d=inf, 4a): V_fix=+0.00063 vs V_bare=0.13126 (99.52% screened!)
 Short-range pair shells (d=inf): V_fix(0.58a)=+0.12085 (repulsive core), V_fix(2a)=-0.04093 (attractive well)
+q=+2 shear pitchfork bifurcation (n=10,12,14,16):
+  rd= inf: n=10:d55=1.04a,d77=2.81a,th=11.0deg | n=12:d55=1.04a,d77=2.81a,th=13.0deg | n=14:d55=1.04a,d77=2.82a,th=10.3deg | n=16:d55=1.64a,d77=3.13a,th=33.4deg
+  rd= 0.6: n=10:d55=1.02a,d77=2.80a,th=10.7deg | n=12:d55=1.62a,d77=3.12a,th=33.1deg | n=14:d55=1.62a,d77=3.08a,th=35.4deg | n=16:d55=1.63a,d77=3.07a,th=36.3deg
 Multi-interstitial Voronoi topology & ZPE saturation (12x12):
   rd= inf q=2: C1=0.11218 (C1/q=0.05609), C32=-0.41826, vor=(5:2, 7:2)
   rd= inf q=3: C1=0.13419 (C1/q=0.04473), C32=-0.44358, vor=(5:2, 7:2)
@@ -36,48 +39,101 @@ Multi-interstitial Voronoi topology & ZPE saturation (12x12):
   rd=0.25 q=2: C1=0.02454 (C1/q=0.01227), C32=-0.10711, vor=(5:2, 7:2)
   rd=0.25 q=3: C1=0.02913 (C1/q=0.00971), C32=-0.10409, vor=(5:2, 7:2)
   rd=0.25 q=4: C1=0.03255 (C1/q=0.00814), C32=-0.11241, vor=(5:2, 7:2)
-[Module 2 time: 78.0s]
+[Module 2 time: 25.1s]
 
 ==============================================================================
-MODULE 3: Single-Gate Maupertuis Instantons (WC J_n, q=+1 Hops, q=+2 Glide/Climb)
+MODULE 3: Single-Gate Maupertuis Instantons (WC J_n, q=+1 incl. J4ip, q=+2 Glide/Climb)
 ==============================================================================
-  r_d |  S(J2)  S(J3)  S(J4) |  S(t2)  S(t1) S(t2p) | S_gl(q2)  M_gl S_cl(q2)
-  inf |  1.655  1.538  1.686 | 0.0251 0.1235 0.1266 |  0.00290 0.200   0.6480
-  1.0 |  1.595  1.483  1.628 | 0.0250 0.1178 0.1221 |  0.00258 0.202   0.6126
-  0.6 |  1.383  1.275  1.406 | 0.0220 0.1045 0.1078 |  0.00225 0.203   0.5235
-  0.4 |  1.100  1.005  1.112 | 0.0177 0.0839 0.0853 |  0.00181 0.203   0.4104
- 0.25 |  0.764  0.693  0.767 | 0.0125 0.0581 0.0599 |  0.00125 0.203   0.2842
-Instanton screening scaling check (r_d=0.25): S(J2)/S_inf=0.4614 vs sqrt(g)=0.4693
-[Module 3 time: 35.7s]
+  r_d |  S(J2)  S(J3)  S(J4) |  S(t2)  S(t1) S(J4ip) |    S_gl  V_PN*rs  M_gl |   S_cl  M_cl
+  inf |  1.655  1.538  1.686 | 0.0251 0.1235  0.6027 | 0.00290 1.30e-05 0.200 | 0.6480  4.25
+  1.0 |  1.595  1.483  1.628 | 0.0250 0.1178  0.5683 | 0.00258 1.03e-05 0.202 | 0.6126  4.19
+  0.6 |  1.383  1.275  1.406 | 0.0220 0.1045  0.4904 | 0.00225 7.75e-06 0.203 | 0.5235  4.17
+  0.4 |  1.100  1.005  1.112 | 0.0177 0.0839  0.3870 | 0.00181 5.05e-06 0.203 | 0.4104  4.11
+ 0.25 |  0.764  0.693  0.767 | 0.0125 0.0581  0.2650 | 0.00125 2.39e-06 0.203 | 0.2842  4.12
+Instanton screening scaling (r_d=0.25): S(J2)/S_inf=0.4614, S(J4ip)/S_inf=0.4396 vs sqrt(g)=0.4693
+[Module 3 time: 18.7s]
 
 ==============================================================================
-MODULE 4: Exact Spin-Coupled ED & 2-Sublattice Thermodynamic Parity Map
+MODULE 4: Exact Spin-Coupled ED (q=1..4, J4ip, 3x4 nd<=7, 6x6) & Parity Map
 ==============================================================================
-Candido-Phillips-Ceperley (2001) PIMC anchor (Delta c2=1.03 Ha): E_bp(100)=-50.0 K (ref -50 K), E_bp(50)=+2.80e-05 Ha (ref >~0)
-3x4 q=+2 spin reduction (rs=50, d=inf): V=0: nd2=-0.001559 -> nd4=-0.001929 (gain -0.000370 Ha)
-                                       V!=0: nd2=-0.001681 -> nd4=-0.002076 (gain -0.000395 Ha)
-4x4 -> 5x5 exact spin-coupled FSS (rs=50, d=inf, nd=2): V=0: +0.000538 -> +0.000355 (L^2*dE: 0.00861, 0.00888); V!=0: +0.000386 -> +0.000229
+Candido et al. (2001) single-CI anharmonic input: c2(+1) = -1.85 Ry = -0.925 Ha -> static E_D vanishes at r_s = 34.9 (Candido ref: 35 +/- 2)
+Candido et al. (2001) pair one-parameter FIT (Delta c2 = +1.03 Ha; c2(+2) = -0.82 Ha):
+  E_bp(100): harmonic = -82.5 K -> fitted = -50.0 K (Candido target ~ -50 K); E_bp(50) fitted = +2.80e-05 Ha (target >~ 0)
 
-TABLE A: Exact Phase Boundaries at Fixed r_d = d / r_s (2-sublattice 14x14 thermodynamic solver)
-  r_d | r_melt r_mit(1) | r_BF(H,s) r_BF(H,p) | r_BF(A,s) r_BF(A,p) |  r_F^WC
-  inf |   30.1     69.7 |     <30.0      45.1 |      60.5      79.6 |   175.0
-  1.0 |   33.1     72.8 |     <30.0      49.5 |      64.0      84.8 |   189.4
-  0.6 |   45.2     86.4 |      30.6      62.3 |      70.5      98.3 |   210.4
-  0.4 |   73.3    121.7 |      40.0      88.2 |      81.2     125.6 |   285.8
- 0.25 |  154.6     >200 |      69.6     179.2 |     113.6      >200 |   534.8
+4b. Exact 3x4 q=+1 ED across ALL spin sectors n_d = 0..6 (up to S_z=1/2) WITH J'_{4,i}:
+  rd= inf rs= 35.0: FM_min(nd=0)=+0.000271, pol(nd=1)=-0.002238, E(3)-E(1)=+3.04e-18, max|E(1..6)-E(1)|=1.08e-17
+  rd= inf rs= 50.0: FM_min(nd=0)=+0.000020, pol(nd=1)=-0.001159, E(3)-E(1)=-4.34e-19, max|E(1..6)-E(1)|=3.47e-18
+  rd= inf rs= 70.0: FM_min(nd=0)=-0.000044, pol(nd=1)=-0.000616, E(3)-E(1)=-2.17e-19, max|E(1..6)-E(1)|=1.63e-18
+  rd= 0.6 rs= 50.0: FM_min(nd=0)=+0.000144, pol(nd=1)=-0.001111, E(3)-E(1)=-3.90e-18, max|E(1..6)-E(1)|=4.34e-18
+  rd=0.25 rs=100.0: FM_min(nd=0)=+0.000069, pol(nd=1)=-0.000252, E(3)-E(1)=+4.34e-19, max|E(1..6)-E(1)|=1.14e-18
+  rd= inf rs=250.0: FM_min(nd=0)=-0.000023, pol(nd=1)=-0.000050, E(3)-E(1)=-2.93e-07, max|E(1..6)-E(1)|=2.93e-07
 
-TABLE B: Physical (r_s, d/a_B) Parity Map Inside the Single-Gate WC Dome
- d/a_B | WC Dome [r_hi, r_lo] | Insulating [E1>0] | r_BF(H,p) r_BF(A,s) r_BF(A,p)
-   inf | [ 30.1,         inf] |    [ 69.9, 200.0] |      44.6      60.6      79.3
-   120 | [ 29.9,         inf] |    [ 71.3, 200.0] |      46.0      62.3      82.8
-    80 | [ 30.1,       745.0] |    [ 72.0, 200.0] |      47.1      63.6      85.4
-    60 | [ 30.3,       410.2] |    [ 76.5, 200.0] |      48.3      65.0      97.0
-    50 | [ 30.6,       278.2] |    [ 90.9, 158.2] |      49.4      67.3     124.5
-    45 | [ 30.9,       220.9] |    NONE (all MeC) |      50.7      69.4   >200(F)
-    35 | [ 32.4,       122.7] |    NONE (all MeC) |      90.1      77.0   >123(F)
-    30 | [ 35.3,        80.3] |    NONE (all MeC) |    >80(F)    >80(F)    >80(F)
-    28 | [ 38.9,        62.3] |    NONE (all MeC) |    >62(F)    >62(F)    >62(F)
-[Module 4 time: 31.4s]
+4c. Exact 3x4 q=+2 ED up to n_d = 7 (S_z = 0, dim = 78,936) across ALL 7 irred. K sectors WITH J'_{4,i} (rs=50, d=inf):
+  nd | dim(K=0) |   E_K0(V=0) |  E_min(V=0)   K_min |  E_K0(V!=0) | E_min(V!=0)   K_min
+   0 |       22 | +0.00003977 | +0.00003977 (0, 0) | -0.00020375 | -0.00020375 (0, 0)
+   1 |      322 | -0.00068302 | -0.00111901 (1, 3) | -0.00084023 | -0.00125117 (1, 3)
+   2 |     2086 | -0.00167462 | -0.00200247 (0, 1) | -0.00179270 | -0.00214078 (0, 1)
+   3 |     8372 | -0.00196129 | -0.00207818 (0, 2) | -0.00209750 | -0.00221330 (0, 2)
+   4 |    23002 | -0.00207869 | -0.00209617 (0, 1) | -0.00221228 | -0.00222995 (0, 1)
+   5 |    46046 | -0.00211834 | -0.00211834 (0, 0) | -0.00225148 | -0.00225148 (0, 0)
+   6 |    69034 | -0.00211834 | -0.00213113 (0, 1) | -0.00225148 | -0.00226250 (0, 1)
+   7 |    78936 | -0.00213701 | -0.00214311 (0, 2) | -0.00226649 | -0.00227367 (0, 2)
+  Singlet gain (nd=2 -> nd=7, S=0): K=(0,0): V=0 -0.000462, V!=0 -0.000474 Ha | Full-BZ min: V=0 -0.000141, V!=0 -0.000133 Ha
+
+  4x4 -> 5x5 -> 6x6 exact spin-coupled FSS (rs=50, d=inf, K=(0,0), nd=2, WITH J'_{4,i}, WS min-image):
+    4x4 (dim= 4716): dE(V=0)=+0.000596 (L^2*dE=0.00953), dE(V!=0)=+0.000466, int_shift=-0.000130
+    5x5 (dim=17199): dE(V=0)=+0.000393 (L^2*dE=0.00984), dE(V!=0)=+0.000243, int_shift=-0.000150
+    6x6 (dim=49856): dE(V=0)=+0.000278 (L^2*dE=0.00999), dE(V!=0)=+0.000148, int_shift=-0.000129
+
+4d. Exact 5x5 2-Sublattice (50-plaquette) Multi-Polaron (q=2,3,4) ED [mu_rel(q) = (E(q)-q*E1)/q in 1e-4 Ha]:
+  rd= inf rs= 50.0 Harm +3body    | g=2: q2=-0.586 q3=-0.520 q4=-0.691 [q4] | g=1: q2=+0.186 q3=-0.167 q4=-0.165 [q3]
+  rd= inf rs= 50.0 AnhG pair-only | g=2: q2=+0.327 q3=+1.106 q4=+1.518 [q1] | g=1: q2=+1.094 q3=+1.476 q4=+1.863 [q1]
+  rd= inf rs= 70.0 AnhG pair-only | g=2: q2=-0.152 q3=-0.010 q4=-0.080 [q2] | g=1: q2=+0.270 q3=+0.224 q4=+0.083 [q1]
+  rd= inf rs=100.0 AnhG pair-only | g=2: q2=-0.315 q3=-0.524 q4=-0.892 [q4] | g=1: q2=-0.118 q3=-0.431 q4=-0.844 [q4]
+  rd= 0.6 rs= 50.0 Harm +3body    | g=2: q2=-0.176 q3=+0.236 q4=+0.463 [q2] | g=1: q2=+0.560 q3=+0.548 q4=+0.991 [q1]
+  rd= 0.6 rs= 55.0 AnhG pair-only | g=2: q2=+0.297 q3=+0.950 q4=+1.307 [q1] | g=1: q2=+0.922 q3=+1.252 q4=+1.588 [q1]
+  rd= 0.6 rs= 75.0 Harm +3body    | g=2: q2=-0.315 q3=-0.295 q4=-0.377 [q4] | g=1: q2=+0.039 q3=-0.146 q4=-0.108 [q3]
+  rd= 0.6 rs= 75.0 AnhG pair-only | g=2: q2=-0.008 q3=+0.194 q4=+0.224 [q2] | g=1: q2=+0.344 q3=+0.382 q4=+0.369 [q1]
+  rd= 0.6 rs=100.0 AnhG pair-only | g=2: q2=-0.153 q3=-0.165 q4=-0.290 [q4] | g=1: q2=+0.058 q3=-0.053 q4=-0.217 [q4]
+  rd=0.25 rs= 80.0 Harm +3body    | g=2: q2=-0.002 q3=+0.203 q4=+0.335 [q2] | g=1: q2=+0.247 q3=+0.313 q4=+0.491 [q1]
+  rd=0.25 rs=120.0 Harm +3body    | g=2: q2=-0.034 q3=+0.048 q4=+0.095 [q2] | g=1: q2=+0.093 q3=+0.101 q4=+0.185 [q1]
+
+4e. Single-polaron properties (d=inf, WITH J'_{4,i}):
+  rs= 35: E1_kin=-0.002240 Ha, m*/m_e=0.597, xi_spin=0.415 a
+  rs= 50: E1_kin=-0.001161 Ha, m*/m_e=0.565, xi_spin=0.415 a
+  rs= 70: E1_kin=-0.000616 Ha, m*/m_e=0.553, xi_spin=0.419 a
+  rs=100: E1_kin=-0.000311 Ha, m*/m_e=0.559, xi_spin=0.429 a
+
+TABLE A: Phase Boundaries at Fixed r_d = d / r_s (14x14 2-sublattice solver WITH J'_{4,i}, PCHIP+brentq)
+  (H: harmonic c2=0; Ag: Candido c2(+1)=-0.925 Ha & fitted Delta c2=+1.03 Ha scaled by g(r_d); A0: unscreened g^0)
+  r_d | rmelt | rmit(H) rmit(Ag) rmit(A0) | BF(H,s) BF(H,p) | BF(Ag,s) BF(Ag,p) | BF(A0,s) | r_F^WC
+  inf |  30.1 |    72.4     88.6     88.6 |   <30.0    48.2 |     61.3     81.3 |     61.3 |  175.0
+  1.0 |  33.5 |    75.4     91.6     92.5 |   <30.0    53.4 |     65.3     87.0 |     67.2 |  189.4
+  0.6 |  45.8 |    91.0    107.2    113.1 |    32.0    67.5 |     71.6    101.6 |     84.9 |  210.4
+  0.4 |  74.3 |   130.2    146.1    164.2 |    42.1    96.9 |     82.9    131.4 |    123.4 |  285.8
+ 0.25 | 156.7 |   249.3     >260     >260 |    74.4   196.2 |    117.5    230.6 |    238.6 |  534.8
+1D Mathieu glide bound (d=inf): rs=50: E0=1.30e-07, 0.5hw=2.66e-05, gain=2.65e-05 Ha; rs=200: gain=3.29e-06 Ha
+Compact 1D-glide q=+2 dipole beats 2*(q=+1) at d=inf only for r_s > 201.7 (H) / 227.1 (A) [with full Mathieu gain: > 198.0 (H) / 223.8 (A)]
+
+TABLE B: Physical (r_s, d/a_B) Parity Map Inside the Single-Gate WC Dome (Zero-Clipping r_d>=0.25, PCHIP+brentq, WITH J'_{4,i})
+d/a_B | WC Dome [r_hi,r_lo] |         Ins(H)        Ins(Ag) |  (H,s) |              (H,p) |       (Ag,s) |             (Ag,p) |             (A0,s)
+  inf | [30.1,         inf] |    [72.4,>260]    [88.6,>260] |  ALL B |         48.2(F->B) |   61.3(F->B) |         81.3(F->B) |         61.3(F->B)
+  120 | [30.3,         inf] |    [74.0,>260]    [90.7,>260] |  ALL B |         49.9(F->B) |   63.1(F->B) |         85.1(F->B) |         63.8(F->B)
+   80 | [30.4,       735.1] |    [75.2,>260]    [93.7,>260] |  ALL B |         51.2(F->B) |   64.4(F->B) |         88.1(F->B) |         65.8(F->B)
+   60 | [30.7,       404.4] |   [82.4,228.8]  [120.2,198.1] |  ALL B |         52.7(F->B) |   65.8(F->B) |        102.7(F->B) |         69.3(F->B)
+   55 | [30.9,       336.2] |   [90.3,179.8]           NONE |  ALL B |         53.2(F->B) |   66.8(F->B) | 115.4(F->B),210.1(B->F) | 73.0(F->B),213.0(B->F)
+   50 | [31.1,       273.9] |           NONE           NONE |  ALL B |         54.2(F->B) |   68.3(F->B) |              ALL F | 87.4(F->B),176.4(B->F)
+   45 | [31.3,       217.2] |           NONE           NONE |  ALL B | 58.0(F->B),168.7(B->F) |   70.5(F->B) |              ALL F |              ALL F
+   35 | [33.0,       120.2] |           NONE           NONE |  ALL B |              ALL F |   79.6(F->B) |              ALL F |              ALL F
+   30 | [36.3,        77.9] |           NONE           NONE |  ALL B |              ALL F |        ALL F |              ALL F |              ALL F
+   28 | [40.9,        59.3] |           NONE           NONE |  ALL B |              ALL F |        ALL F |              ALL F |              ALL F
+Insulating WC island vanishes below: d_c^ins(H) = 51.8 a_B, d_c^ins(Ag) = 58.3 a_B
+Dome-tip & near-melting s-wave binding bracket [E_bind(H,s) vs E_bind(Ag,s)]:
+  d= 28.0, rs=47.0: E_bind(H,s) = -1.044e-05 Ha (bound), E_bind(Ag,s) = +6.679e-06 Ha (unbound)
+  d= 30.0, rs=50.0: E_bind(H,s) = -1.275e-05 Ha (bound), E_bind(Ag,s) = +5.579e-06 Ha (unbound)
+  d=  inf, rs=35.0: E_bind(H,s) = -2.286e-05 Ha (bound), E_bind(Ag,s) = +1.484e-05 Ha (unbound)
+  d=  inf, rs=50.0: E_bind(H,s) = -5.256e-05 Ha (bound), E_bind(Ag,s) = +5.012e-06 Ha (unbound)
+[Module 4 time: 36.2s]
 
 ==============================================================================
 MODULE 5: Mesoscopic Spivak-Kivelson Electrostatics, Lame-Love & Energy Dominance
@@ -85,13 +141,15 @@ MODULE 5: Mesoscopic Spivak-Kivelson Electrostatics, Lame-Love & Energy Dominanc
 Love Fredholm (R/d=100): C/R=26.1019913 vs Kirchhoff=26.0869235 (rel=5.78e-04); R/d=200: C/R=51.2062012 vs Kir=51.1972413 (rel=1.75e-04)
   Fringing constant convergence -> 8*pi/e=9.24582: c_cond(100)=10.16393, c_cond(200)=9.78126
 Uniform disk  (R/d=100): F_unif=0.019300795 vs asymptote=0.019300805 (rel err=5.15e-07)
-QMC FL-WC crossing: DN09 r_s^c=31.09, dmu=3.610e-05 Ha; Azadi24 r_s^c=37.57, dmu=2.296e-05 Ha
-SK droplet (d= 30.0 a_B): Delta_n/n_c=3.71e-04, q(R=d)=3.450e-04, R(q=1)=1615 a_B (53.8 d), N_drop(q=1)=2698
-SK droplet (d= 50.0 a_B): Delta_n/n_c=2.00e-04, q(R=d)=5.182e-04, R(q=1)=2196 a_B (43.9 d), N_drop(q=1)=4990
-SK droplet (d=100.0 a_B): Delta_n/n_c=9.33e-05, q(R=d)=9.648e-04, R(q=1)=3219 a_B (32.2 d), N_drop(q=1)=10720
-Grand-canonical energy dominance (d=inf): |mu_micro(35)|/dmu_DN = 33.4x, |mu_micro(50)|/dmu_DN = 10.3x
+QMC FL-WC crossing: DN09 r_s^c=31.09, dmu=3.610e-05 Ha; Azadi24 r_s^c=34.90, dmu=3.280e-05 Ha
+SK droplet (d= 30.0 a_B): Delta_n/n_c=3.49e-04, q(R=d)=3.249e-04, R(q=1)=1664 a_B (55.5 d), N_drop(q=1)=2865
+SK droplet (d= 50.0 a_B): Delta_n/n_c=1.94e-04, q(R=d)=5.014e-04, R(q=1)=2233 a_B (44.7 d), N_drop(q=1)=5157
+SK droplet (d=100.0 a_B): Delta_n/n_c=9.19e-05, q(R=d)=9.500e-04, R(q=1)=3244 a_B (32.4 d), N_drop(q=1)=10887
+Grand-canonical energy dominance at d=inf (WITH J'_{4,i}):
+  Harmonic baseline (c2=0)   : rs=35: -1.480e-03 Ha (41.0x DN, 45.1x Az); rs=50: -4.646e-04 Ha (12.9x DN, 14.2x Az)
+  Candido anh. (c2=-0.925 Ha): rs=35: -2.235e-03 Ha (61.9x DN, 68.1x Az); rs=50: -8.346e-04 Ha (23.1x DN, 25.4x Az)
 2D disk Bessel magic-number scaling sqrt(Sigma(q))/q (g=1): q=1:2.405, q=2:2.262, q=3:1.976, q=4:1.961, q=5:1.875, q=6:1.813
 
 ==============================================================================
-ALL 5 VERIFICATION MODULES PASSED CLEANLY IN 145.7s.
+ALL 5 VERIFICATION MODULES PASSED CLEANLY IN 81.0s.
 ==============================================================================

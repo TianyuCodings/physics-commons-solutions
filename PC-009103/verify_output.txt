@@ -1,14 +1,16 @@
 ============================================================================
 PART 1 (MODEL-INDEPENDENT): FORENSIC AUDIT OF arXiv:2611.16824 (GTB)
 ============================================================================
-1.1 Conformal-grid Nyquist breakdown (gtb_Nc.ipynb L293: M=100, nu0=-20, n0=79/100):
+1.1 Conformal-grid Nyquist breakdown (gtb_Nc.ipynb: M=100, nu0=-20, n0=79/100):
     dE(m_rho=0.78 GeV) = 21.08 MeV | dE(m_S=0.933 GeV) = 27.96 MeV | dE(m_f2=1.16 GeV) = 39.36 MeV
     Gamma_rho/2 = dE(m_rho) at N_c = 11.22 (1.02 pts at Nc=11, 0.94 pts at Nc=12); f_2 crosses at N_c = 13.28
-1.2 Large-N positivity violation in 2611.16824 extrapolated LECs (bounds: gt2 <= 1.0449, gt2' <= 3.3526):
-    Route A (c_mn):      gt2 = 1.802 [P>1.045: 92.2%], gt2' = 3.380, xi_2 = +0.628
-    Route B (bar_ell):   gt2 = 2.451 [P>1.045: 93.1%], gt2' = 4.378 [P>3.353: 73.0%], xi_2 = +0.513
-    Scale-free check:    bar_ell_1,inf + 3*bar_ell_2,inf = 5.62 +/- 1.83 vs strict positivity <= 2.52
-1.3 D0q RG systematic: p(Nc->inf) = 4/11 = 0.3636; at Nc=12 code imposes F_q(0)=0.0774 vs RG 0.6434 (ratio 0.120)
+1.2 Large-N positivity tension in 2611.16824 extrapolated LECs (bounds: gt2 <= 1.0449, gt2' <= 3.3526):
+    Route A (c_mn):      gt2 = 1.802 [P>1.045: 92.2% indep. Gauss], gt2' = 3.380, xi_2 = +0.628
+    Route B (bar_ell):   gt2 = 2.451 [P>1.045: 93.1% indep. Gauss], gt2' = 4.378 [P>3.353: 73.0%], xi_2 = +1.027
+    Scale-free check:    bar_ell_1,inf + 3*bar_ell_2,inf = 5.62 +/- 1.83 vs ceiling <= 2.52 +/- 0.24
+    Tension (indep rho=0): z = 1.69 sigma (P=95.5% fixed ceil) | z = 1.68 sigma (P=95.4% w/ lattice err)
+    Corr. sensitivity:   rho in [-1,+1] spans z = 1.29..3.27 sigma (1.28..3.17 w/ lat err); z>=2: rho<=-0.386 (-0.410 w/ lat), z>=3: rho<=-0.932 (-0.955 w/ lat)
+1.3 D0q RG systematic: p(Nc->inf) = 4/11 = 0.3636; at Nc=12 code imposes F_q(0)=0.0774 vs RG 0.6434 (ratio 0.120, for illus. alpha_s(mu0)=0.60, F_q(0,mu0)=0.8)
     S0 saturation check: GTB Fig. 11 second pole widens to Gamma_{S0,2}(inf) = 0.64 +/- 0.04 GeV (contradicting narrow q-qbar O(1/Nc)).
 
 ============================================================================
@@ -36,10 +38,10 @@ PART 3 (MODEL-INDEPENDENT): CERTIFIED DUAL-LP POSITIVITY + SVZ + f_2 BOUNDS
     [2610.31578 m2=0.03 n=8] max tilde_g^2_f2=0.145167 (pub n=16: 0.138, dual -2.5e-12)
 3.3 Certified Pure SVZ + Bonanno f_pi/(m_rho sqrtN)=0.0713 (physical m_pi=139.57 MeV, n_max=6, NO gap above m_rho):
     Lam=0.965 GeV (Lam/m_rho=1.245): INFEASIBLE (tightens 2606.19420 SVZ lower bound!)
-    Lam=1.000 GeV: xi_2 in [-0.7826, -0.2884] | w_{J=0} <= 0.0671 (c_d/f <= 0.183) | dual=-7.1e-09
-    Lam=1.050 GeV: xi_2 in [-0.8199, -0.0401] | w_{J=0} <= 0.1591 (c_d/f <= 0.282) | dual=-6.4e-09
-    Lam=1.100 GeV: xi_2 in [-0.8207, +0.1689] | w_{J=0} <= 0.2385 (c_d/f <= 0.345) | dual=-6.2e-09
-    Lam=1.200 GeV: xi_2 in [-0.8207, +0.4990] | w_{J=0} <= 0.3681 (c_d/f <= 0.429) | dual=-5.7e-09
+    Lam=1.000 GeV: xi_2 in [-0.7826, -0.2884] (xi_2<0       ) | w_{J=0} <= 0.0671 (c_d/f <= 0.183) | dual=-7.1e-09
+    Lam=1.050 GeV: xi_2 in [-0.8199, -0.0401] (xi_2<0       ) | w_{J=0} <= 0.1591 (c_d/f <= 0.282) | dual=-6.4e-09
+    Lam=1.100 GeV: xi_2 in [-0.8207, +0.1689] (admits xi_2>0) | w_{J=0} <= 0.2385 (c_d/f <= 0.345) | dual=-6.2e-09
+    Lam=1.200 GeV: xi_2 in [-0.8207, +0.4990] (admits xi_2>0) | w_{J=0} <= 0.3681 (c_d/f <= 0.429) | dual=-5.7e-09
 3.4 Certified Massive-Pion bounds with explicit rho(775), f_2(1275) (w_f2=0.125), Bonanno m_S=933 MeV (n_max=8):
     Gap rho'(1465) [1.465 GeV]: max f2=0.20488 | xi_2 in [-0.7600,+0.0653] | xi_3>=+0.1331 | w_{J=0}<=0.3899 (c_d/f<=0.442) | w_rho in [0.109,0.603] | dual=-1.0e-12
     Gap 1.600 GeV             : max f2=0.17226 | xi_2 in [-0.7583,-0.1751] | xi_3>=+0.2674 | w_{J=0}<=0.2744 (c_d/f<=0.370) | w_rho in [0.282,0.599] | dual=-4.5e-12
@@ -50,18 +52,30 @@ PART 3 (MODEL-INDEPENDENT): CERTIFIED DUAL-LP POSITIVITY + SVZ + f_2 BOUNDS
     SVZ Lam=1.10 GeV: xi_2 <= -0.7129 < 0 | w_{J=0} <= 0.0085 (c_d/f <= 0.065) | dual=-1.6e-14
     SVZ Lam=1.20 GeV: xi_2 <= -0.3829 < 0 | w_{J=0} <= 0.1727 (c_d/f <= 0.294) | dual=-3.6e-14
     SVZ Lam=1.35 GeV: xi_2 <= -0.0186 < 0 | w_{J=0} <= 0.3510 (c_d/f <= 0.419) | dual=-1.1e-14
+3.6 Crossover audit (xi_2^max = 0), m_S sensitivity, and prior RChT scalar-weight comparison:
+    Pure SVZ xi_2=0 crossover [-1sig (0.0679)  ]: Lam_* = 1.017 GeV (xi_2^max(1.015)=-0.0113, xi_2^max(1.020)=+0.0118)
+    Pure SVZ xi_2=0 crossover [central (0.0713)]: Lam_* = 1.059 GeV (xi_2^max(1.057)=-0.0087, xi_2^max(1.062)=+0.0132)
+    Pure SVZ xi_2=0 crossover [+1sig (0.0747)  ]: Lam_* = 1.100 GeV (xi_2^max(1.098)=-0.0102, xi_2^max(1.103)=+0.0108)
+    No-SVZ Gap (w_f2=0.125) xi_2=0 crossover : Lam_gap,* = 1.513 GeV (xi_2^max(1.510)=+0.0045, xi_2^max(1.516)=-0.0051)
+    Combined rho'(1465)+f2+SVZ xi_2=0 cross. : Lam_pQCD,* = 1.359 GeV (xi_2^max(1.356)=-0.0065, xi_2^max(1.362)=+0.0055)
+    Gap rho_3(1690) m_S/m_rho=1.203+/-0.058  : m_S=888: xi_2<=-0.4450, w_S=w_J0<=0.1351 | m_S=933: xi_2<=-0.4640, w_S=w_J0<=0.1351 | m_S=978: xi_2<=-0.4804, w_S=w_J0<=0.1351
+    Prior RChT w_S comparison: [0904.4344 & 1107.3247 fixed 2c_d=f_pi] w_S=0.5000 (EXCLUDED by <=0.3899);
+      [1104.2849 fitted c_d=15.6 MeV, c~_d=8.7 MeV] w_S^tot=0.0545 (2c_d^2/F^2=0.0570; constrained c_d=17.4: 0.0709) (ALLOWED);
+      [1407.3750 Bayesian fit w/ 2c_d=f_pi prior, Nc=3 only] c_d=39.8, c~_d=20.7 MeV -> w_S^tot=0.3244.
 
 ============================================================================
 PART 4 (UNITARIZED RChT + 1-LOOP ChPT): POLE TRACKING, SEPARATRIX & CHECKS
 ============================================================================
 4.1 Analytic projection check (complex s=0.25-0.30i): max rel err = 8.70e-15
 4.1 Analytic projection check (near-threshold D=1e-5): max rel err = 6.87e-13
-4.2 Benchmark vs Nieves-Pich-Ruiz Arriola (1107.3247 Table 1 & Figs. 7-10):
+4.2 Benchmark vs Nieves-Pich-Ruiz Arriola (1107.3247 Table 1 & Figs. 9-10):
     Fit A    : Nc=3 sig=(451.2, -i 233.7) MeV | fate=TURNAROUND->m_S
     Fit B.1  : Nc=3 sig=(452.7, -i 237.7) MeV | fate=TURNAROUND->m_S
     Fit B.2  : Nc=3 sig=(423.1, -i 266.6) MeV | fate=RUNAWAY (3rd quad)
     Fit B.1-2: Nc=3 sig=(442.4, -i 247.6) MeV | fate=RUNAWAY (3rd quad)
     Fit B.3  : Nc=3 sig=(446.2, -i 244.7) MeV | fate=TURNAROUND->m_S
+    Fit B.1 (w_S=0.275): Nc=3 sig=(444.6, -i 265.7) MeV | fate=RUNAWAY (3rd quad)
+    Fit B.1 (w_S=0.136): Nc=3 sig=(433.5, -i 281.9) MeV | fate=RUNAWAY (3rd quad)
 4.3 GKPY CFD + threshold benchmark fits (m_V=775.3 MeV, Bonanno m_S=933 MeV, w_f2=0.125, cd*cm/f^2=0.201):
     w_S=0.136: chi2/dof=0.62, w_rho=0.473, C00=-0.0300, muV=0.67, muS=0.60 | a00=0.2318, a20=-0.0410, a11=0.0387
       Nc=3: sig=(435.3,-i254.2), rho=(764.5,-i75.3) | Nc=12: (430.4,-i905.3) | Nc=20: (156.8,-i1003.6) => RUNAWAY
@@ -86,12 +100,13 @@ PART 4 (UNITARIZED RChT + 1-LOOP ChPT): POLE TRACKING, SEPARATRIX & CHECKS
      100 |                                 LHC/3rdQ |         930.5       6.7
     Sensitivity [Bonanno lattice f_pi(Nc) ] (w_S=0.136, m_S=933): Nc=12=(133.8,-i1007.9) MeV => RUNAWAY
     Sensitivity [1-scale mu_V = mu_S      ] (w_S=0.136, m_S=933): Nc=12=(428.2,-i903.6) MeV => RUNAWAY
+    Sensitivity [1-scale mu_V = mu_S      ] (w_S=0.390, m_S=933): Nc=12=(223.3,-i911.8) MeV => RUNAWAY
     Sensitivity [No f_2 (w_f2=0) & cm=cd  ] (w_S=0.136, m_S=933): Nc=12=(429.7,-i825.0) MeV => RUNAWAY
 4.5 Codimension-1 separatrix w_S^crit(m_S) (GKPY CFD fit, m_V=775.3 MeV, w_f2=0.125, cd*cm/f^2=0.201):
-    m_S =  750 MeV: w_S^crit = 0.4231 (c_d/f = 0.460) >> Pillar 2 bounds [0.136..0.390]!
-    m_S =  800 MeV: w_S^crit = 0.4346 (c_d/f = 0.466) >> Pillar 2 bounds [0.136..0.390]!
-    m_S =  888 MeV: w_S^crit = 0.5091 (c_d/f = 0.505) >> Pillar 2 bounds [0.136..0.390]!
-    m_S =  933 MeV: w_S^crit = 0.5609 (c_d/f = 0.530) >> Pillar 2 bounds [0.136..0.390]!
+    m_S =  750 MeV: w_S^crit = 0.4231 (c_d/f = 0.460) >> Part I bounds [0.135..0.390]!
+    m_S =  800 MeV: w_S^crit = 0.4346 (c_d/f = 0.466) >> Part I bounds [0.135..0.390]!
+    m_S =  888 MeV: w_S^crit = 0.5091 (c_d/f = 0.505) >> Part I bounds [0.135..0.390]!
+    m_S =  933 MeV: w_S^crit = 0.5609 (c_d/f = 0.530) >> Part I bounds [0.135..0.390]!
     m_S =  978 MeV: w_S^crit > 0.900 (NO turnaround up to w_S=0.90)
     Adversarial C_00 stress test (m_S=933 MeV, C_00 in [C_best, +0.015]): ZERO turnaround solutions for w_S in {0.136, 0.275, 0.390}!
 4.6 Exact Roskies crossing check (perturbative: 1.7e-10, 8.0e-10, 2.5e-10; unitarized vs N_c):
@@ -101,12 +116,12 @@ PART 4 (UNITARIZED RChT + 1-LOOP ChPT): POLE TRACKING, SEPARATRIX & CHECKS
     Nc= 20: |R1|=0.008%, |R2|=0.075%, |R3|=0.170%
     Nc= 50: |R1|=0.004%, |R2|=0.028%, |R3|=0.064%
     Nc=100: |R1|=0.002%, |R2|=0.014%, |R3|=0.031%
-4.7 Semi-local duality FESR F_n^{21}(t=0, N_c) (1009.6204 Eq. 6, s_max=(1.42 GeV)^2):
-    Nc=  3: F_1^21 (no f2)=-0.0486 | F_1^21 (+f2)=+0.2352 | F_2^21 (+f2)=+0.2161
-    Nc=  6: F_1^21 (no f2)=-0.1020 | F_1^21 (+f2)=+0.2266 | F_2^21 (+f2)=+0.0427
-    Nc= 12: F_1^21 (no f2)=-0.2179 | F_1^21 (+f2)=+0.1652 | F_2^21 (+f2)=-0.0915
-    Nc= 20: F_1^21 (no f2)=-0.2540 | F_1^21 (+f2)=+0.1384 | F_2^21 (+f2)=-0.1488
-    Nc= 50: F_1^21 (no f2)=-0.2751 | F_1^21 (+f2)=+0.1197 | F_2^21 (+f2)=-0.1996
-    Nc=100: F_1^21 (no f2)=-0.2813 | F_1^21 (+f2)=+0.1150 | F_2^21 (+f2)=-0.2167
+4.7 Semi-local duality FESR F_n^{21}(t=0, N_c) (1009.6204 Eq. 13, s_max=(1.42 GeV)^2):
+    Nc=  3: F_1^21 (no f2)=-0.0486 | F_1^21 (+f2)=+0.2352 | F_2^21 (+f2)=+0.2161 | F_3^21 (+f2)=+0.5865
+    Nc=  6: F_1^21 (no f2)=-0.1020 | F_1^21 (+f2)=+0.2266 | F_2^21 (+f2)=+0.0427 | F_3^21 (+f2)=+0.2596
+    Nc= 12: F_1^21 (no f2)=-0.2179 | F_1^21 (+f2)=+0.1652 | F_2^21 (+f2)=-0.0915 | F_3^21 (+f2)=-0.0457
+    Nc= 20: F_1^21 (no f2)=-0.2540 | F_1^21 (+f2)=+0.1384 | F_2^21 (+f2)=-0.1488 | F_3^21 (+f2)=-0.2060
+    Nc= 50: F_1^21 (no f2)=-0.2751 | F_1^21 (+f2)=+0.1197 | F_2^21 (+f2)=-0.1996 | F_3^21 (+f2)=-0.3705
+    Nc=100: F_1^21 (no f2)=-0.2813 | F_1^21 (+f2)=+0.1150 | F_2^21 (+f2)=-0.2167 | F_3^21 (+f2)=-0.4301
 
-ALL VERIFICATION ASSERTIONS PASSED (exit 0). Total runtime: 85.13 s.
+ALL VERIFICATION ASSERTIONS PASSED (exit 0). Total runtime: 108.97 s.

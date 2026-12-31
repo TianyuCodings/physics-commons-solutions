@@ -1,25 +1,40 @@
 #!/usr/bin/env python3
 """
-Standalone verification script for Physics Commons PC-8941 (PC-008941):
+Standalone verification script for Physics Commons PC-8941 (PC-008941, revised):
 Static critical scaling with massless up and down quarks and a physical strange quark.
 
 Uses only Python 3 standard library, numpy, and scipy; performs no network access.
-Reproduces every quantitative number reported in SOLUTION.md:
+Reproduces every quantitative number reported in SOLUTION.md and CHANGES.md:
   Sec. 1: 6-loop MZM (hep-ph/0307036, arXiv:1309.5446) & 5-loop 3D MSbar (arXiv:1309.5446)
           conformal-Borel and Pade-Borel audit of the putative U(2)xU(2)/U(2) fixed point,
           including verification of the Eq. (A1) sign typo in arXiv:1309.5446.
-  Sec. 2: Universal critical exponents across 7 candidate classes and U_A(1)-breaking
-          RG crossover exponents (Conformal Bootstrap arXiv:1407.6195 vs RG cond-mat/0408130 Table III)
-          with quantitative Ward-identity falsification bounds.
-  Sec. 3: Widom-Griffiths magnetic EOS (arXiv:2304.01710 Eqs. 28-32) and unified multi-dataset
-          statistical discrimination + H^3 regular-term bias audit on arXiv:2602.23118 Table I,
-          arXiv:2403.09390 Table III, and arXiv:2105.09842 Table 3.
-  Sec. 4: Staggered O(4)->O(2) taste-breaking RG crossover law (arXiv:2112.03783, 1108.0491)
-          calibrated to HISQ M_RMS splittings (arXiv:1903.04801).
+  Sec. 2: Universal critical exponents across 7 candidate classes, U_A(1)-breaking RG
+          crossover exponents (Conformal Bootstrap arXiv:1407.6195 vs RG cond-mat/0408130),
+          exact parametric crossover law, and explicitly labeled illustrative kappa_A
+          sensitivity benchmarks.
+  Sec. 3: Widom-Griffiths magnetic EOS (arXiv:2304.01710) and multi-dataset lattice audit:
+          - Full side-by-side comparison of Pure Leading, Form A (analytic H^3), Form B
+            (multiplicative Wegner CTS), Form B' (differentiated CTS proxy), Combined A+B,
+            and external Tc-prior (arXiv:2609.36010) fits on arXiv:2602.23118 Table I for
+            published WG classes (Z(2), O(2), O(4)), plus form-dependent 1/delta profile
+            likelihood shifts under both O(2) and O(4) WG shapes.
+          - Explicit shape-sensitivity audit showing why fixed-shape U(2)xU(2) fits on
+            arXiv:2602.23118 Table I are withdrawn (chi2/5 spans ~1.7 to >32 across
+            admissible Goldstone WG shapes; O(4) WG shape gives chi2/5 = 6.12-6.19).
+          - Shape-independent comparisons on arXiv:2602.23118 slope ratios,
+            arXiv:2403.09390 Table III, and arXiv:2105.09842 Table 3.
+  Sec. 4: Staggered O(4)->O(2) taste-breaking RG crossover law (arXiv:2112.03783, 1108.0491),
+          normalization-independent scaling ratios, and explicitly labeled illustrative
+          HISQ N_tau benchmarks (calibrated to arXiv:1903.04801) across Xi_max/c_taste.
   Sec. 5: FSS amplification on M = M_l - H*chi_l (arXiv:2610.10350, 2403.09390),
-          three-mass intersection leverage, and multi-temperature Fisher Cramer-Rao bounds
-          for 3-sigma and 5-sigma continuum O(4) vs U(2)xU(2) discrimination.
+          three-mass intersection leverage + H^3/CTS bias, and fixed-shape vs
+          shape-agnostic multi-temperature Fisher Cramer-Rao bounds.
 """
+
+import os
+os.environ.setdefault("OMP_NUM_THREADS", "2")
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "2")
+os.environ.setdefault("MKL_NUM_THREADS", "2")
 
 import math
 import time
@@ -31,10 +46,6 @@ from scipy.stats import chi2
 # =============================================================================
 # EMBEDDED PUBLISHED PERTURBATIVE SERIES COEFFICIENTS (VERIFIED AGAINST .TEX)
 # =============================================================================
-
-# 6-loop MZM beta_u, beta_v [hep-ph/0307036 Tables 1-2, N=2], 6-loop MZM eta_phi, eta_t
-# and 5-loop 3D MSbar beta_u, beta_v, eta_phi, eta_t [arXiv:1309.5446 Appendix A].
-# All dictionaries below are verbatim machine-parsed floats from the arXiv LaTeX sources.
 
 MZM_BETA_U = {
     (1, 0): -1.0,
@@ -303,7 +314,6 @@ def conformal_borel(r_coeffs, A, b, alpha):
         pref = r_coeffs[m] / math.gamma(b + m + 1.0) * ((4.0 / A)**m)
         B_k[m:] += pref * binom_series(alpha - 2.0 * m, p - m)
 
-    # Smooth finite-interval Gauss-Legendre quadrature via t = s*x/(1-x), s = max(2, b+1)
     s = max(2.0, float(b) + 1.0)
     t = s * _GL_X / (1.0 - _GL_X)
     dt_dx = s / ((1.0 - _GL_X) ** 2)
@@ -382,7 +392,7 @@ def pade_borel(r_coeffs, L, M, b=0.0):
 # WIDOM-GRIFFITHS MAGNETIC EQUATION OF STATE (2304.01710 Eqs. 28-32)
 # =============================================================================
 
-def wg_curve(beta, delta, h3, h5, theta0, is_z2=False, npts=20000):
+def wg_curve(beta, delta, h3, h5, theta0, is_z2=False, npts=12000):
     th = np.linspace(1e-4, theta0 - 1e-4, npts)
     poly = th + h3 * th**3 + h5 * th**5
     poly1 = 1.0 + h3 + h5
@@ -392,10 +402,14 @@ def wg_curve(beta, delta, h3, h5, theta0, is_z2=False, npts=20000):
     else:
         h = poly * (1.0 - (th / theta0)**2)**2
         h1 = poly1 * (1.0 - 1.0 / theta0**2)**2
+    if np.any(h <= 0.0) or h1 <= 0.0:
+        return None
     hrat = h / h1
     fG = th * hrat**(-1.0 / delta)
     z = ((1.0 - th**2) / (theta0**2 - 1.0)) * (theta0**(1.0 / beta)) * hrat**(-1.0 / (beta * delta))
     dz = np.gradient(z, th)
+    if np.any(dz >= 0.0):
+        return None
     fGp = np.gradient(fG, th) / dz
     fchi = fG / delta - (z / (beta * delta)) * fGp
     fM = fG - fchi
@@ -413,7 +427,6 @@ def run_section_1():
     print("SECTION 1: 6-LOOP MZM & 5-LOOP 3D MSbar AUDIT OF PUTATIVE U(2)xU(2) FP")
     print("=" * 78)
 
-    # 1a. Exact analytical consistency checks on O(8) (v=0) and 1-loop ratios
     N = 8
     b3_exact = (33 * N**2 + 922 * N + 2960 + 96 * (5 * N + 22) * float(zeta(3))) / 216.0 * (27.0 / 64.0)
     assert abs(MS_BETA_U[(4, 0)] - b3_exact) < 1e-12
@@ -426,10 +439,9 @@ def run_section_1():
     for k in [(1, 1), (0, 2)]:
         assert abs(MS_BETA_V[k] / MZM_BETA_V[k] - 4.0) < 1e-14
 
-    # O(8) fixed-point validation (conformal-Borel and Pade-Borel)
     sol_o8_mzm = root(
         lambda x: conformal_borel(series_by_order(MZM_BETA_U, x[0], 0.0, 7)[1:], A2_MZM * x[0], 5, 2),
-        [1.30]
+        [1.30],
     )
     u_o8_mzm = float(sol_o8_mzm.x[0])
     assert abs(u_o8_mzm - 1.3075) < 0.01
@@ -439,10 +451,9 @@ def run_section_1():
         _, poles = pade_borel(series_by_order(MZM_BETA_U, float(s_pb.x[0]), 0.0, 7)[1:], L, M, 2)
         assert len(poles) == 0
         o8_pb.append(float(s_pb.x[0]))
-    print(f"[Sanity O(8), v=0] Analytical MSbar checks PASS (diff < 1e-12).")
+    print("[Sanity O(8), v=0] Analytical MSbar checks PASS (diff < 1e-12).")
     print(f"[Sanity O(8), v=0] MZM CB u*={u_o8_mzm:.5f}; Pade-Borel [5/1,4/2,3/3] u*={[round(x,5) for x in o8_pb]} (all pole-free).")
 
-    # 1b. Demonstrate Eq. (A1) sign typo in arXiv:1309.5446 at PV benchmark (b=5, a_u=2, a_v=1)
     def eval_mzm_pv(u, v, loops=6):
         A = A2_MZM * max(u + v, u + 0.5 * v)
         if not math.isfinite(A) or A <= 1e-6 or A > 1e4:
@@ -467,7 +478,6 @@ def run_section_1():
     print(f"  Order-6 eta_t cancellation: max single term = {max_t6:.2f} vs net sum = {st_pv[6]:+.4f} (ratio {max_t6/abs(st_pv[6]):.0f}x!)")
     assert eta_pub < -2.0 and 0.10 < eta_cor < 0.13
 
-    # 1c. Full 45-point (b, alpha) conformal-Borel grid audit
     grid_b = [2, 3, 4, 5, 6, 8, 10, 12, 15]
     grid_a = [-1, 0, 1, 2, 3]
 
@@ -558,7 +568,6 @@ def run_section_1():
     assert nb6 == n6 == 45 and nb5 == n5 == 45
     assert nc6 == 25 and nc5 == 44
 
-    # 1d. Independent Pade-Borel diagnostic
     print("\n[Independent Pade-Borel Fixed-Point & Positive-Pole Audit]:")
     for label, bu, bv, u0, v0, loops, pades in [
         ("MZM 6-loop", MZM_BETA_U, MZM_BETA_V, -3.4481, 5.2955, 6, [(5, 1), (4, 2), (3, 3), (4, 1), (3, 2)]),
@@ -607,7 +616,6 @@ def run_section_1():
         if "MZM" in label:
             assert n_pole_at_fp == 12 and n_stable_fp == 0
 
-    # 3D MSbar [3/2] Pade-Borel exponents at b=2 (-0.466, 1.154)
     us_p, vs_p = -0.466, 1.154
     se = series_by_order(MS_ETA_PHI, us_p, vs_p, 5)
     st = series_by_order(MS_ETA_T, us_p, vs_p, 5)
@@ -619,12 +627,12 @@ def run_section_1():
 
 
 # =============================================================================
-# SECTION 2: U_A(1) CROSSOVER EXPONENTS & FALSIFICATION BOUNDS
+# SECTION 2: U_A(1) CROSSOVER EXPONENTS & ILLUSTRATIVE SENSITIVITY BENCHMARKS
 # =============================================================================
 
 def run_section_2():
     print("\n" + "=" * 78)
-    print("SECTION 2: CANDIDATE EXPONENT TABLE & U_A(1) RG CROSSOVER BOUNDS")
+    print("SECTION 2: CANDIDATE EXPONENT TABLE & U_A(1) RG CROSSOVER SCALING")
     print("=" * 78)
 
     uclasses = [
@@ -645,7 +653,7 @@ def run_section_2():
         nuc = (1.0 + invd) / 3.0
         print(f"  {nm:32s} | {invd:.4f}({dinvd:.4f}) | {invD:.4f}({dinvD:.4f}) | {nuc:.5f}")
 
-    # Nakayama & Ohtsuki (1407.6195 Table IV) exact O(4)xO(2) bootstrap spectrum:
+    # Nakayama & Ohtsuki (1407.6195 Table IV) O(4)xO(2) bootstrap spectrum:
     D_phi, dD_phi = 0.556, 0.006
     D_SS, dD_SS = 1.54, 0.06
     D_ST, dD_ST = 0.83, 0.03
@@ -655,9 +663,7 @@ def run_section_2():
     nu_b, dnu_b = 1.0 / yt_b, dyt_b / yt_b**2
     eta_b, deta_b = 2 * D_phi - 1.0, 2 * dD_phi
     delta_b = (5.0 - eta_b) / (1.0 + eta_b)
-    ddelta_b = 6.0 * deta_b / (1.0 + eta_b)**2
     Delta_b = nu_b * yh_b
-    dDelta_b = Delta_b * math.hypot(dnu_b / nu_b, dyh_b / yh_b)
     phiA_b = yA_b / yt_b
     dphiA_b = phiA_b * math.hypot(dyA_b / yA_b, dyt_b / yt_b)
     psiA_b = yA_b / yh_b
@@ -665,11 +671,10 @@ def run_section_2():
     inv_psiA_b = 1.0 / psiA_b
     dinv_psiA_b = dpsiA_b / psiA_b**2
 
-    print("\n[U_A(1) Crossover Exponents for O^{(4)}_{11} = det(Phi)+det(Phi^dag) in ST irrep]:")
+    print("\n[2a. Exact RG Crossover Exponents for O^{(4)}_{11} = det(Phi)+det(Phi^dag) in ST irrep]:")
     print(f"  Bootstrap [1407.6195]: y_UA1={yA_b:.3f}({dyA_b:.3f}), phi_UA1={phiA_b:.3f}({dphiA_b:.3f}), "
           f"psi_UA1={psiA_b:.4f}({dpsiA_b:.4f}), 1/psi_UA1={inv_psiA_b:.3f}({dinv_psiA_b:.3f})")
-    print(f"  Susceptibility splitting exponents at U(2)xU(2) FP: "
-          f"Delta_pidelta(Tc,H) ~ g_A * H^({1/delta_b - 1 - psiA_b:.3f})")
+    print(f"  Susceptibility splitting at U(2)xU(2) FP: Delta_pidelta(Tc0,H) ~ g_A * H^({1/delta_b - 1 - psiA_b:.3f})")
     for sch, y4, dy4, nu_r, dnu_r, eta_r, deta_r in [
         ("6-loop MZM [0408130+1309.5446]", 2.05, 0.15, 0.71, 0.07, 0.12, 0.01),
         ("5-loop MSbar [0408130+1309.5446]", 2.00, 0.30, 0.76, 0.10, 0.11, 0.06),
@@ -684,20 +689,35 @@ def run_section_2():
     assert abs(psiA_b - 0.8879) < 1e-3
     assert abs(phiA_b - 1.486) < 2e-3
 
-    # Ward-identity RG crossover table at T_ref = 153 MeV (t_ref = 0.1591) and 1.05 Tc0 (t_ref = 0.05)
+    # Exact parametric law: H_cross = (z0 * t_ref)^Delta * (R_A(T_ref) / kappa_A)^(1/psi_UA1)
+    # where kappa_A = A_R * u_{A,cr} is an unknown O(1) non-universal/crossover constant.
     Tc0, z0_qcd = 132.0, 1.50
-    for t_ref, lbl in [(0.05, "T=1.05 Tc0 (~139 MeV, 2102.06136)"), (0.1591, "T=1.16 Tc0 (153 MeV, 2401.14022)")]:
-        print(f"\n  Crossover scales anchored at {lbl} (z0={z0_qcd}):")
-        print(f"    {'R_A(T_ref)':>10s} | {'t_cross':>8s} | {'dT_cr[MeV]':>10s} | {'1/H_cross':>10s} | {'m_pi^cr[MeV]':>12s}")
-        for RA in [0.50, 0.10, 0.05, 0.01, 0.001]:
-            t_cr = t_ref * (RA**(1.0 / phiA_b))
-            H_cr = (z0_qcd * t_cr)**Delta_b
-            mpi_cr = 135.0 * math.sqrt(H_cr * 27.0)
-            print(f"    {RA:10.3f} | {t_cr:8.5f} | {t_cr*Tc0:10.2f} | {1.0/H_cr:10.1f} | {mpi_cr:12.1f}")
+    t_ref_153 = (153.0 - Tc0) / Tc0
+    print("\n[2b. ILLUSTRATIVE Crossover Benchmarks (depend on unfixed O(1) constant kappa_A = A_R * u_{A,cr})]:")
+    print("  Exact parametric scaling: t_cross = t_ref*(R_A/kappa_A)^(1/phi_UA1), "
+          "H_cross = (z0*t_ref)^Delta*(R_A/kappa_A)^(1/psi_UA1)")
+    print(f"  Illustrative baseline (kappa_A = 1) at T_ref = 153 MeV (t_ref = {t_ref_153:.4f}, z0 = {z0_qcd}):")
+    print(f"    {'R_A/kappa_A':>11s} | {'t_cross':>8s} | {'dT_cr[MeV]':>10s} | {'1/H_cross':>10s} | {'m_pi^cr[MeV]':>12s}")
+    for rk in [0.50, 0.10, 0.05, 0.01, 0.001]:
+        t_cr = t_ref_153 * (rk**(1.0 / phiA_b))
+        H_cr = (z0_qcd * t_cr)**Delta_b
+        mpi_cr = 135.0 * math.sqrt(H_cr * 27.0)
+        print(f"    {rk:11.3f} | {t_cr:8.5f} | {t_cr*Tc0:10.2f} | {1.0/H_cr:10.1f} | {mpi_cr:12.1f}")
+
+    print(f"\n  Sensitivity of illustrative R_A(153 MeV) threshold to unknown kappa_A in [0.2, 5.0]:")
+    print(f"    {'kappa_A':>8s} | {'R_A for 1/H_cr>=160':>20s} | {'R_A for 1/H_cr>=240':>20s}")
+    for kA in [0.2, 0.5, 1.0, 2.0, 5.0]:
+        r160 = kA * ((1.0 / 160.0) / ((z0_qcd * t_ref_153)**Delta_b))**psiA_b
+        r240 = kA * ((1.0 / 240.0) / ((z0_qcd * t_ref_153)**Delta_b))**psiA_b
+        print(f"    {kA:8.1f} | {r160:20.4f} | {r240:20.4f}")
+    # Verify exact scaling with kappa_A
+    r160_1 = ((1.0 / 160.0) / ((z0_qcd * t_ref_153)**Delta_b))**psiA_b
+    r240_1 = ((1.0 / 240.0) / ((z0_qcd * t_ref_153)**Delta_b))**psiA_b
+    assert abs(r160_1 - 0.0929) < 0.001 and abs(r240_1 - 0.0648) < 0.001
 
 
 # =============================================================================
-# SECTION 3: WIDOM-GRIFFITHS BENCHMARKS & MULTI-DATASET LATTICE DISCRIMINATION
+# SECTION 3: WIDOM-GRIFFITHS EOS & MULTI-DATASET LATTICE AUDIT
 # =============================================================================
 
 def run_section_3():
@@ -705,131 +725,206 @@ def run_section_3():
     print("SECTION 3: WIDOM-GRIFFITHS EOS & MULTI-DATASET LATTICE DISCRIMINATION")
     print("=" * 78)
 
-    # 3a. Verify Widom-Griffiths peaks against 2304.01710 Tables 5-6 & 2403.09390 Sec. II
+    # 3a. Published Widom-Griffiths benchmarks (arXiv:2304.01710 Tables 1, 5, 6)
     wg_bench = [
-        ("Z(2) [2304.01710]",      0.3258,  4.805,  -0.6274,  0.05360, 1.3797, True),
-        ("O(2) [2304.01710]",      0.34864, 4.7798,  0.162,  -0.0226,  1.610,  False),
-        ("O(4) [2304.01710 EK]",   0.380,   4.824,   0.306,  -0.00338, 1.359,  False),
-        ("O(4) [2112.03783 HV+WG]",0.38764, 4.7901,  0.306,  -0.00338, 1.359,  False),
+        ("Z(2) [2304.01710]",      0.3258,  4.805,  -0.6274,  0.05360, 1.3797, True,  0.830),
+        ("O(2) [2304.01710]",      0.34864, 4.7798,  0.162,  -0.0226,  1.610,  False, 0.789),
+        ("O(4) [HV21+WG]",         0.38764, 4.7901,  0.306,  -0.00338, 1.359,  False, 0.755),
+        ("O(4) [EK11+WG]",         0.380,   4.824,   0.306,  -0.00338, 1.359,  False, 0.755),
     ]
-    print("[3a. Widom-Griffiths Universal Peak Locations & Scale-Free Ratios]:")
-    for nm, b, d, h3, h5, th0, is_z2 in wg_bench:
-        z, fG, fGp, fchi, fM, fMp = wg_curve(b, d, h3, h5, th0, is_z2)
+    print("[3a. Widom-Griffiths Universal Peak Locations & Scale-Free Ratios (Published Classes)]:")
+    for nm, b, d, h3, h5, th0, is_z2, _ in wg_bench:
+        z, fG, fGp, fchi, fM, fMp = wg_curve(b, d, h3, h5, th0, is_z2, npts=20000)
         msk = (z > -1.5) & (z < 5.0)
         zm = z[msk]
         zp = float(zm[np.argmax(fchi[msk])])
         zt = float(zm[np.argmax(-fGp[msk])])
         ztM = float(zm[np.argmax(-fMp[msk])])
-        print(f"  {nm:24s}: zt={zt:.4f}, zp={zp:.4f}, ztM={ztM:.4f} | "
+        print(f"  {nm:20s}: zt={zt:.4f}, zp={zp:.4f}, ztM={ztM:.4f} | "
               f"zp/zt={zp/zt:.4f}, zp/ztM={zp/ztM:.4f}, zt/ztM={zt/ztM:.4f}")
         if "O(2)" in nm:
             assert abs(zp - 1.6675) < 0.005 and abs(zt - 0.7991) < 0.005 and abs(ztM - 0.629) < 0.005
-        if "EK" in nm:
+        if "EK11" in nm:
             assert abs(zp / zt - 1.840) < 0.005
 
-    # 3b. Dataset 1: arXiv:2602.23118 Table I (infinite-volume M_0(T, H) on Nt=8 HISQ)
+    # 3b. Dataset 1: arXiv:2602.23118 Table I (infinite-volume M_0(T,H) on Nt=8 HISQ, 9 pts)
     H3 = np.array([1.0 / 27.0, 1.0 / 40.0, 1.0 / 80.0])
     T3 = np.array([142.8, 145.1, 147.4])
     M145 = np.array([15.46, 13.66, 11.40]); e145 = np.array([0.07, 0.05, 0.04])
     s1 = np.array([1.21, 1.42, 1.68]);      es1 = np.array([0.06, 0.06, 0.03])
     s2 = np.array([-1.32, -1.50, -1.96]);   es2 = np.array([0.07, 0.08, 0.03])
 
-    models = [
-        ("Z(2)",             0.3258,  4.805,  -0.6274,  0.05360, 1.3797, True,  0.830),
-        ("O(2)",             0.34864, 4.7798,  0.162,  -0.0226,  1.610,  False, 0.789),
-        ("O(4) [HV21+WG]",   0.38764, 4.7901,  0.306,  -0.00338, 1.359,  False, 0.755),
-        ("O(4) [EK11+WG]",   0.380,   4.824,   0.306,  -0.00338, 1.359,  False, 0.755),
-        ("U(2)xU(2) [Boot]", 0.381,   4.396,   0.20,    0.0,     1.50,   False, 1.30),
-        ("U(2)xU(2) [MZM]",  0.400,   4.300,   0.20,    0.0,     1.50,   False, 1.30),
-    ]
-    print("\n[3b. Dataset 1: arXiv:2602.23118 Table I (Infinite-Volume M_0(T,H), 9 pts)]:")
-    for mode in ["pure_leading (dof=6)", "with_H3_reg (dof=5)", "with_CTS_omega (dof=5)"]:
-        print(f"  -- {mode} --")
-        for nm, beta, delta, h3, h5, th0, is_z2, omega in models:
-            z_s, _, _, _, fM_s, _ = wg_curve(beta, delta, h3, h5, th0, is_z2, npts=12000)
-            om_nuc = omega * (1.0 + 1.0 / delta) / 3.0
+    def fit_table1(beta, delta, h3, h5, th0, is_z2, omega, mode, Tc_prior=None, npts=12000):
+        cur = wg_curve(beta, delta, h3, h5, th0, is_z2, npts=npts)
+        if cur is None:
+            return None
+        z_s, fG_s, _, _, fM_s, _ = cur
+        om_nuc = omega * (1.0 + 1.0 / delta) / 3.0
 
-            def loss(p):
-                Tc, z0, A = p[:3]
-                Mp = np.zeros((3, 3))
-                for i, T in enumerate(T3):
-                    for j, H in enumerate(H3):
-                        z = z0 * ((T - Tc) / Tc) * (H**(-1.0 / (beta * delta)))
-                        val = A * (H**(1.0 / delta)) * np.interp(z, z_s, fM_s)
-                        if "H3_reg" in mode:
-                            val += p[3] * (H * 27.0)**3
-                        elif "CTS" in mode:
-                            val *= (1.0 + p[3] * (H**om_nuc))
-                        Mp[i, j] = val
-                return float(np.sum(((M145 - Mp[1]) / e145)**2
-                                    + ((s1 - (Mp[0] - Mp[1])) / es1)**2
-                                    + ((s2 - (Mp[2] - Mp[1])) / es2)**2))
+        def loss(p):
+            Tc, z0, A = p[:3]
+            Mp = np.zeros((3, 3))
+            for i, T in enumerate(T3):
+                for j, H in enumerate(H3):
+                    z = z0 * ((T - Tc) / Tc) * (H**(-1.0 / (beta * delta)))
+                    fM = np.interp(z, z_s, fM_s)
+                    val = A * (H**(1.0 / delta)) * fM
+                    if mode == "pure":
+                        pass
+                    elif mode == "H3":
+                        val += p[3] * (H * 27.0)**3
+                    elif mode == "CTS_mult":
+                        val *= (1.0 + p[3] * (H**om_nuc))
+                    elif mode == "CTS_diff":
+                        fG = np.interp(z, z_s, fG_s)
+                        val += A * (H**(1.0 / delta)) * p[3] * (H**om_nuc) * (fM - om_nuc * fG)
+                    elif mode == "H3_plus_CTS":
+                        val = val * (1.0 + p[4] * (H**om_nuc)) + p[3] * (H * 27.0)**3
+                    Mp[i, j] = val
+            c2 = float(np.sum(((M145 - Mp[1]) / e145)**2
+                              + ((s1 - (Mp[0] - Mp[1])) / es1)**2
+                              + ((s2 - (Mp[2] - Mp[1])) / es2)**2))
+            if Tc_prior is not None:
+                c2 += ((Tc - Tc_prior[0]) / Tc_prior[1])**2
+            return c2
 
-            x0 = [144.0, 1.45, 39.0] + ([0.9] if "H3_reg" in mode else ([0.5] if "CTS" in mode else []))
-            res = minimize(loss, x0, method="Nelder-Mead", options={"maxiter": 15000, "xatol": 1e-8, "fatol": 1e-8})
-            res = minimize(loss, res.x, method="BFGS")
-            dof = 9 - len(x0)
-            extra = ""
-            if "H3_reg" in mode:
-                extra = f"r27={res.x[3]:+.3f} ({100*res.x[3]/15.46:+.2f}% at 1/27, {100*res.x[3]*(27/80)**3/11.40:+.2f}% at 1/80)"
-            elif "CTS" in mode:
-                extra = f"c_om={res.x[3]:+.3f} ({100*res.x[3]*(1/27)**om_nuc:+.1f}% at 1/27, {100*res.x[3]*(1/80)**om_nuc:+.1f}% at 1/80)"
-            print(f"    {nm:18s}: chi2/{dof}={res.fun:6.2f} (p={chi2.sf(res.fun, dof):.4f}), "
-                  f"Tc={res.x[0]:.2f}, z0={res.x[1]:.3f}, A={res.x[2]:.2f} | {extra}")
-
-    # Free 1/delta profile likelihood under O(2) WG with and without H^3 regular term
-    print("  -- Free 1/delta Profile Likelihood (O(2) WG shape) --")
-    for add_h3 in [False, True]:
-        def prof(inv_d):
-            delta = 1.0 / inv_d
-            beta = 0.34864
-            z_s, _, _, _, fM_s, _ = wg_curve(beta, delta, 0.162, -0.0226, 1.610, False, npts=4000)
-
-            def loss(q):
-                Tc, z0, A = q[:3]
-                r27 = q[3] if add_h3 else 0.0
-                Mp = np.zeros((3, 3))
-                for i, T in enumerate(T3):
-                    for j, H in enumerate(H3):
-                        z = z0 * ((T - Tc) / Tc) * (H**(-1.0 / (beta * delta)))
-                        Mp[i, j] = A * (H**inv_d) * np.interp(z, z_s, fM_s) + r27 * (H * 27.0)**3
-                return float(np.sum(((M145 - Mp[1]) / e145)**2
-                                    + ((s1 - (Mp[0] - Mp[1])) / es1)**2
-                                    + ((s2 - (Mp[2] - Mp[1])) / es2)**2))
-
-            x0 = [144.0, 1.45, 38.0] + ([0.95] if add_h3 else [])
-            r = minimize(loss, x0, method="Nelder-Mead", options={"maxiter": 6000})
+        starts = {
+            "pure": [[143.2, 1.35, 41.0]],
+            "H3": [[144.5, 1.55, 37.5, 0.9]],
+            "CTS_mult": [[145.5, 1.70, 27.0, 1.2], [144.5, 1.60, 31.0, 0.6]],
+            "CTS_diff": [[145.5, 1.60, 27.0, 1.8], [144.5, 1.55, 31.0, 1.0]],
+            "H3_plus_CTS": [[145.5, 1.75, 28.0, 0.5, 0.9], [144.5, 1.60, 35.0, 0.8, 0.2]],
+        }[mode]
+        best = None
+        for x0 in starts:
+            r = minimize(loss, x0, method="Nelder-Mead", options={"maxiter": 15000, "xatol": 1e-8, "fatol": 1e-8})
             r = minimize(loss, r.x, method="BFGS")
-            return r.fun, r.x
+            if best is None or r.fun < best.fun:
+                best = r
+        dof = (9 + (1 if Tc_prior is not None else 0)) - len(starts[0])
+        return best, dof, om_nuc
 
-        opt = minimize_scalar(lambda x: prof(x)[0], bounds=(0.17, 0.25), method="bounded")
-        c2m, qb = prof(opt.x)
-        # 1-sigma bounds (Delta chi2 = 1)
-        lo = opt.x
-        for dx in np.linspace(0.001, 0.04, 40):
-            if prof(opt.x - dx)[0] - c2m >= 1.0:
-                lo = opt.x - dx
-                break
-        hi = opt.x
-        for dx in np.linspace(0.001, 0.04, 40):
-            if prof(opt.x + dx)[0] - c2m >= 1.0:
-                hi = opt.x + dx
-                break
-        c2_o2 = prof(1.0 / 4.7798)[0]
-        c2_u2b = prof(1.0 / 4.396)[0]
-        c2_u2m = prof(1.0 / 4.300)[0]
-        print(f"    add_H3={str(add_h3):5s}: 1/delta={opt.x:.4f} (1sig [{lo:.4f}, {hi:.4f}]), "
-              f"chi2_min={c2m:.2f}, Tc={qb[0]:.2f} | dchi2(O2)={c2_o2-c2m:.2f}, "
-              f"dchi2(U2b)={c2_u2b-c2m:.2f}, dchi2(U2m)={c2_u2m-c2m:.2f}")
-        if not add_h3:
-            invd_no_h3 = opt.x
+    print("\n[3b. Dataset 1: arXiv:2602.23118 Table I — Side-by-Side Correction Forms (Published WG Classes Only)]:")
+    chi2_rec = {}
+    for mode, title in [
+        ("pure",        "Model 0: Pure leading WG (dof=6)"),
+        ("H3",          "Form A: Leading WG + analytic r27*(27H)^3 (dof=5)"),
+        ("CTS_mult",    "Form B: Leading WG * (1 + c_om*H^{omega*nu_c}) (dof=5)"),
+        ("CTS_diff",    "Form B': Differentiated CTS proxy (dof=5)"),
+        ("H3_plus_CTS", "Form A+B: Combined H^3 + multiplicative CTS (dof=4)"),
+    ]:
+        print(f"  -- {title} --")
+        chi2_rec[mode] = {}
+        for nm, b, d, h3, h5, th0, iz, om in wg_bench:
+            res, dof, om_nuc = fit_table1(b, d, h3, h5, th0, iz, om, mode)
+            p = res.x
+            chi2_rec[mode][nm] = (res.fun, p)
+            extra = ""
+            if mode == "H3":
+                extra = f"r27={p[3]:+.3f} ({100*p[3]/15.46:+.2f}%@1/27, {100*p[3]*(27/80)**3/11.40:+.2f}%@1/80)"
+            elif mode in ("CTS_mult", "CTS_diff"):
+                extra = f"c_om={p[3]:+.3f} ({100*p[3]*(1/27)**om_nuc:+.1f}%@1/27, {100*p[3]*(1/80)**om_nuc:+.1f}%@1/80)"
+            elif mode == "H3_plus_CTS":
+                extra = f"r27={p[3]:+.3f}, c_om={p[4]:+.3f} ({100*p[4]*(1/27)**om_nuc:+.1f}%@1/27)"
+            print(f"    {nm:18s}: chi2/{dof}={res.fun:6.2f} (p={chi2.sf(res.fun, dof):.4f}), "
+                  f"Tc={p[0]:.2f}, z0={p[1]:.3f}, A={p[2]:.2f} | {extra}")
+
+    # Assert exact Form A vs Form B class-ranking reversal (Reviewer Point 1)
+    assert abs(chi2_rec["H3"]["Z(2) [2304.01710]"][0] - 21.84) < 0.05
+    assert abs(chi2_rec["H3"]["O(4) [EK11+WG]"][0] - 7.41) < 0.05
+    assert abs(chi2_rec["CTS_mult"]["Z(2) [2304.01710]"][0] - 6.13) < 0.05
+    assert abs(chi2_rec["CTS_mult"]["O(2) [2304.01710]"][0] - 9.20) < 0.05
+    assert 13.7 < chi2_rec["CTS_mult"]["O(4) [EK11+WG]"][0] < 13.8
+    assert 15.6 < chi2_rec["CTS_mult"]["O(4) [HV21+WG]"][0] < 15.7
+
+    # External consistency diagnostic with arXiv:2609.36010 Tc^{Nt=8} = 144.4(4) MeV prior
+    print("  -- External Tc Prior Diagnostic: Tc^{Nt=8} = 144.4(4) MeV from arXiv:2609.36010 (dof=6) --")
+    for mode, lbl in [("H3", "Form A + Tc prior"), ("CTS_mult", "Form B + Tc prior")]:
+        print(f"    [{lbl}]")
+        for nm, b, d, h3, h5, th0, iz, om in wg_bench:
+            res, dof, om_nuc = fit_table1(b, d, h3, h5, th0, iz, om, mode, Tc_prior=(144.4, 0.4))
+            p = res.x
+            c2_pr = ((p[0] - 144.4) / 0.4)**2
+            print(f"      {nm:18s}: chi2/{dof}={res.fun:6.2f} (data={res.fun-c2_pr:5.2f}, prior={c2_pr:4.2f}, "
+                  f"p={chi2.sf(res.fun, dof):.4f}), Tc={p[0]:.2f}, A={p[2]:.2f}")
+
+    # 3c. Form-dependent & shape-dependent free 1/delta profile likelihood
+    print("\n[3c. Free 1/delta Profile Likelihood — Form & Shape Dependence on 2602.23118 Table I]:")
+    for shape_lbl, beta_s, h3_s, h5_s, th0_s, om_s in [
+        ("O(2) WG shape", 0.34864, 0.162, -0.0226, 1.610, 0.789),
+        ("O(4) WG shape", 0.38764, 0.306, -0.00338, 1.359, 0.755),
+    ]:
+        print(f"  [{shape_lbl}]")
+        res_invd = {}
+        for mode, prior, tag in [
+            ("pure", None, "Pure leading"),
+            ("H3", None, "Form A (H^3)"),
+            ("CTS_mult", None, "Form B (CTS, unconstrained)"),
+            ("CTS_mult", (144.4, 0.4), "Form B (CTS + Tc=144.4(4))"),
+        ]:
+            def prof(inv_d):
+                r, _, _ = fit_table1(beta_s, 1.0 / inv_d, h3_s, h5_s, th0_s, False, om_s, mode, Tc_prior=prior, npts=4000)
+                return r.fun, r.x
+
+            opt = minimize_scalar(lambda x: prof(x)[0], bounds=(0.14, 0.36), method="bounded")
+            c2m, qb = prof(opt.x)
+            lo = hi = float("nan")
+            for dx in np.linspace(0.001, 0.08, 80):
+                if opt.x - dx > 0.10 and prof(opt.x - dx)[0] - c2m >= 1.0:
+                    lo = opt.x - dx
+                    break
+            for dx in np.linspace(0.001, 0.08, 80):
+                if opt.x + dx < 0.42 and prof(opt.x + dx)[0] - c2m >= 1.0:
+                    hi = opt.x + dx
+                    break
+            res_invd[tag] = opt.x
+            print(f"    {tag:28s}: 1/delta={opt.x:.4f} (1sig [{lo:.4f}, {hi:.4f}]), "
+                  f"chi2_min={c2m:5.2f}, Tc={qb[0]:.2f}, A={qb[2]:.2f}")
+        shift_A = res_invd["Form A (H^3)"] - res_invd["Pure leading"]
+        shift_B = res_invd["Form B (CTS, unconstrained)"] - res_invd["Pure leading"]
+        print(f"    => Shift vs Pure leading: Form A = {shift_A:+.4f} vs Form B (unconstrained) = {shift_B:+.4f} (opposite signs!)")
+        if "O(2)" in shape_lbl:
+            assert abs(shift_A + 0.0275) < 0.001 and shift_B > 0.05
         else:
-            invd_with_h3 = opt.x
-    bias_shift = invd_no_h3 - invd_with_h3
-    print(f"    => Omitting H^3 shifts 1/delta upward by {bias_shift:+.4f} (vs O(4)-U(2)xU(2)[Boot] gap = 0.0187)!")
-    assert bias_shift > 0.02
+            assert abs(shift_A + 0.0355) < 0.001 and shift_B > 0.02
 
-    # Slope ratio test on (s1 - s2)
+    # 3d. Reviewer Point 2: U(2)xU(2) scaling-function shape-sensitivity audit (comparison withdrawn)
+    print("\n[3d. U(2)xU(2) Scaling-Function Shape Sensitivity on 2602.23118 Table I (Fixed-Shape Fit Withdrawn)]:")
+    for u_lbl, beta_u, delta_u in [("U(2)xU(2) [Boot]", 0.381, 4.396), ("U(2)xU(2) [MZM]", 0.400, 4.300)]:
+        print(f"  [{u_lbl}: beta={beta_u}, delta={delta_u}]")
+        for sh_lbl, h3, h5, th0 in [
+            ("O(4) WG shape (0.306, -0.00338, 1.359)", 0.306, -0.00338, 1.359),
+            ("O(2) WG shape (0.162, -0.0226, 1.610)",  0.162, -0.0226,  1.610),
+            ("Linear Goldstone (0, 0, th0=1.25)",      0.0,   0.0,      1.25),
+            ("Linear Goldstone (0, 0, th0=2.00)",      0.0,   0.0,      2.00),
+        ]:
+            cur = wg_curve(beta_u, delta_u, h3, h5, th0, False, npts=12000)
+            z_s, _, _, _, fM_s, _ = cur
+            m = (z_s >= -0.25) & (z_s <= 0.25)
+            coeffs = np.polyfit(z_s[m], fM_s[m] / (1.0 - 1.0 / delta_u), 4)[::-1]
+            curv_inv = coeffs[2] / (coeffs[1]**2)
+            rA, _, _ = fit_table1(beta_u, delta_u, h3, h5, th0, False, 1.0, "H3", npts=8000)
+            print(f"    {sh_lbl:40s}: Form A chi2/5={rA.fun:6.2f} (Tc={rA.x[0]:.2f}), a2/a1^2={curv_inv:+.4f}")
+            if "Boot" in u_lbl and "O(4)" in sh_lbl:
+                assert abs(rA.fun - 6.12) < 0.05
+            if "MZM" in u_lbl and "O(4)" in sh_lbl:
+                assert abs(rA.fun - 6.19) < 0.05
+
+        # Representative grid scan over admissible Goldstone WG parametrizations
+        scan_vals = []
+        for h3 in [-0.15, 0.0, 0.15, 0.30, 0.50, 0.70]:
+            for h5 in [-0.03, 0.0, 0.03]:
+                for th0 in [1.20, 1.35, 1.50, 1.75, 2.00]:
+                    out = fit_table1(beta_u, delta_u, h3, h5, th0, False, 1.0, "H3", npts=3000)
+                    if out is not None:
+                        scan_vals.append((out[0].fun, h3, h5, th0))
+        scan_vals.sort()
+        print(f"    Admissible Goldstone WG grid ({len(scan_vals)} shapes) Form A chi2/5 range: "
+              f"[{scan_vals[0][0]:.2f}, {scan_vals[-1][0]:.2f}] "
+              f"(min at {scan_vals[0][1:]}, max at {scan_vals[-1][1:]})")
+        assert scan_vals[0][0] < 4.0 and scan_vals[-1][0] > 30.0
+
+    # 3e. Shape-independent comparisons (validly including U(2)xU(2))
     sl_27, esl_27 = s1[0] - s2[0], math.hypot(es1[0], es2[0])
     sl_40, esl_40 = s1[1] - s2[1], math.hypot(es1[1], es2[1])
     sl_80, esl_80 = s1[2] - s2[2], math.hypot(es1[2], es2[2])
@@ -837,11 +932,13 @@ def run_section_3():
     er_80_27 = r_80_27 * math.hypot(esl_80 / sl_80, esl_27 / sl_27)
     r_80_40 = sl_80 / sl_40
     er_80_40 = r_80_40 * math.hypot(esl_80 / sl_80, esl_40 / sl_40)
-    print(f"  -- Direct slope ratio (s1-s2): (1/80)/(1/27)={r_80_27:.3f}({er_80_27:.3f}), "
-          f"(1/80)/(1/40)={r_80_40:.3f}({er_80_40:.3f}) "
-          f"[targets (1/80)/(1/40): O(4)=1.257, U(2)xU(2)b=1.292, O(2)=1.311]")
+    print(f"\n[3e. Shape-Independent Lattice Comparisons (Include U(2)xU(2) Without f_G(z) Assumptions)]:")
+    print(f"  Direct slope ratio (s1-s2) on 2602.23118 Table I: (1/80)/(1/27)={r_80_27:.3f}({er_80_27:.3f}), "
+          f"(1/80)/(1/40)={r_80_40:.3f}({er_80_40:.3f})")
+    print(f"    [leading-order targets (1/80)/(1/40): O(4)=1.257, U(2)xU(2)[MZM]=1.273, "
+          f"U(2)xU(2)[Boot]=1.292, O(2)=1.311, Z(2)=1.348]")
 
-    # 3c. Dataset 2: arXiv:2403.09390 Table III (3 sets of T_pc(H), Nt=8 HISQ)
+    # Dataset 2: arXiv:2403.09390 Table III (joint 3-curve T_pc(H) fits)
     H5 = np.array([1/20, 1/27, 1/40, 1/80, 1/160])
     Tp = np.array([164.63, 160.99, 157.89, 153.91, 150.93]); eTp = np.array([0.05, 0.12, 0.27, 0.30, 0.34])
     Tt = np.array([162.84, 159.76, 155.66, 151.29, 147.92]); eTt = np.array([0.28, 0.12, 0.09, 0.14, 0.14])
@@ -855,14 +952,14 @@ def run_section_3():
         ("SU(2)_0 [2603]",   0.509 * 4.556),
         ("Mean-Field",       1.500),
     ]
-    print("\n[3c. Dataset 2: arXiv:2403.09390 Table III (Joint 3-curve T_pc(H) fits)]:")
+    print("\n  Dataset 2: arXiv:2403.09390 Table III (Joint 3-curve T_pc(H) fits, depends only on Delta):")
     for sub, sl in [("H <= 1/27 (12 pts)", slice(1, 5)), ("H <= 1/40 (9 pts)", slice(2, 5))]:
         Hs = H5[sl]
         n = len(Hs)
         ys = np.concatenate([Tp[sl], Tt[sl], Tm[sl]])
         es = np.concatenate([eTp[sl], eTt[sl], eTm[sl]])
         W = np.diag(1.0 / es**2)
-        print(f"  -- {sub} --")
+        print(f"    -- {sub} --")
         for nm, Delta in fit_classes:
             hp = Hs**(1.0 / Delta)
             X = np.zeros((3 * n, 4))
@@ -875,10 +972,10 @@ def run_section_3():
             Xr[0:n, 4] = Hs; Xr[n:2*n, 5] = Hs; Xr[2*n:3*n, 6] = Hs
             thr = np.linalg.solve(Xr.T @ W @ Xr, Xr.T @ W @ ys)
             c2_rg = float(np.sum(((ys - Xr @ thr) / es)**2))
-            print(f"    {nm:18s}: no-reg chi2/{3*n-4}={c2_no:6.2f} (Tc={th[0]:.2f}) | "
+            print(f"      {nm:18s}: no-reg chi2/{3*n-4}={c2_no:6.2f} (Tc={th[0]:.2f}) | "
                   f"+O(H) reg chi2/{3*n-7}={c2_rg:5.2f} (Tc={thr[0]:.2f}, Ap/At={thr[1]/thr[2]:.3f})")
 
-    # 3d. Dataset 3: arXiv:2105.09842 Table 3 (Nf=2+1+1 twisted-mass Wilson)
+    # Dataset 3: arXiv:2105.09842 Table 3 (Nf=2+1+1 twisted-mass Wilson)
     mpi = np.array([139.3, 225.0, 383.0, 376.0])
     TD = np.array([157.8, 172.0, 187.0, 197.0])
     eTD = np.hypot([0.7, 3.0, 5.0, 2.0], [1.0, 1.0, 1.0, 0.0])
@@ -889,7 +986,7 @@ def run_section_3():
     yw = np.concatenate([TD, TD3, Tch])
     ew = np.concatenate([eTD, eTD3, eTch])
     Ww = np.diag(1.0 / ew**2)
-    print("\n[3d. Dataset 3: arXiv:2105.09842 Table 3 (Nf=2+1+1 Twisted-Mass Wilson, 12 pts, dof=8)]:")
+    print("\n  Dataset 3: arXiv:2105.09842 Table 3 (Nf=2+1+1 Twisted-Mass Wilson, 12 pts, dof=8, depends only on Delta):")
     for nm, Delta in fit_classes:
         x = (mpi / 139.3)**(2.0 / Delta)
         X = np.zeros((12, 4))
@@ -897,7 +994,7 @@ def run_section_3():
         X[0:4, 1] = x; X[4:8, 2] = x; X[8:12, 3] = x
         th = np.linalg.solve(X.T @ Ww @ X, X.T @ Ww @ yw)
         c2 = float(np.sum(((yw - X @ th) / ew)**2))
-        print(f"  {nm:18s}: chi2/8={c2:5.2f} (p={chi2.sf(c2, 8):.3f}), T0={th[0]:.1f} MeV")
+        print(f"    {nm:18s}: chi2/8={c2:5.2f} (p={chi2.sf(c2, 8):.3f}), T0={th[0]:.1f} MeV")
 
 
 # =============================================================================
@@ -918,23 +1015,39 @@ def run_section_4():
     psi_taste = Y2_O4 / yh_O4
     dpsi_taste = psi_taste * math.hypot(dY2_O4 / Y2_O4, (0.5 * deta_O4) / yh_O4)
 
-    print(f"  3D O(4) spin-2 taste-breaking crossover exponents:")
-    print(f"    phi_taste = nu * Y2     = {phi_taste:.5f}({dphi_taste:.5f})")
-    print(f"    psi_taste = Y2 / y_h    = {psi_taste:.5f}({dpsi_taste:.5f})")
-    assert abs(phi_taste - 1.35755) < 1e-4
-    assert abs(psi_taste - 0.73110) < 1e-4
-
-    # HISQ RMS pion splittings from HotQCD [1903.04801]: M_RMS(Nt=6,8,12) = 400, 300, 200 MeV
     m_pi_phys = 135.0
     H_phys = 1.0 / 27.0
     Nt_pub = np.array([6.0, 8.0, 12.0])
-    Mrms_pub = np.array([400.0, 300.0, 200.0])
+    Mrms_pub = np.array([400.0, 300.0, 200.0])  # HotQCD [1903.04801]
     dM2_pub = Mrms_pub**2 - m_pi_phys**2
     slope, intercept = np.polyfit(np.log(Nt_pub), np.log(dM2_pub), 1)
     p_emp, C_emp = -slope, math.exp(intercept)
+
+    grow_160 = (160.0 / 27.0)**psi_taste
+    grow_240 = (240.0 / 27.0)**psi_taste
+    nt_scale_a2_160 = (160.0 / 27.0)**(psi_taste / 2.0)
+    nt_scale_a2_240 = (240.0 / 27.0)**(psi_taste / 2.0)
+    nt_scale_emp_160 = (160.0 / 27.0)**(psi_taste / p_emp)
+    nt_scale_emp_240 = (240.0 / 27.0)**(psi_taste / p_emp)
+
+    print("[4a. Exact Derived RG Exponents & Normalization-Independent Ratios]:")
+    print(f"  phi_taste = nu * Y2     = {phi_taste:.5f}({dphi_taste:.5f})")
+    print(f"  psi_taste = Y2 / y_h    = {psi_taste:.5f}({dpsi_taste:.5f})")
     print(f"  HISQ Delta M^2 = M_RMS^2 - M_pi^2 [1903.04801]: "
           f"Nt=6: {dM2_pub[0]:.0f}, Nt=8: {dM2_pub[1]:.0f}, Nt=12: {dM2_pub[2]:.0f} MeV^2 (emp ~ Nt^-{p_emp:.2f})")
-    print(f"\n  Xi_taste(Nt, H) = [Delta M^2(Nt)/M_pi,phys^2]*(H_phys/H)^psi_taste  [conservative O(a^2) (emp Nt^-{p_emp:.2f})]:")
+    print(f"  Fixed-Nt growth of u_taste (exact, normalization-independent): "
+          f"H=1/27 -> 1/160: {grow_160:.2f}x | H=1/27 -> 1/240: {grow_240:.2f}x")
+    print(f"  Constant-u_taste lattice refinement law N_tau ~ H^(-psi_taste/p):")
+    print(f"    Asymptotic O(a^2) (p=2):       N_tau ~ H^(-{psi_taste/2:.5f}) "
+          f"({nt_scale_a2_160:.2f}x at 1/160, {nt_scale_a2_240:.2f}x at 1/240 vs 1/27)")
+    print(f"    Empirical HISQ (p={p_emp:.2f}):       N_tau ~ H^(-{psi_taste/p_emp:.4f}) "
+          f"({nt_scale_emp_160:.2f}x at 1/160, {nt_scale_emp_240:.2f}x at 1/240 vs 1/27)")
+    assert abs(phi_taste - 1.35755) < 1e-4
+    assert abs(psi_taste - 0.73110) < 1e-4
+    assert abs(grow_240 - 4.94) < 0.05
+
+    print("\n[4b. ILLUSTRATIVE Benchmarks (Conventional Bare-Splitting Anchor M_ref = M_pi,phys, u_taste = c_taste * Xi_taste)]:")
+    print(f"  Xi_taste(Nt, H) = [Delta M^2(Nt)/M_pi,phys^2]*(H_phys/H)^psi_taste  [asymp O(a^2) (emp Nt^-{p_emp:.2f})]:")
     print(f"  {'Nt':>4s} | {'H=1/27':>11s} | {'H=1/80':>11s} | {'H=1/160':>11s} | {'H=1/240':>11s} | {'H=1/320':>11s}")
     for nt in [8, 12, 16, 20, 24, 32, 48]:
         dm2_a2 = dM2_pub[2] * (12.0 / nt)**2 if nt >= 12 else dM2_pub[1]
@@ -945,10 +1058,18 @@ def run_section_4():
             ve = (dm2_em / m_pi_phys**2) * (H_phys / h)**psi_taste
             row.append(f"{va:5.2f}({ve:4.2f})")
         print(f"  {nt:4d} | " + " | ".join(row))
-    # Growth factor from H=1/27 to 1/240 at fixed Nt:
-    grow = (240.0 / 27.0)**psi_taste
-    print(f"  Fixed-Nt growth from H=1/27 to H=1/240: factor {grow:.2f}x deeper into O(2)!")
-    assert abs(grow - 4.94) < 0.05
+
+    print("\n  Sensitivity of illustrative N_tau benchmark to assumed tolerance Xi_max / c_taste:")
+    print(f"    {'Xi_max/c_taste':>14s} | {'H=1/160 (emp..a^2)':>20s} | {'H=1/240 (emp..a^2)':>20s}")
+    for xcut in [0.1, 0.3, 0.5, 1.0]:
+        vals = []
+        for invH in [160.0, 240.0]:
+            xi12_a2 = (dM2_pub[2] / m_pi_phys**2) * (invH / 27.0)**psi_taste
+            xi12_em = (C_emp * (12.0**(-p_emp)) / m_pi_phys**2) * (invH / 27.0)**psi_taste
+            nt_a2 = 12.0 * math.sqrt(xi12_a2 / xcut)
+            nt_em = 12.0 * (xi12_em / xcut)**(1.0 / p_emp)
+            vals.append(f"{nt_em:5.1f} .. {nt_a2:5.1f}")
+        print(f"    {xcut:14.1f} | {vals[0]:>20s} | {vals[1]:>20s}")
 
 
 # =============================================================================
@@ -969,12 +1090,11 @@ def run_section_5():
     amp_M = 1.0 + 2.0 / (1.0 - 1.0 / delta_O2)
     aM2_O2 = amp_M * aG2_O2
     coeff_zLb = aM2_O2 * (zL0_qcd**cL_O2)
-    # Compare with 2602.23118 Table I at H=1/80: a_c / M_0 = -0.23(4) / 11.40(4) = -0.0202(35)
     obs_ac_M0 = -0.23 / 11.40
     eobs_ac_M0 = abs(obs_ac_M0) * math.hypot(0.04 / 0.23, 0.04 / 11.40)
     zLb_01pct = (0.001 / abs(coeff_zLb))**(1.0 / cL_O2)
     L_pref = 1.0 / zLb_01pct
-    print(f"[5a. FSS Amplification on M = M_l - H*chi_l]:")
+    print("[5a. FSS Amplification on M = M_l - H*chi_l]:")
     print(f"  Amplification factor 1 + 2/(1 - 1/delta) = {amp_M:.4f}x  (c_L = 2/nu_c = {cL_O2:.4f})")
     print(f"  Predicted dM/M = {aM2_O2:.4f} * z_L^{cL_O2:.3f} = {coeff_zLb:.4f} * z_Lb^{cL_O2:.3f}")
     print(f"  Benchmark vs 2602.23118 Table I (H=1/80): theory={coeff_zLb:.4f} vs lattice={obs_ac_M0:.4f}({eobs_ac_M0:.4f}) "
@@ -987,17 +1107,19 @@ def run_section_5():
         print(f"    H = 1/{invH:3d}: L_min(|dM/M|<=0.1%) = {Lreq:.2f}")
     assert abs(amp_M - 3.529) < 0.01
 
-    # 5b. Three-mass parameter-free intersection leverage & H^3 regular bias
+    # 5b. Three-mass parameter-free intersection leverage & H^3 vs CTS residual bias
     delta_O4 = 4.7901
     beta_O4 = 0.38764
+    omega_O4 = 0.755
     invd_O4 = 1.0 / delta_O4
     invD_O4 = 1.0 / (beta_O4 * delta_O4)
+    om_nuc_O4 = omega_O4 * (1.0 + invd_O4) / 3.0
     gap_boot = 1.0 / 4.396 - invd_O4
-    gap_mzm = 1.0 / 4.300 - invd_O4
-    eps27 = 0.962 / 15.46  # Calibrated from O(2)+H^3 fit of 2602.23118 Table I (+6.22%)
+    eps27_H3 = 0.961 / 15.46    # Form A O(2)+H^3 Table I calibration (+6.22% at 1/27)
+    eps27_CTS = 0.05            # Illustrative 5% Wegner CTS amplitude at 1/27 (within 2602.23118 <10% bound)
     p_reg = 3.0 - invd_O4
 
-    print(f"\n[5b. Single-T Three-Mass Intersection B12=B23 Leverage & H^3 Bias (gap O4-Boot={gap_boot:.5f})]:")
+    print(f"\n[5b. Single-T Three-Mass Intersection B12=B23 Leverage & Subleading Bias (gap O4-Boot={gap_boot:.5f})]:")
     for triple in [(1/40, 1/80, 1/160), (1/80, 1/160, 1/240), (1/80, 1/160, 1/320), (1/160, 1/240, 1/360), (1/160, 1/320, 1/640)]:
         H1, H2, H3 = triple
         L12, L23 = math.log(H1 / H2), math.log(H2 / H3)
@@ -1008,24 +1130,29 @@ def run_section_5():
         c2 = -(s23 / L12 + s12 / L23) / den
         c3 = s12 / (den * L23)
         lev = math.sqrt(c1**2 + c2**2 + c3**2)
-        e1, e2, e3 = [eps27 * (27.0 * h)**p_reg for h in triple]
-        bias = c1 * e1 + c2 * e2 + c3 * e3
+        e1, e2, e3 = [eps27_H3 * (27.0 * h)**p_reg for h in triple]
+        bias_H3 = c1 * e1 + c2 * e2 + c3 * e3
+        # Linearized ln(1 + eps_CTS * (27 H)^{om_nuc}) bias for 5% CTS at H=1/27
+        ec1, ec2, ec3 = [math.log(1.0 + eps27_CTS * (27.0 * h)**om_nuc_O4) for h in triple]
+        bias_CTS = c1 * ec1 + c2 * ec2 + c3 * ec3
         sr3 = 100.0 * (gap_boot / 3.0) / lev
         sr5 = 100.0 * (gap_boot / 5.0) / lev
         lbl = f"({int(round(1/H1))},{int(round(1/H2))},{int(round(1/H3))})"
-        print(f"  1/H={lbl:13s}: lev={lev:6.2f}, H^3 bias={bias:+.5f} ({100*bias/gap_boot:+5.1f}% gap) | "
-              f"3sig={sr3:.3f}%, 5sig={sr5:.3f}%")
+        print(f"  1/H={lbl:13s}: lev={lev:6.2f} | H^3(6.2%@1/27) bias={bias_H3:+.5f} ({100*bias_H3/gap_boot:+5.1f}% gap) | "
+              f"CTS(5%@1/27) bias={bias_CTS:+.5f} ({100*bias_CTS/gap_boot:+5.1f}% gap) | 3sig={sr3:.3f}%, 5sig={sr5:.3f}%")
 
-    # 5c. Multi-temperature (N_T = 5: Tc +/- 4 MeV) Fisher Cramer-Rao lower bounds
+    # 5c. Multi-temperature (N_T = 5: Tc +/- 4 MeV) Fisher Cramer-Rao lower bounds:
+    #     both fixed O(4) WG shape and shape-agnostic (marginalizing dc2*z^2, dc3*z^3)
     Tc0, z0_0, A0 = 132.0, 1.50, 38.0
     z_s, fG_s, fGp_s, _, _, _ = wg_curve(beta_O4, delta_O4, 0.306, -0.00338, 1.359, False, npts=20000)
     T_grid5 = [-4.0, -2.0, 0.0, 2.0, 4.0]
 
-    def fisher_se(H_list, free_invD=True, free_r3=True):
+    def fisher_se(H_list, free_invD=True, free_r3=True, n_shape=0):
         pts = [(Tc0 + dT, H) for dT in T_grid5 for H in H_list]
         p0 = [Tc0, z0_0, A0, invd_O4]
         if free_invD: p0.append(invD_O4)
         if free_r3:   p0.append(0.0)
+        p0.extend([0.0] * n_shape)
         p0 = np.array(p0, dtype=float)
 
         def eval_M(p):
@@ -1034,16 +1161,20 @@ def run_section_5():
             invD = p[idx] if free_invD else invD_O4
             if free_invD: idx += 1
             r3 = p[idx] if free_r3 else 0.0
+            if free_r3: idx += 1
+            dc2 = p[idx] if n_shape >= 1 else 0.0
+            dc3 = p[idx + 1] if n_shape >= 2 else 0.0
             out = np.zeros(len(pts))
             for k, (T, H) in enumerate(pts):
                 z = z0 * ((T - Tc) / Tc) * (H**(-invD))
                 fG = np.interp(z, z_s, fG_s)
                 fGp = np.interp(z, z_s, fGp_s)
-                out[k] = A * (H**invd) * ((1.0 - invd) * fG + (z * invD) * fGp) + r3 * (H * 27.0)**3
+                fM = (1.0 - invd) * fG + (z * invD) * fGp + dc2 * (z**2) + dc3 * (z**3)
+                out[k] = A * (H**invd) * fM + r3 * (H * 27.0)**3
             return out
 
         M0 = eval_M(p0)
-        sig = 0.01 * np.abs(M0)  # 1% reference relative error
+        sig = 0.01 * np.abs(M0)
         J = np.zeros((len(pts), len(p0)))
         for j in range(len(p0)):
             step = 1e-5 * max(1.0, abs(p0[j]))
@@ -1053,7 +1184,8 @@ def run_section_5():
         cov = np.linalg.inv(J.T @ np.diag(1.0 / sig**2) @ J)
         return np.sqrt(np.diag(cov))
 
-    print(f"\n[5c. Multi-Temperature (N_T=5, Tc+/-4 MeV) Fisher Cramer-Rao Precision Bounds]:")
+    print("\n[5c. Multi-Temperature (N_T=5, Tc+/-4 MeV) Fisher Cramer-Rao Precision Bounds]:")
+    print("  Fixed O(4) WG shape (null-hypothesis precision on 1/delta vs U(2)xU(2)[Boot]):")
     for H_set, lbl in [
         ([1/80, 1/160, 1/240],       "(80, 160, 240)"),
         ([1/80, 1/160, 1/320],       "(80, 160, 320)"),
@@ -1061,13 +1193,26 @@ def run_section_5():
         ([1/160, 1/320, 1/640],      "(160, 320, 640)"),
         ([1/40, 1/80, 1/160, 1/240], "(40, 80, 160, 240)"),
     ]:
-        se_fd = fisher_se(H_set, True, False)
-        se_fdr = fisher_se(H_set, True, True)
+        se_fd = fisher_se(H_set, True, False, 0)
+        se_fdr = fisher_se(H_set, True, True, 0)
         s3_fd, s5_fd = (gap_boot / 3.0) / se_fd[3], (gap_boot / 5.0) / se_fd[3]
         s3_fdr, s5_fdr = (gap_boot / 3.0) / se_fdr[3], (gap_boot / 5.0) / se_fdr[3]
-        s3_o2 = (0.06155 / 3.0) / se_fd[4]  # O(4) vs O(2) gap in 1/Delta = 0.6001 - 0.5386 = 0.06155
-        print(f"  1/H={lbl:18s}: [free Delta] 3sig={s3_fd:.3f}%, 5sig={s5_fd:.3f}% (O4 vs O2 3sig={s3_o2:.3f}%) | "
+        gap_invD_o2 = 1.0 / (0.34864 * 4.7798) - invD_O4
+        s3_o2 = (gap_invD_o2 / 3.0) / se_fd[4]
+        print(f"    1/H={lbl:18s}: [free Delta] 3sig={s3_fd:.3f}%, 5sig={s5_fd:.3f}% (O4 vs O2 3sig={s3_o2:.3f}%) | "
               f"[free Delta+r3] 3sig={s3_fdr:.3f}%, 5sig={s5_fdr:.3f}%")
+
+    print("  Shape-agnostic (marginalizing unknown dc2*z^2 + dc3*z^3 around z=0, free Delta+r3):")
+    for H_set, lbl in [
+        ([1/80, 1/160, 1/240],       "(80, 160, 240)"),
+        ([1/80, 1/160, 1/320],       "(80, 160, 320)"),
+        ([1/160, 1/320, 1/640],      "(160, 320, 640)"),
+        ([1/40, 1/80, 1/160, 1/240], "(40, 80, 160, 240)"),
+    ]:
+        se_s1 = fisher_se(H_set, True, True, 1)
+        se_s2 = fisher_se(H_set, True, True, 2)
+        print(f"    1/H={lbl:18s}: [+dc2] 3sig={(gap_boot/3)/se_s1[3]:.3f}%, 5sig={(gap_boot/5)/se_s1[3]:.3f}% | "
+              f"[+dc2,dc3] 3sig={(gap_boot/3)/se_s2[3]:.3f}%, 5sig={(gap_boot/5)/se_s2[3]:.3f}%")
 
 
 def main():

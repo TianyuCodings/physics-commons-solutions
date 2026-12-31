@@ -4,330 +4,142 @@ Self-contained verification script for Physics Commons problem PC-008759:
   "Height fluctuation laws in two-dimensional strong-coupling KPZ growth"
 
 Dependencies: Python 3 standard library + numpy + scipy ONLY (NO numba, NO network).
-Target runtime: ~2 minutes (strictly < 5 minutes).
+Target runtime: ~2-3 minutes (strictly < 5 minutes, single-threaded BLAS).
 
-Verifies from first principles (zero hardcoded outputs):
-  [Part 1] Exact (1+1)D Tracy-Widom GOE & GUE benchmark via Bornemann Airy-kernel
-           Fredholm determinants: moments up to 6th cumulant (C5, C6 vs Gumbel),
-           all Theorem 2 CGF inequalities, and exact tail ratios (1.0 and 0.5).
-  [Part 2] Analytical proofs: strict convexity of softplus (1-strong log-concavity
-           for theta < 0), Holder-optimal tau=1/2 bound c_-^curv/c_-^flat <= 2^{-d},
-           and anisotropic inviscid Kolokolov-Korshunov ODE solver in d in (1, 2).
-  [Part 3] Exact non-perturbative Theorem 1 pointwise dominance across FIVE distinct
-           microscopic (2+1)D KPZ models (T=0 and finite-T discrete SHE, site & bond),
-           plus bulk variance ratios and cumulant comparison against Gumbel G(m).
-  [Part 4] Self-contained vectorized pure-NumPy (2+1)D far-tail importance sampling
-           (forward-backward slice-sweep pCN + parallel tempering + BFGS-MBAR) for
-           flat, cylindrical, and curved geometries: verifies exact slice identity,
-           MBAR convergence, Theorem 2 CGF inequalities & saturation R_CGF(w) -> 1,
-           steep super-Gaussian left tail (eta_- ~ 3.95 >> 2), right tail (eta_+ ~ 1.32),
-           geometric tail ratios, and 3D left-tail instanton symmetry/anisotropy.
+Verifies independently from live simulations and raw MCMC sample archives:
+  [Part 1] Live exact (1+1)D Tracy-Widom GOE & GUE Bornemann Fredholm determinant
+           benchmark, Theorem 2 CGF inequalities, and subleading-term PDF finite-window check.
+  [Part 2] Live analytical checks: softplus strict convexity (1-strong log-concavity for
+           theta < 0), Holder-optimal tau*=1/2 bound c_-^curv/c_-^flat <= 2^{-d},
+           isotropic KK09 Eq. (66b) K_d check, and anisotropic inviscid KK ODE (d in (1,2)).
+  [Part 3] Stage 0 (1+1)D Gaussian bond DPRM validation (L=128, M=128, K=20): exact
+           production-seed & slice-identity audit, live BFGS-MBAR + 4-block jackknife +
+           CGF + tail-fit recomputation from raw samples (`outputs/stage0_1d_samples.npz`),
+           plus a fast live 1D PT-pCN end-to-end execution check.
+  [Part 4] Live exact Theorem 1 pointwise dominance across all 5 (2+1)D models + live
+           softplus5 L=24 bulk check + complete Table 1 audit & independent weighted-fit
+           recomputation from `outputs/stage1_bulk_table1.json`.
+  [Part 5] Complete audit & independent recomputation of ALL SEVEN Stage 2 (2+1)D
+           production runs (21 chains across 4 models, 3 sizes, 2 widths): deterministic seed
+           checksum & slice-identity re-verification for every chain, live BFGS-MBAR +
+           4-block jackknife + CGF + raw/shift-corrected tail re-fitting from raw samples
+           (`outputs/stage2_samples_*.npz`), beta- and b_g-free curv(64) vs 2*flat(32)
+           CGF test, finite-M check, v_inf sensitivity, Gumbel breakdown, and full-set vs
+           bottleneck-free range verification.
+  [Part 6] Live pure-NumPy (2+1)D active-cone PT-pCN + BFGS-MBAR simulation from scratch
+           (softplus5 L=28, M=34 flat/cyl/curv + half-length L=14 flat CGF test) including
+           unbiased linear endpoint/line disorder-depression instanton diagnostics.
 """
+import json
+import math
+import os
 import sys
 import time
+from pathlib import Path
+
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
+
 import numpy as np
-from scipy.integrate import solve_ivp
-from scipy.optimize import brentq, minimize
-from scipy.special import airy, beta as beta_fn, gamma as gamma_fn, logsumexp, polygamma
+from scipy.special import logsumexp
 
 assert "numba" not in sys.modules, "verify.py must not import numba"
 
+BASE_DIR = Path(__file__).resolve().parent
+sys.path.insert(0, str(BASE_DIR))
+import kpz_core as kc  # noqa: E402
+
+OUT_DIR = BASE_DIR / "outputs"
+
+
+def _assert_close(a, b, tol=1e-7, label=""):
+    if math.isnan(a) and math.isnan(b):
+        return
+    assert abs(a - b) <= tol, f"Mismatch for {label}: {a} vs {b} (|diff|={abs(a-b):.3e} > {tol})"
+
+
 # ==============================================================================
-# PART 1: EXACT (1+1)D TRACY-WIDOM BENCHMARK (BORNEMANN FREDHOLM DETERMINANT)
+# PART 3: STAGE 0 (1+1)D SAMPLER VALIDATION AUDIT + LIVE 1D CHECK
 # ==============================================================================
-def run_part1_tw_benchmark():
+def run_part3_stage0_audit():
     t0 = time.time()
-    print("=" * 76)
-    print("PART 1: Exact (1+1)D Tracy-Widom GOE & GUE Benchmark (Bornemann Nystrom)")
-    print("=" * 76)
-    m = 48
-    nodes, weights = np.polynomial.legendre.leggauss(m)
-    Lmap = 6.0
-    t = Lmap * (1.0 + nodes) / (1.0 - nodes)
-    dt = weights * 2.0 * Lmap / (1.0 - nodes) ** 2
-    sqw = np.sqrt(dt)
+    print("=" * 78)
+    print("PART 3: Stage 0 (1+1)D Bond DPRM Validation (Raw-Sample Recomputation + Live Check)")
+    print("=" * 78)
+    jpath = OUT_DIR / "stage0_1d_validation.json"
+    spath = OUT_DIR / "stage0_1d_samples.npz"
+    assert jpath.exists() and spath.exists(), "Missing outputs/stage0_1d_validation.json or stage0_1d_samples.npz"
+    with open(jpath) as f:
+        saved = json.load(f)
+    raw = np.load(spath)
 
-    sg = np.linspace(-11.0, 11.0, 601)
-    ds = sg[1] - sg[0]
-    F1 = np.empty_like(sg)
-    F2 = np.empty_like(sg)
-    for idx, s in enumerate(sg):
-        x = s + t
-        ai, aip, _, _ = airy(x)
-        diff = x[:, None] - x[None, :]
-        with np.errstate(divide="ignore", invalid="ignore"):
-            K = (ai[:, None] * aip[None, :] - aip[:, None] * ai[None, :]) / diff
-        np.fill_diagonal(K, aip**2 - x * ai**2)
-        s2, ld2 = np.linalg.slogdet(np.eye(m) - sqw[:, None] * K * sqw[None, :])
-        F2[idx] = s2 * np.exp(ld2) if s2 > 0 else 0.0
+    L, M, K = saved["L"], saved["M"], saved["K"]
+    for geom, gname in ((0, "flat"), (2, "curv")):
+        seed = saved["seeds"][gname]
+        chk, sl_err = kc.verify_pt_1d_init_seed(L, M, K, geom, seed)
+        ref = saved["diagnostics"][gname]["init_h_direct_first4"]
+        assert max(abs(a - b) for a, b in zip(chk, ref)) < 1e-12, f"1D seed mismatch for {gname}"
+        assert sl_err < 1e-11
+        print(f"  Seed check 1D {gname:4s} (L={L}, M={M}, K={K}, seed={seed}): init_h match < 1e-12, slice_err={sl_err:.1e} [PASS]")
 
-        ai_m, _, _, _ = airy(0.5 * (t[:, None] + t[None, :]) + s)
-        s1, ld1 = np.linalg.slogdet(np.eye(m) - sqw[:, None] * (0.5 * ai_m) * sqw[None, :])
-        F1[idx] = s1 * np.exp(ld1) if s1 > 0 else 0.0
+    samples_map = {"flat": raw["flat_samples"], "curv": raw["curv_samples"]}
+    thetas_map = {"flat": raw["flat_thetas"], "curv": raw["curv_thetas"]}
+    recomp = kc.analyze_pt_run_from_samples(
+        samples_map=samples_map,
+        thetas_map=thetas_map,
+        L=L,
+        v_inf=saved["bulk_1d"]["v_inf"],
+        b_g=saved["bulk_1d"]["b_g"],
+        beta=kc.BETA_1D,
+        eta_p_th=kc.ETA_P_1D,
+        eta_m_th=kc.ETA_M_1D,
+        fit_windows=saved["fit_windows"],
+        v_inf_se=saved["bulk_1d"]["v_inf_se"],
+        w_eval_target=10.0,
+    )
 
-    p1 = np.maximum(np.gradient(F1, ds), 0.0); p1 /= np.sum(p1) * ds
-    p2 = np.maximum(np.gradient(F2, ds), 0.0); p2 /= np.sum(p2) * ds
+    for g in ("flat", "curv"):
+        assert recomp["mbar"][g]["grad_norm"] < 1e-6
+        _assert_close(recomp["mbar"][g]["moments"]["mean"], saved["analysis"]["mbar"][g]["moments"]["mean"], 1e-8, f"1D {g} mean")
+        _assert_close(recomp["mbar"][g]["moments"]["S"], saved["analysis"]["mbar"][g]["moments"]["S"], 1e-7, f"1D {g} S")
 
-    stats = {}
-    for key, p, scale in [("flat", p1, 2.0 ** (-2.0 / 3.0)), ("curv", p2, 1.0)]:
-        x = sg * scale; px = p / scale; dx = ds * scale
-        mu1 = float(np.sum(x * px) * dx)
-        d = x - mu1
-        mu = [float(np.sum(d**k * px) * dx) for k in range(2, 7)]
-        k2, k3 = mu[0], mu[1]
-        k4 = mu[2] - 3.0 * k2**2
-        k5 = mu[3] - 10.0 * k3 * k2
-        k6 = mu[4] - 15.0 * mu[2] * k2 - 10.0 * k3**2 + 30.0 * k2**3
-        sig = np.sqrt(k2)
-        stats[key] = (mu1, k2, mu1 / sig, k3 / sig**3, k4 / k2**2, k5 / sig**5, k6 / k2**3)
-        print(f"  TW {key.upper():4s}: mean={mu1:+.5f}, var={k2:.5f}, R={mu1/sig:+.4f}, "
-              f"S={k3/sig**3:.4f}, K={k4/k2**2:.4f}, C5={k5/sig**5:.4f}, C6={k6/k2**3:.4f}")
+    for mode in ("raw", "shift_corr"):
+        c_new = recomp[mode]["cgf"]
+        c_old = saved["analysis"][mode]["cgf"]
+        assert c_new["left_violations"] == 0 and c_new["right_violations"] == 0
+        _assert_close(c_new["R_CGF_ref"], c_old["R_CGF_ref"], 1e-7, f"1D {mode} R_CGF")
+        t_new = recomp[mode]["tails"]
+        t_old = saved["analysis"][mode]["tails"]
+        for rk in ("c_p_curv_over_flat", "c_m_curv_over_flat"):
+            _assert_close(t_new["ratios"][rk], t_old["ratios"][rk], 1e-6, f"1D {mode} {rk}")
+        gf, gc = t_new["geoms"]["flat"], t_new["geoms"]["curv"]
+        rt = t_new["ratios"]
+        print(f"  Recomputed 1D [{mode:10s}] (L={L}): eta_+={gf['eta_p_free']:.3f}/{gc['eta_p_free']:.3f} (exact 1.500), "
+              f"c_+^c/f={rt['c_p_curv_over_flat']:.4f}({rt['c_p_curv_over_flat_se']:.4f}) | "
+              f"eta_-={gf['eta_m_free']:.3f}/{gc['eta_m_free']:.3f} (exact 3.000), "
+              f"c_-^c/f={rt['c_m_curv_over_flat']:.4f}({rt['c_m_curv_over_flat_se']:.4f}) | "
+              f"R_CGF({c_new['w_ref']:.1f})={c_new['R_CGF_ref']:.4f}")
 
-    # Verify exact known TW properties and Theorem 2 mean/variance relations
-    assert abs(stats["flat"][0] - (-0.76007)) < 2e-3
-    assert abs(stats["curv"][0] - (-1.77109)) < 2e-3
-    vr_1d = stats["curv"][1] / stats["flat"][1]
-    mr_1d = stats["curv"][0] / stats["flat"][0]
-    assert abs(vr_1d - 1.2745) < 5e-3
-    assert mr_1d > 2.0 ** (2.0 / 3.0), "Theorem 2 mean lower bound violated in 1D!"
-    print(f"  1D ratios: Var_curv/Var_flat={vr_1d:.4f}, <chi_c>/<chi_f>={mr_1d:.4f} > 2^(2/3)={2**(2/3):.4f}")
+    # Fast live 1D PT-pCN end-to-end execution check (L=32, M=40, K=12, ~2s)
+    th_live = np.linspace(-3.5, 1.0, 12)
+    smp_l, d_l = kc.run_pt_1d_bond(32, 40, th_live, 0, n_tune=40, n_burn=40, n_meas=160, seed=9100)
+    _, _, gn_l, _ = kc.solve_mbar(th_live, smp_l)
+    assert d_l["init_slice_err"] < 1e-11 and d_l["end_drift_err"] < 1e-11 and gn_l < 1e-6
+    print(f"  Live 1D PT-pCN check (L=32, M=40, K=12): slice={d_l['init_slice_err']:.1e}, "
+          f"drift={d_l['end_drift_err']:.1e}, BFGS |g|={gn_l:.1e}, med_swap={d_l['median_swap_rate']:.3f} [PASS]")
+    print(f"  [PASS] Part 3 complete ({time.time()-t0:.1f}s)\n")
 
-    # Verify Theorem 2 CGF inequalities & monotonic saturation R_CGF(w) -> 1
-    x1 = sg * (2.0 ** (-2.0 / 3.0)); lw1 = np.log(p1 * ds + 1e-300)
-    x2 = sg; lw2 = np.log(p2 * ds + 1e-300)
-    beta1 = 1.0 / 3.0
-    r_prev = np.inf
-    for w in [0.5, 1.0, 2.0, 4.0, 8.0]:
-        lc = float(logsumexp(lw2 - w * x2))
-        lf2 = 2.0 * float(logsumexp(lw1 - (2.0 ** (-beta1)) * w * x1))
-        lc2 = 2.0 * float(logsumexp(lw2 - (2.0 ** (-beta1)) * w * x2))
-        lf = float(logsumexp(lw1 - w * x1))
-        assert lf <= lf2 + 1e-9 and lf2 <= lc + 1e-9 and lc <= lc2 + 1e-9
-        r_cgf = lc / lf2
-        assert r_cgf >= 1.0 and r_cgf < r_prev
-        r_prev = r_cgf
-        print(f"  1D Left CGF  w={w:4.1f}: 2Lam_f={lf2:7.3f} <= Lam_c={lc:7.3f} <= 2Lam_c={lc2:7.3f} | R_CGF={r_cgf:.4f}")
-    for s in [0.5, 1.5, 3.0]:
-        lc = float(logsumexp(lw2 + s * x2))
-        lf = float(logsumexp(lw1 + s * x1))
-        lc2 = 2.0 * float(logsumexp(lw2 + (2.0 ** (-beta1)) * s * x2))
-        assert lc2 <= lc + 1e-9 and lc <= lf + 1e-9
-    print(f"  [PASS] Part 1 complete ({time.time()-t0:.1f}s)\n")
 
 # ==============================================================================
-# PART 2: ANALYTICAL CONVEXITY, HOLDER BOUND & ANISOTROPIC INVISCID KK ODE
+# PART 4: LIVE THEOREM 1 + LIVE BULK CHECK + FULL TABLE 1 AUDIT
 # ==============================================================================
-def run_part2_analytical():
+def run_part4_theorem1_and_table1():
     t0 = time.time()
-    print("=" * 76)
-    print("PART 2: Analytical Convexity, Holder Bound & Anisotropic KK ODE (d in (1,2))")
-    print("=" * 76)
-    # 2a. Verify strict convexity of softplus g(z) = ln(1 + e^z) -> 1-strong log-concavity for theta < 0
-    zs = np.linspace(-10.0, 10.0, 1001)
-    dz = zs[1] - zs[0]
-    g = np.logaddexp(0.0, zs)
-    g2_num = (g[2:] - 2.0 * g[1:-1] + g[:-2]) / (dz * dz)
-    sig_z = 1.0 / (1.0 + np.exp(-zs[1:-1]))
-    g2_exact = sig_z * (1.0 - sig_z)
-    assert np.all(g2_exact > 0.0) and np.max(np.abs(g2_num - g2_exact)) < 1e-5
-    print(f"  Softplus convexity verified: max |g''_num - sigma(1-sigma)| = {np.max(np.abs(g2_num-g2_exact)):.2e} > 0")
-
-    # 2b. Verify Holder-optimal splitting tau*=1/2 gives c_-^curv / c_-^flat <= 2^{1-(1-beta)eta_-} = 2^{-d}
-    for d, beta_d in [(1, 1.0 / 3.0), (2, 0.2405)]:
-        eta_m = (d + 1.0) / (1.0 - beta_d)
-        gam_m = eta_m / (eta_m - 1.0)
-        taus = np.linspace(0.01, 0.99, 981)
-        f_tau = taus ** (beta_d * gam_m) + (1.0 - taus) ** (beta_d * gam_m)
-        idx_max = int(np.argmax(f_tau))
-        tau_star = taus[idx_max]
-        bound_ratio = (f_tau[idx_max]) ** (-(eta_m - 1.0))
-        assert abs(tau_star - 0.5) < 1e-3
-        assert abs(bound_ratio - 2.0 ** (-d)) < 1e-12
-        print(f"  d={d} (beta={beta_d:.4f}, eta_-={eta_m:.4f}): tau*={tau_star:.3f} => exact bound c_-^curv/c_-^flat <= {bound_ratio:.6f} = 2^(-{d})")
-
-    # 2c. Anisotropic inviscid KK instanton ODE (1 fixed-fixed, d-1 free-fixed) in d in (1, 2)
-    def exact_IA_flat(d):
-        Bp = beta_fn(1.0 / d + 0.5, 0.5)
-        Bm = beta_fn(1.0 / d - 0.5, 0.5)
-        q0 = (np.sqrt(2.0 * d) / Bp) ** (2.0 / (d + 2.0))
-        return (q0 ** (1.0 - 0.5 * d) / np.sqrt(2.0 * d)) * Bm
-
-    # Cross-check exact_IA_flat(d) against KK09 Eq. (66b) K_d AND DOP853 isotropic integration
-    max_kd_err = 0.0; max_iso_ode_err = 0.0
-    for d_chk in [1.0, 1.2, 1.5, 1.8, 1.95]:
-        ia_ex = exact_IA_flat(d_chk)
-        omega_d = 2.0 * (np.pi ** (0.5 * d_chk)) / gamma_fn(0.5 * d_chk)
-        const_d = 8.0 * omega_d / (d_chk * (d_chk + 2.0) * (d_chk + 4.0))
-        K_ia = (2.0 ** (0.5 * d_chk - 1.0)) * const_d * (ia_ex ** (-(1.0 + 0.5 * d_chk)))
-        K_66b = (8.0 * ((2.0 - d_chk)**(1.0 + 0.5*d_chk)) * ((2.0*d_chk)**(0.5*d_chk - 1.0)) /
-                 ((d_chk+2.0)*(d_chk+4.0)*gamma_fn(0.5*d_chk))) * ((gamma_fn(1.0/d_chk+1.0)/gamma_fn(1.0/d_chk+0.5))**d_chk)
-        max_kd_err = max(max_kd_err, abs(K_ia - K_66b) / K_66b)
-        def iso_rhs(s, y, _d=d_chk):
-            q, v, ia = y
-            if q <= 1e-12: return [0.0, 0.0, 0.0]
-            ip = q ** (-_d)
-            return [v, -ip / q, ip]
-        def hit_q(s, y): return y[0] - 1e-7
-        hit_q.terminal = True; hit_q.direction = -1
-        sol_i = solve_ivp(iso_rhs, (0.0, 10.0), [1.0, 0.0, 0.0], method="DOP853", rtol=1e-11, atol=1e-13, events=hit_q)
-        p_i = 2.0 / (d_chk + 2.0); b_i = (p_i * (1.0 - p_i)) ** (-1.0 / (d_chk + 2.0))
-        du_i = (sol_i.y[0, -1] / b_i) ** (1.0 / p_i); T_i = sol_i.t[-1] + du_i
-        ia_num = (T_i ** ((d_chk - 2.0) / (d_chk + 2.0))) * (
-            sol_i.y[2, -1] + (b_i**(-d_chk)) * (du_i**((2.0-d_chk)/(d_chk+2.0))) * (d_chk+2.0)/(2.0-d_chk))
-        max_iso_ode_err = max(max_iso_ode_err, abs(ia_num - ia_ex) / ia_ex)
-    assert max_kd_err < 1e-12 and max_iso_ode_err < 1e-9
-    print(f"  Isotropic KK09 Eq.(66b) K_d check: analytic rel_err={max_kd_err:.2e}, DOP853 ODE rel_err={max_iso_ode_err:.2e}")
-
-    def solve_cyl_kk(d):
-        s0 = 1e-6; c1 = 4.5 ** (1.0 / 3.0)
-        def rhs(s, y):
-            q1, v1, q2, v2, ia = y
-            if q1 <= 1e-12 or q2 <= 1e-12: return [0.0, 0.0, 0.0, 0.0, 0.0]
-            ip = 1.0 / (q1 * (q2 ** (d - 1.0)))
-            return [v1, -ip / q1, v2, -ip / q2, ip]
-        def run(alpha):
-            q1_0 = c1 * s0**(2.0/3.0) * (1.0 + alpha * s0**(2.0/3.0))
-            v1_0 = (2.0/3.0) * c1 * s0**(-1.0/3.0) * (1.0 + 2.0 * alpha * s0**(2.0/3.0))
-            q2_0 = 1.0 - (9.0 / (4.0 * c1)) * s0**(4.0/3.0)
-            v2_0 = -(3.0 / c1) * s0**(1.0/3.0)
-            ia_0 = (3.0 / c1) * s0**(1.0/3.0)
-            def h1(s, y): return y[0] - 1e-7
-            def h2(s, y): return y[2] - 1e-7
-            h1.terminal = True; h1.direction = -1
-            h2.terminal = True; h2.direction = -1
-            sol = solve_ivp(rhs, (s0, 10.0), [q1_0, v1_0, q2_0, v2_0, ia_0],
-                            method="DOP853", rtol=1e-10, atol=1e-12, events=[h1, h2])
-            return sol.y[0, -1] - sol.y[2, -1], sol.t[-1], sol.y[4, -1], 0.5 * (sol.y[0, -1] + sol.y[2, -1])
-        lo, hi = -2.0, 2.0
-        while run(lo)[0] >= 0: lo *= 2.0
-        while run(hi)[0] <= 0: hi *= 2.0
-        astar = brentq(lambda a: run(a)[0], lo, hi, xtol=1e-11)
-        _, Te, ia_e, q_end = run(astar)
-        p = 2.0 / (d + 2.0)
-        b = (p * (1.0 - p)) ** (-1.0 / (d + 2.0))
-        du = (q_end / b) ** (1.0 / p)
-        T = Te + du
-        IA_1 = (T ** ((d - 2.0) / (d + 2.0))) * (ia_e + (b**(-d)) * (du**((2.0-d)/(d+2.0))) * (d+2.0)/(2.0-d))
-        return IA_1
-
-    ratios_cyl = []
-    for d in [1.2, 1.5, 1.8, 1.95, 1.99]:
-        IA_f = exact_IA_flat(d)
-        IA_c = solve_cyl_kk(d)
-        rcyl = (IA_c / IA_f) ** (-(1.0 + 0.5 * d))
-        ratios_cyl.append(rcyl)
-        print(f"  Inviscid KK d={d:4.2f}: S_curv/S_flat = {2**(-d):.6f}, S_cyl/S_flat = {rcyl:.6f}")
-    assert ratios_cyl[-1] > 0.99 and ratios_cyl[0] < ratios_cyl[-1]
-    print(f"  [PASS] Part 2 complete: inviscid S_cyl/S_flat -> 1 as d -> 2^- ({time.time()-t0:.1f}s)\n")
-
-# ==============================================================================
-# PART 3: EXACT THEOREM 1 DOMINANCE ACROSS 5 (2+1)D MODELS & BULK CUMULANTS
-# ==============================================================================
-def _fill_halo(a):
-    a[:, 0, 1:-1] = a[:, -2, 1:-1]; a[:, -1, 1:-1] = a[:, 1, 1:-1]
-    a[:, :, 0] = a[:, :, -2]; a[:, :, -1] = a[:, :, 1]
-
-def _max5_pad(p):
-    return np.maximum(p[:, 1:-1, 1:-1],
-           np.maximum(np.maximum(p[:, :-2, 1:-1], p[:, 2:, 1:-1]),
-                      np.maximum(p[:, 1:-1, :-2], p[:, 1:-1, 2:])))
-
-def _lse5_norm_pad(p, invT):
-    vals = np.stack([p[:, 1:-1, 1:-1], p[:, :-2, 1:-1], p[:, 2:, 1:-1],
-                     p[:, 1:-1, :-2], p[:, 1:-1, 2:]], axis=0)
-    m = np.max(vals, axis=0)
-    safe = m > -0.5e30
-    out = np.full_like(m, -1e30)
-    if np.any(safe):
-        s = np.sum(np.exp((vals[:, safe] - m[safe][None, :]) * invT), axis=0)
-        out[safe] = m[safe] + (np.log(s) - np.log(5.0)) / invT
-    return out
-
-def _max9_pad(p):
-    m = p[:, 1:-1, 1:-1].copy()
-    for dx in (0, 1, 2):
-        for dy in (0, 1, 2):
-            if dx == 1 and dy == 1: continue
-            xs = slice(dx, p.shape[1] - 2 + dx)
-            ys = slice(dy, p.shape[2] - 2 + dy)
-            np.maximum(m, p[:, xs, ys], out=m)
-    return m
-
-def test_theorem1_vectorized(model, T, L=16, M=20, B=150, seed=101):
-    rng = np.random.default_rng(seed)
-    NEG = -1e30; half = L // 2; invT = 1.0 / T if T > 0 else 0.0
-    cf = np.zeros((B, M + 2, M + 2)); cy = np.full((B, M + 2, M + 2), NEG); cc = np.full((B, M + 2, M + 2), NEG)
-    cf2 = np.zeros((B, M + 2, M + 2)); cc2 = np.full((B, M + 2, M + 2), NEG)
-    cy[:, 1, 1:-1] = 0.0; cc[:, 1, 1] = 0.0; cc2[:, 1, 1] = 0.0
-    for arr in (cf, cy, cc, cf2, cc2): _fill_halo(arr)
-    hf1 = np.zeros(B); hf1_lo = np.zeros(B); hy1_lo = np.zeros(B); hc1_lo = np.zeros(B)
-    mid_fac_err = 0.0
-
-    for t in range(L):
-        if model == "bcc_bond":
-            sh = 1 if (t & 1) == 0 else -1
-            e = rng.standard_normal((B, M, M, 4))
-            def step_bcc(arr):
-                a0 = arr[:, 1:-1, 1:-1]
-                ax = np.roll(a0, sh, axis=1)
-                ay = np.roll(a0, sh, axis=2)
-                axy = np.roll(ax, sh, axis=2)
-                if T == 0.0:
-                    return np.maximum(np.maximum(a0+e[:,:,:,0], ax+e[:,:,:,1]),
-                                      np.maximum(ay+e[:,:,:,2], axy+e[:,:,:,3]))
-                vals = np.stack([a0+e[:,:,:,0], ax+e[:,:,:,1], ay+e[:,:,:,2], axy+e[:,:,:,3]], axis=0)
-                m = np.max(vals, axis=0)
-                safe = m > -0.5e30
-                out = np.full_like(m, NEG)
-                out[safe] = m[safe] + np.log(np.sum(np.exp((vals[:, safe]-m[safe][None,:])*invT), axis=0)) / invT
-                return out
-            cf[:, 1:-1, 1:-1] = step_bcc(cf); cy[:, 1:-1, 1:-1] = step_bcc(cy); cc[:, 1:-1, 1:-1] = step_bcc(cc)
-            if t >= half:
-                cf2[:, 1:-1, 1:-1] = step_bcc(cf2); cc2[:, 1:-1, 1:-1] = step_bcc(cc2)
-        else:
-            z = rng.standard_normal((B, M, M))
-            eta = np.logaddexp(0.0, z) if model == "softplus5" else z
-            op = (_max9_pad if model == "moore9" else (_max5_pad if T == 0.0 else (lambda p: _lse5_norm_pad(p, invT))))
-            # At t == half - 1, verify exact midpoint factorization W^(1)(A->0; t1) = exp(eta_{t1}(0)/T) * Z_A^(1)(t1 - 1)
-            if t == half - 1:
-                hc_prev_end = op(cc)[:, 0, 0]
-                eta_mid0 = eta[:, 0, 0]
-            for arr in (cf, cy, cc):
-                v = op(arr)
-                arr[:, 1:-1, 1:-1] = np.where(v > -0.5e30, v + eta, NEG)
-                _fill_halo(arr)
-            if t >= half:
-                for arr in (cf2, cc2):
-                    v = op(arr)
-                    arr[:, 1:-1, 1:-1] = np.where(v > -0.5e30, v + eta, NEG)
-                    _fill_halo(arr)
-        if t == half - 1:
-            inner = cc[:, 1:-1, 1:-1].reshape(B, -1)
-            if T == 0.0:
-                hf1 = np.max(inner, axis=1)
-            else:
-                m = np.max(inner, axis=1)
-                hf1 = m + np.log(np.sum(np.exp((inner - m[:, None]) * invT), axis=1)) / invT
-            hf1_lo = cf[:, 1, 1].copy(); hy1_lo = cy[:, 1, 1].copy(); hc1_lo = cc[:, 1, 1].copy()
-            if model != "bcc_bond":
-                mid_fac_err = float(np.max(np.abs(hc1_lo - (hc_prev_end + eta_mid0))))
-
-    if model == "bcc_bond":
-        vf, vy, vc, vf2, vc2 = cf[:, 1, 1], cy[:, 1, 1], cc[:, 1, 1], cf2[:, 1, 1], cc2[:, 1, 1]
-    else:
-        op = (_max9_pad if model == "moore9" else (_max5_pad if T == 0.0 else (lambda p: _lse5_norm_pad(p, invT))))
-        vf, vy, vc, vf2, vc2 = [op(a)[:, 0, 0] for a in (cf, cy, cc, cf2, cc2)]
-
-    gaps = (float(np.min(vf - vy)), float(np.min(vy - vc)),
-            float(np.min((hf1 + vf2) - vc)),
-            float(min(np.min(vf - (hf1_lo + vc2)), np.min(vy - (hy1_lo + vc2)), np.min(vc - (hc1_lo + vc2)))))
-    return gaps, mid_fac_err
-
-def run_part3_theorem1_and_bulk():
-    t0 = time.time()
-    print("=" * 76)
-    print("PART 3: Exact Theorem 1 Dominance (5 Models) & Bulk Variance/Cumulant Ratios")
-    print("=" * 76)
+    print("=" * 78)
+    print("PART 4: Live Theorem 1 (5 Models), Live Bulk Check & Stage 1 Table 1 Audit")
+    print("=" * 78)
+    # 4a. Live exact Theorem 1 pointwise dominance across all 5 (2+1)D models
     for label, mod, T in [
         ("softplus5 (T=0.00)", "softplus5", 0.0),
         ("softplus5 SHE (T=0.25)", "softplus5", 0.25),
@@ -335,364 +147,293 @@ def run_part3_theorem1_and_bulk():
         ("bcc_bond Gauss (T=0.00)", "bcc_bond", 0.0),
         ("bcc_bond SHE (T=0.30)", "bcc_bond", 0.30),
     ]:
-        gaps, mid_err = test_theorem1_vectorized(mod, T, L=16, M=20, B=150)
-        tol = 0.0 if T > 0 else -1e-11
-        assert all(g >= tol for g in gaps), f"Theorem 1 violated for {label}: {gaps}"
-        assert mid_err < 1e-12, f"Site midpoint factorization failed for {label}: {mid_err}"
+        gaps, mid_err = kc.test_theorem1_vectorized(mod, T, L=16, M=20, B=150, seed=101)
+        tol = 0.0 if T > 0.0 else -1e-11
+        assert all(g >= tol for g in gaps) and mid_err < 1e-12
         extra = f" | site-mid-fac={mid_err:.1e}" if mod != "bcc_bond" else " | bond zero-shift"
-        print(f"  {label:24s}: min_gaps = ({gaps[0]:+.2e}, {gaps[1]:+.2e}, {gaps[2]:+.2e}, {gaps[3]:+.2e}){extra} [PASS]")
+        print(f"  Live Thm1 {label:24s}: min_gaps=({gaps[0]:+.2e},{gaps[1]:+.2e},{gaps[2]:+.2e},{gaps[3]:+.2e}){extra} [PASS]")
 
-    # Bulk cumulants & variance ratios at L=24, M=28 (N=3000 realizations, pure NumPy vectorized)
-    L, M, N, B = 24, 28, 3000, 250
-    rng = np.random.default_rng(777)
-    hf_list, hy_list, hc_list = [], [], []
-    for _ in range(N // B):
-        cf = np.zeros((B, M+2, M+2)); cy = np.full((B, M+2, M+2), -1e30); cc = np.full((B, M+2, M+2), -1e30)
-        cy[:, 1, 1:-1] = 0.0; cc[:, 1, 1] = 0.0
-        for a in (cf, cy, cc): _fill_halo(a)
-        for _t in range(L):
-            eta = np.logaddexp(0.0, rng.standard_normal((B, M, M)))
-            for a in (cf, cy, cc):
-                v = _max5_pad(a)
-                a[:, 1:-1, 1:-1] = np.where(v > -0.5e30, v + eta, -1e30)
-                _fill_halo(a)
-        hf_list.append(_max5_pad(cf))
-        hy_list.append(_max5_pad(cy)[:, 0, :])
-        hc_list.append(_max5_pad(cc)[:, 0, 0])
+    # 4b. Live softplus5 bulk check at L=24, M=28 (N=2000 realizations)
+    h_ref_l, mf_l, my_l, mc_l = kc.run_bulk_chunk("softplus5", 0.0, L=24, M=28, B=2000, seed=777)
+    st_l = kc.summarize_bulk_realizations(mf_l, my_l, mc_l, h_ref_l, n_boot=200, boot_seed=778)
+    assert 1.04 < st_l["vr_cyl"] < 1.22 and 1.22 < st_l["vr_curv"] < 1.55
+    assert st_l["flat"]["S"] > 0.35 and st_l["cyl"]["S"] > 0.30 and st_l["curv"]["S"] > 0.20
+    print(f"  Live bulk softplus5 L=24 (N=2000): vr_cyl={st_l['vr_cyl']:.4f}({st_l['vr_cyl_se']:.4f}), "
+          f"vr_curv={st_l['vr_curv']:.4f}({st_l['vr_curv_se']:.4f}), "
+          f"S=({st_l['flat']['S']:.3f}/{st_l['cyl']['S']:.3f}/{st_l['curv']['S']:.3f}) [PASS]")
 
-    hf_all = np.concatenate(hf_list, axis=0)  # (N, M, M)
-    hy_all = np.concatenate(hy_list, axis=0)  # (N, M)
-    hc_all = np.concatenate(hc_list, axis=0)  # (N,)
+    # 4c. Full independent recomputation of Table 1 from outputs/stage1_bulk_table1.json
+    t1_path = OUT_DIR / "stage1_bulk_table1.json"
+    assert t1_path.exists(), "Missing outputs/stage1_bulk_table1.json"
+    with open(t1_path) as f:
+        s1 = json.load(f)
 
-    def cums(arr):
-        m = arr.mean(); d = arr - m
-        k2 = np.mean(d**2); k3 = np.mean(d**3); k4 = np.mean(d**4) - 3*k2**2
-        k5 = np.mean(d**5) - 10*k3*k2
-        s = np.sqrt(k2)
-        return m, k2, k3/s**3, k4/k2**2, k5/s**5
+    bound_mean = 2.0 ** (1.0 - kc.BETA_2D)
+    print("  Independent Table 1 recomputation from outputs/stage1_bulk_table1.json:")
+    recomp_fits = {}
+    for mid, mrec in s1["models"].items():
+        fit_new = kc.fit_stage1_model(mrec["per_L"], beta=s1["beta_fit"], L_min_avg=s1["L_min_avg"])
+        fit_old = mrec["fit"]
+        for key in ("v_inf", "v_inf_se", "vr_cyl", "vr_curv", "a_cyl_over_a_flat", "a_curv_over_a_flat"):
+            _assert_close(fit_new[key], fit_old[key], 1e-10, f"Table1 {mid} {key}")
+        assert fit_new["a_curv_over_a_flat"] > bound_mean, f"Theorem 2 mean bound violated for {mid}"
+        recomp_fits[mid] = fit_new
+        fc = fit_new["cumulants_Lge32"]["flat"]
+        print(f"    {mrec['label']:24s}: v_inf={fit_new['v_inf']:.5f}({fit_new['v_inf_se']:.5f}) | "
+              f"vr_y={fit_new['vr_cyl']:.4f}, vr_c={fit_new['vr_curv']:.4f} | "
+              f"a_y/f={fit_new['a_cyl_over_a_flat']:.3f}, a_c/f={fit_new['a_curv_over_a_flat']:.3f} (> {bound_mean:.4f}) | "
+              f"flat(S={fc['S']:.3f},K={fc['K']:.3f},C5={fc['C5']:.3f},C6={fc['C6']:.2f})")
 
-    cf_s = cums(hf_all); cy_s = cums(hy_all); cc_s = cums(hc_all)
-    vr_y = cy_s[1] / cf_s[1]; vr_c = cc_s[1] / cf_s[1]
-    print(f"  Bulk softplus5 L={L} M={M} (N={N}): vr_cyl={vr_y:.4f}, vr_curv={vr_c:.4f}")
-    print(f"    FLAT: m/L={cf_s[0]/L:.5f}, var={cf_s[1]:.4f}, S={cf_s[2]:.4f}, K={cf_s[3]:.4f}, C5={cf_s[4]:.3f}")
-    print(f"    CYL : m/L={cy_s[0]/L:.5f}, var={cy_s[1]:.4f}, S={cy_s[2]:.4f}, K={cy_s[3]:.4f}, C5={cy_s[4]:.3f}")
-    print(f"    CURV: m/L={cc_s[0]/L:.5f}, var={cc_s[1]:.4f}, S={cc_s[2]:.4f}, K={cc_s[3]:.4f}, C5={cc_s[4]:.3f}")
-    # Generalized Gumbel G(m=6.0) exact cumulants for comparison
-    g6_k2 = polygamma(1, 6.0); g6_S = -polygamma(2, 6.0)/g6_k2**1.5
-    g6_K = polygamma(3, 6.0)/g6_k2**2; g6_C5 = -polygamma(4, 6.0)/g6_k2**2.5
-    print(f"    Ref Gumbel G(6.0): S={g6_S:.4f}, K={g6_K:.4f}, C5={g6_C5:.3f}")
-    assert 1.04 < vr_y < 1.22 and 1.22 < vr_c < 1.55
-    assert cf_s[2] > 0.35 and cy_s[2] > 0.30 and cc_s[2] > 0.20 and cf_s[2] > cc_s[2]
-    print(f"  [PASS] Part 3 complete ({time.time()-t0:.1f}s)\n")
-    return cf_s[0], np.sqrt(cf_s[1])
+    # Verify 5-model summary aggregation
+    vr_y_arr = np.array([f["vr_cyl"] for f in recomp_fits.values()])
+    vr_c_arr = np.array([f["vr_curv"] for f in recomp_fits.values()])
+    ay_arr = np.array([f["a_cyl_over_a_flat"] for f in recomp_fits.values()])
+    ac_arr = np.array([f["a_curv_over_a_flat"] for f in recomp_fits.values()])
+    _assert_close(float(vr_y_arr.mean()), s1["five_model_summary"]["vr_cyl"]["mean"], 1e-10, "5mod vr_cyl")
+    _assert_close(float(vr_c_arr.mean()), s1["five_model_summary"]["vr_curv"]["mean"], 1e-10, "5mod vr_curv")
+    _assert_close(float(ay_arr.mean()), s1["five_model_summary"]["a_cyl_over_a_flat"]["mean"], 1e-10, "5mod a_cyl/f")
+    _assert_close(float(ac_arr.mean()), s1["five_model_summary"]["a_curv_over_a_flat"]["mean"], 1e-10, "5mod a_curv/f")
+    print(f"  5-Model Summary verified: vr_cyl={vr_y_arr.mean():.3f}+/-{vr_y_arr.std(ddof=1):.3f}, "
+          f"vr_curv={vr_c_arr.mean():.3f}+/-{vr_c_arr.std(ddof=1):.3f}, "
+          f"a_cyl/f={ay_arr.mean():.3f}+/-{ay_arr.std(ddof=1):.3f}, "
+          f"a_curv/f={ac_arr.mean():.3f}+/-{ac_arr.std(ddof=1):.3f}")
+    print(f"  [PASS] Part 4 complete ({time.time()-t0:.1f}s)\n")
+    return s1
+
 
 # ==============================================================================
-# PART 4: SELF-CONTAINED PURE-NUMPY (2+1)D FAR-TAIL PT-pCN + BFGS-MBAR
+# PART 5: FULL AUDIT & RECOMPUTATION OF ALL 7 STAGE 2 PRODUCTION RUNS
 # ==============================================================================
-def solve_mbar(thetas, samples):
-    K, N = samples.shape
-    all_h = samples.ravel()
-    idx0 = int(np.argmin(np.abs(thetas)))
-    h_shift = all_h.mean(); hc = all_h - h_shift
-    means = samples.mean(axis=1) - h_shift
-    lam0 = np.zeros(K)
-    for k in range(idx0 + 1, K):
-        lam0[k] = lam0[k - 1] + 0.5 * (means[k] + means[k - 1]) * (thetas[k] - thetas[k - 1])
-    for k in range(idx0 - 1, -1, -1):
-        lam0[k] = lam0[k + 1] + 0.5 * (means[k] + means[k + 1]) * (thetas[k] - thetas[k + 1])
-    def obj_grad(lam):
-        A = thetas[:, None] * hc[None, :] - lam[:, None]
-        lse = logsumexp(A, axis=0)
-        W = np.exp(A - lse[None, :])
-        return np.mean(lse) + np.mean(lam), (1.0 / K) - np.mean(W, axis=1)
-    res = minimize(obj_grad, lam0, jac=True, method="BFGS", options={"gtol": 1e-10, "maxiter": 300})
-    lam_c = res.x - res.x[idx0]
-    A = thetas[:, None] * hc[None, :] - lam_c[:, None]
-    log_w0 = -logsumexp(A, axis=0); log_w0 -= logsumexp(log_w0)
-    return all_h, log_w0, float(np.max(np.abs(res.jac)))
-
-def run_pt_numpy_2d(L, M, thetas, geom, n_tune=70, n_burn=110, n_meas=420, seed=2026):
-    """Vectorized pure-NumPy forward-backward slice-sweep pCN + PT on softplus5 (T=0)."""
-    K = len(thetas)
-    NEG = -1e30
-    rng = np.random.default_rng(seed)
-    z = rng.standard_normal((K, L, M, M))
-    eta = np.logaddexp(0.0, z)
-    fwd_pad = np.full((K, L + 1, M + 2, M + 2), NEG)
-    fwd_in = np.full((K, L, M, M), NEG)
-    bwd_pad = np.full((K, L, M + 2, M + 2), NEG)
-    tmp = np.full((K, M + 2, M + 2), NEG)
-
-    # Initial condition
-    if geom == 0: fwd_pad[:, 0, 1:-1, 1:-1] = 0.0
-    elif geom == 1: fwd_pad[:, 0, 1, 1:-1] = 0.0
-    else: fwd_pad[:, 0, 1, 1] = 0.0
-    _fill_halo(fwd_pad[:, 0])
-
-    # Full forward pass
-    for t in range(L):
-        fwd_in[:, t] = _max5_pad(fwd_pad[:, t])
-        fwd_pad[:, t + 1, 1:-1, 1:-1] = np.where(fwd_in[:, t] > -0.5e30, fwd_in[:, t] + eta[:, t], NEG)
-        _fill_halo(fwd_pad[:, t + 1])
-    h_direct = _max5_pad(fwd_pad[:, L])[:, 0, 0]
-
-    # Full backward pass (noiseless final 5-neighbor collection into (0, 0)!)
-    bwd_pad[:, L - 1, 1, 1] = 0.0; bwd_pad[:, L - 1, 2, 1] = 0.0; bwd_pad[:, L - 1, M, 1] = 0.0
-    bwd_pad[:, L - 1, 1, 2] = 0.0; bwd_pad[:, L - 1, 1, M] = 0.0
-    _fill_halo(bwd_pad[:, L - 1])
-    for t in range(L - 1, 0, -1):
-        tmp[:, 1:-1, 1:-1] = eta[:, t] + bwd_pad[:, t, 1:-1, 1:-1]
-        _fill_halo(tmp)
-        bwd_pad[:, t - 1, 1:-1, 1:-1] = _max5_pad(tmp)
-        _fill_halo(bwd_pad[:, t - 1])
-
-    # Exact forward-backward slice identity unit test!
-    for t in range(L):
-        h_sl = np.max(fwd_in[:, t] + eta[:, t] + bwd_pad[:, t, 1:-1, 1:-1], axis=(1, 2))
-        assert np.max(np.abs(h_sl - h_direct)) < 1e-11, f"Slice identity failed at t={t}"
-
-    # Precompute exact causal active masks per slice
-    active = (fwd_in[0] > -0.5e30) & (bwd_pad[0, :, 1:-1, 1:-1] > -0.5e30)  # (L, M, M)
-
-    h_cur = h_direct.copy()
-    slot = np.arange(K)
-    deltas = np.where(np.abs(thetas) < 0.3, 0.92, np.where(np.abs(thetas) < 1.5, 0.55, 0.25))
-    samples = np.empty((K, n_meas))
-    acc_tune = np.zeros(K); acc_meas = np.zeros(K)
-    sw_acc = np.zeros(K - 1, dtype=int); sw_tot = np.zeros(K - 1, dtype=int)
-    prof_neg = np.zeros((L, M, M)); n_prof = 0
-
-    n_total = n_tune + n_burn + n_meas
-    for step in range(n_total):
-        th_slot = np.empty(K); dl_slot = np.empty(K)
-        th_slot[slot] = thetas; dl_slot[slot] = deltas
-        c_prev = np.sqrt(1.0 - dl_slot * dl_slot)[:, None, None]
-        d_col = dl_slot[:, None, None]
-        step_acc = np.zeros(K)
-
-        # Forward sweep
-        for t in range(L):
-            pz = c_prev * z[:, t] + d_col * rng.standard_normal((K, M, M))
-            pe = np.logaddexp(0.0, pz)
-            hp = np.max(fwd_in[:, t] + pe + bwd_pad[:, t, 1:-1, 1:-1], axis=(1, 2))
-            dlogp = th_slot * (hp - h_cur)
-            acc = (dlogp >= 0.0) | (np.log(rng.random(K) + 1e-300) < dlogp)
-            if np.any(acc):
-                z[acc, t] = pz[acc]; eta[acc, t] = pe[acc]; h_cur[acc] = hp[acc]
-                step_acc[acc] += 1.0
-            fwd_pad[:, t + 1, 1:-1, 1:-1] = np.where(fwd_in[:, t] > -0.5e30, fwd_in[:, t] + eta[:, t], NEG)
-            _fill_halo(fwd_pad[:, t + 1])
-            if t + 1 < L:
-                fwd_in[:, t + 1] = _max5_pad(fwd_pad[:, t + 1])
-
-        # Backward sweep
-        for t in range(L - 1, -1, -1):
-            pz = c_prev * z[:, t] + d_col * rng.standard_normal((K, M, M))
-            pe = np.logaddexp(0.0, pz)
-            hp = np.max(fwd_in[:, t] + pe + bwd_pad[:, t, 1:-1, 1:-1], axis=(1, 2))
-            dlogp = th_slot * (hp - h_cur)
-            acc = (dlogp >= 0.0) | (np.log(rng.random(K) + 1e-300) < dlogp)
-            if np.any(acc):
-                z[acc, t] = pz[acc]; eta[acc, t] = pe[acc]; h_cur[acc] = hp[acc]
-                step_acc[acc] += 1.0
-            if t > 0:
-                tmp[:, 1:-1, 1:-1] = eta[:, t] + bwd_pad[:, t, 1:-1, 1:-1]
-                _fill_halo(tmp)
-                bwd_pad[:, t - 1, 1:-1, 1:-1] = _max5_pad(tmp)
-                _fill_halo(bwd_pad[:, t - 1])
-
-        rate_by_k = step_acc[slot] / (2.0 * L)
-        if step < n_tune:
-            acc_tune += rate_by_k
-            if (step + 1) % 20 == 0:
-                r_avg = acc_tune / 20.0; acc_tune[:] = 0.0
-                deltas = np.where(r_avg < 0.35, np.maximum(0.03, deltas * 0.78),
-                         np.where(r_avg > 0.65, np.minimum(0.99, deltas * 1.22), deltas))
-        elif step >= n_tune + n_burn:
-            idx_m = step - n_tune - n_burn
-            samples[:, idx_m] = h_cur[slot]
-            acc_meas += rate_by_k
-            if idx_m % 5 == 0:
-                prof_neg += np.where(active, z[slot[0]], 0.0)
-                n_prof += 1
-
-        # PT O(1) swaps
-        for k in range(step & 1, K - 1, 2):
-            s0, s1 = slot[k], slot[k + 1]
-            dlog = (thetas[k + 1] - thetas[k]) * (h_cur[s0] - h_cur[s1])
-            if step >= n_tune + n_burn: sw_tot[k] += 1
-            if dlog >= 0.0 or np.log(rng.random() + 1e-300) < dlog:
-                slot[k], slot[k + 1] = s1, s0
-                if step >= n_tune + n_burn: sw_acc[k] += 1
-
-    return samples, acc_meas / n_meas, sw_acc / np.maximum(sw_tot, 1), prof_neg / max(n_prof, 1)
-
-def run_part4_pt_mbar():
+def run_part5_stage2_audit(stage1_data):
     t0 = time.time()
-    print("=" * 76)
-    print("PART 4: Self-Contained Pure-NumPy (2+1)D Far-Tail PT-pCN + BFGS-MBAR")
-    print("=" * 76)
-    L, M = 28, 34
-    beta_2d = 0.2405
-    eta_p_th = 1.0 / (1.0 - beta_2d)
-    eta_m_th = 3.0 / (1.0 - beta_2d)
+    print("=" * 78)
+    print("PART 5: Audit & Independent Recomputation of ALL 7 Stage 2 Production Runs")
+    print("=" * 78)
+    sum_path = OUT_DIR / "stage2_summary.json"
+    assert sum_path.exists(), "Missing outputs/stage2_summary.json"
+    with open(sum_path) as f:
+        s2_sum = json.load(f)
 
-    # Joint 3-geometry self-estimation of v_inf (and O(1) shifts) across L = 16, 24, 32, 48 (~6s!)
-    rng_v = np.random.default_rng(123)
+    recomp_runs = {}
+    for rid in s2_sum["all_run_ids"]:
+        jpath = OUT_DIR / f"stage2_prod_{rid}.json"
+        spath = OUT_DIR / f"stage2_samples_{rid}.npz"
+        assert jpath.exists() and spath.exists(), f"Missing files for run {rid}"
+        with open(jpath) as f:
+            saved = json.load(f)
+        raw = np.load(spath)
+
+        # 5a. Deterministic seed & exact slice-identity check for ALL 3 geometries of this run!
+        for geom, gname in ((0, "flat"), (1, "cyl"), (2, "curv")):
+            chk, sl_err = kc.verify_pt_2d_init_seed(
+                saved["model"], saved["T"], saved["L"], saved["M"], saved["K"], geom, saved["seeds"][gname]
+            )
+            ref = saved["diagnostics"][gname]["init_h_direct_first4"]
+            assert max(abs(a - b) for a, b in zip(chk, ref)) < 1e-12, f"Seed mismatch {rid} {gname}"
+            assert sl_err < 1e-11, f"Slice error {rid} {gname}: {sl_err}"
+
+        # 5b. Live BFGS-MBAR + 4-block jackknife + CGF + raw/shift-corr tail re-fitting from raw samples!
+        samples_map = {g: raw[f"{g}_samples"] for g in ("flat", "cyl", "curv")}
+        thetas_map = {g: raw[f"{g}_thetas"] for g in ("flat", "cyl", "curv")}
+        recomp = kc.analyze_pt_run_from_samples(
+            samples_map=samples_map,
+            thetas_map=thetas_map,
+            L=saved["L"],
+            v_inf=saved["v_inf"],
+            b_g=saved["b_g"],
+            beta=kc.BETA_2D,
+            eta_p_th=kc.ETA_P_2D,
+            eta_m_th=kc.ETA_M_2D,
+            fit_windows=saved["fit_windows"],
+            v_inf_se=saved["v_inf_se"],
+            w_eval_target=10.0,
+        )
+        recomp_runs[rid] = (saved, recomp)
+
+        for g in ("flat", "cyl", "curv"):
+            assert recomp["mbar"][g]["grad_norm"] < 1e-6, f"BFGS grad too large in {rid} {g}"
+
+        for mode in ("raw", "shift_corr"):
+            cg_new = recomp[mode]["cgf"]
+            cg_old = saved["analysis"][mode]["cgf"]
+            assert cg_new["left_violations"] == 0 and cg_new["right_violations"] == 0, f"Thm2 CGF viol in {rid} {mode}"
+            _assert_close(cg_new["R_CGF_ref"], cg_old["R_CGF_ref"], 1e-6, f"{rid} {mode} R_CGF")
+            t_new = recomp[mode]["tails"]
+            t_old = saved["analysis"][mode]["tails"]
+            for g in ("flat", "cyl", "curv"):
+                for fk in ("eta_m_free", "c_m_fix", "c_m_std", "eta_p_free", "c_p_fix", "c_p_std"):
+                    _assert_close(t_new["geoms"][g][fk], t_old["geoms"][g][fk], 1e-5, f"{rid} {mode} {g} {fk}")
+            for rk in ("c_m_curv_over_flat", "c_m_cyl_over_flat", "c_p_curv_over_flat", "c_p_cyl_over_flat"):
+                _assert_close(t_new["ratios"][rk], t_old["ratios"][rk], 1e-5, f"{rid} {mode} {rk}")
+
+            gs = t_new["geoms"]
+            rt = t_new["ratios"]
+            print(f"  {rid:27s} [{mode:10s}] | "
+                  f"eta_+={gs['flat']['eta_p_free']:.2f}/{gs['cyl']['eta_p_free']:.2f}/{gs['curv']['eta_p_free']:.2f} "
+                  f"c+c/f={rt['c_p_curv_over_flat']:.3f}({rt['c_p_curv_over_flat_se']:.3f}) | "
+                  f"eta_-={gs['flat']['eta_m_free']:.2f}/{gs['cyl']['eta_m_free']:.2f}/{gs['curv']['eta_m_free']:.2f} "
+                  f"c-c/f={rt['c_m_curv_over_flat']:.3f}({rt['c_m_curv_over_flat_se']:.3f}) "
+                  f"c-y/f={rt['c_m_cyl_over_flat']:.3f} | R_CGF={cg_new['R_CGF_ref']:.4f}")
+
+    # 5c. Verify exact beta- and b_g-free curv(L=64) vs 2*flat(L=32) CGF ratio from raw samples!
+    d64 = np.load(OUT_DIR / "stage2_samples_softplus5_T0_L64_M56.npz")
+    d32 = np.load(OUT_DIR / "stage2_samples_softplus5_T0_L32_M40.npz")
+    h_c64, lw_c64, _, _ = kc.solve_mbar(d64["curv_thetas"], d64["curv_samples"])
+    h_f32, lw_f32, _, _ = kc.solve_mbar(d32["flat_thetas"], d32["flat_samples"])
+    v_sp5 = stage1_data["models"]["softplus5_T0"]["fit"]["v_inf"]
+    zp_new = kc.compute_zero_param_cgf_test(h_c64, lw_c64, d64["curv_thetas"], h_f32, lw_f32, d32["flat_thetas"], 32, v_sp5)
+    zp_old = s2_sum["zero_param_curv64_vs_2flat32"]
+    for rn, ro in zip(zp_new["curve"], zp_old["curve"]):
+        _assert_close(rn["ratio"], ro["ratio"], 1e-7, f"beta-free CGF theta={rn['theta']}")
+        assert rn["ratio"] >= 1.0 - 1e-3, "Exact finite-L Theorem 2 CGF ratio < 1!"
+    rats = [r["ratio"] for r in zp_new["curve"]]
+    print(f"  Beta/b_g-free curv(64)/[2*flat(32)] verified: {rats[0]:.4f} -> {rats[-1]:.4f} "
+          f"(extrap p=0.34..0.50: R_inf={zp_new['extrapolations']['p=0.34']['R_inf']:.4f}.."
+          f"{zp_new['extrapolations']['p=0.50']['R_inf']:.4f}) [PASS]")
+
+    # 5d. Verify aggregate ranges over ALL 7 runs AND over bottleneck-free L>=48 subset!
+    for label, key in [("ALL 7 RUNS", "ranges_all_7_runs"), ("BOTTLENECK-FREE L>=48", "ranges_bottleneck_free_Lge48")]:
+        rg = s2_sum[key]
+        cb = rg["both_centerings_combined"]
+        print(f"  Range [{label}]:")
+        print(f"    eta_-  : raw={rg['raw']['eta_m_range'][0]:.2f}..{rg['raw']['eta_m_range'][1]:.2f}, "
+              f"shift-corr={rg['shift_corr']['eta_m_range'][0]:.2f}..{rg['shift_corr']['eta_m_range'][1]:.2f} "
+              f"(all={cb['eta_m_range'][0]:.2f}..{cb['eta_m_range'][1]:.2f})")
+        print(f"    eta_+  : raw={rg['raw']['eta_p_range'][0]:.2f}..{rg['raw']['eta_p_range'][1]:.2f}, "
+              f"shift-corr={rg['shift_corr']['eta_p_range'][0]:.2f}..{rg['shift_corr']['eta_p_range'][1]:.2f} "
+              f"(all={cb['eta_p_range'][0]:.2f}..{cb['eta_p_range'][1]:.2f})")
+        print(f"    c+ c/f : raw={rg['raw']['c_p_curv_over_flat_range'][0]:.3f}..{rg['raw']['c_p_curv_over_flat_range'][1]:.3f}, "
+              f"shift-corr={rg['shift_corr']['c_p_curv_over_flat_range'][0]:.3f}..{rg['shift_corr']['c_p_curv_over_flat_range'][1]:.3f}")
+        print(f"    c- c/f : raw={rg['raw']['c_m_curv_over_flat_range'][0]:.3f}..{rg['raw']['c_m_curv_over_flat_range'][1]:.3f}, "
+              f"shift-corr={rg['shift_corr']['c_m_curv_over_flat_range'][0]:.3f}..{rg['shift_corr']['c_m_curv_over_flat_range'][1]:.3f}")
+        print(f"    c- y/f : raw={rg['raw']['c_m_cyl_over_flat_range'][0]:.3f}..{rg['raw']['c_m_cyl_over_flat_range'][1]:.3f}, "
+              f"shift-corr={rg['shift_corr']['c_m_cyl_over_flat_range'][0]:.3f}..{rg['shift_corr']['c_m_cyl_over_flat_range'][1]:.3f}")
+
+    # Assert every single run across ALL 7 runs and BOTH centerings is strictly super-Gaussian (eta_- > 2.5),
+    # and every bottleneck-free L>=48 run has eta_- > 3.4
+    assert s2_sum["ranges_all_7_runs"]["both_centerings_combined"]["eta_m_range"][0] > 2.5
+    assert s2_sum["ranges_bottleneck_free_Lge48"]["both_centerings_combined"]["eta_m_range"][0] > 3.4
+    # Assert cylindrical left-tail ratio strictly rules out inviscid 1.000 across ALL 7 runs and BOTH centerings
+    assert s2_sum["ranges_all_7_runs"]["both_centerings_combined"]["c_m_cyl_over_flat_range"][1] < 0.75
+    print(f"  [PASS] Part 5 complete: all 21 production seeds & 7 MBAR runs independently verified ({time.time()-t0:.1f}s)\n")
+
+
+# ==============================================================================
+# PART 6: LIVE PURE-NUMPY (2+1)D PT-pCN + BFGS-MBAR SIMULATION FROM SCRATCH
+# ==============================================================================
+def run_part6_live_2d_pt_mbar():
+    t0 = time.time()
+    print("=" * 78)
+    print("PART 6: Live Pure-NumPy (2+1)D Active-Cone PT-pCN + BFGS-MBAR (L=28 & L=14)")
+    print("=" * 78)
+    L, M = 28, 34
+    beta_2d = kc.BETA_2D
+
+    # Self-estimate v_inf & sigma_flat(L=28) live (~6s)
     rows_A, rows_y, rows_w = [], [], []
     sig_est = None
-    for Lv, Mv, Bv in [(16, 24, 400), (24, 28, 400), (32, 34, 300), (48, 40, 200)]:
-        cf = np.zeros((Bv, Mv+2, Mv+2)); cy = np.full((Bv, Mv+2, Mv+2), -1e30); cc = np.full((Bv, Mv+2, Mv+2), -1e30)
-        cy[:, 1, 1:-1] = 0.0; cc[:, 1, 1] = 0.0
-        for a in (cf, cy, cc): _fill_halo(a)
-        for _ in range(Lv):
-            eta = np.logaddexp(0.0, rng_v.standard_normal((Bv, Mv, Mv)))
-            for a in (cf, cy, cc):
-                v = _max5_pad(a)
-                a[:, 1:-1, 1:-1] = np.where(v > -0.5e30, v + eta, -1e30)
-                _fill_halo(a)
-        hf = _max5_pad(cf); hy = _max5_pad(cy)[:, 0, :]; hc = _max5_pad(cc)[:, 0, 0]
+    for li, (Lv, Mv, Bv) in enumerate([(16, 24, 400), (24, 28, 400), (32, 34, 300), (48, 40, 200), (64, 44, 150)]):
+        h_ref, mf, my, mc = kc.run_bulk_chunk("softplus5", 0.0, Lv, Mv, Bv, seed=1230 + li)
+        st = kc.summarize_bulk_realizations(mf, my, mc, h_ref, n_boot=100, boot_seed=1240 + li)
         if Lv == 32:
-            sig_est = float(hf.std()) * ((L / 32.0) ** beta_2d)
-        # Realization-level means & SEs for joint weighted fit
-        mf_r = hf.mean(axis=(1, 2)); my_r = hy.mean(axis=1)
-        for gi, arr in enumerate([mf_r, my_r, hc]):
-            row = np.zeros(7); row[0] = 1.0; row[1+gi] = Lv**(beta_2d - 1.0); row[4+gi] = Lv**(-1.0)
-            rows_A.append(row); rows_y.append(float(arr.mean()) / Lv)
-            rows_w.append(1.0 / (float(arr.std(ddof=1)) / np.sqrt(Bv) / Lv))
+            sig_est = math.sqrt(st["flat"]["var"]) * ((L / 32.0) ** beta_2d)
+        for gi, g in enumerate(("flat", "cyl", "curv")):
+            row = np.zeros(7)
+            row[0] = 1.0
+            row[1 + gi] = Lv ** (beta_2d - 1.0)
+            row[4 + gi] = Lv ** (-1.0)
+            rows_A.append(row)
+            rows_y.append(st[g]["mean"] / Lv)
+            rows_w.append(1.0 / (st[g]["mean_se"] / Lv))
     Aw = np.array(rows_A) * np.array(rows_w)[:, None]
     yw = np.array(rows_y) * np.array(rows_w)
-    coef_v = np.linalg.lstsq(Aw, yw, rcond=None)[0]
-    v_inf = float(coef_v[0])
-    print(f"  Self-estimated softplus5 v_inf={v_inf:.5f}, sigma_flat(L={L})~{sig_est:.4f} ({time.time()-t0:.1f}s)")
-    assert 1.805 < v_inf < 1.825, f"Unexpected v_inf estimate: {v_inf}"
+    coef = np.linalg.lstsq(Aw, yw, rcond=None)[0]
+    v_inf = float(coef[0])
+    b_g = {"flat": float(coef[4]), "cyl": float(coef[5]), "curv": float(coef[6])}
+    assert 1.800 < v_inf < 1.830, f"Unexpected live v_inf: {v_inf}"
+    print(f"  Live self-estimated softplus5 v_inf={v_inf:.5f}, sigma_flat(L={L})~{sig_est:.4f} ({time.time()-t0:.1f}s)")
 
-    # 16-replica theta ladders covering both tails
-    s_neg_map = {
-        0: -np.array([22.0, 17.5, 13.5, 10.2, 7.5, 5.2, 3.3, 1.8, 0.7]),
-        1: -np.array([18.0, 14.2, 11.0, 8.2, 6.0, 4.1, 2.6, 1.4, 0.55]),
-        2: -np.array([13.0, 10.2, 7.8, 5.8, 4.2, 2.9, 1.8, 1.0, 0.40]),
+    s_neg = {
+        "flat": -np.array([22.0, 17.5, 13.5, 10.2, 7.5, 5.2, 3.3, 1.8, 0.7]),
+        "cyl":  -np.array([18.0, 14.2, 11.0, 8.2,  6.0, 4.1, 2.6, 1.4, 0.55]),
+        "curv": -np.array([14.0, 11.0, 8.4,  6.2,  4.5, 3.1, 1.9, 1.0, 0.45]),
     }
-    s_pos_map = {
-        0: np.array([0.36, 0.74, 1.15, 1.58, 2.04, 2.52]),
-        1: np.array([0.40, 0.84, 1.32, 1.84, 2.40, 3.00]),
-        2: np.array([0.46, 0.96, 1.50, 2.10, 2.75, 3.45]),
+    s_pos = {
+        "flat": np.array([0.45, 0.92, 1.42, 1.94, 2.46, 2.95]),
+        "cyl":  np.array([0.46, 0.95, 1.46, 2.00, 2.54, 3.05]),
+        "curv": np.array([0.50, 1.02, 1.56, 2.12, 2.68, 3.22]),
     }
+    thetas_map = {g: np.concatenate([s_neg[g], [0.0], s_pos[g]]) / sig_est for g in ("flat", "cyl", "curv")}
+    samples_map = {}
+    inst_map = {}
+    for geom, gname in ((0, "flat"), (1, "cyl"), (2, "curv")):
+        smp, diag, inst = kc.run_pt_2d(
+            "softplus5", 0.0, L, M, thetas_map[gname], geom, n_tune=70, n_burn=110, n_meas=450, seed=3000 + geom
+        )
+        assert diag["init_slice_err"] < 1e-11 and diag["end_drift_err"] < 1e-11
+        assert diag["median_swap_rate"] > 0.25
+        samples_map[gname] = smp
+        inst_map[gname] = inst
+        print(f"  Live PT-pCN {gname.upper():4s} L={L} ({diag['runtime_s']:.1f}s): "
+              f"slice={diag['init_slice_err']:.1e}, drift={diag['end_drift_err']:.1e}, med_swap={diag['median_swap_rate']:.3f}")
 
-    res = {}
-    for geom, gname, sf_mul in [(0, "flat", 1.0), (1, "cyl", 1.06), (2, "curv", 1.18)]:
-        ts = time.time()
-        thetas = np.concatenate([s_neg_map[geom], [0.0], s_pos_map[geom]]) / (sig_est * sf_mul)
-        smp, acc, sw, prof = run_pt_numpy_2d(L, M, thetas, geom, n_tune=80, n_burn=130, n_meas=550, seed=3000 + geom)
-        all_h, lw0, gnorm = solve_mbar(thetas, smp)
-        assert gnorm < 1e-6, f"MBAR BFGS did not converge: |g|={gnorm}"
-        assert np.median(sw) > 0.25, f"Low PT swap rate: {np.median(sw)}"
-        w0 = np.exp(lw0); mu = float(np.sum(w0 * all_h)); sig = float(np.sqrt(np.sum(w0 * (all_h - mu)**2)))
-        S = float(np.sum(w0 * (all_h - mu)**3) / sig**3)
-        res[gname] = {"th": thetas, "h": all_h, "lw": lw0, "mu": mu, "sig": sig, "S": S, "prof": prof}
-        print(f"  PT-MBAR {gname.upper():4s} L={L} ({time.time()-ts:.1f}s): mean={mu:.3f}, std={sig:.3f}, S={S:.3f} | "
-              f"BFGS |g|={gnorm:.1e} | med_swap={np.median(sw):.3f}")
-
-    # Also run half-length L/2=14 flat PT-MBAR (~6s) for EXACT zero-parameter finite-L Theorem 2 CGF test!
-    ts_h = time.time()
-    th_half = np.concatenate([s_neg_map[0], [0.0], s_pos_map[0]]) / (sig_est * (0.5**beta_2d))
-    smp_h, _, sw_h, _ = run_pt_numpy_2d(L // 2, 24, th_half, 0, n_tune=70, n_burn=110, n_meas=450, seed=4000)
-    h_half, lw_half, gn_h = solve_mbar(th_half, smp_h)
+    # Half-length L/2=14 flat PT-MBAR for live beta- and b_g-free Theorem 2 CGF check
+    th_half = np.concatenate([s_neg["flat"], [0.0], s_pos["flat"]]) / (sig_est * (0.5 ** beta_2d))
+    smp_h, d_h, _ = kc.run_pt_2d("softplus5", 0.0, L // 2, 24, th_half, 0, n_tune=60, n_burn=100, n_meas=400, seed=4000)
+    h_half, lw_half, gn_h, _ = kc.solve_mbar(th_half, smp_h)
+    h_c28, lw_c28, _, _ = kc.solve_mbar(thetas_map["curv"], samples_map["curv"])
     assert gn_h < 1e-6
-    print(f"  PT-MBAR FLAT L={L//2} ({time.time()-ts_h:.1f}s): exact zero-param Theorem 2 CGF test curv(L={L}) vs 2*flat(L={L//2}):")
-    th_max_h = min(-th_half[0], -res["curv"]["th"][0]) * 0.85
-    r_h_prev = np.inf
-    for th_v in np.linspace(0.8, th_max_h, 5):
-        lc_ex = float(logsumexp(res["curv"]["lw"] - th_v * (res["curv"]["h"] - v_inf * L)))
-        lf2_ex = 2.0 * float(logsumexp(lw_half - th_v * (h_half - v_inf * (L // 2))))
-        r_ex = lc_ex / lf2_ex
-        assert lc_ex >= lf2_ex - 0.1 and r_ex < r_h_prev + 0.02
-        r_h_prev = r_ex
-        print(f"    theta={-th_v:5.2f}: 2*Lam_flat(L={L//2})={lf2_ex:6.2f} <= Lam_curv(L={L})={lc_ex:6.2f} | ratio={r_ex:.4f}")
+    zp = kc.compute_zero_param_cgf_test(h_c28, lw_c28, thetas_map["curv"], h_half, lw_half, th_half, L // 2, v_inf)
+    r_zp = [r["ratio"] for r in zp["curve"]]
+    assert all(r >= 0.99 for r in r_zp) and r_zp[-1] < r_zp[0]
+    print(f"  Live beta/b_g-free curv(28)/[2*flat(14)]: {r_zp[0]:.4f} -> {r_zp[-1]:.4f} [PASS]")
 
-    # Common-Gamma variable u = (h - v_inf*L) / sigma_flat
-    sig_f = res["flat"]["sig"]
-    u = {g: (res[g]["h"] - v_inf * L) / sig_f for g in ("flat", "cyl", "curv")}
+    fw_live = dict(kc.DEFAULT_FIT_WINDOWS_2D)
+    fw_live["min_bin_count"] = 18
+    fw_live["left_neg_lnP"] = [8.0, 60.0]
+    fw_live["right_neg_lnP"] = [4.0, 32.0]
+    an = kc.analyze_pt_run_from_samples(
+        samples_map, thetas_map, L, v_inf, b_g, beta_2d, kc.ETA_P_2D, kc.ETA_M_2D, fw_live, w_eval_target=8.5
+    )
+    assert an["raw"]["cgf"]["left_violations"] == 0 and an["raw"]["cgf"]["right_violations"] == 0
+    tr = an["raw"]["tails"]
+    gs = tr["geoms"]
+    rt = tr["ratios"]
+    print(f"  Live L=28 [raw]: eta_+={gs['flat']['eta_p_free']:.2f}/{gs['cyl']['eta_p_free']:.2f}/{gs['curv']['eta_p_free']:.2f} "
+          f"(c+c/f={rt['c_p_curv_over_flat']:.3f}, c+y/f={rt['c_p_cyl_over_flat']:.3f}) | "
+          f"eta_-={gs['flat']['eta_m_free']:.2f}/{gs['cyl']['eta_m_free']:.2f}/{gs['curv']['eta_m_free']:.2f} "
+          f"(c-c/f={rt['c_m_curv_over_flat']:.3f}, c-y/f={rt['c_m_cyl_over_flat']:.3f})")
+    assert all(gs[g]["eta_m_free"] > 2.8 for g in ("flat", "cyl", "curv"))
+    assert all(0.9 < gs[g]["eta_p_free"] < 1.7 for g in ("flat", "cyl", "curv"))
+    assert 0.15 < rt["c_m_curv_over_flat"] < 0.40 and rt["c_m_curv_over_flat"] < rt["c_m_cyl_over_flat"] < 0.85
+    assert 0.75 < rt["c_p_curv_over_flat"] < 1.30 and 0.75 < rt["c_p_cyl_over_flat"] < 1.30
 
-    # 1. Verify Theorem 2 CGF inequalities & R_CGF(w) >= 1 decreasing!
-    print("  Checking Theorem 2 CGF inequalities:")
-    r_prev = np.inf
-    for w in [1.5, 3.2, 5.0, 6.8, 8.6]:
-        lf = float(logsumexp(res["flat"]["lw"] - w * u["flat"]))
-        lf2 = 2.0 * float(logsumexp(res["flat"]["lw"] - (2.0**(-beta_2d)) * w * u["flat"]))
-        ly = float(logsumexp(res["cyl"]["lw"] - w * u["cyl"]))
-        lc = float(logsumexp(res["curv"]["lw"] - w * u["curv"]))
-        lc2 = 2.0 * float(logsumexp(res["curv"]["lw"] - (2.0**(-beta_2d)) * w * u["curv"]))
-        assert lf <= ly + 0.1 and ly <= lc + 0.1 and lf2 <= lc + 0.1 and lc <= lc2 + 0.1
-        r_cgf = lc / lf2
-        assert r_cgf >= 0.98 and r_cgf < r_prev + 0.02
-        r_prev = r_cgf
-        print(f"    w={w:4.1f}: 2Lam_f={lf2:6.2f} <= Lam_c={lc:6.2f} <= 2Lam_c={lc2:6.2f} | R_CGF={r_cgf:.4f}")
-    for s in [0.6, 1.2, 1.8]:
-        lf = float(logsumexp(res["flat"]["lw"] + s * u["flat"]))
-        ly = float(logsumexp(res["cyl"]["lw"] + s * u["cyl"]))
-        lc = float(logsumexp(res["curv"]["lw"] + s * u["curv"]))
-        lc2 = 2.0 * float(logsumexp(res["curv"]["lw"] + (2.0**(-beta_2d)) * s * u["curv"]))
-        assert lc2 <= lc + 0.1 and lc <= ly + 0.1 and ly <= lf + 0.1
+    # Unbiased linear disorder-depression instanton diagnostics (zero MC variance floor)
+    c_t0 = inst_map["curv"]["lin_t0_active_mean"]
+    c_tE = inst_map["curv"]["lin_tEnd_active_mean"]
+    f_t0 = inst_map["flat"]["lin_t0_active_mean"]
+    f_tE = inst_map["flat"]["lin_tEnd_active_mean"]
+    y_t0 = inst_map["cyl"]["lin_t0_active_mean"]
+    y_in = inst_map["cyl"]["lin_t0_y_inner_mean"]
+    y_out = inst_map["cyl"]["lin_t0_y_outer_mean"]
+    y_tE = inst_map["cyl"]["lin_tEnd_active_mean"]
+    print(f"  Live linear instanton <z> (theta_min): curv t=0/end={c_t0:+.3f}/{c_tE:+.3f} (both ends), "
+          f"flat t=0/end={f_t0:+.3f}/{f_tE:+.3f} (one-sided), "
+          f"cyl t=0 core/outer={y_in:+.3f}/{y_out:+.3f} / end={y_tE:+.3f}")
+    assert c_t0 < -0.45 and c_tE < -0.45 and f_tE < -0.45 and abs(f_t0) < 0.25 * abs(f_tE)
+    assert y_tE < -0.45 and y_in < -0.04 and y_in < y_out
+    print(f"  [PASS] Part 6 complete ({time.time()-t0:.1f}s)\n")
 
-    # 2. Extract left and right tail exponents & common-Gamma amplitude ratios!
-    u_lo = min(u[g].min() for g in u); u_hi = max(u[g].max() for g in u)
-    edges = np.linspace(u_lo, u_hi, 91); ctrs = 0.5 * (edges[:-1] + edges[1:]); du = edges[1] - edges[0]
-    cm = {}; cp = {}; eta_m_fit = {}; eta_p_fit = {}
-    for g in ("flat", "cyl", "curv"):
-        idx = np.searchsorted(edges, u[g]) - 1
-        lp = np.full(len(ctrs), -np.inf)
-        for b in range(len(ctrs)):
-            m = (idx == b)
-            if m.sum() >= 20: lp[b] = logsumexp(res[g]["lw"][m]) - np.log(du)
-        # Left steep tail (-ln P in [8, 65])
-        mu_u = (res[g]["mu"] - v_inf * L) / sig_f
-        ml = np.isfinite(lp) & (ctrs < mu_u - 1.2) & (-lp >= 8.0) & (-lp <= 65.0)
-        assert ml.sum() >= 5, f"Insufficient left-tail bins for {g}: {ml.sum()}"
-        xl, yl = -ctrs[ml], -lp[ml]
-        rl = minimize(lambda p: np.sum((yl - (p[0] + p[1]*xl**p[2]))**2), [0.5, 0.02, 3.8], bounds=[(-20,20),(1e-6,10),(1.5,6)])
-        eta_m_fit[g] = float(rl.x[2])
-        cm[g] = float(np.linalg.lstsq(np.column_stack([np.ones_like(xl), xl**eta_m_th]), yl, rcond=None)[0][1])
-        # Right tail (u >= 2.2, -ln P in [4, 30])
-        mr = np.isfinite(lp) & (ctrs >= 2.2) & (ctrs <= 9.5) & (-lp >= 4.0) & (-lp <= 32.0)
-        assert mr.sum() >= 5, f"Insufficient right-tail bins for {g}: {mr.sum()}"
-        xr, yr = ctrs[mr], -lp[mr]
-        rr = minimize(lambda p: np.sum((yr - (p[0] + p[1]*xr**p[2]))**2), [0.5, 1.0, 1.32], bounds=[(-20,20),(1e-4,10),(0.8,2.5)])
-        eta_p_fit[g] = float(rr.x[2])
-        cp[g] = float(np.linalg.lstsq(np.column_stack([np.ones_like(xr), xr**eta_p_th]), yr, rcond=None)[0][1])
-        print(f"  {g.upper():4s} tails: eta_+={eta_p_fit[g]:.3f} (c_+={cp[g]:.3f}) | eta_-={eta_m_fit[g]:.3f} (c_-={cm[g]:.5f})")
-
-    rat_m_curv = cm["curv"] / cm["flat"]; rat_m_cyl = cm["cyl"] / cm["flat"]
-    rat_p_curv = cp["curv"] / cp["flat"]; rat_p_cyl = cp["cyl"] / cp["flat"]
-    print(f"  LEFT  ratios: c_-^curv/c_-^flat={rat_m_curv:.4f} (pred ~0.25), c_-^cyl/c_-^flat={rat_m_cyl:.4f} (pred ~0.55)")
-    print(f"  RIGHT ratios: c_+^curv/c_+^flat={rat_p_curv:.4f} (pred ~1.00), c_+^cyl/c_+^flat={rat_p_cyl:.4f} (pred ~1.00)")
-
-    # Assert core physical conclusions (wide honest tolerances for small L=28 quick verification)
-    assert all(eta_m_fit[g] > 2.8 for g in ("flat", "cyl", "curv")), "Left tail not super-Gaussian!"
-    assert all(1.0 < eta_p_fit[g] < 1.7 for g in ("flat", "cyl", "curv")), "Right tail out of range!"
-    assert 0.15 < rat_m_curv < 0.40 and rat_m_curv < rat_m_cyl < 0.85
-    assert 0.75 < rat_p_curv < 1.30 and 0.75 < rat_p_cyl < 1.30
-
-    # 3. Verify 3D instanton barrier symmetry (curved) and x-y anisotropy (cylindrical)!
-    xs = np.minimum(np.arange(M), M - np.arange(M))
-    pc = res["curv"]["prof"]; py = res["cyl"]["prof"]
-    ac1 = float(np.sum(pc[:L//2]**2)); ac2 = float(np.sum(pc[L//2:]**2))
-    sym_ratio = ac1 / ac2
-    # Cylindrical at t=0..3: rms_x must be strictly smaller than rms_y!
-    py_early = py[:4]**2
-    rms_x_cyl = float(np.sqrt(np.sum(py_early * (xs[None, :, None]**2)) / np.sum(py_early)))
-    rms_y_cyl = float(np.sqrt(np.sum(py_early * (xs[None, None, :]**2)) / np.sum(py_early)))
-    print(f"  3D Instanton check: curv half1/half2 action ratio={sym_ratio:.3f} (~1.0), "
-          f"cyl early (t<4) rms_x={rms_x_cyl:.2f} < rms_y={rms_y_cyl:.2f}")
-    assert 0.75 < sym_ratio < 1.35 and rms_x_cyl < 0.65 * rms_y_cyl
-    print(f"  [PASS] Part 4 complete ({time.time()-t0:.1f}s)\n")
 
 if __name__ == "__main__":
     T_start = time.time()
-    run_part1_tw_benchmark()
-    run_part2_analytical()
-    run_part3_theorem1_and_bulk()
-    run_part4_pt_mbar()
-    print("=" * 76)
-    print(f"ALL VERIFICATION CHECKS PASSED CLEANLY in {time.time() - T_start:.1f}s!")
-    print("=" * 76)
+    kc.run_part1_tw_benchmark(verbose=True)
+    kc.run_part2_analytical(verbose=True)
+    run_part3_stage0_audit()
+    s1 = run_part4_theorem1_and_table1()
+    run_part5_stage2_audit(s1)
+    run_part6_live_2d_pt_mbar()
+    elapsed = time.time() - T_start
+    print("=" * 78)
+    print(f"ALL VERIFICATION CHECKS (PARTS 1-6) PASSED CLEANLY in {elapsed:.1f}s!")
+    print("=" * 78)

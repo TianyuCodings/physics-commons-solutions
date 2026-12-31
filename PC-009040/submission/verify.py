@@ -1,31 +1,39 @@
 #!/usr/bin/env python3
 """
-Standalone verification script for PC-9040 (PC-009040):
+Standalone verification script for PC-009040 (PC-9040, Revision 1):
 Birth-to-present stellar mass ratios (R = M_init / M_now) of old globular clusters
 and cluster-by-cluster / population-level mass-budget tests of self-enrichment models.
 
-Uses ONLY Python standard library + numpy + scipy. Zero network access, zero external file reads.
-All published datasets are embedded verbatim from the opened primary sources:
+Uses ONLY Python 3 standard library + numpy + scipy. Zero network access, zero external file I/O.
+All published datasets and vector-extracted calibration data are embedded verbatim from the
+opened primary sources:
   - Baumgardt Galactic GC Database (combined_table.txt & orbits_table.txt; Baumgardt+2018, 2019, 2021, 2023)
   - Milone et al. (2017, arXiv:1610.00451, Table 2: 54 MW GCs with N_1G/N_tot)
   - Leitinger, Baumgardt & Cabrera-Ziri (2023, arXiv:2301.04166, Table 1: 28 MW GCs wide-field global P_2/P_tot)
   - Milone et al. (2020, arXiv:1910.09683, Table 2: 11 LMC/SMC star clusters)
   - Larsen, Strader & Brodie (2012, arXiv:1207.5792, Table 1) & Larsen et al. (2014, arXiv:1409.0541, Table 2)
-  - Moreno-Hilario, Li & Martinez-Medina (2026, arXiv:2605.27509, Table 1 & Fig. 3)
+  - Moreno-Hilario, Li & Martinez-Medina (2026, arXiv:2605.27509, Table 1, Fig. 3 vector PDF, Fig. 4 vector PDF)
   - Gieles & Gnedin (2023, arXiv:2303.03791, Table 1)
-  - Ye & Carlberg (2026, arXiv:2605.20322, Fig. 6)
+  - Ye & Carlberg (2026, arXiv:2605.20322, Fig. 6 vector PDF)
   - Della Croce et al. (2026, arXiv:2607.00206, Appendix A)
   - Adamo et al. (2024, arXiv:2401.03224, Table 1: 5 Cosmic Gems proto-GCs)
+  - D'Ercole, D'Antona & Vesperini (2011, arXiv:1103.4715) & Prantzos, Charbonnel & Iliadis (2017, arXiv:1709.05819)
+  - Bastian & Lardo (2015, arXiv:1507.05634) & Reina-Campos et al. (2018, arXiv:1809.03499)
 """
+import os
+os.environ.setdefault("OMP_NUM_THREADS", "4")
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "4")
+os.environ.setdefault("MKL_NUM_THREADS", "4")
+
 import time
 import numpy as np
-from scipy.optimize import brentq
+from scipy.optimize import brentq, curve_fit
 from scipy.stats import spearmanr, mannwhitneyu
 
 t0_start = time.time()
 
 # ==============================================================================
-# EMBEDDED PUBLISHED TABLES
+# EMBEDDED PUBLISHED TABLES & VECTOR-EXTRACTED FIGURE DATA
 # ==============================================================================
 # MW_167 columns:
 #   (name, M_now [Msun], dM_now [Msun], R_GC [kpc], lg_Mini [Msun], ML_V, rh_m [pc],
@@ -315,6 +323,59 @@ MH26_TABLE1 = [
     ("E", 1.047e11, 127.8145, -0.6457),
 ]
 
+# ==============================================================================
+# VECTOR-EXTRACTED DATA FROM arXiv:2605.27509 FIG. 3 AND FIG. 4
+# ==============================================================================
+# Extraction recipe on the arXiv:2605.27509 TeX-source vector PDFs:
+#   raw = open("Figures/Fitted_mass_loss_all_galaxies.pdf", "rb").read()
+#   s0  = zlib.decompress(re.findall(b"stream\r?\n(.*?)\r?\nendstream", raw, re.S)[0]).decode("latin1")
+# Major tick marks (6-decimal PDF coordinates -> axis values):
+#   X ticks [0.3, 0.6, 0.9, 1.2] x 1e5 Msun: [168.478409, 310.016558, 451.554708, 593.092857]
+#   Y ticks [0.05, 0.10, 0.15, 0.20] Gyr^-1: [107.406036, 211.868955, 316.331875, 420.794794]
+# Each of the 5 solid curves is a 100-point vector polyline spanning M0 in [20480, 128000] Msun.
+# Below are 10 evenly spaced curve points (indices 0,11,22,...,99) per galaxy and all 20 NBODY6++GPU
+# simulation marker centroids (verified identical in Fig. B1 mass_loss_vs_GG23_lifetime_average_median_Omega.pdf).
+MH26_FIG3_XTICKS_PDF = np.array([168.478409, 310.016558, 451.554708, 593.092857])
+MH26_FIG3_XTICKS_VAL = np.array([0.3e5, 0.6e5, 0.9e5, 1.2e5])
+MH26_FIG3_YTICKS_PDF = np.array([107.406036, 211.868955, 316.331875, 420.794794])
+MH26_FIG3_YTICKS_VAL = np.array([0.05, 0.10, 0.15, 0.20])
+
+MH26_FIG3_CURVE_M0 = np.array([
+    20480.0, 32426.6668, 44373.3333, 56319.9999, 68266.6667,
+    80213.3333, 92160.0001, 104106.6667, 116053.3333, 128000.0001,
+])
+MH26_FIG3_CURVE_GAMMA = {
+    "A": np.array([0.067634856, 0.060167001, 0.055835668, 0.052903930, 0.050742811,
+                   0.049060633, 0.047700764, 0.046570388, 0.045610469, 0.044781381]),
+    "B": np.array([0.068460130, 0.060850040, 0.056435968, 0.053448111, 0.051245555,
+                   0.049531083, 0.048145076, 0.046992954, 0.046014551, 0.045169486]),
+    "C": np.array([0.124973502, 0.101933697, 0.089337343, 0.081161504, 0.075328320,
+                   0.070907815, 0.067414496, 0.064567404, 0.062191408, 0.060171040]),
+    "D": np.array([0.176221306, 0.138851741, 0.118799057, 0.105954830, 0.096884860,
+                   0.090069269, 0.084721667, 0.080390333, 0.076795504, 0.073753749]),
+    "E": np.array([0.235292652, 0.181301614, 0.152646402, 0.134434460, 0.121651760,
+                   0.112093842, 0.104626085, 0.098599590, 0.093613983, 0.089407623]),
+}
+MH26_FIG3_SIM_M0 = np.array([20480.0, 40960.0, 61440.0, 128000.0])
+MH26_FIG3_SIM_GAMMA = {
+    "A": np.array([0.067261, 0.060787, 0.051608, 0.044737]),
+    "B": np.array([0.068169, 0.061281, 0.052037, 0.044990]),
+    "C": np.array([0.125045, 0.092201, 0.078895, 0.060824]),
+    "D": np.array([0.177176, 0.120541, 0.103512, 0.075338]),
+    "E": np.array([0.237221, 0.153184, 0.131867, 0.092055]),
+}
+
+# Vector-extracted 11-bin MW GCIMF histograms from Figures/MW_GCIMF_recons.pdf (Fig. 4 of 2605.27509):
+#   X ticks log10(M) = [3,4,5,6,7] at PDF x = [176.621832, 271.991261, 367.360689, 462.730118, 558.099547]
+#   Y ticks log10(dN/dlogM) = [1,2] at PDF y = [192.494616, 376.312775]
+#   Bin centers: log10(M) = 3.033333 + k * 0.373333 (k=0..10); dashed fit slope beta = 1.8907.
+MH26_FIG4_CENTERS = np.linspace(3.033333333, 6.766666667, 11)
+MH26_FIG4_DLOGM   = MH26_FIG4_CENTERS[1] - MH26_FIG4_CENTERS[0]
+MH26_FIG4_EDGES   = np.concatenate([[MH26_FIG4_CENTERS[0] - 0.5 * MH26_FIG4_DLOGM],
+                                    MH26_FIG4_CENTERS + 0.5 * MH26_FIG4_DLOGM])
+MH26_FIG4_PRESENT_COUNTS = np.array([3, 3, 3, 12, 24, 42, 47, 22, 10, 0, 1])
+MH26_FIG4_12GYR_COUNTS   = np.array([0, 0, 0, 0, 0, 0, 0, 116, 44, 6, 1])
+
 # Gieles & Gnedin (2023, arXiv:2303.03791) Table 1: (label, R0, rho_h0, Mdot_ref [Msun/Myr], y)
 GG23_TABLE1 = [
     ("GG23 R0=95 (dense, rho=1000)", 95.0, 1000.0, 30.0, 2.0 / 3.0),
@@ -344,7 +405,7 @@ COSMIC_GEMS_5 = [
 # HELPER FUNCTIONS
 # ==============================================================================
 def invert_gg23(m_now_arr, r_geff_arr, mdot_ref, y, mu_sev=0.55, t_gyr=12.0, x=2.0 / 3.0):
-    """Exact orbit-by-orbit inversion of Gieles & Gnedin (2023) Eq. (2)-(5)."""
+    """Exact orbit-by-orbit inversion of Gieles & Gnedin (2023) Eqs. (2), (4)-(6)."""
     R_out = np.zeros_like(m_now_arr, dtype=float)
     for i, (m, rg) in enumerate(zip(m_now_arr, r_geff_arr)):
         c_tdis = 10.0 * ((2.0 / 3.0) / y) * (30.0 / mdot_ref) * rg
@@ -364,7 +425,7 @@ def invert_gg23(m_now_arr, r_geff_arr, mdot_ref, y, mu_sev=0.55, t_gyr=12.0, x=2
 
 
 def invert_mh26(m_now_arr, Mh, C_floor, a1, b1, a2, b2, t_gyr=12.0):
-    """Exact 12 Gyr inversion of Moreno-Hilario et al. (2026) with additive floor C_floor."""
+    """Exact 12 Gyr inversion of Moreno-Hilario et al. (2026) with additive baseline C_floor."""
     A = 10.0 ** (a1 * np.log10(Mh) + b1)
     al = a2 * np.log10(Mh) + b2
     M0_crit = ((1.0 / t_gyr - C_floor) / A) ** (1.0 / al)
@@ -444,11 +505,22 @@ def exact_R_bounds(f2_rgb, eta_pol, delta, eps_SF, mu1, mu2, xi_rgb):
     return R_tot_min, R_1P_min, R_surv_today_min, f2_birth
 
 
+def pass_stats(R_obs, R_req, M_w):
+    ok = R_obs >= R_req
+    return float(ok.mean() * 100.0), float(M_w[ok].sum() / M_w.sum() * 100.0)
+
+
+def weighted_quantile(vals, weights, q):
+    order = np.argsort(vals)
+    cw = np.cumsum(weights[order]) / np.sum(weights)
+    return float(vals[order[np.searchsorted(cw, q)]])
+
+
 def mle_pareto_beta(M_arr, m_min):
     """Unbinned MLE for dN/dlog10(M) ~ M^(-beta) <=> dN/dM ~ M^(-(beta+1))."""
     sub = M_arr[M_arr >= m_min]
     beta = len(sub) / np.sum(np.log(sub / m_min))
-    return beta, beta / np.sqrt(len(sub)), len(sub)
+    return float(beta), float(beta / np.sqrt(len(sub))), int(len(sub))
 
 
 # ==============================================================================
@@ -485,6 +557,8 @@ assert set(l23_map).issubset(set(m17_map))
 print("=" * 80)
 print("TEST 1: FORENSIC AUDIT OF 2026 PROGENITOR MASS INVERSIONS")
 print("=" * 80)
+
+# 1A. Moreno-Hilario et al. (2026, arXiv:2605.27509): Table 1 OLS vs printed Eq. (11)
 Mh_t1 = np.array([r[1] for r in MH26_TABLE1])
 A_t1  = np.array([r[2] for r in MH26_TABLE1])
 al_t1 = np.array([r[3] for r in MH26_TABLE1])
@@ -501,14 +575,64 @@ M0_crit_lit = (12.0 * A_lit) ** (-1.0 / al_lit)
 print(f"MH26 literal Eq.11 (b1=-8.398) MW M0_crit = {M0_crit_lit:.3e} Msun (unphysical: >17x omega Cen)")
 assert 6.5e7 < M0_crit_lit < 7.5e7
 
-R_MH_C0,   A_mw, al_mw, crit_C0   = invert_mh26(M_now_165, 1.3e12, 0.0,    a1_ols, b1_ols, a2_ols, b2_ols)
-R_MH_C025, _,    _,     crit_C025 = invert_mh26(M_now_165, 1.3e12, 0.025,  a1_ols, b1_ols, a2_ols, b2_ols)
-R_MH_C0375,_,    _,     crit_C0375= invert_mh26(M_now_165, 1.3e12, 0.0375, a1_ols, b1_ols, a2_ols, b2_ols)
-print(f"MH26 MW critical M0 (12 Gyr): C=0 -> {crit_C0:.3e}, C=0.025 -> {crit_C025:.3e}, C=0.0375 -> {crit_C0375:.3e} Msun")
-assert R_MH_C0.min() < 1.15
+# 1B. Direct verification of Fig. 3 vector curves & 20 NBODY6++GPU simulation points
+print("\nMH26 Fig. 3 vector-curve 3-parameter fits Gamma(M0) = C + A * M0^alpha:")
+max_C_dev = 0.0
+max_curve_res = 0.0
+for g, Mh, At1, alt1 in MH26_TABLE1:
+    G_vec = MH26_FIG3_CURVE_GAMMA[g]
+    popt, _ = curve_fit(lambda m, C, A, al: C + A * (m ** al),
+                        MH26_FIG3_CURVE_M0, G_vec, p0=[0.025, At1, alt1], maxfev=50000)
+    res = float(np.max(np.abs(G_vec - (popt[0] + popt[1] * (MH26_FIG3_CURVE_M0 ** popt[2])))))
+    max_C_dev = max(max_C_dev, abs(popt[0] - 0.025))
+    max_curve_res = max(max_curve_res, res)
+    # Compare against the 4 NBODY6++GPU simulation data points for this galaxy
+    G_sim = MH26_FIG3_SIM_GAMMA[g]
+    rms_025  = float(np.sqrt(np.mean((G_sim - (0.025 + At1 * MH26_FIG3_SIM_M0 ** alt1)) ** 2)))
+    rms_000  = float(np.sqrt(np.mean((G_sim - (0.000 + At1 * MH26_FIG3_SIM_M0 ** alt1)) ** 2)))
+    rms_0375 = float(np.sqrt(np.mean((G_sim - (0.0375 + At1 * MH26_FIG3_SIM_M0 ** alt1)) ** 2)))
+    print(f"  Galaxy {g}: C={popt[0]:.9f}, A={popt[1]:8.4f} (T1:{At1:8.4f}), alpha={popt[2]:7.4f} (T1:{alt1:7.4f}), "
+          f"max_res={res:.2e} | sim-pt RMS: C=0.025->{rms_025:.5f}, C=0->{rms_000:.5f}, naive C=0.0375->{rms_0375:.5f}")
+    assert abs(popt[0] - 0.025) < 1e-7
+    assert abs(popt[1] - At1) < 5e-4 and abs(popt[2] - alt1) < 5e-4
+    assert res < 1e-9
+    assert rms_025 < 0.25 * rms_000 and rms_025 < 0.35 * rms_0375
 
-sl_yc_hi, ic_yc_hi = 0.6590, 1.7797
-sl_yc_lo, ic_yc_lo = 0.5328, 2.4560
+# Check double-counting diagnostic on Galaxy A at M0 = 128,000 Msun:
+G_A_sim_128 = MH26_FIG3_SIM_GAMMA["A"][-1]
+G_A_025_128 = 0.025 + 2.7315 * (128000.0 ** -0.4190)
+G_A_0375_128 = 0.0375 + 2.7315 * (128000.0 ** -0.4190)
+print(f"  Double-counting proof (Galaxy A, M0=1.28e5 Msun): sim datum={G_A_sim_128:.5f} (12*G={12*G_A_sim_128:.3f}), "
+      f"C=0.025 fit={G_A_025_128:.5f}, naive C=0.0375={G_A_0375_128:.5f} (+{(G_A_0375_128/G_A_sim_128-1)*100:.1f}% above sim datum -> WITHDRAWN)")
+assert abs(G_A_025_128 - G_A_sim_128) < 1e-3 and G_A_0375_128 > 1.25 * G_A_sim_128
+
+# 1C. Independent verification against Fig. 4 (MW_GCIMF_recons.pdf) exact integer bin counts
+R_MH_C0_167,   _, _, _ = invert_mh26(M_now_167, 1.3e12, 0.0,   a1_ols, b1_ols, a2_ols, b2_ols)
+R_MH_C025_167, _, _, _ = invert_mh26(M_now_167, 1.3e12, 0.025, a1_ols, b1_ols, a2_ols, b2_ols)
+h_pres_167, _ = np.histogram(np.log10(M_now_167), bins=MH26_FIG4_EDGES)
+h_C0_167,   _ = np.histogram(np.log10(M_now_167 * R_MH_C0_167),   bins=MH26_FIG4_EDGES)
+h_C025_167, _ = np.histogram(np.log10(M_now_167 * R_MH_C025_167), bins=MH26_FIG4_EDGES)
+beta_fig4_repro = -np.polyfit(MH26_FIG4_CENTERS[7:], np.log10(h_C025_167[7:] / MH26_FIG4_DLOGM), 1)[0]
+beta_C0_binned  = -np.polyfit(MH26_FIG4_CENTERS[7:], np.log10(h_C0_167[7:]   / MH26_FIG4_DLOGM), 1)[0]
+print(f"\nMH26 Fig. 4 exact 167-GC histogram verification:")
+print(f"  Present-day (extracted Fig.4): {MH26_FIG4_PRESENT_COUNTS.tolist()}")
+print(f"  Present-day (Baumgardt 167)  : {h_pres_167.tolist()}  [EXACT MATCH]")
+print(f"  12 Gyr ago  (extracted Fig.4): {MH26_FIG4_12GYR_COUNTS.tolist()}  [caption beta = 1.89 +/- 0.18]")
+print(f"  12 Gyr ago  (C=0.025 model)  : {h_C025_167.tolist()}  [EXACT MATCH, binned beta = {beta_fig4_repro:.2f}]")
+print(f"  12 Gyr ago  (C=0 printed Eq10): {h_C0_167.tolist()}  [MISMATCH: 50 GCs in bin 6, binned beta = {beta_C0_binned:.2f}]")
+assert np.array_equal(h_pres_167, MH26_FIG4_PRESENT_COUNTS)
+assert np.array_equal(h_C025_167, MH26_FIG4_12GYR_COUNTS)
+assert abs(beta_fig4_repro - 1.89) < 0.01
+
+R_MH_C0,   A_mw, al_mw, crit_C0   = invert_mh26(M_now_165, 1.3e12, 0.0,   a1_ols, b1_ols, a2_ols, b2_ols)
+R_MH_C025, _,    _,     crit_C025 = invert_mh26(M_now_165, 1.3e12, 0.025, a1_ols, b1_ols, a2_ols, b2_ols)
+i_wcen = names_165.index('NGC 5139')
+print(f"MH26 MW critical M0 (12 Gyr): C=0 -> {crit_C0:.3e}, C=0.025 -> {crit_C025:.3e} Msun | omega Cen R: C=0->{R_MH_C0[i_wcen]:.3f}, C=0.025->{R_MH_C025[i_wcen]:.3f}")
+assert R_MH_C0.min() < 1.15 and 1.55 < R_MH_C025[i_wcen] < 1.60
+
+# 1D. Ye & Carlberg (2026, arXiv:2605.20322) Fig. 6 check
+sl_yc_hi, ic_yc_hi = 0.6591, 1.7796
+sl_yc_lo, ic_yc_lo = 0.5328, 2.4559
 M_cross_yc = 10.0 ** (ic_yc_hi / (1.0 - sl_yc_hi))
 hiL_mask = L_165 > 1000.0
 loL_mask = ~hiL_mask
@@ -517,38 +641,39 @@ R_yc_dyn_raw = np.where(M_hiL < 8000.0, 10.0 ** (sl_yc_lo * np.log10(M_hiL) + ic
                         10.0 ** (sl_yc_hi * np.log10(M_hiL) + ic_yc_hi) / M_hiL)
 n_yc_lt1 = int(np.sum(R_yc_dyn_raw < 1.0))
 R_yc_tot = np.maximum(R_yc_dyn_raw, 1.0) / 0.55
-print(f"Ye & Carlberg (2605.20322) OLS crosses R_dyn=1 at M_cl = {M_cross_yc:.3e} Msun ({n_yc_lt1}/{hiL_mask.sum()} high-L MW GCs have raw R_dyn < 1)")
+print(f"\nYe & Carlberg (2605.20322) OLS crosses R_dyn=1 at M_cl = {M_cross_yc:.3e} Msun ({n_yc_lt1}/{hiL_mask.sum()} high-L MW GCs have raw R_dyn < 1)")
 print(f"Ye & Carlberg clamped + SEV (mu_sev=0.55) on L>1000 (n=53): med R = {np.median(R_yc_tot):.2f}, <R>_M = {(M_hiL*R_yc_tot).sum()/M_hiL.sum():.2f}")
 assert 1.60e5 < M_cross_yc < 1.72e5 and n_yc_lt1 == 17
 
+# 1E. Della Croce et al. (2026, arXiv:2607.00206) f2P,0 = 0.25 head-start check
 R_dc_75 = (4.0 / 3.0) / (0.55 * ((1.0 / 3.0) * (0.25 / 0.75) + 1.0 / 3.0))
 R_agb_75 = 1.1218 / (0.55 * (0.1218 * (0.25 / 0.75) + 0.1218))
-print(f"Della Croce+26 (f2P,0=0.25) vs Std AGB (f2P,0=0.109) at f2P_now=0.75 (s2=1): R_min = {R_dc_75:.2f} vs {R_agb_75:.2f} (ratio {R_agb_75/R_dc_75:.2f}x)")
+print(f"Della Croce+26 (f2P,0=0.25) vs Std AGB (f2P,0=0.109, delta=1) at f2P_now=0.75 (s2=1): R_min = {R_dc_75:.2f} vs {R_agb_75:.2f} (ratio {R_agb_75/R_dc_75:.2f}x)")
 assert abs(R_dc_75 - 5.4545) < 0.01 and abs(R_agb_75 - 12.56) < 0.05
 
 # ==============================================================================
 # TEST 2: FOUR-METHOD CROSS-RECONCILIATION ON ALL 165/167 MW GCs
 # ==============================================================================
 print("\n" + "=" * 80)
-print("TEST 2: FOUR-METHOD CROSS-RECONCILIATION OF R = M_init/M_now (165 MW GCs)")
+print("TEST 2: FOUR-METHOD CROSS-RECONCILIATION OF R = M_init/M_now (165/167 MW GCs)")
 print("=" * 80)
 R_GG = {}
 for lbl, R0, rho0, mdot, y in GG23_TABLE1:
     R_GG[lbl] = invert_gg23(M_now_165, R_Geff_165, mdot, y)
 
 all_methods = [
-    ("Baumgardt (167 all)",    R_B19_167, M_now_167),
-    ("Baumgardt (165 orbits)", R_B19_165, M_now_165),
-    ("GG23 R0=95 (dense)",     R_GG[GG23_TABLE1[0][0]], M_now_165),
-    ("GG23 R0=29 (fiducial)",  R_GG[GG23_TABLE1[1][0]], M_now_165),
-    ("GG23 R0=9.5 (moderate)", R_GG[GG23_TABLE1[2][0]], M_now_165),
-    ("GG23 R0=2.9 (Roche)",    R_GG[GG23_TABLE1[3][0]], M_now_165),
-    ("MH26 printed Eq.5 C=0",  R_MH_C0,   M_now_165),
-    ("MH26 Fig.3 C=0.025",     R_MH_C025, M_now_165),
-    ("MH26 Kroupa C=0.0375",   R_MH_C0375,M_now_165),
+    ("Baumgardt (167 all)",     R_B19_167,  M_now_167),
+    ("Baumgardt (165 orbits)",  R_B19_165,  M_now_165),
+    ("GG23 R0=95 (dense)",      R_GG[GG23_TABLE1[0][0]], M_now_165),
+    ("GG23 R0=29 (fiducial)",   R_GG[GG23_TABLE1[1][0]], M_now_165),
+    ("GG23 R0=9.5 (moderate)",  R_GG[GG23_TABLE1[2][0]], M_now_165),
+    ("GG23 R0=2.9 (Roche)",     R_GG[GG23_TABLE1[3][0]], M_now_165),
+    ("MH26 Fig.3/4 C=0.025(167)", R_MH_C025_167, M_now_167),
+    ("MH26 Fig.3/4 C=0.025(165)", R_MH_C025,     M_now_165),
+    ("MH26 printed Eq.6/10 C=0", R_MH_C0,   M_now_165),
 ]
-print(f"{'Method':24s} | {'Med':>5s} | {'IQR':>13s} | {'<R>_M':>5s} | {'M_ini_tot':>9s} | {'R>=5 N/M':>11s} | {'R>=10 N/M':>11s} | {'R>=20 N/M':>11s}")
-print("-" * 108)
+print(f"{'Method':26s} | {'Med':>5s} | {'IQR':>13s} | {'<R>_M':>5s} | {'M_ini_tot':>9s} | {'R>=5 N/M':>11s} | {'R>=10 N/M':>11s} | {'R>=20 N/M':>11s}")
+print("-" * 110)
 for name, R, M in all_methods:
     p25, p50, p75 = np.percentile(R, [25, 50, 75])
     Mtot = float(np.sum(M * R))
@@ -556,7 +681,7 @@ for name, R, M in all_methods:
     f5n, f5m   = (R >= 5).mean() * 100,  M[R >= 5].sum() / M.sum() * 100
     f10n, f10m = (R >= 10).mean() * 100, M[R >= 10].sum() / M.sum() * 100
     f20n, f20m = (R >= 20).mean() * 100, M[R >= 20].sum() / M.sum() * 100
-    print(f"{name:24s} | {p50:5.2f} | [{p25:5.2f},{p75:5.2f}] | {Rmw:5.2f} | {Mtot:9.3e} | {f5n:4.1f}%/{f5m:4.1f}% | {f10n:4.1f}%/{f10m:4.1f}% | {f20n:4.1f}%/{f20m:4.1f}%")
+    print(f"{name:26s} | {p50:5.2f} | [{p25:5.2f},{p75:5.2f}] | {Rmw:5.2f} | {Mtot:9.3e} | {f5n:4.1f}%/{f5m:4.1f}% | {f10n:4.1f}%/{f10m:4.1f}% | {f20n:4.1f}%/{f20m:4.1f}%")
 
 print("\nCross-method agreement with Baumgardt (165 MW GCs):")
 for lbl, R in [
@@ -564,13 +689,12 @@ for lbl, R in [
     ("GG23 R0=29",   R_GG[GG23_TABLE1[1][0]]),
     ("GG23 R0=2.9",  R_GG[GG23_TABLE1[3][0]]),
     ("MH26 C=0.025", R_MH_C025),
-    ("MH26 C=0.0375",R_MH_C0375),
 ]:
     sr = spearmanr(R_B19_165, R)
     med_rat = np.median(R / R_B19_165)
     iqr_rat = np.percentile(R / R_B19_165, [25, 75])
     print(f"  {lbl:14s}: Spearman r = {sr.statistic:+.3f} (p={sr.pvalue:.2e}), median(R/R_B19) = {med_rat:.2f} (IQR [{iqr_rat[0]:.2f}, {iqr_rat[1]:.2f}])")
-assert spearmanr(R_B19_165, R_GG[GG23_TABLE1[0][0]]).statistic > 0.90
+assert spearmanr(R_B19_165, R_GG[GG23_TABLE1[0][0]]).statistic > 0.99
 
 print(f"\nAngular-momentum partition at L = 1000 kpc km/s (L>1000: n={hiL_mask.sum()}, L<=1000: n={loL_mask.sum()}):")
 for lbl, R in [
@@ -578,19 +702,25 @@ for lbl, R in [
     ("GG23 R0=95",    R_GG[GG23_TABLE1[0][0]]),
     ("GG23 R0=29",    R_GG[GG23_TABLE1[1][0]]),
     ("GG23 R0=2.9",   R_GG[GG23_TABLE1[3][0]]),
-    ("MH26 C=0.0375", R_MH_C0375),
+    ("MH26 C=0.025",  R_MH_C025),
 ]:
     m_hi, mw_hi = np.median(R[hiL_mask]), (M_now_165[hiL_mask] * R[hiL_mask]).sum() / M_now_165[hiL_mask].sum()
     m_lo, mw_lo = np.median(R[loL_mask]), (M_now_165[loL_mask] * R[loL_mask]).sum() / M_now_165[loL_mask].sum()
     print(f"  {lbl:14s}: L>1000 med={m_hi:5.2f} (<R>_M={mw_hi:5.2f}) | L<=1000 med={m_lo:5.2f} (<R>_M={mw_lo:5.2f}) | ratio lo/hi = {m_lo/m_hi:.2f}x")
-assert np.median(R_MH_C0375[hiL_mask]) > np.median(R_MH_C0375[loL_mask])
+assert np.median(R_MH_C025[hiL_mask]) > np.median(R_MH_C025[loL_mask])
 assert np.median(R_B19_165[loL_mask]) > 2.5 * np.median(R_B19_165[hiL_mask])
 
-print("\nReconstructed MW High-Mass GCIMF MLE Slope beta (M_0 >= 6e5 Msun):")
-for lbl, R in [("MH26 C=0.025", R_MH_C025), ("MH26 C=0.0375", R_MH_C0375), ("Baumgardt B19", R_B19_165), ("GG23 R0=95", R_GG[GG23_TABLE1[0][0]]), ("GG23 R0=29", R_GG[GG23_TABLE1[1][0]])]:
-    b, eb, nsub = mle_pareto_beta(M_now_165 * R, 6e5)
-    print(f"  {lbl:14s}: n={nsub:3d}, beta_MLE = {b:.2f} +/- {eb:.2f}")
-assert mle_pareto_beta(M_now_165 * R_MH_C0375, 6e5)[0] > 1.8
+print("\nReconstructed MW High-Mass GCIMF Unbinned MLE Slope beta (M_0 >= 6e5 Msun):")
+for lbl, M_arr in [
+    ("MH26 C=0.025 (165)", M_now_165 * R_MH_C025),
+    ("MH26 C=0.025 (167)", M_now_167 * R_MH_C025_167),
+    ("Baumgardt B19 (165)",M_now_165 * R_B19_165),
+    ("GG23 R0=95 (165)",   M_now_165 * R_GG[GG23_TABLE1[0][0]]),
+    ("GG23 R0=29 (165)",   M_now_165 * R_GG[GG23_TABLE1[1][0]]),
+]:
+    b, eb, nsub = mle_pareto_beta(M_arr, 6e5)
+    print(f"  {lbl:20s}: n={nsub:3d}, beta_MLE = {b:.2f} +/- {eb:.2f}")
+assert mle_pareto_beta(M_now_165 * R_MH_C025, 6e5)[0] > 2.0
 assert mle_pareto_beta(M_now_165 * R_B19_165, 6e5)[0] < 1.3
 
 # ==============================================================================
@@ -610,8 +740,10 @@ xi_K_tr  = k_tr08["phi_rgb"] / k_full["phi_rgb"]
 xi_BL_tr = bl_tr08["phi_rgb"] / bl_full["phi_rgb"]
 boost_BL_univ = bl_full["ej_agb59"] / k_full["ej_agb59"]
 boost_BL_live = (bl_full["ej_agb59"] / bl_full["f_live"]) / (k_full["ej_agb59"] / k_full["f_live"])
-print(f"Kroupa (2001): f_live={k_full['f_live']:.4f}, f_WD={k_full['f_wd']:.4f}, mu_WD={k_full['mu_wd']:.4f}, eta_AGB(5-9)={k_full['ej_agb59']:.4f}, eta_AGB(4-8)={k_full['ej_agb48']:.4f}, eta_FRMS={k_full['ej_frms']:.4f}, eta_IB={k_full['ej_ib_opt']:.4f}")
-print(f"Baumgardt+23 BL: f_live={bl_full['f_live']:.4f}, f_WD={bl_full['f_wd']:.4f}, mu_WD={bl_full['mu_wd']:.4f}, eta_AGB(5-9)={bl_full['ej_agb59']:.4f} (+1s:{bl_hi['ej_agb59']:.4f}, -1s:{bl_lo['ej_agb59']:.4f})")
+print(f"Kroupa (2001): f_live={k_full['f_live']:.4f}, f_WD={k_full['f_wd']:.4f}, mu_WD={k_full['mu_wd']:.4f}, "
+      f"eta_AGB(5-9)={k_full['ej_agb59']:.4f}, eta_AGB(4-8)={k_full['ej_agb48']:.4f}, eta_FRMS={k_full['ej_frms']:.4f}, eta_IB={k_full['ej_ib_opt']:.4f}")
+print(f"Baumgardt+23 BL: f_live={bl_full['f_live']:.4f}, f_WD={bl_full['f_wd']:.4f}, mu_WD={bl_full['mu_wd']:.4f}, "
+      f"eta_AGB(5-9)={bl_full['ej_agb59']:.4f} (+1s:{bl_hi['ej_agb59']:.4f}, -1s:{bl_lo['ej_agb59']:.4f})")
 print(f"Universal BL boost to eta_AGB: {boost_BL_univ:.3f}x | BL 1P + trunc 2P boost (per live): {boost_BL_live:.3f}x | xi_K_tr={xi_K_tr:.4f}, xi_BL_tr={xi_BL_tr:.4f}")
 assert abs(k_full["f_live"] - 0.3991) < 1e-3 and abs(boost_BL_univ - 1.233) < 0.01
 
@@ -622,22 +754,23 @@ for f2 in [0.50, 0.65, 0.75, 0.825]:
     print(f"  f2P={f2:.3f}: Kroupa+trunc2P f_WD={frem_k*100:5.1f}% (std 24.2%) | BL+trunc2P f_WD={frem_bl*100:5.1f}% (univ BL 37.0%)")
 
 # ==============================================================================
-# TEST 4: EXACT CONSERVATION BOUNDS ON MILONE+17 (n=54), LEITINGER+23 (n=28), MC (n=11)
+# TEST 4: DILUTION SWEEP, CHEMICAL BOUNDS & MASS-BUDGET AUDIT (REQ 1)
 # ==============================================================================
 print("\n" + "=" * 80)
-print("TEST 4: CLUSTER-BY-CLUSTER MASS-BUDGET AUDIT (MILONE+17 n=54 & LEITINGER+23 n=28)")
+print("TEST 4: DILUTION-FACTOR SWEEP, CHEMICAL LIMITS & CLUSTER-BY-CLUSTER MASS BUDGET")
 print("=" * 80)
 idx_m17 = [names_165.index(k) for k in sorted(m17_map)]
 ks_m17  = [names_165[i] for i in idx_m17]
 f2_m17  = np.array([1.0 - m17_map[k][1] for k in ks_m17])
 ef2_m17 = np.array([m17_map[k][2] for k in ks_m17])
+tp_m17  = np.array([m17_map[k][3] for k in ks_m17])
 M_m17   = M_now_165[idx_m17]
 dM_m17  = dM_165[idx_m17]
 R_b19_17  = R_B19_165[idx_m17]
 R_gg95_17 = R_GG[GG23_TABLE1[0][0]][idx_m17]
 R_gg29_17 = R_GG[GG23_TABLE1[1][0]][idx_m17]
 R_gg2_17  = R_GG[GG23_TABLE1[3][0]][idx_m17]
-R_mh55_17 = R_MH_C0375[idx_m17]
+R_mh25_17 = R_MH_C025[idx_m17]
 L_m17     = L_165[idx_m17]
 
 idx_l23 = [names_165.index(k) for k in sorted(l23_map)]
@@ -645,75 +778,139 @@ ks_l23  = [names_165[i] for i in idx_l23]
 f2_l23  = np.array([l23_map[k][1] for k in ks_l23])
 ef2_l23 = np.array([l23_map[k][2] for k in ks_l23])
 M_l23   = M_now_165[idx_l23]
-R_b19_23 = R_B19_165[idx_l23]
+R_b19_23  = R_B19_165[idx_l23]
 R_gg29_23 = R_GG[GG23_TABLE1[1][0]][idx_l23]
 
 diffs_wf_hst = np.array([l23_map[k][1] - (1.0 - m17_map[k][1]) for k in ks_l23])
 print(f"28-GC HST vs wide-field global offset (f2P_WF - f2P_HST): median={np.median(diffs_wf_hst):+.3f}, mean={np.mean(diffs_wf_hst):+.3f}, IQR={np.percentile(diffs_wf_hst,[25,75]).round(3)}")
 assert abs(np.median(diffs_wf_hst) - (-0.067)) < 0.005
 
+# 4A. Full dilution sweep for standard-IMF AGB (5-9 Msun, eps_SF=1, s2=1)
+eta_agb = k_full["ej_agb59"]
+print(f"\nStandard-IMF AGB (5-9 Msun, eta={eta_agb:.4f}, eps_SF=1, s2=1) pass fractions & chemical ceilings vs delta:")
+print(f"{'delta':>5s} | {'f_dil':>5s} | {'lam_M':>6s} | {'f2P,0':>5s} | {'MedRmin':>7s} | {'dO_min':>6s} | {'dNa_mix':>7s} | {'dY_mix':>6s} | {'B19 N/M':>11s} | {'GG95 N/M':>11s} | {'GG29 N/M':>11s} | {'L23(B19) N/M':>12s}")
+print("-" * 121)
+for d in [0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 2.92, 3.0, 5.0, 7.0, 10.0, 15.0]:
+    f_dil = d / (1.0 + d)
+    lam = eta_agb * (1.0 + d)
+    Rt17, _, _, f2b = exact_R_bounds(f2_m17, eta_agb, d, 1.0, 0.55, 0.55, 1.0)
+    Rt23, _, _, _   = exact_R_bounds(f2_l23, eta_agb, d, 1.0, 0.55, 0.55, 1.0)
+    dO_min = np.log10(d / (1.0 + d)) if d > 0 else -np.inf
+    dNa = np.log10((10.0 ** 0.8 + d) / (1.0 + d))  # D'Ercole+2011 peak [Na/Fe]_ej = +0.8 dex
+    dY  = 0.13 / (1.0 + d)                          # D'Ercole+2010/11 AGB dY_ej = 0.13 (Y=0.376 vs 0.246)
+    bn, bm = pass_stats(R_b19_17, Rt17, M_m17)
+    g95n, g95m = pass_stats(R_gg95_17, Rt17, M_m17)
+    g29n, g29m = pass_stats(R_gg29_17, Rt17, M_m17)
+    ln, lm = pass_stats(R_b19_23, Rt23, M_l23)
+    dO_s = f"{dO_min:6.2f}" if np.isfinite(dO_min) else "  -inf"
+    print(f"{d:5.2f} | {f_dil:5.2f} | {lam:6.4f} | {f2b:5.3f} | {np.median(Rt17):7.2f} | {dO_s} | {dNa:+7.2f} | {dY:6.3f} | {bn:4.1f}%/{bm:4.1f}% | {g95n:4.1f}%/{g95m:4.1f}% | {g29n:4.1f}%/{g29m:4.1f}% | {ln:5.1f}%/{lm:5.1f}%")
+
+# Exact polluter-independent O-depletion ceiling verification (Prantzos+2017 Eq. 1, X_O,ej >= 0)
+for dO_obs, label in [(-1.3, "NGC 2808 extreme"), (-0.7, "NGC 6752 extreme"), (-0.30103, "factor-of-2 O depletion"), (-0.20, "mild -0.20 dex O"), (-0.13, "delta=2.92 ceiling")]:
+    d_max_O = (10.0 ** dO_obs) / (1.0 - 10.0 ** dO_obs)
+    print(f"  Polluter-independent O-depletion bound ({label:24s}, d[O/Fe]={dO_obs:+.2f}): delta <= {d_max_O:.3f} (f_dil <= {d_max_O/(1+d_max_O)*100:.1f}%)")
+
+# 4B. Exact required dilution delta_req per cluster & chemical-dilution vs mass paradox
+print("\nExact cluster-by-cluster required dilution delta_req (eps_SF=1, s2=1, mu_sev=0.55):")
+for ch_name, eta in [("AGB 5-9 Msun", k_full["ej_agb59"]), ("AGB 4-8 Msun", k_full["ej_agb48"]),
+                     ("FRMS 20-100", k_full["ej_frms"]), ("IB max", k_full["ej_ib_opt"])]:
+    for mname, R_obs in [("B19", R_b19_17), ("GG95", R_gg95_17), ("GG29", R_gg29_17)]:
+        lam_req = 1.0 / (R_obs * 0.55 / f2_m17 - 1.0)
+        d_req = np.maximum(0.0, lam_req / eta - 1.0)
+        sr_md = spearmanr(M_m17, d_req)
+        d50n = float(np.median(d_req))
+        d50m = weighted_quantile(d_req, M_m17, 0.50)
+        d90m = weighted_quantile(d_req, M_m17, 0.90)
+        print(f"  {ch_name:12s} | {mname:4s}: 50%N delta={d50n:5.2f}, 50%M delta={d50m:5.2f}, 90%M delta={d90m:5.2f} | Spearman(M_now, delta_req)={sr_md.statistic:+.3f} (p={sr_md.pvalue:.2e})")
+d_req_agb_b19 = np.maximum(0.0, (1.0 / (R_b19_17 * 0.55 / f2_m17 - 1.0)) / eta_agb - 1.0)
+for nm in ["NGC 2808", "NGC 104", "NGC 5139", "NGC 6752"]:
+    i_c = ks_m17.index(nm)
+    print(f"  Benchmark cluster {nm:8s}: M_now={M_m17[i_c]:.3e}, f2P={f2_m17[i_c]:.3f}, R_B19={R_b19_17[i_c]:.3f}, delta_req(AGB 5-9, B19)={d_req_agb_b19[i_c]:.2f}")
+assert abs(d_req_agb_b19[ks_m17.index("NGC 2808")] - 20.46) < 0.1
+assert abs(d_req_agb_b19[ks_m17.index("NGC 104")]  - 44.85) < 0.1
+
+# Assert key Req 1 verification values (including exact match to reviewer's delta~2.92 check)
+Rt_agb_d1,  _, _, _ = exact_R_bounds(f2_m17, eta_agb, 1.0,  1.0, 0.55, 0.55, 1.0)
+Rt_agb_d2,  _, _, _ = exact_R_bounds(f2_m17, eta_agb, 2.0,  1.0, 0.55, 0.55, 1.0)
+Rt_agb_d29, _, _, _ = exact_R_bounds(f2_m17, eta_agb, 2.92, 1.0, 0.55, 0.55, 1.0)
+assert abs(pass_stats(R_b19_17, Rt_agb_d1,  M_m17)[0] - 14.815) < 0.1
+assert abs(pass_stats(R_b19_17, Rt_agb_d2,  M_m17)[0] - 20.370) < 0.1
+assert abs(pass_stats(R_b19_17, Rt_agb_d29, M_m17)[0] - 27.778) < 0.1
+assert pass_stats(R_b19_17, Rt_agb_d29, M_m17)[1] < 6.0
+
+# Sensitivity check: Type I mono-metallic GCs only (N=44) and excluding omega Cen + M54 (N=52)
+print("\nSensitivity check excluding Type II / stripped nuclei (AGB 5-9 Msun, eps_SF=1, s2=1):")
+for sub_lbl, mask in [("All N=54", np.ones(54, dtype=bool)),
+                      ("Excl wCen+M54 (N=52)", np.array([k not in ("NGC 5139", "NGC 6715") for k in ks_m17])),
+                      ("Type I only (N=44)", tp_m17 == "I")]:
+    f2s, Ms, Rbs, Rgs = f2_m17[mask], M_m17[mask], R_b19_17[mask], R_gg29_17[mask]
+    dreq_s = np.maximum(0.0, (1.0 / (Rbs * 0.55 / f2s - 1.0)) / eta_agb - 1.0)
+    p1 = pass_stats(Rbs, exact_R_bounds(f2s, eta_agb, 1.0,  1.0, 0.55, 0.55, 1.0)[0], Ms)
+    p2 = pass_stats(Rbs, exact_R_bounds(f2s, eta_agb, 2.0,  1.0, 0.55, 0.55, 1.0)[0], Ms)
+    p3 = pass_stats(Rbs, exact_R_bounds(f2s, eta_agb, 2.92, 1.0, 0.55, 0.55, 1.0)[0], Ms)
+    sr_ms_s = spearmanr(Ms, f2s)
+    sr_rs_s = spearmanr(Rbs, f2s)
+    print(f"  {sub_lbl:22s}: d=1 {p1[0]:4.1f}%/{p1[1]:4.1f}% | d=2 {p2[0]:4.1f}%/{p2[1]:4.1f}% | d=2.92 {p3[0]:4.1f}%/{p3[1]:4.1f}% | "
+          f"50%M d_req={weighted_quantile(dreq_s, Ms, 0.50):.2f} | r(M,f2P)={sr_ms_s.statistic:+.3f} (p={sr_ms_s.pvalue:.2e}) | r(R_B19,f2P)={sr_rs_s.statistic:+.3f} (p={sr_rs_s.pvalue:.2e})")
+
+# 4C. Full multi-channel comparison table (including delta=1 and delta=2 AGB rows)
 channels = [
-    ("AGB (5-9Ms, Kroupa, no dil, eps=1)",       k_full["ej_agb59"], 0.0, 1.0, 0.55, 0.55, 1.0),
-    ("AGB (5-9Ms, Kroupa, 50% dil, eps=1)",      k_full["ej_agb59"], 1.0, 1.0, 0.55, 0.55, 1.0),
-    ("AGB (5-9Ms, Kroupa, 50% dil, eps=0.5)",    k_full["ej_agb59"], 1.0, 0.5, 0.55, 0.55, 1.0),
-    ("AGB (4-8Ms, Kroupa, 50% dil, eps=1)",      k_full["ej_agb48"], 1.0, 1.0, 0.55, 0.55, 1.0),
-    ("AGB (5-9Ms, BL 1P+2P, 50% dil, eps=1)",    bl_full["ej_agb59"],1.0, 1.0, 0.44, 0.44, 1.0),
-    ("AGB (5-9Ms, Kroupa+trunc2P, 50%, eps=1)",  k_full["ej_agb59"], 1.0, 1.0, 0.55, 1.00, xi_K_tr),
-    ("AGB (5-9Ms, BL1P+trunc2P, 50%, eps=1)",    bl_full["ej_agb59"],1.0, 1.0, 0.44, 1.00, xi_BL_tr),
-    ("FRMS (20-100Ms, Kroupa, 50% dil, eps=1)",  k_full["ej_frms"],  1.0, 1.0, 0.55, 0.55, 1.0),
-    ("IB (10-100Ms max, Kroupa, 50% dil, eps=1)",k_full["ej_ib_opt"],1.0, 1.0, 0.55, 0.55, 1.0),
-    ("SMS (eta_proc=0.15, 50% dil, eps=1)",      0.15,               1.0, 1.0, 0.55, 0.55, 1.0),
-    ("SMS (eta_proc=0.25, 50% dil, eps=1)",      0.25,               1.0, 1.0, 0.55, 0.55, 1.0),
+    ("AGB (5-9Ms, Kroupa, delta=0, eps=1)",        k_full["ej_agb59"], 0.0,  1.0, 0.55, 0.55, 1.0),
+    ("AGB (5-9Ms, Kroupa, delta=1, eps=1)",        k_full["ej_agb59"], 1.0,  1.0, 0.55, 0.55, 1.0),
+    ("AGB (5-9Ms, Kroupa, delta=2, eps=1)",        k_full["ej_agb59"], 2.0,  1.0, 0.55, 0.55, 1.0),
+    ("AGB (5-9Ms, Kroupa, delta=2.92, eps=1)",     k_full["ej_agb59"], 2.92, 1.0, 0.55, 0.55, 1.0),
+    ("AGB (5-9Ms, Kroupa, delta=1, eps=0.5)",      k_full["ej_agb59"], 1.0,  0.5, 0.55, 0.55, 1.0),
+    ("AGB (4-8Ms, Kroupa, delta=1, eps=1)",        k_full["ej_agb48"], 1.0,  1.0, 0.55, 0.55, 1.0),
+    ("AGB (5-9Ms, BL 1P+2P, delta=1, eps=1)",      bl_full["ej_agb59"],1.0,  1.0, 0.44, 0.44, 1.0),
+    ("AGB (5-9Ms, Kroupa+trunc2P, delta=1)",       k_full["ej_agb59"], 1.0,  1.0, 0.55, 1.00, xi_K_tr),
+    ("AGB (5-9Ms, BL1P+trunc2P, delta=1)",         bl_full["ej_agb59"],1.0,  1.0, 0.44, 1.00, xi_BL_tr),
+    ("FRMS (20-100Ms, Kroupa, delta=1, eps=1)",    k_full["ej_frms"],  1.0,  1.0, 0.55, 0.55, 1.0),
+    ("FRMS (20-100Ms, Kroupa, delta=2, eps=1)",    k_full["ej_frms"],  2.0,  1.0, 0.55, 0.55, 1.0),
+    ("IB (10-100Ms max, Kroupa, delta=1, eps=1)",  k_full["ej_ib_opt"],1.0,  1.0, 0.55, 0.55, 1.0),
+    ("SMS (eta_proc=0.15, delta=1, eps=1)",        0.15,               1.0,  1.0, 0.55, 0.55, 1.0),
+    ("SMS (eta_proc=0.25, delta=1, eps=1)",        0.25,               1.0,  1.0, 0.55, 0.55, 1.0),
 ]
 
-def pass_stats(R_obs, R_req, M_w):
-    ok = R_obs >= R_req
-    return ok.mean() * 100.0, M_w[ok].sum() / M_w.sum() * 100.0
-
-print(f"\n{'Channel':42s} | {'f2b':>5s} | {'Rmin':>5s} | {'B19 N/M':>11s} | {'GG95 N/M':>11s} | {'GG29 N/M':>11s} | {'GG2.9 N/M':>11s} | {'L23(B19) N/M':>12s}")
-print("-" * 126)
+print(f"\n{'Channel':43s} | {'f2b':>5s} | {'Rmin':>5s} | {'B19 N/M':>11s} | {'GG95 N/M':>11s} | {'GG29 N/M':>11s} | {'GG2.9 N/M':>11s} | {'L23(B19) N/M':>12s}")
+print("-" * 127)
 for cname, ep, dl, esf, m1, m2, xi in channels:
-    Rt17, R1p17, _, f2b = exact_R_bounds(f2_m17, ep, dl, esf, m1, m2, xi)
-    Rt23, _,     _, _   = exact_R_bounds(f2_l23, ep, dl, esf, m1, m2, xi)
-    bn, bm = pass_stats(R_b19_17,  Rt17, M_m17)
+    Rt17, _, _, f2b = exact_R_bounds(f2_m17, ep, dl, esf, m1, m2, xi)
+    Rt23, _, _, _   = exact_R_bounds(f2_l23, ep, dl, esf, m1, m2, xi)
+    bn, bm     = pass_stats(R_b19_17,  Rt17, M_m17)
     g95n, g95m = pass_stats(R_gg95_17, Rt17, M_m17)
     g29n, g29m = pass_stats(R_gg29_17, Rt17, M_m17)
     g2n, g2m   = pass_stats(R_gg2_17,  Rt17, M_m17)
     ln, lm     = pass_stats(R_b19_23,  Rt23, M_l23)
-    print(f"{cname:42s} | {f2b:5.3f} | {np.median(Rt17):5.2f} | {bn:4.1f}%/{bm:4.1f}% | {g95n:4.1f}%/{g95m:4.1f}% | {g29n:4.1f}%/{g29m:4.1f}% | {g2n:4.1f}%/{g2m:4.1f}% | {ln:5.1f}%/{lm:5.1f}%")
+    print(f"{cname:43s} | {f2b:5.3f} | {np.median(Rt17):5.2f} | {bn:4.1f}%/{bm:4.1f}% | {g95n:4.1f}%/{g95m:4.1f}% | {g29n:4.1f}%/{g29m:4.1f}% | {g2n:4.1f}%/{g2m:4.1f}% | {ln:5.1f}%/{lm:5.1f}%")
 
-Rt_agb_std, R1p_agb_std, _, _ = exact_R_bounds(f2_m17, k_full["ej_agb59"], 1.0, 1.0, 0.55, 0.55, 1.0)
-assert pass_stats(R_b19_17, Rt_agb_std, M_m17)[0] < 16.0
-assert pass_stats(R_b19_17, Rt_agb_std, M_m17)[1] < 4.0
-assert pass_stats(R_gg29_17, Rt_agb_std, M_m17)[1] < 6.0
-assert pass_stats(R_gg2_17, Rt_agb_std, M_m17)[1] < 30.0
-
+# 4D. Monte Carlo CIs (2000 draws for B19; 500 draws for Gaia-orbit GG23 R0=29)
 rng = np.random.default_rng(42)
 Nmc = 2000
-mc_out = {k: [] for k in ["agb_n", "agb_m", "tr_n", "tr_m", "ib_n", "ib_m", "sms_n", "sms_m", "rho_Rf"]}
+mc_out = {k: [] for k in ["agb1_n", "agb1_m", "agb2_n", "agb2_m", "tr_n", "tr_m", "ib_n", "ib_m", "sms_n", "sms_m", "rho_Rf"]}
 for _ in range(Nmc):
     f2_d = np.clip(rng.normal(f2_m17, ef2_m17), 0.05, 0.98)
     M_d  = np.maximum(rng.normal(M_m17, dM_m17), 1e3)
     R_d  = np.maximum(R_b19_17 * (10.0 ** rng.normal(0.0, 0.10, size=len(M_m17))), 1.82)
-    for tag, ep, m2, xi in [
-        ("agb", k_full["ej_agb59"], 0.55, 1.0),
-        ("tr",  k_full["ej_agb59"], 1.00, xi_K_tr),
-        ("ib",  k_full["ej_ib_opt"],0.55, 1.0),
-        ("sms", 0.25,               0.55, 1.0),
+    for tag, ep, dl, m2, xi in [
+        ("agb1", k_full["ej_agb59"], 1.0, 0.55, 1.0),
+        ("agb2", k_full["ej_agb59"], 2.0, 0.55, 1.0),
+        ("tr",   k_full["ej_agb59"], 1.0, 1.00, xi_K_tr),
+        ("ib",   k_full["ej_ib_opt"],1.0, 0.55, 1.0),
+        ("sms",  0.25,               1.0, 0.55, 1.0),
     ]:
-        Rt_d, _, _, _ = exact_R_bounds(f2_d, ep, 1.0, 1.0, 0.55, m2, xi)
+        Rt_d, _, _, _ = exact_R_bounds(f2_d, ep, dl, 1.0, 0.55, m2, xi)
         pn, pm = pass_stats(R_d, Rt_d, M_d)
         mc_out[f"{tag}_n"].append(pn)
         mc_out[f"{tag}_m"].append(pm)
     mc_out["rho_Rf"].append(spearmanr(R_d, f2_d).statistic)
 
 print("\n2000-Draw Monte Carlo CIs (Milone+17, B19 +/-0.10 dex, sigma_f2P, dM_now):")
-for k in ["agb_n", "agb_m", "tr_n", "tr_m", "ib_n", "ib_m", "sms_n", "sms_m", "rho_Rf"]:
+for k in ["agb1_n", "agb1_m", "agb2_n", "agb2_m", "tr_n", "tr_m", "ib_n", "ib_m", "sms_n", "sms_m", "rho_Rf"]:
     q = np.percentile(mc_out[k], [2.5, 16, 50, 84, 97.5])
     print(f"  {k:8s}: med={q[2]:6.2f}, 68%=[{q[1]:6.2f}, {q[3]:6.2f}], 95%=[{q[0]:6.2f}, {q[4]:6.2f}]")
 assert np.percentile(mc_out["rho_Rf"], 97.5) < 0.0
 
-gg29_agb_n, gg29_agb_m = [], []
+gg29_d1_n, gg29_d1_m, gg29_d2_n, gg29_d2_m = [], [], [], []
 rper_17, drper_17 = R_per_165[idx_m17], dR_per_165[idx_m17]
 rapo_17, drapo_17 = R_apo_165[idx_m17], dR_apo_165[idx_m17]
 for _ in range(500):
@@ -723,29 +920,38 @@ for _ in range(500):
     Md = np.maximum(rng.normal(M_m17, dM_m17), 1e3)
     f2d = np.clip(rng.normal(f2_m17, ef2_m17), 0.05, 0.98)
     Rg = invert_gg23(Md, rge, 45.0, 4.0 / 3.0)
-    Rt_d, _, _, _ = exact_R_bounds(f2d, k_full["ej_agb59"], 1.0, 1.0, 0.55, 0.55, 1.0)
-    pn, pm = pass_stats(Rg, Rt_d, Md)
-    gg29_agb_n.append(pn); gg29_agb_m.append(pm)
-print(f"500-Draw Gaia-Orbit MC for GG23 R0=29 (AGB std 50% dil): count={np.median(gg29_agb_n):.1f}% (95% {np.percentile(gg29_agb_n,[2.5,97.5]).round(1)}), mass={np.median(gg29_agb_m):.1f}% (95% {np.percentile(gg29_agb_m,[2.5,97.5]).round(1)})")
+    Rt1, _, _, _ = exact_R_bounds(f2d, eta_agb, 1.0, 1.0, 0.55, 0.55, 1.0)
+    Rt2, _, _, _ = exact_R_bounds(f2d, eta_agb, 2.0, 1.0, 0.55, 0.55, 1.0)
+    p1n, p1m = pass_stats(Rg, Rt1, Md)
+    p2n, p2m = pass_stats(Rg, Rt2, Md)
+    gg29_d1_n.append(p1n); gg29_d1_m.append(p1m)
+    gg29_d2_n.append(p2n); gg29_d2_m.append(p2m)
+print(f"500-Draw Gaia-Orbit MC for GG23 R0=29 (AGB delta=1): count={np.median(gg29_d1_n):.1f}% (95% {np.percentile(gg29_d1_n,[2.5,97.5]).round(1)}), mass={np.median(gg29_d1_m):.1f}% (95% {np.percentile(gg29_d1_m,[2.5,97.5]).round(1)})")
+print(f"500-Draw Gaia-Orbit MC for GG23 R0=29 (AGB delta=2): count={np.median(gg29_d2_n):.1f}% (95% {np.percentile(gg29_d2_n,[2.5,97.5]).round(1)}), mass={np.median(gg29_d2_m):.1f}% (95% {np.percentile(gg29_d2_m,[2.5,97.5]).round(1)})")
 
-print("\nMilone+2020 (1910.09683) LMC/SMC MP clusters vs AGB std 50% dil R_min:")
+print("\nMilone+2020 (1910.09683) LMC/SMC MP clusters vs AGB std (delta=1 and delta=2) R_min:")
 for nm, age, lgM, lgMi, lgMis, f1 in MILONE20_MC11:
     f2 = 1.0 - f1
     if f2 > 0.01:
         R_ns = 10.0 ** (lgMi - lgM)
         R_sg = 10.0 ** (lgMis - lgM)
-        Rmin_mc, _, _, _ = exact_R_bounds(np.array([f2]), k_full["ej_agb59"], 1.0, 1.0, 0.55, 0.55, 1.0)
-        print(f"  {nm:12s} (age={age:4.1f} Gyr): f2P={f2:.3f}, R_noseg={R_ns:.2f}, R_seg={R_sg:.2f} vs Rmin_AGB={Rmin_mc[0]:.2f}")
+        Rmin1, _, _, _ = exact_R_bounds(np.array([f2]), eta_agb, 1.0, 1.0, 0.55, 0.55, 1.0)
+        Rmin2, _, _, _ = exact_R_bounds(np.array([f2]), eta_agb, 2.0, 1.0, 0.55, 0.55, 1.0)
+        print(f"  {nm:12s} (age={age:4.1f} Gyr): f2P={f2:.3f}, R_noseg={R_ns:.2f}, R_seg={R_sg:.2f} vs Rmin_AGB(d=1)={Rmin1[0]:.2f}, Rmin_AGB(d=2)={Rmin2[0]:.2f}")
 
 # ==============================================================================
-# TEST 5: ANTI-CORRELATION THEOREM, L=1000 NULL TEST & PRE-SECULAR STRIPPING
+# TEST 5: ANTI-CORRELATION THEOREM, L=1000 NULL TEST, PRE-SECULAR STRIPPING
+#         & BENCHMARKS AGAINST BASTIAN+LARDO (2015) / REINA-CAMPOS+ (2018)
 # ==============================================================================
 print("\n" + "=" * 80)
-print("TEST 5: ANTI-CORRELATION THEOREM, L=1000 NULL TEST & PRE-SECULAR STRIPPING")
+print("TEST 5: ANTI-CORRELATION THEOREM, L=1000 NULL TEST & KNOWN-RESULTS BENCHMARKS")
 print("=" * 80)
 sr_mf = spearmanr(M_m17, f2_m17)
-print(f"Spearman(M_now, f2P) [Milone+17 n=54]: r = {sr_mf.statistic:+.3f} (p = {sr_mf.pvalue:.2e})")
-for lbl, Rv in [("Baumgardt B19", R_b19_17), ("GG23 R0=95", R_gg95_17), ("GG23 R0=29", R_gg29_17), ("GG23 R0=2.9", R_gg2_17), ("MH26 C=0.0375", R_mh55_17)]:
+sr_mf_l23 = spearmanr(M_l23, f2_l23)
+sr_rf_l23 = spearmanr(R_b19_23, f2_l23)
+print(f"Spearman(M_now, f2P) [Milone+17 n=54]: r = {sr_mf.statistic:+.3f} (p = {sr_mf.pvalue:.2e}) | [Leitinger+23 WF n=28]: r = {sr_mf_l23.statistic:+.3f} (p = {sr_mf_l23.pvalue:.2e})")
+print(f"Spearman(R_B19, f2P) [Leitinger+23 WF n=28]: r = {sr_rf_l23.statistic:+.3f} (p = {sr_rf_l23.pvalue:.2e})")
+for lbl, Rv in [("Baumgardt B19", R_b19_17), ("GG23 R0=95", R_gg95_17), ("GG23 R0=29", R_gg29_17), ("GG23 R0=2.9", R_gg2_17), ("MH26 C=0.025", R_mh25_17)]:
     s_mr = spearmanr(M_m17, Rv)
     s_rf = spearmanr(Rv, f2_m17)
     print(f"  {lbl:14s}: r(M_now,R)={s_mr.statistic:+.3f} (p={s_mr.pvalue:.2e}) | r(R,f2P)={s_rf.statistic:+.3f} (p={s_rf.pvalue:.2e})")
@@ -757,14 +963,30 @@ mwu = mannwhitneyu(f2_m17[hi17], f2_m17[lo17])
 print(f"L=1000 null test (Milone+17): L>1000 (n={hi17.sum()}) med f2P={np.median(f2_m17[hi17]):.3f} (med R_B19={np.median(R_b19_17[hi17]):.2f}) vs L<=1000 (n={lo17.sum()}) med f2P={np.median(f2_m17[lo17]):.3f} (med R_B19={np.median(R_b19_17[lo17]):.2f}) | MWU p={mwu.pvalue:.3f}")
 assert mwu.pvalue > 0.50
 
-R_early_req = Rt_agb_std / R_b19_17
+R_early_req = Rt_agb_d1 / R_b19_17
 sr_me = spearmanr(M_m17, R_early_req)
-print(f"Pre-secular stripping R_early,req = R_min(AGB)/R_B19: Spearman(M_now, R_early,req) = {sr_me.statistic:+.3f} (p={sr_me.pvalue:.2e})")
+print(f"Pre-secular stripping R_early,req = R_min(AGB,d=1)/R_B19: Spearman(M_now, R_early,req) = {sr_me.statistic:+.3f} (p={sr_me.pvalue:.2e})")
 top12 = np.argsort(-M_m17)[:12]
-M_birth_top12 = M_m17[top12] * Rt_agb_std[top12]
+M_birth_top12_d1 = M_m17[top12] * Rt_agb_d1[top12]
+M_birth_top12_d2 = M_m17[top12] * Rt_agb_d2[top12]
 M_cg = np.array([r[1] for r in COSMIC_GEMS_5])
-print(f"Top 12 MW GCs required M_birth (AGB std 50% dil): [{M_birth_top12.min():.2e}, {M_birth_top12.max():.2e}] Msun (median {np.median(M_birth_top12):.2e}) vs Cosmic Gems [{M_cg.min():.2e}, {M_cg.max():.2e}] Msun")
-assert sr_me.statistic > 0.80 and M_birth_top12.min() > 4.5e6
+print(f"Top 12 MW GCs required M_birth (AGB d=1): [{M_birth_top12_d1.min():.2e}, {M_birth_top12_d1.max():.2e}] Msun (med {np.median(M_birth_top12_d1):.2e})")
+print(f"Top 12 MW GCs required M_birth (AGB d=2): [{M_birth_top12_d2.min():.2e}, {M_birth_top12_d2.max():.2e}] Msun (med {np.median(M_birth_top12_d2):.2e}) vs Cosmic Gems [{M_cg.min():.2e}, {M_cg.max():.2e}] Msun")
+assert sr_me.statistic > 0.80 and M_birth_top12_d1.min() > 4.5e6
+
+# Direct comparison benchmark with Reina-Campos+2018 (1809.03499) Eq. (2) vs exact total-mass conservation on M_now > 1e5 Msun MW GCs:
+hiM_165 = M_now_165 > 1e5
+hiM_17  = M_m17 > 1e5
+print(f"\nReina-Campos+2018 (1809.03499) Eq. (2) vs exact f2P,0 = f2P/(0.55*R) on M_now > 1e5 Msun MW GCs (n={hiM_165.sum()} in 165-GC, n={hiM_17.sum()} in Milone+17):")
+for lbl, R165, R17 in [("Baumgardt B19", R_B19_165, R_b19_17), ("GG23 R0=95", R_GG[GG23_TABLE1[0][0]], R_gg95_17), ("GG23 R0=29", R_GG[GG23_TABLE1[1][0]], R_gg29_17)]:
+    f2_rc18  = f2_m17[hiM_17] / (f2_m17[hiM_17] * (1.0 - 0.55 * R17[hiM_17]) + 0.55 * R17[hiM_17])
+    f2_exact = np.minimum(1.0, f2_m17[hiM_17] / (0.55 * R17[hiM_17]))
+    p25, p50, p75 = np.percentile(R165[hiM_165], [25, 50, 75])
+    q25, q50, q75 = np.percentile(f2_rc18, [25, 50, 75])
+    e25, e50, e75 = np.percentile(f2_exact, [25, 50, 75])
+    bias = float(np.median(f2_rc18 / f2_exact))
+    print(f"  {lbl:14s}: M>1e5 med R={p50:4.2f} (IQR [{p25:4.2f},{p75:4.2f}]) | RC18 Eq.2 f2P,0={q50:.3f} ([{q25:.3f},{q75:.3f}]) | exact f2P,0={e50:.3f} ([{e25:.3f},{e75:.3f}]) [RC18/exact={bias:.2f}x]")
+    assert e50 > 0.25 and q50 > e50 * 1.25
 
 # ==============================================================================
 # TEST 6: JOINT FORNAX dSph & MILKY WAY HALO / INNER-GALAXY CONSERVATION AUDIT
@@ -774,14 +996,13 @@ print("TEST 6: JOINT FORNAX dSph & MILKY WAY HALO / INNER-GALAXY CONSERVATION AU
 print("=" * 80)
 M_forn_35 = np.array([3.5 * (10.0 ** (-0.4 * (r[2] - 4.83))) for r in FORNAX_MP4])
 f2_forn   = np.array([1.0 - r[3] for r in FORNAX_MP4])
-R_forn_mh025, _, _, _ = invert_mh26(M_forn_35, 2.73e10, 0.025,  a1_ols, b1_ols, a2_ols, b2_ols)
-R_forn_mh0375,_, _, _ = invert_mh26(M_forn_35, 2.73e10, 0.0375, a1_ols, b1_ols, a2_ols, b2_ols)
+R_forn_mh025, _, _, _ = invert_mh26(M_forn_35, 2.73e10, 0.025, a1_ols, b1_ols, a2_ols, b2_ols)
 print(f"Fornax 4 MP GCs: sum M(M/L=3.5)={M_forn_35.sum():.3e} Msun, mass-wtd <f2P>={(M_forn_35*f2_forn).sum()/M_forn_35.sum():.3f}")
-print(f"  MH26 Fornax (Mh=2.73e10): C=0.025 <R>_M={(M_forn_35*R_forn_mh025).sum()/M_forn_35.sum():.2f}, C=0.0375 <R>_M={(M_forn_35*R_forn_mh0375).sum()/M_forn_35.sum():.2f}")
+print(f"  MH26 faithful Fig.3/4 (Mh=2.73e10, C=0.025): <R>_M={(M_forn_35*R_forn_mh025).sum()/M_forn_35.sum():.2f}")
 
-for cname, ep, dl, esf, m1, m2, xi in [channels[0], channels[1], channels[2], channels[5], channels[6], channels[7], channels[8], channels[10]]:
+for cname, ep, dl, esf, m1, m2, xi in [channels[0], channels[1], channels[2], channels[3], channels[4], channels[7], channels[9], channels[11], channels[13]]:
     Rt_f, _, Rs_f, _ = exact_R_bounds(f2_forn, ep, dl, esf, m1, m2, xi)
-    print(f"  Fornax | {cname:42s} | <R_init>={(M_forn_35*Rt_f).sum()/M_forn_35.sum():5.2f} | <R_surv_today>={(M_forn_35*Rs_f).sum()/M_forn_35.sum():5.2f} (wall <= 3-5)")
+    print(f"  Fornax | {cname:43s} | <R_init>={(M_forn_35*Rt_f).sum()/M_forn_35.sum():5.2f} | <R_surv_today>={(M_forn_35*Rs_f).sum()/M_forn_35.sum():5.2f} (wall <= 3-5)")
 
 c_hst = np.polyfit(np.log10(M_m17), f2_m17, 1)
 c_wf  = np.polyfit(np.log10(M_l23), f2_l23, 1)
@@ -793,10 +1014,24 @@ print(f"\nMW 167 surviving GCs: M_GCS_now={M_now_167.sum():.3e} Msun | M_2P_surv
 
 M_2P_halo_tot = 2.25e7 + (2.0 / 3.0) * M_2P_surv_wf
 print(f"MW Halo 2P budget (surv halo GCs + Martell+16 2.25% of 1e9 halo): M_2P,halo_tot = {M_2P_halo_tot:.3e} Msun")
-for lbl, eta_eff in [("AGB std no dil (0.0609)", 0.0609), ("AGB std 50% dil eps=1 (0.1218)", 0.1218), ("AGB std 50% dil eps=0.5 (0.0609)", 0.0609), ("Schiavon+17 inner wall (0.1111)", 1.0/9.0), ("IB max 50% dil (0.2388)", 0.2388), ("SMS eta=0.25 50% dil (0.500)", 0.500)]:
+# Schiavon+17 (1606.05651) Sec. 4.1 inner-Galaxy MDF ratios (15 N-rich out of 214 [Fe/H]<-1 stars):
+fg_sg_100 = (214.0 - 15.0) / 15.0        # 13.267 (100% GC origin hard ceiling -> lam_M >= 0.0754)
+fg_sg_50  = (0.5 * 214.0 - 15.0) / 15.0  # 6.133  (50% GC origin illustrative -> lam_M >= 0.1630)
+print(f"Schiavon+17 Sec. 4.1 (15/214 N-rich at [Fe/H]<-1): 100%-GC ceiling FG/SG <= {fg_sg_100:.2f} (lam_M >= {1/fg_sg_100:.4f}); 50%-GC FG/SG <= {fg_sg_50:.2f} (lam_M >= {1/fg_sg_50:.4f})")
+for lbl, eta_eff in [
+    ("AGB std delta=0 (0.0609)",         k_full["ej_agb59"]),
+    ("AGB std delta=1 eps=1 (0.1218)",   2.0 * k_full["ej_agb59"]),
+    ("AGB std delta=2 eps=1 (0.1827)",   3.0 * k_full["ej_agb59"]),
+    ("AGB std delta=1 eps=0.5 (0.0609)", k_full["ej_agb59"]),
+    ("Schiavon+17 100% wall (0.0754)",   1.0 / fg_sg_100),
+    ("Schiavon+17 50% wall (0.1630)",    1.0 / fg_sg_50),
+    ("IB max delta=1 (0.2388)",          2.0 * k_full["ej_ib_opt"]),
+    ("SMS eta=0.25 delta=1 (0.500)",     0.500),
+]:
     M_1P_req = M_2P_halo_tot / eta_eff
     print(f"  {lbl:34s} -> M_1P,halo^req = {M_1P_req:.3e} Msun ({M_1P_req/1.0e9*100:5.1f}% of 1e9 Msun halo)")
 
-assert 1.0 / 9.0 > k_full["ej_agb59"]
-
-print(f"\nALL ASSERTIONS PASSED SUCCESSFULLY in {time.time() - t0_start:.2f} s.")
+assert 1.0 / fg_sg_100 > k_full["ej_agb59"] and 1.0 / fg_sg_50 > 2.0 * k_full["ej_agb59"]
+print("\n" + "=" * 80)
+print(f"ALL ASSERTIONS PASSED in {time.time() - t0_start:.2f} s.")
+print("=" * 80)

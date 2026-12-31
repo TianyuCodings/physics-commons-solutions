@@ -12,50 +12,102 @@ BLOCK 2: Exact S^2 spherical-harmonic spectral solver & universal constants
   L=36: St_2D^dagger = 0.55579526937932, 2*St_2D^dagger = 1.11159053875863
   L=48: St_2D^dagger = 0.55579526850262, 2*St_2D^dagger = 1.11159053700524
   L=56: St_2D^dagger = 0.55579526850720, 2*St_2D^dagger = 1.11159053701441
+  L=64: St_2D^dagger = 0.55579526850720, 2*St_2D^dagger = 1.11159053701439
+  Master-curve table (St_eff, lambda1^2D*tau, Lambda(-2)*tau, D2_bar^2D, D2^3D):
+    St_eff=0.010000: l1=0.0183585, L(-2)=+0.0059980, D2_bar=1.7929144, D2_3D=2.7929144
+    St_eff=0.030000: l1=0.0487080, L(-2)=+0.1261069, D2_bar=1.4231091, D2_3D=2.4231091
+    St_eff=0.060586: l1=0.0866834, L(-2)=+0.2071381, D2_bar=1.3048928, D2_3D=2.3048928
+    St_eff=0.178320: l1=0.1947292, L(-2)=+0.1844174, D2_bar=1.5189565, D2_3D=2.5189565
+    St_eff=0.300000: l1=0.2761820, L(-2)=+0.1190275, D2_bar=1.7236122, D2_3D=2.7236122
+    St_eff=0.555795: l1=0.4032444, L(-2)=-0.0000000, D2_bar=2.0000000, D2_3D=3.0000000
+    St_eff=1.000000: l1=0.5600036, L(-2)=-0.1565930, D2_bar=2.2682050, D2_3D=3.0000000
+    St_eff=2.000000: l1=0.7982586, L(-2)=-0.4017311, D2_bar=2.5651578, D2_3D=3.0000000
   [PASS] Exact k=2 cubic, 4D fluctuation relation, Lambda(-4)=2, Lambda'(-2)=-1/2.
-  [PASS] St_2D^dagger = 0.555795268507, 2*St_2D^dagger = 1.111590537014, dD2/dSt = 0.827090362
-  [PASS] Global minimum: St_2D^min = 0.0605860147, D2_bar^min = 1.3048927508 (3D D2^min = 2.3048927508)
-  [PASS] Undamped limit: Lambda_0(-2) = -1.0415667246 < 0, large-St offset = 0.999891 -> +1
+  [PASS] St_2D^dagger = 0.5557952685072, 2*St_2D^dagger = 1.1115905370144, dD2/dSt = 0.827090362
+  [PASS] Global min: St_2D^min = 0.0605860097998, D2_bar^min = 1.3048927508 (3D D2^min = 2.3048927508)
+  [PASS] Undamped: Lambda_0(-2) = -1.0415667246 < 0, Lambda_0'(0) = 0.9806904540, offset(1e9) = 0.999891
 
 ==============================================================================
 BLOCK 3: Exact 4D-to-2D caustic projection & sharpness of <n_r^2>
 ==============================================================================
-  [PASS] Caustic South-Pole density Phi_bar(-1) = 2*pi*Phi_S = 0.21204667 > 0.
+  [PASS] South-Pole caustic density Phi_bar(-1) = 2*pi*Phi_S = 0.21204667 > 0.
   [PASS] Fractal (St=0.30): power-law exp = 0.28132 vs exact 2-D2 = 0.27639.
   [PASS] Critical (St=St_2D^dag): dg/d(ln(1/r)) = 0.21204667 (err=3.35e-10).
-  [PASS] Continuous (St=0.80): g(1e-30) = 1.665099 vs exact pole Phi_S/(D2-2) = 1.665112.
+  [PASS] Continuous (St=0.80): g(1e-30) = 1.665099 vs exact pole = 1.665112.
 
 ==============================================================================
-BLOCK 4: Independent 4D Jacobian SDE (St_KY^2D, pairing, & I_{-2}(W))
+BLOCK 4: Independent 4D Jacobian SDE (St_KY^2D, pairing, & exact log-beta I_{-2})
 ==============================================================================
-  [PASS] St=0.2000: SDE I_-2 Lambda(-2) = +0.1700 vs exact S^2 PDE = +0.1728
-  [PASS] St=0.5558: SDE I_-2 Lambda(-2) = +0.0137 vs exact S^2 PDE = -0.0000
-  [PASS] St=0.8000: SDE I_-2 Lambda(-2) = -0.0960 vs exact S^2 PDE = -0.0919
-  [PASS] St_KY^2D = 0.18028, ratio St_2D^dagger / St_KY^2D = 3.083 (strictly > 3).
-  [PASS] At St_2D^dagger: l1 = 0.40438 (exact 0.40324), l1+l2 = +0.2454 > 0.
+  [PASS] Log-beta I_{-d}(W) matches exact analytic/quad benchmarks (d=2,3) to < 1e-6.
+  [PASS] St=0.2000: SDE log-beta I_-2 Lambda(-2) = +0.1678 vs exact PDE = +0.1728
+  [PASS] St=0.5558: SDE log-beta I_-2 Lambda(-2) = +0.0140 vs exact PDE = -0.0000
+  [PASS] St=0.8000: SDE log-beta I_-2 Lambda(-2) = -0.0967 vs exact PDE = -0.0919
+  [PASS] St_KY^2D = 0.17832 +/- 0.00088, ratio Fr_cr/Fr_KY = 3.117 +/- 0.015.
+  [PASS] At St_2D^dagger: l1 = 0.40414 (exact 0.40324), l1+l2 = +0.2460 > 0.
 
 ==============================================================================
 BLOCK 5: Full 6D nonlinear pair SDE (r_z-factorization) & 6D singular perturbation
 ==============================================================================
-  [PASS] 6D nonlinear SDE r_z uniformity max dev: sub=0.0187, crit=0.0103, sup=0.0098 (<2.5%).
-  [PASS] Coarse-grained <n_r^2>(r=0.05): sub(0.20)=5.51 > crit(0.556)=2.42 > sup(1.50)=1.53.
-  [PASS] 6D singular perturbation (St_2D=0.417): l2 lifts from +0.0076 (eps_v=0) to +0.0814 (0.02) to +0.1237 (0.05); sum3 rises +0.1691 -> +0.2897.
+  [PASS] 6D nonlinear SDE r_z uniformity max dev: sub=0.0221, crit=0.0240, sup=0.0098.
+  [PASS] Coarse-grained <n_r^2>(r=0.05): sub(0.20)=5.12 > crit(0.556)=2.71 > sup(1.50)=1.52.
+  [PASS] 6D singular perturbation (St_2D=0.417):
+         eps_v=0.00 -> l2=+0.0122, sum3=+0.1667, L_6D(-3)[5,8]=+0.0440
+         eps_v=0.02 -> l2=+0.0872, sum3=+0.2328, L_6D(-3)[5,8]=-0.0194
+         eps_v=0.05 -> l2=+0.1112, sum3=+0.2850, L_6D(-3)[5,8]=-0.0740
 
 ==============================================================================
-BLOCK 6: Re_lambda scaling of c_0(Re_lambda) & live 3D Navier-Stokes DNS
+BLOCK 6: Re_lambda scaling, literature reconciliations & 17-run DNS reanalysis
 ==============================================================================
-  [PASS] Pope K41 asymptote: c_0(inf) = 1.39878, Fr_cr(inf, Re->inf) = 0.7947, (c0(inf)-c0)*sqrt(Re_lam) ~ 4.56.
-  [PASS] Ireland et al. (2016) Re_lam=398, Fr=0.052 reconciliation: linear=0.792 vs exact nonlinear 2-D2_bar=0.607 (DNS measured 0.618).
-  Live 48^3 3D NS DNS (130.2s): Re_lam=29.2, kmax*eta=1.57, eps=0.985, S3=-0.441, c0=0.8052 (Fr_cr_th(inf)=1.381)
-    St=1.0, Fr= inf: sum3*tau = -0.0666, Lambda(-3)*tau = +0.2205
-    St=4.0, Fr= inf: sum3*tau = +0.4536, Lambda(-3)*tau = -0.1896
-    St=4.0, Fr=0.22: sum3*tau = -0.0571, Lambda(-3)*tau = +0.2254
-    St=4.0, Fr=0.55: sum3*tau = +0.1031, Lambda(-3)*tau = +0.1149
-    St=4.0, Fr=2.50: sum3*tau = +0.4213, Lambda(-3)*tau = -0.1583
-    St=5.0, Fr=0.95: sum3*tau = +0.2810, Lambda(-3)*tau = -0.0068
-    St=10.0, Fr=0.95: sum3*tau = +0.1782, Lambda(-3)*tau = +0.0700
-  [PASS] Live 3D NS DNS confirms finite-Fr transition, Fr_cr > Fr_KY, St_cr(inf) bracket, and re-entrant Fr=0.95 transition.
+  [PASS] Pope K41: c0(inf)=1.39878, Fr_cr(inf,inf)=0.7947; Ireland (Re=398,Fr=0.052): linear=0.792 vs exact nonlinear=0.607 (DNS ~0.62).
+  [48^3 (R=8)] T_tot=2625 tau_eta | Re_lam=28.99+/-0.14, kmax*eta=1.564, S3=-0.418, c0=0.8031+/-0.0016 (12c0=9.64) -> Fr_KY^th=0.444, Fr_cr^th=1.384+/-0.003
+  [64^3 (R=4)] T_tot= 850 tau_eta | Re_lam=38.62+/-0.48, kmax*eta=1.540, S3=-0.427, c0=0.8909+/-0.0041 (12c0=10.69) -> Fr_KY^th=0.400, Fr_cr^th=1.248+/-0.006
+  [96^3 (R=2)] T_tot= 236 tau_eta | Re_lam=54.39+/-2.76, kmax*eta=1.504, S3=-0.480, c0=0.9905+/-0.0161 (12c0=11.89) -> Fr_KY^th=0.360, Fr_cr^th=1.122+/-0.018
+  [PASS] Weighted K41 DNS fit: c0(Re) = 1.4684 - 3.58*Re^(-1/2) -> 12*c0(70) = 12.48.
+  [48^3 R=8] Fr=inf: St_KY=1.364+/-0.004 | St_cr: [3.5,6.5]=2.504+/-0.019 | [4.5,7.5]=2.511+/-0.028 | [5.0,8.0]=2.514+/-0.026 | [6.0,9.0]=2.517+/-0.022
+    St= 3.0: Fr_KY=0.316+/-0.003 | [3.5,6.5]=1.026+/-0.039 | [4.5,7.5]=1.071+/-0.047 | [5.0,8.0]=1.099+/-0.045 | [6.0,9.0]=1.100+/-0.026
+    St= 5.0: Fr_KY=0.392+/-0.004 | [3.5,6.5]=0.822+/-0.017 | [4.5,7.5]=0.830+/-0.022 | [5.0,8.0]=0.834+/-0.022 | [6.0,9.0]=0.834+/-0.014
+    St= 7.0: Fr_KY=nan+/-nan | [3.5,6.5]=0.891+/-0.014 | [4.5,7.5]=0.898+/-0.011 | [5.0,8.0]=0.898+/-0.014 | [6.0,9.0]=0.907+/-0.021
+    St=10.0: Fr_KY=0.484+/-0.014 | [3.5,6.5]=1.059+/-0.031 | [4.5,7.5]=1.051+/-0.033 | [5.0,8.0]=1.033+/-0.039 | [6.0,9.0]=1.029+/-0.036
+    St=18.0: Fr_KY=0.565+/-0.016 | [3.5,6.5]=1.170+/-0.037 | [4.5,7.5]=1.259+/-0.082 | [5.0,8.0]=1.285+/-0.092 | [6.0,9.0]=1.310+/-0.073
+  [48^3 R=8] Re-entrant slice at Fr=1.00 (window [6.0, 9.0]):
+    St= 1.0, Fr=1.00: L(-3)*tau = +0.1966 +/- 0.0012 (Neff=114181)
+    St= 3.0, Fr=1.00: L(-3)*tau = +0.0108 +/- 0.0038 (Neff=14072)
+    St= 5.0, Fr=1.00: L(-3)*tau = -0.0557 +/- 0.0057 (Neff=6634)
+    St= 7.0, Fr=1.00: L(-3)*tau = -0.0537 +/- 0.0079 (Neff=5150)
+    St=10.0, Fr=1.00: L(-3)*tau = +0.0149 +/- 0.0177 (Neff=2236)
+    St=18.0, Fr=1.00: L(-3)*tau = +0.0836 +/- 0.0154 (Neff=2469)
+  [PASS] Paired 8-run z-scores at Fr=1.00 [6,9]: St=3 vs 5 (+12.87s), St=10 vs 5 (+3.71s), St=18 vs 5 (+10.35s).
+  [48^3 R=8] Fr=0.95 [6,9]: St=5 -> -0.0324+/-0.0058 (Neff=6941), St=10 -> +0.0221+/-0.0102 (Neff=3098), paired z=+4.54s.
+  [48^3 R=8] Particle-number N_p convergence at [6.0, 9.0]:
+    St= 3.0, Fr=1.00: 96:+0.0137+/-0.0075 | 192:+0.0126+/-0.0052 | 384:+0.0089+/-0.0042 | 768:+0.0108+/-0.0038
+    St= 5.0, Fr=0.95: 96:-0.0279+/-0.0117 | 192:-0.0225+/-0.0085 | 384:-0.0306+/-0.0064 | 768:-0.0324+/-0.0058
+    St= 5.0, Fr=1.00: 96:-0.0585+/-0.0088 | 192:-0.0615+/-0.0069 | 384:-0.0562+/-0.0060 | 768:-0.0557+/-0.0057
+    St=10.0, Fr=0.95: 96:+0.0115+/-0.0137 | 192:+0.0085+/-0.0118 | 384:+0.0224+/-0.0138 | 768:+0.0221+/-0.0102
+    St=18.0, Fr=1.00: 96:+0.0812+/-0.0152 | 192:+0.0836+/-0.0142 | 384:+0.0808+/-0.0149 | 768:+0.0836+/-0.0154
+  [64^3 R=4] Fr=inf: St_KY=1.442+/-0.016, St_cr[5,8]=2.646+/-0.036
+    St= 3.0: Fr_KY=0.278+/-0.007, Fr_cr[5,8]=1.291+/-0.072
+    St= 5.0: Fr_KY=0.343+/-0.008, Fr_cr[5,8]=0.779+/-0.008
+    St=10.0: Fr_KY=0.420+/-0.013, Fr_cr[5,8]=0.892+/-0.032
+    St=18.0: Fr_KY=0.508+/-0.019, Fr_cr[5,8]=1.036+/-0.091
+  [64^3 R=4] Re-entrant Fr=0.85 [5,8]: St=3 (+0.0252+/-0.0056) -> St=5 (-0.0279+/-0.0080, z=+5.27s) -> St=18 (+0.0796+/-0.0431, z=+2.78s)
+  [64^3 R=4] 2D-Kraichnan check (10.75, 0.222): l=(+0.1215,+0.0029,-0.1894), L(-3)[5,8]=+0.2118+/-0.0118 (th: +0.1268, 0, -0.1804; +0.2175)
+  [96^3 R=2, 1 run-dof] Fr=inf (2-pt St=1,4): St_KY=1.513+/-0.036, St_cr[5,8]=3.008+/-0.207 | St=5 Fr_cr=0.740+/-0.054, St=10 Fr_cr=0.774+/-0.044 | (10,0.20) L(-3)=+0.2318+/-0.0163 (th: +0.2174)
+  [PASS] Convergence controls at Fr=1.00 [6,9]: Np(96..768) spread=0.0057; seed101-trilin St=5/18=(-0.0264+/-0.0255 / +0.1512+/-0.0645); tricubic St=5/18=(-0.0379+/-0.0198 / +0.1350+/-0.0310); Np=3072 St=5/18=(-0.0357+/-0.0170 / +0.1329+/-0.0314); dt/2 St=5/10/18=(-0.0748+/-0.0191 / +0.0288+/-0.0376 / +0.0715+/-0.0580).
 
 ==============================================================================
-ALL VERIFICATION ASSERTIONS PASSED IN 156.2s!
+BLOCK 7: Live self-contained 48^3 3D NS DNS check (pure numpy/scipy, with SEs)
+==============================================================================
+  Live 48^3 DNS (103.5s): Re_lam=30.3, c0=0.8190 (Fr_cr_th=1.357), S3=-0.372
+    St= 1.0, Fr= inf (nw=10): sum3*tau=-0.0625+/-0.0034, L(-3)[5,8]*tau=+0.2035+/-0.0039
+    St= 4.0, Fr= inf (nw= 2): sum3*tau=+0.4446+/-0.0112, L(-3)[5,8]*tau=-0.1861+/-0.0267
+    St= 4.0, Fr=0.22 (nw= 2): sum3*tau=-0.0507+/-0.0052, L(-3)[5,8]*tau=+0.1821+/-0.0137
+    St= 4.0, Fr=0.55 (nw= 2): sum3*tau=+0.1079+/-0.0083, L(-3)[5,8]*tau=+0.0743+/-0.0167
+    St= 4.0, Fr=2.50 (nw= 2): sum3*tau=+0.4100+/-0.0112, L(-3)[5,8]*tau=-0.2023+/-0.0185
+    St= 5.0, Fr=0.95 (nw= 2): sum3*tau=+0.3028+/-0.0048, L(-3)[5,8]*tau=-0.0361+/-0.0258
+    St= 5.0, Fr=1.00 (nw= 2): sum3*tau=+0.3185+/-0.0085, L(-3)[5,8]*tau=-0.0512+/-0.0179
+    St=10.0, Fr=0.95 (nw= 1): sum3*tau=+0.2076+/-0.0095, L(-3)[5,8]*tau=+0.0035+/-0.0287
+  [PASS] Live 48^3 3D NS DNS confirms finite-Fr transition, Fr_cr > Fr_KY, and re-entrant dip (with SEs).
+
+==============================================================================
+ALL VERIFICATION ASSERTIONS PASSED IN 149.6s!
 ==============================================================================

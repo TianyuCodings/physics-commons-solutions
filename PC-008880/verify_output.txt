@@ -1,53 +1,109 @@
 ========================================================================
-  PC-008880 VERIFICATION SUITE (stdlib + numpy + scipy ONLY)
+  PC-008880 VERIFICATION SUITE (stdlib + numpy + scipy ONLY, workers=8)
 ========================================================================
 
 [Module 1] 1D Machida-Nakanishi benchmark & 3D soliton-lattice moduli
   1D h=0.65: analytic L_eq=3.6797, sigma_1D=-0.042035, num(L=8)=-0.041537 (strictly repulsive OK)
   3D T=0: h_c1(0)=0.66597 Delta_0 (Matsuo/Yoshida-Yip: 0.665), m_dw(0)=1.6810 N_0 v_F
-  3D T=0.05, h=0.675, L=4.0: rho_perp/rho_BCS=0.8265, rho_par_unif=0.9880, rho_par_cc=0.9899 (j_var=7.71e-03)
-  3D T=0.05 E_wall(L=3,4,6) = [-0.015794, -0.018084, -0.018415] (strictly repulsive OK)
+  3D T=0.05, h=0.675, L=4.0: rho_perp/rho_BCS=0.8265, rho_par_unif=0.9880, rho_par_cc=0.9899 (j_var=7.74e-03)
+  3D T=0.05 E_wall(L=3,4,6) = [-0.015794, -0.018084, -0.018415] (strictly repulsive OK) [10.0s]
 
-[Module 2] 3D Smectic Bend Modulus K(L) & Refutation of Radzihovsky Eq. Khc1 (T=0.10)
+[Module 2] 3D Smectic Bend Modulus K(L) = kappa_dw/L (Radzihovsky Sec. IV.2.2) & Verified Equilibrium Sweep (T=0.10)
+  3D T=0.10 (dz=0.05): h_c1(0.10)=0.65855 Delta_0 (sigma(0.658)=+9.47e-04, sigma(0.659)=-7.86e-04)
   L= 6.0 (h=0.665): E0=+4.60e-05, K=0.013554, L*K=0.08132, rho_perp=0.7219, rho_par=0.8718
-  L= 8.0 (h=0.665): E0=+3.46e-05, K=0.010159, L*K=0.08128, rho_perp=0.7519, rho_par=0.8644
+  L= 8.0 (h=0.665): E0=+3.46e-05, K=0.010160, L*K=0.08128, rho_perp=0.7519, rho_par=0.8644
   L=12.0 (h=0.665): E0=+2.54e-05, K=0.006773, L*K=0.08128, rho_perp=0.7819, rho_par=0.8569
-  Eq h=0.658, L_eq=8.95: B=0.000210, K=0.009253, K*q0^2/B=5.420, rho4e_p/(B/q0^2)=18.95, C_perp=-6.11e-06
-  Eq h=0.660, L_eq=4.05: B=0.005049, K=0.020140, K*q0^2/B=2.400, rho4e_p/(B/q0^2)=3.37, C_perp=-2.44e-04
-  Eq h=0.665, L_eq=3.30: B=0.019055, K=0.023401, K*q0^2/B=1.113, rho4e_p/(B/q0^2)=1.24, C_perp=-5.03e-04
-  Eq h=0.685, L_eq=2.50: B=0.073757, K=0.024078, K*q0^2/B=0.516, rho4e_p/(B/q0^2)=0.43, C_perp=-1.40e-03
-  Eq h=0.695, L_eq=2.30: B=0.101758, K=0.022874, K*q0^2/B=0.419, rho4e_p/(B/q0^2)=0.31, C_perp=-1.57e-03
+  Eq h=0.6587, L=5.10: dOm-BCS=-4.92e-05, B=0.000635, Bt=0.001674, K=0.016211, L*K=0.08267, Kq2/B=9.682, rp=0.8863, rt=0.7165, rbar/Bt=76.56, r4p/Bt=17.83, Cp=-2.0e-04
+  Eq h=0.6600, L=4.05: dOm-BCS=-5.63e-04, B=0.005049, Bt=0.008391, K=0.020140, L*K=0.08157, Kq2/B=2.400, rp=0.8898, rt=0.6780, rbar/Bt=14.74, r4p/Bt= 3.37, Cp=-2.4e-04
+  Eq h=0.6650, L=3.30: dOm-BCS=-3.01e-03, B=0.019055, Bt=0.021025, K=0.023401, L*K=0.07722, Kq2/B=1.113, rp=0.8891, rt=0.6248, rbar/Bt= 5.57, r4p/Bt= 1.24, Cp=-5.0e-04
+  Eq h=0.6850, L=2.45: dOm-BCS=-1.57e-02, B=0.082852, Bt=0.050389, K=0.023929, L*K=0.05863, Kq2/B=0.475, rp=0.8630, rt=0.4751, rbar/Bt= 1.92, r4p/Bt= 0.39, Cp=+1.7e-04
+  Eq h=0.6950, L=2.25: dOm-BCS=-2.33e-02, B=0.114150, Bt=0.058552, K=0.022491, L*K=0.05061, Kq2/B=0.384, rp=0.8405, rt=0.3981, rbar/Bt= 1.45, r4p/Bt= 0.28, Cp=+7.8e-04
+  Eq h=0.7150, L=2.00: dOm-BCS=-4.06e-02, B=0.147536, Bt=0.059794, K=0.020969, L*K=0.04194, Kq2/B=0.351, rp=0.7578, rt=0.2167, rbar/Bt= 0.92, r4p/Bt= 0.15, Cp=-1.5e-03
+  Module 2 OK [39.8s]
 
-[Module 3] 3D Spherical pi-Wall Gaussian Saddle-Splay Modulus kappa_bar_dw (T=0.12)
-  T=0.12, h_c1=0.655445: kappa_dw=0.07752, 2*kap_rig=0.16130, 2*kap_rig+kbar=0.13422 (fit_res=3.63e-04)
-  => kappa_bar_dw = -0.02708 N_0 v_F^3/Delta_0,  gamma_G = -kappa_bar/kappa = 0.3493 in (0, 10/9 = 1.111)
+[Module 3] 3D Spherical pi-Wall Gaussian Saddle-Splay Modulus kappa_bar_dw(T) at T=0.12, 0.16, 0.18, 0.20
+  T=0.12, h_c1=0.655534: kap_dw=0.07749, 2*kap_rig=0.16124, 2*kr+kb=0.13490 (res=3.56e-04)
+    => kappa_bar_dw=-0.02633, gamma_G=0.3398 in (0, 10/9), m_dw=1.7335, xi_dw=0.6361, rho_bulk=0.7551
+  T=0.16, h_c1=0.649060: kap_dw=0.06009, 2*kap_rig=0.12269, 2*kr+kb=0.10332 (res=3.50e-04)
+    => kappa_bar_dw=-0.01937, gamma_G=0.3224 in (0, 10/9), m_dw=1.6883, xi_dw=0.7000, rho_bulk=0.5335
+  T=0.18, h_c1=0.645224: kap_dw=0.04959, 2*kap_rig=0.10058, 2*kr+kb=0.08536 (res=3.11e-04)
+    => kappa_bar_dw=-0.01522, gamma_G=0.3069 in (0, 10/9), m_dw=1.6378, xi_dw=0.7440, rho_bulk=0.4231
+  T=0.20, h_c1=0.640943: kap_dw=0.03903, 2*kap_rig=0.07876, 2*kr+kb=0.06757 (res=2.39e-04)
+    => kappa_bar_dw=-0.01119, gamma_G=0.2868 in (0, 10/9), m_dw=1.5670, xi_dw=0.8001, rho_bulk=0.3195
+  Module 3 OK [44.7s]
 
-[Module 4] Cold-Atom 1/(k_F a) SF4-Nm Window, 3D Duality Check, and T=0 Quantum Bound
-  Yoshida-Yip benchmark (Delta_0/mu=0.20): 1/(k_F a) = -1.0578 (published: -1.0676), E_F/Delta_0 = 5.207
-  D0/mu=0.10 (1/kFa=-1.509): kap/T=13.41, xi_top/xi= 4.67e+07 << xi_K/xi= 2.49e+24, dh_melt/D0=9.49e-20, T4e/T=12.69
-  D0/mu=0.20 (1/kFa=-1.058): kap/T= 3.55, xi_top/xi= 1.07e+02 << xi_K/xi= 2.86e+06, dh_melt/D0=2.58e-07, T4e/T=3.36
-  D0/mu=0.29 (1/kFa=-0.815): kap/T= 1.81, xi_top/xi= 1.08e+01 << xi_K/xi= 1.96e+03, dh_melt/D0=9.67e-05, T4e/T=1.71
+[Module 4] Cold-Atom SF4-Nm Window Strictly Inside 1/(k_F a) <= -0.845 (T=0.12..0.20) & 3D Duality Check
+  Yoshida-Yip benchmarks: D0/mu=0.20 => 1/(k_F a)=-1.0578 (published -1.0676); LO edge 1/(k_F a)=-0.845 => D0/mu=0.2769
+  --- T = 0.12 Delta_0 (kap_dw=0.07749, kbar=-0.02633, gamma_G=0.3398, rho_bulk=0.7551) ---
+    1/kFa=-1.5000 (D0/mu=0.1013, EF/D0=9.990): kap/T=13.06, xi_top/xi= 1.85e+07, xi_K/xi= 5.72e+23, dh_melt/D0=5.70e-19, T4e/T=11.66 [SF4-Nm]
+    1/kFa=-1.0676 (D0/mu=0.1970, EF/D0=5.280): kap/T= 3.65, xi_top/xi= 1.07e+02, xi_K/xi= 4.34e+06, dh_melt/D0=2.17e-07, T4e/T= 3.26 [SF4-Nm]
+    1/kFa=-0.9000 (D0/mu=0.2546, EF/D0=4.175): kap/T= 2.28, xi_top/xi= 1.86e+01, xi_K/xi= 1.41e+04, dh_melt/D0=1.85e-05, T4e/T= 2.04 [SF4-Nm]
+    1/kFa=-0.8500 (D0/mu=0.2748, EF/D0=3.899): kap/T= 1.99, xi_top/xi= 1.28e+01, xi_K/xi= 4.16e+03, dh_melt/D0=5.12e-05, T4e/T= 1.78 [SF4-Nm]
+  --- T = 0.16 Delta_0 (kap_dw=0.06009, kbar=-0.01937, gamma_G=0.3224, rho_bulk=0.5335) ---
+    1/kFa=-1.5000 (D0/mu=0.1013, EF/D0=9.990): kap/T= 7.60, xi_top/xi= 1.02e+04, xi_K/xi= 6.57e+13, dh_melt/D0=3.61e-12, T4e/T= 6.18 [SF4-Nm]
+    1/kFa=-1.0676 (D0/mu=0.1970, EF/D0=5.280): kap/T= 2.12, xi_top/xi= 1.32e+01, xi_K/xi= 7.25e+03, dh_melt/D0=2.78e-05, T4e/T= 1.73 [SF4-Nm]
+    1/kFa=-0.9000 (D0/mu=0.2546, EF/D0=4.175): kap/T= 1.33, xi_top/xi= 5.01e+00, xi_K/xi= 2.59e+02, dh_melt/D0=4.93e-04, T4e/T= 1.08 [SF4-Nm]
+    1/kFa=-0.8500 (D0/mu=0.2748, EF/D0=3.899): kap/T= 1.16, xi_top/xi= 4.08e+00, xi_K/xi= 1.27e+02, dh_melt/D0=9.77e-04, T4e/T= 0.94 [T4e<T (depaired)]
+  --- T = 0.18 Delta_0 (kap_dw=0.04959, kbar=-0.01522, gamma_G=0.3069, rho_bulk=0.4231) ---
+    1/kFa=-1.5000 (D0/mu=0.1013, EF/D0=9.990): kap/T= 5.57, xi_top/xi= 6.31e+02, xi_K/xi= 1.37e+10, dh_melt/D0=1.33e-09, T4e/T= 4.36 [SF4-Nm]
+    1/kFa=-1.0676 (D0/mu=0.1970, EF/D0=5.280): kap/T= 1.56, xi_top/xi= 6.06e+00, xi_K/xi= 6.79e+02, dh_melt/D0=1.85e-04, T4e/T= 1.22 [SF4-Nm]
+    1/kFa=-0.9000 (D0/mu=0.2546, EF/D0=4.175): kap/T= 0.97, xi_top/xi= 3.08e+00, xi_K/xi= 5.89e+01, dh_melt/D0=1.82e-03, T4e/T= 0.76 [T4e<T (depaired)]
+    1/kFa=-0.8500 (D0/mu=0.2748, EF/D0=3.899): kap/T= 0.85, xi_top/xi= 2.67e+00, xi_K/xi= 3.50e+01, dh_melt/D0=3.19e-03, T4e/T= 0.66 [T4e<T (depaired)]
+  --- T = 0.20 Delta_0 (kap_dw=0.03903, kbar=-0.01119, gamma_G=0.2868, rho_bulk=0.3195) ---
+    1/kFa=-1.5000 (D0/mu=0.1013, EF/D0=9.990): kap/T= 3.95, xi_top/xi= 7.13e+01, xi_K/xi= 1.51e+07, dh_melt/D0=1.47e-07, T4e/T= 2.96 [SF4-Nm]
+    1/kFa=-1.0676 (D0/mu=0.1970, EF/D0=5.280): kap/T= 1.10, xi_top/xi= 3.29e+00, xi_K/xi= 1.01e+02, dh_melt/D0=8.85e-04, T4e/T= 0.83 [T4e<T (depaired)]
+    1/kFa=-0.9000 (D0/mu=0.2546, EF/D0=4.175): kap/T= 0.69, xi_top/xi= 2.11e+00, xi_K/xi= 1.79e+01, dh_melt/D0=5.54e-03, T4e/T= 0.52 [T4e<T (depaired)]
+    1/kFa=-0.8500 (D0/mu=0.2748, EF/D0=3.899): kap/T= 0.60, xi_top/xi= 1.92e+00, xi_K/xi= 1.24e+01, dh_melt/D0=8.80e-03, T4e/T= 0.45 [T4e<T (depaired)]
   3D anisotropic Frank dual propagator Pi_T^-1 matches Radzihovsky Eq. (Hd) to < 1e-14.
+  Dilute Helfrich MC point (T=0.16, 1/kFa=-0.90, L=xi_top=3.51): Kq2/B_H=28.94, rho_bar/Bt_H=150.3 [0.1s]
 
-[Module 5] Nonperturbative 3D Monte Carlo (Model A Anisotropic Frank & Model B Full SO(3))
-  MC unit tests PASSED (Model A dE < 1e-12; Model B exact local Z_2 gauge invariance < 1e-11).
-  Model A Physical Frank (K1=0.8):
-    T=1.10 [LO    ]: Yth_z(L=8,12)=(+0.311,+0.310), L*Y4=(8.18,12.27), inv_K2=(0.37,0.24)
-    T=1.90 [SF4-Nm]: Yth_z(L=8,12)=(-0.003,+0.005), L*Y4=(4.45,6.83), inv_K2=(1.34,1.21)
-    T=2.80 [FL_N  ]: Yth_z(L=8,12)=(-0.001,-0.002), L*Y4=(-0.07,0.13), inv_K2=(0.92,1.51)
-  Model A Maxwell Control (K1=0.0):
-    T=1.10 [LO    ]: Yth_z(L=8,12)=(+0.281,+0.270), L*Y4=(8.17,12.24), inv_K2=(0.40,0.30)
-    T=1.90 [SF4-Nm]: Yth_z(L=8,12)=(+0.000,-0.002), L*Y4=(4.35,6.81), inv_K2=(1.19,0.82)
-    T=2.80 [FL_N  ]: Yth_z(L=8,12)=(+0.002,-0.001), L*Y4=(0.03,0.16), inv_K2=(1.03,1.38)
-  Model B Full SO(3) RP^2 Nematic (near h_c1^+: J=0.25, J4=1.0, K_LL=1.6):
-    T=0.60 [LO    ]: S_peak=(0.639,0.632), S_nem=(0.910,0.910), L*Y4=(7.94,11.92)
-    T=1.40 [SF4-Nm]: S_peak=(0.038,0.012), S_nem=(0.722,0.714), L*Y4=(5.72,8.60)
-    T=2.05 [SF4-I ]: S_peak=(0.027,0.010), S_nem=(0.127,0.062), L*Y4=(2.61,4.11)
-    T=2.70 [FL_I  ]: S_peak=(0.028,0.010), S_nem=(0.060,0.032), L*Y4=(0.08,-0.03)
-  Model B Negative Control (near h_c2^-: J=1.0, J4=0.0, K_LL=0.8, L=12):
-    T=1.35 [LO  ]: S_peak=0.505, S_nem=0.527, Y4=+0.253
-    T=1.75 [FL_I]: S_peak=0.018, S_nem=0.032, Y4=+0.008 (simultaneous collapse, NO SF4-Nm!)
+[Module 5] Microscopically Mapped Nonperturbative 3D Monte Carlo (Models A, B & Exact Villain)
+  MC unit tests PASSED (Model A Ax/Ay/OR <1e-12; Model B phase/dir/Z2 <1e-11; Villain Z2/Poisson/d2H/LUT OK).
+  Mapped Model A Low-h (h=0.6587) Physical Frank (K1=K2=K3=1.0): Jp=0.1274, Jt=0.1274, J4p=5.557, J4t=4.480
+    T= 0.35 [LO    ]: Yth_z=(+0.176±0.001, +0.172±0.001), L*Y4p=(35.76±0.00,  53.63±0.00), inv_K2=(0.83±0.05, 0.63±0.03), U4=0.6667±0.0000
+    T= 1.00 [SF4-Nm]: Yth_z=(+0.004±0.003, -0.006±0.002), L*Y4p=(34.61±0.01,  51.93±0.00), inv_K2=(1.09±0.05, 0.89±0.07), U4=0.6667±0.0000
+    T= 8.00 [SF4-Nm]: Yth_z=(-0.001±0.001, +0.000±0.000), L*Y4p=(20.42±0.20,  30.70±0.21), inv_K2=(0.95±0.04, 0.97±0.03), U4=0.6661±0.0000
+    T=14.00 [FL_N  ]: Yth_z=(-0.000±0.000, -0.000±0.000), L*Y4p=(-0.47±0.51,   0.28±0.81), inv_K2=(0.96±0.05, 1.02±0.04), U4=0.3910±0.0486
+  Mapped Model A Low-h (h=0.6587) Maxwell Control (K1=0.0): Jp=0.1274, Jt=0.1274, J4p=5.557, J4t=4.480
+    T= 0.35 [LO    ]: Yth_z=(+0.169±0.001, +0.167±0.001), L*Y4p=(35.75±0.00,  53.63±0.00), inv_K2=(0.83±0.04, 0.64±0.03), U4=0.6667±0.0000
+    T= 1.00 [SF4-Nm]: Yth_z=(+0.004±0.003, -0.002±0.005), L*Y4p=(34.61±0.01,  51.93±0.01), inv_K2=(1.02±0.03, 1.01±0.02), U4=0.6667±0.0000
+    T= 8.00 [SF4-Nm]: Yth_z=(-0.000±0.001, -0.000±0.000), L*Y4p=(20.78±0.18,  30.61±0.24), inv_K2=(0.99±0.04, 1.02±0.04), U4=0.6661±0.0001
+    T=14.00 [FL_N  ]: Yth_z=(+0.000±0.000, -0.000±0.000), L*Y4p=( 0.04±0.38,  -1.20±0.69), inv_K2=(0.90±0.05, 1.01±0.05), U4=0.4103±0.0556
+  Mapped Model A High-h Control (h=0.715, SAME mapping): Jp=1.234, Jt=0.745, J4p=0.686, J4t=0.000, Jct=0.244, K=0.351
+    T= 0.80: Yth_z=(+2.126±0.003, +2.126±0.001), L*Y4p=( 2.36±0.00,  3.54±0.01), inv_K2=(0.29±0.01, 0.15±0.01), U4=0.6665±0.0000
+    T= 1.40: Yth_z=(+1.622±0.011, +1.604±0.016), L*Y4p=( 1.44±0.03,  2.24±0.02), inv_K2=(0.61±0.04, 0.29±0.02), U4=0.6650±0.0004
+    T= 1.55: Yth_z=(+1.295±0.033, +1.222±0.035), L*Y4p=( 1.02±0.02,  1.49±0.03), inv_K2=(0.81±0.05, 0.46±0.02), U4=0.6629±0.0003
+    T= 1.70: Yth_z=(+0.275±0.142, +0.381±0.114), L*Y4p=( 0.18±0.07, -0.05±0.14), inv_K2=(2.16±0.18, 2.75±0.17), U4=0.4760±0.0546
+    T= 2.00: Yth_z=(+0.101±0.074, -0.115±0.100), L*Y4p=( 0.00±0.05,  0.08±0.06), inv_K2=(2.92±0.13, 2.78±0.17), U4=0.3350±0.0461
+  Mapped Model B Bare Low-h (h=0.6587): J=0.1549, J4=5.853, Jc=0.0000, K_LL=1.000
+    T=0.50 [LO    ]: S_peak=(0.5169±0.0044, 0.4968±0.0077), S_nem=(0.879±0.001, 0.874±0.001), L*Y4=(46.53±0.00, 69.81±0.00)
+    T=0.80 [SF4-Nm]: S_peak=(0.0388±0.0008, 0.0150±0.0003), S_nem=(0.768±0.004, 0.763±0.002), L*Y4=(45.88±0.01, 68.82±0.00)
+    T=0.95 [SF4-Nm]: S_peak=(0.0329±0.0010, 0.0115±0.0002), S_nem=(0.690±0.004, 0.667±0.003), L*Y4=(45.64±0.01, 68.46±0.00)
+    T=1.25 [SF4-I ]: S_peak=(0.0283±0.0004, 0.0097±0.0001), S_nem=(0.106±0.009, 0.056±0.003), L*Y4=(45.20±0.01, 67.77±0.01)
+    Hot-start check T=0.80 L=12: S_peak=0.0145±0.0003, S_nem=0.761±0.002, L*Y4=68.82±0.00 (matches cold start!)
+  Mapped Model B Dilute Helfrich (T=0.16, 1/kFa=-0.90, L=xi_top): J=0.0518, J4=3.870, Jc=0.0000, K_LL=1.000
+    T= 0.15 [LO    ]: S_peak=(0.6013±0.0046, 0.5929±0.0042), S_nem=(0.965±0.000, 0.965±0.000), L*Y4=(30.90±0.00, 46.35±0.00)
+    T= 0.55 [SF4-Nm]: S_peak=(0.0278±0.0006, 0.0097±0.0001), S_nem=(0.858±0.002, 0.852±0.001), L*Y4=(30.23±0.00, 45.34±0.00)
+    T= 0.85 [SF4-Nm]: S_peak=(0.0266±0.0003, 0.0091±0.0001), S_nem=(0.738±0.003, 0.723±0.002), L*Y4=(29.80±0.01, 44.70±0.01)
+    T= 1.30 [SF4-I ]: S_peak=(0.0264±0.0005, 0.0091±0.0001), S_nem=(0.105±0.006, 0.056±0.003), L*Y4=(29.16±0.00, 43.75±0.01)
+    T=10.00 [FL_I  ]: S_peak=(0.0263±0.0003, 0.0095±0.0001), S_nem=(0.037±0.001, 0.021±0.001), L*Y4=(0.09±0.40, 0.06±0.67)
+    Hot-start check T=0.85 L=12: S_peak=0.0091±0.0001, S_nem=0.727±0.002, L*Y4=44.71±0.00 (matches cold start!)
+  Mapped Model B High-h Control (h=0.715, SAME mapping => J4=0): J=1.0000, J4=0.0000, Jc=0.0454, K_LL=0.2550
+    T=1.05 [LO  ]: S_peak=(0.6121±0.0142, 0.6333±0.0049), S_nem=(0.421±0.005, 0.438±0.002), Y4=(+0.315±0.003, +0.324±0.002)
+    T=1.18 [crit]: S_peak=(0.1561±0.0158, 0.0996±0.0122), S_nem=(0.097±0.013, 0.125±0.013), Y4=(+0.188±0.011, +0.206±0.007)
+    T=1.26 [iso ]: S_peak=(0.1100±0.0058, 0.0442±0.0029), S_nem=(0.060±0.005, 0.037±0.003), Y4=(+0.091±0.016, +0.012±0.015)
+    T=1.32 [FL_I]: S_peak=(0.0819±0.0038, 0.0300±0.0009), S_nem=(0.045±0.002, 0.027±0.002), Y4=(+0.034±0.014, -0.013±0.017)
+  Exact Villain Model B (ZERO cosine J4!) Dilute Helfrich (rho_a=15.58, Bt_a=0.1037, K_LL=1.0):
+    T= 0.15 [LO    ]: S_peak=(0.7212±0.0048, 0.7130±0.0023), S_nem=(0.966±0.000, 0.965±0.000), L*Y4=(31.17±0.00, 46.75±0.00)
+    T= 0.80 [SF4-Nm]: S_peak=(0.0255±0.0004, 0.0090±0.0001), S_nem=(0.766±0.003, 0.757±0.003), L*Y4=(31.17±0.00, 46.75±0.00)
+    T= 1.30 [SF4-I ]: S_peak=(0.0259±0.0004, 0.0091±0.0001), S_nem=(0.097±0.006, 0.048±0.003), L*Y4=(31.17±0.00, 46.75±0.00)
+    T=14.00 [FL_I  ]: S_peak=(0.0269±0.0003, 0.0094±0.0002), S_nem=(0.037±0.001, 0.020±0.001), L*Y4=(0.89±0.35, -0.51±0.71)
+  Exact Villain Model B (ZERO cosine J4!) High-h Control (rho_a=2.000, Bt_a=2.182, K_LL=0.2550):
+    T=1.35 [LO  ]: S_peak=(0.6758±0.0083, 0.6340±0.0048), S_nem=(0.463±0.002, 0.448±0.002), Y4=(+0.485±0.001, +0.485±0.001)
+    T=1.85 [crit]: S_peak=(0.1352±0.0086, 0.0932±0.0209), S_nem=(0.055±0.004, 0.083±0.018), Y4=(+0.260±0.010, +0.223±0.018)
+    T=2.25 [FL_I]: S_peak=(0.0674±0.0033, 0.0262±0.0008), S_nem=(0.043±0.002, 0.024±0.001), Y4=(-0.026±0.020, +0.044±0.015)
+  Module 5 OK [89.7s]
 
 ========================================================================
-  ALL ASSERTIONS PASSED! Total elapsed: 178.54 s
+  ALL ASSERTIONS PASSED! Total elapsed: 184.42 s
 ========================================================================

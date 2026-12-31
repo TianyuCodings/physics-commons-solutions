@@ -4,46 +4,61 @@ TEST 1: FORENSIC AUDIT OF 2026 PROGENITOR MASS INVERSIONS
 MH26 Table 1 OLS: log10(A) = 1.1292*log10(Mh) + (-10.3988)  [printed b1 = -8.398, diff = +2.0008]
 MH26 Table 1 OLS: alpha    = -0.1575*log10(Mh) + (1.0916)  [printed a2=-0.157, b2=1.091]
 MH26 literal Eq.11 (b1=-8.398) MW M0_crit = 6.927e+07 Msun (unphysical: >17x omega Cen)
-MH26 MW critical M0 (12 Gyr): C=0 -> 2.186e+05, C=0.025 -> 3.383e+05, C=0.0375 -> 4.546e+05 Msun
-Ye & Carlberg (2605.20322) OLS crosses R_dyn=1 at M_cl = 1.656e+05 Msun (17/53 high-L MW GCs have raw R_dyn < 1)
-Ye & Carlberg clamped + SEV (mu_sev=0.55) on L>1000 (n=53): med R = 2.40, <R>_M = 1.94
-Della Croce+26 (f2P,0=0.25) vs Std AGB (f2P,0=0.109) at f2P_now=0.75 (s2=1): R_min = 5.45 vs 12.56 (ratio 2.30x)
+
+MH26 Fig. 3 vector-curve 3-parameter fits Gamma(M0) = C + A * M0^alpha:
+  Galaxy A: C=0.025000003, A=  2.7315 (T1:  2.7315), alpha=-0.4190 (T1:-0.4190), max_res=6.13e-10 | sim-pt RMS: C=0.025->0.00196, C=0->0.02584, naive C=0.0375->0.01185
+  Galaxy B: C=0.025000001, A=  2.7805 (T1:  2.7805), alpha=-0.4189 (T1:-0.4189), max_res=7.46e-10 | sim-pt RMS: C=0.025->0.00190, C=0->0.02579, naive C=0.0375->0.01190
+  Galaxy C: C=0.024999999, A= 28.6816 (T1: 28.6816), alpha=-0.5701 (T1:-0.5701), max_res=6.37e-10 | sim-pt RMS: C=0.025->0.00042, C=0->0.02529, naive C=0.0375->0.01222
+  Galaxy D: C=0.025000001, A= 69.6092 (T1: 69.6092), alpha=-0.6177 (T1:-0.6177), max_res=4.85e-10 | sim-pt RMS: C=0.025->0.00198, C=0->0.02542, naive C=0.0375->0.01231
+  Galaxy E: C=0.025000000, A=127.8145 (T1:127.8145), alpha=-0.6457 (T1:-0.6457), max_res=5.96e-10 | sim-pt RMS: C=0.025->0.00391, C=0->0.02576, naive C=0.0375->0.01265
+  Double-counting proof (Galaxy A, M0=1.28e5 Msun): sim datum=0.04474 (12*G=0.537), C=0.025 fit=0.04479, naive C=0.0375=0.05729 (+28.1% above sim datum -> WITHDRAWN)
+
+MH26 Fig. 4 exact 167-GC histogram verification:
+  Present-day (extracted Fig.4): [3, 3, 3, 12, 24, 42, 47, 22, 10, 0, 1]
+  Present-day (Baumgardt 167)  : [3, 3, 3, 12, 24, 42, 47, 22, 10, 0, 1]  [EXACT MATCH]
+  12 Gyr ago  (extracted Fig.4): [0, 0, 0, 0, 0, 0, 0, 116, 44, 6, 1]  [caption beta = 1.89 +/- 0.18]
+  12 Gyr ago  (C=0.025 model)  : [0, 0, 0, 0, 0, 0, 0, 116, 44, 6, 1]  [EXACT MATCH, binned beta = 1.89]
+  12 Gyr ago  (C=0 printed Eq10): [0, 0, 0, 0, 0, 0, 50, 94, 19, 3, 1]  [MISMATCH: 50 GCs in bin 6, binned beta = 1.80]
+MH26 MW critical M0 (12 Gyr): C=0 -> 2.186e+05, C=0.025 -> 3.383e+05 Msun | omega Cen R: C=0->1.096, C=0.025->1.575
+
+Ye & Carlberg (2605.20322) OLS crosses R_dyn=1 at M_cl = 1.661e+05 Msun (17/53 high-L MW GCs have raw R_dyn < 1)
+Ye & Carlberg clamped + SEV (mu_sev=0.55) on L>1000 (n=53): med R = 2.41, <R>_M = 1.94
+Della Croce+26 (f2P,0=0.25) vs Std AGB (f2P,0=0.109, delta=1) at f2P_now=0.75 (s2=1): R_min = 5.45 vs 12.56 (ratio 2.30x)
 
 ================================================================================
-TEST 2: FOUR-METHOD CROSS-RECONCILIATION OF R = M_init/M_now (165 MW GCs)
+TEST 2: FOUR-METHOD CROSS-RECONCILIATION OF R = M_init/M_now (165/167 MW GCs)
 ================================================================================
-Method                   |   Med |           IQR | <R>_M | M_ini_tot |    R>=5 N/M |   R>=10 N/M |   R>=20 N/M
-------------------------------------------------------------------------------------------------------------
-Baumgardt (167 all)      |  4.75 | [ 2.87,11.53] |  5.32 | 2.010e+08 | 47.9%/22.0% | 29.3%/14.0% | 11.4%/ 2.8%
-Baumgardt (165 orbits)   |  4.76 | [ 2.98,11.74] |  5.38 | 2.004e+08 | 48.5%/22.3% | 29.7%/14.2% | 11.5%/ 2.8%
-GG23 R0=95 (dense)       |  4.18 | [ 2.81, 7.98] |  4.29 | 1.598e+08 | 41.2%/19.2% | 18.8%/ 8.0% |  7.3%/ 1.7%
-GG23 R0=29 (fiducial)    |  7.66 | [ 3.78,21.76] |  9.89 | 3.681e+08 | 63.0%/36.0% | 43.0%/20.4% | 27.3%/13.5%
-GG23 R0=9.5 (moderate)   | 14.54 | [ 5.45,47.87] | 20.04 | 7.459e+08 | 76.4%/50.2% | 58.2%/31.8% | 43.0%/20.4%
-GG23 R0=2.9 (Roche)      | 34.16 | [10.92,115.99] | 46.74 | 1.740e+09 | 84.2%/62.9% | 76.4%/50.2% | 60.6%/33.7%
-MH26 printed Eq.5 C=0    |  3.11 | [ 2.03, 6.27] |  2.09 | 7.766e+07 | 30.3%/ 3.6% | 14.5%/ 0.8% |  6.1%/ 0.1%
-MH26 Fig.3 C=0.025       |  4.68 | [ 3.01, 9.57] |  3.10 | 1.154e+08 | 46.7%/ 9.5% | 23.0%/ 2.1% | 10.3%/ 0.4%
-MH26 Kroupa C=0.0375     |  6.17 | [ 3.93,12.74] |  4.06 | 1.510e+08 | 60.6%/17.3% | 30.3%/ 3.6% | 14.5%/ 0.8%
+Method                     |   Med |           IQR | <R>_M | M_ini_tot |    R>=5 N/M |   R>=10 N/M |   R>=20 N/M
+--------------------------------------------------------------------------------------------------------------
+Baumgardt (167 all)        |  4.75 | [ 2.87,11.53] |  5.32 | 2.010e+08 | 47.9%/22.0% | 29.3%/14.0% | 11.4%/ 2.8%
+Baumgardt (165 orbits)     |  4.76 | [ 2.98,11.74] |  5.38 | 2.004e+08 | 48.5%/22.3% | 29.7%/14.2% | 11.5%/ 2.8%
+GG23 R0=95 (dense)         |  4.18 | [ 2.81, 7.98] |  4.29 | 1.598e+08 | 41.2%/19.2% | 18.8%/ 8.0% |  7.3%/ 1.7%
+GG23 R0=29 (fiducial)      |  7.66 | [ 3.78,21.76] |  9.89 | 3.681e+08 | 63.0%/36.0% | 43.0%/20.4% | 27.3%/13.5%
+GG23 R0=9.5 (moderate)     | 14.54 | [ 5.45,47.87] | 20.04 | 7.459e+08 | 76.4%/50.2% | 58.2%/31.8% | 43.0%/20.4%
+GG23 R0=2.9 (Roche)        | 34.16 | [10.92,115.99] | 46.74 | 1.740e+09 | 84.2%/62.9% | 76.4%/50.2% | 60.6%/33.7%
+MH26 Fig.3/4 C=0.025(167)  |  4.63 | [ 2.97, 9.39] |  3.10 | 1.170e+08 | 46.1%/ 9.3% | 22.8%/ 2.0% | 10.2%/ 0.4%
+MH26 Fig.3/4 C=0.025(165)  |  4.68 | [ 3.01, 9.57] |  3.10 | 1.154e+08 | 46.7%/ 9.5% | 23.0%/ 2.1% | 10.3%/ 0.4%
+MH26 printed Eq.6/10 C=0   |  3.11 | [ 2.03, 6.27] |  2.09 | 7.766e+07 | 30.3%/ 3.6% | 14.5%/ 0.8% |  6.1%/ 0.1%
 
 Cross-method agreement with Baumgardt (165 MW GCs):
   GG23 R0=95    : Spearman r = +0.993 (p=5.95e-151), median(R/R_B19) = 0.83 (IQR [0.71, 0.95])
   GG23 R0=29    : Spearman r = +0.993 (p=5.95e-151), median(R/R_B19) = 1.46 (IQR [1.24, 1.92])
   GG23 R0=2.9   : Spearman r = +0.993 (p=5.95e-151), median(R/R_B19) = 6.64 (IQR [3.69, 9.95])
   MH26 C=0.025  : Spearman r = +0.421 (p=1.73e-08), median(R/R_B19) = 0.88 (IQR [0.55, 1.41])
-  MH26 C=0.0375 : Spearman r = +0.421 (p=1.73e-08), median(R/R_B19) = 1.17 (IQR [0.72, 1.85])
 
 Angular-momentum partition at L = 1000 kpc km/s (L>1000: n=53, L<=1000: n=112):
   Baumgardt B19 : L>1000 med= 2.44 (<R>_M= 2.27) | L<=1000 med= 7.34 (<R>_M= 6.59) | ratio lo/hi = 3.01x
   GG23 R0=95    : L>1000 med= 2.37 (<R>_M= 2.17) | L<=1000 med= 5.24 (<R>_M= 5.11) | ratio lo/hi = 2.21x
   GG23 R0=29    : L>1000 med= 2.79 (<R>_M= 2.51) | L<=1000 med=11.27 (<R>_M=12.74) | ratio lo/hi = 4.04x
   GG23 R0=2.9   : L>1000 med= 5.41 (<R>_M= 4.70) | L<=1000 med=55.42 (<R>_M=62.96) | ratio lo/hi = 10.24x
-  MH26 C=0.0375 : L>1000 med= 8.39 (<R>_M= 4.37) | L<=1000 med= 5.85 (<R>_M= 3.94) | ratio lo/hi = 0.70x
+  MH26 C=0.025  : L>1000 med= 6.33 (<R>_M= 3.33) | L<=1000 med= 4.44 (<R>_M= 3.01) | ratio lo/hi = 0.70x
 
-Reconstructed MW High-Mass GCIMF MLE Slope beta (M_0 >= 6e5 Msun):
-  MH26 C=0.025  : n= 65, beta_MLE = 2.15 +/- 0.27
-  MH26 C=0.0375 : n=110, beta_MLE = 2.08 +/- 0.20
-  Baumgardt B19 : n= 98, beta_MLE = 1.14 +/- 0.12
-  GG23 R0=95    : n= 86, beta_MLE = 1.30 +/- 0.14
-  GG23 R0=29    : n=113, beta_MLE = 0.82 +/- 0.08
+Reconstructed MW High-Mass GCIMF Unbinned MLE Slope beta (M_0 >= 6e5 Msun):
+  MH26 C=0.025 (165)  : n= 65, beta_MLE = 2.15 +/- 0.27
+  MH26 C=0.025 (167)  : n= 67, beta_MLE = 2.18 +/- 0.27
+  Baumgardt B19 (165) : n= 98, beta_MLE = 1.14 +/- 0.12
+  GG23 R0=95 (165)    : n= 86, beta_MLE = 1.30 +/- 0.14
+  GG23 R0=29 (165)    : n=113, beta_MLE = 0.82 +/- 0.08
 
 ================================================================================
 TEST 3: EXACT IMF YIELD INTEGRALS & DARK-REMNANT FRACTION AUDIT
@@ -58,27 +73,76 @@ Present-day WD remnant fraction f_WD if 2P is truncated (<0.8 Msun, zero 2P remn
   f2P=0.825: Kroupa+trunc2P f_WD=  5.3% (std 24.2%) | BL+trunc2P f_WD=  9.3% (univ BL 37.0%)
 
 ================================================================================
-TEST 4: CLUSTER-BY-CLUSTER MASS-BUDGET AUDIT (MILONE+17 n=54 & LEITINGER+23 n=28)
+TEST 4: DILUTION-FACTOR SWEEP, CHEMICAL LIMITS & CLUSTER-BY-CLUSTER MASS BUDGET
 ================================================================================
 28-GC HST vs wide-field global offset (f2P_WF - f2P_HST): median=-0.067, mean=-0.067, IQR=[-0.114 -0.047]
 
-Channel                                    |   f2b |  Rmin |     B19 N/M |    GG95 N/M |    GG29 N/M |   GG2.9 N/M | L23(B19) N/M
-------------------------------------------------------------------------------------------------------------------------------
-AGB (5-9Ms, Kroupa, no dil, eps=1)         | 0.057 | 20.20 |  7.4%/ 1.1% |  5.6%/ 0.5% | 14.8%/ 3.1% | 46.3%/15.4% |   0.0%/  0.0%
-AGB (5-9Ms, Kroupa, 50% dil, eps=1)        | 0.109 | 10.68 | 14.8%/ 2.9% |  9.3%/ 1.8% | 25.9%/ 5.3% | 64.8%/28.1% |   7.1%/  2.4%
-AGB (5-9Ms, Kroupa, 50% dil, eps=0.5)      | 0.057 | 20.20 |  7.4%/ 1.1% |  5.6%/ 0.5% | 14.8%/ 3.1% | 46.3%/15.4% |   0.0%/  0.0%
-AGB (4-8Ms, Kroupa, 50% dil, eps=1)        | 0.130 |  8.93 | 18.5%/ 3.8% | 11.1%/ 2.3% | 27.8%/ 5.7% | 66.7%/28.4% |   7.1%/  2.4%
-AGB (5-9Ms, BL 1P+2P, 50% dil, eps=1)      | 0.131 | 11.10 | 14.8%/ 2.9% |  9.3%/ 1.8% | 22.2%/ 4.7% | 64.8%/28.1% |   7.1%/  2.4%
-AGB (5-9Ms, Kroupa+trunc2P, 50%, eps=1)    | 0.234 |  5.16 | 35.2%/ 8.8% | 29.6%/ 6.3% | 53.7%/19.5% | 79.6%/42.6% |  32.1%/ 14.6%
-AGB (5-9Ms, BL1P+trunc2P, 50%, eps=1)      | 0.363 |  3.93 | 51.9%/16.9% | 42.6%/12.0% | 70.4%/29.7% | 81.5%/49.9% |  42.9%/ 21.9%
-FRMS (20-100Ms, Kroupa, 50% dil, eps=1)    | 0.103 | 11.28 | 13.0%/ 2.6% |  9.3%/ 1.8% | 22.2%/ 4.7% | 64.8%/28.1% |   7.1%/  2.4%
-IB (10-100Ms max, Kroupa, 50% dil, eps=1)  | 0.193 |  6.01 | 27.8%/ 5.7% | 20.4%/ 4.0% | 44.4%/15.0% | 72.2%/33.7% |  25.0%/ 11.5%
-SMS (eta_proc=0.15, 50% dil, eps=1)        | 0.231 |  5.02 | 37.0%/10.5% | 29.6%/ 6.2% | 53.7%/19.5% | 79.6%/42.6% |  32.1%/ 14.6%
-SMS (eta_proc=0.25, 50% dil, eps=1)        | 0.333 |  3.48 | 61.1%/23.0% | 51.9%/18.0% | 70.4%/29.7% | 88.9%/57.2% |  53.6%/ 30.7%
+Standard-IMF AGB (5-9 Msun, eta=0.0609, eps_SF=1, s2=1) pass fractions & chemical ceilings vs delta:
+delta | f_dil |  lam_M | f2P,0 | MedRmin | dO_min | dNa_mix | dY_mix |     B19 N/M |    GG95 N/M |    GG29 N/M | L23(B19) N/M
+-------------------------------------------------------------------------------------------------------------------------
+ 0.00 |  0.00 | 0.0609 | 0.057 |   20.20 |   -inf |   +0.80 |  0.130 |  7.4%/ 1.1% |  5.6%/ 0.5% | 14.8%/ 3.1% |   0.0%/  0.0%
+ 0.50 |  0.33 | 0.0913 | 0.084 |   13.85 |  -0.48 |   +0.66 |  0.087 |  9.3%/ 1.8% |  7.4%/ 1.1% | 18.5%/ 3.8% |   3.6%/  1.1%
+ 1.00 |  0.50 | 0.1218 | 0.109 |   10.68 |  -0.30 |   +0.56 |  0.065 | 14.8%/ 2.9% |  9.3%/ 1.8% | 25.9%/ 5.3% |   7.1%/  2.4%
+ 1.50 |  0.60 | 0.1522 | 0.132 |    8.77 |  -0.22 |   +0.49 |  0.052 | 18.5%/ 3.8% | 11.1%/ 2.3% | 27.8%/ 5.7% |   7.1%/  2.4%
+ 2.00 |  0.67 | 0.1827 | 0.154 |    7.50 |  -0.18 |   +0.44 |  0.043 | 20.4%/ 4.0% | 16.7%/ 3.5% | 35.2%/ 9.6% |  14.3%/  3.5%
+ 2.50 |  0.71 | 0.2131 | 0.176 |    6.60 |  -0.15 |   +0.40 |  0.037 | 25.9%/ 5.3% | 18.5%/ 3.8% | 42.6%/13.2% |  21.4%/  7.4%
+ 2.92 |  0.74 | 0.2387 | 0.193 |    6.02 |  -0.13 |   +0.37 |  0.033 | 27.8%/ 5.7% | 20.4%/ 4.0% | 44.4%/15.0% |  25.0%/ 11.5%
+ 3.00 |  0.75 | 0.2435 | 0.196 |    5.92 |  -0.12 |   +0.37 |  0.033 | 27.8%/ 5.7% | 20.4%/ 4.0% | 44.4%/15.0% |  25.0%/ 11.5%
+ 5.00 |  0.83 | 0.3653 | 0.268 |    4.33 |  -0.08 |   +0.28 |  0.022 | 44.4%/13.1% | 33.3%/ 7.9% | 61.1%/24.2% |  35.7%/ 17.3%
+ 7.00 |  0.88 | 0.4871 | 0.328 |    3.54 |  -0.06 |   +0.22 |  0.016 | 61.1%/23.0% | 51.9%/18.0% | 70.4%/29.7% |  50.0%/ 26.9%
+10.00 |  0.91 | 0.6697 | 0.401 |    2.89 |  -0.04 |   +0.17 |  0.012 | 70.4%/29.7% | 68.5%/28.2% | 72.2%/33.2% |  60.7%/ 45.1%
+15.00 |  0.94 | 0.9742 | 0.493 |    2.35 |  -0.03 |   +0.12 |  0.008 | 77.8%/36.6% | 72.2%/30.8% | 85.2%/47.3% |  82.1%/ 67.5%
+  Polluter-independent O-depletion bound (NGC 2808 extreme        , d[O/Fe]=-1.30): delta <= 0.053 (f_dil <= 5.0%)
+  Polluter-independent O-depletion bound (NGC 6752 extreme        , d[O/Fe]=-0.70): delta <= 0.249 (f_dil <= 20.0%)
+  Polluter-independent O-depletion bound (factor-of-2 O depletion , d[O/Fe]=-0.30): delta <= 1.000 (f_dil <= 50.0%)
+  Polluter-independent O-depletion bound (mild -0.20 dex O        , d[O/Fe]=-0.20): delta <= 1.710 (f_dil <= 63.1%)
+  Polluter-independent O-depletion bound (delta=2.92 ceiling      , d[O/Fe]=-0.13): delta <= 2.866 (f_dil <= 74.1%)
+
+Exact cluster-by-cluster required dilution delta_req (eps_SF=1, s2=1, mu_sev=0.55):
+  AGB 5-9 Msun | B19 : 50%N delta= 5.96, 50%M delta=23.18, 90%M delta=76.05 | Spearman(M_now, delta_req)=+0.837 (p=3.38e-15)
+  AGB 5-9 Msun | GG95: 50%N delta= 6.88, 50%M delta=21.74, 90%M delta=78.26 | Spearman(M_now, delta_req)=+0.830 (p=8.65e-15)
+  AGB 5-9 Msun | GG29: 50%N delta= 3.68, 50%M delta=15.01, 90%M delta=58.93 | Spearman(M_now, delta_req)=+0.783 (p=2.54e-12)
+  AGB 4-8 Msun | B19 : 50%N delta= 4.69, 50%M delta=18.75, 90%M delta=61.94 | Spearman(M_now, delta_req)=+0.837 (p=3.38e-15)
+  AGB 4-8 Msun | GG95: 50%N delta= 5.44, 50%M delta=17.57, 90%M delta=63.75 | Spearman(M_now, delta_req)=+0.830 (p=8.65e-15)
+  AGB 4-8 Msun | GG29: 50%N delta= 2.82, 50%M delta=12.08, 90%M delta=47.96 | Spearman(M_now, delta_req)=+0.784 (p=2.31e-12)
+  FRMS 20-100  | B19 : 50%N delta= 6.40, 50%M delta=24.71, 90%M delta=80.92 | Spearman(M_now, delta_req)=+0.837 (p=3.38e-15)
+  FRMS 20-100  | GG95: 50%N delta= 7.38, 50%M delta=23.18, 90%M delta=83.28 | Spearman(M_now, delta_req)=+0.830 (p=8.65e-15)
+  FRMS 20-100  | GG29: 50%N delta= 3.97, 50%M delta=16.03, 90%M delta=62.73 | Spearman(M_now, delta_req)=+0.784 (p=2.26e-12)
+  IB max       | B19 : 50%N delta= 2.55, 50%M delta=11.33, 90%M delta=38.30 | Spearman(M_now, delta_req)=+0.836 (p=3.90e-15)
+  IB max       | GG95: 50%N delta= 3.02, 50%M delta=10.60, 90%M delta=39.43 | Spearman(M_now, delta_req)=+0.826 (p=1.54e-14)
+  IB max       | GG29: 50%N delta= 1.38, 50%M delta= 7.17, 90%M delta=29.57 | Spearman(M_now, delta_req)=+0.791 (p=1.17e-12)
+  Benchmark cluster NGC 2808: M_now=7.910e+05, f2P=0.768, R_B19=2.465, delta_req(AGB 5-9, B19)=20.46
+  Benchmark cluster NGC 104 : M_now=8.530e+05, f2P=0.825, R_B19=2.037, delta_req(AGB 5-9, B19)=44.85
+  Benchmark cluster NGC 5139: M_now=3.940e+06, f2P=0.914, R_B19=2.016, delta_req(AGB 5-9, B19)=76.05
+  Benchmark cluster NGC 6752: M_now=2.610e+05, f2P=0.706, R_B19=2.651, delta_req(AGB 5-9, B19)=14.42
+
+Sensitivity check excluding Type II / stripped nuclei (AGB 5-9 Msun, eps_SF=1, s2=1):
+  All N=54              : d=1 14.8%/ 2.9% | d=2 20.4%/ 4.0% | d=2.92 27.8%/ 5.7% | 50%M d_req=23.18 | r(M,f2P)=+0.689 (p=8.35e-09) | r(R_B19,f2P)=-0.313 (p=2.12e-02)
+  Excl wCen+M54 (N=52)  : d=1 15.4%/ 4.2% | d=2 21.2%/ 5.8% | d=2.92 28.8%/ 8.2% | 50%M d_req=14.42 | r(M,f2P)=+0.660 (p=1.05e-07) | r(R_B19,f2P)=-0.247 (p=7.69e-02)
+  Type I only (N=44)    : d=1 18.2%/ 6.0% | d=2 25.0%/ 8.3% | d=2.92 34.1%/11.7% | 50%M d_req=14.42 | r(M,f2P)=+0.576 (p=4.35e-05) | r(R_B19,f2P)=-0.139 (p=3.69e-01)
+
+Channel                                     |   f2b |  Rmin |     B19 N/M |    GG95 N/M |    GG29 N/M |   GG2.9 N/M | L23(B19) N/M
+-------------------------------------------------------------------------------------------------------------------------------
+AGB (5-9Ms, Kroupa, delta=0, eps=1)         | 0.057 | 20.20 |  7.4%/ 1.1% |  5.6%/ 0.5% | 14.8%/ 3.1% | 46.3%/15.4% |   0.0%/  0.0%
+AGB (5-9Ms, Kroupa, delta=1, eps=1)         | 0.109 | 10.68 | 14.8%/ 2.9% |  9.3%/ 1.8% | 25.9%/ 5.3% | 64.8%/28.1% |   7.1%/  2.4%
+AGB (5-9Ms, Kroupa, delta=2, eps=1)         | 0.154 |  7.50 | 20.4%/ 4.0% | 16.7%/ 3.5% | 35.2%/ 9.6% | 70.4%/32.2% |  14.3%/  3.5%
+AGB (5-9Ms, Kroupa, delta=2.92, eps=1)      | 0.193 |  6.02 | 27.8%/ 5.7% | 20.4%/ 4.0% | 44.4%/15.0% | 72.2%/33.7% |  25.0%/ 11.5%
+AGB (5-9Ms, Kroupa, delta=1, eps=0.5)       | 0.057 | 20.20 |  7.4%/ 1.1% |  5.6%/ 0.5% | 14.8%/ 3.1% | 46.3%/15.4% |   0.0%/  0.0%
+AGB (4-8Ms, Kroupa, delta=1, eps=1)         | 0.130 |  8.93 | 18.5%/ 3.8% | 11.1%/ 2.3% | 27.8%/ 5.7% | 66.7%/28.4% |   7.1%/  2.4%
+AGB (5-9Ms, BL 1P+2P, delta=1, eps=1)       | 0.131 | 11.10 | 14.8%/ 2.9% |  9.3%/ 1.8% | 22.2%/ 4.7% | 64.8%/28.1% |   7.1%/  2.4%
+AGB (5-9Ms, Kroupa+trunc2P, delta=1)        | 0.234 |  5.16 | 35.2%/ 8.8% | 29.6%/ 6.3% | 53.7%/19.5% | 79.6%/42.6% |  32.1%/ 14.6%
+AGB (5-9Ms, BL1P+trunc2P, delta=1)          | 0.363 |  3.93 | 51.9%/16.9% | 42.6%/12.0% | 70.4%/29.7% | 81.5%/49.9% |  42.9%/ 21.9%
+FRMS (20-100Ms, Kroupa, delta=1, eps=1)     | 0.103 | 11.28 | 13.0%/ 2.6% |  9.3%/ 1.8% | 22.2%/ 4.7% | 64.8%/28.1% |   7.1%/  2.4%
+FRMS (20-100Ms, Kroupa, delta=2, eps=1)     | 0.147 |  7.91 | 18.5%/ 3.8% | 13.0%/ 2.6% | 33.3%/ 8.9% | 68.5%/31.9% |  14.3%/  3.5%
+IB (10-100Ms max, Kroupa, delta=1, eps=1)   | 0.193 |  6.01 | 27.8%/ 5.7% | 20.4%/ 4.0% | 44.4%/15.0% | 72.2%/33.7% |  25.0%/ 11.5%
+SMS (eta_proc=0.15, delta=1, eps=1)         | 0.231 |  5.02 | 37.0%/10.5% | 29.6%/ 6.2% | 53.7%/19.5% | 79.6%/42.6% |  32.1%/ 14.6%
+SMS (eta_proc=0.25, delta=1, eps=1)         | 0.333 |  3.48 | 61.1%/23.0% | 51.9%/18.0% | 70.4%/29.7% | 88.9%/57.2% |  53.6%/ 30.7%
 
 2000-Draw Monte Carlo CIs (Milone+17, B19 +/-0.10 dex, sigma_f2P, dM_now):
-  agb_n   : med= 14.81, 68%=[ 12.96,  16.67], 95%=[ 11.11,  18.52]
-  agb_m   : med=  2.97, 68%=[  2.52,   3.45], 95%=[  2.07,   3.94]
+  agb1_n  : med= 14.81, 68%=[ 12.96,  16.67], 95%=[ 11.11,  18.52]
+  agb1_m  : med=  2.97, 68%=[  2.52,   3.45], 95%=[  2.07,   3.94]
+  agb2_n  : med= 22.22, 68%=[ 20.37,  25.93], 95%=[ 18.52,  27.78]
+  agb2_m  : med=  4.82, 68%=[  4.13,   5.77], 95%=[  3.59,   6.90]
   tr_n    : med= 37.04, 68%=[ 35.19,  40.74], 95%=[ 31.48,  44.44]
   tr_m    : med= 10.54, 68%=[  8.78,  12.42], 95%=[  7.34,  14.57]
   ib_n    : med= 29.63, 68%=[ 27.78,  33.33], 95%=[ 24.07,  37.04]
@@ -86,49 +150,63 @@ SMS (eta_proc=0.25, 50% dil, eps=1)        | 0.333 |  3.48 | 61.1%/23.0% | 51.9%
   sms_n   : med= 59.26, 68%=[ 55.56,  62.96], 95%=[ 51.85,  64.81]
   sms_m   : med= 22.32, 68%=[ 19.75,  24.90], 95%=[ 17.43,  28.27]
   rho_Rf  : med= -0.27, 68%=[ -0.33,  -0.21], 95%=[ -0.38,  -0.15]
-500-Draw Gaia-Orbit MC for GG23 R0=29 (AGB std 50% dil): count=24.1% (95% [22.2 27.8]), mass=5.2% (95% [4.6 7.2])
+500-Draw Gaia-Orbit MC for GG23 R0=29 (AGB delta=1): count=24.1% (95% [22.2 27.8]), mass=5.2% (95% [4.6 7.2])
+500-Draw Gaia-Orbit MC for GG23 R0=29 (AGB delta=2): count=35.2% (95% [31.5 38.9]), mass=9.6% (95% [ 7.2 11.8])
 
-Milone+2020 (1910.09683) LMC/SMC MP clusters vs AGB std 50% dil R_min:
-  Lindsay 1    (age= 8.0 Gyr): f2P=0.337, R_noseg=1.70, R_seg=8.51 vs Rmin_AGB=5.64
-  NGC 121      (age=10.5 Gyr): f2P=0.483, R_noseg=1.95, R_seg=5.62 vs Rmin_AGB=8.09
-  NGC 339      (age= 6.5 Gyr): f2P=0.117, R_noseg=1.78, R_seg=8.13 vs Rmin_AGB=1.96
-  NGC 416      (age= 6.0 Gyr): f2P=0.519, R_noseg=2.24, R_seg=7.08 vs Rmin_AGB=8.69
-  NGC 1978     (age= 2.0 Gyr): f2P=0.153, R_noseg=2.29, R_seg=6.31 vs Rmin_AGB=2.56
+Milone+2020 (1910.09683) LMC/SMC MP clusters vs AGB std (delta=1 and delta=2) R_min:
+  Lindsay 1    (age= 8.0 Gyr): f2P=0.337, R_noseg=1.70, R_seg=8.51 vs Rmin_AGB(d=1)=5.64, Rmin_AGB(d=2)=3.97
+  NGC 121      (age=10.5 Gyr): f2P=0.483, R_noseg=1.95, R_seg=5.62 vs Rmin_AGB(d=1)=8.09, Rmin_AGB(d=2)=5.69
+  NGC 339      (age= 6.5 Gyr): f2P=0.117, R_noseg=1.78, R_seg=8.13 vs Rmin_AGB(d=1)=1.96, Rmin_AGB(d=2)=1.82
+  NGC 416      (age= 6.0 Gyr): f2P=0.519, R_noseg=2.24, R_seg=7.08 vs Rmin_AGB(d=1)=8.69, Rmin_AGB(d=2)=6.11
+  NGC 1978     (age= 2.0 Gyr): f2P=0.153, R_noseg=2.29, R_seg=6.31 vs Rmin_AGB(d=1)=2.56, Rmin_AGB(d=2)=1.82
 
 ================================================================================
-TEST 5: ANTI-CORRELATION THEOREM, L=1000 NULL TEST & PRE-SECULAR STRIPPING
+TEST 5: ANTI-CORRELATION THEOREM, L=1000 NULL TEST & KNOWN-RESULTS BENCHMARKS
 ================================================================================
-Spearman(M_now, f2P) [Milone+17 n=54]: r = +0.689 (p = 8.35e-09)
+Spearman(M_now, f2P) [Milone+17 n=54]: r = +0.689 (p = 8.35e-09) | [Leitinger+23 WF n=28]: r = +0.705 (p = 2.83e-05)
+Spearman(R_B19, f2P) [Leitinger+23 WF n=28]: r = -0.276 (p = 1.55e-01)
   Baumgardt B19 : r(M_now,R)=-0.728 (p=4.53e-10) | r(R,f2P)=-0.313 (p=2.12e-02)
   GG23 R0=95    : r(M_now,R)=-0.702 (p=3.38e-09) | r(R,f2P)=-0.283 (p=3.82e-02)
   GG23 R0=29    : r(M_now,R)=-0.702 (p=3.38e-09) | r(R,f2P)=-0.283 (p=3.82e-02)
   GG23 R0=2.9   : r(M_now,R)=-0.702 (p=3.38e-09) | r(R,f2P)=-0.283 (p=3.82e-02)
-  MH26 C=0.0375 : r(M_now,R)=-1.000 (p=0.00e+00) | r(R,f2P)=-0.689 (p=8.35e-09)
+  MH26 C=0.025  : r(M_now,R)=-1.000 (p=0.00e+00) | r(R,f2P)=-0.689 (p=8.35e-09)
 L=1000 null test (Milone+17): L>1000 (n=15) med f2P=0.655 (med R_B19=2.22) vs L<=1000 (n=39) med f2P=0.637 (med R_B19=4.30) | MWU p=0.969
-Pre-secular stripping R_early,req = R_min(AGB)/R_B19: Spearman(M_now, R_early,req) = +0.838 (p=2.73e-15)
-Top 12 MW GCs required M_birth (AGB std 50% dil): [4.67e+06, 6.03e+07] Msun (median 7.36e+06) vs Cosmic Gems [1.01e+06, 2.65e+06] Msun
+Pre-secular stripping R_early,req = R_min(AGB,d=1)/R_B19: Spearman(M_now, R_early,req) = +0.838 (p=2.73e-15)
+Top 12 MW GCs required M_birth (AGB d=1): [4.67e+06, 6.03e+07] Msun (med 7.36e+06)
+Top 12 MW GCs required M_birth (AGB d=2): [3.28e+06, 4.24e+07] Msun (med 5.17e+06) vs Cosmic Gems [1.01e+06, 2.65e+06] Msun
+
+Reina-Campos+2018 (1809.03499) Eq. (2) vs exact f2P,0 = f2P/(0.55*R) on M_now > 1e5 Msun MW GCs (n=88 in 165-GC, n=38 in Milone+17):
+  Baumgardt B19 : M>1e5 med R=3.54 (IQR [2.52,7.17]) | RC18 Eq.2 f2P,0=0.520 ([0.393,0.662]) | exact f2P,0=0.359 ([0.265,0.544]) [RC18/exact=1.36x]
+  GG23 R0=95    : M>1e5 med R=3.23 (IQR [2.42,5.09]) | RC18 Eq.2 f2P,0=0.532 ([0.441,0.663]) | exact f2P,0=0.380 ([0.295,0.549]) [RC18/exact=1.33x]
+  GG23 R0=29    : M>1e5 med R=4.83 (IQR [2.90,10.73]) | RC18 Eq.2 f2P,0=0.443 ([0.313,0.642]) | exact f2P,0=0.263 ([0.177,0.467]) [RC18/exact=1.56x]
 
 ================================================================================
 TEST 6: JOINT FORNAX dSph & MILKY WAY HALO / INNER-GALAXY CONSERVATION AUDIT
 ================================================================================
 Fornax 4 MP GCs: sum M(M/L=3.5)=1.128e+06 Msun, mass-wtd <f2P>=0.537
-  MH26 Fornax (Mh=2.73e10): C=0.025 <R>_M=1.95, C=0.0375 <R>_M=2.57
-  Fornax | AGB (5-9Ms, Kroupa, no dil, eps=1)         | <R_init>=17.02 | <R_surv_today>= 9.36 (wall <= 3-5)
-  Fornax | AGB (5-9Ms, Kroupa, 50% dil, eps=1)        | <R_init>= 9.00 | <R_surv_today>= 4.95 (wall <= 3-5)
-  Fornax | AGB (5-9Ms, Kroupa, 50% dil, eps=0.5)      | <R_init>=17.02 | <R_surv_today>= 9.36 (wall <= 3-5)
-  Fornax | AGB (5-9Ms, Kroupa+trunc2P, 50%, eps=1)    | <R_init>= 4.24 | <R_surv_today>= 2.54 (wall <= 3-5)
-  Fornax | AGB (5-9Ms, BL1P+trunc2P, 50%, eps=1)      | <R_init>= 3.20 | <R_surv_today>= 1.64 (wall <= 3-5)
-  Fornax | FRMS (20-100Ms, Kroupa, 50% dil, eps=1)    | <R_init>= 9.51 | <R_surv_today>= 5.23 (wall <= 3-5)
-  Fornax | IB (10-100Ms max, Kroupa, 50% dil, eps=1)  | <R_init>= 5.07 | <R_surv_today>= 2.79 (wall <= 3-5)
-  Fornax | SMS (eta_proc=0.25, 50% dil, eps=1)        | <R_init>= 2.93 | <R_surv_today>= 1.61 (wall <= 3-5)
+  MH26 faithful Fig.3/4 (Mh=2.73e10, C=0.025): <R>_M=1.95
+  Fornax | AGB (5-9Ms, Kroupa, delta=0, eps=1)         | <R_init>=17.02 | <R_surv_today>= 9.36 (wall <= 3-5)
+  Fornax | AGB (5-9Ms, Kroupa, delta=1, eps=1)         | <R_init>= 9.00 | <R_surv_today>= 4.95 (wall <= 3-5)
+  Fornax | AGB (5-9Ms, Kroupa, delta=2, eps=1)         | <R_init>= 6.32 | <R_surv_today>= 3.48 (wall <= 3-5)
+  Fornax | AGB (5-9Ms, Kroupa, delta=2.92, eps=1)      | <R_init>= 5.07 | <R_surv_today>= 2.79 (wall <= 3-5)
+  Fornax | AGB (5-9Ms, Kroupa, delta=1, eps=0.5)       | <R_init>=17.02 | <R_surv_today>= 9.36 (wall <= 3-5)
+  Fornax | AGB (5-9Ms, Kroupa+trunc2P, delta=1)        | <R_init>= 4.24 | <R_surv_today>= 2.54 (wall <= 3-5)
+  Fornax | FRMS (20-100Ms, Kroupa, delta=1, eps=1)     | <R_init>= 9.51 | <R_surv_today>= 5.23 (wall <= 3-5)
+  Fornax | IB (10-100Ms max, Kroupa, delta=1, eps=1)   | <R_init>= 5.07 | <R_surv_today>= 2.79 (wall <= 3-5)
+  Fornax | SMS (eta_proc=0.25, delta=1, eps=1)         | <R_init>= 2.93 | <R_surv_today>= 1.61 (wall <= 3-5)
 
 MW 167 surviving GCs: M_GCS_now=3.777e+07 Msun | M_2P_surv = 2.445e+07 (WF, <f2P>=0.647) to 2.668e+07 (HST, <f2P>=0.706)
 MW Halo 2P budget (surv halo GCs + Martell+16 2.25% of 1e9 halo): M_2P,halo_tot = 3.880e+07 Msun
-  AGB std no dil (0.0609)            -> M_1P,halo^req = 6.371e+08 Msun ( 63.7% of 1e9 Msun halo)
-  AGB std 50% dil eps=1 (0.1218)     -> M_1P,halo^req = 3.185e+08 Msun ( 31.9% of 1e9 Msun halo)
-  AGB std 50% dil eps=0.5 (0.0609)   -> M_1P,halo^req = 6.371e+08 Msun ( 63.7% of 1e9 Msun halo)
-  Schiavon+17 inner wall (0.1111)    -> M_1P,halo^req = 3.492e+08 Msun ( 34.9% of 1e9 Msun halo)
-  IB max 50% dil (0.2388)            -> M_1P,halo^req = 1.625e+08 Msun ( 16.2% of 1e9 Msun halo)
-  SMS eta=0.25 50% dil (0.500)       -> M_1P,halo^req = 7.760e+07 Msun (  7.8% of 1e9 Msun halo)
+Schiavon+17 Sec. 4.1 (15/214 N-rich at [Fe/H]<-1): 100%-GC ceiling FG/SG <= 13.27 (lam_M >= 0.0754); 50%-GC FG/SG <= 6.13 (lam_M >= 0.1630)
+  AGB std delta=0 (0.0609)           -> M_1P,halo^req = 6.372e+08 Msun ( 63.7% of 1e9 Msun halo)
+  AGB std delta=1 eps=1 (0.1218)     -> M_1P,halo^req = 3.186e+08 Msun ( 31.9% of 1e9 Msun halo)
+  AGB std delta=2 eps=1 (0.1827)     -> M_1P,halo^req = 2.124e+08 Msun ( 21.2% of 1e9 Msun halo)
+  AGB std delta=1 eps=0.5 (0.0609)   -> M_1P,halo^req = 6.372e+08 Msun ( 63.7% of 1e9 Msun halo)
+  Schiavon+17 100% wall (0.0754)     -> M_1P,halo^req = 5.147e+08 Msun ( 51.5% of 1e9 Msun halo)
+  Schiavon+17 50% wall (0.1630)      -> M_1P,halo^req = 2.380e+08 Msun ( 23.8% of 1e9 Msun halo)
+  IB max delta=1 (0.2388)            -> M_1P,halo^req = 1.625e+08 Msun ( 16.3% of 1e9 Msun halo)
+  SMS eta=0.25 delta=1 (0.500)       -> M_1P,halo^req = 7.760e+07 Msun (  7.8% of 1e9 Msun halo)
 
-ALL ASSERTIONS PASSED SUCCESSFULLY in 1.06 s.
+================================================================================
+ALL ASSERTIONS PASSED in 1.13 s.
+================================================================================

@@ -46,54 +46,101 @@ Finite-tube standing-wave enhancement (k=pi/L, m_q=1.0, m_a=1.85, A=0.20):
   L*sqrt(k)=   2.0, w_k/m_a=1.3118: B_NL=2.246272, r(0)=0.4952, r(pi/2)=0.6517, eom=2.9e-07
 
 Destructive phase phi = pi/2 (m_q=1.0, m_a=1.85):
-  A=0.020: B_NL=3.156687 (B_LW=3.145899), r(0)=1.0139, r(pi/2)=1.0074, eom=2.0e-14
-  A=0.040: B_NL=3.206150 (B_LW=3.158891), r(0)=1.0641, r(pi/2)=1.0327, eom=1.1e-13
-  A=0.050: B_NL=3.248618 (B_LW=3.168705), r(0)=1.1142, r(pi/2)=1.0558, eom=6.9e-13
-  A=0.060: B_NL=3.310112 (B_LW=3.180783), r(0)=1.2042, r(pi/2)=1.0924, eom=8.5e-12
-  A=0.062: B_NL=3.325850 (B_LW=3.183475), r(0)=1.2321, r(pi/2)=1.1026, eom=2.5e-11
+  A=0.020: B_NL=3.156687 (B_LW=3.145899), r(0)=1.0139, r(pi/2)=1.0074, eom=1.5e-14
+  A=0.040: B_NL=3.206150 (B_LW=3.158891), r(0)=1.0641, r(pi/2)=1.0327, eom=1.6e-15
+  A=0.050: B_NL=3.248618 (B_LW=3.168705), r(0)=1.1142, r(pi/2)=1.0558, eom=5.0e-15
+  A=0.060: B_NL=3.310112 (B_LW=3.180783), r(0)=1.2042, r(pi/2)=1.0924, eom=1.8e-13
+  A=0.065: B_NL=3.352664 (B_LW=3.187687), r(0)=1.2865, r(pi/2)=1.1211, eom=1.5e-12
+  A=0.070: B_NL=3.410916 (B_LW=3.195177), r(0)=1.4586, r(pi/2)=1.1691, eom=4.6e-11
+  Exact fold bifurcation (M=128, K=20): A_crit=0.072708, B_crit=3.460770, r(0)=2.1020, r(pi/2)=1.2547, eom=1.6e-10
+  Breathing-mode Jacobian eigenvalue across fold: c0=1.60 -> -1.98e-03 (A=0.072699), c0=1.68 -> +1.18e-03 (A=0.072699)
 SUITE 2 PASSED.
 
 ==============================================================================
-SUITE 3: Nonlinear Nambu-Goto Helicoid Bounce & Finite-Strip 2/27 Theorem
+SUITE 3: Finite-Strip 2/27 Theorem, Exact Two-Break BVP & Helicoid Bounce
 ==============================================================================
-Finite-strip conformal theorem check: (lam_exact - [1 + ln(2L/(pi R))]) / alpha^4 -> 2/27:
+3a. Finite-strip conformal theorem: (lam_exact - [1 + ln(2L/(pi R))]) / alpha^4 -> 2/27:
   L/R= 4.0: lam_exact=1.9364681837, 1+ln(2L/piR)=1.9347116558, coeff=0.0738610557 (2/27=0.0740740741)
   L/R= 8.0: lam_exact=2.6279689171, 1+ln(2L/piR)=2.6278588364, coeff=0.0740613606 (2/27=0.0740740741)
   L/R=16.0: lam_exact=3.3210128981, 1+ln(2L/piR)=3.3210060170, coeff=0.0740732818 (2/27=0.0740740741)
   L/R=32.0: lam_exact=4.0141536276, 1+ln(2L/piR)=4.0141531975, coeff=0.0740740245 (2/27=0.0740740741)
 
-Small-P^4 expansion (L=2.0 fm, m_u=0.30 GeV, kappa0=0.18 GeV^2):
+3b. Exact two-break hadron BVP: Bipolar spectral vs independent Euclidean multipole:
+  Benchmark (0.85 fm, u ubar) : Exact=3.907544171215, Mul=3.907544171215, diff=8.88e-16, EOM=1.94e-14, LB=3.494120, UB=4.651724
+  rho(770)  (0.775/k0, u ubar): Exact=3.906624577706, Mul=3.906624577706, diff=8.88e-16, EOM=1.96e-14, LB=3.492642, UB=4.652454
+  K*(892)   (0.892/k0, u sbar): Exact=3.852258113153, Mul=3.852258113153, diff=4.44e-16, EOM=2.29e-11, LB=3.366878, UB=4.798818
+  phi(1020) (1.019/k0, s sbar): Exact=3.777329245014, Mul=3.777329245014, diff=1.78e-15, EOM=2.28e-12, LB=3.272109, UB=4.829517
+  a2(1320)  (1.318/k0, u ubar): Exact=4.961116884228, Mul=4.961116884228, diff=0.00e+00, EOM=1.37e-16, LB=4.847429, UB=5.093683
+  rho3(1690)(1.689/k0, u ubar): Exact=5.456561058005, Mul=5.456561058005, diff=0.00e+00, EOM=2.27e-16, LB=5.389907, UB=5.529459
+  Asymmetric (1.20/k0, .2/.6) : Exact=4.498784766917, Mul=4.498784766917, diff=0.00e+00, EOM=3.52e-12, LB=4.145897, UB=4.991947
+
+Two-break large-separation theorem check: Lambda_had = 2 + ln(ell^2/(R1 R2)) + (R1^4+R2^4)/(6 ell^4) + O(ell^-6):
+  R=(1,1), ell=20.0: (Lam-lead)/[(R1^4+R2^4)/(6 ell^4)] = 1.00249932, (Lam-LB)/pred_LB = 1.00002192
+  R=(1,1), ell=80.0: (Lam-lead)/[(R1^4+R2^4)/(6 ell^4)] = 1.00015663, (Lam-LB)/pred_LB = 1.00000009
+  R=(1,2), ell=20.0: (Lam-lead)/[(R1^4+R2^4)/(6 ell^4)] = 1.00963256, (Lam-LB)/pred_LB = 1.00011613
+  R=(1,2), ell=80.0: (Lam-lead)/[(R1^4+R2^4)/(6 ell^4)] = 1.00059770, (Lam-LB)/pred_LB = 1.00000045
+
+Exact contact limit ell -> (R1 + R2)^+ (strictly > 2):
+  Equal radii R1=R2: Scalar Riccati 2*u(0) = 3.410227190540 (2x2 Q-Riccati diff=1.93e-13; bounds: 2 < 3.410227 < 2*sqrt(3)=3.464102)
+  Bipolar cross-check at ell=2R+1e-3*R: Lambda=3.4111804859 (LB=2.0632429183, diff from ODE=+9.53e-04)
+  Unequal radii (2x2 Q-Riccati): R2/R1 = m_s/m_u = 1.4045 -> 3.44696207;  R2/R1 = 2.0 -> 3.56246948 (bipolar eps=1e-3: 3.56301597)
+
+3c. Helicoid small-P^4 expansion (L=2.0 fm, m_u=0.30 GeV, kappa0=0.18 GeV^2):
   c2_num = 7.4154722054, c2_ana = 7.4154722054, rel_err = 1.66e-14
   c4_num = 4.0023726441, c4_ana = 4.0023722097, rel_err = 1.09e-07
   Direct dB check at P=0.00635 GeV: exact=2.9944361496e-04, Taylor(P^4)=2.9944361493e-04, rel_err=7.53e-11
-  Saddle stationarity at P=0.400 GeV: |dB/dR|=2.22e-09, |dB/da|=2.22e-09
+  Saddle stationarity at P=0.400 GeV: |dB/dR|=2.22e-09, |dB/da|=2.22e-09, |dE_inf|=1.15e-16
 SUITE 3 PASSED.
 
 ==============================================================================
-SUITE 4: Expanding-Tube Breakup Diagnostics & Two-Break Bipolar Hadrons
+SUITE 4: Expanding-Tube Diagnostics, m_u/kappa_0 Scan & Exact Two-Break Hadrons
 ==============================================================================
-Fixed-length tube (kappa0 = 0.18 GeV^2; naive Lund sigma0 = 0.2394 GeV; Monash = 0.335 GeV):
+4a. Fixed-length tube (fiducial m_u=0.30 GeV, kappa0=0.18 GeV^2; naive Lund sigma0=0.2394 GeV; Monash=0.335 GeV):
  L (fm) | sig_quad(u) | sig_NL(u) |  kurt(u) | P_crit(u) | sig_NL(s0) | s/u sig
    1.00 |      0.3084 |    0.1939 |  -0.2671 |    0.3044 |     0.1673 |  0.8625
    1.50 |      0.3440 |    0.2790 |  -0.1828 |    0.5071 |     0.2582 |  0.9255
    2.00 |      0.3672 |    0.3255 |  -0.1088 |    0.7069 |     0.3071 |  0.9436
    2.50 |      0.3842 |    0.3510 |  -0.0724 |    0.9050 |     0.3336 |  0.9502
    3.00 |      0.3976 |    0.3683 |  -0.0584 |    1.1017 |     0.3513 |  0.9538
-   4.00 |      0.4178 |    0.3928 |  -0.0465 |    1.4930 |     0.3763 |  0.9582
+   4.00 |      0.4178 |    0.3927 |  -0.0464 |    1.4930 |     0.3763 |  0.9582
 
-Expanding tube averaged over Lund P(Gamma) (a=0.68, b=0.98 GeV^-2, kappa0=0.18 GeV^2):
-  u/d (0.300 GeV): sqrt(<P^2>)_NL=0.3448 GeV (kappa_eff=0.3734 GeV^2), kurt_NL=+0.0062, kurt_Q=+0.0273, tail(0.9/1.2 GeV)=1.019/0.967
-  s   (0.421 GeV): sqrt(<P^2>)_NL=0.3303 GeV (kappa_eff=0.3427 GeV^2), kurt_NL=+0.0127, kurt_Q=+0.0302, tail(0.9/1.2 GeV)=1.135/1.393
-  s*  (0.500 GeV): sqrt(<P^2>)_NL=0.3233 GeV (kappa_eff=0.3284 GeV^2), kurt_NL=+0.0091, kurt_Q=+0.0296, tail(0.9/1.2 GeV)=1.163/1.586
+4b. Expanding tube averaged over Lund P(Gamma) (a=0.68, b=0.98 GeV^-2, kappa0=0.18 GeV^2):
+  Fiducial m_u = 0.300 GeV benchmark:
+    u/d (0.300 GeV): sqrt(<P^2>)_NL=0.3451 GeV (kappa_eff=0.3742 GeV^2), kurt_NL=+0.0042, kurt_Q=+0.0266, tail(0.9/1.2 GeV)=1.009/0.945
+    s   (0.421 GeV): sqrt(<P^2>)_NL=0.3304 GeV (kappa_eff=0.3430 GeV^2), kurt_NL=+0.0120, kurt_Q=+0.0299, tail(0.9/1.2 GeV)=1.132/1.382
+    s*  (0.500 GeV): sqrt(<P^2>)_NL=0.3225 GeV (kappa_eff=0.3268 GeV^2), kurt_NL=+0.0124, kurt_Q=+0.0307, tail(0.9/1.2 GeV)=1.194/1.677
 
-Two-break finite hadron spectra (exact bipolar conformal modulus, kappa0=0.18 GeV^2):
-  rho(770)  [u ubar]: ell=0.85 fm, lam_bip=1.7463, sig_q=0.3163 GeV, sqrt(<pT_h^2>)=0.4473 GeV
-  K*(892)   [u sbar]: ell=0.98 fm, lam_bip=1.6834, sig_q=0.3106 GeV, sqrt(<pT_h^2>)=0.4392 GeV
-  phi(1020) [s sbar]: ell=1.12 fm, lam_bip=1.6361, sig_q=0.3062 GeV, sqrt(<pT_h^2>)=0.4330 GeV
-  a2(1320)  [u ubar]: ell=1.44 fm, lam_bip=2.4237, sig_q=0.3727 GeV, sqrt(<pT_h^2>)=0.5270 GeV
-  rho3(1690)[u ubar]: ell=1.85 fm, lam_bip=2.6950, sig_q=0.3929 GeV, sqrt(<pT_h^2>)=0.5557 GeV
+  Full dressed light-quark mass m_u sensitivity scan (kappa0 = 0.18 GeV^2; Monash = 0.335 GeV):
+  m_u(GeV) |     B0 | R0(fm) | sig_NL(u) | vsMonash | sig_Q(u) |  kurt_NL | m_s(GeV) | sig_NL(s) | s/u sig
+     0.050 |  0.044 |  0.055 |    0.3822 |  +14.08% |   0.4989 |  -0.0413 |   0.3001 |    0.3451 |  0.9031
+     0.100 |  0.175 |  0.110 |    0.3750 |  +11.95% |   0.4574 |  -0.0304 |   0.3123 |    0.3435 |  0.9160
+     0.200 |  0.698 |  0.219 |    0.3595 |   +7.33% |   0.4120 |  -0.0101 |   0.3571 |    0.3378 |  0.9396
+     0.250 |  1.091 |  0.274 |    0.3521 |   +5.11% |   0.3965 |  -0.0021 |   0.3873 |    0.3342 |  0.9492
+     0.300 |  1.571 |  0.329 |    0.3451 |   +3.03% |   0.3836 |  +0.0042 |   0.4214 |    0.3304 |  0.9573
+     0.330 |  1.901 |  0.362 |    0.3412 |   +1.85% |   0.3768 |  +0.0070 |   0.4432 |    0.3281 |  0.9616
+     0.380 |  2.520 |  0.417 |    0.3351 |   +0.02% |   0.3666 |  +0.0104 |   0.4816 |    0.3243 |  0.9677
+     0.450 |  3.534 |  0.493 |    0.3274 |   -2.27% |   0.3545 |  +0.0125 |   0.5386 |    0.3191 |  0.9747
+  Exact Monash crossing (sig_NL = 0.335 GeV at kappa0=0.18): m_u* = 0.3806 GeV (B0 = 2.529)
+  Threshold check at m_u=0.30 GeV: Reff>1.25*R0 -> 0.3451 GeV vs Reff>1.01*R0 -> 0.3443 GeV
+  Static tension scan at m_u=0.30 GeV: kappa0=0.16 -> 0.3288 GeV, 0.18 -> 0.3451 GeV, 0.20 -> 0.3601 GeV
 
-Luscher transverse broadening vs Wong-Wang-Wu transverse confinement threshold (m_0=0.005 GeV):
+4c. Corrected two-break finite hadron spectra (exact BVP vs lower bound 2+arccosh, kappa0=0.18 GeV^2):
+  Fiducial m_u = 0.300 GeV, m_s = 0.4214 GeV:
+  Hadron               | ell(fm) |  Lam_ex |  Lam_LB |  LB err |  Lam_as | sig_q_ex | pT_h_ex | pT_h_LB
+  rho(770)  [u ubar]   |   0.850 |  3.9066 |  3.4926 | -10.60% |  3.9056 |   0.3345 |  0.4731 |  0.4473
+  K*(892)   [u sbar]   |   0.978 |  3.8523 |  3.3669 | -12.60% |  3.8501 |   0.3322 |  0.4698 |  0.4392
+  phi(1020) [s sbar]   |   1.117 |  3.7773 |  3.2721 | -13.38% |  3.7759 |   0.3290 |  0.4652 |  0.4330
+  a2(1320)  [u ubar]   |   1.445 |  4.9611 |  4.8474 |  -2.29% |  4.9611 |   0.3770 |  0.5332 |  0.5270
+  rho3(1690)[u ubar]   |   1.852 |  5.4566 |  5.3899 |  -1.22% |  5.4566 |   0.3954 |  0.5591 |  0.5557
+
+  Two-break hadron sqrt(<pT_h^2>) sensitivity to m_u (exact BVP, kappa0=0.18 GeV^2):
+    m_u=0.10 (m_s=0.312): rho(770)=0.5910, K*(892)=0.5480, phi(1020)=0.5003, a2(1320)=0.6404, rho3(1690)=0.6622
+    m_u=0.20 (m_s=0.357): rho(770)=0.5195, K*(892)=0.5030, phi(1020)=0.4848, a2(1320)=0.5750, rho3(1690)=0.5992
+    m_u=0.30 (m_s=0.421): rho(770)=0.4731, K*(892)=0.4698, phi(1020)=0.4652, a2(1320)=0.5332, rho3(1690)=0.5591
+    m_u=0.33 (m_s=0.443): rho(770)=0.4617, K*(892)=0.4610, phi(1020)=0.4591, a2(1320)=0.5228, rho3(1690)=0.5493
+    m_u=0.45 (m_s=0.539): rho(770)=overlap, K*(892)=overlap, phi(1020)=overlap, a2(1320)=0.4879, rho3(1690)=0.5160
+
+4d. Luscher transverse broadening vs Wong-Wang-Wu transverse confinement threshold (m_0=0.005 GeV):
   L=0.6 fm: w_perp(L)=0.415 fm, m_perp0(WWW)=1.142 GeV, L_th(WWW)=2.50 fm
   L=1.0 fm: w_perp(L)=0.456 fm, m_perp0(WWW)=1.041 GeV, L_th(WWW)=2.28 fm
   L=2.0 fm: w_perp(L)=0.505 fm, m_perp0(WWW)=0.939 GeV, L_th(WWW)=2.06 fm
@@ -103,7 +150,7 @@ SUITE 4 PASSED.
 ==============================================================================
 SUITE 5: Flavor-Ratio Diagnostics under Realistic Lattice Worldsheet Axions
 ==============================================================================
-All 25 nonlinear bounces converged (max |eom| = 9.20e-05):
+All 25 nonlinear bounces converged (m_a=1.85 sqrt(k0), m_u=0.30 GeV; max |eom| = 9.20e-05):
     A | (s/u)_NL (s/u)_LW  enh_s/u | (qq/u)_NL (qq/u)_LW   enh_qq | log10(c/u)_NL log10(c/u)_LW
  0.00 |   0.2170   0.2170    1.00x |   0.00093   0.00093    1.00x |       -11.543       -11.543
  0.10 |   0.2571   0.2227    1.18x |   0.00422   0.00104    4.54x |        -6.785       -11.349
@@ -111,8 +158,15 @@ All 25 nonlinear bounces converged (max |eom| = 9.20e-05):
  0.20 |   0.3203   0.2393    1.48x |   0.01198   0.00145   12.89x |        -5.436       -10.804
  0.25 |   0.3503   0.2515    1.61x |   0.01729   0.00182   18.61x |        -4.994       -10.428
  0.30 |   0.3785   0.2661    1.74x |   0.02348   0.00236   25.27x |        -4.632       -10.003
+Charm (m_c=1.27 GeV, A=0.30) M=128/K=24 cross-check: |B96-B128|=1.46e-13, eom_128=2.07e-08
+
+Sensitivity of flavor ratios at A = 0.20 to m_u and m_a:
+  m_a=1.850*sqrt(k0), m_u=0.20 GeV (m_s=0.3571 GeV): (s/u)_NL = 0.2933 (1.35x baseline)
+  m_a=1.850*sqrt(k0), m_u=0.30 GeV (m_s=0.4214 GeV): (s/u)_NL = 0.3203 (1.48x baseline)
+  m_a=1.850*sqrt(k0), m_u=0.45 GeV (m_s=0.5386 GeV): (s/u)_NL = 0.3706 (1.71x baseline)
+  m_a=1.812*sqrt(k0), m_u=0.30 GeV (m_s=0.4214 GeV): (s/u)_NL = 0.3151 (1.45x baseline)
 SUITE 5 PASSED.
 
 ==============================================================================
-ALL 5 VERIFICATION SUITES PASSED SUCCESSFULLY in 65.36 s.
+ALL 5 VERIFICATION SUITES PASSED SUCCESSFULLY in 63.23 s.
 ==============================================================================

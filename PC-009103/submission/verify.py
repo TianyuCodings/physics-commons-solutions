@@ -3,27 +3,37 @@
 Color-number dependence of the f_0(500) pole beyond current bootstrap precision.
 
 Uses ONLY Python standard library + numpy + scipy (no numba, no network, no external files).
-Reproduces and asserts every quantitative result in SOLUTION.md across four parts:
-  Part 1 (Model-independent): Quantitative forensic audit of arXiv:2611.16824 (GTB varying N_c).
+Reproduces and asserts every quantitative result in SOLUTION.md and CHANGES.md across four parts:
+  Part 1 (Model-independent): Quantitative forensic audit of arXiv:2611.16824 (GTB varying N_c),
+                              including Gaussian tension & correlation sensitivity for LEC positivity.
   Part 2 (Model-independent): Exact dispersive partial-wave sum rules & Theorems 1-2
                               (universal positivity of xi_3; double breakdown of 2-loop IAM).
   Part 3 (Model-independent): Certified dual-LP massive-pion & chiral positivity + SVZ +
-                              f_2(1275) + Bonanno TEK lattice bounds on (xi_2, xi_3, w_{J=0}, w_rho).
+                              f_2(1275) + Bonanno TEK lattice bounds on (xi_2, xi_3, w_{J=0}, w_rho),
+                              exact xi_2=0 crossover scales, m_S/f_pi sensitivities, and
+                              comparison with prior RChT couplings (0904.4344, 1104.2849, 1107.3247, 1407.3750).
   Part 4 (Phenomenological / Unitarized RChT+ChPT): Closed-form analytic RChT(V+S+P+T(f_2))
                               + 1-loop ChPT + once-subtracted elastic unitarization fitted to
                               GKPY CFD (arXiv:1102.2183), tracking BOTH S0 poles to N_c = 100,
                               mapping the codimension-1 double-pole separatrix w_S^crit(m_S),
                               adversarial C_00 stress test, Roskies crossing sum rules, and
-                              semi-local duality FESR F_n^{21}(N_c) (arXiv:1009.6204 Eq. 6).
+                              semi-local duality FESR F_n^{21}(N_c) (arXiv:1009.6204 Eq. 13).
 """
+import os
+os.environ.setdefault("OMP_NUM_THREADS", "4")
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "4")
+os.environ.setdefault("MKL_NUM_THREADS", "4")
+
 import math
 import time
 from fractions import Fraction
 import numpy as np
 from scipy.optimize import linprog, root, least_squares
 from scipy.special import iv
+from scipy.stats import norm
 
 t_global = time.perf_counter()
+
 
 # =============================================================================
 # PART 1: FORENSIC QUANTITATIVE AUDIT OF arXiv:2611.16824 (GTB VARYING N_c)
@@ -32,7 +42,7 @@ def run_part1_gtb_audit():
     print("============================================================================")
     print("PART 1 (MODEL-INDEPENDENT): FORENSIC AUDIT OF arXiv:2611.16824 (GTB)")
     print("============================================================================")
-    # 1.1 Exact conformal grid from official gtb_Nc.ipynb L293 (M=100, nu0=-20, m_pi=140 MeV)
+    # 1.1 Exact conformal grid from official gtb_Nc.ipynb (M=100, nu0=-20, m_pi=140 MeV)
     m_pi_gtb = 0.140
     nu0, M_grid = -20.0, 100
     k = np.arange(1, M_grid + 1)
@@ -54,17 +64,23 @@ def run_part1_gtb_audit():
     Nc_nyq_rho = (240.0 + math.sqrt(240.0**2 - 4.0 * a_q * 40.0)) / (2.0 * a_q)
     a_f2 = dE_f2 * 1000.0
     Nc_nyq_f2 = (580.0 + math.sqrt(580.0**2 - 4.0 * a_f2 * 760.0)) / (2.0 * a_f2)
+    pts_11 = (240.0 / 11.0 - 40.0 / 11.0**2) / a_q
+    pts_12 = (240.0 / 12.0 - 40.0 / 12.0**2) / a_q
     assert abs(dE_rho * 1000.0 - 21.08) < 0.05
     assert 11.1 < Nc_nyq_rho < 11.3
-    print(f"1.1 Conformal-grid Nyquist breakdown (gtb_Nc.ipynb L293: M=100, nu0=-20, n0={n0}/100):")
+    print(f"1.1 Conformal-grid Nyquist breakdown (gtb_Nc.ipynb: M=100, nu0=-20, n0={n0}/100):")
     print(f"    dE(m_rho=0.78 GeV) = {dE_rho*1000:.2f} MeV | dE(m_S=0.933 GeV) = {dE_S*1000:.2f} MeV | dE(m_f2=1.16 GeV) = {dE_f2*1000:.2f} MeV")
-    print(f"    Gamma_rho/2 = dE(m_rho) at N_c = {Nc_nyq_rho:.2f} (1.02 pts at Nc=11, 0.94 pts at Nc=12); f_2 crosses at N_c = {Nc_nyq_f2:.2f}")
+    print(f"    Gamma_rho/2 = dE(m_rho) at N_c = {Nc_nyq_rho:.2f} ({pts_11:.2f} pts at Nc=11, {pts_12:.2f} pts at Nc=12); f_2 crosses at N_c = {Nc_nyq_f2:.2f}")
 
-    # 1.2 Large-Nc positivity violation in GTB extrapolated LECs (GTB_Nc.tex Eqs. 4.56-4.60, 5.68)
+    # 1.2 Large-Nc positivity tension in GTB extrapolated LECs (GTB_Nc.tex Eqs. 4.56-4.60, 5.68)
     fpi_3_gtb = 92.0 / 140.0
     c10_W = 1.0 / (8.0 * np.pi**2 * fpi_3_gtb**2)
     c00_W = c10_W / 3.0
     assert abs(c10_W - 0.02933) < 1e-4 and abs(c00_W - 0.00978) < 1e-4
+    # Exact factor-of-16 typo check in Appendix A Eq. (A.1) vs Weinberg scattering length a0^0
+    a00_W = 7.0 / (32.0 * math.pi * fpi_3_gtb**2)
+    a00_A1 = 4.0 * math.pi * (5.0 * c00_W + (16.0 / 3.0) * c10_W)
+    assert abs(a00_A1 / a00_W - 16.0) < 1e-12
 
     m_rho_gtb = 0.78
     M2_gtb = (m_rho_gtb / m_pi_gtb) ** 2
@@ -83,7 +99,8 @@ def run_part1_gtb_audit():
     lam_0, lam_e = 0.0662, 0.016
     gt2_l0  = (2.0 / (3.0 * np.pi)) * M2_gtb * lam_0 * (l1_0 + 3.0 * l2_0)
     gt2p_l0 = (8.0 / (3.0 * np.pi)) * M2_gtb * lam_0 * l2_0
-    xi2_l0  = (1.0 / (18.0 * np.pi)) * M2_gtb * lam_0 * (11.0 * l1_0 + 14.0 * l2_0)
+    xi2_l0  = (1.0 / (9.0 * np.pi)) * M2_gtb * lam_0 * (11.0 * l1_0 + 14.0 * l2_0)
+    assert abs(xi2_l0 - (44.0 * gt2_l0 - 19.0 * gt2p_l0) / 24.0) < 1e-12
 
     rng = np.random.default_rng(42)
     N_mc = 200000
@@ -101,17 +118,37 @@ def run_part1_gtb_audit():
     p_viol_l  = float(np.mean(gt2_l_mc > gt2_ub))
     p_viol_lp = float(np.mean(gt2p_l_mc > gt2p_ub))
 
-    lamM2_lat = 1.0 / (32.0 * np.pi * 0.0713**2)
+    # Scale-free check & exact z-score / correlation sensitivity (no covariance published in 2611.16824)
+    fpi_lat, fpi_lat_e = 0.0713, 0.0034
+    lamM2_lat = 1.0 / (32.0 * np.pi * fpi_lat**2)
     l_comb_max = gt2_ub / ((2.0 / (3.0 * np.pi)) * lamM2_lat)
+    l_comb_max_err = l_comb_max * 2.0 * (fpi_lat_e / fpi_lat)
     l_comb_gtb = l1_0 + 3.0 * l2_0
     l_comb_err = math.hypot(l1_e, 3.0 * l2_e)
-    assert gt2_c0 > gt2_ub and gt2_l0 > gt2_ub and p_viol_c > 0.90 and p_viol_l > 0.90
-    print(f"1.2 Large-N positivity violation in 2611.16824 extrapolated LECs (bounds: gt2 <= {gt2_ub:.4f}, gt2' <= {gt2p_ub:.4f}):")
-    print(f"    Route A (c_mn):      gt2 = {gt2_c0:.3f} [P>{gt2_ub:.3f}: {p_viol_c*100:.1f}%], gt2' = {gt2p_c0:.3f}, xi_2 = {xi2_c0:+.3f}")
-    print(f"    Route B (bar_ell):   gt2 = {gt2_l0:.3f} [P>{gt2_ub:.3f}: {p_viol_l*100:.1f}%], gt2' = {gt2p_l0:.3f} [P>{gt2p_ub:.3f}: {p_viol_lp*100:.1f}%], xi_2 = {xi2_l0:+.3f}")
-    print(f"    Scale-free check:    bar_ell_1,inf + 3*bar_ell_2,inf = {l_comb_gtb:.2f} +/- {l_comb_err:.2f} vs strict positivity <= {l_comb_max:.2f}")
+    z_indep = (l_comb_gtb - l_comb_max) / l_comb_err
+    z_indep_lat = (l_comb_gtb - l_comb_max) / math.hypot(l_comb_err, l_comb_max_err)
+    p_indep = float(norm.cdf(z_indep))
+    p_indep_lat = float(norm.cdf(z_indep_lat))
+    sig_pos1 = l1_e + 3.0 * l2_e
+    sig_neg1 = abs(3.0 * l2_e - l1_e)
+    z_pos1 = (l_comb_gtb - l_comb_max) / sig_pos1
+    z_neg1 = (l_comb_gtb - l_comb_max) / sig_neg1
+    z_pos1_lat = (l_comb_gtb - l_comb_max) / math.hypot(sig_pos1, l_comb_max_err)
+    z_neg1_lat = (l_comb_gtb - l_comb_max) / math.hypot(sig_neg1, l_comb_max_err)
+    rho_2sig = (((l_comb_gtb - l_comb_max) / 2.0) ** 2 - l1_e**2 - 9.0 * l2_e**2) / (6.0 * l1_e * l2_e)
+    rho_3sig = (((l_comb_gtb - l_comb_max) / 3.0) ** 2 - l1_e**2 - 9.0 * l2_e**2) / (6.0 * l1_e * l2_e)
+    rho_2sig_lat = (((l_comb_gtb - l_comb_max) / 2.0) ** 2 - l_comb_max_err**2 - l1_e**2 - 9.0 * l2_e**2) / (6.0 * l1_e * l2_e)
+    rho_3sig_lat = (((l_comb_gtb - l_comb_max) / 3.0) ** 2 - l_comb_max_err**2 - l1_e**2 - 9.0 * l2_e**2) / (6.0 * l1_e * l2_e)
+    assert gt2_c0 > gt2_ub and gt2_l0 > gt2_ub and 0.91 < p_viol_c < 0.94 and 0.92 < p_viol_l < 0.94
+    assert abs(z_indep - 1.694) < 0.01 and abs(z_indep_lat - 1.680) < 0.01
+    print(f"1.2 Large-N positivity tension in 2611.16824 extrapolated LECs (bounds: gt2 <= {gt2_ub:.4f}, gt2' <= {gt2p_ub:.4f}):")
+    print(f"    Route A (c_mn):      gt2 = {gt2_c0:.3f} [P>{gt2_ub:.3f}: {p_viol_c*100:.1f}% indep. Gauss], gt2' = {gt2p_c0:.3f}, xi_2 = {xi2_c0:+.3f}")
+    print(f"    Route B (bar_ell):   gt2 = {gt2_l0:.3f} [P>{gt2_ub:.3f}: {p_viol_l*100:.1f}% indep. Gauss], gt2' = {gt2p_l0:.3f} [P>{gt2p_ub:.3f}: {p_viol_lp*100:.1f}%], xi_2 = {xi2_l0:+.3f}")
+    print(f"    Scale-free check:    bar_ell_1,inf + 3*bar_ell_2,inf = {l_comb_gtb:.2f} +/- {l_comb_err:.2f} vs ceiling <= {l_comb_max:.2f} +/- {l_comb_max_err:.2f}")
+    print(f"    Tension (indep rho=0): z = {z_indep:.2f} sigma (P={p_indep*100:.1f}% fixed ceil) | z = {z_indep_lat:.2f} sigma (P={p_indep_lat*100:.1f}% w/ lattice err)")
+    print(f"    Corr. sensitivity:   rho in [-1,+1] spans z = {z_pos1:.2f}..{z_neg1:.2f} sigma ({z_pos1_lat:.2f}..{z_neg1_lat:.2f} w/ lat err); z>=2: rho<={rho_2sig:+.3f} ({rho_2sig_lat:+.3f} w/ lat), z>=3: rho<={rho_3sig:+.3f} ({rho_3sig_lat:+.3f} w/ lat)")
 
-    # 1.3 D0q RG systematic (GTB_Nc.tex Eqs. 3.34-3.35 vs gtb_Nc.ipynb L606)
+    # 1.3 D0q RG systematic (GTB_Nc.tex Eqs. 3.34-3.35 vs gtb_Nc.ipynb Cell 22 FF0_D0q)
     nf = 2.0
     alpha_rat = 0.327631 / 0.60
     CF12 = (12**2 - 1.0) / 24.0
@@ -119,7 +156,7 @@ def run_part1_gtb_audit():
     Fq12_code = nf / (4.0 * CF12 + nf)
     Fq12_rg = Fq12_code + (0.8 - Fq12_code) * (alpha_rat ** p12)
     assert abs(Fq12_code / Fq12_rg - 0.120) < 0.01
-    print(f"1.3 D0q RG systematic: p(Nc->inf) = 4/11 = {4/11:.4f}; at Nc=12 code imposes F_q(0)={Fq12_code:.4f} vs RG {Fq12_rg:.4f} (ratio {Fq12_code/Fq12_rg:.3f})")
+    print(f"1.3 D0q RG systematic: p(Nc->inf) = 4/11 = {4/11:.4f}; at Nc=12 code imposes F_q(0)={Fq12_code:.4f} vs RG {Fq12_rg:.4f} (ratio {Fq12_code/Fq12_rg:.3f}, for illus. alpha_s(mu0)=0.60, F_q(0,mu0)=0.8)")
     print("    S0 saturation check: GTB Fig. 11 second pole widens to Gamma_{S0,2}(inf) = 0.64 +/- 0.04 GeV (contradicting narrow q-qbar O(1/Nc)).\n")
 
 
@@ -191,7 +228,6 @@ def run_part2_exact_theorems():
 
     # Massive-pion (m_pi=139.57 MeV, m_rho=775.3 MeV) check of Theorem 2 on massive st-pole & RChT rho
     m2_phys = (0.13957 / 0.7753) ** 2
-    sig_m = (4.0 / 3.0) * m2_phys
     alpha_m = math.log(2.0 - 4.0 * m2_phys) / (1.0 - 4.0 * m2_phys)
     def extract_massive_I0(fn):
         th = np.linspace(0, 2 * np.pi, 64, endpoint=False)
@@ -527,9 +563,12 @@ def run_part3_dual_lp():
             assert Lam_GeV < 0.97
         else:
             assert min(d1, d2, d3) >= -1e-6
-            print(f"    Lam={Lam_GeV:.3f} GeV: xi_2 in [{x2_lo:+.4f}, {x2_hi:+.4f}] | w_{{J=0}} <= {w0_hi:.4f} (c_d/f <= {math.sqrt(0.5*w0_hi):.3f}) | dual={min(d1,d2,d3):.1e}")
+            sign_tag = "xi_2<0" if x2_hi < 0.0 else "admits xi_2>0"
+            print(f"    Lam={Lam_GeV:.3f} GeV: xi_2 in [{x2_lo:+.4f}, {x2_hi:+.4f}] ({sign_tag:13s}) | w_{{J=0}} <= {w0_hi:.4f} (c_d/f <= {math.sqrt(0.5*w0_hi):.3f}) | dual={min(d1,d2,d3):.1e}")
             if abs(Lam_GeV - 1.05) < 1e-6:
                 assert x2_hi < -0.03 and w0_hi < 0.165
+            if Lam_GeV >= 1.10:
+                assert x2_hi > 0.0  # explicitly verify positive xi_2 is NOT excluded here
 
     # 3.4 Certified Massive-Pion bounds with explicit rho(775) + f_2(1275) + Bonanno scalar m_S=1.203 m_rho (n_max=8)
     print("3.4 Certified Massive-Pion bounds with explicit rho(775), f_2(1275) (w_f2=0.125), Bonanno m_S=933 MeV (n_max=8):")
@@ -552,6 +591,8 @@ def run_part3_dual_lp():
         x3_lo, d7, _ = p_m.solve(xi3_fn, 'min', extra_eq_fns=eq)
         wd = min(df2, d1, d2, d3, d4, d5, d6, d7)
         assert wd >= -1e-6 and wS_hi < 0.395
+        if gap_GeV < 1.50:
+            assert x2_hi > 0.0  # explicitly verify rho'(1465) without SVZ admits positive xi_2
         if gap_GeV >= 1.60:
             assert x2_hi < -0.17
         print(f"    {gname}: max f2={f2_max:.5f} | xi_2 in [{x2_lo:+.4f},{x2_hi:+.4f}] | xi_3>={x3_lo:+.4f} | "
@@ -577,7 +618,87 @@ def run_part3_dual_lp():
         else:
             assert min(d1, d2) >= -1e-6 and x2_hi < 0.0
             print(f"    SVZ Lam={Lam_GeV:.2f} GeV: xi_2 <= {x2_hi:+.4f} < 0 | w_{{J=0}} <= {w0_hi:.4f} (c_d/f <= {math.sqrt(0.5*w0_hi):.3f}) | dual={min(d1,d2):.1e}")
-    print()
+
+    # 3.6 Exact xi_2=0 crossover audit, m_S sensitivity at Gap rho_3(1690), and prior RChT w_S comparison
+    print("3.6 Crossover audit (xi_2^max = 0), m_S sensitivity, and prior RChT scalar-weight comparison:")
+    # Verify tight brackets around xi_2=0 crossovers for Pure SVZ (-1s, central, +1s), No-SVZ Gap, and Combined Gap+SVZ
+    def _svz_x2hi(Lam_GeV, fp):
+        Lam = Lam_GeV / m_rho
+        b0 = 4.0 * math.sqrt(3.0) * math.pi * fp / Lam
+        p = BootstrapPool(m2_phys, 6, 1.0, svz_Lambda=Lam)
+        ind1 = wJ1_fac(Lam)
+        x2_hi, d, _ = p.solve(xi2_fn, 'max', extra_ub_fns=[(lambda O, m, fn=ind1: -fn(O, m), -0.5 * b0**2)])
+        assert x2_hi is not None and d >= -1e-6
+        return x2_hi
+    for tag, fp, L_lo, L_hi in [
+        ("-1sig (0.0679)", 0.0713 - 0.0034, 1.015, 1.020),
+        ("central (0.0713)", 0.0713,        1.057, 1.062),
+        ("+1sig (0.0747)", 0.0713 + 0.0034, 1.098, 1.103),
+    ]:
+        v_lo, v_hi = _svz_x2hi(L_lo, fp), _svz_x2hi(L_hi, fp)
+        assert v_lo < 0.0 < v_hi
+        L_star = L_lo + (L_hi - L_lo) * (-v_lo) / (v_hi - v_lo)
+        print(f"    Pure SVZ xi_2=0 crossover [{tag:16s}]: Lam_* = {L_star:.3f} GeV (xi_2^max({L_lo:.3f})={v_lo:+.4f}, xi_2^max({L_hi:.3f})={v_hi:+.4f})")
+
+    # No-SVZ gap crossover bracket [1.510, 1.516] GeV
+    def _gap_x2hi(gap_GeV):
+        p = BootstrapPool(m2_phys, 8, gap_GeV / m_rho,
+                          extra_states=[(1.0, 1, 'rho'), (m_S_lat, 0, 'S'), (m_f2_pdg, 2, 'f2')])
+        p.solve(ind_f2, 'max')
+        x2_hi, d, _ = p.solve(xi2_fn, 'max', extra_eq_fns=[(ind_f2, 0.125)])
+        assert x2_hi is not None and d >= -1e-6
+        return x2_hi
+    g_lo, g_hi = 1.510, 1.516
+    vg_lo, vg_hi = _gap_x2hi(g_lo), _gap_x2hi(g_hi)
+    assert vg_lo > 0.0 > vg_hi
+    g_star = g_lo + (g_hi - g_lo) * vg_lo / (vg_lo - vg_hi)
+    print(f"    No-SVZ Gap (w_f2=0.125) xi_2=0 crossover : Lam_gap,* = {g_star:.3f} GeV (xi_2^max({g_lo:.3f})={vg_lo:+.4f}, xi_2^max({g_hi:.3f})={vg_hi:+.4f})")
+
+    # Combined Gap rho'(1465) + w_f2=0.125 + SVZ crossover bracket [1.356, 1.362] GeV
+    def _comb_x2hi(Lam_GeV):
+        Lam = Lam_GeV / m_rho
+        b0 = 4.0 * math.sqrt(3.0) * math.pi * fpi_lat / Lam
+        p = BootstrapPool(m2_phys, 8, 1.465 / m_rho,
+                          extra_states=[(1.0, 1, 'rho'), (m_S_lat, 0, 'S'), (m_f2_pdg, 2, 'f2')],
+                          svz_Lambda=Lam)
+        p.solve(ind_f2, 'max')
+        ind1 = wJ1_fac(Lam)
+        x2_hi, d, _ = p.solve(xi2_fn, 'max', extra_eq_fns=[(ind_f2, 0.125)],
+                              extra_ub_fns=[(lambda O, m, fn=ind1: -fn(O, m), -0.5 * b0**2)])
+        assert x2_hi is not None and d >= -1e-6
+        return x2_hi
+    c_lo, c_hi = 1.356, 1.362
+    vc_lo, vc_hi = _comb_x2hi(c_lo), _comb_x2hi(c_hi)
+    assert vc_lo < 0.0 < vc_hi
+    c_star = c_lo + (c_hi - c_lo) * (-vc_lo) / (vc_hi - vc_lo)
+    print(f"    Combined rho'(1465)+f2+SVZ xi_2=0 cross. : Lam_pQCD,* = {c_star:.3f} GeV (xi_2^max({c_lo:.3f})={vc_lo:+.4f}, xi_2^max({c_hi:.3f})={vc_hi:+.4f})")
+
+    # m_S sensitivity at Gap rho_3(1690) across Bonanno m_S/m_rho = 1.203 +/- 0.058 (888, 933, 978 MeV)
+    ms_out = []
+    for mS_ratio in [m_S_lat - 0.058, m_S_lat, m_S_lat + 0.058]:
+        p = BootstrapPool(m2_phys, 8, 1.689 / m_rho,
+                          extra_states=[(1.0, 1, 'rho'), (mS_ratio, 0, 'S'), (m_f2_pdg, 2, 'f2')])
+        p.solve(ind_f2, 'max')
+        eq = [(ind_f2, 0.125)]
+        x2h, d1, _ = p.solve(xi2_fn, 'max', extra_eq_fns=eq)
+        wSh, d2, _ = p.solve(ind_S, 'max', extra_eq_fns=eq)
+        w0h, d3, _ = p.solve(wJ0_fn, 'max', extra_eq_fns=eq)
+        assert min(d1, d2, d3) >= -1e-6 and abs(wSh - 0.1351) < 2e-4 and abs(w0h - wSh) < 1e-6
+        ms_out.append((mS_ratio * m_rho * 1000.0, x2h, wSh))
+    print("    Gap rho_3(1690) m_S/m_rho=1.203+/-0.058  : " +
+          " | ".join(f"m_S={m:.0f}: xi_2<={x:+.4f}, w_S=w_J0<={w:.4f}" for m, x, w in ms_out))
+
+    # Prior RChT scalar Adler weights comparison (0904.4344, 1107.3247, 1104.2849, 1407.3750)
+    Fpi_go = 92.4
+    wS_1104_main = (2.0 * 15.6**2) / (3.0 * Fpi_go**2) + (4.0 * 8.7**2) / (Fpi_go**2)
+    wS_1104_nonet = (2.0 * 15.6**2) / (Fpi_go**2)
+    wS_1104_cons = (2.0 * 17.4**2) / (Fpi_go**2)
+    wS_1407 = (2.0 * 39.8**2) / (3.0 * Fpi_go**2) + (4.0 * 20.7**2) / (Fpi_go**2)
+    assert abs(wS_1104_main - 0.0545) < 1e-3 and abs(wS_1104_nonet - 0.0570) < 1e-3
+    assert abs(wS_1104_cons - 0.0709) < 1e-3 and abs(wS_1407 - 0.3244) < 1e-3
+    print(f"    Prior RChT w_S comparison: [0904.4344 & 1107.3247 fixed 2c_d=f_pi] w_S=0.5000 (EXCLUDED by <=0.3899);")
+    print(f"      [1104.2849 fitted c_d=15.6 MeV, c~_d=8.7 MeV] w_S^tot={wS_1104_main:.4f} (2c_d^2/F^2={wS_1104_nonet:.4f}; constrained c_d=17.4: {wS_1104_cons:.4f}) (ALLOWED);")
+    print(f"      [1407.3750 Bayesian fit w/ 2c_d=f_pi prior, Nc=3 only] c_d=39.8, c~_d=20.7 MeV -> w_S^tot={wS_1407:.4f}.\n")
 
 
 # =============================================================================
@@ -843,7 +964,7 @@ def run_part4_pole_tracking():
         assert merr < 1e-11
         print(f"4.1 Analytic projection check ({label}): max rel err = {merr:.2e}")
 
-    # 4.2 Verbatim benchmark of ALL 5 fits of 1107.3247 Table 1 & Figs. 7-10
+    # 4.2 Verbatim benchmark of ALL 5 fits of 1107.3247 Table 1 & Figs. 9-10 + lowering w_S in Fit B.1
     L_A = {1: 0.46e-3, 2: 1.49e-3, 3: -3.18e-3, 4: 0.0, 5: 1.46e-3, 6: 0.0, 8: 1.08e-3}
     b_fits = [
         ('Fit A',     L_A,  0.770, 0.770, 0.770, 1.000, -0.0210, -0.02054, -0.0594, True),
@@ -852,7 +973,7 @@ def run_part4_pole_tracking():
         ('Fit B.1-2', None, 0.693, 1.190, 0.770, 1.295, -0.0283, -0.01968, -0.0593, False),
         ('Fit B.3',   None, 0.520, 0.520, 0.738, 0.738, -0.0144, -0.01080, -0.0606, True),
     ]
-    print("4.2 Benchmark vs Nieves-Pich-Ruiz Arriola (1107.3247 Table 1 & Figs. 7-10):")
+    print("4.2 Benchmark vs Nieves-Pich-Ruiz Arriola (1107.3247 Table 1 & Figs. 9-10):")
     for nm, Lf, muV, muS, mV, mS, C00, C11, C20, exp_T in b_fits:
         m = AnalyticUnitarizedRChT(mV=mV, mS=mS, w_rho=0.50, w_S=0.50, w_f2=0.0, cd_cm_over_f2=0.25,
                                    C00=C00, C11=C11, C20=C20, mu_V=muV, mu_S=muS, f_pi_base=0.093, L_fixed_fitA=Lf)
@@ -862,6 +983,16 @@ def run_part4_pole_tracking():
         assert is_T == exp_T
         E3 = np.sqrt(s3)
         print(f"    {nm:9s}: Nc=3 sig=({E3.real*1000:.1f}, -i {abs(E3.imag)*1000:.1f}) MeV | fate={'TURNAROUND->m_S' if is_T else 'RUNAWAY (3rd quad)'}")
+    # Direct diagnostic: lowering w_S in Fit B.1 from excluded 0.50 into tighter Part I band (0.275, 0.136) flips Fit B.1 to RUNAWAY
+    for wS_b1, exp_T_b1 in [(0.275, False), (0.136, False)]:
+        m_b1 = AnalyticUnitarizedRChT(mV=0.770, mS=1.000, w_rho=0.50, w_S=wS_b1, w_f2=0.0, cd_cm_over_f2=0.5 * wS_b1,
+                                      C00=-0.0218, C11=-0.01996, C20=-0.0588, mu_V=0.693, mu_S=0.693, f_pi_base=0.093)
+        s3 = m_b1.find_pole_s((0.45 - 0.24j)**2, 0, 0, 3.0)
+        tr = m_b1.track_pole_s(s3, 0, 0, [3, 6, 10, 20, 50, 100])
+        is_T = (100 in tr and abs(np.sqrt(tr[100]).real - 1.000) < 0.04 and abs(np.sqrt(tr[100]).imag) < 0.04)
+        assert is_T == exp_T_b1
+        E3 = np.sqrt(s3)
+        print(f"    Fit B.1 (w_S={wS_b1:.3f}): Nc=3 sig=({E3.real*1000:.1f}, -i {abs(E3.imag)*1000:.1f}) MeV | fate=RUNAWAY (3rd quad)")
 
     # 4.3 Clean GKPY CFD + threshold fit with physical m_V = 0.7753 GeV across positivity-allowed w_S
     E_S0 = np.linspace(0.29, 0.75, 24); d_S0 = gkpy_delta_S0(E_S0)
@@ -938,17 +1069,18 @@ def run_part4_pole_tracking():
         print(f"    {Nc:4d} | {s_str} | {q_str}")
     # Verify 2nd pole narrows as 1/Nc onto m_S = 933 MeV:
     assert abs(np.sqrt(tr_qq[100]).real - 0.933) < 0.005 and abs(np.sqrt(tr_qq[100]).imag) < 0.008
-    # Verify sensitivity variants (Bonanno lattice f_pi(Nc), single mu_V=mu_S, no f_2 & cm=cd) at m_S=933, w_S=0.136, 0.275:
-    for vname, kw in [
-        ("Bonanno lattice f_pi(Nc)", dict(fpi_mode='bonanno_lattice')),
-        ("1-scale mu_V = mu_S",      dict(single_mu=True)),
-        ("No f_2 (w_f2=0) & cm=cd",  dict(w_f2=0.0, cd_cm=None, single_mu=True)),
+    # Verify sensitivity variants (Bonanno lattice f_pi(Nc), single mu_V=mu_S at w_S=0.136 & 0.390, no f_2 & cm=cd):
+    for vname, wS_v, kw in [
+        ("Bonanno lattice f_pi(Nc)", 0.136, dict(fpi_mode='bonanno_lattice')),
+        ("1-scale mu_V = mu_S",      0.136, dict(single_mu=True)),
+        ("1-scale mu_V = mu_S",      0.390, dict(single_mu=True)),
+        ("No f_2 (w_f2=0) & cm=cd",  0.136, dict(w_f2=0.0, cd_cm=None, single_mu=True)),
     ]:
-        mv, _ = fit_gkpy_phys(0.136, 0.933, **kw)
+        mv, _ = fit_gkpy_phys(wS_v, 0.933, **kw)
         isT_v, tr_v = is_T_model(mv, 0.933)
         assert not isT_v
         E12v = np.sqrt(tr_v[12])
-        print(f"    Sensitivity [{vname:25s}] (w_S=0.136, m_S=933): Nc=12=({E12v.real*1000:.1f},-i{abs(E12v.imag)*1000:.1f}) MeV => RUNAWAY")
+        print(f"    Sensitivity [{vname:25s}] (w_S={wS_v:.3f}, m_S=933): Nc=12=({E12v.real*1000:.1f},-i{abs(E12v.imag)*1000:.1f}) MeV => RUNAWAY")
 
     # 4.5 Exact codimension-1 double-pole separatrix w_S^crit(m_S) & adversarial C_00 stress test
     print("4.5 Codimension-1 separatrix w_S^crit(m_S) (GKPY CFD fit, m_V=775.3 MeV, w_f2=0.125, cd*cm/f^2=0.201):")
@@ -968,7 +1100,7 @@ def run_part4_pole_tracking():
         wc = 0.5 * (lo + hi)
         if m_S >= 0.888:
             assert wc > 0.50
-        print(f"    m_S = {m_S*1000:4.0f} MeV: w_S^crit = {wc:.4f} (c_d/f = {math.sqrt(0.5*wc):.3f}) >> Pillar 2 bounds [0.136..0.390]!")
+        print(f"    m_S = {m_S*1000:4.0f} MeV: w_S^crit = {wc:.4f} (c_d/f = {math.sqrt(0.5*wc):.3f}) >> Part I bounds [0.135..0.390]!")
 
     # Adversarial C_00 scan at m_S = 933 MeV for w_S = 0.136, 0.275, 0.390:
     for wS_adv in [0.136, 0.275, 0.390]:
@@ -1016,8 +1148,8 @@ def run_part4_pole_tracking():
         if Nc == 3: assert u3 < 0.025
         if Nc == 100: assert u3 < 0.001
 
-    # 4.7 Semi-local duality FESR F_n^{21}(t=0, N_c) (arXiv:1009.6204 Eq. 6, s_max = (1.42 GeV)^2)
-    print("4.7 Semi-local duality FESR F_n^{21}(t=0, N_c) (1009.6204 Eq. 6, s_max=(1.42 GeV)^2):")
+    # 4.7 Semi-local duality FESR F_n^{21}(t=0, N_c) (arXiv:1009.6204 Eq. 13, s_max = (1.42 GeV)^2)
+    print("4.7 Semi-local duality FESR F_n^{21}(t=0, N_c) (1009.6204 Eq. 13, s_max=(1.42 GeV)^2):")
     for Nc in [3, 6, 12, 20, 50, 100]:
         mV, mS, mT = mod_bm.mV, mod_bm.mS, mod_bm.mT
         w_res = 0.08 / (Nc / 3.0)
@@ -1041,7 +1173,8 @@ def run_part4_pole_tracking():
         f1n = np.trapezoid(it2_n / nug, nug) / np.trapezoid(it1_n / nug, nug)
         f1y = np.trapezoid(it2_y / nug, nug) / np.trapezoid(it1_y / nug, nug)
         f2y = np.trapezoid(it2_y / nug**2, nug) / np.trapezoid(it1_y / nug**2, nug)
-        print(f"    Nc={Nc:3d}: F_1^21 (no f2)={f1n:+.4f} | F_1^21 (+f2)={f1y:+.4f} | F_2^21 (+f2)={f2y:+.4f}")
+        f3y = np.trapezoid(it2_y / nug**3, nug) / np.trapezoid(it1_y / nug**3, nug)
+        print(f"    Nc={Nc:3d}: F_1^21 (no f2)={f1n:+.4f} | F_1^21 (+f2)={f1y:+.4f} | F_2^21 (+f2)={f2y:+.4f} | F_3^21 (+f2)={f3y:+.4f}")
         if Nc == 100: assert abs(f1y) < 0.12 and abs(f2y) < 0.25
     print()
 
