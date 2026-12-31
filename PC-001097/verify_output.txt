@@ -1,7 +1,8 @@
 ==============================================================================
 PILLAR 1: THEOREM 1 & 1B (CANONICAL ENTROPY-HEAT-CAPACITY-CURVATURE BOUNDS)
 ==============================================================================
-[1A] OTP Chang-Bestul check @ 298.15 K: dCp_NIST=94.30, dCp_CB=93.98 J/(mol K) (rel err 0.34%), T_K=204.11 K
+[1A] OTP Chang-Bestul check: T_m=329.35 K, dH_m=17.192 kJ/mol, dS_m=52.20 J/(mol K) (6.278 R), K=28020 J/mol, T_K=204.11 K
+     @ 298.15 K: dCp_NIST=94.30, dCp_CB=93.98 J/(mol K) (rel err 0.34%)
 [1B] Lemma 1A & Lemma 1B analytic proofs verified (d(ln q)/dp max rel err = 8.05e-10)
 [1C] Theorem 1 verified against 20,000 random 8-lvl systems (min margin=+4.91e-06) & 5-lvl SLSQP (<1e-4 tight)
 [1D] Theorem 1B disordered 8-unit x 4-lvl + frozen-site MC check: 0 violations in 2,000 ensembles
@@ -16,104 +17,168 @@ PILLAR 1: THEOREM 1 & 1B (CANONICAL ENTROPY-HEAT-CAPACITY-CURVATURE BOUNDS)
      M= 50: sup c_bond=0.9943 kB, sup R(aC>=0)=0.4075, sup R(aC>=1)=0.1915
      M=200: sup c_bond=0.9995 kB, sup R(aC>=0)=0.2780, sup R(aC>=1)=0.1371
      QHO limit (M -> inf): dC/dT > 0 (alpha_C < 0) strictly everywhere verified.
-[1F] Calorimetric benchmarks (Theorem 1 & 1B):
-     o-Terphenyl (243 K) : s_exc=2.6421 R, dCp=13.8684 R, R=5.2490 | aC=1: S_min=5.5015 kB (Omega>=245.1, 2lvl g1>=4.05e+04, N_hom>=2.08) | aC=0: S_min=4.4367 kB (N_hom>=1.68)
-     o-Terphenyl (246 K) : s_exc=2.8112 R, dCp=13.6993 R, R=4.8730 | aC=1: S_min=5.1163 kB (Omega>=166.7, 2lvl g1>=1.87e+04, N_hom>=1.82) | aC=0: S_min=4.0461 kB (N_hom>=1.44)
-     Toluene (117 K)     : s_exc=1.4907 R, dCp=8.7088 R, R=5.8421 | aC=1: S_min=6.1070 kB (Omega>=449.0, 2lvl g1>=1.36e+05, N_hom>=4.10) | aC=0: S_min=5.0492 kB (N_hom>=3.39)
-     Glycerol (190 K)    : s_exc=3.9944 R, dCp=10.2445 R, R=2.5647 | aC=1: S_min=2.7012 kB (Omega>= 14.9, 2lvl g1>=1.46e+02, N_hom>=0.68) | aC=0: S_min=1.5595 kB (N_hom>=0.39)
-     Selenium (304 K)    : s_exc=0.8024 R, dCp=1.8120 R, R=2.2583 | aC=1: S_min=2.3667 kB (Omega>= 10.7, 2lvl g1>=7.38e+01, N_hom>=2.95) | aC=0: S_min=1.2036 kB (N_hom>=1.50)
-[1G] OTP (243 K) measured glass-crystal dS_vib = S_exc - S_R = +6.868 J/(mol K) (f_S = 0.6874):
-     dS_vib0=-3.00 J/molK, f_anh=0.00: s_PEL=3.003 R, R_PEL=4.618 => S_min(aC=1)=4.855 kB (N>=1.62), S_min(aC=0)=3.780 kB (N>=1.26)
-     dS_vib0=-3.00 J/molK, f_anh=0.15: s_PEL=3.003 R, R_PEL=3.926 => S_min(aC=1)=4.139 kB (N>=1.38), S_min(aC=0)=3.050 kB (N>=1.02)
-     dS_vib0=-3.00 J/molK, f_anh=0.30: s_PEL=3.003 R, R_PEL=3.233 => S_min(aC=1)=3.414 kB (N>=1.14), S_min(aC=0)=2.304 kB (N>=0.77)
-     dS_vib0=+0.00 J/molK, f_anh=0.00: s_PEL=2.642 R, R_PEL=5.249 => S_min(aC=1)=5.502 kB (N>=2.08), S_min(aC=0)=4.437 kB (N>=1.68)
-     dS_vib0=+0.00 J/molK, f_anh=0.15: s_PEL=2.642 R, R_PEL=4.462 => S_min(aC=1)=4.693 kB (N>=1.78), S_min(aC=0)=3.616 kB (N>=1.37)
-     dS_vib0=+0.00 J/molK, f_anh=0.30: s_PEL=2.642 R, R_PEL=3.674 => S_min(aC=1)=3.877 kB (N>=1.47), S_min(aC=0)=2.782 kB (N>=1.05)
-     dS_vib0=+3.00 J/molK, f_anh=0.00: s_PEL=2.281 R, R_PEL=6.079 => S_min(aC=1)=6.348 kB (N>=2.78), S_min(aC=0)=5.293 kB (N>=2.32)
-     dS_vib0=+3.00 J/molK, f_anh=0.15: s_PEL=2.281 R, R_PEL=5.167 => S_min(aC=1)=5.418 kB (N>=2.37), S_min(aC=0)=4.352 kB (N>=1.91)
-     dS_vib0=+3.00 J/molK, f_anh=0.30: s_PEL=2.281 R, R_PEL=4.255 => S_min(aC=1)=4.480 kB (N>=1.96), S_min(aC=0)=3.399 kB (N>=1.49)
-     dS_vib0=+6.87 J/molK, f_anh=0.00: s_PEL=1.816 R, R_PEL=7.636 => S_min(aC=1)=7.928 kB (N>=4.37), S_min(aC=0)=6.884 kB (N>=3.79)
-     dS_vib0=+6.87 J/molK, f_anh=0.15: s_PEL=1.816 R, R_PEL=6.491 => S_min(aC=1)=6.767 kB (N>=3.73), S_min(aC=0)=5.715 kB (N>=3.15)
-     dS_vib0=+6.87 J/molK, f_anh=0.30: s_PEL=1.816 R, R_PEL=5.345 => S_min(aC=1)=5.600 kB (N>=3.08), S_min(aC=0)=4.537 kB (N>=2.50)
+[1F] Calorimetric benchmarks (Theorem 1 & 1B, hyperbolic dCp = K/T):
+     o-Terphenyl (243 K) : s_exc=2.6421 R, dCp=13.8684 R, R=5.2490 | aC=1: S_min=5.5015 kB (Omega>=245.1, 2lvl g1>=4.05e+04, N_hom>=2.08) | aC=0: S_min=4.4367 kB (Omega>= 84.5, N_hom>=1.68)
+     o-Terphenyl (246 K) : s_exc=2.8112 R, dCp=13.6993 R, R=4.8730 | aC=1: S_min=5.1163 kB (Omega>=166.7, 2lvl g1>=1.87e+04, N_hom>=1.82) | aC=0: S_min=4.0461 kB (Omega>= 57.2, N_hom>=1.44)
+     Toluene (117 K)     : s_exc=1.4907 R, dCp=8.7088 R, R=5.8421 | aC=1: S_min=6.1070 kB (Omega>=449.0, 2lvl g1>=1.36e+05, N_hom>=4.10) | aC=0: S_min=5.0492 kB (Omega>=155.9, N_hom>=3.39)
+     Glycerol (190 K)    : s_exc=3.9944 R, dCp=10.2445 R, R=2.5647 | aC=1: S_min=2.7012 kB (Omega>= 14.9, 2lvl g1>=1.46e+02, N_hom>=0.68) | aC=0: S_min=1.5595 kB (Omega>=  4.8, N_hom>=0.39)
+     Selenium (304 K)    : s_exc=0.8024 R, dCp=1.8120 R, R=2.2583 | aC=1: S_min=2.3667 kB (Omega>= 10.7, 2lvl g1>=7.38e+01, N_hom>=2.95) | aC=0: S_min=1.2036 kB (Omega>=  3.3, N_hom>=1.50)
+[1G] OTP (243 K) T_g-glass vs crystal dS_vib = S_exc - S_R = +6.868 J/(mol K) (f_S = 0.6874):
+     dS_vib0=-3.00 J/molK, f_anh=0.00: s_PEL=3.003 R, R_PEL=4.618 => aC=1: S_min=4.855 kB (Omega>= 128.3, N>=1.62) | aC=0: S_min=3.780 kB (Omega>= 43.8, N>=1.26)
+     dS_vib0=-3.00 J/molK, f_anh=0.15: s_PEL=3.003 R, R_PEL=3.926 => aC=1: S_min=4.139 kB (Omega>=  62.7, N>=1.38) | aC=0: S_min=3.050 kB (Omega>= 21.1, N>=1.02)
+     dS_vib0=-3.00 J/molK, f_anh=0.30: s_PEL=3.003 R, R_PEL=3.233 => aC=1: S_min=3.414 kB (Omega>=  30.4, N>=1.14) | aC=0: S_min=2.304 kB (Omega>= 10.0, N>=0.77)
+     dS_vib0=+0.00 J/molK, f_anh=0.00: s_PEL=2.642 R, R_PEL=5.249 => aC=1: S_min=5.502 kB (Omega>= 245.1, N>=2.08) | aC=0: S_min=4.437 kB (Omega>= 84.5, N>=1.68)
+     dS_vib0=+0.00 J/molK, f_anh=0.15: s_PEL=2.642 R, R_PEL=4.462 => aC=1: S_min=4.693 kB (Omega>= 109.2, N>=1.78) | aC=0: S_min=3.616 kB (Omega>= 37.2, N>=1.37)
+     dS_vib0=+0.00 J/molK, f_anh=0.30: s_PEL=2.642 R, R_PEL=3.674 => aC=1: S_min=3.877 kB (Omega>=  48.3, N>=1.47) | aC=0: S_min=2.782 kB (Omega>= 16.1, N>=1.05)
+     dS_vib0=+3.00 J/molK, f_anh=0.00: s_PEL=2.281 R, R_PEL=6.079 => aC=1: S_min=6.348 kB (Omega>= 571.6, N>=2.78) | aC=0: S_min=5.293 kB (Omega>=198.9, N>=2.32)
+     dS_vib0=+3.00 J/molK, f_anh=0.15: s_PEL=2.281 R, R_PEL=5.167 => aC=1: S_min=5.418 kB (Omega>= 225.4, N>=2.37) | aC=0: S_min=4.352 kB (Omega>= 77.6, N>=1.91)
+     dS_vib0=+3.00 J/molK, f_anh=0.30: s_PEL=2.281 R, R_PEL=4.255 => aC=1: S_min=4.480 kB (Omega>=  88.3, N>=1.96) | aC=0: S_min=3.399 kB (Omega>= 29.9, N>=1.49)
+     dS_vib0=+6.87 J/molK, f_anh=0.00: s_PEL=1.816 R, R_PEL=7.636 => aC=1: S_min=7.928 kB (Omega>=2773.0, N>=4.37) | aC=0: S_min=6.884 kB (Omega>=976.8, N>=3.79)
+     dS_vib0=+6.87 J/molK, f_anh=0.15: s_PEL=1.816 R, R_PEL=6.491 => aC=1: S_min=6.767 kB (Omega>= 868.6, N>=3.73) | aC=0: S_min=5.715 kB (Omega>=303.5, N>=3.15)
+     dS_vib0=+6.87 J/molK, f_anh=0.30: s_PEL=1.816 R, R_PEL=5.345 => aC=1: S_min=5.600 kB (Omega>= 270.5, N>=3.08) | aC=0: S_min=4.537 kB (Omega>= 93.4, N>=2.50)
+[1G] Admissible-sweep minima & adversarial MCLM gap (R_adv = 3.233):
+     Full conservative box [-3.0, +6.87] x [0, 0.30]: min N_coop(aC=1)=1.14 (Omega>=30.4), min N_coop(aC>=0)=0.77 (Omega>=10.0)
+     Non-stiffer-than-crystal [0, +6.87] x [0, 0.30]: min N_coop(aC=1)=1.47 (Omega>=48.3), min N_coop(aC>=0)=1.05 (Omega>=16.1)
+     Adversarial OTP vs vector MCLM: aC>=1 factor = 4.36x (M=2) to 23.6x (M=200); aC>=0 factor = 2.12x (M=2) to 11.6x (M=200)
 
 ==============================================================================
-PILLAR 2: THEOREM 2A & 2B (VARIATIONAL SMOOTH-CROSSOVER BOUNDS BELOW T_g)
+PILLAR 2: THEOREM 2A & 2B (SMOOTH-CROSSOVER BOUNDS & PEAK COUNTEREXAMPLES)
 ==============================================================================
 [2A] Exact 4th-cumulant identity T^2 C'' = k4 - 6k3 + 6k2 verified (max abs err = 1.25e-06)
+[2B] OTP @ Tg=243 K: C_g=115.31 J/(mol K), C'_g=-0.4745 J/(mol K^2), C''_CB(Tg)=0.00391 J/(mol K^3)
 [2B] OTP (S_exc>=0, Tg=243 K):
      2A: Lambda_min=1.4141 J/(mol K^2) (2.98x |C'g|), T*=161.46 K
-     2B: M_min=0.08205 J/(mol K^3) (21.0x C''_CB(Tg)), T_pk=237.22 K, C_pk=116.68, T_zero=183.89 K, k4/k2(pk)=-33.6
+     2B: M_min=0.08205 J/(mol K^3) (21.0x C''_CB(Tg)), envelope-only [T_pk=237.22 K, C_pk=116.68, T_zero=183.89 K, k4/k2_env=-33.6]
      Universal monotone peak lower bound: T_pk >= 200.85 K
 [2B] OTP (S_exc>=5 J/molK, Tg=243K):
      2A: Lambda_min=1.7786 J/(mol K^2) (3.75x |C'g|), T*=178.17 K
-     2B: M_min=0.12344 J/(mol K^3) (31.6x C''_CB(Tg)), T_pk=239.16 K, C_pk=116.22, T_zero=195.76 K, k4/k2(pk)=-54.8
+     2B: M_min=0.12344 J/(mol K^3) (31.6x C''_CB(Tg)), envelope-only [T_pk=239.16 K, C_pk=116.22, T_zero=195.76 K, k4/k2_env=-54.8]
      Universal monotone peak lower bound: T_pk >= 209.75 K
 [2B] OTP (S_exc>=6.87, Tg=243 K):
      2A: Lambda_min=1.9771 J/(mol K^2) (4.17x |C'g|), T*=184.68 K
-     2B: M_min=0.14942 J/(mol K^3) (38.3x C''_CB(Tg)), T_pk=239.82 K, C_pk=116.06, T_zero=200.41 K, k4/k2(pk)=-68.0
+     2B: M_min=0.14942 J/(mol K^3) (38.3x C''_CB(Tg)), envelope-only [T_pk=239.82 K, C_pk=116.06, T_zero=200.41 K, k4/k2_env=-68.0]
      Universal monotone peak lower bound: T_pk >= 213.17 K
 [2B] OTP (S_exc>=0, Tg=246 K):
      2A: Lambda_min=1.2937 J/(mol K^2) (2.79x |C'g|), T*=157.95 K
-     2B: M_min=0.07060 J/(mol K^3) (18.8x C''_CB(Tg)), T_pk=239.44 K, C_pk=115.42, T_zero=182.26 K, k4/k2(pk)=-29.1
+     2B: M_min=0.07060 J/(mol K^3) (18.8x C''_CB(Tg)), envelope-only [T_pk=239.44 K, C_pk=115.42, T_zero=182.26 K, k4/k2_env=-29.1]
      Universal monotone peak lower bound: T_pk >= 200.36 K
+[2C] Explicit C^infinity flat-peak continuation C_flat(T) = C_pk * exp(-lam*(T - T_pk)^4):
+     OTP (S_exc>=0, Tg=243 K): T_pk=232.00 K, C_pk=116.62 J/(mol K), lam=7.7362e-07 K^-4
+       At T_pk: C'=0, C''=0 => k4/k2(T_pk) = +6.0 (vs envelope-only negative values)
+       Off-peak extrema: sup C'=5.2667 (@ 200.62 K > Lambda_min=1.4141), sup (-C'')=0.33152 (@ 210.00 K > M_min=0.08205)
+     OTP (S_exc>=6.87, Tg=243 K): T_pk=235.77 K, C_pk=116.17 J/(mol K), lam=2.7249e-06 K^-4
+       At T_pk: C'=0, C''=0 => k4/k2(T_pk) = +6.0 (vs envelope-only negative values)
+       Off-peak extrema: sup C'=7.1872 (@ 212.87 K > Lambda_min=1.9771), sup (-C'')=0.61977 (@ 219.71 K > M_min=0.14942)
+[2D] Unimodal log-concave p(x)~exp(-a*x^4): exact k4/k2^2 = -0.8116 (for c_sub=100, k4/k2 = -81.16 < -68.0 with zero bimodality)
 
 ==============================================================================
-PILLAR 3: KINETIC CRYSTALLIZATION PREEMPTION PHASE DIAGRAM & OXIDE AUDIT
+PILLAR 3: KINETIC CRYSTALLIZATION PREEMPTION (OTP FULL RANGE + OXIDE AUDIT)
 ==============================================================================
-[3A] Exact OTP driving force envelope at T_K=204.11 K:
+[3A] Exact OTP driving force envelope at T_K=204.11 K (v_mol=341.5 A^3, d_0=6.989 A):
      dG(Tg=243 K)=3334.1, dG_crisis(T_K)=3786.0, dG_flat(T_K)=4188.3 J/mol (crisis-to-flat half-spread = +/-5.05%)
 [3B] Kashchiev exact Jacobi-theta Poisson sum verified at u=1.0 (err = 4.00e-15)
 [3C] OTP dynamical fits to raw Richert (2005) data (N=16, 252-282 K):
-     VFT (Richert)       : params=[ -19.631 1272.936  185.03 ], rms=0.0314 dec, Tg(100s)=243.88 K, m=89.6
-     MYEGA (Richert)     : params=[ -14.717   64.451 1010.217], rms=0.0322 dec, Tg(100s)=243.65 K, m=86.0
-     Parabolic (Richert) : params=[  -9.671 2893.617  341.32 ], rms=0.0342 dec, Tg(100s)=243.28 K, m=81.3
+     VFT (Richert)       : params=[ -19.631 1272.936  185.03 ], rms=0.0314 dec, Tg(100s)=243.88 K, m=89.6, log10(tau_a(T_K)/s)=47.1
+     MYEGA (Richert)     : params=[ -14.717   64.451 1010.217], rms=0.0322 dec, Tg(100s)=243.65 K, m=86.0, log10(tau_a(T_K)/s)=29.8
+     Parabolic (Richert) : params=[  -9.671 2893.617  341.32 ], rms=0.0342 dec, Tg(100s)=243.28 K, m=81.3, log10(tau_a(T_K)/s)=22.8
 [3D] Experimental survival lower bound on OTP sigma:
      Chang-Bestul (246 K, 50 cm^3, 1e4 s), xi=1.00: alpha_T >= 0.246 (sigma >= 14.39 mJ/m^2)
      Chang-Bestul (246 K, 50 cm^3, 1e4 s), xi=0.79: alpha_T >= 0.252 (sigma >= 14.75 mJ/m^2)
      Richert (252 K, 1 cm^3, 1e3 s), xi=1.00: alpha_T >= 0.238 (sigma >= 13.90 mJ/m^2)
      Richert (252 K, 1 cm^3, 1e3 s), xi=0.79: alpha_T >= 0.243 (sigma >= 14.19 mJ/m^2)
-     HBW (2611.08667) sigma_x=2.7 kB*Tm with z_bead=3.7 => sigma_phys=12.43 mJ/m^2 (alpha_T_mol=0.213 < experimental lower bound 0.246)
-[3E] Stokes-Einstein (xi=1) minimum W*/kBT and critical volume V_c (c_eq=10):
-     alpha=0.213 (sig=12.45 mJ/m^2): min W*/kBT= 32.7 (@217.6K) /  27.6 (flat), R*=1.37 nm, n*= 31.8, log10(Vc/m^3)= -13.2
-     alpha=0.250 (sig=14.61 mJ/m^2): min W*/kBT= 52.9 (@217.6K) /  44.7 (flat), R*=1.61 nm, n*= 51.4, log10(Vc/m^3)=  -4.3
-     alpha=0.280 (sig=16.36 mJ/m^2): min W*/kBT= 74.4 (@217.6K) /  62.8 (flat), R*=1.81 nm, n*= 72.2, log10(Vc/m^3)=  +5.0
-     alpha=0.300 (sig=17.53 mJ/m^2): min W*/kBT= 91.5 (@217.6K) /  77.2 (flat), R*=1.93 nm, n*= 88.8, log10(Vc/m^3)= +12.5
-     alpha=0.320 (sig=18.70 mJ/m^2): min W*/kBT=111.0 (@217.6K) /  93.7 (flat), R*=2.06 nm, n*=107.8, log10(Vc/m^3)= +21.0
-     alpha=0.350 (sig=20.45 mJ/m^2): min W*/kBT=145.2 (@217.6K) / 122.6 (flat), R*=2.26 nm, n*=141.0, log10(Vc/m^3)= +35.9
-[3F] OTP preemption temperatures T_lim (alpha_T = 0.25, 0.30, 0.32, 0.35; c_eq = 10, X_tol = 1%):
-     VFT_R05 (T0=185.0) a=0.25: nuc(1cm3)=237.10K (10^  5s) | nuc(1mm3)=224.63K (10^ 13s) | nuc(1um3)=201.08K (10^ 60s) | KJMA=230.14K (10^  9s) | KJMA(SE_J)=223.56K (10^ 13s) | GC=252.29K (10^ -1s)
-     VFT_R05 (T0=185.0) a=0.30: nuc(1cm3)=196.59K (10^ 90s) | nuc(1mm3)=195.14K (10^106s) | nuc(1um3)=192.45K (10^152s) | KJMA=214.85K (10^ 23s) | KJMA(SE_J)=209.52K (10^ 32s) | GC=239.33K (10^  4s)
-     VFT_R05 (T0=185.0) a=0.32: nuc(1cm3)=193.10K (10^138s) | nuc(1mm3)=192.39K (10^153s) | nuc(1um3)=190.87K (10^198s) | KJMA=210.14K (10^ 31s) | KJMA(SE_J)=205.45K (10^ 43s) | GC=234.43K (10^  6s)
-     VFT_R05 (T0=185.0) a=0.35: nuc(1cm3)=190.34K (10^220s) | nuc(1mm3)=190.03K (10^235s) | nuc(1um3)=189.29K (10^279s) | KJMA=204.49K (10^ 46s) | KJMA(SE_J)=200.74K (10^ 61s) | GC=227.51K (10^ 10s)
-     VFT_A97 (T0=196.0) a=0.25: nuc(1cm3)=236.99K (10^  5s) | nuc(1mm3)=224.85K (10^ 13s) | nuc(1um3)=206.83K (10^ 57s) | KJMA=229.98K (10^  9s) | KJMA(SE_J)=223.95K (10^ 13s) | GC=253.30K (10^ -1s)
-     VFT_A97 (T0=196.0) a=0.30: nuc(1cm3)=203.87K (10^ 83s) | nuc(1mm3)=202.80K (10^ 99s) | nuc(1um3)=200.86K (10^143s) | KJMA=216.70K (10^ 23s) | KJMA(SE_J)=212.63K (10^ 32s) | GC=239.14K (10^  4s)
-     VFT_A97 (T0=196.0) a=0.32: nuc(1cm3)=201.39K (10^128s) | nuc(1mm3)=200.88K (10^143s) | nuc(1um3)=199.81K (10^187s) | KJMA=213.10K (10^ 31s) | KJMA(SE_J)=209.69K (10^ 42s) | GC=234.15K (10^  6s)
-     VFT_A97 (T0=196.0) a=0.35: nuc(1cm3)=199.49K (10^205s) | nuc(1mm3)=199.28K (10^220s) | nuc(1um3)=198.76K (10^263s) | KJMA=209.03K (10^ 45s) | KJMA(SE_J)=206.42K (10^ 60s) | GC=227.52K (10^ 10s)
-     VFT_KL  (T0=204.1) a=0.25: nuc(1cm3)=236.71K (10^  5s) | nuc(1mm3)=225.39K (10^ 13s) | nuc(1um3)=211.75K (10^ 55s) | KJMA=229.92K (10^  9s) | KJMA(SE_J)=224.72K (10^ 13s) | GC=252.91K (10^ -1s)
-     VFT_KL  (T0=204.1) a=0.30: nuc(1cm3)=209.73K (10^ 79s) | nuc(1mm3)=208.94K (10^ 94s) | nuc(1um3)=207.51K (10^137s) | KJMA=218.94K (10^ 23s) | KJMA(SE_J)=215.86K (10^ 32s) | GC=238.44K (10^  4s)
-     VFT_KL  (T0=204.1) a=0.32: nuc(1cm3)=207.93K (10^121s) | nuc(1mm3)=207.55K (10^136s) | nuc(1um3)=206.77K (10^179s) | KJMA=216.22K (10^ 31s) | KJMA(SE_J)=213.72K (10^ 42s) | GC=233.70K (10^  6s)
-     VFT_KL  (T0=204.1) a=0.35: nuc(1cm3)=206.57K (10^194s) | nuc(1mm3)=206.41K (10^209s) | nuc(1um3)=206.03K (10^252s) | KJMA=213.25K (10^ 44s) | KJMA(SE_J)=211.37K (10^ 58s) | GC=227.76K (10^ 10s)
-     MYEGA   (T0=0)     a=0.25: nuc(1cm3)=236.88K (10^  5s) | nuc(1mm3)=222.97K (10^ 12s) | nuc(1um3)=183.96K (10^ 70s) | KJMA=228.98K (10^  8s) | KJMA(SE_J)=221.29K (10^ 13s) | GC=252.28K (10^ -1s)
-     MYEGA   (T0=0)     a=0.30: nuc(1cm3)=171.79K (10^120s) | nuc(1mm3)=168.60K (10^138s) | nuc(1um3)=161.71K (10^191s) | KJMA=209.59K (10^ 23s) | KJMA(SE_J)=201.17K (10^ 34s) | GC=238.95K (10^  4s)
-     MYEGA   (T0=0)     a=0.32: nuc(1cm3)=162.33K (10^185s) | nuc(1mm3)=160.44K (10^203s) | nuc(1um3)=155.89K (10^255s) | KJMA=202.14K (10^ 32s) | KJMA(SE_J)=194.07K (10^ 46s) | GC=233.71K (10^  6s)
-     MYEGA   (T0=0)     a=0.35: nuc(1cm3)=152.59K (10^302s) | nuc(1mm3)=151.54K (10^319s) | nuc(1um3)=148.80K (10^370s) | KJMA=192.25K (10^ 49s) | KJMA(SE_J)=184.89K (10^ 68s) | GC=225.94K (10^ 10s)
-     Parabol (T0=0)     a=0.25: nuc(1cm3)=236.59K (10^  4s) | nuc(1mm3)=220.77K (10^ 12s) | nuc(1um3)=155.42K (10^ 93s) | KJMA=227.42K (10^  8s) | KJMA(SE_J)=218.29K (10^ 13s) | GC=252.25K (10^ -1s)
-     Parabol (T0=0)     a=0.30: nuc(1cm3)=124.79K (10^207s) | nuc(1mm3)=120.31K (10^233s) | nuc(1um3)=    NONE      | KJMA=201.95K (10^ 25s) | KJMA(SE_J)=189.33K (10^ 37s) | GC=238.41K (10^  4s)
-     Parabol (T0=0)     a=0.32: nuc(1cm3)=    NONE      | nuc(1mm3)=    NONE      | nuc(1um3)=    NONE      | KJMA=190.68K (10^ 35s) | KJMA(SE_J)=177.94K (10^ 51s) | GC=232.71K (10^  6s)
-     Parabol (T0=0)     a=0.35: nuc(1cm3)=    NONE      | nuc(1mm3)=    NONE      | nuc(1um3)=    NONE      | KJMA=174.72K (10^ 56s) | KJMA(SE_J)=161.86K (10^ 79s) | GC=223.84K (10^ 10s)
+     HBW (2611.08667) sigma_x=2.7 kB*Tm with z_bead=3.7 => sigma_phys=12.43 mJ/m^2 (alpha_T_mol=0.213 < survival lower bound 0.246; SE 1 cm^3 preemption already at 263.1 K)
+[3E] Stokes-Einstein (xi_J=xi_u=1) minimum W*/kBT, V_c, & max KJMA X (c_eq=10):
+     alpha=0.213 (sig=12.45 mJ/m^2): min W*/kBT= 32.7 (@217.6K) /  27.6 (flat), R*=1.37 nm, n*= 31.8, log10(Vc/m^3)= -13.2, log10(X_SE_ub)= -11.0
+     alpha=0.250 (sig=14.61 mJ/m^2): min W*/kBT= 52.9 (@217.6K) /  44.7 (flat), R*=1.61 nm, n*= 51.4, log10(Vc/m^3)=  -4.3, log10(X_SE_ub)= -19.7
+     alpha=0.260 (sig=15.19 mJ/m^2): min W*/kBT= 59.5 (@217.6K) /  50.3 (flat), R*=1.68 nm, n*= 57.8, log10(Vc/m^3)=  -1.4, log10(X_SE_ub)= -22.6
+     alpha=0.280 (sig=16.36 mJ/m^2): min W*/kBT= 74.4 (@217.6K) /  62.8 (flat), R*=1.81 nm, n*= 72.2, log10(Vc/m^3)=  +5.0, log10(X_SE_ub)= -29.0
+     alpha=0.300 (sig=17.53 mJ/m^2): min W*/kBT= 91.5 (@217.6K) /  77.2 (flat), R*=1.93 nm, n*= 88.8, log10(Vc/m^3)= +12.5, log10(X_SE_ub)= -36.4
+     alpha=0.320 (sig=18.70 mJ/m^2): min W*/kBT=111.0 (@217.6K) /  93.7 (flat), R*=2.06 nm, n*=107.8, log10(Vc/m^3)= +21.0, log10(X_SE_ub)= -44.9
+     alpha=0.350 (sig=20.45 mJ/m^2): min W*/kBT=145.2 (@217.6K) / 122.6 (flat), R*=2.26 nm, n*=141.0, log10(Vc/m^3)= +35.9, log10(X_SE_ub)= -59.7
+[3F] OTP preemption T_lim across FULL allowed alpha_T in [0.25, 0.35] (c_eq=10, X_tol=1%):
+     VFT_R05 (T0=185.0) a=0.250: nuc(1cm3)=237.10K (10^  5s) | nuc(1mm3)=224.63K (10^ 13s) | nuc(1um3)=201.08K (10^ 60s) | KJMA=230.14K (10^  9s) | KJMA(SE_J)=223.56K (10^ 13s) | GC(1e-7)=239.87K (10^  4s) | GC(1e-8)=237.99K (10^  4s)
+     VFT_R05 (T0=185.0) a=0.252: nuc(1cm3)=234.87K (10^  6s) | nuc(1mm3)=222.20K (10^ 15s) | nuc(1um3)=200.47K (10^ 63s) | KJMA=229.43K (10^  9s) | KJMA(SE_J)=222.89K (10^ 14s) | GC(1e-7)=239.48K (10^  4s) | GC(1e-8)=237.62K (10^  5s)
+     VFT_R05 (T0=185.0) a=0.260: nuc(1cm3)=225.12K (10^ 12s) | nuc(1mm3)=213.17K (10^ 26s) | nuc(1um3)=198.38K (10^ 76s) | KJMA=226.70K (10^ 11s) | KJMA(SE_J)=220.30K (10^ 16s) | GC(1e-7)=237.94K (10^  4s) | GC(1e-8)=236.17K (10^  5s)
+     VFT_R05 (T0=185.0) a=0.280: nuc(1cm3)=204.31K (10^ 46s) | nuc(1mm3)=200.28K (10^ 64s) | nuc(1um3)=194.75K (10^111s) | KJMA=220.37K (10^ 16s) | KJMA(SE_J)=214.46K (10^ 24s) | GC(1e-7)=234.10K (10^  6s) | GC(1e-8)=232.55K (10^  7s)
+     VFT_R05 (T0=185.0) a=0.300: nuc(1cm3)=196.59K (10^ 90s) | nuc(1mm3)=195.14K (10^106s) | nuc(1um3)=192.45K (10^152s) | KJMA=214.85K (10^ 23s) | KJMA(SE_J)=209.52K (10^ 32s) | GC(1e-7)=230.31K (10^  8s) | GC(1e-8)=228.96K (10^  9s)
+     VFT_R05 (T0=185.0) a=0.320: nuc(1cm3)=193.10K (10^138s) | nuc(1mm3)=192.39K (10^153s) | nuc(1um3)=190.87K (10^198s) | KJMA=210.14K (10^ 31s) | KJMA(SE_J)=205.45K (10^ 43s) | GC(1e-7)=226.61K (10^ 11s) | GC(1e-8)=225.45K (10^ 12s)
+     VFT_R05 (T0=185.0) a=0.350: nuc(1cm3)=190.34K (10^220s) | nuc(1mm3)=190.03K (10^235s) | nuc(1um3)=189.29K (10^279s) | KJMA=204.49K (10^ 46s) | KJMA(SE_J)=200.74K (10^ 61s) | GC(1e-7)=221.32K (10^ 15s) | GC(1e-8)=220.40K (10^ 16s)
+     VFT_A97 (T0=196.0) a=0.250: nuc(1cm3)=236.99K (10^  5s) | nuc(1mm3)=224.85K (10^ 13s) | nuc(1um3)=206.83K (10^ 57s) | KJMA=229.98K (10^  9s) | KJMA(SE_J)=223.95K (10^ 13s) | GC(1e-7)=239.69K (10^  4s) | GC(1e-8)=237.73K (10^  4s)
+     VFT_A97 (T0=196.0) a=0.252: nuc(1cm3)=234.73K (10^  6s) | nuc(1mm3)=222.70K (10^ 15s) | nuc(1um3)=206.41K (10^ 60s) | KJMA=229.31K (10^  9s) | KJMA(SE_J)=223.36K (10^ 14s) | GC(1e-7)=239.29K (10^  4s) | GC(1e-8)=237.36K (10^  5s)
+     VFT_A97 (T0=196.0) a=0.260: nuc(1cm3)=225.29K (10^ 12s) | nuc(1mm3)=215.51K (10^ 25s) | nuc(1um3)=204.94K (10^ 72s) | KJMA=226.77K (10^ 11s) | KJMA(SE_J)=221.13K (10^ 16s) | GC(1e-7)=237.69K (10^  4s) | GC(1e-8)=235.89K (10^  5s)
+     VFT_A97 (T0=196.0) a=0.280: nuc(1cm3)=209.36K (10^ 43s) | nuc(1mm3)=206.46K (10^ 59s) | nuc(1um3)=202.43K (10^105s) | KJMA=221.20K (10^ 16s) | KJMA(SE_J)=216.38K (10^ 24s) | GC(1e-7)=233.81K (10^  6s) | GC(1e-8)=232.29K (10^  7s)
+     VFT_A97 (T0=196.0) a=0.300: nuc(1cm3)=203.87K (10^ 83s) | nuc(1mm3)=202.80K (10^ 99s) | nuc(1um3)=200.86K (10^143s) | KJMA=216.70K (10^ 23s) | KJMA(SE_J)=212.63K (10^ 32s) | GC(1e-7)=230.13K (10^  8s) | GC(1e-8)=228.86K (10^  9s)
+     VFT_A97 (T0=196.0) a=0.320: nuc(1cm3)=201.39K (10^128s) | nuc(1mm3)=200.88K (10^143s) | nuc(1um3)=199.81K (10^187s) | KJMA=213.10K (10^ 31s) | KJMA(SE_J)=209.69K (10^ 42s) | GC(1e-7)=226.69K (10^ 11s) | GC(1e-8)=225.64K (10^ 12s)
+     VFT_A97 (T0=196.0) a=0.350: nuc(1cm3)=199.49K (10^205s) | nuc(1mm3)=199.28K (10^220s) | nuc(1um3)=198.76K (10^263s) | KJMA=209.03K (10^ 45s) | KJMA(SE_J)=206.42K (10^ 60s) | GC(1e-7)=222.02K (10^ 15s) | GC(1e-8)=221.24K (10^ 16s)
+     VFT_KL  (T0=204.1) a=0.250: nuc(1cm3)=236.71K (10^  5s) | nuc(1mm3)=225.39K (10^ 13s) | nuc(1um3)=211.75K (10^ 55s) | KJMA=229.92K (10^  9s) | KJMA(SE_J)=224.72K (10^ 13s) | GC(1e-7)=238.91K (10^  4s) | GC(1e-8)=237.02K (10^  4s)
+     VFT_KL  (T0=204.1) a=0.252: nuc(1cm3)=234.48K (10^  6s) | nuc(1mm3)=223.60K (10^ 15s) | nuc(1um3)=211.44K (10^ 58s) | KJMA=229.33K (10^  9s) | KJMA(SE_J)=224.24K (10^ 14s) | GC(1e-7)=238.52K (10^  4s) | GC(1e-8)=236.67K (10^  5s)
+     VFT_KL  (T0=204.1) a=0.260: nuc(1cm3)=225.75K (10^ 12s) | nuc(1mm3)=218.06K (10^ 25s) | nuc(1um3)=210.40K (10^ 69s) | KJMA=227.11K (10^ 11s) | KJMA(SE_J)=222.42K (10^ 17s) | GC(1e-7)=236.99K (10^  4s) | GC(1e-8)=235.28K (10^  5s)
+     VFT_KL  (T0=204.1) a=0.280: nuc(1cm3)=213.65K (10^ 42s) | nuc(1mm3)=211.56K (10^ 57s) | nuc(1um3)=208.62K (10^101s) | KJMA=222.49K (10^ 16s) | KJMA(SE_J)=218.68K (10^ 24s) | GC(1e-7)=233.37K (10^  6s) | GC(1e-8)=231.98K (10^  7s)
+     VFT_KL  (T0=204.1) a=0.300: nuc(1cm3)=209.73K (10^ 79s) | nuc(1mm3)=208.94K (10^ 94s) | nuc(1um3)=207.51K (10^137s) | KJMA=218.94K (10^ 23s) | KJMA(SE_J)=215.86K (10^ 32s) | GC(1e-7)=230.05K (10^  8s) | GC(1e-8)=228.94K (10^  9s)
+     VFT_KL  (T0=204.1) a=0.320: nuc(1cm3)=207.93K (10^121s) | nuc(1mm3)=207.55K (10^136s) | nuc(1um3)=206.77K (10^179s) | KJMA=216.22K (10^ 31s) | KJMA(SE_J)=213.72K (10^ 42s) | GC(1e-7)=227.06K (10^ 11s) | GC(1e-8)=226.16K (10^ 12s)
+     VFT_KL  (T0=204.1) a=0.350: nuc(1cm3)=206.57K (10^194s) | nuc(1mm3)=206.41K (10^209s) | nuc(1um3)=206.03K (10^252s) | KJMA=213.25K (10^ 44s) | KJMA(SE_J)=211.37K (10^ 58s) | GC(1e-7)=223.16K (10^ 16s) | GC(1e-8)=222.53K (10^ 16s)
+     MYEGA   (T0=0)     a=0.250: nuc(1cm3)=236.88K (10^  5s) | nuc(1mm3)=222.97K (10^ 12s) | nuc(1um3)=183.96K (10^ 70s) | KJMA=228.98K (10^  8s) | KJMA(SE_J)=221.29K (10^ 13s) | GC(1e-7)=239.49K (10^  4s) | GC(1e-8)=237.49K (10^  4s)
+     MYEGA   (T0=0)     a=0.252: nuc(1cm3)=234.54K (10^  6s) | nuc(1mm3)=219.85K (10^ 14s) | nuc(1um3)=182.69K (10^ 74s) | KJMA=228.18K (10^  9s) | KJMA(SE_J)=220.46K (10^ 14s) | GC(1e-7)=239.08K (10^  4s) | GC(1e-8)=237.10K (10^  5s)
+     MYEGA   (T0=0)     a=0.260: nuc(1cm3)=223.62K (10^ 12s) | nuc(1mm3)=205.00K (10^ 29s) | nuc(1um3)=178.08K (10^ 91s) | KJMA=225.01K (10^ 11s) | KJMA(SE_J)=217.17K (10^ 16s) | GC(1e-7)=237.45K (10^  4s) | GC(1e-8)=235.55K (10^  5s)
+     MYEGA   (T0=0)     a=0.280: nuc(1cm3)=187.46K (10^ 61s) | nuc(1mm3)=180.52K (10^ 81s) | nuc(1um3)=168.85K (10^137s) | KJMA=217.21K (10^ 16s) | KJMA(SE_J)=209.07K (10^ 24s) | GC(1e-7)=233.30K (10^  6s) | GC(1e-8)=231.59K (10^  7s)
+     MYEGA   (T0=0)     a=0.300: nuc(1cm3)=171.79K (10^120s) | nuc(1mm3)=168.60K (10^138s) | nuc(1um3)=161.71K (10^191s) | KJMA=209.59K (10^ 23s) | KJMA(SE_J)=201.17K (10^ 34s) | GC(1e-7)=229.09K (10^  8s) | GC(1e-8)=227.55K (10^  9s)
+     MYEGA   (T0=0)     a=0.320: nuc(1cm3)=162.33K (10^185s) | nuc(1mm3)=160.44K (10^203s) | nuc(1um3)=155.89K (10^255s) | KJMA=202.14K (10^ 32s) | KJMA(SE_J)=194.07K (10^ 46s) | GC(1e-7)=224.84K (10^ 11s) | GC(1e-8)=223.46K (10^ 12s)
+     MYEGA   (T0=0)     a=0.350: nuc(1cm3)=152.59K (10^302s) | nuc(1mm3)=151.54K (10^319s) | nuc(1um3)=148.80K (10^370s) | KJMA=192.25K (10^ 49s) | KJMA(SE_J)=184.89K (10^ 68s) | GC(1e-7)=218.40K (10^ 15s) | GC(1e-8)=217.22K (10^ 16s)
+     Parabol (T0=0)     a=0.250: nuc(1cm3)=236.59K (10^  4s) | nuc(1mm3)=220.77K (10^ 12s) | nuc(1um3)=155.42K (10^ 93s) | KJMA=227.42K (10^  8s) | KJMA(SE_J)=218.29K (10^ 13s) | GC(1e-7)=238.93K (10^  4s) | GC(1e-8)=236.77K (10^  4s)
+     Parabol (T0=0)     a=0.252: nuc(1cm3)=234.13K (10^  5s) | nuc(1mm3)=216.49K (10^ 14s) | nuc(1um3)=153.06K (10^ 99s) | KJMA=226.50K (10^  9s) | KJMA(SE_J)=217.25K (10^ 14s) | GC(1e-7)=238.50K (10^  4s) | GC(1e-8)=236.35K (10^  5s)
+     Parabol (T0=0)     a=0.260: nuc(1cm3)=221.68K (10^ 11s) | nuc(1mm3)=183.68K (10^ 43s) | nuc(1um3)=144.23K (10^125s) | KJMA=222.78K (10^ 11s) | KJMA(SE_J)=212.99K (10^ 16s) | GC(1e-7)=236.74K (10^  4s) | GC(1e-8)=234.66K (10^  5s)
+     Parabol (T0=0)     a=0.280: nuc(1cm3)=152.91K (10^ 99s) | nuc(1mm3)=143.12K (10^128s) | nuc(1um3)=125.55K (10^203s) | KJMA=212.96K (10^ 16s) | KJMA(SE_J)=201.27K (10^ 25s) | GC(1e-7)=232.20K (10^  6s) | GC(1e-8)=230.27K (10^  7s)
+     Parabol (T0=0)     a=0.300: nuc(1cm3)=124.79K (10^207s) | nuc(1mm3)=120.31K (10^233s) | nuc(1um3)=    NONE      | KJMA=201.95K (10^ 25s) | KJMA(SE_J)=189.33K (10^ 37s) | GC(1e-7)=227.45K (10^  8s) | GC(1e-8)=225.67K (10^  9s)
+     Parabol (T0=0)     a=0.320: nuc(1cm3)=    NONE      | nuc(1mm3)=    NONE      | nuc(1um3)=    NONE      | KJMA=190.68K (10^ 35s) | KJMA(SE_J)=177.94K (10^ 51s) | GC(1e-7)=222.49K (10^ 11s) | GC(1e-8)=220.82K (10^ 12s)
+     Parabol (T0=0)     a=0.350: nuc(1cm3)=    NONE      | nuc(1mm3)=    NONE      | nuc(1um3)=    NONE      | KJMA=174.72K (10^ 56s) | KJMA(SE_J)=161.86K (10^ 79s) | GC(1e-7)=214.54K (10^ 15s) | GC(1e-8)=213.01K (10^ 16s)
+     VFT_KL (a=0.25) sensitivity [nuc(1cm3) / KJMA]:
+       10% elastic suppression: 218.96 K / 225.02 K
+       flat dG below Tg:        237.15 K / 230.47 K
+       c_eq = 1:                232.84 K / 226.19 K
+       c_eq = 100:              240.37 K / 234.71 K
      VFT_KL (a=0.32) sensitivity [nuc(1cm3) / KJMA]:
-       10% elastic strain: 206.80 K / 213.81 K
-       flat dG below Tg:   209.25 K / 217.40 K
-       c_eq = 1:           207.80 K / 215.25 K
-       c_eq = 100:         208.08 K / 217.38 K
-[3G] Cassar-Zanotto (2020, 1902.03193) direct experimental preemption at T_12 (G_inf = 10 GPa):
-     Li2Si2O5 [Fokin]       (m=51.6, T12=724.7K): V_c=6.45e-12 m^3 (L_c=186.14 um), tau_nuc(1cm3)/tau_a=6.45e-06
-     Li2Si2O5 [Sycheva]     (m=48.0, T12=728.5K): V_c=2.37e-12 m^3 (L_c=133.26 um), tau_nuc(1cm3)/tau_a=2.37e-06
-     Li2Si2O5 [Serra]       (m=43.0, T12=729.9K): V_c=1.43e-12 m^3 (L_c=112.77 um), tau_nuc(1cm3)/tau_a=1.43e-06
-     Na4CaSi3O9 [Fokin]     (m=58.0, T12=742.0K): V_c=2.14e-15 m^3 (L_c= 12.88 um), tau_nuc(1cm3)/tau_a=2.14e-09
-     Na2Ca2Si3O9 [G.-O.]    (m=59.0, T12=843.0K): V_c=1.81e-13 m^3 (L_c= 56.52 um), tau_nuc(1cm3)/tau_a=1.81e-07
-     Ba2TiSi2O8 [Cabral]    (m=73.1, T12=980.2K): V_c=1.70e-18 m^3 (L_c=  1.19 um), tau_nuc(1cm3)/tau_a=1.70e-12
+       10% elastic suppression: 206.80 K / 213.81 K
+       flat dG below Tg:        209.25 K / 217.40 K
+       c_eq = 1:                207.80 K / 215.25 K
+       c_eq = 100:              208.08 K / 217.38 K
+[3G] Cassar-Zanotto (2020, 1902.03193) transient-lag audit at T_12 (eta=1e12 Pa*s, tau_a=100 s, V=1 cm^3):
+     Li2Si2O5 [Fokin]     (T12=724.7K, J0=1.55e+09):
+       steady-state (INVALID):     tau_nuc_ss/tau_a = 6.45e-06
+       lag tau_K=100 s (=tau_a):   tau_nuc/tau_a    =   0.24 (  24.5 s)
+       CNT Eyring tau_K= 2800 s:   tau_nuc/tau_a    =   5.30 ( 529.6 s; /10tau_a=0.530)
+       CNT SE     tau_K=26393 s:   tau_nuc/tau_a    =  43.17 (4317.3 s; /10tau_a=4.317)
+       Supp Fig (double-stage upper-bnd, tind~11000s => tau_K=6687s): tau_nuc/tau_a =  11.93 (1192.8 s)
+     Li2Si2O5 [Sycheva]   (T12=728.5K, J0=4.23e+09):
+       steady-state (INVALID):     tau_nuc_ss/tau_a = 2.37e-06
+       lag tau_K=100 s (=tau_a):   tau_nuc/tau_a    =   0.23 (  22.5 s)
+       CNT Eyring tau_K= 2810 s:   tau_nuc/tau_a    =   4.97 ( 496.7 s; /10tau_a=0.497)
+       CNT SE     tau_K=26479 s:   tau_nuc/tau_a    =  40.82 (4082.0 s; /10tau_a=4.082)
+       Supp Fig (double-stage upper-bnd, tind~9000s => tau_K=5471s): tau_nuc/tau_a =   9.27 (927.0 s)
+     Li2Si2O5 [Serra]     (T12=729.9K, J0=6.97e+09):
+       steady-state (INVALID):     tau_nuc_ss/tau_a = 1.43e-06
+       lag tau_K=100 s (=tau_a):   tau_nuc/tau_a    =   0.22 (  21.6 s)
+       CNT Eyring tau_K= 2783 s:   tau_nuc/tau_a    =   4.77 ( 476.8 s; /10tau_a=0.477)
+       CNT SE     tau_K=26234 s:   tau_nuc/tau_a    =  39.33 (3933.1 s; /10tau_a=3.933)
+       Supp Fig (double-stage upper-bnd, tind~5000s => tau_K=3040s): tau_nuc/tau_a =   5.18 (517.8 s)
+     Na4CaSi3O9 [Fokin]   (T12=742.0K, J0=4.68e+12):
+       steady-state (INVALID):     tau_nuc_ss/tau_a = 2.14e-09
+       lag tau_K=100 s (=tau_a):   tau_nuc/tau_a    =   0.14 (  14.2 s)
+       CNT Eyring tau_K= 4825 s:   tau_nuc/tau_a    =   5.69 ( 568.8 s; /10tau_a=0.569)
+       CNT SE     tau_K=45473 s:   tau_nuc/tau_a    =  48.71 (4871.1 s; /10tau_a=4.871)
+       Supp Fig (double-stage upper-bnd, tind~7000s => tau_K=4255s): tau_nuc/tau_a =   5.05 (504.5 s)
+     Na2Ca2Si3O9 [G.-O.]  (T12=843.0K, J0=5.54e+10):
+       steady-state (INVALID):     tau_nuc_ss/tau_a = 1.81e-07
+       lag tau_K=100 s (=tau_a):   tau_nuc/tau_a    =   0.19 (  18.6 s)
+       CNT Eyring tau_K= 3364 s:   tau_nuc/tau_a    =   5.04 ( 503.8 s; /10tau_a=0.504)
+       CNT SE     tau_K=31700 s:   tau_nuc/tau_a    =  42.17 (4217.0 s; /10tau_a=4.217)
+       Supp Fig (double-stage upper-bnd, tind~25000s => tau_K=15198s): tau_nuc/tau_a =  20.99 (2098.9 s)
+     Ba2TiSi2O8 [Cabral]  (T12=980.2K, J0=5.89e+15):
+       steady-state (INVALID):     tau_nuc_ss/tau_a = 1.70e-12
+       lag tau_K=100 s (=tau_a):   tau_nuc/tau_a    =   0.10 (  10.3 s)
+       CNT Eyring tau_K= 2390 s:   tau_nuc/tau_a    =   2.18 ( 218.4 s; /10tau_a=0.218)
+       CNT SE     tau_K=22524 s:   tau_nuc/tau_a    =  19.08 (1907.8 s; /10tau_a=1.908)
+       Supp Fig (single-stage t_g=0, tind~2200s => tau_K=1337s): tau_nuc/tau_a =   1.25 (124.8 s)
 
 ==============================================================================
-ALL PC-001097 VERIFICATIONS PASSED (0 errors) in 3.23 s.
+ALL PC-001097 VERIFICATIONS PASSED (0 errors) in 3.52 s.
 ==============================================================================

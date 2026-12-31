@@ -4,7 +4,9 @@
   [PASS] 2502.14951 7d F-theory Z_3: invariant factors = [1, 3], index = 3, coarseness n_min = 3
   [PASS] Rank-N sublattice equivalence n_min <= I_min <= n_min^N verified
 
-=== Suite 2: Confined-Monopole Composite Geometry Theorems ===
+=== Suite 2: Repaired Theorems 1A/1B, Gravity/Scalar Forces & Type-I/II Vortices ===
+  [PASS] Old path-deletion counterexample (k=3): old mod-3 div=(y1:2, y2:1)!=0; new tree-median: init=5.3482 >= tree=4.3507 >= star(y0=5)=3.7361
+  [PASS] Repaired Theorem 1A cycle-elimination + tree-median verified on 240 random cyclic Z_k graphs (k in [2..15])
   k= 2: bound_add= 0.250 (min ratio=1.000), bound_flat=0.2500 (min ratio=1.000)
   k= 3: bound_add= 0.500 (min ratio=1.111), bound_flat=0.5000 (min ratio=1.111)
   k= 4: bound_add= 0.750 (min ratio=1.232), bound_flat=0.6250 (min ratio=1.300)
@@ -14,37 +16,44 @@
   k=20: bound_add= 4.750 (min ratio=1.592), bound_flat=1.4395 (min ratio=1.714)
   k=40: bound_add= 9.750 (min ratio=1.696), bound_flat=1.7864 (min ratio=1.789)
   [PASS] Adversarial 3D opt k=3: min Phi_add = 0.57735 >= 0.50000
-  [PASS] Adversarial 3D opt k=4: min Phi_add = 0.88726 >= 0.75000
+  [PASS] Adversarial 3D opt k=4: min Phi_add = 0.91856 >= 0.75000
   [PASS] Adversarial 3D opt k=5: min Phi_add = 1.22788 >= 1.00000
   [PASS] Adversarial 3D opt k=6: min Phi_add = 1.59368 >= 1.25000
-  [PASS] Saraswat unequal-charge scaling (~ Z = sqrt(n_min-1)) and 2-body (1/k, 1-1/k) loophole verified
+  [PASS] Gravity & massless-scalar forces (2201.08380 App. A): eta_LR=0 at extremality, (1-alpha)/(1+alpha)<=1 for aligned/zero moduli, divergence at excess scalar attraction verified
+  [PASS] Nielsen-Olesen vortices (0712.1204): Type-I T(2)/T(1)=1.7654 (beta=0.125, pub ~1.77), 1.8773 (beta=0.36, pub ~1.88), scaling Bogomol'nyi T_beta(n)>=2pi*sqrt(beta)*n passed; BPS=2.0000; Type-II=2.0913 (beta=2), 2.1883 (beta=4)
+  [PASS] Saraswat probe-regime scaling (~ Z = sqrt(n_min-1)) and 2-body (1/k, 1-1/k) loophole verified
 
-=== Suite 3: General Abelian Higgsing U(1)^M -> U(1)^N & Diophantine Loophole ===
-  [PASS] Saraswat Z=7        : det(G_L) = I =    50, n_min =    50, Hadamard <=    50
-  [PASS] Clockwork M=4, Z=3  : det(G_L) = I =   820, n_min =   820, Hadamard <=  1000
-  [PASS] Clockwork M=5, Z=2  : det(G_L) = I =   341, n_min =   341, Hadamard <=   625
-  [PASS] M=5 -> N=2          : det(G_L) = I =   375, n_min =   375, Hadamard <=   588
-  [PASS] Multi-U(1) Higgsing optimization over arbitrary UV rank M verified (both mWGC and species-only)
-  [PASS] Diophantine loophole verified: e_A=0.5000, e_B=0.500000000000, n_min=2000000000001, m_split/(sqrt(gamma) e M_D^((D-2)/2)) = 5.000e-13, k_eff(eps=1e-10) = 2
+=== Suite 3: Multi-U(1) Higgsing, Diophantine Loophole & 5d N=1 SUGRA Closure ===
+  [PASS] Saraswat Z=7        : det(G_L) = I_0 =    50, d_max =    50, Hadamard <=    50
+  [PASS] Clockwork M=4, Z=3  : det(G_L) = I_0 =   820, d_max =   820, Hadamard <=  1000
+  [PASS] Clockwork M=5, Z=2  : det(G_L) = I_0 =   341, d_max =   341, Hadamard <=   625
+  [PASS] M=5 -> N=2          : det(G_L) = I_0 =   375, d_max =   375, Hadamard <=   588
+  [PASS] Multi-U(1) Higgsing optimization over UV rank M verified (mWGC & unit-cube species bound)
+  [PASS] Diophantine EFT loophole: n_min=2000000000001, rel m_split=5.000e-13, k_eff(1e-10)=2
+  [PASS] 5d N=1 SUGRA GMSV (2502.14951 Sec 6.4) : a11/a22=0.5208, naive_ratio=-0.80000, ||Pi(q)||^2 == (1/3)(q.X)^2 exact
+  [PASS] 5d N=1 SUGRA Anisotropic rat qH=(1,1)  : a11/a22=2.7993, naive_ratio=+0.28333, ||Pi(q)||^2 == (1/3)(q.X)^2 exact
+  [PASS] 5d N=1 SUGRA Irrational a_ij qH=(1,1)  : a11/a22=2.4799, naive_ratio=+0.31488, ||Pi(q)||^2 == (1/3)(q.X)^2 exact
+  [PASS] 5d N=1 SUGRA General qH=(2,3)          : a11/a22=2.1167, naive_ratio=+0.00962, ||Pi(q)||^2 == (1/3)(q.X)^2 exact
 
-=== Suite 4: Non-BPS Higher-Derivative Black Hole Crossover (D >= 4) ===
+=== Suite 4: Non-BPS BH Crossover & Uniform vs Infimum m_split ===
+  [PASS] Saraswat coset spectrum confirms m_split_bar / m_split = floor(n_min / 2) >> 1
   [PASS] D= 4: Omega=12.566, tree-level r_+^0 scaling & 1-loop log crossover verified
-  [PASS] D= 5: Omega=19.739, r_crit*M_D= 10.000, ||Q_hat||_crit=   4835.10, combined n_min <= (M_D/Lambda)^5.000
-  [PASS] D= 6: Omega=26.319, r_crit*M_D= 10.000, ||Q_hat||_crit=  91171.50, combined n_min <= (M_D/Lambda)^5.500
-  [PASS] D= 7: Omega=31.006, r_crit*M_D= 10.000, ||Q_hat||_crit=1386642.85, combined n_min <= (M_D/Lambda)^6.333
-  [PASS] D=10: Omega=29.687, r_crit*M_D= 10.000, ||Q_hat||_crit=2221540236.23, combined n_min <= (M_D/Lambda)^9.167
+  [PASS] D= 5: Omega=19.739, r_crit*M_D= 20.000 (>1/lam=10), ||Q_hat||_crit=   19340.40, uniform-ratio exp=5.000
+  [PASS] D= 6: Omega=26.319, r_crit*M_D= 14.142 (>1/lam=10), ||Q_hat||_crit=  257871.94, uniform-ratio exp=5.500
+  [PASS] D= 7: Omega=31.006, r_crit*M_D= 12.599 (>1/lam=10), ||Q_hat||_crit= 3494121.03, uniform-ratio exp=6.333
+  [PASS] D=10: Omega=29.687, r_crit*M_D= 11.225 (>1/lam=10), ||Q_hat||_crit=4987189207.92, uniform-ratio exp=9.167
 
 === Suite 5: Discrete Z_k Wilson-Line Reduction Bounds (D+1 -> D) ===
-  [PASS] D=4: BF mWGC k^(-0.333), BF species k^(-0.167), AH mWGC k^(-0.667), AH species k^(-0.222) [all independent of m_split]
-  [PASS] D=5: BF mWGC k^(-0.250), BF species k^(-0.125), AH mWGC k^(-0.500), AH species k^(-0.167) [all independent of m_split]
-  [PASS] D=6: BF mWGC k^(-0.200), BF species k^(-0.100), AH mWGC k^(-0.400), AH species k^(-0.133) [all independent of m_split]
-  [PASS] D=7: BF mWGC k^(-0.167), BF species k^(-0.083), AH mWGC k^(-0.333), AH species k^(-0.111) [all independent of m_split]
-  [PASS] D=8: BF mWGC k^(-0.143), BF species k^(-0.071), AH mWGC k^(-0.286), AH species k^(-0.095) [all independent of m_split]
-  [PASS] D=9: BF mWGC k^(-0.125), BF species k^(-0.062), AH mWGC k^(-0.250), AH species k^(-0.083) [all independent of m_split]
+  [PASS] D=4: BF mWGC k^(-0.333), BF species k^(-0.167), AH mWGC k^(-0.667), AH species k^(-0.222)
+  [PASS] D=5: BF mWGC k^(-0.250), BF species k^(-0.125), AH mWGC k^(-0.500), AH species k^(-0.167)
+  [PASS] D=6: BF mWGC k^(-0.200), BF species k^(-0.100), AH mWGC k^(-0.400), AH species k^(-0.133)
+  [PASS] D=7: BF mWGC k^(-0.167), BF species k^(-0.083), AH mWGC k^(-0.333), AH species k^(-0.111)
+  [PASS] D=8: BF mWGC k^(-0.143), BF species k^(-0.071), AH mWGC k^(-0.286), AH species k^(-0.095)
+  [PASS] D=9: BF mWGC k^(-0.125), BF species k^(-0.062), AH mWGC k^(-0.250), AH species k^(-0.083)
 
 === Suite 6: Nonabelian Semisimple Embeddings (Adjoint & Arbitrary-Rank) ===
   [PASS] Exact L_ss(N) for N=1..16: {1: 2, 2: 3, 3: 6, 4: 6, 5: 12, 6: 15, 7: 30, 8: 30, 9: 60, 10: 60, 11: 84, 12: 105, 13: 210, 14: 210, 15: 420, 16: 420}
-  [PASS] Exact L_dim(d) for d=3..5000: L_dim(100)=420, L_dim(1000)=12252240, max ln(L_dim)/(d ln d)^(1/3) = 0.9384 < 1.0 (approaching PNT limit 1)
+  [PASS] Exact L_dim(d) for d=3..5000: L_dim(100)=420, L_dim(1000)=12252240, max ln(L_dim)/(d ln d)^(1/3) = 0.9384 < 1.0
 
 === Suite 7: Bieberbach KK, Narain Orbifolds, Discrete Theta & Heterotic Higgsing ===
   [PASS] Crystallographic max element orders g_cryst(r) verified: {1: 2, 2: 6, 3: 6, 4: 12, 5: 12, 6: 30, 7: 30, 8: 60, 12: 210, 22: 2520}
@@ -52,4 +61,4 @@
   [PASS] Cyclotomic Phi_n(1) matches 2502.19468 discrete theta angles exactly: {2: 2, 3: 3, 4: 2, 5: 5, 6: 1, 8: 2, 10: 1, 12: 1}
   [PASS] Heterotic E_8 root-Higgsing levels det(G_L) = [2, 6, 12, 20, 30, 8, 14, 4] (all <= Hadamard bound 2^7 = 128)
 
-ALL 7 VERIFICATION SUITES PASSED in 1.89s.
+ALL 7 VERIFICATION SUITES PASSED in 3.12s.

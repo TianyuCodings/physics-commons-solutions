@@ -6,29 +6,37 @@ Standalone verification script for Physics Commons submission PC-001015 (PC-1015
 Dependencies: Python 3 standard library, numpy, scipy ONLY. No network calls.
 Self-contained: embeds the verbatim official arXiv:2312.12128 ancillary file
   anc/RG_functions_beyond_VL.m (verified by SHA-256 and cross-checked against
-  arXiv:2307.08747 App. B) and the 144 complex Kantorovich root witnesses.
+  arXiv:2307.08747 App. B), the 144 interior complex Kantorovich root witnesses,
+  and the 44 Yukawa-scalar (alpha_g = 0) boundary Kantorovich root witnesses.
 
-Verifies and reproduces EVERY theorem, identity, and number in SOLUTION.md:
-  [Theorem 1] Global Kantorovich-certified 144/144 Bezout exclusion in MS-bar 433 at (5,28)
-              + boundary subspaces (ag = 0 and ay = 0).
-  [Theorem 2] Exact codimension-2 cusp bifurcation (Nc^cusp = 5.50979637) between SU(5) and SU(6),
-              triple-fold S-curve at SU(5), and fully IR-attractive interacting FP.
-  [Theorem 3] Quantitative multi-coupling scheme-dependence theorem (c_g1 and c_g2 shifts),
-              exact scheme invariance through 433 conformal order, and exact critical thresholds.
-  [Theorem 4] Exact finite-(Nc, Nf) two-loop effective potential alpha_w^(0,1,2) from Martin (2001):
-              out-of-sample Nf=5 tensor contraction check, exact Veneziano match to Steudtner (2402.16950),
-              exact finite-(Nc, Nf) 1-loop & 2-loop Callan-Symanzik invariance, refutation of Issue #11330
-              Theorem 3 & Steudtner's MS-bar 433 projection, exact finite-Nc=5 O(eps^3) conformal expansion,
-              and exact multi-direction rank-k (k=1..28) 1-loop stability theorem.
-  [Theorem 5] Exact unfitted 14-digit finite-Nc=5 conformal spectrum (including dim-3 operators g3, g4,
+Verifies and reproduces EVERY theorem, identity, and number in SOLUTION.md & CHANGES.md:
+  [Theorem 1] Global Newton-Kantorovich & Bezout exclusion in MS-bar 433 at (5,28):
+              144/144 interior roots + full boundary systems:
+              (a) alpha_g = 0 Yukawa-scalar system (origin mult 4 + 44/44 Kantorovich = 48/48 Bezout),
+              (b) alpha_y = 0 decoupled pure-scalar (u,v) system (origin mult 4 + 12/12 Kantorovich
+                  = 16/16 Bezout + degree-10 Sylvester resultant Sturm check) & 4-loop pure QCD.
+  [Theorem 2] Codimension-2 cusp bifurcation in continuous Nc (Nc^cusp = 5.50979637)
+              between SU(5) and SU(6), triple-fold S-curve at SU(5) & SU(4) (Folds 2 and 3
+              beyond accepted submission #11330), and cross-check of #11330's colliding
+              UV/IR pair at SU(5), eps = 0.07219.
+  [Theorem 3] Quantitative multi-coupling scheme-dependence theorem (pure gauge c_g1, c_g2
+              and coupled 1-loop Martin-Vaughn MS-bar -> DR-bar matching (c_g1, c_yg) per
+              hep-ph/9308222 Eqs. (2.4),(2.8),(2.11)), exact 433 conformal invariance,
+              stability diagnostics at restored points, and critical thresholds.
+  [Theorem 4] Exact finite-(Nc, Nf) two-loop effective potential alpha_w^(0,1,2) from Martin (2002):
+              direct Nf=3,4 tensor contraction check, exact Veneziano match to Steudtner (2402.16950
+              Eqs. (3.23)-(3.25)), exact finite-(Nc, Nf) 1-loop & 2-loop Callan-Symanzik invariance,
+              correction of #11330 Theorem 3's m_S^2=m_R^2 claim, finite-Nc=5 O(eps^3) conformal
+              expansion, and multi-direction rank-k (k=1..28) 1-loop stability theorem.
+  [Theorem 5] Unfitted 14-digit finite-Nc=5 conformal spectrum (including dim-3 operators g3, g4,
               EOM identities, unitarity bounds), natural tilde_eps = eps/(1 - 110/(19 Nc^2)) analysis,
-              proper Borel-Pade [1/1] resummation with Cauchy PV + Borel ambiguity, and exact proof of
-              undocumented erratum in 2307.08747 Eq. (29) / 2312.12128 Eq. (40).
-  [Theorem 6] Exact finite-Nc 3-loop O(eps^3) a-theorem Delta a (verified to 1e-17 against 1712.05388
-              and to 1e-14 by 3-2-1 Osborn curl integrability), 4-loop O(eps^4) structure & pure-gauge
-              B_gg0 = -647/4 - 66 zeta_3 from 1703.01239, exact finite-(Nc, Nf) 2-loop c-anomaly &
-              Hofman-Maldacena collider bounds (verified against Anselmi N=1 SQCD & Gross-Neveu),
-              and exact proof of undocumented erratum in 1712.05388 Eqs. (108)-(109).
+              Borel-Pade [1/1] resummation with Cauchy PV + Borel ambiguity, and proof of the
+              erratum in 2307.08747 Eq. (29) / 2312.12128 Eq. (40).
+  [Theorem 6] Exact finite-Nc 3-loop O(eps^3) a-theorem Delta a (verified to 1e-17 against
+              1712.05388 Eq. (63) and to 1e-14 by 3-2-1 Osborn curl integrability), 4-loop O(eps^4)
+              structure & pure-QCD B_gg0 = -647/4 - 66 zeta_3 from 1703.01239 Eq. (60), exact
+              finite-(Nc, Nf) 2-loop c-anomaly (1603.07307 Eq. (6.4)) & Hofman-Maldacena bounds,
+              and proof of the erratum in 1712.05388 Eqs. (61)-(62).
 
 Exit status: 0 if and only if ALL assertions pass.
 """
@@ -37,11 +45,15 @@ import ast
 import base64
 import hashlib
 import math
+import os
 import re
 import sys
 import time
 import zlib
 from fractions import Fraction
+
+for _env_var in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_env_var, "1")
 
 import numpy as np
 from scipy.integrate import quad
@@ -51,7 +63,6 @@ from scipy.special import expi, spence, zeta
 T_START = time.time()
 ZETA3 = float(zeta(3))
 
-# ==============================================================================
 # EMBEDDED OFFICIAL DATA (arXiv:2312.12128 anc/RG_functions_beyond_VL.m)
 # ==============================================================================
 RG_FILE_SHA256 = "9f5d4166e10c9ba42344e3c7b103145de178a9488c871706d11a3aba054a6364"
@@ -451,9 +462,10 @@ class ExactRGSystem:
         cvars = ("alg", "aly", "alu", "alv")
         Jb_arr = [[poly_to_fast_arrays(poly_diff(p, v)) for v in cvars] for p in b_p]
         Jr_arr = [[poly_to_fast_arrays(poly_diff(p, v)) for v in cvars] for p in r_p]
+        Hr_arr = [[[poly_to_fast_arrays(poly_diff(poly_diff(p, v1), v2)) for v2 in cvars] for v1 in cvars] for p in r_p]
         dr_dep = [poly_to_fast_arrays(poly_diff(p, "ep")) for p in r_p]
         dr_drf = [poly_to_fast_arrays(poly_diff(p, "rf")) for p in r_p]
-        self._cache[loops] = (b_arr, r_arr, Jb_arr, Jr_arr, dr_dep, dr_drf)
+        self._cache[loops] = (b_arr, r_arr, Jb_arr, Jr_arr, dr_dep, dr_drf, Hr_arr)
         return self._cache[loops]
 
     @staticmethod
@@ -477,8 +489,20 @@ class ExactRGSystem:
         rc, rf = self.rc_rf(Nc, ep)
         return np.array([[eval_fast(Jr_arr[i][j], a[0], a[1], a[2], a[3], ep, rc, rf) for j in range(4)] for i in range(4)])
 
+    def red_hessian_vv(self, a, ep, Nc, v, loops=(4, 3, 3, 3)):
+        Hr_arr = self._get_compiled(loops)[6]
+        rc, rf = self.rc_rf(Nc, ep)
+        out = np.zeros(4)
+        for i in range(4):
+            s = 0.0
+            for j in range(4):
+                for m in range(4):
+                    s += eval_fast(Hr_arr[i][j][m], a[0], a[1], a[2], a[3], ep, rc, rf) * v[j] * v[m]
+            out[i] = s
+        return out
+
     def red_d_dep(self, a, ep, Nc, loops=(4, 3, 3, 3)):
-        _, _, _, _, dr_dep, dr_drf = self._get_compiled(loops)
+        _, _, _, _, dr_dep, dr_drf, _ = self._get_compiled(loops)
         rc, rf = self.rc_rf(Nc, ep)
         drf = 0.0 if rf == 0.0 else -2.0 * rf / (5.5 + ep)
         return np.array([
@@ -604,33 +628,45 @@ def solve_conformal_series(Nc, max_order=4):
     return a_s, gH_s
 
 
+
+# 44 Kantorovich nonzero root witnesses in C^3 for the alpha_g = 0 boundary system
+# (beta_y/alpha_y, beta_u, beta_v)|_(alpha_g=0) = 0 at (Nc=5, Nf=28)
+# (origin has exact intersection multiplicity 4; 4 + 44 = 48 = 3*4*4 Bezout bound!)
+BEZOUT44_AG0_B64 = """\
+eNpd0ldU0wcUgHH2RgRcFFSqsQx3qaMVvWGc47FSjzJLKyPKtJpQsUojCgKCcmyQUAXUhgAKKCCgCRpB7x+UlgCSsGxFRSWU
+RkRBiNa4Ul9733/ne/r8B/g+k+tLkfnR6kXPLCmu6gVHv5hW8L8U2XfdvghV9r+UvRWV4O6HVuHL8gvB//8eiAfiMaR542/L
+PUtQyDKsth2R4KyyJaV35K0QX/fh9CWOGO0YYShPX4XaGrlzgFEfEA/EA/GY6WVq0WxbhLvOCvYoKpux5eyUgqhBhOv6Bn21
+EdH4pN2yPGDLB3ASrjJI3K+jHogH4kHv4vED7hnpOOOhNtNLK0S7UeX3X4zKMW+5y0L+17dwjdCCs2HOMLxp13M3ElmwiQfi
+gXgmIMlh79+ab+Fft7Z4dWEuHtBOTzJTdoONlYsra6IFqp81bDDxncTpLxN/nutmQj0Qj8Sz7ZSR5Q+Kw0DMeRLt+liB9gmt
+Jqu16Sgaz+rz9jgO/XcDv7o+MYedPP/1O6aqB4gH4pF41IllR9PjIiDy6WNVw/tSjLXeMofdG4C2udLtcUwUOPC4xizWNbhR
+Wmus3mzHJh6IR+KZsKwqSw/xEQjkhAp6eWl4LNeyyeFYPVxL221/YHU7xD9yNtQcewEKhaQi6sJdIB6IR+LxcIypwxq/HFi8
+8PyU6slGFPDh5dUQhE1bC4Prm+rxebKpJv2VCg9ZVhnNfaPPJh6IB+KZJX8+97opOg7nzUuCHs2rxnsGlvPDpnVBDVfSFbG2
+GRWHglmtFeM4leXboQwzYhMPxAPxjCJz18Fi11zgQGCO60whSpw9zbCqCYJYE/qeGiXIRD57g9X92HUu0rIo5B8kHohH4mHx
+YVMrdfRpqLVYyY6uTMItN54ay46egIzxed6NsZ04c8R+Rm/sBJ7JqcytiX6PxAPxQDzAgrZ4v7FzEL9DNHRh22U0X6ZbanOx
+EcykglP3n3Zg+x6P1W9P9OB39RWaH4YHqQfigXhMabpyMyW1DORpsvc6we/I9/yj09vvAvzkIf5mZ0w+NnM2ivtT5Rjg/sJ2
+xOEeEA/EA/GYrds/Yl1QBpukMoH/x76m+fPtyS3lsClqvjxvUIB9qiJ1o0E3NAbl9LtM6KgH4oF4+LKgqcupoALUHdJwwzEJ
+rhTntOhiL8OpvIrRab5yHPpsPZaHT8B6GXe/sKQOiQfigXj4dSDEJsW7DhoM1ulvr2Jw/D4/z3asGHw689dtda1EzuBU1R5f
+Q6bWzmZYO6nPEA/EA/FsJ/MjtsKsy/D6puLgc2kNpk3eS07ginDw9p1JbkwbfpoZV5yXqMLpY0N1qhN6DPFAPBDPfuDyzHWx
+WgKdeg3ZU48wqAhaksqrzIJKx52ZC2efRZN9L5eH84wZfmnfAi8nU4Z4IB6IZ+f85e0W1FUPofmvBzM8ytEgsGN3alUdZpqd
+2ZewWYndVkVeazky4NeN6QQ8NRAPxAPx6KjNW+kzfhWuMIzfbU0JrljkZ/ohUYJDdm/Tg7lKlO4Ycxxd9Ap7Enk6s6ND1APx
+QDx0l5c1crNvQZvjsFu3dSCaJ0V2LmV1o8TCOmKFYw9um1V48uS8dx8/G5ht9MkMNvFAPBDP/AfobTHn
+"""
+
 # ==============================================================================
-# THEOREM 1: GLOBAL KANTOROVICH-CERTIFIED 144/144 BEZOUT EXCLUSION IN MS-BAR 433
+# THEOREM 1: GLOBAL KANTOROVICH-CERTIFIED BEZOUT EXCLUSION (INTERIOR + BOUNDARIES)
 # ==============================================================================
-print("\n[THEOREM 1] Global Kantorovich-Certified 144/144 Bezout Exclusion at SU(5), Nf=28")
+print("\n[THEOREM 1] Global Kantorovich-Certified Bezout Exclusion at SU(5), Nf=28 (Interior + Boundaries)")
 
 
-def compile_complex_system(Nc, ep, loops=(4, 3, 3, 3)):
-    rc, rf = rg.rc_rf(Nc, ep)
-    polys = []
-    for i, L in enumerate(loops):
-        p_full = poly_filter_loops(rg.red_polys[i], L)
-        p4 = {}
-        for k, v in p_full.items():
-            if k[8] != 0:
-                continue
-            c = float(v) * (ZETA3 ** k[9]) * (ep ** k[4]) * (rc ** k[5]) * (rf ** k[6])
-            mk = k[:4]
-            p4[mk] = p4.get(mk, 0.0) + c
-        polys.append({mk: c for mk, c in p4.items() if abs(c) > 1e-18})
+def kantorovich_certify_system(polys, dim, raw_roots, require_nonzero=False):
     degs = [max(sum(mk) for mk in p) for p in polys]
 
     def to_arr(p):
         if not p:
-            return np.zeros((0, 4), dtype=np.int32), np.zeros(0, dtype=np.float64)
+            return np.zeros((0, dim), dtype=np.int32), np.zeros(0, dtype=np.float64)
         return np.array(list(p.keys()), dtype=np.int32), np.array(list(p.values()), dtype=np.float64)
 
-    def diff4(p, j):
+    def diff_p(p, j):
         out = {}
         for mk, c in p.items():
             if mk[j] > 0:
@@ -640,37 +676,37 @@ def compile_complex_system(Nc, ep, loops=(4, 3, 3, 3)):
         return out
 
     F_arr = [to_arr(p) for p in polys]
-    J_arr = [[to_arr(diff4(polys[i], j)) for j in range(4)] for i in range(4)]
-    H_arr = [[[to_arr(diff4(diff4(polys[i], j), k)) for k in range(4)] for j in range(4)] for i in range(4)]
+    J_arr = [[to_arr(diff_p(polys[i], j)) for j in range(dim)] for i in range(dim)]
+    H_arr = [[[to_arr(diff_p(diff_p(polys[i], j), k)) for k in range(dim)] for j in range(dim)] for i in range(dim)]
 
     def eval_p(arr, z):
         exps, coeffs = arr
         if len(coeffs) == 0:
             return 0.0 + 0.0j
         val = np.ones(len(coeffs), dtype=np.complex128)
-        for j in range(4):
+        for j in range(dim):
             e = exps[:, j]
             if np.any(e):
                 val *= z[j] ** e
         return complex(np.dot(coeffs, val))
 
     def eval_F(z):
-        return np.array([eval_p(F_arr[i], z) for i in range(4)], dtype=np.complex128)
+        return np.array([eval_p(F_arr[i], z) for i in range(dim)], dtype=np.complex128)
 
     def eval_J(z):
-        return np.array([[eval_p(J_arr[i][j], z) for j in range(4)] for i in range(4)], dtype=np.complex128)
+        return np.array([[eval_p(J_arr[i][j], z) for j in range(dim)] for i in range(dim)], dtype=np.complex128)
 
     def bound_D2F(z0, r):
         zm = np.abs(z0) + r
         frob2 = 0.0
-        for i in range(4):
-            for j in range(4):
-                for k in range(4):
+        for i in range(dim):
+            for j in range(dim):
+                for k in range(dim):
                     exps, coeffs = H_arr[i][j][k]
                     if len(coeffs) == 0:
                         continue
                     val = np.ones(len(coeffs), dtype=np.float64)
-                    for m in range(4):
+                    for m in range(dim):
                         e = exps[:, m]
                         if np.any(e):
                             val *= zm[m] ** e
@@ -678,78 +714,225 @@ def compile_complex_system(Nc, ep, loops=(4, 3, 3, 3)):
                     frob2 += ub * ub
         return math.sqrt(frob2)
 
-    return degs, eval_F, eval_J, bound_D2F
-
-
-degs, eval_F, eval_J, bound_D2F = compile_complex_system(5, 0.1, (4, 3, 3, 3))
-bezout = int(np.prod(degs))
-assert degs == [3, 3, 4, 4] and bezout == 144
-
-raw_roots = np.frombuffer(zlib.decompress(base64.b64decode(BEZOUT144_B64)), dtype=np.complex128).reshape(144, 4)
-unique = []
-for z in raw_roots:
-    if np.max(np.abs(z.imag)) < 1e-12:
-        z = z.real.astype(np.complex128)
-    for _ in range(10):
-        z = z - np.linalg.solve(eval_J(z), eval_F(z))
+    unique = []
+    for z in raw_roots:
+        z = np.array(z, dtype=np.complex128)
         if np.max(np.abs(z.imag)) < 1e-12:
             z = z.real.astype(np.complex128)
-    unique.append(z)
+        for _ in range(10):
+            z = z - np.linalg.solve(eval_J(z), eval_F(z))
+            if np.max(np.abs(z.imag)) < 1e-12:
+                z = z.real.astype(np.complex128)
+        unique.append(z)
 
-radii, h_vals = [], []
-max_F, min_smin = 0.0, 1e9
-for z in unique:
-    Fv = eval_F(z)
-    Jv = eval_J(z)
-    max_F = max(max_F, float(np.linalg.norm(Fv)))
-    smin = float(np.linalg.svd(Jv, compute_uv=False)[-1])
-    min_smin = min(min_smin, smin)
-    beta = 1.0 / smin
-    eta = float(np.linalg.norm(np.linalg.solve(Jv, Fv)))
-    K0 = bound_D2F(z, max(4.0 * eta, 1e-11))
-    # Include conservative float64 rounding cushion in eta_safe
-    eta_safe = eta + 1e-13 * (1.0 + float(np.linalg.norm(z))) * beta * (1.0 + K0)
-    r_safe = max(4.0 * eta_safe, 1e-10)
-    K_safe = bound_D2F(z, r_safe)
-    h_safe = beta * K_safe * eta_safe
-    assert h_safe < 0.5, f"Kantorovich failed: h={h_safe}"
-    r_cert = ((1.0 - math.sqrt(1.0 - 2.0 * h_safe)) / h_safe) * eta_safe if h_safe > 1e-15 else eta_safe
-    assert r_cert <= r_safe
-    radii.append(r_cert)
-    h_vals.append(h_safe)
+    radii, h_vals = [], []
+    max_F, min_smin = 0.0, 1e9
+    for z in unique:
+        Fv = eval_F(z)
+        Jv = eval_J(z)
+        max_F = max(max_F, float(np.linalg.norm(Fv)))
+        smin = float(np.linalg.svd(Jv, compute_uv=False)[-1])
+        min_smin = min(min_smin, smin)
+        beta = 1.0 / smin
+        eta = float(np.linalg.norm(np.linalg.solve(Jv, Fv)))
+        K0 = bound_D2F(z, max(4.0 * eta, 1e-11))
+        # Conservative float64 rounding cushion in eta_safe
+        eta_safe = eta + 1e-13 * (1.0 + float(np.linalg.norm(z))) * beta * (1.0 + K0)
+        r_safe = max(4.0 * eta_safe, 1e-10)
+        K_safe = bound_D2F(z, r_safe)
+        h_safe = beta * K_safe * eta_safe
+        assert h_safe < 0.5, f"Kantorovich failed: h={h_safe}"
+        r_cert = ((1.0 - math.sqrt(1.0 - 2.0 * h_safe)) / h_safe) * eta_safe if h_safe > 1e-15 else eta_safe
+        assert r_cert <= r_safe
+        radii.append(r_cert)
+        h_vals.append(h_safe)
 
-min_gap = 1e9
-for i in range(144):
-    for j in range(i + 1, 144):
-        gap = float(np.linalg.norm(unique[i] - unique[j])) - radii[i] - radii[j]
-        assert gap > 0.0
-        min_gap = min(min_gap, gap)
+    n = len(unique)
+    min_gap = 1e9
+    for i in range(n):
+        for j in range(i + 1, n):
+            gap = float(np.linalg.norm(unique[i] - unique[j])) - radii[i] - radii[j]
+            assert gap > 0.0, f"Overlapping Kantorovich balls ({i}, {j})"
+            min_gap = min(min_gap, gap)
 
-real_roots, complex_roots = [], []
-min_im_margin = 1e9
-for z, rcrt in zip(unique, radii):
-    if float(np.linalg.norm(z.imag)) == 0.0:
-        real_roots.append((z.real, rcrt))
-    else:
-        margin = float(np.linalg.norm(z.imag)) - rcrt
-        assert margin > 0.0
-        min_im_margin = min(min_im_margin, margin)
-        complex_roots.append((z, rcrt))
+    min_orig_gap = min(float(np.linalg.norm(z)) - r for z, r in zip(unique, radii))
+    if require_nonzero:
+        assert min_orig_gap > 0.0, "Certified ball intersects origin!"
 
-assert len(real_roots) == 2 and len(complex_roots) == 142
-for rr, rcrt in real_roots:
+    real_roots, complex_roots = [], []
+    min_im_margin = 1e9
+    for z, rcrt in zip(unique, radii):
+        if float(np.linalg.norm(z.imag)) == 0.0:
+            real_roots.append((z.real, rcrt))
+        else:
+            margin = float(np.linalg.norm(z.imag)) - rcrt
+            assert margin > 0.0
+            min_im_margin = min(min_im_margin, margin)
+            complex_roots.append((z, rcrt))
+
+    return {
+        "degs": degs, "bezout": int(np.prod(degs)), "unique": unique, "radii": radii,
+        "max_F": max_F, "min_smin": min_smin, "max_h": max(h_vals), "max_r": max(radii),
+        "min_gap": min_gap, "min_orig_gap": min_orig_gap, "min_im_margin": min_im_margin,
+        "real_roots": real_roots, "complex_roots": complex_roots,
+    }
+
+
+def specialize_433_at_5_28(poly, max_loop):
+    ep5 = 0.1
+    rc5, rf5 = rg.rc_rf(5, ep5)
+    p4 = {}
+    for k, v in poly_filter_loops(poly, max_loop).items():
+        if k[8] != 0:
+            continue
+        c = float(v) * (ZETA3 ** k[9]) * (ep5 ** k[4]) * (rc5 ** k[5]) * (rf5 ** k[6])
+        mk = k[:4]
+        p4[mk] = p4.get(mk, 0.0) + c
+    return {mk: c for mk, c in p4.items() if abs(c) > 1e-18}
+
+
+# 1a. Interior reduced system (Pg, Py, bu, bv) = 0 in C^4: 144/144 Bezout
+polys_int = [specialize_433_at_5_28(rg.red_polys[i], L) for i, L in enumerate((4, 3, 3, 3))]
+raw_roots_144 = np.frombuffer(zlib.decompress(base64.b64decode(BEZOUT144_B64)), dtype=np.complex128).reshape(144, 4)
+cert_int = kantorovich_certify_system(polys_int, 4, raw_roots_144, require_nonzero=True)
+assert cert_int["degs"] == [3, 3, 4, 4] and cert_int["bezout"] == 144
+assert len(cert_int["real_roots"]) == 2 and len(cert_int["complex_roots"]) == 142
+for rr, rcrt in cert_int["real_roots"]:
     assert rr[0] + rcrt < -0.141  # Strictly negative alpha_g!
+min_ag_int = min(abs(z[0]) - r for z, r in zip(cert_int["unique"], cert_int["radii"]))
+min_ay_int = min(abs(z[1]) - r for z, r in zip(cert_int["unique"], cert_int["radii"]))
+assert min_ag_int > 0.035 and min_ay_int > 0.015
 
-print(f"  Degrees = {degs}, Bezout bound = {bezout}, certified simple roots = 144/144")
-print(f"  max|F| = {max_F:.2e}, min smin(JF) = {min_smin:.5f}, max h_Kant = {max(h_vals):.2e} (<< 0.5)")
-print(f"  max r_cert = {max(radii):.2e}, min pairwise ball gap = {min_gap:.5f}, min |Im z|-r_cert = {min_im_margin:.5f}")
-for idx, (rr, rcrt) in enumerate(sorted(real_roots, key=lambda t: t[0][0])):
-    print(f"  Real root R{idx+1}: a = [{rr[0]:+.8f}, {rr[1]:+.8f}, {rr[2]:+.8f}, {rr[3]:+.8f}] (r_cert={rcrt:.2e}, ag < 0)")
-c_uv = sorted(complex_roots, key=lambda t: np.linalg.norm(t[0] - np.array([0.075, 0.035, 0.034, -0.020])))[:2]
+print(f"  [1a Interior] Degrees = {cert_int['degs']}, Bezout = {cert_int['bezout']}, certified simple roots = 144/144")
+print(f"    max|F| = {cert_int['max_F']:.2e}, min smin(JF) = {cert_int['min_smin']:.5f}, max h_Kant = {cert_int['max_h']:.2e} (<< 0.5)")
+print(f"    max r_cert = {cert_int['max_r']:.2e}, min pairwise gap = {cert_int['min_gap']:.5f}, min |Im z|-r_cert = {cert_int['min_im_margin']:.5f}")
+print(f"    min |ag|-r_cert = {min_ag_int:.5f}, min |ay|-r_cert = {min_ay_int:.5f}")
+for idx, (rr, rcrt) in enumerate(sorted(cert_int["real_roots"], key=lambda t: t[0][0])):
+    print(f"    Real root R{idx+1}: a = [{rr[0]:+.8f}, {rr[1]:+.8f}, {rr[2]:+.8f}, {rr[3]:+.8f}] (r_cert={rcrt:.2e}, ag < 0)")
+c_uv = sorted(cert_int["complex_roots"], key=lambda t: np.linalg.norm(t[0] - np.array([0.075, 0.035, 0.034, -0.020])))[:2]
 for zc, _ in c_uv:
-    print(f"  Complexified UVFP: [{zc[0].real:+.6f}{zc[0].imag:+.6f}i, {zc[1].real:+.6f}{zc[1].imag:+.6f}i, {zc[2].real:+.6f}{zc[2].imag:+.6f}i, {zc[3].real:+.6f}{zc[3].imag:+.6f}i]")
+    print(f"    Complexified UVFP: [{zc[0].real:+.6f}{zc[0].imag:+.6f}i, {zc[1].real:+.6f}{zc[1].imag:+.6f}i, {zc[2].real:+.6f}{zc[2].imag:+.6f}i, {zc[3].real:+.6f}{zc[3].imag:+.6f}i]")
 
-# Boundary subspaces at (Nc=5, Nf=28)
+# 1b. Exact rational verification of origin initial forms for BOTH boundary systems (ag=0 and ay=0)
+ep_q, rc_q, rf_q = Fraction(1, 10), Fraction(1, 25), Fraction(1, 784)
+
+
+def spec_rat_1L(poly):
+    out = {}
+    for k, v in poly.items():
+        if k[7] == 1 and k[8] == 0:
+            assert k[9] == 0
+            c = v * (ep_q ** k[4]) * (rc_q ** k[5]) * (rf_q ** k[6])
+            out[k[:4]] = out.get(k[:4], Fraction(0)) + c
+    return {mk: c for mk, c in out.items() if c != 0}
+
+
+Py1_q = spec_rat_1L(rg.red_polys[1])
+bu1_q = spec_rat_1L(rg.red_polys[2])
+bv1_q = spec_rat_1L(rg.red_polys[3])
+# Exhaustively verify exact minimum total degrees on ag=0 are (1, 2, 2) and Py_1|_{ag=0} is purely linear in ay
+Py_ag0_all = [sum(k[:4]) for k in rg.red_polys[1] if k[0] == 0 and k[7] <= 3 and k[8] == 0]
+bu_ag0_all = [sum(k[:4]) for k in rg.red_polys[2] if k[0] == 0 and k[7] <= 3 and k[8] == 0]
+bv_ag0_all = [sum(k[:4]) for k in rg.red_polys[3] if k[0] == 0 and k[7] <= 3 and k[8] == 0]
+assert min(Py_ag0_all) == 1 and min(bu_ag0_all) == 2 and min(bv_ag0_all) == 2
+assert {mk: c for mk, c in Py1_q.items() if mk[0] == 0} == {(0, 1, 0, 0): Fraction(66, 5)}
+assert {mk: c for mk, c in bu1_q.items() if mk[0] == 0 and mk[1] == 0} == {(0, 0, 2, 0): Fraction(8, 1), (0, 0, 1, 1): Fraction(3, 98)}
+assert {mk: c for mk, c in bv1_q.items() if mk[0] == 0 and mk[1] == 0} == {(0, 0, 2, 0): Fraction(12, 1), (0, 0, 1, 1): Fraction(16, 1), (0, 0, 0, 2): Fraction(197, 49)}
+cy1_q = Py1_q[(0, 1, 0, 0)]
+au2_q, auv_q = bu1_q[(0, 0, 2, 0)], bu1_q[(0, 0, 1, 1)]
+bu2_q, buv_q, bv2_q = bv1_q[(0, 0, 2, 0)], bv1_q[(0, 0, 1, 1)], bv1_q[(0, 0, 0, 2)]
+res_init_q = bu2_q * auv_q**2 - buv_q * au2_q * auv_q + bv2_q * au2_q**2
+assert res_init_q == Fraction(608411, 2401) and res_init_q != 0
+print(f"  [1b Origin initial forms] Exact rational check: Py_1|_{{g=0}}=({cy1_q})ay, bu_2|_{{g=y=0}}={au2_q}u^2+({auv_q})uv, bv_2|_{{g=y=0}}={bu2_q}u^2+{buv_q}uv+({bv2_q})v^2")
+print(f"    Branch u=0 -> bv2={bv2_q}!=0; branch 8u+(3/98)v=0 -> resultant={res_init_q}!=0 => isolated origin mult = 4 (both boundaries)")
+
+# 1c. Full Yukawa-scalar boundary alpha_g = 0: (Py, bu, bv)|_(ag=0) = 0 in C^3 (4 origin + 44/44 Kantorovich = 48/48 Bezout)
+polys_ag0 = [{mk[1:]: c for mk, c in polys_int[i].items() if mk[0] == 0} for i in (1, 2, 3)]
+raw_roots_44 = np.frombuffer(zlib.decompress(base64.b64decode(BEZOUT44_AG0_B64)), dtype=np.complex128).reshape(44, 3)
+cert_ag0 = kantorovich_certify_system(polys_ag0, 3, raw_roots_44, require_nonzero=True)
+assert cert_ag0["degs"] == [3, 4, 4] and cert_ag0["bezout"] == 48
+assert 4 + len(cert_ag0["unique"]) == 48
+assert len(cert_ag0["real_roots"]) == 0 and len(cert_ag0["complex_roots"]) == 44
+min_ay_ag0 = min(abs(z[0]) - r for z, r in zip(cert_ag0["unique"], cert_ag0["radii"]))
+assert min_ay_ag0 > 0.015
+print(f"  [1c Boundary ag=0 (Yukawa-scalar)] Degrees = {cert_ag0['degs']}, Bezout = 48, origin mult 4 + 44/44 certified simple nonzero roots = 48/48")
+print(f"    max|F| = {cert_ag0['max_F']:.2e}, min smin(JF) = {cert_ag0['min_smin']:.5f}, max h_Kant = {cert_ag0['max_h']:.2e} (<< 0.5)")
+print(f"    max r_cert = {cert_ag0['max_r']:.2e}, min pairwise gap = {cert_ag0['min_gap']:.5f}, min origin gap = {cert_ag0['min_orig_gap']:.5f}")
+print(f"    min |Im z|-r_cert = {cert_ag0['min_im_margin']:.5f} (> 0 => ZERO real nonzero roots; min |ay|-r_cert = {min_ay_ag0:.5f})")
+
+# 1d. Full alpha_y = 0 boundary: exact symbolic decoupling + 3-loop pure-scalar (u,v) system (4 + 12/12 = 16/16 Bezout) + 4L pure QCD
+assert not any(mk[2] > 0 or mk[3] > 0 for mk in polys_int[0] if mk[1] == 0), "Pg(ay=0) must decouple from (u,v)"
+assert not any(mk[0] > 0 for mk in polys_int[2] if mk[1] == 0), "bu(ay=0) must decouple from ag"
+assert not any(mk[0] > 0 for mk in polys_int[3] if mk[1] == 0), "bv(ay=0) must decouple from ag"
+
+bu_s = {(mk[2], mk[3]): c for mk, c in polys_int[2].items() if mk[0] == 0 and mk[1] == 0}
+bv_s = {(mk[2], mk[3]): c for mk, c in polys_int[3].items() if mk[0] == 0 and mk[1] == 0}
+assert all(eu >= 1 for (eu, ev) in bu_s), "bu(0,0,0,v) vanishes identically"
+
+# Subcase u = 0: quadratic in v after dividing by v^2
+cv_u0 = [0.0] * 5
+for (eu, ev), c in bv_s.items():
+    if eu == 0:
+        cv_u0[ev] = c
+disc_v_u0 = cv_u0[3] ** 2 - 4.0 * cv_u0[4] * cv_u0[2]
+assert disc_v_u0 < 0.0
+uv_raw = [(0.0j, r) for r in np.roots([cv_u0[4], cv_u0[3], cv_u0[2]])]
+
+# Subcase u != 0: set v = t*u -> Sylvester resultant R(t) of two quadratics in u
+def _t_polys(d):
+    out = []
+    for tot in (2, 3, 4):
+        arr = np.zeros(tot + 1)
+        for (eu, ev), c in d.items():
+            if eu + ev == tot:
+                arr[ev] += c
+        out.append(np.poly1d(arr[::-1]))
+    return out
+
+
+a2_t, a3_t, a4_t = _t_polys(bu_s)
+b2_t, b3_t, b4_t = _t_polys(bv_s)
+R_t = (a4_t * b2_t - a2_t * b4_t) ** 2 - (a4_t * b3_t - a3_t * b4_t) * (a3_t * b2_t - a2_t * b3_t)
+assert R_t.order == 10
+
+
+def _sturm_real_roots(coeffs_desc):
+    def _trim(p):
+        i = 0
+        scale = max(1.0, float(np.max(np.abs(p))))
+        while i < len(p) - 1 and abs(p[i]) < 1e-12 * scale:
+            i += 1
+        return p[i:]
+    p0 = _trim(np.array(coeffs_desc, dtype=np.float64))
+    p0 = p0 / abs(p0[0])
+    p1 = np.polyder(p0)
+    p1 = p1 / abs(p1[0])
+    seq = [p0, p1]
+    while len(seq[-1]) > 1:
+        _, rem = np.polydiv(seq[-2], seq[-1])
+        rem = _trim(rem)
+        if len(rem) == 1 and abs(rem[0]) < 1e-12:
+            break
+        seq.append(-rem / np.max(np.abs(rem)))
+    s_pos = [1 if p[0] > 0 else -1 for p in seq]
+    s_neg = [1 if (p[0] * ((-1) ** (len(p) - 1))) > 0 else -1 for p in seq]
+    var = lambda s: sum(1 for i in range(len(s) - 1) if s[i] * s[i + 1] < 0)
+    return var(s_neg) - var(s_pos), len(seq)
+
+
+n_real_Rt, sturm_len = _sturm_real_roots(R_t.coeffs)
+assert n_real_Rt == 0 and sturm_len == 11
+for t_r in np.roots(R_t.coeffs):
+    for u_r in np.roots([a4_t(t_r), a3_t(t_r), a2_t(t_r)]):
+        if abs(b4_t(t_r) * u_r**2 + b3_t(t_r) * u_r + b2_t(t_r)) < 1e-5:
+            uv_raw.append((u_r, t_r * u_r))
+assert len(uv_raw) == 12
+
+cert_uv = kantorovich_certify_system([bu_s, bv_s], 2, uv_raw, require_nonzero=True)
+assert cert_uv["degs"] == [4, 4] and cert_uv["bezout"] == 16
+assert 4 + len(cert_uv["unique"]) == 16
+assert len(cert_uv["real_roots"]) == 0 and len(cert_uv["complex_roots"]) == 12
+
 rc5, rf5 = rg.rc_rf(5, 0.1)
 p_qcd = [0.0] * 4
 for k, v in rg.red_polys[0].items():
@@ -757,12 +940,16 @@ for k, v in rg.red_polys[0].items():
         p_qcd[k[0]] += float(v) * (ZETA3 ** k[9]) * (0.1 ** k[4]) * (rc5 ** k[5]) * (rf5 ** k[6])
 r_qcd = sorted(np.roots(p_qcd[::-1]).real)
 assert abs(r_qcd[-1] - 0.24869753) < 1e-6
-print(f"  Boundary ay=0 (decoupled 4L pure QCD): real roots ag = {[round(float(x), 6) for x in r_qcd]} (spurious 4L artifact at +0.248698)")
 
-# ==============================================================================
+print(f"  [1d Boundary ay=0 (exact decoupling)] Pure-scalar (u,v): Degrees = {cert_uv['degs']}, Bezout = 16, origin mult 4 + 12/12 certified simple nonzero roots = 16/16")
+print(f"    u=0 quadratic disc = {disc_v_u0:.6f} (< 0); u!=0 deg-10 Sylvester resultant R(t) Sturm real roots = {n_real_Rt} (chain len={sturm_len})")
+print(f"    max|F| = {cert_uv['max_F']:.2e}, min smin(JF) = {cert_uv['min_smin']:.5f}, max h_Kant = {cert_uv['max_h']:.2e}, max r_cert = {cert_uv['max_r']:.2e}")
+print(f"    min pairwise gap = {cert_uv['min_gap']:.5f}, min origin gap = {cert_uv['min_orig_gap']:.5f}, min |Im z|-r_cert = {cert_uv['min_im_margin']:.5f} (> 0 => ONLY real scalar root is (0,0))")
+print(f"    Decoupled 4L pure QCD: Pg(ag,0,0,0) = {p_qcd[0]:.6f} {p_qcd[1]:+.6f}*ag {p_qcd[2]:+.6f}*ag^2 {p_qcd[3]:+.6f}*ag^3")
+print(f"    Decoupled 4L pure QCD real roots (paired only with ay=au=av=0): ag = {[round(float(x), 6) for x in r_qcd]} (4L artifact at +0.248698)")
 # THEOREM 2: CODIMENSION-2 CUSP BIFURCATION & TRIPLE-FOLD S-CURVE AT SU(5)
 # ==============================================================================
-print("\n[THEOREM 2] Exact Codimension-2 Cusp Bifurcation & Triple-Fold S-Curve in MS-bar 433")
+print("\n[THEOREM 2] Codimension-2 Cusp Bifurcation in Continuous Nc & Triple-Fold S-Curve in MS-bar 433")
 
 
 def find_all_folds(Nc):
@@ -840,8 +1027,10 @@ assert len(folds_map[5]) == 3 and len(folds_map[4]) == 3
 assert abs(folds_map[5][0][0] - 0.0721962650) < 1e-8
 assert abs(folds_map[5][1][0] - 0.0696002276) < 1e-8
 assert abs(folds_map[5][2][0] - 0.0722364426) < 1e-8
+for fk, (ef, af, ef_eigs, n1, n2) in enumerate(folds_map[5], 1):
+    print(f"    SU(5) Fold {fk} ({n1}->{n2}): eps={ef:.8f}, a=[{af[0]:+.8f}, {af[1]:+.8f}, {af[2]:+.8f}, {af[3]:+.8f}], eigs={np.round(ef_eigs, 6)}")
 
-# Exact codimension-2 cusp bifurcation (10D Newton)
+# Codimension-2 cusp bifurcation (10D Newton with analytic Hessian D^2 F[v,v])
 f55 = find_all_folds(5.505)
 a0, e0 = f55[0][1], f55[0][0]
 _, _, Vt = np.linalg.svd(rg.red_jacobian(a0, e0, 5.505))
@@ -858,14 +1047,13 @@ def cusp_res(y):
     w = U[:, -1]
     if w[3] < 0:
         w = -w
-    h = 1e-6
-    d2F_vv = (rg.red_jacobian(a + h * v, ep, Nc) @ v - rg.red_jacobian(a - h * v, ep, Nc) @ v) / (2 * h)
+    d2F_vv = rg.red_hessian_vv(a, ep, Nc, v)
     return np.concatenate([r1, r2, r3, [np.dot(w, d2F_vv)]])
 
 
 for _ in range(30):
     R = cusp_res(y10)
-    if np.linalg.norm(R) < 1e-13:
+    if np.linalg.norm(R) < 1e-14:
         break
     J10 = np.zeros((10, 10))
     h = 1e-7
@@ -875,11 +1063,12 @@ for _ in range(30):
         J10[:, j] = (cusp_res(yp) - cusp_res(ym)) / (2 * h)
     y10 -= np.linalg.solve(J10, R)
 
-assert np.linalg.norm(cusp_res(y10)) < 1e-9
+assert np.linalg.norm(cusp_res(y10)) < 1e-12
 ac, ec, Ncc = y10[:4], y10[4], y10[5]
 assert 5.0 < Ncc < 6.0 and abs(Ncc - 5.50979637) < 1e-6
 eigs_c = np.sort(np.linalg.eigvals(rg.jacobian(ac, ec, Ncc)).real)
-print(f"  Codimension-2 cusp: Nc^cusp = {Ncc:.8f}, eps^cusp = {ec:.8f}")
+cusp_norm = float(np.linalg.norm(cusp_res(y10)))
+print(f"  Codimension-2 cusp: Nc^cusp = {Ncc:.8f}, eps^cusp = {ec:.8f} (residual={cusp_norm:.2e})")
 print(f"    a^cusp = [{ac[0]:+.8f}, {ac[1]:+.8f}, {ac[2]:+.8f}, {ac[3]:+.8f}], eigs = {np.round(eigs_c, 6)}")
 
 # Fully IR-attractive interacting FP at SU(5), eps = 0.071
@@ -891,6 +1080,18 @@ assert np.linalg.norm(rg.red_betas(a_ir, 0.071, 5)) < 1e-14 and np.all(eigs_ir >
 print(f"  Fully IR-attractive FP at SU(5), eps=0.071: a = {np.round(a_ir, 8)}, eigs = {np.round(eigs_ir, 6)} (ALL > 0)")
 
 # ==============================================================================
+
+# Cross-check accepted submission #11330 colliding UV/IR pair at SU(5), eps = 0.07219
+a_uv7219 = np.array([0.0868, 0.0418, 0.0371, -0.0468])
+a_ir7219 = np.array([0.0886, 0.0427, 0.0380, -0.0482])
+for _ in range(25):
+    a_uv7219 -= np.linalg.solve(rg.red_jacobian(a_uv7219, 0.07219, 5), rg.red_betas(a_uv7219, 0.07219, 5))
+    a_ir7219 -= np.linalg.solve(rg.red_jacobian(a_ir7219, 0.07219, 5), rg.red_betas(a_ir7219, 0.07219, 5))
+e_uv7219 = np.sort(np.linalg.eigvals(rg.jacobian(a_uv7219, 0.07219, 5)).real)
+e_ir7219 = np.sort(np.linalg.eigvals(rg.jacobian(a_ir7219, 0.07219, 5)).real)
+assert e_uv7219[0] < 0 < e_uv7219[1] and e_ir7219[0] > 0
+assert abs(e_uv7219[0] - (-1.236e-4)) < 5e-7 and abs(e_ir7219[0] - (+1.291e-4)) < 5e-7
+print(f"  Cross-check #11330 at SU(5), eps=0.07219: UVFP th1={e_uv7219[0]:+.6e} (n_neg=1), IRFP th1={e_ir7219[0]:+.6e} (n_neg=0), |dag|={abs(a_uv7219[0]-a_ir7219[0]):.5e}")
 # PART OF THEOREM 4 INFRASTRUCTURE: EXACT FINITE-(Nc, Nf) 2-LOOP EFFECTIVE POTENTIAL
 # ==============================================================================
 def Cl2_exact(theta):
@@ -1018,12 +1219,20 @@ def alpha_w_exact_softened(ag, ay, au, av, eps, rc, rf, z0):
 
 
 # ==============================================================================
+
+# ==============================================================================
 # THEOREM 3: QUANTITATIVE MULTI-COUPLING SCHEME-DEPENDENCE THEOREM AT SU(5)
 # ==============================================================================
 print("\n[THEOREM 3] Quantitative Multi-Coupling Scheme-Dependence Theorem at SU(5), Nf=28")
 
 
-def build_scheme_system(c1=0.0, c2=0.0):
+def build_scheme_system(c1=0.0, c2=0.0, cyg=0.0):
+    """
+    Finite coupling redefinition truncated strictly to 433 order:
+      alpha_g = tg * (1 + h*c1*tg + h^2*c2*tg^2)
+      alpha_y = ty * (1 + h*cyg*tg)
+      alpha_u = tu, alpha_v = tv
+    """
     def mul_d(p, q, hmax):
         out = {}
         for k1, v1 in p.items():
@@ -1035,38 +1244,67 @@ def build_scheme_system(c1=0.0, c2=0.0):
                 out[nk] = out.get(nk, 0.0) + v1 * v2
         return {k: v for k, v in out.items() if abs(v) > 1e-18}
 
-    def sub_ag(poly, hmax):
-        S = {k: v for k, v in [((1,0,0,0,0,0,0,0), 1.0), ((2,0,0,0,0,0,0,1), float(c1)), ((3,0,0,0,0,0,0,2), float(c2))] if abs(v) > 1e-18}
-        Sp = [{(0,0,0,0,0,0,0,0): 1.0}]
+    def add_d(p, q, sign=1.0):
+        out = dict(p)
+        for k, v in q.items():
+            nv = out.get(k, 0.0) + sign * v
+            if abs(nv) > 1e-18:
+                out[k] = nv
+            else:
+                out.pop(k, None)
+        return out
+
+    def sub_ag_ay(poly, hmax):
+        Sg = {k: v for k, v in [((1,0,0,0,0,0,0,0), 1.0), ((2,0,0,0,0,0,0,1), float(c1)), ((3,0,0,0,0,0,0,2), float(c2))] if abs(v) > 1e-18}
+        Sy = {k: v for k, v in [((0,1,0,0,0,0,0,0), 1.0), ((1,1,0,0,0,0,0,1), float(cyg))] if abs(v) > 1e-18}
+        Sgp = [{(0,0,0,0,0,0,0,0): 1.0}]
+        Syp = [{(0,0,0,0,0,0,0,0): 1.0}]
         max_ag = max((k[0] for k in poly), default=0)
+        max_ay = max((k[1] for k in poly), default=0)
         for _ in range(max_ag):
-            Sp.append(mul_d(Sp[-1], S, hmax))
+            Sgp.append(mul_d(Sgp[-1], Sg, hmax))
+        for _ in range(max_ay):
+            Syp.append(mul_d(Syp[-1], Sy, hmax))
         out = {}
         for k, v in poly.items():
             if k[8] != 0 or k[7] > hmax:
                 continue
             c = float(v) * (ZETA3 ** k[9])
-            rem = (0, k[1], k[2], k[3], k[4], k[5], k[6], k[7])
-            for sk, sv in Sp[k[0]].items():
-                nh = rem[7] + sk[7]
-                if nh <= hmax:
-                    nk = tuple(a + b for a, b in zip(rem, sk))
-                    out[nk] = out.get(nk, 0.0) + c * sv
+            rem = (0, 0, k[2], k[3], k[4], k[5], k[6], k[7])
+            rem_h = hmax - rem[7]
+            if rem_h < 0:
+                continue
+            prod_gy = mul_d(Sgp[k[0]], Syp[k[1]], rem_h)
+            for sk, sv in prod_gy.items():
+                nk = tuple(a + b for a, b in zip(rem, sk))
+                out[nk] = out.get(nk, 0.0) + c * sv
         return {k: v for k, v in out.items() if abs(v) > 1e-18}
 
-    bg_sub = sub_ag(rg.polys["beta[alg]"], 4)
+    bg_sub = sub_ag_ay(rg.polys["beta[alg]"], 4)
     u = {k: v for k, v in [((1,0,0,0,0,0,0,1), 2.0 * c1), ((2,0,0,0,0,0,0,2), 3.0 * c2)] if abs(v) > 1e-18}
-    u2 = mul_d(u, u, 3)
-    u3 = mul_d(u2, u, 3)
     inv_J = {(0,0,0,0,0,0,0,0): 1.0}
-    for sgn, term in [(-1.0, u), (+1.0, u2), (-1.0, u3)]:
-        for k, v in term.items():
-            inv_J[k] = inv_J.get(k, 0.0) + sgn * v
-
+    up = {(0,0,0,0,0,0,0,0): 1.0}
+    for n in range(1, 4):
+        up = mul_d(up, u, 3)
+        inv_J = add_d(inv_J, up, (-1.0) ** n)
     bg_t = mul_d(bg_sub, inv_J, 4)
-    by_t = sub_ag(rg.polys["beta[aly]"], 3)
-    bu_t = sub_ag(rg.polys["beta[alu]"], 3)
-    bv_t = sub_ag(rg.polys["beta[alv]"], 3)
+
+    by_sub = sub_ag_ay(rg.polys["beta[aly]"], 3)
+    if abs(cyg) > 1e-18:
+        corr_y = mul_d({(0,1,0,0,0,0,0,1): float(cyg)}, bg_t, 3)
+        num_y = add_d(by_sub, corr_y, -1.0)
+        uy = {(1,0,0,0,0,0,0,1): float(cyg)}
+        inv_Jy = {(0,0,0,0,0,0,0,0): 1.0}
+        up = {(0,0,0,0,0,0,0,0): 1.0}
+        for n in range(1, 3):
+            up = mul_d(up, uy, 2)
+            inv_Jy = add_d(inv_Jy, up, (-1.0) ** n)
+        by_t = mul_d(num_y, inv_Jy, 3)
+    else:
+        by_t = by_sub
+
+    bu_t = sub_ag_ay(rg.polys["beta[alu]"], 3)
+    bv_t = sub_ag_ay(rg.polys["beta[alv]"], 3)
 
     def div_v(p, idx, pw):
         return {tuple(k[m] - (pw if m == idx else 0) for m in range(8)): v for k, v in p.items()}
@@ -1084,6 +1322,7 @@ def build_scheme_system(c1=0.0, c2=0.0):
     r_arr = [to_arr(p) for p in rp]
     Jb_arr = [[to_arr(diff_v(p, j)) for j in range(4)] for p in bp]
     Jr_arr = [[to_arr(diff_v(p, j)) for j in range(4)] for p in rp]
+    Hr_arr = [[[to_arr(diff_v(diff_v(p, j), m)) for m in range(4)] for j in range(4)] for p in rp]
     dr_dep = [to_arr(diff_v(p, 4)) for p in rp]
     dr_drf = [to_arr(diff_v(p, 6)) for p in rp]
 
@@ -1111,35 +1350,60 @@ def build_scheme_system(c1=0.0, c2=0.0):
         drf = 0.0 if rf == 0.0 else -2.0 * rf / (5.5 + ep)
         return np.array([ev(dr_dep[i], a, ep, rc, rf) + drf * ev(dr_drf[i], a, ep, rc, rf) for i in range(4)])
 
+    def rHvv(a, ep, Nc, v):
+        rc, rf = rg.rc_rf(Nc, ep)
+        return np.array([sum(ev(Hr_arr[i][j][m], a, ep, rc, rf) * v[j] * v[m] for j in range(4) for m in range(4)) for i in range(4)])
+
+    rb._by_t = by_t
+    rb._rHvv = rHvv
     return rb, rJ, fJ, rd
 
 
 a_s5, gH_s5 = solve_conformal_series(5, max_order=4)
 a_sVL, _ = solve_conformal_series(np.inf, max_order=4)
 
+# Exact 2-loop DR-bar quark-mass anomalous dimension cross-check of Martin-Vaughn (c_g1=-1/3, c_yg=1-rc):
+# MS-bar: 2*gamma_m^(2) = (1-rc)*(-3/2*(1-rc) - 97/3 + 10/3*(11/2+ep)) * ag^2
+# DR-bar: 2*gamma_m^(2) = (1-rc)*(-3/2*(1-rc) - 23   + 2*(11/2+ep))    * ag^2  (exact integers -23, +2!)
+for rc_chk in (0.0, 1.0 / 25.0, 1.0 / 9.0):
+    rb_dr, _, _, _ = build_scheme_system(-1.0 / 3.0, 0.0, 1.0 - rc_chk)
+    c_ep0 = sum(v * (rc_chk ** k[5]) for k, v in rb_dr._by_t.items() if k[0] == 2 and k[1] == 1 and k[2] == 0 and k[3] == 0 and k[7] == 2 and k[4] == 0)
+    c_ep1 = sum(v * (rc_chk ** k[5]) for k, v in rb_dr._by_t.items() if k[0] == 2 and k[1] == 1 and k[2] == 0 and k[3] == 0 and k[7] == 2 and k[4] == 1)
+    assert abs(c_ep0 - (1.0 - rc_chk) * (-13.5 + 1.5 * rc_chk)) < 1e-13
+    assert abs(c_ep1 - 2.0 * (1.0 - rc_chk)) < 1e-13
+print("  Martin-Vaughn 1L DR-bar match (c_g1=-1/3, c_yg=1-rc) verified against 2L DR-bar gamma_m^(2) = -3 C_F^2 - 23 C_F C_A + 4 C_F T_F N_f")
+
 # Verify scheme invariance of theta_1 to O(eps^4) and theta_2..4 to O(eps^3)
-rb0, rJ0, fJ0, _ = build_scheme_system(0.0, 0.0)
-rb1, rJ1, fJ1, _ = build_scheme_system(1.0, 0.0)
-ratios_th1 = []
-for ep in [0.004, 0.002, 0.001]:
-    a0 = np.array([a_s5[i][1] * ep + a_s5[i][2] * ep**2 + a_s5[i][3] * ep**3 for i in range(4)])
-    for _ in range(15):
-        a0 -= np.linalg.solve(rJ0(a0, ep, 5), rb0(a0, ep, 5))
-    a1 = a0.copy(); a1[0] /= (1.0 + a0[0])
-    for _ in range(15):
-        a1 -= np.linalg.solve(rJ1(a1, ep, 5), rb1(a1, ep, 5))
-    e0 = np.sort(np.linalg.eigvals(fJ0(a0, ep, 5)).real)
-    e1 = np.sort(np.linalg.eigvals(fJ1(a1, ep, 5)).real)
-    ratios_th1.append(abs(e1[0] - e0[0]) / ep**5)
-assert 160.0 < ratios_th1[-1] < 180.0
-print(f"  Scheme invariance verified (c_g1=0 vs 1): |dth1|/ep^5 = {[round(float(x), 2) for x in ratios_th1]} (O(ep^5)!)")
+# for BOTH pure gauge (c_g1=1, c_yg=0) AND coupled Martin-Vaughn 1-loop DR-bar match (c_g1=-1/3, c_yg=+24/25)
+rb0, rJ0, fJ0, _ = build_scheme_system(0.0, 0.0, 0.0)
+for label_inv, c1_t, cyg_t, lo_b, hi_b in [
+    ("c_g1=1, c_yg=0", 1.0, 0.0, 160.0, 180.0),
+    ("MV 1L DR-bar c_g1=-1/3, c_yg=+24/25", -1.0 / 3.0, 24.0 / 25.0, 155.0, 175.0),
+]:
+    rbt, rJt, fJt, _ = build_scheme_system(c1_t, 0.0, cyg_t)
+    ratios_th1 = []
+    for ep in [0.004, 0.002, 0.001]:
+        a0 = np.array([a_s5[i][1] * ep + a_s5[i][2] * ep**2 + a_s5[i][3] * ep**3 for i in range(4)])
+        for _ in range(15):
+            a0 -= np.linalg.solve(rJ0(a0, ep, 5), rb0(a0, ep, 5))
+        a1 = a0.copy()
+        a1[0] /= (1.0 + c1_t * a0[0])
+        a1[1] /= (1.0 + cyg_t * a1[0])
+        for _ in range(15):
+            a1 -= np.linalg.solve(rJt(a1, ep, 5), rbt(a1, ep, 5))
+        e0 = np.sort(np.linalg.eigvals(fJ0(a0, ep, 5)).real)
+        e1 = np.sort(np.linalg.eigvals(fJt(a1, ep, 5)).real)
+        ratios_th1.append(abs(e1[0] - e0[0]) / ep**5)
+    assert lo_b < ratios_th1[-1] < hi_b
+    print(f"  Scheme invariance verified ({label_inv}): |dth1|/ep^5 = {[round(float(x), 2) for x in ratios_th1]} (O(ep^5)!)")
 
 
-def track_scheme_merger(c1=0.0, c2=0.0, Nc=5):
-    rb, rJ, fJ, rd = build_scheme_system(c1, c2)
+def track_scheme_merger(c1=0.0, c2=0.0, cyg=0.0, Nc=5, stop_at_01=False):
+    rb, rJ, fJ, rd = build_scheme_system(c1, c2, cyg)
     e0 = 0.005
     a0 = np.array([a_s5[i][1] * e0 + a_s5[i][2] * e0**2 + a_s5[i][3] * e0**3 for i in range(4)])
     a0[0] /= (1.0 + c1 * a0[0] + c2 * a0[0]**2)
+    a0[1] /= (1.0 + cyg * a0[0])
     for _ in range(20):
         a0 -= np.linalg.solve(rJ(a0, e0, Nc), rb(a0, e0, Nc))
     x = np.append(a0, e0)
@@ -1173,6 +1437,8 @@ def track_scheme_merger(c1=0.0, c2=0.0, Nc=5):
                 a_01 -= np.linalg.solve(rJ(a_01, 0.1, Nc), rb(a_01, 0.1, Nc))
             eigs_01 = np.sort(np.linalg.eigvals(fJ(a_01, 0.1, Nc)).real)
             fp01 = (a_01, eigs_01)
+            if stop_at_01:
+                return np.nan, "none", fp01, None
         if prev_te * t_new[4] < 0:
             af, ef = 0.5 * (prev_x[:4] + xc[:4]), 0.5 * (prev_x[4] + xc[4])
             _, _, Vt = np.linalg.svd(rJ(af, ef, Nc))
@@ -1200,36 +1466,98 @@ def track_scheme_merger(c1=0.0, c2=0.0, Nc=5):
     return np.nan, "none", fp01, None
 
 
-for c1_val, tag in [(-1.0 / 3.0, "DR-bar"), (0.0, "MS-bar"), (0.20, "c_g1=+0.2"), (1.00, "c_g1=+1.0"), (1.50, "c_g1=+1.5")]:
-    em, ft, fp01, _ = track_scheme_merger(c1_val, 0.0, 5)
+def softened_aI_eff(a, z0):
+    ag, ay, au, av = a
+    c = 5.6
+    aF, aR, aI = c * ay, 2.0 * (3.0 * au + av), 2.0 * (au + av)
+    LF = math.log(aF / z0)
+    PhiRF = Phi_exact(aR / (4.0 * aF))
+    dI1 = 2.0 * c * ay**2 * (1.0 - LF)
+    dI2 = 2.0 * c * (1.0 - 1.0 / 25.0) * ag * ay**2 * (5.0 - 5.0 * LF + 3.0 * LF**2) - 2.0 * c**2 * ay**3 * (6.0 - 5.0 * LF + LF**2 - 4.0 * PhiRF)
+    return aI + dI1 + dI2
+
+
+for c1_val, c2_val, cyg_val, tag in [
+    (-1.0 / 3.0, 0.0, 24.0 / 25.0, "MV 1L DR-bar(-1/3,+24/25)"),
+    (0.0, 0.0, 24.0 / 25.0, "c_yg=+24/25 (Yukawa only)"),
+    (-1.0 / 3.0, 0.0, 0.0, "c_g1=-1/3 (gauge only)   "),
+    (0.0, 0.0, 0.0, "MS-bar (0, 0, 0)         "),
+    (0.20, 0.0, 0.0, "c_g1=+0.20 (gauge only)  "),
+    (0.0, 2.20, 0.0, "c_g2=+2.20 (2L gauge)    "),
+    (1.00, 0.0, 0.0, "c_g1=+1.00 (gauge only)  "),
+    (1.50, 0.0, 0.0, "c_g1=+1.50 (gauge only)  "),
+]:
+    em, ft, fp01, _ = track_scheme_merger(c1_val, c2_val, cyg_val, 5)
     if fp01 is not None:
         a, eigs = fp01
-        aw0_R, aw1_R, aw2_R = alpha_w_exact_softened(a[0], a[1], a[2], a[3], 0.1, 1/25, 1/784, 2*(3*a[2]+a[3]))
-        aw0_F, aw1_F, aw2_F = alpha_w_exact_softened(a[0], a[1], a[2], a[3], 0.1, 1/25, 1/784, 5.6*a[1])
+        zR, zF = 2.0 * (3.0 * a[2] + a[3]), 5.6 * a[1]
+        aIeR, aIeF = softened_aI_eff(a, zR), softened_aI_eff(a, zF)
+        aw0_R, aw1_R, aw2_R = alpha_w_exact_softened(a[0], a[1], a[2], a[3], 0.1, 1 / 25, 1 / 784, zR)
+        aw0_F, aw1_F, aw2_F = alpha_w_exact_softened(a[0], a[1], a[2], a[3], 0.1, 1 / 25, 1 / 784, zF)
         em_s = f"{em:.6f}" if np.isfinite(em) else ">0.25   "
-        print(f"  {tag:9s}: e_mer={em_s} [{ft}] | UVFP(5,28) a={np.round(a,5)}, th1={eigs[0]:+.5f}, aw0={a[2]+a[3]:+.5f}, aw2L=[{aw0_R+aw1_R+aw2_R:+.5f},{aw0_F+aw1_F+aw2_F:+.5f}]")
+        if np.isfinite(aw2_R) and np.isfinite(aw2_F):
+            stab_s = f"aw2L=[{aw0_R+aw1_R+aw2_R:+.5f},{aw0_F+aw1_F+aw2_F:+.5f}]"
+        else:
+            stab_s = f"UNSTABLE (aI_eff=[{aIeR:+.5f},{aIeF:+.5f}] < 0)"
+        print(f"  {tag}: e_mer={em_s} [{ft}] | UVFP(5,28) a={np.round(a,5)}, th1={eigs[0]:+.5f}, aw0={a[2]+a[3]:+.5f}, {stab_s}")
     else:
-        print(f"  {tag:9s}: e_mer={em:.6f} [{ft}] | NO real UVFP at (5,28)")
+        print(f"  {tag}: e_mer={em:.6f} [{ft}] | NO real UVFP at (5,28)")
 
-c1_cusp = brentq(lambda c: 1.0 if track_scheme_merger(c, 0.0, 5)[1] == "DT" else -1.0, 0.04, 0.07, xtol=1e-7)
-c1_mer = brentq(lambda c: track_scheme_merger(c, 0.0, 5)[0] - 0.1, 0.15, 0.22, xtol=1e-7)
-c1_stab2R = brentq(lambda c: sum(alpha_w_exact_softened(*track_scheme_merger(c, 0.0, 5)[2][0], 0.1, 1/25, 1/784, 2*(3*track_scheme_merger(c, 0.0, 5)[2][0][2]+track_scheme_merger(c, 0.0, 5)[2][0][3]))), 0.65, 0.80, xtol=1e-6)
-c1_stab2F = brentq(lambda c: sum(alpha_w_exact_softened(*track_scheme_merger(c, 0.0, 5)[2][0], 0.1, 1/25, 1/784, 5.6*track_scheme_merger(c, 0.0, 5)[2][0][1])), 0.90, 1.05, xtol=1e-6)
-c1_stab0 = brentq(lambda c: track_scheme_merger(c, 0.0, 5)[2][0][2] + track_scheme_merger(c, 0.0, 5)[2][0][3], 1.00, 1.15, xtol=1e-6)
-c2_mer = brentq(lambda c: (0.3 if np.isnan(track_scheme_merger(0.0, c, 5)[0]) else track_scheme_merger(0.0, c, 5)[0]) - 0.1, 1.5, 3.0, xtol=1e-6)
+em_mv = track_scheme_merger(-1.0 / 3.0, 0.0, 24.0 / 25.0, 5)[0]
+assert abs(em_mv - 0.055244) < 1e-5
+def _stab2_val(c, mode):
+    a_ = track_scheme_merger(c, 0.0, 0.0, 5, stop_at_01=True)[2][0]
+    z0_ = 2.0 * (3.0 * a_[2] + a_[3]) if mode == "R" else 5.6 * a_[1]
+    return sum(alpha_w_exact_softened(a_[0], a_[1], a_[2], a_[3], 0.1, 1 / 25, 1 / 784, z0_))
 
-a_c1m = track_scheme_merger(c1_mer, 0.0, 5)[3]
-a_c1s2R = track_scheme_merger(c1_stab2R, 0.0, 5)[2][0]
-a_c1s2F = track_scheme_merger(c1_stab2F, 0.0, 5)[2][0]
-a_c1s0 = track_scheme_merger(c1_stab0, 0.0, 5)[2][0]
-a_c2m = track_scheme_merger(0.0, c2_mer, 5)[3]
-assert abs(c1_mer - 0.188156) < 1e-4 and abs(c1_cusp - 0.052997) < 1e-4 and abs(c2_mer - 2.129075) < 1e-4
-print(f"  Thresholds: c_g1^cusp={c1_cusp:+.6f}, c_g1^mer={c1_mer:+.6f} ({c1_mer*a_c1m[0]*100:.2f}%), c_g1^(stab,2L)=[{c1_stab2R:+.6f},{c1_stab2F:+.6f}] ({c1_stab2R*a_c1s2R[0]*100:.2f}%..{c1_stab2F*a_c1s2F[0]*100:.2f}%), c_g1^(stab,0)={c1_stab0:+.6f} ({c1_stab0*a_c1s0[0]*100:.2f}%), c_g2^mer={c2_mer:+.6f} ({c2_mer*a_c2m[0]**2*100:.2f}%)")
 
+# Solve 10D analytic-Hessian codimension-2 cusp directly in c_g1 at Nc=5 (avoiding coarse step misclassification)
+def _cusp_c1_res(y10):
+    a_, ep_, c1_, v_ = y10[:4], y10[4], y10[5], y10[6:]
+    rb_, rJ_, _, _ = build_scheme_system(c1_, 0.0, 0.0)
+    Jm = rJ_(a_, ep_, 5)
+    U, _, _ = np.linalg.svd(Jm)
+    w = U[:, -1]
+    if w[3] < 0:
+        w = -w
+    return np.concatenate([rb_(a_, ep_, 5), Jm @ v_, [np.dot(v_, v_) - 1.0], [np.dot(w, rb_._rHvv(a_, ep_, 5, v_))]])
+
+
+y10_c1 = np.array([0.105146, 0.051519, 0.044961, -0.075707, 0.076422, 0.05301, 0.0, 0.0, 0.0, 1.0])
+_, _, Vt_c1 = np.linalg.svd(build_scheme_system(0.05301, 0.0, 0.0)[1](y10_c1[:4], y10_c1[4], 5))
+y10_c1[6:] = Vt_c1[-1]
+for _ in range(25):
+    Rc1 = _cusp_c1_res(y10_c1)
+    if np.linalg.norm(Rc1) < 1e-13:
+        break
+    Jc1 = np.zeros((10, 10))
+    hc1 = 1e-7
+    for j in range(10):
+        yp = y10_c1.copy(); yp[j] += hc1
+        ym = y10_c1.copy(); ym[j] -= hc1
+        Jc1[:, j] = (_cusp_c1_res(yp) - _cusp_c1_res(ym)) / (2.0 * hc1)
+    y10_c1 -= np.linalg.solve(Jc1, Rc1)
+assert np.linalg.norm(_cusp_c1_res(y10_c1)) < 1e-12
+c1_cusp = float(y10_c1[5])
+c1_mer = brentq(lambda c: track_scheme_merger(c, 0.0, 0.0, 5)[0] - 0.1, 0.15, 0.22, xtol=1e-7)
+c1_stab2R = brentq(lambda c: _stab2_val(c, "R"), 0.65, 0.80, xtol=1e-6)
+c1_stab2F = brentq(lambda c: _stab2_val(c, "F"), 0.90, 1.05, xtol=1e-6)
+c1_stab0 = brentq(lambda c: sum(track_scheme_merger(c, 0.0, 0.0, 5, stop_at_01=True)[2][0][2:4]), 1.00, 1.15, xtol=1e-6)
+def _c2_mer_fn(c):
+    em_ = track_scheme_merger(0.0, c, 0.0, 5)[0]
+    return (0.3 if np.isnan(em_) else em_) - 0.1
+c2_mer = brentq(_c2_mer_fn, 1.5, 3.0, xtol=1e-6)
+
+a_c1m = track_scheme_merger(c1_mer, 0.0, 0.0, 5)[3]
+a_c1s2R = track_scheme_merger(c1_stab2R, 0.0, 0.0, 5, stop_at_01=True)[2][0]
+a_c1s2F = track_scheme_merger(c1_stab2F, 0.0, 0.0, 5, stop_at_01=True)[2][0]
+a_c1s0 = track_scheme_merger(c1_stab0, 0.0, 0.0, 5, stop_at_01=True)[2][0]
+a_c2m = track_scheme_merger(0.0, c2_mer, 0.0, 5)[3]
+assert abs(c1_mer - 0.188156) < 1e-5 and abs(c1_cusp - 0.053011) < 1e-5 and abs(c2_mer - 2.129075) < 1e-5
+print(f"  Thresholds: c_g1^cusp={c1_cusp:+.6f} (10D res={np.linalg.norm(_cusp_c1_res(y10_c1)):.1e}), c_g1^mer={c1_mer:+.6f} ({c1_mer*a_c1m[0]*100:.2f}%), c_g1^(stab,2L)=[{c1_stab2R:+.6f},{c1_stab2F:+.6f}] ({c1_stab2R*a_c1s2R[0]*100:.2f}%..{c1_stab2F*a_c1s2F[0]*100:.2f}%), c_g1^(stab,0)={c1_stab0:+.6f} ({c1_stab0*a_c1s0[0]*100:.2f}%), c_g2^mer={c2_mer:+.6f} ({c2_mer*a_c2m[0]**2*100:.2f}%)")
+# THEOREM 4: FINITE-(Nc, Nf) 2-LOOP EFFECTIVE POTENTIAL & RANK-k STABILITY
 # ==============================================================================
-# THEOREM 4: EXACT FINITE-(Nc, Nf) 2-LOOP EFFECTIVE POTENTIAL & RANK-k STABILITY
-# ==============================================================================
-print("\n[THEOREM 4] Exact Finite-(Nc, Nf) 2-Loop Effective Potential & Multi-Direction Stability")
+print("\n[THEOREM 4] Closed-Form Finite-(Nc, Nf) 2-Loop Effective Potential & Multi-Direction Stability")
 
 # 4a. Direct Nf=3 and Nf=4 first-principles Martin tensor contraction verification (fast, <0.5s!)
 def verify_martin_contractions(Nf):
@@ -1298,7 +1626,7 @@ e3_4, e4_4 = verify_martin_contractions(4)
 assert max(e3_3, e4_3, e3_4, e4_4) < 1e-11
 print(f"  Direct Martin tensor contractions verified (Nf=3,4): max_err = {max(e3_3, e4_3, e3_4, e4_4):.2e}")
 
-# 4b. Exact Veneziano limit match against Steudtner (2402.16950) Eq. (3.28)-(3.30)
+# 4b. Veneziano limit match against Steudtner (2402.16950) Eqs. (3.23)-(3.25)
 def aw_steudtner_vl(ag, ay, au, av, eps, z0):
     c = 5.5 + eps
     aF, aI, aR = c * ay, 2 * (au + av), 2 * (3 * au + av)
@@ -1323,7 +1651,7 @@ def aw_steudtner_vl(ag, ay, au, av, eps, z0):
 
 vl_diff = max(abs(a - b) for a, b in zip(alpha_w_exact(0.07, 0.04, 0.03, -0.01, 0.1, 0.0, 0.0, 0.2), aw_steudtner_vl(0.07, 0.04, 0.03, -0.01, 0.1, 0.2)))
 assert vl_diff < 1e-14
-print(f"  Exact Veneziano limit vs Steudtner (2402.16950) Eqs. (3.28)-(3.30): max|diff| = {vl_diff:.2e}")
+print(f"  Veneziano limit vs Steudtner (2402.16950) Eqs. (3.23)-(3.25): max|diff| = {vl_diff:.2e}")
 
 # 4c. Exact finite-(Nc, Nf) 1-loop & 2-loop Callan-Symanzik invariance check!
 loop_arrs = {(key, L): poly_to_fast_arrays({k: v for k, v in rg.polys[key].items() if k[IH] == L})
@@ -1353,7 +1681,7 @@ for Nc, Nf in [(2, 1), (3, 2), (2, 3), (3, 5), (5, 28), (7, 39), (100, 555)]:
     cs2 = -2 * g2 * aw0 - 2 * g1 * aw1 + daw2_z + g1 * daw1_z + 0.5 * sum(b1[k] * daw1_a[k] for k in range(4)) + 0.5 * (b2[2] + b2[3])
     max_cs1, max_cs2 = max(max_cs1, abs(cs1)), max(max_cs2, abs(cs2))
 assert max_cs1 < 1e-13 and max_cs2 < 1e-13
-print(f"  Exact finite-(Nc, Nf) 1L & 2L Callan-Symanzik (7 pairs incl. (2,1)..(5,28)): max|CS1|={max_cs1:.2e}, max|CS2|={max_cs2:.2e}")
+print(f"  Finite-(Nc, Nf) 1L & 2L Callan-Symanzik (7 pairs incl. (2,1)..(5,28)): max|CS1|={max_cs1:.2e}, max|CS2|={max_cs2:.2e}")
 
 # 4d. Exact O(eps^3) conformal expansion of 2-loop effective potential at Nc=inf, 7, 6, 5
 def extract_aw_series(Nc):
@@ -1422,7 +1750,7 @@ for Nc in [np.inf, 7, 6, 5]:
 
 res5, _ = aw_series_map[5]
 c1_5, a0_5, a1_5, b0_5, b1_5, b2_5 = res5[2]
-print(f"  Exact Nc=5 2L series: {c1_5:+.8f}*e + ({a0_5:+.8f} {a1_5:+.8f}*L)*e^2 + ({b0_5:+.8f} {b1_5:+.8f}*L {b2_5:+.8f}*L^2)*e^3")
+print(f"  Nc=5 2L conformal series: {c1_5:+.8f}*e + ({a0_5:+.8f} {a1_5:+.8f}*L)*e^2 + ({b0_5:+.8f} {b1_5:+.8f}*L {b2_5:+.8f}*L^2)*e^3")
 # Conformal alpha_w^(0,1,2) evaluated at SU(5), Nf=28 (eps=0.1) across z0 in [aR*, aF*]
 ag5_c, ay5_c, au5_c, av5_c = [a_s5[i][1]*0.1 + a_s5[i][2]*0.01 + a_s5[i][3]*0.001 for i in range(4)]
 aR5_c, aF5_c = 2*(3*au5_c+av5_c), 5.6*ay5_c
@@ -1431,12 +1759,13 @@ ev_aw_c = lambda tup, L: tup[0]*0.1 + (tup[1]+tup[2]*L)*0.01 + (tup[3]+tup[4]*L+
 aw0_5c = ev_aw_c(res5[0], 0.0)
 aw1_5c = (ev_aw_c(res5[1], LR5_c), ev_aw_c(res5[1], LF5_c))
 aw2_5c = (ev_aw_c(res5[2], LR5_c), ev_aw_c(res5[2], LF5_c))
-assert aw1_5c[0] <= aw2_5c[0] <= aw2_5c[1] <= aw1_5c[1] or (aw2_5c[0] > aw0_5c and aw2_5c[1] < aw1_5c[1])
+assert aw2_5c[0] > aw0_5c > 0.0 and aw2_5c[1] > aw1_5c[0] and aw2_5c[1] < aw1_5c[1]
+assert (aw2_5c[1] - aw2_5c[0]) < 0.25 * (aw1_5c[1] - aw1_5c[0])
 _, w1_ex, w2_ex = alpha_w_exact(ag5_c, ay5_c, au5_c, av5_c, 0.1, 1/25, 1/784, 0.1)
 _, w1_vl, w2_vl = alpha_w_exact(ag5_c, ay5_c, au5_c, av5_c, 0.1, 0.0, 0.0, 0.1)
 print(f"  Conformal aw(5,28) for z0 in [aR*={aR5_c:.5f}, aF*={aF5_c:.5f}]: 0L={aw0_5c:+.6f}, 1L=[{aw1_5c[0]:+.6f},{aw1_5c[1]:+.6f}], 2L=[{aw2_5c[0]:+.6f},{aw2_5c[1]:+.6f}]")
-print(f"  Direct finite-N Veff shift at (5,28), z0=0.1 (refuting Issue #11330 Thm 3): 1L={100*(w1_ex-w1_vl)/abs(w1_vl):+.2f}%, 2L={100*(w2_ex-w2_vl)/abs(w2_vl):+.2f}%")
-# Direct MS-bar 433 2-loop stability bound across Nc = inf, 7, 6, 5
+print(f"  Direct finite-N Veff shift at (5,28), z0=0.1 (correcting #11330 Thm 3 m_S^2=m_R^2 claim): 1L={100*(w1_ex-w1_vl)/abs(w1_vl):+.2f}%, 2L={100*(w2_ex-w2_vl)/abs(w2_vl):+.2f}%")
+# Direct MS-bar 433 2-loop stability bound across Nc = inf, 7, 6, 5 (refined by bracketed brentq!)
 for Nc in [np.inf, 7, 6, 5]:
     a_s_n, _ = solve_conformal_series(Nc, max_order=3)
     rc = 0.0 if np.isinf(Nc) else 1.0 / (Nc * Nc)
@@ -1465,7 +1794,18 @@ for Nc in [np.inf, 7, 6, 5]:
             vals.append(w0 if L==0 else (w0+w1 if L==1 else w0+w1+w2))
         for i in range(len(pts)-1):
             if np.isfinite(vals[i]) and np.isfinite(vals[i+1]) and vals[i] > 0 and vals[i+1] <= 0:
-                return pts[i][0] + vals[i]/(vals[i]-vals[i+1])*(pts[i+1][0]-pts[i][0])
+                a_seed = pts[i][1].copy()
+                def _eval_at_e(e_val):
+                    av_l = a_seed.copy()
+                    for _ in range(15):
+                        Fv = rg.red_betas(av_l, e_val, Nc)
+                        if np.linalg.norm(Fv) < 1e-14: break
+                        av_l -= np.linalg.solve(rg.red_jacobian(av_l, e_val, Nc), Fv)
+                    rf_l = 0.0 if rc == 0.0 else 1.0/((Nc*(5.5+e_val))**2)
+                    z0_l = 2*(3*av_l[2]+av_l[3]) if mode=="R" else (5.5+e_val)*av_l[1]
+                    w0_l, w1_l, w2_l = alpha_w_exact_softened(av_l[0], av_l[1], av_l[2], av_l[3], e_val, rc, rf_l, z0_l)
+                    return w0_l if L==0 else (w0_l+w1_l if L==1 else w0_l+w1_l+w2_l)
+                return brentq(_eval_at_e, pts[i][0], pts[i+1][0], xtol=1e-9)
         return np.nan
     r0, r2R, r2F = cross_433("R", 0), cross_433("R", 2), cross_433("F", 2)
     lbl = "inf" if np.isinf(Nc) else str(int(Nc))
@@ -1507,13 +1847,101 @@ assert rk_vals[-1][2] > 0 and abs(rk_vals[-1][3]) == 0.0
 print(f"  Multi-direction rank-k (k=1..28) 1L stability: max|CS1_k|={max_rk_cs:.2e}, strictly decreasing to unique global min k=28 (aw1L={rk_vals[-1][2]:+.6f}, k=1={rk_vals[0][2]:+.6f})")
 
 # ==============================================================================
-# THEOREM 5: EXACT UNFITTED Nc=5 SPECTRUM, DIM-3 OPERATORS, BOREL-PADE & ERRATUM
+# THEOREM 5: UNFITTED Nc=5 SPECTRUM, DIM-3 OPERATORS, BOREL-PADE & ERRATUM
 # ==============================================================================
-print("\n[THEOREM 5] Exact Unfitted Nc=5 Spectrum (Cauchy-FFT), Borel-Pade & 2307/2312 Erratum")
+print("\n[THEOREM 5] Unfitted Nc=5 Spectrum (Cauchy-FFT), Borel-Pade & 2307/2312 Erratum")
 
+
+# Exact symbolic inversion over Q(sqrt(23))[zeta_3] (zero floating-point approximation!)
+class _QS23:
+    def __init__(self, a, b=0, c=0, d=0):
+        self.a, self.b, self.c, self.d = Fraction(a), Fraction(b), Fraction(c), Fraction(d)
+    def __add__(self, o):
+        return _QS23(self.a + o.a, self.b + o.b, self.c + o.c, self.d + o.d)
+    def __sub__(self, o):
+        return _QS23(self.a - o.a, self.b - o.b, self.c - o.c, self.d - o.d)
+    def __neg__(self):
+        return _QS23(-self.a, -self.b, -self.c, -self.d)
+    def __mul__(self, o):
+        assert (self.c == 0 and self.d == 0) or (o.c == 0 and o.d == 0)
+        return _QS23(
+            self.a * o.a + 23 * self.b * o.b, self.a * o.b + self.b * o.a,
+            self.a * o.c + 23 * self.b * o.d + self.c * o.a + 23 * self.d * o.b,
+            self.a * o.d + self.b * o.c + self.c * o.b + self.d * o.a,
+        )
+    def inv_noz3(self):
+        assert self.c == 0 and self.d == 0
+        den = self.a * self.a - 23 * self.b * self.b
+        return _QS23(self.a / den, -self.b / den)
+
+
+def _exact_vl_ay3():
+    N = 5
+    def smul(x, y):
+        out = [_QS23(0)] * (N + 1)
+        for i in range(N + 1):
+            for j in range(N + 1 - i):
+                out[i + j] = out[i + j] + x[i] * y[j]
+        return out
+    def spow(x, n):
+        r = [_QS23(1)] + [_QS23(0)] * N; b = list(x)
+        while n > 0:
+            if n & 1: r = smul(r, b)
+            b = smul(b, b); n >>= 1
+        return r
+    ep_s = [_QS23(0), _QS23(1)] + [_QS23(0)] * (N - 1)
+    rp_vl = []
+    for idx in (0, 1, 2):
+        d = {}
+        for k, v in rg.red_polys[idx].items():
+            if k[5] == 0 and k[6] == 0 and k[8] == 0:
+                mk = (k[0], k[1], k[2], k[4])
+                d[mk] = d.get(mk, _QS23(0)) + (_QS23(v) if k[9] == 0 else _QS23(0, 0, v, 0))
+        rp_vl.append(d)
+    def ev_ps(poly, a_s):
+        vs = [a_s[0], a_s[1], a_s[2], ep_s]
+        pows = [[spow(vs[j], e) for e in range(5)] for j in range(4)]
+        tot = [_QS23(0)] * (N + 1)
+        for mk, c in poly.items():
+            t = [c] + [_QS23(0)] * N
+            for j in range(4):
+                if mk[j] > 0: t = smul(t, pows[j][mk[j]])
+            tot = [tot[i] + t[i] for i in range(N + 1)]
+        return tot
+    a_s = [[_QS23(0)] * (N + 1) for _ in range(3)]
+    a_s[0][1], a_s[1][1], a_s[2][1] = _QS23(Fraction(26, 57)), _QS23(Fraction(4, 19)), _QS23(Fraction(-1, 19), Fraction(1, 19))
+    r0 = [ev_ps(rp_vl[i], a_s) for i in range(3)]
+    J1 = [[_QS23(0)] * 3 for _ in range(3)]
+    for j in range(3):
+        da = [list(s) for s in a_s]; da[j][2] = _QS23(1)
+        rp = [ev_ps(rp_vl[i], da) for i in range(3)]
+        J1[0][j], J1[1][j], J1[2][j] = rp[0][2] - r0[0][2], rp[1][2] - r0[1][2], rp[2][3] - r0[2][3]
+    def solve3(M, rhs):
+        A = [[M[i][j] for j in range(3)] + [rhs[i]] for i in range(3)]
+        for col in range(3):
+            invp = A[col][col].inv_noz3()
+            for r_ in range(col + 1, 3):
+                fac = A[r_][col] * invp
+                for c_ in range(col, 4): A[r_][c_] = A[r_][c_] - fac * A[col][c_]
+        x = [_QS23(0)] * 3
+        for r_ in range(2, -1, -1):
+            s = A[r_][3]
+            for c_ in range(r_ + 1, 3): s = s - A[r_][c_] * x[c_]
+            x[r_] = s * A[r_][r_].inv_noz3()
+        return x
+    for n in (2, 3):
+        rv = [ev_ps(rp_vl[i], a_s) for i in range(3)]
+        cn = solve3(J1, [-rv[0][n], -rv[1][n], -rv[2][n + 1]])
+        for i in range(3): a_s[i][n] = cn[i]
+    return a_s[1][3]
+
+
+ay3_sym = _exact_vl_ay3()
+assert ay3_sym.a == Fraction(2893213181, 44569782) and ay3_sym.b == Fraction(-580847448, 44569782)
+assert ay3_sym.c == Fraction(29734848, 44569782) and ay3_sym.d == 0
 ay3_exact = (2893213181.0 - 580847448.0 * math.sqrt(23.0) + 29734848.0 * ZETA3) / 44569782.0
 assert abs(a_sVL[1][3] - ay3_exact) < 1e-12
-print(f"  2307 Eq.(29) / 2312 Eq.(40) erratum: exact VL ay^(3) = {ay3_exact:.12f} (diff={abs(a_sVL[1][3]-ay3_exact):.2e}, printed 3.322!)")
+print(f"  2307 Eq.(29) / 2312 Eq.(40) erratum: exact symbolic VL ay^(3) = {ay3_exact:.12f} (float diff={abs(a_sVL[1][3]-ay3_exact):.2e}, printed 3.322!)")
 
 # Cauchy-FFT exact 14-digit series for th1..th4, gH, gm2, dim3[0..3] at Nc=5
 def cauchy_fft_spectrum(Nc, a_s):
@@ -1586,7 +2014,7 @@ print(f"  av*(Nc=5) = {a_s5[3][1]:+.10f}*e + {a_s5[3][2]:+.10f}*e^2 + {a_s5[3][3
 print(f"  th1(Nc=5) = {th5[0][2]:+.10f}*e^2 + {th5[0][3]:+.10f}*e^3 + {th5[0][4]:+.10f}*e^4")
 print(f"  th2,3,4   = {[round(th5[i][1],6) for i in (1,2,3)]}*e + {[round(th5[i][2],6) for i in (1,2,3)]}*e^2 + {[round(th5[i][3],6) for i in (1,2,3)]}*e^3")
 print(f"  gH*, gm2* = ({gH5[1]:.7f}, {gH5[2]:.7f}, {gH5[3]:.7f}) | ({gm2_5[1]:.7f}, {gm2_5[2]:.7f}, {gm2_5[3]:.7f})")
-print(f"  dim-3 g4*, g3* = ({d3_5[2][1]:.7f}, {d3_5[2][2]:.7f}, {d3_5[2][3]:.7f}) | ({d3_5[3][1]:.7f}, {d3_5[3][2]:.7f}, {d3_5[3][3]:.7f})  (EOM exact < 1e-10)")
+print(f"  dim-3 g4*, g3* = ({d3_5[2][1]:.7f}, {d3_5[2][2]:.7f}, {d3_5[2][3]:.7f}) | ({d3_5[3][1]:.7f}, {d3_5[3][2]:.7f}, {d3_5[3][3]:.7f})  (EOM residual < 1e-10)")
 
 # Scaling dimensions & Borel-Pade [1/1] at SU(5), Nf=28 (eps=0.1)
 ep = 0.1
@@ -1627,7 +2055,7 @@ print(f"    ag*(Nc=5) in tilde_eps: {a_s5[0][1]*lam5:.6f}*te + {a_s5[0][2]*lam5*
 # ==============================================================================
 # THEOREM 6: EXACT FINITE-Nc 3-LOOP a-THEOREM, 2-LOOP c-ANOMALY & COLLIDER BOUNDS
 # ==============================================================================
-print("\n[THEOREM 6] Exact Finite-Nc 3-Loop Delta a, 3-2-1 Osborn Integrability & 2-Loop c-Anomaly")
+print("\n[THEOREM 6] Finite-Nc 3-Loop Delta a, 3-2-1 Osborn Integrability & 2-Loop c-Anomaly")
 
 
 def delta_a_O3(Nc):
@@ -1648,7 +2076,7 @@ def delta_a_O3(Nc):
 
 d2_vl, d3_vl = delta_a_O3(np.inf)
 assert abs(d2_vl - 13/342) < 1e-15 and abs(d3_vl - (65201 - 11132*math.sqrt(23))/246924) < 1e-15
-print(f"  VL Delta a vs 1712.05388 Eq.(110): d2={d2_vl:.12f} (err={abs(d2_vl-13/342):.1e}), d3={d3_vl:.12f} (err={abs(d3_vl-(65201-11132*math.sqrt(23))/246924):.1e})")
+print(f"  VL Delta a vs 1712.05388 Eq.(63): d2={d2_vl:.12f} (err={abs(d2_vl-13/342):.1e}), d3={d3_vl:.12f} (err={abs(d3_vl-(65201-11132*math.sqrt(23))/246924):.1e})")
 
 for Nc, Nf in [(5, 28), (7, 39), (6, 34), (10, 56)]:
     d2, d3 = delta_a_O3(Nc)
@@ -1662,15 +2090,15 @@ for Nc, Nf in [(5, 28), (7, 39), (6, 34), (10, 56)]:
     c_star = c_free + c1_LO
     ratio = (a_free + da3) / c_star
     assert da3 > 0 and (1/3) < ratio < (31/18)
-    print(f"  SU({Nc}), Nf={Nf} (ep={ep_n:.5f}): d2={d2:.8f}, d3={d3:.8f} | (4pi)^2 Delta a (2L={da2:+.6e}, 3L={da3:+.6e}) | a_free={a_free:.5f}, c_free={c_free:.5f}, c_1={c1_LO:+.5f}, a*/c*={ratio:.6f} in [1/3, 31/18]")
+    print(f"  SU({Nc}), Nf={Nf} (ep={ep_n:.5f}): d2={d2:.8f}, d3={d3:.8f} | (4pi)^2 Delta a (2L={da2:+.6e}, 3L={da3:+.6e}) | a_free={a_free:.5f}, c_free={c_free:.5f}, c_1={c1_LO:+.5f}, c*={c_star:.5f}, a*/c*={ratio:.6f} in [1/3, 31/18]")
 
-# Verify 2-loop c-anomaly against Anselmi N=1 SQCD & Gross-Neveu, and prove 1712.05388 Eqs. (108)-(109) erratum
+# Verify 2-loop c-anomaly against Anselmi N=1 SQCD & Gross-Neveu, and prove 1712.05388 Eqs. (61)-(62) erratum
 assert abs((-(2/9)*(1 - 7/4 - 3/2)*(1/6) - (1/48)*(4*3*(1/6))) - 1/24) < 1e-15
 c1_vl_exact = -Fraction(2, 9)*(1 - Fraction(7, 16)*Fraction(11, 2))*Fraction(26, 57) - Fraction(1, 24)*Fraction(11, 2)**2*Fraction(12, 57)
 assert c1_vl_exact == Fraction(-7, 57)
 a_over_c_vl_1 = (Fraction(11, 120)*Fraction(211, 240) - Fraction(61, 120)*(Fraction(7, 30) + c1_vl_exact)) / Fraction(211, 240)**2
 assert a_over_c_vl_1 == Fraction(26710, 845899)
-print(f"  1712.05388 Eqs.(108)-(109) erratum: exact VL c_1/Nc^2 = {c1_vl_exact}*e (not +31/68), a*/c* = 122/211 + {a_over_c_vl_1}*e")
+print(f"  1712.05388 Eqs.(61)-(62) erratum: exact VL c_1/Nc^2 = {c1_vl_exact}*e (not +31/68), a*/c* = 122/211 + {a_over_c_vl_1}*e")
 
 # Verify 3-2-1 Osborn curl integrability at Nc=5 & pure-QCD B_gg0 = -647/4 - 66*zeta(3)
 def check_321_osborn(Nc):
@@ -1713,7 +2141,7 @@ res_osVL, tuuVL, _ = check_321_osborn(np.inf)
 assert abs(tuuVL - 121/48) < 1e-12 and abs(tuv5 - 1/150) < 1e-12
 print(f"  3-2-1 Osborn integrability (11 curl eqs): max_res(Nc=5)={res_os5:.2e}, T_uv=T_vu={tuv5:.8f} (=1/150), T_uu(VL)={tuuVL:.8f} (=121/48)")
 
-# Verify pure-QCD 3-loop metric B_gg0 = -647/4 - 66*zeta(3) against Prochazka-Zwicky (1703.01239 Eq. 1507)
+# Verify pure-QCD 3-loop metric B_gg0 = -647/4 - 66*zeta(3) against Prochazka-Zwicky (1703.01239 Eq. (60))
 B10, B11, B20, B21, B30 = 25.0, -26/3, 701/6, -53/3, -(14731/72 + 550*ZETA3)
 q1 = (4/3)/B10
 q2 = -(B11*q1 + B20*q1**2)/B10
@@ -1732,7 +2160,7 @@ a3_q = (1/24)*sm5(np.array([B20,B21,0,0,0]) + sm5(np.array([-4/3,10/3,0,0,0]), n
 da_q = -((3/4)*a1_q + 0.5*a2_q + 0.25*a3_q)
 pz4 = (1/225)*(53*4231)/(27*25**4)
 assert abs(da_q[4] - pz4) < 1e-15
-print(f"  Pure-QCD 3-loop metric B_gg0 = -647/4 - 66*zeta(3) = {Bgg0_exact:.10f} matches 1703.01239 O(k^4) to {abs(da_q[4]-pz4):.2e}")
+print(f"  Pure-QCD 3-loop metric B_gg0 = -647/4 - 66*zeta(3) = {Bgg0_exact:.10f} matches 1703.01239 Eq.(60) O(k^4) to {abs(da_q[4]-pz4):.2e}")
 
 print("\n" + "=" * 78)
 print(f"ALL ASSERTIONS PASSED (runtime: {time.time() - T_START:.2f}s)")

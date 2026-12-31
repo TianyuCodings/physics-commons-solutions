@@ -1,6 +1,6 @@
 
 ==============================================================================
-SECTION 1: Exact Cylindrical 11/6 Wall-Taylor Theorem (Theorem 1a)
+SECTION 1: Exact Wall-Taylor, Cylindrical 11/6, & ZPG TBL Identities (Theorem 1)
 ==============================================================================
   c3 direct vs IBP (0.5 <a1 ds c1>):           rel_err = 0.000e+00
   c4_planar direct vs exact IBP identity:      rel_err = 4.721e-16
@@ -8,9 +8,13 @@ SECTION 1: Exact Cylindrical 11/6 Wall-Taylor Theorem (Theorem 1a)
   Cylindrical excess (c4_pipe - c4_pl)/(eps*c3): 1.833333333333326  (exact 11/6 = 1.833333333333333)
   Cylindrical 11/6 theorem relative error:     rel_err = 4.103e-15
   Exact cylindrical mean momentum residual:    max_err = 2.028e-15  (alpha_pipe = 1)
+  ZPG TBL 2D check: (U dU/dx + V dU/dy)+ = -Lam*U+^2:       rel_err = 8.195e-16
+  ZPG TBL 2D check: (d<u'u'>/dx)+ = -Lam*(2f + y+ f'):      rel_err = 3.545e-16
+  ZPG TBL IBP check: int(2f + y'f') = y+ f + int(f):        rel_err = 3.523e-16
+  ZPG TBL leading (1-tau+)/(Lam*y+^3/3) = 1+4A = 1.7200   rel_err = 1.003e-06
 
 ==============================================================================
-SECTION 2: Real-DNS Near-Wall Taylor & ZPG TBL Advection Verification
+SECTION 2: Real-DNS Near-Wall Taylor & Corrected ZPG TBL Stress Identity
 ==============================================================================
   [2A] Total-stress slope alpha_g = median[Re_tau*(1 - tau+)/y+] on y+ in [0.15, 2.5]:
     ch_LM     : Re=543.50: +0.9999, Re=1000.51: +1.0028, Re=1994.76: +0.9991, Re=5185.90: +1.0056
@@ -30,10 +34,33 @@ SECTION 2: Real-DNS Near-Wall Taylor & ZPG TBL Advection Verification
     Monkewitz (2024/2026) t3^3 = 0.109^3 = 1.2950e-3 vs true LM_5200 c3 = 1.0983e-3 (+17.9% inflation from omitting c4 > 0)
     Peak of -<u'v'>+/(y+)^3 in LM_5200: 1.2258e-3 at y+ = 2.156
 
-  [2C] Exact ZPG TBL inner identities: V+ = Lambda*y+*U+, 1-tau+ = Lambda*int(U+^2 dy+):
-    Sch_tbl Re_tau= 974.18 (Re_th= 3032): Lam_V=1.504e-06 (CV=4.2%), Lam_tau=1.617e-06 (CV=5.8%), Lam_th=1.370e-06 (V vs th: +9.8%)
-    Sch_tbl Re_tau=1043.43 (Re_th= 3274): Lam_V=1.268e-06 (CV=1.3%), Lam_tau=1.308e-06 (CV=3.4%), Lam_th=1.242e-06 (V vs th: +2.1%)
-    Sch_tbl Re_tau=1271.54 (Re_th= 4061): Lam_V=1.088e-06 (CV=0.8%), Lam_tau=1.280e-06 (CV=4.8%), Lam_th=9.525e-07 (V vs th: +14.3%)
+  [2C] Corrected ZPG TBL total-stress identity (Schlatter & Orlu 2010 DNS):
+    Sch_tbl Re_tau= 974.18 (Re_th=3031.8): A=0.1782 (fit 0.1782, B3=-0.0046, 1+4A=1.7126), IBP_err=2.50e-05
+      Lam_V=1.504e-06 (CV=4.2%), Lam_th=1.370e-06 (V vs th: +9.8%), Lam_tau[30,150]: old=1.617e-06 -> new=1.524e-06
+    Sch_tbl Re_tau=1043.43 (Re_th=3273.6): A=0.1797 (fit 0.1797, B3=-0.0046, 1+4A=1.7188), IBP_err=2.46e-05
+      Lam_V=1.268e-06 (CV=1.3%), Lam_th=1.242e-06 (V vs th: +2.1%), Lam_tau[30,150]: old=1.307e-06 -> new=1.230e-06
+    Sch_tbl Re_tau=1271.54 (Re_th=4061.4): A=0.1816 (fit 0.1816, B3=-0.0048, 1+4A=1.7262), IBP_err=2.36e-05
+      Lam_V=1.088e-06 (CV=0.8%), Lam_th=9.525e-07 (V vs th: +14.3%), Lam_tau[30,150]: old=1.280e-06 -> new=1.202e-06
+    Wall-shear variance growth dA/d(ln Re_tau) = 0.01545 (Re_theta = 2001..4061)
+    Old (U+^2 only) vs Corrected (U+^2 + 2f + y+ f') vs DNS (1 - tau+) on y+ in [5, 10]:
+      Re_theta=3031.8 (Re_tau=974.18, A=0.1782, Lam_V=1.5037e-06):
+           y+ |  1-tau+ DNS |     Old(U2)    err% |  New(U2+uu)    err% | +nonsim%
+          5.0 |  1.0352e-04 |  6.0495e-05 -41.56% |  9.6568e-05  -6.72% |  -12.61%
+          6.0 |  1.7125e-04 |  1.0224e-04 -40.30% |  1.5874e-04  -7.30% |  -13.02%
+          7.0 |  2.5636e-04 |  1.5792e-04 -38.40% |  2.3818e-04  -7.09% |  -12.68%
+          8.0 |  3.5787e-04 |  2.2818e-04 -36.24% |  3.3440e-04  -6.56% |  -12.05%
+          9.0 |  4.7380e-04 |  3.1319e-04 -33.90% |  4.4660e-04  -5.74% |  -11.17%
+         10.0 |  6.0267e-04 |  4.1277e-04 -31.51% |  5.7379e-04  -4.79% |  -10.16%
+      Re_theta=3273.6 (Re_tau=1043.43, A=0.1797, Lam_V=1.2678e-06):
+           y+ |  1-tau+ DNS |     Old(U2)    err% |  New(U2+uu)    err% | +nonsim%
+          5.0 |  7.6693e-05 |  5.1003e-05 -33.50% |  8.1664e-05  +6.48% |   -0.37%
+          6.0 |  1.2663e-04 |  8.6197e-05 -31.93% |  1.3422e-04  +5.99% |   -0.67%
+          7.0 |  1.9010e-04 |  1.3314e-04 -29.96% |  2.0134e-04  +5.91% |   -0.58%
+          8.0 |  2.6636e-04 |  1.9238e-04 -27.77% |  2.8264e-04  +6.11% |   -0.25%
+          9.0 |  3.5447e-04 |  2.6406e-04 -25.51% |  3.7742e-04  +6.48% |   +0.22%
+         10.0 |  4.5328e-04 |  3.4803e-04 -23.22% |  4.8488e-04  +6.97% |   +0.81%
+      Re_theta=4061.4 residual wall slope d(1-tau+)/dy+|_0 = 2.033e-05 (alpha_wall=+0.0259):
+        After subtracting sw*y+ at y+=8: old=-39.8% -> new=-11.2%
 
 ==============================================================================
 SECTION 3: Cross-Code Discretization & Momentum-Residual Audit
@@ -80,13 +107,15 @@ SECTION 4: Buffer-Layer Finite-Re_tau Amplification & Gauge Discrimination
         1/ln(Re) |  13.1562  12.9382  13.7753 |  0.8371 |  0.00380  0.01800  0.00576
 
 ==============================================================================
-SECTION 5: Matched-Asymptotic Compatibility & Nagib (2025) Sec. III Audit
+SECTION 5: Matched-Asymptotic Compatibility & Nagib (2025) Eq. 6 Analysis
 ==============================================================================
-  Nagib (2025) eq.(7) jump at Y_in in [0.11, 0.15] for Channel (kappa_o=0.41): 1/ko - 2.60 = 2.4390 - 2.6000 = -0.1610 (O(1) discontinuity)
-  Nagib (2025) eq.(7) jump at Y_in in [0.11, 0.15] for Pipe (kappa_o=0.44): 1/ko - 2.60 = 2.2727 - 2.6000 = -0.3273 (O(1) discontinuity)
-  Pirozzoli (2024) Re_tau=12054.6 pipe DNS:
-    Hump maximum at y+ = 319.77 (Y = 0.0265 << 0.11): Xi_max = 2.6946
-    Drops above y+=320 to Xi(y+=600, Y=0.050) = 2.6666 (delta = -0.0280), refuting a plateau up to Y_in=0.11-0.15
+  [5A] Proper evaluation of Nagib (2025) Eq. (6), Xi_OL(Y) = 1/kappa + S_o*Y at Y_in = 0.12:
+    Channel (LM15)  (kappa=0.41, S_o=1.1): 1/kappa=2.4390, S_o*Y_in=0.1320 => Xi(0.12)=2.5710, Xi(0.12)-2.60=-0.0290 (exact 2.60 at Y_in=0.1463 in [0.11, 0.15])
+    Pipe (Pir24)    (kappa=0.44, S_o=2.7): 1/kappa=2.2727, S_o*Y_in=0.3240 => Xi(0.12)=2.5967, Xi(0.12)-2.60=-0.0033 (exact 2.60 at Y_in=0.1212 in [0.11, 0.15])
+
+  [5B] Empirical DNS structure below Y_in = 0.12 (no asymptotic contradiction):
+    Pirozzoli (2024) Re_tau=12054.6 pipe DNS: inner hump peak Xi_max=2.6946 at y+=319.77 (Y=0.0265), relaxing to Xi(y+=600, Y=0.050)=2.6666
+    Matched spectral Yao23 - LM15 at Re_tau~5200: dXi(Y=0.12) = +0.1201 (differential ramp already active from Y_c ~ 0.040; finite-Re_tau below Nagib's 10^4 threshold)
 
 ==============================================================================
 SECTION 6: Exact Hump-Shift Law, Re_tau_crit, & TKE Decomposition (Theorem 3)
@@ -181,5 +210,5 @@ SECTION 8: Four-Zone Limiting Universality & Stress-Weighted kappa_tau
     Dip raw Yao_5K - LM_5K at y+=100: dXi = -0.0096 +/- 0.0037 (-2.59 sigma)
 
 ==============================================================================
-ALL PC-001630 ASSERTIONS PASSED IN 0.02 s (offline, zero network).
+ALL PC-001630 ASSERTIONS PASSED IN 0.06 s (offline, zero network).
 ==============================================================================

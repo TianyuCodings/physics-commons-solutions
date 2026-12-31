@@ -1,32 +1,35 @@
 #!/usr/bin/env python3
 """
-Verification suite for Physics Commons PC-1758:
+Verification suite for Physics Commons PC-1758 (Revision of Issue #12734):
 "When do double sheaths persist in partially ionized plasmas?"
 
 Uses only Python 3 standard library, numpy, and scipy (no network).
-Verifies five quantitative results:
+Verifies five parts:
   1. Exact codimension-1 existence boundary H_crit(d, Theta_T, Gamma_ep') and
      universal re-entrant forbidden-Theta_T window for passive thermal escape
-     (resolving Idema & Campanell 2026 Figs. 3 & 4).
+     (explaining Idema & Campanell 2026 Figs. 3 & 4).
   2. Unified multi-channel 4-regime persistence phase diagram coupling
-     geometry (d=0,1,2), neutral density, surrounding-surface lateral/dielectric
-     pumping, local well ionization, volume recombination, and finite chamber
-     collapse (benchmarked against Johnson & Campanell 2021, Kraus & Raitses
-     2018, and Vatansever et al. 2024).
+     geometry (d=0,1,2), neutral density, surrounding-surface lateral/end/
+     dielectric pumping, local well ionization, volume recombination, and
+     finite chamber collapse, with honest quantitative comparison against
+     Kraus & Raitses (2018) and Johnson & Campanell (2021) Sec. 3.3.
   3. Exact structural saddle-instability proof (det J < 0) for Sengupta &
      Campanell (2025) cylindrical self-sustained discharge ODEs, plus
      stabilization and subcritical Hopf bifurcation under flattened upstream
      density profiles n_ups(r) ~ r^(-p) (p < 1).
-  4. Self-consistent non-flat trapped-ion-plasma (TIP) ion-pressure force
-     balance coupled to the Takamura-Sagdeev MSCL double-layer Poisson integral,
-     and exact time-dependent refill-and-quench oscillation dynamics predicting
-     period T_refill, asymptotic time-averaged current <Gamma_e'>_t/Gamma_emit',
-     and time-averaged potential dip <Phi_bar>_t.
+  4. (4A) Flat-TIP Takamura-Sagdeev MSCL double-layer benchmark reproducing
+     Gamma_ep' = 0.6103 and diagnostic verification of the kinetic obstruction
+     (H'(0+) = -inf -> no continuous quasineutral non-flat TIP starting from
+     chi(1) = 0; prior non-flat current-increase claims withdrawn);
+     (4B) Time-dependent quasistatic refill-and-quench oscillation ODE
+     predicting refill period T_refill, asymptotic time-averaged current
+     <Gamma_e'>_t/Gamma_emit', and persistent time-averaged dip <Phi_bar>_t.
   5. Direct 1D-1V curvilinear continuum kinetic Vlasov-Poisson-BGK-CX PDE
-     simulations verifying collapse to inverse sheath, lateral-pumping
-     stabilization of planar double sheaths, curvature-stabilized spherical
-     double sheaths with dense TIP, and CX-driven coherent limit-cycle
-     oscillations retaining a time-averaged virtual cathode dip.
+     simulations testing a clearly delimited subset of regimes: planar CX
+     collapse vs. lateral-pumping stabilization, spherical curvature-stabilized
+     steady TIP vs. high-collisionality destabilization into periodic
+     oscillations, and cylindrical CX-driven coherent oscillations retaining a
+     deep time-averaged virtual cathode dip.
 """
 
 import os
@@ -52,7 +55,7 @@ K_B = 1.380649e-23
 
 
 # =============================================================================
-# Helper functions: Takamura-Sagdeev MSCL double layer & erfc utilities
+# Helper functions: Takamura-Sagdeev flat-TIP MSCL double layer & erfc utilities
 # =============================================================================
 def H_erfc(eta):
     """Evaluate exp(eta) * erfc(sqrt(eta)) accurately for all eta >= 0."""
@@ -68,18 +71,16 @@ def int_H_erfc(eta1, eta2):
     )
 
 
-def solve_mscl_takamura(V, tau, chi0=0.0):
+def solve_mscl_takamura_flat(V, tau):
     """
-    Solve the exact 1D Sagdeev-Poisson integral + generalized Bohm criterion
-    for a planar marginal-SCL (MSCL) double layer with pre-accelerated
-    half-Maxwellian thermoelectrons (chi0 = e*Delta_phi_TIP/T_emit >= 0).
+    Solve the exact 1D planar Sagdeev-Poisson integral + generalized Bohm
+    criterion for a flat-TIP marginal-SCL (MSCL) double layer (chi0 = 0).
     Returns (C_te, M_Bohm, Gamma_eMSCL_norm, Gamma_ep_prime).
     """
-    eta0 = chi0
-    etaV = chi0 + V / tau
+    etaV = V / tau
     HV = H_erfc(etaV)
     dHV = HV - 1.0 / np.sqrt(np.pi * etaV)
-    intH = tau * int_H_erfc(eta0, etaV)
+    intH = tau * int_H_erfc(0.0, etaV)
 
     def resid(C_te):
         n_pe0 = 1.0 - C_te * HV
@@ -112,7 +113,7 @@ def verify_part1():
     print("=" * 74)
 
     # Universal maximum of h(x) = x*(1-x)*(-ln(1-x)) on (0, 1):
-    # Exact stationarity dh/dx = -(1 - 2*x)*ln(1 - x) + x = 0
+    # h'''(x) = -(3 - 2x)/(1 - x)^2 < 0 on (0, 1), guaranteeing unique interior max.
     x_star = brentq(
         lambda x: -(1.0 - 2.0 * x) * np.log(1.0 - x) + x,
         0.5,
@@ -222,11 +223,11 @@ def verify_part1():
 
 
 # =============================================================================
-# PART 2: Unified Multi-Channel 4-Regime Phase Diagram & Benchmarks
+# PART 2: Unified Multi-Channel 4-Regime Phase Diagram & Published Comparisons
 # =============================================================================
 def verify_part2():
     print("=" * 74)
-    print("PART 2: UNIFIED MULTI-CHANNEL PHASE DIAGRAM & PUBLISHED BENCHMARKS")
+    print("PART 2: UNIFIED MULTI-CHANNEL PHASE DIAGRAM & PUBLISHED COMPARISONS")
     print("=" * 74)
 
     Gep = 0.61
@@ -238,7 +239,6 @@ def verify_part2():
         K = Gep * np.sqrt(8.0 * np.pi / th)
         c0 = 5.0 ** (-1.0 / th)
         s_crit = brentq(lambda s: K - s * (1.0 + np.log(K / s)) - c0, 1e-12, K, xtol=1e-12)
-        # Verify at s = 0.5*s_crit there are two roots y1 < y_t < y2, with dP_net/dy(y2) < 0 (stable!)
         s_mid = 0.5 * s_crit
         y_t = np.log(K / s_mid)
         y1 = brentq(lambda y: K * (1.0 - np.exp(-y)) - c0 - s_mid * y, 0.0, y_t)
@@ -254,10 +254,8 @@ def verify_part2():
     print("\n--- 2B. Surrounding-Surface Unbounded Stability (d=1 End-Pumping & Dielectric Segments) ---")
     for th in [0.2, 0.4, 0.7, 1.0]:
         K = Gep * np.sqrt(8.0 * np.pi / th)
-        # End-pumping unbounded threshold: K - 1 - X*(1 + ln(K/X)) = 0, X = (2*lam_cx/L_fil)*(v_esc/v_thi)
         X_unb = brentq(lambda X: K - 1.0 - X * (1.0 + np.log(K / X)), 1e-12, K, xtol=1e-12)
         L_over_lam_max = 2.0 * np.sqrt(2.0 * np.pi) / X_unb  # for v_esc = sqrt(Ti/mi)
-        # Dielectric segment unbounded threshold: f_diel >= (K - 1) / sqrt(2*pi*(1 + 1/Theta_T))
         f_diel_bohm = (K - 1.0) / np.sqrt(2.0 * np.pi * (1.0 + 1.0 / th))
         print(
             f"  Theta_T={th:3.1f} (K={K:.3f}): X_unb={X_unb:.4f} "
@@ -265,8 +263,9 @@ def verify_part2():
             f"dielectric-segment f_diel >= {f_diel_bohm:.3f} ({100*f_diel_bohm:.1f}%)"
         )
 
-    # 2C. Benchmark against Kraus & Raitses (2018) Table I (Xe filaments, L_fil ~ 1.2 cm, sigma_cx = 9e-19 m^2)
-    print("\n--- 2C. Kraus & Raitses (2018) Table I Xe Filament Benchmark ---")
+    # 2C. Order-of-magnitude application to Kraus & Raitses (2018) Xe pressure range
+    # (Note: Kraus & Raitses measured floating filaments; here we evaluate our biased-cathode X_unb criterion.)
+    print("\n--- 2C. Application to Kraus & Raitses (2018) Xe Pressure Range (L_fil=1.2 cm, biased cathode) ---")
     sigma_cx_Xe = 9.0e-19
     L_fil = 1.2e-2
     X_unb_04 = brentq(
@@ -285,29 +284,40 @@ def verify_part2():
         status = "end-pumping dominates (no quenching)" if X_end > X_unb_04 else "CX overwhelms end-pumping"
         print(f"  {name:35s}: lam_cx={lam_cx*1e2:6.2f} cm, X_end={X_end:7.3f} (vs X_unb={X_unb_04:.3f}) -> {status}")
 
-    # 2D. Benchmark against Johnson & Campanell (2021) Sec. 3.3 (2D square cathode, L_emit=10mm, R_an=200mm, i_mfp=40mm, Theta_T=0.2)
-    print("\n--- 2D. Johnson & Campanell (2021) Sec. 3.3 Benchmark (2D d=1, Theta_T=0.2) ---")
+    # 2D. Honest comparison with Johnson & Campanell (2021) Sec. 3.3
+    # (2D square cathode, L_emit=10mm half-width, Lx=Ly=200mm, i_mfp=40mm, Theta_T=0.2, Te=4eV, Temit=1eV)
+    # Simulated trapped-ion SCL states occur at Gamma/Gamma_MSCL = 5/3 (1.667) and 7.5/3 (2.500),
+    # followed by global inverse-mode collapse at Gamma/Gamma_MSCL = 10/3 (3.333) and 15/3 (5.000).
+    print("\n--- 2D. Comparison with Johnson & Campanell (2021) Sec. 3.3 (d=1, H=4.0, Theta_T=0.2) ---")
     Th_JC = 0.2
     H_JC = 0.04 / 0.01  # 4.0
-    K_JC = Gep * np.sqrt(8.0 * np.pi / Th_JC)
-    Hc_JC = Th_JC * (K_JC - 1.0) / (1.0 + Th_JC * (K_JC - 1.0) * np.log(1.0 - 1.0 / K_JC))
-    u_fold_JC = brentq(lambda u: 1.0 / u - (Th_JC / H_JC) / (np.exp((u - 1.0) / H_JC) - 1.0), 1.001, 20.0)
-    Gemit_fold_JC = u_fold_JC * (K_JC * (1.0 - np.exp(-(u_fold_JC - 1.0) / H_JC))) ** (-Th_JC)
-    u_max_JC = 1.0 - H_JC * np.log(1.0 - 1.0 / K_JC)
-    assert H_JC > Hc_JC, "Johnson & Campanell Sec. 3.3 must admit a stable TIP branch"
+    _, _, _, Gep_JC_tak = solve_mscl_takamura_flat(10.0 / 4.0, 1.0 / 4.0)  # V_sheath ~ 10 V, Te=4 eV, Temit=1 eV
+    for label, gep_val in [
+        ("Benchmark Gamma_ep'=0.610", 0.61),
+        (f"Takamura planar (10V,4eV,1eV) Gamma_ep'={Gep_JC_tak:.3f}", Gep_JC_tak),
+    ]:
+        K_JC = gep_val * np.sqrt(8.0 * np.pi / Th_JC)
+        Hc_JC = Th_JC * (K_JC - 1.0) / (1.0 + Th_JC * (K_JC - 1.0) * np.log(1.0 - 1.0 / K_JC))
+        u_fold_JC = brentq(lambda u: 1.0 / u - (Th_JC / H_JC) / (np.exp((u - 1.0) / H_JC) - 1.0), 1.001, 20.0)
+        Gemit_fold_JC = u_fold_JC * (K_JC * (1.0 - np.exp(-(u_fold_JC - 1.0) / H_JC))) ** (-Th_JC)
+        u_max_JC = 1.0 - H_JC * np.log(1.0 - 1.0 / K_JC)
+        assert H_JC > Hc_JC
+        # Explicitly verify that the 1D passive-escape window does NOT contain either 5/3 or 2.5:
+        assert u_max_JC < 5.0 / 3.0 and u_max_JC < 2.5
+        print(
+            f"  {label:46s}: H=4.00 > H_crit={Hc_JC:.3f}, 1D window=[{Gemit_fold_JC:.3f}, {u_max_JC:.3f}]"
+        )
     print(
-        f"  H={H_JC:.2f} > H_crit={Hc_JC:.3f}: steady TIP branch exists for "
-        f"Gamma_emit' in [{Gemit_fold_JC:.3f}, {u_max_JC:.3f}] (simulation: steady TIP at Gamma/Gamma_MSCL=5/3=1.67, "
-        f"global collapse for Gamma/Gamma_MSCL > 10/3=3.33)"
+        "  NOTE: Neither 1D window contains the simulated trapped-ion SCL states at Gamma_emit'=5/3 (1.667) and 2.500;\n"
+        "        Sec. 3.3 exhibits the qualitative Regime II -> III sequence (collapse at 10/3, 5.0) but does NOT\n"
+        "        quantitatively confirm the 1D thin-sheath passive-escape window."
     )
 
     # 2E. Local well ionization vs end-pumping and volume recombination scaling check
     print("\n--- 2E. Local Well Ionization & Volume Recombination Scaling ---")
-    # For Idema Fig. 3 spherical parameters (Rcat=1mm, Nup=1e16, Temit=0.2eV, Ti=0.08eV, H=5):
     v_thi_Ar = np.sqrt(0.08 * Q_E / (2.0 * np.pi * M_AR))
     v_emit = np.sqrt(2.0 * 0.2 * Q_E / (np.pi * M_E))
     Gamma_eMSCL_16 = (1e16 * np.sqrt(3.0 * Q_E / (2.0 * np.pi * M_E))) / Gep
-    # Typical radiative+3-body recombination at Te_TIP=0.2eV: alpha_rec ~ 1e-18 to 1e-16 m^3/s at N~1e16-1e19
     for N_up_test, alpha_rec in [(1e16, 1e-18), (1e19, 1e-16)]:
         N_imax0 = (Gamma_eMSCL_16 * (N_up_test / 1e16)) / v_emit
         kappa_rec = alpha_rec * 1e-3 * N_imax0 / v_thi_Ar
@@ -340,7 +350,7 @@ def verify_part3():
     v_thi = np.sqrt(T_i / (2.0 * np.pi * M_AR))
     beta = (alpha / R_ct) / v_inj
     gamma_T = T_emt / T_i
-    A_iz = Gamma_emt * beta / (2.0 * np.pi * n_emt)  # = alpha (to 0.005%)
+    A_iz = Gamma_emt * beta / (2.0 * np.pi * n_emt)  # equals alpha to 0.005%
 
     # Exact fixed point at Table I (p = 1)
     L_u_star = -Delta_iz * np.log(1.0 - 2.0 * c_s / A_iz)
@@ -366,7 +376,7 @@ def verify_part3():
     rv_q = R_ct - Delta_cx * np.log(1.0 - beta * R_ct * v_thi / c_s)
     Diz_min = (R_an - rv_q) / (-np.log(1.0 - 2.0 * c_s / A_iz))
 
-    print(f"Table I exact interior fixed point (p=1):")
+    print("Table I exact interior fixed point (p=1):")
     print(f"  rv* = {rv_star*1e3:.4f} mm, n_trp^L* = {ntrp_star:.4e} m^-3 ({ntrp_star/n_emt:.4f} n_emt), Phi_bar* = {Phi_bar_star:.4f} V")
     print(f"  Eigenvalues: lambda_- = {evals[0]:.4e} s^-1, lambda_+ = {evals[1]:.4e} s^-1 (tau_+ = {1e6/evals[1]:.3f} us)")
     print(f"  det(J) = {np.linalg.det(J):.4e} s^-2 < 0 (unconditional hyperbolic saddle!)")
@@ -396,17 +406,76 @@ def verify_part3():
                     return np.trace(J_p), np.linalg.det(J_p), rv0, np.log(r2) / gamma_T
         return np.nan, np.nan, np.nan, np.nan
 
-    # Locate exact Hopf bifurcation for p = 0.5
+    # Locate exact Hopf bifurcation for p = 0.5 and compute Kuznetsov first Lyapunov coefficient l1
     p_test = 0.5
-    D_H = brentq(lambda d: inner_fp_eigs(d, p_test)[0], 0.40, 0.46, xtol=1e-10)
+    D_H = brentq(lambda d: inner_fp_eigs(d, p_test)[0], 0.40, 0.46, xtol=1e-13)
     trH, detH, rvH, xH = inner_fp_eigs(D_H, p_test)
     f_H = np.sqrt(detH) / (2.0 * np.pi)
     assert abs(trH) < 1e-4 and detH > 0.0
+
+    def ode_rhs(y, D_val):
+        x_v, rv_v = y
+        F1 = alpha * (1.0 - np.exp(-(R_an - rv_v) / D_val)) - c_s * (1.0 + (R_an / rv_v) ** (1.0 - p_test))
+        F2 = (c_s / beta) * (1.0 - np.exp(-(rv_v - R_ct) / Delta_cx)) - R_ct * v_thi * np.exp(gamma_T * x_v)
+        m11, m12 = g_u(rv_v, p_test), dg_u(rv_v, p_test)
+        m21, m22 = R_ct * (rv_v - R_ct), R_ct
+        dm = m11 * m22 - m12 * m21
+        return np.array([(m22 * F1 - m12 * F2) / dm, (-m21 * F1 + m11 * F2) / dm])
+
+    # Compute Kuznetsov first Lyapunov coefficient l1 at (xH, rvH) in scaled coordinates u = [x-xH, (rv-rvH)/1e-4]
+    S_sc = np.array([1.0, 1e-4])
+    yH_vec = np.array([xH, rvH])
+    f_sc = lambda u: ode_rhs(yH_vec + S_sc * u, D_H) / S_sc
+    h_fd = 3e-4
+    e_bas = np.eye(2)
+    A_sc = np.column_stack([(f_sc(h_fd * e_bas[i]) - f_sc(-h_fd * e_bas[i])) / (2.0 * h_fd) for i in range(2)])
+    B_sc = np.zeros((2, 2, 2))
+    C_sc = np.zeros((2, 2, 2, 2))
+    for i in range(2):
+        for j in range(2):
+            if i == j:
+                B_sc[:, i, j] = (f_sc(h_fd * e_bas[i]) - 2.0 * f_sc(np.zeros(2)) + f_sc(-h_fd * e_bas[i])) / h_fd**2
+            else:
+                B_sc[:, i, j] = (
+                    f_sc(h_fd * (e_bas[i] + e_bas[j])) - f_sc(h_fd * (e_bas[i] - e_bas[j]))
+                    - f_sc(h_fd * (-e_bas[i] + e_bas[j])) + f_sc(h_fd * (-e_bas[i] - e_bas[j]))
+                ) / (4.0 * h_fd**2)
+            for k in range(2):
+                val = np.zeros(2)
+                for si in (-1, 1):
+                    for sj in (-1, 1):
+                        for sk in (-1, 1):
+                            val += (si * sj * sk) * f_sc(h_fd * (si * e_bas[i] + sj * e_bas[j] + sk * e_bas[k]))
+                C_sc[:, i, j, k] = val / (8.0 * h_fd**3)
+    ev_sc, vec_sc = np.linalg.eig(A_sc)
+    idx_q = int(np.argmax(ev_sc.imag))
+    q_vec = vec_sc[:, idx_q]
+    w_H = float(ev_sc[idx_q].imag)
+    evT, vecT = np.linalg.eig(A_sc.T)
+    p_vec = vecT[:, int(np.argmin(evT.imag))]
+    p_vec = p_vec / np.conj(np.vdot(p_vec, q_vec))
+    assert abs(np.vdot(p_vec, q_vec) - 1.0) < 1e-13
+    Bf = lambda u1, u2: np.einsum("ijk,j,k->i", B_sc, u1, u2)
+    Cf = lambda u1, u2, u3: np.einsum("ijkl,j,k,l->i", C_sc, u1, u2, u3)
+    l1_hopf = float(
+        (1.0 / (2.0 * w_H)) * np.real(
+            np.vdot(p_vec, Cf(q_vec, q_vec, np.conj(q_vec)))
+            - 2.0 * np.vdot(p_vec, Bf(q_vec, np.linalg.solve(A_sc, Bf(q_vec, np.conj(q_vec)))))
+            + np.vdot(p_vec, Bf(np.conj(q_vec), np.linalg.solve(2j * w_H * np.eye(2) - A_sc, Bf(q_vec, q_vec))))
+        )
+    )
+    assert l1_hopf > 0.05, f"Expected subcritical Hopf (l1 > 0), got {l1_hopf}"
     print(f"\nGeneralized upstream profile stabilization (p = {p_test}):")
     print(f"  Hopf bifurcation at Delta_iz,H = {D_H:.6f} m, rv* = {rvH*1e3:.4f} mm, Phi_bar* = {-0.5*xH:.4f} V, f_H = {f_H*1e-3:.2f} kHz")
+    print(f"  Kuznetsov first Lyapunov coefficient l1 = {l1_hopf:+.5e} > 0 (rigorously subcritical Hopf)")
 
-    # Verify nonlinear dynamics on both sides of Hopf via solve_ivp
-    for tag, factor, expect_bounded in [("Stable (+2%)", 1.02, True), ("Unstable (-2%)", 0.98, False)]:
+    # Verify nonlinear dynamics on both sides of Hopf AND finite basin of attraction on stable side
+    for tag, factor, dx0, drv_fac, expect_bounded in [
+        ("Stable (+2%, small pert)", 1.02, 0.02, 1.01, True),
+        ("Stable (+0.5%, dx0=0.15)", 1.005, 0.15, 1.00, True),
+        ("Stable (+0.5%, dx0=0.20)", 1.005, 0.20, 1.00, False),
+        ("Unstable (-2%, small pert)", 0.98, 0.02, 1.01, False),
+    ]:
         D_run = D_H * factor
         tr0, det0, rv_eq, x_eq = inner_fp_eigs(D_run, p_test)
 
@@ -414,77 +483,56 @@ def verify_part3():
             x, rv = y
             if rv <= R_ct * 1.0001 or rv >= R_an * 0.9999 or x > 0.0:
                 return [0.0, 0.0]
-            F1 = alpha * (1.0 - np.exp(-(R_an - rv) / D_run)) - c_s * (1.0 + (R_an / rv) ** (1.0 - p_test))
-            F2 = (c_s / beta) * (1.0 - np.exp(-(rv - R_ct) / Delta_cx)) - R_ct * v_thi * np.exp(gamma_T * x)
-            m11, m12 = g_u(rv, p_test), dg_u(rv, p_test)
-            m21, m22 = R_ct * (rv - R_ct), R_ct
-            dm = m11 * m22 - m12 * m21
-            return [(m22 * F1 - m12 * F2) / dm, (-m21 * F1 + m11 * F2) / dm]
+            return ode_rhs(y, D_run)
 
         ev_cat = lambda t, y: y[1] - R_ct * 1.001
         ev_cat.terminal = True
-        sol = solve_ivp(ode, [0.0, 3e-4], [x_eq + 0.02, rv_eq * 1.01], events=ev_cat, rtol=1e-9, atol=1e-12, max_step=1e-6)
+        sol = solve_ivp(ode, [0.0, 2e-3], [x_eq + dx0, rv_eq * drv_fac], events=ev_cat, rtol=1e-9, atol=1e-12, max_step=1e-6)
         bounded = len(sol.t_events[0]) == 0
         assert bounded == expect_bounded
         print(
-            f"  {tag} (Delta_iz={D_run:.4f} m, tr={tr0:+.2e} s^-1): "
-            f"{'converges to steady TPM' if bounded else f'spirals out to R_ct at t={sol.t[-1]*1e6:.1f} us (subcritical Hopf!)'}"
+            f"  {tag:26s} (Delta_iz={D_run:.4f} m, tr={tr0:+.2e} s^-1): "
+            f"{'converges to steady TPM' if bounded else f'escapes to R_ct at t={sol.t[-1]*1e6:.1f} us'}"
         )
     print("PART 3 PASSED.\n")
 
 
 # =============================================================================
-# PART 4: Non-Flat TIP Force Balance & Time-Dependent Quenching Oscillation Cycle
+# PART 4: Flat-TIP MSCL Benchmark, Non-Flat Obstruction & Refill-Quench Cycle
 # =============================================================================
 def verify_part4():
     print("=" * 74)
-    print("PART 4: NON-FLAT TIP FORCE BALANCE & TIME-DEPENDENT QUENCHING OSCILLATIONS")
+    print("PART 4: FLAT-TIP MSCL BENCHMARK, NON-FLAT OBSTRUCTION & REFILL-QUENCH ODE")
     print("=" * 74)
 
-    # 4A. Coupled non-flat TIP (Boltzmann ions + Vlasov thermoelectrons + Takamura-Sagdeev MSCL DL)
+    # 4A. Flat-TIP Takamura-Sagdeev MSCL benchmark (Vb=20V, Te=3eV, Temit=0.2eV)
     V_b = 20.0 / 3.0
     tau = 0.2 / 3.0
-    C0, M0, Ge0, Gep0 = solve_mscl_takamura(V_b, tau, chi0=0.0)
-    print(f"4A. Flat-TIP Takamura-Sagdeev benchmark (Vb=20V, Te=3eV, Temit=0.2eV):")
+    C0, M0, Ge0, Gep0 = solve_mscl_takamura_flat(V_b, tau)
+    print("4A. Flat-TIP Takamura-Sagdeev benchmark (Vb=20V, Te=3eV, Temit=0.2eV):")
     print(f"    C_te={C0:.4f}, M_Bohm={M0:.4f}, Gamma_eMSCL/(N_up*v_Te)={Ge0:.4f}, Gamma_ep'={Gep0:.4f} (Idema 2026: 0.61)")
     assert abs(Gep0 - 0.6103) < 5e-4
 
-    def chi_of_ud_kinetic(ud, th):
-        chis = np.linspace(0.0, 10.0, 2000)
-        Gs = np.exp(chis / th) * np.array([H_erfc(c) for c in chis])
-        chi_min = chis[int(np.argmin(Gs))]
-        hi = max(chi_min + 1.0, th * np.log(max(ud, 1.0) * 10.0) + 2.0)
-        while np.exp(hi / th) * H_erfc(hi) < ud:
-            hi *= 2.0
-        return brentq(lambda c: np.exp(c / th) * H_erfc(c) - ud, chi_min, hi, xtol=1e-12)
+    # Diagnostic check of the kinetic obstruction in naive quasineutral non-flat TIP balance
+    # G(chi) = exp(chi/Theta_T) * exp(chi) * erfc(sqrt(chi)) = u^d:
+    # Since G(chi) = 1 - (2/sqrt(pi))*sqrt(chi) + O(chi) < 1 near chi = 0+, no continuous
+    # solution starting from chi(1) = 0 exists for u > 1 (non-flat current increases withdrawn).
+    print("    Non-flat TIP kinetic obstruction check on G(chi) = exp(chi/Theta_T)*exp(chi)*erfc(sqrt(chi)):")
+    for th in [0.1, 0.4, 0.7, 1.0]:
+        # Exact stationarity G'(chi) = 0 <=> 1/Theta_T + 1 - 1/(sqrt(pi*chi)*H(chi)) = 0
+        chi_min = brentq(
+            lambda c: (1.0 / th) + 1.0 - 1.0 / (np.sqrt(np.pi * c) * H_erfc(c)),
+            1e-9,
+            10.0,
+            xtol=1e-14,
+        )
+        G_min = np.exp(chi_min / th) * H_erfc(chi_min)
+        chi_u1 = brentq(lambda c: np.exp(c / th) * H_erfc(c) - 1.0, chi_min, 20.0, xtol=1e-13)
+        assert G_min < 1.0 and chi_u1 > 0.0
+        print(f"      Theta_T={th:3.1f}: min G(chi)={G_min:.5f} < 1 at chi_min={chi_min:.5f}; positive root at u=1 has jump chi_1={chi_u1:.5f}")
 
-    print("    Non-flat TIP ion-pressure shift of Gamma_e,max' (H = 5.0):")
-    for d, gname in [(2, "Spherical (d=2)"), (1, "Cylindrical (d=1)")]:
-        for th in [0.1, 0.4, 0.7, 1.0]:
-            K_flat = Gep0 * np.sqrt(8.0 * np.pi / th)
-            u_flat = 1.0 - 5.0 * np.log(1.0 - 1.0 / K_flat)
-            Ge_flat = u_flat**d
-
-            def eq_umax(u):
-                chi = chi_of_ud_kinetic(u**d, th)
-                _, M, Ge, _ = solve_mscl_takamura(V_b - tau * chi, tau, chi0=chi)
-                K_eff = K_flat * (M / M0) / (Ge / Ge0)
-                return K_eff * (1.0 - np.exp(-(u - 1.0) / 5.0)) - 1.0
-
-            u_nf = brentq(eq_umax, 1.001, 20.0, xtol=1e-10)
-            chi_nf = chi_of_ud_kinetic(u_nf**d, th)
-            _, _, Ge_mscl_nf, _ = solve_mscl_takamura(V_b - tau * chi_nf, tau, chi0=chi_nf)
-            F_mscl = Ge_mscl_nf / Ge0
-            Ge_nf = (u_nf**d) * F_mscl
-            pct = 100.0 * (Ge_nf / Ge_flat - 1.0)
-            assert Ge_nf > Ge_flat
-            print(
-                f"      {gname} Theta_T={th:3.1f}: flat={Ge_flat:6.4f} -> nonflat={Ge_nf:7.4f} "
-                f"({pct:+6.2f}%), dPhi_TIP={chi_nf*0.2:.4f} V, F_MSCL={F_mscl:.4f}"
-            )
-
-    # 4B. Time-dependent refill-and-quench relaxation oscillation cycle
-    print("\n4B. Time-Dependent Refill-and-Quench Cycle (Idema Fig. 3 Ar+, d=2, H=5, Theta_T=0.4):")
+    # 4B. Time-dependent quasistatic refill-and-quench relaxation oscillation cycle
+    print("\n4B. Time-Dependent Quasistatic Refill-and-Quench Cycle (Idema Fig. 3 Ar+, d=2, H=5, Theta_T=0.4):")
     R_cat = 1e-3
     T_i_eV = 0.08
     T_emit_eV = 0.2
@@ -501,6 +549,9 @@ def verify_part4():
         / (Q_E * (np.pi * M_E) ** 0.25 * Gamma_eMSCL**0.5)
         / R_cat
     )
+    print(f"    Thermal transit timescale tau_0 = R_cat/v_thi = {tau_0*1e6:.4f} us (v_thi = {v_thi_Ar:.2f} m/s)")
+    print("    (Idema & Campanell 2026 accepted manuscript Sec. III.A.2 quotes 'tens-of-us range' with Ar+;")
+    print("     own_const_ratio below is our direct evaluation of their constant-endpoint verbal ratio.)")
 
     prev_Ge = 0.0
     for Gemit_p in [4.8, 5.0, 8.0, 10.0, 20.0, 50.0, 100.0]:
@@ -515,13 +566,13 @@ def verify_part4():
         Ge_avg /= T_ref
         Phi_avg, _ = quad(lambda u: T_emit_eV * np.log(Gemit_p / u**2) * dt_du(u), 1.0, u_crit, limit=200)
         Phi_avg /= T_ref
-        T_rough = tau_0 * (u_crit - 1.0) / (K * (1.0 - np.exp(-(u_crit - 1.0) / H)))
+        T_const_ours = tau_0 * (u_crit - 1.0) / (K * (1.0 - np.exp(-(u_crit - 1.0) / H)))
         if Gemit_p >= 8.0:
             assert Ge_avg > prev_Ge
         prev_Ge = Ge_avg
-        assert Phi_avg > 0.1  # Substantial time-averaged potential dip persists!
+        assert Phi_avg > 0.1
         print(
-            f"    Gemit'={Gemit_p:5.1f}: T_refill={T_ref*1e6:6.2f} us (rough={T_rough*1e6:5.2f} us), "
+            f"    Gemit'={Gemit_p:5.1f}: T_refill={T_ref*1e6:6.2f} us (own_const_ratio={T_const_ours*1e6:5.2f} us), "
             f"<Ge'>={Ge_avg:6.3f} (<Ge'>/Gemit'={Ge_avg/Gemit_p:.4f}), <Phi_bar>={Phi_avg:.4f} V ({Phi_avg/T_emit_eV:.3f} Temit)"
         )
 
@@ -674,6 +725,7 @@ def run_kinetic_diode(
     zero_i = np.zeros(Nv_i)
 
     v_th_i_grid = max(vthi, 1.1 * dvi)
+    assert abs(v_th_i_grid - vthi) < 1e-12, f"Ion velocity grid under-resolved: vthi={vthi:.5f} < 1.1*dvi={1.1*dvi:.5f}"
     Mi_cold = np.exp(-0.5 * vi**2 / v_th_i_grid**2)
     Mi_cold /= np.sum(Mi_cold) * dvi
     v0_cx = np.sqrt(8.0 / np.pi) * v_th_i_grid
@@ -697,7 +749,6 @@ def run_kinetic_diode(
     lat_decay = float(np.exp(-nu_lat * dt)) if has_lat else 1.0
     ke_i = 0.5 * mu_m * (vi[None, :] ** 2)
 
-    # Precompute spatial advection stencils and padded work buffers
     e_flat0, e_flat1, e_w0, e_w1 = precompute_r_sl(Nr, Nv_e, ve, dr, 0.5 * dt)
     i_flat0, i_flat1, i_w0, i_w1 = precompute_r_sl(Nr, Nv_i, vi, dr, 0.5 * dt)
     Fe_pad = np.empty((Nr + 2, Nv_e))
@@ -709,7 +760,6 @@ def run_kinetic_diode(
     step_ve = make_v_muscl_stepper(Nr, Nv_e)
     step_vi = make_v_muscl_stepper(Nr, Nv_i)
 
-    # Precompute constant source profile for total ion conservation
     src_mask = (r > R_cat + 0.5) if has_cx else (r > R_cat + 5.0)
     w_src = np.where(src_mask, geom, 0.0)
     w_src /= np.sum(w_src) * dr
@@ -782,6 +832,14 @@ def run_kinetic_diode(
     Je_arr = np.array(hist_Je)
     pmid_arr = np.array(hist_pmid)
     tail = slice(len(t_arr) // 2, None)
+    # Estimate dominant peak-to-peak oscillation period on t > 0.35*t_end if periodic
+    sel = t_arr > 0.35 * t_end
+    t_sel, J_sel = t_arr[sel], Je_arr[sel]
+    peaks = [
+        i for i in range(1, len(J_sel) - 1)
+        if J_sel[i] > J_sel[i - 1] and J_sel[i] >= J_sel[i + 1]
+    ]
+    T_osc = float(np.mean(np.diff(t_sel[peaks]))) if len(peaks) >= 2 else np.nan
     return dict(
         wall_s=time.time() - t0,
         r=r,
@@ -795,6 +853,8 @@ def run_kinetic_diode(
         phi_mid_end=float(phi[Nr // 2]),
         phi_mid_ptp=float(np.max(pmid_arr[tail]) - np.min(pmid_arr[tail])),
         peak_ni=float(hist_ni_pk[-1]),
+        T_osc=T_osc,
+        n_peaks=len(peaks),
     )
 
 
@@ -807,7 +867,6 @@ def verify_part5():
     print("PART 5: DIRECT 1D-1V CURVILINEAR VLASOV-POISSON-BGK-CX PDE VERIFICATION")
     print("=" * 74)
 
-    # Analytical lateral-pumping thresholds for planar sweep (d=0, lam_cx=8, L_dom=25, Vb=5, T_emit=0.25, T_i=0.05)
     v_thi_loss = np.sqrt(0.05 / (2.0 * np.pi * 100.0))
     v_emit = np.sqrt(2.0 * 0.25 / np.pi)
 
@@ -817,8 +876,9 @@ def verify_part5():
         dict(d=0, R_cat=10, L_dom=25, Gamma_emit=2.0, lam_cx=8.0, nu_lat=0.010, t_end=800.0),
         dict(d=2, R_cat=8, L_dom=25, Gamma_emit=10.0, T_i=0.10, lam_cx=np.inf, t_end=500.0),
         dict(d=2, R_cat=8, L_dom=25, Gamma_emit=10.0, T_i=0.10, lam_cx=8.0, t_end=800.0),
-        dict(d=1, R_cat=5, L_dom=25, Nr=120, Nv_e=91, Nv_i=81, Vb=6.0, T_emit=0.20, T_i=0.02, Gamma_emit=12.0, lam_cx=np.inf, lam_e=np.inf, t_end=1000.0),
-        dict(d=1, R_cat=5, L_dom=25, Nr=120, Nv_e=91, Nv_i=81, Vb=6.0, T_emit=0.20, T_i=0.02, Gamma_emit=12.0, lam_cx=8.0, lam_e=np.inf, t_end=1300.0),
+        dict(d=2, R_cat=8, L_dom=25, Gamma_emit=10.0, T_i=0.10, lam_cx=2.0, t_end=1000.0),
+        dict(d=1, R_cat=5, L_dom=25, Nr=120, Nv_e=91, Nv_i=121, Vb=6.0, T_emit=0.20, T_i=0.02, Gamma_emit=12.0, lam_cx=np.inf, lam_e=np.inf, t_end=1000.0),
+        dict(d=1, R_cat=5, L_dom=25, Nr=120, Nv_e=91, Nv_i=121, Vb=6.0, T_emit=0.20, T_i=0.02, Gamma_emit=12.0, lam_cx=8.0, lam_e=np.inf, t_end=1300.0),
     ]
     n_workers = min(len(cases), os.cpu_count() or 1)
     if n_workers > 1:
@@ -826,7 +886,7 @@ def verify_part5():
             results = list(pool.map(_run_kinetic_case, cases))
     else:
         results = [_run_kinetic_case(c) for c in cases]
-    r_p0, r_p_coll, r_p_stab, r_s0, r_s1, r_c0, r_c1 = results
+    r_p0, r_p_coll, r_p_stab, r_s0, r_s1, r_s2, r_c0, r_c1 = results
 
     print(
         f"  [5.1] Planar collisionless SCL ({r_p0['wall_s']:.1f}s): "
@@ -834,7 +894,6 @@ def verify_part5():
         f"Phi_bar={r_p0['Phi_bar_end']:.3f}, phi_mid={r_p0['phi_mid_end']:+.3f}, peak_ni={r_p0['peak_ni']:.2f}"
     )
 
-    # Compute exact analytical planar lateral-pumping thresholds using Run 5.1 MSCL baseline
     N_imax_p = r_p0["Je_mean"] / v_emit
     K_p = r_p0["Ji_end"] / (N_imax_p * v_thi_loss)
     Gemit_p = 2.0 / r_p0["Je_mean"]
@@ -842,7 +901,7 @@ def verify_part5():
     s_crit_p = brentq(lambda s: K_p - s * (1.0 + np.log(K_p / s)) - c0_p, 1e-9, K_p)
     nu_coll = (v_thi_loss / 25.0) * (K_p * (1.0 - np.exp(-25.0 / 8.0)) - c0_p)
     nu_crit = s_crit_p * v_thi_loss / 8.0
-    print(f"        Analytical planar thresholds: nu_lat,coll={nu_coll:.5f}, nu_lat,crit={nu_crit:.5f} omega_pe")
+    print(f"        Thin-sheath planar scale estimates: nu_lat,coll={nu_coll:.5f}, nu_lat,crit={nu_crit:.5f} omega_pe")
 
     print(
         f"  [5.2] Planar CX no-pumping ({r_p_coll['wall_s']:.1f}s): "
@@ -864,7 +923,7 @@ def verify_part5():
         f"<Je>={r_s0['Je_mean']:.4f} (ptp={r_s0['Je_ptp_pct']:.1f}%), Phi_bar={r_s0['Phi_bar_end']:.3f}, peak_ni={r_s0['peak_ni']:.2f}"
     )
     print(
-        f"  [5.5] Spherical CX steady TIP ({r_s1['wall_s']:.1f}s): "
+        f"  [5.5] Spherical CX steady TIP, H=1.0 ({r_s1['wall_s']:.1f}s): "
         f"<Je>={r_s1['Je_mean']:.4f} ({enh_pct:+.1f}% enhancement, ptp={r_s1['Je_ptp_pct']:.1f}%), "
         f"Phi_bar={r_s1['Phi_bar_end']:.3f}, phi_mid={r_s1['phi_mid_end']:+.3f}, peak_ni={r_s1['peak_ni']:.2f}"
     )
@@ -872,17 +931,29 @@ def verify_part5():
     assert r_s1["Phi_bar_end"] < r_s0["Phi_bar_end"] and r_s1["Phi_bar_end"] > 0.1
     assert r_s1["Je_ptp_pct"] < 1.0 and r_s1["peak_ni"] > 3.5
 
+    enh_s2 = 100.0 * (r_s2["Je_mean"] / r_s0["Je_mean"] - 1.0)
     print(
-        f"  [5.6] Cylindrical collisionless control ({r_c0['wall_s']:.1f}s): "
+        f"  [5.6] Spherical CX high-collisionality, H=0.25 ({r_s2['wall_s']:.1f}s): "
+        f"<Je>={r_s2['Je_mean']:.4f} ({enh_s2:+.1f}%, ptp={r_s2['Je_ptp_pct']:.1f}%), "
+        f"T_osc={r_s2['T_osc']:.1f} ({r_s2['n_peaks']} peaks), <Phi_bar>={r_s2['Phi_bar_avg']:.3f}, peak_ni={r_s2['peak_ni']:.2f}"
+    )
+    assert r_s2["Je_ptp_pct"] > 5.0 and r_s2["n_peaks"] >= 3 and 150.0 < r_s2["T_osc"] < 250.0 and r_s2["Phi_bar_avg"] > 0.15
+
+    print(
+        f"  [5.7] Cylindrical collisionless control ({r_c0['wall_s']:.1f}s): "
         f"<Je>={r_c0['Je_mean']:.4f} (ptp={r_c0['Je_ptp_pct']:.1f}%), phi_mid_ptp={r_c0['phi_mid_ptp']:.3f}, <Phi_bar>={r_c0['Phi_bar_avg']:.3f}"
     )
     print(
-        f"  [5.7] Cylindrical CX limit-cycle oscillation ({r_c1['wall_s']:.1f}s): "
+        f"  [5.8] Cylindrical CX relaxation oscillation ({r_c1['wall_s']:.1f}s): "
         f"<Je>={r_c1['Je_mean']:.4f} ({r_c1['Je_mean']/r_c0['Je_mean']:.2f}x, ptp={r_c1['Je_ptp_pct']:.1f}%), "
         f"phi_mid_ptp={r_c1['phi_mid_ptp']:.3f}, <Phi_bar>={r_c1['Phi_bar_avg']:.3f} (time-averaged dip!)"
     )
     assert r_c0["phi_mid_ptp"] < 0.05 and r_c1["phi_mid_ptp"] > 2.0
     assert r_c1["Je_ptp_pct"] > 40.0 and r_c1["Phi_bar_avg"] > 0.3
+    print("  NOTE: Part 5 directly tests planar collapse vs lateral-pumping stabilization, spherical")
+    print("        steady TIP vs lower-H periodic destabilization, and cylindrical CX oscillations with")
+    print("        a time-averaged dip. Thin-sheath H_crit/forbidden-Theta_T, end/dielectric/recomb")
+    print("        thresholds, self-sustained saddle/Hopf, and Fig. 3 refill periods are verified in Parts 1-4.")
     print("PART 5 PASSED.\n")
 
 

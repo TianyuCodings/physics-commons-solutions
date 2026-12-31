@@ -4,7 +4,7 @@ PC-001695 Verification Suite: Constrained EMD Wormholes, WGC vs. RFC
 
 [TEST 1] Full D-dimensional Euclidean EMD equations of motion (electric & 4D dyonic)
   Electric EMD (42 backgrounds): max EOM residual = 4.174e-09
-  4D Dyonic alpha=1 EMD: max EOM residual = 3.568e-11
+  4D Dyonic alpha=1 EMD (Omega_2 = 4 pi): max EOM residual = 5.627e-09
 
 [TEST 2] Electric EMD wormholes: critical couplings, dI_2/dzeta = -lambda, and 2x2 static stability
   Critical dilaton couplings (alpha_temp < alpha_th < alpha_c):
@@ -22,13 +22,18 @@ PC-001695 Verification Suite: Constrained EMD Wormholes, WGC vs. RFC
     Static Hessian D=5, a=1.000, hq=0.005: |grad|=9.90e-10, eigs=(+1.4960e-02, +4.1996e-01)
     Static Hessian D=6, a=1.000, hq=0.005: |grad|=5.65e-09, eigs=(+1.5589e-02, +9.2703e-01)
 
-[TEST 3] Regime I asymptotic prefactors C_b, C_R, C_2 & exact single-boundary action I_GC
+[TEST 3] Regime I asymptotic prefactors, exact single-boundary I_GC, & Phase III breakdown
   Single-boundary grand-canonical identity (12 cases): max err = 8.327e-17
-  D=4, a=0.50: p_th=2.8000, c_I=0.7500, C_b=2.837483 (2.836957), C_R=1.254481 (1.254450), F_rel_err=1.62e-03
-  D=4, a=1.00: p_th=1.0000, c_I=1.5000, C_b=1.135385 (1.135358), C_R=1.383878 (1.383872), F_rel_err=8.46e-05
-  D=5, a=1.00: p_th=2.4286, c_I=1.4167, C_b=1.558285 (1.558227), C_R=1.166227 (1.166221), F_rel_err=6.10e-04
-  D=6, a=1.50: p_th=2.0000, c_I=2.2500, C_b=1.199222 (1.199205), C_R=1.105662 (1.105660), F_rel_err=3.13e-04
+  Regime I D=4, a=0.50: p_th=2.8000, c_I=0.7500, C_b=2.837483 (2.836957), C_R=1.254481 (1.254450), F_rel_err=1.62e-03
+  Regime I D=4, a=1.00: p_th=1.0000, c_I=1.5000, C_b=1.135385 (1.135358), C_R=1.383878 (1.383872), F_rel_err=8.46e-05
+  Regime I D=5, a=1.00: p_th=2.4286, c_I=1.4167, C_b=1.558285 (1.558227), C_R=1.166227 (1.166221), F_rel_err=6.10e-04
+  Regime I D=6, a=1.50: p_th=2.0000, c_I=2.2500, C_b=1.199222 (1.199205), C_R=1.105662 (1.105660), F_rel_err=3.13e-04
   RN-to-EMD crossover (D=4, a=0.1): (I/2bE-1)/hq goes from 0.2926 (hq=1e-1) to 0.4917 (hq=1e-5, exact c_I=0.5100)
+  Phase III (alpha >= alpha_th): p_th <= 0 and identical exponent nu_1 for kappa_1^IR & kappa_2^IR:
+    D=4, a=1.4142: p_th=-0.0000 <= 0, nu_1=3.0000 >= 3.0, C_b=0.8564, C_R=1.4301, 4pi*C_b/(D-3)=10.7622
+    D=4, a=1.7321: p_th=-0.5000 <= 0, nu_1=4.0000 >= 3.0, C_b=0.7635, C_R=1.4498, 4pi*C_b/(D-3)=9.5946
+    D=5, a=2.5820: p_th=+0.0000 <= 0, nu_1=6.0000 >= 6.0, C_b=0.8269, C_R=1.1652, 4pi*C_b/(D-3)=5.1956
+    D=5, a=3.0000: p_th=-0.2258 <= 0, nu_1=7.7500 >= 6.0, C_b=0.7955, C_R=1.1632, 4pi*C_b/(D-3)=4.9980
 
 [TEST 4] Universal mutual-force identity & exact worldline destabilization thresholds
   Universal mutual-force identity (4 cases): max err = 7.733e-11
@@ -40,20 +45,32 @@ PC-001695 Verification Suite: Constrained EMD Wormholes, WGC vs. RFC
     D=5, a=2.00: z_crit=0.142573 (num 0.142572, neck    ) | z_crit^max=0.395958 (num 0.395955, interior)
     D=6, a=1.50: z_crit=0.562345 (num 0.562340, interior) | z_crit^max=0.671723 (num 0.671716, interior)
     D=6, a=3.50: z_crit=0.014061 (num 0.014061, neck    ) | z_crit^max=0.164517 (num 0.164516, neck    )
-  D=4, a=1.0 separation checks (delta=1e-4):
-    Self-repulsive subextremal (eta=0, z=0.95 > z_RFC=0.7071): min I_p/(b m0) = +5.24642e-03 > 0 (NO instability)
-    Self-attractive superextremal (eta=2, z=1.05 < z_RFC=2.915): I_p(inf)/(b m0) = -5.01050e-02 < 0 (DESTABILIZES)
-    Bulk scalarization (eta=1.5 > a/2, z=0.50): min I_p/(b m0) = -0.062547 (exact delta=0: -0.062500)
+  D=4, a=1.0 three-regime checks (delta=1e-4):
+    eta=0 < a/2, self-repulsive subextremal (z=0.95 > z_RFC=0.7071): min I_p/(b m0) = +5.24642e-03 > 0 (NO instability)
+    eta=2, superextremal self-attractive (z=1.05 < z_RFC=2.915):     I_p(inf)/(b m0) = -5.01050e-02 < 0 (DESTABILIZES)
+    eta=0.5 = a/2, subextremal self-attractive (z=0.85 < 1=z_RFC):   max_hq min I_p/(b m0) = -2.29503e-05 < 0 (DESTABILIZES ALL hq<d/c_I)
+    eta=1.5 > a/2, subextremal self-attractive (z=0.50 << z_RFC):    min I_p/(b m0) = -0.062547 (delta=0: -0.062497, exact -0.062500)
 
-[TEST 5] 4D dyonic EMD wormholes, convex/concave extremal mass surface, & global spectator-modulus counterexample
-  4D dyonic a=1 (Qe=4, Qm=1): dI_2/dzeta=0.23540305 vs -lam=0.23540305 (rel err=3.88e-10)
-    Near-extremal q0=1e-4: R/R_ext=1.000051, b/beta=0.004476 (exact sqrt(q0/(Qe+Qm))=0.004472), phi_u0=-1.38199 (phi_h=-1.38629)
-  4D dyonic mass curve a=0.5000: cons_err=1.38e-12, M(Q,Q)/M_sep=0.790569, at Qm/Qe=0.3711: M/(Qe+Qm)=1.049925, M_sep/(Qe+Qm)=1.264911, M/M_sep=0.830038
-  4D dyonic mass curve a=1.0000: cons_err=3.41e-14, M(Q,Q)/M_sep=1.000000, at Qm/Qe=0.1353: M/(Qe+Qm)=1.000000, M_sep/(Qe+Qm)=1.000000, M/M_sep=1.000000
-  4D dyonic mass curve a=1.7321: cons_err=4.53e-14, M(Q,Q)/M_sep=1.414214, at Qm/Qe=0.1353: M/(Qe+Qm)=0.884655, M_sep/(Qe+Qm)=0.707107, M/M_sep=1.251091
-  Global 2-species C^infty Dirac spectrum (M1=1.2, c=1.2):
-    max F_ii over i=1,2 and all chi = -0.440000 (exact -0.440000 < 0; RFC violated EVERYWHERE)
-    max_chi min(|m_1|,|m_2|)        = 0.848528 (exact 0.848528 < M_0=1; WGC+GPI EVERYWHERE)
+[TEST 5] 4D dyonic EMD wormholes, exact B_BH(alpha) sandwich, diagonal CHC tests, & spectator-modulus model
+  4D dyonic a=1 (Qe=4, Qm=1, Omega_2=4pi): dI_2/dzeta=2.95816203 vs -lam=2.95816203 (rel err=3.85e-10)
+    Near-extremal q0=1e-4: R/R_ext=1.000051 (R_ext=sqrt(Qe Qm)/(4pi)=0.159155), b/beta=0.004476 (exact 0.004472), phi_u0=-1.38199 (phi_h=-1.38629)
+  4D dyonic black hole region B_BH(alpha) via exact 1st-order ODE f^2 + f'^2 = cosh(2 alpha x):
+    a=0.3000: Z_axis=0.738241 (num 0.738241), M(Q,Q)/M_sep=0.738241, min/max(Ze+Zm)=(0.738241, 1.000000), min/max|Z|=(0.707107, 0.738241)
+    a=0.5000: Z_axis=0.790569 (num 0.790569), M(Q,Q)/M_sep=0.790569, min/max(Ze+Zm)=(0.790570, 1.000000), min/max|Z|=(0.707107, 0.790569)
+    a=0.8000: Z_axis=0.905539 (num 0.905539), M(Q,Q)/M_sep=0.905539, min/max(Ze+Zm)=(0.905539, 1.000000), min/max|Z|=(0.707107, 0.905539)
+    a=1.0000: Z_axis=1.000000 (num 1.000000), M(Q,Q)/M_sep=1.000000, min/max(Ze+Zm)=(1.000000, 1.000000), min/max|Z|=(0.707107, 1.000000)
+    a=1.7321: Z_axis=1.414214 (num 1.414164), M(Q,Q)/M_sep=1.414214, min/max(Ze+Zm)=(1.000000, 1.414164), min/max|Z|=(0.707107, 1.414164)
+  4D bulk vs 1st-order ODE cross-check (a=0.5, Qm/Qe=0.3711): cons=1.38e-12, M/(Qe+Qm)=1.04992454 vs 1.04992454 (diff=6.55e-14)
+  4D diagonal dyonic worldline tests (a=0.5, Z_axis=0.790569, delta=1e-4):
+    (a) Electric self-repulsive SUBEXTREMAL (Ze=0.75, eta=0):                 F_II=+0.0625>0, min I_p/(bm)=+6.50071e-03>0 (NO instab.)
+    (b) Electric self-repulsive SUPEREXTREMAL failing diag CHC (Ze=0.90,e=0): F_II=+0.3100>0, min I_p/(bm)=+4.22314e-03>0 (NO instab.)
+    (c) Diagonal dyon saturating diag CHC (Ze=Zm=0.50, eta=1):                F_II=-2.0000<0, min I_p/(bm)=-1.00000e-04<0 (DESTABILIZES)
+    (d) Electric exceeding diag CHC (Ze=1.05, eta=2):                         F_II=-7.3975<0, min I_p/(bm)=-5.01050e-02<0 (DESTABILIZES)
+  Global 2-species C^infty Dirac spectrum (M0=1.0, M1=1.2, c=1.2, theta_*=0.985111 rad):
+    max F_ii over i=1,2 and all chi = -0.440000 (exact -0.440000 < 0; BOTH self-attractive EVERYWHERE)
+    max_chi min(|m_1|,|m_2|)        = 0.848528 (exact 0.848528 < M_0=1; AT LEAST ONE superextremal EVERYWHERE)
+    max |m_1| = 1.200000 > M_0, max |m_2| = 1.200000 > M_0 (NEITHER alone is superextremal everywhere)
+    Superextremal fraction per species = 0.627100 (exact 0.627141); both simultaneously = 0.254200 (exact 0.254282)
   Near-extremal EMD BH linear mass shift M/M_ext = 1 + (alpha^2/(4 xi)) eps + O(eps^2) verified (RN quadratic 1+eps^2/8).
 
-ALL TESTS PASSED in 2.44s.
+ALL TESTS PASSED in 2.66s.

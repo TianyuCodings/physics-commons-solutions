@@ -5,16 +5,20 @@ Read's scaling relation zeta = D - theta(0) between metastate and replicon
 exponents in finite-dimensional Ising spin glasses.
 
 Dependencies: Python 3 standard library, numpy, scipy ONLY. No network access.
-Verifies every theorem, algebraic identity, finite-lattice EA symmetry, Ruelle
-probability cascade power-tilting identity, White-Fisher O(m) metasymmetry
-defect, exact finite-matrix (R+1)-step RFT inversion, non-ultrametric
-block-permutation invariance, finite-m0 non-commutativity, Chaotic Pairs
-triple-pole mass gap, and 1-loop Parseval / projector-trace decomposition
-and D=4 infrared anomaly reported in SOLUTION.md.
+Verifies every theorem, algebraic identity, finite-lattice EA symmetry,
+reweighted-state squared-distance remainder (Theorem 1), multi-cluster bound
+and two-atomless-clusters counterexample (Corollary 1A), Ruelle probability
+cascade power-tilting identity (2-step and intermediate-level 3-step via exact
+alpha-stable sums) and hierarchical monotonicity chain (Theorem 1B), mean-field
+(infinite-range) White-Fisher O(m) metasymmetry defect together with direct
+short-range Z^5 (m=2) single-spin-flip instability (~8.65% / ~9% of sites),
+exact finite-matrix (R+1)-step RFT inversion, non-ultrametric block-permutation
+invariance, finite-m0 non-commutativity, Chaotic Pairs triple-pole mass gap,
+and 1-loop Parseval / projector-trace decomposition and D=4 infrared anomaly
+reported in SOLUTION.md.
 """
 
 import math
-import sys
 import time
 import numpy as np
 from scipy.integrate import quad, dblquad
@@ -57,13 +61,10 @@ def check_1_microscopic_ea():
     spins = ((ints[:, None] >> np.arange(N)) & 1).astype(np.int8) * 2 - 1  # (256, 8)
     beta = 1.2
 
-    # Fixed inner bonds J_in (on 4 edges of one plaquette) and M_out outer bond samples
+    # Fixed inner bonds J_in (on 4 edges of one plaquette) and K=6 outer bond samples
     J_base = rng.normal(0.0, 1.0, size=len(edges))
-    # Build K=6 distinct Gibbs states corresponding to different outer-boundary perturbations
-    # (finite-volume AW-like ensemble at fixed inner bonds)
     K = 6
     gibbs_probs = []
-    # Two-point correlation profile <s_i s_{i+e_x}>_Gamma for each site i=0..7
     shift_x = np.array([idx_of[((x + 1) % L, y, z)] for (x, y, z) in coords])
     pair_obs = spins * spins[:, shift_x]  # (256, 8), values in {-1, +1}
     profiles = np.zeros((K, N))
@@ -78,22 +79,13 @@ def check_1_microscopic_ea():
         gibbs_probs.append(w_k)
         profiles[k] = w_k @ pair_obs
 
-    # Verify mixed signs occur naturally in EA bond correlations
     assert np.min(profiles) < -0.1 and np.max(profiles) > 0.1
     print(f"  2x2x2 EA bond-correlation range: [{np.min(profiles):+.6f}, {np.max(profiles):+.6f}]")
 
-    # Verify exact microscopic Z_2^n replica sign-flip invariance for n=4 replicas
-    # Under s^{(a)} -> eps_a * s^{(a)}, H_J(s^{(a)}) is identically invariant, so
-    # E[s_i^{(a)} s_i^{(b)} s_j^{(c)} s_j^{(d)}] transforms by eps_a eps_b eps_c eps_d!
-    # In particular, for zero-field Gibbs state w_0:
-    #   <s_i> = 0, and <s_i s_j> is invariant under s -> -s.
+    # Verify exact microscopic Z_2^n replica sign-flip invariance
     w0 = gibbs_probs[0]
     mag0 = w0 @ spins
     assert np.max(np.abs(mag0)) < 1e-15, "Zero-field magnetization must vanish identically"
-    # Check 4-replica exact sign-flip selection rule:
-    # For independent replicas from w0, <s_0^{(a)} s_0^{(b)} s_x^{(c)} s_x^{(d)}> = 0
-    # whenever {a, b} != {c, d} (exact microscopic Z_2^n!).
-    # Indeed if a=0, b=1, c=0, d=2: factorizes as <s_0 s_x> <s_0> <s_x> = 0!
     corr_same_pair = np.sum(w0 * spins[:, 0] * spins[:, shift_x[0]]) ** 2
     corr_diff_pair = (
         np.sum(w0 * spins[:, 0] * spins[:, shift_x[0]])
@@ -104,15 +96,10 @@ def check_1_microscopic_ea():
     print(f"  Microscopic Z_2^n check: max|<s_i>|={np.max(np.abs(mag0)):.2e}, "
           f"q_x(same pair)={corr_same_pair:.6f}, q_x(diff pair)={corr_diff_pair:.2e}")
 
-    # Verify exact finite-volume Gram / Pythagorean identity on EA Gibbs states:
-    # For arbitrary mixture weights nu over the K states, with barycenter profile p_nu = sum nu_k p_k
-    # and uniform MAS profile p_rho = mean(profiles, axis=0):
-    #   q_x(p_nu, p_nu) - q_x(p_rho, p_rho) = d_x(p_nu, p_rho)^2 + 2 * <p_nu - p_rho, p_rho>
-    # And when <p_k, p_rho> = ||p_rho||^2 (the Proposition-6 orthogonality property in infinite volume),
-    # the cross term vanishes identically. Here check exact finite-volume Gram PSD and Pythagorean identity:
-    Q_gram = (profiles @ profiles.T) / N  # exact two-point overlap matrix q_x(Gamma_a, Gamma_b)
+    # Verify finite-volume Gram PSD and Pythagorean identity on EA Gibbs states
+    Q_gram = (profiles @ profiles.T) / N
     eigs_gram = np.linalg.eigvalsh(Q_gram)
-    assert np.min(eigs_gram) >= -1e-15, "Two-point overlap kernel q_x must be positive semidefinite"
+    assert np.min(eigs_gram) >= -1e-15, "Two-point overlap kernel q_x must be PSD"
     nu = np.array([0.35, 0.25, 0.15, 0.10, 0.10, 0.05])
     p_nu = nu @ profiles
     p_rho = np.mean(profiles, axis=0)
@@ -124,8 +111,7 @@ def check_1_microscopic_ea():
 
 
 # =============================================================================
-# CHECK 2 & 3: Theorems 1, 1A, 1B — Pythagorean Gram identity, Sigma_1 invariance,
-#              Rényi/power-tilted Ruelle cascades (no overlap equiv), monotonicity chain
+# CHECK 2 & 3: Theorems 1, 1A (incl. two-atomless-clusters counterexample), 1B
 # =============================================================================
 def pd_moment(m, rs):
     """Exact Poisson-Dirichlet PD(m) joint moment E[sum_{distinct} W_1^{r_1}...W_k^{r_k}]."""
@@ -137,14 +123,24 @@ def pd_moment(m, rs):
     return (math.gamma(k) / math.gamma(R)) * (m ** (k - 1)) * prod
 
 
+def sample_pos_stable(rng, alpha, size):
+    """Exact positive alpha-stable sum S = sum_k u_k of PPP(alpha u^{-1-alpha} du),
+    with Laplace transform E[exp(-lambda S)] = exp(-Gamma(1-alpha) lambda^alpha),
+    via the Chambers-Mallows-Stuck representation."""
+    U = rng.uniform(0.0, np.pi, size=size)
+    E = rng.exponential(1.0, size=size)
+    scale = math.gamma(1.0 - alpha) ** (1.0 / alpha)
+    return (
+        scale
+        * (np.sin(alpha * U) / (np.sin(U) ** (1.0 / alpha)))
+        * ((np.sin((1.0 - alpha) * U) / E) ** ((1.0 - alpha) / alpha))
+    )
+
+
 def check_2_3_lattice_theorems_and_rpc():
-    section("CHECK 2 & 3: Theorems 1, 1A, 1B (Gram identity, PD(m) Sigma_1, RPC tilting, monotonicity)")
+    section("CHECK 2 & 3: Theorems 1, 1A (incl. 2-cluster counterexample), 1B (RPC & monotonicity)")
 
     # 2A. Exact Hilbert-space realization of Theorem 1 & Corollary 1A with mixed-sign profiles
-    # Construct orthogonal decomposition in R^D (D=2000):
-    #   v_{Gamma, a} = v_0 + v_meta(theta) + w_Gamma + e_a
-    # with ||v_0||^2 = C_rho, ||v_meta||^2 = V_meta, ||w_Gamma||^2 = V_intra, ||e_a||^2 = sigma_c^2
-    # Check exact orthogonality <v_{Gamma, a}, rho_{J, v}> = C_rho + V_meta = ||v||^2 for all a!
     C_rho = 0.12
     V_meta = 0.08
     V_intra = 0.15
@@ -155,24 +151,20 @@ def check_2_3_lattice_theorems_and_rpc():
     bar_q1 = bar_q0 + sig1_sq  # 0.55
     bar_q2 = bar_q1 + sig2_sq  # 0.80
 
-    # Explicit concrete vectors with mixed positive & negative coordinates (Hadamard/orthonormal basis)
     M = 20
     D_vec = M + 4
     rng = np.random.default_rng(777)
-    U, _ = np.linalg.qr(rng.normal(size=(D_vec, D_vec)))  # orthonormal columns with mixed signs
+    U, _ = np.linalg.qr(rng.normal(size=(D_vec, D_vec)))
     v0 = math.sqrt(C_rho) * U[:, 0]
     v_meta = math.sqrt(V_meta) * U[:, 1]
     rho_Jv = v0 + v_meta
     w_Gamma = math.sqrt(V_intra) * U[:, 2]
-    # M mutually q=0 clusters inside Gamma:
     cluster_vecs = np.array([rho_Jv + w_Gamma + math.sqrt(sig1_sq) * U[:, 3 + a] for a in range(M)])
-    # Verify Proposition-6 constancy: <cluster_a, rho_Jv> == ||v||^2 for every a
     dots_with_rho = cluster_vecs @ rho_Jv
     assert np.max(np.abs(dots_with_rho - norm_v_sq)) < 1e-14
-    # Verify mixed signs in coordinates
     assert np.min(cluster_vecs) < -0.05 and np.max(cluster_vecs) > 0.05
 
-    # Test Theorem 1 for arbitrary probability vector nu << w_Gamma
+    # Theorem 1 for arbitrary reweighted probability measure nu << w_Gamma
     nu = rng.dirichlet(np.ones(M))
     bar_Gamma_nu = nu @ cluster_vecs
     q_nu_nu = float(bar_Gamma_nu @ bar_Gamma_nu)
@@ -182,14 +174,64 @@ def check_2_3_lattice_theorems_and_rpc():
     print(f"  Theorem 1 (arbitrary nu): q_x(Gamma_nu,Gamma_nu)-C_rho = {q_nu_nu - C_rho:.8f}, "
           f"V_meta+d_x^2 = {V_meta + d_sq_nu:.8f}, err = {err_pyth:.2e}")
 
-    # Test Corollary 1A: equal-weight nu_M = (1/M) sum_{a=1}^M delta_a -> bar_q0 + sig1_sq / M
+    # Corollary 1A: equal-weight M-cluster mixture
     nu_M = np.ones(M) / M
     bar_Gamma_M = nu_M @ cluster_vecs
     q_M = float(bar_Gamma_M @ bar_Gamma_M)
     assert abs(q_M - (bar_q0 + sig1_sq / M)) < 1e-14
     assert q_M >= norm_v_sq >= C_rho
-    print(f"  Corollary 1A (M={M}): q_x(Gamma_M,Gamma_M) = {q_M:.8f} = bar_q(0)+sig1^2/M "
+    print(f"  Corollary 1A (M={M} clusters): q_x(Gamma_M,Gamma_M) = {q_M:.8f} = bar_q(0)+sig1^2/M "
           f"({bar_q0 + sig1_sq/M:.8f}) >= ||v||^2 ({norm_v_sq:.4f}) >= C_rho ({C_rho:.4f})")
+
+    # 2A'. Explicit Two-Atomless-Clusters Counterexample (Corollary 1A sharpness):
+    # w_Gamma = (1/2) mu_A + (1/2) mu_B with atomless clusters A, B having intra-cluster spin overlap
+    # q1 = 0.7 > delta = 0.2 and inter-cluster spin overlap q = 0, so F(delta) = 1/2 > 0, yet M_max = 2!
+    # Two-point overlap geometry: ||v||_x^2 = c = 0.20, C_rho = 0.12 (V_meta = 0.08),
+    # intra-cluster q_x = c + r = 0.50 (r = 0.30), inter-cluster q_x = c - r = -0.10 < 0 < ||v||_x^2!
+    # Realize concretely in R^{2K+3} with K=200 orthogonal pure-state directions per cluster (K -> inf = atomless)
+    K_cl = 200
+    c_2cl, r_2cl, sig2_2cl = 0.20, 0.30, 0.10
+    C_rho_2cl = 0.12
+    V_meta_2cl = c_2cl - C_rho_2cl
+    dim_2cl = 2 * K_cl + 3
+    Q_orth, _ = np.linalg.qr(rng.normal(size=(dim_2cl, dim_2cl)))
+    e_meta0 = Q_orth[:, 0]
+    e_meta1 = Q_orth[:, 1]
+    e_split = Q_orth[:, 2]
+    rho_Jv_2cl = math.sqrt(C_rho_2cl) * e_meta0 + math.sqrt(V_meta_2cl) * e_meta1
+    uA_center = rho_Jv_2cl + math.sqrt(r_2cl) * e_split
+    uB_center = rho_Jv_2cl - math.sqrt(r_2cl) * e_split
+    vecs_A = uA_center[None, :] + math.sqrt(sig2_2cl) * Q_orth[:, 3:3 + K_cl].T
+    vecs_B = uB_center[None, :] + math.sqrt(sig2_2cl) * Q_orth[:, 3 + K_cl:3 + 2 * K_cl].T
+    all_vecs = np.vstack([vecs_A, vecs_B])
+    # Verify Proposition-6 constancy q_x(Psi, rho_{J,v}) == c = 0.20 for ALL pure states in A U B
+    max_orth_err = float(np.max(np.abs(all_vecs @ rho_Jv_2cl - c_2cl)))
+    assert max_orth_err < 1e-14
+    # Verify distinct-state intra-cluster q_x == c + r = 0.50 and inter-cluster q_x == c - r = -0.10
+    q_AA_off = float(vecs_A[0] @ vecs_A[1])
+    q_BB_off = float(vecs_B[0] @ vecs_B[1])
+    q_AB = float(vecs_A[0] @ vecs_B[0])
+    q_self = float(vecs_A[0] @ vecs_A[0])
+    assert abs(q_AA_off - (c_2cl + r_2cl)) < 1e-14
+    assert abs(q_BB_off - (c_2cl + r_2cl)) < 1e-14
+    assert abs(q_AB - (c_2cl - r_2cl)) < 1e-14
+    assert abs(q_self - (c_2cl + r_2cl + sig2_2cl)) < 1e-14 and q_self <= 1.0
+    # Verify Theorem 1 exact Pythagorean identity for reweighted nu = alpha*mu_A + (1-alpha)*mu_B
+    alpha = 0.30
+    w_nu = np.concatenate([np.full(K_cl, alpha / K_cl), np.full(K_cl, (1.0 - alpha) / K_cl)])
+    bar_2cl = w_nu @ all_vecs
+    q_bar_2cl = float(bar_2cl @ bar_2cl)
+    d2_bar_2cl = float(np.sum((bar_2cl - rho_Jv_2cl) ** 2))
+    assert abs((q_bar_2cl - C_rho_2cl) - (V_meta_2cl + d2_bar_2cl)) < 1e-14
+    # Finite-M=2 bound in atomless limit (K->inf): ||v||_x^2 = 0.20 <= (1/2)*(c+r) + (1/2)*(c-r) = 0.20 (tight!)
+    m2_bound = 0.5 * (c_2cl + r_2cl) + 0.5 * (c_2cl - r_2cl)
+    assert abs(m2_bound - c_2cl) < 1e-15
+    assert q_AB < 0.0 < c_2cl  # Naive M->inf ess_sup_{|q|<delta} q_x FAILS when M_max = 2!
+    print(f"  Two-atomless-clusters counterexample (K={K_cl}/cluster, F(delta)=0.50, M_max=2):")
+    print(f"    Prop-6 err={max_orth_err:.2e}, q_x(intra)={q_AA_off:+.4f}, "
+          f"q_x(inter, q=0)={q_AB:+.4f} < 0 < ||v||_x^2={c_2cl:.4f}")
+    print(f"    Finite M=2 bound: 0.5*({q_AA_off:+.2f}) + 0.5*({q_AB:+.2f}) = {m2_bound:.4f} == ||v||_x^2 (exact); "
+          f"Thm 1 at alpha=0.3: q_x={q_bar_2cl:.6f}")
 
     # 2B. Verify exact PD(m) Sigma_1 invariance identity E[S_2 - 4 S_3 + 3 S_2^2] = 0
     max_sig1_err = 0.0
@@ -202,13 +244,8 @@ def check_2_3_lattice_theorems_and_rpc():
         assert res < 1e-14
     print(f"  PD(m) exact Sigma_1 invariance max |E[S_2 - 4 S_3 + 3 S_2^2]| = {max_sig1_err:.2e}")
 
-    # 2C. Exact algebraic verification of 2-step & 3-step RPC power-tilting (WITHOUT overlap equivalence!)
-    # Parameters: m1 = 0.35 (sub-level inside q=0), m2 = 0.65 (spin-overlap q=0 cutoff), m3 = 0.85 (q=q1 cutoff)
-    # In exact 3-step RPC:
-    #   Under power tilt gamma > m_j at level j, every level s <= j has m_s -> m_s / gamma.
-    #   Check exact analytical probabilities AND Monte Carlo confirmation on 2-step RPC!
+    # 2C. Exact algebraic & MC verification of 2-step & 3-step RPC power-tilting (WITHOUT overlap equivalence)
     m1, m2, m3 = 0.35, 0.65, 0.85
-    # Exact analytical C_4^inf(x | distinct level-2 clusters) when q_x takes bar_q0 at level 0 and bar_q1 at level 1:
     C4_exact = (m1 / m2) * bar_q0 + (1.0 - m1 / m2) * bar_q1  # 0.4423076923...
     for gam in [2.0, 1.2, 0.85, 0.66]:
         p_same_l2 = 1.0 - m2 / gam
@@ -220,14 +257,13 @@ def check_2_3_lattice_theorems_and_rpc():
         q_gam = p_same_l2 * bar_q2 + p_l1 * bar_q1 + p_l0 * bar_q0
         V_intra_gam = q_gam - norm_v_sq
         assert abs((q_gam - C_rho) - (V_meta + V_intra_gam)) < 1e-15
-        # Verify limit gamma -> m2+: q_gam -> C4_exact
     gam_lim = m2 + 1e-12
     q_gam_lim = (1.0 - m2 / gam_lim) * bar_q2 + ((m2 - m1) / gam_lim) * bar_q1 + (m1 / gam_lim) * bar_q0
     assert abs(q_gam_lim - C4_exact) < 1e-10
     print(f"  Theorem 1B analytic 2-step RPC (NO overlap equiv): C4(distinct L2) = {C4_exact:.8f}, "
           f"gamma->m2+ limit = {q_gam_lim:.8f}, V_meta+V_intra = {C4_exact - C_rho:.8f}")
 
-    # Direct Monte Carlo verification of 2-step RPC power-tilting (using K1=120, K2=60, N_mc=1500)
+    # Direct MC verification of 2-step RPC power-tilting (j = r = 2)
     rng_mc = np.random.default_rng(42)
     K1, K2, N_mc = 120, 60, 1500
     for gam in [2.0, 1.5, 1.0]:
@@ -251,20 +287,45 @@ def check_2_3_lattice_theorems_and_rpc():
         emp_C4 = off_num / off_den
         emp_diag = float(np.mean(diag_list))
         th_diag = 1.0 - m2 / gam
-        assert abs(emp_C4 - C4_exact) < 0.015, f"MC C4 mismatch at gamma={gam}: {emp_C4} vs {C4_exact}"
-        print(f"  2-step RPC MC (gamma={gam:.1f}): diag={emp_diag:.4f} (th={th_diag:.4f}), "
+        assert abs(emp_C4 - C4_exact) < 0.015
+        print(f"  2-step RPC MC (j=r=2, gamma={gam:.1f}): diag={emp_diag:.4f} (th={th_diag:.4f}), "
               f"off_ratio={emp_C4:.5f} (exact={C4_exact:.5f})")
 
-    # 2D. Verify full level-by-level hierarchical monotonicity chain via sibling-cluster tilting!
-    # 3-step RPC: bar_q(0) = 0.35 <= bar_q(1) = 0.55 <= bar_q(2) = 0.80 <= bar_q(3) = 0.92
+    # Direct MC verification of 3-step RPC tilted at INTERMEDIATE level j=2 < r=3
+    # Using exact positive m3-stable child-cluster sums S_{a1,a2} = sum_{a3=1}^inf u^{(3)}_{a1,a2,a3}
+    rng_mc3 = np.random.default_rng(15473)
+    K1_3, K2_3, N_mc3 = 100, 50, 1200
+    for gam in [2.0, 1.2]:
+        off_num3 = 0.0
+        off_den3 = 0.0
+        diag3 = []
+        for _ in range(N_mc3):
+            u1 = np.cumsum(rng_mc3.exponential(1.0, size=K1_3)) ** (-1.0 / m1)
+            u2 = np.cumsum(rng_mc3.exponential(1.0, size=(K1_3, K2_3)), axis=1) ** (-1.0 / m2)
+            S_child = sample_pos_stable(rng_mc3, m3, size=(K1_3, K2_3))
+            W2 = u1[:, None] * u2 * S_child
+            W2 /= np.sum(W2)
+            P2 = W2 ** gam
+            P2 /= np.sum(P2)
+            P1 = np.sum(P2, axis=1)
+            p_diag = float(np.sum(P2 ** 2))
+            p_l1 = float(np.sum(P1 ** 2) - p_diag)
+            p_l0 = float(1.0 - np.sum(P1 ** 2))
+            diag3.append(p_diag)
+            off_num3 += p_l0 * bar_q0 + p_l1 * bar_q1
+            off_den3 += (p_l0 + p_l1)
+        emp_C4_3 = off_num3 / off_den3
+        emp_diag3 = float(np.mean(diag3))
+        th_diag3 = 1.0 - m2 / gam
+        assert abs(emp_C4_3 - C4_exact) < 0.02
+        assert abs(emp_diag3 - th_diag3) < 0.02
+        print(f"  3-step RPC MC (j=2<r=3, exact m3-stable S_a, gamma={gam:.1f}): "
+              f"diag={emp_diag3:.4f} (th={th_diag3:.4f}), off_ratio={emp_C4_3:.5f} (exact={C4_exact:.5f})")
+
+    # 2D. Full level-by-level hierarchical monotonicity chain via sibling-cluster tilting
     bar_q3 = 0.92
     qs = [bar_q0, bar_q1, bar_q2, bar_q3]
     ms = [m1, m2, m3]
-    # Level 0 defect: bar_q(0) - C_rho = V_meta + V_intra
-    # Level s defect (s=1,2): (1/2) * lim_{gam -> m_{s+1}+} E[d_x(Gamma_a^{(gam)}, Gamma_b^{(gam)})^2 | lca=s-1]
-    #   = (1/2) * [ 2 * lim_{gam->m_{s+1}} ((1 - m_{s+1}/gam)*q_child + (m_{s+1}/gam)*bar_q(s)) - 2 * bar_q(s-1) ]
-    #   = bar_q(s) - bar_q(s-1) >= 0!
-    # Level 3 defect: (1/2) E[d_x(Psi_1, Psi_2)^2 | lca=2] = bar_q(3) - bar_q(2) >= 0!
     chain = [0.0, C_rho, norm_v_sq] + qs
     assert all(chain[i] <= chain[i + 1] for i in range(len(chain) - 1))
     for s in [1, 2]:
@@ -272,17 +333,19 @@ def check_2_3_lattice_theorems_and_rpc():
         q_self_tilted = (1.0 - ms[s] / gam_s) * qs[s + 1] + (ms[s] / gam_s) * qs[s]
         half_d2 = 0.5 * (2.0 * q_self_tilted - 2.0 * qs[s - 1])
         assert abs(half_d2 - (qs[s] - qs[s - 1])) < 1e-10
-    print(f"  Full monotonicity chain verified: "
-          + " <= ".join(f"{v:.2f}" for v in chain))
+    print("  Full monotonicity chain verified: " + " <= ".join(f"{v:.2f}" for v in chain))
 
 
 # =============================================================================
-# CHECK 4: White-Fisher O(m) infinite-anisotropy metasymmetry defect V_meta(inf)
+# CHECK 4: Mean-Field (Infinite-Range) White-Fisher O(m) Metasymmetry Defect
+#          AND Short-Range Z^5 (m=2) Single-Spin-Flip Instability Diagnostic
 # =============================================================================
-def check_4_white_fisher_metasymmetry():
-    section("CHECK 4: White-Fisher O(m) infinite-anisotropy metasymmetry defect V_meta(inf)")
+def check_4_white_fisher_mf_and_sr_instability():
+    section("CHECK 4: Mean-field (infinite-range) White-Fisher O(m) defect & Z^5 short-range instability")
     rng = np.random.default_rng(314159)
-    print("  Exact T=0 values (||v||^2 = q_EA^2 = 1):")
+
+    print("  4A. Exact MEAN-FIELD (infinite-range, z -> inf) O(m) infinite-anisotropy values:")
+    print("      (H = -(J_0/N) sum_{i<j} (n_i . n_j) s_i s_j; NOT exact for nearest-neighbor Z^D!)")
     for m in [2, 3, 4, 5, 10]:
         norm, _ = quad(lambda u: (1.0 - u ** 2) ** ((m - 3) / 2.0), -1.0, 1.0, epsabs=1e-13, epsrel=1e-12)
         c_rho, _ = quad(
@@ -295,7 +358,6 @@ def check_4_white_fisher_metasymmetry():
             epsrel=1e-12,
         )
         v_meta = 1.0 - c_rho
-        # Direct Monte Carlo verification on S^{m-1}
         N_s = 100000
         x0 = rng.normal(size=(N_s, m))
         x0 /= np.linalg.norm(x0, axis=1, keepdims=True)
@@ -310,11 +372,67 @@ def check_4_white_fisher_metasymmetry():
         if m == 3:
             assert abs(c_rho - (1.0 - 8.0 / (np.pi ** 2))) < 1e-12
             assert abs(v_meta - 8.0 / (np.pi ** 2)) < 1e-12
-        # Near-Tc linearized check: E[(n_0 . n_x)^2] = 1/m => V_meta(inf)/q_EA^2 = 1 - 1/m
         lin_mc = float(np.mean(dots ** 2))
         assert abs(lin_mc - 1.0 / m) < 0.005
-        print(f"    m={m:2d}: T=0 C_rho(inf)={c_rho:.8f} (MC={c_rho_mc:.5f}), "
-              f"V_meta(inf)={v_meta:.8f} | near-Tc V_meta/q_EA^2 = {1 - 1/m:.6f} (MC={1 - lin_mc:.5f})")
+        print(f"    m={m:2d}: MF T=0 C_rho(inf)={c_rho:.8f} (MC={c_rho_mc:.5f}), "
+              f"V_meta(inf)={v_meta:.8f} | MF near-Tc V_meta/q_EA^2={1 - 1/m:.6f} (MC={1 - lin_mc:.5f})")
+
+    # 4B. Direct Short-Range Nearest-Neighbor Single-Spin-Flip Instability Check on Z^5 (m=2) & Z^D:
+    # For H = -sum_{<i,j>} (n_i . n_j) s_i s_j on Z^D (coordination z = 2D), test s_i = sgn(n_i . u).
+    print("  4B. Direct short-range nearest-neighbor instability check for s_i = sgn(n_i . u):")
+    rng_sr = np.random.default_rng(15475)
+    # Direct periodic 8^5 hypercubic lattice averaged over 10 disorder realizations
+    # (N = 32,768 sites/sample, 327,680 sites total, z = 10, m = 2, u = e_1 by O(2) invariance)
+    L_lat, D_lat, n_lat_samples = 8, 5, 10
+    lat_fracs = []
+    for _ in range(n_lat_samples):
+        th_lat = rng_sr.uniform(-np.pi, np.pi, size=(L_lat,) * D_lat)
+        nx, ny = np.cos(th_lat), np.sin(th_lat)
+        s_lat = np.where(nx >= 0.0, 1.0, -1.0)
+        Mx = np.zeros_like(nx)
+        My = np.zeros_like(ny)
+        for axis in range(D_lat):
+            for shift in (-1, 1):
+                Mx += np.roll(nx * s_lat, shift, axis=axis)
+                My += np.roll(ny * s_lat, shift, axis=axis)
+        h_lat = nx * Mx + ny * My
+        lat_fracs.append(float(np.mean((s_lat * h_lat) < 0.0)))
+    unstable_lat = float(np.mean(lat_fracs))
+    unstable_lat_se = float(np.std(lat_fracs, ddof=1) / math.sqrt(n_lat_samples))
+    assert 0.082 < unstable_lat < 0.092, f"Unexpected Z^5 lattice instability fraction: {unstable_lat}"
+    print(f"    Direct 8^5 periodic lattice ({n_lat_samples} samples x {L_lat**D_lat} sites, z=10, m=2): "
+          f"unstable fraction = {unstable_lat:.5f} +/- {unstable_lat_se:.5f} ({100*unstable_lat:.2f}%)")
+
+    # High-precision i.i.d. local-neighborhood sampling across coordination numbers z = 2D
+    N_nb = 250000
+    for D_c, m_c in [(5, 2), (5, 3), (6, 2), (10, 2), (50, 2)]:
+        z_c = 2 * D_c
+        if m_c == 2:
+            th_i = rng_sr.uniform(-np.pi, np.pi, size=N_nb)
+            ni = np.stack([np.cos(th_i), np.sin(th_i)], axis=-1)
+            th_j = rng_sr.uniform(-np.pi, np.pi, size=(N_nb, z_c))
+            nj = np.stack([np.cos(th_j), np.sin(th_j)], axis=-1)
+        else:
+            ni = rng_sr.normal(size=(N_nb, m_c))
+            ni /= np.linalg.norm(ni, axis=-1, keepdims=True)
+            nj = rng_sr.normal(size=(N_nb, z_c, m_c))
+            nj /= np.linalg.norm(nj, axis=-1, keepdims=True)
+        si = np.where(ni[:, 0] >= 0.0, 1.0, -1.0)
+        sj = np.where(nj[:, :, 0] >= 0.0, 1.0, -1.0)
+        M_vec = np.sum(nj * sj[:, :, None], axis=1)
+        hi = np.sum(ni * M_vec, axis=1)
+        frac = float(np.mean((si * hi) < 0.0))
+        se = math.sqrt(frac * (1.0 - frac) / N_nb)
+        if m_c == 2:
+            rb_exact = float(np.mean(np.abs(np.arctan2(M_vec[:, 1], M_vec[:, 0])) / np.pi))
+            asymp = 1.0 / (2.0 * math.sqrt(np.pi * z_c))
+            if D_c == 5:
+                assert 0.084 < rb_exact < 0.089
+            print(f"    Z^{D_c:2d} (z={z_c:3d}), m=2: unstable={frac:.5f}+/-{se:.5f}, "
+                  f"Rao-Blackwell E[|phi|/pi]={rb_exact:.5f}, large-z 1/(2*sqrt(pi*z))={asymp:.5f}")
+        else:
+            assert frac > 0.13
+            print(f"    Z^{D_c:2d} (z={z_c:3d}), m={m_c}: unstable={frac:.5f}+/-{se:.5f}")
 
 
 # =============================================================================
@@ -501,21 +619,10 @@ def check_5_theorem_2a():
           f"G11^{{-1,-1}} = {G11_exact:.12f}, pure-replicon RFT err = {abs(G11_exact - G11_rft):.2e}")
 
     # 5B. Singularity-free continuum pure-replicon integral vs closed-form I(beta)
-    # Substitute x = k^beta, y = l^beta (and further x = u^2, y = v^2 to eliminate x^{-1/beta}
-    # singularity at x=0 for all beta > 1 -> exponent 2*(1 - 1/beta) - 1 = 1 - 2/beta;
-    # even better: u = x^{1 - 1/beta} => du = (1 - 1/beta) x^{-1/beta} dx, COMPLETELY SMOOTH for ALL beta > 1!)
     print("  Closed-form generalized far-IR amplitude I(beta) = Gamma(1-1/beta)^2 Gamma(1+2/beta):")
     for beta in [1.5, 2.0, 2.5, 3.0]:
         I_beta = (Gamma(1.0 - 1.0 / beta) ** 2) * Gamma(1.0 + 2.0 / beta)
-        # Compute exact far-IR continuum double integral with smooth substitution u = x^{1 - 1/beta}:
-        # x = u^{beta / (beta - 1)}, dx x^{-1/beta} = (beta / (beta - 1)) du
-        # On finite x_max = (B / p2_term) * x1^beta -> u_max = x_max^{1 - 1/beta}:
         alpha_sub = beta / (beta - 1.0)
-        p2_t, B, x1 = 1e-8, 0.25, 0.5
-        x_max = (B / p2_t) * (x1 ** beta)
-        u_max = x_max ** (1.0 - 1.0 / beta)
-        # Note: for huge u_max, map u = t / (1 - t) on [0, t_max] where t_max = u_max / (1 + u_max)
-        t_max = u_max / (1.0 + u_max)
         def integrand_t(t2, t1):
             u1 = t1 / (1.0 - t1)
             u2 = t2 / (1.0 - t2)
@@ -523,29 +630,29 @@ def check_5_theorem_2a():
             y = u2 ** alpha_sub
             jac = (alpha_sub ** 2) / (((1.0 - t1) ** 2) * ((1.0 - t2) ** 2))
             return 2.0 * jac / ((1.0 + x + y) ** 3)
-        # Evaluate I(beta) directly on [0, 1]^2 (exact x1 -> inf limit) to 1e-10!
         I_num, _ = dblquad(integrand_t, 0.0, 1.0, lambda t1: 0.0, lambda t1: 1.0, epsabs=1e-10, epsrel=1e-9)
         rel_err = abs(I_num - I_beta) / I_beta
         assert rel_err < 1e-8
         print(f"    beta={beta:.1f}: I(beta)={I_beta:.10f}, quadrature={I_num:.10f}, rel_err={rel_err:.2e}")
 
-    # Check exact DKT Eq. (138) prefactor: beta=2, B = w^2/(4u) -> I(2) * B = pi/4
+    # Exact DKT Eq. (138) prefactor: beta=2, B = w^2/(4u), hat{p}^2 = (u/w^2)*p^2 => I(2)*B/p^4 = (pi/4)*(w^2/u)/p^4
     dkt_pref = (Gamma(0.5) ** 2) * Gamma(2.0) * 0.25
     assert abs(dkt_pref - np.pi / 4.0) < 1e-15
     print(f"  DKT Eq. (138) check: I(2)/4 = {dkt_pref:.10f} == pi/4 = {np.pi/4:.10f}")
 
     # Quantitative comparison with published D=3 and D=4 records:
-    # D=3: Billoire et al. (2017) zeta=2.3(3), Janus (2010) theta(0)=0.377(14) => D-theta(0)=2.623(14)
-    # D=4: Nicolao et al. (2014) theta(0)=1.03(2) => D-theta(0)=2.97(2)
-    # If beta=2 in zeta = (2 - eta_R)*(1 + 2/beta) = 4 - 2*eta_R => eta_R = (4 - zeta)/2:
-    etaR_4d = (4.0 - 2.97) / 2.0
-    etaR_4d_err = 0.02 / 2.0
-    etaR_3d = (4.0 - (3.0 - 0.377)) / 2.0
-    etaR_3d_err = 0.014 / 2.0
-    print(f"  Published-record consistency (zeta <= D - theta(0)):")
-    print(f"    D=3: zeta=2.3(3) vs D-theta(0)=2.623(14) (diff = {(2.623-2.3)/0.3:.2f} sigma); "
-          f"at beta=2 => eta_R(3D) = {etaR_3d:.4f} +/- {etaR_3d_err:.4f}")
-    print(f"    D=4: D-theta(0)=2.97(2); at beta=2 => eta_R(4D) = {etaR_4d:.4f} +/- {etaR_4d_err:.4f}")
+    # D=3: Billoire et al. (1704.01390) zeta=2.3(3); Janus (1003.2569) theta(0)=0.38(2) => D-theta(0)=2.62(2),
+    #      Ruiz-Lorenzo (2006.12930 quoting Janus) theta(0)=0.377(14) => D-theta(0)=2.623(14)
+    # D=4: Nicolao et al. (1312.7325) conservative theta(0)=1.03(2) => D-theta(0)=2.97(2)
+    etaR_4d, etaR_4d_err = (4.0 - 2.97) / 2.0, 0.02 / 2.0
+    etaR_3d_a, etaR_3d_a_err = (4.0 - (3.0 - 0.38)) / 2.0, 0.02 / 2.0
+    etaR_3d_b, etaR_3d_b_err = (4.0 - (3.0 - 0.377)) / 2.0, 0.014 / 2.0
+    print("  Published-record consistency (if theta^inf(0^+) = theta(0)):")
+    print(f"    D=3: zeta=2.3(3) vs D-theta(0)=2.62(2) [1003.2569] (diff={(2.62-2.3)/math.hypot(0.3,0.02):.2f} sigma); "
+          f"at beta=2 => eta_R(3D)={etaR_3d_a:.4f}+/-{etaR_3d_a_err:.4f}")
+    print(f"    D=3: zeta=2.3(3) vs D-theta(0)=2.623(14) [2006.12930] (diff={(2.623-2.3)/math.hypot(0.3,0.014):.2f} sigma); "
+          f"at beta=2 => eta_R(3D)={etaR_3d_b:.4f}+/-{etaR_3d_b_err:.4f}")
+    print(f"    D=4: D-theta(0)=2.97(2) [1312.7325]; at beta=2 => eta_R(4D)={etaR_4d:.4f}+/-{etaR_4d_err:.4f}")
 
 
 # =============================================================================
@@ -554,8 +661,8 @@ def check_5_theorem_2a():
 def check_6_theorem_2b():
     section("CHECK 6: Theorem 2B ((R+1)-step l-group Dyson eq: gapless, non-UM, m0<->p, CP)")
 
-    # 6A. Gapless RSB (q_{-1} = q_0 = 0, q_1 = 0.7) at tree, 1-loop dressed, and 2-loop dressed!
-    p_l = [24, 8, 2, 1]  # l=3 groups of size m0=8, each with 4 level-1 blocks of size 2
+    # 6A. Gapless RSB (q_{-1} = q_0 = 0, q_1 = 0.7) at tree, 1-loop dressed, and 2-loop dressed
+    p_l = [24, 8, 2, 1]
     q_gl = [0.0, 0.0, 0.7]
     M1, pairs, ov = build_tree_hessian(p_l, q_gl, p2=5.0, tau=-1.0, w=0.8, u_q=0.5)
     M2, _, _      = build_tree_hessian(p_l, q_gl, p2=8.0, tau=-1.0, w=0.8, u_q=0.5)
@@ -576,7 +683,6 @@ def check_6_theorem_2b():
         e_0,  _ = extract_rft_replicon(Gammat, pairs, ov, p_l, r_target=1)
         rft_m1 = G11_pure_replicon_from_eigs(e_m1, p_l, 0)
         rft_0  = G11_pure_replicon_from_eigs(e_0,  p_l, 1)
-        # Also verify exact Z_2^n cross-level decoupling (r in {-1, 0}, s = 1):
         max_cross = max(abs(Gmat[i, j]) for i, (a, b) in enumerate(pairs)
                         for j, (c, d) in enumerate(pairs) if ov[a, b] in (0, 1) and ov[c, d] == 2)
         assert abs(g_m1 - g_0) < 1e-15
@@ -585,7 +691,7 @@ def check_6_theorem_2b():
         print(f"  Gapless {label:14s}: G11^{{-1,-1}}=G11^{{0,0}}={g_m1:.10f}, "
               f"|diff|={abs(g_m1-g_0):.2e}, RFT_err={abs(rft_m1-g_m1):.2e}, cross={max_cross:.2e}")
 
-    # 6B. Non-ultrametric intra-block Q_sub STILL gives exact G11^{-1,-1} == G11^{0,0} (tree & 1-loop)!
+    # 6B. Non-ultrametric intra-block Q_sub STILL gives exact G11^{-1,-1} == G11^{0,0} (tree & 1-loop)
     n_nu, p1_nu = 16, 4
     Q_sub = np.array([
         [0.0, 0.31, 0.72, 0.19],
@@ -619,8 +725,7 @@ def check_6_theorem_2b():
     assert max_nu_tree < 1e-15 and max_nu_1l < 1e-15
     print(f"  Non-ultrametric Q_sub: max|G_inter-G_intra| tree={max_nu_tree:.2e}, 1-loop={max_nu_1l:.2e}")
 
-    # 6C. Explicit metasymmetry / 4-replica symmetry breaking delta_Gamma_{-1,0} > 0 at q_{-1}=q_0=0!
-    # Adding delta_m2 > 0 ONLY on inter-group (r=-1) diagonal breaks G_{1,1}^{-1,-1} < G_{1,1}^{0,0}
+    # 6C. Explicit metasymmetry / inter-group symmetry breaking delta_m2 > 0 at q_{-1}=q_0=0
     delta_m2 = 0.5
     M_meta = M1.copy()
     for i, (a, b) in enumerate(pairs):
@@ -633,12 +738,9 @@ def check_6_theorem_2b():
     print(f"  Explicit inter-group symmetry breaking (delta_m2={delta_m2}): "
           f"G11^{{-1,-1}}={gm_m1:.8f} < G11^{{0,0}}={gm_0:.8f} (strict inequality!)")
 
-    # 6D. Continuum RSB discrete R-step & finite-m0 non-commutativity & Chaotic Pairs triple pole!
-    tau, w, u_q = 0.15, 1.0, 1.0
-    q1_cont = 0.5 * (1.0 - math.sqrt(1.0 - 4.0 * tau))
-    x1_cont = 2.0 * q1_cont
-
-    def solve_sp(p_list, fix_q0_zero=False):
+    # 6D. Continuum RSB discrete R-step (for both w=u=1 AND w=1.5, u=0.7!),
+    #     finite-m0 non-commutativity, and Chaotic Pairs triple pole
+    def solve_sp(p_list, tau_v, w_v, u_v, x1_v, fix_q0_zero=False):
         n_lvl = len(p_list) - 1
         start_idx = 2 if fix_q0_zero else 1
         def res(q_var):
@@ -647,10 +749,10 @@ def check_6_theorem_2b():
             out = np.zeros(len(q_var))
             for idx in range(start_idx, n_lvl):
                 out[idx - start_idx] = (
-                    2.0 * tau * q[idx] + (2.0 / 3.0) * u_q * (q[idx] ** 3) + w * Q2_formula(p_list, q, idx)
+                    2.0 * tau_v * q[idx] + (2.0 / 3.0) * u_v * (q[idx] ** 3) + w_v * Q2_formula(p_list, q, idx)
                 )
             return out
-        q_init = np.array([0.5 * min(p_list[idx + 1], x1_cont) for idx in range(start_idx, n_lvl)])
+        q_init = np.array([(w_v / (2.0 * u_v)) * min(p_list[idx + 1], x1_v) for idx in range(start_idx, n_lvl)])
         sol = root(res, q_init, tol=1e-14)
         assert sol.success, sol.message
         q = np.zeros(n_lvl)
@@ -658,47 +760,51 @@ def check_6_theorem_2b():
         assert np.max(np.abs(res(sol.x))) < 1e-13
         return q
 
-    # Gapless R=100 continuous RSB check
-    R_steps = 100
-    m0 = 1e-4
-    p_cont = [2 * m0, m0] + list(np.linspace(x1_cont / R_steps, x1_cont, R_steps)) + [1.0]
-    q_cont = solve_sp(p_cont, fix_q0_zero=True)
-    p2_ir = 1e-4
-    G_m1_c = G11_tree_rft(p_cont, q_cont, p2_ir, tau, w, u_q, 0)
-    G_0_c  = G11_tree_rft(p_cont, q_cont, p2_ir, tau, w, u_q, 1)
-    G_dkt  = (np.pi / 4.0) * (u_q / (w ** 2)) / (p2_ir ** 2)
-    assert abs(G_m1_c - G_0_c) == 0.0
-    assert abs(G_m1_c - G_dkt) / G_dkt < 2e-3
-    print(f"  Continuous RSB (R=100, p^2=1e-4): G11^{{-1,-1}}=G11^{{0,0}}={G_m1_c:.6e}, "
-          f"DKT=(pi/4)/p^4={G_dkt:.6e} (rel={abs(G_m1_c-G_dkt)/G_dkt:.2e})")
+    # Gapless R=100 continuous RSB check at BOTH (w=1.0, u=1.0) and (w=1.5, u=0.7)
+    # Exact DKT formula: G11^{0,0} = (pi/4)*(w^2/u)/p^4 = (pi/4)*(u/w^2)/hat{p}^4 with hat{p}^2 = (u/w^2)*p^2
+    for tau_v, w_v, u_v in [(0.15, 1.0, 1.0), (0.15, 1.5, 0.7)]:
+        q1_v = (w_v - math.sqrt(w_v ** 2 - 4.0 * u_v * tau_v)) / (2.0 * u_v)
+        x1_v = 2.0 * u_v * q1_v / w_v
+        R_steps, m0_c, p2_ir = 100, 1e-4, 1e-4
+        p_cont = [2 * m0_c, m0_c] + list(np.linspace(x1_v / R_steps, x1_v, R_steps)) + [1.0]
+        q_cont = solve_sp(p_cont, tau_v, w_v, u_v, x1_v, fix_q0_zero=True)
+        G_m1_c = G11_tree_rft(p_cont, q_cont, p2_ir, tau_v, w_v, u_v, 0)
+        G_0_c  = G11_tree_rft(p_cont, q_cont, p2_ir, tau_v, w_v, u_v, 1)
+        p2_hat = (u_v / (w_v ** 2)) * p2_ir
+        G_dkt  = (np.pi / 4.0) * (u_v / (w_v ** 2)) / (p2_hat ** 2)  # == (pi/4)*(w^2/u)/p^4
+        assert abs(G_m1_c - G_0_c) == 0.0
+        assert abs(G_m1_c - G_dkt) / G_dkt < 2e-3
+        print(f"  Continuous RSB (R=100, w={w_v}, u={u_v}, p^2=1e-4): G11^{{-1,-1}}=G11^{{0,0}}={G_m1_c:.6e}, "
+              f"DKT=(pi/4)(w^2/u)/p^4={G_dkt:.6e} (rel={abs(G_m1_c-G_dkt)/G_dkt:.2e})")
 
     # Finite-m0 regulated continuous RSB: non-commutativity of m0 -> 0 and p -> 0
+    tau, w, u_q = 0.15, 1.0, 1.0
+    q1_cont = 0.5 * (1.0 - math.sqrt(1.0 - 4.0 * tau))
+    x1_cont = 2.0 * q1_cont
     print("  Finite-m0 continuous RSB (non-commutativity of m0->0 vs p->0 at p^2=1e-3):")
     G_dkt_1e3 = (np.pi / 4.0) / (1e-3 ** 2)
     for m0_v in [1e-1, 1e-2, 1e-3, 1e-4]:
         R_s = 80
         p_f = [2 * m0_v, m0_v] + list(np.linspace(m0_v + (x1_cont - m0_v) / R_s, x1_cont, R_s)) + [1.0]
-        q_f = solve_sp(p_f, fix_q0_zero=False)
+        q_f = solve_sp(p_f, tau, w, u_q, x1_cont, fix_q0_zero=False)
         gm00 = gamma_repl_tree(p_f, q_f, 0.0, tau, w, u_q, 0, 1, 1)
         gm11 = gamma_repl_tree(p_f, q_f, 0.0, tau, w, u_q, 0, 2, 2)
         G_v = G11_tree_rft(p_f, q_f, 1e-3, tau, w, u_q, 0)
         if m0_v == 1e-1:
-            # Verify analytic predictions q_0 = (3w/4u)*m0, Gam(-1;0,0) = -(3/8) m0^2, Gam(-1;1,1) = +(9/8) m0^2
             assert abs(q_f[1] - 0.75 * m0_v) < 1e-4
             assert abs(gm00 - (-3.0 / 8.0) * (m0_v ** 2)) < 2e-5
             assert abs(gm11 - (+9.0 / 8.0) * (m0_v ** 2)) < 5e-5
-            assert G_v < 0.0  # tachyonic sign flip when p^2 < (3/8) m0^2!
+            assert G_v < 0.0
         if m0_v == 1e-4:
             assert abs(G_v - G_dkt_1e3) / G_dkt_1e3 < 5e-4
         print(f"    m0={m0_v:.0e}: q_0={q_f[1]:.6f}, Gam(-1;0,0)={gm00:+.3e}, "
               f"Gam(-1;1,1)={gm11:+.3e}, G11^{{-1,-1}}(1e-3)={G_v:+.6e}")
 
-    # Chaotic Pairs (R=0: q_{-1}=0 < q_0=q_EA) exact mass gap & triple-pole formula!
+    # Chaotic Pairs (R=0: q_{-1}=0 < q_0=q_EA) exact mass gap & triple-pole formula
     m0_cp = 1e-6
     p_cp = [2 * m0_cp, m0_cp, 1.0]
-    q_cp = solve_sp(p_cp, fix_q0_zero=False)
+    q_cp = solve_sp(p_cp, tau, w, u_q, x1_cont, fix_q0_zero=False)
     q_ea = q_cp[1]
-    # Exact root of 2*tau - 2*w*q + (2/3)*u*q^2 = 0: q_ea = (3/2)*(1 - sqrt(1 - (4/3)*tau))
     q_ea_exact = 1.5 * (1.0 - math.sqrt(1.0 - (4.0 / 3.0) * tau))
     assert abs(q_ea - q_ea_exact) < 1e-5
     m_cp2 = (2.0 / 3.0) * u_q * (q_ea_exact ** 2)
@@ -713,7 +819,7 @@ def check_6_theorem_2b():
     print(f"  Chaotic Pairs (m0->0): q_EA={q_ea_exact:.8f}, m_CP^2=(2/3)u*q_EA^2={m_cp2:.8f}, "
           f"G11^{{-1,-1}}(0.01) num={G11_cp_num:.6f} vs triple-pole={G11_cp_exact:.6f}")
 
-    # Gapped 1-loop check on [24, 8, 2, 1] with q = [0, 0.25, 0.7]: Z_2^l exact decoupling & nonzero B_00!
+    # Gapped 1-loop check on [24, 8, 2, 1] with q = [0, 0.25, 0.7]
     q_gp = [0.0, 0.25, 0.7]
     M1g, _, _ = build_tree_hessian(p_l, q_gp, p2=5.0, tau=-1.0, w=0.8, u_q=0.5)
     M2g, _, _ = build_tree_hessian(p_l, q_gp, p2=8.0, tau=-1.0, w=0.8, u_q=0.5)
@@ -736,8 +842,8 @@ def check_6_theorem_2b():
 
 
 # =============================================================================
-# CHECK 7: Theorem 2C — Exact 1-loop decomposition (Case 1+2 projector trace,
-#          Case 3 Parseval, Term 2 = 0) & exact D=4 IR non-commutativity anomaly
+# CHECK 7: Theorem 2C — Exact 1-loop decomposition (Temesvari arXiv:1312.7310 Eq. 25)
+#          & exact D=4 IR non-commutativity anomaly
 # =============================================================================
 def check_7_theorem_2c():
     section("CHECK 7: Theorem 2C (1-loop Parseval & projector-trace decomposition, D=4 IR anomaly)")
@@ -756,7 +862,7 @@ def check_7_theorem_2c():
 
     p1 = p_list[1]
     n = p_list[0]
-    n_lvl = len(p_list) - 1  # 3
+    n_lvl = len(p_list) - 1
     a, b = 0, p1
     M_c1, M_c2, M_c3, M_t2 = {}, {}, {}, {}
     for c in range(0, p1):
@@ -774,12 +880,11 @@ def check_7_theorem_2c():
                 lo, hi = B3 * p1, (B3 + 1) * p1
                 s3 += np.sum(0.5 * (G1_4[a, lo:hi, c, lo:hi] * G2_4[b, lo:hi, d, lo:hi]
                                     + G2_4[a, lo:hi, c, lo:hi] * G1_4[b, lo:hi, d, lo:hi]))
-            # Term 2: G1[a, mu, d, nu] * G2[b, mu, c, nu] (summed over all mu, nu)
             t2 = np.sum(0.5 * (G1_4[a, :, d, :] * G2_4[b, :, c, :]
                                + G2_4[a, :, d, :] * G1_4[b, :, c, :]))
             M_c1[(u, v)], M_c2[(u, v)], M_c3[(u, v)], M_t2[(u, v)] = float(s1), float(s2), float(s3), float(t2)
 
-    assert max(abs(v) for v in M_t2.values()) < 1e-15, "Term 2 must vanish identically at 1-loop when q_0=0"
+    assert max(abs(v) for v in M_t2.values()) < 1e-15
 
     def double_rft(D):
         def gD(u, v): return 0.0 if (u < 1 or v < 1) else D[(u, v)]
@@ -795,7 +900,6 @@ def check_7_theorem_2c():
 
     R_c1, R_c2, R_c3 = double_rft(M_c1), double_rft(M_c2), double_rft(M_c3)
 
-    # Build exact orthogonal projectors Pi_m on B1 (size p1=8)
     E = {}
     for m in range(1, n_lvl + 1):
         pm = p_list[m]
@@ -842,7 +946,7 @@ def check_7_theorem_2c():
     print(f"  [32,8,2,1] 1-loop exact decomposition: max|Term2|={max(abs(v) for v in M_t2.values()):.2e}, "
           f"C1_err={max_err_c1:.2e}, C2_err={max_err_c2:.2e}, C3_Parseval_err={max_err_c3:.2e}")
 
-    # 7B. Exact RS-block closed-form polynomials for C1(k, m; G) verified on p1 = 4, 5, 7!
+    # 7B. Exact RS-block closed-form polynomials for C1(k, m; G) verified on p1 = 4, 5, 7
     max_poly_err = 0.0
     for p1_r in [4, 5, 7]:
         G_t = (1.3, -0.7, 0.4)
@@ -873,13 +977,9 @@ def check_7_theorem_2c():
     assert max_poly_err < 1e-13
     print(f"  RS-block C1(k,m) closed polynomials (p1=4,5,7): max err = {max_poly_err:.2e}")
 
-    # 7C. Exact Case 3 summation by parts & closed-form D-dimensional integral (D=4 IR anomaly!)
-    # Verify closed form:
-    #   I_C3(p1; D, c, x1) = p1 * int_{p1}^{x1} dm int_0^inf 4*c*q^{D-1}/(q^2 + c m^2)^3 dq
-    #                      = Gamma(D/2) * Gamma(3 - D/2) * c^{D/2 - 2} * [ (p1*x1^{D-5} - p1^{D-4})/(D-5)  if D!=5
-    #                                                                      p1 * ln(x1/p1)                 if D==5 ]
+    # 7C. Exact Case 3 summation by parts & closed-form D-dimensional integral (D=4 IR anomaly)
     c_val, x1_val, p1_val = 1.0, 1.0, 0.01
-    print("  Exact Case 3 1-loop integral I_C3(p1=0.01; p=0, k=l=0, c=1, x1=1) and full Sigma^{(1,C3)} (w=1):")
+    print("  Exact Case 3 1-loop integral I_C3(p1=0.01; p=0, k=l=0, c=1, x1=1) and Sigma^{(1,C3)} (w=1):")
     for D in [3.0, 4.0, 5.0, 5.5]:
         def int_q(m):
             v, _ = quad(lambda q: 4.0 * c_val * (q ** (D - 1.0)) / ((q ** 2 + c_val * m ** 2) ** 3),
@@ -898,7 +998,6 @@ def check_7_theorem_2c():
         sigma_c3 = -2.0 * (S_D / ((2.0 * np.pi) ** D)) * th_I
         print(f"    D={D:.1f}: I_C3={th_I:.10f} (quad rel_err={rel:.2e}), Sigma_C3(p1=0.01)={sigma_c3:+.10f}")
 
-    # Verify exact D=4 finite anomaly -w^2 / (4 pi^2) and exact D=3 leading divergence -w^2 / (8 pi sqrt(c) p1)
     S_4 = 2.0 * (np.pi ** 2)
     sig_d4_lim = -2.0 * (S_4 / ((2.0 * np.pi) ** 4)) * 1.0
     assert abs(sig_d4_lim - (-1.0 / (4.0 * np.pi ** 2))) < 1e-15
@@ -908,21 +1007,13 @@ def check_7_theorem_2c():
     print(f"  Exact D=4 anomaly (p1->0 at p=0): -1/(4*pi^2) = {sig_d4_lim:+.10f}")
     print(f"  Exact D=3 divergence coeff (1/p1): -1/(8*pi)  = {sig_d3_coeff:+.10f}")
 
-    # Verify vanishing of Case 3 at FIXED nonzero momentum p = 1.0 as p1 -> 0 in D = 3, 4, 5!
-    # At fixed p > 0, k=l=0, q along angle theta:
-    #   g(m) = 1 / [(q^2 + m^2) * (p^2 + q^2 - 2pq cos(theta) + m^2)]
-    #   -g'(m)/m = 2 / [(q^2 + m^2)^2 (|p-q|^2 + m^2)] + 2 / [(q^2 + m^2) (|p-q|^2 + m^2)^2]
-    # By symmetry q <-> p-q, the two terms have equal integrals!
-    # Integrate numerically in D=3 (spherical coords: int_0^inf q^2 dq int_{-1}^1 du) at p=1.0:
-    print("  Verify vanishing of Case 3 at FIXED nonzero p=1.0 in D=3 as p1 -> 0 (exact O(p1 ln(p/p1)) scaling):")
+    print("  Verify vanishing of Case 3 at FIXED nonzero p=1.0 in D=3 as p1 -> 0 (O(p1 ln(p/p1))):")
     p_ext = 1.0
     prev_val = None
     vals_p_ext = []
     for p1_v in [1e-1, 1e-2, 1e-3, 1e-4]:
         def int_qm(m):
             def inner_q(q):
-                # Analytic angular integral over u = cos(theta) in [-1, 1] of 1 / (A - B u) where A = p^2 + q^2 + m^2, B = 2pq:
-                # int_{-1}^1 du / (A - B u) = (1/B) * ln((A+B)/(A-B))
                 A = p_ext ** 2 + q ** 2 + m ** 2
                 B = 2.0 * p_ext * q
                 ang = (2.0 / A) if B < 1e-14 else (math.log((A + B) / (A - B)) / B)
@@ -937,14 +1028,14 @@ def check_7_theorem_2c():
         if prev_val is not None:
             assert val_p1 < prev_val
         prev_val = val_p1
-    assert vals_p_ext[-1] < 0.01  # vanishes as O(p1 ln(1/p1)) -> 0, vs 1/p1 divergence at p=0!
+    assert vals_p_ext[-1] < 0.01
 
 
 def main():
     t0 = time.time()
     check_1_microscopic_ea()
     check_2_3_lattice_theorems_and_rpc()
-    check_4_white_fisher_metasymmetry()
+    check_4_white_fisher_mf_and_sr_instability()
     check_5_theorem_2a()
     check_6_theorem_2b()
     check_7_theorem_2c()

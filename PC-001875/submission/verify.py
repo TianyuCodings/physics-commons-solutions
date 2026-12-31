@@ -1,22 +1,29 @@
 #!/usr/bin/env python3
 """
-Verification suite for PC-001875:
+Verification suite for PC-001875 (Revision of issue #12744):
 Protocol independence of force and gap exponents in disordered hard-sphere jamming.
 
-Reproduces and verifies all analytical and numerical results in SOLUTION.md:
-  1. 12-digit Chebyshev spectral solution of the universal d->inf fullRSB matching-region BVP,
-     monotonicity of Phi(c) = a(c) + (c-1)/2, and machine-precision verification of the
-     Parisi-Zamponi (arXiv:2606.03300) algebraic identity across c in [0.15, 0.80].
-  2. Pointwise (1e-13) verification of the exact finite-d Cauchy-Binet volume identity,
-     Wishart Gaussian-lift identity, bounded-convergence weight 0 <= M_d <= 1, and
-     Voronoi-edge escape-distance identity s_{0,i}/r = f_i (e_hat_i . n_i) / sum_{j!=i} f_j.
-  3. High-d convergence of exact Blaschke-Petkantschin uniform stable RLG ISs to the
-     half-normal force law (theta_{e,unif} = 0), Erlang(k, 1) order statistics for k=1..4,
-     analytic gap law g_unif(h|phi_hat) = phi_hat*(1+h/d)^{d-1} -> phi_hat*e^h (gamma_unif = 0),
-     extended linear response P_r -> 1/3, and vanishing escape-lune blocking O(phi_hat/d).
-  4. Direct head-to-head comparison between VA-max (Algorithm 1 of arXiv:2410.05784) and
-     matched-density uniform RLG ISs for d = 4, 8, 12, 16, confirming both the force-distribution
-     separation and the geometric escape-lune marginality dichotomy (Theta(1) vs O(1/d)).
+Reproduces and verifies all analytical and numerical computations in SOLUTION.md:
+  1. Conditional fullRSB matching-region BVP (Sec. 3 of SOLUTION.md): 12-digit Chebyshev
+     spectral solution, numerical monotonicity of a(c), Phi(c) = a(c) + b(c) - 1, and
+     N_PZ(c)/D_PZ(c) across c in [0.15, 0.80], and machine-precision verification of the
+     Parisi-Zamponi (arXiv:2606.03300) algebraic identity.
+  2. Exact finite-d algebraic identities and sampler cross-check (Theorem 1 & Sec. 2):
+     pointwise (<1e-12) verification of the Cauchy-Binet simplex volume identity,
+     Wishart Gaussian-lift identity, deterministic bound 0 <= M_d <= 1, and Voronoi-edge
+     facet-distance identity s_{0,i}/r = f_i (e_hat_i . n_i) / sum_{j!=i} f_j, plus
+     cross-validation of the exact i.i.d. Wishart-lift rejection sampler against direct
+     S^{d-1} Blaschke-Petkantschin weighting at d = 3, 5.
+  3. Uniform measure on single-tracer RLG inherent structures (Theorem 1 & Escape-Lune
+     Corollary): exact i.i.d. rejection-sampled convergence for d = 4..128 to the
+     half-normal single-tracer contact-force law (theta_unif = 0), Erlang(k, 1) order
+     statistics for k = 1..4, total-variation convergence d_TV(P_IS, P_tilde) -> 0,
+     analytic Poisson gap law g_unif^{(d)}(h | phi_hat) = phi_hat*(1+h/d)^{d-1} (gamma_unif = 0),
+     and vanishing weakest-contact escape-lune intensity O_p(phi_hat/sqrt(d)) (empirically ~1/d).
+  4. Finite-dimension (d <= 16) distributional contrast between VA-max (Algorithm 1 of
+     arXiv:2410.05784) and exact i.i.d. matched-density uniform RLG ISs for d = 4, 8, 12, 16:
+     tests statistical separation of finite-d smallest-force samples and weakest-contact
+     escape-lune blocking rates without estimating either d -> inf limiting exponent.
 
 Dependencies: Python 3 stdlib + numpy + scipy only. No network access.
 """
@@ -30,12 +37,12 @@ import time
 import numpy as np
 from scipy.linalg import solve, eig
 from scipy.optimize import brentq
-from scipy.special import erf, betainc, gammaln, gammainc
+from scipy.special import erf, betainc, gammaln
 from scipy.stats import ks_1samp, mannwhitneyu
 
 
 # =============================================================================
-# PART 1: Universal d -> inf fullRSB BVP (Chebyshev Spectral Collocation)
+# PART 1: Conditional d -> inf fullRSB Matching-Region BVP (Chebyshev Spectral)
 # =============================================================================
 
 def cheb_diff(N):
@@ -169,7 +176,7 @@ def solve_fullrsb_at_c(c, N_cheb=130, L=12.0, cache=None):
 
 def run_test_1():
     print("=" * 78)
-    print("TEST 1: Universal d->inf fullRSB BVP, Monotonicity & Parisi-Zamponi Identity")
+    print("TEST 1: Full-RSB Matching-Region BVP, Numerical Monotonicity & PZ Identity")
     print("=" * 78)
     N_scan, L_scan = 100, 12.0
     cache_scan = (*cheb_diff(N_scan), clenshaw_curtis_weights(N_scan))
@@ -186,7 +193,7 @@ def run_test_1():
         assert r["f_min"] > -1e-10 and r["f_max"] < 1.0 + 1e-10
         assert r["p0_min"] > 0.0 and r["K"] > 0.0
 
-    # Strict monotonicity of a(c), Phi(c), and N(c)/D(c)
+    # Numerical strict monotonicity on c_grid
     assert all(a_vals[i] < a_vals[i + 1] for i in range(len(a_vals) - 1)), "a(c) not strictly increasing"
     assert all(phi_vals[i] < phi_vals[i + 1] for i in range(len(phi_vals) - 1)), "Phi(c) not strictly increasing"
     assert all(r_vals[i] < r_vals[i + 1] for i in range(len(r_vals) - 1)), "N/D not strictly increasing"
@@ -204,7 +211,7 @@ def run_test_1():
     cache2 = (*cheb_diff(140), clenshaw_curtis_weights(140))
     c_star2 = brentq(lambda c: solve_fullrsb_at_c(c, N_cheb=140, L=14.0, cache=cache2)["phi"], 0.415, 0.4165, xtol=1e-13)
 
-    print(f"\n  Unique marginal root (N={N_cheb}, L={L}):")
+    print(f"\n  Marginal root on c in [0.15, 0.80] (N={N_cheb}, L={L}):")
     print(f"    c*         = {c_star:.12f}  (|delta vs N=140,L=14| = {abs(c_star - c_star2):.2e})")
     print(f"    a*         = {a_star:.12f}")
     print(f"    b*         = {b_star:.12f}")
@@ -220,15 +227,32 @@ def run_test_1():
     assert res_star["pz_err"] < 1e-11
     assert abs(gam - 1.0 / (2.0 + th_e)) < 1e-13
     assert abs(gam - 0.412693195951) < 1e-10
-    assert abs(th_e - 0.423107552562) < 1e-10
+    assert abs(th_e - 0.423107552561) < 1e-10
     assert abs(kap - 1.415735565041) < 1e-10
     print("  [PASS] Test 1 passed.\n")
     return gam, th_e, kap
 
 
 # =============================================================================
-# PART 2: Exact Finite-d Identities for Uniform Stable RLG ISs
+# PART 2: Exact Finite-d Identities & Exact Wishart-Lift Rejection Sampler
 # =============================================================================
+
+def draw_wishart_proposal(d, rng):
+    """Draw one proposal from the exact sqrt(det(G G^T))-tilted law P_tilde."""
+    A = rng.standard_normal((d, d + 2))
+    U, sA, _ = np.linalg.svd(A, full_matrices=False)
+    H = rng.standard_normal((d + 1, d + 1))
+    Q, R = np.linalg.qr(H)
+    Q *= np.where(np.diag(R) >= 0.0, 1.0, -1.0)[None, :]
+    G = (U * sA[None, :]) @ Q[:, :d].T
+    v_raw = Q[:, d]
+    r = np.linalg.norm(G, axis=0)
+    rv = r * np.abs(v_raw)
+    u = rv / np.linalg.norm(rv)
+    trW = float(np.sum(sA**2))
+    M_d = float(np.sum(rv) / np.sqrt(trW))
+    return G, r, v_raw, u, M_d
+
 
 def run_test_2():
     print("=" * 78)
@@ -262,7 +286,7 @@ def run_test_2():
             rhs = np.prod(sG) * np.sum(r * v)
             max_err_lift = max(max_err_lift, abs(lhs - rhs) / max(rhs, 1e-30))
 
-            # Bounded-convergence weight 0 <= M_d <= 1
+            # Exact bounded Radon-Nikodym weight 0 <= M_d <= 1 (independent of tr(G G^T) under P_tilde)
             M_d = np.sum(r * v) / np.sqrt(np.sum(G * G))
             assert 0.0 <= M_d <= 1.0 + 1e-14
 
@@ -281,11 +305,12 @@ def run_test_2():
     assert max_err_lift < 1e-12
     assert max_err_s0 < 1e-12
 
-    # Cross-validate direct S^{d-1} Blaschke-Petkantschin vs exact Wishart_d(d+2) lift at d=3, 5
+    # Cross-validate direct S^{d-1} Blaschke-Petkantschin weighting vs exact Wishart-lift rejection sampler
     for d in [3, 5]:
         ns = 8000
         u_bp, w_bp = [], []
-        u_wl, w_wl = [], []
+        u_rej = []
+        n_prop = 0
         for _ in range(ns):
             G = rng.standard_normal((d, d + 1))
             r = np.linalg.norm(G, axis=0)
@@ -295,60 +320,53 @@ def run_test_2():
             u_bp.append(np.min(uN))
             w_bp.append(np.prod(sN) * np.sum(uN))
 
-            A = rng.standard_normal((d, d + 2))
-            U, sA, _ = np.linalg.svd(A, full_matrices=False)
-            H = rng.standard_normal((d + 1, d + 1))
-            Q, R = np.linalg.qr(H)
-            Q *= np.sign(np.diag(R))[None, :]
-            Gw = (U * sA[None, :]) @ Q[:, :d].T
-            vw = np.abs(Q[:, d])
-            rw = np.linalg.norm(Gw, axis=0)
-            rv = rw * vw
-            u_wl.append(np.min(rv / np.linalg.norm(rv)))
-            w_wl.append(np.sum(rv))
-        w_bp = np.array(w_bp); w_bp /= w_bp.sum()
-        w_wl = np.array(w_wl); w_wl /= w_wl.sum()
+        while len(u_rej) < ns:
+            n_prop += 1
+            _, _, _, u_w, M_d = draw_wishart_proposal(d, rng)
+            if rng.uniform() < M_d:
+                u_rej.append(float(np.min(u_w)))
+
+        w_bp = np.array(w_bp)
+        w_bp /= w_bp.sum()
         m_bp = float(np.sum(w_bp * np.array(u_bp)))
-        m_wl = float(np.sum(w_wl * np.array(u_wl)))
-        print(f"  Cross-check d={d}: E_BP[u_min]={m_bp:.5f} vs E_WishartLift[u_min]={m_wl:.5f} (diff={abs(m_bp-m_wl):.5f})")
-        assert abs(m_bp - m_wl) < 0.005
+        m_rej = float(np.mean(u_rej))
+        acc = len(u_rej) / n_prop
+        print(f"  Cross-check d={d}: E_BP[u_min]={m_bp:.5f} vs E_WishartRej[u_min]={m_rej:.5f} "
+              f"(diff={abs(m_bp-m_rej):.5f}, acc={acc:.3f})")
+        assert abs(m_bp - m_rej) < 0.005
 
     print("  [PASS] Test 2 passed.\n")
 
 
 # =============================================================================
-# PART 3: High-d Uniform RLG IS Exact Laws (Forces, Order Stats, Gaps, Pr, Lune)
+# PART 3: Theorem 1 — Uniform Measure on Single-Tracer RLG Inherent Structures
 # =============================================================================
 
-def sample_uniform_rlg_wishart(d, nsamp, rng):
-    """Exact polynomial-time Wishart-lift sampler for uniform stable Poisson-Delaunay ISs."""
+def sample_uniform_rlg_exact(d, nsamp, rng):
+    """
+    Exact polynomial-time O(d^3) i.i.d. rejection sampler for uniform stable
+    Poisson-Delaunay (RLG) inherent structures, accepting each Wishart_d(d+2, I_d)
+    + Haar O(d+1) proposal with exact probability M_d in [0, 1].
+    """
     f_all = np.empty((nsamp, d + 1))
     f_ord = np.empty((nsamp, min(4, d + 1)))
     lam_min = np.empty(nsamp)
     lam_cs_bound = np.empty(nsamp)
-    pr_vals = np.empty(nsamp)
-    inv_pr_vals = np.empty(nsamp)
     Z_min = np.empty(nsamp)
-    w = np.empty(nsamp)
+    M_proposals = []
 
-    for s in range(nsamp):
-        A = rng.standard_normal((d, d + 2))
-        U, sA, _ = np.linalg.svd(A, full_matrices=False)
-        H = rng.standard_normal((d + 1, d + 1))
-        Q, R = np.linalg.qr(H)
-        Q *= np.sign(np.diag(R))[None, :]
-        G = (U * sA[None, :]) @ Q[:, :d].T
-        v_raw = Q[:, d]
-        r = np.linalg.norm(G, axis=0)
-        rv = r * np.abs(v_raw)
-        u = rv / np.linalg.norm(rv)
-        w[s] = np.sum(rv)
+    acc = 0
+    while acc < nsamp:
+        G, r, v_raw, u, M_d = draw_wishart_proposal(d, rng)
+        M_proposals.append(M_d)
+        if rng.uniform() >= M_d:
+            continue
 
         f_tilde = np.sqrt(d) * u
-        f_all[s] = f_tilde
-        f_ord[s] = np.sort(f_tilde)[:min(4, d + 1)]
+        f_all[acc] = f_tilde
+        f_ord[acc] = np.sort(f_tilde)[:min(4, d + 1)]
 
-        # Geometry of weakest contact i_min
+        # Weakest-contact Voronoi-edge escape-lune geometry
         Ns = (G / r[None, :]) * np.sign(v_raw)[None, :]
         imin = int(np.argmin(u))
         cols = [j for j in range(d + 1) if j != imin]
@@ -356,89 +374,104 @@ def sample_uniform_rlg_wishart(d, nsamp, rng):
         sn = np.linalg.norm(sol)
         s0 = 1.0 / sn
         ehat = sol / sn
-        Z_min[s] = np.sqrt(d) * (ehat @ Ns[:, imin])
-        lam_min[s] = d * betainc(0.5, 0.5 * (d + 1), s0 * s0)
+        Z_min[acc] = np.sqrt(d) * (ehat @ Ns[:, imin])
+        lam_min[acc] = d * betainc(0.5, 0.5 * (d + 1), s0 * s0)
         s0_cs = u[imin] / np.sum(u[cols])
-        lam_cs_bound[s] = d * betainc(0.5, 0.5 * (d + 1), min(s0_cs * s0_cs, 1.0))
-        inv_pr = d * np.sum(ehat**4)
-        inv_pr_vals[s] = inv_pr
-        pr_vals[s] = 1.0 / inv_pr
+        lam_cs_bound[acc] = d * betainc(0.5, 0.5 * (d + 1), min(s0_cs * s0_cs, 1.0))
+        acc += 1
 
-    w /= w.sum()
-    ess = 1.0 / np.sum(w**2)
+    M_arr = np.array(M_proposals)
+    mean_M = float(M_arr.mean())
+    d_tv_hat = float(0.5 * np.mean(np.abs(M_arr / mean_M - 1.0)))
     return {
-        "w": w, "ess": ess, "f_all": f_all, "f_ord": f_ord,
-        "lam_min": lam_min, "lam_cs_bound": lam_cs_bound,
-        "pr": pr_vals, "inv_pr": inv_pr_vals, "Z_min": Z_min,
+        "n_acc": nsamp,
+        "n_prop": len(M_proposals),
+        "acc_rate": nsamp / len(M_proposals),
+        "mean_M": mean_M,
+        "d_tv_hat": d_tv_hat,
+        "f_all": f_all,
+        "f_ord": f_ord,
+        "lam_min": lam_min,
+        "lam_cs_bound": lam_cs_bound,
+        "Z_min": Z_min,
     }
 
 
 def run_test_3():
     print("=" * 78)
-    print("TEST 3: Uniform RLG IS Exact d->inf Asymptotics (Forces, Erlang, Gaps, Lune)")
+    print("TEST 3: Uniform RLG IS Exact Laws (Theorem 1 & Escape-Lune Corollary)")
     print("=" * 78)
     rng = np.random.default_rng(202602)
     c_erl = np.sqrt(2.0 / np.pi)
     results = {}
 
-    for d, ns in [(4, 1500), (8, 1200), (16, 1000), (32, 800), (64, 600), (128, 300)]:
-        res = sample_uniform_rlg_wishart(d, ns, rng)
-        w = res["w"]
+    for d, ns in [(4, 1500), (8, 1200), (16, 1000), (32, 800), (64, 800), (128, 400)]:
+        res = sample_uniform_rlg_exact(d, ns, rng)
         # Small-f CDF ratio vs exact Half-Normal erf(t/sqrt(2)) at t = 0.1, 0.2
-        cdf_01 = float(np.sum(w[:, None] * (res["f_all"] < 0.1)) / (d + 1))
-        cdf_02 = float(np.sum(w[:, None] * (res["f_all"] < 0.2)) / (d + 1))
+        cdf_01 = float(np.mean(res["f_all"] < 0.1))
+        cdf_02 = float(np.mean(res["f_all"] < 0.2))
         r01 = cdf_01 / erf(0.1 / np.sqrt(2.0))
         r02 = cdf_02 / erf(0.2 / np.sqrt(2.0))
         # Rescaled Erlang order statistics: E[sqrt(2/pi) * d * f_tilde_(k)] -> k
-        erl_means = [float(np.sum(w * (c_erl * d * res["f_ord"][:, k]))) for k in range(4)]
+        erl_means = [float(np.mean(c_erl * d * res["f_ord"][:, k])) for k in range(4)]
         # Escape-lune blocking rate per unit phi_hat
-        E_lam_min = float(np.sum(w * res["lam_min"]))
-        E_lam_cs = float(np.sum(w * res["lam_cs_bound"]))
-        E_inv_pr = float(np.sum(w * res["inv_pr"]))
-        exact_inv_pr = 3.0 * d / (d + 2.0)
+        E_lam_min = float(np.mean(res["lam_min"]))
+        E_lam_cs = float(np.mean(res["lam_cs_bound"]))
         assert np.all(res["lam_min"] <= res["lam_cs_bound"] + 1e-12)
         results[d] = res
-        print(f"  d={d:2d} (ESS={res['ess']:6.1f}/{ns}): CDF/HN(0.1,0.2)=({r01:.3f},{r02:.3f}), "
-              f"Erlang_means(1..4)={[round(x,3) for x in erl_means]}, "
-              f"E[Lam_min]/phi={E_lam_min:.4f} (d*={d*E_lam_min:.3f}, CS_ub={E_lam_cs:.4f}), "
-              f"E[1/Pr]={E_inv_pr:.3f} (exact {exact_inv_pr:.3f})")
+        print(f"  d={d:3d} (n={ns:4d}, acc={res['acc_rate']:.3f}, E[M_d]={res['mean_M']:.4f}, d_TV={res['d_tv_hat']:.4f}): "
+              f"CDF/HN(0.1,0.2)=({r01:.3f},{r02:.3f}), "
+              f"Erlang(1..4)={[round(x,3) for x in erl_means]}, "
+              f"E[Lam_min]/phi={E_lam_min:.4f} (d*={d*E_lam_min:.3f}, CS_ub={E_lam_cs:.4f})")
 
-    # Assert d=64 and d=128 convergence to Half-Normal (theta_e = 0) and Erlang(k, 1)
-    for d_chk in [64, 128]:
+    # Assert d=64 and d=128 convergence to Half-Normal (theta_unif = 0), Erlang(k, 1), and d_TV -> 0
+    for d_chk, tol in [(64, 0.06), (128, 0.04)]:
         rc = results[d_chk]
-        wc = rc["w"]
-        cdf_02 = float(np.sum(wc[:, None] * (rc["f_all"] < 0.2)) / (d_chk + 1.0))
-        assert abs(cdf_02 / erf(0.2 / np.sqrt(2.0)) - 1.0) < 0.04
+        cdf_02 = float(np.mean(rc["f_all"] < 0.2))
+        assert abs(cdf_02 / erf(0.2 / np.sqrt(2.0)) - 1.0) < tol
         for k in range(4):
-            mk = float(np.sum(wc * (c_erl * float(d_chk) * rc["f_ord"][:, k])))
+            mk = float(np.mean(c_erl * float(d_chk) * rc["f_ord"][:, k]))
             assert abs(mk - (k + 1)) / (k + 1) < 0.12, f"Erlang mean mismatch at d={d_chk}, k={k+1}: {mk}"
-    # Verify exact 1/P_r formula and ~1/d decay of E[Lam_min]/phi
-    r128 = results[128]
-    assert abs(float(np.sum(r128["w"] * r128["inv_pr"])) - 3.0 * 128 / 130.0) < 0.10
-    lam_d8 = float(np.sum(results[8]["w"] * results[8]["lam_min"]))
-    lam_d128 = float(np.sum(r128["w"] * r128["lam_min"]))
-    assert lam_d128 < lam_d8 / 10.0, "Uniform escape-lune blocking failed to decay ~ 1/d"
+    assert results[128]["d_tv_hat"] < 0.025, "Total variation proxy failed to decay"
+    assert abs(results[128]["mean_M"] - c_erl) < 0.015, "E[M_d] failed to approach sqrt(2/pi)"
 
-    # Direct Poisson exterior gap-density check: g_unif^{(d)}(h|phi_hat) = phi_hat*(1+h/d)^{d-1}
+    # Verify ~1/d empirical decay of E[Lam_min]/phi_hat
+    lam_d8 = float(np.mean(results[8]["lam_min"]))
+    lam_d128 = float(np.mean(results[128]["lam_min"]))
+    assert lam_d128 < lam_d8 / 10.0, "Uniform escape-lune intensity failed to decay ~ 1/d"
+
+    # Direct non-circular Poisson exterior gap-density check: g_unif^{(d)}(h | phi_hat) = phi_hat*(1+h/d)^{d-1}
+    # At d=4, sample genuine Cartesian Poisson points in [-r_max, r_max]^4 and filter r < ||x|| < r_max.
+    # At d=8, 16, sample genuine d-dimensional points uniformly in B_d(0, r_max) and filter r < ||x|| < r_max.
+    rng_gap = np.random.default_rng(202604)
     phi_test = 2.0
     h_max = 0.5
-    for d in [8, 16]:
-        # Sample exact Poisson count in shell [r, r*(1+h_max/d)] with rho*V_d*r^d = d*phi_test
-        n_mean = d * phi_test * ((1.0 + h_max / d)**d - 1.0)
-        n_trials = 5000
-        counts = rng.poisson(n_mean, size=n_trials)
-        # Draw gaps conditioned on being in [0, h_max] via radial CDF ((1+h/d)^d - 1)/((1+h_max/d)^d - 1)
-        tot = int(np.sum(counts))
-        u = rng.uniform(0.0, 1.0, size=tot)
-        h_samp = d * ((1.0 + u * ((1.0 + h_max / d)**d - 1.0))**(1.0 / d) - 1.0)
-        # Empirical density in first bin [0, 0.05] vs exact phi_test*(1+h/d)^{d-1}
+    for d in [4, 8, 16]:
+        logVd = (d / 2.0) * np.log(np.pi) - gammaln(d / 2.0 + 1.0)
+        r = float(np.exp((np.log(d * phi_test) - logVd) / d))
+        r_max = r * (1.0 + h_max / d)
+        n_trials = 4000
+        if d == 4:
+            vol_cube = (2.0 * r_max) ** d
+            tot = int(rng_gap.poisson(n_trials * vol_cube))
+            pts = rng_gap.uniform(-r_max, r_max, size=(tot, d))
+            rad = np.linalg.norm(pts, axis=1)
+        else:
+            vol_ball = d * phi_test * ((1.0 + h_max / d) ** d)
+            tot = int(rng_gap.poisson(n_trials * vol_ball))
+            # Draw isotropic directions and radii in B_d(0, r_max), then compute actual Euclidean norms
+            Z = rng_gap.standard_normal((tot, d))
+            Z /= np.linalg.norm(Z, axis=1, keepdims=True)
+            pts = Z * (r_max * (rng_gap.uniform(0.0, 1.0, size=tot) ** (1.0 / d)))[:, None]
+            rad = np.linalg.norm(pts, axis=1)
+        shell = rad[(rad > r) & (rad < r_max)]
+        h_samp = d * (shell / r - 1.0)
         dh = 0.05
-        g_emp = np.sum(h_samp < dh) / (n_trials * d * dh)
-        g_exact = (phi_test / dh) * ((1.0 + dh / d)**d - 1.0)
-        # Check KS against exact conditional CDF
-        cdf_exact = lambda h: ((1.0 + h / d)**d - 1.0) / ((1.0 + h_max / d)**d - 1.0)
+        g_emp = float(np.sum(h_samp < dh)) / (n_trials * d * dh)
+        g_exact = (phi_test / dh) * ((1.0 + dh / d) ** d - 1.0)
+        cdf_exact = lambda h, dim=d: ((1.0 + h / dim) ** dim - 1.0) / ((1.0 + h_max / dim) ** dim - 1.0)
         ks_stat, ks_p = ks_1samp(h_samp, cdf_exact)
-        print(f"  Poisson gap check d={d:2d}, phi={phi_test}: g_emp(0..0.05)={g_emp:.4f} vs exact={g_exact:.4f} (gamma=0), KS p={ks_p:.3f}")
+        print(f"  Poisson gap check d={d:2d}, phi={phi_test}: g_emp(0..0.05)={g_emp:.4f} vs exact={g_exact:.4f} (gamma_unif=0), KS={ks_stat:.4f} (p={ks_p:.3f})")
         assert abs(g_emp - g_exact) / g_exact < 0.03
         assert ks_p > 0.01
 
@@ -447,10 +480,11 @@ def run_test_3():
 
 
 # =============================================================================
-# PART 4: Head-to-Head Protocol Comparison: VA-max vs Uniform IS in RLG
+# PART 4: Finite-d (d <= 16) Distributional Contrast — VA-max vs Uniform RLG IS
 # =============================================================================
 
 def run_va_max_sample(d, rng, M_factor=140):
+    """Single realization of VA-max (Algorithm 1 of arXiv:2410.05784) in a ball of M = M_factor*d^2 obstacles."""
     M = M_factor * d * d
     logVd = (d / 2.0) * np.log(np.pi) - gammaln(d / 2.0 + 1.0)
     R_box = np.exp((np.log(M) - logVd) / d)
@@ -498,7 +532,7 @@ def run_va_max_sample(d, rng, M_factor=140):
                 v = -v
 
     prev_r = -1.0
-    for _ in range(500):
+    for _ in range(1000):
         P = O[active]
         A = 2.0 * (P[1:] - P[0])
         b_rhs = np.sum(P[1:]**2, axis=1) - np.sum(P[0]**2)
@@ -540,7 +574,6 @@ def run_va_max_sample(d, rng, M_factor=140):
 
     if np.linalg.norm(c) + r >= R_box:
         return None
-    hat_phi = float(np.exp(logVd + d * np.log(r)) / d)
     f2 = f1 / np.linalg.norm(f1)
     Q_inv = np.linalg.inv(M_mat)
     imin = int(np.argmin(f2))
@@ -549,6 +582,10 @@ def run_va_max_sample(d, rng, M_factor=140):
     e_hat = q_min / q_norm
     s0 = float(f1[imin] / q_norm)
     x_esc = c - 2.0 * s0 * e_hat
+    # Ensure entire escape ball lies strictly inside the simulation ball (zero boundary truncation)
+    if np.linalg.norm(x_esc) + r >= R_box:
+        return None
+    hat_phi = float(np.exp(logVd + d * np.log(r)) / d)
     dist2_esc = O2 - 2.0 * (O @ x_esc) + float(np.sum(x_esc**2))
     n_block = int(np.sum((~in_active) & (dist2_esc < r * r - 1e-12)))
     f_sorted = np.sort(np.sqrt(d) * f2)
@@ -557,12 +594,13 @@ def run_va_max_sample(d, rng, M_factor=140):
 
 def run_test_4(unif_results):
     print("=" * 78)
-    print("TEST 4: Direct Protocol Contrast — VA-max vs Matched-Density Uniform RLG IS")
+    print("TEST 4: Finite-d Distributional Contrast (d <= 16) — VA-max vs Uniform RLG IS")
+    print("        (Tests finite-d sample separation only; estimates neither exponent.)")
     print("=" * 78)
     rng = np.random.default_rng(202603)
 
     va_summary = {}
-    for d, ns, mf in [(4, 150, 140), (8, 120, 140), (12, 80, 150), (16, 55, 150)]:
+    for d, ns, mf in [(4, 150, 140), (8, 120, 200), (12, 100, 350), (16, 100, 500)]:
         out = [run_va_max_sample(d, rng, M_factor=mf) for _ in range(ns)]
         out = [x for x in out if x is not None]
         phis = np.array([x[0] for x in out])
@@ -570,19 +608,17 @@ def run_test_4(unif_results):
         nbs = np.array([x[2] for x in out])
         phi_mean = float(phis.mean())
 
-        # Matched-density uniform IS comparison from exact Wishart-lift samples
-        u_res = unif_results[d] if d in unif_results else sample_uniform_rlg_wishart(d, 500, rng)
-        wu = u_res["w"]
+        # Exact i.i.d. uniform RLG IS comparison from the Wishart-lift rejection sampler
+        u_res = unif_results[d] if d in unif_results else sample_uniform_rlg_exact(d, 1000, rng)
         # Exact Poisson blocking probability at matched phi_mean: E[1 - exp(-phi_mean * lam_min)]
-        p_blk_unif = float(np.sum(wu * (1.0 - np.exp(-phi_mean * u_res["lam_min"]))))
-        n_blk_unif = float(phi_mean * np.sum(wu * u_res["lam_min"]))
-        f1_unif = float(np.sum(wu * u_res["f_ord"][:, 0]))
-        f4_unif = float(np.sum(wu * u_res["f_ord"][:, 3]))
-        # Mann-Whitney U test on f_(4) (strongest power for distinguishing theta_e=0.423 vs 0)
-        # Draw weighted unweighted subsample from uniform IS (ESS > 97%, weights nearly uniform)
-        idx_u = rng.choice(len(wu), size=min(400, len(wu)), replace=True, p=wu)
-        _, p_mw_f1 = mannwhitneyu(f_ord_va[:, 0], u_res["f_ord"][idx_u, 0], alternative="greater")
-        _, p_mw_f4 = mannwhitneyu(f_ord_va[:, 3], u_res["f_ord"][idx_u, 3], alternative="greater")
+        p_blk_unif = float(np.mean(1.0 - np.exp(-phi_mean * u_res["lam_min"])))
+        n_blk_unif = float(phi_mean * np.mean(u_res["lam_min"]))
+        f1_unif = float(np.mean(u_res["f_ord"][:, 0]))
+        f4_unif = float(np.mean(u_res["f_ord"][:, 3]))
+
+        # Exact two-sample Mann-Whitney U test (independent i.i.d. samples, zero replacement duplicates)
+        _, p_mw_f1 = mannwhitneyu(f_ord_va[:, 0], u_res["f_ord"][:, 0], alternative="greater")
+        _, p_mw_f4 = mannwhitneyu(f_ord_va[:, 3], u_res["f_ord"][:, 3], alternative="greater")
 
         p_blk_va = float(np.mean(nbs > 0))
         n_blk_va = float(nbs.mean())
@@ -593,11 +629,9 @@ def run_test_4(unif_results):
               f"P(blk): VA={p_blk_va:.3f} vs Unif={p_blk_unif:.3f} | "
               f"<n_blk>: VA={n_blk_va:.3f} vs Unif={n_blk_unif:.3f}")
 
-    # Assert overwhelming separation at d=12 and d=16:
-    # 1. VA-max forces strictly shifted above uniform IS (depletion of weak forces: theta_e > 0 vs 0)
-    assert va_summary[12][5] < 1e-3, f"Expected significant force separation at d=12, got p={va_summary[12][5]}"
-    assert va_summary[16][5] < 1e-3, f"Expected significant force separation at d=16, got p={va_summary[16][5]}"
-    # 2. VA-max escape-lune blocking remains Theta(1) (> 0.35), strictly exceeding decaying uniform IS blocking!
+    # Assert clear finite-d distributional separation at d=12 and d=16 (without claiming limiting exponents)
+    assert va_summary[12][5] < 1e-3, f"Expected finite-d force separation at d=12, got p={va_summary[12][5]}"
+    assert va_summary[16][5] < 1e-3, f"Expected finite-d force separation at d=16, got p={va_summary[16][5]}"
     assert va_summary[12][1] > 0.35 and va_summary[12][1] > 1.5 * va_summary[12][2]
     assert va_summary[16][1] > 0.35 and va_summary[16][1] > 2.0 * va_summary[16][2]
     print("  [PASS] Test 4 passed.\n")

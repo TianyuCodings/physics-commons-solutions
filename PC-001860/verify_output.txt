@@ -1,4 +1,4 @@
-Running PC-001860 standalone verification on 10 CPU workers...
+Running PC-001860 standalone verification on 10 CPU workers (100% float64)...
 
 ==============================================================================
 BLOCK 1: EXACT MODE 2 GREEN'S FUNCTION & CAUSALITY THEOREM (2D & 3D)
@@ -6,103 +6,135 @@ BLOCK 1: EXACT MODE 2 GREEN'S FUNCTION & CAUSALITY THEOREM (2D & 3D)
   2D Closed-form vs Hankel quadrature max abs error: comp=6.94e-18, incomp=2.78e-17
   3D Polynomial cancellation max error (n=1,2,3): 8.88e-16, 2.84e-14, 1.82e-12
   2D Far-field step response at t=0.25 along theta=0 (r=8,10,12,14):
-    r= 8 | comp=+2.98e-08 (exp-suppressed) | incomp=+1.277e-04 | 12*DT*t/(pi*r^4)=+1.166e-04 | ratio=1.09568
-    r=10 | comp=+1.66e-10 (exp-suppressed) | incomp=+5.043e-05 | 12*DT*t/(pi*r^4)=+4.775e-05 | ratio=1.05621
-    r=12 | comp=+6.76e-13 (exp-suppressed) | incomp=+2.389e-05 | 12*DT*t/(pi*r^4)=+2.303e-05 | ratio=1.03764
-    r=14 | comp=+2.10e-15 (exp-suppressed) | incomp=+1.277e-05 | 12*DT*t/(pi*r^4)=+1.243e-05 | ratio=1.02733
+    r= 8 | comp=+2.98e-08 | incomp=+1.277e-04 | 12*DT*t/(pi*r^4)=+1.166e-04 | ratio=1.09568
+    r=10 | comp=+1.66e-10 | incomp=+5.043e-05 | 12*DT*t/(pi*r^4)=+4.775e-05 | ratio=1.05621
+    r=12 | comp=+6.76e-13 | incomp=+2.389e-05 | 12*DT*t/(pi*r^4)=+2.303e-05 | ratio=1.03764
+    r=14 | comp=+2.10e-15 | incomp=+1.277e-05 | 12*DT*t/(pi*r^4)=+1.243e-05 | ratio=1.02733
   3D Far-field at t=0.25 (r=8,10,12): comp(r=10)=+6.67e-11, incomp(r=10)=+5.267e-06, incomp decay exponent=5.236 (continuum: 5.0), r^5*Gi/(DT*t)=[4.5, 4.214, 4.092]
   [Block 1 done in 0.04s]
 
-==============================================================================
-BLOCK 2: MODE 2 QS BUG REFUTATION, 2D/3D z_diff, SMOOTH COLLAPSE & FLOW
-==============================================================================
-  --- 2D & 3D Quasistatic Avalanche Exponents ---
-  2D Mode 0 cusp (reference)          : d_f=0.775 z_act=0.381 (top2:0.227) z_diss=0.378 | S2/S=[12.7, 21.9, 36.5, 51.4] Ta2/Ta=[10.7, 13.9, 18.9, 20.8] | dr_hop=[2.00,2.50,4.18,6.49]
-  2D Mode 2 BUGGY (#9914 stop rule)   : d_f=0.233 z_act=0.139 (top2:-0.767) z_diss=0.166 | S2/S=[10.2, 8.5, 14.2, 13.7] Ta2/Ta=[23.7, 21.0, 35.0, 25.6]
-  2D Mode 2 FIXED (DT=0.5, tau=1.0)   : d_f=0.901 z_act=1.719 (top2:1.891) z_diss=1.551 | S2/S=[10.3, 21.0, 40.4, 50.4] Ta2/Ta=[82.9, 272.7, 858.4, 1847.6] | dr_hop=[2.08,2.90,4.81,6.62]
-  2D Mode 2 FIXED (DT=1.0, tau=0.1)   : d_f=0.775 z_act=1.586 (top2:1.456) z_diss=1.454 | S2/S=[12.6, 18.4, 36.8] Ta2/Ta=[46.8, 153.6, 421.5]
-  2D Mode 0 smooth (kp=3, tau=1.0)    : d_f=0.874 z_act=0.526 (top2:0.529) z_diss=0.394 | S2/S=[11.6, 20.8, 39.0] Ta2/Ta=[39.5, 56.8, 81.9]
-  2D Mode 2 FIXED smooth (DT=0.5)     : d_f=0.846 z_act=1.323 (top2:1.423) z_diss=1.039 | S2/S=[11.1, 18.7, 35.9] Ta2/Ta=[147.6, 344.4, 923.3]
-  3D Mode 0 cusp (L=8..24)            : d_f=1.384 z_act=0.622 (top2:1.327) z_diss=0.691 | S2/S=[13.2, 16.8, 22.5, 62.1] Ta2/Ta=[9.0, 11.7, 11.1, 19.0]
-  3D Mode 2 FIXED (DT=0.5, L=8..24)   : d_f=0.940 z_act=1.042 (top2:0.704) z_diss=0.771 | S2/S=[11.8, 19.9, 19.7, 35.6] Ta2/Ta=[30.0, 41.0, 67.4, 89.7]
-  1/D_T scaling ratio Ta2/Ta(DT=0.5,tau=1) / (DT=1,tau=0.1) [L=16,32,64]: [1.772, 1.775, 2.036] (theory: 2.000)
-  Smooth/Cusp Ta2/Ta ratio [L=16,32,64]: Mode 0=[3.69, 4.07, 4.33] -> Mode 2=[1.78, 1.26, 1.08]
-  --- 2D L=64 Steady-Shear Decoupling (pl/W) & FSR Power-Spectrum Exponents ---
-  Mode 0          : df*nu/b=0.578, z*nu/b=0.333 | sig=[0.3745 0.3749 0.3833 0.3890 0.4056] | pl/W=[1.06 1.06 1.07 1.07 1.07]
-  Mode 2 (DT=0.5) : df*nu/b=0.284, z*nu/b=0.492 | sig=[0.3733 0.3730 0.3784 0.3834 0.3937] | pl/W=[0.90 0.90 0.91 0.92 0.93]
-  Mode 2 (DT=2.0) : df*nu/b=0.311, z*nu/b=0.522 | sig=[0.3753 0.3754 0.3804 0.3870 0.4005] | pl/W=[0.98 0.99 0.99 1.00 1.01]
-  [Block 2 done in 37.5s]
+  [Unified simulation pool (349 jobs) done in 114.5s]
 
 ==============================================================================
-BLOCK 3: MODE 4 EMERGENT MAXWELL CUTOFF & BULK ACOUSTIC INSTABILITY (2D/3D)
+BLOCK 2: EXACT #9914 SOLVER TEST, 2D/3D MODE 2 QS, 1/D_T & STEADY-SHEAR PSD
 ==============================================================================
-  --- 2D Mode 4 L-Scaling (tau_V=0.05, cusp): Bulk rms_xT L-indep vs zm_var ~ 1/L ---
-    L= 32: alpha_ac=0.359 | at gd=1e-3: rms_xT=0.01742, zm_var=1.39e-04, zm_f=0.457 | sig=[0.3410 0.3527 0.3576]
-    L= 64: alpha_ac=0.364 | at gd=1e-3: rms_xT=0.01733, zm_var=8.15e-05, zm_f=0.271 | sig=[0.3411 0.3405 0.3533 0.3562]
-    L=128: alpha_ac=0.378 | at gd=1e-3: rms_xT=0.01754, zm_var=4.85e-05, zm_f=0.158 | sig=[0.3290 0.3412 0.3543 0.3568]
-    2D zero-mode variance decay exponent (-d ln zm_var / d ln L): 0.758 (theory: 1.0)
-  --- 2D L=128 1D Zero-Mode Fourier Spectrum S_xT(0, k) (Maxwell Saturation Plateau) ---
+  --- 2A. Direct Test Inside #9914's Exact 2D QS Solver (epm_dyn_cont.cpp verbatim) ---
+    (L=32, 64: exact single-seed seed=42; L=128: 3-seed pooled, total strain=0.90)
+    #9914 Mode 0 (verbatim)            L= 32 (N= 410): S_avg= 9.89 S2/S= 25.29+-1.56 T2/T=  16.31+-  0.7 Ta2/Ta=  15.02 Td2/Td=  7.21
+    #9914 Mode 0 (verbatim)            L= 64 (N= 689): S_avg=17.57 S2/S= 45.69+-2.54 T2/T=  21.51+-  0.7 Ta2/Ta=  20.31 Td2/Td=  9.71
+    #9914 Mode 0 (verbatim)            L=128 (N= 443): S_avg=30.30 S2/S= 84.41+-6.76 T2/T=  29.94+-  1.6 Ta2/Ta=  29.05 Td2/Td= 13.68
+    -> FIT #9914 Mode 0 (verbatim)       : d_f=0.869, z_tot=0.438, z_act=0.476, z_diss=0.462
+    #9914 Mode 2 ORIGINAL (no diseq)   L= 32 (N= 650): S_avg= 6.18 S2/S= 13.77+-0.90 T2/T=  29.21+-  1.2 Ta2/Ta=  27.23 Td2/Td= 12.39
+    #9914 Mode 2 ORIGINAL (no diseq)   L= 64 (N=1246): S_avg= 9.66 S2/S= 19.90+-0.79 T2/T=  38.71+-  1.0 Ta2/Ta=  36.26 Td2/Td= 16.70
+    #9914 Mode 2 ORIGINAL (no diseq)   L=128 (N= 925): S_avg=13.67 S2/S= 23.70+-0.81 T2/T=  42.84+-  1.2 Ta2/Ta=  39.00 Td2/Td= 16.84
+    -> FIT #9914 Mode 2 ORIGINAL (no diseq): d_f=0.392, z_tot=0.276, z_act=0.259, z_diss=0.222
+    #9914 Mode 2 + diseq < 5e-4        L= 32 (N= 428): S_avg= 9.39 S2/S= 23.68+-1.59 T2/T= 377.11+- 14.5 Ta2/Ta= 294.79 Td2/Td=111.96
+    #9914 Mode 2 + diseq < 5e-4        L= 64 (N= 625): S_avg=19.08 S2/S= 46.32+-2.73 T2/T=1227.56+- 41.2 Ta2/Ta=1019.35 Td2/Td=390.18
+    #9914 Mode 2 + diseq < 5e-4        L=128 (N= 362): S_avg=34.33 S2/S= 67.71+-4.86 T2/T=2903.21+-131.9 Ta2/Ta=2486.81 Td2/Td=740.66
+    -> FIT #9914 Mode 2 + diseq < 5e-4   : d_f=0.758, z_tot=1.472, z_act=1.538, z_diss=1.363
+    L=32 Paired fixed dt=0.05 (N=439) vs ladder (N=429): S2/S=19.56+-1.44 vs 23.22+-1.60, T2/T=368.51+-14.4 vs 379.68+-14.6
+  --- 2B & 2C. 2D 1/D_T Scaling, Smooth/Cusp Collapse & High-Stats 3D Mode 0/2 ---
+    2D Mode 0 cusp (L=16..64)            : d_f=0.748 (top2:0.781) z_act=0.382 (top2:0.464) z_diss=0.363 (top2:0.455)
+      N_av=[150, 130, 165] | S2/S=[12.8+-1.6, 21.0+-3.1, 36.1+-4.3] | Ta2/Ta=[10.8+-1.4, 13.3+-1.1, 18.4+-1.6]
+    2D Mode 2 FIXED (DT=0.5, tau=1.0)    : d_f=0.980 (top2:0.940) z_act=1.675 (top2:1.624) z_diss=1.491 (top2:1.490)
+      N_av=[150, 130, 165] | S2/S=[10.3+-0.8, 20.8+-2.7, 39.9+-4.5] | Ta2/Ta=[82.3+-6.0, 272.1+-24.6, 838.5+-85.8]
+    2D Mode 2 FIXED (DT=1.0, tau=0.1)    : d_f=0.807 (top2:0.986) z_act=1.662 (top2:1.602) z_diss=1.517 (top2:1.545)
+      N_av=[150, 130, 165] | S2/S=[12.7+-1.0, 19.7+-2.7, 39.0+-6.9] | Ta2/Ta=[46.7+-8.8, 154.2+-19.4, 468.2+-48.2]
+    2D Mode 0 smooth (kp=3, tau=1.0)     : d_f=0.848 (top2:0.923) z_act=0.523 (top2:0.530) z_diss=0.393 (top2:0.449)
+      N_av=[120, 100, 135] | S2/S=[12.2+-1.2, 20.8+-2.4, 39.5+-3.2] | Ta2/Ta=[39.9+-3.3, 57.0+-5.4, 82.3+-6.5]
+    2D Mode 2 FIXED smooth (DT=0.5)      : d_f=0.912 (top2:1.069) z_act=1.345 (top2:1.472) z_diss=1.053 (top2:1.081)
+      N_av=[120, 100, 135] | S2/S=[11.1+-1.1, 18.7+-1.5, 39.2+-3.0] | Ta2/Ta=[144.5+-18.9, 336.1+-24.4, 932.6+-84.8]
+    3D Mode 0 cusp (L=8..24)             : d_f=0.873 (top2:0.758) z_act=0.303 (top2:0.501) z_diss=0.337 (top2:0.448)
+      N_av=[400, 320, 240, 160] | S2/S=[14.0+-2.1, 24.1+-4.0, 27.7+-4.2, 37.6+-5.5] | Ta2/Ta=[11.0+-1.3, 12.6+-1.2, 12.8+-1.5, 15.7+-1.5]
+    3D Mode 2 BUGGY (#9914 stop, L=8..24): d_f=0.647 (top2:1.013) z_act=0.168 (top2:0.418) z_diss=0.112 (top2:0.441)
+      N_av=[400, 320, 240, 160] | S2/S=[9.4+-0.8, 12.8+-2.6, 13.2+-1.4, 19.9+-2.2] | Ta2/Ta=[18.2+-1.3, 19.8+-3.2, 19.0+-2.4, 22.5+-2.0]
+    3D Mode 2 FIXED L2<5e-4 (L=8..24)    : d_f=0.900 (top2:1.451) z_act=1.068 (top2:1.819) z_diss=0.955 (top2:1.809)
+      N_av=[400, 320, 240, 160] | S2/S=[14.6+-1.7, 16.9+-1.9, 21.8+-3.8, 39.2+-5.5] | Ta2/Ta=[34.6+-3.0, 48.2+-4.8, 55.9+-5.2, 116.8+-19.4]
+    3D Mode 2 FIXED Linf<5e-4 (L=8..24)  : d_f=0.885 (top2:1.330) z_act=1.151 (top2:1.412) z_diss=0.859 (top2:1.196)
+      N_av=[300, 240, 180, 120] | S2/S=[12.5+-1.8, 23.6+-2.9, 21.2+-2.2, 36.3+-5.4] | Ta2/Ta=[31.6+-2.4, 67.6+-6.6, 68.5+-5.6, 121.5+-16.2]
+  1/D_T scaling ratio Ta2/Ta(DT=0.5,tau=1)/(DT=1,tau=0.1) [L=16,32,64]: [1.761, 1.765, 1.791] (mean=1.772, theory: 2.000)
+  Smooth/Cusp Ta2/Ta ratio [L=16,32,64]: Mode 0=[3.68, 4.28, 4.48] -> Mode 2=[1.76, 1.24, 1.11]
+  --- 2D. 2D L=64 Steady-Shear Decoupling (pl/W) & Log-Binned FSR Power-Spectrum ---
+    Mode 0 Euler O(dt) pl/W check (gd=1e-2): dt=0.100->pl/W=1.0599, dt=0.050->pl/W=1.0266, dt=0.025->pl/W=1.0133
+    Mode 0          : K-PSD df*nu/b=0.621, z*nu/b(pk)=0.432 | J-PSD df*nu/b=0.714, z*nu/b(pk/rh)=0.432/0.424 | sig=[0.3774 0.3802 0.3836 0.3903 0.4065] | pl/W=[1.07 1.07 1.07 1.07 1.07]
+    Mode 2 (DT=0.5) : K-PSD df*nu/b=0.381, z*nu/b(pk)=0.582 | J-PSD df*nu/b=0.447, z*nu/b(pk/rh)=0.582/0.510 | sig=[0.3782 0.3775 0.3799 0.3836 0.3933] | pl/W=[0.90 0.91 0.91 0.92 0.94]
+    Mode 2 (DT=2.0) : K-PSD df*nu/b=0.384, z*nu/b(pk)=0.829 | J-PSD df*nu/b=0.433, z*nu/b(pk/rh)=0.673/0.478 | sig=[0.3802 0.3787 0.3812 0.3867 0.4005] | pl/W=[0.99 0.99 1.00 1.00 1.01]
+
+==============================================================================
+BLOCK 3: MODE 4 MAXWELL CUTOFF, DIRECT BETA_EFF & EXTRAPOLATED INSTABILITY
+==============================================================================
+  --- 3A. 2D Mode 4 L-Scaling (tau_V=0.05, cusp, pre-sheared) ---
+    L= 32: alpha_ac(3e-4..1e-2)=0.340 | gd=1e-3: rms_xT=0.01869, zm_var=1.84e-04, zm_f=0.525 | sig=[0.3510 0.3561 0.3618]
+    L= 64: alpha_ac(3e-4..1e-2)=0.333 | gd=1e-3: rms_xT=0.01851, zm_var=9.81e-05, zm_f=0.286 | sig=[0.3582 0.3552 0.3565 0.3580]
+    L=128: alpha_ac(3e-4..1e-2)=0.345 | gd=1e-3: rms_xT=0.01842, zm_var=5.33e-05, zm_f=0.157 | sig=[0.3586 0.3570 0.3568 0.3601]
+    2D zero-mode variance decay slope (-d ln zm_var / d ln L): 0.892 (theory: 1.0)
+  --- 3B. 2D L=128 1D Zero-Mode Fourier Spectrum S_xT(0, k) ---
     k  |   q   | gd=3e-04 | gd=1e-03 | gd=3e-03 | gd=1e-02
-     1 | 0.049 | 3.639e-02 | 5.362e-02 | 4.508e-02 | 2.664e-02
-     2 | 0.098 | 1.407e-02 | 3.035e-02 | 3.517e-02 | 3.395e-02
-     4 | 0.196 | 8.115e-03 | 1.207e-02 | 2.692e-02 | 2.276e-02
-     8 | 0.393 | 2.917e-03 | 7.258e-03 | 1.124e-02 | 1.487e-02
-    16 | 0.785 | 7.153e-04 | 2.087e-03 | 4.520e-03 | 8.445e-03
-    32 | 1.571 | 1.632e-04 | 5.466e-04 | 1.436e-03 | 4.481e-03
-  --- 2D L=64 Critical Zero-Mode Damping (ZM-CRIT, zeta=0.707 on Z_2 only) ---
-    gd=3e-04 | PURE: sig=0.34109 rms_xT=0.01143 | ZM-CRIT: sig=0.34980 rms_xT=0.01071
-    gd=1e-03 | PURE: sig=0.34048 rms_xT=0.01733 | ZM-CRIT: sig=0.34587 rms_xT=0.01714
-    gd=3e-03 | PURE: sig=0.35335 rms_xT=0.02665 | ZM-CRIT: sig=0.35742 rms_xT=0.02646
-    gd=1e-02 | PURE: sig=0.35620 rms_xT=0.04063 | ZM-CRIT: sig=0.36040 rms_xT=0.04094
-  --- 2D L=64 tau_V Crossover Sweep (cusp d_tv=0.25 vs smooth d_tv=0.0625) ---
-    sm=0 tv=0.05 (tv_eff=0.300): alpha_ac=0.364 | sig=[0.3411 0.3405 0.3533 0.3562] | rms_xT=[0.0114 0.0173 0.0267 0.0406]
-    sm=0 tv=0.25 (tv_eff=0.500): alpha_ac=0.379 | sig=[0.3446 0.3449 0.3613 0.3685] | rms_xT=[0.0090 0.0137 0.0215 0.0337]
-    sm=0 tv=1.00 (tv_eff=1.250): alpha_ac=0.436 | sig=[0.3545 0.3532 0.3747 0.3878] | rms_xT=[0.0069 0.0113 0.0189 0.0315]
-    sm=0 tv=4.00 (tv_eff=4.250): alpha_ac=0.512 | sig=[0.3582 0.3615 0.3920 0.4215] | rms_xT=[0.0093 0.0168 0.0309 0.0552]
-    sm=1 tv=0.05 (tv_eff=0.113): alpha_ac=0.377 | sig=[0.3123 0.3174 0.3312 0.3410] | rms_xT=[0.0146 0.0233 0.0359 0.0545]
-    sm=1 tv=0.25 (tv_eff=0.312): alpha_ac=0.390 | sig=[0.3148 0.3246 0.3398 0.3550] | rms_xT=[0.0105 0.0167 0.0261 0.0412]
-    sm=1 tv=1.00 (tv_eff=1.062): alpha_ac=0.441 | sig=[0.3208 0.3311 0.3536 0.3723] | rms_xT=[0.0075 0.0125 0.0207 0.0350]
-    sm=1 tv=4.00 (tv_eff=4.062): alpha_ac=0.511 | sig=[0.3254 0.3402 0.3713 0.4070] | rms_xT=[0.0098 0.0182 0.0326 0.0587]
-  --- 3D Mode 4 Bulk vs Zero-Mode Scaling (tau_V=0.05, L=12,16,20) ---
-    3D cusp L=12: alpha_ac=0.453 | gd=1e-3: rms_xT=0.00936, zm_f=0.1717 | sig=[0.3222 0.3190 0.3308 0.3383]
-    3D cusp L=16: alpha_ac=0.446 | gd=1e-3: rms_xT=0.00929, zm_f=0.1045 | sig=[0.3219 0.3214 0.3306 0.3361]
-    3D cusp L=20: alpha_ac=0.460 | gd=1e-3: rms_xT=0.00919, zm_f=0.0716 | sig=[0.3177 0.3225 0.3289 0.3363]
-    3D smth L=16: alpha_ac=0.455 | gd=1e-3: rms_xT=0.01328, zm_f=0.0718
-    3D zero-mode variance decay exponent (-d ln zm_var / d ln L): 1.780 (theory: 2.0)
-  [Block 3 done in 40.0s]
+     1 | 0.049 | 3.652e-02 | 4.896e-02 | 6.319e-02 | 4.623e-02
+     2 | 0.098 | 2.608e-02 | 2.979e-02 | 4.933e-02 | 3.332e-02
+     4 | 0.196 | 1.326e-02 | 1.725e-02 | 2.092e-02 | 2.900e-02
+     8 | 0.393 | 5.187e-03 | 8.978e-03 | 1.299e-02 | 1.430e-02
+    16 | 0.785 | 8.611e-04 | 1.692e-03 | 4.466e-03 | 8.439e-03
+    32 | 1.571 | 1.566e-04 | 5.644e-04 | 1.790e-03 | 4.302e-03
+  --- 3C. 2D L=64 Critical Zero-Mode Damping (ZM-CRIT, zeta=0.707 on Z_2 only) ---
+    gd=3e-04 | PURE: sig=0.35818 rms_xT=0.01275 | ZM-CRIT: sig=0.36520 rms_xT=0.01143
+    gd=1e-03 | PURE: sig=0.35516 rms_xT=0.01851 | ZM-CRIT: sig=0.36387 rms_xT=0.01794
+    gd=3e-03 | PURE: sig=0.35646 rms_xT=0.02711 | ZM-CRIT: sig=0.36099 rms_xT=0.02699
+    gd=1e-02 | PURE: sig=0.35802 rms_xT=0.04082 | ZM-CRIT: sig=0.36101 rms_xT=0.04133
+    gd=3e-02 | PURE: sig=0.36938 rms_xT=0.05792 | ZM-CRIT: sig=0.36950 rms_xT=0.05842
+  --- 3D. 2D L=64 Mode 0 Reference & Mode 4 tau_V Sweep (Direct beta_eff vs alpha_ac) ---
+    2D Mode 0 ref sm=0: beta_0=1.52 (1/beta_0=0.66, sy=0.3770, chi2=4.0) | sig=[0.3774 0.3795 0.3851 0.3922 0.4077 0.4458]
+    2D Mode 0 ref sm=1: beta_0=1.84 (1/beta_0=0.54, sy=0.3356, chi2=6.4) | sig=[0.3386 0.3471 0.3547 0.3702 0.3989 0.4583]
+    sm=0 tv=0.05 (tv_eff=0.300): al=0.333 | NON-MONOTONIC                                  | rms=0.0185 | sig=[0.3582 0.3552 0.3565 0.3580 0.3694]
+    sm=0 tv=0.25 (tv_eff=0.500): al=0.353 | NON-MONOTONIC                                  | rms=0.0151 | sig=[0.3655 0.3633 0.3668 0.3741 0.3868]
+    sm=0 tv=1.00 (tv_eff=1.250): al=0.408 | NON-MONOTONIC                                  | rms=0.0121 | sig=[0.3743 0.3737 0.3808 0.3908 0.4192]
+    sm=0 tv=4.00 (tv_eff=4.250): al=0.497 | b_eff=1.46(1/b=0.68,sy=0.3735,c2=17.6;<=1e-2:0.68) | rms=0.0181 | sig=[0.3791 0.3819 0.3975 0.4270 0.4890]
+    sm=1 tv=0.05 (tv_eff=0.113): al=0.367 | b_eff=1.29(1/b=0.78,sy=0.3269,c2=3.1;<=1e-2:0.33) | rms=0.0236 | sig=[0.3263 0.3304 0.3342 0.3426 0.3641]
+    sm=1 tv=0.25 (tv_eff=0.312): al=0.382 | b_eff=1.50(1/b=0.67,sy=0.3320,c2=4.1;<=1e-2:0.50) | rms=0.0175 | sig=[0.3314 0.3386 0.3432 0.3577 0.3833]
+    sm=1 tv=1.00 (tv_eff=1.062): al=0.424 | b_eff=1.51(1/b=0.66,sy=0.3369,c2=5.3;<=1e-2:0.64) | rms=0.0127 | sig=[0.3403 0.3442 0.3551 0.3766 0.4137]
+    sm=1 tv=4.00 (tv_eff=4.062): al=0.499 | b_eff=1.90(1/b=0.53,sy=0.3315,c2=0.0;<=1e-2:0.53) | rms=0.0189 | sig=[0.3439 0.3548 0.3734 0.4104 0.4836]
+  --- 3E. 3D Mode 0 Reference & Mode 4 Bulk/Zero-Mode Scaling + tau_V Sweep ---
+    3D Mode 0 ref (L=16): beta_0=1.49 (1/beta_0=0.67, sy=0.3389, chi2=4.9)
+    3D cusp tv=0.05 L=12: alpha_ac=0.438 | gd=1e-3: rms_xT=0.00937, zm_var=1.35e-05, zm_f=0.1536 | sig=[0.3356 0.3328 0.3361 0.3379]
+    3D cusp tv=0.05 L=16: alpha_ac=0.448 | gd=1e-3: rms_xT=0.00943, zm_var=9.30e-06, zm_f=0.1047 | sig=[0.3319 0.3333 0.3354 0.3386]
+    3D cusp tv=0.05 L=20: alpha_ac=0.447 | gd=1e-3: rms_xT=0.00941, zm_var=7.19e-06, zm_f=0.0812 | sig=[0.3307 0.3330 0.3350 0.3398]
+    3D zero-mode variance decay slope (-d ln zm_var / d ln L): 1.236 (theory: 2.0)
+    3D L=16 cusp tv=0.05: al=0.448 | b_eff=0.91(1/b=1.10,sy=0.3327,c2=3.2;<=1e-2:0.32) | rms=0.00943 | sig=[0.3319 0.3333 0.3354 0.3386 0.3536]
+    3D L=16 cusp tv=0.25: al=0.461 | NON-MONOTONIC                                  | rms=0.00676 | sig=[0.3375 0.3364 0.3428 0.3469 0.3657]
+    3D L=16 cusp tv=1.00: al=0.494 | b_eff=1.36(1/b=0.73,sy=0.3367,c2=2.6;<=1e-2:0.80) | rms=0.00630 | sig=[0.3389 0.3401 0.3466 0.3590 0.3864]
+    3D L=16 smth tv=0.05: alpha_ac=0.453 | gd=1e-3: rms_xT=0.01333, zm_f=0.0649
 
 ==============================================================================
 BLOCK 4: BARRIER SMOOTHNESS eta IN 2D & 3D (QS BOTTLENECK + EXACT NHPP FLOW)
 ==============================================================================
-  --- 2D Async QS Bottleneck Anatomy (eta in {0, 0.25, 0.5, 1.0}) ---
+  --- 4A. 2D Async QS Bottleneck Anatomy (eta in {0, 0.25, 0.5, 1.0}) ---
     eta  |   d_f | theta | d/(1+th) | z_med | d-df+zm | T2/T(Lmax) | Tmax/T | n_u1 | x_u1/xmin
     0.00 | 1.025 | 0.479 |    1.352 | 0.676 |   1.651 |       15.9 |  0.111 |  4.0 |     1.481
     0.25 | 0.974 | 0.439 |    1.390 | 0.665 |   1.690 |       47.2 |  0.135 |  3.5 |     0.810
     0.50 | 1.088 | 0.476 |    1.355 | 0.977 |   1.889 |      596.2 |  0.182 |  4.0 |     0.778
     1.00 | 1.006 | 0.448 |    1.382 | 1.451 |   2.445 | 307138290.8 |  0.375 |  4.0 |     0.635
-  --- 3D Async QS Bottleneck Anatomy (eta in {0, 0.25, 0.5, 1.0}) ---
+  --- 4A. 3D Async QS Bottleneck Anatomy (eta in {0, 0.25, 0.5, 1.0}) ---
     eta  |   d_f | theta | d/(1+th) | z_med | d-df+zm | T2/T(Lmax) | Tmax/T | n_u1 | x_u1/xmin
     0.00 | 1.227 | 0.292 |    2.322 | 0.915 |   2.688 |        9.3 |  0.203 |  3.0 |     1.090
     0.25 | 1.081 | 0.237 |    2.425 | 0.887 |   2.806 |       40.3 |  0.234 |  3.0 |     0.788
     0.50 | 1.123 | 0.256 |    2.389 | 1.291 |   3.168 |      431.9 |  0.305 |  3.0 |     0.639
     1.00 | 1.089 | 0.265 |    2.372 | 2.263 |   4.174 |  9267549.6 |  0.467 |  3.0 |     0.529
-  --- 2D (L=64) Exact NHPP Steady-Shear Decomposition (eta in [0, 2.0]) ---
-    eta  | beta_fix      | beta_free | b_act | nu_eff | x_fire(lo) | dlnf/dlngd (hi->lo) | pred_hi -> pred_lo
-    0.00 | 2.328+-0.206 |     1.803 | 1.796 |  1.092 |     0.0608 |   0.992 -> 0.999    |  1.000  ->  1.000
-    0.25 | 1.732+-0.099 |     1.761 | 1.635 |  1.042 |     0.0620 |   0.903 -> 0.933    |  0.861  ->  1.000
-    0.50 | 1.982+-0.066 |     1.982 | 1.666 |  1.049 |     0.0642 |   0.805 -> 0.838    |  0.756  ->  1.000
-    1.00 | 2.403+-0.044 |     2.245 | 1.550 |  0.918 |     0.0742 |   0.623 -> 0.717    |  0.608  ->  0.775
-    1.50 | 2.767+-0.031 |     2.564 | 1.460 |    --- |     0.0874 |   0.485 -> 0.604    |  0.508  ->  0.620
-    2.00 | 3.270+-0.034 |     3.183 | 1.483 |    --- |     0.1087 |   0.393 -> 0.509    |  0.437  ->  0.517
-  --- 3D (L=16) Exact NHPP Steady-Shear Decomposition (eta in [0, 2.0]) ---
-    eta  | beta_fix      | beta_free | b_act | nu_eff | x_fire(lo) | dlnf/dlngd (hi->lo) | pred_hi -> pred_lo
-    0.00 | 1.544+-0.158 |     1.362 | 1.360 |  0.507 |     0.0149 |   0.981 -> 1.002    |  1.000  ->  1.000
-    0.25 | 1.858+-0.087 |     1.670 | 1.488 |  0.595 |     0.0157 |   0.863 -> 0.900    |  0.842  ->  1.000
-    0.50 | 1.732+-0.053 |     1.736 | 1.364 |  0.548 |     0.0174 |   0.738 -> 0.793    |  0.727  ->  0.887
-    1.00 | 2.215+-0.033 |     2.220 | 1.364 |  0.532 |     0.0247 |   0.547 -> 0.643    |  0.571  ->  0.665
-    1.50 | 2.686+-0.029 |     2.578 | 1.268 |    --- |     0.0388 |   0.414 -> 0.532    |  0.470  ->  0.532
-    2.00 | 3.182+-0.027 |     3.123 | 1.232 |    --- |     0.0593 |   0.322 -> 0.424    |  0.399  ->  0.443
-  [Block 4 done in 28.1s]
+  --- 4B. 2D (L=64) Exact NHPP Flow vs Conjectured Ansatz & Additivity (ref b0=1.55 (large-L 2D)) ---
+    eta  | beta_fix      | beta_free | Conj max(b0,1+eta) | Add b0+eta | b_act | nu_eff | x_fire | dlnf/dlngd (hi->lo) | Add->Conj
+    0.00 | 2.328+-0.206 |     1.803 |               1.55 |       1.55 | 1.796 |  1.092 | 0.0608 |   0.992 -> 0.999    | 1.000->1.000
+    0.25 | 1.732+-0.099 |     1.761 |               1.55 |       1.80 | 1.635 |  1.042 | 0.0620 |   0.903 -> 0.933    | 0.861->1.000
+    0.50 | 1.982+-0.066 |     1.982 |               1.55 |       2.05 | 1.666 |  1.049 | 0.0642 |   0.805 -> 0.838    | 0.756->1.000
+    1.00 | 2.403+-0.044 |     2.245 |               2.00 |       2.55 | 1.550 |  0.918 | 0.0742 |   0.623 -> 0.717    | 0.608->0.775
+    1.50 | 2.767+-0.031 |     2.564 |               2.50 |       3.05 | 1.460 |    --- | 0.0874 |   0.485 -> 0.604    | 0.508->0.620
+    2.00 | 3.270+-0.034 |     3.183 |               3.00 |       3.55 | 1.483 |    --- | 0.1087 |   0.393 -> 0.509    | 0.437->0.517
+  --- 4B. 3D (L=16) Exact NHPP Flow vs Conjectured Ansatz & Additivity (measured b0=1.36) ---
+    eta  | beta_fix      | beta_free | Conj max(b0,1+eta) | Add b0+eta | b_act | nu_eff | x_fire | dlnf/dlngd (hi->lo) | Add->Conj
+    0.00 | 1.544+-0.158 |     1.362 |               1.36 |       1.36 | 1.360 |  0.507 | 0.0149 |   0.981 -> 1.002    | 1.000->1.000
+    0.25 | 1.858+-0.087 |     1.670 |               1.36 |       1.61 | 1.488 |  0.595 | 0.0157 |   0.863 -> 0.900    | 0.845->1.000
+    0.50 | 1.732+-0.053 |     1.736 |               1.50 |       1.86 | 1.364 |  0.548 | 0.0174 |   0.738 -> 0.793    | 0.731->0.907
+    1.00 | 2.215+-0.033 |     2.220 |               2.00 |       2.36 | 1.364 |  0.532 | 0.0247 |   0.547 -> 0.643    | 0.576->0.680
+    1.50 | 2.686+-0.029 |     2.578 |               2.50 |       2.86 | 1.268 |    --- | 0.0388 |   0.414 -> 0.532    | 0.476->0.544
+    2.00 | 3.182+-0.027 |     3.123 |               3.00 |       3.36 | 1.231 |    --- | 0.0593 |   0.322 -> 0.424    | 0.405->0.453
 
 ==============================================================================
 BLOCK 5: AUTOMATED QUANTITATIVE VERIFICATION CHECKS
@@ -113,31 +145,34 @@ BLOCK 5: AUTOMATED QUANTITATIVE VERIFICATION CHECKS
   [PASS] B1.4 2D incompressible 12*DT*t/(pi*r^4) tail: ratios=[1.0957, 1.0562, 1.0376, 1.0273]
   [PASS] B1.5 2D compressible exp cutoff vs incomp tail (r=12): ratio=2.83e-08
   [PASS] B1.6 3D incompressible r^-5 algebraic tail vs comp exp cutoff: slope=5.236, ratio=1.27e-05
-  [PASS] B2.1 #9914 buggy Mode 2 QS shows spurious low d_f: df_bug=0.233
-  [PASS] B2.2 Fixed Mode 2 QS restores Mode 0 2D d_f: df_fix=0.901 vs df_m0=0.775
-  [PASS] B2.3 2D Mode 2 diffusive z_diff in [1.40, 1.85]: z_2D=1.719 (top2=1.891)
-  [PASS] B2.4 3D Mode 2 z_diff < 2D z_diff (dimensional inversion): z_3D=1.042 < z_2D=1.719
-  [PASS] B2.5 Pure 1/D_T scaling across 10x tau_pl change: ratios=[1.772, 1.775, 2.036], mean=1.861
-  [PASS] B2.6 Smooth/cusp duration gap collapses monotonically with L in Mode 2: M0=[3.69, 4.07, 4.33] -> M2=[1.78, 1.26, 1.08]
-  [PASS] B2.7 Mode 2 reduces FSR df*nu/beta vs Mode 0: M2=0.284 vs M0=0.578
-  [PASS] B2.8 Higher D_T removes elastic decoupling (pl/W -> 1): DT=2:0.995 vs DT=0.5:0.914
-  [PASS] B3.1 2D bulk rms_xT is L-independent (<8% spread L=32..128): rms=[0.01742, 0.01733, 0.01754]
-  [PASS] B3.2 2D zero-mode variance decays ~1/L: slope=0.758
-  [PASS] B3.3 3D bulk rms_xT is L-independent (<8% spread L=12..20): rms=[0.00936, 0.00929, 0.00919]
-  [PASS] B3.4 3D zero-mode variance decays ~1/L^2: slope=1.780
-  [PASS] B3.5 1D spectrum S_xT(0,k=1) saturates across 33x gdot while k=32 scales >10x: k=1 ratio=0.73, k=32 ratio=27.5
-  [PASS] B3.6 Acoustic scaling alpha_ac < 1/beta (asymptotic instability 2D & 3D): 2D=0.378, 3D=0.460
-  [PASS] B3.7 ZM-CRIT preserves bulk rms_xT (<10% change): PURE=0.01733, ZM-CRIT=0.01714
-  [PASS] B3.8 Intra-well compliance enhances smooth rms_xT at low tv=0.05: sm=0.0233 vs cusp=0.0173
-  [PASS] B3.9 Non-monotonic rms_xT minimum vs tau_V (ringing -> critical -> KV lag): rms(0.05,1.0,4.0)=(0.0173,0.0113,0.0168)
-  [PASS] B4.1 Heavy-tail T2/T blows up at eta=1 vs eta=0 (2D & 3D): 2D=3.1e+08, 3D=9.3e+06
-  [PASS] B4.2 QS z_med(eta=1) locks onto d/(1+theta) in 2D & 3D: 2D:1.451 vs 1.382; 3D:2.263 vs 2.372
-  [PASS] B4.3 Bottleneck overshoot x_u1 ~ 0.6*x_min(L) in 2D & 3D: 2D=0.635, 3D=0.529
-  [PASS] B4.4 Effective nu = beta/(d-df+z_med) is eta-invariant & matches STS: 2D=[1.092, 1.042, 1.049, 0.918], 3D=[0.507, 0.595, 0.548, 0.532]
-  [PASS] B4.5 Active-fraction exponent beta_act is eta-invariant across [0, 2]: 2D=[1.8, 1.63, 1.67, 1.55, 1.46, 1.48], 3D=[1.36, 1.49, 1.36, 1.36, 1.27, 1.23]
+  [PASS] B2.1 Exact reproduction of #9914 L=32,64 Mode 0 S2/S (25.29, 45.69): S2/S=[25.29, 45.69]
+  [PASS] B2.2 Exact reproduction of #9914 L=32,64 Mode 2 orig S2/S (13.77, 19.90): S2/S=[13.77, 19.9]
+  [PASS] B2.3 Adding diseq<5e-4 in #9914 solver restores 2D S2/S & d_f near Mode 0: df_fix=0.758 vs df_m0=0.869 vs df_orig=0.392
+  [PASS] B2.4 Adding diseq<5e-4 in #9914 solver shifts 2D z into (1.3, 1.9): z_tot=1.472, z_act=1.538, z_orig=0.276
+  [PASS] B2.5 L=32 paired fixed dt=0.05 agrees with quiet-tail ladder (<2 sigma): S2=19.56 vs 23.22 (comb_err=2.15), T2=368.5 vs 379.7 (comb_err=20.5)
+  [PASS] B2.6 High-stats 3D Mode 2 FIXED S2/S matches 3D Mode 0 within error bars (L=8..24): df_L2=0.900, df_Linf=0.885, df_m0=0.873, df_bug=0.647
+  [PASS] B2.7 3D Mode 2 z_act < 2D Mode 2 z_act (dimensional trend z_2D > z_3D): z_3D_L2=1.068, z_3D_Linf=1.151 < z_2D=1.538
+  [PASS] B2.8 Pure 1/D_T scaling across 10x tau_pl change: ratios=[1.761, 1.765, 1.791], mean=1.772
+  [PASS] B2.9 Smooth/cusp duration gap collapses monotonically with L in Mode 2: M0=[3.68, 4.28, 4.48] -> M2=[1.76, 1.24, 1.11]
+  [PASS] B2.10 Directional PSD shift in Mode 2 (df*nu/b down, z*nu/b up) & pl/W rises toward Mode 0: K df*nu/b: M0=0.621 -> M2(0.5,2.0)=(0.381,0.384); K z*nu/b: 0.432->0.582; pl/W=0.916->0.997
+  [PASS] B2.11 Mode 0 Euler O(dt) pl/W converges monotonically toward 1.0: dt=0.100:1.0599, dt=0.050:1.0266, dt=0.025:1.0133
+  [PASS] B3.1 2D bulk rms_xT is L-independent (<8% spread L=32..128): rms=[0.01869, 0.01851, 0.01842]
+  [PASS] B3.2 2D zero-mode variance decays with L (~1/L): slope=0.892
+  [PASS] B3.3 3D bulk rms_xT is L-independent (<8% spread L=12..20): rms=[0.00937, 0.00943, 0.00941]
+  [PASS] B3.4 3D zero-mode variance decays faster than 2D (toward 1/L^2): 3D slope=1.236 > 2D slope=0.892
+  [PASS] B3.5 1D spectrum S_xT(0,k=1) saturates across 33x gdot while k=32 scales >10x: k=1 ratio=1.27, k=32 ratio=27.5
+  [PASS] B3.6 Finite-rate alpha_ac < measured 1/beta_eff (stable tv=1.0 & wide fits) & 1/beta_0: 2D sm tv=1.0: al=0.424<1/b=0.66/0.64; 3D tv=1.0: al=0.494<1/b=0.73/0.80
+  [PASS] B3.7 ZM-CRIT preserves bulk rms_xT (<10%) and preserves non-monotonic dip: PURE rms=0.01851, ZM-CRIT rms=0.01794, ZM-CRIT sig(3e-4,1e-2,3e-2)=(0.3652,0.3610,0.3695)
+  [PASS] B3.8 Intra-well compliance enhances smooth rms_xT at low tv=0.05: sm=0.0236 vs cusp=0.0185
+  [PASS] B3.9 Non-monotonic rms_xT minimum vs tau_V (ringing -> critical -> KV lag): rms(0.05,1.0,4.0)=(0.0185,0.0121,0.0181)
+  [PASS] B4.1 Theorem 2 heavy-tail T2/T blows up at eta=1 vs eta=0 (2D & 3D): 2D=3.1e+08, 3D=9.3e+06
+  [PASS] B4.2 QS z_med(eta=1) approaches d/(1+theta) in 2D & 3D: 2D:1.451 vs 1.382; 3D:2.263 vs 2.372
+  [PASS] B4.3 Bottleneck overshoot x_u1 ~ 0.5-0.7*x_min(L) in 2D & 3D: 2D=0.635, 3D=0.529
+  [PASS] B4.4 Effective nu = beta/(d-df+z_med) is approximately eta-invariant: 2D=[1.092, 1.042, 1.049, 0.918], 3D=[0.507, 0.595, 0.548, 0.532]
+  [PASS] B4.5 Active-fraction exponent beta_act is approximately eta-invariant: 2D=[1.8, 1.63, 1.67, 1.55, 1.46, 1.48], 3D=[1.36, 1.49, 1.36, 1.36, 1.27, 1.23]
   [PASS] B4.6 Local Eshelby kick floor x_fire(lo) > 0 (2D > 3D by ~4x): x0_2D=0.0608, x0_3D=0.0149
-  [PASS] B4.7 dln(f_act)/dln(gdot) flows monotonically upward (hi->lo) for all 10 (d,eta>0): all 10 pairs rise from beta_0/(beta_0+eta) toward beta_0/max(beta_0,1+eta)
-  [PASS] B4.8 2D & 3D collapse near 1+eta=3.0 (below beta_0+eta) at eta=2.0: 2D=3.270, 3D=3.182
+  [PASS] B4.7 Finite-rate dln(f_act)/dln(gdot) rises from high to low rate for all 10 (d,eta>0): consistent with slowing bottleneck crossover; asymptotic limit not uniquely determined by local slope alone
+  [PASS] B4.8 Large-eta (eta=2.0) beta_free lies between 1+eta=3.0 and b0+eta: 2D=3.183, 3D=3.123
 
-ALL 31 VERIFICATION CHECKS PASSED!
-Total wall-clock runtime: 105.6s
+ALL 34 VERIFICATION CHECKS PASSED!
+Total wall-clock runtime: 116.2s

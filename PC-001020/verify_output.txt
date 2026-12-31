@@ -1,47 +1,81 @@
-========================================================================
-SUITE 1: Theorem 1 — Tree-Level IR-Finite Partial-Wave Obstruction
-========================================================================
+==========================================================================
+SUITE 1: Theorem 1 — Explicit Tree-Level IR-Finite Partial-Wave Derivation
+==========================================================================
   [OK] EH delta a_l^{++} = 2(2l+3)/((l+1)(l+2)) G s verified for l=0..10 (err < 1e-13)
-       Unitarity thresholds (M_Pl units): l=0 -> 4.093307, l=4 -> 8.279121
-  [OK] EH delta a_l^{+-} exact rationals verified for l=4..8 (l=4: 5/8, l=5: 7/24, l=6: 77/360)
-       Unitarity threshold (+- l=4, M_Pl units): 6.341324
-  [OK] Full multi-particle Theorem 1 identity verified for l=4,6,8 (max rel_err = 2.83e-12)
-       (All s-channel spin-0/2, g3, massless scalar, and D_Q=2 contact terms vanish identically!)
+       Graviton thresholds (M_Pl): ++ l=0 -> 4.093307, ++ l=4 -> 8.279121
+       Han-Willenbrock s-channel matter benchmarks (M_Pl): SM (N=283/3) -> 2.308354, MSSM (N=425/3) -> 1.883654
+  [OK] EH delta a_l^{+-} exact rationals verified for l=4..8 (5/8, 7/24, 77/360, 329/1980, 61/440)
+       Graviton threshold (+- l=4, M_Pl): 6.341324
+  [OK] Full multi-particle Theorem 1 identity verified for l=4,6,8 (max rel_err = 2.80e-12)
 
-========================================================================
-SUITE 2: Theorem 2 — Exact IR-Finite D=4 Non-Linear Unitarity Ceiling
-========================================================================
+==========================================================================
+SUITE 2: Theorem 2 — Exact IR-Finite D=4 Two-Sided Unitarity Ceiling
+==========================================================================
   [OK] Exact Frullani identity I_grav(lam) = log(lam) verified (max err = 3.11e-15)
-  [OK] Exact finite-sigma scaling K_hat(sig; w_lam) = K_hat(lam^2 sig; w_1) verified (err = 8.67e-19)
-  [OK] Sonine scaling limit (m=12): Phi_+(inf)=2.00066537, Phi_-(inf)=0.00066537, diff=2.00000000
-  [OK] Exact completeness Phi_+(sig) - Phi_-(sig) == 2 verified across sig in [1, 500] (err < 1e-9)
-       sig=1.0: Phi_- = 0.00e+00; sig=500: Phi_- = 0.0006619 -> uniform ceiling U_+(lam) <= 2.001331
-  [OK] Analytic Sturm-Liouville constants verified: A_{12,2} = 110.4623, B_{12,2} = 105.3428
-  Direct exact U_+(lambda; m=12):
-       lam= 2.0: U_+ = 1.008419 (scaling=0.978975) -> G M^2 <= 0.463090 * eps_UV
-       lam= 5.0: U_+ = 1.720511 (scaling=1.712025) -> G M^2 <= 0.340278 * eps_UV
-       lam=10.0: U_+ = 1.910477 (scaling=1.909125) -> G M^2 <= 0.264105 * eps_UV
-       lam=20.0: U_+ = 1.973797 (scaling=1.974630) -> G M^2 <= 0.209725 * eps_UV
-  [OK] 1-loop N=8 arc correction (lam=2, m_IR/M=0.10): c_arc = -0.6980 (at M=M_Pl: -0.0278, at M=2 M_Pl: -0.1111)
-  [OK] 1-loop N=8 arc correction (lam=10, m_IR/M=0.01): c_arc = -2.5793 (at M=M_Pl: -0.1026, at M=2 M_Pl: -0.4105)
-  [OK] Hard-scale M=3 M_Pl bound (lam=2, m_IR/M=0.10): delta_arc=-0.2499 -> eps_UV(3 M_Pl) >= 0.5800
-  [OK] 4D Eikonal check (M/M_Pl=1.0): UV=0.240392 <= 1.9105, IR/tot=0.1017, sum rel_err=1.60e-13
-  [OK] 4D Eikonal check (M/M_Pl=2.0): UV=0.649176 <= 1.9105, IR/tot=0.3935, sum rel_err=4.74e-12
+  [OK] Exact finite-sigma scaling & uniform bounds (1/(13 sig), 1/(9 sig)) verified (err = 8.67e-19)
+  [OK] Exact Sturm-Liouville constants: A_{12,2} = sqrt(1326045592/108675) = 110.462382 (dA^2/dtau >= 481.39 > 0)
+       B_{12,2} = sqrt(25090560/2261) = 105.342809 (interval-certified dB^2/dtau <= -2287.41 < 0 on all [0,1])
+       Continuum-certified SL bound Phi_+ + Phi_- <= 5.7141 (all sig>=1), <= 3.8229 (all sig>=100; closed-form <= 4.0804), -> 3.7196 (sig->inf)
+  [OK] Sonine limit (m=12): Phi_+(inf)=2.00066537, Phi_-(inf)=0.00066537, diff=2.00000000
+  [OK] Exact completeness Phi_+(sig) - Phi_-(sig) == 2 verified on 12-point grid sig in [1, 1000] (err < 1e-9)
+       Phi_-(1)=0.00e+00, Phi_-(1000)=0.0006636 <= 0.00066537 (SL tail cert <= 5.01e-04)
+       Numerically sharp uniform ceiling: U_+(lam) == U_-(lam) <= 2.001331
+  Direct exact U_+(lam; 12) == U_-(lam; 12) and universal arc-breakdown thresholds M_*(lam):
+       lam= 2.0: U_+=1.008629, U_-=1.008629 (diff=+2.18e-10) -> M_*(lam) = 3.4119 M_Pl
+       lam= 5.0: U_+=1.720354, U_-=1.720354 (diff=-6.53e-10) -> M_*(lam) = 2.9243 M_Pl
+       lam=10.0: U_+=1.910177, U_-=1.910177 (diff=-2.20e-09) -> M_*(lam) = 2.5762 M_Pl
+       lam=20.0: U_+=1.973955, U_-=1.973955 (diff=-7.31e-09) -> M_*(lam) = 2.2959 M_Pl
+       Unregulated hard-scale (lam=2) lower bounds on -delta_arc: M=4 M_Pl -> 0.2724, M=5 M_Pl -> 0.5344, M=10 M_Pl -> 0.8836
+  [OK] Reviewer Point 2(b) eikonal check (s=100 M_Pl^2, m_IR=0.3 M_Pl):
+       Exact delta=pi/2 at b=3.484274 M_Pl^-1 (J=17.4214); sin^2(delta)=0.996719 (J=17), 0.994404 (J=18)
+  [OK] 1-loop N=8 arc (lam=2, m_IR/M=0.10): c_arc = -0.6980 (delta_arc at M_Pl: -0.0278, at 2 M_Pl: -0.1111)
+  [OK] 1-loop N=8 arc (lam=10, m_IR/M=0.01): c_arc = -2.5793 (delta_arc at M_Pl: -0.1026, at 2 M_Pl: -0.4105)
+  [OK] 4D Eikonal test of Theorem 2 (lam=2, m_IR/M=0.01, U_+=1.008629, M_*=3.4119 M_Pl):
+       M= 1.0 M_Pl: tot= 0.0854, UV=+0.07369, -delta_arc_eik=0.1375 >= lb=0.0000 (sum err=5.44e-13)
+       M= 2.0 M_Pl: tot= 0.3418, UV=+0.16227, -delta_arc_eik=0.5252 >= lb=0.0000 (sum err=1.14e-11)
+       M= 4.0 M_Pl: tot= 1.3670, UV=-0.17759, -delta_arc_eik=1.1299 >= lb=0.2622 (sum err=8.44e-10)
+       M= 5.0 M_Pl: tot= 2.1359, UV=+0.00565, -delta_arc_eik=0.9974 >= lb=0.5278 (sum err=8.71e-10)
+       M=10.0 M_Pl: tot= 8.5438, UV=-0.00127, -delta_arc_eik=1.0001 >= lb=0.8819 (sum err=3.14e-10)
+  [OK] 4D Eikonal test of Theorem 2 (lam=10, m_IR/M=0.01, U_+=1.910177, M_*=2.5762 M_Pl):
+       M= 1.0 M_Pl: tot= 0.2676, UV=+0.24039, -delta_arc_eik=0.1017 >= lb=0.0000 (sum err=1.60e-13)
+       M= 2.0 M_Pl: tot= 1.0704, UV=+0.64918, -delta_arc_eik=0.3935 >= lb=0.0000 (sum err=4.74e-12)
+       M= 4.0 M_Pl: tot= 4.2818, UV=-0.05672, -delta_arc_eik=1.0132 >= lb=0.5539 (sum err=1.25e-09)
+       M= 5.0 M_Pl: tot= 6.6903, UV=-0.23042, -delta_arc_eik=1.0344 >= lb=0.7145 (sum err=1.00e-08)
+       M=10.0 M_Pl: tot=26.7612, UV=+0.00371, -delta_arc_eik=0.9999 >= lb=0.9286 (sum err=1.33e-10)
 
-========================================================================
-SUITE 3: Theorem 3 — Exact 1-Loop Partial Waves & Spin-Tail Necessity
-========================================================================
-  [OK] Exact closed-form R_J^{(j)} == 2408.06440 Sec. 3.4 verified for ALL j in {0,1/2,1,3/2}, J=4..18
-       J=4 exact values: j=0: 1/560, j=1/2: 8/1575, j=1: 1/63, j=3/2: 8/49
-       J=5 exact values: j=0: 0, j=1/2: 1/8400, j=1: 1/588, j=3/2: 81/1568
-  [OK] Exact rational N=8 1-loop unitarity identity C_J - K_J^2 == 70 R_0 + 56 R_{1/2} + 28 R_1 + 8 R_{3/2}
-       verified with EXACT ZERO RESIDUAL for ALL J = 4..12!
-  [OK] Bernstein-Szego bound max sqrt(J sin theta)|d_{4,4}^J| = 1.077026 < 1.10 (J=4..120)
-  [OK] j=0   (R_J ~ 72/J^8, checked at J=200: 70.613): sum (2J+1) M^4 G_J^cap = 5.050438e-05 < inf
-  [OK] j=1/2 (R_J ~ 4/J^6, checked at J=200: 3.945): sum (2J+1) M^4 G_J^cap = 1.432755e-04 < inf
-  [OK] j=1   (R_J ~ 1/J^4, checked at J=200: 0.991): sum (2J+1) M^4 G_J^cap = 5.550190e-04 < inf
-  [OK] j=3/2 (R_J ~ 1/J^2, checked at J=200: 0.995): p^2 * O(log^2(1/(GMp))) -> 0 (3.05e-01 -> 1.55e-06)
+==========================================================================
+SUITE 3: Theorem 3 — 1-Loop Partial Waves & 4D Graviton-Pole Spin-Tail
+==========================================================================
+  [OK] Rodrigues Beta-integral I_+(J, 2j) verified by quadrature for J=4..14, j=0..3/2 (err = 5.84e-14)
+  [OK] Exact rational R_J^{(j)} == 2408.06440 Sec. 3.4 verified for ALL j in {0,1/2,1,3/2}, J=4..18
+       J=4: j=0:1/560, j=1/2:8/1575, j=1:1/63, j=3/2:8/49
+       J=5: j=0:0, j=1/2:1/8400, j=1:1/588, j=3/2:81/1568
+  [OK] Exact rational N=8 1-loop unitarity identity C_J - K_J^2 == 70 R_0 + 56 R_{1/2} + 28 R_1 + 8 R_{3/2} (J=4..12, zero residual)
+  [OK] Bernstein-Szego bound max sqrt(J sin theta)|d_{4,4}^J| = 1.077027 < 1.10 (J=4..10000)
+  [OK] Reviewer Point 1 adversarial J-sum check (s=100, p0=0.5, cos theta=0.995):
+       alpha=0.5: partial sums (J=100,500,1000,2000) =  178.08,  800.19, 1610.08, 3237.79
+       alpha=1.0: partial sums (J=100,500,1000,2000) =   36.51,   75.17,  105.52,  148.40
+       alpha=1.5: partial sums (J=100,500,1000,2000) =    9.69,   12.20,   13.35,   14.49
+       alpha=2.0: partial sums (J=100,500,1000,2000) =    3.12,    3.30,    3.34,    3.37
+  [OK] Adversarial cap-region s-integral test (alpha=1.6000, s=320, J_cap=1353): sum/asymp = 1.0007 (s-integrand ~ s^{-11/4+3/alpha} = s^{-0.8750})
+  [OK] Adversarial cap-region s-integral test (alpha=1.7143, s=320, J_cap=836): sum/asymp = 0.9365 (s-integrand ~ s^{-11/4+3/alpha} = s^{-1.0000})
+  [OK] j=0   (alpha=8, R_J*J^8|_{J=200}=70.613): sum (2J+1) M^4 G_J^cap = 5.050438e-05 < inf
+  [OK] j=1/2 (alpha=6, R_J*J^6|_{J=200}=3.945): sum (2J+1) M^4 G_J^cap = 1.432755e-04 < inf
+  [OK] j=1   (alpha=4, R_J*J^4|_{J=200}=0.991): sum (2J+1) M^4 G_J^cap = 5.550190e-04 < inf
+  [OK] j=3/2 (alpha=2, R_J*J^2|_{J=200}=0.995): p^2 log^2(1/(GMp)) -> 0 (3.05e-01 -> 1.55e-06)
+  [OK] Monotonic pointwise extension (alpha > 4/5): Jacobi CD err < 1e-12; Szego K_pm=1.9150 (asymp 1.9161 < 1.95), K_pp=0.3613 (asymp 0.3500 < 0.40)
+       Sharp step counterexample at alpha=4/5: S/s^3 drops 0.3867 -> 0.1969 (ratio=0.5092 ~ 1/2, S/asymp=1.0057)
+  [OK] Adversarial alpha=1.0 profiles converge & decay under Frullani smearing (s=100, p0=0.5):
+       mu=0.500: pointwise-matched = +8.287645e-02 (tail=5.45e-09), worst-case K_hat-matched = +2.092200e-01
+       mu=0.250: pointwise-matched = +4.522542e-02 (tail=4.27e-09), worst-case K_hat-matched = +1.134638e-01
+       mu=0.125: pointwise-matched = +2.364993e-02 (tail=1.33e-07), worst-case K_hat-matched = +5.891893e-02
+  [OK] Frullani-smeared F_mu[B_2^{high}] / (16 pi G log 2) as mu -> 0^+ (unconditional alpha > 0 vs Eikonal):
+       alpha=0.5: mu=1e-1..1e-4 -> 4.698e-02, 2.463e-02, 1.285e-02, 6.686e-03 (slope=0.284, th=0.286)
+       alpha=1.0: mu=1e-1..1e-4 -> 2.087e-02, 4.602e-03, 1.002e-03, 2.169e-04 (slope=0.665, th=0.667)
+       alpha=1.5: mu=1e-1..1e-4 -> 4.888e-03, 3.332e-04, 2.181e-05, 1.401e-06 (slope=1.192, th=1.200)
+       alpha=2.0: mu=1e-1..1e-4 -> 9.864e-04, 1.759e-05, 2.756e-07, 3.976e-09 (slope=1.841, th=2.000)
+       Eikonal (alpha=0, M=0.2 M_Pl, m_IR=0.01*mu, all mu->0^+): F_mu/(16piG log2) = 0.980644 (nonzero!)
 
-========================================================================
-ALL VERIFICATION SUITES PASSED SUCCESSFULLY in 3.78s (exit 0).
-========================================================================
+==========================================================================
+ALL VERIFICATION SUITES PASSED SUCCESSFULLY in 5.75s (exit 0).
+==========================================================================

@@ -7,30 +7,44 @@
   D= 9 (SO(7)_1, r=3): S-err=1.33e-15, min/max sv=2.864e-03, GSO-flip exact
   [PASS] Suite 1: max even err=1.35e-15, max odd err=1.33e-15
 
-=== SUITE 2: Theorem 2 — N=1 Super-Sugawara & Tree-Level Self-Force ===
-  Verified super-Sugawara annihilation G^J_{-1/2}|chi>=0, D-independent self-force identity
-    F_self = -(16 kappa_D^2 / (alpha'^2 m^2)) * delta_L * delta_R  (Het: -(N-1)*n_R; Type II: -n_L*n_R)
+=== SUITE 2: Theorem 2 — N=1 Super-Sugawara, R-R Block Inverse & Self-Force ===
+  Verified super-Sugawara annihilation G^J_{-1/2}|chi>=0 & R-R block-inverse err=2.02e-14
+  Verified D-independent self-force F_self = -(16 kappa_D^2/(alpha'^2 m^2)) delta_L delta_R (D=5..10)
+  2607.12020 dilaton-excursion ceiling Delta Phi_max (D=5..10): [1.6661, 2.3748]
   [PASS] Suite 2
 
-=== SUITE 3: Theorem 3 — 9D/8D Type IIB AOB Spectrum, Saturation & Stability ===
+=== SUITE 3: Theorem 3 — Corrected BPS Fractions, Helicity Supertraces & 9D/8D Type IIB AOB ===
+  Class I  Het (0,16), Q^2>Qt^2 (N_L=0 strict)         -> ( 0L,  0R) / 16 = 0.0000
+  Class I  Het (0,16), Q^2=Qt^2 (nR=0)                 -> ( 0L,  8R) / 16 = 0.5000
+  Class I  Het (0,16), Qt^2>Q^2 (nR=0)                 -> ( 0L,  8R) / 16 = 0.5000
+  Class II Type II T^d (16,16), Q^2=Qt^2 (nL=nR=0)     -> ( 8L,  8R) / 32 = 0.5000
+  Class II Type II T^d (16,16), Q^2>Qt^2 (nL=0,nR>0)   -> ( 8L,  0R) / 32 = 0.2500
+  Class II Type II T^d (16,16), Qt^2>Q^2 (nL>0,nR=0)   -> ( 0L,  8R) / 32 = 0.2500
+  Class II Type II K3xT^d (8,8), Q^2=Qt^2              -> ( 4L,  4R) / 16 = 0.5000
+  Class II Type II K3xT^d (8,8), Q^2>Qt^2              -> ( 4L,  0R) / 16 = 0.2500
+  Class II Type II K3xT^d (8,8), Qt^2>Q^2              -> ( 0L,  4R) / 16 = 0.2500
+  Class II Asym (16,8), Q^2=Qt^2                       -> ( 8L,  4R) / 24 = 0.5000
+  Class II Asym (16,8), Q^2>Qt^2                       -> ( 8L,  0R) / 24 = 0.3333
+  Class II Asym (16,8), Qt^2>Q^2                       -> ( 0L,  4R) / 24 = 0.1667
+  Class III Type IIB AOB (0,16), Q^2>Qt^2 (non-BPS)    -> ( 0L,  0R) / 16 = 0.0000
+  Class III Type IIB AOB (0,16), Qt^2>=Q^2 (1/2-BPS)   -> ( 0L,  8R) / 16 = 0.5000
+  K3xT^2 / 5D K3xS^1 (tau_1): C(0)=24 (err=3.1e-16), Q^2 C=4 E2 (err=1.0e-15), B4=36.000000000000, B6=90.000000000000 (exact E2 cancel!)
+  K3xT^2 / 5D K3xS^1 (tau_2): C(0)=24 (err=0.0e+00), Q^2 C=4 E2 (err=8.6e-16), B4=36.000000000000, B6=90.000000000000 (exact E2 cancel!)
+  Type II on T^6 (tau_1): B8 err=0.00e+00, B10 err=4.55e-13, B12 rel err=2.30e-14, sigma_3(1..6)=[1, 9, 28, 73, 126, 252] (all >= 1!)
   9D AOB Z_L modular check: Jacobi |V8-S8|=1.86e-15, S-err=4.02e-15, T-err=3.64e-15
-  Verified 9D AOB charge lattice Gamma_Q = Z x (1/2)Z, self-flow sublattice Gamma_Q^* = 2Z x Z (exponent n=2)
-  Exhaustive 2-body stability of (1,1;0,0) across 30 (R8,R9) points: min(m1+m2-M0) = +0.000e+00 (0 open channels)
-  Unstable (1,-1;2,1) at (sqrt(2), 2): verified exactly 4 ordered open O8-pair channels:
-    q1=(0, -1, 1, 0.5): m1=0.7071, m2=0.7071, p_cm^2=0.5000
-    q1=(0, 0, 1, 0.5): m1=0.0000, m2=1.4142, p_cm^2=0.2500
-    q1=(1, -1, 1, 0.5): m1=1.4142, m2=0.0000, p_cm^2=0.2500
-    q1=(1, 0, 1, 0.5): m1=0.7071, m2=0.7071, p_cm^2=0.5000
+  Verified 9D AOB lattice duality: Gamma_Q = Z x (1/2)Z, Gamma_Q^* = 2Z x Z (coarseness n=2)
+  Exhaustive 2-body stability of (1,1;0,0) across 30 (R8,R9) points: min(m1+m2-M0) = +0.000e+00
+  Unstable (1,-1;2,1) at (sqrt(2), 2): verified exactly 4 ordered open O8-pair channels
   [PASS] Suite 3
 
 === SUITE 4: Theorem 4a — 1-Loop Integrand Symmetries, 7=1 Degeneracy & Benchmarks ===
   (1,1;0,0): S-err=8.32e-15, T-err=8.06e-16, CP-err=0.00e+00
   (1,-1;2,1): S-err=7.92e-15, T-err=5.36e-16, CP-err=0.00e+00
-  Analytic vanishing of s=0 (base) integral for (1,1;0,0) at generic (R8=1.31, R9=2.17): |I_base| = 9.01e-17 (7=1 exact!)
-  F_witten 10D K=1 benchmark (2611.36448): Im err=0.00e+00, d/dT err=3.97e-15
+  Analytic vanishing of s=0 base integral for (1,1;0,0) at (1.31, 2.17): |I_base| = 9.01e-17 (7=1 exact)
+  10D->8D decompactification err=1.11e-16; F_witten 10D K=1 benchmark (2611.36448): Im err=0.00e+00, d/dT err=3.97e-15
   [PASS] Suite 4
 
-=== SUITE 5: Theorem 4b — Stable (1,1;0,0) 1-Loop Shift, T-Dualities & Casimir Law ===
+=== SUITE 5: Theorem 4b — Stable (1,1;0,0) Sampled-Moduli Benchmark, T-Dualities & Casimir Law ===
   (R8=1.4142, R9= 2.0): A = +0.262079137547  (> 0 => Delta M^2 < 0)
   (R8=1.0000, R9= 2.0): A = +0.206521403638  (> 0 => Delta M^2 < 0)
   (R8=2.0000, R9= 2.0): A = +0.206521403638  (> 0 => Delta M^2 < 0)
@@ -48,7 +62,7 @@
     R8=1.0000, R9=20.0: A=2.45531427e-06, A*R9^6=157.140114 (ratio=0.996072)
   [PASS] Suite 5
 
-=== SUITE 6: Theorems 4c & 5 — Unstable (1,-1;2,1) Complex Pole & Re(E_pole) Theorem ===
+=== SUITE 6: Theorems 4c & 5 — Unstable (1,-1;2,1) Benchmark & Re(E_pole) Theorem ===
   T=1.5: A = +1.90800851001 +2.90231362631j  (Im err=1.78e-15)
   T=2.0: A = +1.90800851002 +2.90231362631j  (Im err=2.22e-15)
   T=2.5: A = +1.90800851008 +2.90231362631j  (Im err=2.22e-15)
@@ -61,9 +75,9 @@
   (R8=1.4142, R9=4.0000): A = +1.677651472 +1.210056771j  (Re A > 0, Im A > 0)
   Unstable T-dualities: R9(1.5<->8/3)=2.27e-15, R8(1<->2)=1.51e-16
   Substantial width ratio Gamma/(2|delta M|) = Im A / Re A = 1.521122
-  Exact Re(E_pole) < M_ext threshold: N_8D^crit = 3.624195, g_8^crit = 23.9230
-    g_8= 0.1: Re(E_pole) - M_ext = -3.0206212887e-05 (< 0 strictly superextremal!)
-    g_8= 1.0: Re(E_pole) - M_ext = -3.0176338268e-03 (< 0 strictly superextremal!)
+  One-loop truncated Re(E_pole) < M_ext threshold: N_8D^crit = 3.624195, g_8^crit = 23.9230
+    g_8= 0.1: Re(E_pole) - M_ext = -3.0206212887e-05 (< 0)
+    g_8= 1.0: Re(E_pole) - M_ext = -3.0176338268e-03 (< 0)
   [PASS] Suite 6
 
-ALL 6 VERIFICATION SUITES PASSED CLEANLY in 37.24s.
+ALL 6 VERIFICATION SUITES PASSED CLEANLY in 37.03s.

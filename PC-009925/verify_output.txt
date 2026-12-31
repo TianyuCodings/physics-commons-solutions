@@ -1,9 +1,11 @@
-====================================================================================================
-PC-009925 VERIFICATION SUITE: SULFATE AGING OF ICELANDIC VOLCANIC DUST
-====================================================================================================
+================================================================================================================
+PC-009925 VERIFICATION SUITE (REVISED): SULFATE AGING OF ICELANDIC VOLCANIC DUST
+================================================================================================================
 
-[1] Mathematical & Physical Self-Consistency Checks (Mie, RT, Lidar, Thermodynamics)
-  PASS: m1=m2 err=0.0e+00, vac-shell(y=180) err=1.8e-13, Rayleigh err=1.4e-06, RT flux err=6.8e-08, FK err=+0.0002%, Zeleznik aw(x1=0.10)=0.6108 (ref 0.6107)
+[1] Mathematical & Physical Self-Consistency Checks (Mie, Lidar Convention, RT, Thermodynamics, Quadrature)
+  PASS: m1=m2 err=0.0e+00, vac-shell(y=180) err=1.8e-13, Rayleigh err=1.4e-06, S532 identity err=8.9e-16, RT flux err=6.8e-08, FK err=+0.0002%, Zeleznik aw(x1=0.10)=0.6108 (ref 0.6107)
+  Quadrature npd=128 II-c (5%, 80% RH)  : E_ext=1.269, E_abs=1.172, SSA=0.9304, g=0.7280, n_inv=1.70 (PF=3.5%)
+  Quadrature npd=128 III-b (20%, 80% RH): E_ext=1.944, E_abs=1.356, SSA=0.9474, g=0.6890, n_inv=1.95 (PF=11.8%)
 
 [2] Baldo et al. (2023) Fresh Icelandic Dust Benchmark (SW-OPA, dlog10 D = 1/64)
   SW-OPA: Deff_fine=0.627 um (Baldo 0.5-0.7), Deff_coarse=2.898 um (Baldo 2.5-3.5), Deff_tot=2.658 um, SSA_geom=0.778 m^2/g
@@ -30,100 +32,133 @@ PC-009925 VERIFICATION SUITE: SULFATE AGING OF ICELANDIC VOLCANIC DUST
   D3     (BET=7.0 m^2/g, R= 9.0): 0.5 ML -> 0.241 wt%, 1.0 ML -> 0.481 wt%
   Maeli2 (BET=8.2 m^2/g, R=10.5): 0.5 ML -> 0.282 wt%, 1.0 ML -> 0.564 wt%
 
-[4] Core-Shell vs EMT vs Optical-Inversion m_eff at 550 nm (SW-OPA, npd=64, 273.15 K)
-  FRESH 550 nm: m=1.6009-0.0027i | SSA=0.9254, g=0.7223, MEC=0.477 m^2/g, MAC=0.0356 m^2/g, S550=7.11 sr
-  Scenario                               | f_sh  | n_MG   n_inv  | k_MG   k_abs  | SSA_cs SSA_MG | g_cs   g_MG   | E_ext E_abs | PF_MG PF_in
-  I-a: Urupina 0.5 ML, 30% RH (Maeli2)   | 0.011 | 1.5986  1.600 | 0.0027 0.0027 | 0.9265 0.9268 | 0.7224 0.7223 |  1.01  0.99 |  0.2%  0.4%
-  I-b: Urupina 1.0 ML, 50% RH (Maeli2)   | 0.029 | 1.5948  1.600 | 0.0026 0.0027 | 0.9257 0.9271 | 0.7203 0.7211 |  1.03  1.02 |  1.1%  1.6%
-  I-c: Urupina 1.0 ML, 90% RH (Maeli2)   | 0.077 | 1.5818  1.630 | 0.0025 0.0025 | 0.9290 0.9316 | 0.7300 0.7267 |  1.05  1.00 |  2.2%  4.2%
-  I-d: Urupina 1.0 ML, 95% RH (Maeli2)   | 0.120 | 1.5697  1.600 | 0.0024 0.0025 | 0.9289 0.9346 | 0.7340 0.7263 |  1.10  1.05 |  5.5%  4.0%
-  II-a: Mod. fs=5% H2SO4, 30% RH (u)     | 0.166 | 1.5676  1.600 | 0.0022 0.0024 | 0.9283 0.9337 | 0.7376 0.7300 |  1.10  1.06 |  4.1%  2.3%
-  II-b: Mod. fs=5% H2SO4, 70% RH (u)     | 0.268 | 1.5408  1.630 | 0.0019 0.0023 | 0.9294 0.9402 | 0.7357 0.7412 |  1.20  1.14 | 12.8%  2.9%
-  II-c: Mod. fs=5% H2SO4, 80% RH (u)     | 0.320 | 1.5261  1.660 | 0.0018 0.0023 | 0.9305 0.9439 | 0.7258 0.7458 |  1.28  1.19 | 18.4%  7.1%
-  II-d: Mod. fs=5% H2SO4, 90% RH (u)     | 0.424 | 1.4969  1.660 | 0.0015 0.0021 | 0.9331 0.9502 | 0.7206 0.7557 |  1.43  1.28 | 21.8%  8.9%
-  II-e: Mod. fs=5% H2SO4, 80% RH (c)     | 0.320 | 1.5261  1.510 | 0.0018 0.0018 | 0.9504 0.9485 | 0.7273 0.7085 |  1.63  1.08 | 15.6% 16.9%
-  II-f: Mod. fs=10% H2SO4, 80% RH (u)    | 0.485 | 1.4884  1.660 | 0.0013 0.0019 | 0.9368 0.9532 | 0.7156 0.7591 |  1.52  1.29 | 22.5% 10.6%
-  III-a: Plume fs=20% H2SO4, 50% RH (u)  | 0.510 | 1.4946  1.660 | 0.0013 0.0018 | 0.9385 0.9547 | 0.7189 0.7589 |  1.57  1.29 | 24.1% 10.0%
-  III-b: Plume fs=20% H2SO4, 80% RH (u)  | 0.653 | 1.4504  1.660 | 0.0009 0.0014 | 0.9470 0.9638 | 0.6888 0.7739 |  1.94  1.38 | 34.7% 23.1%
-  III-c: Plume fs=20% H2SO4, 90% RH (u)  | 0.746 | 1.4202  1.660 | 0.0006 0.0010 | 0.9569 0.9723 | 0.6914 0.7899 |  2.38  1.37 | 38.1% 21.0%
-  III-d: Plume fs=20% H2SO4, 80% RH (c)  | 0.653 | 1.4504  1.660 | 0.0009 0.0011 | 0.9630 0.9703 | 0.6865 0.7359 |  2.52  1.25 | 28.7% 23.2%
-  IV-a: (NH4)2SO4 fs=10%, 50% RH (dry)   | 0.141 | 1.5895  1.600 | 0.0023 0.0025 | 0.9274 0.9313 | 0.7279 0.7229 |  1.10  1.07 |  0.9%  1.3%
-  IV-b: (NH4)2SO4 fs=10%, 85% RH (aq)    | 0.422 | 1.5112  1.660 | 0.0015 0.0021 | 0.9345 0.9499 | 0.7264 0.7522 |  1.42  1.25 | 19.1%  5.9%
-  IV-c: NH4HSO4 fs=10%, 80% RH (aq)      | 0.370 | 1.5205  1.660 | 0.0017 0.0022 | 0.9313 0.9459 | 0.7254 0.7483 |  1.34  1.23 | 20.1%  6.2%
-  IV-d: CaSO4 fs=10%, 85% RH (control)   | 0.089 | 1.5954  1.600 | 0.0025 0.0026 | 0.9264 0.9299 | 0.7261 0.7241 |  1.06  1.04 |  0.8%  0.8%
+[4] Core-Shell vs MG Mixing Rule vs Widened [1.32,2.40] & AERONET [1.33,1.60] Inversion at 550 nm (SW-OPA, 273.15 K)
+  FRESH 550 nm: m=1.6009-0.0027i | SSA=0.9254, g=0.7223, MEC=0.477 m^2/g, MAC=0.0356 m^2/g, S550_sphere=7.11 sr
+  Scenario                               | f_sh  | n_MG   n_inv n_aer | k_MG   k_abs  k_inv  | SSAcs  SSAMG  | g_cs   g_MG   | E_ext E_abs | PF_MG PF_in PF_ae
+  I-a: Urupina 0.5 ML, 30% RH (Maeli2)   | 0.011 | 1.5986  1.60 1.600 | 0.0027 0.0027 0.0027 | 0.9265 0.9268 | 0.7224 0.7223 |  1.01  0.99 |  0.2%  0.4%  0.4%
+  I-b: Urupina 1.0 ML, 50% RH (Maeli2)   | 0.029 | 1.5948  1.61 1.600 | 0.0026 0.0027 0.0028 | 0.9257 0.9271 | 0.7203 0.7211 |  1.03  1.02 |  1.1%  1.4%  1.6%
+  I-c: Urupina 1.0 ML, 90% RH (Maeli2)   | 0.077 | 1.5818  1.58 1.580 | 0.0025 0.0025 0.0026 | 0.9290 0.9316 | 0.7300 0.7267 |  1.05  1.00 |  2.2%  2.2%  2.2%
+  I-d: Urupina 1.0 ML, 95% RH (Maeli2)   | 0.120 | 1.5697  1.60 1.600 | 0.0024 0.0025 0.0025 | 0.9289 0.9346 | 0.7340 0.7263 |  1.10  1.05 |  5.5%  4.0%  4.0%
+  II-a: Mod. fs=5% H2SO4, 30% RH (u)     | 0.166 | 1.5676  1.59 1.590 | 0.0022 0.0024 0.0025 | 0.9283 0.9337 | 0.7376 0.7300 |  1.10  1.06 |  4.1%  2.0%  2.0%
+  II-b: Mod. fs=5% H2SO4, 70% RH (u)     | 0.268 | 1.5408  1.64 1.600 | 0.0019 0.0023 0.0023 | 0.9294 0.9402 | 0.7357 0.7412 |  1.20  1.14 | 12.8%  2.5%  6.1%
+  II-c: Mod. fs=5% H2SO4, 80% RH (u)     | 0.320 | 1.5261  1.71 1.600 | 0.0018 0.0023 0.0022 | 0.9305 0.9439 | 0.7258 0.7458 |  1.28  1.19 | 18.4%  5.0% 12.3%
+  II-d: Mod. fs=5% H2SO4, 90% RH (u)     | 0.424 | 1.4969  1.71 1.600 | 0.0015 0.0021 0.0020 | 0.9331 0.9502 | 0.7206 0.7557 |  1.43  1.28 | 21.8%  4.1% 13.7%
+  II-e: Mod. fs=5% H2SO4, 80% RH (c)     | 0.320 | 1.5261  1.52 1.525 | 0.0018 0.0018 0.0019 | 0.9504 0.9485 | 0.7273 0.7085 |  1.63  1.08 | 15.6% 15.9% 15.7%
+  II-f: Mod. fs=10% H2SO4, 80% RH (u)    | 0.485 | 1.4884  1.70 1.600 | 0.0013 0.0019 0.0018 | 0.9368 0.9532 | 0.7156 0.7591 |  1.52  1.29 | 22.5%  7.0% 14.5%
+  III-a: Plume fs=20% H2SO4, 50% RH (u)  | 0.510 | 1.4946  1.74 1.600 | 0.0013 0.0018 0.0017 | 0.9385 0.9547 | 0.7189 0.7589 |  1.57  1.29 | 24.1%  6.7% 13.8%
+  III-b: Plume fs=20% H2SO4, 80% RH (u)  | 0.653 | 1.4504  1.95 1.600 | 0.0009 0.0014 0.0013 | 0.9470 0.9638 | 0.6888 0.7739 |  1.94  1.38 | 34.7% 12.2% 26.3%
+  III-c: Plume fs=20% H2SO4, 90% RH (u)  | 0.746 | 1.4202  1.85 1.595 | 0.0006 0.0010 0.0009 | 0.9569 0.9723 | 0.6914 0.7899 |  2.38  1.37 | 38.1% 16.8% 24.0%
+  III-d: Plume fs=20% H2SO4, 80% RH (c)  | 0.653 | 1.4504  1.80 1.460 | 0.0009 0.0011 0.0010 | 0.9630 0.9703 | 0.6865 0.7359 |  2.52  1.25 | 28.7% 14.2% 27.7%
+  IV-a: (NH4)2SO4 fs=10%, 50% RH (dry)   | 0.141 | 1.5895  1.60 1.600 | 0.0023 0.0025 0.0025 | 0.9274 0.9313 | 0.7279 0.7229 |  1.10  1.07 |  0.9%  1.3%  1.3%
+  IV-b: (NH4)2SO4 fs=10%, 85% RH (aq)    | 0.422 | 1.5112  1.68 1.600 | 0.0015 0.0021 0.0019 | 0.9345 0.9499 | 0.7264 0.7522 |  1.42  1.25 | 19.1%  3.0% 11.1%
+  IV-c: NH4HSO4 fs=10%, 80% RH (aq)      | 0.370 | 1.5205  1.70 1.600 | 0.0017 0.0022 0.0021 | 0.9313 0.9459 | 0.7254 0.7483 |  1.34  1.23 | 20.1%  4.0% 11.6%
+  IV-d: CaSO4 fs=10%, 85% RH (control)   | 0.089 | 1.5954  1.59 1.595 | 0.0025 0.0026 0.0026 | 0.9264 0.9299 | 0.7261 0.7241 |  1.06  1.04 |  0.8%  0.9%  0.8%
+  Phase-function side-scattering diagnostic (III-b, 550 nm, Theta=105-135 deg): P_cs/P_MG = 2.58x - 2.84x (P_aer/P_cs = 0.46 - 0.54)
 
 [5] Spectral Evolution (370-950 nm) & Acid Fe-Dissolution Bounds (Baldo 2020)
   --- FRESH (f_sh=0.000) ---
-    370 nm: n_MG=1.6000 (n_inv 1.600) | k_abs=0.00400 (MG 0.00400, + 0.0%) | SSA=0.8629 (MG 0.8629) | g=0.7621 | E_ext=1.00 E_abs=1.00
-    470 nm: n_MG=1.6000 (n_inv 1.600) | k_abs=0.00380 (MG 0.00380, + 0.0%) | SSA=0.8891 (MG 0.8891) | g=0.7408 | E_ext=1.00 E_abs=1.00
-    520 nm: n_MG=1.6000 (n_inv 1.600) | k_abs=0.00280 (MG 0.00280, + 0.0%) | SSA=0.9214 (MG 0.9214) | g=0.7277 | E_ext=1.00 E_abs=1.00
-    590 nm: n_MG=1.6020 (n_inv 1.602) | k_abs=0.00260 (MG 0.00260, + 0.0%) | SSA=0.9323 (MG 0.9323) | g=0.7154 | E_ext=1.00 E_abs=1.00
-    660 nm: n_MG=1.6060 (n_inv 1.606) | k_abs=0.00260 (MG 0.00260, + 0.0%) | SSA=0.9367 (MG 0.9367) | g=0.7032 | E_ext=1.00 E_abs=1.00
-    880 nm: n_MG=1.6020 (n_inv 1.602) | k_abs=0.00220 (MG 0.00220, + 0.0%) | SSA=0.9567 (MG 0.9567) | g=0.6670 | E_ext=1.00 E_abs=1.00
-    950 nm: n_MG=1.6040 (n_inv 1.604) | k_abs=0.00220 (MG 0.00220, + 0.0%) | SSA=0.9600 (MG 0.9600) | g=0.6572 | E_ext=1.00 E_abs=1.00
+    370 nm: n_MG=1.6000 | n_inv=1.60 (PF  0.0%) n_aer=1.600 | k_abs=0.00400 k_inv=0.00400 (MG 0.00400, k_abs + 0.0%) | SSA=0.8629 (MG 0.8629) | g=0.7621 | E_ext=1.00 E_abs=1.00
+    470 nm: n_MG=1.6000 | n_inv=1.60 (PF  0.0%) n_aer=1.600 | k_abs=0.00380 k_inv=0.00380 (MG 0.00380, k_abs + 0.0%) | SSA=0.8891 (MG 0.8891) | g=0.7408 | E_ext=1.00 E_abs=1.00
+    520 nm: n_MG=1.6000 | n_inv=1.60 (PF  0.0%) n_aer=1.600 | k_abs=0.00280 k_inv=0.00280 (MG 0.00280, k_abs + 0.0%) | SSA=0.9214 (MG 0.9214) | g=0.7277 | E_ext=1.00 E_abs=1.00
+    590 nm: n_MG=1.6020 | n_inv=1.60 (PF  0.0%) n_aer=1.602 | k_abs=0.00260 k_inv=0.00260 (MG 0.00260, k_abs + 0.0%) | SSA=0.9323 (MG 0.9323) | g=0.7154 | E_ext=1.00 E_abs=1.00
+    660 nm: n_MG=1.6060 | n_inv=1.61 (PF  0.0%) n_aer=1.606 | k_abs=0.00260 k_inv=0.00260 (MG 0.00260, k_abs + 0.0%) | SSA=0.9367 (MG 0.9367) | g=0.7032 | E_ext=1.00 E_abs=1.00
+    880 nm: n_MG=1.6020 | n_inv=1.60 (PF  0.0%) n_aer=1.602 | k_abs=0.00220 k_inv=0.00220 (MG 0.00220, k_abs + 0.0%) | SSA=0.9567 (MG 0.9567) | g=0.6670 | E_ext=1.00 E_abs=1.00
+    950 nm: n_MG=1.6040 | n_inv=1.60 (PF  0.0%) n_aer=1.604 | k_abs=0.00220 k_inv=0.00220 (MG 0.00220, k_abs + 0.0%) | SSA=0.9600 (MG 0.9600) | g=0.6572 | E_ext=1.00 E_abs=1.00
     => EAE(470/880)=-0.052, AAE(370/950)=+1.236
   --- MOD-UNIF (5%, 80%) (f_sh=0.320) ---
-    370 nm: n_MG=1.5307 (n_inv 1.660) | k_abs=0.00345 (MG 0.00265, +29.9%) | SSA=0.8670 (MG 0.8913) | g=0.7623 | E_ext=1.28 E_abs=1.25
-    470 nm: n_MG=1.5263 (n_inv 1.660) | k_abs=0.00315 (MG 0.00251, +25.3%) | SSA=0.8959 (MG 0.9140) | g=0.7466 | E_ext=1.27 E_abs=1.19
-    520 nm: n_MG=1.5258 (n_inv 1.660) | k_abs=0.00228 (MG 0.00185, +23.2%) | SSA=0.9262 (MG 0.9390) | g=0.7336 | E_ext=1.27 E_abs=1.19
-    590 nm: n_MG=1.5266 (n_inv 1.660) | k_abs=0.00221 (MG 0.00172, +28.4%) | SSA=0.9365 (MG 0.9491) | g=0.7197 | E_ext=1.28 E_abs=1.20
-    660 nm: n_MG=1.5287 (n_inv 1.660) | k_abs=0.00212 (MG 0.00172, +23.7%) | SSA=0.9425 (MG 0.9529) | g=0.7130 | E_ext=1.26 E_abs=1.15
-    880 nm: n_MG=1.5251 (n_inv 1.660) | k_abs=0.00165 (MG 0.00145, +13.5%) | SSA=0.9614 (MG 0.9667) | g=0.6864 | E_ext=1.25 E_abs=1.11
-    950 nm: n_MG=1.5260 (n_inv 1.630) | k_abs=0.00166 (MG 0.00145, +14.5%) | SSA=0.9630 (MG 0.9686) | g=0.6776 | E_ext=1.24 E_abs=1.15
+    370 nm: n_MG=1.5307 | n_inv=1.68 (PF  3.9%) n_aer=1.600 | k_abs=0.00345 k_inv=0.00334 (MG 0.00265, k_abs +29.9%) | SSA=0.8670 (MG 0.8913) | g=0.7623 | E_ext=1.28 E_abs=1.25
+    470 nm: n_MG=1.5263 | n_inv=1.69 (PF  3.1%) n_aer=1.595 | k_abs=0.00315 k_inv=0.00307 (MG 0.00251, k_abs +25.3%) | SSA=0.8959 (MG 0.9140) | g=0.7466 | E_ext=1.27 E_abs=1.19
+    520 nm: n_MG=1.5258 | n_inv=1.69 (PF  3.8%) n_aer=1.600 | k_abs=0.00228 k_inv=0.00223 (MG 0.00185, k_abs +23.2%) | SSA=0.9262 (MG 0.9390) | g=0.7336 | E_ext=1.27 E_abs=1.19
+    590 nm: n_MG=1.5266 | n_inv=1.74 (PF  5.5%) n_aer=1.600 | k_abs=0.00221 k_inv=0.00204 (MG 0.00172, k_abs +28.4%) | SSA=0.9365 (MG 0.9491) | g=0.7197 | E_ext=1.28 E_abs=1.20
+    660 nm: n_MG=1.5287 | n_inv=1.72 (PF  4.4%) n_aer=1.600 | k_abs=0.00212 k_inv=0.00200 (MG 0.00172, k_abs +23.7%) | SSA=0.9425 (MG 0.9529) | g=0.7130 | E_ext=1.26 E_abs=1.15
+    880 nm: n_MG=1.5251 | n_inv=1.67 (PF  3.6%) n_aer=1.600 | k_abs=0.00165 k_inv=0.00166 (MG 0.00145, k_abs +13.5%) | SSA=0.9614 (MG 0.9667) | g=0.6864 | E_ext=1.25 E_abs=1.11
+    950 nm: n_MG=1.5260 | n_inv=1.68 (PF  3.3%) n_aer=1.600 | k_abs=0.00166 k_inv=0.00166 (MG 0.00145, k_abs +14.5%) | SSA=0.9630 (MG 0.9686) | g=0.6776 | E_ext=1.24 E_abs=1.15
     => EAE(470/880)=-0.018, AAE(370/950)=+1.324
   --- PLUME-80 (20%, 80%) (f_sh=0.653) ---
-    370 nm: n_MG=1.4603 (n_inv 1.660) | k_abs=0.00216 (MG 0.00132, +62.8%) | SSA=0.8931 (MG 0.9291) | g=0.7262 | E_ext=1.97 E_abs=1.54
-    470 nm: n_MG=1.4516 (n_inv 1.660) | k_abs=0.00197 (MG 0.00125, +57.3%) | SSA=0.9180 (MG 0.9452) | g=0.7043 | E_ext=1.95 E_abs=1.44
-    520 nm: n_MG=1.4507 (n_inv 1.660) | k_abs=0.00141 (MG 0.00092, +52.7%) | SSA=0.9426 (MG 0.9614) | g=0.6977 | E_ext=1.94 E_abs=1.42
-    590 nm: n_MG=1.4502 (n_inv 1.660) | k_abs=0.00127 (MG 0.00086, +48.3%) | SSA=0.9527 (MG 0.9669) | g=0.6828 | E_ext=1.96 E_abs=1.37
-    660 nm: n_MG=1.4505 (n_inv 1.660) | k_abs=0.00128 (MG 0.00085, +49.5%) | SSA=0.9577 (MG 0.9708) | g=0.6711 | E_ext=1.97 E_abs=1.31
-    880 nm: n_MG=1.4472 (n_inv 1.660) | k_abs=0.00101 (MG 0.00072, +40.0%) | SSA=0.9734 (MG 0.9803) | g=0.6486 | E_ext=2.01 E_abs=1.23
-    950 nm: n_MG=1.4472 (n_inv 1.660) | k_abs=0.00102 (MG 0.00072, +40.8%) | SSA=0.9754 (MG 0.9820) | g=0.6428 | E_ext=2.01 E_abs=1.24
+    370 nm: n_MG=1.4603 | n_inv=1.93 (PF 11.1%) n_aer=1.600 | k_abs=0.00216 k_inv=0.00203 (MG 0.00132, k_abs +62.8%) | SSA=0.8931 (MG 0.9291) | g=0.7262 | E_ext=1.97 E_abs=1.54
+    470 nm: n_MG=1.4516 | n_inv=1.99 (PF 11.9%) n_aer=1.600 | k_abs=0.00197 k_inv=0.00182 (MG 0.00125, k_abs +57.3%) | SSA=0.9180 (MG 0.9452) | g=0.7043 | E_ext=1.95 E_abs=1.44
+    520 nm: n_MG=1.4507 | n_inv=1.99 (PF 11.3%) n_aer=1.600 | k_abs=0.00141 k_inv=0.00132 (MG 0.00092, k_abs +52.7%) | SSA=0.9426 (MG 0.9614) | g=0.6977 | E_ext=1.94 E_abs=1.42
+    590 nm: n_MG=1.4502 | n_inv=1.95 (PF 12.1%) n_aer=1.595 | k_abs=0.00127 k_inv=0.00123 (MG 0.00086, k_abs +48.3%) | SSA=0.9527 (MG 0.9669) | g=0.6828 | E_ext=1.96 E_abs=1.37
+    660 nm: n_MG=1.4505 | n_inv=2.03 (PF 10.2%) n_aer=1.600 | k_abs=0.00128 k_inv=0.00121 (MG 0.00085, k_abs +49.5%) | SSA=0.9577 (MG 0.9708) | g=0.6711 | E_ext=1.97 E_abs=1.31
+    880 nm: n_MG=1.4472 | n_inv=2.03 (PF  8.3%) n_aer=1.595 | k_abs=0.00101 k_inv=0.00092 (MG 0.00072, k_abs +40.0%) | SSA=0.9734 (MG 0.9803) | g=0.6486 | E_ext=2.01 E_abs=1.23
+    950 nm: n_MG=1.4472 | n_inv=2.04 (PF  8.6%) n_aer=1.580 | k_abs=0.00102 k_inv=0.00089 (MG 0.00072, k_abs +40.8%) | SSA=0.9754 (MG 0.9820) | g=0.6428 | E_ext=2.01 E_abs=1.24
     => EAE(470/880)=-0.097, AAE(370/950)=+1.469
   --- PLUME-90 (20%, 90%) (f_sh=0.746) ---
-    370 nm: n_MG=1.4296 (n_inv 1.660) | k_abs=0.00154 (MG 0.00096, +60.7%) | SSA=0.9117 (MG 0.9414) | g=0.7176 | E_ext=2.41 E_abs=1.55
-    470 nm: n_MG=1.4218 (n_inv 1.660) | k_abs=0.00145 (MG 0.00091, +59.6%) | SSA=0.9314 (MG 0.9554) | g=0.7049 | E_ext=2.36 E_abs=1.46
-    520 nm: n_MG=1.4207 (n_inv 1.660) | k_abs=0.00105 (MG 0.00067, +57.3%) | SSA=0.9522 (MG 0.9689) | g=0.6923 | E_ext=2.36 E_abs=1.44
-    590 nm: n_MG=1.4198 (n_inv 1.660) | k_abs=0.00095 (MG 0.00062, +53.2%) | SSA=0.9613 (MG 0.9742) | g=0.6873 | E_ext=2.38 E_abs=1.36
-    660 nm: n_MG=1.4196 (n_inv 1.660) | k_abs=0.00097 (MG 0.00062, +56.8%) | SSA=0.9653 (MG 0.9775) | g=0.6782 | E_ext=2.39 E_abs=1.31
-    880 nm: n_MG=1.4166 (n_inv 1.660) | k_abs=0.00078 (MG 0.00052, +49.4%) | SSA=0.9782 (MG 0.9850) | g=0.6616 | E_ext=2.45 E_abs=1.23
-    950 nm: n_MG=1.4163 (n_inv 1.660) | k_abs=0.00076 (MG 0.00052, +45.6%) | SSA=0.9798 (MG 0.9856) | g=0.6558 | E_ext=2.46 E_abs=1.24
+    370 nm: n_MG=1.4296 | n_inv=1.94 (PF 18.3%) n_aer=1.600 | k_abs=0.00154 k_inv=0.00144 (MG 0.00096, k_abs +60.7%) | SSA=0.9117 (MG 0.9414) | g=0.7176 | E_ext=2.41 E_abs=1.55
+    470 nm: n_MG=1.4218 | n_inv=1.91 (PF 17.0%) n_aer=1.585 | k_abs=0.00145 k_inv=0.00133 (MG 0.00091, k_abs +59.6%) | SSA=0.9314 (MG 0.9554) | g=0.7049 | E_ext=2.36 E_abs=1.46
+    520 nm: n_MG=1.4207 | n_inv=1.88 (PF 18.3%) n_aer=1.600 | k_abs=0.00105 k_inv=0.00097 (MG 0.00067, k_abs +57.3%) | SSA=0.9522 (MG 0.9689) | g=0.6923 | E_ext=2.36 E_abs=1.44
+    590 nm: n_MG=1.4198 | n_inv=1.86 (PF 18.4%) n_aer=1.600 | k_abs=0.00095 k_inv=0.00085 (MG 0.00062, k_abs +53.2%) | SSA=0.9613 (MG 0.9742) | g=0.6873 | E_ext=2.38 E_abs=1.36
+    660 nm: n_MG=1.4196 | n_inv=1.86 (PF 17.5%) n_aer=1.600 | k_abs=0.00097 k_inv=0.00086 (MG 0.00062, k_abs +56.8%) | SSA=0.9653 (MG 0.9775) | g=0.6782 | E_ext=2.39 E_abs=1.31
+    880 nm: n_MG=1.4166 | n_inv=1.79 (PF 17.6%) n_aer=1.580 | k_abs=0.00078 k_inv=0.00068 (MG 0.00052, k_abs +49.4%) | SSA=0.9782 (MG 0.9850) | g=0.6616 | E_ext=2.45 E_abs=1.23
+    950 nm: n_MG=1.4163 | n_inv=1.80 (PF 18.1%) n_aer=1.590 | k_abs=0.00076 k_inv=0.00067 (MG 0.00052, k_abs +45.6%) | SSA=0.9798 (MG 0.9856) | g=0.6558 | E_ext=2.46 E_abs=1.24
     => EAE(470/880)=-0.113, AAE(370/950)=+1.470
   Acid Fe-dissolution sensitivity (550 nm, RH=80%):
-    fs=10% | 0% leached (conserved core) : k_abs=0.00187, SSA=0.9368, E_abs=1.286, MAC=0.0457 m^2/g
-    fs=10% | 15% leached (MIR45/H55)     : k_abs=0.00158, SSA=0.9455, E_abs=1.109, MAC=0.0395 m^2/g
-    fs=10% | 30% leached (D3/Maeli2)     : k_abs=0.00129, SSA=0.9544, E_abs=0.927, MAC=0.0330 m^2/g
-    fs=20% | 0% leached (conserved core) : k_abs=0.00135, SSA=0.9470, E_abs=1.380, MAC=0.0491 m^2/g
-    fs=20% | 15% leached (MIR45/H55)     : k_abs=0.00114, SSA=0.9543, E_abs=1.190, MAC=0.0423 m^2/g
-    fs=20% | 30% leached (D3/Maeli2)     : k_abs=0.00093, SSA=0.9618, E_abs=0.994, MAC=0.0354 m^2/g
+    fs=10% | 0% leached (conserved core) : k_abs=0.00187, k_inv=0.00175, SSA=0.9368, E_abs=1.286, MAC=0.0457 m^2/g
+    fs=10% | 15% leached (MIR45/H55)     : k_abs=0.00158, k_inv=0.00147, SSA=0.9455, E_abs=1.109, MAC=0.0395 m^2/g
+    fs=10% | 30% leached (D3/Maeli2)     : k_abs=0.00129, k_inv=0.00119, SSA=0.9544, E_abs=0.927, MAC=0.0330 m^2/g
+    fs=20% | 0% leached (conserved core) : k_abs=0.00135, k_inv=0.00130, SSA=0.9470, E_abs=1.380, MAC=0.0491 m^2/g
+    fs=20% | 15% leached (MIR45/H55)     : k_abs=0.00114, k_inv=0.00110, SSA=0.9543, E_abs=1.190, MAC=0.0423 m^2/g
+    fs=20% | 30% leached (D3/Maeli2)     : k_abs=0.00093, k_inv=0.00090, SSA=0.9618, E_abs=0.994, MAC=0.0354 m^2/g
 
-[6] Aged vs Fresh Variability Decomposition (550 & 880 nm, 5 hotspots x 25 H2SO4 states)
-  wl=550 nm:
-    n_MG : Fresh [1.6000,1.6043] (rng=0.0043, SD=0.0017) | Aged [1.4200,1.6003] (rng=0.1803, SD=0.0500) | Ratio rng= 42.1x, SD= 29.2x
-    k_MG : Fresh [0.0020,0.0036] (rng=0.0016, SD=0.0005) | Aged [0.0005,0.0035] (rng=0.0030, SD=0.0007) | Ratio rng=  1.9x, SD=  1.3x
-    SSA  : Fresh [0.9063,0.9426] (rng=0.0363, SD=0.0124) | Aged [0.9056,0.9675] (rng=0.0619, SD=0.0140) | Ratio rng=  1.7x, SD=  1.1x
-    g    : Fresh [0.7169,0.7289] (rng=0.0120, SD=0.0041) | Aged [0.6862,0.7457] (rng=0.0595, SD=0.0143) | Ratio rng=  5.0x, SD=  3.5x
-  wl=880 nm:
-    n_MG : Fresh [1.6000,1.6100] (rng=0.0100, SD=0.0040) | Aged [1.4161,1.6058] (rng=0.1896, SD=0.0515) | Ratio rng= 19.0x, SD= 12.9x
-    k_MG : Fresh [0.0020,0.0030] (rng=0.0010, SD=0.0004) | Aged [0.0005,0.0029] (rng=0.0025, SD=0.0006) | Ratio rng=  2.5x, SD=  1.4x
-    SSA  : Fresh [0.9432,0.9607] (rng=0.0176, SD=0.0069) | Aged [0.9406,0.9801] (rng=0.0395, SD=0.0088) | Ratio rng=  2.2x, SD=  1.3x
-    g    : Fresh [0.6631,0.6723] (rng=0.0091, SD=0.0029) | Aged [0.6454,0.6927] (rng=0.0474, SD=0.0115) | Ratio rng=  5.2x, SD=  3.9x
+[6] Aged vs Fresh Absolute Variability Across Explicit (f_s, RH) Grids (vs Baldo 2023 Uncertainties)
+  Baldo et al. (2023) fresh-dust baseline uncertainties: n_avg rounded to 1.60/1.61 (per-sample +/-0.01 to +/-0.02,
+  stated overall <2% ~ +/-0.032; Table S4 sensitivity envelope 1.57-1.63 width 0.06); k_avg up to 99%; SSA +/-0.01-0.08.
 
-[7A] AERONET Sun-Sky Retrieval Biases (440/675/870/1020 nm, npd=64, 273.15 K)
-  Case                           | f_sh  | n440_MG n440_in | k440_ab SSA440 | EAE    AAE    | M_vol%  M_ext%  | PF_MG% PF_in%
-  Fresh baseline                 | 0.000 |  1.6000   1.600 | 0.00386 0.8823 | -0.077 +1.264 |   +0.0%   +0.0% |   0.0%   0.0%
-  I-d: Urupina 1 ML, 95% RH      | 0.120 |  1.5695   1.600 | 0.00355 0.8863 | -0.048 +1.435 |  +13.6%  +10.0% |   7.0%   6.4%
-  II-c: Mod. fs=5%, 80% RH (u)   | 0.320 |  1.5268   1.660 | 0.00330 0.8881 | -0.026 +1.474 |  +47.1%  +28.1% |  17.9%   5.0%
-  II-e: Mod. fs=5%, 80% RH (c)   | 0.320 |  1.5268   1.660 | 0.00282 0.9173 | +0.008 +1.529 |  +47.1%  +64.0% |  13.4%   8.3%
-  III-b: Plume fs=20%, 80% RH    | 0.653 |  1.4527   1.660 | 0.00205 0.9114 | -0.107 +1.635 | +188.5%  +95.5% |  36.7%  24.1%
-  III-c: Plume fs=20%, 90% RH    | 0.746 |  1.4229   1.660 | 0.00148 0.9267 | -0.105 +1.650 | +294.1% +137.9% |  41.6%  21.9%
-  IV-b: (NH4)2SO4 fs=10%, 85%RH  | 0.422 |  1.5117   1.660 | 0.00300 0.8913 | -0.065 +1.492 |  +73.0%  +41.2% |  20.6%   3.4%
-  IV-d: CaSO4 fs=10%, 85% RH     | 0.089 |  1.5946   1.600 | 0.00367 0.8841 | -0.066 +1.364 |   +9.8%   +5.8% |   1.1%   1.4%
+  wl=550 nm | Fresh (5 hotspots, rounded Table 3): n=[1.6000,1.6043] (span 0.0043), k=[0.0020,0.0036] (span 0.0016), SSA=[0.9063,0.9426] (span 0.0363), g=[0.7169,0.7289] (span 0.0120)
+    Monolayer-only (0.5-1.0 ML Maeli2, RH=30-95%): n_MG=[1.5727,1.6020] (span=0.0293, within <2% fresh unc.)
+    Moderate grid (fs=0.5-5%, RH=30-90%, 5x15):
+      n_MG  : [1.4964, 1.6003] | abs span=0.1039, SD=0.0279
+      k_MG  : [0.0011, 0.0035] | abs span=0.0024, SD=0.0006
+      SSA_cs: [0.9056, 0.9488] | abs span=0.0431, SD=0.0124
+      g_cs  : [0.7160, 0.7457] | abs span=0.0298, SD=0.0075
+    Full grid (fs=0.5-20%, RH=30-90%, 5x25):
+      n_MG  : [1.4200, 1.6003] | abs span=0.1803, SD=0.0500
+      k_MG  : [0.0005, 0.0035] | abs span=0.0030, SD=0.0007
+      SSA_cs: [0.9056, 0.9675] | abs span=0.0619, SD=0.0140
+      g_cs  : [0.6862, 0.7457] | abs span=0.0595, SD=0.0143
+    Humid sub-Arctic (fs=0.5-20%, RH=50-90%, 5x20):
+      n_MG  : [1.4200, 1.5988] | abs span=0.1788, SD=0.0517
+      k_MG  : [0.0005, 0.0035] | abs span=0.0030, SD=0.0007
+      SSA_cs: [0.9056, 0.9675] | abs span=0.0619, SD=0.0142
+      g_cs  : [0.6862, 0.7457] | abs span=0.0595, SD=0.0152
+
+  wl=880 nm | Fresh (5 hotspots, rounded Table 3): n=[1.6000,1.6100] (span 0.0100), k=[0.0020,0.0030] (span 0.0010), SSA=[0.9432,0.9607] (span 0.0176), g=[0.6631,0.6723] (span 0.0091)
+    Monolayer-only (0.5-1.0 ML Maeli2, RH=30-95%): n_MG=[1.5770,1.6076] (span=0.0306, within <2% fresh unc.)
+    Moderate grid (fs=0.5-5%, RH=30-90%, 5x15):
+      n_MG  : [1.4942, 1.6058] | abs span=0.1116, SD=0.0288
+      k_MG  : [0.0011, 0.0029] | abs span=0.0018, SD=0.0004
+      SSA_cs: [0.9406, 0.9663] | abs span=0.0257, SD=0.0072
+      g_cs  : [0.6595, 0.6902] | abs span=0.0307, SD=0.0085
+    Full grid (fs=0.5-20%, RH=30-90%, 5x25):
+      n_MG  : [1.4161, 1.6058] | abs span=0.1896, SD=0.0515
+      k_MG  : [0.0005, 0.0029] | abs span=0.0025, SD=0.0006
+      SSA_cs: [0.9406, 0.9801] | abs span=0.0395, SD=0.0088
+      g_cs  : [0.6454, 0.6927] | abs span=0.0474, SD=0.0115
+    Humid sub-Arctic (fs=0.5-20%, RH=50-90%, 5x20):
+      n_MG  : [1.4161, 1.6042] | abs span=0.1881, SD=0.0532
+      k_MG  : [0.0005, 0.0029] | abs span=0.0024, SD=0.0006
+      SSA_cs: [0.9406, 0.9801] | abs span=0.0395, SD=0.0090
+      g_cs  : [0.6454, 0.6902] | abs span=0.0449, SD=0.0119
+
+[7A] AERONET Sun-Sky Retrieval Analysis (440/675/870/1020 nm, npd=64, 273.15 K)
+  Case                           | f_sh  | n440_MG n440_in n440_ae | k440_ab k440_in SSA440 | EAE    AAE    | M_vol%  M_ext%  | PF_MG PF_in PF_ae
+  Fresh baseline                 | 0.000 |  1.6000    1.60   1.600 | 0.00386 0.00386 0.8823 | -0.077 +1.264 |   +0.0%   +0.0% |  0.0%  0.0%  0.0%
+  I-d: Urupina 1 ML, 95% RH      | 0.120 |  1.5695    1.60   1.600 | 0.00355 0.00358 0.8863 | -0.048 +1.435 |  +13.6%  +10.0% |  7.0%  6.4%  6.4%
+  II-c: Mod. fs=5%, 80% RH (u)   | 0.320 |  1.5268    1.70   1.600 | 0.00330 0.00319 0.8881 | -0.026 +1.474 |  +47.1%  +28.1% | 17.9%  3.8% 10.4%
+  II-e: Mod. fs=5%, 80% RH (c)   | 0.320 |  1.5268    1.74   1.600 | 0.00282 0.00268 0.9173 | +0.008 +1.529 |  +47.1%  +64.0% | 13.4%  9.2%  8.8%
+  III-b: Plume fs=20%, 80% RH    | 0.653 |  1.4527    1.92   1.575 | 0.00205 0.00187 0.9114 | -0.107 +1.635 | +188.5%  +95.5% | 36.7% 13.3% 27.9%
+  III-c: Plume fs=20%, 90% RH    | 0.746 |  1.4229    1.92   1.595 | 0.00148 0.00137 0.9267 | -0.105 +1.650 | +294.1% +137.9% | 41.6% 17.3% 26.3%
+  IV-b: (NH4)2SO4 fs=10%, 85%RH  | 0.422 |  1.5117    1.67   1.600 | 0.00300 0.00291 0.8913 | -0.065 +1.492 |  +73.0%  +41.2% | 20.6%  2.9%  9.7%
+  IV-d: CaSO4 fs=10%, 85% RH     | 0.089 |  1.5946    1.60   1.595 | 0.00367 0.00371 0.8841 | -0.066 +1.364 |   +9.8%   +5.8% |  1.1%  1.4%  1.0%
+  AERONET longer-band inversions (675 / 870 / 1020 nm):
+    II-c (5%, 80% RH)    | 675nm: n_MG=1.528/n_inv=1.70(PF 2.7%)/n_aer=1.600(PF 10.7%) | 870nm: n_MG=1.525/n_inv=1.69(PF 3.1%)/n_aer=1.590(PF 9.7%) | 1020nm: n_MG=1.525/n_inv=1.63(PF 5.4%)/n_aer=1.600(PF 6.1%)
+    III-b (20%, 80% RH)  | 675nm: n_MG=1.450/n_inv=2.01(PF 10.6%)/n_aer=1.600(PF 28.4%) | 870nm: n_MG=1.447/n_inv=2.01(PF 8.4%)/n_aer=1.600(PF 28.5%) | 1020nm: n_MG=1.446/n_inv=2.03(PF 8.3%)/n_aer=1.600(PF 26.9%)
+    III-c (20%, 90% RH)  | 675nm: n_MG=1.419/n_inv=1.83(PF 15.8%)/n_aer=1.590(PF 26.5%) | 870nm: n_MG=1.417/n_inv=1.84(PF 19.5%)/n_aer=1.600(PF 25.5%) | 1020nm: n_MG=1.415/n_inv=1.80(PF 18.5%)/n_aer=1.585(PF 22.9%)
 
 [7B] Passive Satellite SW Retrieval Biases (MODIS 550 nm, SZA=60, VZA=20, dphi=120 deg, npd=64)
 
   Surface: North Atlantic Ocean (rho_s=0.02) (clear R=0.0714, fresh_0.30 alb=0.1663)
-    Case                           | E_ext E_abs P(129) | tau_ret dTau%    | dM_tot%  | dAlb(M) 
+    Case                           | E_ext E_abs P(128) | tau_ret dTau%    | dM_tot%  | dAlb(M) 
     Fresh baseline                 |  1.00  1.00  0.101 |   0.300    -0.0% |    -0.0% | +0.00000
     I-d: Urupina 1 ML, 95% RH      |  1.10  1.05  0.096 |   0.293    -2.4% |    +7.2% | +0.00360
     II-c: Mod. fs=5%, 80% RH (u)   |  1.28  1.19  0.126 |   0.345   +14.8% |   +45.4% | +0.01371
@@ -134,7 +169,7 @@ PC-009925 VERIFICATION SUITE: SULFATE AGING OF ICELANDIC VOLCANIC DUST
     IV-d: CaSO4 fs=10%, 85% RH     |  1.06  1.04  0.093 |   0.289    -3.7% |    +2.0% | +0.00252
 
   Surface: Sub-Arctic Land (rho_s=0.12) (clear R=0.1590, fresh_0.30 alb=0.2335)
-    Case                           | E_ext E_abs P(129) | tau_ret dTau%    | dM_tot%  | dAlb(M) 
+    Case                           | E_ext E_abs P(128) | tau_ret dTau%    | dM_tot%  | dAlb(M) 
     Fresh baseline                 |  1.00  1.00  0.101 |   0.299    -0.3% |    -0.3% | +0.00000
     I-d: Urupina 1 ML, 95% RH      |  1.10  1.05  0.096 |   0.303    +1.1% |   +11.0% | +0.00275
     II-c: Mod. fs=5%, 80% RH (u)   |  1.28  1.19  0.126 |   0.445   +48.3% |   +80.3% | +0.01037
@@ -145,7 +180,7 @@ PC-009925 VERIFICATION SUITE: SULFATE AGING OF ICELANDIC VOLCANIC DUST
     IV-d: CaSO4 fs=10%, 85% RH     |  1.06  1.04  0.093 |   0.272    -9.2% |    -3.7% | +0.00184
 
   Surface: Arctic Snow/Sea-Ice (rho_s=0.80) (clear R=0.7960, fresh_0.30 alb=0.7420)
-    Case                           | E_ext E_abs P(129) | tau_ret dTau%    | dM_tot%  | dAlb(M) 
+    Case                           | E_ext E_abs P(128) | tau_ret dTau%    | dM_tot%  | dAlb(M) 
     Fresh baseline                 |  1.00  1.00  0.101 |   0.300    +0.1% |    +0.1% | +0.00000
     I-d: Urupina 1 ML, 95% RH      |  1.10  1.05  0.096 |   0.286    -4.7% |    +4.6% | -0.00260
     II-c: Mod. fs=5%, 80% RH (u)   |  1.28  1.19  0.126 |   0.273    -9.1% |   +16.0% | -0.01036
@@ -156,15 +191,279 @@ PC-009925 VERIFICATION SUITE: SULFATE AGING OF ICELANDIC VOLCANIC DUST
     IV-b: (NH4)2SO4 fs=10%, 85%RH  |  1.42  1.25  0.117 |   0.266   -11.5% |   +25.4% | -0.01305
     IV-d: CaSO4 fs=10%, 85% RH     |  1.06  1.04  0.093 |   0.298    -0.6% |    +5.1% | -0.00248
 
-[7C] Active Lidar (CALIOP V4 Fernald-Klett at 532 nm, assumed S_fresh = 44 sr)
-  Strong hygroscopic sphericization (30 sr)  | tau=0.10:  +64.9% | 0.30: +101.5% | 0.60:DIVERGED | 1.00:DIVERGED | dM(0.3): +293.0%
-  CALIOP dusty-marine aged (37 sr)           | tau=0.10:  +25.3% | 0.30:  +34.1% | 0.60:  +62.8% | 1.00:DIVERGED | dM(0.3): +103.8%
-  DeLiAn volcanic ash / sulfate (50 sr)      | tau=0.10:  -15.4% | 0.30:  -18.5% | 0.60:  -24.1% | 1.00:  -33.1% | dM(0.3):   +1.9%
-  CALIOP polluted dust (55 sr)               | tau=0.10:  -25.4% | 0.30:  -29.8% | 0.60:  -37.0% | 1.00:  -47.1% | dM(0.3):  -12.2%
+[7C] Spherical Core-Shell Mie Lidar Ratios (355/532/1064 nm) & Parametric CALIOP V4 Fernald-Klett Sensitivity
+  [7C-1] Spherical Core-Shell vs MG Mie Lidar Ratios S = 4*pi / (SSA * P(180)) (caveat: 180-deg sphere glory!):
+  wl= 355 nm | Fresh spherical S = 11.17 sr:
+    I-c: Urupina 1.0 ML, 90% RH (Maeli2)   | f_sh=0.077 | S_cs= 14.60 sr (1.31x) | S_MG= 12.92 sr | E_ext=1.065 | E_back= 0.82
+    I-d: Urupina 1.0 ML, 95% RH (Maeli2)   | f_sh=0.120 | S_cs= 19.79 sr (1.77x) | S_MG= 15.94 sr | E_ext=1.096 | E_back= 0.62
+    II-a: Mod. fs=5% H2SO4, 30% RH (u)     | f_sh=0.166 | S_cs= 10.98 sr (0.98x) | S_MG= 14.03 sr | E_ext=1.118 | E_back= 1.14
+    II-c: Mod. fs=5% H2SO4, 80% RH (u)     | f_sh=0.320 | S_cs=  8.91 sr (0.80x) | S_MG= 21.10 sr | E_ext=1.285 | E_back= 1.61
+    II-d: Mod. fs=5% H2SO4, 90% RH (u)     | f_sh=0.424 | S_cs=  7.45 sr (0.67x) | S_MG= 24.00 sr | E_ext=1.416 | E_back= 2.12
+    II-e: Mod. fs=5% H2SO4, 80% RH (c)     | f_sh=0.320 | S_cs=  9.37 sr (0.84x) | S_MG= 14.23 sr | E_ext=1.611 | E_back= 1.92
+    II-f: Mod. fs=10% H2SO4, 80% RH (u)    | f_sh=0.485 | S_cs=  7.15 sr (0.64x) | S_MG= 23.54 sr | E_ext=1.524 | E_back= 2.38
+    III-a: Plume fs=20% H2SO4, 50% RH (u)  | f_sh=0.510 | S_cs=  6.06 sr (0.54x) | S_MG= 21.28 sr | E_ext=1.569 | E_back= 2.89
+    III-b: Plume fs=20% H2SO4, 80% RH (u)  | f_sh=0.653 | S_cs=  3.46 sr (0.31x) | S_MG= 24.31 sr | E_ext=1.969 | E_back= 6.35
+    III-c: Plume fs=20% H2SO4, 90% RH (u)  | f_sh=0.746 | S_cs=  3.99 sr (0.36x) | S_MG= 24.16 sr | E_ext=2.394 | E_back= 6.70
+    III-d: Plume fs=20% H2SO4, 80% RH (c)  | f_sh=0.653 | S_cs=  8.23 sr (0.74x) | S_MG= 21.22 sr | E_ext=2.721 | E_back= 3.70
+    IV-b: (NH4)2SO4 fs=10%, 85% RH (aq)    | f_sh=0.422 | S_cs=  7.20 sr (0.64x) | S_MG= 23.88 sr | E_ext=1.413 | E_back= 2.19
+    IV-d: CaSO4 fs=10%, 85% RH (control)   | f_sh=0.089 | S_cs= 13.21 sr (1.18x) | S_MG= 12.98 sr | E_ext=1.061 | E_back= 0.90
+  wl= 532 nm | Fresh spherical S = 7.59 sr:
+    I-c: Urupina 1.0 ML, 90% RH (Maeli2)   | f_sh=0.077 | S_cs=  9.11 sr (1.20x) | S_MG=  9.07 sr | E_ext=1.055 | E_back= 0.88
+    I-d: Urupina 1.0 ML, 95% RH (Maeli2)   | f_sh=0.120 | S_cs=  9.29 sr (1.22x) | S_MG=  9.33 sr | E_ext=1.098 | E_back= 0.90
+    II-a: Mod. fs=5% H2SO4, 30% RH (u)     | f_sh=0.166 | S_cs=  9.47 sr (1.25x) | S_MG= 10.40 sr | E_ext=1.104 | E_back= 0.89
+    II-c: Mod. fs=5% H2SO4, 80% RH (u)     | f_sh=0.320 | S_cs=  8.24 sr (1.09x) | S_MG= 15.54 sr | E_ext=1.272 | E_back= 1.17
+    II-d: Mod. fs=5% H2SO4, 90% RH (u)     | f_sh=0.424 | S_cs=  5.20 sr (0.69x) | S_MG= 18.44 sr | E_ext=1.429 | E_back= 2.08
+    II-e: Mod. fs=5% H2SO4, 80% RH (c)     | f_sh=0.320 | S_cs= 12.91 sr (1.70x) | S_MG= 13.49 sr | E_ext=1.628 | E_back= 0.96
+    II-f: Mod. fs=10% H2SO4, 80% RH (u)    | f_sh=0.485 | S_cs=  4.71 sr (0.62x) | S_MG= 20.15 sr | E_ext=1.525 | E_back= 2.46
+    III-a: Plume fs=20% H2SO4, 50% RH (u)  | f_sh=0.510 | S_cs=  5.53 sr (0.73x) | S_MG= 20.14 sr | E_ext=1.567 | E_back= 2.15
+    III-b: Plume fs=20% H2SO4, 80% RH (u)  | f_sh=0.653 | S_cs=  4.90 sr (0.65x) | S_MG= 20.52 sr | E_ext=1.939 | E_back= 3.01
+    III-c: Plume fs=20% H2SO4, 90% RH (u)  | f_sh=0.746 | S_cs=  5.27 sr (0.69x) | S_MG= 20.52 sr | E_ext=2.374 | E_back= 3.42
+    III-d: Plume fs=20% H2SO4, 80% RH (c)  | f_sh=0.653 | S_cs=  7.10 sr (0.93x) | S_MG= 18.30 sr | E_ext=2.468 | E_back= 2.64
+    IV-b: (NH4)2SO4 fs=10%, 85% RH (aq)    | f_sh=0.422 | S_cs=  6.28 sr (0.83x) | S_MG= 17.86 sr | E_ext=1.422 | E_back= 1.72
+    IV-d: CaSO4 fs=10%, 85% RH (control)   | f_sh=0.089 | S_cs=  7.60 sr (1.00x) | S_MG=  7.49 sr | E_ext=1.056 | E_back= 1.06
+  wl=1064 nm | Fresh spherical S = 5.60 sr:
+    I-c: Urupina 1.0 ML, 90% RH (Maeli2)   | f_sh=0.077 | S_cs=  6.05 sr (1.08x) | S_MG=  6.15 sr | E_ext=1.056 | E_back= 0.98
+    I-d: Urupina 1.0 ML, 95% RH (Maeli2)   | f_sh=0.120 | S_cs=  6.40 sr (1.14x) | S_MG=  6.17 sr | E_ext=1.096 | E_back= 0.96
+    II-a: Mod. fs=5% H2SO4, 30% RH (u)     | f_sh=0.166 | S_cs=  7.20 sr (1.29x) | S_MG=  6.86 sr | E_ext=1.092 | E_back= 0.85
+    II-c: Mod. fs=5% H2SO4, 80% RH (u)     | f_sh=0.320 | S_cs=  9.34 sr (1.67x) | S_MG=  9.38 sr | E_ext=1.231 | E_back= 0.74
+    II-d: Mod. fs=5% H2SO4, 90% RH (u)     | f_sh=0.424 | S_cs= 10.68 sr (1.91x) | S_MG= 13.46 sr | E_ext=1.371 | E_back= 0.72
+    II-e: Mod. fs=5% H2SO4, 80% RH (c)     | f_sh=0.320 | S_cs= 11.79 sr (2.11x) | S_MG= 10.79 sr | E_ext=1.496 | E_back= 0.71
+    II-f: Mod. fs=10% H2SO4, 80% RH (u)    | f_sh=0.485 | S_cs= 12.35 sr (2.21x) | S_MG= 15.32 sr | E_ext=1.497 | E_back= 0.68
+    III-a: Plume fs=20% H2SO4, 50% RH (u)  | f_sh=0.510 | S_cs= 11.33 sr (2.02x) | S_MG= 14.41 sr | E_ext=1.569 | E_back= 0.78
+    III-b: Plume fs=20% H2SO4, 80% RH (u)  | f_sh=0.653 | S_cs= 14.09 sr (2.52x) | S_MG= 23.01 sr | E_ext=1.996 | E_back= 0.79
+    III-c: Plume fs=20% H2SO4, 90% RH (u)  | f_sh=0.746 | S_cs=  9.97 sr (1.78x) | S_MG= 20.34 sr | E_ext=2.453 | E_back= 1.38
+    III-d: Plume fs=20% H2SO4, 80% RH (c)  | f_sh=0.653 | S_cs= 18.43 sr (3.29x) | S_MG= 26.41 sr | E_ext=3.183 | E_back= 0.97
+    IV-b: (NH4)2SO4 fs=10%, 85% RH (aq)    | f_sh=0.422 | S_cs=  9.49 sr (1.70x) | S_MG= 10.77 sr | E_ext=1.392 | E_back= 0.82
+    IV-d: CaSO4 fs=10%, 85% RH (control)   | f_sh=0.089 | S_cs=  5.73 sr (1.02x) | S_MG=  5.68 sr | E_ext=1.059 | E_back= 1.03
+
+  [7C-2] Parametric CALIOP V4 Fernald-Klett Sensitivity at 532 nm (assumed S_a = 44 sr, Kim et al. 2018)
+         (Sensitivity to assumed S_true, NOT a prediction of aged-dust S; mass columns use model-computed E_ext_532):
+         Model-computed E_ext_532: II-c=1.272, II-f=1.525, III-b=1.939, III-c=2.374
+    Assumed low-S benchmark (30 sr)                | 0.10:  +64.9% | 0.30: +101.5% | 0.60:DIVERGED | 1.00:DIVERGED | dM@0.30 (IIc/IIf/IIIb/IIIc): +156.3% / +207.4% / +290.8% / +378.5%
+    CALIOP V4 dust lower 1-sigma (44-9=35 sr)      | 0.10:  +34.7% | 0.30:  +48.3% | 0.60: +105.9% | 1.00:DIVERGED | dM@0.30 (IIc/IIf/IIIb/IIIc):  +88.6% / +126.1% / +187.5% / +252.0%
+    Ref: CALIOP dust-marine mix (37 sr, Kim 2018)  | 0.10:  +25.3% | 0.30:  +34.1% | 0.60:  +62.8% | 1.00:DIVERGED | dM@0.30 (IIc/IIf/IIIb/IIIc):  +70.5% / +104.5% / +160.0% / +218.4%
+    CALIOP V4 dust nominal (44 sr, zero S bias)    | 0.10:   -0.0% | 0.30:   +0.0% | 0.60:   +0.0% | 1.00:   +0.0% | dM@0.30 (IIc/IIf/IIIb/IIIc):  +27.2% /  +52.5% /  +93.9% / +137.4%
+    Ref: CALIOP strat. sulfate/other (50 sr)       | 0.10:  -15.4% | 0.30:  -18.5% | 0.60:  -24.1% | 1.00:  -33.1% | dM@0.30 (IIc/IIf/IIIb/IIIc):   +3.7% /  +24.3% /  +58.1% /  +93.5%
+    CALIOP V4 dust upper 1-sigma (44+9=53 sr)      | 0.10:  -21.7% | 0.30:  -25.6% | 0.60:  -32.4% | 1.00:  -42.3% | dM@0.30 (IIc/IIf/IIIb/IIIc):   -5.4% /  +13.5% /  +44.3% /  +76.7%
+    Ref: CALIOP polluted-dust mix (55 sr)          | 0.10:  -25.4% | 0.30:  -29.8% | 0.60:  -37.0% | 1.00:  -47.1% | dM@0.30 (IIc/IIf/IIIb/IIIc):  -10.7% /   +7.1% /  +36.2% /  +66.8%
 
 [7D] Size-Regime Sensitivity (550 nm, fs=20% H2SO4 at RH=80%, npd=64)
-  Arctic  (Deff=1.53 um, fresh SSA=0.9538): n_MG=1.4504 (n_inv 1.660), k_abs=0.00126 (MG 0.00089), SSA=0.9711 (MG 0.9794), E_ext=1.96, E_abs=1.23, PF_MG=32.7%
-  SW-OPA  (Deff=2.66 um, fresh SSA=0.9254): n_MG=1.4504 (n_inv 1.660), k_abs=0.00135 (MG 0.00089), SSA=0.9470 (MG 0.9638), E_ext=1.94, E_abs=1.38, PF_MG=34.7%
-  CESAM   (Deff=5.95 um, fresh SSA=0.8653): n_MG=1.4504 (n_inv 1.660), k_abs=0.00148 (MG 0.00089), SSA=0.8927 (MG 0.9296), E_ext=1.99, E_abs=1.58, PF_MG=38.6%
+  Arctic  (Deff=1.53 um, fresh SSA=0.9538): n_MG=1.4504 | n_inv=1.82 (PF 9.6%) n_aer=1.600 | k_abs=0.00126 k_inv=0.00111 (MG 0.00089) | SSA=0.9711 (MG 0.9794) | E_ext=1.96 E_abs=1.23 | PF_MG=32.7%
+  SW-OPA  (Deff=2.66 um, fresh SSA=0.9254): n_MG=1.4504 | n_inv=1.95 (PF 12.2%) n_aer=1.600 | k_abs=0.00135 k_inv=0.00130 (MG 0.00089) | SSA=0.9470 (MG 0.9638) | E_ext=1.94 E_abs=1.38 | PF_MG=34.7%
+  CESAM   (Deff=5.95 um, fresh SSA=0.8653): n_MG=1.4504 | n_inv=1.92 (PF 14.0%) n_aer=1.595 | k_abs=0.00148 k_inv=0.00142 (MG 0.00089) | SSA=0.8927 (MG 0.9296) | E_ext=1.99 E_abs=1.58 | PF_MG=38.6%
 
-ALL VERIFICATION CHECKS PASSED in 48.9 s.
+[8A] Genuine 4-Wavelength (440/675/870/1020 nm) Joint PSD + (n, k) AERONET-Style Inversion
+  Extended npd=64 retrieval grid: 187 bins, r in [0.0102, 8.142] um | True dry: r_eff=1.329 (f=0.314, c=1.449) um, f_Vf=2.49%
+  Primary 4-param bimodal PSD (C_Vf, r_Vf, C_Vc, r_Vc; fixed fresh widths sigma_f=1.48, sigma_c=1.55) + achromatic n + spectral k(wl):
+    Fresh              [UNCON]: n=1.605 | k440=0.00380 k870=0.00224 | r_eff=1.338 (f=0.314,c=1.457; wet 1.329) | f_Vf= 2.4% (wet  2.5%) | dM_j=  +0.7% (naive   +0.0%, dV_w= +0.7%) | PF= 0.5% (max  1.1%)
+    Fresh              [AERON]: n=1.600 | k440=0.00384 k870=0.00223 | r_eff=1.335 (f=0.312,c=1.454; wet 1.329) | f_Vf= 2.4% (wet  2.5%) | dM_j=  +0.4% (naive   +0.0%, dV_w= +0.4%) | PF= 0.6% (max  1.1%)
+    II-c (5%, 80% u)   [UNCON]: n=1.675 | k440=0.00340 k870=0.00173 | r_eff=1.454 (f=0.281,c=1.608; wet 1.512) | f_Vf= 2.3% (wet  1.9%) | dM_j= +39.4% (naive  +47.1%, dV_w= -5.3%) | PF= 3.8% (max  4.4%)
+    II-c (5%, 80% u)   [AERON]: n=1.600 | k440=0.00360 k870=0.00177 | r_eff=1.398 (f=0.293,c=1.573; wet 1.512) | f_Vf= 2.9% (wet  1.9%) | dM_j= +33.0% (naive  +47.1%, dV_w= -9.6%) | PF= 8.2% (max 10.4%)
+      -> linear n(wl) check: n=[1.687, 1.675, 1.665, 1.658], PF=3.7%, dM_j=+39.7%
+    II-e (5%, 80% c)   [UNCON]: n=1.580 | k440=0.00284 k870=0.00156 | r_eff=1.288 (f=0.319,c=1.539; wet 1.250) | f_Vf= 5.1% (wet  3.4%) | dM_j= +50.1% (naive  +47.1%, dV_w= +2.0%) | PF=13.6% (max 16.7%)
+    II-e (5%, 80% c)   [AERON]: n=1.580 | k440=0.00284 k870=0.00156 | r_eff=1.288 (f=0.319,c=1.539; wet 1.250) | f_Vf= 5.1% (wet  3.4%) | dM_j= +50.1% (naive  +47.1%, dV_w= +2.0%) | PF=13.6% (max 16.7%)
+      -> linear n(wl) check: n=[1.604, 1.58, 1.56, 1.546], PF=13.3%, dM_j=+49.6%
+    III-b (20%, 80% u) [UNCON]: n=1.990 | k440=0.00186 k870=0.00089 | r_eff=1.875 (f=0.384,c=1.974; wet 1.892) | f_Vf= 1.3% (wet  1.3%) | dM_j=+190.1% (naive +188.5%, dV_w= +0.5%) | PF=10.3% (max 13.4%)
+    III-b (20%, 80% u) [AERON]: n=1.600 | k440=0.00259 k870=0.00118 | r_eff=1.445 (f=0.347,c=1.626; wet 1.892) | f_Vf= 3.4% (wet  1.3%) | dM_j=+111.6% (naive +188.5%, dV_w=-26.7%) | PF=27.8% (max 30.3%)
+      -> linear n(wl) check: n=[1.99, 1.99, 1.99, 1.99], PF=10.3%, dM_j=+190.1%
+    III-c (20%, 90% u) [UNCON]: n=1.885 | k440=0.00133 k870=0.00067 | r_eff=2.082 (f=0.281,c=2.126; wet 2.099) | f_Vf= 0.3% (wet  1.0%) | dM_j=+303.3% (naive +294.1%, dV_w= +2.3%) | PF=18.0% (max 21.3%)
+    III-c (20%, 90% u) [AERON]: n=1.600 | k440=0.00173 k870=0.00080 | r_eff=1.730 (f=0.339,c=1.888; wet 2.099) | f_Vf= 2.0% (wet  1.0%) | dM_j=+217.9% (naive +294.1%, dV_w=-19.4%) | PF=25.8% (max 26.5%)
+  Free-width 6-param PSD sensitivity (sigma_f, sigma_c in [1.30, 2.20], key aged scenarios):
+    II-c (5%, 80% u)   | UNCON: n=1.670, r_eff=1.444, dM=+41.0%, PF=3.5% | AERON: n=1.600, r_Vf=0.492, r_eff=1.378, f_Vf=2.9%, dM=+36.3%, PF=7.7%
+    III-b (20%, 80% u) | UNCON: n=1.990, r_eff=1.824, dM=+182.2%, PF=10.2% | AERON: n=1.600, r_Vf=0.050, r_eff=0.506, f_Vf=7.7%, dM=+158.6%, PF=22.0%
+    III-c (20%, 90% u) | UNCON: n=1.885, r_eff=2.160, dM=+318.8%, PF=17.8% | AERON: n=1.600, r_Vf=0.051, r_eff=0.764, f_Vf=4.4%, dM=+280.4%, PF=21.7%
+
+[8B] High-Latitude MODIS Geometry (SZA=45/60/75 deg) & Multi-Band (412/470/550/660 nm) RT Sensitivity
+  [8B-1] High-latitude SZA sweep at 550 nm (VZA=20, dphi=120 deg -> Theta=141.8 / 128.2 / 114.1 deg):
+    SZA=45.0 deg (Theta=141.8 deg):
+      Ocean (0.02) | II-c: dTau=+10.2% dM= +39.5% dAlb=+0.00933 | II-e: dTau=+17.4% dM= +89.1% dAlb=+0.02406 | III-b: dTau=+43.5% dM=+170.2% dAlb=+0.04408 | III-c: dTau=+30.7% dM=+209.9% dAlb=+0.06245
+      Land (0.12)  | II-c: dTau=+39.1% dM= +68.9% dAlb=+0.00640 | II-e: dTau=+80.5% dM=+162.7% dAlb=+0.01912 | III-b: dTau=+121.5% dM=+268.5% dAlb=+0.03408 | III-c: dTau=+102.4% dM=+316.4% dAlb=+0.04954
+      Snow (0.80)  | II-c: dTau= -8.2% dM= +17.3% dAlb=-0.01083 | II-e: dTau=-33.9% dM=  +9.7% dAlb=-0.00490 | III-b: dTau=-25.0% dM= +46.3% dAlb=-0.02059 | [MG dAlb=+0.00217] | III-c: dTau=-33.6% dM= +58.1% dAlb=-0.01955
+    SZA=60.0 deg (Theta=128.2 deg):
+      Ocean (0.02) | II-c: dTau=+14.8% dM= +45.4% dAlb=+0.01371 | II-e: dTau=+15.5% dM= +88.9% dAlb=+0.03654 | III-b: dTau=+43.5% dM=+176.2% dAlb=+0.05803 | III-c: dTau=+17.2% dM=+195.2% dAlb=+0.08267
+      Land (0.12)  | II-c: dTau=+48.3% dM= +80.3% dAlb=+0.01037 | II-e: dTau=+68.0% dM=+153.9% dAlb=+0.03073 | III-b: dTau=+118.3% dM=+278.7% dAlb=+0.04705 | III-c: dTau=+66.5% dM=+285.5% dAlb=+0.06850
+      Snow (0.80)  | II-c: dTau= -9.1% dM= +16.0% dAlb=-0.01036 | II-e: dTau=-27.3% dM= +17.2% dAlb=-0.00111 | III-b: dTau=-24.0% dM= +44.9% dAlb=-0.01710 | [MG dAlb=+0.00689] | III-c: dTau=-26.8% dM= +65.2% dAlb=-0.01316
+    SZA=75.0 deg (Theta=114.1 deg):
+      Ocean (0.02) | II-c: dTau=+18.3% dM= +51.3% dAlb=+0.02045 | II-e: dTau=+24.2% dM=+107.2% dAlb=+0.05521 | III-b: dTau=+62.2% dM=+241.7% dAlb=+0.07480 | III-c: dTau=+31.5% dM=+266.3% dAlb=+0.10382
+      Land (0.12)  | II-c: dTau=+51.8% dM= +89.8% dAlb=+0.01666 | II-e: dTau=+80.0% dM=+191.7% dAlb=+0.04856 | III-b: dTau=+167.0% dM=+456.6% dAlb=+0.06340 | III-c: dTau=+99.3% dM=+473.9% dAlb=+0.08947
+      Snow (0.80)  | II-c: dTau= -9.9% dM= +14.4% dAlb=-0.00837 | II-e: dTau=-23.9% dM= +18.5% dAlb=+0.00773 | III-b: dTau=-28.0% dM= +31.7% dAlb=-0.00827 | [MG dAlb=+0.01839] | III-c: dTau=-28.9% dM= +49.9% dAlb=+0.00034
+
+  [8B-2] Multi-band MODIS Deep Blue (412 nm) & Dark Target (470/550/660 nm) at SZA=60 deg:
+    DB 412 nm (fresh SSA=0.8756, tau_R=0.3185, III-b E_abs=1.508 | rho_c: fresh 0.106 -> III-b 0.167):
+      Ocean 0.02   | II-c: dTau=+13.1% dM= +45.6% dAlb=+0.00721 | II-e: dTau=+55.4% dM=+163.3% dAlb=+0.02547 | III-b: dTau=+64.5% dM=+242.9% dAlb=+0.03343 | III-c: dTau=+55.6% dM=+338.8% dAlb=+0.05138
+      DB Land 0.05 | II-c: dTau=+20.1% dM= +54.3% dAlb=+0.00632 | II-e: dTau=+88.9% dM=+221.0% dAlb=+0.02411 | III-b: dTau=+99.2% dM=+321.2% dAlb=+0.03094 | III-c: dTau=+89.7% dM=+464.8% dAlb=+0.04826
+      Snow 0.80    | II-c: dTau= -3.8% dM= +23.7% dAlb=-0.01967 | II-e: dTau=-27.0% dM= +19.2% dAlb=-0.00978 | III-b: dTau=-21.0% dM= +53.4% dAlb=-0.03644 | [MG dAlb=+0.00275] | III-c: dTau=-30.6% dM= +62.5% dAlb=-0.03314
+    DT 470 nm (fresh SSA=0.8891, tau_R=0.1851, III-b E_abs=1.444 | rho_c: fresh 0.116 -> III-b 0.187):
+      Ocean 0.02   | II-c: dTau=+12.6% dM= +42.7% dAlb=+0.00940 | II-e: dTau=+37.3% dM=+128.3% dAlb=+0.03192 | III-b: dTau=+61.6% dM=+221.9% dAlb=+0.04530 | III-c: dTau=+34.4% dM=+247.0% dAlb=+0.06420
+      DT Land 0.06 | II-c: dTau=+22.4% dM= +54.0% dAlb=+0.00819 | II-e: dTau=+66.2% dM=+171.8% dAlb=+0.02964 | III-b: dTau=+100.1% dM=+291.4% dAlb=+0.04131 | III-c: dTau=+62.0% dM=+317.2% dAlb=+0.05924
+      Snow 0.80    | II-c: dTau= -7.2% dM= +18.1% dAlb=-0.01499 | II-e: dTau=-26.3% dM= +20.5% dAlb=-0.00875 | III-b: dTau=-23.8% dM= +47.6% dAlb=-0.03007 | [MG dAlb=+0.00623] | III-c: dTau=-29.2% dM= +62.1% dAlb=-0.02781
+    DT 550 nm (fresh SSA=0.9254, tau_R=0.0973, III-b E_abs=1.380 | rho_c: fresh 0.147 -> III-b 0.219):
+      Ocean 0.02   | II-c: dTau=+14.8% dM= +45.4% dAlb=+0.01371 | II-e: dTau=+15.5% dM= +88.9% dAlb=+0.03654 | III-b: dTau=+43.5% dM=+176.2% dAlb=+0.05803 | III-c: dTau=+17.2% dM=+195.2% dAlb=+0.08267
+      DT Land 0.12 | II-c: dTau=+48.3% dM= +80.3% dAlb=+0.01037 | II-e: dTau=+68.0% dM=+153.9% dAlb=+0.03073 | III-b: dTau=+118.3% dM=+278.7% dAlb=+0.04705 | III-c: dTau=+66.5% dM=+285.5% dAlb=+0.06850
+      Snow 0.80    | II-c: dTau= -9.1% dM= +16.0% dAlb=-0.01036 | II-e: dTau=-27.3% dM= +17.2% dAlb=-0.00111 | III-b: dTau=-24.0% dM= +44.9% dAlb=-0.01710 | [MG dAlb=+0.00689] | III-c: dTau=-26.8% dM= +65.2% dAlb=-0.01316
+    DT 660 nm (fresh SSA=0.9367, tau_R=0.0464, III-b E_abs=1.314 | rho_c: fresh 0.156 -> III-b 0.245):
+      Ocean 0.02   | II-c: dTau=+12.9% dM= +41.5% dAlb=+0.01470 | II-e: dTau= +8.0% dM= +75.0% dAlb=+0.03695 | III-b: dTau=+47.2% dM=+182.3% dAlb=+0.06853 | III-c: dTau=+10.8% dM=+179.1% dAlb=+0.09415
+      DT Land 0.12 | II-c: dTau=+38.2% dM= +67.6% dAlb=+0.01150 | II-e: dTau=+40.7% dM=+113.9% dAlb=+0.03084 | III-b: dTau=+107.6% dM=+261.7% dAlb=+0.05632 | III-c: dTau=+40.0% dM=+232.8% dAlb=+0.07853
+      Snow 0.80    | II-c: dTau=-11.8% dM= +11.5% dAlb=-0.00692 | II-e: dTau=-27.2% dM= +17.3% dAlb=-0.00164 | III-b: dTau=-28.4% dM= +37.5% dAlb=-0.01041 | [MG dAlb=+0.00936] | III-c: dTau=-25.6% dM= +65.8% dAlb=-0.00666
+
+[8C] Cold Arctic Free-Troposphere Temperature Sensitivity (250 K vs 273.15 K vs 298.15 K, Zeleznik 1991)
+  Zeleznik (1991) 250 K anchor: a_w(x1=0.10)=0.5583 (Table 7: 0.5583) | ice-solution equilibrium a_w,ice(250 K)=0.7976 (RH_w=79.76%; RH_w>79.8% is supercooled liquid)
+  RH=30%: w(250/273/298K)=49.34/51.02/52.77% | V_sh/V_dust per fs= 4.12/ 3.99/ 3.87 (+3.1% vs 273K) | n550=1.4108/1.4063/1.4013
+  RH=50%: w(250/273/298K)=40.31/41.70/43.18% | V_sh/V_dust per fs= 5.36/ 5.21/ 5.06 (+3.0% vs 273K) | n550=1.4004/1.3958/1.3906
+  RH=70%: w(250/273/298K)=30.84/31.77/32.83% | V_sh/V_dust per fs= 7.49/ 7.32/ 7.13 (+2.3% vs 273K) | n550=1.3867/1.3824/1.3777
+  RH=80%: w(250/273/298K)=25.06/25.70/26.44% | V_sh/V_dust per fs= 9.59/ 9.43/ 9.25 (+1.7% vs 273K) | n550=1.3778/1.3734/1.3686
+  RH=90%: w(250/273/298K)=17.15/17.44/17.76% | V_sh/V_dust per fs=14.82/14.71/14.58 (+0.8% vs 273K) | n550=1.3649/1.3610/1.3567
+  RH=95%: w(250/273/298K)=10.96/11.08/11.18% | V_sh/V_dust per fs=24.28/24.20/24.18 (+0.3% vs 273K) | n550=1.3545/1.3513/1.3478
+  II-c (5%, 80% RH) at 550 nm:
+    T=250.00 K: f_sh=0.3240 | n_sh=1.3778 | n_MG=1.5268 | n_inv=1.68 | SSA=0.9303 | g=0.7252 | E_ext=1.284 | E_abs=1.200
+    T=273.15 K: f_sh=0.3203 | n_sh=1.3734 | n_MG=1.5261 | n_inv=1.71 | SSA=0.9305 | g=0.7258 | E_ext=1.275 | E_abs=1.187
+    T=298.15 K: f_sh=0.3162 | n_sh=1.3686 | n_MG=1.5255 | n_inv=1.71 | SSA=0.9309 | g=0.7273 | E_ext=1.264 | E_abs=1.171
+  III-b (20%, 80% RH) at 550 nm:
+    T=250.00 K: f_sh=0.6572 | n_sh=1.3778 | n_MG=1.4525 | n_inv=1.95 | SSA=0.9478 | g=0.6881 | E_ext=1.973 | E_abs=1.382
+    T=273.15 K: f_sh=0.6534 | n_sh=1.3734 | n_MG=1.4504 | n_inv=1.95 | SSA=0.9470 | g=0.6888 | E_ext=1.943 | E_abs=1.380
+    T=298.15 K: f_sh=0.6490 | n_sh=1.3686 | n_MG=1.4482 | n_inv=1.96 | SSA=0.9467 | g=0.6868 | E_ext=1.927 | E_abs=1.378
+  III-c (20%, 90% RH, supercooled) at 550 nm:
+    T=250.00 K: f_sh=0.7478 | n_sh=1.3649 | n_MG=1.4228 | n_inv=1.86 | SSA=0.9570 | g=0.6901 | E_ext=2.387 | E_abs=1.374
+    T=273.15 K: f_sh=0.7463 | n_sh=1.3610 | n_MG=1.4202 | n_inv=1.85 | SSA=0.9569 | g=0.6914 | E_ext=2.378 | E_abs=1.374
+    T=298.15 K: f_sh=0.7446 | n_sh=1.3567 | n_MG=1.4173 | n_inv=1.87 | SSA=0.9566 | g=0.6906 | E_ext=2.363 | E_abs=1.376
+
+[9A] Four-Mixing-State Physical Bracket (CS vs MG vs Bruggeman vs External + 50/50 Patchy, 273.15 K)
+  Bruggeman EMT checks PASS: f=0->m_c, f=1->m_s, Im(eps_B)>0 physical root, max eq. residual < 1e-13.
+  Fast m=0 TOA albedo vs full Fourier adding-doubling identity PASS (max diff < 1e-14).
+  External accumulation-mode H2SO4 PSD (sigma_g=1.60): Dg=0.25 um (Deff=0.434 um); sensitivity Dg=0.20 (0.347) & 0.30 (0.521) um
+
+  [9A-1] 550 nm Mixing-State Bracket & Fixed-PSD Homogeneous-Sphere Inversions (SW-OPA):
+    --- II-c (5%, 80% RH) (f_sh=0.3203, V_aq/V_dust=0.471) | MG=1.5261-0.00180i, BRUG=1.5269-0.00182i | k_s=0 EXT E_abs=1.000000 ---
+      Mixing State          | E_ext  E_abs  | SSA    g      | PF_vCS | n_inv n_aer k_inv   PF_in PF_ae
+      CS (concentric)       |  1.275 1.1874 | 0.9305 0.7258 |   0.0% |  1.71 1.600 0.00218  5.0% 12.3%
+      MG (EMT)              |  1.276 0.9595 | 0.9439 0.7458 |  18.4% |  1.53 1.526 0.00180  0.0%  0.0%
+      BRUG (EMT)            |  1.276 0.9702 | 0.9433 0.7459 |  18.4% |  1.53 1.527 0.00182  0.0%  0.0%
+      EXT-sm (size-match)   |  1.603 1.0002 | 0.9534 0.7337 |  19.8% |  1.50 1.500 0.00178  4.6%  4.6%
+      EXT-acc (Dg=0.25)     |  2.736 1.0002 | 0.9727 0.7335 |  42.7% |  1.38 1.380 0.00195  9.2%  9.2%
+      EXT-acc (Dg=0.20)     |  2.485 1.0002 | 0.9700 0.7084 |  38.2% |   --    --     --     --    --
+      EXT-acc (Dg=0.30)     |  2.864 1.0002 | 0.9739 0.7491 |  45.7% |   --    --     --     --    --
+      50/50 CS+EXT-sm       |  1.439 1.0938 | 0.9433 0.7302 |  11.2% |  1.61 1.600 0.00192  5.0%  6.1%
+      50/50 CS+EXT-acc      |  2.005 1.0938 | 0.9593 0.7311 |  29.6% |  1.40 1.400 0.00215 14.6% 14.6%
+      50/50 Coat(2fs)+Bare  |  1.259 1.1428 | 0.9323 0.7182 |   6.4% |  1.67 1.600 0.00212  5.0%  9.4%
+    --- III-b (20%, 80% RH) (f_sh=0.6534, V_aq/V_dust=1.885) | MG=1.4504-0.00089i, BRUG=1.4508-0.00091i | k_s=0 EXT E_abs=1.000000 ---
+      Mixing State          | E_ext  E_abs  | SSA    g      | PF_vCS | n_inv n_aer k_inv   PF_in PF_ae
+      CS (concentric)       |  1.943 1.3797 | 0.9470 0.6888 |   0.0% |  1.95 1.600 0.00130 12.2% 26.3%
+      MG (EMT)              |  1.970 0.9553 | 0.9638 0.7739 |  34.7% |  1.45 1.450 0.00089  0.0%  0.0%
+      BRUG (EMT)            |  1.971 0.9714 | 0.9632 0.7738 |  34.7% |  1.45 1.451 0.00091  0.0%  0.0%
+      EXT-sm (size-match)   |  2.476 1.0007 | 0.9699 0.7606 |  33.7% |  1.44 1.445 0.00092  6.2%  5.9%
+      EXT-acc (Dg=0.25)     |  7.943 1.0006 | 0.9906 0.7374 |  68.9% |  1.37 1.375 0.00100  3.9%  3.6%
+      EXT-acc (Dg=0.20)     |  6.941 1.0006 | 0.9892 0.7028 |  63.8% |   --    --     --     --    --
+      EXT-acc (Dg=0.30)     |  8.456 1.0007 | 0.9912 0.7580 |  72.4% |   --    --     --     --    --
+      50/50 CS+EXT-sm       |  2.210 1.1902 | 0.9598 0.7294 |  19.1% |  1.66 1.600 0.00106 15.4% 16.2%
+      50/50 CS+EXT-acc      |  4.943 1.1902 | 0.9820 0.7282 |  55.8% |  1.38 1.380 0.00120 11.4% 11.4%
+      50/50 Coat(2fs)+Bare  |  1.843 1.1967 | 0.9516 0.7091 |  28.6% |  1.70 1.590 0.00116 16.2% 17.5%
+    --- III-c (20%, 90% RH) (f_sh=0.7463, V_aq/V_dust=2.941) | MG=1.4202-0.00065i, BRUG=1.4205-0.00066i | k_s=0 EXT E_abs=1.000000 ---
+      Mixing State          | E_ext  E_abs  | SSA    g      | PF_vCS | n_inv n_aer k_inv   PF_in PF_ae
+      CS (concentric)       |  2.378 1.3740 | 0.9569 0.6914 |   0.0% |   --    --     --     --    --
+      MG (EMT)              |  2.393 0.8887 | 0.9723 0.7899 |  38.1% |  1.42 1.420 0.00065  0.0%  0.0%
+      BRUG (EMT)            |  2.393 0.9027 | 0.9719 0.7896 |  38.0% |  1.42 1.420 0.00066  0.0%  0.0%
+      EXT-sm (size-match)   |  2.976 1.0011 | 0.9749 0.7748 |  37.4% |   --    --     --     --    --
+      EXT-acc (Dg=0.25)     | 11.308 1.0010 | 0.9934 0.7425 |  75.9% |   --    --     --     --    --
+      EXT-acc (Dg=0.20)     |  9.757 1.0009 | 0.9923 0.7053 |  70.4% |   --    --     --     --    --
+      EXT-acc (Dg=0.30)     | 12.150 1.0010 | 0.9939 0.7647 |  80.2% |   --    --     --     --    --
+      50/50 CS+EXT-sm       |  2.677 1.1875 | 0.9669 0.7381 |  21.0% |   --    --     --     --    --
+      50/50 CS+EXT-acc      |  6.843 1.1875 | 0.9871 0.7339 |  63.1% |   --    --     --     --    --
+      50/50 Coat(2fs)+Bare  |  2.203 1.1947 | 0.9595 0.7266 |  37.5% |   --    --     --     --    --
+
+  [9A-2] 4-Wavelength (440/675/870/1020 nm) Joint PSD + (n, k) Mixing-State Diagnostic:
+    --- II-c (5%, 80% RH) (true V_wet/V_dry=1.471, naive dM=+47.1%) ---
+      CS               (EAE=-0.026) | UNCON: n=1.675, k440=0.00340, r_eff=1.454, f_Vf= 2.3%, dM= +39.4%, PF= 3.8% | AERON: n=1.600, r_eff=1.398, f_Vf= 2.9%, dM= +33.0%, PF= 8.2%
+      50/50 Coat+Bare  (EAE=-0.077) | UNCON: n=1.665, k440=0.00335, r_eff=1.442, f_Vf= 2.3%, dM= +37.7%, PF= 6.8% | AERON: n=1.600, r_eff=1.390, f_Vf= 2.7%, dM= +31.7%, PF= 9.9%
+      50/50 CS+EXT-sm  (EAE=-0.079) | UNCON: n=1.580, k440=0.00281, r_eff=1.362, f_Vf= 3.3%, dM= +45.9%, PF= 5.1% | AERON: n=1.580, r_eff=1.362, f_Vf= 3.3%, dM= +45.9%, PF= 5.1%
+      50/50 CS+EXT-acc (EAE=+0.618) | UNCON: n=1.490, k440=0.00302, r_eff=0.825, f_Vf=13.9%, dM= +37.4%, PF= 6.5% | AERON: n=1.490, r_eff=0.825, f_Vf=13.9%, dM= +37.4%, PF= 6.5%
+      EXT-sm           (EAE=-0.120) | UNCON: n=1.485, k440=0.00240, r_eff=1.252, f_Vf= 3.8%, dM= +48.4%, PF= 5.8% | AERON: n=1.485, r_eff=1.252, f_Vf= 3.8%, dM= +48.4%, PF= 5.8%
+      EXT-acc          (EAE=+0.956) | UNCON: n=1.445, k440=0.00265, r_eff=0.558, f_Vf=28.3%, dM= +37.1%, PF= 5.9% | AERON: n=1.445, r_eff=0.558, f_Vf=28.3%, dM= +37.1%, PF= 5.9%
+    --- III-b (20%, 80% RH) (true V_wet/V_dry=2.885, naive dM=+188.5%) ---
+      CS               (EAE=-0.107) | UNCON: n=1.990, k440=0.00186, r_eff=1.875, f_Vf= 1.3%, dM=+190.1%, PF=10.3% | AERON: n=1.600, r_eff=1.445, f_Vf= 3.4%, dM=+111.6%, PF=27.8%
+      50/50 Coat+Bare  (EAE=-0.090) | UNCON: n=1.720, k440=0.00170, r_eff=1.931, f_Vf= 1.2%, dM=+178.4%, PF=18.2% | AERON: n=1.600, r_eff=1.782, f_Vf= 1.8%, dM=+153.4%, PF=19.3%
+      50/50 CS+EXT-sm  (EAE=-0.081) | UNCON: n=1.665, k440=0.00169, r_eff=1.548, f_Vf= 2.5%, dM=+159.7%, PF=12.9% | AERON: n=1.600, r_eff=1.484, f_Vf= 2.9%, dM=+146.6%, PF=13.9%
+      50/50 CS+EXT-acc (EAE=+1.074) | UNCON: n=1.460, k440=0.00166, r_eff=0.556, f_Vf=27.5%, dM=+162.5%, PF= 9.5% | AERON: n=1.460, r_eff=0.556, f_Vf=27.5%, dM=+162.5%, PF= 9.5%
+      EXT-sm           (EAE=-0.060) | UNCON: n=1.425, k440=0.00128, r_eff=1.443, f_Vf= 2.3%, dM=+173.8%, PF= 5.4% | AERON: n=1.425, r_eff=1.443, f_Vf= 2.3%, dM=+173.8%, PF= 5.4%
+      EXT-acc          (EAE=+1.449) | UNCON: n=1.395, k440=0.00128, r_eff=0.322, f_Vf=61.8%, dM=+168.7%, PF= 3.4% | AERON: n=1.395, r_eff=0.322, f_Vf=61.8%, dM=+168.7%, PF= 3.4%
+
+[9B] Solar-Weighted Shortwave (370-950 nm) Broadband Direct Radiative Forcing Perturbation (W m^-2)
+  370-950 nm extraterrestrial solar irradiance (S0=1361.0 W m^-2):
+    ASTM G173-03 AM0 (scaled): I=832.28 W m^-2 (61.15% of S0) | mu0*I (SZA=60)=416.14 W m^-2
+    Planck 5778 K cross-check: I=816.75 W m^-2 (60.01% of S0) | mu0*I (SZA=60)=408.38 W m^-2
+  Fresh dry dust baseline (tau550=0.30, M_dust=0.629 g m^-2, clear-sky ref, 370-950 nm):
+    Ocean (0.02): -26.73 W m^-2 | Land (0.12): -19.29 W m^-2 | Snow (0.80): +25.54 W m^-2
+  Fresh dry dust SZA & Arctic surface-type sweep (370-950 nm, clear-sky ref, crossover rho_crit^BB):
+    SZA=45.0 deg (mu0=0.707): Ocean=-23.19, Land=-14.38, Tundra(0.20)= -7.56, SeaIce(0.55)=+19.58, Snow(0.80)=+36.00 W m^-2 | rho_crit^BB=0.2919
+    SZA=60.0 deg (mu0=0.500): Ocean=-26.73, Land=-19.29, Tundra(0.20)=-13.48, SeaIce(0.55)=+10.33, Snow(0.80)=+25.54 W m^-2 | rho_crit^BB=0.3932
+    SZA=75.0 deg (mu0=0.259): Ocean=-27.13, Land=-21.82, Tundra(0.20)=-17.62, SeaIce(0.55)= +0.27, Snow(0.80)=+12.48 W m^-2 | rho_crit^BB=0.5446
+
+  --- Broadband 370-950 nm Forcing Perturbation dF_TOA (W m^-2, aged - fresh at M_dust=0.629 g m^-2): II-c (5%, 80% RH) ---
+    Mixing State       | Ocean (0.02) [dAlb]   | Land (0.12) [dAlb]    | Snow (0.80) [dAlb]    | Snow Err vs CS (Planck)
+    CS                 |   -5.29 [+0.01271] |   -4.01 [+0.00963] |   +4.03 [-0.00969] |   +0.00 W m^-2 ( +3.96)
+    MG                 |   -5.48 [+0.01316] |   -4.73 [+0.01136] |   -1.03 [+0.00247] |   -5.06 W m^-2 ( -1.00)
+    BRUG               |   -5.39 [+0.01295] |   -4.62 [+0.01111] |   -0.76 [+0.00184] |   -4.79 W m^-2 ( -0.74)
+    EXT-sm             |  -14.18 [+0.03407] |  -12.10 [+0.02908] |   -1.37 [+0.00330] |   -5.40 W m^-2 ( -1.35)
+    EXT-acc            |  -36.62 [+0.08800] |  -31.61 [+0.07596] |   -4.45 [+0.01070] |   -8.48 W m^-2 ( -4.36)
+    50/50 CS+EXT-sm    |   -9.76 [+0.02344] |   -8.06 [+0.01938] |   +1.36 [-0.00327] |   -2.67 W m^-2 ( +1.34)
+    50/50 CS+EXT-acc   |  -21.81 [+0.05240] |  -18.50 [+0.04445] |   -0.14 [+0.00035] |   -4.17 W m^-2 ( -0.13)
+    50/50 Coat+Bare    |   -6.52 [+0.01567] |   -5.12 [+0.01231] |   +3.19 [-0.00766] |   -0.84 W m^-2 ( +3.13)
+    High-latitude SZA & Arctic surface-albedo broadband sweep + crossover rho_crit^BB (II-c (5%, 80% RH)):
+      State            | SZA  | Ocean   | Land    | Tundra  | SeaIce  | Snow    | rho_crit^BB
+      CS               |   45 |   -4.93 |   -3.35 |   -2.11 |   +2.93 |   +6.08 | 0.3411
+      CS               |   60 |   -5.29 |   -4.01 |   -2.99 |   +1.25 |   +4.03 | 0.4441
+      CS               |   75 |   -4.28 |   -3.51 |   -2.90 |   -0.26 |   +1.57 | 0.5854
+      MG               |   45 |   -4.67 |   -3.84 |   -3.22 |   -1.19 |   -0.53 | >1.000 (cool)
+      MG               |   60 |   -5.48 |   -4.73 |   -4.16 |   -2.06 |   -1.03 | >1.000 (cool)
+      MG               |   75 |   -4.94 |   -4.42 |   -4.03 |   -2.41 |   -1.41 | >1.000 (cool)
+      BRUG             |   45 |   -4.58 |   -3.72 |   -3.09 |   -0.96 |   -0.19 | >1.000 (cool)
+      BRUG             |   60 |   -5.39 |   -4.62 |   -4.04 |   -1.86 |   -0.76 | >1.000 (cool)
+      BRUG             |   75 |   -4.86 |   -4.35 |   -3.94 |   -2.28 |   -1.25 | >1.000 (cool)
+      EXT-sm           |   45 |  -12.93 |  -10.50 |   -8.69 |   -2.35 |   +0.18 | 0.7724
+      EXT-sm           |   60 |  -14.18 |  -12.10 |  -10.51 |   -4.49 |   -1.37 | 0.9658
+      EXT-sm           |   75 |  -11.85 |  -10.54 |   -9.51 |   -5.29 |   -2.66 | >1.000 (cool)
+      EXT-acc          |   45 |  -33.88 |  -27.93 |  -23.43 |   -7.15 |   -0.05 | 0.8024
+      EXT-acc          |   60 |  -36.62 |  -31.61 |  -27.74 |  -12.69 |   -4.45 | >1.000 (cool)
+      EXT-acc          |   75 |  -26.10 |  -23.33 |  -21.15 |  -12.18 |   -6.60 | >1.000 (cool)
+      50/50 Coat+Bare  |   45 |   -6.54 |   -4.79 |   -3.44 |   +1.89 |   +4.99 | 0.4182
+      50/50 Coat+Bare  |   60 |   -6.52 |   -5.12 |   -4.03 |   +0.42 |   +3.19 | 0.5150
+      50/50 Coat+Bare  |   75 |   -4.91 |   -4.09 |   -3.45 |   -0.72 |   +1.11 | 0.6458
+
+  --- Broadband 370-950 nm Forcing Perturbation dF_TOA (W m^-2, aged - fresh at M_dust=0.629 g m^-2): III-b (20%, 80% RH) ---
+    Mixing State       | Ocean (0.02) [dAlb]   | Land (0.12) [dAlb]    | Snow (0.80) [dAlb]    | Snow Err vs CS (Planck)
+    CS                 |  -25.11 [+0.06035] |  -20.43 [+0.04910] |   +6.68 [-0.01606] |   +0.00 W m^-2 ( +6.56)
+    MG                 |  -17.28 [+0.04152] |  -14.92 [+0.03585] |   -2.99 [+0.00717] |   -9.67 W m^-2 ( -2.92)
+    BRUG               |  -17.20 [+0.04134] |  -14.82 [+0.03560] |   -2.63 [+0.00631] |   -9.31 W m^-2 ( -2.57)
+    EXT-sm             |  -29.90 [+0.07185] |  -25.63 [+0.06159] |   -3.17 [+0.00762] |   -9.85 W m^-2 ( -3.11)
+    EXT-acc            | -102.44 [+0.24618] |  -89.39 [+0.21481] |  -14.73 [+0.03540] |  -21.41 W m^-2 (-14.41)
+    50/50 CS+EXT-sm    |  -27.47 [+0.06601] |  -22.99 [+0.05524] |   +1.87 [-0.00449] |   -4.81 W m^-2 ( +1.84)
+    50/50 CS+EXT-acc   |  -71.66 [+0.17221] |  -61.74 [+0.14835] |   -5.13 [+0.01232] |  -11.81 W m^-2 ( -5.00)
+    50/50 Coat+Bare    |  -22.18 [+0.05330] |  -18.47 [+0.04437] |   +2.40 [-0.00577] |   -4.28 W m^-2 ( +2.36)
+    Spectral 9-band Arctic snow dAlb(lambda) sign-reversal check (III-b, 370-950 nm):
+      wl(nm):     370     412     470     520     550     590     660     880     950
+      CS    : -0.0375 -0.0357 -0.0297 -0.0202 -0.0171 -0.0146 -0.0105 -0.0019 -0.0013
+      MG    : +0.0016 +0.0026 +0.0061 +0.0060 +0.0069 +0.0061 +0.0095 +0.0090 +0.0092
+      BRUG  : +0.0007 +0.0015 +0.0047 +0.0050 +0.0058 +0.0058 +0.0086 +0.0086 +0.0086
+      EXT-sm: +0.0054 +0.0061 +0.0068 +0.0072 +0.0074 +0.0076 +0.0080 +0.0089 +0.0091
+      EXT-ac: +0.0406 +0.0433 +0.0437 +0.0402 +0.0391 +0.0372 +0.0342 +0.0242 +0.0216
+    High-latitude SZA & Arctic surface-albedo broadband sweep + crossover rho_crit^BB (III-b (20%, 80% RH)):
+      State            | SZA  | Ocean   | Land    | Tundra  | SeaIce  | Snow    | rho_crit^BB
+      CS               |   45 |  -27.06 |  -21.02 |  -16.36 |   +1.77 |  +11.81 | 0.5120
+      CS               |   60 |  -25.11 |  -20.43 |  -16.79 |   -2.11 |   +6.68 | 0.6061
+      CS               |   75 |  -16.93 |  -14.40 |  -12.41 |   -4.08 |   +1.33 | 0.7359
+      MG               |   45 |  -15.29 |  -12.59 |  -10.60 |   -3.80 |   -1.36 | >1.000 (cool)
+      MG               |   60 |  -17.28 |  -14.92 |  -13.12 |   -6.38 |   -2.99 | >1.000 (cool)
+      MG               |   75 |  -14.41 |  -12.91 |  -11.74 |   -6.98 |   -4.04 | >1.000 (cool)
+      BRUG             |   45 |  -15.22 |  -12.49 |  -10.46 |   -3.49 |   -0.91 | >1.000 (cool)
+      BRUG             |   60 |  -17.20 |  -14.82 |  -12.99 |   -6.13 |   -2.63 | >1.000 (cool)
+      BRUG             |   75 |  -14.34 |  -12.83 |  -11.65 |   -6.82 |   -3.83 | >1.000 (cool)
+      EXT-sm           |   45 |  -28.40 |  -23.29 |  -19.45 |   -5.78 |   -0.04 | 0.8028
+      EXT-sm           |   60 |  -29.90 |  -25.63 |  -22.35 |   -9.80 |   -3.17 | 0.9810
+      EXT-sm           |   75 |  -22.36 |  -19.89 |  -17.95 |  -10.04 |   -5.15 | >1.000 (cool)
+      EXT-acc          |   45 | -116.49 |  -98.97 |  -85.40 |  -32.98 |   -6.60 | 0.9016
+      EXT-acc          |   60 | -102.44 |  -89.39 |  -79.18 |  -38.09 |  -14.73 | >1.000 (cool)
+      EXT-acc          |   75 |  -56.15 |  -50.10 |  -45.34 |  -25.69 |  -13.79 | >1.000 (cool)
+      50/50 Coat+Bare  |   45 |  -22.56 |  -17.90 |  -14.34 |   -0.85 |   +6.12 | 0.5764
+      50/50 Coat+Bare  |   60 |  -22.18 |  -18.47 |  -15.59 |   -4.19 |   +2.40 | 0.7018
+      50/50 Coat+Bare  |   75 |  -15.54 |  -13.48 |  -11.86 |   -5.14 |   -0.85 | 0.8538
+
+ALL VERIFICATION CHECKS PASSED in 42.9 s.

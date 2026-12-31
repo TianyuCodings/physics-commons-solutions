@@ -1,5 +1,5 @@
 ==============================================================================
-TEST 1: Universal d->inf fullRSB BVP, Monotonicity & Parisi-Zamponi Identity
+TEST 1: Full-RSB Matching-Region BVP, Numerical Monotonicity & PZ Identity
 ==============================================================================
   c=0.15000: a=0.0859119899, Phi=a+b-1=-0.3390880101, N/D=0.1597984100, PZ_err=2.26e-13, f in [-3.9e-12, 1.000000]
   c=0.25000: a=0.1553533430, Phi=a+b-1=-0.2196466570, N/D=0.2783271687, PZ_err=1.53e-13, f in [-1.3e-11, 1.000000]
@@ -10,7 +10,7 @@ TEST 1: Universal d->inf fullRSB BVP, Monotonicity & Parisi-Zamponi Identity
   c=0.70000: a=0.5915996524, Phi=a+b-1=+0.4415996524, N/D=0.9777531630, PZ_err=5.29e-10, f in [-4.3e-11, 1.000000]
   c=0.80000: a=0.7171993265, Phi=a+b-1=+0.6171993265, N/D=1.1862462140, PZ_err=2.71e-08, f in [-5.8e-11, 1.000000]
 
-  Unique marginal root (N=120, L=12.0):
+  Marginal root on c in [0.15, 0.80] (N=120, L=12.0):
     c*         = 0.415735565041  (|delta vs N=140,L=14| = 4.10e-14)
     a*         = 0.292132217479
     b*         = 0.707867782521
@@ -30,38 +30,40 @@ TEST 2: Exact Finite-d Blaschke-Petkantschin, Wishart-Lift & Edge Identities
   Max relative error (Cauchy-Binet volume)  : 1.57e-14
   Max relative error (Gaussian-lift weight) : 9.76e-15
   Max relative error (Voronoi s0 identity)  : 2.37e-14
-  Cross-check d=3: E_BP[u_min]=0.17692 vs E_WishartLift[u_min]=0.17780 (diff=0.00088)
-  Cross-check d=5: E_BP[u_min]=0.09283 vs E_WishartLift[u_min]=0.09319 (diff=0.00036)
+  Cross-check d=3: E_BP[u_min]=0.17612 vs E_WishartRej[u_min]=0.17695 (diff=0.00083, acc=0.710)
+  Cross-check d=5: E_BP[u_min]=0.09452 vs E_WishartRej[u_min]=0.09206 (diff=0.00246, acc=0.739)
   [PASS] Test 2 passed.
 
-  (Test 2 elapsed: 1.34s)
+  (Test 2 elapsed: 1.65s)
 
 ==============================================================================
-TEST 3: Uniform RLG IS Exact d->inf Asymptotics (Forces, Erlang, Gaps, Lune)
+TEST 3: Uniform RLG IS Exact Laws (Theorem 1 & Escape-Lune Corollary)
 ==============================================================================
-  d= 4 (ESS=1405.3/1500): CDF/HN(0.1,0.2)=(0.661,0.686), Erlang_means(1..4)=[0.799, 1.592, 2.454, 3.477], E[Lam_min]/phi=0.3135 (d*=1.254, CS_ub=0.4558), E[1/Pr]=1.974 (exact 2.000)
-  d= 8 (ESS=1174.0/1200): CDF/HN(0.1,0.2)=(0.849,0.843), Erlang_means(1..4)=[0.908, 1.801, 2.664, 3.654], E[Lam_min]/phi=0.1907 (d*=1.525, CS_ub=0.3691), E[1/Pr]=2.432 (exact 2.400)
-  d=16 (ESS= 991.8/1000): CDF/HN(0.1,0.2)=(0.897,0.909), Erlang_means(1..4)=[0.977, 1.975, 2.89, 3.812], E[Lam_min]/phi=0.1086 (d*=1.738, CS_ub=0.2890), E[1/Pr]=2.659 (exact 2.667)
-  d=32 (ESS= 797.5/800): CDF/HN(0.1,0.2)=(0.995,0.967), Erlang_means(1..4)=[0.882, 1.841, 2.784, 3.806], E[Lam_min]/phi=0.0525 (d*=1.679, CS_ub=0.1898), E[1/Pr]=2.843 (exact 2.824)
-  d=64 (ESS= 599.2/600): CDF/HN(0.1,0.2)=(0.969,0.968), Erlang_means(1..4)=[0.969, 1.992, 2.985, 4.017], E[Lam_min]/phi=0.0302 (d*=1.932, CS_ub=0.1487), E[1/Pr]=2.892 (exact 2.909)
-  d=128 (ESS= 299.8/300): CDF/HN(0.1,0.2)=(1.007,1.005), Erlang_means(1..4)=[0.967, 1.924, 2.861, 3.84], E[Lam_min]/phi=0.0140 (d*=1.787, CS_ub=0.1063), E[1/Pr]=2.959 (exact 2.954)
-  Poisson gap check d= 8, phi=2.0: g_emp(0..0.05)=2.0960 vs exact=2.0443 (gamma=0), KS p=0.209
-  Poisson gap check d=16, phi=2.0: g_emp(0..0.05)=2.0435 vs exact=2.0476 (gamma=0), KS p=0.371
+  d=  4 (n=1500, acc=0.726, E[M_d]=0.7277, d_TV=0.0799): CDF/HN(0.1,0.2)=(0.700,0.719), Erlang(1..4)=[0.784, 1.591, 2.466, 3.466], E[Lam_min]/phi=0.3058 (d*=1.223, CS_ub=0.4467)
+  d=  8 (n=1200, acc=0.766, E[M_d]=0.7581, d_TV=0.0499): CDF/HN(0.1,0.2)=(0.832,0.846), Erlang(1..4)=[0.902, 1.766, 2.708, 3.681], E[Lam_min]/phi=0.1860 (d*=1.488, CS_ub=0.3672)
+  d= 16 (n=1000, acc=0.780, E[M_d]=0.7738, d_TV=0.0313): CDF/HN(0.1,0.2)=(0.896,0.930), Erlang(1..4)=[0.915, 1.861, 2.807, 3.815], E[Lam_min]/phi=0.1044 (d*=1.670, CS_ub=0.2713)
+  d= 32 (n= 800, acc=0.763, E[M_d]=0.7880, d_TV=0.0197): CDF/HN(0.1,0.2)=(0.946,0.943), Erlang(1..4)=[0.929, 1.942, 2.931, 3.978], E[Lam_min]/phi=0.0545 (d*=1.745, CS_ub=0.1994)
+  d= 64 (n= 800, acc=0.806, E[M_d]=0.7923, d_TV=0.0142): CDF/HN(0.1,0.2)=(0.962,0.962), Erlang(1..4)=[1.008, 2.063, 3.021, 4.04], E[Lam_min]/phi=0.0307 (d*=1.964, CS_ub=0.1548)
+  d=128 (n= 400, acc=0.791, E[M_d]=0.7955, d_TV=0.0096): CDF/HN(0.1,0.2)=(1.020,0.998), Erlang(1..4)=[0.946, 1.997, 3.01, 3.924], E[Lam_min]/phi=0.0155 (d*=1.986, CS_ub=0.1038)
+  Poisson gap check d= 4, phi=2.0: g_emp(0..0.05)=2.0500 vs exact=2.0378 (gamma_unif=0), KS=0.0064 (p=0.415)
+  Poisson gap check d= 8, phi=2.0: g_emp(0..0.05)=2.0275 vs exact=2.0443 (gamma_unif=0), KS=0.0033 (p=0.765)
+  Poisson gap check d=16, phi=2.0: g_emp(0..0.05)=2.0394 vs exact=2.0476 (gamma_unif=0), KS=0.0046 (p=0.068)
   [PASS] Test 3 passed.
 
-  (Test 3 elapsed: 2.19s)
+  (Test 3 elapsed: 3.31s)
 
 ==============================================================================
-TEST 4: Direct Protocol Contrast — VA-max vs Matched-Density Uniform RLG IS
+TEST 4: Finite-d Distributional Contrast (d <= 16) — VA-max vs Uniform RLG IS
+        (Tests finite-d sample separation only; estimates neither exponent.)
 ==============================================================================
-  d= 4 (n=150/150): <phi>=1.640 | d*<f1>: VA=1.067 vs Unif=1.001 (p=2.66e-01) | d*<f4>: VA=4.36 vs Unif=4.36 (p=2.91e-01) | P(blk): VA=0.473 vs Unif=0.358 | <n_blk>: VA=0.773 vs Unif=0.514
-  d= 8 (n=120/120): <phi>=1.617 | d*<f1>: VA=1.396 vs Unif=1.138 (p=1.15e-03) | d*<f4>: VA=4.97 vs Unif=4.58 (p=1.11e-02) | P(blk): VA=0.450 vs Unif=0.238 | <n_blk>: VA=0.633 vs Unif=0.308
-  d=12 (n= 76/80): <phi>=1.674 | d*<f1>: VA=1.530 vs Unif=1.189 (p=2.60e-02) | d*<f4>: VA=5.17 vs Unif=4.75 (p=6.25e-04) | P(blk): VA=0.500 vs Unif=0.195 | <n_blk>: VA=0.803 vs Unif=0.240
-  d=16 (n= 41/55): <phi>=1.731 | d*<f1>: VA=1.955 vs Unif=1.225 (p=8.60e-04) | d*<f4>: VA=6.06 vs Unif=4.78 (p=6.78e-06) | P(blk): VA=0.415 vs Unif=0.158 | <n_blk>: VA=0.585 vs Unif=0.188
+  d= 4 (n=150/150): <phi>=1.640 | d*<f1>: VA=1.067 vs Unif=0.982 (p=9.77e-02) | d*<f4>: VA=4.36 vs Unif=4.34 (p=3.30e-01) | P(blk): VA=0.473 vs Unif=0.351 | <n_blk>: VA=0.773 vs Unif=0.501
+  d= 8 (n=120/120): <phi>=1.662 | d*<f1>: VA=1.523 vs Unif=1.131 (p=1.85e-05) | d*<f4>: VA=5.06 vs Unif=4.61 (p=1.86e-04) | P(blk): VA=0.483 vs Unif=0.239 | <n_blk>: VA=0.817 vs Unif=0.309
+  d=12 (n=100/100): <phi>=1.637 | d*<f1>: VA=1.555 vs Unif=1.172 (p=1.51e-03) | d*<f4>: VA=5.49 vs Unif=4.70 (p=1.68e-06) | P(blk): VA=0.450 vs Unif=0.185 | <n_blk>: VA=0.740 vs Unif=0.225
+  d=16 (n= 94/100): <phi>=1.827 | d*<f1>: VA=1.568 vs Unif=1.147 (p=3.70e-04) | d*<f4>: VA=5.75 vs Unif=4.78 (p=7.03e-07) | P(blk): VA=0.521 vs Unif=0.159 | <n_blk>: VA=0.819 vs Unif=0.191
   [PASS] Test 4 passed.
 
-  (Test 4 elapsed: 5.40s)
+  (Test 4 elapsed: 21.24s)
 
 ==============================================================================
-ALL PC-001875 VERIFICATION TESTS PASSED in 9.19s.
+ALL PC-001875 VERIFICATION TESTS PASSED in 26.46s.
 ==============================================================================

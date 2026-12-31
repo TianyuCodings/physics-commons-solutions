@@ -1,5 +1,5 @@
 ==============================================================================
-SECTION 1: THEOREM 1 — Auxiliary-Field Symplectic Action & 2304.10514 Audit
+SECTION 1: THEOREM 1 — Master Action, N=8/N=5 O(lam) Closure & 2304.10514 Audit
 ==============================================================================
 
 [1A] Sign audit of Kallosh-Yamada (2304.10514) Eqs. (4.3), (4.5)-(4.7):
@@ -18,12 +18,29 @@ SECTION 1: THEOREM 1 — Auxiliary-Field Symplectic Action & 2304.10514 Audit
   Symmetric metric delta_g L_def (M-free)          : rel err = 7.94e-11
   Exact graviton O(lam)/O(lam^2) identity err      : 0.00e+00
 
-[1D] 2-component spinor off-shell cancellation (2304.10514 Sec. 6.3, 5^4 4D grid):
-  Off-shell classical SUSY delta(S_Max + S_Dirac)  : rel err = 2.02e-15
+[1D] Repaired 2-component spinor audit (2304.10514 Sec. 6.3, 5^4 4D grid):
+  Classical SUSY at dF=0                           : rel err = 2.02e-15
+  Unconstrained F (dF!=0) nonzero residual         : |res|/|dS_Max| = 2.922e+00 (matches Bianchi err=1.31e-15)
   Off-shell identity dF_ab == -2 E_(a eps_b)       : max err = 8.18e-15
-  Exact cancellation hat_dS_Dirac + d^(F) S_CT = 0 : rel err = 2.20e-16
+  Exact cancellation hat_dS_Dirac + d^(F) I == 0   : rel err = 1.36e-15
+  Total O(lam) var == d^(barF) I == d_cov^(0) I    : rel err = 1.19e-15  [diff from d^cl I = -d^(F) I = hat_dS_Dirac]
 
-[1E] All-order counterexample: Kuzenko-Theisen (hep-th/0007231) SL(2,R) BIDA:
+[1E] Explicit Full 4D N=8 & N=5 de Wit-Nicolai O(lambda) Closure Verification:
+  [1E-i] N=8 pointwise nonlinear checks (max|M-I|=1.247):
+    partial_mu eps cancellation (psi-psi & psi-chi): rel err = 1.75e-16
+    Full Q(cF^+,barcF^-) = Q_grav + Q_Sig + Q_O = 0: rel err = 7.57e-16
+    Nonlinear hat_delta S_vec^cl + dI_M_nl == 0    : rel err = 7.28e-15
+  [1E-ii] N8 nonconstant V(x) (max|M-I|=1.186, max|P|=0.091, max|Q|=0.063):
+    Classical SUSY dF=0=1.01e-14 | Bianchi dF!=0 match=6.54e-15 | L_1=0 err=2.07e-14
+    O(lam) off-shell M-cancellation err=3.76e-14 | Maxwell-Bianchi EOM err=2.12e-12 | O(lam^2) M-shift=1.32
+  [1E-ii] N5 nonconstant V(x) (max|M-I|=1.428, max|P|=0.073, max|Q|=0.078):
+    Classical SUSY dF=0=4.57e-16 | Bianchi dF!=0 match=3.20e-15 | L_1=0 err=4.06e-16
+    O(lam) off-shell M-cancellation err=1.77e-15 | Maxwell-Bianchi EOM err=7.20e-13 | O(lam^2) M-shift=1.10
+  [1E-iii] N=5 true 4D lattice (7^4=2401 sites, all 4 k_mu independent, max|M-I|=1.464):
+    Classical local SUSY dF=0 err=2.10e-15 | O(lam) off-shell M-cancellation err=3.07e-16
+
+[1F] Global N=1 consistency remark (Kuzenko-Theisen hep-th/0007231 SL(2,R) BIDA):
+     [Scope note: globally N=1 model; does NOT test local nonlinear N>=5 SUSY]
   Kuzenko-Theisen PDE Im(Gamma - bar_u Gamma^2)=0  : max err = 2.66e-15
   All-order S_hat_vec(SU(1,1)) == L_BIDA(tau)      : max err = 2.78e-16 (max |M-1|=1.845)
   --> SECTION 1 PASSED!
@@ -45,10 +62,10 @@ SECTION 2: THEOREM 2 — BHSV (1105.6087) Bundle Invariance & 2312.06794 Audit
   Vanishing superspace volume int d^4 zeta E       : err     = 0.00e+00
 
 [2C] Exact S_4 Weingarten U(N) Haar integral check (BHSV Eq. (4.7)):
-  N=4: Weingarten vs BHSV Eq.(4.7) max err = 1.73e-18 (sum0=1.190476e-02, sum1=-7.936508e-03, sum2=7.936508e-04)
-  N=5: Weingarten vs BHSV Eq.(4.7) max err = 2.60e-18 (sum0=5.000000e-03, sum1=-2.857143e-03, sum2=2.380952e-04)
-  N=6: Weingarten vs BHSV Eq.(4.7) max err = 4.34e-19 (sum0=2.469136e-03, sum1=-1.234568e-03, sum2=8.818342e-05)
-  N=8: Weingarten vs BHSV Eq.(4.7) max err = 1.08e-19 (sum0=8.116883e-04, sum1=-3.246753e-04, sum2=1.803752e-05)
+  N=4: Weingarten vs BHSV Eq.(4.7) max err = 1.73e-18
+  N=5: Weingarten vs BHSV Eq.(4.7) max err = 2.60e-18
+  N=6: Weingarten vs BHSV Eq.(4.7) max err = 4.34e-19
+  N=8: Weingarten vs BHSV Eq.(4.7) max err = 1.08e-19
 
 [2D] Exact Grassmann check of BHSV Appendix A (D_gamma^1 B_{alpha dot_beta} = 0):
   N=8 D_gamma^1 B_{a bd} nonzero Grassmann terms  : 0
@@ -73,5 +90,5 @@ SECTION 3: THEOREM 3 — Active Symmetries & Double Quotients in Sp(2 n_v, R)
   --> SECTION 3 PASSED!
 
 ==============================================================================
-ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 41.36 s!
+ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 101.17 s!
 ==============================================================================

@@ -9,39 +9,75 @@ CHECK 1: Exact benchmark vs Guedes et al. (PRD 2025, arXiv:2412.20272)
   Diamond-GP (i=0) disjoint-loop bug check: uncanon norm_err=1.117 (c2=-2.818406) -> canon norm_err=2.7e-15 (c2=-3.757874, exact 2/3 of GC)
 
 ==============================================================================
-CHECK 2: Theorem 1 (Exact Factorization, Exact Rational Identity, K_5 = 8/9)
+CHECK 2: Theorem 1 (Factorization, J1=-J4_sw Selection Rule, K_5 = 8/9, Observables)
 ==============================================================================
   Exact rational identity R_(da,db) verified across 3784 spin tuples with 0 errors.
   Full Coef4valJ1+J4 factorization error = 1.39e-16.
-  Livine-Speziale regular tetrahedron <I^2>/J^2 = 4/3 & R_K5 = 8/9 verified j=0.5..8.0 (max_err=2.51e-14).
-  Large-spin scaling on Livine-Speziale regular tetrahedron (V, A, cos theta_13):
+  Exact rotational-antisymmetry identity J1 = -J4_swapped verified on 12181 nonzero elements (max_err=1.19e-12).
+  Livine-Speziale regular tetrahedron <I^2>/J^2 = 4/3 & R_K5 = 8/9 verified j=0.5..8.0 (max_err=2.51e-14); |<+q_max|LS(j=1)>| = 1.
+  Large-spin scaling on Livine-Speziale regular tetrahedron (V, A_inner, cos theta_13):
     j=1.0: V0= 1.6818, <C^2>=  7.303, c2_V=-2.4142 (c2_V/V0=-1.4355), c2_A/A0=-0.03345, c2_cos13=+0.16464, frac_opp=1.000000
     j=2.0: V0= 3.8564, <C^2>= 15.779, c2_V=-5.4865 (c2_V/V0=-1.4227), c2_A/A0=-0.00716, c2_cos13=+0.17632, frac_opp=1.000000
     j=3.0: V0= 6.6076, <C^2>= 22.146, c2_V=-5.1285 (c2_V/V0=-0.7761), c2_A/A0=-0.00246, c2_cos13=+0.11900, frac_opp=1.000000
     j=4.0: V0= 9.8602, <C^2>= 27.525, c2_V=-6.5625 (c2_V/V0=-0.6656), c2_A/A0=-0.00109, c2_cos13=+0.08593, frac_opp=1.000000
     j=5.0: V0=13.5198, <C^2>= 33.027, c2_V=-6.9582 (c2_V/V0=-0.5147), c2_A/A0=-0.00058, c2_cos13=+0.06725, frac_opp=1.000000
-  Asymmetric spins (1,2,3,2): same-sign (++,--) channel fraction = 0.14878 (nonzero).
+  Asymmetric spins (1,2,3,2) canonical same-sign fraction: |+-q_max>=0.145603 (|v_max,+>=0.159862, |v_max,->=0.126611).
+  All-observable O(N^2) & rescaling-invariant O(N^4) ratios on S_4-symmetric K_5 j=1/2 (LS reg tet):
+    V             : c2_gp/gc=0.888889 (exact 8/9), c4_gp/gc=+0.872421, rescaling-inv K_O=+1.104158
+    V^2           : c2_gp/gc=0.888889 (exact 8/9), c4_gp/gc=+0.876590, rescaling-inv K_O=+1.109434
+    A_inner       : c2_gp/gc=0.888889 (exact 8/9), c4_gp/gc=+0.893137, rescaling-inv K_O=+1.130377
+    cos(theta_13) : c2_gp/gc=0.888889 (exact 8/9), c4_gp/gc=+0.778404, rescaling-inv K_O=+0.985167
+    Var(V)        : c2_gp/gc=0.888889 (exact 8/9), c4_gp/gc=+0.817585, rescaling-inv K_Var=+1.034756
+    A_bridge      : c2_gp/gc=0.018330 (under kappa=sqrt(9/8): 0.020621 -- fails by ~48x!)
 
 ==============================================================================
-CHECK 3: Theorem 2 (Single-Loop >= 9/8 O(N^4) Bound & Closed K_5 Interference)
+CHECK 3: Theorem 2 (Single-Loop 2-Step Norm Ratios, K_5 Interference & Rescaling)
 ==============================================================================
-  Single-loop 2-step (j=200, eps= 1, R=0.999988): RETURN=1.200004, DOUBLE=1.200007, exact limit=1.200000
-  Single-loop 2-step (j=200, eps= 2, R=0.999963): RETURN=1.142860, DOUBLE=1.142862, exact limit=1.142857
-  Single-loop 2-step (j=200, eps= 5, R=0.999813): RETURN=1.128208, DOUBLE=1.128210, exact limit=1.128205
-  Single-loop 2-step (j=200, eps=20, R=0.997388): RETURN=1.125226, DOUBLE=1.125228, exact limit=1.125224
-  K5 j=1/2 (i0=0,nb=0): R=0.750000, c2_gp/gc=0.750000, c4_gp/gc=+0.625605, <C^4>_gp/gc=0.669126 (R^2=0.562500), adj/(R^2*GC)=1.32520 [herr=1.8e-15]
-  K5 j=1/2 (i0=0,nb=1): R=0.805556, c2_gp/gc=0.805556, c4_gp/gc=+0.747625, <C^4>_gp/gc=0.774248 (R^2=0.648920), adj/(R^2*GC)=1.32977 [herr=0.0e+00]
-  K5 j=1/2 (i0=1,nb=1): R=0.861111, c2_gp/gc=0.861111, c4_gp/gc=+0.844063, <C^4>_gp/gc=0.858851 (R^2=0.741512), adj/(R^2*GC)=1.34106 [herr=1.8e-15]
-  K5 j=1 (maxV, nb=1) : R=0.889004, c2_gp/gc=0.889004, c4_gp/gc=+1.376273, <C^4>_gp/gc=1.001147 (R^2=0.790327), adj/(R^2*GC)=1.56836 [herr=8.0e-15]
+  Single-loop 2-step norm ratio at j=200 (exact rational j->infty limits vs numerical):
+    int  eps= 0.0 (dIa= 0.0, dIb= 0.0): R=1.000000, K_ret=1.000000, K_dbl=1.000000, exact=      1 (1.000000)
+    int  eps= 1.0 (dIa= 0.0, dIb= 0.0): R=0.999988, K_ret=1.200004, K_dbl=1.200007, exact=    6/5 (1.200000)
+    int  eps= 2.0 (dIa= 0.0, dIb= 0.0): R=0.999963, K_ret=1.142860, K_dbl=1.142862, exact=    8/7 (1.142857)
+    int  eps= 5.0 (dIa= 0.0, dIb= 0.0): R=0.999813, K_ret=1.128208, K_dbl=1.128210, exact=  44/39 (1.128205)
+    int  eps=20.0 (dIa= 0.0, dIb= 0.0): R=0.997388, K_ret=1.125226, K_dbl=1.125228, exact=629/559 (1.125224)
+    half eps= 0.5 (dIa=+0.5, dIb=+0.5): R=0.668325 (lim   2/3), P2/GC=0.50249 (lim   1/2), K_ret=1.125000, exact_K=1.125000
+    half eps= 1.5 (dIa=+0.5, dIb=+0.5): R=0.935640 (lim 14/15), P2/GC=1.00495 (lim     1), K_ret=1.147962, exact_K=1.147959
+    half eps= 2.5 (dIa=+0.5, dIb=+0.5): R=0.973800 (lim 34/35), P2/GC=1.07667 (lim 15/14), K_ret=1.135383, exact_K=1.135381
+    half eps=19.5 (dIa=+0.5, dIb=+0.5): R=0.999384 (lim 1598/1599), P2/GC=1.12385 (lim 599/533), K_ret=1.125237, exact_K=1.125234
+    half eps= 0.5 (dIa=+0.5, dIb=-0.5): R=1.333333 (lim   4/3), P2/GC=1.50000 (lim   3/2), K_ret=0.843748, exact_K=0.843750
+    half eps= 1.5 (dIa=+0.5, dIb=-0.5): R=1.066647 (lim 16/15), P2/GC=1.19995 (lim   6/5), K_ret=1.054685, exact_K=1.054688
+    half eps= 2.5 (dIa=+0.5, dIb=-0.5): R=1.028520 (lim 36/35), P2/GC=1.15703 (lim 81/70), K_ret=1.093748, exact_K=1.093750
+    half eps=19.5 (dIa=+0.5, dIb=-0.5): R=0.998142 (lim 1600/1599), P2/GC=1.12012 (lim 600/533), K_ret=1.124295, exact_K=1.124297
+  Exact closed K_5 4th-order benchmarks & coupling rescaling kappa=sqrt(9/8):
+    K5 j=1/2 (i0=0, nb=0)       : R=0.750000, c4_r=+0.625605, C4_r=0.669126, K_V=+1.112187, K_C=1.189558 [k=sqrt(9/8): c2->0.84375, c4->+0.79178] adj=1.32520 [herr=1.8e-15]
+    K5 j=1/2 (i0=0, nb=1)       : R=0.805556, c4_r=+0.747625, C4_r=0.774248, K_V=+1.152107, K_C=1.193134 [k=sqrt(9/8): c2->0.90625, c4->+0.94621] adj=1.32977 [herr=0.0e+00]
+    K5 j=1/2 (i0=1, nb=1)       : R=0.861111, c4_r=+0.844063, C4_r=0.858851, K_V=+1.138299, K_C=1.158242 [k=sqrt(9/8): c2->0.96875, c4->+1.06827] adj=1.34106 [herr=1.8e-15]
+    K5 j=1/2 (LS reg tet all 5) : R=0.888889, c4_r=+0.872421, C4_r=0.886954, K_V=+1.104158, K_C=1.122551 [k=sqrt(9/8): c2->1.00000, c4->+1.10416] adj=1.21009 [herr=2.7e-15]
+    K5 j=1 (LS/+q_max all 5)    : R=0.888889, c4_r=+1.469038, C4_r=0.987604, K_V=+1.859251, K_C=1.249936 [k=sqrt(9/8): c2->1.00000, c4->+1.85925] adj=1.53399 [herr=2.4e-14]
+    K5 j=1 (|+q_max>, nb=i1)    : R=0.885417, c4_r=+1.412757, C4_r=0.997767, K_V=+1.802072, K_C=1.272722 [k=sqrt(9/8): c2->0.99609, c4->+1.78802] adj=1.57624 [herr=1.2e-14]
+    K5 j=1 (|-q_max>, nb=i1)    : R=0.885417, c4_r=+1.412757, C4_r=0.997767, K_V=+1.802072, K_C=1.272722 [k=sqrt(9/8): c2->0.99609, c4->+1.78802] adj=1.57624 [herr=1.3e-14]
+    K5 j=1 (nb=i1) parity states: |v_max,+> c4_r=+1.376273 (R=0.889004), |v_max,-> c4_r=+1.449242 (R=0.881830)
+    K5 j=1 (nb=i1) exact 2D max-V subspace range: R in [0.878243, 0.892590], c4_r in [1.349903, 1.475612], C4_r in [0.991042, 1.004491]
   K5-GP unitary (j=1/2, i0=0, nb=1): c2=-4.540764, c4=+16.251451, c6=-34.602516
     Krylov unitary <V(N)>/V_scale: N=0.20:0.6832, N=0.35:0.4746, N=0.50:0.3308 (V(0)=0.8409)
+  K5-GP unitary (j=1/2, LS reg tet all 5): c2=-5.010499, c4=+18.964197, c6=-41.274758
+    Rescaled kappa=sqrt(9/8):              c2=-5.636811, c4=+24.001562 (c4_resc/c4_gc=1.104158), c6=-58.768162 (c6_resc/c6_gc=1.308412)
+    N=0.10: V_gc=0.7867, V_k5=0.7926, V_k5(resc)=0.7869 | rel_err(Delta V): unresc=0.1104, resc=0.0039
+    N=0.20: V_gc=0.6475, V_k5=0.6683, V_k5(resc)=0.6503 | rel_err(Delta V): unresc=0.1078, resc=0.0146
+    N=0.35: V_gc=0.4060, V_k5=0.4475, V_k5(resc)=0.4210 | rel_err(Delta V): unresc=0.0954, resc=0.0344
+    N=0.50: V_gc=0.2749, V_k5=0.3091, V_k5(resc)=0.2950 | rel_err(Delta V): unresc=0.0604, resc=0.0355
 
 ==============================================================================
-CHECK 4: Theorem 3 (Curved Coherent-State Z_2 Parity Obstruction & Leakage)
+CHECK 4: Theorem 3 (Canonical |+-q_max> Coherent-State Z_2 Parity & Invariance)
 ==============================================================================
-  phi=0.000: GP <C>=+0.000000, d<V>/dN=+0.086168 | GC(fixed) <C>=+0.0e+00, d<V>/dN=-0.0e+00 | GC(1-dressed) leak=84.56%
-  phi=0.785: GP <C>=+1.021626, d<V>/dN=+0.059140 | GC(fixed) <C>=+0.0e+00, d<V>/dN=-0.0e+00 | GC(1-dressed) leak=79.08%
-  phi=1.571: GP <C>=+1.444797, d<V>/dN=-0.006111 | GC(fixed) <C>=+0.0e+00, d<V>/dN=-0.0e+00 | GC(1-dressed) leak=74.22%
+  All 13 (a,b) oriented-volume |+q_max> states strictly simple (min Q-gap=5.4160), random-U invariance err=1.97e-15.
+  Canonical orientation |+q_max>:
+    phi=0.000: GP <C>=-0.000000, d<V>/dN=+0.000000 | GC(fixed) <C>=+0.0e+00, d<V>/dN=-0.0e+00 | GC(1-dressed) leak=84.40%
+    phi=0.785: GP <C>=+1.023979, d<V>/dN=+0.210870 | GC(fixed) <C>=+0.0e+00, d<V>/dN=-0.0e+00 | GC(1-dressed) leak=79.15%
+    phi=1.571: GP <C>=+1.448125, d<V>/dN=+0.298215 | GC(fixed) <C>=+0.0e+00, d<V>/dN=-0.0e+00 | GC(1-dressed) leak=74.42%
+  Canonical orientation |-q_max>:
+    phi=0.000: GP <C>=+0.000000, d<V>/dN=+0.000000 | GC(fixed) <C>=+0.0e+00, d<V>/dN=-0.0e+00 | GC(1-dressed) leak=84.40%
+    phi=0.785: GP <C>=+1.023979, d<V>/dN=-0.210870 | GC(fixed) <C>=+0.0e+00, d<V>/dN=-0.0e+00 | GC(1-dressed) leak=79.15%
+    phi=1.571: GP <C>=+1.448125, d<V>/dN=-0.298215 | GC(fixed) <C>=+0.0e+00, d<V>/dN=-0.0e+00 | GC(1-dressed) leak=74.42%
 
 ==============================================================================
 CHECK 5: Theorem 4 (Assanioussi-Zeiss Betti-Number Decoupling & RG Flow)
@@ -56,5 +92,5 @@ CHECK 5: Theorem 4 (Assanioussi-Zeiss Betti-Number Decoupling & RG Flow)
     L=4->5: lambda_gc(2->1)=2.71290, lambda_gc(3->2)=1.47717, lambda_gc(3->1)=4.82211
 
 ==============================================================================
-ALL CHECKS PASSED SUCCESSFULLY in 20.56 s.
+ALL CHECKS PASSED SUCCESSFULLY in 62.71 s.
 ==============================================================================

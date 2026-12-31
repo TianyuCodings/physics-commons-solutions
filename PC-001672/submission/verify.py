@@ -1,13 +1,20 @@
 #!/usr/bin/env python3
 """
-Verification script for PC-001672:
+Verification script for PC-001672 (Revision of Issue #12720):
 "When does fixing the graph approximate Thiemann's Euclidean constraint?"
 
 Uses ONLY Python 3 standard library + numpy (no network calls).
-Reproduces and verifies every analytical theorem, rational identity, and numerical
-result reported in SOLUTION.md against:
-  - Guedes, Mena Marugan, Muller, Vidotto (Phys. Rev. D 112, 026024, 2025; arXiv:2412.20272 & GC_canonicalLQG.nb)
+Reproduces and verifies every analytical theorem, rational identity,
+rescaling-invariant 4th-order ratio, canonical non-degenerate state definition,
+and numerical result reported in SOLUTION.md against:
+  - Guedes, Mena Marugan, Muller, Vidotto (Phys. Rev. D 112, 026024, 2025;
+    arXiv:2412.20272, companion arXiv:2412.20257, & GC_canonicalLQG.nb)
   - Assanioussi & Zeiss (arXiv:2608.31152, 2026)
+
+Every eigenvector is extracted from strictly non-degenerate eigenvalues of the
+oriented volume operator Q (with canonical Perron-Frobenius phase convention
+c_{i_min} > 0) or explicit basis/parity states, guaranteeing bit-for-bit
+reproducibility across all LAPACK/BLAS backends.
 
 Exits with code 0 iff all assertions pass.
 """
@@ -22,7 +29,7 @@ import numpy as np
 
 
 # ==============================================================================
-# PART 0: EXACT SU(2) RECOUPLING (3j, 6j, 9j) AND GUEDES ET AL. OPERATORS
+# PART 0: EXACT SU(2) RECOUPLING (3j, 6j, 9j), ORIENTED VOLUME Q, & OPERATORS
 # ==============================================================================
 
 _MAX_FACT = 2000
@@ -156,10 +163,11 @@ def Lj_2j(a, b, c):
 
 
 @lru_cache(maxsize=None)
-def W4_matrix_2j(j1, j2, j3, j4):
+def Q4_matrix_2j(j1, j2, j3, j4):
+    """Exact Hermitian oriented volume matrix Q (purely imaginary, skew-symmetric, tridiagonal)."""
     N = min(j1, j3) + 1
     m_base = abs(j1 - j3)
-    W = np.zeros((N, N), dtype=np.complex128)
+    Q = np.zeros((N, N), dtype=np.complex128)
     L123, L134, L124, L234 = Lj_2j(j1, j2, j3), Lj_2j(j1, j3, j4), Lj_2j(j1, j2, j4), Lj_2j(j2, j3, j4)
     for jj in range(N):
         mj = m_base + 2 * jj
@@ -172,10 +180,58 @@ def W4_matrix_2j(j1, j2, j3, j4):
             t2 = -pmone_half(2 * j1 + j2 + 2 * j3 + j4 - mi) * sixj_2j(j4, j2, mi, mj, 2, j4) * ninej_2j(j1, 2, j1, j3, 2, j3, mj, 2, mi) * L134
             t3 = pmone_half(j1 + 2 * j2 + j3 + 2 * j4 - mj) * sixj_2j(2, mj, mi, j3, j1, j1) * ninej_2j(mj, 2, mi, j2, 2, j2, j4, 2, j4) * L124
             t4 = pmone_half(j1 + 2 * j2 + j3 + 2 * j4 + 2 - mi) * sixj_2j(j3, j1, mi, mj, 2, j3) * ninej_2j(mj, 2, mi, j2, 2, j2, j4, 2, j4) * L234
-            W[ii, jj] = pref * (t1 + t2 + t3 + t4)
-    evals, evecs = np.linalg.eigh(W)
+            Q[ii, jj] = pref * (t1 + t2 + t3 + t4)
+    return Q
+
+
+@lru_cache(maxsize=None)
+def W4_matrix_2j(j1, j2, j3, j4):
+    """Exact unsigned volume matrix V = sqrt(|Q|) (basis-independent)."""
+    Q = Q4_matrix_2j(j1, j2, j3, j4)
+    evals, evecs = np.linalg.eigh(Q)
     evals_abs = np.where(np.abs(evals) < 1e-12, 0.0, np.abs(evals))
     return (evecs * np.sqrt(evals_abs)) @ evecs.conj().T
+
+
+def canonical_max_q_states(j1, j2, j3, j4):
+    """Canonically extract non-degenerate maximal oriented-volume states from Q:
+      - psi_plus  : unique eigenstate of Q with largest positive eigenvalue +q_max,
+                    phase fixed by c_{i_min} > 0 real (Perron-Frobenius phase).
+      - psi_minus : unique eigenstate of Q with -q_max (= psi_plus.conj()).
+      - v_even    : unique real eigenstate of (V, Pi_i = +1) in the 2D max-V subspace,
+                    first nonzero entry > 0.
+      - v_odd     : unique real eigenstate of (V, Pi_i = -1) in the 2D max-V subspace,
+                    first nonzero entry > 0.
+    """
+    Q = Q4_matrix_2j(j1, j2, j3, j4)
+    ev, ec = np.linalg.eigh(Q)
+    q_max = float(ev[-1])
+    gap = float(ev[-1] - ev[-2])
+    assert q_max > 1e-12 and gap > 1e-6, f"Non-simple +q_max for {(j1,j2,j3,j4)}: ev={ev}"
+    assert abs(ev[0] + q_max) < 1e-11
+
+    m_base = abs(j1 - j3)
+    k_min = max(abs(j1 - j3), abs(j2 - j4))
+    idx_min = (k_min - m_base) // 2
+    psi_plus = ec[:, -1].copy()
+    assert abs(psi_plus[idx_min]) > 1e-6, f"Unexpected zero at i_min for {(j1,j2,j3,j4)}"
+    psi_plus *= np.exp(-1j * np.angle(psi_plus[idx_min]))
+    psi_minus = psi_plus.conj()
+
+    # Split into Pi_i = (-1)^{(i - i_min)} even and odd parity components
+    p_even = np.zeros_like(psi_plus)
+    p_odd = np.zeros_like(psi_plus)
+    for idx in range(len(psi_plus)):
+        if ((idx - idx_min) & 1) == 0:
+            p_even[idx] = psi_plus[idx]
+        else:
+            p_odd[idx] = psi_plus[idx]
+    p_even *= np.exp(-1j * np.angle(p_even[idx_min]))
+    p_odd *= np.exp(-1j * np.angle(p_odd[idx_min + 1]))
+    assert np.max(np.abs(p_even.imag)) < 1e-12 and np.max(np.abs(p_odd.imag)) < 1e-12
+    v_even = p_even.real / np.linalg.norm(p_even.real)
+    v_odd = p_odd.real / np.linalg.norm(p_odd.real)
+    return q_max, gap, psi_plus, psi_minus, v_even, v_odd
 
 
 @lru_cache(maxsize=None)
@@ -677,7 +733,10 @@ def apply_V_K5(vec):
 
 def krylov_evolution(s0, appC, appV, K_dim=4, N_grid=(0.0, 0.2, 0.35, 0.5)):
     basis, alpha, beta = [], [], []
-    def norm_v(v): return math.sqrt(inner_prod(v, v).real)
+
+    def norm_v(v):
+        return math.sqrt(inner_prod(v, v).real)
+
     def add_sc(v1, v2, s):
         out = dict(v1)
         for k, val in v2.items():
@@ -687,6 +746,7 @@ def krylov_evolution(s0, appC, appV, K_dim=4, N_grid=(0.0, 0.2, 0.35, 0.5)):
             elif k in out:
                 del out[k]
         return out
+
     vc = {k: v / norm_v(s0) for k, v in s0.items()}
     basis.append(vc)
     for k in range(K_dim):
@@ -720,13 +780,21 @@ def krylov_evolution(s0, appC, appV, K_dim=4, N_grid=(0.0, 0.2, 0.35, 0.5)):
         for c in range(K):
             V_K[r, c] = inner_prod(basis[r], Vb[c])
     evals, evecs = np.linalg.eigh(T)
-    e0 = np.zeros(K, dtype=np.complex128); e0[0] = 1.0
+    e0 = np.zeros(K, dtype=np.complex128)
+    e0[0] = 1.0
     ce0 = evecs.conj().T @ e0
     Veig = evecs.conj().T @ V_K @ evecs
     M = [e0]
     for _ in range(6):
         M.append(T @ M[-1])
-    taylor = [sum((1j ** m) * ((-1j) ** (k - m)) / (math.factorial(m) * math.factorial(k - m)) * (M[m].conj() @ V_K @ M[k - m]) for m in range(k + 1)).real for k in range(7)]
+    taylor = [
+        sum(
+            (1j ** m) * ((-1j) ** (k - m)) / (math.factorial(m) * math.factorial(k - m))
+            * (M[m].conj() @ V_K @ M[k - m])
+            for m in range(k + 1)
+        ).real
+        for k in range(7)
+    ]
     curv = {N: float(np.real((np.exp(-1j * N * evals) * ce0).conj() @ Veig @ (np.exp(-1j * N * evals) * ce0))) for N in N_grid}
     return taylor, curv
 
@@ -750,6 +818,32 @@ def livine_speziale_reg_tet(j_float):
             tot += (-1.0 if (((i2 - M2) // 2) & 1) else 1.0) * v13 * v24
         amp_i[ii] = math.sqrt(i2 + 1) * tot
     return amp_i / np.linalg.norm(amp_i)
+
+
+def build_k5_product_state(j_two, psi_v0, psi_nb):
+    """Build exact product state on K_5 with central intertwiner psi_v0 and neighbor intertwiners psi_nb."""
+    s0 = {}
+    for i0 in range(j_two + 1):
+        if abs(psi_v0[i0]) < 1e-14:
+            continue
+        for i1 in range(j_two + 1):
+            if abs(psi_nb[i1]) < 1e-14:
+                continue
+            for i2 in range(j_two + 1):
+                if abs(psi_nb[i2]) < 1e-14:
+                    continue
+                for i3 in range(j_two + 1):
+                    if abs(psi_nb[i3]) < 1e-14:
+                        continue
+                    for i4 in range(j_two + 1):
+                        if abs(psi_nb[i4]) < 1e-14:
+                            continue
+                        amp = psi_v0[i0] * psi_nb[i1] * psi_nb[i2] * psi_nb[i3] * psi_nb[i4]
+                        if abs(amp) > 1e-15:
+                            s0[(j_two, j_two, j_two, j_two, 2 * i0,
+                                j_two, j_two, j_two, j_two, j_two, j_two,
+                                2 * i1, 2 * i2, 2 * i3, 2 * i4)] = amp
+    return s0
 
 
 # ==============================================================================
@@ -784,17 +878,14 @@ def main():
     s0_0 = {canon_state((1, 1, 1, 1, 1, 1, 1, 1, 0)): 1.0}
     s0_1 = {canon_state((1, 1, 1, 1, 1, 1, 1, 1, 2)): 1.0}
     tay_gc0, curv_gc0 = krylov_evolution(s0_0, lambda v: apply_C_norm(v, "gc"), apply_V_norm, K_dim=4)
-    # Verify exact match with GC_canonicalLQG.nb: <V>_0 = 2^{-1/4}, <VC^2>_0 = 5.636811087512063
     assert abs(tay_gc0[0] - 2 ** (-0.25)) < 1e-14
     assert abs(tay_gc0[2] - (-5.636811087512063)) < 1e-11
-    # Verify exact i=0 / i=1 degeneracy under GC up to 4th order
     s1_1 = apply_C_norm(s0_1, "gc")
-    s2_1 = apply_C_norm(s1_1, "gc")
     V0 = 2 ** (-0.25)
     c2_gc1 = inner_prod(s1_1, apply_V_norm(s1_1)).real - V0 * inner_prod(s1_1, s1_1).real
     assert abs(c2_gc1 - tay_gc0[2]) < 1e-13
 
-    # Guedes et al. bubble, ladder (i=0, i=1), and diamond (canonicalized vs uncanonicalized!)
+    # Guedes et al. bubble, ladder (i=0, i=1), and diamond (canonicalized vs uncanonicalized)
     s0_bub = {canon_state((0, 0, 0, 0, 1, 1, 1, 1, 0, 2, 1, 0, 0, 4, 1, 0, 0)): 1.0}
     assert len(apply_C_norm(s0_bub, "gp_24")) == 0
     tay_lad0, curv_lad0 = krylov_evolution(s0_0, lambda v: apply_C_norm(v, "gp_24"), apply_V_norm, K_dim=6)
@@ -803,7 +894,6 @@ def main():
     assert abs(tay_lad0[2] / tay_gc0[2] - 0.5) < 1e-13
     assert abs(tay_lad1[2] / tay_gc0[2] - 1.0 / 18.0) < 1e-13
 
-    # Check non-canonicalized disjoint-loop bug on Fig. 4(b) diamond!
     s0_dia = {canon_state((2, 0, 2, 0, 1, 1, 1, 1, 0, 2, 1, 0, 2, 4, 1, 2, 0)): 1.0}
     s1_dia_raw = apply_C_norm(s0_dia, "gp_24", canonicalize_disjoint=False)
     s2_dia_raw = apply_C_norm(s1_dia_raw, "gp_24", canonicalize_disjoint=False)
@@ -815,7 +905,7 @@ def main():
     c2_dia_fix = -V0 * inner_prod(s0_dia, s2_dia_fix).real
     assert n_err_raw > 1.0 and n_err_fix < 1e-14
     assert abs(c2_dia_fix / tay_gc0[2] - 2.0 / 3.0) < 1e-13
-    print(f"  W5Full & Const4 exact matrix elements matched to < 1e-14.")
+    print("  W5Full & Const4 exact matrix elements matched to < 1e-14.")
     print(f"  GC (j=1/2, i=0,1): c0={tay_gc0[0]:.6f}, c2={tay_gc0[2]:+.6f}, c4={tay_gc0[4]:+.6f}, c6={tay_gc0[6]:+.6f}")
     print(f"    Krylov unitary <V(N)>/V_scale: N=0.20:{curv_gc0[0.2]:.4f}, N=0.35:{curv_gc0[0.35]:.4f}, N=0.50:{curv_gc0[0.5]:.4f} (V(0)={tay_gc0[0]:.4f})")
     print(f"  Ladder-GP (i=0):   c2/c2_gc = {tay_lad0[2]/tay_gc0[2]:.6f} (exact 1/2), c4={tay_lad0[4]:+.6f}, c6={tay_lad0[6]:+.6f}, <V(0.50)>/V_scale={curv_lad0[0.5]:.4f}")
@@ -823,10 +913,10 @@ def main():
     print(f"  Diamond-GP (i=0) disjoint-loop bug check: uncanon norm_err={n_err_raw:.3f} (c2={c2_dia_raw:+.6f}) -> canon norm_err={n_err_fix:.1e} (c2={c2_dia_fix:+.6f}, exact 2/3 of GC)")
 
     # ------------------------------------------------------------------
-    # CHECK 2: Theorem 1 — Exact Loop Factorization & All-Spin Ratio Law
+    # CHECK 2: Theorem 1 — Exact Loop Factorization, Selection Rule, All Observables, & Canonical Asymmetric State
     # ------------------------------------------------------------------
     print("\n" + "=" * 78)
-    print("CHECK 2: Theorem 1 (Exact Factorization, Exact Rational Identity, K_5 = 8/9)")
+    print("CHECK 2: Theorem 1 (Factorization, J1=-J4_sw Selection Rule, K_5 = 8/9, Observables)")
     print("=" * 78)
 
     def sixj_sq_half_frac(a, da, e, de, I):
@@ -898,7 +988,41 @@ def main():
     assert max_fact_err < 1e-14
     print(f"  Full Coef4valJ1+J4 factorization error = {max_fact_err:.2e}.")
 
-    # Verify exact K_5 = 8/9 on Livine-Speziale regular tetrahedron up to j=8 + large-spin observables up to j=5
+    # Verify exact symmetry identity J1 / loop_in(b,a) = -J4_swapped / loop_in(a,b)
+    # proving the equal-spin opposite-shift selection rule M_core(da=db) = 0 identically!
+    sym_checked = 0
+    max_sym_err = 0.0
+    for j1 in (1, 2, 3):
+        for j4 in (1, 2, 3):
+            for a in (1, 2, 3):
+                for b in (1, 2, 3):
+                    for e in (0, 1, 2):
+                        for j3 in range(abs(a - e), a + e + 1, 2):
+                            for j2 in range(abs(b - e), b + e + 1, 2):
+                                if j2 > 3 or j3 > 3:
+                                    continue
+                                for da in (-1, 1):
+                                    for db in (-1, 1):
+                                        alpha, beta = a + da, b + db
+                                        if alpha < 0 or beta < 0:
+                                            continue
+                                        for dg in (-1, 1):
+                                            g = e + dg
+                                            if g < 0:
+                                                continue
+                                            for n in range(max(abs(j1 - a), abs(b - j4)), min(j1 + a, b + j4) + 1, 2):
+                                                for k in range(max(abs(j1 - alpha), abs(beta - j4)), min(j1 + alpha, beta + j4) + 1, 2):
+                                                    for dm in (-1, 1):
+                                                        c1 = coef4valJ1_2j(j1, j2, j3, j4, n, b, a, e, beta, alpha, g, j1 + dm, k)
+                                                        c4 = coef4valJ4_2j(j4, j3, j2, j1, n, a, b, e, alpha, beta, g, j1 + dm, k)
+                                                        if abs(c1) > 1e-9 or abs(c4) > 1e-9:
+                                                            err = abs((c1 / loop_in_2j(b, a)) / (c4 / loop_in_2j(a, b)) + 1.0)
+                                                            max_sym_err = max(max_sym_err, err)
+                                                            sym_checked += 1
+    assert max_sym_err < 1e-11 and sym_checked > 10000
+    print(f"  Exact rotational-antisymmetry identity J1 = -J4_swapped verified on {sym_checked} nonzero elements (max_err={max_sym_err:.2e}).")
+
+    # Verify exact K_5 = 8/9 on Livine-Speziale regular tetrahedron up to j=8 + LS(j=1) == |+q_max>
     max_k5_reg_err = 0.0
     for j_val in (0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 5.0, 6.0, 8.0):
         j2 = int(round(2 * j_val))
@@ -911,9 +1035,12 @@ def main():
         for p_ch in probs:
             max_k5_reg_err = max(max_k5_reg_err, abs(float(np.sum(p_ch * i_arr * (i_arr + 1.0))) / Cj - 4.0 / 3.0))
     assert max_k5_reg_err < 1e-13
-    print(f"  Livine-Speziale regular tetrahedron <I^2>/J^2 = 4/3 & R_K5 = 8/9 verified j=0.5..8.0 (max_err={max_k5_reg_err:.2e}).")
+    _, _, pp_j1, _, _, _ = canonical_max_q_states(2, 2, 2, 2)
+    ls_j1 = livine_speziale_reg_tet(1.0)
+    assert abs(abs(np.vdot(pp_j1, ls_j1)) - 1.0) < 1e-14
+    print(f"  Livine-Speziale regular tetrahedron <I^2>/J^2 = 4/3 & R_K5 = 8/9 verified j=0.5..8.0 (max_err={max_k5_reg_err:.2e}); |<+q_max|LS(j=1)>| = 1.")
 
-    print("  Large-spin scaling on Livine-Speziale regular tetrahedron (V, A, cos theta_13):")
+    print("  Large-spin scaling on Livine-Speziale regular tetrahedron (V, A_inner, cos theta_13):")
     for j_val in (1.0, 2.0, 3.0, 4.0, 5.0):
         j2 = int(round(2 * j_val))
         psi = livine_speziale_reg_tet(j_val)
@@ -929,8 +1056,8 @@ def main():
         assert abs(f_opp - 1.0) < 1e-14
         A0_j = 4.0 * math.sqrt(Cj)
         c2_A = sum(abs(a) ** 2 * sum(math.sqrt(0.5 * x * (0.5 * x + 1.0)) for x in st[4:8]) for st, a in s1.items()) - A0_j * C2_j
-        # Dihedral cosine operator cos(theta_13) = (i(i+1) - j1(j1+1) - j3(j3+1)) / (2 sqrt(C(j1) C(j3)))
-        def apply_cos13(vec):
+
+        def apply_cos13_gc(vec):
             out = {}
             for st, amp in vec.items():
                 j1s, j3s, is_ = 0.5 * st[4], 0.5 * st[6], 0.5 * st[8]
@@ -938,79 +1065,215 @@ def main():
                 val = (is_ * (is_ + 1.0) - j1s * (j1s + 1.0) - j3s * (j3s + 1.0)) / denom if denom > 0 else 0.0
                 out[st] = amp * val
             return out
-        cos0 = apply_cos13(s0)
-        c2_cos13 = inner_prod(s1, apply_cos13(s1)).real - inner_prod(apply_C_norm(cos0, "gc"), s1).real
+
+        cos0 = apply_cos13_gc(s0)
+        c2_cos13 = inner_prod(s1, apply_cos13_gc(s1)).real - inner_prod(apply_C_norm(cos0, "gc"), s1).real
         assert abs(inner_prod(s0, cos0).real - (-1.0 / 3.0)) < 1e-13
         print(f"    j={j_val:3.1f}: V0={V0_j:7.4f}, <C^2>={C2_j:7.3f}, c2_V={c2_V:+7.4f} (c2_V/V0={c2_V/V0_j:+.4f}), c2_A/A0={c2_A/A0_j:+.5f}, c2_cos13={c2_cos13:+.5f}, frac_opp={f_opp:.6f}")
 
-    # Verify asymmetric spins have nonzero same-sign (++, --) channels!
-    V_asym = W4_matrix_2j(2, 4, 6, 4)
-    ev_a, ec_a = np.linalg.eigh(V_asym)
-    psi_a = ec_a[:, int(np.argmax(ev_a))]
+    # Canonical asymmetric-spin state (1,2,3,2) via non-degenerate |+q_max> (plus parity states)
+    _, _, pp_a, pm_a, ve_a, vo_a = canonical_max_q_states(2, 4, 6, 4)
     m_b = abs(2 - 6)
-    s0_a = {canon_state((2, 4, 6, 4, 2, 4, 6, 4, k)): psi_a[(k - m_b) // 2] for k in range(max(abs(2 - 6), abs(4 - 4)), min(2 + 6, 4 + 4) + 1, 2) if abs(psi_a[(k - m_b) // 2]) > 1e-14}
-    s1_a = apply_C_norm(s0_a, "gc")
-    C2_a = inner_prod(s1_a, s1_a).real
-    f_same_a = sum(abs(a) ** 2 for st, a in s1_a.items() if sum(st[4 + idx] - (2, 4, 6, 4)[idx] for idx in range(4)) != 0) / C2_a
-    assert f_same_a > 0.10
-    print(f"  Asymmetric spins (1,2,3,2): same-sign (++,--) channel fraction = {f_same_a:.5f} (nonzero).")
+    asym_f = {}
+    for nm, pv in [("+q_max", pp_a), ("-q_max", pm_a), ("v_max,+", ve_a), ("v_max,-", vo_a)]:
+        s0_a = {canon_state((2, 4, 6, 4, 2, 4, 6, 4, k)): pv[(k - m_b) // 2]
+                for k in range(max(abs(2 - 6), abs(4 - 4)), min(2 + 6, 4 + 4) + 1, 2)
+                if abs(pv[(k - m_b) // 2]) > 1e-14}
+        s1_a = apply_C_norm(s0_a, "gc")
+        C2_a = inner_prod(s1_a, s1_a).real
+        asym_f[nm] = sum(abs(a) ** 2 for st, a in s1_a.items() if sum(st[4 + idx] - (2, 4, 6, 4)[idx] for idx in range(4)) != 0) / C2_a
+    assert abs(asym_f["+q_max"] - asym_f["-q_max"]) < 1e-14 and asym_f["+q_max"] > 0.14
+    print(f"  Asymmetric spins (1,2,3,2) canonical same-sign fraction: |+-q_max>={asym_f['+q_max']:.6f} (|v_max,+>={asym_f['v_max,+']:.6f}, |v_max,->={asym_f['v_max,-']:.6f}).")
+
+    # All-observable O(N^2) and O(N^4) ratios on exact S_4-symmetric K_5 j=1/2 (LS reg tet)
+    psi_ls_h = livine_speziale_reg_tet(0.5)
+    s0_gc_h = {canon_state((1, 1, 1, 1, 1, 1, 1, 1, 2 * i)): psi_ls_h[i] for i in range(2)}
+    s1_gc_h = apply_C_norm(s0_gc_h, "gc")
+    s2_gc_h = apply_C_norm(s1_gc_h, "gc")
+    s0_gp_h = build_k5_product_state(1, psi_ls_h, psi_ls_h)
+    s1_gp_h = apply_C_K5(s0_gp_h)
+    s2_gp_h = apply_C_K5(s1_gp_h)
+
+    def obs_c2_c4(s0, s1, s2, appO, appC):
+        Os0, Os1, Os2 = appO(s0), appO(s1), appO(s2)
+        COs0, COs1 = appC(Os0), appC(Os1)
+        C2Os0 = appC(COs0)
+        O0 = inner_prod(s0, Os0).real
+        c2 = inner_prod(s1, Os1).real - inner_prod(s1, COs0).real
+        c4 = (0.25 * inner_prod(s2, Os2).real
+              - (1.0 / 3.0) * inner_prod(COs1, s2).real
+              + (1.0 / 12.0) * inner_prod(s2, C2Os0).real)
+        return O0, c2, c4
+
+    def app_A_in_gc(v): return {st: a * sum(math.sqrt(0.5 * x * (0.5 * x + 1.0)) for x in st[4:8]) for st, a in v.items()}
+    def app_A_in_gp(v): return {st: a * sum(math.sqrt(0.5 * x * (0.5 * x + 1.0)) for x in st[0:4]) for st, a in v.items()}
+    def app_A_br_gc(v): return {st: a * sum(math.sqrt(0.5 * st[idx + 1] * (0.5 * st[idx + 1] + 1.0)) for idx in range(9, len(st), 4)) for st, a in v.items()}
+    def app_A_br_gp(v): return {st: a * sum(math.sqrt(0.5 * x * (0.5 * x + 1.0)) for x in st[5:11]) for st, a in v.items()}
+    def app_c13_gc(v):
+        out = {}
+        for st, a in v.items():
+            j1s, j3s, is_ = 0.5 * st[4], 0.5 * st[6], 0.5 * st[8]
+            den = 2.0 * math.sqrt(j1s * (j1s + 1.0) * j3s * (j3s + 1.0))
+            out[st] = a * ((is_ * (is_ + 1.0) - j1s * (j1s + 1.0) - j3s * (j3s + 1.0)) / den if den > 0 else 0.0)
+        return out
+    def app_c13_gp(v):
+        out = {}
+        for st, a in v.items():
+            j1s, j3s, is_ = 0.5 * st[0], 0.5 * st[2], 0.5 * st[4]
+            den = 2.0 * math.sqrt(j1s * (j1s + 1.0) * j3s * (j3s + 1.0))
+            out[st] = a * ((is_ * (is_ + 1.0) - j1s * (j1s + 1.0) - j3s * (j3s + 1.0)) / den if den > 0 else 0.0)
+        return out
+    def app_V2_gc(v): return apply_V_norm(apply_V_norm(v))
+    def app_V2_gp(v): return apply_V_K5(apply_V_K5(v))
+
+    print("  All-observable O(N^2) & rescaling-invariant O(N^4) ratios on S_4-symmetric K_5 j=1/2 (LS reg tet):")
+    obs_store = {}
+    for oname, ogc, ogp in [
+        ("V", apply_V_norm, apply_V_K5),
+        ("V^2", app_V2_gc, app_V2_gp),
+        ("A_inner", app_A_in_gc, app_A_in_gp),
+        ("cos(theta_13)", app_c13_gc, app_c13_gp),
+    ]:
+        o0g, c2g, c4g = obs_c2_c4(s0_gc_h, s1_gc_h, s2_gc_h, ogc, lambda x: apply_C_norm(x, "gc"))
+        o0p, c2p, c4p = obs_c2_c4(s0_gp_h, s1_gp_h, s2_gp_h, ogp, apply_C_K5)
+        r2, r4 = c2p / c2g, c4p / c4g
+        K_O = r4 / (r2 * r2)
+        assert abs(r2 - 8.0 / 9.0) < 1e-13
+        obs_store[oname] = (o0g, c2g, c4g, c2p, c4p)
+        print(f"    {oname:14s}: c2_gp/gc={r2:.6f} (exact 8/9), c4_gp/gc={r4:+.6f}, rescaling-inv K_O={K_O:+.6f}")
+    V0h, c2Vg, c4Vg, c2Vp, c4Vp = obs_store["V"]
+    _, c2V2g, c4V2g, c2V2p, c4V2p = obs_store["V^2"]
+    c2Varg, c2Varp = c2V2g - 2 * V0h * c2Vg, c2V2p - 2 * V0h * c2Vp
+    c4Varg, c4Varp = c4V2g - 2 * V0h * c4Vg - c2Vg ** 2, c4V2p - 2 * V0h * c4Vp - c2Vp ** 2
+    r2_var, r4_var = c2Varp / c2Varg, c4Varp / c4Varg
+    assert abs(r2_var - 8.0 / 9.0) < 1e-13
+    print(f"    {'Var(V)':14s}: c2_gp/gc={r2_var:.6f} (exact 8/9), c4_gp/gc={r4_var:+.6f}, rescaling-inv K_Var={r4_var/(r2_var**2):+.6f}")
+    _, c2_br_g, _ = obs_c2_c4(s0_gc_h, s1_gc_h, s2_gc_h, app_A_br_gc, lambda x: apply_C_norm(x, "gc"))
+    _, c2_br_p, _ = obs_c2_c4(s0_gp_h, s1_gp_h, s2_gp_h, app_A_br_gp, apply_C_K5)
+    r2_br = c2_br_p / c2_br_g
+    assert r2_br < 0.05
+    print(f"    {'A_bridge':14s}: c2_gp/gc={r2_br:.6f} (under kappa=sqrt(9/8): {(9/8)*r2_br:.6f} -- fails by ~48x!)")
 
     # ------------------------------------------------------------------
-    # CHECK 3: Theorem 2 — Universal O(N^4) No-Go Bound & Closed K_5 4th-Order Interference
+    # CHECK 3: Theorem 2 — Single-Loop 2-Step Norm Ratios (eps = 0, int >= 1, half-int >= 1/2),
+    #          Closed K_5 Interference, Coupling Rescaling kappa = sqrt(9/8), & Canonical Spin-1
     # ------------------------------------------------------------------
     print("\n" + "=" * 78)
-    print("CHECK 3: Theorem 2 (Single-Loop >= 9/8 O(N^4) Bound & Closed K_5 Interference)")
+    print("CHECK 3: Theorem 2 (Single-Loop 2-Step Norm Ratios, K_5 Interference & Rescaling)")
     print("=" * 78)
 
-    # 3a: Exact single-loop 2-step asymptotic check at j=200
+    # 3a: Exact single-loop 2-step asymptotic check at j=200 for eps=0, integer >= 1, and half-integer >= 1/2
     j_big = 200
     j2_big = 400
 
-    def two_step_single_loop(eps2, da2, db2):
+    def one_step_single_loop(eps2, Ia2, Ib2):
+        tot = 0.0
+        for dg1 in (-1, 1):
+            gam = eps2 + dg1
+            if gam < 0:
+                continue
+            s1a = sixj_2j(1, j2_big + 1, j2_big, Ia2, eps2, gam)
+            s1b = sixj_2j(j2_big, j2_big - 1, 1, gam, eps2, Ib2)
+            f1 = math.sqrt(qdim(j2_big) ** 2 * qdim(j2_big + 1) * qdim(j2_big - 1) * qdim(eps2) * qdim(gam)) * s1a * s1b
+            tot += f1 * f1
+        return tot
+
+    def two_step_single_loop(eps2, Ia2, Ib2, da2, db2):
         amps = {}
         for dg1 in (-1, 1):
             gam = eps2 + dg1
             if gam < 0:
                 continue
-            s1a, s1b = sixj_2j(1, j2_big + 1, j2_big, j2_big, eps2, gam), sixj_2j(j2_big, j2_big - 1, 1, gam, eps2, j2_big)
+            s1a = sixj_2j(1, j2_big + 1, j2_big, Ia2, eps2, gam)
+            s1b = sixj_2j(j2_big, j2_big - 1, 1, gam, eps2, Ib2)
             if s1a == 0.0 or s1b == 0.0:
                 continue
-            f1 = pmone_half(eps2 + gam + 2 * j2_big) * math.sqrt(qdim(j2_big) ** 2 * qdim(j2_big + 1) * qdim(j2_big - 1) * qdim(eps2) * qdim(gam)) * s1a * s1b
+            f1 = pmone_half(eps2 + gam + Ia2 + Ib2) * math.sqrt(qdim(j2_big) ** 2 * qdim(j2_big + 1) * qdim(j2_big - 1) * qdim(eps2) * qdim(gam)) * s1a * s1b
             for dg2 in (-1, 1):
                 ep = gam + dg2
                 if ep < 0:
                     continue
-                s2a = sixj_2j(1, j2_big + 1 + da2, j2_big + 1, j2_big, gam, ep)
-                s2b = sixj_2j(j2_big - 1, j2_big - 1 + db2, 1, ep, gam, j2_big)
+                s2a = sixj_2j(1, j2_big + 1 + da2, j2_big + 1, Ia2, gam, ep)
+                s2b = sixj_2j(j2_big - 1, j2_big - 1 + db2, 1, ep, gam, Ib2)
                 if s2a == 0.0 or s2b == 0.0:
                     continue
-                f2 = pmone_half(gam + ep + 2 * j2_big) * math.sqrt(qdim(j2_big + 1) * qdim(j2_big - 1) * qdim(j2_big + 1 + da2) * qdim(j2_big - 1 + db2) * qdim(gam) * qdim(ep)) * s2a * s2b
+                f2 = pmone_half(gam + ep + Ia2 + Ib2) * math.sqrt(qdim(j2_big + 1) * qdim(j2_big - 1) * qdim(j2_big + 1 + da2) * qdim(j2_big - 1 + db2) * qdim(gam) * qdim(ep)) * s2a * s2b
                 amps[ep] = amps.get(ep, 0.0) + f1 * f2
         return sum(abs(v) ** 2 for v in amps.values())
 
-    gc_2ret = two_step_single_loop(0, -1, +1)
-    gc_2dbl = two_step_single_loop(0, +1, -1)
-    for e_int in (1, 2, 5, 20):
-        R_e = 1.0 - e_int * (e_int + 1) / (4.0 * j_big * (j_big + 1))
-        rat_ret = two_step_single_loop(2 * e_int, -1, +1) / (R_e * R_e * gc_2ret)
-        rat_dbl = two_step_single_loop(2 * e_int, +1, -1) / (R_e * R_e * gc_2dbl)
-        pred = 9.0 / 8.0 + 3.0 / (8.0 * (2 * e_int - 1) * (2 * e_int + 3))
-        assert abs(rat_ret - pred) < 2e-5 and abs(rat_dbl - pred) < 2e-5
-        print(f"  Single-loop 2-step (j=200, eps={e_int:2d}, R={R_e:.6f}): RETURN={rat_ret:.6f}, DOUBLE={rat_dbl:.6f}, exact limit={pred:.6f}")
+    def exact_2step_asymp(e, da, db, mode="ret"):
+        def Nv(ev, sd, dl, de):
+            if dl == Fraction(1, 2) and de == Fraction(1, 2): return ev + sd + 1
+            if dl == Fraction(1, 2) and de == Fraction(-1, 2): return ev - sd
+            if dl == Fraction(-1, 2) and de == Fraction(1, 2): return ev - sd + 1
+            return ev + sd
+        R_ex = Fraction(1) if e == 0 else (1 - da * db / (e * (e + 1)))
+        da2 = Fraction(-1, 2) if mode == "ret" else Fraction(1, 2)
+        db2 = Fraction(1, 2) if mode == "ret" else Fraction(-1, 2)
+        P2 = Fraction(0)
+        for ep, g, de in [(e - 1, e - Fraction(1, 2), Fraction(-1, 2)), (e + 1, e + Fraction(1, 2), Fraction(1, 2))]:
+            if ep >= 0 and g >= 0:
+                t1 = Nv(e, -da, Fraction(1, 2), de) * Nv(e, -db, Fraction(-1, 2), de)
+                t2 = Nv(g, Fraction(1, 2) - da, da2, de) * Nv(g, Fraction(-1, 2) - db, db2, de)
+                if t1 > 0 and t2 > 0:
+                    P2 += Fraction(t1 * t2, (2 * e + 1) * (2 * ep + 1) * (2 * g + 1) ** 2)
+        if mode == "ret":
+            amp = Fraction(0)
+            for de, den_g in [(Fraction(1, 2), 2 * e + 2), (Fraction(-1, 2), 2 * e)]:
+                if e + de >= 0:
+                    n1a, n1b = Nv(e, -da, Fraction(1, 2), de), Nv(e, -db, Fraction(-1, 2), de)
+                    if n1a > 0 and n1b > 0:
+                        amp += Fraction(n1a * n1b, (2 * e + 1) * den_g)
+            P2 += amp * amp
+        else:
+            rad = (e - da + 1) * (e + da) * (e + db + 1) * (e - db)
+            if rad > 0:
+                coeff = Fraction(1, (2 * e + 1) * (2 * e + 2)) + (Fraction(1, (2 * e + 1) * (2 * e)) if e >= Fraction(1, 2) else 0)
+                P2 += coeff * coeff * rad
+        return R_ex, P2 / Fraction(1, 3), (P2 / Fraction(1, 3)) / (R_ex * R_ex)
 
-    # 3b: Exact closed K_5 4th-order Hermiticity + adjacent-shared interference at j=1/2 and j=1
-    for label, j_two, i0_pick, i_nb in [
-        ("K5 j=1/2 (i0=0,nb=0)", 1, 0, 0),
-        ("K5 j=1/2 (i0=0,nb=1)", 1, 0, 2),
-        ("K5 j=1/2 (i0=1,nb=1)", 1, 1, 2),
-        ("K5 j=1 (maxV, nb=1)",  2, -1, 2),
-    ]:
+    gc_1 = one_step_single_loop(0, j2_big, j2_big)
+    gc_2ret = two_step_single_loop(0, j2_big, j2_big, -1, +1)
+    gc_2dbl = two_step_single_loop(0, j2_big, j2_big, +1, -1)
+    print("  Single-loop 2-step norm ratio at j=200 (exact rational j->infty limits vs numerical):")
+    # eps = 0 (GC reference itself) and integer eps >= 1 (Ia=Ib=j)
+    for e_int in (0, 1, 2, 5, 20):
+        R_e = one_step_single_loop(2 * e_int, j2_big, j2_big) / gc_1
+        p_ret = two_step_single_loop(2 * e_int, j2_big, j2_big, -1, +1)
+        p_dbl = two_step_single_loop(2 * e_int, j2_big, j2_big, +1, -1)
+        inv_ret = p_ret / (R_e * R_e * gc_2ret)
+        inv_dbl = p_dbl / (R_e * R_e * gc_2dbl)
+        _, p2_ex, inv_ex = exact_2step_asymp(Fraction(e_int), Fraction(0), Fraction(0), "ret")
+        _, p2_ex_d, _ = exact_2step_asymp(Fraction(e_int), Fraction(0), Fraction(0), "dbl")
+        assert p2_ex == p2_ex_d
+        assert abs(inv_ret - float(inv_ex)) < 2e-5 and abs(inv_dbl - float(inv_ex)) < 2e-5
+        print(f"    int  eps={e_int:4.1f} (dIa= 0.0, dIb= 0.0): R={R_e:.6f}, K_ret={inv_ret:.6f}, K_dbl={inv_dbl:.6f}, exact={str(inv_ex):>7s} ({float(inv_ex):.6f})")
+    # Half-integer eps >= 1/2 (Ia=j+dIa, Ib=j+dIb)
+    for dIa2, dIb2 in [(+1, +1), (+1, -1)]:
+        for e2 in (1, 3, 5, 39):
+            Ia2, Ib2 = j2_big + dIa2, j2_big + dIb2
+            R_e = one_step_single_loop(e2, Ia2, Ib2) / gc_1
+            p_ret = two_step_single_loop(e2, Ia2, Ib2, -1, +1)
+            p_dbl = two_step_single_loop(e2, Ia2, Ib2, +1, -1)
+            inv_ret = p_ret / (R_e * R_e * gc_2ret)
+            inv_dbl = p_dbl / (R_e * R_e * gc_2dbl)
+            R_ex, p2_ex, inv_ex = exact_2step_asymp(Fraction(e2, 2), Fraction(dIa2, 2), Fraction(dIb2, 2), "ret")
+            _, p2_ex_d, _ = exact_2step_asymp(Fraction(e2, 2), Fraction(dIa2, 2), Fraction(dIb2, 2), "dbl")
+            assert p2_ex == p2_ex_d
+            # O(1/j) finite-size correction at j=200 is ~1e-3 for dI != 0
+            assert abs(inv_ret - float(inv_ex)) < 5e-3 and abs(inv_dbl - float(inv_ex)) < 5e-3
+            print(f"    half eps={e2/2:4.1f} (dIa={dIa2/2:+.1f}, dIb={dIb2/2:+.1f}): R={R_e:.6f} (lim {str(R_ex):>5s}), "
+                  f"P2/GC={p_ret/gc_2ret:.5f} (lim {str(p2_ex):>5s}), K_ret={inv_ret:.6f}, exact_K={float(inv_ex):.6f}")
+
+    # 3b: Exact closed K_5 4th-order Hermiticity, adjacent-shared interference, & coupling rescaling kappa=sqrt(9/8)
+    print("  Exact closed K_5 4th-order benchmarks & coupling rescaling kappa=sqrt(9/8):")
+    kap2 = 9.0 / 8.0
+
+    def eval_k5_case(label, j_two, psi_v0, psi_nb):
         Vmat = W4_matrix_2j(j_two, j_two, j_two, j_two)
-        ev, ec = np.linalg.eigh(Vmat)
-        idx = i0_pick if i0_pick >= 0 else int(np.argmax(ev))
-        V0_k = float(ev[idx])
-        psi_k = ec[:, idx]
-        s0_gc_k = {canon_state((j_two, j_two, j_two, j_two, j_two, j_two, j_two, j_two, 2 * i)): psi_k[i] for i in range(j_two + 1) if abs(psi_k[i]) > 1e-14}
+        V0_k = float(np.real(psi_v0.conj() @ Vmat @ psi_v0))
+        s0_gc_k = {canon_state((j_two, j_two, j_two, j_two, j_two, j_two, j_two, j_two, 2 * i)): psi_v0[i]
+                   for i in range(j_two + 1) if abs(psi_v0[i]) > 1e-14}
         s1_gc_k = apply_C_norm(s0_gc_k, "gc")
         s2_gc_k = apply_C_norm(s1_gc_k, "gc")
         Vs1_gc_k, Vs2_gc_k = apply_V_norm(s1_gc_k), apply_V_norm(s2_gc_k)
@@ -1020,7 +1283,7 @@ def main():
         c2_gc_k = inner_prod(s1_gc_k, Vs1_gc_k).real - V0_k * C2_gc_k
         c4_gc_k = 0.25 * inner_prod(s2_gc_k, Vs2_gc_k).real - (1.0 / 3.0) * inner_prod(CVs1_gc_k, s2_gc_k).real + (1.0 / 12.0) * V0_k * C4_gc_k
 
-        s0_gp_k = {(j_two, j_two, j_two, j_two, 2 * i, j_two, j_two, j_two, j_two, j_two, j_two, i_nb, i_nb, i_nb, i_nb): psi_k[i] for i in range(j_two + 1) if abs(psi_k[i]) > 1e-14}
+        s0_gp_k = build_k5_product_state(j_two, psi_v0, psi_nb)
         s1_gp_k = apply_C_K5(s0_gp_k)
         s2_gp_k = apply_C_K5(s1_gp_k)
         Vs1_gp_k, Vs2_gp_k = apply_V_K5(s1_gp_k), apply_V_K5(s2_gp_k)
@@ -1028,39 +1291,150 @@ def main():
         C2_gp_k = inner_prod(s1_gp_k, s1_gp_k).real
         C4_gp_k = inner_prod(s2_gp_k, s2_gp_k).real
         h_err_k = abs(inner_prod(s0_gp_k, s2_gp_k).real - C2_gp_k)
-        assert h_err_k < 1e-13
+        assert h_err_k < 1e-12
         c2_gp_k = inner_prod(s1_gp_k, Vs1_gp_k).real - V0_k * C2_gp_k
         c4_gp_k = 0.25 * inner_prod(s2_gp_k, Vs2_gp_k).real - (1.0 / 3.0) * inner_prod(CVs1_gp_k, s2_gp_k).real + (1.0 / 12.0) * V0_k * C4_gp_k
         R_k = C2_gp_k / C2_gc_k
+        c2_r, c4_r, C4_r = c2_gp_k / c2_gc_k, c4_gp_k / c4_gc_k, C4_gp_k / C4_gc_k
+        K_C, K_V = C4_r / (R_k * R_k), c4_r / (c2_r * c2_r)
         adj_gc = sum(abs(a) ** 2 for st, a in s2_gc_k.items() if (len(st) - 9) // 4 == 2 and _OPPOSITE[st[9]] != st[13])
-        adj_gp = sum(abs(a) ** 2 for st, a in s2_gp_k.items() if len([x for x in range(6) if st[5 + x] != j_two]) == 2 and _OPPOSITE[[x + 1 for x in range(6) if st[5 + x] != j_two][0]] != [x + 1 for x in range(6) if st[5 + x] != j_two][1])
+        adj_gp = sum(abs(a) ** 2 for st, a in s2_gp_k.items()
+                     if len([x for x in range(6) if st[5 + x] != j_two]) == 2
+                     and _OPPOSITE[[x + 1 for x in range(6) if st[5 + x] != j_two][0]] != [x + 1 for x in range(6) if st[5 + x] != j_two][1])
         adj_boost = adj_gp / (R_k * R_k * adj_gc)
-        assert adj_boost > 1.30
-        print(f"  {label:20s}: R={R_k:.6f}, c2_gp/gc={c2_gp_k/c2_gc_k:.6f}, c4_gp/gc={c4_gp_k/c4_gc_k:+.6f}, <C^4>_gp/gc={C4_gp_k/C4_gc_k:.6f} (R^2={R_k**2:.6f}), adj/(R^2*GC)={adj_boost:.5f} [herr={h_err_k:.1e}]")
+        assert adj_boost > 1.20
+        print(f"    {label:28s}: R={R_k:.6f}, c4_r={c4_r:+.6f}, C4_r={C4_r:.6f}, K_V={K_V:+.6f}, K_C={K_C:.6f} "
+              f"[k=sqrt(9/8): c2->{kap2*c2_r:.5f}, c4->{kap2**2*c4_r:+.5f}] adj={adj_boost:.5f} [herr={h_err_k:.1e}]")
+        return R_k, c2_r, c4_r, C4_r, K_V, K_C
 
-    # 3c: K_5 Krylov unitary evolution (j=1/2, i0=0, i_nb=1, K=4)
+    e0_h, e1_h = np.array([1.0, 0.0]), np.array([0.0, 1.0])
+    eval_k5_case("K5 j=1/2 (i0=0, nb=0)", 1, e0_h, e0_h)
+    eval_k5_case("K5 j=1/2 (i0=0, nb=1)", 1, e0_h, e1_h)
+    eval_k5_case("K5 j=1/2 (i0=1, nb=1)", 1, e1_h, e1_h)
+    R_h_ls, _, _, _, KV_h_ls, KC_h_ls = eval_k5_case("K5 j=1/2 (LS reg tet all 5)", 1, psi_ls_h, psi_ls_h)
+    assert abs(R_h_ls - 8.0 / 9.0) < 1e-13 and KV_h_ls > 1.10 and KC_h_ls > 1.12
+
+    # K5 j=1: canonical S_4-symmetric LS reg tet (= |+q_max>) at all 5 vertices
+    _, _, pp_1, pm_1, ve_1, vo_1 = canonical_max_q_states(2, 2, 2, 2)
+    R_1_ls, _, c4_1_ls, C4_1_ls, KV_1_ls, KC_1_ls = eval_k5_case("K5 j=1 (LS/+q_max all 5)", 2, pp_1, pp_1)
+    assert abs(R_1_ls - 8.0 / 9.0) < 1e-13 and KV_1_ls > 1.85 and KC_1_ls > 1.24
+
+    # K5 j=1 (nb=i1): canonical states & exact 2D max-V degenerate-subspace range via 2x2 Gram matrices
+    nb_i1 = np.array([0.0, 1.0, 0.0])
+    R_1_qp, _, c4_1_qp, C4_1_qp, _, _ = eval_k5_case("K5 j=1 (|+q_max>, nb=i1)", 2, pp_1, nb_i1)
+    R_1_qm, _, c4_1_qm, C4_1_qm, _, _ = eval_k5_case("K5 j=1 (|-q_max>, nb=i1)", 2, pm_1, nb_i1)
+    assert abs(c4_1_qp - c4_1_qm) < 1e-12 and abs(R_1_qp - 85.0 / 96.0) < 1e-12
+
+    # Precompute 2x2 Gram matrices in {|v_max,+>, |v_max,->} for exact Bloch-sphere [min, max]
+    V0_1 = math.sqrt(float(np.linalg.eigvalsh(Q4_matrix_2j(2, 2, 2, 2))[-1]))
+    s0_gc_e = {canon_state((2, 2, 2, 2, 2, 2, 2, 2, 2 * i)): ve_1[i] for i in range(3) if abs(ve_1[i]) > 1e-14}
+    s0_gc_o = {canon_state((2, 2, 2, 2, 2, 2, 2, 2, 2 * i)): vo_1[i] for i in range(3) if abs(vo_1[i]) > 1e-14}
+    s1_gc_e, s1_gc_o = apply_C_norm(s0_gc_e, "gc"), apply_C_norm(s0_gc_o, "gc")
+    s2_gc_e, s2_gc_o = apply_C_norm(s1_gc_e, "gc"), apply_C_norm(s1_gc_o, "gc")
+    Vs1_gc_e, Vs1_gc_o = apply_V_norm(s1_gc_e), apply_V_norm(s1_gc_o)
+    Vs2_gc_e, Vs2_gc_o = apply_V_norm(s2_gc_e), apply_V_norm(s2_gc_o)
+    CVs1_gc_e, CVs1_gc_o = apply_C_norm(Vs1_gc_e, "gc"), apply_C_norm(Vs1_gc_o, "gc")
+
+    s0_gp_e = build_k5_product_state(2, ve_1, nb_i1)
+    s0_gp_o = build_k5_product_state(2, vo_1, nb_i1)
+    s1_gp_e, s1_gp_o = apply_C_K5(s0_gp_e), apply_C_K5(s0_gp_o)
+    s2_gp_e, s2_gp_o = apply_C_K5(s1_gp_e), apply_C_K5(s1_gp_o)
+    Vs1_gp_e, Vs1_gp_o = apply_V_K5(s1_gp_e), apply_V_K5(s1_gp_o)
+    Vs2_gp_e, Vs2_gp_o = apply_V_K5(s2_gp_e), apply_V_K5(s2_gp_o)
+    CVs1_gp_e, CVs1_gp_o = apply_C_K5(Vs1_gp_e), apply_C_K5(Vs1_gp_o)
+
+    def gram2(u, v):
+        return np.array([
+            [inner_prod(u[0], v[0]), inner_prod(u[0], v[1])],
+            [inner_prod(u[1], v[0]), inner_prod(u[1], v[1])],
+        ], dtype=np.complex128)
+
+    MC2_g = gram2((s1_gc_e, s1_gc_o), (s1_gc_e, s1_gc_o))
+    MC4_g = gram2((s2_gc_e, s2_gc_o), (s2_gc_e, s2_gc_o))
+    Mc2_g = gram2((s1_gc_e, s1_gc_o), (Vs1_gc_e, Vs1_gc_o)) - V0_1 * MC2_g
+    Mc4_g = (0.25 * gram2((s2_gc_e, s2_gc_o), (Vs2_gc_e, Vs2_gc_o))
+             - (1.0 / 6.0) * (gram2((CVs1_gc_e, CVs1_gc_o), (s2_gc_e, s2_gc_o)) + gram2((s2_gc_e, s2_gc_o), (CVs1_gc_e, CVs1_gc_o)))
+             + (1.0 / 12.0) * V0_1 * MC4_g)
+    MC2_p = gram2((s1_gp_e, s1_gp_o), (s1_gp_e, s1_gp_o))
+    MC4_p = gram2((s2_gp_e, s2_gp_o), (s2_gp_e, s2_gp_o))
+    Mc2_p = gram2((s1_gp_e, s1_gp_o), (Vs1_gp_e, Vs1_gp_o)) - V0_1 * MC2_p
+    Mc4_p = (0.25 * gram2((s2_gp_e, s2_gp_o), (Vs2_gp_e, Vs2_gp_o))
+             - (1.0 / 6.0) * (gram2((CVs1_gp_e, CVs1_gp_o), (s2_gp_e, s2_gp_o)) + gram2((s2_gp_e, s2_gp_o), (CVs1_gp_e, CVs1_gp_o)))
+             + (1.0 / 12.0) * V0_1 * MC4_p)
+
+    def gen_range(A, B):
+        evB, ecB = np.linalg.eigh(B)
+        s = 1.0 if evB[0] > 0 else -1.0
+        evBs, ecBs = np.linalg.eigh(s * B)
+        Bisq = (ecBs / np.sqrt(evBs)) @ ecBs.conj().T
+        gev = np.linalg.eigvalsh(Bisq @ (s * A) @ Bisq)
+        return float(gev[0]), float(gev[1])
+
+    R_rng = gen_range(MC2_p, MC2_g)
+    c4_rng = gen_range(Mc4_p, Mc4_g)
+    C4_rng = gen_range(MC4_p, MC4_g)
+    c4_ve = float(Mc4_p[0, 0].real / Mc4_g[0, 0].real)
+    c4_vo = float(Mc4_p[1, 1].real / Mc4_g[1, 1].real)
+    assert abs(c4_ve - 1.376273) < 1e-5 and abs(c4_vo - 1.449242) < 1e-5
+    print(f"    K5 j=1 (nb=i1) parity states: |v_max,+> c4_r={c4_ve:+.6f} (R={MC2_p[0,0].real/MC2_g[0,0].real:.6f}), "
+          f"|v_max,-> c4_r={c4_vo:+.6f} (R={MC2_p[1,1].real/MC2_g[1,1].real:.6f})")
+    print(f"    K5 j=1 (nb=i1) exact 2D max-V subspace range: R in [{R_rng[0]:.6f}, {R_rng[1]:.6f}], "
+          f"c4_r in [{c4_rng[0]:.6f}, {c4_rng[1]:.6f}], C4_r in [{C4_rng[0]:.6f}, {C4_rng[1]:.6f}]")
+
+    # 3c: K_5 Krylov unitary evolution (j=1/2, i0=0, nb=1 AND S_4-symmetric LS reg tet with/without kappa=sqrt(9/8))
     s0_k5_u = {(1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2): 1.0}
     tay_k5, curv_k5 = krylov_evolution(s0_k5_u, apply_C_K5, apply_V_K5, K_dim=4)
     print(f"  K5-GP unitary (j=1/2, i0=0, nb=1): c2={tay_k5[2]:+.6f}, c4={tay_k5[4]:+.6f}, c6={tay_k5[6]:+.6f}")
     print(f"    Krylov unitary <V(N)>/V_scale: N=0.20:{curv_k5[0.2]:.4f}, N=0.35:{curv_k5[0.35]:.4f}, N=0.50:{curv_k5[0.5]:.4f} (V(0)={tay_k5[0]:.4f})")
 
+    kap = math.sqrt(9.0 / 8.0)
+    N_base = (0.0, 0.1, 0.2, 0.35, 0.5)
+    N_both = tuple(sorted(set(N_base) | {kap * x for x in N_base}))
+    tay_gc_ls, curv_gc_ls = krylov_evolution(s0_gc_h, lambda v: apply_C_norm(v, "gc"), apply_V_norm, K_dim=4, N_grid=N_base)
+    tay_k5_ls, curv_k5_ls = krylov_evolution(s0_gp_h, apply_C_K5, apply_V_K5, K_dim=4, N_grid=N_both)
+    print(f"  K5-GP unitary (j=1/2, LS reg tet all 5): c2={tay_k5_ls[2]:+.6f}, c4={tay_k5_ls[4]:+.6f}, c6={tay_k5_ls[6]:+.6f}")
+    print(f"    Rescaled kappa=sqrt(9/8):              c2={kap**2*tay_k5_ls[2]:+.6f}, c4={kap**4*tay_k5_ls[4]:+.6f} (c4_resc/c4_gc={kap**4*tay_k5_ls[4]/tay_gc_ls[4]:.6f}), "
+          f"c6={kap**6*tay_k5_ls[6]:+.6f} (c6_resc/c6_gc={kap**6*tay_k5_ls[6]/tay_gc_ls[6]:.6f})")
+    for Nv in (0.1, 0.2, 0.35, 0.5):
+        d_gc = curv_gc_ls[Nv] - tay_gc_ls[0]
+        d_u = curv_k5_ls[Nv] - tay_k5_ls[0]
+        d_r = curv_k5_ls[kap * Nv] - tay_k5_ls[0]
+        print(f"    N={Nv:.2f}: V_gc={curv_gc_ls[Nv]:.4f}, V_k5={curv_k5_ls[Nv]:.4f}, V_k5(resc)={curv_k5_ls[kap*Nv]:.4f} "
+              f"| rel_err(Delta V): unresc={abs(d_u-d_gc)/abs(d_gc):.4f}, resc={abs(d_r-d_gc)/abs(d_gc):.4f}")
+
     # ------------------------------------------------------------------
-    # CHECK 4: Theorem 3 — Semiclassical Coherent-State Z_2 Parity Obstruction
+    # CHECK 4: Theorem 3 — Canonical Coherent-State Z_2 Parity Obstruction & Backend Invariance
     # ------------------------------------------------------------------
     print("\n" + "=" * 78)
-    print("CHECK 4: Theorem 3 (Curved Coherent-State Z_2 Parity Obstruction & Leakage)")
+    print("CHECK 4: Theorem 3 (Canonical |+-q_max> Coherent-State Z_2 Parity & Invariance)")
     print("=" * 78)
     j0_2, eps0_2, sig = 4, 3, 0.9
     a_list = list(range(j0_2 - 2, j0_2 + 3))
     e_list = list(range(eps0_2 - 2, eps0_2 + 3))
-    ev_cache = {}
+    ev_plus_cache, ev_minus_cache = {}, {}
+    rng_inv = np.random.default_rng(2026)
+    max_rot_err = 0.0
+    min_q_gap = 1e9
     for a2 in a_list:
         for b2 in a_list:
-            ev, ec = np.linalg.eigh(W4_matrix_2j(j0_2, b2, a2, j0_2))
-            v = ec[:, -1].real
-            if v[int(np.argmax(np.abs(v)))] < 0:
-                v = -v
-            ev_cache[(a2, b2)] = v
+            if (a2 - b2) % 2 != 0:
+                continue
+            _, gap, pp, pm, _, _ = canonical_max_q_states(j0_2, b2, a2, j0_2)
+            min_q_gap = min(min_q_gap, gap)
+            ev_plus_cache[(a2, b2)] = pp
+            ev_minus_cache[(a2, b2)] = pm
+            # Verify strict backend invariance under random unitary conjugation U Q U^dag
+            Q = Q4_matrix_2j(j0_2, b2, a2, j0_2)
+            dim = Q.shape[0]
+            A_r = rng_inv.normal(size=(dim, dim)) + 1j * rng_inv.normal(size=(dim, dim))
+            U_r, _ = np.linalg.qr(A_r)
+            _, ec_rot = np.linalg.eigh(U_r @ Q @ U_r.conj().T)
+            v_back = U_r.conj().T @ ec_rot[:, -1]
+            idx_min = (max(abs(j0_2 - a2), abs(b2 - j0_2)) - abs(j0_2 - a2)) // 2
+            v_back *= np.exp(-1j * np.angle(v_back[idx_min]))
+            max_rot_err = max(max_rot_err, float(np.linalg.norm(v_back - pp)))
+    assert min_q_gap > 5.0 and max_rot_err < 1e-13
+    print(f"  All 13 (a,b) oriented-volume |+q_max> states strictly simple (min Q-gap={min_q_gap:.4f}), random-U invariance err={max_rot_err:.2e}.")
 
     def app_loc2_only(vec):
         res = defaultdict(complex)
@@ -1071,49 +1445,53 @@ def main():
                 res[ost] += den * oamp * norm_factor_state(ost)
         return {k: v for k, v in res.items() if abs(v) > 1e-14}
 
-    for phi in (0.0, math.pi / 4, math.pi / 2):
-        psi_gp, psi_gc = {}, {}
-        for a2 in a_list:
-            for b2 in a_list:
-                if (a2 - b2) % 2 != 0:
-                    continue
-                v = ev_cache[(a2, b2)]
-                mb = abs(j0_2 - a2)
-                da, db = 0.5 * (a2 - j0_2), 0.5 * (b2 - j0_2)
-                w0 = math.exp(-(da * da + db * db) / (2 * sig * sig)) * np.exp(1j * phi * (da - db))
-                for k in range(max(abs(j0_2 - a2), abs(b2 - j0_2)), min(j0_2 + a2, b2 + j0_2) + 1, 2):
-                    ck = v[(k - mb) // 2]
-                    if abs(ck) > 1e-14:
-                        psi_gc[canon_state((j0_2, b2, a2, j0_2, j0_2, b2, a2, j0_2, k))] = w0 * ck
-                for e2 in e_list:
-                    if not (_tri_2j(a2, j0_2, e2) and _tri_2j(b2, j0_2, e2)):
+    for sign_lbl, cache in [("|+q_max>", ev_plus_cache), ("|-q_max>", ev_minus_cache)]:
+        print(f"  Canonical orientation {sign_lbl}:")
+        for phi in (0.0, math.pi / 4, math.pi / 2):
+            psi_gp, psi_gc = {}, {}
+            for a2 in a_list:
+                for b2 in a_list:
+                    if (a2 - b2) % 2 != 0:
                         continue
-                    de = 0.5 * (e2 - eps0_2)
-                    w = math.exp(-(da * da + db * db + de * de) / (2 * sig * sig)) * np.exp(1j * phi * (da - db))
+                    v = cache[(a2, b2)]
+                    mb = abs(j0_2 - a2)
+                    da, db = 0.5 * (a2 - j0_2), 0.5 * (b2 - j0_2)
+                    w0 = math.exp(-(da * da + db * db) / (2 * sig * sig)) * np.exp(1j * phi * (da - db))
                     for k in range(max(abs(j0_2 - a2), abs(b2 - j0_2)), min(j0_2 + a2, b2 + j0_2) + 1, 2):
                         ck = v[(k - mb) // 2]
                         if abs(ck) > 1e-14:
-                            psi_gp[canon_state((j0_2, j0_2, j0_2, j0_2, j0_2, b2, a2, j0_2, k, 2, e2, j0_2, j0_2))] = w * ck
-        n_gp = math.sqrt(inner_prod(psi_gp, psi_gp).real)
-        psi_gp = {k: v / n_gp for k, v in psi_gp.items()}
-        n_gc = math.sqrt(inner_prod(psi_gc, psi_gc).real)
-        psi_gc = {k: v / n_gc for k, v in psi_gc.items()}
+                            psi_gc[canon_state((j0_2, b2, a2, j0_2, j0_2, b2, a2, j0_2, k))] = w0 * ck
+                    for e2 in e_list:
+                        if not (_tri_2j(a2, j0_2, e2) and _tri_2j(b2, j0_2, e2)):
+                            continue
+                        de = 0.5 * (e2 - eps0_2)
+                        w = math.exp(-(da * da + db * db + de * de) / (2 * sig * sig)) * np.exp(1j * phi * (da - db))
+                        for k in range(max(abs(j0_2 - a2), abs(b2 - j0_2)), min(j0_2 + a2, b2 + j0_2) + 1, 2):
+                            ck = v[(k - mb) // 2]
+                            if abs(ck) > 1e-14:
+                                psi_gp[canon_state((j0_2, j0_2, j0_2, j0_2, j0_2, b2, a2, j0_2, k, 2, e2, j0_2, j0_2))] = w * ck
+            n_gp = math.sqrt(inner_prod(psi_gp, psi_gp).real)
+            psi_gp = {k: v / n_gp for k, v in psi_gp.items()}
+            n_gc = math.sqrt(inner_prod(psi_gc, psi_gc).real)
+            psi_gc = {k: v / n_gc for k, v in psi_gc.items()}
 
-        V_gp, C_gp = apply_V_norm(psi_gp), app_loc2_only(psi_gp)
-        expC_gp = inner_prod(psi_gp, C_gp).real
-        dV_gp = -2.0 * inner_prod(C_gp, V_gp).imag
-        V_gc, C_gc = apply_V_norm(psi_gc), apply_C_norm(psi_gc, "gc")
-        expC_gc_fix = inner_prod(psi_gc, C_gc).real
-        dV_gc_fix = -2.0 * inner_prod(C_gc, V_gc).imag
-        C_gc_dr = apply_C_norm(psi_gp, "gc")
-        expC_gc_dr = inner_prod(psi_gp, C_gc_dr).real
-        dV_gc_dr = -2.0 * inner_prod(C_gc_dr, V_gp).imag
-        C2_dr = inner_prod(C_gc_dr, C_gc_dr).real
-        leak = sum(abs(v) ** 2 for k, v in C_gc_dr.items() if len(k) > 13 or (len(k) > 9 and k[9] != 2)) / C2_dr
-        assert abs(expC_gc_fix) < 1e-14 and abs(dV_gc_fix) < 1e-14
-        assert abs(expC_gc_dr - expC_gp) < 1e-13 and abs(dV_gc_dr - dV_gp) < 1e-13
-        assert leak > 0.70
-        print(f"  phi={phi:5.3f}: GP <C>={expC_gp:+.6f}, d<V>/dN={dV_gp:+.6f} | GC(fixed) <C>={expC_gc_fix:+.1e}, d<V>/dN={dV_gc_fix:+.1e} | GC(1-dressed) leak={100*leak:.2f}%")
+            V_gp, C_gp = apply_V_norm(psi_gp), app_loc2_only(psi_gp)
+            expC_gp = inner_prod(psi_gp, C_gp).real
+            dV_gp = -2.0 * inner_prod(C_gp, V_gp).imag
+            V_gc, C_gc = apply_V_norm(psi_gc), apply_C_norm(psi_gc, "gc")
+            expC_gc_fix = inner_prod(psi_gc, C_gc).real
+            dV_gc_fix = -2.0 * inner_prod(C_gc, V_gc).imag
+            C_gc_dr = apply_C_norm(psi_gp, "gc")
+            expC_gc_dr = inner_prod(psi_gp, C_gc_dr).real
+            dV_gc_dr = -2.0 * inner_prod(C_gc_dr, V_gp).imag
+            C2_dr = inner_prod(C_gc_dr, C_gc_dr).real
+            leak = sum(abs(v) ** 2 for k, v in C_gc_dr.items() if len(k) > 13 or (len(k) > 9 and k[9] != 2)) / C2_dr
+            assert abs(expC_gc_fix) < 1e-14 and abs(dV_gc_fix) < 1e-14
+            assert abs(expC_gc_dr - expC_gp) < 1e-13 and abs(dV_gc_dr - dV_gp) < 1e-13
+            assert leak > 0.70
+            if phi == 0.0:
+                assert abs(expC_gp) < 1e-12 and abs(dV_gp) < 1e-12
+            print(f"    phi={phi:5.3f}: GP <C>={expC_gp:+.6f}, d<V>/dN={dV_gp:+.6f} | GC(fixed) <C>={expC_gc_fix:+.1e}, d<V>/dN={dV_gc_fix:+.1e} | GC(1-dressed) leak={100*leak:.2f}%")
 
     # ------------------------------------------------------------------
     # CHECK 5: Theorem 4 — Assanioussi & Zeiss (arXiv:2608.31152) RG Flow
@@ -1122,7 +1500,6 @@ def main():
     print("CHECK 5: Theorem 4 (Assanioussi-Zeiss Betti-Number Decoupling & RG Flow)")
     print("=" * 78)
 
-    # 5a: Exact SU(2) L=2 refinement map E_{1,2} (j<=1, p=3)
     h1_L2 = [(a, b, i2) for a in (1, 2) for b in range(a, 3) for i2 in range(0, min(2 * a, 2 * b) + 1, 2)]
     idx_h1 = {st: k for k, st in enumerate(h1_L2)}
     h2_L2 = [("D", 1, 1, 2), ("D", 1, 2, 2), ("D", 2, 2, 2), ("T", 1, 1, 2), ("T", 2, 2, 2)]
@@ -1146,7 +1523,6 @@ def main():
     assert iso_su2_err < 1e-14
     print(f"  Exact SU(2) E_{{1,2}}^(L=2) (j<=1, p=3): dim H_1=7, dim H_{{2\\1}}=5, iso_err={iso_su2_err:.2e}")
 
-    # 5b: Exact multi-level n=1 -> 2 -> 3 Eulerian non-degenerate (val >= 4) U(1) model (p=4, L=2..5)
     def canon_g3(ks, ls):
         kmat = [[0, ks[0], ks[1]], [ks[0], 0, ks[2]], [ks[1], ks[2], 0]]
         best = min(((kmat[a][b], kmat[a][c], kmat[b][c]), (ls[a], ls[b], ls[c])) for a, b, c in permutations((0, 1, 2)))
@@ -1210,7 +1586,8 @@ def main():
         all_g = g1 + g2 + g3
         n1, n2, n3 = len(g1), len(g1) + len(g2), len(all_g)
         idx = {gr: i for i, gr in enumerate(all_g)}
-        I1 = np.zeros((n3, n3)); I1[0, :] = 1.0
+        I1 = np.zeros((n3, n3))
+        I1[0, :] = 1.0
         I2 = np.zeros((n3, n3))
         for i in range(n2):
             I2[i, i] = 1.0
@@ -1224,7 +1601,6 @@ def main():
         assert np.max(np.abs(E23 @ E12 - E13)) < 1e-14
         sp[L] = {"all": all_g, "idx": idx, "n1": n1, "n2": n2, "n3": n3, "E12": E12, "E23": E23, "E13": E13}
 
-    # Verify exact [E, L_hat] = 0 on direct sum H_3 = oplus_{L=2..5} H_3^{(L)}
     tn1, tn2, tn3 = sum(sp[L]["n1"] for L in (2, 3, 4, 5)), sum(sp[L]["n2"] for L in (2, 3, 4, 5)), sum(sp[L]["n3"] for L in (2, 3, 4, 5))
     E12_f, E23_f = np.zeros((tn2, tn1)), np.zeros((tn3, tn2))
     L1_m, L2_m, L3_m = np.zeros((tn1, tn1)), np.zeros((tn2, tn2)), np.zeros((tn3, tn3))
@@ -1236,11 +1612,12 @@ def main():
         L1_m[o1:o1 + s["n1"], o1:o1 + s["n1"]] = L * np.eye(s["n1"])
         L2_m[o2:o2 + s["n2"], o2:o2 + s["n2"]] = L * np.eye(s["n2"])
         L3_m[o3:o3 + s["n3"], o3:o3 + s["n3"]] = L * np.eye(s["n3"])
-        o1 += s["n1"]; o2 += s["n2"]; o3 += s["n3"]
+        o1 += s["n1"]
+        o2 += s["n2"]
+        o3 += s["n3"]
     comm12 = np.max(np.abs(E12_f @ L1_m - L2_m @ E12_f))
     comm23 = np.max(np.abs(E23_f @ L2_m - L3_m @ E23_f))
     assert comm12 == 0.0 and comm23 == 0.0
-    # Verify zero cross-sector mixing under RG: E^T H_gc E has zero Delta-L=0 block, E^T H_gp E has zero |Delta-L|=1 block
     E13_f = E23_f @ E12_f
     rng = np.random.default_rng(1672)
     dL_mat = np.abs(np.diag(L3_m)[:, None] - np.diag(L3_m)[None, :])

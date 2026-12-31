@@ -34,7 +34,7 @@ Idema & Campanell Fig. 3 check (d=2, H=5, Theta_T=0.4): u_max=2.15849, Gamma_e,m
 PART 1 PASSED.
 
 ==========================================================================
-PART 2: UNIFIED MULTI-CHANNEL PHASE DIAGRAM & PUBLISHED BENCHMARKS
+PART 2: UNIFIED MULTI-CHANNEL PHASE DIAGRAM & PUBLISHED COMPARISONS
 ==========================================================================
 --- 2A. Planar Disk (d=0) Lateral Pumping Stabilization Thresholds ---
   Theta_T=0.2 (K=6.838, Gemit'=5): s_crit=6.7720; at s=0.5*s_crit: y1(unstab)=0.0001, y2(stab)=1.6196, dP_net/dy(y2)=-2.0322
@@ -47,13 +47,17 @@ PART 2: UNIFIED MULTI-CHANNEL PHASE DIAGRAM & PUBLISHED BENCHMARKS
   Theta_T=0.7 (K=3.655): X_unb=1.3109 (L_fil/lam_cx < 3.824 for v_esc=sqrt(Ti/mi)); dielectric-segment f_diel >= 0.680 (68.0%)
   Theta_T=1.0 (K=3.058): X_unb=0.9478 (L_fil/lam_cx < 5.289 for v_esc=sqrt(Ti/mi)); dielectric-segment f_diel >= 0.581 (58.1%)
 
---- 2C. Kraus & Raitses (2018) Table I Xe Filament Benchmark ---
+--- 2C. Application to Kraus & Raitses (2018) Xe Pressure Range (L_fil=1.2 cm, biased cathode) ---
   Diffuse hollow-cathode (8e-5 Torr) : lam_cx= 43.15 cm, X_end=180.263 (vs X_unb=2.081) -> end-pumping dominates (no quenching)
   RF ICP low-p (1.0 mTorr)           : lam_cx=  3.45 cm, X_end= 14.421 (vs X_unb=2.081) -> end-pumping dominates (no quenching)
   RF ICP high-p (13.3 mTorr)         : lam_cx=  0.26 cm, X_end=  1.084 (vs X_unb=2.081) -> CX overwhelms end-pumping
 
---- 2D. Johnson & Campanell (2021) Sec. 3.3 Benchmark (2D d=1, Theta_T=0.2) ---
-  H=4.00 > H_crit=1.432: steady TIP branch exists for Gamma_emit' in [1.491, 1.632] (simulation: steady TIP at Gamma/Gamma_MSCL=5/3=1.67, global collapse for Gamma/Gamma_MSCL > 10/3=3.33)
+--- 2D. Comparison with Johnson & Campanell (2021) Sec. 3.3 (d=1, H=4.0, Theta_T=0.2) ---
+  Benchmark Gamma_ep'=0.610                     : H=4.00 > H_crit=1.432, 1D window=[1.491, 1.632]
+  Takamura planar (10V,4eV,1eV) Gamma_ep'=0.806 : H=4.00 > H_crit=1.982, 1D window=[1.410, 1.469]
+  NOTE: Neither 1D window contains the simulated trapped-ion SCL states at Gamma_emit'=5/3 (1.667) and 2.500;
+        Sec. 3.3 exhibits the qualitative Regime II -> III sequence (collapse at 10/3, 5.0) but does NOT
+        quantitatively confirm the 1D thin-sheath passive-escape window.
 
 --- 2E. Local Well Ionization & Volume Recombination Scaling ---
   N_up=1e+16 m^-3, alpha_rec=1e-18 m^3/s: N_imax0=3.17e+16 m^-3, kappa_rec=1.810e-07
@@ -71,33 +75,35 @@ Table I exact interior fixed point (p=1):
 
 Generalized upstream profile stabilization (p = 0.5):
   Hopf bifurcation at Delta_iz,H = 0.429086 m, rv* = 0.4377 mm, Phi_bar* = 0.2797 V, f_H = 33.89 kHz
-  Stable (+2%) (Delta_iz=0.4377 m, tr=-2.04e+04 s^-1): converges to steady TPM
-  Unstable (-2%) (Delta_iz=0.4205 m, tr=+2.26e+04 s^-1): spirals out to R_ct at t=234.7 us (subcritical Hopf!)
+  Kuznetsov first Lyapunov coefficient l1 = +6.97641e-02 > 0 (rigorously subcritical Hopf)
+  Stable (+2%, small pert)   (Delta_iz=0.4377 m, tr=-2.04e+04 s^-1): converges to steady TPM
+  Stable (+0.5%, dx0=0.15)   (Delta_iz=0.4312 m, tr=-5.30e+03 s^-1): converges to steady TPM
+  Stable (+0.5%, dx0=0.20)   (Delta_iz=0.4312 m, tr=-5.30e+03 s^-1): escapes to R_ct at t=79.4 us
+  Unstable (-2%, small pert) (Delta_iz=0.4205 m, tr=+2.26e+04 s^-1): escapes to R_ct at t=234.7 us
 PART 3 PASSED.
 
 ==========================================================================
-PART 4: NON-FLAT TIP FORCE BALANCE & TIME-DEPENDENT QUENCHING OSCILLATIONS
+PART 4: FLAT-TIP MSCL BENCHMARK, NON-FLAT OBSTRUCTION & REFILL-QUENCH ODE
 ==========================================================================
 4A. Flat-TIP Takamura-Sagdeev benchmark (Vb=20V, Te=3eV, Temit=0.2eV):
     C_te=3.1731, M_Bohm=1.1121, Gamma_eMSCL/(N_up*v_Te)=0.6537, Gamma_ep'=0.6103 (Idema 2026: 0.61)
-    Non-flat TIP ion-pressure shift of Gamma_e,max' (H = 5.0):
-      Spherical (d=2) Theta_T=0.1: flat=2.3886 -> nonflat= 2.4301 ( +1.74%), dPhi_TIP=0.0247 V, F_MSCL=1.0104
-      Spherical (d=2) Theta_T=0.4: flat=4.6564 -> nonflat= 5.2433 (+12.60%), dPhi_TIP=0.1954 V, F_MSCL=1.0588
-      Spherical (d=2) Theta_T=0.7: flat=6.7461 -> nonflat= 8.5734 (+27.09%), dPhi_TIP=0.4444 V, F_MSCL=1.1096
-      Spherical (d=2) Theta_T=1.0: flat=8.8740 -> nonflat=12.8270 (+44.55%), dPhi_TIP=0.7480 V, F_MSCL=1.1600
-      Cylindrical (d=1) Theta_T=0.1: flat=1.5455 -> nonflat= 1.5587 ( +0.85%), dPhi_TIP=0.0143 V, F_MSCL=1.0064
-      Cylindrical (d=1) Theta_T=0.4: flat=2.1579 -> nonflat= 2.2907 ( +6.15%), dPhi_TIP=0.1187 V, F_MSCL=1.0396
-      Cylindrical (d=1) Theta_T=0.7: flat=2.5973 -> nonflat= 2.9319 (+12.88%), dPhi_TIP=0.2739 V, F_MSCL=1.0763
-      Cylindrical (d=1) Theta_T=1.0: flat=2.9789 -> nonflat= 3.5869 (+20.41%), dPhi_TIP=0.4631 V, F_MSCL=1.1130
+    Non-flat TIP kinetic obstruction check on G(chi) = exp(chi/Theta_T)*exp(chi)*erfc(sqrt(chi)):
+      Theta_T=0.1: min G(chi)=0.96974 < 1 at chi_min=0.00297; positive root at u=1 has jump chi_1=0.01188
+      Theta_T=0.4: min G(chi)=0.89410 < 1 at chi_min=0.03963; positive root at u=1 has jump chi_1=0.15950
+      Theta_T=0.7: min G(chi)=0.83463 < 1 at chi_min=0.10440; positive root at u=1 has jump chi_1=0.42397
+      Theta_T=1.0: min G(chi)=0.78612 < 1 at chi_min=0.18727; positive root at u=1 has jump chi_1=0.76820
 
-4B. Time-Dependent Refill-and-Quench Cycle (Idema Fig. 3 Ar+, d=2, H=5, Theta_T=0.4):
-    Gemit'=  4.8: T_refill= 60.07 us (rough= 6.63 us), <Ge'>= 2.929 (<Ge'>/Gemit'=0.6101), <Phi_bar>=0.1262 V (0.631 Temit)
-    Gemit'=  5.0: T_refill= 53.69 us (rough= 6.66 us), <Ge'>= 2.850 (<Ge'>/Gemit'=0.5701), <Phi_bar>=0.1410 V (0.705 Temit)
-    Gemit'=  8.0: T_refill= 42.42 us (rough= 7.04 us), <Ge'>= 3.397 (<Ge'>/Gemit'=0.4247), <Phi_bar>=0.2153 V (1.076 Temit)
-    Gemit'= 10.0: T_refill= 42.78 us (rough= 7.26 us), <Ge'>= 3.877 (<Ge'>/Gemit'=0.3877), <Phi_bar>=0.2423 V (1.212 Temit)
-    Gemit'= 20.0: T_refill= 48.22 us (rough= 8.18 us), <Ge'>= 6.225 (<Ge'>/Gemit'=0.3112), <Phi_bar>=0.3185 V (1.592 Temit)
-    Gemit'= 50.0: T_refill= 59.99 us (rough=10.18 us), <Ge'>=13.015 (<Ge'>/Gemit'=0.2603), <Phi_bar>=0.4043 V (2.022 Temit)
-    Gemit'=100.0: T_refill= 71.91 us (rough=12.72 us), <Ge'>=24.433 (<Ge'>/Gemit'=0.2443), <Phi_bar>=0.4567 V (2.283 Temit)
+4B. Time-Dependent Quasistatic Refill-and-Quench Cycle (Idema Fig. 3 Ar+, d=2, H=5, Theta_T=0.4):
+    Thermal transit timescale tau_0 = R_cat/v_thi = 5.7025 us (v_thi = 175.36 m/s)
+    (Idema & Campanell 2026 accepted manuscript Sec. III.A.2 quotes 'tens-of-us range' with Ar+;
+     own_const_ratio below is our direct evaluation of their constant-endpoint verbal ratio.)
+    Gemit'=  4.8: T_refill= 60.07 us (own_const_ratio= 6.63 us), <Ge'>= 2.929 (<Ge'>/Gemit'=0.6101), <Phi_bar>=0.1262 V (0.631 Temit)
+    Gemit'=  5.0: T_refill= 53.69 us (own_const_ratio= 6.66 us), <Ge'>= 2.850 (<Ge'>/Gemit'=0.5701), <Phi_bar>=0.1410 V (0.705 Temit)
+    Gemit'=  8.0: T_refill= 42.42 us (own_const_ratio= 7.04 us), <Ge'>= 3.397 (<Ge'>/Gemit'=0.4247), <Phi_bar>=0.2153 V (1.076 Temit)
+    Gemit'= 10.0: T_refill= 42.78 us (own_const_ratio= 7.26 us), <Ge'>= 3.877 (<Ge'>/Gemit'=0.3877), <Phi_bar>=0.2423 V (1.212 Temit)
+    Gemit'= 20.0: T_refill= 48.22 us (own_const_ratio= 8.18 us), <Ge'>= 6.225 (<Ge'>/Gemit'=0.3112), <Phi_bar>=0.3185 V (1.592 Temit)
+    Gemit'= 50.0: T_refill= 59.99 us (own_const_ratio=10.18 us), <Ge'>=13.015 (<Ge'>/Gemit'=0.2603), <Phi_bar>=0.4043 V (2.022 Temit)
+    Gemit'=100.0: T_refill= 71.91 us (own_const_ratio=12.72 us), <Ge'>=24.433 (<Ge'>/Gemit'=0.2443), <Phi_bar>=0.4567 V (2.283 Temit)
     Asymptotic (Gemit'->inf, d=1, Theta_T=0.4): lim <Ge'>/Gemit' = 0.51823, lim <Phi_bar>/Temit = 0.95386
     Asymptotic (Gemit'->inf, d=2, Theta_T=0.4): lim <Ge'>/Gemit' = 0.34943, lim <Phi_bar>/Temit = 1.93671
 PART 4 PASSED.
@@ -105,14 +111,19 @@ PART 4 PASSED.
 ==========================================================================
 PART 5: DIRECT 1D-1V CURVILINEAR VLASOV-POISSON-BGK-CX PDE VERIFICATION
 ==========================================================================
-  [5.1] Planar collisionless SCL (5.0s): <Je>=0.8217 (ptp=1.7%), Ji=0.1041, Phi_bar=0.333, phi_mid=+0.031, peak_ni=1.27
-        Analytical planar thresholds: nu_lat,coll=0.00193, nu_lat,crit=0.00592 omega_pe
-  [5.2] Planar CX no-pumping (8.6s): <Je>=0.3308, Ji=0.0011, phi_mid=-5.296 (COLLAPSED < -Vb=-5.0!), peak_ni=2.22
-  [5.3] Planar CX + lateral pumping nu_lat=0.010 (8.3s): <Je>=1.1057 (ptp=0.6%), Ji=0.0949, Phi_bar=0.187, phi_mid=-0.647, peak_ni=2.21
-  [5.4] Spherical collisionless SCL (6.8s): <Je>=4.6619 (ptp=0.7%), Phi_bar=0.451, peak_ni=1.79
-  [5.5] Spherical CX steady TIP (9.8s): <Je>=5.1213 (+9.9% enhancement, ptp=0.0%), Phi_bar=0.314, phi_mid=+0.169, peak_ni=4.59
-  [5.6] Cylindrical collisionless control (11.5s): <Je>=1.8900 (ptp=6.0%), phi_mid_ptp=0.016, <Phi_bar>=0.842
-  [5.7] Cylindrical CX limit-cycle oscillation (11.9s): <Je>=4.2939 (2.27x, ptp=57.0%), phi_mid_ptp=2.627, <Phi_bar>=0.478 (time-averaged dip!)
+  [5.1] Planar collisionless SCL (5.1s): <Je>=0.8217 (ptp=1.7%), Ji=0.1041, Phi_bar=0.333, phi_mid=+0.031, peak_ni=1.27
+        Thin-sheath planar scale estimates: nu_lat,coll=0.00193, nu_lat,crit=0.00592 omega_pe
+  [5.2] Planar CX no-pumping (8.8s): <Je>=0.3308, Ji=0.0011, phi_mid=-5.296 (COLLAPSED < -Vb=-5.0!), peak_ni=2.22
+  [5.3] Planar CX + lateral pumping nu_lat=0.010 (8.8s): <Je>=1.1057 (ptp=0.6%), Ji=0.0949, Phi_bar=0.187, phi_mid=-0.647, peak_ni=2.21
+  [5.4] Spherical collisionless SCL (7.1s): <Je>=4.6619 (ptp=0.7%), Phi_bar=0.451, peak_ni=1.79
+  [5.5] Spherical CX steady TIP, H=1.0 (10.1s): <Je>=5.1213 (+9.9% enhancement, ptp=0.0%), Phi_bar=0.314, phi_mid=+0.169, peak_ni=4.59
+  [5.6] Spherical CX high-collisionality, H=0.25 (11.0s): <Je>=5.9093 (+26.8%, ptp=10.3%), T_osc=196.0 (3 peaks), <Phi_bar>=0.228, peak_ni=9.19
+  [5.7] Cylindrical collisionless control (12.8s): <Je>=1.8709 (ptp=6.6%), phi_mid_ptp=0.017, <Phi_bar>=0.844
+  [5.8] Cylindrical CX relaxation oscillation (13.7s): <Je>=4.3001 (2.30x, ptp=56.6%), phi_mid_ptp=2.592, <Phi_bar>=0.478 (time-averaged dip!)
+  NOTE: Part 5 directly tests planar collapse vs lateral-pumping stabilization, spherical
+        steady TIP vs lower-H periodic destabilization, and cylindrical CX oscillations with
+        a time-averaged dip. Thin-sheath H_crit/forbidden-Theta_T, end/dielectric/recomb
+        thresholds, self-sustained saddle/Hopf, and Fig. 3 refill periods are verified in Parts 1-4.
 PART 5 PASSED.
 
-ALL VERIFICATION CHECKS PASSED in 12.42s.
+ALL VERIFICATION CHECKS PASSED in 14.32s.

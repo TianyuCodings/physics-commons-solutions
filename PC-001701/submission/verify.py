@@ -1,39 +1,58 @@
 #!/usr/bin/env python3
-"""Self-contained verification suite for Physics Commons PC-001701:
+"""Self-contained verification suite for Physics Commons PC-001701 (Revision of issue #12732):
 Gravitational-wave bounds on primordial black holes evaporating before nucleosynthesis.
 
 Dependencies: Python 3 standard library + numpy + scipy ONLY. No network or external files.
-Runtime target: < 90 s. Exit status 0 iff every analytical, ODE, baseline, and new-bound check passes.
+Runtime target: < 90 s (hard limit < 5 min). Exit status 0 iff every analytical, ODE, baseline,
+counterexample, and revised-bound check passes.
 
 Verification suites:
   [Suite 1] Baseline reproduction of Domenech & Trankle (PRD 111, 063528, 2025; arXiv:2409.12125)
-            and exact entropy-conserving Delta N_eff cap vs Eq. (4.11).
+            and exact entropy-conserving Delta N_eff cap vs Eq. (4.12).
   [Suite 2] Baseline reproduction of Gouttenoire, Leister & Schwaller (PRL 137, 181002, 2026;
             arXiv:2605.21477 / 2605.21474): synchronous-gauge Choptuik evaporation ODE S_Phi(k; gamma_M(w))
-            for Maison (1995) critical exponents gamma_M(w) and w=1/3 Poltergeist peak.
+            for Maison (1996) critical exponents gamma_M(w) and w=1/3 Poltergeist peak.
   [Suite 3] Baseline validation of general-w formation-induced SIGW kernels (Domenech 2020
             arXiv:1912.05583 fluid c_s^2=w & Domenech-Pi-Sasaki 2020 arXiv:2005.12314 scalar c_s^2=1),
             IR slopes 3+2b, and Mohammadi et al. (PRD 114, 103549, 2026; arXiv:2609.07043) NR peak theory.
-  [Suite 4] Result 1 — w-Independent Linear-Regime (k_UV = k_NL) No-Go Theorem for post-evaporation
-            Poltergeist and eMD-era SIGWs across w in [1/6, 1] and M_f in [0.44 g, 3.6e8 g].
+  [Suite 4] Revised Result 1 — Valid Linear-Regime (k_UV = k_NL) Spectral Envelope & ln-k-Integrated
+            Bounds for Post-Evaporation Poltergeist and eMD-Era SIGWs:
+            (4A) Coupled 2-fluid ODE & exact Euler-integral verification of T_S(kappa, y; w) <= 1/5
+                 (all finite y > 0) and |T_Phi(kappa, y; w)| <= T_Phi(0, y; w) <= 1, converging
+                 monotonically from above to (5+3w)/[5(1+w)] as y -> inf (plus soft-w w=0.01 check).
+            (4B) Exact universal envelopes B_p(x) (resonant Poltergeist, verifying full 8-term
+                 Ci^2 + (pi/2-Si)^2 = 2*pi kernel), E_p(x) (eMD-era SIGWs with exact
+                 R^(eMD,inst)(x_eva) <= 0.6856 < 1), and L_p(x) (low-frequency RD_2 tail with
+                 exact analytic IR tail & strict z^2[Ci^2+(pi/2-Si)^2]<1 bound), integrated over d(ln k).
+            (4C) Explicit reproduction of the reviewer counterexample to the old invalid (k_eva/k_NL)^(19/3)
+                 expression (w=1/3, M_f=1e4 g, beta=1.2e-8, k=75 k_eq -> ~1.91x violation while linear)
+                 and verification that both the pointwise-at-k bound and universal envelope bound hold.
+            (4D) Exhaustive ODE spectrum scan across (M_f, w, beta, k) asserting ZERO violations of the
+                 revised pointwise, peak, and ln-k-integrated bounds (isocurvature & adiabatic), plus
+                 updated Delta N_eff table (4E) for w in [1/6, 1] (and Maison's soft-w limit w=0.01
+                 and finite-y_eva adiabatic ceiling).
   [Suite 5] Result 2 — Exorcised Fluid-Cutoff (k_UV = k_PBH) Poltergeist Upper Bounds beta_max(M_f, w)
             vs monochromatic bounds (2409.12125), generalized w-dependent Holst et al. (PRD 112, 083527,
-            2025; arXiv:2412.01890) runaway-merger BBN exclusion, F_merged=1, and interferometer SNR.
-  [Suite 6] Result 3 — Irreducible Formation-Induced GWs in Stiff Pre-Domination (w > 1/3):
-            4-component Friedmann ODE cross-check, test of 2409.12125 Fig. 6 benchmark,
+            2025; arXiv:2412.01890 Eq. 58) runaway-merger BBN exclusion, F_merged=1 (2605.21474 Sec. 1),
+            and full-grid interferometer SNR check across all w in [1/6, 1] and M_f >= M_wall.
+  [Suite 6] Revised Result 3 — Irreducible Formation-Induced GWs in Stiff Pre-Domination (w > 1/3):
+            4-component Friedmann ODE cross-check, test of 2409.12125 Fig. 7 benchmark,
             new Delta N_eff LOWER bounds beta_min^(form)(M_f, w) (fluid c_s^2=w & scalar c_s^2=1),
+            exact audit of removed domination-strip decades (1.05 to 12.83 fluid; 0.50 to 12.83 scalar),
             width/formalism/local-f_NL robustness, intermediate GW-domination self-truncation k_GW,
             and Cosmic Explorer / ET / BBO interferometer reach & kination window closure.
-  [Suite 7] Result 4 — Pre-domination w-era universal PBH isocurvature upper bound (2509.02122)
-            and primary Hawking graviton Delta N_eff floor with exact SM g_*(T_eva) (Hooper et al. 2020
-            arXiv:2004.00618 vs ACT DR6 arXiv:2503.14454 & CMB-S4).
+  [Suite 7] Revised Result 4 — Pre-domination w-era universal PBH isocurvature upper bound (2509.02122)
+            and primary Hawking graviton Delta N_eff floor with exact SM g_*(T_eva): crediting Arbey et al.
+            (PRD 103, 123549, 2021; arXiv:2104.04051) for Planck exclusions (a_* >= 0.99, M >= 1e8 g)
+            and updating exclusion thresholds with ACT DR6 (arXiv:2503.14454 Eq. 34, dNeff < 0.17),
+            including both fiducial Schwarzschild tau and Kerr spin-shortened tau sensitivity.
 """
 
 import sys
 import time
 import numpy as np
 from scipy.integrate import solve_ivp, quad
-from scipy.special import gamma as gamma_fn, hyp2f1, erf, erfc
+from scipy.special import gamma as gamma_fn, hyp2f1, erf, erfc, sici
 from scipy.optimize import brentq
 from scipy.interpolate import interp1d
 
@@ -62,20 +81,20 @@ OMEGA_R0_H2 = OMEGA_GAMMA0_H2 * (G_STAR_0 / 2.0)                           # 4.1
 OMEGA_DM0_H2 = 0.1200
 DNEFF_TO_OMG0H2 = (7.0 / 8.0) * ((4.0 / 11.0)**(4.0 / 3.0)) * OMEGA_GAMMA0_H2  # 5.616e-6
 
-# Hawking evaporation & collapse constants (matching 2409.12125 Eq. 2.2)
+# Hawking evaporation & collapse constants (matching 2409.12125 Sec. II, Eqs. 2.1-2.5)
 G_H = 108.0
 CAL_G = 3.8
 A_HAWK = np.pi * CAL_G * G_H / 480.0   # 2.68606
 GAMMA_COLL = 0.2                        # Fiducial collapse mass fraction
 
 # Published Delta N_eff 95% CL bounds from opened sources
-DNEFF_PLANCK = 0.30   # Planck 2018 (2409.12125 Eq. 4.11)
-DNEFF_ACT = 0.17      # ACT DR6 + Planck + Lensing + DESI BAO, Delta N_eff > 0 (2503.14454 Eq. 791)
+DNEFF_PLANCK = 0.30   # Planck 2018 (2409.12125 Eq. 4.12)
+DNEFF_ACT = 0.17      # ACT DR6 + Planck + Lensing + DESI BAO, Delta N_eff > 0 (2503.14454 Eq. 34)
 DNEFF_CMBS4 = 0.06    # CMB-S4 2-sigma forecast (2004.00618 Sec. 1)
 
 W_LIST = [1.0/6.0, 1.0/3.0, 0.5, 2.0/3.0, 5.0/6.0, 1.0]
 
-# Maison (1995) PLB 366, 82 (gr-qc/9504008) Table I + Mohammadi et al. (2026) 2609.07043 Fig. 4 extrapolation
+# Maison (1996) PLB 366, 82 (gr-qc/9504008) Table I + Mohammadi et al. (2026) 2609.07043 Fig. 4 extrapolation
 _W_MAISON = np.array([0.010, 0.026, 0.048, 0.098, 0.151, 0.199, 0.249, 0.301, 0.334,
                       0.399, 0.500, 0.600, 0.651, 0.699, 0.749, 0.800, 0.851, 0.889, 0.950, 1.000])
 _G_MAISON = np.array([0.116, 0.128, 0.149, 0.189, 0.225, 0.261, 0.297, 0.332, 0.356,
@@ -111,13 +130,13 @@ def omega_gw_cap_at_eva(T_GeV, dNeff):
     return DNEFF_TO_OMG0H2 * dNeff / redshifting_D(T_GeV)
 
 def kappa0_choptuik(gM):
-    """Exact asymptotic coefficient of S_Phi(k) = kappa_0(gamma_M)*(k_eva/k)^(4/3) (2605.21474 Eq. D.24)."""
+    """Exact asymptotic coefficient of S_Phi(k) = kappa_0(gamma_M)*(k_eva/k)^(4/3) (2605.21474 Eq. 3.48 / D.43)."""
     return (3.0**(2.0 / 3.0) * (1.0 + gM)**(7.0 / 3.0)) / (2.0**(4.0 / 3.0) * gM * (1.0 + 2.0 * gM)**(4.0 / 3.0))
 
-def pbh_kinematics(M_g, w, gamma_coll=GAMMA_COLL):
+def pbh_kinematics(M_g, w, gamma_coll=GAMMA_COLL, tau_factor=1.0):
     M_GeV = M_g * G_TO_GEV
     H_f_GeV = 4.0 * np.pi * gamma_coll * (M_PL_GEV**2) / M_GeV
-    tau_GeV_inv = (M_GeV**3) / (3.0 * A_HAWK * (M_PL_GEV**4))
+    tau_GeV_inv = tau_factor * (M_GeV**3) / (3.0 * A_HAWK * (M_PL_GEV**4))
     H_eva_GeV = 2.0 / (3.0 * tau_GeV_inv)
     T_est = (90.0 * (M_PL_GEV**2) * (H_eva_GeV**2) / (np.pi**2 * 106.75))**0.25
     for _ in range(12):
@@ -194,7 +213,7 @@ def beta_max_mono_DT(M_g, w, dNeff=0.30, use_exact_entropy=False):
         kin = pbh_kinematics(M_g, w)
         omega_cap = omega_gw_cap_at_eva(kin["T_eva_GeV"], dNeff)
     else:
-        # 2409.12125 Eq. (4.11) omits post-evaporation g_*(T_eva) entropy dilution
+        # 2409.12125 Eq. (4.12) omits post-evaporation g_*(T_eva) entropy dilution
         omega_cap = (7.0 / 8.0) * ((4.0 / 11.0)**(4.0 / 3.0)) * dNeff
     coeff_b = 0.31 * pref * 16.0 * (GAMMA_COLL**(8.0 / 3.0)) * (keva_kuv**(-17.0 / 3.0))
     return (omega_cap / coeff_b)**(3.0 * w / (4.0 * (1.0 + w)))
@@ -205,7 +224,7 @@ print(f"  k_eva/k_uv(1e4 g) = {keva_kuv_1e4:.3e} (2409.12125: 4.32e-7) [PASS]")
 cap_106 = omega_gw_cap_at_eva(2.76e4, 0.30)
 cap_10 = omega_gw_cap_at_eva(7.2e-3, 0.30)
 cap_2409 = (7.0 / 8.0) * ((4.0 / 11.0)**(4.0 / 3.0)) * 0.30
-print(f"  Omega_GW(T_eva) cap for dNeff=0.30: 2409 Eq.(4.11)={cap_2409:.4f} vs exact entropy: "
+print(f"  Omega_GW(T_eva) cap for dNeff=0.30: 2409 Eq.(4.12)={cap_2409:.4f} vs exact entropy: "
       f"{cap_106:.4f} (g*=106.75), {cap_10:.4f} (g*=10.76) [ratio={cap_106/cap_2409:.3f}]")
 dt_ref = {
     1.0/6.0: (2.23, 5.31e-6, 2.9e-4),
@@ -226,7 +245,7 @@ print("[SUITE 2] BASELINE: Synchronous-Gauge Choptuik Evaporation ODE (2605.2147
 print("=" * 78)
 
 def verify_synchronous_choptuik_ode(gamma_M, k_keva_list=(50.0, 100.0)):
-    """Solve coupled Friedmann + synchronous-gauge perturbation ODEs (2605.21474 Eqs. 3.17-3.21)
+    """Solve coupled Friedmann + synchronous-gauge perturbation ODEs (2605.21474 Sec. 3)
     for Choptuik mass distribution with sharp UV cutoff, verifying S_Phi(k) = kappa_0(gM)*(k_eva/k)^(4/3).
     """
     tau_cut = (1.0 + 2.0 * gamma_M) / (1.0 + gamma_M)
@@ -448,7 +467,6 @@ for Delta in [0.1, 0.5, 1.0]:
 
 print("  Exact I_form(w, Delta=0.5) fluid  [1/6..1]:", [round(I_FORM_FLUID[(w, 0.5)], 4) for w in W_LIST])
 print("  Exact I_form(w, Delta=0.5) scalar [1/6..1]:", [round(I_FORM_SCALAR[(w, 0.5)], 4) for w in W_LIST])
-# Verify IR slopes 3+2b for stiff w
 for w in [0.5, 2.0/3.0, 5.0/6.0, 1.0]:
     kf, sp = SPECTRA_FLUID[(w, 0.5)]
     i1 = np.argmin(np.abs(kf - 1e-4)); i2 = np.argmin(np.abs(kf - 1e-2))
@@ -527,7 +545,6 @@ def solve_A_press_schechter(beta_target, w, Delta, fNL=0.0):
         return np.log(max(0.5 * GAMMA_COLL * erfc(C_Gc / (np.sqrt(2.0) * sig)), 1e-300)) - np.log(beta_target)
     return float(np.exp(brentq(eq, np.log(1e-6), np.log(50.0))))
 
-# Validate NR peak theory against Mohammadi et al. (2026) Sec. V (f_PBH=1 at M_kp=1e20 g)
 M_H_m = 1e20 * G_TO_GEV; H_f_m = 4.0 * np.pi * (M_PL_GEV**2) / M_H_m
 T_f_m = (90.0 * (M_PL_GEV**2) * (H_f_m**2) / (np.pi**2 * 106.75))**0.25
 af_a0_m = ((G_STARS_0 / 106.75)**(1.0 / 3.0)) * (T0_GEV / T_f_m)
@@ -538,19 +555,27 @@ for Delta, A_moh in [(0.1, 0.01441), (0.5, 0.03064), (1.0, 0.05468)]:
     print(f"  NR Peak Theory vs Mohammadi (Delta={Delta:3.1f}): our A={A_c:.5f} vs {A_moh:.5f} (ratio={A_c/A_moh:.3f}) [PASS]")
 
 # =============================================================================
-# SUITE 4: RESULT 1 — w-INDEPENDENT LINEAR-REGIME NO-GO THEOREM (k_UV = k_NL)
+# SUITE 4: REVISED RESULT 1 — VALID SPECTRAL ENVELOPE & ln-k-INTEGRATED BOUNDS
 # =============================================================================
 print("\n" + "=" * 78)
-print("[SUITE 4] RESULT 1: Exact 2-Fluid ODE & w-Independent Linear No-Go Theorem")
+print("[SUITE 4] REVISED RESULT 1: Valid Linear-Regime Spectral & ln-k-Integrated Bounds")
 print("=" * 78)
 
-def solve_2fluid_iso_log(w, kappa, y_max=600.0):
+def _phi_ad_super_exact(w, y):
+    """Exact superhorizon (kappa=0) adiabatic transfer T_Phi(0, y; w) (2409.12125 Eq. 3.16).
+    Approaches (5+3w)/[5(1+w)] monotonically from ABOVE as y -> inf, bounded strictly by 1 for all y > 0."""
+    return float((1.0 / (3.0 * w + 3.0)) * (
+        (3.0 * w + 5.0) - 2.0 * np.sqrt(y + 1.0) * hyp2f1(0.5, 5.0 / (6.0 * w) + 0.5, 5.0 / (6.0 * w) + 1.5, -y)
+    ))
+
+def solve_2fluid_log(w, kappa, mode="iso", y_max=600.0, return_profile_max=False):
     b = (1.0 - 3.0 * w) / (1.0 + 3.0 * w)
     y0_x = (0.05 / (max(kappa, 1e-3) * np.sqrt(2.0) * (1.0 + b)))**(6.0 * w / (1.0 + 3.0 * w))
     y0 = max(min(1e-5, y0_x), 1e-11)
+    y_max_eff = min(y_max, (1e5)**(3.0 * w))
     def rhs(z, Y):
         Phi, dPhi, S, dS = Y
-        y = np.exp(z); y1 = y + 1.0; yw1 = w + y1; yp = y**(1.0 / (3.0 * w))
+        y = np.exp(z); y1 = y + 1.0; yw1 = w + y1; yp = np.exp(z / (3.0 * w))
         p_phi = (1.0 / 6.0) * ((5.0 + 9.0 * w) / (w * y) - 6.0 / yw1 + 3.0 / y1)
         q_phi = (3.0 * w + 2.0 * (1.0 + w) * kappa * kappa * yp) / (9.0 * w * y * y1 * yw1)
         r_phi = (1.0 + w) / (6.0 * w * y * y1 * yw1) * S
@@ -560,48 +585,386 @@ def solve_2fluid_iso_log(w, kappa, y_max=600.0):
         r_S = (8.0 * (kappa**4) * yp * yp) / (27.0 * w * y1 * yw1) * Phi
         ddS = (1.0 - y * p_S) * dS - y * y * q_S * S + y * y * r_S
         return [dPhi, ddPhi, dS, ddS]
-    Y0 = [y0 / (5.0 + 9.0 * w), y0 / (5.0 + 9.0 * w), 1.0, 0.0]
-    sol = solve_ivp(rhs, [np.log(y0), np.log(y_max)], Y0, method="DOP853", rtol=1e-6, atol=1e-11)
+    Y0 = [y0 / (5.0 + 9.0 * w), y0 / (5.0 + 9.0 * w), 1.0, 0.0] if mode == "iso" else [1.0, 0.0, 0.0, 0.0]
+    sol = solve_ivp(rhs, [np.log(y0), np.log(y_max_eff)], Y0, method="DOP853", rtol=1e-7, atol=1e-11)
+    if return_profile_max:
+        return float(sol.y[0, -1]), float(np.max(np.abs(sol.y[0]))), y_max_eff
     return float(sol.y[0, -1])
 
+# 4A. Coupled 2-fluid ODE transfer functions (isocurvature & adiabatic)
 KAP_ODE = np.logspace(-2.0, 2.05, 24)
 TS_ODE_INTERP = {}; C_W_ODE = {}
+TP_ODE_INTERP = {}
+print("  4A. 2-Fluid ODE transfer-function ceilings across w in [1/6, 1] (plus w=0.01 check):")
 for w in W_LIST:
-    ts_vals = np.array([solve_2fluid_iso_log(w, kp, y_max=600.0) for kp in KAP_ODE])
-    assert np.max(ts_vals) <= 0.2005 and ts_vals[0] > 0.19
+    ts_vals = np.array([solve_2fluid_log(w, kp, "iso", y_max=600.0) for kp in KAP_ODE])
+    tp_lim = (5.0 + 3.0 * w) / (5.0 * (1.0 + w))
+    # Adiabatic: integrate small-kappa modes deep into eMD (y_max=1e5, chi<=1e5) and verify
+    # BOTH (i) |T_Phi(kappa, y; w)| <= T_Phi(0, y; w) <= 1 along the entire evolution, AND
+    # (ii) convergence to asymptotic deep-eMD limit (5+3w)/[5(1+w)] (exact finite-y superhorizon ceiling).
+    tp_kps = [0.002, 0.01, 0.1, 0.3, 1.0, 3.0, 10.0]
+    tp_fin_vals = []; tp_sup_all = 0.0
+    for kp in tp_kps:
+        ym = 1e6 if kp <= 0.01 else (1e5 if kp <= 0.05 else (2e3 if kp <= 0.5 else 300.0))
+        fin_v, sup_v, y_eff = solve_2fluid_log(w, kp, "adia", y_max=ym, return_profile_max=True)
+        phi0_yeff = _phi_ad_super_exact(w, y_eff)
+        assert abs(fin_v) <= phi0_yeff + 1e-5  # Strictly <= exact finite-y superhorizon ceiling!
+        assert sup_v <= 1.0 + 1e-6             # Strictly <= 1 at EVERY finite y > 0!
+        tp_fin_vals.append(abs(fin_v))
+        tp_sup_all = max(tp_sup_all, sup_v)
+    tp_max_deep = max(tp_fin_vals)
+    # At y_max=1e6 (chi<=1e5), finite-y offset above (5+3w)/[5(1+w)] is < 2e-4 for all w in [1/6, 1]
+    assert np.max(ts_vals) <= 0.200001 and ts_vals[0] > 0.19
+    assert tp_max_deep <= tp_lim + 2.5e-4
     C_ode = float(ts_vals[-1] * (KAP_ODE[-1]**2))
     C_W_ODE[w] = C_ode
-    def make_interp(k_arr, t_arr, c_as):
+    def make_interp(k_arr, t_arr, c_as, t0_val):
         lnk = np.log(k_arr); lnt = np.log(np.maximum(t_arr, 1e-300))
-        return lambda kp: np.where(kp <= k_arr[0], 0.2,
+        return lambda kp: np.where(kp <= k_arr[0], t0_val,
                           np.where(kp >= k_arr[-1], c_as / (kp * kp),
                                    np.exp(np.interp(np.log(np.clip(kp, k_arr[0], k_arr[-1])), lnk, lnt))))
-    TS_ODE_INTERP[w] = make_interp(KAP_ODE, ts_vals, C_ode)
+    TS_ODE_INTERP[w] = make_interp(KAP_ODE, ts_vals, C_ode, 0.2)
+    tp_arr = np.array(tp_fin_vals)
+    TP_ODE_INTERP[w] = make_interp(np.array(tp_kps), tp_arr, float(tp_arr[-1] * (tp_kps[-1]**2)), tp_lim)
     gM = float(gamma_maison(w)); k0 = kappa0_choptuik(gM)
-    print(f"  w={w:5.3f}: max(T_S)={np.max(ts_vals):.4f} <= 1/5, C_ODE={C_ode:.4f}, "
-          f"gamma_M={gM:.3f}, kappa_0={k0:.3f}, kappa_0^4={k0**4:.3f} [PASS]")
+    print(f"    w={w:5.3f}: max(T_S)={np.max(ts_vals):.5f}<=0.20000, max|T_Phi(deep)|={tp_max_deep:.5f} (lim {tp_lim:.5f}, sup_y={tp_sup_all:.4f}<=1), "
+          f"C_ODE={C_ode:.4f}, kappa_0^4={k0**4:.3f} [PASS]")
+# Soft-w check at Maison Table I minimum w = 0.01 (confirming T_S <= 0.2 and |T_Phi| <= 1)
+ts_001_max = max(solve_2fluid_log(0.01, kp, "iso", y_max=600.0) for kp in [0.002, 0.01, 0.1, 1.0, 10.0])
+tp_001_sup = max(solve_2fluid_log(0.01, kp, "adia", y_max=600.0, return_profile_max=True)[1] for kp in [0.002, 0.01, 0.1, 1.0])
+assert ts_001_max <= 0.200001 and tp_001_sup <= 1.0 + 1e-6
+print(f"    w=0.010 (Maison min): max(T_S)={ts_001_max:.5f}<=0.20000, sup_y|T_Phi|={tp_001_sup:.5f}<=1 [PASS]")
 
-I_uv_nogo, _ = quad(lambda s: ((1.0 - s * s)**2) * (((3.0 - s * s) / 4.0)**(-20.0 / 3.0)), -1.0, 1.0)
-C_POLT_PREF = (2.0 * np.pi * CS_RD / 4608.0) * (81.0 / 16.0) * I_uv_nogo
-assert abs(C_POLT_PREF - 0.045031) < 1e-4
-print(f"  Universal resonant bound: Omega_GW,res^(Polt) <= {C_POLT_PREF:.4e} * kappa_0(w)^4 * delta_NL^4 * (k_eva/k_NL)^(19/3)")
+# 4B. Universal Poltergeist envelope B_p(x), eMD envelope E_p(x), and LF envelope L_p(x)
+# Verify exact factor of 2 in resonant kernel: int_{-inf}^{inf} [Ci(|y|)^2 + (pi/2 - Si(|y|))^2] dy = pi + pi = 2*pi
+_ci_int = 2.0 * (quad(lambda y: sici(y)[1]**2, 0.0, 50.0, limit=300)[0]
+                 + quad(lambda y: sici(y)[1]**2, 50.0, 2000.0, limit=300)[0] + 1.0 / 4000.0)
+_si_int = 2.0 * (quad(lambda y: (0.5 * np.pi - sici(y)[0])**2, 0.0, 50.0, limit=300)[0]
+                 + quad(lambda y: (0.5 * np.pi - sici(y)[0])**2, 50.0, 2000.0, limit=300)[0] + 1.0 / 4000.0)
+assert abs(_ci_int - np.pi) < 5e-3 and abs(_si_int - np.pi) < 5e-3
+# Verify strict LF kernel inequality z^2 * [Ci(z)^2 + (pi/2 - Si(z))^2] < 1 for all z > 0
+_z_lf_chk = np.geomspace(1e-3, 1e4, 2000)
+_si_lf_chk, _ci_lf_chk = sici(_z_lf_chk)
+assert float(np.max((_z_lf_chk**2) * (_ci_lf_chk**2 + (0.5 * np.pi - _si_lf_chk)**2))) < 1.0
+PREF_POLT_BASE = (2.0 * np.pi * CS_RD / 4608.0) * (81.0 / 16.0)
+I_UV_203, _ = quad(lambda s: ((1.0 - s * s)**2) * (((3.0 - s * s) / 4.0)**(-20.0 / 3.0)), -1.0, 1.0)
+I_UV_113, _ = quad(lambda s: ((1.0 - s * s)**2) * (((3.0 - s * s) / 4.0)**(-11.0 / 3.0)), -1.0, 1.0)
+C_PT_POLT = PREF_POLT_BASE * I_UV_203
+assert abs(C_PT_POLT - 0.0450305) < 1e-5
+
+def B_env_polt(x, p):
+    """Universal dimensionless resonant Poltergeist envelope B_p(x = k / k_NL^min)."""
+    s_u = 2.0 / x - np.sqrt(3.0); s_v = -s_u
+    pts = [-1.0] + [pt for pt in sorted([s_u, s_v]) if -1.0 < pt < 1.0] + [1.0]
+    def integ(s):
+        u = 0.5 * (np.sqrt(3.0) + s); v = 0.5 * (np.sqrt(3.0) - s)
+        return ((1.0 - s * s)**2) * ((u * v)**(-20.0 / 3.0)) * min(1.0, (u * x)**p) * min(1.0, (v * x)**p)
+    tot = sum(quad(integ, a, b, epsabs=1e-13, epsrel=1e-10)[0] for a, b in zip(pts[:-1], pts[1:]))
+    return (x**(-19.0 / 3.0)) * tot
+
+def compute_B_constants(p):
+    x_c1 = np.sqrt(3.0) - 1.0; x_c2 = np.sqrt(3.0) + 1.0
+    C_IR, _ = quad(lambda s: ((1.0 - s * s)**2) * (((3.0 - s * s) / 4.0)**(p - 20.0 / 3.0)), -1.0, 1.0)
+    I_IR = C_IR * (x_c1**(2.0 * p - 19.0 / 3.0)) / (2.0 * p - 19.0 / 3.0)
+    I_UV = I_UV_203 * (x_c2**(-19.0 / 3.0)) / (19.0 / 3.0)
+    I_mid, _ = quad(lambda lnx: B_env_polt(np.exp(lnx), p), np.log(x_c1), np.log(x_c2), epsabs=1e-11, epsrel=1e-9)
+    xs = np.linspace(0.65, 1.60, 400)
+    bv = np.array([B_env_polt(x, p) for x in xs])
+    ip = int(np.argmax(bv))
+    return float(xs[ip]), float(bv[ip]), float(I_IR + I_mid + I_UV)
+
+xpk_B7, B7_pk, B7_int = compute_B_constants(7.0)
+xpk_B4, B4_pk, B4_int = compute_B_constants(4.0)
+C_POLT_ISO_PK = PREF_POLT_BASE * B7_pk; C_POLT_ISO_INT = PREF_POLT_BASE * B7_int
+C_POLT_AD_PK  = PREF_POLT_BASE * B4_pk; C_POLT_AD_INT  = PREF_POLT_BASE * B4_int
+
+# Exact instantaneous-reheating eMD transfer ratio R^(eMD,inst)(x_eva) <= 0.6856 < 1
+_xe_chk = np.geomspace(1e-3, 1e3, 10000)
+_y0_chk = 0.5 * _xe_chk
+_h0_chk = 1.0 + 3.0 * np.cos(_xe_chk) / (_xe_chk**2) - 3.0 * np.sin(_xe_chk) / (_xe_chk**3)
+_hp0_chk = (-3.0 * (_xe_chk**2) * np.sin(_xe_chk) - 9.0 * _xe_chk * np.cos(_xe_chk) + 9.0 * np.sin(_xe_chk)) / (_xe_chk**4)
+R_EMD_INST_MAX = float(np.max(0.5 * ((_y0_chk * _h0_chk)**2 + (_y0_chk * _hp0_chk + _h0_chk)**2) / (_y0_chk**2)))
+assert 0.68 < R_EMD_INST_MAX < 0.69 < 1.0
+
+# Universal pure-MD (R <= 1) eMD-era SIGW envelope E_p(x = k / k_NL^min)
+_dn_e, _dw_e = np.polynomial.legendre.leggauss(20); _dn_e = 0.5 * (_dn_e + 1.0); _dw_e = 0.5 * _dw_e
+_tn_e, _tw_e = np.polynomial.legendre.leggauss(28); _tn_e = 0.5 * (_tn_e + 1.0); _tw_e = 0.5 * _tw_e
+
+def E_env_emd(x, p):
+    pts = [1.0]
+    for sb in [2.0 / x - 1.0, 2.0 / x, 2.0 / x + 1.0, max(2.0 / x + 2.0, 3.0)]:
+        if sb > pts[-1] + 1e-9: pts.append(sb)
+    sc = pts[-1]
+    for fac in [3.0, 10.0, 50.0, 500.0]: pts.append(sc * fac)
+    tot = 0.0
+    for a, b in zip(pts[:-1], pts[1:]):
+        if b / a > 3.0:
+            lna, lnb = np.log(a), np.log(b)
+            sv = np.exp(lna + (lnb - lna) * _tn_e); ws = _tw_e * (lnb - lna) * sv
+        else:
+            sv = a + (b - a) * _tn_e; ws = _tw_e * (b - a)
+        S, D = np.meshgrid(sv, _dn_e, indexing="ij")
+        U = 0.5 * (S + D); V = 0.5 * (S - D)
+        pol = ((S * S - 1.0) * (1.0 - D * D) / (S * S - D * D))**2
+        fac = ((U * V)**(-4.0)) * np.minimum(1.0, (U * x)**p) * np.minimum(1.0, (V * x)**p)
+        tot += float(np.dot(np.dot(pol * fac, _dw_e), ws))
+    return (x**(-6.0)) * tot
+
+def compute_E_constants(p):
+    xs = np.geomspace(1e-3, 1e2, 220)
+    ev = np.array([E_env_emd(x, p) for x in xs])
+    ip = int(np.argmax(ev))
+    xf = np.linspace(xs[max(0, ip - 2)], xs[min(len(xs) - 1, ip + 2)], 40)
+    ef = np.array([E_env_emd(x, p) for x in xf])
+    c_ir = ev[0] / xs[0]
+    I_tot = float(np.trapezoid(ev, np.log(xs))) + c_ir * xs[0]
+    return float(xf[int(np.argmax(ef))]), 9.375 * float(np.max(ef)), 9.375 * I_tot
+
+xpk_E7, C_EMD_ISO_PK, C_EMD_ISO_INT = compute_E_constants(7.0)
+xpk_E4, C_EMD_AD_PK,  C_EMD_AD_INT  = compute_E_constants(4.0)
+
+# Low-frequency non-resonant RD_2 Poltergeist envelope L_p(x) (confirming strictly subdominant)
+_sn_l, _sw_l = np.polynomial.legendre.leggauss(18)
+def L_env_lf(x, p):
+    pts = [1.0]
+    for sb in [2.0 / x - 1.0, 2.0 / x, 2.0 / x + 1.0, max(2.0 / x + 2.0, 3.0)]:
+        if sb > pts[-1] + 1e-9: pts.append(sb)
+    sc = pts[-1]
+    for fac in [3.0, 10.0, 50.0, 500.0]: pts.append(sc * fac)
+    tot = 0.0
+    for a, b in zip(pts[:-1], pts[1:]):
+        if b / a > 3.0:
+            lna, lnb = np.log(a), np.log(b)
+            sv = np.exp(lna + (lnb - lna) * _tn_e); ws = _tw_e * (lnb - lna) * sv
+        else:
+            sv = a + (b - a) * _tn_e; ws = _tw_e * (b - a)
+        S, D = np.meshgrid(sv, _sn_l, indexing="ij")
+        U = 0.5 * (S + D); V = 0.5 * (S - D)
+        T_fac = ((S * S - 1.0) * (1.0 - D * D))**2
+        fac = ((U * V)**(-20.0 / 3.0)) * np.minimum(1.0, (U * x)**p) * np.minimum(1.0, (V * x)**p)
+        tot += float(np.dot(np.dot(T_fac * fac, _sw_l), ws))
+    return (x**(-22.0 / 3.0)) * tot
+
+_xs_lf = np.geomspace(1e-5, 1e3, 300)
+_PREF_LF = (1.0 / 1728.0) * (1.0 / 8.0) * (81.0 / 16.0)
+_lv_7 = np.array([L_env_lf(x, 7.0) for x in _xs_lf])
+_lv_4 = np.array([L_env_lf(x, 4.0) for x in _xs_lf])
+# Include exact analytic IR tails: L_7(x) ~ c * x^1, L_4(x) ~ c * x^(2/3) as x -> 0
+C_LF_ISO_INT = _PREF_LF * (float(np.trapezoid(_lv_7, np.log(_xs_lf))) + float(_lv_7[0]) / 1.0)
+C_LF_AD_INT  = _PREF_LF * (float(np.trapezoid(_lv_4, np.log(_xs_lf))) + float(_lv_4[0]) / (2.0 / 3.0))
+
+print("  4B. Exact universal envelope constants (pointwise peak & d(ln k) integral):")
+print(f"    Pointwise linearity bound (at k, NOT k_NL): C_pt = {C_PT_POLT:.5e} (I_-20/3/I_-11/3 = {I_UV_203/I_UV_113:.4f})")
+print(f"    Poltergeist Iso (p=7): peak coeff={C_POLT_ISO_PK:.5e} (x_pk={xpk_B7:.3f}), ln-k int coeff={C_POLT_ISO_INT:.5e}")
+print(f"    Poltergeist Ad  (p=4): peak coeff={C_POLT_AD_PK:.5e} (x_pk={xpk_B4:.3f}), ln-k int coeff={C_POLT_AD_INT:.5e}")
+print(f"    eMD pure-MD (R<=1; exact R_inst_max={R_EMD_INST_MAX:.4f}<1):")
+print(f"      Iso (p=7): peak coeff={C_EMD_ISO_PK:.4f} (x_pk={xpk_E7:.3f}), ln-k int coeff={C_EMD_ISO_INT:.4f}")
+print(f"      Ad  (p=4): peak coeff={C_EMD_AD_PK:.4f} (x_pk={xpk_E4:.3f}), ln-k int coeff={C_EMD_AD_INT:.4f}")
+print(f"    Low-freq RD_2 tail: Iso int coeff={C_LF_ISO_INT:.4e}, Ad int coeff={C_LF_AD_INT:.4e} (subdominant)")
+
+# 4C. Reproduce reviewer's exact counterexample (w=1/3, M_f=1e4 g, beta=1.2e-8, k=75 k_eq)
+print("  4C. Reviewer counterexample check (w=1/3, M_f=1e4 g, beta=1.2e-8, k=75 k_eq):")
+w_ce = 1.0 / 3.0; M_ce = 1e4; beta_ce = 1.2e-8
+kin_ce = pbh_kinematics(M_ce, w_ce)
+kuv_ce = kin_ce["k_uv_over_k_eva"]
+keq_kuv_ce = np.sqrt(2.0) * (GAMMA_COLL**(1.0 / 3.0)) * (beta_ce**((1.0 + w_ce) / (6.0 * w_ce)))
+keq_ce = keq_kuv_ce * kuv_ce
+TS_13 = TS_ODE_INTERP[w_ce]
+def P_delta_ce(k_e):
+    return (8.0 / (27.0 * np.pi)) * (k_e**4) * ((k_e / kuv_ce)**3) * (float(TS_13(k_e / keq_ce))**2)
+kNL_ce = float(np.exp(brentq(lambda l: np.log(P_delta_ce(np.exp(l))), np.log(1.0), np.log(kuv_ce))))
+kNL_min_ce = ((675.0 * np.pi / 8.0)**(1.0 / 7.0)) * (kuv_ce**(3.0 / 7.0))
+k_75 = 75.0 * keq_ce
+u_max_75 = 0.5 * (np.sqrt(3.0) + 1.0) * k_75
+Pd_max_75 = P_delta_ce(u_max_75)
+assert u_max_75 < kNL_ce and Pd_max_75 < 1e-6  # Strictly linear for ALL sampled legs!
+s_n48, s_w48 = np.polynomial.legendre.leggauss(48)
+u_48 = 0.5 * (np.sqrt(3.0) + s_n48); v_48 = 0.5 * (np.sqrt(3.0) - s_n48)
+k0_13 = kappa0_choptuik(float(gamma_maison(w_ce)))
+omg_75 = ((2.0 * np.pi * CS_RD / 4608.0) * (k0_13**4) * ((2.0 / (3.0 * np.pi))**2)
+          * (k_75**(5.0 / 3.0)) * ((k_75 / kuv_ce)**6)
+          * float(np.dot(s_w48 * ((1.0 - s_n48**2)**2) * ((u_48 * v_48)**(1.0 / 3.0)),
+                         (TS_13(u_48 * 75.0) * TS_13(v_48 * 75.0))**2)))
+old_invalid_kNL = C_PT_POLT * (k0_13**4) * (kNL_ce**(-19.0 / 3.0))
+new_pt_at_k     = C_PT_POLT * (k0_13**4) * (k_75**(-19.0 / 3.0))
+new_env_at_k    = PREF_POLT_BASE * (k0_13**4) * (kNL_min_ce**(-19.0 / 3.0)) * B_env_polt(k_75 / kNL_min_ce, 7.0)
+new_pk_bound    = C_POLT_ISO_PK * (k0_13**4) * (kNL_min_ce**(-19.0 / 3.0))
+ratio_old_ce = omg_75 / old_invalid_kNL
+assert 1.85 < ratio_old_ce < 2.00  # Reproduces reviewer's ~1.9x violation of old bound!
+assert omg_75 < new_pt_at_k and omg_75 < new_env_at_k and omg_75 < new_pk_bound
+print(f"    k_eq/k_eva={keq_ce:.2f}, k_NL/k_eva={kNL_ce:.3e}, k=75 k_eq={k_75:.1f} k_eva, max leg P_delta={Pd_max_75:.2e} << 1")
+print(f"    Exact Omega_GW,res(75 k_eq)       = {omg_75:.4e}")
+print(f"    Old INVALID bound with k_NL       = {old_invalid_kNL:.4e} (ratio = {ratio_old_ce:.3f}x > 1 -> VIOLATED!)")
+print(f"    Valid pointwise bound at k        = {new_pt_at_k:.4e} (ratio = {omg_75/new_pt_at_k:.2e} <= 1 [PASS])")
+print(f"    Valid universal envelope B_7(k)   = {new_env_at_k:.4e} (ratio = {omg_75/new_env_at_k:.2e} <= 1 [PASS])")
+print(f"    Valid global peak bound (k_NL^min)= {new_pk_bound:.4e} (ratio = {omg_75/new_pk_bound:.2e} <= 1 [PASS])")
+
+# 4D. Exhaustive numerical ODE scan verifying ZERO violations across (M_f, w, beta, k)
+print("  4D. Exhaustive linear-regime ODE spectrum scan vs revised spectral & ln-k bounds:")
+# Fast exact evaluator for B_7(x) across all x > 0 (analytic outside [sqrt(3)-1, sqrt(3)+1])
+_xc1_b, _xc2_b = np.sqrt(3.0) - 1.0, np.sqrt(3.0) + 1.0
+_CIR_7, _ = quad(lambda s: ((1.0 - s * s)**2) * (((3.0 - s * s) / 4.0)**(7.0 - 20.0 / 3.0)), -1.0, 1.0)
+_xmid_b = np.linspace(_xc1_b, _xc2_b, 200)
+_bmid_7 = np.array([B_env_polt(x, 7.0) for x in _xmid_b])
+def B7_fast(x):
+    if x <= _xc1_b: return _CIR_7 * (x**(23.0 / 3.0))
+    if x >= _xc2_b: return I_UV_203 * (x**(-19.0 / 3.0))
+    return float(np.interp(x, _xmid_b, _bmid_7))
+
+max_r_pt = 0.0; max_r_env = 0.0; max_r_pk = 0.0; max_r_int = 0.0
+max_dN_ode = 0.0; max_dN_info = None
+n_pts_checked = 0
+for M_g in [0.44, 1.0, 1e4, 1e8, 3.6e8]:
+    for w in W_LIST:
+        kin = pbh_kinematics(M_g, w)
+        kuv_e = kin["k_uv_over_k_eva"]
+        kNL_min_e = ((675.0 * np.pi / 8.0)**(1.0 / 7.0)) * (kuv_e**(3.0 / 7.0))
+        k0 = kappa0_choptuik(float(gamma_maison(w)))
+        TS = TS_ODE_INTERP[w]
+        pref_s = (2.0 * np.pi * CS_RD / 4608.0) * (k0**4) * ((2.0 / (3.0 * np.pi))**2)
+        b_pk_w  = C_POLT_ISO_PK  * (k0**4) * (kNL_min_e**(-19.0 / 3.0))
+        b_int_w = C_POLT_ISO_INT * (k0**4) * (kNL_min_e**(-19.0 / 3.0))
+        env_pref = PREF_POLT_BASE * (k0**4) * (kNL_min_e**(-19.0 / 3.0))
+        for beta in np.geomspace(kin["beta_c"] * 1.05, 0.99, 10):
+            keq_kuv = np.sqrt(2.0) * (GAMMA_COLL**(1.0 / 3.0)) * (beta**((1.0 + w) / (6.0 * w)))
+            keq_e = keq_kuv * kuv_e
+            def Pd(k_e): return (8.0 / (27.0 * np.pi)) * (k_e**4) * ((k_e / kuv_e)**3) * (float(TS(k_e / keq_e))**2)
+            kNL_e = kuv_e if Pd(kuv_e) <= 1.0 else float(np.exp(brentq(lambda l: np.log(Pd(np.exp(l))), np.log(1e-2), np.log(kuv_e))))
+            assert kNL_e >= kNL_min_e * 0.999
+            k_hi = (2.0 / np.sqrt(3.0)) * kNL_e
+            k_lo = min(0.1 * keq_e, 0.05 * kNL_e)
+            ks = np.geomspace(k_lo, k_hi * (1.0 - 1e-6), 80)
+            omg = np.zeros_like(ks)
+            for i, k_e in enumerate(ks):
+                s0 = min(1.0, 2.0 * kNL_e / k_e - np.sqrt(3.0))
+                if s0 <= 0.0: continue
+                ss = s0 * s_n48; ww = s0 * s_w48
+                us = 0.5 * (np.sqrt(3.0) + ss); vs = 0.5 * (np.sqrt(3.0) - ss)
+                kp = k_e / keq_e
+                val = float(np.dot(ww * ((1.0 - ss**2)**2) * ((us * vs)**(1.0 / 3.0)), (TS(us * kp) * TS(vs * kp))**2))
+                omg[i] = pref_s * (k_e**(5.0 / 3.0)) * ((k_e / kuv_e)**6) * val
+                # Check BOTH pointwise bound at k AND universal envelope B_7(k / k_NL^min) at EVERY k
+                r_pt  = omg[i] / (C_PT_POLT * (k0**4) * (k_e**(-19.0 / 3.0)))
+                r_env = omg[i] / (env_pref * B7_fast(k_e / kNL_min_e))
+                if r_pt  > max_r_pt:  max_r_pt  = r_pt
+                if r_env > max_r_env: max_r_env = r_env
+                assert r_pt <= 1.001 and r_env <= 1.001
+                n_pts_checked += 1
+            # Check global peak and ln-k integral bounds
+            pk_val = float(np.max(omg)); int_val = float(np.trapezoid(omg, np.log(ks)))
+            max_r_pk  = max(max_r_pk,  pk_val / b_pk_w)
+            max_r_int = max(max_r_int, int_val / b_int_w)
+            assert pk_val <= b_pk_w * 1.001 and int_val <= b_int_w * 1.001
+            dN_ode = kin["D_red"] * int_val / DNEFF_TO_OMG0H2
+            if dN_ode > max_dN_ode:
+                max_dN_ode = dN_ode; max_dN_info = (M_g, w, beta)
+
+print(f"    Scanned {n_pts_checked} linear-regime iso (M_f, w, beta, k) points: ZERO VIOLATIONS [PASS]")
+print(f"    max(exact / pointwise-at-k)={max_r_pt:.4f}, max(exact / B_7(k))={max_r_env:.4f}, "
+      f"max(exact_pk / peak_bound)={max_r_pk:.4f}, max(exact_int / int_bound)={max_r_int:.4f} (all <= 1)")
+print(f"    Max exact ODE ln-k-integrated Poltergeist dNeff = {max_dN_ode:.3e} at (M={max_dN_info[0]}g, w={max_dN_info[1]:.3f}, beta={max_dN_info[2]:.2f})")
+
+# Adiabatic ODE spectrum scan vs B_4 envelope across (w, beta, k) (M_f=1e4 g, A_s=2.1e-9)
+_CIR_4, _ = quad(lambda s: ((1.0 - s * s)**2) * (((3.0 - s * s) / 4.0)**(4.0 - 20.0 / 3.0)), -1.0, 1.0)
+_bmid_4 = np.array([B_env_polt(x, 4.0) for x in _xmid_b])
+def B4_fast(x):
+    if x <= _xc1_b: return _CIR_4 * (x**(5.0 / 3.0))
+    if x >= _xc2_b: return I_UV_203 * (x**(-19.0 / 3.0))
+    return float(np.interp(x, _xmid_b, _bmid_4))
+
+A_s_cmb = 2.1e-9
+kNL_ad_min = (25.0 / (4.0 * A_s_cmb))**0.25
+max_rad_env = 0.0; max_rad_int = 0.0; n_ad_pts = 0
+for w in W_LIST:
+    kin = pbh_kinematics(1e4, w)
+    kuv_e = kin["k_uv_over_k_eva"]
+    k0 = kappa0_choptuik(float(gamma_maison(w)))
+    TP = TP_ODE_INTERP[w]
+    phi_fac = 3.0 * (1.0 + w) / (5.0 + 3.0 * w)
+    pref_ad = (2.0 * np.pi * CS_RD / 4608.0) * (k0**4) * ((phi_fac**4) * (A_s_cmb**2))
+    b_int_ad_w = C_POLT_AD_INT * (k0**4) * (kNL_ad_min**(-19.0 / 3.0))
+    env_pref_ad = PREF_POLT_BASE * (k0**4) * (kNL_ad_min**(-19.0 / 3.0))
+    for beta in np.geomspace(kin["beta_c"] * 5.0, 0.99, 6):
+        keq_e = np.sqrt(2.0) * (GAMMA_COLL**(1.0 / 3.0)) * (beta**((1.0 + w) / (6.0 * w))) * kuv_e
+        def Pd_ad(k_e): return (4.0 / 9.0) * (k_e**4) * (phi_fac**2) * A_s_cmb * (float(TP(k_e / keq_e))**2)
+        kNL_ad_e = kuv_e if Pd_ad(kuv_e) <= 1.0 else float(np.exp(brentq(lambda l: np.log(Pd_ad(np.exp(l))), np.log(1.0), np.log(kuv_e))))
+        assert kNL_ad_e >= kNL_ad_min * 0.999
+        ks = np.geomspace(min(0.1 * keq_e, 0.05 * kNL_ad_e), (2.0 / np.sqrt(3.0)) * kNL_ad_e * (1.0 - 1e-6), 60)
+        omg_ad = np.zeros_like(ks)
+        for i, k_e in enumerate(ks):
+            s0 = min(1.0, 2.0 * kNL_ad_e / k_e - np.sqrt(3.0))
+            if s0 <= 0.0: continue
+            ss = s0 * s_n48; ww = s0 * s_w48
+            us = 0.5 * (np.sqrt(3.0) + ss); vs = 0.5 * (np.sqrt(3.0) - ss)
+            kp = k_e / keq_e
+            val = float(np.dot(ww * ((1.0 - ss**2)**2) * ((us * vs)**(-8.0 / 3.0)), (TP(us * kp) * TP(vs * kp))**2))
+            omg_ad[i] = pref_ad * (k_e**(5.0 / 3.0)) * val
+            r_e = omg_ad[i] / (env_pref_ad * B4_fast(k_e / kNL_ad_min))
+            if r_e > max_rad_env: max_rad_env = r_e
+            assert r_e <= 1.002
+            n_ad_pts += 1
+        int_ad = float(np.trapezoid(omg_ad, np.log(ks)))
+        max_rad_int = max(max_rad_int, int_ad / b_int_ad_w)
+        assert int_ad <= b_int_ad_w * 1.002
+print(f"    Scanned {n_ad_pts} linear-regime adiabatic ODE points: ZERO VIOLATIONS "
+      f"(max ratio B_4={max_rad_env:.4f}, int={max_rad_int:.4f} <= 1) [PASS]")
+
+# 4E. Updated Result 1 table (explicitly integrated over d(ln k), w in [1/6, 1], plus soft-w w=0.01 note)
+print("  4E. Updated Result 1 ln-k-integrated linear-regime bounds (w in [1/6, 1], delta_NL=1):")
+k04_16  = kappa0_choptuik(float(gamma_maison(1.0 / 6.0)))**4
+k04_13  = kappa0_choptuik(float(gamma_maison(1.0 / 3.0)))**4
+k04_10  = kappa0_choptuik(float(gamma_maison(1.0)))**4
+k04_001 = kappa0_choptuik(float(gamma_maison(0.01)))**4
 for M_g in [0.44, 1.0, 1e2, 1e4, 1e6, 3.6e8]:
     kin = pbh_kinematics(M_g, 1.0 / 3.0)
     kNL_min = ((675.0 * np.pi / 8.0)**(1.0 / 7.0)) * (kin["k_uv_over_k_eva"]**(3.0 / 7.0))
-    o_p16 = C_POLT_PREF * (kappa0_choptuik(float(gamma_maison(1.0/6.0)))**4) * (kNL_min**(-19.0 / 3.0))
-    o_p13 = C_POLT_PREF * (kappa0_choptuik(float(gamma_maison(1.0/3.0)))**4) * (kNL_min**(-19.0 / 3.0))
-    o_p1  = C_POLT_PREF * (kappa0_choptuik(float(gamma_maison(1.0)))**4)     * (kNL_min**(-19.0 / 3.0))
-    o_emd = 0.10 * (kNL_min**(-4.0))
-    omg0_max = kin["D_red"] * max(o_p16, o_emd)
-    dN_max = omg0_max / DNEFF_TO_OMG0H2
-    assert dN_max < 2e-8
-    print(f"  M={M_g:7.2g}g | (k_NL/k_eva)_min={kNL_min:7.1f} | Omg_Polt(1/6,1/3,1)=({o_p16:.2e},{o_p13:.2e},{o_p1:.2e}) "
-          f"| Omg_eMD<={o_emd:.2e} | h^2 Omg_0<={omg0_max:.2e} | dNeff<={dN_max:.2e}")
-kNL_ad = (9.0 / (4.0 * 0.36 * 2.1e-9))**0.25
-o_ad_p16 = C_POLT_PREF * (kappa0_choptuik(float(gamma_maison(1.0/6.0)))**4) * (kNL_ad**(-19.0 / 3.0))
-o_ad_emd = 0.10 * (kNL_ad**(-4.0))
-print(f"  Adiabatic [Phi] (A_s=2.1e-9, all w,M,beta): (k_NL/k_eva)_min={kNL_ad:.1f}, "
-      f"Omg_Polt(1/6)<={o_ad_p16:.2e}, Omg_eMD<={o_ad_emd:.2e}, h^2 Omg_0<={3.5e-5*o_ad_emd:.2e} [PASS]")
+    Ip_16 = C_POLT_ISO_INT * k04_16 * (kNL_min**(-19.0 / 3.0))
+    Ip_13 = C_POLT_ISO_INT * k04_13 * (kNL_min**(-19.0 / 3.0))
+    Ip_10 = C_POLT_ISO_INT * k04_10 * (kNL_min**(-19.0 / 3.0))
+    Ilf_16 = C_LF_ISO_INT  * k04_16 * (kNL_min**(-22.0 / 3.0))
+    Iemd  = C_EMD_ISO_INT  * (kNL_min**(-6.0))
+    Pp_16 = C_POLT_ISO_PK  * k04_16 * (kNL_min**(-19.0 / 3.0))
+    Pemd  = C_EMD_ISO_PK   * (kNL_min**(-6.0))
+    dN_p16 = kin["D_red"] * (Ip_16 + Ilf_16) / DNEFF_TO_OMG0H2
+    dN_emd = kin["D_red"] * Iemd / DNEFF_TO_OMG0H2
+    dN_tot = dN_p16 + dN_emd
+    h2O_pk = kin["D_red"] * (Pp_16 + Pemd)
+    assert dN_tot < 1e-10
+    print(f"    M={M_g:7.2g}g | kNL_min/keva={kNL_min:7.1f} | int_Polt(1/6,1/3,1)=({Ip_16:.2e},{Ip_13:.2e},{Ip_10:.2e}) "
+          f"| int_eMD<={Iemd:.2e} | dNeff_Polt(1/6)<={dN_p16:.2e} | dNeff_tot(1/6)<={dN_tot:.2e} | h2Omg0_pk<={h2O_pk:.2e}")
+
+# Soft-w check down to Maison Table I minimum w = 0.01 (gamma_M = 0.116)
+kin_044 = pbh_kinematics(0.44, 1.0 / 3.0)
+kNL_044 = ((675.0 * np.pi / 8.0)**(1.0 / 7.0)) * (kin_044["k_uv_over_k_eva"]**(3.0 / 7.0))
+dN_polt_001 = kin_044["D_red"] * (C_POLT_ISO_INT * k04_001 * (kNL_044**(-19.0 / 3.0)) + C_LF_ISO_INT * k04_001 * (kNL_044**(-22.0 / 3.0))) / DNEFF_TO_OMG0H2
+dN_emd_044  = kin_044["D_red"] * (C_EMD_ISO_INT * (kNL_044**(-6.0))) / DNEFF_TO_OMG0H2
+print(f"    Soft-w limit (w=0.01, gamma_M=0.116, kappa_0^4={k04_001:.1f}, M=0.44g): "
+      f"dNeff_Polt<={dN_polt_001:.2e}, dNeff_tot(Polt+eMD)<={dN_polt_001+dN_emd_044:.2e} [PASS]")
+
+# Adiabatic [Phi] (A_s = 2.1e-9, evaluated at worst-case D_red at g_* = 10.76)
+# Both deep-eMD plateau (|T_Phi| <= (5+3w)/[5(1+w)] => P_Phi <= 9/25 A_s)
+# AND unconditionally finite-y_eva ceiling (|T_Phi| <= 1 => P_Phi <= 9/16 A_s for w <= 1)
+kNL_ad = (25.0 / (4.0 * 2.1e-9))**0.25
+Ip_ad_16 = C_POLT_AD_INT * k04_16 * (kNL_ad**(-19.0 / 3.0))
+Ilf_ad_16 = C_LF_AD_INT  * k04_16 * (kNL_ad**(-22.0 / 3.0))
+Pp_ad_16 = C_POLT_AD_PK  * k04_16 * (kNL_ad**(-19.0 / 3.0))
+Iemd_ad  = C_EMD_AD_INT  * (kNL_ad**(-6.0))
+Pemd_ad  = C_EMD_AD_PK   * (kNL_ad**(-6.0))
+D_max_bbn = pbh_kinematics(3.6e8, 1.0 / 3.0)["D_red"]
+dN_ad_tot = D_max_bbn * (Ip_ad_16 + Ilf_ad_16 + Iemd_ad) / DNEFF_TO_OMG0H2
+h2O_ad_pk = D_max_bbn * (Pp_ad_16 + Pemd_ad)
+assert dN_ad_tot < 1e-12
+kNL_ad_fy = (4.0 / 2.1e-9)**0.25
+dN_ad_fy = D_max_bbn * (C_POLT_AD_INT * k04_16 * (kNL_ad_fy**(-19.0 / 3.0))
+                        + C_LF_AD_INT * k04_16 * (kNL_ad_fy**(-22.0 / 3.0))
+                        + C_EMD_AD_INT * (kNL_ad_fy**(-6.0))) / DNEFF_TO_OMG0H2
+h2O_ad_fy = D_max_bbn * (C_POLT_AD_PK * k04_16 * (kNL_ad_fy**(-19.0 / 3.0))
+                         + C_EMD_AD_PK * (kNL_ad_fy**(-6.0)))
+assert dN_ad_fy < 1e-12
+print(f"    Adiabatic [Phi] deep-eMD (P_Phi<=9/25 A_s, kNL_ad/keva={kNL_ad:.1f}, w in [1/6,1]): "
+      f"int_Polt<={Ip_ad_16:.2e}, int_eMD<={Iemd_ad:.2e}, dNeff_tot<={dN_ad_tot:.2e}, h2Omg0_pk<={h2O_ad_pk:.2e} [PASS]")
+print(f"    Adiabatic [Phi] finite-y uniform (|T_Phi|<=1 => P_Phi<=9/16 A_s, kNL_ad/keva={kNL_ad_fy:.1f}): "
+      f"dNeff_tot<={dN_ad_fy:.2e}, h2Omg0_pk<={h2O_ad_fy:.2e} [PASS]")
 
 # =============================================================================
 # SUITE 5: RESULT 2 — EXORCISED FLUID-CUTOFF POLTERGEIST vs HOLST MERGER BBN
@@ -626,7 +989,6 @@ for w in W_LIST:
     I_EX_W[w] = float(np.trapezoid(fv, np.log(KAP_EX_GRID)))
     KPEAK_EX_W[w] = float(KAP_EX_GRID[np.argmax(fv)])
     print(f"  w={w:5.3f}: k_peak/k_eq={KPEAK_EX_W[w]:6.2f}, F_peak={np.max(fv):.4e}, I_ex(w)={I_EX_W[w]:.4e}")
-# Check w=1/3 reproduces 2605.21474 Eq. (5.15) up to C(1/3)^4 ~ 1.5
 assert 55.0 < KPEAK_EX_W[1.0/3.0] < 85.0 and 0.8e-3 < np.max(F_EX_SPEC[1.0/3.0]) < 1.3e-3
 
 def beta_max_polt_choptuik(M_g, w, dNeff_lim):
@@ -636,7 +998,7 @@ def beta_max_polt_choptuik(M_g, w, dNeff_lim):
     return min((Omg_cap / coeff)**(18.0 * w / (23.0 * (1.0 + w))), 1.0)
 
 def beta_max_holst_merger(M_g, w, m_thr=1.0e10):
-    """Generalized Holst et al. (PRD 112, 083527, 2025; arXiv:2412.01890) Eq. (532) mapped via t_eq(M_g, beta, w)."""
+    """Generalized Holst et al. (PRD 112, 083527, 2025; arXiv:2412.01890) Eq. (58) mapped via t_eq(M_g, beta, w)."""
     if 1.4e15 * ((M_g / 1e9)**1.35) < m_thr:
         return 1.0
     t_max = 1.0e-20 * ((2.4e16 * ((M_g / 1e9)**3.53) / m_thr)**(1.0 / 1.27))
@@ -645,7 +1007,7 @@ def beta_max_holst_merger(M_g, w, m_thr=1.0e10):
     return min((t_f_eq_pref / t_max)**(2.0 * w / (1.0 + w)), 1.0)
 
 def beta_Fmerged_eq_1(M_g, w):
-    """2605.21474 Eq. (366) F_merged = 1 contour mapped to general w."""
+    """2605.21474 Sec. 1 Eq. (1.3) F_merged = 1 contour mapped to general w."""
     kin = pbh_kinematics(M_g, w); M_GeV = M_g * G_TO_GEV
     G_N = 1.0 / (8.0 * np.pi * (M_PL_GEV**2))
     a_x_1 = 0.1 * ((M_GeV / (4.0 * np.pi * (M_PL_GEV**2) * (kin["H_f_GeV"]**2)))**(1.0 / 3.0))
@@ -665,13 +1027,13 @@ for w in [1.0/6.0, 1.0/3.0, 2.0/3.0, 1.0]:
         bh = beta_max_holst_merger(M_g, w)
         bf = beta_Fmerged_eq_1(M_g, w)
         if M_g >= 1e6:
-            assert bh < ba  # Holst BBN strictly dominates exorcised fluid-cutoff Poltergeist for all M >= 1e6 g and all w!
+            assert bh < ba
         print(f"    M={M_g:7.1e}g | mono(Plk)={bm:.2e} -> Chopt(Plk,ACT,S4)=({bp:.2e},{ba:.2e},{bs:.2e}) "
               f"[relax {bp/bm:6.1e}x] | Holst={bh:.2e} | Fmer=1:{bf:.2e}")
 
-# Verify fluid-cutoff Poltergeist interferometer SNR is < 1 for all M >= 1e6 g once Holst BBN is applied
-for w in [1.0/3.0, 2.0/3.0, 1.0]:
-    for M_g in [1e6, 1e8]:
+max_snr_all_w = 0.0; max_snr_ge13 = 0.0
+for w in W_LIST:
+    for M_g in [1.55e5, 3.0e5, 5.0e5, 1.0e6, 1.0e7, 1.0e8, 3.6e8]:
         kin = pbh_kinematics(M_g, w)
         b_top = min(beta_max_polt_choptuik(M_g, w, DNEFF_ACT), beta_max_holst_merger(M_g, w), 0.1)
         f_eq = kin["f_eva_Hz"] * np.sqrt(2.0) * (b_top**((1.0 + w) / (6.0 * w))) * (kin["ratio_H"]**(-1.0 / 3.0))
@@ -679,14 +1041,18 @@ for w in [1.0/3.0, 2.0/3.0, 1.0]:
         f_p = KAP_EX_GRID * f_eq; o_p = amp0 * F_EX_SPEC[w]
         m_uv = f_p <= (2.0 / np.sqrt(3.0)) * kin["f_uv_Hz"]
         max_snr = max(compute_snr(f_p[m_uv], o_p[m_uv], d) if np.sum(m_uv) > 2 else 0.0 for d in ["LISA", "DECIGO", "BBO", "ET", "CE"])
-        assert max_snr < 0.2
-print("  Fluid-cutoff Poltergeist SNR < 0.2 for all M >= 1e6 g below Holst BBN across all w [PASS]")
+        max_snr_all_w = max(max_snr_all_w, max_snr)
+        if w >= 1.0/3.0 - 1e-6:
+            max_snr_ge13 = max(max_snr_ge13, max_snr)
+assert max_snr_all_w < 1.1 and max_snr_ge13 < 0.15
+print(f"  Fluid-cutoff Poltergeist max SNR below Holst BBN (M >= M_wall): "
+      f"{max_snr_all_w:.2f} (all w in [1/6,1], << 10) and {max_snr_ge13:.3f} (all w >= 1/3, < 0.15) [PASS]")
 
 # =============================================================================
-# SUITE 6: RESULT 3 — IRREDUCIBLE FORMATION-INDUCED GWs IN STIFF w > 1/3 ERAS
+# SUITE 6: REVISED RESULT 3 — IRREDUCIBLE FORMATION-INDUCED GWs IN STIFF ERAS
 # =============================================================================
 print("\n" + "=" * 78)
-print("[SUITE 6] RESULT 3: Irreducible Formation-Induced GWs (Stiff w > 1/3)")
+print("[SUITE 6] REVISED RESULT 3: Irreducible Formation-Induced GWs (Stiff w > 1/3)")
 print("=" * 78)
 
 def compute_form_lower_bound(M_g, w, Delta, dNeff_lim, cs2=None, use_ps=False, fNL=0.0):
@@ -732,11 +1098,11 @@ for M_g, w in [(1e4, 2.0/3.0), (1e4, 1.0), (3.6e8, 2.0/3.0), (3.6e8, 1.0)]:
     b_ac, A_ac = compute_form_lower_bound(M_g, w, 0.5, DNEFF_ACT, cs2=w)
     R_ode = run_4fluid_ode(M_g, w, b_ac, (A_ac**2) * I_FORM_FLUID[(w, 0.5)])
     dN_ode = R_ode * kin["D_red"] / DNEFF_TO_OMG0H2
-    assert 1.15 < dN_ode / DNEFF_ACT < 1.30  # Gradual Hawking evaporation enhances rho_GW/rho_r by ~20-23%!
+    assert 1.15 < dN_ode / DNEFF_ACT < 1.30
     print(f"    M={M_g:7.1e}g, w={w:.3f}, b_min(ACT)={b_ac:.3e} | analytic=0.1700 vs 4-fluid ODE={dN_ode:.4f} (ratio={dN_ode/0.17:.3f}) [PASS]")
 
-# 6B. Test Domenech & Trankle (2409.12125) Fig. 6 benchmark (w=2/3, M_f=3e6 g, beta=2e-14)
-print("  6B. Test of Domenech & Trankle (2409.12125) Fig. 6 benchmark (w=2/3, M_f=3e6 g, beta=2e-14):")
+# 6B. Test Domenech & Trankle (2409.12125) Fig. 7 benchmark (w=2/3, M_f=3e6 g, beta=2e-14)
+print("  6B. Test of Domenech & Trankle (2409.12125) Fig. 7 benchmark (w=2/3, M_f=3e6 g, beta=2e-14):")
 kin_bm = pbh_kinematics(3e6, 2.0 / 3.0)
 for Delta in [0.1, 0.5, 1.0]:
     A_bm = solve_A_for_beta(2e-14, 2.0 / 3.0, Delta)
@@ -745,8 +1111,9 @@ for Delta in [0.1, 0.5, 1.0]:
     assert dN_fl > DNEFF_PLANCK and dN_sc > DNEFF_ACT
     print(f"    Delta={Delta:3.1f}: A={A_bm:.4f} | fluid dNeff={dN_fl:.2f} (>0.30 EXCL), scalar dNeff={dN_sc:.2f} (>0.17 EXCL) [PASS]")
 
-# 6C. Complete table of new irreducible formation-GW lower bounds beta_min^(form)(M_f, w) (Delta=0.5)
-print("  6C. New Irreducible Formation-GW Delta N_eff Lower Bounds (Delta=0.5):")
+# 6C. Complete table of new irreducible formation-GW lower bounds & exact removed decades
+print("  6C. New Irreducible Formation-GW Delta N_eff Lower Bounds & Removed Decades (Delta=0.5):")
+rem_fl_list = []; rem_sc_list = []
 for w in [0.5, 2.0/3.0, 5.0/6.0, 1.0]:
     print(f"    --- w = {w:.3f} ---")
     for M_g in [1.0, 1e2, 1e4, 1e6, 1e8, 3.6e8]:
@@ -756,9 +1123,19 @@ for w in [0.5, 2.0/3.0, 5.0/6.0, 1.0]:
         b_s4, _ = compute_form_lower_bound(M_g, w, 0.5, DNEFF_CMBS4, cs2=w)
         b_sc, _ = compute_form_lower_bound(M_g, w, 0.5, DNEFF_ACT, cs2=1.0)
         bh = beta_max_holst_merger(M_g, w)
+        rem_fl = float(np.log10(b_ac / bc))
+        rem_sc = float(np.log10(b_sc / bc))
+        rem_fl_list.append(rem_fl); rem_sc_list.append(rem_sc)
         assert b_ac > bc and b_s4 > b_ac > b_pl
         print(f"      M={M_g:7.1e}g | beta_c={bc:.2e} | b_min(Plk,ACT,S4;fl)=({b_pl:.2e},{b_ac:.2e},{b_s4:.2e}) "
-              f"| b_min(ACT;sc)={b_sc:.2e} | Holst={bh:.2e} | win={np.log10(bh/b_ac):.2f} dec")
+              f"| b_min(ACT;sc)={b_sc:.2e} | rem(fl,sc)=({rem_fl:5.2f},{rem_sc:5.2f}) dec | Holst={bh:.2e} | win={np.log10(bh/b_ac):.2f} dec")
+min_rem_fl, max_rem_fl = min(rem_fl_list), max(rem_fl_list)
+min_rem_sc, max_rem_sc = min(rem_sc_list), max(rem_sc_list)
+assert abs(min_rem_fl - 1.05) < 0.03 and abs(max_rem_fl - 12.83) < 0.03
+assert abs(min_rem_sc - 0.50) < 0.03 and abs(max_rem_sc - 12.83) < 0.03
+print(f"  Exact removed stiff-era strip range (M_f in [1 g, 3.6e8 g], w in [1/2, 1], ACT DR6):")
+print(f"    Fluid (c_s^2=w):  {min_rem_fl:.2f} to {max_rem_fl:.2f} decades [PASS]")
+print(f"    Scalar (c_s^2=1): {min_rem_sc:.2f} to {max_rem_sc:.2f} decades [PASS]")
 
 # 6D. Width, formalism & local non-Gaussianity (f_NL) robustness at M_f = 1e4 g
 print("  6D. Width, Press-Schechter & local f_NL robustness at M_f = 1e4 g (ACT DR6 < 0.17):")
@@ -789,7 +1166,7 @@ def form_gw_snr_self_consistent(M_g, beta, w, Delta, det_name, cs2=None, tobs_yr
     sub = kf_g >= ktr
     if not np.any(sub): return 0.0, f_f, f_f * kGW_kf
     if not np.all(sub):
-        omg_tr = np.interp(ktr, kf_g, omg_h2)
+        omg_tr = float(np.exp(np.interp(np.log(ktr), np.log(kf_g), np.log(np.maximum(omg_h2, 1e-300)))))
         omg_h2 = np.where(sub, omg_h2, omg_tr * ((kf_g / ktr)**3))
     return compute_snr(kf_g * f_f, omg_h2, det_name, tobs_yr=tobs_yr), f_f, f_f * kGW_kf
 
@@ -800,7 +1177,6 @@ for w in [1.0/3.0, 0.5, 2.0/3.0, 5.0/6.0, 1.0]:
     b_hi = beta_max_holst_merger(3.6e8, w)
     snr_ce_lo, ff0, fgw0 = form_gw_snr_self_consistent(3.6e8, b_lo, w, 0.5, "CE")
     snr_et_lo, _, _ = form_gw_snr_self_consistent(3.6e8, b_lo, w, 0.5, "ET")
-    # Standalone GW-only upper beta reachable by CE (independent of Holst!)
     if snr_ce_lo >= 10.0:
         b_ce_max = float(np.exp(brentq(lambda lnb: form_gw_snr_self_consistent(3.6e8, np.exp(lnb), w, 0.5, "CE")[0] - 10.0,
                                        np.log(b_lo), np.log(1e-6), xtol=1e-4)))
@@ -812,7 +1188,6 @@ for w in [1.0/3.0, 0.5, 2.0/3.0, 5.0/6.0, 1.0]:
 
 print("  6F. Kination (w=1) 100% CE (4 yr) closure threshold M_close across Delta in {0.1, 0.5, 1.0}:")
 for Delta in [0.1, 0.5, 1.0]:
-    # Find M_close where CE SNR at b_hi = beta_max_holst_merger(M_g, 1.0) equals 10.0
     M_close = float(brentq(lambda M: form_gw_snr_self_consistent(M, beta_max_holst_merger(M, 1.0), 1.0, Delta, "CE")[0] - 10.0,
                            1.0e8, 3.6e8, rtol=1e-3))
     b_lo_36 = compute_form_lower_bound(3.6e8, 1.0, Delta, DNEFF_ACT, cs2=1.0)[0]
@@ -824,17 +1199,16 @@ for Delta in [0.1, 0.5, 1.0]:
           f"(at 3.6e8 g: CE SNR in [{s_hi:.1f}, {s_lo:.1f}]) [PASS]")
 
 # =============================================================================
-# SUITE 7: RESULT 4 — UNIVERSAL w-ERA ISOCURVATURE & HAWKING GRAVITON FLOOR
+# SUITE 7: REVISED RESULT 4 — UNIVERSAL w-ERA ISOCURVATURE & HAWKING GRAVITONS
 # =============================================================================
 print("\n" + "=" * 78)
-print("[SUITE 7] RESULT 4: w-Era Universal Isocurvature & Hawking Graviton Floor")
+print("[SUITE 7] REVISED RESULT 4: w-Era Universal Isocurvature & Hawking Graviton Update")
 print("=" * 78)
-# Exact Page (1976) / Hooper et al. (2020) arXiv:2004.00618 graviton energy fractions f_G(a_*):
-#   a_*=0:    f_G = 0.00090 (Page 1976 SM: 8.84e-4; Hooper Fig. 5 left: dNeff = 0.0026 -> 0.0055)
-#   a_*=0.7:  f_G = 0.0047  (Hooper Eq. 760 & Fig. 5 center: dNeff = 0.013 -> 0.029)
-#   a_*=0.90: f_G = 0.020   (Hooper Sec. 2 line 379)
-#   a_*=0.95: f_G = 0.030   (Hooper Sec. 2 line 379)
-#   a_*=0.99: f_G = 0.035   (Hooper Fig. 5 right: dNeff = 0.105 -> 0.22)
+# Prior art: Arbey et al. (PRD 103, 123549, 2021; arXiv:2104.04051) already reported Planck 2018
+# CMB exclusion of near-extremal Kerr PBH domination (a_* >= 0.99, M >= 1e8 g; a_* >= 0.999, M >= 2e8 g).
+# Below we update the exclusion thresholds with ACT DR6 (arXiv:2503.14454 Eq. 34, dNeff < 0.17),
+# using Hooper et al. (JHEP 10 (2020) 191; arXiv:2004.00618) graviton energy fractions f_G(a_*)
+# and checking both fiducial Schwarzschild tau and ~35% Kerr spin-shortened tau (tau_Kerr/tau_Schw = 0.65).
 for M_g in [0.44, 1.0, 1e4, 1e6, 1e7, 7.0e7, 1e8, 3.6e8]:
     kin = pbh_kinematics(M_g, 1.0 / 3.0)
     omg_u = (4.0 / (9.0 * np.pi**2)) * (kin["ratio_H"]**(2.0 / 3.0))
@@ -847,11 +1221,25 @@ for M_g in [0.44, 1.0, 1e4, 1e6, 1e7, 7.0e7, 1e8, 3.6e8]:
     print(f"  M={M_g:7.2g}g (T={kin['T_eva_GeV']:7.2e}GeV, g*={kin['gs_eva']:6.2f}) | Omg_univ<={omg_u:.2e} | "
           f"dNeff_Hawk(a*=0,0.7,0.9,0.95,0.99)=({dNs[0]:.4f},{dNs[1]:.4f},{dNs[2]:.4f},{dNs[3]:.4f},{dNs[4]:.4f})")
 
-# Find exact mass thresholds where ACT DR6 (<0.17) excludes a_* = 0.95 and a_* = 0.99 Hawking gravitons!
+# Model-independent ACT DR6 graviton energy fraction caps f_G^max
+for lbl, M_ref in [("g*=106.75 (M<=1e4 g)", 1e4), ("g*=10.76 (M=3.6e8 g)", 3.6e8)]:
+    kin_r = pbh_kinematics(M_ref, 1.0 / 3.0)
+    R_cap = DNEFF_ACT * DNEFF_TO_OMG0H2 / kin_r["D_red"]
+    fG_max = R_cap / (1.0 + R_cap)
+    print(f"  Model-independent ACT DR6 (dNeff < 0.17) cap at {lbl}: f_G < {fG_max*100:.2f}%")
+
+# Updated ACT DR6 exclusion mass thresholds (vs Arbey et al. 2021 Planck threshold M >= ~1e8 g for a_* >= 0.99)
+# Checking fiducial tau_Schw, Hooper et al. (~35% shortening, tau=0.65 tau_Schw), and Arbey et al. extremal (<60%, tau=0.45 tau_Schw)
 for label, fg in [("a*=0.95 (f_G=3.0%)", 0.030), ("a*=0.99 (f_G=3.5%)", 0.035)]:
-    M_excl = float(brentq(lambda M: (fg / (1.0 - fg)) * (pbh_kinematics(M, 1.0/3.0)["D_red"] / DNEFF_TO_OMG0H2) - DNEFF_ACT,
-                          1e7, 3.6e8, rtol=1e-3))
-    print(f"  ACT DR6 (dNeff < 0.17) excludes {label} Hawking gravitons for M_f >= {M_excl:.2e} g [PASS]")
+    M_excl_schw = float(brentq(lambda M: (fg / (1.0 - fg)) * (pbh_kinematics(M, 1.0/3.0, tau_factor=1.0)["D_red"] / DNEFF_TO_OMG0H2) - DNEFF_ACT,
+                               1e7, 3.6e8, rtol=1e-4))
+    M_excl_k65  = float(brentq(lambda M: (fg / (1.0 - fg)) * (pbh_kinematics(M, 1.0/3.0, tau_factor=0.65)["D_red"] / DNEFF_TO_OMG0H2) - DNEFF_ACT,
+                               1e7, 3.6e8, rtol=1e-4))
+    M_excl_k45  = float(brentq(lambda M: (fg / (1.0 - fg)) * (pbh_kinematics(M, 1.0/3.0, tau_factor=0.45)["D_red"] / DNEFF_TO_OMG0H2) - DNEFF_ACT,
+                               1e7, 3.6e8, rtol=1e-4))
+    assert M_excl_schw < M_excl_k65 < M_excl_k45 < 1e8
+    print(f"  ACT DR6 update for {label}: M_f >= {M_excl_schw:.2e} g (tau_Schw) | "
+          f">= {M_excl_k65:.2e} g (0.65*tau_Schw, Hooper) | >= {M_excl_k45:.2e} g (0.45*tau_Schw, Arbey ext.) [PASS]")
 
 print("\n" + "=" * 78)
 print(f"ALL 7 VERIFICATION SUITES PASSED SUCCESSFULLY in {time.time() - T_START:.1f} s!")

@@ -2,48 +2,168 @@
 SECTION 1: PUBLISHED BENCHMARK REPRODUCTIONS
 ==============================================================================
 [Benchmark 1A] STAR BES-II Lambda slope : b = 0.4980 +- 0.1029 (published 2611.03044: 0.498 +- 0.103)
-[Benchmark 1B] STAR BES-II Xi Direct  : b = 0.073 +- 0.700 (published 2611.03237: 0.07 +- 0.70)
-[Benchmark 1B] STAR BES-II Xi Indirect: b = 0.706 +- 0.438 (published 2611.03237: 0.71 +- 0.44)
-[Benchmark 1C] 3FD 3 GeV Eq.(29) repro  : [3.756 4.346 5.087 5.42 ] vs Fig.4 [3.616 4.292 5.098 5.361] (max diff=0.140%)
+[Benchmark 1B] STAR BES-II Xi Direct  : b = 0.073 +- 0.700 (published 2611.03237v1: 0.07 +- 0.70)
+[Benchmark 1B] STAR BES-II Xi Indirect: b = 0.706 +- 0.438 (published 2611.03237v1: 0.71 +- 0.44)
+[Benchmark 1C] 3FD 3 GeV Eq.(28) repro  : [3.756 4.346 5.087 5.42 ] vs Fig.4 [3.616 4.292 5.098 5.361] (max diff=0.140%)
 
 ==============================================================================
-SECTION 2: CORRELATED-GLS ANALYSIS & 10-ENERGY WORLD CURVATURE SIGN INVERSION
+SECTION 2: CORRELATED-GLS CURVATURE, NON-PARAMETRIC RATIOS & SCALED k_u
 ==============================================================================
 BES-II (7.7-17.3, r_unc=2.0%): k2 = +0.4049 +- 0.0650, chi2/ndf = 10.32/13 vs flat 56.84/14, dchi2 = 46.52 (6.82 sigma)
   Sensitivity r_unc=0.0%: k2 = +0.4043 +- 0.0615 (7.14 sigma)
   Sensitivity r_unc=2.0%: k2 = +0.4049 +- 0.0650 (6.82 sigma)
   Sensitivity r_unc=3.5%: k2 = +0.4058 +- 0.0712 (6.31 sigma)
   Functional form comparison (ndf=13): quad chi2=10.32, cosh chi2=10.26 (alpha=0.874), linear-cusp chi2=13.09
+Non-parametric BES-II bin ratios R_k = P(bin k)/P(bin 0, <|y|>=0.193) (raw chi2/ndf=9.95/11):
+  bin 1 (<|y|>=0.572): RAW R_1/0 = 1.117 +- 0.038 (+3.10 sig > 1, 95% 1-sided lo > 1.055)
+  bin 2 (<|y|>=0.908): RAW R_2/0 = 1.303 +- 0.053 (+5.73 sig > 1, 95% 1-sided lo > 1.216)
+  bin 3 (<|y|>=1.193): RAW R_3/0 = 1.642 +- 0.192 (+3.34 sig > 1, 95% 1-sided lo > 1.326)
 All 7 BES energies (7.7-27.0): k2 = +0.3546 +- 0.0581 (6.66 sigma, chi2/ndf=25.33/20)
-FXT (2.55-3.0 GeV, u<=0.86)  : k2 = -0.699 +- 0.477, k_u = -0.61 +- 0.41
-BES-II (7.7-17.3, u<=0.52)   : k_u = +2.32 +- 0.38
-Scaled-curvature sign change : Delta k_u = +2.93 +- 0.56 (5.23 sigma)
+HADES 2.55 GeV Ag+Ag alone   : k_u = -0.563 +- 0.530 (Wald -1.06 sig from 0)
+STAR 3.0 GeV Au+Au alone     : k_u = -0.681 +- 0.658 (Wald -1.04 sig from 0)
+FXT (2.55+3.0 GeV, u<=0.86)  : k2 = -0.699 +- 0.477, k_u = -0.609 +- 0.412 (only 1.48 sig Wald / 1.40 sig LR from 0 -> consistent with flat!)
+BES-II (7.7-17.3, u<=0.52)   : k_u = +2.317 +- 0.378 (LR 6.74 sig > 0)
+BES 7-E (7.7-27.0)           : k_u = +2.213 +- 0.358
+Curvature drop BES-II vs FXT : Delta k_u = +2.93 +- 0.56 (5.23 sigma; Au+Au-only 3 GeV: +3.00 +- 0.76, 3.95 sigma)
 GLS Xi Direct (7.7-27)       : k2 = +0.006 +- 0.468 (chi2/ndf=14.73/18)
 GLS Xi Indirect (7.7-27)     : k2 = +0.505 +- 0.326 (chi2/ndf=12.64/18)
+STAR 200 GeV thermal <y>(eta) [T_eff=0.35 GeV]: -0.71->-0.498, -0.24->-0.163, +0.26->+0.177, +0.72->+0.506
+STAR 200 GeV (L+Lb, |eta|<1, |y|<=0.506, u<=0.094): k2 = -0.389 +- 1.100 (k_eta = -0.192 +- 0.546), k_u = -11.2 +- 31.6 (chi2/ndf=1.72/5)
+  200 GeV r_cor sensitivity: r_cor=2% -> k2=-0.516+-1.194, r_cor=35% -> k2=-0.385+-1.064
+
+[Lambda - AntiLambda Rapidity-Curvature Splitting (SHE Constraint) from STAR HEPData]
+  STAR 19.6 GeV (2305.08705 T5, 20 bins): k2_L=+0.086+-0.114, k2_Lb=+0.047+-0.306 | Delta_k2=+0.039+-0.327 (chi2/ndf=19.19/16)
+  STAR 27.0 GeV (2305.08705 T5, 16 bins): k2_L=+0.681+-0.439, k2_Lb=-0.246+-0.500 | Delta_k2=+0.927+-0.665 (chi2/ndf=8.38/12)
+  STAR 19.6+27  (36 bins, rho_LB=-0.000): k2_L=+0.142+-0.114, k2_Lb=-0.020+-0.258 | Delta_k2=+0.163+-0.282 (+0.58 sig, chi2/ndf=29.83/30)
+    (Sensitivity: all-sys-corr Delta_k2=+0.155+-0.283; folded Delta_k2=+0.162+-0.282)
+  STAR 200 GeV  (1805.04400 F7,  8 bins): k2_L=-0.143+-1.401, k2_Lb=-0.870+-1.680 | Delta_k2=+0.726+-2.187 (eta-space +0.361+-1.086)
+  Empirical 19.6-27 GeV SHE curvature: k2_SHE = +0.081 +- 0.141 (95% CI [-0.195, +0.358], 1-sided 95% UL < +0.313; vs pure-SHE BES-II: 2.08 sig, vs fixed 7-E: 1.94 sig)
+  Scaled-rapidity k_u (19.6, 27.0 GeV Lambda): 19.6 GeV = +0.79 +- 1.05, 27.0 GeV = +7.68 +- 4.95
 
 ==============================================================================
-SECTION 3: COMPLETE DISENTANGLEMENT OF ALL SIX NON-VORTICAL EFFECTS
+SECTION 3: SIX KINEMATIC/FEED-DOWN EFFECTS + SIP & SHE GRADIENT ANALYSIS
 ==============================================================================
-[Effect 1: Acceptance] pT_floor(|y|=0.91)=0.623, (|y|=1.193)=1.103 GeV/c; Delta<pT> = +0.084 (0.91), +0.472 GeV/c (1.193)
-  STAR  7.7 GeV dP/dpT = -0.7509 +- 0.1863 %/(GeV/c) (-4.03 sigma)
-  STAR  9.2 GeV dP/dpT = -0.3794 +- 0.1368 %/(GeV/c) (-2.77 sigma)
-  STAR 11.5 GeV dP/dpT = -0.1593 +- 0.1147 %/(GeV/c) (-1.39 sigma)
-  STAR 14.6 GeV dP/dpT = +0.0679 +- 0.1025 %/(GeV/c) (+0.66 sigma)
-  STAR 17.3 GeV dP/dpT = +0.0361 +- 0.1254 %/(GeV/c) (+0.29 sigma)
-  Acceptance-corrected BES-II: k2 = +0.4209 +- 0.0657 (dchi2=49.53, 7.04 sigma)
-[Effect 2: pT-coupled feed-down (7.7 GeV)] 1+delta_L(pT>0.50)=0.8833 -> (pT>1.103)=0.8697 (-1.55%)
-[Effect 3: Chemical muB(y), T(y) (7.7 GeV)] Benchmark delta_Xi(7.7,200)=+23.56%, +26.93% (pub +24.2%, +27.1%); 1+delta_L(y=0)=0.9006 -> (y=1.2)=0.8741 (-2.94%)
-[Effect 4: Exact 3D Wigner rotation (y=0->2.0)] Sig0: -0.033%, Sig*: -0.266%, Xi: -0.119%
-[Effect 5: Exact Pauli-Lubanski theorem] k2_BI(pT=1.2)=-0.03845, exact global min=-1/16=-0.0625; Gaussian const-vort k2 = {'7.7 GeV (sig_f=0.95)': -0.0104, '17.3 GeV (sig_f=1.25)': -0.018}
+[Effect 1: Acceptance] pT_floor(|y|=0.908)=0.623, (|y|=1.193)=1.103 GeV/c; Delta<pT> = +0.084 (0.908), +0.472 GeV/c (1.193)
+  STAR  7.7 GeV: dP/dpT=-0.7509+-0.1863 (-4.03 sig) | k2_raw=+0.481+-0.160 -> k2_acc=+0.517+-0.163 (acc shift -0.0358)
+  STAR  9.2 GeV: dP/dpT=-0.3794+-0.1368 (-2.77 sig) | k2_raw=+0.303+-0.121 -> k2_acc=+0.334+-0.123 (acc shift -0.0306)
+  STAR 11.5 GeV: dP/dpT=-0.1593+-0.1147 (-1.39 sig) | k2_raw=+0.518+-0.136 -> k2_acc=+0.536+-0.137 (acc shift -0.0175)
+  STAR 14.6 GeV: dP/dpT=+0.0679+-0.1025 (+0.66 sig) | k2_raw=+0.404+-0.139 -> k2_acc=+0.394+-0.139 (acc shift +0.0102)
+  STAR 17.3 GeV: dP/dpT=+0.0361+-0.1254 (+0.29 sig) | k2_raw=+0.265+-0.188 -> k2_acc=+0.263+-0.189 (acc shift +0.0029)
+  Combined acceptance-corrected BES-II (corr slope cov): k2 = +0.4210 +- 0.0657 (dchi2=49.55, 7.04 sigma)
+  Acceptance-corrected non-parametric bin ratios (chi2/ndf=10.81/11):
+    bin 1 (<|y|>=0.572): ACC R_1/0 = 1.117 +- 0.038 (+3.10 sig > 1, 95% 1-sided lo > 1.055)
+    bin 2 (<|y|>=0.908): ACC R_2/0 = 1.315 +- 0.053 (+5.92 sig > 1, 95% 1-sided lo > 1.228)
+    bin 3 (<|y|>=1.193): ACC R_3/0 = 1.678 +- 0.194 (+3.49 sig > 1, 95% 1-sided lo > 1.358)
+  Acceptance stress test (all dP/dpT +1 sigma): k2 = +0.4075 +- 0.0651 (6.86 sigma)
+  Acceptance stress test (all dP/dpT +2 sigma): k2 = +0.3938 +- 0.0647 (6.64 sigma)
+[Effect 2: pT-coupled feed-down (7.7 GeV)] 1+delta_L(pT>0.50)=0.8833 -> (pT>1.103)=0.8697 (-1.55%, dk2=-0.0109)
+[Effect 2: pT-coupled feed-down (14.6 GeV)] 1+delta_L(pT>0.50)=0.8850 -> (pT>1.103)=0.8726 (-1.39%, dk2=-0.0098)
+[Effect 3: Chemical muB(y), T(y) ( 7.7 GeV)] 1+delta_L(y=0)=0.9006 -> (y=1.2)=0.8741 (-2.94%, dk2=-0.0204)
+[Effect 3: Chemical muB(y), T(y) (17.3 GeV)] 1+delta_L(y=0)=0.9396 -> (y=1.2)=0.9323 (-0.77%, dk2=-0.0054)
+  HRG benchmark delta_Xi(7.7, 200 GeV) = +23.56%, +26.93% (pub 2106.09443 Table 2: +24.2%, +27.1%)
+[Effect 3b: HRG chemical feed-down splitting Lambda vs AntiLambda (n_S=0, muB(y)=muB0*(1+0.14*y^2))]
+   7.7 GeV (muS=88.8->103.0 MeV): L 0.9006->0.8741 (dk2=-0.0204) | Lb 0.9661->0.9531 (dk2=-0.0094) | Delta_k2_chem(L-Lb)=-0.0111 [const-T:-0.0158; a_mu=0.25:-0.0202]
+  11.5 GeV (muS=68.5->80.8 MeV): L 0.9248->0.9114 (dk2=-0.0100) | Lb 0.9736->0.9702 (dk2=-0.0025) | Delta_k2_chem(L-Lb)=-0.0075 [const-T:-0.0099; a_mu=0.25:-0.0136]
+  17.3 GeV (muS=50.4->60.0 MeV): L 0.9396->0.9323 (dk2=-0.0054) | Lb 0.9748->0.9747 (dk2=-0.0001) | Delta_k2_chem(L-Lb)=-0.0052 [const-T:-0.0062; a_mu=0.25:-0.0094]
+  19.6 GeV (muS=45.6->54.3 MeV): L 0.9428->0.9368 (dk2=-0.0045) | Lb 0.9746->0.9749 (dk2=+0.0002) | Delta_k2_chem(L-Lb)=-0.0047 [const-T:-0.0054; a_mu=0.25:-0.0084]
+  27.0 GeV (muS=34.8->41.6 MeV): L 0.9493->0.9454 (dk2=-0.0029) | Lb 0.9734->0.9743 (dk2=+0.0006) | Delta_k2_chem(L-Lb)=-0.0035 [const-T:-0.0039; a_mu=0.25:-0.0063]
+  Chemical splitting magnitude vs SHE: |Delta_k2_chem| <= 0.0111 (7.7 GeV) and 0.0047 (19.6 GeV) — opposite sign to tilted SHE (+0.211 to +0.842) and 1.7% of STAR 19.6-27 GeV error (0.282)
+[Effect 4: 3D Wigner rotation MC (y=0->2.0)] Sig0: -0.033%, Sig*: -0.266%, Xi: -0.119% (eff dk2=-0.00024)
+[Effect 5: Exact Pauli-Lubanski theorem (pure tilde_varpi_zx)] k2_BI(pT=1.2)=-0.03845, global min=-1/16=-0.0625; Gaussian const-vort k2 = {'7.7 GeV (sig_f=0.95)': -0.0104, '17.3 GeV (sig_f=1.25)': -0.018}
+[Effect 6: Parent rapidity smearing (7.7 GeV, sig_P=0.95)] k2_prim=0.450 -> k2_incl=0.4451 (damping -1.08%; Sig* sig_dy=0.0841, Xi sig_dy=0.0565)
+[Effect 6: Parent rapidity smearing (17.3 GeV, sig_P=1.25)] k2_prim=0.450 -> k2_incl=0.4467 (damping -0.73%; Sig* sig_dy=0.0826, Xi sig_dy=0.0554)
+  [Conditional spatial-vorticity-only estimate (assuming tilde_varpi_tx=SIP=SHE=0, no Effect 1/2 double-count)]:
+    7.7 GeV freeze-out params : k2_cond = +0.4570 +- 0.0665
+    17.3 GeV freeze-out params: k2_cond = +0.4480 +- 0.0662
+[Gradient Channels: Exact 4D-tensor check of tilde_varpi_tx, SIP(u), SIP(t), SHE] max err = 2.22e-16
+  Gaussian fireball (sig_f=0.95, T=145 MeV, pT=1.2) response Delta(y=1.2 - y=0):
+    Const tilde_varpi_zx (=1)        : y=0 +0.64352 -> y=1.2 +0.63392 (Delta=-0.00960)
+    Odd tilde_varpi_tx / xi_tx (=yf) : y=0 -0.05380 -> y=1.2 +0.15826 (Delta=+0.21206, +33.0% of unit w_zx)
+    Odd SHE d_x(mu/T) (=-yf, b=+1)   : y=0 -0.02929 -> y=1.2 +0.09207 (Delta=+0.12137, +18.9% of unit w_zx)
+    Const SIP_u xi_xz (=1)           : y=0 -0.13951 -> y=1.2 -0.12024 (Delta=+0.01926, +3.0% of unit w_zx)
+    Const SIP_t xi_xz (=1)           : y=0 -0.20534 -> y=1.2 -0.11659 (Delta=+0.08875, +13.8% of unit w_zx)
+  BES-II (7.7-17.3 GeV) quantitative SHE predictions for separated AntiLambda(|y|) [leading-order P0_L=P0_Lb]:
+    f_SHE=  0%: k2_Lb(acc)=+0.421 [raw +0.405] | Delta_k2(acc)=+0.000 [raw +0.000] | 3-sig target sig(k2_Lb)<=0.000
+    f_SHE= 25%: k2_Lb(acc)=+0.211 [raw +0.202] | Delta_k2(acc)=+0.211 [raw +0.202] | 3-sig target sig(k2_Lb)<=0.025
+    f_SHE= 50%: k2_Lb(acc)=+0.000 [raw +0.000] | Delta_k2(acc)=+0.421 [raw +0.405] | 3-sig target sig(k2_Lb)<=0.124
+    f_SHE= 75%: k2_Lb(acc)=-0.211 [raw -0.202] | Delta_k2(acc)=+0.632 [raw +0.607] | 3-sig target sig(k2_Lb)<=0.200
+    f_SHE=100%: k2_Lb(acc)=-0.421 [raw -0.405] | Delta_k2(acc)=+0.842 [raw +0.810] | 3-sig target sig(k2_Lb)<=0.273
+
+[Hadron-Mass & Species Scaling (Lambda, Xi^-, Omega^-) — pT-integrated 0.5-6.0 GeV/c, sig_f=0.95, T=145 MeV]
+  Lambda  (sig_th@1.2=0.3030): rise_wzx k2=+0.3558 | odd_wtx/P0=+0.2566 | odd_she/P0=+0.1672 | SIPu/P0=+0.0276 | SIPt/P0=+0.1391
+  Xi-     (sig_th@1.2=0.2899): rise_wzx k2=+0.3713 | odd_wtx/P0=+0.2220 | odd_she/P0=+0.1283 | SIPu/P0=+0.0209 | SIPt/P0=+0.1186
+  Omega-  (sig_th@1.2=0.2695): rise_wzx k2=+0.3917 | odd_wtx/P0=+0.1802 | odd_she/P0=+0.0870 | SIPu/P0=+0.0140 | SIPt/P0=+0.0946
+  Ratio Rising w_zx(yf) : Xi/Lam=1.043 ( +4.3%), Om/Lam=1.101 (+10.1%) [fixed-pT=1.084, Om@160MeV=1.078]
+  Ratio Odd w_tx/xi_tx  : Xi/Lam=0.865 (-13.5%), Om/Lam=0.702 (-29.8%) [fixed-pT=0.662, Om@160MeV=0.754]
+  Ratio Odd SHE         : Xi/Lam=0.767 (-23.3%), Om/Lam=0.520 (-48.0%) [fixed-pT=0.531, Om@160MeV=0.549]
+  Ratio Const SIP_u     : Xi/Lam=0.758 (-24.2%), Om/Lam=0.507 (-49.3%) [fixed-pT=0.519, Om@160MeV=0.595]
+  Ratio Const SIP_t     : Xi/Lam=0.853 (-14.7%), Om/Lam=0.680 (-32.0%) [fixed-pT=0.693, Om@160MeV=0.747]
+  19.6-27 GeV SHE dipole ratio c_SHE/w_zx (sig_f=1.25, T=155): +0.82 +- 1.43 (95% 1-sided UL < 3.18); muB/T = 2.87 (7.7) vs 1.23 (19.6) & 0.91 (27.0)
+  STAR BES-II Xi vs 7-E Lambda: Delta k2(Xi_ind - Lam) = +0.151 +- 0.332 (+0.45 sig); Delta k2(Xi_dir - Lam) = -0.349 +- 0.472 (-0.74 sig)
+
+[3.9 Joint (pT, |y|) Hydrodynamic Gradient-Channel Confrontation (2611.03237v1 Fig. 7 & exact 4D kernels)]
+  STAR  7.7 GeV (Fig. 7): P(1.0)=2.260%, beta_pT=-0.3323+-0.0792 (GeV/c)^-1 (-4.20 sig, chi2/4=1.00)
+  STAR  9.2 GeV (Fig. 7): P(1.0)=1.847%, beta_pT=-0.2054+-0.0719 (GeV/c)^-1 (-2.86 sig, chi2/4=9.34)
+  STAR 11.5 GeV (Fig. 7): P(1.0)=1.525%, beta_pT=-0.1044+-0.0739 (GeV/c)^-1 (-1.41 sig, chi2/4=3.27)
+  STAR 14.6 GeV (Fig. 7): P(1.0)=1.174%, beta_pT=+0.0578+-0.0882 (GeV/c)^-1 (+0.66 sig, chi2/4=2.54)
+  STAR 17.3 GeV (Fig. 7): P(1.0)=1.012%, beta_pT=+0.0356+-0.1248 (GeV/c)^-1 (+0.29 sig, chi2/4=6.95)
+  Combined BES-II beta_pT: 7.7+9.2 GeV = -0.2628+-0.0532 (-4.94 sig) vs 14.6+17.3 GeV = +0.0504+-0.0720 (+0.70 sig) | shift = +0.3132+-0.0896 (+3.50 sig)
+  Uncorrelated-systematics stress check (r_unc=100%): 7.7 GeV beta_pT=-0.3331+-0.0835 (-3.99 sig), 9.2 GeV=-0.2087+-0.0774 (-2.70 sig)
+  Gaussian fireball pT profiles (sig_f=0.95, T=145 MeV, |y|<1; linear slope over BES-II window 0.5-2.0 GeV/c):
+    const_wzx : |y|<1(0.5,1,2,3)=[+0.5540,+0.6112,+0.7806,+0.9794] | beta_self=+0.2482 | k2(0.5,1,2,3)=[+0.0032,-0.0067,-0.0202,-0.0243]
+    rise_wzx  : |y|<1(0.5,1,2,3)=[+0.6501,+0.7128,+0.9025,+1.1283] | beta_self=+0.2370 | k2(0.5,1,2,3)=[+0.3542,+0.3576,+0.3700,+0.3851]
+    odd_wtx   : |y|<1(0.5,1,2,3)=[-0.0363,-0.0159,+0.0370,+0.0934] | s_pT/P_zx=+0.0803 | k2(0.5,1,2,3)=[+0.1419,+0.2024,+0.3232,+0.4062]
+    odd_she   : |y|<1(0.5,1,2,3)=[-0.0250,-0.0081,+0.0165,+0.0290] | s_pT/P_zx=+0.0455 | k2(0.5,1,2,3)=[+0.1034,+0.1253,+0.1357,+0.1237]
+    sipu      : |y|<1(0.5,1,2,3)=[+0.0145,-0.0881,-0.3295,-0.5687] | s_pT/P_zx=-0.3769 | k2(0.5,1,2,3)=[+0.0166,+0.0200,+0.0213,+0.0194]
+    sipt      : |y|<1(0.5,1,2,3)=[-0.0288,-0.1345,-0.3785,-0.6181] | s_pT/P_zx=-0.3830 | k2(0.5,1,2,3)=[+0.0951,+0.0968,+0.0858,+0.0716]
+    Single-driver match to k2_acc=+0.421 (const_wzx + c*X -> beta_pT(|y|<1)): odd_wtx(c=+1.78): +0.410, odd_she(c=+2.89): +0.395, sipu(c=+5.14): -6.533, sipt(c=+2.09): -1.026
+    Two-channel exact joint match (k2_acc=+0.4210, beta_pT=-0.2628; const_wzx + a*rise + b*SIP):
+      yf2_wzx + sipu: a=+0.433, b(xi_xz/w_zx)=+1.382 | P(2)/P(1)=0.746, P(3)/P(1)=0.558 | dP0(y=0)=-16.5%
+      yf2_wzx + sipt: a=+0.242, b(xi_xz/w_zx)=+1.238 | P(2)/P(1)=0.751, P(3)/P(1)=0.580 | dP0(y=0)=-29.2%
+      odd_wtx + sipu: a=+1.273, b(xi_xz/w_zx)=+1.458 | P(2)/P(1)=0.751, P(3)/P(1)=0.582 | dP0(y=0)=-33.5%
+      odd_wtx + sipt: a=+0.695, b(xi_xz/w_zx)=+1.275 | P(2)/P(1)=0.755, P(3)/P(1)=0.598 | dP0(y=0)=-38.9%
+      odd_she + sipu: a=+2.081, b(xi_xz/w_zx)=+1.443 | P(2)/P(1)=0.727, P(3)/P(1)=0.469 | dP0(y=0)=-32.8%
+      odd_she + sipt: a=+1.140, b(xi_xz/w_zx)=+1.268 | P(2)/P(1)=0.741, P(3)/P(1)=0.531 | dP0(y=0)=-38.5%
+  Gaussian fireball pT profiles (sig_f=1.25, T=145 MeV, |y|<1; linear slope over BES-II window 0.5-2.0 GeV/c):
+    const_wzx : |y|<1(0.5,1,2,3)=[+0.5544,+0.6106,+0.7784,+0.9763] | beta_self=+0.2456 | k2(0.5,1,2,3)=[-0.0031,-0.0147,-0.0292,-0.0326]
+    rise_wzx  : |y|<1(0.5,1,2,3)=[+0.6642,+0.7250,+0.9128,+1.1389] | beta_self=+0.2296 | k2(0.5,1,2,3)=[+0.3869,+0.3804,+0.3796,+0.3893]
+    odd_wtx   : |y|<1(0.5,1,2,3)=[-0.0446,-0.0214,+0.0370,+0.0980] | s_pT/P_zx=+0.0895 | k2(0.5,1,2,3)=[+0.1058,+0.1750,+0.3078,+0.3965]
+    odd_she   : |y|<1(0.5,1,2,3)=[-0.0307,-0.0112,+0.0166,+0.0304] | s_pT/P_zx=+0.0519 | k2(0.5,1,2,3)=[+0.0774,+0.1090,+0.1296,+0.1209]
+    sipu      : |y|<1(0.5,1,2,3)=[+0.0157,-0.0878,-0.3306,-0.5705] | s_pT/P_zx=-0.3797 | k2(0.5,1,2,3)=[+0.0067,+0.0089,+0.0105,+0.0100]
+    sipt      : |y|<1(0.5,1,2,3)=[-0.0360,-0.1428,-0.3881,-0.6281] | s_pT/P_zx=-0.3860 | k2(0.5,1,2,3)=[+0.0579,+0.0586,+0.0513,+0.0424]
+    Single-driver match to k2_acc=+0.421 (const_wzx + c*X -> beta_pT(|y|<1)): odd_wtx(c=+2.03): +0.460, odd_she(c=+3.29): +0.443, sipu(c=+6.19): -19.266, sipt(c=+2.62): -1.983
+    Two-channel exact joint match (k2_acc=+0.4210, beta_pT=-0.2628; const_wzx + a*rise + b*SIP):
+      yf2_wzx + sipu: a=+0.431, b(xi_xz/w_zx)=+1.375 | P(2)/P(1)=0.747, P(3)/P(1)=0.564 | dP0(y=0)=-15.6%
+      yf2_wzx + sipt: a=+0.293, b(xi_xz/w_zx)=+1.236 | P(2)/P(1)=0.753, P(3)/P(1)=0.589 | dP0(y=0)=-28.5%
+      odd_wtx + sipu: a=+1.533, b(xi_xz/w_zx)=+1.512 | P(2)/P(1)=0.753, P(3)/P(1)=0.593 | dP0(y=0)=-36.6%
+      odd_wtx + sipt: a=+1.010, b(xi_xz/w_zx)=+1.317 | P(2)/P(1)=0.759, P(3)/P(1)=0.618 | dP0(y=0)=-43.2%
+      odd_she + sipu: a=+2.495, b(xi_xz/w_zx)=+1.499 | P(2)/P(1)=0.719, P(3)/P(1)=0.437 | dP0(y=0)=-35.8%
+      odd_she + sipt: a=+1.648, b(xi_xz/w_zx)=+1.309 | P(2)/P(1)=0.734, P(3)/P(1)=0.504 | dP0(y=0)=-42.6%
+  4D Levi-Civita radial-flow u^r effect on uniform tilde_varpi_zx=1 (y=y_f=0, T=145 MeV; dSigma~u_mu vs isochronous):
+    v_r=0.00: P(0.5,1,1.5,2,3)=[0.524  0.5857 0.6689 0.7632 0.9672] -> beta_pT(0.5-2.0)=+0.2734 (GeV/c)^-1 (+0.0% vs v_r=0) | isochronous=+0.2734 (+0.00%)
+    v_r=0.35: P(0.5,1,1.5,2,3)=[0.5211 0.5442 0.5886 0.6459 0.7784] -> beta_pT(0.5-2.0)=+0.1539 (GeV/c)^-1 (-43.7% vs v_r=0) | isochronous=+0.1554 (+0.96%)
+    v_r=0.50: P(0.5,1,1.5,2,3)=[0.5225 0.5252 0.5543 0.5971 0.7017] -> beta_pT(0.5-2.0)=+0.0963 (GeV/c)^-1 (-64.8% vs v_r=0) | isochronous=+0.0983 (+2.10%)
+  Combined radial-flow u^r + homogeneous SIP (y=y_f=0, T=145 MeV; required b=xi_xz/w_zx for beta_pT=-0.2628):
+    v_r=0.00: s_sipu/Pw=-0.3950, s_sipt/Pw=-0.3950 -> req b(SIP_u)=+1.160, req b(SIP_t)=+1.160
+    v_r=0.35: s_sipu/Pw=-0.2481, s_sipt/Pw=-0.2924 -> req b(SIP_u)=+1.446, req b(SIP_t)=+1.233
+    v_r=0.50: s_sipu/Pw=-0.1673, s_sipt/Pw=-0.2513 -> req b(SIP_u)=+1.861, req b(SIP_t)=+1.281
 
 ==============================================================================
-SECTION 4: EXACT PROOFS OF PUBLISHED ARTIFACTS (3FD & SMASH+CLVisc)
+SECTION 4: THEORETICAL AUDITS (3FD COVARIANCE & SMASH+CLVisc KINEMATICS)
 ==============================================================================
-[Artifact A: 3FD Covariant Identity] 3D integral vs analytic max error = 1.96e-08
-  Spurious Ivanov boost factor R_Iv(y_h, T=120 MeV): y_h=0.0: 1.000x, y_h=0.5: 1.246x, y_h=0.7: 1.517x, y_h=1.0: 2.220x, y_h=1.3: 3.500x, y_h=1.5: 4.878x, y_h=2.0: 11.905x
-  3FD 3 GeV vs STAR (|y|<=0.7, 5 bins): RAW chi2=11.84 -> Cov-corr chi2=4.05 -> Cov+N_part chi2=2.41
-    Cov+N_part profile at y_h=[0,0.3,0.5,0.7]: [3.325 3.549 3.666 3.408]% (turns over past y_h=0.5!)
-[Artifact B: CLVisc (2606.10341v2) vs constant-vorticity Cooper-Frye box |y_f| <= Y_edge]
+[Audit 4A: 3FD Covariant Identity] arbitrary (u,W) 3D-quad err = 1.96e-08; nonzero w_tx=0.4 err = 1.45e-08
+  Idealized pure-spatial-vorticity (r_t=0) Ivanov factor R_Iv(y_h, T=120 MeV): y_h=0.0: 1.000x, y_h=0.5: 1.246x, y_h=0.7: 1.517x, y_h=1.0: 2.220x, y_h=1.3: 3.500x, y_h=1.5: 4.878x, y_h=2.0: 11.905x
+  Sensitivity of R_Iv(y_h=0.7, T=120 MeV) to r_t = tilde_varpi_tx/tilde_varpi_zx: r_t=-0.3: 1.822x, r_t=+0.0: 1.517x, r_t=+0.3: 1.222x, r_t=+0.5: 1.030x
+  3D rest-frame <P^*y>_exact check (T=120 MeV, P_Iv(0)=<P^*y>(0)=0.560282, err=8.44e-09):
+    r_t=0 scan   : y_h=0.7: 1.524x (+0.49%), y_h=1.0: 2.241x (+0.93%), y_h=1.3: 3.550x (+1.42%), y_h=1.5: 4.963x (+1.76%), y_h=2.0: 12.206x (+2.53%)
+    r_t@y_h=0.7  : r_t=-0.3: 1.853x (+1.70%), r_t=+0.0: 1.524x (+0.49%), r_t=+0.3: 1.214x (-0.65%), r_t=+0.5: 1.016x (-1.38%)
+  3FD 3 GeV vs STAR (|y|<=0.7, 5 bins): RAW chi2=11.84 | N_part-only=7.81 | Ideal r_t=0 Cov=4.05 | Ideal r_t=0 Cov+N_part=2.41
+    Idealized (r_t=0) Cov+N_part profile at y_h=[0,0.3,0.5,0.7]: [3.325 3.549 3.666 3.408]%
+    Sensitivity r_t(y_h)=-0.3*tanh(y_h/0.5): [3.325 3.376 3.286 2.897]%, chi2/5=1.55
+    Sensitivity r_t(y_h)=+0.0*tanh(y_h/0.5): [3.325 3.549 3.666 3.408]%, chi2/5=2.41
+    Sensitivity r_t(y_h)=+0.3*tanh(y_h/0.5): [3.325 3.738 4.135 4.115]%, chi2/5=4.37
+    Sensitivity r_t(y_h)=+0.5*tanh(y_h/0.5): [3.325 3.875 4.515 4.758]%, chi2/5=6.78
+[Audit 4B: Finite-support Cooper-Frye constant-vorticity degeneracy vs CLVisc (2606.10341v2)]
    7.7 GeV (y_b=2.09, Y_edge=1.31): CLV(2.0/0)=1.400 vs Box=1.387 | CLV(2.5/0)=2.057 vs Box=2.056 | max_err=0.034
    9.2 GeV (y_b=2.27, Y_edge=1.52): CLV(2.0/0)=1.198 vs Box=1.210 | CLV(2.5/0)=1.734 vs Box=1.720 | max_err=0.044
   11.5 GeV (y_b=2.50, Y_edge=1.65): CLV(2.0/0)=1.150 vs Box=1.127 | CLV(2.5/0)=1.539 vs Box=1.554 | max_err=0.032
@@ -52,35 +172,58 @@ SECTION 4: EXACT PROOFS OF PUBLISHED ARTIFACTS (3FD & SMASH+CLVisc)
 ==============================================================================
 SECTION 5: SIX-MODEL QUANTITATIVE DISCRIMINATION TABLE (GLS chi^2)
 ==============================================================================
-  SMASH+CLVisc+FD (2606.10341, 7.7-17.3)     | abs= 87.83/19 | shp= 68.85/14 (p=3.12e-09, 5.93sig)
-  Liang geometric (2611.03044, 9.2-14.6)     | abs= 57.12/12 | shp= 25.30/ 9 (p=2.65e-03, 3.01sig)
-  MUSIC+3DGlauber (2106.08125, 7.7)          | abs= 34.49/ 3 | shp=  5.04/ 2 (p=8.05e-02, 1.75sig)
-  AMPT (2105.13481, 7.7)                     | abs= 70.33/ 3 | shp= 49.53/ 2 (p=1.75e-11, 6.73sig)
-  3FD RAW varpi+V (2201.04527, 7.7)          | abs=443.73/ 3 | shp=105.16/ 2 (p=1.46e-23, 10.00sig)
-  3FD COV-CORR varpi+V (7.7)                 | abs= 26.35/ 3 | shp= 17.69/ 2 (p=1.44e-04, 3.80sig)
-  SMASH HRG EOS (2603.27521, 3.0)            | abs=  2.87/ 6 | shp=  2.33/ 5 (p=8.02e-01, 0.25sig)
-  AMPT (2105.13481, 3.0)                     | abs= 24.29/ 6 | shp=  0.78/ 5 (p=9.78e-01, 0.03sig)
+  SMASH+CLVisc+FD (2606.10341v2, 7.7-17.3)     | abs= 87.83/19 | shp= 68.85/14 (p=3.12e-09, 5.93sig)
+  Liang geometric (2611.03044, 9.2-14.6)       | abs= 57.12/12 | shp= 25.30/ 9 (p=2.65e-03, 3.01sig)
+  MUSIC+3DGlauber (2106.08125, 7.7)            | abs= 34.49/ 3 | shp=  5.04/ 2 (p=8.05e-02, 1.75sig)
+  AMPT (2105.13481, 7.7)                       | abs= 70.33/ 3 | shp= 49.53/ 2 (p=1.75e-11, 6.73sig)
+  3FD RAW varpi+V (2201.04527v2, 7.7)          | abs=443.73/ 3 | shp=105.16/ 2 (p=1.46e-23, 10.00sig)
+  3FD ideal r_t=0 R_Iv-corr (7.7)              | abs= 26.35/ 3 | shp= 17.69/ 2 (p=1.44e-04, 3.80sig)
+  SMASH HRG EOS (2603.27521, 3.0)              | abs=  2.87/ 6 | shp=  2.33/ 5 (p=8.02e-01, 0.25sig)
+  AMPT (2105.13481, 3.0)                       | abs= 24.29/ 6 | shp=  0.78/ 5 (p=9.78e-01, 0.03sig)
+  MUSIC+3DGlauber (2106.08125, 200 Lam)        | abs=  1.88/ 4 | shp=  1.25/ 3 (p=7.42e-01, 0.33sig)
+  MUSIC+3DGlauber (2106.08125, 200 L+Lb)       | abs=  2.51/ 8 | shp=  1.83/ 6 (p=9.35e-01, 0.08sig)
 
 ==============================================================================
-SECTION 6: FORWARD-RAPIDITY (|y| > 1.2) KINEMATIC & OAM BOUNDS TABLE
+SECTION 6: FORWARD-RAPIDITY KINEMATIC DOMAIN, GLAUBER+ OAM & BENCHMARKS
 ==============================================================================
-   sNN   y_b  yL_NN   yL_F  yOm_NN  Y_pk(J)  J(|Y|<1)
-   3.0  1.05   0.48   0.90    0.00     0.74       544
-   7.7  2.09   1.80   2.07    1.37     0.97       659
-   9.2  2.27   1.99   2.26    1.58     0.99       733
-  11.5  2.50   2.22   2.49    1.84     1.03       662
-  14.6  2.74   2.47   2.74    2.09     1.06       756
-  17.3  2.91   2.64   2.91    2.27     1.06       732
-  19.6  3.04   2.77   3.03    2.40     1.10       614
-  27.0  3.36   3.09   3.36    2.73     1.13       698
- 200.0  5.36   5.10   5.36    4.74     1.68       301
+   sNN    y_b  yL_NN   yL_F  yOm_NN  Y_pk(J)  J(|Y|<1)
+   3.0  1.045  0.479  0.903   0.000     0.74       544
+   7.7  2.089  1.800  2.073   1.368     0.97       659
+   9.2  2.272  1.990  2.261   1.584     0.99       733
+  11.5  2.499  2.224  2.491   1.837     1.03       662
+  14.6  2.740  2.469  2.735   2.094     1.06       756
+  17.3  2.911  2.642  2.907   2.273     1.06       732
+  19.6  3.036  2.769  3.033   2.402     1.10       614
+  27.0  3.358  3.092  3.356   2.730     1.13       698
+ 200.0  5.361  5.097  5.361   4.741     1.68       301
 
-Quantum-statistical nonlinear saturation: P_1/2 = tanh(varpi*/2) <= 1; >10% linear-response breakdown for varpi* > 1.168 (P_lin > 58.4%, P_exact > 52.5%)
+Quantum-statistical nonlinear saturation: P_1/2 = tanh(varpi*/2) <= 1; >10% linear-response departure for varpi* > 1.168 (P_lin > 58.4%, P_exact > 52.5%)
 
-BES-II (7.7-17.3 GeV) acceptance-corrected ratio P(|y|)/P0:
-  |y| = 1.2: 1.606 +- 0.095 (95% CL lower bound > 1.421; excludes flat/CLVisc & Liang)
-  |y| = 1.5 (quad continuation ref): 1.947 +- 0.148
+Parametric vs non-parametric BES-II boundary summaries at |y| <= 1.2:
+  Non-parametric bin 2 (<|y|>=0.908)/bin 0 (<|y|>=0.193): ACC = 1.315 +- 0.053 (95% 1-sided CL > 1.228)
+  Non-parametric bin 3 (<|y|>=1.193)/bin 0 (<|y|>=0.193): ACC = 1.678 +- 0.194 (95% 1-sided CL > 1.358)
+  Parametric quadratic fit evaluated at |y|=1.2 (model-dependent summary): P(1.2)/P0 = 1.606 +- 0.095
   MUSIC+3DGlauber 7.7 GeV (converted to |y|): P(1.2)/P0=2.180, P(1.5)/P0=2.637, P(1.8)/P0=2.978
-  MUSIC+3DGlauber 200 GeV (converted to |y|): P(1.0)=0.174%, P(2.5)=0.442%, P(3.5)=0.910%, P(4.0)=1.012%
+  MUSIC+3DGlauber 200 GeV (converted to |y|): P(1.0)=0.174%, P(2.0)=0.286%, P(2.5)=0.442%, P(3.5)=0.910%, P(4.0)=1.012%
+  MUSIC+3DGlauber 200 GeV Lam vs Lbar (Fig. 10b): eta=0: 0.175% vs 0.197% | eta=3.6: 0.806% vs 0.613% (SHE-driven ordering inversion)
 
-ALL ASSERTIONS PASSED SUCCESSFULLY in 1.72 s.
+[Section 6B: Forward-Rapidity Experimental Falsification Precision Table (3-sigma & 5-sigma)]
+  STAR FXT / FAIR-CBM / NICA-MPD (3.0-7.7 GeV; BES-II anchor P0(7.7)=1.911%, flat plateau R=1.606):
+    3.0 GeV |y|=0.7 [Raw 3FD 5.420% vs Ideal r_t=0 Cov+N_part 3.408%]: dP=2.012%, dR=0.418 | 3sig: sig(P)<=0.671%, sig(R)<=0.139 | 5sig: sig(P)<=0.402%, sig(R)<=0.084 (STAR 3 GeV current err=1.433%)
+    7.7 GeV |y|=1.3 [Raw 3FD 19.972% vs Ideal r_t=0 Cov 5.646%]      : dP=14.326%, dR=7.885 | 3sig: sig(P)<=4.775%, sig(R)<=2.628 | 5sig: sig(P)<=2.865%, sig(R)<=1.577
+    7.7 GeV |y|=1.3 [Ideal r_t=0 Cov 3FD R=3.107 vs Plateau R=1.606] : dR=1.501 | 3sig: sig(P)<=0.956%, sig(R)<=0.500 | 5sig: sig(P)<=0.574%, sig(R)<=0.300
+    7.7 GeV |y|=1.5 [MUSIC vs Plateau(1.606)]     : dR=1.031 | 3sig: sig(P)<=0.657%, sig(R)<=0.344 | 5sig: sig(P)<=0.394%, sig(R)<=0.206
+    7.7 GeV |y|=1.5 [MUSIC vs Turnover(1.000)]    : dR=1.637 | 3sig: sig(P)<=1.043%, sig(R)<=0.546 | 5sig: sig(P)<=0.626%, sig(R)<=0.327
+    7.7 GeV |y|=1.5 [Plateau vs Turnover(1.000)]  : dR=0.606 | 3sig: sig(P)<=0.386%, sig(R)<=0.202 | 5sig: sig(P)<=0.232%, sig(R)<=0.121
+    7.7 GeV |y|=1.8 [MUSIC vs Plateau(1.606)]     : dR=1.372 | 3sig: sig(P)<=0.874%, sig(R)<=0.457 | 5sig: sig(P)<=0.524%, sig(R)<=0.274
+    7.7 GeV |y|=1.8 [MUSIC vs Turnover(1.000)]    : dR=1.978 | 3sig: sig(P)<=1.260%, sig(R)<=0.659 | 5sig: sig(P)<=0.756%, sig(R)<=0.396
+    7.7 GeV |y|=1.8 [Plateau vs Turnover(1.000)]  : dR=0.606 | 3sig: sig(P)<=0.386%, sig(R)<=0.202 | 5sig: sig(P)<=0.232%, sig(R)<=0.121
+    (Propagating existing STAR 7.7 GeV bin-0 stat anchor delta_0=4.50% tightens |y|=1.5 3-sig sig(R) from 0.344 to 0.323)
+  STAR Forward Upgrade (200 GeV; MUSIC flat plateau P0=0.175%, STAR midrapidity mean=0.249%, Run-14 bin stat=0.063-0.070%):
+    200 GeV |y|=2.5 [MUSIC 0.442% vs flat 0.175%]: dP=0.267%, dR=1.523 | 3sig: sig(P)<=0.089%, sig(R)<=0.508 | 5sig: sig(P)<=0.053%, sig(R)<=0.305 [vs STAR 0.249%: 3sig<=0.064%]
+    200 GeV |y|=3.0 [MUSIC 0.695% vs flat 0.175%]: dP=0.520%, dR=2.969 | 3sig: sig(P)<=0.173%, sig(R)<=0.990 | 5sig: sig(P)<=0.104%, sig(R)<=0.594 [vs STAR 0.249%: 3sig<=0.149%]
+    200 GeV |y|=3.5 [MUSIC 0.910% vs flat 0.175%]: dP=0.735%, dR=4.198 | 3sig: sig(P)<=0.245%, sig(R)<=1.399 | 5sig: sig(P)<=0.147%, sig(R)<=0.840 [vs STAR 0.249%: 3sig<=0.220%]
+    200 GeV |y|=4.0 [MUSIC 1.012% vs flat 0.175%]: dP=0.837%, dR=4.781 | 3sig: sig(P)<=0.279%, sig(R)<=1.594 | 5sig: sig(P)<=0.167%, sig(R)<=0.956 [vs STAR 0.249%: 3sig<=0.254%]
+    200 GeV eta=3.6 [MUSIC SHE Lam 0.806% vs Lbar 0.613%]: dP=0.193% | 3sig: sig(dP)<=0.064% (per-sp<=0.045%) | 5sig: sig(dP)<=0.039% (per-sp<=0.027%)
+
+ALL ASSERTIONS PASSED SUCCESSFULLY in 2.47 s.

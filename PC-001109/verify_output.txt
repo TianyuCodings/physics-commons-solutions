@@ -1,20 +1,32 @@
 ==============================================================================
-PILLAR 1: 4D (d=3, z=1, N=2) Retarded-Phonon + Larkin-Pikin 1-Loop RG
+PILLAR 1: 4D (d=3, z=1, N=2) Mott Chargon + 3D Phonon 1-Loop RG
 ==============================================================================
 [PASS] S^3 retardation integrals exact: max |err| = f1:2.22e-16, f2:2.22e-16, A0:1.11e-16, As:8.33e-17
-[PASS] Exact 1-loop wave-function/velocity cancellation A_0(eta) + 3 A_s(eta) = 0 verified.
-[PASS] Max boson-velocity factor max_eta [4*eta/(3(1+eta)^3)] = 0.197530 = 16/81 < N/4 = 0.50 (N=2)
+[PASS] 1-loop wave-function/velocity cancellation A_0(eta) + 3 A_s(eta) = 0 verified.
+[PASS] Exact rescaling match to Sarkar et al. (2307.03062) Eqs. (28)-(30) at eps=0 (th=eta_v, u_S=(pi^2/3)u, lam_S^2=pi^2*w_ph): max |diff| = 2.78e-17
+[PASS] Max boson-velocity factor max_eta [4*eta/(3(1+eta)^3)] = 0.197530 = 16/81 < 1/4 (d(ln eta_v)/d(ell) < 0 for all N > 64/81 = 0.7901)
 
-Benchmark crystal (N=2, u0=0.25, w0=0.04, mu/K=0.5):
-  Analytic retarded (eta->0)  ell_* = 666.426746
-  Analytic static   (eta->inf) ell_* = 7796.138095  (ratio = 11.6984x)
-  ODE eta0=1e-4: ell_* =   666.5660 [LP] (rel diff vs eta->0: 2.09e-04)
-  ODE eta0=1e-2: ell_* =   680.6068 [LP] (physical crystal c_L/c_b=0.01)
-  ODE eta0=1.0 : ell_* =  2956.0604 [LP]
-  ODE eta0=1e4 : ell_* =  7796.1367 [LP] (rel diff vs eta->inf: 1.75e-07)
-[PASS] Fluid limit (mu=0, u0=0.25, w0=0.04): dynamical phase boundary eta_c = 0.8488 (eta0<eta_c => BH u->0^- at ell_*=667.86 for eta0=0.01; eta0>eta_c => Fisher-renormalized stable)
+Benchmark 3D Mott crystal (N=2, u0=0.25, w0=0.04, mu/K0=0.5 => wph0=0.0240):
+  Analytic macroscopic K->0  (eta->0)   ell_*     = 666.426746
+  Analytic microscopic c_L->0 (eta->0)  ell_micro = 4291.264615 (6.44x larger than ell_*)
+  Analytic static LP (Chandra, eta->inf) ell_*    = 7796.138095 (11.70x larger than retarded ell_*)
+  ODE eta0=1e-4: K=0 at ell_* =   666.5670 [LP] (w0=1e3 at   666.5660; rel diff vs eta->0: 2.10e-04)
+  ODE eta0=1e-2: K=0 at ell_* =   680.6078 [LP] (w0=1e3 at   680.6068) | pinned ell_micro = 4389.2169 [micro_u0]
+  ODE eta0=1.0 : K=0 at ell_* =  2956.0614 [LP]
+  ODE eta0=1e4 : K=0 at ell_* =  7796.1377 [LP] (rel diff vs eta->inf: 4.72e-08)
 
-3D crystal (N=2, eta->0, u0=0.25) preemption scale ell_* vs w0/u0:
+Zero-shear fluid limit (mu=0, N=2, u0=0.25, w0=0.04) in log-scale s = ln(1+ell):
+  eta0=0.0100: u->0^- at s*=  6.5056 (log10(ell_fl)= 2.8253), eta_end=0.0005
+  eta0=0.5000: u->0^- at s*=  7.6904 (log10(ell_fl)= 3.3399), eta_end=0.2004
+  eta0=0.8488: u->0^- at s*=  9.2103 (log10(ell_fl)= 4.0000), eta_end=0.2987
+  eta0=1.0000: u->0^- at s*=  9.9112 (log10(ell_fl)= 4.3044), eta_end=0.3250
+  eta0=2.0000: u->0^- at s*= 14.3110 (log10(ell_fl)= 6.2152), eta_end=0.3896
+  eta0=5.0000: u->0^- at s*= 22.6066 (log10(ell_fl)= 9.8179), eta_end=0.4042
+  eta0=10.0000: u->0^- at s*= 29.4441 (log10(ell_fl)=12.7874), eta_end=0.4051
+  eta0=50.0000: u->0^- at s*= 45.5180 (log10(ell_fl)=19.7682), eta_end=0.4053
+[PASS] Unconditional mu=0 runaway verified for all finite eta0; asymptotic exponent d(ln ell_fl)/d(ln eta0) = 9.9873 (exact 2(N+8)/(4-N) = 10.0), eta_end -> 0.4053.
+
+3D Mott crystal (N=2, eta->0, u0=0.25) preemption scale ell_* vs w0/u0:
   w0/u0 = 0.05: ell_*(ret) =  63566.42 (log10(xi_*/a) = 27606.55) | ell_*(static LP, mu/K=0.5) = 2912539.85
   w0/u0 = 0.15: ell_*(ret) =    831.26 (log10(xi_*/a) =   361.01) | ell_*(static LP, mu/K=0.5) =   10854.29
   w0/u0 = 0.30: ell_*(ret) =     98.24 (log10(xi_*/a) =    42.66) | ell_*(static LP, mu/K=0.5) =     314.68
@@ -22,66 +34,84 @@ Benchmark crystal (N=2, u0=0.25, w0=0.04, mu/K=0.5):
   w0/u0 = 1.00: ell_*(ret) =      7.71 (log10(xi_*/a) =     3.35) | ell_*(static LP, mu/K=0.5) =       0.00
 
 ==============================================================================
-PILLAR 2: 2D 3D-XY Finite-Cusp Threshold vs Boussinesq-Cerruti Clamping
+PILLAR 2: 2D 3D-XY Finite-Cusp Threshold vs Corrected Half-Space Clamping
 ==============================================================================
 3D O(2) bootstrap (1912.03324): nu = 0.67175(10), alpha = -0.01526(30), eta = 0.038176(44)
 Energy-energy RG dim y_eps = alpha/nu = -0.02272(44)
-Finite-cusp enhancement nu/|alpha| = 44.01 +- 0.86
-Substrate-clamped elastic RG dim y_el^clamped = alpha/nu - 1 = -1.02272(44)
+Finite-cusp enhancement nu/|alpha| = 44.01 +- 0.85 (correlated err from Delta_s)
+IR substrate-clamped elastic RG dim y_el^clamped = alpha/nu - 1 = -1.02272(44)
+[PASS] Isotropic half-space Navier + BC proof verified to machine precision: K_sub(q) = mu|q|/(1-nu).
 
-Boussinesq-Cerruti crossover length l_BC = 3.35 nm < a_M = 5.0 nm
-Bare elasto-electronic ratio R_el = (W/A)/B_2D:
+Corrected single-half-space clamping (C_2D=250 N/m, SiO2 mu=31 GPa, nu=0.17):
+  Crossover length ell_BC = 6.69 nm  (crossover wavelength lambda_BC = 2*pi*ell_BC = 42.06 nm = 8.41 a_M)
+  At lambda = a_M = 5.0 nm (q = 2*pi/a_M): q*ell_BC = 8.4114, K_sub^dil = 29.72 N/m
+  Substrate stiffness share at q = 2*pi/a_M: 10.63% (membrane supplies 89.37%)
+  Sensitivity: two-sided SiO2 -> 19.21% at a_M (lambda_BC=21.03 nm); C_2D=180 N/m -> ell_BC=4.82 nm, 14.17% at a_M
+  3D O(2) cusp accumulated for a_M <= lambda <= lambda_BC: 4.72% (>95.3% suppressed by IR clamping at lambda > lambda_BC)
+
+Bare elasto-electronic ratio R_el = (W/A)/B_2D (and q=0 uniform-mode clamping):
   kappa-(BEDT-TTF)_2Cu_2(CN)_3 (bulk):   R_el = 8.0866e-03 (B_2D = 17.69 N/m)
   MoTe2/WSe2 (free-standing):            R_el = 2.0720e-06 (3902.7x smaller)
-  MoTe2/WSe2 (25 nm bottom hBN clamped): R_el = 7.9694e-08 (101470.6x smaller)
-  MoTe2/WSe2 (0.5 mm Si wafer clamped):  R_el = 1.0360e-11 (7.81e+08x smaller)
-Matched 3D-XY cusp prefactor C_cusp = 1.0616
+  MoTe2/WSe2 (q=0, 25 nm hBN clamped):   R_el = 7.9694e-08 (101470.6x smaller)
+  MoTe2/WSe2 (q=0, 0.5 mm Si clamped):   R_el = 1.0360e-11 (7.81e+08x smaller)
+UV-matched 3D-XY cusp prefactor C_cusp = 1.0616 (at c_b/(W a) = 0.35)
 Critical Gruneisen threshold (J_LP = 1): Gamma_W^crit(kappa-ET) = 10.79 vs Gamma_W^crit(MoTe2 free) = 674.2
-  Gamma_W= 5.0: J_LP(kappa-ET)=0.215 | J_LP(MoTe2 free)=5.50e-05 | J_LP(MoTe2 hBN)=2.12e-06
-  Gamma_W= 9.0: J_LP(kappa-ET)=0.695 | J_LP(MoTe2 free)=1.78e-04 | J_LP(MoTe2 hBN)=6.85e-06
-  Gamma_W=11.0: J_LP(kappa-ET)=1.039 | J_LP(MoTe2 free)=2.66e-04 | J_LP(MoTe2 hBN)=1.02e-05
+  Gamma_W= 5.0: J_LP(kappa-ET)=0.215 | J_LP(MoTe2 free)=5.50e-05 | J_LP(MoTe2 q=0 hBN)=2.12e-06
+  Gamma_W= 9.0: J_LP(kappa-ET)=0.695 | J_LP(MoTe2 free)=1.78e-04 | J_LP(MoTe2 q=0 hBN)=6.85e-06
+  Gamma_W=11.0: J_LP(kappa-ET)=1.039 | J_LP(MoTe2 free)=2.66e-04 | J_LP(MoTe2 q=0 hBN)=1.02e-05
 
 ==============================================================================
 PILLAR 3: Spin-Gap / VBS Preemption & 4D Scalar QED (HLM/CW) Runaway
 ==============================================================================
 Clausius-Clapeyron reentrance for kappa-Cu2(CN)3 (gamma=27.6 mJ K^-2 mol^-1, T*=6.0 K, J=250 K):
-  2D triplon Delta_s=12.1 K: S_ins(6K)= 4.16 << S_FL(6K)=165.6 mJ/(K mol) | int_0^6 dS dT=0.4911 J/mol | dP(DeltaV=2e-8)=24.56 MPa
-  2D triplon Delta_s=30.0 K: S_ins(6K)= 0.66 << S_FL(6K)=165.6 mJ/(K mol) | int_0^6 dS dT=0.4962 J/mol | dP(DeltaV=2e-8)=24.81 MPa
-  2D triplon Delta_s=50.0 K: S_ins(6K)= 0.05 << S_FL(6K)=165.6 mJ/(K mol) | int_0^6 dS dT=0.4968 J/mol | dP(DeltaV=2e-8)=24.84 MPa
+  Delta_s=12.1 K: S_ins(6K)= 2.08 [3-mode ub:  4.16] << S_FL(6K)=165.6 mJ/(K mol) | int_0^6 dS dT=0.4940 [0.4911] J/mol | dP=24.70 [24.56] MPa
+  Delta_s=30.0 K: S_ins(6K)= 0.33 [3-mode ub:  0.66] << S_FL(6K)=165.6 mJ/(K mol) | int_0^6 dS dT=0.4965 [0.4962] J/mol | dP=24.83 [24.81] MPa
+  Delta_s=50.0 K: S_ins(6K)= 0.03 [3-mode ub:  0.05] << S_FL(6K)=165.6 mJ/(K mol) | int_0^6 dS dT=0.4968 [0.4968] J/mol | dP=24.84 [24.84] MPa
 
-[PASS] 4D scalar QED (HLM/CW) exact critical flavors: N_b^crit = 90 + 24*sqrt(15) = 182.951600 (n_crit=365.903201)
+[PASS] 4D scalar QED (HLM/CW) critical flavors: N_b^crit = 90 + 24*sqrt(15) = 182.951600 (n_crit=365.903201)
 [PASS] Universal u_0-independent upper bound for N_b=1: ell_CW < 0.531611 / g_e0 = 41.9743 / e_eff^2
 [PASS] Closed-form ell_CW matches Radau ODE across R0 in [0.5, 100] to max rel_err = 3.36e-13
 
 ==============================================================================
-PILLAR 4: 2D EMT + Triangular-Lattice RRN Weakly First-Order Concealment Bound
+PILLAR 4: 2D EMT + 48x48 RRN Corrected Exclusion & Concealment Bound
 ==============================================================================
 [PASS] Exact triangular percolation thresholds: EMT g0_perc = -0.304570 (p_c=1/3), RRN p_c = 2 sin(pi/18) = 0.347296 (g0_perc = -0.277631)
 
-EMT Concealment Table at KSC g0_c = -0.310 (rho_m=0.01, rho_c=5.0, T_CEP = Delta_min/3):
-  dmin/D0 | Tcep/D0 |    g0_c |  alpha | rms_hi | nuz_app | mirror | n_cross
-    0.000 |  0.0000 | -0.3100 |  1.065 | 0.1203 |   0.604 |  0.220 |       3
-    0.010 |  0.0033 | -0.3100 |  1.126 | 0.1372 |   0.603 |  0.231 |       3
-    0.020 |  0.0067 | -0.3100 |  1.274 | 0.1750 |   0.600 |  0.248 |       3
-    0.030 |  0.0100 | -0.3100 |  1.500 | 0.2202 |   0.594 |  0.284 |       3
-    0.050 |  0.0167 | -0.3100 |  2.054 | 0.2943 |   0.579 |  0.424 |       2
-    0.080 |  0.0267 | -0.3100 |  2.975 | 0.3755 |   0.551 |  0.788 |       2
-    0.120 |  0.0400 | -0.3100 |  4.193 | 0.4801 |   0.509 |  1.368 |       1
-[PASS] Exact piecewise EMT confirms KSC baseline and sharp concealment bound: dmin/D0 <= 0.030 preserves all 3 crossings, nuz_app ~ 0.60, and low mirror asymmetry; dmin/D0 >= 0.050 loses the low-T crossing and dmin/D0 >= 0.080 breaks mirror symmetry & steepens alpha.
+EMT Sweep at KSC g0_c = -0.310 (rho_m=0.01, rho_c=5.0, T_CEP = Delta_min/3):
+   dmin/D0 | Tcep/D0 |  alpha | rms_hi | nuz_app | mirror | n_cross
+    0.0000 |  0.0000 |  1.065 | 0.1203 |   0.604 |  0.220 |       3
+    0.0100 |  0.0033 |  1.126 | 0.1372 |   0.603 |  0.231 |       3
+    0.0200 |  0.0067 |  1.274 | 0.1750 |   0.600 |  0.248 |       3
+    0.0300 |  0.0100 |  1.500 | 0.2202 |   0.594 |  0.284 |       3
+    0.0500 |  0.0167 |  2.054 | 0.2943 |   0.579 |  0.424 |       2
+    0.0800 |  0.0267 |  2.975 | 0.3755 |   0.551 |  0.788 |       2
+    0.1200 |  0.0400 |  4.193 | 0.4801 |   0.509 |  1.368 |       1
+    0.1886 |  0.0629 |  6.186 | 0.7104 |   0.433 |  2.457 |       0  <-- kappa-Cu2(CN)3 @ sigma_E=5 mV/nm
+    0.3490 |  0.1163 | 10.827 | 1.2484 |   0.291 |  5.172 |       0  <-- kappa-Cu2(CN)3 @ sigma_E=2 mV/nm
+
+Robustness checks at kappa-Cu2(CN)3 ratios (0.1886 and 0.3490):
+  Additive gap (rho_m=0.01, Tcep=dmin/3)  : alpha(0)=1.065 -> alpha(0.189)=7.170 (ncr=0), alpha(0.349)=11.822 (ncr=0)
+  Higher metal res (rho_m=0.04, quad)     : alpha(0)=1.079 -> alpha(0.189)=5.957 (ncr=0), alpha(0.349)=10.742 (ncr=0)
+  Pure gap jump (T_CEP=0, quad)           : alpha(0)=1.065 -> alpha(0.189)=5.557 (ncr=3), alpha(0.349)=11.142 (ncr=3)
+[PASS] Confirmed: at dmin/D0 = 0.1886 and 0.3490, T_CEP/D0 > 0.045 closes the fan globally (dR/dT < 0 for all g0; zero isotherm crossings anywhere).
 
 Exact 2D Triangular-Lattice RRN Confirmation (48x48, 12 realizations, g0=-0.28363):
-  dmin/D0=0.000: alpha_RRN= 1.369, rms=0.1799, R_sq(0.008..0.045)=[32.94, 17.36, 9.92, 6.33, 4.66, 3.43, 3.16]
-  dmin/D0=0.030: alpha_RRN= 1.452, rms=0.1642, R_sq(0.008..0.045)=[33.92, 16.81, 9.12, 6.29, 4.53, 3.26, 2.59]
-  dmin/D0=0.050: alpha_RRN= 1.627, rms=0.2029, R_sq(0.008..0.045)=[44.99, 20.69, 10.6, 6.22, 4.47, 3.33, 2.56]
-  dmin/D0=0.120: alpha_RRN= 2.404, rms=0.2118, R_sq(0.008..0.045)=[150.5, 60.97, 23.31, 10.97, 6.0, 3.66, 2.42]
-[PASS] 2D RRN confirms EMT concealment plateau at dmin/D0 <= 0.03 and steepening for dmin/D0 >= 0.05.
+  dmin/D0=0.0000: alpha_RRN= 1.397, rms=0.1959, max_Kirch=4.08e-09, R(0.008)=    35.56, R(0.045)= 3.16
+  dmin/D0=0.0300: alpha_RRN= 1.481, rms=0.1824, max_Kirch=7.38e-09, R(0.008)=    36.65, R(0.045)= 2.59
+  dmin/D0=0.0500: alpha_RRN= 1.656, rms=0.2202, max_Kirch=3.48e-09, R(0.008)=    48.66, R(0.045)= 2.56
+  dmin/D0=0.1200: alpha_RRN= 2.531, rms=0.2836, max_Kirch=9.36e-09, R(0.008)=   211.46, R(0.045)= 2.42
+  dmin/D0=0.1886: alpha_RRN= 3.403, rms=0.4065, max_Kirch=3.18e-09, R(0.008)=  1265.01, R(0.045)= 3.08
+  dmin/D0=0.3490: alpha_RRN= 5.619, rms=0.7214, max_Kirch=9.20e-09, R(0.008)=126475.59, R(0.045)= 6.08
+[PASS] 48x48 RRN (max Kirchhoff/power rel err = 9.36e-09) confirms concealment plateau at dmin/D0 <= 0.030 and strong exclusion at 0.189-0.349.
 
-Physical Li et al. (2021) calibration: A_GAP = 1361.91 K/(V/nm)^0.67175, Delta(2 mV/nm) = 20.95 K (matches Li et al. T_0 ~ 20 K)
-kappa-Cu2(CN)3 benchmark (T_CEP/W = 0.30%) scaled to MoTe2/WSe2 (W = 812.3 K):
-  T_CEP^equiv = 2.44 K, Delta_min^equiv = 7.31 K (0.63 meV)
-  Clean 1st-order field width dE_1st = 0.417 mV/nm << Device 1 sigma_E ~ 2-5 mV/nm
-  Required purity to rule out kappa-Cu2(CN)3-level 1st-order jump: sigma_E << 0.42 mV/nm (n_dis << 1.38e+10 cm^-2)
+Corrected Li et al. (2021) physical calibration:
+  A_GAP = 1361.91 K/(V/nm)^0.67175; Delta_0(2 mV/nm) = 20.95 K, Delta_0(5 mV/nm) = 38.76 K
+  kappa-Cu2(CN)3-scaled benchmark (T_CEP/W = 0.30%, W = 812.3 K): T_CEP^equiv = 2.44 K, Delta_min^equiv = 7.31 K (0.63 meV), dE_1st = 0.417 mV/nm
+  Actual jump-to-gap ratios: Delta_min^equiv/Delta_0 = 0.3490 (at 2 mV/nm) to 0.1886 (at 5 mV/nm) >> 0.030 (EXCLUDED in KSC model!)
+  Corrected concealment upper bound (dmin/D0 <= 0.030 <=> dE_1st/sigma_E <= 0.00541):
+    sigma_E = 2 mV/nm: Delta_min <= 0.628 K (0.0542 meV), T_CEP <= 0.209 K, dE_1st <= 0.0108 mV/nm
+    sigma_E = 5 mV/nm: Delta_min <= 1.163 K (0.1002 meV), T_CEP <= 0.388 K, dE_1st <= 0.0270 mV/nm
 
 ==============================================================================
-ALL PC-001109 VERIFICATION CHECKS PASSED in 7.92 s.
+ALL PC-001109 VERIFICATION CHECKS PASSED in 9.92 s.
 ==============================================================================

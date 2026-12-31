@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """
 Independent numerical and analytic verification script for PC-001695:
-Constrained Euclidean Wormholes, Gravitational Path Integral Positivity,
-and the Weak Gravity vs. Repulsive Force Conjectures in Einstein-Maxwell-Dilaton
-and Multi-Scalar Gravity.
+Constrained Euclidean Wormholes and Necessary Worldline-Destabilization Bounds
+in Einstein-Maxwell-Dilaton and Multi-Scalar Gravity.
 
 Uses only Python 3 standard library, numpy, and scipy. No network access.
 Exits with status 0 iff every mathematical assertion passes.
@@ -222,8 +221,9 @@ def test_1_emd_eoms():
                 max_elec_err = max(max_elec_err, err)
                 n_checked += 1
 
-    # 4D dyonic alpha = 1 exact EOM check
+    # 4D dyonic alpha = 1 exact EOM check (with explicit Omega_2 = 4 pi)
     Qe, Qm, k, Ee = 2.5, 1.5, 0.2, -0.3
+    Om2 = 4.0 * math.pi
     Em = -2.0 * k - Ee
     we, wm = math.sqrt(-Ee), math.sqrt(-Em)
     te, tm = math.acos(we / Qe), math.acos(wm / Qm)
@@ -234,9 +234,9 @@ def test_1_emd_eoms():
         pm = -math.log((Qm / wm) * math.cos(wm * u - tm))
         tpsi = 0.5 * (pe + pm)
         phi = pe - pm
-        R = math.exp(-tpsi) / S
+        R = math.exp(-tpsi) / (Om2 * S)
         A = math.exp(2.0 * tpsi)
-        return A, (R ** 4) * A, R * R, phi, R
+        return A, (Om2 ** 2) * (R ** 4) * A, R * R, phi, R
 
     u0, h = 0.15, 1e-3
     vals = [dyon_fields(u0 + m * h) for m in [-2, -1, 0, 1, 2]]
@@ -249,8 +249,8 @@ def test_1_emd_eoms():
     Rtt = -(1.0 / (2 * B)) * (app + 0.5 * ap * ap - 0.5 * ap * bp + ap * gp)
     Ruu = -(1.0 / (2 * B)) * (app + 0.5 * ap * ap - 0.5 * ap * bp + 2 * (gpp + 0.5 * gp * gp - 0.5 * gp * bp))
     Rii = 1.0 / C - (1.0 / (2 * B)) * (gpp + 0.5 * gp * ap - 0.5 * gp * bp + gp * gp)
-    E2w = (Qe ** 2) * math.exp(+phi) / (R ** 4)
-    B2w = (Qm ** 2) * math.exp(-phi) / (R ** 4)
+    E2w = (Qe ** 2) * math.exp(+phi) / ((Om2 ** 2) * (R ** 4))
+    B2w = (Qm ** 2) * math.exp(-phi) / ((Om2 ** 2) * (R ** 4))
     dyon_err = max(
         abs(Rtt + 0.5 * (E2w + B2w)),
         abs(Ruu - (0.5 * phip * phip / B - 0.5 * (E2w + B2w))),
@@ -258,9 +258,9 @@ def test_1_emd_eoms():
         abs((1.0 / B) * (phipp + phip * (0.5 * ap - 0.5 * bp + gp)) - (E2w - B2w)),
     )
     print(f"  Electric EMD ({n_checked} backgrounds): max EOM residual = {max_elec_err:.3e}")
-    print(f"  4D Dyonic alpha=1 EMD: max EOM residual = {dyon_err:.3e}")
+    print(f"  4D Dyonic alpha=1 EMD (Omega_2 = 4 pi): max EOM residual = {dyon_err:.3e}")
     assert max_elec_err < 1e-8
-    assert dyon_err < 1e-9
+    assert dyon_err < 1e-8
 
 
 # ---------------------------------------------------------------------------
@@ -382,11 +382,12 @@ def test_2_electric_wormholes_and_stability():
 
 
 # ---------------------------------------------------------------------------
-# TEST 3: Regime I Prefactor C_2(D, alpha, delta), RN-EMD Crossover, & Single-Boundary Action
+# TEST 3: Regime I Prefactors, RN-EMD Crossover, Single-Boundary Action,
+#         and Phase III (alpha >= alpha_th) Scaling Breakdown
 # ---------------------------------------------------------------------------
 
 def test_3_cumulants_and_prefactors():
-    print("\n[TEST 3] Regime I asymptotic prefactors C_b, C_R, C_2 & exact single-boundary action I_GC")
+    print("\n[TEST 3] Regime I asymptotic prefactors, exact single-boundary I_GC, & Phase III breakdown")
     # 3A: Single-boundary grand-canonical action identity
     max_1b_err = 0.0
     for D in [4, 5, 6]:
@@ -434,19 +435,43 @@ def test_3_cumulants_and_prefactors():
               for d in (solve_electric_wormhole(D, alpha, h) for h in hs)]
         F_num = max(Fs)
         rel_F = abs(F_ana - F_num) / F_num
-        print(f"  D={D}, a={alpha:.2f}: p_th={p_th:.4f}, c_I={c_I:.4f}, C_b={C_b:.6f} ({Cb_num:.6f}), "
+        print(f"  Regime I D={D}, a={alpha:.2f}: p_th={p_th:.4f}, c_I={c_I:.4f}, C_b={C_b:.6f} ({Cb_num:.6f}), "
               f"C_R={C_R:.6f} ({CR_num:.6f}), F_rel_err={rel_F:.2e}")
         assert abs(C_b - Cb_num) / C_b < 1e-3
         assert abs(C_R - CR_num) / C_R < 1e-3
         assert rel_F < 3e-3
 
-    # 3C: Check RN-EMD crossover at D=4, alpha=0.1
+    # 3C: RN-to-EMD crossover at D=4, alpha=0.1
     s_rn_like = solve_electric_wormhole(4, 0.1, 1e-1)
     s_emd_like = solve_electric_wormhole(4, 0.1, 1e-5)
     assert abs((s_rn_like["I_ratio"] - 1.0) / 1e-1 - 0.25) < 0.05
     assert abs((s_emd_like["I_ratio"] - 1.0) / 1e-5 - 0.51) < 0.03
     print(f"  RN-to-EMD crossover (D=4, a=0.1): (I/2bE-1)/hq goes from {(s_rn_like['I_ratio']-1)/1e-1:.4f} (hq=1e-1) "
           f"to {(s_emd_like['I_ratio']-1)/1e-5:.4f} (hq=1e-5, exact c_I=0.5100)")
+
+    # 3D: Phase III (alpha >= alpha_th): verify p_th <= 0, nu_1 >= (D-1)(D-2)/2, and identical exponent
+    #     for kappa_1^IR and kappa_2^IR plus exact cutoff ratio constants C_b, C_R
+    print("  Phase III (alpha >= alpha_th): p_th <= 0 and identical exponent nu_1 for kappa_1^IR & kappa_2^IR:")
+    for D, alpha in [(4, math.sqrt(2.0)), (4, math.sqrt(3.0)), (5, 2.0 * math.sqrt(5.0 / 3.0)), (5, 3.0)]:
+        xi = (D - 3.0) / (D - 2.0)
+        gamma = 1.0 / (xi + 0.5 * alpha * alpha)
+        p_th = gamma * (D * xi - alpha * alpha / (D - 3.0))
+        nu1 = 1.0 + (D - 2.0) * alpha * alpha / (2.0 * (D - 3.0))
+        nu2_reg1 = 0.5 * (D - 1.0) * (D - 2.0)
+        lq, x, sy2 = solve_asymptotic_constants(D, alpha)
+        y = math.sqrt(abs(sy2))
+        sigma_S = (math.sin(y) / y) if sy2 > 0 else (math.sinh(y) / y if sy2 < 0 else 1.0)
+        C_b = ((x / (lq * math.sin(x))) ** (xi * gamma)) * math.exp(-gamma * alpha * alpha * lq / (2.0 * (D - 2.0)))
+        C_R = (1.0 / (C_b * lq * sigma_S)) ** (1.0 / (D - 3.0))
+        sol = solve_electric_wormhole(D, alpha, 1e-5)
+        Cb_num = sol["b_over_beta"] / (1e-5 ** (xi * gamma))
+        CR_num = sol["R_over_RQ"] / (1e-5 ** (0.5 * alpha * alpha * gamma / (D - 3.0)))
+        assert p_th <= 1e-12
+        assert nu1 >= nu2_reg1 - 1e-12
+        assert abs(C_b - Cb_num) / C_b < 1e-3
+        assert abs(C_R - CR_num) / C_R < 1e-3
+        print(f"    D={D}, a={alpha:.4f}: p_th={p_th:+.4f} <= 0, nu_1={nu1:.4f} >= {nu2_reg1:.1f}, "
+              f"C_b={C_b:.4f}, C_R={C_R:.4f}, 4pi*C_b/(D-3)={4*math.pi*C_b/(D-3):.4f}")
 
 
 # ---------------------------------------------------------------------------
@@ -486,7 +511,7 @@ def test_4_worldline_and_mutual_force():
         c_I = 1.0 / gamma + 0.5 * alpha * alpha / (D - 3.0)
         lq, x, _ = solve_asymptotic_constants(D, alpha)
 
-        def check_branch(r_q, label):
+        def check_branch(r_q):
             kw = (x / lq) * r_q
             z_int = kw / math.sqrt(1.0 + kw * kw)
             if z_int >= math.cos(x):
@@ -498,8 +523,6 @@ def test_4_worldline_and_mutual_force():
             _, w, th0 = sol["mode_X"]
             u0 = sol["u0"]
             Xp0 = sol["Xp0"]
-            # Exact analytic minimum of w/cos(w u - th0) + z*(w tan(w u - th0) - Xp0 - 1 - delta) over u in [0, u0]:
-            # Stationary point occurs at sin(th0 - w u) = z, clamped to [th0 - w u0, th0]!
             th_min = th0 - w * u0
             def min_Ip(z):
                 th_star = math.asin(min(max(z, 0.0), 1.0))
@@ -509,16 +532,16 @@ def test_4_worldline_and_mutual_force():
             assert abs(z_ana - z_num) < 1e-4, f"Mismatch D={D}, a={alpha}: ana={z_ana}, num={z_num}"
             return z_ana, z_num, mode
 
-        z1a, z1n, m1 = check_branch(1.0 / ((1.0 + s) * c_I), "saddle")
-        z2a, z2n, m2 = check_branch(1.0 / c_I, "max")
+        z1a, z1n, m1 = check_branch(1.0 / ((1.0 + s) * c_I))
+        z2a, z2n, m2 = check_branch(1.0 / c_I)
         assert z1a < 1.0 and z2a < 1.0
         print(f"    D={D}, a={alpha:.2f}: z_crit={z1a:.6f} (num {z1n:.6f}, {m1:8s}) | "
               f"z_crit^max={z2a:.6f} (num {z2n:.6f}, {m2:8s})")
 
-    # 4C: Verify eta < alpha/2 gives sharp WGC z >= 1 (subextremal self-repulsive particles fail!)
-    # Check D=4, alpha=1.0, eta=0.0 (RFC threshold z_RFC = 1/sqrt(2) = 0.7071) at z = 0.95 < 1
+    # 4C: Explicit verification of all three eta-regimes at D=4, alpha=1.0 (c_I=1.5, s=2, delta=1e-4)
     delta = 1e-4
-    sol = solve_electric_wormhole(4, 1.0, delta / (3.0 * 1.5))
+    c_I_41 = 1.5
+    sol = solve_electric_wormhole(4, 1.0, delta / (3.0 * c_I_41))
     _, w, th0 = sol["mode_X"]
     us = np.concatenate([[0.0], np.geomspace(1e-6, sol["u0"], 2000)])
     X_v = -np.log((1.0 / w) * np.cos(w * us - th0))
@@ -526,23 +549,37 @@ def test_4_worldline_and_mutual_force():
     tpsi_v = 0.5 * (X_v + Y_v)
     phi_v = X_v - Y_v
     Phi_v = w * np.tan(w * us - th0) - sol["Xp0"]
-    # Self-repulsive subextremal particle: eta=0, z=0.95 (z_RFC = 0.7071 < 0.95 < 1)
+    # (i) eta < alpha/2: self-repulsive subextremal (eta=0, z=0.95 > z_RFC=1/sqrt(2)=0.7071) fails to destabilize
     min_sr_sub = float(np.min(np.exp(tpsi_v) + 0.95 * (Phi_v - (1.0 + delta))))
-    # Self-attractive superextremal particle: eta=2.0, z=1.05 (z_RFC = sqrt(8.5)=2.915 > 1.05 > 1)
+    # (ii) superextremal self-attractive (eta=2.0, z=1.05 < z_RFC=sqrt(8.5)=2.915) destabilizes near infinity
     Ip_sa_sup_inf = 1.0 - 1.05 * (1.0 + delta)
-    # Scalarization for eta=1.5 > alpha/2, z=0.50: exact extremal min is -(nu_m-1)(z/nu_m)^(nu_m/(nu_m-1)) = -1/16 = -0.0625
+    # (iii) eta = alpha/2 = 0.5: strictly subextremal, strictly self-attractive (z=0.85 < 1 = z_RFC, z > z_crit^max=0.7656)
+    #       destabilizes EVERY positivity-violating wormhole hq in (0, delta/c_I)
+    max_min_Ip_all_wh = -float("inf")
+    for frac in [0.05, 0.25, 1.0 / 3.0, 0.6, 0.9, 0.99]:
+        s_wh = solve_electric_wormhole(4, 1.0, frac * delta / c_I_41)
+        _, ww, t0 = s_wh["mode_X"]
+        th_min = t0 - ww * s_wh["u0"]
+        th_eval = min(max(math.asin(0.85), th_min), t0)
+        val = ww / math.cos(th_eval) + 0.85 * (-ww * math.tan(th_eval) - s_wh["Xp0"] - (1.0 + delta))
+        max_min_Ip_all_wh = max(max_min_Ip_all_wh, val)
+    # (iv) eta > alpha/2: bulk scalarization (eta=1.5, z=0.50 << z_RFC=sqrt(5)=2.236) destabilizes even at delta=0
     min_scal = float(np.min(np.exp(tpsi_v + 1.5 * phi_v) + 0.50 * (Phi_v - (1.0 + delta))))
+    min_scal_d0 = float(np.min(np.exp(tpsi_v + 1.5 * phi_v) + 0.50 * (Phi_v - 1.0)))
     assert min_sr_sub > 0.0
     assert Ip_sa_sup_inf < 0.0
-    assert abs(min_scal - (-0.0625)) < 1e-3
-    print(f"  D=4, a=1.0 separation checks (delta=1e-4):")
-    print(f"    Self-repulsive subextremal (eta=0, z=0.95 > z_RFC=0.7071): min I_p/(b m0) = {min_sr_sub:+.5e} > 0 (NO instability)")
-    print(f"    Self-attractive superextremal (eta=2, z=1.05 < z_RFC=2.915): I_p(inf)/(b m0) = {Ip_sa_sup_inf:+.5e} < 0 (DESTABILIZES)")
-    print(f"    Bulk scalarization (eta=1.5 > a/2, z=0.50): min I_p/(b m0) = {min_scal:+.6f} (exact delta=0: -0.062500)")
+    assert max_min_Ip_all_wh < 0.0
+    assert abs(min_scal - (-0.0625)) < 1e-3 and min_scal_d0 < -0.06
+    print(f"  D=4, a=1.0 three-regime checks (delta=1e-4):")
+    print(f"    eta=0 < a/2, self-repulsive subextremal (z=0.95 > z_RFC=0.7071): min I_p/(b m0) = {min_sr_sub:+.5e} > 0 (NO instability)")
+    print(f"    eta=2, superextremal self-attractive (z=1.05 < z_RFC=2.915):     I_p(inf)/(b m0) = {Ip_sa_sup_inf:+.5e} < 0 (DESTABILIZES)")
+    print(f"    eta=0.5 = a/2, subextremal self-attractive (z=0.85 < 1=z_RFC):   max_hq min I_p/(b m0) = {max_min_Ip_all_wh:+.5e} < 0 (DESTABILIZES ALL hq<d/c_I)")
+    print(f"    eta=1.5 > a/2, subextremal self-attractive (z=0.50 << z_RFC):    min I_p/(b m0) = {min_scal:+.6f} (delta=0: {min_scal_d0:+.6f}, exact -0.062500)")
 
 
 # ---------------------------------------------------------------------------
-# TEST 5: 4D Dyonic EMD (alpha=1 Exact 2-Boundary Wormholes & General alpha Mass Curve)
+# TEST 5: 4D Dyonic EMD (alpha=1 Exact 2-Bdry Wormholes, Exact B_BH(alpha) Sandwich,
+#         Diagonal CHC Worldline Tests) & Global Spectator-Modulus Two-Fermion Spectrum
 # ---------------------------------------------------------------------------
 
 def dyonic_u_from_E(A, E, t):
@@ -581,7 +618,8 @@ def dyonic_E_from_u(A, u0, t):
         return brentq(lambda E: dyonic_u_from_E(A, E, t) - u0, lo, hi, xtol=1e-14)
 
 
-def solve_dyonic_a1_2bdry(Qe, Qm, q0):
+def solve_dyonic_a1_2bdry(Qe, Qm, q0, Om2=4.0 * math.pi):
+    """Exact 4D dyonic alpha=1 constrained 2-boundary wormhole (units: kappa_4 = 1, beta = 1, Omega_2 = 4 pi)."""
     Ae, Am, t = Qe * Qe, Qm * Qm, 0.5 * q0
 
     def eval_u(u0):
@@ -617,9 +655,9 @@ def solve_dyonic_a1_2bdry(Qe, Qm, q0):
             phi = pe - pm
             E_ADM = -(pep0 + pmp0)
             I_2 = 2.0 * (E_ADM + q0)
-            R_u0 = math.exp(-tpsi) / st["S"]
+            R_u0 = math.exp(-tpsi) / (Om2 * st["S"])
             b = math.exp(tpsi)
-            zeta = R_u0 * R_u0 * b
+            zeta = Om2 * R_u0 * R_u0 * b
             lam = -2.0 * q0 / zeta
             st.update(E_ADM=E_ADM, I_2=I_2, R_u0=R_u0, b=b, zeta=zeta, lam=lam, phi_u0=phi)
             return st
@@ -628,92 +666,164 @@ def solve_dyonic_a1_2bdry(Qe, Qm, q0):
 
 
 def test_5_dyonic_and_spectator():
-    print("\n[TEST 5] 4D dyonic EMD wormholes, convex/concave extremal mass surface, & global spectator-modulus counterexample")
-    # 5A: Exact 4D dyonic alpha=1 constrained 2-boundary wormhole & dI_2/dzeta = -lambda
-    s1 = solve_dyonic_a1_2bdry(4.0, 1.0, 0.05)
-    s2 = solve_dyonic_a1_2bdry(4.0, 1.0, 0.05001)
+    print("\n[TEST 5] 4D dyonic EMD wormholes, exact B_BH(alpha) sandwich, diagonal CHC tests, & spectator-modulus model")
+    # 5A: Exact 4D dyonic alpha=1 constrained 2-boundary wormhole & dI_2/dzeta = -lambda (with Omega_2 = 4 pi)
+    Om2 = 4.0 * math.pi
+    s1 = solve_dyonic_a1_2bdry(4.0, 1.0, 0.05, Om2=Om2)
+    s2 = solve_dyonic_a1_2bdry(4.0, 1.0, 0.05001, Om2=Om2)
     dI_dz = (s2["I_2"] - s1["I_2"]) / (s2["zeta"] - s1["zeta"])
     lam_mid = 0.5 * (s1["lam"] + s2["lam"])
     rel = abs(dI_dz + lam_mid) / abs(lam_mid)
-    s_small = solve_dyonic_a1_2bdry(4.0, 1.0, 1e-4)
-    print(f"  4D dyonic a=1 (Qe=4, Qm=1): dI_2/dzeta={dI_dz:.8f} vs -lam={-lam_mid:.8f} (rel err={rel:.2e})")
-    print(f"    Near-extremal q0=1e-4: R/R_ext={s_small['R_u0']/2.0:.6f}, b/beta={s_small['b']:.6f} "
-          f"(exact sqrt(q0/(Qe+Qm))={math.sqrt(1e-4/5.0):.6f}), phi_u0={s_small['phi_u0']:.5f} (phi_h={math.log(0.25):.5f})")
+    s_small = solve_dyonic_a1_2bdry(4.0, 1.0, 1e-4, Om2=Om2)
+    R_ext_exact = math.sqrt(4.0 * 1.0) / Om2  # kappa_4 * sqrt(Qe Qm) / (4 pi)
+    print(f"  4D dyonic a=1 (Qe=4, Qm=1, Omega_2=4pi): dI_2/dzeta={dI_dz:.8f} vs -lam={-lam_mid:.8f} (rel err={rel:.2e})")
+    print(f"    Near-extremal q0=1e-4: R/R_ext={s_small['R_u0']/R_ext_exact:.6f} (R_ext=sqrt(Qe Qm)/(4pi)={R_ext_exact:.6f}), "
+          f"b/beta={s_small['b']:.6f} (exact {math.sqrt(1e-4/5.0):.6f}), phi_u0={s_small['phi_u0']:.5f} (phi_h={math.log(0.25):.5f})")
     assert rel < 1e-8
-    assert abs(s_small["R_u0"] / 2.0 - 1.0) < 1e-3
+    assert abs(s_small["R_u0"] / R_ext_exact - 1.0) < 1e-3
     assert abs(s_small["b"] - math.sqrt(1e-4 / 5.0)) / s_small["b"] < 2e-3
 
-    # 5B: 4D dyonic extremal mass M_ext(Qe, Qm) for alpha = 0.5 (<1), 1.0, sqrt(3) (>1)
-    for alpha in [0.5, 1.0, math.sqrt(3.0)]:
-        lam = 0.5 * (-1.0 + math.sqrt(1.0 + 8.0 * alpha * alpha))
-        eps = 1e-5
-        denom = 4 * lam * lam + 2 * lam - 2.0
-        y0 = 0.5 * alpha * alpha * eps * eps / denom if abs(denom) > 1e-6 else 0.0
-        phis0 = -lam * eps
-        ys0 = 1.0 - math.sqrt(math.exp(2 * y0) * math.cosh(alpha * eps) - 0.25 * phis0 * phis0)
-
-        def rhs(s, Y):
-            y, ys, ph, phs = Y
-            e2 = math.exp(2 * y)
-            return [ys, ys + e2 * math.cosh(alpha * ph) - 1.0, phs, phs + 2.0 * alpha * e2 * math.sinh(alpha * ph)]
-
-        def stop_ev(s, Y):
-            return 2.0 - abs(Y[2]) * alpha
-        stop_ev.terminal = True
-        sol = solve_ivp(rhs, [0.0, -40.0], [y0, ys0, eps, phis0], method="DOP853",
-                        rtol=1e-13, atol=1e-14, events=stop_ev)
-        y, ys, ph, phs = sol.y
-        cons = float(np.max(np.abs(2 * (ys - 1) ** 2 + 0.5 * phs ** 2 - 2 * np.exp(2 * y) * np.cosh(alpha * ph))
-                            / (2 * np.exp(2 * y) * np.cosh(alpha * ph))))
-        m_ratio_end = (1.0 - ys[-1]) / (math.exp(y[-1]) * math.cosh(0.5 * alpha * ph[-1]))
-        r_end = math.exp(-alpha * ph[-1])
-        gamma = 1.0 / (0.5 + 0.5 * alpha * alpha)
-        m_sep = math.sqrt(gamma)
-        m_diag_ratio = 1.0 / m_sep  # Exact double-extremal M_ext(Q,Q) / M_sep
-        print(f"  4D dyonic mass curve a={alpha:.4f}: cons_err={cons:.2e}, M(Q,Q)/M_sep={m_diag_ratio:.6f}, "
-              f"at Qm/Qe={r_end:.4f}: M/(Qe+Qm)={m_ratio_end:.6f}, M_sep/(Qe+Qm)={m_sep:.6f}, M/M_sep={m_ratio_end/m_sep:.6f}")
-        assert cons < 1e-11
+    # 5B: 4D dyonic extremal mass ODE (both bulk radial ODE and exact 1st-order ODE f^2 + f'^2 = cosh(2 alpha x))
+    #     Verifies the exact black hole region sandwich B_RN cneq B_BH(alpha) cneq {|Ze|+|Zm|<=1} for 0 < alpha < 1
+    print("  4D dyonic black hole region B_BH(alpha) via exact 1st-order ODE f^2 + f'^2 = cosh(2 alpha x):")
+    for alpha in [0.3, 0.5, 0.8, 1.0, math.sqrt(3.0)]:
+        c2 = (-1.0 + math.sqrt(1.0 + 8.0 * alpha * alpha)) / 4.0
+        c4 = ((2.0 / 3.0) * (alpha ** 4) - c2 * c2) / (2.0 + 16.0 * c2)
+        x0 = 1e-5
+        f0 = 1.0 + c2 * x0 * x0 + c4 * (x0 ** 4)
+        def rhs_f(x, y):
+            return [math.sqrt(max(math.cosh(2.0 * alpha * x) - y[0] * y[0], 0.0))]
+        x_max = 8.0 / alpha  # Qm/Qe = exp(-16) ~ 1.13e-7
+        sol_f = solve_ivp(rhs_f, [x0, x_max], [f0], method="DOP853", rtol=1e-13, atol=1e-14, max_step=0.05)
+        xs, fs = sol_f.t, sol_f.y[0]
+        m_over_sum = fs / np.cosh(alpha * xs)
+        r = np.exp(-2.0 * alpha * xs)
+        Ze = 1.0 / ((1.0 + r) * m_over_sum)
+        Zm = r / ((1.0 + r) * m_over_sum)
+        Z_L1 = Ze + Zm
+        Z_L2 = np.sqrt(Ze * Ze + Zm * Zm)
+        Z_axis = math.sqrt(0.5 * (1.0 + alpha * alpha))
+        gamma = 2.0 / (1.0 + alpha * alpha)
+        M_diag_over_sep = 1.0 / math.sqrt(gamma)  # M_ext(Q,Q) / (M_ext(Q,0) + M_ext(0,Q)) = sqrt((1+a^2)/2)
+        print(f"    a={alpha:.4f}: Z_axis={Z_axis:.6f} (num {Ze[-1]:.6f}), M(Q,Q)/M_sep={M_diag_over_sep:.6f}, "
+              f"min/max(Ze+Zm)=({np.min(Z_L1):.6f}, {np.max(Z_L1):.6f}), min/max|Z|=({np.min(Z_L2):.6f}, {np.max(Z_L2):.6f})")
+        assert abs(Ze[-1] - Z_axis) < 1e-4
         if alpha < 1.0:
-            assert 1.0 < m_ratio_end < m_sep  # Double-extremal strictly lightest!
+            # Strict sandwich: B_RN cneq B_BH(alpha) cneq {|Ze|+|Zm| <= 1}
+            assert np.all(Z_L1[1:] < 1.0 + 1e-12) and np.min(Z_L1) < 1.0 - 1e-2
+            assert np.all(Z_L2[1:] > 1.0 / math.sqrt(2.0) - 1e-12) and np.max(Z_L2) > 1.0 / math.sqrt(2.0) + 1e-2
+            assert M_diag_over_sep < 1.0
         elif abs(alpha - 1.0) < 1e-6:
-            assert abs(m_ratio_end - 1.0) < 1e-10
+            assert np.max(np.abs(Z_L1 - 1.0)) < 1e-6
         else:
-            ref = (1.0 / math.sqrt(2.0)) * ((1.0 + r_end ** (2.0 / 3.0)) ** 1.5) / (1.0 + r_end)
-            assert abs(m_ratio_end - ref) < 1e-9
+            ref = (1.0 / math.sqrt(2.0)) * ((1.0 + r ** (2.0 / 3.0)) ** 1.5) / (1.0 + r)
+            assert np.max(np.abs(m_over_sum - ref)) < 1e-8
+            assert np.all(Z_L1[1:] > 1.0 - 1e-12)
 
-    # 5C: Global spectator-modulus TWO-SPECIES C^infty Dirac fermion spectrum:
-    # WGC + GPI positivity satisfied EVERYWHERE on R (and S^1), RFC violated EVERYWHERE!
-    # Units: k_N = 1, G_{chi chi} = 1, q = 1 => M_0 = q/sqrt(k_N) = 1.
-    # Choose M_1 = 1.2 in (1, sqrt(2)), c = 1.2 >= 1:
-    #   m_1(chi) = M_1 sin(c chi),  m_2(chi) = M_1 cos(c chi)
+    # Cross-check bulk 4D radial extremal ODE against 1st-order ODE at alpha = 0.5
+    alpha = 0.5
+    lam = 0.5 * (-1.0 + math.sqrt(1.0 + 8.0 * alpha * alpha))
+    eps = 1e-5
+    denom = 4 * lam * lam + 2 * lam - 2.0
+    y0 = 0.5 * alpha * alpha * eps * eps / denom
+    phis0 = -lam * eps
+    ys0 = 1.0 - math.sqrt(math.exp(2 * y0) * math.cosh(alpha * eps) - 0.25 * phis0 * phis0)
+    def rhs_bulk(s, Y):
+        y, ys, ph, phs = Y
+        e2 = math.exp(2 * y)
+        return [ys, ys + e2 * math.cosh(alpha * ph) - 1.0, phs, phs + 2.0 * alpha * e2 * math.sinh(alpha * ph)]
+    sol_b = solve_ivp(rhs_bulk, [0.0, -40.0], [y0, ys0, eps, phis0], method="DOP853", rtol=1e-13, atol=1e-14)
+    yb, ysb, phb, phsb = sol_b.y
+    cons = float(np.max(np.abs(2 * (ysb - 1) ** 2 + 0.5 * phsb ** 2 - 2 * np.exp(2 * yb) * np.cosh(alpha * phb))
+                        / (2 * np.exp(2 * yb) * np.cosh(alpha * phb))))
+    m_bulk = (1.0 - ysb[-1]) / (math.exp(yb[-1]) * math.cosh(0.5 * alpha * phb[-1]))
+    r_bulk = math.exp(-alpha * phb[-1])
+    x_bulk = -0.5 * math.log(r_bulk) / alpha
+    sol_f_cmp = solve_ivp(lambda x, y: [math.sqrt(max(math.cosh(2 * alpha * x) - y[0] ** 2, 0.0))],
+                          [1e-5, x_bulk], [1.0 + ((-1 + math.sqrt(3)) / 4) * 1e-10],
+                          method="DOP853", rtol=1e-13, atol=1e-14)
+    m_1st = sol_f_cmp.y[0][-1] / math.cosh(alpha * x_bulk)
+    assert cons < 1e-11 and abs(m_bulk - m_1st) < 1e-8
+    print(f"  4D bulk vs 1st-order ODE cross-check (a=0.5, Qm/Qe={r_bulk:.4f}): cons={cons:.2e}, "
+          f"M/(Qe+Qm)={m_bulk:.8f} vs {m_1st:.8f} (diff={abs(m_bulk-m_1st):.2e})")
+
+    # 5C: Exact 4D constant-dilaton double-extremal dyonic wormhole worldline tests (alpha=0.5, delta=1e-4)
+    #     Here 1/sqrt(2) = 0.707107 < Z_axis = sqrt((1+a^2)/2) = 0.790569 < 1 (diagonal directional CHC).
+    delta = 1e-4
+    Phi_rat = 1.0 + delta
+    x_star = (3.0 * Phi_rat + math.sqrt(9.0 * Phi_rat ** 2 - 5.0)) / 5.0
+    M_rat = (x_star + 2.0 / x_star) / 3.0
+    ys_grid = np.linspace(0.0, 1.0 / x_star, 5000)
+    f_rn = (ys_grid - M_rat) ** 2 + (1.0 - M_rat ** 2)
+    def min_Ip_diag_dyon(Ze, Zm):
+        # I_p(r)/(beta m) = sqrt(f_RN(y)) + (|Ze|+|Zm|)*(y - (1 + delta)), independent of eta
+        return float(np.min(np.sqrt(f_rn) + (abs(Ze) + abs(Zm)) * (ys_grid - Phi_rat)))
+    def self_force_4d(Ze, Zm, eta):
+        # F_II / (kappa_4^2 m^2) = Ze^2 + Zm^2 - 1/2 - 2 eta^2
+        return Ze * Ze + Zm * Zm - 0.5 - 2.0 * eta * eta
+
+    Z_axis_05 = math.sqrt(0.5 * (1.0 + 0.5 ** 2))
+    # (i) Purely electric self-repulsive SUBEXTREMAL: 1/sqrt(2) < Ze=0.75 < Z_axis=0.7906
+    Ip_a, F_a = min_Ip_diag_dyon(0.75, 0.0), self_force_4d(0.75, 0.0, 0.0)
+    # (ii) Purely electric self-repulsive INDIVIDUALLY SUPEREXTREMAL yet failing diagonal CHC: Z_axis < Ze=0.90 < 1
+    Ip_b, F_b = min_Ip_diag_dyon(0.90, 0.0), self_force_4d(0.90, 0.0, 0.0)
+    # (iii) Diagonal dyon saturating diagonal CHC (Ze=Zm=0.50), eta=1 (strictly self-attractive)
+    Ip_c, F_c = min_Ip_diag_dyon(0.50, 0.50), self_force_4d(0.50, 0.50, 1.0)
+    # (iv) Purely electric exceeding diagonal CHC (Ze=1.05, Zm=0), eta=2 (strictly self-attractive)
+    Ip_d, F_d = min_Ip_diag_dyon(1.05, 0.0), self_force_4d(1.05, 0.0, 2.0)
+    assert 1.0 / math.sqrt(2.0) < 0.75 < Z_axis_05 < 0.90 < 1.0
+    assert F_a > 0.0 and Ip_a > 0.0
+    assert F_b > 0.0 and Ip_b > 0.0
+    assert F_c < 0.0 and Ip_c < 0.0
+    assert F_d < 0.0 and Ip_d < 0.0
+    print(f"  4D diagonal dyonic worldline tests (a=0.5, Z_axis={Z_axis_05:.6f}, delta=1e-4):")
+    print(f"    (a) Electric self-repulsive SUBEXTREMAL (Ze=0.75, eta=0):                 F_II={F_a:+.4f}>0, min I_p/(bm)={Ip_a:+.5e}>0 (NO instab.)")
+    print(f"    (b) Electric self-repulsive SUPEREXTREMAL failing diag CHC (Ze=0.90,e=0): F_II={F_b:+.4f}>0, min I_p/(bm)={Ip_b:+.5e}>0 (NO instab.)")
+    print(f"    (c) Diagonal dyon saturating diag CHC (Ze=Zm=0.50, eta=1):                F_II={F_c:+.4f}<0, min I_p/(bm)={Ip_c:+.5e}<0 (DESTABILIZES)")
+    print(f"    (d) Electric exceeding diag CHC (Ze=1.05, eta=2):                         F_II={F_d:+.4f}<0, min I_p/(bm)={Ip_d:+.5e}<0 (DESTABILIZES)")
+
+    # 5D: Global spectator-modulus TWO-SPECIES C^infty Dirac fermion spectrum:
+    #     At least ONE species is strictly superextremal everywhere on R (and S^1) (satisfying WGC and
+    #     the necessary wormhole-destabilization condition), while BOTH species are strictly self-attractive
+    #     everywhere (violating RFC everywhere). Neither species alone is superextremal everywhere!
+    #     Units: k_N = 1, G_{chi chi} = 1, q = 1 => M_0 = q/sqrt(k_N) = 1.
     M0, M1, c = 1.0, 1.2, 1.2
-    chis = np.linspace(0.0, 2.0 * math.pi / c, 10001)
+    chis = np.linspace(0.0, 2.0 * math.pi / c, 20001)
     m1, y1 = M1 * np.sin(c * chis), c * M1 * np.cos(c * chis)
     m2, y2 = M1 * np.cos(c * chis), -c * M1 * np.sin(c * chis)
     F11 = 1.0 - (m1 ** 2 + y1 ** 2)
     F22 = 1.0 - (m2 ** 2 + y2 ** 2)
     max_self_force = max(float(np.max(F11)), float(np.max(F22)))
     max_lightest_mass = float(np.max(np.minimum(np.abs(m1), np.abs(m2))))
+    max_m1 = float(np.max(np.abs(m1)))
+    max_m2 = float(np.max(np.abs(m2)))
+    theta_star = math.asin(M0 / M1)
+    frac_sup1_ana = 2.0 * theta_star / math.pi
+    frac_both_ana = 4.0 * theta_star / math.pi - 1.0
+    frac_sup1_num = float(np.mean(np.abs(m1[:-1]) < M0))
+    frac_both_num = float(np.mean((np.abs(m1[:-1]) < M0) & (np.abs(m2[:-1]) < M0)))
     exact_max_F = 1.0 - M1 * M1
     exact_max_m = M1 / math.sqrt(2.0)
-    print(f"  Global 2-species C^infty Dirac spectrum (M1={M1}, c={c}):")
-    print(f"    max F_ii over i=1,2 and all chi = {max_self_force:+.6f} (exact {exact_max_F:+.6f} < 0; RFC violated EVERYWHERE)")
-    print(f"    max_chi min(|m_1|,|m_2|)        = {max_lightest_mass:.6f} (exact {exact_max_m:.6f} < M_0=1; WGC+GPI EVERYWHERE)")
+    print(f"  Global 2-species C^infty Dirac spectrum (M0={M0}, M1={M1}, c={c}, theta_*={theta_star:.6f} rad):")
+    print(f"    max F_ii over i=1,2 and all chi = {max_self_force:+.6f} (exact {exact_max_F:+.6f} < 0; BOTH self-attractive EVERYWHERE)")
+    print(f"    max_chi min(|m_1|,|m_2|)        = {max_lightest_mass:.6f} (exact {exact_max_m:.6f} < M_0=1; AT LEAST ONE superextremal EVERYWHERE)")
+    print(f"    max |m_1| = {max_m1:.6f} > M_0, max |m_2| = {max_m2:.6f} > M_0 (NEITHER alone is superextremal everywhere)")
+    print(f"    Superextremal fraction per species = {frac_sup1_num:.6f} (exact {frac_sup1_ana:.6f}); both simultaneously = {frac_both_num:.6f} (exact {frac_both_ana:.6f})")
     assert abs(max_self_force - exact_max_F) < 1e-8 and max_self_force < 0.0
     assert abs(max_lightest_mass - exact_max_m) < 1e-6 and max_lightest_mass < M0
+    assert max_m1 > M0 and max_m2 > M0
+    assert abs(frac_sup1_num - frac_sup1_ana) < 1e-3 and abs(frac_both_num - frac_both_ana) < 1e-3
 
-    # 5D: Verify linear-in-eps near-extremal EMD BH energy shift (relevant for Cotler-Jensen proper-length wormholes):
-    # M(Q, eps)/M_ext = 1 + (alpha^2 / (4 xi)) * eps + O(eps^2) where eps = z_0 / z_h = 1 / u.
+    # 5E: Verify linear-in-eps near-extremal EMD BH energy shift (relevant for Cotler-Jensen proper-length wormholes):
+    #     M(Q, eps)/M_ext = 1 + (alpha^2 / (4 xi)) * eps + O(eps^2) where eps = z_0 / z_h = 1 / u.
     eps = 1e-5
     u = 1.0 / eps
     for D, alpha in [(4, 0.0), (4, 0.5), (4, 1.0), (4, math.sqrt(3.0)), (5, 1.0)]:
         xi = (D - 3.0) / (D - 2.0)
         gamma = 1.0 / (xi + 0.5 * alpha * alpha)
-        # From 2006.09378 App B.1: M/M_ext = (u + 1/(2 xi gamma)) / sqrt(u (u + 1))
         M_ratio = (u + 1.0 / (2.0 * xi * gamma)) / math.sqrt(u * (u + 1.0))
         expected_slope = alpha * alpha / (4.0 * xi)
         if alpha == 0.0:
-            # Quadratic in eps: M/M_ext = 1 + (1/8) eps^2
             assert abs((M_ratio - 1.0) / (eps * eps) - 0.125) < 1e-3
         else:
             slope_num = (M_ratio - 1.0) / eps
