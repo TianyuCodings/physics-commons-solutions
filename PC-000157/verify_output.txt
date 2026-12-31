@@ -13,7 +13,7 @@ SECTION 1: THEOREM 1 — 4-SQUARE FACTORIZATION, S-WAVE SUM RULE & FLOORS
        Scheme B 136Xe: err(G04)=+6.06%, (G01-G04)_code/(G01-G04)_true = +0.326 (factor +3.07x)
        Scheme B 150Nd: err(G04)=+8.51%, (G01-G04)_code/(G01-G04)_true = -0.609 (factor -1.64x)
        Scheme B 238U : err(G04)=+10.86%, (G01-G04)_code/(G01-G04)_true = +0.242 (factor +4.13x)
-[PASS] Rank-4 positivity & all 5 Schur-complement floors verified across all 35 isotopes (Schemes A & B):
+[PASS] Rank-4 positivity, exact L^T L = H factorization, & all 5 NME/LEC-independent Schur floors (35 isotopes, A & B):
        Iso   | eta_R(A/B)    | 1/rt(eta_RM)(A/B) | 1/rt(eta_SM7)(A/B) | 1/rt(eta_E)(A) | 1/rt(eta_M)(A)
        48Ca  | 0.9980/0.9981 |   1.057 / 1.055     |    1.542 / 1.538     |     1.025      |     1.114
        76Ge  | 0.9838/0.9859 |   1.179 / 1.165     |    1.808 / 1.776     |     1.061      |     1.357
@@ -24,36 +24,82 @@ SECTION 1: THEOREM 1 — 4-SQUARE FACTORIZATION, S-WAVE SUM RULE & FLOORS
        150Nd | 0.9958/0.9975 |   1.087 / 1.066     |    1.609 / 1.562     |     1.039      |     1.174
        Max |A_nu| weakening from arbitrary A_R (Scheme A): 136Xe = 0.51%, 76Ge = 0.82%
 
-[PASS] Full-32-operator 2-isotope closure of rank-4 null mode via A_E (g_VL^E = g_VR^E = 0, Scheme A):
-       CDFT ('136Xe', '76Ge') : 32-op |C_VR^(6)| <= 3.58e-06, 32-op |A_nu(136Xe)| / 1-op <= 6.14
-       IBM2 ('136Xe', '76Ge') : 32-op |C_VR^(6)| <= 4.98e-06, 32-op |A_nu(136Xe)| / 1-op <= 4.75
-       QRPA ('136Xe', '130Te'): 32-op |C_VR^(6)| <= 1.92e-06, 32-op |A_nu(136Xe)| / 1-op <= 1.89
-       SM   ('136Xe', '76Ge') : 32-op |C_VR^(6)| <= 8.43e-06, 32-op |A_nu(136Xe)| / 1-op <= 4.37
-       Singular LEC hyperplane g_VL^E + g_VR^E = -(g_V^2/3)*M_F/M_F,sd range: [-0.288, -0.135]
+==============================================================================
+SECTION 2: THEOREM 2 — ALL-OPERATOR NON-A_nu RANK-4 NULL-MODE ANALYSIS
+==============================================================================
+[PASS] Critical E-amplitude blind valleys g_VR^{E,crit}(a) < 0 & 2-isotope det(K_E)=0 crossing:
+       CDFT: g_VR^E,crit in [-0.6071, -0.5680] (half-spread 3.3%), g_VL^E,crit in [+0.2981, +0.3243]
+             2-iso ('136Xe', '76Ge')  diag det(K_E)=0 at gE*=+0.472; A_E-only ratio (gE=0): gme=0->6.14x, +1->85.1x, -1->94.1x
+       IBM2: g_VR^E,crit in [-1.0123, -0.8622] (half-spread 8.0%), g_VL^E,crit in [+0.6305, +0.7962]
+             2-iso ('136Xe', '76Ge')  diag det(K_E)=0 at gE*=-0.186; A_E-only ratio (gE=0): gme=0->4.75x, +1->45.4x, -1->51.6x
+       QRPA: g_VR^E,crit in [-0.4710, -0.3471] (half-spread 15.1%), g_VL^E,crit in [+0.1748, +0.2760]
+             2-iso ('136Xe', '130Te') diag det(K_E)=0 at gE*=-0.060; A_E-only ratio (gE=0): gme=0->1.89x, +1->46.2x, -1->46.3x
+       SM  : g_VR^E,crit in [-0.4615, -0.4030] (half-spread 6.8%), g_VL^E,crit in [+0.2634, +0.3261]
+             2-iso ('136Xe', '76Ge')  diag det(K_E)=0 at gE*=-0.090; A_E-only ratio (gE=0): gme=0->4.37x, +1->146.6x, -1->152.1x
+
+[PASS] Exact unconditional all-32-op, all-LEC 4-isotope |C_VL^(6)| cap from Theorem 1 |A_M| floor (Next-Gen):
+       Scheme A: CDFT=1.23e-08, IBM2=7.12e-08, QRPA=5.13e-09, SM=4.05e-08
+       Scheme B: CDFT=1.26e-08, IBM2=7.33e-08, QRPA=5.36e-09, SM=4.24e-08
+
+[PASS] Reproduction of SM non-A_nu counterexample (Next-Gen 4-isotope limits, certified primal-dual gap < 1e-6):
+       --- Scheme A (SM nuDoBe, Next-Gen) ---
+       gE=-0.4, gme=+1.0: all_rh9= 93.70 meV (dual  93.70, gap=4.0e-12, free_RM= 93.70) | C_VL=+2.43e-08, C_VR=+6.59e-07 | min(1R+1M)=56.49, VR+RH9=53.25 | T/Tlim=[1.0, 3.25, 1.57, 1.0]
+       gE=-0.4, gme=-1.0: all_rh9=131.76 meV (dual 131.76, gap=4.1e-10, free_RM=131.76) | C_VL=-2.69e-08, C_VR=-7.40e-07 | min(1R+1M)=90.12, VR+RH9=72.28 | T/Tlim=[1.0, 2.71, 1.11, 1.0]
+       gE=+0.0, gme=+0.0: all_rh9=  4.60 meV (dual   4.60, gap=-1.7e-16, free_RM=  9.82) | C_VL=-3.12e-08, C_VR=-2.62e-08 | min(1R+1M)= 4.52, VR+RH9= 3.98 | T/Tlim=[1.0, 3.04, 1.0, 1.0]
+       gE=+0.0, gme=+1.0: all_rh9= 12.75 meV (dual  12.75, gap=3.2e-16, free_RM=261.07) | C_VL=+3.24e-08, C_VR=+2.85e-08 | min(1R+1M)= 8.68, VR+RH9= 4.14 | T/Tlim=[1.0, 2.83, 1.0, 1.0]
+       gE=+0.0, gme=-1.0: all_rh9= 14.39 meV (dual  14.39, gap=1.0e-15, free_RM=208.61) | C_VL=-3.18e-08, C_VR=-3.46e-08 | min(1R+1M)=10.12, VR+RH9= 5.74 | T/Tlim=[1.0, 2.91, 1.0, 1.0]
+       --- Scheme B (SM nuDoBe, Next-Gen) ---
+       gE=-0.4, gme=+1.0: all_rh9= 97.43 meV (dual  97.43, gap=2.0e-10, free_RM= 97.43) | C_VL=+2.56e-08, C_VR=+6.85e-07 | min(1R+1M)=59.15, VR+RH9=54.61 | T/Tlim=[1.0, 3.49, 1.59, 1.0]
+       gE=-0.4, gme=-1.0: all_rh9=135.80 meV (dual 135.80, gap=4.5e-09, free_RM=135.80) | C_VL=-2.81e-08, C_VR=-7.62e-07 | min(1R+1M)=92.63, VR+RH9=73.86 | T/Tlim=[1.0, 2.98, 1.17, 1.0]
+       gE=+0.0, gme=+0.0: all_rh9=  4.86 meV (dual   4.86, gap=0.0e+00, free_RM= 10.18) | C_VL=-3.33e-08, C_VR=-2.76e-08 | min(1R+1M)= 4.77, VR+RH9= 4.29 | T/Tlim=[1.0, 3.25, 1.0, 1.0]
+       gE=+0.0, gme=+1.0: all_rh9= 13.65 meV (dual  13.65, gap=4.7e-16, free_RM=268.14) | C_VL=+3.47e-08, C_VR=+3.09e-08 | min(1R+1M)= 9.21, VR+RH9= 4.53 | T/Tlim=[1.0, 3.04, 1.0, 1.0]
+       gE=+0.0, gme=-1.0: all_rh9= 15.30 meV (dual  15.30, gap=9.8e-16, free_RM=216.77) | C_VL=-3.41e-08, C_VR=-3.69e-08 | min(1R+1M)=10.56, VR+RH9= 6.09 | T/Tlim=[1.0, 3.11, 1.0, 1.0]
+[PASS] Verified: (i) scaled-down IO band [18.30, 48.48] meV hidden with T/T_lim >= 7.39x;
+       (ii) minimal 4-op (C_VL,C_VR,C_5R,C_6) at mu=2 GeV (g5NN=gVpiN=0, g6NN=1): gme=+1 -> 56.49 meV (Lam_5R=6.67, Lam_6=2.71 TeV); gme=-1 -> 90.12 meV (Lam_5R=6.05, Lam_6=2.47 TeV);
+       (iii) real-coefficient global optimality (500 complex tests); (iv) exact invariance under (g_VL^NN, g_VL^piN);
+       (v) g_VL^E=0, g_VR^E=-0.4, g_VL^me=0, g_VR^me=-1 alone reaches 103.61 meV (C_VR=-6.01e-07).
+
+[PASS] All-model non-A_nu hiding reach (Next-Gen 4-isotope limits, all_rh9, Schemes A & B):
+       --- Scheme A ---
+       CDFT (1-op=2.48): gE=0 [0:3.00, +1: 4.33, -1: 5.26, (+1,-1):3.92, (-1,+1):3.42, max[-1,1]^2= 5.26, -sqrt10:11.36] | gE=(-1,0): 7.32 | valley gE=-0.575 [0: 8.56, +1: 57.90, -1: 83.80 meV (C_VR=-5.8e-07)]
+       IBM2 (1-op=3.94): gE=0 [0:5.25, +1:13.78, -1:15.22, (+1,-1):5.97, (-1,+1):6.60, max[-1,1]^2=15.22, -sqrt10:36.84] | gE=(-1,0):20.86 | valley gE=-0.775 [0: 5.01, +1: 40.02, -1: 45.74 meV (C_VR=-4.4e-07)]
+       QRPA (1-op=3.09): gE=0 [0:3.75, +1: 4.61, -1: 5.87, (+1,-1):5.18, (-1,+1):3.90, max[-1,1]^2= 5.87, -sqrt10:11.88] | gE=(-1,0): 7.40 | valley gE=-0.425 [0: 6.42, +1: 19.42, -1: 32.80 meV (C_VR=-1.7e-07)]
+       SM   (1-op=3.74): gE=0 [0:4.60, +1:12.75, -1:14.39, (+1,-1):7.60, (-1,+1):6.41, max[-1,1]^2=14.39, -sqrt10:37.67] | gE=(-1,0):28.07 | valley gE=-0.400 [0:15.48, +1: 93.70, -1:131.76 meV (C_VR=-7.4e-07)]
+       --- Scheme B ---
+       CDFT (1-op=2.70): gE=0 [0:3.17, +1: 4.55, -1: 5.51, (+1,-1):4.12, (-1,+1):3.63, max[-1,1]^2= 5.51, -sqrt10:11.86] | gE=(-1,0): 7.65 | valley gE=-0.575 [0: 8.92, +1: 60.26, -1: 86.69 meV (C_VR=-6.0e-07)]
+       IBM2 (1-op=4.30): gE=0 [0:5.53, +1:14.39, -1:15.82, (+1,-1):6.27, (-1,+1):6.96, max[-1,1]^2=15.82, -sqrt10:38.25] | gE=(-1,0):21.61 | valley gE=-0.775 [0: 5.28, +1: 41.73, -1: 47.38 meV (C_VR=-4.5e-07)]
+       QRPA (1-op=3.37): gE=0 [0:3.95, +1: 4.93, -1: 6.19, (+1,-1):5.46, (-1,+1):4.17, max[-1,1]^2= 6.19, -sqrt10:12.59] | gE=(-1,0): 7.83 | valley gE=-0.425 [0: 6.66, +1: 20.30, -1: 34.04 meV (C_VR=-1.7e-07)]
+       SM   (1-op=4.08): gE=0 [0:4.86, +1:13.65, -1:15.30, (+1,-1):8.03, (-1,+1):6.86, max[-1,1]^2=15.30, -sqrt10:40.19] | gE=(-1,0):29.96 | valley gE=-0.400 [0:16.06, +1: 97.43, -1:135.80 meV (C_VR=-7.6e-07)]
+       SM Current limits (1-op=22.29 meV, Scheme A): gE=0 [0:26.90, -1:56.94] | gE=-0.4 [+1:599.53, -1:793.92 meV]
 
 ==============================================================================
-SECTION 2: ISHIDOSHIRO (2607.04932) RESOLUTION & 2026 AB INITIO DIM-9 TABLE
+SECTION 3: RESULT 3 — ISHIDOSHIRO (2607.04932) & 2026 AB INITIO DIM-9 TABLE
 ==============================================================================
-[PASS] QCD 1-loop RGEs (80 GeV -> 2 GeV): U_1=0.8160, U_23[0,0]=1.6178, U_45[1,1]=2.2550, U_67[0,0]=1.2589
+[PASS] QCD 1-loop RGEs (80 GeV -> 2 GeV): U_1=0.8160; U_23=[[1.6178, -0.2743], [-0.0686, 0.5893]]; U_45=[[0.9034, 0.0000], [0.4505, 2.2550]]; U_67=[[1.2589, -0.1498], [-0.0674, 0.7759]]
 [PASS] Exact reproduction of Ishidoshiro (2607.04932) spreads & algebraic root causes:
-       6(9):  QRPA 136Xe cancellation = 97.76% (rate supp = 1998x) -> spread 29.09x, Ge/Xe 716.11x, Mo/Xe 202.58x
-       1L(9): IBM2 100Mo GTPP=+0.303, TPP=-0.283, M_PP=+0.0209 (93.10% cancel) -> spread 108.07x, Mo/Xe 475.42x
+       m_bb : spread=  2.22x, Ge/Xe=  2.93x, Mo/Xe=  1.22x
+       3L(9): spread=  4.24x, Ge/Xe=  2.47x, Mo/Xe=  4.95x
+       6(9) : spread= 29.09x, Ge/Xe=716.11x, Mo/Xe=202.58x
+       1L(9): spread=108.07x, Ge/Xe=  2.49x, Mo/Xe=475.42x
+       6(9):  QRPA 136Xe M_sd^AP=-3.682, M_F,sd=-1.521, ratio=0.9776 (97.76%, rate supp = 1998x)
+       1L(9): IBM2 100Mo GTPP=+0.303, TPP=-0.283, M_PP=+0.0209 (93.10% cancel)
               With unknown_LECs=True: 1L(9) spread collapses 108.07x -> 3.36x, Mo/Xe 475.42x -> 5.12x
 [PASS] 2026 ab initio tensor enhancement M_T,sd^AP / M_GT,sd^AP in [+0.79, +1.29]; M_pipi internal cancellation [79.2%, 83.6%]
 
-[PASS] Complete 2026 ab initio 24-operator dim-9 LEFT table (Scheme B exact PSFs, 2025-26 limits):
-       Family   | Delta_GO(mW) Lam(TeV) | N3LO(mW)    Lam(TeV) | D_GO(2GeV)Lam | SM(mW)     | IBM2(mW)  
-       1L/R(p)  |   7.719e-07     4.11 |   5.722e-07     4.36 |     4.28 TeV  |  7.501e-07 |  1.343e-06
-       2L/R(p)  |   4.546e-08     7.23 |   4.091e-08     7.39 |     6.55 TeV  |  7.480e-08 |  7.545e-08
-       3L/R(p)  |   1.630e-07     5.60 |   1.467e-07     5.72 |     5.19 TeV  |  2.683e-07 |  2.706e-07
-       4L/R     |   2.800e-08     7.97 |   2.520e-08     8.14 |     6.49 TeV  |  4.608e-08 |  4.648e-08
-       5L/R     |   8.260e-09    10.18 |   7.434e-09    10.39 |     8.65 TeV  |  1.359e-08 |  1.371e-08
-       6,8(p)   |   6.497e-07     4.25 |   4.909e-07     4.50 |     4.10 TeV  |  5.567e-07 |  9.705e-07
-       7,9(p)   |   1.236e-06     3.74 |   9.341e-07     3.95 |     4.10 TeV  |  1.059e-06 |  1.847e-06
+[PASS] Complete 2026 ab initio 24-op dim-9 table at BENCHMARK LECs + common-sign NDA(+-) shifts (Scheme B exact PSFs, g_A=1.27 uniformly, mu=m_W):
+       Family   | D_GO |C|   Bench  NDA(+-)     | N3LO |C|   Bench  NDA(+-)     | SM |C|     | IBM2 |C|  
+       1L/R(p)  |  7.719e-07  4.11  2.95-- 4.62 |  5.722e-07  4.36  3.06-- 4.92 |  7.501e-07 |  1.343e-06
+       2L/R(p)  |  4.546e-08  7.23  11.17--11.64 |  4.091e-08  7.39  11.85--12.27 |  7.480e-08 |  7.545e-08
+       3L/R(p)  |  1.630e-07  5.60  8.05-- 8.52 |  1.467e-07  5.72  8.56-- 8.97 |  2.683e-07 |  2.706e-07
+       4L/R     |  2.800e-08  7.97  10.65--11.50 |  2.520e-08  8.14  11.35--12.10 |  4.608e-08 |  4.648e-08
+       5L/R     |  8.260e-09 10.18  11.15--13.13 |  7.434e-09 10.39  12.03--13.76 |  1.359e-08 |  1.371e-08
+       6,8(p)   |  6.497e-07  4.25  3.64-- 5.09 |  4.909e-07  4.50  3.96-- 5.41 |  5.567e-07 |  9.705e-07
+       7,9(p)   |  1.236e-06  3.74  3.20-- 4.47 |  9.341e-07  3.95  3.48-- 4.76 |  1.059e-06 |  1.847e-06
+       Opposite-sign NDA check for C_4L/R (g4^NN=-(4pi)^2, g5^NN=+(4pi)^2): Delta_GO=7.54 TeV (below bench 7.97 TeV), N3LO_LNL=8.29 TeV (bench 8.14 TeV)
        +5% inclusive radiative correction (2610.28742): |C| x 0.9759 (-2.41%), Lambda x 1.0049 (+0.49%)
 
 ==============================================================================
-SECTION 3: THEOREM 2 — SHORT-RANGE COLLINEARITY & MINIMAX BLIND-SPOT BOUNDS
+SECTION 4: THEOREM 3 — SHORT-RANGE COLLINEARITY & MINIMAX BLIND-SPOT BOUNDS
 ==============================================================================
 [PASS] 4-isotope short-range matrix [M_pipi, M_AP, M_F] collinearity across all 6 NME sets:
        Method     | ang(pipi,AP) | ang(pipi,F) | ang(AP,F) | s2/s1    | kappa(3) 
@@ -64,26 +110,25 @@ SECTION 3: THEOREM 2 — SHORT-RANGE COLLINEARITY & MINIMAX BLIND-SPOT BOUNDS
        QRPA       |      1.95°   |     4.65°   |    6.54°  |   0.0480 |     306.6
        SM         |      1.21°   |     1.93°   |    1.24°  |   0.0137 |     160.8
 
-[PASS] Exact 4-isotope Chebyshev minimax LEC blind-spot bounds (Scheme B exact PSFs, 2025-26 limits):
+[PASS] Exact 4-isotope Chebyshev minimax LEC blind-spot bounds across ALL 7 dim-9 families (Scheme B exact PSFs):
 
        --- Delta_GO ---
        C_1L/R: 1D g1piN*=+1.2608, weaken= 56.4x (Lam_min=1.83 TeV); 2D Todd box g*=(+0.750,+0.730), weaken=114.4x (Lam_min=1.59 TeV; unbdd 2D: 16925x)
-       C_2..5: g5NN*/(4pi)^2=-0.381, weaken= 59.3x (C_5L/R Lam_min=4.50 TeV vs 10.18 TeV)
-       C_6..9: (gVpiN/g6NN)*=+0.7006, weaken= 44.4x (C_6,8 Lam_min=1.99 TeV vs 4.25 TeV)
-       Zero-locus half-spreads: C_2..5=3.16%, C_1L/R=3.31%, C_6..9=4.12%; NME rel errs (C_1L/R)=[4.6, 1.4, 3.9, 3.2]%, (C_6..9)=[5.1, 1.5, 4.4, 3.6]%
-       1-sigma 4-iso exact-zero overlap: g1piN False [1.296,1.279], gVpiN/g6NN False [0.726,0.710]
+       C_2..5 (weaken=59.3x): 2L/R(p): g*=-0.101 -> 3.20 TeV, 3L/R(p): g*=+0.138 -> 2.48 TeV, 4L/R: g*=-0.187 -> 3.52 TeV, 5L/R: g*=-0.381 -> 4.50 TeV
+       C_6..9 (at fixed g6NN=g7NN=1): (gVpiN/g6NN)*=+0.7006, weaken= 44.4x -> C_6,8 Lam_min=1.99 TeV, C_7,9 Lam_min=1.75 TeV
+       Zero-locus half-spreads: C_2..5=3.16%, C_1L/R=3.31%, C_6..9=4.12%; 1-sigma 4-iso overlap: g1piN False [1.296,1.279], gVpiN/g6NN False [0.726,0.710]
 
        --- N3LO_LNL ---
        C_1L/R: 1D g1piN*=+1.2402, weaken= 35.7x (Lam_min=2.13 TeV); 2D Todd box g*=(+0.745,+0.730), weaken= 72.6x (Lam_min=1.85 TeV; unbdd 2D: 2724x)
-       C_2..5: g5NN*/(4pi)^2=-0.318, weaken= 43.4x (C_5L/R Lam_min=4.89 TeV vs 10.39 TeV)
-       C_6..9: (gVpiN/g6NN)*=+0.6784, weaken= 27.4x (C_6,8 Lam_min=2.32 TeV vs 4.50 TeV)
-       Zero-locus half-spreads: C_2..5=5.26%, C_1L/R=7.14%, C_6..9=9.02%; NME rel errs (C_1L/R)=[24.4, 30.7, 21.4, 21.3]%, (C_6..9)=[29.0, 35.0, 25.3, 25.1]%
-       1-sigma 4-iso exact-zero overlap: g1piN True [1.025,1.463], gVpiN/g6NN True [0.539,0.819]
+       C_2..5 (weaken=43.4x): 2L/R(p): g*=-0.084 -> 3.48 TeV, 3L/R(p): g*=+0.115 -> 2.69 TeV, 4L/R: g*=-0.156 -> 3.83 TeV, 5L/R: g*=-0.318 -> 4.89 TeV
+       C_6..9 (at fixed g6NN=g7NN=1): (gVpiN/g6NN)*=+0.6784, weaken= 27.4x -> C_6,8 Lam_min=2.32 TeV, C_7,9 Lam_min=2.04 TeV
+       Zero-locus half-spreads: C_2..5=5.26%, C_1L/R=7.14%, C_6..9=9.02%; 1-sigma 4-iso overlap: g1piN True [1.025,1.463], gVpiN/g6NN True [0.539,0.819]
+       N3LO_LNL Todd et al. component rel. unc.: 13.8--30.0%; propagated zero-locus rel. unc.: 21.3--35.0%
 
 ==============================================================================
-SECTION 4: MATCHED 2026 AB INITIO m_bb + SAME-CHIRALITY DIM-9 INTERFERENCE
+SECTION 5: RESULT 5 — MATCHED 2026 AB INITIO m_bb + DIM-9 INTERFERENCE
 ==============================================================================
-[PASS] NuFIT 6.0 IO (m_lightest=0): bfp [18.30, 48.48] meV; 3sigma [14.41, 49.30] meV
+[PASS] NuFIT 6.0 IO (m_lightest=0): bfp [18.30, 48.48] meV; 3sigma [14.41, 49.35] meV
 [PASS] 2026 ab initio separation angles & multi-isotope m_bb minimax bounds (Kotila & Iachello G^{0nu}):
        Delta_GO vs M_pipi: ang= 8.19° | Cur:  90.3-> 953.8 meV (10.6x) | NextGen: 15.2->127.3 meV ( 8.4x; L2 12.4-> 94.6 meV)
        Delta_GO vs M_AP  : ang= 8.74° | Cur:  90.3-> 900.4 meV (10.0x) | NextGen: 15.2->120.0 meV ( 7.9x; L2 12.4-> 89.4 meV)
@@ -102,4 +147,4 @@ SECTION 4: MATCHED 2026 AB INITIO m_bb + SAME-CHIRALITY DIM-9 INTERFERENCE
        QRPA: ang=4.77° | Cur weakening=20.4x | NextGen weakening=16.6x
        SM  : ang=1.22° | Cur weakening=69.6x | NextGen weakening=69.4x
 
-ALL VERIFICATION CHECKS PASSED SUCCESSFULLY (EXIT 0).
+ALL VERIFICATION CHECKS PASSED SUCCESSFULLY IN 10.79 s (EXIT 0).

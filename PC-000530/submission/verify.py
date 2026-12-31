@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
 """
 Standalone Verification Script for Physics Commons Problem PC-000530 (PC-530):
-Thermodynamic Origin of Supercooled Water's Response Anomalies.
+Thermodynamic Origin of Supercooled Water's Response Anomalies (Revised).
 
 Dependencies: Python 3 stdlib, numpy, scipy ONLY. No network, no external files.
-Reproduces every analytical identity, experimental bound, nested global EoS fit,
-indistinguishability calculation, empirical Prigogine-Defay test, and equilibrium
-MF + 3D Ising two-scale-factor C_V budget reported in SOLUTION.md.
+Reproduces every analytical identity, audited 1/T-field shape bound, explicit
+Theorem 1C counterexample/withdrawal audit, strictly converged multi-start
+nested & competing EoS fits (both constrained and unconstrained, linear-T and
+van 't Hoff 1/T fields), indistinguishability map, empirical Prigogine-Defay
+test, and equilibrium MF + 3D Ising two-scale-factor C_V budget reported in
+SOLUTION.md and CHANGES.md.
 """
 import math, json, zlib, base64, hashlib, time
 import numpy as np
-from scipy.optimize import least_squares, brentq
+from scipy.optimize import least_squares, brentq, minimize_scalar
 from scipy.interpolate import UnivariateSpline
 
 # =============================================================================
@@ -332,10 +335,11 @@ class Holten2014:
         gam_bg = Alp_bg / Kap_bg
         dCV_schur = (T / rho) * Kap_bg * (m_phi - gam_bg)**2 * (1.0 - Kap_bg / Kap)
         return dict(rho=rho, kappa=Kap*1e6, alpha=Alp, cp=CP, cv=CV, w=w,
-                    kap_bg=Kap_bg*1e6, cv_bg=CV_bg, dcv_err=abs((CV - CV_bg) - dCV_schur)*M_H2O, m_phi=m_phi*1e-6)
+                    kap_bg=Kap_bg*1e6, cv_bg=CV_bg, dcv_err=abs((CV - CV_bg) - dCV_schur)*M_H2O,
+                    m_phi=m_phi*1e-6, Lt=Lt)
 
 # =============================================================================
-# 2. Nested EoS Models & Fast Analytical-Jacobian Fitter
+# 2. Nested & Competing EoS Models + Exact Logit Solver + Multi-Start Fitter
 # =============================================================================
 def make_poly_powers(D=5):
     return [(m, deg - m) for deg in range(1, D + 1) for m in range(deg + 1) if (m, deg - m) != (1, 0)]
@@ -363,32 +367,41 @@ def constant_water_cbg(pows):
     return c
 
 def solve_xe_vec(Lt_arr, Wt_arr):
+    """Exact safeguarded Newton solver in logit variable u = ln(x/(1-x)) for L + u - W*tanh(u/2) = 0.
+    Achieves machine-precision residuals (<1e-14) even at large |L| where x ~ 1e-20."""
     if np.all(Wt_arr == 0.0):
-        return 1.0 / (1.0 + np.exp(np.clip(Lt_arr, -500.0, 500.0)))
+        u_clip = np.clip(-Lt_arr, -500.0, 500.0)
+        pos = u_clip >= 0.0
+        out = np.empty_like(u_clip, dtype=float)
+        out[pos] = 1.0 / (1.0 + np.exp(-u_clip[pos]))
+        eu = np.exp(u_clip[~pos])
+        out[~pos] = eu / (1.0 + eu)
+        return out
     flip = Lt_arr < 0
     L = np.abs(Lt_arr); W = Wt_arr
-    hi = np.full_like(L, 0.5, dtype=float)
+    u_lo = -L - np.maximum(W, 0.0) - 1e-12
     mW = W > 2.0
-    if np.any(mW): hi[mW] = 0.5 * (1.0 - np.sqrt(np.maximum(0.0, 1.0 - 2.0 / W[mW])))
-    lo = np.maximum(np.minimum(0.5 * hi, np.exp(-np.minimum(L + np.maximum(W, 0.0) + 4.0, 700.0))), 1e-300)
-    a = lo.copy(); b = hi.copy()
-    m0 = (L < 1e-15) & (~mW)
-    for _ in range(5):
-        mid = 0.5 * (a + b)
-        pos = (L + np.log(mid / (1.0 - mid)) + W * (1.0 - 2.0 * mid)) > 0
-        b = np.where(pos, mid, b); a = np.where(pos, a, mid)
-    x = 0.5 * (a + b)
-    for _ in range(12):
-        f = L + np.log(x / (1.0 - x)) + W * (1.0 - 2.0 * x)
-        done = np.abs(f) < 1e-13
-        if np.all(done): break
+    u_hi = np.where(mW, -2.0 * np.arccosh(np.sqrt(np.maximum(W * 0.5, 1.0))), 0.0)
+    u = np.clip(-L - W * np.tanh(0.5 * L), u_lo, u_hi)
+    a = u_lo.copy(); b = u_hi.copy()
+    for _ in range(25):
+        th = np.tanh(0.5 * u)
+        f = L + u - W * th
+        done = np.abs(f) < 1e-14 * (1.0 + L)
+        if np.all(done):
+            break
         pos = f > 0
-        b = np.where((~done) & pos, x, b); a = np.where((~done) & (~pos), x, a)
-        df = 1.0 / (x * (1.0 - x)) - 2.0 * W
-        xn = x - np.where((~done) & (df > 1e-14), f / df, 0.0)
-        bad = (xn <= a) | (xn >= b) | (~np.isfinite(xn))
-        x = np.where(done, x, np.where(bad, 0.5 * (a + b), xn))
-    x = np.where(m0, 0.5, x)
+        b = np.where((~done) & pos, u, b)
+        a = np.where((~done) & (~pos), u, a)
+        df = 1.0 - 0.5 * W * (1.0 - th * th)
+        safe_df = np.where(df > 1e-14, df, 1.0)
+        step = np.where((~done) & (df > 1e-14), f / safe_df, 0.0)
+        un = u - step
+        bad = (un <= a) | (un >= b) | (~np.isfinite(un))
+        u = np.where(done, u, np.where(bad, 0.5 * (a + b), un))
+    u = np.where((L == 0.0) & (~mW), 0.0, u)
+    eu = np.exp(np.clip(u, -700.0, 0.0))
+    x = eu / (1.0 + eu)
     return np.where(flip, 1.0 - x, x)
 
 def anom_dispatch(mode, T, P_MPa, theta, fixed_extra=None):
@@ -407,6 +420,24 @@ def anom_dispatch(mode, T, P_MPa, theta, fixed_extra=None):
         gtt_an = A * q * (q - 1.0) * Dqm2
         gtp_an = Ap * q * Dqm1 + A * q * (q - 1.0) * Dqm2 * Dp
         gpp_an = 2.0 * Ap * q * Dqm1 * Dp + A * q * (q - 1.0) * Dqm2 * (Dp**2) + A * q * Dqm1 * Dpp
+        return v_an, -gpp_an, gtp_an, -gtt_an
+
+    if mode in ('VH_ideal_SF', 'VH_cluster_SF'):
+        # Exact constant-dH, dS (1/T van 't Hoff field) two-state / cluster model:
+        # g_ex = x * lam * (That - TW_hat(pi)) + (That/N_cl) * [x ln x + (1-x) ln(1-x)]
+        T0_K, lam, a1, a2 = theta[0], theta[1], theta[2], theta[3]
+        N_cl = theta[4] if mode == 'VH_cluster_SF' else 1.0
+        TW_hat = T0_K / T_ref - a1 * pi - a2 * pi**2
+        L = lam * (1.0 - TW_hat / That)
+        x = solve_xe_vec(N_cl * L, np.zeros_like(L))
+        x1mx = x * (1.0 - x)
+        chi_g = (N_cl * x1mx) / That
+        gxt = lam * (TW_hat / That)
+        gxp = lam * (a1 + 2.0 * a2 * pi)
+        v_an = x * gxp
+        gpp_an = x * (2.0 * lam * a2) - chi_g * (gxp**2)
+        gtp_an = -chi_g * gxt * gxp
+        gtt_an = -chi_g * (gxt**2)
         return v_an, -gpp_an, gtp_an, -gtt_an
 
     th = theta if fixed_extra is None else np.concatenate([theta[:4], fixed_extra, theta[4:]])
@@ -444,11 +475,13 @@ def anom_dispatch(mode, T, P_MPa, theta, fixed_extra=None):
     gtt_an = 2.0 * x * Lt - chi_g * (gxt**2)
     return v_an, -gpp_an, gtp_an, -gtt_an
 
-def fit_model(mode, pack, pows, theta_init, bounds, fixed_extra=None, c_bg_warm=None, max_nfev=300):
+def fit_model_converged(mode, pack, pows, starts, bounds, fixed_extra=None, c_bg_warm=None,
+                        max_nfev_pass=500, max_restarts=8, tol_chi2=1e-5, central_polish=False):
+    """Multi-start + iterated TRF restarts until strict stationarity and restart-invariance (<1e-4)."""
     T_all, P_all, val_all, sig_all = pack['T'], pack['P'], pack['val'], pack['sig']
     sl = pack['slices']; Ntot = pack['N']; That_all = T_all / T_ref
     Bp, Btt, Btp, Bpp = eval_poly_basis(T_all, P_all, pows)
-    K_bg = len(pows); n_th = len(theta_init)
+    K_bg = len(pows); n_th = len(starts[0])
     s_rho, s_kap, s_alp, s_cp, s_w = sl['rho'], sl['kappa'], sl['alpha'], sl['cp'], sl['w']
     That_cp = That_all[s_cp]; inv_sig = 1.0 / sig_all
 
@@ -486,40 +519,94 @@ def fit_model(mode, pack, pows, theta_init, bounds, fixed_extra=None, c_bg_warm=
         out = eval_fields(params[:n_th], params[n_th:])
         return np.full(Ntot, 1e4) if out is None else out[0]
 
-    def jac_fn(params):
-        theta, c_bg = params[:n_th], params[n_th:]
-        base = eval_fields(theta, c_bg)
-        if base is None: return np.zeros((Ntot, n_th + K_bg))
-        r0 = base[0]
-        J = np.empty((Ntot, n_th + K_bg), dtype=float)
-        J[:, n_th:] = jac_cbg(*base[1:])
-        for j in range(n_th):
-            h = 1e-6 * max(1.0, abs(theta[j]))
-            tp = theta.copy(); tp[j] += h
-            op = eval_fields(tp, c_bg)
-            if op is not None: J[:, j] = (op[0] - r0) / h
-            else:
-                tm = theta.copy(); tm[j] -= h
-                om = eval_fields(tm, c_bg)
-                J[:, j] = (r0 - om[0]) / h if om is not None else 0.0
-        return J
+    def make_jac(use_central):
+        def jac_fn(params):
+            theta, c_bg = params[:n_th], params[n_th:]
+            base = eval_fields(theta, c_bg)
+            if base is None: return np.zeros((Ntot, n_th + K_bg))
+            r0 = base[0]
+            J = np.empty((Ntot, n_th + K_bg), dtype=float)
+            J[:, n_th:] = jac_cbg(*base[1:])
+            for j in range(n_th):
+                h = 1e-6 * max(1.0, abs(theta[j]))
+                tp = theta.copy(); tp[j] += h
+                op = eval_fields(tp, c_bg)
+                if use_central:
+                    tm = theta.copy(); tm[j] -= h
+                    om = eval_fields(tm, c_bg)
+                    if op is not None and om is not None: J[:, j] = (op[0] - om[0]) / (2.0 * h)
+                    elif op is not None: J[:, j] = (op[0] - r0) / h
+                    elif om is not None: J[:, j] = (r0 - om[0]) / h
+                    else: J[:, j] = 0.0
+                else:
+                    if op is not None: J[:, j] = (op[0] - r0) / h
+                    else:
+                        tm = theta.copy(); tm[j] -= h
+                        om = eval_fields(tm, c_bg)
+                        J[:, j] = (r0 - om[0]) / h if om is not None else 0.0
+            return J
+        return jac_fn
 
-    c_start = constant_water_cbg(pows) if c_bg_warm is None else c_bg_warm.copy()
-    if eval_fields(theta_init, c_start) is None: c_start = constant_water_cbg(pows)
-    sol_bg = least_squares(lambda c: np.full(Ntot, 1e4) if eval_fields(theta_init, c) is None else eval_fields(theta_init, c)[0],
-                           c_start, jac=lambda c: np.zeros((Ntot, K_bg)) if eval_fields(theta_init, c) is None else jac_cbg(*eval_fields(theta_init, c)[1:]),
-                           method='trf', x_scale='jac', ftol=1e-8, xtol=1e-8, max_nfev=80)
     if n_th == 0:
-        sol = sol_bg
+        c_start = constant_water_cbg(pows) if c_bg_warm is None else c_bg_warm.copy()
+        sol = least_squares(lambda c: np.full(Ntot, 1e4) if eval_fields(np.array([]), c) is None else eval_fields(np.array([]), c)[0],
+                            c_start,
+                            jac=lambda c: np.zeros((Ntot, K_bg)) if eval_fields(np.array([]), c) is None else jac_cbg(*eval_fields(np.array([]), c)[1:]),
+                            method='trf', x_scale='jac', ftol=1e-11, xtol=1e-11, gtol=1e-11, max_nfev=300)
+        chi2 = float(np.sum(sol.fun**2))
+        brk = {p: float(np.sum(sol.fun[sl[p]]**2)) for p in ['rho', 'kappa', 'alpha', 'cp', 'w']}
+        return sol, chi2, brk, 0.0
+
+    jac_fwd = make_jac(False)
+    jac_cen = make_jac(True)
+    lb = np.concatenate([bounds[0], np.full(K_bg, -np.inf)])
+    ub = np.concatenate([bounds[1], np.full(K_bg,  np.inf)])
+
+    best_sol = None; best_chi2 = float('inf'); best_brk = None
+    for th_init in starts:
+        th_init = np.clip(np.array(th_init, dtype=float), bounds[0] + 1e-7, bounds[1] - 1e-7)
+        c_start = constant_water_cbg(pows) if c_bg_warm is None else c_bg_warm.copy()
+        if eval_fields(th_init, c_start) is None: c_start = constant_water_cbg(pows)
+        if eval_fields(th_init, c_start) is None: continue
+        sol_bg = least_squares(
+            lambda c: np.full(Ntot, 1e4) if eval_fields(th_init, c) is None else eval_fields(th_init, c)[0],
+            c_start,
+            jac=lambda c: np.zeros((Ntot, K_bg)) if eval_fields(th_init, c) is None else jac_cbg(*eval_fields(th_init, c)[1:]),
+            method='trf', x_scale='jac', ftol=1e-8, xtol=1e-8, max_nfev=80
+        )
+        p_cur = np.concatenate([th_init, sol_bg.x])
+        chi2_prev = float('inf')
+        jfn = jac_cen if central_polish else jac_fwd
+        for _ in range(max_restarts):
+            sol = least_squares(res_fn, p_cur, jac=jfn, bounds=(lb, ub), method='trf', x_scale='jac',
+                                ftol=1e-10, xtol=1e-10, gtol=1e-10, max_nfev=max_nfev_pass)
+            chi2_cur = float(np.sum(sol.fun**2))
+            p_cur = sol.x.copy()
+            dchi2 = chi2_prev - chi2_cur
+            chi2_prev = chi2_cur
+            if sol.status > 0 and abs(dchi2) < tol_chi2:
+                break
+        if chi2_cur < best_chi2:
+            best_chi2 = chi2_cur; best_sol = sol
+            best_brk = {p: float(np.sum(sol.fun[sl[p]]**2)) for p in ['rho', 'kappa', 'alpha', 'cp', 'w']}
+
+    # Independent restart-invariance check with central FD Jacobian from returned optimum
+    sol_chk = least_squares(res_fn, best_sol.x, jac=jac_cen, bounds=(lb, ub), method='trf', x_scale='jac',
+                            ftol=1e-11, xtol=1e-11, gtol=1e-11, max_nfev=max_nfev_pass)
+    c2_chk = float(np.sum(sol_chk.fun**2))
+    if c2_chk < best_chi2:
+        best_chi2 = c2_chk; best_sol = sol_chk
+        best_brk = {p: float(np.sum(sol_chk.fun[sl[p]]**2)) for p in ['rho', 'kappa', 'alpha', 'cp', 'w']}
+        sol_chk2 = least_squares(res_fn, best_sol.x, jac=jac_cen, bounds=(lb, ub), method='trf', x_scale='jac',
+                                 ftol=1e-11, xtol=1e-11, gtol=1e-11, max_nfev=max_nfev_pass)
+        dchk = max(0.0, best_chi2 - float(np.sum(sol_chk2.fun**2)))
+        if float(np.sum(sol_chk2.fun**2)) < best_chi2:
+            best_chi2 = float(np.sum(sol_chk2.fun**2)); best_sol = sol_chk2
+            best_brk = {p: float(np.sum(sol_chk2.fun[sl[p]]**2)) for p in ['rho', 'kappa', 'alpha', 'cp', 'w']}
     else:
-        p0 = np.concatenate([theta_init, sol_bg.x])
-        lb = np.concatenate([bounds[0], np.full(K_bg, -np.inf)])
-        ub = np.concatenate([bounds[1], np.full(K_bg,  np.inf)])
-        sol = least_squares(res_fn, p0, jac=jac_fn, bounds=(lb, ub), method='trf', x_scale='jac',
-                            ftol=1e-9, xtol=1e-9, gtol=1e-9, max_nfev=max_nfev)
-    chi2 = float(np.sum(sol.fun**2))
-    brk = {p: float(np.sum(sol.fun[sl[p]]**2)) for p in ['rho', 'kappa', 'alpha', 'cp', 'w']}
-    return sol, chi2, brk
+        dchk = max(0.0, best_chi2 - c2_chk)
+    assert dchk < 1e-4, f"Restart invariance failed for {mode}: dchk={dchk:.2e}"
+    return best_sol, best_chi2, best_brk, dchk
 
 def eval_model_at(mode, params, n_th, pows, T, P_MPa, fixed_extra=None):
     theta, c_bg = params[:n_th], params[n_th:]
@@ -577,11 +664,21 @@ def main():
     pows = make_poly_powers(D=5)
     print(f"Loaded embedded dataset: N={pack['N']} bulk points, N_holdout={len(mT)} Mishima kappa_T (checksum={DATA_SHA256_PREFIX})")
 
+    # Verify logit-space solver accuracy up to L=25, W=2.5
+    Ls_chk = np.array([0.01, 0.5, 2.0, 5.0, 10.0, 18.0, 25.0])
+    max_xe_res = 0.0
+    for Wc in [0.001, 1.0, 1.8, 2.2]:
+        Ws_chk = np.full_like(Ls_chk, Wc)
+        xs_chk = solve_xe_vec(Ls_chk, Ws_chk)
+        res_chk = Ls_chk + np.log(xs_chk / (1.0 - xs_chk)) + Ws_chk * (1.0 - 2.0 * xs_chk)
+        max_xe_res = max(max_xe_res, float(np.max(np.abs(res_chk))))
+    assert max_xe_res < 1e-13
+    print(f"  Verified exact logit-space xe solver (L<=25, W<=2.2): max residual = {max_xe_res:.2e}")
+
     # -------------------------------------------------------------------------
-    # BLOCK 1: Reference IAPWS-G12-15 Benchmark, Schur Identity & Negative-kbg Audit
+    # BLOCK 1: Reference IAPWS-G12-15 Benchmark, Schur Identity & Derivative Checks
     # -------------------------------------------------------------------------
     print("\n=== BLOCK 1: IAPWS-G12-15 (HOLTEN 2014) BENCHMARK & EXACT SCHUR IDENTITY ===")
-    # Table IV of arXiv:1403.6777 exact reference check points: (T, P_MPa, rho_ref, cp_ref_JkgK)
     tab4 = [(273.15, 0.101325, 999.84229, 4218.3002),
             (235.15, 0.101325, 968.09999, 5997.5632),
             (250.0,  200.0,   1090.45677, 3708.3902),
@@ -594,7 +691,9 @@ def main():
         assert abs(e['rho'] - r_t) < 1e-4 and abs(e['cp'] - cp_t) < 1e-3
     assert max_schur_err < 1e-11
     h14_250 = Holten2014.eval(250.0, 0.101325); h14_228 = Holten2014.eval(228.25, 0.101325)
-    assert h14_250['kap_bg'] < 0.0 and h14_228['kap_bg'] < 0.0
+    h14_Tc = Holten2014.eval(228.2, 0.0)
+    dS_h14 = Rm * h14_Tc['Lt']
+    assert h14_250['kap_bg'] < 0.0 and h14_228['kap_bg'] < 0.0 and abs(dS_h14 - 24.7539) < 0.01
     chi2_h14 = {}
     for prop in ['rho', 'kappa', 'alpha', 'cp', 'w']:
         s = pack['slices'][prop]
@@ -604,9 +703,10 @@ def main():
     mish_h14 = float(np.sum(((m_h14 - mK) / mS)**2)) / len(mT)
     print(f"  Table IV match verified; max Schur-complement identity error = {max_schur_err:.2e} J/(mol K)")
     print(f"  Holten2014 chi2 = {sum(chi2_h14.values()):.1f} (red={sum(chi2_h14.values())/pack['N']:.3f}), holdout Mishima = {mish_h14:.3f}")
+    print(f"  Holten2014 conversion entropy at (228.2 K, 0 MPa): R*Lt(0,0) = {dS_h14:.2f} J/(mol K) (> fusion entropy 22.00 J/(mol K))")
     print(f"  Holten2014 negative-background artifact: kT_bg(250K)={h14_250['kap_bg']*1e4:.2f}e-4, kT_bg(228.25K)={h14_228['kap_bg']*1e4:.2f}e-4 /MPa -> Cv drops to {h14_228['cv']*M_H2O:.2f} J/(mol K)")
 
-    # Finite-difference verification of nested expW derivatives
+    # Finite-difference verification of both expW (linear-T) and VH_cluster_SF (1/T van 't Hoff) derivatives
     T0t, P0t, eT, eP = 248.0, 75.0, 1e-2, 1e-2
     dt, dp = eT / T_ref, eP / P_scale
     tht = np.array([225.0, 2.8, 0.12, 0.025, 2.3, 1.65, 0.6])
@@ -622,190 +722,403 @@ def main():
                  abs(Hpp_a[0] + (g_ex(T0t, P0t+eP) - 2*g0 + g_ex(T0t, P0t-eP)) / dp**2),
                  abs(Htt_a[0] + (g_ex(T0t+eT, P0t) - 2*g0 + g_ex(T0t-eT, P0t)) / dt**2))
     assert fd_err < 1e-6
-    print(f"  Analytical derivatives of nested expW EoS verified by finite differences: max err = {fd_err:.2e}")
+
+    th_vh = np.array([225.0, 2.8, 0.12, 0.025, 3.5])
+    def g_vh(t, p):
+        Th = t / T_ref; pp = p / P_scale
+        TWh = th_vh[0]/T_ref - th_vh[2]*pp - th_vh[3]*pp**2
+        L = th_vh[1]*(1.0 - TWh/Th); N = th_vh[4]
+        x = 1.0 / (1.0 + math.exp(N*L))
+        return x*th_vh[1]*(Th - TWh) + (Th/N)*(x*math.log(x) + (1-x)*math.log(1-x))
+    g0v = g_vh(T0t, P0t)
+    vv, Hppv, Htpv, Httv = anom_dispatch('VH_cluster_SF', np.array([T0t]), np.array([P0t]), th_vh)
+    fd_err_vh = max(abs(vv[0] - (g_vh(T0t, P0t+eP) - g_vh(T0t, P0t-eP)) / (2*dp)),
+                    abs(Hppv[0] + (g_vh(T0t, P0t+eP) - 2*g0v + g_vh(T0t, P0t-eP)) / dp**2),
+                    abs(Httv[0] + (g_vh(T0t+eT, P0t) - 2*g0v + g_vh(T0t-eT, P0t)) / dt**2),
+                    abs(Htpv[0] - (g_vh(T0t+eT, P0t+eP) - g_vh(T0t+eT, P0t-eP) - g_vh(T0t-eT, P0t+eP) + g_vh(T0t-eT, P0t-eP)) / (4*dt*dp)))
+    assert fd_err_vh < 1e-6
+    print(f"  Analytical derivatives verified by FD: expW max err = {fd_err:.2e}, van 't Hoff (1/T) max err = {fd_err_vh:.2e}")
 
     # -------------------------------------------------------------------------
-    # BLOCK 2: Pillar 1 — Exact Cooperativity Bounds, Universal Shape & Log-Convexity
+    # BLOCK 2: Pillar 1 — Audited Theorem 1A (Model Assumption & Schottky Shift),
+    #          Audited 1/T-Field Theorem 1B, and Theorem 1C Counterexample/Withdrawal
     # -------------------------------------------------------------------------
-    print("\n=== BLOCK 2: PILLAR 1 — COOPERATIVITY BOUNDS, SHAPE THEOREM & LOG-CONVEXITY ===")
+    print("\n=== BLOCK 2: PILLAR 1 — AUDITED THEOREMS 1A & 1B + THEOREM 1C WITHDRAWAL AUDIT ===")
+    # Theorem 1A: Model-assumption benchmark (dS_conv <= dS_melt = 22.00 J/(mol K), NOT a Third-Law bound)
+    dS_melt = 6008.0 / 273.15
+    s_melt = dS_melt / Rm
+    dCp_TW_ideal = 0.25 * (dS_melt**2) / Rm
+    res_sch1 = minimize_scalar(lambda u: -Rm*(u**2)*math.exp(u-s_melt)/((1.0+math.exp(u-s_melt))**2), bounds=(0.1, 15.0), method='bounded')
+    dCp_sch_ideal = -res_sch1.fun; Tmax_TW_ideal = s_melt / res_sch1.x
+
+    s_h14 = dS_h14 / Rm
+    dCp_TW_h14 = 0.25 * (dS_h14**2) / Rm
+    res_sch_h14 = minimize_scalar(lambda u: -Rm*(u**2)*math.exp(u-s_h14)/((1.0+math.exp(u-s_h14))**2), bounds=(0.1, 15.0), method='bounded')
+    dCp_sch_h14 = -res_sch_h14.fun
+
+    ang_arr = np.array(db['emp01']['ang'])
+    Cp_236 = float(ang_arr[np.argmin(np.abs(ang_arr[:,0] - 236.0)), 1]) * M_H2O
+    N_eff_228_TW = 4.0 * Rm * (218.0 - 70.0) / (dS_melt**2)
+    N_eff_228_2sig_TW = 4.0 * Rm * (198.0 - 75.0) / (dS_melt**2)
+    def max_dcp_vh(N, s_val):
+        r = minimize_scalar(lambda u: -Rm*N*(u**2)*math.exp(N*(u-s_val))/((1.0+math.exp(N*(u-s_val)))**2) if abs(N*(u-s_val))<500 else 0.0,
+                            bounds=(max(0.01, s_val-10.0/N), s_val+10.0/N), method='bounded')
+        return -r.fun
+    N_req_vh_cent = brentq(lambda N: max_dcp_vh(N, s_melt) - 148.0, 1.0, 30.0)
+    N_req_vh_2sig = brentq(lambda N: max_dcp_vh(N, s_melt) - 123.0, 1.0, 30.0)
+    N_eff_228_h14 = 4.0 * Rm * (218.0 - 70.0) / (dS_h14**2)
+
+    print("  [Theorem 1A — Model-Assumption Benchmark (NOT a Third-Law bound)]")
+    print(f"    Under assumption dS_conv <= dS_melt = {dS_melt:.2f} J/(mol K) (N=1, w=0):")
+    print(f"      At Widom locus (x=1/2): dCp_fl(TW) <= {dCp_TW_ideal:.2f} J/(mol K); exact van 't Hoff Schottky max <= {dCp_sch_ideal:.2f} J/(mol K) (at Tmax/TW={Tmax_TW_ideal:.4f})")
+    print(f"      Pathak (228.9 K, 218+/-10): N_eff >= {N_eff_228_TW:.2f} (x=1/2) / {N_req_vh_cent:.2f} (exact van 't Hoff) [central bg=70]; >= {N_eff_228_2sig_TW:.2f} / {N_req_vh_2sig:.2f} [-2sig, bg=75]")
+    print(f"    Under IAPWS-G12-15 scale dS_conv = {dS_h14:.2f} J/(mol K): dCp_fl(TW)={dCp_TW_h14:.2f}, van 't Hoff max={dCp_sch_h14:.2f} J/(mol K) -> N_eff >= {N_eff_228_h14:.2f}")
+    assert abs(dCp_TW_ideal - 14.55) < 0.01 and abs(dCp_sch_ideal - 21.88) < 0.01
+
+    # Theorem 1B: Exact field-space shape invariants & audited 1/T-field (+ T^-2 prefactor) peak-width-to-tail test
     def L_half(wt):
         s = math.sqrt((2.0 - wt) / (4.0 - wt))
         return 2.0 * math.atanh(s) - wt * s
     def I_inv(wt): return L_half(wt) / (2.0 - wt)
-    def K_max(wt): return 0.0 if wt <= 0.5 else 0.25 * (math.sqrt(3.0 * wt) - math.sqrt(2.0 - wt))**2
-    def wt_min_K(K): return 0.5 if K <= 0.0 else (2.0 if K >= 1.5 else 0.5 * (1.0 + K + math.sqrt(3.0 * K * (2.0 - K))))
+    def chi_ratio(L, wt):
+        x = solve_xe_vec(np.array([L]), np.array([wt]))[0]
+        y = x * (1.0 - x)
+        return 2.0 * (2.0 - wt) * y / (1.0 - 2.0 * wt * y)
     def R_shape(z, wt):
         if wt >= 2.0:
             s = brentq(lambda s: s + s**3/3.0 - (4.0/3.0)*abs(z), 0.0, max(10.0, (4.0*abs(z))**(1.0/3.0)+2.0))
             return 1.0 / (1.0 + s*s)
-        Lh = L_half(wt)
-        x = solve_xe_vec(np.array([abs(z)*Lh]), np.array([wt]))[0]
-        y = x * (1.0 - x)
-        return 2.0 * (2.0 - wt) * y / (1.0 - 2.0 * wt * y)
-
-    # Verify K_max(wt), wt_min(K), and r_inf = 1 - 1/(2*wt) by central FD
-    for wt in [0.8, 1.0, 1.5, 1.8, 1.95]:
-        u_s = math.sqrt((2.0 - wt) / (3.0 * wt)); x_s = 0.5 * (1.0 - math.sqrt(u_s))
-        Lt_s = -math.log(x_s / (1.0 - x_s)) - wt * (1.0 - 2.0 * x_s)
-        h = 1e-4 * max(0.05, Lt_s)
-        def lchi(Lt):
-            xx = solve_xe_vec(np.array([Lt]), np.array([wt]))[0]
-            yy = xx * (1.0 - xx)
-            return math.log(yy / (1.0 - 2.0 * wt * yy))
-        K_fd = ((lchi(Lt_s+h) - 2*lchi(Lt_s) + lchi(Lt_s-h))/h**2) / (((lchi(Lt_s+h) - lchi(Lt_s-h))/(2*h))**2)
-        assert abs(K_fd - K_max(wt)) < 1e-5 and abs(wt_min_K(K_max(wt)) - wt) < 1e-12
+        return chi_ratio(abs(z) * L_half(wt), wt)
     assert abs(I_inv(0.0) - math.log(1.0 + math.sqrt(2.0))) < 1e-14
-    print(f"  Verified exact theorems: I(0)={I_inv(0.0):.5f}, K_max(1.5)={K_max(1.5):.5f}, K_max(2)={K_max(2.0):.5f}, R(5;0)={R_shape(5,0):.5f} vs R(5;2-)={R_shape(5,2):.5f}")
+    print(f"\n  [Theorem 1B — Exact Field-Space Invariants & Audited 1/T-Field Peak-Width-to-Tail Test (NO dS_conv bound)]")
+    print(f"    Field-space invariants: I(0)={I_inv(0.0):.5f}, R(5;0)={R_shape(5,0):.5f} vs R(5;2-)={R_shape(5,2):.5f}")
 
-    # Calorimetric cooperativity bound
-    dS_melt = 6008.0 / 273.15
-    dCp_ideal_ceil = 0.25 * (dS_melt**2) / Rm
-    ang_arr = np.array(db['emp01']['ang'])
-    Cp_236 = float(ang_arr[np.argmin(np.abs(ang_arr[:,0] - 236.0)), 1]) * M_H2O
-    N_eff_228_cons = 4.0 * Rm * (218.0 - 70.0) / (dS_melt**2)
-    N_eff_228_2sig = 4.0 * Rm * (198.0 - 75.0) / (dS_melt**2)
-    print(f"  Ideal SF (N=1, w=0, dS<=22.0) hard ceiling: dCp_max <= {dCp_ideal_ceil:.2f} J/(mol K) (Cp_max <= {75+dCp_ideal_ceil:.2f})")
-    print(f"  Classical Angell (236.01 K): Cp = {Cp_236:.2f} J/(mol K) -> violates ideal SF ceiling by {(Cp_236-75)/dCp_ideal_ceil:.2f}x")
-    print(f"  Pathak (228.9 K, 218+/-10): N_eff >= {N_eff_228_cons:.2f} (central bg=70), >= {N_eff_228_2sig:.2f} (-2sig, bg=75)")
-
-    # Peak-width-to-tail shape test (ruling out w=0 cluster SF for arbitrary N >= 1!)
     T1, Cp1 = 236.01, Cp_236
     T2 = float(ang_arr[np.argmin(np.abs(ang_arr[:,0] - 250.0)), 0]); Cp2 = float(ang_arr[np.argmin(np.abs(ang_arr[:,0] - 250.0)), 1]) * M_H2O
     T3 = float(ang_arr[np.argmin(np.abs(ang_arr[:,0] - 260.0)), 0]); Cp3 = float(ang_arr[np.argmin(np.abs(ang_arr[:,0] - 260.0)), 1]) * M_H2O
-    TW = 228.9
-    m2_lin = (T2 - TW) / (T1 - TW); m3_lin = (T3 - TW) / (T1 - TW)
-    def pred_r_at_m(wt, r1, m):
-        z1 = brentq(lambda z: R_shape(z, wt) - r1, 0.0, 50.0, xtol=1e-12)
-        return R_shape(m * z1, wt)
-    print("  Peak-width-to-tail shape test (matching 228.9 K & 236.01 K exactly):")
+    Tp = 228.9
+    print("    Exact van 't Hoff (1/T field + T^-2 factor, free TW so true peak sits at 228.9 K, matching 228.9 K & 236.01 K):")
     for Cp_bg in [65.0, 68.0, 70.0, 72.0, 74.0]:
-        r1, r2, r3 = (Cp1-Cp_bg)/(218.0-Cp_bg), (Cp2-Cp_bg)/(218.0-Cp_bg), (Cp3-Cp_bg)/(218.0-Cp_bg)
-        u1 = math.acosh(1.0 / math.sqrt(r1))
-        r2_w0 = 1.0 / (math.cosh(m2_lin * u1)**2); r3_w0 = 1.0 / (math.cosh(m3_lin * u1)**2)
-        wt2 = brentq(lambda w: pred_r_at_m(w, r1, m2_lin) - r2, 0.0, 1.99999)
-        wt3 = brentq(lambda w: pred_r_at_m(w, r1, m3_lin) - r3, 0.0, 1.99999)
-        print(f"    Cp_bg={Cp_bg:4.1f}: r_obs/r_w0(250K)={r2/r2_w0:5.1f}x -> wt_min={wt2:.4f}; r_obs/r_w0(260K)={r3/r3_w0:6.0f}x -> wt_min={wt3:.4f}")
-        assert r2 / r2_w0 > 60.0 and wt2 > 1.65
+        r1 = (Cp1 - Cp_bg) / (218.0 - Cp_bg); r2 = (Cp2 - Cp_bg) / (218.0 - Cp_bg); r3 = (Cp3 - Cp_bg) / (218.0 - Cp_bg)
+        # Free TW exact w=0 van 't Hoff (peak at Tp=228.9 K)
+        def r_vh_free(T, xp):
+            up = -math.atanh(1.0 / xp)
+            uT = up + xp * (1.0 - Tp / T)
+            return (((Tp / T)**2) / (math.cosh(uT)**2)) * (math.cosh(up)**2)
+        xp_sol = brentq(lambda xp: r_vh_free(T1, xp) - r1, 1.0001, 200.0)
+        r2_0, r3_0 = r_vh_free(T2, xp_sol), r_vh_free(T3, xp_sol)
+        # Athermal w_tilde in [0, 2) with exact 1/T field + T^-2 factor (TW = 228.9 K)
+        def pred_ath(wt, T_tgt):
+            tgt1 = r1 * ((T1 / Tp)**2)
+            L1 = brentq(lambda L: chi_ratio(L, wt) - tgt1, 0.0, 200.0)
+            m_inv = (1.0 - Tp / T_tgt) / (1.0 - Tp / T1)
+            return ((Tp / T_tgt)**2) * chi_ratio(m_inv * L1, wt)
+        p2_2 = pred_ath(1.99999, T2); p3_2 = pred_ath(1.99999, T3)
+        wt2 = brentq(lambda w: pred_ath(w, T2) - r2, 0.0, 1.99999) if r2 < p2_2 else 2.0
+        wt3 = brentq(lambda w: pred_ath(w, T3) - r3, 0.0, 1.99999) if r3 < p3_2 else 2.0
+        # Holten linear-T field + T^+2 factor (w=0)
+        a_h = brentq(lambda a: ((T1/Tp)**2)/(math.cosh(0.5*a*(T1/Tp-1.0))**2) - r1, 0.01, 500.0)
+        r2_h = ((T2/Tp)**2)/(math.cosh(0.5*a_h*(T2/Tp-1.0))**2)
+        print(f"      Cp_bg={Cp_bg:4.1f}: van 't Hoff w=0 underpredicts 250K by {r2/r2_0:5.1f}x, 260K by {r3/r3_0:5.0f}x | wt_min(1/T,250K)={wt2:.4f}, wt_min(260K)={wt3:.4f} | Holten T+2 w=0: {r2/r2_h:5.1f}x")
+        assert r2 / r2_0 > 40.0 and r3 / r3_0 > 650.0
 
-    # Classical-data-only scale-free log-convexity test (Angell 1982, 236-265 K, ZERO Pathak!)
+    # Floating-TW athermal 1/T cross-check (exact peak of (Tp/T)^2*chi at Tp=228.9 K)
+    # Stationarity at T=Tp: d/dtau ln[tau^2 * chi(Lp + xp*(1-tau))] = 2 - xp*(2x-1)/(1-2*wt*y)^2 = 0 (x > 1/2)
+    def wt_min_ath_float_250(Cp_bg):
+        r1 = (Cp1 - Cp_bg) / (218.0 - Cp_bg); r2 = (Cp2 - Cp_bg) / (218.0 - Cp_bg)
+        def pred_fl(wt):
+            y_pk = (2.0*wt - 1.0) / (6.0*wt) if wt > 0.5 else 0.0
+            f_pk = math.sqrt(1.0 - 4.0*y_pk) / ((1.0 - 2.0*wt*y_pk)**2)
+            xp_lo = 2.0 / f_pk * (1.0 + 1e-6)
+            def solve_yp(xp):
+                return brentq(lambda y: math.sqrt(max(0.0, 1.0-4.0*y))/((1.0-2.0*wt*y)**2) - 2.0/xp, y_pk, 0.25, xtol=1e-13)
+            def eval_ratio(T, xp):
+                yp = solve_yp(xp); mp = math.sqrt(1.0 - 4.0*yp)
+                Lp = -(2.0*math.atanh(mp) - wt*mp)
+                chi_p = yp / (1.0 - 2.0*wt*yp)
+                tau = Tp / T; L = Lp + xp*(1.0 - tau)
+                x = solve_xe_vec(np.array([L]), np.array([wt]))[0]; y = x*(1.0 - x)
+                return (tau**2) * (y / (1.0 - 2.0*wt*y)) / chi_p
+            xp_sol = brentq(lambda xp: eval_ratio(T1, xp) - r1, xp_lo, 400.0)
+            return eval_ratio(T2, xp_sol)
+        return brentq(lambda w: pred_fl(w) - r2, 0.0, 1.9999)
+    wt_fl_70 = wt_min_ath_float_250(70.0)
+    wt_fl_72 = wt_min_ath_float_250(72.0)
+    wt_fl_74 = wt_min_ath_float_250(74.0)
+    print(f"    Floating-TW athermal cross-check (250K): Cp_bg=70 -> {wt_fl_70:.4f} (vs 1.8505 fixed), 72 -> {wt_fl_72:.4f} (vs 1.7731), 74 -> {wt_fl_74:.4f} (vs 1.6791) [shift <= 0.002]")
+    assert abs(wt_fl_70 - 1.8517) < 0.002 and abs(wt_fl_74 - 1.6807) < 0.002
+
+    # Background-slope sensitivity of Theorem 1B (c1 in [-0.15, +0.15] J/(mol K^2))
+    r2_slope_min, r2_slope_max = 1e9, 0.0
+    for c0 in [65.0, 70.0, 74.0]:
+        for c1 in [-0.15, 0.0, +0.15]:
+            bg = lambda T: c0 + c1*(T - Tp)
+            if Cp3 - bg(T3) <= 0: continue
+            r1s = (Cp1-bg(T1))/(218.0-bg(Tp)); r2s = (Cp2-bg(T2))/(218.0-bg(Tp))
+            def r_vh_s(T, xp):
+                up = -math.atanh(1.0 / xp); uT = up + xp * (1.0 - Tp / T)
+                return (((Tp/T)**2)/(math.cosh(uT)**2))*(math.cosh(up)**2)
+            xps = brentq(lambda xp: r_vh_s(T1, xp) - r1s, 1.0001, 200.0)
+            fac = r2s / r_vh_s(T2, xps)
+            r2_slope_min = min(r2_slope_min, fac); r2_slope_max = max(r2_slope_max, fac)
+
+    # Exact energetic regular-solution mixing: G_ex = x(dH - T*dS) + RT[x ln x + (1-x) ln(1-x)] + Omega*x*(1-x),
+    # with dH = -s*R*TW, dS = -s*R, Omega = wt_W*R*TW > 0, L = s*(1 - TW/T) > 0 for T > TW (x < 1/2, 1-2x > 0).
+    # Exact mixed derivative: G_xT = -[dH + Omega*(1-2x)]/T = (R*TW/T)*[s - wt_W*(1-2x)].
+    def G_ex_energ(T, TW, s, wt_W):
+        Lt = s * (1.0 - TW / T); wt = wt_W * (TW / T)
+        x = solve_xe_vec(np.array([Lt]), np.array([wt]))[0]
+        return Rm * TW * (x * s * (T/TW - 1.0) + (T/TW) * (x*math.log(x) + (1.0-x)*math.log(1.0-x)) + wt_W * x * (1.0-x))
+    def dCp_energ_exact(T, TW, s, wt_W):
+        Lt = s * (1.0 - TW / T); wt = wt_W * (TW / T)
+        x = solve_xe_vec(np.array([Lt]), np.array([wt]))[0]; y = x * (1.0 - x)
+        return Rm * ((TW / T)**2) * ((s - wt_W * (1.0 - 2.0 * x))**2) * (y / (1.0 - 2.0 * wt * y))
+    # Direct FD verification of exact minus sign in dCp_energ_exact against -T * d^2 G_ex / dT^2
+    for (T_fd, s_fd, w_fd) in [(244.0, 2.0, 1.8), (260.0, 0.5, 1.0)]:
+        h_fd = 1e-2
+        fd_val = -T_fd * (G_ex_energ(T_fd+h_fd, Tp, s_fd, w_fd) - 2.0*G_ex_energ(T_fd, Tp, s_fd, w_fd) + G_ex_energ(T_fd-h_fd, Tp, s_fd, w_fd)) / (h_fd**2)
+        ex_val = dCp_energ_exact(T_fd, Tp, s_fd, w_fd)
+        assert abs(ex_val - fd_val) / ex_val < 1e-6, f"Energetic FD mismatch: {ex_val} vs {fd_val}"
+
+    def pred_energetic_fixed(wt_W, Cp_bg, T_tgt):
+        r1e = (Cp1 - Cp_bg) / (218.0 - Cp_bg)
+        def ratio(T, s): return dCp_energ_exact(T, Tp, s, wt_W) / dCp_energ_exact(Tp, Tp, s, wt_W)
+        if ratio(T1, 1e-6) < r1e: return None
+        s_sol = brentq(lambda s: ratio(T1, s) - r1e, 1e-6, 400.0)
+        return ratio(T_tgt, s_sol)
+    # Check Cp_bg=70 (impossible for any single-phase wt_W < 2), Cp_bg=72, and Cp_bg=74
+    w_cap_70 = brentq(lambda w: ((Tp/T1)**2)*(((2.0-w)/(2.0-w*Tp/T1))**3) - (Cp1-70.0)/(218.0-70.0), 0.0, 1.99999)
+    max_p2_70 = max(pred_energetic_fixed(w, 70.0, T2) for w in np.linspace(0.0, w_cap_70 - 1e-4, 120))
+    r2_70 = (Cp2 - 70.0) / (218.0 - 70.0)
+    wt_en_72_250 = brentq(lambda w: pred_energetic_fixed(w, 72.0, T2) - (Cp2-72.0)/(218.0-72.0), 0.0, 1.80)
+    wt_en_72_260 = brentq(lambda w: pred_energetic_fixed(w, 72.0, T3) - (Cp3-72.0)/(218.0-72.0), 0.0, 1.82)
+    wt_en_74_250 = brentq(lambda w: pred_energetic_fixed(w, 74.0, T2) - (Cp2-74.0)/(218.0-74.0), 0.0, 1.80)
+    wt_en_74_260 = brentq(lambda w: pred_energetic_fixed(w, 74.0, T3) - (Cp3-74.0)/(218.0-74.0), 0.0, 1.80)
+    print(f"    Slope sensitivity (c1 in [-0.15, +0.15]): w=0 underpredicts 250K by {r2_slope_min:.1f}x-{r2_slope_max:.1f}x")
+    print(f"    Energetic regular-solution mixing (FD-verified exact sign [s - wt_W*(1-2x)]^2, fixed TW=228.9 K):")
+    print(f"      Cp_bg<=70: IMPOSSIBLE for single-phase wt_W<2 (Cp_bg=70 max r(250K)={max_p2_70:.5f} < obs {r2_70:.5f})")
+    print(f"      Cp_bg=72: wt_W >= {wt_en_72_250:.4f} (250K), >= {wt_en_72_260:.4f} (260K) | Cp_bg=74: wt_W >= {wt_en_74_250:.4f} (250K), >= {wt_en_74_260:.4f} (260K)")
+    assert r2_slope_min > 35.0 and max_p2_70 < r2_70 and wt_en_72_250 > 1.74 and wt_en_74_250 > 1.63
+
+    # Explicit Counterexample & Withdrawal Audit of Old Theorem 1C
+    print("\n  [Audit & Withdrawal of Old Theorem 1C (T-space Log-Convexity)]")
+    dS_ce = 13.84; TW_ce = 228.9; dH_ce = TW_ce * dS_ce
+    def dCp_ce(T):
+        L = (dH_ce / Rm) * (1.0 / T - 1.0 / TW_ce)
+        x = 1.0 / (1.0 + math.exp(L))
+        return Rm * ((dH_ce / (Rm * T))**2) * x * (1.0 - x)
+    T_ce = 244.0; hT = 1e-4
+    f0 = math.log(dCp_ce(T_ce))
+    fp = (math.log(dCp_ce(T_ce+hT)) - math.log(dCp_ce(T_ce-hT))) / (2*hT)
+    fpp = (math.log(dCp_ce(T_ce+hT)) - 2*f0 + math.log(dCp_ce(T_ce-hT))) / (hT**2)
+    K_T_ce = fpp / (fp**2)
+    # Also beta = 1/T value for the same ideal model:
+    b_ce = 1.0 / T_ce; hb = 1e-6
+    def ln_T2dCp_ce(beta):
+        L = (dH_ce / Rm) * beta - dS_ce / Rm
+        x = 1.0 / (1.0 + math.exp(L))
+        return math.log((dH_ce**2 / Rm) * x * (1.0 - x))
+    fbp = (ln_T2dCp_ce(b_ce+hb) - ln_T2dCp_ce(b_ce-hb)) / (2*hb)
+    fbpp = (ln_T2dCp_ce(b_ce+hb) - 2*ln_T2dCp_ce(b_ce) + ln_T2dCp_ce(b_ce-hb)) / (hb**2)
+    K_beta_ce = fbpp / (fbp**2)
+    # Verify non-robustness of beta-space K_beta under FD-verified energetic mixing, linear-T field (dCp_conv != 0), & background slope:
+    def K_beta_eval(fn_ln_T2dCp, T_eval):
+        be = 1.0 / T_eval
+        p1 = (fn_ln_T2dCp(be+hb) - fn_ln_T2dCp(be-hb)) / (2*hb)
+        p2 = (fn_ln_T2dCp(be+hb) - 2*fn_ln_T2dCp(be) + fn_ln_T2dCp(be-hb)) / (hb**2)
+        return p2 / (p1**2)
+    K_beta_energ_ce = K_beta_eval(lambda b: math.log(((1.0/b)**2) * dCp_energ_exact(1.0/b, Tp, 0.5, 1.0)), 244.0)
+    K_beta_energ_260 = K_beta_eval(lambda b: math.log(((1.0/b)**2) * dCp_energ_exact(1.0/b, Tp, 0.5, 1.0)), 260.0)
+    K_max_10 = 0.25 * (math.sqrt(3.0*1.0) - math.sqrt(2.0-1.0))**2
+    K_beta_holten_w0 = K_beta_eval(
+        lambda b: math.log(((1.0/b)**2) * Rm * ((1.0/b / Tp)**2) * (1.0/(1.0+math.exp(1.0*(1.0/b/Tp - 1.0)))) * (1.0 - 1.0/(1.0+math.exp(1.0*(1.0/b/Tp - 1.0))))),
+        244.0
+    )
+
+    # Background-slope sensitivity of empirical K_beta on Angell (1982) 236-260 K:
     uT = np.unique(np.round(ang_arr[:,0], 2))
     Ta, Cpa, sCpa = [], [], []
     for t in uT:
-        if t <= 265.5:
+        if t <= 260.5:
             m = np.abs(ang_arr[:,0] - t) < 0.05
             vals = ang_arr[m, 1] * M_H2O
             Ta.append(t); Cpa.append(np.mean(vals)); sCpa.append(max(0.015*np.mean(vals), np.std(vals)/math.sqrt(len(vals))))
     Ta, Cpa, sCpa = np.array(Ta), np.array(Cpa), np.array(sCpa)
-    print("  Classical-data-only log-convexity theorem (Angell 1982, 236-260 K, ZERO Pathak):")
-    for Cp_bg in [65.0, 68.0, 70.0, 72.0]:
-        m = Ta <= 260.5; dt_a = Ta[m] - 244.0; dCp = Cpa[m] - Cp_bg
-        W_mat = np.diag((dCp / sCpa[m])**2); X_mat = np.column_stack([np.ones_like(dt_a), dt_a, dt_a**2])
-        cov = np.linalg.inv(X_mat.T @ W_mat @ X_mat); c0, c1, c2 = cov @ (X_mat.T @ W_mat @ np.log(dCp))
-        Kq = 2.0 * c2 / (c1**2)
-        g = np.array([0.0, -4.0*c2/c1**3, 2.0/c1**2]); sKq = math.sqrt(float(g @ cov @ g))
-        print(f"    Cp_bg={Cp_bg:4.1f}: K_quad(244K) = {Kq:.2f} +/- {sKq:.2f} -> wt_min(0.1 MPa) >= {wt_min_K(Kq):.4f}")
-        if Cp_bg <= 70.0: assert Kq > 0.5 and wt_min_K(Kq) > 1.55
+    b_ang = 1.0/Ta - 1.0/244.0; X_b = np.column_stack([np.ones_like(b_ang), b_ang, b_ang**2])
+    def emp_Kbeta(c0, c1):
+        dCp = Cpa - (c0 + c1*(Ta - 244.0))
+        y = np.log((Ta**2)*dCp); Wm = np.diag((dCp/sCpa)**2)
+        cov = np.linalg.inv(X_b.T @ Wm @ X_b); _, p1, p2 = cov @ (X_b.T @ Wm @ y)
+        g = np.array([0.0, -4.0*p2/p1**3, 2.0/p1**2])
+        return 2.0*p2/p1**2, math.sqrt(float(g @ cov @ g))
+    Kb_70_0, sKb_70_0 = emp_Kbeta(70.0, 0.0)
+    Kb_72_p, sKb_72_p = emp_Kbeta(72.0, +0.15)
+    print(f"    Reviewer counterexample (w=0, N=1, const dH, dS=13.84, TW=228.9 K): K_T(244 K) = {K_T_ce:+.4f} (> 0, refuting old T-space Thm 1C!)")
+    print(f"    Same model in beta=1/T on T^2*dCp: K_beta(244 K) = {K_beta_ce:+.2f} (< 0); BUT K_beta is NOT model-independent:")
+    print(f"      Energetic mixing (wt_W=1.0, s=0.5): K_beta(244 K) = {K_beta_energ_ce:+.4f} (260 K: {K_beta_energ_260:+.4f}) > athermal K_max(1.0) = {K_max_10:.4f}")
+    print(f"      Holten linear-T field (w=0, lam=1.0, dCp_conv != 0): K_beta(244 K) = {K_beta_holten_w0:+.4f} (> 0, violating w=0 K_beta < 0)")
+    print(f"      Angell 1982 sensitivity: (c0=70, c1=0) K_beta={Kb_70_0:+.2f}+/-{sKb_70_0:.2f}; (c0=72, c1=+0.15) K_beta={Kb_72_p:+.2f}+/-{sKb_72_p:.2f}")
+    print("    --> Old Theorem 1C and classical-Cp-only bounds wt >= 1.57-1.83 are WITHDRAWN.")
+    assert abs(K_T_ce - 0.2181) < 0.002 and K_beta_ce < -100.0 and K_beta_energ_ce > K_max_10 and K_beta_holten_w0 > 0.0
 
     # -------------------------------------------------------------------------
-    # BLOCK 3: Pillar 2 — Matched-Complexity Nested Discrimination & Profile Scan
+    # BLOCK 3: Pillar 2 — Strictly Converged Multi-Start Global EoS Discrimination
     # -------------------------------------------------------------------------
-    print("\n=== BLOCK 3: PILLAR 2 — MATCHED-COMPLEXITY NESTED EoS DISCRIMINATION (D=5, K_bg=19) ===")
-    sol_m0, c2_m0, _ = fit_model('M0_poly', pack, pows, np.array([]), (np.array([]), np.array([])))
+    print("\n=== BLOCK 3: PILLAR 2 — CONVERGED GLOBAL EoS DISCRIMINATION (D=5, K_bg=19, RESTART-VERIFIED) ===")
+    sol_m0, c2_m0, brk_m0, _ = fit_model_converged('M0_poly', pack, pows, [[]], (np.array([]), np.array([])))
+    sol_m0_p, c2_m0_p, _, _ = fit_model_converged('M0_poly', pack_p, pows, [[]], (np.array([]), np.array([])))
     c_bg_m0 = sol_m0.x.copy()
-    print(f"  M0_poly            (k=19): chi2={c2_m0:7.1f} (red={c2_m0/(pack['N']-19):.3f})")
+    print(f"  M0_poly                  (k=19): EQ chi2={c2_m0:8.2f} (w={brk_m0['w']:7.1f}) | EQ+P chi2={c2_m0_p:8.2f}")
 
-    # Competing non-cooperative / constant-W / singular scenarios (all identical D=5 background!)
+    # Diagnostic reproduction of old T0<=290 bound (18456.7) and unconstrained local basin (2728.7)
+    _, c2_m1_oldbox, _, _ = fit_model_converged('M1_ideal_SF', pack, pows, [[250.0, 2.5, 0.09, 0.01]],
+                                                (np.array([150.0, 0.1, -0.2, -0.5]), np.array([290.0, 2.645, 0.8, 0.5])), c_bg_warm=c_bg_m0)
+    sol_m1_loc, c2_m1_loc, _, _ = fit_model_converged('M1_ideal_SF', pack, pows, [[250.0, 2.5, 0.09, 0.01]],
+                                                      (np.array([120.0, 0.1, -0.5, -1.0]), np.array([310.0, 50.0, 1.5, 1.0])), c_bg_warm=c_bg_m0)
+    print(f"  [Diagnostic checks] M1_ideal_SF (old box T0<=290, lam<=2.645): chi2={c2_m1_oldbox:.1f}; unconstrained local basin (T0={sol_m1_loc.x[0]:.1f}K, lam={sol_m1_loc.x[1]:.2f}): chi2={c2_m1_loc:.1f}")
+    assert abs(c2_m1_oldbox - 18456.7) < 1.0 and abs(c2_m1_loc - 2728.7) < 1.5
+
+    # Full converged competing-model suite (BOTH constrained dS<=22.0 model assumption AND unconstrained!)
     comp_specs = [
-        ('M1_ideal_SF_phys',   'M1_ideal_SF',    [250.0, 2.5, 0.09, 0.01], ([150.0, 0.1, -0.2, -0.5], [290.0, 2.645, 0.8, 0.5])),
-        ('M2a_cluster_SF_phys','M2a_cluster_SF', [220.0, 2.4, 0.09, 0.01, 8.0], ([150.0, 0.1, -0.2, -0.5, 1.0], [270.0, 2.645, 0.8, 0.5, 80.0])),
-        ('M2b_constW_SF',      'M2b_constW_SF',  [228.0, 2.4, 0.10, 0.01, 1.65], ([170.0, 0.1, 0.001, -0.5, 0.0], [236.0, 6.0, 0.6, 0.5, 1.98])),
-        ('M6a_spinodal',       'M6a_spinodal',   [224.0, 0.10, 0.01, -2.0, 0.2], ([160.0, 0.01, -0.3, -20.0, -10.0], [235.0, 0.5, 0.3, -1e-5, 10.0])),
-        ('M6b_weakcryst',      'M6b_weakcryst',  [218.0, 0.09, 0.01,  0.3, -0.1], ([160.0, 0.01, -0.3,  1e-5, -10.0], [235.0, 0.5, 0.3,  10.0, 10.0])),
+        ('M1_ideal_SF_constr',    'M1_ideal_SF',    [[300.0, 2.6, 0.10, 0.017], [220.0, 2.6, 0.12, 0.02]],
+         ([120.0, 0.1, -0.5, -1.0], [310.0, 2.6454, 1.5, 1.0]), False),
+        ('M1_ideal_SF_unconstr',  'M1_ideal_SF',    [[182.0, 16.9, 0.101, 0.017], [250.0, 6.8, 0.055, 0.001]],
+         ([120.0, 0.1, -0.5, -1.0], [310.0, 50.0, 1.5, 1.0]), False),
+        ('M2a_cluster_SF_constr', 'M2a_cluster_SF', [[210.0, 2.6, 0.10, 0.018, 6.9], [220.0, 2.4, 0.09, 0.01, 8.0]],
+         ([120.0, 0.1, -0.5, -1.0, 1.0], [310.0, 2.6454, 1.5, 1.0, 200.0]), False),
+        ('M2a_cluster_SF_unconstr','M2a_cluster_SF',[[182.0, 16.9, 0.101, 0.017, 1.05], [220.0, 5.0, 0.11, 0.02, 3.0]],
+         ([120.0, 0.1, -0.5, -1.0, 1.0], [310.0, 50.0, 1.5, 1.0, 200.0]), False),
+        ('VH_ideal_SF_unconstr',  'VH_ideal_SF',    [[191.0, 19.9, 0.084, 0.010], [220.0, 8.0, 0.10, 0.01]],
+         ([120.0, 0.1, -0.5, -1.0], [310.0, 50.0, 1.5, 1.0]), False),
+        ('VH_cluster_SF_unconstr','VH_cluster_SF',  [[209.0, 4.0, 0.091, 0.011, 4.9], [191.0, 20.0, 0.084, 0.010, 1.05]],
+         ([120.0, 0.1, -0.5, -1.0, 1.0], [310.0, 50.0, 1.5, 1.0, 200.0]), False),
+        ('M2b_constW_SF_constr',  'M2b_constW_SF',  [[229.8, 2.6, 0.117, 0.013, 1.59], [215.0, 2.6, 0.10, 0.02, 1.85]],
+         ([120.0, 0.1, -0.5, -1.0, 0.0], [310.0, 2.6454, 1.5, 1.0, 1.99]), False),
+        ('M2b_constW_SF_unconstr','M2b_constW_SF',  [[207.6, 15.9, 0.102, 0.016, 1.98], [229.8, 2.6, 0.117, 0.013, 1.59]],
+         ([120.0, 0.1, -0.5, -1.0, 0.0], [310.0, 50.0, 1.5, 1.0, 1.99]), False),
+        ('M6a_spinodal',          'M6a_spinodal',   [[231.0, 0.09, 0.007, -1.37, 1.46], [224.0, 0.10, 0.01, -2.0, 0.2], [227.2, 0.099, 0.008, -2.4, 1.2]],
+         ([120.0, -0.5, -1.0, -200.0, -200.0], [235.9, 2.0, 1.0, -1e-6, 200.0]), True),
+        ('M6b_weakcryst',         'M6b_weakcryst',  [[221.7, 0.078, 0.0065, 0.26, -0.40], [218.0, 0.09, 0.01, 0.3, -0.1]],
+         ([120.0, -0.5, -1.0, 1e-6, -200.0], [235.9, 2.0, 1.0, 200.0, 200.0]), True),
     ]
-    comp_c2 = {}
-    for lbl, mode, th0, bnds in comp_specs:
-        sol, c2, brk = fit_model(mode, pack, pows, np.array(th0), (np.array(bnds[0]), np.array(bnds[1])), c_bg_warm=c_bg_m0)
-        comp_c2[lbl] = c2
-        k_tot = len(th0) + len(pows)
-        ev_m = eval_model_at(mode, sol.x, len(th0), pows, mT, mP)
-        mish = float(np.sum(((ev_m['kappa'] - mK) / mS)**2)) / len(mT) if ev_m else float('nan')
-        print(f"  {lbl:19s}(k={k_tot:2d}): chi2={c2:7.1f} (red={c2/(pack['N']-k_tot):.3f}) | w={brk['w']:6.1f} cp={brk['cp']:5.1f} | Mish={mish:.2f}")
 
-    # Strictly nested profile scan across W_inf = 2 boundary: W(pi) = W_inf - (W_inf - W0)*exp(-kw*pi)
-    lb_e = np.array([170.0, 0.1, 0.001, -0.5, 0.0, 0.01])
+    comp_res = {}
+    print(f"  {'Model':24s} | {'k':2s} | {'EQ chi2':8s} | {'w_eq':6s} | {'Mish':4s} | {'EQ+P chi2':9s} | {'dchk':7s} | Key params (EQ)")
+    sol_ideal_eq = None; sol_ideal_p = None
+    for lbl, mode, starts, bnds, cpol in comp_specs:
+        sol_eq, c2_eq, brk_eq, d_eq = fit_model_converged(mode, pack, pows, starts, (np.array(bnds[0]), np.array(bnds[1])),
+                                                          c_bg_warm=c_bg_m0, central_polish=cpol)
+        sol_p, c2_p, brk_p, d_p = fit_model_converged(mode, pack_p, pows, [sol_eq.x[:len(starts[0])].tolist()] + starts,
+                                                      (np.array(bnds[0]), np.array(bnds[1])), c_bg_warm=sol_eq.x[len(starts[0]):], central_polish=cpol)
+        n_th = len(starts[0]); k_tot = n_th + len(pows)
+        ev_m = eval_model_at(mode, sol_eq.x, n_th, pows, mT, mP)
+        mish = float(np.sum(((ev_m['kappa'] - mK) / mS)**2)) / len(mT) if ev_m else float('nan')
+        ev_all = eval_model_at(mode, sol_eq.x, n_th, pows, pack['T'], pack['P'])
+        min_kbg_all = float(np.min(ev_all['kap_bg']) * 1e4)
+        min_cv_all = float(np.min(ev_all['cv']) * M_H2O)
+        comp_res[lbl] = (c2_eq, c2_p, k_tot, sol_eq.x[:n_th], min_kbg_all, min_cv_all)
+        if lbl == 'M1_ideal_SF_unconstr': sol_ideal_eq, sol_ideal_p = sol_eq, sol_p
+        pstr = ", ".join(f"{v:.3g}" for v in sol_eq.x[:n_th])
+        print(f"  {lbl:24s} | {k_tot:2d} | {c2_eq:8.2f} | {brk_eq['w']:6.1f} | {mish:4.2f} | {c2_p:9.2f} | {max(d_eq,d_p):7.1e} | [{pstr}] | kbg>={min_kbg_all:+.2f}, cv>={min_cv_all:.1f}")
+
+    # Assert exact reviewer convergence checks (Point 2 & Point 3) and background diagnostic on M6b_weakcryst
+    assert comp_res['M6a_spinodal'][0] <= 864.5 and abs(comp_res['M6a_spinodal'][0] - 863.84) < 0.2
+    assert comp_res['M6b_weakcryst'][0] <= 811.5 and abs(comp_res['M6b_weakcryst'][0] - 811.42) < 0.2
+    assert comp_res['M6b_weakcryst'][4] < 0.0  # unphysical negative background compressibility in M6b_weakcryst
+    assert abs(comp_res['M1_ideal_SF_unconstr'][0] - 682.15) < 0.2
+    assert abs(comp_res['M2a_cluster_SF_unconstr'][0] - 682.15) < 0.2
+    assert comp_res['M6a_spinodal'][1] > comp_res['M6a_spinodal'][0]  # monotonicity restored!
+
+    # Strictly nested, unconstrained (lam <= 50), exact-solver profile scan across W_inf = 2
+    lb_e = np.array([120.0, 0.1, -0.5, -1.0, 0.0, 0.0001])
     w_grid = [0.001, 1.0, 1.5, 1.7, 1.8, 1.90, 1.95, 1.99, 2.05, 2.20, 2.50, 3.00]
     stored_eq = {}
-    for ds_name, pk in [('EQUILIBRIUM ONLY (N=1093)', pack), ('EQUILIBRIUM + PATHAK 2021 (N=1095)', pack_p)]:
-        print(f"\n  Strictly nested profile scan [{ds_name}] (k=25):")
-        print(f"  {'W_inf':6s} | {'Type':4s} | {'chi2':7s} | {'w_c2':6s} | {'cp_c2':5s} | {'Mish':4s} | {'W(0)':5s} | {'Pc(MPa)':7s} | {'Cp_max@Tmax':13s} | {'min_kbg':7s}")
-        c_warm = None; th_prev = None
-        scan_c2 = {}
+    for ds_name, pk, s_id in [('EQUILIBRIUM ONLY (N=1093)', pack, sol_ideal_eq),
+                              ('EQUILIBRIUM + PATHAK 2021 (N=1095)', pack_p, sol_ideal_p)]:
+        print(f"\n  Strictly nested profile scan [{ds_name}] (k=25 fixed W_inf, unconstrained lam<=50):")
+        print(f"  {'W_inf':6s} | {'Type':4s} | {'chi2':7s} | {'w_c2':6s} | {'cp_c2':5s} | {'Mish':4s} | {'lam':5s} | {'W(0)':5s} | {'Pc(MPa)':7s} | {'Cp_max@Tmax':13s} | {'min_kbg':7s}")
+        c_warm = None; th_prev = None; scan_c2 = {}
         for Wi in w_grid:
-            ub_e = np.array([236.0, 6.0, 0.6, 0.5, min(1.995, Wi), 8.0])
-            s0 = np.array([224.0, 3.0, 0.12, 0.025, min(1.68, 0.9*Wi), 0.7])
+            ub_e = np.array([310.0, 50.0, 1.5, 1.0, min(1.995, Wi), 15.0])
+            starts = []
             if th_prev is not None and Wi >= 1.7:
-                s_use = th_prev.copy(); s_use[4] = min(s_use[4], ub_e[4] - 1e-4)
-            else:
-                s_use = s0
-            sol, c2, brk = fit_model('expW', pk, pows, s_use, (lb_e, ub_e), fixed_extra=np.array([Wi]), c_bg_warm=c_warm, max_nfev=300)
+                sp = th_prev.copy(); sp[4] = min(sp[4], ub_e[4] - 1e-4); starts.append(sp.tolist())
+            if Wi <= 1.5:
+                starts.append(list(s_id.x[:4]) + [0.0, 0.01])
+                starts.append(list(s_id.x[:4]) + [min(0.98*Wi, 1.99), 0.5])
+            starts.append([225.0, 3.0, 0.12, 0.025, min(1.68, 0.9*Wi), 0.6])
+            sol, c2, brk, _ = fit_model_converged('expW', pk, pows, starts, (lb_e, ub_e),
+                                                  fixed_extra=np.array([Wi]), c_bg_warm=(s_id.x[4:] if Wi <= 1.5 else c_warm))
             if Wi >= 1.5: th_prev = sol.x[:6].copy(); c_warm = sol.x[6:].copy()
-            th = sol.x[:6]; W0, kw = th[4], th[5]
+            th = sol.x[:6]; lam_v, W0, kw = th[1], th[4], th[5]
             Pc = -(P_scale / kw) * math.log((Wi - 2.0) / (Wi - W0)) if (Wi > 2.0 and W0 < 2.0) else float('nan')
             ev_m = eval_model_at('expW', sol.x, 6, pows, mT, mP, fixed_extra=np.array([Wi]))
             mish = float(np.sum(((ev_m['kappa'] - mK) / mS)**2)) / len(mT)
-            Tp = np.linspace(218.0, 236.0, 181); Pp = np.full_like(Tp, 0.101325)
-            ev_p = eval_model_at('expW', sol.x, 6, pows, Tp, Pp, fixed_extra=np.array([Wi]))
+            Tp_g = np.linspace(218.0, 236.0, 181); Pp_g = np.full_like(Tp_g, 0.101325)
+            ev_p = eval_model_at('expW', sol.x, 6, pows, Tp_g, Pp_g, fixed_extra=np.array([Wi]))
+            ev_all_w = eval_model_at('expW', sol.x, 6, pows, pack['T'], pack['P'], fixed_extra=np.array([Wi]))
             cpm = ev_p['cp'] * M_H2O; im = int(np.argmax(cpm)); kbg = float(np.min(ev_p['kap_bg']) * 1e4)
+            kbg_all = float(np.min(ev_all_w['kap_bg']) * 1e4)
             typ = 'LLCP' if Wi > 2.0 else 'SF'
             pcs = f"{Pc:7.1f}" if np.isfinite(Pc) else "   SF  "
-            print(f"  {Wi:6.3f} | {typ:4s} | {c2:7.1f} | {brk['w']:6.1f} | {brk['cp']:5.1f} | {mish:4.2f} | {W0:5.3f} | {pcs} | {cpm[im]:6.1f}@{Tp[im]:5.1f}K | {kbg:7.2f}")
+            print(f"  {Wi:6.3f} | {typ:4s} | {c2:7.1f} | {brk['w']:6.1f} | {brk['cp']:5.1f} | {mish:4.2f} | {lam_v:5.2f} | {W0:5.3f} | {pcs} | {cpm[im]:6.1f}@{Tp_g[im]:5.1f}K | {kbg:5.2f} (all:{kbg_all:+.2f})")
             scan_c2[Wi] = c2
+            if ds_name.startswith('EQUILIBRIUM ONLY') and 1.90 <= Wi <= 2.50:
+                assert kbg > 0.0 and kbg_all > 0.0, f"Valley slice W_inf={Wi} lost positive background!"
             if ds_name.startswith('EQUILIBRIUM ONLY') and Wi in (1.95, 2.20, 2.50):
                 stored_eq[Wi] = (sol.x.copy(), c2, Pc)
         if ds_name.startswith('EQUILIBRIUM ONLY'):
-            # Verify sharp dichotomy: W<=1.80 falsified (>5sig), W_inf in [1.95, 2.50] flat valley (<5 delta-chi2)!
-            assert scan_c2[1.80] - scan_c2[2.20] > 24.0
-            assert abs(scan_c2[1.99] - scan_c2[2.20]) < 3.0
+            assert scan_c2[0.001] <= comp_res['M1_ideal_SF_unconstr'][0] + 1e-3  # strict nesting!
+            assert scan_c2[1.80] - scan_c2[2.20] > 25.0
+            assert abs(scan_c2[1.99] - scan_c2[2.20]) < 2.0
             assert scan_c2[2.20] < sum(chi2_h14.values())
+            # Print AIC/BIC summary vs best nested EoS (k=26 counting W_inf free)
+            best_eq = scan_c2[2.20]; lnN = math.log(pack['N'])
+            print(f"\n  Model comparison vs nested optimum (chi2={best_eq:.2f}, k=26 free W_inf; N={pack['N']}, ln N={lnN:.3f}):")
+            for lbl in ['M2b_constW_SF_unconstr', 'M1_ideal_SF_unconstr', 'M2a_cluster_SF_unconstr',
+                        'VH_cluster_SF_unconstr', 'M6b_weakcryst', 'M6a_spinodal', 'M2a_cluster_SF_constr', 'M1_ideal_SF_constr']:
+                c2_m, _, k_m, _, _, _ = comp_res[lbl]
+                dc2 = c2_m - best_eq; dk = k_m - 26
+                print(f"    {lbl:24s}: Delta_chi2={dc2:+8.1f}, Delta_AIC={dc2+2*dk:+8.1f}, Delta_BIC={dc2+dk*lnN:+8.1f}")
         else:
-            # Verify Pathak 2021 breaks the degeneracy at > 8 sigma (Delta chi2 > 64)!
+            assert scan_c2[0.001] <= comp_res['M1_ideal_SF_unconstr'][1] + 1e-3
             dchi2_pathak = scan_c2[1.99] - scan_c2[2.50]
             print(f"  --> Pathak (2021) SF (W_inf<=1.99) vs LLCP (W_inf=2.50): Delta chi2 = +{dchi2_pathak:.1f} ({math.sqrt(dchi2_pathak):.2f} sigma)")
             assert dchi2_pathak > 64.0
 
-    # Robustness checks: (a) Free cluster size N in [1, 40] + Pathak 2021, (b) Archer-Carter 2000 Cp!
-    print("\n  Robustness checks (free cluster size N_cl>=1 and Archer-Carter 2000 Cp):")
-    lb_c = np.array([170.0, 0.1, 0.001, -0.5, 0.0, 0.01, 1.0])
+    # Robustness checks: (a) Free cluster size N in [1, 80] + Pathak 2021, (b) Archer-Carter 2000 Cp
+    print("\n  Robustness checks (converged, unconstrained lam<=50):")
+    lb_c = np.array([120.0, 0.1, -0.5, -1.0, 0.0, 0.0001, 1.0])
     c_cl = {}
     for Wi in [1.99, 2.20, 2.50]:
-        ub_c = np.array([236.0, 6.0, 0.6, 0.5, min(1.995, Wi), 8.0, 40.0])
-        s_c = np.array([225.0, 2.8, 0.12, 0.025, min(1.75, 0.9*Wi), 0.6, 1.2])
-        sol, c2, _ = fit_model('cluster_expW', pack_p, pows, s_c, (lb_c, ub_c), fixed_extra=np.array([Wi]), max_nfev=300)
+        ub_c = np.array([310.0, 50.0, 1.5, 1.0, min(1.995, Wi), 15.0, 80.0])
+        sol, c2, _, _ = fit_model_converged('cluster_expW', pack_p, pows,
+            [[225.0, 2.8, 0.12, 0.025, min(1.75, 0.9*Wi), 0.5, 1.05]], (lb_c, ub_c), fixed_extra=np.array([Wi]))
         c_cl[Wi] = (c2, sol.x[6])
     print(f"    Free-N + Pathak: W_inf=1.99 (SF) chi2={c_cl[1.99][0]:.1f} (N={c_cl[1.99][1]:.2f}) vs W_inf=2.50 (LLCP) chi2={c_cl[2.50][0]:.1f} (Delta chi2=+{c_cl[1.99][0]-c_cl[2.50][0]:.1f})")
-    assert c_cl[1.99][0] - c_cl[2.50][0] > 60.0
+    assert c_cl[1.99][0] - c_cl[2.50][0] > 65.0
 
     ac_res = {}
     for lbl_ac, pk_ac in [('AC_eq', pack_ac), ('AC_pathak', pack_ac_p)]:
         ac_res[lbl_ac] = {}
         for Wi in [1.99, 2.20, 2.50]:
-            ub_e = np.array([236.0, 6.0, 0.6, 0.5, min(1.995, Wi), 8.0])
-            s0 = np.array([224.0, 3.0, 0.12, 0.025, min(1.75, 0.9*Wi), 0.7])
-            _, c2, _ = fit_model('expW', pk_ac, pows, s0, (lb_e, ub_e), fixed_extra=np.array([Wi]), max_nfev=300)
+            ub_e = np.array([310.0, 50.0, 1.5, 1.0, min(1.995, Wi), 15.0])
+            _, c2, _, _ = fit_model_converged('expW', pk_ac, pows,
+                [[225.0, 3.0, 0.12, 0.025, min(1.75, 0.9*Wi), 0.5]], (lb_e, ub_e), fixed_extra=np.array([Wi]))
             ac_res[lbl_ac][Wi] = c2
     print(f"    Archer-Carter eq only: SF(1.99)={ac_res['AC_eq'][1.99]:.1f} vs LLCP(2.20)={ac_res['AC_eq'][2.20]:.1f} (Delta={ac_res['AC_eq'][1.99]-ac_res['AC_eq'][2.20]:+.1f})")
     print(f"    Archer-Carter +Pathak: SF(1.99)={ac_res['AC_pathak'][1.99]:.1f} vs LLCP(2.50)={ac_res['AC_pathak'][2.50]:.1f} (Delta=+{ac_res['AC_pathak'][1.99]-ac_res['AC_pathak'][2.50]:.1f})")
     assert abs(ac_res['AC_eq'][1.99] - ac_res['AC_eq'][2.20]) < 3.0 and (ac_res['AC_pathak'][1.99] - ac_res['AC_pathak'][2.50]) > 65.0
 
-    # Exact Indistinguishability Map over all 1,093 equilibrium bulk points (SF_195 vs LLCP_162 & LLCP_36)
+    # Exact Indistinguishability Map over all 1,093 equilibrium bulk points
     print("\n  Exact Indistinguishability Map (SF W_inf=1.95 vs LLCP W_inf=2.20 [162 MPa] & 2.50 [36 MPa]):")
     for Wi_cmp in [2.20, 2.50]:
         p1, c1, _ = stored_eq[1.95]; p2, c2, pc2 = stored_eq[Wi_cmp]
         print(f"    SF(1.95) vs LLCP(W_inf={Wi_cmp:.2f}, Pc={pc2:.1f} MPa) [Delta chi2={c1-c2:+.2f}]:")
         for prop in ['rho', 'kappa', 'alpha', 'cp', 'w']:
-            s = pack['slices'][prop]; Tp = pack['T'][s]; Pp = pack['P'][s]; val = pack['val'][s]; sig = pack['sig'][s]
-            v1 = eval_model_at('expW', p1, 6, pows, Tp, Pp, fixed_extra=np.array([1.95]))[prop]
-            v2 = eval_model_at('expW', p2, 6, pows, Tp, Pp, fixed_extra=np.array([Wi_cmp]))[prop]
+            s = pack['slices'][prop]; Tp_s = pack['T'][s]; Pp_s = pack['P'][s]; val = pack['val'][s]; sig = pack['sig'][s]
+            v1 = eval_model_at('expW', p1, 6, pows, Tp_s, Pp_s, fixed_extra=np.array([1.95]))[prop]
+            v2 = eval_model_at('expW', p2, 6, pows, Tp_s, Pp_s, fixed_extra=np.array([Wi_cmp]))[prop]
             diff = np.abs(v1 - v2)
             if prop == 'alpha':
                 print(f"      {prop:6s}: RMS={np.sqrt(np.mean(diff**2))*1e4:.3f}e-4/K ({np.sqrt(np.mean((diff/sig)**2)):.2f}s), MAX={np.max(diff)*1e4:.3f}e-4/K ({np.max(diff/sig):.2f}s)")
@@ -851,20 +1164,17 @@ def main():
         cv = cp - T * Vm * (alp**2) / kT_Pa
         emp[T] = (rho, Vm, alp, kT_Pa * 1e6, cp, cv)
     print(f"  Direct empirical 0.1 MPa Cv: {emp[277.13][5]:.2f} (277K) -> {emp[242.0][5]:.2f} J/(mol K) (242K) while Cp rises {emp[277.13][4]:.2f} -> {emp[242.0][4]:.2f}")
-    # Pure TMD difference & HDL background subtraction at 242 K & 245 K
     rho0, Vm0, alp0, kT0, cp0, _ = emp[277.13]
     for T in [242.0, 245.0]:
         rho, Vm, alp, kT, cp, _ = emp[T]
         dH11 = cp/T - cp0/277.13; dH22 = (Vm*kT - Vm0*kT0)*1e-6; dH12 = (-Vm*alp) - (-Vm0*alp0)
         Pi_d = (dH11 * dH22) / (dH12**2)
-        # HDL normal-liquid background (Cp=66, kT=3.5e-4, alp=+2.0e-4)
         dCp = cp - 66.0; dkT = kT - 3.5e-4; dalp = alp - 2.0e-4
         Pi_bg = (dCp * dkT * 1e-6) / (T * Vm * dalp**2)
         m1 = dalp / dkT; m2 = dCp / (T * Vm * dalp * 1e6)
         print(f"  T={T:.0f}K: Pi_Delta(TMD)={Pi_d:.3f}; Pi_ex(HDL bg)={Pi_bg:.3f} (m1={m1:.2f}, m2={m2:.2f} MPa/K)")
         assert 0.85 < Pi_bg < 1.10
 
-    # Equilibrium C_V budgets at (208 K, 100 MPa)
     def dCv_MF_ceil(T_K, rho_kgm3, kT_bg_1e4, m_phi, gamV_bg):
         return T_K * (M_H2O / rho_kgm3) * (kT_bg_1e4 * 1e-10) * (((m_phi - gamV_bg) * 1e6)**2)
     print("\n  Equilibrium MF/SF Schur-complement C_V ceiling at (208 K, 100 MPa, rho=1030 kg/m^3):")
@@ -880,7 +1190,6 @@ def main():
         jump = v05 - A_Cv * ((10.0 / 208.0)**(-ALPHA_I))
         print(f"    xi_0={xi0:.2f} A: A_Cv={A_Cv:5.2f} -> dCv(2K)={v2:6.2f}, dCv(0.5K)={v05:6.2f}, Jump(10K->0.5K)={jump:+5.2f} J/(mol K)")
 
-    # Holten 2012 Tables I & III RLM cross-check
     for nm, Tc_m, rho_m, ap, a_a, k_a in [("Holten2012 M150", 224.23, 948.77, 0.09000, 0.22924, 0.37704),
                                           ("Holten2012 M400", 213.89, 949.87, 0.10898, 0.11624, 0.43280)]:
         A_h2 = a_a * k_a * L0_I * S0_I * (1.0 - ALPHA_I)
@@ -893,10 +1202,10 @@ def main():
         print(f"    {nm}: implied xi_0 = {xi0_imp:.3f} A, dCv_RLM(dT=0.23K) = {dcv_rlm:.1f} J/(mol K)")
         if 'M400' in nm: assert abs(xi0_imp - 1.183) < 0.01 and abs(dcv_rlm - 57.0) < 0.5
 
-    # Widom-line 3D Ising two-scale-factor cooperativity bridge: N_eff^Ising = rho_n * xi^3 / Q_c
     rho_n_229 = (965.0 / M_H2O) * NA * 1e-30
     neff_4A = rho_n_229 * (4.0**3) / Q_C
-    print(f"  Widom-line 3D Ising bridge (229 K, 0.1 MPa): N_eff^Ising = {1.0/Q_C:.3f} * rho_n * xi^3 -> at xi=4.0 A: N_eff^Ising = {neff_4A:.2f}")
+    neff_45A = rho_n_229 * (4.5**3) / Q_C
+    print(f"  Widom-line 3D Ising bridge (229 K, 0.1 MPa): N_eff^Ising = {1.0/Q_C:.3f} * rho_n * xi^3 -> xi=4.0 A: {neff_4A:.2f}, xi=4.5 A: {neff_45A:.2f}")
 
     print(f"\nALL VERIFICATION CHECKS PASSED! Total runtime: {time.time() - t0:.1f}s")
 

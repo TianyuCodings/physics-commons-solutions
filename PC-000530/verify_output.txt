@@ -1,68 +1,99 @@
 Loaded embedded dataset: N=1093 bulk points, N_holdout=395 Mishima kappa_T (checksum=ad51757e451f77be)
+  Verified exact logit-space xe solver (L<=25, W<=2.2): max residual = 5.56e-14
 
 === BLOCK 1: IAPWS-G12-15 (HOLTEN 2014) BENCHMARK & EXACT SCHUR IDENTITY ===
   Table IV match verified; max Schur-complement identity error = 2.05e-14 J/(mol K)
   Holten2014 chi2 = 286.3 (red=0.262), holdout Mishima = 0.357
+  Holten2014 conversion entropy at (228.2 K, 0 MPa): R*Lt(0,0) = 24.75 J/(mol K) (> fusion entropy 22.00 J/(mol K))
   Holten2014 negative-background artifact: kT_bg(250K)=-0.60e-4, kT_bg(228.25K)=-3.27e-4 /MPa -> Cv drops to 59.21 J/(mol K)
-  Analytical derivatives of nested expW EoS verified by finite differences: max err = 9.19e-08
+  Analytical derivatives verified by FD: expW max err = 1.93e-07, van 't Hoff (1/T) max err = 8.03e-09
 
-=== BLOCK 2: PILLAR 1 — COOPERATIVITY BOUNDS, SHAPE THEOREM & LOG-CONVEXITY ===
-  Verified exact theorems: I(0)=0.88137, K_max(1.5)=0.50000, K_max(2)=1.50000, R(5;0)=0.00059 vs R(5;2-)=0.15347
-  Ideal SF (N=1, w=0, dS<=22.0) hard ceiling: dCp_max <= 14.55 J/(mol K) (Cp_max <= 89.55)
-  Classical Angell (236.01 K): Cp = 102.20 J/(mol K) -> violates ideal SF ceiling by 1.87x
-  Pathak (228.9 K, 218+/-10): N_eff >= 10.17 (central bg=70), >= 8.46 (-2sig, bg=75)
-  Peak-width-to-tail shape test (matching 228.9 K & 236.01 K exactly):
-    Cp_bg=65.0: r_obs/r_w0(250K)= 69.7x -> wt_min=1.9586; r_obs/r_w0(260K)=  2372x -> wt_min=1.9966
-    Cp_bg=68.0: r_obs/r_w0(250K)= 71.5x -> wt_min=1.8851; r_obs/r_w0(260K)=  2536x -> wt_min=1.9257
-    Cp_bg=70.0: r_obs/r_w0(250K)= 71.3x -> wt_min=1.8290; r_obs/r_w0(260K)=  2560x -> wt_min=1.8700
-    Cp_bg=72.0: r_obs/r_w0(250K)= 69.5x -> wt_min=1.7639; r_obs/r_w0(260K)=  2441x -> wt_min=1.8020
-    Cp_bg=74.0: r_obs/r_w0(250K)= 64.8x -> wt_min=1.6840; r_obs/r_w0(260K)=  2059x -> wt_min=1.7089
-  Classical-data-only log-convexity theorem (Angell 1982, 236-260 K, ZERO Pathak):
-    Cp_bg=65.0: K_quad(244K) = 0.93 +/- 0.23 -> wt_min(0.1 MPa) >= 1.8279
-    Cp_bg=68.0: K_quad(244K) = 0.72 +/- 0.22 -> wt_min(0.1 MPa) >= 1.6938
-    Cp_bg=70.0: K_quad(244K) = 0.58 +/- 0.21 -> wt_min(0.1 MPa) >= 1.5722
-    Cp_bg=72.0: K_quad(244K) = 0.41 +/- 0.21 -> wt_min(0.1 MPa) >= 1.4091
+=== BLOCK 2: PILLAR 1 — AUDITED THEOREMS 1A & 1B + THEOREM 1C WITHDRAWAL AUDIT ===
+  [Theorem 1A — Model-Assumption Benchmark (NOT a Third-Law bound)]
+    Under assumption dS_conv <= dS_melt = 22.00 J/(mol K) (N=1, w=0):
+      At Widom locus (x=1/2): dCp_fl(TW) <= 14.55 J/(mol K); exact van 't Hoff Schottky max <= 21.88 J/(mol K) (at Tmax/TW=0.6941)
+      Pathak (228.9 K, 218+/-10): N_eff >= 10.17 (x=1/2) / 10.12 (exact van 't Hoff) [central bg=70]; >= 8.46 / 8.39 [-2sig, bg=75]
+    Under IAPWS-G12-15 scale dS_conv = 24.75 J/(mol K): dCp_fl(TW)=18.42, van 't Hoff max=25.90 J/(mol K) -> N_eff >= 8.03
 
-=== BLOCK 3: PILLAR 2 — MATCHED-COMPLEXITY NESTED EoS DISCRIMINATION (D=5, K_bg=19) ===
-  M0_poly            (k=19): chi2=30754.4 (red=28.635)
-  M1_ideal_SF_phys   (k=23): chi2=18456.7 (red=17.249) | w=10168.8 cp=283.0 | Mish=2.50
-  M2a_cluster_SF_phys(k=24): chi2=  717.1 (red=0.671) | w= 370.0 cp= 47.9 | Mish=0.81
-  M2b_constW_SF      (k=24): chi2=  935.0 (red=0.875) | w= 611.0 cp= 46.9 | Mish=0.64
-  M6a_spinodal       (k=24): chi2=  934.2 (red=0.874) | w= 636.0 cp= 14.8 | Mish=0.65
-  M6b_weakcryst      (k=24): chi2=  827.1 (red=0.774) | w= 538.5 cp= 13.8 | Mish=0.62
+  [Theorem 1B — Exact Field-Space Invariants & Audited 1/T-Field Peak-Width-to-Tail Test (NO dS_conv bound)]
+    Field-space invariants: I(0)=0.88137, R(5;0)=0.00059 vs R(5;2-)=0.15347
+    Exact van 't Hoff (1/T field + T^-2 factor, free TW so true peak sits at 228.9 K, matching 228.9 K & 236.01 K):
+      Cp_bg=65.0: van 't Hoff w=0 underpredicts 250K by  47.7x, 260K by   904x | wt_min(1/T,250K)=2.0000, wt_min(260K)=2.0000 | Holten T+2 w=0:  72.0x
+      Cp_bg=68.0: van 't Hoff w=0 underpredicts 250K by  48.2x, 260K by   938x | wt_min(1/T,250K)=1.9180, wt_min(260K)=1.9670 | Holten T+2 w=0:  73.6x
+      Cp_bg=70.0: van 't Hoff w=0 underpredicts 250K by  47.7x, 260K by   926x | wt_min(1/T,250K)=1.8505, wt_min(260K)=1.8962 | Holten T+2 w=0:  73.4x
+      Cp_bg=72.0: van 't Hoff w=0 underpredicts 250K by  46.0x, 260K by   862x | wt_min(1/T,250K)=1.7731, wt_min(260K)=1.8113 | Holten T+2 w=0:  71.3x
+      Cp_bg=74.0: van 't Hoff w=0 underpredicts 250K by  42.5x, 260K by   709x | wt_min(1/T,250K)=1.6791, wt_min(260K)=1.6969 | Holten T+2 w=0:  66.5x
+    Floating-TW athermal cross-check (250K): Cp_bg=70 -> 1.8517 (vs 1.8505 fixed), 72 -> 1.7744 (vs 1.7731), 74 -> 1.6807 (vs 1.6791) [shift <= 0.002]
+    Slope sensitivity (c1 in [-0.15, +0.15]): w=0 underpredicts 250K by 37.2x-56.0x
+    Energetic regular-solution mixing (FD-verified exact sign [s - wt_W*(1-2x)]^2, fixed TW=228.9 K):
+      Cp_bg<=70: IMPOSSIBLE for single-phase wt_W<2 (Cp_bg=70 max r(250K)=0.06563 < obs 0.07162)
+      Cp_bg=72: wt_W >= 1.7475 (250K), >= 1.7935 (260K) | Cp_bg=74: wt_W >= 1.6352 (250K), >= 1.6486 (260K)
 
-  Strictly nested profile scan [EQUILIBRIUM ONLY (N=1093)] (k=25):
-  W_inf  | Type | chi2    | w_c2   | cp_c2 | Mish | W(0)  | Pc(MPa) | Cp_max@Tmax   | min_kbg
-   0.001 | SF   | 14810.2 | 7726.9 | 245.3 | 1.64 | 0.000 |    SF   |  117.4@218.0K |   12.71
-   1.000 | SF   |  1481.4 |  790.9 | 106.1 | 1.42 | 0.998 |    SF   |  100.7@228.1K |   -2.50
-   1.500 | SF   |   631.8 |  201.2 |  75.3 | 0.57 | 1.405 |    SF   |  102.7@228.4K |   -0.96
-   1.700 | SF   |   369.1 |   48.1 |  51.4 | 0.45 | 1.568 |    SF   |  102.8@230.0K |    0.48
-   1.800 | SF   |   306.0 |   28.0 |  33.2 | 0.43 | 1.631 |    SF   |  105.9@229.9K |    0.86
-   1.900 | SF   |   285.6 |   28.5 |  20.3 | 0.42 | 1.673 |    SF   |  117.9@227.9K |    0.72
-   1.950 | SF   |   282.6 |   28.7 |  18.0 | 0.42 | 1.691 |    SF   |  127.8@226.8K |    0.58
-   1.990 | SF   |   281.3 |   28.7 |  17.1 | 0.42 | 1.706 |    SF   |  137.1@226.1K |    0.49
-   2.050 | LLCP |   280.4 |   28.8 |  16.4 | 0.42 | 1.729 |   405.2 |  153.2@225.4K |    0.39
-   2.200 | LLCP |   280.2 |   29.9 |  15.8 | 0.41 | 1.791 |   162.5 |  210.5@224.7K |    0.26
-   2.500 | LLCP |   284.1 |   34.2 |  16.2 | 0.41 | 1.919 |    36.2 |  590.2@225.6K |    0.21
-   3.000 | LLCP |   366.6 |   95.8 |  17.1 | 0.45 | 1.995 |     1.4 | 5207.1@225.4K |   -0.15
+  [Audit & Withdrawal of Old Theorem 1C (T-space Log-Convexity)]
+    Reviewer counterexample (w=0, N=1, const dH, dS=13.84, TW=228.9 K): K_T(244 K) = +0.2181 (> 0, refuting old T-space Thm 1C!)
+    Same model in beta=1/T on T^2*dCp: K_beta(244 K) = -188.31 (< 0); BUT K_beta is NOT model-independent:
+      Energetic mixing (wt_W=1.0, s=0.5): K_beta(244 K) = +0.2660 (260 K: +0.2946) > athermal K_max(1.0) = 0.1340
+      Holten linear-T field (w=0, lam=1.0, dCp_conv != 0): K_beta(244 K) = +0.2139 (> 0, violating w=0 K_beta < 0)
+      Angell 1982 sensitivity: (c0=70, c1=0) K_beta=+0.66+/-0.30; (c0=72, c1=+0.15) K_beta=-0.01+/-0.25
+    --> Old Theorem 1C and classical-Cp-only bounds wt >= 1.57-1.83 are WITHDRAWN.
 
-  Strictly nested profile scan [EQUILIBRIUM + PATHAK 2021 (N=1095)] (k=25):
-  W_inf  | Type | chi2    | w_c2   | cp_c2 | Mish | W(0)  | Pc(MPa) | Cp_max@Tmax   | min_kbg
-   0.001 | SF   | 22357.3 | 11697.1 | 446.0 | 1.69 | 0.000 |    SF   |  117.2@218.0K |    9.91
-   1.000 | SF   |  1645.4 |  793.6 | 267.9 | 1.38 | 0.998 |    SF   |  102.2@227.3K |   -2.53
-   1.500 | SF   |   788.0 |  209.4 | 225.4 | 0.57 | 1.399 |    SF   |  105.2@227.3K |   -1.08
-   1.700 | SF   |   521.0 |   57.2 | 192.4 | 0.45 | 1.555 |    SF   |  107.7@228.0K |    0.14
-   1.800 | SF   |   444.6 |   33.5 | 161.9 | 0.43 | 1.616 |    SF   |  113.6@227.5K |    0.42
-   1.900 | SF   |   396.5 |   29.2 | 127.7 | 0.42 | 1.667 |    SF   |  125.3@226.5K |    0.50
-   1.950 | SF   |   378.4 |   29.8 | 111.4 | 0.42 | 1.692 |    SF   |  133.6@226.1K |    0.53
-   1.990 | SF   |   365.6 |   30.9 |  98.7 | 0.42 | 1.712 |    SF   |  141.4@225.9K |    0.55
-   2.050 | LLCP |   348.4 |   33.3 |  80.2 | 0.42 | 1.742 |   392.9 |  155.7@225.8K |    0.58
-   2.200 | LLCP |   314.0 |   38.7 |  40.8 | 0.41 | 1.815 |   147.9 |  213.0@225.9K |    0.62
-   2.500 | LLCP |   297.0 |   34.5 |  29.0 | 0.41 | 1.921 |    35.2 |  600.5@225.7K |    0.25
-   3.000 | LLCP |   380.4 |   97.0 |  30.6 | 0.46 | 1.995 |     1.4 | 3415.0@225.7K |   -0.11
+=== BLOCK 3: PILLAR 2 — CONVERGED GLOBAL EoS DISCRIMINATION (D=5, K_bg=19, RESTART-VERIFIED) ===
+  M0_poly                  (k=19): EQ chi2=30754.37 (w=17870.5) | EQ+P chi2=30915.30
+  [Diagnostic checks] M1_ideal_SF (old box T0<=290, lam<=2.645): chi2=18456.7; unconstrained local basin (T0=280.3K, lam=6.82): chi2=2728.7
+  Model                    | k  | EQ chi2  | w_eq   | Mish | EQ+P chi2 | dchk    | Key params (EQ)
+  M1_ideal_SF_constr       | 23 | 18417.73 | 10155.1 | 2.50 |  18578.43 | 4.3e-08 | [301, 2.65, 0.103, 0.0169] | kbg>=-3.52, cv>=46.0
+  M1_ideal_SF_unconstr     | 23 |   682.15 |  366.6 | 0.79 |    799.86 | 8.8e-11 | [182, 16.9, 0.101, 0.0168] | kbg>=+1.98, cv>=40.4
+  M2a_cluster_SF_constr    | 24 |   717.05 |  370.0 | 0.81 |    857.80 | 0.0e+00 | [210, 2.65, 0.0997, 0.0179, 6.87] | kbg>=+1.96, cv>=46.1
+  M2a_cluster_SF_unconstr  | 24 |   682.15 |  366.6 | 0.79 |    799.86 | 8.6e-11 | [182, 16.9, 0.101, 0.0168, 1] | kbg>=+1.98, cv>=40.4
+  VH_ideal_SF_unconstr     | 23 |   765.15 |  467.6 | 0.93 |    856.58 | 1.3e-10 | [191, 19.9, 0.0844, 0.01] | kbg>=+2.03, cv>=25.4
+  VH_cluster_SF_unconstr   | 24 |   759.97 |  455.6 | 0.97 |    856.58 | 1.8e-10 | [209, 4.02, 0.0906, 0.0114, 4.87] | kbg>=+2.02, cv>=27.2
+  M2b_constW_SF_constr     | 24 |   935.00 |  611.0 | 0.64 |   1106.95 | 3.6e-10 | [230, 2.6, 0.117, 0.0128, 1.59] | kbg>=+0.21, cv>=59.6
+  M2b_constW_SF_unconstr   | 24 |   671.12 |  373.4 | 0.77 |    768.91 | 1.1e-10 | [208, 15.9, 0.102, 0.0161, 1.99] | kbg>=+2.00, cv>=36.6
+  M6a_spinodal             | 24 |   863.84 |  561.9 | 0.53 |    894.67 | 8.9e-09 | [231, 0.0896, 0.00703, -1.37, 1.46] | kbg>=+11.29, cv>=38.4
+  M6b_weakcryst            | 24 |   811.42 |  521.6 | 0.66 |    829.47 | 4.4e-10 | [222, 0.078, 0.00648, 0.261, -0.403] | kbg>=-6.81, cv>=6.7
+
+  Strictly nested profile scan [EQUILIBRIUM ONLY (N=1093)] (k=25 fixed W_inf, unconstrained lam<=50):
+  W_inf  | Type | chi2    | w_c2   | cp_c2 | Mish | lam   | W(0)  | Pc(MPa) | Cp_max@Tmax   | min_kbg
+   0.001 | SF   |   682.0 |  366.9 |  28.8 | 0.78 | 16.94 | 0.000 |    SF   |  162.7@218.0K |  5.46 (all:+1.99)
+   1.000 | SF   |   674.9 |  369.0 |  24.0 | 0.76 | 16.50 | 0.979 |    SF   |  186.8@218.0K |  5.43 (all:+2.00)
+   1.500 | SF   |   631.8 |  201.2 |  75.3 | 0.57 |  3.52 | 1.405 |    SF   |  102.7@228.4K | -0.96 (all:-1.41)
+   1.700 | SF   |   369.1 |   48.1 |  51.4 | 0.45 |  2.70 | 1.568 |    SF   |  102.8@230.0K |  0.48 (all:-0.28)
+   1.800 | SF   |   306.0 |   28.0 |  33.2 | 0.43 |  2.50 | 1.631 |    SF   |  105.9@229.9K |  0.86 (all:+0.12)
+   1.900 | SF   |   285.6 |   28.5 |  20.3 | 0.42 |  2.61 | 1.673 |    SF   |  117.9@227.9K |  0.72 (all:+0.19)
+   1.950 | SF   |   282.6 |   28.7 |  18.0 | 0.42 |  2.71 | 1.691 |    SF   |  127.8@226.8K |  0.58 (all:+0.18)
+   1.990 | SF   |   281.3 |   28.7 |  17.1 | 0.42 |  2.79 | 1.706 |    SF   |  137.1@226.1K |  0.49 (all:+0.17)
+   2.050 | LLCP |   280.4 |   28.8 |  16.4 | 0.42 |  2.89 | 1.729 |   405.2 |  153.2@225.4K |  0.39 (all:+0.17)
+   2.200 | LLCP |   280.2 |   29.9 |  15.8 | 0.41 |  3.09 | 1.791 |   162.5 |  210.5@224.7K |  0.26 (all:+0.20)
+   2.500 | LLCP |   284.1 |   34.2 |  16.2 | 0.41 |  3.36 | 1.919 |    36.2 |  590.2@225.6K |  0.21 (all:+0.36)
+   3.000 | LLCP |   366.6 |   95.8 |  17.1 | 0.45 |  4.16 | 1.995 |     1.4 | 5501.8@225.4K | -0.15 (all:+0.32)
+
+  Model comparison vs nested optimum (chi2=280.23, k=26 free W_inf; N=1093, ln N=6.997):
+    M2b_constW_SF_unconstr  : Delta_chi2=  +390.9, Delta_AIC=  +386.9, Delta_BIC=  +376.9
+    M1_ideal_SF_unconstr    : Delta_chi2=  +401.9, Delta_AIC=  +395.9, Delta_BIC=  +380.9
+    M2a_cluster_SF_unconstr : Delta_chi2=  +401.9, Delta_AIC=  +397.9, Delta_BIC=  +387.9
+    VH_cluster_SF_unconstr  : Delta_chi2=  +479.7, Delta_AIC=  +475.7, Delta_BIC=  +465.7
+    M6b_weakcryst           : Delta_chi2=  +531.2, Delta_AIC=  +527.2, Delta_BIC=  +517.2
+    M6a_spinodal            : Delta_chi2=  +583.6, Delta_AIC=  +579.6, Delta_BIC=  +569.6
+    M2a_cluster_SF_constr   : Delta_chi2=  +436.8, Delta_AIC=  +432.8, Delta_BIC=  +422.8
+    M1_ideal_SF_constr      : Delta_chi2=+18137.5, Delta_AIC=+18131.5, Delta_BIC=+18116.5
+
+  Strictly nested profile scan [EQUILIBRIUM + PATHAK 2021 (N=1095)] (k=25 fixed W_inf, unconstrained lam<=50):
+  W_inf  | Type | chi2    | w_c2   | cp_c2 | Mish | lam   | W(0)  | Pc(MPa) | Cp_max@Tmax   | min_kbg
+   0.001 | SF   |   799.7 |  368.7 | 145.9 | 0.78 | 17.06 | 0.000 |    SF   |  165.0@218.0K |  5.48 (all:+1.97)
+   1.000 | SF   |   784.1 |  369.8 | 132.4 | 0.77 | 16.59 | 0.993 |    SF   |  190.0@218.0K |  5.44 (all:+1.98)
+   1.500 | SF   |   776.4 |  371.1 | 124.7 | 0.77 | 16.33 | 1.495 |    SF   |  210.4@218.0K |  5.42 (all:+1.98)
+   1.700 | SF   |   521.0 |   57.2 | 192.5 | 0.45 |  2.90 | 1.555 |    SF   |  107.7@228.0K |  0.14 (all:-0.45)
+   1.800 | SF   |   444.6 |   33.5 | 161.9 | 0.43 |  2.77 | 1.616 |    SF   |  113.6@227.5K |  0.42 (all:-0.13)
+   1.900 | SF   |   396.5 |   29.2 | 127.7 | 0.42 |  2.78 | 1.667 |    SF   |  125.3@226.5K |  0.50 (all:+0.05)
+   1.950 | SF   |   378.4 |   29.8 | 111.4 | 0.42 |  2.80 | 1.692 |    SF   |  133.6@226.1K |  0.53 (all:+0.12)
+   1.990 | SF   |   365.6 |   30.9 |  98.7 | 0.42 |  2.81 | 1.712 |    SF   |  141.4@225.9K |  0.55 (all:+0.18)
+   2.050 | LLCP |   348.4 |   33.3 |  80.2 | 0.42 |  2.83 | 1.742 |   392.9 |  155.7@225.8K |  0.58 (all:+0.25)
+   2.200 | LLCP |   314.0 |   38.7 |  40.8 | 0.41 |  2.90 | 1.815 |   147.9 |  213.0@225.9K |  0.62 (all:+0.40)
+   2.500 | LLCP |   297.0 |   34.5 |  29.0 | 0.41 |  3.33 | 1.921 |    35.2 |  600.5@225.7K |  0.25 (all:+0.38)
+   3.000 | LLCP |   380.4 |   97.0 |  30.6 | 0.46 |  4.12 | 1.995 |     1.4 | 3414.3@225.7K | -0.11 (all:+0.33)
   --> Pathak (2021) SF (W_inf<=1.99) vs LLCP (W_inf=2.50): Delta chi2 = +68.5 (8.28 sigma)
 
-  Robustness checks (free cluster size N_cl>=1 and Archer-Carter 2000 Cp):
+  Robustness checks (converged, unconstrained lam<=50):
     Free-N + Pathak: W_inf=1.99 (SF) chi2=365.4 (N=1.06) vs W_inf=2.50 (LLCP) chi2=297.0 (Delta chi2=+68.4)
     Archer-Carter eq only: SF(1.99)=272.7 vs LLCP(2.20)=274.0 (Delta=-1.3)
     Archer-Carter +Pathak: SF(1.99)=370.2 vs LLCP(2.50)=297.9 (Delta=+72.3)
@@ -85,7 +116,7 @@ Loaded embedded dataset: N=1093 bulk points, N_holdout=395 Mishima kappa_T (chec
     Ambient edge      (236.0K,  0.1MPa): Cp=(100.8, 102.1, 103.0) kT=(10.4, 10.8, 11.1)e-4 Cv=(77.2, 76.5, 76.1)
     Ambient mid-gap   (232.0K,  0.1MPa): Cp=(113.8, 122.1, 128.2) kT=(12.1, 13.8, 14.9)e-4 Cv=(76.4, 75.7, 75.2)
     Ambient Widom     (228.9K,  0.1MPa): Cp=(124.5, 153.2, 186.1) kT=(12.9, 17.6, 22.4)e-4 Cv=(75.1, 74.0, 72.9)
-    Ambient deep      (226.0K,  0.1MPa): Cp=(127.2, 199.7, 521.0) kT=(12.0, 21.3, 54.2)e-4 Cv=(72.9, 69.8, 61.0)
+    Ambient deep      (226.0K,  0.1MPa): Cp=(127.2, 199.7, 521.1) kT=(12.0, 21.3, 54.2)e-4 Cv=(72.9, 69.8, 61.0)
     100 MPa 2026 win  (212.0K,100.0MPa): Cp=( 71.7,  69.1,  67.4) kT=(10.5, 10.4, 10.3)e-4 Cv=(65.6, 63.4, 61.9)
     200 MPa Tmin      (200.0K,200.0MPa): Cp=( 58.0,  55.1,  53.2) kT=( 5.4,  5.4,  5.3)e-4 Cv=(57.1, 54.2, 52.3)
 
@@ -108,6 +139,6 @@ Loaded embedded dataset: N=1093 bulk points, N_holdout=395 Mishima kappa_T (chec
     xi_0=1.50 A: A_Cv=12.23 -> dCv(2K)= 20.38, dCv(0.5K)= 23.74, Jump(10K->0.5K)=+6.66 J/(mol K)
     Holten2012 M150: implied xi_0 = 0.876 A, dCv_RLM(dT=0.23K) = 136.7 J/(mol K)
     Holten2012 M400: implied xi_0 = 1.183 A, dCv_RLM(dT=0.23K) = 57.0 J/(mol K)
-  Widom-line 3D Ising bridge (229 K, 0.1 MPa): N_eff^Ising = 3.017 * rho_n * xi^3 -> at xi=4.0 A: N_eff^Ising = 6.23
+  Widom-line 3D Ising bridge (229 K, 0.1 MPa): N_eff^Ising = 3.017 * rho_n * xi^3 -> xi=4.0 A: 6.23, xi=4.5 A: 8.87
 
-ALL VERIFICATION CHECKS PASSED! Total runtime: 25.2s
+ALL VERIFICATION CHECKS PASSED! Total runtime: 161.5s

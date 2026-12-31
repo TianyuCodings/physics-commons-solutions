@@ -5,21 +5,22 @@ Nonperturbative ultraviolet fate of Standard Model hypercharge.
 
 Verifies every algebraic identity, representation-theoretic bound, null-cone
 polynomial isomorphism, Wick/Poincare factorization step, nonperturbative
-spectral bound, and Standard Model chiral anomaly/threshold number reported
-in SOLUTION.md.
+spectral bound (for the physical effective charge s D_T(s)), exact 1-loop
+MS-bar -> Gell-Mann-Low scheme-matching audit, perturbative logistic
+illustrations, and Standard Model chiral anomaly cancellation reported in
+SOLUTION.md and CHANGES.md.
 
 Dependencies: Python 3 standard library, numpy, scipy only (no network calls).
 """
 
 import math
-import sys
 import time
 from fractions import Fraction
-from itertools import combinations_with_replacement
+from itertools import combinations_with_replacement, permutations
 
 import numpy as np
 from scipy import integrate
-from scipy.optimize import brentq
+from scipy.special import gamma as sp_gamma
 
 
 def banner(title: str) -> None:
@@ -68,7 +69,6 @@ def verify_module_1():
     banner("MODULE 1: Theorem 1 — Scale-Invariant 4D Kallen-Lehmann Unitarity Bounds")
 
     # 1A. Invariant hyperboloid volume V(sigma^2) on K = {M <= p^0 <= 2M}
-    # V(sigma^2) = 2*pi * int_M^{2M} sqrt(E^2 - sigma^2) dE
     v_min_exact = math.pi * (2.0 * math.sqrt(3.0) - math.log(2.0 + math.sqrt(3.0)))
     v_max_exact = 3.0 * math.pi
     v_min_quad, _ = integrate.quad(lambda E: 2.0 * math.pi * math.sqrt(E * E - 1.0), 1.0, 2.0)
@@ -76,10 +76,11 @@ def verify_module_1():
     assert abs(v_min_quad - v_min_exact) < 1e-12
     assert abs(v_max_quad - v_max_exact) < 1e-12
 
-    # Check monotonicity of V(sigma^2) for sigma^2 in [0, 1]
     sig2_grid = np.linspace(0.0, 1.0, 21)
-    v_vals = [integrate.quad(lambda E: 2.0 * math.pi * math.sqrt(max(0.0, E * E - s2)), 1.0, 2.0)[0]
-              for s2 in sig2_grid]
+    v_vals = [
+        integrate.quad(lambda E: 2.0 * math.pi * math.sqrt(max(0.0, E * E - s2)), 1.0, 2.0)[0]
+        for s2 in sig2_grid
+    ]
     assert all(v_vals[i] >= v_vals[i + 1] - 1e-12 for i in range(len(v_vals) - 1))
     assert abs(v_vals[0] - v_max_exact) < 1e-12 and abs(v_vals[-1] - v_min_exact) < 1e-12
     print(f"  V(M^2)/M^2 = pi*(2*sqrt(3) - ln(2+sqrt(3))) = {v_min_exact:.12f} (quad err {abs(v_min_quad - v_min_exact):.2e})")
@@ -106,7 +107,6 @@ def verify_module_1():
         dim = Ax.shape[0]
         assert dim == (two_j1 + 1) * (two_j2 + 1)
 
-        # Verify SU(2) x SU(2) algebra
         max_comm_err = max(
             max_comm_err,
             np.linalg.norm(Ax @ Ay - Ay @ Ax - 1j * Az),
@@ -119,27 +119,22 @@ def verify_module_1():
         X2 = 1j * (Ap + Bm)
         max_comm_err = max(max_comm_err, np.linalg.norm(X1 @ X2 - X2 @ X1))
 
-        # Verify nilpotency of order <= 2*(j1+j2)+1
         nil_ord = two_j1 + two_j2 + 1
         assert np.linalg.norm(np.linalg.matrix_power(X1, nil_ord)) < 1e-10
         assert np.linalg.norm(np.linalg.matrix_power(X2, nil_ord)) < 1e-10
 
-        # Common kernel ker(X1) cap ker(X2) must be 1-dimensional, spanned by |j1,+j1> (x) |j2,-j2>
         stacked = np.vstack([X1, X2])
         _, svals, vh = np.linalg.svd(stacked)
         null_dim = int(np.sum(svals < 1e-10))
         assert null_dim == 1, f"({j1},{j2}): expected null_dim=1, got {null_dim}"
         v_max = vh[-1].conj()
-        # Expected basis index: m1 = +j1 is index 0; m2 = -j2 is index two_j2
         expected_idx = two_j2
         assert abs(abs(v_max[expected_idx]) - 1.0) < 1e-12
 
-        # Boost weight under 2*(A3 - B3) must equal 2*(j1 + j2)
         bw_op = 2.0 * (Az - Bz)
         bw = float(np.real(v_max.conj() @ bw_op @ v_max))
         max_bw_err = max(max_bw_err, abs(bw - 2.0 * (j1 + j2)))
 
-        # Spin-s projectors Pi^(s)_0 from J^2 = (A + B)^2
         Jx, Jy, Jz = Ax + Bx, Ay + By, Az + Bz
         J2 = Jx @ Jx + Jy @ Jy + Jz @ Jz
         s_min = abs(j1 - j2)
@@ -153,7 +148,6 @@ def verify_module_1():
             for s2 in s_list:
                 if abs(s2 - s) > 1e-9:
                     Pi_s = Pi_s @ (J2 - s2 * (s2 + 1.0) * np.eye(dim)) / (s * (s + 1.0) - s2 * (s2 + 1.0))
-            # Check projector properties
             assert np.linalg.norm(Pi_s @ Pi_s - Pi_s) < 1e-10
             assert np.linalg.norm(Pi_s - Pi_s.conj().T) < 1e-10
             assert abs(np.real(np.trace(Pi_s)) - (2.0 * s + 1.0)) < 1e-10
@@ -173,13 +167,10 @@ def verify_module_1():
             c_sum += c_exact
             c_dict[s] = c_exact
 
-            # Verify boosted projector trace lower bound at several rapidities eta > 0
             for eta in (0.5, 1.2, 2.0):
-                # Boost along +3: D(B_z(eta)) = exp(eta * (Az - Bz))
                 diag_boost = np.exp(eta * np.real(np.diag(Az - Bz)))
                 B_mat = np.diag(diag_boost)
                 Pi_boost = B_mat @ Pi_s @ B_mat
-                # Check positive semidefiniteness
                 eigs = np.linalg.eigvalsh(0.5 * (Pi_boost + Pi_boost.conj().T))
                 assert eigs[0] >= -1e-10
                 tr_boost = float(np.real(np.trace(Pi_boost)))
@@ -200,10 +191,9 @@ def verify_module_1():
     print("  Key representation summary:")
     for j1, j2, dim, dmin, c_dict in key_table:
         c_str = ", ".join(f"s={s:g}:{val:.6f}" for s, val in c_dict.items())
-        print(f"    ({j1:g}, {j2:g}) dim={dim:2d}  Delta_min={dmin:g}  c_(j1,j2,s)=[{c_str}]")
+        print(f"    ({j1:g}, {j2:g}) dim={dim:2d}  Re(Delta)_min={dmin:g}  c_(j1,j2,s)=[{c_str}]")
 
-    # 1C. Verify massless (1,0) Dirac/Maxwell equation p^{a ad} M_{ab, gd}(p) = 0 on p^2 = 0
-    # Using p_{a ad} = p^0 I + p.sigma, p^{ad a} = p^0 I - p.sigma (eps-raised), p^{a ad} p_{a bd} = -p^2 delta
+    # 1C. Verify massless (1,0) Maxwell null-state identity p^(a ad) M_(ab, gd dd) = 0 on p^2 = 0
     sigma = [
         np.eye(2, dtype=np.complex128),
         np.array([[0, 1], [1, 0]], dtype=np.complex128),
@@ -216,10 +206,7 @@ def verify_module_1():
         vec = rng.normal(size=3)
         p0 = float(np.linalg.norm(vec))
         p_mat = p0 * sigma[0] + vec[0] * sigma[1] + vec[1] * sigma[2] + vec[2] * sigma[3]
-        # p^{a ad} = eps^{a b} eps^{ad bd} p_{b bd} (indices raised)
         p_up = eps @ p_mat @ eps.T
-        # Symmetrized (1,0) x (0,1) spectral matrix M_{a b, gd dd} = p_{a gd} p_{b dd} + p_{b gd} p_{a dd}
-        # Contract p^{a ad} M_{a b, gd dd}:
         for ad in range(2):
             for b in range(2):
                 for gd in range(2):
@@ -232,20 +219,19 @@ def verify_module_1():
     assert max_maxwell_err < 1e-13
     print(f"  Massless (1,0) Maxwell null-state identity p^(a ad) M_(ab,gd dd) = 0: max err = {max_maxwell_err:.2e}")
 
-    # 1D. Verify 2x2 Jordan-block impossibility at unitarity bound:
+    # 1D. Verify complex-Delta phase cancellation lambda^Delta * lambda^{Delta^*} = lambda^{2 Re Delta}
+    # and 2x2 Jordan-block impossibility at saturation (Re Delta = j1+j2+1) and at Delta = 0 for (0,0):
     # e^{tau N} Z e^{tau N^dag} = Z for all tau with N = [[0,1],[0,0]], Z >= 0 => Z_22 = 0
-    # Wait: in (u, v) basis with N u = v, N v = 0: N = [[0, 0], [1, 0]] => (e^{tau N} Z e^{tau N^dag})_22?
-    # Let u = e_1, v = e_2, N = [[0, 1], [0, 0]] acting on rows: O_1 -> O_1 + tau O_2, O_2 -> O_2.
-    # Then (e^{tau N} Z e^{tau N^dag})_{11} = Z_11 + tau(Z_12 + Z_21) + tau^2 Z_22 = Z_11 => Z_22 = 0!
+    for lam_t, delta_c in ((2.3, 1.0 + 0.7j), (0.6, 2.0 - 1.3j)):
+        assert abs((lam_t ** delta_c) * (lam_t ** np.conj(delta_c)) - (lam_t ** (2.0 * delta_c.real))) < 1e-14
     N_jb = np.array([[0.0, 1.0], [0.0, 0.0]])
     for z22 in (0.1, 1.0):
         Z_test = np.array([[2.0, 0.3], [0.3, z22]])
-        # Difference at tau = 1 and tau = -1
         M_p = (np.eye(2) + N_jb) @ Z_test @ (np.eye(2) + N_jb.T)
         M_m = (np.eye(2) - N_jb) @ Z_test @ (np.eye(2) - N_jb.T)
         quad_coeff = 0.5 * (M_p[0, 0] + M_m[0, 0]) - Z_test[0, 0]
         assert abs(quad_coeff - z22) < 1e-14
-    print("  Dilatation Jordan-block quadratic obstruction at saturation (Z_vv = 0): VERIFIED.")
+    print("  Complex-Delta phase cancellation & dilatation Jordan-block obstruction at saturation (Z_vv = 0): VERIFIED.")
     return {"n_reps": len(reps), "v_min": v_min_exact, "v_max": v_max_exact}
 
 
@@ -262,10 +248,7 @@ def verify_module_2():
     pair_idx = {p: i for i, p in enumerate(pairs)}
     triples = [(0, 1, 2), (0, 1, 3), (0, 2, 3), (1, 2, 3)]
 
-    # 2A. Verify 6x6 positive semidefiniteness of T^(1)(p), Ttilde^(1)(p) and identity T^(1) - Ttilde^(1) = p^2 T^(2)
-    # Levi-Civita eps_{0123} = +1, eps^{0123} = -1
     eps4 = np.zeros((4, 4, 4, 4))
-    from itertools import permutations
     for perm in permutations(range(4)):
         inv = sum(1 for i in range(4) for j in range(i + 1, 4) if perm[i] > perm[j])
         eps4[perm] = 1.0 if inv % 2 == 0 else -1.0
@@ -275,13 +258,12 @@ def verify_module_2():
     min_Tt1_eig = float("inf")
     for _ in range(50):
         vec = rng.normal(size=3)
-        sigma = rng.uniform(0.0, 2.0)  # includes massive and null
+        sigma = rng.uniform(0.0, 2.0)
         p0 = math.sqrt(float(np.dot(vec, vec)) + sigma * sigma)
         p_up = np.array([p0, vec[0], vec[1], vec[2]])
         p_low = eta @ p_up
-        p2 = float(p_up @ p_low)  # = -sigma^2
+        p2 = float(p_up @ p_low)
 
-        # Build 4-index T1_{mn, rs} and T2_{mn, rs}
         T1_4 = np.zeros((4, 4, 4, 4))
         T2_4 = np.zeros((4, 4, 4, 4))
         for m in range(4):
@@ -295,13 +277,11 @@ def verify_module_2():
                             + p_low[n] * p_low[s] * eta[m, r]
                         )
                         T2_4[m, n, r, s] = eta[m, r] * eta[n, s] - eta[m, s] * eta[n, r]
-        # Raise indices of T1_4: T1^{ab, gd}
         T1_up = np.einsum("ai,bj,gk,dl,ijkl->abgd", eta, eta, eta, eta, T1_4)
         Tt1_4 = 0.25 * np.einsum("mnab,rsgd,abgd->mnrs", eps4, eps4, T1_up)
 
         max_dual_id_err = max(max_dual_id_err, float(np.max(np.abs((T1_4 - Tt1_4) - p2 * T2_4))))
 
-        # Extract 6x6 matrices on pairs (m<n), (r<s)
         M1 = np.array([[T1_4[m, n, r, s] for (r, s) in pairs] for (m, n) in pairs])
         Mt1 = np.array([[Tt1_4[m, n, r, s] for (r, s) in pairs] for (m, n) in pairs])
         min_T1_eig = min(min_T1_eig, float(np.min(np.linalg.eigvalsh(M1))))
@@ -316,7 +296,7 @@ def verify_module_2():
     N_pts = 900
     v = rng.normal(size=(N_pts, 3))
     v = v / np.linalg.norm(v, axis=1, keepdims=True) * rng.uniform(0.6, 1.8, size=(N_pts, 1))
-    P_pts = np.hstack([np.linalg.norm(v, axis=1, keepdims=True), v])  # p^2 = 0
+    P_pts = np.hstack([np.linalg.norm(v, axis=1, keepdims=True), v])
 
     def monomials(d):
         return list(combinations_with_replacement(range(4), d))
@@ -367,9 +347,8 @@ def verify_module_2():
         expected = 0 if d < 2 else 2 * (d - 1) * (d + 1)
         assert dim_sol == expected
 
-        # Construct explicit basis of solutions evaluated at n_check points (6*n_check x dim_sol)
         if dim_sol > 0:
-            V_null = Vt_eq[-dim_sol:].T  # n_vars x dim_sol
+            V_null = Vt_eq[-dim_sol:].T
             Sol_eval = np.zeros((6 * n_check, dim_sol))
             for c_idx in range(6):
                 Sol_eval[c_idx * n_check : (c_idx + 1) * n_check, :] = (
@@ -377,7 +356,6 @@ def verify_module_2():
                 )
             Q_sol, _ = np.linalg.qr(Sol_eval)
 
-        # Span of p_{a1}...p_{ak} T^(1)_{mn, rs}(p) for k = d - 2
         if d < 2:
             dim_span = 0
             subspace_res = 0.0
@@ -402,7 +380,6 @@ def verify_module_2():
             dim_span = int(np.sum(s_sp > 1e-8))
             assert dim_span == expected
             Q_sp = U_sp[:, :dim_span]
-            # Verify Q_sp and Q_sol span the EXACT same subspace: ||Q_sp - Q_sol (Q_sol^T Q_sp)||
             subspace_res = float(np.linalg.norm(Q_sp - Q_sol @ (Q_sol.T @ Q_sp)))
             assert subspace_res < 1e-10
 
@@ -420,17 +397,7 @@ def verify_module_2():
 def verify_module_3():
     banner("MODULE 3: Theorem 3 — Wick Leibniz, Poincare Factorization & Multi-Maxwell Jacobi")
 
-    # 3A. Verify exact Wick Leibniz rule in a truncated bosonic Fock space
-    # Two modes: b (corresponds to F^{(-)}, lowers photon number), b^dag (F^{(+)}),
-    # and z = b + b^dag (commutes with F via [F, z] = c * I, where we test non-trivial c).
-    # For complex (F, Fbar) with [F, Fbar] = c * I and [F, F] = [Fbar, Fbar] = 0:
-    # Represent F = a_1 + a_2^dag, Fbar = a_2 + a_1^dag => [F, F] = 0, [Fbar, Fbar] = 0,
-    # [F, Fbar] = [a_1, a_1^dag] + [a_2^dag, a_2] = 1 - 1 = 0... wait!
-    # In QFT: F(x) = sum_k (c_k a_k e^{ikx} + d_k a_k^dag e^{-ikx}) where [F(x), Fbar(y)] = c_xy * I!
-    # Concretely with 2 bosonic oscillators a, b:
-    #   F = alpha_1 a + beta_1 b^dag,  z = Fbar = alpha_2 b + beta_2 a^dag
-    # Check: [F, F] = 0, [z, z] = 0, [F, z] = (alpha_1 beta_2 - beta_1 alpha_2) * I!
-    # Pick alpha_1 = 1.7, beta_1 = 0.6, alpha_2 = 0.9, beta_2 = 1.3 => c = 1.7*1.3 - 0.6*0.9 = 1.67 != 0!
+    # 3A. Exact Wick Leibniz rule in a truncated bosonic Fock space
     N_cut = 10
     a1 = np.zeros((N_cut, N_cut), dtype=np.complex128)
     for n in range(1, N_cut):
@@ -449,11 +416,9 @@ def verify_module_3():
     F_op = F_plus + F_minus
     z_op = z_plus + z_minus
 
-    # Project onto low-occupation subspace (n_a + n_b <= 4) so truncation boundary effects are absent
     keep = [i * N_cut + j for i in range(N_cut) for j in range(N_cut) if i + j <= 4]
 
     def wick_z_power(m: int):
-        """Normal-ordered :z^m: = sum_{r=0}^m binom(m,r) (z_+)^r (z_-)^{m-r}."""
         res = np.zeros_like(z_op)
         for r in range(m + 1):
             res += math.comb(m, r) * (np.linalg.matrix_power(z_plus, r) @ np.linalg.matrix_power(z_minus, m - r))
@@ -470,11 +435,8 @@ def verify_module_3():
     assert max_leibniz_err < 1e-13
     print(f"  Exact Wick Leibniz rule [F, :z^m:] = m*[F,z]*:z^(m-1): (m=1..4): max err = {max_leibniz_err:.2e}")
 
-    # 3B. Verify algebraic Poincare lemma reconstruction on multi-variable polynomials in (z_A, zbar_B) (x) A_X
-    # Test with 2 variables z_1, z_2 and 2 conjugate variables zb_1, zb_2, arbitrary degree <= 4 polynomial Q
-    # tensored with random 3x3 Hermitian matrices in A_X (representing sector X).
+    # 3B. Algebraic Poincare lemma reconstruction on multi-variable polynomials in (z_A, zbar_B) (x) A_X
     rng = np.random.default_rng(314159)
-    # Build random polynomial Q(z1, z2, zb1, zb2) = sum c_{n1,n2,m1,m2} z1^n1 z2^n2 zb1^m1 zb2^m2 X_{...}
     terms = {}
     for n1 in range(3):
         for n2 in range(3):
@@ -485,7 +447,6 @@ def verify_module_3():
                         M = rng.normal(size=(3, 3)) + 1j * rng.normal(size=(3, 3))
                         terms[(n1, n2, m1, m2)] = 0.5 * (M + M.conj().T)
 
-    # Compute partial derivatives C_k = dQ/dx_k for k=0..3
     partials = [{} for _ in range(4)]
     for exp_tup, coeff in terms.items():
         for k in range(4):
@@ -494,7 +455,6 @@ def verify_module_3():
                 new_exp[k] -= 1
                 partials[k][tuple(new_exp)] = exp_tup[k] * coeff
 
-    # Check Jacobi closedness: d C_j / d x_k == d C_k / d x_j
     max_jacobi_err = 0.0
     for j in range(4):
         for k in range(j + 1, 4):
@@ -513,7 +473,6 @@ def verify_module_3():
                 max_jacobi_err = max(max_jacobi_err, float(np.linalg.norm(dj - dk)))
     assert max_jacobi_err < 1e-14
 
-    # Reconstruct Q_rec = sum_{m>=1} (1/m) sum_k x_k C_k^{[m-1]}
     Q_rec = {}
     for k in range(4):
         for e, coeff in partials[k].items():
@@ -528,17 +487,138 @@ def verify_module_3():
     assert max_poincare_err < 1e-14
     print(f"  Algebraic Poincare-lemma reconstruction (4 vars, deg<=4, A_X=M_3(C)): Jacobi err = {max_jacobi_err:.2e}, recon err = {max_poincare_err:.2e}")
 
-    # 3C. Multi-Maxwell Jacobi symmetry & Wick correlator factorization check (r = 3 free Maxwell fields)
-    # Test r=3 orthonormal Maxwell fields F^(1), F^(2), F^(3) with symmetric complex matrix kappa_{ab}
-    # Verify: Q = (1/2) sum_{a,b} kappa_{ab} :zbar_a zbar_b: + h.c. has [F_a, Q] = c * sum_b kappa_{ab} zbar_b
-    # AND verify Wick factorization <F_1 F_2 F_3 F_4 X_1 X_2> = <F_1 F_2 F_3 F_4> <X_1 X_2> explicitly!
-    kappa_raw = rng.normal(size=(3, 3)) + 1j * rng.normal(size=(3, 3))
-    kappa = 0.5 * (kappa_raw + kappa_raw.T)  # symmetric complex (real part -> F^a F^b, imag -> F^a Ftilde^b)
-    # Check [F_a, [F_b, Q]] = c^2 * kappa_{ab} == [F_b, [F_a, Q]] = c^2 * kappa_{ba}
-    assert np.linalg.norm(kappa - kappa.T) < 1e-15
+    # 3C. Genuine r=3 Multi-Maxwell Jacobi test, 3-mode Fock reconstruction, 6-pt Wick factorization & Pythagoras
+    # (i) Dotted-spinor index-raising symmetry: A_{rs} B^{rs} = +A^{rs} B_{rs} via antisymmetric eps^{rr'}
+    eps2 = np.array([[0.0, 1.0], [-1.0, 0.0]], dtype=np.complex128)
+    max_spinor_sym_err = 0.0
+    for _ in range(20):
+        A_r = rng.normal(size=(2, 2)) + 1j * rng.normal(size=(2, 2))
+        B_r = rng.normal(size=(2, 2)) + 1j * rng.normal(size=(2, 2))
+        A_dot = 0.5 * (A_r + A_r.T)
+        B_dot = 0.5 * (B_r + B_r.T)
+        A_up = eps2 @ A_dot @ eps2.T
+        B_up = eps2 @ B_dot @ eps2.T
+        max_spinor_sym_err = max(max_spinor_sym_err, float(abs(np.sum(A_dot * B_up) - np.sum(A_up * B_dot))))
+    assert max_spinor_sym_err < 1e-14
 
-    # Explicit tensor-product Fock check of <0| F(1) F(2) F(3) F(4) X_1 X_2 |0> = <0| F(1) F(2) F(3) F(4) |0> <0| X_1 X_2 |0>
-    # Build 1-mode Fock space (dim 8) (x) 3-dim X space
+    # (ii) Jacobi defect [F^(a)(p1), [F^(b)(p2), O]] - [F^(b)(p2), [F^(a)(p1), O]] = (kappa_{ba} - kappa_{ab}) S
+    lam1 = np.array([1.2 + 0.3j, -0.7 + 0.5j], dtype=np.complex128)
+    tlam1 = np.array([0.8 - 0.4j, 1.1 + 0.2j], dtype=np.complex128)
+    lam2 = np.array([-0.5 + 0.9j, 1.3 - 0.1j], dtype=np.complex128)
+    tlam2 = np.array([1.0 + 0.6j, -0.9 + 0.3j], dtype=np.complex128)
+    K1 = np.einsum("a,b,g,d->abgd", lam1, lam1, tlam1, tlam1)
+    K2 = np.einsum("m,n,g,d->mngd", lam2, lam2, tlam2, tlam2)
+    K1_up = np.einsum("gr,ds,abrs->abgd", eps2, eps2, K1)
+    K2_up = np.einsum("gr,ds,mnrs->mngd", eps2, eps2, K2)
+    S_12 = np.einsum("mngd,abgd->abmn", K2, K1_up)
+    S_21 = np.einsum("abgd,mngd->abmn", K1, K2_up)
+    assert np.linalg.norm(S_12) > 1.0 and np.linalg.norm(S_12 - S_21) < 1e-14
+
+    def jacobi_defect(Kmat):
+        t1 = Kmat.T[:, :, None, None, None, None] * S_12[None, None, :, :, :, :]
+        t2 = Kmat[:, :, None, None, None, None] * S_21[None, None, :, :, :, :]
+        return t1 - t2
+
+    kappa_raw = rng.normal(size=(3, 3)) + 1j * rng.normal(size=(3, 3))
+    kappa = 0.5 * (kappa_raw + kappa_raw.T)
+    kappa_anti = 0.5 * (kappa_raw - kappa_raw.T)
+    J_raw = jacobi_defect(kappa_raw)
+    J_raw_exp = (kappa_raw.T - kappa_raw)[:, :, None, None, None, None] * S_12[None, None, :, :, :, :]
+    err_jacobi_formula = float(np.linalg.norm(J_raw - J_raw_exp))
+    norm_J_raw = float(np.linalg.norm(J_raw))
+    norm_J_anti = float(np.linalg.norm(jacobi_defect(kappa_anti)))
+    err_J_sym = float(np.linalg.norm(jacobi_defect(kappa)))
+    assert err_jacobi_formula < 1e-13 and norm_J_raw > 1.0 and norm_J_anti > 1.0 and err_J_sym < 1e-13
+
+    # (iii) Explicit 3-species (6-mode, 210-dim total-occ <= 4) Fock-space verification of Q_Max:
+    #       [F^(a), Q_Max] = sum_b kappa_{ab} K^(0) Fbar^(b) and Hilbert-Schmidt norm ||Q_Max|0>||^2
+    fock_states = []
+    for n0 in range(5):
+        for m0 in range(5 - n0):
+            for n1 in range(5 - n0 - m0):
+                for m1 in range(5 - n0 - m0 - n1):
+                    for n2 in range(5 - n0 - m0 - n1 - m1):
+                        for m2 in range(5 - n0 - m0 - n1 - m1 - n2):
+                            fock_states.append((n0, m0, n1, m1, n2, m2))
+    dim3 = len(fock_states)
+    assert dim3 == math.comb(6 + 4, 4)  # 210 states
+    idx_map = {st: i for i, st in enumerate(fock_states)}
+    keep3 = [i for i, st in enumerate(fock_states) if sum(st) <= 1]  # 7 states (vac + 6 single-photon)
+    assert len(keep3) == 7
+
+    ann_ops = []
+    cre_ops = []
+    for mode in range(6):
+        op_a = np.zeros((dim3, dim3), dtype=np.complex128)
+        for j, st in enumerate(fock_states):
+            if st[mode] > 0:
+                dst = list(st)
+                dst[mode] -= 1
+                op_a[idx_map[tuple(dst)], j] = math.sqrt(st[mode])
+        ann_ops.append(op_a)
+        cre_ops.append(op_a.conj().T)
+
+    c_ann = [ann_ops[2 * a] for a in range(3)]
+    c_dag = [cre_ops[2 * a] for a in range(3)]
+    d_ann = [ann_ops[2 * a + 1] for a in range(3)]
+    d_dag = [cre_ops[2 * a + 1] for a in range(3)]
+
+    a1_c, b1_c = 1.4 + 0.2j, 0.5 - 0.1j
+    a2_c, b2_c = 1.1 - 0.3j, 0.4 + 0.2j
+    K0_val = a1_c * np.conj(a2_c) - b1_c * np.conj(b2_c)
+    assert abs(K0_val) > 1.0
+
+    F_x = [a1_c * c_ann[a] + b1_c * d_dag[a] for a in range(3)]
+    Fbar_p = [np.conj(a2_c) * c_dag[a] for a in range(3)]
+    Fbar_m = [np.conj(b2_c) * d_ann[a] for a in range(3)]
+    Fbar_0 = [Fbar_p[a] + Fbar_m[a] for a in range(3)]
+
+    # Verify c-number Maxwell commutation relations on keep3
+    for a in range(3):
+        for b in range(3):
+            assert np.linalg.norm((F_x[a] @ F_x[b] - F_x[b] @ F_x[a])[:, keep3]) < 1e-14
+            assert np.linalg.norm((Fbar_0[a] @ Fbar_0[b] - Fbar_0[b] @ Fbar_0[a])[:, keep3]) < 1e-14
+            exp_comm = (K0_val if a == b else 0.0) * np.eye(dim3)[:, keep3]
+            assert np.linalg.norm((F_x[a] @ Fbar_0[b] - Fbar_0[b] @ F_x[a])[:, keep3] - exp_comm) < 1e-14
+
+    def wick_Fbar_pair(a, b):
+        return (Fbar_p[a] @ Fbar_p[b] + Fbar_p[a] @ Fbar_m[b]
+                + Fbar_p[b] @ Fbar_m[a] + Fbar_m[a] @ Fbar_m[b])
+
+    Q_hol = np.zeros((dim3, dim3), dtype=np.complex128)
+    for a in range(3):
+        for b in range(3):
+            Q_hol += 0.5 * kappa[a, b] * wick_Fbar_pair(a, b)
+    Q_max_3 = Q_hol + Q_hol.conj().T
+
+    max_qmax_comm_err = 0.0
+    for a in range(3):
+        rhs_a = sum(kappa[a, b] * K0_val * Fbar_0[b] for b in range(3))
+        lhs_hol = F_x[a] @ Q_hol - Q_hol @ F_x[a]
+        lhs_full = F_x[a] @ Q_max_3 - Q_max_3 @ F_x[a]
+        max_qmax_comm_err = max(
+            max_qmax_comm_err,
+            float(np.linalg.norm((lhs_hol - rhs_a)[:, keep3])),
+            float(np.linalg.norm((lhs_full - rhs_a)[:, keep3])),
+        )
+    assert max_qmax_comm_err < 1e-13
+
+    # Verify non-symmetric kappa_raw fails to reproduce sum_b kappa_raw[a,b] K0 Fbar^(b)
+    Q_raw = sum(0.5 * kappa_raw[a, b] * wick_Fbar_pair(a, b) for a in range(3) for b in range(3))
+    raw_mismatch = max(
+        float(np.linalg.norm((F_x[a] @ Q_raw - Q_raw @ F_x[a] - sum(kappa_raw[a, b] * K0_val * Fbar_0[b] for b in range(3)))[:, keep3]))
+        for a in range(3)
+    )
+    assert raw_mismatch > 1.0
+
+    # Verify <0|Q_Max|0> = 0 and exact Hilbert-Schmidt norm ||Q_Max|0>||^2 = 1/2 (|a2|^4 + |b2|^4) sum |kappa_ab|^2
+    vac3 = np.zeros(dim3, dtype=np.complex128); vac3[0] = 1.0
+    assert abs(np.vdot(vac3, Q_max_3 @ vac3)) < 1e-15
+    hs_norm_expected = 0.5 * (abs(a2_c) ** 4 + abs(b2_c) ** 4) * float(np.sum(np.abs(kappa) ** 2))
+    err_hs_norm = float(abs(np.linalg.norm(Q_max_3 @ vac3) ** 2 - hs_norm_expected))
+    assert err_hs_norm < 1e-13
+
+    # 6-point Wick factorization & Q_Max perp A_X Pythagoras orthogonality
     dF, dX = 8, 3
     a_f = np.zeros((dF, dF), dtype=np.complex128)
     for n in range(1, dF):
@@ -547,23 +627,35 @@ def verify_module_3():
     IF, IX = np.eye(dF), np.eye(dX)
     Fs = [np.kron(rng.normal() * a_f + rng.normal() * ad_f, IX) for _ in range(4)]
     Xs = [np.kron(IF, rng.normal(size=(dX, dX)) + 1j * rng.normal(size=(dX, dX))) for _ in range(2)]
-    # Vacuum |0>_F (x) |0>_X
     vac_F = np.zeros(dF, dtype=np.complex128); vac_F[0] = 1.0
     vac_X = np.zeros(dX, dtype=np.complex128); vac_X[0] = 1.0
     vac = np.kron(vac_F, vac_X)
-    # Verify [Fs[i], Xs[j]] == 0
     for F_i in Fs:
         for X_j in Xs:
             assert np.linalg.norm(F_i @ X_j - X_j @ F_i) < 1e-15
     full_corr = np.vdot(vac, Fs[0] @ Fs[1] @ Fs[2] @ Fs[3] @ Xs[0] @ Xs[1] @ vac)
-    # Pure Wick sum of 2-point functions for F_0..F_3
+
     def w2(i, j):
         return np.vdot(vac, Fs[i] @ Fs[j] @ vac)
+
     wick_F = w2(0, 1) * w2(2, 3) + w2(0, 2) * w2(1, 3) + w2(0, 3) * w2(1, 2)
     corr_X = np.vdot(vac, Xs[0] @ Xs[1] @ vac)
     fact_err = abs(full_corr - wick_F * corr_X)
     assert fact_err < 1e-13
-    print(f"  Multi-Maxwell Jacobi symmetry (r=3) & 6-point Wick factorization check: err = {fact_err:.2e}")
+
+    # Verify orthogonality ||Q|0>||^2 + ||R|0>||^2 = ||(Q+R)|0>||^2 for normal-ordered quadratic Q in F and R in A_X
+    Q_quad = np.kron(0.7 * (ad_f @ ad_f + a_f @ a_f + 2.0 * ad_f @ a_f), IX)  # <0|Q_quad|0> = 0
+    assert abs(np.vdot(vac, Q_quad @ vac)) < 1e-15
+    R_X = Xs[0]
+    O_sum = Q_quad + R_X
+    pyth_err = abs(
+        np.linalg.norm(O_sum @ vac) ** 2
+        - (np.linalg.norm(Q_quad @ vac) ** 2 + np.linalg.norm(R_X @ vac) ** 2)
+    )
+    assert pyth_err < 1e-13
+    print(f"  Multi-Maxwell (r=3): dotted-spinor sym err={max_spinor_sym_err:.2e}, Jacobi defect ||J(raw)||={norm_J_raw:.2f} vs ||J(sym)||={err_J_sym:.2e} (formula err={err_jacobi_formula:.2e})")
+    print(f"  3-species Fock Q_Max (210-dim): [F^(a), Q_Max] err={max_qmax_comm_err:.2e} (raw mismatch={raw_mismatch:.2f}), HS-norm err={err_hs_norm:.2e}")
+    print(f"  6-pt Wick factorization (err={fact_err:.2e}) & Q_Max perp A_X Pythagoras (err={pyth_err:.2e}): VERIFIED.")
 
     # 3D. Scalar commutator threshold table: Delta_O >= 2k + 4
     print("  Scalar commutator threshold Delta_O >= 2k + 4:")
@@ -576,13 +668,14 @@ def verify_module_3():
 
 
 # =============================================================================
-# MODULE 4: Theorem 4 — Nonperturbative Spectral Upper Bounds & SM Diagnostics
+# MODULE 4: Theorem 4 — Physical Effective Charge s D_T(s) Bounds & Scheme Audit
 # =============================================================================
 
 def eval_spectral_observables(s_vals, Z, poles, cont_rho=None, cont_min=0.0):
     """
-    Evaluate gbar^2(s), gamma_B(s) = d ln gbar^2 / d ln s, gbar^2''(s), gbar^2'''(s),
-    and g_*^2 = Z + sum w_i + int cont_rho(sig2) d sig2 for a positive spectral measure.
+    Evaluate gbar^2(s) = s D_T(s), gamma_B(s) = d ln gbar^2 / d ln s,
+    gbar^2''(s), gbar^2'''(s), and g_*^2 = Z + sum w_i + int cont_rho(sig2) d sig2
+    for a positive spectral measure d mu(sig2) = Z delta(sig2) + rho(sig2) d sig2.
     """
     g2 = np.zeros_like(s_vals, dtype=float)
     dg2_dlns = np.zeros_like(s_vals, dtype=float)
@@ -620,205 +713,187 @@ def eval_spectral_observables(s_vals, Z, poles, cont_rho=None, cont_min=0.0):
 
 
 def verify_module_4():
-    banner("MODULE 4: Theorem 4 — Nonperturbative Spectral Upper Bounds & SM Diagnostics")
+    banner("MODULE 4: Theorem 4 — Effective-Charge s D_T(s) Bounds & Scheme-Matching Audit")
 
     s_vals = np.array([0.05, 0.3, 1.0, 4.0, 20.0, 150.0])
 
-    # 4A. Single Proca pole: D_T(s) = g_*^2 / (s + M^2) => EXACT saturation of logistic bound!
+    # 4A. Free Maxwell edge case (rho=0, Z>0): gamma_B = 0 = 1 - Z/gbar^2, d2g2/ds2 = 0, 2-pt LB = Z
+    g2_fm, gam_fm, d2_fm, d3_fm, gstar2_fm = eval_spectral_observables(s_vals, Z=0.5, poles=[])
+    assert float(np.max(np.abs(g2_fm - 0.5))) < 1e-15
+    assert float(np.max(np.abs(gam_fm))) < 1e-15 and float(np.max(np.abs(1.0 - 0.5 / g2_fm))) < 1e-15
+    assert float(np.max(np.abs(d2_fm))) < 1e-15 and float(np.max(np.abs(d3_fm))) < 1e-15
+    lb_2pt_fm = g2_fm[1] * g2_fm[4] * (s_vals[4] - s_vals[1]) / (s_vals[4] * g2_fm[1] - s_vals[1] * g2_fm[4])
+    assert abs(lb_2pt_fm - gstar2_fm) < 1e-14
+    print(f"  Free Maxwell edge case (rho=0, Z=0.5): gamma_B = 1 - Z/gbar^2 = 0.0, d^2 gbar^2/ds^2 = 0.0, 2-pt LB = {lb_2pt_fm:.12f}")
+
+    # 4A'. Single massive Proca pole: D_T(s) = g_*^2 / (s + M^2) => EXACT saturation of Z=0 logistic bound
     g2, gam, d2, d3, gstar2 = eval_spectral_observables(s_vals, Z=0.0, poles=[(2.5, 1.7)])
     sat_err = float(np.max(np.abs(gam - (1.0 - g2 / gstar2))))
     assert sat_err < 1e-14
-    # Two-point lower bound exact saturation
     g1_v, g2_v, s1_v, s2_v = g2[1], g2[4], s_vals[1], s_vals[4]
     lb_2pt = g1_v * g2_v * (s2_v - s1_v) / (s2_v * g1_v - s1_v * g2_v)
     assert abs(lb_2pt - gstar2) < 1e-13
-    print(f"  Single massive pole (g_*^2=2.5, M^2=1.7): exact logistic saturation err = {sat_err:.2e}, 2-pt LB = {lb_2pt:.12f}")
+    print(f"  Single massive pole (Z=0, g_*^2=2.5, M^2=1.7): exact logistic saturation err = {sat_err:.2e}, 2-pt LB = {lb_2pt:.12f}")
 
-    # 4B. Non-degenerate measures: massless Z + two poles + continuous 2-particle threshold
-    rho_thresh = lambda x: 0.4 * math.sqrt(max(0.0, x - 4.0)) / (x * x)  # integrable on [4, inf)
+    # 4B. Massless pole Z > 0 + single massive pole => EXACT saturation of Z>0 refined logistic bound
+    Z_ref = 0.4
+    g2_z, gam_z, _, _, gstar2_z = eval_spectral_observables(s_vals, Z=Z_ref, poles=[(2.1, 1.7)])
+    gam_z_bound = (1.0 - Z_ref / g2_z) * (1.0 - (g2_z - Z_ref) / (gstar2_z - Z_ref))
+    sat_z_err = float(np.max(np.abs(gam_z - gam_z_bound)))
+    lb_z_exact = Z_ref + ((g2_z - Z_ref) ** 2) / ((g2_z - Z_ref) - g2_z * gam_z)
+    lb_0 = g2_z / (1.0 - gam_z)
+    diff_id = (Z_ref * g2_z * gam_z ** 2) / ((1.0 - gam_z) * (g2_z * (1.0 - gam_z) - Z_ref))
+    assert sat_z_err < 1e-14
+    assert float(np.max(np.abs(lb_z_exact - gstar2_z))) < 1e-13
+    assert float(np.max(np.abs((lb_z_exact - lb_0) - diff_id))) < 1e-13
+    assert np.all(lb_z_exact > lb_0)
+    print(f"  Massless+massive pole (Z=0.4, w=2.1, g_*^2=2.5): exact Z>0 logistic saturation err = {sat_z_err:.2e}, excess over Z=0 LB in [{diff_id.min():.6f}, {diff_id.max():.6f}]")
+
+    # 4C. Composite non-degenerate spectral measure: Z=0.12 + 2 poles + continuous 2-particle threshold
+    Z_comp = 0.12
+    rho_thresh = lambda x: 0.4 * math.sqrt(max(0.0, x - 4.0)) / (x * x)
     g2, gam, d2, d3, gstar2 = eval_spectral_observables(
-        s_vals, Z=0.12, poles=[(0.5, 0.8), (0.9, 6.0)], cont_rho=rho_thresh, cont_min=4.0
+        s_vals, Z=Z_comp, poles=[(0.5, 0.8), (0.9, 6.0)], cont_rho=rho_thresh, cont_min=4.0
     )
-    assert np.all(gam > 0.0) and np.all(gam < 1.0)
-    assert np.all(gam < 1.0 - g2 / gstar2 - 1e-9)
+    assert np.all(gam > 0.0) and np.all(gam < 1.0 - Z_comp / g2) and np.all(gam < 1.0)
+    assert np.all(gam < (1.0 - Z_comp / g2) * (1.0 - (g2 - Z_comp) / (gstar2 - Z_comp)) - 1e-9)
     assert np.all(d2 < 0.0) and np.all(d3 > 0.0)
-    # Check ratio bound g2(s_j) < (s_j/s_i) g2(s_i) and lower bound g_*^2 >= g2/(1 - gam)
-    lb_1pt = g2 / (1.0 - gam)
-    assert np.all(lb_1pt < gstar2)
+    lb_1pt_0 = g2 / (1.0 - gam)
+    lb_1pt_Z = Z_comp + ((g2 - Z_comp) ** 2) / ((g2 - Z_comp) - g2 * gam)
+    assert np.all(lb_1pt_0 < lb_1pt_Z) and np.all(lb_1pt_Z < gstar2)
     for i in range(len(s_vals) - 1):
         assert g2[i] < g2[i + 1] < (s_vals[i + 1] / s_vals[i]) * g2[i]
         lb_ij = g2[i] * g2[i + 1] * (s_vals[i + 1] - s_vals[i]) / (s_vals[i + 1] * g2[i] - s_vals[i] * g2[i + 1])
         assert lb_ij < gstar2
     print(
         f"  Composite spectral measure (Z=0.12 + 2 poles + threshold): g_*^2 = {gstar2:.8f}, "
-        f"gamma_B in [{gam.min():.6f}, {gam.max():.6f}], max 1-pt LB = {lb_1pt.max():.8f} < g_*^2"
+        f"gamma_B in [{gam.min():.6f}, {gam.max():.6f}], max Z=0 LB = {lb_1pt_0.max():.8f}, max Z>0 LB = {lb_1pt_Z.max():.8f} < g_*^2"
     )
 
-    # 4C. Exact SM hypercharge 1-loop & 2-loop spectral-ceiling breach scales (gamma_B = 1)
-    # SM hypercharge: b_Y = 41/6, b_YY = 199/18 (dg_Y/dln(mu) = b_Y g_Y^3/(16 pi^2) + b_YY g_Y^5/(16 pi^2)^2)
-    # Note: gamma_B(mu) = beta(g_Y)/g_Y = d ln g_Y / d ln mu = d ln g_Y^2 / d ln(mu^2)
-    bY = 41.0 / 6.0
-    bYY = 199.0 / 18.0
-    # 1-loop breach: gamma_B^(1L) = b_Y g_Y^2 / (16 pi^2) = 1
-    gY2_ceil_1L = 16.0 * math.pi ** 2 / bY  # = 96 pi^2 / 41
-    aY_ceil_1L = gY2_ceil_1L / (4.0 * math.pi)  # = 24 pi / 41
-    a1_4pi_ceil_1L = (5.0 / 3.0) * aY_ceil_1L / (4.0 * math.pi)  # = 10 / 41
-    # Exact log10 gap below 1-loop Landau pole:
-    # 1/g_Y^2(mu) = (b_Y / (8 pi^2)) ln(Lambda_L / mu) => at g_Y^2 = 16 pi^2 / b_Y, ln(Lambda_L / mu) = 1/2!
+    # 4D. Direct 1-loop physical-propagator ansatz D_T^(1L)(s) = 1 / [s * (b_Y/(16 pi^2)) ln(Lambda_GML^2 / s)]
+    bY_frac = Fraction(41, 6)
+    bYY_frac = Fraction(199, 18)
+    bY = float(bY_frac)
+    bYY = float(bYY_frac)
+    pi2 = math.pi ** 2
+
+    gY2_ceil_1L = 16.0 * pi2 / bY  # = 96 pi^2 / 41
     delta_log10_1L = 0.5 / math.log(10.0)
-
-    # Reference SM low-energy input (Buttazzo et al. arXiv:1307.3536 at mu = M_t = 173.34 GeV: g_Y = 0.35830)
-    Mt = 173.34
-    gY_Mt = 0.35830
-    log10_LP_1L = math.log10(Mt) + (8.0 * math.pi ** 2) / (bY * gY_Mt ** 2 * math.log(10.0))
-    log10_ceil_1L = log10_LP_1L - delta_log10_1L
-
-    # 2-loop pure-hypercharge breach: (bY / (16 pi^2)) gY^2 + (bYY / (16 pi^2)^2) gY^4 = 1
-    # Solve quadratic in x = gY^2 / (16 pi^2): bYY x^2 + bY x - 1 = 0
-    x_ceil_2L = (-bY + math.sqrt(bY ** 2 + 4.0 * bYY)) / (2.0 * bYY)
-    gY2_ceil_2L = 16.0 * math.pi ** 2 * x_ceil_2L
-    aY_ceil_2L = gY2_ceil_2L / (4.0 * math.pi)
-    a1_4pi_ceil_2L = (5.0 / 3.0) * x_ceil_2L
-    # Exact 2-loop pure-U(1)_Y RG integral from gY_Mt to gY_ceil_2L and to infinity (2L pure-U(1)_Y LP):
-    # d(ln mu) = dx / (2 x^2 (bY + bYY x)) where x = gY^2 / (16 pi^2)
-    x_Mt = gY_Mt ** 2 / (16.0 * math.pi ** 2)
-    def pure_2L_t(x_hi):
-        # Analytic integral of 1/(2 x^2 (bY + bYY x)) from x_Mt to x_hi:
-        # 1/(x^2 (bY + bYY x)) = 1/(bY x^2) - (bYY/bY^2)/x + (bYY^2/bY^2)/(bY + bYY x)
-        def antideriv(x):
-            return 0.5 * (-1.0 / (bY * x) - (bYY / bY ** 2) * math.log(x) + (bYY / bY ** 2) * math.log(bY + bYY * x))
-        return antideriv(x_hi) - antideriv(x_Mt)
-
-    # Limit x_hi -> infinity: ln((bY + bYY x)/x) -> ln(bYY)
-    t_LP_2L = 0.5 * (1.0 / (bY * x_Mt) + (bYY / bY ** 2) * math.log(bYY * x_Mt / (bY + bYY * x_Mt)))
-    t_ceil_2L = pure_2L_t(x_ceil_2L)
-    log10_LP_2L = math.log10(Mt) + t_LP_2L / math.log(10.0)
-    log10_ceil_2L = math.log10(Mt) + t_ceil_2L / math.log(10.0)
-    delta_log10_2L = log10_LP_2L - log10_ceil_2L
-    # Cross-check with scipy.integrate.quad
-    t_ceil_2L_quad, _ = integrate.quad(lambda x: 1.0 / (2.0 * x * x * (bY + bYY * x)), x_Mt, x_ceil_2L)
-    assert abs(t_ceil_2L - t_ceil_2L_quad) < 1e-11
-
-    print(f"  1-loop SM hypercharge spectral ceiling (gamma_B = 1):")
-    print(f"    g_Y^2 = 96*pi^2/41 = {gY2_ceil_1L:.10f}, alpha_Y = {aY_ceil_1L:.10f}, alpha_1/(4pi) = 10/41 = {a1_4pi_ceil_1L:.10f}")
-    print(f"    log10(mu_ceil/GeV) = {log10_ceil_1L:.6f} vs log10(Lambda_L/GeV) = {log10_LP_1L:.6f} (gap = 1/(2 ln 10) = {delta_log10_1L:.8f} decades)")
-    print(f"  2-loop pure-U(1)_Y spectral ceiling (gamma_B = 1):")
-    print(f"    g_Y^2 = {gY2_ceil_2L:.10f}, alpha_Y = {aY_ceil_2L:.10f}, alpha_1/(4pi) = {a1_4pi_ceil_2L:.10f}")
-    print(f"    log10(mu_ceil/GeV) = {log10_ceil_2L:.6f} vs log10(Lambda_L^2L/GeV) = {log10_LP_2L:.6f} (gap = {delta_log10_2L:.8f} decades)")
-
-    # 4D. 1-loop Landau ghost residue check
-    # D_T^(1L)(s) = 1 / (s * (bY / (16 pi^2)) * ln(Lambda_L^2 / s))
-    # Near s = Lambda_L^2: ln(Lambda_L^2 / s) = -(s - Lambda_L^2)/Lambda_L^2 + ...
-    # => Res_{s = Lambda_L^2} D_T^(1L)(s) = -16 pi^2 / (bY * Lambda_L^2) < 0
     eps_s = 1e-7
-    L2 = 1.0  # set Lambda_L^2 = 1
-    res_num = eps_s * (1.0 / ((L2 + eps_s) * (bY / (16.0 * math.pi ** 2)) * math.log(L2 / (L2 + eps_s))))
-    res_exact = -16.0 * math.pi ** 2 / bY
+    res_num = eps_s * (1.0 / ((1.0 + eps_s) * (bY / (16.0 * pi2)) * math.log(1.0 / (1.0 + eps_s))))
+    res_exact = -16.0 * pi2 / bY
     assert abs(res_num - res_exact) / abs(res_exact) < 1e-6
-    print(f"  1-loop Landau ghost pole residue * Lambda_L^2 = {res_exact:.10f} (< 0, numerical check {res_num:.10f})")
+    print(f"  Direct 1-loop physical-propagator ansatz D_T^(1L)(s):")
+    print(f"    Spacelike Landau ghost residue * Lambda_GML^2 = -96*pi^2/41 = {res_exact:.10f} (< 0, num check {res_num:.10f})")
+    print(f"    Crosses gamma_B=1 at gbar_Y^2 = 96*pi^2/41 = {gY2_ceil_1L:.10f} (gap = 1/(2 ln 10) = {delta_log10_1L:.8f} decades below Lambda_GML)")
 
-    # 4E. Check Alanne-Blasi-Dondi (1905.08709) QED self-consistency asymptote against gamma_B < 1
-    # Exact Eqs. (19)-(20) of arXiv:1905.08709 (draftv2.tex eq:omGauge, eq:etaGauge) with C_F=1, T_F=1, C_A=0:
-    #   eta^(1)(2*mu) = (2*mu - 1)*(mu - 2)*Gamma(2*mu) / (4 * Gamma(mu)^2 * Gamma(mu+1) * Gamma(2-mu))
-    #   omega_printed(2*mu) = (2*mu - 3)*(mu - 3) * eta^(1)(2*mu)
-    # In mu d(alpha/pi)/dmu = -(4-d)*g + (2/3)*N*g^2 + (1/2)*N*g^3, exact beta'(g_c)|_{1/N} = 2 * omega_printed(d)
-    # (small-eps check: 2 * omega_printed(4-2*eps) = +(9/2)*eps^2).
-    # In beta(alpha/pi) ~ a_QED * (alpha/pi), the anomalous dimension of A_mu is gamma_A = (1/2) d ln(alpha/pi)/d ln mu = a_QED / 2!
-    from scipy.special import gamma as G, zeta as sp_zeta
-
-    def omega_QED_printed(mu):
-        eta1 = (2.0 * mu - 1.0) * (mu - 2.0) * G(2.0 * mu) / (
-            4.0 * (G(mu) ** 2) * G(mu + 1.0) * G(2.0 - mu)
-        )
-        return (2.0 * mu - 3.0) * (mu - 3.0) * eta1
-
-    eps_t = 1e-6
-    ratio_2L = 2.0 * omega_QED_printed(2.0 - eps_t) / (eps_t ** 2)
-    assert abs(ratio_2L - 4.5) < 1e-4, f"Expected 4.5, got {ratio_2L}"
-
-    def abd_root(N_val, mult=2.0):
-        # Solve a * N = -mult * omega_QED_printed(2 - a/2) near the pole at a = 5 (mu = -1/2)
-        return brentq(lambda a: a * N_val + mult * omega_QED_printed(2.0 - 0.5 * a), 4.5, 4.999999)
-
-    a_N5 = abd_root(5.0, mult=2.0)
-    a_N100 = abd_root(100.0, mult=2.0)
-    gam_ABD_N5 = 0.5 * a_N5
-    gam_ABD_N100 = 0.5 * a_N100
-    assert gam_ABD_N5 > 2.4 and gam_ABD_N100 > 2.49
-    print(f"  Alanne-Blasi-Dondi (1905.08709) QED UV asymptote (2-loop slope check = {ratio_2L:.6f}, exact 4.5):")
-    print(f"    N=5:   a_QED = {a_N5:.8f} => gamma_A = a_QED/2 = {gam_ABD_N5:.8f} (exceeds gamma_A < 1 by {gam_ABD_N5:.4f}x)")
-    print(f"    N=100: a_QED = {a_N100:.8f} => gamma_A = a_QED/2 = {gam_ABD_N100:.8f} (exceeds gamma_A < 1 by {gam_ABD_N100:.4f}x)")
-
-    # 4F. Truncated 3-loop & 4-loop pure-alpha_1 SM beta_1 spurious zeros (Davies et al. arXiv:1912.07624)
-    # From 1912.07624 (beta4gauge_arXiv.tex L374-382): beta_1 = mu^2 d(alpha_1/pi)/dmu^2
-    # = (alpha_1/(4pi))^2 * [82/5 + (398/25)*x - (388613/6000)*x^2 + c4_davies*x^3] where x = alpha_1/(4pi).
-    # Dividing by 4 gives mu^2 dx/dmu^2 = x * gamma_B(x) = x^2 * (c1 + c2*x + c3*x^2 + c4*x^3), with:
-    #   c1 = 41/10, c2 = 199/50, c3 = -388613/24000, c4 = c4_davies / 4.
-    zeta3 = float(sp_zeta(3.0))
-    c4_davies = -(143035709.0 / 1080000.0 + 1638851.0 * zeta3 / 5625.0)
-    c1 = 41.0 / 10.0
-    c2 = 199.0 / 50.0
-    c3 = -388613.0 / 24000.0
-    c4 = c4_davies / 4.0
-    x_3L_zero = brentq(lambda x: c1 + c2 * x + c3 * x ** 2, 0.01, 2.0)
-    x_4L_zero = brentq(lambda x: c1 + c2 * x + c3 * x ** 2 + c4 * x ** 3, 0.01, 2.0)
-    # Peak of truncated gamma_B(x) on [0, x_zero]:
-    x_grid_3 = np.linspace(0.0, x_3L_zero, 5000)
-    gam_3L_max = float(np.max(c1 * x_grid_3 + c2 * x_grid_3 ** 2 + c3 * x_grid_3 ** 3))
-    x_grid_4 = np.linspace(0.0, x_4L_zero, 5000)
-    gam_4L_max = float(np.max(c1 * x_grid_4 + c2 * x_grid_4 ** 2 + c3 * x_grid_4 ** 3 + c4 * x_grid_4 ** 4))
-    # Where 3L pure-alpha_1 breaches gamma_B = 1:
-    x_ceil_3L = brentq(lambda x: c1 * x + c2 * x ** 2 + c3 * x ** 3 - 1.0, 0.01, 0.4)
-    print(f"  Truncated 3L/4L pure-alpha_1 SM beta_1 (1912.07624, c4_Davies = {c4_davies:.8f}, c4 = {c4:.8f}):")
-    print(f"    3L: breaches gamma_B=1 at x={x_ceil_3L:.8f}, peaks at gamma_B={gam_3L_max:.6f}, spurious zero at x={x_3L_zero:.8f}")
-    print(f"    4L: peaks at gamma_B={gam_4L_max:.6f} (< 1), spurious zero at x={x_4L_zero:.8f} (turns < 0 beyond)")
-
-    # 4G. Benchmark evaluation of logistic lower bound g_{Y,*}^2 >= gbar_Y^2 / (1 - gamma_B)
-    # Exact 1-loop massless vacuum polarization Feynman-parameter integrals:
-    #   fermion: int_0^1 6*x*(1-x)*ln(x*(1-x)) dx = -5/3
-    #   scalar:  int_0^1 3*(1-2*x)^2*ln(x*(1-x)) dx = -8/3
-    # Since ln(x*(1-x)*s) = ln(s) + ln(x*(1-x)) < ln(s), 1-loop MSbar -> Gell-Mann-Low at mu^2 = s is:
-    #   1/gbar_Y^2(s) = 1/g_{Y,MSbar}^2(sqrt(s)) + c_GML / (16 pi^2),
-    # with c_GML = (20/3)*(5/3) + (1/6)*(8/3) = 104/9 > 0 (so gbar_Y^2(s) < g_{Y,MSbar}^2(sqrt(s))).
+    # 4E. Exact 1-loop MS-bar -> GML (s D_T(s)) scheme-matching audit (reproducing Reviewer Request 1!)
+    # Verify BOTH Feynman-parameter integrals AND d = 4 - 2*eps dimensional-regularization O(eps) coefficients:
     I_ferm, _ = integrate.quad(lambda u: 6.0 * u * (1.0 - u) * math.log(u * (1.0 - u)), 0.0, 1.0)
     I_scal, _ = integrate.quad(lambda u: 3.0 * ((1.0 - 2.0 * u) ** 2) * math.log(u * (1.0 - u)), 0.0, 1.0)
     assert abs(I_ferm - (-5.0 / 3.0)) < 1e-12
     assert abs(I_scal - (-8.0 / 3.0)) < 1e-12
-    c_gml = (20.0 / 3.0) * (5.0 / 3.0) + (1.0 / 6.0) * (8.0 / 3.0)  # = 104/9
-    assert abs(c_gml - 104.0 / 9.0) < 1e-13
 
-    x_bench = 0.1
-    gY2_msbar_bench = (3.0 / 5.0) * 16.0 * math.pi ** 2 * x_bench  # = 24 pi^2 / 25
-    gY2_gml_bench = 1.0 / (1.0 / gY2_msbar_bench + c_gml / (16.0 * math.pi ** 2))
-    gam_1L_gml_bench = (bY / (16.0 * math.pi ** 2)) * gY2_gml_bench
-    gam_2L_gml_bench = gam_1L_gml_bench + (bYY / (16.0 * math.pi ** 2) ** 2) * (gY2_gml_bench ** 2)
-    gY2_star_lb_gml = gY2_gml_bench / (1.0 - gam_2L_gml_bench)
-    assert gY2_gml_bench < gY2_msbar_bench
-    print(f"  1-loop MSbar->GML finite shift: I_ferm={I_ferm:.10f} (-5/3), I_scal={I_scal:.10f} (-8/3), c_GML={c_gml:.10f} (104/9)")
-    print(f"  Benchmark at alpha_1/(4pi)=0.1 (g_Y,MSbar^2={gY2_msbar_bench:.6f} -> gbar_Y^2={gY2_gml_bench:.6f}, gamma_B^2L(GML)={gam_2L_gml_bench:.6f}):")
-    print(f"    Logistic bound: g_(Y,*)^2 >= {gY2_star_lb_gml:.6f} (g_(Y,*) >= {math.sqrt(gY2_star_lb_gml):.6f}, alpha_(Y,*) >= {gY2_star_lb_gml/(4*math.pi):.6f})")
+    # Independent dim-reg check via Beta functions in d = 4 - 2*eps:
+    # Fermion: 6 * B(2-eps, 2-eps) = B(2-eps, 2-eps) / B(2,2) = 1 + (5/3) eps + O(eps^2)
+    # Scalar:  3 * B(1-eps, 1-eps) / (3 - 2*eps) = 1 + (8/3) eps + O(eps^2)
+    e_dr = 1e-6
+    dr_ferm_slope = ((6.0 * sp_gamma(2.0 - e_dr) ** 2 / sp_gamma(4.0 - 2.0 * e_dr)) - 1.0) / e_dr
+    dr_scal_slope = ((3.0 * sp_gamma(1.0 - e_dr) ** 2 / (sp_gamma(2.0 - 2.0 * e_dr) * (3.0 - 2.0 * e_dr))) - 1.0) / e_dr
+    assert abs(dr_ferm_slope - 5.0 / 3.0) < 1e-5
+    assert abs(dr_scal_slope - 8.0 / 3.0) < 1e-5
+
+    c_gml_frac = Fraction(20, 3) * Fraction(5, 3) + Fraction(1, 6) * Fraction(8, 3)  # = 104/9
+    assert c_gml_frac == Fraction(104, 9)
+    c_gml = float(c_gml_frac)
+    ratio_cb_frac = c_gml_frac / bY_frac  # = 208/123 > 1
+    assert ratio_cb_frac == Fraction(208, 123)
+
+    # Low-energy SM NNLO input from Buttazzo et al. arXiv:1307.3536:
+    Mt = 173.34
+    gY_Mt_ms = 0.35830
+    log10_LP_MS_1L = math.log10(Mt) + (8.0 * pi2) / (bY * gY_Mt_ms ** 2 * math.log(10.0))
+    log10_MS_gam1 = log10_LP_MS_1L - delta_log10_1L
+
+    # At g_{Y,MS}^2 = 96 pi^2 / 41 (where gamma_MS^(1L) = 1, log10(mu/GeV) = 41.110145):
+    g2_eff_at_ms_gam1_frac = Fraction(16, 1) / (bY_frac + c_gml_frac)  # = 288/331
+    assert g2_eff_at_ms_gam1_frac == Fraction(288, 331)
+    g2_eff_at_ms_gam1 = float(g2_eff_at_ms_gam1_frac) * pi2
+    gam_eff_1L_at_ms_gam1_frac = bY_frac / (bY_frac + c_gml_frac)  # = 123/331
+    assert gam_eff_1L_at_ms_gam1_frac == Fraction(123, 331)
+    gam_eff_1L_at_ms_gam1 = float(gam_eff_1L_at_ms_gam1_frac)
+    gam_eff_2L_at_ms_gam1 = gam_eff_1L_at_ms_gam1 + bYY * (g2_eff_at_ms_gam1 / (16.0 * pi2)) ** 2
+
+    # At the 1-loop MS-bar Landau pole (log10(mu/GeV) = 41.327292, 1/g_{Y,MS}^2 -> 0):
+    g2_eff_at_ms_LP_frac = Fraction(16, 1) / c_gml_frac  # = 18/13
+    assert g2_eff_at_ms_LP_frac == Fraction(18, 13)
+    g2_eff_at_ms_LP = float(g2_eff_at_ms_LP_frac) * pi2
+    gam_eff_1L_at_ms_LP_frac = bY_frac / c_gml_frac  # = 123/208
+    assert gam_eff_1L_at_ms_LP_frac == Fraction(123, 208)
+    gam_eff_1L_at_ms_LP = float(gam_eff_1L_at_ms_LP_frac)
+
+    # Scale where 1-loop matched GML effective charge reaches gamma_eff^(1L) = 1:
+    shift_LP_decades = float(ratio_cb_frac) / (2.0 * math.log(10.0))
+    log10_LP_GML_1L = log10_LP_MS_1L + shift_LP_decades
+    log10_GML_gam1 = log10_LP_GML_1L - delta_log10_1L
+    assert log10_GML_gam1 > log10_LP_MS_1L
+
+    # Direct check via 1/gbar^2(s) = 1/gbar^2(M_t^2) - (bY/(16 pi^2)) ln(s/M_t^2)
+    gbar2_Mt = 1.0 / (1.0 / (gY_Mt_ms ** 2) + c_gml / (16.0 * pi2))
+    log10_LP_GML_1L_check = math.log10(Mt) + (8.0 * pi2) / (bY * gbar2_Mt * math.log(10.0))
+    assert abs(log10_LP_GML_1L - log10_LP_GML_1L_check) < 1e-12
+
+    print(f"  1-loop MS-bar -> GML matching (I_ferm={I_ferm:.10f}, I_scal={I_scal:.10f}, c_GML={c_gml_frac}={c_gml:.10f}, c_GML/b_Y={ratio_cb_frac}={float(ratio_cb_frac):.6f}):")
+    print(f"    1L MS-bar gamma=1: g_MS^2 = 96*pi^2/41 = {gY2_ceil_1L:.6f} at log10(mu/GeV) = {log10_MS_gam1:.6f}")
+    print(f"      -> 1L-matched GML at same scale: gbar_Y^2 = (288/331)*pi^2 = {g2_eff_at_ms_gam1:.6f}, gamma_eff^(1L) = 123/331 = {gam_eff_1L_at_ms_gam1:.6f} (< 1; 2L term: {gam_eff_2L_at_ms_gam1:.6f})")
+    print(f"    1L MS-bar pole: log10(Lambda_L^MS/GeV) = {log10_LP_MS_1L:.6f}")
+    print(f"      -> 1L-matched GML at MS-bar pole: gbar_Y^2 = (18/13)*pi^2 = {g2_eff_at_ms_LP:.6f}, gamma_eff^(1L) = 123/208 = {gam_eff_1L_at_ms_LP:.6f} (< 1)")
+    print(f"    1L-matched GML reaches gamma_eff^(1L)=1 at log10(sqrt(s)/GeV) = {log10_GML_gam1:.6f} (+{log10_GML_gam1 - log10_LP_MS_1L:.6f} decades ABOVE MS-bar pole {log10_LP_MS_1L:.6f})")
+    print(f"    1L-matched GML pole at log10(Lambda_L^GML/GeV) = {log10_LP_GML_1L:.6f} (+{shift_LP_decades:.6f} decades above MS-bar pole)")
+
+    # 4F. Pure-U(1)_Y 2-loop GML extrapolation (illustrative only; scheme-independent b_Y, b_YY)
+    x0_gml = gbar2_Mt / (16.0 * pi2)
+    x_ceil_2L = (-bY + math.sqrt(bY ** 2 + 4.0 * bYY)) / (2.0 * bYY)
+    g2_ceil_2L = 16.0 * pi2 * x_ceil_2L
+
+    def antideriv_2L(x):
+        return 0.5 * (-1.0 / (bY * x) - (bYY / bY ** 2) * math.log(x) + (bYY / bY ** 2) * math.log(bY + bYY * x))
+
+    t_LP_2L_gml = 0.5 * (1.0 / (bY * x0_gml) + (bYY / bY ** 2) * math.log(bYY * x0_gml / (bY + bYY * x0_gml)))
+    t_ceil_2L_gml = antideriv_2L(x_ceil_2L) - antideriv_2L(x0_gml)
+    t_ceil_2L_quad, _ = integrate.quad(lambda x: 1.0 / (2.0 * x * x * (bY + bYY * x)), x0_gml, x_ceil_2L)
+    assert abs(t_ceil_2L_gml - t_ceil_2L_quad) < 1e-11
+    log10_LP_2L_gml = math.log10(Mt) + t_LP_2L_gml / math.log(10.0)
+    log10_ceil_2L_gml = math.log10(Mt) + t_ceil_2L_gml / math.log(10.0)
+    print(f"  Pure-U(1)_Y 2-loop GML extrapolation (strong-coupling illustration only):")
+    print(f"    gamma_B^(2L)(GML)=1 at gbar_Y^2 = {g2_ceil_2L:.6f}, log10(sqrt(s)/GeV) = {log10_ceil_2L_gml:.6f} (2L GML pole at {log10_LP_2L_gml:.6f}, gap = {log10_LP_2L_gml - log10_ceil_2L_gml:.6f} decades)")
+
+    # 4G. Perturbative illustrations (massless 1L matching + pure-U(1)_Y 2L gamma_B)
+    # of Theorem 4's logistic inequality (NOT nonperturbative bounds)
+    gam_Mt_1L = (bY / (16.0 * pi2)) * gbar2_Mt
+    gam_Mt_2L = gam_Mt_1L + bYY * (gbar2_Mt / (16.0 * pi2)) ** 2
+    gstar2_illust_Mt = gbar2_Mt / (1.0 - gam_Mt_2L)
+
+    x_bench = 0.1  # alpha_{1,MS-bar}/(4pi) = 0.1
+    gY2_ms_bench = (3.0 / 5.0) * 16.0 * pi2 * x_bench
+    gY2_gml_bench = 1.0 / (1.0 / gY2_ms_bench + c_gml / (16.0 * pi2))
+    gam_1L_gml_bench = (bY / (16.0 * pi2)) * gY2_gml_bench
+    gam_2L_gml_bench = gam_1L_gml_bench + bYY * (gY2_gml_bench / (16.0 * pi2)) ** 2
+    gstar2_illust_bench = gY2_gml_bench / (1.0 - gam_2L_gml_bench)
+    assert gY2_gml_bench < gY2_ms_bench
+
+    print("  Perturbative illustrations of logistic inequality g_(Y,*)^2 >= gbar_Y^2 / (1 - gamma_B) [illustrations only, NOT nonperturbative bounds]:")
+    print(f"    At weak scale sqrt(s)=M_t={Mt} GeV (g_Y,MS={gY_Mt_ms:.5f}, g_MS^2={gY_Mt_ms**2:.6f} -> gbar_Y^2={gbar2_Mt:.6f}, gamma_B^(2L)={gam_Mt_2L:.6f}):")
+    print(f"      g_(Y,*)^2 >= {gstar2_illust_Mt:.6f} (g_(Y,*) >= {math.sqrt(gstar2_illust_Mt):.6f})")
+    print(f"    At benchmark alpha_(1,MS)/(4pi)=0.1 (g_MS^2={gY2_ms_bench:.6f} -> gbar_Y^2={gY2_gml_bench:.6f}, gamma_B^(1L)={gam_1L_gml_bench:.6f}, gamma_B^(2L)={gam_2L_gml_bench:.6f}):")
+    print(f"      g_(Y,*)^2 >= {gstar2_illust_bench:.6f} (g_(Y,*) >= {math.sqrt(gstar2_illust_bench):.6f}, alpha_(Y,*) >= {gstar2_illust_bench/(4.0*math.pi):.6f})")
 
     return {
-        "gY2_ceil_1L": gY2_ceil_1L,
-        "aY_ceil_1L": aY_ceil_1L,
-        "a1_4pi_ceil_1L": a1_4pi_ceil_1L,
-        "log10_LP_1L": log10_LP_1L,
-        "log10_ceil_1L": log10_ceil_1L,
-        "delta_log10_1L": delta_log10_1L,
-        "gY2_ceil_2L": gY2_ceil_2L,
-        "aY_ceil_2L": aY_ceil_2L,
-        "a1_4pi_ceil_2L": a1_4pi_ceil_2L,
-        "log10_LP_2L": log10_LP_2L,
-        "log10_ceil_2L": log10_ceil_2L,
-        "delta_log10_2L": delta_log10_2L,
-        "a_N5": a_N5,
-        "a_N100": a_N100,
-        "gam_ABD_N5": gam_ABD_N5,
-        "gam_ABD_N100": gam_ABD_N100,
-        "x_3L_zero": x_3L_zero,
-        "x_4L_zero": x_4L_zero,
-        "gam_3L_max": gam_3L_max,
-        "gam_4L_max": gam_4L_max,
+        "g2_eff_at_ms_gam1": g2_eff_at_ms_gam1,
+        "gam_eff_1L_at_ms_gam1": gam_eff_1L_at_ms_gam1,
+        "log10_LP_MS_1L": log10_LP_MS_1L,
+        "log10_GML_gam1": log10_GML_gam1,
+        "gstar2_illust_bench": gstar2_illust_bench,
     }
 
 
@@ -829,7 +904,6 @@ def verify_module_4():
 def verify_module_5():
     banner("MODULE 5: Chiral SM Anomaly Cancellation for Non-Anomalous GFERG WT Identity")
 
-    # Left-handed Weyl multiplets per generation: (name, dim_SU3, T_SU3, A_SU3, dim_SU2, T_SU2, Y)
     weyl_gen = [
         ("Q_L",   3, Fraction(1, 2),  Fraction(1, 1), 2, Fraction(1, 2), Fraction(1, 6)),
         ("u_R^c", 3, Fraction(1, 2), -Fraction(1, 1), 1, Fraction(0, 1), Fraction(-2, 3)),
@@ -850,7 +924,6 @@ def verify_module_5():
     assert A_Y == 0 and A_Y3 == 0 and A_SU2_Y == 0 and A_SU3_Y == 0 and A_SU3_3 == 0
     assert n_su2_doublets == 12 and n_su2_doublets % 2 == 0
 
-    # Hypercharge sums (3 generations + 1 complex scalar Higgs doublet Y_H = 1/2)
     S2_W = N_g * sum(d3 * d2 * (Y ** 2) for _, d3, _, _, d2, _, Y in weyl_gen)
     S4_W = N_g * sum(d3 * d2 * (Y ** 4) for _, d3, _, _, d2, _, Y in weyl_gen)
     S2_H = 2 * Fraction(1, 2) ** 2
@@ -861,7 +934,7 @@ def verify_module_5():
     assert bY == Fraction(41, 6) and bYY == Fraction(199, 18)
     print(f"  SM 15 Weyl/gen (N_g={N_g}): A_Y={A_Y}, A_Y^3={A_Y3}, A_[SU(2)^2 Y]={A_SU2_Y}, A_[SU(3)^2 Y]={A_SU3_Y}, A_[SU(3)^3]={A_SU3_3}")
     print(f"  Witten SU(2)_L doublets = {n_su2_doublets} (even); non-Abelian gluons/W bosons carry Y = 0 => linear U(1)_Y gradient flow")
-    print(f"  Exact pure-U(1)_Y beta coeffs: b_Y = {bY} (b_1 = {Fraction(3,5)*bY}), b_YY = {bYY} (C_11 = {Fraction(9,25)*bYY})")
+    print(f"  Exact pure-U(1)_Y 1L/2L beta coeffs: b_Y = {bY} (b_1 = {Fraction(3,5)*bY}), b_YY = {bYY} (C_11 = {Fraction(9,25)*bYY})")
 
 
 # =============================================================================
@@ -871,7 +944,6 @@ def verify_module_5():
 def verify_module_6():
     banner("MODULE 6: Finite-Difference Subtraction Elimination Check (Eq. 3.10)")
 
-    # Verify partial-fraction identity: sum_{j=0}^n (-1)^j binom(n,j) / (a + j h) = n! h^n / prod_{j=0}^n (a + j h)
     max_pf_err = 0.0
     for n in range(1, 7):
         for a, h in ((0.7, 1.3), (2.4, 5.0), (0.2, 10.0)):
@@ -883,11 +955,6 @@ def verify_module_6():
             max_pf_err = max(max_pf_err, abs(lhs - rhs) / abs(rhs))
     assert max_pf_err < 1e-13
 
-    # Verify h -> inf elimination of a degree-2 subtraction polynomial Q_{sig2}(s)
-    # Use integrable rho(sig2) = 1 / (1 + sig2)^2 (so unsubtracted D_T(s) exists and -> 0 as s -> inf),
-    # rewrite formally with artificial degree-2 subtraction Q_{sig2}(s) = 1/sig2 - s/sig2^2 + s^2/sig2^3 for sig2 >= 1
-    # plus compensating polynomial P(s) so D_T(s) still -> 0 as s -> inf, and verify (-1)^3 Delta_h^3 D_T(s) -> D_T(s)!
-    # Exact closed-form for D_T(a) = int_0^inf dx / ((1+x)^2 * (a+x)) = 1/(a-1) - ln(a)/(a-1)^2 (a != 1)
     def D_exact(a):
         if abs(a - 1.0) < 1e-12:
             return 0.5

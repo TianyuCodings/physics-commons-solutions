@@ -1,10 +1,10 @@
 ==============================================================================
-PART I: NANOSCALE VISCOSITY-CANCELLATION & SELF-REGULATING SHEAR-RATE THEORY
+PART I: NANOSCALE HIGH-SPEED VISCOSITY-CANCELLATION PLATEAU & ALL-SPEED AUDIT
 ==============================================================================
-Independent bulk VFT fits: TIP4P/Ice (A=-9.846, B=334.28, T0=196.03 K); DC-R2SCAN (A=-9.601, B=182.49, T0=225.23 K)
-Bulk viscosity ratio eta0_TIP4P(Tm+dT)/eta0_MLIP(Tm+dT): dT=-39K: 6.99x, dT=-19K: 5.81x, dT=-9K: 4.79x, dT=-4K: 4.39x
+[1.1] Independent bulk VFT fits: TIP4P/Ice (A=-9.846, B=334.28, T0=196.03 K); DC-R2SCAN (A=-9.601, B=182.49, T0=225.23 K)
+  Bulk viscosity ratio eta0_TIP4P(Tm+dT)/eta0_MLIP(Tm+dT): dT=-39K: 6.99x, dT=-19K: 5.81x, dT=-9K: 4.79x, dT=-4K: 4.39x
 
-[1.2] Single-parameter stress plateau sigma_sat(T) = S_WF*(T/Tm)*[1 - exp(-dmu/kT)]:
+[1.2] Single-parameter high-speed plateau sigma_sat(T) = S_WF*(T/Tm)*[1 - exp(-dmu/kT)] at v=10 m/s:
   MLIP all 3 faces v=10 (n=39): S_WF = 494.17 MPa | R^2 = 0.9767, RMSE = 8.71 MPa
   MLIP BP v=10 (n=13):          S_WF = 494.73 MPa | R^2 = 0.9685, RMSE = 10.02 MPa
   ClayFF BP v=10 (n=13, Tm(10MPa)=271.46 K, dHm=5.40 kJ/mol):
@@ -12,15 +12,62 @@ Bulk viscosity ratio eta0_TIP4P(Tm+dT)/eta0_MLIP(Tm+dT): dT=-39K: 6.99x, dT=-19K
     ZERO-SHOT (S_WF=494.17 from MLIP): R^2 = 0.9746, RMSE = 8.38 MPa
   Near-Tm check (MLIP BP T=288K, dT=-1K): MD=4.65 MPa | WF=4.24 MPa | Bore power-law=12.32 MPa
 
+[1.2b] ALL-SPEED stress audit (P=10 MPa, v=0.1..31.6 m/s) — pure Theorem 1 plateau vs MD:
+  MLIP BP (10 MPa) sigma_sat(T): 270K=70.3, 275K=53.8, 280K=36.0, 285K=16.6 MPa
+   v(m/s) |  270K(MD/sat)  |  275K(MD/sat)  |  280K(MD/sat)  |  285K(MD/sat)  | R2(4T) | RMSE  | mean dh(A)
+     0.1  |   32.0/ 70.3 |   20.7/ 53.8 |   12.3/ 36.0 |   -0.5/ 16.6 | -5.076 | 29.22 |  +0.43
+     0.3  |   44.3/ 70.3 |   34.6/ 53.8 |   25.4/ 36.0 |    8.5/ 16.6 | -0.747 | 17.45 |  +0.20
+     1.0  |   61.3/ 70.3 |   54.1/ 53.8 |   37.5/ 36.0 |    9.5/ 16.6 | +0.916 |  5.78 |  +0.90
+     1.8  |   74.2/ 70.3 |   64.4/ 53.8 |   43.2/ 36.0 |   16.7/ 16.6 | +0.908 |  6.70 |  +1.07
+     3.2  |   68.6/ 70.3 |   73.5/ 53.8 |   39.9/ 36.0 |   24.6/ 16.6 | +0.713 | 10.83 |  +1.79
+     5.6  |   72.7/ 70.3 |   62.8/ 53.8 |   50.3/ 36.0 |   21.0/ 16.6 | +0.792 |  8.84 |  +3.61
+    10.0  |   83.1/ 70.3 |   76.2/ 53.8 |   50.7/ 36.0 |   22.3/ 16.6 | +0.601 | 15.10 |  +5.11
+    17.8  |   76.8/ 70.3 |   69.6/ 53.8 |   47.2/ 36.0 |   22.6/ 16.6 | +0.746 | 10.65 |  +9.56
+    31.6  |   75.7/ 70.3 |   67.7/ 53.8 |   48.1/ 36.0 |   18.7/ 16.6 | +0.806 |  9.69 | +16.22
+
+  ClayFF BP (10 MPa) zero-shot sigma_sat(T): 251K=75.5, 256K=59.4, 261K=41.9, 266K=22.8 MPa
+  ClayFF BP (10 MPa) own-fit  sigma_sat(T): 251K=70.9, 256K=55.8, 261K=39.4, 266K=21.4 MPa
+   v(m/s) |  251K(MD/zs)   |  256K(MD/zs)   |  261K(MD/zs)   |  266K(MD/zs)   | R2(zs) | R2(own)| mean dh(A)
+     0.1  |   36.3/ 75.5 |   23.9/ 59.4 |   15.9/ 41.9 |    4.5/ 22.8 | -6.084 | -4.683 |  +0.14
+     0.3  |   53.2/ 75.5 |   46.2/ 59.4 |   16.7/ 41.9 |    6.8/ 22.8 | -0.033 | +0.251 |  +1.16
+     1.0  |   58.0/ 75.5 |   47.6/ 59.4 |   34.3/ 41.9 |   13.6/ 22.8 | +0.465 | +0.708 |  +3.26
+     1.8  |   68.2/ 75.5 |   56.0/ 59.4 |   43.7/ 41.9 |   15.9/ 22.8 | +0.923 | +0.962 |  +4.38
+     3.2  |   75.8/ 75.5 |   52.6/ 59.4 |   41.6/ 41.9 |   24.9/ 22.8 | +0.963 | +0.963 |  +6.20
+     5.6  |   77.1/ 75.5 |   54.1/ 59.4 |   41.6/ 41.9 |   25.7/ 22.8 | +0.972 | +0.954 |  +9.26
+    10.0  |   78.2/ 75.5 |   59.4/ 59.4 |   42.8/ 41.9 |   28.1/ 22.8 | +0.974 | +0.912 | +14.34
+    17.8  |   68.3/ 75.5 |   60.6/ 59.4 |   43.7/ 41.9 |   27.6/ 22.8 | +0.919 | +0.912 | +26.07
+    31.6  |   70.1/ 75.5 |   55.2/ 59.4 |   43.2/ 41.9 |   27.2/ 22.8 | +0.931 | +0.949 | +44.59
+
+  Speed-range R^2 summary (pure Theorem 1 sigma_sat vs added empirical factor [1-(1-phi0)exp(-v/vk)]):
+    MLIP v <= 1.0 m/s (sub-plateau, BP 4T)     (n=12): pure Thm1 R^2=-0.1781 (RMSE=19.93) | +emp_v R^2=+0.8835 ( 6.27)
+    MLIP v >= 1.8 m/s (plateau, BP 4T)         (n=24): pure Thm1 R^2=+0.7599 (RMSE=10.61) | +emp_v R^2=+0.7531 (10.76)
+    MLIP v >= 3.2 m/s (strict plateau, BP 4T)  (n=20): pure Thm1 R^2=+0.7275 (RMSE=11.23) | +emp_v R^2=+0.7270 (11.25)
+    MLIP v >= 1.8 m/s (all 3 faces, T<289)     (n=59): pure Thm1 R^2=+0.9670 (RMSE= 8.97) | +emp_v R^2=+0.9665 ( 9.05)
+    MLIP v >= 3.2 m/s (all 3 faces, T<289)     (n=55): pure Thm1 R^2=+0.9675 (RMSE= 9.12) | +emp_v R^2=+0.9675 ( 9.12)
+    MLIP ALL speeds (BP 4T, 0.1..31.6)         (n=36): pure Thm1 R^2=+0.6294 (RMSE=14.40) | +emp_v R^2=+0.8387 ( 9.50)
+    MLIP ALL speeds (all 3 faces, T<289)       (n=71): pure Thm1 R^2=+0.9419 (RMSE=11.58) | +emp_v R^2=+0.9677 ( 8.64)
+    ClayFF v <= 1.0 m/s (sub-plateau, 4T)      (n=12): zs R^2=-0.5599 (own=-0.1807) | zs+emp_v R^2=+0.7681
+    ClayFF v >= 1.8 m/s (plateau, 4T)          (n=24): zs R^2=+0.9494 (own=+0.9441) | zs+emp_v R^2=+0.9545
+    ClayFF v >= 3.2 m/s (strict plateau, 4T)   (n=20): zs R^2=+0.9553 (own=+0.9392) | zs+emp_v R^2=+0.9555
+    ClayFF v >= 1.8 m/s (all T<270)            (n=33): zs R^2=+0.9730 (own=+0.9833) | zs+emp_v R^2=+0.9739
+    ClayFF v >= 3.2 m/s (all T<270)            (n=29): zs R^2=+0.9743 (own=+0.9838) | zs+emp_v R^2=+0.9743
+    ClayFF ALL speeds (4T, 0.1..31.6)          (n=36): zs R^2=+0.5650 (own=+0.6614) | zs+emp_v R^2=+0.9152
+    ClayFF ALL speeds (all T<270)              (n=45): zs R^2=+0.8755 (own=+0.9088) | zs+emp_v R^2=+0.9636
+  Sub-plateau nanoconfinement check (v=0.1 m/s, dT=-19K, dh~0): eta_app(MLIP)=235.3 mPa s (59.0x bulk) vs eta_app(ClayFF)=220.0 mPa s (9.5x bulk)
+
 [1.3] DC-R2SCAN Clausius-Clapeyron check (rho_i=911.9, rho_l=944.7 kg/m^3 -> dTm/dP=-3.30 K/100MPa):
   Pressure sweep (n=34, P=0.1..100 MPa): no-CC R^2=0.9008, CC R^2=0.9018
   T=285K, P=100MPa pressure-melting state: MD=-0.53 MPa (h=39.80 A), CC-shifted pred=4.45 MPa (vs no-CC 16.60 MPa)
 
 [1.4] ZERO-THICKNESS-FIT prediction of film thickness h(v, T) = h_eq(T) + v / gd*(T):
-  MLIP BP (-39..-2 K, n=41, S_MLIP)               : R^2=0.9310, R^2_log=0.9039, RMSE=1.62 A, med_rel= 6.2%
-  MLIP BP (-39..-1 K, n=42, S_MLIP)               : R^2=0.8980, R^2_log=0.9067, RMSE=2.13 A, med_rel= 6.6%
-  ClayFF BP (231..269 K, n=42, ZERO-SHOT S_MLIP!) : R^2=0.9244, R^2_log=0.9039, RMSE=4.23 A, med_rel=16.9%
-  ClayFF BP (231..269 K, n=42, own S_CLAY)        : R^2=0.9017, R^2_log=0.9254, RMSE=4.82 A, med_rel=12.4%
+  MLIP BP (-39..-2 K, ALL v, n=41, S_MLIP)        : R^2=0.9310, R^2_log=0.9039, RMSE=1.62 A, med_rel= 6.2%
+  MLIP BP (-39..-1 K, ALL v, n=42, S_MLIP)        : R^2=0.8980, R^2_log=0.9067, RMSE=2.13 A, med_rel= 6.6%
+  MLIP BP (v <= 1.0 m/s, n=12, h ~ h_eq)          : R^2=0.6896, R^2_log=0.7286, RMSE=0.60 A, med_rel= 2.6%
+  MLIP BP (v >= 3.2 m/s, plateau, n=25)           : R^2=0.9057, R^2_log=0.8367, RMSE=2.02 A, med_rel=10.5%
+  ClayFF BP (231..269 K, ALL v, n=42, ZERO-SHOT)  : R^2=0.9244, R^2_log=0.9039, RMSE=4.23 A, med_rel=16.9%
+  ClayFF BP (v <= 1.0 m/s, n=12, ZERO-SHOT)       : R^2=0.6196, R^2_log=0.5807, RMSE=1.31 A, med_rel= 4.8%
+  ClayFF BP (v >= 3.2 m/s, n=26, ZERO-SHOT)       : R^2=0.8836, R^2_log=0.8129, RMSE=5.24 A, med_rel=17.3%
+  ClayFF BP (231..269 K, ALL v, n=42, own S_CLAY) : R^2=0.9017, R^2_log=0.9254, RMSE=4.82 A, med_rel=12.4%
 
 [1.5] Matched ClayFF/MLIP thickness ratio (n=41, ZERO thickness fit):
   MD:     median=1.51, Spearman rho=0.9448 (p=1.71e-20)
@@ -31,24 +78,28 @@ Bulk viscosity ratio eta0_TIP4P(Tm+dT)/eta0_MLIP(Tm+dT): dT=-39K: 6.99x, dT=-19K
   MLIP minimum at dT = -30.9 K (MD minimum at dT = -19.0 K, h = 10.27 A)
   ClayFF minimum at dT = -26.7 K (MD minimum at dT = -20.5 K rel. 271.5 K, h = 16.26 A)
 
-[1.7] Zero-shot transfer of S_WF=494.17 MPa (Bore amorphous silica MLIP) -> Baran (2022) FCC(111) f=4:
-  T=262.0 K (eta0=  8.40 mPa s): Baran MD=  46.6 MPa | Zero-shot pred= 40.7 MPa (-12.6%)
-  T=230.0 K (eta0=981.00 mPa s): Baran MD= 119.7 MPa | Zero-shot pred=128.9 MPa (+7.7%)
-  T=240.0 K (eta0=113.00 mPa s): Baran MD= 100.7 MPa | Zero-shot pred=107.2 MPa (+6.4%)
-  T=250.0 K (eta0= 24.00 mPa s): Baran MD=  78.8 MPa | Zero-shot pred= 80.4 MPa (+1.9%)
-  T=266.0 K (eta0=  6.47 mPa s): Baran MD=  36.1 MPa | Zero-shot pred= 25.6 MPa (-29.1%)
+[1.7] Zero-shot transfer of S_WF=494.17 MPa -> Baran (2022) FCC(111) f=4 (1 atm plateau & 600 atm sub-plateau):
+  1 atm U=5 m/s, T=262.0 K (eta0=  8.40 mPa s): Baran MD=  46.6 MPa | Plateau pred= 40.7 MPa (-12.6%)
+  1 atm U=5 m/s, T=230.0 K (eta0=981.00 mPa s): Baran MD= 119.7 MPa | Plateau pred=128.9 MPa (+7.7%)
+  1 atm U=5 m/s, T=240.0 K (eta0=113.00 mPa s): Baran MD= 100.7 MPa | Plateau pred=107.2 MPa (+6.4%)
+  1 atm U=5 m/s, T=250.0 K (eta0= 24.00 mPa s): Baran MD=  78.8 MPa | Plateau pred= 80.4 MPa (+1.9%)
+  1 atm U=5 m/s, T=266.0 K (eta0=  6.47 mPa s): Baran MD=  36.1 MPa | Plateau pred= 25.6 MPa (-29.1%)
+  600 atm T=262K (dC_eq=10.90 A, f_conf*eta0=11.34 mPa s): sigma_sat=24.31 MPa, v_plat=2.76 m/s
+    U=0.5 m/s (< v_plat, sub-plateau): Eyring tau_eq=5.16 MPa vs Baran MD=4.36 MPa (<< sigma_sat=24.31 MPa)
+    U=5.0 m/s (> v_plat):              Baran MD=36.48 MPa (10 ns transient near Eyring tau_eq=36.34 MPa; tau_rel=18.7 ns, L_rel=93.5 nm)
+    1 atm T=266K U=5.0 m/s relaxation: tau_rel=24.2 ns, L_rel=120.9 nm (> Baran 10 ns / 50 nm window)
 
 [1.8] Atila et al. (PRL 2025) Fig. S8 zero-parameter check (T=263K, v=5/20 m/s; T=268K, v=5 m/s):
-  Tm=272.2K: w(263K,5m/s)=1.42 nm [MD 1.5-2.6], w(263K,20m/s)=3.60 nm [MD 3.5-5], w(268K,5m/s)=2.55 nm [MD ~4.0]
-  Tm=270.0K: w(263K,5m/s)=1.75 nm [MD 1.5-2.6], w(263K,20m/s)=4.92 nm [MD 3.5-5], w(268K,5m/s)=4.23 nm [MD ~4.0]
+  Tm=272.2K: w(263K,5m/s)=1.42 nm [MD 1.5-2.6], w(263K,20m/s)=3.60 nm [MD 3.5-5], w(268K,5m/s)=2.55 nm [MD ~4.0]; sig_sat(263K)=37.0 MPa [ice-ice 10-25]
+  Tm=270.0K: w(263K,5m/s)=1.75 nm [MD 1.5-2.6], w(263K,20m/s)=4.92 nm [MD 3.5-5], w(268K,5m/s)=4.23 nm [MD ~4.0]; sig_sat(263K)=29.1 MPa [ice-ice 10-25]
   Lyapunov eigenvalue at 263K, 5 m/s (alpha=0.25 A): lam=-6.99e+07 s^-1 -> tau_rel=14.31 ns, L_rel=71.5 nm
 
 [1.9] Hydrophobic Steele corrugation scaling on Baran f=1 (theta=120 deg, U=5 m/s, n=6):
   ln(lam_w) = a + kappa_z * z_w: kappa_z = 1.186 A^-1 (l_z = 0.84 A), R^2_log = 0.9041
-  Slip suppression at 230 K (f=1): b = 1345 nm >> h_eq ~ 0.5 nm -> tau = 3.65 MPa << sigma_sat = 128.9 MPa (amorphization completely suppressed)
+  Slip suppression at 230 K (f=1): b = 1345 nm >> h_eq ~ 0.5 nm -> tau = 3.65 MPa << sigma_sat = 128.9 MPa (boundary-pinned sub-plateau)
 
 ==============================================================================
-PART II: FIRST-LAW AMORPHIZATION CEILING & 3D MOVING-SOURCE STEFAN PDE
+PART II: FIRST-LAW AMORPHIZATION CEILING, 3D STEFAN PDE, ABLATION & BORE AUDIT
 ==============================================================================
 [2.1] Exact First-Law critical speed for kinematic amorphization: v_FL = rho_w*L_f*alpha_am/(2*eta_m) = 3.259 m/s
   Issue #9826 minimum at -10C (v=15.852 m/s): analytic v_FL/v = 20.6% (Reviewer Comment #4: ~19%)
@@ -56,46 +107,60 @@ PART II: FIRST-LAW AMORPHIZATION CEILING & 3D MOVING-SOURCE STEFAN PDE
   Issue #9826 minimum at -2C (v=1.890 m/s): analytic v_FL/v = 172.4% (Reviewer Comment #4: ~160%)
 
 [2.2] Exact 3D moving-disk kernel verification (N=40):
-  Pe=0:    computed=0.849644 vs exact 8/(3pi)=0.848826 (err=0.096%)
-  Pe=1000: computed=0.030811 vs exact C_hi/sqrt(1000)=0.030793 (err=0.060%)
+  Pe=0:    computed=0.848608 vs exact 8/(3pi)=0.848826 (err=0.026%)
+  Pe=1000: computed=0.030773 vs exact C_hi/sqrt(1000)=0.030793 (err=0.062%)
   Peak-vs-mean factor in Bore's lumped formula: sqrt(8/pi)/C_hi = 1.6388 (exact disk mean is 61.02% of trailing-edge peak)
 
 [2.3] Mesh convergence (N=24, 40, 64) & pointwise First-Law conservation audit:
   T= -10C v= 0.5: mu(24/40/64)=0.03115/0.03109/0.03106 (diff40-64=0.09%) | f_melt=0.000 | global_err=1.02e-12 | ptwise=7.27e-13
-  T= -10C v= 3.5: mu(24/40/64)=0.01178/0.01176/0.01175 (diff40-64=0.10%) | f_melt=0.437 | global_err=1.64e-10 | ptwise=8.54e-10
-  T= -10C v=25.0: mu(24/40/64)=0.00648/0.00645/0.00643 (diff40-64=0.31%) | f_melt=1.000 | global_err=5.19e-10 | ptwise=1.11e-09
-  T=  -4C v= 1.0: mu(24/40/64)=0.00431/0.00430/0.00430 (diff40-64=0.08%) | f_melt=0.253 | global_err=9.60e-11 | ptwise=6.69e-10
-  T=  -4C v= 5.0: mu(24/40/64)=0.00283/0.00278/0.00278 (diff40-64=0.12%) | f_melt=0.993 | global_err=9.42e-10 | ptwise=1.87e-09
-  T=  -4C v=50.0: mu(24/40/64)=0.00544/0.00541/0.00539 (diff40-64=0.49%) | f_melt=1.000 | global_err=1.04e-09 | ptwise=1.85e-09
+  T= -10C v= 3.5: mu(24/40/64)=0.01178/0.01176/0.01175 (diff40-64=0.10%) | f_melt=0.437 | global_err=9.14e-11 | ptwise=2.81e-10
+  T= -10C v=25.0: mu(24/40/64)=0.00647/0.00644/0.00642 (diff40-64=0.31%) | f_melt=1.000 | global_err=4.81e-10 | ptwise=1.31e-09
+  T=  -4C v= 1.0: mu(24/40/64)=0.00431/0.00430/0.00430 (diff40-64=0.08%) | f_melt=0.253 | global_err=3.25e-10 | ptwise=1.37e-09
+  T=  -4C v= 5.0: mu(24/40/64)=0.00282/0.00277/0.00278 (diff40-64=0.12%) | f_melt=0.993 | global_err=9.11e-10 | ptwise=2.76e-09
+  T=  -4C v=50.0: mu(24/40/64)=0.00540/0.00537/0.00535 (diff40-64=0.49%) | f_melt=1.000 | global_err=1.02e-09 | ptwise=1.67e-09
 
 [2.4] Partial-patch melting sweep & First-Law friction minima (Geom B, p=35 MPa, with CC, R_p=0.5 mm, N=40):
   T0=-10C (Tm(p)=-2.60C):
     v=  0.1 m/s: mu=0.06486, f_melt=0.000, h_exit=   1.1 nm, P_lat/P= 0.00%, err=2.2e-11
     v=  1.0 m/s: mu=0.02185, f_melt=0.000, h_exit=   9.4 nm, P_lat/P= 0.16%, err=3.5e-14
-    v=  2.0 m/s: mu=0.01540, f_melt=0.035, h_exit=  30.0 nm, P_lat/P= 0.73%, err=5.5e-11
-    v=  3.5 m/s: mu=0.01176, f_melt=0.437, h_exit=  64.9 nm, P_lat/P= 2.12%, err=1.6e-10
-    v=  5.0 m/s: mu=0.01001, f_melt=0.776, h_exit=  97.6 nm, P_lat/P= 3.97%, err=5.1e-11
-    v= 10.0 m/s: mu=0.00763, f_melt=0.993, h_exit= 194.9 nm, P_lat/P=11.56%, err=6.1e-10
-    v= 27.0 m/s: mu=0.00645, f_melt=1.000, h_exit= 431.3 nm, P_lat/P=36.62%, err=2.3e-10
-    v=100.0 m/s: mu=0.00837, f_melt=1.000, h_exit= 971.0 nm, P_lat/P=75.01%, err=2.4e-10
-    -> Smooth interior minimum: v_min=26.62 m/s, mu_min=0.00645, f_melt=1.000, P_lat/P=36.2% (v_trail <= 2.0 m/s)
+    v=  2.0 m/s: mu=0.01540, f_melt=0.035, h_exit=  30.0 nm, P_lat/P= 0.73%, err=5.1e-12
+    v=  3.5 m/s: mu=0.01176, f_melt=0.437, h_exit=  64.9 nm, P_lat/P= 2.12%, err=9.1e-11
+    v=  5.0 m/s: mu=0.01001, f_melt=0.776, h_exit=  97.7 nm, P_lat/P= 3.96%, err=1.9e-10
+    v= 10.0 m/s: mu=0.00763, f_melt=0.993, h_exit= 195.6 nm, P_lat/P=11.53%, err=6.9e-10
+    v= 27.0 m/s: mu=0.00643, f_melt=1.000, h_exit= 435.5 nm, P_lat/P=36.47%, err=4.7e-10
+    v=100.0 m/s: mu=0.00833, f_melt=1.000, h_exit= 986.3 nm, P_lat/P=74.87%, err=1.4e-10
+    -> Smooth interior minimum: v_min=26.98 m/s, mu_min=0.00643, f_melt=1.000, P_lat/P=36.5% (v_trail <= 2.0 m/s)
   T0=-4C (Tm(p)=-2.60C):
     v=  0.1 m/s: mu=0.01230, f_melt=0.000, h_exit=   1.5 nm, P_lat/P= 0.01%, err=1.5e-10
-    v=  1.0 m/s: mu=0.00430, f_melt=0.253, h_exit=  37.2 nm, P_lat/P= 3.59%, err=9.6e-11
-    v=  2.0 m/s: mu=0.00330, f_melt=0.882, h_exit=  84.2 nm, P_lat/P=11.56%, err=1.4e-10
-    v=  3.5 m/s: mu=0.00288, f_melt=0.981, h_exit= 139.7 nm, P_lat/P=24.00%, err=2.8e-10
-    v=  5.0 m/s: mu=0.00278, f_melt=0.993, h_exit= 183.6 nm, P_lat/P=34.51%, err=9.4e-10
-    v= 10.0 m/s: mu=0.00304, f_melt=1.000, h_exit= 290.2 nm, P_lat/P=57.94%, err=5.4e-10
-    v= 27.0 m/s: mu=0.00417, f_melt=1.000, h_exit= 508.2 nm, P_lat/P=81.48%, err=2.2e-10
-    v=100.0 m/s: mu=0.00744, f_melt=1.000, h_exit=1004.9 nm, P_lat/P=94.68%, err=2.9e-10
-    -> Smooth interior minimum: v_min=5.01 m/s, mu_min=0.00278, f_melt=0.993, P_lat/P=34.6% (v_trail <= 1.0 m/s)
+    v=  1.0 m/s: mu=0.00430, f_melt=0.253, h_exit=  37.2 nm, P_lat/P= 3.59%, err=3.2e-10
+    v=  2.0 m/s: mu=0.00330, f_melt=0.882, h_exit=  84.5 nm, P_lat/P=11.52%, err=1.0e-09
+    v=  3.5 m/s: mu=0.00287, f_melt=0.981, h_exit= 140.7 nm, P_lat/P=23.91%, err=7.8e-11
+    v=  5.0 m/s: mu=0.00277, f_melt=0.993, h_exit= 185.4 nm, P_lat/P=34.36%, err=9.1e-10
+    v= 10.0 m/s: mu=0.00302, f_melt=1.000, h_exit= 294.2 nm, P_lat/P=57.76%, err=1.5e-09
+    v= 27.0 m/s: mu=0.00415, f_melt=1.000, h_exit= 516.7 nm, P_lat/P=81.36%, err=6.9e-10
+    v=100.0 m/s: mu=0.00738, f_melt=1.000, h_exit=1023.0 nm, P_lat/P=94.64%, err=2.0e-10
+    -> Smooth interior minimum: v_min=5.10 m/s, mu_min=0.00277, f_melt=0.993, P_lat/P=35.0% (v_trail <= 1.0 m/s)
 
-[2.5] Benchmark on ALL 88 raw experimental points (S_WF=494.17 MPa from MLIP MD; phi_0=0.1437 anchored on 28 Miyashita pts):
-  Part I WF + 3D-PDE (p=35MPa, no CC, R=0.50mm)      : all88=0.9290 | val55=0.8151 | mac80=0.9319 | val48=0.8033 | max_1stLaw=5.1e-07
-  Part I WF + 3D-PDE (p=35MPa, no CC, R=0.80mm)      : all88=0.9444 | val55=0.8625 | mac80=0.9504 | val48=0.8693 | max_1stLaw=3.3e-07
-  Part I WF + 3D-PDE (p=Ph_Lief, FULL CC, R=0.50mm)  : all88=0.9383 | val55=0.8454 | mac80=0.9427 | val48=0.8428 | max_1stLaw=6.3e-07
-  Part I WF + 3D-PDE (p=35MPa, FULL CC, R=0.50mm)    : all88=0.8329 | val55=0.4552 | mac80=0.8771 | val48=0.5505 | max_1stLaw=6.3e-07
-  Bore sub-law + 3D-PDE (p=35MPa, no CC, R=0.50mm)   : all88=0.9114 | val55=0.7939 | mac80=0.9144 | val48=0.7792 | max_1stLaw=4.1e-07
+[2.5] Side-by-side 88-point benchmark vs Bore et al. (PRL 2026) & PURE Theorem 1 (phi_0=1) ablation:
+  Added empirical low-v factor (NOT part of Theorem 1): phi_0=0.1437 (28 Miyashita pts), v_k=0.53 m/s (Bore)
+  Bore et al. exact lumped fit: sigma_k=391.40 MPa, v_k=0.5333 m/s, beta=0.6104, sigma_c=59.4 MPa
+  Model Configuration                                        | all88  | val55  | tr28   | nv33   | mac80  | val48  | 1stLaw
+  Bore et al. (PRL 2026) lumped (w/ emp v-factor)            | +0.9384 | +0.8827 | +0.7144 | +0.6899 | +0.9389 | +0.8693 | no-LH
+  Bore et al. ABLATION (no v-factor: sigma_c=sigma_k)        | +0.2289 | +0.8578 | -7.7258 | -6.4054 | +0.2466 | +0.8700 | no-LH
+  Preferred: WF+3D-PDE (p=min(35,Ph_Lief), CC, R=0.50mm)     | +0.9383 | +0.8454 | +0.8324 | +0.7887 | +0.9427 | +0.8428 | 6.3e-07
+  Preferred ABLATION: pure Thm 1 (phi0=1, NO v-factor)       | +0.2425 | +0.8273 | -7.4940 | -6.1867 | +0.2551 | +0.8360 | 9.0e-08
+  Preferred UNCAPPED: WF+3D-PDE (p=Ph_Lief, CC, R=0.50mm)    | +0.9007 | +0.8275 | +0.3135 | +0.4562 | +0.9048 | +0.8224 | 6.3e-07
+  Best-listed: WF+3D-PDE (p=35MPa, noCC, R=0.80mm, +phi0)    | +0.9444 | +0.8625 | +0.8435 | +0.8046 | +0.9504 | +0.8693 | 3.3e-07
+  Best-listed ABLATION: pure Thm 1 (phi0=1, NO v-factor)     | +0.2642 | +0.8809 | -7.6060 | -6.1104 | +0.2694 | +0.8739 | 4.7e-08
+  Fixed-35: WF+3D-PDE (p=35MPa, noCC, R=0.50mm, +phi0)       | +0.9290 | +0.8151 | +0.8377 | +0.7750 | +0.9319 | +0.8033 | 5.1e-07
+  Fixed-35 ABLATION: pure Thm 1 (phi0=1, NO v-factor)        | +0.1769 | +0.7731 | -8.0648 | -6.7046 | +0.1935 | +0.7881 | 7.2e-08
+  Bore sub-law + 3D-PDE (p=35MPa, noCC, R=0.50mm)            | +0.9131 | +0.7952 | +0.7112 | +0.6677 | +0.9158 | +0.7797 | 4.1e-07
+  Const-35 CC: WF+3D-PDE (p=35MPa, CC, R=0.50mm, +phi0)      | +0.8329 | +0.4550 | +0.8566 | +0.7624 | +0.8771 | +0.5504 | 6.3e-07
+
+  Per-dataset log10 SS_res breakdown (explaining held-out val55 gap vs Bore et al.):
+    Bore_exact                                            : SS_res(Miyash=0.808, Akkok=0.472, Penner=0.147, Nyberg=0.185, Canale=0.023)
+    Preferred: WF+3D-PDE (p=min(35,Ph_Lief), CC, R=0.50mm): SS_res(Miyash=0.544, Akkok=0.523, Penner=0.320, Nyberg=0.124, Canale=0.125)
+    Best-listed: WF+3D-PDE (p=35MPa, noCC, R=0.80mm, +phi0: SS_res(Miyash=0.502, Akkok=0.512, Penner=0.139, Nyberg=0.154, Canale=0.168)
 
 [2.6] Geometry A vs Geometry B Slider Conductivity Sweep (T0=-10 C, p=35 MPa, with CC, R_p=0.5 mm):
   Geometry A:
@@ -117,13 +182,14 @@ PART III: RESOLUTION OF THE CANALE ET AL. (PRX 2019) NANORHEOLOGY PARADOX
 [3.1] Contact-scale & load audit on Canale et al. (PRX 2019): R=1.5 mm, L=4.5 mN, N_pass=22400
   True contact radius: a_p(35 MPa)=6.40 um, a_p(12 MPa)=10.93 um
   Bore et al. assumed R_p=500 um at 35 MPa -> implied load L_Bore=27.49 N (6109x Canale's load!)
-  Actual max frictional heating across all 8 Canale (-5 C) points: dT <= 0.159 K (at 35 MPa) / 0.093 K (at 12 MPa)
-  Bore's assumed heating at U=0.0569 m/s: dT_Bore = 4.57 K (28.8x overestimate!)
+  Peclet number Pe_ice = a_p*U/D_ice: [0.015, 0.32] (35 MPa), [0.025, 0.54] (12 MPa)
+  Actual max frictional heating across all 8 Canale (-5 C) points: dT_iso <= 0.159 K (35 MPa; uf ctr 0.202 K) / 0.093 K (12 MPa)
+  Bore's assumed heating at U=0.0569 m/s: dT_Bore = 4.57 K (28.8x overestimate vs isothermal!)
   Reciprocating stroke-to-contact ratio: Lambda_rec = a_T/a_p(12MPa) in [0.07, 1.48], N_pass = 22400
   Liefferink (2021 Sec. IV) oscillating control: Lambda_rec = 0.62, N_pass = 4800
   Exponent mismatch: measured mu ~ U^(-0.472) (7 pts, v>=7.5 mm/s) vs Newtonian sphere/patch drag F_lub ~ eta_R(U)*U ~ U^(+0.500)
-  Finite meniscus (r_w=94.9 um, h0=350 nm): normal Reynolds Z''_N retains 98.9% of infinite-sphere formula,
-  while truncated lateral viscous drag 2*pi*eta_R*R*U*ln(1+X_w) stays <= 0.10 mN and scales as U^(+0.5) (opposite to F_T ~ U^(-0.5))!
+  Finite meniscus (r_w=94.9 um, h0=350 nm, X_w=8.57): normal Reynolds Z''_N retains 80.2% (quad=80.2%) of infinite-sphere formula,
+  while truncated lateral viscous drag 2*pi*eta_R*R*U*ln(1+X_w) = 0.031 mN (eta_R=26 mPa s) to 0.097 mN (80 mPa s) << F_T=0.239 mN and scales as U^(+0.5)!
 
 [3.2] Krieger-Dougherty / BGP suspension inversion of Canale Fig. 4C (U=2.8 cm/s, phi_m=0.64):
   T=-14.0C: eta_w=3.15 mPa s | bare eta_R~ 5.0 -> phi/phi_m=0.21 | silanized eta_R~ 5.0 -> phi/phi_m=0.21
@@ -133,5 +199,5 @@ PART III: RESOLUTION OF THE CANALE ET AL. (PRX 2019) NANORHEOLOGY PARADOX
   T= -0.3C: eta_w=1.80 mPa s | bare eta_R~65.0 -> phi/phi_m=0.83 | silanized eta_R~22.0 -> phi/phi_m=0.71
 
 ==============================================================================
-ALL VERIFICATION CHECKS AND ASSERTIONS PASSED in 73.57 s.
+ALL VERIFICATION CHECKS AND ASSERTIONS PASSED in 104.74 s.
 ==============================================================================

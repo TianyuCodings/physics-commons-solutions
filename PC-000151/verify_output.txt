@@ -1,46 +1,51 @@
-================================================================================
-PC-000151 VERIFICATION SUITE
-================================================================================
+========================================================================================
+PC-000151 VERIFICATION SUITE (REVISED)
+========================================================================================
 
-[1] Verifying Theorem 1 (Exact All-Orders Coupling Identities, N=5000 random points)...
+[1] Lemma 1: Verifying Known Exact Coupling Identities (hep-ph/0107249 Eqs. 20-22, 1211.4873),
+    Parameter-Free |g_Z/y_h| Ratio, & All-Orders IVT Decoupled-Root Check...
     max root err |P_N/P_N'| = 3.798e-12 GeV
     max |yh_num - yh_ana|   = 9.728e-15
     max |gZ_num - gZ_ana|   = 1.748e-13
     max rel err |gZ/yh|     = 1.987e-11
+    M_gamma = +/- mu IVT check: 4755 Higgsino points tested, LSP=M_gamma count = 0 (strictly 0)
+    M1 = M2 IVT check:          1000 Higgsino points tested, LSP=M1 count      = 0 (strictly 0)
 
-[2] Verifying Theorem 2 (Exact Non-Perturbative No-Blind-Spot Theorem)...
-    M_gamma = +/- mu surface: 4755 Higgsino points tested, LSP=M_gamma count = 0 (strictly 0)
-    M1 = M2 surface:          1000 Higgsino points tested, LSP=M1 count      = 0 (strictly 0)
+[2] Theorem 1 (New): Verifying Exact Dirac Manifold & Asymptotic Laws (All 4 Sign Quadrants)...
+    Exact closed-form Dirac mass err (all 4 quadrants):  1.447e-10 GeV
+    Exact closed-form Dirac |yh| err (all 4 quadrants):  2.579e-14
+    Exact Eq. (9) SD-jump rel err (all 4 quadrants):     2.482e-08
+    Codimension-2 M1+M2=0 Dirac mass & |yh| err:         1.137e-13
+    Asymptotic scaling & exact-sign SD discontinuity check at |mu| = 200 GeV, |M1| = 20 TeV:
+      tb= 1.6 M1=+20TeV: Mgam/(mu*s2b)=1.0015 | yh/yh_as=1.0056 | dMp_t/dMp_as=1.0098 | SD(-)/SD(+)=352.09 (ana=352.60)
+      tb= 2.0 M1=+20TeV: Mgam/(mu*s2b)=1.0031 | yh/yh_as=1.0050 | dMp_t/dMp_as=1.0097 | SD(-)/SD(+)= 80.94 (ana= 81.00)
+      tb= 5.0 M1=+20TeV: Mgam/(mu*s2b)=1.0154 | yh/yh_as=1.0024 | dMp_t/dMp_as=1.0117 | SD(-)/SD(+)=  5.06 (ana=  5.06)
+      tb=10.0 M1=+20TeV: Mgam/(mu*s2b)=1.0338 | yh/yh_as=1.0013 | dMp_t/dMp_as=1.0190 | SD(-)/SD(+)=  2.23 (ana=  2.23)
 
-[3] Verifying Theorem 3 (Exact Dirac Manifold & Asymptotic cos^2(2b)/M1^2 vs sin(2b)/M1 Laws)...
-    Exact closed-form Dirac mass err:  9.078e-11 GeV
-    Exact closed-form Dirac |yh| err:  2.136e-14
-    Asymptotic scaling & SD discontinuity check at mu = 200 GeV, |M1| = 20 TeV:
-      tb= 1.6 M1=+20TeV: Mgam/(mu*s2b)=1.0015 | yh/yh_as=1.0056 | dMp_t/dMp_as=1.0098 | SD_jump=352.09 (ana=352.60)
-      tb= 2.0 M1=+20TeV: Mgam/(mu*s2b)=1.0031 | yh/yh_as=1.0050 | dMp_t/dMp_as=1.0097 | SD_jump= 80.94 (ana= 81.00)
-      tb= 5.0 M1=+20TeV: Mgam/(mu*s2b)=1.0154 | yh/yh_as=1.0024 | dMp_t/dMp_as=1.0117 | SD_jump=  5.06 (ana=  5.06)
-      tb=10.0 M1=+20TeV: Mgam/(mu*s2b)=1.0338 | yh/yh_as=1.0013 | dMp_t/dMp_as=1.0190 | SD_jump=  2.23 (ana=  2.23)
+[3] Verifying Meson+Parton Chargino Decay Calibration & Pion-Threshold Jump...
+    Pure Wino calibration (dm = 165 MeV): c*tau = 5.778 cm (tau = 0.1927 ns)
+    Higgsino c*tau & BRs (1-ch: m_N1<m_C1<m_N2 vs 2-ch Dirac: m_N1~m_N2<m_C1):
+      dMp= 100.0 MeV | 1-ch=13493.81652 cm | 2-ch=6806.04885 cm (227.0254 ns) | BR(e+mu)=100.0% BR(tau)= 0.0% BR(had)=  0.0%
+      dMp= 139.0 MeV | 1-ch=2517.62029 cm | 2-ch=1267.25087 cm ( 42.2709 ns) | BR(e+mu)=100.0% BR(tau)= 0.0% BR(had)=  0.0%
+      dMp= 145.0 MeV | 1-ch=  66.34063 cm | 2-ch=  33.79888 cm (  1.1274 ns) | BR(e+mu)=  3.3% BR(tau)= 0.0% BR(had)= 96.7%
+      dMp= 200.0 MeV | 1-ch=   9.61348 cm | 2-ch=   4.82358 cm (  0.1609 ns) | BR(e+mu)=  2.8% BR(tau)= 0.0% BR(had)= 97.2%
+      dMp= 343.0 MeV | 1-ch=   1.41303 cm | 2-ch=   0.70773 cm (  0.0236 ns) | BR(e+mu)=  8.1% BR(tau)= 0.0% BR(had)= 91.9%
+      dMp= 355.0 MeV | 1-ch=   1.25829 cm | 2-ch=   0.63019 cm (  0.0210 ns) | BR(e+mu)=  8.7% BR(tau)= 0.0% BR(had)= 91.3%
+      dMp= 500.0 MeV | 1-ch=   0.38912 cm | 2-ch=   0.19482 cm (  0.0065 ns) | BR(e+mu)= 16.3% BR(tau)= 0.0% BR(had)= 83.7%
+      dMp=1000.0 MeV | 1-ch=   0.02465 cm | 2-ch=   0.01233 cm (  0.0004 ns) | BR(e+mu)= 35.6% BR(tau)= 0.0% BR(had)= 64.4%
+      dMp=1500.0 MeV | 1-ch=   0.00328 cm | 2-ch=   0.00184 cm (  0.0001 ns) | BR(e+mu)= 40.9% BR(tau)= 0.0% BR(had)= 59.1%
+      dMp=3500.0 MeV | 1-ch=   0.00004 cm | 2-ch=   0.00002 cm (  0.0000 ns) | BR(e+mu)= 27.3% BR(tau)= 3.8% BR(had)= 68.9%
+      dMp=5000.0 MeV | 1-ch=   0.00001 cm | 2-ch=   0.00000 cm (  0.0000 ns) | BR(e+mu)= 24.4% BR(tau)= 6.7% BR(had)= 68.9%
+      dMp=8250.0 MeV | 1-ch=   0.00000 cm | 2-ch=   0.00000 cm (  0.0000 ns) | BR(e+mu)= 22.5% BR(tau)= 9.0% BR(had)= 68.5%
+    Discontinuous pion-threshold jump (139 -> 150 MeV, 2-ch Dirac): 1267.3 cm -> 22.56 cm (factor 56.2x)
+    Exclusive-to-parton matching jump at 1.5 GeV: 21.92% (1-ch) / 22.00% (2-ch Dirac; omitted 3pi/4pi modes below 1.5 GeV)
+    Direct prompt BR(e+mu) across dMp in [2.2, 10.0] GeV: [22.16%, 33.26%] (22.2%-33.3%)
 
-[4] Verifying Chargino Proper Decay Length c*tau Calibration & Pion-Threshold Jump...
-    Pure Wino calibration (dm = 165 MeV): c*tau = 5.778 cm (tau = 0.1927 ns; lit: 5.8 cm, 0.19 ns)
-    Higgsino c*tau [cm] (1-ch: m_N1 < m_C1 < m_N2 vs 2-ch Dirac: m_N1 ~ m_N2 < m_C1):
-      dMp =  100.0 MeV | 1-ch: c*tau = 13493.8165 cm ( 450.1053 ns) | 2-ch Dirac: c*tau =  6806.0488 cm ( 227.0254 ns)
-      dMp =  139.0 MeV | 1-ch: c*tau =  2517.6203 cm (  83.9788 ns) | 2-ch Dirac: c*tau =  1267.2509 cm (  42.2709 ns)
-      dMp =  145.0 MeV | 1-ch: c*tau =    66.3406 cm (   2.2129 ns) | 2-ch Dirac: c*tau =    33.7989 cm (   1.1274 ns)
-      dMp =  200.0 MeV | 1-ch: c*tau =     9.6135 cm (   0.3207 ns) | 2-ch Dirac: c*tau =     4.8236 cm (   0.1609 ns)
-      dMp =  343.0 MeV | 1-ch: c*tau =     1.4129 cm (   0.0471 ns) | 2-ch Dirac: c*tau =     0.7077 cm (   0.0236 ns)
-      dMp =  355.0 MeV | 1-ch: c*tau =     1.2581 cm (   0.0420 ns) | 2-ch Dirac: c*tau =     0.6301 cm (   0.0210 ns)
-      dMp =  500.0 MeV | 1-ch: c*tau =     0.3916 cm (   0.0131 ns) | 2-ch Dirac: c*tau =     0.1960 cm (   0.0065 ns)
-      dMp =  800.0 MeV | 1-ch: c*tau =     0.0638 cm (   0.0021 ns) | 2-ch Dirac: c*tau =     0.0319 cm (   0.0011 ns)
-      dMp = 1000.0 MeV | 1-ch: c*tau =     0.0211 cm (   0.0007 ns) | 2-ch Dirac: c*tau =     0.0106 cm (   0.0004 ns)
-      dMp = 1500.0 MeV | 1-ch: c*tau =     0.0037 cm (   0.0001 ns) | 2-ch Dirac: c*tau =     0.0019 cm (   0.0001 ns)
-    Discontinuous pion-threshold jump (139 MeV -> 150 MeV, 2-ch Dirac): 1267.3 cm -> 22.56 cm (factor 56.2x!)
-
-[5] Calibration vs Martin (arXiv:2412.08958 Fig 4.2, GUT M2 = 1.8 M1 > 0, thermal)...
+[4] Calibration vs Martin (arXiv:2412.08958 Fig 4.2, GUT M2 = 1.8 M1 > 0, thermal)...
     m =  500 GeV: (1.6,-1)=5.01 GeV, (2.0,-1)=4.05 GeV, (10.0,-1)=1.82 GeV, (1.6,+1)=0.87 GeV
     m = 1100 GeV: (1.6,-1)=2.84 GeV, (2.0,-1)=2.43 GeV, (10.0,-1)=1.30 GeV, (1.6,+1)=0.72 GeV
 
-[6] Global Max Delta M_+: Martin GUT Ray vs Global Same-Sign Supremum vs Opposite-Sign (+,-)
+[5] Global Max Delta M_+: Martin GUT Ray vs Global Same-Sign Supremum vs Opposite-Sign (+,-)
 
     --- LZ24 | nonthermal (Delta M0 = 2.0 MeV on OS branch) ---
      |mu|   tb |  GUT(+)  GUT(-) | SS_all(+) SS_all(-) |  OS(+,-)     [1L band] | OS/GUT+  OS/SS+  OS/SS- |   M1_OS    M2_OS
@@ -52,7 +57,7 @@ PC-000151 VERIFICATION SUITE
       500  2.0 |   0.60G   2.73G |     0.96G     3.21G |    3.35G [3.24,3.44] |   5.59x   3.47x   1.04x |    +955    -1322
       500  5.0 |   0.72G   1.32G |     0.96G     1.41G |    1.46G [1.41,1.51] |   2.02x   1.51x   1.03x |   +1123    -2461
       500 10.0 |   0.80G   1.08G |     0.97G     1.09G |    1.02G [0.98,1.05] |   1.26x   1.05x   0.93x |   +1141    -2814
-     1100  1.6 |   0.72G   2.84G |     1.29G     2.92G |    2.71G [2.69,2.72] |   3.74x   2.09x   0.93x |   +1641    -1420
+     1100  1.6 |   0.72G   2.84G |     1.29G     2.94G |    2.71G [2.69,2.72] |   3.74x   2.09x   0.92x |   +1641    -1420
      1100  2.0 |   0.75G   2.43G |     1.29G     2.46G |    2.31G [2.29,2.33] |   3.07x   1.79x   0.94x |   +1676    -1720
      1100  5.0 |   0.91G   1.51G |     1.30G     1.52G |    1.27G [1.25,1.29] |   1.40x   0.98x   0.84x |   +1735    -2789
      1100 10.0 |   1.00G   1.30G |     1.30G     1.35G |    0.96G [0.95,0.98] |   0.96x   0.74x   0.71x |   +1722    -3187
@@ -62,7 +67,7 @@ PC-000151 VERIFICATION SUITE
       200  1.6 |   1.15G   8.52G |     2.49G    10.06G |   11.28G [11.22,11.34] |   9.77x   4.53x   1.12x |    +329     -321
       200  2.0 |   1.23G   7.42G |     2.49G     8.47G |    8.73G [8.66,8.81] |   7.10x   3.51x   1.03x |    +352     -438
       200  5.0 |   1.65G   3.57G |     2.50G     3.74G |    3.67G [3.63,3.71] |   2.23x   1.47x   0.98x |    +398     -804
-      200 10.0 |   1.92G   2.83G |     2.50G     2.83G |    2.39G [2.36,2.42] |   1.25x   0.96x   0.85x |    +402     -926
+      200 10.0 |   1.92G   2.83G |     2.50G     2.83G |    2.39G [2.36,2.42] |   1.25x   0.96x   0.84x |    +402     -926
       500  1.6 |   0.87G   5.01G |     1.71G     5.33G |    5.21G [5.18,5.24] |   5.97x   3.05x   0.98x |    +782     -709
       500  2.0 |   0.92G   4.05G |     1.71G     4.28G |    4.24G [4.20,4.28] |   4.62x   2.48x   0.99x |    +814     -907
       500  5.0 |   1.16G   2.20G |     1.71G     2.21G |    2.02G [1.99,2.05] |   1.74x   1.18x   0.92x |    +877    -1579
@@ -94,52 +99,86 @@ PC-000151 VERIFICATION SUITE
       500  5.0 |   0.54G   0.89G |     0.67G     0.98G |    1.11G [1.04,1.18] |   2.06x   1.67x   1.14x |   +1432    -3552
       500 10.0 |   0.59G   0.75G |     0.67G     0.77G |    0.79G [0.74,0.83] |   1.34x   1.18x   1.01x |   +1473    -4027
 
-[7] Exact Two-Branch Phase Diagram & Chargino Lifetime at Delta M0 = 350 keV (LZ-2026 Inelastic Window)...
+[6] Quantitative Collider Analysis of the Inverted Corridor (Untested Expectation):
+    ATLAS 1911.12606 Table 19 validation (mN2=155, mN1=150, 140/fb, SR-E-high):
+      C1C1=0.16 + N2N1=4.24 + N2C1=7.64 = 12.03 vs published 11.99 (rel err = 0.37%)
+    Published HEPData C1C1-only SR-E yields (139/fb) & inclusive 1l vs SFOS rates (13 TeV):
+      mC1  dM+ | sigC1C1 sig1C+N |  N_hi N_med  N_lo  N_tot | BR(e+mu) | sig*BR(SFOS) sig*BR(1l) 1l/SFOS
+    105.0  5.0 |  2420.0  8863.2 |  3.14  2.65  0.11   5.90 |    24.4% |     72.05 fb  3055.6 fb   42.4x
+    110.0 10.0 |  2052.8  7465.5 |  7.97  4.43  1.25  13.65 |    22.2% |     50.39 fb  2362.3 fb   46.9x
+    132.5  7.5 |  1071.8  3818.1 |  3.55  2.49  0.28   6.32 |    22.7% |     27.72 fb  1245.0 fb   44.9x
+    155.0  5.0 |   613.4  2157.2 |  0.91  0.84  0.02   1.77 |    24.4% |     18.26 fb   752.7 fb   41.2x
+    160.0 10.0 |   547.6  1921.7 |  2.56  1.81  0.29   4.66 |    22.2% |     13.44 fb   614.7 fb   45.7x
+    182.5  7.5 |   341.1  1188.8 |  0.96  0.88  0.11   1.96 |    22.7% |      8.82 fb   390.2 fb   44.2x
+    185.0 10.0 |   324.7  1130.9 |  1.68  0.85  0.14   2.67 |    22.2% |      7.97 fb   362.6 fb   45.5x
+    205.0  5.0 |   223.1   774.1 |  0.27  0.23  0.01   0.51 |    24.4% |      6.64 fb   271.2 fb   40.8x
+    210.0 10.0 |   204.2   707.8 |  1.21  0.70  0.09   2.00 |    22.2% |      5.01 fb   227.3 fb   45.3x
+    Secondary tau->l inclusion shift: +8.6% to +13.6% in inclusive 1l rate; 1l/SFOS ratio -> 36.9x to 40.2x
+    ATLAS 1911.12606 Table 10 SR-E inclusive 95% CL upper limits (S_obs^95 / S_exp^95):
+      mll<5: 52 / 43, mll<10: 86 / 49, mll<20: 132 / 61, mll<30: 144 / 70, mll<60: 135 / 84
+    ATLAS 2612.11394 MS-ToF HSCP check (sigma_obs^95(C1C1) ~ 0.11 fb, Fig 9a):
+      Pure-Higgsino C1C1-only intersects 0.11 fb at m(C1) = 1080.4 GeV;
+      At 1100 GeV: sigma(C1C1) = 0.0965 fb, sigma(N1C1+N2C1) = 0.3507 fb (total >=1 C1 = 0.4472 fb).
 
-    === |mu| = 200 GeV | Pure-rad dMp: 1L=296.86 MeV (2L IMS=293.84 MeV), pure 2-ch c*tau=1.155 cm ===
+[7] Exact Two-Branch Phase Diagram & Chargino Lifetime at Delta M0 = 350 keV (LZ-2026)...
+    Check Cheung-Kang-Kumar (2609.08712) point (mu=1091, M1=-38.6TeV, M2=+130.10TeV, tb=10):
+      dM0 = 346.6 keV, dMp_tree = -9.13 MeV (2609.08712: -9.2 MeV), dMp = 333.8 MeV, 2-ch c*tau = 0.776 cm
+
+    === |mu| = 200 GeV | Pure-rad dMp: 1L=296.86 MeV (2L Yamada=293.86 MeV), pure 2-ch c*tau=1.155 cm ===
       tb | M1_LZ(-) M1_LZ(+) | min dMp(-) max dMp(+) |   CLSP (dMp<0) [GeV] | HSCP (0<dMp<m_pi) [GeV] | c*tau(+) [cm]
-     1.6 |    365.9    467.9 |   -2767.4M   +6469.4M |     [   366,   5620] |        [  5620,  10769] |       0.00000
-     2.0 |    475.4    567.0 |   -1988.0M   +4313.5M |     [   475,   4983] |        [  4983,   9567] |       0.00002
-     2.5 |    565.4    645.8 |   -1430.6M   +3153.9M |     [   565,   4270] |        [  4270,   8222] |       0.00008
-     3.0 |    623.9    694.0 |   -1083.8M   +2551.8M |     [   624,   3685] |        [  3685,   7125] |       0.00021
-     4.0 |    690.2    745.2 |    -673.3M   +1926.7M |     [   690,   2829] |        [  2829,   5530] |       0.00067
-     5.0 |    724.5    769.4 |    -435.1M   +1600.7M |     [   724,   2244] |        [  2244,   4456] |       0.00143
-     7.0 |    757.3    790.0 |    -166.6M   +1261.1M |     [   757,   1479] |        [  1479,   3111] |       0.00380
-    10.0 |    776.7    799.9 |     +34.5M   +1024.2M |                 none |        [   777,   1964] |       0.00945
-    20.0 |    793.2    804.9 |    +229.0M    +762.6M |                 none |                    none |       0.03985
+     1.6 |    365.9    467.9 |   -2767.8M   +6469.4M |     [   366,   5626] |        [  5626,  10769] |     6.972e-07
+     2.0 |    475.4    567.0 |   -1988.3M   +4313.5M |     [   475,   4983] |        [  4983,   9567] |     5.769e-06
+     2.5 |    565.4    645.8 |   -1430.6M   +3153.9M |     [   565,   4270] |        [  4270,   8222] |     3.092e-05
+     3.0 |    623.9    694.0 |   -1083.8M   +2551.8M |     [   624,   3685] |        [  3685,   7125] |     9.797e-05
+     4.0 |    690.2    745.2 |    -673.3M   +1926.7M |     [   690,   2829] |        [  2829,   5530] |     4.468e-04
+     5.0 |    724.5    769.4 |    -435.1M   +1600.7M |     [   724,   2244] |        [  2244,   4456] |     1.190e-03
+     7.0 |    757.3    790.0 |    -166.6M   +1261.1M |     [   757,   1479] |        [  1479,   3111] |     4.433e-03
+    10.0 |    776.7    799.9 |     +34.5M   +1024.2M |                 none |        [   777,   1964] |     1.109e-02
+    20.0 |    793.2    804.9 |    +229.0M    +762.6M |                 none |                    none |     4.058e-02
+    [2L Yamada -3.0 MeV check at tb=2.0]: CLSP upper edge = 5036 GeV, HSCP upper edge = 9756 GeV
 
-    === |mu| = 500 GeV | Pure-rad dMp: 1L=328.86 MeV (2L IMS=325.55 MeV), pure 2-ch c*tau=0.816 cm ===
+    === |mu| = 500 GeV | Pure-rad dMp: 1L=328.86 MeV (2L Yamada=325.86 MeV), pure 2-ch c*tau=0.816 cm ===
       tb | M1_LZ(-) M1_LZ(+) | min dMp(-) max dMp(+) |   CLSP (dMp<0) [GeV] | HSCP (0<dMp<m_pi) [GeV] | c*tau(+) [cm]
-     1.6 |    630.1    875.9 |   -1197.8M   +4437.9M |     [   630,   4762] |        [  4762,   8626] |       0.00002
-     2.0 |    735.7    954.2 |    -903.4M   +3348.2M |     [   736,   4190] |        [  4190,   7631] |       0.00006
-     2.5 |    832.0   1020.3 |    -635.9M   +2603.8M |     [   832,   3541] |        [  3541,   6511] |       0.00019
-     3.0 |    897.4   1061.3 |    -446.8M   +2176.0M |     [   897,   3000] |        [  3000,   5589] |       0.00041
-     4.0 |    975.2   1103.7 |    -199.9M   +1708.9M |     [   975,   2165] |        [  2165,   4222] |       0.00110
-     5.0 |   1017.5   1122.5 |     -46.1M   +1459.3M |     [  1017,   1485] |        [  1485,   3259] |       0.00209
-     7.0 |   1059.8   1136.3 |    +122.9M   +1197.4M |                 none |        [  1060,   1805] |       0.00472
-    10.0 |   1086.6   1140.7 |    +223.7M   +1014.9M |                 none |                    none |       0.00986
-    20.0 |   1111.4   1138.7 |    +301.9M    +814.8M |                 none |                    none |       0.02923
+     1.6 |    630.1    875.9 |   -1197.8M   +4437.9M |     [   630,   4762] |        [  4762,   8626] |     4.961e-06
+     2.0 |    735.7    954.2 |    -903.4M   +3348.2M |     [   736,   4190] |        [  4190,   7631] |     2.236e-05
+     2.5 |    832.0   1020.3 |    -635.9M   +2603.8M |     [   832,   3541] |        [  3541,   6511] |     8.774e-05
+     3.0 |    897.4   1061.3 |    -446.8M   +2176.0M |     [   897,   3000] |        [  3000,   5589] |     2.327e-04
+     4.0 |    975.2   1103.7 |    -199.9M   +1708.9M |     [   975,   2165] |        [  2165,   4222] |     8.604e-04
+     5.0 |   1017.5   1122.5 |     -46.1M   +1459.3M |     [  1017,   1485] |        [  1485,   3259] |     2.366e-03
+     7.0 |   1059.8   1136.3 |    +122.9M   +1197.4M |                 none |        [  1060,   1805] |     5.553e-03
+    10.0 |   1086.6   1140.7 |    +223.7M   +1014.9M |                 none |                    none |     1.155e-02
+    20.0 |   1111.4   1138.7 |    +301.9M    +814.8M |                 none |                    none |     3.081e-02
+    [2L Yamada -3.0 MeV check at tb=2.0]: CLSP upper edge = 4233 GeV, HSCP upper edge = 7762 GeV
 
-    === |mu| = 1100 GeV | Pure-rad dMp: 1L=343.05 MeV (2L IMS=339.63 MeV), pure 2-ch c*tau=0.707 cm ===
+    === |mu| = 1100 GeV | Pure-rad dMp: 1L=343.05 MeV (2L Yamada=340.05 MeV), pure 2-ch c*tau=0.707 cm ===
       tb | M1_LZ(-) M1_LZ(+) | min dMp(-) max dMp(+) |   CLSP (dMp<0) [GeV] | HSCP (0<dMp<m_pi) [GeV] | c*tau(+) [cm]
-     1.6 |   1192.8   1640.3 |    -395.3M   +2705.8M |     [  1193,   3955] |        [  3955,   7405] |       0.00016
-     2.0 |   1277.1   1675.9 |    -270.4M   +2309.8M |     [  1277,   3404] |        [  3404,   6483] |       0.00032
-     2.5 |   1360.6   1704.3 |    -137.6M   +1959.4M |     [  1361,   2741] |        [  2741,   5426] |       0.00063
-     3.0 |   1421.2   1720.2 |     -36.0M   +1723.6M |     [  1421,   2087] |        [  2087,   4527] |       0.00106
-     4.0 |   1498.1   1732.5 |     +96.5M   +1436.9M |                 none |        [  1498,   3039] |       0.00222
-     5.0 |   1542.7   1734.3 |    +172.7M   +1272.1M |                 none |                    none |       0.00366
-     7.0 |   1590.4   1729.9 |    +249.6M   +1092.1M |                 none |                    none |       0.00706
-    10.0 |   1622.9   1721.5 |    +295.4M    +963.2M |                 none |                    none |       0.01266
-    20.0 |   1656.3   1706.0 |    +330.9M    +819.9M |                 none |                    none |       0.02834
+     1.6 |   1192.8   1640.3 |    -395.3M   +2705.8M |     [  1193,   3955] |        [  3955,   7405] |     7.106e-05
+      -> [exact M2 at |mu|=1.1 TeV, tb=1.6]: CLSP edge (|M1|=3955 GeV) -> M2=+17195 GeV (17.20 TeV, shift +4.04 TeV vs naive); HSCP edge (|M1|=7405 GeV) -> M2=+28827 GeV (28.83 TeV, shift +4.21 TeV); asymptotic +mu*s2b/sW^2 = +4.28 TeV
+     2.0 |   1277.1   1675.9 |    -270.4M   +2309.8M |     [  1277,   3404] |        [  3404,   6483] |     1.684e-04
+     2.5 |   1360.6   1704.3 |    -137.6M   +1959.4M |     [  1361,   2741] |        [  2741,   5426] |     4.083e-04
+     3.0 |   1421.2   1720.2 |     -36.0M   +1723.6M |     [  1421,   2087] |        [  2087,   4527] |     8.244e-04
+     4.0 |   1498.1   1732.5 |     +96.5M   +1436.9M |                 none |        [  1498,   3039] |     2.527e-03
+     5.0 |   1542.7   1734.3 |    +172.7M   +1272.1M |                 none |                    none |     4.267e-03
+     7.0 |   1590.4   1729.9 |    +249.6M   +1092.1M |                 none |                    none |     8.328e-03
+    10.0 |   1622.9   1721.5 |    +295.4M    +963.2M |                 none |                    none |     1.462e-02
+    20.0 |   1656.3   1706.0 |    +330.9M    +819.9M |                 none |                    none |     2.999e-02
+    [2L Yamada -3.0 MeV check at tb=2.0]: CLSP upper edge = 3444 GeV, HSCP upper edge = 6596 GeV
 
-[8] Explicit LHC-Evasive Inverted Chargino-Split Benchmarks (Delta M+ > 1.2 GeV, Delta M0 << 1 GeV)...
-    BM1 (Natural, LZ24, thermal)      : mu= 180.0, M1= +350.0, M2=  -497.9, tb=2.0 -> m1= 178.4 GeV, dM0=  5.00 MeV, dMp=+8253.6 MeV, c*tau=   0.0000 cm, SI/lim=0.469, SD/lim=0.0077
-    BM2 (Natural, 90% nu-fog, therm)  : mu= 180.0, M1= +550.0, M2= -1160.8, tb=2.0 -> m1= 179.6 GeV, dM0=  5.00 MeV, dMp=+4302.1 MeV, c*tau=   0.0000 cm, SI/lim=0.446, SD/lim=0.4272
-    BM3 (Natural, 90% nu-fog, xi=1)   : mu= 200.0, M1= +850.0, M2= -2032.0, tb=1.6 -> m1= 199.9 GeV, dM0=  5.00 MeV, dMp=+2924.9 MeV, c*tau=   0.0001 cm, SI/lim=0.733, SD/lim=0.0034
-    BM4 (500 GeV, 90% nu-fog, xi=1)   : mu= 500.0, M1=+1300.0, M2= -2307.6, tb=1.6 -> m1= 499.9 GeV, dM0=  5.00 MeV, dMp=+2434.6 MeV, c*tau=   0.0003 cm, SI/lim=0.637, SD/lim=0.1941
-    BM5 (1.1 TeV LZ-2026 prompt)      : mu=1100.0, M1=+1750.0, M2= -1892.9, tb=2.0 -> m1=1099.3 GeV, dM0=  0.35 MeV, dMp=+2194.9 MeV, c*tau=   0.0004 cm, SI/lim=0.592, SD/lim=0.0003
-    BM6 (1.1 TeV LZ-2026 HSCP)        : mu=1100.0, M1=-4500.0, M2=+18408.2, tb=2.0 -> m1=1100.0 GeV, dM0=  0.35 MeV, dMp=  +67.2 MeV, c*tau=49929.0309 cm, SI/lim=0.001, SD/lim=0.0000
+[8] Benchmark Spectra (BM1-BM4: Inverted Corridor [Untested LHC Expectation]; BM5-BM6: LZ-2026)...
+    BM1 (Natural, LZ24, thermal)      : mu= 180.0, M1= +350.0, M2=  -497.9, tb=2.0
+      -> m1= 178.4 GeV, mC1= 186.7 GeV, dM0=  5.00 MeV, dMp=+8253.6 MeV, c*tau=2.025e-07 cm, BR(e+mu)=22.5%, SI/lim=0.469, SD/lim=0.0077 | SR-E(C1C1)=2.02 ev, sig*BR(SFOS)=7.96 fb, sig*BR(1l)=355.9 fb
+    BM2 (Natural, 90% nu-fog, therm)  : mu= 180.0, M1= +550.0, M2= -1160.8, tb=2.0
+      -> m1= 179.6 GeV, mC1= 183.9 GeV, dM0=  5.00 MeV, dMp=+4302.1 MeV, c*tau=5.867e-06 cm, BR(e+mu)=25.4%, SI/lim=0.446, SD/lim=0.4272 | SR-E(C1C1)=0.78 ev, sig*BR(SFOS)=10.71 fb, sig*BR(1l)=419.3 fb
+    BM3 (Natural, 90% nu-fog, xi=1)   : mu= 200.0, M1= +850.0, M2= -2032.0, tb=1.6
+      -> m1= 199.9 GeV, mC1= 202.8 GeV, dM0=  5.00 MeV, dMp=+2924.9 MeV, c*tau=4.671e-05 cm, BR(e+mu)=29.4%, SI/lim=0.733, SD/lim=0.0034 | SR-E(C1C1)=0.16 ev, sig*BR(SFOS)=10.01 fb, sig*BR(1l)=332.8 fb
+    BM4 (500 GeV, 90% nu-fog, xi=1)   : mu= 500.0, M1=+1300.0, M2= -2307.6, tb=1.6
+      -> m1= 499.9 GeV, mC1= 502.3 GeV, dM0=  5.00 MeV, dMp=+2434.6 MeV, c*tau=1.271e-04 cm, BR(e+mu)=31.9%, SI/lim=0.637, SD/lim=0.1941
+    BM5 (1.1 TeV LZ-2026 prompt)      : mu=1100.0, M1=+1750.0, M2= -1892.9, tb=2.0
+      -> m1=1099.3 GeV, mC1=1101.5 GeV, dM0=  0.35 MeV, dMp=+2194.9 MeV, c*tau=2.220e-04 cm, BR(e+mu)=33.3%, SI/lim=0.592, SD/lim=0.0003
+      -> BM5 c*tau ratio vs pure-radiative 2-ch Dirac (0.7074 cm): 3186.7x shorter
+    BM6 (1.1 TeV LZ-2026 HSCP)        : mu=1100.0, M1=-4500.0, M2=+18408.2, tb=2.0
+      -> m1=1100.0 GeV, mC1=1100.0 GeV, dM0=  0.35 MeV, dMp=  +67.2 MeV, c*tau=4.993e+04 cm, BR(e+mu)=100.0%, SI/lim=0.001, SD/lim=0.0000
 
-================================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY in 10.86 s.
-================================================================================
+========================================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY in 20.98 s.
+========================================================================================

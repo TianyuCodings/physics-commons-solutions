@@ -3,165 +3,218 @@
 SECTION 1: EXACT MATHEMATICAL THEOREMS (RANDOMIZED VERIFICATION)
 ==============================================================================
 Theorem 1 (Hermitian, 500 matrices, N in {2,3,4,6,10}): max |M_G - E[lam]| = 3.55e-15, max |X_G^2 - Var[lam]| = 1.60e-14, max |N=3 f_2 id| = 4.22e-15
-Theorem 2 (Non-Hermitian, 400 matrices, N in {2,3,4,6}): max |linear trace id| = 4.96e-13, max |quadratic trace id| = 3.20e-12
+Theorem 2 (Non-Hermitian real-symmetric, 400 matrices, N in {2,3,4,6}): max |linear trace id| = 4.96e-13, max |quadratic trace id| = 3.20e-12
+Theorem 2 (Complex Hermitian extension, 200 matrices): max |trace id| = 1.40e-12
 Theorem 3 (Parseval sum rule, 400 unitary/orthogonal trials): max err = 2.13e-14
 
 ==============================================================================
-SECTION 2: 2026 N_f=1 LATTICE SCALAR MIXING & N_f=3 HADSPEC CHECK
+SECTION 2: SCALAR LATTICE MIXING INPUTS & SYSTEMATIC SPREAD
 ==============================================================================
-2607.17294 Sec. 3.3 check: m_G = 1.578 GeV (paper: 1.578), Delta = 92.0 MeV (paper: 92), |x_s| = 231.5 MeV (paper: 231(14)), |theta| = 39.4 deg (paper: 39.4(3.6))
-Direct GEVP (model-independent of m_ss^(C)):
-  |x_s^dir|      = 233.1 +- 25.8 MeV (MC: 232.5 +- 25.9 MeV)
-  |x_s^(2),dir|  = 0.714 +- 0.088 GeV^2 (MC: 0.713 +- 0.088 GeV^2)
+Gui et al. (2607.17294) Sec. 3.3 check: m_G = 1.578 GeV (paper: 1.578(64)), Delta = 92.0 MeV (paper: 92(64)), |x_s| = 231.5 MeV (paper: 231(14), model-dependent), |theta| = 39.4 deg (paper: 39.4(3.6))
+Two-state overlap-ratio extraction (independent of m_ss^(C), still 2-state model-dependent):
+  |x_s^ovlp|     = 233.1 +- 25.8 MeV (MC: 232.5 +- 25.9 MeV)
+  |x_s^(2),ovlp| = 0.714 +- 0.088 GeV^2 (MC: 0.713 +- 0.088 GeV^2)
   sin^2(theta)   = 0.422 +- 0.038
 
-N_f=2+1 flavor-scaled mixing norm X_G(rho) = sqrt(1 + 2 rho^2) |x_s|:
-  rho=0.000 (pure chiral suppression): X_G(phen) = 231.0 +- 14.0 MeV | X_G(dir) = 233.1 +- 25.8 MeV | X_G^(2) = 0.714 +- 0.088 GeV^2
-  rho=0.500 (strong suppression    ): X_G(phen) = 282.9 +- 17.1 MeV | X_G(dir) = 285.5 +- 31.6 MeV | X_G^(2) = 0.875 +- 0.108 GeV^2
-  rho=0.700 (constituent m_l/m_s   ): X_G(phen) = 325.0 +- 19.7 MeV | X_G(dir) = 328.0 +- 36.4 MeV | X_G^(2) = 1.005 +- 0.124 GeV^2
-  rho=1.000 (SU(3) symmetric       ): X_G(phen) = 400.1 +- 24.2 MeV | X_G(dir) = 403.7 +- 44.7 MeV | X_G^(2) = 1.237 +- 0.153 GeV^2
-  rho=1.198 (Lee-Weingarten 9910008): X_G(phen) = 454.5 +- 27.5 MeV | X_G(dir) = 458.6 +- 50.8 MeV | X_G^(2) = 1.405 +- 0.173 GeV^2
+N_f=2+1 flavor-scaled mixing norm at kappa=1: X_G(1, rho) = sqrt(1 + 2 rho^2) |x_s|:
+  rho=0.000 (pure chiral suppression): X_G(phen) = 231.0 +- 14.0 MeV | X_G(ovlp) = 233.1 +- 25.8 MeV | X_G^(2) = 0.714 +- 0.088 GeV^2
+  rho=0.500 (strong suppression     ): X_G(phen) = 282.9 +- 17.1 MeV | X_G(ovlp) = 285.5 +- 31.6 MeV | X_G^(2) = 0.875 +- 0.108 GeV^2
+  rho=0.700 (constituent m_l/m_s    ): X_G(phen) = 325.0 +- 19.7 MeV | X_G(ovlp) = 328.0 +- 36.4 MeV | X_G^(2) = 1.005 +- 0.124 GeV^2
+  rho=1.000 (SU(3) symmetric        ): X_G(phen) = 400.1 +- 24.2 MeV | X_G(ovlp) = 403.7 +- 44.7 MeV | X_G^(2) = 1.237 +- 0.153 GeV^2
+  rho=1.198 (Lee-Weingarten ratio   ): X_G(phen) = 454.5 +- 27.5 MeV | X_G(ovlp) = 458.6 +- 50.8 MeV | X_G^(2) = 1.405 +- 0.173 GeV^2
 
-Independent N_f=3 HadSpec check (2009.10034, same a_s~0.148 fm, m_q=m_s):
-  m(f0^(1)) = 934.2 +- 8.5 MeV (2607.17294 quotes 934(8) MeV)
+Quenched continuum & coarse-lattice comparison (Lee-Weingarten 9910008, McNeile-Michael 0010019):
+  LW quenched continuum: E(mu_s) = 43.0 +- 31.0 MeV, r = x_l/x_s = 1.198 +- 0.072 (sqrt(1+2r^2) = 1.9673)
+    => X_G^LW = 84.6 +- 61.1 MeV (at r=1.2 exact: 84.7 MeV; +1sigma edge = 145.7 MeV)
+    => effective kappa_LW = E(mu_s)/231 MeV = 0.186 +- 0.135
+  LW coarse beta=5.70 (a=0.140 fm): E(mu_s) = 297.4 +- 24.1 MeV
+  LW phenomenological 3-state fit E(mu_s)=64(13) MeV => X_G = 125.9 +- 26.2 MeV
+  McNeile-Michael quenched clover (beta=5.7): x_00(r_0=0.5 fm) = 299.9 +- 47.4 MeV (a^-1=1.1 GeV: 286.0 +- 44.0 MeV)
+
+Independent N_f=3 HadSpec check (2009.10034 Table II, m_q=m_s, finite spacing):
+  m(f0^(1)) = 934.2 +- 8.5 MeV (Gui et al. quotes 934(8) MeV)
   2-state repulsion X(N_f=3, m_q=m_s) = 535.7 +- 28.0 MeV (vs sqrt(3)|x_s| = 400.1 +- 24.2 MeV)
 
 ==============================================================================
-SECTION 3: 3-STATE SCALAR MIXING NO-GO BOUNDS & PUBLISHED MODEL AUDIT
+SECTION 3: CONDITIONAL 3-STATE BOUNDS, QUENCHED CHECK & MASS UNCERTAINTIES
 ==============================================================================
---- Audit of published 3-state {f0(1370), f0(1500), f0(1710)} models (PDG central masses) ---
-  Lee-Weingarten 2000 (hep-lat/9910008)     : f_G=(0.245,0.016,0.738) | M_G=1635.6, X_G=165.0 MeV (X_G2=0.509) | vs SU(3):  9.7s(p)/5.3s(d), vs rho=0:  4.7s(p)
-  Close-Zhao 2005 Model I (hep-ph/0504043)  : f_G=(0.161,0.709,0.130) | M_G=1521.8, X_G=102.7 MeV (X_G2=0.317) | vs SU(3): 12.3s(p)/6.7s(d), vs rho=0:  9.2s(p)
-  Cheng-Chua-Liu 2015 Model II (1503.06827) : f_G=(0.129,0.001,0.870) | M_G=1683.3, X_G=128.6 MeV (X_G2=0.396) | vs SU(3): 11.2s(p)/6.1s(d), vs rho=0:  7.3s(p)
-  Geng et al. 2024 (2403.07701)             : f_G=(0.000,0.002,0.998) | M_G=1732.7, X_G=  8.5 MeV (X_G2=0.028) | vs SU(3): 16.1s(p)/8.8s(d), vs rho=0: 15.9s(p)
+--- Audit of published 3-state {f0(1370), f0(1500), f0(1710)} models ---
+  Lee-Weingarten 2000 (PDG 2024 central)    : M_G=1635.6, X_G=165.0 MeV (X_G2=0.509) | vs Gui SU(3):  9.7s(p)/5.3s(o) [kmax=0.41] | vs LW cont (84.6+-61.1): +1.32s
+  Lee-Weingarten 2000 (own 1999 masses)     : M_G=1622.0, X_G=126.6 MeV (X_G2=0.393) | vs Gui SU(3): 11.3s(p)/6.2s(o) [kmax=0.32] | vs LW cont (84.6+-61.1): +0.69s
+  Close-Zhao 2005 Fit-II (hep-ph/0504043)   : M_G=1521.8, X_G=102.7 MeV (X_G2=0.317) | vs Gui SU(3): 12.3s(p)/6.7s(o) [kmax=0.26] | vs LW cont (84.6+-61.1): +0.30s
+  Cheng-Chua-Liu 2015 Model II (1503.06827) : M_G=1683.3, X_G=128.6 MeV (X_G2=0.396) | vs Gui SU(3): 11.2s(p)/6.1s(o) [kmax=0.32] | vs LW cont (84.6+-61.1): +0.72s
+  Geng et al. 2024 central (2403.07701)     : M_G=1732.7, X_G=  8.5 MeV (X_G2=0.028) | vs Gui SU(3): 16.1s(p)/8.8s(o) [kmax=0.02] | vs LW cont (84.6+-61.1): -1.25s
 
---- Universal 3-state upper bounds (Hermitian, Bhatia-Davis M_G=1710/1653, Non-Hermitian) ---
+--- Universal 3-state upper bounds (fixed pole sets; no resonance-mass error included here) ---
 
 [PDG 2024 central BW] m=[1350. 1522. 1733.], Gamma=[350. 108. 150.] MeV
-  Hermitian (Thm 1):      X_G <= 191.5 MeV (f2>=0.5: <=136.1) | BD(1710): <= 91.0, BD(1653): <=155.7 MeV
-                          vs SU(3): 8.60s (phen) / 4.74s (dir) | M^2: X_G^(2) <= 0.590 (BD1710: 0.295) GeV^2
-  Non-Hermitian (Thm 2):  X_G <= 251.8 MeV (SLSQP sup: 251.8, err=1.5e-11) | with M_G=1710: <=201.1 MeV
-                          vs SU(3): 6.11s (phen) / 3.39s (dir) | M_G=1710: 8.21s (phen)
-  Quad Non-Herm (M^2):    X_G^(2) <= 0.780 (M_G=1710: 0.614) GeV^2 (vs SU(3) 1.237+-0.153: 2.99s)
+  Hermitian (Thm 1):      X_G <= 191.5 MeV (kmax=0.48) | f2>=0.5: <=136.1 (+10.9s/+6.0s, kmax=0.34) | BD(1710): <= 91.0 (+12.7s, kmax=0.23), BD(1653): <=155.7 (+10.1s, kmax=0.39) MeV
+                          fixed-mass vs Gui SU(3): +8.60s (phen) / +4.74s (ovlp) | M^2: X_G^(2) <= 0.590 (BD1710: 0.295) GeV^2
+  Non-Hermitian (Thm 2):  X_G <= 251.8 MeV (SLSQP sup: 251.8, err=1.5e-11, kmax=0.63) | with M_G=1710: <=201.1 MeV (kmax=0.50)
+                          fixed-mass vs Gui SU(3): +6.11s (phen) / +3.39s (ovlp) | M_G=1710: +8.21s (phen) / +4.53s (ovlp)
+  Quad Non-Herm (M^2):    X_G^(2) <= 0.780 (SLSQP sup: 0.780, gap=0.0000, err=1.0e-11; M_G=1710: 0.614) GeV^2 (fixed-mass vs Gui SU(3) 1.237+-0.153: +2.99s) | LW 84.6 MeV allowed: True
 
-[PDG 2024 wide Gamma1] m=[1350. 1522. 1733.], Gamma=[500. 108. 150.] MeV
-  Hermitian (Thm 1):      X_G <= 191.5 MeV (f2>=0.5: <=136.1) | BD(1710): <= 91.0, BD(1653): <=155.7 MeV
-                          vs SU(3): 8.60s (phen) / 4.74s (dir) | M^2: X_G^(2) <= 0.590 (BD1710: 0.295) GeV^2
-  Non-Hermitian (Thm 2):  X_G <= 270.4 MeV (SLSQP sup: 270.0, err=2.1e-11) | with M_G=1710: <=223.9 MeV
-                          vs SU(3): 5.35s (phen) / 2.98s (dir) | M_G=1710: 7.27s (phen)
-  Quad Non-Herm (M^2):    X_G^(2) <= 0.845 (M_G=1710: 0.687) GeV^2 (vs SU(3) 1.237+-0.153: 2.57s)
+[PDG 2024 low m1=1200, mid G] m=[1200. 1522. 1733.], Gamma=[350. 108. 150.] MeV
+  Hermitian (Thm 1):      X_G <= 266.5 MeV (kmax=0.67) | f2>=0.5: <=192.5 (+8.6s/+4.7s, kmax=0.48) | BD(1710): <=108.3 (+12.0s, kmax=0.27), BD(1653): <=190.4 (+8.6s, kmax=0.48) MeV
+                          fixed-mass vs Gui SU(3): +5.51s (phen) / +3.07s (ovlp) | M^2: X_G^(2) <= 0.782 (BD1710: 0.343) GeV^2
+  Non-Hermitian (Thm 2):  X_G <= 314.1 MeV (SLSQP sup: 311.8, err=1.1e-11, kmax=0.79) | with M_G=1710: <=246.4 MeV (kmax=0.62)
+                          fixed-mass vs Gui SU(3): +3.55s (phen) / +2.00s (ovlp) | M_G=1710: +6.34s (phen) / +3.52s (ovlp)
+  Quad Non-Herm (M^2):    X_G^(2) <= 0.925 (SLSQP sup: 0.922, gap=0.0028, err=1.7e-12; M_G=1710: 0.711) GeV^2 (fixed-mass vs Gui SU(3) 1.237+-0.153: +2.05s) | LW 84.6 MeV allowed: True
 
-[PDG 2024 extreme edge] m=[1200. 1522. 1733.], Gamma=[500. 141. 162.] MeV
-  Hermitian (Thm 1):      X_G <= 266.5 MeV (f2>=0.5: <=192.5) | BD(1710): <=108.3, BD(1653): <=190.4 MeV
-                          vs SU(3): 5.51s (phen) / 3.07s (dir) | M^2: X_G^(2) <= 0.782 (BD1710: 0.343) GeV^2
-  Non-Hermitian (Thm 2):  X_G <= 340.1 MeV (SLSQP sup: 336.8, err=1.1e-11) | with M_G=1710: <=278.7 MeV
-                          vs SU(3): 2.48s (phen) / 1.42s (dir) | M_G=1710: 5.01s (phen)
-  Quad Non-Herm (M^2):    X_G^(2) <= 1.009 (M_G=1710: 0.809) GeV^2 (vs SU(3) 1.237+-0.153: 1.49s)
+[PDG 2024 wide Gamma1=500] m=[1350. 1522. 1733.], Gamma=[500. 108. 150.] MeV
+  Hermitian (Thm 1):      X_G <= 191.5 MeV (kmax=0.48) | f2>=0.5: <=136.1 (+10.9s/+6.0s, kmax=0.34) | BD(1710): <= 91.0 (+12.7s, kmax=0.23), BD(1653): <=155.7 (+10.1s, kmax=0.39) MeV
+                          fixed-mass vs Gui SU(3): +8.60s (phen) / +4.74s (ovlp) | M^2: X_G^(2) <= 0.590 (BD1710: 0.295) GeV^2
+  Non-Hermitian (Thm 2):  X_G <= 270.4 MeV (SLSQP sup: 270.0, err=2.1e-11, kmax=0.68) | with M_G=1710: <=223.9 MeV (kmax=0.56)
+                          fixed-mass vs Gui SU(3): +5.35s (phen) / +2.98s (ovlp) | M_G=1710: +7.27s (phen) / +4.02s (ovlp)
+  Quad Non-Herm (M^2):    X_G^(2) <= 0.845 (SLSQP sup: 0.844, gap=0.0004, err=4.4e-12; M_G=1710: 0.687) GeV^2 (fixed-mass vs Gui SU(3) 1.237+-0.153: +2.57s) | LW 84.6 MeV allowed: True
 
-[Bonn-Gatchina Table 1] m=[1370. 1483. 1700.], Gamma=[390. 116. 255.] MeV
-  Hermitian (Thm 1):      X_G <= 165.0 MeV (f2>=0.5: <=122.3) | BD(1710): <=  0.0, BD(1653): <=115.3 MeV
-                          vs SU(3): 9.70s (phen) / 5.33s (dir) | M^2: X_G^(2) <= 0.507 (BD1710: 0.000) GeV^2
-  Non-Hermitian (Thm 2):  X_G <= 267.8 MeV (SLSQP sup: 267.6, err=1.1e-11) | with M_G=1710: <=209.6 MeV
-                          vs SU(3): 5.46s (phen) / 3.04s (dir) | M_G=1710: 7.85s (phen)
-  Quad Non-Herm (M^2):    X_G^(2) <= 0.821 (M_G=1710: 0.620) GeV^2 (vs SU(3) 1.237+-0.153: 2.73s)
+[PDG 2024 extreme BW edge] m=[1200. 1522. 1733.], Gamma=[500. 141. 162.] MeV
+  Hermitian (Thm 1):      X_G <= 266.5 MeV (kmax=0.67) | f2>=0.5: <=192.5 (+8.6s/+4.7s, kmax=0.48) | BD(1710): <=108.3 (+12.0s, kmax=0.27), BD(1653): <=190.4 (+8.6s, kmax=0.48) MeV
+                          fixed-mass vs Gui SU(3): +5.51s (phen) / +3.07s (ovlp) | M^2: X_G^(2) <= 0.782 (BD1710: 0.343) GeV^2
+  Non-Hermitian (Thm 2):  X_G <= 340.1 MeV (SLSQP sup: 336.8, err=1.1e-11, kmax=0.85) | with M_G=1710: <=278.7 MeV (kmax=0.70)
+                          fixed-mass vs Gui SU(3): +2.48s (phen) / +1.42s (ovlp) | M_G=1710: +5.01s (phen) / +2.79s (ovlp)
+  Quad Non-Herm (M^2):    X_G^(2) <= 1.009 (SLSQP sup: 1.004, gap=0.0049, err=1.6e-12; M_G=1710: 0.809) GeV^2 (fixed-mass vs Gui SU(3) 1.237+-0.153: +1.49s) | LW 84.6 MeV allowed: True
 
-[JPAC + f0(1370)] m=[1350. 1450. 1769.], Gamma=[350. 106. 156.] MeV
-  Hermitian (Thm 1):      X_G <= 209.5 MeV (f2>=0.5: <=167.2) | BD(1710): <=145.7, BD(1653): <=187.5 MeV
-                          vs SU(3): 7.86s (phen) / 4.34s (dir) | M^2: X_G^(2) <= 0.653 (BD1710: 0.476) GeV^2
-  Non-Hermitian (Thm 2):  X_G <= 273.8 MeV (SLSQP sup: 272.1, err=1.8e-11) | with M_G=1710: <=220.7 MeV
-                          vs SU(3): 5.21s (phen) / 2.90s (dir) | M_G=1710: 7.40s (phen)
-  Quad Non-Herm (M^2):    X_G^(2) <= 0.855 (M_G=1710: 0.688) GeV^2 (vs SU(3) 1.237+-0.153: 2.50s)
+[Bonn-Gatchina Table 2 poles] m=[1370. 1483. 1700.], Gamma=[390. 116. 255.] MeV
+  Hermitian (Thm 1):      X_G <= 165.0 MeV (kmax=0.41) | f2>=0.5: <=122.3 (+11.5s/+6.3s, kmax=0.31) | BD(1710): <=  0.0 (+16.5s, kmax=0.00), BD(1653): <=115.3 (+11.7s, kmax=0.29) MeV
+                          fixed-mass vs Gui SU(3): +9.70s (phen) / +5.33s (ovlp) | M^2: X_G^(2) <= 0.507 (BD1710: 0.000) GeV^2
+  Non-Hermitian (Thm 2):  X_G <= 267.8 MeV (SLSQP sup: 267.6, err=1.1e-11, kmax=0.67) | with M_G=1710: <=209.6 MeV (kmax=0.52)
+                          fixed-mass vs Gui SU(3): +5.46s (phen) / +3.04s (ovlp) | M_G=1710: +7.85s (phen) / +4.34s (ovlp)
+  Quad Non-Herm (M^2):    X_G^(2) <= 0.821 (SLSQP sup: 0.820, gap=0.0013, err=3.8e-12; M_G=1710: 0.620) GeV^2 (fixed-mass vs Gui SU(3) 1.237+-0.153: +2.73s) | LW 84.6 MeV allowed: True
+
+[JPAC Table 4 + PDG f0(1370)] m=[1350. 1450. 1769.], Gamma=[350. 106. 156.] MeV
+  Hermitian (Thm 1):      X_G <= 209.5 MeV (kmax=0.52) | f2>=0.5: <=167.2 (+9.6s/+5.3s, kmax=0.42) | BD(1710): <=145.7 (+10.5s, kmax=0.36), BD(1653): <=187.5 (+8.8s, kmax=0.47) MeV
+                          fixed-mass vs Gui SU(3): +7.86s (phen) / +4.34s (ovlp) | M^2: X_G^(2) <= 0.653 (BD1710: 0.476) GeV^2
+  Non-Hermitian (Thm 2):  X_G <= 273.8 MeV (SLSQP sup: 272.1, err=1.8e-11, kmax=0.68) | with M_G=1710: <=220.7 MeV (kmax=0.55)
+                          fixed-mass vs Gui SU(3): +5.21s (phen) / +2.90s (ovlp) | M_G=1710: +7.40s (phen) / +4.09s (ovlp)
+  Quad Non-Herm (M^2):    X_G^(2) <= 0.855 (SLSQP sup: 0.847, gap=0.0086, err=1.8e-12; M_G=1710: 0.688) GeV^2 (fixed-mass vs Gui SU(3) 1.237+-0.153: +2.50s) | LW 84.6 MeV allowed: True
+
+[PDG 2024 T-pole widest corner] m=[1250. 1430. 1820.], Gamma=[600. 180. 360.] MeV
+  Hermitian (Thm 1):      X_G <= 285.0 MeV (kmax=0.71) | f2>=0.5: <=214.8 (+7.6s/+4.2s, kmax=0.54) | BD(1710): <=224.9 (+7.2s, kmax=0.56), BD(1653): <=259.4 (+5.8s, kmax=0.65) MeV
+                          fixed-mass vs Gui SU(3): +4.75s (phen) / +2.65s (ovlp) | M^2: X_G^(2) <= 0.875 (BD1710: 0.727) GeV^2
+  Non-Hermitian (Thm 2):  X_G <= 426.7 MeV (SLSQP sup: 426.1, err=1.1e-11, kmax=1.07) | with M_G=1710: <=386.0 MeV (kmax=0.96)
+                          fixed-mass vs Gui SU(3): -1.10s (phen) / -0.51s (ovlp) | M_G=1710: +0.58s (phen) / +0.40s (ovlp)
+  Quad Non-Herm (M^2):    X_G^(2) <= 1.307 (SLSQP sup: 1.302, gap=0.0053, err=1.8e-12; M_G=1710: 1.175) GeV^2 (fixed-mass vs Gui SU(3) 1.237+-0.153: -0.46s) | LW 84.6 MeV allowed: True
+
+--- Full PDG 2024 Resonance-Mass & Width Uncertainty Propagation (200,000 MC samples) ---
+  [PDG 2024 Breit-Wigner uncertainty propagation (RMS moment z-scores + exact MC tails)]
+    Hermitian R      = 191.7 +- 43.5 MeV (central-m3 range across m1 in [1200,1500]: [116.5, 266.5] MeV)
+      vs Gui SU(3): 4.19s (phen) / 3.40s (ovlp) [fixed-mass was 8.60s / 4.74s; P(R >= 231+-14 MeV 1-flavor) = 23.9%]
+    Non-Herm X_NH    = 255.2 +- 34.6 MeV (95% band [193.6, 318.5] MeV)
+      vs Gui SU(3): 3.43s (phen, P=0.003%) / 2.62s (ovlp, P=0.39%) | M_G=1710: X_NH = 204.7 +- 28.2 MeV (5.26s phen)
+    Quadratic M^2:   Herm R^(2) = 0.587 +- 0.118 GeV^2 (3.37s) | Non-Herm X_NH^(2) = 0.787 +- 0.090 GeV^2 (2.54s, P=0.51%)
+  [PDG 2024 T-matrix pole box uncertainty propagation (RMS moment z-scores + exact MC tails)]
+    Hermitian R      = 202.6 +- 34.1 MeV (box range [120.0, 285.0] MeV)
+      vs Gui SU(3): 4.72s (phen) / 3.58s (ovlp) [P(R >= 231+-14 MeV 1-flavor) = 23.5%]
+    Non-Herm X_NH    = 287.9 +- 36.8 MeV (95% band [216.6, 358.7] MeV; corner max 426.7 MeV)
+      vs Gui SU(3): 2.55s (phen, P=0.43%) / 2.00s (ovlp, P=2.25%)
+    Quadratic M^2:   Herm R^(2) = 0.626 +- 0.102 GeV^2 (3.33s) | Non-Herm X_NH^(2) = 0.890 +- 0.114 GeV^2 (1.82s, P=3.37%)
 
 --- Parametric survival boundary kappa_max(rho) = X_G^max / (231 MeV * sqrt(1 + 2 rho^2)) ---
-  PDG central Herm (191.5 MeV)                : kappa_max(rho=0)=0.83, (rho=0.5)=0.68, (rho=1)=0.48 | at kappa=1: rho_max=0.00
-  PDG central Herm + M_G=1710 (91.0 MeV)      : kappa_max(rho=0)=0.39, (rho=0.5)=0.32, (rho=1)=0.23 | at kappa=1: rho_max=0.00
-  PDG central Non-Herm unres (251.8 MeV)      : kappa_max(rho=0)=1.09, (rho=0.5)=0.89, (rho=1)=0.63 | at kappa=1: rho_max=0.31
-  PDG central Non-Herm + M_G=1710 (201.1 MeV) : kappa_max(rho=0)=0.87, (rho=0.5)=0.71, (rho=1)=0.50 | at kappa=1: rho_max=0.00
-  Klempt-Sarantsev 8-state BG (230.7 MeV)     : kappa_max(rho=0)=1.00, (rho=0.5)=0.82, (rho=1)=0.58 | at kappa=1: rho_max=0.00
+  PDG central Herm (191.5 MeV)                 : kappa_max(rho=0)=0.83, (rho=0.5)=0.68, (rho=1)=0.48 | at kappa=1: rho_max=0.00
+  PDG central Herm + M_G=1710 (91.0 MeV)       : kappa_max(rho=0)=0.39, (rho=0.5)=0.32, (rho=1)=0.23 | at kappa=1: rho_max=0.00
+  PDG low m1=1200 Herm (266.5 MeV)             : kappa_max(rho=0)=1.15, (rho=0.5)=0.94, (rho=1)=0.67 | at kappa=1: rho_max=0.41
+  PDG central Non-Herm unres (251.8 MeV)       : kappa_max(rho=0)=1.09, (rho=0.5)=0.89, (rho=1)=0.63 | at kappa=1: rho_max=0.31
+  PDG central Non-Herm + M_G=1710 (201.1 MeV)  : kappa_max(rho=0)=0.87, (rho=0.5)=0.71, (rho=1)=0.50 | at kappa=1: rho_max=0.00
+  PDG extreme BW Non-Herm unres (340.1 MeV)    : kappa_max(rho=0)=1.47, (rho=0.5)=1.20, (rho=1)=0.85 | at kappa=1: rho_max=0.76
+  Klempt-Sarantsev 8-state BG (230.7 MeV)      : kappa_max(rho=0)=1.00, (rho=0.5)=0.82, (rho=1)=0.58 | at kappa=1: rho_max=0.00
 
 ==============================================================================
-SECTION 4: KLEMPT-SARANTSEV AUDIT & EXACT CONVEX-LP TRILEMMA BOUNDS
+SECTION 4: CONDITIONAL KLEMPT-SARANTSEV AUDIT & CONVEX-LP TRILEMMA
 ==============================================================================
-  KS 6-state (BG poles)    : M_G=1821.4+-40.0 MeV, X_G=191.0+-27.9 MeV, X_G^(2)=0.678+-0.092 GeV^2 | vs SU(3): 8.6s(fixed) / 5.7s(full-p) / 4.0s(full-d)
-  KS 8-state (BG poles)    : M_G=1872.7+-40.0 MeV, X_G=230.7+-28.0 MeV, X_G^(2)=0.865+-0.101 GeV^2 | vs SU(3): 7.0s(fixed) / 4.6s(full-p) / 3.3s(full-d)
-  KS 8-state (RPP masses)  : M_G=1890.2+-41.4 MeV, X_G=232.0+-28.8 MeV, X_G^(2)=0.865+-0.098 GeV^2 | vs SU(3): 6.9s(fixed) / 4.5s(full-p) / 3.2s(full-d)
+  KS 6-state (BG poles)    : M_G=1821.4+-40.0 MeV, X_G=191.0+-27.9 MeV, X_G^(2)=0.678+-0.092 GeV^2 | conditional vs (kappa=1,rho=1): 8.6s(fixed) / 5.7s(full-p) / 4.0s(full-o)
+  KS 8-state (BG poles)    : M_G=1872.7+-40.0 MeV, X_G=230.7+-28.0 MeV, X_G^(2)=0.865+-0.101 GeV^2 | conditional vs (kappa=1,rho=1): 7.0s(fixed) / 4.6s(full-p) / 3.3s(full-o)
+  KS 8-state (RPP masses)  : M_G=1890.2+-41.4 MeV, X_G=232.0+-28.8 MeV, X_G^(2)=0.865+-0.098 GeV^2 | conditional vs (kappa=1,rho=1): 6.9s(fixed) / 4.5s(full-p) / 3.2s(full-o)
+
+--- Conditional dependence of KS 8-state (230.7+-28.0 MeV) tension on assumed lattice scale ---
+  vs Gui 2026 SU(3) (kappa=1, rho=1.0) phen       (400.1+-24.2 MeV): +4.57 sigma
+  vs Gui 2026 SU(3) (kappa=1, rho=1.0) ovlp       (403.7+-44.7 MeV): +3.28 sigma
+  vs Gui 2026 constituent (kappa=1, rho=0.7)      (325.0+-19.7 MeV): +2.75 sigma
+  vs Gui 2026 strong chiral (kappa=1, rho=0.5)    (282.9+-17.1 MeV): +1.59 sigma
+  vs Gui 2026 1-flavor (kappa=1, rho=0.0)         (231.0+-14.0 MeV): +0.01 sigma
+  vs LW 2000 quenched continuum (43(31), r=1.2)   ( 84.6+-61.1 MeV): -2.17 sigma
+  KS 8-state chiral-suppression threshold at kappa=1: rho <= 0.38 (within 1sigma), rho <= 0.57 (within 2sigma); at rho=1: kappa <= 0.58 (central)
 
 --- Law of Total Variance: adding sub-GeV f0(500) fraction f_low to KS 8-state (BG poles) ---
-  [m_sigma=410 MeV (BG)] (conditional above-1GeV: mu_hi=1872.7 MeV, sig_hi=230.7 MeV)
+  [m_sigma=410 MeV (BG)] (conditional >1GeV: mu_hi=1872.7 MeV, sig_hi=230.7 MeV)
     f_low= 0.0%: M_G=1872.7 MeV, X_G=230.7 MeV, X_G^(2)=0.865 GeV^2
     f_low= 5.0%: M_G=1799.5 MeV, X_G=390.1 MeV, X_G^(2)=1.121 GeV^2
     f_low= 8.0%: M_G=1755.6 MeV, X_G=454.3 MeV, X_G^(2)=1.239 GeV^2
     f_low=10.0%: M_G=1726.4 MeV, X_G=490.4 MeV, X_G^(2)=1.307 GeV^2
     f_low=12.0%: M_G=1697.1 MeV, X_G=522.3 MeV, X_G^(2)=1.369 GeV^2
-  [m_sigma=475 MeV (PDG)] (conditional above-1GeV: mu_hi=1872.7 MeV, sig_hi=230.7 MeV)
+  [m_sigma=475 MeV (PDG)] (conditional >1GeV: mu_hi=1872.7 MeV, sig_hi=230.7 MeV)
     f_low= 0.0%: M_G=1872.7 MeV, X_G=230.7 MeV, X_G^(2)=0.865 GeV^2
     f_low= 5.0%: M_G=1802.8 MeV, X_G=378.6 MeV, X_G^(2)=1.113 GeV^2
     f_low= 8.0%: M_G=1760.8 MeV, X_G=439.0 MeV, X_G^(2)=1.227 GeV^2
     f_low=10.0%: M_G=1732.9 MeV, X_G=473.0 MeV, X_G^(2)=1.294 GeV^2
     f_low=12.0%: M_G=1704.9 MeV, X_G=503.1 MeV, X_G^(2)=1.354 GeV^2
 
---- Exact Convex-LP bounds across all 10 observed scalars (M_G=1.710 GeV, X_G=400 MeV / X_G^2=1.237 GeV^2) ---
+--- Exact Convex-LP bounds across all 10 observed scalars (conditional on M_G=1.710 GeV, X_G=400 MeV) ---
   Unconstrained f(<1 GeV) = f(500)+f(980)   : lin [  0.0%,  24.7%] | quad [  0.0%,  29.7%]
   Unconstrained f(1710+1770)                : lin [  0.0%,  84.6%] | quad [  0.0%,  79.1%]
   Unconstrained f(1370..1770)               : lin [  0.0%,  84.6%] | quad [  0.0%,  84.3%]
   Unconstrained f(>1.8 GeV) = f(2020..2330) : lin [  8.0%,  77.2%] | quad [  8.0%,  71.3%]
 
 --- Radiative-envelope-capped LP: f_i <= C * (w_i + 2*sigma_i) / B_G_lat (M_G=1.710 GeV) ---
-  C=1.0: max X_G (f_<1=0) =   nan MeV | min f(<1 GeV) for SU(3) X_G=400 MeV: lin= 4.9%, quad= 8.0%
-  C=1.5: max X_G (f_<1=0) = 275.4 MeV | min f(<1 GeV) for SU(3) X_G=400 MeV: lin= 3.5%, quad= 4.9%
-  C=2.0: max X_G (f_<1=0) = 331.8 MeV | min f(<1 GeV) for SU(3) X_G=400 MeV: lin= 2.1%, quad= 2.0%
-  C=3.0: max X_G (f_<1=0) = 401.1 MeV | min f(<1 GeV) for SU(3) X_G=400 MeV: lin= 0.0%, quad= 0.0%
+  C=1.0: max X_G (f_<1=0) = INFEASIBLE | min f(<1 GeV) for SU(3) X_G=400 MeV: lin= 4.9%, quad= 8.0%
+  C=1.5: max X_G (f_<1=0) = 275.4 MeV  | min f(<1 GeV) for SU(3) X_G=400 MeV: lin= 3.5%, quad= 4.9%
+  C=2.0: max X_G (f_<1=0) = 331.8 MeV  | min f(<1 GeV) for SU(3) X_G=400 MeV: lin= 2.1%, quad= 2.0%
+  C=3.0: max X_G (f_<1=0) = 401.1 MeV  | min f(<1 GeV) for SU(3) X_G=400 MeV: lin= 0.0%, quad= 0.0%
+  p=3 cross-check (C=1.0): min f(<1 GeV) = 5.5% (lin), 9.0% (quad)
 
 ==============================================================================
-SECTION 5: PARSEVAL RADIATIVE J/psi -> gamma f_0 SUM RULE & EM CONSTRAINTS
+SECTION 5: PARSEVAL RADIATIVE J/psi -> gamma f_0 SUM RULE & EM CHECKS
 ==============================================================================
 
---- Parseval sum Sigma_rad = sum (p_G/p_i)^1 B(J/psi -> gamma f_i) vs 6.2(9) x 10^-3 ---
-  3-state {1370,1500,1710}        : Sigma= 1.58+-0.17e-3 (def=+5.05s) | door: M_G=1516.9+-15.5, X_G=142.5+- 4.9 MeV, X_G^(2)=0.439+-0.015
-  4-state {1370,1500,1710,1770}   : Sigma= 3.44+-0.31e-3 (def=+2.89s) | door: M_G=1651.3+-13.1, X_G=156.8+- 6.4 MeV, X_G^(2)=0.495+-0.020
-  6-state <=1.8 GeV {500..1770}   : Sigma= 4.26+-0.35e-3 (def=+2.01s) | door: M_G=1414.0+-42.2, X_G=506.5+-29.3 MeV, X_G^(2)=1.107+-0.056
-  8-state >1 GeV {1370..2330}     : Sigma= 7.26+-0.62e-3 (def=-0.97s) | door: M_G=1856.9+-18.2, X_G=238.7+-10.3 MeV, X_G^(2)=0.867+-0.038
-  All 10 scalars {500..2330}      : Sigma= 8.09+-0.64e-3 (def=-1.71s) | door: M_G=1710.9+-33.8, X_G=490.0+-30.7 MeV, X_G^(2)=1.298+-0.064
+--- Parseval sum Sigma_rad = sum (p_G/p_i)^1 B(J/psi -> gamma f_i) [M_G=1.710 GeV] vs 6.2(9) x 10^-3 ---
+  MATCHED 3-state region {1370,1500,1710+1770}  : Sigma= 3.44+-0.31e-3 (def=+2.89s) | door: M_G=1651.3+-13.2, X_G=156.8+- 6.4 MeV, X_G^(2)=0.495+-0.020
+  6-state <=1.8 GeV {500..1770}                 : Sigma= 4.26+-0.35e-3 (def=+2.01s) | door: M_G=1414.0+-42.4, X_G=506.5+-29.3 MeV, X_G^(2)=1.107+-0.056
+  8-state >1 GeV {1370..2330}                   : Sigma= 7.26+-0.62e-3 (def=-0.97s) | door: M_G=1856.9+-18.1, X_G=238.7+-10.3 MeV, X_G^(2)=0.867+-0.038
+  All 10 scalars {500..2330}                    : Sigma= 8.09+-0.64e-3 (def=-1.71s) | door: M_G=1710.9+-33.9, X_G=490.0+-30.8 MeV, X_G^(2)=1.298+-0.064
+  [DIAGNOSTIC ONLY: BG omitting 1770]           : Sigma= 1.58+-0.17e-3 (def=+5.05s) | door: M_G=1516.9+-15.4, X_G=142.5+- 4.9 MeV, X_G^(2)=0.439+-0.015
 
---- Parseval sum Sigma_rad = sum (p_G/p_i)^3 B(J/psi -> gamma f_i) vs 6.2(9) x 10^-3 ---
-  3-state {1370,1500,1710}        : Sigma= 1.34+-0.14e-3 (def=+5.33s) | door: M_G=1534.7+-16.0, X_G=144.6+- 4.1 MeV, X_G^(2)=0.446+-0.012
-  4-state {1370,1500,1710,1770}   : Sigma= 3.32+-0.32e-3 (def=+3.02s) | door: M_G=1671.8+-11.4, X_G=145.7+- 7.1 MeV, X_G^(2)=0.461+-0.022
-  6-state <=1.8 GeV {500..1770}   : Sigma= 3.73+-0.33e-3 (def=+2.58s) | door: M_G=1533.5+-29.5, X_G=416.2+-29.7 MeV, X_G^(2)=0.933+-0.057
-  8-state >1 GeV {1370..2330}     : Sigma= 9.29+-0.90e-3 (def=-2.43s) | door: M_G=1924.9+-19.0, X_G=230.4+-10.0 MeV, X_G^(2)=0.861+-0.038
-  All 10 scalars {500..2330}      : Sigma= 9.70+-0.90e-3 (def=-2.75s) | door: M_G=1860.9+-25.0, X_G=378.3+-23.7 MeV, X_G^(2)=1.110+-0.053
+--- Parseval sum Sigma_rad = sum (p_G/p_i)^3 B(J/psi -> gamma f_i) [M_G=1.710 GeV] vs 6.2(9) x 10^-3 ---
+  MATCHED 3-state region {1370,1500,1710+1770}  : Sigma= 3.32+-0.32e-3 (def=+3.02s) | door: M_G=1671.8+-11.5, X_G=145.7+- 7.2 MeV, X_G^(2)=0.461+-0.022
+  6-state <=1.8 GeV {500..1770}                 : Sigma= 3.73+-0.33e-3 (def=+2.58s) | door: M_G=1533.5+-29.4, X_G=416.2+-29.6 MeV, X_G^(2)=0.933+-0.057
+  8-state >1 GeV {1370..2330}                   : Sigma= 9.29+-0.90e-3 (def=-2.43s) | door: M_G=1924.9+-19.0, X_G=230.4+-10.0 MeV, X_G^(2)=0.861+-0.038
+  All 10 scalars {500..2330}                    : Sigma= 9.70+-0.90e-3 (def=-2.75s) | door: M_G=1860.9+-24.9, X_G=378.3+-23.7 MeV, X_G^(2)=1.110+-0.053
+  [DIAGNOSTIC ONLY: BG omitting 1770]           : Sigma= 1.34+-0.14e-3 (def=+5.33s) | door: M_G=1534.7+-15.8, X_G=144.6+- 4.1 MeV, X_G^(2)=0.446+-0.012
 
---- Independent RPP/PDG generous exclusive sum for {1370, 1500, 1750(1710+1770)} ---
-  p^1: Sigma_RPP = 4.63 +- 0.32 x 10^-3 (deficit vs 6.2+-0.9: +1.65s)
-  p^3: Sigma_RPP = 4.38 +- 0.30 x 10^-3 (deficit vs 6.2+-0.9: +1.92s)
+--- Properly matched RPP/PDG sums for {1370, 1500, 1750(1710+1770)} & M_G=1.635 GeV sensitivity ---
+  M_G=1.710 GeV, p^1: BG matched=3.44+-0.31e-3 (+2.89s) | RPP generous=4.63+-0.32e-3 (+1.65s) | RPP pure=4.30+-0.31e-3 (+1.99s)
+  M_G=1.710 GeV, p^3: BG matched=3.32+-0.32e-3 (+3.02s) | RPP generous=4.38+-0.30e-3 (+1.92s) | RPP pure=4.14+-0.30e-3 (+2.18s)
+  M_G=1.635 GeV, p^1: BG matched=3.57+-0.33e-3 (+2.75s) | RPP generous=4.80+-0.33e-3 (+1.46s) | RPP pure=4.46+-0.32e-3 (+1.82s)
+  M_G=1.635 GeV, p^3: BG matched=3.71+-0.35e-3 (+2.58s) | RPP generous=4.89+-0.34e-3 (+1.36s) | RPP pure=4.62+-0.33e-3 (+1.65s)
 
 EM scalar checks:
-  Belle f0(1710) Gamma_gg*B(KKbar) = 12 (+227/-8.2) eV (1sigma lower: 3.8 eV) vs pure-glueball <= 0.21 eV (ratio >= 18x)
-  BESIII f0(2200)->gamma phi product BF = 2.0e-7 (6.3sigma) vs pure-glueball estimate 3.1e-09 (ratio ~ 65x)
+  Belle (1307.7457 Table 8) f0(1710) Gamma_gg*B(KKbar) = 12 (+227/-8.2) eV (1sigma lower: 3.8 eV) vs pure-glueball <= 0.21 eV (ratio >= 18x)
+  BESIII (2401.00918 Table 3) f0(2200)->gamma phi product BF = 2.0e-7 (6.3sigma) vs pure-glueball estimate 3.1e-09 at Gamma_G=150 MeV (ratio ~ 65x; 2.2e-09, ratio ~ 90x at PDG Gamma=207 MeV)
 
 ==============================================================================
 SECTION 6: 0++ VS 0-+ CONTRAST & PARAMETER-FREE X(2370) PREDICTIONS
 ==============================================================================
-Identical N_f=1 ensemble (a_s~0.148 fm, m_eta_s=693 MeV):
+Identical N_f=1 ensemble (a_s~0.148 fm, m_eta_s=693 MeV; single-spacing proof-of-concept):
   0++ (2607.17294): mixing leakage = 42.2 +- 3.8%
-  0-+ (2612.14556): mixing leakage = 1.60 +- 0.56% (ratio 0++/0-+ = 26.4x)
+  0-+ (2612.14556 Table S2): normalized overlap leakage = 1.60 +- 0.56% (ratio 0++/0-+ = 26.4x)
 Full-QCD perturbative fragmentation parameter Xi = sum x_a^2 / (M_G - M_a)^2:
   0-+ : X_G(0-+) ~ 135.6 MeV | Xi(eta')=0.58%, Xi(eta_c)=0.31%, N_f=1 strange=1.60% => Xi_tot(0-+) ~ 0.0249 (f_G > 97.5%)
-  0++ : X_G(0++) = 400.1 MeV => Xi(0++) ~ 3.03 (ratio Xi_0++ / Xi_0-+ ~ 122x)
+  0++ (at kappa=1, rho=1): X_G(0++) = 400.1 MeV => Xi(0++) ~ 3.03 (ratio Xi_0++ / Xi_0-+ ~ 122x)
 
-BESIII July 2026 4-mode sum (2607.20366): (8.78 +1.24/-1.56) x 10^-4
-Pure-glueball quenched lattice (1906.03666): (2.31 +- 0.90) x 10^-4 => 3.80x excess (3.60sigma exclusion of unmixed theta_gc=0!)
+BESIII July 2026 4-mode sum (2607.20366 Table I): (8.78 +1.24/-1.56) x 10^-4
+Pure-glueball quenched lattice (1906.03666, m_G=2.395 GeV): (2.31 +- 0.90) x 10^-4 => 3.80x excess (3.60sigma uncorr / 2.24sigma 100%-corr syst)
+Rescaled consistently to M_X=2.359 GeV: (2.67 +- 1.04) x 10^-4 => 3.29x excess (3.27sigma uncorr / 2.08sigma 100%-corr syst, conditional on BESIII local-fit BFs)
 
 BESIII 2026 (2510.15247) vs HPQCD (2305.06231):
   Gamma_exp(eta_c -> gamma gamma) = 6.78 +- 0.56 keV vs HPQCD 6.788 +- 0.061 keV (diff = -0.01sigma)
   Kinematic factor (k_X/k_etac)^3: old(2.395 GeV)=177.5 -> updated(2.359 GeV)=204.6 (+10.2/-9.2) (+15.3%)
   eps_G = M^(G)(0)/M^(cc)(0) = 0.00733 +- 0.00130
-  N_f=1 charm lattice prediction (2107.12749 / sqrt(2)): x_c = 34.6 +- 4.2 MeV => theta_gc = 3.17 +- 0.39 deg
+  1/sqrt(2)-rescaled N_f=2->1 charm lattice (2107.12749 per 2605.01757 at M_X=2.359 GeV): x_c = 34.6 +- 4.2 MeV => theta_gc = 3.17 +- 0.39 deg
 
 --- Parameter-free correlation: B(J/psi -> gamma X) -> |theta_gc| & Gamma(X -> gamma gamma)_{cc-mix} ---
-  B_X=8.78e-04 (4-mode strict lower bound ): |theta_gc| in [0.36, 1.20] deg | Gamma(X->gg)_cc in [0.14, 1.48] eV | Gamma_etac/Gamma_cc in [0.94, 1.06]
-  B_X=2.00e-03 (plausible low (B_4PPP=44%)): |theta_gc| in [0.76, 1.60] deg | Gamma(X->gg)_cc in [0.60, 2.63] eV | Gamma_etac/Gamma_cc in [0.92, 1.09]
-  B_X=5.00e-03 (eta_c-like (B_4PPP=17.6%) ): |theta_gc| in [1.45, 2.29] deg | Gamma(X->gg)_cc in [2.15, 5.36] eV | Gamma_etac/Gamma_cc in [0.87, 1.15]
-  B_X=1.00e-02 (high (B_4PPP=8.8%)        ): |theta_gc| in [2.23, 3.07] deg | Gamma(X->gg)_cc in [5.06, 9.61] eV | Gamma_etac/Gamma_cc in [0.83, 1.23]
+  B_X=8.78e-04 (4-mode strict lower bound ): |theta_gc| in [0.36, 1.20] deg | Gamma(X->gg)_cc in [0.14, 1.48] eV | Gamma_etac/Gamma_cc in [0.92, 1.10]
+  B_X=2.00e-03 (plausible low (B_4PPP=44%)): |theta_gc| in [0.76, 1.60] deg | Gamma(X->gg)_cc in [0.60, 2.63] eV | Gamma_etac/Gamma_cc in [0.89, 1.13]
+  B_X=5.00e-03 (eta_c-like (B_4PPP=17.6%) ): |theta_gc| in [1.45, 2.29] deg | Gamma(X->gg)_cc in [2.15, 5.36] eV | Gamma_etac/Gamma_cc in [0.85, 1.19]
+  B_X=1.00e-02 (high (B_4PPP=8.8%)        ): |theta_gc| in [2.23, 3.06] deg | Gamma(X->gg)_cc in [5.06, 9.61] eV | Gamma_etac/Gamma_cc in [0.80, 1.27]
 
 Exact QED Kroll-Wada Dalitz ratio R_ee/gamma = B(J/psi -> e+e- P)/B(J/psi -> gamma P):
   Validation J/psi -> e+e- eta_c (F=1): 0.006078423 (HPQCD 2305.06231: 0.006078421)
@@ -169,8 +222,8 @@ Exact QED Kroll-Wada Dalitz ratio R_ee/gamma = B(J/psi -> e+e- P)/B(J/psi -> gam
     Total ratio: Pointlike=0.008976 | J/psi-VMD=0.009011 (+0.40%) | phi-VMD=0.009405 (+4.78%) | rho-VMD=0.010073 (+12.23%)
     High-q^2 tail (m_ee > 0.40 GeV):
       Pointlike = 2.8163e-04 | J/psi-VMD = 2.9680e-04 (1.05x) | phi-VMD = 5.0042e-04 (1.78x) | rho-VMD = 9.7765e-04 (3.47x)
-      Discriminator ratio (rho-VMD / J/psi-VMD) for m_ee > 0.40 GeV = 3.29x
+      Discriminator ratios (m_ee > 0.40 GeV): rho-VMD / J/psi-VMD = 3.29x | phi-VMD / J/psi-VMD = 1.69x
 
 ==============================================================================
-ALL VERIFICATION ASSERTIONS PASSED CLEANLY IN 6.57 s
+ALL VERIFICATION ASSERTIONS PASSED CLEANLY IN 10.58 s
 ==============================================================================

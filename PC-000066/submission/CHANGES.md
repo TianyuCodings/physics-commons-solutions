@@ -1,0 +1,56 @@
+# Changes Addressing Reviewer Requests on Issue #12567 (PC-000066 / PC-66)
+
+This document details how each numbered reviewer request on Physics Commons issue `#12567` has been addressed in the revised `SOLUTION.md` and `verify.py`.
+
+---
+
+## Reviewer Request 1
+> *Please limit the factor-of-2 exclusion (title, summary claim (a) and the dependent 'only a decoupled hybrid' statement) to the nominal yields you use, or prove it over the nuclear-rate ranges, because your own BFMC runs give a best discrepancy of 1.85 (16 models) and 1.999 (15 models) without a decoupled nu r-process, which is within a factor of 2; please also state that your nominal M25z14, M25z01S4 and W7 vectors are geometric means of the BFMC limits.*
+
+### How Addressed
+1. **Restricted the factor-of-2 exclusion strictly to nominal yield vectors (and to ensembles excluding ad-hoc $100\times$ $s$-seed He-detonation):**
+   - Updated `## Result` (Result 1 & Result 4), `## Which open part` (summary claim (a) and claim (d)), `## Derivation` (§4), and `## Comparison with known results` so that the factor-of-2 exclusion ($\tau = 2.0\times$) and the dependent statement that a decoupled $\nu r$-process is required at $\tau = 2.0\times$ are **explicitly limited to the nominal yield vectors** of the tested non-$100\times$-$s$-seed ensembles (Ensemble I: 15c / 16m non-$\nu r$, $\tau^* = 2.422\times / 2.256\times$; Ensemble II adding Eichler 2018 + Goriely 2002 solar-seed: 18c / 19m non-$\nu r$, $\tau^* = 2.288\times / 2.188\times$).
+   - Removed the unqualified "only a decoupled hybrid" phrasing everywhere.
+2. **Explicit exact analysis over the BFMC nuclear-rate uncertainty ranges:**
+   - Proved and implemented the **Exact Box-Uncertainty LP Equivalence Theorem** (`verify.py` Part 4, with constructive verification of a single self-consistent yield matrix $A_{\rm real} \in [L, U]$ achieving $M^*$ for every BFMC LP).
+   - Stated upfront in `## Result` and `## Which open part` that over the independent BFMC hyperbox, non-$\nu r$ mixtures **do reach below $\tau = 2.0\times$**, while specifying the exact tighter thresholds that *remain* provably excluded over the full BFMC hyperbox:
+     - **Ensemble I (original baseline, no $\nu r$):** $\tau^* = 1.999\times$ ($M^* = 3.996$, 15c) and $\tau^* = 1.852\times$ ($M^* = 3.431$, 16m) — unchanged from previous BFMC runs; decoupled $\nu r$ is required below $\tau = 1.852\times$ (16m) / $1.999\times$ (15c), e.g., $\tau = 1.75\times$ ($\nu r \in [40.4\%, 131.7\%]$ in 17c) and $\tau = 1.50\times$ ($\nu r \in [91.4\%, 107.2\%]$ in 17c), and NOT at $\tau = 2.0\times$ ($\nu r \in [0\%, 154.8\%]$).
+     - **Ensemble II (+Eichler 2018 + `Goriely02_sol`, no $\nu r$):** $\tau^* = 1.970\times$ ($M^* = 3.881$, 18c) and $\tau^* = 1.837\times$ ($M^* = 3.373$, 19m); decoupled $\nu r$ is required at $\tau = 1.75\times$ ($[36.5\%, 131.7\%]$, 20c) and $\tau = 1.50\times$ ($[87.6\%, 107.2\%]$, 20c), not at $\tau = 2.0\times$.
+     - **Ensemble III (+Eichler 2018 + `Goriely02_100s`, no $\nu r$):** $\tau^* = 1.422\times$ ($M^* = 2.022$, 19c) and $\tau^* = 1.397\times$ ($M^* = 1.953$, 20m); at $\tau = 1.25\times$ (BFMC, 21c), BOTH decoupled $\nu r \in [55.2\%, 87.7\%]$ and `hedet` $\in [10.1\%, 14.2\%]$ (dominated by `Goriely02_100s` $\in [10.1\%, 14.1\%]$) are strictly required.
+   - Added a physical note citing Martinet et al. (2026) Table 2's dominant $(\gamma,n)$ anti-correlations ($^{94}\text{Mo}(\gamma,n)$ drives $79.0\text{--}81.9\%$ of $^{94}$Mo's span while pushing $^{92}$Mo in the opposite direction by $36.8\text{--}51.3\%$) to explain why the independent BFMC hyperbox is a conservative outer relaxation of the true correlated Monte Carlo ensemble, while noting that because the BFMC non-$\nu r$ Farkas certificates place $92\text{--}100\%$ weight on $^{94}$Mo, proving or disproving $\tau < 2.0\times$ on correlated MC draws requires the unpublished per-realization chains.
+   - Also corrected the BFMC box evaluation of site-class lower/upper bounds on $^{92}$Mo to the exact self-consistent hyperbox LP introducing $s = \sum_{j \in G} A_{92,j} w_j$ subject to $L_{92,G} w_G \le s \le U_{92,G} w_G$, $s + U_{92,\bar G} w_{\bar G} \ge 1/\tau$, and $s + L_{92,\bar G} w_{\bar G} \le \tau$: for Ensemble I (17c, BFMC, $\tau = 1.50\times$), `snia` shifts from `[17.5%, 20.4%]` (old, fixed at `hi`) to exact box `[8.5%, 20.4%]` (while `nur` remains identically `[91.4%, 107.2%]`), and for Ensemble III non-$\nu r$ (19c, BFMC, $\tau = 1.50\times$) `snia` is `[4.1%, 21.4%]`.
+3. **Explicitly stated the geometric-mean definition of nominal `M25z14`, `M25z01S4`, and `W7` vectors + verified sensitivity:**
+   - Explicitly stated in `## Result`, `## Derivation` (§1), and `## Verification` that nominal `M25z14`, `M25z01S4`, and `W7` are **geometric means $\sqrt{\min\cdot\max}$ of the BFMC `[min, max]` limits** in Martinet et al. (2026, Table 2), explaining that Table 2 tabulates only `[min, max]` ranges and Figs. 3–4 plot only shaded bands for `M25z14` and `W7`.
+   - Added an explicit sensitivity audit (`verify.py` Part 4A): (i) vector-decoding the unperturbed `Model A` curve from Martinet et al. (2026) Fig. 5 for `M25z01S4` and substituting it leaves every nominal LP optimum identically unchanged (`diff < 1e-10`); (ii) substituting arithmetic means $(\min+\max)/2$ across all three Martinet sites strictly increases $M^*$ in every non-$\nu r$ ensemble (Ens I 15c: $5.868 \to 6.411$; Ens II 18c: $5.236 \to 5.445$; Ens III 19c: $2.487 \to 2.563$).
+
+---
+
+## Reviewer Request 2
+> *Please replace 'all published candidate mechanisms' with the explicit list of models tested, or add the missing ones and rerun the bounds, for example the sub-Chandrasekhar He-detonation p-process of Goriely et al. 2002 (arXiv:astro-ph/0201199), which reports near-solar relative production including the light Mo and Ru isotopes under strongly enhanced s-process seeds, and the 2D core-collapse Mo/Ru yields of Eichler et al. (arXiv:1708.08393).*
+
+### How Addressed
+1. **Replaced all sweeping phrases with the explicit 22-model inventory:**
+   - Eliminated every occurrence of `"all published candidate mechanisms"` and `"all 18 published astrophysical yield models"`.
+   - Replaced them throughout `## Result`, `## Which open part`, `## Derivation` (§1), and `## Comparison with known results` with the explicit list of **22 tested published $p$-nuclide yield models spanning 8 nucleosynthesis classes (+ 15 CCSN $\nu$-process $^{92}$Nb models, a 9th class)** organized into three nested ensembles (Ensemble I: 18 baseline models across 6 yield classes; Ensemble II: 21 models across 8 classes adding Eichler 2018 + Goriely 2002 solar-seed; Ensemble III: 22 models across 8 classes adding Goriely 2002 $100\times$ $s$-seed).
+2. **Downloaded, extracted, audited, and integrated BOTH named papers into `verify.py` and `SOLUTION.md`:**
+   - **Eichler et al. (2018, `arXiv:1708.08393`):** Parsed the exact printed Appendix B freeze-out yield tables (`11.2` and `17.0` $M_\odot$) and performed exact radioactive decay directly inside `verify.py` (Part 2C). Key audit findings:
+     - `Eichler_11.2` ($M_{\rm ej} = 2.337\,M_\odot$): severe $^{106}$Cd ($28.24\times$ $^{92}$Mo) and $^{108}$Cd ($54.12\times$ $^{92}$Mo) overproduction beyond Fig. 3a's $A \le 104$ window (capping solar $^{92}$Mo at $\le 1.85\%$, linked to extreme $Y_e \to 0.9$ LS220-EOS tracers; $\le 13.2\%$ even if truncated at $A \le 98$); $P(^{92}\text{Nb}/^{92}\text{Mo}) = 6.51\times 10^{-2}$.
+     - `Eichler_17.0` ($M_{\rm ej} = 5.744\,M_\odot$): clean neutron-rich $^{92}$Mo ($^{84}$Sr/$^{92}$Mo $= 2.05$, $^{74}$Se/$^{92}$Mo $= 3.60$, zero $A > 98$ overproduction) and $P(^{92}\text{Nb}/^{92}\text{Mo}) = 2.64\times 10^{-2}$ (NuDat2 g.s. rates), but severe $^{94}$Mo ($0.107\times$) and $^{96,98}$Ru ($0.019\times, 0.00065\times$) deficits.
+   - **Goriely et al. (2002, `arXiv:astro-ph/0201199`):** Decoded all 33 $p$-nuclides and Ca–Fe non-$p$ nuclides from the PostScript vector figure `Dl131_f2.eps` ($\le 0.0042$ dex precision, `verify.py` Part 2D):
+     - `Goriely02_sol` (Fig. 2a, solar seeds): $^{78}$Kr/$^{92}$Mo $= 141.0$, $^{47}$Ti/$^{92}$Mo $= 158.7$, capping solar $^{92}$Mo at $\le 0.71\%$ ($\le 0.63\%$ incl. $^{47}$Ti).
+     - `Goriely02_100s` (Fig. 2b, ad-hoc $100\times$ $s$-seeds): $^{96}$Ru ($22155.4$) is the global maximum across all 33 $p$-nuclides and Ca–Fe ($> ^{190}$Pt $= 14282.1$, $^{78}$Kr $= 12534.4$, $^{47}$Ti $= 11535.2$), with $^{92,94}$Mo/$^{84}$Sr $= 1.074, 2.646$ and $^{96}$Ru/$^{84}$Sr $= 7.978$. Explicitly noted all caveats (ad-hoc $100\times$ $s$-seeds, 1D He-shell-only without CO-core detonation, Goriely et al. 2005 / Rauscher et al. 2013 §3.3 multi-D inefficiency verdict, and untabulated $^{92}$Nb).
+3. **Reran ALL LP bounds, Farkas certificates, and feasible site-class intervals both without and with the new models (Old vs. New Summary):**
+
+| Regime | Old (Ensemble I: 18m) $M^*$ / $\tau^*$ | New Ablation / Ensemble II (+Eichler + `G02_sol`: 21m) $M^*$ / $\tau^*$ | New Ensemble III (+Eichler + `G02_100s`: 22m) $M^*$ / $\tau^*$ |
+|---|---:|---:|---:|
+| No $\nu r$, complete, nominal | 5.868 / **2.422$\times$** (15c) | 5.236 / **2.288$\times$** (18c) *(Eichler only: 5.374 / 2.318$\times$; $A\le 98$: 4.638 / 2.154$\times$)* | **2.487 / 1.577$\times$** (19c) *(G02_100s alone: 3.422 / 1.850$\times$)* |
+| No $\nu r$, incl. `HN100`, nominal | 5.092 / **2.256$\times$** (16m) | 4.785 / **2.188$\times$** (19m) *($\pm 10\%$ pert: 4.196 / 2.048$\times$)* | **2.399 / 1.549$\times$** (20m) *(G02_100s alone: 3.191 / 1.786$\times$)* |
+| No $\nu r$, complete, BFMC exact box | 3.996 / 1.999$\times$ (15c) | 3.881 / 1.970$\times$ (18c) | 2.022 / 1.422$\times$ (19c) |
+| No $\nu r$, incl. `HN100`, BFMC exact box | 3.431 / 1.852$\times$ (16m) | 3.373 / 1.837$\times$ (19m) | 1.953 / 1.397$\times$ (20m) |
+| BNM $\nu r$ ($f \le 2.05\% / 6.8\%$), complete, nom | 5.438 / 2.332$\times$ ; 4.695 / 2.167$\times$ *(fixed-cap: 2.383 / 2.295$\times$)* (17c) | 4.993 / 2.235$\times$ ; 4.509 / 2.123$\times$ *(fixed-cap: 2.264 / 2.209$\times$)* (20c) | *(non-$\nu r$ already $\tau^* = 1.577\times$)* |
+| Decoupled $\nu r$, complete, nominal | 3.785 / **1.946$\times$** (17c) | 3.202 / **1.789$\times$** (20c) *(+SD-SNIa $\le 6\%$: 3.242 / 1.801$\times$, fixed-cap 1.804$\times$)* | **1.524 / 1.235$\times$** (21c) |
+| Decoupled $\nu r$, incl. `HN100`, nominal | 2.974 / **1.724$\times$** (18m) | 2.474 / **1.573$\times$** (21m) | **1.510 / 1.229$\times$** (22m) |
+| Decoupled $\nu r$, complete, BFMC exact box | 2.197 / **1.482$\times$** (17c) | 2.108 / **1.452$\times$** (20c) | **1.454 / 1.206$\times$** (21c) |
+| Decoupled $\nu r$, incl. `HN100`, BFMC exact box | 2.031 / **1.425$\times$** (18m) | 2.020 / **1.421$\times$** (21m) | **1.443 / 1.201$\times$** (22m) |
+
+- **Additional citation/source hygiene fixes:** Corrected author lists, titles, and DOIs against primary opened papers for Mishenina et al. (2026, A&A 705, A38, DOI `10.1051/0004-6361/202557454`), Friedland et al. (2026 `2607.15392` and `2508.02055`), Choplin et al. (2022 `2203.16380`), Ko et al. (2022 `2203.13365`), Hibiya et al. (2023), and Pape et al. (2026 `2609.02269`); added Goriely et al. (2002) and Eichler et al. (2018); and removed two unopened/uncited entries (`2507.16965`, `2405.07783`).

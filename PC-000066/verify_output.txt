@@ -17,15 +17,15 @@ PART 1: VECTOR EXTRACTION CALIBRATION & SOOS ET AL. (2026) AUDIT
     Hibiya23 CC      (5.88e-5) | K=1.6: t_iso=-68.8, t_mix=-37.4 Myr | K=2.3: t_iso=-50.6, t_mix=-31.9 Myr | K=5.7: t_iso= -5.2, t_mix= -4.9 Myr
 
 1C. Required Galactic P_req(92Nb/92Mo) across independent s/explosive SLR timescales:
-    Free-decay K=1.6, t_iso=10 Myr: P_req(NC)=4.27e-03 (2sig min 3.70e-03) | P_req(CC)=7.62e-03
-    Free-decay K=2.3, t_iso=12 Myr: P_req(NC)=3.09e-03 (2sig min 2.67e-03) | P_req(CC)=5.52e-03
-    Mixing     K=1.6, t_mix=12 Myr: P_req(NC)=4.34e-03 (2sig min 3.76e-03) | P_req(CC)=7.73e-03
-    Mixing     K=2.3, t_mix=14 Myr: P_req(NC)=3.11e-03 (2sig min 2.70e-03) | P_req(CC)=5.55e-03
-    Mixing     K=5.7, t_mix=38 Myr: P_req(NC)=1.73e-03 (2sig min 1.47e-03) | P_req(CC)=3.08e-03
-    Zero-delay K=5.7, t=0 Myr     : P_req(NC)=9.82e-04 (2sig min 8.62e-04) | P_req(CC)=1.75e-03
+    Free-decay K=1.6, t_iso=10 Myr: P_req(NC)=4.27e-03 (2sig box 3.44e-03, quad 3.51e-03) | P_req(CC)=7.62e-03
+    Free-decay K=2.3, t_iso=12 Myr: P_req(NC)=3.09e-03 (2sig box 2.48e-03, quad 2.53e-03) | P_req(CC)=5.52e-03
+    Mixing     K=1.6, t_mix=12 Myr: P_req(NC)=4.34e-03 (2sig box 3.49e-03, quad 3.57e-03) | P_req(CC)=7.73e-03
+    Mixing     K=2.3, t_mix=14 Myr: P_req(NC)=3.11e-03 (2sig box 2.50e-03, quad 2.55e-03) | P_req(CC)=5.55e-03
+    Mixing     K=5.7, t_mix=38 Myr: P_req(NC)=1.73e-03 (2sig box 1.35e-03, quad 1.37e-03) | P_req(CC)=3.08e-03
+    Zero-delay K=5.7, t=0 Myr     : P_req(NC)=9.82e-04 (2sig box 8.10e-04, quad 8.33e-04) | P_req(CC)=1.75e-03
 
 ================================================================================
-PART 2: AUDIT OF COLLECTIVE-OSCILLATION nu-p MODELS & CCSN nu-PROCESS 92Nb
+PART 2: SITE AUDITS — FRIEDLAND+26, KO+22, EICHLER+18, AND GORIELY+02
 ================================================================================
 2A. Exact 84Sr-98Ru vise and true P(92Nb/92Mo) in Friedland et al. (2026, arXiv:2607.15392):
     20Msun dr=20km: Sr84/Mo92=25.24, Ru98/Mo92=2.58, max_92Mo(all)= 4.0%, max_92Mo(no84Sr)=10.3%, P(92Nb/92Mo)=2.29e-04
@@ -39,6 +39,19 @@ PART 2: AUDIT OF COLLECTIVE-OSCILLATION nu-p MODELS & CCSN nu-PROCESS 92Nb
     N_sol(138La)/N_sol(92Mo) = 9.792e-04
     N(92Nb)/N(138La) range = [0.162, 0.219]
     Max effective P_nu(92Nb/92Mo) at <=100% solar 138La = [1.59e-04, 2.14e-04] (<= 6.9% of K=2.3 required P_req)
+
+2C. Eichler et al. (2018, arXiv:1708.08393) 2D CCSN decayed yields (Appendix B tables, L09 normalization):
+    11.2 Msun (M_ej=2.337 Msun): Mo92=66.43, Mo94=47.23, Ru96=339.85, Ru98=227.38
+      Ratios to Mo92: Se74=7.60, Sr84=3.17, Ru96=5.12, Cd106=28.24, Cd108=54.12
+      P(92Nb/92Mo) = 6.5133e-02 (max 92Mo share <= 1.85% incl Cd108; <= 13.2% if A<=98)
+    17.0 Msun (M_ej=5.744 Msun): Mo92=77.36, Mo94=8.26, Ru96=1.49, Ru98=0.050
+      Ratios to Mo92: Se74=3.60, Sr84=2.05, Mo94=0.107, Ru96=0.0192, Ru98=0.00065
+      P(92Nb/92Mo) = 2.6388e-02 (max 92Mo share <= 27.8% from Se74)
+
+2D. Goriely et al. (2002, astro-ph/0201199) EPS-decoded He-detonation overproductions (Dl131_f2.eps, <=0.0042 dex):
+    Panel (a) solar seeds: Mo92=49.7, Mo94=94.4, Ru96=246.7, Ru98=12.9; Kr78/Mo92=141.0, 47Ti/Mo92=158.7 (max 92Mo<=0.71%)
+    Panel (b) 100x s-seeds: Mo92=2982.0, Mo94=7348.3, Ru96=22155.4, Ru98=1480.6; Mo92/Sr84=1.074, Mo94/Sr84=2.646, Ru96/Sr84=7.978
+      Global ceiling check (Panel b): Ru96=22155.4 > 190Pt=14282.1 > Kr78=12534.4 > 47Ti=11535.2 (92Nb untabulated)
 
 ================================================================================
 PART 3: COUPLED-CHRONOMETER & MOMENT-SPACE LP BOUNDS FOR nu-r PROCESS
@@ -74,68 +87,226 @@ PART 3: COUPLED-CHRONOMETER & MOMENT-SPACE LP BOUNDS FOR nu-r PROCESS
     f_nur=1.00, P_nur=1.0: dt_nur = [283.3, 301.5, 347.0] Myr (K=1.6, 2.3, 5.7)
 
 ================================================================================
-PART 4: GLOBAL MULTI-SITE LP FEASIBILITY POLYTOPE & DUAL FARKAS CERTIFICATES
+PART 4: MULTI-SITE MINIMAX LPs, EXACT BFMC HYPERBOX & FARKAS CERTIFICATES
 ================================================================================
-R1:  No nu-r (16 models incl HN100), nom, ALL 13           | M*=5.0916 (min=19.64%, tau*=2.256x)
-    Farkas: 0.6762*Mo92 + 0.3238*Mo94 <= 0.0165*Se74 + 0.0835*Sr84 + 0.0662*Ru98 + 0.0256*Pd102 + 0.0045*Sm144
-R1c: No nu-r (15 complete models),   nom, ALL 13           | M*=5.8676 (min=17.04%, tau*=2.422x)
-    Farkas: 0.6247*Mo92 + 0.3753*Mo94 <= 0.0118*Se74 + 0.1187*Sr84 + 0.0399*Pd102
-R1p: No nu-r (16 models), nom +10% vec-perturb, ALL 13     | M*=4.6169 (min=21.66%, tau*=2.149x)
-    Farkas: 0.7955*Mo92 + 0.2045*Mo94 <= 0.0193*Se74 + 0.0999*Sr84 + 0.0650*Ru98 + 0.0325*Pd102
-R2:  No nu-r (16 models), BFMC self-cons, ALL 13           | M*=3.4312 (min=29.14%, tau*=1.852x)
-    Farkas: 1.0000*Mo94 <= 0.0042*Se74 + 0.1610*Sr84 + 0.0732*Ru98 + 0.0530*Sm144
-R2c: No nu-r (15 complete), BFMC self-cons, ALL 13         | M*=3.9957 (min=25.03%, tau*=1.999x)
-    Farkas: 0.0686*Mo92 + 0.9314*Mo94 <= 0.1843*Sr84 + 0.0659*Sm144
-R3:  No nu-r (16 models), nom, DROPPING 84Sr (12)          | M*=2.8298 (min=35.34%, tau*=1.682x)
-    Farkas: 0.4530*Mo92 + 0.5470*Mo94 <= 0.0489*Se74 + 0.0746*Kr78 + 0.2299*Ru98
-R4:  No nu-r (16 models), BFMC self-cons, DROPPING 84Sr    | M*=1.8804 (min=53.18%, tau*=1.371x)
-    Farkas: 0.2552*Mo92 + 0.7448*Mo94 <= 0.1269*Se74 + 0.0701*Kr78 + 0.2312*Ru98 + 0.1036*Pd102
-R5:  BNM nu-r (f<=0.0205, P=1), 18 models, nom, ALL 13     | M*=4.8370 (min=20.67%, tau*=2.199x)
-    Farkas: 0.2437*Mo92 + 0.7563*Mo94 <= 0.1131*Sr84 + 0.0707*Ru98 + 0.0137*Pd102 + 0.4513*cap
-R5c: BNM nu-r (f<=0.0205, P=1), 17 complete, nom, ALL 13   | M*=5.4380 (min=18.39%, tau*=2.332x)
-    Farkas: 0.6247*Mo92 + 0.3753*Mo94 <= 0.0118*Se74 + 0.1187*Sr84 + 0.0399*Pd102 + 0.6568*cap
-R6:  BNM nu-r (f<=0.068, P=0.3), 18 models, nom, ALL 13    | M*=4.3831 (min=22.82%, tau*=2.094x)
-    Farkas: 0.2225*Mo92 + 0.7775*Mo94 <= 0.1146*Sr84 + 0.0709*Ru98 + 0.0128*Pd102 + 0.4395*cap
-R6c: BNM nu-r (f<=0.068, P=0.3), 17 complete, nom, ALL 13  | M*=4.6953 (min=21.30%, tau*=2.167x)
-    Farkas: 0.3329*Mo92 + 0.6671*Mo94 <= 0.1519*Sr84 + 0.0278*Pd102 + 0.4897*cap
-R7:  Decoupled nu-r, 18 models, nom, ALL 13                | M*=2.9738 (min=33.63%, tau*=1.724x)
-    Farkas: 0.2075*Mo94 + 0.7925*Ru96 <= 0.1651*Sr84 + 0.1640*Ru98 + 0.0072*Pd102
-R7c: Decoupled nu-r, 17 complete, nom, ALL 13              | M*=3.7852 (min=26.42%, tau*=1.946x)
-    Farkas: 0.0894*Mo94 + 0.9106*Ru96 <= 0.2231*Sr84 + 0.0411*Pd102
-R8:  Decoupled nu-r, 18 models, BFMC self-cons, ALL 13     | M*=2.0307 (min=49.24%, tau*=1.425x)
-    Farkas: 1.0000*Mo94 <= 0.3764*Sr84 + 0.0732*Ru98 + 0.0140*Pd102 + 0.0288*Sm144
-R8c: Decoupled nu-r, 17 complete, BFMC self-cons, ALL 13   | M*=2.1971 (min=45.51%, tau*=1.482x)
-    Farkas: 0.2636*Mo94 + 0.7364*Ru96 <= 0.2302*Sr84 + 0.0810*Pd102 + 0.1439*Sm144
-R9c: Decoupled nu-r + SD-SNIa cap<=6%, 17c, nom, ALL 13    | M*=4.0440 (min=24.73%, tau*=2.011x)
-    Farkas: 1.0000*Ru96 <= 0.2329*Sr84 + 0.6546*cap
+4A. Martinet et al. (2026) Table 2 nominal proxy audit (geom mean vs Fig. 5 Model A vs arith mean):
+    Ens I   15c non-nur : geom M*=5.8676 (tau*=2.422x) | ModA M*=5.8676 (diff=0) | arith M*=6.4109 (tau*=2.532x)
+    Ens I   16  non-nur : geom M*=5.0916 (tau*=2.256x) | ModA M*=5.0916 (diff=0) | arith M*=5.3771 (tau*=2.319x)
+    Ens II  18c non-nur : geom M*=5.2363 (tau*=2.288x) | ModA M*=5.2363 (diff=0) | arith M*=5.4449 (tau*=2.333x)
+    Ens II  19  non-nur : geom M*=4.7854 (tau*=2.188x) | ModA M*=4.7854 (diff=0) | arith M*=4.8976 (tau*=2.213x)
+    Ens III 19c non-nur : geom M*=2.4866 (tau*=1.577x) | ModA M*=2.4866 (diff=0) | arith M*=2.5634 (tau*=1.601x)
+    Ens III 20  non-nur : geom M*=2.3989 (tau*=1.549x) | ModA M*=2.3989 (diff=0) | arith M*=2.4238 (tau*=1.557x)
+
+4A2. Solar-scale check (rescaling Lodders 2003 Friedland nu-p sites onto Lodders 2009):
+    I-R1c   : L09-rescaled Friedland tau*=2.4321x
+    I-R1    : L09-rescaled Friedland tau*=2.2756x
+    II-R1c  : L09-rescaled Friedland tau*=2.2997x
+    II-R1   : L09-rescaled Friedland tau*=2.2120x
+    II-R7c  : L09-rescaled Friedland tau*=1.7894x
+    III-R1c : L09-rescaled Friedland tau*=1.5780x
+    III-R7c : L09-rescaled Friedland tau*=1.2346x
+
+4A3. Exact Rauscher (2016) Table 2 BFMC check (all 13 nuclides exact vs conservative outer non-targets):
+    I-R2c   : exact Rauscher16 Table 2 tau*=1.9997x
+    I-R2    : exact Rauscher16 Table 2 tau*=1.8601x
+    II-R2c  : exact Rauscher16 Table 2 tau*=1.9712x
+    II-R2   : exact Rauscher16 Table 2 tau*=1.8394x
+
+4B. Minimax LP Results & Exact Dual Farkas Certificates (all verified <1e-8 duality, <1e-9 columnwise):
+  I-R1:   EnsI  No nu-r (16m incl HN100), nom       | M*=5.0916 (min=19.64%, tau*=2.256x)
+      Farkas: 0.6762*Mo92 + 0.3238*Mo94 <= 0.0165*Se74 + 0.0835*Sr84 + 0.0662*Ru98 + 0.0256*Pd102 + 0.0045*Sm144
+  I-R1c:  EnsI  No nu-r (15c complete), nom         | M*=5.8676 (min=17.04%, tau*=2.422x)
+      Farkas: 0.6247*Mo92 + 0.3753*Mo94 <= 0.0118*Se74 + 0.1187*Sr84 + 0.0399*Pd102
+  I-R1p:  EnsI  No nu-r (16m), nom +10% vec-pert    | M*=4.6169 (min=21.66%, tau*=2.149x)
+      Farkas: 0.7955*Mo92 + 0.2045*Mo94 <= 0.0193*Se74 + 0.0999*Sr84 + 0.0650*Ru98 + 0.0325*Pd102
+  I-R2:   EnsI  No nu-r (16m), BFMC exact box       | M*=3.4312 (min=29.14%, tau*=1.852x)
+      Farkas: 1.0000*Mo94 <= 0.0042*Se74 + 0.1610*Sr84 + 0.0732*Ru98 + 0.0530*Sm144
+  I-R2c:  EnsI  No nu-r (15c), BFMC exact box       | M*=3.9957 (min=25.03%, tau*=1.999x)
+      Farkas: 0.0686*Mo92 + 0.9314*Mo94 <= 0.1843*Sr84 + 0.0659*Sm144
+  I-R3:   EnsI  No nu-r (16m), nom drop 84Sr        | M*=2.8298 (min=35.34%, tau*=1.682x)
+      Farkas: 0.4530*Mo92 + 0.5470*Mo94 <= 0.0489*Se74 + 0.0746*Kr78 + 0.2299*Ru98
+  I-R5:   EnsI  BNM nu-r (f<=2.05%), 18m, nom       | M*=4.8370 (min=20.67%, tau*=2.199x)
+      Farkas: 0.2437*Mo92 + 0.7563*Mo94 <= 0.1131*Sr84 + 0.0707*Ru98 + 0.0137*Pd102 + 0.4513*cap
+  I-R5c:  EnsI  BNM nu-r (f<=2.05%), 17c, nom       | M*=5.4380 (min=18.39%, tau*=2.332x)
+      Farkas: 0.6247*Mo92 + 0.3753*Mo94 <= 0.0118*Se74 + 0.1187*Sr84 + 0.0399*Pd102 + 0.6568*cap
+  I-R6:   EnsI  BNM nu-r (f<=6.8%), 18m, nom        | M*=4.3831 (min=22.82%, tau*=2.094x)
+      Farkas: 0.2225*Mo92 + 0.7775*Mo94 <= 0.1146*Sr84 + 0.0709*Ru98 + 0.0128*Pd102 + 0.4395*cap
+  I-R6c:  EnsI  BNM nu-r (f<=6.8%), 17c, nom        | M*=4.6953 (min=21.30%, tau*=2.167x)
+      Farkas: 0.3329*Mo92 + 0.6671*Mo94 <= 0.1519*Sr84 + 0.0278*Pd102 + 0.4897*cap
+  I-R7:   EnsI  Decoupled nu-r, 18m, nom            | M*=2.9738 (min=33.63%, tau*=1.724x)
+      Farkas: 0.2075*Mo94 + 0.7925*Ru96 <= 0.1651*Sr84 + 0.1640*Ru98 + 0.0072*Pd102
+  I-R7c:  EnsI  Decoupled nu-r, 17c, nom            | M*=3.7852 (min=26.42%, tau*=1.946x)
+      Farkas: 0.0894*Mo94 + 0.9106*Ru96 <= 0.2231*Sr84 + 0.0411*Pd102
+  I-R8:   EnsI  Decoupled nu-r, 18m, BFMC box       | M*=2.0307 (min=49.24%, tau*=1.425x)
+      Farkas: 1.0000*Mo94 <= 0.3764*Sr84 + 0.0732*Ru98 + 0.0140*Pd102 + 0.0288*Sm144
+  I-R8c:  EnsI  Decoupled nu-r, 17c, BFMC box       | M*=2.1971 (min=45.51%, tau*=1.482x)
+      Farkas: 0.2636*Mo94 + 0.7364*Ru96 <= 0.2302*Sr84 + 0.0810*Pd102 + 0.1439*Sm144
+  I-R9c:  EnsI  Decoupled + SD-SNIa<=6%, 17c, nom   | M*=4.0440 (min=24.73%, tau*=2.011x)
+      Farkas: 1.0000*Ru96 <= 0.2329*Sr84 + 0.6546*cap
+  A-Eichc:Base+Eichler (17c non-nur), nom           | M*=5.3742 (min=18.61%, tau*=2.318x)
+      Farkas: 0.2515*Mo92 + 0.7485*Mo94 <= 0.1617*Sr84 + 0.0199*Pd102 + 0.0044*Cd106
+  A-Eich: Base+Eichler (18m non-nur), nom           | M*=4.9238 (min=20.31%, tau*=2.219x)
+      Farkas: 0.1594*Mo92 + 0.8406*Mo94 <= 0.1215*Sr84 + 0.0716*Ru98 + 0.0074*Pd102 + 0.0026*Cd106
+  A-EA98c:Base+Eichler A<=98 trunc (17c), nom       | M*=4.6381 (min=21.56%, tau*=2.154x)
+      Farkas: 1.0000*Mo94 <= 0.0150*Se74 + 0.1886*Sr84 + 0.0121*Pd102
+  A-G100c:Base+Goriely02_100s only (16c), nom       | M*=3.4217 (min=29.23%, tau*=1.850x)
+      Farkas: 0.8443*Mo92 + 0.1557*Mo94 <= 0.0231*Se74 + 0.0735*Sr84 + 0.1529*Ru96 + 0.0428*Cd106
+  A-G100: Base+Goriely02_100s only (17m), nom       | M*=3.1913 (min=31.33%, tau*=1.786x)
+      Farkas: 0.8052*Mo92 + 0.1948*Mo94 <= 0.0228*Se74 + 0.0613*Sr84 + 0.1602*Ru96 + 0.0348*Ru98 + 0.0343*Cd106
+  II-R1:  EnsII No nu-r (19m incl HN100), nom       | M*=4.7854 (min=20.90%, tau*=2.188x)
+      Farkas: 0.1728*Mo92 + 0.8272*Mo94 <= 0.0091*Kr78 + 0.1179*Sr84 + 0.0714*Ru98 + 0.0094*Pd102 + 0.0011*Cd106
+  II-R1c: EnsII No nu-r (18c complete), nom         | M*=5.2363 (min=19.10%, tau*=2.288x)
+      Farkas: 0.2625*Mo92 + 0.7375*Mo94 <= 0.0075*Kr78 + 0.1586*Sr84 + 0.0216*Pd102 + 0.0032*Cd106
+  II-R1p: EnsII No nu-r (19m), nom +10% vec-pert    | M*=4.1959 (min=23.83%, tau*=2.048x)
+      Farkas: 0.2443*Mo92 + 0.7557*Mo94 <= 0.0105*Kr78 + 0.1476*Sr84 + 0.0707*Ru98 + 0.0096*Pd102
+  II-R2:  EnsII No nu-r (19m), BFMC exact box       | M*=3.3729 (min=29.65%, tau*=1.837x)
+      Farkas: 1.0000*Mo94 <= 0.0018*Se74 + 0.0087*Kr78 + 0.1597*Sr84 + 0.0732*Ru98 + 0.0531*Sm144
+  II-R2c: EnsII No nu-r (18c), BFMC exact box       | M*=3.8811 (min=25.77%, tau*=1.970x)
+      Farkas: 0.0784*Mo92 + 0.9216*Mo94 <= 0.0079*Kr78 + 0.1816*Sr84 + 0.0023*Cd108 + 0.0659*Sm144
+  II-R3:  EnsII No nu-r (19m), nom drop 84Sr        | M*=2.6303 (min=38.02%, tau*=1.622x)
+      Farkas: 0.2531*Mo92 + 0.7469*Mo94 <= 0.0421*Se74 + 0.0847*Kr78 + 0.2534*Ru98
+  II-R5:  EnsII BNM nu-r (f<=2.05%), 21m, nom       | M*=4.5988 (min=21.74%, tau*=2.144x)
+      Farkas: 0.1728*Mo92 + 0.8272*Mo94 <= 0.0091*Kr78 + 0.1179*Sr84 + 0.0714*Ru98 + 0.0094*Pd102 + 0.0011*Cd106 + 0.4136*cap
+  II-R5c: EnsII BNM nu-r (f<=2.05%), 20c, nom       | M*=4.9933 (min=20.03%, tau*=2.235x)
+      Farkas: 0.2625*Mo92 + 0.7375*Mo94 <= 0.0075*Kr78 + 0.1586*Sr84 + 0.0216*Pd102 + 0.0032*Cd106 + 0.4532*cap
+  II-R6:  EnsII BNM nu-r (f<=6.8%), 21m, nom        | M*=4.2177 (min=23.71%, tau*=2.054x)
+      Farkas: 0.1728*Mo92 + 0.8272*Mo94 <= 0.0091*Kr78 + 0.1179*Sr84 + 0.0714*Ru98 + 0.0094*Pd102 + 0.0011*Cd106 + 0.4136*cap
+  II-R6c: EnsII BNM nu-r (f<=6.8%), 20c, nom        | M*=4.5087 (min=22.18%, tau*=2.123x)
+      Farkas: 0.2618*Mo92 + 0.7382*Mo94 <= 0.0076*Kr78 + 0.1583*Sr84 + 0.0239*Pd102 + 0.0014*Cd108 + 0.4509*cap
+  II-R7:  EnsII Decoupled nu-r, 21m, nom            | M*=2.4739 (min=40.42%, tau*=1.573x)
+      Farkas: 0.1804*Mo94 + 0.8196*Ru96 <= 0.0268*Kr78 + 0.1522*Sr84 + 0.1671*Ru98 + 0.0581*Cd108
+  II-R7c: EnsII Decoupled nu-r, 20c, nom            | M*=3.2020 (min=31.23%, tau*=1.789x)
+      Farkas: 0.1440*Mo94 + 0.8560*Ru96 <= 0.0261*Kr78 + 0.2170*Sr84 + 0.0027*Cd106 + 0.0665*Cd108
+  II-R8:  EnsII Decoupled nu-r, 21m, BFMC box       | M*=2.0200 (min=49.50%, tau*=1.421x)
+      Farkas: 1.0000*Mo94 <= 0.0032*Kr78 + 0.3758*Sr84 + 0.0732*Ru98 + 0.0140*Pd102 + 0.0288*Sm144
+  II-R8c: EnsII Decoupled nu-r, 20c, BFMC box       | M*=2.1080 (min=47.44%, tau*=1.452x)
+      Farkas: 0.7938*Mo94 + 0.2062*Ru96 <= 0.0084*Kr78 + 0.3487*Sr84 + 0.0649*Pd102 + 0.0524*Sm144
+  II-R9c: EnsII Decoupled + SD-SNIa<=6%, 20c, nom   | M*=3.2421 (min=30.84%, tau*=1.801x)
+      Farkas: 0.0938*Mo94 + 0.9062*Ru96 <= 0.0275*Kr78 + 0.2056*Sr84 + 0.0725*Cd108 + 0.1278*cap
+  III-R1: EnsIII No nu-r (20m incl HN100), nom      | M*=2.3989 (min=41.69%, tau*=1.549x)
+      Farkas: 0.1295*Mo92 + 0.8705*Mo94 <= 0.1058*Sr84 + 0.2915*Ru96 + 0.0171*Ru98 + 0.0024*Sm144
+  III-R1c:EnsIII No nu-r (19c complete), nom        | M*=2.4866 (min=40.22%, tau*=1.577x)
+      Farkas: 0.6370*Mo92 + 0.3630*Mo94 <= 0.2598*Kr78 + 0.0581*Sr84 + 0.0489*Ru96 + 0.0353*Sm144
+  III-R2: EnsIII No nu-r (20m), BFMC exact box      | M*=1.9530 (min=51.20%, tau*=1.397x)
+      Farkas: 0.2737*Mo92 + 0.7263*Mo94 <= 0.0147*Se74 + 0.1582*Sr84 + 0.2501*Ru96 + 0.0234*Ru98 + 0.0656*Sm144
+  III-R2c:EnsIII No nu-r (19c), BFMC exact box      | M*=2.0222 (min=49.45%, tau*=1.422x)
+      Farkas: 0.3790*Mo92 + 0.6210*Mo94 <= 0.0326*Se74 + 0.1578*Sr84 + 0.2293*Ru96 + 0.0748*Sm144
+  III-R7: EnsIII Decoupled nu-r, 22m, nom           | M*=1.5099 (min=66.23%, tau*=1.229x)
+      Farkas: 1.0000*Mo94 <= 0.3571*Sr84 + 0.2856*Ru96 + 0.0196*Ru98
+  III-R7c:EnsIII Decoupled nu-r, 21c, nom           | M*=1.5243 (min=65.60%, tau*=1.235x)
+      Farkas: 1.0000*Mo94 <= 0.3709*Sr84 + 0.2852*Ru96
+  III-R8: EnsIII Decoupled nu-r, 22m, BFMC box      | M*=1.4427 (min=69.31%, tau*=1.201x)
+      Farkas: 1.0000*Mo94 <= 0.3432*Sr84 + 0.2842*Ru96 + 0.0199*Ru98 + 0.0202*Pd102 + 0.0256*Sm144
+  III-R8c:EnsIII Decoupled nu-r, 21c, BFMC box      | M*=1.4535 (min=68.80%, tau*=1.206x)
+      Farkas: 1.0000*Mo94 <= 0.3488*Sr84 + 0.2846*Ru96 + 0.0323*Pd102 + 0.0224*Sm144
+
+4B2. Exact fixed-solar-cap symmetric tolerance tau*_fix (y_{92,G} <= cap vs ceiling-relative y_{92,G} <= cap*max y):
+    I-R5  (BNM<=2.05%, 18m)   : ceiling-rel tau*=2.199x -> exact fixed-solar-cap tau*_fix=2.227x
+    I-R5c (BNM<=2.05%, 17c)   : ceiling-rel tau*=2.332x -> exact fixed-solar-cap tau*_fix=2.383x
+    I-R6  (BNM<=6.8%,  18m)   : ceiling-rel tau*=2.094x -> exact fixed-solar-cap tau*_fix=2.174x
+    I-R6c (BNM<=6.8%,  17c)   : ceiling-rel tau*=2.167x -> exact fixed-solar-cap tau*_fix=2.295x
+    I-R9c (SD-SNIa<=6%,17c)   : ceiling-rel tau*=2.011x -> exact fixed-solar-cap tau*_fix=2.042x
+    II-R5 (BNM<=2.05%, 21m)   : ceiling-rel tau*=2.144x -> exact fixed-solar-cap tau*_fix=2.167x
+    II-R5c(BNM<=2.05%, 20c)   : ceiling-rel tau*=2.235x -> exact fixed-solar-cap tau*_fix=2.264x
+    II-R6 (BNM<=6.8%,  21m)   : ceiling-rel tau*=2.054x -> exact fixed-solar-cap tau*_fix=2.121x
+    II-R6c(BNM<=6.8%,  20c)   : ceiling-rel tau*=2.123x -> exact fixed-solar-cap tau*_fix=2.209x
+    II-R9c(SD-SNIa<=6%,20c)   : ceiling-rel tau*=1.801x -> exact fixed-solar-cap tau*_fix=1.804x
+
+4C. Active mixture for III-R1c (19c non-nur, nom, tau*=1.577x):
+      W7              : Mo92=  5.5%, Mo94=  2.8%, Ru96=  5.7%, Ru98= 18.3%
+      DDT-a           : Mo92=  0.9%, Mo94=  0.1%, Ru96=  1.3%, Ru98=  1.6%
+      FCO20_1km       : Mo92=  3.2%, Mo94=  6.9%, Ru96=  7.4%, Ru98= 26.2%
+      Eichler_17.0    : Mo92= 19.3%, Mo94=  2.1%, Ru96=  0.4%, Ru98=  0.0%
+      Goriely02_100s  : Mo92= 11.5%, Mo94= 28.3%, Ru96= 85.2%, Ru98=  5.7%
+      Eichler_17.0 supplies 19.3% solar Mo92 (47.9% of mixture Mo92) -> P_eff(92Nb/92Mo)=1.26e-02 (mixture-norm) or 5.09e-03 (solar-norm); Goriely02_100s 92Nb untabulated.
 
 ================================================================================
 PART 5: EXACT FEASIBLE SITE-CLASS SOLAR 92Mo CONTRIBUTIONS AT TOLERANCE tau
 ================================================================================
 
-  [Nominal (18 models)]
-    tau=1.50x: INFEASIBLE
-    tau=1.75x: gamma:[0.0%,2.9%], rot:[0.0%,1.2%], snia:[8.3%,16.5%], alpha:[0.0%,4.6%], nup:[3.9%,8.9%], nur:[75.9%,104.8%]
-    tau=2.00x: gamma:[0.0%,17.6%], rot:[0.0%,11.6%], snia:[0.0%,25.0%], alpha:[0.0%,6.8%], nup:[0.0%,22.3%], nur:[23.6%,158.0%]
-    tau=2.50x: gamma:[0.0%,27.2%], rot:[0.0%,25.2%], snia:[0.0%,40.1%], alpha:[0.0%,8.6%], nup:[0.0%,31.2%], nur:[0.0%,197.6%]
-
-  [Nominal (17 complete models)]
+  [Ens I   (17c), nom]
+    tau=1.25x: INFEASIBLE
     tau=1.50x: INFEASIBLE
     tau=1.75x: INFEASIBLE
     tau=2.00x: gamma:[0.0%,3.0%], rot:[0.0%,1.6%], snia:[6.2%,22.0%], alpha:[0.0%,5.6%], nup:[0.0%,12.8%], nur:[35.9%,139.5%]
-    tau=2.50x: gamma:[0.0%,24.6%], rot:[0.0%,14.8%], snia:[0.0%,36.2%], alpha:[0.0%,8.4%], nup:[0.0%,22.1%], nur:[0.0%,197.6%]
 
-  [BFMC self-cons (18 models)]
-    tau=1.50x: gamma:[0.0%,11.7%], rot:[0.0%,5.8%], snia:[11.2%,21.4%], alpha:[0.0%,14.1%], nup:[0.0%,6.7%], nur:[80.2%,111.7%]
+  [Ens I   (18m), nom]
+    tau=1.25x: INFEASIBLE
+    tau=1.50x: INFEASIBLE
+    tau=1.75x: gamma:[0.0%,2.9%], rot:[0.0%,1.2%], snia:[8.3%,16.5%], alpha:[0.0%,4.6%], nup:[3.9%,8.9%], nur:[75.9%,104.8%]
+    tau=2.00x: gamma:[0.0%,17.6%], rot:[0.0%,11.6%], snia:[0.0%,25.0%], alpha:[0.0%,6.8%], nup:[0.0%,22.3%], nur:[23.6%,158.0%]
+
+  [Ens I   (17c), BFMC exact box]
+    tau=1.25x: INFEASIBLE
+    tau=1.50x: gamma:[0.0%,6.5%], rot:[0.0%,3.1%], snia:[8.5%,20.4%], alpha:[0.0%,9.2%], nup:[0.0%,1.7%], nur:[91.4%,107.2%]
+    tau=1.75x: gamma:[0.0%,35.4%], rot:[0.0%,18.6%], snia:[2.1%,28.3%], alpha:[0.0%,16.6%], nup:[0.0%,9.5%], nur:[40.4%,131.7%]
+    tau=2.00x: gamma:[0.0%,60.8%], rot:[0.0%,32.0%], snia:[0.0%,35.5%], alpha:[0.0%,19.3%], nup:[0.0%,16.4%], nur:[0.0%,154.8%]
+
+  [Ens I   (18m), BFMC exact box]
+    tau=1.25x: INFEASIBLE
+    tau=1.50x: gamma:[0.0%,11.7%], rot:[0.0%,5.8%], snia:[5.5%,21.4%], alpha:[0.0%,14.1%], nup:[0.0%,6.7%], nur:[80.2%,111.7%]
     tau=1.75x: gamma:[0.0%,46.2%], rot:[0.0%,23.2%], snia:[0.0%,29.4%], alpha:[0.0%,17.0%], nup:[0.0%,15.6%], nur:[21.4%,136.8%]
     tau=2.00x: gamma:[0.0%,63.2%], rot:[0.0%,34.6%], snia:[0.0%,37.0%], alpha:[0.0%,19.8%], nup:[0.0%,23.0%], nur:[0.0%,158.0%]
-    tau=2.50x: gamma:[0.0%,79.1%], rot:[0.0%,44.2%], snia:[0.0%,50.4%], alpha:[0.0%,25.0%], nup:[0.0%,31.8%], nur:[0.0%,197.6%]
 
-  [BFMC self-cons (17 complete)]
-    tau=1.50x: gamma:[0.0%,6.5%], rot:[0.0%,3.1%], snia:[17.5%,20.4%], alpha:[0.0%,9.2%], nup:[0.0%,1.7%], nur:[91.4%,107.2%]
-    tau=1.75x: gamma:[0.0%,35.4%], rot:[0.0%,18.6%], snia:[4.4%,28.3%], alpha:[0.0%,16.6%], nup:[0.0%,9.5%], nur:[40.4%,131.7%]
-    tau=2.00x: gamma:[0.0%,60.8%], rot:[0.0%,32.0%], snia:[0.0%,35.5%], alpha:[0.0%,19.3%], nup:[0.0%,16.4%], nur:[0.0%,154.8%]
-    tau=2.50x: gamma:[0.0%,79.1%], rot:[0.0%,44.2%], snia:[0.0%,49.0%], alpha:[0.0%,24.5%], nup:[0.0%,23.3%], nur:[0.0%,197.6%]
+  [Ens II  (20c), nom]
+    tau=1.25x: INFEASIBLE
+    tau=1.50x: INFEASIBLE
+    tau=1.75x: INFEASIBLE
+    tau=2.00x: gamma:[0.0%,11.6%], rot:[0.0%,6.7%], snia:[0.0%,22.2%], alpha:[0.0%,6.2%], nup:[0.0%,13.5%], ccsn2d:[0.0%,29.6%], hedet:[0.0%,1.2%], nur:[26.5%,152.2%]
+
+  [Ens II  (21m), nom]
+    tau=1.25x: INFEASIBLE
+    tau=1.50x: INFEASIBLE
+    tau=1.75x: gamma:[0.0%,9.7%], rot:[0.0%,7.3%], snia:[0.0%,16.7%], alpha:[0.0%,5.5%], nup:[0.9%,14.8%], ccsn2d:[0.0%,33.7%], hedet:[0.0%,1.1%], nur:[57.6%,135.4%]
+    tau=2.00x: gamma:[0.0%,17.7%], rot:[0.0%,14.2%], snia:[0.0%,25.2%], alpha:[0.0%,6.8%], nup:[0.0%,22.5%], ccsn2d:[0.0%,54.3%], hedet:[0.0%,1.3%], nur:[19.9%,158.0%]
+
+  [Ens II  (20c), BFMC exact box]
+    tau=1.25x: INFEASIBLE
+    tau=1.50x: gamma:[0.0%,7.0%], rot:[0.0%,3.4%], snia:[7.1%,20.6%], alpha:[0.0%,13.4%], nup:[0.0%,1.9%], ccsn2d:[0.0%,6.4%], hedet:[0.0%,0.9%], nur:[87.6%,107.2%]
+    tau=1.75x: gamma:[0.0%,35.6%], rot:[0.0%,18.8%], snia:[0.0%,28.3%], alpha:[0.0%,16.6%], nup:[0.0%,9.6%], ccsn2d:[0.0%,34.0%], hedet:[0.0%,1.1%], nur:[36.5%,131.7%]
+    tau=2.00x: gamma:[0.0%,60.8%], rot:[0.0%,32.1%], snia:[0.0%,35.5%], alpha:[0.0%,19.3%], nup:[0.0%,16.5%], ccsn2d:[0.0%,52.8%], hedet:[0.0%,1.3%], nur:[0.0%,154.8%]
+
+  [Ens II  (21m), BFMC exact box]
+    tau=1.25x: INFEASIBLE
+    tau=1.50x: gamma:[0.0%,12.2%], rot:[0.0%,6.1%], snia:[2.2%,21.4%], alpha:[0.0%,14.1%], nup:[0.0%,6.9%], ccsn2d:[0.0%,11.3%], hedet:[0.0%,0.9%], nur:[76.8%,111.7%]
+    tau=1.75x: gamma:[0.0%,46.7%], rot:[0.0%,23.6%], snia:[0.0%,29.4%], alpha:[0.0%,17.0%], nup:[0.0%,15.8%], ccsn2d:[0.0%,43.1%], hedet:[0.0%,1.1%], nur:[18.1%,136.8%]
+    tau=2.00x: gamma:[0.0%,63.2%], rot:[0.0%,34.6%], snia:[0.0%,37.0%], alpha:[0.0%,19.8%], nup:[0.0%,23.0%], ccsn2d:[0.0%,54.6%], hedet:[0.0%,1.3%], nur:[0.0%,158.0%]
+
+  [Ens III (21c), nom]
+    tau=1.25x: gamma:[0.0%,0.8%], rot:[0.0%,0.7%], snia:[0.0%,4.0%], alpha:[0.0%,2.4%], nup:[0.0%,0.7%], ccsn2d:[0.0%,3.0%], hedet:[12.3%,13.6%], nur:[80.3%,87.7%]
+    tau=1.50x: gamma:[0.0%,9.3%], rot:[0.0%,8.5%], snia:[0.0%,17.5%], alpha:[0.0%,5.0%], nup:[0.0%,7.9%], ccsn2d:[0.0%,35.1%], hedet:[3.5%,18.2%], nur:[13.6%,114.7%]
+    tau=1.75x: gamma:[0.0%,14.6%], rot:[0.0%,13.1%], snia:[0.0%,27.7%], alpha:[0.0%,5.9%], nup:[0.0%,12.1%], ccsn2d:[0.0%,46.6%], hedet:[0.9%,22.2%], nur:[0.0%,135.9%]
+    tau=2.00x: gamma:[0.0%,19.5%], rot:[0.0%,17.3%], snia:[0.0%,35.2%], alpha:[0.0%,6.8%], nup:[0.0%,16.0%], ccsn2d:[0.0%,54.3%], hedet:[0.0%,26.0%], nur:[0.0%,156.9%]
+
+  [Ens III (22m), nom]
+    tau=1.25x: gamma:[0.0%,1.2%], rot:[0.0%,1.0%], snia:[0.0%,5.0%], alpha:[0.0%,3.5%], nup:[0.0%,5.0%], ccsn2d:[0.0%,4.4%], hedet:[10.9%,13.6%], nur:[78.5%,90.5%]
+    tau=1.50x: gamma:[0.0%,10.8%], rot:[0.0%,9.3%], snia:[0.0%,18.0%], alpha:[0.0%,5.0%], nup:[0.0%,13.4%], ccsn2d:[0.0%,39.9%], hedet:[1.4%,18.3%], nur:[10.9%,116.3%]
+    tau=1.75x: gamma:[0.0%,16.3%], rot:[0.0%,14.0%], snia:[0.0%,28.4%], alpha:[0.0%,5.9%], nup:[0.0%,18.4%], ccsn2d:[0.0%,47.4%], hedet:[0.0%,22.3%], nur:[0.0%,137.8%]
+    tau=2.00x: gamma:[0.0%,21.1%], rot:[0.0%,18.3%], snia:[0.0%,35.7%], alpha:[0.0%,6.8%], nup:[0.0%,23.1%], ccsn2d:[0.0%,54.8%], hedet:[0.0%,26.0%], nur:[0.0%,158.0%]
+
+  [Ens III (21c), BFMC exact box]
+    tau=1.25x: gamma:[0.0%,9.3%], rot:[0.0%,5.5%], snia:[0.0%,16.6%], alpha:[0.0%,11.5%], nup:[0.0%,2.3%], ccsn2d:[0.0%,9.4%], hedet:[10.1%,14.2%], nur:[55.2%,87.7%]
+    tau=1.50x: gamma:[0.0%,44.4%], rot:[0.0%,19.9%], snia:[0.0%,25.8%], alpha:[0.0%,14.5%], nup:[0.0%,9.8%], ccsn2d:[0.0%,38.4%], hedet:[0.0%,19.4%], nur:[0.0%,114.7%]
+    tau=1.75x: gamma:[0.0%,54.2%], rot:[0.0%,27.3%], snia:[0.0%,33.9%], alpha:[0.0%,17.1%], nup:[0.0%,14.0%], ccsn2d:[0.0%,46.9%], hedet:[0.0%,23.2%], nur:[0.0%,135.9%]
+    tau=2.00x: gamma:[0.0%,62.7%], rot:[0.0%,33.4%], snia:[0.0%,39.3%], alpha:[0.0%,19.7%], nup:[0.0%,17.4%], ccsn2d:[0.0%,54.3%], hedet:[0.0%,26.8%], nur:[0.0%,156.9%]
+
+  [Ens III (22m), BFMC exact box]
+    tau=1.25x: gamma:[0.0%,10.7%], rot:[0.0%,6.3%], snia:[0.0%,16.8%], alpha:[0.0%,11.6%], nup:[0.0%,5.7%], ccsn2d:[0.0%,10.7%], hedet:[9.0%,14.2%], nur:[52.5%,90.5%]
+    tau=1.50x: gamma:[0.0%,46.0%], rot:[0.0%,21.2%], snia:[0.0%,26.2%], alpha:[0.0%,14.6%], nup:[0.0%,14.5%], ccsn2d:[0.0%,39.9%], hedet:[0.0%,19.4%], nur:[0.0%,116.3%]
+    tau=1.75x: gamma:[0.0%,54.7%], rot:[0.0%,28.3%], snia:[0.0%,34.2%], alpha:[0.0%,17.2%], nup:[0.0%,19.6%], ccsn2d:[0.0%,47.4%], hedet:[0.0%,23.2%], nur:[0.0%,137.8%]
+    tau=2.00x: gamma:[0.0%,63.2%], rot:[0.0%,34.6%], snia:[0.0%,39.7%], alpha:[0.0%,19.8%], nup:[0.0%,24.1%], ccsn2d:[0.0%,54.8%], hedet:[0.0%,26.8%], nur:[0.0%,158.0%]
+
+  [Ens III non-nur (19c), nom]
+    tau=1.25x: INFEASIBLE
+    tau=1.50x: INFEASIBLE
+    tau=1.75x: gamma:[0.0%,10.9%], rot:[0.0%,11.0%], snia:[0.0%,23.3%], alpha:[0.0%,3.7%], nup:[0.0%,10.1%], ccsn2d:[9.6%,44.4%], hedet:[12.7%,22.2%]
+    tau=2.00x: gamma:[0.0%,19.3%], rot:[0.0%,16.6%], snia:[0.0%,35.2%], alpha:[0.0%,6.1%], nup:[0.0%,15.2%], ccsn2d:[0.0%,53.3%], hedet:[6.6%,26.0%]
+
+  [Ens III non-nur (19c), BFMC box]
+    tau=1.25x: INFEASIBLE
+    tau=1.50x: gamma:[0.0%,44.4%], rot:[0.0%,19.6%], snia:[4.1%,21.4%], alpha:[0.0%,8.6%], nup:[0.0%,8.3%], ccsn2d:[0.0%,30.2%], hedet:[13.4%,19.4%]
+    tau=1.75x: gamma:[0.0%,54.1%], rot:[0.0%,27.3%], snia:[0.0%,33.1%], alpha:[0.0%,16.1%], nup:[0.0%,14.0%], ccsn2d:[0.0%,45.6%], hedet:[6.1%,23.2%]
+    tau=2.00x: gamma:[0.0%,62.6%], rot:[0.0%,33.4%], snia:[0.0%,39.2%], alpha:[0.0%,19.0%], nup:[0.0%,17.4%], ccsn2d:[0.0%,53.3%], hedet:[0.0%,26.8%]
 
 ================================================================================
 ALL VERIFICATION CHECKS AND EXACT DUALITY ASSERTIONS PASSED (EXIT 0).

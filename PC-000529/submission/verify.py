@@ -3,21 +3,28 @@
 Verification script for PC-000529: Liquid-liquid critical point of bulk supercooled water.
 
 Strictly offline, Python 3 stdlib + numpy + scipy only.
-Reproduces and asserts every numerical result, theorem, and bound in SOLUTION.md:
+Reproduces and asserts every numerical result, theorem, parameter sweep, and bound in SOLUTION.md:
   Part 1: Official IAPWS R10-06(2009) Ice Ih EoS & IAPWS G12-15 (Holten-Sengers-Anisimov 2014)
-          supercooled water EoS verification, exact First-Law (Hess's Law) calorimetric ceiling,
-          thermoelastic stress & acoustic release time, and LDA isochore trajectories
-          (IAPWS G12-15 & TIP4P/2005 TSEOS of Singh et al. 2016).
-  Part 2: Exact 3D-Ising critical-scaling integrability (critical isochore alpha=0.1101,
-          critical isobar 1-1/delta=0.7912, Widom line alpha=0.1101), two-scale-factor
-          universality amplitude ceiling (Kos et al. 2016; Pelissetto & Vicari 2002), and
-          explicit Schofield linear-model parametric 3D-Ising EoS centered at (208 K, 100.2 MPa).
-  Part 3: Exact TNM Secant-Ceiling Theorem (C_bar_V^TNM <= C_V^liq, zero overshoot) and
-          quantitative audit of Pabst & Hassanali (arXiv:2609.26442) vs You et al. (Science 2026).
+          supercooled water EoS verification (restricted strictly to thermodynamically stable
+          kappa_T > 0 states), exact First-Law (Hess's Law) constant-volume and constant-pressure
+          calorimetric ceilings, thermoelastic stress & acoustic release time, and TIP4P/2005
+          LDA isochore trajectory (Singh et al. 2016).
+  Part 2: Exact 3D-Ising critical-scaling integrability (critical isochore/Widom line alpha=0.1101,
+          critical isobar 1-1/delta=0.7912), path- and xi_0-dependent two-scale-factor & Schofield
+          linear-model amplitude tables across xi_0 in [0.10, 0.30] nm and field-mixing slopes
+          c_h in [0.5, 2.5], explicitly contrasting the critical-isochore cap (0.34 J/(g K) for
+          xi_0 >= 0.15 nm) with the critical-isobar excess (1.12 J/(g K) at 0.20 nm; 2.66 J/(g K)
+          at 0.15 nm, exceeding the rescaled rise of 2.45 J/(g K)).
+  Part 3: Exact Two-Part TNM Secant-Ceiling Theorem (universal zero-overshoot ceiling C_V^liq and
+          equilibrated-preparation fictive-temperature ceiling), audit of nominal vs energy-bound-
+          rescaled You et al. data (f_cal = 0.380 -> Pt 7 = 3.813 J/(g K) < 4.13 J/(g K), ratio
+          2.802 < 2.950), audit of Pabst & Hassanali's specific hyperquenched fit (arXiv:2609.26442)
+          on a common secant & rescaled footing, and multi-parameter TNM sweep separating admissible
+          parameter/calibration regimes (which CAN reproduce the rescaled rise) from excluded regimes.
   Part 4: Dynamical accessibility window, Model H & Model A critical slowing down vs
           Mussa-Caupin (arXiv:2307.14479) experimental high-pressure viscosity, Espinosa-Vega-Sanz
           CNT nucleation rates (arXiv:2501.07122, 2003.02755) calibrated to exact experimental
-          T_H(P) (arXiv:1403.6777), KJMA bulk ceiling xi_bulk, and parameter-free fundamental
+          T_H(P) (arXiv:1403.6777), KJMA bulk ceiling xi_bulk, and protocol-independent fundamental
           metastability ceiling xi_fund across all 5 published LLCP candidates.
 """
 
@@ -37,15 +44,15 @@ R_SP = 461.523087        # J/(kg K) (Holten et al. 2014 Table II)
 # =============================================================================
 # MODULE 1: OFFICIAL IAPWS R10-06(2009) ICE Ih & IAPWS G12-15 SUPERCOOLED WATER
 # =============================================================================
-print("=" * 80)
-print("PART 1: IAPWS R10-06(2009) ICE Ih, IAPWS G12-15, TIP4P/2005 TSEOS & HESS'S LAW")
-print("=" * 80)
+print("=" * 84)
+print("PART 1: IAPWS R10-06(2009) ICE Ih, IAPWS G12-15, TIP4P/2005 TSEOS & FIRST-LAW BOUNDS")
+print("=" * 84)
 
 def iapws_ice_ih(T, p_Pa):
     """
     Official IAPWS R10-06(2009) Equation of State 2006 for H2O Ice Ih (Feistel & Wagner 2006).
     Uses the IAPWS-95 reference state s0 (u^L(Tt, pt^num)=0, s^L(Tt, pt^num)=0).
-    Returns dict with g, h, u, s, cp, rho, alpha, beta, kappa_T, kappa_s (all SI).
+    Returns dict with g, h, u, s, cp, cv, rho, alpha, beta, kappa_T, kappa_s, w (all SI).
     """
     Tt = 273.16
     pt = 611.657
@@ -103,7 +110,7 @@ def iapws_ice_ih(T, p_Pa):
     return dict(g=g, h=h, u=u, s=s, cp=cp, cv=cv, rho=rho, alpha=alpha,
                 beta=beta, kappa_T=kappa_T, kappa_s=kappa_s, w=w_sound)
 
-# Verify IAPWS R10-06(2009) against Table 6 of IAPWS_R10_06_Ice.pdf
+# Verify IAPWS R10-06(2009) against Table 6 of IAPWS Ice-2009 release
 ice_checks = [
     (273.16, 611.657, 0.611784135, -0.333444253966e6, -0.333444921197e6, 0.209678431622e4, 916.709492200),
     (273.152519, 101325.0, 0.10134274069e3, -0.333354873637e6, -0.333465403393e6, 0.209671391024e4, 916.721463419),
@@ -121,13 +128,13 @@ assert max_ice_err < 1e-8
 
 # Key Ice Ih values at 135 K and 210 K, normal pressure p0 = 101325 Pa
 ice_135 = iapws_ice_ih(135.0, 101325.0)
-ice_175 = iapws_ice_ih(175.0, 101325.0)
 ice_205 = iapws_ice_ih(204.587, 101325.0)
 ice_210 = iapws_ice_ih(210.0, 101325.0)
 ice_273 = iapws_ice_ih(273.152519, 101325.0)
+cbar_ih_205 = (ice_205['u'] - ice_135['u']) / (1e3 * (204.587 - 135.0))
 print(f"  Ice Ih (135 K, 0.1 MPa): u = {ice_135['u']/1e3:.3f} J/g, cp = {ice_135['cp']/1e3:.4f}, cv = {ice_135['cv']/1e3:.4f} J/(g K), w = {ice_135['w']:.1f} m/s")
 print(f"  Ice Ih (210 K, 0.1 MPa): u = {ice_210['u']/1e3:.3f} J/g, cp = {ice_210['cp']/1e3:.4f}, cv = {ice_210['cv']/1e3:.4f} J/(g K), w = {ice_210['w']:.1f} m/s")
-print(f"  Ice Ih (135->204.6 K) secant C_bar_v = {(ice_205['u']-ice_135['u'])/(1e3*(204.587-135.0)):.4f} J/(g K), Δu = {(ice_205['u']-ice_135['u'])/1e3:.2f} J/g")
+print(f"  Ice Ih (135->204.59 K) secant C_bar_v = {cbar_ih_205:.4f} J/(g K), Δu = {(ice_205['u']-ice_135['u'])/1e3:.2f} J/g")
 print(f"  Ice Ih (135->273.15 K) heating Δu = {(ice_273['u']-ice_135['u'])/1e3:.2f} J/g; + fusion = {-ice_135['u']/1e3:.2f} J/g (u^L(Tt)=0)")
 
 # Exact thermoelastic pressure jump in frozen Ice Ih heated isochorically from 135 K to 210 K:
@@ -252,32 +259,44 @@ assert max_g12_err < 1e-6
 r_liq_tp = iapws_g12_15(273.16, 611.654771007894e-6)
 r_ice_tp = iapws_ice_ih(273.16, 611.654771007894)
 dg_tp = abs(r_liq_tp['g'] - r_ice_tp['g'])
-print(f"  Triple point consistency check: |g^L - g^Ih| = {dg_tp:.4f} J/kg, u^L(Tt) = {r_liq_tp['u']:.4f} J/kg, s^L(Tt) = {r_liq_tp['s']:.5f} J/(kg K)")
-assert dg_tp < 5.0 and abs(r_liq_tp['s']) < 1e-2
+print(f"  Triple point alignment: |g^L - g^Ih| = {dg_tp:.5f} J/kg, u^L(Tt) = {r_liq_tp['u']:.5f} J/kg, s^L(Tt) = {r_liq_tp['s']:.5f} J/(kg K)")
+assert dg_tp < 1e-2 and abs(r_liq_tp['s']) < 1e-3
 
-# Exact First-Law (Hess's Law) Strict Upper Bound on Delta u(LDA 135 K -> equilibrium liquid T, P)
-# Since Ice Ih is the globally stable phase at (135 K, 0.1 MPa) and LDA crystallizes exothermically,
-# u_LDA(135 K) > u_Ih(135 K), so Delta u(LDA 135 K -> liq T, P) < u_liq(T, P) - u_Ih(135 K, 0.1 MPa).
-print("\n  Exact First-Law Upper Bound: Δu_max = u_liq(T, P) - u_Ih(135 K, 0.1 MPa) [ZERO free parameters]:")
-u_ih_135 = ice_135['u'] # J/kg
+# Exact First-Law (Hess's Law) Ceilings on strictly thermodynamically stable G12-15 states (kappa_T > 0, cP >= cV > 0).
+# Note: (210 K, 0.1 MPa) lies below G12-15's critical temperature (228.2 K) where G12-15 extrapolates to kappa_T < 0,
+# so we strictly restrict First-Law bounds to verified stable G12-15 states!
+r_210_01_chk = iapws_g12_15(210.0, 0.101325)
+assert r_210_01_chk['kappa_T'] < 0.0  # confirm G12-15 instability at (210 K, 0.1 MPa) -> omitted from bounds
+
+print("\n  Exact First-Law Ceilings on verified thermodynamically stable IAPWS G12-15 states (κ_T > 0, c_P >= c_V > 0):")
+print("    Δu_max(135 K,p0 -> T,P) = u_liq(T,P) - u_Ih(135 K,p0)  [constant-V / zero-work bound]")
+print("    Δh_max(135 K,P  -> T,P) = h_liq(T,P) - h_Ih(135 K,P)   [constant-P isobaric bound]")
+u_ih_135 = ice_135['u']
 hess_results = {}
 for label, T, P in [
-    ("LDL-rich eq. (210 K, 0.1 MPa)",  210.0, 0.101325),
-    ("HDL eq. (210 K, 100 MPa)",       210.0, 100.0),
-    ("HDL eq. (210 K, 150 MPa)",       210.0, 150.0),
-    ("HDL eq. (210 K, 200 MPa)",       210.0, 200.0),
-    ("Supercooled (235.15 K, 0.1 MPa)", 235.15, 0.101325),
+    ("HDL eq. (210 K, 100 MPa)",          210.0,  100.0),
+    ("HDL eq. (210 K, 150 MPa)",          210.0,  150.0),
+    ("HDL eq. (210 K, 200 MPa)",          210.0,  200.0),
+    ("Supercooled (235.15 K, 0.1 MPa)",   235.15, 0.101325),
     ("Normal liquid (273.15 K, 0.1 MPa)", 273.15, 0.101325),
 ]:
     rl = iapws_g12_15(T, P)
+    assert rl['kappa_T'] > 0.0 and rl['cP'] >= rl['cV'] > 0.0
+    ice_at_P = iapws_ice_ih(135.0, P * 1e6)
     du_max_Jg = (rl['u'] - u_ih_135) / 1e3
-    dh_max_Jg = (rl['h'] - ice_135['h']) / 1e3
+    dh_max_Jg = (rl['h'] - ice_at_P['h']) / 1e3
     cbar_u = du_max_Jg / (T - 135.0)
     cbar_h = dh_max_Jg / (T - 135.0)
     hess_results[label] = (du_max_Jg, cbar_u, dh_max_Jg, cbar_h, rl['cV']/1e3, rl['cP']/1e3, rl['rho'])
-    print(f"    {label:35s}: Δu_max={du_max_Jg:6.1f} J/g (C̄_V_max={cbar_u:4.2f} J/gK), Δh_max={dh_max_Jg:6.1f} J/g (C̄_P_max={cbar_h:4.2f} J/gK), cV={rl['cV']/1e3:.2f}, ρ={rl['rho']:.1f}")
+    print(f"    {label:35s}: Δu_max={du_max_Jg:6.2f} J/g (C̄_V={cbar_u:4.2f}), Δh_max(P)={dh_max_Jg:6.2f} J/g (C̄_P={cbar_h:4.2f}), cV={rl['cV']/1e3:.2f}, cP={rl['cP']/1e3:.2f}, ρ={rl['rho']:.1f}")
 
-# Check acoustic release time across You et al. film (d_eff = 35.3 um / cos(20 deg) = 37.5655 um)
+# Experimental LDA crystallization enthalpy (Handa, Mishima & Whalley 1986, J. Chem. Phys. 84, 2766):
+# heat evolved in reported Tian-Calvet run = 1425 J/mol (LDA -> Ice Ic) + 35.5 J/mol (Ice Ic -> Ih) = 1460.5 J/mol
+du_lda_ih_exp = 1460.5 / (M_H2O * 1e3)  # J/g (~81.1 J/g)
+print(f"  Experimental LDA excess internal energy above Ice Ih (Handa, Mishima & Whalley 1986: 1425+35.5 = 1460.5 J/mol = {du_lda_ih_exp:.1f} J/g):")
+print(f"    Implied Δu(LDA 135 K -> HDL 210 K, 100 MPa) ≈ {hess_results['HDL eq. (210 K, 100 MPa)'][0] - du_lda_ih_exp:.1f} J/g (C̄_V ≈ {(hess_results['HDL eq. (210 K, 100 MPa)'][0] - du_lda_ih_exp)/75.082:.2f} J/(g K))")
+
+# Acoustic release time across You et al. film (d_eff = 35.3 um / cos(20 deg) = 37.5655 um)
 d_eff_m = 35.3e-6 / np.cos(np.deg2rad(20.0))
 t_ac_ice = d_eff_m / ice_210['w']
 t_ac_liq = d_eff_m / iapws_g12_15(235.15, 0.101325)['w']
@@ -305,7 +324,6 @@ def tip4p_rho(T, P_MPa):
         if fe(1e-15)*fe(xl-1e-12) <= 0: cs.append(brentq(fe, 1e-15, xl-1e-12))
         if fe(xh+1e-12)*fe(1-1e-15) <= 0: cs.append(brentq(fe, xh+1e-12, 1-1e-15))
         xe = min(cs, key=lambda x: x*L+x*np.log(x)+(1-x)*np.log(1-x)+w*x*(1-x)) if cs else brentq(fe, 1e-15, 1-1e-15)
-    # Analytical dGh/d(dP) = dGA/d(dP) + Th * (xe * dL/d(dP) + xe*(1-xe) * dw/d(dP))
     Bp = sum(v * n * (dT**m) * (dP**(n-1)) for (m,n), v in C_T.items() if n >= 1)
     Lp = lam_T*(a_T + b_T*dT)
     wp = w0_T / Th
@@ -319,11 +337,11 @@ print(f"  TIP4P/2005 LDA isochore (ρ=940 kg/m³): P(185 K)={P_lda_185:.1f} MPa,
 assert P_lda_185 < 50.0 and P_lda_210 < 0.0 and P_lda_260 < P_lda_210
 
 # =============================================================================
-# MODULE 2: 3D-ISING INTEGRABILITY, TWO-SCALE-FACTOR UNIVERSALITY & LINEAR MODEL
+# MODULE 2: 3D-ISING INTEGRABILITY, ISOCHORE VS ISOBAR SENSITIVITY & LINEAR MODEL
 # =============================================================================
-print("\n" + "=" * 80)
-print("PART 2: 3D-ISING INTEGRABILITY, TWO-SCALE-FACTOR UNIVERSALITY & LINEAR MODEL")
-print("=" * 80)
+print("\n" + "=" * 84)
+print("PART 2: 3D-ISING INTEGRABILITY & PATH-/xi_0-DEPENDENT ISOCHORE VS ISOBAR BOUNDS")
+print("=" * 84)
 
 # Exact conformal-bootstrap 3D-Ising critical exponents (Kos et al. 2016, arXiv:1603.04436)
 ETA_3D = 0.0362978
@@ -343,176 +361,185 @@ print(f"  Critical isobar divergence exponent 1 - 1/δ = {EXP_ISOBAR:.6f} < 1 (s
 print(f"  Two-scale-factor universal invariants (Pelissetto & Vicari 2002): Q^+={Q_PLUS:.5f} (R_ξ^+={R_XI_PLUS:.5f}), A^+/A^-={U0_RATIO:.3f}")
 assert ALPHA_3D < 1.0 and EXP_ISOBAR < 1.0
 
-# Quantitative two-scale-factor amplitude ceiling on isochoric C_V at rho_c = 1010 kg/m^3, Tc = 208 K
-rhoc_llcp = 1010.0
-Tc_you = 208.0
-T0_lda = 135.0
-t0_lda = (Tc_you - T0_lda) / Tc_you
-print(f"\n  Two-Scale-Factor Universality Bounds on Isochoric C_V (ρ_c={rhoc_llcp:.0f} kg/m³, T_c={Tc_you:.0f} K, T_0={T0_lda:.0f} K):")
-tsf_bounds = {}
-for xi0_nm in [0.13, 0.15, 0.20, 0.30]:
-    xi0 = xi0_nm * 1e-9
-    # C_V^sing / (kB * V) = A^+ * |t|^{-alpha} with alpha * A^+ * xi_0^3 = Q^+
-    # => specific heat amplitude A_C^+ [J/(g K)] = (kB / (rhoc * xi0^3)) * (Q^+ / alpha) / 1000
-    AC_p = (KB / (rhoc_llcp * xi0**3)) * (Q_PLUS / ALPHA_3D) / 1000.0
-    AC_m = AC_p / U0_RATIO
-    dCV_1K_p = AC_p * ((1.0 / Tc_you)**(-ALPHA_3D) - 1.0)
-    dCV_1K_m = AC_m * ((1.0 / Tc_you)**(-ALPHA_3D) - 1.0)
-    # Exact secant integral of A_C * (t^{-alpha} - 1) over [0, t0]:
-    sec_fac = t0_lda**(-ALPHA_3D) / (1.0 - ALPHA_3D) - 1.0
-    dCV_sec_p = AC_p * sec_fac
-    dCV_sec_m = AC_m * sec_fac
-    tsf_bounds[xi0_nm] = (AC_p, AC_m, dCV_1K_p, dCV_1K_m, dCV_sec_p, dCV_sec_m)
-    print(f"    ξ_0={xi0_nm:.2f} nm: A_C^+={AC_p:.3f}, A_C^-={AC_m:.3f} J/(gK) | ΔC_V^diff(1K)=+{dCV_1K_p:.2f}/+{dCV_1K_m:.2f} | ΔC̄_V^sec(135→208K)=+{dCV_sec_p:.3f}/+{dCV_sec_m:.3f} J/(gK)")
-
 # Exact Schofield Linear-Model Parametric 3D-Ising EoS centered at (Tc=208 K, Pc=100.2 MPa)
-# Linear model: r_field = R*(1 - b^2 * theta^2), h_field = a_lm * R^(beta*delta) * theta * (1 - theta^2)
-# Order parameter: M = k_lm * R^beta * theta
-# Singular Gibbs potential density f_sing(r, h) = -a_lm * k_lm * R^(2-alpha) * f_0(theta)
-# where b^2 = (delta - 3) / ((delta - 1)*(1 - 2*beta))
 b2_lm = (DELTA_3D - 3.0) / ((DELTA_3D - 1.0) * (1.0 - 2.0 * BETA_3D))
-# Exact linear-model scaling function f0(theta) = f_00 + f_02*theta^2 + f_04*theta^4 determined by
-# (df_sing/dh)_r = -M and homogeneity:
-# Wait: exact Schofield-Litster-Ho (1969) / Anisimov-Sengers coefficients:
-# f_0(theta) satisfies: 2*(2-alpha)*b2*theta*(1-theta^2)*... -> exact closed form:
-# Let s0 = -b2*(1 - 2*beta)*(2 - alpha), ... let's derive directly from exact ODE:
-# dh = a_lm * R^(beta*delta) * [beta*delta * theta*(1-theta^2) dR/R + (1 - 3*theta^2) dtheta]
-# dr = R * [(1 - b2*theta^2) dR/R - 2*b2*theta dtheta]
-# At dr = 0: dR/R = 2*b2*theta / (1 - b2*theta^2) dtheta
-# Since df_sing = -M dh (at dr=0) and f_sing = -a_lm*k_lm * R^(2-alpha) * p(theta):
-# (2-alpha)*p(theta)*(2*b2*theta/(1-b2*theta^2)) + p'(theta) = theta * [beta*delta*theta*(1-theta^2)*2*b2*theta/(1-b2*theta^2) + (1 - 3*theta^2)]
-# Substitute p(theta) = p0 + p2*theta^2 + p4*theta^4 and match powers of theta after multiplying by (1 - b2*theta^2):
-#   theta^1: 2*p2 + 2*(2-alpha)*b2*p0 = 1
-#   theta^3: 4*p4 - 2*b2*p2 + 2*(2-alpha)*b2*p2 = -3 - b2 + 2*b2*beta*delta
-#   theta^5: -4*b2*p4 + 2*(2-alpha)*b2*p4 = 3*b2 - 2*b2*beta*delta
-# Note 2-alpha = beta*(delta+1), so let's solve these 3 linear equations exactly!
 p4_lm = (3.0 - 2.0*BETA_3D*DELTA_3D) / (2.0*(2.0 - ALPHA_3D) - 4.0)
 p2_lm = (-3.0 - b2_lm + 2.0*b2_lm*BETA_3D*DELTA_3D - 4.0*p4_lm) / (2.0*b2_lm*(1.0 - ALPHA_3D))
 p0_lm = (1.0 - 2.0*p2_lm) / (2.0*(2.0 - ALPHA_3D)*b2_lm)
+lm_amp_cv = (2.0 - ALPHA_3D) * (1.0 - ALPHA_3D) * p0_lm
 
-# Verify exact Schofield ODE residual to machine precision!
 for th_test in [0.0, 0.3, 0.7, 1.0, 1.1]:
     p_val = p0_lm + p2_lm*th_test**2 + p4_lm*th_test**4
     dp_val = 2.0*p2_lm*th_test + 4.0*p4_lm*th_test**3
     lhs = (2.0 - ALPHA_3D)*2.0*b2_lm*th_test*p_val + (1.0 - b2_lm*th_test**2)*dp_val
     rhs = th_test*(2.0*b2_lm*BETA_3D*DELTA_3D*(th_test**2)*(1.0 - th_test**2) + (1.0 - b2_lm*th_test**2)*(1.0 - 3.0*th_test**2))
-    assert abs(lhs - rhs) < 1e-13, f"Schofield ODE mismatch: {abs(lhs-rhs)}"
+    assert abs(lhs - rhs) < 1e-13
 
 def linear_model_solve(r_val, h_val):
     """Solve Schofield linear model for (R, theta) given (r_val, h_val) in 1-phase region."""
-    # r = R*(1 - b2*theta^2), h = a_lm * R^(beta*delta) * theta * (1 - theta^2)
-    # Using a_lm = 1.0 (scaling absorbed into h_val):
     if abs(h_val) < 1e-30:
-        if r_val >= 0:
-            return r_val, 0.0
-        else:
-            # Coexistence boundary |theta| = 1
-            return -r_val / (b2_lm - 1.0), 1.0
+        return (r_val, 0.0) if r_val >= 0 else (-r_val / (b2_lm - 1.0), 1.0)
     sgn = 1.0 if h_val >= 0 else -1.0
     ha = abs(h_val)
-    # Equation for u = theta in (0, 1):
-    # If r > 0: theta in (0, 1/sqrt(b2)); if r = 0: theta = 1/sqrt(b2); if r < 0: theta in (1/sqrt(b2), 1)
     th_iso = 1.0 / np.sqrt(b2_lm)
     if abs(r_val) < 1e-30:
         th = th_iso
         R = (ha / (th * (1.0 - th**2)))**(1.0 / (BETA_3D * DELTA_3D))
         return R, sgn * th
     elif r_val > 0:
-        # R = r / (1 - b2*th^2) => f(th) = (r/(1-b2*th^2))^(beta*delta)*th*(1-th^2) - ha = 0 on (0, th_iso)
-        def eq_pos(th):
-            return (r_val / (1.0 - b2_lm*th**2))**(BETA_3D*DELTA_3D) * th * (1.0 - th**2) - ha
-        th = brentq(eq_pos, 0.0, th_iso - 1e-14, xtol=1e-14, rtol=1e-14)
-        R = r_val / (1.0 - b2_lm*th**2)
-        return R, sgn * th
+        th = brentq(lambda th: (r_val / (1.0 - b2_lm*th**2))**(BETA_3D*DELTA_3D) * th * (1.0 - th**2) - ha,
+                    0.0, th_iso - 1e-14, xtol=1e-14, rtol=1e-14)
+        return r_val / (1.0 - b2_lm*th**2), sgn * th
     else:
-        # r < 0: R = (-r)/(b2*th^2 - 1) on (th_iso, 1)
-        def eq_neg(th):
-            return ((-r_val) / (b2_lm*th**2 - 1.0))**(BETA_3D*DELTA_3D) * th * (1.0 - th**2) - ha
-        th = brentq(eq_neg, th_iso + 1e-14, 1.0 - 1e-14, xtol=1e-14, rtol=1e-14)
-        R = (-r_val) / (b2_lm*th**2 - 1.0)
-        return R, sgn * th
+        th = brentq(lambda th: ((-r_val) / (b2_lm*th**2 - 1.0))**(BETA_3D*DELTA_3D) * th * (1.0 - th**2) - ha,
+                    th_iso + 1e-14, 1.0 - 1e-14, xtol=1e-14, rtol=1e-14)
+        return (-r_val) / (b2_lm*th**2 - 1.0), sgn * th
 
 def lm_free_energy_and_derivs(r_val, h_val):
-    """Exact singular potential f_sing = -R^(2-alpha)*p(theta) and derivatives (-df/dr, -df/dh, d2f)."""
+    """Exact singular potential f_sing = -R^(2-alpha)*p(theta) and derivatives (-df/dr, -df/dh, chi)."""
     R, th = linear_model_solve(r_val, h_val)
     p = p0_lm + p2_lm*th**2 + p4_lm*th**4
     f_sing = -(R**(2.0 - ALPHA_3D)) * p
-    # Exact analytical first & second derivatives via Jacobian of (r, h) -> (R, th):
-    # dr/dR = 1 - b2*th^2, dr/dth = -2*b2*R*th
-    # dh/dR = beta*delta * R^(beta*delta-1) * th*(1-th^2), dh/dth = R^(beta*delta) * (1 - 3*th^2)
-    M = (R**BETA_3D) * th  # = -df_sing/dh
-    # Chi = (dM/dh)_r:
+    M = (R**BETA_3D) * th
     J = (1.0 - b2_lm*th**2)*(1.0 - 3.0*th**2) + 2.0*b2_lm*BETA_3D*DELTA_3D*(th**2)*(1.0 - th**2)
     dR_dh = (2.0*b2_lm*R*th) / (R**(BETA_3D*DELTA_3D) * J)
     dth_dh = (1.0 - b2_lm*th**2) / (R**(BETA_3D*DELTA_3D) * J)
     chi = BETA_3D*(R**(BETA_3D - 1.0))*th*dR_dh + (R**BETA_3D)*dth_dh
-    # Specific-heat-like second derivative -d^2 f_sing / dr^2 at fixed h:
-    # First get entropy-like s_sing = -df_sing/dr:
     dp = 2.0*p2_lm*th + 4.0*p4_lm*th**3
     dR_dr = (1.0 - 3.0*th**2) / J
     dth_dr = -(BETA_3D*DELTA_3D * th * (1.0 - th**2)) / (R * J)
     s_sing = (2.0 - ALPHA_3D)*(R**(1.0 - ALPHA_3D))*p*dR_dr + (R**(2.0 - ALPHA_3D))*dp*dth_dr
     return f_sing, M, s_sing, chi, R, th
 
-# Verify exact 3D-Ising scaling exponents numerically along BOTH Widom line (h=0) and Critical Isobar (P=Pc -> h = c1*t, r = c2*t)!
-# Field mixing at LLCP (Tc=208 K, Pc=100.2 MPa): LLT slope (dP/dT)_c = -10 MPa/K
-# Dimensionless ordering field h = lam*(dT + a*dP), thermal field r = w0*dP (athermal) or r = -dT + w0'*dP (regular)
-# Along Widom line (h=0, r = t > 0):
+# Verify exact 3D-Ising scaling exponents numerically along BOTH Widom line (h=0) and Critical Isobar (P=Pc)
 rs_w = np.array([1e-5, 1e-4, 1e-3, 1e-2])
 chis_w = np.array([lm_free_energy_and_derivs(rv, 0.0)[3] for rv in rs_w])
-s_w = np.array([lm_free_energy_and_derivs(rv, 0.0)[2] for rv in rs_w])
-# Numerical ds_sing/dr = -d2f/dr2 ~ r^(-alpha)
-cv_w = []
-for rv in rs_w:
-    eps = 1e-4 * rv
-    cv_w.append((lm_free_energy_and_derivs(rv+eps, 0.0)[2] - lm_free_energy_and_derivs(rv-eps, 0.0)[2])/(2*eps))
-cv_w = np.array(cv_w)
+cv_w = np.array([(lm_free_energy_and_derivs(rv*(1+1e-4), 0.0)[2] - lm_free_energy_and_derivs(rv*(1-1e-4), 0.0)[2])/(2e-4*rv) for rv in rs_w])
 slope_gamma = -np.polyfit(np.log(rs_w), np.log(chis_w), 1)[0]
 slope_alpha = -np.polyfit(np.log(rs_w), np.log(cv_w), 1)[0]
 
-# Along Critical Isobar (P = Pc => dP = 0, so h = lam*t, r = -t, with |h| >> |r|^(beta*delta) as t -> 0!):
-# Subleading correction scales as t^(1 - 1/(beta*delta)) = t^0.3605, so test deep asymptotic range [1e-10, 1e-7]:
 ts_iso = np.array([1e-10, 1e-9, 1e-8, 1e-7])
 chis_iso = np.array([lm_free_energy_and_derivs(-tv, 1.5*tv)[3] for tv in ts_iso])
 slope_isobar = -np.polyfit(np.log(ts_iso), np.log(chis_iso), 1)[0]
-print(f"\n[PASS] Schofield 3D-Ising Linear Model verified numerically:")
+print(f"\n[PASS] Schofield 3D-Ising Linear Model verified numerically (ODE residual < 1e-13):")
 print(f"    Widom line (h=0):        chi ~ r^(-{slope_gamma:.5f}) [exact γ={GAMMA_3D:.5f}], C_V^sing ~ r^(-{slope_alpha:.5f}) [exact α={ALPHA_3D:.5f}]")
 print(f"    Critical isobar (P=Pc):  C_P^sing ~ |t|^(-{slope_isobar:.5f}) [exact 1-1/δ={EXP_ISOBAR:.5f}]")
-assert abs(slope_gamma - GAMMA_3D) < 1e-4
-assert abs(slope_alpha - ALPHA_3D) < 1e-3
-assert abs(slope_isobar - EXP_ISOBAR) < 1e-3
+assert abs(slope_gamma - GAMMA_3D) < 1e-4 and abs(slope_alpha - ALPHA_3D) < 1e-3 and abs(slope_isobar - EXP_ISOBAR) < 1e-3
 
-# Verify strict finiteness of integrated singular enthalpy along critical isobar P=Pc from t0=0.351 down to t_min -> 0!
-# Exact scaling of the tail is \int_0^eps t^{-(1-1/delta)} dt \propto eps^(1/delta) -> 0 (1/delta = 0.20878 > 0).
-# Calibrate k_lm*a_lm to physical two-scale-factor amplitude at xi_0 = 0.20 nm (A_C^+ = 0.292 J/(g K))
-lm_amp_cv = (2.0 - ALPHA_3D) * (1.0 - ALPHA_3D) * p0_lm
-scale_phys = tsf_bounds[0.20][0] / lm_amp_cv  # scales f_sing to J/(g K) * Tc units
-ts_int = np.geomspace(1e-12, t0_lda, 6000)
-cp_sing_iso = np.array([scale_phys * (1.5**2) * lm_free_energy_and_derivs(-tv, -1.5*tv)[3] for tv in ts_int])
-dh_sing_iso = Tc_you * np.trapezoid(cp_sing_iso, ts_int) # J/g
-# Also compare exact analytical order-parameter endpoint delta_H = Tc * scale_phys * 1.5 * |M(-t0, -1.5*t0)| (for fixed r=0 isotherm)
+# Full xi_0 sensitivity table: Critical Isochore (two-scale-factor universal) vs Critical Isobar (Schofield, c_h=1.5)
+rhoc_llcp = 1010.0
+Tc_you = 208.0
+T0_lda = 135.0
+t0_lda = (Tc_you - T0_lda) / Tc_you
+ts_int = np.geomspace(1e-12, t0_lda, 4000)
+chi_isobar_c15 = np.array([lm_free_energy_and_derivs(-tv, -1.5*tv)[3] for tv in ts_int])
+int_isobar_c15 = Tc_you * np.trapezoid((1.5**2) * chi_isobar_c15, ts_int)
+# Tail convergence check on critical isobar:
 mask_1e8 = ts_int >= 1e-8
-dh_sing_1e8 = Tc_you * np.trapezoid(cp_sing_iso[mask_1e8], ts_int[mask_1e8])
-tail_1e12_to_1e8 = dh_sing_iso - dh_sing_1e8
-# Expected tail decay ratio between [1e-12, 1e-8] and [1e-8, 1e-4] is 10^(-4/delta) = 0.1462
 mask_1e4 = ts_int >= 1e-4
-tail_1e8_to_1e4 = dh_sing_1e8 - Tc_you * np.trapezoid(cp_sing_iso[mask_1e4], ts_int[mask_1e4])
-tail_ratio = tail_1e12_to_1e8 / tail_1e8_to_1e4
+dh_1e8 = Tc_you * np.trapezoid((1.5**2) * chi_isobar_c15[mask_1e8], ts_int[mask_1e8])
+dh_1e4 = Tc_you * np.trapezoid((1.5**2) * chi_isobar_c15[mask_1e4], ts_int[mask_1e4])
+tail_ratio = (int_isobar_c15 - dh_1e8) / (dh_1e8 - dh_1e4)
 expected_tail_ratio = 10.0**(-4.0 / DELTA_3D)
-cbar_p_sing = dh_sing_iso / (Tc_you - T0_lda)
-print(f"    Critical isobar integrated singular ΔH^sing(135→208 K, ξ_0=0.20 nm): {dh_sing_iso:.2f} J/g -> ΔC̄_P^sing = +{cbar_p_sing:.3f} J/(g K) (FINITE!)")
-print(f"    Tail convergence ratio [1e-12,1e-8]/[1e-8,1e-4] = {tail_ratio:.5f} [exact 10^(-4/δ) = {expected_tail_ratio:.5f}]")
+print(f"    Critical-isobar tail ratio [1e-12,1e-8]/[1e-8,1e-4] = {tail_ratio:.5f} [exact 10^(-4/δ) = {expected_tail_ratio:.5f}]")
 assert abs(tail_ratio - expected_tail_ratio) < 5e-3
 
+# Incremental critical-isobar secant jump from Pt 3 (204.587 K) to Tc (208.0 K)
+t3_you = (Tc_you - 204.587) / Tc_you
+mask_t3 = ts_int >= t3_you
+int_isobar_135_2046 = Tc_you * np.trapezoid((1.5**2) * chi_isobar_c15[mask_t3], ts_int[mask_t3])
+
+# Exact full thermodynamic Schofield enthalpy identity H_sing(t)/G0 = f_sing(t) + (1-t)*df/dt
+# along critical isobar (r = -t, h = -c_h*t), retaining ALL 3 chain-rule terms (C_rr + 2*c_h*dM/dr + c_h^2*chi)
+# AND exact T/Tc = (1-t) prefactor, where H_sing(Tc) = 0 identically:
+def lm_H_sing_full(t_pos, c_h):
+    f_s, M_s, s_s, _, _, _ = lm_free_energy_and_derivs(-t_pos, -c_h * t_pos)
+    # Note s_s = -df/dr and M_s = -df/dh, so df/dt = -(df/dr) - c_h*(df/dh) = s_s + c_h*M_s
+    df_dt = s_s + c_h * M_s
+    return f_s + (1.0 - t_pos) * df_dt
+
+# Cross-check exact FTC enthalpy identity on [t_min, t0] against direct numerical integration of (1-t)*(-d^2f/dt^2)
+H_t0_c15 = lm_H_sing_full(t0_lda, 1.5)
+H_t3_c15 = lm_H_sing_full(t3_you, 1.5)
+t_min_chk = 1e-8
+H_tmin_c15 = lm_H_sing_full(t_min_chk, 1.5)
+ts_chk = np.geomspace(t_min_chk, t0_lda, 1500)
+d2f_neg_chk = []
+for tv in ts_chk:
+    eps = 1e-5 * tv
+    _, Mp, sp, _, _, _ = lm_free_energy_and_derivs(-(tv+eps), -1.5*(tv+eps))
+    _, Mm, sm, _, _, _ = lm_free_energy_and_derivs(-(tv-eps), -1.5*(tv-eps))
+    d2f_neg_chk.append(-((sp + 1.5*Mp) - (sm + 1.5*Mm)) / (2.0 * eps))
+ftc_quad_err = abs(np.trapezoid((1.0 - ts_chk) * np.array(d2f_neg_chk), ts_chk) - (H_tmin_c15 - H_t0_c15)) / abs(H_t0_c15)
+assert ftc_quad_err < 1e-4, f"Schofield FTC check failed: rel err = {ftc_quad_err}"
+
+# Critical-isochore factors:
+#  (a) t=1-subtracted critical excess C_V^ex(t) = A_C^± (|t|^-alpha - 1): sec_fac = t0^-alpha/(1-alpha) - 1
+#  (b) strictly background-constant-independent excess above C_V(135 K): t0^-alpha * alpha/(1-alpha)
+#  (c) strictly background-constant-independent Pt 3 (204.59 K) -> Tc (208 K) secant rise
+sec_fac_iso = t0_lda**(-ALPHA_3D) / (1.0 - ALPHA_3D) - 1.0
+sec_fac_above_T0 = (t0_lda**(-ALPHA_3D)) * ALPHA_3D / (1.0 - ALPHA_3D)
+sec_fac_pt3_Tc = t3_you * (t3_you**(-ALPHA_3D) - t0_lda**(-ALPHA_3D)) / ((1.0 - ALPHA_3D) * (t0_lda - t3_you))
+print(f"    Schofield exact full-enthalpy FTC vs quadrature rel err = {ftc_quad_err:.2e}")
+print(f"\n  Path- & ξ_0-Specific 3D-Ising Singular Secant Bounds (ρ_c={rhoc_llcp:.0f} kg/m³, T_c={Tc_you:.0f} K, 135→208 K):")
+print(f"  {'ξ_0(nm)':>7s} | {'A_C^+':>6s} | {'Isoch ΔC̄_V^+/^-':>15s} | {'Isoch Pt3→Tc':>12s} | {'Isobar χ-only (jmp)':>19s} | {'Isobar FULL (jmp)':>19s} | {'ΔH_χ / ΔH_full':>15s}")
+tsf_table = {}
+for xi0_nm in [0.10, 0.13, 0.15, 0.17, 0.20, 0.25, 0.30]:
+    xi0 = xi0_nm * 1e-9
+    AC_p = (KB / (rhoc_llcp * xi0**3)) * (Q_PLUS / ALPHA_3D) / 1000.0
+    AC_m = AC_p / U0_RATIO
+    dCV_sec_p = AC_p * sec_fac_iso
+    dCV_sec_m = AC_m * sec_fac_iso
+    dCV_above_T0_m = AC_m * sec_fac_above_T0
+    dCV_pt3_Tc_m = AC_m * sec_fac_pt3_Tc
+    scale_phys = AC_p / lm_amp_cv
+    G0_phys = scale_phys * Tc_you
+    # Leading ordering-susceptibility (c_h^2 * chi) critical-isobar integral at T=Tc:
+    dh_iso = scale_phys * int_isobar_c15
+    cbar_p_iso = dh_iso / (Tc_you - T0_lda)
+    cbar_p_2046 = scale_phys * int_isobar_135_2046 / (204.587 - T0_lda)
+    jump_p_iso = cbar_p_iso - cbar_p_2046
+    # Exact full thermodynamic critical-isobar enthalpy (all 3 chain-rule terms + T/Tc):
+    dh_full = -G0_phys * H_t0_c15
+    cbar_p_full = dh_full / (Tc_you - T0_lda)
+    cbar_p_full_2046 = G0_phys * (H_t3_c15 - H_t0_c15) / (204.587 - T0_lda)
+    jump_p_full = cbar_p_full - cbar_p_full_2046
+    tsf_table[xi0_nm] = (AC_p, AC_m, dCV_sec_p, dCV_sec_m, cbar_p_iso, dh_iso, jump_p_iso,
+                         cbar_p_full, dh_full, jump_p_full, dCV_above_T0_m, dCV_pt3_Tc_m)
+    print(f"  {xi0_nm:7.2f} | {AC_p:6.3f} | {dCV_sec_p:+6.3f}/{dCV_sec_m:+6.3f} | {dCV_pt3_Tc_m:+12.3f} | {cbar_p_iso:+7.3f} ({jump_p_iso:+7.3f}) | {cbar_p_full:+7.3f} ({jump_p_full:+7.3f}) | {dh_iso:6.1f} / {dh_full:6.1f}")
+print(f"    (Background-indep. critical-isochore excess above C_V(135K): +{tsf_table[0.15][10]:.3f} at ξ_0=0.15 nm, +{tsf_table[0.20][10]:.3f} at 0.20 nm; unsubtracted A_C^- t0^-α/(1-α) = +{tsf_table[0.15][1]*(sec_fac_iso+1.0):.3f} at 0.15 nm)")
+
+# Explicitly assert the key numbers from Reviewer Point 2 + exact full-enthalpy values!
+assert abs(tsf_table[0.15][3] - 0.339) < 0.002   # Critical isochore cap at xi_0 = 0.15 nm (~0.34 J/(g K))
+assert abs(tsf_table[0.15][11] - 0.032) < 0.002  # Background-indep critical-isochore Pt3->Tc jump at xi_0 = 0.15 nm
+assert abs(tsf_table[0.20][4] - 1.122) < 0.005   # Critical isobar (chi-only) at xi_0 = 0.20 nm (~1.12 J/(g K))
+assert abs(tsf_table[0.15][4] - 2.661) < 0.010   # Critical isobar (chi-only) at xi_0 = 0.15 nm (~2.66 J/(g K) > 2.45 J/(g K))
+assert abs(tsf_table[0.20][7] - 2.273) < 0.010   # Critical isobar (exact full thermo) at xi_0 = 0.20 nm
+assert abs(tsf_table[0.15][7] - 5.389) < 0.015   # Critical isobar (exact full thermo) at xi_0 = 0.15 nm
+
+# Also print sensitivity of critical-isobar ΔC̄_P^sing (both χ-only and exact full thermo) to field-mixing slope c_h
+print("\n  Sensitivity of Critical-Isobar ΔC̄_P^sing(135→208 K) to field-mixing slope c_h (h = -c_h t, r = -t):")
+for c_h in [0.5, 1.0, 1.5, 2.0, 2.5]:
+    chi_ch = np.array([lm_free_energy_and_derivs(-tv, -c_h*tv)[3] for tv in ts_int])
+    int_ch = Tc_you * np.trapezoid((c_h**2) * chi_ch, ts_int) / (Tc_you - T0_lda)
+    v20 = (tsf_table[0.20][0] / lm_amp_cv) * int_ch
+    v15 = (tsf_table[0.15][0] / lm_amp_cv) * int_ch
+    H0_ch = lm_H_sing_full(t0_lda, c_h)
+    H3_ch = lm_H_sing_full(t3_you, c_h)
+    f20 = -(tsf_table[0.20][0] / lm_amp_cv) * Tc_you * H0_ch / (Tc_you - T0_lda)
+    f15 = -(tsf_table[0.15][0] / lm_amp_cv) * Tc_you * H0_ch / (Tc_you - T0_lda)
+    j15 = f15 - (tsf_table[0.15][0] / lm_amp_cv) * Tc_you * (H3_ch - H0_ch) / (204.587 - T0_lda)
+    print(f"    c_h = {c_h:3.1f}: ξ_0=0.20 nm -> χ-only +{v20:5.3f}, full +{f20:5.3f} | ξ_0=0.15 nm -> χ-only +{v15:5.3f}, full +{f15:5.3f} (Pt3→Tc +{j15:5.3f})")
+
 # =============================================================================
-# MODULE 3: EXACT TNM SECANT-CEILING THEOREM & AUDIT OF PABST-HASSANALI (2609.26442)
+# MODULE 3: TWO-PART TNM SECANT-CEILING THEOREM & MULTI-PARAMETER TNM AUDIT
 # =============================================================================
-print("\n" + "=" * 80)
-print("PART 3: EXACT TNM SECANT-CEILING THEOREM & AUDIT OF arXiv:2609.26442")
-print("=" * 80)
+print("\n" + "=" * 84)
+print("PART 3: TWO-PART TNM SECANT-CEILING THEOREM, RESCALED AUDIT & PARAMETER SWEEP")
+print("=" * 84)
 
 # Exact 7 experimental points of You et al. (Science 2026) as plotted in arXiv:2609.26442 Fig. 1
-# Extracted directly from PDF vector stream of 10runs_heatCapacity-trMSD-dipole.pdf (T [K], ±dT, C_bar_V [J/(g K)], ±dC)
+# Verified directly from PDF vector stream of 10runs_heatCapacity-trMSD-dipole.pdf (T [K], ±dT, C_bar_V [J/(g K)], ±dC)
 YOU_EXP_2026 = np.array([
     [174.832, 15.66,  3.7283, 0.3339],
     [196.545,  9.61,  3.3687, 0.1646],
@@ -522,41 +549,42 @@ YOU_EXP_2026 = np.array([
     [205.034,  4.74,  9.0975, 0.2101],
     [210.082,  2.57, 10.0371, 0.1227],
 ])
-# Parameters from arXiv:2609.26442 lines 71-73:
 alpha_ir = 50.0 # cm^-1
 d_eff_cm = 35.3e-4 / np.cos(np.deg2rad(20.0))
 A_abs = 1.0 - np.exp(-alpha_ir * d_eff_cm)
 rho_lda = 0.94 # g/cm^3
-du_exp = YOU_EXP_2026[:,2] * (YOU_EXP_2026[:,0] - 135.0) # J/g
-I0_exp = du_exp * (d_eff_cm * rho_lda / A_abs)           # J/cm^2
+du_exp = YOU_EXP_2026[:,2] * (YOU_EXP_2026[:,0] - 135.0)
+I0_exp = du_exp * (d_eff_cm * rho_lda / A_abs)
 
-# Scale-invariant ratios between Pt 3 (204.59 K) and Pt 7 (210.08 K):
 ratio_I0 = I0_exp[6] / I0_exp[2]
 ratio_Cbar = YOU_EXP_2026[6, 2] / YOU_EXP_2026[2, 2]
-dCbar_exp = YOU_EXP_2026[6, 2] - YOU_EXP_2026[2, 2]
+dCbar_nom = YOU_EXP_2026[6, 2] - YOU_EXP_2026[2, 2]
 Cv_diff_fd = (du_exp[6] - du_exp[2]) / (YOU_EXP_2026[6, 0] - YOU_EXP_2026[2, 0])
-# Calibration factor normalizing Pt 3 (135 -> 204.6 K) to exact Ice Ih calorimetry (1.443 J/(g K))
-cbar_ih_205 = (ice_205['u'] - ice_135['u']) / (1e3 * (204.587 - 135.0))
+
+# Linear fluence rescaling normalizing Pt 3 (135 -> 204.59 K) to Ice Ih baseline (1.3609 J/(g K))
 f_cal_lda = cbar_ih_205 / YOU_EXP_2026[2, 2]
-du_pt7_rescaled = du_exp[6] * f_cal_lda
-Cv_diff_rescaled = Cv_diff_fd * f_cal_lda
-# Compare Pt 7 nominal deposited energy against First-Law ceiling at 210 K & 273.15 K
+Cbar_res = YOU_EXP_2026[:, 2] * f_cal_lda
+du_res = du_exp * f_cal_lda
+dCbar_res = Cbar_res[6] - Cbar_res[2]
+Cv_diff_res = Cv_diff_fd * f_cal_lda
 du_hess_210_100 = hess_results["HDL eq. (210 K, 100 MPa)"][0]
+dh_hess_210_100 = hess_results["HDL eq. (210 K, 100 MPa)"][2]
 du_hess_273 = hess_results["Normal liquid (273.15 K, 0.1 MPa)"][0]
-T_eq_at_754 = 273.15 + (du_exp[6] - du_hess_273) / 4.184 # equilibrium T if 753.6 J/g went into Ice Ih at 135 K
+T_eq_at_754 = 273.15 + (du_exp[6] - du_hess_273) / 4.184
 
-print(f"  You et al. (2026) Pt 3 (204.59 K): C̄_V={YOU_EXP_2026[2,2]:.3f} J/(gK), Δu={du_exp[2]:.1f} J/g, I0={I0_exp[2]:.2f} J/cm²")
-print(f"  You et al. (2026) Pt 7 (210.08 K): C̄_V={YOU_EXP_2026[6,2]:.3f} J/(gK), Δu={du_exp[6]:.1f} J/g, I0={I0_exp[6]:.2f} J/cm²")
-print(f"  Observed jump (Pt 3 → Pt 7): ΔC̄_V = +{dCbar_exp:.3f} J/(gK), scale-invariant ratios I0(7)/I0(3)={ratio_I0:.3f}, C̄_V(7)/C̄_V(3)={ratio_Cbar:.3f}")
-print(f"  Implied finite-difference C_V^diff(204.6→210.1 K) = {Cv_diff_fd:.1f} J/(gK) (rescaled to Ice Ih baseline f_cal={f_cal_lda:.3f}: {Cv_diff_rescaled:.1f} J/(gK))")
-print(f"  Nominal Pt 7 energy {du_exp[6]:.1f} J/g exceeds 210 K/100 MPa Ice-Ih→HDL ceiling ({du_hess_210_100:.1f} J/g) by {du_exp[6]/du_hess_210_100:.2f}x")
-print(f"  and exceeds 273.15 K liquid ceiling ({du_hess_273:.1f} J/g) -> would heat Ice Ih(135 K) to T_eq ≈ {T_eq_at_754:.1f} K (+{T_eq_at_754-273.15:.1f} °C)!")
-du_step_rescaled = du_pt7_rescaled - cbar_ih_205 * (YOU_EXP_2026[2, 0] - 135.0)
-print(f"  Even after linear rescaling (f_cal={f_cal_lda:.3f}), Δu_rescaled(Pt 7)={du_pt7_rescaled:.1f} J/g (step +{du_step_rescaled:.1f} J/g over 5.5 K -> C_V^diff={Cv_diff_rescaled:.1f} J/(gK)),")
-print(f"  which already consumes {100.0*du_pt7_rescaled/du_hess_210_100:.1f}% of the Ice-Ih→HDL ceiling (violated for any LDA excess energy Δu_LDA-Ih > {du_hess_210_100 - du_pt7_rescaled:.1f} J/g = {(du_hess_210_100 - du_pt7_rescaled)*M_H2O:.2f} kJ/mol)!")
-assert du_exp[6] > du_hess_273 and ratio_I0 > 3.0 and (du_hess_210_100 - du_pt7_rescaled) < 35.0
+print("  You et al. (2026) nominal vs energy-bound-rescaled (f_cal = {:.5f} ≈ 0.380):".format(f_cal_lda))
+for i in range(7):
+    print(f"    Pt {i+1}: T={YOU_EXP_2026[i,0]:7.3f} ± {YOU_EXP_2026[i,1]:5.2f} K | C̄_nom={YOU_EXP_2026[i,2]:6.3f} (Δu={du_exp[i]:5.1f} J/g) | C̄_res={Cbar_res[i]:5.3f} J/(g K) (Δu_res={du_res[i]:5.1f} J/g)")
+print(f"  Pt 3 -> Pt 7 nominal jump:  +{dCbar_nom:.3f} J/(g K) [ENERGETICALLY IMPOSSIBLE: {du_exp[6]:.1f} J/g exceeds 210 K/100 MPa Δu_max={du_hess_210_100:.1f} J/g by {du_exp[6]/du_hess_210_100:.2f}x, Δh_max={dh_hess_210_100:.1f} J/g by {du_exp[6]/dh_hess_210_100:.2f}x, 273 K Δu_max={du_hess_273:.1f} J/g by {du_exp[6]/du_hess_273:.2f}x -> T_eq≈{T_eq_at_754:.1f} K]")
+print(f"  Pt 3 -> Pt 7 rescaled jump: +{dCbar_res:.3f} J/(g K) (Pt 3 = {Cbar_res[2]:.3f} -> Pt 7 = {Cbar_res[6]:.3f} J/(g K), ratio = {ratio_Cbar:.3f}, I0 ratio = {ratio_I0:.3f})")
+print(f"  Implied finite-difference C_V^diff(204.6->210.1 K): {Cv_diff_fd:.1f} J/(g K) nominal; {Cv_diff_res:.1f} J/(g K) rescaled")
+print(f"  Rescaled Pt 7 energy {du_res[6]:.1f} J/g consumes {100.0*du_res[6]/du_hess_210_100:.1f}% of Ice-Ih->HDL(100 MPa) ceiling (margin {du_hess_210_100-du_res[6]:.1f} J/g = {(du_hess_210_100-du_res[6])*M_H2O:.2f} kJ/mol vs exp. Δu_LDA-Ih ≈ {du_lda_ih_exp:.1f} J/g = 1.46 kJ/mol)")
+print(f"  KEY CHECK vs Quantum TNM ceiling (4.13 J/(g K)): Pt 7_res = {Cbar_res[6]:.3f} < 4.13 AND ratio = {ratio_Cbar:.3f} < 4.13/1.40 = {4.13/1.40:.3f} (< 4.13/1.361 = {4.13/Cbar_res[2]:.3f})")
+print(f"  KEY CHECK vs Critical-Isobar (ξ_0=0.15 nm, c_h=1.5): ΔC̄_P^sing = +{tsf_table[0.15][4]:.3f} J/(g K) > rescaled rise +{dCbar_res:.3f} J/(g K)!")
+assert du_exp[6] > du_hess_273 and Cbar_res[6] < 4.13 and ratio_Cbar < 4.13/1.40
+assert tsf_table[0.15][4] > dCbar_res  # Reviewer Point 2 key verification!
 
-# Exact VFT data points from arXiv:2609.26442 Fig. 3 inset (MB-pol isochore)
+# --- Exact VFT fit to arXiv:2609.26442 Fig. 3 inset (MB-pol isochore) ---
 VFT_PABST = np.array([
     [370.0, 1.4544e-12], [350.0, 2.0502e-12], [330.0, 2.9403e-12],
     [310.0, 4.8536e-12], [290.0, 9.2719e-12], [270.0, 2.2720e-11],
@@ -570,13 +598,14 @@ Tg_pabst = T0_p + D_p / np.log(100.0 / tau0_p)
 tau_210_pabst = tau0_p * np.exp(D_p / (210.0 - T0_p))
 print(f"\n  VFT fit to arXiv:2609.26442 Fig. 3 inset: τ0={tau0_p:.3e} s, D={D_p:.2f} K, T0={T0_p:.2f} K -> Tg={Tg_pabst:.2f} K, τ(210 K)={tau_210_pabst*1e9:.1f} ns")
 
-def solve_tnm_exact(q_heat, q_cool=75.0, T_start=220.0, T_anneal=210.0, t_anneal_ns=20.0,
-                    T_init=135.0, T_end=300.0, Cg=4.56, dC=2.72, x_nl=0.85, beta=0.77, dT_step=0.5):
-    """Exact Boltzmann-superposition TNM solver (correct inner sum k=j..n)."""
-    T_hist = [T_start]
-    dt_hist = [0.0]
-    for T in np.arange(T_start - dT_step, T_anneal - 1e-9, -dT_step):
-        T_hist.append(T); dt_hist.append((dT_step / q_cool) * 1e-9)
+def solve_tnm_full(q_heat, q_cool=75.0, T_start=220.0, T_anneal=210.0, t_anneal_ns=20.0,
+                   T_init=135.0, T_end=300.0, Cg=4.56, dC=2.72, x_nl=0.85, beta=0.77,
+                   tau0=tau0_p, D=D_p, T0_vft=T0_p, dT_step=0.5):
+    """Exact Boltzmann-superposition TNM solver (correct inner sum k=j..n) for full cool+anneal+heat."""
+    T_hist = [T_start]; dt_hist = [0.0]
+    if T_start > T_anneal + 1e-9:
+        for T in np.arange(T_start - dT_step, T_anneal - 1e-9, -dT_step):
+            T_hist.append(T); dt_hist.append((dT_step / q_cool) * 1e-9)
     if t_anneal_ns > 0:
         for _ in range(40):
             T_hist.append(T_anneal); dt_hist.append((t_anneal_ns / 40.0) * 1e-9)
@@ -586,18 +615,16 @@ def solve_tnm_exact(q_heat, q_cool=75.0, T_start=220.0, T_anneal=210.0, t_anneal
     for T in np.arange(T_init + dT_step, T_end + 1e-9, dT_step):
         T_hist.append(T); dt_hist.append((dT_step / q_heat) * 1e-9)
     T_hist = np.array(T_hist); dt_hist = np.array(dt_hist)
-    dT = np.diff(T_hist)
-    N = len(T_hist)
+    dT = np.diff(T_hist); N = len(T_hist)
     Tf = np.zeros(N); Tf[0] = T_hist[0]
     xi = np.zeros(N)
     for n in range(1, N):
-        exp_arg = x_nl*D_p/max(T_hist[n]-T0_p, 1.0) + (1.0-x_nl)*D_p/max(Tf[n-1]-T0_p, 1.0)
-        tau_k = tau0_p * np.exp(min(exp_arg, 500.0))
+        exp_arg = x_nl*D/max(T_hist[n]-T0_vft, 0.5) + (1.0-x_nl)*D/max(Tf[n-1]-T0_vft, 0.5)
+        tau_k = tau0 * np.exp(min(exp_arg, 500.0))
         xi[n] = xi[n-1] + dt_hist[n] / tau_k
         dxi = xi[n] - xi[:n]
         Tf[n] = T_hist[0] + np.sum(dT[:n] * (1.0 - np.exp(-(dxi**beta))))
     Th = T_hist[i_heat:]; Tfh = Tf[i_heat:]
-    # Exact differential C_V on step midpoints & exact trapezoidal integral vs analytical identity:
     Cv_step = Cg + dC * np.diff(Tfh) / np.diff(Th)
     U_num = np.concatenate([[0.0], np.cumsum(Cv_step * np.diff(Th))])
     U_ana = Cg*(Th - T_init) + dC*(Tfh - Tfh[0])
@@ -605,35 +632,74 @@ def solve_tnm_exact(q_heat, q_cool=75.0, T_start=220.0, T_anneal=210.0, t_anneal
     Cdiff = Cg + dC * np.gradient(Tfh, Th)
     return Th, Tfh, Cdiff, Csec_ana, np.max(np.abs(U_num - U_ana))
 
-# Verify Theorem 1 across wide TNM parameter sweep (x, beta, q_heat, t_anneal)
+# Verify Theorem 1A (universal zero-overshoot ceiling <= C_V^liq) across 48 parameter combinations
 max_id_err = 0.0
-max_sec_excess_over_Cliq = -1e9
+max_sec_excess = -1e9
 for x_nl in [0.3, 0.6, 0.85, 1.0]:
     for beta in [0.4, 0.77, 1.0]:
         for q_h in [0.5, 4.16, 13.0, 50.0]:
-            Th, Tfh, Cdiff, Csec, id_err = solve_tnm_exact(q_h, x_nl=x_nl, beta=beta, dT_step=1.0)
+            Th, Tfh, Cdiff, Csec, id_err = solve_tnm_full(q_h, x_nl=x_nl, beta=beta, dT_step=1.0)
             max_id_err = max(max_id_err, id_err)
-            max_sec_excess_over_Cliq = max(max_sec_excess_over_Cliq, np.max(Csec) - (4.56 + 2.72))
+            max_sec_excess = max(max_sec_excess, np.max(Csec) - (4.56 + 2.72))
 
-print(f"\n[PASS] Exact TNM Secant-Ceiling Theorem verified over 48 parameter combinations:")
-print(f"    Max |U_num - U_exact_analytical| = {max_id_err:.2e} J/g")
-print(f"    Max (C̄_V^TNM - C_V^liq) across ALL runs = {max_sec_excess_over_Cliq:.4f} J/(gK) <= 0 (STRICT ZERO-OVERSHOOT CEILING!)")
-assert max_id_err < 1e-11
-assert max_sec_excess_over_Cliq <= 1e-12
+# Verify Theorem 1B (Abel-convexity ceiling Tf_n <= T_n when T_0 <= T_n, AND exact remainder bound when T_0 > T_n)
+rng = np.random.default_rng(2026)
+max_abel_viol = -1e9
+for _ in range(2000):
+    m = rng.integers(1, 15); nh = rng.integers(1, 15)
+    Tend = rng.uniform(160.0, 300.0)
+    T0 = rng.uniform(136.0, Tend)
+    Tinit = 135.0
+    Tc = np.sort(rng.uniform(Tinit, T0, m-1))[::-1]
+    Th_r = np.sort(rng.uniform(Tinit, Tend, nh-1))
+    T_all = np.concatenate([[T0], Tc, [Tinit], Th_r, [Tend]])
+    dT_r = np.diff(T_all)
+    dxi_r = 10.0**rng.uniform(-4, 1, len(dT_r))
+    xi_r = np.concatenate([[0.0], np.cumsum(dxi_r)])
+    beta_r = rng.uniform(0.3, 1.0)
+    w_n = 1.0 - np.exp(-((xi_r[-1] - xi_r[:-1])**beta_r))
+    Tf_n = T0 + np.sum(dT_r * w_n)
+    max_abel_viol = max(max_abel_viol, Tf_n - Tend)
 
-# Run exact protocol of 2609.26442 (x=0.85, beta=0.77, q=4.16 & 13 K/ns) on BOTH classical MB-pol & quantum water baselines
+max_abel_rem_viol = -1e9
+for _ in range(2000):
+    m = rng.integers(2, 15); nh = rng.integers(1, 15)
+    Tend = rng.uniform(160.0, 260.0)
+    T0 = rng.uniform(Tend + 1.0, 340.0)
+    Tinit = 135.0
+    Tc = np.sort(rng.uniform(Tinit, T0, m-1))[::-1]
+    Th_r = np.sort(rng.uniform(Tinit, Tend, nh-1))
+    T_all = np.concatenate([[T0], Tc, [Tinit], Th_r, [Tend]])
+    dT_r = np.diff(T_all)
+    dxi_r = 10.0**rng.uniform(-4, 1, len(dT_r))
+    xi_r = np.concatenate([[0.0], np.cumsum(dxi_r)])
+    beta_r = rng.uniform(0.3, 1.0)
+    w_n = 1.0 - np.exp(-((xi_r[-1] - xi_r[:-1])**beta_r))
+    Tf_n = T0 + np.sum(dT_r * w_n)
+    p_idx = int(np.max(np.where(T_all[:m] > Tend)[0]))
+    rem_bound = (T0 - Tend) * np.exp(-((xi_r[-1] - xi_r[p_idx])**beta_r))
+    max_abel_rem_viol = max(max_abel_rem_viol, Tf_n - (Tend + rem_bound))
+
+print(f"\n[PASS] Exact Two-Part TNM Secant-Ceiling Theorem verified:")
+print(f"    Theorem 1A (Universal):      max |U_num - U_ana| = {max_id_err:.2e} J/g; max (C̄_V^TNM - C_V^liq) = {max_sec_excess:.4f} <= 0 across 48 runs")
+print(f"    Theorem 1B (Abel T0<=T):     max (Tf(T) - T) = {max_abel_viol:.4e} <= 0 across 2000 random monotonic cool+heat histories")
+print(f"    Theorem 1B (Abel T0>T rem):  max [Tf(T) - (T + (T0-T)exp(-(ξ_n-ξ_p)^β))] = {max_abel_rem_viol:.4e} <= 0 across 2000 random histories")
+assert max_id_err < 1e-11 and max_sec_excess <= 1e-12 and max_abel_viol <= 1e-12 and max_abel_rem_viol <= 1e-12
+
+# Audit Pabst & Hassanali's specific MD & TNM protocol (arXiv:2609.26442, Tf0 ≈ 210 K) on a COMMON SECANT & RESCALED FOOTING
+print("\n  Audit of Pabst & Hassanali's specific hyperquenched protocol (arXiv:2609.26442, Tf0 ≈ 210 K):")
+pabst_t_peaks = {}
 for label, Cg_v, dC_v in [("Classical DNN@MB-pol baseline", 4.56, 2.72),
-                          ("Real quantum water baseline",   1.40, 2.73)]:
-    Th4, Tfh4, Cd4, Cs4, _ = solve_tnm_exact(4.16, Cg=Cg_v, dC=dC_v, t_anneal_ns=25.0)
-    Th13, Tfh13, Cd13, Cs13, _ = solve_tnm_exact(13.0, Cg=Cg_v, dC=dC_v, t_anneal_ns=25.0)
+                          ("Quantum-recalibrated baseline", 1.40, 2.73)]:
+    Th4, Tfh4, Cd4, Cs4, _ = solve_tnm_full(4.16, Cg=Cg_v, dC=dC_v, t_anneal_ns=25.0)
+    Th13, Tfh13, Cd13, Cs13, _ = solve_tnm_full(13.0, Cg=Cg_v, dC=dC_v, t_anneal_ns=25.0)
     ip4, ip13 = np.argmax(Cd4), np.argmax(Cd13)
-    print(f"  TNM [{label}, Cg={Cg_v:.2f}, Cliq={Cg_v+dC_v:.2f} J/(gK)]:")
-    print(f"    q= 4.16 K/ns: diff peak={Cd4[ip4]:.2f} J/(gK) at {Th4[ip4]:.1f} K | secant at peak={Cs4[ip4]:.2f}, at 300 K={Cs4[-1]:.2f} J/(gK) (max rise +{Cs4[-1]-Cg_v:.2f})")
-    print(f"    q=13.00 K/ns: diff peak={Cd13[ip13]:.2f} J/(gK) at {Th13[ip13]:.1f} K | secant at peak={Cs13[ip13]:.2f}, at 300 K={Cs13[-1]:.2f} J/(gK) (max rise +{Cs13[-1]-Cg_v:.2f})")
-    assert np.max(Cs4) < Cg_v + dC_v and np.max(Cs13) < Cg_v + dC_v
+    pabst_t_peaks[label] = (Cs4[ip4] - Cg_v, Cs4[-1] - Cg_v, Tfh4[0])
+    print(f"    [{label}, Cg={Cg_v:.2f}, Cliq={Cg_v+dC_v:.2f}, Tf0={Tfh4[0]:.2f} K]:")
+    print(f"      q= 4.16 K/ns: diff peak={Cd4[ip4]:.2f} at {Th4[ip4]:.1f} K | secant at peak={Cs4[ip4]:.2f} (rise +{Cs4[ip4]-Cg_v:.3f}), at 300 K={Cs4[-1]:.2f} (rise +{Cs4[-1]-Cg_v:.2f})")
+    print(f"      q=13.00 K/ns: diff peak={Cd13[ip13]:.2f} at {Th13[ip13]:.1f} K | secant at peak={Cs13[ip13]:.2f} (rise +{Cs13[ip13]-Cg_v:.3f}), at 300 K={Cs13[-1]:.2f} (rise +{Cs13[-1]-Cg_v:.2f})")
 
-# Exact MD 4 K/ns curve from arXiv:2609.26442 Fig. 1 (sampled at 15 key anchor nodes from PDF vector extraction,
-# reproducing exact integral): T_start=175 K (flat Cg=4.544 below 175 K), peak 8.813 at 230.56 K, 7.276 at 300 K
+# Exact MD 4 K/ns curve from arXiv:2609.26442 Fig. 1 (15 anchor nodes from PDF vector stream)
 MD4_ANCHORS = np.array([
     [135.0, 4.544], [175.0, 4.544], [190.0, 4.550], [200.0, 4.598], [210.0, 4.809],
     [220.0, 5.557], [225.0, 6.800], [230.56, 8.813], [235.0, 8.250], [240.0, 7.875],
@@ -641,27 +707,114 @@ MD4_ANCHORS = np.array([
 ])
 U_md4 = np.concatenate([[0.0], np.cumsum(0.5*(MD4_ANCHORS[1:,1]+MD4_ANCHORS[:-1,1])*np.diff(MD4_ANCHORS[:,0]))])
 Csec_md4 = U_md4[1:] / (MD4_ANCHORS[1:,0] - 135.0)
-csec_at_230 = np.interp(230.56, MD4_ANCHORS[1:,0], Csec_md4)
-csec_at_300 = Csec_md4[-1]
-ratio_md_vs_exp = dCbar_exp / (csec_at_230 - 4.544)
-print(f"  Direct secant integration of Pabst-Hassanali MD 4 K/ns curve:")
-print(f"    Differential peak = 8.813 J/(gK) at 230.6 K -> SECANT at 230.6 K = {csec_at_230:.3f} J/(gK) (rise +{csec_at_230-4.544:.3f} J/(gK))")
-print(f"    SECANT at 300.0 K = {csec_at_300:.3f} J/(gK) (max rise +{csec_at_300-4.544:.3f} J/(gK))")
-print(f"    Ratio of You et al. secant jump (+{dCbar_exp:.2f}) to MD 4 K/ns secant rise at peak (+{csec_at_230-4.544:.2f}): {ratio_md_vs_exp:.1f}x")
-assert ratio_md_vs_exp > 15.0
+csec_md4_peak = np.interp(230.56, MD4_ANCHORS[1:,0], Csec_md4)
+rise_md4_peak = csec_md4_peak - 4.544
+rise_tnm_q_peak = pabst_t_peaks["Quantum-recalibrated baseline"][0]
+ratio_res_vs_md4 = dCbar_res / rise_md4_peak
+ratio_res_vs_tnm_q = dCbar_res / rise_tnm_q_peak
+print(f"    Secant-integrated MD 4 K/ns curve: peak 8.813 at 230.6 K -> secant {csec_md4_peak:.3f} (rise +{rise_md4_peak:.3f} J/(g K)), at 300 K = {Csec_md4[-1]:.3f} (rise +{Csec_md4[-1]-4.544:.3f})")
+print(f"    Honest comparison against RESCALED You et al. jump (+{dCbar_res:.3f} J/(g K)):")
+print(f"      Rescaled jump / MD 4 K/ns peak secant rise = {ratio_res_vs_md4:.2f}x;  Rescaled jump / Quantum-TNM peak rise = {ratio_res_vs_tnm_q:.2f}x")
+assert 6.0 < ratio_res_vs_md4 < 7.0 and 5.5 < ratio_res_vs_tnm_q < 6.5
+
+# Analytical Fictive-Temperature Ceiling Table across Calibrations & Tf0 (Theorem 1B)
+print("\n  Analytical Fictive-Temperature Ceiling C̄_V^TNM(135→210.08 K) <= Cg + (Cliq-Cg)*(210.08-Tf0)/75.08:")
+T7 = YOU_EXP_2026[6, 0]
+for cal_name, Cg_c, Cliq_c in [
+    ("Quantum liquid (Cg=1.361, Cliq=4.13)",          cbar_ih_205, 4.13),
+    ("Quantum liquid (Cg=1.400, Cliq=4.13)",          1.400,       4.13),
+    ("IAPWS G12-15 HDL c_V (210K,100MPa: 3.37)",      cbar_ih_205, 3.375),
+    ("IAPWS First-Law HDL eff. (210K,100MPa: 4.24)",  cbar_ih_205, 4.243),
+]:
+    if Cliq_c >= Cbar_res[6]:
+        Tf0_max_mag = T7 - (T7 - 135.0) * (Cbar_res[6] - Cg_c) / (Cliq_c - Cg_c)
+        C7_rat_target = Cg_c * ratio_Cbar
+        Tf0_max_rat = T7 - (T7 - 135.0) * (C7_rat_target - Cg_c) / (Cliq_c - Cg_c)
+        c_pabst_t0 = Cg_c + (Cliq_c - Cg_c) * (T7 - T0_p) / (T7 - 135.0)
+        print(f"    {cal_name:46s}: mag {Cbar_res[6]:.3f} iff Tf0<={Tf0_max_mag:5.1f} K | ratio {ratio_Cbar:.3f} iff Tf0<={Tf0_max_rat:5.1f} K | at Pabst T0=166.4 K: cap={c_pabst_t0:.3f}")
+    else:
+        print(f"    {cal_name:46s}: CANNOT reach {Cbar_res[6]:.3f} for ANY Tf0 (universal ceiling {Cliq_c:.3f} < {Cbar_res[6]:.3f})")
+
+# --- Multi-parameter TNM sweep on rescaled data: explicit admissible witness trajectories + feasibility boundary ---
+def tnm_equilibrated_heat(Tf0, q_heat_Kns, tau0, D, T0_vft, x_nl, beta,
+                          Cg=cbar_ih_205, Cliq=4.13, T_init=135.0, T_end=225.0, dT=0.1):
+    """Exact Boltzmann-superposition TNM heating from a glass equilibrated at Tf0 and quenched to T_init."""
+    dC = Cliq - Cg
+    Th = np.arange(T_init, T_end + 1e-9, dT)
+    N = len(Th); dt = (dT / q_heat_Kns) * 1e-9
+    Tf = np.zeros(N); Tf[0] = Tf0
+    xi = np.zeros(N)
+    dT_cool = T_init - Tf0
+    for n in range(1, N):
+        arg = x_nl * D / max(Th[n] - T0_vft, 0.5) + (1.0 - x_nl) * D / max(Tf[n-1] - T0_vft, 0.5)
+        tau_n = tau0 * np.exp(min(arg, 500.0))
+        xi[n] = xi[n-1] + dt / tau_n
+        dxi_h = xi[n] - xi[:n]
+        Tf[n] = Tf0 + dT_cool * (1.0 - np.exp(-(xi[n]**beta))) + dT * np.sum(1.0 - np.exp(-(dxi_h**beta)))
+    U = Cg * (Th - T_init) + dC * (Tf - Tf[0])
+    Csec = np.concatenate([[Cg], U[1:] / (Th[1:] - T_init)])
+    Cdiff = Cg + dC * np.gradient(Tf, Th)
+    return Th, Tf, Cdiff, Csec
+
+print("\n  Multi-Parameter VFT-TNM Feasibility Map on Rescaled You et al. Data (Cg=1.361, Cliq=4.13, τ0=1e-14 s, q=4.16 K/ns):")
+print("    [Key invariant: TNM reduced time dξ = dT / (q τ) depends on kinetics solely via De_eq(210 K) = q * τ_eq(210 K)]")
+witnesses = [
+    ("Admissible fast-HDL witness (τ_eq=20 ps)",    138.0, 4.16, 1e-14,  600.47, 131.0, 0.88, 0.85),
+    ("Admissible moderate witness (τ_eq=100 ps)",   136.0, 4.16, 1e-14,  801.30, 123.0, 0.88, 0.85),
+    ("Mussa-100MPa kinetics (τ_eq=610 ps)",         135.5, 4.16, 1e-14, 1147.00, 105.9, 0.90, 0.85),
+    ("Pabst-VFT best low-Tf0 (T0=166.4, Tf0=170)",  170.0, 4.16, tau0_p,    D_p,  T0_p, 0.85, 0.77),
+]
+witness_out = {}
+for wname, Tf0, q_h, t0_s, D_v, T0_v, x_v, b_v in witnesses:
+    Th, Tf, Cd, Cs = tnm_equilibrated_heat(Tf0, q_h, t0_s, D_v, T0_v, x_v, b_v, dT=0.1)
+    tau_eq_210 = t0_s * np.exp(D_v / (210.0 - T0_v))
+    De_210 = q_h * tau_eq_210 * 1e9  # K
+    Tg_100 = T0_v + D_v / np.log(100.0 / t0_s)
+    c_1986 = np.interp(198.63, Th, Cs)
+    c_2046 = np.interp(204.587, Th, Cs)
+    c_2101 = np.interp(210.082, Th, Cs)
+    c_2127 = np.interp(212.65, Th, Cs)
+    witness_out[wname] = (c_2046, c_2101, c_2101 - c_2046, c_2127 - c_1986, De_210, c_1986, c_2127)
+    print(f"    {wname}:")
+    print(f"      Tf0={Tf0:.1f}K, T0={T0_v:.1f}K, D={D_v:.1f}K (Tg={Tg_100:.1f}K), x={x_v:.2f}, β={b_v:.2f}, q={q_h:.2f} K/ns | q·τ_eq(210K)={De_210:.3f} K")
+    print(f"      Nominal 5.5 K (204.6→210.1 K): {c_2046:.3f} → {c_2101:.3f} (Δ=+{c_2101-c_2046:.3f}, ratio {c_2101/c_2046:.3f}) | 1σ 14 K (198.6→212.7 K): {c_1986:.3f} → {c_2127:.3f} (Δ=+{c_2127-c_1986:.3f}, ratio {c_2127/c_1986:.3f})")
+
+# Verify numerical step convergence (dT=0.1 vs dT=0.05) on the primary admissible witness:
+Th_f2, _, _, Cs_f2 = tnm_equilibrated_heat(138.0, 4.16, 1e-14, 600.47, 131.0, 0.88, 0.85, dT=0.05)
+w_fast = witness_out["Admissible fast-HDL witness (τ_eq=20 ps)"]
+conv_err = max(abs(np.interp(204.587, Th_f2, Cs_f2) - w_fast[0]), abs(np.interp(210.082, Th_f2, Cs_f2) - w_fast[1]))
+print(f"  [PASS] Primary admissible witness grid convergence (dT=0.10 vs 0.05 K): max diff = {conv_err:.4f} J/(g K)")
+assert conv_err < 5e-3
+# Assert that admissible deeply-annealed VFT-TNM DOES reproduce/exceed rescaled Pt 7 (3.813), jump (+2.452), and ratio (2.802)!
+assert w_fast[1] > Cbar_res[6] and w_fast[2] > dCbar_res and (w_fast[1]/w_fast[0]) > ratio_Cbar
+# Assert that Pabst VFT kinetics (T0=166.4 K) CANNOT reach rescaled Pt 7 even at low Tf0=170 K!
+w_pabst = witness_out["Pabst-VFT best low-Tf0 (T0=166.4, Tf0=170)"]
+assert w_pabst[1] < 2.97 and w_pabst[2] < 1.61
+
+# Deterministic grid sweep over Pabst VFT kinetics (T0=166.4 K) confirming ZERO runs reach rescaled Pt 7 (3.813)
+max_pabst_vft_c7 = 0.0
+for Tf0_g in [170.0, 180.0, 195.0, 210.0]:
+    for x_g in [0.3, 0.6, 0.85, 1.0]:
+        for b_g in [0.5, 0.77, 1.0]:
+            for q_g in [0.5, 4.16, 13.0]:
+                Th_g, _, _, Cs_g = tnm_equilibrated_heat(Tf0_g, q_g, tau0_p, D_p, T0_p, x_g, b_g, dT=1.0)
+                max_pabst_vft_c7 = max(max_pabst_vft_c7, float(np.interp(210.082, Th_g, Cs_g)))
+print(f"  [PASS] Full 144-run sweep over Pabst-Hassanali VFT kinetics (T0=166.4 K, Tf0 in [170,210] K, q in [0.5,13] K/ns):")
+print(f"         Max achievable C̄_V^TNM(210.1 K) = {max_pabst_vft_c7:.3f} J/(g K) << rescaled Pt 7 ({Cbar_res[6]:.3f} J/(g K))")
+assert max_pabst_vft_c7 < 2.97
 
 # =============================================================================
 # MODULE 4: DYNAMICAL ACCESSIBILITY WINDOW & CRITICAL EXCLUSION ZONE
 # =============================================================================
-print("\n" + "=" * 80)
-print("PART 4: DYNAMICAL ACCESSIBILITY, MODEL H/A SLOWING DOWN & CRITICAL EXCLUSION ZONE")
-print("=" * 80)
+print("\n" + "=" * 84)
+print("PART 4: DYNAMICAL ACCESSIBILITY, MODEL H/A SLOWING DOWN & METASTABILITY CEILING")
+print("=" * 84)
 
-# Mussa-Berthelard-Caupin-Issenmann (2023, arXiv:2307.14479 Table III) experimental high-P viscosity VFT fits
-MUSSA_P = np.array([0.1, 20.0, 30.0, 50.0, 80.0, 90.0, 100.0, 125.0, 150.0, 200.0, 250.0, 297.5])
-MUSSA_ETA0 = np.array([43.3, 26.27, 28.20, 28.77, 30.87, 31.69, 32.4, 32.8, 33.93, 38.0, 42.8, 46.6]) * 1e-6 # Pa*s
-MUSSA_B = np.array([394.0, 553.0, 531.0, 538.0, 533.0, 529.0, 518.0, 533.0, 520.0, 514.0, 487.0, 472.0])
-MUSSA_T0 = np.array([167.6, 141.4, 144.6, 141.7, 139.8, 139.8, 141.9, 137.5, 140.2, 137.3, 141.3, 143.2])
+# Mussa-Berthelard-Caupin-Issenmann (2023, arXiv:2307.14479 Table III) — all 13 experimental high-P viscosity VFT fits
+MUSSA_P = np.array([0.1, 20.0, 30.0, 50.0, 80.0, 90.0, 100.0, 125.0, 150.0, 160.0, 200.0, 250.0, 297.5])
+MUSSA_ETA0 = np.array([43.3, 26.27, 28.20, 28.77, 30.87, 31.69, 32.4, 32.8, 33.93, 33.7, 38.0, 42.8, 46.6]) * 1e-6 # Pa*s
+MUSSA_B = np.array([394.0, 553.0, 531.0, 538.0, 533.0, 529.0, 518.0, 533.0, 520.0, 544.0, 514.0, 487.0, 472.0])
+MUSSA_T0 = np.array([167.6, 141.4, 144.6, 141.7, 139.8, 139.8, 141.9, 137.5, 140.2, 133.4, 137.3, 141.3, 143.2])
 
 def eta_exp_mussa(T, P_MPa):
     """Log-linear pressure interpolation of experimental VFT shear viscosity [Pa*s]."""
@@ -685,7 +838,6 @@ print(f"    η(210 K, 0.1 MPa) = {eta_210_01*1e3:.1f} mPa·s (Tg={Tg_01:.1f} K) 
 print(f"    η(210 K, 200 MPa) = {eta_210_200*1e3:.1f} mPa·s -> {eta_210_01/eta_210_200:.2f}x faster than 0.1 MPa!")
 assert eta_210_01 / eta_210_100 > 7.0
 
-# Exact experimental homogeneous nucleation curve T_H(P) (Holten et al. 2014 Eq. A1) and Ice Ih melting curve T_M(P)
 def Tm_Ih(P_MPa):
     return 273.15 - 0.0743 * P_MPa - 1.45e-4 * (P_MPa**2)
 
@@ -696,10 +848,7 @@ def TH_exp(P_MPa):
     return brentq(f, 170.0, 236.0)
 
 def cnt_J_calibrated(T, P_MPa):
-    """
-    CNT nucleation rate J_hom(T, P) [m^-3 s^-1] following Espinosa-Vega-Sanz (arXiv:2501.07122, 2003.02755),
-    with interfacial free energy offset gamma_0(P) calibrated to exact experimental HNL T_H(P) at J_HNL = 10^15 m^-3 s^-1.
-    """
+    """CNT nucleation rate J_hom(T, P) [m^-3 s^-1] calibrated to exact experimental T_H(P) at J_HNL = 10^15 m^-3 s^-1."""
     Tm = Tm_Ih(P_MPa)
     dT = Tm - T
     if dT <= 0.1:
@@ -707,7 +856,7 @@ def cnt_J_calibrated(T, P_MPa):
     lnA = lambda dt: 91.656 - 0.11729*dt - 0.00081401*(dt**2)
     rho_n = lambda dt: ((0.906 + 0.14e-3*dt) * 1e3 / M_H2O) * NA
     dmu_J = lambda dt: max(0.0012522 + 0.0044213*dt - 1.6401e-5*dt**2 - 1.259e-7*dt**3, 1e-6) * 4184.0 / NA
-    s_int = 0.27 + 0.03 * (P_MPa / 200.0) # mJ/(m^2 K) from Espinosa et al. PRL 2016 p. 4
+    s_int = 0.27 + 0.03 * (P_MPa / 200.0)
     TH = TH_exp(P_MPa)
     dTH = Tm - TH
     barrier_H = lnA(dTH) - np.log(1e15)
@@ -717,19 +866,16 @@ def cnt_J_calibrated(T, P_MPa):
     dGc_kBT = (16.0*np.pi*(gamma**3)) / (3.0*(rho_n(dT)**2)*(dmu_J(dT)**2)*KB*T)
     return np.exp(max(min(lnA(dT) - dGc_kBT, 300.0), -700.0))
 
-# Verify HNL calibration exactness
 for P_chk in [0.1, 50.0, 100.0, 150.0, 200.0]:
-    J_hnl = cnt_J_calibrated(TH_exp(P_chk), P_chk)
-    assert abs(np.log10(J_hnl) - 15.0) < 1e-8
+    assert abs(np.log10(cnt_J_calibrated(TH_exp(P_chk), P_chk)) - 15.0) < 1e-8
 
-# Model H (Kawasaki-Ferrell) & Model A critical slowing down + KJMA bulk vs optimal mesoscopic droplet window
 X_ETA = 0.065
-Z_H = 3.0 + X_ETA   # 3.065 (conserved fluid hydrodynamic Rayleigh mode)
-Z_A = 2.024         # non-conserved relaxation lower bound
-R_D = 1.05          # universal Kawasaki amplitude
-XI_0 = 0.20e-9      # m (bare correlation length; sensitivity checked over 0.15-0.30 nm)
-LAM_FS = 5.0        # minimum L / xi to avoid finite-size rounding
-T_PROBE_YOU = 12.6e-9 # s (first X-ray probe delay in You et al. 2026)
+Z_H = 3.0 + X_ETA
+Z_A = 2.024
+R_D = 1.05
+XI_0 = 0.20e-9
+LAM_FS = 5.0
+T_PROBE_YOU = 12.6e-9
 
 candidates = [
     ("Holten-Anisimov (2012)",  227.4,  13.5),
@@ -745,13 +891,10 @@ cand_summary = {}
 for name, Tc, Pc in candidates:
     eta_c = eta_exp_mussa(Tc, Pc)
     J_cnt = cnt_J_calibrated(Tc, Pc)
-    # 1. Max xi equilibrated within You et al.'s t_obs = 12.6 ns (Model H):
     xi_you_H = (R_D * KB * Tc * T_PROBE_YOU * (XI_0**X_ETA) / (6.0*np.pi*eta_c))**(1.0 / Z_H)
-    # 2. Model A bound within 12.6 ns (using dielectric tau_D = 9.3e-9 * eta_c):
     tau_D_c = 9.3e-9 * eta_c
     xi_you_A = XI_0 * (T_PROBE_YOU / tau_D_c)**(1.0 / Z_A)
-    # 3. KJMA bulk crystallization time (X_c = 0.05) with Wilson-Frenkel crystal growth velocity:
-    #    D_s ~ kB*T / (4*pi*eta*R_h) with 2*R_h = 0.32 nm (Mussa et al. 2023 line 292) * SE violation factor ~ 2
+    # Self-diffusion: slip Stokes-Einstein (2*R_h = 0.32 nm, Mussa et al. 2023) with 2x supercooled SE enhancement
     D_s = 2.0 * KB * Tc / (4.0 * np.pi * eta_c * 0.16e-9)
     a_mol = 0.30e-9
     dT_c = Tm_Ih(Pc) - Tc
@@ -759,7 +902,6 @@ for name, Tc, Pc in candidates:
     v_g = (D_s / a_mol) * (1.0 - np.exp(-dmu_c / (KB * Tc)))
     tau_kjma = (3.0 * (-np.log(1.0 - 0.05)) / (np.pi * J_cnt * (v_g**3)))**(0.25)
     xi_bulk = (R_D * KB * Tc * tau_kjma * (XI_0**X_ETA) / (6.0*np.pi*eta_c))**(1.0 / Z_H)
-    # 4. Fundamental 6th-root metastability ceiling (isolated optimal volume V_opt = (Lam*xi_fund)^3):
     xi_fund = (R_D * KB * Tc * (XI_0**X_ETA) / (6.0*np.pi*(LAM_FS**3)*eta_c*J_cnt))**(1.0 / (6.0 + X_ETA))
     V_opt = (LAM_FS * xi_fund)**3
     R_opt = (3.0 * V_opt / (4.0 * np.pi))**(1.0/3.0)
@@ -772,30 +914,26 @@ for name, Tc, Pc in candidates:
           f"{xi_you_H*1e9:7.2f}nm {tau_kjma*1e6:7.2f}us {xi_bulk*1e9:6.2f}nm "
           f"{xi_fund*1e9:6.2f}nm {R_opt*1e9:5.1f}nm {t_opt*1e3:7.2f}ms {dT_min_W:6.3f}K")
 
-# Sensitivity check at You et al. (208 K, 100.2 MPa):
-# (a) Koop-Murray/Laksmono capped J = 10^21 m^-3 s^-1; (b) 10x higher viscosity (glassy crossover); (c) Model A vs Model H
 s_you = cand_summary["You et al. (2026)"]
 eta_y, J_y, Tc_y = s_you['eta_c'], s_you['J_cnt'], 208.0
 xi_fund_KM = (R_D * KB * Tc_y * (XI_0**X_ETA) / (6.0*np.pi*(LAM_FS**3)*eta_y*1e21))**(1.0 / (6.0 + X_ETA))
 xi_fund_10eta = (R_D * KB * Tc_y * (XI_0**X_ETA) / (6.0*np.pi*(LAM_FS**3)*(10.0*eta_y)*J_y))**(1.0 / (6.0 + X_ETA))
 xi_12ns_10eta = (R_D * KB * Tc_y * T_PROBE_YOU * (XI_0**X_ETA) / (6.0*np.pi*(10.0*eta_y)))**(1.0 / Z_H)
 tau_1nm_H = (6.0*np.pi*eta_y*(1e-9**3)/(R_D*KB*Tc_y)) * (1e-9/XI_0)**X_ETA
-# Laplace pressure inside optimal droplet of radius R_opt (gamma_lv ~ 80 mN/m for supercooled water)
 dP_lap_MPa = 2.0 * 0.080 / s_you['R_opt'] * 1e-6
 
 print(f"\n  Sensitivity & Physical Checks at You et al. (208 K, 100.2 MPa):")
-print(f"    Model H relaxation time for ξ = 1.0 nm: τ_ξ^(H)(1 nm) = {tau_1nm_H*1e9:.1f} ns (>> 12.6 ns probe!)")
+print(f"    Model H relaxation time for ξ = 1.0 nm: τ_ξ^(H)(1 nm) = {tau_1nm_H*1e9:.1f} ns (>> 12.6 ns probe)")
 print(f"    Model H max ξ in 12.6 ns: {s_you['xi_you_H']*1e9:.2f} nm (10x higher η: {xi_12ns_10eta*1e9:.2f} nm); Model A (τ_D={s_you['tau_D_c']*1e9:.2f} ns): {s_you['xi_you_A']*1e9:.2f} nm")
 print(f"    Fundamental ceiling ξ_fund: {s_you['xi_fund']*1e9:.2f} nm (CNT J={J_y:.2e}), {xi_fund_KM*1e9:.2f} nm (Koop-Murray cap J=1e21), {xi_fund_10eta*1e9:.2f} nm (10x higher η)")
-print(f"    Optimal droplet radius R_opt = {s_you['R_opt']*1e9:.1f} nm -> Laplace ΔP = {dP_lap_MPa:.2f} MPa (<< Pc=100.2 MPa), t_opt/τ_D = {s_you['t_opt']/s_you['tau_D_c']:.2e} (zero glass arrest!)")
+print(f"    Optimal droplet radius R_opt = {s_you['R_opt']*1e9:.1f} nm -> Laplace ΔP = {dP_lap_MPa:.2f} MPa (<< Pc=100.2 MPa), t_opt/τ_D = {s_you['t_opt']/s_you['tau_D_c']:.2e}")
+tau_kjma_slip = s_you['tau_kjma'] * (2.0**0.75)
+xi_bulk_slip = s_you['xi_bulk'] * (2.0**(0.75 / Z_H))
+print(f"    Pure slip-SE check (no 2x SE enhancement) at You et al.: τ_KJMA = {tau_kjma_slip*1e6:.2f} us, ξ_bulk = {xi_bulk_slip*1e9:.2f} nm (ξ_fund strictly unchanged)")
 
-assert s_you['xi_you_H'] < 0.35e-9    # < 0.35 nm (sub-hydration-shell) in 12.6 ns under Model H!
-assert s_you['xi_you_A'] < 1.0e-9     # < 1.0 nm even under non-conserved Model A (dielectric tau_D)!
-assert s_you['xi_fund'] > 10e-9       # > 10 nm accessible in optimal mesoscopic pressurized droplet!
-assert xi_fund_10eta > 9e-9           # > 9 nm even under 10x viscosity enhancement!
-assert dP_lap_MPa < 5.0               # Laplace pressure negligible vs Pc ~ 100 MPa!
-assert s_you['t_opt'] / s_you['tau_D_c'] > 1e5 # >5 decades separation from structural glass arrest!
+assert s_you['xi_you_H'] < 0.35e-9 and s_you['xi_you_A'] < 1.0e-9
+assert s_you['xi_fund'] > 10e-9 and xi_fund_10eta > 9e-9
+assert dP_lap_MPa < 5.0 and s_you['t_opt'] / s_you['tau_D_c'] > 1e5
 
-print("\n" + "=" * 80)
+print("\n" + "=" * 84)
 print(f"ALL ASSERTIONS PASSED SUCCESSFULLY in {time.time() - t_start:.2f} s.")
-print("=" * 80)

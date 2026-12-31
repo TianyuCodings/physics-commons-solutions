@@ -10,12 +10,12 @@ All published numerical tables are embedded directly from opened primary sources
      & Figshare DOI:10.6084/m9.figshare.24217161 (1-surface & 2-surface MD free energies)
   3. Zou et al., Nat. Commun. 10, 1427 (2019), PMC6441076 (Table 1 dry N2 TECD vs Hg)
   4. Shin, Ko, Lyeo & Kim, Phys. Rev. Res. 4, 023131 (2022), arXiv:2101.12485 (Table II & Table S3)
-  5. Measuring gas discharge in CE, Nat. Commun. 14 (2023), PMC10703932 (N2 Paschen A, B, gamma_se)
-  6. Triboelectric charge saturation, Sci. Rep. 13 (2023), PMC10499910 (Peek law parameters)
-  7. Mizzi, Lin & Marks, PRL 123, 116103 (2019), arXiv:1904.10383 (Table S2 & Tabor benchmark p. 23)
-  8. Sutka et al., Nat. Commun. (2026), PMC13672301 (PTFE flexoelectric FEM params)
+  5. Tao & Gibert, Nat. Commun. 14, 8100 (2023), PMC10703932 (N2 Paschen A, B, hypothetical gamma_se)
+  6. Cruise et al., Sci. Rep. 13, 15178 (2023), PMC10499910 (Peek law parameters)
+  7. Mizzi, Lin & Marks, PRL 123, 116103 (2019), arXiv:1904.10383 (Section S4 Tabor benchmarks)
+  8. Sutka et al., Nat. Commun. 17, 9971 (2026), PMC13672301 (PTFE flexoelectric FEM params)
   9. Grosjean et al., Nature 651, 626-631 (2026), PMC12999465 (SiO2 adventitious carbon relaxation)
- 10. Hoffman, Freunberger & Waitukaitis, Angew. Chem. Int. Ed. (2026), PMC13528513 (ionomer ICP-OES)
+ 10. Hoffman, Freunberger & Waitukaitis, Angew. Chem. Int. Ed. 65, e5487708 (2026), PMC13528513
  11. O'Hara et al., Soft Matter 21, 855-865 (2025), arXiv:2411.09505 (Faraday cup granular scaling)
 """
 
@@ -108,31 +108,61 @@ ZHANG_1S = {
 }
 
 #    free_energy_two_surfaces.xlsx: band-mean over p_z in [0.30d, 0.65d] of
-#    W_AB = -(F_AB(+p_z) - F_AB(-p_z)) in kcal/mol (positive => A charges positive vs B)
+#    W_AB = -(F_AB(+p_z) - F_AB(-p_z)) in kcal/mol (positive => A charges positive vs B).
+#    Tuples store (mean_W, se_indep_bins, se_fully_correlated_bins) directly from WHAM SEMs.
 ZHANG_2S_25A = {
-    ("PMMA", "N66"):  (0.510166, 0.020039),
-    ("PMMA", "PVA"):  (0.195144, 0.022715),
-    ("PMMA", "PE"):   (0.293678, 0.013779),
-    ("PMMA", "PTFE"): (-0.079548, 0.020847),
-    ("PMMA", "PVC"):  (0.382935, 0.019279),
-    ("N66", "PVA"):   (0.361737, 0.020519),
-    ("N66", "PE"):    (-0.038714, 0.015982),
-    ("N66", "PTFE"):  (-0.046676, 0.017096),
-    ("N66", "PVC"):   (-0.211156, 0.017081),
-    ("PVA", "PE"):    (-0.822403, 0.020011),
-    ("PVA", "PTFE"):  (-0.610822, 0.025115),
-    ("PVA", "PVC"):   (0.302594, 0.025432),
-    ("PE", "PTFE"):   (0.079734, 0.026898),
-    ("PE", "PVC"):    (0.284581, 0.019663),
-    ("PTFE", "PVC"):  (-0.014782, 0.019785),
+    ("PMMA", "N66"):  (0.510166, 0.020039, 0.056636),
+    ("PMMA", "PVA"):  (0.195144, 0.022715, 0.063586),
+    ("PMMA", "PE"):   (0.293678, 0.013779, 0.038910),
+    ("PMMA", "PTFE"): (-0.079548, 0.020847, 0.058839),
+    ("PMMA", "PVC"):  (0.382935, 0.019279, 0.054184),
+    ("N66", "PVA"):   (0.361737, 0.020519, 0.057494),
+    ("N66", "PE"):    (-0.038714, 0.015982, 0.044754),
+    ("N66", "PTFE"):  (-0.046676, 0.017096, 0.047523),
+    ("N66", "PVC"):   (-0.211156, 0.017081, 0.048284),
+    ("PVA", "PE"):    (-0.822403, 0.020011, 0.056428),
+    ("PVA", "PTFE"):  (-0.610822, 0.025115, 0.070724),
+    ("PVA", "PVC"):   (0.302594, 0.025432, 0.071594),
+    ("PE", "PTFE"):   (0.079734, 0.026898, 0.075850),
+    ("PE", "PVC"):    (0.284581, 0.019663, 0.055473),
+    ("PTFE", "PVC"):  (-0.014782, 0.019785, 0.055845),
 }
+#    6 pairs re-simulated by Zhang et al. (Methods) at d = 40 A because d = 25 A profiles
+#    were relatively flat with ions interacting with both surfaces simultaneously:
 ZHANG_2S_40A = {
-    ("PMMA", "PTFE"): (0.206187, 0.014759),
-    ("N66", "PE"):    (0.121199, 0.014095),
-    ("N66", "PTFE"):  (0.204421, 0.011181),
-    ("N66", "PVC"):   (0.528355, 0.011483),
-    ("PE", "PTFE"):   (0.059020, 0.018034),
-    ("PTFE", "PVC"):  (0.143519, 0.014965),
+    ("PMMA", "PTFE"): (0.206187, 0.014759, 0.055126),
+    ("N66", "PE"):    (0.121199, 0.014095, 0.052425),
+    ("N66", "PTFE"):  (0.204421, 0.011181, 0.041486),
+    ("N66", "PVC"):   (0.528355, 0.011483, 0.042115),
+    ("PE", "PTFE"):   (0.059020, 0.018034, 0.066794),
+    ("PTFE", "PVC"):  (0.143519, 0.014965, 0.054687),
+}
+#    Alternative summary definitions directly computed from free_energy_two_surfaces.xlsx
+#    for the authoritative Fig. 4C hybrid (25/40 A) dataset:
+#    (band [0.25d, 0.60d], band [0.35d, 0.70d], Boltzmann free-energy diff |pz| <= 0.8d)
+ZHANG_2S_HYBRID_ALT = {
+    ("PMMA", "N66"):  (+0.501052, +0.503562, +0.262619),
+    ("PMMA", "PVA"):  (+0.132630, +0.350243, +0.136188),
+    ("PMMA", "PE"):   (+0.277889, +0.314880, +0.147262),
+    ("PMMA", "PTFE"): (+0.256889, +0.155365, +0.176870),
+    ("PMMA", "PVC"):  (+0.350296, +0.429717, +0.195128),
+    ("N66", "PVA"):   (+0.291326, +0.493648, +0.179677),
+    ("N66", "PE"):    (+0.128918, +0.124705, +0.042599),
+    ("N66", "PTFE"):  (+0.224834, +0.183649, +0.090746),
+    ("N66", "PVC"):   (+0.479747, +0.573659, +0.266317),
+    ("PVA", "PE"):    (-0.717176, -1.050463, -0.372033),
+    ("PVA", "PTFE"):  (-0.532004, -0.720967, -0.097013),
+    ("PVA", "PVC"):   (+0.294656, +0.254083, +0.085963),
+    ("PE", "PTFE"):   (+0.049973, +0.055401, +0.043324),
+    ("PE", "PVC"):    (+0.251005, +0.342606, +0.140329),
+    ("PTFE", "PVC"):  (+0.095121, +0.194988, +0.061783),
+}
+#    Sheet 'preliminary' of free_energy_two_surfaces.xlsx: PMMA-PVC band [0.30d, 0.65d] vs d
+ZHANG_2S_PRELIM_PMMA_PVC = {
+    15.0: (-0.1449, 0.0173),
+    25.0: (+0.4583, 0.0153),
+    40.0: (+0.4318, 0.0189),
+    55.0: (+0.4958, 0.0204),
 }
 
 # 3. Zou et al., Nat. Commun. 10, 1427 (2019), PMC6441076, Table 1 (uC/m^2 vs Hg in dry N2, RH<=0.43%)
@@ -151,10 +181,11 @@ ZOU_THICKNESS_D1 = 0.5e-3  # m (20 mil)
 SHIN_EPS_INF = {"N66": 2.04, "PE": 2.05, "PTFE": 1.87, "PDMS": 2.44, "PVC": 2.50}
 SHIN_XI = {"N66": 0.156, "PE": -0.156, "PTFE": -0.158, "PDMS": -0.225, "PVC": -0.279}
 
-# 5. Gas discharge constants: PMC10703932 (Nat. Commun. 2023) & PMC10499910 (Sci. Rep. 2023)
+# 5. Gas discharge constants: Tao & Gibert (2023, PMC10703932) & empirical macroscopic air E_b
 PASCHEN_N2_A = 8.85        # Pa^-1 m^-1
 PASCHEN_N2_B = 243.77      # V Pa^-1 m^-1
-E_BREAKDOWN_AIR = 3.0e6    # V/m (planar air at 1 atm)
+TAO_GIBERT_GAMMA_REF = (0.005, 0.3)  # Two hypothetical reference values in Tao & Gibert (2023)
+E_BREAKDOWN_AIR_EMP = 3.0e6          # V/m (empirical cm-scale air breakdown field at 1 atm)
 
 # ==============================================================================
 # HELPER: EXACT DISCRETE HELMHOLTZ-HODGE DECOMPOSITION ON K_M
@@ -170,7 +201,6 @@ def discrete_hodge_KM(W):
     phi = W.mean(axis=1)                       # exact least-squares potential
     G = phi[:, None] - phi[None, :]            # gradient (transitive) 1-cochain
     H = W - G                                  # divergence-free curl 1-cochain
-    # Verify exact orthogonality <G, H>_E = 0 and divergence-free sum_k H_ik = 0
     assert np.allclose(H.sum(axis=1), 0.0, atol=1e-12)
     inner_GH = float(np.sum(np.triu(G * H, 1)))
     assert abs(inner_GH) < 1e-12
@@ -178,7 +208,6 @@ def discrete_hodge_KM(W):
     g_sq = float(np.sum(np.triu(G, 1) ** 2))
     h_sq = float(np.sum(np.triu(H, 1) ** 2))
     assert abs(w_sq - (g_sq + h_sq)) < 1e-12
-    # Exact triangle curl-energy identity: sum_{i<j<k} C_ijk^2 == M * ||H||_E^2
     c_sq = 0.0
     n3 = 0
     for i, j, k in combinations(range(M), 3):
@@ -216,16 +245,13 @@ def verify_sobarzo_schedule_and_hodge():
     assert len(SOBARZO_PAIRS) == 28
     assert len(set(tuple(sorted(p)) for p in SOBARZO_PAIRS)) == 28
 
-    # Compute exact contact counts and lags along Sobarzo's published 28-pair schedule
     n_cnt = {s: 0 for s in SOBARZO_SAMPLES}
     edge_lag = {}
-    edge_step = {}
     nonzero_edges = []
     for step, (u, v) in enumerate(SOBARZO_PAIRS, 1):
         dn = n_cnt[u] - n_cnt[v]
         edge_lag[(u, v)] = dn
         edge_lag[(v, u)] = -dn
-        edge_step[(u, v)] = edge_step[(v, u)] = step
         if dn != 0:
             nonzero_edges.append((step, u, v, n_cnt[u], n_cnt[v], dn))
         n_cnt[u] += SOBARZO_BATCH_M
@@ -237,7 +263,6 @@ def verify_sobarzo_schedule_and_hodge():
     for step, u, v, nu, nv, dn in nonzero_edges:
         print(f"  step {step:2d}: {u}-{v}  (n_{u}={nu:2d}, n_{v}={nv:2d}, dn={dn:+d})")
 
-    # Compute topological schedule lag-curl L_ijk = dn_ij + dn_jk + dn_ki for all 56 triangles
     tri_curl = {}
     hist = {0: 0, 5: 0, 10: 0}
     max_curl_tris = []
@@ -250,16 +275,12 @@ def verify_sobarzo_schedule_and_hodge():
 
     assert hist == {0: 31, 5: 22, 10: 3}
     assert sorted(t for t, _ in max_curl_tris) == [("A", "D", "F"), ("A", "E", "G"), ("D", "F", "H")]
-    # Verify exact Fig. 1g orientation on (A, E, G):
-    # Along A -> G -> E -> A: dn_AG + dn_GE + dn_EA = (-5) + (-5) + 0 = -10
-    # Since d(phi)/dn < 0, C_lag = phi'(N) * (-10) > 0 => biases A > G, G > E (E < G), E > A!
     L_AGEA = edge_lag[("A", "G")] + edge_lag[("G", "E")] + edge_lag[("E", "A")]
     assert L_AGEA == -10
     print(f"Triangle |lag-curl| distribution across 56 triplets: {hist}")
     print(f"Maximal |L|=10 triangles (3/56 = 5.36%): {[t for t, _ in max_curl_tris]}")
     print(f"Fig. 1g cycle (A -> G -> E -> A): L = {L_AGEA} contacts => positive C_lag = +10|phi'(N)|")
 
-    # Verify 1-factorization of K_8 has identically zero lag on all 28 edges and all 56 triangles
     sched_1f = build_1_factorization(8)
     nc1 = np.zeros(8, dtype=int)
     for u, v in sched_1f:
@@ -269,12 +290,8 @@ def verify_sobarzo_schedule_and_hodge():
     assert np.all(nc1 == 35)
     print("Circle-method 1-factorization of K_8 verified: max |dn_ij| = 0, max |L_ijk| = 0.")
 
-    # Monte Carlo test of Run-1 3-cycle orientation bias & multi-run ordering comparison
     rng = np.random.default_rng(20260499)
     n_trials = 5000
-    # Parameters consistent with Sobarzo Fig. 2a-d:
-    # pristine pair spread sqrt(2)*sigma_0 = 0.007 nC => sigma_0 = 0.005 nC
-    # contact bias after 100 contacts always negative: mu_inf = -0.08 nC, sigma_inf = 0.025 nC
     sigma_0 = SOBARZO_SIGMA0_NC / math.sqrt(2.0)
     mu_inf, sigma_inf = -0.08, 0.025
     alpha_mean, alpha_std = 0.012, 0.003
@@ -289,7 +306,7 @@ def verify_sobarzo_schedule_and_hodge():
     curl_1f = np.zeros(8)
     sobarzo_idx_pairs = [(idx[u], idx[v]) for u, v in SOBARZO_PAIRS]
 
-    for tr in range(n_trials):
+    for _ in range(n_trials):
         phi0 = rng.normal(0.0, sigma_0, 8)
         phi_inf = rng.normal(mu_inf, sigma_inf, 8)
         alpha = np.clip(rng.normal(alpha_mean, alpha_std, 8), 0.003, 0.04)
@@ -347,11 +364,12 @@ def verify_sobarzo_schedule_and_hodge():
 
 
 # ==============================================================================
-# VERIFICATION BLOCK 2: EXACT DESCARTES/ROLLE <=2 CROSSINGS & FREEZE-OUT BOUND
+# VERIFICATION BLOCK 2: EXACT DESCARTES/ROLLE <=2 CROSSINGS, FREEZE-OUT BOUND,
+#                       CURVATURE-RELAXATION CALCULUS & TABOR REGIME CONTRAST
 # ==============================================================================
 def verify_crossing_and_freezeout_theorems():
     print("\n" + "=" * 78)
-    print("BLOCK 2: EXACT PAIRWISE CROSSING BOUND (<=2) & GUARANTEED ORDERING BOUND R*")
+    print("BLOCK 2: CROSSING BOUND (<=2), FREEZE-OUT R*, PSD CALCULUS & TABOR CONTRAST")
     print("=" * 78)
     rng = np.random.default_rng(314159)
     idx = {s: i for i, s in enumerate(SOBARZO_SAMPLES)}
@@ -374,7 +392,6 @@ def verify_crossing_and_freezeout_theorems():
         for i in range(8):
             for j in range(i + 1, 8):
                 total_pairs += 1
-                # Ensure a_hi > a_lo for analytic classification formula
                 if alpha[i] >= alpha[j]:
                     a_hi, a_lo = alpha[i], alpha[j]
                     d_hi, d_lo = Delta[i], Delta[j]
@@ -386,7 +403,6 @@ def verify_crossing_and_freezeout_theorems():
                     c0 = phi_inf[j] - phi_inf[i]
                     g0 = phi0[j] - phi0[i]
 
-                # Analytic crossing count from Descartes/Rolle theorem
                 if g0 * c0 < 0:
                     n_pred = 1
                 elif a_hi > a_lo and d_hi != 0 and 0 < (a_lo * d_lo) / (a_hi * d_hi) < 1:
@@ -397,7 +413,6 @@ def verify_crossing_and_freezeout_theorems():
                 else:
                     n_pred = 0
 
-                # Numerical check on dense log-spaced contact grid
                 ns = np.concatenate([[0.0], np.geomspace(1e-4, 5e3, 1500)])
                 g_num = c0 + d_hi * np.exp(-a_hi * ns) - d_lo * np.exp(-a_lo * ns)
                 n_num = int(np.sum(np.diff(np.sign(g_num)) != 0))
@@ -407,7 +422,6 @@ def verify_crossing_and_freezeout_theorems():
                 if n_num == n_pred:
                     analytic_match += 1
 
-                # Pairwise exact freeze-out bound
                 gap = abs(phi_inf[i] - phi_inf[j])
                 nf_ij = math.log((abs(Delta[i]) + abs(Delta[j])) / gap) / min(alpha[i], alpha[j])
                 n_freeze = max(n_freeze, nf_ij)
@@ -438,6 +452,31 @@ def verify_crossing_and_freezeout_theorems():
     assert max_cross == 2
     assert analytic_match / total_pairs > 0.999
     assert freeze_violations == 0
+
+    # Exact calculus check for phi(n) = phi_base + c * m4(n)^(1/6) under m4(n) = m4_inf + dm4 * exp(-gamma*n)
+    gamma = 0.02
+    # Case A: linearization about nonzero m4_inf > 0 gives effective rate alpha = gamma (NOT gamma/2)
+    m4_inf = 1.0
+    eps0 = 1e-4
+    m4_lin = lambda n: m4_inf * (1.0 + eps0 * math.exp(-gamma * n))
+    dphi_lin = lambda n: m4_lin(n) ** (1.0 / 6.0) - m4_inf ** (1.0 / 6.0)
+    dn = 1e-4
+    rate_nonzero = -(math.log(dphi_lin(dn)) - math.log(dphi_lin(0.0))) / dn
+    assert abs(rate_nonzero / gamma - 1.0) < 1e-4
+    # Case B: vanishing steady-state curvature m4_inf = 0 gives exact rate alpha = gamma/6 (NOT gamma/2)
+    dphi_zero = lambda n: (1.0 * math.exp(-gamma * n)) ** (1.0 / 6.0)
+    rate_zero = -(math.log(dphi_zero(10.0)) - math.log(dphi_zero(0.0))) / 10.0
+    assert abs(rate_zero / (gamma / 6.0) - 1.0) < 1e-12
+    # Case C: large finite smoothing ratio m4_0/m4_inf = 100 is non-single-exponential (crosses over gamma/6 -> gamma)
+    m4_big = lambda n: 1.0 + 99.0 * math.exp(-gamma * n)
+    dphi_big = lambda n: m4_big(n) ** (1.0 / 6.0) - 1.0
+    rate_early = -(math.log(dphi_big(dn)) - math.log(dphi_big(0.0))) / dn
+    rate_late = -(math.log(dphi_big(600.0 + dn)) - math.log(dphi_big(600.0))) / dn
+    assert 0.25 < rate_early / gamma < 0.35 and abs(rate_late / gamma - 1.0) < 1e-3
+    print("\nExact power-law curvature-relaxation calculus for phi ~ kappa^(1/3) ~ m4^(1/6):")
+    print(f"  Linearized about m4_inf > 0 (eps0=1e-4): alpha/gamma = {rate_nonzero/gamma:.6f} (exact: 1)")
+    print(f"  Vanishing-curvature limit m4_inf = 0   : alpha/gamma = {rate_zero/gamma:.6f} (exact: 1/6 = 0.166667)")
+    print(f"  Large finite ratio m4_0/m4_inf = 100   : local rate/gamma crosses over {rate_early/gamma:.4f} (n=0) -> {rate_late/gamma:.4f} (n=600)")
 
     # Mechanical regime contrast: PDMS (Sobarzo 2025) vs Mizzi (2019) benchmarks vs SiO2 (Grosjean 2026)
     print("\nTabor parameter mu_T = (R * dgamma^2 * (1-nu^2)^2 / (Y^2 * z0^3))^(1/3) & JKR strain:")
@@ -479,56 +518,118 @@ def verify_zhang2024_audit_and_hodge():
         - (ZHANG_1S["PVC"][2][0] - ZHANG_1S["PVC"][0][0])
     )
     print(f"Figshare N66 vs PE F+ max abs diff across all 5 Nw: {max_diff_n66_pe:.6f} kcal/mol (identical to 5-6 sig figs!)")
-    print(f"  => Figshare F+(N66*) - F+(N66) at Nw=2000 = {n66_star_diff:+.3f} kcal/mol (vs ~+7.1 kcal/mol in Fig. 3C!)")
+    print(f"  => Figshare N66 F+ shifts by {ZHANG_1S['N66'][0][4] - ZHANG_1S['N66'][0][0]:+.2f} kcal/mol across Nw (contradicting Fig. 2B insensitivity) and lies above PVA (-105.86 vs -106.98 kcal/mol)")
+    print(f"  => Figshare F+(N66*) - F+(N66) at Nw=2000 = {n66_star_diff:+.3f} kcal/mol (opposite in sign to Fig. 3D,E H3O+ destabilization)")
     print(f"Amorphous->crystalline PVC->PVC* shift at Nw=2000: Delta phi_ion = {pvc_star_phi_shift:+.2f} kcal/mol")
     assert abs(pvc_star_phi_shift - 11.33) < 0.05
 
-    # 3B. Exact Hodge decomposition of uncorrupted two-surface water-bridge dataset
+    # 3B. Authoritative Fig. 4C hybrid (25/40 A) two-surface Hodge decomposition
     mats = ["PMMA", "N66", "PVA", "PE", "PTFE", "PVC"]
     mi = {m: i for i, m in enumerate(mats)}
-    for label, use_d40 in [("Fig. 4C hybrid d=25A/40A", True), ("Uniform d=25A", False)]:
-        W = np.zeros((6, 6))
-        SE = np.zeros((6, 6))
-        for (a, b), (val, se) in ZHANG_2S_25A.items():
-            if use_d40 and (a, b) in ZHANG_2S_40A:
-                val, se = ZHANG_2S_40A[(a, b)]
-            W[mi[a], mi[b]] = val
-            W[mi[b], mi[a]] = -val
-            SE[mi[a], mi[b]] = SE[mi[b], mi[a]] = se
-        phi, G, H, eta, c_sq, Mh_sq, n3 = discrete_hodge_KM(W)
-        # Check max-z triangle curl
-        tris = []
-        for i, j, k in combinations(range(6), 3):
-            c = W[i, j] + W[j, k] + W[k, i]
-            sc = math.sqrt(SE[i, j] ** 2 + SE[j, k] ** 2 + SE[k, i] ** 2)
-            tris.append((abs(c) / sc, c, sc, (mats[i], mats[j], mats[k])))
-        tris.sort(reverse=True)
-        # 5-polymer subset without PVA
-        sub = [mi[m] for m in ["PMMA", "N66", "PE", "PTFE", "PVC"]]
-        _, _, _, eta5, _, _, n3_5 = discrete_hodge_KM(W[np.ix_(sub, sub)])
-        print(f"\nTwo-surface Hodge audit [{label}]:")
-        print(f"  eta_curl (all 6 polymers) = {100*eta:.1f}% | without PVA (5 polymers) = {100*eta5:.1f}% | 3-cycles = {n3}/20")
-        print(f"  Top curl triangle: {tris[0][3]}: C = {tris[0][1]:+.3f} +/- {tris[0][2]:.3f} kcal/mol (z = {tris[0][0]:.1f} sigma)")
-        if use_d40:
-            assert 0.32 < eta < 0.34 and n3 == 0 and tris[0][0] > 25.0
-        else:
-            assert 0.43 < eta < 0.45 and n3 == 4 and tris[0][0] > 25.0
-            print("  Directed equilibrium 3-cycles at uniform d=25A:")
-            for i, j, k in combinations(range(6), 3):
-                wij, wjk, wki = W[i, j], W[j, k], W[k, i]
-                cyc = wij + wjk + wki
-                sc = math.sqrt(SE[i, j] ** 2 + SE[j, k] ** 2 + SE[k, i] ** 2)
-                if wij > 0 and wjk > 0 and wki > 0:
-                    print(f"    {mats[i]} > {mats[j]} > {mats[k]} > {mats[i]}: C = {cyc:+.3f} +/- {sc:.3f} kcal/mol (z = {abs(cyc)/sc:.1f} sigma)")
-                elif wij < 0 and wjk < 0 and wki < 0:
-                    print(f"    {mats[i]} > {mats[k]} > {mats[j]} > {mats[i]}: C = {-cyc:+.3f} +/- {sc:.3f} kcal/mol (z = {abs(cyc)/sc:.1f} sigma)")
+    redone_40A = set(ZHANG_2S_40A.keys())
 
-    # 3C. Single-surface vs two-surface dielectric screening attenuation ratio (excluding corrupted N66 1s)
+    W_hyb = np.zeros((6, 6))
+    SE_hyb_ind = np.zeros((6, 6))
+    SE_hyb_cor = np.zeros((6, 6))
+    for (a, b), (val, se_i, se_c) in ZHANG_2S_25A.items():
+        if (a, b) in ZHANG_2S_40A:
+            val, se_i, se_c = ZHANG_2S_40A[(a, b)]
+        W_hyb[mi[a], mi[b]] = val
+        W_hyb[mi[b], mi[a]] = -val
+        SE_hyb_ind[mi[a], mi[b]] = SE_hyb_ind[mi[b], mi[a]] = se_i
+        SE_hyb_cor[mi[a], mi[b]] = SE_hyb_cor[mi[b], mi[a]] = se_c
+
+    phi, G, H, eta6, _, _, n3_hyb = discrete_hodge_KM(W_hyb)
+    sub5 = [mi[m] for m in ["PMMA", "N66", "PE", "PTFE", "PVC"]]
+    _, _, _, eta5, _, _, n3_5 = discrete_hodge_KM(W_hyb[np.ix_(sub5, sub5)])
+    # Pure validated-25A complete subgraph K_4 = {PMMA, PVA, PE, PVC} (zero edges redone at 40 A)
+    sub4 = [mi[m] for m in ["PMMA", "PVA", "PE", "PVC"]]
+    for a, b in combinations(["PMMA", "PVA", "PE", "PVC"], 2):
+        assert (a, b) not in redone_40A and (b, a) not in redone_40A
+    _, _, _, eta4, _, _, n3_4 = discrete_hodge_KM(W_hyb[np.ix_(sub4, sub4)])
+
+    assert n3_hyb == 0 and n3_5 == 0 and n3_4 == 0
+    assert 0.32 < eta6 < 0.34 and 0.18 < eta5 < 0.20 and 0.35 < eta4 < 0.37
+
+    wins = sorted([(m, int(np.sum(W_hyb[mi[m]] > 0))) for m in mats], key=lambda x: -x[1])
+    assert [m for m, _ in wins] == ["PMMA", "N66", "PE", "PTFE", "PVA", "PVC"]
+    phi_rank = sorted([(mats[i], float(phi[i])) for i in range(6)], key=lambda x: -x[1])
+    # Verify Hodge-potential vs pairwise-sign inversions despite 0 cycles:
+    assert phi[mi["PE"]] > phi[mi["N66"]] and W_hyb[mi["N66"], mi["PE"]] > 0
+    assert phi[mi["PVC"]] > phi[mi["PVA"]] and W_hyb[mi["PVA"], mi["PVC"]] > 0
+
+    tris = []
+    for i, j, k in combinations(range(6), 3):
+        a, b, c = mats[i], mats[j], mats[k]
+        n40 = sum(1 for e in [(a, b), (b, c), (a, c)] if e in redone_40A)
+        cval = W_hyb[i, j] + W_hyb[j, k] + W_hyb[k, i]
+        sc_ind = math.sqrt(SE_hyb_ind[i, j] ** 2 + SE_hyb_ind[j, k] ** 2 + SE_hyb_ind[k, i] ** 2)
+        sc_cor = math.sqrt(SE_hyb_cor[i, j] ** 2 + SE_hyb_cor[j, k] ** 2 + SE_hyb_cor[k, i] ** 2)
+        tris.append((abs(cval) / sc_cor, abs(cval) / sc_ind, cval, sc_cor, sc_ind, (a, b, c), n40))
+    tris.sort(reverse=True)
+    assert tris[0][5] == ("PMMA", "PVA", "PE") and tris[0][6] == 0 and tris[0][0] > 9.5 and tris[0][1] > 27.0
+    assert tris[1][5] == ("PVA", "PE", "PVC") and tris[1][6] == 0 and tris[1][0] > 7.5 and tris[1][1] > 22.0
+
+    print("\nAuthoritative Two-Surface Hodge Audit [Zhang Fig. 4C: d=25A / 40A]:")
+    print(f"  Directed 3-cycles        : {n3_hyb}/20 (strictly transitive ordering: {' > '.join(m for m, _ in wins)})")
+    print(f"  Magnitude curl eta_curl  : K_6 = {100*eta6:.1f}% | w/o PVA (K_5) = {100*eta5:.1f}% | pure-25A K_4 = {100*eta4:.1f}%")
+    print(
+        f"  Top pure-25A curl tris   : {tris[0][5]} C={tris[0][2]:+.3f}+/-{tris[0][3]:.3f} corr ({tris[0][0]:.1f}s) / +/-{tris[0][4]:.3f} indep ({tris[0][1]:.1f}s); "
+        f"{tris[1][5]} C={tris[1][2]:+.3f}+/-{tris[1][3]:.3f} corr ({tris[1][0]:.1f}s) / +/-{tris[1][4]:.3f} indep ({tris[1][1]:.1f}s)"
+    )
+    print(f"  Hodge potentials phi_i   : " + ", ".join(f"{m}:{v:+.3f}" for m, v in phi_rank))
+
+    # Robustness across alternative summary windows & Boltzmann free-energy integration
+    print("  Summary-definition robustness on Fig. 4C hybrid (all give 0/20 directed 3-cycles):")
+    for idx_alt, lbl in [(0, "Band [0.25d, 0.60d]"), (1, "Band [0.35d, 0.70d]"), (2, "Boltzmann |pz|<=0.8d")]:
+        Wa = np.zeros((6, 6))
+        for (a, b), vals in ZHANG_2S_HYBRID_ALT.items():
+            Wa[mi[a], mi[b]] = vals[idx_alt]
+            Wa[mi[b], mi[a]] = -vals[idx_alt]
+        _, _, _, ea6, _, _, n3a = discrete_hodge_KM(Wa)
+        _, _, _, ea5, _, _, _ = discrete_hodge_KM(Wa[np.ix_(sub5, sub5)])
+        _, _, _, ea4, _, _, _ = discrete_hodge_KM(Wa[np.ix_(sub4, sub4)])
+        assert n3a == 0 and ea6 > 0.23 and ea4 > 0.25
+        print(f"    {lbl:<22}: eta6={100*ea6:5.1f}% | eta5(no PVA)={100*ea5:5.1f}% | eta4(pure-25A K_4)={100*ea4:5.1f}% | 3-cycles={n3a}/20")
+
+    # 3C. Finite-gap diagnostic: why uniform d=25A cycles are finite-gap artifacts (NOT physical!)
+    sign_flips_25_to_40 = []
+    for pair, (v40, _, _) in ZHANG_2S_40A.items():
+        v25, _, _ = ZHANG_2S_25A[pair]
+        if v25 * v40 < 0:
+            sign_flips_25_to_40.append((pair, v25, v40))
+    assert len(sign_flips_25_to_40) == 5
+    W25 = np.zeros((6, 6))
+    for (a, b), (val, _, _) in ZHANG_2S_25A.items():
+        W25[mi[a], mi[b]] = val
+        W25[mi[b], mi[a]] = -val
+    spurious_cycles = 0
+    for i, j, k in combinations(range(6), 3):
+        if (W25[i, j] > 0 and W25[j, k] > 0 and W25[k, i] > 0) or (
+            W25[i, j] < 0 and W25[j, k] < 0 and W25[k, i] < 0
+        ):
+            spurious_cycles += 1
+            a, b, c = mats[i], mats[j], mats[k]
+            edges = [(a, b), (b, c), (a, c)]
+            flipped_edges = [e for e in edges if any(e == p for p, _, _ in sign_flips_25_to_40)]
+            assert len(flipped_edges) >= 1, "Every uniform-25A cycle must contain a sign-flipped 40A pair!"
+    assert spurious_cycles == 4
+    print(f"\nFinite-gap artifact audit (uniform d=25A vs Zhang Methods 40A corrections):")
+    print(f"  Sign inversions from d=25A -> d=40A : {len(sign_flips_25_to_40)}/6 redone pairs:")
+    for (a, b), v25, v40 in sign_flips_25_to_40:
+        print(f"    {a}-{b}: {v25:+.3f} (25A) -> {v40:+.3f} (40A) kcal/mol")
+    print(f"  All {spurious_cycles}/4 directed cycles at uniform d=25A rely on >=1 sign-inverted pair -> 0/20 once corrected to 40A.")
+    print("  Preliminary PMMA-PVC d-scan [0.30d,0.65d]: " + ", ".join(
+        f"d={int(d)}A:{v:+.3f}" for d, (v, _) in ZHANG_2S_PRELIM_PMMA_PVC.items()
+    ) + " kcal/mol")
+    assert ZHANG_2S_PRELIM_PMMA_PVC[15.0][0] < 0 and all(ZHANG_2S_PRELIM_PMMA_PVC[d][0] > 0.4 for d in [25.0, 40.0, 55.0])
+
+    # 3D. Single-surface vs two-surface dielectric screening attenuation ratio (excluding corrupted N66 1s)
     phi_1s = {m: ZHANG_1S[m][2][0] - ZHANG_1S[m][0][0] for m in ["PMMA", "PVA", "PE", "PTFE", "PVC"]}
     normal_ratios = []
     rupture_ratios = []
     print("\nSingle-surface (Nw=2000) vs Two-surface screening ratio W_1s / W_2s:")
-    for (a, b), (val, _) in ZHANG_2S_25A.items():
+    for (a, b), (val, _, _) in ZHANG_2S_25A.items():
         if "N66" in (a, b):
             continue
         w2 = ZHANG_2S_40A[(a, b)][0] if (a, b) in ZHANG_2S_40A else val
@@ -550,7 +651,8 @@ def verify_zhang2024_audit_and_hodge():
 
 
 # ==============================================================================
-# VERIFICATION BLOCK 4: EXACT LAMBERT-W PASCHEN CEILING & MULTI-PATHWAY SHARES
+# VERIFICATION BLOCK 4: EXACT LAMBERT-W PASCHEN CEILING, ASYMPTOTICS,
+#                       gamma_se SENSITIVITY & MULTI-PATHWAY SHARES
 # ==============================================================================
 def sigma_paschen_lambertw(p, L_eff, A, B, gamma_se):
     """Exact closed-form Paschen survival ceiling sigma_P (C/m^2) and critical (d*, Vb*)."""
@@ -562,24 +664,38 @@ def sigma_paschen_lambertw(p, L_eff, A, B, gamma_se):
     return sigma, d_star, V_star
 
 
-def solve_water_ion_sigma(W_2s_kcal, n0_m2, C_w):
-    """Exact solution of sigma = 2*e*n0 * sinh((W_2s/2 - e*sigma/C_w)/kBT)."""
+def implied_gamma_se(p, L_eff, A, B, sigma_target):
+    """Invert sigma_Paschen(gamma_se) = sigma_target for the effective secondary emission coefficient."""
+    W_req = EPS0 * p * B / sigma_target
+    x0_req = p * L_eff / (math.e * W_req * math.exp(W_req))
+    return 1.0 / (math.exp(A * x0_req) - 1.0)
+
+
+def solve_water_ion_sigma(W_2s_kcal, n0_m2, C_w, canonical=False):
+    """
+    Exact electroneutral two-half-bridge Donnan-capacitive solution:
+      grand-canonical (autoprotolysis K_w reservoir):
+        sigma = 2*e*n0 * sinh((W_2s/4 - e*sigma/(2*C_w))/kBT)
+      canonical (closed bridge with fixed 2*n0 cations & 2*n0 anions):
+        sigma = 2*e*n0 * tanh((W_2s/4 - e*sigma/(2*C_w))/kBT)
+    """
     W_J = W_2s_kcal * EV_PER_KCAL * E_CHARGE
     s_cap = C_w * W_J / (2.0 * E_CHARGE)
     if abs(s_cap) < 1e-30:
         return 0.0
     lo, hi = (0.0, s_cap) if s_cap > 0 else (s_cap, 0.0)
-    f = lambda s: s - 2.0 * E_CHARGE * n0_m2 * math.sinh((0.5 * W_J - E_CHARGE * s / C_w) / KBT_J)
+    fn = math.tanh if canonical else math.sinh
+    f = lambda s: s - 2.0 * E_CHARGE * n0_m2 * fn((0.25 * W_J - 0.5 * E_CHARGE * s / C_w) / KBT_J)
     return float(brentq(f, lo, hi, xtol=1e-16, rtol=1e-13))
 
 
 def verify_paschen_and_multipathway():
     print("\n" + "=" * 78)
-    print("BLOCK 4: EXACT LAMBERT-W PASCHEN CEILING & DRY-VS-WET MULTI-PATHWAY SHARES")
+    print("BLOCK 4: LAMBERT-W PASCHEN CEILING, gamma_se SENSITIVITY & MULTI-PATHWAY SHARES")
     print("=" * 78)
 
     # 4A. Machine-precision check of Lambert-W Paschen ceiling vs direct numerical minimization
-    for L_eff, g in [(0.5e-3 / 2.1, 0.005), (0.5e-3 / 2.5, 0.005), (2.0e-3, 0.01), (20e-6, 0.01)]:
+    for L_eff, g in [(0.5e-3 / 2.1, 0.005), (0.5e-3 / 2.1, 0.3), (0.5e-3 / 2.5, 0.005), (2.0e-3, 0.01), (20e-6, 0.01)]:
         s_w, d_w, V_w = sigma_paschen_lambertw(P_ATM, L_eff, PASCHEN_N2_A, PASCHEN_N2_B, g)
         x0 = math.log(1.0 + 1.0 / g) / PASCHEN_N2_A
         res = minimize_scalar(
@@ -592,38 +708,79 @@ def verify_paschen_and_multipathway():
         assert rel_err < 1e-10, f"Lambert-W check failed: rel_err={rel_err}"
     print("Exact Lambert-W Paschen ceiling verified against numerical minimization (<1e-10 rel err).")
 
-    # Compare against Zou et al. (2019) Table 1 (1 atm N2, d1 = 0.5 mm) using Shin 2022 Table S3 / Sutka 2026 er
-    print("\nZou et al. (2019) dry N2 TECD vs. zero-free-parameter Lambert-W N2 Paschen ceiling (d1=0.5 mm):")
-    check_list = [
-        ("PTFE", 2.10, "Sutka 2026 static er=2.1 (Shin S3: 1.87)"),
-        ("PVC",  2.50, "Shin 2022 Table S3 eps_inf=2.50 (static ~3.2)"),
-        ("PDMS", 2.44, "Shin 2022 Table S3 eps_inf=2.44"),
-        ("PE",   2.05, "Shin 2022 Table S3 eps_inf=2.05"),
-        ("PMMA", 3.40, "standard static er=3.4"),
-        ("N66",  2.04, "Shin 2022 Table S3 eps_inf=2.04 (static ~3.8)"),
-    ]
-    for mat, er, src in check_list:
-        tecd = abs(ZOU_DRY_TECD[mat][0])
-        sp005, d_st, V_st = sigma_paschen_lambertw(P_ATM, ZOU_THICKNESS_D1 / er, PASCHEN_N2_A, PASCHEN_N2_B, 0.005)
-        sp01, _, _ = sigma_paschen_lambertw(P_ATM, ZOU_THICKNESS_D1 / er, PASCHEN_N2_A, PASCHEN_N2_B, 0.01)
-        print(f"  {mat:<5} | Zou={tecd:6.2f} uC/m2 | sig_P(g=0.005)={sp005*1e6:6.2f}, (g=0.01)={sp01*1e6:6.2f} | ratio={tecd/(sp005*1e6):.3f} | d*={d_st*1e6:5.1f} um")
-    # Verify PTFE and PVC sit within ~5% of the N2 Paschen ceiling and PVC ceiling > PTFE ceiling
-    sp_ptfe, _, _ = sigma_paschen_lambertw(P_ATM, ZOU_THICKNESS_D1 / 2.10, PASCHEN_N2_A, PASCHEN_N2_B, 0.005)
-    sp_pvc, _, _ = sigma_paschen_lambertw(P_ATM, ZOU_THICKNESS_D1 / 2.50, PASCHEN_N2_A, PASCHEN_N2_B, 0.005)
-    sp_pvc32, _, _ = sigma_paschen_lambertw(P_ATM, ZOU_THICKNESS_D1 / 3.20, PASCHEN_N2_A, PASCHEN_N2_B, 0.005)
-    print(f"  PVC static er=3.20 check: sig_P(g=0.005)={sp_pvc32*1e6:6.2f} uC/m2 (ratio={117.53/(sp_pvc32*1e6):.3f})")
-    assert sp_pvc > sp_ptfe and sp_pvc32 > sp_pvc
-    assert abs(113.06 - sp_ptfe * 1e6) / 113.06 < 0.04
-    assert abs(117.53 - sp_pvc * 1e6) / 117.53 < 0.02
+    # Verify BOTH exact asymptotic limits (L_eff -> 0+ and L_eff -> inf)
+    x0_005 = math.log(1.0 + 1.0 / 0.005) / PASCHEN_N2_A
+    V_min = math.e * PASCHEN_N2_B * x0_005
+    d_min = math.e * x0_005 / P_ATM
+    s_thin, d_thin, _ = sigma_paschen_lambertw(P_ATM, 1e-7, PASCHEN_N2_A, PASCHEN_N2_B, 0.005)
+    s_thin_asym = EPS0 * V_min / 1e-7
+    assert abs(s_thin / s_thin_asym - 1.0) < 0.01 and abs(d_thin / d_min - 1.0) < 0.01
+    s_1m, _, _ = sigma_paschen_lambertw(P_ATM, 1.0, PASCHEN_N2_A, PASCHEN_N2_B, 0.005)
+    s_1km, _, _ = sigma_paschen_lambertw(P_ATM, 1e3, PASCHEN_N2_A, PASCHEN_N2_B, 0.005)
+    s_1Mm, _, _ = sigma_paschen_lambertw(P_ATM, 1e6, PASCHEN_N2_A, PASCHEN_N2_B, 0.005)
+    assert s_1m > s_1km > s_1Mm and s_1Mm * 1e6 < 11.0
+    print(f"Exact asymptotics (gamma_se=0.005, V_min={V_min:.2f} V, d_min={d_min*1e6:.2f} um):")
+    print(f"  Thin-film limit (L_eff=1e-7 m): sig_P={s_thin*1e6:.1f} vs eps0*V_min/L_eff={s_thin_asym*1e6:.1f} uC/m2 (d*={d_thin*1e6:.2f} um)")
+    print(f"  Large-d1 limit (L_eff -> inf) : sig_P -> 0 logarithmically (1 m: {s_1m*1e6:.2f}, 1e3 m: {s_1km*1e6:.2f}, 1e6 m: {s_1Mm*1e6:.2f} uC/m2)")
 
-    # Planar air Paschen ceiling at 1 atm (E_b = 3 MV/m) and Hoffman 2026 ionomer ratio check
-    sig_air_planar = EPS0 * E_BREAKDOWN_AIR * 1e6  # 26.56 uC/m^2
-    # Hoffman 2026: Nafion Li+ transfers +5.4 nC on 1 cm^2 (= 54 uC/m^2), ICP-OES finds 0.015 nmol Li+
-    hoffman_q_mol = 5.4e-9 / (NA * E_CHARGE)  # mol
-    hoffman_icp_mol = 0.015e-9                # mol
+    # Sensitivity across Tao & Gibert's two hypothetical reference values gamma_se in {0.005, 0.3} (plus 0.01, 0.05)
+    # Include both optical high-frequency eps_inf (Shin 2022 Table S3, conservative lower bound on sigma_P)
+    # and low-frequency/static eps_r (Sutka 2026 for PTFE; standard handbook values for rigid PVC, PDMS, PE, PMMA, N66).
+    print("\nZou et al. (2019) dry N2 TECD vs. Lambert-W N2 Paschen ceiling across Tao & Gibert gamma_se in [0.005, 0.3]:")
+    print("  Mat   |  er (type)     |  Zou   | g=0.005  g=0.01  g=0.05  g=0.30 | meas/P(0.005..0.3) | implied g_se")
+    check_list = [
+        ("PTFE", 2.10, "static"),
+        ("PVC",  2.50, "eps_inf"),
+        ("PVC",  3.20, "static"),
+        ("PDMS", 2.44, "eps_inf"),
+        ("PDMS", 2.75, "static"),
+        ("PE",   2.05, "eps_inf"),
+        ("PE",   2.30, "static"),
+        ("PMMA", 3.40, "static"),
+        ("N66",  2.04, "eps_inf"),
+        ("N66",  3.80, "static"),
+    ]
+    res_map = {}
+    for mat, er, etype in check_list:
+        tecd = abs(ZOU_DRY_TECD[mat][0])
+        vals = {}
+        for g in [0.005, 0.01, 0.05, 0.3]:
+            sp, _, _ = sigma_paschen_lambertw(P_ATM, ZOU_THICKNESS_D1 / er, PASCHEN_N2_A, PASCHEN_N2_B, g)
+            vals[g] = sp * 1e6
+        g_imp = implied_gamma_se(P_ATM, ZOU_THICKNESS_D1 / er, PASCHEN_N2_A, PASCHEN_N2_B, tecd * 1e-6)
+        res_map[(mat, er)] = (tecd, vals, g_imp)
+        print(
+            f"  {mat:<5} | {er:4.2f} ({etype:<7}) | {tecd:6.2f} | "
+            f"{vals[0.005]:7.2f} {vals[0.01]:7.2f} {vals[0.05]:7.2f} {vals[0.3]:7.2f} | "
+            f"{tecd/vals[0.005]:5.3f} .. {tecd/vals[0.3]:5.3f}     | {g_imp:10.5f}"
+        )
+
+    # Assert exact sensitivity findings:
+    # 1. At gamma_se=0.3, PTFE ceiling drops to ~75.10 uC/m2 (far below measured 113.06)
+    assert abs(res_map[("PTFE", 2.10)][1][0.005] - 109.27) < 0.05
+    assert abs(res_map[("PTFE", 2.10)][1][0.3] - 75.10) < 0.05
+    assert abs(res_map[("PTFE", 2.10)][2] - 0.00284) < 0.0001
+    # 2. At ANY equal gamma_se in [0.005, 0.3], higher-er PVC has strictly higher ceiling than PTFE
+    for g in [0.005, 0.01, 0.05, 0.3]:
+        assert res_map[("PVC", 3.20)][1][g] > res_map[("PVC", 2.50)][1][g] > res_map[("PTFE", 2.10)][1][g]
+    # 3. PMMA, N66, and PE remain strictly below the Paschen ceiling across the entire [0.005, 0.3] bracket
+    #    under BOTH conservative optical eps_inf lower bounds and static eps_r:
+    for key in [("PMMA", 3.40), ("N66", 2.04), ("N66", 3.80), ("PE", 2.05), ("PE", 2.30)]:
+        tecd, vals, _ = res_map[key]
+        assert tecd < vals[0.3] < vals[0.005]
+    pvc_lift_005_lo = res_map[("PVC", 2.50)][1][0.005] / res_map[("PTFE", 2.10)][1][0.005]
+    pvc_lift_005_hi = res_map[("PVC", 3.20)][1][0.005] / res_map[("PTFE", 2.10)][1][0.005]
+    pvc_lift_030_lo = res_map[("PVC", 2.50)][1][0.3] / res_map[("PTFE", 2.10)][1][0.3]
+    pvc_lift_030_hi = res_map[("PVC", 3.20)][1][0.3] / res_map[("PTFE", 2.10)][1][0.3]
+    print(f"  Equal-gamma_se PVC/PTFE ceiling lift: {pvc_lift_005_lo:.3f}x-{pvc_lift_005_hi:.3f}x (g=0.005); {pvc_lift_030_lo:.3f}x-{pvc_lift_030_hi:.3f}x (g=0.3)")
+
+    # Empirical macroscopic constant-field air benchmark (distinct from Townsend d1 -> inf) & Hoffman 2026
+    sig_air_emp = EPS0 * E_BREAKDOWN_AIR_EMP * 1e6  # 26.56 uC/m^2 (empirical E_b = 3 MV/m)
+    hoffman_q_mol = 5.4e-9 / (NA * E_CHARGE)
+    hoffman_icp_mol = 0.015e-9
     hoffman_ratio = hoffman_icp_mol / hoffman_q_mol
-    print(f"\nPlanar air breakdown reference (E_b=3 MV/m): sigma_air = {sig_air_planar:.2f} uC/m^2")
-    print(f"Hoffman 2026 Nafion-Li+ ICP-OES/charge ratio: {hoffman_ratio:.1f}x (reported ~250x; >99.6% Paschen-discharged)")
+    print(f"\nEmpirical constant-field air reference (E_b=3 MV/m, distinct from Townsend d1->inf): {sig_air_emp:.2f} uC/m^2")
+    print(f"Hoffman 2026 Nafion-Li+ ICP-OES/charge ratio: {hoffman_ratio:.1f}x (reported ~250x; >99.6% discharged)")
     assert 250 < hoffman_ratio < 280
 
     # 4B. 10-pair cross-comparison between Zou (2019 dry N2) and Zhang (2024 wet 2-surface)
@@ -652,10 +809,11 @@ def verify_paschen_and_multipathway():
         print(f"  {m:<5}: Nw=2000 -> {df_2000:+6.2f} kcal/mol | Nw=125 -> {df_125:+6.2f} kcal/mol")
 
     d_w = 2.5e-9
-    Cw_stern = EPS0 * 2.1 / d_w   # 7.44e-3 F/m^2
-    s_dry = abs(ZOU_DRY_TECD["PMMA"][0] - ZOU_DRY_TECD["N66"][0]) * 1e-6  # 22.64 uC/m^2
+    Cw_stern = EPS0 * 2.1 / d_w
+    s_dry = abs(ZOU_DRY_TECD["PMMA"][0] - ZOU_DRY_TECD["N66"][0]) * 1e-6
     w_pmma_n66 = ZHANG_2S_25A[("PMMA", "N66")][0]
-    print("\nPMMA-N66 water-ion charge sigma_ion & reversal bridge fraction theta_w* (d_w=2.5 nm, eps_perp=2.1):")
+    c_cross = 2.0 * Cw_stern * KBT_J / (1000.0 * (E_CHARGE ** 2) * d_w * NA)
+    print(f"\nPMMA-N66 water-ion charge sigma_ion & reversal bridge fraction theta_w* (d_w=2.5 nm, eps_perp=2.1, c_cross={c_cross:.2e} M):")
     for lbl, c_M in [
         ("Pure water pH 7 (1e-7 M)",         1e-7),
         ("Ambient CO2 water pH 5.6",         2.5e-6),
@@ -664,25 +822,23 @@ def verify_paschen_and_multipathway():
         ("High-ion capacitive (1e-2 M)",     1e-2),
     ]:
         n0 = 0.5 * d_w * (c_M * 1000.0 * NA)
-        s_ion = solve_water_ion_sigma(w_pmma_n66, n0, Cw_stern)
+        s_ion = solve_water_ion_sigma(w_pmma_n66, n0, Cw_stern, canonical=False)
+        s_can = solve_water_ion_sigma(w_pmma_n66, n0, Cw_stern, canonical=True)
+        assert abs(s_ion - s_can) / s_ion < 0.025, "Grand-canonical sinh and canonical tanh must agree within 2.5%"
         theta_star = s_dry / (s_dry + s_ion)
-        # Verify fractional shares at theta_w = 0.5
         fe_50 = (0.5 * s_dry) / (0.5 * s_dry + 0.5 * s_ion)
         fion_50 = 1.0 - fe_50
-        print(f"  {lbl:<30}: sig_ion={s_ion*1e6:6.2f} uC/m2 | theta_w*={theta_star:.3f} | at theta=0.5: f_e={fe_50:.3f}, f_ion={fion_50:.3f}")
-    # Pure water pH 7 is strictly reservoir-starved (<0.05 uC/m^2); c=1e-2 M approaches capacitive limit (~82.2 uC/m^2)
+        print(f"  {lbl:<30}: sig_ion={s_ion*1e6:6.3f} uC/m2 (can {s_can*1e6:5.2f}) | theta_w*={theta_star:.3f} | at theta=0.5: f_e={fe_50:.3f}, f_ion={fion_50:.3f}")
     s_pH7 = solve_water_ion_sigma(w_pmma_n66, 0.5 * d_w * (1e-7 * 1000.0 * NA), Cw_stern)
     s_cap = Cw_stern * (w_pmma_n66 * EV_PER_KCAL / 2.0)
     print(f"  Capacitive upper limit sigma_cap = C_w * W_2s / (2e) = {s_cap*1e6:.2f} uC/m2")
     for c_req in [1e-4, 1e-3, 1e-2]:
         df_req = -2.0 * KBT_KCAL * math.log(c_req / 1e-7)
         print(f"  Required pair stabilization for c_int={c_req:.0e} M: dF_pair = {df_req:.2f} kcal/mol")
-    assert s_pH7 * 1e6 < 0.05
+    assert s_pH7 * 1e6 < 0.01
     assert 80.0 < s_cap * 1e6 < 85.0
 
     # 4D. O'Hara et al. (2025) granular pre-charging vs self-charging consistency check
-    # Pre-charging geometric contact-area scaling exponent: ideal -1 vs observed -0.85 +/- 0.03
-    # Self-charging ratios: Grimsvotn 2.7:1 -> 1/(2.7+1) = 27.0% self; broad sieve 2.4:1 -> 29.4%; mid 2.9:1 -> 25.6%; narrow 4.8:1 -> 17.2%
     f_self_grim = 1.0 / (2.7 + 1.0)
     f_self_broad = 1.0 / (2.4 + 1.0)
     f_self_narrow = 1.0 / (4.8 + 1.0)

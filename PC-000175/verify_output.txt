@@ -8,14 +8,14 @@
   All 27 reps verified: max algebra err = 2.74e-15, max boost-wt err = 1.78e-15, max CG err = 2.22e-16
   Min relative boosted-trace excess (Tr Pi^(s) - LB)/LB = 3.354626e-04 (>= 0)
   Key representation summary:
-    (0.5, 0) dim= 2  Delta_min=1.5  c_(j1,j2,s)=[s=0.5:1.000000]
-    (0.5, 0.5) dim= 4  Delta_min=2  c_(j1,j2,s)=[s=0:0.500000, s=1:0.500000]
-    (0.5, 1.5) dim= 8  Delta_min=3  c_(j1,j2,s)=[s=1:0.750000, s=2:0.250000]
-    (1, 0) dim= 3  Delta_min=2  c_(j1,j2,s)=[s=1:1.000000]
-    (1, 1) dim= 9  Delta_min=3  c_(j1,j2,s)=[s=0:0.333333, s=1:0.500000, s=2:0.166667]
-    (1.5, 1.5) dim=16  Delta_min=4  c_(j1,j2,s)=[s=0:0.250000, s=1:0.450000, s=2:0.250000, s=3:0.050000]
+    (0.5, 0) dim= 2  Re(Delta)_min=1.5  c_(j1,j2,s)=[s=0.5:1.000000]
+    (0.5, 0.5) dim= 4  Re(Delta)_min=2  c_(j1,j2,s)=[s=0:0.500000, s=1:0.500000]
+    (0.5, 1.5) dim= 8  Re(Delta)_min=3  c_(j1,j2,s)=[s=1:0.750000, s=2:0.250000]
+    (1, 0) dim= 3  Re(Delta)_min=2  c_(j1,j2,s)=[s=1:1.000000]
+    (1, 1) dim= 9  Re(Delta)_min=3  c_(j1,j2,s)=[s=0:0.333333, s=1:0.500000, s=2:0.166667]
+    (1.5, 1.5) dim=16  Re(Delta)_min=4  c_(j1,j2,s)=[s=0:0.250000, s=1:0.450000, s=2:0.250000, s=3:0.050000]
   Massless (1,0) Maxwell null-state identity p^(a ad) M_(ab,gd dd) = 0: max err = 7.94e-15
-  Dilatation Jordan-block quadratic obstruction at saturation (Z_vv = 0): VERIFIED.
+  Complex-Delta phase cancellation & dilatation Jordan-block obstruction at saturation (Z_vv = 0): VERIFIED.
 
 ============================================================================
   MODULE 2: Theorem 2 — Maxwell Null-Cone Polynomial Isomorphism & T^(1) Positivity
@@ -36,7 +36,9 @@
 ============================================================================
   Exact Wick Leibniz rule [F, :z^m:] = m*[F,z]*:z^(m-1): (m=1..4): max err = 6.69e-14
   Algebraic Poincare-lemma reconstruction (4 vars, deg<=4, A_X=M_3(C)): Jacobi err = 0.00e+00, recon err = 4.44e-16
-  Multi-Maxwell Jacobi symmetry (r=3) & 6-point Wick factorization check: err = 2.51e-15
+  Multi-Maxwell (r=3): dotted-spinor sym err=0.00e+00, Jacobi defect ||J(raw)||=61.62 vs ||J(sym)||=5.40e-15 (formula err=7.58e-15)
+  3-species Fock Q_Max (210-dim): [F^(a), Q_Max] err=3.84e-15 (raw mismatch=6.62), HS-norm err=3.55e-15
+  6-pt Wick factorization (err=2.22e-16) & Q_Max perp A_X Pythagoras (err=0.00e+00): VERIFIED.
   Scalar commutator threshold Delta_O >= 2k + 4:
     k=0: C^(k) in (0, 1), dim= 3, Delta(C^(k)) >= 2 => Delta_O >= 4
     k=1: C^(k) in (0.5, 1.5), dim= 8, Delta(C^(k)) >= 3 => Delta_O >= 6
@@ -44,33 +46,36 @@
     k=3: C^(k) in (1.5, 2.5), dim=24, Delta(C^(k)) >= 5 => Delta_O >= 10
 
 ============================================================================
-  MODULE 4: Theorem 4 — Nonperturbative Spectral Upper Bounds & SM Diagnostics
+  MODULE 4: Theorem 4 — Effective-Charge s D_T(s) Bounds & Scheme-Matching Audit
 ============================================================================
-  Single massive pole (g_*^2=2.5, M^2=1.7): exact logistic saturation err = 1.11e-16, 2-pt LB = 2.500000000000
-  Composite spectral measure (Z=0.12 + 2 poles + threshold): g_*^2 = 1.83415927, gamma_B in [0.042405, 0.477099], max 1-pt LB = 1.78539294 < g_*^2
-  1-loop SM hypercharge spectral ceiling (gamma_B = 1):
-    g_Y^2 = 96*pi^2/41 = 23.1093176221, alpha_Y = 1.8389810655, alpha_1/(4pi) = 10/41 = 0.2439024390
-    log10(mu_ceil/GeV) = 41.110145 vs log10(Lambda_L/GeV) = 41.327292 (gap = 1/(2 ln 10) = 0.21714724 decades)
-  2-loop pure-U(1)_Y spectral ceiling (gamma_B = 1):
-    g_Y^2 = 19.2949940306, alpha_Y = 1.5354468385, alpha_1/(4pi) = 0.2036449618
-    log10(mu_ceil/GeV) = 40.818713 vs log10(Lambda_L^2L/GeV) = 40.986169 (gap = 0.16745550 decades)
-  1-loop Landau ghost pole residue * Lambda_L^2 = -23.1093176221 (< 0, numerical check -23.1093164513)
-  Alanne-Blasi-Dondi (1905.08709) QED UV asymptote (2-loop slope check = 4.499992, exact 4.5):
-    N=5:   a_QED = 4.95096667 => gamma_A = a_QED/2 = 2.47548334 (exceeds gamma_A < 1 by 2.4755x)
-    N=100: a_QED = 4.99763123 => gamma_A = a_QED/2 = 2.49881561 (exceeds gamma_A < 1 by 2.4988x)
-  Truncated 3L/4L pure-alpha_1 SM beta_1 (1912.07624, c4_Davies = -482.66129935, c4 = -120.66532484):
-    3L: breaches gamma_B=1 at x=0.24332417, peaks at gamma_B=1.244422, spurious zero at x=0.64088730
-    4L: peaks at gamma_B=0.656689 (< 1), spurious zero at x=0.31441822 (turns < 0 beyond)
-  1-loop MSbar->GML finite shift: I_ferm=-1.6666666667 (-5/3), I_scal=-2.6666666667 (-8/3), c_GML=11.5555555556 (104/9)
-  Benchmark at alpha_1/(4pi)=0.1 (g_Y,MSbar^2=9.474820 -> gbar_Y^2=5.595366, gamma_B^2L(GML)=0.256006):
-    Logistic bound: g_(Y,*)^2 >= 7.520717 (g_(Y,*) >= 2.742393, alpha_(Y,*) >= 0.598480)
+  Free Maxwell edge case (rho=0, Z=0.5): gamma_B = 1 - Z/gbar^2 = 0.0, d^2 gbar^2/ds^2 = 0.0, 2-pt LB = 0.500000000000
+  Single massive pole (Z=0, g_*^2=2.5, M^2=1.7): exact logistic saturation err = 1.11e-16, 2-pt LB = 2.500000000000
+  Massless+massive pole (Z=0.4, w=2.1, g_*^2=2.5): exact Z>0 logistic saturation err = 1.11e-16, excess over Z=0 LB in [0.000043, 1.973257]
+  Composite spectral measure (Z=0.12 + 2 poles + threshold): g_*^2 = 1.83415927, gamma_B in [0.042405, 0.477099], max Z=0 LB = 1.78539294, max Z>0 LB = 1.78564686 < g_*^2
+  Direct 1-loop physical-propagator ansatz D_T^(1L)(s):
+    Spacelike Landau ghost residue * Lambda_GML^2 = -96*pi^2/41 = -23.1093176221 (< 0, num check -23.1093164513)
+    Crosses gamma_B=1 at gbar_Y^2 = 96*pi^2/41 = 23.1093176221 (gap = 1/(2 ln 10) = 0.21714724 decades below Lambda_GML)
+  1-loop MS-bar -> GML matching (I_ferm=-1.6666666667, I_scal=-2.6666666667, c_GML=104/9=11.5555555556, c_GML/b_Y=208/123=1.691057):
+    1L MS-bar gamma=1: g_MS^2 = 96*pi^2/41 = 23.109318 at log10(mu/GeV) = 41.110145
+      -> 1L-matched GML at same scale: gbar_Y^2 = (288/331)*pi^2 = 8.587450, gamma_eff^(1L) = 123/331 = 0.371601 (< 1; 2L term: 0.404295)
+    1L MS-bar pole: log10(Lambda_L^MS/GeV) = 41.327292
+      -> 1L-matched GML at MS-bar pole: gbar_Y^2 = (18/13)*pi^2 = 13.665606, gamma_eff^(1L) = 123/208 = 0.591346 (< 1)
+    1L-matched GML reaches gamma_eff^(1L)=1 at log10(sqrt(s)/GeV) = 41.477353 (+0.150061 decades ABOVE MS-bar pole 41.327292)
+    1L-matched GML pole at log10(Lambda_L^GML/GeV) = 41.694501 (+0.367208 decades above MS-bar pole)
+  Pure-U(1)_Y 2-loop GML extrapolation (strong-coupling illustration only):
+    gamma_B^(2L)(GML)=1 at gbar_Y^2 = 19.294994, log10(sqrt(s)/GeV) = 41.185442 (2L GML pole at 41.352897, gap = 0.167456 decades)
+  Perturbative illustrations of logistic inequality g_(Y,*)^2 >= gbar_Y^2 / (1 - gamma_B) [illustrations only, NOT nonperturbative bounds]:
+    At weak scale sqrt(s)=M_t=173.34 GeV (g_Y,MS=0.35830, g_MS^2=0.128379 -> gbar_Y^2=0.127184, gamma_B^(2L)=0.005511):
+      g_(Y,*)^2 >= 0.127889 (g_(Y,*) >= 0.357616)
+    At benchmark alpha_(1,MS)/(4pi)=0.1 (g_MS^2=9.474820 -> gbar_Y^2=5.595366, gamma_B^(1L)=0.242126, gamma_B^(2L)=0.256006):
+      g_(Y,*)^2 >= 7.520717 (g_(Y,*) >= 2.742393, alpha_(Y,*) >= 0.598480)
 
 ============================================================================
   MODULE 5: Chiral SM Anomaly Cancellation for Non-Anomalous GFERG WT Identity
 ============================================================================
   SM 15 Weyl/gen (N_g=3): A_Y=0, A_Y^3=0, A_[SU(2)^2 Y]=0, A_[SU(3)^2 Y]=0, A_[SU(3)^3]=0
   Witten SU(2)_L doublets = 12 (even); non-Abelian gluons/W bosons carry Y = 0 => linear U(1)_Y gradient flow
-  Exact pure-U(1)_Y beta coeffs: b_Y = 41/6 (b_1 = 41/10), b_YY = 199/18 (C_11 = 199/50)
+  Exact pure-U(1)_Y 1L/2L beta coeffs: b_Y = 41/6 (b_1 = 41/10), b_YY = 199/18 (C_11 = 199/50)
 
 ============================================================================
   MODULE 6: Finite-Difference Subtraction Elimination Check (Eq. 3.10)
@@ -79,5 +84,5 @@
   Monotone convergence (n=3, s=1.5, D_T=0.3781395676): |Delta_h^3 - D_T| = ['1.24e-01', '1.72e-02', '1.82e-03', '1.83e-04']
 
 ============================================================================
-  ALL 6 VERIFICATION MODULES PASSED (runtime: 2.571 s)
+  ALL 6 VERIFICATION MODULES PASSED (runtime: 2.836 s)
 ============================================================================

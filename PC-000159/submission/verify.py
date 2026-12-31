@@ -7,9 +7,10 @@ Dependencies: Python 3 standard library + numpy + scipy ONLY.
 No network access and no external file reads.
 
 Reproduces and asserts every theorem, numerical bound, experimental benchmark,
+3+2/3+3 CP-violating counterexample, separate nu/nubar L/E-averaged optimization,
 multi-experiment PG tension, Dirac-Coulomb radial solution, Fenchel-Rockafellar
-primal-dual lower bound, residual Gallium Anomaly significance, and energy-dependent
-solar-neutrino capture rate reported in SOLUTION.md.
+primal-dual lower bound, conditional residual Gallium Anomaly significance, and
+energy-dependent solar-neutrino capture rate reported in SOLUTION.md and CHANGES.md.
 """
 
 import base64
@@ -18,7 +19,7 @@ import time
 import zlib
 import numpy as np
 from scipy.integrate import solve_ivp
-from scipy.optimize import minimize, brentq
+from scipy.optimize import minimize, brentq, differential_evolution
 from scipy.special import spherical_jn
 from scipy.stats import chi2 as chi2_dist, norm
 
@@ -670,6 +671,14 @@ EXC_FRAC = {
 }
 
 
+# 4b. MicroBooNE Nature 2025 (HEPData 166435) normalized 25-bin (0-2.5 GeV,
+#     100 MeV/bin) reconstructed energy weights for true CC signal (FC+PC):
+W25_BNB_NUE   = np.array([0.00013, 0.00377, 0.01393, 0.02645, 0.04359, 0.05788, 0.06898, 0.06950, 0.07228, 0.07055, 0.06740, 0.06390, 0.05992, 0.05547, 0.04848, 0.04607, 0.03924, 0.03716, 0.03111, 0.02801, 0.02634, 0.02257, 0.01747, 0.01634, 0.01347])
+W25_BNB_NUMU  = np.array([0.00009, 0.00172, 0.02861, 0.07551, 0.11542, 0.13295, 0.13337, 0.12184, 0.10072, 0.08061, 0.06134, 0.04468, 0.03152, 0.02183, 0.01477, 0.01075, 0.00725, 0.00498, 0.00365, 0.00270, 0.00187, 0.00139, 0.00102, 0.00081, 0.00061])
+W25_NUMI_NUE  = np.array([0.00010, 0.00405, 0.01926, 0.03694, 0.05998, 0.07918, 0.08590, 0.08798, 0.08744, 0.08169, 0.07006, 0.06624, 0.05283, 0.04224, 0.03892, 0.03563, 0.02704, 0.02703, 0.02018, 0.01660, 0.01440, 0.01201, 0.01323, 0.01284, 0.00823])
+W25_NUMI_NUMU = np.array([0.00015, 0.00185, 0.03650, 0.08085, 0.10902, 0.11957, 0.11414, 0.10479, 0.09042, 0.07517, 0.06151, 0.04858, 0.03803, 0.02933, 0.02324, 0.01701, 0.01273, 0.00962, 0.00707, 0.00609, 0.00450, 0.00320, 0.00262, 0.00219, 0.00181])
+
+
 # ==============================================================================
 # PART I: ARBITRARY 3+N MASTER INEQUALITIES & POST-MICROBOONE-2025 GLOBAL FIT
 # ==============================================================================
@@ -733,7 +742,15 @@ assert max_v_davg < 1e-12
 assert max_v_pavg < 1e-12
 assert max_v_sol  < 1e-12
 
-# [1.2] LSND Michel + IBD spectrum 3+N ceiling & MicroBooNE 3+N two-beam degeneracy-breaking bound
+# Verify exact domain of disappearance ceiling D_e <= 4 x_e (1-x_e) for x_e <= 1/2,
+# and explicit 3+2 saturation D_e = 1.0 > 4 x_e (1-x_e) = 0.96 for x_e = 0.6 > 1/2:
+xe_gt = 0.6
+th_gt = math.acos(-(1.0 - xe_gt) / xe_gt)  # cos(th) = -2/3 -> 1 - 0.6 + 0.3*(e^{i th} + e^{-i th}) = 0
+D_gt = 1.0 - abs(1.0 - xe_gt + 0.3 * np.exp(-1j * th_gt) + 0.3 * np.exp(1j * th_gt))**2
+print(f"      Disappearance ceiling check: D_e <= 4x(1-x) holds for x<=1/2; at x_e=0.6 (3+2), D_e={D_gt:.6f} > 4x(1-x)={4*xe_gt*(1-xe_gt):.4f}")
+assert abs(D_gt - 1.0) < 1e-14
+
+# [1.2] LSND Michel + IBD spectrum unconditional 3+N algebraic ceiling (all N, all CP phases)
 E_lsnd = np.linspace(20.0, 52.82, 500)
 x_m = E_lsnd / (105.658 / 2.0)
 w_lsnd = (x_m**2 * (3.0 - 2.0 * x_m)) * (E_lsnd - 1.293) * np.sqrt(np.maximum(0.0, (E_lsnd - 1.293)**2 - 0.511**2))
@@ -748,6 +765,7 @@ s2_lsnd = np.array([
 s2_max = float(np.max(s2_lsnd))
 dm2_lsnd_max = float(dm2_scan[int(np.argmax(s2_lsnd))])
 print(f"\n[1.2] Exact LSND Michel+IBD <sin^2(Delta)>_max = {s2_max:.4f} (at dm2 = {dm2_lsnd_max:.3f} eV^2)")
+print(f"      Unconditional all-3+N, all-CP-phase product floor: x_e x_mu >= {2.64e-3/(4*s2_max):.3e} (central), {1.83e-3/(4*s2_max):.3e} (-1sigma)")
 assert abs(s2_max - 0.8911) < 0.002
 
 P_lsnd_obs, P_lsnd_err = 2.64e-3, 0.81e-3
@@ -755,33 +773,492 @@ for lbl, xe_b, xm_b in [
     ("Solar-SSM+KL (x_e=0.025) + MINOS+ (x_mu=0.011)", 0.025, 0.011),
     ("Solar-SSM+KL (x_e=0.025) + NOvA26 (x_mu=0.020)", 0.025, 0.020),
     ("Solar-indep  (x_e=0.044) + MINOS+ (x_mu=0.011)", 0.044, 0.011),
+    ("Solar-indep  (x_e=0.044) + NOvA26 (x_mu=0.020)", 0.044, 0.020),
 ]:
     c_any = 4.0 * xe_b * xm_b * s2_max
     c_avg = 2.0 * xe_b * xm_b
     print(f"      {lbl}: any-dm2 <= {c_any*1e3:.3f}e-3 ({(P_lsnd_obs-c_any)/P_lsnd_err:+.2f}s), "
           f"avg <= {c_avg*1e3:.3f}e-3 ({(P_lsnd_obs-c_avg)/P_lsnd_err:+.2f}s)")
 
-# MicroBooNE Nature 2025 Table 1 (arXiv:2512.07159) two-beam 3+N degeneracy-breaking lower bound:
-# BNB FC+PC: Data = 338 + 219 = 557, Constrained Pred = 399.9 + 228.9 = 628.8 -> delta_BNB = -0.1142
-# NuMI FC+PC: Data = 1490 + 824 = 2314, Constrained Pred = 1525.7 + 807.8 = 2333.5 -> delta_NuMI = -0.0084
-# Intrinsic flux ratios: r_BNB = 0.0057 (0.57%), r_NuMI = 0.046 (4.6%)
+# [1.3a] Restricted MicroBooNE Nature 2025 Two-Beam Bound (Same-Polarity / CP-Conserving /
+#        Non-Degenerate Averaged) & Quantification of Splitting x_e Across N>1 States
 r_bnb, r_numi = 0.0057, 0.046
 delta_bnb_t1 = (557.0 - 628.8) / 628.8
 delta_numi_t1 = (2314.0 - 2333.5) / 2333.5
-# Conservative BNB +2sigma ceiling delta_max = +0.05 (using HEPData 14-ch constrained error ~0.061 gives -0.114 + 2*0.061 = +0.008; +0.05 is even more conservative!)
 D_e_min_lsnd = 2.64e-3 / r_bnb - 0.05
-xe_min_any_3N = 0.5 * (1.0 - math.sqrt(1.0 - D_e_min_lsnd))
-xe_min_avg_3N = 1.0 - math.sqrt(1.0 - D_e_min_lsnd)
+xe_min_any_cpc = 0.5 * (1.0 - math.sqrt(1.0 - D_e_min_lsnd))
+xe_min_avg_inf = 1.0 - math.sqrt(1.0 - D_e_min_lsnd)
 D_e_min_1sig = 1.83e-3 / r_bnb - 0.05
 xe_min_any_1s = 0.5 * (1.0 - math.sqrt(1.0 - D_e_min_1sig))
-print(f"\n[1.3] 3+N Two-Beam Degeneracy-Breaking Bound (MicroBooNE Nature 2025 Table 1):")
-print(f"      Table 1 delta_BNB = {delta_bnb_t1:+.4f}, delta_NuMI = {delta_numi_t1:+.4f}")
-print(f"      To hide LSND central (2.64e-3) in BNB (delta_BNB <= +0.05): D_e,min = {D_e_min_lsnd:.4f}")
-print(f"        -> x_e >= {xe_min_any_3N:.4f} (ANY 3+N spectrum), x_e >= {xe_min_avg_3N:.4f} (high-dm2 averaged)")
-print(f"      To hide LSND -1sigma (1.83e-3) in BNB (delta_BNB <= +0.05): D_e,min = {D_e_min_1sig:.4f}")
-print(f"        -> x_e >= {xe_min_any_1s:.4f} (ANY 3+N) -- still > Solar 2sigma SSM-indep bound (0.044)!")
-assert xe_min_any_3N > 0.115
-assert xe_min_any_1s > 0.070
+print(f"\n[1.3a] Restricted Two-Beam Degeneracy-Breaking Bound (Same-Polarity / CP-Conserving / Averaged):")
+print(f"       MicroBooNE Table 1: delta_BNB = {delta_bnb_t1:+.4f}, delta_NuMI = {delta_numi_t1:+.4f}")
+print(f"       Assuming <P_mue>_BNB = 2.64e-3 (same polarity / CP-conserving equal-L/E), delta_BNB <= +0.05:")
+print(f"         D_e,min = {D_e_min_lsnd:.4f} -> x_e >= {xe_min_any_cpc:.4f} (all spectra, x_e<=1/2); -1sig (1.83e-3): D_e,min={D_e_min_1sig:.4f} -> x_e >= {xe_min_any_1s:.4f}")
+print(f"       Non-degenerate averaged regime (Delta_k1, |Delta_kj| >> 1; CP asymmetry = 0):")
+print(f"         Splitting x_e across N>1 states INCREASES <D_e>_avg and RELAXES the BNB cancellation floor:")
+avg_N_floors = {}
+for N_s in [1, 2, 3, 5, 10, 10**9]:
+    a_N = 1.0 + 1.0 / N_s
+    xe_c = (2.0 - math.sqrt(4.0 - 4.0 * a_N * D_e_min_lsnd)) / (2.0 * a_N)
+    xe_1 = (2.0 - math.sqrt(4.0 - 4.0 * a_N * D_e_min_1sig)) / (2.0 * a_N)
+    De_044 = 2.0 * 0.044 - a_N * 0.044**2
+    De_max = 1.0 - 0.25 * a_N
+    nt = "inf" if N_s > 1000 else str(N_s)
+    avg_N_floors[nt] = (xe_c, xe_1, De_044, De_max)
+    print(f"           N={nt:>3s}: x_e >= {xe_c:.4f} (central) / {xe_1:.4f} (-1s) | <D_e>_avg(0.044)={De_044:.5f}, max(x=0.5)={De_max:.4f}")
+assert abs(xe_min_any_cpc - 0.1170) < 0.0005
+assert abs(avg_N_floors["1"][0] - 0.2916) < 0.0005
+assert abs(avg_N_floors["2"][0] - 0.2556) < 0.0005
+assert abs(avg_N_floors["inf"][0] - 0.2339) < 0.0005
+
+# Helper: Construct exact (3+N)x(3+N) unitary matrix with specified sterile sub-rows u_e, u_mu
+def build_unitary_3pN(ue_s, um_s):
+    N_s = len(ue_s); d = 3 + N_s
+    xe = float(np.sum(np.abs(ue_s)**2)); xm = float(np.sum(np.abs(um_s)**2))
+    ip_s = np.vdot(ue_s, um_s)
+    a0 = np.array([math.sqrt(1.0 - xe), 0.0, 0.0], dtype=complex)
+    a1_0 = -ip_s / math.sqrt(1.0 - xe)
+    rem = 1.0 - xm - abs(a1_0)**2
+    assert rem > 1e-12, f"Not unitary-embeddable: rem={rem}"
+    a1 = np.array([a1_0, math.sqrt(rem), 0.0], dtype=complex)
+    r0 = np.concatenate([a0, ue_s]); r1 = np.concatenate([a1, um_s])
+    M = np.zeros((d, d), dtype=complex)
+    M[:, 0] = r0.conj(); M[:, 1] = r1.conj()
+    rng_l = np.random.default_rng(12345)
+    M[:, 2:] = rng_l.standard_normal((d, d - 2)) + 1j * rng_l.standard_normal((d, d - 2))
+    Q, _ = np.linalg.qr(M)
+    U = Q.conj().T
+    U[0] *= r0[0] / U[0, 0]
+    U[1] *= r1[1] / U[1, 1]
+    assert np.max(np.abs(U @ U.conj().T - np.eye(d))) < 1e-13
+    assert np.max(np.abs(U[0, 3:] - ue_s)) < 1e-13
+    assert np.max(np.abs(U[1, 3:] - um_s)) < 1e-13
+    return U
+
+def eval_from_U(U, dms, LE, W):
+    D = np.zeros((U.shape[0], len(LE)))
+    D[3:, :] = 1.26693 * np.outer(dms, LE)
+    expD = np.exp(-2j * D)
+    P_nu   = float(np.sum(W * np.abs((U[0] * U[1].conj()) @ expD)**2))
+    P_nbar = float(np.sum(W * np.abs((U[0].conj() * U[1]) @ expD)**2))
+    De     = float(np.sum(W * (1.0 - np.abs((np.abs(U[0])**2) @ expD)**2)))
+    Dm     = float(np.sum(W * (1.0 - np.abs((np.abs(U[1])**2) @ expD)**2)))
+    return P_nu, P_nbar, De, Dm
+
+# [1.3b] Exact Verification of Reviewer's Single-L/E Unitary 3+2 CP-Violating Counterexample
+#        (Compare Maltoni & Schwetz, PRD 76, 093005 (2007), arXiv:0705.0107, Eqs. (5)-(6) & App. A Eq. (A2))
+ue_ce = np.array([math.sqrt(0.02), math.sqrt(0.02)], dtype=complex)
+um_ce = np.array([math.sqrt(0.02), 1j * math.sqrt(0.02)], dtype=complex)  # delta = -pi/2, phi = +pi/2
+U5_ce = build_unitary_3pN(ue_ce, um_ce)
+delta_ce = float(np.angle(np.conj(U5_ce[0, 3]) * U5_ce[1, 3] * U5_ce[0, 4] * np.conj(U5_ce[1, 4])))
+ph_ce = np.array([0.0, 0.0, 0.0, math.pi / 4.0, 3.0 * math.pi / 4.0])
+P_nu_ce   = abs(np.sum(U5_ce[0] * U5_ce[1].conj() * np.exp(-2j * ph_ce)))**2
+P_nbar_ce = abs(np.sum(U5_ce[0].conj() * U5_ce[1] * np.exp(-2j * ph_ce)))**2
+D_e_ce    = 1.0 - abs(np.sum(np.abs(U5_ce[0])**2 * np.exp(-2j * ph_ce)))**2
+D_m_ce    = 1.0 - abs(np.sum(np.abs(U5_ce[1])**2 * np.exp(-2j * ph_ce)))**2
+S_e_ce    = 4.0 * (0.02 * math.sin(math.pi/4)**2 + 0.02 * math.sin(3*math.pi/4)**2)
+z_e_ce    = 0.5 * (np.exp(-2j * math.pi/4) + np.exp(-2j * 3*math.pi/4))  # = 0
+dP_ms_ce  = -16.0 * (0.02 * 0.02) * math.sin(math.pi/4) * math.sin(3*math.pi/4) * math.sin(math.pi/2) * math.sin(delta_ce)
+print(f"\n[1.3b] Exact Verification of Unitary 3+2 CP-Violating Counterexample (cf. arXiv:0705.0107):")
+print(f"       x_e = x_mu = 0.04, Delta_4 = pi/4, Delta_5 = 3pi/4, delta = {delta_ce/math.pi:+.3f}pi (phi = {-delta_ce/math.pi:+.3f}pi)")
+print(f"       ||U5 U5^dag - I||_max = {np.max(np.abs(U5_ce @ U5_ce.conj().T - np.eye(5))):.2e}")
+print(f"       P(nu_mu->nu_e) = {P_nu_ce:.3e}, P(nubar_mu->nubar_e) = {P_nbar_ce:.6f}, D_e = D_mu = {D_e_ce:.6f}")
+print(f"       Maltoni-Schwetz Eq.(A2) dP_CP = {dP_ms_ce:.6f}; D_e = (1-x_e)S_e ({(1-0.04)*S_e_ce:.4f}) + x_e^2(1-|z_e|^2) ({0.04**2*(1-abs(z_e_ce)**2):.4f})")
+assert P_nu_ce < 1e-28
+assert abs(P_nbar_ce - 0.0032) < 1e-14
+assert abs(D_e_ce - 0.0784) < 1e-14
+assert abs(dP_ms_ce - (P_nbar_ce - P_nu_ce)) < 1e-14
+
+# [1.3c] Realistic Separate-nu/nubar L/E-Averaged Analysis (LSND + MicroBooNE HEPData 166435 BNB & NuMI)
+E25_ub = np.arange(0.05, 2.50, 0.10)
+sub_ub = np.array([-0.0375, -0.0125, 0.0125, 0.0375])
+E_ub = (E25_ub[:, None] + sub_ub[None, :]).ravel()
+def exp4(w25): return np.repeat(w25 / (4.0 * w25.sum()), 4)
+L_bnb_g  = np.linspace(418.5, 468.5, 5)
+L_numi_g = np.linspace(600.0, 679.0, 5)
+def build_LE(wE, Ls):
+    return (Ls[:, None] * 1e-3 / E_ub[None, :]).ravel(), (np.ones((len(Ls), 1)) / len(Ls) * wE[None, :]).ravel()
+
+LE_bm, W_bm = build_LE(exp4(W25_BNB_NUMU),  L_bnb_g)
+LE_be, W_be = build_LE(exp4(W25_BNB_NUE),   L_bnb_g)
+LE_nm, W_nm = build_LE(exp4(W25_NUMI_NUMU), L_numi_g)
+LE_ne, W_ne = build_LE(exp4(W25_NUMI_NUE),  L_numi_g)
+E_l_q = np.linspace(20.0, 52.82, 160)
+xm_q = E_l_q / (105.658 / 2.0)
+wE_lq = (xm_q**2 * (3.0 - 2.0 * xm_q)) * (E_l_q - 1.293) * np.sqrt(np.maximum(0.0, (E_l_q - 1.293)**2 - 0.511**2))
+wE_lq /= wE_lq.sum()
+L_l_q = np.linspace(25.85, 34.15, 9)
+wL_lq = 1.0 / L_l_q**2; wL_lq /= wL_lq.sum()
+LE_ls = (L_l_q[:, None] / E_l_q[None, :]).ravel()
+W_ls  = (wL_lq[:, None] * wE_lq[None, :]).ravel()
+
+print(f"\n[1.3c] Separate nu/nubar L/E-Averaged Analysis (LSND + MicroBooNE HEPData 166435 BNB & NuMI):")
+print(f"       Mean L/E [m/MeV]: LSND={np.sum(W_ls*LE_ls):.3f}, BNB_numu={np.sum(W_bm*LE_bm):.3f}, BNB_nue={np.sum(W_be*LE_be):.3f}, NuMI_numu={np.sum(W_nm*LE_nm):.3f}, NuMI_nue={np.sum(W_ne*LE_ne):.3f}")
+
+# (i) Explicit 5x5 unitary 3+2 CPV benchmarks at reviewer's (x_e=0.044, x_mu=0.020):
+bench_044 = [
+    ("r_BNB=0.0057, pure nu",          0.0057, 0.046,  0.00, 0.4728, 0.4935, 1.2543, 2.1424, 1.5829*math.pi),
+    ("r_BNB=0.0057, 97% nu+3% nubar",  0.0057, 0.046,  0.03, 0.4724, 0.4957, 1.2480, 2.1498, 1.5726*math.pi),
+    ("r_eff=0.0074, 97% nu+3% nubar",  0.0074, 0.0648, 0.03, 0.4698, 0.4877, 1.3147, 2.1171, 1.6361*math.pi),
+]
+print("       Explicit 5x5 unitary 3+2 CPV benchmarks at (x_e=0.044, x_mu=0.020):")
+for tag, rb, rn, fnb, fe, fm, dm4, dm5, delta in bench_044:
+    ue_s = np.array([math.sqrt(0.044*fe), math.sqrt(0.044*(1-fe))], dtype=complex)
+    um_s = np.array([math.sqrt(0.020*fm), math.sqrt(0.020*(1-fm))*np.exp(-1j*delta)], dtype=complex)
+    U5 = build_unitary_3pN(ue_s, um_s)
+    _, PL, _, _ = eval_from_U(U5, [dm4, dm5], LE_ls, W_ls)
+    PnuB, PnbB, _, _ = eval_from_U(U5, [dm4, dm5], LE_bm, W_bm)
+    _, _, DeB, _ = eval_from_U(U5, [dm4, dm5], LE_be, W_be)
+    PnuN, PnbN, _, _ = eval_from_U(U5, [dm4, dm5], LE_nm, W_nm)
+    _, _, DeN, _ = eval_from_U(U5, [dm4, dm5], LE_ne, W_ne)
+    dBNB = ((1.0 - fnb)*PnuB + fnb*PnbB) / rb - DeB
+    dNuMI = (0.73*PnuN + 0.27*PnbN) / rn - DeN
+    print(f"         [{tag:30s}] dm=({dm4:.3f},{dm5:.3f}), del={delta/math.pi:.3f}pi | <Pbar_LSND>={PL*1e3:.3f}e-3, <Pnu_BNB>={PnuB*1e3:.3f}e-3, <De_BNB>={DeB:.4f}, dBNB={dBNB:+.4f}, dNuMI={dNuMI:+.4f}")
+    assert dBNB <= 0.0505 and PL > 2.40e-3
+
+bench_044_3p3 = [
+    ("3+3 r_BNB=0.0057, pure nu",         0.0057, 0.046, 0.00, [0.43267, 0.43627, 0.13106], [0.45188, 0.42023, 0.12788], [1.2297, 2.1881, 1.8208], [0.0, 1.55612, 1.72645]),
+    ("3+3 r_BNB=0.0057, 97% nu+3% nubar", 0.0057, 0.046, 0.03, [0.49366, 0.41634, 0.09000], [0.47747, 0.43322, 0.08930], [2.1709, 1.2184, 1.6369], [0.0, 0.44748, 0.25074]),
+]
+print("       Explicit 6x6 unitary 3+3 CPV benchmarks at (x_e=0.044, x_mu=0.020):")
+for tag, rb, rn, fnb, fe_l, fm_l, dm_l, ph_l in bench_044_3p3:
+    fe_a = np.array(fe_l); fe_a /= fe_a.sum()
+    fm_a = np.array(fm_l); fm_a /= fm_a.sum()
+    dms_a = np.array(dm_l); ph_a = np.array(ph_l) * math.pi
+    U6 = build_unitary_3pN(np.sqrt(0.044 * fe_a).astype(complex), (np.sqrt(0.020 * fm_a) * np.exp(-1j * ph_a)).astype(complex))
+    _, PL, _, _ = eval_from_U(U6, dms_a, LE_ls, W_ls)
+    PnuB, PnbB, _, _ = eval_from_U(U6, dms_a, LE_bm, W_bm)
+    _, _, DeB, _ = eval_from_U(U6, dms_a, LE_be, W_be)
+    PnuN, PnbN, _, _ = eval_from_U(U6, dms_a, LE_nm, W_nm)
+    _, _, DeN, _ = eval_from_U(U6, dms_a, LE_ne, W_ne)
+    dBNB = ((1.0 - fnb)*PnuB + fnb*PnbB) / rb - DeB
+    dNuMI = (0.73*PnuN + 0.27*PnbN) / rn - DeN
+    print(f"         [{tag:34s}] <Pbar_LSND>={PL*1e3:.3f}e-3 ({PL*1e3:.4f}e-3), <Pnu_BNB>={PnuB*1e3:.3f}e-3, <De_BNB>={DeB:.4f}, dBNB={dBNB:+.4f}, dNuMI={dNuMI:+.4f}")
+    assert dBNB <= 0.05005
+    if fnb == 0.0:
+        assert abs(PL * 1e3 - 2.469) < 0.001
+    else:
+        assert abs(PL * 1e3 - 2.442) < 0.001
+
+# (ii) Exact analytical-reduction 3+1 / 3+2 CPC (delta=0,pi) / 3+2 CPV global minimum x_e solver
+#      over wider dm2 in [0.05, 100] eV^2, f_e, f_mu in [0, 1] (vectorized 2-seed DE + exact polish + U5 check):
+def _compress_LE_q(LE, W, nbins=240):
+    order = np.argsort(LE)
+    LEs, Ws = LE[order], W[order]
+    cdf = np.cumsum(Ws)
+    idx = np.clip(np.searchsorted(np.linspace(0.0, 1.0, nbins + 1), cdf, side="right") - 1, 0, nbins - 1)
+    Wc = np.bincount(idx, weights=Ws, minlength=nbins)
+    LEc = np.bincount(idx, weights=Ws * LEs, minlength=nbins)
+    m = Wc > 0
+    return LEc[m] / Wc[m], Wc[m]
+
+LE_ls_f, W_ls_f = _compress_LE_q(LE_ls, W_ls, 240)
+LE_nm_pt, W_nm_pt = build_LE(exp4(W25_NUMI_NUMU), np.array([679.0]))
+LE_ne_pt, W_ne_pt = build_LE(exp4(W25_NUMI_NUE),  np.array([679.0]))
+
+def exact_min_xe_3p2_shape(fe, fm, dm4, dm5, delta, P_target, xm_max, r_b=0.0057, d_cap=0.05, f_nb=0.03):
+    r4, r5 = math.sqrt(fe * fm), math.sqrt((1.0 - fe) * (1.0 - fm))
+    d4L, d5L = 1.26693*dm4*LE_ls, 1.26693*dm5*LE_ls
+    s4L, s5L = np.sin(d4L), np.sin(d5L)
+    A_L = float(np.sum(W_ls * (4*r4**2*s4L**2 + 4*r5**2*s5L**2 + 8*r4*r5*s4L*s5L*np.cos(d5L - d4L + delta))))
+    if A_L <= 1e-9: return 1.0, 0.0, 0.0, 0.0, 0.0
+    d4B, d5B = 1.26693*dm4*LE_bm, 1.26693*dm5*LE_bm
+    s4B, s5B = np.sin(d4B), np.sin(d5B)
+    baseB = 4*r4**2*s4B**2 + 4*r5**2*s5B**2
+    A_B_nu = float(np.sum(W_bm * (baseB + 8*r4*r5*s4B*s5B*np.cos(d5B - d4B - delta))))
+    A_B_nb = float(np.sum(W_bm * (baseB + 8*r4*r5*s4B*s5B*np.cos(d5B - d4B + delta))))
+    A_B = (1.0 - f_nb)*A_B_nu + f_nb*A_B_nb
+    xe1 = P_target / (xm_max * A_L)
+    D_req = P_target * (A_B / A_L) / r_b - d_cap
+    d4E, d5E = 1.26693*dm4*LE_be, 1.26693*dm5*LE_be
+    s4E2 = float(np.sum(W_be * np.sin(d4E)**2))
+    s5E2 = float(np.sum(W_be * np.sin(d5E)**2))
+    s54E2 = float(np.sum(W_be * np.sin(d5E - d4E)**2))
+    a1 = 4.0 * (fe*s4E2 + (1.0 - fe)*s5E2)
+    a2 = a1 - 4.0 * fe * (1.0 - fe) * s54E2
+    if D_req <= 0.0:
+        xe2 = 0.0
+    else:
+        disc = a1*a1 - 4.0*a2*D_req
+        if disc < 0.0: return 1.0, 0.0, 0.0, 0.0, 0.0
+        xe2 = (a1 - math.sqrt(disc)) / (2.0 * a2) if abs(a2) > 1e-12 else D_req / a1
+    xe = max(xe1, xe2)
+    if xe >= 0.5: return 1.0, 0.0, 0.0, 0.0, 0.0
+    xm = P_target / (xe * A_L)
+    if xm > xm_max + 1e-12: return 1.0, 0.0, 0.0, 0.0, 0.0
+    ip2 = xe * xm * (r4**2 + r5**2 + 2.0 * r4 * r5 * math.cos(delta))
+    if ip2 > (1.0 - xe) * (1.0 - xm) - 1e-10: return 1.0, 0.0, 0.0, 0.0, 0.0
+    De_B = a1*xe - a2*xe**2
+    return xe, xm, P_target*(A_B_nu/A_L), De_B, P_target*(A_B/A_L)/r_b - De_B
+
+def solve_exact_3p2(P_target, xm_max, is_cpc=False, r_b=0.0057, d_cap=0.05, f_nb=0.03):
+    deltas = [0.0, math.pi] if is_cpc else [None]
+    best_x = None; best_f = 999.0; best_del = 0.0
+    for dfix in deltas:
+        def obj_vec(X):
+            fe, fm, ld4, ld5 = X[0], X[1], X[2], X[3]
+            delta = np.full_like(fe, dfix) if dfix is not None else X[4]
+            dm4, dm5 = 10.0**ld4, 10.0**ld5
+            r4 = np.sqrt(fe * fm); r5 = np.sqrt((1.0 - fe) * (1.0 - fm))
+            d4L = 1.26693 * dm4[:, None] * LE_ls_f[None, :]; d5L = 1.26693 * dm5[:, None] * LE_ls_f[None, :]
+            s4L = np.sin(d4L); s5L = np.sin(d5L)
+            A_L = (4*(r4**2)[:,None]*s4L**2 + 4*(r5**2)[:,None]*s5L**2 + 8*(r4*r5)[:,None]*s4L*s5L*np.cos(d5L - d4L + delta[:,None])) @ W_ls_f
+            d4B = 1.26693 * dm4[:, None] * LE_bm[None, :]; d5B = 1.26693 * dm5[:, None] * LE_bm[None, :]
+            s4B = np.sin(d4B); s5B = np.sin(d5B)
+            bB = 4*(r4**2)[:,None]*s4B**2 + 4*(r5**2)[:,None]*s5B**2
+            A_B = ((1.0-f_nb)*(bB + 8*(r4*r5)[:,None]*s4B*s5B*np.cos(d5B-d4B-delta[:,None]))
+                   + f_nb*(bB + 8*(r4*r5)[:,None]*s4B*s5B*np.cos(d5B-d4B+delta[:,None]))) @ W_bm
+            d4E = 1.26693 * dm4[:, None] * LE_be[None, :]; d5E = 1.26693 * dm5[:, None] * LE_be[None, :]
+            a1 = 4.0 * (fe[:,None]*np.sin(d4E)**2 + (1.0-fe)[:,None]*np.sin(d5E)**2) @ W_be
+            a2 = a1 - 4.0 * (fe*(1.0-fe)) * (np.sin(d5E - d4E)**2 @ W_be)
+            valid = A_L > 1e-9
+            xe1 = np.where(valid, P_target / (xm_max * np.maximum(A_L, 1e-30)), 1.0)
+            D_req = np.where(valid, P_target * (A_B / np.maximum(A_L, 1e-30)) / r_b - d_cap, 1.0)
+            disc = a1*a1 - 4.0*a2*D_req
+            ok_d = valid & ((D_req <= 0.0) | (disc >= 0.0))
+            xe2 = np.where(D_req <= 0.0, 0.0,
+                  np.where(ok_d, np.where(np.abs(a2) > 1e-12, (a1 - np.sqrt(np.maximum(0.0, disc))) / (2.0 * np.where(np.abs(a2)>1e-12, a2, 1.0)), D_req / np.maximum(a1, 1e-30)), 1.0))
+            xe = np.maximum(xe1, xe2)
+            xm = np.where(valid & (xe > 0) & (xe < 0.5), P_target / (np.maximum(xe, 1e-30) * np.maximum(A_L, 1e-30)), 1.0)
+            ip2 = xe * xm * (r4**2 + r5**2 + 2.0 * r4 * r5 * np.cos(delta))
+            ok = ok_d & (xe < 0.5) & (xm <= xm_max + 1e-12) & (ip2 <= (1.0 - xe)*(1.0 - xm) - 1e-10)
+            return np.where(ok, xe, 1.0)
+        def obj_ex(x):
+            fe, fm, ld4, ld5 = x[:4]
+            delta = dfix if dfix is not None else x[4]
+            return exact_min_xe_3p2_shape(fe, fm, 10.0**ld4, 10.0**ld5, delta, P_target, xm_max, r_b, d_cap, f_nb)[0]
+        bnds = [(0.0001, 0.9999), (0.0001, 0.9999), (-1.301, 2.0), (-1.301, 2.0)] + ([] if dfix is not None else [(0.0, 2*math.pi)])
+        cand_x = None; cand_f = 999.0
+        for sd in (42, 101):
+            r = differential_evolution(obj_vec, bnds, seed=sd, maxiter=130, popsize=14, tol=1e-7, polish=False, vectorized=True, updating="deferred")
+            if r.fun < cand_f:
+                cand_f = float(r.fun); cand_x = r.x
+        res2 = minimize(obj_ex, cand_x, method="Nelder-Mead", bounds=bnds, options={"xatol": 1e-8, "fatol": 1e-9, "maxiter": 2000})
+        x = res2.x if res2.fun <= obj_ex(cand_x) else cand_x
+        val = obj_ex(x)
+        if val < best_f:
+            best_f = val; best_x = x; best_del = dfix if dfix is not None else float(x[4] % (2*math.pi))
+    fe, fm, ld4, ld5 = float(best_x[0]), float(best_x[1]), float(best_x[2]), float(best_x[3])
+    delta = best_del
+    dm4, dm5 = 10.0**ld4, 10.0**ld5
+    xe, xm, PnuB, DeB, dBNB = exact_min_xe_3p2_shape(fe, fm, dm4, dm5, delta, P_target, xm_max, r_b, d_cap, f_nb)
+    # Cross-check with explicit 5x5 unitary matrix U5!
+    ue_s = np.array([math.sqrt(xe*fe), math.sqrt(xe*(1-fe))], dtype=complex)
+    um_s = np.array([math.sqrt(xm*fm), math.sqrt(xm*(1-fm))*np.exp(-1j*delta)], dtype=complex)
+    U5 = build_unitary_3pN(ue_s, um_s)
+    _, PL_u, _, _ = eval_from_U(U5, [dm4, dm5], LE_ls, W_ls)
+    PnuB_u, PnbB_u, _, _ = eval_from_U(U5, [dm4, dm5], LE_bm, W_bm)
+    _, _, DeB_u, _ = eval_from_U(U5, [dm4, dm5], LE_be, W_be)
+    PnuN_u, PnbN_u, _, _ = eval_from_U(U5, [dm4, dm5], LE_nm, W_nm)
+    _, _, DeN_u, _ = eval_from_U(U5, [dm4, dm5], LE_ne, W_ne)
+    PnuN_pt, PnbN_pt, _, _ = eval_from_U(U5, [dm4, dm5], LE_nm_pt, W_nm_pt)
+    _, _, DeN_pt, _ = eval_from_U(U5, [dm4, dm5], LE_ne_pt, W_ne_pt)
+    assert abs(PL_u - P_target) / P_target < 1e-6
+    assert abs(DeB_u - DeB) < 1e-6
+    r_n = 0.046 if abs(r_b - 0.0057) < 1e-4 else 0.0648
+    dNuMI = (0.73*PnuN_u + 0.27*PnbN_u) / r_n - DeN_u
+    dNuMI_pt = (0.73*PnuN_pt + 0.27*PnbN_pt) / r_n - DeN_pt
+    assert abs(dNuMI - dNuMI_pt) < 0.012, f"NuMI baseline sensitivity {dNuMI} vs {dNuMI_pt}"
+    return xe, xm, dm4, dm5, delta, PnuB_u, DeB_u, dBNB, dNuMI, abs(dNuMI - dNuMI_pt)
+
+def solve_exact_3p1(P_target, r_b=0.0057, d_cap=0.05):
+    dm_sc = np.geomspace(0.1, 100.0, 1000)
+    r_n = 0.046 if abs(r_b - 0.0057) < 1e-4 else 0.0648
+    best = (1.0,)
+    for d in dm_sc:
+        sL  = float(np.sum(W_ls * np.sin(1.26693*d*LE_ls)**2))
+        sBm = float(np.sum(W_bm * np.sin(1.26693*d*LE_bm)**2))
+        sBe = float(np.sum(W_be * np.sin(1.26693*d*LE_be)**2))
+        sNm = float(np.sum(W_nm * np.sin(1.26693*d*LE_nm)**2))
+        sNe = float(np.sum(W_ne * np.sin(1.26693*d*LE_ne)**2))
+        if sL < 1e-6 or sBe < 1e-6: continue
+        PB = P_target * (sBm / sL); Dreq = PB / r_b - d_cap
+        if Dreq <= 0: xe = 0.0
+        elif Dreq / sBe >= 1.0: continue
+        else: xe = 0.5 * (1.0 - math.sqrt(1.0 - Dreq / sBe))
+        xm = P_target / (4.0 * max(xe, 1e-9) * sL)
+        if xm > 0.5: continue
+        dN = (P_target * sNm / sL) / r_n - 4.0*xe*(1.0 - xe)*sNe
+        if xe < best[0]: best = (xe, xm, d, PB, 4.0*xe*(1.0 - xe)*sBe, dN)
+    return best
+
+print("       Separate-L/E minimum x_e floors (97% nu + 3% nubar BNB, verified with exact 5x5 unitary U):")
+cpv_store = {}
+dnumi_store = {}
+max_pt_shift_cpv, max_pt_shift_cpc = 0.0, 0.0
+for P_target, plbl in [(2.64e-3, "LSND central (2.64e-3)"), (1.83e-3, "LSND -1sigma (1.83e-3)")]:
+    for r_b, d_cap, rtag in [
+        (0.0057, 0.05,  "r_BNB=0.0057, dBNB<=+0.05"),
+        (0.0057, 0.008, "r_BNB=0.0057, dBNB<=+0.008"),
+        (0.0074, 0.05,  "r_eff=0.0074, dBNB<=+0.05"),
+    ]:
+        print(f"       --- {plbl} | {rtag} ---")
+        b1 = solve_exact_3p1(P_target, r_b, d_cap)
+        print(f"         3+1 (exact 1D scan)        : min x_e={b1[0]:.4f} (xm={b1[1]:.4f}, dm2={b1[2]:.2f}) | PB={b1[3]*1e3:.3f}e-3, DeB={b1[4]:.4f}, dNuMI={b1[5]:+.4f}")
+        cpv_store[(plbl[:12], rtag, "3+1")] = b1[0]
+        cases = [("3+2 CPC (xm<=0.50)", 0.50, True),
+                 ("3+2 CPV (MINOS+ xm<=0.011)", 0.011, False),
+                 ("3+2 CPV (NOvA26 xm<=0.020)", 0.020, False),
+                 ("3+2 CPV (xm<=0.500)", 0.500, False)]
+        for mlbl, xm_m, cpc in cases:
+            xe, xm, dm4, dm5, delta, PnuB, DeB, dBNB, dNuMI, pt_sh = solve_exact_3p2(P_target, xm_m, cpc, r_b, d_cap, 0.03)
+            if cpc:
+                max_pt_shift_cpc = max(max_pt_shift_cpc, pt_sh)
+            else:
+                max_pt_shift_cpv = max(max_pt_shift_cpv, pt_sh)
+            alg = P_target / (4.0 * s2_max * xm_m)
+            cpv_store[(plbl[:12], rtag, mlbl)] = xe
+            dnumi_store[(plbl[:12], rtag, mlbl)] = dNuMI
+            print(f"         {mlbl:27s}: min x_e={xe:.4f} (alg={alg:.4f}, xm={xm:.4f}) | PnuB={PnuB*1e3:.3f}e-3, DeB={DeB:.4f}, dBNB={dBNB:+.4f}, dNuMI={dNuMI:+.4f}")
+print(f"       NuMI point-target (L=679 m) vs decay-pipe ([600,679] m) max |ddelta_NuMI|: CPV={max_pt_shift_cpv:.4f}, CPC={max_pt_shift_cpc:.4f}")
+assert max_pt_shift_cpv <= 0.0020 and max_pt_shift_cpc <= 0.0065
+
+# Assert key separate-L/E findings:
+assert cpv_store[("LSND central", "r_BNB=0.0057, dBNB<=+0.05", "3+1")] > 0.145
+assert abs(cpv_store[("LSND central", "r_BNB=0.0057, dBNB<=+0.05", "3+2 CPC (xm<=0.50)")] - 0.1090) < 0.001
+assert abs(cpv_store[("LSND central", "r_eff=0.0074, dBNB<=+0.05", "3+2 CPC (xm<=0.50)")] - 0.0765) < 0.001
+assert cpv_store[("LSND central", "r_BNB=0.0057, dBNB<=+0.05", "3+2 CPV (xm<=0.500)")] < 0.010
+assert cpv_store[("LSND central", "r_BNB=0.0057, dBNB<=+0.05", "3+2 CPV (NOvA26 xm<=0.020)")] < 0.050
+assert cpv_store[("LSND -1sigma", "r_BNB=0.0057, dBNB<=+0.05", "3+2 CPV (NOvA26 xm<=0.020)")] < 0.035
+
+# (iii) Simultaneous MicroBooNE NuMI constraint quantification (Table 1 constrained vs unconstrained errors):
+#       BNB: pred=628.8 (FC 399.9, PC 228.9), data=557, stat=3.99%, const_syst=4.5%/5.5% -> 4.86% (tot 6.29%); unconst_syst=16.3%/15.8% -> 16.12% (tot 16.60%)
+#       NuMI: pred=2333.5 (FC 1525.7, PC 807.8), data=2314, stat=2.07%, const_syst=5.8%/5.9% -> 5.83% (tot 6.19%); unconst_syst=26.4%/25.2% -> 25.98% (tot 26.07%)
+sig_bnb_c  = math.hypot(math.sqrt(628.8)/628.8,   (399.9*0.045 + 228.9*0.055)/628.8)
+sig_numi_c = math.hypot(math.sqrt(2333.5)/2333.5, (1525.7*0.058 + 807.8*0.059)/2333.5)
+sig_numi_u = math.hypot(math.sqrt(2333.5)/2333.5, (1525.7*0.264 + 807.8*0.252)/2333.5)
+numi_2s_lo = delta_numi_t1 - 2.0 * sig_numi_c
+print(f"       MicroBooNE Table 1 total constrained fractional errors: BNB={sig_bnb_c*100:.2f}%, NuMI={sig_numi_c*100:.2f}% (unconstrained NuMI={sig_numi_u*100:.2f}%)")
+print(f"       NuMI constrained -2sigma lower bound: delta_NuMI >= {numi_2s_lo:+.4f} (obs {delta_numi_t1:+.4f})")
+dN_minos_min = dnumi_store[("LSND central", "r_BNB=0.0057, dBNB<=+0.05", "3+2 CPV (MINOS+ xm<=0.011)")]
+z_minos_min = (dN_minos_min - delta_numi_t1) / sig_numi_c
+dN_32_008 = dnumi_store[("LSND central", "r_BNB=0.0057, dBNB<=+0.008", "3+2 CPV (xm<=0.500)")]
+z_32_008 = (dN_32_008 - delta_numi_t1) / sig_numi_c
+print(f"       NuMI tension at min-x_e MINOS+ central (x_e=0.0784): dNuMI={dN_minos_min:+.4f} ({z_minos_min:+.4f}s -> {z_minos_min:+.2f}s constrained)")
+print(f"       NuMI tension at unconstrained 3+2 CPV (dBNB<=+0.008): dNuMI={dN_32_008:+.4f} ({z_32_008:+.2f}s constrained)")
+
+def max_dNuMI_3p2_check(Pt, xm_max, r_b=0.0057, d_cap=0.05, f_nb=0.03):
+    r_n = 0.046
+    def obj(X):
+        fe, fm, ld4, ld5, delta = X[0], X[1], X[2], X[3], X[4]
+        dm4, dm5 = 10.0**ld4, 10.0**ld5
+        r4 = np.sqrt(fe * fm); r5 = np.sqrt((1.0 - fe)*(1.0 - fm))
+        d4L = 1.26693 * dm4[:, None] * LE_ls_f[None, :]; d5L = 1.26693 * dm5[:, None] * LE_ls_f[None, :]
+        s4L = np.sin(d4L); s5L = np.sin(d5L)
+        A_L = (4*(r4**2)[:,None]*s4L**2 + 4*(r5**2)[:,None]*s5L**2 + 8*(r4*r5)[:,None]*s4L*s5L*np.cos(d5L - d4L + delta[:,None])) @ W_ls_f
+        d4B = 1.26693 * dm4[:, None] * LE_bm[None, :]; d5B = 1.26693 * dm5[:, None] * LE_bm[None, :]
+        s4B = np.sin(d4B); s5B = np.sin(d5B)
+        bB = 4*(r4**2)[:,None]*s4B**2 + 4*(r5**2)[:,None]*s5B**2
+        A_B = ((1.0-f_nb)*(bB + 8*(r4*r5)[:,None]*s4B*s5B*np.cos(d5B-d4B-delta[:,None])) + f_nb*(bB + 8*(r4*r5)[:,None]*s4B*s5B*np.cos(d5B-d4B+delta[:,None]))) @ W_bm
+        d4E = 1.26693 * dm4[:, None] * LE_be[None, :]; d5E = 1.26693 * dm5[:, None] * LE_be[None, :]
+        a1 = 4.0 * (fe[:,None]*np.sin(d4E)**2 + (1.0-fe)[:,None]*np.sin(d5E)**2) @ W_be
+        a2 = a1 - 4.0 * (fe*(1.0-fe)) * (np.sin(d5E - d4E)**2 @ W_be)
+        valid = A_L > 1e-9
+        xe1 = np.where(valid, Pt / (xm_max * np.maximum(A_L, 1e-30)), 1.0)
+        D_req = np.where(valid, Pt * (A_B / np.maximum(A_L, 1e-30)) / r_b - d_cap, 1.0)
+        disc = a1*a1 - 4.0*a2*D_req
+        ok_d = valid & ((D_req <= 0.0) | (disc >= 0.0))
+        xe2 = np.where(D_req <= 0.0, 0.0, np.where(ok_d, np.where(np.abs(a2)>1e-12, (a1 - np.sqrt(np.maximum(0.0, disc)))/(2.0*np.where(np.abs(a2)>1e-12,a2,1.0)), D_req/np.maximum(a1,1e-30)), 1.0))
+        xe = np.maximum(xe1, xe2)
+        xm = np.where(valid & (xe > 0) & (xe <= 0.25), Pt / (np.maximum(xe,1e-30)*np.maximum(A_L,1e-30)), 1.0)
+        ip2 = xe * xm * (r4**2 + r5**2 + 2.0 * r4 * r5 * np.cos(delta))
+        ok = ok_d & (xe <= 0.25) & (xm <= xm_max + 1e-12) & (ip2 <= (1.0 - xe)*(1.0 - xm) - 1e-10)
+        d4N = 1.26693 * dm4[:, None] * LE_nm[None, :]; d5N = 1.26693 * dm5[:, None] * LE_nm[None, :]
+        s4N = np.sin(d4N); s5N = np.sin(d5N)
+        bN = 4*(r4**2)[:,None]*s4N**2 + 4*(r5**2)[:,None]*s5N**2
+        A_N = (0.73*(bN + 8*(r4*r5)[:,None]*s4N*s5N*np.cos(d5N-d4N-delta[:,None])) + 0.27*(bN + 8*(r4*r5)[:,None]*s4N*s5N*np.cos(d5N-d4N+delta[:,None]))) @ W_nm
+        d4NE = 1.26693 * dm4[:, None] * LE_ne[None, :]; d5NE = 1.26693 * dm5[:, None] * LE_ne[None, :]
+        an1 = 4.0 * (fe[:,None]*np.sin(d4NE)**2 + (1.0-fe)[:,None]*np.sin(d5NE)**2) @ W_ne
+        an2 = an1 - 4.0 * (fe*(1.0-fe)) * (np.sin(d5NE - d4NE)**2 @ W_ne)
+        DeN = an1*xe - an2*xe**2
+        dNuMI = Pt * (A_N / np.maximum(A_L, 1e-30)) / r_n - DeN
+        return np.where(ok, -dNuMI, 10.0)
+    def obj_ex(x):
+        fe, fm, ld4, ld5, delta = x
+        if not (0.0001<=fe<=0.9999 and 0.0001<=fm<=0.9999 and -1.301<=ld4<=2.0 and -1.301<=ld5<=2.0):
+            return 10.0
+        dm4, dm5 = 10.0**ld4, 10.0**ld5
+        xe, xm, _, _, _ = exact_min_xe_3p2_shape(fe, fm, dm4, dm5, delta, Pt, xm_max, r_b, d_cap, f_nb)
+        if xe > 0.25 or xe <= 0.0 or xm <= 0.0:
+            return 10.0
+        r4, r5 = math.sqrt(fe * fm), math.sqrt((1.0 - fe)*(1.0 - fm))
+        d4L, d5L = 1.26693*dm4*LE_ls, 1.26693*dm5*LE_ls
+        s4L, s5L = np.sin(d4L), np.sin(d5L)
+        A_L = float(np.sum(W_ls*(4*r4**2*s4L**2 + 4*r5**2*s5L**2 + 8*r4*r5*s4L*s5L*np.cos(d5L-d4L+delta))))
+        d4N, d5N = 1.26693*dm4*LE_nm, 1.26693*dm5*LE_nm
+        s4N, s5N = np.sin(d4N), np.sin(d5N)
+        bN = 4*r4**2*s4N**2 + 4*r5**2*s5N**2
+        A_N = float(np.sum(W_nm*(0.73*(bN + 8*r4*r5*s4N*s5N*np.cos(d5N-d4N-delta)) + 0.27*(bN + 8*r4*r5*s4N*s5N*np.cos(d5N-d4N+delta)))))
+        d4NE, d5NE = 1.26693*dm4*LE_ne, 1.26693*dm5*LE_ne
+        an1 = 4.0*float(np.sum(W_ne*(fe*np.sin(d4NE)**2 + (1.0-fe)*np.sin(d5NE)**2)))
+        an2 = an1 - 4.0*fe*(1.0-fe)*float(np.sum(W_ne*np.sin(d5NE-d4NE)**2))
+        DeN = an1*xe - an2*xe**2
+        return -(Pt * (A_N / A_L) / r_n - DeN)
+    bnds = [(0.0001, 0.9999), (0.0001, 0.9999), (-1.301, 2.0), (-1.301, 2.0), (0.0, 2*math.pi)]
+    bnds_hi = [(0.0001, 0.9999), (0.0001, 0.9999), (0.30, 1.18), (0.30, 1.18), (0.0, 2*math.pi)]
+    cands = []
+    for sd, b in [(42, bnds), (101, bnds), (202, bnds), (303, bnds_hi)]:
+        r = differential_evolution(obj, b, seed=sd, maxiter=160, popsize=15, tol=1e-7, polish=False, vectorized=True, updating="deferred")
+        cands.append(r.x)
+    best_x, best_f = None, 10.0
+    for x0 in cands:
+        res2 = minimize(obj_ex, x0, method="Nelder-Mead", bounds=bnds, options={"xatol": 1e-8, "fatol": 1e-9, "maxiter": 2500})
+        if res2.fun < best_f:
+            best_f = float(res2.fun); best_x = res2.x
+    fe, fm, dm4, dm5, delta = float(best_x[0]), float(best_x[1]), 10.0**float(best_x[2]), 10.0**float(best_x[3]), float(best_x[4])
+    xe, xm, _, _, dBNB = exact_min_xe_3p2_shape(fe, fm, dm4, dm5, delta, Pt, xm_max, r_b, d_cap, f_nb)
+    U5 = build_unitary_3pN(np.array([math.sqrt(xe*fe), math.sqrt(xe*(1-fe))], dtype=complex),
+                           np.array([math.sqrt(xm*fm), math.sqrt(xm*(1-fm))*np.exp(-1j*delta)], dtype=complex))
+    PnuN, PnbN, _, _ = eval_from_U(U5, [dm4, dm5], LE_nm, W_nm)
+    _, _, DeN, _ = eval_from_U(U5, [dm4, dm5], LE_ne, W_ne)
+    dNuMI = (0.73*PnuN + 0.27*PnbN) / r_n - DeN
+    assert xe <= 0.25 + 1e-9, f"Exceeded x_e<=0.25: {xe}"
+    assert dBNB <= d_cap + 1e-6, f"Exceeded dBNB cap: {dBNB}"
+    return dNuMI, xe, (dNuMI - delta_numi_t1) / sig_numi_c
+
+max_numi_store = {}
+for plbl, Pt in [("LSND central", 2.64e-3), ("LSND -1sigma", 1.83e-3)]:
+    for mlbl, xmm in [("MINOS+ xm<=0.011", 0.011), ("NOvA26 xm<=0.020", 0.020)]:
+        dNm, xem, zm = max_dNuMI_3p2_check(Pt, xmm)
+        max_numi_store[(plbl, mlbl)] = (dNm, xem, zm)
+        print(f"       Least-negative NuMI in 3+2 CPV ({plbl}, {mlbl}, x_e<=0.25): max dNuMI={dNm:+.4f} ({dNm:+.5f}, {zm:+.2f}s constrained) at x_e={xem:.4f}")
+assert max_numi_store[("LSND central", "MINOS+ xm<=0.011")][0] < numi_2s_lo
+assert max_numi_store[("LSND -1sigma", "NOvA26 xm<=0.020")][0] > -0.0565
+
+# (iv) Explicit 6x6 unitary 3+3 CPV optima & comparison with 3+2 CPV:
+#      Unconstrained x_mu<=0.50: 3+3 sharply beats 3+2 (0.0026 vs 0.0063 at +0.05; 0.0069 vs 0.0268 at +0.008)!
+#      External x_mu-constrained (MINOS+/NOvA26): 3+3 barely improves on 3+2 (NOvA26: 0.0479 vs 0.0480; MINOS+: 0.0784/0.0528 vs 0.0784/0.0528).
+bench_3p3 = [
+    ("3+3 CPV unconst (dBNB<=+0.05, xm=0.50)",   2.64e-3, 0.50,  [0.40392, 0.35724, 0.23884], [0.40808, 0.36449, 0.22743], [0.9174, 1.8336, 2.5872], [0.0, 1.54173, 1.16148]),
+    ("3+3 CPV unconst (dBNB<=+0.008, xm=0.50)",  2.64e-3, 0.50,  [0.15864, 0.48178, 0.35958], [0.52948, 0.12980, 0.34072], [0.8043, 2.1656, 1.5785], [0.0, 0.78671, 1.44682]),
+    ("3+3 CPV low-app (xm=0.25, Pnu/PL=0.015)",  2.64e-3, 0.25,  [0.21878, 0.36563, 0.41559], [0.21878, 0.36563, 0.41559], [1.6020, 1.0880, 0.4290], [0.0, 0.67900, 1.25100]),
+    ("3+3 CPV MINOS+  (central, xm=0.011)",      2.64e-3, 0.011, [0.53800, 0.45813, 0.00387], [0.52167, 0.47433, 0.00400], [2.0978, 1.3611, 1.3662], [0.0, 0.32643, 0.32320]),
+    ("3+3 CPV MINOS+  (-1sigma, xm=0.011)",      1.83e-3, 0.011, [0.53393, 0.00068, 0.46539], [0.52025, 0.00072, 0.47903], [2.0678, 1.4082, 1.3963], [0.0, 0.28075, 0.29179]),
+    ("3+3 CPV NOvA26  (central, xm=0.020)",      2.64e-3, 0.020, [0.27727, 0.43845, 0.28428], [0.26905, 0.46052, 0.27042], [1.9713, 1.2303, 2.2855], [0.0, 0.35241, 1.85933]),
+]
+print("       Explicit 6x6 unitary 3+3 CPV benchmarks (exact LSND target):")
+b33_store = {}
+for tag, Pt_33, xm_33, fe_l, fm_l, dm_l, ph_l in bench_3p3:
+    fe_a = np.array(fe_l); fe_a /= fe_a.sum()
+    fm_a = np.array(fm_l); fm_a /= fm_a.sum()
+    dms_a = np.array(dm_l); ph_a = np.array(ph_l) * math.pi
+    U6_t = build_unitary_3pN(np.sqrt(0.01 * fe_a).astype(complex), (np.sqrt(xm_33 * fm_a) * np.exp(-1j * ph_a)).astype(complex))
+    _, PL_t, _, _ = eval_from_U(U6_t, dms_a, LE_ls, W_ls)
+    xe_33 = 0.01 * (Pt_33 / PL_t)
+    U6 = build_unitary_3pN(np.sqrt(xe_33 * fe_a).astype(complex), (np.sqrt(xm_33 * fm_a) * np.exp(-1j * ph_a)).astype(complex))
+    _, PL_33, _, _ = eval_from_U(U6, dms_a, LE_ls, W_ls)
+    PnuB_33, PnbB_33, _, _ = eval_from_U(U6, dms_a, LE_bm, W_bm)
+    _, _, DeB_33, _ = eval_from_U(U6, dms_a, LE_be, W_be)
+    PnuN_33, PnbN_33, _, _ = eval_from_U(U6, dms_a, LE_nm, W_nm)
+    _, _, DeN_33, _ = eval_from_U(U6, dms_a, LE_ne, W_ne)
+    dBNB_33  = (0.97*PnuB_33 + 0.03*PnbB_33) / 0.0057 - DeB_33
+    dNuMI_33 = (0.73*PnuN_33 + 0.27*PnbN_33) / 0.046  - DeN_33
+    b33_store[tag] = xe_33
+    print(f"         [{tag:40s}] x_e={xe_33:.4f}, x_mu={xm_33:.3f} | <Pbar_LSND>={PL_33*1e3:.4f}e-3, <Pnu_BNB>={PnuB_33*1e3:.4f}e-3 (rat={PnuB_33/PL_33:.4f}), DeB={DeB_33:.4f}, dBNB={dBNB_33:+.4f}, dNuMI={dNuMI_33:+.4f}")
+    assert abs(PL_33 - Pt_33) < 1e-6 and dBNB_33 <= 0.0505
+assert abs(b33_store["3+3 CPV MINOS+  (central, xm=0.011)"] - 0.0784) < 0.0005
+assert abs(b33_store["3+3 CPV MINOS+  (-1sigma, xm=0.011)"] - 0.0528) < 0.0005
+assert abs(b33_store["3+3 CPV NOvA26  (central, xm=0.020)"] - 0.0479) < 0.0005
 
 # [1.4] Reactor Antineutrino Anomaly reproduction (Giunti, Li & Zhang arXiv:2605.10353 Table I)
 print("\n[1.4] Reactor Antineutrino Anomaly (28 measurements, Giunti et al. arXiv:2605.10353 Table I):")
@@ -836,12 +1313,12 @@ G_cea = np.broadcast_to(
     LD.shape,
 ).copy()
 
-def pg_2group(A, B, mask):
+def pg_2group(A, B, mask, dof=2):
     Am, Bm = A[mask], B[mask]
     tot = Am + Bm
     im = int(np.argmin(tot))
     cpg = float(tot[im] - np.min(Am) - np.min(Bm))
-    pv = float(chi2_dist.sf(cpg, 2))
+    pv = float(chi2_dist.sf(cpg, dof))
     sg = float(norm.isf(pv / 2.0))
     return cpg, pv, sg, float((10.0**LS[mask])[im]), float((10.0**LD[mask])[im])
 
@@ -862,16 +1339,16 @@ G_null = G_ub + G_pr + G_st
 print("\n[1.5] Updated Multi-Experiment PG Tensions (Official 2023-2026 Grids incl. MicroBooNE Nature 2025):")
 pg_store = {}
 for dlbl, msk in [("Overlap [0.105,9.75]", m_ovl), ("Full    [0.105,95.0]", m_all)]:
-    for nm, A, B in [
-        ("GA(p,n) vs uB-2025",            G_gp, G_ub),
-        ("GA(HeT) vs uB-2025",            G_gh, G_ub),
-        ("GA(p,n) vs uB+PROSPECT+STEREO", G_gp, G_null),
-        ("GA(HeT) vs uB+PROSPECT+STEREO", G_gh, G_null),
-        ("GA(p,n) vs CEA-RAA",            G_gp, G_cea),
+    for nm, A, B, dof in [
+        ("GA(p,n) vs uB-2025",            G_gp, G_ub,   2),
+        ("GA(HeT) vs uB-2025",            G_gh, G_ub,   2),
+        ("GA(p,n) vs uB+PROSPECT+STEREO", G_gp, G_null, 2),
+        ("GA(HeT) vs uB+PROSPECT+STEREO", G_gh, G_null, 2),
+        ("GA(p,n) vs CEA-RAA",            G_gp, G_cea,  1),
     ]:
-        cpg, pv, sg, sb, db = pg_2group(A, B, msk)
+        cpg, pv, sg, sb, db = pg_2group(A, B, msk, dof=dof)
         pg_store[(dlbl[:7].strip(), nm)] = (cpg, pv, sg, sb, db)
-        print(f"      [{dlbl}] {nm:30s} (2 dof): chi2_PG={cpg:6.2f} ({sg:.2f}s, p={pv:.2e}), bf=(s22={sb:.3f}, dm2={db:.2f})")
+        print(f"      [{dlbl}] {nm:30s} ({dof} dof): chi2_PG={cpg:6.2f} ({sg:.2f}s, p={pv:.2e}), bf=(s22={sb:.3f}, dm2={db:.2f})")
     for nm, Ga in [("GA(p,n) vs CEA vs uB+PROSP+ST", G_gp), ("GA(HeT) vs CEA vs uB+PROSP+ST", G_gh)]:
         cpg, pv, sg, sb, db = pg_3group(Ga, G_cea, G_null, msk)
         pg_store[(dlbl[:7].strip(), nm)] = (cpg, pv, sg, sb, db)
@@ -882,6 +1359,7 @@ assert abs(pg_store[("Overlap", "GA(HeT) vs uB-2025")][0] - 11.74) < 0.15
 assert abs(pg_store[("Overlap", "GA(p,n) vs uB+PROSPECT+STEREO")][0] - 15.14) < 0.15
 assert abs(pg_store[("Full",    "GA(p,n) vs uB+PROSPECT+STEREO")][0] - 14.86) < 0.15
 assert abs(pg_store[("Full",    "GA(HeT) vs uB+PROSPECT+STEREO")][0] - 15.56) < 0.15
+assert abs(pg_store[("Full",    "GA(p,n) vs CEA-RAA")][2] - 3.06) < 0.05
 assert pg_store[("Full", "GA(p,n) vs CEA vs uB+PROSP+ST")][0] > 17.5
 
 # Combined 95% CL upper bounds on sin^2(2t_ee) from uB-2025 + PROSPECT-I + STEREO-2023
@@ -904,14 +1382,14 @@ s22_24_95 = 4.0 * s24_95 * (1.0 - s24_95)
 print(f"\n[1.7] Unplotted MicroBooNE 2025 profiled nu_mu slice at IceCube BF (dm2=3.5 eV^2, sin^2(2t24)=0.16):")
 print(f"      Delta-chi^2 = {dc_ic:.2f} ({sig_ic:.2f} sigma, 2 dof); 95% CL sin^2(2t24) < {s22_24_95:.4f}")
 print("      [Caveat: strongly driven by +24-26% NuMI CC numu and +10% BNB numu FC excesses in HEPData 166435.]")
-assert abs(dc_ic - 33.51) < 0.3
+assert abs(dc_ic - 33.78) < 0.05
 
 
 # ==============================================================================
-# PART II: GALLIUM ANOMALY QUANTUM NO-GO THEOREM & SOLAR-NEUTRINO SCALING LAW
+# PART II: GALLIUM ANOMALY QUANTUM BOUNDS & SOLAR-NEUTRINO SCALING LAW
 # ==============================================================================
 print("\n" + "=" * 78)
-print("PART II: GALLIUM ANOMALY QUANTUM NO-GO THEOREM & ENERGY-DEPENDENT SOLAR LAW")
+print("PART II: GALLIUM ANOMALY QUANTUM BOUNDS & ENERGY-DEPENDENT SOLAR LAW")
 print("=" * 78)
 
 # [2.1] Exact Wigner-Eckart Schur's Lemma proof of sharp constant c_J = 4/sqrt(3)
@@ -1142,6 +1620,10 @@ def build_line_kernels(lines, v_tot):
     return out
 
 v_std = make_potential_fn(C_2PF, A_2PF, screened=True)
+v_bare_0 = make_potential_fn(C_2PF, A_2PF, screened=False)
+V_nuc_0_MeV = float(v_bare_0(0.0))
+V_el_0_keV = float((v_std(0.0) - v_bare_0(0.0)) * 1e3)
+assert abs(V_nuc_0_MeV + 14.00) < 0.02 and abs(V_el_0_keV - 4.13) < 0.01
 rho_2pf_u = make_2pf_density(r_nuc, C_2PF, A_2PF)
 Eb_std, g1s_std, f1s_std = solve_bound_1s(v_std)
 q_ec_fm = E_NU_1S / HBAR_C
@@ -1160,6 +1642,7 @@ gm1_drop_Rbox = (1.0 - float(np.interp(R_BOX, r_nuc, cr_ker[0]["gm1"]**2)) / cr_
 rat_K1_EC = (cr_ker[0]["K1"] / K_EC_std) / (cr_ker[0]["K1"][0] / K_EC_std[0])
 rat_drop_Rbox = (1.0 - float(np.interp(R_BOX, r_nuc, rat_K1_EC))) * 100.0
 print(f"\n[2.2] Screened 2pF Dirac-Coulomb Benchmarks (vs Cadeddu PRD 2026 Table II):")
+print(f"      Central potential: V_nuc(0) = {V_nuc_0_MeV:.2f} MeV, V_el(0) = {V_el_0_keV:+.2f} keV (Z_Ge - 1 = 31 spectator electrons)")
 print(f"      F(0): Cr-747={F_cr747[0]:.4f} (pub 2.786), Cr-427={F_cr427[0]:.4f} (pub 3.338), Ar-811={F_ar811[0]:.4f} (pub 2.743)")
 print(f"      Coulomb-curvature cancellation across [0, R_box={R_BOX:.3f} fm]:")
 print(f"        g_{{-1}}^2 drop = {gm1_drop_Rbox:.2f}%, while K_{{IBD,1}}/K_EC variation = {rat_drop_Rbox:.4f}% (~95% cancellation!)")
@@ -1204,9 +1687,23 @@ for nm, C_r in cadeddu_models.items():
     print(f"      {nm:4s}: Cr_BF/DB={r_cr:.4f} (pub {pub_rat[nm]:.4f}), L1={L1_v:7.2f} ({L1_v/L1_all71:5.2f}x All-71), "
           f"|int C|/L1={abs(M_v)/L1_v*100:6.3f}%, max|C|/C_QM(<=10fm)={viol[iv]:6.2f}x at r={r_nuc[mask10][iv]:.2f}fm")
     assert abs(r_cr - pub_rat[nm]) < 0.006
-# Assert all three PRL 2026 solutions violate even the zero-Pauli-blocking All-71 bound:
+# Assert all three PRL 2026 solutions violate the exact SU(2) bound (both pointwise under assumed 2pF densities
+# and via shape-free zeroth/second-moment bounds; note point-proton R_p = 3.957 fm < R_ch = 4.032 fm, so using R_ch is conservative!):
+R_ch_2pf = math.sqrt(float(np.trapezoid(fac4 * r_nuc**2 * rho_2pf_u, r_nuc)))
+R_p_pt = math.sqrt(R_CH**2 - 0.8409**2 - (39.0 / 32.0) * (-0.1161) - 0.75 * (HBAR_C / 938.272)**2)
+M2_dg = float(np.sum(wt * r_nuc**2 * np.abs(C_dg)))
+L1_dg = float(np.sum(wt * np.abs(C_dg)))
+rms_dg = math.sqrt(M2_dg / L1_dg)
+M2_pt_0  = c_J * math.sqrt(Z_GE * N_GA) * R_p_pt * R_p_pt
+M2_pt_03 = c_J * math.sqrt(Z_GE * N_GA) * R_p_pt * (R_p_pt + 0.3)
+M2_ch_0  = c_J * math.sqrt(Z_GE * N_GA) * R_ch_2pf * R_ch_2pf
+M2_ch_03 = c_J * math.sqrt(Z_GE * N_GA) * R_ch_2pf * (R_ch_2pf + 0.3)
+print(f"      Shape-free 2nd-moment check for DG: <r^2>^(1/2)_|C| = {rms_dg:.3f} fm, int r^2|C|dr = {M2_dg:.1f} fm^2")
+print(f"        Point-proton R_p={R_p_pt:.3f} fm: RHS={M2_pt_0:.1f} fm^2 (dRnp=0, {M2_dg/M2_pt_0:.2f}x), {M2_pt_03:.1f} fm^2 (dRnp=+0.3 fm, {M2_dg/M2_pt_03:.2f}x)")
+print(f"        Conservative R_ch={R_ch_2pf:.3f} fm: RHS={M2_ch_0:.1f} fm^2 (dRnp=0, {M2_dg/M2_ch_0:.2f}x), {M2_ch_03:.1f} fm^2 (dRnp=+0.3 fm, {M2_dg/M2_ch_03:.2f}x)")
 assert float(np.sum(wt * np.abs(C_mdg))) > L1_all71
 assert float(np.sum(wt * np.abs(C_mtg))) > 13.0 * L1_all71
+assert M2_dg > M2_ch_03 > M2_pt_03
 assert float(np.max(np.abs(C_dg[mask10]) / np.maximum(C_QM_tot[mask10], 1e-30))) > 100.0
 
 # [2.4] Exact Fenchel-Rockafellar Dual Lower Bounds + Strictly Feasible Primal Zero-Gap Check
@@ -1343,6 +1840,32 @@ d_ahi, _, g_ahi, _ = solve_fenchel_primal_dual(K_EC_a, build_line_kernels(CR51_L
 print(f"      {'All-71 (bare Coulomb unscreened)':32s} | 51Cr >= {d_bare:.5f} (gap {g_bare:.1e})")
 print(f"      {'All-71 (diffuseness a=0.57 fm)':32s} | 51Cr >= {d_ahi:.5f} (gap {g_ahi:.1e})")
 
+# Non-2pF and point-proton density shape robustness checks:
+c_pt = brentq(lambda c: math.sqrt(np.trapezoid(fac4 * r_nuc**2 * make_2pf_density(r_nuc, c, 0.50), r_nuc)) - R_p_pt, 4.0, 5.0)
+rho_pt = make_2pf_density(r_nuc, c_pt, 0.50)
+env_pt = c_J * fac4 * math.sqrt(Z_GE * N_GA) * rho_pt
+d_pt, _, g_pt, _ = solve_fenchel_primal_dual(K_EC_std, cr_ker, env_pt, rho_2pf_u, None)
+
+def make_3pf_density(r, c, a, w):
+    f = np.maximum(0.0, (1.0 + w * (r / c)**2) / (1.0 + np.exp(np.clip((r - c) / a, -500.0, 500.0))))
+    return f / np.trapezoid(4.0 * math.pi * r**2 * f, r)
+c_3pf = brentq(lambda c: math.sqrt(np.trapezoid(fac4 * r_nuc**2 * make_3pf_density(r_nuc, c, A_2PF, 0.20), r_nuc)) - R_CH, 3.8, 5.0)
+env_3pf = c_J * fac4 * math.sqrt(Z_GE * N_GA) * make_3pf_density(r_nuc, c_3pf, A_2PF, 0.20)
+d_3pf, _, g_3pf, _ = solve_fenchel_primal_dual(K_EC_std, cr_ker, env_3pf, rho_2pf_u, None)
+print(f"      {'All-71 (point-proton 2pF, Rp=3.957)':32s} | 51Cr >= {d_pt:.5f} (gap {g_pt:.1e})")
+print(f"      {'All-71 (3pF central dep., w=+0.20)':32s} | 51Cr >= {d_3pf:.5f} (gap {g_3pf:.1e})")
+
+# Robustness of pointwise violations of DG, mDG, mTG under skin, diffuseness, point-proton, and 3pF central-depression shapes:
+env_skin03 = make_skin_env(0.30)
+env_ahi    = c_J * fac4 * math.sqrt(Z_GE * N_GA) * rho_ahi
+for ename, env_c in [("dRnp=+0.3 fm", env_skin03), ("a=0.57 fm", env_ahi),
+                     ("pt-p Rp=3.957", env_pt), ("3pF w=+0.20", env_3pf)]:
+    v_dg  = float(np.max(np.abs(C_dg[mask10])  / np.maximum(env_c[mask10], 1e-30)))
+    v_mdg = float(np.max(np.abs(C_mdg[mask10]) / np.maximum(env_c[mask10], 1e-30)))
+    v_mtg = float(np.max(np.abs(C_mtg[mask10]) / np.maximum(env_c[mask10], 1e-30)))
+    print(f"      Pointwise max|C|/C_QM (<=10 fm) under {ename:13s}: DG={v_dg:.2f}x, mDG={v_mdg:.2f}x, mTG={v_mtg:.2f}x")
+    assert v_dg > 100.0 and v_mdg > 2.5 and v_mtg > 40.0
+
 assert abs(fenchel_res["All-71 (2pF, dRnp=0.0 fm)"][0]     - 0.8804) < 0.001
 assert abs(fenchel_res["40Ca-core (shape-free box+L1)"][0] - 0.9119) < 0.001
 assert abs(fenchel_res["56Ni-core (shape-free box+L1)"][0] - 0.9484) < 0.001
@@ -1376,6 +1899,8 @@ def ga_significance(scheme, f_cr_gs=1.0, f_ar_gs=1.0, rescale_exc=False):
     return float(rmin.x[0]), math.sqrt(max(0.0, chi2_R(1.0) - float(rmin.fun)))
 
 print(f"\n[2.5] Exact Residual Gallium Anomaly Significance (Cadeddu PRD 2026 Table IV Covariance):")
+print("      [Note: All-71 bound allows 12.0%-13.8% reduction -> leaves 1.71s/2.00s/0.07s (does NOT close general 1-body BF);")
+print("       stronger exclusions below are STRICTLY CONDITIONAL on an inert 40Ca or 56Ni core.]")
 for lbl, fcr, far in [
     ("Baseline DB (1.0000)",           1.0, 1.0),
     ("All-71 (2pF, dRnp=0.0 fm)",      fenchel_res["All-71 (2pF, dRnp=0.0 fm)"][0],     fenchel_res["All-71 (2pF, dRnp=0.0 fm)"][1]),
@@ -1389,8 +1914,12 @@ for lbl, fcr, far in [
     print(f"      {lbl:32s}: (p,n)={s_pn:.2f}s | (3He,t)={s_het:.2f}s | gs-only={s_gs:.2f}s")
     if lbl.startswith("Baseline"):
         assert abs(s_pn - 5.44) < 0.05 and abs(s_het - 4.59) < 0.05 and abs(s_gs - 3.80) < 0.05
+    elif lbl.startswith("All-71"):
+        assert abs(s_pn - 1.71) < 0.05 and abs(s_het - 2.00) < 0.05 and abs(s_gs - 0.07) < 0.05
+    elif lbl.startswith("40Ca-core"):
+        assert abs(s_pn - 2.70) < 0.05 and abs(s_het - 2.71) < 0.05 and abs(s_gs - 0.96) < 0.05
     elif lbl.startswith("56Ni-core (shape-free"):
-        assert s_pn > 3.80 and s_het > 3.45
+        assert abs(s_pn - 3.85) < 0.05 and abs(s_het - 3.51) < 0.05 and abs(s_gs - 2.15) < 0.05
 
 # [2.6] Universal Energy-Dependent Solar-Neutrino Law (Refining Elliott & Robertson arXiv:2610.22219)
 E_sol_grid = np.array([
@@ -1473,6 +2002,14 @@ for mname, C_r in [
     sol_summary[mname] = (f_pp, f_be7_gs, f_cno, f_zn65, f_pep, snu_fx, z_fx, snu_all, z_all)
     print(f"      {mname:12s} | {f_pp:6.4f} {f_be7_gs:6.4f} {f_cno:6.4f} {f_zn65:6.4f} {f_pep:6.4f} | "
           f"{snu_fx:8.2f} {z_fx:+6.2f} | {snu_all:8.2f} {z_all:+6.2f}")
+
+# Energy-independent flat -20% ground-state reduction comparison:
+snu_f20_fx  = 40.00*0.80 + 18.75*(0.944*0.80 + 0.056) + 1.55*(0.83*0.80 + 0.17) + 3.00*(0.88*0.80 + 0.12) + 4.17
+snu_f20_all = 40.00*0.80 + 18.75*0.80 + 1.55*0.80 + 3.00*0.80 + 4.17
+z_f20_fx    = (snu_f20_fx  - 66.1) / sig_snu_comb
+z_f20_all   = (snu_f20_all - 66.1) / sig_snu_comb
+print(f"      {'Flat -20% gs':12s} | {0.8000:6.4f} {0.8000:6.4f} {0.8000:6.4f} {0.8000:6.4f} {0.8000:6.4f} | "
+      f"{snu_f20_fx:8.2f} {z_f20_fx:+6.2f} | {snu_f20_all:8.2f} {z_f20_all:+6.2f}")
 
 # Assert key solar refinement claims:
 for m in ["DG", "mDG", "mTG"]:

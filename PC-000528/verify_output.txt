@@ -1,6 +1,6 @@
-==================================================================================
-SECTION 1: THEOREM 1 (QUASILINEAR CONDUCTION + COX NO-GO) & FINITE-BATH COROLLARY
-==================================================================================
+========================================================================================
+SECTION 1: THEOREM 1 (PURE-CONDUCTION + HISTORY-INDEPENDENT COX NO-GO) & COROLLARY 1B
+========================================================================================
 [1A] 1D Radial Quasilinear PDE (R=10mm, h=15, eps=0.9, Tth=-6.5C):
      min_{r,t}(T_h - T_c) = +0.001993 K > 0 (strict pointwise dominance)
      min_t(S_h - S_c) = 0.00e+00, max_t(S_h - S_c) = +0.736597
@@ -11,9 +11,9 @@ SECTION 1: THEOREM 1 (QUASILINEAR CONDUCTION + COX NO-GO) & FINITE-BATH COROLLAR
      Infinite bath: E_c=2432.4s, E_h=2914.3s, delay=+481.9s
      Finite bath:   E_c=3395.0s, E_h=4191.4s, delay=+796.4s (STRICTLY MORE ANTI-MPEMBA)
 
-==================================================================================
+========================================================================================
 SECTION 2: KLIMOV & FINKELSTEIN (MOLECULES 2026) RAW-DATA & EQ. (10) AUDIT
-==================================================================================
+========================================================================================
 [2A] Table 1(a) (8 runs, 128 pairs, Tth >= -7.2 C):
      Exact hot<cool: 50/128 = 39.06% (row 3: 7/16 = 43.75%, printed 56% -> prose avg 40.5% ~ 41%)
      Exact stratified perm p(<=50) = 0.0846; lag-subtracted (h-d0)<c: 62/128 = 48.44% (p=0.4396)
@@ -53,9 +53,9 @@ SECTION 2: KLIMOV & FINKELSTEIN (MOLECULES 2026) RAW-DATA & EQ. (10) AUDIT
      u=0.20: P_rev(n=1)=0.4094, P(mean_h<mean_c)[n=4,8,20,50]=0.3776,0.3377,0.2602,0.1575, P(med_h<med_c)[n=4]=0.3695
      u=0.50: P_rev(n=1)=0.3033, P(mean_h<mean_c)[n=4,8,20,50]=0.2227,0.1515,0.0564,0.0066, P(med_h<med_c)[n=4]=0.2115
 
-==================================================================================
-SECTION 3: PILLAR 2A — FOURIER DIFFUSION & DEBORAH-NUMBER BOUND ON MOLECULAR MEMORY
-==================================================================================
+========================================================================================
+SECTION 3: FOURIER DIFFUSION & DEBORAH-NUMBER SCALE BOUND ON BULK MOLECULAR MEMORY
+========================================================================================
 Thermal diffusivity: alpha(0C)=1.330e-07 m^2/s, conservative upper bound alpha_max(70C)=1.615e-07 m^2/s
 Dehaoui et al. (2015) Table 1 tau_r: 3.59 ps (273.15 K), 11.48 ps (250 K)
   Dehaoui et al. (2015) tau_r at 273.15 K                   : L_mem(sph)=0.0048 um (slab 0.0024 um), De(1mm)=2.29e-11, De(10mm)=2.29e-13, De(vial)=7.90e-15
@@ -65,9 +65,9 @@ Dehaoui et al. (2015) Table 1 tau_r: 3.59 ps (273.15 K), 11.48 ps (250 K)
   nsGLE ring-memory kernel (Hazarika et al. 2609.08535)     : L_mem(sph)=0.6185 um (slab 0.3093 um), De(1mm)=3.83e-07, De(10mm)=3.83e-09, De(vial)=1.32e-10
   Full 96-mol MD trajectory window (Ghosh et al. 2407.06954): L_mem(sph)=1.7855 um (slab 0.8928 um), De(1mm)=3.19e-06, De(10mm)=3.19e-08, De(vial)=1.10e-09
 
-==================================================================================
-SECTION 4: PILLAR 2B — 2D AXISYMMETRIC BOUSSINESQ CONVECTION + 3.983 C ANOMALY
-==================================================================================
+========================================================================================
+SECTION 4: SELECTED 2D AXISYMMETRIC BOUSSINESQ CONVECTION CASES + 3.983 C ANOMALY
+========================================================================================
 [G1 All-walls (h=40), R=12mm H=24mm, Tth=-7.5C]:
   Ti= 2.0C: umax= 0.60mm/s, (Ttop-Tbot)@100s=-1.43K, @0C=-1.49K | E_wall= 979.7s, Med_wall= 986.6s
   Ti= 4.0C: umax= 0.46mm/s, (Ttop-Tbot)@100s=-1.53K, @0C=-1.92K | E_wall=1072.5s, Med_wall=1079.4s
@@ -104,54 +104,79 @@ SECTION 4: PILLAR 2B — 2D AXISYMMETRIC BOUSSINESQ CONVECTION + 3.983 C ANOMALY
   Pair ( 4C,20C): min_dTmean=+0.1435K, min_dS=+0.00e+00, dE_wall=+745.2s, Prev=0.0000
   Pair ( 4C,70C): min_dTmean=+0.7576K, min_dS=+0.00e+00, dE_wall=+1726.9s, Prev=0.0000
   Pair (20C,70C): min_dTmean=+0.6141K, min_dS=+0.00e+00, dE_wall=+981.7s, Prev=0.0000
-[G2 Conduction vs Convection & Grid Convergence] (133.2s):
+[G2 Conduction vs Convection & Grid Convergence] (135.4s):
   20C E_wall: cond=1671.37s, conv(14x28)=1522.14s, conv(20x40)=1519.01s (diff=-0.21%)
   70C E_wall: cond=2268.93s, conv(14x28)=2006.97s, conv(20x40)=2003.51s (diff=-0.17%)
   Lag reduction: 597.6s -> 484.5s (saved 113.1s = 18.9%, strict FOSD preserved)
 
-==================================================================================
-SECTION 5: PILLAR 3 — THEOREMS 2 & 3 + COUPLED DISSOLVED-GAS PHASE DIAGRAM
-==================================================================================
+========================================================================================
+SECTION 5: THEOREMS 2 & 3 + CORRECTED SOLUTE-DEPRESSED DISSOLVED-GAS PHASE DIAGRAM
+========================================================================================
 [5A] Theorem 3 Universal Critical Rigid-Headspace Ratio:
      K_f = 1.86053 K kg/mol, |dT_m/dP| = 7.4294 mK/bar, Alpert Eq.(4) lambda_het(-6C) = 1.057
      phi_g*(Tth=-6.0C, ideal) = 0.088683; real-gas CO2 (NIST 0.3 MPa, 267 K: Z=0.97823): 0.086752
-     phi_g=0.0200: dc= 4.21 mol/m3, dP=4.680 bar, dT_sol= +7.84 mK, dT_prs=-34.77 mK, dT_net=-26.93 mK
-     phi_g=0.0500: dc= 9.70 mol/m3, dP=4.308 bar, dT_sol=+18.05 mK, dT_prs=-32.01 mK, dT_net=-13.96 mK
-     phi_g=0.0887: dc=15.60 mol/m3, dP=3.908 bar, dT_sol=+29.03 mK, dT_prs=-29.03 mK, dT_net= +0.00 mK
-     phi_g=0.2500: dc=31.70 mol/m3, dP=2.817 bar, dT_sol=+58.99 mK, dT_prs=-20.92 mK, dT_net=+38.06 mK
-     phi_g=1.0000: dc=55.17 mol/m3, dP=1.225 bar, dT_sol=+102.66 mK, dT_prs= -9.10 mK, dT_net=+93.56 mK
-[5B] Theorem 2 Three-Way Reversal Hierarchy (Analytic vs Exact Eq. 10, T*=360, k=0.0022):
-     Tth= -5.8C (v=  0.005): dT*_m=   0.51 (Th2   0.51), dT*_md=   0.73 (Th2   0.73), dT*_p=   1.01 (Th2   1.02) mK
-     Tth= -6.0C (v=  0.043): dT*_m=   4.35 (Th2   4.36), dT*_md=   6.35 (Th2   6.36), dT*_p=   8.39 (Th2   8.73) mK
-     Tth= -6.2C (v=  0.294): dT*_m=  34.71 (Th2  37.23), dT*_md=  52.33 (Th2  59.03), dT*_p=  55.42 (Th2  76.17) mK
-     Tth= -6.5C (v=  4.263): dT*_m= 315.51 (Th2    nan), dT*_md= 335.18 (Th2    nan), dT*_p= 328.13 (Th2    nan) mK
-     Tth= -8.7C (v=4904028.790): dT*_m=3734.90 (Th2    nan), dT*_md=3709.45 (Th2    nan), dT*_p=3698.39 (Th2    nan), dT_cool*= 3537.4 mK
-     Tth=-12.0C (v=400243970793.515): dT*_m=8352.19 (Th2    nan), dT*_md=8323.00 (Th2    nan), dT*_p=8312.27 (Th2    nan), dT_cool*= 8150.3 mK
-[5C] Complete Water-Chemistry Phase Table (Exact Eq. 10, T*=360, kappa=0.0022):
-  1 atm Air Prot I (20->70C, l=1.0)          | dT=  +0.8mK | E:14203->14603( +2.8%) | Med:10713->11140( +4.0%) | P=0.4817 | N80=   inf/   inf
-  1 atm Air Prot I (20->70C, l=1.7)          | dT=  +1.3mK | E:14203->14543( +2.4%) | Med:10713->11098( +3.6%) | P=0.4830 | N80=   inf/   inf
-  1 atm Air Prot II KF phi=0.25 (l=1.0)      | dT=  +0.4mK | E:14203->14676( +3.3%) | Med:10713->11185( +4.4%) | P=0.4802 | N80=   inf/   inf
-  Katz 2.5mM Ca(HCO3)2 (20->70C, l=1.0)      | dT= +14.0mK | E:14203->13203( -7.0%) | Med:10713->10170( -5.1%) | P=0.5133 | N80=1418.5/5818.7
-  Katz 2.5mM Ca(HCO3)2 (20->70C, l=1.7)      | dT= +23.7mK | E:14203->12280(-13.5%) | Med:10713-> 9531(-11.0%) | P=0.5365 | N80= 355.1/ 773.3
-  CO2 1 bar Prot I (20->70C, l=1.0)          | dT= +49.1mK | E:14203->10274(-27.7%) | Med:10713-> 8143(-24.0%) | P=0.5950 | N80=  72.2/ 114.2
-  CO2 3 bar Prot I (20->70C, l=1.0)          | dT=+147.2mK | E:14203-> 5923(-58.3%) | Med:10713-> 5140(-52.0%) | P=0.7784 | N80=  12.5/  13.3
-  CO2 3 bar Prot I (20->70C, l=1.7)          | dT=+250.3mK | E:14203-> 4161(-70.7%) | Med:10713-> 3907(-63.5%) | P=0.8873 | N80=   8.1/   6.9
-  CO2 3 bar Prot I ( 5->70C, l=1.0)          | dT=+264.5mK | E:13812-> 4019(-70.9%) | Med:10322-> 3804(-63.2%) | P=0.8695 | N80=   8.5/   7.5
-  CO2 3 bar Prot I ( 5->70C, l=1.7)          | dT=+449.7mK | E:13812-> 3045(-78.0%) | Med:10322-> 3018(-70.8%) | P=0.9398 | N80=   7.0/   5.3
-  N2O 3 bar Prot I neutral (20->70C,l=1)     | dT=+112.8mK | E:14203-> 7003(-50.7%) | Med:10713-> 5884(-45.1%) | P=0.7232 | N80=  17.3/  20.7
-  N2O 3 bar Prot I neutral (20->70C,l=1.7)   | dT=+191.7mK | E:14203-> 4960(-65.1%) | Med:10713-> 4475(-58.2%) | P=0.8347 | N80=   9.7/   9.2
-  CO2 3bar Prot II phi=1.0 tau=10ks l=1      | dT= +93.6mK | E:14203->11105(-21.8%) | Med:10713-> 7886(-26.4%) | P=0.5913 | N80= 141.2/ 123.7
-  CO2 3bar Prot II phi=1.0 tau=10ks l=1.7    | dT=+159.0mK | E:14203-> 8802(-38.0%) | Med:10713-> 6216(-42.0%) | P=0.6737 | N80=  40.0/  34.2
-  CO2 3bar Prot II phi=0.05 ANTI (l=1.0)     | dT= -14.0mK | E:14203->15230( +7.2%) | Med:10713->11759( +9.8%) | P=0.4645 | N80=   inf/   inf
-  CO2 3bar Prot I, 3D-CNT (20->70C, l=1)     | dT=+147.2mK | E: 8992-> 3715(-58.7%) | Med: 7199-> 3638(-49.5%) | P=0.8877 | N80=   7.9/   6.9
-  CO2 3bar Prot I Regime B (Tth=-8.7,l=1.7)  | dT=+250.3mK | E: 1193-> 1603(+34.3%) | Med: 1197-> 1606(+34.2%) | P=0.0000 | N80=   inf/   inf
-[5D] Robustness to Empirical Nucleation Slope omega (3 bar CO2 Prot I, lam=1.0, v=0.05):
+     phi_g=0.0200: dc= 4.21 mol/m3, dP=4.680 bar, dT_sol= +7.84 mK, dT_prs=-34.77 mK, dT_net=-26.93 mK (dTh0=-238.26 mK)
+     phi_g=0.0500: dc= 9.70 mol/m3, dP=4.308 bar, dT_sol=+18.05 mK, dT_prs=-32.01 mK, dT_net=-13.96 mK (dTh0=-225.29 mK)
+     phi_g=0.0887: dc=15.60 mol/m3, dP=3.908 bar, dT_sol=+29.03 mK, dT_prs=-29.03 mK, dT_net= +0.00 mK (dTh0=-211.33 mK)
+     phi_g=0.2500: dc=31.70 mol/m3, dP=2.817 bar, dT_sol=+58.99 mK, dT_prs=-20.92 mK, dT_net=+38.06 mK (dTh0=-173.27 mK)
+     phi_g=1.0000: dc=55.17 mol/m3, dP=1.225 bar, dT_sol=+102.66 mK, dT_prs= -9.10 mK, dT_net=+93.56 mK (dTh0=-117.78 mK)
+[5B] Theorem 2 Three-Way Reversal Hierarchy (Exact Eq. 10 vs Asymptotic Theorem 2, T*=360, k=0.0022):
+     Tth= -5.8C (v= 0.0054): dT*_m=   0.51 (Th2   0.51), dT*_md=   0.73 (Th2   0.73), dT*_p=   1.01 (Th2   1.02) mK [rel err: m=-0.0%, md=-0.0%, p=-0.5%, Sc_ramp=0.9975]
+     Tth= -6.0C (v= 0.0427): dT*_m=   4.35 (Th2   4.36), dT*_md=   6.35 (Th2   6.36), dT*_p=   8.39 (Th2   8.73) mK [rel err: m=-0.2%, md=-0.1%, p=-3.8%, Sc_ramp=0.9785]
+     Tth= -6.2C (v= 0.2944): dT*_m=  34.71 (Th2  37.23), dT*_md=  52.33 (Th2  59.03), dT*_p=  55.42 (Th2  76.17) mK [rel err: m=-6.8%, md=-11.4%, p=-27.2%, Sc_ramp=0.8511]
+     Tth= -6.5C (v= 4.2629): dT*_m= 315.51 (Th2    nan), dT*_md= 335.18 (Th2    nan), dT*_p= 328.13 (Th2    nan) mK [v>ln2 crossover, Sc_ramp=0.0750]
+     Tth= -8.7C (v=4904028.7901): dT*_m=3734.90 (Th2    nan), dT*_md=3709.45 (Th2    nan), dT*_p=3698.37 (Th2    nan) mK [dT_cool*=3537.4 mK]
+     Tth=-12.0C (v=400243970793.5148): dT*_m=8352.19 (Th2    nan), dT*_md=8323.00 (Th2    nan), dT*_p=8312.16 (Th2    nan) mK [dT_cool*=8150.3 mK]
+[5C-1] CORRECTED Water-Chemistry Phase Table (Both Cold & Hot Solute-Depressed Below Pure Water):
+  1 atm Air Prot I (20->70C, l=1.0)          | dTc=  -1.6, dTh0=  -0.8 (diff=  +0.8)mK | E:   14383->  14781( +2.8%) | Med:   10837->  11263( +3.9%) | P=0.4820 | N80=    inf/    inf (ceil inf/inf)
+  1 atm Air Prot I (20->70C, l=1.7)          | dTc=  -2.6, dTh0=  -1.3 (diff=  +1.3)mK | E:   14510->  14845( +2.3%) | Med:   10926->  11308( +3.5%) | P=0.4835 | N80=    inf/    inf (ceil inf/inf)
+  1 atm Air Prot II KF phi=0.25 (l=1.0)      | dTc=  -1.6, dTh0=  -1.2 (diff=  +0.4)mK | E:   14383->  14855( +3.3%) | Med:   10837->  11310( +4.4%) | P=0.4805 | N80=    inf/    inf (ceil inf/inf)
+  Katz 2.5mM Ca(HCO3)2 (20->70C, l=1.0)      | dTc= -14.0, dTh0=  +0.0 (diff= +14.0)mK | E:   15922->  14691( -7.7%) | Med:   11904->  11201( -5.9%) | P=0.5161 | N80= 1238.6/ 3960.5 (ceil 1239/3961)
+  Katz 2.5mM Ca(HCO3)2 (20->70C, l=1.7)      | dTc= -23.7, dTh0=  +0.0 (diff= +23.7)mK | E:   17281->  14691(-15.0%) | Med:   12846->  11201(-12.8%) | P=0.5415 | N80=  314.2/  599.2 (ceil 315/600)
+  CO2 1 bar Prot I (20->70C, l=1.0)          | dTc= -70.4, dTh0= -21.4 (diff= +49.1)mK | E:   26095->  17428(-33.2%) | Med:   18954->  13097(-30.9%) | P=0.6097 | N80=   61.2/   85.7 (ceil 62/86)
+  CO2 3 bar Prot I (20->70C, l=1.0)          | dTc=-211.3, dTh0= -64.1 (diff=+147.2)mK | E:  104918->  25118(-76.1%) | Med:   73593->  18427(-75.0%) | P=0.8201 | N80=   10.6/   10.1 (ceil 11/11)
+  CO2 3 bar Prot I (20->70C, l=1.7)          | dTc=-359.3, dTh0=-109.0 (diff=+250.3)mK | E:  524423->  37947(-92.8%) | Med:  364378->  27320(-92.5%) | P=0.9369 | N80=    7.1/    5.4 (ceil 8/6)
+  CO2 3 bar Prot I ( 5->70C, l=1.0)          | dTc=-328.6, dTh0= -64.1 (diff=+264.5)mK | E:  371941->  25118(-93.2%) | Med:  258564->  18427(-92.9%) | P=0.9421 | N80=    7.0/    5.3 (ceil 8/6)
+  CO2 3 bar Prot I ( 5->70C, l=1.7)          | dTc=-558.7, dTh0=-109.0 (diff=+449.7)mK | E: 5410842->  37947(-99.3%) | Med: 3751276->  27320(-99.3%) | P=0.9935 | N80=    6.3/    4.2 (ceil 7/5)
+  N2O 3 bar Prot I neutral (20->70C,l=1)     | dTc=-155.5, dTh0= -42.7 (diff=+112.8)mK | E:   59156->  20838(-64.8%) | Med:   41872->  15460(-63.1%) | P=0.7562 | N80=   14.7/   15.7 (ceil 15/16)
+  N2O 3 bar Prot I neutral (20->70C,l=1.7)   | dTc=-264.3, dTh0= -72.6 (diff=+191.7)mK | E:  184119->  27099(-85.3%) | Med:  128493->  19800(-84.6%) | P=0.8817 | N80=    8.4/    7.1 (ceil 9/8)
+  CO2 3bar Prot II phi=1.0 tau=10ks l=1      | dTc=-211.3, dTh0=-117.8 (diff= +93.6)mK | E:  104918->  97700( -6.9%) | Med:   73593->  65364(-11.2%) | P=0.5324 | N80= 2452.4/  978.8 (ceil 2453/979)
+  CO2 3bar Prot II phi=1.0 tau=10ks l=1.7    | dTc=-359.3, dTh0=-200.2 (diff=+159.0)mK | E:  524423-> 507109( -3.3%) | Med:  364378-> 346463( -4.9%) | P=0.5163 | N80=11208.7/ 3867.6 (ceil 11209/3868)
+  CO2 3bar Prot II phi=0.05 ANTI (l=1.0)     | dTc=-211.3, dTh0=-225.3 (diff= -14.0)mK | E:  104918-> 106367( +1.4%) | Med:   73593->  75132( +2.1%) | P=0.4933 | N80=    inf/    inf (ceil inf/inf)
+  CO2 3bar Prot I, 3D-CNT (20->70C, l=1)     | dTc=-211.3, dTh0= -64.1 (diff=+147.2)mK | E:  403291->  23905(-94.1%) | Med:  280503->  17676(-93.7%) | P=0.9506 | N80=    6.9/    5.1 (ceil 7/6)
+  CO2 3bar Prot I Regime B (Tth=-8.7,l=1.7)  | dTc=-359.3, dTh0=-109.0 (diff=+250.3)mK | E:    1275->   1675(+31.4%) | Med:    1279->   1679(+31.3%) | P=0.0000 | N80=    inf/    inf (ceil inf/inf)
+[5C-2] Uniform Static-Pressure Sensitivity Check (Protocol I at P0=3 bar vs 1 atm, Tth=-6.0C):
+  CO2 3 bar Prot I + static P (l=1.0)        | dTc=-226.1, dTh0= -78.9 (diff=+147.2)mK | E:  122512->  28685(-76.6%) | Med:   85789->  20899(-75.6%) | P=0.8218 | N80=   10.5/   10.0 (ceil 11/10)
+  CO2 3 bar Prot I + static P (l=1.7)        | dTc=-384.4, dTh0=-134.1 (diff=+250.3)mK | E:  696543->  48305(-93.1%) | Med:  483684->  34499(-92.9%) | P=0.9385 | N80=    7.1/    5.4 (ceil 8/6)
+[5C-3] Practical Solute-Compensated Bath Setpoint Tth = -6.25 C (Restoring Lab Timescales & Prot II):
+  CO2 3 bar Prot I (20->70C, l=1.0)          | dTc=-211.3, dTh0= -64.1 (diff=+147.2)mK | E:   10553->   5066(-52.0%) | Med:    8187->   4549(-44.4%) | P=0.7638 | N80=   13.3/   14.8 (ceil 14/15)
+  CO2 3 bar Prot I (20->70C, l=1.7)          | dTc=-359.3, dTh0=-109.0 (diff=+250.3)mK | E:   37567->   6093(-83.8%) | Med:   26908->   5258(-80.5%) | P=0.9125 | N80=    7.6/    6.1 (ceil 8/7)
+  CO2 3 bar Prot I ( 5->70C, l=1.0)          | dTc=-328.6, dTh0= -64.1 (diff=+264.5)mK | E:   27755->   5066(-81.7%) | Med:   19988->   4549(-77.2%) | P=0.9031 | N80=    7.8/    6.3 (ceil 8/7)
+  N2O 3 bar Prot I neutral (20->70C,l=1)     | dTc=-155.5, dTh0= -42.7 (diff=+112.8)mK | E:    7256->   4707(-35.1%) | Med:    5908->   4298(-27.3%) | P=0.6817 | N80=   22.1/   31.2 (ceil 23/32)
+  N2O 3 bar Prot I neutral (20->70C,l=1.7)   | dTc=-264.3, dTh0= -72.6 (diff=+191.7)mK | E:   15971->   5229(-67.3%) | Med:   11939->   4662(-61.0%) | P=0.8395 | N80=    9.6/    8.9 (ceil 10/9)
+  CO2 3bar Prot II phi=1.0 tau=10ks l=1      | dTc=-211.3, dTh0=-117.8 (diff= +93.6)mK | E:   10553->   8255(-21.8%) | Med:    8187->   6307(-23.0%) | P=0.5916 | N80=  112.6/  122.7 (ceil 113/123)
+  CO2 3bar Prot II phi=1.0 tau=10ks l=1.7    | dTc=-359.3, dTh0=-200.2 (diff=+159.1)mK | E:   37567->  27210(-27.6%) | Med:   26908->  15012(-44.2%) | P=0.6254 | N80=  125.3/   65.6 (ceil 126/66)
+  CO2 3bar Prot II phi=0.05 ANTI (l=1.0)     | dTc=-211.3, dTh0=-225.3 (diff= -13.9)mK | E:   10553->  11478( +8.8%) | Med:    8187->   9095(+11.1%) | P=0.4544 | N80=    inf/    inf (ceil inf/inf)
+[5C-4] Exact Matched Cold Effective Supercooling (Tth = -6.0 C + dT_c, keeping Delta T_eff,c = 6.0 K):
+  CO2 3 bar Prot I (20->70C, l=1.0) @Tth=-6.211C | dTc=-211.3, dTh0= -64.1 (diff=+147.2)mK | E:   14207->   5924(-58.3%) | Med:   10717->   5141(-52.0%) | P=0.7785 | N80=   12.5/   13.3 (ceil 13/14)
+  CO2 3 bar Prot I (20->70C, l=1.7) @Tth=-6.359C | dTc=-359.3, dTh0=-109.0 (diff=+250.3)mK | E:   14210->   4163(-70.7%) | Med:   10719->   3909(-63.5%) | P=0.8876 | N80=    8.1/    6.9 (ceil 9/7)
+  N2O 3 bar Prot I (20->70C, l=1.0) @Tth=-6.155C | dTc=-155.5, dTh0= -42.7 (diff=+112.8)mK | E:   14206->   7004(-50.7%) | Med:   10716->   5885(-45.1%) | P=0.7233 | N80=   17.3/   20.7 (ceil 18/21)
+  CO2 3 bar Prot II phi=1.0 (l=1.0) @Tth=-6.211C | dTc=-211.3, dTh0=-117.8 (diff= +93.6)mK | E:   14207->  11106(-21.8%) | Med:   10717->   7887(-26.4%) | P=0.5914 | N80=  141.0/  123.4 (ceil 141/124)
+  CO2 3 bar Prot II phi=1.0 (l=1.7) @Tth=-6.359C | dTc=-359.3, dTh0=-200.2 (diff=+159.1)mK | E:   14210->   8805(-38.0%) | Med:   10719->   6219(-42.0%) | P=0.6739 | N80=   39.9/   34.1 (ceil 40/35)
+  CO2 3 bar Prot II phi=0.05 ANTI @Tth=-6.211C | dTc=-211.3, dTh0=-225.3 (diff= -13.9)mK | E:   14207->  15231( +7.2%) | Med:   10717->  11759( +9.7%) | P=0.4646 | N80=    inf/    inf (ceil inf/inf)
+[5C-5] Symmetric Protocol II Check (Both Vessels Relaxing to Common T_th Equilibrium, tau_reabs=10ks, l=1.0):
+  Symm CO2 3bar Tth=-6.00C phi=1.00 (c_eq=154.1mM, P_eq=1.83bar) | E: 211988-> 201872( -4.8%) | Med: 145532-> 134398( -7.7%) | P=0.5226 | N80=5564/2018
+  Symm CO2 3bar Tth=-6.00C phi=0.05 (c_eq=116.6mM, P_eq=1.39bar) | E: 100567-> 101983( +1.4%) | Med:  70706->  72210( +2.1%) | P=0.4932 | N80=inf/inf
+  Symm CO2 3bar Tth=-6.25C phi=1.00 (c_eq=154.5mM, P_eq=1.82bar) | E:  15025->  11436(-23.9%) | Med:  10195->   7359(-27.8%) | P=0.5888 | N80=157/131
+  Symm CO2 3bar Tth=-6.25C phi=0.05 (c_eq=116.6mM, P_eq=1.38bar) | E:  10363->  11272( +8.8%) | Med:   8091->   8985(+11.0%) | P=0.4540 | N80=inf/inf
+  Thermal expansion 20->70C: dV_l/V_l=+2.10% (phi_g* invariant at T_th); CO2 3bar dissociation: [HCO3-]=0.22mM (pH=3.67), van't Hoff i=1.0019.
+[5D] Robustness to Empirical Nucleation Slope omega (3 bar CO2 Prot I, lam=1.0, cold-baseline v=0.05):
   omega= 2.0/K: [20->70C] r= 1.34, dE=-20.5%, dMed=-18.3%, Prev=0.545 | [5->70C] r=  1.70, dE=-36.1%, Prev=0.599
   omega= 3.0/K: [20->70C] r= 1.56, dE=-30.7%, dMed=-28.5%, Prev=0.579 | [5->70C] r=  2.21, dE=-49.8%, Prev=0.655
   omega= 5.0/K: [20->70C] r= 2.09, dE=-47.1%, dMed=-44.9%, Prev=0.643 | [5->70C] r=  3.75, dE=-68.4%, Prev=0.751
   omega=10.0/K: [20->70C] r= 4.36, dE=-72.1%, dMed=-69.8%, Prev=0.774 | [5->70C] r= 14.09, dE=-87.9%, Prev=0.888
   omega=18.0/K: [20->70C] r=14.16, dE=-87.9%, dMed=-85.7%, Prev=0.888 | [5->70C] r=116.92, dE=-94.1%, Prev=0.943
 
-==================================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY. Total runtime: 142.3 s
-==================================================================================
+========================================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY. Total runtime: 145.7 s
+========================================================================================

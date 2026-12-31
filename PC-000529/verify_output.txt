@@ -1,75 +1,122 @@
-================================================================================
-PART 1: IAPWS R10-06(2009) ICE Ih, IAPWS G12-15, TIP4P/2005 TSEOS & HESS'S LAW
-================================================================================
+====================================================================================
+PART 1: IAPWS R10-06(2009) ICE Ih, IAPWS G12-15, TIP4P/2005 TSEOS & FIRST-LAW BOUNDS
+====================================================================================
 [PASS] IAPWS R10-06(2009) Ice Ih verified vs Table 6 (3 states): max rel err = 6.80e-10
   Ice Ih (135 K, 0.1 MPa): u = -554.792 J/g, cp = 1.1249, cv = 1.1194 J/(g K), w = 3317.7 m/s
   Ice Ih (210 K, 0.1 MPa): u = -451.324 J/g, cp = 1.6389, cv = 1.6066 J/(g K), w = 3206.9 m/s
-  Ice Ih (135->204.6 K) secant C_bar_v = 1.3609 J/(g K), Δu = 94.70 J/g
+  Ice Ih (135->204.59 K) secant C_bar_v = 1.3609 J/(g K), Δu = 94.70 J/g
   Ice Ih (135->273.15 K) heating Δu = 221.33 J/g; + fusion = 554.79 J/g (u^L(Tt)=0)
   Exact frozen Ice Ih isochoric thermoelastic ΔP(135->210 K) = +68.70 MPa (+687 bar)
 [PASS] IAPWS G12-15 (Holten et al. 2014) verified vs Table VI (5 states): max rel err = 7.01e-07
-  Triple point consistency check: |g^L - g^Ih| = 0.0000 J/kg, u^L(Tt) = -0.0000 J/kg, s^L(Tt) = -0.00000 J/(kg K)
+  Triple point alignment: |g^L - g^Ih| = 0.00000 J/kg, u^L(Tt) = -0.00000 J/kg, s^L(Tt) = -0.00000 J/(kg K)
 
-  Exact First-Law Upper Bound: Δu_max = u_liq(T, P) - u_Ih(135 K, 0.1 MPa) [ZERO free parameters]:
-    LDL-rich eq. (210 K, 0.1 MPa)      : Δu_max= 181.5 J/g (C̄_V_max=2.42 J/gK), Δh_max= 181.5 J/g (C̄_P_max=2.42 J/gK), cV=2.46, ρ=917.0
-    HDL eq. (210 K, 100 MPa)           : Δu_max= 318.2 J/g (C̄_V_max=4.24 J/gK), Δh_max= 414.5 J/g (C̄_P_max=5.53 J/gK), cV=3.37, ρ=1036.8
-    HDL eq. (210 K, 150 MPa)           : Δu_max= 325.6 J/g (C̄_V_max=4.34 J/gK), Δh_max= 464.7 J/g (C̄_P_max=6.20 J/gK), cV=3.29, ρ=1077.9
-    HDL eq. (210 K, 200 MPa)           : Δu_max= 327.1 J/g (C̄_V_max=4.36 J/gK), Δh_max= 507.9 J/g (C̄_P_max=6.77 J/gK), cV=3.24, ρ=1105.4
-    Supercooled (235.15 K, 0.1 MPa)    : Δu_max= 381.3 J/g (C̄_V_max=3.81 J/gK), Δh_max= 381.3 J/g (C̄_P_max=3.81 J/gK), cV=4.16, ρ=968.1
-    Normal liquid (273.15 K, 0.1 MPa)  : Δu_max= 554.8 J/g (C̄_V_max=4.02 J/gK), Δh_max= 554.7 J/g (C̄_P_max=4.02 J/gK), cV=4.22, ρ=999.8
+  Exact First-Law Ceilings on verified thermodynamically stable IAPWS G12-15 states (κ_T > 0, c_P >= c_V > 0):
+    Δu_max(135 K,p0 -> T,P) = u_liq(T,P) - u_Ih(135 K,p0)  [constant-V / zero-work bound]
+    Δh_max(135 K,P  -> T,P) = h_liq(T,P) - h_Ih(135 K,P)   [constant-P isobaric bound]
+    HDL eq. (210 K, 100 MPa)           : Δu_max=318.20 J/g (C̄_V=4.24), Δh_max(P)=308.63 J/g (C̄_P=4.12), cV=3.37, cP=3.54, ρ=1036.8
+    HDL eq. (210 K, 150 MPa)           : Δu_max=325.64 J/g (C̄_V=4.34), Δh_max(P)=306.09 J/g (C̄_P=4.08), cV=3.29, cP=3.30, ρ=1077.9
+    HDL eq. (210 K, 200 MPa)           : Δu_max=327.13 J/g (C̄_V=4.36), Δh_max(P)=296.87 J/g (C̄_P=3.96), cV=3.24, cP=3.30, ρ=1105.4
+    Supercooled (235.15 K, 0.1 MPa)    : Δu_max=381.30 J/g (C̄_V=3.81), Δh_max(P)=381.30 J/g (C̄_P=3.81), cV=4.16, cP=6.00, ρ=968.1
+    Normal liquid (273.15 K, 0.1 MPa)  : Δu_max=554.75 J/g (C̄_V=4.02), Δh_max(P)=554.74 J/g (C̄_P=4.02), cV=4.22, cP=4.22, ρ=999.8
+  Experimental LDA excess internal energy above Ice Ih (Handa, Mishima & Whalley 1986: 1425+35.5 = 1460.5 J/mol = 81.1 J/g):
+    Implied Δu(LDA 135 K -> HDL 210 K, 100 MPa) ≈ 237.1 J/g (C̄_V ≈ 3.16 J/(g K))
   Acoustic transit time d_eff=37.57 um: frozen Ice Ih 11.71 ns (w=3207 m/s), supercooled water 33.11 ns (w=1135 m/s)
   TIP4P/2005 LDA isochore (ρ=940 kg/m³): P(185 K)=42.1 MPa, P(210 K)=-14.4 MPa, P(260 K)=-107.3 MPa (Pc=170 MPa)
 
-================================================================================
-PART 2: 3D-ISING INTEGRABILITY, TWO-SCALE-FACTOR UNIVERSALITY & LINEAR MODEL
-================================================================================
+====================================================================================
+PART 2: 3D-ISING INTEGRABILITY & PATH-/xi_0-DEPENDENT ISOCHORE VS ISOBAR BOUNDS
+====================================================================================
   3D Ising exponents (Kos et al. 2016): α=0.110087, β=0.326419, γ=1.237075, δ=4.78984, ν=0.629971
   Critical isobar divergence exponent 1 - 1/δ = 0.791225 < 1 (strictly integrable; NOT γ=1.2371)
   Two-scale-factor universal invariants (Pelissetto & Vicari 2002): Q^+=0.01880 (R_ξ^+=0.26590), A^+/A^-=0.532
 
-  Two-Scale-Factor Universality Bounds on Isochoric C_V (ρ_c=1010 kg/m³, T_c=208 K, T_0=135 K):
-    ξ_0=0.13 nm: A_C^+=1.063, A_C^-=1.997 J/(gK) | ΔC_V^diff(1K)=+0.85/+1.60 | ΔC̄_V^sec(135→208K)=+0.277/+0.521 J/(gK)
-    ξ_0=0.15 nm: A_C^+=0.692, A_C^-=1.300 J/(gK) | ΔC_V^diff(1K)=+0.55/+1.04 | ΔC̄_V^sec(135→208K)=+0.181/+0.339 J/(gK)
-    ξ_0=0.20 nm: A_C^+=0.292, A_C^-=0.549 J/(gK) | ΔC_V^diff(1K)=+0.23/+0.44 | ΔC̄_V^sec(135→208K)=+0.076/+0.143 J/(gK)
-    ξ_0=0.30 nm: A_C^+=0.086, A_C^-=0.163 J/(gK) | ΔC_V^diff(1K)=+0.07/+0.13 | ΔC̄_V^sec(135→208K)=+0.023/+0.042 J/(gK)
-
-[PASS] Schofield 3D-Ising Linear Model verified numerically:
+[PASS] Schofield 3D-Ising Linear Model verified numerically (ODE residual < 1e-13):
     Widom line (h=0):        chi ~ r^(-1.23708) [exact γ=1.23708], C_V^sing ~ r^(-0.11009) [exact α=0.11009]
     Critical isobar (P=Pc):  C_P^sing ~ |t|^(-0.79146) [exact 1-1/δ=0.79122]
-    Critical isobar integrated singular ΔH^sing(135→208 K, ξ_0=0.20 nm): 81.94 J/g -> ΔC̄_P^sing = +1.122 J/(g K) (FINITE!)
-    Tail convergence ratio [1e-12,1e-8]/[1e-8,1e-4] = 0.14758 [exact 10^(-4/δ) = 0.14618]
+    Critical-isobar tail ratio [1e-12,1e-8]/[1e-8,1e-4] = 0.14740 [exact 10^(-4/δ) = 0.14618]
+    Schofield exact full-enthalpy FTC vs quadrature rel err = 1.14e-05
 
-================================================================================
-PART 3: EXACT TNM SECANT-CEILING THEOREM & AUDIT OF arXiv:2609.26442
-================================================================================
-  You et al. (2026) Pt 3 (204.59 K): C̄_V=3.582 J/(gK), Δu=249.3 J/g, I0=5.14 J/cm²
-  You et al. (2026) Pt 7 (210.08 K): C̄_V=10.037 J/(gK), Δu=753.6 J/g, I0=15.54 J/cm²
-  Observed jump (Pt 3 → Pt 7): ΔC̄_V = +6.455 J/(gK), scale-invariant ratios I0(7)/I0(3)=3.023, C̄_V(7)/C̄_V(3)=2.802
-  Implied finite-difference C_V^diff(204.6→210.1 K) = 91.8 J/(gK) (rescaled to Ice Ih baseline f_cal=0.380: 34.9 J/(gK))
-  Nominal Pt 7 energy 753.6 J/g exceeds 210 K/100 MPa Ice-Ih→HDL ceiling (318.2 J/g) by 2.37x
-  and exceeds 273.15 K liquid ceiling (554.8 J/g) -> would heat Ice Ih(135 K) to T_eq ≈ 320.7 K (+47.5 °C)!
-  Even after linear rescaling (f_cal=0.380), Δu_rescaled(Pt 7)=286.3 J/g (step +191.6 J/g over 5.5 K -> C_V^diff=34.9 J/(gK)),
-  which already consumes 90.0% of the Ice-Ih→HDL ceiling (violated for any LDA excess energy Δu_LDA-Ih > 31.9 J/g = 0.57 kJ/mol)!
+  Path- & ξ_0-Specific 3D-Ising Singular Secant Bounds (ρ_c=1010 kg/m³, T_c=208 K, 135→208 K):
+  ξ_0(nm) |  A_C^+ | Isoch ΔC̄_V^+/^- | Isoch Pt3→Tc | Isobar χ-only (jmp) |   Isobar FULL (jmp) |  ΔH_χ / ΔH_full
+     0.10 |  2.334 | +0.609/+1.145 |       +0.109 |  +8.979 ( +5.007) | +18.187 ( +6.146) |  655.5 / 1327.6
+     0.13 |  1.063 | +0.277/+0.521 |       +0.050 |  +4.087 ( +2.279) |  +8.278 ( +2.798) |  298.4 /  604.3
+     0.15 |  0.692 | +0.181/+0.339 |       +0.032 |  +2.661 ( +1.484) |  +5.389 ( +1.821) |  194.2 /  393.4
+     0.17 |  0.475 | +0.124/+0.233 |       +0.022 |  +1.828 ( +1.019) |  +3.702 ( +1.251) |  133.4 /  270.2
+     0.20 |  0.292 | +0.076/+0.143 |       +0.014 |  +1.122 ( +0.626) |  +2.273 ( +0.768) |   81.9 /  166.0
+     0.25 |  0.149 | +0.039/+0.073 |       +0.007 |  +0.575 ( +0.320) |  +1.164 ( +0.393) |   42.0 /   85.0
+     0.30 |  0.086 | +0.023/+0.042 |       +0.004 |  +0.333 ( +0.185) |  +0.674 ( +0.228) |   24.3 /   49.2
+    (Background-indep. critical-isochore excess above C_V(135K): +0.180 at ξ_0=0.15 nm, +0.076 at 0.20 nm; unsubtracted A_C^- t0^-α/(1-α) = +1.640 at 0.15 nm)
+
+  Sensitivity of Critical-Isobar ΔC̄_P^sing(135→208 K) to field-mixing slope c_h (h = -c_h t, r = -t):
+    c_h = 0.5: ξ_0=0.20 nm -> χ-only +0.262, full +1.120 | ξ_0=0.15 nm -> χ-only +0.621, full +2.654 (Pt3→Tc +0.566)
+    c_h = 1.0: ξ_0=0.20 nm -> χ-only +0.661, full +1.684 | ξ_0=0.15 nm -> χ-only +1.567, full +3.991 (Pt3→Tc +1.168)
+    c_h = 1.5: ξ_0=0.20 nm -> χ-only +1.122, full +2.273 | ξ_0=0.15 nm -> χ-only +2.661, full +5.389 (Pt3→Tc +1.821)
+    c_h = 2.0: ξ_0=0.20 nm -> χ-only +1.626, full +2.884 | ξ_0=0.15 nm -> χ-only +3.854, full +6.836 (Pt3→Tc +2.512)
+    c_h = 2.5: ξ_0=0.20 nm -> χ-only +2.163, full +3.513 | ξ_0=0.15 nm -> χ-only +5.126, full +8.327 (Pt3→Tc +3.234)
+
+====================================================================================
+PART 3: TWO-PART TNM SECANT-CEILING THEOREM, RESCALED AUDIT & PARAMETER SWEEP
+====================================================================================
+  You et al. (2026) nominal vs energy-bound-rescaled (f_cal = 0.37993 ≈ 0.380):
+    Pt 1: T=174.832 ± 15.66 K | C̄_nom= 3.728 (Δu=148.5 J/g) | C̄_res=1.416 J/(g K) (Δu_res= 56.4 J/g)
+    Pt 2: T=196.545 ±  9.61 K | C̄_nom= 3.369 (Δu=207.3 J/g) | C̄_res=1.280 J/(g K) (Δu_res= 78.8 J/g)
+    Pt 3: T=204.587 ±  5.96 K | C̄_nom= 3.582 (Δu=249.3 J/g) | C̄_res=1.361 J/(g K) (Δu_res= 94.7 J/g)
+    Pt 4: T=205.436 ±  6.84 K | C̄_nom= 4.961 (Δu=349.4 J/g) | C̄_res=1.885 J/(g K) (Δu_res=132.8 J/g)
+    Pt 5: T=208.429 ±  2.86 K | C̄_nom= 7.392 (Δu=542.8 J/g) | C̄_res=2.808 J/(g K) (Δu_res=206.2 J/g)
+    Pt 6: T=205.034 ±  4.74 K | C̄_nom= 9.098 (Δu=637.1 J/g) | C̄_res=3.456 J/(g K) (Δu_res=242.1 J/g)
+    Pt 7: T=210.082 ±  2.57 K | C̄_nom=10.037 (Δu=753.6 J/g) | C̄_res=3.813 J/(g K) (Δu_res=286.3 J/g)
+  Pt 3 -> Pt 7 nominal jump:  +6.455 J/(g K) [ENERGETICALLY IMPOSSIBLE: 753.6 J/g exceeds 210 K/100 MPa Δu_max=318.2 J/g by 2.37x, Δh_max=308.6 J/g by 2.44x, 273 K Δu_max=554.8 J/g by 1.36x -> T_eq≈320.7 K]
+  Pt 3 -> Pt 7 rescaled jump: +2.452 J/(g K) (Pt 3 = 1.361 -> Pt 7 = 3.813 J/(g K), ratio = 2.802, I0 ratio = 3.023)
+  Implied finite-difference C_V^diff(204.6->210.1 K): 91.8 J/(g K) nominal; 34.9 J/(g K) rescaled
+  Rescaled Pt 7 energy 286.3 J/g consumes 90.0% of Ice-Ih->HDL(100 MPa) ceiling (margin 31.9 J/g = 0.57 kJ/mol vs exp. Δu_LDA-Ih ≈ 81.1 J/g = 1.46 kJ/mol)
+  KEY CHECK vs Quantum TNM ceiling (4.13 J/(g K)): Pt 7_res = 3.813 < 4.13 AND ratio = 2.802 < 4.13/1.40 = 2.950 (< 4.13/1.361 = 3.035)
+  KEY CHECK vs Critical-Isobar (ξ_0=0.15 nm, c_h=1.5): ΔC̄_P^sing = +2.661 J/(g K) > rescaled rise +2.452 J/(g K)!
 
   VFT fit to arXiv:2609.26442 Fig. 3 inset: τ0=8.161e-14 s, D=587.58 K, T0=166.36 K -> Tg=183.27 K, τ(210 K)=57.4 ns
 
-[PASS] Exact TNM Secant-Ceiling Theorem verified over 48 parameter combinations:
-    Max |U_num - U_exact_analytical| = 1.25e-12 J/g
-    Max (C̄_V^TNM - C_V^liq) across ALL runs = -1.2800 J/(gK) <= 0 (STRICT ZERO-OVERSHOOT CEILING!)
-  TNM [Classical DNN@MB-pol baseline, Cg=4.56, Cliq=7.28 J/(gK)]:
-    q= 4.16 K/ns: diff peak=8.60 J/(gK) at 233.5 K | secant at peak=4.96, at 300 K=5.96 J/(gK) (max rise +1.40)
-    q=13.00 K/ns: diff peak=8.98 J/(gK) at 241.0 K | secant at peak=5.07, at 300 K=5.96 J/(gK) (max rise +1.40)
-  TNM [Real quantum water baseline, Cg=1.40, Cliq=4.13 J/(gK)]:
-    q= 4.16 K/ns: diff peak=5.46 J/(gK) at 233.5 K | secant at peak=1.80, at 300 K=2.80 J/(gK) (max rise +1.40)
-    q=13.00 K/ns: diff peak=5.83 J/(gK) at 241.0 K | secant at peak=1.91, at 300 K=2.80 J/(gK) (max rise +1.40)
-  Direct secant integration of Pabst-Hassanali MD 4 K/ns curve:
-    Differential peak = 8.813 J/(gK) at 230.6 K -> SECANT at 230.6 K = 4.907 J/(gK) (rise +0.363 J/(gK))
-    SECANT at 300.0 K = 6.014 J/(gK) (max rise +1.470 J/(gK))
-    Ratio of You et al. secant jump (+6.46) to MD 4 K/ns secant rise at peak (+0.36): 17.8x
+[PASS] Exact Two-Part TNM Secant-Ceiling Theorem verified:
+    Theorem 1A (Universal):      max |U_num - U_ana| = 1.25e-12 J/g; max (C̄_V^TNM - C_V^liq) = -1.2800 <= 0 across 48 runs
+    Theorem 1B (Abel T0<=T):     max (Tf(T) - T) = -1.4492e-04 <= 0 across 2000 random monotonic cool+heat histories
+    Theorem 1B (Abel T0>T rem):  max [Tf(T) - (T + (T0-T)exp(-(ξ_n-ξ_p)^β))] = -3.3135e-03 <= 0 across 2000 random histories
 
-================================================================================
-PART 4: DYNAMICAL ACCESSIBILITY, MODEL H/A SLOWING DOWN & CRITICAL EXCLUSION ZONE
-================================================================================
+  Audit of Pabst & Hassanali's specific hyperquenched protocol (arXiv:2609.26442, Tf0 ≈ 210 K):
+    [Classical DNN@MB-pol baseline, Cg=4.56, Cliq=7.28, Tf0=215.16 K]:
+      q= 4.16 K/ns: diff peak=8.60 at 233.5 K | secant at peak=4.96 (rise +0.398), at 300 K=5.96 (rise +1.40)
+      q=13.00 K/ns: diff peak=8.98 at 241.0 K | secant at peak=5.07 (rise +0.512), at 300 K=5.96 (rise +1.40)
+    [Quantum-recalibrated baseline, Cg=1.40, Cliq=4.13, Tf0=215.16 K]:
+      q= 4.16 K/ns: diff peak=5.46 at 233.5 K | secant at peak=1.80 (rise +0.399), at 300 K=2.80 (rise +1.40)
+      q=13.00 K/ns: diff peak=5.83 at 241.0 K | secant at peak=1.91 (rise +0.514), at 300 K=2.80 (rise +1.40)
+    Secant-integrated MD 4 K/ns curve: peak 8.813 at 230.6 K -> secant 4.907 (rise +0.363 J/(g K)), at 300 K = 6.014 (rise +1.470)
+    Honest comparison against RESCALED You et al. jump (+2.452 J/(g K)):
+      Rescaled jump / MD 4 K/ns peak secant rise = 6.77x;  Rescaled jump / Quantum-TNM peak rise = 6.14x
+
+  Analytical Fictive-Temperature Ceiling C̄_V^TNM(135→210.08 K) <= Cg + (Cliq-Cg)*(210.08-Tf0)/75.08:
+    Quantum liquid (Cg=1.361, Cliq=4.13)          : mag 3.813 iff Tf0<=143.6 K | ratio 2.802 iff Tf0<=143.6 K | at Pabst T0=166.4 K: cap=2.974
+    Quantum liquid (Cg=1.400, Cliq=4.13)          : mag 3.813 iff Tf0<=143.7 K | ratio 2.802 iff Tf0<=140.7 K | at Pabst T0=166.4 K: cap=2.990
+    IAPWS G12-15 HDL c_V (210K,100MPa: 3.37)      : CANNOT reach 3.813 for ANY Tf0 (universal ceiling 3.375 < 3.813)
+    IAPWS First-Law HDL eff. (210K,100MPa: 4.24)  : mag 3.813 iff Tf0<=146.2 K | ratio 2.802 iff Tf0<=146.2 K | at Pabst T0=166.4 K: cap=3.039
+
+  Multi-Parameter VFT-TNM Feasibility Map on Rescaled You et al. Data (Cg=1.361, Cliq=4.13, τ0=1e-14 s, q=4.16 K/ns):
+    [Key invariant: TNM reduced time dξ = dT / (q τ) depends on kinetics solely via De_eq(210 K) = q * τ_eq(210 K)]
+    Admissible fast-HDL witness (τ_eq=20 ps):
+      Tf0=138.0K, T0=131.0K, D=600.5K (Tg=147.3K), x=0.88, β=0.85, q=4.16 K/ns | q·τ_eq(210K)=0.083 K
+      Nominal 5.5 K (204.6→210.1 K): 1.416 → 4.017 (Δ=+2.601, ratio 2.837) | 1σ 14 K (198.6→212.7 K): 1.379 → 4.022 (Δ=+2.643, ratio 2.917)
+    Admissible moderate witness (τ_eq=100 ps):
+      Tf0=136.0K, T0=123.0K, D=801.3K (Tg=144.8K), x=0.88, β=0.85, q=4.16 K/ns | q·τ_eq(210K)=0.416 K
+      Nominal 5.5 K (204.6→210.1 K): 1.608 → 4.019 (Δ=+2.411, ratio 2.499) | 1σ 14 K (198.6→212.7 K): 1.423 → 4.082 (Δ=+2.659, ratio 2.868)
+    Mussa-100MPa kinetics (τ_eq=610 ps):
+      Tf0=135.5K, T0=105.9K, D=1147.0K (Tg=137.0K), x=0.90, β=0.85, q=4.16 K/ns | q·τ_eq(210K)=2.537 K
+      Nominal 5.5 K (204.6→210.1 K): 2.064 → 3.065 (Δ=+1.001, ratio 1.485) | 1σ 14 K (198.6→212.7 K): 1.625 → 3.566 (Δ=+1.941, ratio 2.195)
+    Pabst-VFT best low-Tf0 (T0=166.4, Tf0=170):
+      Tf0=170.0K, T0=166.4K, D=587.6K (Tg=183.3K), x=0.85, β=0.77, q=4.16 K/ns | q·τ_eq(210K)=238.731 K
+      Nominal 5.5 K (204.6→210.1 K): 1.361 → 1.361 (Δ=+0.000, ratio 1.000) | 1σ 14 K (198.6→212.7 K): 1.361 → 1.361 (Δ=+0.000, ratio 1.000)
+  [PASS] Primary admissible witness grid convergence (dT=0.10 vs 0.05 K): max diff = 0.0006 J/(g K)
+  [PASS] Full 144-run sweep over Pabst-Hassanali VFT kinetics (T0=166.4 K, Tf0 in [170,210] K, q in [0.5,13] K/ns):
+         Max achievable C̄_V^TNM(210.1 K) = 1.783 J/(g K) << rescaled Pt 7 (3.813 J/(g K))
+
+====================================================================================
+PART 4: DYNAMICAL ACCESSIBILITY, MODEL H/A SLOWING DOWN & METASTABILITY CEILING
+====================================================================================
   Experimental viscosity pressure-acceleration (Mussa et al. 2023):
     η(210 K, 0.1 MPa) = 470.1 mPa·s (Tg=178.1 K) vs η(210 K, 100 MPa) = 65.2 mPa·s (Tg=155.5 K) -> 7.21x faster!
     η(210 K, 200 MPa) = 44.7 mPa·s -> 10.52x faster than 0.1 MPa!
@@ -80,14 +127,14 @@ PART 4: DYNAMICAL ACCESSIBILITY, MODEL H/A SLOWING DOWN & CRITICAL EXCLUSION ZON
   Caupin-Anisimov (2019)   218.1  71.9     29.2  22.09    0.41nm    7.50us   3.30nm  37.16nm 115.2nm   12.53ms  0.055K
   You et al. (2026)        208.0 100.2     81.9  24.10    0.29nm    4.93us   2.02nm  14.52nm  45.0nm    2.07ms  0.231K
   Mishima-Sumita (2023)    207.0 105.0     87.6  23.87    0.28nm    5.92us   2.10nm  15.67nm  48.6nm    2.81ms  0.204K
-  Shi-Tanaka (2020)        184.0 173.0   3437.7  21.80    0.08nm  299.91us   2.19nm  18.38nm  57.0nm  202.33ms  0.141K
+  Shi-Tanaka (2020)        184.0 173.0   1777.2  21.80    0.10nm  182.85us   2.32nm  20.49nm  63.6nm  145.99ms  0.118K
 
   Sensitivity & Physical Checks at You et al. (208 K, 100.2 MPa):
-    Model H relaxation time for ξ = 1.0 nm: τ_ξ^(H)(1 nm) = 568.1 ns (>> 12.6 ns probe!)
+    Model H relaxation time for ξ = 1.0 nm: τ_ξ^(H)(1 nm) = 568.1 ns (>> 12.6 ns probe)
     Model H max ξ in 12.6 ns: 0.29 nm (10x higher η: 0.14 nm); Model A (τ_D=0.76 ns): 0.80 nm
     Fundamental ceiling ξ_fund: 14.52 nm (CNT J=1.27e+24), 47.13 nm (Koop-Murray cap J=1e21), 9.93 nm (10x higher η)
-    Optimal droplet radius R_opt = 45.0 nm -> Laplace ΔP = 3.55 MPa (<< Pc=100.2 MPa), t_opt/τ_D = 2.72e+06 (zero glass arrest!)
+    Optimal droplet radius R_opt = 45.0 nm -> Laplace ΔP = 3.55 MPa (<< Pc=100.2 MPa), t_opt/τ_D = 2.72e+06
+    Pure slip-SE check (no 2x SE enhancement) at You et al.: τ_KJMA = 8.30 us, ξ_bulk = 2.40 nm (ξ_fund strictly unchanged)
 
-================================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY in 0.41 s.
-================================================================================
+====================================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY in 1.27 s.

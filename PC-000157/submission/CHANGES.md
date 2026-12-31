@@ -1,0 +1,60 @@
+# Changes Made in Response to Reviewers' Requests on Issue #12572 (PC-000157)
+
+This revision directly addresses both numbered reviewer requests on issue `#12572` and also fixes minor bibliographic metadata, equation/table citation, and numerical endpoint discrepancies detected during verification. Every new and revised number is independently verified by the standalone `verify.py` (exit code `0`, runtime $\approx 11\text{--}15$ s).
+
+---
+
+## Request 1: Withdraw/correct the "sole LO loophole" claim and analyze all non-$\mathcal{A}_\nu$ operators active together with explicit LEC assumptions
+
+**What was wrong previously:**
+- In `## Result` (item 4), the previous submission stated: *"Together with Theorem 1, this sharply isolates same-chirality $\Delta L=2$ dim-9 (or dim-6 scalar/tensor) interference inside $\mathcal{A}_\nu$ as the sole LO LEFT loophole capable of hiding an inverted-ordering Majorana neutrino from next-generation multi-isotope searches."*
+- In `## Result` (item 1) and `## Derivation` (Sec. 1), the previous 2-isotope closure check (`1.89–6.14x` on $|\mathcal{A}_\nu(^{136}\mathrm{Xe})|$) silently set **both** $g_{VL}^E = g_{VR}^E = 0$ **and** $g_{VL}^{m_e} = g_{VR}^{m_e} = 0$, and misidentified the singular locus of $\mathbf{K}_E(a,b)$ as only the narrow sum hyperplane $g_{VL}^E+g_{VR}^E \in [-0.288,-0.135]$, missing the primary $C_{VR}^{(6)}$ blind valley $g_{VR}^{E,\mathrm{crit}}(a) < 0$.
+
+**How it was addressed:**
+1. **Withdrew the false "sole LO loophole" claim** everywhere in `SOLUTION.md` and replaced it with a complete, rigorous **Theorem 2 (All-Operator Non-$\mathcal{A}_\nu$ Rank-4 Null-Mode Cancellation Map)** turning on $m_{\beta\beta}$, $C_{VL}^{(6)}$, $C_{VR}^{(6)}$, all RH dim-9 scalar operators ($\mathcal{A}_R$), and all dim-9 vector operators ($\mathcal{A}_M$) **simultaneously** (with zero nonstandard contribution to $\mathcal{A}_\nu$).
+2. **Reproduced the reviewer's exact SM counterexample** with a certified primal-dual convex minimax solver (SVD-preconditioned Sion minimax duality, primal-dual gap $<10^{-8}$, plus direct forward verification of all four next-generation half-life limits for $^{76}$Ge, $^{82}$Se, $^{130}$Te, $^{136}$Xe):
+   - **Old claim:** Same-chirality $\mathcal{A}_\nu$ interference is the sole LO loophole hiding an IO neutrino; 2-isotope closure yields $|\mathcal{A}_\nu(^{136}\mathrm{Xe})|/\text{1-op} \le 1.89\text{--}6.14\times$ (silently at $g^E=g^{m_e}=0$).
+   - **New verified result (SM `nuDoBe`, next-gen limits, $g_{VL}^E=g_{VR}^E=-0.4$, $g_{VL}^{m_e}=g_{VR}^{m_e}=+1$ / $-1$, all active together):**
+     - Scheme A: $m_{\beta\beta,\max} = \mathbf{93.70\text{ meV}}$ ($+1$, $C_{VR}^{(6)}=+6.59\times 10^{-7}$, $C_{VL}^{(6)}=+2.43\times 10^{-8}$) and $\mathbf{131.76\text{ meV}}$ ($-1$, $C_{VR}^{(6)}=-7.40\times 10^{-7}$, $C_{VL}^{(6)}=-2.69\times 10^{-8}$), saturating the theoretical per-isotope-free-$(\mathcal{A}_R,\mathcal{A}_M)$ ceiling.
+     - Corrected Scheme B: $m_{\beta\beta,\max} = \mathbf{97.43\text{ meV}}$ ($+1$, $C_{VR}^{(6)}=+6.85\times 10^{-7}$, $C_{VL}^{(6)}=+2.56\times 10^{-8}$) and $\mathbf{135.80\text{ meV}}$ ($-1$, $C_{VR}^{(6)}=-7.62\times 10^{-7}$, $C_{VL}^{(6)}=-2.81\times 10^{-8}$).
+     - Scaling all coefficients down by $\alpha = m_{\beta\beta}/m_{\beta\beta,\max} \in (0,1]$ hides every value in the NuFIT 6.0 IO band $[18.30,48.48]$ meV with $T_{1/2,a}/T_{1/2,a}^{\mathrm{NG}} \ge 7.39\times$ across all four isotopes.
+     - Even the minimal 4-operator subset $(C_{VL}^{(6)},C_{VR}^{(6)},C_{5R}^{(9)},C_6^{(9)})$ reaches $56.49\text{--}90.12$ meV (Scheme A; $59.15\text{--}92.63$ meV Scheme B) with valid EFT scales at $\mu=2$ GeV ($g_5^{NN}=g_V^{\pi N}=0, g_6^{NN}=1$) of $\Lambda(C_{5R}^{(9)})=6.05\text{--}6.67$ TeV and $\Lambda(C_6^{(9)})=2.47\text{--}2.71$ TeV ($\gg m_W$).
+3. **Proved the underlying physics and mapped all four nuclear models and the $g^E=0$ slice explicitly:**
+   - Proved exact real-coefficient global optimality over $\mathbb{C}^K$ and strict invariance under $(g_{VL}^{NN}, g_{VL}^{\pi N})$ and non-degenerate dim-9 LECs, isolating $(g_{VL}^E,g_{VR}^E,g_{VL}^{m_e},g_{VR}^{m_e})$ as the sole governing contact LECs.
+   - Derived the exact unconditional all-32-operator, all-phase, all-LEC 4-isotope $|C_{VL}^{(6)}|$ cap from Theorem 1's $|\mathcal{A}_M|$ floor + Theorem 3's 2D Chebyshev minimax ($5.13\times 10^{-9}$ QRPA, $1.23\times 10^{-8}$ CDFT, $4.05\times 10^{-8}$ SM, $7.12\times 10^{-8}$ IBM2 Scheme A; $5.36\times 10^{-9}, 1.26\times 10^{-8}, 4.24\times 10^{-8}, 7.33\times 10^{-8}$ Scheme B) and the universal $C_{VR}^{(6)}$ blind valley $g_{VR}^{E,\mathrm{crit}}(a)<0$ across all four `nuDoBe` models (SM $[-0.462,-0.403]$, CDFT $[-0.607,-0.568]$, QRPA $[-0.471,-0.347]$, IBM2 $[-1.012,-0.862]$), explaining why $C_{VR}^{(6)}$ bypasses the $\mathcal{A}_M$ cap: at their valleys ($g^{m_e}=+1/-1$, Scheme A / B), CDFT reaches $57.90\text{--}83.80$ / $60.26\text{--}86.69$ meV, IBM2 reaches $40.02\text{--}45.74$ / $41.73\text{--}47.38$ meV, and QRPA reaches $19.42\text{--}32.80$ / $20.30\text{--}34.04$ meV. Moreover, even away from the $g_{VR}^{E,\mathrm{crit}}$ valley at $g_{VR}^E=0$, setting asymmetric $g_{VL}^E=-1$ (with $g_{VL}^{m_e}=g_{VR}^{m_e}=-1$) amplifies $|C_{VR}^{(6)}|\approx|M_{EL}/M_{ER}|\,|C_{VL}^{(6)}|$ and already reaches $28.07$ / $29.96$ meV (SM) and $20.86$ / $21.61$ meV (IBM2).
+   - Explicitly contrasted this with the **conditional $g_{VL}^E=g_{VR}^E=0$ slice** (all operators still active together), audited across the **full asymmetric square $(g_{VL}^{m_e},g_{VR}^{m_e})\in[-1,+1]^2$**: at $(0,0)$, $m_{\beta\beta,\max} = 3.00\text{--}5.25$ meV (Scheme A; $3.17\text{--}5.53$ meV Scheme B; SM $4.60 / 4.86$ meV); at opposite-sign corners $(+1,-1)/(-1,+1)$, $3.42\text{--}7.60$ meV (Scheme A; $3.63\text{--}8.03$ meV Scheme B); and the global maximum over $[-1,+1]^2$ occurs at $(-1,-1)$ in every model and both schemes, giving $5.26\text{--}15.22$ meV (Scheme A; $5.51\text{--}15.82$ meV Scheme B; SM $14.39 / 15.30$ meV, IBM2 $15.22 / 15.82$ meV)—below the *best-fit* IO floor $18.30$ meV (though already above the $3\sigma$ IO floor $14.41$ meV in IBM2 and SM Scheme B), while growing linearly with $|g^{m_e}|$ to $36.84\text{--}37.67$ meV (IBM2/SM, Scheme A) at $|g^{m_e}|=\sqrt{10}$.
+   - Replaced the flawed 2-isotope $\mathbf{K}_E$ hyperplane formula with the exact straight-line singular locus $(g_{VR}^E-g_{VL}^E)(\mathbf{u}\wedge\mathbf{s})_{ab}+(g_{VR}^E+g_{VL}^E)(\mathbf{v}\wedge\mathbf{s})_{ab}=2(\mathbf{u}\wedge\mathbf{v})_{ab}$ (crossing $g_{VL}^E=g_{VR}^E$ for $(^{136}\mathrm{Xe},{}^{76}\mathrm{Ge})$ [QRPA: $(^{136}\mathrm{Xe},{}^{130}\mathrm{Te})$] at $g^{E*}=-0.090$ in SM, $-0.060$ in QRPA, $-0.186$ in IBM2, $+0.472$ in CDFT) and documented that the old $\mathcal{A}_E$-only 2-isotope ratio jumps from $1.89\text{--}6.14\times$ ($g^{m_e}=0$) to $45.4\text{--}152.1\times$ ($g^{m_e}=\pm 1$).
+
+---
+
+## Request 2: Replace "We resolve all three open theoretical/phenomenological sub-questions" with an honest statement of conditional results
+
+**What was wrong previously:**
+- `## Which open part` ended with: *"We resolve all three open theoretical/phenomenological sub-questions rigorously within LO LEFT."*
+- The 24-operator *ab initio* dim-9 table lacked explicit LEC-variation sensitivity alongside the benchmark column.
+
+**How it was addressed:**
+1. **Replaced the overclaiming sentence in `## Which open part`** with an explicit scope statement noting that:
+   - the three sub-questions are **our own phenomenological formulation** of mechanism-dependent interpretation questions arising from PC-000157;
+   - the **all-operator multi-isotope cancellation question is NOT settled for general values of the unknown contact constants** $(g_{VL}^E,g_{VR}^E,g_{VL}^{m_e},g_{VR}^{m_e})$ (explicitly distinguishing what is unconditional within LO $S_{1/2}$-wave LEFT from what is conditional on LEC assumptions);
+   - the **24-operator *ab initio* dim-9 exclusion table holds ONLY at the explicitly stated benchmark LEC values**.
+2. **Expanded the 24-operator dim-9 exclusion table in `## Verification` (and `verify.py`)** to report three quantities side by side for all 7 dim-9 families in both $\Delta_{\mathrm{GO}}$ and $\mathrm{N}^3\mathrm{LO}_{\mathrm{LNL}}$:
+   - Benchmark-LEC $\Lambda(m_W)$: $3.74\text{--}10.18$ TeV ($\Delta_{\mathrm{GO}}$) and $3.95\text{--}10.39$ TeV ($\mathrm{N}^3\mathrm{LO}_{\mathrm{LNL}}$) across all 7 families (unchanged at benchmark LECs);
+   - Explicit NDA($\pm$) shifts ($g_1^{\pi N}=\pm 1$, common-sign $g_2^{NN}=g_3^{NN}=g_4^{NN}=g_5^{NN}=\pm(4\pi)^2$, $g_V^{\pi N}=\tilde{g}_V^{\pi N}=\pm 1$): e.g. $C_{1L/R}^{(9)}$ shifts to $2.95\text{--}4.62$ / $3.06\text{--}4.92$ TeV, $C_{6,8}^{(9)}$ to $3.64\text{--}5.09$ / $3.96\text{--}5.41$ TeV, and $C_{5L/R}^{(9)}$ to $11.15\text{--}13.13$ / $12.03\text{--}13.76$ TeV (while allowing independent opposite signs $g_4^{NN}=-(4\pi)^2, g_5^{NN}=+(4\pi)^2$ lowers $\Delta_{\mathrm{GO}}$ $C_{4L/R}^{(9)}$ to $7.54$ TeV, below benchmark $7.97$ TeV; $\mathrm{N}^3\mathrm{LO}_{\mathrm{LNL}}$ $8.29$ TeV);
+   - Exact 4-isotope central-NME Chebyshev minimax lower bounds $\Lambda_{\min}^{(4\text{-iso})}$ across all 7 families (previously computed only for $C_{1L/R}, C_{5L/R}, C_{6,8}$; now verified for all 7): for the lattice-QCD-anchored $C_{1..5}^{(9)}$ families, $1.83/2.13$ TeV ($C_{1L/R}$, 2D: $1.59/1.85$ TeV), $3.20/3.48$ TeV ($C_{2L/R}$), $2.48/2.69$ TeV ($C_{3L/R}$), $3.52/3.83$ TeV ($C_{4L/R}$), and $4.50/4.89$ TeV ($C_{5L/R}$); and at fixed $g_6^{NN}=g_7^{NN}=1$ (contrasting with the lattice-QCD-anchored $C_{1..5}^{(9)}$ families, since all $C_{6..9}^{(9)}$ LECs are unknown so $\mathcal{A}_M^{(9)}\equiv 0$ if all vanish simultaneously), $1.99/2.32$ TeV ($C_{6,8}$) and $1.75/2.04$ TeV ($C_{7,9}$).
+
+---
+
+## Additional Bibliographic & Metadata Corrections (`## Sources`)
+
+Fixed every title, author, and journal-reference discrepancy detected by direct inspection of arXiv API records and downloaded PDFs/LaTeX sources:
+- `arXiv:1706.05391` (Horoi & Neacsu): corrected title to *"Towards an effective field theory approach to the neutrinoless double-beta decay"* and removed the erroneous PRD 98, 035008 citation.
+- `arXiv:2610.28742` (de Vries et al.): corrected title to *"Radiative corrections to double-$\beta$ decay and their impact on experimental analyses"* and corrected third author initial from `O. el Morabit` to `S. el Morabit` (Saad el Morabit).
+- `arXiv:2505.10440` (LEGEND): corrected first author from `N. Abgrall et al.` to `H. Acharya et al.` and added DOI `10.1103/25tk-nctn`.
+- `arXiv:2604.13696` (Giuliani): corrected exact title to *"The Quest for Neutrinoless Double Beta Decay: Progress and Prospects"* and added DOI `10.53941/pac.2026.100006`.
+- `arXiv:2606.09288` (Shickele et al.): corrected exact title to *"Global Ab initio Neutrino Mass Limits from Neutrinoless Double-Beta Decay"* and removed unverified PRD journal ref.
+- `arXiv:2607.04932` (Ishidoshiro): added verified journal ref *Phys. Rev. D* **114**, 035047 (2026).
+- `arXiv:2612.04528` (Coraggio et al.): corrected exact title to *"Neutrinoless double beta decay: an Effective Field Theory perspective"*.
+- `arXiv:1506.07145` (Štefánik et al.): corrected exact title to *"The light neutrino exchange mechanism of the $0\nu\beta\beta$-decay with left- and right-handed leptonic and hadronic currents revisited"* and verified exact PSF reference as Sec. III.A, Eqs. (41) and (43) (replacing Sec. IV.B / Eq. (51)).
+- `arXiv:1806.02780` (Cirigliano et al.) & `arXiv:2604.22727` (Todd et al.): aligned all equation and table citations with the compiled arXiv PDFs (`arXiv:1806.02780` Eqs. (28), (29), (32), (34)–(36), (65)–(66), Table 4, Table 5; `arXiv:2604.22727` Eq. (2)).
+- NuFIT 6.0 $3\sigma$ IO upper endpoint (`verify.py` & `SOLUTION.md`): evaluated over all 16 corners of the $3\sigma$ oscillation-parameter box ($m_2 > m_1 \implies$ maximized at $\sin^2\theta_{12}=0.345$), correcting $[14.41, 49.30]$ meV to $[14.41, 49.35]$ meV.

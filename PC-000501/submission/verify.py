@@ -3,28 +3,24 @@
 Mechanisms and Regime Dependence of Low Sliding Friction on Ice.
 
 Dependencies: Python 3 standard library, numpy, scipy only. No network or external files.
-Reproduces every quantitative result, statistical check, First-Law conservation audit,
-mesh-convergence test, and analytical identity in SOLUTION.md.
+Reproduces every quantitative result, all-speed MLIP/ClayFF stress comparison and plateau
+audit, pure-Theorem-1 (phi_0=1) ablation, side-by-side comparison against Bore et al.
+(PRL 2026) on both all-88 and held-out-55 experimental splits, First-Law conservation
+audit, mesh-convergence test, and analytical identity in SOLUTION.md.
 """
 import math
-import sys
 import time
 import numpy as np
 from scipy.integrate import quad
-from scipy.optimize import brentq, minimize
+from scipy.optimize import brentq, curve_fit, minimize
 from scipy.stats import spearmanr
 
 # ============================================================================
 # SECTION 0: EMBEDDED PUBLISHED DATASETS & PHYSICAL CONSTANTS
 # ============================================================================
-# --- Embedded Published Datasets (Zero Network / Zero External Files) ---
-
 # Source 1: Bore, Persson, Sveinsson, Phys. Rev. Lett. 137, 216201 (2026), arXiv:2603.11539,
-
 #           Zenodo bundle doi:10.5281/zenodo.23205825 (CC-BY-4.0).
-
 # MLIP_MD: (orientation, T_K, v_m_s, P_MPa, h_A, sigma_MPa) from friction_thickness_summary.csv (n=95)
-
 MLIP_MD = [
     ('bp', 270.0, 10.0, 0.1, 10.3895, 86.3239), ('bp', 286.0, 10.0, 10.0, 18.1945, 18.3675),
     ('sp', 287.0, 10.0, 10.0, 26.2621, 11.8954), ('fp', 220.0, 10.0, 10.0, 11.8269, 160.8623),
@@ -77,7 +73,6 @@ MLIP_MD = [
 ]
 
 # CLAYFF_MD: (orientation, T_K, v_m_s, P_MPa, h_A, sigma_MPa) from clayff_md_friction_data.csv (n=45)
-
 CLAYFF_MD = [
     ('bp', 181.0, 10.0, 10.0, 31.156, 177.0071), ('bp', 201.0, 10.0, 10.0, 23.008, 152.7288),
     ('bp', 221.0, 10.0, 10.0, 22.274, 125.4039), ('bp', 231.0, 10.0, 10.0, 20.294, 111.5717),
@@ -105,7 +100,6 @@ CLAYFF_MD = [
 ]
 
 # Zero-sliding equilibrium premelting thicknesses (T_K, h_A) from zero_sliding_summary.csv
-
 ZS_MLIP = [
     (200.0, 5.774), (220.0, 5.379), (240.0, 5.53), (250.0, 5.386), (260.0, 6.244),
     (270.0, 7.3586), (275.0, 7.1192), (280.0, 7.7724), (285.0, 8.5884), (286.0, 8.006),
@@ -119,7 +113,6 @@ ZS_CLAYFF = [
 ]
 
 # DC-R2SCAN bulk diffusion (T_K, D_A2_per_ps) from validation/diffusion.csv
-
 MLIP_BULK_DIFF = [
     (260.0, 0.009867461625608413), (270.0, 0.03183637630244704), (280.0, 0.07209198091762269), (290.0, 0.1287443437919887),
     (300.0, 0.1848003880707137), (310.0, 0.25791812507979767), (320.0, 0.3271703137396002), (330.0, 0.4196818611346566),
@@ -128,7 +121,6 @@ MLIP_BULK_DIFF = [
 ]
 
 # DC-R2SCAN bulk ice & liquid densities (T_K, rho_g_cm3) from validation/ice_density.csv & liquid_density.csv
-
 MLIP_ICE_DENS = [
     (50.0, 0.955241), (100.0, 0.947538), (150.0, 0.939553), (180.0, 0.934352),
     (200.0, 0.930687), (220.0, 0.926757), (240.0, 0.92294), (250.0, 0.920876),
@@ -144,7 +136,6 @@ MLIP_LIQ_DENS = [
 ]
 
 # Macroscale experimental friction (dataset, T_C, v_m_s, mu) from experimental_friction.csv (n=88)
-
 EXP_FRICTION = [
     ('Penner', -5.0, 0.14481707317073167, 0.025915884434869578), ('Penner', -5.0, 0.18292682926829262, 0.020898668923597746),
     ('Penner', -5.0, 0.25914634146341453, 0.017867392475186573), ('Penner', -5.0, 0.2515243902439024, 0.016921308763560815),
@@ -223,14 +214,14 @@ R_GAS = 8.314462618         # J/(mol K)
 M_H2O = 0.01801528          # kg/mol
 TM0 = 273.15                # K (real water melting point at 0.1 MPa)
 TM_MLIP = 289.0             # K (DC-R2SCAN MLIP, Bore 2026)
-TM_TIP4P_0 = 272.2          # K (TIP4P/Ice at 0.1 MPa, Abascal et al. JCP 2005; Baran 2022 SI p.10)
+TM_TIP4P_0 = 272.2          # K (TIP4P/Ice at 0.1 MPa, Abascal et al. JCP 2005; Baran 2022 SI)
 DHM_REAL = 6008.0           # J/mol (real water enthalpy of fusion)
 DHM_TIP4P = 5400.0          # J/mol (1.29 kcal/mol, Abascal et al. JCP 2005)
 DCP_H2O = 38.0              # J/(mol K) (liquid-ice molar heat capacity difference)
 RHO_W = 1000.0              # kg/m^3
 RHO_I = 917.0               # kg/m^3
 L_F = 3.335e5               # J/kg (6008 / 0.01801528)
-ETA_M = 1.791e-3            # Pa s (water viscosity at 273.15 K, NIST)
+ETA_M = 1.791e-3            # Pa s (water viscosity at 273.15 K)
 KAPPA_ICE = 2.2             # W/(m K) (Bore 2026 Table 1)
 CP_ICE = 2100.0             # J/(kg K)
 D_ICE = KAPPA_ICE / (RHO_I * CP_ICE)
@@ -240,6 +231,7 @@ CP_G = 800.0                # J/(kg K)
 D_G = KAPPA_G / (RHO_G * CP_G)
 P_CC = 13.46e6              # Pa/K (Clausius-Clapeyron slope, Liefferink 2021 Eq. A3: 13.5 MPa/K)
 TAU0_OVER_T = 9.13e4        # Pa/K (Eyring stress scale, Baran & MacDowell JCP 2024, FIXED)
+F_CONF_BARAN = 2.10         # Confinement enhancement factor (Baran & MacDowell JCP 2024)
 ATM_TO_PA = 101325.0
 
 
@@ -301,14 +293,14 @@ def interp_heq(T, zs_list):
 
 
 # ============================================================================
-# SECTION 1: PART I — NANOSCALE VISCOSITY-CANCELLATION & HYDROPHOBIC SLIP
+# SECTION 1: PART I — NANOSCALE HIGH-SPEED PLATEAU, ALL-SPEED AUDIT & SLIP
 # ============================================================================
 def run_part1():
     print("=" * 78)
-    print("PART I: NANOSCALE VISCOSITY-CANCELLATION & SELF-REGULATING SHEAR-RATE THEORY")
+    print("PART I: NANOSCALE HIGH-SPEED VISCOSITY-CANCELLATION PLATEAU & ALL-SPEED AUDIT")
     print("=" * 78)
 
-    # 1.1 Independent bulk water viscosity curves (zero friction data used!)
+    # 1.1 Independent bulk water viscosity curves (zero friction data used)
     T_tip4p = np.array([230.0, 240.0, 250.0, 262.0, 266.0])
     eta_tip4p_md = np.array([981.0, 113.0, 24.0, 8.40, 6.47]) * 1e-3  # Baran 2022 Table II
     vft_tip4p = fit_vft(T_tip4p, eta_tip4p_md)
@@ -322,9 +314,9 @@ def run_part1():
     vft_mlip = fit_vft(diff_T[msk], eta_se_mlip[msk])
     eta0_mlip = lambda T: eval_vft(T, vft_mlip, 250.0)
 
-    print(f"Independent bulk VFT fits: TIP4P/Ice (A={vft_tip4p[0]:.3f}, B={vft_tip4p[1]:.2f}, T0={vft_tip4p[2]:.2f} K); "
+    print(f"[1.1] Independent bulk VFT fits: TIP4P/Ice (A={vft_tip4p[0]:.3f}, B={vft_tip4p[1]:.2f}, T0={vft_tip4p[2]:.2f} K); "
           f"DC-R2SCAN (A={vft_mlip[0]:.3f}, B={vft_mlip[1]:.2f}, T0={vft_mlip[2]:.2f} K)")
-    print(f"Bulk viscosity ratio eta0_TIP4P(Tm+dT)/eta0_MLIP(Tm+dT): "
+    print(f"  Bulk viscosity ratio eta0_TIP4P(Tm+dT)/eta0_MLIP(Tm+dT): "
           f"dT=-39K: {eta0_tip4p(231.0)/eta0_mlip(250.0):.2f}x, "
           f"dT=-19K: {eta0_tip4p(251.0)/eta0_mlip(270.0):.2f}x, "
           f"dT=-9K: {eta0_tip4p(261.0)/eta0_mlip(280.0):.2f}x, "
@@ -347,7 +339,6 @@ def run_part1():
     r2_mbp = r2_linear(y13m, S_WF_BP * f13m)
     rmse_mbp = float(np.sqrt(np.mean((y13m - S_WF_BP * f13m) ** 2)))
 
-    # ClayFF at P=10 MPa using Abascal (2005) TIP4P/Ice Tm(10 MPa) = 272.2 - 10/13.46 = 271.46 K ~ 271.5 K
     TM_TIP4P_10 = TM_TIP4P_0 - 10e6 / P_CC
     y13c = np.array([x[5] for x in clay_v10_bp])
     f13c_exact = np.array([f_wf(x[1], TM_TIP4P_10, DHM_TIP4P) for x in clay_v10_bp])
@@ -357,21 +348,114 @@ def run_part1():
     r2_c_zs = r2_linear(y13c, S_WF_MLIP * f13c_exact)
     rmse_c_zs = float(np.sqrt(np.mean((y13c - S_WF_MLIP * f13c_exact) ** 2)))
 
-    print(f"\n[1.2] Single-parameter stress plateau sigma_sat(T) = S_WF*(T/Tm)*[1 - exp(-dmu/kT)]:")
+    print(f"\n[1.2] Single-parameter high-speed plateau sigma_sat(T) = S_WF*(T/Tm)*[1 - exp(-dmu/kT)] at v=10 m/s:")
     print(f"  MLIP all 3 faces v=10 (n=39): S_WF = {S_WF_MLIP:.2f} MPa | R^2 = {r2_m39:.4f}, RMSE = {rmse_m39:.2f} MPa")
     print(f"  MLIP BP v=10 (n=13):          S_WF = {S_WF_BP:.2f} MPa | R^2 = {r2_mbp:.4f}, RMSE = {rmse_mbp:.2f} MPa")
     print(f"  ClayFF BP v=10 (n=13, Tm(10MPa)={TM_TIP4P_10:.2f} K, dHm=5.40 kJ/mol):")
     print(f"    Own 1-param fit:            S_WF = {S_WF_CLAY:.2f} MPa | R^2 = {r2_c_own:.4f}, RMSE = {rmse_c_own:.2f} MPa")
     print(f"    ZERO-SHOT (S_WF={S_WF_MLIP:.2f} from MLIP): R^2 = {r2_c_zs:.4f}, RMSE = {rmse_c_zs:.2f} MPa")
-    # Check -1 K overshoot vs Bore's power law:
     sig_m1_md = [x[5] for x in mlip_v10_bp if abs(x[1] - 288.0) < 0.1][0]
     sig_m1_wf = S_WF_MLIP * f_wf(288.0, TM_MLIP, DHM_REAL)
     sig_m1_bore = 391.4 * (1.0 - 288.0 / 289.0) ** 0.6104
     print(f"  Near-Tm check (MLIP BP T=288K, dT=-1K): MD={sig_m1_md:.2f} MPa | WF={sig_m1_wf:.2f} MPa | Bore power-law={sig_m1_bore:.2f} MPa")
     assert r2_m39 > 0.975 and r2_c_own > 0.985
 
+    # 1.2b COMPLETE ALL-SPEED STRESS COMPARISON & PLATEAU-RANGE AUDIT (MLIP & ClayFF, P=10 MPa)
+    print("\n[1.2b] ALL-SPEED stress audit (P=10 MPa, v=0.1..31.6 m/s) — pure Theorem 1 plateau vs MD:")
+    Ts_m = [270.0, 275.0, 280.0, 285.0]
+    mlip_bp10_4T = [x for x in MLIP_MD if x[0] == "bp" and abs(x[3] - 10.0) < 0.5 and x[1] in Ts_m]
+    mlip_prod71 = [x for x in MLIP_MD if abs(x[3] - 10.0) < 0.5 and x[1] < TM_MLIP]
+    vs_all = sorted(set(x[2] for x in mlip_bp10_4T))
+    sat_m = {T: S_WF_MLIP * f_wf(T, TM_MLIP, DHM_REAL) for T in Ts_m}
+    print(f"  MLIP BP (10 MPa) sigma_sat(T): 270K={sat_m[270]:.1f}, 275K={sat_m[275]:.1f}, 280K={sat_m[280]:.1f}, 285K={sat_m[285]:.1f} MPa")
+    print("   v(m/s) |  270K(MD/sat)  |  275K(MD/sat)  |  280K(MD/sat)  |  285K(MD/sat)  | R2(4T) | RMSE  | mean dh(A)")
+    for vc in vs_all:
+        ym, yp, dhs = [], [], []
+        cells = []
+        for T in Ts_m:
+            pt = [x for x in mlip_bp10_4T if x[1] == T and x[2] == vc][0]
+            ym.append(pt[5]); yp.append(sat_m[T])
+            dhs.append(pt[4] - interp_heq(T, ZS_MLIP))
+            cells.append(f"{pt[5]:6.1f}/{sat_m[T]:5.1f}")
+        rmse_v = float(np.sqrt(np.mean((np.array(ym) - np.array(yp)) ** 2)))
+        print(f"  {vc:6.1f}  | " + " | ".join(cells) + f" | {r2_linear(ym, yp):+6.3f} | {rmse_v:5.2f} | {np.mean(dhs):+6.2f}")
+
+    Ts_c = [251.0, 256.0, 261.0, 266.0]
+    clay_4T = [x for x in CLAYFF_MD if x[1] in Ts_c]
+    clay_prod45 = [x for x in CLAYFF_MD if x[1] < 270.0]
+    sat_c_zs = {T: S_WF_MLIP * f_wf(T, TM_TIP4P_10, DHM_TIP4P) for T in Ts_c}
+    sat_c_own = {T: S_WF_CLAY * f_wf(T, TM_TIP4P_10, DHM_TIP4P) for T in Ts_c}
+    print(f"\n  ClayFF BP (10 MPa) zero-shot sigma_sat(T): 251K={sat_c_zs[251]:.1f}, 256K={sat_c_zs[256]:.1f}, 261K={sat_c_zs[261]:.1f}, 266K={sat_c_zs[266]:.1f} MPa")
+    print(f"  ClayFF BP (10 MPa) own-fit  sigma_sat(T): 251K={sat_c_own[251]:.1f}, 256K={sat_c_own[256]:.1f}, 261K={sat_c_own[261]:.1f}, 266K={sat_c_own[266]:.1f} MPa")
+    print("   v(m/s) |  251K(MD/zs)   |  256K(MD/zs)   |  261K(MD/zs)   |  266K(MD/zs)   | R2(zs) | R2(own)| mean dh(A)")
+    for vc in vs_all:
+        ym, ypz, ypo, dhs = [], [], [], []
+        cells = []
+        for T in Ts_c:
+            pt = [x for x in clay_4T if x[1] == T and x[2] == vc][0]
+            ym.append(pt[5]); ypz.append(sat_c_zs[T]); ypo.append(sat_c_own[T])
+            dhs.append(pt[4] - interp_heq(T, ZS_CLAYFF))
+            cells.append(f"{pt[5]:6.1f}/{sat_c_zs[T]:5.1f}")
+        print(f"  {vc:6.1f}  | " + " | ".join(cells) + f" | {r2_linear(ym, ypz):+6.3f} | {r2_linear(ym, ypo):+6.3f} | {np.mean(dhs):+6.2f}")
+
+    # Speed-range R^2 summary for MLIP and ClayFF (+ diagnostic with added empirical low-v factor)
+    print("\n  Speed-range R^2 summary (pure Theorem 1 sigma_sat vs added empirical factor [1-(1-phi0)exp(-v/vk)]):")
+    phi0_ref, vk_ref = 0.1437, 0.53
+    mlip_ranges = [
+        ("MLIP v <= 1.0 m/s (sub-plateau, BP 4T)", [x for x in mlip_prod71 if x[2] <= 1.05]),
+        ("MLIP v >= 1.8 m/s (plateau, BP 4T)", [x for x in mlip_bp10_4T if x[2] >= 1.7]),
+        ("MLIP v >= 3.2 m/s (strict plateau, BP 4T)", [x for x in mlip_bp10_4T if x[2] >= 3.1]),
+        ("MLIP v >= 1.8 m/s (all 3 faces, T<289)", [x for x in mlip_prod71 if x[2] >= 1.7]),
+        ("MLIP v >= 3.2 m/s (all 3 faces, T<289)", [x for x in mlip_prod71 if x[2] >= 3.1]),
+        ("MLIP ALL speeds (BP 4T, 0.1..31.6)", mlip_bp10_4T),
+        ("MLIP ALL speeds (all 3 faces, T<289)", mlip_prod71),
+    ]
+    r2_mlip_low = None
+    for lbl, sub in mlip_ranges:
+        ym = np.array([x[5] for x in sub])
+        yp = np.array([S_WF_MLIP * f_wf(x[1], TM_MLIP, DHM_REAL) for x in sub])
+        yp_emp = np.array([S_WF_MLIP * f_wf(x[1], TM_MLIP, DHM_REAL) * (1.0 - (1.0 - phi0_ref) * math.exp(-x[2] / vk_ref)) for x in sub])
+        r2_p = r2_linear(ym, yp)
+        rmse_p = float(np.sqrt(np.mean((ym - yp) ** 2)))
+        r2_e = r2_linear(ym, yp_emp)
+        rmse_e = float(np.sqrt(np.mean((ym - yp_emp) ** 2)))
+        if "v <= 1.0" in lbl:
+            r2_mlip_low = r2_p
+        print(f"    {lbl:42s} (n={len(sub):2d}): pure Thm1 R^2={r2_p:+.4f} (RMSE={rmse_p:5.2f}) | +emp_v R^2={r2_e:+.4f} ({rmse_e:5.2f})")
+
+    clay_ranges = [
+        ("ClayFF v <= 1.0 m/s (sub-plateau, 4T)", [x for x in clay_prod45 if x[2] <= 1.05]),
+        ("ClayFF v >= 1.8 m/s (plateau, 4T)", [x for x in clay_4T if x[2] >= 1.7]),
+        ("ClayFF v >= 3.2 m/s (strict plateau, 4T)", [x for x in clay_4T if x[2] >= 3.1]),
+        ("ClayFF v >= 1.8 m/s (all T<270)", [x for x in clay_prod45 if x[2] >= 1.7]),
+        ("ClayFF v >= 3.2 m/s (all T<270)", [x for x in clay_prod45 if x[2] >= 3.1]),
+        ("ClayFF ALL speeds (4T, 0.1..31.6)", clay_4T),
+        ("ClayFF ALL speeds (all T<270)", clay_prod45),
+    ]
+    r2_clay_low_zs = None
+    for lbl, sub in clay_ranges:
+        ym = np.array([x[5] for x in sub])
+        ypz = np.array([S_WF_MLIP * f_wf(x[1], TM_TIP4P_10, DHM_TIP4P) for x in sub])
+        ypo = np.array([S_WF_CLAY * f_wf(x[1], TM_TIP4P_10, DHM_TIP4P) for x in sub])
+        ypz_e = np.array([S_WF_MLIP * f_wf(x[1], TM_TIP4P_10, DHM_TIP4P) * (1.0 - (1.0 - phi0_ref) * math.exp(-x[2] / vk_ref)) for x in sub])
+        r2_z = r2_linear(ym, ypz)
+        r2_o = r2_linear(ym, ypo)
+        r2_ze = r2_linear(ym, ypz_e)
+        if "v <= 1.0" in lbl:
+            r2_clay_low_zs = r2_z
+        print(f"    {lbl:42s} (n={len(sub):2d}): zs R^2={r2_z:+.4f} (own={r2_o:+.4f}) | zs+emp_v R^2={r2_ze:+.4f}")
+
+    # Confined equilibrium-film apparent viscosity at v=0.1 m/s, dT=-19 K
+    pt_m01 = [x for x in mlip_bp10_4T if x[1] == 270.0 and x[2] == 0.1][0]
+    pt_c01 = [x for x in clay_4T if x[1] == 251.0 and x[2] == 0.1][0]
+    eta_app_m01 = pt_m01[5] * 1e6 * (pt_m01[4] * 1e-10) / 0.1 * 1e3  # mPa s
+    eta_app_c01 = pt_c01[5] * 1e6 * (pt_c01[4] * 1e-10) / 0.1 * 1e3  # mPa s
+    print(f"  Sub-plateau nanoconfinement check (v=0.1 m/s, dT=-19K, dh~0): "
+          f"eta_app(MLIP)={eta_app_m01:.1f} mPa s ({eta_app_m01/(eta0_mlip(270.0)*1e3):.1f}x bulk) vs "
+          f"eta_app(ClayFF)={eta_app_c01:.1f} mPa s ({eta_app_c01/(eta0_tip4p(251.0)*1e3):.1f}x bulk)")
+    assert abs(r2_mlip_low - (-0.1781)) < 0.005 and abs(r2_clay_low_zs - (-0.5599)) < 0.005
+
     # 1.3 Clausius-Clapeyron pressure collapse (MLIP BP v=10, P=0.1..100 MPa)
-    # Compute DC-R2SCAN's own dTm/dP from embedded validation densities at 290 K:
     rho_i_290 = dict(MLIP_ICE_DENS)[290.0] * 1000.0
     rho_l_290 = dict(MLIP_LIQ_DENS)[290.0] * 1000.0
     dv_mlip = 1.0 / rho_l_290 - 1.0 / rho_i_290
@@ -386,7 +470,7 @@ def run_part1():
     print(f"  Pressure sweep (n={len(mlip_P)}, P=0.1..100 MPa): no-CC R^2={r2_linear(yP, yp_nocc):.4f}, CC R^2={r2_linear(yP, yp_cc):.4f}")
     print(f"  T=285K, P=100MPa pressure-melting state: MD={sig_285_100_md:.2f} MPa (h=39.80 A), CC-shifted pred={sig_285_100_cc:.2f} MPa (vs no-CC {S_WF_MLIP*f_wf(285.0, TM_MLIP):.2f} MPa)")
 
-    # 1.4 ZERO-THICKNESS-FIT prediction of h(v, T) for BOTH MLIP and ClayFF!
+    # 1.4 ZERO-THICKNESS-FIT prediction of h(v, T) for BOTH MLIP and ClayFF (all speeds & split by speed range)
     def pred_h_A(T, v, Tm_P, S_use, eta_fn, zs_list, dHm):
         sig_Pa = S_use * f_wf(T, Tm_P, dHm) * 1e6
         tau0 = TAU0_OVER_T * T
@@ -399,10 +483,14 @@ def run_part1():
 
     print("\n[1.4] ZERO-THICKNESS-FIT prediction of film thickness h(v, T) = h_eq(T) + v / gd*(T):")
     for label, subset, Tm_u, S_u, efn, zsl, dHm in [
-        ("MLIP BP (-39..-2 K, n=41, S_MLIP)", mlip_h41, TM_MLIP, S_WF_MLIP, eta0_mlip, ZS_MLIP, DHM_REAL),
-        ("MLIP BP (-39..-1 K, n=42, S_MLIP)", mlip_h42, TM_MLIP, S_WF_MLIP, eta0_mlip, ZS_MLIP, DHM_REAL),
-        ("ClayFF BP (231..269 K, n=42, ZERO-SHOT S_MLIP!)", clay_h42, TM_TIP4P_10, S_WF_MLIP, eta0_tip4p, ZS_CLAYFF, DHM_TIP4P),
-        ("ClayFF BP (231..269 K, n=42, own S_CLAY)", clay_h42, TM_TIP4P_10, S_WF_CLAY, eta0_tip4p, ZS_CLAYFF, DHM_TIP4P),
+        ("MLIP BP (-39..-2 K, ALL v, n=41, S_MLIP)", mlip_h41, TM_MLIP, S_WF_MLIP, eta0_mlip, ZS_MLIP, DHM_REAL),
+        ("MLIP BP (-39..-1 K, ALL v, n=42, S_MLIP)", mlip_h42, TM_MLIP, S_WF_MLIP, eta0_mlip, ZS_MLIP, DHM_REAL),
+        ("MLIP BP (v <= 1.0 m/s, n=12, h ~ h_eq)", [x for x in mlip_h41 if x[2] <= 1.05], TM_MLIP, S_WF_MLIP, eta0_mlip, ZS_MLIP, DHM_REAL),
+        ("MLIP BP (v >= 3.2 m/s, plateau, n=25)", [x for x in mlip_h41 if x[2] >= 3.1], TM_MLIP, S_WF_MLIP, eta0_mlip, ZS_MLIP, DHM_REAL),
+        ("ClayFF BP (231..269 K, ALL v, n=42, ZERO-SHOT)", clay_h42, TM_TIP4P_10, S_WF_MLIP, eta0_tip4p, ZS_CLAYFF, DHM_TIP4P),
+        ("ClayFF BP (v <= 1.0 m/s, n=12, ZERO-SHOT)", [x for x in clay_h42 if x[2] <= 1.05], TM_TIP4P_10, S_WF_MLIP, eta0_tip4p, ZS_CLAYFF, DHM_TIP4P),
+        ("ClayFF BP (v >= 3.2 m/s, n=26, ZERO-SHOT)", [x for x in clay_h42 if x[2] >= 3.1], TM_TIP4P_10, S_WF_MLIP, eta0_tip4p, ZS_CLAYFF, DHM_TIP4P),
+        ("ClayFF BP (231..269 K, ALL v, n=42, own S_CLAY)", clay_h42, TM_TIP4P_10, S_WF_CLAY, eta0_tip4p, ZS_CLAYFF, DHM_TIP4P),
     ]:
         yh = np.array([x[4] for x in subset])
         yp = np.array([pred_h_A(x[1], x[2], Tm_u, S_u, efn, zsl, dHm) for x in subset])
@@ -410,14 +498,13 @@ def run_part1():
         rmse = float(np.sqrt(np.mean((yp - yh) ** 2)))
         print(f"  {label:48s}: R^2={r2_linear(yh, yp):.4f}, R^2_log={r2_log10(yh, yp):.4f}, RMSE={rmse:4.2f} A, med_rel={med:4.1f}%")
 
-    # Assert key zero-thickness-fit R^2 milestones
     yh_m41 = np.array([x[4] for x in mlip_h41])
     yp_m41 = np.array([pred_h_A(x[1], x[2], TM_MLIP, S_WF_MLIP, eta0_mlip, ZS_MLIP, DHM_REAL) for x in mlip_h41])
     yh_c42 = np.array([x[4] for x in clay_h42])
     yp_c42_zs = np.array([pred_h_A(x[1], x[2], TM_TIP4P_10, S_WF_MLIP, eta0_tip4p, ZS_CLAYFF, DHM_TIP4P) for x in clay_h42])
     assert r2_linear(yh_m41, yp_m41) > 0.92 and r2_linear(yh_c42, yp_c42_zs) > 0.92
 
-    # 1.5 Matched ClayFF/MLIP thickness ratio & Spearman correlation (resolving Bore Fig. 3 paradox!)
+    # 1.5 Matched ClayFF/MLIP thickness ratio & Spearman correlation
     mlip_map = {(round(x[1] - TM_MLIP, 1), round(x[2], 2)): x for x in MLIP_MD if x[0] == "bp" and abs(x[3] - 10.0) < 0.5}
     vs_p, r_md, r_th = [], [], []
     per_v_md, per_v_th = {}, {}
@@ -450,8 +537,8 @@ def run_part1():
     print(f"  MLIP minimum at dT = {dT_min_m:+.1f} K (MD minimum at dT = -19.0 K, h = 10.27 A)")
     print(f"  ClayFF minimum at dT = {dT_min_c:+.1f} K (MD minimum at dT = -20.5 K rel. 271.5 K, h = 16.26 A)")
 
-    # 1.7 Zero-shot cross-substrate transfer onto Baran et al. (PNAS 2022) f=4 & Atila et al. (PRL 2025) Fig. S8
-    print("\n[1.7] Zero-shot transfer of S_WF=494.17 MPa (Bore amorphous silica MLIP) -> Baran (2022) FCC(111) f=4:")
+    # 1.7 Zero-shot transfer onto Baran (2022) f=4 (1 atm U=5 m/s plateau AND 600 atm U=0.5 m/s sub-plateau!)
+    print("\n[1.7] Zero-shot transfer of S_WF=494.17 MPa -> Baran (2022) FCC(111) f=4 (1 atm plateau & 600 atm sub-plateau):")
     baran_f4 = [r for r in BARAN_MD if r[0] == 4 and r[3] == 1.0]
     errs_f4 = []
     for r in baran_f4:
@@ -460,10 +547,40 @@ def run_part1():
         rel = 100.0 * (tau_pr - tau_md) / tau_md
         if T_k <= 262.0:
             errs_f4.append(abs(rel))
-        print(f"  T={T_k:5.1f} K (eta0={r[5]:6.2f} mPa s): Baran MD={tau_md:6.1f} MPa | Zero-shot pred={tau_pr:5.1f} MPa ({rel:+.1f}%)")
+        print(f"  1 atm U=5 m/s, T={T_k:5.1f} K (eta0={r[5]:6.2f} mPa s): Baran MD={tau_md:6.1f} MPa | Plateau pred={tau_pr:5.1f} MPa ({rel:+.1f}%)")
     assert max(errs_f4) < 15.0
 
-    # Atila Fig. S8 steady-state brackets & Lyapunov stability
+    # Independent sub-plateau check on Baran f=4, P=600 atm, T=262 K, U=0.5 vs 5.0 m/s
+    Tm_600 = TM_TIP4P_0 - (600.0 * ATM_TO_PA) / P_CC
+    sig_sat_600 = S_WF_MLIP * f_wf(262.0, Tm_600, DHM_TIP4P)
+    t0_262 = TAU0_OVER_T * 262.0
+    dC_600 = (15.40 - 4.50) * 1e-10
+    eta_conf_600 = F_CONF_BARAN * 5.40e-3
+    gd_star_600 = (t0_262 / eta_conf_600) * math.sinh(sig_sat_600 * 1e6 / t0_262)
+    v_plat_600 = dC_600 * gd_star_600
+    tau_eq_05 = t0_262 * math.asinh(eta_conf_600 * 0.5 / (t0_262 * dC_600)) * 1e-6
+    tau_eq_50 = t0_262 * math.asinh(eta_conf_600 * 5.0 / (t0_262 * dC_600)) * 1e-6
+    tau_md_05 = 43.0 * ATM_TO_PA * 1e-6
+    tau_md_50 = 360.0 * ATM_TO_PA * 1e-6
+    # Relaxation times at near-Tm(p) states (262 K 600 atm and 266 K 1 atm, bulk eta0, alpha=0.25 A)
+    def _relax_ns_nm(Tk, patm, eta0_mPas, U=5.0, alpha_A=0.25):
+        Tmp = TM_TIP4P_0 - (patm * ATM_TO_PA) / P_CC
+        sp = S_WF_MLIP * f_wf(Tk, Tmp, DHM_TIP4P) * 1e6
+        t0 = TAU0_OVER_T * Tk
+        et = eta0_mPas * 1e-3
+        gd = (t0 / et) * math.sinh(sp / t0)
+        xx = et * gd / t0
+        dln = xx / (math.sqrt(1.0 + xx ** 2) * math.asinh(xx))
+        lam = (alpha_A * 1e-10 * gd ** 2 / (2.0 * U)) * dln
+        return 1e9 / lam, U * 1e9 / lam
+    trel_600, Lrel_600 = _relax_ns_nm(262.0, 600.0, 5.40)
+    trel_266, Lrel_266 = _relax_ns_nm(266.0, 1.0, 6.47)
+    print(f"  600 atm T=262K (dC_eq=10.90 A, f_conf*eta0=11.34 mPa s): sigma_sat={sig_sat_600:.2f} MPa, v_plat={v_plat_600:.2f} m/s")
+    print(f"    U=0.5 m/s (< v_plat, sub-plateau): Eyring tau_eq={tau_eq_05:.2f} MPa vs Baran MD={tau_md_05:.2f} MPa (<< sigma_sat={sig_sat_600:.2f} MPa)")
+    print(f"    U=5.0 m/s (> v_plat):              Baran MD={tau_md_50:.2f} MPa (10 ns transient near Eyring tau_eq={tau_eq_50:.2f} MPa; tau_rel={trel_600:.1f} ns, L_rel={Lrel_600:.1f} nm)")
+    print(f"    1 atm T=266K U=5.0 m/s relaxation: tau_rel={trel_266:.1f} ns, L_rel={Lrel_266:.1f} nm (> Baran 10 ns / 50 nm window)")
+
+    # 1.8 Atila Fig. S8 steady-state brackets & Lyapunov stability
     gd_a = (TAU0_OVER_T * 263.0 / eta0_tip4p(263.0)) * math.sinh(S_WF_MLIP * f_wf(263.0, TM_TIP4P_0, DHM_TIP4P) * 1e6 / (TAU0_OVER_T * 263.0))
     x_a = eta0_tip4p(263.0) * gd_a / (TAU0_OVER_T * 263.0)
     dln_tau = x_a / (math.sqrt(1.0 + x_a ** 2) * math.asinh(x_a))
@@ -473,7 +590,8 @@ def run_part1():
         w_263_5 = pred_h_A(263.0, 5.0, Tm_a, S_WF_MLIP, eta0_tip4p, ZS_CLAYFF, DHM_TIP4P) * 0.1
         w_263_20 = pred_h_A(263.0, 20.0, Tm_a, S_WF_MLIP, eta0_tip4p, ZS_CLAYFF, DHM_TIP4P) * 0.1
         w_268_5 = pred_h_A(268.0, 5.0, Tm_a, S_WF_MLIP, eta0_tip4p, ZS_CLAYFF, DHM_TIP4P) * 0.1
-        print(f"  Tm={Tm_a:.1f}K: w(263K,5m/s)={w_263_5:.2f} nm [MD 1.5-2.6], w(263K,20m/s)={w_263_20:.2f} nm [MD 3.5-5], w(268K,5m/s)={w_268_5:.2f} nm [MD ~4.0]")
+        s_263 = S_WF_MLIP * f_wf(263.0, Tm_a, DHM_TIP4P)
+        print(f"  Tm={Tm_a:.1f}K: w(263K,5m/s)={w_263_5:.2f} nm [MD 1.5-2.6], w(263K,20m/s)={w_263_20:.2f} nm [MD 3.5-5], w(268K,5m/s)={w_268_5:.2f} nm [MD ~4.0]; sig_sat(263K)={s_263:.1f} MPa [ice-ice 10-25]")
     print(f"  Lyapunov eigenvalue at 263K, 5 m/s (alpha=0.25 A): lam={lam_stab:.2e} s^-1 -> tau_rel={-1e9/lam_stab:.2f} ns, L_rel={-5e9/lam_stab:.1f} nm")
     assert lam_stab < 0.0
 
@@ -484,9 +602,11 @@ def run_part1():
     kappa_z, ln_lam0 = np.polyfit(zw_f1, np.log(lam_f1), 1)
     r2_steele = r2_linear(np.log(lam_f1), ln_lam0 + kappa_z * zw_f1)
     b_230_f1 = (981.0e-3) / (36.0 * ATM_TO_PA / 5.0) * 1e9  # nm
+    tau_230_f1 = 36.0 * ATM_TO_PA * 1e-6
+    sig_sat_230 = S_WF_MLIP * f_wf(230.0, TM_TIP4P_0, DHM_TIP4P)
     print(f"\n[1.9] Hydrophobic Steele corrugation scaling on Baran f=1 (theta=120 deg, U=5 m/s, n=6):")
     print(f"  ln(lam_w) = a + kappa_z * z_w: kappa_z = {kappa_z:.3f} A^-1 (l_z = {1.0/kappa_z:.2f} A), R^2_log = {r2_steele:.4f}")
-    print(f"  Slip suppression at 230 K (f=1): b = {b_230_f1:.0f} nm >> h_eq ~ 0.5 nm -> tau = 3.65 MPa << sigma_sat = 128.9 MPa (amorphization completely suppressed)")
+    print(f"  Slip suppression at 230 K (f=1): b = {b_230_f1:.0f} nm >> h_eq ~ 0.5 nm -> tau = {tau_230_f1:.2f} MPa << sigma_sat = {sig_sat_230:.1f} MPa (boundary-pinned sub-plateau)")
     assert r2_steele > 0.90
     return S_WF_MLIP
 
@@ -500,6 +620,7 @@ GL8_X, GL8_W = np.polynomial.legendre.leggauss(8)
 GL8_T, GL8_WT = 0.5 * (GL8_X + 1.0), 0.5 * GL8_W
 GL4_X, GL4_W = np.polynomial.legendre.leggauss(4)
 GL4_T, GL4_WT = 0.5 * (GL4_X + 1.0), 0.5 * GL4_W
+
 
 def _eval_s_int_vec(dx, a, b, pe):
     adx = np.abs(dx)
@@ -519,7 +640,10 @@ def _eval_s_int_vec(dx, a, b, pe):
                         * np.exp(-0.5 * pe * np.maximum(r2 - dx[:, None], 0.0)), axis=1)
     return np.where(adx < 1e-12, 0.0, (seg1 + seg2) / (2.0 * math.pi))
 
+
 _KERNEL_CACHE = {}
+
+
 def build_disk_kernel(N, Pe0):
     key = (N, round(math.log10(max(Pe0, 1e-12)), 3) if Pe0 > 0 else -999)
     if key in _KERNEL_CACHE:
@@ -591,8 +715,10 @@ def solve_3d_patch_pde(T0_K, v, p_Pa=35e6, R_p=0.5e-3, geom="B",
         if Tv >= Tm_P:
             return 0.0
         if use_bore_law:
-            base = max(1.0 - Tv / Tm_P, 0.0)
-            return 391.4e6 * (base ** 0.6104) * (1.0 - (1.0 - 59.4 / 391.4) * math.exp(-v / 0.5334))
+            base = max((Tm_P - Tv) / TM_MLIP, 0.0)
+            return 391.40e6 * (base ** 0.6104) * (1.0 - (1.0 - 59.4 / 391.40) * math.exp(-v / 0.5333))
+        # Note: [1 - (1 - phi_0) * exp(-v / v_k)] is an added empirical low-speed crossover factor
+        # NOT derived from Theorem 1; setting phi_0 = 1.0 recovers pure Theorem 1 (no speed factor).
         return S_WF * f_wf(Tv, Tm_P, DHM_REAL) * (1.0 - (1.0 - phi_0) * math.exp(-v / v_k))
 
     def h_nano(Tv):
@@ -619,6 +745,7 @@ def solve_3d_patch_pde(T0_K, v, p_Pa=35e6, R_p=0.5e-3, geom="B",
                 T[i] = Tm_P
                 continue
             off = np.dot(A_tot[i], T - T0_eff) - Ad[i] * (T[i] - T0_eff)
+
             def ri(Ti):
                 hi = h_nano(Ti)
                 if i > 0 and melted[i - 1]:
@@ -628,6 +755,7 @@ def solve_3d_patch_pde(T0_K, v, p_Pa=35e6, R_p=0.5e-3, geom="B",
                 h_sq = (2.0 * p_Pa * hi ** 3) / (3.0 * eta0_real(Ti) * R_p ** 2) if use_squeeze else 0.0
                 ql = RHO_W * L_F * (v_adv * dh_dx + h_sq)
                 return Ad[i] * (Ti - T0_eff) + off + ql - sg * v
+
             if ri(Tm_P - 1e-8) <= 0.0:
                 T[i] = Tm_P; melted[i] = True
             elif ri(T0_eff) >= 0.0:
@@ -650,10 +778,13 @@ def solve_3d_patch_pde(T0_K, v, p_Pa=35e6, R_p=0.5e-3, geom="B",
                 h_sq = (2.0 * p_Pa * hi ** 3) / (3.0 * eta0_real(T[i]) * R_p ** 2) if use_squeeze else 0.0
                 ql_arr[i] = RHO_W * L_F * (v_adv * dh_dx + h_sq)
             else:
+                eta_m_eff = eta0_real(Tm_P)
+
                 def Fs(hi):
                     dh_dx = (hi - hp) / dx_m if i > 0 else hi / dx_m
-                    h_sq = (2.0 * p_Pa * hi ** 3) / (3.0 * ETA_M * R_p ** 2) if use_squeeze else 0.0
+                    h_sq = (2.0 * p_Pa * hi ** 3) / (3.0 * eta_m_eff * R_p ** 2) if use_squeeze else 0.0
                     return RHO_W * L_F * (v_adv * dh_dx + h_sq) + qc[i] - tau_hyd(hi, v, Tm_P) * v
+
                 if Fs(0.5e-9) > 0.0:
                     melted[i] = False; T[i] = Tm_P - 1e-3; h[i] = h_nano(T[i])
                     sig_arr[i] = max(sigma_sub(T[i]), tau_hyd(h[i], v, T[i])); ql_arr[i] = 0.0
@@ -665,7 +796,7 @@ def solve_3d_patch_pde(T0_K, v, p_Pa=35e6, R_p=0.5e-3, geom="B",
                     h[i] = hi
                     sig_arr[i] = tau_hyd(hi, v, Tm_P)
                     dh_dx = (hi - hp) / dx_m if i > 0 else hi / dx_m
-                    h_sq = (2.0 * p_Pa * hi ** 3) / (3.0 * ETA_M * R_p ** 2) if use_squeeze else 0.0
+                    h_sq = (2.0 * p_Pa * hi ** 3) / (3.0 * eta_m_eff * R_p ** 2) if use_squeeze else 0.0
                     ql_arr[i] = RHO_W * L_F * (v_adv * dh_dx + h_sq)
 
         if it > 3 and np.array_equal(melted, mo) and np.max(np.abs(T - To)) < 1e-10 and np.max(np.abs(h - ho) / np.maximum(h, 1e-12)) < 1e-10:
@@ -686,13 +817,45 @@ def solve_3d_patch_pde(T0_K, v, p_Pa=35e6, R_p=0.5e-3, geom="B",
                 rel_err=rel_err, pt_err=pt_err)
 
 
+def fit_and_eval_bore_lumped():
+    """Reproduce Bore et al. (PRL 2026) exact lumped model directly from embedded MLIP data."""
+    prod = [x for x in MLIP_MD if abs(x[3] - 10.0) < 0.5 and x[1] < TM_MLIP]
+    v_md = np.array([x[2] for x in prod])
+    T_md = np.array([x[1] for x in prod])
+    s_md = np.array([x[5] for x in prod])
+    sig_c = 59.4
+
+    def fmod(x, sk, vk, beta):
+        base_t = np.clip(1.0 - x[1] / TM_MLIP, 1e-12, None)
+        return sk * np.power(base_t, beta) * (1.0 - (1.0 - sig_c / sk) * np.exp(-x[0] / vk))
+
+    sk, vk, beta = curve_fit(fmod, np.vstack([v_md, T_md]), s_md, p0=(400.0, 5.0, 0.67), maxfev=20000)[0]
+
+    def eval_mu(T0_C, v_i, sc_use=sig_c):
+        T0 = T0_C + TM_MLIP
+        R_p = 0.5e-3
+        a_sub = KAPPA_ICE / R_p
+        a_g = (KAPPA_G / R_p) * math.sqrt(1.0 + (math.pi / 8.0) * R_p * v_i / D_G)
+        s_part = a_g / (a_g + a_sub)
+
+        def sf(Tv):
+            return sk * (max(1.0 - Tv / TM_MLIP, 1e-12) ** beta) * (1.0 - (1.0 - sc_use / sk) * math.exp(-v_i / vk))
+
+        Tc = brentq(lambda Tv: Tv - T0 - (s_part * v_i / a_g) * 1e6 * sf(Tv), T0, TM_MLIP - 1e-8)
+        return sf(Tc) / 35.0
+
+    yp_full = [eval_mu(T_C, v_i, sig_c) for _, T_C, v_i, _ in EXP_FRICTION]
+    yp_nov = [eval_mu(T_C, v_i, sk) for _, T_C, v_i, _ in EXP_FRICTION]
+    return (float(sk), float(vk), float(beta), sig_c), yp_full, yp_nov
+
+
 def run_part2(S_WF_MLIP):
     print("\n" + "=" * 78)
-    print("PART II: FIRST-LAW AMORPHIZATION CEILING & 3D MOVING-SOURCE STEFAN PDE")
+    print("PART II: FIRST-LAW AMORPHIZATION CEILING, 3D STEFAN PDE, ABLATION & BORE AUDIT")
     print("=" * 78)
 
     # 2.1 Exact First-Law Thermodynamic Ceiling vs Issue #9826 Comment #4
-    alpha_am = 0.35e-10  # Issue #9826 default (0.35 A, Atila Fig. S7)
+    alpha_am = 0.35e-10
     v_FL = RHO_W * L_F * alpha_am / (2.0 * ETA_M)
     print(f"[2.1] Exact First-Law critical speed for kinematic amorphization: v_FL = rho_w*L_f*alpha_am/(2*eta_m) = {v_FL:.3f} m/s")
     for T_C, v_9826, rev_pct in [(-10.0, 15.852, 19), (-4.0, 6.188, 50), (-2.0, 1.890, 160)]:
@@ -703,6 +866,7 @@ def run_part2(S_WF_MLIP):
     u40, c40, du40, K0 = build_disk_kernel(40, 0.0)
     _, _, _, K1000 = build_disk_kernel(40, 1000.0)
     w40 = (2.0 * c40 * du40) / math.pi
+    w40 /= np.sum(w40)
     T_avg_0 = float(np.dot(w40, K0 @ np.ones(40)))
     exact_0 = 8.0 / (3.0 * math.pi)
     iv, _ = quad(lambda y: (1.0 - y ** 2) ** 0.75, 0.0, 1.0)
@@ -726,29 +890,28 @@ def run_part2(S_WF_MLIP):
               f"(diff40-64={d4064:.2f}%) | f_melt={o40['f_melt']:.3f} | global_err={o40['rel_err']:.2e} | ptwise={o40['pt_err']:.2e}")
         assert o40["rel_err"] < 1e-8 and o40["pt_err"] < 1e-8 and d4064 < 0.6
 
-    # 2.4 Partial-Patch Melting Sweep & True First-Law Friction Minima (resolving Issue #9826 onset-locking artifact!)
+    # 2.4 Partial-Patch Melting Sweep & True First-Law Friction Minima
     print("\n[2.4] Partial-patch melting sweep & First-Law friction minima (Geom B, p=35 MPa, with CC, R_p=0.5 mm, N=40):")
     for T_C in (-10.0, -4.0):
         vs_sw = [0.01, 0.1, 0.5, 1.0, 2.0, 3.5, 5.0, 7.0, 10.0, 20.0, 27.0, 30.0, 50.0, 100.0]
-        print(f"  T0={T_C:+.0f}C (Tm(p)=-2.60C):")
-        best_mu, best_v, best_plat, v_trail = 1e9, 0.0, 0.0, None
+        print(f"  T0={T_C:+.0f}C (Tm(p)={-35e6/P_CC:.2f}C):")
+        best_mu, best_v, v_trail = 1e9, 0.0, None
         for vc in vs_sw:
             o = solve_3d_patch_pde(TM0 + T_C, vc, S_WF=S_WF_MLIP * 1e6, use_cc=True, N=40)
             if v_trail is None and o["f_melt"] > 0.0:
                 v_trail = vc
             if o["mu"] < best_mu:
-                best_mu, best_v, best_plat = o["mu"], vc, o["P_lat_frac"]
+                best_mu, best_v = o["mu"], vc
             if vc in (0.1, 1.0, 2.0, 3.5, 5.0, 10.0, 27.0, 100.0):
                 print(f"    v={vc:5.1f} m/s: mu={o['mu']:.5f}, f_melt={o['f_melt']:.3f}, h_exit={o['h_exit']*1e9:6.1f} nm, P_lat/P={100*o['P_lat_frac']:5.2f}%, err={o['rel_err']:.1e}")
-        # Refine minimum on fine bracket
-        res_m = minimize(lambda lv: solve_3d_patch_pde(TM0 + T_C, math.exp(lv[0]), S_WF=S_WF_MLIP * 1e6, use_cc=True, N=32)["mu"],
+        res_m = minimize(lambda lv: solve_3d_patch_pde(TM0 + T_C, math.exp(lv[0]), S_WF=S_WF_MLIP * 1e6, use_cc=True, N=40)["mu"],
                          [math.log(best_v)], method="Nelder-Mead", options={"xatol": 1e-3, "fatol": 1e-6})
         v_min = math.exp(float(res_m.x[0]))
         o_min = solve_3d_patch_pde(TM0 + T_C, v_min, S_WF=S_WF_MLIP * 1e6, use_cc=True, N=40)
         print(f"    -> Smooth interior minimum: v_min={v_min:.2f} m/s, mu_min={o_min['mu']:.5f}, f_melt={o_min['f_melt']:.3f}, P_lat/P={100*o_min['P_lat_frac']:.1f}% (v_trail <= {v_trail} m/s)")
         assert o_min["f_melt"] > 0.95 and o_min["P_lat_frac"] > 0.30
 
-    # 2.5 Anchor phi_0 ONLY on the 28 low-v Miyashita training points (zero v-overlap with 55 validation pts!)
+    # 2.5 Anchor phi_0 on 28 low-v Miyashita pts, side-by-side Bore benchmark & pure-Theorem-1 (phi_0=1) ablation
     train28 = [x for x in EXP_FRICTION if x[0] == "Miyashita" and x[2] <= 0.004]
     assert len(train28) == 28
     y_tr = np.array([math.log10(x[3]) for x in train28])
@@ -759,37 +922,89 @@ def run_part2(S_WF_MLIP):
         [0.144], bounds=[(0.05, 0.4)], method="L-BFGS-B",
     )
     phi0 = float(res_phi.x[0])
-    print(f"\n[2.5] Benchmark on ALL 88 raw experimental points (S_WF={S_WF_MLIP:.2f} MPa from MLIP MD; phi_0={phi0:.4f} anchored on 28 Miyashita pts):")
+
+    bore_params, yp_bore, yp_bore_nov = fit_and_eval_bore_lumped()
     y_all = [x[3] for x in EXP_FRICTION]
-    iv55 = [i for i, x in enumerate(EXP_FRICTION) if x[0] != "Miyashita" and x[2] >= 0.007]
+    iv55 = [i for i, x in enumerate(EXP_FRICTION) if x[0] != "Miyashita" and x[2] >= 5e-3]
+    it28 = [i for i, x in enumerate(EXP_FRICTION) if x[0] == "Miyashita" and x[2] < 5e-3]
+    ic33 = [i for i in range(len(EXP_FRICTION)) if i not in iv55]
     im80 = [i for i, x in enumerate(EXP_FRICTION) if x[0] != "Canale_SiO2_ice"]
     iv48 = [i for i, x in enumerate(EXP_FRICTION) if x[0] not in ("Miyashita", "Canale_SiO2_ice")]
-    assert len(iv55) == 55 and len(im80) == 80 and len(iv48) == 48
+    assert len(iv55) == 55 and len(it28) == 28 and len(ic33) == 33 and len(im80) == 80 and len(iv48) == 48
+
+    print(f"\n[2.5] Side-by-side 88-point benchmark vs Bore et al. (PRL 2026) & PURE Theorem 1 (phi_0=1) ablation:")
+    print(f"  Added empirical low-v factor (NOT part of Theorem 1): phi_0={phi0:.4f} (28 Miyashita pts), v_k=0.53 m/s (Bore)")
+    print(f"  Bore et al. exact lumped fit: sigma_k={bore_params[0]:.2f} MPa, v_k={bore_params[1]:.4f} m/s, beta={bore_params[2]:.4f}, sigma_c={bore_params[3]:.1f} MPa")
+    print(f"  {'Model Configuration':58s} | all88  | val55  | tr28   | nv33   | mac80  | val48  | 1stLaw")
+
+    def _scores(yp):
+        return (
+            r2_log10(y_all, yp),
+            r2_log10([y_all[i] for i in iv55], [yp[i] for i in iv55]),
+            r2_log10([y_all[i] for i in it28], [yp[i] for i in it28]),
+            r2_log10([y_all[i] for i in ic33], [yp[i] for i in ic33]),
+            r2_log10([y_all[i] for i in im80], [yp[i] for i in im80]),
+            r2_log10([y_all[i] for i in iv48], [yp[i] for i in iv48]),
+        )
+
+    sc_b = _scores(yp_bore)
+    sc_bn = _scores(yp_bore_nov)
+    print(f"  {'Bore et al. (PRL 2026) lumped (w/ emp v-factor)':58s} | {sc_b[0]:+.4f} | {sc_b[1]:+.4f} | {sc_b[2]:+.4f} | {sc_b[3]:+.4f} | {sc_b[4]:+.4f} | {sc_b[5]:+.4f} | no-LH")
+    print(f"  {'Bore et al. ABLATION (no v-factor: sigma_c=sigma_k)':58s} | {sc_bn[0]:+.4f} | {sc_bn[1]:+.4f} | {sc_bn[2]:+.4f} | {sc_bn[3]:+.4f} | {sc_bn[4]:+.4f} | {sc_bn[5]:+.4f} | no-LH")
 
     configs = [
-        ("Part I WF + 3D-PDE (p=35MPa, no CC, R=0.50mm)", False, False, "35", 0.50e-3),
-        ("Part I WF + 3D-PDE (p=35MPa, no CC, R=0.80mm)", False, False, "35", 0.80e-3),
-        ("Part I WF + 3D-PDE (p=Ph_Lief, FULL CC, R=0.50mm)", True, False, "lief", 0.50e-3),
-        ("Part I WF + 3D-PDE (p=35MPa, FULL CC, R=0.50mm)", True, False, "35", 0.50e-3),
-        ("Bore sub-law + 3D-PDE (p=35MPa, no CC, R=0.50mm)", False, True, "35", 0.50e-3),
+        ("Preferred: WF+3D-PDE (p=min(35,Ph_Lief), CC, R=0.50mm)", True, False, "lief_cap", 0.50e-3, phi0),
+        ("Preferred ABLATION: pure Thm 1 (phi0=1, NO v-factor)", True, False, "lief_cap", 0.50e-3, 1.0),
+        ("Preferred UNCAPPED: WF+3D-PDE (p=Ph_Lief, CC, R=0.50mm)", True, False, "lief_uncap", 0.50e-3, phi0),
+        ("Best-listed: WF+3D-PDE (p=35MPa, noCC, R=0.80mm, +phi0)", False, False, "35", 0.80e-3, phi0),
+        ("Best-listed ABLATION: pure Thm 1 (phi0=1, NO v-factor)", False, False, "35", 0.80e-3, 1.0),
+        ("Fixed-35: WF+3D-PDE (p=35MPa, noCC, R=0.50mm, +phi0)", False, False, "35", 0.50e-3, phi0),
+        ("Fixed-35 ABLATION: pure Thm 1 (phi0=1, NO v-factor)", False, False, "35", 0.50e-3, 1.0),
+        ("Bore sub-law + 3D-PDE (p=35MPa, noCC, R=0.50mm)", False, True, "35", 0.50e-3, phi0),
+        ("Const-35 CC: WF+3D-PDE (p=35MPa, CC, R=0.50mm, +phi0)", True, False, "35", 0.50e-3, phi0),
     ]
-    r2_lief_all88 = 0.0
-    for label, use_cc, use_bore, p_mode, R_p in configs:
+    saved_preds = {"Bore_exact": yp_bore}
+    metrics = {}
+    for label, use_cc, use_bore, p_mode, R_p, phi_u in configs:
         yp = []
         max_e = 0.0
         for ds, T_C, v, mu_e in EXP_FRICTION:
-            p_u = 35e6 if p_mode == "35" else min(35e6, (-1.01 * T_C + 19.2) * 1e6, 0.9 * P_CC * max(-T_C, 0.1))
+            if p_mode == "35":
+                p_u = 35e6
+            elif p_mode == "lief_cap":
+                p_u = min(35e6, (-1.01 * T_C + 19.2) * 1e6, 0.9 * P_CC * max(-T_C, 0.1))
+            else:
+                p_u = min((-1.01 * T_C + 19.2) * 1e6, 0.9 * P_CC * max(-T_C, 0.1))
             o = solve_3d_patch_pde(TM0 + T_C, v, p_Pa=p_u, R_p=R_p, geom="B",
-                                   S_WF=S_WF_MLIP * 1e6, phi_0=phi0, use_cc=use_cc, use_bore_law=use_bore, N=28)
+                                   S_WF=S_WF_MLIP * 1e6, phi_0=phi_u, use_cc=use_cc, use_bore_law=use_bore, N=28)
             yp.append(o["mu"]); max_e = max(max_e, o["rel_err"])
-        r_all = r2_log10(y_all, yp)
-        r_v55 = r2_log10([y_all[i] for i in iv55], [yp[i] for i in iv55])
-        r_m80 = r2_log10([y_all[i] for i in im80], [yp[i] for i in im80])
-        r_v48 = r2_log10([y_all[i] for i in iv48], [yp[i] for i in iv48])
-        if p_mode == "lief":
-            r2_lief_all88 = r_all
-        print(f"  {label:51s}: all88={r_all:.4f} | val55={r_v55:.4f} | mac80={r_m80:.4f} | val48={r_v48:.4f} | max_1stLaw={max_e:.1e}")
-    assert r2_lief_all88 > 0.935
+        sc = _scores(yp)
+        metrics[label] = sc
+        if label.startswith("Preferred:") or label.startswith("Best-listed:"):
+            saved_preds[label] = yp
+        print(f"  {label:58s} | {sc[0]:+.4f} | {sc[1]:+.4f} | {sc[2]:+.4f} | {sc[3]:+.4f} | {sc[4]:+.4f} | {sc[5]:+.4f} | {max_e:.1e}")
+
+    # Per-dataset breakdown of val55 gap vs Bore et al.
+    print("\n  Per-dataset log10 SS_res breakdown (explaining held-out val55 gap vs Bore et al.):")
+    y_arr = np.array(y_all)
+    for mname in ("Bore_exact", "Preferred: WF+3D-PDE (p=min(35,Ph_Lief), CC, R=0.50mm)", "Best-listed: WF+3D-PDE (p=35MPa, noCC, R=0.80mm, +phi0)"):
+        yp_arr = np.array(saved_preds[mname])
+        parts = []
+        for ds in ("Miyashita", "Akkok", "Penner", "Nyberg", "Canale_SiO2_ice"):
+            idx = [i for i, x in enumerate(EXP_FRICTION) if x[0] == ds]
+            dlog = np.log10(yp_arr[idx]) - np.log10(y_arr[idx])
+            parts.append(f"{ds[:6]}={float(np.sum(dlog**2)):.3f}")
+        print(f"    {mname[:54]:54s}: SS_res(" + ", ".join(parts) + ")")
+
+    # Automated assertions matching reviewer checks
+    sc_pref = metrics["Preferred: WF+3D-PDE (p=min(35,Ph_Lief), CC, R=0.50mm)"]
+    sc_pref_abl = metrics["Preferred ABLATION: pure Thm 1 (phi0=1, NO v-factor)"]
+    sc_best = metrics["Best-listed: WF+3D-PDE (p=35MPa, noCC, R=0.80mm, +phi0)"]
+    assert abs(sc_b[0] - 0.9384) < 0.002 and abs(sc_b[1] - 0.8827) < 0.002
+    assert abs(sc_pref[0] - 0.9383) < 0.002 and abs(sc_pref[1] - 0.8454) < 0.002
+    assert abs(sc_best[1] - 0.8625) < 0.002
+    assert abs(sc_pref_abl[0] - 0.2425) < 0.005 and sc_pref_abl[2] < -7.0
+    assert sc_pref[1] < sc_b[1] and sc_best[1] < sc_b[1]
 
     # 2.6 Geometry A vs Geometry B Slider Thermal Conductivity Sweep (T0=-10 C, with CC, N=28)
     print("\n[2.6] Geometry A vs Geometry B Slider Conductivity Sweep (T0=-10 C, p=35 MPa, with CC, R_p=0.5 mm):")
@@ -828,29 +1043,40 @@ def run_part3():
     mus = np.array([x[3] for x in canale])
     dT_max_35 = np.max(mus * L * Us / (4.0 * (k_ice + k_boros) * a_p35))
     dT_max_12 = np.max(mus * L * Us / (4.0 * (k_ice + k_boros) * a_p12))
+    dT_uf_ctr_35 = (4.0 / math.pi) * dT_max_35
+    Pe_35 = (a_p35 * Us.min() / D_ICE, a_p35 * Us.max() / D_ICE)
+    Pe_12 = (a_p12 * Us.min() / D_ICE, a_p12 * Us.max() / D_ICE)
     U_hi, mu_hi = Us[-1], mus[-1]
     q_hi = mu_hi * 35e6 * U_hi
     alpha_bore = (2.2 / 0.5e-3) + (3.2 / 0.5e-3) * math.sqrt(1.0 + math.pi / 8.0 * 0.5e-3 * U_hi / D_G)
     dT_bore = q_hi / alpha_bore
     p7 = np.polyfit(np.log(Us[1:]), np.log(mus[1:]), 1)[0]
     a_T_min, a_T_max = Us[0] / (2.0 * math.pi * f_T), Us[-1] / (2.0 * math.pi * f_T)
-    print(f"  Actual max frictional heating across all 8 Canale (-5 C) points: dT <= {dT_max_35:.3f} K (at 35 MPa) / {dT_max_12:.3f} K (at 12 MPa)")
-    print(f"  Bore's assumed heating at U={U_hi:.4f} m/s: dT_Bore = {dT_bore:.2f} K ({dT_bore/dT_max_35:.1f}x overestimate!)")
+    print(f"  Peclet number Pe_ice = a_p*U/D_ice: [{Pe_35[0]:.3f}, {Pe_35[1]:.2f}] (35 MPa), [{Pe_12[0]:.3f}, {Pe_12[1]:.2f}] (12 MPa)")
+    print(f"  Actual max frictional heating across all 8 Canale (-5 C) points: dT_iso <= {dT_max_35:.3f} K (35 MPa; uf ctr {dT_uf_ctr_35:.3f} K) / {dT_max_12:.3f} K (12 MPa)")
+    print(f"  Bore's assumed heating at U={U_hi:.4f} m/s: dT_Bore = {dT_bore:.2f} K ({dT_bore/dT_max_35:.1f}x overestimate vs isothermal!)")
     print(f"  Reciprocating stroke-to-contact ratio: Lambda_rec = a_T/a_p(12MPa) in [{a_T_min/a_p12:.2f}, {a_T_max/a_p12:.2f}], N_pass = {N_pass:.0f}")
-    # Liefferink PRX 2021 Sec. IV oscillating test check (f=20 Hz, a_T=100 um, N=2 N, -5 C, 120 s):
     a_p_lief = math.sqrt(2.0 / (math.pi * 24.25e6))
     print(f"  Liefferink (2021 Sec. IV) oscillating control: Lambda_rec = {100e-6/a_p_lief:.2f}, N_pass = {2*20*120}")
     print(f"  Exponent mismatch: measured mu ~ U^({p7:+.3f}) (7 pts, v>=7.5 mm/s) vs Newtonian sphere/patch drag F_lub ~ eta_R(U)*U ~ U^(+0.500)")
 
-    # Truncated meniscus check at r_w = a_geom = sqrt(2 R delta_0) = 94.9 um, h0 = 350 nm
     r_w = math.sqrt(2.0 * R * 3.0e-6)
     h0 = 350e-9
     X_w = r_w ** 2 / (2.0 * R * h0)
-    Z_ratio = 1.0 - 1.0 / (1.0 + X_w) ** 2
-    print(f"  Finite meniscus (r_w={r_w*1e6:.1f} um, h0=350 nm): normal Reynolds Z''_N retains {100*Z_ratio:.1f}% of infinite-sphere formula,")
-    print(f"  while truncated lateral viscous drag 2*pi*eta_R*R*U*ln(1+X_w) stays <= 0.10 mN and scales as U^(+0.5) (opposite to F_T ~ U^(-0.5))!")
+    # Exact finite-meniscus Reynolds squeeze-film impedance with p(r_w)=0: Z''_N(r_w)/Z''_N(inf) = (X_w/(1+X_w))^2
+    Z_ratio = (X_w / (1.0 + X_w)) ** 2
+    Z_num, _ = quad(lambda r: 2.0 * math.pi * r * 3.0 * R * (1.0 / (h0 + r ** 2 / (2.0 * R)) ** 2 - 1.0 / (h0 + r_w ** 2 / (2.0 * R)) ** 2), 0.0, r_w)
+    Z_ratio_num = Z_num / (6.0 * math.pi * R ** 2 / h0)
+    assert abs(Z_ratio - Z_ratio_num) < 1e-10
+    F_geom_ana = 2.0 * math.pi * R * math.log(1.0 + X_w)
+    F_geom_num, _ = quad(lambda r: 2.0 * math.pi * r / (h0 + r ** 2 / (2.0 * R)), 0.0, r_w)
+    assert abs(F_geom_ana - F_geom_num) / F_geom_num < 1e-10
+    F_lub_26 = 26e-3 * U_hi * F_geom_ana * 1e3  # mN at -5 C bare eta_R=26 mPa s
+    F_lub_80 = 80e-3 * U_hi * F_geom_ana * 1e3  # mN at max eta_R=80 mPa s
+    F_T_hi = mu_hi * L * 1e3  # mN
+    print(f"  Finite meniscus (r_w={r_w*1e6:.1f} um, h0=350 nm, X_w={X_w:.2f}): normal Reynolds Z''_N retains {100*Z_ratio:.1f}% (quad={100*Z_ratio_num:.1f}%) of infinite-sphere formula,")
+    print(f"  while truncated lateral viscous drag 2*pi*eta_R*R*U*ln(1+X_w) = {F_lub_26:.3f} mN (eta_R=26 mPa s) to {F_lub_80:.3f} mN (80 mPa s) << F_T={F_T_hi:.3f} mN and scales as U^(+0.5)!")
 
-    # Krieger-Dougherty / BGP inversion of Canale Fig. 4C (phi_m = 0.64)
     print("\n[3.2] Krieger-Dougherty / BGP suspension inversion of Canale Fig. 4C (U=2.8 cm/s, phi_m=0.64):")
     phi_m = 0.64
     for T_C, eb, es in [(-14.0, 5.0, 5.0), (-9.0, 15.0, 7.0), (-5.0, 26.0, 10.0), (-1.5, 45.0, 15.0), (-0.3, 65.0, 22.0)]:

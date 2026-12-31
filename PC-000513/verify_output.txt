@@ -1,10 +1,11 @@
-==============================================================================
-VERIFICATION SUITE FOR PC-000513: POLAR Pca21 PHASE SELECTION IN HAFNIA FILMS
-==============================================================================
+====================================================================================
+VERIFICATION SUITE FOR PC-000513 (REVISED): POLAR Pca21 SELECTION IN HAFNIA FILMS
+====================================================================================
 
 [CHECK 1] Theorem 1: Surface-Energy Convex-Hull Exclusion & GB Commensurability
   Bulk R_F = dF_fm/dF_tm [PBE 0K (Manna 2026)          ]: 0.4835
-  Bulk R_F = dF_fm/dF_tm [PBE 0K (Zhu 2024 / Ma 2023)  ]: 0.5072
+  Bulk R_F = dF_fm/dF_tm [PBE 0K (Ma & Liu 2023 Tab.S1)]: 0.5069
+  Bulk R_F = dF_fm/dF_tm [PBE 0K (Zhu 2024 Tab.1)      ]: 0.5072
   Bulk R_F = dF_fm/dF_tm [LDA 0K HfO2 (Materlik 2015)  ]: 0.6739
   Bulk R_F = dF_fm/dF_tm [LDA 300K HfO2 (Materlik 2015)]: 0.7564
   Bulk R_F = dF_fm/dF_tm [LDA 300K HZO (Materlik 2015) ]: 0.8276
@@ -15,6 +16,8 @@ VERIFICATION SUITE FOR PC-000513: POLAR Pca21 PHASE SELECTION IN HAFNIA FILMS
   Mass-conserving PBE  | Batra 2016: mean R_gamma = -1.1241; max valid facet (001) R_gamma = 0.3989 < 0.4835 [EXCLUDED]
   Mass-conserving LDA  | Wu 2020   : mean R_gamma = -1.7781; max valid facet (001) R_gamma = 0.4237 < 0.4835 [EXCLUDED]
   Mass-conserving LDA  | Batra 2016: mean R_gamma = -1.0834; max valid facet (001) R_gamma = 0.3897 < 0.4835 [EXCLUDED]
+  Fixed-grain-vol PBE  | Wu 2020   : mean R_gamma = -1.5572; max valid facet (001) R_gamma = 0.4527 < 0.4835 [EXCLUDED]
+  Fixed-grain-vol PBE  | Batra 2016: mean R_gamma = -0.9695; max valid facet (001) R_gamma = 0.4262 < 0.4835 [EXCLUDED]
   Materlik 2015 phenom [HfO2]: R_gamma = 0.8333 vs R_F(300K) = 0.7564 -> window = True
   Materlik 2015 phenom [HZO ]: R_gamma = 0.8929 vs R_F(300K) = 0.8276 -> window = True
   Materlik 2015 phenom [ZrO2]: R_gamma = 0.9091 vs R_F(300K) = 0.9189 -> window = False
@@ -39,54 +42,113 @@ VERIFICATION SUITE FOR PC-000513: POLAR Pca21 PHASE SELECTION IN HAFNIA FILMS
   {111} LME a_s window=[4.914, 5.218] A, |dtheta_s|<2.75 deg
   {111} DME uniform f_rel*: 0K=23.5% (c||z 26.1%), HZO-300K=42.0%, 1200K-QSCP=55.7%
   {111} pure dev-relax f_dev*(0K)=48.0% | pure areal clamp dE(0K)=+38.9, dE(1200K)=-16.5 meV/f.u.
+  {111} DME residual elastic penalty dU_el(M-T) on YSZ (a_s=5.15 A) & HZO T_tm^eff:
+    f_rel=   0%: u_el(M)=152.00, u_el(T)= 6.30, dU(M-T)=+145.70 meV/f.u. -> T_tm^eff=-1892.6 K
+    f_rel=  30%: u_el(M)= 74.48, u_el(T)= 3.09, dU(M-T)=+71.40 meV/f.u. -> T_tm^eff=  -34.9 K
+    f_rel=  50%: u_el(M)= 38.00, u_el(T)= 1.57, dU(M-T)=+36.43 meV/f.u. -> T_tm^eff=  839.3 K
+    f_rel=  60%: u_el(M)= 24.32, u_el(T)= 1.01, dU(M-T)=+23.31 meV/f.u. -> T_tm^eff= 1167.2 K
+    f_rel=  70%: u_el(M)= 13.68, u_el(T)= 0.57, dU(M-T)=+13.11 meV/f.u. -> T_tm^eff= 1422.2 K
+    f_rel=  80%: u_el(M)=  6.08, u_el(T)= 0.25, dU(M-T)= +5.83 meV/f.u. -> T_tm^eff= 1604.3 K
   Eshelby [DFT m-HfO2 Hill]: W_dil(T->M)=18.75 meV/f.u. (27.0x W_dil(T->F)=0.69); W_sh(h/D=0.25..2)=95.9..171.4 meV/f.u.
   Eshelby [Exp Dole 1977  ]: W_dil(T->M)=20.46 meV/f.u. (27.0x W_dil(T->F)=0.76); W_sh(h/D=0.25..2)=103.8..185.0 meV/f.u.
   Eshelby [DFT t-HfO2 Hill]: W_dil(T->M)=13.38 meV/f.u. (27.0x W_dil(T->F)=0.49); W_sh(h/D=0.25..2)=63.0..110.0 meV/f.u.
-  [PASS] Theorem 2 (anisotropic LME->DME & Eshelby shape-invariance) verified.
+  Shear bridge audit (if bulk xi=0): 900 K needs +15.25 meV/f.u. (1-eta_twin = 0.298-0.399); 860 K needs +16.85 meV/f.u. (0.314-0.419)
+  [PASS] Theorem 2 verified.
 
 [CHECK 3] Theorem 3: V_O^{2+} Convex-Hull Exclusion & Interfacial-Hole Ceiling
-  Ma & Liu 2023 Table S2: s(PO_c-3)=-15.71, s(T_a)=-42.91 meV/f.u./% => R_Vo2=0.3661 < R_E=0.5072
-  Crossings: T_a < PO_c-3 at 3.01%; T_a < M_a-3 at 3.87% BEFORE PO_c-3 < M_a-3 at 5.37% (4-fold artifact: 2.89%)
-  He 2021 Table S1 cross-check: dE_P(PO-3)/dE_P(T) = 0.4988 < 0.5072; Pbca (1.105 eV) > PO-4 (1.077 eV)
-  Li 2025 hole window: 4.76e+21-7.73e+21 cm^-3 (16-26 cat% acceptors) | h_c^hole = 0.81 / 1.62 / 3.23 nm
+  Zhu 2024 Tab.1 (T=166.2)       : s_PO3=-15.71, s_Ta=-42.91 => R_Vo2=0.3661 < R_E=0.5072 | crossings: T<PO@3.01%, T<M@3.87% < PO<M@5.37%
+  Ma & Liu 2023 Tab.S1 (T=166.3) : s_PO3=-15.71, s_Ta=-42.94 => R_Vo2=0.3659 < R_E=0.5069 | crossings: T<PO@3.01%, T<M@3.87% < PO<M@5.37%
+  4-fold restriction artifact crossing: 2.89% | He 2021 Tab.S1: dE_P(PO-3)/dE_P(T) = 0.4988 < 0.5069; Pbca (1.105) > PO-4 (1.077 eV)
+  Li 2025 Fig.1b inset hole window: 4.76e+21-7.73e+21 cm^-3 (16-26 cat% acceptors) | h_c^hole = 0.81 / 1.62 / 3.23 nm
   [PASS] Theorem 3 verified.
 
-[CHECK 4] Two-Stage Thickness Benchmark (All 22 Observed Rows of Materlik Table VI)
-  Window [HfO2, 900K->300K]: h_min(avg GB)= 3.3 nm | h_max(uncapped)=  5.6 nm | h_max(TiN-capped)=  8.7 nm
-  Window [HZO , 900K->300K]: h_min(avg GB)= 6.3 nm | h_max(uncapped)=  8.5 nm | h_max(TiN-capped)= 18.9 nm
-  Window [ZrO2, 900K->300K]: h_min(avg GB)=21.1 nm | h_max(uncapped)= 20.6 nm | h_max(TiN-capped)=  inf nm
-  Uniform parameter-free score on Materlik Table VI: 21/22 matches (with ZERO per-sample flags).
-    Outlier (sub-3nm hole/Laplace/commensurate-GB regime): HfO2 300K 2.0/1.0nm (Bohra2007): pred=t, obs=o (h=2.0 nm < h_c^hole=3.23 nm)
-  Dopant Stage-II O->T cutoff slope |alpha_tm - alpha_fm| (window width ~ 1/|diff|) vs Park (2017) Fig. 6:
-    Si: alpha_tm=-17.10, alpha_fm=-5.10 | |alpha_tm-alpha_fm|=12.00 meV/f.u./% (amp=1.42x) | Exp: 3.7-4.0 (width 0.3 CR%, narrowest)
-    Al: alpha_tm=-11.20, alpha_fm=-3.20 | |alpha_tm-alpha_fm|= 8.00 meV/f.u./% (amp=1.40x) | Exp: 3.0-4.3 (width 1.3 CR%, moderate)
-    Gd: alpha_tm=-15.00, alpha_fm=-7.50 | |alpha_tm-alpha_fm|= 7.50 meV/f.u./% (amp=2.00x) | Exp: 3.6-6.7 (width 3.1 CR%, wide)
-    Zr: alpha_tm= -0.41, alpha_fm=-0.25 | |alpha_tm-alpha_fm|= 0.16 meV/f.u./% (amp=2.56x) | Exp: ~30-70 cat% (ultra-wide, HZO peak 50%)
-  [PASS] Stage I + IIa thickness benchmark & dopant-window ordering verified.
+[CHECK 4] Stage I + IIa Materlik Table VI Benchmark (Full 16-Variant Sensitivity Matrix)
+  Materlik (2015) own fitted model (gamma_f < gamma_m): 19/22 (counting 7.0nm t->f,t; 18/22 strict boldface 4-ph; 17/22 uniform +-2 meV band)
+  Baseline window [HfO2, 900K->300K]: h_min= 3.3 nm | h_max(uncapped)=  5.6 nm | h_max(capped)=  8.7 nm
+  Baseline window [HZO , 900K->300K]: h_min= 6.3 nm | h_max(uncapped)=  8.5 nm | h_max(capped)= 18.9 nm
+  Baseline window [ZrO2, 900K->300K]: h_min=21.1 nm | h_max(uncapped)= 20.6 nm | h_max(capped)=  inf nm
+  Sensitivity Variant                                          | Score | HZO [h_min, h_max]
+  1. Baseline (Batra mean 0.230, Wu(111) 0.270, 38deg, 18.75)  | 21/22 | [ 6.3,  18.9] nm
+  2. Baseline + W_dil(T->F)=0.69 meV in Stage IIa              | 21/22 | [ 6.8,  18.9] nm
+  3. Consistent Wu(111) (0.080, 0.270, 38deg, 18.75)           | 13/22 | [ 6.3,   6.6] nm
+  4. Wu mean dg_mt (0.116, Wu(111) 0.270, 38deg, 18.75)        | 18/22 | [ 6.3,   9.5] nm
+  5. Batra(111) dg_mt (0.130, Wu(111) 0.270, 38deg, 18.75)     | 18/22 | [ 6.3,  10.7] nm
+  6. Consistent Wu mean (0.116, 0.456, 38deg, 18.75)           | 14/22 | [14.1,   9.5] nm
+  7. Consistent Batra mean (0.230, 0.580, 38deg, 18.75)        | 16/22 | [19.2,  18.9] nm
+  8. 60deg commensurate GB (0.230, 0.270, 0.258, 18.75)        | 16/22 | [ 0.5,  18.9] nm
+  9. 30deg poorly comm. GB (0.230, 0.270, 0.013, 18.75)        | 18/22 | [10.7,  18.9] nm
+  10. No GB (0.230, 0.270, 0.000, 18.75)                       | 16/22 | [11.3,  18.9] nm
+  11. 34.0 meV/f.u. clamp (0.230, 0.270, 38deg, 34.00)         | 16/22 | [ 6.3,   inf] nm
+  12. Dole 1977 exp clamp (0.230, 0.270, 38deg, 20.46)         | 17/22 | [ 6.3,  21.2] nm
+  13. Soft t-matrix clamp (0.230, 0.270, 38deg, 13.38)         | 20/22 | [ 6.3,  14.0] nm
+  14. Unclamped W_clamp=0 (0.230, 0.270, 38deg, 0.00)          | 16/22 | [ 6.3,   8.5] nm
+  15. Bonded-GB Stage I Batra (xi=2/h+1/r capped, 18.75)       | 20/22 | [ 6.3,  12.6] nm
+  16. Bonded-GB Stage I Wu mean (xi=2/h+1/r capped, 18.75)     | 13/22 | [ 6.3,   6.3] nm
+  Dopant Stage-II O->T cutoff slope |alpha_tm - alpha_fm| vs Park (2017) Fig. 6:
+    Si: alpha_tm=-17.10, alpha_fm=-5.10 | |diff|=12.00 meV/f.u./% (amp=1.42x) | Exp: 3.7-4.0 (width 0.3 CR%, narrowest)
+    Al: alpha_tm=-11.20, alpha_fm=-3.20 | |diff|= 8.00 meV/f.u./% (amp=1.40x) | Exp: 3.0-4.3 (width 1.3 CR%, moderate)
+    Gd: alpha_tm=-15.00, alpha_fm=-7.50 | |diff|= 7.50 meV/f.u./% (amp=2.00x) | Exp: 3.6-6.7 (width 3.1 CR%, wide)
+    Zr: alpha_tm= -0.41, alpha_fm=-0.25 | |diff|= 0.16 meV/f.u./% (amp=2.56x) | Exp: ~30-70 cat% (ultra-wide, HZO peak 50%)
+  [PASS] Stage I + IIa sensitivity matrix (13/22-21/22) & dopant ordering verified.
 
-[CHECK 5] Stage IIb: Monoclinic Danger Window, Kinetic Window Ratio W_O & Stiff ODEs
-  Bulk [HfO2]: dS_tm=0.0433 meV/f.u./K | T_tm=  2100 K, T_tf= 843 K | T_tm/T_tf=2.49 | dil-clamp shift=-433 K
-  Bulk [HZO ]: dS_tm=0.0400 meV/f.u./K | T_tm=  1750 K, T_tf= 573 K | T_tm/T_tf=3.06 | dil-clamp shift=-469 K
-  Bulk [ZrO2]: dS_tm=0.0383 meV/f.u./K | T_tm=  1265 K, T_tf= 390 K | T_tm/T_tf=3.24 | dil-clamp shift=-489 K
-  10-yr retention at 300 K: N_eff >= 22.6 f.u. (V_O2+) | >= 15.1 f.u. (pristine)
-  N_eff bracket [RTA HZO clamped (PBE, 50 K/s)     ]: [42.3,  59.6] f.u. (d_nuc = 1.12-1.26 nm)
-  N_eff bracket [RTA HZO clamped (SCAN, 50 K/s)    ]: [36.9,  57.4] f.u. (d_nuc = 1.07-1.24 nm)
-  N_eff bracket [PLD DME 60degGB (PBE, 0.167 K/s)  ]: [48.0, 100.0] f.u. (d_nuc = 1.17-1.50 nm)
-  N_eff bracket [PLD DME 60degGB (SCAN, 0.167 K/s) ]: [42.9,  96.4] f.u. (d_nuc = 1.13-1.48 nm)
-  Universal overlap across RTA & PLD (PBE+SCAN): N_eff in [48.0, 57.4] f.u. (d_nuc = 1.17-1.24 nm)
-  Kinetic freeze-out check at 250 K (N_eff=52): k_(T->O) = 7.00e-13 s^-1 << 10^-10 s^-1 [FROZEN]
+[CHECK 5] Stage IIb: Derived Effective Temperatures, 1281 K Rerun & N_eff Audit
+  Bulk [HfO2]: dS_tm=0.0433, dS_fm=0.0083 meV/f.u./K | T_tm=2100.0 K, T_tf=842.9 K | T_tm^dil=1667.2 K (shift -432.8 K)
+  Bulk [HZO ]: dS_tm=0.0400, dS_fm=0.0033 meV/f.u./K | T_tm=1750.0 K, T_tf=572.7 K | T_tm^dil=1281.2 K (shift -468.8 K)
+  Bulk [ZrO2]: dS_tm=0.0383, dS_fm=0.0050 meV/f.u./K | T_tm=1265.2 K, T_tf=390.0 K | T_tm^dil= 776.0 K (shift -489.2 K)
+  Derived HZO T_tm^eff(h,r) from Stage I (W_dil=18.75 + grain surface energy):
+    Pure W_dil only (xi=0):             T_tm = 1281.2 K (dE_surf= 0.00 meV/f.u.)
+    10nm Wu(111) + W_dil (2/h+2/r):     T_tm = 1031.0 K (dE_surf=10.01 meV/f.u.)
+    10nm Wu mean + W_dil (2/h+2/r):     T_tm =  919.3 K (dE_surf=14.47 meV/f.u.) | 9nm: 879.1 K
+    10nm Batra mean + W_dil (2/h+2/r):  T_tm =  562.0 K (dE_surf=28.77 meV/f.u.) | 14nm: 767.4 K | h_max(18.9nm): 900.6 K
+    10nm Bonded-GB (2/h+1/r) Batra/Wu:  T_tm =  801.7 K (dE_surf=19.18) | Wu: 1039.9 K (dE_surf= 9.65 meV/f.u.)
+    PLD {111} DME f_rel=50% only:      T_tm =  839.3 K (dU_el  =36.43) | DME-60%+Wu10nm:  805.3 K
+  Derived HZO T_tf^eff(h,r) from Stage IIa:
+    Bulk HZO: 572.7 K | RTA 10nm (2 free surf, 38deg GB): 400.5 K | RTA 14nm: 449.7 K
+    PLD 10nm 60deg GB: 1 free top surf = 712.5 K (693.6 K w/ W_dil_F); interior (0 surf) = 866.0 K; w=1.5nm core = 1396.9 K
+    PLD 10nm 30deg incomm. GB (1 free top surf): 419.2 K (top 5.59 nm < 300 K)
+  10-yr retention floor at 300 K: N_eff >= 22.57 f.u. (V_O2+) | >= 15.11 f.u. (pristine)
 
-  Coupled 3-State ODE & Kinetic Window Ratio W_O (N_eff = 52 f.u., d_nuc = 1.20 nm):
-  Regime                                 | ThiM/Ttf | EbM/EbO | log10(W_O) |      (T, O, M) @ r_exp | |SDIRK2-Radau|
-  1. Pristine bulk HfO2 (1 K/s)          |    2.459 |   2.000 |      -0.59 | (0.000, 0.000, 1.000) |   grid 1.1e-41
-  2. Neutral V_O^0 HZO (50 K/s)          |    1.873 |   1.000 |      -1.73 | (0.000, 0.000, 1.000) |   grid 2.1e-42
-  3. V_O2+ unclamped bulk HZO (50 K/s)   |    3.054 |   2.246 |      -3.51 | (0.000, 0.000, 1.000) |       7.97e-12
-  4. RTA HZO clamped PBE (50 K/s)        |    1.571 |   2.246 |      +4.67 | (0.037, 0.942, 0.021) |       1.76e-07
-  5. RTA HZO clamped SCAN (50 K/s)       |    1.571 |   2.482 |      +6.60 | (0.082, 0.917, 0.000) |       2.70e-07
-  6. PLD DME 60degGB PBE (0.167 K/s)     |    1.075 |   2.246 |      +8.83 | (0.000, 0.775, 0.225) |       1.82e-08
-  7. PLD DME 60degGB SCAN (0.167 K/s)    |    1.075 |   2.482 |     +10.55 | (0.000, 0.948, 0.052) |       4.74e-08
-  8. Pure ZrO2 capped PBE (50 K/s)       |    2.751 |   2.246 |      -3.49 | (0.649, 0.013, 0.338) |       5.84e-07
+  Exact Reviewer Point 1 Rerun: Pure W_dil (T_tm=1281.2 K, T_hiM=T_ann) vs Previous Assumed (900/860 K) at N_eff = 52:
+    RTA HZO PBE  (50 K/s, T_tf=573 K)     : f_O(old)=0.942 -> f_O(1281K)=0.608 (T=0.024, M=0.368) | |S-R|=4.60e-07
+    RTA HZO SCAN (50 K/s, T_tf=573 K)     : f_O(old)=0.917 -> f_O(1281K)=0.913 (T=0.082, M=0.005) | |S-R|=2.70e-07
+    PLD DME PBE  (0.167 K/s, T_tf=800 K)  : f_O(old)=0.775 -> f_O(1281K)=0.000 (T=0.000, M=1.000) | |S-R|=1.83e-08
+    PLD DME SCAN (0.167 K/s, T_tf=800 K)  : f_O(old)=0.948 -> f_O(1281K)=0.731 (T=0.000, M=0.269) | |S-R|=2.99e-07
 
-==============================================================================
-ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 6.01 s.
-==============================================================================
+  Complete 9-Scenario Sensitivity Audit of Calibrated N_eff Brackets:
+    S1: Previous assumed (RTA 900/573, PLD 860/800)                   -> 4-way: [47.97, 57.41] @ N=52.69: f_O=(0.938, 0.896, 0.819, 0.963)
+    S2: Pure W_dil only (RTA 1281/573, PLD 1281/800)                  -> 4-way: [57.33, 57.41] @ N=57.37: f_O=(0.767, 0.640, 0.381, 0.994)
+    S3: Stage I+IIa (10nm WuMean+Wdil; RTA bulk Ttf, PLD 60GB-1s)     -> 4-way: [51.36, 57.38] @ N=54.37: f_O=(0.903, 0.824, 0.658, 0.991)
+    S4: Fully derived (10nm Batra+Wdil; RTA 38GB-2s, PLD 60GB-1s)     -> 4-way: [30.97, 39.65] @ N=35.31: f_O=(0.908, 0.875, 0.980, 0.980)
+    S5: Fully derived (14nm RTA / 10nm PLD Batra+Wdil)                -> 4-way: [35.87, 44.69] @ N=40.28: f_O=(0.745, 0.859, 0.991, 0.994)
+    S6: Fully derived (10nm WuMean+Wdil; RTA 38GB-2s, PLD 60GB-1s)    -> 4-way: CLOSED        
+    S7: Stage I+IIa (10nm Wu(111)+Wdil; RTA bulk Ttf, PLD 60GB-1s)    -> 4-way: [57.33, 57.38] @ N=57.35: f_O=(0.771, 0.639, 0.448, 0.995)
+    S8: Hybrid derived (RTA 10nm WuMean+Wdil; PLD DME50% 60GB-1s)     -> 4-way: [46.78, 57.38] @ N=52.08: f_O=(0.931, 0.914, 0.846, 0.987)
+    S9: Bonded-GB Stage I (10nm Batra 1/r 802K; RTA bulk, PLD 60GB)   -> 4-way: [44.62, 57.38] @ N=51.00: f_O=(0.970, 0.941, 0.903, 0.984)
+  Kinetic freeze-out check at 250 K (N_eff=52): k_(T->O) = 7.00e-13 s^-1 << 10^-10 s^-1
+  [PASS] Stage IIb derivation, 1281 K rerun, and 9-scenario sensitivity audit verified.
+
+[CHECK 6] Regime-Dependent Leave-One-Out Factor Ablation Matrix (N_eff = 52 f.u.)
+  Ablation Case                                                | ThiM/Ttf |   logW |             (T, O, M) | |SDIRK2-Radau|
+  RTA-0. Baseline derived (WuMean+Wdil 919K, no 60GB, PBE)     |    1.605 |  +4.31 | (0.037, 0.931, 0.032) |       1.75e-07
+  RTA-1. Baseline derived (WuMean+Wdil 919K, no 60GB, SCAN)    |    1.605 |  +6.20 | (0.083, 0.916, 0.000) |       2.71e-07
+  RTA-2. Add 60deg GB elevation (Ttf=713K, PBE; +0.037 only)   |    1.290 |  +6.65 | (0.000, 0.968, 0.032) |       9.79e-09
+  RTA-3. Remove V_O2+ -> pristine barriers (2.5/5.0 meV)       |    1.605 |  +0.13 | (0.000, 0.000, 1.000) |   grid 1.1e-16
+  RTA-4. Remove V_O2+ -> neutral V_O0 barriers (5.9/5.9 meV)   |    1.605 |  -1.38 | (0.000, 0.000, 1.000) |   grid 1.1e-16
+  RTA-5. Remove surface -> pure W_dil (1281K) PBE              |    1.873 |  +1.98 | (0.024, 0.608, 0.368) |       4.60e-07
+  RTA-6. Remove clamping+surf -> bulk HZO (1750K, Tann=1800)   |    3.056 |  -3.52 | (0.000, 0.000, 1.000) |       7.98e-12
+  RTA-7. Remove Zr -> pure HfO2 10nm (Ttm=1331K, Tann=1400)    |    1.579 |  +3.09 | (0.000, 0.004, 0.996) |       1.57e-08
+  RTA-8. 100% Zr -> pure ZrO2 capped (Ttm=776K, Ttf=390K)      |    1.990 |  +1.83 | (0.979, 0.020, 0.001) |       6.19e-10
+  PLD-0. Baseline derived (DME50% 839K, 60degGB-1s 713K, PBE)  |    1.178 |  +8.19 | (0.000, 0.841, 0.159) |       6.85e-09
+  PLD-1. Baseline derived (DME50% 839K, 60degGB-1s 713K, SCAN) |    1.178 | +10.36 | (0.000, 0.986, 0.014) |       1.00e-08
+  PLD-2. Remove 60deg GB -> 30deg incomm. (Ttf=419K, PBE)      |    2.002 |  +1.57 | (0.357, 0.482, 0.161) |       4.49e-07
+  PLD-3. Remove 60deg GB -> 30deg incomm. (Ttf=419K, SCAN)     |    2.002 |  +3.52 | (0.589, 0.405, 0.006) |       2.42e-07
+  PLD-4. Remove V_O2+ -> pristine barriers (2.5/5.0 meV)       |    1.178 |  +0.72 | (0.000, 0.000, 1.000) |   grid 3.8e-11
+  PLD-5. Remove V_O2+ -> neutral V_O0 barriers (5.9/5.9 meV)   |    1.178 |  -0.45 | (0.000, 0.000, 1.000) |   grid 5.5e-11
+  PLD-6. Remove DME/surf -> pure W_dil (1281K, 713K, PBE)      |    1.436 |  +5.00 | (0.000, 0.000, 1.000) |       2.90e-10
+  PLD-7. Remove DME/surf -> pure W_dil (1281K, 713K, SCAN)     |    1.436 |  +6.74 | (0.000, 0.781, 0.219) |       2.73e-07
+  PLD-8. Remove clamping entirely (bulk 1750K, Tann=1800)      |    2.456 |  -1.18 | (0.000, 0.000, 1.000) |       1.48e-14
+  [PASS] Regime-dependent leave-one-out ablation matrix verified.
+
+====================================================================================
+ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 36.99 s.
+====================================================================================

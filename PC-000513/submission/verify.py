@@ -3,9 +3,21 @@
 Self-contained offline verification script for Physics Commons PC-000513 (PC-513):
 "Selection of the polar orthorhombic phase (Pca21) in hafnia thin films."
 
+Revised to address all reviewer requests on Issue #12602:
+  - Check 1: Theorem 1 — Surface-energy convex-hull exclusion & Shi (2026) GB commensurability.
+  - Check 2: Theorem 2 — Full 13-component anisotropic elasticity, SO(2) LME->DME breakdown,
+             DME residual elastic clamping, and shape-invariant Eshelby clamping + shear audit.
+  - Check 3: Theorem 3 — V_O^{2+} convex-hull exclusion & Li (2025) interfacial-hole ceiling.
+  - Check 4: Stage I + IIa thickness benchmark on Materlik (2015) Table VI with FULL 16-variant
+             dataset/GB/clamping/GB-geometry sensitivity matrix & Park (2017) dopant-window ordering.
+  - Check 5: Stage IIb kinetic cooling ODEs — thermodynamic derivation of T_tm^eff(h,r)
+             and T_tf^eff(h,r) from Stage I+IIa geometry, pure W_dil=18.75 meV/f.u. (1281.2 K)
+             reruns, and complete 9-scenario sensitivity audit of calibrated N_eff brackets.
+  - Check 6: Regime-dependent leave-one-out factor ablation matrix (RTA 50 K/s vs PLD 0.167 K/s),
+             showing which factors are needed in each film architecture (and that RTA reaches
+             f_O > 0.9 without commensurate 60 deg GB elevation of T_tf).
+
 Dependencies: Python 3 stdlib, numpy, scipy only. No network calls.
-All numerical parameters are embedded directly from opened published sources
-(exact table/figure citations in comments and stdout).
 """
 
 import time
@@ -36,9 +48,9 @@ TEN_YR_S = 10.0 * 365.25 * 86400.0            # 3.15576e8 s
 # =============================================================================
 
 # [Table A] Bulk polymorph lattice constants, volumes, energies (Manna et al. 2026,
-# arXiv:2612.34090, Tables S2-S4, S7-S8, DFT-PBE, 600 eV, standardized settings)
-MANNA_PBE_VOL = {"M": 34.89, "F": 33.63, "T": 33.33, "Pbca": 34.92}   # A^3/f.u.
-MANNA_PBE_E0  = {"M": 0.0, "F": 83.4, "T": 172.5, "Pbca": 26.1}       # meV/f.u.
+# arXiv:2612.34090, Tables 3, 4, S2, S7-S8, DFT-PBE, 600 eV, standardized settings)
+MANNA_PBE_VOL = {"M": 34.89, "F": 33.63, "T": 33.33, "Pbca": 34.92}   # A^3/f.u. (3 * V/atom)
+MANNA_PBE_E0  = {"M": 0.0, "F": 83.4, "T": 172.5, "Pbca": 26.1}       # meV/f.u. (3 * E/atom)
 
 # Complete relaxed-ion stiffness tensors C_ij (GPa) from Manna et al. (2026) Tables S7-S8:
 # Order: (c11, c22, c33, c44, c55, c66, c12, c13, c23, c15, c25, c35, c46)
@@ -55,7 +67,7 @@ MANNA_HILL_REF = {
     "Pbca": (228.0, 105.1),
     "T":    (190.9,  63.6),
 }
-# Experimental ceramic elastic moduli of m-HfO2 (Dole 1977, Manna 2026 Table 4):
+# Experimental ceramic elastic moduli of m-HfO2 (Dole 1977 in Manna 2026 Table 4):
 DOLE_EXP_MODULI = (235.0, 109.0)  # (B, G) in GPa
 
 # [Table B] DFT-PBE slab surface energies (J/m^2) from Zhu et al. (2024) Table 2
@@ -72,6 +84,7 @@ BATRA_GAMMA = {
     "T": np.array([1.21, 1.55, 1.55, 1.08, 1.08, 1.54]),
     "F": np.array([1.41, 2.68, 1.83, 1.98, 1.98, 1.61]),
 }
+BATRA_111_MT = (1.25, 1.12)  # Zhu 2024 Table 2: Batra (111) M=1.25, T=1.12 J/m^2 (F not tabulated)
 
 # [Table C] Grain-boundary commensurability energy differences (uMLIP GCMC averaged
 # over Delta mu_O in [-6, -2] eV) & 3D MEP top-surface O fractions (Shi et al. 2026,
@@ -84,15 +97,15 @@ SHI_GB_DATA = [
 ]
 
 # [Table D] Materlik et al. (2015) LDA bulk free energies & volumes (arXiv:1507.00588,
-# Tables I-IV & VI) and all 22 experimentally observed entries of Table VI
-MATERLIK_LDA_VOL = {"M": 34.275, "F": 33.025, "T": 32.375}  # HfO2 A^3/f.u. (Table II)
+# Tables I-VI) and all 22 experimentally observed entries of Table VI
+MATERLIK_LDA_VOL = {"M": 34.275, "F": 33.025, "T": 32.375}  # HfO2 A^3/f.u. (Table II: 137.1, 132.1, 129.5 / 4)
 MATERLIK_BULK_DF = {
-    # comp: {T_K: (dF_{t-m}, dF_{f-m})} in meV/f.u., extracted from Table VI bulk & 9/4.5 rows
+    # comp: {T_K: (dF_{t-m}, dF_{f-m})} in meV/f.u., exact from Table VI bulk & 9/4.5 rows
     "HfO2": {80: (86.0, 60.0), 300: (78.0, 59.0), 900: (52.0, 54.0)},
     "HZO":  {80: (64.0, 48.0), 300: (58.0, 48.0), 900: (34.0, 46.0)},
     "ZrO2": {80: (43.0, 35.0), 300: (37.0, 34.0), 900: (14.0, 31.0)},
 }
-MATERLIK_VOL_COMP = {"HfO2": 33.6, "HZO": 33.4, "ZrO2": 33.5}  # A^3/f.u. (mean f/t/m)
+MATERLIK_VOL_COMP = {"HfO2": 33.6, "HZO": 33.4, "ZrO2": 33.5}  # A^3/f.u.
 MATERLIK_PHENOM_GAMMA = {
     # comp: (gamma_m, gamma_f, gamma_t) in J/m^2 (Materlik 2015 Table V)
     "HfO2": (3.40, 3.150, 3.10),
@@ -125,10 +138,22 @@ MATERLIK_TABLE_VI_EXP = [
     ("ZrO2", 900,  9.0,  4.5,     True,  "t",   "Muller2012"),
     ("ZrO2", 300, 24.0, 12.0,     False, "m",   "Yashima2006"),
 ]
+# Materlik (2015) Table VI calculated relative free energies (m, o, f, t, c) in meV/f.u.
+# for all 22 experimentally observed entries (used to verify Materlik's own score directly):
+MATERLIK_OWN_ENERGIES = [
+    (0,  23,  59,   78,  113), (0,  11,  30,   50,   83), (0,  11,  29,   42,   70),
+    (0,   8,  24,   16,   28), (0,  13,  34,   48,   78), (0,  -6, -13,   -9,   12),
+    (0,  -9, -18,  -35,   30), (0, -36, -88,  -98,  -92), (0, -12, -28,  -21,   19),
+    (0, -12, -28,  -27,    1), (0, -13, -30,  -51,  -43), (0, -26, -57,  -59,  -35),
+    (0, -36, -78,  -83,  -61), (0, -14, -32,  -31,   -4), (0,  -1,  -4,   -1,   30),
+    (0,   5,   9,   15,   47), (0,   9,  17,   24,   57), (0,  24,  34,   37,   72),
+    (0, -41, -95, -100,  -63), (0, -41, -96, -106,  -84), (0, -43, -99, -129, -137),
+    (0,   0, -15,  -17,   13),
+]
 
 # [Table E] Oxygen vacancy energetics & VCNEB barriers (Ma & Liu 2023, arXiv:2204.09374,
-# Tables S1, S2, S4, S5, S8; He et al. 2021, arXiv:2106.12159, Table S1)
-MA_E0 = {"M": 0.0, "Pbca_AO": 72.9, "PO": 84.3, "Pmn21": 142.9, "T": 166.2}
+# Tables S1, S2, S4, S5, S8; Zhu 2024 Table 1; He et al. 2021, arXiv:2106.12159, Table S1)
+MA_E0 = {"M": 0.0, "Pbca_AO": 72.9, "PO": 84.3, "Pmn21": 142.9, "T": 166.3}  # Table S1 (166.2 in Zhu 2024 Table 1)
 MA_VO2_3125 = {
     "M_a-3": 0.0, "M_c-4": 4.1, "M_a-4": 50.8,
     "PO_c-3": 35.2, "PO_b-4": 43.8, "PO_a-4": 51.4,
@@ -136,7 +161,7 @@ MA_VO2_3125 = {
 }
 HE2021_DEP = {"PO_4": 1.077, "PO_3": 0.848, "T": 1.700, "Pbca": 1.105}  # eV per V_O^{2+}
 
-# VCNEB barriers (meV/f.u.) from Ma & Liu (2023) Tables S4, S5, S8:
+# VCNEB barriers (meV/f.u.) from Ma & Liu (2023) main text & Tables S4, S5, S8:
 MA_BARRIERS = {
     "pristine_PBE": {"T->O": 2.5,  "T->M": 5.0,  "O->M": 84.7},
     "Vo0_PBE":      {"T->O": 5.9,  "T->M": 5.9,  "O->M": 111.0},
@@ -145,17 +170,16 @@ MA_BARRIERS = {
     "Vo2_SCAN":     {"T->O": 24.9, "T->M": 61.8, "O->M": 56.7},
 }
 
-# [Table F] Carrier doping window (Li et al. 2025, doi:10.1038/s41524-025-01515-7 / rs-4207666, Fig. 1h)
+# [Table F] Carrier doping window (Li et al. 2025, npj Comput. Mater. 11, 34, Fig. 1b inset)
 LI2025_HOLE_WINDOW = (0.16, 0.26)  # h+ / f.u.
 
-# [Table G] Dopant energy slopes (meV/f.u. per cat%) from Kunneth 2018 / Batra 2017 / Materlik 2015
-# (Zhu et al. 2024 Fig. 2a-c; Materlik 2015 Tables II-IV) & Park 2017 experimental window widths (CR%)
+# [Table G] Dopant energy slopes (meV/f.u. per cat%) digitized from Kunneth 2018 / Materlik 2018 /
+# Batra 2017 (Zhu et al. 2024 Fig. 2a-c) and Materlik 2015 Tables II-IV, vs Park 2017 Fig. 6
 DOPANT_SLOPES = [
-    # (dopant, alpha_tm [meV/f.u./cat%], alpha_fm [meV/f.u./cat%], Park2017_window_CR_pct, source)
-    ("Si", -17.1, -5.1,  "3.7-4.0 (width 0.3 CR%, narrowest)",   "Kunneth2018/Zhu2024 Fig.2c"),
-    ("Al", -11.2, -3.2,  "3.0-4.3 (width 1.3 CR%, moderate)",    "Materlik2018/Zhu2024 Fig.2b"),
-    ("Gd", -15.0, -7.5,  "3.6-6.7 (width 3.1 CR%, wide)",        "Batra2017 Fig.3f"),
-    ("Zr",  -0.41,-0.25, "~30-70 cat% (ultra-wide, HZO peak 50%)","Materlik2015 Tables II-IV"),
+    ("Si", -17.1, -5.1,  "3.7-4.0 (width 0.3 CR%, narrowest)",    "Kunneth2018/Zhu2024 Fig.2c"),
+    ("Al", -11.2, -3.2,  "3.0-4.3 (width 1.3 CR%, moderate)",     "Materlik2018/Zhu2024 Fig.2b (Al_Hf V_O)"),
+    ("Gd", -15.0, -7.5,  "3.6-6.7 (width 3.1 CR%, wide)",         "Batra2017 Fig.3f"),
+    ("Zr",  -0.41,-0.25, "~30-70 cat% (ultra-wide, HZO peak 50%)","Materlik2015 Tables II-IV, VI"),
 ]
 
 
@@ -237,7 +261,6 @@ def epi_energy(cell, C6, u_vec, v_vec, a_s, theta_s_deg=90.0, f_dev=0.0, f_iso=0
     else:
         vals, vecs = np.linalg.eigh(F2.T @ F2)
         E2 = vecs @ np.diag(np.sqrt(vals) - 1.0) @ vecs.T
-    # SO(2)-invariant irreducible decomposition: E2 = e_iso * I_2 + E_dev
     e_iso = 0.5 * (E2[0, 0] + E2[1, 1])
     E_dev = E2 - e_iso * np.eye(2)
     gam_dev = np.sqrt((E2[0, 0] - E2[1, 1])**2 + (2.0*E2[0, 1])**2)
@@ -354,15 +377,83 @@ def cooling_rate_integral(T_lo, T_hi, Eb, N_eff):
     return val
 
 
+def compute_neff_bracket(Tann, Ttm, Ttf, dStm, dSfm, bset, rexp, N_ret_floor):
+    ebO = MA_BARRIERS[bset]["T->O"]
+    ebM = MA_BARRIERS[bset]["T->M"]
+    ebOM = MA_BARRIERS[bset]["O->M"]
+    T_hiM = min(Tann, Ttm)
+    T_hiO = min(Tann, Ttf)
+    # Downhill upper bound for O->M: G_O(T) > G_M(T) iff T < T_om = Ttf + (dStm/dSfm)*(Ttm - Ttf).
+    # When Ttm < Ttf (so G_O < G_M at all T >= 300 K), O->M is thermodynamically uphill and T_hiOM < 300 K.
+    T_om = Ttf + (dStm / dSfm) * (Ttm - Ttf)
+    T_hiOM = min(Tann, Ttf, T_om)
+    if T_hiO <= 300.0:
+        return (np.nan, 0.0)
+    N_lo = brentq(
+        lambda N: np.log(max(cooling_rate_integral(300.0, T_hiM, ebM, N)
+                             + cooling_rate_integral(300.0, T_hiOM, ebOM, N), 1e-300)) - np.log(rexp),
+        1.0, 300.0
+    )
+    N_hi = brentq(
+        lambda N: np.log(max(cooling_rate_integral(300.0, T_hiO, ebO, N), 1e-300)) - np.log(rexp),
+        1.0, 300.0
+    )
+    return (max(N_ret_floor, N_lo), N_hi)
+
+
+def eval_materlik_table_vi(dg_mt, dg_ft, dg_gb, w_clamp, w_clamp_f=0.0, tol=2.0, T_freeze=250.0, cap_lat_coeff=2.0):
+    """Evaluate Stage I + IIa on all 22 observed rows of Materlik Table VI.
+    cap_lat_coeff=2.0: Materlik isolated-cylinder / unbonded-GB limit (dg_GB = 2*dg_surf, dW_ad = 0).
+    cap_lat_coeff=1.0: Bonded-GB limit for impinged capped films (dg_GB = dg_surf, dW_ad = dg_surf);
+                       uncapped isolated nanoparticles/nanotubes keep 2.0/r.
+    """
+    n_ok = 0
+    fails = []
+    vh = MATERLIK_VOL_COMP["HZO"]
+    xi_h_coeff = 2.0 + 2.0 * cap_lat_coeff
+    h_max_cap = (xi_h_coeff*vh*dg_mt*JM2_A2_TO_MEV / (34.0 - w_clamp))/10.0 if 34.0 > w_clamp else np.inf
+    denom_min = 10.0 - w_clamp_f
+    h_min = (2.0*vh*(dg_ft - dg_gb)*JM2_A2_TO_MEV / denom_min)/10.0 if (dg_ft > dg_gb and denom_min > 0) else 0.0
+    for comp, Tobs, h, r, capped, obs, ref in MATERLIK_TABLE_VI_EXP:
+        vol = MATERLIK_VOL_COMP[comp]
+        lc = cap_lat_coeff if capped else 2.0
+        xi_tot = 0.0 if np.isinf(h) else (2.0/h + lc/r) / 10.0
+        xi_tb  = 0.0 if np.isinf(h) else (2.0/h) / 10.0
+        xi_lat = 0.0 if np.isinf(h) else (1.0/r) / 10.0
+        dG1 = MATERLIK_BULK_DF[comp][900][0] - vol*dg_mt*JM2_A2_TO_MEV*xi_tot - (w_clamp if capped else 0.0)
+        dFt_obs, dFf_obs = MATERLIK_BULK_DF[comp][Tobs]
+        dFt_300, dFf_300 = MATERLIK_BULK_DF[comp][300]
+        wcf = w_clamp_f if capped else 0.0
+        dG2_obs = (dFf_obs - dFt_obs) + vol*JM2_A2_TO_MEV*(dg_ft*xi_tb - dg_gb*xi_lat) + wcf
+        dG2_300 = (dFf_300 - dFt_300) + vol*JM2_A2_TO_MEV*(dg_ft*xi_tb - dg_gb*xi_lat) + wcf
+        if dG1 > 0.0:
+            pred = "m"
+        elif Tobs >= 900:
+            pred = "t"
+        elif Tobs < T_freeze and dG2_300 > tol:
+            pred = "t"
+        elif dG2_obs > tol:
+            pred = "t"
+        elif dG2_obs >= -tol:
+            pred = "f,t"
+        else:
+            pred = "f"
+        if pred == obs:
+            n_ok += 1
+        else:
+            fails.append((comp, Tobs, h, r, ref, pred, obs, dG1, dG2_obs))
+    return n_ok, h_min, h_max_cap, fails
+
+
 # =============================================================================
 # 4. MAIN VERIFICATION SUITE
 # =============================================================================
 
 def main():
     t0 = time.time()
-    print("=" * 78)
-    print("VERIFICATION SUITE FOR PC-000513: POLAR Pca21 PHASE SELECTION IN HAFNIA FILMS")
-    print("=" * 78)
+    print("=" * 84)
+    print("VERIFICATION SUITE FOR PC-000513 (REVISED): POLAR Pca21 SELECTION IN HAFNIA FILMS")
+    print("=" * 84)
 
     # -------------------------------------------------------------------------
     # CHECK 1: THEOREM 1 — SURFACE-ENERGY CONVEX-HULL EXCLUSION & GB RESOLUTION
@@ -370,7 +461,8 @@ def main():
     print("\n[CHECK 1] Theorem 1: Surface-Energy Convex-Hull Exclusion & GB Commensurability")
     R_F_cases = {
         "PBE 0K (Manna 2026)":           MANNA_PBE_E0["F"] / MANNA_PBE_E0["T"],
-        "PBE 0K (Zhu 2024 / Ma 2023)":   MA_E0["PO"] / MA_E0["T"],
+        "PBE 0K (Ma & Liu 2023 Tab.S1)": MA_E0["PO"] / MA_E0["T"],
+        "PBE 0K (Zhu 2024 Tab.1)":       84.3 / 166.2,
         "LDA 0K HfO2 (Materlik 2015)":   62.0 / 92.0,
         "LDA 300K HfO2 (Materlik 2015)": 59.0 / 78.0,
         "LDA 300K HZO (Materlik 2015)":  48.0 / 58.0,
@@ -384,6 +476,7 @@ def main():
         ("Fixed-volume",          {"M": 1.0, "F": 1.0, "T": 1.0}),
         ("Mass-conserving PBE",   {k: (MANNA_PBE_VOL[k]/MANNA_PBE_VOL["M"])**(2.0/3.0) for k in ("M","F","T")}),
         ("Mass-conserving LDA",   {k: (MATERLIK_LDA_VOL[k]/MATERLIK_LDA_VOL["M"])**(2.0/3.0) for k in ("M","F","T")}),
+        ("Fixed-grain-vol PBE",   {k: (MANNA_PBE_VOL[k]/MANNA_PBE_VOL["M"]) for k in ("M","F","T")}),
     ]
     max_R_gamma_all = -np.inf
     for s_lbl, fac in scalings:
@@ -402,29 +495,27 @@ def main():
             assert best_R < R_F_min, f"Convex-hull exclusion violated for {src} {s_lbl}"
             print(f"  {s_lbl:20s} | {src:10s}: mean R_gamma = {R_avg:+.4f}; max valid facet {best_p} R_gamma = {best_R:.4f} < {R_F_min:.4f} [EXCLUDED]")
 
-    # Contrast with Materlik (2015) phenomenological surface energies:
     for comp, (gm, gf, gt) in MATERLIK_PHENOM_GAMMA.items():
         Rg = (gm - gf) / (gm - gt)
         RF = MATERLIK_BULK_DF[comp][300][1] / MATERLIK_BULK_DF[comp][300][0]
         print(f"  Materlik 2015 phenom [{comp:4s}]: R_gamma = {Rg:.4f} vs R_F(300K) = {RF:.4f} -> window = {Rg > RF}")
-    assert max_R_gamma_all < 0.432 and R_F_min > 0.483
+    assert max_R_gamma_all < 0.453 and R_F_min > 0.483
 
-    # Top-surface T-invasion depth & Shi et al. (2026) GB commensurability resolution:
     dgamma_111_FT = WU_GAMMA["F"][6] - WU_GAMMA["T"][6]   # 1.40 - 1.13 = +0.27 J/m^2
     dF_FT_HZO_300 = MATERLIK_BULK_DF["HZO"][300][1] - MATERLIK_BULK_DF["HZO"][300][0]  # -10.0 meV/f.u.
-    V_hzo = 33.2  # A^3/f.u. (Materlik 2015 Table III: 132.8/4)
-    dz_no_gb = (V_hzo * dgamma_111_FT * JM2_A2_TO_MEV / abs(dF_FT_HZO_300)) / 10.0  # nm
+    V_hzo_f = 33.2  # A^3/f.u. (Materlik 2015 Table III f-HZO: 132.8/4)
+    dz_no_gb = (V_hzo_f * dgamma_111_FT * JM2_A2_TO_MEV / abs(dF_FT_HZO_300)) / 10.0  # nm
     print(f"  Shi 2026 top-surface T-invasion depth (HZO, 300 K): unassisted dz* = {dz_no_gb:.2f} nm")
     dz_loc_list = []
     for name, dg_mevA2, o_top in SHI_GB_DATA:
         dg_Jm2 = dg_mevA2 / JM2_A2_TO_MEV
-        dF_gb_grain = -(2.0 * V_hzo / 100.0) * dg_mevA2   # D = 10 nm = 100 A
-        dz_grain = (V_hzo * dgamma_111_FT * JM2_A2_TO_MEV / (abs(dF_FT_HZO_300) - dF_gb_grain)) / 10.0
-        dF_gb_loc = -(V_hzo / 15.0) * dg_mevA2            # w = 1.5 nm = 15 A boundary zone
-        dz_loc = (V_hzo * dgamma_111_FT * JM2_A2_TO_MEV / (abs(dF_FT_HZO_300) - dF_gb_loc)) / 10.0
+        dF_gb_grain = -(2.0 * V_hzo_f / 100.0) * dg_mevA2   # D = 10 nm = 100 A
+        dz_grain = (V_hzo_f * dgamma_111_FT * JM2_A2_TO_MEV / (abs(dF_FT_HZO_300) - dF_gb_grain)) / 10.0
+        dF_gb_loc = -(V_hzo_f / 15.0) * dg_mevA2            # w = 1.5 nm = 15 A boundary zone
+        dz_loc = (V_hzo_f * dgamma_111_FT * JM2_A2_TO_MEV / (abs(dF_FT_HZO_300) - dF_gb_loc)) / 10.0
         dz_loc_list.append(dz_loc)
         print(f"    {name:28s}: dgamma_GB={dg_Jm2:.3f} J/m^2 | dz*(D=10nm)={dz_grain:.2f} nm | dz*(w=1.5nm)={dz_loc:.2f} nm | Exp top O={o_top}")
-    assert dz_loc_list[0] < dz_loc_list[1] < dz_loc_list[2] < dz_loc_list[3], "Monotonic GB suppression failed"
+    assert dz_loc_list[0] < dz_loc_list[1] < dz_loc_list[2] < dz_loc_list[3]
     print("  [PASS] Theorem 1 & GB commensurability verified.")
 
     # -------------------------------------------------------------------------
@@ -436,17 +527,20 @@ def main():
         C = build_voigt_6x6(params)
         C_mats[ph] = C
         eigs = np.linalg.eigvalsh(C)
-        assert eigs[0] > 0.0, f"{ph} fails Born stability!"
+        assert eigs[0] > 0.0
         Bh, Gh = voigt_hill_moduli(C)
         Bh_ref, Gh_ref = MANNA_HILL_REF[ph]
-        assert abs(Bh - Bh_ref) < 0.15 and abs(Gh - Gh_ref) < 0.15, f"Hill moduli mismatch for {ph}"
+        assert abs(Bh - Bh_ref) < 0.15 and abs(Gh - Gh_ref) < 0.15
         print(f"  Born & Hill check [{ph:4s}]: min_eig={eigs[0]:5.1f} GPa | B_H={Bh:5.1f} (ref {Bh_ref}), G_H={Gh:5.1f} (ref {Gh_ref}) GPa")
 
     cell_M_ax = monoclinic_cell(5.138, 5.191, 5.311, 99.80, "a_along_x")
     cell_M_cz = monoclinic_cell(5.138, 5.191, 5.311, 99.80, "c_along_z")
     cell_F = np.diag([5.256, 5.045, 5.072])
+    aT_rot = np.sqrt(2.0) * 3.584  # 5.0685 A in 45-deg rotated fluorite setting
+    cell_T = np.diag([aT_rot, aT_rot, 5.191])
     assert abs(abs(np.linalg.det(cell_M_ax))/4.0 - MANNA_PBE_VOL["M"]) < 0.02
     assert abs(abs(np.linalg.det(cell_F))/4.0 - MANNA_PBE_VOL["F"]) < 0.02
+    assert abs(abs(np.linalg.det(cell_T))/4.0 - MANNA_PBE_VOL["T"]) < 0.02
 
     orient_families = {
         "{001}": [("(001)", [1,0,0], [0,1,0]), ("(010)", [1,0,0], [0,0,1]), ("(100)", [0,1,0], [0,0,1])],
@@ -456,12 +550,10 @@ def main():
             ("(11-1)_p1", [1,-1,0], [1,1,2]),  ("(11-1)_p2", [0,1,1],  [-2,1,-1]), ("(11-1)_p3", [1,0,1],  [1,-2,-1]),
         ],
     }
-    # Verify orthogonality of all {111} basis pairs to their plane normals:
     for lbl, u, v in orient_families["{111}"]:
         n = np.array([1, 1, 1]) if "11-1" not in lbl else np.array([1, 1, -1])
-        assert np.dot(n, u) == 0 and np.dot(n, v) == 0 and np.dot(u, v) == 0, f"Bad basis {lbl}"
+        assert np.dot(n, u) == 0 and np.dot(n, v) == 0 and np.dot(u, v) == 0
 
-    # Check {001}, {110}, {111} on YSZ (a_s = 5.15 A, theta_s = 90 deg):
     for fam in ["{001}", "{110}", "{111}"]:
         m_res = [(epi_energy(cell_M_ax, C_mats["M"], u, v, 5.15, 90.0), lbl) for lbl, u, v in orient_families[fam]]
         f_res = [(epi_energy(cell_F, C_mats["F"], u, v, 5.15, 90.0), lbl) for lbl, u, v in orient_families[fam]]
@@ -474,7 +566,6 @@ def main():
         else:
             assert dE < -40.0
 
-    # LME windows and DME breakdown thresholds for {110} and {111}:
     for fam in ["{110}", "{111}"]:
         def dE_FM(a_s, th_s=90.0, f_dev=0.0, f_iso=0.0, cellM=cell_M_ax, dE0=83.4, stype="small"):
             eM = min(epi_energy(cellM, C_mats["M"], u, v, a_s, th_s, f_dev, f_iso, stype)[0] for _, u, v in orient_families[fam])
@@ -495,126 +586,154 @@ def main():
         print(f"  {fam} pure dev-relax f_dev*(0K)={f_dev_0K*100:.1f}% | pure areal clamp dE(0K)={dE_pure_areal_0K:+.1f}, dE(1200K)={dE_pure_areal_1200:+.1f} meV/f.u.")
         assert 0.20 < f_rel_0K < 0.26 and 0.50 < f_rel_1200 < 0.60
 
-    # Eshelby inclusion clamping energy (verify shape invariance of pure dilatation!):
-    eV_TM = (MANNA_PBE_VOL["M"] - MANNA_PBE_VOL["T"]) / MANNA_PBE_VOL["T"]   # +4.6805%
-    eV_TF = (MANNA_PBE_VOL["F"] - MANNA_PBE_VOL["T"]) / MANNA_PBE_VOL["T"]   # +0.9001%
-    gam_TM = np.tan(np.deg2rad(9.80))                                        # 0.17273
+    # Residual {111} DME elastic penalty dU_el(M - T) on YSZ (a_s=5.15 A):
+    dStm_hzo = (MATERLIK_BULK_DF["HZO"][300][0] - MATERLIK_BULK_DF["HZO"][900][0]) / 600.0  # 0.0400 meV/f.u./K
+    dSfm_hzo = (MATERLIK_BULK_DF["HZO"][300][1] - MATERLIK_BULK_DF["HZO"][900][1]) / 600.0  # 0.003333 meV/f.u./K
+    dStf_hzo = dStm_hzo - dSfm_hzo                                                          # 0.036667 meV/f.u./K
+    T_tm_bulk_hzo = 300.0 + MATERLIK_BULK_DF["HZO"][300][0] / dStm_hzo                      # 1750.0 K
+    T_tf_bulk_hzo = 300.0 + (MATERLIK_BULK_DF["HZO"][300][0] - MATERLIK_BULK_DF["HZO"][300][1]) / dStf_hzo  # 572.73 K
+    print("  {111} DME residual elastic penalty dU_el(M-T) on YSZ (a_s=5.15 A) & HZO T_tm^eff:")
+    dU_dme50 = None
+    dU_dme60 = None
+    for f_rel in (0.0, 0.3, 0.5, 0.6, 0.7, 0.8):
+        uM = min(epi_energy(cell_M_ax, C_mats["M"], u, w, 5.15, 90.0, f_rel, f_rel)[0] for _, u, w in orient_families["{111}"])
+        uT = min(epi_energy(cell_T,    C_mats["T"], u, w, 5.15, 90.0, f_rel, f_rel)[0] for _, u, w in orient_families["{111}"])
+        dU = uM - uT
+        if abs(f_rel - 0.5) < 1e-9:
+            dU_dme50 = dU
+        if abs(f_rel - 0.6) < 1e-9:
+            dU_dme60 = dU
+        print(f"    f_rel={f_rel*100:4.0f}%: u_el(M)={uM:6.2f}, u_el(T)={uT:5.2f}, dU(M-T)={dU:+6.2f} meV/f.u. -> T_tm^eff={T_tm_bulk_hzo - dU/dStm_hzo:7.1f} K")
+    assert 36.0 < dU_dme50 < 37.0 and 23.0 < dU_dme60 < 24.0
+
+    # Eshelby inclusion clamping energy & residual shear requirement audit:
+    eV_TM = (MANNA_PBE_VOL["M"] - MANNA_PBE_VOL["T"]) / MANNA_PBE_VOL["T"]
+    eV_TF = (MANNA_PBE_VOL["F"] - MANNA_PBE_VOL["T"]) / MANNA_PBE_VOL["T"]
+    gam_TM = np.tan(np.deg2rad(9.80))
+    W_DIL_HFO2 = (2.0*101.2*211.0 / (3.0*211.0 + 4.0*101.2)) * (eV_TM**2) * MANNA_PBE_VOL["T"] * GPA_A3_TO_MEV
+    W_DIL_TF   = (2.0*101.2*211.0 / (3.0*211.0 + 4.0*101.2)) * (eV_TF**2) * MANNA_PBE_VOL["T"] * GPA_A3_TO_MEV
     for mlbl, (B, G) in [("DFT m-HfO2 Hill", MANNA_HILL_REF["M"]), ("Exp Dole 1977", DOLE_EXP_MODULI), ("DFT t-HfO2 Hill", MANNA_HILL_REF["T"])]:
         w_dil_exact = (2.0*G*B / (3.0*B + 4.0*G)) * (eV_TM**2) * MANNA_PBE_VOL["T"] * GPA_A3_TO_MEV
         wd_vals, ws_vals = [], []
         for ar in (0.25, 0.50, 1.00, 2.00):
             wd_M, ws_M = eshelby_spheroid_energies(B, G, eV_TM, gam_TM, ar)
             wd_F, _    = eshelby_spheroid_energies(B, G, eV_TF, 0.0, ar)
-            assert abs(wd_M - w_dil_exact) < 1e-6, "Eshelby shape-invariance violated!"
+            assert abs(wd_M - w_dil_exact) < 1e-6
             assert abs(wd_M / wd_F - (eV_TM / eV_TF)**2) < 1e-9
             wd_vals.append(wd_M); ws_vals.append(ws_M)
         print(f"  Eshelby [{mlbl:15s}]: W_dil(T->M)={wd_vals[0]:5.2f} meV/f.u. (27.0x W_dil(T->F)={wd_vals[0]/(eV_TM/eV_TF)**2:.2f}); W_sh(h/D=0.25..2)={ws_vals[0]:.1f}..{ws_vals[-1]:.1f} meV/f.u.")
-    print("  [PASS] Theorem 2 (anisotropic LME->DME & Eshelby shape-invariance) verified.")
+    # Residual shear fraction (1-eta_twin) needed if shear alone bridged 1281.2 K -> 900 K (+15.25 meV/f.u.):
+    extra_900 = (T_tm_bulk_hzo - 900.0)*dStm_hzo - W_DIL_HFO2  # 15.2465 meV/f.u.
+    extra_860 = (T_tm_bulk_hzo - 860.0)*dStm_hzo - W_DIL_HFO2  # 16.8465 meV/f.u.
+    _, ws_025 = eshelby_spheroid_energies(211.0, 101.2, eV_TM, gam_TM, 0.25)
+    _, ws_200 = eshelby_spheroid_energies(211.0, 101.2, eV_TM, gam_TM, 2.00)
+    print(f"  Shear bridge audit (if bulk xi=0): 900 K needs +{extra_900:.2f} meV/f.u. (1-eta_twin = {np.sqrt(extra_900/ws_200):.3f}-{np.sqrt(extra_900/ws_025):.3f}); 860 K needs +{extra_860:.2f} meV/f.u. ({np.sqrt(extra_860/ws_200):.3f}-{np.sqrt(extra_860/ws_025):.3f})")
+    print("  [PASS] Theorem 2 verified.")
 
     # -------------------------------------------------------------------------
     # CHECK 3: THEOREM 3 — V_O^{2+} CONVEX-HULL EXCLUSION & HOLE CEILING
     # -------------------------------------------------------------------------
     print("\n[CHECK 3] Theorem 3: V_O^{2+} Convex-Hull Exclusion & Interfacial-Hole Ceiling")
     c_ref = 3.125  # O-site % (1/32 O atoms)
-    s_PO3 = (MA_VO2_3125["PO_c-3"] - MA_E0["PO"]) / c_ref
-    s_Ta  = (MA_VO2_3125["T_a"]    - MA_E0["T"])  / c_ref
-    R_Vo2 = s_PO3 / s_Ta
-    R_E_Ma = MA_E0["PO"] / MA_E0["T"]
-    c_T_eq_PO = (MA_E0["T"] - MA_E0["PO"]) / (s_PO3 - s_Ta)
-    c_T_eq_M  = -MA_E0["T"] / s_Ta
-    c_PO_eq_M = -MA_E0["PO"] / s_PO3
-    s_PO4_M4  = ((MA_VO2_3125["PO_b-4"] - MA_VO2_3125["M_a-4"]) - MA_E0["PO"]) / c_ref
-    c_4fold   = -MA_E0["PO"] / s_PO4_M4
-    assert R_Vo2 < R_E_Ma and c_T_eq_PO < c_T_eq_M < c_PO_eq_M
-    print(f"  Ma & Liu 2023 Table S2: s(PO_c-3)={s_PO3:.2f}, s(T_a)={s_Ta:.2f} meV/f.u./% => R_Vo2={R_Vo2:.4f} < R_E={R_E_Ma:.4f}")
-    print(f"  Crossings: T_a < PO_c-3 at {c_T_eq_PO:.2f}%; T_a < M_a-3 at {c_T_eq_M:.2f}% BEFORE PO_c-3 < M_a-3 at {c_PO_eq_M:.2f}% (4-fold artifact: {c_4fold:.2f}%)")
-
+    for e_lbl, e_T in [("Zhu 2024 Tab.1 (T=166.2)", 166.2), ("Ma & Liu 2023 Tab.S1 (T=166.3)", 166.3)]:
+        s_PO3 = (MA_VO2_3125["PO_c-3"] - MA_E0["PO"]) / c_ref
+        s_Ta  = (MA_VO2_3125["T_a"]    - e_T) / c_ref
+        R_Vo2 = s_PO3 / s_Ta
+        R_E_Ma = MA_E0["PO"] / e_T
+        c_T_eq_PO = (e_T - MA_E0["PO"]) / (s_PO3 - s_Ta)
+        c_T_eq_M  = -e_T / s_Ta
+        c_PO_eq_M = -MA_E0["PO"] / s_PO3
+        assert R_Vo2 < R_E_Ma and c_T_eq_PO < c_T_eq_M < c_PO_eq_M
+        print(f"  {e_lbl:31s}: s_PO3={s_PO3:.2f}, s_Ta={s_Ta:.2f} => R_Vo2={R_Vo2:.4f} < R_E={R_E_Ma:.4f} | crossings: T<PO@{c_T_eq_PO:.2f}%, T<M@{c_T_eq_M:.2f}% < PO<M@{c_PO_eq_M:.2f}%")
+    s_PO4_M4 = ((MA_VO2_3125["PO_b-4"] - MA_VO2_3125["M_a-4"]) - MA_E0["PO"]) / c_ref
+    c_4fold  = -MA_E0["PO"] / s_PO4_M4
     R_He3 = HE2021_DEP["PO_3"] / HE2021_DEP["T"]
-    assert R_He3 < R_E_Ma and HE2021_DEP["Pbca"] > HE2021_DEP["PO_4"]
-    print(f"  He 2021 Table S1 cross-check: dE_P(PO-3)/dE_P(T) = {R_He3:.4f} < {R_E_Ma:.4f}; Pbca ({HE2021_DEP['Pbca']} eV) > PO-4 ({HE2021_DEP['PO_4']} eV)")
+    assert R_He3 < 84.3 / 166.3 and HE2021_DEP["Pbca"] > HE2021_DEP["PO_4"]
+    print(f"  4-fold restriction artifact crossing: {c_4fold:.2f}% | He 2021 Tab.S1: dE_P(PO-3)/dE_P(T) = {R_He3:.4f} < 0.5069; Pbca ({HE2021_DEP['Pbca']}) > PO-4 ({HE2021_DEP['PO_4']} eV)")
 
     V_fu_cm3 = MANNA_PBE_VOL["F"] * 1e-24
     n_min = LI2025_HOLE_WINDOW[0] / V_fu_cm3
     n_max = LI2025_HOLE_WINDOW[1] / V_fu_cm3
-    hc_lo = ((1.0/26e-16) * V_fu_cm3 / LI2025_HOLE_WINDOW[0]) * 1e7  # 1 interface, 1 h+/26 A^2
-    hc_md = ((2.0/26e-16) * V_fu_cm3 / LI2025_HOLE_WINDOW[0]) * 1e7  # 2 interfaces, 1 h+/26 A^2
-    hc_hi = ((4.0/26e-16) * V_fu_cm3 / LI2025_HOLE_WINDOW[0]) * 1e7  # 2 interfaces, 2 h+/26 A^2
+    hc_lo = ((1.0/26e-16) * V_fu_cm3 / LI2025_HOLE_WINDOW[0]) * 1e7
+    hc_md = ((2.0/26e-16) * V_fu_cm3 / LI2025_HOLE_WINDOW[0]) * 1e7
+    hc_hi = ((4.0/26e-16) * V_fu_cm3 / LI2025_HOLE_WINDOW[0]) * 1e7
     assert 0.80 < hc_lo < 0.82 and 1.60 < hc_md < 1.64 and 3.20 < hc_hi < 3.26
-    print(f"  Li 2025 hole window: {n_min:.2e}-{n_max:.2e} cm^-3 (16-26 cat% acceptors) | h_c^hole = {hc_lo:.2f} / {hc_md:.2f} / {hc_hi:.2f} nm")
+    print(f"  Li 2025 Fig.1b inset hole window: {n_min:.2e}-{n_max:.2e} cm^-3 (16-26 cat% acceptors) | h_c^hole = {hc_lo:.2f} / {hc_md:.2f} / {hc_hi:.2f} nm")
     print("  [PASS] Theorem 3 verified.")
 
     # -------------------------------------------------------------------------
-    # CHECK 4: STAGE I + STAGE IIa THICKNESS BENCHMARK (MATERLIK TABLE VI) & DOPANTS
+    # CHECK 4: STAGE I + IIa THICKNESS BENCHMARK & FULL 16-VARIANT SENSITIVITY
     # -------------------------------------------------------------------------
-    print("\n[CHECK 4] Two-Stage Thickness Benchmark (All 22 Observed Rows of Materlik Table VI)")
-    DG_MT_DFT  = BATRA_GAMMA["M"].mean() - BATRA_GAMMA["T"].mean()  # 0.230 J/m^2 (Batra 2016 DFT mean)
-    DG_FT_SURF = WU_GAMMA["F"][6] - WU_GAMMA["T"][6]                # 0.270 J/m^2 (Wu 2020 (111))
-    DG_GB_AVG  = 7.4 / JM2_A2_TO_MEV                                # 0.1186 J/m^2 (Shi 2026 38-deg GB)
-    W_DIL_HFO2 = (2.0*101.2*211.0 / (3.0*211.0 + 4.0*101.2)) * (eV_TM**2) * MANNA_PBE_VOL["T"] * GPA_A3_TO_MEV
+    print("\n[CHECK 4] Stage I + IIa Materlik Table VI Benchmark (Full 16-Variant Sensitivity Matrix)")
+    DG_MT_BATRA_MEAN = BATRA_GAMMA["M"].mean() - BATRA_GAMMA["T"].mean()  # 0.2300 J/m^2
+    DG_MT_BATRA_111  = BATRA_111_MT[0] - BATRA_111_MT[1]                  # 0.1300 J/m^2
+    DG_MT_WU_MEAN    = WU_GAMMA["M"].mean() - WU_GAMMA["T"].mean()        # 0.1157 J/m^2
+    DG_MT_WU_111     = WU_GAMMA["M"][6] - WU_GAMMA["T"][6]                # 0.0800 J/m^2
+    DG_FT_WU_111     = WU_GAMMA["F"][6] - WU_GAMMA["T"][6]                # 0.2700 J/m^2
+    DG_FT_WU_MEAN    = WU_GAMMA["F"].mean() - WU_GAMMA["T"].mean()        # 0.4557 J/m^2
+    DG_FT_BATRA_MEAN = BATRA_GAMMA["F"].mean() - BATRA_GAMMA["T"].mean()  # 0.5800 J/m^2
+    DG_GB_60         = 16.1 / JM2_A2_TO_MEV                               # 0.2580 J/m^2
+    DG_GB_38         =  7.4 / JM2_A2_TO_MEV                               # 0.1186 J/m^2
+    DG_GB_30         =  0.8 / JM2_A2_TO_MEV                               # 0.0128 J/m^2
 
-    # Print exact analytical thickness windows [h_min, h_max] (r = h/2) at T_ann = 900 K:
+    # Reference Materlik (2015) own fitted model score directly from Table VI energies:
+    ph_labels = ("m", "o", "f", "t", "c")
+    mat_strict4 = sum(ph_labels[int(np.argmin(ev[:4]))] == row[5] for ev, row in zip(MATERLIK_OWN_ENERGIES, MATERLIK_TABLE_VI_EXP))
+    mat_partial4 = sum((ph_labels[int(np.argmin(ev[:4]))] == row[5]) or (row[5] == "f,t" and ph_labels[int(np.argmin(ev[:4]))] in ("f", "t"))
+                       for ev, row in zip(MATERLIK_OWN_ENERGIES, MATERLIK_TABLE_VI_EXP))
+    mat_band2 = sum(("f,t" if (ph_labels[int(np.argmin(ev[:4]))] in ("f", "t") and abs(ev[2] - ev[3]) <= 2) else ph_labels[int(np.argmin(ev[:4]))]) == row[5]
+                    for ev, row in zip(MATERLIK_OWN_ENERGIES, MATERLIK_TABLE_VI_EXP))
+    assert mat_strict4 == 18 and mat_partial4 == 19 and mat_band2 == 17
+    print(f"  Materlik (2015) own fitted model (gamma_f < gamma_m): {mat_partial4}/22 (counting 7.0nm t->f,t; {mat_strict4}/22 strict boldface 4-ph; {mat_band2}/22 uniform +-2 meV band)")
+
+    # Baseline windows across compositions (Batra mean 0.230, Wu(111) 0.270, 38deg GB, W_dil 18.75):
     for comp in ("HfO2", "HZO", "ZrO2"):
-        v = MATERLIK_VOL_COMP[comp]
+        vol = MATERLIK_VOL_COMP[comp]
         dF_tm_900 = MATERLIK_BULK_DF[comp][900][0]
         dF_tf_300 = MATERLIK_BULK_DF[comp][300][0] - MATERLIK_BULK_DF[comp][300][1]
-        h_max_uncl = (6.0 * v * DG_MT_DFT * JM2_A2_TO_MEV / dF_tm_900) / 10.0
-        h_max_cap  = (6.0 * v * DG_MT_DFT * JM2_A2_TO_MEV / max(dF_tm_900 - W_DIL_HFO2, 1e-6)) / 10.0 if dF_tm_900 > W_DIL_HFO2 else np.inf
-        h_min_avg  = (2.0 * v * (DG_FT_SURF - DG_GB_AVG) * JM2_A2_TO_MEV / dF_tf_300) / 10.0
-        print(f"  Window [{comp:4s}, 900K->300K]: h_min(avg GB)={h_min_avg:4.1f} nm | h_max(uncapped)={h_max_uncl:5.1f} nm | h_max(TiN-capped)={h_max_cap:5.1f} nm")
+        h_max_uncl = (6.0 * vol * DG_MT_BATRA_MEAN * JM2_A2_TO_MEV / dF_tm_900) / 10.0
+        h_max_cap  = (6.0 * vol * DG_MT_BATRA_MEAN * JM2_A2_TO_MEV / max(dF_tm_900 - W_DIL_HFO2, 1e-6)) / 10.0 if dF_tm_900 > W_DIL_HFO2 else np.inf
+        h_min_avg  = (2.0 * vol * (DG_FT_WU_111 - DG_GB_38) * JM2_A2_TO_MEV / dF_tf_300) / 10.0
+        print(f"  Baseline window [{comp:4s}, 900K->300K]: h_min={h_min_avg:4.1f} nm | h_max(uncapped)={h_max_uncl:5.1f} nm | h_max(capped)={h_max_cap:5.1f} nm")
 
-    # Uniform parameter-free row-by-row test (ZERO per-sample flags; kinetic freeze-out below T_freeze = 250 K):
-    T_FREEZE_K = 250.0  # verified in Check 5: k_{T->O}(250 K) << 10^-10 s^-1 for N_eff >= 44 f.u.
-    n_ok = 0
-    outliers = []
-    for comp, Tobs, h, r, capped, obs, ref in MATERLIK_TABLE_VI_EXP:
-        v = MATERLIK_VOL_COMP[comp]
-        xi_tot = 0.0 if np.isinf(h) else (2.0/h + 2.0/r) / 10.0
-        xi_tb  = 0.0 if np.isinf(h) else (2.0/h) / 10.0
-        xi_lat = 0.0 if np.isinf(h) else (1.0/r) / 10.0
-        dG1 = MATERLIK_BULK_DF[comp][900][0] - v*DG_MT_DFT*JM2_A2_TO_MEV*xi_tot - (W_DIL_HFO2 if capped else 0.0)
-        dFt_obs, dFf_obs = MATERLIK_BULK_DF[comp][Tobs]
-        dFt_300, dFf_300 = MATERLIK_BULK_DF[comp][300]
-        dG2_obs = (dFf_obs - dFt_obs) + v*JM2_A2_TO_MEV*(DG_FT_SURF*xi_tb - DG_GB_AVG*xi_lat)
-        dG2_300 = (dFf_300 - dFt_300) + v*JM2_A2_TO_MEV*(DG_FT_SURF*xi_tb - DG_GB_AVG*xi_lat)
-        if dG1 > 0.0:
-            pred = "m"
-        elif Tobs >= 900:
-            pred = "t"
-        elif Tobs < T_FREEZE_K and dG2_300 > 2.0:
-            # Thermodynamically T at 300 K -> kinetically frozen in T upon cooling to 80 K!
-            pred = "t"
-        elif dG2_obs > 2.0:
-            pred = "t"
-        elif dG2_obs >= -2.0:
-            pred = "f,t"
-        else:
-            pred = "f"
-        ok = (pred == obs)
-        n_ok += int(ok)
-        if not ok:
-            outliers.append((comp, Tobs, h, r, ref, pred, obs, dG1, dG2_obs))
-    print(f"  Uniform parameter-free score on Materlik Table VI: {n_ok}/{len(MATERLIK_TABLE_VI_EXP)} matches (with ZERO per-sample flags).")
-    for o in outliers:
-        print(f"    Outlier (sub-3nm hole/Laplace/commensurate-GB regime): {o[0]} {o[1]}K {o[2]}/{o[3]}nm ({o[4]}): pred={o[5]}, obs={o[6]} (h=2.0 nm < h_c^hole={hc_hi:.2f} nm)")
-    assert n_ok == 21 and len(outliers) == 1 and outliers[0][4] == "Bohra2007"
+    sensitivity_specs = [
+        ("1. Baseline (Batra mean 0.230, Wu(111) 0.270, 38deg, 18.75)", DG_MT_BATRA_MEAN, DG_FT_WU_111,    DG_GB_38, W_DIL_HFO2, 0.0,      2.0, 21),
+        ("2. Baseline + W_dil(T->F)=0.69 meV in Stage IIa",             DG_MT_BATRA_MEAN, DG_FT_WU_111,    DG_GB_38, W_DIL_HFO2, W_DIL_TF, 2.0, 21),
+        ("3. Consistent Wu(111) (0.080, 0.270, 38deg, 18.75)",          DG_MT_WU_111,     DG_FT_WU_111,    DG_GB_38, W_DIL_HFO2, 0.0,      2.0, 13),
+        ("4. Wu mean dg_mt (0.116, Wu(111) 0.270, 38deg, 18.75)",       DG_MT_WU_MEAN,    DG_FT_WU_111,    DG_GB_38, W_DIL_HFO2, 0.0,      2.0, 18),
+        ("5. Batra(111) dg_mt (0.130, Wu(111) 0.270, 38deg, 18.75)",    DG_MT_BATRA_111,  DG_FT_WU_111,    DG_GB_38, W_DIL_HFO2, 0.0,      2.0, 18),
+        ("6. Consistent Wu mean (0.116, 0.456, 38deg, 18.75)",          DG_MT_WU_MEAN,    DG_FT_WU_MEAN,   DG_GB_38, W_DIL_HFO2, 0.0,      2.0, 14),
+        ("7. Consistent Batra mean (0.230, 0.580, 38deg, 18.75)",       DG_MT_BATRA_MEAN, DG_FT_BATRA_MEAN,DG_GB_38, W_DIL_HFO2, 0.0,      2.0, 16),
+        ("8. 60deg commensurate GB (0.230, 0.270, 0.258, 18.75)",       DG_MT_BATRA_MEAN, DG_FT_WU_111,    DG_GB_60, W_DIL_HFO2, 0.0,      2.0, 16),
+        ("9. 30deg poorly comm. GB (0.230, 0.270, 0.013, 18.75)",       DG_MT_BATRA_MEAN, DG_FT_WU_111,    DG_GB_30, W_DIL_HFO2, 0.0,      2.0, 18),
+        ("10. No GB (0.230, 0.270, 0.000, 18.75)",                      DG_MT_BATRA_MEAN, DG_FT_WU_111,    0.0,      W_DIL_HFO2, 0.0,      2.0, 16),
+        ("11. 34.0 meV/f.u. clamp (0.230, 0.270, 38deg, 34.00)",        DG_MT_BATRA_MEAN, DG_FT_WU_111,    DG_GB_38, 34.0,       0.0,      2.0, 16),
+        ("12. Dole 1977 exp clamp (0.230, 0.270, 38deg, 20.46)",        DG_MT_BATRA_MEAN, DG_FT_WU_111,    DG_GB_38, 20.46,      0.0,      2.0, 17),
+        ("13. Soft t-matrix clamp (0.230, 0.270, 38deg, 13.38)",        DG_MT_BATRA_MEAN, DG_FT_WU_111,    DG_GB_38, 13.38,      0.0,      2.0, 20),
+        ("14. Unclamped W_clamp=0 (0.230, 0.270, 38deg, 0.00)",         DG_MT_BATRA_MEAN, DG_FT_WU_111,    DG_GB_38, 0.0,        0.0,      2.0, 16),
+        ("15. Bonded-GB Stage I Batra (xi=2/h+1/r capped, 18.75)",      DG_MT_BATRA_MEAN, DG_FT_WU_111,    DG_GB_38, W_DIL_HFO2, 0.0,      1.0, 20),
+        ("16. Bonded-GB Stage I Wu mean (xi=2/h+1/r capped, 18.75)",    DG_MT_WU_MEAN,    DG_FT_WU_111,    DG_GB_38, W_DIL_HFO2, 0.0,      1.0, 13),
+    ]
+    print(f"  {'Sensitivity Variant':60s} | {'Score':>5s} | {'HZO [h_min, h_max]':>18s}")
+    for lbl, dmt, dft, dgb, wc, wcf, lc, exp_sc in sensitivity_specs:
+        sc, hmin, hmax, fl = eval_materlik_table_vi(dmt, dft, dgb, wc, wcf, cap_lat_coeff=lc)
+        assert sc == exp_sc, f"Expected {exp_sc}/22 for {lbl}, got {sc}/22"
+        print(f"  {lbl:60s} | {sc:2d}/22 | [{hmin:4.1f}, {hmax:5.1f}] nm")
 
-    # Dopant window cutoff slope |alpha_tm - alpha_fm| and amplification (1 - alpha_fm/alpha_tm)^-1 vs Park (2017):
-    print("  Dopant Stage-II O->T cutoff slope |alpha_tm - alpha_fm| (window width ~ 1/|diff|) vs Park (2017) Fig. 6:")
+    print("  Dopant Stage-II O->T cutoff slope |alpha_tm - alpha_fm| vs Park (2017) Fig. 6:")
     diff_slopes = []
     for dop, atm, afm, p17, src in DOPANT_SLOPES:
         d_ot = abs(atm - afm)
-        ratio = afm / atm
-        amp = 1.0 / (1.0 - ratio)
+        amp = 1.0 / (1.0 - afm / atm)
         diff_slopes.append(d_ot)
-        print(f"    {dop:2s}: alpha_tm={atm:+6.2f}, alpha_fm={afm:+5.2f} | |alpha_tm-alpha_fm|={d_ot:5.2f} meV/f.u./% (amp={amp:.2f}x) | Exp: {p17}")
-    assert diff_slopes[0] > diff_slopes[1] > diff_slopes[2] > diff_slopes[3], "Si > Al > Gd > Zr O->T cutoff slope ordering failed"
-    print("  [PASS] Stage I + IIa thickness benchmark & dopant-window ordering verified.")
+        print(f"    {dop:2s}: alpha_tm={atm:+6.2f}, alpha_fm={afm:+5.2f} | |diff|={d_ot:5.2f} meV/f.u./% (amp={amp:.2f}x) | Exp: {p17}")
+    assert diff_slopes[0] > diff_slopes[1] > diff_slopes[2] > diff_slopes[3]
+    print("  [PASS] Stage I + IIa sensitivity matrix (13/22-21/22) & dopant ordering verified.")
 
     # -------------------------------------------------------------------------
-    # CHECK 5: STAGE IIb NON-ISOTHERMAL COOLING KINETICS, W_O & N_eff BRACKET
+    # CHECK 5: DERIVED STAGE IIb EFFECTIVE TEMPERATURES, 1281 K AUDIT & N_eff
     # -------------------------------------------------------------------------
-    print("\n[CHECK 5] Stage IIb: Monoclinic Danger Window, Kinetic Window Ratio W_O & Stiff ODEs")
-    # Bulk entropies & danger windows from Materlik (2015) Table VI (cross-checked with calorimetry):
+    print("\n[CHECK 5] Stage IIb: Derived Effective Temperatures, 1281 K Rerun & N_eff Audit")
     for comp in ("HfO2", "HZO", "ZrO2"):
         t3, f3 = MATERLIK_BULK_DF[comp][300]
         t9, f9 = MATERLIK_BULK_DF[comp][900]
@@ -622,79 +741,181 @@ def main():
         dSfm = (f3 - f9) / 600.0
         T_tm = 300.0 + t3 / dStm
         T_tf = 300.0 + (t3 - f3) / (dStm - dSfm)
-        dT_clamp = W_DIL_HFO2 / dStm
-        print(f"  Bulk [{comp:4s}]: dS_tm={dStm:.4f} meV/f.u./K | T_tm={T_tm:6.0f} K, T_tf={T_tf:4.0f} K | T_tm/T_tf={T_tm/T_tf:.2f} | dil-clamp shift=-{dT_clamp:.0f} K")
-    # Check HfO2 dS_tm against experimental calorimetry (8.4 kJ/mol at 1973 K -> 0.0441 meV/f.u./K):
+        dT_dil = W_DIL_HFO2 / dStm
+        print(f"  Bulk [{comp:4s}]: dS_tm={dStm:.4f}, dS_fm={dSfm:.4f} meV/f.u./K | T_tm={T_tm:6.1f} K, T_tf={T_tf:5.1f} K | T_tm^dil={T_tm-dT_dil:6.1f} K (shift -{dT_dil:.1f} K)")
     dS_tm_HfO2 = (78.0 - 52.0) / 600.0
     assert abs(dS_tm_HfO2 - 0.0441) / 0.0441 < 0.02
 
-    # Room-temperature 10-year retention bound & self-consistent N_eff bracket:
+    # Exact Stage I + Stage IIa derived effective temperatures for HZO (h=10 nm, r=5 nm):
+    V_hzo = MATERLIK_VOL_COMP["HZO"]  # 33.4 A^3/f.u.
+    T_tm_dil_hzo = T_tm_bulk_hzo - W_DIL_HFO2 / dStm_hzo  # 1281.16 K
+    assert abs(T_tm_dil_hzo - 1281.16) < 0.1
+
+    def derive_Ttm(h_nm, r_nm, dg_mt, w_cl, lat_coeff=2.0):
+        xi_tot = 0.0 if np.isinf(h_nm) else (2.0/h_nm + lat_coeff/r_nm) / 10.0
+        dE_surf = V_hzo * dg_mt * JM2_A2_TO_MEV * xi_tot
+        return T_tm_bulk_hzo - (w_cl + dE_surf) / dStm_hzo, dE_surf
+
+    def derive_Ttf(h_nm, r_nm, n_free_surf, dg_ft, dg_gb, w_cl_f=0.0):
+        xi_tb  = 0.0 if np.isinf(h_nm) else (n_free_surf / h_nm) / 10.0
+        xi_lat = 0.0 if np.isinf(r_nm) else (1.0 / r_nm) / 10.0
+        dE_int = V_hzo * JM2_A2_TO_MEV * (dg_ft * xi_tb - dg_gb * xi_lat) + w_cl_f
+        return T_tf_bulk_hzo - dE_int / dStf_hzo, dE_int
+
+    Ttm_10_wu,     dE_10_wu     = derive_Ttm(10.0, 5.0, DG_MT_WU_MEAN,    W_DIL_HFO2)                 # 919.3 K
+    Ttm_9_wu,      dE_9_wu      = derive_Ttm( 9.0, 4.5, DG_MT_WU_MEAN,    W_DIL_HFO2)                 # 879.1 K
+    Ttm_10_wu111,  dE_10_wu111  = derive_Ttm(10.0, 5.0, DG_MT_WU_111,     W_DIL_HFO2)                 # 1031.0 K
+    Ttm_10_batra,  dE_10_batra  = derive_Ttm(10.0, 5.0, DG_MT_BATRA_MEAN, W_DIL_HFO2)                 # 562.0 K
+    Ttm_14_batra,  dE_14_batra  = derive_Ttm(14.0, 7.0, DG_MT_BATRA_MEAN, W_DIL_HFO2)                 # 767.4 K
+    Ttm_hmax_bat,  _            = derive_Ttm(18.9, 9.45,DG_MT_BATRA_MEAN, W_DIL_HFO2)                 # 900.6 K
+    Ttm_10_bat_sh, dE_10_bat_sh = derive_Ttm(10.0, 5.0, DG_MT_BATRA_MEAN, W_DIL_HFO2, lat_coeff=1.0)  # 801.7 K
+    Ttm_10_wu_sh,  dE_10_wu_sh  = derive_Ttm(10.0, 5.0, DG_MT_WU_MEAN,    W_DIL_HFO2, lat_coeff=1.0)  # 1039.9 K
+    Ttm_dme50                   = T_tm_bulk_hzo - dU_dme50 / dStm_hzo                                 # 839.3 K
+    Ttm_dme60_wu                = T_tm_bulk_hzo - (dU_dme60 + dE_10_wu) / dStm_hzo                    # 805.4 K
+
+    Ttf_rta10_38,  _ = derive_Ttf(10.0, 5.0, 2, DG_FT_WU_111, DG_GB_38)                 # 400.5 K
+    Ttf_rta14_38,  _ = derive_Ttf(14.0, 7.0, 2, DG_FT_WU_111, DG_GB_38)                 # 449.7 K
+    Ttf_pld10_60s1,_ = derive_Ttf(10.0, 5.0, 1, DG_FT_WU_111, DG_GB_60)                 # 712.5 K
+    Ttf_pld10_60s0,_ = derive_Ttf(10.0, 5.0, 0, DG_FT_WU_111, DG_GB_60)                 # 866.0 K
+    Ttf_pld10_30s1,_ = derive_Ttf(10.0, 5.0, 1, DG_FT_WU_111, 0.0)                      # 419.2 K
+    Ttf_pld10_60s1_wf, _ = derive_Ttf(10.0, 5.0, 1, DG_FT_WU_111, DG_GB_60, W_DIL_TF)   # 693.6 K
+    Ttf_pld10_60_core, _ = derive_Ttf(10.0, 1.5, 1, DG_FT_WU_111, DG_GB_60)             # 1396.9 K (w=1.5nm zone)
+
+    print("  Derived HZO T_tm^eff(h,r) from Stage I (W_dil=18.75 + grain surface energy):")
+    print(f"    Pure W_dil only (xi=0):             T_tm = {T_tm_dil_hzo:6.1f} K (dE_surf= 0.00 meV/f.u.)")
+    print(f"    10nm Wu(111) + W_dil (2/h+2/r):     T_tm = {Ttm_10_wu111:6.1f} K (dE_surf={dE_10_wu111:5.2f} meV/f.u.)")
+    print(f"    10nm Wu mean + W_dil (2/h+2/r):     T_tm = {Ttm_10_wu:6.1f} K (dE_surf={dE_10_wu:5.2f} meV/f.u.) | 9nm: {Ttm_9_wu:.1f} K")
+    print(f"    10nm Batra mean + W_dil (2/h+2/r):  T_tm = {Ttm_10_batra:6.1f} K (dE_surf={dE_10_batra:5.2f} meV/f.u.) | 14nm: {Ttm_14_batra:.1f} K | h_max(18.9nm): {Ttm_hmax_bat:.1f} K")
+    print(f"    10nm Bonded-GB (2/h+1/r) Batra/Wu:  T_tm = {Ttm_10_bat_sh:6.1f} K (dE_surf={dE_10_bat_sh:5.2f}) | Wu: {Ttm_10_wu_sh:6.1f} K (dE_surf={dE_10_wu_sh:5.2f} meV/f.u.)")
+    print(f"    PLD {{111}} DME f_rel=50% only:      T_tm = {Ttm_dme50:6.1f} K (dU_el  ={dU_dme50:5.2f}) | DME-60%+Wu10nm: {Ttm_dme60_wu:6.1f} K")
+    print("  Derived HZO T_tf^eff(h,r) from Stage IIa:")
+    print(f"    Bulk HZO: {T_tf_bulk_hzo:.1f} K | RTA 10nm (2 free surf, 38deg GB): {Ttf_rta10_38:.1f} K | RTA 14nm: {Ttf_rta14_38:.1f} K")
+    print(f"    PLD 10nm 60deg GB: 1 free top surf = {Ttf_pld10_60s1:.1f} K ({Ttf_pld10_60s1_wf:.1f} K w/ W_dil_F); interior (0 surf) = {Ttf_pld10_60s0:.1f} K; w=1.5nm core = {Ttf_pld10_60_core:.1f} K")
+    print(f"    PLD 10nm 30deg incomm. GB (1 free top surf): {Ttf_pld10_30s1:.1f} K (top 5.59 nm < 300 K)")
+
+    # 10-year room-temperature retention floor:
     N_ret_Vo2  = np.log(TEN_YR_S * NU_0) * KB_MEV * 300.0 / MA_BARRIERS["Vo2_PBE"]["O->M"]
     N_ret_pris = np.log(TEN_YR_S * NU_0) * KB_MEV * 300.0 / MA_BARRIERS["pristine_PBE"]["O->M"]
-    print(f"  10-yr retention at 300 K: N_eff >= {N_ret_Vo2:.1f} f.u. (V_O2+) | >= {N_ret_pris:.1f} f.u. (pristine)")
+    print(f"  10-yr retention floor at 300 K: N_eff >= {N_ret_Vo2:.2f} f.u. (V_O2+) | >= {N_ret_pris:.2f} f.u. (pristine)")
     assert 22.0 < N_ret_Vo2 < 23.0 and 14.5 < N_ret_pris < 15.5
 
-    brackets = []
-    for lbl, Ttm, Ttf, bset, rexp in [
-        ("RTA HZO clamped (PBE, 50 K/s)",     900.0, 573.0, "Vo2_PBE",  50.0),
-        ("RTA HZO clamped (SCAN, 50 K/s)",    900.0, 573.0, "Vo2_SCAN", 50.0),
-        ("PLD DME 60degGB (PBE, 0.167 K/s)",  860.0, 800.0, "Vo2_PBE",  0.167),
-        ("PLD DME 60degGB (SCAN, 0.167 K/s)", 860.0, 800.0, "Vo2_SCAN", 0.167),
-    ]:
-        ebO, ebM, ebOM = MA_BARRIERS[bset]["T->O"], MA_BARRIERS[bset]["T->M"], MA_BARRIERS[bset]["O->M"]
-        N_lo = brentq(lambda N: np.log(cooling_rate_integral(300.0, Ttm, ebM, N) + cooling_rate_integral(300.0, Ttf, ebOM, N)) - np.log(rexp), 10.0, 200.0)
-        N_hi = brentq(lambda N: np.log(cooling_rate_integral(300.0, Ttf, ebO, N)) - np.log(rexp), 10.0, 300.0)
-        d_lo, d_hi = (max(N_ret_Vo2, N_lo)*33.6)**(1/3)/10.0, (N_hi*33.6)**(1/3)/10.0
-        brackets.append((max(N_ret_Vo2, N_lo), N_hi))
-        print(f"  N_eff bracket [{lbl:34s}]: [{max(N_ret_Vo2, N_lo):4.1f}, {N_hi:5.1f}] f.u. (d_nuc = {d_lo:.2f}-{d_hi:.2f} nm)")
-    N_overlap_lo = max(b[0] for b in brackets)
-    N_overlap_hi = min(b[1] for b in brackets)
-    print(f"  Universal overlap across RTA & PLD (PBE+SCAN): N_eff in [{N_overlap_lo:.1f}, {N_overlap_hi:.1f}] f.u. (d_nuc = {(N_overlap_lo*33.6)**(1/3)/10:.2f}-{(N_overlap_hi*33.6)**(1/3)/10:.2f} nm)")
-    assert N_overlap_lo < 52.0 < N_overlap_hi
-
-    # Check kinetic freeze-out of 9 nm ZrO2 below 250 K at N_eff = 52 f.u.:
-    k_freeze_250 = NU_0 * np.exp(-52.0 * MA_BARRIERS["Vo2_PBE"]["T->O"] / (KB_MEV * 250.0))
-    assert k_freeze_250 < 1e-10, f"Expected freeze-out at 250 K, got k={k_freeze_250}"
-    print(f"  Kinetic freeze-out check at 250 K (N_eff=52): k_(T->O) = {k_freeze_250:.2e} s^-1 << 10^-10 s^-1 [FROZEN]")
-
-    # Full 3-state ODE cross-check (SDIRK2 vs Radau) & dimensionless W_O across all 8 regimes at N_eff = 52 f.u.:
-    N_ref = 52.0
-    regimes = [
-        ("1. Pristine bulk HfO2 (1 K/s)",        2200, 2073, 843, 0.0433, 0.0083, "pristine_PBE", 1.0,   False),
-        ("2. Neutral V_O^0 HZO (50 K/s)",        1073, 1750, 573, 0.0400, 0.0033, "Vo0_PBE",      50.0,  False),
-        ("3. V_O2+ unclamped bulk HZO (50 K/s)", 1800, 1750, 573, 0.0400, 0.0033, "Vo2_PBE",      50.0,  False),
-        ("4. RTA HZO clamped PBE (50 K/s)",      1073,  900, 573, 0.0400, 0.0033, "Vo2_PBE",      50.0,  True),
-        ("5. RTA HZO clamped SCAN (50 K/s)",     1073,  900, 573, 0.0400, 0.0033, "Vo2_SCAN",     50.0,  True),
-        ("6. PLD DME 60degGB PBE (0.167 K/s)",   1023,  860, 800, 0.0400, 0.0033, "Vo2_PBE",      0.167, True),
-        ("7. PLD DME 60degGB SCAN (0.167 K/s)",  1023,  860, 800, 0.0400, 0.0033, "Vo2_SCAN",     0.167, True),
-        ("8. Pure ZrO2 capped PBE (50 K/s)",     1073, 1073, 390, 0.0383, 0.0050, "Vo2_PBE",      50.0,  False),
+    # Exact Reviewer Point 1 rerun: T_tm = 1281.16 K vs previous 900/860 K at N_eff = 52 (SDIRK2 & Radau):
+    print("\n  Exact Reviewer Point 1 Rerun: Pure W_dil (T_tm=1281.2 K, T_hiM=T_ann) vs Previous Assumed (900/860 K) at N_eff = 52:")
+    rerun_cases = [
+        ("RTA HZO PBE  (50 K/s, T_tf=573 K)",     1073.0,  900.0, T_tm_dil_hzo, 573.0, "Vo2_PBE",  50.0,  0.942, 0.608),
+        ("RTA HZO SCAN (50 K/s, T_tf=573 K)",     1073.0,  900.0, T_tm_dil_hzo, 573.0, "Vo2_SCAN", 50.0,  0.917, 0.913),
+        ("PLD DME PBE  (0.167 K/s, T_tf=800 K)",  1023.0,  860.0, T_tm_dil_hzo, 800.0, "Vo2_PBE",  0.167, 0.775, 0.000),
+        ("PLD DME SCAN (0.167 K/s, T_tf=800 K)",  1023.0,  860.0, T_tm_dil_hzo, 800.0, "Vo2_SCAN", 0.167, 0.948, 0.731),
     ]
-    print(f"\n  Coupled 3-State ODE & Kinetic Window Ratio W_O (N_eff = {N_ref:.0f} f.u., d_nuc = {(N_ref*33.6)**(1/3)/10:.2f} nm):")
-    print(f"  {'Regime':38s} | {'ThiM/Ttf':>8s} | {'EbM/EbO':>7s} | {'log10(W_O)':>10s} | {'(T, O, M) @ r_exp':>22s} | {'|SDIRK2-Radau|':>14s}")
-    for lbl, Tann, Ttm, Ttf, dStm, dSfm, bset, rexp, expect_O in regimes:
+    for lbl, Tann, Ttm_old, Ttm_new, Ttf, bset, rexp, exp_old, exp_new in rerun_cases:
         ebO, ebM, ebOM = MA_BARRIERS[bset]["T->O"], MA_BARRIERS[bset]["T->M"], MA_BARRIERS[bset]["O->M"]
-        T_hiM = min(Tann, Ttm)
-        rf = cooling_rate_integral(300.0, min(Tann, Ttf), ebO, N_ref)
-        rs = cooling_rate_integral(300.0, T_hiM, ebM, N_ref) + cooling_rate_integral(300.0, min(Tann, Ttf), ebOM, N_ref)
+        y_old_S = solve_cooling_sdirk2(Tann, 300.0, rexp, Ttm_old, Ttf, dStm_hzo, dSfm_hzo, ebO, ebM, ebOM, 52.0, nsteps=3000)
+        y_old_R = solve_cooling_radau( Tann, 300.0, rexp, Ttm_old, Ttf, dStm_hzo, dSfm_hzo, ebO, ebM, ebOM, 52.0)
+        y_new_S = solve_cooling_sdirk2(Tann, 300.0, rexp, Ttm_new, Ttf, dStm_hzo, dSfm_hzo, ebO, ebM, ebOM, 52.0, nsteps=3000)
+        y_new_R = solve_cooling_radau( Tann, 300.0, rexp, Ttm_new, Ttf, dStm_hzo, dSfm_hzo, ebO, ebM, ebOM, 52.0)
+        assert np.max(np.abs(y_old_S - y_old_R)) < 1e-5 and np.max(np.abs(y_new_S - y_new_R)) < 1e-5
+        assert abs(y_old_R[1] - exp_old) < 0.005 and abs(y_new_R[1] - exp_new) < 0.005
+        print(f"    {lbl:38s}: f_O(old)={y_old_R[1]:.3f} -> f_O(1281K)={y_new_R[1]:.3f} (T={y_new_R[0]:.3f}, M={y_new_R[2]:.3f}) | |S-R|={max(np.max(np.abs(y_old_S-y_old_R)), np.max(np.abs(y_new_S-y_new_R))):.2e}")
+
+    # Full 9-scenario comparison of calibrated N_eff brackets (RTA + PLD, PBE + SCAN):
+    print("\n  Complete 9-Scenario Sensitivity Audit of Calibrated N_eff Brackets:")
+    scenarios = [
+        ("S1: Previous assumed (RTA 900/573, PLD 860/800)",               1073.0,  900.0,       573.0,        1023.0,  860.0,       800.0),
+        ("S2: Pure W_dil only (RTA 1281/573, PLD 1281/800)",              1073.0, T_tm_dil_hzo, 573.0,        1023.0, T_tm_dil_hzo, 800.0),
+        ("S3: Stage I+IIa (10nm WuMean+Wdil; RTA bulk Ttf, PLD 60GB-1s)", 1073.0, Ttm_10_wu,    T_tf_bulk_hzo,1023.0, Ttm_10_wu,    Ttf_pld10_60s1),
+        ("S4: Fully derived (10nm Batra+Wdil; RTA 38GB-2s, PLD 60GB-1s)", 1073.0, Ttm_10_batra, Ttf_rta10_38, 1023.0, Ttm_10_batra, Ttf_pld10_60s1),
+        ("S5: Fully derived (14nm RTA / 10nm PLD Batra+Wdil)",            1073.0, Ttm_14_batra, Ttf_rta14_38, 1023.0, Ttm_10_batra, Ttf_pld10_60s1),
+        ("S6: Fully derived (10nm WuMean+Wdil; RTA 38GB-2s, PLD 60GB-1s)",1073.0, Ttm_10_wu,    Ttf_rta10_38, 1023.0, Ttm_10_wu,    Ttf_pld10_60s1),
+        ("S7: Stage I+IIa (10nm Wu(111)+Wdil; RTA bulk Ttf, PLD 60GB-1s)",1073.0, Ttm_10_wu111, T_tf_bulk_hzo,1023.0, Ttm_10_wu111, Ttf_pld10_60s1),
+        ("S8: Hybrid derived (RTA 10nm WuMean+Wdil; PLD DME50% 60GB-1s)", 1073.0, Ttm_10_wu,    T_tf_bulk_hzo,1023.0, Ttm_dme50,    Ttf_pld10_60s1),
+        ("S9: Bonded-GB Stage I (10nm Batra 1/r 802K; RTA bulk, PLD 60GB)",1073.0,Ttm_10_bat_sh,T_tf_bulk_hzo,1023.0, Ttm_10_bat_sh,Ttf_pld10_60s1),
+    ]
+    for sname, Ta_r, Ttm_r, Ttf_r, Ta_p, Ttm_p, Ttf_p in scenarios:
+        br_rp = compute_neff_bracket(Ta_r, Ttm_r, Ttf_r, dStm_hzo, dSfm_hzo, "Vo2_PBE",  50.0,  N_ret_Vo2)
+        br_rs = compute_neff_bracket(Ta_r, Ttm_r, Ttf_r, dStm_hzo, dSfm_hzo, "Vo2_SCAN", 50.0,  N_ret_Vo2)
+        br_pp = compute_neff_bracket(Ta_p, Ttm_p, Ttf_p, dStm_hzo, dSfm_hzo, "Vo2_PBE",  0.167, N_ret_Vo2)
+        br_ps = compute_neff_bracket(Ta_p, Ttm_p, Ttf_p, dStm_hzo, dSfm_hzo, "Vo2_SCAN", 0.167, N_ret_Vo2)
+        lo_all = max(br_rp[0], br_rs[0], br_pp[0], br_ps[0])
+        hi_all = min(br_rp[1], br_rs[1], br_pp[1], br_ps[1])
+        status = f"[{lo_all:.2f}, {hi_all:.2f}]" if hi_all > lo_all else "CLOSED"
+        if sname.startswith("S2"):
+            assert 57.30 < lo_all < 57.36 and 57.38 < hi_all < 57.44
+        if sname.startswith("S6"):
+            assert hi_all < lo_all
+        extra = ""
+        if hi_all > lo_all:
+            Nmid = 0.5 * (lo_all + hi_all)
+            y_rp = solve_cooling_sdirk2(Ta_r, 300.0, 50.0,  Ttm_r, Ttf_r, dStm_hzo, dSfm_hzo, 24.0, 53.9, 56.7, Nmid, nsteps=2000)
+            y_rs = solve_cooling_sdirk2(Ta_r, 300.0, 50.0,  Ttm_r, Ttf_r, dStm_hzo, dSfm_hzo, 24.9, 61.8, 56.7, Nmid, nsteps=2000)
+            y_pp = solve_cooling_sdirk2(Ta_p, 300.0, 0.167, Ttm_p, Ttf_p, dStm_hzo, dSfm_hzo, 24.0, 53.9, 56.7, Nmid, nsteps=2000)
+            y_ps = solve_cooling_sdirk2(Ta_p, 300.0, 0.167, Ttm_p, Ttf_p, dStm_hzo, dSfm_hzo, 24.9, 61.8, 56.7, Nmid, nsteps=2000)
+            extra = f" @ N={Nmid:.2f}: f_O=({y_rp[1]:.3f}, {y_rs[1]:.3f}, {y_pp[1]:.3f}, {y_ps[1]:.3f})"
+        print(f"    {sname:65s} -> 4-way: {status:14s}{extra}")
+
+    # Kinetic freeze-out check at 250 K:
+    k_freeze_250 = NU_0 * np.exp(-52.0 * MA_BARRIERS["Vo2_PBE"]["T->O"] / (KB_MEV * 250.0))
+    assert k_freeze_250 < 1e-10
+    print(f"  Kinetic freeze-out check at 250 K (N_eff=52): k_(T->O) = {k_freeze_250:.2e} s^-1 << 10^-10 s^-1")
+    print("  [PASS] Stage IIb derivation, 1281 K rerun, and 9-scenario sensitivity audit verified.")
+
+    # -------------------------------------------------------------------------
+    # CHECK 6: REGIME-DEPENDENT LEAVE-ONE-OUT FACTOR ABLATION (RTA vs PLD)
+    # -------------------------------------------------------------------------
+    print("\n[CHECK 6] Regime-Dependent Leave-One-Out Factor Ablation Matrix (N_eff = 52 f.u.)")
+    dStm_hfo, dSfm_hfo = (78.0 - 52.0)/600.0, (59.0 - 54.0)/600.0
+    dStm_zro, dSfm_zro = (37.0 - 14.0)/600.0, (34.0 - 31.0)/600.0
+    Ttm_hfo_10nm = (300.0 + 78.0/dStm_hfo) - (W_DIL_HFO2 + MATERLIK_VOL_COMP["HfO2"]*DG_MT_WU_MEAN*JM2_A2_TO_MEV*0.06)/dStm_hfo  # 1331.2 K
+    Ttf_hfo_bulk = 300.0 + (78.0 - 59.0) / (dStm_hfo - dSfm_hfo)  # 842.9 K
+    Ttm_zro_dil  = (300.0 + 37.0/dStm_zro) - W_DIL_HFO2/dStm_zro  # 776.0 K (derived pure W_dil for ZrO2)
+
+    ablation_rows = [
+        # (label, Tann, Ttm, Ttf, dStm, dSfm, bset, rexp, check_fn)
+        ("RTA-0. Baseline derived (WuMean+Wdil 919K, no 60GB, PBE)",   1073, Ttm_10_wu,     T_tf_bulk_hzo, dStm_hzo, dSfm_hzo, "Vo2_PBE",      50.0,  lambda y: y[1] > 0.90),
+        ("RTA-1. Baseline derived (WuMean+Wdil 919K, no 60GB, SCAN)",  1073, Ttm_10_wu,     T_tf_bulk_hzo, dStm_hzo, dSfm_hzo, "Vo2_SCAN",     50.0,  lambda y: y[1] > 0.90),
+        ("RTA-2. Add 60deg GB elevation (Ttf=713K, PBE; +0.037 only)", 1073, Ttm_10_wu,     Ttf_pld10_60s1,dStm_hzo, dSfm_hzo, "Vo2_PBE",      50.0,  lambda y: y[1] > 0.95),
+        ("RTA-3. Remove V_O2+ -> pristine barriers (2.5/5.0 meV)",     1073, Ttm_10_wu,     T_tf_bulk_hzo, dStm_hzo, dSfm_hzo, "pristine_PBE", 50.0,  lambda y: y[2] > 0.99),
+        ("RTA-4. Remove V_O2+ -> neutral V_O0 barriers (5.9/5.9 meV)", 1073, Ttm_10_wu,     T_tf_bulk_hzo, dStm_hzo, dSfm_hzo, "Vo0_PBE",      50.0,  lambda y: y[2] > 0.99),
+        ("RTA-5. Remove surface -> pure W_dil (1281K) PBE",            1073, T_tm_dil_hzo,  T_tf_bulk_hzo, dStm_hzo, dSfm_hzo, "Vo2_PBE",      50.0,  lambda y: 0.55 < y[1] < 0.65),
+        ("RTA-6. Remove clamping+surf -> bulk HZO (1750K, Tann=1800)", 1800, 1750.0,        T_tf_bulk_hzo, dStm_hzo, dSfm_hzo, "Vo2_PBE",      50.0,  lambda y: y[2] > 0.99),
+        (f"RTA-7. Remove Zr -> pure HfO2 10nm (Ttm={Ttm_hfo_10nm:.0f}K, Tann=1400)", 1400, Ttm_hfo_10nm, Ttf_hfo_bulk, dStm_hfo, dSfm_hfo, "Vo2_PBE", 50.0, lambda y: y[2] > 0.99),
+        (f"RTA-8. 100% Zr -> pure ZrO2 capped (Ttm={Ttm_zro_dil:.0f}K, Ttf=390K)",   1073, Ttm_zro_dil,  390.0,        dStm_zro, dSfm_zro, "Vo2_PBE", 50.0, lambda y: y[0] > 0.95 and y[1] < 0.03),
+        ("PLD-0. Baseline derived (DME50% 839K, 60degGB-1s 713K, PBE)",1023, Ttm_dme50,     Ttf_pld10_60s1,dStm_hzo, dSfm_hzo, "Vo2_PBE",      0.167, lambda y: y[1] > 0.80),
+        ("PLD-1. Baseline derived (DME50% 839K, 60degGB-1s 713K, SCAN)",1023,Ttm_dme50,     Ttf_pld10_60s1,dStm_hzo, dSfm_hzo, "Vo2_SCAN",     0.167, lambda y: y[1] > 0.95),
+        ("PLD-2. Remove 60deg GB -> 30deg incomm. (Ttf=419K, PBE)",    1023, Ttm_dme50,     Ttf_pld10_30s1,dStm_hzo, dSfm_hzo, "Vo2_PBE",      0.167, lambda y: y[1] < 0.55 and y[0] > 0.30),
+        ("PLD-3. Remove 60deg GB -> 30deg incomm. (Ttf=419K, SCAN)",   1023, Ttm_dme50,     Ttf_pld10_30s1,dStm_hzo, dSfm_hzo, "Vo2_SCAN",     0.167, lambda y: y[1] < 0.50 and y[0] > 0.50),
+        ("PLD-4. Remove V_O2+ -> pristine barriers (2.5/5.0 meV)",     1023, Ttm_dme50,     Ttf_pld10_60s1,dStm_hzo, dSfm_hzo, "pristine_PBE", 0.167, lambda y: y[2] > 0.99),
+        ("PLD-5. Remove V_O2+ -> neutral V_O0 barriers (5.9/5.9 meV)", 1023, Ttm_dme50,     Ttf_pld10_60s1,dStm_hzo, dSfm_hzo, "Vo0_PBE",      0.167, lambda y: y[2] > 0.99),
+        ("PLD-6. Remove DME/surf -> pure W_dil (1281K, 713K, PBE)",    1023, T_tm_dil_hzo,  Ttf_pld10_60s1,dStm_hzo, dSfm_hzo, "Vo2_PBE",      0.167, lambda y: y[1] < 0.01 and y[2] > 0.99),
+        ("PLD-7. Remove DME/surf -> pure W_dil (1281K, 713K, SCAN)",   1023, T_tm_dil_hzo,  Ttf_pld10_60s1,dStm_hzo, dSfm_hzo, "Vo2_SCAN",     0.167, lambda y: 0.70 < y[1] < 0.85),
+        ("PLD-8. Remove clamping entirely (bulk 1750K, Tann=1800)",    1800, 1750.0,        Ttf_pld10_60s1,dStm_hzo, dSfm_hzo, "Vo2_PBE",      0.167, lambda y: y[2] > 0.99),
+    ]
+    print(f"  {'Ablation Case':60s} | {'ThiM/Ttf':>8s} | {'logW':>6s} | {'(T, O, M)':>21s} | {'|SDIRK2-Radau|':>14s}")
+    for lbl, Tann, Ttm, Ttf, dStm, dSfm, bset, rexp, chk in ablation_rows:
+        ebO, ebM, ebOM = MA_BARRIERS[bset]["T->O"], MA_BARRIERS[bset]["T->M"], MA_BARRIERS[bset]["O->M"]
+        T_hiM, T_hiO = min(Tann, Ttm), min(Tann, Ttf)
+        T_om = Ttf + (dStm / dSfm) * (Ttm - Ttf)
+        T_hiOM = min(Tann, Ttf, T_om)
+        rf = cooling_rate_integral(300.0, T_hiO, ebO, 52.0)
+        rs = cooling_rate_integral(300.0, T_hiM, ebM, 52.0) + cooling_rate_integral(300.0, T_hiOM, ebOM, 52.0)
         W_O = rf / rs
-        yS = solve_cooling_sdirk2(Tann, 300.0, rexp, Ttm, Ttf, dStm, dSfm, ebO, ebM, ebOM, N_ref, nsteps=3000)
+        yS = solve_cooling_sdirk2(Tann, 300.0, rexp, Ttm, Ttf, dStm, dSfm, ebO, ebM, ebOM, 52.0, nsteps=3000)
         if ebO >= 20.0:
-            yR = solve_cooling_radau(Tann, 300.0, rexp, Ttm, Ttf, dStm, dSfm, ebO, ebM, ebOM, N_ref)
+            yR = solve_cooling_radau(Tann, 300.0, rexp, Ttm, Ttf, dStm, dSfm, ebO, ebM, ebOM, 52.0)
             err_str = f"{np.max(np.abs(yS - yR)):.2e}"
-            assert np.max(np.abs(yS - yR)) < 1e-5, f"ODE solver mismatch on {lbl}"
+            assert np.max(np.abs(yS - yR)) < 1e-5
+            y_use = yR
         else:
-            yS2 = solve_cooling_sdirk2(Tann, 300.0, rexp, Ttm, Ttf, dStm, dSfm, ebO, ebM, ebOM, N_ref, nsteps=6000)
+            yS2 = solve_cooling_sdirk2(Tann, 300.0, rexp, Ttm, Ttf, dStm, dSfm, ebO, ebM, ebOM, 52.0, nsteps=6000)
             err_str = f"grid {np.max(np.abs(yS - yS2)):.1e}"
             assert np.max(np.abs(yS - yS2)) < 1e-8
-        print(f"  {lbl:38s} | {T_hiM/Ttf:8.3f} | {ebM/ebO:7.3f} | {np.log10(W_O):+10.2f} | ({yS[0]:.3f}, {yS[1]:.3f}, {yS[2]:.3f}) | {err_str:>14s}")
-        if expect_O:
-            assert (T_hiM / Ttf) < (ebM / ebO) and W_O > 1e3 and yS[1] > 0.75
-        else:
-            assert (T_hiM / Ttf) > (ebM / ebO) and W_O < 1.0 and yS[1] < 0.05
+            y_use = yS
+        assert chk(y_use), f"Ablation check failed on {lbl}: {y_use}"
+        print(f"  {lbl:60s} | {T_hiM/T_hiO:8.3f} | {np.log10(W_O):+6.2f} | ({y_use[0]:.3f}, {y_use[1]:.3f}, {y_use[2]:.3f}) | {err_str:>14s}")
+    print("  [PASS] Regime-dependent leave-one-out ablation matrix verified.")
 
-    print("\n" + "=" * 78)
+    print("\n" + "=" * 84)
     print(f"ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in {time.time() - t0:.2f} s.")
-    print("=" * 78)
+    print("=" * 84)
 
 
 if __name__ == "__main__":

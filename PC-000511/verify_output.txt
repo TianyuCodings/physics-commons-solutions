@@ -1,8 +1,8 @@
-================================================================================
-PC-000511 VERIFICATION SUITE
-================================================================================
+====================================================================================
+PC-000511 VERIFICATION SUITE (REVISED)
+====================================================================================
 
-[MODULE 1] Exact Audit of Emin (2018) arXiv:1712.06164 & No-Barrier Theorems
+[MODULE 1] Audit of Emin (2018) & Established Bound/Exciton-Polaron Screening
 1A. Equal radii (R+ = R- = 1): direct 2D quadrature of Emin Eq. (9) vs f_exact(s) vs Emin Eq. (12):
     s= 2.5: f_exact= 0.589492, f_dir-f_exact=+1.11e-16, f_Emin= 2.589492, f_Emin-f_exact= 2.000000 == 1/(s-2)
     s= 3.0: f_exact= 0.661929, f_dir-f_exact=-1.11e-16, f_Emin= 1.661929, f_Emin-f_exact= 1.000000 == 1/(s-2)
@@ -12,71 +12,105 @@ PC-000511 VERIFICATION SUITE
 1B. Verified Region (3) cross-term radial integral == 0 identically (|z|<S/2) and == 1/z^2 for |z|>S/2.
 1C. Unequal radii (R+=1.0, R-=2.5, S=6.0): direct=1.06135479, exact=1.06135479, diff=+0.00e+00
 1D. Verified spherical dipole integral = (8*pi/3) S^2/R_m^3 (Emin Eq. 17 omitted factor 1/3).
-1E. Verified exact adiabatic No-Barrier Theorem for eps_s in {24.1, 33.5, 1000} (Gaussian & 1s, all S>=0).
-    1s Pekar bound polaron (+e defect, MAPbI3-e): a_free=78.1 A -> a_bound=45.0 A, E_free=-5.21 -> E_bound=-15.67 meV (monotonically downhill, zero barrier).
+1E. Verified adiabatic Frohlich-Pekar screening cancellation (eps_s in {24.1, 33.5, 1000}, all S>=0).
+    1s Pekar bound polaron (+e defect, MAPbI3-e): a_free=78.1 A -> a_bound=45.0 A, E_free=-5.21 -> E_bound=-15.67 meV.
+1F. Pollmann-Buttner (1977) & Haken (1956) verification (Frost MAPbI3, l_e=58.4 A, l_h=52.2 A):
+    PB 3D Fourier identity max error = 1.54e-10; V_PB(r)<0 and dV_PB/dr>0 everywhere (zero barrier; mild overscreening V_PB/V_stat>=0.892 for r>110.4 A).
+    1s exciton ground state (bare mu_b): PB E_1s=-6.59 meV (<r>=90.3 A), Haken(mu_b) E_1s=-14.53 meV (<r>=66.8 A), static E_1s=-1.56 meV (<r>=284.3 A), eps_inf E_1s=-44.79 meV (<r>=53.6 A).
 
 [MODULE 2] Finite-Temperature Feynman-Osaka Polaron Solutions (Frost 2017 Table I/II)
-Material  alpha    hw      v      w    dM    muH    Ep0  dF_tot  dF_prt  dF_np     dU  3EpLP e^-Ep/kT
-MAPbI3-e   2.39  9.31  19.86  16.96  0.37  136.4  23.03  -67.18  -65.99  -1.19 -34.57  17.36    0.410
-MAPbI3-h   2.68  9.31  20.09  16.82  0.43   94.2  25.87  -75.28  -73.78  -1.50 -38.83  21.70    0.368
-CsPbI3     1.35 10.63  16.76  15.29  0.20  258.0  14.57  -40.14  -39.72  -0.42 -20.56   6.28    0.569
-MAPbI3-S   1.71 13.98  13.15  11.48  0.31  195.5  24.49  -58.93  -58.03  -0.90 -30.63  13.34    0.388
-MAPbBr3    1.69 18.49  10.15   8.71  0.36  156.8  31.90  -67.23  -66.06  -1.17 -35.58  17.13    0.291
-MAPbCl3    2.19 26.55   7.62   5.98  0.62   56.8  59.96 -106.84 -103.94  -2.90 -59.20  41.50    0.098
-CsSnI3     1.02 18.86   9.60   8.77  0.20  487.1  19.49  -40.77  -40.35  -0.42 -21.47   6.38    0.471
-CsSnBr3    1.09 22.66   8.15   7.33  0.24  356.3  25.17  -48.30  -47.71  -0.59 -25.90   8.84    0.378
-CsSnCl3    1.39 30.11   6.47   5.55  0.36  147.3  42.52  -71.72  -70.45  -1.27 -40.15  18.84    0.193
+Material  alpha    hw    dM   muH    Ep0 Ep0np  dF_tot  dF_prt  dF_np  e^-Ep e^-a/2   prod
+MAPbI3-e   2.39  9.31  0.37 136.4  23.03  0.76  -67.18  -65.99  -1.19  0.410  0.302  0.124
+MAPbI3-h   2.68  9.31  0.43  94.2  25.87  0.97  -75.28  -73.78  -1.50  0.368  0.262  0.096
+CsPbI3     1.35 10.63  0.20 258.0  14.57  0.26  -40.14  -39.72  -0.42  0.569  0.510  0.290
+MAPbI3-S   1.71 13.98  0.31 195.5  24.49  0.56  -58.93  -58.03  -0.90  0.388  0.425  0.165
+MAPbBr3    1.69 18.49  0.36 156.8  31.90  0.71  -67.23  -66.06  -1.17  0.291  0.430  0.125
+MAPbCl3    2.19 26.55  0.62  56.8  59.96  1.79 -106.84 -103.94  -2.90  0.098  0.334  0.033
+CsSnI3     1.02 18.86  0.20 487.1  19.49  0.26  -40.77  -40.35  -0.42  0.471  0.601  0.283
+CsSnBr3    1.09 22.66  0.24 356.3  25.17  0.36  -48.30  -47.71  -0.59  0.378  0.578  0.218
+CsSnCl3    1.39 30.11  0.36 147.3  42.52  0.77  -71.72  -70.45  -1.27  0.193  0.500  0.097
     All 9 Frost (2017) Table II benchmarks reproduced within <1.5%!
-    Perturbative Fan-Migdal fraction of dF_tot(300K): 98.23% (MAPbI3-e), 98.01% (MAPbI3-h).
+    Perturbative Fan-Migdal fraction of dF_tot(300K): 98.23% (MAPbI3-e), 98.01% (MAPbI3-h); all 9: 97.29%-98.96% (|dF_np|=0.42-2.90 meV); I/Br only: 98.01%-98.96% (|dF_np|=0.42-1.50 meV).
+    Perturbative fraction of T=0 Ep0 (-alpha*hw_LO):  96.71% (MAPbI3-e, np=0.76 meV), 96.27% (MAPbI3-h, np=0.97 meV).
+    MAPbI3-e thermodynamics: dU=-34.57 meV, -TdS=-32.61 meV, 3*Ep_LP=17.36 meV (e) / 21.70 meV (h).
 
-[MODULE 3] Unified Quantitative Bounds on SRH Defect Capture (k1^pol / k1^bare)
+[MODULE 3] Model Estimates for SRH Defect Capture (k1^pol / k1^bare)
 3A. Kirchartz (2018) Table I benchmark: R*=2.425 meV (pub 2.4), s_a(asymp)=2.171 (pub 2.2), s_a(exact)=2.518
-    Material   s(-1,b)  s(-1,p) s(-1)p/b s(-2)p/b s(+1)p/b s(-1,inf)
-    MAPbI3-e     2.658    3.003    1.130    1.160    0.828    12.525
-    MAPbI3-h     2.895    3.345    1.155    1.186    0.787    14.001
-    CsPbI3       3.335    3.607    1.081    1.094    0.870     9.251
-    MAPbI3-S     2.029    2.209    1.089    1.123    0.896    10.499
-    MAPbBr3      2.152    2.383    1.107    1.145    0.872    11.842
-    MAPbCl3      2.746    3.330    1.213    1.259    0.731    18.185
-    CsSnI3       1.531    1.590    1.038    1.062    0.960     7.100
-3B. Haken dynamic screening (MAPbI3-e, r_F=58.4 A, benchmark err=4.20e-07):
-    s_static(m_b)=2.658, s_Haken(m_b)=7.408 (2.79x), s_Haken(m_p)=8.677 (3.26x)
+    Material   s(-1,b)  s(-1,p) s(-1)p/b s(-2)p/b s(+1)p/b
+    MAPbI3-e     2.658    3.003    1.130    1.160    0.828
+    MAPbI3-h     2.895    3.345    1.155    1.186    0.787
+    CsPbI3       3.335    3.607    1.081    1.094    0.870
+    MAPbI3-S     2.029    2.209    1.089    1.123    0.896
+    MAPbBr3      2.152    2.383    1.107    1.145    0.872
+    MAPbCl3      2.746    3.330    1.213    1.259    0.731
+    CsSnI3       1.531    1.590    1.038    1.062    0.960
+3B. Dynamic screening Sommerfeld enhancement (MAPbI3, benchmark err=4.20e-07):
+    +e defect (r_F=58.4 A): s_stat(m_b)=2.658, s_Haken(m_b)=7.408 (2.79x), s_Haken(m_p)=8.677 (3.26x)
+    e-h pair (mu_b=0.067): s_stat=2.168, s_Haken=9.249 (4.27x), s_PB=10.048 (4.63x)
 3C. Kirchartz (2018) Fig. 2a benchmark (dE=0.80 eV): S_HR(pos/neu/neg) = 20.50 / 21.43 / 22.37
-    Normal multiphonon regime (Kirchartz MAPbI3, dE -> dE - E_p,e = 23.03 meV):
-      dE=0.40 eV (S=16.58, E_rel=0.274 eV): C_vib(pol)/C_vib(bare) = 1.200x (e), 1.224x (h)
-      dE=0.60 eV (S=18.93, E_rel=0.312 eV): C_vib(pol)/C_vib(bare) = 1.445x (e), 1.509x (h)
-      dE=0.80 eV (S=20.50, E_rel=0.338 eV): C_vib(pol)/C_vib(bare) = 1.707x (e), 1.821x (h)
-      dE=1.00 eV (S=21.63, E_rel=0.357 eV): C_vib(pol)/C_vib(bare) = 1.989x (e), 2.162x (h)
-      dE=1.20 eV (S=22.50, E_rel=0.371 eV): C_vib(pol)/C_vib(bare) = 2.289x (e), 2.532x (h)
-    1D Quantum FD capture ratios (MAPbI3-e, E_p=23.03 meV):
-      Normal midgap (S=20.5, hw=16.5 meV):                      C_pol/C_bare = 1.526x (acceleration!)
-      Zhang I_i (+/0) (dE=0.48 eV, dQ=15, hw=7/9 meV):          C_pol/C_bare = 0.793x / 0.725x
-      Whalley I_i^OP harm (Eb=595.4->601.5 meV, dEb/dEp=0.266): C_pol/C_bare = 0.798x (Arrh: 0.788x)
-      Whalley I_i^OP anharm (c=0.00156, Vf(0)=2.24 eV, Eb=148.0->156.6 meV, dEb/dEp=0.370): Arrh = 0.718x (strict bound > exp(-Ep/kT)=0.410x)
-    Combined MAPbI3 I_i (+/0) rate-limiting C_n^+ factor:
-      Static eps_s + polaron m_p + vibronic shift: 0.819x to 0.896x (net ~10-18% change)
-      Haken dynamic + polaron m_p + vibronic shift: 2.37x to 2.59x (net ACCELERATION!)
-      Bare tau(N_t=1e15 cm^-3) = 142.9 ns; even extreme diabatic ceiling gives <= 348.2 ns (< 0.35 us).
-3D. Schlipf et al. (2018) EPW (alpha=1.4, lambda=0.28, E_p=19-31 meV): diabatic floor exp(-E_p/kT) = 0.301 to 0.480 (at most 3.32x lifetime gain).
-    Specified Composition & Defect Environment Lifetime Verdict (T = 300 K, N_def = 1e15 cm^-3):
-    Defect Environment                       C_tot    tau_bare    diab_max      pol_range
-    MAPbI3: I_i (+/0/-) [Zhang2020]        7.0e-09    142.86ns    348.22ns  [ 0.82x,  2.59x]
-    MAPbI3: I_i^OP (0/-) [Whalley2021]     1.0e-10  10000.00ns  24375.06ns  [ 0.72x,  0.80x]
-    MAPbI3: V_H(N) [Zhang2022]             1.0e-04      0.01ns      0.02ns  [ 0.41x,  1.13x]
-    FAPbI3: V_H(C) [Zhang2022]             3.2e-08     31.25ns     76.17ns  [ 0.41x,  1.13x]
-    CsPbI3: I_Cs [Zhang2022]               3.8e-10   2631.58ns   4624.29ns  [ 0.57x,  1.08x]
-    CsSnI3: V_I [Zhang2023]                1.1e-14 90909090.91ns 193195591.38ns  [ 0.47x,  1.04x]
-    LLP zero-phonon weight exp(-alpha/2): MAPbI3-e=0.302, MAPbI3-h=0.262, Schlipf(a=1.4)=0.497.
+    MARCUS INVERTED region (E_rel < dE, Q_c < 0; Kirchartz 2018 MAPbI3 traps):
+      dE(eV)  E_rel  CaseA(e)  CaseA+cv  CaseB(e)  CaseB+cv  CaseB(h)
+        0.40  0.274    1.010x    1.105x    1.200x    1.285x    1.224x
+        0.60  0.312    1.020x    1.293x    1.445x    1.788x    1.509x
+        0.80  0.338    1.029x    1.537x    1.707x    2.489x    1.821x
+        1.00  0.357    1.037x    1.852x    1.989x    3.464x    2.162x
+        1.20  0.371    1.044x    2.252x    2.289x    4.810x    2.532x
+    1D Quantum FD & Anharmonic Vibronic Ratios (Case A calibrated vs Case B unrenormalized, +/- LO conv):
+      [MARCUS INVERTED] Kirchartz midgap (S=20.5, E_rel=0.338<0.80): CaseA=1.023x (+cv 1.362x) | CaseB=1.526x (+cv 1.979x)
+      [MARCUS NORMAL]   Zhang I_i hw=7meV (E_rel=1.32>0.48): CaseA=0.988x (+cv 0.906x) | CaseB=0.793x (+cv 0.726x)
+      [MARCUS NORMAL]   Zhang I_i hw=9meV (E_rel=2.18>0.48): CaseA=0.984x (+cv 0.889x) | CaseB=0.725x (+cv 0.655x)
+      [MARCUS NORMAL]   Whalley I_i^OP harm (dEb/dEp=0.266):  CaseA=0.988x (+cv 0.911x) | CaseB=0.798x (+cv 0.735x)
+      [MARCUS NORMAL]   Whalley I_i^OP anharm (dEb/dEp=0.370, Vf(0)=2.24 eV): CaseA=0.983x (+cv 0.888x) | CaseB=0.718x (+cv 0.649x)
+    3-Mode Ab Initio LO Sideband Sensitivity (Schlipf 2018 Eq. 2: 3.9/13.0/20.4 meV, weights 15.1%/63.1%/21.8%, <hw>=13.24 meV):
+      Widths: Frost 1-mode (9.31 meV, a=2.39) std=24.13 meV | 3-mode Schlipf (a=1.40, Ep0=18.88, dF_np=0.57 meV) mean=9.27, std=22.22 meV | 3-mode (a=2.39) mean=15.84, std=29.05 meV
+      Kirchartz Inv (0.80 eV): Schlipf3m(a=1.40) A+cv=1.288x, B+cv=1.772x | 3m(a=2.39) A+cv=1.529x, B+cv=2.196x
+      Zhang I_i (7/9 meV):     Schlipf3m(a=1.40) A+cv=0.912-0.925x, B+cv=0.706-0.769x | 3m(a=2.39) A+cv=0.852-0.874x, B+cv=0.627-0.699x
+      Whalley harm / anharm:   Schlipf3m(a=1.40) A+cv=0.929/0.912x, B+cv=0.776/0.701x | 3m(a=2.39) A+cv=0.880/0.852x, B+cv=0.710/0.622x
 
-[MODULE 4] Radiative k2 Detailed Balance, Langevin Breakdown & Zhang-Zhang-Lin (2018) Audit
-4A. Langevin breakdown in MAPbI3 (300 K): r_C=2.31 nm (eps_s=24.1) / 1.66 nm (eps_s=33.5)
-    l_mfp=34.5 nm (14.9x r_C), lambda_dB=10.6 nm (4.6x r_C) => non-diffusive!
-    k_Langevin(Frost muH=136+94) = 1.73e-05 cm^3/s vs measured k_2 ~ 1e-10 cm^3/s (ratio ~ 5.8e-06).
-4B. van Roosbroeck-Shockley k2^pol/k2^bare (MAPbI3): DOS ratio=0.602, Sommerfeld ratio=1.118, net=0.673x (extreme diabatic floor exp(-(Ep_e+Ep_h)/kT) = 0.151x).
-4C. Audit of Zhang-Zhang-Lin (2018) arXiv:1803.01894:
-    With bare m0=1.0:       B_m=161.0 meV (pub 162), L_m= 6.9 A (pub 6.8), exp(-2Rp/Lm)=2.92e-04, exp(-2*70/kT)=0.0044
-    With actual mu_b=0.067: B_m= 21.5 meV,           L_m=51.6 A (> Rp=28 A!), exp(-2Rp/Lm)=0.338, exp(-(Epe+Eph)/kT)=0.1508
+3D. Combined MAPbI3 I_i (+/0) C_n^+ Model Estimates vs Phenomenological Heuristics (N_def=1e15 cm^-3, bare tau=142.9 ns):
+    Case A (calibrated, static eps_s, shift only):   1.111x to 1.117x -> tau = 127.9-128.6 ns
+    Case A (calibrated, static eps_s, + LO conv):    1.004x to 1.024x -> tau = 139.6-142.3 ns
+    Case A (calibrated, Haken dynamic, + LO conv):   2.90x to 2.96x -> tau = 48.3-49.3 ns
+    Case B (unrenorm.,  static eps_s, shift only):   0.819x to 0.896x -> tau = 159.4-174.4 ns
+    Case B (unrenorm.,  static eps_s, + LO conv):    0.739x to 0.820x -> tau = 174.2-193.2 ns
+    Case B (unrenorm.,  Haken dynamic, shift/+conv): 2.14x to 2.59x (conv: 2.14-2.37x; no-conv: 2.37-2.59x)
+    Heuristic 1 (thermal exp(-Ep/kT) = 0.410):       tau = 348.2 ns (2.44x)
+    Heuristic 2 (LLP Z_p exp(-a/2)   = 0.302):       tau = 472.9 ns (3.31x)
+    Heuristic 3 (product e^-Ep/kT * e^-a/2 = 0.124): tau = 1152.6 ns = 1.15 us (8.07x)
 
-================================================================================
-ALL ASSERTIONS PASSED CLEANLY in 4.19 s.
-================================================================================
+3E. Schlipf et al. (2018) EPW (alpha=1.4, Ep=19-31 meV):
+    exp(-Ep/kT) = 0.301-0.480, exp(-a/2) = 0.497, product = 0.150-0.238 (4.20-6.68x)
+
+    Defect Environment                     tau_bare  tau(e^-Ep)  tau(e^-a/2)   tau(prod)
+    MAPbI3: I_i (+/0/-) [Zhang2020]        142.86ns    348.22ns     472.87ns   1152.62ns
+    MAPbI3: I_i^OP (0/-) [Whalley2021]   10000.00ns  24375.06ns   33100.73ns  80683.22ns
+    MAPbI3: V_H(N) [Zhang2022]               0.01ns      0.02ns       0.03ns      0.08ns
+    FAPbI3: V_H(C) [Zhang2022]              31.25ns     76.17ns     103.44ns    252.14ns
+    CsPbI3: I_Cs [Zhang2022]              2631.58ns   4624.29ns    5160.90ns   9068.89ns
+    CsSnI3: V_I [Zhang2023]              90909090.91ns 193195591.38ns 151376712.25ns 321698447.88ns
+
+3F. Experimental MAPbBr3 (Wenger 2017, Ep0=31.90 meV) vs MAPbI3 / FAPbBr3:
+    MAPbBr3 thin film:      k = 3.6e+07 s^-1 (tau = 27.8 ns); single crystal: k = 2.1e+06 s^-1 (tau = 476 ns, 17.1x ratio at fixed polaron coupling).
+    FAPbBr3 (Zhang 2022 Table I, strictly FAPbBr3, NOT MAPbBr3): A = 1.5-2.1e7 s^-1; MAPbI3: A = 1.4-1.5e7 s^-1; FAPbI3: 0.7e7 s^-1.
+
+[MODULE 4] Radiative k2, Langevin Breakdown & Zhang-Zhang-Lin (2018) Evaluation
+4A. Langevin breakdown (MAPbI3, 300 K): r_C=2.31 nm (es=24.1) / 1.66 nm (es=33.5)
+    l_mfp=34.5 nm (14.9x r_C), lam_dB=10.6 nm (4.6x r_C); k_L=1.73e-05 cm^3/s (k2/kL ~ 5.8e-06).
+4B. van Roosbroeck-Shockley k2^pol/k2^bare (MAPbI3): DOS=0.602 x Sommerfeld=1.118 = 0.673x
+    Heuristics: exp(-(Epe+Eph)/kT)=0.151, exp(-(ae+ah)/2)=0.079, product=0.0120.
+
+4C. Evaluation of Zhang-Zhang-Lin (2018) short-range bare-mass argument (a=6.3 A, 2Rp=56 A = 8.9 a):
+    |V_eh(a)| = 0.352 eV (eps_inf=6.5) / 0.508 eV (eps_inf=4.5) << atomic core scale (~10 eV).
+    Two-band Kane k.p at k=1/a: me_opt=0.208 m0, mh_opt=0.242 m0 -> mu_Kane,opt=0.112 m0 (mu_sec=0.089 m0).
+    Mass Regime                   mu_r/m0  B_m(meV)   L_m(A)  exp(-2Rp/Lm)
+    Bare vacuum m0 (ZZL r<=a)      0.5000     161.0      6.9     2.915e-04
+    Kane non-parabolic (k=1/a)     0.1118      36.0     30.8     1.620e-01
+    Feynman polaron mass mu_p*     0.0931      30.0     37.0     2.198e-01
+    Crystal band mass mu_b         0.0667      21.5     51.6     3.378e-01
+    Kane evanescent in-gap decay ratio kappa_Kane/kappa_par = 0.9933 < 1 (lengthens decay length inside gap).
+    Thermal factor exp(-2Fp/kT): ZZL Fp=70 meV -> 0.0044; Ep0_e+Ep0_h=48.9 meV -> 0.1508; |dF_np,e+h|=2.69 meV -> 0.9012.
+    Converged 1s exciton states (Frost MAPbI3): PB(mu_b) E_1s=-6.59 meV (<r>=90.3 A), Haken(mu_b) E_1s=-14.53 meV (<r>=66.8 A), Haken(mu_p*) E_1s=-28.36 meV (<r>=43.3 A) (vs ZZL B_m=161.0 [pub 162] meV, L_m=6.9 [pub 6.8] A).
+
+====================================================================================
+ALL ASSERTIONS PASSED CLEANLY in 5.97 s.
+====================================================================================

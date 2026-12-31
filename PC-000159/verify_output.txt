@@ -6,18 +6,96 @@ PART I: ARBITRARY 3+N STERILE NEUTRINO THEOREMS & 2025-2026 GLOBAL DATA
       Max violation (averaged D_a >= 2 x_a (1-x_a)):          1.665e-16
       Max violation (averaged P_me <= 2 x_e x_m):             1.665e-16
       Max violation (solar P_ee^sol <= 3+1 limit):            2.220e-16
+      Disappearance ceiling check: D_e <= 4x(1-x) holds for x<=1/2; at x_e=0.6 (3+2), D_e=1.000000 > 4x(1-x)=0.9600
 
 [1.2] Exact LSND Michel+IBD <sin^2(Delta)>_max = 0.8911 (at dm2 = 1.702 eV^2)
+      Unconditional all-3+N, all-CP-phase product floor: x_e x_mu >= 7.407e-04 (central), 5.134e-04 (-1sigma)
       Solar-SSM+KL (x_e=0.025) + MINOS+ (x_mu=0.011): any-dm2 <= 0.980e-3 (+2.05s), avg <= 0.550e-3 (+2.58s)
       Solar-SSM+KL (x_e=0.025) + NOvA26 (x_mu=0.020): any-dm2 <= 1.782e-3 (+1.06s), avg <= 1.000e-3 (+2.02s)
       Solar-indep  (x_e=0.044) + MINOS+ (x_mu=0.011): any-dm2 <= 1.725e-3 (+1.13s), avg <= 0.968e-3 (+2.06s)
+      Solar-indep  (x_e=0.044) + NOvA26 (x_mu=0.020): any-dm2 <= 3.137e-3 (-0.61s), avg <= 1.760e-3 (+1.09s)
 
-[1.3] 3+N Two-Beam Degeneracy-Breaking Bound (MicroBooNE Nature 2025 Table 1):
-      Table 1 delta_BNB = -0.1142, delta_NuMI = -0.0084
-      To hide LSND central (2.64e-3) in BNB (delta_BNB <= +0.05): D_e,min = 0.4132
-        -> x_e >= 0.1170 (ANY 3+N spectrum), x_e >= 0.2339 (high-dm2 averaged)
-      To hide LSND -1sigma (1.83e-3) in BNB (delta_BNB <= +0.05): D_e,min = 0.2711
-        -> x_e >= 0.0731 (ANY 3+N) -- still > Solar 2sigma SSM-indep bound (0.044)!
+[1.3a] Restricted Two-Beam Degeneracy-Breaking Bound (Same-Polarity / CP-Conserving / Averaged):
+       MicroBooNE Table 1: delta_BNB = -0.1142, delta_NuMI = -0.0084
+       Assuming <P_mue>_BNB = 2.64e-3 (same polarity / CP-conserving equal-L/E), delta_BNB <= +0.05:
+         D_e,min = 0.4132 -> x_e >= 0.1170 (all spectra, x_e<=1/2); -1sig (1.83e-3): D_e,min=0.2711 -> x_e >= 0.0731
+       Non-degenerate averaged regime (Delta_k1, |Delta_kj| >> 1; CP asymmetry = 0):
+         Splitting x_e across N>1 states INCREASES <D_e>_avg and RELAXES the BNB cancellation floor:
+           N=  1: x_e >= 0.2916 (central) / 0.1617 (-1s) | <D_e>_avg(0.044)=0.08413, max(x=0.5)=0.5000
+           N=  2: x_e >= 0.2556 (central) / 0.1531 (-1s) | <D_e>_avg(0.044)=0.08510, max(x=0.5)=0.6250
+           N=  3: x_e >= 0.2474 (central) / 0.1507 (-1s) | <D_e>_avg(0.044)=0.08542, max(x=0.5)=0.6667
+           N=  5: x_e >= 0.2416 (central) / 0.1488 (-1s) | <D_e>_avg(0.044)=0.08568, max(x=0.5)=0.7000
+           N= 10: x_e >= 0.2376 (central) / 0.1475 (-1s) | <D_e>_avg(0.044)=0.08587, max(x=0.5)=0.7250
+           N=inf: x_e >= 0.2339 (central) / 0.1462 (-1s) | <D_e>_avg(0.044)=0.08606, max(x=0.5)=0.7500
+
+[1.3b] Exact Verification of Unitary 3+2 CP-Violating Counterexample (cf. arXiv:0705.0107):
+       x_e = x_mu = 0.04, Delta_4 = pi/4, Delta_5 = 3pi/4, delta = -0.500pi (phi = +0.500pi)
+       ||U5 U5^dag - I||_max = 4.44e-16
+       P(nu_mu->nu_e) = 1.206e-35, P(nubar_mu->nubar_e) = 0.003200, D_e = D_mu = 0.078400
+       Maltoni-Schwetz Eq.(A2) dP_CP = 0.003200; D_e = (1-x_e)S_e (0.0768) + x_e^2(1-|z_e|^2) (0.0016)
+
+[1.3c] Separate nu/nubar L/E-Averaged Analysis (LSND + MicroBooNE HEPData 166435 BNB & NuMI):
+       Mean L/E [m/MeV]: LSND=0.714, BNB_numu=0.705, BNB_nue=0.495, NuMI_numu=1.003, NuMI_nue=0.805
+       Explicit 5x5 unitary 3+2 CPV benchmarks at (x_e=0.044, x_mu=0.020):
+         [r_BNB=0.0057, pure nu         ] dm=(1.254,2.142), del=1.583pi | <Pbar_LSND>=2.467e-3, <Pnu_BNB>=0.800e-3, <De_BNB>=0.0903, dBNB=+0.0500, dNuMI=-0.0861
+         [r_BNB=0.0057, 97% nu+3% nubar ] dm=(1.248,2.150), del=1.573pi | <Pbar_LSND>=2.440e-3, <Pnu_BNB>=0.764e-3, <De_BNB>=0.0902, dBNB=+0.0500, dNuMI=-0.0864
+         [r_eff=0.0074, 97% nu+3% nubar ] dm=(1.315,2.117), del=1.636pi | <Pbar_LSND>=2.605e-3, <Pnu_BNB>=1.017e-3, <De_BNB>=0.0917, dBNB=+0.0500, dNuMI=-0.0923
+       Explicit 6x6 unitary 3+3 CPV benchmarks at (x_e=0.044, x_mu=0.020):
+         [3+3 r_BNB=0.0057, pure nu         ] <Pbar_LSND>=2.469e-3 (2.4691e-3), <Pnu_BNB>=0.800e-3, <De_BNB>=0.0904, dBNB=+0.0500, dNuMI=-0.0868
+         [3+3 r_BNB=0.0057, 97% nu+3% nubar ] <Pbar_LSND>=2.442e-3 (2.4422e-3), <Pnu_BNB>=0.764e-3, <De_BNB>=0.0903, dBNB=+0.0500, dNuMI=-0.0870
+       Separate-L/E minimum x_e floors (97% nu + 3% nubar BNB, verified with exact 5x5 unitary U):
+       --- LSND central (2.64e-3) | r_BNB=0.0057, dBNB<=+0.05 ---
+         3+1 (exact 1D scan)        : min x_e=0.1533 (xm=0.0068, dm2=5.56) | PB=1.933e-3, DeB=0.2891, dNuMI=-0.2051
+         3+2 CPC (xm<=0.50)         : min x_e=0.1090 (alg=0.0015, xm=0.5000) | PnuB=1.768e-3, DeB=0.2603, dBNB=+0.0500, dNuMI=-0.1675
+         3+2 CPV (MINOS+ xm<=0.011) : min x_e=0.0784 (alg=0.0673, xm=0.0110) | PnuB=1.170e-3, DeB=0.1602, dBNB=+0.0500, dNuMI=-0.1653
+         3+2 CPV (NOvA26 xm<=0.020) : min x_e=0.0480 (alg=0.0370, xm=0.0200) | PnuB=0.805e-3, DeB=0.0981, dBNB=+0.0500, dNuMI=-0.0942
+         3+2 CPV (xm<=0.500)        : min x_e=0.0063 (alg=0.0015, xm=0.5000) | PnuB=0.273e-3, DeB=0.0090, dBNB=+0.0500, dNuMI=+0.0162
+       --- LSND central (2.64e-3) | r_BNB=0.0057, dBNB<=+0.008 ---
+         3+1 (exact 1D scan)        : min x_e=0.1817 (xm=0.0057, dm2=5.56) | PB=1.933e-3, DeB=0.3311, dNuMI=-0.2414
+         3+2 CPC (xm<=0.50)         : min x_e=0.1295 (alg=0.0015, xm=0.5000) | PnuB=1.771e-3, DeB=0.3027, dBNB=+0.0080, dNuMI=-0.2013
+         3+2 CPV (MINOS+ xm<=0.011) : min x_e=0.0828 (alg=0.0673, xm=0.0110) | PnuB=0.968e-3, DeB=0.1679, dBNB=+0.0080, dNuMI=-0.1756
+         3+2 CPV (NOvA26 xm<=0.020) : min x_e=0.0531 (alg=0.0370, xm=0.0200) | PnuB=0.612e-3, DeB=0.1071, dBNB=+0.0080, dNuMI=-0.1061
+         3+2 CPV (xm<=0.500)        : min x_e=0.0268 (alg=0.0015, xm=0.5000) | PnuB=0.320e-3, DeB=0.0580, dBNB=+0.0080, dNuMI=-0.0448
+       --- LSND central (2.64e-3) | r_eff=0.0074, dBNB<=+0.05 ---
+         3+1 (exact 1D scan)        : min x_e=0.1061 (xm=0.0098, dm2=5.56) | PB=1.933e-3, DeB=0.2112, dNuMI=-0.1508
+         3+2 CPC (xm<=0.50)         : min x_e=0.0765 (alg=0.0015, xm=0.5000) | PnuB=1.767e-3, DeB=0.1888, dBNB=+0.0500, dNuMI=-0.1221
+         3+2 CPV (MINOS+ xm<=0.011) : min x_e=0.0737 (alg=0.0673, xm=0.0110) | PnuB=1.484e-3, DeB=0.1531, dBNB=+0.0500, dNuMI=-0.1621
+         3+2 CPV (NOvA26 xm<=0.020) : min x_e=0.0447 (alg=0.0370, xm=0.0200) | PnuB=1.026e-3, DeB=0.0931, dBNB=+0.0500, dNuMI=-0.0937
+         3+2 CPV (xm<=0.500)        : min x_e=0.0029 (alg=0.0015, xm=0.5000) | PnuB=0.353e-3, DeB=0.0049, dBNB=+0.0500, dNuMI=+0.0102
+       --- LSND -1sigma (1.83e-3) | r_BNB=0.0057, dBNB<=+0.05 ---
+         3+1 (exact 1D scan)        : min x_e=0.0915 (xm=0.0078, dm2=5.59) | PB=1.336e-3, DeB=0.1844, dNuMI=-0.1290
+         3+2 CPC (xm<=0.50)         : min x_e=0.0660 (alg=0.0010, xm=0.5000) | PnuB=1.225e-3, DeB=0.1649, dBNB=+0.0500, dNuMI=-0.1038
+         3+2 CPV (MINOS+ xm<=0.011) : min x_e=0.0528 (alg=0.0467, xm=0.0110) | PnuB=0.901e-3, DeB=0.1110, dBNB=+0.0500, dNuMI=-0.1136
+         3+2 CPV (NOvA26 xm<=0.020) : min x_e=0.0319 (alg=0.0257, xm=0.0200) | PnuB=0.640e-3, DeB=0.0665, dBNB=+0.0500, dNuMI=-0.0629
+         3+2 CPV (xm<=0.500)        : min x_e=0.0019 (alg=0.0010, xm=0.5000) | PnuB=0.268e-3, DeB=0.0032, dBNB=+0.0500, dNuMI=+0.0119
+       --- LSND -1sigma (1.83e-3) | r_BNB=0.0057, dBNB<=+0.008 ---
+         3+1 (exact 1D scan)        : min x_e=0.1152 (xm=0.0062, dm2=5.56) | PB=1.340e-3, DeB=0.2271, dNuMI=-0.1652
+         3+2 CPC (xm<=0.50)         : min x_e=0.0844 (alg=0.0010, xm=0.5000) | PnuB=1.228e-3, DeB=0.2074, dBNB=+0.0080, dNuMI=-0.1375
+         3+2 CPV (MINOS+ xm<=0.011) : min x_e=0.0568 (alg=0.0467, xm=0.0110) | PnuB=0.696e-3, DeB=0.1182, dBNB=+0.0080, dNuMI=-0.1235
+         3+2 CPV (NOvA26 xm<=0.020) : min x_e=0.0363 (alg=0.0257, xm=0.0200) | PnuB=0.440e-3, DeB=0.0744, dBNB=+0.0080, dNuMI=-0.0735
+         3+2 CPV (xm<=0.500)        : min x_e=0.0173 (alg=0.0010, xm=0.5000) | PnuB=0.220e-3, DeB=0.0374, dBNB=+0.0080, dNuMI=-0.0280
+       --- LSND -1sigma (1.83e-3) | r_eff=0.0074, dBNB<=+0.05 ---
+         3+1 (exact 1D scan)        : min x_e=0.0628 (xm=0.0114, dm2=5.59) | PB=1.336e-3, DeB=0.1305, dNuMI=-0.0913
+         3+2 CPC (xm<=0.50)         : min x_e=0.0453 (alg=0.0010, xm=0.5000) | PnuB=1.224e-3, DeB=0.1154, dBNB=+0.0500, dNuMI=-0.0723
+         3+2 CPV (MINOS+ xm<=0.011) : min x_e=0.0497 (alg=0.0467, xm=0.0110) | PnuB=1.145e-3, DeB=0.1061, dBNB=+0.0500, dNuMI=-0.1113
+         3+2 CPV (NOvA26 xm<=0.020) : min x_e=0.0298 (alg=0.0257, xm=0.0200) | PnuB=0.819e-3, DeB=0.0633, dBNB=+0.0500, dNuMI=-0.0628
+         3+2 CPV (xm<=0.500)        : min x_e=0.0016 (alg=0.0010, xm=0.5000) | PnuB=0.360e-3, DeB=0.0030, dBNB=+0.0500, dNuMI=+0.0077
+       NuMI point-target (L=679 m) vs decay-pipe ([600,679] m) max |ddelta_NuMI|: CPV=0.0018, CPC=0.0060
+       MicroBooNE Table 1 total constrained fractional errors: BNB=6.29%, NuMI=6.19% (unconstrained NuMI=26.07%)
+       NuMI constrained -2sigma lower bound: delta_NuMI >= -0.1322 (obs -0.0084)
+       NuMI tension at min-x_e MINOS+ central (x_e=0.0784): dNuMI=-0.1653 (-2.5353s -> -2.54s constrained)
+       NuMI tension at unconstrained 3+2 CPV (dBNB<=+0.008): dNuMI=-0.0448 (-0.59s constrained)
+       Least-negative NuMI in 3+2 CPV (LSND central, MINOS+ xm<=0.011, x_e<=0.25): max dNuMI=-0.1418 (-0.14180, -2.16s constrained) at x_e=0.0998
+       Least-negative NuMI in 3+2 CPV (LSND central, NOvA26 xm<=0.020, x_e<=0.25): max dNuMI=-0.0849 (-0.08492, -1.24s constrained) at x_e=0.0615
+       Least-negative NuMI in 3+2 CPV (LSND -1sigma, MINOS+ xm<=0.011, x_e<=0.25): max dNuMI=-0.0971 (-0.09706, -1.43s constrained) at x_e=0.0675
+       Least-negative NuMI in 3+2 CPV (LSND -1sigma, NOvA26 xm<=0.020, x_e<=0.25): max dNuMI=-0.0560 (-0.05604, -0.77s constrained) at x_e=0.0408
+       Explicit 6x6 unitary 3+3 CPV benchmarks (exact LSND target):
+         [3+3 CPV unconst (dBNB<=+0.05, xm=0.50)  ] x_e=0.0026, x_mu=0.500 | <Pbar_LSND>=2.6400e-3, <Pnu_BNB>=0.2603e-3 (rat=0.0986), DeB=0.0051, dBNB=+0.0500, dNuMI=+0.0105
+         [3+3 CPV unconst (dBNB<=+0.008, xm=0.50) ] x_e=0.0069, x_mu=0.500 | <Pbar_LSND>=2.6400e-3, <Pnu_BNB>=0.0672e-3 (rat=0.0255), DeB=0.0147, dBNB=+0.0080, dNuMI=-0.0000
+         [3+3 CPV low-app (xm=0.25, Pnu/PL=0.015) ] x_e=0.0212, x_mu=0.250 | <Pbar_LSND>=2.6400e-3, <Pnu_BNB>=0.0404e-3 (rat=0.0153), DeB=0.0236, dBNB=-0.0033, dNuMI=-0.0109
+         [3+3 CPV MINOS+  (central, xm=0.011)     ] x_e=0.0784, x_mu=0.011 | <Pbar_LSND>=2.6400e-3, <Pnu_BNB>=1.1695e-3 (rat=0.4430), DeB=0.1601, dBNB=+0.0500, dNuMI=-0.1653
+         [3+3 CPV MINOS+  (-1sigma, xm=0.011)     ] x_e=0.0528, x_mu=0.011 | <Pbar_LSND>=1.8300e-3, <Pnu_BNB>=0.9006e-3 (rat=0.4921), DeB=0.1110, dBNB=+0.0500, dNuMI=-0.1136
+         [3+3 CPV NOvA26  (central, xm=0.020)     ] x_e=0.0479, x_mu=0.020 | <Pbar_LSND>=2.6400e-3, <Pnu_BNB>=0.8066e-3 (rat=0.3055), DeB=0.0983, dBNB=+0.0500, dNuMI=-0.0951
 
 [1.4] Reactor Antineutrino Anomaly (28 measurements, Giunti et al. arXiv:2605.10353 Table I):
       HM  : R_bf = 0.9341 (+0.0242/-0.0231), RAA = 2.61 sigma (chi2=20.28/27)
@@ -30,14 +108,14 @@ PART I: ARBITRARY 3+N STERILE NEUTRINO THEOREMS & 2025-2026 GLOBAL DATA
       [Overlap [0.105,9.75]] GA(HeT) vs uB-2025             (2 dof): chi2_PG= 11.74 (2.99s, p=2.82e-03), bf=(s22=0.165, dm2=1.14)
       [Overlap [0.105,9.75]] GA(p,n) vs uB+PROSPECT+STEREO  (2 dof): chi2_PG= 15.14 (3.47s, p=5.16e-04), bf=(s22=0.154, dm2=0.66)
       [Overlap [0.105,9.75]] GA(HeT) vs uB+PROSPECT+STEREO  (2 dof): chi2_PG= 14.18 (3.34s, p=8.33e-04), bf=(s22=0.134, dm2=0.66)
-      [Overlap [0.105,9.75]] GA(p,n) vs CEA-RAA             (2 dof): chi2_PG=  9.39 (2.61s, p=9.14e-03), bf=(s22=0.154, dm2=1.14)
+      [Overlap [0.105,9.75]] GA(p,n) vs CEA-RAA             (1 dof): chi2_PG=  9.39 (3.06s, p=2.18e-03), bf=(s22=0.154, dm2=1.14)
       [Overlap [0.105,9.75]] GA(p,n) vs CEA vs uB+PROSP+ST  (3 dof): chi2_PG= 16.38 (3.31s, p=9.49e-04), bf=(s22=0.117, dm2=0.71)
       [Overlap [0.105,9.75]] GA(HeT) vs CEA vs uB+PROSP+ST  (3 dof): chi2_PG= 14.77 (3.09s, p=2.02e-03), bf=(s22=0.109, dm2=0.71)
       [Full    [0.105,95.0]] GA(p,n) vs uB-2025             (2 dof): chi2_PG= 10.95 (2.86s, p=4.19e-03), bf=(s22=0.176, dm2=1.14)
       [Full    [0.105,95.0]] GA(HeT) vs uB-2025             (2 dof): chi2_PG= 11.74 (2.99s, p=2.82e-03), bf=(s22=0.165, dm2=1.14)
       [Full    [0.105,95.0]] GA(p,n) vs uB+PROSPECT+STEREO  (2 dof): chi2_PG= 14.86 (3.43s, p=5.93e-04), bf=(s22=0.203, dm2=55.11)
       [Full    [0.105,95.0]] GA(HeT) vs uB+PROSPECT+STEREO  (2 dof): chi2_PG= 15.56 (3.53s, p=4.18e-04), bf=(s22=0.176, dm2=55.11)
-      [Full    [0.105,95.0]] GA(p,n) vs CEA-RAA             (2 dof): chi2_PG=  9.39 (2.61s, p=9.14e-03), bf=(s22=0.154, dm2=1.14)
+      [Full    [0.105,95.0]] GA(p,n) vs CEA-RAA             (1 dof): chi2_PG=  9.39 (3.06s, p=2.18e-03), bf=(s22=0.154, dm2=1.14)
       [Full    [0.105,95.0]] GA(p,n) vs CEA vs uB+PROSP+ST  (3 dof): chi2_PG= 17.93 (3.51s, p=4.55e-04), bf=(s22=0.134, dm2=55.11)
       [Full    [0.105,95.0]] GA(HeT) vs CEA vs uB+PROSP+ST  (3 dof): chi2_PG= 16.91 (3.37s, p=7.39e-04), bf=(s22=0.117, dm2=55.11)
 
@@ -56,7 +134,7 @@ PART I: ARBITRARY 3+N STERILE NEUTRINO THEOREMS & 2025-2026 GLOBAL DATA
       [Caveat: strongly driven by +24-26% NuMI CC numu and +10% BNB numu FC excesses in HEPData 166435.]
 
 ==============================================================================
-PART II: GALLIUM ANOMALY QUANTUM NO-GO THEOREM & ENERGY-DEPENDENT SOLAR LAW
+PART II: GALLIUM ANOMALY QUANTUM BOUNDS & ENERGY-DEPENDENT SOLAR LAW
 ==============================================================================
 [2.1] Exact SU(2) Wigner-Eckart Schur's Lemma Intertwiner (3/2^- -> 1/2^-):
       Tr(W^dag W) = 2.000000000000, singular values = [0.81649658 0.81649658 0.81649658 0.        ]
@@ -64,6 +142,7 @@ PART II: GALLIUM ANOMALY QUANTUM NO-GO THEOREM & ENERGY-DEPENDENT SOLAR LAW
       Exact saturation by 1p3/2 -> 1p1/2 single-nucleon transition: |RME| = 2.309401076759
 
 [2.2] Screened 2pF Dirac-Coulomb Benchmarks (vs Cadeddu PRD 2026 Table II):
+      Central potential: V_nuc(0) = -14.00 MeV, V_el(0) = +4.13 keV (Z_Ge - 1 = 31 spectator electrons)
       F(0): Cr-747=2.7866 (pub 2.786), Cr-427=3.3372 (pub 3.338), Ar-811=2.7442 (pub 2.743)
       Coulomb-curvature cancellation across [0, R_box=5.205 fm]:
         g_{-1}^2 drop = 3.76%, while K_{IBD,1}/K_EC variation = 0.1748% (~95% cancellation!)
@@ -75,6 +154,9 @@ PART II: GALLIUM ANOMALY QUANTUM NO-GO THEOREM & ENERGY-DEPENDENT SOLAR LAW
       DG  : Cr_BF/DB=0.8342 (pub 0.8371), L1=  35.56 ( 0.43x All-71), |int C|/L1= 2.786%, max|C|/C_QM(<=10fm)=337.71x at r=10.00fm
       mDG : Cr_BF/DB=0.8489 (pub 0.8523), L1=  86.78 ( 1.05x All-71), |int C|/L1= 1.227%, max|C|/C_QM(<=10fm)=  2.68x at r=1.88fm
       mTG : Cr_BF/DB=0.8278 (pub 0.8314), L1=1088.71 (13.18x All-71), |int C|/L1= 0.141%, max|C|/C_QM(<=10fm)= 43.67x at r=1.50fm
+      Shape-free 2nd-moment check for DG: <r^2>^(1/2)_|C| = 6.870 fm, int r^2|C|dr = 1678.1 fm^2
+        Point-proton R_p=3.957 fm: RHS=1293.7 fm^2 (dRnp=0, 1.30x), 1391.8 fm^2 (dRnp=+0.3 fm, 1.21x)
+        Conservative R_ch=4.032 fm: RHS=1343.1 fm^2 (dRnp=0, 1.25x), 1443.0 fm^2 (dRnp=+0.3 fm, 1.16x)
 
 [2.4] Exact Fenchel-Rockafellar Primal-Dual Global Lower Bounds (sigma_gs^BF / sigma_gs^db):
       All-71 (2pF, dRnp=0.0 fm)        | 51Cr >= 0.88043 (gap 1.2e-07) | 37Ar >= 0.86162 (gap 1.2e-07)
@@ -88,8 +170,16 @@ PART II: GALLIUM ANOMALY QUANTUM NO-GO THEOREM & ENERGY-DEPENDENT SOLAR LAW
       56Ni-core (proportional 2pF)     | 51Cr >= 0.97633 (gap 2.8e-09) | 37Ar >= 0.97250 (gap 1.8e-09)
       All-71 (bare Coulomb unscreened) | 51Cr >= 0.87694 (gap 1.3e-07)
       All-71 (diffuseness a=0.57 fm)   | 51Cr >= 0.87701 (gap 1.3e-07)
+      All-71 (point-proton 2pF, Rp=3.957) | 51Cr >= 0.88469 (gap 1.3e-07)
+      All-71 (3pF central dep., w=+0.20) | 51Cr >= 0.88101 (gap 6.2e-08)
+      Pointwise max|C|/C_QM (<=10 fm) under dRnp=+0.3 fm : DG=252.63x, mDG=3.04x, mTG=49.58x
+      Pointwise max|C|/C_QM (<=10 fm) under a=0.57 fm    : DG=171.21x, mDG=2.55x, mTG=41.33x
+      Pointwise max|C|/C_QM (<=10 fm) under pt-p Rp=3.957: DG=581.87x, mDG=2.58x, mTG=41.93x
+      Pointwise max|C|/C_QM (<=10 fm) under 3pF w=+0.20  : DG=234.14x, mDG=2.74x, mTG=45.15x
 
 [2.5] Exact Residual Gallium Anomaly Significance (Cadeddu PRD 2026 Table IV Covariance):
+      [Note: All-71 bound allows 12.0%-13.8% reduction -> leaves 1.71s/2.00s/0.07s (does NOT close general 1-body BF);
+       stronger exclusions below are STRICTLY CONDITIONAL on an inert 40Ca or 56Ni core.]
       Baseline DB (1.0000)            : (p,n)=5.44s | (3He,t)=4.59s | gs-only=3.80s
       All-71 (2pF, dRnp=0.0 fm)       : (p,n)=1.71s | (3He,t)=2.00s | gs-only=0.07s
       40Ca-core (shape-free box+L1)   : (p,n)=2.70s | (3He,t)=2.71s | gs-only=0.96s
@@ -104,7 +194,8 @@ PART II: GALLIUM ANOMALY QUANTUM NO-GO THEOREM & ENERGY-DEPENDENT SOLAR LAW
       mTG          | 0.9605 0.7935 0.7448 0.6493 0.6242 |    61.08  -1.49 |    60.67  -1.61
       All-71 opt   | 0.9754 0.8533 0.8108 0.7311 0.7083 |    63.01  -0.92 |    62.72  -1.01
       56Ni opt     | 0.9896 0.9364 0.9168 0.8807 0.8700 |    65.54  -0.17 |    65.41  -0.21
+      Flat -20% gs | 0.8000 0.8000 0.8000 0.8000 0.8000 |    55.14  -3.26 |    54.81  -3.36
 
 ==============================================================================
-ALL ASSERTIONS PASSED CLEANLY! Total runtime: 48.69 s
+ALL ASSERTIONS PASSED CLEANLY! Total runtime: 109.33 s
 ==============================================================================
