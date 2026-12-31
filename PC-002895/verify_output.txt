@@ -1,13 +1,13 @@
 ==============================================================================
-PC-002895 (PC-2895) STANDALONE VERIFICATION SUITE
+PC-002895 (PC-2895) STANDALONE VERIFICATION SUITE (REVISED)
 ==============================================================================
 
-[1] Benchmark: 4-loop Rapidity Anomalous Dimension (Duhr-Mistlberger-Vita 2205.02242)
-  All 6 (q/g, nf=3,4,5) 2-, 3-, 4-loop coefficients match 2205.02242 to <5e-4.
+[1] Benchmark: 4-loop Rapidity Anomalous Dimension (Duhr-Mistlberger-Vita 2205.02242 Eq. (11))
+  All 6 (q/g, nf=3,4,5) 2-, 3-, 4-loop coefficients match 2205.02242 Eq. (11) to <1e-4 (2,3-loop) / <5e-4 (4-loop).
   4-loop alpha_s: alpha_s(2 GeV) = 0.30297, alpha_s(20 GeV) = 0.15344, alpha_s(M_Z) = 0.11800
   4-loop perturbative Casimir breaking at b_T=0.76 GeV^-1, mu=2 GeV: D_g/(9/4 D_q) = 0.97464
 
-[2] 4-loop + 2026 Lattice QCD (2607.24587) Gluon CS Kernel Fit & Casimir Test
+[2] 4-loop + 2026 Lattice QCD (2607.24587 Fig. 3) Gluon CS Kernel Fit & Casimir Test
   Conservative (b_T >= 0.30 fm, 3 pts, rho=0.0):
     kappa_g = 2.90 +/- 1.17 (chi2=0.40/2; vs 9/4: +0.55s; vs 1.0: +1.61s)
     c0_g    = 0.2326 +/- 0.0936 GeV^2 (c0_g/c0_q = 2.71 +/- 1.09, chi2=0.31/2)
@@ -17,35 +17,52 @@ PC-002895 (PC-2895) STANDALONE VERIFICATION SUITE
   Path-independence verification R_g((2,4)->(20,400)): max rel diff = 1.86e-16
   Transfer R_g(b_T=1.5; (2,4)->(20,400)): Unscaled=0.1182, Casimir=0.0592, Lat-2026=0.0374 [0.0188, 0.0741] (Lat/CS=0.630)
 
-[3] Exact Algebraic Audits & Published Benchmark Verification
-  2603.00375 Figs. 3-4 gluon asymmetry A_g(r_T=1.0..2.0): [1.425, 1.554, 1.619, 1.517, 1.416] (EXCEEDS +1.000!)
-  At r_T=1.5 GeV: A_g=+1.6186, A_tot=+0.5248 vs unitarity ceiling [-0.2332, +0.3457]
-  Microscopic BPV-sea/g(xi,20 GeV): xi=0.4: 3.21x, xi=0.5: 12.85x, xi=0.6: 43.48x, xi=0.7: 147.10x, xi=0.8: 622.52x
-  Exact Abel limit verified: lim_{eps->0+} int_0^inf e^(-eps z) (z/2) J_2(z) dz = 1.000000 (not 1/2).
-  2607.01866 Eq. (2159) verified: beta1_BSR = +1.6010 (closure 2.0e-12), x_peak = 0.3048
+[3] Published-Curve Unitarity Audit & Proved Algebraic Identities
+  2603.00375 Figs. 3-5 & 8 M-scheme (corrected PUB_UQ, PUB_TQ; cross-checked to <5e-5):
+    r_T=1.0 GeV: U_g=0.44389, U_q=1.14607, T_g=0.31625, T_q=0.06473 | f_g=0.2792, A_g=+1.4249, A_q=+0.1130, A_q,only=+0.0814, A_tot=+0.4792 > ceil [-0.1978, +0.3606]
+    r_T=1.2 GeV: U_g=0.46360, U_q=1.27167, T_g=0.36026, T_q=0.08165 | f_g=0.2672, A_g=+1.5542, A_q=+0.1284, A_q,only=+0.0941, A_tot=+0.5093 > ceil [-0.1731, +0.3613]
+    r_T=1.5 GeV: U_g=0.45458, U_q=1.39152, T_g=0.36788, T_q=0.10128 | f_g=0.2462, A_g=+1.6185, A_q=+0.1456, A_q,only=+0.1097, A_tot=+0.5083 > ceil [-0.1365, +0.3560]
+    r_T=1.8 GeV: U_g=0.40954, U_q=1.44306, T_g=0.31074, T_q=0.11062 | f_g=0.2211, A_g=+1.5175, A_q=+0.1533, A_q,only=+0.1194, A_tot=+0.4549 > ceil [-0.1016, +0.3405]
+    r_T=2.0 GeV: U_g=0.36814, U_q=1.44181, T_g=0.26069, T_q=0.11313 | f_g=0.2034, A_g=+1.4163, A_q=+0.1569, A_q,only=+0.1250, A_tot=+0.4131 > ceil [-0.0784, +0.3284]
+  2603.00375 CCS-scheme A_g(1.0..2.0): [1.0366, 1.1612, 1.2772, 1.3086, 1.2867] (EXCEEDS +1.000!)
+    At r_T=1.5 GeV (CCS): f_g=0.2213, A_q=+0.2927, A_g=+1.2772, A_tot=+0.5105 > ceil [+0.0066, +0.4492]
+  Microscopic |f1T_BPV-sea(xi,0)|/g(xi,20 GeV): xi=0.4: 3.21x, xi=0.5: 12.85x, xi=0.6: 43.48x, xi=0.7: 147.10x, xi=0.8: 622.52x
+    vs g(xi,2 GeV): xi=0.4: 1.27x, xi=0.5: 4.00x, xi=0.6: 9.35x, xi=0.7: 19.80x, xi=0.8: 46.81x
+    Direct k_T-space MR ratio (k_T/M_p)|f1T|/f1 at (20,20) GeV [e^-0.5b^2 / ART25-sea]: xi=0.4: 1.03x/0.83x, xi=0.5: 3.84x/3.09x, xi=0.6: 11.54x/9.22x, xi=0.7: 33.40x/26.52x
+  Proved Abel limit verified: lim_{eps->0+} int_0^inf e^(-eps z) (z/2) J_2(z) dz = 1.000000 (Gaussian check: moment/M = 1.000000).
+  2607.01866 Eq. (7.22) verified: beta1_BSR = +1.6010 (closure 2.0e-12), x_peak = 0.3048
+  Table 7 prefactor audit: mu=1 GeV total [pi*M/2] = -37.26 MeV -> mu=2 GeV Table 7 = -25.7 MeV (evol ratio 0.690, g ratio 0.665)
   Corrected <k_x,g>(2 GeV) [pi*M]: BSR = -16.4 MeV (+8.8/-10.4), unconstrained = -68.0 +/- 27.4 MeV
-  2605.07516 Eq. (553) Bessel resummation vs 20-term series: max rel diff = 1.15e-16
+  2605.07516 Eq. (50) Bessel resummation vs 20-term series: max rel diff = 1.15e-16
   Hadron-mass shifts at b_T=1.0, 2.0 GeV^-1: x=0.15 (-1.74%, -6.90%), x=0.30 (-0.79%, -3.13%)
 
 [4] Unified World Bounds on f_{1T}^{\perp g,WW[+,+](1)}(x) at mu = 2 GeV
-  x=0.15 concordance: PV26-BSR = +0.02277 vs RHIC CGI-GPM(N=-0.01) = +0.02390 (agreement 4.7%)
-  x=0.40 positivity audit: PV26-unconst = 0.19101 > MR Gaussian ceiling 0.16703; PV26-BSR = 0.05183 (safe)
+  x=0.15 concordance: PV26-BSR = +0.02277 vs RHIC CGI-GPM band [-0.11950, +0.02390] (N=-0.01 endpoint agreement 4.7%)
+  x=0.40 MR Gaussian positivity audit (uniform 1->2 GeV scaling): PV26-unconst = 0.19101 vs ceil 0.16703 (<k_T^2>=1 GeV^2, exceeds) / 0.23622 (<k_T^2>=2 GeV^2, safe); PV26-BSR = 0.05183 (safe)
   Small-x constraint: flat N_g^(f)=-0.01 on [1e-3,0.4] yields <k_x,g> = -53.3 MeV (3.3x BSR -16.4 MeV -> requires small-x suppression)
 
 [5] k_T-Space WW Gluon Sivers & Separation of UV (mu) vs CS (zeta) Evolution (x=0.30, PV26-BSR)
   Pure UV invariance (sqrt(z)=20, mu=5,20,50): kT_pk = 1.543, 1.543, 1.543 GeV; A_g(pk) = +2.12%, +2.12%, +2.12%
   Pure CS shift (mu=20, sqrt(z)=5,20,60):      kT_pk = 0.871, 1.543, 2.414 GeV; A_g(1.0) = +6.40%, +1.57%, +0.63%
-  At (2,2) GeV (NP-shape dominated):   kT_pk = 0.622 (EKT), 0.299 (BPV), 0.224 (ART25); A_g(1.0,ART25) = +70.24%
-  At (20,20) GeV (CS-kernel dominated): kT_pk = 0.946 (Unsc), 1.369 (CS), 1.543 (Lat-26 EKT), 1.568 (Lat-26 BPV)
+  At (2,2) GeV (NP-shape dominated):   kT_pk = 0.622 (EKT), 0.299 (BPV), 0.224 (ART25-sea); A_g(1.0,ART25-sea) = +70.24%
+  At (20,20) GeV (CS-kernel dominated): kT_pk = 0.946 (Unsc), 1.369 (CS), 1.543 (Lat-26 EKT; artemide e^-0.5b^2 ratio +2.32%), 1.568 (Lat-26 BPV)
   At (125,125) GeV:                     kT_pk = 2.688 (CS) -> 3.136 GeV (Lat-26, +16.7%)
 
-[6] Corrected M-Scheme EIC SIDIS Dijet Asymmetries (2603.00375 Benchmark & p_T=8 GeV)
-  p_T=20 GeV, r_T=1.5 GeV (NLO-wt): U_g(Lat/CS) = 0.879 (-12.1%)
-    PV26-BSR (CS):       A_g = -2.58%, A_tot = +4.88% (quark-only +5.63%)
-    PV26-BSR (Lat-2026): A_g = -2.14% [-2.83%, -1.73%], A_tot = +5.27%
-    PV26-unc (Lat-2026): A_g = -7.89%, A_tot = +3.75%
-    RHIC CGI (Lat-2026): A_g in [-0.15%, +0.73%]; evolved MR-sat |A_g| <= 8.13%
-  p_T=8 GeV, r_T=1.0 GeV: f_g = 0.449 (CS) -> 0.412 (Lat-26, U_g ratio 0.859), A_g(BSR,Lat) = -0.22%, A_tot(MR-sat+) = -3.45%
+[6] Dijet Code Benchmark Validation & Inverse-Hankel Diagnostic vs 2603.00375 (BPV-sea, p_T=20 GeV)
+  Comparison across r_T (published M-scheme vs LO printed-formula code with BPV-sea):
+    r_T=1.0: pub (Ag=1.4249, At=0.4792, fg=0.2792) | LO-sea (Ag=0.5237, At=0.2055, fg=0.1674) | LO-exp+bmax (Ag=0.6683, At=0.2335, fg=0.1404)
+    r_T=1.2: pub (Ag=1.5542, At=0.5093, fg=0.2672) | LO-sea (Ag=0.6216, At=0.2430, fg=0.1685) | LO-exp+bmax (Ag=0.7770, At=0.2743, fg=0.1446)
+    r_T=1.5: pub (Ag=1.6185, At=0.5083, fg=0.2462) | LO-sea (Ag=0.7615, At=0.2955, fg=0.1701) | LO-exp+bmax (Ag=0.9188, At=0.3291, fg=0.1513)
+    r_T=1.8: pub (Ag=1.5175, At=0.4549, fg=0.2211) | LO-sea (Ag=0.8916, At=0.3425, fg=0.1715) | LO-exp+bmax (Ag=1.0356, At=0.3751, fg=0.1578)
+    r_T=2.0: pub (Ag=1.4163, At=0.4131, fg=0.2034) | LO-sea (Ag=0.9723, At=0.3703, fg=0.1721) | LO-exp+bmax (Ag=1.1007, At=0.4008, fg=0.1617)
+  Inverse-Hankel b_T-space diagnostic (pub vs like-for-like truncated [0.1..9.9] / analytic Casimir M-scheme):
+    b=0.2: Uq/Uq(0.4) pub=1.8057 vs tr=1.9636 (an=1.9063) | Ug/Ug(0.4) pub=1.2409 vs tr=1.7457 (an=1.8159) | Tq/Uq pub=0.0131 vs tr=0.0595 (an=0.0754)
+    b=0.4: Uq/Uq(0.4) pub=1.0000 vs tr=1.0000 (an=1.0000) | Ug/Ug(0.4) pub=1.0000 vs tr=1.0000 (an=1.0000) | Tq/Uq pub=0.0400 vs tr=0.1383 (an=0.1329)
+    b=0.8: Uq/Uq(0.4) pub=0.3595 vs tr=0.3384 (an=0.3275) | Ug/Ug(0.4) pub=0.5670 vs tr=0.2380 (an=0.2406) | Tq/Uq pub=0.1130 vs tr=0.1914 (an=0.2176)
+    b=1.2: Uq/Uq(0.4) pub=0.0963 vs tr=0.0763 (an=0.1054) | Ug/Ug(0.4) pub=0.2857 vs tr=0.0307 (an=0.0418) | Tq/Uq pub=0.2375 vs tr=0.3620 (an=0.2729)
+    b=1.6: Uq/Uq(0.4) pub=0.0472 vs tr=0.0491 (an=0.0396) | Ug/Ug(0.4) pub=0.1299 vs tr=0.0117 (an=0.0070) | Tq/Uq pub=0.2267 vs tr=0.2658 (an=0.3069)
+    b=2.0: Uq/Uq(0.4) pub=0.0135 vs tr=0.0152 (an=0.0155) | Ug/Ug(0.4) pub=0.0477 vs tr=0.0008 (an=0.0010) | Tq/Uq pub=0.3308 vs tr=0.2374 (an=0.3251)
+  Benchmark status: FAILED TO RECONCILE -> unvalidated dijet predictions & sole BPV-sea attribution WITHDRAWN.
 ==============================================================================
-ALL PC-002895 ASSERTIONS PASSED SUCCESSFULLY in 1.23 s
+ALL PC-002895 ASSERTIONS PASSED SUCCESSFULLY in 0.60 s
 ==============================================================================

@@ -12,34 +12,34 @@
     True t^-1.5 PL     | true w2=0.258 (f<1.1=0.876) | CAALAM w2=0.017 (slope=+0.013, dev_flat=0.060, TV=0.797) | CSFH-FIX w2=0.258 (f<1.1=0.864, TV=0.016)
     True 100-330 spike | true w2=0.626 (f<1.1=0.697) | CAALAM w2=0.017 (slope=+0.006, dev_flat=0.047, TV=0.625) | CSFH-FIX w2=0.659 (f<1.1=0.735, TV=0.060)
 
-  Theorem 3a (Downsizing & Recent-SFR Scatter Artifacts, K=10,000 hosts):
+  Theorem 3a (Synthetic Downsizing & Recent-SFR Scatter Mocks, K=10,000 hosts):
     Downsizing + TRUE FLAT (alpha=0):
       Host bin Theil-L = [ 0.21  0.21  0.21  0.24  0.9  16.16]
       TRUE     w=[0.005 0.017 0.058 0.188 0.608 0.124] | f(<1.1Gyr)=0.080
-      CAALAM   w=[0.303 0.298 0.261 0.129 0.002 0.007] | f(<1.1Gyr)=0.862  [bin2 100-330 Myr = 0.298]
+      CAALAM   w=[0.303 0.298 0.261 0.129 0.002 0.007] | f(<1.1Gyr)=0.862  [bin2 100-330 Myr = 0.298, phi2/phi3 = 3.82]
       CSFH-FIX w=[0.    0.    0.065 0.219 0.668 0.048] | f(<1.1Gyr)=0.065
     Downsizing + TRUE PURE TARDY (>1.1 Gyr):
       Host bin Theil-L = [ 0.19  0.21  0.2   0.23  0.85 16.09]
       TRUE     w=[0.    0.    0.    0.204 0.661 0.135] | f(<1.1Gyr)=0.000
-      CAALAM   w=[0.33  0.282 0.255 0.126 0.002 0.006] | f(<1.1Gyr)=0.866  [bin2 100-330 Myr = 0.282]
+      CAALAM   w=[0.33  0.282 0.255 0.126 0.002 0.006] | f(<1.1Gyr)=0.866  [bin2 100-330 Myr = 0.282, phi2/phi3 = 3.71]
       CSFH-FIX w=[0.022 0.    0.    0.172 0.612 0.194] | f(<1.1Gyr)=0.022
     Downsizing + TRUE t^-1.1 PL:
       Host bin Theil-L = [ 0.32  0.33  0.34  0.42  1.75 17.7 ]
       TRUE     w=[0.248 0.219 0.195 0.171 0.151 0.016] | f(<1.1Gyr)=0.662
-      CAALAM   w=[0.374 0.353 0.266 0.    0.    0.007] | f(<1.1Gyr)=0.993  [bin2 100-330 Myr = 0.353]
+      CAALAM   w=[0.374 0.353 0.266 0.    0.    0.007] | f(<1.1Gyr)=0.993  [bin2 100-330 Myr = 0.353, phi2/phi3 = 4.45]
       CSFH-FIX w=[0.248 0.191 0.223 0.18  0.157 0.   ] | f(<1.1Gyr)=0.663
     Downsizing + bursty 30-100Myr + TRUE FLAT:
       Host bin Theil-L = [ 2.03  0.21  0.22  0.24  0.93 16.52]
       TRUE     w=[0.005 0.017 0.058 0.188 0.608 0.124] | f(<1.1Gyr)=0.080
-      CAALAM   w=[0.001 0.439 0.365 0.189 0.002 0.003] | f(<1.1Gyr)=0.805  [bin2 100-330 Myr = 0.439]
+      CAALAM   w=[0.001 0.439 0.365 0.189 0.002 0.003] | f(<1.1Gyr)=0.805  [bin2 100-330 Myr = 0.439, phi2/phi3 = 4.03]
       CSFH-FIX w=[0.006 0.01  0.1   0.171 0.609 0.104] | f(<1.1Gyr)=0.116
     Downsizing + bursty 30-100Myr + TRUE t^-1.1:
       Host bin Theil-L = [ 2.73  0.37  0.39  0.5   2.   18.37]
       TRUE     w=[0.248 0.219 0.195 0.171 0.151 0.016] | f(<1.1Gyr)=0.662
-      CAALAM   w=[0.001 0.501 0.408 0.091 0.    0.   ] | f(<1.1Gyr)=0.909  [bin2 100-330 Myr = 0.501]
+      CAALAM   w=[0.001 0.501 0.408 0.091 0.    0.   ] | f(<1.1Gyr)=0.909  [bin2 100-330 Myr = 0.501, phi2/phi3 = 4.11]
       CSFH-FIX w=[0.238 0.188 0.185 0.19  0.135 0.064] | f(<1.1Gyr)=0.611
 
-  Theorem 3b (SED Model-Comparison Pathology, K=963 hosts):
+  Theorem 3b (SED Model-Comparison Pathology, K=963 synthetic hosts):
     True SFH max log L_CAALAM      = -6892.34
     Corrupted SFH max log L_CAALAM = -6711.37
     Delta log L (corrupted - true) = +180.97 (corrupted SED wins via smaller T_L)
@@ -61,7 +61,7 @@
     Direct [3.1,11.1] Gyr yield = 0.62e-3 Msun^-1; extrapolated [0.04,13.7] Gyr = 9.5e-3 (extreme beta sensitivity!)
 
 [MODULE 3] JOINT MULTI-DATASET HIERARCHICAL BAYESIAN INFERENCE & MODEL COMPARISON
-  Exact 1D log-shift nuisance convolution check (sig_nu<=0.50): max |dlogL| = 3.24e-08
+  1D log-shift nuisance convolution check (sig_nu<=0.50): max |dlogL| = 3.24e-08
 
   === Regime A (Direct Field: Vol+SDSS2+LOSS+DR7+IFS, NO DES/SXDS) ===
     M1        (k=2) | chi2_min= 19.64 (d= +0.00) | lnZ= -16.24 (dlnZ= +0.00)
@@ -162,10 +162,10 @@
   IFS: None (dropped)    | M1 b=-1.103 | M1f t_on<95%=  192 | M2 b<1=-0.88 | M3 W<95%=  441 | dlnZ(W1.0)=-4.17 | dlnZ(Exp)= -7.85 | dlnZ(CAALAM)= -2.27
   CSFH envelope (7 models): beta in [-1.117, -1.024], dlnZ(W=1Gyr) in [-5.79, -4.12], dlnZ(Exp) in [-12.45, -6.94]
 
-[MODULE 5] MAGELLANIC CLOUDS LATE-CCSN, STRETCH SPLIT & ENVIRONMENT COMPARISON
-  Zapartas+2017 binary CC integrals (Msun^-1): 3-35 Myr=0.00919, 35-48 Myr=0.00181, 48-200 Myr=0.00177, Tot=0.01277
+[MODULE 5] QUANTIFICATION OF ZAPARTAS+2017 MC PROPOSAL, STRETCH SPLIT & ENVIRONMENTS
+  Zapartas+2017 Eq. (A.2) binary CC integrals (Msun^-1): 3-35 Myr=0.00919, 35-48 Myr=0.00181, 48-200 Myr=0.00177, Tot=0.01277
   Binary CC fraction in 48-200 Myr = 13.9% (pub 15+9/-8%), in 35-200 Myr = 28.0%
-  Implied CC leakage in MC [35,330] Myr (Kroupa) = 121.7e-13 yr^-1 Msun^-1 (48-200 Myr alone: 55.1e-13)
+  Implied CC leakage in MC [35,330] Myr (Kroupa) = 121.7e-13 yr^-1 Msun^-1 (35-48 Myr: 61.5e-13 + 48-200 Myr: 60.2e-13; 15%/85% abstract scaling: 55.1e-13)
   Baseline field M1 prediction in [35,330] Myr   = 19.2e-13 yr^-1 Msun^-1 (ratio CC/Ia = 6.3x)
     MC SFR (Schmidt): raw(Kroupa)= 83.8+-52.5 -> CC-subtracted= -37.9+-52.5 (1e-13 yr^-1 Msun^-1)
     MC HI+SFR       : raw(Kroupa)=152.0+-73.7 -> CC-subtracted= +30.3+-73.7 (1e-13 yr^-1 Msun^-1)
@@ -181,7 +181,7 @@
     Low-stretch  (low-s  / x1<0):
       SDSS-II only:  beta=-0.829 (68% [-1.027,-0.527])
       SDSS-II + DES: beta=-0.804 (68% [-0.879,-0.727], 95% [-0.950,-0.651]) | f(<1Gyr)=0.412 [0.360,0.465]
-    Exact posterior Delta beta (high - low) = -0.660 (68% [-0.830,-0.500], 95% [-1.000,-0.370])
+    2D posterior Delta beta (high - low) = -0.660 (68% [-0.830,-0.500], 95% [-1.000,-0.370])
     Posterior tail P(beta_high >= beta_low) = 1.45e-06 (4.68 sigma one-sided)
 
   Environment Stratification Summary (Kroupa 2001 IMF):
@@ -191,5 +191,5 @@
     dSphs (Heiger+2026 Sculptor+Fornax): beta=-2.13+0.45/-0.61, t_min=120+60/-40 Myr (low-Z GCE; mock-recovery steepening caveat)
 
 ================================================================================
-  ALL ASSERTIONS PASSED SUCCESSFULLY. Total runtime: 51.3 s
+  ALL ASSERTIONS PASSED SUCCESSFULLY. Total runtime: 15.4 s
 ================================================================================

@@ -17,8 +17,10 @@ MODULE 2: 2D SPHERICAL MHD EIGENSOLVER — BENCHMARKS, L-CONSERVATION & SEUREN A
   L-balance m=1 EA pure Quad: lam = -1.2731+0.0658i, |G_nu|=1.494e+00, |G_eta|=6.574e-01, resid_L = 3.43e-10
   L-balance m=1 EA pure Dip : lam = -0.6595+0.0141i, |G_nu|=3.307e-01, |G_eta|=1.781e+00, resid_L = 9.98e-12
   L-balance m=1 MIX Dip+Quad: lam = -0.6768+0.0201i, |G_nu|=2.236e-01, |G_eta|=1.402e+00, resid_L = 4.00e-11
-  Seuren audit (Luo_S2, m=1 ES): QG-MC true G=0.0, misindexed proxy@60nT = 2.60e+15 N m
-  Seuren audit (Luo_S2, m=1 ES): QG-I  true G=0.0, misindexed proxy@60nT = 1.74e+15 N m (pub eq.35: ~1e15 N m)
+  Seuren audit QG-MC (Le=1e-3, Em=1e-6, Ek=2e-8): lam=-1.0514+2.4023i, Q=1.14, T/P=12.7, true G=0.0, proxy@60nT=7.04e+14 Nm (u_vol@60nT=0.0312 mm/s)
+  Seuren audit QG-MC (Le=1e-3, Em=1e-6, Ek=2e-8): lam=-1.2458+3.1071i, Q=1.25, T/P=14.0, true G=0.0, proxy@60nT=3.82e+15 Nm (u_vol@60nT=0.0490 mm/s)
+  Seuren audit QG-MC (Le=1e-3, Em=1e-6, Ek=2e-8): lam=-1.4835+3.9480i, Q=1.33, T/P=15.6, true G=0.0, proxy@60nT=4.49e+15 Nm (u_vol@60nT=0.0889 mm/s)
+  Seuren audit QG-I  (Le=1e-3, Em=1e-6, Ek=2e-8): lam=-0.4452-16.0657i, Q=18.0, Ek/Em=11.9, true G=0.0, proxy@60nT=8.01e+15 Nm (pub eq.53: ~1e15 Nm)
   [PASS] Module 2 all assertions passed (max resid_L = 4.37e-10)!
 
 ================================================================================================
@@ -28,7 +30,10 @@ MODULE 3: COUPLED EKMAN-HARTMANN + THIN-WALL BL THEORY vs FULL NO-SLIP 2D MHD SO
   Spin-over Pure Luo_S2 (quadrupole): resid_L=6.37e-04, |G_eta_BL/2D| = 0.9312, |G_nu_BL/2D| = 0.9682
   Mixed QG-I(l=2, c1=5e-04, Ek=2e-6, Em=2e-5): |G_eta_2D|=7.7634e-03, |G_eta_BL|=7.7541e-03, Ratio = 0.9988
   Mixed QG-I(l=2, c1=5e-05, Ek=2e-6, Em=2e-5): |G_eta_2D|=8.0820e-04, |G_eta_BL|=8.0101e-04, Ratio = 0.9911
-  Nondimensional coupling C_EM = mu_0*G*v_A: Earth(G=1e8 S) = 4.484 vs sim(c1=5e-5, Em/Le=1e-3) = 0.050 (89.7x)
+  Nondimensional coupling C_EM = mu_0*G*v_A = c1/(Em/Le):
+    Seuren Table 1 (Le=1e-3, Em=1e-7 -> Em/Le=1e-4, c1=5e-5): 0.500
+    Earth (Em/Le=1e-5, G=1e8 S): 4.484 (8.97x Seuren Table 1)
+    Earth (Em/Le=1e-5, G=1e9 S): 44.84 (89.7x Seuren Table 1)
   [PASS] Module 3 all assertions passed!
 
 ================================================================================================
@@ -41,40 +46,95 @@ MODULE 4: COUPLED ELASTIC-MANTLE + FLUID-CORE SOS / MHB2000 TRANSFER FUNCTION
   [PASS] Module 4 all assertions passed!
 
 ================================================================================================
-MODULE 5: EARTH-CORE EQUATORIAL TORQUES & 5-BAND POLAR MOTION DETECTABILITY SYNTHESIS
+MODULE 5: EARTH-CORE EQUATORIAL TORQUES & 5-BAND POLAR MOTION SYNTHESIS (COMPUTED EIGENMODES)
 ================================================================================================
-  Wick-theorem RMS vs 200-run MC cross-check (ES l=2, 7 yr, IGRF-14): Wick=2.024e+17 Nm, MC=1.951e+17 Nm (diff=3.6%)
 
-  --- Band 1 & 2: Exact Prograde Columnar QG-I (Rossby) Ladder (u_surf = 0.22 mm/s) ---
-  l_cut T_sol(d) u_s/u_v   Q_g8   Q_g9  G13_g8(Nm)  G30_g8(Nm)  m13_g8(uas)  m30_g8(uas)  m30_g9(uas)
-      2     5.65    1.53 5142.3 2604.3   5.445e+16   5.657e+16         0.27         0.28         0.85
-      4    14.63    1.91 1100.9  413.3   4.233e+16   4.507e+16         0.67         0.72         3.40
-      6    27.59    2.24  401.8  122.3   3.386e+16   3.700e+16         1.21         1.32         8.49
-     10    65.49    2.77  104.0   24.1   2.353e+16   2.742e+16         2.69         3.14        29.87
-     14   119.34    3.21   41.2    8.0   8.438e+15   2.181e+16         2.38         6.16        74.35
-     20   230.04    3.79   15.0    2.5   3.565e+15   1.646e+16         3.51        16.20       226.67
-     26   376.64    4.28    7.1    1.1   7.610e+14   1.272e+16         4.33        72.45       387.86
-     28   433.48    4.43    5.7    0.8   6.403e+14   1.159e+16         7.06       127.73       356.66
-    -> Chandler l=28 (T=433.48 d): S_chi(G=1e9,l<=30) = 2.42e-04 mas^2/cpy (obs CW req: 15-25); m_rms(Q_CW=179) = 478.1 uas; white l<=50 (G=1e9): 446.3 uas
-     30   494.31    4.58    4.7    0.7   5.448e+14   9.255e+15         3.62        61.47       272.69
+  --- Band 1 & 2: Inviscid Prograde Columnar QG-I (Rossby) Ladder (u_surf = 0.22 mm/s) ---
+  l_cut T_sol(d) u_s/u_v   Q_g8   Q_g9  G13_g8(Nm)  G30_g8(Nm)  G30_g9(Nm)  m13_g8(uas)  m30_g8(uas)  m30_g9(uas)
+      2     5.65    1.53 2571.1 1302.2   5.445e+16   5.657e+16   1.373e+17         0.34         0.35         1.13
+      4    14.63    1.91  550.4  206.6   4.233e+16   4.507e+16   1.436e+17         0.89         0.94         4.66
+      6    27.59    2.24  200.9   61.2   3.386e+16   3.700e+16   1.416e+17         1.62         1.77        11.79
+     10    65.49    2.77   52.0   12.0   2.353e+16   2.742e+16   1.326e+17         3.68         4.29        41.83
+     14   119.34    3.21   20.6    4.0   8.438e+15   2.181e+16   1.218e+17         3.28         8.48       103.43
+     20   230.04    3.79    7.5    1.2   3.565e+15   1.646e+16   1.053e+17         4.83        22.30       264.01
+     26   376.64    4.28    3.5    0.5   7.610e+14   1.272e+16   8.861e+16         4.65        77.67       282.42
+     28   433.48    4.43    2.9    0.4   6.403e+14   1.159e+16   8.253e+16         5.06        91.66       252.76
+    -> Chandler l=28 (T=433.48 d): G30_g9=8.253e+16 Nm, S_chi(G=1e9,l<=30) = 1.21e-04 mas^2/cpy (obs CW req: 15-25); m_rms(Q_CW=179) = 338.5 uas; white l<=50 (G=1e9): 316.3 uas
+     30   494.31    4.58    2.3    0.3   5.448e+14   9.255e+15   6.719e+16         3.50        59.44       195.76
 
-  --- Band 3 & 4: Interannual QG-MC & Decadal/Markowitz (u_surf = 0.22 mm/s = 7 km/yr) ---
-  Angular-momentum V_{1,1} suppression bound for slow modes (|sigma|<<Omega): G*Br^2*R^4/(A_f*Omega) = 3.99e-06 (G=1e8 S), 3.99e-05 (G=1e9 S)
-  Mode (u_surf = 0.22 mm/s)     G13_g8(Nm)  G30_g8(Nm)  G30_g9(Nm) G_nu(Ek-15)  m13_g8(uas)  m30_g9(uas)
-  ES QG-MC (l=2, 7 yr retro)     2.024e+17   2.108e+17   1.818e+18    2.51e-01        41.00       368.45
-  ES QG-MC (l=4, 7 yr retro)     1.773e+17   1.851e+17   1.597e+18    1.68e-01        35.92       323.52
-  ES QG-MC (l=2+4+6, 7 yr)       2.372e+17   2.467e+17   2.128e+18    1.12e-01        48.07       431.16
-  ES QG-MC (l=2, 3 yr retro)     2.006e+17   2.090e+17   1.674e+18    1.12e-01        34.07       284.27
-  ES QG-MC (l=2, 30 yr retro)    2.041e+17   2.126e+17   1.978e+18    0.00e+00        46.52       450.86
-  EA Slow MC (l=3, 7 yr)         3.725e+17   3.765e+17   3.248e+18    1.15e+15        75.48       658.02
-  EA Slow MC (l=3, 30 yr Mkw)    3.758e+17   3.797e+17   3.533e+18    1.15e+15        85.64       805.20
+  --- Band 3 & 4: Computed & Converged |m|=1 QG-MC and Slow-MC Eigenmodes (Le=1.406e-4, Lu=10^5) ---
+  Angular-momentum volume-moment bound for slow modes (|sigma|<<Omega): |L_perp|/L_so ~ G*Br^2*R^4/(A_f*Omega) = 3.99e-06 (G=1e8 S), 3.99e-05 (G=1e9 S)
+  (Note: constrains volume integral int r^3 V_{1,1} dr ~ 0, while non-rigid radial shear allows finite surface V_{1,1}(1) in EA slow MC modes.)
+
+  [Luo_S2 ES Columnar QG-MC | res 72x44 -> 88x50 | Lu=1e+05]
+   T(yr)      om  dom%   corr     Q    Ek/Em   T/P   tailU  |L|/Lso  ea% v1s/u  G13_8(u)  G30_9(u)    m8_mo/lo    m9_mo/lo  brEig  brIGRF   G8@60e   G8@60i   G9@60e   G9@60i
+    3.58  5.4265  2.39 0.9919  35.9 2.12e-01  20.6 4.3e-02  0.0e+00    0  0.00  8.83e+15  1.71e+17   1.6/2.2    30.4/42.1     141    2858 3.77e+15 1.85e+14 7.28e+16 3.58e+15
+    4.20  4.6234  2.23 0.9871  34.8 1.47e-01  17.7 5.0e-02  0.0e+00    0  0.00  1.66e+16  2.49e+17   3.1/4.1    46.0/61.9     213    3936 4.69e+15 2.54e+14 7.02e+16 3.79e+15
+    7.44  2.6090  0.65 0.9790  52.7 2.51e-02   8.8 1.0e-01  0.0e+00    0  0.00  2.45e+16  3.46e+17   5.0/5.7    70.7/80.7     204    9169 7.21e+15 1.60e+14 1.02e+17 2.26e+15
+   15.90  1.2212  0.09 0.9938  17.6 2.87e-02  15.3 5.7e-03  0.0e+00    0  0.00  2.17e+16  3.59e+17   4.8/5.7    79.3/94.6     695   15300 1.87e+15 8.49e+13 3.10e+16 1.41e+15
+   33.95  0.5719  0.02 0.9994  11.4 1.41e-02  13.1 3.8e-04  0.0e+00    0  0.00  1.62e+16  3.43e+17   3.7/4.2    78.6/89.8    1543   24503 6.31e+14 3.97e+13 1.33e+16 8.40e+14
+   54.14  0.3587  0.00 0.9997   9.3 6.90e-03  11.3 1.2e-04  0.0e+00    0  0.00  1.37e+16  3.26e+17   3.2/3.5    75.7/84.1    2316   37345 3.54e+14 2.19e+13 8.45e+15 5.24e+14
+
+  [Mixed 0.8 Dip + 0.6 Quad (symm=0) QG-MC | res 40x32 -> 48x36 | Lu=1e+05]
+   T(yr)      om  dom%   corr     Q    Ek/Em   T/P   tailU  |L|/Lso  ea% v1s/u  G13_8(u)  G30_9(u)    m8_mo/lo    m9_mo/lo  brEig  brIGRF   G8@60e   G8@60i   G9@60e   G9@60i
+    5.46  3.5556  2.08 0.9604  15.1 1.60e-01  19.1 2.7e-01  2.7e-08   12  0.04  6.33e+16  1.07e+18  12.3/19.3  208.6/325.8    466    3882 8.16e+15 9.79e+14 1.38e+17 1.66e+16
+    8.56  2.2690  1.13 0.9836  11.9 8.11e-02  16.3 1.6e-01  4.6e-08   21  0.06  9.81e+16  1.64e+18  20.4/30.0  340.9/501.7    717    6780 8.21e+15 8.68e+14 1.37e+17 1.45e+16
+   14.64  1.3268  1.09 0.9335  10.4 3.06e-02  13.6 2.5e-01  6.6e-08   41  0.14  2.24e+17  3.86e+18  49.2/65.6  846.3/1129.6   1141   13354 1.18e+16 1.01e+15 2.03e+17 1.73e+16
+   35.54  0.5464  2.46 0.9632   6.8 9.82e-03  13.1 1.2e-01  7.5e-08   39  0.09  1.68e+17  2.89e+18  38.6/47.0  661.7/807.1   1667   27383 6.05e+15 3.68e+14 1.04e+17 6.32e+15
+
+  [Luo_S1 3D EA Slow MC | res 52x40 -> 64x48 | Lu=1e+05]
+   T(yr)      om  dom%   corr     Q    Ek/Em   T/P   tailU  |L|/Lso  ea% v1s/u  G13_8(u)  G30_9(u)    m8_mo/lo    m9_mo/lo  brEig  brIGRF   G8@60e   G8@60i   G9@60e   G9@60i
+  111.92  0.1735  0.00 0.9978   1.4 1.36e-05   1.0 3.4e-13  1.9e-13  100  0.02  5.09e+16  7.56e+17  11.9/15.9  177.2/236.0 401723  136125 7.60e+12 2.24e+13 1.13e+14 3.33e+14
+  122.93  0.1580  0.00 0.9999   1.4 1.24e-05   1.0 7.1e-13  5.2e-13  100  0.02  5.37e+16  8.01e+17  12.6/16.5  188.0/245.8 430439  147053 7.49e+12 2.19e+13 1.12e+14 3.27e+14
+  132.83  0.1462  0.00 0.9999   1.3 1.27e-05   1.0 6.3e-11  5.0e-12  100  0.02  5.04e+16  7.69e+17  11.8/15.4  180.6/235.8 583934  190954 5.17e+12 1.58e+13 7.90e+13 2.42e+14
+  135.65  0.1431  0.00 1.0000   1.4 1.13e-05   1.0 6.7e-13  5.5e-13  100  0.02  5.68e+16  8.51e+17  13.3/17.1  199.9/256.5 462748  159503 7.36e+12 2.14e+13 1.10e+14 3.20e+14
+  150.44  0.1291  0.00 1.0000   1.3 1.03e-05   1.0 3.5e-13  2.3e-13  100  0.02  6.02e+16  9.07e+17  14.2/17.8  213.2/268.4 499310  173786 7.23e+12 2.08e+13 1.09e+14 3.13e+14
+  242.58  0.0800  0.00 1.0000   1.3 6.56e-06   1.0 1.9e-12  4.7e-13  100  0.03  7.79e+16  1.20e+18  18.4/21.5  282.9/331.6 708259  259164 6.60e+12 1.80e+13 1.02e+14 2.78e+14
+  270.49  0.0718  0.00 0.9999   1.2 6.79e-06   1.0 1.7e-10  8.1e-12  100  0.03  6.75e+16  1.07e+18  15.9/18.6  253.2/296.3 972202  339703 4.17e+12 1.19e+13 6.62e+13 1.90e+14
+  278.92  0.0696  0.00 1.0000   1.3 5.76e-06   1.0 3.7e-12  4.0e-13  100  0.03  8.37e+16  1.30e+18  19.8/22.8  306.1/352.9 784022  291639 6.41e+12 1.72e+13 9.93e+13 2.67e+14
+  324.09  0.0599  0.00 1.0000   1.3 5.02e-06   1.0 7.9e-12  9.6e-13  100  0.04  9.03e+16  1.41e+18  21.3/24.2  332.7/377.4 874169  331317 6.20e+12 1.64e+13 9.67e+13 2.55e+14
+
+  [Luo_S2 3D EA Slow MC | res 44x34 -> 56x42 | Lu=1e+05]
+   T(yr)      om  dom%   corr     Q    Ek/Em   T/P   tailU  |L|/Lso  ea% v1s/u  G13_8(u)  G30_9(u)    m8_mo/lo    m9_mo/lo  brEig  brIGRF   G8@60e   G8@60i   G9@60e   G9@60i
+  519.20  0.0374  1.08 0.9046   0.8 2.90e-05   2.5 2.1e-03  1.2e-07  100  0.13  2.76e+17  4.71e+18  65.1/73.7  1112.7/1258.9 131045  454252 1.26e+14 3.64e+13 2.16e+15 6.22e+14
+  688.37  0.0282  0.22 0.9818   0.8 2.08e-05   2.4 2.0e-03  1.3e-07  100  0.14  2.92e+17  5.00e+18  69.1/76.4  1182.4/1306.4 224058  543007 7.83e+13 3.23e+13 1.34e+15 5.52e+14
+  935.43  0.0208  0.12 0.9775   0.7 1.33e-05   2.3 1.7e-03  1.1e-07  100  0.11  2.43e+17  4.01e+18  57.5/62.2  948.9/1026.4 407021  693022 3.58e+13 2.10e+13 5.91e+14 3.47e+14
+  1340.78  0.0145  0.09 0.9946   0.7 8.79e-06   2.3 1.0e-03  8.8e-08  100  0.12  2.23e+17  4.00e+18  52.8/56.0  947.6/1004.9 669478  953610 2.00e+13 1.40e+13 3.59e+14 2.52e+14
+
+  --- Common-Amplitude 60 nT Comparison vs Seuren et al.'s 1e15 N m (Eigenmode b_r & Frozen-Flux IGRF-14 b_r) ---
+  Luo_S2 ES QG-MC (interannual 3-10 yr):
+    @60nT(eig) : u_s=0.0620-0.0938 mm/s | G8=3.77e+15-7.21e+15 (3.77-7.21x 1e15) | G9=7.02e+16-1.02e+17 (70.2-101.8x) | PM(Lor)=0.93-1.68 / 17.5-23.7 uas
+    @60nT(IGRF): u_s=0.0014-0.0046 mm/s | G8=1.60e+14-2.54e+14 (0.160-0.254x 1e15) | G9=2.26e+15-3.79e+15 (2.26-3.79x) | PM(Lor)=0.037-0.063 / 0.53-0.94 uas
+  Luo_S2 ES QG-MC (decadal 10-60 yr)   :
+    @60nT(eig) : u_s=0.0057-0.0190 mm/s | G8=3.54e+14-1.87e+15 (0.35-1.87x 1e15) | G9=8.45e+15-3.10e+16 (8.5-31.0x) | PM(Lor)=0.09-0.49 / 2.2-8.2 uas
+    @60nT(IGRF): u_s=0.0004-0.0009 mm/s | G8=2.19e+13-8.49e+13 (0.022-0.085x 1e15) | G9=5.24e+14-1.41e+15 (0.52-1.41x) | PM(Lor)=0.006-0.022 / 0.14-0.37 uas
+  Mixed QG-MC     (interannual 3-10 yr):
+    @60nT(eig) : u_s=0.0184-0.0283 mm/s | G8=8.16e+15-8.21e+15 (8.16-8.21x 1e15) | G9=1.37e+17-1.38e+17 (137.1-138.0x) | PM(Lor)=2.48-2.52 / 42.0-42.0 uas
+    @60nT(IGRF): u_s=0.0019-0.0034 mm/s | G8=8.68e+14-9.79e+14 (0.868-0.979x 1e15) | G9=1.45e+16-1.66e+16 (14.50-16.56x) | PM(Lor)=0.266-0.298 / 4.44-5.04 uas
+  Mixed QG-MC     (decadal 10-60 yr)   :
+    @60nT(eig) : u_s=0.0079-0.0116 mm/s | G8=6.05e+15-1.18e+16 (6.05-11.79x 1e15) | G9=1.04e+17-2.03e+17 (103.9-203.0x) | PM(Lor)=1.69-3.45 / 29.1-59.4 uas
+    @60nT(IGRF): u_s=0.0005-0.0010 mm/s | G8=3.68e+14-1.01e+15 (0.368-1.008x 1e15) | G9=6.32e+15-1.73e+16 (6.32-17.35x) | PM(Lor)=0.103-0.295 / 1.77-5.08 uas
+
+  --- Computed EA Slow MC at Realistic Geomagnetic Amplitudes (60 nT & 1,000 nT) & Ek=1e-15 Viscous Torque ---
+  Luo_S1 EA (all 9 modes): G_nu(Ek-15, u=0.22)=2.03e+14-3.81e+14 Nm | @60nT<=8.94e+10, @1000nT<=1.49e+12 Nm
+    @60nT  (e/i): G8=4.17e+12-2.24e+13, G9=6.62e+13-3.33e+14 Nm | m8=0.0012-0.0070, m9=0.0183-0.1040 uas
+    @1000nT(e/i): G8=6.95e+13-3.74e+14, G9=1.10e+15-5.55e+15 Nm | m8=0.019-0.117, m9=0.30-1.73 uas
+  Luo_S2 EA (all 4 modes): G_nu(Ek-15, u=0.22)=1.16e+15-1.61e+15 Nm | @60nT<=6.37e+11, @1000nT<=1.06e+13 Nm
+    @60nT  (e/i): G8=1.40e+13-1.26e+14, G9=2.52e+14-2.16e+15 Nm | m8=0.0035-0.0337, m9=0.0632-0.5764 uas
+    @1000nT(e/i): G8=2.34e+14-2.10e+15, G9=4.20e+15-3.59e+16 Nm | m8=0.059-0.562, m9=1.05-9.61 uas
+
+  --- Toroidal Magnetic Skin-Layer Diffusive EMF Check (eta * rhat x curl b_tor at r=1, G=1e8 S) ---
+  Luo_S2 ES QG-MC T=7.44 yr: motional G13_8=2.45e+16 Nm, toroidal skin-layer G_tor=4.08e+16 Nm (O(1) factor, leaves verdict unchanged)
+  Luo_S2 ES QG-MC T=33.95 yr: motional G13_8=1.62e+16 Nm, toroidal skin-layer G_tor=4.62e+16 Nm (O(1) factor, leaves verdict unchanged)
+
+  Wick-theorem RMS vs 200-run MC cross-check (computed QG-MC T=7.44 yr, IGRF-14): Wick=2.452e+16 Nm, MC=2.423e+16 Nm (diff=1.2%)
 
   --- Band 5: Converged Retrograde Near-Diurnal 3D EA Inertial Modes (u_surf = 0.22 mm/s) ---
-  s_PM (cpsd)  |s-s_FCN|   |L|/L_so  G13_g8(Nm)  G13_g9(Nm)  PM_g8(uas)  CPO_g8(uas)  CPO_g9(uas)
-    -1.012865    0.01054   1.10e-12   2.091e+17   3.339e+17      0.1152         8.96        14.30
-    -1.015480    0.01316   1.31e-12   2.319e+17   3.701e+17      0.1269         8.19        13.08
-    -1.019402    0.01708   9.38e-13   2.642e+17   4.214e+17      0.1433         7.39        11.78
-    -1.025868    0.02354   1.54e-13   3.155e+17   5.025e+17      0.1694         6.55        10.43
+  s_PM (cpsd)  |s-s_FCN|   |L|/L_so  G13_g8(Nm)  G13_g9(Nm)  PM_g8(uas)  PM_g9(uas)  CPO_g8(uas)  CPO_g9(uas)
+    -1.012865    0.01054   2.71e-12   2.091e+17   3.339e+17      0.1152      0.1840         8.96        14.30
+    -1.015480    0.01316   6.04e-14   2.319e+17   3.701e+17      0.1269      0.2025         8.19        13.08
+    -1.019402    0.01708   8.04e-13   2.642e+17   4.214e+17      0.1433      0.2286         7.39        11.78
+    -1.025868    0.02354   3.57e-13   3.155e+17   5.025e+17      0.1694      0.2698         6.55        10.43
 
   --- Thick-Mantle Finite Skin-Depth Factors (relative to thin-wall G = Delta * sigma_W) ---
   7 yr (QG-MC): G=1e8 (10km/thin=1.00x) | G=1e9 (thin/1e8=8.63x, 10km/thin=0.98x, 100km/thin=0.62x)
@@ -84,5 +144,5 @@ MODULE 5: EARTH-CORE EQUATORIAL TORQUES & 5-BAND POLAR MOTION DETECTABILITY SYNT
   [PASS] Module 5 all assertions passed!
 
 ================================================================================================
-ALL 5 VERIFICATION MODULES PASSED CLEANLY in 3.4s!
+ALL 5 VERIFICATION MODULES PASSED CLEANLY in 44.4s!
 ================================================================================================

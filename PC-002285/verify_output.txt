@@ -1,15 +1,55 @@
 ==============================================================================
-MODULE 1: MULTI-CODE HARMONIZATION & PRESCRIPTION SCREENING
+MODULE 1: SIX-CODE HARMONIZATION, MULTI-GRID SCREENING & FIRST-MT TESTS
 ==============================================================================
-F_close(a<10 AU): Claeys14=0.439, SeBa12=0.248, Moe17/19(3-8Msun)=0.600
-Harmonization -> Kroupa01+Moe17:   Claeys14 x2.10, SeBa12(3-8Msun) x3.10, SeBa12(all-DWD) x2.17
-Harmonization -> Chabrier03+Moe17: Claeys14 x2.22, SeBa12(3-8Msun) x3.27
-SeBa all-DWD merger yield harmonized: 5.20e-3 Msun^-1 (obs Maoz+18: 4.6-6.3e-3; ZTF: 4.8e-3)
-Claeys+14 variance: retention SD_H jump (#F1/Std)=153.2x; CE 1-10 Gyr DD drop (Std/#A1)=15.3x; s(#A1)=2.22
-Claeys+14 35-variant screening (before PCEB CE filter): 18/35 pass (#B2, #E1, #G, #H1, #J1, #J2, #J3, #J4, #K, #L, #N4, #N5, #O1, #O2, #O3, #O4, #Q, #R)
+1A. Six-code harmonization onto Kroupa01+Moe17 (and Chabrier03+Moe17):
+  binary_c (Claeys+14 Std)       | F_cl=0.439 | xK01=2.07 (xC03=2.19) | DD: 0.426->0.88 | SD: 0.024->0.05 (10^-3 Msun^-1)
+  SeBa g-a (Toonen+12/Bours+13)  | F_cl=0.248 | xK01=3.06 (xC03=3.23) | DD: 0.200->0.61 | SD: 0.073->0.22 (10^-3 Msun^-1)
+  SeBa a-a (Toonen+12/Bours+13)  | F_cl=0.248 | xK01=3.06 (xC03=3.23) | DD: 0.330->1.01 | SD: 0.150->0.46 (10^-3 Msun^-1)
+  StarTrack A1 (Ruiter+09/11)    | F_cl=0.303 | xK01=2.58 (xC03=2.73) | DD: 0.400->1.03 | SD: 0.017->0.04 (10^-3 Msun^-1)
+  Brussels a=1 (Mennekens+10)    | F_cl=0.497 | xK01=1.84 (xC03=1.94) | DD: 0.000->  -- | SD: 0.370->0.68 (10^-3 Msun^-1)
+  Yunnan/BSE (Wang+10)           | F_cl=0.440 | xK01=1.32 (xC03=1.39) | DD: 0.580->0.76 | SD: 0.426->0.56 (10^-3 Msun^-1)
+  Yunnan CEW (MP17 WD+MS)        | F_cl=0.440 | xK01=1.32 (xC03=1.39) | DD: 0.000->  -- | SD: 0.240->0.32 (10^-3 Msun^-1)
+  COMPAS (Yoon+26 global DTD)    | F_cl=0.600 | xK01=0.95 (xC03=1.00) | DD: 0.759->0.72 | SD: 0.977->0.93 (10^-3 Msun^-1)
+  Harmonized DD convergence across 5 codes (K01+Moe17): [0.61, 1.03]e-3 Msun^-1 (spread 1.69x vs raw 3.80x)
+  SeBa all-DWD yield harmonized on [1,8] Msun: x1.28 (Moe+17 F_close(M1)) -> 3.06e-3, x1.49 (F_close=0.42) -> 3.58e-3 Msun_form^-1
+    (obs formed-mass equiv at 10 Gyr, 1-R=0.60: Maoz+18 2.76-3.78e-3; ZTF 2.88e-3 Msun_form^-1)
+
+1B. Multi-grid screening:
+  Claeys+14 (35 binary_c variants, pre-PCEB CE filter): 18/35 pass (#B2, #E1, #G, #H1, #J1, #J2, #J3, #J4, #K, #L, #N4, #N5, #O1, #O2, #O3, #O4, #Q, #R)
+    Key MT/CE/retention diagnostics:
+      #A1  (alpha_ce=0.2        ): Y=0.35e-3, R_1-10=0.0033 SNuM, s=2.22, f_SDH=53.4% -> FAIL
+      #A2  (alpha_ce=0.5        ): Y=0.52e-3, R_1-10=0.0162 SNuM, s=1.72, f_SDH= 5.3% -> FAIL
+      #B2  (lambda_ion=0.5      ): Y=0.98e-3, R_1-10=0.0518 SNuM, s=1.28, f_SDH= 1.6% -> PASS
+      #C   (Q_crit,He-HG=1.28   ): Y=0.46e-3, R_1-10=0.0180 SNuM, s=1.07, f_SDH= 3.9% -> FAIL
+      #D   (Q_crit,HG=0.5       ): Y=0.72e-3, R_1-10=0.0394 SNuM, s=1.26, f_SDH= 2.1% -> FAIL
+      #E1  (sigma=1             ): Y=0.82e-3, R_1-10=0.0456 SNuM, s=1.20, f_SDH= 1.6% -> PASS
+      #E2  (sigma=1000          ): Y=1.06e-3, R_1-10=0.0497 SNuM, s=1.46, f_SDH= 1.7% -> FAIL
+      #F1  (eta_H=1, eta_He=1   ): Y=3.85e-3, R_1-10=0.2279 SNuM, s=1.11, f_SDH=71.8% -> FAIL
+      #H1  (gamma_RLOF=Ma/Md    ): Y=1.05e-3, R_1-10=0.0539 SNuM, s=1.32, f_SDH= 1.9% -> PASS
+      #H2  (gamma_RLOF=2        ): Y=0.86e-3, R_1-10=0.0394 SNuM, s=1.49, f_SDH= 2.4% -> FAIL
+  StarTrack (Ruiter+11 Table 1 DDS, harmonized x2.58):
+    A1 (alpha*lam=1.0)        : R(1,5,10Gyr)=(0.207,0.0310,0.0129) SNuM, Y_0.1-10=0.82e-3, s(1-10)=1.20 -> PASS
+    A.125 (alpha*lam=0.125)   : R(1,5,10Gyr)=(0.065,0.0000,0.0000) SNuM, Y_0.1-10=0.16e-3, s(1-10)= inf -> FAIL
+    G1.5 (gamma=1.5)          : R(1,5,10Gyr)=(0.014,0.0052,0.0026) SNuM, Y_0.1-10=0.09e-3, s(1-10)=0.72 -> FAIL
+  SeBa SD retention span (Bours+13 Table 1, harmonized x3.06):
+    NSKH07    : gamma-CE= 0.1806e-3, alpha-CE= 0.3979e-3 Msun^-1
+    RBF09     : gamma-CE= 0.0582e-3, alpha-CE= 0.1071e-3 Msun^-1
+    Y10       : gamma-CE=<0.0003e-3, alpha-CE=<0.0003e-3 Msun^-1
+    Islands   : gamma-CE= 0.2234e-3, alpha-CE= 0.4591e-3 Msun^-1
+
+1C. Analytical tests of first mass-transfer phase:
+  Stable 1st RLOF (Mennekens+10 canonical 4.0+3.6 Msun, P_i=5.0 d -> M1f=0.65 Msun):
+    beta=1.0 | L2-loss(eta=2.3): P_f=161.94 d, a_f=245.8 Rsun (WIDE  ) | Iso-reem(gamma=Md/Ma): P_f=161.94 d, a_f=245.8 Rsun
+    beta=0.9 | L2-loss(eta=2.3): P_f= 57.75 d, a_f=121.8 Rsun (WIDE  ) | Iso-reem(gamma=Md/Ma): P_f=167.81 d, a_f=247.9 Rsun
+    beta=0.8 | L2-loss(eta=2.3): P_f= 20.34 d, a_f= 59.8 Rsun (WIDE  ) | Iso-reem(gamma=Md/Ma): P_f=173.92 d, a_f=250.0 Rsun
+    beta=0.5 | L2-loss(eta=2.3): P_f=  0.81 d, a_f=  6.6 Rsun (MERGES) | Iso-reem(gamma=Md/Ma): P_f=193.70 d, a_f=254.9 Rsun
+    beta=0.0 | L2-loss(eta=2.3): P_f=  0.00 d, a_f=  0.1 Rsun (MERGES) | Iso-reem(gamma=Md/Ma): P_f=228.48 d, a_f=254.7 Rsun
+  First-CE gamma-algorithm (Nelemans+00 / Woods+12 Eq. 4) vs Webbink alpha-CE (alpha*lam=1):
+    4.0+3.6 -> 0.65+3.6 Msun (CO-WD)  : alpha-CE a_f/a_i=0.0280 (36x shrink) | gamma=1.50->a_f/a_i=2.43 (d/dg=-6.33), gamma=1.75->1.11 (d/dg=-4.27)
+    2.0+1.5 -> 0.40+1.5 Msun (He-WD)  : alpha-CE a_f/a_i=0.0318 (31x shrink) | gamma=1.50->a_f/a_i=1.34 (d/dg=-3.90), gamma=1.75->0.54 (d/dg=-2.48)
 
 ==============================================================================
-MODULE 2: COMMON-ENVELOPE BINDING ENERGY & LOW-ALPHA_CE CATASTROPHE
+MODULE 2: DWD-TO-DTD SLOPE BRIDGE & MASS-DEPENDENT COMMON-ENVELOPE WINDOW
 ==============================================================================
 Maoz+18 alpha_sep=-1.30 +/- 0.15 (+0.05 sys) -> s_DWD = 1.075 +/- 0.037 (-0.013 sys)
   vs Maoz & Graur 2017 volumetric  : 1.07 +/- 0.090 (0.05 sigma)
@@ -17,23 +57,29 @@ Maoz+18 alpha_sep=-1.30 +/- 0.15 (+0.05 sys) -> s_DWD = 1.075 +/- 0.037 (-0.013 
   vs Wiseman+ 2021 DES             : 1.13 +/- 0.050 (0.86 sigma)
   vs Freundlich & Maoz 2021 clust  : 1.09 +/- 0.135 (0.11 sigma)
 Claeys+14 Eq. A.4 sign-typo check (3.5 Msun E-AGB): literal(-0.9)=-2.33 vs fixed(+0.9)=1.27
-  RGB 1.2 Msun (logL=2.0) vs TP-AGB 5.0 Msun (logL=4.2): lam_ion=0 ok=False | overlap alpha_ce=[0.12,0.39], lam_ion=[0.21,1.00] (max ratio 3.03x)
-  RGB 1.4 Msun (logL=2.2) vs TP-AGB 4.0 Msun (logL=3.9): lam_ion=0 ok=False | overlap alpha_ce=[0.18,0.24], lam_ion=[0.65,1.00] (max ratio 1.86x)
-  RGB 1.4 Msun (logL=2.2) vs TP-AGB 5.0 Msun (logL=4.2): lam_ion=0 ok=False | overlap alpha_ce=[0.12,0.33], lam_ion=[0.28,1.00] (max ratio 2.65x)
-  RGB 1.4 Msun (logL=2.2) vs TP-AGB 6.0 Msun (logL=4.4): lam_ion=0 ok=False | overlap alpha_ce=[0.10,0.36], lam_ion=[0.17,1.00] (max ratio 3.55x)
-  RGB 1.8 Msun (logL=2.6) vs TP-AGB 5.0 Msun (logL=4.2): lam_ion=0 ok=False | overlap alpha_ce=[0.12,0.27], lam_ion=[0.36,1.00] (max ratio 2.24x)
+Donor-mass-dependent (alpha_CE, lam_ion) overlap [a*l_RGB in [0.25,0.60], a*l_AGB in [1.00,2.50]]:
+  RGB 1.4 (logL=2.2) vs TP-AGB 3.5 (logL=3.8): lam_ion=0 ok=False | alpha=[0.18,0.24], lam_ion=[0.68,1.00] (max ratio 1.84x)
+  RGB 1.4 (logL=2.2) vs TP-AGB 4.0 (logL=3.9): lam_ion=0 ok=False | alpha=[0.18,0.24], lam_ion=[0.65,1.00] (max ratio 1.86x)
+  RGB 1.4 (logL=2.2) vs TP-AGB 5.0 (logL=4.2): lam_ion=0 ok=False | alpha=[0.12,0.33], lam_ion=[0.28,1.00] (max ratio 2.65x)
+  RGB 1.4 (logL=2.2) vs TP-AGB 6.0 (logL=4.4): lam_ion=0 ok=False | alpha=[0.10,0.36], lam_ion=[0.17,1.00] (max ratio 3.55x)
+  RGB 1.2 (logL=2.0) vs TP-AGB 5.0 (logL=4.2): lam_ion=0 ok=False | alpha=[0.12,0.39], lam_ion=[0.21,1.00] (max ratio 3.03x)
+  RGB 1.8 (logL=2.6) vs TP-AGB 5.0 (logL=4.2): lam_ion=0 ok=False | alpha=[0.12,0.27], lam_ion=[0.36,1.00] (max ratio 2.24x)
+  Joint intersection (fixed 1.4 Msun RGB vs ALL 3.5-6.0 Msun TP-AGB): alpha=[0.18,0.24], lam_ion=[0.68,1.00]
+  Joint intersection (ALL 6 pairs incl. 1.8 Msun RGB + 3.5-4.0 Msun AGB): EMPTY (window is NOT universal!)
 
 2nd-CE pre-CE 1-10 Gyr window for 5.0 Msun TP-AGB (Mc=0.90, Mwd1=0.80) (a_i,max_RLOF=1112 Rsun):
-  Claeys #A1 (a=0.20, li=0.00)   | a*l_RGB=0.27, a*l_AGB=0.23 | t_GW(300)= 0.020 Gyr | a_i(1-10)=[ 800,1422] (0.14 dex)
-  PCEB naive (a=0.25, li=0.00)   | a*l_RGB=0.33, a*l_AGB=0.28 | t_GW(300)= 0.048 Gyr | a_i(1-10)=[ 642,1141] (0.24 dex)
-  Claeys Std (a=1.00, li=0.00)   | a*l_RGB=1.34, a*l_AGB=1.13 | t_GW(300)=10.311 Gyr | a_i(1-10)=[ 167, 298] (0.25 dex)
-  Unified    (a=0.25, li=0.55)   | a*l_RGB=0.57, a*l_AGB=1.24 | t_GW(300)=14.575 Gyr | a_i(1-10)=[ 154, 273] (0.25 dex)
+  Claeys #A1    (a=0.20, li=0.00)  | a*l_RGB1.4=0.27, a*l_AGB=0.23 | t_GW(300)= 0.020 Gyr | a_i(1-10)=[ 800,1422] (0.14 dex)
+  PCEB naive    (a=0.25, li=0.00)  | a*l_RGB1.4=0.33, a*l_AGB=0.28 | t_GW(300)= 0.048 Gyr | a_i(1-10)=[ 642,1141] (0.24 dex)
+  Claeys Std    (a=1.00, li=0.00)  | a*l_RGB1.4=1.34, a*l_AGB=1.13 | t_GW(300)=10.311 Gyr | a_i(1-10)=[ 167, 298] (0.25 dex)
+  Mod-rec       (a=0.25, li=0.55)  | a*l_RGB1.4=0.57, a*l_AGB=1.24 | t_GW(300)=14.575 Gyr | a_i(1-10)=[ 154, 273] (0.25 dex)
+  High-rec      (a=0.20, li=0.90)  | a*l_RGB1.4=0.57, a*l_AGB=1.48 | t_GW(300)=28.169 Gyr | a_i(1-10)=[ 130, 232] (0.25 dex)
 
 2nd-CE pre-CE 1-10 Gyr window for 3.5 Msun TP-AGB (Mc=0.72, Mwd1=0.70) (a_i,max_RLOF=614 Rsun):
-  Claeys #A1 (a=0.20, li=0.00)   | a*l_RGB=0.27, a*l_AGB=0.24 | t_GW(170)= 0.018 Gyr | a_i(1-10)=[ 467, 830] (0.12 dex)
-  PCEB naive (a=0.25, li=0.00)   | a*l_RGB=0.33, a*l_AGB=0.30 | t_GW(170)= 0.042 Gyr | a_i(1-10)=[ 375, 666] (0.21 dex)
-  Claeys Std (a=1.00, li=0.00)   | a*l_RGB=1.34, a*l_AGB=1.19 | t_GW(170)= 8.665 Gyr | a_i(1-10)=[  99, 176] (0.25 dex)
-  Unified    (a=0.25, li=0.55)   | a*l_RGB=0.57, a*l_AGB=0.90 | t_GW(170)= 3.067 Gyr | a_i(1-10)=[ 128, 228] (0.25 dex)
+  Claeys #A1    (a=0.20, li=0.00)  | a*l_RGB1.4=0.27, a*l_AGB=0.24 | t_GW(170)= 0.018 Gyr | a_i(1-10)=[ 467, 830] (0.12 dex)
+  PCEB naive    (a=0.25, li=0.00)  | a*l_RGB1.4=0.33, a*l_AGB=0.30 | t_GW(170)= 0.042 Gyr | a_i(1-10)=[ 375, 666] (0.21 dex)
+  Claeys Std    (a=1.00, li=0.00)  | a*l_RGB1.4=1.34, a*l_AGB=1.19 | t_GW(170)= 8.665 Gyr | a_i(1-10)=[  99, 176] (0.25 dex)
+  Mod-rec       (a=0.25, li=0.55)  | a*l_RGB1.4=0.57, a*l_AGB=0.90 | t_GW(170)= 3.067 Gyr | a_i(1-10)=[ 128, 228] (0.25 dex)
+  High-rec      (a=0.20, li=0.90)  | a*l_RGB1.4=0.57, a*l_AGB=1.03 | t_GW(170)= 5.040 Gyr | a_i(1-10)=[ 113, 202] (0.25 dex)
 
 ==============================================================================
 MODULE 3: DIMENSIONLESS DWD MERGER EFFICIENCY & MULTI-POPULATION SCALINGS
@@ -47,49 +93,62 @@ Cluster vs Field (Freundlich & Maoz 2021: 2.38x at slope -1.09):
 Low-Z dSph ([Fe/H]=-1.5 vs 0): Moe+19 F_close=2.16x * Toonen+12 SE(1.30-1.60x) -> DD boost 1.95-3.46x (Z^-0.19 to -0.36)
 
 ==============================================================================
-MODULE 4: AUDIT OF YOON+ 2026 (2604.24846) & COSMIC R_vol(z) / z_crossover
+MODULE 4: YOON+ 2026 (2604.24846) PUBLISHED DTDs & CROSSOVER SENSITIVITY
 ==============================================================================
-HPT00 tau_MS(Z=0.0142): M2=3.8 -> 198.4 Myr; M2=3.0 -> 362.7 Myr; M2=2.2 -> 838.8 Myr
-  --- CSFRD: MF17 (K01) ---
-    M0: Yoon+26 raw (Y_SD=1.0, Y_DD=0.9, prem SD)  | chi2/26=7.23 | f_SD(0,0.5,1,2)=37.2,46.0,52.6,60.2% | z_cross=0.80
-    M0r: Yoon+26 shape rescaled to Palicio+24      | chi2/26=1.10 | f_SD(0,0.5,1,2)=37.2,46.0,52.6,60.2% | z_cross=0.80
-    M1: Timing-fixed MP17 CE-wind (0.24e-3) + DD   | chi2/26=0.72 | f_SD(0,0.5,1,2)=12.7,17.4,21.4,21.5% | z_cross=NONE (z<=5)
-    M2: CE-wind + WD+He (0.30e-3 flat Z) + DD      | chi2/26=0.75 | f_SD(0,0.5,1,2)=15.6,21.0,25.6,27.1% | z_cross=NONE (z<=5)
-    M3: SSS-compliant OTW-SD(Z) + low-Z DD(Z^-0.3) | chi2/26=0.74 | f_SD(0,0.5,1,2)=10.2,13.8,16.4,14.9% | z_cross=NONE (z<=5)
-    M4: Pure DD (flat Z, s=1.08, opt Y)            | chi2/26=0.68 | f_SD(0,0.5,1,2)= 0.0, 0.0, 0.0, 0.0% | z_cross=NONE (z<=5)
+Yoon+26 published global DTD (DTD.pdf): Y_SD=0.977e-3 (SD_H=0.693, SD_He=0.284), Y_DD=0.759e-3 Msun^-1
+  Prompt (<1 Gyr) share: Yoon+26 SD=87.5%, Yoon+26 DD=10.7% vs continuous tau^-1.08 DD=59.9%
+Yoon+26 published TNG100+COMPAS R_vol(z) (Cosmic_crossover.pdf):
+  R_tot(0)=0.297, peak=0.947 at z=1.7 | f_SD(0)=35.6%, z_cross=0.51 | vs Palicio+24: chi2/26=3.51 (mean ratio 130.8%)
+Yoon+26 published DTD vs SDSS-II 3 bins: pred=[122.41  37.05   4.21] (obs [140.    25.1    1.83]) -> chi2_SDSS=36.0
   --- CSFRD: MD14 (0.66*Sal) ---
-    M0: Yoon+26 raw (Y_SD=1.0, Y_DD=0.9, prem SD)  | chi2/26=5.70 | f_SD(0,0.5,1,2,5)=37.8,47.1,53.6,60.1,59.4%
-    M0r: Yoon+26 shape rescaled to Palicio+24      | chi2/26=0.82 | f_SD(0,0.5,1,2,5)=37.8,47.1,53.6,60.1,59.4%
-    M1: Timing-fixed MP17 CE-wind (0.24e-3) + DD   | chi2/26=0.55 | f_SD(0,0.5,1,2,5)=12.6,17.4,21.1,20.5, 9.5%
-    M2: CE-wind + WD+He (0.30e-3 flat Z) + DD      | chi2/26=0.57 | f_SD(0,0.5,1,2,5)=15.5,21.0,25.2,26.0,17.3%
-    M3: SSS-compliant OTW-SD(Z) + low-Z DD(Z^-0.3) | chi2/26=0.58 | f_SD(0,0.5,1,2,5)=10.1,13.8,16.2,14.3, 0.8%
-    M4: Pure DD (flat Z, s=1.08, opt Y)            | chi2/26=0.62 | f_SD(0,0.5,1,2,5)= 0.0, 0.0, 0.0, 0.0, 0.0%
+    Yoon+26 published DTD (raw)                 | Palicio chi2/26=6.19 | f_SD(0)=33.2% (SD_H=23.4%) | z_cross=0.55
+    Yoon+26 published shapes rescaled (kSD=0.97,kDD=0.50) | 29-pt chi2= 15.7 | f_SD(0)=48.8% | z_cross=0.04
+    Yoon+26 shapes + f_SDH(0)<=15% (SD_He free) | 29-pt chi2= 18.4 | f_SD(0)=47.5% | z_cross=0.08
+    Continuous tau^-1.08 DD + Yoon SD shape     | 29-pt chi2= 15.7 | f_SD(0)=19.5%, max f_SD=35.1% | z_cross=NONE (z<=5)
+    Pure continuous tau^-1.08 DD (Y=1.29e-3)  | 29-pt chi2= 22.7 | f_SD(z)=0.0% | z_cross=NONE (z<=5)
+  --- CSFRD: MF17 (K01) ---
+    Yoon+26 published DTD (raw)                 | Palicio chi2/26=7.80 | f_SD(0)=32.4% (SD_H=22.9%) | z_cross=0.62
+    Yoon+26 published shapes rescaled (kSD=0.89,kDD=0.53) | 29-pt chi2= 19.6 | f_SD(0)=44.7% | z_cross=0.19
+    Yoon+26 shapes + f_SDH(0)<=15% (SD_He free) | 29-pt chi2= 22.0 | f_SD(0)=43.3% | z_cross=0.24
+    Continuous tau^-1.08 DD + Yoon SD shape     | 29-pt chi2= 19.6 | f_SD(0)=14.4%, max f_SD=28.0% | z_cross=NONE (z<=5)
+    Pure continuous tau^-1.08 DD (Y=1.25e-3)  | 29-pt chi2= 23.6 | f_SD(z)=0.0% | z_cross=NONE (z<=5)
 
 ==============================================================================
 MODULE 5: THREE-TIER PROFILE-LIKELIHOOD IDENTIFIABILITY (MODEL A & MODEL B)
 ==============================================================================
-Gilfanov & Bogdan (2010) Table 1 (6 ellipticals): L_X,obs/L_X,pred mean=2.13%, max=2.74%
---- MODEL A: Canonical 3-Channel BPS (DD + SD_H[MS] + SD_He; 41 obs, dof=36) ---
-  Tier 1 (SN Ia DTDs + 26-bin R_vol alone)    | chi2=21.92 | Y=1.29e-3, s=1.148, C_cl=2.70 | f_SD 68%=[ 0.0,15.6]%, 95%=[ 0.0,42.4]% | SD_H<=12.5%, SD_He<=30.8%
-    -> Pure-SD (f_DD=0) rejected at Delta chi2 = 582.1 (24.1 sigma)!
-  Tier 2 (+ Maoz+18 DWD alpha_sep & merger)   | chi2=22.84 | Y=1.29e-3, s=1.087, C_cl=2.60 | f_SD 68%=[ 0.8,22.6]%, 95%=[ 0.0,31.5]% | SD_H<=10.4%, SD_He<=23.6%
-  Tier 3 (+ GB10/BG10 SSS + WG13 He II)       | chi2=23.02 | Y=1.28e-3, s=1.091, C_cl=2.58 | f_SD 68%=[ 0.0,20.6]%, 95%=[ 0.0,29.5]% | SD_H<= 9.2%, SD_He<=22.7%
-  Tier 3-strict (+ tighter 8% spiral SSS)     | chi2=23.25 | Y=1.28e-3, s=1.097, C_cl=2.56 | f_SD 68%=[ 0.0,17.8]%, 95%=[ 0.0,26.1]% | SD_H<= 7.3%, SD_He<=21.1%
-  Tier 3-CEwind (+ 50% obscured loophole)     | chi2=22.89 | Y=1.29e-3, s=1.088, C_cl=2.59 | f_SD 68%=[ 0.5,22.1]%, 95%=[ 0.0,31.0]% | SD_H<=10.1%, SD_He<=23.3%
+5A. External progenitor observational audits:
+  Gilfanov & Bogdan (2010) Table 1 (6 ellipticals, 0.3-0.7 keV): L_X,obs/L_X,pred = 1.51-2.74% (mean 2.13%) -> f_SD,H(late) <= 5%
+  Bogdan & Gilfanov (2010) Table 2 (8 constraining spirals):     (L_X/L_K)_obs/pred = 3.2-15.2% (median 5.8%, mean 7.6%) -> f_SD,H(tot) <= 15% (unobscured SSS)
+  Johansson+ (2014) Table 3 + Woods & Gilfanov (2013) Fig. 9 (He II 4686/Hbeta, T_eff=2e5 K, dM=0.3 Msun):
+    2.8 Gyr stack: obs=0.075 +/- 0.023 vs log U=-3.5 [pAGB=0.070, 100%SD=0.379, Delta chi2=175.0]
+      (log U=-4.0 lower-edge sensitivity: pAGB=0.047, 100%SD=0.265, Delta chi2=67.9, 95% 1-sided UL=12.1%)
+    Direct SSP inversion (log U=-3.5): f_SD,H(3 Gyr) <= 3.5% (90% 1-sided), <= 4.5% (95% 1-sided / 90% 2-sided), <= 5.3% (95% 2-sided); J14 composite-SFH <= 10% (90% CL)
+
+--- MODEL A: Canonical 3-Channel BPS (DD + SD_H[MS] + SD_He; 42 SN Ia obs + 1 UL) ---
+  Tier 1 (SN Ia DTDs + 26-bin R_vol alone)     | chi2=21.92 | Y=1.29e-3, s=1.148, C_cl=2.70 | f_SD 95%=[ 0.0,42.4]% | SD_H<=12.5%, SD_He<=30.8%
+    -> Pure-SD (f_DD=0) on SN Ia rate+DTD alone: Delta chi2 = 582.1
+  Tier 2 (+ Maoz+18 DWD alpha_sep & merger)    | chi2=22.84 | Y=1.29e-3, s=1.087, C_cl=2.60 | f_SD 95%=[ 0.0,31.6]% | SD_H<=10.5%, SD_He<=23.7%
+  Tier 3A (Tier 2 + direct J14 He II obs)      | chi2=22.84 | Y=1.29e-3, s=1.087, C_cl=2.60 | f_SD 95%=[ 0.0,31.4]% | SD_H<=10.3%, SD_He<=23.6%
+  Tier 3B-cond (GB10<=5%, BG10<=15% hard)      | chi2=22.84 | Y=1.29e-3, s=1.087, C_cl=2.60 | f_SD 95%=[ 0.0,31.6]% | SD_H<=10.5%, SD_He<=23.7%
+  Tier 3B-strict (GB10<=5%, BG10<=8% hard)     | chi2=22.84 | Y=1.29e-3, s=1.087, C_cl=2.60 | f_SD 95%=[ 0.0,31.4]% | SD_H<= 8.0%, SD_He<=23.7%
 
 --- MODEL B: Extended 4-Channel SD (+ Late WD+RG Symbiotic 1-12 Gyr Tail) ---
-  Tier 1 (SN Ia DTDs + R_vol alone)           | chi2=20.47 | f_SD(tot) 95%=[ 0.0,100.0]% | tardy(>2.4Gyr) f_DD >=   7.0% (95% CL)
-    -> Pure-SD (with late RG) at T1 Delta chi2=2.1 (1.4 sig) vs at T3 Delta chi2=1582.7 (39.8 sig)!
-  Tier 2 (+ Maoz+18 DWD alpha_sep)            | chi2=21.61 | f_SD(tot) 95%=[ 0.0,100.0]% | tardy(>2.4Gyr) f_DD >=   2.3% (95% CL)
-  Tier 3 (+ GB10/BG10 SSS + WG13 He II)       | chi2=23.02 | f_SD(tot) 95%=[ 0.0, 29.5]% | tardy(>2.4Gyr) f_DD >=  95.4% (95% CL)
+  Tier 1 (SN Ia DTDs + R_vol alone)            | chi2=20.46 | f_SD(tot) 95%=[ 0.0,100.0]% | tardy(>2.4Gyr) f_DD >=   0.0% (95% CL)
+    -> Pure-SD (with late RG) on SN Ia rate+DTD alone: Delta chi2 = 2.1 (NOT rejected!)
+  Tier 2 (+ Maoz+18 DWD alpha_sep)             | chi2=21.61 | f_SD(tot) 95%=[ 0.0,100.0]% | tardy(>2.4Gyr) f_DD >=   0.0% (95% CL)
+  Tier 3A (Tier 2 + direct J14 He II obs)      | chi2=22.83 | f_SD(tot) 95%=[ 0.0, 31.4]% | tardy(>2.4Gyr) f_DD >=  95.1% (95% CL)
+    -> Pure-SD (steady-burning T=2e5 K, dM=0.3 Msun, log U=-3.5) on SN Ia + direct J14 He II obs: Delta chi2 = 174.8
+  Tier 3B-cond (GB10<=5%, BG10<=15% hard)      | chi2=22.66 | f_SD(tot) 95%=[ 0.0, 34.9]% | tardy(>2.4Gyr) f_DD >=  95.0% (95% CL)
+  Tier 3B-HeII-cond (J14<=10%, no spiral cap)  | chi2=22.49 | f_SD(tot) 95%=[ 0.0, 38.5]% | tardy(>2.4Gyr) f_DD >=  90.0% (95% CL)
+  Tier 3B-strict (GB10<=5%, BG10<=8% hard)     | chi2=22.66 | f_SD(tot) 95%=[ 0.0, 32.8]% | tardy(>2.4Gyr) f_DD >=  95.0% (95% CL)
 
-Delay-time-resolved f_DD(tau) 95% bounds under Tier 3 (Model A):
-  Prompt (0.04-0.42 Gyr)      : f_DD in [ 55.9%, 100.0%] (95% CL)
-  Intermediate (0.42-2.4 Gyr) : f_DD in [ 78.2%, 100.0%] (95% CL)
-  Tardy (2.4-14.0 Gyr)        : f_DD in [ 99.7%, 100.0%] (95% CL)
+Delay-time-resolved f_DD(tau) 95% bounds under Tier 3B-cond (Model A, GB10<=5% & BG10<=15%):
+  Prompt (0.04-0.42 Gyr)      : f_DD in [ 53.1%, 100.0%] (95% CL)
+  Intermediate (0.42-2.4 Gyr) : f_DD in [ 72.3%, 100.0%] (95% CL)
+  Tardy (2.4-14.0 Gyr)        : f_DD in [ 99.5%, 100.0%] (95% CL)
 
 Synthetic Injection-Recovery Verification (Tier 2):
   Ground Truth A (Pure DD, f_SD=0%)   -> recovered f_SD= 0.0% (true  0.0%), s_DD=1.080 (true 1.080), C_cl=2.40, chi2=0.00000
   Ground Truth B (Hybrid, f_SD=20%)   -> recovered f_SD=20.0% (true 20.0%), s_DD=1.080 (true 1.080), C_cl=2.40, chi2=0.00000
 
-ALL ASSERTIONS PASSED. Total runtime: 25.96 s
+ALL ASSERTIONS PASSED. Total runtime: 6.29 s

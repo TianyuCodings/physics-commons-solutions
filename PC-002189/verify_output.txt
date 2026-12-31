@@ -1,5 +1,5 @@
 ==============================================================================
-VERIFICATION SUITE — PC-2189 (PC-002189)
+VERIFICATION SUITE — PC-2189 (PC-002189) [Revised]
 Low-Ekman-number extrapolation of wave torques in a stratified Earth core
 ==============================================================================
 
@@ -9,14 +9,14 @@ Low-Ekman-number extrapolation of wave torques in a stratified Earth core
   External-potential matching |(rw)'+2w|_{r=1} = 0.00e+00
   min_theta |Lambda_c + 2i cos(theta)| (Lambda=10) = 0.036892 (equatorial Lambda_c = 0.036892 > 0)
   Inertial mode n=4: computed 1.309690 vs exact inviscid 1.309307 (err=3.82e-04)
-  Free-decay l=1:    computed -20.190728556 vs exact -20.190728556 (err=1.52e-12)
-  [PASS] Module 1
+  Free-decay l=1:    computed -20.190728556 vs exact -20.190728556 (err=1.53e-12)
+  [PASS] Module 1 (0.1s)
 
 [Module 2] Full viscous vs matched asymptotic cross-validation & Seuren baseline
   Seuren baseline Ek=2e-9, N0^2=0  : dw=0.03%, ds=0.31%, d(Geta/u)=0.12%, d(Gnu/u)=0.07%, d(Geta/br)=3.28%, d(Geta/Gnu)=0.05% (lam_m=-0.20540+1.02746j)
-  Low-Ek neutral  Ek=5e-10, N0^2=0 : dw=0.01%, ds=2.83%, d(Geta/u)=0.59%, d(Gnu/u)=0.60%, d(Geta/br)=0.50%, d(Geta/Gnu)=0.00% (lam_m=-0.11462+1.03253j)
-  Stratified      Ek=2e-9, N0^2=1  : dw=0.25%, ds=0.72%, d(Geta/u)=0.69%, d(Gnu/u)=0.54%, d(Geta/br)=4.15%, d(Geta/Gnu)=0.15% (lam_m=-0.20398+1.01133j)
-  [PASS] Module 2
+  Low-Ek neutral  Ek=5e-10, N0^2=0 : dw=0.02%, ds=2.85%, d(Geta/u)=0.59%, d(Gnu/u)=0.60%, d(Geta/br)=0.51%, d(Geta/Gnu)=0.00% (lam_m=-0.11462+1.03253j)
+  Stratified      Ek=2e-9, N0^2=1  : dw=0.25%, ds=0.73%, d(Geta/u)=0.69%, d(Gnu/u)=0.54%, d(Geta/br)=4.15%, d(Geta/Gnu)=0.15% (lam_m=-0.20398+1.01133j)
+  [PASS] Module 2 (5.4s)
 
 [Module 3] TA wave extrapolation: Path I (pure Ek), Path II (Seuren->Earth), Path III (c_sig)
   Path I  Ek=2.0e-09: w=1.02746 s=-0.20542 | Geta/br=  6.50 Geta/u=0.00565 Gnu/u=7.267e-02 | br/u=8.681e-04
@@ -24,45 +24,136 @@ Low-Ekman-number extrapolation of wave torques in a stratified Earth core
   Path I  Ek=1.0e-15: w=1.03255 s=-0.02574 | Geta/br= 28.82 Geta/u=0.00537 Gnu/u=4.997e-05 | br/u=1.864e-04
   Path I  Ek=0.0e+00: w=1.03255 s=-0.02561 | Geta/br= 28.87 Geta/u=0.00537 Gnu/u=0.000e+00 | br/u=1.860e-04
   -> Ekman-pumping b_r(CMB) inflation at Ek=2e-9 vs Ek=0: 4.67x
-  Path II eps=0.0 (Ek=2.0e-09,Lu=1.0e+04): w=1.02746 s=-0.20542 Q=2.50 res=9.4e-11 | Geta/br=   6.5 Gnu/br=83.71 Geta/u=0.00565 | s_EH=0.1739 s_wall=0.0139 s_bulk=0.0160
-  Path II eps=0.4 (Ek=6.0e-12,Lu=2.5e+04): w=1.03374 s=-0.06404 Q=8.07 res=3.5e-10 | Geta/br=  89.3 Gnu/br=64.20 Geta/u=0.01375 | s_EH=0.0244 s_wall=0.0340 s_bulk=0.0056
-  Path II eps=0.8 (Ek=1.8e-14,Lu=6.3e+04): w=1.03585 s=-0.09238 Q=5.61 res=6.8e-10 | Geta/br= 439.8 Gnu/br=17.33 Geta/u=0.03438 | s_EH=0.0034 s_wall=0.0861 s_bulk=0.0027
-  Path II eps=1.0 (Ek=1.0e-15,Lu=1.0e+05): w=1.03922 s=-0.14251 Q=3.65 res=1.2e-09 | Geta/br= 879.3 Gnu/br= 8.12 Geta/u=0.05442 | s_EH=0.0013 s_wall=0.1389 s_bulk=0.0020
+  Path II eps=0.0 (Ek=2.0e-09,Lu=1.0e+04): w=1.02746 s=-0.20542 Q=2.50 res=8.8e-11 | Geta/br=   6.5 Gnu/br=83.71 Geta/u=0.00565 | s_EH=0.1739 s_wall=0.0139 s_bulk=0.0160
+  Path II eps=0.4 (Ek=6.0e-12,Lu=2.5e+04): w=1.03374 s=-0.06404 Q=8.07 res=5.2e-10 | Geta/br=  89.3 Gnu/br=64.20 Geta/u=0.01375 | s_EH=0.0244 s_wall=0.0340 s_bulk=0.0056
+  Path II eps=0.8 (Ek=1.8e-14,Lu=6.3e+04): w=1.03585 s=-0.09238 Q=5.61 res=8.7e-10 | Geta/br= 439.8 Gnu/br=17.33 Geta/u=0.03438 | s_EH=0.0034 s_wall=0.0861 s_bulk=0.0027
+  Path II eps=1.0 (Ek=1.0e-15,Lu=1.0e+05): w=1.03922 s=-0.14251 Q=3.65 res=1.4e-09 | Geta/br= 879.3 Gnu/br= 8.12 Geta/u=0.05442 | s_EH=0.0013 s_wall=0.1389 s_bulk=0.0020
   -> Dissipation channel flip: Seuren EH=84.7%, Earth mantle-wall=97.5%
   -> Asymptotic scaling check (eps 0.8->1.0): Geta/br ratio=1.999 (theory 1.995), Gnu/br ratio=0.468 (theory 0.468)
   -> 1D analytic vs 2D Earth TA: Geta ratio=1.0082, Gnu ratio=1.0005, Hartmann enhancement=+7.24%
-  Path III c_sig=0.0e+00 (Q_eq=0.00): w=1.03460 s=-0.00299 Q=172.89 Geta/u=1.0209e-18
+  Path III c_sig=0.0e+00 (Q_eq=0.00): w=1.03460 s=-0.00299 Q=172.89 Geta/u=1.0118e-18
   Path III c_sig=1.0e-04 (Q_eq=0.61): w=1.06231 s=-0.31209 Q=1.70 Geta/u=1.0694e-01
   Path III c_sig=5.0e-04 (Q_eq=3.04): w=1.55532 s=-0.30175 Q=2.58 Geta/u=2.6088e-01
-  [PASS] Module 3
+  [PASS] Module 3 (10.1s)
 
-[Module 4] Magnetostrophic Similarity, Exact L_z Balance & Earth Neutral Slow MC Modes
-  Le=1e-03 (Lam=10, Ek=0): lam/Le=-131.62125+146.57421j, Q=0.557, Geta/br=8.115e-04, |lam*Lz|/|Geta|=1.0021, tail=1.1e-09
-  Le=1e-04 (Lam=10, Ek=0): lam/Le=-131.66069+146.60330j, Q=0.557, Geta/br=3.749e-04, |lam*Lz|/|Geta|=0.9988, tail=1.1e-09
-  Le=1e-05 (Lam=10, Ek=0): lam/Le=-131.66398+146.60295j, Q=0.557, Geta/br=3.754e-06, |lam*Lz|/|Geta|=0.7989, tail=1.1e-09
-  -> Eigenvalue similarity rel diff (Le=1e-3->1e-4): 2.49e-04; Taylor-locking Geta/br drop (Le=1e-4->1e-5): 99.9x (O(Le^2) ~ 100x)
-  Earth neutral MC near w=0.145: lam=-0.09827+0.14854j, Q=0.76, tail=3.9e-08, Geta/br=4.123e-04 (band max=4.123e-04)
-  Earth neutral MC near w=0.345: lam=-0.22643+0.34510j, Q=0.76, tail=6.8e-03, Geta/br=1.914e-06 (band max=2.848e-06)
-  [PASS] Module 4
+[Module 4] Converged similarity, O(Le^2) scaling & neutral slow-MC spectrum sweeps
+  -- 4a. Resolution convergence at Le=1e-5 (Lambda=10, Ek=0) --
+    (48, 38): lam/Le=-131.66398+146.60295j  Geta/br=3.7537e-06  |lam*Lz|/|Geta|=0.79786 (ph=+22.618deg)  ltail=1.1e-09 rtail=1.0e-04
+    (64, 44): lam/Le=-131.65616+146.60471j  Geta/br=2.8078e-06  |lam*Lz|/|Geta|=1.06315 (ph=+2.462deg)  ltail=6.8e-11 rtail=1.6e-05
+    (80, 44): lam/Le=-131.65848+146.60635j  Geta/br=2.5549e-06  |lam*Lz|/|Geta|=1.16819 (ph=-2.552deg)  ltail=1.4e-11 rtail=1.5e-05
+    (56, 80): lam/Le=-131.65518+146.59996j  Geta/br=2.9868e-06  |lam*Lz|/|Geta|=1.00199 (ph=+0.152deg)  ltail=2.0e-10 rtail=5.0e-09
+    (56,100): lam/Le=-131.65482+146.60023j  Geta/br=2.9914e-06  |lam*Lz|/|Geta|=1.00042 (ph=+0.018deg)  ltail=2.0e-10 rtail=5.6e-10
+    (64,120): lam/Le=-131.65471+146.60028j  Geta/br=2.9925e-06  |lam*Lz|/|Geta|=1.00007 (ph=+0.000deg)  ltail=4.6e-11 rtail=9.6e-11
+  -- 4b. Converged Le sweep at (M=56, N=100) (Lambda=10, Ek=0) --
+    Le=1.0e-03 (Em=1.0e-07): lam/Le=-131.61206+146.57154j  Q=0.557  Geta/br=8.1017e-04  |lam*Lz|/|Geta|=1.00000  ltail=2.2e-10 rtail=8.0e-10
+    Le=3.0e-04 (Em=9.0e-09): lam/Le=-131.65016+146.59070j  Q=0.557  Geta/br=9.6336e-04  |lam*Lz|/|Geta|=1.00000  ltail=2.0e-10 rtail=5.8e-10
+    Le=1.0e-04 (Em=1.0e-09): lam/Le=-131.65155+146.60061j  Q=0.557  Geta/br=3.7366e-04  |lam*Lz|/|Geta|=1.00000  ltail=2.0e-10 rtail=5.7e-10
+    Le=5.0e-05 (Em=2.5e-10): lam/Le=-131.65419+146.60046j  Q=0.557  Geta/br=7.9398e-05  |lam*Lz|/|Geta|=1.00001  ltail=2.0e-10 rtail=5.6e-10
+    Le=3.0e-05 (Em=9.0e-11): lam/Le=-131.65462+146.60031j  Q=0.557  Geta/br=2.7476e-05  |lam*Lz|/|Geta|=1.00004  ltail=2.0e-10 rtail=5.6e-10
+    Le=2.0e-05 (Em=4.0e-11): lam/Le=-131.65475+146.60026j  Q=0.557  Geta/br=1.2060e-05  |lam*Lz|/|Geta|=1.00010  ltail=2.0e-10 rtail=5.6e-10
+    Le=1.0e-05 (Em=1.0e-11): lam/Le=-131.65482+146.60023j  Q=0.557  Geta/br=2.9914e-06  |lam*Lz|/|Geta|=1.00042  ltail=2.0e-10 rtail=5.6e-10
+    Le=5.0e-06 (Em=2.5e-12): lam/Le=-131.65484+146.60023j  Q=0.557  Geta/br=7.4550e-07  |lam*Lz|/|Geta|=1.00169  ltail=2.0e-10 rtail=5.6e-10
+  -> Eigenvalue similarity: rel diff (1e-3->1e-4)=2.49e-04, (1e-4->1e-5)=1.67e-05
+  -> Crossover shoulder drop (1e-4->1e-5): 124.9x; local O(Le^2) exponents:
+       Le 1e-03 -> 3e-04: ratio= 0.841 (Le^2=11.11), eff exponent p=-0.1438
+       Le 3e-04 -> 1e-04: ratio= 2.578 (Le^2= 9.00), eff exponent p=+0.8621
+       Le 1e-04 -> 5e-05: ratio= 4.706 (Le^2= 4.00), eff exponent p=+2.2346
+       Le 5e-05 -> 3e-05: ratio= 2.890 (Le^2= 2.78), eff exponent p=+2.0773
+       Le 3e-05 -> 2e-05: ratio= 2.278 (Le^2= 2.25), eff exponent p=+2.0309
+       Le 2e-05 -> 1e-05: ratio= 4.031 (Le^2= 4.00), eff exponent p=+2.0113
+       Le 1e-05 -> 5e-06: ratio= 4.013 (Le^2= 4.00), eff exponent p=+2.0045
+  -- 4c. Documented Seuren-baseline neutral slow-MC sweep (M=80, N=72, 13 targets x k=16 + (88,80) check) --
+    Converged neutral slow MC modes (lt<1e-3, rt<1e-3, res<1e-5): n=74, w in [0.0007, 1.8345]
+    Max Q = 0.796 (all w) / 0.721 (w<1.0) -> ALL overdamped (Q < 1)
+    Global max Geta/br = 1.0219e-03 at w=0.25335, s=-0.20452, Q=0.619 (lt=1.5e-11, rt=8.8e-08)
+    Peak stability check at (88,80): Geta/br=1.0219e-03 (rel diff 0.00e+00)
+    Band [0.005,0.10]: n=17, maxQ=0.475, max Geta/br=9.7921e-04 (w=0.0913)
+    Band [0.10,0.30]: n=15, maxQ=0.619, max Geta/br=1.0219e-03 (w=0.2533)
+    Band [0.30,0.80]: n=20, maxQ=0.715, max Geta/br=5.2427e-04 (w=0.3087)
+    Band [0.80,1.50]: n=17, maxQ=0.768, max Geta/br=1.4172e-04 (w=1.1421)
+    Band [1.50,2.20]: n= 4, maxQ=0.796, max Geta/br=1.2238e-04 (w=1.8345)
+  -- 4d. Documented Earth-core neutral slow-MC sweep (2-stage: (80,64) + (96,104)/(104,112)/(120,128)) --
+    Strictly converged Earth neutral slow MC modes (lt<1e-3, rt<5e-4, res<1e-6): n=101, w in [0.00074, 0.6351]
+    Max Q = 0.8931 < 1.0 -> ALL strictly converged neutral slow MC modes are overdamped
+    Global max Geta/br = 9.0453e-04 at w=0.02535, s=-0.02045, Q=0.620 (lt=9.6e-13, rt=9.9e-10)
+    Peak stability check at (104,112): Geta/br=9.0453e-04 (rel diff 0.00e+00)
+    Band [0.005,0.05]: n=36, maxQ=0.682, max Geta/br=9.0453e-04 (w=0.0254, lt=9.6e-13, rt=9.9e-10)
+    Band [0.05,0.10]: n=10, maxQ=0.719, max Geta/br=2.7323e-04 (w=0.0552, lt=5.4e-10, rt=4.8e-05)
+    Band [0.10,0.20]: n=23, maxQ=0.779, max Geta/br=4.1852e-05 (w=0.1303, lt=7.4e-10, rt=6.8e-06)
+    Band [0.20,0.40]: n=13, maxQ=0.837, max Geta/br=1.8513e-05 (w=0.3247, lt=1.9e-06, rt=1.2e-05)
+    Band [0.40,0.70]: n= 7, maxQ=0.893, max Geta/br=4.2434e-06 (w=0.4461, lt=1.8e-06, rt=5.4e-06)
+  [PASS] Module 4 (78.1s)
 
-[Module 5] Weak-stratification EM torque: Stratified TA waves & Layer-trapped MAC waves
-  Earth TA (n=1) N0^2=0.00: w=1.03922 s=-0.14251 | Geta/br=870.07 Geta/u=0.05443 Ekin/Em=1.005 Epot/Em=0.000
-  Earth TA (n=1) N0^2=0.10: w=1.03948 s=-0.14271 | Geta/br=185.66 Geta/u=0.05528 Ekin/Em=0.994 Epot/Em=0.007
-  Earth TA (n=1) N0^2=1.00: w=1.03668 s=-0.14778 | Geta/br= 45.16 Geta/u=0.05448 Ekin/Em=0.435 Epot/Em=0.463
-  Earth MAC N0^2=0.01: w=0.3898 s=-0.1042 Q=1.87 tail=5.4e-03 f_lay=0.98 Epot/Emag=0.93 s_bulk/|s|=1.01 | Geta/br=4.521e-02 Geta/u=1.071e-02 | enh=15877x (matched-w), 110x (vs max MC)
-  Earth MAC N0^2=0.10: w=0.1061 s=-0.0434 Q=1.22 tail=2.1e-07 f_lay=0.86 Epot/Emag=0.20 s_bulk/|s|=1.01 | Geta/br=1.144e+00 Geta/u=1.124e-01 | enh=2774x (matched-w), 2774x (vs max MC)
-  Earth MAC N0^2=0.36: w=0.2032 s=-0.0694 Q=1.46 tail=1.8e-06 f_lay=0.91 Epot/Emag=0.42 s_bulk/|s|=1.11 | Geta/br=8.894e-01 Geta/u=1.359e-01 | enh=2157x (matched-w), 2157x (vs max MC)
-  Prandtl invariance at Earth core (Pr=1 vs Pr=100): rel diff = 2.22e-07
-  [PASS] Module 5
+[Module 5] Stratified TA, MAC resolution series, baseline comparison & Pr invariance
+  -- 5a. Stratified Earth TA wave (N0^2 = 0.0, 0.10, 1.0) --
+    Earth TA N0^2=0.00 (80, 96): w=1.03922 s=-0.14251 | Geta/br=869.99 Geta/u=0.05442 Ekin/Em=1.001 Epot/Em=0.000 lt=8.8e-12 rt=1.5e-08
+    Earth TA N0^2=0.00 (96,112): w=1.03922 s=-0.14251 | Geta/br=871.98 Geta/u=0.05443 Ekin/Em=1.001 Epot/Em=0.000 lt=3.7e-12 rt=8.8e-09
+    Earth TA N0^2=0.10 (80, 96): w=1.03955 s=-0.14268 | Geta/br=353.07 Geta/u=0.05507 Ekin/Em=0.999 Epot/Em=0.002 lt=1.3e-08 rt=2.8e-06
+    Earth TA N0^2=0.10 (96,112): w=1.03956 s=-0.14268 | Geta/br=357.46 Geta/u=0.05507 Ekin/Em=0.999 Epot/Em=0.002 lt=3.0e-09 rt=2.0e-06
+    Earth TA N0^2=1.00 (80, 96): w=1.03704 s=-0.14666 | Geta/br=208.32 Geta/u=0.05173 Ekin/Em=0.859 Epot/Em=0.130 lt=1.6e-06 rt=1.9e-03
+    Earth TA N0^2=1.00 (96,112): w=1.03710 s=-0.14652 | Geta/br=151.76 Geta/u=0.05169 Ekin/Em=0.862 Epot/Em=0.127 lt=6.9e-07 rt=1.4e-03
+  -- 5b. Resolution series for Earth-core layer-trapped MAC modes --
+    Mode N001_w0042 (N0^2=0.01):
+      ( 80, 56): w=0.042122 s=-0.019720 Q=1.0680 | Geta/br=8.74350e-02 Geta/u=2.4004e-02 | f_lay=0.812 sb/|s|=0.9981 | lt=1.4e-07 rt=3.0e-04
+      ( 96,112): w=0.042115 s=-0.019732 Q=1.0672 | Geta/br=8.80367e-02 Geta/u=2.4069e-02 | f_lay=0.814 sb/|s|=0.9970 | lt=4.7e-08 rt=4.6e-07
+      (120,128): w=0.042115 s=-0.019732 Q=1.0672 | Geta/br=8.80441e-02 Geta/u=2.4114e-02 | f_lay=0.813 sb/|s|=0.9969 | lt=8.2e-09 rt=2.4e-07
+    Mode N001_w0058 (N0^2=0.01):
+      ( 80, 56): w=0.057787 s=-0.023435 Q=1.2329 | Geta/br=7.08999e-02 Geta/u=1.4621e-02 | f_lay=0.906 sb/|s|=0.9967 | lt=1.7e-07 rt=1.7e-03
+      ( 96,112): w=0.057768 s=-0.023433 Q=1.2326 | Geta/br=7.07346e-02 Geta/u=1.4661e-02 | f_lay=0.908 sb/|s|=0.9951 | lt=5.3e-08 rt=4.5e-07
+      (120,128): w=0.057768 s=-0.023433 Q=1.2326 | Geta/br=7.07343e-02 Geta/u=1.4686e-02 | f_lay=0.907 sb/|s|=0.9950 | lt=8.0e-09 rt=3.4e-07
+    Mode N001_w0388_prev (N0^2=0.01):
+      ( 80, 56): w=0.389767 s=-0.104199 Q=1.8703 | Geta/br=4.52097e-02 Geta/u=1.0712e-02 | f_lay=0.976 sb/|s|=1.0137 | lt=5.4e-03 rt=1.9e-01
+      (104,112): w=0.387863 s=-0.108371 Q=1.7895 | Geta/br=3.10557e-03 Geta/u=3.5480e-04 | f_lay=0.989 sb/|s|=0.9991 | lt=1.4e-05 rt=2.3e-03
+      (120,144): w=0.387806 s=-0.108321 Q=1.7901 | Geta/br=1.07692e-03 Geta/u=1.2224e-04 | f_lay=0.996 sb/|s|=0.9990 | lt=1.6e-06 rt=2.0e-04
+    Mode N010_w0106 (N0^2=0.1):
+      ( 80, 56): w=0.106103 s=-0.043435 Q=1.2214 | Geta/br=1.14351e+00 Geta/u=1.1237e-01 | f_lay=0.856 sb/|s|=1.0146 | lt=2.1e-07 rt=3.6e-02
+      ( 92, 64): w=0.106501 s=-0.042576 Q=1.2507 | Geta/br=9.29883e-01 Geta/u=1.0917e-01 | f_lay=0.843 sb/|s|=1.0021 | lt=7.7e-08 rt=1.4e-02
+      (104, 64): w=0.106480 s=-0.042571 Q=1.2506 | Geta/br=9.34337e-01 Geta/u=1.1072e-01 | f_lay=0.843 sb/|s|=1.0007 | lt=1.4e-08 rt=1.2e-02
+      (104,112): w=0.106358 s=-0.042682 Q=1.2459 | Geta/br=9.87537e-01 Geta/u=9.9953e-02 | f_lay=0.860 sb/|s|=0.9961 | lt=3.9e-08 rt=7.1e-05
+      (120,144): w=0.106357 s=-0.042682 Q=1.2459 | Geta/br=9.98697e-01 Geta/u=1.0131e-01 | f_lay=0.867 sb/|s|=0.9959 | lt=1.3e-08 rt=1.4e-06
+      (120,160): w=0.106357 s=-0.042682 Q=1.2459 | Geta/br=9.99176e-01 Geta/u=1.0189e-01 | f_lay=0.865 sb/|s|=0.9959 | lt=1.3e-08 rt=4.6e-07
+    Mode N036_w0203 (N0^2=0.36):
+      ( 80, 56): w=0.203233 s=-0.069390 Q=1.4644 | Geta/br=8.89375e-01 Geta/u=1.3587e-01 | f_lay=0.912 sb/|s|=1.1146 | lt=1.8e-06 rt=1.9e-01
+      (104, 64): w=0.208884 s=-0.079064 Q=1.3210 | Geta/br=5.38363e-01 Geta/u=6.7239e-02 | f_lay=0.853 sb/|s|=1.0376 | lt=1.4e-07 rt=1.2e-01
+      (104,112): w=0.202492 s=-0.079343 Q=1.2760 | Geta/br=1.86018e+00 Geta/u=6.8113e-02 | f_lay=0.891 sb/|s|=0.9980 | lt=2.3e-07 rt=2.1e-03
+      (120,144): w=0.202507 s=-0.079282 Q=1.2771 | Geta/br=2.13536e+00 Geta/u=7.3669e-02 | f_lay=0.901 sb/|s|=0.9970 | lt=4.6e-08 rt=1.3e-04
+      (120,160): w=0.202504 s=-0.079287 Q=1.2770 | Geta/br=2.15844e+00 Geta/u=7.4456e-02 | f_lay=0.898 sb/|s|=0.9970 | lt=4.7e-08 rt=3.4e-05
+      (136,160): w=0.202511 s=-0.079285 Q=1.2771 | Geta/br=2.16334e+00 Geta/u=7.4580e-02 | f_lay=0.899 sb/|s|=0.9970 | lt=1.1e-08 rt=2.9e-05
+  -- 5c. Seuren baseline MAC modes (Ek=2e-9, Em=1e-7, Le=1e-3, Pr=1, thermal_diff=True) --
+    S_N001_max  N0^2=0.01 (64, 72): w=0.09261 s=-0.09367 Q=0.494 | Geta/br=1.0031e-03 Geta/u=6.515e-03 f_lay=0.76 lt=4.9e-09 rt=5.8e-08
+    S_N001_max  N0^2=0.01 (80, 96): w=0.09261 s=-0.09367 Q=0.494 | Geta/br=1.0042e-03 Geta/u=6.584e-03 f_lay=0.77 lt=3.0e-10 rt=1.5e-08
+    S_N010_dec  N0^2=0.10 (64, 72): w=0.09508 s=-0.07354 Q=0.646 | Geta/br=4.4599e-03 Geta/u=6.625e-03 f_lay=0.69 lt=1.0e-09 rt=3.9e-07
+    S_N010_dec  N0^2=0.10 (80, 96): w=0.09508 s=-0.07354 Q=0.646 | Geta/br=4.4559e-03 Geta/u=6.617e-03 f_lay=0.69 lt=1.1e-10 rt=4.3e-08
+    S_N010_hi   N0^2=0.10 (64, 72): w=1.06218 s=-0.50153 Q=1.059 | Geta/br=2.6175e-03 Geta/u=5.199e-04 f_lay=0.99 lt=6.3e-03 rt=1.5e-03
+    S_N010_hi   N0^2=0.10 (80, 96): w=1.09295 s=-0.57538 Q=0.950 | Geta/br=7.0709e-04 Geta/u=1.434e-04 f_lay=0.99 lt=2.1e-04 rt=8.0e-06
+    S_N036_dec  N0^2=0.36 (64, 72): w=0.20757 s=-0.11891 Q=0.873 | Geta/br=2.4185e-02 Geta/u=1.007e-02 f_lay=0.72 lt=6.8e-09 rt=1.1e-06
+    S_N036_dec  N0^2=0.36 (80, 96): w=0.20757 s=-0.11891 Q=0.873 | Geta/br=2.4210e-02 Geta/u=1.007e-02 f_lay=0.72 lt=6.4e-10 rt=6.1e-08
+    S_N036_Q1   N0^2=0.36 (64, 72): w=0.94479 s=-0.41227 Q=1.146 | Geta/br=4.3437e-02 Geta/u=2.009e-03 f_lay=0.95 lt=1.2e-06 rt=9.8e-04
+    S_N036_Q1   N0^2=0.36 (80, 96): w=0.94492 s=-0.41226 Q=1.146 | Geta/br=4.5570e-02 Geta/u=2.077e-03 f_lay=0.96 lt=5.7e-08 rt=6.9e-05
+    S_N036_Q1   N0^2=0.36 (96,112): w=0.94490 s=-0.41227 Q=1.146 | Geta/br=4.4588e-02 Geta/u=2.037e-03 f_lay=0.96 lt=5.1e-09 rt=1.8e-05
+    S_N100_Q1   N0^2=1.00 (64, 72): w=0.83984 s=-0.39081 Q=1.074 | Geta/br=1.4802e-01 Geta/u=2.290e-03 f_lay=0.90 lt=6.7e-07 rt=2.5e-03
+    S_N100_Q1   N0^2=1.00 (80, 96): w=0.83963 s=-0.38759 Q=1.083 | Geta/br=1.3915e-01 Geta/u=2.447e-03 f_lay=0.91 lt=9.5e-08 rt=1.2e-04
+    S_N100_Q1   N0^2=1.00 (96,112): w=0.83948 s=-0.38760 Q=1.083 | Geta/br=1.3860e-01 Geta/u=2.473e-03 f_lay=0.90 lt=3.1e-08 rt=1.2e-05
+  -> Side-by-side MAC-to-neutral EM torque enhancement (same physical L2-RMS definition):
+     N0^2=0.01: Seuren =   0.98x (Q<1)      -> Earth =   97.3x global (Q=1.07, w=0.042);  78.2x global /    259x matched-band (Q=1.23, w=0.058)
+     N0^2=0.10: Seuren =   4.36x (Q<1)      -> Earth =   1105x global /  23874x matched-band (Q=1.25, w=0.106) [253x stronger!]
+     N0^2=0.36: Seuren =   43.6x global (315x matched, Q=1.15; decadal w=0.208: 23.7x, Q=0.87) -> Earth =   2392x global / 116854x matched-band (Q=1.28, w=0.203) [55x stronger!]
+     N0^2=1.00: Seuren =  135.6x global (978x matched, Q=1.08)
+  -- 5d. Prandtl/Schmidt invariance on converged N0^2=0.10 MAC mode at (104, 112) --
+    Pr=1 vs Pr=100 rel diff = 1.15e-07; Pr=1 vs Adiabatic rel diff = 1.16e-07
+  [PASS] Module 5 (68.9s)
 
 [Module 6] Dimensional torques & Delta-LOD estimates (Seuren Appendix A)
-  Seuren TA (60 nT, physical L2 RMS): G_eta=5.235e+16 Nm, dLOD=0.083 ms
-  Seuren TA (60 nT, Kore 2/L1 sum, L1/L2=4.00): G_eta=2.617e+16 Nm, dLOD=0.041 ms (published: ~3e16 Nm, ~0.05 ms)
+  Seuren TA (60 nT, physical L2 RMS): G_eta=5.235e+16 Nm (dLOD=0.083 ms), G_nu=6.738e+17 Nm (dLOD=1.07 ms)
+  Seuren TA (60 nT, 2/L1 convention, L1/L2=4.00): G_eta=2.617e+16 Nm (dLOD=0.041 ms), G_nu=3.368e+17 Nm (dLOD=0.53 ms) [published: ~3e16 Nm, ~0.05 ms]
   Earth  TA (0.4 km/yr): G_eta=1.037e+16 Nm (dLOD=0.0162 ms), G_nu=9.574e+13 Nm (dLOD=0.150 us)
-  Earth neutral MC  (100 nT, w=0.0147): G_eta=5.03e+12 Nm (dLOD=0.56 us)
-  Earth weak MAC    (100 nT, w=0.1061): G_eta=1.53e+16 Nm (dLOD=0.235 ms)
+  Earth neutral MC (gravest w=0.0147)  (100 nT): G_eta=5.013e+12 Nm, dLOD=0.0006 ms (0.56 us)
+  Earth neutral MC (peak    w=0.0254)  (100 nT): G_eta=1.213e+13 Nm, dLOD=0.0008 ms (0.78 us)
+  Earth MAC N0^2=0.01 (w=0.0421)       (100 nT): G_eta=1.181e+15 Nm, dLOD=0.0456 ms (45.62 us)
+  Earth MAC N0^2=0.10 (w=0.1064)       (100 nT): G_eta=1.340e+16 Nm, dLOD=0.2050 ms (205.01 us)
+  Earth MAC N0^2=0.36 (w=0.2025)       (100 nT): G_eta=2.902e+16 Nm, dLOD=0.2331 ms (233.12 us)
   [PASS] Module 6
 
 ==============================================================================
-ALL 6 VERIFICATION MODULES PASSED CLEANLY in 27.7 s!
+ALL 6 VERIFICATION MODULES PASSED CLEANLY in 162.5 s!
 ==============================================================================

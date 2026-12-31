@@ -5,33 +5,43 @@ Feedback of collective neutrino flavor conversion on merger ejecta electron frac
 
 Dependencies: Python 3 standard library, numpy, scipy ONLY. No network, no external files.
 Reproduces and asserts every theorem, algebraic identity, QKE/PDE benchmark, published-data
-audit, and mechanism-resolved envelope bound presented in SOLUTION.md.
+audit (including all 17 LR & SR rows of arXiv:2510.15028 Table I), and mechanism-resolved
+model estimate at chosen parameters presented in SOLUTION.md.
 """
 
 import time
+from math import gamma as _gamma
 import numpy as np
 from scipy.integrate import solve_ivp
+from scipy.optimize import minimize_scalar
+from scipy.special import zeta as _zeta
 
 # ==============================================================================
 # EMBEDDED PUBLISHED DATA (anchored strictly to opened arXiv sources)
 # ==============================================================================
 
-# 1. Qiu et al. (2025b, arXiv:2510.15028), Table I (SR & LR ejecta diagnostics, r ~ 295 km)
-#    Columns: (M_tot [1e-2 Msun], frac_Ye_lt_025 [%], frac_Ye_lt_015 [%], v_inf [c])
-QIU25B_TABLE1 = {
-    "DD2-NM-SR":      (0.2096, 22.40, 10.44, 0.1657),
-    "DD2-11-SR":      (0.1676, 71.19, 39.50, 0.1608),
-    "DD2-13-SR":      (0.1312, 43.22, 23.40, 0.1631),
-    "DD2-FFI-SR":     (0.1077, 43.23, 30.71, 0.1888),
-    "SFHo-NM-SR":     (0.5889, 46.72, 17.52, 0.2102),
-    "SFHo-11-SR":     (0.4244, 67.95, 32.14, 0.2239),
-    "SFHo-13-SR":     (0.5252, 74.89, 38.70, 0.2517),
-    "SFHo-FFI-SR":    (0.6885, 65.76, 25.93, 0.1829),
-    "DD2-NM-LR":      (0.1730, 20.88, 10.22, 0.1530),
-    "DD2-11-LR":      (0.1480, 59.45, 28.29, 0.1704),
-    "DD2-13-LR":      (0.0894, 43.38, 22.99, 0.1673),
-    "DD2-13-slow-LR": (0.1351, 52.32, 31.36, 0.1714),
-}
+# 1. Qiu et al. (2025b, arXiv:2510.15028), Table I — COMPLETE 17-row dataset (ALL LR & SR rows)
+#    Columns: (eos, res, M_tot [1e-2 Msun], frac_Ye_lt_025 [%], frac_Ye_lt_015 [%], v_inf [c], t_coll_ms)
+QIU25B_TABLE1 = [
+    ("DD2-NM",      "DD2",  "LR", 0.1730,  20.88, 10.22, 0.1530, None),
+    ("DD2-11",      "DD2",  "LR", 0.1480,  59.45, 28.29, 0.1704, None),
+    ("DD2-13",      "DD2",  "LR", 0.08940, 43.38, 22.99, 0.1673, None),
+    ("DD2-FFI",     "DD2",  "LR", 0.08761, 25.84, 17.60, 0.1617, None),
+    ("DD2-13-slow", "DD2",  "LR", 0.1351,  52.32, 31.36, 0.1714, None),
+    ("DD2-NM",      "DD2",  "SR", 0.2096,  22.40, 10.44, 0.1657, None),
+    ("DD2-11",      "DD2",  "SR", 0.1676,  71.19, 39.50, 0.1608, None),
+    ("DD2-13",      "DD2",  "SR", 0.1312,  43.22, 23.40, 0.1631, None),
+    ("DD2-FFI",     "DD2",  "SR", 0.1077,  43.23, 30.71, 0.1888, None),
+    ("SFHo-NM",     "SFHo", "LR", 0.6900,  39.51, 10.19, 0.2267, 10.26),
+    ("SFHo-11",     "SFHo", "LR", 0.5420,  77.85, 40.82, 0.2082, 8.215),
+    ("SFHo-13",     "SFHo", "LR", 0.4517,  69.62, 39.27, 0.2189, 14.55),
+    ("SFHo-FFI",    "SFHo", "LR", 0.5387,  38.71, 8.703, 0.2345, 17.27),
+    ("SFHo-NM",     "SFHo", "SR", 0.5889,  46.72, 17.52, 0.2102, 8.078),
+    ("SFHo-11",     "SFHo", "SR", 0.4244,  67.95, 32.14, 0.2239, 11.15),
+    ("SFHo-13",     "SFHo", "SR", 0.5252,  74.89, 38.70, 0.2517, 5.513),
+    ("SFHo-FFI",    "SFHo", "SR", 0.6885,  65.76, 25.93, 0.1829, 5.607),
+]
+QIU25B_TABLE1_MAP = {f"{name}-{res}": (M, f25, f15, v, tc) for name, _, res, M, f25, f15, v, tc in QIU25B_TABLE1}
 
 # 2. Qiu et al. (2025b, arXiv:2510.15028), Fig. 9 (ye_theta_DD2.pdf, ye_theta_SFHo.pdf)
 #    25 latitude bins theta in [0, 88.16] deg extracted directly from vector PDF paths
@@ -96,7 +106,7 @@ YE_THETA_SFHO = {
     ]),
 }
 
-# 3. Qiu et al. (2025a, arXiv:2503.11758), Fig. 5 (4hist.pdf rightmost panel)
+# 3. Qiu et al. (2025a, arXiv:2503.11758), Fig. 7 (4hist.pdf rightmost panel, Supplemental Material)
 #    North-South folded latitude mass fractions (matching THETA_DEG bins 0..88.16 deg;
 #    equatorial bin 0 has weight 1x, off-equator bins 1..24 sum both hemispheres 2x)
 _POLAR_HALF_NM = np.array([
@@ -141,7 +151,7 @@ HIST_DD2_NM_FRAC = HIST_DD2_NM_FRAC / np.sum(HIST_DD2_NM_FRAC)
 
 # 5. Qiu et al. (2025b, arXiv:2510.15028), Figs. 2 & 3 extracted window averages
 #    Format: (L_nue, L_anue, L_nux) [1e52 erg/s], (<E_nue>, <E_anue>, <E_nux>) [MeV]
-#    Note: L_nux = L_{nu_mu} + L_{nu_tau} (two heavy neutrino flavors, no antineutrinos)
+#    Note: L_nux = L_{nu_mu} + L_{nu_tau} (two heavy neutrino flavors, excluding antineutrinos)
 QIU25B_SPECTRA = {
     "DD2-NM [5,22]ms":          ((6.05, 10.50,  4.10), (11.45, 13.98, 29.00)),
     "DD2-NM [1,5]ms":           ((4.24, 12.16,  4.98), (15.34, 19.33, 33.61)),
@@ -166,13 +176,10 @@ JUST22_TABLE1 = [
 ]
 
 # Physical constants for charged-current cross-section scaling (Q = m_n - m_p)
-Q_NP = 1.2933       # MeV (m_n - m_p)
-# Exact number-weighted <E^2>/<E>^2 for zero-degeneracy Fermi-Dirac dn/dE ~ E^2/(e^{E/T}+1):
-# F_4(0)*F_2(0)/F_3(0)^2 = 1.30291095...
-from scipy.special import zeta as _zeta
-from math import gamma as _gamma
+Q_NP = 1.2933  # MeV (m_n - m_p)
 def _fd_int(n):
     return (1.0 - 2.0**(-n)) * _gamma(n + 1) * _zeta(n + 1)
+# Number-weighted <E^2>/<E>^2 for zero-degeneracy Fermi-Dirac dn/dE ~ E^2/(e^{E/T}+1):
 BETA2_FD = _fd_int(4) * _fd_int(2) / (_fd_int(3)**2)
 
 
@@ -214,7 +221,6 @@ def verify_part1():
     assert np.all(Delta_MB[mask] < Delta_pos[mask])
     assert np.allclose(Delta_2f / Delta_3f, 0.75, atol=1e-14)
 
-    # Exact polynomial identities for F(Delta) = 4(ne - D)(nae - D) - (nx + D)(nax + D)
     def F_poly(D):
         return 4.0 * (ne - D) * (nae - D) - (nx + D) * (nax + D)
 
@@ -223,12 +229,10 @@ def verify_part1():
     err_MX = np.max(np.abs(F_poly(Delta_MX) + (d_nb - d_nu)**2))
     assert err_MB < 1e-11 and err_3f < 1e-11 and err_MX < 1e-11
 
-    # Exact MX positivity violation criterion: |Ne| > N/3 <=> alpha > (2+rx)/(1-rx) or < (1-rx)/(2+rx)
     neg_MX = (ne - Delta_MX < 0.0) | (nae - Delta_MX < 0.0)
     crit_MX = np.abs(Ne) > Ntot / 3.0
     assert np.array_equal(neg_MX, crit_MX)
 
-    # Exact MB Birkhoff violation criterion: d_max > d_min * (2 + d_min/(2*nx))
     d_min = np.minimum(d_nu, d_nb)
     d_max = np.maximum(d_nu, d_nb)
     birk_MB = Delta_MB > Delta_Birk
@@ -236,11 +240,11 @@ def verify_part1():
     assert np.array_equal(birk_MB, crit_birk_MB)
 
     print(f"[PASS] Theorem 1 verified on {Ntest} states:")
-    print(f"       Delta_2f < Delta_3f < Delta_MB < Delta_MX strictly for all n_e != nbar_e")
-    print(f"       max|F(Delta_MB)|={err_MB:.2e}, max|F(Delta_3f)-exact|={err_3f:.2e}, max|F(Delta_MX)+(d_nb-d_nu)^2|={err_MX:.2e}")
+    print("       Delta_2f < Delta_3f < Delta_MB < Delta_MX strictly for all n_e != nbar_e")
+    print(f"       max|F(Delta_MB)|={err_MB:.2e}, max|F(Delta_3f)-id|={err_3f:.2e}, max|F(Delta_MX)+(d_nb-d_nu)^2|={err_MX:.2e}")
     print(f"       MX positivity failure iff |N_e|>N/3 ({np.mean(neg_MX)*100:.1f}% of states); MB Birkhoff exit ({np.mean(birk_MB)*100:.1f}%)")
 
-    # 1B. Direct check on published DD2-NM peak asymmetry instant t = 4.20 ms (2510.15028 Figs. 2-3)
+    # 1B. Published DD2-NM peak asymmetry instant t = 4.20 ms (2510.15028 Figs. 2-3)
     (Le_pk, Lae_pk, Lx_pk), (Ee_pk, Eae_pk, Ex_pk) = QIU25B_SPECTRA["DD2-NM peak t=4.20ms"]
     ne_pk, nae_pk, nx_pk = Le_pk / Ee_pk, Lae_pk / Eae_pk, Lx_pk / Ex_pk
     alpha_pk = nae_pk / ne_pk
@@ -269,40 +273,34 @@ def verify_part1():
 
         deltas = {
             "2f-etau (muonic)": 0.5 * min(dn, dnb),
-            "3f-mix1 (exact eq)": (2.0 / 3.0) * min(dn, dnb),
-            "MB (Qiu+25)": ne_v - (-N / 6.0 + Ne / 2.0 + np.sqrt(4 * N**2 + 12 * Ne**2) / 6.0),
-            "MX (Qiu+25)": (dn + dnb) / 3.0,
+            "3f-mix1 (eq)":     (2.0 / 3.0) * min(dn, dnb),
+            "MB (many-body)":   ne_v - (-N / 6.0 + Ne / 2.0 + np.sqrt(4 * N**2 + 12 * Ne**2) / 6.0),
+            "MX (maximal)":     (dn + dnb) / 3.0,
         }
         print(f"\n  Theorem 2 Closure Bias on {key} (alpha={nae_v/ne_v:.3f}, r_x={nx_v/(ne_v+nae_v):.3f}, Ye_eq0={Yeq0:.4f}):")
         for nm, D in deltas.items():
             ne_eq, nae_eq = ne_v - D, nae_v - D
             p_nu, p_nb = 1.0 - D / dn, 1.0 - D / dnb
-            # 1-way Y_ab (zero energy back-transfer: <E> invariant)
             lam_e_1w = ne_eq * rate_e(Ee)
             lam_ae_1w = nae_eq * rate_ae(Eae)
-            # 2-way grey P_ab (energy density mixed, same n_eq)
             Ee_2w = (p_nu * ne_v * Ee + 0.5 * (1.0 - p_nu) * nx_v * Ex) / ne_eq
             Eae_2w = (p_nb * nae_v * Eae + 0.5 * (1.0 - p_nb) * nx_v * Ex) / nae_eq
             lam_e_2wg = ne_eq * rate_e(Ee_2w)
             lam_ae_2wg = nae_eq * rate_ae(Eae_2w)
-            # 2-way spectral P_ab (second moment mixed linearly)
             lam_e_2ws = p_nu * ne_v * rate_e(Ee) + 0.5 * (1.0 - p_nu) * nx_v * rate_e(Ex)
             lam_ae_2ws = p_nb * nae_v * rate_ae(Eae) + 0.5 * (1.0 - p_nb) * nx_v * rate_ae(Ex)
-            # Check closed-form Theorem 2 identity for spectral ratio & Jensen inequality (when p_nu in [0,1])
             ratio_spec_formula = 1.0 + (D * nx_v) / (2.0 * dn * ne_eq) * (rate_e(Ex) / rate_e(Ee) - 1.0)
             assert abs(lam_e_2ws / lam_e_1w - ratio_spec_formula) < 1e-12
             if p_nu >= 0.0:
-                assert lam_e_2ws >= lam_e_2wg - 1e-12  # strict Jensen inequality!
+                assert lam_e_2ws >= lam_e_2wg - 1e-12
             print(f"    {nm:18s}: p_nu={p_nu:+.3f}, <Ee>2w={Ee_2w:5.2f} | "
                   f"kap_1w={(lam_e_1w+lam_ae_1w)/Lam0:.3f}, kap_2wg={(lam_e_2wg+lam_ae_2wg)/Lam0:.3f}, kap_2ws={(lam_e_2ws+lam_ae_2ws)/Lam0:.3f} | "
                   f"lam_e(2ws/1w)={lam_e_2ws/lam_e_1w:5.2f}x | "
                   f"Yeq: 1w={lam_e_1w/(lam_e_1w+lam_ae_1w):.4f}, 2wg={lam_e_2wg/(lam_e_2wg+lam_ae_2wg):.4f}, 2ws={lam_e_2ws/(lam_e_2ws+lam_ae_2ws):.4f}")
 
     # 1D. Theorem 2B: Exact f_ELN persistence under 1-way Y_ab
-    #     For nbar_e > n_e, f_ae > f_e: f_ELN^1w = f_ae + ((n_e - D)/(nbar_e - n_e))*(f_ae - f_e) >= 1
-    #     iff (n_e - D)/(nbar_e - n_e) >= (1 - f_ae)/(f_ae - f_e)
     fe_t, fae_t = 0.25, 0.55
-    ne_t, nae_t, nx_t = 1.0, 1.10, 0.10  # alpha = 1.10 near crossing!
+    ne_t, nae_t, nx_t = 1.0, 1.10, 0.10
     N_t = ne_t + nae_t + 2 * nx_t
     Ne_t = ne_t - nae_t
     D_MB_t = ne_t - (-N_t / 6.0 + Ne_t / 2.0 + np.sqrt(4 * N_t**2 + 12 * Ne_t**2) / 6.0)
@@ -311,7 +309,7 @@ def verify_part1():
     lhs_pers = (ne_t - D_MB_t) / (nae_t - ne_t)
     rhs_pers = (1.0 - fae_t) / (fae_t - fe_t)
     assert f_eln_old > 1.0 and f_eln_new > 1.0 and (lhs_pers >= rhs_pers)
-    print(f"\n[PASS] Theorem 2B (f_ELN persistence): alpha=1.10, f_e={fe_t}, f_ae={fae_t} -> f_ELN: {f_eln_old:.2f} -> {f_eln_new:.2f} (>=1 persists after full MB!)")
+    print(f"\n[PASS] Theorem 2B (f_ELN persistence): alpha=1.10, f_e={fe_t}, f_ae={fae_t} -> f_ELN: {f_eln_old:.2f} -> {f_eln_new:.2f} (>=1 persists after full MB)")
 
 
 # ==============================================================================
@@ -337,7 +335,7 @@ def purity_ellipsoid_bounds(G, fcl):
 
 
 def run_iso_qke(G, Gb, fcl, fclb, t_end=15000.0, t_avg_start=5000.0, include_dc=True, include_vac=False):
-    """Integrate N_f-flavor isotropic QKE with exact 8th-order ODE quadrature accumulators."""
+    """Integrate N_f-flavor isotropic QKE with 8th-order ODE quadrature accumulators."""
     nf = len(G)
     sz = nf * nf
     qke_dim = 2 * sz
@@ -403,7 +401,6 @@ def run_iso_qke(G, Gb, fcl, fclb, t_end=15000.0, t_avg_start=5000.0, include_dc=
         dRb = -1j * (Hb @ Rb - Rb @ Hb) + Cb
         return pack(dR, dRb), R, Rb
 
-    # Stage 1: [0, t_avg_start] tracking QKE state + cumulative ELN collision integral
     def rhs1(t, y):
         dq, _, _ = qke_deriv(y[:qke_dim])
         ce = G[0] * (fcl[0] - y[0])
@@ -417,7 +414,6 @@ def run_iso_qke(G, Gb, fcl, fclb, t_end=15000.0, t_avg_start=5000.0, include_dc=
     R_mid, _ = unpack(y_mid_qke)
     tr_r2_start = np.trace(R_mid @ R_mid).real
 
-    # Stage 2: [t_avg_start, t_end] with exact 8th-order ODE quadrature of <f>, <fb>, <f^2>, <coh>, ELN
     def rhs2(t, y):
         yq = y[:qke_dim]
         dq, _, _ = qke_deriv(yq)
@@ -448,7 +444,6 @@ def run_iso_qke(G, Gb, fcl, fclb, t_end=15000.0, t_avg_start=5000.0, include_dc=
     coh_sum = acc[3 * nf] / dt_win
     int_eln = int_eln_1 + acc[3 * nf + 1]
     d_eln = (y_end[0] - y_end[sz]) - (R0[0, 0].real - Rb0[0, 0].real)
-    # Exact finite-time boundary term: [Tr(R^2(T2)) - Tr(R^2(T1))] / (2*(T2 - T1))
     bdy_term = (tr_r2_end - tr_r2_start) / (2.0 * dt_win)
     return f_avg, fb_avg, var_f, coh_sum, int_eln, d_eln, bdy_term
 
@@ -482,6 +477,52 @@ def verify_part2():
     assert np.max(np.abs(c_diff)) < 1e-14 and abs(tr_fc) < 1e-14
     print(f"[PASS] Multi-angle 3x3 matrix identities: max|int[H,f-fb]|={np.max(np.abs(c_diff)):.2e}, |Tr(f[H,f])|={abs(tr_fc):.2e}")
 
+    # 2A-bis. Exact charge & lepton-number conservation audit of ALL 21 SM weak reactions in 2610.36486 Table I
+    #         Tuple: (label, reaction, d_e_net [n_e- - n_e+], d_nue_net [n_nue - n_anue], d_mu_net, d_numu_net, d_p)
+    sm_reactions = [
+        ("CC-e1",  "nu_e + n -> p + e^-",                 +1, -1,  0,  0, +1),
+        ("CC-e2",  "anu_e + p -> n + e^+",                -1, +1,  0,  0, -1),
+        ("CC-e3",  "nu_e + A'(N+1,Z-1) -> A(N,Z) + e^-",  +1, -1,  0,  0, +1),
+        ("CC-e4",  "anu_e + e^- + p -> n",                -1, +1,  0,  0, -1),
+        ("PP-ee",  "e^- + e^+ -> nu_a + anu_a",            0,  0,  0,  0,  0),
+        ("PP-A*",  "A^* -> A + nu_a + anu_a",              0,  0,  0,  0,  0),
+        ("PP-NN",  "N + N -> N + N + nu_a + anu_a",        0,  0,  0,  0,  0),
+        ("PP-pl",  "gamma^*_{T/A/M/L} -> nu_a + anu_a",    0,  0,  0,  0,  0),
+        ("ES-N",   "nu + N -> nu + N",                     0,  0,  0,  0,  0),
+        ("ES-A",   "nu + A -> nu + A",                     0,  0,  0,  0,  0),
+        ("ES-Al",  "nu + A_light -> nu + A_light",         0,  0,  0,  0,  0),
+        ("IS-e",   "e^-/+ + nu -> e^-/+ + nu",             0,  0,  0,  0,  0),
+        ("CC-mu1", "nu_mu + n -> p + mu^-",                0,  0, +1, -1, +1),
+        ("CC-mu2", "anu_mu + p -> n + mu^+",               0,  0, -1, +1, -1),
+        ("IS-mu",  "mu^-/+ + nu -> mu^-/+ + nu",           0,  0,  0,  0,  0),
+        ("LFE-1",  "nu_mu + e^- -> nu_e + mu^-",          -1, +1, +1, -1,  0),
+        ("LFE-2",  "anu_mu + e^+ -> anu_e + mu^+",        +1, -1, -1, +1,  0),
+        ("LFC-1",  "anu_e + e^- -> anu_mu + mu^-",        -1, +1, +1, -1,  0),
+        ("LFC-2",  "nu_e + e^+ -> nu_mu + mu^+",          +1, -1, -1, +1,  0),
+        ("ILD-1",  "nu_mu + anu_e + e^- -> mu^-",         -1, +1, +1, -1,  0),
+        ("ILD-2",  "anu_mu + nu_e + e^+ -> mu^+",         +1, -1, -1, +1,  0),
+    ]
+    assert len(sm_reactions) == 21
+    for lbl, rxn, de, dnue, dmu, dnumu, dp in sm_reactions:
+        assert de + dnue == 0, f"L_e violated in {lbl}"
+        assert dmu + dnumu == 0, f"L_mu violated in {lbl}"
+        assert dp == de + dmu, f"Charge neutrality violated in {lbl}"
+        if lbl.startswith("PP"):
+            assert de == 0 and dnue == 0  # pair processes strictly contribute ZERO to dYe/dt!
+    print(f"[PASS] Theorem 4 SM reaction audit (all {len(sm_reactions)} reactions from 2610.36486 Table I):")
+    print("       ALL 21 channels satisfy dL_e = d(n_e- - n_e+) + d(n_nue - n_anue) = 0, dL_mu = 0, and dQ = 0;")
+    print("       All 4 PP channels (including e^- e^+ <-> nu anu) have d(n_e- - n_e+) = 0, d(n_nue - n_anue) = 0 identically.")
+
+    # Verify QKE-noDC purity decay rate identity: d/dt Tr(rho^2) = -4 sum_{a<b} Gamma_{ab} |S_{ab}|^2 = -2 sum_{a<b} (G_a+G_b)|S_{ab}|^2
+    G_chk = np.array([0.045, 0.015, 0.0020])
+    K_chk = np.diag(G_chk)
+    R_chk = f[0, 0]
+    H_chk = D0
+    C_nodc_chk = -0.5 * (K_chk @ R_chk + R_chk @ K_chk) + np.diag(G_chk * np.diag(R_chk).real)
+    dTr_nodc = (2.0 * np.trace(R_chk @ (-1j * (H_chk @ R_chk - R_chk @ H_chk) + C_nodc_chk))).real
+    dTr_exact = -4.0 * sum(0.5 * (G_chk[a] + G_chk[b]) * abs(R_chk[a, b])**2 for a in range(3) for b in range(a + 1, 3))
+    assert abs(dTr_nodc - dTr_exact) < 1e-14
+
     # 2B. Test 1: Chaotic 2-flavor benchmark of Liu, Johns & Nagakura (2611.11351 SM Sec. S3, kappa_e=0.055025)
     q2, p2 = 0.8341403488, 0.4690688184
     qb2, pb2 = 0.9503153116, 0.8028357092
@@ -490,7 +531,7 @@ def verify_part2():
     fcl2 = np.array([(q2 + p2) / 2.0, (q2 - p2) / 2.0])
     fclb2 = np.array([(qb2 + pb2) / 2.0, (qb2 - pb2) / 2.0])
     f_c, fb_c, var_c, coh_c, int_c, deln_c, bdy_c = run_iso_qke(G2, Gb2, fcl2, fclb2, t_end=15000.0, t_avg_start=5000.0)
-    df_lo2, df_hi2, q_lo2, q_hi2, ceil2 = purity_ellipsoid_bounds(G2, fcl2)
+    df_lo2, df_hi2, _, _, ceil2 = purity_ellipsoid_bounds(G2, fcl2)
     df2 = f_c - fcl2
     lhs2 = np.sum(G2 * df2**2) + np.sum(G2 * var_c) + coh_c
     rhs2 = -np.sum(G2 * fcl2 * df2)
@@ -501,7 +542,7 @@ def verify_part2():
     assert abs(int_c - deln_c) < 1e-8
     print(f"[PASS] Test 1 (2611.11351 chaotic benchmark, kappa_e=0.055025):")
     print(f"       <df_e>={df2[0]:+.6f} in [{df_lo2[0]:+.6f}, {df_hi2[0]:+.6f}]; Coh+Var={coh_c+np.sum(G2*var_c):.4e} <= ceil={ceil2:.4e} ({(coh_c+np.sum(G2*var_c))/ceil2*100:.1f}%)")
-    print(f"       Purity exact-window err={abs(lhs2+bdy_c-rhs2)/abs(rhs2):.2e}, asymp err={abs(lhs2-rhs2)/abs(rhs2):.2e}; Zero-steady-Yedot diff={abs(int_c-deln_c):.2e}")
+    print(f"       Purity finite-window err={abs(lhs2+bdy_c-rhs2)/abs(rhs2):.2e}, asymp err={abs(lhs2-rhs2)/abs(rhs2):.2e}; Thm 4 ELN diff={abs(int_c-deln_c):.2e}")
 
     # 2C. Test 2: Full 3-flavor npe-mu CFI (2610.36486 opacity hierarchy G_e:G_mu:G_tau = 22.5:7.5:1)
     G3 = np.array([0.045, 0.015, 0.0020])
@@ -510,9 +551,10 @@ def verify_part2():
     fclb3 = np.array([0.75, 0.58, 0.22])
     f_full, fb_full, var3, coh3, int3, deln3, bdy3 = run_iso_qke(G3, Gb3, fcl3, fclb3, t_end=15000.0, t_avg_start=6000.0, include_dc=True)
     f_nodc, _, _, _, _, _, _ = run_iso_qke(G3, Gb3, fcl3, fclb3, t_end=4000.0, t_avg_start=2500.0, include_dc=False)
-    df_lo3, df_hi3, q_lo3, q_hi3, ceil3 = purity_ellipsoid_bounds(G3, fcl3)
+    df_lo3, df_hi3, _, _, ceil3 = purity_ellipsoid_bounds(G3, fcl3)
     df3 = f_full - fcl3
     df3_nodc = f_nodc - fcl3
+    df_eq3 = np.mean(fcl3) - fcl3[0]  # exact 3-flavor equipartition shift = -0.140000
     lhs3 = np.sum(G3 * df3**2) + np.sum(G3 * var3) + coh3
     rhs3 = -np.sum(G3 * fcl3 * df3)
     for k in range(3):
@@ -521,14 +563,27 @@ def verify_part2():
     assert abs(lhs3 + bdy3 - rhs3) / abs(rhs3) < 1e-7
     assert abs(lhs3 - rhs3) / abs(rhs3) < 5e-3
     assert abs(int3 - deln3) < 1e-8
-    overest = abs(df3_nodc[0] / df3[0])
-    assert overest > 10.0
-    print(f"[PASS] Test 2 (3-flavor npe-mu QKE-fullC vs QKE-noDC, 2610.36486 hierarchy):")
+    overest_nodc = abs(df3_nodc[0] / df3[0])
+    overest_eq = abs(df_eq3 / df3[0])
+    # Verify QKE-noDC does NOT relax to exact equipartition here (overshoots -0.1400 to -0.1653!)
+    assert abs(df3_nodc[0] - df_eq3) > 0.02
+    assert overest_nodc > 10.0 and overest_eq > 9.0
+    print(f"[PASS] Test 2 (3-flavor npe-mu QKE-fullC vs QKE-noDC & equipartition, 2610.36486 hierarchy):")
     print(f"       QKE-fullC <df> = [{df3[0]:+.6f}, {df3[1]:+.6f}, {df3[2]:+.6f}] (tau hits {df3[2]/df_hi3[2]*100:.1f}% of ceiling {df_hi3[2]:+.6f})")
-    print(f"       QKE-noDC  <df_e> = {df3_nodc[0]:+.6f} -> overestimates |df_e| by {overest:.2f}x!")
-    print(f"       Purity exact-window err={abs(lhs3+bdy3-rhs3)/abs(rhs3):.2e}, asymp err={abs(lhs3-rhs3)/abs(rhs3):.2e}; Zero-steady-Yedot diff={abs(int3-deln3):.2e}")
+    print(f"       Exact equipartition df_e^eq = {df_eq3:+.6f} ({overest_eq:.2f}x |df_e^fullC|); QKE-noDC df_e = {df3_nodc[0]:+.6f} ({overest_nodc:.2f}x; NOT exact equipartition!)")
+    print(f"       Purity finite-window err={abs(lhs3+bdy3-rhs3)/abs(rhs3):.2e}, asymp err={abs(lhs3-rhs3)/abs(rhs3):.2e}; Thm 4 ELN diff={abs(int3-deln3):.2e}")
 
-    # 2D. Test 3: 3-flavor QKE WITH H_vac != 0 (vacuum + self-interaction + collisions)
+    # Verify Theorem 3 Corollary 1 (mu-tau symmetric 3-flavor exact equipartition suppression bound)
+    Ge_sym, Gx_sym = 0.045, 0.0020
+    df_lo_s, df_hi_s, _, _, _ = purity_ellipsoid_bounds([Ge_sym, Gx_sym, Gx_sym], [0.55, 0.20, 0.20])
+    max_full_sym = abs(df_lo_s[0])
+    exact_sym_formula = (2.0 * Gx_sym / (Ge_sym + 2.0 * Gx_sym)) * (0.55 - 0.20)
+    assert abs(max_full_sym - exact_sym_formula) < 1e-14
+    ratio_eq_bound = ((2.0 / 3.0) * (0.55 - 0.20)) / max_full_sym
+    assert abs(ratio_eq_bound - (Ge_sym + 2.0 * Gx_sym) / (3.0 * Gx_sym)) < 1e-13
+    print(f"[PASS] Theorem 3 Cor. 1 (mu-tau symmetric conditional equipartition bound): (G_e+2G_x)/(3G_x) = {ratio_eq_bound:.4f}x verified")
+
+    # 2D. Test 3: 3-flavor QKE WITH H_vac != 0
     f_v, _, var_v, coh_v, int_v, deln_v, bdy_v = run_iso_qke(G3, Gb3, fcl3, fclb3, t_end=15000.0, t_avg_start=6000.0, include_dc=True, include_vac=True)
     df_v = f_v - fcl3
     lhs_v = np.sum(G3 * df_v**2) + np.sum(G3 * var_v) + coh_v
@@ -537,10 +592,10 @@ def verify_part2():
         assert df_lo3[k] - 1e-6 <= df_v[k] <= df_hi3[k] + 1e-6
     assert abs(lhs_v + bdy_v - rhs_v) / abs(rhs_v) < 1e-7
     assert abs(lhs_v - rhs_v) / abs(rhs_v) < 5e-3
-    assert abs(int_v - deln_v) > 1e-3  # H_vac breaks ELN conservation!
+    assert abs(int_v - deln_v) > 1e-3
     print(f"[PASS] Test 3 (3-flavor QKE with H_vac != 0): Purity bounds STILL hold (exact err={abs(lhs_v+bdy_v-rhs_v)/abs(rhs_v):.2e}, asymp={abs(lhs_v-rhs_v)/abs(rhs_v):.2e}), while H_vac breaks ELN (int={int_v:.5f} != Delta={deln_v:.5f})")
 
-    # 2E. Test 4: 3-flavor sign-reversal in demuonized outer disk (f_mu^cl > f_e^cl > f_tau^cl, 2610.36486 Sec. IV.B)
+    # 2E. Test 4: 3-flavor sign-reversal in demuonized outer disk (f_mu^cl > f_e^cl > f_tau^cl)
     G_dm = np.array([0.040, 0.015, 0.002])
     Gb_dm = np.array([0.012, 0.006, 0.0018])
     fcl_dm = np.array([0.45, 0.65, 0.15])
@@ -555,45 +610,72 @@ def verify_part2():
     assert fcl_dm[0] < fbar_dm and df_lo_d[0] < 0.0 < df_hi_d[0] and df_dm[0] < -0.005
     assert df_lo_d[0] <= df_dm[0] <= df_hi_d[0]
     print(f"[PASS] Test 4 (3-flavor sign-reversal, f_e^cl={fcl_dm[0]:.2f} < fbar_G={fbar_dm:.4f}):")
-    print(f"       Exact bound df_e in [{df_lo_d[0]:+.6f}, {df_hi_d[0]:+.6f}]; realized df_e = {df_dm[0]:+.6f} ({df_dm[0]/df_lo_d[0]*100:.1f}% of negative bound!; exact purity err={abs(lhs_d+bdy_d-rhs_d)/abs(rhs_d):.2e})")
+    print(f"       Bound df_e in [{df_lo_d[0]:+.6f}, {df_hi_d[0]:+.6f}]; realized df_e = {df_dm[0]:+.6f} ({df_dm[0]/df_lo_d[0]*100:.1f}% of negative bound; exact purity err={abs(lhs_d+bdy_d-rhs_d)/abs(rhs_d):.2e})")
 
 
 # ==============================================================================
 # PART 3: THEOREM 5 — TWO-LAYER REACTION-DIFFUSION FINITE-TAU_A SHUNT THEOREM
 # ==============================================================================
 
-def solve_two_layer_rd(Gamma_a, kappa_s, tau_a, tau_adv2=3.0e4, gamma_mix=2.0 / 3.0, n_heavy=2.0, c_b=0.5):
-    """Exact closed-form solution of semi-infinite 2-species diffusion-absorption-BGK PDE + Layer 2 BGK."""
-    D_e = 1.0 / (3.0 * (Gamma_a + kappa_s))
-    D_x = 1.0 / (3.0 * kappa_s)
+def solve_two_layer_rd(Gamma_a, kappa_s, tau_a, tau_adv2=3.0e4, n_heavy=2.0, c_b=0.5, return_details=False):
+    """Numerically stabilized closed-form solution of semi-infinite 2-species diffusion-absorption-BGK PDE + Layer 2 BGK."""
+    gamma_mix = n_heavy / (1.0 + n_heavy)
+    D1 = 1.0 / (3.0 * (Gamma_a + kappa_s))
+    D2 = n_heavy / (3.0 * kappa_s)
     if np.isinf(tau_a):
-        lam = np.sqrt(Gamma_a / D_e)
-        u0 = c_b / (c_b + D_e * lam)
+        lam = np.sqrt(Gamma_a / D1)
+        u0 = c_b / (c_b + D1 * lam)
         Fe = c_b * (1.0 - u0)
+        if return_details:
+            return Fe, 0.0, Fe, 1.0 - u0, u0 / lam, 0.0
         return Fe, 0.0, Fe, 1.0 - u0
 
     k = gamma_mix / tau_a
-    M = np.array([
-        [(Gamma_a + k) / D_e,         -(k / n_heavy) / D_e],
-        [-k / D_x,                     (k / n_heavy) / D_x],
-    ])
-    tr = M[0, 0] + M[1, 1]
-    det = M[0, 0] * M[1, 1] - M[0, 1] * M[1, 0]
-    disc = np.sqrt(tr**2 - 4.0 * det)
-    mu1, mu2 = 0.5 * (tr + disc), 0.5 * (tr - disc)
+    a11, a12 = (Gamma_a + k) / D1, -k / D1
+    a21, a22 = -k / D2, k / D2
+    tr = a11 + a22
+    det = Gamma_a * k / (D1 * D2)
+    disc = np.sqrt((a11 - a22)**2 + 4.0 * a12 * a21)
+    mu1 = 0.5 * (tr + disc)
+    mu2 = det / mu1
     lam1, lam2 = np.sqrt(mu1), np.sqrt(mu2)
-    e1 = np.array([M[1, 1] - mu1, k / D_x])
-    e2 = np.array([M[1, 1] - mu2, k / D_x])
-    E = np.column_stack([e1, e2])
-    A_bc = np.diag([D_e, D_x]) @ E @ np.diag([lam1, lam2]) + c_b * E
-    a = np.linalg.solve(A_bc, c_b * np.array([1.0, n_heavy]))
-    uv0 = E @ a
-    ne0, nx0 = 1.0 - uv0[0], n_heavy - uv0[1]
-    Fe, Fx = c_b * ne0, c_b * nx0
+    e1 = np.array([1.0, (-k / D2) / (mu1 - a22)])
+    e2 = np.array([1.0 - mu2 * D2 / k, 1.0])
+
+    # Column-scaled BC linear system for O(1) conditioning across arbitrary tau_a
+    A_bc = np.array([
+        [(D1 + c_b / lam1) * e1[0],           (D1 * lam2 + c_b) * e2[0]],
+        [(D2 + n_heavy * c_b / lam1) * e1[1], (D2 * lam2 + n_heavy * c_b) * e2[1]],
+    ])
+    sol = np.linalg.solve(A_bc, np.array([c_b, n_heavy * c_b]))
+    a1 = sol[0] / lam1
+    a2 = sol[1]
+
+    u0 = a1 * e1[0] + a2 * e2[0]
+    vt0 = a1 * e1[1] + a2 * e2[1]
+    ne0 = 1.0 - u0
+    Fe = c_b * ne0
+    Fx = n_heavy * c_b * (1.0 - vt0)
     Ftot = Fe + Fx
     decay2 = np.exp(-tau_adv2 / tau_a)
     Fe_out2 = decay2 * Fe + (1.0 - decay2) * (Ftot / (1.0 + n_heavy))
+
+    if return_details:
+        # Exact analytical integrals: int_0^inf u(z) dz and int_0^inf (u(z) - vt(z))^2 dz
+        int_u = a1 * e1[0] / lam1 + a2 * e2[0] / lam2
+        d1 = a1 * (e1[0] - e1[1])
+        d2 = a2 * (e2[0] - e2[1])
+        int_diff_sq = d1**2 / (2.0 * lam1) + 2.0 * d1 * d2 / (lam1 + lam2) + d2**2 / (2.0 * lam2)
+        return Fe, Fx, Fe_out2, ne0, int_u, int_diff_sq
     return Fe, Fx, Fe_out2, ne0
+
+
+def marshak_amplification_exact(r, n_heavy=2.0, c_b=0.5):
+    """Exact tau_a -> 0+ Marshak-BC ratio F_tot(0+)/F_NM for arbitrary r = kappa_a/kappa_s and c_b > 0."""
+    deep = np.sqrt(1.0 + n_heavy * (1.0 + r))
+    num = 1.0 + (1.0 / c_b) * np.sqrt(r / (3.0 * (1.0 + r)))
+    den = 1.0 + (1.0 / ((1.0 + n_heavy) * c_b)) * np.sqrt(r * (1.0 + n_heavy * (1.0 + r)) / (3.0 * (1.0 + r)))
+    return deep * (num / den)
 
 
 def verify_part3():
@@ -601,57 +683,145 @@ def verify_part3():
     print("PART 3: TWO-LAYER REACTION-DIFFUSION FINITE-TAU_A SHUNT THEOREM")
     print("=" * 78)
 
-    # 3A. Verify exact diffusion-limit shunt amplification law: F_tot(0)/F_NM -> sqrt(1 + n_heavy*(1 + kappa_a/kappa_s))
+    # 3A. Verify exact finite-c_b Marshak amplification AND deep-diffusion limit across r = kappa_a/kappa_s
     for n_heavy, label in [(2.0, "3-flavor (npe)"), (1.0, "2-flavor e-tau (muonic)")]:
-        gmix = n_heavy / (1.0 + n_heavy)
-        for ratio_as in [0.5, 1.0, 3.0]:
-            # Deep diffusion limit: c_b >> D*lam (take large opacity scale, fixed ratio_as)
+        for r in [0.01, 0.1, 1.0, 3.0, 10.0]:
             ks = 1.0
-            Ga = ratio_as * ks
-            Fe_nm, _, _, _ = solve_two_layer_rd(Ga, ks, np.inf, n_heavy=n_heavy, gamma_mix=gmix, c_b=1e4)
-            Fe0, Fx0, _, _ = solve_two_layer_rd(Ga, ks, 1e-8, n_heavy=n_heavy, gamma_mix=gmix, c_b=1e4)
-            exact_amp = np.sqrt(1.0 + n_heavy * (1.0 + ratio_as))
-            num_amp = (Fe0 + Fx0) / Fe_nm
-            assert abs(num_amp - exact_amp) / exact_amp < 1e-4
-        print(f"[PASS] Exact diffusion-limit amplification ({label}): F_tot(0)/F_NM = sqrt({1+n_heavy:.0f} + {n_heavy:.0f}*kappa_a/kappa_s) verified to <1e-4")
+            Ga = r * ks
+            # Finite c_b = 0.5 exact Marshak check
+            Fe_nm, _, _, _ = solve_two_layer_rd(Ga, ks, np.inf, n_heavy=n_heavy, c_b=0.5)
+            Fe0, Fx0, _, _ = solve_two_layer_rd(Ga, ks, 1e-10, n_heavy=n_heavy, c_b=0.5)
+            exact_m = marshak_amplification_exact(r, n_heavy=n_heavy, c_b=0.5)
+            assert abs((Fe0 + Fx0) / Fe_nm - exact_m) / exact_m < 1e-4
+            # Deep-diffusion limit (c_b -> inf, or equivalently scattering-dominated r -> 0+)
+            Fe_nm_d, _, _, _ = solve_two_layer_rd(Ga, ks, np.inf, n_heavy=n_heavy, c_b=1e5)
+            Fe0_d, Fx0_d, _, _ = solve_two_layer_rd(Ga, ks, 1e-10, n_heavy=n_heavy, c_b=1e5)
+            deep_amp = np.sqrt(1.0 + n_heavy * (1.0 + r))
+            assert abs((Fe0_d + Fx0_d) / Fe_nm_d - deep_amp) / deep_amp < 1e-4
+        print(f"[PASS] Exact Marshak & deep-diffusion amplification ({label}) verified to <1e-4 across r in [0.01, 10]")
 
-    # Compare 3-flavor minimum ratio sqrt(3)=1.732 against published DD2-13 / DD2-11 luminosities (2510.15028 Fig. 2)
-    (Le11, Lae11, Lx11), _ = QIU25B_SPECTRA["DD2-11 [5,22]ms"]
-    (Le13, Lae13, Lx13), _ = QIU25B_SPECTRA["DD2-13 [5,22]ms"]
-    print(f"       Published DD2-13 / DD2-11 luminosity ratios: L_nue={Le13/Le11:.3f}, L_anue={Lae13/Lae11:.3f}, L_nux={Lx13/Lx11:.3f} (vs diffusion floor sqrt(3)={np.sqrt(3):.3f})")
-
-    # 3B. Verify non-monotonic F_e2(tau_a) and simultaneous inner-disk n_e(0) increase on 2510.15028 Fig. 12 parameters
+    # 3B. Verify exact variational monotonicity dF_tot/dtau_a = -(gmix/tau_a^2) * int (u-v~)^2 dz < 0
+    #     and exact depth-integrated conservation law Gamma_a * int_0^inf u(z) dz == F_tot(tau_a)
     tau_abs = 150.0   # ns (2510.15028 Fig. 12 around rho ~ 10^{13} g/cm^3)
     Ga = 1.0 / tau_abs
-    ks = 1.0 / 150.0
+    ks = 1.0 / 150.0  # r = kappa_a / kappa_s = 1.0
     tau_adv2 = 3.0e4  # 30 us (~10 km / c)
+    gmix = 2.0 / 3.0
+    for ta in [0.5, 10.0, 50.0, 500.0, 8081.0]:
+        Fe, Fx, _, _, int_u, int_diff_sq = solve_two_layer_rd(Ga, ks, ta, tau_adv2, return_details=True)
+        Ftot = Fe + Fx
+        assert abs(Ga * int_u - Ftot) / Ftot < 1e-12
+        eps = ta * 1e-6
+        Fp = sum(solve_two_layer_rd(Ga, ks, ta + eps, tau_adv2)[:2])
+        Fm = sum(solve_two_layer_rd(Ga, ks, ta - eps, tau_adv2)[:2])
+        dF_num = (Fp - Fm) / (2.0 * eps)
+        dF_exact = -(gmix / ta**2) * int_diff_sq
+        assert dF_exact < 0.0 and abs(dF_num - dF_exact) / abs(dF_exact) < 1e-6
+    print("[PASS] Exact variational identity dF_tot/dtau_a = -(gamma_mix/tau_a^2) int(u-v~)^2 dz < 0 (<1e-6)")
+    print("       and depth-integrated conservation Gamma_a int_0^inf (n_th - n_e) dz = F_tot(tau_a) (<1e-12)")
+
+    # 3C. Verify exact small-tau_a & large-tau_a asymptotic expansions (proving strict interior global minimum existence)
+    D1 = 1.0 / (3.0 * (Ga + ks))
+    D2 = 2.0 / (3.0 * ks)
+    Deff = D1 + D2
     Fe_nm, _, _, ne0_nm = solve_two_layer_rd(Ga, ks, np.inf, tau_adv2)
+    Ftot0 = 0.5 * 3.0 * np.sqrt(Deff * Ga) / (0.5 * 3.0 + np.sqrt(Deff * Ga))
+    dJ = (D2 - 2.0 * D1) / (3.0 * Deff) * Ftot0
+    C_small = dJ**2 * np.sqrt((1.0 / D1 + 1.0 / D2) / gmix)
+    ta_s = 1e-6 * tau_abs
+    Fe_s, Fx_s, Fe2_s, _ = solve_two_layer_rd(Ga, ks, ta_s, tau_adv2)
+    assert abs((Ftot0 - (Fe_s + Fx_s)) / np.sqrt(ta_s) - C_small) / C_small < 1e-2
+    assert Fe2_s < Ftot0 / 3.0
+
+    lam_nm = np.sqrt(Ga / D1)
+    u0_nm = 1.0 - ne0_nm
+    C_large = gmix * u0_nm * (2.0 - u0_nm) / (2.0 * lam_nm) + gmix * tau_adv2 * Fe_nm
+    ta_l = 1e6 * tau_abs
+    _, _, Fe2_l, _ = solve_two_layer_rd(Ga, ks, ta_l, tau_adv2)
+    assert abs((Fe_nm - Fe2_l) * ta_l - C_large) / C_large < 5e-3
+    assert Fe2_l < Fe_nm
+    print("[PASS] Strict interior global minimum existence proved analytically via small-tau_a (C*sqrt(tau_a) > 0)")
+    print("       and large-tau_a (C_large/tau_a > 0) asymptotics (verified to <1% at 10^-6 and 10^6 tau_abs)")
+
+    # 3D. Transparent comparison at r = kappa_a/kappa_s = 1 vs published 3D DD2-13 / DD2-11 ratios
+    deep_r1 = np.sqrt(3.0 + 2.0 * 1.0)
+    marshak_r1 = marshak_amplification_exact(1.0, n_heavy=2.0, c_b=0.5)
     Fe_13, Fx_13, Fe2_13, ne0_13 = solve_two_layer_rd(Ga, ks, 0.5, tau_adv2)
     Fe_sl, Fx_sl, Fe2_sl, ne0_sl = solve_two_layer_rd(Ga, ks, 50.0, tau_adv2)
+    ratio_13_11_slab = (Fe2_13 / Fe_nm) * 3.0
 
+    (Le11, Lae11, Lx11), _ = QIU25B_SPECTRA["DD2-11 [5,22]ms"]
+    (Le13, Lae13, Lx13), _ = QIU25B_SPECTRA["DD2-13 [5,22]ms"]
+    Ltot11 = Le11 + Lae11 + 2.0 * Lx11
+    Ltot13 = Le13 + Lae13 + 2.0 * Lx13
+    assert abs(deep_r1 - np.sqrt(5.0)) < 1e-12
+    assert abs(marshak_r1 - 2.52509) < 1e-4
+    assert abs(ratio_13_11_slab - 2.5195) < 1e-3
+    print(f"       At kappa_s = Gamma_a (r=1, c_b=1/2): deep-diffusion sqrt(3+2r) = sqrt(5) = {deep_r1:.4f},")
+    print(f"       exact Marshak F_tot(0+)/F_NM = {marshak_r1:.4f}, 1D slab DD2-13/DD2-11 = 3*(F_e2/F_NM) = {ratio_13_11_slab:.4f}")
+    print(f"       vs published 3D DD2-13/DD2-11 ratios (2510.15028 Fig. 2): L_nue={Le13/Le11:.3f}, L_anue={Lae13/Lae11:.3f}, L_nux={Lx13/Lx11:.3f}, L_tot={Ltot13/Ltot11:.3f}")
+    print(f"       (1D semi-infinite constant-opacity slab overpredicts 3D ratios; scattering floor r->0+ is sqrt(3)={np.sqrt(3):.4f})")
+
+    # 3E. Numerical observation of unimodality (single interior extremum) at chosen parameters & across 70-point grid
     tg = np.logspace(-2, 6, 4000)
     vals = np.array([solve_two_layer_rd(Ga, ks, ta, tau_adv2)[2] / Fe_nm for ta in tg])
-    i_min = np.argmin(vals)
-    tau_star, Fe2_min = tg[i_min], vals[i_min]
-
-    assert Fe2_sl < Fe2_13               # slowing 0.5->50 ns LOWERS outer-disk nu_e flux (more neutron-rich!)
-    assert ne0_sl > ne0_13               # simultaneously RAISES inner-disk n_e(0) (higher inner-disk Ye, Fig. 11!)
+    ne0_curve = np.array([solve_two_layer_rd(Ga, ks, ta, tau_adv2)[3] for ta in tg])
+    dv = np.diff(vals)
+    sig = np.sign(np.where(np.abs(dv) < 1e-14, 0.0, dv))
+    sig = sig[sig != 0]
+    n_ext_bench = int(np.sum(sig[:-1] * sig[1:] < 0))
+    i_min = int(np.argmin(vals))
+    res_min = minimize_scalar(
+        lambda logt: solve_two_layer_rd(Ga, ks, 10.0**logt, tau_adv2)[2] / Fe_nm,
+        bounds=(np.log10(tg[max(i_min - 2, 0)]), np.log10(tg[min(i_min + 2, len(tg) - 1)])),
+        method="bounded",
+        options={"xatol": 1e-11},
+    )
+    tau_star, Fe2_min = 10.0**res_min.x, res_min.fun
+    i_ne = int(np.argmin(ne0_curve))
+    res_ne = minimize_scalar(
+        lambda logt: solve_two_layer_rd(Ga, ks, 10.0**logt, tau_adv2)[3],
+        bounds=(np.log10(tg[max(i_ne - 2, 0)]), np.log10(tg[min(i_ne + 2, len(tg) - 1)])),
+        method="bounded",
+        options={"xatol": 1e-11},
+    )
+    tau_ne_min, ne0_min = 10.0**res_ne.x, res_ne.fun
+    ne0_0plus = Ftot0 / (0.5 * 3.0)
+    assert n_ext_bench == 1
+    assert Fe2_sl < Fe2_13 and ne0_sl > ne0_13
     assert Fe2_min < Fe2_sl / Fe_nm < Fe2_13 / Fe_nm < 1.0
-    assert tau_abs < tau_star < tau_adv2 # unique strict minimum inside (tau_abs, tau_adv2)
+    # Note subtle boundary-layer dip of single-point n_e(0)/n_th at tau_a << tau_abs (0.3783 -> min 0.3615 at 0.053 tau_abs)
+    assert abs(ne0_0plus - 0.3783) < 1e-4 and abs(ne0_min - 0.3615) < 1e-4
+    assert ne0_min < ne0_13 < ne0_sl < ne0_nm
 
-    print(f"[PASS] Non-monotonicity & DD2-13-slow paradox (tau_abs=150 ns, tau_adv2=30 us):")
-    print(f"       DD2-13 (0.5 ns):  F_tot/F_NM={(Fe_13+Fx_13)/Fe_nm:.4f}, F_e2/F_NM={Fe2_13/Fe_nm:.4f}, n_e(0)/n_th={ne0_13:.4f}")
-    print(f"       DD2-13-slow(50ns):F_tot/F_NM={(Fe_sl+Fx_sl)/Fe_nm:.4f}, F_e2/F_NM={Fe2_sl/Fe_nm:.4f}, n_e(0)/n_th={ne0_sl:.4f}")
-    print(f"       Optimal minimum:  F_e2/F_NM={Fe2_min:.4f} (vs DD2-11={1/3:.4f}) at tau_a* = {tau_star:.1f} ns")
+    grid_all_unimodal = True
+    for r_g in [0.01, 0.1, 1.0, 10.0, 100.0]:
+        for adv_g in [1e-4, 1e-2, 0.1, 1.0, 10.0, 200.0, 1e4]:
+            for nh_g in [1.0, 2.0]:
+                tg_g = np.logspace(-6, 6, 1500)
+                v_g = np.array([solve_two_layer_rd(1.0, 1.0 / r_g, t, adv_g, nh_g, 0.5)[2] for t in tg_g])
+                dv_g = np.diff(v_g)
+                s_g = np.sign(np.where(np.abs(dv_g) < 1e-14, 0.0, dv_g))
+                s_g = s_g[s_g != 0]
+                if int(np.sum(s_g[:-1] * s_g[1:] < 0)) != 1:
+                    grid_all_unimodal = False
+    assert grid_all_unimodal
+
+    print(f"[PASS] Numerical unimodality & DD2-13-slow paradox (tau_abs=150 ns, kappa_s=Gamma_a, tau_adv2=30 us):")
+    print(f"       DD2-13 (0.5 ns):   F_tot/F_NM={(Fe_13+Fx_13)/Fe_nm:.4f}, F_e2/F_NM={Fe2_13/Fe_nm:.4f}, n_e(0)/n_th={ne0_13:.4f}")
+    print(f"       DD2-13-slow(50ns): F_tot/F_NM={(Fe_sl+Fx_sl)/Fe_nm:.4f}, F_e2/F_NM={Fe2_sl/Fe_nm:.4f}, n_e(0)/n_th={ne0_sl:.4f}")
+    print(f"       Single numerical minimum: F_e2/F_NM={Fe2_min:.4f} at tau_a* = {tau_star:.1f} ns (single extremum confirmed across 70-point grid)")
+    print(f"       Note: single-point n_e(0)/n_th has shallow boundary-layer dip ({ne0_0plus:.4f} -> min={ne0_min:.4f} at {tau_ne_min/tau_abs:.3f} tau_abs) before rising to {ne0_nm:.4f},")
+    print("       while depth-integrated inner-disk deficit int(n_th - n_e)dz = F_tot/Gamma_a decreases strictly monotonically for all tau_a.")
 
 
 # ==============================================================================
-# PART 4: THEOREM 6 — KINETIC-LAG LAW, SIGN-FLIP THRESHOLD, MASS DECOMPOSITION,
-#         AND DATA-ANCHORED MECHANISM-RESOLVED ENVELOPE BOUNDS
+# PART 4: THEOREM 6 — KINETIC-LAG LAW, SIGN-FLIP THRESHOLD, FULL 17-ROW AUDIT 1,
+#         AUDIT 2, AND MODEL ESTIMATES AT CHOSEN PARAMETERS
 # ==============================================================================
 
 def rho_x_crit_exact(alpha, Ee, Eae, Ex):
-    """Exact amplitude-independent critical heavy-lepton fraction rho_x^crit = (n_x/2)/n_e for dYe^eq = 0."""
+    """Amplitude-independent critical heavy-lepton fraction rho_x^crit = (n_x/2)/n_e for dYe^eq = 0."""
     Re = BETA2_FD * Ee**2 + 2.0 * Q_NP * Ee + Q_NP**2
     Rae = BETA2_FD * Eae**2 - 2.0 * Q_NP * Eae + Q_NP**2
     Rxp = BETA2_FD * Ex**2 + 2.0 * Q_NP * Ex + Q_NP**2
@@ -660,8 +830,16 @@ def rho_x_crit_exact(alpha, Ee, Eae, Ex):
     A = xim / alpha - xip
     B = alpha * xip - xim / alpha
     C = 1.0 - alpha
-    disc = B**2 - 4.0 * A * C
-    roots = [(-B + np.sqrt(disc)) / (2.0 * A), (-B - np.sqrt(disc)) / (2.0 * A)]
+    # Verify exact polynomial endpoint values: P(0)=1-alpha, P(1)=(alpha-1)(xi_+-1), P(alpha)=(alpha-1)(xi_--1)
+    P_fn = lambda r: A * r**2 + B * r + C
+    assert abs(P_fn(0.0) - (1.0 - alpha)) < 1e-12
+    assert abs(P_fn(1.0) - (alpha - 1.0) * (xip - 1.0)) < 1e-11
+    assert abs(P_fn(alpha) - (alpha - 1.0) * (xim - 1.0)) < 1e-11
+    if abs(A) < 1e-14:
+        roots = [-C / B]
+    else:
+        disc = B**2 - 4.0 * A * C
+        roots = [(-B + np.sqrt(disc)) / (2.0 * A), (-B - np.sqrt(disc)) / (2.0 * A)]
     valid = [r for r in roots if 0.0 < r < min(1.0, alpha)]
     assert len(valid) == 1, f"Expected unique root in (0, min(1, alpha)), got {valid}"
     return valid[0], xip, xim
@@ -669,21 +847,20 @@ def rho_x_crit_exact(alpha, Ee, Eae, Ex):
 
 def verify_part4():
     print("\n" + "=" * 78)
-    print("PART 4: SIGN-FLIP THRESHOLD, MASS DECOMPOSITION & MECHANISM-RESOLVED BOUNDS")
+    print("PART 4: SIGN-FLIP THRESHOLD, FULL AUDITS 1-2 & MODEL ESTIMATES")
     print("=" * 78)
 
-    # 4A. Theorem 6A: Exact unimodal kinetic-lag maximum g_kappa(x*) = (1-kappa)*kappa^(kappa/(1-kappa))
+    # 4A. Theorem 6A: Unimodal kinetic-lag maximum g_kappa(x*) = (1-kappa)*kappa^(kappa/(1-kappa))
     for kap in [0.25, 1.0 / 3.0, 0.5, 0.75]:
         x_star = np.log(1.0 / kap) / (1.0 - kap)
         g_star = (1.0 - kap) * kap**(kap / (1.0 - kap))
-        # Verify derivative g'(x*) = -kap*e^{-kap*x*} + e^{-x*} == 0 and g(x*) == g_star
         gp = -kap * np.exp(-kap * x_star) + np.exp(-x_star)
         gv = np.exp(-kap * x_star) - np.exp(-x_star)
         assert abs(gp) < 1e-14 and abs(gv - g_star) < 1e-14
-    print(f"[PASS] Theorem 6A: Exact kinetic-lag peak x*(1/3)={(1.5*np.log(3)):.4f}, g(x*)={2/(3*np.sqrt(3)):.4f}")
+    print(f"[PASS] Theorem 6A: Kinetic-lag peak x*(1/3)={(1.5*np.log(3)):.4f}, g(x*)={2/(3*np.sqrt(3)):.4f}")
 
-    # 4B. Theorem 6B: Exact amplitude-independent sign-flip threshold rho_x^crit on DD2-NM & SFHo-NM!
-    print("\n  Theorem 6B: Exact Sign-Flip Threshold rho_x^crit on Published 2510.15028 Spectra:")
+    # 4B. Theorem 6B: Amplitude-independent sign-flip threshold rho_x^crit on DD2-NM & SFHo-NM
+    print("\n  Theorem 6B: Sign-Flip Threshold rho_x^crit on Published 2510.15028 Spectra:")
     regime_checks = {}
     for key in ["DD2-NM [1,5]ms", "DD2-NM [5,22]ms", "SFHo-NM HMNS [1.5,7.5]ms", "SFHo-NM BH [12,22]ms", "SFHo-NM BH [18,28]ms"]:
         (Le, Lae, Lx), (Ee, Eae, Ex) = QIU25B_SPECTRA[key]
@@ -691,9 +868,13 @@ def verify_part4():
         alpha = nae / ne
         rhox = 0.5 * nx / ne
         rhox_c, xip, xim = rho_x_crit_exact(alpha, Ee, Eae, Ex)
-        is_prot = bool((rhox > rhox_c) if alpha > 1.0 else (rhox < rhox_c))
+        # Verify exact algebraic identity: bracket*(1-rhox)*(alpha-rhox) == +P(rhox)
+        bracket = (rhox * xip - 1.0) / (1.0 - rhox) - (rhox * xim / alpha - 1.0) / (alpha - rhox)
+        P_val = (xim / alpha - xip) * rhox**2 + (alpha * xip - xim / alpha) * rhox + (1.0 - alpha)
+        assert abs(bracket * (1.0 - rhox) * (alpha - rhox) - P_val) < 1e-12
+        is_prot = bool(P_val > 0.0)
+        assert is_prot == bool((rhox > rhox_c) if alpha > 1.0 else (rhox < rhox_c))
         regime_checks[key] = is_prot
-        # Verify sign independence across 3 different amplitudes Delta!
         Re = BETA2_FD * Ee**2 + 2.0 * Q_NP * Ee + Q_NP**2
         Rae = BETA2_FD * Eae**2 - 2.0 * Q_NP * Eae + Q_NP**2
         Rxp = BETA2_FD * Ex**2 + 2.0 * Q_NP * Ex + Q_NP**2
@@ -712,23 +893,56 @@ def verify_part4():
     assert regime_checks["SFHo-NM HMNS [1.5,7.5]ms"] is True
     assert regime_checks["SFHo-NM BH [12,22]ms"] is False
     assert regime_checks["SFHo-NM BH [18,28]ms"] is False
-    print("[PASS] SFHo crosses exact sign-flip threshold upon BH collapse (HMNS protonizing -> BH neutronizing)!")
+    print("[PASS] SFHo crosses sign-flip threshold upon BH collapse (HMNS protonizing -> BH neutronizing)")
 
-    # 4C. Exact Blinder-Oaxaca / Shapley Decomposition & Absolute-Mass Audit of 2503.11758 + 2510.15028
-    print("\n  Published-Data Audit 1: Exact Absolute vs Fractional Mass in 2510.15028 Table I (SR):")
-    for eos in ["DD2", "SFHo"]:
-        M0, f25_0, f15_0, _ = QIU25B_TABLE1[f"{eos}-NM-SR"]
-        M25_0, Mhi_0 = M0 * f25_0 / 100.0, M0 * (100.0 - f25_0) / 100.0
-        for mod in ["NM", "11", "13", "FFI"]:
-            M, f25, f15, _ = QIU25B_TABLE1[f"{eos}-{mod}-SR"]
-            M25, M15, Mhi = M * f25 / 100.0, M * f15 / 100.0, M * (100.0 - f25) / 100.0
-            print(f"    {eos}-{mod:3s}: M_tot={M:.4f}, M(<0.25)={M25:.5f} ({(M25/M25_0-1)*100:+6.1f}%), "
-                  f"M(>=0.25)={Mhi:.5f} ({(Mhi/Mhi_0-1)*100:+6.1f}%), M(<0.15)={M15:.5f}")
-    # Assert key audit findings:
-    assert abs((0.1077 * 0.4323) / (0.2096 * 0.2240) - 1.0) < 0.01  # DD2-FFI absolute M(<0.25) change is -0.8%!
-    assert abs((0.4244 * 0.6795) / (0.5889 * 0.4672) - 1.048) < 0.005  # SFHo-11 absolute M(<0.25) change is +4.8%!
+    # 4C. Published-Data Audit 1: COMPLETE 17-row (LR & SR) Absolute vs Fractional Mass Audit of 2510.15028 Table I
+    print("\n  Published-Data Audit 1: Complete 17-Row (ALL LR & SR) Absolute vs Fractional Mass (2510.15028 Table I):")
+    bases = {}
+    for name, eos, res, M, f25, f15, v, tc in QIU25B_TABLE1:
+        if name.endswith("-NM"):
+            bases[(eos, res)] = (M, M * f25 / 100.0, M * (100.0 - f25) / 100.0, M * f15 / 100.0)
 
-    print("\n  Published-Data Audit 2: Exact Polar-Wind Quenching & Blinder-Oaxaca Decomposition (2503.11758 Fig. 5 + 2510.15028 Fig. 9):")
+    audit1_deltas = {}
+    for name, eos, res, M, f25, f15, v, tc in QIU25B_TABLE1:
+        M0, M25_0, Mhi_0, M15_0 = bases[(eos, res)]
+        M25 = M * f25 / 100.0
+        Mhi = M * (100.0 - f25) / 100.0
+        M15 = M * f15 / 100.0
+        tc_s = f"{tc:6.3f}" if tc is not None else "   ---"
+        if name.endswith("-NM"):
+            print(f"    {name:11s} ({res}): M_tot={M:.5f} (   --- ), M<0.25={M25:.5f} (   --- ), M>=0.25={Mhi:.5f} (   --- ), M<0.15={M15:.5f} (   --- ), t_coll={tc_s}")
+        else:
+            dMtot = (M / M0 - 1.0) * 100.0
+            dM25 = (M25 / M25_0 - 1.0) * 100.0
+            dMhi = (Mhi / Mhi_0 - 1.0) * 100.0
+            dM15 = (M15 / M15_0 - 1.0) * 100.0
+            audit1_deltas[f"{name}-{res}"] = (dMtot, dM25, dMhi, dM15)
+            print(f"    {name:11s} ({res}): M_tot={M:.5f} ({dMtot:+6.1f}%), M<0.25={M25:.5f} ({dM25:+6.1f}%), M>=0.25={Mhi:.5f} ({dMhi:+6.1f}%), M<0.15={M15:.5f} ({dM15:+6.1f}%), t_coll={tc_s}")
+
+    # Assert key LR and SR audit numbers & universal high-Ye depletion across all 13 mixing runs
+    assert len(QIU25B_TABLE1) == 17 and len(audit1_deltas) == 13
+    assert all(vals[2] < -20.0 for vals in audit1_deltas.values())  # ALL 13 mixing runs deplete M(>=0.25) by >20%
+    assert abs(audit1_deltas["DD2-FFI-LR"][1] - (-37.3)) < 0.2      # -37.3% at LR!
+    assert abs(audit1_deltas["DD2-FFI-SR"][1] - (-0.8)) < 0.2       # -0.8% at SR!
+    assert abs(audit1_deltas["SFHo-11-LR"][1] - (+54.8)) < 0.2      # +54.8% at LR!
+    assert abs(audit1_deltas["SFHo-11-SR"][1] - (+4.8)) < 0.2       # +4.8% at SR!
+    assert abs(audit1_deltas["SFHo-FFI-LR"][1] - (-23.5)) < 0.2     # -23.5% at LR!
+    assert abs(audit1_deltas["SFHo-FFI-SR"][1] - (+64.6)) < 0.2     # +64.6% at SR!
+    assert abs(audit1_deltas["DD2-11-LR"][1] - (+143.6)) < 0.2
+    assert abs(audit1_deltas["DD2-11-SR"][1] - (+154.1)) < 0.2
+    assert abs(audit1_deltas["DD2-13-LR"][1] - (+7.4)) < 0.2
+    assert abs(audit1_deltas["DD2-13-SR"][1] - (+20.8)) < 0.2
+    assert abs(audit1_deltas["DD2-13-slow-LR"][1] - (+95.7)) < 0.2
+    # Check DD2-13-slow LR vs DD2-13 LR absolute M(<0.25) ratio (+82.26% -> +82.3%)
+    M25_13_lr = QIU25B_TABLE1_MAP["DD2-13-LR"][0] * QIU25B_TABLE1_MAP["DD2-13-LR"][1] / 100.0
+    M25_sl_lr = QIU25B_TABLE1_MAP["DD2-13-slow-LR"][0] * QIU25B_TABLE1_MAP["DD2-13-slow-LR"][1] / 100.0
+    assert abs((M25_sl_lr / M25_13_lr - 1.0) * 100.0 - 82.3) < 0.1
+    print("[PASS] Audit 1 (all 17 LR+SR rows): ALL 13 mixing runs deplete M(>=0.25) by 20.9-71.2%;")
+    print("       DD2-FFI shows NO M(<0.25) increase at either resolution (-37.3% LR, -0.8% SR);")
+    print("       SFHo absolute dM(<0.25) swings widely between LR & SR (SFHo-11 +54.8% vs +4.8%, SFHo-FFI -23.5% vs +64.6%) tracking t_coll.")
+
+    # 4D. Published-Data Audit 2: Polar-Wind Quenching & Symmetric Blinder-Oaxaca Decomposition
+    print("\n  Published-Data Audit 2: Polar-Wind Quenching & Blinder-Oaxaca Decomposition (2503.11758 Fig. 7 + 2510.15028 Fig. 9):")
     w_nm = MASS_LAT_DD2["NM"]
     ye_nm = YE_THETA_DD2["NM"]
     g_nm = np.sum(w_nm * ye_nm)
@@ -744,17 +958,16 @@ def verify_part4():
             dYe_comp_sym = 0.5 * np.sum((w_nm + w) * (ye - ye_nm))
             dYe_mass_sym = 0.5 * np.sum((w - w_nm) * (ye_nm + ye))
             assert abs((dYe_comp_sym + dYe_mass_sym) - dYe_tot) < 1e-14
-            print(f"      Exact symmetric decomposition vs DD2-NM (d<Ye>={dYe_tot:+.4f}): "
+            print(f"      Symmetric decomposition vs DD2-NM (d<Ye>={dYe_tot:+.4f}): "
                   f"comp={dYe_comp_sym:+.4f} ({dYe_comp_sym/dYe_tot*100:4.1f}%), mass-redistr={dYe_mass_sym:+.4f} ({dYe_mass_sym/dYe_tot*100:4.1f}%)")
-    # Assert polar mass collapse in DD2-11 (>2.8x fractional, >3.5x absolute) and ~51% mass-redistribution share
     f_pol_nm = np.sum(MASS_LAT_DD2["NM"][THETA_DEG >= 50.0])
     f_pol_11 = np.sum(MASS_LAT_DD2["11"][THETA_DEG >= 50.0])
     assert f_pol_nm / f_pol_11 > 2.8
     dYe_11_mass_share = (0.5 * np.sum((MASS_LAT_DD2["11"] - w_nm) * (ye_nm + YE_THETA_DD2["11"]))) / (np.sum(MASS_LAT_DD2["11"] * YE_THETA_DD2["11"]) - g_nm)
     assert 0.50 <= dYe_11_mass_share <= 0.52
-    print(f"[PASS] DD2-11 polar-wind mass fraction drops {f_pol_nm/f_pol_11:.2f}x ({f_pol_nm*100:.1f}% -> {f_pol_11*100:.1f}%), accounting for {dYe_11_mass_share*100:.1f}% of global d<Ye>!")
+    print(f"[PASS] DD2-11 polar-wind mass fraction drops {f_pol_nm/f_pol_11:.2f}x ({f_pol_nm*100:.1f}% -> {f_pol_11*100:.1f}%), accounting for {dYe_11_mass_share*100:.1f}% of global d<Ye>")
 
-    # 4D. Data-Anchored Mechanism-Resolved Envelope Bounds on DD2-NM & BH-Disk Regimes
+    # 4E. Mechanism-Resolved Model Estimates at Chosen Parameters (Fixed Mass Distribution)
     def eval_mech(ne, nae, nx, Ee, Eae, Ex, mode, eta_cross=1.0, p_mnr=(0.20, 0.90)):
         rate_e = lambda E: BETA2_FD * E**2 + 2.0 * Q_NP * E + Q_NP**2
         rate_ae = lambda E: BETA2_FD * E**2 - 2.0 * Q_NP * E + Q_NP**2
@@ -783,7 +996,7 @@ def verify_part4():
             le = pn * ne * rate_e(Ee) + 0.5 * (1.0 - pn) * nx * rate_e(Ex)
             lae = pnb * nae * rate_ae(Eae) + 0.5 * (1.0 - pnb) * nx * rate_ae(Ex)
         elif mode == "CFI_upper":
-            # Exact Theorem 3 ceiling at Gamma_tau/Gamma_e = 0.05 -> 2*0.05/(1+0.10) = 0.0909
+            # Theorem 3 mu-tau-symmetric ceiling at chosen Gamma_tau/Gamma_e = 0.05 -> 2*0.05/(1+0.10) = 0.0909
             D = (2.0 * 0.05 / 1.10) * min(dn, dnb)
             pn, pnb = 1.0 - D / dn, 1.0 - D / dnb
             le = pn * ne * rate_e(Ee) + 0.5 * (1.0 - pn) * nx * rate_e(Ex)
@@ -808,7 +1021,7 @@ def verify_part4():
     x_dd2 = -np.log(np.clip((Ye_eq0 - YE_THETA_DD2["NM"]) / (Ye_eq0 - Ye_0), 1e-4, 1.0))
 
     mechs = [
-        ("CFI ceiling (G_tau/G_e=0.05)", "CFI_upper",     1.00, (0.20, 0.90)),
+        ("CFI model (G_tau/G_e=0.05)",   "CFI_upper",     1.00, (0.20, 0.90)),
         ("FFC 3f shallow (eta=0.10)",    "FFC_3f_2w",     0.10, (0.20, 0.90)),
         ("FFC 2f muonic (e-tau, full)",  "FFC_2f_muonic", 1.00, (0.20, 0.90)),
         ("FFC 3f npe (full, 2-way)",     "FFC_3f_2w",     1.00, (0.20, 0.90)),
@@ -818,12 +1031,10 @@ def verify_part4():
         ("MNR deep (P=0.05, Pbar=0.95)", "MNR_2w",        1.00, (0.05, 0.95)),
     ]
 
-    # Check embedded DD2-NM histogram against 2510.15028 Table I (22.40%, 10.44%)
     mYe_base, f25_base, f15_base = pushforward_dd2(1.0, 0.0)
-    assert abs(f25_base - QIU25B_TABLE1["DD2-NM-SR"][1]) < 0.8
-    assert abs(f15_base - QIU25B_TABLE1["DD2-NM-SR"][2]) < 0.8
+    assert abs(f25_base - QIU25B_TABLE1_MAP["DD2-NM-SR"][1]) < 0.8
+    assert abs(f15_base - QIU25B_TABLE1_MAP["DD2-NM-SR"][2]) < 0.8
 
-    # Report published angular dYe(theta) from 2510.15028 Fig. 9 for both DD2 and SFHo
     print("\n  Published Fig. 9 Angular Shifts dYe(theta) = Ye(mix) - Ye(NM) (2510.15028):")
     for eos, tbl in [("DD2", YE_THETA_DD2), ("SFHo", YE_THETA_SFHO)]:
         for mod in ["11", "13", "FFI"]:
@@ -831,7 +1042,7 @@ def verify_part4():
             imin = int(np.argmin(d))
             print(f"    {eos}-{mod:3s}: eq(0deg)={d[0]:+.4f}, peak={d[imin]:+.4f} at {THETA_DEG[imin]:4.1f}deg, pole(77deg)={d[21]:+.4f}")
 
-    print("\n  Mechanism-Resolved Envelope Bounds on HMNS DD2-NM (fixed mass distribution):")
+    print("\n  Model Estimates at Chosen Parameters — HMNS DD2-NM (fixed mass distribution):")
     print(f"    {'DD2-NM (baseline hist)':30s}: kap=1.000, dYeq=+0.0000 | dYe(18deg)=+0.0000, dYe(77deg)=+0.0000 | <Ye>={mYe_base:.4f}, <0.25={f25_base:5.2f}%, <0.15={f15_base:5.2f}%")
     hmns_res = {}
     for label, mode, ec, pm in mechs:
@@ -841,12 +1052,11 @@ def verify_part4():
         hmns_res[mode + str(ec) + str(pm)] = (kap, dYq, dYp[5], dYp[21], mYe, f25, f15)
         print(f"    {label:30s}: kap={kap:.3f}, dYeq={dYq:+.4f} | dYe(18deg)={dYp[5]:+.4f}, dYe(77deg)={dYp[21]:+.4f} | <Ye>={mYe:.4f}, <0.25={f25:5.2f}%, <0.15={f15:5.2f}%")
 
-    # Assert polar sign discriminator (HMNS): bidirectional FFC > 0 at poles, MNR < 0 at poles!
     assert hmns_res["FFC_3f_2w1.0(0.2, 0.9)"][3] > 0.01
     assert hmns_res["FFC_2f_muonic1.0(0.2, 0.9)"][3] > 0.01
     assert hmns_res["MNR_2w1.0(0.2, 0.9)"][3] < -0.03
 
-    print("\n  Mechanism-Resolved Envelope Bounds on BH-Disk Regime (SFHo late BH / 2604.06404: r_x=0.02, alpha=1.4, <E>=(11,14,22) MeV):")
+    print("\n  Model Estimates at Chosen Parameters — BH-Disk Regime (r_x=0.02, alpha=1.4, <E>=(11,14,22) MeV, Delta_0=0.35):")
     bh_res = {}
     for label, mode, ec, pm in mechs:
         kap, dYq = eval_mech(1.0, 1.4, 0.048, 11.0, 14.0, 22.0, mode, ec, pm)
@@ -856,13 +1066,12 @@ def verify_part4():
         bh_res[mode + str(ec) + str(pm)] = (kap, dYq, xs, dY_peak)
         print(f"    {label:30s}: kap={kap:.3f}, dYeq={dYq:+.4f} | x*={xs:.2f}, dYe(x*)={dY_peak:+.4f}, dYe(pole)={dYq:+.4f}")
 
-    # Assert muonic 2-flavor reduction relative to 3-flavor npe FFC (~27-33%)
     mu_red_hmns = 1.0 - abs(hmns_res["FFC_2f_muonic1.0(0.2, 0.9)"][2] / hmns_res["FFC_3f_2w1.0(0.2, 0.9)"][2])
     mu_red_bh = 1.0 - abs(bh_res["FFC_2f_muonic1.0(0.2, 0.9)"][3] / bh_res["FFC_3f_2w1.0(0.2, 0.9)"][3])
     assert 0.25 <= mu_red_hmns <= 0.35 and 0.30 <= mu_red_bh <= 0.36
-    print(f"[PASS] Muonic 2-flavor (e-tau) FFC reduces peak |dYe| by {mu_red_hmns*100:.1f}% (HMNS) and {mu_red_bh*100:.1f}% (BH-disk) vs 3-flavor npe FFC!")
+    print(f"[PASS] At chosen parameters, muonic 2-flavor (e-tau) FFC reduces peak |dYe| by {mu_red_hmns*100:.1f}% (HMNS) and {mu_red_bh*100:.1f}% (BH-disk) vs 3-flavor npe FFC")
 
-    # 4E. Verify cooling-velocity feedback ratios in Just+2022 Table I
+    # 4F. Cooling-velocity feedback ratios in Just+2022 Table I
     v0 = JUST22_TABLE1[0][2]
     betas = [row[2] / v0 for row in JUST22_TABLE1[1:]]
     assert all(0.80 <= b <= 0.95 for b in betas)

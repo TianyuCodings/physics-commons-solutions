@@ -1,17 +1,17 @@
-==============================================================================
-PC-003042 VERIFICATION: THERMODYNAMIC STRUCTURE SELECTION & LAYERED DEMIXING
-==============================================================================
+================================================================================
+PC-003042 VERIFICATION (REVISED): CONSISTENT-REFERENCE FREE-ENERGY ANALYSIS
+================================================================================
 
 [1] Theorem 1 Volume-Curvature Identity (1000 random trials): max_err = 2.13e-14
+    Corollary 1 slope-vs-sign demo (P_V*=300 GPa): Delta G(300)=+85.11 meV/H (MAXIMUM), zero-crossing at P=455.7 GPa
 
-[2] Pure Solid Hydrogen Reference (Loubeyre 1906.05634 + Monacelli 2202.05740 + Borinaga 1602.06877)
+[2] Pure Solid H/D Reference (Loubeyre 1906.05634 Ext. Data Fig. 7; Monacelli 2202.05740; Borinaga 1602.06877)
     V0_H_mol = 19.0962 A^3/H | V_mol(150)=2.0746, V_mol(300)=1.5379, V_mol(500)=1.2137 A^3/H
     K_T_mol(150)=361.7, K_T_mol(300)=667.2, K_T_mol(500)=1046.5 GPa
     V_CsIV(500) = 1.1757 A^3/H vs Borinaga I4_1/amd(500) = 1.1274 A^3/H
-    Monacelli QMC+SSCHA anharmonic ZPE collapse (Cs-IV - C2/c-24): min=-56.33, max=-31.56 meV/H (250-650 GPa)
-    Isotope shift of pure-H atomization (D - H): 635.09 - 579.11 = +55.98 GPa
+    Elemental D - H atomization shift (pure H/D ONLY, NOT a hydride shift): 635.09 - 579.11 = +55.98 GPa
 
-[3] Ac-H Shifted Murnaghan EOS Fits (P_ref = 200 GPa; Semenok 1802.05676 Tables S6-S7)
+[3] Ac-H Shifted Murnaghan EOS Fits & (P,T) Phase Boundaries (Semenok 1802.05676 Tables S3-S7)
     Cmmm-Ac3H10           : H(200)= 57.696 eV, V(200)=64.567 A^3, B(200)= 630.1 GPa, B'=2.497 | RMS= 6.02 meV/fu (0.463 meV/at)
     Cmcm-AcH4             : H(200)= 19.125 eV, V(200)=22.770 A^3, B(200)= 682.5 GPa, B'=3.607 | RMS= 3.21 meV/fu (0.642 meV/at)
     P-1-AcH5              : H(200)= 18.973 eV, V(200)=24.633 A^3, B(200)= 661.3 GPa, B'=3.019 | RMS= 2.71 meV/fu (0.451 meV/at)
@@ -20,67 +20,71 @@ PC-003042 VERIFICATION: THERMODYNAMIC STRUCTURE SELECTION & LAYERED DEMIXING
     R-3m-AcH10 (excl 310) : H(200)= 18.196 eV, V(200)=32.664 A^3, B(200)= 643.9 GPa, B'=2.800 | RMS= 6.40 meV/fu (0.582 meV/at)
     I4/mmm-AcH12          : H(200)= 18.102 eV, V(200)=35.960 A^3, B(200)= 630.9 GPa, B'=2.751 | RMS= 2.22 meV/fu (0.171 meV/at)
     P-6m2-AcH16 (layered) : H(200)= 17.721 eV, V(200)=42.520 A^3, B(200)= 614.9 GPa, B'=2.703 | RMS= 0.83 meV/fu (0.049 meV/at)
+    Static benchmarks: AcH2 stable above 68.9 GPa; AcH4 decomposes above 154.7 GPa
+    Reaction S6-C (AcH5): dZPE=-0.282, dFth(300/500/1000/1500 K)=-7.843/-12.496/-22.700/-31.557 meV/at
+      P*(0/300/500 K) = 167.3/139.2/125.9 GPa (unstable >=100 GPa at 1000 K, dG=-1.22 meV/at); dP*/dT = -0.0828 GPa/K
+    Reaction R1 (AcH10): dH_stat(150/350 GPa)=-0.52/-23.09, dZPE=+6.473 meV/at
+      P*_EOS(0/300/500/1000/1500 K) = 217.6/226.2/233.4/252.6/272.9 GPa | dP*/dT = +0.0389 GPa/K (300-1000 K, 230 GPa; dS=-0.0535 kB/at, dV=-0.0190 A^3/at; mean 0-1500 K = +0.0369)
+      Raw-grid brackets: lit S3 = 215.8/224.3/231.7/253.5/276.5 | 250GPa-anchored = 215.8/227.2/244.9/292.3/327.9 GPa
+    Reactions R2/R3 (AcH12): 150 GPa dH_R2=-4.59, dZ_R2=-3.34, dG_R2(0K)=-7.93 meV/at, T_stab=747 K (bracket 597-883 K), dG_R2(1500K)=+13.62
+      R3(150 GPa): dG(0K)=-4.57, T_stab=470 K, dG(1500K)=+20.84 | R2(250 GPa): dG(0/1500K)=-10.47/-7.53 meV/at
+    AcH_n vol (150 GPa): vH(8->10)=1.8714 > vH(10->16)=1.8261, vH(8->16)=1.8374 vs V_mol=2.0746 A^3/H | B_eff(8->16)=478.5 vs K_mol=361.7 GPa
+    AcH_n vol (200 GPa): vH(8->10)=1.7612 > vH(10->16)=1.6427, vH(8->16)=1.6723 vs V_mol=1.8376 A^3/H | B_eff(8->16)=587.7 vs K_mol=466.5 GPa
+    AcH_n vol (300 GPa): vH(8->10)=1.5672 > vH(10->16)=1.4076, vH(8->16)=1.4475 vs V_mol=1.5379 A^3/H | B_eff(8->16)=810.0 vs K_mol=667.2 GPa
+    AcH_n vol (350 GPa): vH(8->10)=1.4878 > vH(10->16)=1.3257, vH(8->16)=1.3662 vs V_mol=1.4340 A^3/H | B_eff(8->16)=921.7 vs K_mol=764.3 GPa
 
-    Low-P & Mid-P Ac-H benchmarks: 2AcH2->AcH+AcH3 stabilizes AcH2 above 68.9 GPa; 7AcH4->2Ac3H10+AcH8 decomposes AcH4 above 154.7 GPa (static)
+[4] Ac-H Consistent-Reference Demixing Free Energy (Tables S6-S7 + Lossless Fig. S2)
+    150 GPa (7-phase fit, RMS=0.249 meV/at): H(Ac)=17.3073 eV/Ac, H(H)=-0.5444 eV/H
+      Delta H_demix(AcH16 -> AcH8 + 8H)  = +34.36 meV/at (+584.1 meV/fu) [direct S2: +33.84]
+      Delta H_demix(AcH16 -> AcH10 + 6H) = +26.11 meV/at (+443.9 meV/fu)
+      Delta H_demix(AcH18 -> AcH16 + H2) = -16.70 meV/at (unstable)
+    250 GPa (4-phase S7 fit, RMS=0.157 meV/at; 7-phase RMS=0.614): H(Ac)=27.0444 eV/Ac, H(H)=+0.5559 eV/H
+      Delta H_demix(AcH16 -> AcH8 + 8H)  = +58.85 meV/at (+1000.5 meV/fu) [direct S2: +58.93]
+      Delta H_demix(AcH16 -> AcH10 + 6H) = +50.80 meV/at (+863.6 meV/fu)
+      Delta H_demix(AcH18 -> AcH16 + H2) = -17.76 meV/at (unstable)
+    Pure-H cross-check: H(H;250)-H(H;150) = 1.1003 eV/H = 0.9536 x Loubeyre Vinet integral (1.1538 eV/H)
+    Forward integration of Delta H_demix(AcH16 -> AcH8 + 8H) from 250 GPa (refuting 450-640 GPa demixing onset):
+      PBE-matched solid-H (scale=0.9536): 150 GPa check=+34.18 meV/at; slope-reversal MAXIMUM at P_V*=354.2 GPa (Delta H=+64.78 meV/at); at 650 GPa = +38.78 (+33.10 +Monacelli env) meV/at
+        Trajectory (base C2/c H2, meV/at):     150:+34.2, 250:+58.9, 350:+64.8, 450:+61.3, 550:+52.0, 650:+38.8
+        Trajectory (+Monacelli env, meV/at):   150:+34.2, 250:+58.9, 350:+64.8, 450:+61.3, 550:+51.1, 650:+33.1
+      Unscaled Loubeyre V_mol (scale=1.0000): slope-reversal MAXIMUM at P_V*=641.9 GPa (Delta H=+109.92 meV/at); at 650 GPa = +109.90 (+104.22 +Monacelli env) meV/at
 
-    Reaction S6-C (Molecular-bearing P-1-AcH5 -> 3/14 Ac3H10 + 5/14 AcH8, negative dP*/dT):
-      T=   0 K: dZPE=-0.282, dFth=+0.000 meV/at => P*(T) =  167.3 GPa
-      T= 300 K: dZPE=-0.282, dFth=-7.843 meV/at => P*(T) =  139.2 GPa
-      T= 500 K: dZPE=-0.282, dFth=-12.496 meV/at => P*(T) =  125.9 GPa
-      T=1000 K: dZPE=-0.282, dFth=-22.700 meV/at => P*(T) = unstable at >=100 GPa (dG(100)=-1.22 meV/at)
-      T=1500 K: dZPE=-0.282, dFth=-31.557 meV/at => P*(T) = unstable at >=100 GPa (dG(100)=-10.08 meV/at)
-      Average Clausius-Clapeyron slope (0-500 K): dP*/dT = -0.0828 GPa/K (-82.8 GPa/1000K)
+[5] Fe-H Consistent-Reference Free Energies & Cmmm-FeH6 Reconciliation (Kvashnin 1711.11352; Zarifi 1809.08323; Heil 1804.03572)
+    Kvashnin Fig. S2: C2/m -> Cmmm-FeH6 at P* = 80.89 GPa (slope=-1.0222 meV/(at*GPa) => Delta V = -1.146 A^3/fu)
+    Kvashnin Fig. S3: I4/mmm-FeH5 onset vs Fe3H13+Cmmm-FeH6 at P* = 85.39 GPa (slope=+0.1153 meV/(at*GPa))
+    Kvashnin Fig. S1: Cmmm-FeH6 STABLE up to P_demix = 115.67 GPa (Delta H_demix(110)=+0.601, Delta H_demix(150)=-1.823 meV/at)
+      d(Delta H_demix)/dP = -0.1044 (110-116 GPa => vH(5->6)-V_H_pure=+0.1171 A^3/H) -> -0.0541 meV/(at*GPa) (116-150 GPa => +0.0607 A^3/H; faster initial Cmmm compression)
+    Kvashnin Fig. 2a (150 GPa): Delta H_demix(FeH5 -> FeH3 + H2) ~ +36.3 meV/at (+218 meV/fu)
+    Zarifi pure-vector Fig. 1 (exact atomic lever Delta G_demix [meV/atom], static / +ZPE):
+      150 GPa: FeH5(vs FeH4)=+34.49/+30.66 | Pmma-FeH6(vs FeH5)=-1.35/-1.00 [Cmmm implied=-1.95 vs Kvashnin -1.82] | C2/c-FeH7=-17.32/-14.64 | Pmma-FeH8=-11.88/-6.24
+      200 GPa: FeH5(vs FeH4)=+32.90/+29.27 | P2/c-FeH6(vs FeH5)=-1.98/-1.60 | P1-FeH7=-19.15/-16.32 | Pmma-FeH8=-12.58/-6.24
+      300 GPa: FeH5(vs FeH4)=+22.83/+40.35 | 3D C2/c-FeH6(vs FeH5)=+12.09/+13.52 | P1-FeH7(vs FeH6)=-9.96/-7.89 | Ima2-FeH8(vs FeH6)=-14.68/-1.04
+      (x_H2 plotting-axis audit at 150 GPa static: Pmma-FeH6 apparent=-7.80 vs true atomic-lever=-1.35 meV/at)
+    FeH5 epitaxial elasticity (150 GPa, Heil Table 1; 300 GPa, Zarifi L88):
+      vH(FeH3->FeH5)=1.8865 vs V_mol=2.0746 A^3/H (Delta V_demix=+0.3762 A^3/fu, dDeltaG_demix/dP=+2.348 meV/(fu*GPa) = +0.391 meV/(at*GPa)); CoH5 control vH=1.8761
+      FeH3 slab strain: eps_par=+2.58%, eps_perp=-1.29% => nu=0.200; coherency energy = +70.7 to +88.3 meV/fu (+11.8 to +14.7 meV/at)
+      150->300 GPa area compression: FeH5=-12.32% vs isotropic H2=-18.09% (clamping mismatch=+7.05%)
 
-    Reaction R1 (3D Clathrate R-3m-AcH10 -> 3/4 AcH8 + 1/4 Layered AcH16, positive dP*/dT):
-      T=   0 K: P*_EOS=217.6 GPa | P*_raw(lit S3)=215.8 GPa | P*_raw(250GPa-anchored)=215.8 GPa
-      T= 300 K: P*_EOS=226.2 GPa | P*_raw(lit S3)=224.3 GPa | P*_raw(250GPa-anchored)=227.2 GPa
-      T= 500 K: P*_EOS=233.4 GPa | P*_raw(lit S3)=231.7 GPa | P*_raw(250GPa-anchored)=244.9 GPa
-      T=1000 K: P*_EOS=252.6 GPa | P*_raw(lit S3)=253.5 GPa | P*_raw(250GPa-anchored)=292.3 GPa
-      T=1500 K: P*_EOS=272.9 GPa | P*_raw(lit S3)=276.5 GPa | P*_raw(250GPa-anchored)=327.9 GPa
-      Clausius-Clapeyron (300-1000 K): dS=-0.0535 k_B/at, dV=-0.0190 A^3/at => dP*/dT = +0.0389 GPa/K
+[6] La-H, Be-H, and P-H Consistent-Reference Demixing Enthalpies
+    LaH_n (150 GPa, Kruglov 1810.01113 Table S1 & Fig. 1c):
+      vH(2->3)=2.185, vH(3->4)=1.982, vH(4->10 clath)=1.690, vH(10->16 layer)=1.770 vs V_mol=2.075 A^3/H
+      P6/mmm-LaH16 Wyckoff H-H = 1.016, 1.074, 1.253 A | La-H = 2.051/2.110/2.254 A
+      Delta H_demix(P6/mmm-LaH16 -> Fm-3m-LaH10 + 6H, 150 GPa) = +21.7 meV/at (+369 meV/fu, stable)
+    BeH2 (0-400 GPa, Yu 1407.2000 Table 1 & lossless Fig. 1):
+      P=  0 GPa (Ibam  ): Delta H_demix(BeH2->Be+H2) =  +46.7 meV/at (+140.1 meV/fu) | ambient Ibam
+      P= 50 GPa (P-3m1 ): Delta H_demix(BeH2->Be+H2) = +107.9 meV/at (+323.7 meV/fu) | V=11.686, V-2V_H=5.321 A^3/Be
+      P=150 GPa (R-3m  ): Delta H_demix(BeH2->Be+H2) = +143.7 meV/at (+431.1 meV/fu) | V=8.539, V-2V_H=4.390 A^3/Be
+      P=250 GPa (Cmcm  ): Delta H_demix(BeH2->Be+H2) = +160.1 meV/at (+480.3 meV/fu) | V=7.017, V-2V_H=3.682 A^3/Be
+      P=400 GPa (P4/nmm): Delta H_demix(BeH2->Be+H2) = +196.5 meV/at (+589.5 meV/fu) | V=5.885, V-2V_H=3.189 A^3/Be
+    P-H (100-200 GPa, Shamp 1509.05455 verbatim L68, L82):
+      Layered PH2 vs P+H2: Delta H_demix <= -38.7 (100 GPa), -29.4 (150 GPa), -31.9 (200 GPa) meV/at (unstable)
+      PH3 vs P+1.5H2:      Delta H_demix =  -58.0 (100 GPa), -45.2 (150 GPa), -42.6 (200 GPa) meV/at (unstable)
 
-    Reaction R2 & R3 (High-T entropic stabilization of I4/mmm-AcH12 at 150 GPa vs closure by 250 GPa):
-      R2 (150 GPa): dG(0K)=-7.93 meV/at | T_stab = 747 K (lit S3), 597 K (250GPa-anchored), 883 K (conservative soft-AcH16)
-      R2 (250 GPa): dG(0K)=-10.47, dG(1500K)=-7.53 meV/at (unstable at all T <= 1500 K)
-      R3 (150 GPa): dG(0K)=-4.57 meV/at | T_stab = 470 K | dG(1500K)=+20.84 meV/at
+[7] Multicomponent Benchmark Audit (All 40 La-Zr-H 2603.11590 + 33 Li2CaH_n 2405.18544)
+    La-Zr-H (all 40 entries: 19 ionic, 5 mixed, 12 clathrate, 4 molecular):
+      Exact e_bar/H: ionic=[0.833, 4.000], mixed=[0.640, 0.750], clath=[0.273, 0.471], mol=[0.130, 0.130]
+      HDOS fraction: ionic=[0.02, 0.20], mixed=[0.24, 0.34], clath=[0.35, 0.69], mol=[0.42, 0.54] (ionic/mixed/clath 100% disjoint)
+      Data audit flag: La3H8 (200 GPa) printed e_bar/H=0.37 vs exact stoichiometric 1.125
+    Li2CaH_n (33 state points): naive e_bar/H in [0.30, 0.47] makes 15/33 errors (45.5%).
 
-    Layered AcH16 partial molar H volume & compressibility mismatch vs pure solid H:
-      P=150 GPa: vH(8->10)=1.8714, vH(10->16)=1.8261, vH(8->16)=1.8374 | V_mol=2.0746, V_CsIV=nan | B_eff(8->16)= 478.5 vs K_mol= 361.7 GPa
-      P=200 GPa: vH(8->10)=1.7612, vH(10->16)=1.6427, vH(8->16)=1.6723 | V_mol=1.8376, V_CsIV=nan | B_eff(8->16)= 587.7 vs K_mol= 466.5 GPa
-      P=250 GPa: vH(8->10)=1.6581, vH(10->16)=1.5099, vH(8->16)=1.5469 | V_mol=1.6678, V_CsIV=1.5596 | B_eff(8->16)= 698.6 vs K_mol= 568.0 GPa
-      P=300 GPa: vH(8->10)=1.5672, vH(10->16)=1.4076, vH(8->16)=1.4475 | V_mol=1.5379, V_CsIV=1.4381 | B_eff(8->16)= 810.0 vs K_mol= 667.2 GPa
-      P=350 GPa: vH(8->10)=1.4878, vH(10->16)=1.3257, vH(8->16)=1.3662 | V_mol=1.4340, V_CsIV=1.3626 | B_eff(8->16)= 921.7 vs K_mol= 764.3 GPa
-      P=400 GPa: vH(8->10)=1.4182, vH(10->16)=1.2579, vH(8->16)=1.2980 | V_mol=1.3483, V_CsIV=1.2913 | B_eff(8->16)=1033.4 vs K_mol= 859.8 GPa
-      P=500 GPa: vH(8->10)=1.3023, vH(10->16)=1.1514, vH(8->16)=1.1891 | V_mol=1.2137, V_CsIV=1.1757 | B_eff(8->16)=1256.5 vs K_mol=1046.5 GPa
-      P=600 GPa: vH(8->10)=1.2094, vH(10->16)=1.0704, vH(8->16)=1.1051 | V_mol=1.1113, V_CsIV=1.0825 | B_eff(8->16)=1479.2 vs K_mol=1228.6 GPa
-      P=650 GPa: vH(8->10)=1.1694, vH(10->16)=1.0364, vH(8->16)=1.0697 | V_mol=1.0685, V_CsIV=1.0451 | B_eff(8->16)=1590.4 vs K_mol=1318.2 GPa
-    Volume-sign-reversal crossovers for layered AcH16 -> AcH8 + 8H:
-      vs pure Cs-IV atomic H (if H were atomic): P_V*(atom) = 275.9 GPa (already positive at P_atom = 579.1 GPa!)
-      vs pure molecular C2/c-24 H2 (V0=23.0 / 22.91 cm3/mol): P_V*(mol) = 641.9 / 612.5 GPa
-
-[4] La-H 150 GPa Volumetric Progression & 3-H-Layer P6/mmm-LaH16 (Kruglov 1810.01113 Table S1)
-    v_H(LaH2->3)=2.185, v_H(3->4)=1.982, v_H(4->10 clath)=1.690, v_H(10->16 layer)=1.770 vs V_H(mol)=2.075 A^3/H
-    P6/mmm-LaH16 distances: H1-H1=1.016, H2-H3=1.074, H1-H2=1.253 A | La-H=2.051/2.110/2.254 A
-    Screening: r_s=1.418 a0, lambda_TF=0.403 A, dz(H2->H1)=0.944 A = 2.34 lambda_TF
-
-[5] Fe-H Polysomatic Layered Series (Heil 1804.03572 Table 1; Zarifi 1809.08323; Kvashnin 1711.11352)
-    150 GPa: V(FeH3)=12.649, V(FeH5)=16.422 A^3/fu => v_H(slab)=1.8865 vs V_H(mol)=2.0746 A^3/H
-    Delta V(FeH3+2H->FeH5)=-0.3762 A^3/fu => d(Delta G)/dP = -2.348 meV/(fu*GPa)
-    FeH3 slab epitaxial strain: eps_par=+2.58%, eps_perp=-1.29% => Poisson ratio nu=0.200
-    FeH3 slab coherency energy (B in [600, 750] GPa): +70.7 to +88.3 meV/fu (+11.8 to +14.7 meV/atom)
-    H-slab geometry: Fe-Fe gap=3.45 A, H3-Fe=0.92 A, H4-Fe=1.50 A, H4-mid=0.23 A, lambda_TF=0.407 A (r_s=1.449 a0)
-    150->300 GPa area compression: FeH5=-12.32% vs isotropic pure H2=-18.09% (clamping mismatch=+7.05%)
-    CoH5 control (150 GPa): v_H(slab)=1.8761 A^3/H
-
-[6] BeH2 Monolayer-H Control Case (50-400 GPa; Yu et al. 1407.2000 Table 1)
-    P= 50 GPa (P-3m1 ): V(BeH2)=11.686, 2*V_H(mol)=6.365, V(BeH2)-2*V_H=5.321 A^3/Be
-    P=150 GPa (R-3m  ): V(BeH2)=8.539, 2*V_H(mol)=4.149, V(BeH2)-2*V_H=4.390 A^3/Be
-    P=250 GPa (Cmcm  ): V(BeH2)=7.017, 2*V_H(mol)=3.336, V(BeH2)-2*V_H=3.682 A^3/Be
-    P=400 GPa (P4/nmm): V(BeH2)=5.885, 2*V_H(mol)=2.697, V(BeH2)-2*V_H=3.189 A^3/Be
-
-[7] Multicomponent Benchmark Audit (La-Zr-H 2603.11590 + Li-Ca-H 2405.18544)
-    La-Zr-H (24 entries): e_bar/H ionic=(0.833, 4.0), clathrate=(0.273, 0.471), molecular=(0.13, 0.13)
-    La-Zr-H HDOS fraction: ionic=(0.02, 0.2) vs clathrate=(0.37, 0.69) (100% disjoint)
-    Li2CaH_n (33 state points): naive e_bar/H in [0.30, 0.47] makes 15/33 errors (45.5%!), demonstrating necessity of pressure + cage-closure criteria.
-
-ALL ASSERTIONS PASSED (EXIT 0).
+ALL ASSERTIONS PASSED (EXIT 0) in 0.056 s.

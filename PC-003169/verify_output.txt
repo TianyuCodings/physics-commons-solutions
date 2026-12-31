@@ -68,11 +68,11 @@ PC-3169 VERIFICATION SUITE — 3D Dynamically Thinning Reconnection Onset
     S_L=1.0e+08: t_d= 3.35, a_d=0.00254 (25.36 a_SP), kx= 78.9, th= 0.1d, t_out= 3.30, t_C=3.35
     S_L=1.0e+09: t_d= 3.35, a_d=0.00253 (80.15 a_SP), kx= 78.9, th= 0.1d, t_out= 3.30, t_C=3.35
   [Critical Lundquist Threshold S_c(rho_s/L, eps=1e-7) Reduction]
-    2D MHD            : 2e+03:NO, 4e+03:NO, 7e+03:NO, 1e+04:NO, 2e+04:YES, 3e+04:YES
-    2D SC (rho=3e-3)  : 2e+03:NO, 4e+03:NO, 7e+03:YES, 1e+04:YES, 2e+04:YES, 3e+04:YES
-    2D SC (rho=1e-2)  : 2e+03:NO, 4e+03:YES, 7e+03:YES, 1e+04:YES, 2e+04:YES, 3e+04:YES
+    2D MHD            : 2.0e+03:NO, 4.0e+03:NO, 7.0e+03:NO, 1.0e+04:NO, 1.5e+04:YES, 3.0e+04:YES
+    2D SC (rho=3e-3)  : 2.0e+03:NO, 4.0e+03:NO, 7.0e+03:YES, 1.0e+04:YES, 1.5e+04:YES, 3.0e+04:YES
+    2D SC (rho=1e-2)  : 2.0e+03:NO, 4.0e+03:YES, 7.0e+03:YES, 1.0e+04:YES, 1.5e+04:YES, 3.0e+04:YES
 
-[BLOCK 5] Stanier et al. (2019) t*Omega_ci=70: Exact Spitzer 4-Field Braginskii Global PDE
+[BLOCK 5] Stanier et al. (2019) t*Omega_ci=70: Global 4-Field Braginskii PDE with Spitzer D(y)
   th= 0.0d: DP/DPc=   inf | g_BL(noDr)=0.05156 | g_4f_Spitz=0.04731 (1.000x), g_eff/Oci=0.0530, w_r/Oci=+0.0000
   th=20.0d: DP/DPc=  11.7 | g_BL(noDr)=0.04840 | g_4f_Spitz=0.03648 (0.771x), g_eff/Oci=0.0395, w_r/Oci=+0.0198
   th=35.0d: DP/DPc=   5.1 | g_BL(noDr)=0.04300 | g_4f_Spitz=0.02285 (0.483x), g_eff/Oci=0.0225, w_r/Oci=+0.0194
@@ -83,6 +83,12 @@ PC-3169 VERIFICATION SUITE — 3D Dynamically Thinning Reconnection Onset
   SC vs rho_s (1e-3..3e-2): a_d*sqrt(Lam) ~ rho_s^(+0.3353) [+0.3333], k_d ~ rho_s^(-0.3272) [-0.3333]
   SC vs tau_t (0.25..4.0): a_d*sqrt(Lam) ~ tau_t^(+0.5060) [+0.5000], k_d ~ tau_t^(-0.5826) [-0.6667]
   CLS vs d_e (1e-4..3e-3): a_d*Lam^(1/3) ~ d_e^(+0.2815) [+0.3333], a_d/a_th(1e-4)=0.908
+  [6E: Literature Reduction (LB17/MSC17/BL18), Seed-Noise Lambda_f & Prefactor Isolation, Algebraic Thinning]
+    Algebraic reduction check (LB17 Eqs. 7-8,14 & MSC17 App. A; exact (2/pi), S_L, d_e cancellations): PASSED (<1e-14)
+    SC  eps=1e-9..1e-18 (Lam=7.55..28.87): a_d ~ Lam^(-0.5031) [-0.5000], a_d/a_th=0.977..0.973, a_d/a_MSC17=0.216..0.110
+    CLS eps=1e-9..1e-18 (Lam=12.77..35.87): a_d ~ Lam^(-0.3633) [-0.3333], a_d/a_th=0.920..0.892, a_d/a_LB17=0.235..0.161
+    SC  alg(n=2, S_L=1e7..1e10): a_d*Lam^(2/5) ~ S_L^(-0.1275) [-0.1333], a_d/a_alg_th=0.948..0.987
+    CLS alg(n=2, d_e=3e-5..1e-3): a_d*Lam^(2/7) ~ d_e^(+0.2607) [+0.2857], a_d/a_alg_th=0.978..0.896
   Compact-Lz(0.25) vx'=0, drift=False: t_D1=4.48, t_Chirikov=4.60
   Compact-Lz(0.25) vx'=0, drift=True : t_D1=4.48, t_Chirikov=4.88
   Compact-Lz(0.25) vx'=1, drift=False: t_D1=4.72, t_Chirikov=4.80
@@ -107,5 +113,5 @@ PC-3169 VERIFICATION SUITE — 3D Dynamically Thinning Reconnection Onset
   4. Asymmetric chiral drift-null  : a(0.10->0.0189) | TD-PDE ln|By/By0|=3.368 vs WKB=3.780 (rel=10.9%)
 
 ================================================================================
-ALL 8 VERIFICATION BLOCKS PASSED! Total runtime: 194.86 s
+ALL 8 VERIFICATION BLOCKS PASSED! Total runtime: 69.48 s
 ================================================================================

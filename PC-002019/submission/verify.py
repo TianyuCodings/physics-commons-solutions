@@ -4,31 +4,44 @@ Standalone verification script for Physics Commons PC-002019 (PC-2019):
   "Mass-number scaling and shell dependence of the nuclear D-term D(0) across atomic nuclei"
 
 Uses ONLY Python 3 standard library, numpy, and scipy (no network access, no external data).
-Reproduces every benchmark and every new result reported in SOLUTION.md and verifies all claims
+Reproduces every benchmark and every result reported in SOLUTION.md and verifies all claims
 with explicit assertions.
 
 Sections verified:
-  1. Benchmark reproduction of Hatta-Oishi-Oka (arXiv:2605.12023 Table 1, DD-ME2, Nsh=12)
+  1. Benchmark reproduction of Hatta-Oishi-Oka (arXiv:2605.12023 Table II, DD-ME2, Nsh=12)
      + continuum convergence (Nsh=36) + independent RK4 coordinate-space Dirac verification
-     + Guzey-Siddikov (hep-ph/0509158 Table 1, Walecka QHD-I) benchmark
-     + Coulomb-ON experimental validation of all 6 modern relativistic EDFs
-       (DD-ME2, DD-ME1, TW99, NL3, NL3*, FSUGold).
+     + Guzey-Siddikov (hep-ph/0509158 Table 1, Walecka QHD-I) benchmark.
   2. Exact 3D harmonic-oscillator orbital shear law & U(3) major-shell sum rule
-     + microscopic DD-ME2 orbital decomposition explaining all magic/sub-magic extrema.
-  3. Exact Coulomb theorems (matter von Laue shift, D_p^mat - D_s^mat virial identity,
-     c_bar_QCD(0) & c_bar_QCD'(0), exact equivalence D_reg == D_fin == lim_{t->0-}[D_full - D_QED^IR],
-     A^{10/3} scaling of D_reg vs 8% indirect shift on physical D_s^QCD, and finite-t crossover |t_cross|).
-  4. Multi-EDF scaling exponents (6 EDFs across 10 doubly-(sub-)magic nuclei, meson vs total vs bulk
-     vs D_reg) AND self-consistent BCS pairing across full Ca, Ni, Sn, Pb chains (DD-ME2, NL3, FSUGold).
-  5. Exact SU(3)_f quark-to-total QCD matching, LO spin-2 evolution, neutron-intruder charge-weight
+     + exact radial Dirac shear-pressure identity
+     + microscopic orbital & N_osc-shell decomposition across pure-HO (16O, 40Ca, 60Ca, 80Zr, 110Zr),
+       mixed HO+SO (48Ca, 68Ni, 90Zr), and doubly-SO intruder closures (56Ni, 78Ni, 100Sn, 132Sn, 208Pb),
+       including the microscopic Pb N=114 -> 126 -> 132 level-inversion & N_osc=5 completion mechanism.
+  3. Six modern relativistic EDFs (DD-ME2, DD-ME1, TW99, NL3, NL3*, FSUGold) across 10 magic/sub-magic
+     nuclei + 3 pure doubly-HO spherical benchmarks (60Ca, 80Zr, 110Zr), Coulomb OFF and ON:
+     - Experimental validation on 40Ca and 208Pb (B/A, r_ch, neutron skin).
+     - Exact Coulomb theorems (matter von Laue shift, D_p^QCD - D_s^QCD virial identity,
+       c_bar_QCD(0) & c_bar_QCD'(0), exact equivalence D_reg == D_fin == lim_{t->0-}[D_full - D_QED^IR]).
+     - Full fit-set sensitivity of power-law exponents beta_surf (all 10, 9 w/o 78Ni, 2605.12023 Tab II 6,
+       Tab II w/o 16O, stable doubly-magic 5, pure doubly-HO 5, doubly-SO 3, plus D_s^mes and D_reg).
+     - Exact bulk-dilution analysis of D_tot = D_surf + A^2 D_N comparing RMF, liquid-drop, and Skyrme.
+  4. Self-consistent BCS pairing across full Ca, Sn, and Pb chains (DD-ME2, NL3, FSUGold, Coulomb OFF;
+     plus DD-ME2 Coulomb ON), full-chain power-law fits, pairing dichotomy (N=114 vs N=20,28,82,126),
+     and EDF/Coulomb comparison of the Pb N=126 slope kink vs shallow local maximum.
+  5. Leading-order SU(3)_f quark-to-total QCD matching, LO spin-2 evolution, neutron-intruder charge-weight
      suppression, and meson quark-momentum-fraction uncertainty band.
   6. Microscopic finite-t RMF D_mat(t) vs sharp-edge liquid drop D_LD(t) at diffractive dips
-     + vectorized exact spin-0 DVCS+BH+I Poisson Fisher-information distinguishability bounds
+     + vectorized leading-order spin-0 DVCS+BH+I Poisson Fisher-information distinguishability bounds
        (calibrated to Guo-Hatta arXiv:2611.36693 Table I, then extended to realistic RMF D_mat(t),
-       scaling exponents beta=7/3 vs 2.08 vs 1.8, and shell-closure jumps at EIC & EIcC).
+       stylized beta=7/3 vs 1.8 separation, and shell-closure jumps at EIC & EIcC).
 """
 
+import os
+for _k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "VECLIB_MAXIMUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ[_k] = "1"
+
 import time
+import multiprocessing as mp
+from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from scipy.linalg import eigh, solve_banded
 from scipy.optimize import brentq
@@ -43,7 +56,7 @@ GEV2_TO_NB = 0.3893793721e6 # (hbar c)^2 in nb * GeV^2
 # PUBLISHED RELATIVISTIC EDF PARAMETER SETS (verified from opened arXiv sources)
 # ==============================================================================
 EDFS = {
-    # Lalazissis et al., PRC 71, 024312 (2005); arXiv:2605.12023 Table 1
+    # Lalazissis et al., PRC 71, 024312 (2005); arXiv:2605.12023 Table I
     "DD-ME2": dict(
         name="DD-ME2", kind="DD", M=939.0,
         m_s=550.1238, m_w=783.0, m_r=763.0,
@@ -84,7 +97,7 @@ EDFS = {
         g_s=10.0944, g_w=12.8065, g_r=4.5748,
         g2=-10.8093, g3=-30.1486, zeta=0.0, Lam_v=0.0,
     ),
-    # Todd-Rutel & Piekarewicz, PRL 95, 122501 (2005), arXiv:nucl-th/0504034 & arXiv:0709.2699 Tab 1
+    # Todd-Rutel & Piekarewicz, PRL 95, 122501 (2005), arXiv:nucl-th/0504034 & arXiv:0709.2699 Tab I
     "FSUGold": dict(
         name="FSUGold", kind="NL", M=939.0,
         m_s=491.5000, m_w=782.500, m_r=763.0,
@@ -324,16 +337,28 @@ def solve_rmf(
             levels = []
             w_p = (Mstar + V_pot) * r * r * w
             w_m = (-Mstar + V_pot) * r * r * w
+            Hp_cache = {}
+            Hm_cache = {}
             for kappa, l, l_t, deg in kappas:
                 nf, ng, K = K_mat[kappa]
-                Rf = R_dict[l][:nf]
-                Rg = R_dict[l_t][:ng]
+                hp_key = (l, nf)
+                Hp = Hp_cache.get(hp_key)
+                if Hp is None:
+                    Rf = R_dict[l][:nf]
+                    Hp = (Rf * w_p[None, :]) @ Rf.T
+                    Hp_cache[hp_key] = Hp
+                hm_key = (l_t, ng)
+                Hm = Hm_cache.get(hm_key)
+                if Hm is None:
+                    Rg = R_dict[l_t][:ng]
+                    Hm = (Rg * w_m[None, :]) @ Rg.T
+                    Hm_cache[hm_key] = Hm
                 H = np.empty((nf + ng, nf + ng))
-                H[:nf, :nf] = (Rf * w_p[None, :]) @ Rf.T
-                H[nf:, nf:] = (Rg * w_m[None, :]) @ Rg.T
+                H[:nf, :nf] = Hp
+                H[nf:, nf:] = Hm
                 H[nf:, :nf] = K
                 H[:nf, nf:] = K.T
-                evals, evecs = eigh(H)
+                evals, evecs = eigh(H, check_finite=False, driver="evd")
                 pos_idx = np.where(evals > 0.0)[0]
                 for idx in pos_idx[:10]:
                     levels.append((evals[idx], kappa, l, l_t, deg, evecs[:nf, idx], evecs[nf:, idx]))
@@ -341,7 +366,7 @@ def solve_rmf(
             eps_arr = np.array([x[0] for x in levels])
             deg_arr = np.array([x[4] for x in levels], dtype=float)
             occ_arr, Delta, _, E_pair = solve_bcs_gap(eps_arr, deg_arr, N_target, G_sp if pairing else 0.0, pair_window=pair_window)
-            occ_levels = []
+            occ_raw = []
             rho_v_sp = np.zeros(Nr)
             rho_s_sp = np.zeros(Nr)
             for i, (eps, kappa, l, l_t, deg, cf, cg) in enumerate(levels):
@@ -350,17 +375,15 @@ def solve_rmf(
                     continue
                 f = cf @ R_dict[l][:len(cf)]
                 g = cg @ R_dict[l_t][:len(cg)]
-                df = cf @ dR_dict[l][:len(cf)]
-                dg = cg @ dR_dict[l_t][:len(cg)]
                 norm = np.sqrt(np.sum((f * f + g * g) * r * r * w))
-                f /= norm; g /= norm; df /= norm; dg /= norm
+                f /= norm; g /= norm
                 rho_v_sp += occ * (f * f + g * g) / (4.0 * np.pi)
                 rho_s_sp += occ * (f * f - g * g) / (4.0 * np.pi)
-                occ_levels.append((eps, kappa, l, deg, occ, f, g, df, dg))
-            return rho_v_sp, rho_s_sp, occ_levels, Delta, E_pair
+                occ_raw.append((eps, kappa, l, l_t, deg, occ, cf, cg, norm, f, g))
+            return rho_v_sp, rho_s_sp, occ_raw, Delta, E_pair
 
-        rho_p, rho_sp, p_levels, Delta_p, E_pair_p = solve_species(V_p, Z, G_p)
-        rho_n, rho_sn, n_levels, Delta_n, E_pair_n = solve_species(V_n, N_neut, G_n)
+        rho_p, rho_sp, p_raw, Delta_p, E_pair_p = solve_species(V_p, Z, G_p)
+        rho_n, rho_sn, n_raw, Delta_n, E_pair_n = solve_species(V_n, N_neut, G_n)
 
         rho_B_new = rho_p + rho_n
         rho_s_new = rho_sp + rho_sn
@@ -427,6 +450,15 @@ def solve_rmf(
                 pass
 
         sig, ome, rho_f, phi_c, rho_B, rho_s, rho_I = np.split(x_next, 7)
+
+    p_levels = [
+        (eps, kappa, l, deg, occ, f, g, (cf @ dR_dict[l][:len(cf)]) / norm, (cg @ dR_dict[l_t][:len(cg)]) / norm)
+        for eps, kappa, l, l_t, deg, occ, cf, cg, norm, f, g in p_raw
+    ]
+    n_levels = [
+        (eps, kappa, l, deg, occ, f, g, (cf @ dR_dict[l][:len(cf)]) / norm, (cg @ dR_dict[l_t][:len(cg)]) / norm)
+        for eps, kappa, l, l_t, deg, occ, cf, cg, norm, f, g in n_raw
+    ]
 
     dsig = deriv_fd4(sig, h)
     dome = deriv_fd4(ome, h)
@@ -518,6 +550,30 @@ def solve_rmf(
         sig=sig, ome=ome, rho_f=rho_f, phi_c=phi_c, Mstar=Mstar, V_p=V_p, V_n=V_n,
         p_levels=p_levels, n_levels=n_levels, SigR=SigR,
     )
+
+def decompose_by_nosc(res, levels):
+    """Group occupied single-particle orbital contributions to D_s by N_osc = 2*n_r + l."""
+    r, w3, M = res["r"], res["w3"], res["M"]
+    nr_count = {}
+    by_nosc = {}
+    orbs = []
+    for eps, kap, l, deg, occ, f, g, df, dg in levels:
+        nr = nr_count.get(kap, 0)
+        nr_count[kap] = nr + 1
+        Nosc = 2 * nr + l
+        s_o = occ * HBARC * (f * dg - df * g + kap * f * g / r) / (4.0 * np.pi)
+        D_o = -(4.0 * M / (15.0 * HBARC**2)) * np.sum(w3 * r**2 * s_o)
+        S_ho = 0.5 * Nosc * (Nosc + 3) - l * (l + 1) + 1.25 * (kap + 1)
+        l_ch = "spdfghijkl"[l]
+        j2 = 2 * l + 1 if kap < 0 else 2 * l - 1
+        lbl = f"{nr}{l_ch}{j2}/2"
+        orbs.append((lbl, Nosc, nr, l, kap, deg, occ, eps, D_o, -occ * S_ho))
+        if Nosc not in by_nosc:
+            by_nosc[Nosc] = [0.0, 0.0, 0.0]
+        by_nosc[Nosc][0] += occ
+        by_nosc[Nosc][1] += D_o
+        by_nosc[Nosc][2] += -occ * S_ho
+    return orbs, by_nosc
 
 def compute_D_of_t(res, q_GeV_arr, include_coulomb=False):
     r, w, w3 = res["r"], res["w"], res["w3"]
@@ -613,9 +669,14 @@ def shoot_dirac_rk4(r, Mstar, Vpot, kappa, eps_guess):
     return eps_ex, F, G, dF, dG
 
 # ==============================================================================
-# VECTORIZED EXACT SPIN-0 COHERENT NUCLEAR DVCS + POISSON FISHER ENGINE
+# VECTORIZED LEADING-ORDER SPIN-0 COHERENT NUCLEAR DVCS + POISSON FISHER ENGINE
 # ==============================================================================
+_MNK_CACHE = {}
+
 def compute_Mnk(n_even_arr, k_odd_arr):
+    key = (int(n_even_arr[-1]), tuple(int(k) for k in k_odd_arr))
+    if key in _MNK_CACHE:
+        return _MNK_CACHE[key]
     z, wz = np.polynomial.legendre.leggauss(256)
     M = np.zeros((len(n_even_arr), len(k_odd_arr)))
     for j, k in enumerate(k_odd_arr):
@@ -623,27 +684,28 @@ def compute_Mnk(n_even_arr, k_odd_arr):
         for i, n in enumerate(n_even_arr):
             if k < n:
                 M[i, j] = np.sum(wt * (z ** (n - 1)))
+    _MNK_CACHE[key] = M
     return M
 
 def build_Sk(t_abs_arr, R_A_fm, n_max=180):
     n_even = np.arange(2, n_max + 1, 2)
     M = compute_Mnk(n_even, np.array([1, 3, 5]))
-    x = np.sqrt(np.asarray(t_abs_arr)) * (1000.0 / HBARC) * R_A_fm
-    S = np.zeros((3, len(t_abs_arr)))
-    for idx_t, xv in enumerate(x):
-        if xv < 1e-6:
-            f_n = np.ones(len(n_even))
-        else:
-            f_n = np.empty(len(n_even))
-            for i, n in enumerate(n_even):
-                jn = spherical_jn(n, xv)
-                if abs(jn) > 1e-300:
-                    log_df = (n + 1) * np.log(2.0) + gammaln(n + 1.5) - 0.5 * np.log(np.pi)
-                    f_n[i] = np.sign(jn) * np.exp(log_df - n * np.log(xv) + np.log(abs(jn)))
-                else:
-                    f_n[i] = 1.0 - xv**2 / (4.0*n + 6.0) + xv**4 / (2.0*(4.0*n + 6.0)*(4.0*n + 10.0))
-        S[:, idx_t] = M.T @ f_n
-    return S
+    x = np.sqrt(np.asarray(t_abs_arr, dtype=float)) * (1000.0 / HBARC) * R_A_fm
+    F_n = np.ones((len(n_even), len(x)))
+    nz = x >= 1e-6
+    if np.any(nz):
+        x_nz = x[nz]
+        log_x = np.log(x_nz)
+        x2 = x_nz * x_nz
+        for i, n in enumerate(n_even):
+            jn = spherical_jn(n, x_nz)
+            big = np.abs(jn) > 1e-300
+            out = 1.0 - x2 / (4.0*n + 6.0) + (x2 * x2) / (2.0*(4.0*n + 6.0)*(4.0*n + 10.0))
+            if np.any(big):
+                log_df = (n + 1) * np.log(2.0) + gammaln(n + 1.5) - 0.5 * np.log(np.pi)
+                out[big] = np.sign(jn[big]) * np.exp(log_df - n * log_x[big] + np.log(np.abs(jn[big])))
+            F_n[i, nz] = out
+    return M.T @ F_n
 
 def ws_form_factor(t_abs_arr, c=6.624, a=0.549):
     r = np.linspace(1e-4, 20.0, 1500)
@@ -655,7 +717,7 @@ def ws_form_factor(t_abs_arr, c=6.624, a=0.549):
 
 def spin0_dvcs_coeffs_vec(Q2, y, t_abs, phi_c, s_N, A, Z, M_A, F_A):
     """
-    Vectorized exact Kirchner & Muller (hep-ph/0302007 Eqs. 251, 489, 510, 534)
+    Vectorized leading-order spin-0 Kirchner & Muller (hep-ph/0302007, Sec. 2)
     coefficients (bh, dv_unit, it_unit) of shape (len(phi_c), len(t_abs)) such that
       d^4 sigma / (dQ^2 dy d|t| dphi) = bh + dv_unit * |H_A|^2 + it_unit * Re(H_A)  [nb / GeV^4].
     """
@@ -669,7 +731,7 @@ def spin0_dvcs_coeffs_vec(Q2, y, t_abs, phi_c, s_N, A, Z, M_A, F_A):
     eps2 = eps * eps
     sq = np.sqrt(1.0 + eps2)
     t_min_abs = Q2 * (2.0 * (1.0 - x_A) * (1.0 - sq) + eps2) / (4.0 * x_A * (1.0 - x_A) + eps2)
-    t = -t_abs[None, :]  # (1, nt)
+    t = -t_abs[None, :]
     t_min = -t_min_abs
     K2 = (-t / Q2) * (1.0 - x_A) * (1.0 - y - 0.25 * y * y * eps2) * (1.0 - t_min / t) * (
         sq + (4.0 * x_A * (1.0 - x_A) + eps2) / (4.0 * (1.0 - x_A)) * (t - t_min) / Q2
@@ -677,7 +739,7 @@ def spin0_dvcs_coeffs_vec(Q2, y, t_abs, phi_c, s_N, A, Z, M_A, F_A):
     valid = (t_abs[None, :] > t_min_abs) & (K2 > 0.0)
     K = np.sqrt(np.maximum(K2, 0.0))
     J_kin = (1.0 - y - 0.5 * y * eps2) * (1.0 + t / Q2) - (1.0 - x_A) * (2.0 - y) * (t / Q2)
-    cphi = np.cos(phi_c)[:, None]  # (nphi, 1)
+    cphi = np.cos(phi_c)[:, None]
     P1 = -(J_kin + 2.0 * K * cphi) / (y * (1.0 + eps2))
     P2 = 1.0 + t / Q2 - P1
 
@@ -825,19 +887,137 @@ def fit_power_law(A_arr, D_arr):
     return float(b), float(np.exp(logc)), float(np.std(y - (b * x + logc)))
 
 # ==============================================================================
+# PARALLEL WORKER FUNCTIONS (top-level for clean ProcessPoolExecutor dispatch)
+# ==============================================================================
+def _w_solve_rmf(kwargs):
+    return solve_rmf(**kwargs)
+
+def _w_rk4_check(res):
+    r, w3 = res["r"], res["w3"]
+    s_nuc_rk = np.zeros_like(r)
+    max_deps = 0.0
+    for Vpot, lv in [(res["V_p"], res["p_levels"]), (res["V_n"], res["n_levels"])]:
+        for eps, kap, l, deg, occ, *_ in lv:
+            eps_rk, F, G, dF, dG = shoot_dirac_rk4(r, res["Mstar"], Vpot, kap, eps)
+            max_deps = max(max_deps, abs(eps_rk - eps))
+            s_nuc_rk += occ * HBARC * ((F*dG - dF*G)/(r*r) + kap*(F*G)/(r**3)) / (4.0 * np.pi)
+    Ds_rk = -(4.0 * res["M"] / (15.0 * HBARC**2)) * np.sum(w3 * r**2 * (s_nuc_rk + res["s_mes"]))
+    return max_deps, Ds_rk
+
+def _w_sec3_pair(args):
+    name, Z, N, e, pure_ho_exp, is_magic10, init_off = args
+    ro = solve_rmf(Z, N, e, Nsh=28, Rmax=24.0, Nr=500, coulomb=False, init_state=init_off)
+    rc = solve_rmf(Z, N, e, Nsh=28, Rmax=24.0, Nr=500, coulomb=True, init_state=ro)
+    if pure_ho_exp is not None:
+        _, by_p = decompose_by_nosc(ro, ro["p_levels"])
+        _, by_n = decompose_by_nosc(ro, ro["n_levels"])
+        assert max(by_p) == pure_ho_exp[0] and max(by_n) == pure_ho_exp[1], \
+            f"Unexpected intruder in pure-HO {name} ({e})"
+    if e == "DD-ME2" and is_magic10:
+        vL_err = abs(rc["von_laue_mat"] + rc["E_coul"] / 3.0) / (rc["E_coul"] / 3.0)
+        thm_virial = -(rc["M"] * ALPHA_EM / (10.0 * HBARC)) * rc["I_Q"]
+        vir_err = abs((rc["Dp_mat"] - rc["Ds_mat"]) - thm_virial) / abs(thm_virial)
+        reg_err = abs(rc["D_reg"] - rc["D_fin"]) / abs(rc["D_fin"])
+        assert vL_err < 3e-3, f"Matter von Laue error on {name}: {vL_err}"
+        assert vir_err < 1.5e-2, f"Coulomb virial error on {name}: {vir_err}"
+        assert reg_err < 5e-3, f"D_reg == D_fin error on {name}: {reg_err}"
+    keep_on = rc if (e == "DD-ME2" or name in ("40Ca", "208Pb")) else None
+    keep_off = ro if e == "DD-ME2" else None
+    return name, e, ro["Ds_mat"], ro["D_s_mes"], rc["Ds_mat"], rc["D_reg"], keep_off, keep_on
+
+def _w_sec4_chain_single(args):
+    cname, Z, Ns, e, coulomb, pairing = args
+    st = None
+    d_vals, d_mes_c, dn_list, last_orb = [], [], [], []
+    for N in Ns:
+        A = Z + N
+        if pairing:
+            r_out = solve_rmf(Z, N, e, Nsh=26, Rmax=24.0, Nr=420, coulomb=coulomb, pairing=True, G_n=18.0/A, G_p=0.0, pair_window=12.0, tol=1e-7, init_state=st)
+        else:
+            r_out = solve_rmf(Z, N, e, Nsh=26, Rmax=24.0, Nr=420, coulomb=coulomb, pairing=False, tol=1e-7, init_state=st)
+        st = r_out
+        d_vals.append(r_out["Ds_mat"])
+        d_mes_c.append(r_out["D_s_mes"])
+        dn_list.append(r_out["Delta_n"])
+        lo = r_out["n_levels"][-1]
+        l_ch = "spdfghijkl"[lo[2]]; j2 = 2*lo[2]+1 if lo[1] < 0 else 2*lo[2]-1
+        last_orb.append(f"{l_ch}{j2}/2")
+    return cname, e, coulomb, pairing, (Ns, np.array(d_vals), np.array(d_mes_c), np.array(dn_list), last_orb)
+
+def _rmf_fbulk(res):
+    r, w3, rho_p, Z = res["r"], res["w3"], res["rho_p"], res["Z"]
+    return lambda t_arr: np.array([np.sum(w3 * spherical_jn(0, (np.sqrt(t)*1000.0/HBARC)*r) * rho_p) / Z for t in t_arr])
+
+def _rmf_Dnorm(res):
+    D0 = res["Ds_mat"]
+    return lambda t_arr: (compute_D_of_t(res, np.sqrt(t_arr), include_coulomb=False)[0] / D0)[None, :]
+
+def _sharp_j2_norm(R_fm):
+    def fn(t_arr):
+        x = np.sqrt(t_arr) * (1000.0 / HBARC) * R_fm
+        return np.where(x < 1e-6, 1.0, 15.0 * spherical_jn(2, x) / np.maximum(x*x, 1e-12))[None, :]
+    return fn
+
+def _w_sec6_cal(args):
+    kap, a_gh = args
+    S_pb_ws = lambda t_arr: build_Sk(t_arr, 6.624, n_max=180)
+    f_pb_ws = lambda t_arr: ws_form_factor(t_arr, c=6.624, a=0.549)
+    at = -(25.0 / 18.0) * kap * (208 ** (7.0 / 3.0)) * a_gh
+    o = dvcs_fisher(208, 82, 208 * 0.939, f_pb_ws, S_pb_ws, at, E_e=5.0, E_N=41.0, L_per_A_fb=10.0, sigma_t=0.005, t_max=0.1205, n_t_bins=60)
+    return kap, at, o
+
+def _w_sec6_pb_extra(args):
+    mode, rc_pb, Dem_pb, kap_pb, a_gh = args
+    fb = _rmf_fbulk(rc_pb)
+    if mode == "rmf_n2":
+        o = dvcs_fisher(208, 82, rc_pb["M"]/1000.0, fb, _rmf_Dnorm(rc_pb), np.array([2.0*Dem_pb]),
+                        E_e=5.0, E_N=41.0, L_per_A_fb=10.0, sigma_t=0.005, t_max=0.1205, n_t_bins=60, fit_k_indices=(0,))
+    elif mode == "sharp_j2":
+        o = dvcs_fisher(208, 82, rc_pb["M"]/1000.0, fb, _sharp_j2_norm(6.624), np.array([2.0*Dem_pb]),
+                        E_e=5.0, E_N=41.0, L_per_A_fb=10.0, sigma_t=0.005, t_max=0.1205, n_t_bins=60, fit_k_indices=(0,))
+    else:
+        S_pb_ws = lambda t_arr: build_Sk(t_arr, 6.624, n_max=180)
+        o = dvcs_fisher(208, 82, rc_pb["M"]/1000.0, fb, S_pb_ws, -(25.0/18.0)*kap_pb*(208**(7.0/3.0))*a_gh,
+                        E_e=5.0, E_N=41.0, L_per_A_fb=10.0, sigma_t=0.005, t_max=0.0405, n_t_bins=20, fit_k_indices=(0,1,2))
+    return mode, o
+
+def _w_sec6_iso(args):
+    col_idx, name, rc, Dem, Ee, EN, Lfb, sig_t, a_gh = args
+    A, Z, M_A = rc["A"], rc["Z"], rc["M"] / 1000.0
+    kap = -Dem / ((5.0/9.0) * (A ** (7.0/3.0)))
+    tmax = min(0.2405, max(0.1205, 0.1205 * (208.0 / A) ** (2.0 / 3.0)))
+    R_ws = np.sqrt(5.0 / 3.0) * rc["r_p"] * (6.624 / 7.050)
+    fb = _rmf_fbulk(rc)
+    o_n2 = dvcs_fisher(A, Z, M_A, fb, _rmf_Dnorm(rc), np.array([2.0*Dem]),
+                       E_e=Ee, E_N=EN, L_per_A_fb=Lfb, sigma_t=sig_t, t_max=tmax, n_t_bins=60, fit_k_indices=(0,))
+    o_gh = dvcs_fisher(A, Z, M_A, fb, lambda t_arr, Rl=R_ws: build_Sk(t_arr, Rl, n_max=160),
+                       -(25.0/18.0)*kap*(A**(7.0/3.0))*a_gh,
+                       E_e=Ee, E_N=EN, L_per_A_fb=Lfb, sigma_t=sig_t, t_max=tmax, n_t_bins=60, fit_k_indices=(0,1,2))
+    return col_idx, name, o_n2, o_gh
+
+# ==============================================================================
 # MAIN VERIFICATION SUITE
 # ==============================================================================
 def main():
     t_start = time.time()
-    print("=" * 80)
-    print("VERIFICATION SUITE FOR PC-002019 (PC-2019)")
-    print("=" * 80)
+    n_workers = min(12, max(1, os.cpu_count() or 1))
+    mp_ctx = mp.get_context("fork") if hasattr(os, "fork") else None
+    pool = ProcessPoolExecutor(max_workers=n_workers, mp_context=mp_ctx)
+    try:
+        _run_suite(pool, t_start)
+    finally:
+        pool.shutdown(wait=True)
+
+def _run_suite(pool, t_start):
+    print("=" * 88)
+    print("VERIFICATION SUITE FOR PC-002019 (PC-2019) — REVISED")
+    print("=" * 88)
 
     # --------------------------------------------------------------------------
     # SECTION 1: BENCHMARK REPRODUCTION & CONTINUUM / RK4 VERIFICATION
     # --------------------------------------------------------------------------
-    print("\n[SECTION 1] BENCHMARK REPRODUCTION (2605.12023 Tab 1, QHD-I GS06 Tab 1, RK4 check)")
-    tab1_2605 = [
+    print("\n[SECTION 1] BENCHMARK REPRODUCTION (2605.12023 Tab II, QHD-I GS06 Tab 1, RK4 check)")
+    tab2_2605 = [
         ("16O",   8,   8, 2.574,   -90.723,  -8.418),
         ("40Ca", 20,  20, 3.303,  -930.453, -10.408),
         ("68Ni", 28,  40, 3.874, -1903.734, -10.665),
@@ -845,10 +1025,21 @@ def main():
         ("132Sn",50,  82, 4.739, -4192.501, -11.091),
         ("208Pb",82, 126, 5.459,-25374.209, -11.912),
     ]
-    print("  1A. DD-ME2 Coulomb OFF: Nsh=12 (DIRHBS default) vs 2605.12023 Tab 1 vs Continuum Nsh=36:")
-    for name, Z, N, rm_pub, D_pub, EA_pub in tab1_2605:
-        r12 = solve_rmf(Z, N, "DD-ME2", Nsh=12, Rmax=24.0, Nr=500, coulomb=False)
-        r36 = solve_rmf(Z, N, "DD-ME2", Nsh=36, Rmax=24.0, Nr=550, coulomb=False)
+    qhdi_specs = [("16O",8,8,-143.8,-189.0), ("40Ca",20,20,-1525.0,-1622.5), ("90Zr",40,50,-8258.0,-11270.2)]
+    # Dispatch all Section 1 RMF solves concurrently
+    f_n12 = {name: pool.submit(_w_solve_rmf, dict(Z=Z, N_neut=N, edf_name="DD-ME2", Nsh=12, Rmax=24.0, Nr=500, coulomb=False))
+             for name, Z, N, *_ in tab2_2605}
+    f_n36 = {name: pool.submit(_w_solve_rmf, dict(Z=Z, N_neut=N, edf_name="DD-ME2", Nsh=36, Rmax=24.0, Nr=550, coulomb=False))
+             for name, Z, N, *_ in tab2_2605}
+    f_ni78_12 = pool.submit(_w_solve_rmf, dict(Z=28, N_neut=50, edf_name="DD-ME2", Nsh=12, Rmax=24.0, Nr=500, coulomb=False))
+    f_ni78_36 = pool.submit(_w_solve_rmf, dict(Z=28, N_neut=50, edf_name="DD-ME2", Nsh=36, Rmax=24.0, Nr=550, coulomb=False))
+    f_qhdi = {name: pool.submit(_w_solve_rmf, dict(Z=Z, N_neut=N, edf_name="QHD-I", Nsh=28, Rmax=24.0, Nr=500, coulomb=False))
+              for name, Z, N, *_ in qhdi_specs}
+
+    print("  1A. DD-ME2 Coulomb OFF: Nsh=12 (DIRHBS default) vs 2605.12023 Tab II vs Continuum Nsh=36:")
+    for name, Z, N, rm_pub, D_pub, EA_pub in tab2_2605:
+        r12 = f_n12[name].result()
+        r36 = f_n36[name].result()
         dp_ds_36 = abs(r36["Dp_mat"] - r36["Ds_mat"]) / abs(r36["Ds_mat"]) * 100.0
         print(f"    {name:>5s}: Pub(D={D_pub:9.2f}, E/A={EA_pub:7.3f}, rm={rm_pub:.3f}) | "
               f"N12(Dp={r12['Dp_mat']:9.2f}, Ds={r12['Ds_mat']:9.2f}, E/A={r12['BE_per_A']:7.3f}, rm={r12['r_m']:.3f}) | "
@@ -864,32 +1055,25 @@ def main():
         if name == "40Ca":
             r36_ca = r36
     # Extreme finite-basis artifact in 78Ni (double intruder Z=28, N=50)
-    r12_ni78 = solve_rmf(28, 50, "DD-ME2", Nsh=12, Rmax=24.0, Nr=500, coulomb=False)
-    r36_ni78 = solve_rmf(28, 50, "DD-ME2", Nsh=36, Rmax=24.0, Nr=550, coulomb=False)
+    r12_ni78 = f_ni78_12.result()
+    r36_ni78 = f_ni78_36.result()
     print(f"     78Ni (Coulomb OFF): N12(Dp={r12_ni78['Dp_mat']:7.1f}, Ds={r12_ni78['Ds_mat']:7.1f}) | "
           f"N36(Dp={r36_ni78['Dp_mat']:7.2f}, Ds={r36_ni78['Ds_mat']:7.2f}, D_mes={r36_ni78['D_s_mes']:.1f}, D_nuc={r36_ni78['D_s_p']+r36_ni78['D_s_n']:+.1f})")
     assert abs(r36_ni78["Ds_mat"]) < 15.0 and abs(r12_ni78["Dp_mat"]) > 40.0
 
-    # Independent RK4 coordinate-space check on 40Ca and 208Pb
+    # Independent RK4 coordinate-space check on 40Ca and 208Pb (in parallel)
     print("  1B. Independent Coordinate-Space RK4 Shooting Cross-Check (40Ca, 208Pb):")
+    f_rk4 = {name: pool.submit(_w_rk4_check, res) for name, res in [("40Ca", r36_ca), ("208Pb", r36_pb)]}
     for name, res in [("40Ca", r36_ca), ("208Pb", r36_pb)]:
-        r, w3 = res["r"], res["w3"]
-        s_nuc_rk = np.zeros_like(r)
-        max_deps = 0.0
-        for Vpot, lv in [(res["V_p"], res["p_levels"]), (res["V_n"], res["n_levels"])]:
-            for eps, kap, l, deg, occ, *_ in lv:
-                eps_rk, F, G, dF, dG = shoot_dirac_rk4(r, res["Mstar"], Vpot, kap, eps)
-                max_deps = max(max_deps, abs(eps_rk - eps))
-                s_nuc_rk += occ * HBARC * ((F*dG - dF*G)/(r*r) + kap*(F*G)/(r**3)) / (4.0 * np.pi)
-        Ds_rk = -(4.0 * res["M"] / (15.0 * HBARC**2)) * np.sum(w3 * r**2 * (s_nuc_rk + res["s_mes"]))
+        max_deps, Ds_rk = f_rk4[name].result()
         rel_diff = abs(Ds_rk - res["Ds_mat"]) / abs(res["Ds_mat"]) * 100.0
         print(f"    {name:>5s}: max|eps_RK4-eps_SHO|={max_deps:.2e} MeV | Ds_SHO36={res['Ds_mat']:9.2f} vs Ds_RK4={Ds_rk:9.2f} ({rel_diff:.4f}%)")
         assert max_deps < 5e-3 and rel_diff < 0.05
 
     # Walecka QHD-I vs Guzey & Siddikov (hep-ph/0509158 Table 1)
     print("  1C. Walecka QHD-I vs Guzey & Siddikov (hep-ph/0509158 Tab 1, d_A = 5/4 D):")
-    for name, Z, N, d_pub, dmes_pub in [("16O",8,8,-143.8,-189.0), ("40Ca",20,20,-1525.0,-1622.5), ("90Zr",40,50,-8258.0,-11270.2)]:
-        rq = solve_rmf(Z, N, "QHD-I", Nsh=28, Rmax=24.0, Nr=500, coulomb=False)
+    for name, Z, N, d_pub, dmes_pub in qhdi_specs:
+        rq = f_qhdi[name].result()
         dA = 1.25 * rq["Ds_mat"]; dM = 1.25 * rq["D_s_mes"]
         err = abs(dA - d_pub) / abs(d_pub) * 100.0
         print(f"    {name:>4s}: d_A={dA:8.1f} (GS06: {d_pub:8.1f}, err={err:.2f}%) | d_mes={dM:9.1f} (GS06: {dmes_pub:9.1f})")
@@ -914,19 +1098,27 @@ def main():
                 G = -0.5 * (dF + (kap / r_ho) * F)
                 dG = np.gradient(G, dr_ho)
                 S_num = np.sum(r_ho**2 * (F * dG - dF * G + (kap / r_ho) * F * G)) * dr_ho
-                # Exact analytic theorem: M* S_{nr,l,j}^HO = 0.5*Nosc*(Nosc+3) - l(l+1) + (5/4)*(kap+1)
                 S_thm = 0.5 * Nosc * (Nosc + 3) - l * (l + 1) + 1.25 * (kap + 1)
                 assert abs(S_num - S_thm) < 2e-3, f"HO shear mismatch N={Nosc} l={l} kap={kap}: {S_num} vs {S_thm}"
                 sum_shell += deg * S_thm
         assert abs(sum_shell) < 1e-12, f"U(3) shell sum nonzero for Nosc={Nosc}: {sum_shell}"
     print("  Verified M* S^HO_{nr,l,j} = N(N+3)/2 - l(l+1) - (5/2)<L.S> and sum_{N_osc} (2j+1) S^HO == 0 for N_osc=0..6!")
-    # Verify intruder formula deg * (-S_{0,l,-(l+1)}) = l(l+1)(2l+3)/2 for l=3,4,5,6 (0f7/2, 0g9/2, 0h11/2, 0i13/2):
     for l, lbl in [(3, "0f7/2"), (4, "0g9/2"), (5, "0h11/2"), (6, "0i13/2")]:
         val = -(2*l + 2) * (0.5*l*(l+3) - l*(l+1) - 1.25*l)
         thm = 0.5 * l * (l + 1) * (2*l + 3)
         assert abs(val - thm) < 1e-12
         print(f"    Intruder {lbl:>6s} (l={l}, kap={-(l+1):+d}, deg={2*l+2:2d}): -deg*M*S = +{thm:.1f}")
-    # Verify exact radial Dirac shear-pressure identity 4*pi*r^2*(s_a - 3*p_a) == 3*kappa*hbar*c*(F_a*G_a)/r on 208Pb orbitals
+    # Verify N_osc=5 orbital breakdown explicitly (explains N=114 -> 126 in Pb!)
+    n5_orbs = [
+        ("0h11/2", 5, -6, 12), ("0h9/2", 5, +5, 10), ("1f7/2", 3, -4, 8),
+        ("1f5/2", 3, +3, 6),   ("2p3/2", 1, -2, 4),  ("2p1/2", 1, +1, 2),
+    ]
+    n5_w = {lbl: -deg * (0.5*5*8 - l*(l+1) + 1.25*(kap+1)) for lbl, l, kap, deg in n5_orbs}
+    assert abs(sum(n5_w.values())) < 1e-12
+    assert abs((n5_w["1f5/2"] + n5_w["2p3/2"] + n5_w["2p1/2"]) - (-186.0)) < 1e-12
+    print("  Verified N_osc=5 HO weights: " + ", ".join(f"{k}:{v:+.0f}" for k, v in n5_w.items())
+          + " (sum=0; top three low-l/spin-down 1f5/2+2p3/2+2p1/2 = -186)")
+    # Verify exact radial Dirac shear-pressure identity on 208Pb orbitals
     max_id_err = 0.0
     r_pb = r36_pb["r"]
     for lv in [r36_pb["p_levels"], r36_pb["n_levels"]]:
@@ -941,84 +1133,130 @@ def main():
     assert max_id_err < 1e-11
 
     # --------------------------------------------------------------------------
-    # SECTION 3: MULTI-EDF MAGIC NUCLEI, COULOMB THEOREMS & SCALING EXPONENTS
+    # SECTION 3: MULTI-EDF SHELL-CLASS AUDIT, COULOMB THEOREMS & FIT-SET SENSITIVITY
     # --------------------------------------------------------------------------
-    print("\n[SECTION 3] 6 MODERN EDFS ACROSS 10 MAGIC NUCLEI, COULOMB THEOREMS, & SCALING EXPONENTS")
+    print("\n[SECTION 3] 6 MODERN EDFS ACROSS 10 MAGIC + 3 PURE-HO BENCHMARKS, COULOMB THEOREMS & FIT-SET SENSITIVITY")
     edfs_6 = ["DD-ME2", "DD-ME1", "TW99", "NL3", "NL3*", "FSUGold"]
     magic_10 = [
         ("16O",   8,   8), ("40Ca", 20,  20), ("48Ca", 20,  28), ("56Ni", 28,  28), ("68Ni", 28,  40),
         ("78Ni", 28,  50), ("90Zr", 40,  50), ("100Sn",50,  50), ("132Sn",50,  82), ("208Pb",82, 126),
     ]
-    As_10 = np.array([Z + N for _, Z, N in magic_10], dtype=float)
-    D_off = {e: [] for e in edfs_6}
-    D_on  = {e: [] for e in edfs_6}
-    D_reg = {e: [] for e in edfs_6}
-    D_mes = {e: [] for e in edfs_6}
+    extra_ho = [("60Ca", 20, 40), ("80Zr", 40, 40), ("110Zr", 40, 70)]
+    all_13 = magic_10 + extra_ho
+    A_map = {n: Z + N for n, Z, N in all_13}
+
+    D_off = {e: {} for e in edfs_6}
+    D_on  = {e: {} for e in edfs_6}
+    D_reg = {e: {} for e in edfs_6}
+    D_mes = {e: {} for e in edfs_6}
     ddme2_on_store = {}
     ddme2_off_store = {}
     pb208_on_edfs = {}
     ca40_on_edfs = {}
 
-    for name, Z, N in magic_10:
-        for e in edfs_6:
-            ro = solve_rmf(Z, N, e, Nsh=28, Rmax=24.0, Nr=500, coulomb=False)
-            rc = solve_rmf(Z, N, e, Nsh=28, Rmax=24.0, Nr=500, coulomb=True, init_state=ro)
-            D_off[e].append(ro["Ds_mat"])
-            D_mes[e].append(ro["D_s_mes"])
-            D_on[e].append(rc["Ds_mat"])
-            D_reg[e].append(rc["D_reg"])
-            if name == "208Pb":
-                pb208_on_edfs[e] = rc
-            if name == "40Ca":
-                ca40_on_edfs[e] = rc
-            if e == "DD-ME2":
-                ddme2_on_store[name] = rc
-                ddme2_off_store[name] = ro
-                # Verify all 3 exact Coulomb theorems on every single DD-ME2 magic nucleus!
-                vL_err = abs(rc["von_laue_mat"] + rc["E_coul"] / 3.0) / (rc["E_coul"] / 3.0)
-                thm_virial = -(rc["M"] * ALPHA_EM / (10.0 * HBARC)) * rc["I_Q"]
-                vir_err = abs((rc["Dp_mat"] - rc["Ds_mat"]) - thm_virial) / abs(thm_virial)
-                reg_err = abs(rc["D_reg"] - rc["D_fin"]) / abs(rc["D_fin"])
-                assert vL_err < 3e-3, f"Matter von Laue error on {name}: {vL_err}"
-                assert vir_err < 1.5e-2, f"Coulomb virial error on {name}: {vir_err}"
-                assert reg_err < 5e-3, f"D_reg == D_fin error on {name}: {reg_err}"
+    # Pure-HO expected max N_osc check
+    pure_ho_max = {"16O": (1, 1), "40Ca": (2, 2), "60Ca": (2, 3), "80Zr": (3, 3), "110Zr": (3, 4)}
+    magic10_set = {m[0] for m in magic_10}
+
+    # Phase 1: solve DD-ME2 across all 13 nuclei + extra 196Pb/214Pb in parallel
+    f_dd = [pool.submit(_w_sec3_pair, (name, Z, N, "DD-ME2", pure_ho_max.get(name), name in magic10_set, None))
+            for name, Z, N in all_13]
+    f_196pb_off = pool.submit(_w_solve_rmf, dict(Z=82, N_neut=114, edf_name="DD-ME2", Nsh=28, Rmax=24.0, Nr=500, coulomb=False))
+    f_214pb_off = pool.submit(_w_solve_rmf, dict(Z=82, N_neut=132, edf_name="DD-ME2", Nsh=28, Rmax=24.0, Nr=500, coulomb=False))
+
+    for fut in f_dd:
+        name, e, d_o, d_m, d_c, d_r, keep_off, keep_on = fut.result()
+        D_off[e][name] = d_o; D_mes[e][name] = d_m; D_on[e][name] = d_c; D_reg[e][name] = d_r
+        ddme2_off_store[name] = keep_off
+        ddme2_on_store[name] = keep_on
+        if name == "208Pb":
+            pb208_on_edfs[e] = keep_on
+        if name == "40Ca":
+            ca40_on_edfs[e] = keep_on
+
+    # Phase 2: solve all 65 remaining (nucleus, EDF) pairs concurrently, warm-started from DD-ME2
+    f_rest = []
+    for name, Z, N in all_13:
+        seed = {k: ddme2_off_store[name][k] for k in ("sig", "ome", "rho_f", "phi_c", "rho_B", "rho_s", "rho_I")}
+        for e in edfs_6[1:]:
+            f_rest.append(pool.submit(_w_sec3_pair, (name, Z, N, e, pure_ho_max.get(name), name in magic10_set, seed)))
+    for fut in f_rest:
+        name, e, d_o, d_m, d_c, d_r, _, keep_on = fut.result()
+        D_off[e][name] = d_o; D_mes[e][name] = d_m; D_on[e][name] = d_c; D_reg[e][name] = d_r
+        if name == "208Pb":
+            pb208_on_edfs[e] = keep_on
+        if name == "40Ca":
+            ca40_on_edfs[e] = keep_on
 
     print("  3-0. Coulomb-ON Experimental Validation of All 6 Modern EDFs on 40Ca & 208Pb:")
-    print("       (Exp: 40Ca B/A=-8.551, r_ch=3.478; 208Pb B/A=-7.867, r_ch=5.501, r_skin~0.15-0.28)")
     for e in edfs_6:
         r40 = ca40_on_edfs[e]; r208 = pb208_on_edfs[e]
         print(f"    {e:>7s}: 40Ca(B/A={r40['BE_per_A']:7.3f}, r_ch={r40['r_em']:.3f}) | "
               f"208Pb(B/A={r208['BE_per_A']:7.3f}, r_ch={r208['r_em']:.3f}, r_skin={r208['r_skin']:.3f} fm)")
         assert abs(r208["BE_per_A"] - (-7.87)) < 0.12 and abs(r208["r_em"] - 5.51) < 0.05
 
-    print("\n  3-0b. DD-ME2 Microscopic Decomposition (Coulomb OFF) & Key Intruder Orbital Contributions:")
-    def orb_D(res, levels, kap_target, l_target):
-        r, w3, M = res["r"], res["w3"], res["M"]
-        for eps, kap, l, deg, occ, f, g, df, dg in levels:
-            if kap == kap_target and l == l_target:
-                s_o = occ * HBARC * (f*dg - df*g + kap*f*g/r) / (4.0 * np.pi)
-                return -(4.0 * M / (15.0 * HBARC**2)) * np.sum(w3 * r**2 * s_o)
-        return 0.0
-    for name, intr_lbl, is_p, kap_t, l_t in [
-        ("40Ca", "none",    False, 0, 0),
-        ("48Ca", "n 0f7/2", False, -4, 3),
-        ("68Ni", "p 0f7/2", True,  -4, 3),
-        ("78Ni", "n 0g9/2", False, -5, 4),
-        ("90Zr", "n 0g9/2", False, -5, 4),
-        ("132Sn","n 0h11/2",False, -6, 5),
-        ("208Pb","n 0i13/2",False, -7, 6),
-    ]:
-        ro = ddme2_off_store[name]
-        d_intr = orb_D(ro, ro["p_levels"] if is_p else ro["n_levels"], kap_t, l_t) if kap_t != 0 else 0.0
-        print(f"    {name:>5s}: Ds={ro['Ds_mat']:9.1f} | D_mes={ro['D_s_mes']:9.1f} | D_p={ro['D_s_p']:+8.1f} | "
-              f"D_n={ro['D_s_n']:+9.1f} | intruder({intr_lbl:>8s})={d_intr:+9.1f}")
+    print("\n  3-0b. Corrected Shell-Class & Microscopic Decomposition (DD-ME2, Coulomb OFF):")
+    ro_196pb = f_196pb_off.result()
+    ro_214pb = f_214pb_off.result()
+    shell_class_rows = [
+        ("16O",   "Pure HO (8,8)",               ddme2_off_store["16O"],   []),
+        ("40Ca",  "Pure HO (20,20)",             ddme2_off_store["40Ca"],  []),
+        ("60Ca",  "Pure HO (20,40)",             ddme2_off_store["60Ca"],  []),
+        ("80Zr",  "Pure HO (40,40) [sph]",       ddme2_off_store["80Zr"],  []),
+        ("110Zr", "Pure HO (40,70) [sph]",       ddme2_off_store["110Zr"], []),
+        ("48Ca",  "Mixed (20 HO, 28 SO)",        ddme2_off_store["48Ca"],  [("n", "0f7/2")]),
+        ("68Ni",  "Mixed (28 SO, 40 HO)",        ddme2_off_store["68Ni"],  [("p", "0f7/2")]),
+        ("90Zr",  "Mixed (40 HO, 50 SO)",        ddme2_off_store["90Zr"],  [("n", "0g9/2")]),
+        ("56Ni",  "Doubly SO (28,28)",           ddme2_off_store["56Ni"],  [("p", "0f7/2"), ("n", "0f7/2")]),
+        ("78Ni",  "Doubly SO (28,50)",           ddme2_off_store["78Ni"],  [("p", "0f7/2"), ("n", "0g9/2")]),
+        ("100Sn", "Doubly SO (50,50)",           ddme2_off_store["100Sn"], [("p", "0g9/2"), ("n", "0g9/2")]),
+        ("132Sn", "Doubly SO (50,82)",           ddme2_off_store["132Sn"], [("p", "0g9/2"), ("n", "0h11/2")]),
+        ("196Pb", "SO + unclosed N=5 (82,114)",  ro_196pb,                 [("p", "0h11/2"), ("n", "0i13/2")]),
+        ("208Pb", "Doubly SO (82,126)",          ddme2_off_store["208Pb"], [("p", "0h11/2"), ("n", "0i13/2")]),
+    ]
+    for name, scls, ro, intr_list in shell_class_rows:
+        p_orbs, p_nosc = decompose_by_nosc(ro, ro["p_levels"])
+        n_orbs, n_nosc = decompose_by_nosc(ro, ro["n_levels"])
+        intr_strs = []
+        for sp, lbl in intr_list:
+            olist = p_orbs if sp == "p" else n_orbs
+            val = sum(x[8] for x in olist if x[0] == lbl)
+            intr_strs.append(f"{sp} {lbl}:{val:+.0f}")
+        dnuc = ro["D_s_p"] + ro["D_s_n"]
+        cancel_pct = dnuc / abs(ro["D_s_mes"]) * 100.0
+        print(f"    {name:>5s} [{scls:26s}]: Ds={ro['Ds_mat']:9.1f} | Dmes={ro['D_s_mes']:9.1f} | "
+              f"Dp={ro['D_s_p']:+7.1f} | Dn={ro['D_s_n']:+8.1f} | Dnuc/|Dmes|={cancel_pct:+6.1f}% | {', '.join(intr_strs) if intr_strs else 'none'}")
+    # Assert key reviewer-1 checks: 208Pb & 68Ni have ~45-47% cancellation (NOT close to D_mes!), while 80Zr/110Zr are within 8%!
+    pb_ro = ddme2_off_store["208Pb"]
+    ni68_ro = ddme2_off_store["68Ni"]
+    assert 45.0 < (pb_ro["D_s_p"] + pb_ro["D_s_n"]) / abs(pb_ro["D_s_mes"]) * 100.0 < 50.0
+    assert 42.0 < (ni68_ro["D_s_p"] + ni68_ro["D_s_n"]) / abs(ni68_ro["D_s_mes"]) * 100.0 < 48.0
+    assert abs((ddme2_off_store["80Zr"]["D_s_p"] + ddme2_off_store["80Zr"]["D_s_n"]) / ddme2_off_store["80Zr"]["D_s_mes"]) < 0.08
+    assert abs((ddme2_off_store["110Zr"]["D_s_p"] + ddme2_off_store["110Zr"]["D_s_n"]) / ddme2_off_store["110Zr"]["D_s_mes"]) < 0.05
 
-    print("  3A. DD-ME2 Exact Coulomb Theorems (16O, 40Ca, 48Ca, 90Zr, 132Sn, 208Pb):")
+    # Detailed Pb N=114 -> 126 -> 132 N_osc=5 & N_osc=6 decomposition
+    print("\n  3-0c. Pb N=114 -> 126 -> 132 Shell-Inversion Mechanism (DD-ME2, Coulomb OFF):")
+    for lbl, rpb in [("196Pb (N=114)", ro_196pb), ("208Pb (N=126)", pb_ro), ("214Pb (N=132)", ro_214pb)]:
+        p_orbs, p_nosc = decompose_by_nosc(rpb, rpb["p_levels"])
+        n_orbs, n_nosc = decompose_by_nosc(rpb, rpb["n_levels"])
+        p_core = sum(v[1] for k, v in p_nosc.items() if k <= 4)
+        p_h11  = p_nosc[5][1]
+        n_core4 = sum(v[1] for k, v in n_nosc.items() if k <= 4)
+        n_sh5  = n_nosc[5][1]
+        n_sh6  = n_nosc[6][1]
+        top3 = sum(x[8] for x in n_orbs if x[0] in ("1f5/2", "2p3/2", "2p1/2"))
+        print(f"    {lbl}: Ds={rpb['Ds_mat']:9.1f} | Dmes={rpb['D_s_mes']:9.1f} | "
+              f"p(core0..4={p_core:+7.1f}, 0h11/2={p_h11:+8.1f}) | "
+              f"n(core0..4={n_core4:+7.1f}, N5={n_sh5:+8.1f}, N6={n_sh6:+8.1f}, f5+p3+p1={top3:+8.1f})")
+    _, n_nosc_196 = decompose_by_nosc(ro_196pb, ro_196pb["n_levels"])
+    _, n_nosc_208 = decompose_by_nosc(pb_ro, pb_ro["n_levels"])
+    assert n_nosc_196[5][1] > 10000.0 and n_nosc_208[5][1] < -1500.0
+    assert abs(ro_214pb["Ds_mat"]) < abs(pb_ro["Ds_mat"])  # shallow local max at N=126 in DD-ME2 OFF
+
+    print("\n  3A. DD-ME2 Exact Coulomb Theorems (16O, 40Ca, 48Ca, 90Zr, 132Sn, 208Pb):")
     for name in ["16O", "40Ca", "48Ca", "90Zr", "132Sn", "208Pb"]:
-        idx = [m[0] for m in magic_10].index(name)
         rc = ddme2_on_store[name]
-        d_nc = D_off["DD-ME2"][idx]
-        thm_v = -(rc["M"] * ALPHA_EM / (10.0 * HBARC)) * rc["I_Q"]
+        d_nc = D_off["DD-ME2"][name]
         dm_q, dc_q = compute_D_of_t(rc, [1e-3 * HBARC / 1000.0], include_coulomb=True)
         q_fm_tiny = 1e-3
         d_ir_tiny = (np.pi * rc["M"] * (rc["Z"]**2) * ALPHA_EM) / (4.0 * q_fm_tiny * HBARC)
@@ -1033,93 +1271,174 @@ def main():
               f"D_fin(q->0)={d_fin_num:10.1f} | c_bar0={cbar0:.3e} sqrt<r2>_cbar={np.sqrt(r2_cbar):.3f}fm")
         assert abs(rc["D_fin"] - d_fin_num) / abs(rc["D_fin"]) < 1e-3
 
-    print("\n  3B. Full 10-Magic-Nucleus x 6-EDF Table (Coulomb OFF / Coulomb ON D_s^QCD) & Scaling Exponents:")
-    hdr = "    Nuc   | " + " | ".join(f"{e:>13s}" for e in edfs_6)
+    print("\n  3B. Full 13-Nucleus (10 Magic + 3 Pure-HO) x 6-EDF Table (Coulomb OFF / ON):")
+    hdr = "    Nuc   | " + " | ".join(f"{e:>11s}" for e in edfs_6)
     print(hdr)
-    for i, (name, Z, N) in enumerate(magic_10):
-        row_off = " | ".join(f"{D_off[e][i]:13.1f}" for e in edfs_6)
-        row_on  = " | ".join(f"{D_on[e][i]:13.1f}" for e in edfs_6)
+    for name, Z, N in all_13:
+        row_off = " | ".join(f"{D_off[e][name]:11.1f}" for e in edfs_6)
+        row_on  = " | ".join(f"{D_on[e][name]:11.1f}" for e in edfs_6)
         print(f"    {name:>5s} | {row_off}  [OFF]")
         print(f"          | {row_on}  [ON ]")
-    idx_tab1 = [0, 1, 4, 6, 8, 9]
-    idx_ho4  = [0, 1, 4, 9]
-    betas_mes, betas_t1_off, betas_ho_off, betas_t1_on, betas_reg = [], [], [], [], []
-    for e in edfs_6:
-        bm, cm, _ = fit_power_law(As_10, D_mes[e])
-        bho, _, _ = fit_power_law(As_10[idx_ho4], np.array(D_off[e])[idx_ho4])
-        bt1, _, _ = fit_power_law(As_10[idx_tab1], np.array(D_off[e])[idx_tab1])
-        bto, _, _ = fit_power_law(As_10[idx_tab1], np.array(D_on[e])[idx_tab1])
-        brg, _, _ = fit_power_law(As_10, D_reg[e])
-        betas_mes.append(bm); betas_t1_off.append(bt1); betas_ho_off.append(bho)
-        betas_t1_on.append(bto); betas_reg.append(brg)
-        print(f"    {e:>7s}: D_mes=-{cm:.3f}*A^{bm:.3f} | beta_HO4={bho:.3f} | beta_Tab1(off)={bt1:.3f} | beta_Tab1(on)={bto:.3f} | beta_Dreg={brg:.3f}")
-    assert 2.26 < min(betas_mes) and max(betas_mes) < 2.31
-    assert 2.00 < min(betas_t1_off) and max(betas_ho_off) < 2.18
+
+    print("\n  3C. Full Fit-Set Dependence of Scaling Exponents Across All 6 EDFs:")
+    fit_sets = [
+        ("All 10 magic",                  [n for n, _, _ in magic_10]),
+        ("All 10 w/o 78Ni (9 nuc)",       [n for n, _, _ in magic_10 if n != "78Ni"]),
+        ("2605.12023 Tab II (6 nuc)",     ["16O", "40Ca", "68Ni", "90Zr", "132Sn", "208Pb"]),
+        ("Tab II w/o 16O (5 nuc)",        ["40Ca", "68Ni", "90Zr", "132Sn", "208Pb"]),
+        ("Stable doubly-magic (5 nuc)",   ["16O", "40Ca", "48Ca", "90Zr", "208Pb"]),
+        ("Pure doubly-HO (5 nuc, sph)",   ["16O", "40Ca", "60Ca", "80Zr", "110Zr"]),
+        ("Mixed HO+SO (3 nuc)",           ["48Ca", "68Ni", "90Zr"]),
+        ("Doubly-SO heavy (3 nuc)",       ["100Sn", "132Sn", "208Pb"]),
+    ]
+    print("    --- Coulomb OFF (D_s^QCD) ---")
+    off_results = {}
+    for lbl, names in fit_sets:
+        As = np.array([A_map[n] for n in names], dtype=float)
+        b_edf = {e: fit_power_law(As, [D_off[e][n] for n in names]) for e in edfs_6}
+        bs = [b_edf[e][0] for e in edfs_6]
+        off_results[lbl] = (b_edf, min(bs), max(bs))
+        print(f"    {lbl:30s}: DD-ME2={b_edf['DD-ME2'][0]:.3f} (rms={b_edf['DD-ME2'][2]:.3f}) | "
+              f"6-EDF=[{min(bs):.3f}, {max(bs):.3f}] | " + " ".join(f"{e}:{b_edf[e][0]:.3f}" for e in edfs_6))
+    print("    --- Coulomb ON (D_s^QCD) ---")
+    on_results = {}
+    for lbl, names in fit_sets:
+        As = np.array([A_map[n] for n in names], dtype=float)
+        b_edf = {e: fit_power_law(As, [D_on[e][n] for n in names]) for e in edfs_6}
+        bs = [b_edf[e][0] for e in edfs_6]
+        on_results[lbl] = (b_edf, min(bs), max(bs))
+        print(f"    {lbl:30s}: DD-ME2={b_edf['DD-ME2'][0]:.3f} (rms={b_edf['DD-ME2'][2]:.3f}) | "
+              f"6-EDF=[{min(bs):.3f}, {max(bs):.3f}] | " + " ".join(f"{e}:{b_edf[e][0]:.3f}" for e in edfs_6))
+    print("    --- Meson Shear D_s^mes (Coulomb OFF) & D_reg (Coulomb ON) ---")
+    for lbl, names in fit_sets[:6]:
+        As = np.array([A_map[n] for n in names], dtype=float)
+        b_m = [fit_power_law(As, [D_mes[e][n] for n in names])[0] for e in edfs_6]
+        r_m_dd = fit_power_law(As, [D_mes["DD-ME2"][n] for n in names])[2]
+        print(f"    D_mes {lbl:24s}: DD-ME2={b_m[0]:.3f} (rms={r_m_dd:.3f}) | 6-EDF=[{min(b_m):.3f}, {max(b_m):.3f}]")
+    As_10 = np.array([A_map[n] for n, _, _ in magic_10], dtype=float)
+    betas_reg = [fit_power_law(As_10, [D_reg[e][n] for n, _, _ in magic_10])[0] for e in edfs_6]
+    betas_mes10 = [fit_power_law(As_10, [D_mes[e][n] for n, _, _ in magic_10])[0] for e in edfs_6]
+    for i, e in enumerate(edfs_6):
+        bm, cm, _ = fit_power_law(As_10, [D_mes[e][n] for n, _, _ in magic_10])
+        print(f"    {e:>7s}: D_mes=-{cm:.3f}*A^{bm:.3f} | beta_Dreg(10)={betas_reg[i]:.3f}")
+    # Assert reviewer-2 quantitative fit-set findings
+    assert abs(off_results["All 10 magic"][0]["DD-ME2"][0] - 1.951) < 0.01
+    assert abs(off_results["All 10 w/o 78Ni (9 nuc)"][0]["DD-ME2"][0] - 2.112) < 0.01
+    assert abs(off_results["Tab II w/o 16O (5 nuc)"][0]["DD-ME2"][0] - 1.850) < 0.01
+    assert off_results["Tab II w/o 16O (5 nuc)"][2] < 1.92  # overlaps Skyrme 1.70-1.92!
+    assert 2.40 < off_results["Pure doubly-HO (5 nuc, sph)"][1] and off_results["Pure doubly-HO (5 nuc, sph)"][2] < 2.46
+    assert 2.26 < min(betas_mes10) and max(betas_mes10) < 2.31
     assert 2.58 < min(betas_reg) and max(betas_reg) < 2.62
 
-    # Total QCD D_tot = D_surf + A^2 D_N(0)
-    ds_dd = np.array(D_off["DD-ME2"])[idx_tab1]
-    A_t1 = As_10[idx_tab1]
-    for dn_val in [-1.5, -2.0, -4.0]:
-        btot, _, _ = fit_power_law(A_t1, ds_dd + (A_t1**2) * dn_val)
-        f_surf_pb = abs(ds_dd[-1]) / abs(ds_dd[-1] + (208**2) * dn_val) * 100.0
-        print(f"  3C. Total QCD D_surf + A^2 D_N(0) (DD-ME2, D_N={dn_val:+.1f}): beta_tot={btot:.3f}, 208Pb surf frac={f_surf_pb:.1f}%")
-    b_dn2, _, _ = fit_power_law(A_t1, ds_dd + (A_t1**2) * (-2.0))
-    b_dn4, _, _ = fit_power_law(A_t1, ds_dd + (A_t1**2) * (-4.0))
-    assert 2.00 < b_dn4 < b_dn2 < 2.02
+    # 3D. Total QCD D_tot = D_surf + A^2 D_N(0): demonstrate bulk dilution across models & fit sets
+    print("\n  3D. Total QCD D_tot = D_surf + A^2 D_N(0) Bulk-Dilution Comparison (RMF vs LD vs Skyrme):")
+    for sub_lbl, names in fit_sets[:4]:
+        As = np.array([A_map[n] for n in names], dtype=float)
+        ds_off = np.array([D_off["DD-ME2"][n] for n in names], dtype=float)
+        ds_on  = np.array([D_on["DD-ME2"][n] for n in names], dtype=float)
+        ds_ld  = -0.16 * (As ** (7.0 / 3.0))
+        ds_sk  = -1.62 * (As ** 1.80)  # Skyrme-like beta=1.80 matched to |D(208Pb)| ~ 24,000
+        print(f"    [{sub_lbl}]")
+        for dn_val in [-1.5, -2.0, -4.0]:
+            b_off, _, _ = fit_power_law(As, ds_off + (As**2) * dn_val)
+            b_on,  _, _ = fit_power_law(As, ds_on  + (As**2) * dn_val)
+            b_ld,  _, _ = fit_power_law(As, ds_ld  + (As**2) * dn_val)
+            b_sk,  _, _ = fit_power_law(As, ds_sk  + (As**2) * dn_val)
+            f_pb = abs(D_off["DD-ME2"]["208Pb"]) / abs(D_off["DD-ME2"]["208Pb"] + (208**2) * dn_val) * 100.0
+            print(f"      D_N={dn_val:+.1f} (208Pb f_surf={f_pb:4.1f}%): RMF(OFF)={b_off:.4f} | RMF(ON)={b_on:.4f} | LD(7/3)={b_ld:.4f} | Skyrme(1.8)={b_sk:.4f}")
+    # Assert that adding A^2 D_N(-4.0) compresses RMF, LD(7/3), and Skyrme(1.8) all inside [1.96, 2.06]!
+    As_t2 = np.array([A_map[n] for n in fit_sets[2][1]], dtype=float)
+    b_ld_dn4 = fit_power_law(As_t2, -0.16*(As_t2**(7.0/3.0)) - 4.0*(As_t2**2))[0]
+    b_sk_dn4 = fit_power_law(As_t2, -1.62*(As_t2**1.80) - 4.0*(As_t2**2))[0]
+    assert 1.96 < b_sk_dn4 < 2.00 < b_ld_dn4 < 2.06
 
     # --------------------------------------------------------------------------
-    # SECTION 4: PAIRING IMPACT ACROSS Ca, Sn, Pb CHAINS (DD-ME2, NL3, FSUGold)
+    # SECTION 4: PAIRING IMPACT, FULL-CHAIN FITS & Pb N=126 KINK ACROSS EDFS
     # --------------------------------------------------------------------------
-    print("\n[SECTION 4] SELF-CONSISTENT BCS PAIRING IMPACT (G_n = 18/A, pair_window = 12 MeV)")
-    # Key shell-closure transitions across DD-ME2, NL3, FSUGold (Coulomb OFF) and DD-ME2 (Coulomb ON)
+    print("\n[SECTION 4] SELF-CONSISTENT BCS PAIRING, FULL-CHAIN FITS & Pb N=126 MECHANISM")
     chain_specs = [
         ("Ca", 20, list(range(16, 42, 2))),
         ("Sn", 50, list(range(50, 90, 2))),
-        ("Pb", 82, list(range(100, 134, 2))),
+        ("Pb", 82, list(range(100, 136, 2))),
     ]
+    # Dispatch all 24 independent (noP / BCS) isotopic chain runs (longest Pb/Sn NL3 jobs first) + 3 Nsh=28 Coulomb-ON runs
+    chain_jobs = [(cname, Z, Ns, e, False, pairing) for cname, Z, Ns in reversed(chain_specs) for e in ["NL3", "DD-ME2", "FSUGold"] for pairing in (True, False)]
+    chain_jobs += [(cname, Z, Ns, "DD-ME2", True, pairing) for cname, Z, Ns in reversed(chain_specs) for pairing in (True, False)]
+    f_chains = [pool.submit(_w_sec4_chain_single, job) for job in chain_jobs]
+    f_120sn = pool.submit(_w_solve_rmf, dict(Z=50, N_neut=70, edf_name="DD-ME2", Nsh=28, Rmax=24.0, Nr=500, coulomb=True, pairing=True, G_n=18.0/120.0, G_p=0.0, pair_window=12.0))
+    f_196pb = pool.submit(_w_solve_rmf, dict(Z=82, N_neut=114, edf_name="DD-ME2", Nsh=28, Rmax=24.0, Nr=500, coulomb=True, pairing=True, G_n=18.0/196.0, G_p=0.0, pair_window=12.0))
+    f_196pb_nop = pool.submit(_w_solve_rmf, dict(Z=82, N_neut=114, edf_name="DD-ME2", Nsh=28, Rmax=24.0, Nr=500, coulomb=True, pairing=False))
+
+    _raw_chains = {}
+    for fut in f_chains:
+        cname, e, coul, pairing, res_tuple = fut.result()
+        _raw_chains[(cname, e, coul, pairing)] = res_tuple
     bcs_summary = {}
+    dd_on_chains = {}
     for cname, Z, Ns in chain_specs:
         for e in ["DD-ME2", "NL3", "FSUGold"]:
-            st0 = st1 = None
-            d_nop, d_bcs, dn_list = [], [], []
-            for N in Ns:
-                A = Z + N
-                r0 = solve_rmf(Z, N, e, Nsh=26, Rmax=24.0, Nr=420, coulomb=False, pairing=False, tol=1e-7, init_state=st0)
-                r1 = solve_rmf(Z, N, e, Nsh=26, Rmax=24.0, Nr=420, coulomb=False, pairing=True, G_n=18.0/A, G_p=0.0, pair_window=12.0, tol=1e-7, init_state=st1)
-                st0, st1 = r0, r1
-                d_nop.append(r0["Ds_mat"]); d_bcs.append(r1["Ds_mat"]); dn_list.append(r1["Delta_n"])
-            bcs_summary[(cname, e)] = (Ns, np.array(d_nop), np.array(d_bcs), np.array(dn_list))
+            Ns0, d0, dm0, _, lo0 = _raw_chains[(cname, e, False, False)]
+            _,   d1, _, dn1, _   = _raw_chains[(cname, e, False, True)]
+            bcs_summary[(cname, e)] = (Ns0, d0, d1, dm0, dn1, lo0)
+        Ns0, d0, dm0, _, lo0 = _raw_chains[(cname, "DD-ME2", True, False)]
+        _,   d1, _, dn1, _   = _raw_chains[(cname, "DD-ME2", True, True)]
+        dd_on_chains[cname] = (Ns0, d0, d1, dm0, dn1, lo0)
 
-    # Print key shell extrema and verify pairing dichotomy (sub-magic N=114 damped vs magic N=28,82,126 protected)
     for e in ["DD-ME2", "NL3", "FSUGold"]:
-        Ns_ca, ca0, ca1, ca_dn = bcs_summary[("Ca", e)]
-        Ns_sn, sn0, sn1, sn_dn = bcs_summary[("Sn", e)]
-        Ns_pb, pb0, pb1, pb_dn = bcs_summary[("Pb", e)]
+        Ns_ca, ca0, ca1, _, ca_dn, _ = bcs_summary[("Ca", e)]
+        Ns_sn, sn0, sn1, _, sn_dn, _ = bcs_summary[("Sn", e)]
+        Ns_pb, pb0, pb1, _, pb_dn, pb_lo = bcs_summary[("Pb", e)]
         ca20, ca28 = ca1[Ns_ca.index(20)], ca1[Ns_ca.index(28)]
         sn70_0, sn70_1, sn82 = sn0[Ns_sn.index(70)], sn1[Ns_sn.index(70)], sn1[Ns_sn.index(82)]
         pb114_0, pb114_1, pb126 = pb0[Ns_pb.index(114)], pb1[Ns_pb.index(114)], pb1[Ns_pb.index(126)]
+        pb128_0, pb132_0 = pb0[Ns_pb.index(128)], pb0[Ns_pb.index(132)]
         drop_ca = (abs(ca28) - abs(ca20)) / abs(ca20) * 100.0
         drop_sn_nop = (abs(sn82) - abs(sn70_0)) / abs(sn70_0) * 100.0
         drop_sn_bcs = (abs(sn82) - abs(sn70_1)) / abs(sn70_1) * 100.0
         dip_pb_nop = (abs(pb114_0) - abs(pb126)) / abs(pb126) * 100.0
         dip_pb_bcs = (abs(pb114_1) - abs(pb126)) / abs(pb126) * 100.0
-        print(f"  {e:>7s}: Ca(40->48)={drop_ca:+.1f}% (Ca40={ca20:.1f}, Ca48={ca28:.1f}) | "
-              f"Sn(120->132): noP={drop_sn_nop:+.1f}%({sn70_0:.1f}), BCS={drop_sn_bcs:+.1f}%({sn70_1:.1f}->132:{sn82:.1f}) | "
-              f"Pb(196 vs 208): noP={dip_pb_nop:+.1f}%({pb114_0:.1f}), BCS={dip_pb_bcs:+.1f}%({pb114_1:.1f}->208:{pb126:.1f}, Dn_196={pb_dn[Ns_pb.index(114)]:.2f})")
-        # Assert pairing collapse at magic N=20, 28, 82, 126
+        sl_below = (abs(pb126) - abs(pb114_0)) / 12.0
+        sl_above = (abs(pb132_0) - abs(pb126)) / 6.0
+        print(f"  {e:>7s} (OFF): Ca(40->48)={drop_ca:+.1f}% | Sn(120->132): noP={drop_sn_nop:+.1f}%, BCS={drop_sn_bcs:+.1f}% | "
+              f"Pb(196 vs 208): noP={dip_pb_nop:+.1f}%, BCS={dip_pb_bcs:+.1f}% (Dn_196={pb_dn[Ns_pb.index(114)]:.2f}) | "
+              f"Pb N>126: {pb_lo[Ns_pb.index(128)]} (slope {sl_below:+.0f} -> {sl_above:+.0f}/n)")
         assert ca_dn[Ns_ca.index(20)] == 0.0 and ca_dn[Ns_ca.index(28)] == 0.0
         assert sn_dn[Ns_sn.index(82)] == 0.0 and pb_dn[Ns_pb.index(126)] == 0.0
-        # Assert sub-magic N=114 dip is cut by >40% by BCS pairing, while magic drops >30% survive!
         assert abs(dip_pb_bcs) < 0.60 * abs(dip_pb_nop)
         assert drop_ca < -33.0 and drop_sn_bcs < -35.0
+        assert sl_above < 0.45 * sl_below  # sharp downward slope kink at N=126 across all EDFs!
 
-    # Print full DD-ME2 Coulomb-OFF Ca/Sn/Pb chain values (noP vs BCS) for complete transparency
+    # Full Ca+Sn+Pb chain power-law fits (51 isotopes each)
+    print("  Full Ca+Sn+Pb isotopic-chain power-law fits (N=51 isotopes):")
+    for e in ["DD-ME2", "NL3", "FSUGold"]:
+        As_c, d0_c, d1_c, dm_c = [], [], [], []
+        for cname, Z, Ns in chain_specs:
+            _, d0, d1, dm, _, _ = bcs_summary[(cname, e)]
+            As_c.extend([Z + N for N in Ns]); d0_c.extend(d0); d1_c.extend(d1); dm_c.extend(dm)
+        b0, _, r0 = fit_power_law(As_c, d0_c)
+        b1, _, r1 = fit_power_law(As_c, d1_c)
+        bm, _, rm = fit_power_law(As_c, dm_c)
+        print(f"    {e:>7s} (OFF): noP beta={b0:.3f} (rms={r0:.3f}) | BCS beta={b1:.3f} (rms={r1:.3f}) | D_mes beta={bm:.3f} (rms={rm:.3f})")
+    As_on, d0_on, d1_on, dm_on = [], [], [], []
+    for cname, Z, Ns in chain_specs:
+        _, d0, d1, dm, _, _ = dd_on_chains[cname]
+        As_on.extend([Z + N for N in Ns]); d0_on.extend(d0); d1_on.extend(d1); dm_on.extend(dm)
+    b0_on, _, r0_on = fit_power_law(As_on, d0_on)
+    b1_on, _, r1_on = fit_power_law(As_on, d1_on)
+    bm_on, _, rm_on = fit_power_law(As_on, dm_on)
+    Ns_pb_on, pb0_on, pb1_on, _, _, pb_lo_on = dd_on_chains["Pb"]
+    sl_b_on = (abs(pb0_on[Ns_pb_on.index(126)]) - abs(pb0_on[Ns_pb_on.index(114)])) / 12.0
+    sl_a_on = (abs(pb0_on[Ns_pb_on.index(132)]) - abs(pb0_on[Ns_pb_on.index(126)])) / 6.0
+    print(f"     DD-ME2 (ON ): noP beta={b0_on:.3f} (rms={r0_on:.3f}) | BCS beta={b1_on:.3f} (rms={r1_on:.3f}) | "
+          f"D_mes beta={bm_on:.3f} (rms={rm_on:.3f}) | Pb N>126: {pb_lo_on[Ns_pb_on.index(128)]} (slope {sl_b_on:+.0f} -> {sl_a_on:+.0f}/n)")
+    assert sl_a_on < 0.45 * sl_b_on
+
+    # Print full DD-ME2 Coulomb-OFF Ca/Sn/Pb chain values (noP vs BCS)
     for cname, Z, _ in chain_specs:
-        Ns, d0, d1, dn = bcs_summary[(cname, "DD-ME2")]
+        Ns, d0, d1, _, _, _ = bcs_summary[(cname, "DD-ME2")]
         s_str = ", ".join(f"{Z+N}:{d0[i]:.0f}/{d1[i]:.0f}" for i, N in enumerate(Ns))
         print(f"  DD-ME2 {cname} chain (A: noP/BCS): {s_str}")
-    # Check single-particle neutron gap at N=114 vs N=126 in 208Pb (DD-ME2 Coulomb OFF)
+
     n_eps_pb = sorted([(eps, kap, l, deg) for eps, kap, l, deg, *_ in ddme2_off_store["208Pb"]["n_levels"]])
     cum_n = 0
     gap_114 = np.nan
@@ -1127,24 +1446,30 @@ def main():
         cum_n += deg
         if cum_n == 114 and idx_l + 1 < len(n_eps_pb):
             gap_114 = n_eps_pb[idx_l + 1][0] - eps
-    print(f"  DD-ME2 208Pb neutron sub-shell gap at N=114: {gap_114:.3f} MeV (vs Delta_n(196Pb)={bcs_summary[('Pb','DD-ME2')][3][bcs_summary[('Pb','DD-ME2')][0].index(114)]:.3f} MeV)")
+    print(f"  DD-ME2 208Pb neutron sub-shell gap at N=114: {gap_114:.3f} MeV (vs Delta_n(196Pb)={bcs_summary[('Pb','DD-ME2')][4][bcs_summary[('Pb','DD-ME2')][0].index(114)]:.3f} MeV)")
     assert 0.5 < gap_114 < 1.2
 
-    # Also verify Coulomb-ON 196Pb and 120Sn with BCS pairing (used in Sections 5-6)
-    res_120sn = solve_rmf(50, 70, "DD-ME2", Nsh=28, Rmax=24.0, Nr=500, coulomb=True, pairing=True, G_n=18.0/120.0, G_p=0.0, pair_window=12.0)
-    res_196pb = solve_rmf(82, 114, "DD-ME2", Nsh=28, Rmax=24.0, Nr=500, coulomb=True, pairing=True, G_n=18.0/196.0, G_p=0.0, pair_window=12.0)
-    res_196pb_nop = solve_rmf(82, 114, "DD-ME2", Nsh=28, Rmax=24.0, Nr=500, coulomb=True, pairing=False)
+    # High-precision Nsh=28 Coulomb-ON 120Sn and 196Pb with BCS (used in Sections 5-6)
+    res_120sn = f_120sn.result()
+    res_196pb = f_196pb.result()
+    res_196pb_nop = f_196pb_nop.result()
     dip_pb_on_nop = (abs(res_196pb_nop["Ds_mat"]) - abs(ddme2_on_store["208Pb"]["Ds_mat"])) / abs(ddme2_on_store["208Pb"]["Ds_mat"]) * 100.0
     dip_pb_on_bcs = (abs(res_196pb["Ds_mat"]) - abs(ddme2_on_store["208Pb"]["Ds_mat"])) / abs(ddme2_on_store["208Pb"]["Ds_mat"]) * 100.0
-    print(f"  DD-ME2 Coulomb-ON BCS: 120Sn Ds={res_120sn['Ds_mat']:.1f} (Dn={res_120sn['Delta_n']:.2f}) | "
+    print(f"  DD-ME2 Coulomb-ON BCS (Nsh=28): 120Sn Ds={res_120sn['Ds_mat']:.1f} (Dn={res_120sn['Delta_n']:.2f}) | "
           f"196Pb noP={res_196pb_nop['Ds_mat']:.1f} ({dip_pb_on_nop:+.1f}%) -> BCS={res_196pb['Ds_mat']:.1f} ({dip_pb_on_bcs:+.1f}%, Dn={res_196pb['Delta_n']:.2f})")
 
     # --------------------------------------------------------------------------
-    # SECTION 5: EXACT QUARK-TO-TOTAL QCD MATCHING & NEUTRON-INTRUDER SUPPRESSION
+    # SECTION 5: LO SU(3)_f QUARK-TO-TOTAL QCD MATCHING & NEUTRON-INTRUDER SUPPRESSION
     # --------------------------------------------------------------------------
     print("\n[SECTION 5] QUARK-TO-TOTAL QCD MATCHING (mu_0=2 GeV -> inf) & ISOSPIN SUPPRESSION")
     xu_p, xd_p, xs_p = 0.347, 0.190, 0.033
-    fq_N = xu_p + xd_p + xs_p  # 0.570
+    fq_N = xu_p + xd_p + xs_p
+    fu_m0 = 0.5 * (fq_N - xs_p)
+    M_em_p = (4.0/9.0)*xu_p + (1.0/9.0)*xd_p + (1.0/9.0)*xs_p
+    M_em_n = (4.0/9.0)*xd_p + (1.0/9.0)*xu_p + (1.0/9.0)*xs_p
+    M_em_m = (5.0/9.0)*fu_m0 + (1.0/9.0)*xs_p
+    print(f"  Charge weights (mu_0=2 GeV): M_em/n={M_em_n:.4f} < M_em/mes={M_em_m:.4f} < M_em/p={M_em_p:.4f}")
+    assert M_em_n < M_em_m < M_em_p
 
     def match_dem(res, fq_m=0.570):
         fs_m = xs_p * (fq_m / fq_N)
@@ -1166,18 +1491,17 @@ def main():
         Dem0 = match_dem(rc, 0.570)
         Dem_lo = match_dem(rc, 0.45)
         Dem_hi = match_dem(rc, 0.65)
-        Dem_inf = (2.0 / 25.0) * rc["Ds_mat"]  # exact nf=3 asymptotic limit: (2/9)*(9/25) = 2/25 = 0.08
+        Dem_inf = (2.0 / 25.0) * rc["Ds_mat"]
         R_em = Dem0 / rc["Ds_mat"]
         kap = -Dem0 / ((5.0 / 9.0) * (rc["A"] ** (7.0 / 3.0)))
         Dem_map[name] = Dem0
         print(f"  {name:>5s}: D_QCD={rc['Ds_mat']:9.1f} | D_em(2G)={Dem0:8.1f} (R={R_em:.4f}, band=[{Dem_lo:7.1f},{Dem_hi:7.1f}]) | "
               f"D_em(inf)={Dem_inf:8.1f} | kap_eff={kap:.4f}")
-    # Check FSUGold 208Pb kap_eff and LO spin-2 Q^2 evolution on 208Pb (DD-ME2)
     rc_fsu_pb = pb208_on_edfs["FSUGold"]
     Dem_fsu_pb = match_dem(rc_fsu_pb, 0.570)
     kap_fsu_pb = -Dem_fsu_pb / ((5.0/9.0) * (208 ** (7.0/3.0)))
     print(f"  FSUGold 208Pb: D_QCD={rc_fsu_pb['Ds_mat']:.1f}, D_em(2G)={Dem_fsu_pb:.1f}, kap_eff={kap_fsu_pb:.4f}")
-    # Exact LO spin-2 evolution (nf=3, Lambda_QCD=0.25 GeV, mu0=2 GeV) for 208Pb
+
     nf_ev = 3; beta0 = 11.0 - 2.0 * nf_ev / 3.0
     p_NS = 32.0 / (9.0 * beta0); p_Sig = (32.0 + 6.0 * nf_ev) / (9.0 * beta0)
     rc_pb0 = key_rmf["208Pb"]
@@ -1196,7 +1520,7 @@ def main():
         evo_vals.append((Q2_ev, Dem_Q))
     print("  LO spin-2 Q^2 evolution (208Pb DD-ME2): " + ", ".join(f"Q^2={q:g}:{v:.1f}" for q, v in evo_vals))
     assert abs(evo_vals[-1][1] - (2.0/25.0)*Dtot0) < 1e-10
-    # Verify neutron-intruder charge-weight suppression of Ca40->Ca48 and Sn120->Sn132 DVCS jumps
+
     ca_qcd_drop = 1.0 - abs(key_rmf["48Ca"]["Ds_mat"]) / abs(key_rmf["40Ca"]["Ds_mat"])
     ca_em_drop  = 1.0 - abs(Dem_map["48Ca"]) / abs(Dem_map["40Ca"])
     sn_qcd_drop = 1.0 - abs(key_rmf["132Sn"]["Ds_mat"]) / abs(key_rmf["120Sn"]["Ds_mat"])
@@ -1247,73 +1571,51 @@ def main():
             assert 0.20 < dm[1] / d_ld[1] < 0.35
             assert 0.010 < t_cross < 0.013
 
-    # 6B. Calibrated DVCS Fisher benchmark against Guo & Hatta 2611.36693 Table I
     print("\n  6B. DVCS Fisher Calibration against Guo & Hatta (arXiv:2611.36693 Tab I, 208Pb, EIC 5x41, 10 fb^-1/A):")
-    S_pb_ws = lambda t_arr: build_Sk(t_arr, 6.624, n_max=180)
-    f_pb_ws = lambda t_arr: ws_form_factor(t_arr, c=6.624, a=0.549)
     a_gh = np.array([1.0, 0.25, -0.15])
-    for kap, lo_pub, hi_pub in [(0.05, 9.5, 12.5), (0.20, 5.0, 7.0)]:
-        at = -(25.0 / 18.0) * kap * (208 ** (7.0 / 3.0)) * a_gh
-        o = dvcs_fisher(208, 82, 208 * 0.939, f_pb_ws, S_pb_ws, at, E_e=5.0, E_N=41.0, L_per_A_fb=10.0, sigma_t=0.005, t_max=0.1205, n_t_bins=60)
+    rc_pb = key_rmf["208Pb"]
+    Dem_pb = Dem_map["208Pb"]
+    kap_pb = -Dem_pb / ((5.0/9.0) * (208 ** (7.0/3.0)))
+    col_specs = [
+        ("EIC 5x41 (10 fb^-1/A, sig_t=0.005)",   5.0, 41.0,   10.0, 0.005),
+        ("EIcC 3.5x10.2 (50 fb^-1/A, sig_t=0.005)", 3.5, 10.213, 50.0, 0.005),
+        ("EIcC 3.5x10.2 (50 fb^-1/A, sig_t=0.002)", 3.5, 10.213, 50.0, 0.002),
+    ]
+    iso_names = ["40Ca", "48Ca", "120Sn", "132Sn", "196Pb", "208Pb"]
+    # Dispatch all Section 6B & 6C Fisher runs concurrently
+    f_cal = [pool.submit(_w_sec6_cal, (kap, a_gh)) for kap in (0.05, 0.20)]
+    f_pb_ex = {m: pool.submit(_w_sec6_pb_extra, (m, rc_pb, Dem_pb, kap_pb, a_gh)) for m in ("rmf_n2", "sharp_j2", "gh_t04")}
+    f_iso = {}
+    for ci, (_, Ee, EN, Lfb, sig_t) in enumerate(col_specs):
+        for name in iso_names:
+            f_iso[(ci, name)] = pool.submit(_w_sec6_iso, (ci, name, key_rmf[name], Dem_map[name], Ee, EN, Lfb, sig_t, a_gh))
+
+    for fut, (kap, lo_pub, hi_pub) in zip(f_cal, [(0.05, 9.5, 12.5), (0.20, 5.0, 7.0)]):
+        _, at, o = fut.result()
         sig_d1 = 0.5 * o["sig_alpha"][0] / 1e3
         print(f"    kappa={kap:.2f}: d1_true={0.5*at[0]/1e3:7.2f}e3 | Fisher sig(d1)={sig_d1:5.2f}e3 (2611.36693 Tab I: {lo_pub}..{hi_pub}e3) | SNR_prof={o['snr_prof']:5.2f}")
         assert lo_pub < sig_d1 < hi_pub
 
-    # 6C. Realistic RMF 208Pb & Multi-Isotope Distinguishability Bounds (EIC 5x41 & EIcC 3.5x10.213)
     print("\n  6C. Realistic RMF Coherent DVCS Distinguishability Bounds (EIC 5x41 vs EIcC 3.5x10.213):")
-    def rmf_fbulk(res):
-        r, w3, rho_p, Z = res["r"], res["w3"], res["rho_p"], res["Z"]
-        return lambda t_arr: np.array([np.sum(w3 * spherical_jn(0, (np.sqrt(t)*1000.0/HBARC)*r) * rho_p) / Z for t in t_arr])
-
-    def rmf_Dnorm(res):
-        D0 = res["Ds_mat"]
-        return lambda t_arr: (compute_D_of_t(res, np.sqrt(t_arr), include_coulomb=False)[0] / D0)[None, :]
-
-    def sharp_j2_norm(R_fm):
-        def fn(t_arr):
-            x = np.sqrt(t_arr) * (1000.0 / HBARC) * R_fm
-            return np.where(x < 1e-6, 1.0, 15.0 * spherical_jn(2, x) / np.maximum(x*x, 1e-12))[None, :]
-        return fn
-
-    # Check 208Pb RMF vs Sharp-edge & |t_max|=0.04 cut
-    rc_pb = key_rmf["208Pb"]
-    Dem_pb = Dem_map["208Pb"]
-    kap_pb = -Dem_pb / ((5.0/9.0) * (208 ** (7.0/3.0)))
-    o_rmf_pb = dvcs_fisher(208, 82, rc_pb["M"]/1000.0, rmf_fbulk(rc_pb), rmf_Dnorm(rc_pb), np.array([2.0*Dem_pb]),
-                           E_e=5.0, E_N=41.0, L_per_A_fb=10.0, sigma_t=0.005, t_max=0.1205, n_t_bins=60, fit_k_indices=(0,))
-    o_sh_pb  = dvcs_fisher(208, 82, rc_pb["M"]/1000.0, rmf_fbulk(rc_pb), sharp_j2_norm(6.624), np.array([2.0*Dem_pb]),
-                           E_e=5.0, E_N=41.0, L_per_A_fb=10.0, sigma_t=0.005, t_max=0.1205, n_t_bins=60, fit_k_indices=(0,))
-    o_gh_t04 = dvcs_fisher(208, 82, rc_pb["M"]/1000.0, rmf_fbulk(rc_pb), S_pb_ws, -(25.0/18.0)*kap_pb*(208**(7.0/3.0))*a_gh,
-                           E_e=5.0, E_N=41.0, L_per_A_fb=10.0, sigma_t=0.005, t_max=0.0405, n_t_bins=20, fit_k_indices=(0,1,2))
+    o_rmf_pb = f_pb_ex["rmf_n2"].result()[1]
+    o_sh_pb  = f_pb_ex["sharp_j2"].result()[1]
+    o_gh_t04 = f_pb_ex["gh_t04"].result()[1]
     print(f"    208Pb EIC (10 fb^-1/A): RMF n=2 SNR={o_rmf_pb['snr_prof']:.2f} (L_3s={10*(3/o_rmf_pb['snr_prof'])**2:.1f}) vs "
           f"Sharp j2 SNR={o_sh_pb['snr_prof']:.2f} (L_3s={10*(3/o_sh_pb['snr_prof'])**2:.1f}) | "
           f"GH 3-mom |t|<0.04 d1_SNR={abs(-(25/18)*kap_pb*208**(7/3))/o_gh_t04['sig_alpha'][0]:.3f}")
     assert o_rmf_pb["snr_prof"] > 1.25 * o_sh_pb["snr_prof"]
     assert abs(-(25/18)*kap_pb*208**(7/3)) / o_gh_t04["sig_alpha"][0] < 0.1
 
-    for col_lbl, Ee, EN, Lfb, sig_t in [
-        ("EIC 5x41 (10 fb^-1/A, sig_t=0.005)",   5.0, 41.0,   10.0, 0.005),
-        ("EIcC 3.5x10.2 (50 fb^-1/A, sig_t=0.005)", 3.5, 10.213, 50.0, 0.005),
-        ("EIcC 3.5x10.2 (50 fb^-1/A, sig_t=0.002)", 3.5, 10.213, 50.0, 0.002),
-    ]:
+    for ci, (col_lbl, Ee, EN, Lfb, sig_t) in enumerate(col_specs):
         print(f"\n    --- {col_lbl} ---")
         iso = {}
-        for name in ["40Ca", "48Ca", "120Sn", "132Sn", "196Pb", "208Pb"]:
-            rc = key_rmf[name]
-            A, Z, M_A = rc["A"], rc["Z"], rc["M"] / 1000.0
+        for name in iso_names:
+            _, _, o_n2, o_gh = f_iso[(ci, name)].result()
             Dem = Dem_map[name]
-            kap = -Dem / ((5.0/9.0) * (A ** (7.0/3.0)))
-            tmax = min(0.2405, max(0.1205, 0.1205 * (208.0 / A) ** (2.0 / 3.0)))
-            R_ws = np.sqrt(5.0 / 3.0) * rc["r_p"] * (6.624 / 7.050)
-            o_n2 = dvcs_fisher(A, Z, M_A, rmf_fbulk(rc), rmf_Dnorm(rc), np.array([2.0*Dem]),
-                               E_e=Ee, E_N=EN, L_per_A_fb=Lfb, sigma_t=sig_t, t_max=tmax, n_t_bins=60, fit_k_indices=(0,))
-            o_gh = dvcs_fisher(A, Z, M_A, rmf_fbulk(rc), lambda t_arr, Rl=R_ws: build_Sk(t_arr, Rl, n_max=160),
-                               -(25.0/18.0)*kap*(A**(7.0/3.0))*a_gh,
-                               E_e=Ee, E_N=EN, L_per_A_fb=Lfb, sigma_t=sig_t, t_max=tmax, n_t_bins=60, fit_k_indices=(0,1,2))
             sig_n2 = 0.5 * o_n2["sig_alpha"][0]
             sig_3m = 0.4 * o_gh["sig_alpha"][0]
             iso[name] = (Dem, sig_n2, sig_3m, o_n2["snr_prof"], o_gh["snr_prof"])
-            print(f"      {name:>5s}: D_em={Dem:8.1f} | n=2 sig={sig_n2:7.1f} (SNR={o_n2['snr_prof']:4.2f}) | "
+            print(f"      {name:>5s}: D_em={Dem:8.1f} | n=2 sig={sig_n2:7.1f} (d1_SNR={abs(Dem)/sig_n2:4.2f}, SNR={o_n2['snr_prof']:4.2f}) | "
                   f"GH-3m sig={sig_3m:7.1f} (SNR_det={o_gh['snr_prof']:5.2f}, d1_SNR={abs(Dem)/sig_3m:4.2f})")
 
         for n1, n2 in [("40Ca", "48Ca"), ("120Sn", "132Sn"), ("196Pb", "208Pb")]:
@@ -1334,9 +1636,9 @@ def main():
             L_3s_b = Lfb * (3.0 / z_73_18) ** 2
             print(f"      Scaling beta ({mlbl:8s}): sig(beta)={sig_b:.3f} | sep(7/3 vs 1.8)={z_73_18:4.2f}s (L_3s={L_3s_b:7.1f} fb^-1/A)")
 
-    print("\n" + "=" * 80)
+    print("\n" + "=" * 88)
     print(f"ALL ASSERTIONS PASSED! Total runtime: {time.time() - t_start:.1f} s")
-    print("=" * 80)
+    print("=" * 88)
 
 if __name__ == "__main__":
     main()

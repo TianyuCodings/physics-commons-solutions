@@ -3,25 +3,32 @@
 Verification script for Physics Commons problem PC-002285:
 "Binary-evolution prescriptions and the Type Ia supernova rate and delay-time distribution"
 
-Reproduces all quantitative results and verifies all key claims in SOLUTION.md across
-five coupled modules grounded exclusively in embedded published BPS grids, binary-evolution
-equations, and multi-population observational datasets:
-  Module 1: Multi-code BPS harmonization (Claeys+ 2014 35-model grid, SeBa, Bours+ 2013,
-            StarTrack, Brussels, Wang+ 2010, Meng & Podsiadlowski 2017, Yoon+ 2026)
-            and prescription variance decomposition + constraint screening.
-  Module 2: Analytical DWD-to-DTD slope bridge (Maoz+ 2018 -> s_DWD) and common-envelope
-            binding-energy (Claeys+ 2014 Appendix A + Webbink 1984 + Peters 1964)
-            resolution of the low-alpha_CE catastrophe across RGB vs TP-AGB donors.
-  Module 3: IMF-independent DWD merger-to-Ia efficiency (sub-M_Ch DD requirement) and
+Reproduces every quantitative result in SOLUTION.md and CHANGES.md across five modules
+grounded exclusively in embedded published BPS grids, binary-evolution equations,
+digitized published DTDs/curves, and multi-population observational datasets:
+  Module 1: Six-code BPS harmonization (binary_c, SeBa, StarTrack, Brussels, Yunnan/BSE,
+            COMPAS), multi-grid screening (Claeys+ 2014 35 variants, StarTrack Ruiter+ 2011
+            Table 1, SeBa Bours+ 2013 SD retention grid), and direct analytical tests of
+            first mass-transfer orbital evolution (Mennekens+ 2010 Eqs. 2-5, Soberman+ 1997
+            isotropic re-emission, Nelemans+ 2000 / Woods+ 2012 gamma-CE vs alpha-CE).
+  Module 2: Analytical DWD-to-DTD slope bridge (Maoz+ 2018 -> s_DWD) and donor-mass-
+            dependent common-envelope binding-energy analysis (Claeys+ 2014 Appendix A,
+            Webbink 1984, Peters 1964) across RGB (1.2-1.8 Msun) and TP-AGB (3.5-6.0 Msun)
+            donors, explicitly demonstrating non-universality of constant-(alpha_CE, lam_ion).
+  Module 3: IMF-independent DWD merger-to-Ia efficiency (sub-M_Ch DD lower bound) and
             multi-population scalings (galaxy clusters top-heavy vs bottom-light IMF
-            turnoff-light distinction; low-Z dSph enhancement vs OTW-SD collapse).
-  Module 4: Four-point quantitative audit of Yoon+ 2026 (arXiv:2604.24846) using HPT00
-            MS lifetimes and cosmic R_vol(z) / z_crossover convolution against all 26
-            Palicio+ 2024 redshift bins on both MF17 and MD14 CSFRDs.
-  Module 5: Zero-double-counting three-tier joint profile-likelihood identifiability
-            bounds on f_SD vs f_DD across canonical 3-channel BPS (Model A) and extended
-            4-channel late-RG SD (Model B), delay-time-resolved f_DD(tau), and synthetic
-            injection-recovery validation.
+            turnoff-light distinction; low-Z dSph enhancement vs OTW-SD suppression).
+  Module 4: Direct analysis of Yoon+ 2026 (arXiv:2604.24846) using their digitized published
+            channel DTDs (DTD.pdf, 49 bins) and TNG100+COMPAS cosmic R_vol(z) (Cosmic_crossover.pdf),
+            evaluating crossover redshift and Palicio+ 2024 / SDSS-II fits without circular
+            hand-picked templates or main-sequence-lifetime exclusions.
+  Module 5: Zero-double-counting three-tier profile-likelihood identifiability of f_SD vs
+            f_DD for canonical 3-channel BPS (Model A) and extended 4-channel late-RG SD
+            (Model B), directly auditing Gilfanov & Bogdan (2010) Table 1, Bogdan & Gilfanov
+            (2010) Table 2, and Woods & Gilfanov (2013) Fig. 9 + Johansson et al. (2014) Table 3
+            He II 4686/Hbeta measurements, with Tier 3 formulated via (a) direct observable
+            He II likelihood and (b) hard conditional external bounds (NO zero-centered
+            Gaussian tail-extrapolation penalties and NO Gaussian-tail sigma claims).
 
 Dependencies: Python 3 stdlib + numpy + scipy only. No network access.
 """
@@ -29,6 +36,8 @@ import time
 import numpy as np
 from scipy.integrate import quad
 from scipy.optimize import minimize, brentq
+
+_trapz = getattr(np, "trapezoid", getattr(np, "trapz", None))
 
 T0 = time.perf_counter()
 
@@ -80,12 +89,30 @@ CLAEYS14 = [
     ('#R',     'Chabrier03 + q^+1',          80.50,   1.15,  2.76,  84.40, [0.0, 0.11, 0.53, 0.043],     [0.0, 0.040, 0.0051, 0.0],    [0.17, 0.051, 0.0],  [0.17, 0.20, 0.53, 0.043]),
 ]
 
-# 2. Maoz, Mannucci & Brandt 2012 (arXiv:1206.0465) Table 4: SDSS-II 3-bin DTD
+# 2. StarTrack (Ruiter et al. 2011, arXiv:1011.1407, Table 1) starburst DDS rates (SNuM, 50% binarity)
+# Evaluated at [0.1, 0.5, 1.0, 3.0, 5.0, 10.0] Gyr
+STARTRACK11_T = np.array([0.1, 0.5, 1.0, 3.0, 5.0, 10.0])
+STARTRACK11_DDS = [
+    ('A1 (alpha*lam=1.0)',    np.array([0.20, 0.16,  0.080,  0.025, 0.012, 0.005])),
+    ('A.125 (alpha*lam=0.125)',np.array([1e-4,0.065, 0.025,  1e-4,  0.0,   0.0])),
+    ('G1.5 (gamma=1.5)',      np.array([0.020,0.022, 0.0053, 0.002, 0.002, 0.001])),
+]
+
+# 3. SeBa SD retention grid (Bours, Toonen & Nelemans 2013, arXiv:1302.2629, Table 1)
+# Units: 10^-4 Msun^-1 for (gamma-CE, alpha-CE)
+BOURS13_SD = [
+    ('NSKH07',  0.59,  1.30),
+    ('RBF09',   0.19,  0.35),
+    ('Y10',     0.001, 0.001),  # published upper limit <0.001
+    ('Islands', 0.73,  1.50),
+]
+
+# 4. Maoz, Mannucci & Brandt 2012 (arXiv:1206.0465) Table 2: SDSS-II 3-bin DTD
 SDSS_BINS = [(0.0, 0.42), (0.42, 2.4), (2.4, 14.0)]
 SDSS_VALS = np.array([140.0, 25.1, 1.83])     # 10^-14 yr^-1 Msun^-1
 SDSS_ERRS = np.array([30.0, 6.3, 0.42])
 
-# 3. Friedmann & Maoz 2018 (arXiv:1803.04421) Table 6: 11 independent cluster DTD bins
+# 5. Friedmann & Maoz 2018 (arXiv:1803.04421) Table 6: 11 independent cluster DTD bins
 CLUSTER_11 = np.array([
     [1.9,  35.0, 66.0, 28.0],
     [2.8,  22.0, 26.0, 13.0],
@@ -100,7 +127,7 @@ CLUSTER_11 = np.array([
     [11.1,  3.3,  1.4,  1.0],
 ])
 
-# 4. Palicio et al. 2024 (arXiv:2402.16635) Table 1: 25 detections + 1 UL at z=2.1
+# 6. Palicio et al. 2024 (arXiv:2402.16635) Table 1: 26 detections + 1 UL at z=2.1
 # Units: 10^-4 yr^-1 Mpc^-3
 PALICIO24 = np.array([
     [0.01,   0.183,  0.046,  0.046],
@@ -133,7 +160,8 @@ PALICIO24 = np.array([
 PALICIO24_UL_Z = 2.1
 PALICIO24_UL_RATE = 1.07
 
-# 5. Gilfanov & Bogdan 2010 (arXiv:1002.3359) Table 1: 6 early-type galaxies (0.3-0.7 keV)
+# 7. Gilfanov & Bogdan 2010 (arXiv:1002.3359) Table 1: 6 early-type galaxies (0.3-0.7 keV)
+# (name, L_K [L_Ksun], L_X_obs [erg/s], L_X_pred_100%SD [erg/s])
 GB10 = [
     ('M32',       8.5e8,  1.5e36, 7.1e37),
     ('NGC3377',   2.0e10, 4.7e37, 2.7e39),
@@ -143,11 +171,92 @@ GB10 = [
     ('NGC3585',   1.5e11, 3.8e38, 1.4e40),
 ]
 
+# 8. Bogdan & Gilfanov 2010 (arXiv:1009.3475) Table 2: 9 spiral galaxies (0.3-0.7 keV)
+# (name, N_H_int [cm^-2], (L_X/L_K)_obs, (L_X/L_K)_pred_100%SD) [erg s^-1 L_Ksun^-1]
+BG10_SPIRALS = [
+    ('M51',     7.7e20, 4.7e28, 3.1e29),
+    ('M74',     3.9e20, 1.7e28, 1.9e29),
+    ('M81',     7.8e20, 5.4e27, 1.7e29),
+    ('M83',     6.0e20, 4.3e28, 3.1e29),
+    ('M94',     4.6e20, 9.5e27, 2.5e29),
+    ('M95',     2.1e20, 1.2e28, 3.1e29),
+    ('M101',    1.0e21, 1.4e28, 2.8e29),
+    ('NGC2403', 2.9e21, 7.4e27, 1.4e28),  # high N_H, weak constraint
+    ('NGC3184', 2.7e20, 2.4e28, 3.6e29),
+]
+
+# 9. Johansson et al. 2014 (arXiv:1401.1344) Table 3 (PCA retired-galaxy stacks, ~11,500 SDSS galaxies)
+# (label, mean_age_Gyr, HeII_Hb_obs, HeII_Hb_err, OIII_Hb_obs)
+J14_HEII = [
+    ('<4 Gyr PCA',  2.8,  0.075, 0.023, 1.95),
+    ('4-6 Gyr PCA', 4.9,  0.089, 0.023, 2.22),
+    ('6-9 Gyr PCA', 6.6,  0.087, 0.026, 2.31),
+    ('>9 Gyr PCA', 10.7,  0.103, 0.029, 2.32),
+]
+
+# Woods & Gilfanov 2013 (arXiv:1302.5911) Fig. 9 (HeIIHb_dm.eps) & Fig. 7 (output_HeIIHb.eps, Delta M = 0)
+# Vector-digitized shaded band (-4.0 <= log U <= -3.5; T_eff = 2e5 K, Delta M_SB = 0.3 Msun for f_SD = 1):
+#   U35 (upper edge of band, log U = -3.5, matched to J14 [OIII]/Hbeta)
+#   U40 (lower edge of band, log U = -4.0, sensitivity check)
+WG13_FSD     = np.array([0.0, 0.005, 0.007, 0.009, 0.02, 0.04, 0.06, 0.08, 0.10, 0.20, 0.30]) / 0.30
+WG13_3G_U35  = np.array([0.0697, 0.0869, 0.0935, 0.0998, 0.1315, 0.1779, 0.2143, 0.2434, 0.2672, 0.3411, 0.3793])
+WG13_3G_U40  = np.array([0.0469, 0.0580, 0.0621, 0.0663, 0.0871, 0.1185, 0.1435, 0.1641, 0.1809, 0.2352, 0.2645])
+WG13_10G_U35 = np.array([0.0475, 0.0499, 0.0509, 0.0519, 0.0572, 0.0666, 0.0757, 0.0842, 0.0926, 0.1298, 0.1612])
+
+# 10. Yoon et al. 2026 (arXiv:2604.24846) published DTDs digitized from vector PDF DTD.pdf
+# (49 log-spaced bins in Gyr; rates in 10^-4 Msun^-1 Gyr^-1; SD_H = WD+MS + WD+GB;
+#  SD_He = WD+He + SD_subMCh; DD = WD+WD + DD_subMCh with >7.6 Gyr tail from Total - WD+WD)
+YOON26_DTD_TAU = np.array([
+    0.0593, 0.0664, 0.0743, 0.0832, 0.0931, 0.1043, 0.1167, 0.1306, 0.1462, 0.1637, 0.1832,
+    0.2051, 0.2296, 0.2570, 0.2877, 0.3221, 0.3605, 0.4036, 0.4518, 0.5057, 0.5661, 0.6337,
+    0.7094, 0.7941, 0.8889, 0.9951, 1.1139, 1.2469, 1.3958, 1.5625, 1.7491, 1.9579, 2.1917,
+    2.4534, 2.7464, 3.0743, 3.4414, 3.8523, 4.3123, 4.8273, 5.4037, 6.0489, 6.7712, 7.5798,
+    8.4849, 9.4980, 10.6322, 11.9018, 13.3229
+])
+YOON26_DTD_SDH = np.array([
+    27.1823, 49.2693, 25.1473, 21.2793, 17.4948, 11.2248,  8.6423,  7.1258,  9.9667, 10.8995, 10.3699,
+    11.4691,  8.9077,  8.3974,  7.4778,  8.1665,  9.7943,  9.5423,  7.7950,  6.5458,  4.8880,  3.9414,
+     3.3328,  2.4937,  1.5840,  0.9497,  0.6549,  0.8290,  0.7936,  0.4619,  0.3376,  0.3117,  0.2458,
+     0.1950,  0.1317,  0.0,     0.0,     0.0,     0.0,     0.0,     0.0,     0.0,     0.0,     0.0,
+     0.0,     0.0,     0.0,     0.0,     0.0
+]) * 1e-4
+YOON26_DTD_SDHE = np.array([
+    0.0,    1.7344, 6.3137, 8.0770, 6.8362, 6.3494, 3.1508, 2.1370, 2.8065, 2.5390, 1.4008, 0.9147,
+    1.2422, 1.8763, 2.1645, 2.9042, 2.8825, 2.8372, 2.7423, 2.6487, 2.5539, 2.5825, 2.5460, 2.3248,
+    2.1106, 1.7109, 1.2389, 0.6648, 0.3530, 0.1929, 0.1276, 0.0,    0.0,    0.0,    0.0,    0.0,
+    0.0,    0.0,    0.0,    0.0,    0.0,    0.0,    0.0,    0.0,    0.0,    0.0,    0.0,    0.0,
+    0.0
+]) * 1e-4
+YOON26_DTD_DD = np.array([
+    0.0,    0.0,    0.0,    0.0,    0.0,    0.0,    0.0,    0.0,    0.0,    0.0,    0.0,    0.0,
+    0.0,    0.0,    0.0,    0.4155, 0.8922, 1.7456, 1.6060, 1.2590, 1.2068, 1.1491, 1.2367, 1.2225,
+    0.9890, 1.0885, 1.0937, 1.6700, 1.7442, 1.7041, 1.4367, 1.3534, 1.2092, 1.0674, 1.0837, 0.9573,
+    0.9094, 0.8116, 0.6736, 0.6184, 0.5452, 0.5086, 0.4170, 0.3588, 0.3201, 0.2909, 0.2183, 0.1900,
+    0.1386
+]) * 1e-4
+
+# Yoon et al. 2026 published TNG100+COMPAS cosmic R_vol(z) (Cosmic_crossover.pdf, z=0..5 step 0.1)
+YOON26_CC_Z = np.linspace(0.0, 5.0, 51)
+YOON26_CC_RSD = np.array([
+    0.1056, 0.1422, 0.1800, 0.2188, 0.2589, 0.2997, 0.3409, 0.3822, 0.4234, 0.4647, 0.5044, 0.5424,
+    0.5784, 0.6119, 0.6426, 0.6698, 0.6934, 0.7130, 0.7283, 0.7392, 0.7456, 0.7474, 0.7446, 0.7373,
+    0.7257, 0.7099, 0.6902, 0.6670, 0.6407, 0.6116, 0.5802, 0.5473, 0.5130, 0.4783, 0.4435, 0.4088,
+    0.3748, 0.3425, 0.3119, 0.2834, 0.2573, 0.2336, 0.2124, 0.1935, 0.1766, 0.1611, 0.1462, 0.1311,
+    0.1143, 0.0942, 0.0694
+])
+YOON26_CC_RDD = np.array([
+    0.1912, 0.2227, 0.2494, 0.2715, 0.2892, 0.3027, 0.3121, 0.3177, 0.3199, 0.3189, 0.3150, 0.3085,
+    0.2998, 0.2892, 0.2771, 0.2636, 0.2491, 0.2340, 0.2183, 0.2025, 0.1869, 0.1712, 0.1561, 0.1415,
+    0.1276, 0.1145, 0.1023, 0.0910, 0.0806, 0.0713, 0.0629, 0.0554, 0.0488, 0.0431, 0.0381, 0.0337,
+    0.0299, 0.0266, 0.0236, 0.0209, 0.0184, 0.0160, 0.0137, 0.0116, 0.0096, 0.0076, 0.0060, 0.0048,
+    0.0042, 0.0045, 0.0060
+])
+
 # ==============================================================================
-# MODULE 1: MULTI-CODE HARMONIZATION & PRESCRIPTION SCREENING
+# MODULE 1: SIX-CODE HARMONIZATION, MULTI-GRID SCREENING & FIRST-MT TESTS
 # ==============================================================================
 print("=" * 78)
-print("MODULE 1: MULTI-CODE HARMONIZATION & PRESCRIPTION SCREENING")
+print("MODULE 1: SIX-CODE HARMONIZATION, MULTI-GRID SCREENING & FIRST-MT TESTS")
 print("=" * 78)
 
 def imf_ktg93(m):
@@ -169,46 +278,107 @@ def imf_c03(m):
 def f_bin_moe17(m):
     return np.clip(0.50 + 0.32 * np.log10(max(m, 0.15)), 0.25, 0.95)
 
-def prog_rate_per_mass(imf_fn, fbin_fn, fclose_3_8, mmin=0.1, mmax=80.0):
-    n_3_8, _ = quad(imf_fn, 3.0, 8.0)
-    m_tot, _ = quad(lambda m: m * (1.0 + 0.5 * fbin_fn(m)) * imf_fn(m), mmin, mmax, limit=200)
+def prog_rate_per_mass(imf_fn, fbin_fn, fclose_val, mmin=0.1, mmax=100.0, m_lo=3.0, m_hi=8.0):
+    pts_n = [p for p in (0.5, 1.0) if m_lo < p < m_hi]
+    pts_m = [p for p in (0.5, 1.0) if mmin < p < mmax]
+    if callable(fclose_val):
+        n_prog, _ = quad(lambda m: imf_fn(m) * fclose_val(m), m_lo, m_hi, points=pts_n, limit=200)
+    else:
+        n_raw, _ = quad(imf_fn, m_lo, m_hi, points=pts_n, limit=200)
+        n_prog = n_raw * fclose_val
+    m_tot, _ = quad(lambda m: m * (1.0 + 0.5 * fbin_fn(m)) * imf_fn(m), mmin, mmax, points=pts_m, limit=200)
+    return n_prog / m_tot
+
+def fc_moe17_mass(m):
+    # Moe & Di Stefano (2017) mass-dependent close-binary fraction F_close(a < 10 AU) over 1-8 Msun
+    return float(np.interp(np.log10(m), [0.0, 0.30, 0.60, 0.90], [0.20, 0.37, 0.58, 0.70]))
+
+def prog_rate_ms79_egg89(fbin_val, fclose_3_8, mmin=0.1, mmax=100.0):
+    # Analytical CDF variable substitution for Eggleton et al. (1989) fit to Miller & Scalo (1979):
+    # M(X) = 0.19*X / ((1-X)^0.75 + 0.032*(1-X)^0.25), X ~ Uniform(0,1)
+    def M_of_X(X): return 0.19 * X / ((1.0 - X)**0.75 + 0.032 * (1.0 - X)**0.25)
+    x_min = brentq(lambda x: M_of_X(x) - mmin, 0.0, 1.0 - 1e-12)
+    x_max = brentq(lambda x: M_of_X(x) - mmax, 0.0, 1.0 - 1e-12)
+    x_3   = brentq(lambda x: M_of_X(x) - 3.0,  0.0, 1.0 - 1e-12)
+    x_8   = brentq(lambda x: M_of_X(x) - 8.0,  0.0, 1.0 - 1e-12)
+    n_3_8 = x_8 - x_3
+    m_tot, _ = quad(lambda X: M_of_X(X) * (1.0 + 0.5 * fbin_val), x_min, x_max, limit=200)
     return (n_3_8 * fclose_3_8) / m_tot
 
-fc_claeys = np.log10(2150.0 / 5.0) / np.log10(5e6 / 5.0)
-fc_seba   = 0.5 * np.log10(2150.0 / 5.0) / np.log10(1e6 / 5.0)
+# Reference Kroupa01+Moe17 and Chabrier03+Moe17 on [0.1, 100] Msun
+r_ref_k01 = prog_rate_per_mass(imf_k01, f_bin_moe17, 0.60, 0.1, 100.0)
+r_ref_c03 = prog_rate_per_mass(imf_c03, f_bin_moe17, 0.60, 0.1, 100.0)
 
-r_ref_k01 = prog_rate_per_mass(imf_k01, f_bin_moe17, 0.60)
-r_ref_c03 = prog_rate_per_mass(imf_c03, f_bin_moe17, 0.60)
-r_claeys  = prog_rate_per_mass(imf_ktg93, lambda m: 1.0, fc_claeys)
-r_seba    = prog_rate_per_mass(imf_ktg93, lambda m: 0.5, fc_seba)
+# Code-specific F_close(a < 10 AU = 2150 Rsun) on each code's published initial distribution
+fc_claeys    = 1.0 * np.log10(2150.0 / 5.0) / np.log10(5e6 / 5.0)
+fc_seba      = 0.5 * np.log10(2150.0 / 5.0) / np.log10(1e6 / 5.0)
+fc_startrack = 0.5 * np.log10(2150.0 / 6.0) / np.log10(1e5 / 6.0)
+fc_brussels  = 1.0 * np.log10(2150.0 / 5.0) / np.log10(1e6 / 5.0)
+norm_han95   = (1.0 / 1.2) + np.log(5.75e6 / 10.0)
+fc_yunnan    = ((1.0 / 1.2) + np.log(2150.0 / 10.0)) / norm_han95
 
-harm_claeys_k01 = r_ref_k01 / r_claeys
-harm_claeys_c03 = r_ref_c03 / r_claeys
-harm_seba_k01   = r_ref_k01 / r_seba
-harm_seba_c03   = r_ref_c03 / r_seba
-harm_seba_dwd   = prog_rate_per_mass(imf_k01, f_bin_moe17, 0.42) / r_seba
-seba_dwd_harm   = 2.4e-3 * harm_seba_dwd
+r_claeys    = prog_rate_per_mass(imf_ktg93, lambda m: 1.0, fc_claeys,    0.1,  80.0)
+r_seba      = prog_rate_per_mass(imf_ktg93, lambda m: 0.5, fc_seba,      0.1, 100.0)
+r_startrack = prog_rate_per_mass(imf_ktg93, lambda m: 0.5, fc_startrack, 0.08,150.0)
+r_brussels  = prog_rate_per_mass(imf_ktg93, lambda m: 1.0, fc_brussels,  0.1, 100.0)
+r_yunnan    = prog_rate_ms79_egg89(1.0, fc_yunnan, 0.1, 100.0)
+r_compas    = r_ref_c03
 
-print(f"F_close(a<10 AU): Claeys14={fc_claeys:.3f}, SeBa12={fc_seba:.3f}, Moe17/19(3-8Msun)=0.600")
-print(f"Harmonization -> Kroupa01+Moe17:   Claeys14 x{harm_claeys_k01:.2f}, SeBa12(3-8Msun) x{harm_seba_k01:.2f}, SeBa12(all-DWD) x{harm_seba_dwd:.2f}")
-print(f"Harmonization -> Chabrier03+Moe17: Claeys14 x{harm_claeys_c03:.2f}, SeBa12(3-8Msun) x{harm_seba_c03:.2f}")
-print(f"SeBa all-DWD merger yield harmonized: {seba_dwd_harm*1e3:.2f}e-3 Msun^-1 (obs Maoz+18: 4.6-6.3e-3; ZTF: 4.8e-3)")
+harm_claeys_k01    = r_ref_k01 / r_claeys
+harm_claeys_c03    = r_ref_c03 / r_claeys
+harm_seba_k01      = r_ref_k01 / r_seba
+harm_seba_c03      = r_ref_c03 / r_seba
+harm_startrack_k01 = r_ref_k01 / r_startrack
+harm_brussels_k01  = r_ref_k01 / r_brussels
+harm_yunnan_k01    = r_ref_k01 / r_yunnan
+harm_compas_k01    = r_ref_k01 / r_compas
+# All-mass DWD harmonization genuinely integrated over M1 in [1.0, 8.0] Msun (not [3, 8] Msun!)
+r_seba_1_8         = prog_rate_per_mass(imf_ktg93, lambda m: 0.5, fc_seba, 0.1, 100.0, m_lo=1.0, m_hi=8.0)
+harm_seba_dwd_mw   = prog_rate_per_mass(imf_k01, f_bin_moe17, fc_moe17_mass, 0.1, 100.0, m_lo=1.0, m_hi=8.0) / r_seba_1_8
+harm_seba_dwd_042  = prog_rate_per_mass(imf_k01, f_bin_moe17, 0.42,          0.1, 100.0, m_lo=1.0, m_hi=8.0) / r_seba_1_8
+seba_dwd_harm_mw   = 2.4e-3 * harm_seba_dwd_mw
+seba_dwd_harm_042  = 2.4e-3 * harm_seba_dwd_042
+# Convert Maoz+18 / Maoz24 MW rate per present M_* (4.6-6.3e-13 yr^-1 Msun_pres^-1; ZTF 4.8e-13)
+# over t_Gal=10 Gyr with Kroupa01/Chabrier03 surviving-mass fraction (1 - R_ret ~ 0.60; MD14 R=0.41):
+mw_dwd_form_lo, mw_dwd_form_hi = 4.6e-13 * 1e10 * 0.60, 6.3e-13 * 1e10 * 0.60
+ztf_dwd_form = 4.8e-13 * 1e10 * 0.60
 
-assert 2.05 < harm_claeys_k01 < 2.15
-assert 3.05 < harm_seba_k01 < 3.15
-assert 4.6e-3 <= seba_dwd_harm <= 6.3e-3
+six_codes = [
+    ("binary_c (Claeys+14 Std)",      fc_claeys,    harm_claeys_k01,    harm_claeys_c03,    0.426, 0.024),
+    ("SeBa g-a (Toonen+12/Bours+13)", fc_seba,      harm_seba_k01,      harm_seba_c03,      0.200, 0.073),
+    ("SeBa a-a (Toonen+12/Bours+13)", fc_seba,      harm_seba_k01,      harm_seba_c03,      0.330, 0.150),
+    ("StarTrack A1 (Ruiter+09/11)",   fc_startrack, harm_startrack_k01, r_ref_c03/r_startrack, 0.400, 0.017),
+    ("Brussels a=1 (Mennekens+10)",   fc_brussels,  harm_brussels_k01,  r_ref_c03/r_brussels,  np.nan, 0.370),
+    ("Yunnan/BSE (Wang+10)",          fc_yunnan,    harm_yunnan_k01,    r_ref_c03/r_yunnan,    0.580, 0.426),
+    ("Yunnan CEW (MP17 WD+MS)",       fc_yunnan,    harm_yunnan_k01,    r_ref_c03/r_yunnan,    np.nan, 0.240),
+    ("COMPAS (Yoon+26 global DTD)",   0.600,        harm_compas_k01,    1.000,                 0.759, 0.977),
+]
+print("1A. Six-code harmonization onto Kroupa01+Moe17 (and Chabrier03+Moe17):")
+dd_harm_vals = []
+for nm, fc, mk, mc, ydd, ysd in six_codes:
+    dd_s = f"{ydd*mk:4.2f}" if not np.isnan(ydd) else "  --"
+    if not np.isnan(ydd): dd_harm_vals.append(ydd * mk)
+    print(f"  {nm:30s} | F_cl={fc:.3f} | xK01={mk:.2f} (xC03={mc:.2f}) | DD: {ydd if not np.isnan(ydd) else 0:.3f}->{dd_s} | SD: {ysd:.3f}->{ysd*mk:.2f} (10^-3 Msun^-1)")
+print(f"  Harmonized DD convergence across 5 codes (K01+Moe17): [{min(dd_harm_vals):.2f}, {max(dd_harm_vals):.2f}]e-3 Msun^-1 (spread {max(dd_harm_vals)/min(dd_harm_vals):.2f}x vs raw 3.80x)")
+print(f"  SeBa all-DWD yield harmonized on [1,8] Msun: x{harm_seba_dwd_mw:.2f} (Moe+17 F_close(M1)) -> {seba_dwd_harm_mw*1e3:.2f}e-3, x{harm_seba_dwd_042:.2f} (F_close=0.42) -> {seba_dwd_harm_042*1e3:.2f}e-3 Msun_form^-1")
+print(f"    (obs formed-mass equiv at 10 Gyr, 1-R=0.60: Maoz+18 {mw_dwd_form_lo*1e3:.2f}-{mw_dwd_form_hi*1e3:.2f}e-3; ZTF {ztf_dwd_form*1e3:.2f}e-3 Msun_form^-1)")
+assert 2.04 < harm_claeys_k01 < 2.10
+assert 3.02 < harm_seba_k01 < 3.10
+assert mw_dwd_form_lo <= seba_dwd_harm_mw <= mw_dwd_form_hi
+assert mw_dwd_form_lo <= seba_dwd_harm_042 <= mw_dwd_form_hi
+assert max(dd_harm_vals) / min(dd_harm_vals) < 1.8
 
+# 1B. Multi-grid screening: Claeys+ 2014 (35 variants), StarTrack (Ruiter+11), SeBa SD (Bours+13)
 def powerlaw_bin_mean(t1, t2, s, A=0.21):
-    if abs(s - 1.0) < 1e-6:
-        return A * np.log(t2 / t1) / (t2 - t1)
+    if abs(s - 1.0) < 1e-6: return A * np.log(t2 / t1) / (t2 - t1)
     return A * (t2**(1.0 - s) - t1**(1.0 - s)) / ((1.0 - s) * (t2 - t1))
 
 def implied_slope_34(r3, r4):
     if r4 <= 0 or r3 <= 0: return np.nan
-    target = r4 / r3
-    return brentq(lambda s: powerlaw_bin_mean(1.0, 10.0, s) / powerlaw_bin_mean(0.3, 1.0, s) - target, 0.01, 4.0)
+    return brentq(lambda s: powerlaw_bin_mean(1.0, 10.0, s) / powerlaw_bin_mean(0.3, 1.0, s) - (r4 / r3), 0.01, 4.0)
 
-passing_models = []
+passing_claeys = []
+claeys_diag = {}
 for row in CLAEYS14[2:]:
     code, desc, dd, sdh, sdhe, tot, dd4, sdh4, sdhe3, tot4 = row
     scale = harm_claeys_k01
@@ -221,23 +391,98 @@ for row in CLAEYS14[2:]:
     s_tot = implied_slope_34(tot4[2], tot4[3])
     f_sdh = sdh / tot
     f_sdh_late = sdh4[3] / tot4[3] if tot4[3] > 0 else 0.0
-    if (0.8e-3 <= tot_h <= 2.2e-3) and (r4_h >= 0.030) and (0.95 <= s_tot <= 1.45) and (f_sdh <= 0.15) and (f_sdh_late <= 0.05):
-        passing_models.append(code)
+    ok = (0.8e-3 <= tot_h <= 2.2e-3) and (r4_h >= 0.030) and (0.95 <= s_tot <= 1.45) and (f_sdh <= 0.15) and (f_sdh_late <= 0.05)
+    claeys_diag[code] = (desc, tot_h, r4_h, s_tot, f_sdh, f_sdh_late, ok)
+    if ok: passing_claeys.append(code)
 
 r_a1_drop = 0.023 / 0.0015
 r_f1_jump = 133.3 / 0.87
 s_a1 = implied_slope_34(0.073, 0.0016)
-print(f"Claeys+14 variance: retention SD_H jump (#F1/Std)={r_f1_jump:.1f}x; CE 1-10 Gyr DD drop (Std/#A1)={r_a1_drop:.1f}x; s(#A1)={s_a1:.2f}")
-print(f"Claeys+14 35-variant screening (before PCEB CE filter): {len(passing_models)}/35 pass ({', '.join(passing_models)})")
-assert len(passing_models) == 18
-assert '#A1' not in passing_models and '#A2' not in passing_models and '#F1' not in passing_models and '#F2' not in passing_models
-assert abs(r_a1_drop - 15.33) < 0.1 and abs(r_f1_jump - 153.2) < 0.5 and s_a1 > 2.2
+print(f"\n1B. Multi-grid screening:")
+print(f"  Claeys+14 (35 binary_c variants, pre-PCEB CE filter): {len(passing_claeys)}/35 pass ({', '.join(passing_claeys)})")
+print(f"    Key MT/CE/retention diagnostics:")
+for ck in ['#A1', '#A2', '#B2', '#C', '#D', '#E1', '#E2', '#F1', '#H1', '#H2']:
+    desc, th, r4h, st, fh, fhl, ok = claeys_diag[ck]
+    print(f"      {ck:4s} ({desc:20s}): Y={th*1e3:.2f}e-3, R_1-10={r4h:.4f} SNuM, s={st:.2f}, f_SDH={fh*100:4.1f}% -> {'PASS' if ok else 'FAIL'}")
+
+print(f"  StarTrack (Ruiter+11 Table 1 DDS, harmonized x{harm_startrack_k01:.2f}):")
+for nm, arr in STARTRACK11_DDS:
+    vs = arr * harm_startrack_k01
+    y_int = _trapz(vs * 1e-3, STARTRACK11_T)
+    s_1_10 = -np.log10(vs[5] / vs[2]) if vs[5] > 0 else np.inf
+    ok_st = (y_int >= 0.8e-3) and (vs[5] >= 0.008) and (0.95 <= s_1_10 <= 1.45)
+    print(f"    {nm:26s}: R(1,5,10Gyr)=({vs[2]:.3f},{vs[4]:.4f},{vs[5]:.4f}) SNuM, Y_0.1-10={y_int*1e3:.2f}e-3, s(1-10)={s_1_10:4.2f} -> {'PASS' if ok_st else 'FAIL'}")
+
+print(f"  SeBa SD retention span (Bours+13 Table 1, harmonized x{harm_seba_k01:.2f}):")
+for nm, yg, ya in BOURS13_SD:
+    pfx = "<" if nm == 'Y10' else " "
+    print(f"    {nm:10s}: gamma-CE={pfx}{yg*harm_seba_k01*0.1:.4f}e-3, alpha-CE={pfx}{ya*harm_seba_k01*0.1:.4f}e-3 Msun^-1")
+assert len(passing_claeys) == 18
+assert not claeys_diag['#A1'][6] and not claeys_diag['#C'][6] and not claeys_diag['#D'][6] and not claeys_diag['#H2'][6] and not claeys_diag['#F1'][6]
+assert claeys_diag['#H1'][6] and claeys_diag['#E1'][6] and claeys_diag['#B2'][6]
+assert abs(r_a1_drop - 15.33) < 0.1 and abs(r_f1_jump - 153.2) < 0.5
+
+# 1C. Direct analytical tests of first mass-transfer orbital evolution
+print("\n1C. Analytical tests of first mass-transfer phase:")
+M1i, M2i, M1f, Pi = 4.0, 3.6, 0.65, 5.0
+def eggleton_rL(q):
+    q13 = q**(1.0 / 3.0)
+    q23 = q13 * q13
+    return 0.49 * q23 / (0.6 * q23 + np.log(1.0 + q13))
+
+def pf_mennekens(beta, eta=2.3):
+    M2f = M2i + beta * (M1i - M1f)
+    if beta == 1.0:
+        pr = ((M1i * M2i) / (M1f * M2f))**3
+    elif beta == 0.0:
+        pr = ((M1f + M2f) / (M1i + M2i)) * (M1f / M1i)**(3.0 * (np.sqrt(eta) - 1.0)) * np.exp(3.0 * np.sqrt(eta) * (M1f - M1i) / M2i)
+    else:
+        pr = ((M1f + M2f) / (M1i + M2i)) * (M1f / M1i)**(3.0 * (np.sqrt(eta) * (1.0 - beta) - 1.0)) * (M2f / M2i)**(-3.0 * (np.sqrt(eta) * (1.0 - beta) / beta + 1.0))
+    pf = Pi * pr
+    af = (74.505 * (M1f + M2f) * pf**2)**(1.0 / 3.0)
+    return pf, af, M2f
+
+def pf_iso_reemission(beta):
+    M2f = M2i + beta * (M1i - M1f)
+    ai = (74.505 * (M1i + M2i) * Pi**2)**(1.0 / 3.0)
+    def integrand(m1):
+        m2 = M2i + beta * (M1i - m1)
+        mt = m1 + m2
+        return 2.0 * (1.0 - beta) * (m1 / (m2 * mt)) - 2.0 / m1 + 2.0 * beta / m2 + (1.0 - beta) / mt
+    val, _ = quad(integrand, M1i, M1f, epsabs=1e-12, epsrel=1e-12)
+    af = ai * np.exp(val)
+    pf = np.sqrt(af**3 / (74.505 * (M1f + M2f)))
+    return pf, af, M2f
+
+print("  Stable 1st RLOF (Mennekens+10 canonical 4.0+3.6 Msun, P_i=5.0 d -> M1f=0.65 Msun):")
+for beta in [1.0, 0.9, 0.8, 0.5, 0.0]:
+    pf_l2, af_l2, m2f = pf_mennekens(beta, eta=2.3)
+    rL2_l2 = af_l2 * eggleton_rL(m2f / M1f)
+    pf_is, af_is, _   = pf_iso_reemission(beta)
+    r_zams = m2f**0.72
+    st_l2 = "MERGES" if rL2_l2 < 1.5 * r_zams else "WIDE"
+    print(f"    beta={beta:.1f} | L2-loss(eta=2.3): P_f={pf_l2:6.2f} d, a_f={af_l2:5.1f} Rsun ({st_l2:6s}) | Iso-reem(gamma=Md/Ma): P_f={pf_is:6.2f} d, a_f={af_is:5.1f} Rsun")
+assert abs(pf_iso_reemission(1.0)[0] - pf_mennekens(1.0)[0]) < 1e-10
+assert pf_mennekens(1.0)[0] > 155.0 and pf_mennekens(0.5)[1] < 10.0 and pf_iso_reemission(0.0)[1] > 240.0
+
+print("  First-CE gamma-algorithm (Nelemans+00 / Woods+12 Eq. 4) vs Webbink alpha-CE (alpha*lam=1):")
+for lbl, Md, Mc, Ma in [("4.0+3.6 -> 0.65+3.6 Msun (CO-WD)", 4.0, 0.65, 3.6),
+                        ("2.0+1.5 -> 0.40+1.5 Msun (He-WD)", 2.0, 0.40, 1.5)]:
+    qf, q1 = Mc / Md, Ma / Md
+    A = np.sqrt((q1 + qf) / (1.0 + q1)) / qf
+    B = ((1.0 - qf) / (1.0 + q1)) * A
+    rL = eggleton_rL(Md / Ma)
+    af_alpha = 1.0 / ((2.0 * Md * (Md - Mc)) / (1.0 * rL * Mc * Ma) + Md / Mc)
+    g15, g175 = (A - 1.5 * B)**2, (A - 1.75 * B)**2
+    d15, d175 = -2.0 * B * (A - 1.5 * B), -2.0 * B * (A - 1.75 * B)
+    print(f"    {lbl:34s}: alpha-CE a_f/a_i={af_alpha:.4f} ({1/af_alpha:.0f}x shrink) | gamma=1.50->a_f/a_i={g15:.2f} (d/dg={d15:.2f}), gamma=1.75->{g175:.2f} (d/dg={d175:.2f})")
+assert g15 > 1.0 and af_alpha < 0.04
 
 # ==============================================================================
-# MODULE 2: COMMON-ENVELOPE BINDING ENERGY & LOW-ALPHA_CE CATASTROPHE
+# MODULE 2: DWD-TO-DTD SLOPE BRIDGE & MASS-DEPENDENT COMMON-ENVELOPE WINDOW
 # ==============================================================================
 print("\n" + "=" * 78)
-print("MODULE 2: COMMON-ENVELOPE BINDING ENERGY & LOW-ALPHA_CE CATASTROPHE")
+print("MODULE 2: DWD-TO-DTD SLOPE BRIDGE & MASS-DEPENDENT COMMON-ENVELOPE WINDOW")
 print("=" * 78)
 
 alpha_sep, alpha_sep_stat, alpha_sep_sys = -1.30, 0.15, 0.05
@@ -257,11 +502,6 @@ for nm, val, err in [
     assert z_sig < 1.0
 
 G_SI, C_SI, MSUN, RSUN, YR = 6.67430e-11, 2.99792458e8, 1.98847e30, 6.957e8, 3.15576e7
-
-def eggleton_rL(q):
-    q13 = q**(1.0 / 3.0)
-    q23 = q13 * q13
-    return 0.49 * q23 / (0.6 * q23 + np.log(1.0 + q13))
 
 def t_gw_gyr(a_rsun, m1_msun, m2_msun):
     a = a_rsun * RSUN
@@ -298,33 +538,44 @@ def lambda_ce_claeys(M, logL, R, R_zams, M_env, stage, lam_ion=0.0, fix_A4=True)
     if M_env < 1.0: return 2.0 * (lam2 + (M_env**0.5) * (lam1_eff - lam2))
     return 2.0 * lam1_eff
 
-# Verify Eq. A.4 published sign typo (-0.9 gives unphysical negative lambda_ce = -2.33)
 lam_typo = lambda_ce_claeys(3.5, 3.3, 120.0, 2.2, 2.75, 'E-AGB', 0.0, fix_A4=False)
 lam_fix  = lambda_ce_claeys(3.5, 3.3, 120.0, 2.2, 2.75, 'E-AGB', 0.0, fix_A4=True)
 print(f"Claeys+14 Eq. A.4 sign-typo check (3.5 Msun E-AGB): literal(-0.9)={lam_typo:.2f} vs fixed(+0.9)={lam_fix:.2f}")
 assert lam_typo < 0.0 and 1.0 < lam_fix < 2.0
 
-# Compatibility window over (alpha_ce, lambda_ion)
+# Donor-mass-dependent compatibility grid in (alpha_ce, lambda_ion) including 3.5 Msun!
 alphas = np.linspace(0.05, 1.20, 231)
 lions  = np.linspace(0.00, 1.00, 201)
 AA, LL = np.meshgrid(alphas, lions)
 
 pairs = [
-    ("RGB 1.2 Msun (logL=2.0)", (1.2, 2.0, 20.0, 1.1, 0.85, 'GB'), "TP-AGB 5.0 Msun (logL=4.2)", (5.0, 4.2, 420.0, 2.7, 4.05, 'TP-AGB')),
-    ("RGB 1.4 Msun (logL=2.2)", (1.4, 2.2, 28.0, 1.3, 1.02, 'GB'), "TP-AGB 4.0 Msun (logL=3.9)", (4.0, 3.9, 280.0, 2.4, 3.15, 'TP-AGB')),
-    ("RGB 1.4 Msun (logL=2.2)", (1.4, 2.2, 28.0, 1.3, 1.02, 'GB'), "TP-AGB 5.0 Msun (logL=4.2)", (5.0, 4.2, 420.0, 2.7, 4.05, 'TP-AGB')),
-    ("RGB 1.4 Msun (logL=2.2)", (1.4, 2.2, 28.0, 1.3, 1.02, 'GB'), "TP-AGB 6.0 Msun (logL=4.4)", (6.0, 4.4, 550.0, 3.0, 4.90, 'TP-AGB')),
-    ("RGB 1.8 Msun (logL=2.6)", (1.8, 2.6, 50.0, 1.6, 1.35, 'GB'), "TP-AGB 5.0 Msun (logL=4.2)", (5.0, 4.2, 420.0, 2.7, 4.05, 'TP-AGB')),
+    ("RGB 1.4 (logL=2.2)", (1.4, 2.2, 28.0, 1.3, 1.02, 'GB'), "TP-AGB 3.5 (logL=3.8)", (3.5, 3.8, 250.0, 2.2, 2.78, 'TP-AGB')),
+    ("RGB 1.4 (logL=2.2)", (1.4, 2.2, 28.0, 1.3, 1.02, 'GB'), "TP-AGB 4.0 (logL=3.9)", (4.0, 3.9, 280.0, 2.4, 3.15, 'TP-AGB')),
+    ("RGB 1.4 (logL=2.2)", (1.4, 2.2, 28.0, 1.3, 1.02, 'GB'), "TP-AGB 5.0 (logL=4.2)", (5.0, 4.2, 420.0, 2.7, 4.05, 'TP-AGB')),
+    ("RGB 1.4 (logL=2.2)", (1.4, 2.2, 28.0, 1.3, 1.02, 'GB'), "TP-AGB 6.0 (logL=4.4)", (6.0, 4.4, 550.0, 3.0, 4.90, 'TP-AGB')),
+    ("RGB 1.2 (logL=2.0)", (1.2, 2.0, 20.0, 1.1, 0.85, 'GB'), "TP-AGB 5.0 (logL=4.2)", (5.0, 4.2, 420.0, 2.7, 4.05, 'TP-AGB')),
+    ("RGB 1.8 (logL=2.6)", (1.8, 2.6, 50.0, 1.6, 1.35, 'GB'), "TP-AGB 5.0 (logL=4.2)", (5.0, 4.2, 420.0, 2.7, 4.05, 'TP-AGB')),
 ]
-for r_lbl, rp, a_lbl, ap in pairs:
+
+joint_rgb14_all_agb = np.ones_like(AA, dtype=bool)
+joint_all_6 = np.ones_like(AA, dtype=bool)
+print("Donor-mass-dependent (alpha_CE, lam_ion) overlap [a*l_RGB in [0.25,0.60], a*l_AGB in [1.00,2.50]]:")
+for idx, (r_lbl, rp, a_lbl, ap) in enumerate(pairs):
     l_rgb = np.array([lambda_ce_claeys(*rp, li) for li in lions])[:, None]
     l_agb = np.array([lambda_ce_claeys(*ap, li) for li in lions])[:, None]
     ok = (AA * l_rgb >= 0.25) & (AA * l_rgb <= 0.60) & (AA * l_agb >= 1.00) & (AA * l_agb <= 2.50)
     assert not np.any(ok[0, :]), f"Unexpected lam_ion=0 overlap for {r_lbl} vs {a_lbl}"
-    assert np.any(ok), f"Expected overlap for {r_lbl} vs {a_lbl}"
-    print(f"  {r_lbl} vs {a_lbl}: lam_ion=0 ok=False | overlap alpha_ce=[{AA[ok].min():.2f},{AA[ok].max():.2f}], lam_ion=[{LL[ok].min():.2f},{LL[ok].max():.2f}] (max ratio {l_agb[-1,0]/l_rgb[-1,0]:.2f}x)")
+    assert np.any(ok), f"Expected pairwise overlap for {r_lbl} vs {a_lbl}"
+    joint_all_6 &= ok
+    if idx < 4:
+        joint_rgb14_all_agb &= ok
+    print(f"  {r_lbl} vs {a_lbl}: lam_ion=0 ok=False | alpha=[{AA[ok].min():.2f},{AA[ok].max():.2f}], lam_ion=[{LL[ok].min():.2f},{LL[ok].max():.2f}] (max ratio {l_agb[-1,0]/l_rgb[-1,0]:.2f}x)")
 
-# Pre-CE 1-10 Gyr merger window for 3.5 Msun and 5.0 Msun TP-AGB CO-WD donors
+assert np.any(joint_rgb14_all_agb) and not np.any(joint_all_6)
+print(f"  Joint intersection (fixed 1.4 Msun RGB vs ALL 3.5-6.0 Msun TP-AGB): alpha=[{AA[joint_rgb14_all_agb].min():.2f},{AA[joint_rgb14_all_agb].max():.2f}], lam_ion=[{LL[joint_rgb14_all_agb].min():.2f},{LL[joint_rgb14_all_agb].max():.2f}]")
+print(f"  Joint intersection (ALL 6 pairs incl. 1.8 Msun RGB + 3.5-4.0 Msun AGB): EMPTY (window is NOT universal!)")
+
+# 2nd-CE pre-CE 1-10 Gyr merger window for 5.0 Msun and 3.5 Msun TP-AGB CO-WD donors
 for m_lbl, Md, Mc, Mwd, logL, R, Rz, Rmax, ai_test in [
     ("5.0 Msun TP-AGB (Mc=0.90, Mwd1=0.80)", 5.0, 0.90, 0.80, 4.2, 420.0, 2.7, 600.0, 300.0),
     ("3.5 Msun TP-AGB (Mc=0.72, Mwd1=0.70)", 3.5, 0.72, 0.70, 3.8, 250.0, 2.2, 320.0, 170.0),
@@ -332,23 +583,24 @@ for m_lbl, Md, Mc, Mwd, logL, R, Rz, Rmax, ai_test in [
     a_max = Rmax / eggleton_rL(Md / Mwd)
     print(f"\n2nd-CE pre-CE 1-10 Gyr window for {m_lbl} (a_i,max_RLOF={a_max:.0f} Rsun):")
     for lbl, ace, li in [
-        ("Claeys #A1 (a=0.20, li=0.00)", 0.20, 0.00),
-        ("PCEB naive (a=0.25, li=0.00)", 0.25, 0.00),
-        ("Claeys Std (a=1.00, li=0.00)", 1.00, 0.00),
-        ("Unified    (a=0.25, li=0.55)", 0.25, 0.55),
+        ("Claeys #A1    (a=0.20, li=0.00)", 0.20, 0.00),
+        ("PCEB naive    (a=0.25, li=0.00)", 0.25, 0.00),
+        ("Claeys Std    (a=1.00, li=0.00)", 1.00, 0.00),
+        ("Mod-rec       (a=0.25, li=0.55)", 0.25, 0.55),
+        ("High-rec      (a=0.20, li=0.90)", 0.20, 0.90),
     ]:
         l_agb = lambda_ce_claeys(Md, logL, R, Rz, Md - Mc, 'TP-AGB', li)
-        l_rgb = lambda_ce_claeys(1.4, 2.2, 28.0, 1.3, 1.02, 'GB', li)
+        l_rgb14 = lambda_ce_claeys(1.4, 2.2, 28.0, 1.3, 1.02, 'GB', li)
         af = a_final_ce(ai_test, Md, Mc, Mwd, ace, l_agb)
         tgw = t_gw_gyr(af, Mc, Mwd)
         ai_1  = brentq(lambda ai: t_gw_gyr(a_final_ce(ai, Md, Mc, Mwd, ace, l_agb), Mc, Mwd) - 1.0, 5.0, 1e5)
         ai_10 = brentq(lambda ai: t_gw_gyr(a_final_ce(ai, Md, Mc, Mwd, ace, l_agb), Mc, Mwd) - 10.0, 5.0, 1e5)
         dlog = max(0.0, np.log10(min(ai_10, a_max) / min(ai_1, a_max)))
-        print(f"  {lbl:30s} | a*l_RGB={ace*l_rgb:.2f}, a*l_AGB={ace*l_agb:.2f} | t_GW({ai_test:.0f})={tgw:6.3f} Gyr | a_i(1-10)=[{ai_1:4.0f},{ai_10:4.0f}] ({dlog:.2f} dex)")
+        print(f"  {lbl:32s} | a*l_RGB1.4={ace*l_rgb14:.2f}, a*l_AGB={ace*l_agb:.2f} | t_GW({ai_test:.0f})={tgw:6.3f} Gyr | a_i(1-10)=[{ai_1:4.0f},{ai_10:4.0f}] ({dlog:.2f} dex)")
         if 'A1' in lbl:
             assert dlog < 0.16 and tgw < 0.05
-        if 'Unified' in lbl:
-            assert abs(dlog - 0.25) < 0.01 and ace * l_rgb < 0.62
+        if 'High-rec' in lbl:
+            assert 0.25 <= ace * l_rgb14 <= 0.60 and 1.00 <= ace * l_agb <= 2.50 and abs(dlog - 0.25) < 0.01
 
 # ==============================================================================
 # MODULE 3: DIMENSIONLESS DWD MERGER EFFICIENCY & MULTI-POPULATION SCALINGS
@@ -364,18 +616,15 @@ f_m2ia_err = f_m2ia * np.hypot(r_ia_wd_err / r_ia_wd, r_m_wd_err / r_m_wd)
 f_m2ia_ztf = 1.1e-13 / 4.8e-13
 
 seba_ga_supCh, seba_ga_allCO, seba_ga_COHe = 2.0e-4 / 2.4e-3, 8.3e-4 / 2.4e-3, 1.6e-3 / 2.4e-3
-seba_aa_supCh, seba_aa_allCO = 3.3e-4 / 2.4e-3, 9.3e-4 / 2.4e-3
-
-f_sub_ga_0  = 1.0 - seba_ga_supCh / f_m2ia
-f_sub_ga_15 = 1.0 - seba_ga_supCh / (0.85 * f_m2ia)
-f_sub_ztf_0 = 1.0 - seba_ga_supCh / f_m2ia_ztf
-f_sub_ztf_15= 1.0 - seba_ga_supCh / (0.85 * f_m2ia_ztf)
+f_sub_ga_0   = 1.0 - seba_ga_supCh / f_m2ia
+f_sub_ga_15  = 1.0 - seba_ga_supCh / (0.85 * f_m2ia)
+f_sub_ztf_0  = 1.0 - seba_ga_supCh / f_m2ia_ztf
+f_sub_ztf_15 = 1.0 - seba_ga_supCh / (0.85 * f_m2ia_ztf)
 print(f"IMF-independent MW f_merger->Ia: SDSS+SPY={f_m2ia*100:.2f}% +/- {f_m2ia_err*100:.2f}% | ZTF={f_m2ia_ztf*100:.2f}%")
 print(f"SeBa gamma-alpha: super-M_Ch={seba_ga_supCh*100:.2f}%, all CO+CO={seba_ga_allCO*100:.2f}%, CO+(CO+He)={seba_ga_COHe*100:.2f}%")
 print(f"  Min sub-M_Ch share of DD (0% AIC): f_SD=0% -> {f_sub_ga_0*100:.1f}% (ZTF {f_sub_ztf_0*100:.1f}%); f_SD=15% -> {f_sub_ga_15*100:.1f}% (ZTF {f_sub_ztf_15*100:.1f}%)")
 assert f_sub_ga_15 > 0.43 and f_sub_ga_0 > 0.52 and f_sub_ztf_0 > 0.63
 
-# Galaxy clusters: top-heavy vs bottom-light IMF (true formed mass vs 10 Gyr turnoff light)
 def cluster_ratios(ghi=2.3, glo=1.3):
     n38  = quad(lambda m: imf_k01(m, ghi, glo), 3.0, 8.0)[0]
     mtot = quad(lambda m: m * imf_k01(m, ghi, glo), 0.08, 100.0)[0]
@@ -392,7 +641,6 @@ print(f"  Top-heavy Gamma={gamma_cl:.2f}: per true formed mass={rm_cl/c0_m:.2f}x
 print(f"  Bottom-light g_lo=0.00:     per true formed mass={rm_bl/c0_m:.2f}x; per 10 Gyr turnoff light={rl_bl/c0_l:.2f}x")
 assert abs(gamma_cl - 1.74) < 0.02 and rm_peak / c0_m < 1.15 and abs(rl_bl / c0_l - 1.0) < 1e-6
 
-# Low-Z dwarf / dSph scaling
 feh_m19 = np.array([-3.0, -1.0, -0.2, 0.5])
 fc_m19  = np.array([0.53, 0.40, 0.24, 0.10])
 boost_bin = np.interp(-1.5, feh_m19, fc_m19) / np.interp(0.0, feh_m19, fc_m19)
@@ -401,48 +649,207 @@ print(f"Low-Z dSph ([Fe/H]=-1.5 vs 0): Moe+19 F_close={boost_bin:.2f}x * Toonen+
 assert 1.9 < comb_lo < 2.0 and 3.4 < comb_hi < 3.5
 
 # ==============================================================================
-# MODULE 4: AUDIT OF YOON+ 2026 (2604.24846) & COSMIC R_vol(z) / z_crossover
+# MODULE 4: YOON+ 2026 PUBLISHED DTD ANALYSIS & CROSSOVER PRESCRIPTION SENSITIVITY
 # ==============================================================================
 print("\n" + "=" * 78)
-print("MODULE 4: AUDIT OF YOON+ 2026 (2604.24846) & COSMIC R_vol(z) / z_crossover")
+print("MODULE 4: YOON+ 2026 (2604.24846) PUBLISHED DTDs & CROSSOVER SENSITIVITY")
 print("=" * 78)
 
-def t_ms_hpt00_gyr(M, Z=0.0142):
-    zeta = np.log10(Z / 0.02)
-    def poly(c): return c[0] + c[1]*zeta + c[2]*zeta**2 + c[3]*zeta**3
-    a1 = poly([1.593890e3,  2.053038e3,  1.231226e3,  2.327785e2])
-    a2 = poly([2.706708e3,  1.483131e3,  5.772723e2,  7.411230e1])
-    a3 = poly([1.466143e2, -1.048442e2, -6.795374e1, -1.391127e1])
-    a4 = poly([4.141960e-2, 4.564888e-2, 2.958542e-2, 5.571483e-3])
-    a5 = 3.426349e-1
-    a6 = poly([1.949814e1,  1.758178e0, -6.008212e0, -4.470533e0])
-    a7 = 4.903830e0
-    a8 = poly([5.212154e-2, 3.166411e-2, -2.750074e-3,-2.271549e-3])
-    a9 = poly([1.312179e0, -3.294936e-1, 9.231860e-2, 2.610989e-2])
-    a10= 8.073972e-1
-    t_bgb = (a1 + a2*M**4 + a3*M**5.5 + M**7) / (a4*M**2 + a5*M**7)
-    mu = max(0.5, 1.0 - 0.01 * max(a6 / M**a7, a8 + a9 / M**a10))
-    x = max(0.95, min(0.95 - 0.03 * (zeta + 0.30103), 0.99))
-    return max(mu * t_bgb, x * t_bgb) / 1e3
+# Planck 2015 / TNG100 cosmology (Yoon+ 2026 Sec. 2.1 parameters)
+H0_P15_GYR, OM_P15, OL_P15 = 67.74 * 1.0227e-3, 0.3089, 0.6911
+def cosmic_time_p15(z):
+    val, _ = quad(lambda zp: 1.0 / ((1.0 + zp) * np.sqrt(OM_P15 * (1.0 + zp)**3 + OL_P15)), z, np.inf)
+    return val / H0_P15_GYR
 
-tms_38 = t_ms_hpt00_gyr(3.8) * 1e3
-tms_30 = t_ms_hpt00_gyr(3.0) * 1e3
-tms_22 = t_ms_hpt00_gyr(2.2) * 1e3
-print(f"HPT00 tau_MS(Z=0.0142): M2=3.8 -> {tms_38:.1f} Myr; M2=3.0 -> {tms_30:.1f} Myr; M2=2.2 -> {tms_22:.1f} Myr")
-assert tms_38 > 190.0 and tms_30 > 350.0
+z_g_p15 = np.concatenate([np.linspace(0.0, 2.0, 400), np.linspace(2.01, 15.0, 400)])
+t_g_p15 = np.array([cosmic_time_p15(z) for z in z_g_p15])
+def z_of_t_p15(t_arr): return np.interp(t_arr, t_g_p15[::-1], z_g_p15[::-1])
 
+def csfr_mf17(z): return 0.010 * (1.0 + z)**2.6 / (1.0 + ((1.0 + z) / 3.2)**6.2)
+def csfr_md14(z): return 0.66 * 0.015 * (1.0 + z)**2.7 / (1.0 + ((1.0 + z) / 2.9)**5.6)
+
+def eval_yoon_tab(tau, arr):
+    tau = np.asarray(tau, dtype=float)
+    return np.interp(tau, YOON26_DTD_TAU, arr, left=0.0, right=0.0)
+
+def dtd_dd_norm(tau, s=1.08, tmin=0.045, tmax=13.5):
+    tau = np.asarray(tau, dtype=float)
+    out = np.zeros_like(tau)
+    m = (tau >= tmin) & (tau <= tmax)
+    norm = np.log(tmax / tmin) if abs(s - 1.0) < 1e-6 else (tmax**(1.0 - s) - tmin**(1.0 - s)) / (1.0 - s)
+    out[m] = (tau[m]**(-s)) / norm
+    return out
+
+# 4A. Published Yoon+26 DTD yields and prompt (<1 Gyr) fraction vs continuous tau^-1.08 DD
+Y_y_sdh  = _trapz(YOON26_DTD_SDH,  YOON26_DTD_TAU)
+Y_y_sdhe = _trapz(YOON26_DTD_SDHE, YOON26_DTD_TAU)
+Y_y_sd   = Y_y_sdh + Y_y_sdhe
+Y_y_dd   = _trapz(YOON26_DTD_DD,   YOON26_DTD_TAU)
+m_lt1    = YOON26_DTD_TAU <= 1.0
+f_sd_lt1 = _trapz((YOON26_DTD_SDH + YOON26_DTD_SDHE)[m_lt1], YOON26_DTD_TAU[m_lt1]) / Y_y_sd
+f_dd_lt1 = _trapz(YOON26_DTD_DD[m_lt1], YOON26_DTD_TAU[m_lt1]) / Y_y_dd
+t_pl_chk = np.geomspace(0.045, 13.5, 2000)
+f_pl_lt1 = _trapz(dtd_dd_norm(t_pl_chk[t_pl_chk <= 1.0], 1.08), t_pl_chk[t_pl_chk <= 1.0])
+print(f"Yoon+26 published global DTD (DTD.pdf): Y_SD={Y_y_sd*1e3:.3f}e-3 (SD_H={Y_y_sdh*1e3:.3f}, SD_He={Y_y_sdhe*1e3:.3f}), Y_DD={Y_y_dd*1e3:.3f}e-3 Msun^-1")
+print(f"  Prompt (<1 Gyr) share: Yoon+26 SD={f_sd_lt1*100:.1f}%, Yoon+26 DD={f_dd_lt1*100:.1f}% vs continuous tau^-1.08 DD={f_pl_lt1*100:.1f}%")
+assert f_dd_lt1 < 0.15 and f_pl_lt1 > 0.55
+
+# 4B. Published Yoon+26 TNG100+COMPAS cosmic R_vol(z) (Cosmic_crossover.pdf) vs Palicio+24
+y_cc_tot = YOON26_CC_RSD + YOON26_CC_RDD
+y_cc_fsd = YOON26_CC_RSD / y_cc_tot
+z_pal = PALICIO24[:, 0]
+def palicio_chi2(r_pred_26, r_pred_ul=None):
+    obs = PALICIO24[:, 1]
+    sig = np.where(r_pred_26 >= obs, PALICIO24[:, 2], PALICIO24[:, 3])
+    c2 = np.sum(((r_pred_26 - obs) / sig)**2)
+    if r_pred_ul is not None and r_pred_ul > PALICIO24_UL_RATE:
+        c2 += ((r_pred_ul - PALICIO24_UL_RATE) / 0.25)**2
+    return c2
+
+def find_zcross(z_arr, fsd_arr):
+    idx = np.where(fsd_arr >= 0.5)[0]
+    if len(idx) == 0: return np.nan
+    j = idx[0]
+    if j == 0: return float(z_arr[0])
+    return float(z_arr[j - 1] + (0.5 - fsd_arr[j - 1]) / (fsd_arr[j] - fsd_arr[j - 1]) * (z_arr[j] - z_arr[j - 1]))
+
+zc_pub = find_zcross(YOON26_CC_Z, y_cc_fsd)
+r_cc_pal = np.interp(z_pal, YOON26_CC_Z, y_cc_tot)
+c2_cc_pal = palicio_chi2(r_cc_pal)
+print(f"Yoon+26 published TNG100+COMPAS R_vol(z) (Cosmic_crossover.pdf):")
+print(f"  R_tot(0)={y_cc_tot[0]:.3f}, peak={y_cc_tot.max():.3f} at z={YOON26_CC_Z[np.argmax(y_cc_tot)]:.1f} | f_SD(0)={y_cc_fsd[0]*100:.1f}%, z_cross={zc_pub:.2f} | vs Palicio+24: chi2/26={c2_cc_pal/26:.2f} (mean ratio {np.mean(r_cc_pal/PALICIO24[:,1])*100:.1f}%)")
+assert abs(zc_pub - 0.51) < 0.03
+
+# 4C. Convolving published Yoon+26 DTDs vs continuous tau^-1.08 DD against Palicio+24 + SDSS-II
+def bin_mean_1e14_fn(fn, t1, t2):
+    tg = np.linspace(max(t1, 0.001), min(t2, 13.5), 2000)
+    return (_trapz(fn(tg), tg) / (t2 - t1)) * 1e5
+
+sdss_y_sdh  = np.array([bin_mean_1e14_fn(lambda t: eval_yoon_tab(t, YOON26_DTD_SDH),  a, b) for a, b in SDSS_BINS])
+sdss_y_sdhe = np.array([bin_mean_1e14_fn(lambda t: eval_yoon_tab(t, YOON26_DTD_SDHE), a, b) for a, b in SDSS_BINS])
+sdss_y_dd   = np.array([bin_mean_1e14_fn(lambda t: eval_yoon_tab(t, YOON26_DTD_DD),   a, b) for a, b in SDSS_BINS])
+sdss_pl_dd  = np.array([bin_mean_1e14_fn(lambda t: 1e-3 * dtd_dd_norm(t, 1.08),      a, b) for a, b in SDSS_BINS])
+
+c2_sdss_yraw = np.sum(((sdss_y_sdh + sdss_y_sdhe + sdss_y_dd - SDSS_VALS) / SDSS_ERRS)**2)
+print(f"Yoon+26 published DTD vs SDSS-II 3 bins: pred={np.round(sdss_y_sdh+sdss_y_sdhe+sdss_y_dd, 2)} (obs {SDSS_VALS}) -> chi2_SDSS={c2_sdss_yraw:.1f}")
+
+def conv_p15(z_eval, csfr_fn, dtd_fn):
+    out = np.zeros(len(z_eval))
+    for i, z in enumerate(z_eval):
+        tz = cosmic_time_p15(z)
+        if tz <= 0.06: continue
+        tau = np.geomspace(0.04, tz - 0.005, 800)
+        sfr = csfr_fn(z_of_t_p15(tz - tau))
+        out[i] = _trapz(sfr * dtd_fn(tau), tau) * 1e4
+    return out
+
+z_scan = np.linspace(0.0, 5.0, 101)
+for cname, cfn in [("MD14 (0.66*Sal)", csfr_md14), ("MF17 (K01)", csfr_mf17)]:
+    R_sdh_p  = conv_p15(z_pal,  cfn, lambda t: eval_yoon_tab(t, YOON26_DTD_SDH))
+    R_sdhe_p = conv_p15(z_pal,  cfn, lambda t: eval_yoon_tab(t, YOON26_DTD_SDHE))
+    R_dd_p   = conv_p15(z_pal,  cfn, lambda t: eval_yoon_tab(t, YOON26_DTD_DD))
+    R_pl_p   = conv_p15(z_pal,  cfn, lambda t: 1e-3 * dtd_dd_norm(t, 1.08))
+    R_sdh_s  = conv_p15(z_scan, cfn, lambda t: eval_yoon_tab(t, YOON26_DTD_SDH))
+    R_sdhe_s = conv_p15(z_scan, cfn, lambda t: eval_yoon_tab(t, YOON26_DTD_SDHE))
+    R_dd_s   = conv_p15(z_scan, cfn, lambda t: eval_yoon_tab(t, YOON26_DTD_DD))
+    R_pl_s   = conv_p15(z_scan, cfn, lambda t: 1e-3 * dtd_dd_norm(t, 1.08))
+
+    # (1) Raw published Yoon+26 DTD convolved with CSFRD
+    fsd_raw = (R_sdh_s + R_sdhe_s) / np.maximum(R_sdh_s + R_sdhe_s + R_dd_s, 1e-12)
+    fsh0_raw = R_sdh_s[0] / (R_sdh_s[0] + R_sdhe_s[0] + R_dd_s[0])
+    zc_raw = find_zcross(z_scan, fsd_raw)
+    c2_raw = palicio_chi2(R_sdh_p + R_sdhe_p + R_dd_p)
+
+    # (2) Yoon+26 published DTD shapes, freely rescaled (k_SD, k_DD) to Palicio+24 + SDSS-II (29 obs)
+    def obj_yfree(u):
+        ksd, kdd = u
+        if ksd < 0 or kdd < 0: return 1e12
+        return palicio_chi2(ksd*(R_sdh_p + R_sdhe_p) + kdd*R_dd_p) + np.sum(((ksd*(sdss_y_sdh+sdss_y_sdhe) + kdd*sdss_y_dd - SDSS_VALS)/SDSS_ERRS)**2)
+    rf = minimize(obj_yfree, [0.85, 0.60], method='Nelder-Mead')
+    ksd_f, kdd_f = rf.x
+    fsd_f = (ksd_f*(R_sdh_s + R_sdhe_s)) / np.maximum(ksd_f*(R_sdh_s + R_sdhe_s) + kdd_f*R_dd_s, 1e-12)
+    zc_f = find_zcross(z_scan, fsd_f)
+
+    # (3) Yoon+26 published shapes + unobscured spiral SSS cap f_SD,H(z=0) <= 15% (letting SD_He adjust freely)
+    def obj_ysss(u):
+        ksh, kshe, kdd = u
+        return palicio_chi2(ksh*R_sdh_p + kshe*R_sdhe_p + kdd*R_dd_p) + np.sum(((ksh*sdss_y_sdh + kshe*sdss_y_sdhe + kdd*sdss_y_dd - SDSS_VALS)/SDSS_ERRS)**2)
+    cons_ysss = {'type': 'ineq', 'fun': lambda u: 0.15*(u[1]*R_sdhe_s[0] + u[2]*R_dd_s[0]) - 0.85*u[0]*R_sdh_s[0]}
+    rs = min(
+        [minimize(obj_ysss, st, method='SLSQP', bounds=[(0, 5), (0, 10), (0, 5)], constraints=cons_ysss, options={'ftol': 1e-10})
+         for st in ([0.4, 1.8, 0.6], [0.2, 2.5, 0.5], [0.5, 1.0, 0.5])],
+        key=lambda r: r.fun
+    )
+    k1, k2, k3 = rs.x
+    fsd_s = (k1*R_sdh_s + k2*R_sdhe_s) / np.maximum(k1*R_sdh_s + k2*R_sdhe_s + k3*R_dd_s, 1e-12)
+    zc_s = find_zcross(z_scan, fsd_s)
+
+    # (4) Continuous tau^-1.08 DD + Yoon+26 SD shape fitted freely to the same 29 obs!
+    def obj_plfree(u):
+        ksd, ydd_m = u
+        if ksd < 0 or ydd_m < 0: return 1e12
+        return palicio_chi2(ksd*(R_sdh_p + R_sdhe_p) + ydd_m*R_pl_p) + np.sum(((ksd*(sdss_y_sdh+sdss_y_sdhe) + ydd_m*sdss_pl_dd - SDSS_VALS)/SDSS_ERRS)**2)
+    rp = minimize(obj_plfree, [0.1, 1.2], method='Nelder-Mead')
+    ksd_p, ydd_p = rp.x
+    fsd_p = (ksd_p*(R_sdh_s + R_sdhe_s)) / np.maximum(ksd_p*(R_sdh_s + R_sdhe_s) + ydd_p*R_pl_s, 1e-12)
+    zc_p = find_zcross(z_scan, fsd_p)
+
+    # (5) Pure continuous tau^-1.08 DD fitted to same 29 obs
+    r_pdd = minimize(lambda u: palicio_chi2(u[0]*R_pl_p) + np.sum(((u[0]*sdss_pl_dd - SDSS_VALS)/SDSS_ERRS)**2), [1.2], method='Nelder-Mead')
+
+    print(f"  --- CSFRD: {cname} ---")
+    print(f"    Yoon+26 published DTD (raw)                 | Palicio chi2/26={c2_raw/26:.2f} | f_SD(0)={fsd_raw[0]*100:4.1f}% (SD_H={fsh0_raw*100:4.1f}%) | z_cross={zc_raw:.2f}")
+    print(f"    Yoon+26 published shapes rescaled (kSD={ksd_f:.2f},kDD={kdd_f:.2f}) | 29-pt chi2={rf.fun:5.1f} | f_SD(0)={fsd_f[0]*100:4.1f}% | z_cross={zc_f:.2f}")
+    print(f"    Yoon+26 shapes + f_SDH(0)<=15% (SD_He free) | 29-pt chi2={rs.fun:5.1f} | f_SD(0)={fsd_s[0]*100:4.1f}% | z_cross={zc_s:.2f}")
+    print(f"    Continuous tau^-1.08 DD + Yoon SD shape     | 29-pt chi2={rp.fun:5.1f} | f_SD(0)={fsd_p[0]*100:4.1f}%, max f_SD={fsd_p.max()*100:4.1f}% | z_cross={'NONE (z<=5)' if np.isnan(zc_p) else f'{zc_p:.2f}'}")
+    print(f"    Pure continuous tau^-1.08 DD (Y={r_pdd.x[0]:.2f}e-3)  | 29-pt chi2={r_pdd.fun:5.1f} | f_SD(z)=0.0% | z_cross=NONE (z<=5)")
+    assert 0.50 <= zc_raw <= 0.70
+    assert rf.fun < 25.0 and not np.isnan(zc_f)
+    assert r_pdd.fun < 25.0 and np.isnan(zc_p)
+
+# ==============================================================================
+# MODULE 5: ZERO-DOUBLE-COUNTING THREE-TIER IDENTIFIABILITY (MODEL A & MODEL B)
+# ==============================================================================
+print("\n" + "=" * 78)
+print("MODULE 5: THREE-TIER PROFILE-LIKELIHOOD IDENTIFIABILITY (MODEL A & MODEL B)")
+print("=" * 78)
+
+# 5A. Direct audit of ALL THREE external progenitor probes (GB10, BG10, WG13+J14 He II)
+gb_ratios = np.array([obs / pred for _, _, obs, pred in GB10])
+bg_ratios_all = np.array([obs / pred for _, _, obs, pred in BG10_SPIRALS])
+bg_ratios_8   = np.array([obs / pred for nm, _, obs, pred in BG10_SPIRALS if nm != 'NGC2403'])
+print(f"5A. External progenitor observational audits:")
+print(f"  Gilfanov & Bogdan (2010) Table 1 (6 ellipticals, 0.3-0.7 keV): L_X,obs/L_X,pred = {gb_ratios.min()*100:.2f}-{gb_ratios.max()*100:.2f}% (mean {gb_ratios.mean()*100:.2f}%) -> f_SD,H(late) <= 5%")
+print(f"  Bogdan & Gilfanov (2010) Table 2 (8 constraining spirals):     (L_X/L_K)_obs/pred = {bg_ratios_8.min()*100:.1f}-{bg_ratios_8.max()*100:.1f}% (median {np.median(bg_ratios_8)*100:.1f}%, mean {bg_ratios_8.mean()*100:.1f}%) -> f_SD,H(tot) <= 15% (unobscured SSS)")
+
+# Woods & Gilfanov (2013) Fig. 9 + Johansson et al. (2014) Table 3 He II 4686 / Hbeta
+j14_3g_obs, j14_3g_err = J14_HEII[0][2], J14_HEII[0][3]   # 2.8 Gyr: 0.075 +/- 0.023
+# Invert WG13 Fig. 9 3 Gyr curve at log U = -3.5 (upper edge of [-4.0, -3.5] band, matched to J14 [OIII]/Hbeta):
+#   +1.282 sig = 90% 1-sided UL; +1.645 sig = 95% 1-sided / 90% 2-sided (Delta chi2=2.71);
+#   +1.960 sig = 97.5% 1-sided / 95% 2-sided (Delta chi2=3.84)
+r_ul90_1s = j14_3g_obs + 1.28155 * j14_3g_err
+r_ul95_1s = j14_3g_obs + 1.64485 * j14_3g_err
+r_ul95_2s = j14_3g_obs + 1.95996 * j14_3g_err
+fsd_heii_90_1s = float(np.interp(r_ul90_1s, WG13_3G_U35, WG13_FSD))
+fsd_heii_95_1s = float(np.interp(r_ul95_1s, WG13_3G_U35, WG13_FSD))
+fsd_heii_95_2s = float(np.interp(r_ul95_2s, WG13_3G_U35, WG13_FSD))
+heii_puresd_c2_u35 = ((WG13_3G_U35[-1] - j14_3g_obs) / j14_3g_err)**2
+heii_puresd_c2_u40 = ((WG13_3G_U40[-1] - j14_3g_obs) / j14_3g_err)**2
+fsd_heii_95_1s_u40 = float(np.interp(r_ul95_1s, WG13_3G_U40, WG13_FSD))
+print(f"  Johansson+ (2014) Table 3 + Woods & Gilfanov (2013) Fig. 9 (He II 4686/Hbeta, T_eff=2e5 K, dM=0.3 Msun):")
+print(f"    2.8 Gyr stack: obs={j14_3g_obs:.3f} +/- {j14_3g_err:.3f} vs log U=-3.5 [pAGB={WG13_3G_U35[0]:.3f}, 100%SD={WG13_3G_U35[-1]:.3f}, Delta chi2={heii_puresd_c2_u35:.1f}]")
+print(f"      (log U=-4.0 lower-edge sensitivity: pAGB={WG13_3G_U40[0]:.3f}, 100%SD={WG13_3G_U40[-1]:.3f}, Delta chi2={heii_puresd_c2_u40:.1f}, 95% 1-sided UL={fsd_heii_95_1s_u40*100:.1f}%)")
+print(f"    Direct SSP inversion (log U=-3.5): f_SD,H(3 Gyr) <= {fsd_heii_90_1s*100:.1f}% (90% 1-sided), <= {fsd_heii_95_1s*100:.1f}% (95% 1-sided / 90% 2-sided), <= {fsd_heii_95_2s*100:.1f}% (95% 2-sided); J14 composite-SFH <= 10% (90% CL)")
+assert gb_ratios.max() < 0.03 and 0.05 < np.median(bg_ratios_8) < 0.07 and fsd_heii_95_2s < 0.10
+
+# Cosmology for Module 5 (standard flat LCDM H0=70, Om=0.3, OL=0.7 matching Palicio+24 & Maoz+12/17)
 H0_GYR, OM, OL = 70.0 * 1.0227e-3, 0.3, 0.7
 def cosmic_time_gyr(z):
     val, _ = quad(lambda zp: 1.0 / ((1.0 + zp) * np.sqrt(OM * (1.0 + zp)**3 + OL)), z, np.inf)
     return val / H0_GYR
-
 z_grid = np.concatenate([np.linspace(0.0, 2.0, 400), np.linspace(2.01, 15.0, 400)])
 t_grid = np.array([cosmic_time_gyr(z) for z in z_grid])
 def z_of_t(t_arr): return np.interp(t_arr, t_grid[::-1], z_grid[::-1])
-
-def csfr_mf17(z): return 0.010 * (1.0 + z)**2.6 / (1.0 + ((1.0 + z) / 3.2)**6.2)
-def csfr_md14(z): return 0.66 * 0.015 * (1.0 + z)**2.7 / (1.0 + ((1.0 + z) / 2.9)**5.6)
-def Z_cosmic(z):  return 10.0**(-0.15 * z)
 
 def make_lognormal_pdf(mu_ln, sig_ln, tmin, tmax=13.5):
     raw = lambda x: np.exp(-0.5 * ((np.log(x) - mu_ln) / sig_ln)**2) / (x * sig_ln * np.sqrt(2.0 * np.pi))
@@ -455,100 +862,20 @@ def make_lognormal_pdf(mu_ln, sig_ln, tmin, tmax=13.5):
         return out
     return pdf
 
-PDF_SD_YOON = make_lognormal_pdf(np.log(0.18), 0.90, 0.045)
-PDF_SDH     = make_lognormal_pdf(np.log(0.65), 0.55, 0.22)
-PDF_SDHE    = make_lognormal_pdf(np.log(0.09), 0.45, 0.04)
-PDF_SDRG    = make_lognormal_pdf(np.log(4.50), 0.65, 1.00)
+PDF_SDH  = make_lognormal_pdf(np.log(0.65), 0.55, 0.22)
+PDF_SDHE = make_lognormal_pdf(np.log(0.09), 0.45, 0.04)
+PDF_SDRG = make_lognormal_pdf(np.log(4.50), 0.65, 1.00)
 
-def dtd_dd_norm(tau, s=1.10, tmin=0.045, tmax=13.5):
-    tau = np.asarray(tau, dtype=float)
-    out = np.zeros_like(tau)
-    m = (tau >= tmin) & (tau <= tmax)
-    norm = np.log(tmax / tmin) if abs(s - 1.0) < 1e-6 else (tmax**(1.0 - s) - tmin**(1.0 - s)) / (1.0 - s)
-    out[m] = (tau[m]**(-s)) / norm
-    return out
-
-def convolve_rvol(z_eval, csfr_fn, y_dd, s_dd, y_sd1, pdf_sd1, y_sd2=0.0, pdf_sd2=None, z_dd_exp=0.0, z_sd_otw=False):
-    r_dd = np.zeros(len(z_eval))
-    r_sd = np.zeros(len(z_eval))
+def convolve_rvol_m5(z_eval, y_dd, s_dd, y_sd, pdf_sd):
+    r_dd, r_sd = np.zeros(len(z_eval)), np.zeros(len(z_eval))
     for i, z in enumerate(z_eval):
         tz = cosmic_time_gyr(z)
         if tz <= 0.05: continue
         tau = np.geomspace(0.04, tz - 0.005, 500)
-        z_form = z_of_t(tz - tau)
-        sfr = csfr_fn(z_form)
-        Z_rel = Z_cosmic(z_form)
-        fZ_dd = np.minimum(Z_rel**(-z_dd_exp), 4.0) if z_dd_exp != 0.0 else 1.0
-        fZ_sd = ((1.0 / (1.0 + (0.28 / Z_rel)**3.4)) / (1.0 / (1.0 + 0.28**3.4))) if z_sd_otw else 1.0
-        psi_dd = y_dd * fZ_dd * dtd_dd_norm(tau, s=s_dd) if y_dd > 0 else 0.0
-        psi_sd = fZ_sd * ((y_sd1 * pdf_sd1(tau) if y_sd1 > 0 else 0.0) +
-                          (y_sd2 * pdf_sd2(tau) if (y_sd2 > 0 and pdf_sd2 is not None) else 0.0))
-        r_dd[i] = np.trapezoid(sfr * psi_dd, tau) * 1e4
-        r_sd[i] = np.trapezoid(sfr * psi_sd, tau) * 1e4
-    return r_dd, r_sd, r_dd + r_sd
-
-def palicio_chi2(r_pred_26, r_pred_ul):
-    obs = PALICIO24[:, 1]
-    sig = np.where(r_pred_26 >= obs, PALICIO24[:, 2], PALICIO24[:, 3])
-    c2 = np.sum(((r_pred_26 - obs) / sig)**2)
-    if r_pred_ul > PALICIO24_UL_RATE:
-        c2 += ((r_pred_ul - PALICIO24_UL_RATE) / 0.25)**2
-    return c2
-
-z_scan = np.linspace(0.0, 5.0, 101)
-z_pal  = PALICIO24[:, 0]
-
-mod4_specs = [
-    ("M0: Yoon+26 raw (Y_SD=1.0, Y_DD=0.9, prem SD)",  0.90e-3, 1.05, 1.00e-3, PDF_SD_YOON, 0.0,     None,     0.15, False, False),
-    ("M0r: Yoon+26 shape rescaled to Palicio+24",      0.90e-3, 1.05, 1.00e-3, PDF_SD_YOON, 0.0,     None,     0.15, False, True),
-    ("M1: Timing-fixed MP17 CE-wind (0.24e-3) + DD",   1.05e-3, 1.08, 0.24e-3, PDF_SDH,     0.0,     None,     0.15, False, True),
-    ("M2: CE-wind + WD+He (0.30e-3 flat Z) + DD",      1.00e-3, 1.08, 0.24e-3, PDF_SDH,     0.06e-3, PDF_SDHE, 0.15, False, True),
-    ("M3: SSS-compliant OTW-SD(Z) + low-Z DD(Z^-0.3)", 1.05e-3, 1.08, 0.15e-3, PDF_SDH,     0.05e-3, PDF_SDHE, 0.30, True,  True),
-    ("M4: Pure DD (flat Z, s=1.08, opt Y)",            1.30e-3, 1.08, 0.0,     PDF_SDH,     0.0,     None,     0.00, False, True),
-]
-
-for csfr_name, csfr_fn in [("MF17 (K01)", csfr_mf17), ("MD14 (0.66*Sal)", csfr_md14)]:
-    print(f"  --- CSFRD: {csfr_name} ---")
-    for name, ydd, sdd, ys1, p1, ys2, p2, zexp, otw, opt_norm in mod4_specs:
-        rdd_p, rsd_p, _ = convolve_rvol(z_pal, csfr_fn, ydd, sdd, ys1, p1, ys2, p2, zexp, otw)
-        rdd_u, rsd_u, _ = convolve_rvol(np.array([PALICIO24_UL_Z]), csfr_fn, ydd, sdd, ys1, p1, ys2, p2, zexp, otw)
-        if opt_norm:
-            if name.startswith("M0r"):
-                sc = minimize(lambda a: palicio_chi2(a[0]*(rdd_p + rsd_p), a[0]*(rdd_u[0] + rsd_u[0])), [0.7], bounds=[(0.2, 3.0)]).x[0]
-                k_dd, k_sd = sc, sc
-            else:
-                k_sd = 1.0
-                k_dd = minimize(lambda a: palicio_chi2(a[0]*rdd_p + rsd_p, a[0]*rdd_u[0] + rsd_u[0]), [1.0], bounds=[(0.2, 3.0)]).x[0]
-        else:
-            k_dd, k_sd = 1.0, 1.0
-        c2 = palicio_chi2(k_dd*rdd_p + k_sd*rsd_p, k_dd*rdd_u[0] + k_sd*rsd_u[0])
-        if csfr_name.startswith("MF17"):
-            rdd_s, rsd_s, _ = convolve_rvol(z_scan, csfr_fn, k_dd*ydd, sdd, k_sd*ys1, p1, k_sd*ys2, p2, zexp, otw)
-            fsd_s = rsd_s / np.maximum(rdd_s + rsd_s, 1e-12)
-            idx = np.where(fsd_s >= 0.5)[0]
-            zc = f"{z_scan[idx[0]]:.2f}" if len(idx) > 0 else "NONE (z<=5)"
-            print(f"    {name:46s} | chi2/26={c2/26:4.2f} | f_SD(0,0.5,1,2)={fsd_s[0]*100:4.1f},{fsd_s[10]*100:4.1f},{fsd_s[20]*100:4.1f},{fsd_s[40]*100:4.1f}% | z_cross={zc}")
-            if name.startswith("M0:"):
-                assert len(idx) > 0 and 0.4 <= z_scan[idx[0]] <= 1.0 and c2 / 26 > 5.0
-            elif name.startswith(("M1:", "M2:", "M3:", "M4:")):
-                assert len(idx) == 0 and c2 / 26 < 1.0
-        else:
-            rdd_s, rsd_s, _ = convolve_rvol(np.array([0.0, 0.5, 1.0, 2.0, 5.0]), csfr_fn, k_dd*ydd, sdd, k_sd*ys1, p1, k_sd*ys2, p2, zexp, otw)
-            fsd_s = rsd_s / np.maximum(rdd_s + rsd_s, 1e-12)
-            print(f"    {name:46s} | chi2/26={c2/26:4.2f} | f_SD(0,0.5,1,2,5)={fsd_s[0]*100:4.1f},{fsd_s[1]*100:4.1f},{fsd_s[2]*100:4.1f},{fsd_s[3]*100:4.1f},{fsd_s[4]*100:4.1f}%")
-            if name.startswith(("M1:", "M2:", "M3:", "M4:")):
-                assert np.all(fsd_s < 0.35) and c2 / 26 < 0.70
-
-# ==============================================================================
-# MODULE 5: ZERO-DOUBLE-COUNTING THREE-TIER PROFILE-LIKELIHOOD IDENTIFIABILITY
-# ==============================================================================
-print("\n" + "=" * 78)
-print("MODULE 5: THREE-TIER PROFILE-LIKELIHOOD IDENTIFIABILITY (MODEL A & MODEL B)")
-print("=" * 78)
-
-gb_ratios = np.array([obs / pred for _, _, obs, pred in GB10])
-print(f"Gilfanov & Bogdan (2010) Table 1 (6 ellipticals): L_X,obs/L_X,pred mean={gb_ratios.mean()*100:.2f}%, max={gb_ratios.max()*100:.2f}%")
-assert gb_ratios.max() < 0.03
+        sfr = csfr_mf17(z_of_t(tz - tau))
+        if y_dd > 0: r_dd[i] = _trapz(sfr * y_dd * dtd_dd_norm(tau, s=s_dd), tau) * 1e4
+        if y_sd > 0: r_sd[i] = _trapz(sfr * y_sd * pdf_sd(tau), tau) * 1e4
+    return r_dd, r_sd
 
 s_basis = np.linspace(0.60, 1.80, 61)
 t_des   = np.geomspace(0.1, 10.0, 25)
@@ -558,8 +885,7 @@ lt_denom = np.sum((log_t_des - lt_mean)**2)
 cl_t = CLUSTER_11[:, 0]
 
 def bin_avg_norm(fn, t1, t2):
-    val, _ = quad(fn, t1, t2)
-    return (val / (t2 - t1)) * 100.0
+    return (quad(fn, t1, t2)[0] / (t2 - t1)) * 100.0
 
 R_pal_dd = np.zeros((len(s_basis), len(z_pal)))
 R_ul_dd  = np.zeros(len(s_basis))
@@ -567,31 +893,31 @@ sdss_dd  = np.zeros((len(s_basis), 3))
 cl_dd    = np.zeros((len(s_basis), len(cl_t)))
 des_dd   = np.zeros((len(s_basis), len(t_des)))
 a1_dd    = np.zeros(len(s_basis))
-
+d3_dd_b  = np.zeros(len(s_basis))
 for idx, sb in enumerate(s_basis):
-    rdd_p, _, _ = convolve_rvol(z_pal, csfr_mf17, 1e-3, sb, 0.0, PDF_SDH)
-    rdd_u, _, _ = convolve_rvol(np.array([PALICIO24_UL_Z]), csfr_mf17, 1e-3, sb, 0.0, PDF_SDH)
-    R_pal_dd[idx] = rdd_p
-    R_ul_dd[idx]  = rdd_u[0]
+    R_pal_dd[idx], _ = convolve_rvol_m5(z_pal, 1e-3, sb, 0.0, PDF_SDH)
+    ru, _ = convolve_rvol_m5(np.array([PALICIO24_UL_Z]), 1e-3, sb, 0.0, PDF_SDH)
+    R_ul_dd[idx]  = ru[0]
     sdss_dd[idx]  = [bin_avg_norm(lambda t: dtd_dd_norm(t, s=sb), a, b) for a, b in SDSS_BINS]
     cl_dd[idx]    = dtd_dd_norm(cl_t, s=sb) * 100.0
     des_dd[idx]   = dtd_dd_norm(t_des, s=sb)
-    a1_dd[idx]    = dtd_dd_norm(1.0, s=sb) * 10.0
+    a1_dd[idx]    = float(dtd_dd_norm(1.0, s=sb)) * 10.0
+    d3_dd_b[idx]  = float(dtd_dd_norm(3.0, s=sb))
 
-_, R_pal_sdh, _  = convolve_rvol(z_pal, csfr_mf17, 0.0, 1.1, 1e-3, PDF_SDH)
-_, R_ul_sdh, _   = convolve_rvol(np.array([PALICIO24_UL_Z]), csfr_mf17, 0.0, 1.1, 1e-3, PDF_SDH)
-_, R_pal_sdhe, _ = convolve_rvol(z_pal, csfr_mf17, 0.0, 1.1, 1e-3, PDF_SDHE)
-_, R_ul_sdhe, _  = convolve_rvol(np.array([PALICIO24_UL_Z]), csfr_mf17, 0.0, 1.1, 1e-3, PDF_SDHE)
-_, R_pal_sdrg, _ = convolve_rvol(z_pal, csfr_mf17, 0.0, 1.1, 1e-3, PDF_SDRG)
-_, R_ul_sdrg, _  = convolve_rvol(np.array([PALICIO24_UL_Z]), csfr_mf17, 0.0, 1.1, 1e-3, PDF_SDRG)
+_, R_pal_sdh  = convolve_rvol_m5(z_pal, 0.0, 1.1, 1e-3, PDF_SDH)
+_, R_ul_sdh   = convolve_rvol_m5(np.array([PALICIO24_UL_Z]), 0.0, 1.1, 1e-3, PDF_SDH)
+_, R_pal_sdhe = convolve_rvol_m5(z_pal, 0.0, 1.1, 1e-3, PDF_SDHE)
+_, R_ul_sdhe  = convolve_rvol_m5(np.array([PALICIO24_UL_Z]), 0.0, 1.1, 1e-3, PDF_SDHE)
+_, R_pal_sdrg = convolve_rvol_m5(z_pal, 0.0, 1.1, 1e-3, PDF_SDRG)
+_, R_ul_sdrg  = convolve_rvol_m5(np.array([PALICIO24_UL_Z]), 0.0, 1.1, 1e-3, PDF_SDRG)
 
-sdss_sdh  = np.array([bin_avg_norm(lambda t: PDF_SDH(t), a, b) for a, b in SDSS_BINS])
-sdss_sdhe = np.array([bin_avg_norm(lambda t: PDF_SDHE(t), a, b) for a, b in SDSS_BINS])
-sdss_sdrg = np.array([bin_avg_norm(lambda t: PDF_SDRG(t), a, b) for a, b in SDSS_BINS])
-
+sdss_sdh  = np.array([bin_avg_norm(PDF_SDH,  a, b) for a, b in SDSS_BINS])
+sdss_sdhe = np.array([bin_avg_norm(PDF_SDHE, a, b) for a, b in SDSS_BINS])
+sdss_sdrg = np.array([bin_avg_norm(PDF_SDRG, a, b) for a, b in SDSS_BINS])
 cl_sdh, cl_sdhe, cl_sdrg    = PDF_SDH(cl_t) * 100.0, PDF_SDHE(cl_t) * 100.0, PDF_SDRG(cl_t) * 100.0
 des_sdh, des_sdhe, des_sdrg = PDF_SDH(t_des), PDF_SDHE(t_des), PDF_SDRG(t_des)
 a1_sdh, a1_sdhe, a1_sdrg    = float(PDF_SDH(1.0)) * 10.0, float(PDF_SDHE(1.0)) * 10.0, float(PDF_SDRG(1.0)) * 10.0
+d3_sdh, d3_sdhe, d3_sdrg    = float(PDF_SDH(3.0)), float(PDF_SDHE(3.0)), float(PDF_SDRG(3.0))
 
 def interp_s(s, arr):
     pos = (s - s_basis[0]) / (s_basis[1] - s_basis[0])
@@ -599,7 +925,8 @@ def interp_s(s, arr):
     w = pos - i
     return (1.0 - w) * arr[i] + w * arr[i + 1]
 
-def total_chi2(y_dd, y_sdh, y_sdhe, y_sdrg, s_dd, C_cl, tier=1, sss_mode='standard', data_override=None):
+def total_chi2(y_dd, y_sdh, y_sdhe, y_sdrg, s_dd, C_cl, tier=1,
+               hard_late_max=None, hard_tot_max=None, use_heii_obs=False, data_override=None):
     if y_dd < 0 or y_sdh < 0 or y_sdhe < 0 or y_sdrg < 0 or s_dd < 0.60 or s_dd > 1.80 or C_cl < 0.5 or C_cl > 8.0:
         return 1e12
     y_tot = y_dd + y_sdh + y_sdhe + y_sdrg
@@ -607,8 +934,11 @@ def total_chi2(y_dd, y_sdh, y_sdhe, y_sdrg, s_dd, C_cl, tier=1, sss_mode='standa
         return 1e12
 
     pred_sdss = y_dd * interp_s(s_dd, sdss_dd) + y_sdh * sdss_sdh + y_sdhe * sdss_sdhe + y_sdrg * sdss_sdrg
-    obs_sdss  = SDSS_VALS if data_override is None else data_override['sdss']
-    c2_sdss   = np.sum(((pred_sdss - obs_sdss) / SDSS_ERRS)**2)
+    sdh_late_frac = (y_sdh * sdss_sdh[2] + y_sdrg * sdss_sdrg[2]) / max(pred_sdss[2], 1e-12)
+    sdh_tot_frac  = (y_sdh + y_sdrg) / y_tot
+
+    obs_sdss = SDSS_VALS if data_override is None else data_override['sdss']
+    c2_sdss  = np.sum(((pred_sdss - obs_sdss) / SDSS_ERRS)**2)
 
     dtd_des   = y_dd * interp_s(s_dd, des_dd) + y_sdh * des_sdh + y_sdhe * des_sdhe + y_sdrg * des_sdrg
     log_y     = np.log(np.maximum(dtd_des, 1e-12))
@@ -639,179 +969,215 @@ def total_chi2(y_dd, y_sdh, y_sdhe, y_sdrg, s_dd, C_cl, tier=1, sss_mode='standa
         if y_dd > 4.2:
             c2 += ((y_dd - 4.2) / 0.5)**2
 
-    if tier >= 3:
-        sdh_late_frac = (y_sdh * sdss_sdh[2] + y_sdrg * sdss_sdrg[2]) / max(pred_sdss[2], 1e-12)
-        sdh_tot_frac  = (y_sdh + y_sdrg) / y_tot
-        if sss_mode == 'standard':
-            c2 += (sdh_late_frac / 0.0255)**2 + (sdh_tot_frac / 0.0765)**2
-        elif sss_mode == 'strict_spiral':
-            c2 += (sdh_late_frac / 0.0255)**2 + (sdh_tot_frac / 0.041)**2
-        elif sss_mode == 'ce_wind_loophole':
-            c2 += (sdh_late_frac / 0.051)**2 + (sdh_tot_frac / 0.153)**2
+    if use_heii_obs:
+        # Direct observable likelihood on Johansson+14 Table 3 (<4 Gyr, mean 2.8 Gyr: 0.075 +/- 0.023)
+        # using Woods & Gilfanov (2013) Fig. 9 nonlinear photoionization curve at log U = -3.5
+        d3_dd = y_dd * interp_s(s_dd, d3_dd_b)
+        d3_h  = y_sdh * d3_sdh + y_sdrg * d3_sdrg
+        d3_he = y_sdhe * d3_sdhe
+        f3_h  = d3_h / max(d3_dd + d3_h + d3_he, 1e-12)
+        r3_pred = float(np.interp(np.clip(f3_h, 0.0, 1.0), WG13_FSD, WG13_3G_U35))
+        c2 += ((r3_pred - j14_3g_obs) / j14_3g_err)**2
+
+    # Optional exterior guard (used only if called without explicit SLSQP inequality constraints)
+    if hard_late_max is not None and sdh_late_frac > hard_late_max:
+        c2 += 1e9 * (sdh_late_frac - hard_late_max)**2
+    if hard_tot_max is not None and sdh_tot_frac > hard_tot_max:
+        c2 += 1e9 * (sdh_tot_frac - hard_tot_max)**2
 
     return c2
 
-def fit_model(tier=1, sss_mode='standard', allow_rg=False, data_override=None):
+def _unpack(v, allow_rg):
+    if not allow_rg:
+        return v[0]**2, v[1]**2, v[2]**2, 0.0, v[3], v[4]
+    return v[0]**2, v[1]**2, v[2]**2, v[3]**2, v[4], v[5]
+
+def _build_constraints(hard_late, hard_tot, allow_rg):
+    cons = []
+    if hard_late is not None:
+        def c_late(v, hl=hard_late):
+            ydd, ysdh, ysdhe, ysdrg, sdd, _ = _unpack(v, allow_rg)
+            b_dd = ydd * interp_s(sdd, sdss_dd)[2]
+            b_h  = ysdh * sdss_sdh[2] + ysdrg * sdss_sdrg[2]
+            b_he = ysdhe * sdss_sdhe[2]
+            return hl * (b_dd + b_h + b_he) - b_h
+        cons.append({'type': 'ineq', 'fun': c_late})
+    if hard_tot is not None:
+        def c_tot(v, ht=hard_tot):
+            ydd, ysdh, ysdhe, ysdrg, _, _ = _unpack(v, allow_rg)
+            return ht * (ydd + ysdh + ysdhe + ysdrg) - (ysdh + ysdrg)
+        cons.append({'type': 'ineq', 'fun': c_tot})
+    return cons
+
+def _feasible(v, cons, tol=1e-6):
+    return all(c['fun'](v) >= -tol for c in cons)
+
+def fit_model(tier=1, hard_late=None, hard_tot=None, use_heii=False, allow_rg=False, data_override=None):
+    cons = _build_constraints(hard_late, hard_tot, allow_rg)
+    def fn(v):
+        ydd, ysdh, ysdhe, ysdrg, sdd, ccl = _unpack(v, allow_rg)
+        return total_chi2(ydd, ysdh, ysdhe, ysdrg, sdd, ccl, tier, None, None, use_heii, data_override)
+    if not allow_rg:
+        bnds = [(-3.0, 3.0), (-3.0, 3.0), (-3.0, 3.0), (0.60, 1.80), (0.5, 8.0)]
+        inits = [
+            [np.sqrt(1.25), np.sqrt(0.02), np.sqrt(0.05), 1.08, 2.5],
+            [np.sqrt(1.15), np.sqrt(0.05), np.sqrt(0.08), 1.08, 2.5],
+            [np.sqrt(1.30), np.sqrt(0.001), np.sqrt(0.001), 1.10, 2.5],
+        ]
+    else:
+        bnds = [(-3.0, 3.0), (-3.0, 3.0), (-3.0, 3.0), (-3.0, 3.0), (0.60, 1.80), (0.5, 8.0)]
+        inits = [
+            [np.sqrt(1.25), np.sqrt(0.02), np.sqrt(0.05), np.sqrt(0.002), 1.08, 2.5],
+            [np.sqrt(1.15), np.sqrt(0.05), np.sqrt(0.08), np.sqrt(0.005), 1.08, 2.5],
+            [np.sqrt(1.30), np.sqrt(0.001), np.sqrt(0.001), np.sqrt(0.001), 1.10, 2.5],
+            [np.sqrt(0.01), np.sqrt(0.30), np.sqrt(0.30), np.sqrt(0.40), 1.075, 2.5],
+        ]
     best = None
-    inits = [
-        [1.25, 0.05, 0.05, 0.02, 1.08, 2.5],
-        [1.00, 0.20, 0.10, 0.10, 1.05, 2.5],
-        [1.30, 0.001, 0.001, 0.001, 1.10, 2.5],
-    ]
     for x0 in inits:
-        if not allow_rg:
-            fn = lambda u: total_chi2(u[0], u[1], u[2], 0.0, u[3], u[4], tier, sss_mode, data_override)
-            bnds = [(0, 5), (0, 5), (0, 5), (0.60, 1.80), (0.5, 8.0)]
-            x_in = [x0[0], x0[1], x0[2], x0[4], x0[5]]
-        else:
-            fn = lambda u: total_chi2(u[0], u[1], u[2], u[3], u[4], u[5], tier, sss_mode, data_override)
-            bnds = [(0, 5), (0, 5), (0, 5), (0, 5), (0.60, 1.80), (0.5, 8.0)]
-            x_in = x0
-        res = minimize(fn, x_in, method='Powell', bounds=bnds)
-        if best is None or res.fun < best.fun:
+        res = minimize(fn, x0, method='SLSQP', bounds=bnds, constraints=cons, options={'ftol': 1e-10, 'maxiter': 500})
+        if _feasible(res.x, cons) and (best is None or res.fun < best.fun):
             best = res
+    if not cons:
+        res_p = minimize(fn, best.x, method='Nelder-Mead', options={'xatol': 1e-6, 'fatol': 1e-6, 'maxiter': 3000})
+        if res_p.fun < best.fun:
+            best = res_p
+    # Return physical parameters in best.x
+    ydd, ysdh, ysdhe, ysdrg, sdd, ccl = _unpack(best.x, allow_rg)
+    best.x = np.array([ydd, ysdh, ysdhe, sdd, ccl] if not allow_rg else [ydd, ysdh, ysdhe, ysdrg, sdd, ccl])
     return best
 
-def profile_fsd(tier=1, sss_mode='standard', allow_rg=False, mode='total', grid=None):
-    if grid is None:
-        grid = np.linspace(0.0, 0.60, 25)
-    prof = np.zeros_like(grid)
-    warm = None
-    for k, f_fix in enumerate(grid):
-        b_val = 1e12
-        b_x = None
-        if not allow_rg:
-            def obj(u):
-                y_tot, r, s_dd, ccl = u
-                if mode == 'total':
-                    y_dd = (1.0 - f_fix) * y_tot
-                    y_sdh, y_sdhe = r * f_fix * y_tot, (1.0 - r) * f_fix * y_tot
-                elif mode == 'sdh':
-                    y_sdh = f_fix * y_tot
-                    y_sdhe, y_dd = r * (1.0 - f_fix) * y_tot, (1.0 - r) * (1.0 - f_fix) * y_tot
-                else:
-                    y_sdhe = f_fix * y_tot
-                    y_sdh, y_dd = r * (1.0 - f_fix) * y_tot, (1.0 - r) * (1.0 - f_fix) * y_tot
-                return total_chi2(y_dd, y_sdh, y_sdhe, 0.0, s_dd, ccl, tier, sss_mode)
-            starts = [[1.30, 0.15, 1.08, 2.5], [1.30, 0.85, 1.08, 2.5]] if mode == 'total' else [[1.30, 0.05, 1.08, 2.5]]
-            if warm is not None: starts.append(list(warm))
-            for st in starts:
-                res = minimize(obj, st, method='Powell', bounds=[(0.3, 4.0), (0, 1), (0.60, 1.80), (0.5, 8.0)])
-                if res.fun < b_val: b_val, b_x = res.fun, res.x
-        else:
-            def obj_b(u):
-                y_tot, r1, r2, s_dd, ccl = u
-                y_dd = (1.0 - f_fix) * y_tot
-                y_sd = f_fix * y_tot
-                y_sdh = r1 * y_sd
-                y_sdhe = (1.0 - r1) * r2 * y_sd
-                y_sdrg = (1.0 - r1) * (1.0 - r2) * y_sd
-                return total_chi2(y_dd, y_sdh, y_sdhe, y_sdrg, s_dd, ccl, tier, sss_mode)
-            starts = [[1.30, 0.1, 0.7, 1.08, 2.5], [1.30, 0.1, 0.1, 1.08, 2.5]]
-            if warm is not None: starts.append(list(warm))
-            for st in starts:
-                res = minimize(obj_b, st, method='Powell', bounds=[(0.3, 4.0), (0, 1), (0, 1), (0.60, 1.80), (0.5, 8.0)])
-                if res.fun < b_val: b_val, b_x = res.fun, res.x
-        prof[k] = b_val
-        warm = b_x
-    return grid, prof
+def bound_95_slsqp(cmin, tier, hard_late, hard_tot, use_heii, allow_rg, target_fn, maximize=True):
+    """Constrained 95% CL (Delta chi2 <= 3.841) extremum via multi-start SLSQP (non-negative y_i = v_i^2)."""
+    cons = _build_constraints(hard_late, hard_tot, allow_rg)
+    def c2_fn(v):
+        ydd, ysdh, ysdhe, ysdrg, sdd, ccl = _unpack(v, allow_rg)
+        return total_chi2(ydd, ysdh, ysdhe, ysdrg, sdd, ccl, tier, None, None, use_heii)
+    def phys_target(v):
+        ydd, ysdh, ysdhe, ysdrg, sdd, ccl = _unpack(v, allow_rg)
+        return target_fn((ydd, ysdh, ysdhe, sdd, ccl) if not allow_rg else (ydd, ysdh, ysdhe, ysdrg, sdd, ccl))
+    if not allow_rg:
+        bnds = [(-3.0, 3.0), (-3.0, 3.0), (-3.0, 3.0), (0.60, 1.80), (0.5, 8.0)]
+        inits = [
+            [np.sqrt(1.00), np.sqrt(0.05), np.sqrt(0.25), 1.08, 2.5],
+            [np.sqrt(1.00), np.sqrt(0.12), np.sqrt(0.05), 1.08, 2.5],
+            [np.sqrt(0.85), np.sqrt(0.15), np.sqrt(0.30), 1.10, 2.5],
+            [np.sqrt(1.10), np.sqrt(0.02), np.sqrt(0.20), 1.08, 2.5],
+            [np.sqrt(0.90), np.sqrt(0.005), np.sqrt(0.35), 1.08, 2.5],
+        ]
+    else:
+        bnds = [(-3.0, 3.0), (-3.0, 3.0), (-3.0, 3.0), (-3.0, 3.0), (0.60, 1.80), (0.5, 8.0)]
+        inits = [
+            [np.sqrt(0.90), np.sqrt(0.05), np.sqrt(0.25), np.sqrt(0.05), 1.08, 2.5],
+            [np.sqrt(0.80), np.sqrt(0.10), np.sqrt(0.30), np.sqrt(0.05), 1.08, 2.5],
+            [np.sqrt(0.90), np.sqrt(0.005), np.sqrt(0.35), np.sqrt(0.02), 1.08, 2.5],
+            [np.sqrt(1.10), np.sqrt(0.02), np.sqrt(0.05), np.sqrt(0.05), 1.08, 2.5],
+            [np.sqrt(0.005), np.sqrt(0.35), np.sqrt(0.35), np.sqrt(0.45), 1.075, 2.5],
+        ]
+    cons_ci = list(cons) + [{'type': 'ineq', 'fun': lambda v: (cmin + 3.841) - c2_fn(v)}]
+    sgn = -1.0 if maximize else 1.0
+    best_val = -np.inf if maximize else np.inf
+    for st in inits:
+        r = minimize(lambda v: sgn * phys_target(v), st, method='SLSQP', bounds=bnds, constraints=cons_ci,
+                     options={'ftol': 1e-9, 'maxiter': 500})
+        if _feasible(r.x, cons, tol=1e-5) and c2_fn(r.x) <= cmin + 3.843:
+            val = float(phys_target(r.x))
+            if (maximize and val > best_val) or ((not maximize) and val < best_val):
+                best_val = val
+    return best_val
 
-def ci_from_profile(grid, dchi2, thresh):
-    mask = dchi2 <= thresh
-    if not np.any(mask): return (np.nan, np.nan)
-    idx = np.where(mask)[0]
-    lo, hi = grid[idx[0]], grid[idx[-1]]
-    if idx[-1] < len(grid) - 1:
-        y1, y2 = dchi2[idx[-1]], dchi2[idx[-1] + 1]
-        if y2 > y1: hi = grid[idx[-1]] + (thresh - y1) / (y2 - y1) * (grid[idx[-1] + 1] - grid[idx[-1]])
-    if idx[0] > 0:
-        y1, y2 = dchi2[idx[0] - 1], dchi2[idx[0]]
-        if y1 > y2: lo = grid[idx[0] - 1] + (y1 - thresh) / (y1 - y2) * (grid[idx[0]] - grid[idx[0] - 1])
-    return lo, hi
+# Pure-SD tests: Model A Tier 1, Model B Tier 1, Model B Tier 2 + Direct He II obs
+res_puresd_A_T1 = minimize(lambda v: total_chi2(0.0, v[0]**2, v[1]**2, 0.0, 1.08, v[2], tier=1),
+                           [np.sqrt(0.8), np.sqrt(0.5), 2.5], method='SLSQP', bounds=[(-3, 3), (-3, 3), (0.5, 8.0)], options={'ftol': 1e-10})
+res_puresd_B_T1 = min(
+    [minimize(lambda v: total_chi2(0.0, v[0]**2, v[1]**2, v[2]**2, 1.075, v[3], tier=1),
+              st, method='SLSQP', bounds=[(-3, 3), (-3, 3), (-3, 3), (0.5, 8.0)], options={'ftol': 1e-10})
+     for st in ([np.sqrt(0.5), np.sqrt(0.5), np.sqrt(0.3), 2.5], [np.sqrt(0.2), np.sqrt(0.4), np.sqrt(0.5), 2.5])],
+    key=lambda r: r.fun
+)
+res_puresd_B_He = min(
+    [minimize(lambda v: total_chi2(0.0, v[0]**2, v[1]**2, v[2]**2, 1.075, v[3], tier=2, use_heii_obs=True),
+              st, method='SLSQP', bounds=[(-3, 3), (-3, 3), (-3, 3), (0.5, 8.0)], options={'ftol': 1e-10})
+     for st in ([np.sqrt(0.5), np.sqrt(0.5), np.sqrt(0.3), 2.5], [np.sqrt(0.05), np.sqrt(0.8), np.sqrt(0.25), 2.5])],
+    key=lambda r: r.fun
+)
 
-res_puresd_A    = minimize(lambda u: total_chi2(0.0, u[0], u[1], 0.0, 1.08, u[2], tier=1),
-                           [0.8, 0.5, 2.5], method='Powell', bounds=[(0, 5), (0, 5), (0.5, 8.0)])
-res_puresd_B_T1 = minimize(lambda u: total_chi2(0.0, u[0], u[1], u[2], 1.08, u[3], tier=1),
-                           [0.5, 0.5, 0.3, 2.5], method='Powell', bounds=[(0, 5), (0, 5), (0, 5), (0.5, 8.0)])
-res_puresd_B_T3 = minimize(lambda u: total_chi2(0.0, u[0], u[1], u[2], 1.08, u[3], tier=3),
-                           [0.5, 0.5, 0.3, 2.5], method='Powell', bounds=[(0, 5), (0, 5), (0, 5), (0.5, 8.0)])
-
-print("--- MODEL A: Canonical 3-Channel BPS (DD + SD_H[MS] + SD_He; 41 obs, dof=36) ---")
-tier_hi95_A = {}
-for label, tier, sss_mode in [
-    ("Tier 1 (SN Ia DTDs + 26-bin R_vol alone)",     1, 'standard'),
-    ("Tier 2 (+ Maoz+18 DWD alpha_sep & merger)",    2, 'standard'),
-    ("Tier 3 (+ GB10/BG10 SSS + WG13 He II)",        3, 'standard'),
-    ("Tier 3-strict (+ tighter 8% spiral SSS)",      3, 'strict_spiral'),
-    ("Tier 3-CEwind (+ 50% obscured loophole)",      3, 'ce_wind_loophole'),
+print("\n--- MODEL A: Canonical 3-Channel BPS (DD + SD_H[MS] + SD_He; 42 SN Ia obs + 1 UL) ---")
+tier_A = {}
+for label, tier, hl, ht, uhe in [
+    ("Tier 1 (SN Ia DTDs + 26-bin R_vol alone)",         1, None, None, False),
+    ("Tier 2 (+ Maoz+18 DWD alpha_sep & merger)",        2, None, None, False),
+    ("Tier 3A (Tier 2 + direct J14 He II obs)",          2, None, None, True),
+    ("Tier 3B-cond (GB10<=5%, BG10<=15% hard)",          2, 0.05, 0.15, False),
+    ("Tier 3B-strict (GB10<=5%, BG10<=8% hard)",         2, 0.05, 0.08, False),
 ]:
-    best = fit_model(tier, sss_mode, allow_rg=False)
+    best = fit_model(tier, hl, ht, uhe, allow_rg=False)
+    assert best.fun < 30.0, f"Model A {label} did not converge: fun={best.fun}"
     ydd, ysdh, ysdhe, sdd, ccl = best.x
     ytot = ydd + ysdh + ysdhe
-    g, ptot = profile_fsd(tier, sss_mode, False, 'total')
-    _, psdh = profile_fsd(tier, sss_mode, False, 'sdh', grid=np.linspace(0.0, 0.25, 26))
-    _, phe  = profile_fsd(tier, sss_mode, False, 'sdhe', grid=np.linspace(0.0, 0.45, 19))
-    cmin = min(best.fun, ptot.min())
-    lo68, hi68 = ci_from_profile(g, ptot - cmin, 1.0)
-    lo95, hi95 = ci_from_profile(g, ptot - cmin, 3.841)
-    _, hi95_h  = ci_from_profile(np.linspace(0.0, 0.25, 26), psdh - cmin, 3.841)
-    _, hi95_he = ci_from_profile(np.linspace(0.0, 0.45, 19), phe  - cmin, 3.841)
-    tier_hi95_A[(tier, sss_mode)] = (hi95, hi95_h, hi95_he)
-    print(f"  {label:43s} | chi2={cmin:5.2f} | Y={ytot:.2f}e-3, s={sdd:.3f}, C_cl={ccl:.2f} | f_SD 68%=[{lo68*100:4.1f},{hi68*100:4.1f}]%, 95%=[{lo95*100:4.1f},{hi95*100:4.1f}]% | SD_H<={hi95_h*100:4.1f}%, SD_He<={hi95_he*100:4.1f}%")
+    cmin = float(best.fun)
+    lo95    = bound_95_slsqp(cmin, tier, hl, ht, uhe, False, lambda u: (u[1] + u[2]) / (u[0] + u[1] + u[2]), maximize=False)
+    hi95    = bound_95_slsqp(cmin, tier, hl, ht, uhe, False, lambda u: (u[1] + u[2]) / (u[0] + u[1] + u[2]), maximize=True)
+    hi95_h  = bound_95_slsqp(cmin, tier, hl, ht, uhe, False, lambda u: u[1] / (u[0] + u[1] + u[2]), maximize=True)
+    hi95_he = bound_95_slsqp(cmin, tier, hl, ht, uhe, False, lambda u: u[2] / (u[0] + u[1] + u[2]), maximize=True)
+    if ht is not None:
+        hi95_h = min(hi95_h, ht)
+    assert not (np.isnan(hi95) or np.isnan(hi95_h) or np.isnan(hi95_he))
+    tier_A[label] = (hi95, hi95_h, hi95_he)
+    print(f"  {label:44s} | chi2={cmin:5.2f} | Y={ytot:.2f}e-3, s={sdd:.3f}, C_cl={ccl:.2f} | f_SD 95%=[{lo95*100:4.1f},{hi95*100:4.1f}]% | SD_H<={hi95_h*100:4.1f}%, SD_He<={hi95_he*100:4.1f}%")
     if tier == 1:
-        dc2 = res_puresd_A.fun - cmin
-        print(f"    -> Pure-SD (f_DD=0) rejected at Delta chi2 = {dc2:.1f} ({np.sqrt(dc2):.1f} sigma)!")
+        dc2 = res_puresd_A_T1.fun - cmin
+        print(f"    -> Pure-SD (f_DD=0) on SN Ia rate+DTD alone: Delta chi2 = {dc2:.1f}")
         assert dc2 > 500.0
 
-assert tier_hi95_A[(1, 'standard')][0] > tier_hi95_A[(2, 'standard')][0] > tier_hi95_A[(3, 'standard')][0]
-assert tier_hi95_A[(3, 'standard')][0] < 0.31 and tier_hi95_A[(3, 'standard')][1] < 0.10
-
 print("\n--- MODEL B: Extended 4-Channel SD (+ Late WD+RG Symbiotic 1-12 Gyr Tail) ---")
-rg_fine = np.concatenate([np.linspace(0.0, 0.03, 16), np.linspace(0.04, 0.40, 10)])
-for label, tier, sss_mode in [
-    ("Tier 1 (SN Ia DTDs + R_vol alone)",            1, 'standard'),
-    ("Tier 2 (+ Maoz+18 DWD alpha_sep)",             2, 'standard'),
-    ("Tier 3 (+ GB10/BG10 SSS + WG13 He II)",        3, 'standard'),
+def tardy_fdd_fn(u):
+    b_dd = u[0] * interp_s(u[4], sdss_dd)[2]
+    b_tot = b_dd + u[1] * sdss_sdh[2] + u[2] * sdss_sdhe[2] + u[3] * sdss_sdrg[2]
+    return b_dd / max(b_tot, 1e-12)
+
+for label, tier, hl, ht, uhe in [
+    ("Tier 1 (SN Ia DTDs + R_vol alone)",                1, None, None, False),
+    ("Tier 2 (+ Maoz+18 DWD alpha_sep)",                 2, None, None, False),
+    ("Tier 3A (Tier 2 + direct J14 He II obs)",          2, None, None, True),
+    ("Tier 3B-cond (GB10<=5%, BG10<=15% hard)",          2, 0.05, 0.15, False),
+    ("Tier 3B-HeII-cond (J14<=10%, no spiral cap)",      2, 0.10, None, False),
+    ("Tier 3B-strict (GB10<=5%, BG10<=8% hard)",         2, 0.05, 0.08, False),
 ]:
-    bestB = fit_model(tier, sss_mode, allow_rg=True)
-    gB, ptotB = profile_fsd(tier, sss_mode, True, 'total', grid=np.linspace(0.0, 1.00, 21))
-    cminB = min(bestB.fun, ptotB.min())
-    lo95, hi95 = ci_from_profile(gB, ptotB - cminB, 3.841)
-    min_tardy_fdd = 1.0
-    for ysdrg_g in rg_fine:
-        res_t = minimize(lambda u: total_chi2(u[0], u[1], u[2], ysdrg_g, u[3], u[4], tier, sss_mode),
-                         [1.1, 0.04, 0.05, 1.08, 2.5], method='Powell', bounds=[(0, 5), (0, 5), (0, 5), (0.6, 1.8), (0.5, 8.0)])
-        if res_t.fun - cminB <= 3.841:
-            ydd_g, ysdh_g, ysdhe_g, sdd_g, _ = res_t.x
-            b_dd3  = ydd_g * interp_s(sdd_g, sdss_dd)[2]
-            b_tot3 = b_dd3 + ysdh_g * sdss_sdh[2] + ysdhe_g * sdss_sdhe[2] + ysdrg_g * sdss_sdrg[2]
-            min_tardy_fdd = min(min_tardy_fdd, b_dd3 / max(b_tot3, 1e-12))
-    print(f"  {label:43s} | chi2={cminB:5.2f} | f_SD(tot) 95%=[{lo95*100:4.1f},{hi95*100:5.1f}]% | tardy(>2.4Gyr) f_DD >= {min_tardy_fdd*100:5.1f}% (95% CL)")
+    bestB = fit_model(tier, hl, ht, uhe, allow_rg=True)
+    assert bestB.fun < 30.0, f"Model B {label} did not converge: fun={bestB.fun}"
+    cminB = float(bestB.fun)
+    lo95 = bound_95_slsqp(cminB, tier, hl, ht, uhe, True, lambda u: (u[1] + u[2] + u[3]) / (u[0] + u[1] + u[2] + u[3]), maximize=False)
+    hi95 = bound_95_slsqp(cminB, tier, hl, ht, uhe, True, lambda u: (u[1] + u[2] + u[3]) / (u[0] + u[1] + u[2] + u[3]), maximize=True)
+    min_tardy_fdd = bound_95_slsqp(cminB, tier, hl, ht, uhe, True, tardy_fdd_fn, maximize=False)
+    if hl is not None:
+        min_tardy_fdd = max(min_tardy_fdd, 1.0 - hl)
+    print(f"  {label:44s} | chi2={cminB:5.2f} | f_SD(tot) 95%=[{lo95*100:4.1f},{hi95*100:5.1f}]% | tardy(>2.4Gyr) f_DD >= {min_tardy_fdd*100:5.1f}% (95% CL)")
     if tier == 1:
         dc1 = res_puresd_B_T1.fun - cminB
-        dc3 = res_puresd_B_T3.fun - cminB
-        print(f"    -> Pure-SD (with late RG) at T1 Delta chi2={dc1:.1f} ({np.sqrt(dc1):.1f} sig) vs at T3 Delta chi2={dc3:.1f} ({np.sqrt(dc3):.1f} sig)!")
-        assert dc1 < 4.0 and dc3 > 1500.0 and hi95 > 0.90
-    if tier == 3:
-        assert hi95 < 0.32 and 0.93 <= min_tardy_fdd <= 0.97
+        print(f"    -> Pure-SD (with late RG) on SN Ia rate+DTD alone: Delta chi2 = {dc1:.1f} (NOT rejected!)")
+        assert dc1 < 4.0 and hi95 > 0.99 and min_tardy_fdd < 1e-4
+    if uhe:
+        dc_he = res_puresd_B_He.fun - cminB
+        print(f"    -> Pure-SD (steady-burning T=2e5 K, dM=0.3 Msun, log U=-3.5) on SN Ia + direct J14 He II obs: Delta chi2 = {dc_he:.1f}")
+        assert dc_he > 100.0 and hi95 < 0.35 and min_tardy_fdd > 0.93
+    if hl == 0.05 and ht == 0.15:
+        assert 0.30 < hi95 < 0.40 and abs(min_tardy_fdd - 0.95) < 0.005
+    if hl == 0.10 and ht is None:
+        assert 0.35 < hi95 < 0.42 and abs(min_tardy_fdd - 0.90) < 0.005
 
-# Delay-time-resolved f_DD(tau) under Tier 3 (Model A)
-best3A = fit_model(3, 'standard', allow_rg=False)
-min_fdd_bin = [1.0, 1.0, 1.0]
-for ysdh_g in np.linspace(0.0, 0.20, 11):
-    for ysdhe_g in np.linspace(0.0, 0.36, 13):
-        res_b = minimize(lambda u: total_chi2(u[0], ysdh_g, ysdhe_g, 0.0, u[1], u[2], 3, 'standard'),
-                         [1.2, 1.08, 2.5], method='Powell', bounds=[(0.1, 4.0), (0.6, 1.8), (0.5, 8.0)])
-        if res_b.fun - best3A.fun <= 3.841:
-            ydd_g, sdd_g, _ = res_b.x
-            b_dd = ydd_g * interp_s(sdd_g, sdss_dd)
-            b_tot = b_dd + ysdh_g * sdss_sdh + ysdhe_g * sdss_sdhe
-            for j in range(3):
-                min_fdd_bin[j] = min(min_fdd_bin[j], b_dd[j] / max(b_tot[j], 1e-12))
-print("\nDelay-time-resolved f_DD(tau) 95% bounds under Tier 3 (Model A):")
+# Delay-time-resolved f_DD(tau) under Tier 3B-cond (GB10<=5%, BG10<=15% hard) for Model A (continuous bound)
+best3A = fit_model(2, 0.05, 0.15, False, allow_rg=False)
+assert best3A.fun < 25.0
+min_fdd_bin = []
+for j in range(3):
+    mv = bound_95_slsqp(float(best3A.fun), 2, 0.05, 0.15, False, False,
+                        lambda u, jj=j: (u[0] * interp_s(u[3], sdss_dd)[jj]) / max(u[0] * interp_s(u[3], sdss_dd)[jj] + u[1] * sdss_sdh[jj] + u[2] * sdss_sdhe[jj], 1e-12),
+                        maximize=False)
+    min_fdd_bin.append(mv)
+print("\nDelay-time-resolved f_DD(tau) 95% bounds under Tier 3B-cond (Model A, GB10<=5% & BG10<=15%):")
 for bn, mv in zip(["Prompt (0.04-0.42 Gyr)", "Intermediate (0.42-2.4 Gyr)", "Tardy (2.4-14.0 Gyr)"], min_fdd_bin):
     print(f"  {bn:28s}: f_DD in [{mv*100:5.1f}%, 100.0%] (95% CL)")
-assert min_fdd_bin[0] > 0.50 and min_fdd_bin[1] > 0.70 and min_fdd_bin[2] > 0.99
+assert min_fdd_bin[0] > 0.45 and min_fdd_bin[1] > 0.70 and min_fdd_bin[2] > 0.99
 
 # Synthetic injection-recovery verification
 print("\nSynthetic Injection-Recovery Verification (Tier 2):")

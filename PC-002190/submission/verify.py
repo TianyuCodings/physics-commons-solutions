@@ -1,32 +1,50 @@
 #!/usr/bin/env python3
 """
-Self-contained verification script for Physics Commons problem PC-002190:
+Self-contained verification script for Physics Commons problem PC-002190 (revised):
 "Polar motion driven by equatorial torques from outer-core waves"
 
 Uses ONLY Python 3 standard library, numpy, and scipy (no network, no warnings).
-Reproduces every theorem, numerical benchmark, scaling validation, and quantitative
-polar-motion detectability bound reported in SOLUTION.md.
+Reproduces every theorem, numerical benchmark, scaling validation, converged
+|m|=1 MHD eigenmode calculation, common-amplitude comparison against Seuren et al.
+(2025/2026), and quantitative polar-motion detectability bound in SOLUTION.md.
 
 Modules verified:
   1. Exact reflection-symmetry selection rule & 2D surface-quadrature torque audit
      (proving Gamma_nu,perp === Gamma_eta,perp === 0 for ES |m|=1 modes under pure
      Luo_S2 or Luo_S1, and auditing Seuren et al. 2025/2026 Kore utils.py indexing).
   2. Independent BC-recombined Galerkin 2D spherical spectral MHD eigensolver
-     (verified against Greenspan spin-over & inviscid Rossby benchmarks, exact
-     angular momentum conservation resid_L < 1e-9 across all 5 MHD configurations,
-     and reproduction of Seuren et al.'s ~10^15 N m misindexed proxy).
-  3. Exact cross-validation of coupled Ekman-Hartmann + thin-wall CMB boundary-layer
+     (verified against Greenspan spin-over benchmark, exact angular momentum
+     conservation resid_L < 1e-8 across all 5 MHD configurations, and reproduction
+     of Seuren et al.'s ~10^15 N m misindexed proxy on genuine underdamped QG-MC
+     and QG-I modes at Seuren et al.'s Le = 10^-3).
+  3. Cross-validation of coupled Ekman-Hartmann + thin-wall CMB boundary-layer
      torque theory against the full no-slip 2D MHD solver (<1% on mixed-parity QG-I,
-     3-7% on spin-over FCN), plus exact dimensionless conductance-diffusivity scaling.
-  4. Exact coupled 2-layer elastic-mantle + fluid-core SOS / MHB2000 transfer function
+     3-7% on spin-over FCN), plus exact dimensionless conductance-diffusivity scaling
+     C_EM = mu_0*G*v_A = c1 / (Em/Le) against Seuren et al. Table 1 (Em/Le = 10^-4).
+  4. Coupled 2-layer elastic-mantle + fluid-core SOS / MHB2000 transfer function
      for terrestrial polar motion & celestial pole offsets (verified against CW/FCN
      poles, Dumberry & Bloxham 2002 Markowitz benchmark, Gross 2000/2015 CW scale,
      exact two-Lorentzian finite-Q convolution, and Rekier et al. 2025 FCN power).
-  5. Deterministic analytic Wick-theorem ensemble-RMS (+ Monte Carlo cross-check)
-     torques and polar-motion detectability synthesis at Earth's core parameters
-     across all 5 frequency bands (intraseasonal QG-I, Chandler-resonant QG-I,
-     interannual QG-MC, decadal/Markowitz, and retrograde diurnal near-FCN EA inertial),
-     including thick-mantle skin depth, Ek=1e-15 viscous torque, and CMB topography.
+  5. Earth-core 5-band detectability synthesis using COMPUTED eigenmodes throughout
+     (NO prescribed toroidal flows):
+       - 5a. Analytic Wick-theorem ensemble-RMS vs 200-run Monte Carlo cross-check
+             evaluated directly on a computed QG-MC eigenmode.
+       - 5b. Inviscid prograde columnar QG-I (Rossby) eigenmode ladder (l_cut = 2..30,
+             T = 5.65-494.31 d, including Chandler-resonant l_cut = 28 at 433.48 d).
+       - 5c. Computed, two-resolution-converged |m|=1 retrograde MHD eigenmodes at
+             Earth's Le = 1.406e-4, Lu = 10^5 (Em = 1.406e-9):
+               (i)  Pure-ES columnar QG-MC modes in Seuren's Luo_S2 (72x44 vs 88x50),
+               (ii) Natively mixed-parity columnar QG-MC modes in 0.8 Luo_S1 + 0.6 Luo_S2
+                    (symm=0, 40x32 vs 48x36),
+               (iii) 3D non-columnar EA slow MC modes in Luo_S1 (52x40 vs 64x48)
+                     and Luo_S2 (44x34 vs 56x42),
+             evaluated under BOTH kinematic normalization (u_surf = 0.22 mm/s) AND
+             Seuren et al.'s common magnetic normalization (b_{r,rms}^{CMB} = 60 nT,
+             using both eigenmode b_r and IGRF-14 frozen-flux b_r), plus centennial
+             1,000 nT normalization for slow MC modes, finite-Q Lorentzian PM,
+             Ek = 10^-15 viscous torque, and toroidal magnetic skin-layer EMF check.
+       - 5d. Converged retrograde near-diurnal 3D EA inertial modes around FCN.
+       - 5e. Thick-mantle finite skin-depth attenuation & CMB topography raw scale.
 """
 import os
 for _var in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
@@ -41,8 +59,8 @@ import scipy.sparse.linalg as spla
 from scipy.special import lpmv
 
 # =============================================================================
-# Physical & Geodetic Constants (anchored to Seuren et al. 2025 Table 1,
-# Rekier et al. 2025 arXiv:2507.01671, MHB2000, Gross 2015)
+# Physical & Geodetic Constants (anchored to Seuren et al. 2025/2026 Table 1,
+# Rekier et al. 2025 arXiv:2507.01671, MHB2000, Gross 2015, Gillet et al. 2022)
 # =============================================================================
 R_CORE = 3.48e6                                # m
 RHO_CORE = 1.0e4                               # kg m^-3
@@ -54,9 +72,12 @@ SIGMA_F = 1.0 / (MU0 * ETA_CORE)               # 6.418e5 S m^-1
 B0_REF = 4.0e-3                                # T (4 mT)
 V_ALFVEN = B0_REF / np.sqrt(RHO_CORE * MU0)    # 0.035682 m s^-1
 TAU_ALFVEN = R_CORE / V_ALFVEN                 # 9.7527e7 s = 3.090 yr
+LE_EARTH = V_ALFVEN / (OMEGA_E * R_CORE)       # 1.4061e-4
+LU_EARTH = 1.0e5                               # R*v_A/eta = 1.001e5 (Em/Le = 1.0e-5)
+EM_EARTH = LE_EARTH / LU_EARTH                 # 1.4061e-9
 TORQUE_UNIT = (B0_REF**2 * R_CORE**3) / MU0    # 5.3666e20 N m
 BR_SEUREN_DIMLESS = 60.0e-9 / B0_REF           # 1.5e-5 (60 nT / 4 mT)
-U_GILLET_MS = 0.22e-3                          # 0.22 mm/s (~7 km/yr, Gillet et al. 2022)
+U_GILLET_MS = 0.22e-3                          # 0.22 mm/s (~7 km/yr upper-bound ref; ~2.3x Gillet et al. 2022 ~3 km/yr QG-MC wave amp)
 U_GILLET_DIMLESS = U_GILLET_MS / V_ALFVEN
 
 SID_DAY_S = 2.0 * np.pi / OMEGA_E              # 86164.0905 s
@@ -126,7 +147,7 @@ def folded_cheb_ops(N1):
 
 
 def bg_profile_luo_s2(r):
-    """Seuren et al. (2025) eq. (122) quadrupolar background field (n=2), unit int |B0|^2 dV."""
+    """Seuren et al. (2025/2026) eq. (14) quadrupolar background field (n=2), unit int |B0|^2 dV."""
     cnorm = (1.0 / 32.0) * np.sqrt(15.0 / (182.0 * np.pi))
     h0 = cnorm * r**2 * (157.0 - 296.0 * r**2 + 143.0 * r**4)
     h1 = cnorm * 2.0 * r * (157.0 - 592.0 * r**2 + 429.0 * r**4)
@@ -213,9 +234,6 @@ def verify_module1_symmetry_and_audit():
         tau_ph = B0_r * b_ph
         return 2.0 * np.pi * np.sum(wt * (-1j * tau_th - cost * tau_ph))
 
-    # Prove exact vanishing for ES modes (m=1: V_{2,1}, V_{4,1}; F_{1,1}, F_{3,1}, G_{2,1}, G_{4,1} under quad;
-    # F_{2,1}, F_{4,1}, G_{1,1}, G_{3,1} under dipole? Wait: under pure dipole, ES flow induces EA b:
-    # F_{2,1}, F_{4,1}, G_{1,1}, G_{3,1}!)
     es_visc_max = max(abs(quad_viscous_m1(l)) for l in [2, 4, 6])
     es_quad_max = max(
         max(abs(quad_em_m1(2, 'F', l, 1.0, 0.0)) for l in [1, 3, 5]),
@@ -229,12 +247,11 @@ def verify_module1_symmetry_and_audit():
     )
     assert es_visc_max < 1e-14 and es_quad_max < 1e-14 and es_dip_max < 1e-14
 
-    # Verify exact non-zero EA coefficients against analytic formulas & Kore (-sqrt(2)) factor!
     c_V1 = quad_viscous_m1(1)
     c_G1_q = quad_em_m1(2, 'G', 1, 1.0, 0.0)
     c_G3_q = quad_em_m1(2, 'G', 3, 1.0, 0.0)
-    c_F2_q = quad_em_m1(2, 'F', 2, 1.0, 0.0)    # multiplies F2(1) when w2'=-3 w2
-    c_dF2_q = quad_em_m1(2, 'F', 2, 0.0, 1.0)   # multiplies F2'(1)
+    c_F2_q = quad_em_m1(2, 'F', 2, 1.0, 0.0)
+    c_dF2_q = quad_em_m1(2, 'F', 2, 0.0, 1.0)
     c_G2_d = quad_em_m1(1, 'G', 2, 1.0, 0.0)
     c_F1_d = quad_em_m1(1, 'F', 1, 1.0, 0.0)
     c_dF1_d = quad_em_m1(1, 'F', 1, 0.0, 1.0)
@@ -242,18 +259,15 @@ def verify_module1_symmetry_and_audit():
     assert abs(c_V1 - (-8.0 * np.sqrt(2.0) * np.pi / 3.0)) < 1e-12
     assert abs(c_G1_q - (-8.0 * np.sqrt(2.0) * np.pi / 5.0)) < 1e-12
     assert abs(c_G3_q - (-96.0 * np.sqrt(12.0) * np.pi / 35.0)) < 1e-12
-    assert abs(c_F2_q - (72j * np.sqrt(6.0) * np.pi / 5.0)) < 1e-12      # -24i*sqrt(6)*pi/5 * (-3)
+    assert abs(c_F2_q - (72j * np.sqrt(6.0) * np.pi / 5.0)) < 1e-12
     assert abs(c_dF2_q - (24j * np.sqrt(6.0) * np.pi / 5.0)) < 1e-12
     assert abs(c_G2_d - (-8.0 * np.sqrt(6.0) * np.pi / 5.0)) < 1e-12
-    assert abs(c_F1_d - (16j * np.sqrt(2.0) * np.pi / 3.0)) < 1e-12      # -8i*sqrt(2)*pi/3 * (-2)
+    assert abs(c_F1_d - (16j * np.sqrt(2.0) * np.pi / 3.0)) < 1e-12
     assert abs(c_dF1_d - (8j * np.sqrt(2.0) * np.pi / 3.0)) < 1e-12
 
-    # Check exact cancellation of poloidal Maxwell torque for insulating mantle (F'(1) = -(l+1)F(1)):
     assert abs(c_F2_q - 3.0 * c_dF2_q) < 1e-12
     assert abs(c_F1_d - 2.0 * c_dF1_d) < 1e-12
 
-    # Check exact vanishing of hydrostatic CMB ellipticity P_2(cos t) pressure torque on ES pressure (l=1,3,5):
-    # (rhat x grad_H P_2)_+ = R * (3 sin t cos t) * i e^{i phi}; integrated against p_l(t) e^{-i phi} = Y_l^1(t)
     ellip_es_max = max(abs(2.0 * np.pi * np.sum(wt * (3.0 * sint * cost) * kore_Y_dY(l, 1, cost)[0])) for l in [1, 3, 5])
     ellip_ea_l2 = abs(2.0 * np.pi * np.sum(wt * (3.0 * sint * cost) * kore_Y_dY(2, 1, cost)[0]))
     assert ellip_es_max < 1e-14 and ellip_ea_l2 > 1.0
@@ -750,7 +764,7 @@ def verify_module2_2d_mhd_solver():
     print("=" * 96)
     print("MODULE 2: 2D SPHERICAL MHD EIGENSOLVER — BENCHMARKS, L-CONSERVATION & SEUREN AUDIT")
     print("=" * 96)
-    # 2a. Hydrodynamic Spin-over & exact inviscid ES Rossby
+    # 2a. Hydrodynamic Spin-over benchmark
     A, B, meta = build_mhd_matrices(m=1, lmax=20, N1=48, symm=-1, Ek=1e-6, Em=0.0, Le=1.0, amp_dip=0.0, amp_quad=0.0)
     nh = meta['nh_red']
     ev, vec = spla.eigs(A[:nh, :nh], k=4, M=B[:nh, :nh], sigma=1.0j, which='LM')
@@ -761,7 +775,7 @@ def verify_module2_2d_mhd_solver():
     assert abs(corr.real - (-2.620)) < 0.15 and d_so['resid_L'] < 5e-3
     print(f"  Hydro Spin-over (Ek=1e-6): (lam-i)/sqrt(Ek) = {corr.real:+.4f}{corr.imag:+.4f}i (Greenspan: -2.620+0.258i), resid_L = {d_so['resid_L']:.2e}")
 
-    # 2b. Exact angular momentum conservation across all 5 MHD configurations (well-resolved regime)
+    # 2b. Exact angular momentum conservation across all 5 MHD configurations
     max_resid = 0.0
     for lbl, kw in [
         ('m=0 ES pure Quad', dict(m=0, lmax=14, N1=30, symm=+1, amp_dip=0.0, amp_quad=1.0)),
@@ -777,20 +791,48 @@ def verify_module2_2d_mhd_solver():
         assert d['resid_L'] < 1e-8 and d['sigma'] < 0.0
         print(f"  L-balance {lbl}: lam = {d['sigma']:+.4f}{d['omega']:+.4f}i, |G_nu|={d['G_nu_phys']:.3e}, |G_eta|={d['G_eta_phys']:.3e}, resid_L = {d['resid_L']:.2e}")
 
-    # 2c. Seuren et al. audit: m=1 ES QG-MC & QG-I under pure Luo_S2 (Le=1e-2, Em=1e-4, Ek=1e-5, c=c1=5e-5, no-slip)
-    A1, B1, meta1 = build_mhd_matrices(m=1, lmax=20, N1=32, symm=+1, Ek=1e-5, Em=1e-4, Le=1e-2, c_cmb=5e-5, c1_cmb=5e-5, amp_dip=0.0, amp_quad=1.0, bco=1)
-    ev_mc, vec_mc = spla.eigs(A1, k=6, M=B1, sigma=0.8j, which='LM')
-    d_mc = diagnose_mode(ev_mc[0], meta1['P_expand'] @ vec_mc[:, 0], meta1)
-    proxy_mc_60nT = d_mc['G_proxy'] * (BR_SEUREN_DIMLESS / d_mc['br_rms_cmb']) * TORQUE_UNIT
-    ev_qi, vec_qi = spla.eigs(A1, k=4, M=B1, sigma=-17.66j, which='LM')
-    j_qi = np.argmin(np.abs(ev_qi + 17.66j))
-    d_qi = diagnose_mode(ev_qi[j_qi], meta1['P_expand'] @ vec_qi[:, j_qi], meta1)
-    proxy_qi_60nT = d_qi['G_proxy'] * (BR_SEUREN_DIMLESS / d_qi['br_rms_cmb']) * TORQUE_UNIT
-    assert d_mc['G_nu_phys'] == 0.0 and d_mc['G_eta_phys'] == 0.0
+    # 2c. Seuren et al. audit at Seuren's Le=1e-3 (Luo_S2, m=1 ES, no-slip, Em=1e-6, Ek=2e-8, c=c1=5e-5)
+    #     Reproduces genuine underdamped (Q>1) columnar QG-MC and QG-I modes, verifying true G=0.0
+    #     while the misindexed utils.py proxy gives ~10^15 N m at b_{r,rms}^{CMB}=60 nT (Seuren eq. 53).
+    A1, B1, meta1 = build_mhd_matrices(
+        m=1, lmax=32, N1=44, symm=+1,
+        Ek=2e-8, Em=1e-6, Le=1e-3, c_cmb=5e-5, c1_cmb=5e-5,
+        amp_dip=0.0, amp_quad=1.0, bco=1, mantle='TWA'
+    )
+    ev_mc, vec_mc = spla.eigs(A1, k=6, M=B1, sigma=2.5j, which='LM')
+    qgmc_list = []
+    for j in range(len(ev_mc)):
+        if ev_mc[j].imag > 1.0 and ev_mc[j].real < 0.0:
+            dm = diagnose_mode(ev_mc[j], meta1['P_expand'] @ vec_mc[:, j], meta1)
+            Q_m = dm['omega'] / (2.0 * abs(dm['sigma']))
+            if Q_m > 1.0 and dm['TP'] > 5.0:
+                qgmc_list.append((dm['omega'], Q_m, dm))
+    qgmc_list.sort(key=lambda x: x[0])
+    assert len(qgmc_list) >= 2
+    for om_m, Q_m, d_mc in qgmc_list[:3]:
+        proxy_mc_60 = d_mc['G_proxy'] * (BR_SEUREN_DIMLESS / d_mc['br_rms_cmb']) * TORQUE_UNIT
+        uvol_60 = d_mc['u_rms_vol'] * (BR_SEUREN_DIMLESS / d_mc['br_rms_cmb']) * V_ALFVEN * 1e3
+        assert d_mc['G_nu_phys'] == 0.0 and d_mc['G_eta_phys'] == 0.0
+        assert 3e14 < proxy_mc_60 < 1e16
+        print(f"  Seuren audit QG-MC (Le=1e-3, Em=1e-6, Ek=2e-8): lam={d_mc['sigma']:+.4f}{d_mc['omega']:+.4f}i, Q={Q_m:.2f}, T/P={d_mc['TP']:.1f}, "
+              f"true G=0.0, proxy@60nT={proxy_mc_60:.2e} Nm (u_vol@60nT={uvol_60:.4f} mm/s)")
+
+    ev_qi, vec_qi = spla.eigs(A1, k=6, M=B1, sigma=-15.2j, which='LM')
+    qgi_cands = []
+    for j in range(len(ev_qi)):
+        if ev_qi[j].imag < -5.0 and ev_qi[j].real < 0.0:
+            dq = diagnose_mode(ev_qi[j], meta1['P_expand'] @ vec_qi[:, j], meta1)
+            if dq['E_kin'] / max(dq['E_mag'], 1e-30) > 5.0:
+                qgi_cands.append((abs(dq['omega'] + 16.0), dq))
+    qgi_cands.sort(key=lambda x: x[0])
+    assert len(qgi_cands) >= 1
+    d_qi = qgi_cands[0][1]
+    Q_qi = abs(d_qi['omega']) / (2.0 * abs(d_qi['sigma']))
+    proxy_qi_60 = d_qi['G_proxy'] * (BR_SEUREN_DIMLESS / d_qi['br_rms_cmb']) * TORQUE_UNIT
     assert d_qi['G_nu_phys'] == 0.0 and d_qi['G_eta_phys'] == 0.0
-    assert 5e14 < proxy_mc_60nT < 1e16 and 5e14 < proxy_qi_60nT < 1e16
-    print(f"  Seuren audit (Luo_S2, m=1 ES): QG-MC true G=0.0, misindexed proxy@60nT = {proxy_mc_60nT:.2e} N m")
-    print(f"  Seuren audit (Luo_S2, m=1 ES): QG-I  true G=0.0, misindexed proxy@60nT = {proxy_qi_60nT:.2e} N m (pub eq.35: ~1e15 N m)")
+    assert 1e15 < proxy_qi_60 < 5e16
+    print(f"  Seuren audit QG-I  (Le=1e-3, Em=1e-6, Ek=2e-8): lam={d_qi['sigma']:+.4f}{d_qi['omega']:+.4f}i, Q={Q_qi:.1f}, Ek/Em={d_qi['E_kin']/d_qi['E_mag']:.1f}, "
+          f"true G=0.0, proxy@60nT={proxy_qi_60:.2e} Nm (pub eq.53: ~1e15 Nm)")
     print(f"  [PASS] Module 2 all assertions passed (max resid_L = {max_resid:.2e})!\n")
 
 
@@ -895,15 +937,21 @@ def verify_module3_eh_bl_validation():
         assert 0.95 < r_em < 1.05
         print(f"  Mixed QG-I(l=2, c1={c1:.0e}, Ek=2e-6, Em=2e-5): |G_eta_2D|={abs(d['G_eta_fluid']):.4e}, |G_eta_BL|={abs(Ge_th):.4e}, Ratio = {r_em:.4f}")
 
-    # 3c. Dimensionless coupling scaling ratio C_EM = mu_0 * G * v_A = c1 / (Em / Le)
-    C_em_earth = MU0 * 1.0e8 * V_ALFVEN
-    C_em_seuren_sim = 5.0e-5 / 1.0e-3  # Seuren Le=1e-3, Em=1e-6 -> Em/Le=1e-3, c1=5e-5
-    print(f"  Nondimensional coupling C_EM = mu_0*G*v_A: Earth(G=1e8 S) = {C_em_earth:.3f} vs sim(c1=5e-5, Em/Le=1e-3) = {C_em_seuren_sim:.3f} ({C_em_earth/C_em_seuren_sim:.1f}x)")
+    # 3c. Dimensionless thin-wall coupling C_EM = mu_0 * G * v_A = c1 / (Em / Le)
+    #     Corrected to Seuren et al. Table 1 exact values: Le=1e-3, Em=1e-7 -> Em/Le = 1e-4, c1 = 5e-5!
+    C_em_earth_g8 = MU0 * 1.0e8 * V_ALFVEN        # 4.484 (c1 = 4.48e-5 at Em/Le = 1e-5)
+    C_em_earth_g9 = MU0 * 1.0e9 * V_ALFVEN        # 44.84
+    C_em_seuren_tab1 = 5.0e-5 / (1.0e-7 / 1.0e-3) # 0.500 (Seuren Table 1: Le=1e-3, Em=1e-7, c1=5e-5)
+    assert abs(C_em_seuren_tab1 - 0.5) < 1e-12
+    print(f"  Nondimensional coupling C_EM = mu_0*G*v_A = c1/(Em/Le):")
+    print(f"    Seuren Table 1 (Le=1e-3, Em=1e-7 -> Em/Le=1e-4, c1=5e-5): {C_em_seuren_tab1:.3f}")
+    print(f"    Earth (Em/Le=1e-5, G=1e8 S): {C_em_earth_g8:.3f} ({C_em_earth_g8/C_em_seuren_tab1:.2f}x Seuren Table 1)")
+    print(f"    Earth (Em/Le=1e-5, G=1e9 S): {C_em_earth_g9:.2f} ({C_em_earth_g9/C_em_seuren_tab1:.1f}x Seuren Table 1)")
     print("  [PASS] Module 3 all assertions passed!\n")
 
 
 # =============================================================================
-# MODULE 4: Exact Coupled 2-Layer SOS / MHB2000 Transfer Function & Benchmarks
+# MODULE 4: Coupled 2-Layer SOS / MHB2000 Transfer Function & Benchmarks
 # =============================================================================
 def build_sos_params(Q_cw=100.0, Q_fcn=Q_FCN_TRF):
     s_cw_tgt = S_CW_REAL * (1.0 + 1j / (2.0 * Q_cw))
@@ -982,23 +1030,19 @@ def verify_module4_sos_transfer():
     d_cw, d_fcn = det_norm(p['s_cw']), det_norm(p['s_fcn'])
     assert d_cw < 1e-15 and d_fcn < 1e-15
 
-    # Benchmark 1: Dumberry & Bloxham (2002) Markowitz (30 yr, 1e20 N m)
     s30 = SID_DAY_S / (30.0 * YEAR_S)
     m30_p = abs(sos_transfer(+s30, p)[0]) * 1e20 * RAD_TO_MAS
     m30_r = abs(sos_transfer(-s30, p)[0]) * 1e20 * RAD_TO_MAS
     assert 24.0 < m30_p < 25.5 and 22.0 < m30_r < 23.5
 
-    # Benchmark 2: Gross CW scale & 2*Q_CW gain
     Hm_cw, _, _, Hchi_cw = sos_transfer(S_CW_REAL, p)
     G_1mas_chi = 1.0 / (abs(Hchi_cw) * RAD_TO_MAS)
     gain_cw = abs(Hm_cw / Hchi_cw)
     assert abs(gain_cw - 200.0) < 0.2
 
-    # Benchmark 3: Two-Lorentzian convolution exact ratio 1/sqrt(2) at Q_mode = Q_CW
     m_mono, m_q100 = resonant_rms_mas(1e16, S_CW_REAL, 100.0, p, mode='PM')
     assert abs(m_q100 / m_mono - 1.0 / np.sqrt(2.0)) < 1e-5
 
-    # Benchmark 4: FCN peak CPO/PM ratio = |T_FCN^CRF| = 430.21 & CMB power = 8.0 MW
     Hm_f, _, Hn_f, _ = sos_transfer(S_FCN_REAL, p)
     ratio_fcn = abs(Hn_f / Hm_f)
     P_cmb_MW = -A_F * (1.0 + A_F / A_M) * OMEGA_E * (2.4e-11)**2 * IM_K_CMB_OBS / 1e6
@@ -1013,7 +1057,7 @@ def verify_module4_sos_transfer():
 
 
 # =============================================================================
-# MODULE 5: Exact Analytic Wick-Theorem RMS Torques & 5-Band Detectability Table
+# MODULE 5: Exact Analytic Wick-Theorem RMS, Computed Eigenmodes & 5-Band Synthesis
 # =============================================================================
 def cmb_admittance_unit(sigma_rad_s, G_cmb=1.0e8, delta_w=None):
     """Complex CMB EM stress admittance per T^2: Z_1 = Y_w / (1 + (Y_w/sigma_f)*gamma_f)."""
@@ -1049,27 +1093,21 @@ def analytic_wick_rms_torque(uth, uph, cost, wt, sigma_rad, lB_max, Br_nd_rms, P
     Exact deterministic analytical Wick-theorem ensemble-RMS equatorial EM torque (N m)
     for a wave with CMB surface flow (uth, uph) e^{i phi} (m/s) under Earth's dipole
     B_r^dip = 0.261 mT plus an isotropic white-spectrum non-dipole field l = 2..lB_max
-    with total RMS Br_nd_rms (anchored to IGRF-14 / Rekier et al. 2025).
-
-    Zero Monte Carlo seed noise! Exact Parseval/Wick derivation:
-      Let B_r(th, phi) = B1*cos(t) + sum_{l=2..lB} [ c_{l0} P_{l0}(t) + sum_{m=1..l} sqrt(2)*P_{lm}(t)*(a_{lm} cos mphi + b_{lm} sin mphi) ]
-      where int_{-1}^1 P_{lm}^2 dmu = 2, and Var(c_{l0}) = Var(a_{lm}) = Var(b_{lm}) = sigma_l^2 = Br_nd_rms^2 / ((lB-1)*(2l+1)).
-      The azimuthal average of B_r^2(th, phi) is:
-        <B_r^2>_phi(t) = (B1*cos t + sum_{l>=2} c_{l0} P_{l0})^2 + sum_{m>=1} [ (sum_{l>=m} a_{lm} P_{lm})^2 + (sum_{l>=m} b_{lm} P_{lm})^2 ].
-      Define the mode torque kernel K(t) = -i u_th(t) - cos(t) u_ph(t), and projection integral
-        I(f) = 2*pi * int_{-1}^1 f(t) * K(t) d(cos t).
-      Then E[ |I(<B_r^2>_phi)|^2 ] decomposes cleanly into:
-        - For ES waves (K is ODD in cos t, so mean E[<B_r^2>_phi] = B1^2 cos^2 t + Br_nd^2 is EVEN -> ZERO mean!):
-            1) Dipole x non-dipole m=0: sum_{l=2,even}^{lB} 4 * B1^2 * sigma_l^2 * |I(cos t * P_{l0})|^2
-            2) Non-dipole x non-dipole m=0 (l1 != l2, l1+l2 odd):
-               sum_{l1 < l2, l1+l2 odd} 4 * sigma_{l1}^2 * sigma_{l2}^2 * |I(P_{l1,0} P_{l2,0})|^2
-            3) Non-dipole x non-dipole m>=1 (a*a and b*b, 2 independent polarizations, l1 < l2, l1+l2 odd):
-               sum_{m=1}^{lB-1} 2 * sum_{l1 < l2, l1+l2 odd} 4 * sigma_{l1}^2 * sigma_{l2}^2 * |I(P_{l1,m} P_{l2,m})|^2
-        - For EA waves (K is EVEN in cos t):
-            1) Deterministic mean torque: |I(B1^2 cos^2 t + sum_{l=2}^{lB} sigma_l^2 * (2l+1))|^2 = |I(B1^2 cos^2 t + Br_nd^2)|^2!
-               (Note: by addition theorem, sum_{m=0}^l P_{lm}(t)^2 * (1 if m=0 else 2) = 2l+1, EXACT constant!)
-            2) Fluctuation variance around mean: dipole x odd-l m=0 + same-parity l1,l2 pairs!
+    with total RMS Br_nd_rms (IGRF-14 / Rekier et al. 2025).
+    Supports parity = 'ES', 'EA', or 'MIX' (orthogonal ES + EA sum in quadrature).
     """
+    if parity == 'MIX':
+        # Reflection theta -> pi - theta (cost -> -cost):
+        #   ES: u_th(-c) = -u_th(c), u_ph(-c) = +u_ph(c)
+        #   EA: u_th(-c) = +u_th(c), u_ph(-c) = -u_ph(c)
+        # ES and EA torque kernels K_odd and K_even couple to orthogonal (odd vs even)
+        # parity sectors of <B_r^2>_phi, whose Gaussian Wick cross-covariance vanishes identically!
+        uth_es = 0.5 * (uth - uth[::-1]); uph_es = 0.5 * (uph + uph[::-1])
+        uth_ea = 0.5 * (uth + uth[::-1]); uph_ea = 0.5 * (uph - uph[::-1])
+        g_es = analytic_wick_rms_torque(uth_es, uph_es, cost, wt, sigma_rad, lB_max, Br_nd_rms, P_cache, G_cmb, delta_w, 'ES')
+        g_ea = analytic_wick_rms_torque(uth_ea, uph_ea, cost, wt, sigma_rad, lB_max, Br_nd_rms, P_cache, G_cmb, delta_w, 'EA')
+        return float(np.hypot(g_es, g_ea))
+
     Z1 = cmb_admittance_unit(sigma_rad, G_cmb=G_cmb, delta_w=delta_w)
     K = -1j * uth - cost * uph
     B1 = np.sqrt(3.0) * BR_DIP_IGRF14
@@ -1081,10 +1119,8 @@ def analytic_wick_rms_torque(uth, uph, cost, wt, sigma_rad, lB_max, Br_nd_rms, P
 
     if parity == 'ES':
         var_I = 0.0
-        # 1. Dipole x even-l m=0
         for l in range(2, lB_max + 1, 2):
             var_I += 4.0 * (B1**2) * sig2[l] * (abs(proj(cost * P_cache[(l, 0)]))**2)
-        # 2. Non-dipole x non-dipole (l1 + l2 odd)
         for m in range(0, lB_max):
             n_pol = 1.0 if m == 0 else 2.0
             l_start = max(2, m)
@@ -1092,23 +1128,18 @@ def analytic_wick_rms_torque(uth, uph, cost, wt, sigma_rad, lB_max, Br_nd_rms, P
             odds = [l for l in range(l_start, lB_max + 1) if l % 2 == 1]
             if not evens or not odds:
                 continue
-            # Vectorized projection matrix!
-            Pe = np.array([P_cache[(l, m)] for l in evens])      # (ne, nt)
-            Po = np.array([P_cache[(l, m)] for l in odds])       # (no, nt)
-            # I_{e,o} = 2*pi * sum_t (wt * K)[t] * Pe[e,t] * Po[o,t] = 2*pi * (Pe * (wt*K)) @ Po.T
+            Pe = np.array([P_cache[(l, m)] for l in evens])
+            Po = np.array([P_cache[(l, m)] for l in odds])
             I_eo = 2.0 * np.pi * ((Pe * (wt * K)[None, :]) @ Po.T)
             se = np.array([sig2[l] for l in evens])
             so = np.array([sig2[l] for l in odds])
             var_I += 4.0 * n_pol * float(np.sum((se[:, None] * so[None, :]) * (np.abs(I_eo)**2)))
         rms_I = np.sqrt(var_I)
     else:
-        # EA wave: K is EVEN in cos(theta) -> deterministic positive-definite mean + variance!
         mean_I = proj((B1 * cost)**2 + (Br_nd_rms**2))
         var_I = 0.0
-        # 1. Dipole x odd-l m=0
         for l in range(3, lB_max + 1, 2):
             var_I += 4.0 * (B1**2) * sig2[l] * (abs(proj(cost * P_cache[(l, 0)]))**2)
-        # 2. Same-parity non-dipole pairs (l1 == l2 has Wick factor 2*sig^4, l1 < l2 has 4*sig1^2*sig2^2)
         for m in range(0, lB_max + 1):
             n_pol = 1.0 if m == 0 else 2.0
             l_start = max(2, m)
@@ -1119,7 +1150,7 @@ def analytic_wick_rms_torque(uth, uph, cost, wt, sigma_rad, lB_max, Br_nd_rms, P
                 Pg = np.array([P_cache[(l, m)] for l in grp])
                 I_gg = 2.0 * np.pi * ((Pg * (wt * K)[None, :]) @ Pg.T)
                 sg = np.array([sig2[l] for l in grp])
-                W_mat = 2.0 * np.outer(sg, sg)  # diag = 2*s^4, off-diag sum over i!=j = 2*2*s_i^2*s_j^2 = 4*s_i^2*s_j^2!
+                W_mat = 2.0 * np.outer(sg, sg)
                 var_I += n_pol * float(np.sum(W_mat * (np.abs(I_gg)**2)))
         rms_I = np.sqrt(abs(mean_I)**2 + var_I)
 
@@ -1137,9 +1168,147 @@ def viscous_torque_earth(uth, uph, cost, wt, sigma_rad, prograde=True):
     return (R_CORE**3) * abs(2.0 * np.pi * np.sum(wt * (-1j * 0.5 * (tp + tm) - cost * (-0.5j * (tp - tm)))))
 
 
+def eval_eigenmode_surface(vec, meta, cost, wt, Y1, dY1):
+    """Evaluate CMB horizontal flow (uth, uph), horizontal divergence R*div_H(u_h), and eigenmode b_r at r=1."""
+    ops, N1 = meta['ops'], meta['N1']
+    sint = np.sqrt(1.0 - cost**2)
+    nt = len(cost)
+    uth = np.zeros(nt, dtype=np.complex128)
+    uph = np.zeros(nt, dtype=np.complex128)
+    divh = np.zeros(nt, dtype=np.complex128)
+    br = np.zeros(nt, dtype=np.complex128)
+    for l in meta['lp_u']:
+        U = vec[meta['off_U'] + meta['idx_U'][l] * N1 : meta['off_U'] + (meta['idx_U'][l] + 1) * N1]
+        p = +1 if l % 2 == 0 else -1
+        S = (ops[p]['D1'] @ U)[0] + U[0]
+        uth += S * dY1[l]; uph += S * (1j * Y1[l] / sint)
+        divh += -l * (l + 1) * S * Y1[l]
+    for l in meta['lt_u']:
+        V = vec[meta['off_V'] + meta['idx_V'][l] * N1 : meta['off_V'] + (meta['idx_V'][l] + 1) * N1]
+        uth += V[0] * (1j * Y1[l] / sint); uph += -V[0] * dY1[l]
+    for l in meta['lp_b']:
+        F = vec[meta['off_F'] + meta['idx_F'][l] * N1 : meta['off_F'] + (meta['idx_F'][l] + 1) * N1]
+        br += l * (l + 1) * F[0] * Y1[l]
+    u_surf = float(np.sqrt(np.sum(wt * (np.abs(uth)**2 + np.abs(uph)**2))))
+    br_surf = float(np.sqrt(np.sum(wt * np.abs(br)**2)))
+    return uth, uph, divh, br, u_surf, br_surf
+
+
+def spectral_tail_u_b(vec, meta):
+    """Return spectral tail-to-peak energy ratios at l_max for velocity and magnetic field."""
+    r, ops, w_r, N1 = meta['r'], meta['ops'], meta['w_r'], meta['N1']
+    El_u, El_b = {}, {}
+    for l in meta['lp_u']:
+        U = vec[meta['off_U'] + meta['idx_U'][l] * N1 : meta['off_U'] + (meta['idx_U'][l] + 1) * N1]
+        p = +1 if l % 2 == 0 else -1; L = l * (l + 1); Q = L * U / r; S = (ops[p]['D1'] @ U) + U / r
+        El_u[l] = El_u.get(l, 0.0) + float((4 * np.pi / (2 * l + 1)) * np.sum(w_r * r**2 * (np.abs(Q)**2 + L * np.abs(S)**2)))
+    for l in meta['lt_u']:
+        V = vec[meta['off_V'] + meta['idx_V'][l] * N1 : meta['off_V'] + (meta['idx_V'][l] + 1) * N1]
+        El_u[l] = El_u.get(l, 0.0) + float((4 * np.pi * l * (l + 1) / (2 * l + 1)) * np.sum(w_r * r**2 * np.abs(V)**2))
+    for l in meta['lp_b']:
+        F = vec[meta['off_F'] + meta['idx_F'][l] * N1 : meta['off_F'] + (meta['idx_F'][l] + 1) * N1]
+        p = +1 if l % 2 == 0 else -1; L = l * (l + 1); Q = L * F / r; S = (ops[p]['D1'] @ F) + F / r
+        El_b[l] = El_b.get(l, 0.0) + float((4 * np.pi / (2 * l + 1)) * np.sum(w_r * r**2 * (np.abs(Q)**2 + L * np.abs(S)**2)))
+    for l in meta['lt_b']:
+        G = vec[meta['off_G'] + meta['idx_G'][l] * N1 : meta['off_G'] + (meta['idx_G'][l] + 1) * N1]
+        El_b[l] = El_b.get(l, 0.0) + float((4 * np.pi * l * (l + 1) / (2 * l + 1)) * np.sum(w_r * r**2 * np.abs(G)**2))
+    tu = El_u[max(El_u)] / max(max(El_u.values()), 1e-30)
+    tb = El_b[max(El_b)] / max(max(El_b.values()), 1e-30)
+    return tu, tb
+
+
+def induced_br_igrf_rms_nT(uth, uph, divh, cost, wt, sigma_rad, lB_max, Br_nd_rms):
+    """
+    Exact analytic ensemble-RMS frozen-flux induced CMB radial magnetic field b_{r,rms}^{CMB} (nT)
+    from i*sigma*b_r = -div_H(u_h * B_{0r}) for a wave (uth, uph) e^{i phi} (m/s) with
+    R*div_H(u_h) = divh (m/s) over Earth's dipole + isotropic white l=2..lB_max CMB field.
+    """
+    sint = np.sqrt(1.0 - cost**2)
+    B1 = np.sqrt(3.0) * BR_DIP_IGRF14
+    per_deg_var = (Br_nd_rms**2) / (lB_max - 1)
+    grad_nd_var_each = 0.5 * per_deg_var * sum(l * (l + 1) for l in range(2, lB_max + 1))
+    dip_term = np.abs(divh * (B1 * cost) + uth * (-B1 * sint))**2
+    nd_term = (np.abs(divh)**2) * (Br_nd_rms**2) + (np.abs(uth)**2 + np.abs(uph)**2) * grad_nd_var_each
+    ms_R_div = float(np.sum(wt * (dip_term + nd_term)))
+    return (np.sqrt(ms_R_div) / (R_CORE * sigma_rad)) * 1e9
+
+
+def toroidal_skin_torque_rms(vec, meta, u_surf, cost, wt, Y1, dY1, P_cache, sigma_rad, lB_max, Br_nd_rms, G_cmb=1e8):
+    """RMS equatorial EM torque from the toroidal magnetic skin-layer gradient eta*(rhat x curl b_tor)_h at r=1."""
+    sint = np.sqrt(1.0 - cost**2)
+    nt = len(cost)
+    ops, N1 = meta['ops'], meta['N1']
+    rxcbG_th = np.zeros(nt, dtype=np.complex128); rxcbG_ph = np.zeros(nt, dtype=np.complex128)
+    for l in meta['lt_b']:
+        G = vec[meta['off_G'] + meta['idx_G'][l] * N1 : meta['off_G'] + (meta['idx_G'][l] + 1) * N1]
+        p = +1 if l % 2 == 0 else -1
+        S_G = (ops[p]['D1'] @ G)[0] + G[0]
+        rxcbG_th += -(S_G * 1j * Y1[l] / sint)
+        rxcbG_ph += +(S_G * dY1[l])
+    b_sc = B0_REF * (U_GILLET_DIMLESS / u_surf)
+    eG_th = (ETA_CORE / R_CORE) * b_sc * rxcbG_th
+    eG_ph = (ETA_CORE / R_CORE) * b_sc * rxcbG_ph
+    K_G = -1j * eG_th - cost * eG_ph
+    B1 = np.sqrt(3.0) * BR_DIP_IGRF14
+    Z1 = cmb_admittance_unit(sigma_rad, G_cmb=G_cmb)
+    mean_I = 2.0 * np.pi * np.sum(wt * (B1 * cost) * K_G)
+    per_deg = (Br_nd_rms**2) / (lB_max - 1)
+    var_I = sum((per_deg / (2 * l + 1)) * abs(2.0 * np.pi * np.sum(wt * P_cache[(l, 0)] * K_G))**2 for l in range(2, lB_max + 1))
+    return (R_CORE**3) * abs(Z1) * np.sqrt(abs(mean_I)**2 + var_I)
+
+
+def solve_earth_mc_family(symm, ad, aq, lmax, N1, targets, cost, wt, Y1, dY1,
+                          Lu=LU_EARTH, k_each=4, Q_min=0.7, TP_min=0.0, TP_max=500.0):
+    A, B, meta = build_mhd_matrices(
+        m=1, lmax=lmax, N1=N1, symm=symm,
+        Ek=0.0, Em=LE_EARTH / Lu, Le=LE_EARTH,
+        amp_dip=ad, amp_quad=aq, mantle='insulator'
+    )
+    modes = []
+    L_so_unit = (8.0 * np.sqrt(2.0) * np.pi / 15.0) / np.sqrt(4.0 / 5.0)
+    for w_tgt in targets:
+        ev, vec = spla.eigs(A, k=k_each, M=B, sigma=1j * w_tgt, which='LM')
+        for j in range(len(ev)):
+            lam = ev[j]
+            om, sig = float(lam.imag), float(lam.real)
+            if om <= 0.01 or sig >= 0.0:
+                continue
+            if any(abs(lam - m0['lam']) / abs(lam) < 1e-3 for m0 in modes):
+                continue
+            vf = meta['P_expand'] @ vec[:, j]
+            d = diagnose_mode(lam, vf, meta)
+            Q = om / (2.0 * abs(sig))
+            if Q < Q_min or d['TP'] < TP_min or d['TP'] > TP_max:
+                continue
+            tu, tb = spectral_tail_u_b(vf, meta)
+            uth, uph, divh, br, us, brs = eval_eigenmode_surface(vf, meta, cost, wt, Y1, dY1)
+            K = -1j * uth - cost * uph
+            K_even = 0.5 * (K + K[::-1])
+            ea_frac = float(np.sum(wt * np.abs(K_even)**2) / max(np.sum(wt * np.abs(K)**2), 1e-30))
+            L_frac = abs(d['L_ang']) / (L_so_unit * max(d['u_rms_vol'], 1e-30))
+            v1_s = 0.0
+            if 1 in meta['idx_V']:
+                V1 = vf[meta['off_V'] + meta['idx_V'][1] * N1 : meta['off_V'] + (meta['idx_V'][1] + 1) * N1]
+                # int_{-1}^1 |nabla_H Y_1^1|^2 d(cos theta) = l(l+1)*2/(2l+1) = 4/3 (matching u_surf norm)
+                v1_s = float(np.sqrt((4.0 / 3.0) * abs(V1[0])**2) / max(us, 1e-30))
+            modes.append(dict(lam=lam, om=om, sig=sig, Q=Q,
+                              T_yr=(2.0 * np.pi * TAU_ALFVEN / YEAR_S) / om,
+                              d=d, vf=vf, meta=meta, tu=tu, tb=tb,
+                              uth=uth, uph=uph, divh=divh, us=us, brs=brs,
+                              ea_frac=ea_frac, L_frac=L_frac, v1_s=v1_s))
+    return modes
+
+
+def surf_flow_corr(u1_th, u1_ph, u2_th, u2_ph, wt):
+    num = abs(np.sum(wt * (np.conj(u1_th) * u2_th + np.conj(u1_ph) * u2_ph)))
+    d1 = np.sqrt(np.sum(wt * (np.abs(u1_th)**2 + np.abs(u1_ph)**2)))
+    d2 = np.sqrt(np.sum(wt * (np.abs(u2_th)**2 + np.abs(u2_ph)**2)))
+    return float(num / max(d1 * d2, 1e-30))
+
+
 def verify_module5_earth_detectability(sos_nom):
     print("=" * 96)
-    print("MODULE 5: EARTH-CORE EQUATORIAL TORQUES & 5-BAND POLAR MOTION DETECTABILITY SYNTHESIS")
+    print("MODULE 5: EARTH-CORE EQUATORIAL TORQUES & 5-BAND POLAR MOTION SYNTHESIS (COMPUTED EIGENMODES)")
     print("=" * 96)
     sos_hiQ = build_sos_params(Q_cw=179.0, Q_fcn=Q_FCN_TRF)
     nt = 160
@@ -1148,39 +1317,10 @@ def verify_module5_earth_detectability(sos_nom):
     P_cache = build_unit_legendre_cache(50, cost)
 
     Y1, dY1 = {}, {}
-    for l in range(1, 65):
+    for l in range(1, 95):
         Y1[l], dY1[l] = kore_Y_dY(l, 1, cost)
 
-    # 5a. Cross-check analytic Wick-theorem RMS against 200-realization Monte Carlo on l=2 ES flow!
-    uth_l2 = 1j * Y1[2] / sint; uph_l2 = -dY1[2]
-    sc_l2 = U_GILLET_MS / np.sqrt(np.sum(wt * (np.abs(uth_l2)**2 + np.abs(uph_l2)**2)))
-    uth_l2 *= sc_l2; uph_l2 *= sc_l2
-    sig_7yr = 2.0 * np.pi / (7.0 * YEAR_S)
-    G_wick_13 = analytic_wick_rms_torque(uth_l2, uph_l2, cost, wt, sig_7yr, 13, BR_ND_IGRF14, P_cache, G_cmb=1e8, parity='ES')
-    # Monte Carlo cross-check (200 realizations)
-    rng = np.random.default_rng(12345)
-    B1 = np.sqrt(3.0) * BR_DIP_IGRF14
-    K_l2 = -1j * uth_l2 - cost * uph_l2
-    Z1_7 = cmb_admittance_unit(sig_7yr, G_cmb=1e8)
-    mc_sq = []
-    for _ in range(200):
-        B0 = (B1 * cost).copy()
-        Am = {mm: np.zeros(nt) for mm in range(1, 14)}
-        Bm = {mm: np.zeros(nt) for mm in range(1, 14)}
-        for l in range(2, 14):
-            sc_g = np.sqrt((BR_ND_IGRF14**2 / 12.0) / (2 * l + 1))
-            B0 += rng.normal(0.0, sc_g) * P_cache[(l, 0)]
-            for mm in range(1, l + 1):
-                Am[mm] += rng.normal(0.0, sc_g) * P_cache[(l, mm)]
-                Bm[mm] += rng.normal(0.0, sc_g) * P_cache[(l, mm)]
-        b2 = B0**2 + sum(Am[mm]**2 + Bm[mm]**2 for mm in range(1, 14))
-        mc_sq.append(((R_CORE**3) * abs(Z1_7) * abs(2.0 * np.pi * np.sum(wt * b2 * K_l2)))**2)
-    G_mc_13 = np.sqrt(np.mean(mc_sq))
-    rel_wick = abs(G_wick_13 - G_mc_13) / G_wick_13
-    assert rel_wick < 0.15, f"Wick vs MC mismatch: {rel_wick}"
-    print(f"  Wick-theorem RMS vs 200-run MC cross-check (ES l=2, 7 yr, IGRF-14): Wick={G_wick_13:.3e} Nm, MC={G_mc_13:.3e} Nm (diff={100*rel_wick:.1f}%)")
-
-    # 5b. Exact |m|=1 ES Columnar QG-I (Rossby) ladder across Intraseasonal & Chandler bands
+    # 5b. Inviscid |m|=1 ES Columnar QG-I (Rossby) ladder across Intraseasonal & Chandler bands
     A, B, meta = build_mhd_matrices(m=1, lmax=64, N1=42, symm=+1, Ek=0.0, Em=0.0, Le=1.0, amp_dip=0.0, amp_quad=0.0)
     nh = meta['nh_red']
     r, ops, N1 = meta['r'], meta['ops'], meta['N1']
@@ -1209,8 +1349,8 @@ def verify_module5_earth_detectability(sos_nom):
             rmap[lc] = it
 
     assert 2 in rmap and 28 in rmap
-    print("\n  --- Band 1 & 2: Exact Prograde Columnar QG-I (Rossby) Ladder (u_surf = 0.22 mm/s) ---")
-    print(f"  {'l_cut':>5} {'T_sol(d)':>8} {'u_s/u_v':>7} {'Q_g8':>6} {'Q_g9':>6} {'G13_g8(Nm)':>11} {'G30_g8(Nm)':>11} {'m13_g8(uas)':>12} {'m30_g8(uas)':>12} {'m30_g9(uas)':>12}")
+    print("\n  --- Band 1 & 2: Inviscid Prograde Columnar QG-I (Rossby) Ladder (u_surf = 0.22 mm/s) ---")
+    print(f"  {'l_cut':>5} {'T_sol(d)':>8} {'u_s/u_v':>7} {'Q_g8':>6} {'Q_g9':>6} {'G13_g8(Nm)':>11} {'G30_g8(Nm)':>11} {'G30_g9(Nm)':>11} {'m13_g8(uas)':>12} {'m30_g8(uas)':>12} {'m30_g9(uas)':>12}")
     Br_tot_13 = np.sqrt(BR_DIP_IGRF14**2 + BR_ND_IGRF14**2)
     f_cw_cpy = 365.25 / T_CW_SOL_D
     _, _, _, Hchi_cw = sos_transfer(S_CW_REAL, sos_nom)
@@ -1220,30 +1360,25 @@ def verify_module5_earth_detectability(sos_nom):
         w_Om = abs(it['w']); sigma_r = w_Om * OMEGA_E
         T_sol = (1.0 / w_Om) * (SID_DAY_S / SOL_DAY_S)
         vf = it['vf']
-        uth_r = np.zeros(nt, dtype=np.complex128); uph_r = np.zeros(nt, dtype=np.complex128)
-        for l in meta['lp_u']:
-            U = vf[meta['off_U'] + meta['idx_U'][l] * N1 : meta['off_U'] + (meta['idx_U'][l] + 1) * N1]
-            S = (ops[+1 if l % 2 == 0 else -1]['D1'] @ U)[0] + U[0]
-            uth_r += S * dY1[l]; uph_r += S * (1j * Y1[l] / sint)
-        for l in meta['lt_u']:
-            V = vf[meta['off_V'] + meta['idx_V'][l] * N1 : meta['off_V'] + (meta['idx_V'][l] + 1) * N1]
-            uth_r += V[0] * (1j * Y1[l] / sint); uph_r += -V[0] * dY1[l]
-        u_surf_r = np.sqrt(np.sum(wt * (np.abs(uth_r)**2 + np.abs(uph_r)**2)))
+        uth_r, uph_r, _, _, u_surf_r, _ = eval_eigenmode_surface(vf, meta, cost, wt, Y1, dY1)
         s2v = u_surf_r / it['d']['u_rms_vol']
         sc = U_GILLET_MS / u_surf_r
         uth, uph = uth_r * sc, uph_r * sc
 
-        # Exact Q_mode at G=1e8 and G=1e9 S (Ekman + CMB Ohmic + interior Ohmic)
+        # Physical energy E_kin_J = (1/2)*rho * int |u_phys|^2 dV = rho * int |u_c|^2 dV (for m=1 u_phys = u_c e^{i psi} + c.c.)
+        # Physical Ekman & CMB Ohmic power: P_phys = 2 * Re int tau_c . u_c^* dS, so amplitude decay rate gamma = P_phys / (2*E_kin_J)
         E_kin_J = RHO_CORE * (R_CORE**3) * it['d']['E_kin'] * (sc**2)
         u_p, u_m = uth + 1j * uph, uth - 1j * uph
-        P_Ek = 0.5 * RHO_CORE * (R_CORE**2) * (2 * np.pi) * np.sqrt(NU_CORE / 2.0) * np.sum(
+        P_Ek = RHO_CORE * (R_CORE**2) * (2 * np.pi) * np.sqrt(NU_CORE / 2.0) * np.sum(
             wt * (np.sqrt(np.abs(-sigma_r + 2 * OMEGA_E * cost)) * np.abs(u_p)**2 + np.sqrt(np.abs(-sigma_r - 2 * OMEGA_E * cost)) * np.abs(u_m)**2))
         f_mag = min(1.0, (0.5 * lcut / (TAU_ALFVEN * sigma_r))**2)
         g_int = (ETA_CORE / R_CORE**2) * (lcut**2) * f_mag
         g_ek = P_Ek / (2.0 * E_kin_J)
         u2_int = np.sum(wt * (np.abs(uth)**2 + np.abs(uph)**2))
-        Q8 = sigma_r / (2.0 * (g_ek + g_int + (R_CORE**2 * 2 * np.pi * np.real(cmb_admittance_unit(sigma_r, 1e8)) * Br_tot_13**2 * u2_int) / (2 * E_kin_J)))
-        Q9 = sigma_r / (2.0 * (g_ek + g_int + (R_CORE**2 * 2 * np.pi * np.real(cmb_admittance_unit(sigma_r, 1e9)) * Br_tot_13**2 * u2_int) / (2 * E_kin_J)))
+        P_em8 = 2.0 * R_CORE**2 * 2 * np.pi * np.real(cmb_admittance_unit(sigma_r, 1e8)) * Br_tot_13**2 * u2_int
+        P_em9 = 2.0 * R_CORE**2 * 2 * np.pi * np.real(cmb_admittance_unit(sigma_r, 1e9)) * Br_tot_13**2 * u2_int
+        Q8 = sigma_r / (2.0 * (g_ek + g_int + P_em8 / (2.0 * E_kin_J)))
+        Q9 = sigma_r / (2.0 * (g_ek + g_int + P_em9 / (2.0 * E_kin_J)))
 
         G13_8 = analytic_wick_rms_torque(uth, uph, cost, wt, sigma_r, 13, BR_ND_IGRF14, P_cache, G_cmb=1e8, parity='ES')
         G30_8 = analytic_wick_rms_torque(uth, uph, cost, wt, sigma_r, 30, BR_ND_WHITE30, P_cache, G_cmb=1e8, parity='ES')
@@ -1251,60 +1386,190 @@ def verify_module5_earth_detectability(sos_nom):
         _, m13_8 = resonant_rms_mas(G13_8, +w_Om, Q8, sos_nom, mode='PM')
         _, m30_8 = resonant_rms_mas(G30_8, +w_Om, Q8, sos_nom, mode='PM')
         _, m30_9 = resonant_rms_mas(G30_9, +w_Om, Q9, sos_nom, mode='PM')
-        print(f"  {lcut:5d} {T_sol:8.2f} {s2v:7.2f} {Q8:6.1f} {Q9:6.1f} {G13_8:11.3e} {G30_8:11.3e} {m13_8*1e3:12.2f} {m30_8*1e3:12.2f} {m30_9*1e3:12.2f}")
+        print(f"  {lcut:5d} {T_sol:8.2f} {s2v:7.2f} {Q8:6.1f} {Q9:6.1f} {G13_8:11.3e} {G30_8:11.3e} {G30_9:11.3e} {m13_8*1e3:12.2f} {m30_8*1e3:12.2f} {m30_9*1e3:12.2f}")
         if lcut == 28:
-            assert abs(T_sol - 433.48) < 0.2 and m30_9 * 1e3 < 500.0  # <0.5 mas vs 3-5 mas residual!
+            assert abs(T_sol - 433.48) < 0.2 and m30_9 * 1e3 < 500.0
             chi_30_9 = abs(Hchi_cw) * G30_9 * RAD_TO_MAS
             S_chi_30_9 = (2.0 * Q9 / (np.pi * f_cw_cpy)) * (chi_30_9**2)
             _, m30_9_hiQ = resonant_rms_mas(G30_9, +w_Om, Q9, sos_hiQ, mode='PM')
             G50_9 = analytic_wick_rms_torque(uth, uph, cost, wt, sigma_r, 50, BR_ND_WHITE50, P_cache, G_cmb=1e9, parity='ES')
             _, m50_9 = resonant_rms_mas(G50_9, +w_Om, Q9, sos_nom, mode='PM')
-            print(f"    -> Chandler l=28 (T={T_sol:.2f} d): S_chi(G=1e9,l<=30) = {S_chi_30_9:.2e} mas^2/cpy (obs CW req: 15-25); "
+            print(f"    -> Chandler l=28 (T={T_sol:.2f} d): G30_g9={G30_9:.3e} Nm, S_chi(G=1e9,l<=30) = {S_chi_30_9:.2e} mas^2/cpy (obs CW req: 15-25); "
                   f"m_rms(Q_CW=179) = {m30_9_hiQ*1e3:.1f} uas; white l<=50 (G=1e9): {m50_9*1e3:.1f} uas")
 
-    # 5c. Band 3 & 4: Interannual QG-MC & Decadal/Markowitz (ES QG-MC & EA slow MC l>=3)
-    print("\n  --- Band 3 & 4: Interannual QG-MC & Decadal/Markowitz (u_surf = 0.22 mm/s = 7 km/yr) ---")
-    # Exact angular momentum suppression theorem for V_{1,1} at |sigma| << Omega:
+    # 5c. Band 3 & 4: COMPUTED, CONVERGED |m|=1 QG-MC & Slow-MC Eigenmodes at Earth Le=1.406e-4, Lu=1e5!
+    print("\n  --- Band 3 & 4: Computed & Converged |m|=1 QG-MC and Slow-MC Eigenmodes (Le=1.406e-4, Lu=10^5) ---")
     ratio_v1_g8 = (1.0e8 * Br_tot_13**2 * R_CORE**4) / (A_F * OMEGA_E)
-    print(f"  Angular-momentum V_{{1,1}} suppression bound for slow modes (|sigma|<<Omega): G*Br^2*R^4/(A_f*Omega) = {ratio_v1_g8:.2e} (G=1e8 S), {10*ratio_v1_g8:.2e} (G=1e9 S)")
+    print(f"  Angular-momentum volume-moment bound for slow modes (|sigma|<<Omega): |L_perp|/L_so ~ G*Br^2*R^4/(A_f*Omega) = {ratio_v1_g8:.2e} (G=1e8 S), {10*ratio_v1_g8:.2e} (G=1e9 S)")
+    print("  (Note: constrains volume integral int r^3 V_{1,1} dr ~ 0, while non-rigid radial shear allows finite surface V_{1,1}(1) in EA slow MC modes.)")
     assert ratio_v1_g8 < 1e-5
 
-    def tor_flow(lw):
-        uth = np.zeros(nt, dtype=np.complex128); uph = np.zeros(nt, dtype=np.complex128)
-        for l, wc in lw.items():
-            uth += wc * (1j * Y1[l] / sint); uph += -wc * dY1[l]
-        sc = U_GILLET_MS / np.sqrt(np.sum(wt * (np.abs(uth)**2 + np.abs(uph)**2)))
-        return uth * sc, uph * sc
+    def evaluate_converged_family(fam_label, symm, ad, aq, res_lo, res_hi, targets, parity_str,
+                                  Lu=LU_EARTH, k_each=4, Q_min=0.7, TP_min=0.0, TP_max=500.0,
+                                  dom_max_pct=3.5, corr_min=0.90, max_modes=6):
+        m_lo = solve_earth_mc_family(symm, ad, aq, res_lo[0], res_lo[1], targets, cost, wt, Y1, dY1,
+                                     Lu=Lu, k_each=k_each, Q_min=Q_min, TP_min=TP_min, TP_max=TP_max)
+        m_hi = solve_earth_mc_family(symm, ad, aq, res_hi[0], res_hi[1], targets, cost, wt, Y1, dY1,
+                                     Lu=Lu, k_each=k_each, Q_min=Q_min, TP_min=TP_min, TP_max=TP_max)
+        print(f"\n  [{fam_label} | res {res_lo[0]}x{res_lo[1]} -> {res_hi[0]}x{res_hi[1]} | Lu={Lu:.0e}]")
+        print(f"  {'T(yr)':>6} {'om':>7} {'dom%':>5} {'corr':>6} {'Q':>5} {'Ek/Em':>8} {'T/P':>5} {'tailU':>7} {'|L|/Lso':>8} {'ea%':>4} {'v1s/u':>5} "
+              f"{'G13_8(u)':>9} {'G30_9(u)':>9} {'m8_mo/lo':>11} {'m9_mo/lo':>11} {'brEig':>6} {'brIGRF':>7} {'G8@60e':>8} {'G8@60i':>8} {'G9@60e':>8} {'G9@60i':>8}")
+        converged = []
+        for mh in sorted(m_hi, key=lambda x: x['T_yr']):
+            ml = min(m_lo, key=lambda x: abs(x['lam'] - mh['lam']))
+            dom_pct = 100.0 * abs(mh['om'] - ml['om']) / mh['om']
+            c_u = surf_flow_corr(ml['uth'], ml['uph'], mh['uth'], mh['uph'], wt)
+            if dom_pct <= dom_max_pct and c_u >= corr_min:
+                sig_r = mh['om'] / TAU_ALFVEN
+                s_m = -sig_r / OMEGA_E
+                sc_u = U_GILLET_MS / mh['us']
+                uth_u, uph_u, divh_u = mh['uth'] * sc_u, mh['uph'] * sc_u, mh['divh'] * sc_u
 
-    print(f"  {'Mode (u_surf = 0.22 mm/s)':<28} {'G13_g8(Nm)':>11} {'G30_g8(Nm)':>11} {'G30_g9(Nm)':>11} {'G_nu(Ek-15)':>11} {'m13_g8(uas)':>12} {'m30_g9(uas)':>12}")
-    for lbl, lw, T_yr, par in [
-        ('ES QG-MC (l=2, 7 yr retro) ', {2: 1.0},                  7.0, 'ES'),
-        ('ES QG-MC (l=4, 7 yr retro) ', {4: 1.0},                  7.0, 'ES'),
-        ('ES QG-MC (l=2+4+6, 7 yr)   ', {2: 0.6, 4: 0.6, 6: 0.5},  7.0, 'ES'),
-        ('ES QG-MC (l=2, 3 yr retro) ', {2: 1.0},                  3.0, 'ES'),
-        ('ES QG-MC (l=2, 30 yr retro)', {2: 1.0},                 30.0, 'ES'),
-        ('EA Slow MC (l=3, 7 yr)     ', {3: 1.0},                  7.0, 'EA'),
-        ('EA Slow MC (l=3, 30 yr Mkw)', {3: 1.0},                 30.0, 'EA'),
-    ]:
-        uth, uph = tor_flow(lw)
-        s_m = -SID_DAY_S / (T_yr * YEAR_S)
-        sig_r = abs(s_m) * OMEGA_E
-        G13_8 = analytic_wick_rms_torque(uth, uph, cost, wt, sig_r, 13, BR_ND_IGRF14, P_cache, G_cmb=1e8, parity=par)
-        G30_8 = analytic_wick_rms_torque(uth, uph, cost, wt, sig_r, 30, BR_ND_WHITE30, P_cache, G_cmb=1e8, parity=par)
-        G30_9 = analytic_wick_rms_torque(uth, uph, cost, wt, sig_r, 30, BR_ND_WHITE30, P_cache, G_cmb=1e9, parity=par)
-        G_nu = viscous_torque_earth(uth, uph, cost, wt, sig_r, prograde=False)
-        Hm = sos_transfer(s_m, sos_nom)[0]
-        m13_8 = abs(Hm) * G13_8 * RAD_TO_UAS
-        m30_9 = abs(Hm) * G30_9 * RAD_TO_UAS
-        assert m30_9 < 1500.0  # strictly below 2,000-5,000 uas AAM+OAM+HAM residual!
-        print(f"  {lbl:<28} {G13_8:11.3e} {G30_8:11.3e} {G30_9:11.3e} {G_nu:11.2e} {m13_8:12.2f} {m30_9:12.2f}")
+                G13_8 = analytic_wick_rms_torque(uth_u, uph_u, cost, wt, sig_r, 13, BR_ND_IGRF14, P_cache, 1e8, parity=parity_str)
+                G30_8 = analytic_wick_rms_torque(uth_u, uph_u, cost, wt, sig_r, 30, BR_ND_WHITE30, P_cache, 1e8, parity=parity_str)
+                G30_9 = analytic_wick_rms_torque(uth_u, uph_u, cost, wt, sig_r, 30, BR_ND_WHITE30, P_cache, 1e9, parity=parity_str)
+                G_nu = viscous_torque_earth(uth_u, uph_u, cost, wt, sig_r, prograde=False)
+
+                m8_mo, m8_lo = resonant_rms_mas(G13_8, s_m, mh['Q'], sos_nom, mode='PM')
+                m9_mo, m9_lo = resonant_rms_mas(G30_9, s_m, mh['Q'], sos_nom, mode='PM')
+                m8_mo *= 1e3; m8_lo *= 1e3; m9_mo *= 1e3; m9_lo *= 1e3
+
+                br_eig_nT = mh['brs'] * (U_GILLET_DIMLESS / mh['us']) * B0_REF * 1e9
+                br_igrf_nT = induced_br_igrf_rms_nT(uth_u, uph_u, divh_u, cost, wt, sig_r, 13, BR_ND_IGRF14)
+
+                G8_60e = G13_8 * (60.0 / br_eig_nT)
+                G8_60i = G13_8 * (60.0 / br_igrf_nT)
+                G9_60e = G30_9 * (60.0 / br_eig_nT)
+                G9_60i = G30_9 * (60.0 / br_igrf_nT)
+
+                print(f"  {mh['T_yr']:6.2f} {mh['om']:7.4f} {dom_pct:5.2f} {c_u:6.4f} {mh['Q']:5.1f} {mh['d']['E_kin']/mh['d']['E_mag']:8.2e} {mh['d']['TP']:5.1f} {mh['tu']:7.1e} {mh['L_frac']:8.1e} {100*mh['ea_frac']:4.0f} {mh['v1_s']:5.2f} "
+                      f"{G13_8:9.2e} {G30_9:9.2e} {m8_mo:5.1f}/{m8_lo:<5.1f} {m9_mo:5.1f}/{m9_lo:<5.1f} {br_eig_nT:6.0f} {br_igrf_nT:7.0f} {G8_60e:8.2e} {G8_60i:8.2e} {G9_60e:8.2e} {G9_60i:8.2e}")
+                converged.append(dict(mh=mh, dom_pct=dom_pct, corr=c_u,
+                                      G13_8=G13_8, G30_8=G30_8, G30_9=G30_9, G_nu=G_nu,
+                                      m8_mo=m8_mo, m8_lo=m8_lo, m9_mo=m9_mo, m9_lo=m9_lo,
+                                      br_eig_nT=br_eig_nT, br_igrf_nT=br_igrf_nT,
+                                      G8_60e=G8_60e, G8_60i=G8_60i, G9_60e=G9_60e, G9_60i=G9_60i))
+        assert len(converged) >= 2, f"Expected >=2 converged modes in {fam_label}, got {len(converged)}"
+        return converged[:max_modes]
+
+    # (i) Pure-ES Columnar QG-MC eigenmodes in Seuren's reference Luo_S2 (Lu=1e5, 72x44 -> 88x50)
+    conv_s2_es = evaluate_converged_family(
+        "Luo_S2 ES Columnar QG-MC", symm=+1, ad=0.0, aq=1.0,
+        res_lo=(72, 44), res_hi=(88, 50), targets=(0.36, 0.57, 1.22, 2.62, 4.70),
+        parity_str='ES', Lu=LU_EARTH, k_each=4, Q_min=3.0, TP_min=5.0, dom_max_pct=3.0, corr_min=0.97, max_modes=8
+    )
+
+    # (ii) Natively Mixed-Parity Columnar QG-MC eigenmodes in 0.8 Luo_S1 + 0.6 Luo_S2 (symm=0, Lu=1e5, 40x32 -> 48x36)
+    conv_mix = evaluate_converged_family(
+        "Mixed 0.8 Dip + 0.6 Quad (symm=0) QG-MC", symm=0, ad=0.8, aq=0.6,
+        res_lo=(40, 32), res_hi=(48, 36), targets=(0.55, 1.30, 2.35, 3.60),
+        parity_str='MIX', Lu=LU_EARTH, k_each=4, Q_min=3.0, TP_min=5.0, dom_max_pct=3.0, corr_min=0.93, max_modes=6
+    )
+
+    # (iii) Converged 3D Non-Columnar EA Slow MC eigenmodes in Luo_S1 (Lu=1e5, 52x40 -> 64x48) & Luo_S2 (44x34 -> 56x42)
+    conv_s1_ea = evaluate_converged_family(
+        "Luo_S1 3D EA Slow MC", symm=-1, ad=1.0, aq=0.0,
+        res_lo=(52, 40), res_hi=(64, 48), targets=(0.08, 0.16, 0.175),
+        parity_str='EA', Lu=LU_EARTH, k_each=4, Q_min=1.0, TP_min=0.2, TP_max=5.0, dom_max_pct=0.5, corr_min=0.98, max_modes=10
+    )
+    conv_s2_ea = evaluate_converged_family(
+        "Luo_S2 3D EA Slow MC", symm=-1, ad=0.0, aq=1.0,
+        res_lo=(44, 34), res_hi=(56, 42), targets=(0.03, 0.045),
+        parity_str='EA', Lu=LU_EARTH, k_each=5, Q_min=0.7, TP_min=0.2, TP_max=5.0, dom_max_pct=2.0, corr_min=0.90, max_modes=4
+    )
+
+    # Verify all computed QG-MC and Slow-MC polar-motion amplitudes stay well below AAM+OAM+HAM residuals!
+    for c in conv_s2_es:
+        assert c['G_nu'] < 1.0  # ES viscous torque vanishes identically!
+        assert c['m9_lo'] < 200.0  # << 2,000-5,000 uas residual floor
+    for c in conv_mix:
+        assert c['m9_lo'] < 1200.0  # well below 2,000-10,000 uas residual floor
+    for c in conv_s1_ea + conv_s2_ea:
+        assert c['mh']['L_frac'] < 1e-6  # angular momentum volume integral suppressed!
+        assert c['G_nu'] < 3e15          # viscous torque at Ek=1e-15 <= ~10^15 N m even at extreme u=0.22 mm/s!
+        # At realistic centennial geomagnetic amplitude b_r = 1,000 nT (1 uT), PM is tiny (<10 uas even at G=1e9 S)!
+        m9_1uT_eig = c['m9_lo'] * (1000.0 / c['br_eig_nT'])
+        m9_1uT_igrf = c['m9_lo'] * (1000.0 / c['br_igrf_nT'])
+        assert m9_1uT_eig < 12.0 and m9_1uT_igrf < 12.0
+
+    # Print explicit common-amplitude 60 nT comparison summary for QG-MC & EA Slow MC
+    print("\n  --- Common-Amplitude 60 nT Comparison vs Seuren et al.'s 1e15 N m (Eigenmode b_r & Frozen-Flux IGRF-14 b_r) ---")
+    for fam_name, lst in [("Luo_S2 ES QG-MC (interannual 3-10 yr)", [c for c in conv_s2_es if c['mh']['T_yr'] < 10.0]),
+                          ("Luo_S2 ES QG-MC (decadal 10-60 yr)   ", [c for c in conv_s2_es if c['mh']['T_yr'] >= 10.0]),
+                          ("Mixed QG-MC     (interannual 3-10 yr)", [c for c in conv_mix if c['mh']['T_yr'] < 10.0]),
+                          ("Mixed QG-MC     (decadal 10-60 yr)   ", [c for c in conv_mix if c['mh']['T_yr'] >= 10.0])]:
+        u60e = [U_GILLET_MS * 1e3 * (60.0 / c['br_eig_nT']) for c in lst]
+        u60i = [U_GILLET_MS * 1e3 * (60.0 / c['br_igrf_nT']) for c in lst]
+        g8e = [c['G8_60e'] for c in lst]; g8i = [c['G8_60i'] for c in lst]
+        g9e = [c['G9_60e'] for c in lst]; g9i = [c['G9_60i'] for c in lst]
+        m8e = [c['m8_lo'] * (60.0 / c['br_eig_nT']) for c in lst]
+        m9e = [c['m9_lo'] * (60.0 / c['br_eig_nT']) for c in lst]
+        m8i = [c['m8_lo'] * (60.0 / c['br_igrf_nT']) for c in lst]
+        m9i = [c['m9_lo'] * (60.0 / c['br_igrf_nT']) for c in lst]
+        print(f"  {fam_name}:")
+        print(f"    @60nT(eig) : u_s={min(u60e):.4f}-{max(u60e):.4f} mm/s | G8={min(g8e):.2e}-{max(g8e):.2e} ({min(g8e)/1e15:.2f}-{max(g8e)/1e15:.2f}x 1e15) | G9={min(g9e):.2e}-{max(g9e):.2e} ({min(g9e)/1e15:.1f}-{max(g9e)/1e15:.1f}x) | PM(Lor)={min(m8e):.2f}-{max(m8e):.2f} / {min(m9e):.1f}-{max(m9e):.1f} uas")
+        print(f"    @60nT(IGRF): u_s={min(u60i):.4f}-{max(u60i):.4f} mm/s | G8={min(g8i):.2e}-{max(g8i):.2e} ({min(g8i)/1e15:.3f}-{max(g8i)/1e15:.3f}x 1e15) | G9={min(g9i):.2e}-{max(g9i):.2e} ({min(g9i)/1e15:.2f}-{max(g9i)/1e15:.2f}x) | PM(Lor)={min(m8i):.3f}-{max(m8i):.3f} / {min(m9i):.2f}-{max(m9i):.2f} uas")
+
+    # Print explicit EA slow MC centennial geomagnetic (60 nT and 1,000 nT) & viscous-torque summary
+    print("\n  --- Computed EA Slow MC at Realistic Geomagnetic Amplitudes (60 nT & 1,000 nT) & Ek=1e-15 Viscous Torque ---")
+    for lbl, lst in [("Luo_S1 EA", conv_s1_ea), ("Luo_S2 EA", conv_s2_ea)]:
+        g_nu_all = [c['G_nu'] for c in lst]
+        g_nu_60 = [c['G_nu'] * (60.0 / c['br_eig_nT']) for c in lst] + [c['G_nu'] * (60.0 / c['br_igrf_nT']) for c in lst]
+        g_nu_1k = [c['G_nu'] * (1000.0 / c['br_eig_nT']) for c in lst] + [c['G_nu'] * (1000.0 / c['br_igrf_nT']) for c in lst]
+        g8_60_all = [c['G8_60e'] for c in lst] + [c['G8_60i'] for c in lst]
+        g9_60_all = [c['G9_60e'] for c in lst] + [c['G9_60i'] for c in lst]
+        g8_1k_all = [c['G13_8'] * (1000.0 / c['br_eig_nT']) for c in lst] + [c['G13_8'] * (1000.0 / c['br_igrf_nT']) for c in lst]
+        g9_1k_all = [c['G30_9'] * (1000.0 / c['br_eig_nT']) for c in lst] + [c['G30_9'] * (1000.0 / c['br_igrf_nT']) for c in lst]
+        m8_60_all = [c['m8_lo'] * (60.0 / c['br_eig_nT']) for c in lst] + [c['m8_lo'] * (60.0 / c['br_igrf_nT']) for c in lst]
+        m9_60_all = [c['m9_lo'] * (60.0 / c['br_eig_nT']) for c in lst] + [c['m9_lo'] * (60.0 / c['br_igrf_nT']) for c in lst]
+        m8_1k_all = [c['m8_lo'] * (1000.0 / c['br_eig_nT']) for c in lst] + [c['m8_lo'] * (1000.0 / c['br_igrf_nT']) for c in lst]
+        m9_1k_all = [c['m9_lo'] * (1000.0 / c['br_eig_nT']) for c in lst] + [c['m9_lo'] * (1000.0 / c['br_igrf_nT']) for c in lst]
+        print(f"  {lbl} (all {len(lst)} modes): G_nu(Ek-15, u=0.22)={min(g_nu_all):.2e}-{max(g_nu_all):.2e} Nm | @60nT<={max(g_nu_60):.2e}, @1000nT<={max(g_nu_1k):.2e} Nm")
+        print(f"    @60nT  (e/i): G8={min(g8_60_all):.2e}-{max(g8_60_all):.2e}, G9={min(g9_60_all):.2e}-{max(g9_60_all):.2e} Nm | m8={min(m8_60_all):.4f}-{max(m8_60_all):.4f}, m9={min(m9_60_all):.4f}-{max(m9_60_all):.4f} uas")
+        print(f"    @1000nT(e/i): G8={min(g8_1k_all):.2e}-{max(g8_1k_all):.2e}, G9={min(g9_1k_all):.2e}-{max(g9_1k_all):.2e} Nm | m8={min(m8_1k_all):.3f}-{max(m8_1k_all):.3f}, m9={min(m9_1k_all):.2f}-{max(m9_1k_all):.2f} uas")
+
+    # Toroidal magnetic skin-layer EMF check on computed 7.44 yr & 33.95 yr Luo_S2 ES QG-MC modes
+    print("\n  --- Toroidal Magnetic Skin-Layer Diffusive EMF Check (eta * rhat x curl b_tor at r=1, G=1e8 S) ---")
+    for c in conv_s2_es:
+        if 7.0 < c['mh']['T_yr'] < 8.0 or 32.0 < c['mh']['T_yr'] < 36.0:
+            sig_r = c['mh']['om'] / TAU_ALFVEN
+            G_tor = toroidal_skin_torque_rms(c['mh']['vf'], c['mh']['meta'], c['mh']['us'], cost, wt, Y1, dY1, P_cache, sig_r, 13, BR_ND_IGRF14, G_cmb=1e8)
+            print(f"  Luo_S2 ES QG-MC T={c['mh']['T_yr']:.2f} yr: motional G13_8={c['G13_8']:.2e} Nm, toroidal skin-layer G_tor={G_tor:.2e} Nm (O(1) factor, leaves verdict unchanged)")
+
+    # 5a. Cross-check analytic Wick-theorem RMS against 200-realization Monte Carlo directly on computed 7.44 yr QG-MC mode!
+    c7 = min(conv_s2_es, key=lambda x: abs(x['mh']['T_yr'] - 7.44))
+    sc7 = U_GILLET_MS / c7['mh']['us']
+    uth7, uph7 = c7['mh']['uth'] * sc7, c7['mh']['uph'] * sc7
+    sig7 = c7['mh']['om'] / TAU_ALFVEN
+    G_wick_7 = c7['G13_8']
+    rng = np.random.default_rng(12345)
+    B1 = np.sqrt(3.0) * BR_DIP_IGRF14
+    K7 = -1j * uth7 - cost * uph7
+    Z1_7 = cmb_admittance_unit(sig7, G_cmb=1e8)
+    mc_sq = []
+    for _ in range(200):
+        B0 = (B1 * cost).copy()
+        Am = {mm: np.zeros(nt) for mm in range(1, 14)}
+        Bm = {mm: np.zeros(nt) for mm in range(1, 14)}
+        for l in range(2, 14):
+            sc_g = np.sqrt((BR_ND_IGRF14**2 / 12.0) / (2 * l + 1))
+            B0 += rng.normal(0.0, sc_g) * P_cache[(l, 0)]
+            for mm in range(1, l + 1):
+                Am[mm] += rng.normal(0.0, sc_g) * P_cache[(l, mm)]
+                Bm[mm] += rng.normal(0.0, sc_g) * P_cache[(l, mm)]
+        b2 = B0**2 + sum(Am[mm]**2 + Bm[mm]**2 for mm in range(1, 14))
+        mc_sq.append(((R_CORE**3) * abs(Z1_7) * abs(2.0 * np.pi * np.sum(wt * b2 * K7)))**2)
+    G_mc_7 = np.sqrt(np.mean(mc_sq))
+    rel_wick = abs(G_wick_7 - G_mc_7) / G_wick_7
+    assert rel_wick < 0.15, f"Wick vs MC mismatch: {rel_wick}"
+    print(f"\n  Wick-theorem RMS vs 200-run MC cross-check (computed QG-MC T={c7['mh']['T_yr']:.2f} yr, IGRF-14): "
+          f"Wick={G_wick_7:.3e} Nm, MC={G_mc_7:.3e} Nm (diff={100*rel_wick:.1f}%)")
 
     # 5d. Band 5: Converged retrograde near-diurnal 3D EA inertial modes around FCN (s_FCN = -1.002324)
     print("\n  --- Band 5: Converged Retrograde Near-Diurnal 3D EA Inertial Modes (u_surf = 0.22 mm/s) ---")
     A_ea, B_ea, meta_ea = build_mhd_matrices(m=1, lmax=36, N1=28, symm=-1, Ek=0.0, Em=0.0, Le=1.0, amp_dip=0.0, amp_quad=0.0)
     nh_ea = meta_ea['nh_red']
     ev_ea, vec_ea = spla.eigs(A_ea[:nh_ea, :nh_ea], k=14, M=B_ea[:nh_ea, :nh_ea], sigma=1.015j, which='LM')
-    r_ea, ops_ea, N1_ea = meta_ea['r'], meta_ea['ops'], meta_ea['N1']
     L_so_unit = (8 * np.sqrt(2) * np.pi / 15) / np.sqrt(4 / 5)
     ea_conv = []
     for j in range(len(ev_ea)):
@@ -1314,29 +1579,23 @@ def verify_module5_earth_detectability(sos_nom):
             vf = meta_ea['P_expand'] @ vr
             d = diagnose_mode(ev_ea[j], vf, meta_ea)
             L_frac = abs(d['L_ang']) / (L_so_unit * d['u_rms_vol'])
-            if L_frac < 1e-9:  # genuine non-spin-over orthogonal polynomial inertial mode!
+            if L_frac < 1e-9:
                 ea_conv.append((ws, vf, L_frac))
     ea_conv.sort(key=lambda x: x[0])
-    print(f"  {'s_PM (cpsd)':>11} {'|s-s_FCN|':>10} {'|L|/L_so':>10} {'G13_g8(Nm)':>11} {'G13_g9(Nm)':>11} {'PM_g8(uas)':>11} {'CPO_g8(uas)':>12} {'CPO_g9(uas)':>12}")
+    print(f"  {'s_PM (cpsd)':>11} {'|s-s_FCN|':>10} {'|L|/L_so':>10} {'G13_g8(Nm)':>11} {'G13_g9(Nm)':>11} {'PM_g8(uas)':>11} {'PM_g9(uas)':>11} {'CPO_g8(uas)':>12} {'CPO_g9(uas)':>12}")
     for ws, vf, lf in ea_conv[:4]:
-        uth_r = np.zeros(nt, dtype=np.complex128); uph_r = np.zeros(nt, dtype=np.complex128)
-        for l in meta_ea['lp_u']:
-            U = vf[meta_ea['off_U'] + meta_ea['idx_U'][l] * N1_ea : meta_ea['off_U'] + (meta_ea['idx_U'][l] + 1) * N1_ea]
-            S = (ops_ea[+1 if l % 2 == 0 else -1]['D1'] @ U)[0] + U[0]
-            uth_r += S * dY1[l]; uph_r += S * (1j * Y1[l] / sint)
-        for l in meta_ea['lt_u']:
-            V = vf[meta_ea['off_V'] + meta_ea['idx_V'][l] * N1_ea : meta_ea['off_V'] + (meta_ea['idx_V'][l] + 1) * N1_ea]
-            uth_r += V[0] * (1j * Y1[l] / sint); uph_r += -V[0] * dY1[l]
-        sc = U_GILLET_MS / np.sqrt(np.sum(wt * (np.abs(uth_r)**2 + np.abs(uph_r)**2)))
+        uth_r, uph_r, _, _, us_r, _ = eval_eigenmode_surface(vf, meta_ea, cost, wt, Y1, dY1)
+        sc = U_GILLET_MS / us_r
         uth, uph = uth_r * sc, uph_r * sc
         G13_8 = analytic_wick_rms_torque(uth, uph, cost, wt, ws * OMEGA_E, 13, BR_ND_IGRF14, P_cache, G_cmb=1e8, parity='EA')
         G13_9 = analytic_wick_rms_torque(uth, uph, cost, wt, ws * OMEGA_E, 13, BR_ND_IGRF14, P_cache, G_cmb=1e9, parity='EA')
         Hm, _, Hn, _ = sos_transfer(-ws, sos_nom)
         pm8 = abs(Hm) * G13_8 * RAD_TO_UAS
+        pm9 = abs(Hm) * G13_9 * RAD_TO_UAS
         cpo8 = abs(Hn) * G13_8 * RAD_TO_UAS
         cpo9 = abs(Hn) * G13_9 * RAD_TO_UAS
-        assert pm8 < 1.0 and cpo9 < 25.0  # PM << 1 uas, CPO < VLBI 20-50 uas!
-        print(f"  {-ws:11.6f} {abs(-ws - S_FCN_REAL):10.5f} {lf:10.2e} {G13_8:11.3e} {G13_9:11.3e} {pm8:11.4f} {cpo8:12.2f} {cpo9:12.2f}")
+        assert pm8 < 1.0 and pm9 < 1.0 and cpo9 < 25.0
+        print(f"  {-ws:11.6f} {abs(-ws - S_FCN_REAL):10.5f} {lf:10.2e} {G13_8:11.3e} {G13_9:11.3e} {pm8:11.4f} {pm9:11.4f} {cpo8:12.2f} {cpo9:12.2f}")
 
     # 5e. Thick-mantle finite skin-depth attenuation factors & topographic scale check
     print("\n  --- Thick-Mantle Finite Skin-Depth Factors (relative to thin-wall G = Delta * sigma_W) ---")
@@ -1349,8 +1608,6 @@ def verify_module5_earth_detectability(sos_nom):
         z9_100 = abs(cmb_admittance_unit(sr, 1e9, 1e5))
         print(f"  {flbl}: G=1e8 (10km/thin={z8_10/z8_t:.2f}x) | G=1e9 (thin/1e8={z9_t/z8_t:.2f}x, 10km/thin={z9_10/z9_t:.2f}x, 100km/thin={z9_100/z9_t:.2f}x)")
 
-    # Correct dimensional scale of non-hydrostatic CMB topographic pressure torque (for comparison only):
-    # p_geo ~ 2*rho*Omega*(R/l)*u, Gamma_topo_raw ~ p_geo * h * R^2 = 2*rho*Omega*R^3*u*h / l
     G_topo_raw = 2.0 * RHO_CORE * OMEGA_E * (R_CORE**3) * U_GILLET_MS * 1.0e3 / 2.0
     print(f"  Non-hydrostatic CMB topography raw geostrophic scale (h=1 km, l=2, u=0.22mm/s, pre-cancellation): {G_topo_raw:.2e} N m")
     print("  [PASS] Module 5 all assertions passed!\n")

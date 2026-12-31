@@ -4,11 +4,23 @@ Verification script for Physics Commons problem PC-002287:
 Short-delay (<1 Gyr) functional shape of the Type Ia supernova delay-time distribution.
 
 Dependencies: Python 3 standard library + numpy + scipy only (zero network access).
-Reproduces every analytical identity, Monte Carlo test, published baseline check,
-multi-dataset hierarchical Bayesian inference, systematic error budget,
-Magellanic Cloud late-CCSN contamination calculation, and progenitor-stratified
-analysis reported in SOLUTION.md, and asserts all core claims.
+Reproduces every analytical identity, synthetic Monte Carlo test, published baseline check,
+multi-dataset hierarchical Bayesian inference, systematic error budget, quantification of
+Zapartas et al. (2017)'s binary late-CCSN proposal for the Magellanic Clouds, and
+progenitor-stratified analysis reported in SOLUTION.md, and asserts all core claims.
 """
+
+import os
+
+# Prevent OpenBLAS/OMP thread oversubscription on high-core hosts before importing NumPy/SciPy.
+for _env_var in (
+    "OPENBLAS_NUM_THREADS",
+    "OMP_NUM_THREADS",
+    "MKL_NUM_THREADS",
+    "NUMEXPR_NUM_THREADS",
+    "VECLIB_MAXIMUM_THREADS",
+):
+    os.environ.setdefault(_env_var, "1")
 
 import time
 import numpy as np
@@ -44,7 +56,7 @@ def z_of_tcos(tc):
 
 
 def build_c14_tracks(z_obs=0.50, sigma_Q=1.1, smz_gamma=0.70, dt_step=0.02):
-    """Childress, Wolf & Zahid (2014) / Wiseman et al. (2021, arXiv:2105.11954 Eqs. 7-12)."""
+    """Childress, Wolf & Zahid (2014, arXiv:1409.2951) / Wiseman et al. (2021, arXiv:2105.11954 Eqs. 7-13)."""
     t_z = t_of_z(z_obs)
     t_st = np.arange(0.0, t_z, dt_step)
     tlb_st = t_z - t_st
@@ -227,19 +239,19 @@ order = np.argsort(Ms_z0)
 logM_tr = np.log10(Ms_z0[order])
 M_tr_s = M_tr_z0[order]
 
-# Baldry+2018 double-Schechter SMF on logM in [8.0, 11.5] (Wiseman+2021 Sec. 5.1.1)
+# Baldry+2012 (arXiv:1111.5707; adopted in Wiseman+2021 Sec. 5.1.1) double-Schechter SMF on logM in [8.0, 11.5]
 logM_grid = np.linspace(8.0, 11.5, 3501)
 M_grid = 10.0 ** logM_grid
-Ms_b18 = 10.0 ** 10.66
-smf_b18 = (
+Ms_b12 = 10.0 ** 10.66
+smf_b12 = (
     np.log(10.0)
-    * np.exp(-M_grid / Ms_b18)
-    * (3.96e-3 * (M_grid / Ms_b18) ** (1.0 - 0.35) + 0.79e-3 * (M_grid / Ms_b18) ** (1.0 - 1.47))
+    * np.exp(-M_grid / Ms_b12)
+    * (3.96e-3 * (M_grid / Ms_b12) ** (1.0 - 0.35) + 0.79e-3 * (M_grid / Ms_b12) ** (1.0 - 1.47))
 )
-smf_b18 /= smf_b18.sum()
+smf_b12 /= smf_b12.sum()
 
 N_down = 120000
-logM_d = rng.choice(logM_grid, size=N_down, p=smf_b18)
+logM_d = rng.choice(logM_grid, size=N_down, p=smf_b12)
 M_down = np.zeros((N_down, 6))
 for b in range(6):
     M_down[:, b] = 10.0 ** np.interp(logM_d, logM_tr, np.log10(np.maximum(M_tr_s[:, b], 1.0)))
@@ -251,7 +263,7 @@ M_down_burst = M_down.copy()
 M_down_burst[:, 0] *= 10.0 ** rng.normal(0.0, 0.80, size=N_down)
 W_down_burst = M_down_burst.sum(axis=0)
 
-print("\n  Theorem 3a (Downsizing & Recent-SFR Scatter Artifacts, K=10,000 hosts):")
+print("\n  Theorem 3a (Synthetic Downsizing & Recent-SFR Scatter Mocks, K=10,000 hosts):")
 w_t11_ca = np.abs(caalam_edges[1:] ** (-0.1) - caalam_edges[:-1] ** (-0.1))
 w_t11_ca /= w_t11_ca.sum()
 w_flat_ca = caalam_dt / caalam_dt.sum()
@@ -268,20 +280,24 @@ for label, M_u, W_u, w_t, check_mode in [
     phi_t = w_t / caalam_dt
     rates = M_u @ phi_t
     Mh = M_u[rng.choice(N_down, size=10000, replace=True, p=rates / rates.sum())]
-    wc, _, _ = fit_simplex_dtd(Mh, caalam_dt, W_pop=None)
+    wc, phic, _ = fit_simplex_dtd(Mh, caalam_dt, W_pop=None)
     wp, _, _ = fit_simplex_dtd(Mh, caalam_dt, W_pop=W_u)
     t_L_bins = [theil_L(Mh[:, b]) for b in range(6)]
+    phi2_over_phi3 = float(phic[1] / max(phic[2], 1e-30))
     print(f"    {label}:")
     print(f"      Host bin Theil-L = {np.round(t_L_bins, 2)}")
     print(f"      TRUE     w={np.round(w_t, 3)} | f(<1.1Gyr)={w_t[:3].sum():.3f}")
-    print(f"      CAALAM   w={np.round(wc, 3)} | f(<1.1Gyr)={wc[:3].sum():.3f}  [bin2 100-330 Myr = {wc[1]:.3f}]")
+    print(
+        f"      CAALAM   w={np.round(wc, 3)} | f(<1.1Gyr)={wc[:3].sum():.3f}  "
+        f"[bin2 100-330 Myr = {wc[1]:.3f}, phi2/phi3 = {phi2_over_phi3:.2f}]"
+    )
     print(f"      CSFH-FIX w={np.round(wp, 3)} | f(<1.1Gyr)={wp[:3].sum():.3f}")
     if check_mode == "spurious_prompt":
         assert wc[:3].sum() > 0.75 and abs(wp[:3].sum() - w_t[:3].sum()) < 0.05
     elif check_mode == "bin2_spike":
         assert wc[1] > 0.40 and wc[0] < 0.05 and wc[1] > 10.0 * wc[0] and abs(wp[1] - w_t[1]) < 0.06
 
-# Theorem 3b: SED model-comparison invalidity (K=963 hosts, CAALAM Table 4)
+# Theorem 3b: SED model-comparison invalidity (K=963 hosts, synthetic dispersion-compression test)
 phi_t11_ca = w_t11_ca / caalam_dt
 rates_q = M_down_burst @ phi_t11_ca
 h963 = M_down_burst[rng.choice(N_down, size=963, replace=True, p=rates_q / rates_q.sum())]
@@ -292,7 +308,7 @@ h963_bad[:, 1] = gmean_b1 * (h963_bad[:, 1] / gmean_b1) ** 0.5
 _, _, ell_bad_sed = fit_simplex_dtd(h963_bad, caalam_dt, W_pop=None)
 dlogL_sed = ell_bad_sed - ell_true_sed
 assert dlogL_sed > 50.0
-print(f"\n  Theorem 3b (SED Model-Comparison Pathology, K=963 hosts):")
+print(f"\n  Theorem 3b (SED Model-Comparison Pathology, K=963 synthetic hosts):")
 print(f"    True SFH max log L_CAALAM      = {ell_true_sed:.2f}")
 print(f"    Corrupted SFH max log L_CAALAM = {ell_bad_sed:.2f}")
 print(f"    Delta log L (corrupted - true) = {dlogL_sed:+.2f} (corrupted SED wins via smaller T_L)")
@@ -571,12 +587,13 @@ w_eta[0] *= 0.5
 w_eta[-1] *= 0.5
 log_w_eta = np.log(w_eta)
 
-# Exact 1D log-shift convolution on extended uniform ln(s) = ln(eta) + ln(nu) grid
-# Eliminates Gauss-Hermite aliasing when likelihood width < prior width (achieves < 1e-6 accuracy!)
+# 1D log-shift convolution on extended uniform ln(s) = ln(eta) + ln(nu) grid
+# Eliminates Gauss-Hermite aliasing when likelihood width < prior width (achieves < 1e-6 accuracy)
 K_PAD = 56
 ln_s_grid = np.linspace(ln_eta_grid[0] - K_PAD * d_ln_eta, ln_eta_grid[-1] + K_PAD * d_ln_eta, len(ln_eta_grid) + 2 * K_PAD)
 s_grid = np.exp(ln_s_grid)
 _CONV_CACHE = {}
+_LIK_CACHE = {}
 
 
 def _get_conv_kernel(sig_nu):
@@ -601,8 +618,35 @@ def marg_binned_batch(p1_batch, obs, sp, sm, sig_nu):
     sig = np.where(pred >= obs[None, None, :], sp[None, None, :], sm[None, None, :])
     ell = -0.5 * np.sum(((pred - obs[None, None, :]) / sig) ** 2, axis=-1)  # (S, N_s)
     idx, log_k = _get_conv_kernel(sig_nu)
-    # Chunk-safe exact log-space convolution
     return logsumexp(ell[:, idx] + log_k[None, None, :], axis=-1)
+
+
+def _eval_vol_cached(model_name, psi_tau_u, csfh_name, chunk=128):
+    key = ("vol", model_name, csfh_name)
+    if key not in _LIK_CACHE:
+        K_vol = K_vol_dict[csfh_name]
+        N_s = psi_tau_u.shape[0]
+        out = np.empty((N_s, len(eta_grid)))
+        for s0 in range(0, N_s, chunk):
+            s1 = min(s0 + chunk, N_s)
+            pv1 = psi_tau_u[s0:s1] @ K_vol.T
+            pv = pv1[:, None, :] * eta_grid[None, :, None]
+            sig_v = np.where(pv >= vol_obs[None, None, :], vol_sp[None, None, :], vol_sm[None, None, :])
+            out[s0:s1] = -0.5 * np.sum(((pv - vol_obs[None, None, :]) / sig_v) ** 2, axis=-1)
+        _LIK_CACHE[key] = out
+    return _LIK_CACHE[key]
+
+
+def _eval_binned_cached(model_name, dset_key, p1_all, obs, sp, sm, sig_nu, chunk=128):
+    key = ("bin", model_name, dset_key, round(float(sig_nu), 6))
+    if key not in _LIK_CACHE:
+        N_s = p1_all.shape[0]
+        out = np.empty((N_s, len(eta_grid)))
+        for s0 in range(0, N_s, chunk):
+            s1 = min(s0 + chunk, N_s)
+            out[s0:s1] = marg_binned_batch(p1_all[s0:s1], obs, sp, sm, sig_nu)
+        _LIK_CACHE[key] = out
+    return _LIK_CACHE[key]
 
 
 def _test_conv_acc():
@@ -626,7 +670,7 @@ def _test_conv_acc():
 
 conv_err = _test_conv_acc()
 assert conv_err < 1e-6
-print(f"  Exact 1D log-shift nuisance convolution check (sig_nu<=0.50): max |dlogL| = {conv_err:.2e}")
+print(f"  1D log-shift nuisance convolution check (sig_nu<=0.50): max |dlogL| = {conv_err:.2e}")
 
 
 def make_bin_subgrid(t1, t2, t_min=0.04, n=120):
@@ -661,10 +705,10 @@ def pl_bin_avg_exact(t1, t2, beta_arr, ton_arr):
     return np.where(valid, out, 0.0)
 
 
-def eval_batch(psi_tau_u, bins_u, des_sl, ifs_t_arr, cfg, chunk=64, return_grid=False):
+def eval_batch(model_name, psi_tau_u, bins_u, des_sl, ifs_t_arr, cfg, return_grid=False):
     N_s = psi_tau_u.shape[0]
-    K_vol = K_vol_dict[cfg["csfh"]]
     loss_arr = cfg.get("loss_arr", LOSS_clean)
+    loss_tag = cfg.get("loss_tag", "clean")
     dust_b1 = cfg.get("dust_b1", 0.0)
     sig_nu = cfg["sig_nu"]
     include_des = cfg.get("include_des", True)
@@ -693,30 +737,18 @@ def eval_batch(psi_tau_u, bins_u, des_sl, ifs_t_arr, cfg, chunk=64, return_grid=
         loss_sp[0] = np.hypot(loss_sp[0], dust_b1 * loss_arr[0, 2])
         loss_sm[0] = np.hypot(loss_sm[0], dust_b1 * loss_arr[0, 2])
 
-    logL_marg = np.empty(N_s)
-    chi2_min = np.empty(N_s)
-    logL_full = np.empty((N_s, len(eta_grid))) if return_grid else None
+    dust_tag = f"d{dust_b1:.3f}"
+    logL = _eval_vol_cached(model_name, psi_tau_u, cfg["csfh"]).copy()
+    logL += _eval_binned_cached(model_name, f"SDSS2_{dust_tag}", bins_u["SDSS2"], SDSS2[:, 2], sdss_sp, sdss_sm, sig_nu)
+    logL += _eval_binned_cached(model_name, f"LOSS_{loss_tag}_{dust_tag}", bins_u["LOSS"], loss_arr[:, 2], loss_sp, loss_sm, sig_nu)
+    logL += _eval_binned_cached(model_name, "DR7", bins_u["DR7"], SDSS_DR7[:, 2], SDSS_DR7[:, 3], SDSS_DR7[:, 4], sig_nu)
+    if include_sxds:
+        logL += _eval_binned_cached(model_name, "SXDS", bins_u["SXDS"], SXDS[:, 2], SXDS[:, 3], SXDS[:, 4], sig_nu_sxds)
 
-    for s0 in range(0, N_s, chunk):
-        s1 = min(s0 + chunk, N_s)
-        pv1 = psi_tau_u[s0:s1] @ K_vol.T
-        pv = pv1[:, None, :] * eta_grid[None, :, None]
-        sig_v = np.where(pv >= vol_obs[None, None, :], vol_sp[None, None, :], vol_sm[None, None, :])
-        logL = -0.5 * np.sum(((pv - vol_obs[None, None, :]) / sig_v) ** 2, axis=-1)
-
-        logL += marg_binned_batch(bins_u["SDSS2"][s0:s1], SDSS2[:, 2], sdss_sp, sdss_sm, sig_nu)
-        logL += marg_binned_batch(bins_u["LOSS"][s0:s1], loss_arr[:, 2], loss_sp, loss_sm, sig_nu)
-        logL += marg_binned_batch(bins_u["DR7"][s0:s1], SDSS_DR7[:, 2], SDSS_DR7[:, 3], SDSS_DR7[:, 4], sig_nu)
-        if include_sxds:
-            logL += marg_binned_batch(bins_u["SXDS"][s0:s1], SXDS[:, 2], SXDS[:, 3], SXDS[:, 4], sig_nu_sxds)
-
-        logL += offset[s0:s1, None]
-        if return_grid:
-            logL_full[s0:s1] = logL
-        logL_marg[s0:s1] = logsumexp(logL + log_w_eta[None, :], axis=1)
-        chi2_min[s0:s1] = -2.0 * np.max(logL, axis=1)
-
-    return logL_marg, chi2_min, logL_full
+    logL += offset[:, None]
+    logL_marg = logsumexp(logL + log_w_eta[None, :], axis=1)
+    chi2_min = -2.0 * np.max(logL, axis=1)
+    return logL_marg, chi2_min, (logL if return_grid else None)
 
 
 def trapz_prior_weights(arr):
@@ -983,7 +1015,9 @@ def run_suite(cfg, models=None, verbose=True):
     for m in models:
         sh = SHAPES[m]
         want_grid = m == "M1"
-        lm, c2, logL_2d = eval_batch(sh["psi_tau_u"], sh["bins_u"], sh["des_sl"], sh["ifs_t"], cfg, return_grid=want_grid)
+        lm, c2, logL_2d = eval_batch(
+            m, sh["psi_tau_u"], sh["bins_u"], sh["des_sl"], sh["ifs_t"], cfg, return_grid=want_grid
+        )
         logw = lm + sh["log_prior"]
         entry = {
             "lnZ": float(logsumexp(logw)),
@@ -993,7 +1027,6 @@ def run_suite(cfg, models=None, verbose=True):
             "f_lt042": weighted_quantiles(sh["f_lt042"], logw) if len(sh["f_lt042"]) > 1 else [float(sh["f_lt042"][0])] * 6,
         }
         if want_grid:
-            # Exact 2D-marginalized posterior over (beta, eta) for N_Ia/M_* and A(1 Gyr)
             lw_2d = (logL_2d + sh["log_prior"][:, None] + log_w_eta[None, :]).ravel()
             eta_2d = np.broadcast_to(eta_grid[None, :], logL_2d.shape).ravel()
             A1_2d = (sh["scale_1Gyr"][:, None] * eta_grid[None, :]).ravel()
@@ -1083,8 +1116,8 @@ sys_runs = [
     ("CSFH: Wu18_FIR", dict(base_cfg, csfh="Wu18_FIR")),
     ("CSFH: Finkelstein14", dict(base_cfg, csfh="Finkelstein14")),
     ("CSFH: Combined_S20", dict(base_cfg, csfh="Combined_S20")),
-    ("LOSS: Full 1-dust", dict(base_cfg, loss_arr=LOSS_1dust)),
-    ("LOSS: Full 2-dust", dict(base_cfg, loss_arr=LOSS_2dust)),
+    ("LOSS: Full 1-dust", dict(base_cfg, loss_arr=LOSS_1dust, loss_tag="1dust")),
+    ("LOSS: Full 2-dust", dict(base_cfg, loss_arr=LOSS_2dust, loss_tag="2dust")),
     ("Dust: +40% bin1 sys", dict(base_cfg, dust_b1=0.40)),
     ("Dust+NoDES (+40% b1)", dict(base_cfg, dust_b1=0.40, include_des=False)),
     ("Norm: fixed (sig=0)", dict(base_cfg, sig_nu=0.0)),
@@ -1123,12 +1156,13 @@ print(
 )
 
 # ==============================================================================
-# MODULE 5: MAGELLANIC CLOUDS + ZAPARTAS+2017, STRETCH SPLIT & ENVIRONMENTS
+# MODULE 5: QUANTIFICATION OF ZAPARTAS+2017 MC PROPOSAL, STRETCH SPLIT & ENVIRONMENTS
 # ==============================================================================
-print("\n[MODULE 5] MAGELLANIC CLOUDS LATE-CCSN, STRETCH SPLIT & ENVIRONMENT COMPARISON")
+print("\n[MODULE 5] QUANTIFICATION OF ZAPARTAS+2017 MC PROPOSAL, STRETCH SPLIT & ENVIRONMENTS")
 
-# 5A. Magellanic Clouds (Maoz & Badenes 2010, 1003.3031) + Zapartas+2017 (1701.07032 Eqs. 822-827)
-# Note: Castrillo+2021 Eq. (4) misprints '+3.46' as '-3.46' in the 48-200 Myr branch.
+# 5A. Quantification of Zapartas et al. (2017, arXiv:1701.07032, Abstract, Sec. 6.2, Fig. 6, & Sec. 7) proposal
+# for Maoz & Badenes (2010, arXiv:1003.3031) Magellanic Cloud SNRs using Appendix A Eq. (A.2).
+# Note: Castrillo et al. (2021, arXiv:2012.11958) Eq. (5) misprints '+3.46' as '-3.46' in 48-200 Myr.
 def zap_bin(t_myr):
     x = np.log10(t_myr)
     if t_myr < 3.0 or t_myr >= 200.0:
@@ -1149,16 +1183,22 @@ frac_35_200 = (I_cc_35_48 + I_cc_48_200) / I_cc_tot
 assert 0.12 < frac_48_200 < 0.17 and 0.25 < frac_35_200 < 0.31
 
 k_conv = 0.70 / 0.76
-Psi2_cc_leak = (0.01 * k_conv * ((I_cc_35_48 + I_cc_48_200) / I_cc_0_35)) / 295e6 / 1e-13
-Psi2_cc_late_only = (0.01 * k_conv * (0.15 / 0.85)) / 295e6 / 1e-13
+Psi2_cc_35_48 = (0.01 * k_conv * (I_cc_35_48 / I_cc_0_35)) / 295e6 / 1e-13
+Psi2_cc_48_200 = (0.01 * k_conv * (I_cc_48_200 / I_cc_0_35)) / 295e6 / 1e-13
+Psi2_cc_leak = Psi2_cc_35_48 + Psi2_cc_48_200
+Psi2_cc_late_15 = (0.01 * k_conv * (0.15 / 0.85)) / 295e6 / 1e-13
 b_m1_B = rB["M1"]["beta"][2]
 A_m1_B = rB["M1"]["A_1Gyr"][2]
 pred_mc_field = quad(lambda t: A_m1_B * t ** b_m1_B, 0.04, 0.33)[0] / 0.295
 assert Psi2_cc_leak > 5.0 * pred_mc_field
 
-print(f"  Zapartas+2017 binary CC integrals (Msun^-1): 3-35 Myr={I_cc_0_35:.5f}, 35-48 Myr={I_cc_35_48:.5f}, 48-200 Myr={I_cc_48_200:.5f}, Tot={I_cc_tot:.5f}")
+print(f"  Zapartas+2017 Eq. (A.2) binary CC integrals (Msun^-1): 3-35 Myr={I_cc_0_35:.5f}, 35-48 Myr={I_cc_35_48:.5f}, 48-200 Myr={I_cc_48_200:.5f}, Tot={I_cc_tot:.5f}")
 print(f"  Binary CC fraction in 48-200 Myr = {frac_48_200*100:.1f}% (pub 15+9/-8%), in 35-200 Myr = {frac_35_200*100:.1f}%")
-print(f"  Implied CC leakage in MC [35,330] Myr (Kroupa) = {Psi2_cc_leak:.1f}e-13 yr^-1 Msun^-1 (48-200 Myr alone: {Psi2_cc_late_only:.1f}e-13)")
+print(
+    f"  Implied CC leakage in MC [35,330] Myr (Kroupa) = {Psi2_cc_leak:.1f}e-13 yr^-1 Msun^-1 "
+    f"(35-48 Myr: {Psi2_cc_35_48:.1f}e-13 + 48-200 Myr: {Psi2_cc_48_200:.1f}e-13; "
+    f"15%/85% abstract scaling: {Psi2_cc_late_15:.1f}e-13)"
+)
 print(f"  Baseline field M1 prediction in [35,330] Myr   = {pred_mc_field:.1f}e-13 yr^-1 Msun^-1 (ratio CC/Ia = {Psi2_cc_leak/pred_mc_field:.1f}x)")
 
 for tname, val, err in [
@@ -1172,7 +1212,7 @@ for tname, val, err in [
     vk, ek = val * k_conv, err * k_conv
     print(f"    MC {tname:13s}: raw(Kroupa)={vk:5.1f}+-{ek:4.1f} -> CC-subtracted={vk-Psi2_cc_leak:+6.1f}+-{ek:4.1f} (1e-13 yr^-1 Msun^-1)")
 
-# 5B. Progenitor Stretch-Split Joint Bayesian Analysis (SDSS-II Table 4 + DES Table 3)
+# 5B. Progenitor Stretch-Split Joint Bayesian Analysis (SDSS-II Table 2 + DES Table 3)
 print("\n  Stretch-Split Joint Bayesian Posteriors (SDSS-II + DES, t_on=40 Myr):")
 b_st_g = np.linspace(-2.4, -0.2, 221)
 lA_s = np.linspace(np.log(0.05), np.log(5.0), 101)
@@ -1219,7 +1259,7 @@ p_tail_st = float(np.sum(W2d[DB2d >= 0.0]))
 z_equiv_st = float(np.sqrt(2.0) * erfinv(1.0 - 2.0 * p_tail_st))
 q_db_st = weighted_quantiles(DB2d.ravel(), np.log(np.maximum(W2d.ravel(), 1e-300)))
 assert p_tail_st < 1e-4 and z_equiv_st > 3.8
-print(f"    Exact posterior Delta beta (high - low) = {q_db_st[2]:+.3f} (68% [{q_db_st[1]:+.3f},{q_db_st[3]:+.3f}], 95% [{q_db_st[0]:+.3f},{q_db_st[5]:+.3f}])")
+print(f"    2D posterior Delta beta (high - low) = {q_db_st[2]:+.3f} (68% [{q_db_st[1]:+.3f},{q_db_st[3]:+.3f}], 95% [{q_db_st[0]:+.3f},{q_db_st[5]:+.3f}])")
 print(f"    Posterior tail P(beta_high >= beta_low) = {p_tail_st:.2e} ({z_equiv_st:.2f} sigma one-sided)")
 
 # 5C. Environment Stratification (Direct [3.1, 11.1] Gyr comparison + published summaries)

@@ -1,13 +1,20 @@
 #!/usr/bin/env python3
 """
-verify.py — Complete, self-contained numerical verification suite for Physics Commons PC-3169:
+verify.py — Complete, self-contained numerical verification suite for Physics Commons PC-003169:
 "Fast reconnection onset in dynamically thinning 3D current sheets with oblique tearing
  and diamagnetic drifts."
 
 Dependencies: Python 3 standard library + numpy + scipy ONLY (no network, no local imports).
-Runtime: ~50-80 seconds on a single CPU core. Exit code 0 confirms all analytical identities,
-asymptotic scaling laws, PDE cross-checks, and published benchmarks pass within tolerance.
+Runtime: ~65-90 seconds on a single CPU core. Exit code 0 confirms all analytical identities,
+asymptotic scaling laws, literature reductions, PDE cross-checks, and published benchmarks
+pass within tolerance.
 """
+
+import os
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
+os.environ.setdefault("NUMEXPR_NUM_THREADS", "1")
 
 import time
 import numpy as np
@@ -18,7 +25,7 @@ from scipy.interpolate import RegularGridInterpolator
 from scipy.linalg import eig
 from scipy.special import gamma as gamma_fn, ive
 
-C_FKR = (gamma_fn(0.25) / (2.0 * np.pi * gamma_fn(0.75))) ** 0.8  # 0.54814...
+C_FKR = (gamma_fn(0.25) / (2.0 * np.pi * gamma_fn(0.75))) ** 0.8  # 0.54744...
 
 
 # ==============================================================================
@@ -304,45 +311,59 @@ def master_layer_delta_prime_in_vec(omega, omega_Ap, D, rho_s, d_e, w_se, w_si, 
 
     A0 = ghe / (gh * ghi)
     A2 = (rho_s**2) / gh
-    B0 = ghe / (omega_Ap**2)
-    B2 = Deff / (omega_Ap**2)
+    inv_wAp2 = 1.0 / (omega_Ap**2)
+    B0 = ghe * inv_wAp2
+    B2 = Deff * inv_wAp2
 
     has_rs = np.abs(A2) > 1e-35
     A2_s = np.where(has_rs, A2, 1.0)
-    p_sc = np.where(has_rs, np.sqrt(np.abs(A2_s / np.maximum(np.abs(B2), 1e-35))), 0.0)
-    p_mhd = np.abs(A0 / np.maximum(np.abs(B2), 1e-35)) ** 0.25
+    abs_B2 = np.maximum(np.abs(B2), 1e-35)
+    p_sc = np.where(has_rs, np.sqrt(np.abs(A2_s) / abs_B2), 0.0)
+    p_mhd = (np.abs(A0) / abs_B2) ** 0.25
     p_cross = np.where(has_rs, np.sqrt(np.abs(A0 / A2_s)), np.inf)
     p_hi = np.maximum(p_sc, p_mhd)
     p_lo = np.minimum(p_mhd, p_cross)
 
     p_max = np.where(p_sc > 0.5 * p_mhd, 24.0 * p_hi, 8.0 * p_hi)
     for _ in range(5):
-        kap = np.sqrt((B0 / (p_max * p_max) + B2) / (A0 / (p_max * p_max) + A2))
+        pm2 = p_max * p_max
+        kap = np.sqrt((B0 / pm2 + B2) / (A0 / pm2 + A2))
         kap = np.where(kap.real < 0, -kap, kap)
         p_max = np.where(kap.real * p_max < 22.0, p_max * 1.8, p_max)
 
-    kap = np.sqrt((B0 / (p_max * p_max) + B2) / (A0 / (p_max * p_max) + A2))
+    pm2 = p_max * p_max
+    kap = np.sqrt((B0 / pm2 + B2) / (A0 / pm2 + A2))
     kap = np.where(kap.real < 0, -kap, kap)
-    R = -(A0 / (p_max * p_max) + A2) * kap + B0 / p_max
+    R = -(A0 / pm2 + A2) * kap + B0 / p_max
 
     u_max = np.log(p_max)
     u_min = np.log(np.minimum(1e-4 * p_lo, 1e-5))
     du = (u_min - u_max) / n_steps
 
-    for step in range(n_steps):
-        p = np.exp(u_max + (step + 0.5) * du)
-        p2 = p * p
-        denom = A0 + A2 * p2
-        m11 = -B0 * p2 / denom
-        m12 = (p2 * p) / denom
-        m21 = p * (B2 - (B0 * B0) / denom)
-        s = du * np.sqrt(m11 * m11 + m12 * m21)
-        s_clip = np.where(np.abs(s.real) > 20.0, np.sign(s.real) * 20.0 + 1j * s.imag, s)
-        t_over_s = np.where(np.abs(s) < 1e-4, 1.0 - s * s / 3.0, np.tanh(s_clip) / np.where(np.abs(s) < 1e-4, 1.0, s))
-        c = t_over_s * du
-        R = ((c * m21) + (1.0 - c * m11) * R) / ((1.0 + c * m11) + (c * m12) * R)
+    # Vectorize step coefficients in a single batched evaluation; note m11^2 + m12*m21 = B2*p^4/denom identically
+    steps = (np.arange(n_steps, dtype=float) + 0.5).reshape((n_steps,) + (1,) * u_max.ndim)
+    p = np.exp(u_max[None, ...] + steps * du[None, ...])
+    p2 = p * p
+    inv_denom = 1.0 / (A0[None, ...] + A2[None, ...] * p2)
+    m11 = -B0[None, ...] * p2 * inv_denom
+    m12 = (p2 * p) * inv_denom
+    m21 = p * (B2[None, ...] - (B0[None, ...] * B0[None, ...]) * inv_denom)
+    s = du[None, ...] * p2 * np.sqrt(B2[None, ...] * inv_denom)
+    sr = s.real
+    s_clip = np.where(np.abs(sr) > 20.0, np.sign(sr) * 20.0 + 1j * s.imag, s)
+    small = np.abs(s) < 1e-4
+    t_over_s = np.where(small, 1.0 - s * s / 3.0, np.tanh(s_clip) / np.where(small, 1.0, s))
+    c = t_over_s * du[None, ...]
+    cm11 = c * m11
+    a11 = 1.0 - cm11
+    a22 = 1.0 + cm11
+    a12 = c * m21
+    a21 = c * m12
 
-    return -np.pi * ghe / (omega_Ap**2 * R)
+    for step in range(n_steps):
+        R = (a12[step] + a11[step] * R) / (a22[step] + a21[step] * R)
+
+    return -np.pi * ghe * inv_wAp2 / R
 
 
 def connor_hastie_zocco_delta_crit_vec(hat_beta_T, rho_s_loc, delta_T_layer, tau_T=1.0):
@@ -579,11 +600,13 @@ def solve_global_pde(k, theta, S_a, rho_s, d_e, bg, alpha_ff=0.0, tau_T=1.0, n_b
 # ==============================================================================
 # PART III: 3D DYNAMICAL THINNING, PERIODIC-BOX, AND DIRECT TD-PDE ENGINES
 # ==============================================================================
-def thinning_thickness(t, a0, tau_t, mode='exp', a_inf=0.0):
+def thinning_thickness(t, a0, tau_t, mode='exp', a_inf=0.0, n_alg=2.0):
     if mode == 'exp':
         return a0 * np.exp(-t / tau_t)
     elif mode == 'sp_exp':
         return np.sqrt(max(a_inf**2 + (a0**2 - a_inf**2) * np.exp(-2.0 * t / tau_t), 1e-30))
+    elif mode == 'alg':
+        return a0 * (1.0 + t / (n_alg * tau_t)) ** (-n_alg)
     raise ValueError(mode)
 
 
@@ -593,7 +616,7 @@ def run_3d_dynamical_onset(
     alpha_ff=0.0, n_b=0.3, tau_T=1.0, beta_e_ref=None, delta_T=0.0, A_p=0.0,
     include_drifts=True, uniform_profiles=False, dp_table=None,
     t_max=9.5, dt=0.04, n_kx=50, n_kz=15, kz_symmetric=None, kx_min=np.pi,
-    stop_at_disruption=True,
+    stop_at_disruption=True, n_alg=2.0,
 ):
     """3D Lagrangian characteristic-tracking dynamical thinning onset solver."""
     if dp_table is None:
@@ -603,7 +626,7 @@ def run_3d_dynamical_onset(
         kz_symmetric = (A_p == 0.0)
 
     a_inf = S_L ** (-0.5) if thinning_mode == 'sp_exp' else 0.0
-    a_min_est = max(thinning_thickness(t_max, a0, tau_t, mode=thinning_mode, a_inf=a_inf), 1e-4)
+    a_min_est = max(thinning_thickness(t_max, a0, tau_t, mode=thinning_mode, a_inf=a_inf, n_alg=n_alg), 1e-4)
     kx_hi = min(max(3.0 / a_min_est, 200.0) * np.exp(min(vx_prime * t_max, 10.0)), 1e7)
     kx0_grid = np.geomspace(kx_min, kx_hi, n_kx)
 
@@ -630,7 +653,7 @@ def run_3d_dynamical_onset(
     max_C_seen = 0.0
 
     def eval_slice(t_val, w_guess):
-        a_val = thinning_thickness(t_val, a0, tau_t, mode=thinning_mode, a_inf=a_inf)
+        a_val = thinning_thickness(t_val, a0, tau_t, mode=thinning_mode, a_inf=a_inf, n_alg=n_alg)
         KX = KX0 * np.exp(-vx_prime * t_val)
         K = np.sqrt(KX**2 + KZ**2)
         TH = np.arctan2(KZ, KX)
@@ -1211,7 +1234,7 @@ def main():
             ok = r['onsets']['D1_layer'] is not None
             if ok and first_yes is None:
                 first_yes = S_L
-            status.append(f"{S_L:.0e}:{'YES' if ok else 'NO'}")
+            status.append(f"{S_L:.1e}:{'YES' if ok else 'NO'}")
         sc_bounds[lbl] = first_yes
         print(f"    {lbl:18s}: {', '.join(status)}")
     assert sc_bounds["2D SC (rho=1e-2)"] < sc_bounds["2D SC (rho=3e-3)"] < sc_bounds["2D MHD"]
@@ -1219,7 +1242,7 @@ def main():
     # ------------------------------------------------------------------
     # BLOCK 5: Benchmark vs Stanier et al. (2019, arXiv:1906.04867)
     # ------------------------------------------------------------------
-    print("\n[BLOCK 5] Stanier et al. (2019) t*Omega_ci=70: Exact Spitzer 4-Field Braginskii Global PDE")
+    print("\n[BLOCK 5] Stanier et al. (2019) t*Omega_ci=70: Global 4-Field Braginskii PDE with Spitzer D(y)")
     g0_sp = None
     g35_ratio = None
     g0_eff_oci = None
@@ -1314,6 +1337,97 @@ def main():
     p_ade, _ = fit_pl(de_l, np.array(a_de) * (np.array(lam_de) ** (1.0 / 3.0)))
     print(f"  CLS vs d_e (1e-4..3e-3): a_d*Lam^(1/3) ~ d_e^({p_ade:+.4f}) [+0.3333], a_d/a_th(1e-4)={rat_de[0]:.3f}")
     assert 0.25 <= p_ade <= 0.36 and 0.85 <= rat_de[0] <= 1.05
+
+    # 6E: Literature Reduction (LB17 / MSC17 / BL18), Amplification-Factor & Prefactor Isolation, and Algebraic Thinning
+    print("  [6E: Literature Reduction (LB17/MSC17/BL18), Seed-Noise Lambda_f & Prefactor Isolation, Algebraic Thinning]")
+    # Algebraic check of base-scaling reduction and exact (2/pi), S_L, d_e cancellations in k_roll(a_d)
+    S_t, rs_t, de_t, tt_t, Lam_t = 3.7e9, 4.3e-3, 1.9e-4, 1.7, 16.4
+    # CLS: Loureiro & Boldyrev (2017, arXiv:1707.05899) Eqs. (7)-(8), (14) with constant tau = tau_t
+    a_lb17 = (tt_t * rs_t * de_t) ** (1.0 / 3.0)
+    k_lb17 = (de_t ** (2.0 / 3.0)) * (rs_t ** (1.0 / 3.0)) / (a_lb17 ** 2)
+    a_cls_full = (2.0 / np.pi) ** (1.0 / 3.0) * (tt_t / (3.0 * Lam_t)) ** (1.0 / 3.0) * (rs_t * de_t) ** (1.0 / 3.0)
+    k_cls_roll = (2.0 / np.pi) ** (2.0 / 3.0) * (de_t ** (2.0 / 3.0)) * (rs_t ** (1.0 / 3.0)) / (a_cls_full ** 2)
+    assert abs(k_lb17 - (tt_t ** (-2.0 / 3.0)) * (rs_t ** (-1.0 / 3.0))) / k_lb17 < 1e-14
+    assert abs((a_cls_full / a_lb17) - (2.0 / np.pi) ** (1.0 / 3.0) * (3.0 * Lam_t) ** (-1.0 / 3.0)) < 1e-14
+    assert abs((k_cls_roll / k_lb17) - (3.0 * Lam_t) ** (2.0 / 3.0)) / ((3.0 * Lam_t) ** (2.0 / 3.0)) < 1e-14
+    # SC: Mallet et al. (2017, arXiv:1707.05907) App. A Eqs. (A3)-(A8) & Bhat & Loureiro (2018) Sec. 6 Eq. (6.1)
+    a_msc17 = (tt_t ** 0.5) * (S_t ** (-1.0 / 6.0)) * (rs_t ** (1.0 / 3.0))
+    k_msc17 = (S_t ** (-2.0 / 9.0)) * (rs_t ** (1.0 / 9.0)) * (a_msc17 ** (-4.0 / 3.0))
+    a_sc_full = (2.0 / np.pi) ** (1.0 / 3.0) * (tt_t / (2.0 * Lam_t)) ** 0.5 * (S_t ** (-1.0 / 6.0)) * (rs_t ** (1.0 / 3.0))
+    k_sc_roll = (2.0 / np.pi) ** (4.0 / 9.0) * (S_t ** (-2.0 / 9.0)) * (rs_t ** (1.0 / 9.0)) * (a_sc_full ** (-4.0 / 3.0))
+    assert abs(k_msc17 - (tt_t ** (-2.0 / 3.0)) * (rs_t ** (-1.0 / 3.0))) / k_msc17 < 1e-14
+    assert abs((a_sc_full / a_msc17) - (2.0 / np.pi) ** (1.0 / 3.0) * (2.0 * Lam_t) ** (-0.5)) < 1e-14
+    assert abs((k_sc_roll / k_msc17) - (2.0 * Lam_t) ** (2.0 / 3.0)) / ((2.0 * Lam_t) ** (2.0 / 3.0)) < 1e-14
+    print("    Algebraic reduction check (LB17 Eqs. 7-8,14 & MSC17 App. A; exact (2/pi), S_L, d_e cancellations): PASSED (<1e-14)")
+
+    # Seed-noise Lambda_f & prefactor isolation across 9 decades of eps in SC & CLS
+    eps_scan = [1e-9, 1e-12, 1e-15, 1e-18]
+    lams_sc, ads_sc, rats_sc_th, rats_sc_msc = [], [], [], []
+    a_msc_ref = (1e10 ** (-1.0 / 6.0)) * (1e-2 ** (1.0 / 3.0))
+    for ep in eps_scan:
+        r = run_3d_dynamical_onset(S_L=1e10, rho_s_L=1e-2, d_e_L=0.0, bg=1.0, a0=0.3, tau_t=1.0,
+                                   thinning_mode='exp', vx_prime=0.0, eps_noise=ep,
+                                   include_drifts=False, uniform_profiles=True, dp_table=dp_h1,
+                                   t_max=9.0, dt=0.025, n_kx=60, n_kz=1, stop_at_disruption=True)
+        d1 = r['onsets']['D1_layer']
+        B0_e = ep * np.sqrt(2.0 * np.log(1.5) * d1['kx'] / np.pi)
+        Lam = 2.0 * np.log(d1['w'] / (2.0 * np.sqrt(B0_e * d1['a'] / d1['kx'])))
+        a_th = (2.0 / np.pi) ** (1.0 / 3.0) * (1.0 / (2.0 * Lam)) ** 0.5 * a_msc_ref
+        lams_sc.append(Lam); ads_sc.append(d1['a'])
+        rats_sc_th.append(d1['a'] / a_th); rats_sc_msc.append(d1['a'] / a_msc_ref)
+    p_lam_sc, _ = fit_pl(lams_sc, ads_sc)
+    print(f"    SC  eps=1e-9..1e-18 (Lam={lams_sc[0]:.2f}..{lams_sc[-1]:.2f}): a_d ~ Lam^({p_lam_sc:+.4f}) [-0.5000], a_d/a_th={rats_sc_th[0]:.3f}..{rats_sc_th[-1]:.3f}, a_d/a_MSC17={rats_sc_msc[0]:.3f}..{rats_sc_msc[-1]:.3f}")
+    assert abs(p_lam_sc + 0.5) < 0.03 and all(abs(x - 1.0) < 0.04 for x in rats_sc_th)
+
+    lams_cl, ads_cl, rats_cl_th, rats_cl_lb = [], [], [], []
+    a_lb_ref = (1e-2 * 1e-4) ** (1.0 / 3.0)
+    for ep in eps_scan:
+        r = run_3d_dynamical_onset(S_L=1e12, rho_s_L=1e-2, d_e_L=1e-4, bg=1.0, a0=0.3, tau_t=1.0,
+                                   thinning_mode='exp', vx_prime=0.0, eps_noise=ep,
+                                   include_drifts=False, uniform_profiles=True, dp_table=dp_h1,
+                                   t_max=9.0, dt=0.025, n_kx=60, n_kz=1, stop_at_disruption=True)
+        d1 = r['onsets']['D1_layer']
+        B0_e = ep * np.sqrt(2.0 * np.log(1.5) * d1['kx'] / np.pi)
+        Lam = 2.0 * np.log(d1['w'] / (2.0 * np.sqrt(B0_e * d1['a'] / d1['kx'])))
+        a_th = (2.0 / np.pi) ** (1.0 / 3.0) * (1.0 / (3.0 * Lam)) ** (1.0 / 3.0) * a_lb_ref
+        lams_cl.append(Lam); ads_cl.append(d1['a'])
+        rats_cl_th.append(d1['a'] / a_th); rats_cl_lb.append(d1['a'] / a_lb_ref)
+    p_lam_cl, _ = fit_pl(lams_cl, ads_cl)
+    print(f"    CLS eps=1e-9..1e-18 (Lam={lams_cl[0]:.2f}..{lams_cl[-1]:.2f}): a_d ~ Lam^({p_lam_cl:+.4f}) [-0.3333], a_d/a_th={rats_cl_th[0]:.3f}..{rats_cl_th[-1]:.3f}, a_d/a_LB17={rats_cl_lb[0]:.3f}..{rats_cl_lb[-1]:.3f}")
+    assert abs(p_lam_cl + 1.0 / 3.0) < 0.05 and all(0.88 <= x <= 1.02 for x in rats_cl_th)
+
+    # Algebraic thinning a(t) = a0*(1 + t/(n*tau_t))^(-n), n = 2, in SC and CLS
+    S_alg = [1e7, 1e8, 1e9, 1e10]
+    a_asc, l_asc, r_asc = [], [], []
+    for S_L in S_alg:
+        r = run_3d_dynamical_onset(S_L=S_L, rho_s_L=1e-2, d_e_L=0.0, bg=1.0, a0=0.3, tau_t=1.0,
+                                   thinning_mode='alg', n_alg=2.0, vx_prime=0.0, eps_noise=1e-12,
+                                   include_drifts=False, uniform_profiles=True, dp_table=dp_h1,
+                                   t_max=45.0, dt=0.10, n_kx=60, n_kz=1, stop_at_disruption=True)
+        d1 = r['onsets']['D1_layer']
+        B0_e = 1e-12 * np.sqrt(2.0 * np.log(1.5) * d1['kx'] / np.pi)
+        Lam = 2.0 * np.log(d1['w'] / (2.0 * np.sqrt(B0_e * d1['a'] / d1['kx'])))
+        a_th = ((2.0 / np.pi) ** (2.0 / 3.0) * (2.0 / (5.0 * Lam)) * (0.3 ** 0.5) * (S_L ** (-1.0 / 3.0)) * (1e-2 ** (2.0 / 3.0))) ** 0.4
+        a_asc.append(d1['a']); l_asc.append(Lam); r_asc.append(d1['a'] / a_th)
+    p_alg_sc, _ = fit_pl(S_alg, np.array(a_asc) * (np.array(l_asc) ** 0.4))
+    print(f"    SC  alg(n=2, S_L=1e7..1e10): a_d*Lam^(2/5) ~ S_L^({p_alg_sc:+.4f}) [-0.1333], a_d/a_alg_th={r_asc[0]:.3f}..{r_asc[-1]:.3f}")
+    assert abs(p_alg_sc + 2.0 / 15.0) < 0.015 and abs(r_asc[-1] - 1.0) < 0.03
+
+    de_alg = [3e-5, 1e-4, 3e-4, 1e-3]
+    a_acl, l_acl, r_acl = [], [], []
+    for de in de_alg:
+        r = run_3d_dynamical_onset(S_L=1e12, rho_s_L=1e-2, d_e_L=de, bg=1.0, a0=0.3, tau_t=1.0,
+                                   thinning_mode='alg', n_alg=2.0, vx_prime=0.0, eps_noise=1e-12,
+                                   include_drifts=False, uniform_profiles=True, dp_table=dp_h1,
+                                   t_max=45.0, dt=0.10, n_kx=60, n_kz=1, stop_at_disruption=True)
+        d1 = r['onsets']['D1_layer']
+        B0_e = 1e-12 * np.sqrt(2.0 * np.log(1.5) * d1['kx'] / np.pi)
+        Lam = 2.0 * np.log(d1['w'] / (2.0 * np.sqrt(B0_e * d1['a'] / d1['kx'])))
+        a_th = ((2.0 / np.pi) * (2.0 / (7.0 * Lam)) * (0.3 ** 0.5) * 1e-2 * de) ** (2.0 / 7.0)
+        a_acl.append(d1['a']); l_acl.append(Lam); r_acl.append(d1['a'] / a_th)
+    p_alg_cl, _ = fit_pl(de_alg, np.array(a_acl) * (np.array(l_acl) ** (2.0 / 7.0)))
+    print(f"    CLS alg(n=2, d_e=3e-5..1e-3): a_d*Lam^(2/7) ~ d_e^({p_alg_cl:+.4f}) [+0.2857], a_d/a_alg_th={r_acl[0]:.3f}..{r_acl[-1]:.3f}")
+    assert abs(p_alg_cl - 2.0 / 7.0) < 0.03 and 0.90 <= r_acl[0] <= 1.03
 
     # Compact-Lz Chirikov delay from outflow rotation + drift
     tC_vals = {}

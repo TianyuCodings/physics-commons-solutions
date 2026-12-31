@@ -1,9 +1,9 @@
-================================================================================
-VERIFICATION SUITE FOR PC-002019 (PC-2019)
-================================================================================
+========================================================================================
+VERIFICATION SUITE FOR PC-002019 (PC-2019) — REVISED
+========================================================================================
 
-[SECTION 1] BENCHMARK REPRODUCTION (2605.12023 Tab 1, QHD-I GS06 Tab 1, RK4 check)
-  1A. DD-ME2 Coulomb OFF: Nsh=12 (DIRHBS default) vs 2605.12023 Tab 1 vs Continuum Nsh=36:
+[SECTION 1] BENCHMARK REPRODUCTION (2605.12023 Tab II, QHD-I GS06 Tab 1, RK4 check)
+  1A. DD-ME2 Coulomb OFF: Nsh=12 (DIRHBS default) vs 2605.12023 Tab II vs Continuum Nsh=36:
       16O: Pub(D=   -90.72, E/A= -8.418, rm=2.574) | N12(Dp=   -90.55, Ds=   -91.53, E/A= -8.419, rm=2.574) | N36(Dp=   -91.01, Ds=   -91.01, |Dp-Ds|=0.000%)
      40Ca: Pub(D=  -930.45, E/A=-10.408, rm=3.303) | N12(Dp=  -929.41, Ds=  -932.30, E/A=-10.409, rm=3.303) | N36(Dp=  -931.19, Ds=  -931.17, |Dp-Ds|=0.003%)
      68Ni: Pub(D= -1903.73, E/A=-10.665, rm=3.874) | N12(Dp= -1902.82, Ds= -1977.61, E/A=-10.666, rm=3.874) | N36(Dp= -1948.52, Ds= -1948.46, |Dp-Ds|=0.003%)
@@ -26,11 +26,11 @@ VERIFICATION SUITE FOR PC-002019 (PC-2019)
     Intruder  0g9/2 (l=4, kap=-5, deg=10): -deg*M*S = +110.0
     Intruder 0h11/2 (l=5, kap=-6, deg=12): -deg*M*S = +195.0
     Intruder 0i13/2 (l=6, kap=-7, deg=14): -deg*M*S = +315.0
+  Verified N_osc=5 HO weights: 0h11/2:+195, 0h9/2:+25, 1f7/2:-34, 1f5/2:-78, 2p3/2:-67, 2p1/2:-41 (sum=0; top three low-l/spin-down 1f5/2+2p3/2+2p1/2 = -186)
   Verified exact radial Dirac identity 4*pi*r^2*(s_a - 3*p_a) = 3*kappa*hbar*c*F_a*G_a/r (max err = 2.27e-13)
 
-[SECTION 3] 6 MODERN EDFS ACROSS 10 MAGIC NUCLEI, COULOMB THEOREMS, & SCALING EXPONENTS
+[SECTION 3] 6 MODERN EDFS ACROSS 10 MAGIC + 3 PURE-HO BENCHMARKS, COULOMB THEOREMS & FIT-SET SENSITIVITY
   3-0. Coulomb-ON Experimental Validation of All 6 Modern EDFs on 40Ca & 208Pb:
-       (Exp: 40Ca B/A=-8.551, r_ch=3.478; 208Pb B/A=-7.867, r_ch=5.501, r_skin~0.15-0.28)
      DD-ME2: 40Ca(B/A= -8.363, r_ch=3.465) | 208Pb(B/A= -7.850, r_ch=5.519, r_skin=0.193 fm)
      DD-ME1: 40Ca(B/A= -8.393, r_ch=3.462) | 208Pb(B/A= -7.883, r_ch=5.517, r_skin=0.202 fm)
        TW99: 40Ca(B/A= -8.154, r_ch=3.421) | 208Pb(B/A= -7.778, r_ch=5.475, r_skin=0.196 fm)
@@ -38,14 +38,27 @@ VERIFICATION SUITE FOR PC-002019 (PC-2019)
        NL3*: 40Ca(B/A= -8.315, r_ch=3.470) | 208Pb(B/A= -7.848, r_ch=5.509, r_skin=0.289 fm)
     FSUGold: 40Ca(B/A= -8.299, r_ch=3.434) | 208Pb(B/A= -7.848, r_ch=5.530, r_skin=0.207 fm)
 
-  3-0b. DD-ME2 Microscopic Decomposition (Coulomb OFF) & Key Intruder Orbital Contributions:
-     40Ca: Ds=   -931.1 | D_mes=  -1062.1 | D_p=   +65.5 | D_n=    +65.5 | intruder(    none)=     +0.0
-     48Ca: Ds=   -557.0 | D_mes=  -1675.3 | D_p=    -5.6 | D_n=  +1123.9 | intruder( n 0f7/2)=  +1031.0
-     68Ni: Ds=  -1948.5 | D_mes=  -3539.9 | D_p= +1368.5 | D_n=   +222.8 | intruder( p 0f7/2)=  +1406.7
-     78Ni: Ds=     -7.3 | D_mes=  -4970.3 | D_p= +1418.5 | D_n=  +3544.4 | intruder( n 0g9/2)=  +3331.3
-     90Zr: Ds=  -4091.1 | D_mes=  -7049.5 | D_p=  -622.2 | D_n=  +3580.5 | intruder( n 0g9/2)=  +3753.2
-    132Sn: Ds=  -4281.7 | D_mes= -16598.6 | D_p= +3717.9 | D_n=  +8598.9 | intruder(n 0h11/2)=  +9699.0
-    208Pb: Ds= -24217.3 | D_mes= -45903.3 | D_p= +6373.8 | D_n= +15312.2 | intruder(n 0i13/2)= +24245.1
+  3-0b. Corrected Shell-Class & Microscopic Decomposition (DD-ME2, Coulomb OFF):
+      16O [Pure HO (8,8)             ]: Ds=    -91.0 | Dmes=   -128.8 | Dp=  +18.9 | Dn=   +18.9 | Dnuc/|Dmes|= +29.3% | none
+     40Ca [Pure HO (20,20)           ]: Ds=   -931.1 | Dmes=  -1062.1 | Dp=  +65.5 | Dn=   +65.5 | Dnuc/|Dmes|= +12.3% | none
+     60Ca [Pure HO (20,40)           ]: Ds=  -1780.9 | Dmes=  -2290.0 | Dp=  -56.9 | Dn=  +565.9 | Dnuc/|Dmes|= +22.2% | none
+     80Zr [Pure HO (40,40) [sph]     ]: Ds=  -5428.9 | Dmes=  -5066.2 | Dp= -181.4 | Dn=  -181.4 | Dnuc/|Dmes|=  -7.2% | none
+    110Zr [Pure HO (40,70) [sph]     ]: Ds=  -9685.6 | Dmes=  -9309.2 | Dp= -952.1 | Dn=  +575.7 | Dnuc/|Dmes|=  -4.0% | none
+     48Ca [Mixed (20 HO, 28 SO)      ]: Ds=   -557.0 | Dmes=  -1675.3 | Dp=   -5.6 | Dn= +1123.9 | Dnuc/|Dmes|= +66.8% | n 0f7/2:+1031
+     68Ni [Mixed (28 SO, 40 HO)      ]: Ds=  -1948.5 | Dmes=  -3539.9 | Dp=+1368.5 | Dn=  +222.8 | Dnuc/|Dmes|= +45.0% | p 0f7/2:+1407
+     90Zr [Mixed (40 HO, 50 SO)      ]: Ds=  -4091.1 | Dmes=  -7049.5 | Dp= -622.2 | Dn= +3580.5 | Dnuc/|Dmes|= +42.0% | n 0g9/2:+3753
+     56Ni [Doubly SO (28,28)         ]: Ds=   -133.2 | Dmes=  -2584.9 | Dp=+1225.9 | Dn= +1225.9 | Dnuc/|Dmes|= +94.8% | p 0f7/2:+1204, n 0f7/2:+1204
+     78Ni [Doubly SO (28,50)         ]: Ds=     -7.3 | Dmes=  -4970.3 | Dp=+1418.5 | Dn= +3544.4 | Dnuc/|Dmes|= +99.9% | p 0f7/2:+1594, n 0g9/2:+3331
+    100Sn [Doubly SO (50,50)         ]: Ds=  -2511.3 | Dmes=  -9653.8 | Dp=+3571.2 | Dn= +3571.2 | Dnuc/|Dmes|= +74.0% | p 0g9/2:+4193, n 0g9/2:+4193
+    132Sn [Doubly SO (50,82)         ]: Ds=  -4281.7 | Dmes= -16598.6 | Dp=+3717.9 | Dn= +8598.9 | Dnuc/|Dmes|= +74.2% | p 0g9/2:+5371, n 0h11/2:+9699
+    196Pb [SO + unclosed N=5 (82,114)]: Ds= -10243.5 | Dmes= -44428.9 | Dp=+5411.2 | Dn=+28774.1 | Dnuc/|Dmes|= +76.9% | p 0h11/2:+13930, n 0i13/2:+22723
+    208Pb [Doubly SO (82,126)        ]: Ds= -24217.3 | Dmes= -45903.3 | Dp=+6373.8 | Dn=+15312.2 | Dnuc/|Dmes|= +47.2% | p 0h11/2:+14841, n 0i13/2:+24245
+
+  3-0c. Pb N=114 -> 126 -> 132 Shell-Inversion Mechanism (DD-ME2, Coulomb OFF):
+    196Pb (N=114): Ds= -10243.5 | Dmes= -44428.9 | p(core0..4=-8519.1, 0h11/2=+13930.3) | n(core0..4=-6100.7, N5=+12151.7, N6=+22723.1, f5+p3+p1=    +0.0)
+    208Pb (N=126): Ds= -24217.3 | Dmes= -45903.3 | p(core0..4=-8466.9, 0h11/2=+14840.6) | n(core0..4=-6857.9, N5= -2075.0, N6=+24245.1, f5+p3+p1=-14896.8)
+    214Pb (N=132): Ds= -24143.7 | Dmes= -46303.8 | p(core0..4=-8282.2, 0h11/2=+15306.8) | n(core0..4=-6846.4, N5= -2170.5, N6=+24152.5, f5+p3+p1=-15344.4)
+
   3A. DD-ME2 Exact Coulomb Theorems (16O, 40Ca, 48Ca, 90Zr, 132Sn, 208Pb):
       16O: D_noC=    -91.0 | Ds_QCD=    -88.4(  -2.9%) | Dp_QCD=    -98.8(  +8.5%) | D_reg=    -116.1( +27.6%) | D_fin(q->0)=    -116.0 | c_bar0=3.792e-04 sqrt<r2>_cbar=2.189fm
      40Ca: D_noC=   -931.1 | Ds_QCD=   -894.6(  -3.9%) | Dp_QCD=  -1104.1( +18.6%) | D_reg=   -1453.2( +56.1%) | D_fin(q->0)=   -1450.7 | c_bar0=7.243e-04 sqrt<r2>_cbar=2.844fm
@@ -54,49 +67,103 @@ VERIFICATION SUITE FOR PC-002019 (PC-2019)
     132Sn: D_noC=  -4281.7 | Ds_QCD=  -4758.7( +11.1%) | Dp_QCD= -10648.1(+148.7%) | D_reg=  -20463.9(+377.9%) | D_fin(q->0)=  -20443.0 | c_bar0=9.812e-04 sqrt<r2>_cbar=3.933fm
     208Pb: D_noC= -24217.3 | Ds_QCD= -26197.6(  +8.2%) | Dp_QCD= -55494.3(+129.2%) | D_reg= -104322.1(+330.8%) | D_fin(q->0)= -104256.3 | c_bar0=1.424e-03 sqrt<r2>_cbar=4.619fm
 
-  3B. Full 10-Magic-Nucleus x 6-EDF Table (Coulomb OFF / Coulomb ON D_s^QCD) & Scaling Exponents:
-    Nuc   |        DD-ME2 |        DD-ME1 |          TW99 |           NL3 |          NL3* |       FSUGold
-      16O |         -91.0 |         -91.5 |         -95.4 |         -94.9 |         -95.9 |         -99.0  [OFF]
-          |         -88.4 |         -88.9 |         -93.1 |         -92.1 |         -93.1 |         -96.9  [ON ]
-     40Ca |        -931.1 |        -934.9 |        -979.1 |        -975.2 |        -977.2 |        -988.2  [OFF]
-          |        -894.6 |        -899.8 |        -949.9 |        -939.1 |        -941.2 |        -961.7  [ON ]
-     48Ca |        -557.0 |        -559.8 |        -623.2 |        -642.4 |        -644.8 |        -648.6  [OFF]
-          |        -540.3 |        -545.0 |        -616.4 |        -625.3 |        -627.9 |        -647.1  [ON ]
-     56Ni |        -133.2 |        -143.7 |        -200.1 |        -306.7 |        -321.8 |        -266.2  [OFF]
-          |         -90.0 |        -103.1 |        -178.7 |        -257.5 |        -270.7 |        -252.9  [ON ]
-     68Ni |       -1948.5 |       -1959.4 |       -2102.7 |       -2100.8 |       -2096.7 |       -2144.1  [OFF]
-          |       -1960.4 |       -1975.6 |       -2146.3 |       -2127.2 |       -2124.0 |       -2199.0  [ON ]
-     78Ni |          -7.3 |          -7.7 |        -212.2 |        -155.3 |        -137.2 |        -327.4  [OFF]
-          |         -92.4 |         -99.9 |        -329.0 |        -272.0 |        -257.9 |        -465.1  [ON ]
-     90Zr |       -4091.1 |       -4103.2 |       -4425.2 |       -4501.4 |       -4479.2 |       -4470.6  [OFF]
-          |       -3949.5 |       -3979.4 |       -4367.4 |       -4371.2 |       -4354.0 |       -4446.7  [ON ]
-    100Sn |       -2511.3 |       -2538.6 |       -2849.7 |       -3187.2 |       -3193.0 |       -3025.5  [OFF]
-          |       -2310.2 |       -2359.3 |       -2783.9 |       -2969.0 |       -2972.8 |       -3003.6  [ON ]
-    132Sn |       -4281.7 |       -4267.8 |       -5085.4 |       -4826.0 |       -4691.1 |       -5321.4  [OFF]
-          |       -4758.7 |       -4792.1 |       -5762.2 |       -5491.7 |       -5381.3 |       -6103.3  [ON ]
-    208Pb |      -24217.3 |      -24162.5 |      -26900.8 |      -26066.1 |      -25434.6 |      -27156.8  [OFF]
-          |      -26197.6 |      -26385.6 |      -29863.7 |      -28952.8 |      -28447.2 |      -30540.5  [ON ]
-     DD-ME2: D_mes=-0.228*A^2.297 | beta_HO4=2.141 | beta_Tab1(off)=2.020 | beta_Tab1(on)=2.071 | beta_Dreg=2.603
-     DD-ME1: D_mes=-0.227*A^2.296 | beta_HO4=2.139 | beta_Tab1(off)=2.017 | beta_Tab1(on)=2.072 | beta_Dreg=2.602
-       TW99: D_mes=-0.240*A^2.298 | beta_HO4=2.165 | beta_Tab1(off)=2.057 | beta_Tab1(on)=2.116 | beta_Dreg=2.601
-        NL3: D_mes=-0.225*A^2.293 | beta_HO4=2.155 | beta_Tab1(off)=2.044 | beta_Tab1(on)=2.106 | beta_Dreg=2.600
-       NL3*: D_mes=-0.227*A^2.294 | beta_HO4=2.142 | beta_Tab1(off)=2.028 | beta_Tab1(on)=2.093 | beta_Dreg=2.594
-    FSUGold: D_mes=-0.255*A^2.273 | beta_HO4=2.156 | beta_Tab1(off)=2.053 | beta_Tab1(on)=2.116 | beta_Dreg=2.596
-  3C. Total QCD D_surf + A^2 D_N(0) (DD-ME2, D_N=-1.5): beta_tot=2.008, 208Pb surf frac=27.2%
-  3C. Total QCD D_surf + A^2 D_N(0) (DD-ME2, D_N=-2.0): beta_tot=2.006, 208Pb surf frac=21.9%
-  3C. Total QCD D_surf + A^2 D_N(0) (DD-ME2, D_N=-4.0): beta_tot=2.004, 208Pb surf frac=12.3%
+  3B. Full 13-Nucleus (10 Magic + 3 Pure-HO) x 6-EDF Table (Coulomb OFF / ON):
+    Nuc   |      DD-ME2 |      DD-ME1 |        TW99 |         NL3 |        NL3* |     FSUGold
+      16O |       -91.0 |       -91.5 |       -95.4 |       -94.9 |       -95.9 |       -99.0  [OFF]
+          |       -88.4 |       -88.9 |       -93.1 |       -92.1 |       -93.1 |       -96.9  [ON ]
+     40Ca |      -931.1 |      -934.9 |      -979.1 |      -975.2 |      -977.2 |      -988.2  [OFF]
+          |      -894.6 |      -899.8 |      -949.9 |      -939.1 |      -941.2 |      -961.7  [ON ]
+     48Ca |      -557.0 |      -559.8 |      -623.2 |      -642.4 |      -644.8 |      -648.6  [OFF]
+          |      -540.3 |      -545.0 |      -616.4 |      -625.3 |      -627.9 |      -647.1  [ON ]
+     56Ni |      -133.2 |      -143.7 |      -200.1 |      -306.7 |      -321.8 |      -266.2  [OFF]
+          |       -90.0 |      -103.1 |      -178.7 |      -257.5 |      -270.7 |      -252.9  [ON ]
+     68Ni |     -1948.5 |     -1959.4 |     -2102.7 |     -2100.8 |     -2096.7 |     -2144.1  [OFF]
+          |     -1960.4 |     -1975.6 |     -2146.3 |     -2127.2 |     -2124.0 |     -2199.0  [ON ]
+     78Ni |        -7.3 |        -7.7 |      -212.2 |      -155.3 |      -137.2 |      -327.4  [OFF]
+          |       -92.4 |       -99.9 |      -329.0 |      -272.0 |      -257.9 |      -465.1  [ON ]
+     90Zr |     -4091.1 |     -4103.2 |     -4425.2 |     -4501.4 |     -4479.2 |     -4470.6  [OFF]
+          |     -3949.5 |     -3979.4 |     -4367.4 |     -4371.2 |     -4354.0 |     -4446.7  [ON ]
+    100Sn |     -2511.3 |     -2538.6 |     -2849.7 |     -3187.2 |     -3193.0 |     -3025.5  [OFF]
+          |     -2310.2 |     -2359.3 |     -2783.9 |     -2969.0 |     -2972.8 |     -3003.6  [ON ]
+    132Sn |     -4281.7 |     -4267.8 |     -5085.4 |     -4826.0 |     -4691.1 |     -5321.4  [OFF]
+          |     -4758.7 |     -4792.1 |     -5762.2 |     -5491.7 |     -5381.3 |     -6103.3  [ON ]
+    208Pb |    -24217.3 |    -24162.5 |    -26900.8 |    -26066.1 |    -25434.6 |    -27156.8  [OFF]
+          |    -26197.6 |    -26385.6 |    -29863.7 |    -28952.8 |    -28447.2 |    -30540.5  [ON ]
+     60Ca |     -1780.9 |     -1782.2 |     -1918.4 |     -1836.3 |     -1817.3 |     -1925.2  [OFF]
+          |     -1804.6 |     -1808.8 |     -1957.5 |     -1869.3 |     -1852.0 |     -1971.3  [ON ]
+     80Zr |     -5428.9 |     -5447.8 |     -5717.2 |     -5710.0 |     -5690.1 |     -5694.6  [OFF]
+          |     -5148.7 |     -5182.5 |     -5509.6 |     -5444.1 |     -5427.8 |     -5507.3  [ON ]
+    110Zr |     -9685.6 |     -9683.8 |    -10354.6 |     -9936.6 |     -9806.0 |    -10253.7  [OFF]
+          |     -9811.3 |     -9837.5 |    -10607.8 |    -10158.4 |    -10042.4 |    -10558.4  [ON ]
 
-[SECTION 4] SELF-CONSISTENT BCS PAIRING IMPACT (G_n = 18/A, pair_window = 12 MeV)
-   DD-ME2: Ca(40->48)=-40.2% (Ca40=-931.1, Ca48=-557.0) | Sn(120->132): noP=-55.4%(-9615.1), BCS=-48.1%(-8253.5->132:-4287.5) | Pb(196 vs 208): noP=-57.6%(-10271.3), BCS=-30.0%(-16977.2->208:-24237.7, Dn_196=0.84)
-      NL3: Ca(40->48)=-34.1% (Ca40=-975.2, Ca48=-642.3) | Sn(120->132): noP=-52.8%(-10242.9), BCS=-36.2%(-7566.0->132:-4830.2) | Pb(196 vs 208): noP=-52.4%(-12401.6), BCS=-29.2%(-18463.8->208:-26075.9, Dn_196=0.86)
-  FSUGold: Ca(40->48)=-34.4% (Ca40=-988.2, Ca48=-648.6) | Sn(120->132): noP=-48.4%(-10333.0), BCS=-36.4%(-8384.2->132:-5329.6) | Pb(196 vs 208): noP=-51.3%(-13244.3), BCS=-25.6%(-20217.1->208:-27176.0, Dn_196=0.87)
+  3C. Full Fit-Set Dependence of Scaling Exponents Across All 6 EDFs:
+    --- Coulomb OFF (D_s^QCD) ---
+    All 10 magic                  : DD-ME2=1.951 (rms=1.798) | 6-EDF=[1.946, 2.067] | DD-ME2:1.951 DD-ME1:1.946 TW99:2.067 NL3:2.034 NL3*:2.014 FSUGold:2.066
+    All 10 w/o 78Ni (9 nuc)       : DD-ME2=2.112 (rms=0.754) | 6-EDF=[2.095, 2.134] | DD-ME2:2.112 DD-ME1:2.106 TW99:2.134 NL3:2.111 NL3*:2.095 FSUGold:2.121
+    2605.12023 Tab II (6 nuc)     : DD-ME2=2.020 (rms=0.299) | 6-EDF=[2.017, 2.057] | DD-ME2:2.020 DD-ME1:2.017 TW99:2.057 NL3:2.044 NL3*:2.028 FSUGold:2.053
+    Tab II w/o 16O (5 nuc)        : DD-ME2=1.850 (rms=0.304) | 6-EDF=[1.845, 1.907] | DD-ME2:1.850 DD-ME1:1.845 TW99:1.900 NL3:1.874 NL3*:1.855 FSUGold:1.907
+    Stable doubly-magic (5 nuc)   : DD-ME2=2.177 (rms=0.296) | 6-EDF=[2.175, 2.199] | DD-ME2:2.177 DD-ME1:2.175 TW99:2.199 NL3:2.191 NL3*:2.177 FSUGold:2.188
+    Pure doubly-HO (5 nuc, sph)   : DD-ME2=2.432 (rms=0.140) | 6-EDF=[2.415, 2.441] | DD-ME2:2.432 DD-ME1:2.429 TW99:2.441 NL3:2.427 NL3*:2.415 FSUGold:2.417
+    Mixed HO+SO (3 nuc)           : DD-ME2=3.189 (rms=0.069) | 6-EDF=[3.085, 3.189] | DD-ME2:3.189 DD-ME1:3.186 TW99:3.133 NL3:3.109 NL3*:3.095 FSUGold:3.085
+    Doubly-SO heavy (3 nuc)       : DD-ME2=3.165 (rms=0.152) | 6-EDF=[2.920, 3.165] | DD-ME2:3.165 DD-ME1:3.149 TW99:3.124 NL3:2.952 NL3*:2.920 FSUGold:3.054
+    --- Coulomb ON (D_s^QCD) ---
+    All 10 magic                  : DD-ME2=2.085 (rms=1.202) | 6-EDF=[2.083, 2.139] | DD-ME2:2.085 DD-ME1:2.083 TW99:2.139 NL3:2.112 NL3*:2.097 FSUGold:2.137
+    All 10 w/o 78Ni (9 nuc)       : DD-ME2=2.171 (rms=0.864) | 6-EDF=[2.159, 2.194] | DD-ME2:2.171 DD-ME1:2.167 TW99:2.194 NL3:2.173 NL3*:2.159 FSUGold:2.183
+    2605.12023 Tab II (6 nuc)     : DD-ME2=2.071 (rms=0.269) | 6-EDF=[2.071, 2.116] | DD-ME2:2.071 DD-ME1:2.072 TW99:2.116 NL3:2.106 NL3*:2.093 FSUGold:2.116
+    Tab II w/o 16O (5 nuc)        : DD-ME2=1.935 (rms=0.278) | 6-EDF=[1.935, 2.007] | DD-ME2:1.935 DD-ME1:1.936 TW99:1.994 NL3:1.976 NL3*:1.961 FSUGold:2.007
+    Stable doubly-magic (5 nuc)   : DD-ME2=2.216 (rms=0.298) | 6-EDF=[2.216, 2.246] | DD-ME2:2.216 DD-ME1:2.217 TW99:2.246 NL3:2.240 NL3*:2.229 FSUGold:2.240
+    Pure doubly-HO (5 nuc, sph)   : DD-ME2=2.446 (rms=0.117) | 6-EDF=[2.434, 2.460] | DD-ME2:2.446 DD-ME1:2.445 TW99:2.460 NL3:2.446 NL3*:2.434 FSUGold:2.437
+    Mixed HO+SO (3 nuc)           : DD-ME2=3.186 (rms=0.088) | 6-EDF=[3.084, 3.186] | DD-ME2:3.186 DD-ME1:3.184 TW99:3.134 NL3:3.110 NL3*:3.097 FSUGold:3.084
+    Doubly-SO heavy (3 nuc)       : DD-ME2=3.358 (rms=0.092) | 6-EDF=[3.141, 3.358] | DD-ME2:3.358 DD-ME1:3.341 TW99:3.277 NL3:3.163 NL3*:3.141 FSUGold:3.204
+    --- Meson Shear D_s^mes (Coulomb OFF) & D_reg (Coulomb ON) ---
+    D_mes All 10 magic            : DD-ME2=2.297 (rms=0.045) | 6-EDF=[2.273, 2.298]
+    D_mes All 10 w/o 78Ni (9 nuc) : DD-ME2=2.298 (rms=0.047) | 6-EDF=[2.274, 2.298]
+    D_mes 2605.12023 Tab II (6 nuc): DD-ME2=2.296 (rms=0.016) | 6-EDF=[2.272, 2.297]
+    D_mes Tab II w/o 16O (5 nuc)  : DD-ME2=2.290 (rms=0.017) | 6-EDF=[2.269, 2.291]
+    D_mes Stable doubly-magic (5 nuc): DD-ME2=2.294 (rms=0.022) | 6-EDF=[2.271, 2.294]
+    D_mes Pure doubly-HO (5 nuc, sph): DD-ME2=2.228 (rms=0.056) | 6-EDF=[2.212, 2.231]
+     DD-ME2: D_mes=-0.228*A^2.297 | beta_Dreg(10)=2.603
+     DD-ME1: D_mes=-0.227*A^2.296 | beta_Dreg(10)=2.602
+       TW99: D_mes=-0.240*A^2.298 | beta_Dreg(10)=2.601
+        NL3: D_mes=-0.225*A^2.293 | beta_Dreg(10)=2.600
+       NL3*: D_mes=-0.227*A^2.294 | beta_Dreg(10)=2.594
+    FSUGold: D_mes=-0.255*A^2.273 | beta_Dreg(10)=2.596
+
+  3D. Total QCD D_tot = D_surf + A^2 D_N(0) Bulk-Dilution Comparison (RMF vs LD vs Skyrme):
+    [All 10 magic]
+      D_N=-1.5 (208Pb f_surf=27.2%): RMF(OFF)=2.0101 | RMF(ON)=2.0205 | LD(7/3)=2.0979 | Skyrme(1.8)=1.9350
+      D_N=-2.0 (208Pb f_surf=21.9%): RMF(OFF)=2.0081 | RMF(ON)=2.0163 | LD(7/3)=2.0794 | Skyrme(1.8)=1.9469
+      D_N=-4.0 (208Pb f_surf=12.3%): RMF(OFF)=2.0045 | RMF(ON)=2.0091 | LD(7/3)=2.0453 | Skyrme(1.8)=1.9693
+    [All 10 w/o 78Ni (9 nuc)]
+      D_N=-1.5 (208Pb f_surf=27.2%): RMF(OFF)=2.0162 | RMF(ON)=2.0263 | LD(7/3)=2.0981 | Skyrme(1.8)=1.9350
+      D_N=-2.0 (208Pb f_surf=21.9%): RMF(OFF)=2.0128 | RMF(ON)=2.0209 | LD(7/3)=2.0796 | Skyrme(1.8)=1.9469
+      D_N=-4.0 (208Pb f_surf=12.3%): RMF(OFF)=2.0070 | RMF(ON)=2.0115 | LD(7/3)=2.0454 | Skyrme(1.8)=1.9694
+    [2605.12023 Tab II (6 nuc)]
+      D_N=-1.5 (208Pb f_surf=27.2%): RMF(OFF)=2.0080 | RMF(ON)=2.0192 | LD(7/3)=2.0976 | Skyrme(1.8)=1.9348
+      D_N=-2.0 (208Pb f_surf=21.9%): RMF(OFF)=2.0065 | RMF(ON)=2.0154 | LD(7/3)=2.0791 | Skyrme(1.8)=1.9467
+      D_N=-4.0 (208Pb f_surf=12.3%): RMF(OFF)=2.0037 | RMF(ON)=2.0086 | LD(7/3)=2.0451 | Skyrme(1.8)=1.9692
+    [Tab II w/o 16O (5 nuc)]
+      D_N=-1.5 (208Pb f_surf=27.2%): RMF(OFF)=1.9709 | RMF(ON)=1.9914 | LD(7/3)=2.1085 | Skyrme(1.8)=1.9390
+      D_N=-2.0 (208Pb f_surf=21.9%): RMF(OFF)=1.9770 | RMF(ON)=1.9934 | LD(7/3)=2.0886 | Skyrme(1.8)=1.9505
+      D_N=-4.0 (208Pb f_surf=12.3%): RMF(OFF)=1.9875 | RMF(ON)=1.9967 | LD(7/3)=2.0512 | Skyrme(1.8)=1.9717
+
+[SECTION 4] SELF-CONSISTENT BCS PAIRING, FULL-CHAIN FITS & Pb N=126 MECHANISM
+   DD-ME2 (OFF): Ca(40->48)=-40.2% | Sn(120->132): noP=-55.4%, BCS=-48.1% | Pb(196 vs 208): noP=-57.6%, BCS=-30.0% (Dn_196=0.84) | Pb N>126: g9/2 (slope +1164 -> -13/n)
+      NL3 (OFF): Ca(40->48)=-34.1% | Sn(120->132): noP=-52.8%, BCS=-36.2% | Pb(196 vs 208): noP=-52.4%, BCS=-29.2% (Dn_196=0.86) | Pb N>126: g9/2 (slope +1140 -> -19/n)
+  FSUGold (OFF): Ca(40->48)=-34.4% | Sn(120->132): noP=-48.4%, BCS=-36.4% | Pb(196 vs 208): noP=-51.3%, BCS=-25.6% (Dn_196=0.87) | Pb N>126: i11/2 (slope +1161 -> +370/n)
+  Full Ca+Sn+Pb isotopic-chain power-law fits (N=51 isotopes):
+     DD-ME2 (OFF): noP beta=2.100 (rms=0.300) | BCS beta=2.186 (rms=0.260) | D_mes beta=2.334 (rms=0.069)
+        NL3 (OFF): noP beta=2.116 (rms=0.272) | BCS beta=2.177 (rms=0.224) | D_mes beta=2.331 (rms=0.081)
+    FSUGold (OFF): noP beta=2.151 (rms=0.262) | BCS beta=2.213 (rms=0.220) | D_mes beta=2.323 (rms=0.060)
+     DD-ME2 (ON ): noP beta=2.197 (rms=0.288) | BCS beta=2.277 (rms=0.256) | D_mes beta=2.346 (rms=0.059) | Pb N>126: i11/2 (slope +1186 -> +426/n)
   DD-ME2 Ca chain (A: noP/BCS): 36:-469/-469, 38:-687/-686, 40:-931/-931, 42:-858/-866, 44:-772/-784, 46:-671/-683, 48:-557/-557, 50:-679/-698, 52:-820/-847, 54:-1091/-1008, 56:-1289/-1189, 58:-1519/-1379, 60:-1782/-1551
   DD-ME2 Sn chain (A: noP/BCS): 100:-2513/-2513, 102:-3029/-2959, 104:-3589/-3449, 106:-4196/-3991, 108:-4849/-4559, 110:-5318/-5128, 112:-5814/-5722, 114:-6340/-6340, 116:-7399/-7017, 118:-8479/-7633, 120:-9615/-8254, 122:-8805/-7502, 124:-7963/-7076, 126:-7090/-6496, 128:-6186/-5825, 130:-5252/-5086, 132:-4287/-4287, 134:-4244/-4487, 136:-4222/-4692, 138:-4223/-4915
-  DD-ME2 Pb chain (A: noP/BCS): 182:-23262/-23262, 184:-21546/-21794, 186:-19783/-20787, 188:-17972/-19822, 190:-16115/-18896, 192:-14213/-18044, 194:-12264/-17352, 196:-10271/-16977, 198:-12403/-17091, 200:-14614/-17721, 202:-16905/-18746, 204:-19079/-20027, 206:-21364/-21364, 208:-24238/-24238, 210:-24189/-24391, 212:-24163/-24583, 214:-24160/-24834
+  DD-ME2 Pb chain (A: noP/BCS): 182:-23262/-23262, 184:-21546/-21794, 186:-19783/-20787, 188:-17972/-19822, 190:-16115/-18896, 192:-14213/-18044, 194:-12264/-17352, 196:-10271/-16977, 198:-12403/-17091, 200:-14614/-17721, 202:-16905/-18746, 204:-19079/-20027, 206:-21364/-21364, 208:-24238/-24238, 210:-24189/-24391, 212:-24163/-24583, 214:-24160/-24834, 216:-24183/-25115
   DD-ME2 208Pb neutron sub-shell gap at N=114: 0.727 MeV (vs Delta_n(196Pb)=0.836 MeV)
-  DD-ME2 Coulomb-ON BCS: 120Sn Ds=-8846.4 (Dn=0.67) | 196Pb noP=-11961.8 (-54.3%) -> BCS=-19950.6 (-23.8%, Dn=0.82)
+  DD-ME2 Coulomb-ON BCS (Nsh=28): 120Sn Ds=-8846.4 (Dn=0.67) | 196Pb noP=-11961.8 (-54.3%) -> BCS=-19950.6 (-23.8%, Dn=0.82)
 
 [SECTION 5] QUARK-TO-TOTAL QCD MATCHING (mu_0=2 GeV -> inf) & ISOSPIN SUPPRESSION
+  Charge weights (mu_0=2 GeV): M_em/n=0.1267 < M_em/mes=0.1528 < M_em/p=0.1790
    40Ca: D_QCD=   -894.6 | D_em(2G)=  -136.4 (R=0.1524, band=[ -103.0, -158.6]) | D_em(inf)=   -71.6 | kap_eff=0.0449
    48Ca: D_QCD=   -540.3 | D_em(2G)=  -111.7 (R=0.2068, band=[  -58.6, -147.2]) | D_em(inf)=   -43.2 | kap_eff=0.0240
    90Zr: D_QCD=  -3949.5 | D_em(2G)=  -711.0 (R=0.1800, band=[ -489.3, -858.8]) | D_em(inf)=  -316.0 | kap_eff=0.0353
@@ -122,12 +189,12 @@ VERIFICATION SUITE FOR PC-002019 (PC-2019)
     208Pb EIC (10 fb^-1/A): RMF n=2 SNR=0.65 (L_3s=210.9) vs Sharp j2 SNR=0.49 (L_3s=373.9) | GH 3-mom |t|<0.04 d1_SNR=0.019
 
     --- EIC 5x41 (10 fb^-1/A, sig_t=0.005) ---
-       40Ca: D_em=  -136.4 | n=2 sig=  302.7 (SNR=0.44) | GH-3m sig=  652.6 (SNR_det= 3.82, d1_SNR=0.21)
-       48Ca: D_em=  -111.7 | n=2 sig=  357.0 (SNR=0.31) | GH-3m sig=  866.1 (SNR_det= 2.51, d1_SNR=0.13)
-      120Sn: D_em= -1255.4 | n=2 sig= 2422.1 (SNR=0.51) | GH-3m sig= 3166.4 (SNR_det= 4.69, d1_SNR=0.40)
-      132Sn: D_em=  -850.2 | n=2 sig= 2399.6 (SNR=0.35) | GH-3m sig= 4333.1 (SNR_det= 2.77, d1_SNR=0.20)
-      196Pb: D_em= -3344.3 | n=2 sig= 6778.9 (SNR=0.49) | GH-3m sig= 9838.4 (SNR_det= 4.60, d1_SNR=0.34)
-      208Pb: D_em= -4222.7 | n=2 sig= 6450.3 (SNR=0.65) | GH-3m sig=10619.5 (SNR_det= 5.07, d1_SNR=0.40)
+       40Ca: D_em=  -136.4 | n=2 sig=  302.7 (d1_SNR=0.45, SNR=0.44) | GH-3m sig=  652.6 (SNR_det= 3.82, d1_SNR=0.21)
+       48Ca: D_em=  -111.7 | n=2 sig=  357.0 (d1_SNR=0.31, SNR=0.31) | GH-3m sig=  866.1 (SNR_det= 2.51, d1_SNR=0.13)
+      120Sn: D_em= -1255.4 | n=2 sig= 2422.1 (d1_SNR=0.52, SNR=0.51) | GH-3m sig= 3166.4 (SNR_det= 4.69, d1_SNR=0.40)
+      132Sn: D_em=  -850.2 | n=2 sig= 2399.6 (d1_SNR=0.35, SNR=0.35) | GH-3m sig= 4333.1 (SNR_det= 2.77, d1_SNR=0.20)
+      196Pb: D_em= -3344.3 | n=2 sig= 6778.9 (d1_SNR=0.49, SNR=0.49) | GH-3m sig= 9838.4 (SNR_det= 4.60, d1_SNR=0.34)
+      208Pb: D_em= -4222.7 | n=2 sig= 6450.3 (d1_SNR=0.65, SNR=0.65) | GH-3m sig=10619.5 (SNR_det= 5.07, d1_SNR=0.40)
       Jump  40Ca- 48Ca: z_n2=0.05 (L_3s=  32487) | z_3m=0.02 (L_3s= 174379 fb^-1/A)
       Jump 120Sn-132Sn: z_n2=0.12 (L_3s=   6373) | z_3m=0.08 (L_3s=  15789 fb^-1/A)
       Jump 196Pb-208Pb: z_n2=0.09 (L_3s=  10214) | z_3m=0.06 (L_3s=  24447 fb^-1/A)
@@ -135,12 +202,12 @@ VERIFICATION SUITE FOR PC-002019 (PC-2019)
       Scaling beta (GH 3-mom): sig(beta)=3.274 | sep(7/3 vs 1.8)=0.16s (L_3s= 3390.9 fb^-1/A)
 
     --- EIcC 3.5x10.2 (50 fb^-1/A, sig_t=0.005) ---
-       40Ca: D_em=  -136.4 | n=2 sig=   61.4 (SNR=2.17) | GH-3m sig=   93.0 (SNR_det=23.47, d1_SNR=1.47)
-       48Ca: D_em=  -111.7 | n=2 sig=   73.7 (SNR=1.49) | GH-3m sig=  113.7 (SNR_det=14.35, d1_SNR=0.98)
-      120Sn: D_em= -1255.4 | n=2 sig=  779.7 (SNR=1.57) | GH-3m sig=  419.0 (SNR_det=21.78, d1_SNR=3.00)
-      132Sn: D_em=  -850.2 | n=2 sig=  878.6 (SNR=0.95) | GH-3m sig=  576.1 (SNR_det=11.57, d1_SNR=1.48)
-      196Pb: D_em= -3344.3 | n=2 sig= 3173.1 (SNR=1.06) | GH-3m sig= 2055.6 (SNR_det=16.36, d1_SNR=1.63)
-      208Pb: D_em= -4222.7 | n=2 sig= 3309.2 (SNR=1.29) | GH-3m sig= 2340.5 (SNR_det=18.08, d1_SNR=1.80)
+       40Ca: D_em=  -136.4 | n=2 sig=   61.4 (d1_SNR=2.22, SNR=2.17) | GH-3m sig=   93.0 (SNR_det=23.47, d1_SNR=1.47)
+       48Ca: D_em=  -111.7 | n=2 sig=   73.7 (d1_SNR=1.52, SNR=1.49) | GH-3m sig=  113.7 (SNR_det=14.35, d1_SNR=0.98)
+      120Sn: D_em= -1255.4 | n=2 sig=  779.7 (d1_SNR=1.61, SNR=1.57) | GH-3m sig=  419.0 (SNR_det=21.78, d1_SNR=3.00)
+      132Sn: D_em=  -850.2 | n=2 sig=  878.6 (d1_SNR=0.97, SNR=0.95) | GH-3m sig=  576.1 (SNR_det=11.57, d1_SNR=1.48)
+      196Pb: D_em= -3344.3 | n=2 sig= 3173.1 (d1_SNR=1.05, SNR=1.06) | GH-3m sig= 2055.6 (SNR_det=16.36, d1_SNR=1.63)
+      208Pb: D_em= -4222.7 | n=2 sig= 3309.2 (d1_SNR=1.28, SNR=1.29) | GH-3m sig= 2340.5 (SNR_det=18.08, d1_SNR=1.80)
       Jump  40Ca- 48Ca: z_n2=0.26 (L_3s=   6823) | z_3m=0.17 (L_3s=  15994 fb^-1/A)
       Jump 120Sn-132Sn: z_n2=0.34 (L_3s=   3782) | z_3m=0.57 (L_3s=   1391 fb^-1/A)
       Jump 196Pb-208Pb: z_n2=0.19 (L_3s=  12260) | z_3m=0.28 (L_3s=   5660 fb^-1/A)
@@ -148,18 +215,18 @@ VERIFICATION SUITE FOR PC-002019 (PC-2019)
       Scaling beta (GH 3-mom): sig(beta)=0.528 | sep(7/3 vs 1.8)=1.01s (L_3s=  441.7 fb^-1/A)
 
     --- EIcC 3.5x10.2 (50 fb^-1/A, sig_t=0.002) ---
-       40Ca: D_em=  -136.4 | n=2 sig=   54.3 (SNR=2.42) | GH-3m sig=   88.2 (SNR_det=25.09, d1_SNR=1.55)
-       48Ca: D_em=  -111.7 | n=2 sig=   65.7 (SNR=1.66) | GH-3m sig=  106.4 (SNR_det=15.32, d1_SNR=1.05)
-      120Sn: D_em= -1255.4 | n=2 sig=  648.2 (SNR=1.90) | GH-3m sig=  343.0 (SNR_det=24.19, d1_SNR=3.66)
-      132Sn: D_em=  -850.2 | n=2 sig=  694.1 (SNR=1.21) | GH-3m sig=  459.5 (SNR_det=13.15, d1_SNR=1.85)
-      196Pb: D_em= -3344.3 | n=2 sig= 2469.8 (SNR=1.36) | GH-3m sig= 1400.5 (SNR_det=18.70, d1_SNR=2.39)
-      208Pb: D_em= -4222.7 | n=2 sig= 2631.4 (SNR=1.63) | GH-3m sig= 1580.8 (SNR_det=20.82, d1_SNR=2.67)
+       40Ca: D_em=  -136.4 | n=2 sig=   54.3 (d1_SNR=2.51, SNR=2.42) | GH-3m sig=   88.2 (SNR_det=25.09, d1_SNR=1.55)
+       48Ca: D_em=  -111.7 | n=2 sig=   65.7 (d1_SNR=1.70, SNR=1.66) | GH-3m sig=  106.4 (SNR_det=15.32, d1_SNR=1.05)
+      120Sn: D_em= -1255.4 | n=2 sig=  648.2 (d1_SNR=1.94, SNR=1.90) | GH-3m sig=  343.0 (SNR_det=24.19, d1_SNR=3.66)
+      132Sn: D_em=  -850.2 | n=2 sig=  694.1 (d1_SNR=1.22, SNR=1.21) | GH-3m sig=  459.5 (SNR_det=13.15, d1_SNR=1.85)
+      196Pb: D_em= -3344.3 | n=2 sig= 2469.8 (d1_SNR=1.35, SNR=1.36) | GH-3m sig= 1400.5 (SNR_det=18.70, d1_SNR=2.39)
+      208Pb: D_em= -4222.7 | n=2 sig= 2631.4 (d1_SNR=1.60, SNR=1.63) | GH-3m sig= 1580.8 (SNR_det=20.82, d1_SNR=2.67)
       Jump  40Ca- 48Ca: z_n2=0.29 (L_3s=   5387) | z_3m=0.18 (L_3s=  14166 fb^-1/A)
       Jump 120Sn-132Sn: z_n2=0.43 (L_3s=   2472) | z_3m=0.71 (L_3s=    901 fb^-1/A)
       Jump 196Pb-208Pb: z_n2=0.24 (L_3s=   7596) | z_3m=0.42 (L_3s=   2602 fb^-1/A)
       Scaling beta (n=2 RMF ): sig(beta)=0.421 | sep(7/3 vs 1.8)=1.27s (L_3s=  280.9 fb^-1/A)
       Scaling beta (GH 3-mom): sig(beta)=0.453 | sep(7/3 vs 1.8)=1.18s (L_3s=  324.8 fb^-1/A)
 
-================================================================================
-ALL ASSERTIONS PASSED! Total runtime: 155.0 s
-================================================================================
+========================================================================================
+ALL ASSERTIONS PASSED! Total runtime: 29.4 s
+========================================================================================
