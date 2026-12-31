@@ -1,0 +1,12 @@
+=== 1. Converged B-Spline Benchmark (R=100, N=70, Sahoo Fermi) ===
+  B-spline: DHF=0.739536 (Main6-8=+0.726457, Tail>=9=+0.014815), CPDF=0.927028, CPDF-RPA*=0.891901, PM-RPA+DCP=0.890415
+
+=== 2. Sahoo 40-GTO Basis (k_start=0, exact 2008.08941 params) ===
+  40-GTO EAs: {'6s': 27954.01527291698, '7s': 12111.78674798671, '6p1/2': 18790.51392786564, '7p1/2': 9221.902758887612, '8p1/2': 5509.1521960215305}
+  40-GTO DHF: Total=0.739564, Core=-0.001737, Main6-8=+0.727576, Tail>=9=+0.013725
+  full_pos_neg    : CPDF=0.927058, CPDF-RPA*=0.891941, PM-RPA+DCP=0.890454 (DCP=-0.001486) [267.2s]
+  nopair_all40    : CPDF=0.927324, CPDF-RPA*=0.892196, PM-RPA+DCP=0.890709 (DCP=-0.001487) [300.0s]
+  emax_2000_pos   : CPDF=0.926352, CPDF-RPA*=0.891261, PM-RPA+DCP=0.889776 (DCP=-0.001485) [595.5s]
+  emax_500_pos    : CPDF=0.920909, CPDF-RPA*=0.886024, PM-RPA+DCP=0.884548 (DCP=-0.001476) [757.1s]
+
+Saved /workspace/submission/PC-007013/sahoo_gto_results.json in 2278.8s

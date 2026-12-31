@@ -3,62 +3,79 @@
   HS determinant product |det(I+zU)|^2 >= 0 verified across theta in [0, pi]; min Z_sample = 1.027e+07
   Continuum-dispersion unitary coupling g_u(dtau=0.1) = 5.045576
 
-=== CHECK 2: Exact q=1 Polaron Sector (Static, 1-Pass T-Matrix & Phi-Derivable Bold Variational Identity) ===
-  Static limit (alpha->0^+, Endo-Castin 2022 Eq. 29): C_pol(0^+) = 1/(2*sqrt(pi)) = 0.282095 verified.
+=== CHECK 2: Exact q=1 Polaron Sector (Static q=1, q>=2 Efimov Obstruction, 1-Pass & Bold Variational) ===
+  Static q=1 subseries (z_dn->0 then alpha->0^+, Endo-Castin 2022 Eqs. 27-29): C_pol(0^+) = 1/(2*sqrt(pi)) = 0.282095, |z_up| < 1.
+  Static q>=2 obstruction: two-center BO root kappa*R = W_0(1) = 0.567143 (W_0^2 = 0.321652), (1,2) Efimov onset alpha < 0.0734917.
   Known UFG (alpha=1) (-1)^(p-1) p^(3/2) b_{p,1} [p=1..4] = [1.4142, 1.0044, 0.9547, 0.9568]
   1-pass T-matrix alpha=0.50: b_11=0.92418 (exact 0.91856, err=0.61%), Phi_1(-1)=-1.072, C_pol(FFT)=0.6931 vs C_pol(sqrt(eps))=0.6688 (ratio=1.0364)
   1-pass T-matrix alpha=1.00: b_11=1.41430 (exact 1.41421, err=0.01%), Phi_1(-1)=-2.350, C_pol(FFT)=1.2459 vs C_pol(sqrt(eps))=1.1875 (ratio=1.0491)
   1-pass T-matrix alpha=2.00: b_11=2.59430 (exact 2.59808, err=0.15%), Phi_1(-1)=-5.585, C_pol(FFT)=3.0113 vs C_pol(sqrt(eps))=2.8455 (ratio=1.0583)
-  Phi-derivable Bold T-matrix (alpha=1, z_dn->0^+): Phi_1(-1)=-1.0888, C_pol(direct -beta*Sig_up^(1))=0.2898 vs C_pol(sqrt(eps))=0.2970 (diff=2.42%!)
+  Phi-derivable Bold T-matrix (alpha=1, z_dn->0^+): Phi_1(-1)=-1.0888, C_pol(direct -beta*Sig_up^(1))=0.2898 vs C_pol(sqrt(eps))=0.2970 (diff=2.42%), C_pol(FFT)=0.2886
 
 === CHECK 3: Exact 1-Loop / Large-N (NSR) 1D & 2D Pemantle-Wilson Asymptotics ===
-  Exact r_*^NSR = 0.714861462029, eta_tr^NSR = 0.289292520498, C_1D^NSR = 6.56338884
+  Exact r_*^NSR = 0.714861462029 (1/r_* = 1.398872443287), eta_tr^NSR = 0.289292520498, C_1D^NSR = 6.56338884
   Negative-z BCS/MF ghost-superfluid gap at z=-1.0: beta*Delta_MF = 0.7320 (gaps out ideal z=-1)
-  NSR low-order: b_11=+1.41421357, b_21=-0.63661978 (-2/pi), b_22=+0.41347 (wrong sign), b_32=-0.30219 (wrong sign)
+  NSR low-order: b_11=+1.41421357, b_21=-0.63661978 (-2/pi), b_31=+0.38184, b_22=+0.41347, b_41=-0.26141, b_32=-0.30219, b_4^NSR=+0.55732, Delta b_5^NSR=-0.56360
   PW ( 5, 5) [rho=1.0]: exact=   +0.23604, PW=   +0.25793, ratio=0.9151, (r1*,r2*)=(0.7149,0.7149), g_tt=-2.69
   PW ( 7, 7) [rho=1.0]: exact=   +0.34003, PW=   +0.35995, ratio=0.9447, (r1*,r2*)=(0.7149,0.7149), g_tt=-2.69
   PW ( 9, 9) [rho=1.0]: exact=   +0.62167, PW=   +0.64851, ratio=0.9586, (r1*,r2*)=(0.7149,0.7149), g_tt=-2.69
   PW (10, 5) [rho=2.0]: exact=   -0.24564, PW=   -0.26185, ratio=0.9381, (r1*,r2*)=(0.8732,0.5408), g_tt=-3.01
   PW (12, 4) [rho=3.0]: exact=   +0.15467, PW=   +0.16706, ratio=0.9258, (r1*,r2*)=(0.9311,0.4630), g_tt=-3.55
 
-=== CHECK 4: 2D Spin-Imbalanced Bold T-Matrix, Polarized Ray Phase Diagram & Polarized EOS ===
-  Bold T-Matrix b_11=+1.42237, b_21=-0.21943, b_31=+0.09537, b_22=-0.34384, b_41=-0.05525, b_32=+0.14208
-  Checkerboard sign rule sgn(b_{p,q}) = (-1)^{max(p,q)-1} verified for ALL 16 sectors with 2 <= p+q <= 8!
+=== CHECK 4: 2D Bold T-Matrix Model Analysis, Unaliased Ray FFT & Polarized EOS ===
+  Bold T-Matrix vs UFG reference (demonstrating missing 3-/4-body vertex corrections):
+    b_11=+1.42237 (ref +1.41421), b_21=-0.21943 (ref -0.35510), b_31=+0.09537 (ref +0.18374)
+    b_22=-0.34384 (ref -0.24450), b_41=-0.05525 (ref -0.11960), b_32=+0.14208 (ref +0.19760)
+    Total b_4^LW = -0.10780 (wrong sign vs UFG b_4 = +0.03024!)
+  Checkerboard sign rule sgn(b_{p,q}^LW) = (-1)^{max(p,q)-1} verified in Bold T-matrix for ALL 16 sectors with 2 <= p+q <= 8.
   Unpolarized negative real ray z=-0.95: repulsive Sigma(k0,0)=+0.8577 > 0, min|G^-1|=0.9283, min|Gamma^-1|=0.0594
-  Polarized negative real ray (-1.00, -0.05): CONVERGED, repulsive Sig_up=+0.0188 > 0, Sig_dn=+1.2690 > 0 (gaps out z_up=-1!)
-  Polarized negative real ray (-1.00, -0.10): CONVERGED, repulsive Sig_up=+0.0409 > 0, Sig_dn=+1.3479 > 0 (gaps out z_up=-1!)
-  Opposite-sign (+r, -r) attractive Sig_dn(0.64)=-0.3798 < 0 -> ghost-BEC at r_opp^* ~ 0.683 < 1!
-  Anti-diagonal Delta B_{2m}(-1) [n=2..12]: [-1.4223, -0.5372, -0.4265, -0.4433, -0.541, -0.7314] (all negative, growing for n>=6!)
-  Polarized ray phase diagram from 2D Bold T-matrix B_n^LW(eta) ([3/3] & [4/4] Pade):
-    eta=0.05: signs[1..10]=+-+-+-+-+- | [3/3] R=1.2426, th=+-180.0 deg | [4/4] R=1.2834, th=+-180.0 deg
-    eta=0.10: signs[1..10]=+-+-+-+-+- | [3/3] R=1.2920, th=+-180.0 deg | [4/4] R=1.3094, th=+-180.0 deg
-    eta=0.25: signs[1..10]=++--+-+-+- | [3/3] R=1.1940, th=+-180.0 deg | [4/4] R=1.3245, th=+-180.0 deg
-    eta=0.50: signs[1..10]=++--++-++- | [3/3] R=1.5847, th=+-107.0 deg | [4/4] R=1.2746, th=+-180.0 deg
-    eta=0.75: signs[1..10]=++--++-++- | [3/3] R=1.2161, th=+-106.6 deg | [4/4] R=1.1559, th=+-109.4 deg
-    eta=1.00: signs[1..10]=++--++-++- | [3/3] R=1.0498, th=+-106.6 deg | [4/4] R=0.9911, th=+-109.4 deg
-  Exact Bold T-matrix polarized EOS at z=7.0 (eta=0.10,0.25,0.50,1.00): [6.9939, 9.7756, 12.445, 15.5937]
+  Polarized negative real ray (-1.00, -0.05): CONVERGED, repulsive Sig_up=+0.0188 > 0, Sig_dn=+1.2690 > 0
+  Polarized negative real ray (-1.00, -0.10): CONVERGED, repulsive Sig_up=+0.0409 > 0, Sig_dn=+1.3479 > 0
+  Opposite-sign (+r, -r) attractive Sig_dn(0.64)=-0.3798 < 0 -> ghost-BEC at r_opp^{*,LW} ~ 0.683 < 1
+  Anti-diagonal Delta B_{2m}(-1) [n=2..12]: [-1.4223, -0.5372, -0.4265, -0.4433, -0.541, -0.7314] (UFG Delta B_4(-1)=-0.6120, polaron r_opp^pol=0.5803)
+  Polarized ray Pade poles from UNALIASED 1D ray FFT of Bold T-matrix (N1=32, r0=0.45, res > 0.02):
+    eta=0.05 (+-+-+-+-+-+-+-): [3/3] 1.2693 (+-180.0d) | [4/4] 1.1431 (+-180.0d) | [5/5] 1.2329 (+-180.0d) | [6/6] 1.1739 (+-180.0d)
+    eta=0.10 (+-+-+-+-+-+-+-): [3/3] 1.3039 (+-180.0d) | [4/4] 1.1371 (+-180.0d) | [5/5] 1.1674 (+-180.0d) | [6/6] 1.1612 (+-180.0d)
+    eta=0.25 (++--+-+-+-+-+-): [3/3] 1.2367 (+-180.0d) | [4/4] 1.2904 (+-180.0d) | [5/5] 1.2996 (+-180.0d) | [6/6] 1.2199 (+-180.0d)
+    eta=0.50 (++--++-++--++-): [3/3] 1.5618 (+-106.9d) | [4/4] 1.3997 (+-132.4d) | [5/5] 1.3982 (+-113.4d) | [6/6] 1.2065 (+-107.7d)
+    eta=0.75 (++--++-++--++-): [3/3] 1.2164 (+-106.9d) | [4/4] 1.1015 (+-109.2d) | [5/5] 1.0311 (+-104.7d) | [6/6] 1.0309 (+-104.7d)
+    eta=1.00 (++--++-++--++-): [3/3] 1.0506 (+-106.8d) | [4/4] 0.9534 (+-108.8d) | [5/5] 0.8896 (+-103.2d) | [6/6] 0.8681 (+-103.9d)
+  Aliasing diagnosis at eta=0.50: 12x12 2D FFT gave B_9=+0.00611 ([4/4] pole 1.2746 at 180.0 deg) vs unaliased N1=32 B_9=+0.00619 (all [3/3]..[6/6] complex); at eta=1.00 B_14^LW=-0.18940 & [6/6] R_ray^LW(1)=0.8681 < 1.
+  Exact Bold T-matrix polarized EOS at z=7.0 (eta=0.10,0.25,0.50,1.00): n=[6.9939, 9.7756, 12.445, 15.5937], P=[0.27, 0.13, 0.05, 0.0]
 
 === CHECK 5: Sign-Problem-Free Continuum-Dispersion Determinantal AFMC (L=4 vs L=5, beta=1.0, Ntau=10) ===
-  L=4, z=+1.000: n*lam^3 = 2.718+-0.037 (DiagMC 2.905), n(k=0)=0.610, P_ODLRO=0.00002, VarN/V=0.106
+  L=4, z=+1.000: n*lam^3 = 2.718+-0.037 (DiagMC 2.905, diff=-6.4%), n(k=0)=0.610, P_ODLRO=0.00002, VarN/V=0.106
   L=4, z=-0.715 (NSR pole):   n*lam^3 = -0.076+-0.152, n(k=0)=-0.294+-0.071 (ideal -2.51), P_ODLRO=0.00017, VarN/V=0.176
   L=4, z=-1.000 (ideal pole): n*lam^3 = +0.515+-0.114, n(k=0)=-0.021+-0.039 (ideal +-inf), P_ODLRO=0.00021, VarN/V=0.164
-  L=5, z=-1.000 (FSS check):  n*lam^3 = +1.001+-0.228, n(k=0)=-0.019+-0.060 (ideal +-inf), P_ODLRO=0.00002 (9.5x drop!), VarN/V=0.397
+  L=5, z=-1.000 (FSS check):  n*lam^3 = +1.001+-0.228, n(k=0)=-0.019+-0.060 (ideal +-inf), P_ODLRO=0.00002 (9.5x drop), VarN/V=0.397
 
-=== CHECK 6: Two-Slit Conformal Map Theorem, Rossi DiagMC Multi-Point Pade & Polarized Resummation ===
-  Exact two-slit Riemann map verified to 1e-13 on |w| = 1 (constant phase +-pi*alpha, tip at e^{+-i*pi*alpha}).
-  Single-slit w_1 maps z_+-=1.20 e^(+-130i deg) to |w_1|=0.3447 => diverges for ALL z > 3.212 (bmu > +1.167)!
-  Multi-point [2/3] Pade (chi2=1.45): z_+- = -0.7684 +- 0.9371i (|z|=1.2119, arg=+-129.3 deg) | b_6..b_9 = [-0.0963, 0.0404, 0.0122, -0.0327]
-  Multi-point [3/3] Pade (chi2=0.35): z_+- = -0.7871 +- 0.9087i (|z|=1.2022, arg=+-130.9 deg) | b_6..b_9 = [-0.102, 0.0474, 0.0077, -0.033]
-  Multi-point [3/4] Pade (chi2=1.26): z_+- = -0.7685 +- 0.9356i (|z|=1.2107, arg=+-129.4 deg) | b_6..b_9 = [-0.0967, 0.0407, 0.0121, -0.0329]
-  Unpolarized EOS at beta*mu=2.25 (z=9.488, Table S1 n=18.28, P=23.0692):
-    Density  n*lam^3:   single-slit CM1=-96.58%, two-slit CM2_pure=+13.01%, two-slit CM2_130=+4.36%
-    Pressure P*lam^3/T: single-slit CM1=-23.72%, two-slit CM2_pure=-3.59%, Gibbs-Duhem(CM2_130)=+2.89%
-  Superfluid critical fugacity z_c ~ 11.94 maps to w_2(z_c) = 0.7642 < 1 (entire normal phase inside convergence disk!).
+=== CHECK 6: Costin-Dunne Eq. (21) Two-Slit Map, Rossi DiagMC Multi-Point Pade & Resummation ===
+  Costin-Dunne (arXiv:2108.01145, Eq. 21) equivalence with alpha=theta/pi verified to 9.49e-16; slit image verified to 1e-13.
+  Single-slit w_1 maps z_+-=1.20 e^(+-130i deg) to |w_1|=0.3447 => diverges for z > 3.212 (beta*mu > +1.167).
+  Multi-point [2/3] Pade (chi2=1.45): z_+- = -0.7684 +- 0.9371i (|z|=1.2119, arg=+-129.3 deg) | b_6..9=[-0.0963, 0.0404, 0.0122, -0.0327] | db_6..9=[-0.085, 0.0327, 0.0177, -0.0369]
+  Multi-point [3/3] Pade (chi2=0.35): z_+- = -0.7871 +- 0.9087i (|z|=1.2022, arg=+-130.9 deg) | b_6..9=[-0.102, 0.0474, 0.0077, -0.033] | db_6..9=[-0.0906, 0.0397, 0.0133, -0.0371]
+  Multi-point [3/4] Pade (chi2=1.26): z_+- = -0.7685 +- 0.9356i (|z|=1.2107, arg=+-129.4 deg) | b_6..9=[-0.0967, 0.0407, 0.0121, -0.0329] | db_6..9=[-0.0853, 0.033, 0.0177, -0.037]
+  Multi-point [4/3] Pade (chi2=0.17): z_+- = -0.7719 +- 0.9229i (|z|=1.2031, arg=+-129.9 deg) | b_6..9=[-0.0992, 0.0433, 0.0109, -0.0337] | db_6..9=[-0.0878, 0.0356, 0.0165, -0.0378]
+  Multi-point [4/4] Pade (chi2=0.16): z_+- = -0.7688 +- 0.9248i (|z|=1.2026, arg=+-129.7 deg) | b_6..9=[-0.0988, 0.0427, 0.0115, -0.0338] | db_6..9=[-0.0874, 0.035, 0.017, -0.0379]
+  Continuum [3/3] Pade negative-real densities: n(-0.715)=+0.0018, n(-1.000)=+0.2212
+  Pure-Taylor [2/2] poles: n -> R=1.2095, th=+-125.9 deg; P -> R=1.5432, th=+-132.1 deg
+  Unpolarized 5th-order resummation table vs Rossi et al. Table S1 & anc/pressure.txt:
+    bmu=-1.50 z= 0.223 | n= 0.5335 vir5=    0.53 w1=  -0.01% w2p= +0.00% w2_130= +0.00% | P= 0.49280 Pw1=  +0.01% Pw2p= +0.01% Pgd= +0.01%
+    bmu=-1.00 z= 0.368 | n= 0.9444 vir5=    0.95 w1=  -0.05% w2p= +0.01% w2_130= +0.00% | P= 0.85192 Pw1=  +0.04% Pw2p= +0.05% Pgd= +0.05%
+    bmu=-0.50 z= 0.607 | n= 1.6735 vir5=    1.72 w1=  -0.31% w2p= +0.09% w2_130= +0.03% | P= 1.48999 Pw1=  -0.05% Pw2p= +0.01% Pgd= +0.01%
+    bmu=+0.00 z= 1.000 | n= 2.9049 vir5=    3.58 w1=  -1.63% w2p= +0.41% w2_130= +0.10% | P= 2.60941 Pw1=  -0.31% Pw2p= +0.04% Pgd= +0.03%
+    bmu=+0.50 z= 1.649 | n= 4.8210 vir5=   14.71 w1=  -6.13% w2p= +1.66% w2_130= +0.53% | P= 4.50876 Pw1=  -1.29% Pw2p= +0.14% Pgd= +0.15%
+    bmu=+1.00 z= 2.718 | n= 7.5400 vir5=  141.57 w1= -17.62% w2p= +4.71% w2_130= +1.81% | P= 7.56379 Pw1=  -3.98% Pw2p= +0.35% Pgd= +0.55%
+    bmu=+1.50 z= 4.482 | n=11.1500 vir5= 1725.73 w1= -40.38% w2p= +8.86% w2_130= +3.45% | P=12.19800 Pw1=  -9.52% Pw2p= +0.13% Pgd= +1.36%
+    bmu=+2.00 z= 7.389 | n=15.6000 vir5=21268.34 w1= -75.23% w2p=+12.81% w2_130= +5.00% | P=18.84085 Pw1= -18.26% Pw2p= -1.65% Pgd= +2.47%
+    bmu=+2.25 z= 9.488 | n=18.2800 vir5=74398.32 w1= -96.58% w2p=+13.01% w2_130= +4.36% | P=23.06919 Pw1= -23.72% Pw2p= -3.59% Pgd= +2.89%
+  Superfluid critical fugacity z_c ~ 11.94 (beta*mu_c=2.48) maps to w_2(z_c) = 0.7642 < 1.
   5th-order UFG polarized [2/2] Pade complex-splitting threshold: eta_split^UFG = 0.06889
+  5th-order UFG [2/2] polarized poles & single-slit ceilings: eta=0.05:(R=1.283,th=180.0d,zmax1=inf) | eta=0.10:(R=1.395,th=155.9d,zmax1=11.74) | eta=0.25:(R=2.751,th=121.6d,zmax1=8.69) | eta=0.50:(R=1.797,th=126.2d,zmax1=5.50) | eta=0.75:(R=1.407,th=126.0d,zmax1=3.78) | eta=1.00:(R=1.209,th=125.9d,zmax1=2.98)
   Apples-to-apples 5th-order polarized conformal resummation vs exact Bold T-matrix EOS at z=7.0:
-    eta=0.10 ([2/2] R=1.823, th=180.0 deg): Exact= 6.9939 | CM1(z=-1)=  +9.33% | CM2_pure= +17.88%
-    eta=0.25 ([2/2] R=1.695, th=123.3 deg): Exact= 9.7756 | CM1(z=-1)= +14.63% | CM2_pure=  +5.68%
-    eta=0.50 ([2/2] R=1.657, th=110.8 deg): Exact=12.4450 | CM1(z=-1)= -27.08% | CM2_pure=  -3.93%
-    eta=1.00 ([2/2] R=1.256, th=109.4 deg): Exact=15.5937 | CM1(z=-1)=-194.35% | CM2_pure= -10.63%
+    eta=0.10 (P=0.27, [2/2] R=1.823, th=180.0 deg): Exact= 6.9939 | Vir5=   974.6 | CM1(z=-1)=  +9.33% | CM2_pure= +17.88%
+    eta=0.25 (P=0.13, [2/2] R=1.695, th=123.3 deg): Exact= 9.7756 | Vir5=  1016.0 | CM1(z=-1)= +14.63% | CM2_pure=  +5.68%
+    eta=0.50 (P=0.05, [2/2] R=1.657, th=110.8 deg): Exact=12.4450 | Vir5=  2807.6 | CM1(z=-1)= -27.08% | CM2_pure=  -3.93%
+    eta=1.00 (P=0.00, [2/2] R=1.256, th=109.4 deg): Exact=15.5937 | Vir5= 15329.3 | CM1(z=-1)=-194.35% | CM2_pure= -10.63%
 
-ALL 6 VERIFICATION SUITES PASSED CLEANLY in 63.5 s.
+ALL 6 VERIFICATION SUITES PASSED CLEANLY in 76.5 s.

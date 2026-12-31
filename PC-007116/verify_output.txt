@@ -8,25 +8,46 @@ Running PC-007116 verification (n_workers=8, OPENBLAS_NUM_THREADS=1)
   [1.1] Theorem 1 delta F_equiv slope-cancellation rel error: 6.38e-05
   [1.2] Theorem 2 Schur-complement resolvent max err: 1.07e-14
   [1.2] Theorem 2 Dirichlet variational identity max err: 5.55e-17
-  [1.3] Langer saddle prefactor rel err (ps=1e-5 linear / ps=1e5 sat): 4.00e-05 / 1.78e-05
+  [1.3] Langer saddle prefactor rel err (ps=1e-5 / ps=1e5): 4.00e-05 / 1.78e-05
   [1.4] Theorem 2 3D Parseval sphere-overlap identity err: 2.22e-16
   Section [1] PASSED in 0.00s.
 
 ==============================================================================
-[2] 3D Lerner (2019) / Pica Ciamarra (2026) Polydisperse Glass Former:
-    C^3 Potential, Extended-Hessian Schur Complement & Woodbury IS Identity
+[2] Certified Equilibrated 3D Lerner (2019) / Pica Ciamarra (2026) Liquid:
+    C^3 Potential, Equilibration Audits, Live Hessian/Woodbury & Direct MC Clock
 ==============================================================================
   [2.1] Lerner C^3 cutoff residuals at x_c=1.4: max(|V..V'''|) = 2.13e-14
   [2.2] Analytical Hessian FD check: err_rr=8.03e-08, err_rs=1.03e-07, err_ss=7.20e-08, err_gs=2.07e-08
-  [2.3] Temperature sweep (N=150, rho=0.58, 3 configs/T):
-        T    | d_ref   | d_sw    | sw/ref | frac_neg | woodb_err | acc_sw | dq_th(.30) | dq_th(.15) | dq_IS(.15)
-        0.70 | 0.03009 | 0.05581 |  1.855 |  0.0537  | 9.74e-13  | 0.162  |  +0.26158  |  +0.17883  |  +0.60478
-        0.55 | 0.02205 | 0.03908 |  1.772 |  0.0470  | 1.09e-13  | 0.144  |  +0.16033  |  +0.21419  |  +0.42131
-        0.50 | 0.02186 | 0.03951 |  1.807 |  0.0470  | 7.55e-13  | 0.139  |  +0.16608  |  +0.22124  |  +0.43789
-        0.40 | 0.01669 | 0.02660 |  1.594 |  0.0403  | 1.60e-13  | 0.128  |  +0.06115  |  +0.20649  |  +0.18209
-        0.30 | 0.01088 | 0.01842 |  1.693 |  0.0246  | 3.64e-13  | 0.111  |  +0.01583  |  +0.23897  |  +0.09355
-        0.20 | 0.00693 | 0.01156 |  1.669 |  0.0268  | 1.92e-13  | 0.091  |  +0.00088  |  +0.17154  |  +0.01513
-  Section [2] PASSED in 8.54s.
+
+  [2.3] Documented Equilibration Certification Audit (N=200, 24 configs/T: 12 hot + 12 cold):
+        T    |  t_eq   | tau_sw  | t_eq/tau | u_eq    | u_IS    | z_hc(u) | z_hc(IS) | z_stat | z_TTI
+        0.80 |   60000 |   843.3 |   71.1x  | 6.38806 | 5.14451 |   0.67  |    1.47  |  0.30  | 0.27
+        0.70 |   80000 |  1381.6 |   57.9x  | 6.15295 | 5.08571 |   0.88  |    0.00  |  0.79  | 0.40
+        0.60 |  120000 |  2756.2 |   43.5x  | 5.92149 | 5.02298 |   1.24  |    0.40  |  1.12  | 1.74
+        0.55 |  160000 |  4236.4 |   37.8x  | 5.79593 | 4.99255 |   1.07  |    0.66  |  0.01  | 2.18
+        0.50 |  250000 |  8246.8 |   30.3x  | 5.66552 | 4.93455 |   1.01  |    1.01  |  0.51  | 0.58
+        0.45 |  450000 | 19429.9 |   23.2x  | 5.53317 | 4.86100 |   0.32  |    0.69  |  1.39  | 1.47
+        0.40 | 1000000 | 56828.2 |   17.6x  | 5.39966 | 4.81270 |   0.91  |    0.31  |  0.07  | 0.77
+
+  [2.4] LIVE Extended-Hessian, Woodbury IS Identity & Swap-Acceptance Audit (168 configs):
+        T    | d_ref   | d_sw    | sw/ref | f_neg  | woodb_err | p_acc(MC/live)  | dq_th(.30) | dq_th(.15) | dq_IS(.15)
+        0.80 | 0.03666 | 0.07601 |  2.074 | 0.0570 | 2.40e-11  | 0.1711/0.1708   |  +0.35436  |  +0.16647  |  +0.75579
+        0.70 | 0.03095 | 0.06342 |  2.049 | 0.0517 | 6.25e-12  | 0.1625/0.1642   |  +0.31935  |  +0.19379  |  +0.69333
+        0.60 | 0.02551 | 0.05190 |  2.035 | 0.0467 | 1.42e-11  | 0.1534/0.1558   |  +0.26624  |  +0.22725  |  +0.61523
+        0.55 | 0.02246 | 0.04560 |  2.030 | 0.0396 | 3.80e-11  | 0.1482/0.1472   |  +0.22617  |  +0.24949  |  +0.56040
+        0.50 | 0.01931 | 0.03636 |  1.883 | 0.0341 | 7.22e-12  | 0.1429/0.1439   |  +0.14712  |  +0.25163  |  +0.42195
+        0.45 | 0.01616 | 0.03109 |  1.924 | 0.0205 | 5.93e-12  | 0.1370/0.1388   |  +0.10486  |  +0.28105  |  +0.35964
+        0.40 | 0.01368 | 0.02533 |  1.851 | 0.0149 | 8.92e-12  | 0.1305/0.1345   |  +0.05733  |  +0.27919  |  +0.24747
+        Equilibrated p_acc(T) fit (T=0.40..0.80): power-law 0.1869*T^0.3893 (RMSE=1.95e-04)
+        vs Arrhenius 0.2211*exp(-0.2152/T) (RMSE=1.21e-03; 6.2x worse)
+
+  [2.5a] Independent Lerner (2019) & Finite-Size (N=500) Equilibrium Benchmarks:
+        Lerner2019_N200_T060_s222: u=6.1319+/-0.0321, u_IS=5.1950+/-0.0127, p_acc=0.1510
+
+  [2.5b] Direct Equilibrated 3D Lerner Swap MC Clock-Mismatch Audit (recomputed from raw F_Theta trajectories):
+        T=0.70 (n_traj=48, 1e-1 vs 1e-4): F=0.75: +0.1028+/-0.0696 | F=0.65: +0.1164+/-0.0542 | F=0.50: +0.0368+/-0.0308
+        T=0.60 (n_traj=48, 1e-1 vs 1e-4): F=0.75: +0.2239+/-0.0802 | F=0.65: +0.1460+/-0.0445 | F=0.50: +0.0699+/-0.0320
+  Section [2] PASSED in 31.49s.
 
 ==============================================================================
 [3] Szamel (2018) Binary Hard-Sphere Swap-MCT (d_L/d_S = 1.2):
@@ -36,7 +57,7 @@ Running PC-007116 verification (n_workers=8, OPENBLAS_NUM_THREADS=1)
   [3.1] Szamel (2018) Fig. 1 validation (Nq=64, qmax=40.0):
         phi_d^ord = 0.5161992, phi_d^sw = 0.5369531 (+4.02%), phi_d^sw(uncoupled) = 0.5437812
 
-  [3.2] Sweep A (r_ref=1e-4 vs r_sw=1e-1 across phi_d^ord -> phi_d^sw):
+  [3.2] Sweep A (Case A: r_ref=1e-4 vs r_sw=1e-1 across phi_d^ord -> phi_d^sw):
         phi       | eps_sw   | tau_ref   | tau_sw    |  sp    | dlog10h(0.15/0.30) @ F=0.65, 0.50, 0.35, 0.20
         0.4800000 | 1.06e-01 | 1.683e+00 | 1.461e+00 |    1.2 |  +0.0028891  +0.0016814  +0.0011163  -0.0003948
         0.5000000 | 6.88e-02 | 1.145e+01 | 5.878e+00 |    1.9 |  +0.0067797  +0.0043633  +0.0018229  -0.0005951
@@ -48,12 +69,12 @@ Running PC-007116 verification (n_workers=8, OPENBLAS_NUM_THREADS=1)
         0.5315836 | 1.00e-02 | 1.666e+06 | 2.080e+03 |  801.2 |  +0.0000065  +0.0000041  +0.0000023  +0.0000012
         0.5342684 | 5.00e-03 | 1.107e+07 | 1.309e+04 |  845.2 |  -0.0000023  +0.0000007  -0.0000008  +0.0000002
         0.5364162 | 1.00e-03 | 4.236e+08 | 4.852e+05 |  873.0 |  -0.0000001  -0.0000002  -0.0000003  -0.0000001
-        Non-monotonic peak at phi=0.5100 (near phi_d^ord=0.5162): dlog10h(0.65)=+0.009975
-        MCT exponent gamma = 2.4555; asymptotic decay slopes (eps in [1e-2,3e-2]):
-          F=0.50: |dlog10h| ~ tau_ref^-1.144 ~ tau_sw^-1.344 (Theorem 4: -1.000)
-          F=0.65: |dlog10h| ~ tau_ref^-1.161
+        Interior peak at phi=0.5100 (near phi_d^ord=0.5162): dlog10h(0.65)=+0.009975
+        MCT exponent gamma = 2.4555; pre-asymptotic slopes (eps in [1e-2,3e-2]):
+          F=0.50: |dlog10h| ~ tau_ref^-1.144 ~ tau_sw^-1.344 (asymptotic: -1.000)
+          F=0.65: |dlog10h| ~ tau_ref^-1.161; saturated finite speedup sp_inf = 873.0
 
-  [3.3] Sweep B (strictly swap-free r_ref=0 vs r_sw=1e-1 approaching phi_d^ord):
+  [3.3] Sweep B (Case B: r_ref=0 vs r_sw=1e-1 approaching phi_d^ord; NOTE tau_sw = O(1) never becomes slow!):
         eps_ord  | tau_ref   | tau_sw    |    sp    | dlog10h(0.15/0.30) @ F=0.65, 0.50, 0.35, 0.20
          1.0e-01 | 7.535e-01 | 7.123e-01 |      1.1 |  +0.0011686  +0.0009206  +0.0004963  -0.0001624
          3.0e-02 | 1.280e+01 | 6.267e+00 |      2.0 |  +0.0073173  +0.0044376  +0.0019958  -0.0006403
@@ -61,38 +82,39 @@ Running PC-007116 verification (n_workers=8, OPENBLAS_NUM_THREADS=1)
          3.0e-03 | 3.306e+03 | 3.076e+01 |    107.5 |  +0.0124179  +0.0068510  +0.0028120  -0.0005518
          1.0e-03 | 3.000e+04 | 3.580e+01 |    837.9 |  +0.0121655  +0.0069715  +0.0029921  -0.0005479
          1.0e-04 | 2.923e+05 | 3.848e+01 |   7595.5 |  +0.0120015  +0.0064443  +0.0028790  -0.0005015
-  Section [3] PASSED in 42.95s.
+        Case B caveat verified: tau_ref -> 2.92e+05 while tau_sw saturates at O(1) = 38.48.
+  Section [3] PASSED in 92.81s.
 
 ==============================================================================
 [4] Exact Spectral Diagonalization of the 1D Soft-FA KCM (L=5, 1024 states):
-    Theorem 5 Protocol Dichotomy (Fixed B/T vs Fixed B/J)
+    Theorem 5 Protocol Dichotomy & Explicit Speedup-Collapse Check (Point 3)
 ==============================================================================
-  [4.1] Protocol 1: Fixed B/T = 2 (Ghimenti Soft-East scaling):
-    J/T  | tau0(k1)  | tau0(k1)/tau0(k2) | dlog10h(ref=0 vs 10) | dlog10h(ref=0.5 vs 10)
-     3.0 |  1.26e+01 |        2.0687     |       -0.104134     |       -0.091745
-     5.0 |  9.66e+01 |        2.1451     |       -0.152822     |       -0.136909
-     7.0 |  7.17e+02 |        2.1547     |       -0.162448     |       -0.145992
-     9.0 |  5.30e+03 |        2.1560     |       -0.163832     |       -0.147301
-    11.0 |  3.92e+04 |        2.1562     |       -0.164021     |       -0.147480
+  [4.1] Protocol 1: Fixed B/T = 2 (persistent finite speedup, nonzero limit):
+    J/T  | tau0(k1)  | tau10(k1) | sp(0/10,k1) | sp(0/10,k2) | dlog10h(0/10) | dlog10h(0.5/10)
+     3.0 |  1.26e+01 |  7.39e+00 |    1.70494  |    1.28569  |   -0.104134   |    -0.091745
+     5.0 |  9.66e+01 |  4.31e+01 |    2.24226  |    1.56166  |   -0.152822   |    -0.136909
+     7.0 |  7.17e+02 |  3.02e+02 |    2.37329  |    1.62865  |   -0.162448   |    -0.145992
+     9.0 |  5.30e+03 |  2.21e+03 |    2.39296  |    1.63868  |   -0.163832   |    -0.147301
+    11.0 |  3.92e+04 |  1.63e+04 |    2.39566  |    1.64005  |   -0.164021   |    -0.147480
         Convergence ratio |m(7)-m(9)|/|m(9)-m(11)| = 7.327 (exact e^2 = 7.389)
-  [4.2] Protocol 2a: Fixed B/J = 2 (vanishes as tau_alpha^-2):
-    J/T  | tau0(k1)  | tau0(k1)/tau0(k2) | dlog10h(ref=0 vs 10) | dlog10h(ref=0.5 vs 10)
-     3.0 |  1.87e+01 |        2.4512     |       -0.005250     |       -0.004860
-     4.0 |  5.33e+01 |        2.5574     |       -0.001031     |       -0.000967
-     5.0 |  1.47e+02 |        2.5959     |       -0.000164     |       -0.000155
-     6.0 |  4.03e+02 |        2.6099     |       -0.000024     |       -0.000022
-     7.0 |  1.10e+03 |        2.6150     |       -0.000003     |       -0.000003
-        Fitted power law on J/T in [5,7]: |dlog10h| ~ tau_0^-1.9483 (Theorem 5: -2.000)
-  [4.3] Protocol 2b: Fixed B/J = 1 (vanishes as tau_alpha^-1):
-    J/T  | tau0(k1)  | tau0(k1)/tau0(k2) | dlog10h(ref=0 vs 10) | dlog10h(ref=0.5 vs 10)
-     3.0 |  1.61e+01 |        2.2911     |       -0.068504     |       -0.062072
-     4.0 |  5.03e+01 |        2.4852     |       -0.045792     |       -0.042560
-     5.0 |  1.44e+02 |        2.5672     |       -0.022281     |       -0.020945
-     6.0 |  4.00e+02 |        2.5990     |       -0.009209     |       -0.008696
-     7.0 |  1.10e+03 |        2.6110     |       -0.003544     |       -0.003352
-        Fitted power law on J/T in [5,7]: |dlog10h| ~ tau_0^-0.9066 (Theorem 5: -1.000)
-  Section [4] PASSED in 1.48s.
+  [4.2] Protocol 2a: Fixed B/J = 2 (vanishes as tau^-2 because sp -> 1 at fixed k!):
+    J/T  | tau0(k1)  | tau10(k1) | sp(0/10,k1) | sp(0/10,k2) | dlog10h(0/10) | dlog10h(0.5/10)
+     3.0 |  1.87e+01 |  1.83e+01 |    1.02069  |    1.00716  |   -0.005250   |    -0.004860
+     4.0 |  5.33e+01 |  5.31e+01 |    1.00391  |    1.00142  |   -0.001031   |    -0.000967
+     5.0 |  1.47e+02 |  1.47e+02 |    1.00061  |    1.00023  |   -0.000164   |    -0.000155
+     6.0 |  4.03e+02 |  4.03e+02 |    1.00009  |    1.00003  |   -0.000024   |    -0.000022
+     7.0 |  1.10e+03 |  1.10e+03 |    1.00001  |    1.00000  |   -0.000003   |    -0.000003
+        Fitted power law on J/T in [5,7]: |dlog10h| ~ tau_0^-1.9483 (Theorem 5: -2.000); sp(k1)=1.00001 -> 1
+  [4.3] Protocol 2b: Fixed B/J = 1 (vanishes as tau^-1 because sp -> 1 at fixed k!):
+    J/T  | tau0(k1)  | tau10(k1) | sp(0/10,k1) | sp(0/10,k2) | dlog10h(0/10) | dlog10h(0.5/10)
+     3.0 |  1.61e+01 |  1.20e+01 |    1.34876  |    1.12894  |   -0.068504   |    -0.062072
+     4.0 |  5.03e+01 |  4.19e+01 |    1.20092  |    1.07541  |   -0.045792   |    -0.042560
+     5.0 |  1.44e+02 |  1.32e+02 |    1.08896  |    1.03338  |   -0.022281   |    -0.020945
+     6.0 |  4.00e+02 |  3.86e+02 |    1.03517  |    1.01319  |   -0.009209   |    -0.008696
+     7.0 |  1.10e+03 |  1.08e+03 |    1.01329  |    1.00498  |   -0.003544   |    -0.003352
+        Fitted power law on J/T in [5,7]: |dlog10h| ~ tau_0^-0.9066 (Theorem 5: -1.000); sp(k1)=1.01329 -> 1
+  Section [4] PASSED in 1.43s.
 
 ==============================================================================
-ALL PC-007116 VERIFICATIONS PASSED (EXIT 0) in 52.97s!
+ALL PC-007116 VERIFICATIONS PASSED (EXIT 0) in 125.74s!
 ==============================================================================

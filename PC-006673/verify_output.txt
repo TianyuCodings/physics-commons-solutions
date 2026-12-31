@@ -1,13 +1,14 @@
-==============================================================================
+====================================================================================
 PC-6673 (PC-006673) COMPLETE SELF-CONTAINED VERIFICATION SUITE
-==============================================================================
+====================================================================================
 
-[TEST 1] RTG SC1 Bands, Algebraic Identities, Matsubara Quadrature & Pure-El Proof
-  SC1 bands: Ef*=4.089 meV, 2D gap=53.93 meV, N1=0.6467 eV^-1 nm^-2
+[TEST 1] RTG SC1 Bands, Algebraic Identities, Matsubara Quadrature & Pure-El s-qpGW
+  SC1 bands: Ef*=4.090 meV, 2D gap=53.93 meV, N1=0.6440 eV^-1 nm^-2
   Matsubara quadrature err (T=0.5K, 1845->32 blocks): 1.99e-04
-  Schur identity err: statRPA=5.55e-17, s-GW+ZC=6.66e-16
+  Schur identity err: statRPA=1.11e-16, s-GW+ZC=1.78e-15
   Cauchy secular inversion err: 7.77e-16
-  Pure-electronic (g_ph=0) at SC1 hBN: s-qpGW max_nz=-0.00925 (<0) vs s-GW+ZC lam_el=+1.0763 (>1)
+  Pure-el s-qpGW rank theorem: null_max=1.21e-16, freq_var=2.76e-13, red_err=3.55e-15, 1-shell=-1.0278
+  Pure-el s-qpGW multi-shell obs (SC1 hBN): min_eig(W0)=-0.295, max_Im(-C)=0.048, max_Re(-C)=-0.01045 (<0) vs s-GW+ZC lam_el=+1.0434 (>1)
 
 [TEST 2] Real-Axis Dynamical RPA Plasmon Dispersion & Landau-Damping Boundary (SC1)
   q=0.02: | ( 4,20):15.0meV(PL,L=12.2) | (16,20): 8.0meV(PL,L= 7.0) | ( 4, 2): 5.5meV(PL,L= 4.4) | (16, 2): 3.5meV(LD,L= 1.4)
@@ -16,75 +17,95 @@ PC-6673 (PC-006673) COMPLETE SELF-CONTAINED VERIFICATION SUITE
   q=0.15: | ( 4,20):46.5meV(PL,L= 2.2) | (16,20):41.5meV(LD,L= 0.8) | ( 4, 2):44.0meV(LD,L= 1.0) | (16, 2): 7.5meV(LD,L= 0.6)
 
 [TEST 3] Dataset 1: Screening Environment (eps_r, d) Phase Diagram at RTG SC1 (wc=15 meV)
-   eps     d |   mu0  dW15   ZC0 ZC/mu |  m*MA m*Sim  m*st  m*qp m*qpZ  m*GWz  anGWz | qp_op qp_el  G_op G_phi
-   2.0  40.0 | 0.239  7.82 0.710  2.97 | 0.094 0.201 0.175 0.110 0.184 -0.145 -0.382 | 0.560 0.299 0.319 0.672
-   4.0 100.0 | 0.228  8.53 0.608  2.67 | 0.092 0.201 0.180 0.118 0.182 -0.077 -0.241 | 0.559 0.315 0.475 0.872
-   4.0  40.0 | 0.228  5.90 0.559  2.45 | 0.092 0.201 0.180 0.119 0.178 -0.058 -0.200 | 0.472 0.312 0.493 0.735
-   4.0  20.0 | 0.228  4.54 0.515  2.26 | 0.092 0.201 0.180 0.120 0.176 -0.037 -0.159 | 0.421 0.312 0.559 0.665
-   6.0  20.0 | 0.218  3.92 0.436  2.00 | 0.091 0.196 0.180 0.125 0.173 +0.001 -0.088 | 0.388 0.306 0.844 0.689
-   8.0  20.0 | 0.209  3.53 0.383  1.83 | 0.089 0.191 0.177 0.128 0.170 +0.025 -0.046 | 0.367 0.294 0.999 0.695
-  16.0  20.0 | 0.183  2.71 0.264  1.45 | 0.084 0.171 0.164 0.131 0.160 +0.070 +0.029 | 0.322 0.240 0.634 0.653
-  40.0  20.0 | 0.139  1.79 0.140  1.00 | 0.073 0.133 0.132 0.120 0.137 +0.102 +0.082 | 0.265 0.125 0.353 0.470
-   4.0  10.0 | 0.227  3.55 0.461  2.03 | 0.092 0.200 0.180 0.123 0.174 -0.009 -0.107 | 0.380 0.314 0.733 0.630
-   4.0   2.0 | 0.213  1.99 0.278  1.31 | 0.090 0.189 0.172 0.134 0.165 +0.072 +0.030 | 0.288 0.288 0.606 0.588
-  16.0   5.0 | 0.176  1.61 0.177  1.01 | 0.083 0.165 0.159 0.135 0.156 +0.101 +0.076 | 0.251 0.202 0.376 0.504
-  16.0   2.0 | 0.149  1.00 0.098  0.65 | 0.076 0.141 0.138 0.128 0.140 +0.117 +0.104 | 0.190 0.118 0.239 0.332
-  16.0   1.0 | 0.114  0.63 0.048  0.42 | 0.066 0.109 0.109 0.107 0.113 +0.107 +0.101 | 0.146 0.042 0.168 0.173
-  Interband v<->c ablation (SC1 hBN): ON m*GWz=-0.0373 (ZC=0.515) vs OFF m*GWz=-0.1358 (ZC=0.718)
+   eps     d |   mu0  dW15   ZC0   R_Z |  m*MA m*Sim  m*st  m*qp m*qpZ  m*GWz  anGWz | qp_op qp_el  G_op G_phi | Reg
+   2.0  40.0 | 0.238  7.70 0.705  2.97 | 0.094 0.203 0.176 0.109 0.182 -0.143 -0.372 | 0.553 0.308 0.324 0.661 | III
+   4.0 100.0 | 0.226  8.37 0.604  2.67 | 0.092 0.200 0.179 0.117 0.179 -0.078 -0.237 | 0.554 0.321 0.485 0.855 | III
+   4.0  40.0 | 0.226  5.82 0.555  2.45 | 0.092 0.200 0.179 0.117 0.176 -0.059 -0.196 | 0.469 0.318 0.505 0.721 | III
+   4.0  20.0 | 0.226  4.49 0.513  2.27 | 0.092 0.200 0.179 0.119 0.174 -0.038 -0.156 | 0.419 0.318 0.576 0.655 | III
+   4.0  10.0 | 0.226  3.52 0.459  2.03 | 0.092 0.200 0.179 0.122 0.172 -0.010 -0.105 | 0.378 0.320 0.758 0.622 | III
+   6.0  20.0 | 0.216  3.88 0.434  2.00 | 0.091 0.195 0.178 0.123 0.170 -0.001 -0.087 | 0.387 0.310 0.865 0.679 | III
+   8.0  20.0 | 0.208  3.50 0.381  1.83 | 0.089 0.190 0.175 0.126 0.167 +0.023 -0.046 | 0.366 0.298 1.000 0.685 | III
+  16.0  20.0 | 0.182  2.70 0.262  1.44 | 0.084 0.170 0.162 0.129 0.158 +0.068 +0.028 | 0.321 0.244 0.625 0.645 |  II
+   4.0   2.0 | 0.212  1.99 0.277  1.31 | 0.090 0.188 0.171 0.132 0.163 +0.070 +0.029 | 0.287 0.292 0.594 0.581 |  II
+  16.0   5.0 | 0.175  1.61 0.176  1.01 | 0.082 0.164 0.157 0.134 0.154 +0.099 +0.075 | 0.250 0.205 0.372 0.500 |  II
+  40.0  20.0 | 0.138  1.78 0.138  1.00 | 0.073 0.132 0.130 0.119 0.135 +0.100 +0.081 | 0.264 0.127 0.349 0.466 |  II
+  16.0   2.0 | 0.149  1.00 0.097  0.65 | 0.076 0.140 0.137 0.127 0.138 +0.115 +0.102 | 0.188 0.120 0.236 0.330 |   I
+  16.0   1.0 | 0.114  0.63 0.048  0.42 | 0.066 0.109 0.108 0.106 0.112 +0.106 +0.100 | 0.145 0.044 0.166 0.173 |   I
+  Interband v<->c ablation (SC1 hBN): ON m*GWz=-0.0383 (ZC=0.513) vs OFF m*GWz=-0.1283 (ZC=0.715)
 
 [TEST 4] Dataset 2: Filling & Flavor Sweep (D=30 gf=4, SC2 D=20 gf=2, Sourounis check)
-  gf=4 n=-0.25 (Ef*= 0.41,N1=2.37) e= 4,d=20 | dW= 9.78 ZC=1.094 | m*MA=0.131 m*st=0.730 m*qp=0.613 m*GWz=+0.271 | qp_op=0.589
-  gf=4 n=-0.25 (Ef*= 0.41,N1=2.37) e=16,d=20 | dW= 4.79 ZC=0.625 | m*MA=0.126 m*st=0.635 m*qp=0.616 m*GWz=+0.496 | qp_op=0.438
-  gf=4 n=-0.45 (Ef*= 0.60,N1=2.43) e= 4,d=20 | dW=11.53 ZC=0.980 | m*MA=0.125 m*st=0.590 m*qp=0.539 m*GWz=+0.258 | qp_op=0.620
-  VHS static-TF vs static-RPA check (n=-0.45, hBN): mu0_TF=0.1718 vs mu0_RPA=0.6340 (ratio=3.69x)
-  gf=4 n=-0.45 (Ef*= 0.60,N1=2.43) e=16,d=20 | dW= 5.89 ZC=0.572 | m*MA=0.121 m*st=0.522 m*qp=0.537 m*GWz=+0.478 | qp_op=0.467
-  gf=4 n=-0.45 (Ef*= 0.60,N1=2.43) e= 4,d= 2 | dW= 4.35 ZC=0.606 | m*MA=0.124 m*st=0.566 m*qp=0.564 m*GWz=+0.499 | qp_op=0.454
-  gf=4 n=-0.80 (Ef*= 1.11,N1=1.30) e= 4,d=20 | dW= 7.06 ZC=0.692 | m*MA=0.111 m*st=0.339 m*qp=0.263 m*GWz=+0.040 | qp_op=0.544
-  gf=4 n=-0.80 (Ef*= 1.11,N1=1.30) e=16,d=20 | dW= 4.10 ZC=0.383 | m*MA=0.104 m*st=0.301 m*qp=0.271 m*GWz=+0.198 | qp_op=0.414
-  gf=4 n=-1.80 (Ef*= 4.09,N1=0.65) e= 4,d=20 | dW= 4.54 ZC=0.515 | m*MA=0.092 m*st=0.180 m*qp=0.120 m*GWz=-0.037 | qp_op=0.421
-  gf=4 n=-1.80 (Ef*= 4.09,N1=0.65) e=16,d=20 | dW= 2.71 ZC=0.264 | m*MA=0.084 m*st=0.164 m*qp=0.131 m*GWz=+0.070 | qp_op=0.322
-  gf=4 n=-2.80 (Ef*= 9.52,N1=0.24) e= 4,d=20 | dW= 2.53 ZC=0.326 | m*MA=0.062 m*st=0.047 m*qp=0.031 m*GWz=-0.031 | qp_op=0.330
-  gf=4 n=-2.80 (Ef*= 9.52,N1=0.24) e=16,d=20 | dW= 1.42 ZC=0.126 | m*MA=0.050 m*st=0.045 m*qp=0.035 m*GWz=+0.012 | qp_op=0.273
-  gf=4 n=-3.50 (Ef*=17.67,N1=0.20) e= 4,d=20 | dW= 1.94 ZC=0.272 | m*MA=0.056 m*st=0.028 m*qp=0.018 m*GWz=-0.035 | qp_op=0.256
-  gf=4 n=-3.50 (Ef*=17.67,N1=0.20) e=16,d=20 | dW= 1.11 ZC=0.096 | m*MA=0.043 m*st=0.028 m*qp=0.022 m*GWz=+0.004 | qp_op=0.214
-  gf=2 n=-0.25 (Ef*= 1.27,N1=2.06) e= 4,d=20 | dW= 7.99 ZC=1.280 | m*MA=0.136 m*st=0.825 m*qp=0.613 m*GWz=+0.197 | qp_op=0.550
-  gf=2 n=-0.25 (Ef*= 1.27,N1=2.06) e=16,d=20 | dW= 3.96 ZC=0.673 | m*MA=0.131 m*st=0.757 m*qp=0.653 m*GWz=+0.470 | qp_op=0.382
-  gf=2 n=-0.50 (Ef*= 2.29,N1=0.89) e= 4,d=20 | dW= 4.86 ZC=0.836 | m*MA=0.120 m*st=0.382 m*qp=0.227 m*GWz=-0.044 | qp_op=0.482
-  gf=2 n=-0.50 (Ef*= 2.29,N1=0.89) e=16,d=20 | dW= 2.67 ZC=0.413 | m*MA=0.112 m*st=0.350 m*qp=0.255 m*GWz=+0.133 | qp_op=0.345
-  Sourounis (2610.18286) H at SC1 hBN: Ef*=3.99, m*st=0.1864, m*qp=0.1238, m*GWz=-0.0489
+  gf=4 n=-0.25 (Ef*= 0.42,N1=2.36) e= 4,d=20 | dW=10.29 ZC=1.097 R_Z=1.39 | m*MA=0.130 m*st=0.714 m*qp=0.607 m*GWz=+0.282 | qp_op=0.595 | III
+  gf=4 n=-0.25 (Ef*= 0.42,N1=2.36) e=16,d=20 | dW= 5.00 ZC=0.631 R_Z=0.97 | m*MA=0.125 m*st=0.621 m*qp=0.610 m*GWz=+0.502 | qp_op=0.442 | III
+  gf=4 n=-0.45 (Ef*= 0.59,N1=2.52) e= 4,d=20 | dW=11.89 ZC=0.982 R_Z=1.49 | m*MA=0.126 m*st=0.615 m*qp=0.561 m*GWz=+0.276 | qp_op=0.619 | III
+  VHS static-TF vs static-RPA check (n=-0.45, hBN): mu0_TF=0.1722 vs mu0_RPA=0.6573 (ratio=3.82x)
+  gf=4 n=-0.45 (Ef*= 0.59,N1=2.52) e=16,d=20 | dW= 6.03 ZC=0.575 R_Z=1.04 | m*MA=0.121 m*st=0.542 m*qp=0.558 m*GWz=+0.499 | qp_op=0.468 | III
+  gf=4 n=-0.45 (Ef*= 0.59,N1=2.52) e= 4,d= 2 | dW= 4.40 ZC=0.612 R_Z=0.98 | m*MA=0.125 m*st=0.590 m*qp=0.588 m*GWz=+0.523 | qp_op=0.453 | III
+  gf=4 n=-0.80 (Ef*= 1.11,N1=1.29) e= 4,d=20 | dW= 7.01 ZC=0.687 R_Z=1.81 | m*MA=0.110 m*st=0.336 m*qp=0.260 m*GWz=+0.035 | qp_op=0.543 | III
+  gf=4 n=-0.80 (Ef*= 1.11,N1=1.29) e=16,d=20 | dW= 4.09 ZC=0.380 R_Z=1.22 | m*MA=0.104 m*st=0.297 m*qp=0.268 m*GWz=+0.191 | qp_op=0.414 | III
+  gf=4 n=-1.80 (Ef*= 4.09,N1=0.64) e= 4,d=20 | dW= 4.49 ZC=0.513 R_Z=2.27 | m*MA=0.092 m*st=0.179 m*qp=0.119 m*GWz=-0.038 | qp_op=0.419 | III
+  gf=4 n=-1.80 (Ef*= 4.09,N1=0.64) e=16,d=20 | dW= 2.70 ZC=0.262 R_Z=1.44 | m*MA=0.084 m*st=0.162 m*qp=0.129 m*GWz=+0.068 | qp_op=0.321 |  II
+  gf=4 n=-2.80 (Ef*= 9.51,N1=0.24) e= 4,d=20 | dW= 2.49 ZC=0.329 R_Z=3.22 | m*MA=0.062 m*st=0.046 m*qp=0.029 m*GWz=-0.033 | qp_op=0.328 | III
+  gf=4 n=-2.80 (Ef*= 9.51,N1=0.24) e=16,d=20 | dW= 1.40 ZC=0.127 R_Z=1.74 | m*MA=0.050 m*st=0.043 m*qp=0.033 m*GWz=+0.011 | qp_op=0.273 |  II
+  gf=4 n=-2.80 (Ef*= 9.51,N1=0.24) e= 4,d= 2 | dW= 0.71 ZC=0.130 R_Z=1.44 | m*MA=0.057 m*st=0.044 m*qp=0.034 m*GWz=+0.012 | qp_op=0.216 |  II
+  gf=4 n=-2.80 (Ef*= 9.51,N1=0.24) e=16,d= 2 | dW= 0.29 ZC=0.028 R_Z=0.54 | m*MA=0.039 m*st=0.036 m*qp=0.033 m*GWz=+0.029 | qp_op=0.201 |   I
+  gf=4 n=-3.50 (Ef*=17.70,N1=0.20) e= 4,d=20 | dW= 1.93 ZC=0.279 R_Z=3.20 | m*MA=0.056 m*st=0.029 m*qp=0.020 m*GWz=-0.032 | qp_op=0.260 | III
+  gf=4 n=-3.50 (Ef*=17.70,N1=0.20) e=16,d=20 | dW= 1.09 ZC=0.098 R_Z=1.62 | m*MA=0.044 m*st=0.029 m*qp=0.023 m*GWz=+0.006 | qp_op=0.208 |  II
+  gf=4 n=-3.50 (Ef*=17.70,N1=0.20) e= 4,d= 2 | dW= 0.51 ZC=0.100 R_Z=1.33 | m*MA=0.051 m*st=0.027 m*qp=0.022 m*GWz=+0.007 | qp_op=0.166 |  II
+  gf=4 n=-3.50 (Ef*=17.70,N1=0.20) e=16,d= 2 | dW= 0.21 ZC=0.018 R_Z=0.46 | m*MA=0.032 m*st=0.024 m*qp=0.022 m*GWz=+0.019 | qp_op=0.154 |   I
+  gf=2 n=-0.25 (Ef*= 1.27,N1=2.18) e= 4,d=20 | dW= 8.09 ZC=1.298 R_Z=1.15 | m*MA=0.137 m*st=0.874 m*qp=0.652 m*GWz=+0.211 | qp_op=0.550 | III
+  gf=2 n=-0.25 (Ef*= 1.27,N1=2.18) e=16,d=20 | dW= 3.99 ZC=0.681 R_Z=0.78 | m*MA=0.132 m*st=0.799 m*qp=0.692 m*GWz=+0.497 | qp_op=0.383 | III
+  gf=2 n=-0.50 (Ef*= 2.29,N1=0.90) e= 4,d=20 | dW= 4.90 ZC=0.836 R_Z=1.55 | m*MA=0.121 m*st=0.385 m*qp=0.232 m*GWz=-0.034 | qp_op=0.478 | III
+  gf=2 n=-0.50 (Ef*= 2.29,N1=0.90) e=16,d=20 | dW= 2.67 ZC=0.411 R_Z=1.02 | m*MA=0.112 m*st=0.351 m*qp=0.259 m*GWz=+0.139 | qp_op=0.342 |  II
+  Sourounis (2610.18286) H at SC1 hBN: Ef*=3.99, m*st=0.1849, m*qp=0.1240, m*GWz=-0.0392
 
-[TEST 5] Dataset 3: Few-Layer Graphene Comparison (BBG N=2, RTG N=3, ABCA-4G N=4)
-  BBG-VHS (N=2,Ef*=3.56,N1=0.84) e= 4,d=20 | dW=14.50 ZC=0.783 | m*st=0.247 m*qp=0.170 m*GWz=-0.132 | qp_op=0.674 G_op=0.602
-  BBG-VHS (N=2,Ef*=3.56,N1=0.84) e=16,d=20 | dW= 7.58 ZC=0.435 | m*st=0.268 m*qp=0.218 m*GWz=+0.091 | qp_op=0.490 G_op=0.855
-  BBG-VHS (N=2,Ef*=3.56,N1=0.84) e=16,d= 2 | dW= 1.91 ZC=0.148 | m*st=0.223 m*qp=0.218 m*GWz=+0.208 | qp_op=0.257 G_op=0.308
-  RTG-SC1 (N=3,Ef*=4.09,N1=0.65) e= 4,d=20 | dW= 4.54 ZC=0.515 | m*st=0.180 m*qp=0.120 m*GWz=-0.037 | qp_op=0.421 G_op=0.559
-  RTG-SC1 (N=3,Ef*=4.09,N1=0.65) e=16,d=20 | dW= 2.71 ZC=0.264 | m*st=0.164 m*qp=0.131 m*GWz=+0.070 | qp_op=0.322 G_op=0.634
-  RTG-SC1 (N=3,Ef*=4.09,N1=0.65) e=16,d= 2 | dW= 1.00 ZC=0.098 | m*st=0.138 m*qp=0.128 m*GWz=+0.117 | qp_op=0.190 G_op=0.239
-  4G-SC1  (N=4,Ef*=4.46,N1=0.91) e= 4,d=20 | dW= 3.74 ZC=0.466 | m*st=0.202 m*qp=0.146 m*GWz=+0.001 | qp_op=0.349 G_op=0.535
-  4G-SC1  (N=4,Ef*=4.46,N1=0.91) e=16,d=20 | dW= 2.32 ZC=0.238 | m*st=0.169 m*qp=0.144 m*GWz=+0.096 | qp_op=0.274 G_op=0.572
-  4G-SC1  (N=4,Ef*=4.46,N1=0.91) e=16,d= 2 | dW= 0.93 ZC=0.098 | m*st=0.148 m*qp=0.140 m*GWz=+0.132 | qp_op=0.169 G_op=0.221
-  Universal scaling collapse across 44 points: corr(eps_op_qp, ln(1+delta_W)) = 0.9860
+[TEST 5] Dataset 3: Few-Layer Graphene (N=2,3,4), Regime Assertions & Scaling Collapse
+  BBG-VHS (N=2,Ef*=3.57,N1=0.80) e= 4,d=20 | dW=13.58 ZC=0.776 R_Z=2.30 | m*st=0.238 m*qp=0.168 m*GWz=-0.106 | qp_op=0.659 G_op=0.616 | III
+  BBG-VHS (N=2,Ef*=3.57,N1=0.80) e=16,d=20 | dW= 7.16 ZC=0.431 R_Z=1.46 | m*st=0.254 m*qp=0.210 m*GWz=+0.094 | qp_op=0.482 G_op=0.836 | III
+  BBG-VHS (N=2,Ef*=3.57,N1=0.80) e=16,d= 2 | dW= 1.85 ZC=0.149 R_Z=0.65 | m*st=0.210 m*qp=0.207 m*GWz=+0.199 | qp_op=0.253 G_op=0.303 |  II
+  RTG-SC1 (N=3,Ef*=4.09,N1=0.64) e= 4,d=20 | dW= 4.49 ZC=0.513 R_Z=2.27 | m*st=0.179 m*qp=0.119 m*GWz=-0.038 | qp_op=0.419 G_op=0.576 | III
+  RTG-SC1 (N=3,Ef*=4.09,N1=0.64) e=16,d=20 | dW= 2.70 ZC=0.262 R_Z=1.44 | m*st=0.162 m*qp=0.129 m*GWz=+0.068 | qp_op=0.321 G_op=0.625 |  II
+  RTG-SC1 (N=3,Ef*=4.09,N1=0.64) e=16,d= 2 | dW= 1.00 ZC=0.097 R_Z=0.65 | m*st=0.137 m*qp=0.127 m*GWz=+0.115 | qp_op=0.188 G_op=0.236 |   I
+  4G-SC1  (N=4,Ef*=4.47,N1=0.91) e= 4,d=20 | dW= 3.45 ZC=0.453 R_Z=1.97 | m*st=0.196 m*qp=0.141 m*GWz=-0.000 | qp_op=0.353 G_op=0.564 | III
+  4G-SC1  (N=4,Ef*=4.47,N1=0.91) e=16,d=20 | dW= 2.21 ZC=0.231 R_Z=1.31 | m*st=0.163 m*qp=0.139 m*GWz=+0.091 | qp_op=0.278 G_op=0.566 |  II
+  4G-SC1  (N=4,Ef*=4.47,N1=0.91) e=16,d= 2 | dW= 0.91 ZC=0.095 R_Z=0.62 | m*st=0.143 m*qp=0.136 m*GWz=+0.128 | qp_op=0.172 G_op=0.222 |   I
+  Regime audit across all 46 points (I:6, II:14, III:26): ZERO sign/criterion violations!
+  Pure-el s-qpGW numerical obs: all 40 RTG pts max_Re(-C)=-0.00001 (<0); radial sign-changing >0 modes: BBG-VHS (16.0,2.0):+0.03638, 4G-SC1 (16.0,2.0):+0.00003
+  Universal scaling collapse across 46 points: corr(eps_op_qp, ln(1+delta_W)) = 0.9813
 
 [TEST 6] Dataset 4: Exact T_c & T-Slope Transferability, Phonon Universality & RG Flow
-  hBN (4,20)        | statRPA: Tc=  61.5 mK | mu*(Tc)=+0.2039 | eps_slope= 8.14%
-  hBN (4,20)        | s-qpGW : Tc= 162.2 mK | mu*(Tc)=+0.1509 | eps_slope=15.33%
-  hBN (4,20)        | s-GW+ZC: Tc=1867.1 mK | mu*(Tc)=-0.0748 | eps_slope=47.55%
-  High-k (16,20)    | statRPA: Tc= 112.9 mK | mu*(Tc)=+0.1731 | eps_slope= 3.51%
-  High-k (16,20)    | s-qpGW : Tc= 155.6 mK | mu*(Tc)=+0.1536 | eps_slope= 7.78%
-  High-k (16,20)    | s-GW+ZC: Tc= 295.1 mK | mu*(Tc)=+0.1090 | eps_slope=31.21%
-  Close-gate (16,2) | statRPA: Tc= 183.5 mK | mu*(Tc)=+0.1428 | eps_slope= 2.45%
-  Close-gate (16,2) | s-qpGW : Tc= 190.2 mK | mu*(Tc)=+0.1404 | eps_slope= 2.70%
-  Close-gate (16,2) | s-GW+ZC: Tc= 178.8 mK | mu*(Tc)=+0.1445 | eps_slope= 8.13%
-  hBN (4,20)        | Phonon span: qpGW=0.0766, sGWz=0.0810 | RG Delta(1/mu*) [5->40meV]: stat=1.120, qpGW=0.643 (naive ln=2.079)
-  Close-gate (16,2) | Phonon span: qpGW=0.0399, sGWz=0.0582 | RG Delta(1/mu*) [5->40meV]: stat=0.762, qpGW=0.689 (naive ln=2.079)
-  Matsubara grid diff (12,20,2 vs 16,28,3) on mu*_qpGW: 0.148%
+  hBN (4,20)        | statRPA: Tc=  49.8 mK | mu*(Tc)=+0.2031 | eps_slope= 8.14%
+  hBN (4,20)        | s-qpGW : Tc= 143.1 mK | mu*(Tc)=+0.1503 | eps_slope=15.65%
+  hBN (4,20)        | s-GW+ZC: Tc=1759.1 mK | mu*(Tc)=-0.0668 | eps_slope=47.40%
+  High-k (16,20)    | statRPA: Tc=  96.4 mK | mu*(Tc)=+0.1717 | eps_slope= 3.75%
+  High-k (16,20)    | s-qpGW : Tc= 137.7 mK | mu*(Tc)=+0.1524 | eps_slope= 7.85%
+  High-k (16,20)    | s-GW+ZC: Tc= 279.2 mK | mu*(Tc)=+0.1083 | eps_slope=29.41%
+  Close-gate (16,2) | statRPA: Tc= 165.8 mK | mu*(Tc)=+0.1417 | eps_slope= 2.57%
+  Close-gate (16,2) | s-qpGW : Tc= 172.6 mK | mu*(Tc)=+0.1392 | eps_slope= 2.98%
+  Close-gate (16,2) | s-GW+ZC: Tc= 162.1 mK | mu*(Tc)=+0.1430 | eps_slope= 8.19%
+  hBN (4,20)        | Phonon span: qpGW=0.0764, sGWz=0.0800 | RG Delta(1/mu*) [5->40meV]: stat=1.163, qpGW=0.663 (naive ln=2.079)
+  Close-gate (16,2) | Phonon span: qpGW=0.0401, sGWz=0.0583 | RG Delta(1/mu*) [5->40meV]: stat=0.789, qpGW=0.713 (naive ln=2.079)
 
-[TEST 7] Dataset 5: Exact 2D Multi-Sheet Annular FS (C3v A1 & E Channels)
-  SC1 hBN (4,20)    : KL(A1=0.0141, Ex=0.0262) | A1 mu*_st aniso=0.1672 vs iso=0.1843 (ring=+2.24) | E(p) el-only st=0.189->dyn=1.368 | A1(ext-s) st=0.102->dyn=2.166
-  SC1 High-k (16,20): KL(A1=0.0080, Ex=0.0055) | A1 mu*_st aniso=0.1499 vs iso=0.1579 (ring=+1.65) | E(p) el-only st=0.040->dyn=0.563 | A1(ext-s) st=0.058->dyn=0.912
-  SC1 Close (16,2)  : KL(A1=0.0061, Ex=0.0051) | A1 mu*_st aniso=0.1280 vs iso=0.1348 (ring=+1.56) | E(p) el-only st=0.037->dyn=0.092 | A1(ext-s) st=0.044->dyn=0.208
-  SC2 hBN (4,20)    : KL(A1=0.0063, Ex=0.0792) | A1 mu*_st aniso=0.3574 vs iso=0.3807 (ring=+2.04) | E(p) el-only st=0.554->dyn=1.902 | A1(ext-s) st=0.044->dyn=2.608
+[TEST 7] Convergence Suite at RTG SC1: Momentum/RPA/Interband Meshes, UV Cutoff & Off-FS Complex-z
+  Baseline (241,97,ib49,k1.6,r48)  | hBN st/qp/GWz=0.1790/0.1188/-0.0383 (lGW=1.4129) | 16,2=0.1367/0.1269/+0.1148
+  coarse (201,89,ib39,k1.6,r48)    | hBN st/qp/GWz=0.1791/0.1193/-0.0385 (lGW=1.4137) | 16,2=0.1368/0.1271/+0.1149
+  nk_fine=281 (281,97,ib49)        | hBN st/qp/GWz=0.1784/0.1190/-0.0374 (lGW=1.4081) | 16,2=0.1364/0.1267/+0.1147
+  nk_rpa=129  (241,129,ib49)       | hBN st/qp/GWz=0.1798/0.1193/-0.0380 (lGW=1.4116) | 16,2=0.1371/0.1271/+0.1150
+  interband   (241,97,ib65,k2.0)   | hBN st/qp/GWz=0.1793/0.1190/-0.0375 (lGW=1.4087) | 16,2=0.1366/0.1269/+0.1148
+  n_rep=72    (241,97,ib49,r72)    | hBN st/qp/GWz=0.1787/0.1189/-0.0379 (lGW=1.4119) | 16,2=0.1366/0.1268/+0.1148
+  Matsubara (16,28,3) vs (12,20,2) | hBN st/qp/GWz=0.1790/0.1190/-0.0378 | d_qp=0.150%, |d_GWz|=0.0004
+  UV cutoff = 0.5 eV               | hBN st/qp/GWz=0.1812/0.1213/-0.0247 (lGW=1.3414) | 16,2=0.1372/0.1276/+0.1157
+  UV cutoff = 1.0 eV               | hBN st/qp/GWz=0.1790/0.1188/-0.0383 (lGW=1.4129) | 16,2=0.1367/0.1269/+0.1148
+  UV cutoff = 2.0 eV               | hBN st/qp/GWz=0.1776/0.1173/-0.0470 (lGW=1.4594) | 16,2=0.1364/0.1265/+0.1143
+  Off-FS complex-z RPA ( 4,20)     | lam: 0.64806->0.65190 (+0.59%) | mu*: 0.1190->0.1181 (d=-0.0010)
+  Off-FS complex-z RPA (16,20)     | lam: 0.60943->0.60869 (-0.12%) | mu*: 0.1289->0.1291 (d=+0.0002)
+  Off-FS complex-z RPA (16, 2)     | lam: 0.61695->0.62691 (+1.61%) | mu*: 0.1269->0.1244 (d=-0.0026)
 
-==============================================================================
-ALL ASSERTIONS PASSED in 143.2s!
-==============================================================================
+[TEST 8] Dataset 5: Exact 2D Multi-Sheet Annular FS (C3v A1 & E Channels)
+  SC1 hBN (4,20)    : KL(A1=0.0142, Ex=0.0250) | A1 mu*_st aniso=0.1726 vs iso=0.1909 (ring=+2.29) | E(p) st=0.176/qp=-0.210->dyn=1.221 | A1(ext-s) st=0.100/qp=-0.235->dyn=1.838
+  SC1 High-k (16,20): KL(A1=0.0080, Ex=0.0051) | A1 mu*_st aniso=0.1540 vs iso=0.1623 (ring=+1.66) | E(p) st=0.036/qp=-0.067->dyn=0.499 | A1(ext-s) st=0.056/qp=-0.076->dyn=0.777
+  SC1 Close (16,2)  : KL(A1=0.0061, Ex=0.0048) | A1 mu*_st aniso=0.1307 vs iso=0.1376 (ring=+1.56) | E(p) st=0.034/qp=-0.006->dyn=0.083 | A1(ext-s) st=0.043/qp=-0.004->dyn=0.180
+  SC2 hBN (4,20)    : KL(A1=0.0068, Ex=0.0782) | A1 mu*_st aniso=0.3692 vs iso=0.3956 (ring=+2.04) | E(p) st=0.495/qp=-0.230->dyn=1.663 | A1(ext-s) st=0.043/qp=-0.264->dyn=2.182
+
+====================================================================================
+ALL ASSERTIONS PASSED in 21.2s!
+====================================================================================

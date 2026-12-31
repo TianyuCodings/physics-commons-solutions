@@ -5,14 +5,18 @@ Asymptotic Rm and Pm scaling of the magnetic field-reversal scale k_rev
 in tearing-limited fluctuation dynamos.
 
 Uses only Python 3 stdlib, numpy, and scipy (no network access).
-Reproduces every analytical identity, spectral eigenvalue, nonlinear 2D
-viscoresistive/Stokes-MHD PDE result, 3D polarization identity, and
-quantitative GKS22 (PRX 12, 041027) diagnostic test reported in SOLUTION.md.
+Reproduces every analytical theorem (including full-parity & Bloch-Floquet
+extensions of Theorems 1 & 1B with exact integer SOS certificate), spectral
+eigenvalue, nonlinear 2D viscoresistive/Stokes-MHD PDE result, 3D polarization
+identity & dissipation-budget audit, and quantitative GKS22 (PRX 12, 041027)
++ Schekochihin et al. (2004) diagnostic test reported in SOLUTION.md.
 """
 import os
 for _env in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS", "VECLIB_MAXIMUM_THREADS", "BLIS_NUM_THREADS"):
     os.environ.setdefault(_env, "1")
 
+from collections import defaultdict
+from fractions import Fraction
 import time
 import numpy as np
 from scipy.integrate import simpson
@@ -22,7 +26,8 @@ from scipy.optimize import brentq, minimize_scalar
 T_GLOBAL = time.time()
 
 # =============================================================================
-# PART 1: EXACT 6TH-ORDER SINUSOIDAL STIELTJES CF + CHEBYSHEV PROFILE SOLVERS
+# PART 1: EXACT 6TH-ORDER SINUSOIDAL STIELTJES CF, FULL-PARITY & BLOCH-FLOQUET
+#         STABILITY PROOF, AND MULTI-PROFILE CHEBYSHEV SOLVERS
 # =============================================================================
 
 def cf_residual(gamma, k, S, Pm, N=800):
@@ -92,7 +97,6 @@ def find_max_gamma(S, Pm, N=350):
     k_est = min(0.75, max(1e-4, 0.65 * S**(-1.0 / 7.0) * (1.0 + Pm)**(1.0 / 14.0)))
     lo = np.log(max(1e-6, k_est / 6.0))
     hi = np.log(min(0.999, k_est * 3.5))
-    # Near marginal stability (H < 6), widen lower bracket to capture small k_max
     if Pm > 0.0 and S / np.sqrt(Pm) < 6.0:
         lks = np.linspace(np.log(1e-4), hi, 14)
         gs = [solve_gamma_cf(np.exp(lk), S, Pm, N=N) for lk in lks]
@@ -138,7 +142,6 @@ def dense_sin_check(k, S, Pm, N=40):
         A[N + l, l] = -(k / D_phi[l]) * 0.5 * (D_psi[l] + 1.0)
         A[l, N + l - 1] = -0.5 * k
         A[N + l - 1, l] = -(k / D_phi[l - 1]) * (-0.5) * (D_psi[l] + 1.0)
-    # Verify exact global skew-symmetry of W * A_offdiag (Theorem 1 complex-gamma proof!)
     W = np.empty(2 * N)
     W[0] = -(1.0 - k * k)
     W[1:N] = m[1:]**2 + k * k - 1.0
@@ -149,6 +152,123 @@ def dense_sin_check(k, S, Pm, N=40):
     ev = eigvals(A)
     n_pos = int(np.sum(ev.real > 1e-12))
     return float(np.max(ev.real)), skew_err, n_pos
+
+def verify_exact_floquet_sos_certificate():
+    """Exact arbitrary-precision integer SOS certificate proving F(q*, k) > 1 on
+       q* in [0, 1), 0 < s = k^2 < 1 - q*^2 (Theorem 1 all-parity & Bloch-Floquet proof)."""
+    def p_add(A, B, scale=1):
+        C = defaultdict(int, A)
+        for key, v in B.items():
+            C[key] += scale * v
+            if C[key] == 0:
+                del C[key]
+        return dict(C)
+
+    def p_mul(A, B):
+        C = defaultdict(int)
+        for (i1, j1), v1 in A.items():
+            for (i2, j2), v2 in B.items():
+                C[(i1 + i2, j1 + j2)] += v1 * v2
+        return {key: v for key, v in C.items() if v != 0}
+
+    def p_pow(A, n):
+        R = {(0, 0): 1}
+        for _ in range(n):
+            R = p_mul(R, A)
+        return R
+
+    def p_eval(P, av, cv):
+        return sum(v * (av**i) * (cv**j) for (i, j), v in P.items())
+
+    A = {(0, 0): 1, (1, 0): 1}      # 1 + a
+    a = {(1, 0): 1}
+    c = {(0, 1): 1}
+    one_2a = {(0, 0): 1, (1, 0): 2} # 1 + 2a
+    Ac = p_add(A, c)                # 1 + a + c
+    X = p_mul(p_pow(A, 2), Ac)      # (1 + a)^2 (1 + a + c)
+    S = p_mul(c, one_2a)            # s * X
+    T = p_mul(A, one_2a)            # (1 - K0) * X
+    K0 = p_add(p_mul(p_pow(a, 2), Ac), S)
+    Km1 = p_add(Ac, S)
+    Kp1 = p_add(p_mul(p_pow(one_2a, 2), Ac), S)
+    Km2 = p_add(p_mul(p_pow({(0, 0): 2, (1, 0): 1}, 2), Ac), S)
+    Wm2 = p_add(Km2, X, -1)
+    Km3 = p_add(p_mul(p_pow({(0, 0): 3, (1, 0): 2}, 2), Ac), S)
+    K3sq = p_pow(Km3, 2)
+    di = p_add(p_mul({(0, 0): 4}, p_mul(Km2, K3sq)), p_mul({(0, 0): 2}, p_mul(p_mul(S, Wm2), X)))
+    NM = p_add(p_mul(p_pow(Km1, 2), di), p_mul({(0, 0): 2}, p_mul(p_mul(S, Wm2), p_mul(X, K3sq))))
+    DM = p_mul({(0, 0): 2}, di)
+    Kp1sq = p_pow(Kp1, 2)
+    ST = p_mul(S, T)
+    Pc = p_add(
+        p_add(p_mul({(0, 0): 4}, p_mul(K0, p_mul(Kp1sq, NM))),
+              p_mul({(0, 0): 2}, p_mul(X, p_mul(ST, NM))), -1),
+        p_mul(DM, p_mul(X, p_mul(ST, Kp1sq))), -1,
+    )
+    neg = [(key, v) for key, v in sorted(Pc.items()) if v < 0]
+    min_disc = None
+    for (i, j), v in neg:
+        assert j == 1
+        vL, vR = Pc.get((i, 0), 0), Pc.get((i, 2), 0)
+        disc = 4 * vL * vR - v * v
+        assert vL > 0 and vR > 0 and disc > 0
+        min_disc = disc if min_disc is None else min(min_disc, disc)
+    # Verify a=0 slice strictly positive for all c > 0
+    a0_vals = [v for (i, j), v in Pc.items() if i == 0]
+    assert len(a0_vals) > 0 and all(v > 0 for v in a0_vals)
+    # Cross-check exact polynomial against direct floating-point F(q*, k)
+    max_rel = 0.0
+    for av, cv in [(0.0, 0.5), (0.3, 1.2), (1.0, 0.4), (5.0, 0.8)]:
+        q = av / (1.0 + av)
+        s = (cv / (1.0 + av + cv)) * (1.0 - q * q)
+        K0v = q * q + s; Km1v = (1.0 - q)**2 + s; Kp1v = (1.0 + q)**2 + s
+        Km2v = (2.0 - q)**2 + s; Wm2v = Km2v - 1.0; Km3v = (3.0 - q)**2 + s
+        Mv = 0.5 * Km1v**2 + 1.0 / (4.0 * Km2v / (s * Wm2v) + 2.0 / Km3v**2)
+        d_dir = 4.0 * K0v / (s * (1.0 - K0v)) - 2.0 / Kp1v**2 - 1.0 / Mv
+        d_pc = p_eval(X, av, cv) * p_eval(Pc, av, cv) / (p_eval(ST, av, cv) * p_eval(Kp1sq, av, cv) * p_eval(NM, av, cv))
+        max_rel = max(max_rel, abs(d_dir - d_pc) / abs(d_dir))
+    assert max_rel < 1e-14
+    return len(Pc), len(neg), min_disc, max_rel
+
+def floquet_2d_all_parities_eigs(k, H, Pm, q=0.0, mu=0.0, M=22):
+    """Full complex Fourier-Bloch 2-field (psi, phi) matrix on m in [-M, M] (ALL parities & Floquet q)."""
+    ms = np.arange(-M, M + 1, dtype=float)
+    n = len(ms)
+    kap = ms + q
+    D = -(kap**2 + k * k)
+    invD = 1.0 / D
+    S_mat = np.zeros((n, n), dtype=complex)
+    for j in range(n - 1):
+        S_mat[j + 1, j] = -0.5j
+        S_mat[j, j + 1] = +0.5j
+    invS = 1.0 / (H * np.sqrt(Pm))
+    nu = Pm * invS
+    F = S_mat + mu * np.eye(n)
+    A = np.zeros((2 * n, 2 * n), dtype=complex)
+    A[0:n, 0:n] = np.diag(invS * D)
+    A[0:n, n:2 * n] = k * F
+    A[n:2 * n, 0:n] = -k * (invD[:, None] * (F * D[None, :] + S_mat))
+    A[n:2 * n, n:2 * n] = np.diag(nu * D)
+    return eigvals(A)
+
+def chain_Hcrit_mu0(q_star, k, M=22):
+    """Exact marginal H_crit(q*, k) for single Bloch-Floquet chain (mu=0, q* in [0, 1))."""
+    ls = np.arange(-M, M + 1, dtype=float)
+    kp = 2.0 * ls + q_star
+    kf = 2.0 * ls + 1.0 + q_star
+    N = len(ls)
+    Dp = -(kp**2 + k * k)
+    Df = -(kf**2 + k * k)
+    S_pf = np.zeros((N, N), dtype=complex)
+    for idx in range(N):
+        if idx - 1 >= 0:
+            S_pf[idx, idx - 1] = -0.5j
+        S_pf[idx, idx] = +0.5j
+    S_fp = S_pf.conj().T
+    K_op = -(k * k) * (1.0 / Df**2)[:, None] * (S_fp @ (((Dp + 1.0) / Dp)[:, None] * S_pf))
+    ev = eigvals(K_op)
+    rp = ev[(np.abs(ev.imag) < 1e-8) & (ev.real > 1e-14)].real
+    return float(1.0 / np.sqrt(np.max(rp))) if len(rp) > 0 else np.inf
 
 def get_stokes_eigenmode(k, H, N=150):
     """Exact stable backward-CF eigenvector reconstruction for B_0 = sin(x) in Stokes limit."""
@@ -196,7 +316,6 @@ def solve_cheb_profile(profile, k, S_or_H, Pm=0.0, N=120, L_map=2.5, stokes=True
     s = (1.0 - xi_i**2)**2 / (L_map * (1.0 + xi_i**2))
     Dx = s[:, None] * D[1:-1, 1:-1]
     D2 = Dx @ Dx - (k * k) * np.eye(N - 1)
-    # Overflow-safe sech^2(x) = 4 / (exp(|x|) + exp(-|x|))^2
     ax = np.clip(np.abs(x_i), 0.0, 300.0)
     sh2 = np.where(ax < 250.0, 4.0 * np.exp(-2.0 * ax) / (1.0 + np.exp(-2.0 * ax))**2, 0.0)
     th = np.tanh(x_i)
@@ -271,7 +390,7 @@ def find_max_cheb(profile, S_or_H, Pm=0.0, N=120, L_map=2.5, stokes=True):
     return -res.fun, np.exp(res.x)
 
 print("=" * 78)
-print("[1] THEOREM 1: EXACT 6TH-ORDER VISCORESISTIVE TEARING & MARGINAL STABILITY")
+print("[1] THEOREM 1: EXACT 6TH-ORDER TEARING, ALL PARITIES & BLOCH-FLOQUET PROOF")
 print("=" * 78)
 
 g_dense, skew_err, n_pos_ev = dense_sin_check(0.2, 1e4, 10.0, N=40)
@@ -279,20 +398,55 @@ g_cf = solve_gamma_cf(0.2, 1e4, 10.0, N=40)
 diff_dc = abs(g_dense - g_cf)
 print(f"Dense vs CF cross-check (N=40, k=0.2, S=1e4, Pm=10): dense={g_dense:.15e}, CF={g_cf:.15e}, diff={diff_dc:.2e}, n_unstable={n_pos_ev}, skew_err={skew_err:.2e}")
 assert diff_dc < 1e-14 and skew_err < 1e-14 and n_pos_ev == 1
-# Also verify zero complex unstable modes (max Re(gamma) < 0) below H_crit = sqrt(2)
-g_sub_c, skew_sub, n_sub_ev = dense_sin_check(0.2, np.sqrt(2.0) * np.sqrt(10.0), 10.0, N=40)
-print(f"Complex-gamma stability check at H=sqrt(2) (k=0.2, Pm=10, N=40): max_Re(gamma)={g_sub_c:+.4e} < 0, n_unstable={n_sub_ev}")
-assert g_sub_c < 0.0 and n_sub_ev == 0 and skew_sub < 1e-14
 
-# Exact global marginal stability H_crit = sqrt(2) for B_0 = sin(x)
+# Exact all-4-parity (q=0) check on full complex Fourier basis (m in [-36, 36]) at S=1e4, Pm=10 (H=3162.3)
+ev_full_q0 = floquet_2d_all_parities_eigs(0.2, 1e4 / np.sqrt(10.0), 10.0, q=0.0, mu=0.0, M=36)
+n_uns_all4 = int(np.sum(ev_full_q0.real > 1e-12))
+g_full_q0 = float(np.max(ev_full_q0.real))
+print(f"All-4-parity q=0 full-Fourier check (k=0.2, S=1e4, Pm=10, M=36): max_Re={g_full_q0:.15e}, |full-CF|={abs(g_full_q0 - g_cf):.2e}, total_unstable_across_all_4_subspaces={n_uns_all4}")
+assert abs(g_full_q0 - g_cf) < 1e-14 and n_uns_all4 == 1
+
+# Exact integer SOS certificate for all parities & all Bloch-Floquet modes q in (-1/2, 1/2] at H <= sqrt(2)
+n_terms_pc, n_neg_pc, min_disc_pc, max_rel_pc = verify_exact_floquet_sos_certificate()
+print(f"Exact integer SOS certificate for P_c(a,c) > 0 (all parities & all Floquet q in (-1/2,1/2], H<=sqrt(2)):")
+print(f"  {n_terms_pc} nonzero integer monomials = {n_terms_pc - 3*n_neg_pc} strictly positive + {n_neg_pc} disjoint strictly positive quadratics (min 4*P0*P2-P1^2={min_disc_pc}, float_crosscheck={max_rel_pc:.2e})")
+
+# Numerical Floquet marginal stability curve H_crit(q*) across q* in [0, 1) (both chains!)
+fl_pts = []
+for qs in (0.0, 0.1, 0.25, 0.5, 0.75, 0.9, 0.99):
+    if qs == 0.0:
+        hc = chain_Hcrit_mu0(0.0, 1e-5, M=22)
+    else:
+        ks_q = np.geomspace(1e-5, np.sqrt(1.0 - qs * qs) * 0.999, 45)
+        hs_q = [chain_Hcrit_mu0(qs, kv, M=22) for kv in ks_q]
+        im_q = int(np.argmin(hs_q))
+        res_q = minimize_scalar(lambda kv: chain_Hcrit_mu0(qs, kv, M=22),
+                                bounds=(ks_q[max(0, im_q - 1)], ks_q[min(len(ks_q) - 1, im_q + 1)]),
+                                method='bounded', options={'xatol': 1e-5})
+        hc = float(res_q.fun)
+    fl_pts.append((qs, hc))
+    if qs > 0.0:
+        assert hc > np.sqrt(2.0) + 0.05
+print("Floquet marginal curve H_crit(q*) (q*->1- limit 4*sqrt(2)/3=1.8856): " + ", ".join(f"q*={q:.2f}:{h:.4f}" for q, h in fl_pts))
+
+# Full complex-gamma stability check at H = sqrt(2) across ALL parities, Floquet q, k, and Pm
 H_s2 = np.sqrt(2.0)
+worst_fl = -1e9
+for Pm_c in (0.1, 1.0, 10.0, 100.0):
+    for q_c in (0.0, 0.05, 0.25, 0.5):
+        for k_c in (0.01, 0.1, 0.25, 0.5):
+            ev_c = floquet_2d_all_parities_eigs(k_c, H_s2, Pm_c, q=q_c, mu=0.0, M=12)
+            worst_fl = max(worst_fl, float(np.max(ev_c.real)))
+print(f"Complex-gamma all-parity & Floquet stability check at H=sqrt(2): max_Re(gamma)={worst_fl:+.4e} < 0")
+assert worst_fl < 0.0
+
 g_below = solve_gamma_stokes(1e-3, H_s2 * (1.0 - 1e-4), N=200)
 g_above = solve_gamma_stokes(1e-3, H_s2 * (1.0 + 1e-4), N=200)
 print(f"Exact sinusoidal threshold H_crit=sqrt(2)={H_s2:.10f} (at k=1e-3): g(H_c*(1-1e-4))={g_below:.2e}, g(H_c*(1+1e-4))={g_above:.4e}")
 assert g_below == 0.0 and g_above > 0.0
 
-# Universal periodic multi-harmonic k->0+ marginal stability: H_crit = (<psi_0^2>)^{-1/2}
-print("Universal periodic fold k->0+ threshold H_crit = (0.5 * sum |B_m|^2 / m^2)^(-1/2):")
+# Universal periodic multi-harmonic k->0+ marginal stability (q=0 tearing parity): H_crit = (<psi_0^2>)^{-1/2}
+print("Universal periodic fold k->0+ (q=0 tearing parity) threshold H_crit = (0.5 * sum |B_m|^2 / m^2)^(-1/2):")
 for c in (0.0, 0.3, 0.5, -0.5, 1.0):
     H_pred = (0.5 * (1.0 + c * c / 9.0))**(-0.5)
     N_m = 36; k0 = 1e-4; M_g = 128
@@ -332,7 +486,7 @@ res_tn = minimize_scalar(lambda lH: np.exp(lH) / find_max_stokes(np.exp(lH), N=3
 H_turn = float(np.exp(res_tn.x)); Phi_min = float(res_tn.fun)
 print(f"Exact Stokes curve G_max(H): peak G={G_peak:.6f} at H_peak={H_peak:.4f}; saddle-node min Phi(H)=H/G_max(H)={Phi_min:.4f} at H_turn={H_turn:.4f}")
 
-# Numerical verification of S_G(H) = -d ln G_max / d ln H < 3/7 across H > H_peak (on (H_turn, H_peak], S_G <= 0 < 3/7 analytically)
+# Numerical verification of S_G(H) = -d ln G_max / d ln H < 3/7 across H > H_peak
 sg_vals = []
 for H_sg, lbl_sg, N_sg in ((15.0, "15", 250), (100.0, "100", 400), (1e4, "1e4", 600), (1e6, "1e6", 1200), (1e8, "1e8", 2200)):
     gp_sg, _ = find_max_stokes(H_sg * np.exp(1e-3), N=N_sg)
@@ -342,7 +496,7 @@ for H_sg, lbl_sg, N_sg in ((15.0, "15", 250), (100.0, "100", 400), (1e4, "1e4", 
     assert 0.0 < sg < 3.0 / 7.0
 print("Stokes slope S_G(H) < 3/7=0.428571 check (H>H_peak): " + ", ".join(f"H={lbl}:{s:.5f}" for lbl, s in sg_vals))
 
-# Exact resistive-separation threshold Re_c(Pm) where Rm^{1/2} g_max(Rm^{1/2}, Pm) = Lambda
+# Exact resistive-separation threshold Re_c(Pm)
 print("Exact resistive-separation critical Re_c(Pm) (alpha_A=1):")
 for Lam in (1.0, 2.0, 4.0):
     rec_st = float(np.exp(brentq(lambda lRe: np.exp(0.5 * lRe) * find_max_stokes(np.exp(0.5 * lRe), N=300)[0] - Lam, np.log(2.1), np.log(1e9))))
@@ -350,8 +504,7 @@ for Lam in (1.0, 2.0, 4.0):
     rec_10 = float(np.exp(brentq(lambda lRe: np.exp(0.5 * lRe) * np.sqrt(10.0) * find_max_gamma(np.exp(0.5 * lRe) * np.sqrt(10.0), 10.0, N=300)[0] - Lam, np.log(2.1), np.log(1e9))))
     print(f"  Lambda={Lam:.1f}: Re_c(Pm=1)={rec_1:8.2f}, Re_c(Pm=10)={rec_10:8.2f}, Re_c(Pm->inf)={rec_st:8.2f} (Re_c^(1/5)={rec_st**0.2:.3f}, saddle-node Lam*Phi_min={Lam*Phi_min:.2f})")
 
-# Multi-profile Chebyshev collocation cross-check (finite-(S,H)=(1e5,1e4), resolved N=160, L_map=1.0)
-# Note: asymptotically Pm_x(n) = (c_g_visc/c_g_inv)^((3n+1)/n) is strictly universal for fixed n (b1 & A cancel identically).
+# Multi-profile Chebyshev collocation cross-check
 print("Multi-profile Chebyshev collocation cross-check (finite-(S,H)=(1e5,1e4), N=160, L_map=1.0):")
 for prof, p_g, p_pm in (('harris', 0.5, 0.25), ('pucci_n2', 3.0 / 7.0, 2.0 / 7.0)):
     g120 = solve_cheb_profile(prof, 0.3, 100.0, N=120, L_map=3.0, stokes=True)
@@ -368,25 +521,25 @@ for prof, p_g, p_pm in (('harris', 0.5, 0.25), ('pucci_n2', 3.0 / 7.0, 2.0 / 7.0
         assert abs(pm_x - Pm_x_sin) / Pm_x_sin < 0.05
     else:
         assert 0.80 < pm_x < 1.00
-# Confirm strictly positive H_crit in (2.5, 2.75) for localized Pucci n=2
 gp_lo = max(solve_cheb_profile('pucci_n2', k, 2.5, N=120, L_map=4.0, stokes=True) for k in (0.05, 0.15, 0.25, 0.35))
 gp_hi = max(solve_cheb_profile('pucci_n2', k, 2.75, N=120, L_map=4.0, stokes=True) for k in (0.05, 0.15, 0.25, 0.35))
 print(f"  pucci_n2 finite threshold check: max_g(H=2.5)={gp_lo:+.2e} < 0, max_g(H=2.75)={gp_hi:+.4e} > 0 (H_crit ~ 2.68)")
 assert gp_lo < 0.0 and gp_hi > 0.0
 
 # =============================================================================
-# PART 1B: THEOREM 1B — EXACT 3D OBLIQUE-MODE & GUIDE-FIELD TEARING REDUCTION
+# PART 1B: THEOREM 1B — EXACT 3D OBLIQUE-MODE, GUIDE-FIELD & FLOQUET EXTENSION
 # =============================================================================
 print("\n" + "=" * 78)
-print("[1B] THEOREM 1B: EXACT 3D OBLIQUE-MODE & GUIDE-FIELD VISCORESISTIVE TEARING")
+print("[1B] THEOREM 1B: 3D OBLIQUE-MODE, GUIDE-FIELD & FLOQUET TEARING EXTENSION")
 print("=" * 78)
 
-def full_3d_4field_eigs(k, theta, S, Pm, b_g=0.0, M=36):
+def full_3d_4field_eigs(k, theta, S, Pm, b_g=0.0, q=0.0, M=36):
     """Exact 3D incompressible viscoresistive MHD 4-field (u_x, u_z, b_x, b_z) dense matrix
-       for B_0(x) = sin(x) e_y + b_g e_z and k = (0, k cos(theta), k sin(theta))."""
+       with Bloch-Floquet quasimomentum q for B_0(x) = sin(x) e_y + b_g e_z."""
     ky = k * np.cos(theta); kz = k * np.sin(theta); k2 = k * k
     ms = np.arange(-M, M + 1, dtype=float); n = len(ms)
-    D = -(ms**2 + k2); invD = 1.0 / D; dx_op = 1j * ms
+    kap = ms + q
+    D = -(kap**2 + k2); invD = 1.0 / D; dx_op = 1j * kap
     S_mat = np.zeros((n, n), dtype=complex); C_mat = np.zeros((n, n), dtype=complex)
     for j in range(n - 1):
         S_mat[j + 1, j] = -0.5j; C_mat[j + 1, j] = 0.5
@@ -415,10 +568,11 @@ def full_3d_4field_eigs(k, theta, S, Pm, b_g=0.0, M=36):
     evalf = eigvals(Aalf)
     return ev4, ev2, evalf
 
-def stokes_mu_eigs(k, mu, H_eff, M=64, return_vec=False):
-    """Exact 2-field Stokes operator for rescaled 3D guide-field system in (H_eff, mu=b_g*tan(theta))."""
+def stokes_mu_eigs(k, mu, H_eff, q=0.0, M=64, return_vec=False):
+    """Exact 2-field Stokes operator for rescaled 3D guide-field system in (H_eff, mu, q)."""
     ms = np.arange(-M, M + 1, dtype=float); n = len(ms)
-    D = -(ms**2 + k * k); invD = 1.0 / D; dx_op = 1j * ms
+    kap = ms + q
+    D = -(kap**2 + k * k); invD = 1.0 / D; dx_op = 1j * kap
     S_mat = np.zeros((n, n), dtype=complex); C_mat = np.zeros((n, n), dtype=complex)
     for j in range(n - 1):
         S_mat[j + 1, j] = -0.5j; C_mat[j + 1, j] = 0.5
@@ -429,13 +583,14 @@ def stokes_mu_eigs(k, mu, H_eff, M=64, return_vec=False):
     if return_vec:
         w, V = eig(A)
         idx = int(np.argmax(w.real))
-        return float(w[idx].real), V[:, idx], ms
+        return float(w[idx].real), V[:, idx], kap
     ev = eigvals(A)
     return float(np.max(ev.real))
 
-def H_eff_crit_mu_at_k(k, mu, M=44):
+def H_eff_crit_mu_at_k(k, mu, q=0.0, M=44):
     ms = np.arange(-M, M + 1, dtype=float); n = len(ms)
-    D = -(ms**2 + k * k); invD = 1.0 / D; dx_op = 1j * ms
+    kap = ms + q
+    D = -(kap**2 + k * k); invD = 1.0 / D; dx_op = 1j * kap
     S_mat = np.zeros((n, n), dtype=complex); C_mat = np.zeros((n, n), dtype=complex)
     for j in range(n - 1):
         S_mat[j + 1, j] = -0.5j; C_mat[j + 1, j] = 0.5
@@ -444,7 +599,7 @@ def H_eff_crit_mu_at_k(k, mu, M=44):
     M_bx = (-2j * k) * ((dx_op * invD)[:, None] * C_mat) + iF
     K_op = invD[:, None] * (iF @ (invD[:, None] * M_bx))
     ev = eigvals(K_op)
-    rp = ev[(np.abs(ev.imag) < 1e-8) & (ev.real > 1e-14)].real
+    rp = ev[(np.abs(ev.imag) < 1e-8) & (ev.real > 1e-10)].real
     return float(1.0 / np.sqrt(np.max(rp))) if len(rp) > 0 else np.inf
 
 def solve_parabolic_stokes(kh, Ht, N=100, L_map=2.2):
@@ -482,7 +637,7 @@ def max_k_parabolic(Ht, N=100, L_map=2.2):
                           method='bounded', options={'xatol': 1e-5})
     return -float(res.fun), float(res.x)
 
-# 1B-i: Pure 3D fold (b_g = 0) exact Squire-Hartmann reduction: 4-field dense vs 2D Stieltjes CF
+# 1B-i: Pure 3D fold (b_g = 0) exact Squire-Hartmann reduction vs full 4-field dense matrix
 print("1B-i. Pure 3D fold (b_g=0) exact Squire-Hartmann reduction vs full 4-field (u_x,u_z,b_x,b_z) matrix (M=36):")
 for k3, th_deg, S3, Pm3 in [
     (0.20,  0.0, 1e4,  10.0),
@@ -491,26 +646,26 @@ for k3, th_deg, S3, Pm3 in [
     (0.35, 45.0, 1e3, 100.0),
 ]:
     th3 = np.radians(th_deg)
-    ev4, ev2, evalf = full_3d_4field_eigs(k3, th3, S3, Pm3, b_g=0.0, M=36)
+    ev4, ev2, evalf = full_3d_4field_eigs(k3, th3, S3, Pm3, b_g=0.0, q=0.0, M=36)
     g4 = float(np.max(ev4.real)); g2 = float(np.max(ev2.real)); g_alf = float(np.max(evalf.real))
     g_cf3 = np.cos(th3) * solve_gamma_cf(k3, S3 * np.cos(th3), Pm3, N=40)
     d_cf = abs(g4 - g_cf3); d_blk = abs(g4 - g2)
     damp_bnd = -min(1.0 / S3, Pm3 / S3) * k3 * k3
     print(f"  k={k3:.2f}, th={th_deg:4.1f}deg, S={S3:7.1f}, Pm={Pm3:5.1f}: g_4f={g4:.12e}, g_CF={g_cf3:.12e}, |4f-CF|={d_cf:.2e}, |4f-2f|={d_blk:.2e}, max_alf={g_alf:+.3e}")
     assert d_cf < 1e-14 and d_blk < 1e-14 and g_alf <= damp_bnd + 1e-12
-# Verify exact oblique marginal stability H_eff = H_lam * cos(theta) = sqrt(2) (no complex unstable modes)
 th_m = np.radians(60.0)
 S_m = (np.sqrt(2.0) / np.cos(th_m)) * np.sqrt(10.0)
-ev4_m, _, _ = full_3d_4field_eigs(0.20, th_m, S_m, 10.0, b_g=0.0, M=36)
-print(f"  3D oblique stability check at H_eff=sqrt(2) (th=60deg, H_lam=2*sqrt(2), Pm=10): max_Re={np.max(ev4_m.real):+.4e} < 0, n_unstable={int(np.sum(ev4_m.real > 1e-12))}")
-assert np.max(ev4_m.real) < 0.0
+ev4_m, _, _ = full_3d_4field_eigs(0.20, th_m, S_m, 10.0, b_g=0.0, q=0.0, M=36)
+ev4_mq, _, _ = full_3d_4field_eigs(0.20, th_m, S_m, 10.0, b_g=0.0, q=0.5, M=30)
+print(f"  3D oblique stability check at H_eff=sqrt(2) (th=60deg, Pm=10): q=0 max_Re={np.max(ev4_m.real):+.4e}, q=0.5 max_Re={np.max(ev4_mq.real):+.4e} (both < 0)")
+assert np.max(ev4_m.real) < 0.0 and np.max(ev4_mq.real) < 0.0
 
-# 1B-ii: Nonzero guide field b_g != 0: 4-field block-triangularity, theta=0 invariance, Pm-independent H_eff,crit(mu)
-print("1B-ii. Nonzero guide field b_g != 0: 4-field reduction, theta=0 invariance, & universal H_eff,crit(mu):")
-g_ref_th0 = float(np.max(full_3d_4field_eigs(0.25, 0.0, 1e3, 100.0, b_g=0.0, M=32)[0].real))
+# 1B-ii: Nonzero guide field b_g != 0 (2pi-periodic q=0): 4-field reduction, theta=0 invariance, & H_eff,crit^(q=0)(mu)
+print("1B-ii. Nonzero guide field b_g != 0 (2pi-periodic q=0, all parities): 4-field reduction & H_eff,crit^(q=0)(mu):")
+g_ref_th0 = float(np.max(full_3d_4field_eigs(0.25, 0.0, 1e3, 100.0, b_g=0.0, q=0.0, M=32)[0].real))
 for bg3, th_deg in [(1.0, 0.0), (1.0, 20.0), (1.0, 45.0), (2.0, 0.0), (2.0, 20.0), (2.0, 30.0)]:
     th3 = np.radians(th_deg); mu3 = bg3 * np.tan(th3)
-    ev4, ev2, evalf = full_3d_4field_eigs(0.25, th3, 1e3, 100.0, b_g=bg3, M=32)
+    ev4, ev2, evalf = full_3d_4field_eigs(0.25, th3, 1e3, 100.0, b_g=bg3, q=0.0, M=32)
     g4 = float(np.max(ev4.real)); g2 = float(np.max(ev2.real)); g_alf = float(np.max(evalf.real))
     print(f"  b_g={bg3:.1f}, th={th_deg:4.1f}deg (mu={mu3:4.2f}): max_Re(4f)={g4:+.6e}, max_Re(2f)={g2:+.6e}, max_alf={g_alf:+.3e}")
     assert abs(g4 - max(g2, g_alf)) < 1e-13 and g_alf < 0.0
@@ -521,53 +676,62 @@ for bg3, th_deg in [(1.0, 0.0), (1.0, 20.0), (1.0, 45.0), (2.0, 0.0), (2.0, 20.0
     else:
         assert abs(g4 - g2) < 1e-13
 
-print("  Universal Pm-independent marginal curve H_eff,crit(mu) (approaching 2.169*(1-mu)^(-3/2) as mu->1-):")
+print("  2pi-periodic (q=0) Pm-independent marginal curve H_eff,crit^(q=0)(mu):")
 hc_prev = 0.0
 for mu3 in (0.0, 0.3, 0.5, 0.8, 0.9, 0.95, 1.05):
     if mu3 == 0.0:
-        kc3, hc3 = 1e-4, H_eff_crit_mu_at_k(1e-4, 0.0, M=36)
+        kc3, hc3 = 1e-4, H_eff_crit_mu_at_k(1e-4, 0.0, q=0.0, M=36)
     elif mu3 >= 1.0:
-        hc3 = min(H_eff_crit_mu_at_k(kv, mu3, M=40) for kv in (0.1, 0.3, 0.6, 1.0, 1.5))
+        hc3 = min(H_eff_crit_mu_at_k(kv, mu3, q=0.0, M=40) for kv in (0.1, 0.3, 0.6, 1.0, 1.5))
         kc3 = np.nan
     else:
         eps3 = 1.0 - mu3
         k_est3 = 0.36 / np.sqrt(eps3)
         ks3 = np.geomspace(max(0.05, k_est3 / 5.0), k_est3 * 3.0, 11)
         M_u = 44 if eps3 >= 0.1 else 60
-        hs3 = [H_eff_crit_mu_at_k(kv, mu3, M=M_u) for kv in ks3]
+        hs3 = [H_eff_crit_mu_at_k(kv, mu3, q=0.0, M=M_u) for kv in ks3]
         im3 = int(np.argmin(hs3))
-        res3 = minimize_scalar(lambda kv: H_eff_crit_mu_at_k(kv, mu3, M=M_u),
+        res3 = minimize_scalar(lambda kv: H_eff_crit_mu_at_k(kv, mu3, q=0.0, M=M_u),
                                bounds=(ks3[max(0, im3 - 1)], ks3[min(len(ks3) - 1, im3 + 1)]),
                                method='bounded', options={'xatol': 1e-4})
         kc3, hc3 = float(res3.x), float(res3.fun)
     if np.isfinite(hc3):
         eps3 = 1.0 - mu3
-        print(f"    mu={mu3:4.2f}: k_crit={kc3:7.4f}, H_eff,crit={hc3:9.4f} (H*eps^1.5={hc3*eps3**1.5:.4f}, k*sqrt(eps)={kc3*np.sqrt(eps3):.4f})")
+        print(f"    mu={mu3:4.2f}: k_crit={kc3:7.4f}, H_eff,crit^(q=0)={hc3:9.4f} (H*eps^1.5={hc3*eps3**1.5:.4f}, k*sqrt(eps)={kc3*np.sqrt(eps3):.4f})")
         assert hc3 > hc_prev
         hc_prev = hc3
     else:
-        print(f"    mu={mu3:4.2f}: STABLE for all H_eff (no resonant surfaces, H_eff,crit = inf)")
+        print(f"    mu={mu3:4.2f}: STABLE for all H_eff at q=0 (no resonant surfaces, H_eff,crit^(q=0) = inf)")
         assert not np.isfinite(hc3)
 
-# Exact Pm-invariance check at mu=0.5 (k=0.44089, H_eff,crit=4.793923) across Pm=1, 10, 100
 Hc_05 = 4.793923; th_05 = np.arctan(0.5)
 pm_inv_str = []
 for Pm_t in (1.0, 10.0, 100.0):
-    g_lo = float(np.max(full_3d_4field_eigs(0.44089, th_05, (Hc_05 * 0.9999 / np.cos(th_05)) * np.sqrt(Pm_t), Pm_t, b_g=1.0, M=32)[1].real))
-    g_hi = float(np.max(full_3d_4field_eigs(0.44089, th_05, (Hc_05 * 1.0001 / np.cos(th_05)) * np.sqrt(Pm_t), Pm_t, b_g=1.0, M=32)[1].real))
+    g_lo = float(np.max(full_3d_4field_eigs(0.44089, th_05, (Hc_05 * 0.9999 / np.cos(th_05)) * np.sqrt(Pm_t), Pm_t, b_g=1.0, q=0.0, M=32)[1].real))
+    g_hi = float(np.max(full_3d_4field_eigs(0.44089, th_05, (Hc_05 * 1.0001 / np.cos(th_05)) * np.sqrt(Pm_t), Pm_t, b_g=1.0, q=0.0, M=32)[1].real))
     assert g_lo < 0.0 and g_hi > 0.0
     pm_inv_str.append(f"Pm={Pm_t:.0f}:({g_lo:+.2e},{g_hi:+.2e})")
-print("  Exact Pm-invariance at mu=0.5 (H_eff/Hc=0.9999,1.0001): " + ", ".join(pm_inv_str))
+print("  Exact Pm-invariance at mu=0.5, q=0 (H_eff/Hc=0.9999,1.0001): " + ", ".join(pm_inv_str))
 
 # 1B-iii: Universal parabolic crest-localized double-tearing branch (H_lam^(-1/3)) for b_g != 0
 res_p = minimize_scalar(lambda lH: -(np.exp(lH)**(1.0 / 3.0)) * max_k_parabolic(np.exp(lH), N=100, L_map=2.2)[0],
                         bounds=(np.log(40.0), np.log(300.0)), method='bounded', options={'xatol': 1e-4})
 Ht_opt = float(np.exp(res_p.x)); C_parab = -float(res_p.fun)
 _, kh_opt = max_k_parabolic(Ht_opt, N=120, L_map=2.2)
-print(f"1B-iii. Universal parabolic crest double-tearing F(eta)=0.5*eta^2-1: C_parab={C_parab:.5f} at Ht_opt={Ht_opt:.2f}, kh_opt={kh_opt:.5f}")
+# Verify odd-eta parity of parabolic operator is strictly damped at (Ht_opt, kh_opt)
+D_p, xi_p = cheb_diff(100); xi_pi = xi_p[1:-1]; eta_p = 2.2 * xi_pi / (1.0 - xi_pi**2)
+sp_p = (1.0 - xi_pi**2)**2 / (2.2 * (1.0 + xi_pi**2))
+Dx_p = sp_p[:, None] * D_p[1:-1, 1:-1]; D2_p = Dx_p @ Dx_p - (kh_opt**2) * np.eye(99)
+Fp_p = 0.5 * eta_p**2 - 1.0
+A_pfull = (1.0 / Ht_opt) * D2_p + (Ht_opt * kh_opt**2) * (Fp_p[:, None] * np.linalg.solve(D2_p @ D2_p, Fp_p[:, None] * D2_p - np.eye(99)))
+ev_pf, V_pf = np.linalg.eig(A_pfull)
+idx_pf = np.argsort(ev_pf.real)[::-1]
+par_dom = "EVEN" if np.linalg.norm(V_pf[:, idx_pf[0]] + V_pf[:, idx_pf[0]][::-1]) > np.linalg.norm(V_pf[:, idx_pf[0]] - V_pf[:, idx_pf[0]][::-1]) else "ODD"
+assert par_dom == "EVEN" and ev_pf[idx_pf[1]].real < 0.0
+print(f"1B-iii. Universal parabolic crest double-tearing F(eta)=0.5*eta^2-1: C_parab={C_parab:.5f} at Ht_opt={Ht_opt:.2f}, kh_opt={kh_opt:.5f} (unique unstable parity={par_dom}, 2nd_ev={ev_pf[idx_pf[1]].real:+.4f}<0)")
 for H_e, M_e in [(1000.0, 88), (3000.0, 112)]:
     eps_e = (Ht_opt / H_e)**(2.0 / 3.0); mu_e = 1.0 - eps_e; k_e = kh_opt / np.sqrt(eps_e)
-    g_sin_e, vec_e, ms_e = stokes_mu_eigs(k_e, mu_e, H_e, M=M_e, return_vec=True)
+    g_sin_e, vec_e, ms_e = stokes_mu_eigs(k_e, mu_e, H_e, q=0.0, M=M_e, return_vec=True)
     g_par_e = C_parab * H_e**(-1.0 / 3.0)
     g_2d_e, _ = find_max_stokes(H_e, N=400)
     rd_e = abs(g_sin_e - g_par_e) / g_par_e
@@ -575,10 +739,15 @@ for H_e, M_e in [(1000.0, 88), (3000.0, 112)]:
     p_e = np.abs(np.exp(1j * np.outer(xg_e, ms_e)) @ vec_e)**2
     xs_w = np.sqrt(2.0 * eps_e)
     f_crest = float(np.sum(p_e[np.abs(xg_e + np.pi / 2.0) < 2.0 * xs_w]) / np.sum(p_e))
-    null_ratio = float(p_e[len(xg_e) // 2] / np.max(p_e))  # |b_x(0)|^2 / max|b_x|^2 (peak at x=-pi/2)
-    print(f"  H_eff={H_e:4.0f}: mu={mu_e:.4f}, k={k_e:.4f} | g_sin={g_sin_e:.6f} vs C_parab*H^(-1/3)={g_par_e:.6f} (diff={100*rd_e:.2f}%, {g_sin_e/g_2d_e:.3f}x 2D) | crest_frac={f_crest:.4f}, |bx(0)/bx_pk|^2={null_ratio:.2e}")
+    null_ratio = float(p_e[len(xg_e) // 2] / np.max(p_e))
+    extra_q = ""
+    if H_e == 3000.0:
+        g_q5 = stokes_mu_eigs(k_e, mu_e, H_e, q=0.5, M=M_e)
+        rd_q = abs(g_q5 - g_sin_e) / g_sin_e
+        extra_q = f", |g(q=0.5)-g(q=0)|/g={rd_q:.2e}"
+        assert rd_q < 5e-4
+    print(f"  H_eff={H_e:4.0f}: mu={mu_e:.4f}, k={k_e:.4f} | g_sin={g_sin_e:.6f} vs C_parab*H^(-1/3)={g_par_e:.6f} (diff={100*rd_e:.2f}%, {g_sin_e/g_2d_e:.3f}x 2D) | crest_frac={f_crest:.4f}, |bx(0)/bx_pk|^2={null_ratio:.2e}{extra_q}")
     assert rd_e < 0.05 and f_crest > 0.98 and null_ratio < 0.02
-# Direct 3D growth-rate comparison gamma_3D(theta_opt) vs gamma_2D(0) at b_g=1, 2
 for bg3 in (1.0, 2.0):
     c_inf = bg3 / np.sqrt(1.0 + bg3 * bg3)
     row_3d = []
@@ -587,10 +756,77 @@ for bg3 in (1.0, 2.0):
         eps3 = min(0.75, (Ht_opt / (H3 * c_inf))**(2.0 / 3.0))
         mu3 = 1.0 - eps3; th3 = np.arctan(mu3 / bg3); c3 = np.cos(th3)
         k3 = kh_opt / np.sqrt(eps3)
-        g3d = c3 * stokes_mu_eigs(k3, mu3, H3 * c3, M=M3)
+        g3d = c3 * stokes_mu_eigs(k3, mu3, H3 * c3, q=0.0, M=M3)
         row_3d.append(f"H={H3:.0f}: {g3d:.5f}/{g2d3:.5f} ({g3d/g2d3:.3f}x, th={np.degrees(th3):.1f}deg)")
     print(f"  3D oblique vs 2D (b_g={bg3:.0f}): " + " | ".join(row_3d))
 assert C_parab > 0.47 and C_parab < 0.49
+
+# 1B-iv: Guide-field Floquet subharmonic (q != 0) extension — non-resonant instability for 1 <= |mu| < mu_max
+print("1B-iv. Guide-field Floquet subharmonic (q=0.5, period 4*pi) extension & non-resonant instability island:")
+def Hcrit_q05_min(mu, M=20):
+    ks = np.geomspace(0.01, 0.7, 16)
+    hs = [H_eff_crit_mu_at_k(kv, mu, q=0.5, M=M) for kv in ks]
+    im = int(np.argmin(hs))
+    if not np.isfinite(hs[im]):
+        return np.inf, np.nan
+    res = minimize_scalar(lambda kv: H_eff_crit_mu_at_k(kv, mu, q=0.5, M=M),
+                          bounds=(ks[max(0, im - 1)], ks[min(len(ks) - 1, im + 1)]),
+                          method='bounded', options={'xatol': 1e-4})
+    return float(res.fun), float(res.x)
+
+q05_row = []
+for mu_f in (0.0, 0.2736, 0.5, 0.8, 1.0, 1.1, 1.2, 1.3, 1.35):
+    hf, kf = Hcrit_q05_min(mu_f, M=20)
+    q05_row.append(f"mu={mu_f:.2f}:{'inf' if not np.isfinite(hf) else f'{hf:.3f}(k={kf:.3f})'}")
+    if np.isfinite(hf):
+        assert hf > np.sqrt(2.0) + 0.3
+print("  H_eff,crit^(q=0.5)(mu): " + " | ".join(q05_row))
+
+# Exact k->0+ non-resonant upper cutoff mu_max at q=0.5 and resistive-timescale scaling H*gamma -> const
+def k0_has_root_q(mu, q=0.5, M=32):
+    ms = np.arange(-M, M + 1, dtype=float); n = len(ms)
+    kap = ms + q; D = -(kap**2); invD = 1.0 / D
+    S_mat = np.zeros((n, n), dtype=complex)
+    for j in range(n - 1):
+        S_mat[j + 1, j] = -0.5j; S_mat[j, j + 1] = +0.5j
+    F = S_mat + mu * np.eye(n)
+    K0 = -(invD**2)[:, None] * ((F * D[None, :] + S_mat) @ (invD[:, None] * F))
+    ev = eigvals(K0)
+    rp = ev[(np.abs(ev.imag) < 1e-8) & (ev.real > 1e-12)].real
+    return len(rp) > 0
+
+mu_lo, mu_hi = 1.33, 1.35
+for _ in range(25):
+    mu_mid = 0.5 * (mu_lo + mu_hi)
+    if k0_has_root_q(mu_mid, q=0.5, M=32):
+        mu_lo = mu_mid
+    else:
+        mu_hi = mu_mid
+mu_max_q05 = 0.5 * (mu_lo + mu_hi)
+# Verify non-resonant mu=1.05, q=0.5 directly in full 4-field 3D MHD matrix across Pm=1, 10, 100
+th_105 = np.arctan(1.05 / 2.0); c_105 = np.cos(th_105)
+nr_checks = []
+for Pm_nr in (1.0, 10.0, 100.0):
+    g_nr = float(np.max(full_3d_4field_eigs(0.16, th_105, (6.0 / c_105) * np.sqrt(Pm_nr), Pm_nr, b_g=2.0, q=0.5, M=22)[0].real)) / c_105
+    assert g_nr > 1e-3
+    nr_checks.append(f"Pm={Pm_nr:.0f}:{g_nr:+.4e}")
+# Verify resistive scaling H_eff * gamma_tilde -> const at mu=1.20, q=0.5, H*k=1.2
+g_nr_100 = float(np.max(floquet_2d_all_parities_eigs(1.2 / 100.0, 100.0, 10.0, q=0.5, mu=1.20, M=26).real))
+g_nr_1000 = float(np.max(floquet_2d_all_parities_eigs(1.2 / 1000.0, 1000.0, 10.0, q=0.5, mu=1.20, M=26).real))
+assert abs(1000.0 * g_nr_1000 - 100.0 * g_nr_100) / (1000.0 * g_nr_1000) < 0.02
+print(f"  Non-resonant subharmonic cutoff mu_max(q=0.5)={mu_max_q05:.5f} | 4-field check (mu=1.05, H_eff=6, k=0.16): " + ", ".join(nr_checks))
+print(f"  Resistive-timescale check (mu=1.20, q=0.5, H*k=1.2, Pm=10): H*gamma_tilde(H=100)={100*g_nr_100:.6f}, (H=1000)={1000*g_nr_1000:.6f} (gamma ~ H^-1)")
+
+# Complex-gamma spectral check at H_eff = sqrt(2) across nonzero guide field (mu, q, k, Pm)
+worst_bg = -1e9
+for mu_c in (0.1, 0.3, 0.5, 0.8, 1.05):
+    for q_c in (0.0, 0.25, 0.5):
+        for k_c in (0.02, 0.15, 0.40):
+            for Pm_c in (0.1, 1.0, 10.0, 100.0):
+                ev_b = floquet_2d_all_parities_eigs(k_c, H_s2, Pm_c, q=q_c, mu=mu_c, M=12)
+                worst_bg = max(worst_bg, float(np.max(ev_b.real)))
+print(f"  Guide-field complex-gamma Floquet stability scan at H_eff=sqrt(2): max_Re(gamma)={worst_bg:+.4e} < 0")
+assert worst_bg < 0.0
 
 # =============================================================================
 # PART 2: EXACT FINITE-(Rm, Pm) CROSSOVER MAP & OPPOSITE-SIGN DISTORTION
@@ -642,7 +878,6 @@ for Rm, Pm in [
     if Pm >= 1000.0:
         assert abs((ae + be) - 0.5) < 1.0 / Pm
 
-# Exact +-0.01 absolute convergence check (|alpha - 0.30| < 0.01 and |beta - 0.20| < 0.01)
 y_c, _ = solve_k_tear(1e7, 100.0, Lambda=1.0, N=250)
 yp_c, _ = solve_k_tear(1e7 * np.exp(eps_fd), 100.0, Lambda=1.0, N=250)
 ym_c, _ = solve_k_tear(1e7 * np.exp(-eps_fd), 100.0, Lambda=1.0, N=250)
@@ -904,8 +1139,7 @@ def run_full_mhd_2d(H, Pm, Nx=96, Ny=64, eps_init=4e-3):
     sPm = np.sqrt(Pm)
     return g_lin * sPm, (t_50 - t_din) / sPm, kr_pk, kJ_pk, J_X_pk, jtx_m, jty_m
 
-# 3A: Direct nonlinear Stokes-MHD scaling across H = 15, 30, 60, 120
-print("3A. Exact RKC2 nonlinear 2D Stokes-MHD tearing of B_0=sin(x) (initial k_rev=1/sqrt(3)=0.5774):")
+print("3A. Exact RKC2 nonlinear 2D Stokes-MHD tearing of prescribed B_0=sin(x) (initial k_rev=1/sqrt(3)=0.5774):")
 print(f"{'H':>5s} {'grid':>8s} {'g_lin':>8s} {'err_g':>8s} {'tau50':>6s} {'t50*g':>6s} {'kr_50':>6s} {'kr_pk':>6s} {'kJ_pk':>6s} {'J_X':>6s} {'del_X':>7s} {'E_rec':>7s} {'Enu/Eet':>7s} {'npk':>3s} {'jtx50':>7s} {'jty50':>7s}")
 st_res = []
 for H, Nx, Ny in [(15.0, 128, 96), (30.0, 160, 112), (60.0, 192, 144), (120.0, 256, 192)]:
@@ -918,7 +1152,6 @@ for r in st_res:
     print(f"  H={r['H']:3.0f}: E_src/E_eta={r['Esrc_Eet']:.3f}, total Enu/Eet={r['Enu_Eet']:.4f}, net Ohmic (E_eta-E_src)/(-dE_B)={r['f_eta_net']:.4f}, net Enu/(E_eta-E_src)={r['Enu_Eet_net']:.4f}, ebal_err={r['ebal_err']:.2e}")
 assert st_res[0]['f_eta_net'] < st_res[1]['f_eta_net'] < st_res[2]['f_eta_net'] < st_res[3]['f_eta_net'] and st_res[3]['f_eta_net'] > 0.70
 
-# Pairwise scaling exponents across H = 30 -> 60 -> 120
 dlH_30_120 = np.log(120.0 / 30.0)
 sig_tau = np.log(st_res[3]['tau50'] / st_res[1]['tau50']) / dlH_30_120
 th_kr = np.log(st_res[3]['kr_pk'] / st_res[1]['kr_pk']) / dlH_30_120
@@ -926,7 +1159,6 @@ p_JX = np.log(st_res[3]['J_X'] / st_res[1]['J_X']) / dlH_30_120
 print(f"Measured H=30->120 exponents: tau50 ~ H^{sig_tau:.3f} (lin=3/7=0.429, SP=4/7=0.571), kr_pk ~ H^{th_kr:.3f} (SP=3/14=0.214), J_X ~ H^{p_JX:.3f}")
 assert sig_tau > 0.55 and st_res[3]['tau50_g'] > 1.7 * st_res[0]['tau50_g'] and st_res[3]['kr_pk'] > 2.7 * (1.0 / np.sqrt(3.0))
 
-# 3B: Full finite-Pm 2D nonlinear viscoresistive MHD (WITH inertia) convergence to Stokes-MHD at H=30
 print("3B. Full 2D nonlinear viscoresistive MHD (with inertia) -> Stokes-MHD at H=30 (96x64):")
 print(f"{'Pm':>7s} {'g_hat':>8s} {'tau50_h':>8s} {'kr_pk':>8s} {'kJ_pk':>8s} {'J_X_pk':>8s} {'jtx':>8s} {'jty':>8s}")
 r_st30 = st_res[1]
@@ -936,7 +1168,6 @@ for pm in (1.0, 3.0, 10.0, 30.0):
 print(f"{'Stokes':>7s} {r_st30['g_lin']:8.5f} {r_st30['tau50']:8.3f} {r_st30['kr_pk']:8.4f} {r_st30['kJ_pk']:8.4f} {r_st30['J_X']:8.3f} {r_st30['jtx']:8.1e} {r_st30['jty']:8.1e}")
 assert abs(krp - r_st30['kr_pk']) / r_st30['kr_pk'] < 0.01 and abs(jxp - r_st30['J_X']) / r_st30['J_X'] < 0.02
 
-# 3C: Live unforced (P_src = 0) nonlinear 2D Stokes-MHD PDE verification at H = 30, 60
 def run_stokes_2d_unforced(H, Nx, Ny, eps_init=1e-2, stop_frac=0.80, dt_fac=0.010, cfl=0.09):
     """Exact unforced (P_src == 0) 2D nonlinear Stokes-MHD run verifying -dE_B = E_eta + E_nu to <1e-6."""
     g_lin, k_max = find_max_stokes(H, N=500)
@@ -1048,10 +1279,11 @@ for Hu, Nxu, Nyu in [(30.0, 128, 96), (60.0, 160, 112)]:
 assert unf_res[1]['kr_pk'] > 2.1 * (1.0 / np.sqrt(3.0)) and unf_res[1]['del_X'] < 0.25 and unf_res[1]['J_X_over_B'] > 4.0
 
 # =============================================================================
-# PART 4: THEOREMS 3 & 4 — EXACT 3D MHD BOX IDENTITY & POLARIZATION THEOREM
+# PART 4: THEOREMS 3 & 4 — EXACT 3D MHD BOX IDENTITY, POLARIZATION THEOREM &
+#         DISSIPATION-BUDGET-CONSISTENT SECTOR II BOUNDS
 # =============================================================================
 print("\n" + "=" * 78)
-print("[4] THEOREMS 3 & 4: EXACT 3D MHD BOX-AVERAGE & POLARIZATION IDENTITIES")
+print("[4] THEOREMS 3 & 4: 3D POLARIZATION IDENTITY & DISSIPATION-BUDGET AUDIT")
 print("=" * 78)
 
 N3 = 32
@@ -1103,14 +1335,12 @@ def diag_3d(Bx, By, Bz):
     ierr = abs((kr / kj)**2 - s2 * cbj / kap)
     return kr, kbdj, kj, s2, cbj, kap, ierr
 
-# Exact polarization identity check: direct (B0 = e_y, dJ = curl dB) -> machine precision!
 dBx, dBy, dBz, E0, c1, c2 = make_3d_divfree(1.0, 1.0)
 fac = 1.0 / np.sqrt(E0)
 dBx_k, dBy_k, dBz_k = np.fft.fftn(dBx * fac), np.fft.fftn(dBy * fac), np.fft.fftn(dBz * fac)
 dJx = np.fft.ifftn(1j * (KY3 * dBz_k - KZ3 * dBy_k)).real
 dJy = np.fft.ifftn(1j * (KZ3 * dBx_k - KX3 * dBz_k)).real
 dJz = np.fft.ifftn(1j * (KX3 * dBy_k - KY3 * dBx_k)).real
-# B0 = e_y => B0 x dJ = (dJz, 0, -dJx), B0 . dJ = dJy
 act_bxj2 = float(np.mean(dJz * dJz + dJx * dJx))
 act_bdj2 = float(np.mean(dJy * dJy))
 pred_bxj2 = float(np.sum(K2_3 * np.abs(c2 * fac)**2 + KY3**2 * np.abs(c1 * fac)**2)) / (N3**6)
@@ -1121,7 +1351,6 @@ _, _, _, _, _, _, ie1 = diag_3d(dBx * fac * 1e-3, 1.0 + dBy * fac * 1e-3, dBz * 
 print(f"Exact 3D polarization theorem (N=32^3, div-free dB): <|B0 x dJ|^2> rel_diff={rd_bxj:.2e}, <|B0 . dJ|^2> rel_diff={rd_bdj:.2e}, box_id_err={ie1:.2e}")
 assert rd_bxj < 1e-14 and rd_bdj < 1e-14 and ie1 < 1e-15
 
-# Fold B0 = sqrt(2) sin(x) e_y + 15%-energy sub-fold cascade (k in [4, 12], alpha = 5/3)
 B0y = np.sqrt(2.0) * np.sin(X3)
 kr0, _, kj0, _, _, kap0, ie0 = diag_3d(np.zeros_like(X3), B0y, np.zeros_like(X3))
 print(f"3D sinusoidal fold (k_rev0={kr0:.4f}=1/sqrt(3)) + 15%-energy sub-fold cascade (k in [4,12]):")
@@ -1136,6 +1365,33 @@ for lbl, aA, aS, kpc in [
     print(f"  {lbl:32s}: k_rev={kr:.4f} ({kr/kr0:.2f}x), k_B.J={kbdj:.4f}, k_J={kj:.4f}, sin^2(th)={s2:.3f}, id_err={ierr:.1e}")
     assert ierr < 1e-15
 
+# 4B: Exact Ohmic-dissipation-budget audit of withdrawn vs repaired Sector II scalings
+print("4B. Exact Ohmic dissipation budget audit (eps_M,slow / (U^3/L) and k_rev^slow / Rm^(1/2)) at Re=1e6, f_s=1, a_A=1:")
+# Each entry: (label, alpha, p_kmin_Re, p_kmin_Pm, p_kcut_Re, p_kcut_Pm, consistent)
+budget_cases = [
+    ("WITHDRAWN sub-k* a=5/3 @k_nu",     Fraction(5, 3),  Fraction(3, 10), Fraction(1, 2), Fraction(3, 4), Fraction(0, 1), False),
+    ("WITHDRAWN sub-k* a=3/2 @k_nu",     Fraction(3, 2),  Fraction(3, 10), Fraction(1, 2), Fraction(3, 4), Fraction(0, 1), False),
+    ("WITHDRAWN outer a=3/2 @Re^(3/4)",  Fraction(3, 2),  Fraction(0, 1),  Fraction(0, 1), Fraction(3, 4), Fraction(0, 1), False),
+    ("REPAIRED outer a=5/3 @Re^(3/4)",   Fraction(5, 3),  Fraction(0, 1),  Fraction(0, 1), Fraction(3, 4), Fraction(0, 1), True),
+    ("REPAIRED outer a=3/2 @Re^(2/3)",   Fraction(3, 2),  Fraction(0, 1),  Fraction(0, 1), Fraction(2, 3), Fraction(0, 1), True),
+    ("REPAIRED sub-k* a=19/9 @k_nu",     Fraction(19, 9), Fraction(3, 10), Fraction(1, 2), Fraction(3, 4), Fraction(0, 1), True),
+    ("REPAIRED sub-k* a=19/9 @k_eta,tr", Fraction(19, 9), Fraction(3, 10), Fraction(1, 2), Fraction(3, 4), Fraction(1, 2), True),
+]
+for lbl, alp, pk0_Re, pk0_Pm, pkc_Re, pkc_Pm, is_ok in budget_cases:
+    pref = (alp - 1) / (3 - alp)
+    p_Re_k2 = (alp - 1) * pk0_Re + (3 - alp) * pkc_Re
+    p_Pm_k2 = (alp - 1) * pk0_Pm + (3 - alp) * pkc_Pm
+    p_Re_eps = p_Re_k2 - 1
+    p_Pm_eps = p_Pm_k2 - 1
+    eps_pm1 = float(pref) * (1e6)**float(p_Re_eps)
+    kr_over_rm05_pm1 = np.sqrt(eps_pm1)
+    eps_pm100 = float(pref) * (1e6)**float(p_Re_eps) * (100.0)**float(p_Pm_eps)
+    print(f"  {lbl:34s}: k_rev~Re^({p_Re_k2/2})Pm^({p_Pm_k2/2}) | eps_M~({pref})Re^({p_Re_eps})Pm^({p_Pm_eps}) | Pm=1: eps={eps_pm1:6.3f}, kr/Rm^.5={kr_over_rm05_pm1:5.3f} | Pm=100: eps={eps_pm100:.4f}")
+    if is_ok:
+        assert p_Re_eps <= 0 and p_Pm_eps <= 0 and p_Re_k2 <= 1 and p_Pm_k2 <= 1
+    else:
+        assert p_Re_eps > 0 and eps_pm1 > 1.5
+
 # =============================================================================
 # PART 5: QUANTITATIVE FORENSIC AUDIT OF GKS22 (2022) FIGS. 8, 9, 11 & TABLE I
 # =============================================================================
@@ -1143,9 +1399,6 @@ print("\n" + "=" * 78)
 print("[5] QUANTITATIVE AUDIT OF GKS22 (PRX 12, 041027) FIGS. 8, 9, 11 & TABLE I")
 print("=" * 78)
 
-# Cross-panel verified digitized GKS22 dataset:
-# (run, Ngrid, Pm, Re_sat, Rm_sat, u_sat, B_sat, k_BxJ, err_k, epsK_over_epsM)
-# Fig. 8 Panel (a) vs (b) agreement <= 0.44% (median 0.10%); Fig. 11 Panel (a) vs (b) <= 0.34%.
 GKS22_DATA = [
     ('a1', 280,   1,   920.0,   920, 0.12, 0.06,  6.834, 0.06, 0.3937),
     ('a2', 280,  10,    76.0,   760, 0.10, 0.07,  5.550, 0.20, 1.0963),
@@ -1177,7 +1430,6 @@ GKS22_DATA = [
 ]
 DMAP = {r[0]: r for r in GKS22_DATA}
 
-# 5A: Pairwise beta_meas within 2240^3 (holding alpha=0.3 fixed, as in GKS22 Fig. 8b)
 print("5A. Pairwise Pm-exponent beta_meas of k_BxJ / Rm^(3/10) within 2240^3 (d1-d4):")
 for r1n, r2n in [('d1', 'd2'), ('d2', 'd3'), ('d3', 'd4')]:
     r1, r2 = DMAP[r1n], DMAP[r2n]
@@ -1189,7 +1441,6 @@ for r1n, r2n in [('d1', 'd2'), ('d2', 'd3'), ('d3', 'd4')]:
     z_02 = (0.20 - beta_m) / sig_b
     print(f"  {r1n}->{r2n} (Pm={r1[2]:3d}->{r2[2]:3d}, Re={r1[3]:5.0f}->{r2[3]:4.0f}): q={q1:.4f}->{q2:.4f}, beta_meas={beta_m:+.4f}+-{sig_b:.4f} ({z_02:+.1f} sigma from +0.20)")
 
-# 5B: Weighted (WLS) and Unweighted (OLS) model comparisons
 def fit_pl(rows, fix_a=None, fix_b=None, weighted=True):
     y = np.array([np.log(r[7]) for r in rows])
     sig = np.array([r[8] / r[7] for r in rows])
@@ -1229,19 +1480,16 @@ for lbl, flt in [
 assert fit_pl([DMAP[k] for k in ('d1', 'd2', 'd3')], 0.3, 0.2, True)[2] > 140.0
 assert fit_pl([DMAP[k] for k in ('d1', 'd2', 'd3')], 0.3, 0.0, True)[2] < 2.5
 
-# 5C: Model-independent matched-Re Stokes-invariance test (k_rev / Rm^{1/2} must depend ONLY on Re!)
 print("\n5C. Model-independent matched-Re Stokes-invariance test (k/Rm^.5 ratio vs Stokes Re^-.2):")
 for r1n, r2n in [('c2', 'd3'), ('c2d', 'd3'), ('b2', 'c3'), ('a2', 'c4'), ('b3', 'c6'), ('b4', 'c7')]:
     r1, r2 = DMAP[r1n], DMAP[r2n]
     y1, y2 = r1[7] / np.sqrt(r1[4]), r2[7] / np.sqrt(r2[4])
     print(f"  {r1n:>3s} (Re={r1[3]:6.1f}, Pm={r1[2]:3d}) vs {r2n:>3s} (Re={r2[3]:6.1f}, Pm={r2[2]:3d}): k/Rm^.5 = {y1:.4f} vs {y2:.4f} | obs_ratio={y2/y1:.3f} vs Stokes={(r2[3]/r1[3])**(-0.2):.3f}")
 
-# Resolution jumps at fixed (nu, eta)
 q_b2, q_b2d = DMAP['b2'][7] / DMAP['b2'][4]**0.3, DMAP['b2d'][7] / DMAP['b2d'][4]**0.3
 q_c2, q_c2d = DMAP['c2'][7] / DMAP['c2'][4]**0.3, DMAP['c2d'][7] / DMAP['c2d'][4]**0.3
 print(f"Resolution jumps at fixed (nu, eta), Pm=10: b2->b2d +{100*(q_b2d/q_b2 - 1):.1f}%, c2->c2d +{100*(q_c2d/q_c2 - 1):.1f}% in k_BxJ/Rm^.3")
 
-# 5D: Exact 6th-order sinusoidal tearing evaluation + Fig. 11 energy-balance G_struct on 2240^3 (d1-d4) & Fig. 9 k_u check
 print("\n5D. Exact 6th-order tearing y_tear (Lambda=1, Table I alpha_A) & Fig. 11 G_struct on d1-d4:")
 print(f"{'run':>4s} {'Pm':>4s} {'Re':>6s} {'Rm':>6s} {'aA':>5s} {'f_eta':>6s} {'G_str':>8s} {'Pm/Re^.4':>8s} | {'k_obs':>6s} {'y_tear':>7s} {'k/y_t':>6s} {'H_lam':>7s}")
 for rn in ('d1', 'd2', 'd3', 'd4'):
@@ -1253,16 +1501,12 @@ for rn in ('d1', 'd2', 'd3', 'd4'):
     H_l = aA * r[4] / (yt * np.sqrt(r[2]))
     print(f"{rn:>4s} {r[2]:4d} {r[3]:6.0f} {r[4]:6d} {aA:5.3f} {f_eta:6.4f} {G_str:8.5f} {r[2]/r[3]**0.4:8.3f} | {r[7]:6.3f} {yt:7.2f} {r[7]/yt:6.4f} {H_l:7.2f}")
 
-# Fig. 9 energy-conservation check for k_u(d2)/k_u(b2)
 f_b2 = 1.0 / (1.0 + DMAP['b2'][9])
 f_d2 = 1.0 / (1.0 + DMAP['d2'][9])
 ku_ratio_pred = np.sqrt(((1.0 - f_d2) * DMAP['d2'][3]) / ((1.0 - f_b2) * DMAP['b2'][3]))
 print(f"Fig. 9 energy-balance k_u(d2)/k_u(b2): sqrt((1-f_eta)*Re) predicts {ku_ratio_pred:.2f}x (observed Fig. 9: 20.5/3.75 = {20.5/3.75:.2f}x)")
 
-# 5E: Complete 4-Sector (Re, Pm) Asymptotic Phase Diagram & Classification of All 33 Published DNS Runs
 print("\n5E. Complete 4-sector (Re, Pm) phase diagram & classification of 27 GKS22 + 6 Schekochihin et al. (2004) S1-S6 runs:")
-# Schekochihin et al. (2004, ApJ 612, 276, Table 1; Re = u_rms / (2*pi*nu)):
-# (run, Ngrid, Pm, Re, <u^2>, <B^2>, k_BxJ/(2*pi), k_BdJ/(2*pi))
 S04_DATA = [
     ('S1-sat', 128,   50, 2.0, 0.39, 0.13, 2.8, 0.95),
     ('S2-sat', 128,  125, 1.9, 0.36, 0.20, 3.6, 1.20),
@@ -1272,7 +1516,7 @@ S04_DATA = [
     ('S6-sat', 256, 2500, 1.8, 0.32, 0.43, 9.6, 3.00),
 ]
 H_C_PLASM = 1e4
-RE_PLASM = H_C_PLASM**(11.0 / 8.0)  # 3.162e5 (collapsed-SP plasmoid onset = k_NL=k_rec crossover)
+RE_PLASM = H_C_PLASM**(11.0 / 8.0)
 print(f"Exact boundaries (Lambda=1): Sector I (aA^2*Re < Phi_min={Phi_min:.2f}) | Sector II (Pm < Re^0.9; IIa Pm < Re^0.4, IIb Re^0.4<=Pm<Re^0.9) | Sector III (Pm >= Re^0.9, {Phi_min:.2f} <= aA^2*Re < {RE_PLASM:.2e}) | Sector IV (aA^2*Re >= {RE_PLASM:.2e})")
 
 def classify_4sector(Re, Pm, aA2, Lam=1.0):

@@ -34,8 +34,9 @@ PILLAR (B): EXCLUSIVE TWO-BODY B -> K anti-K l nu PARTIAL-WAVE BUDGET (M < 1.7 G
    B(B+ -> (KK)_{I=0,S} l+ nu) = (1.86 +1.28 -0.98) x 10^-6  (B0 = 0)
 
 2. I=1, S-wave (a_0(980) -> K Kbar, Shi-Meissner 2103.12977 + Flatte):
-   R_B(KK/pi eta) across 5 Flatte fits: [0.1203, 0.2826] (kinematic suppression R_B/R_flat = 0.8793; uChPT Fit1: 0.3976)
-   B(B0 -> (a0- -> K- K0) l+ nu) = (12.09 +- 5.07) x 10^-6; B+ = (6.53 +- 2.74) x 10^-6
+   R_B(KK/pi eta) across 5 primary-source Flatte fits: ['KLOE:0.2462', 'KLOE:0.2540', 'Crystal:0.2414', 'Crystal:0.3174', 'BESIII:0.2482']
+   Range [0.2414, 0.3174], midpoint=0.2794+-0.0380 (kinematic supp R_B/R_flat=0.8819; uChPT Fit1: 0.3976)
+   B(B0 -> (a0- -> K- K0) l+ nu) = (16.76 +- 3.00) x 10^-6; B+ = (9.05 +- 1.62) x 10^-6
 
 3. I=0, P-wave (phi(1020) -> K Kbar via omega-phi mixing):
    Phase-space ratio Gamma(B->phi)/Gamma(B->omega) = 0.6855, B(phi->KK) = 0.8374
@@ -56,13 +57,13 @@ PILLAR (B): EXCLUSIVE TWO-BODY B -> K anti-K l nu PARTIAL-WAVE BUDGET (M < 1.7 G
    B(B0 -> a2-(->K- K0) l+ nu) = (5.05 +- 2.07), B+ = (2.73 +- 1.12) x 10^-6
 
 ==> TOTAL 2-body B -> K Kbar l nu (M_KK < 1.7 GeV):
-    B+          = (1.58 +- 0.34) x 10^-5
-    B0          = (2.01 +- 0.56) x 10^-5  (B0/B+ = 1.27)
-    Isospin avg = (1.79 +- 0.44) x 10^-5  (0.97% of incl. B->X_u l nu)
+    B+          = (1.83 +- 0.26) x 10^-5
+    B0          = (2.47 +- 0.38) x 10^-5  (B0/B+ = 1.35)
+    Isospin avg = (2.15 +- 0.31) x 10^-5  (1.17% of incl. B->X_u l nu)
     Strictly data-driven subset (f2 + I=1 P + phi): avg = (3.79 +- 1.05) x 10^-6
 
 ==============================================================================
-PILLAR (C): UNFOLDED NON-STRANGE TAU SPECTRAL AUDIT vs BELLE II PYTHIA (gamma_s=0.30)
+PILLAR (C.1): UNFOLDED TAU SPECTRAL DATA & (I, J^PC) INCLUSIVE UNCERTAINTY BUDGET
 ==============================================================================
 [Check C.1] ALEPH sum(dB_VA) = 0.5112 (V=0.3175, A=0.1937); <v1+a1>_[2.2,3.0] = 1.1641
 [Check C.2] Belle 1001.0083 T3 norm = 0.999974, peak M = 1.495 GeV, mean M = 1.5168 GeV
@@ -81,25 +82,74 @@ s in [1.0, 3.0] (Belle M_X^2)        2.2833    0.60%     5.01%   5.61+-0.32%    
 [Check C.3] Belle 2107.13855 unfolded B->X_u l nu (El>1 GeV): sum(M_X^2)=1.5681e-3, sum(M_X)=1.5796e-3
             M_X^2 fractions: [0,1]=29.0%, [1,2]=21.0%, [2,3]=29.7%, [3,4]=8.2%, [4,14]=12.1%
 
-Convolved tau-calibrated I=1 (V+A) benchmark in Belle M_X^2 < 3 GeV^2 (M_X < 1.732 GeV):
+Illustrative tau I=1 (V+A) convolution with Belle M_X^2 < 3 GeV^2 (M_X < 1.732 GeV):
   dB_KK(I=1, V+A; M_X<1.73) = 5.46 x 10^-5  (range [5.26, 6.00]e-5; w/ UL: 6.38e-5)
   Fraction of M_X < 1.73 GeV = 4.37% (range [4.21%, 4.80%]; fine M_X<1.8 check: 4.96%)
   Fraction of [1.0, 1.73] GeV = 6.86% (range [6.61%, 7.54%])
-  + J^P = 0+, 2+ (and phi) 2-body modes (absent in tau): +1.38 x 10^-5 (+1.10%)
-  [Benchmark] B+ -> f_1(1285)(->K Kbar pi) l+ nu (isospin-avg, E_l>1): [0.35, 0.69] x 10^-5 ([+0.28%, +0.55%])
-  ==> Combined M_X < 1.73 GeV benchmark (tau I=1 V+A + 2-body 0+/2+): 5.47% of M_X<1.73 GeV (8.60% of [1.0, 1.73] GeV)
 
-Audit of Belle II (2512.08056) PYTHIA 8 gamma_s = 0.30 +- 0.09:
-  Lund p_s(0.30)=0.1304, dp_s/p_s for +-0.09 = +25.1% / -27.1% (sym 26.1%)
-  Scaling PYTHIA 8 Monash (2603.25785, probStoUD=0.217 -> 8.5% hybrid, 10.5% DFN) by 1.333x:
-    -> gamma_s=0.30 implies 11.3% (hybrid) / 14.0% (DFN) -> B = 2.08 x 10^-4 (matches Belle II 'roughly 0.02%')
-  Kaon-veto inversion Fit 1 (1.7%)   : eta_V*f = 6.11% -> f_KK(PYTHIA) = [7.2%, 8.1%] (for eta_V in [0.75, 0.85])
-  Kaon-veto inversion Fit 2/3 (2.1%) : eta_V*f = 7.44% -> f_KK(PYTHIA) = [8.8%, 9.9%] (for eta_V in [0.75, 0.85])
-  Since 36.4% of M_X<1.73 GeV lies below 1.0 GeV, Fit 2 PYTHIA f_KK in [1.0, 1.7] GeV is [13.8%, 15.6%]!
+[Check C.4] ALEPH V vs A split: s in [1,2] V=29.1% / A=70.9%; s in [2,3] V=57.8% / A=42.2%
+            Sub-bin B-kernel check on tau 2+3-body: flat=(1.02%, 10.03%), lam32=(0.96%, 9.93%), V_pole=(0.89%, 9.86%)
 
-  Implied Fit 2 shift if f_KK = 5.47% vs PYTHIA 9.30% (at eta_V=0.8):
-    delta(Delta B)/Delta B = -3.20%,  delta(|V_ub|)/|V_ub| = -1.62%
+Non-double-counted (I, J^PC) partition of M_X < 1.732 GeV (w_I1=74.0%, w_I0=26.0%, open=63.64%):
+  I=1 non-tau anchors (a0=21.8%, a2=4.87%, b1=0/4/10%): weighted f = 5.84% / 7.91% / 11.01%
+  I=0 anchors (f0+f2+f1(1285)+h1(1170)+phi): known n nbar f = 5.10% (up to 18.0% w/ +1s f1(1420)/h1(1415) mix)
+  Near-threshold [1,2] GeV^2 resonance sum (2-body + f1(1285) + I=1 KKpi tail): 8.20% (vs 1.02% tau I=1 V+A alone)
+  B0 (PURE I=1)     : M_X<1.732 = 4.63% +1.55/-1.23%  (env [2.83%, 7.10%]; open 7.28% +2.43/-1.93%)
+  B+/B0 isospin avg : M_X<1.732 = 4.67% +2.08/-1.17%  (env [2.59%, 8.23%]; open 7.33% +3.27/-1.84%)
+  Partial BF (<1.73): (5.83 +2.60 -1.47) x 10^-5  (env [3.24, 10.28] x 10^-5)
 
 ==============================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY. Runtime: 2.32 s
+PILLAR (C.2): DIRECT PYTHIA 8.319 + BELLE II DFN / BIN-BY-BIN & OT HYBRID
+==============================================================================
+[Check C.5] Exact EvtVub DFN (N=1,000,000; mb=4.66, a=1.30, alpha_s=0.22):
+            Moments: <MX^2>=2.816 (2603.25785: 2.83), <MX^4>=12.08 (12.15), <q2>=6.661 (6.66), <El>=1.618 (1.62)
+            Acceptances: Fit1=86.72% (Belle II: 87%), Fit2=56.60% (57%), Fit3=31.30% (31%)
+
+Direct PYTHIA 8.319 isospin-averaged K Kbar(X) fractions by Belle II region & hybrid model:
+  Model: RawDFN
+   gamma_s | Full PS B(1e-4) |   Fit 1  (veto) |   Fit 2  (veto) |   Fit 3  (veto) |  MX>1.7
+     0.210 |   9.94%   1.829 |   9.32%   9.02% |   5.99%   5.88% |   4.83%   4.76% |  15.59%
+     0.217 |  10.30%   1.895 |   9.66%   9.34% |   6.20%   6.08% |   4.99%   4.91% |  16.17%
+     0.300 |  13.48%   2.480 |  12.67%  12.27% |   8.22%   8.07% |   6.64%   6.54% |  21.02%
+     0.390 |  16.68%   3.069 |  15.71%  15.22% |  10.37%  10.19% |   8.39%   8.27% |  25.74%
+  Model: BinByBin
+   gamma_s | Full PS B(1e-4) |   Fit 1  (veto) |   Fit 2  (veto) |   Fit 3  (veto) |  MX>1.7
+     0.210 |   9.05%   1.675 |   8.38%   8.09% |   4.59%   4.49% |   3.42%   3.35% |  15.59%
+     0.217 |   9.38%   1.736 |   8.70%   8.39% |   4.76%   4.65% |   3.54%   3.47% |  16.17%
+     0.300 |  12.25%   2.267 |  11.37%  10.99% |   6.28%   6.15% |   4.69%   4.60% |  21.02%
+     0.390 |  15.12%   2.798 |  14.06%  13.59% |   7.91%   7.74% |   5.91%   5.80% |  25.74%
+  Model: OT
+   gamma_s | Full PS B(1e-4) |   Fit 1  (veto) |   Fit 2  (veto) |   Fit 3  (veto) |  MX>1.7
+     0.210 |   9.47%   1.743 |   8.85%   8.55% |   5.25%   5.15% |   4.22%   4.14% |  15.59%
+     0.217 |   9.82%   1.807 |   9.17%   8.86% |   5.44%   5.33% |   4.36%   4.28% |  16.17%
+     0.300 |  12.83%   2.360 |  12.00%  11.61% |   7.19%   7.05% |   5.78%   5.69% |  21.02%
+     0.390 |  15.85%   2.916 |  14.86%  14.37% |   9.06%   8.89% |   7.30%   7.18% |  25.74%
+
+[Check C.6] Maximum pure kaon-veto acceptance-only systematic (eta_V=100%, gamma_s=0.30+-0.09):
+            RawDFN  : Fit1=3.53%, Fit2=2.34%, Fit3=1.88%  (Belle II Table VII: 1.7%, 2.1%, 2.1%)
+            BinByBin: Fit1=3.09%, Fit2=1.73%, Fit3=1.28%  (Belle II Table VII: 1.7%, 2.1%, 2.1%)
+            OT      : Fit1=3.30%, Fit2=2.01%, Fit3=1.61%  (Belle II Table VII: 1.7%, 2.1%, 2.1%)
+
+Differential PYTHIA 8 nonresonant u qbar fractions vs Belle M_X^2 & fine M_X windows:
+  Window             |  gs=0.21 | gs=0.217 |  gs=0.30 |  gs=0.39
+  M in [0.99,1.20]   |    5.82% |    5.95% |    8.10% |   10.36%
+  M in [1.20,1.50]   |    7.80% |    8.02% |   10.65% |   13.45%
+  M in [1.50,1.73]   |   11.05% |   11.58% |   15.21% |   18.90%
+  s in [1,2] GeV^2   |    6.48% |    6.64% |    8.91% |   11.34%
+  s in [2,3] GeV^2   |   10.72% |   11.17% |   14.72% |   18.34%
+  s in [3,4] GeV^2   |   13.05% |   13.62% |   17.82% |   21.92%
+  s in [4,14] GeV^2  |   17.89% |   18.50% |   23.89% |   29.22%
+  Nonres PYTHIA 8 (gs=0.217) on Belle M_X^2: M_X<1.732 = 5.91% (open 9.29%), Fit1 = 8.07%
+  Nonres PYTHIA 8 (gs=0.300) on Belle M_X^2: M_X<1.732 = 7.83% (open 12.31%), Fit1 = 10.59%
+
+[Check C.7] PYTHIA 8 (gamma_s=0.30) near-threshold [1.0, 1.3] GeV species & [1.7, 2.5] GeV migration:
+            B+: [1.0,1.3] K+K-=91.7%, K0K0bar=0.1% | [1.7,2.5] mean dMX=0.514 GeV, P(MX_rec<1.7|unveto K)=68.4%, P(MX_rec<1.7|KLKL)=100.0%
+            B0: [1.0,1.3] K+K-=4.2%, K0K0bar=4.2% | [1.7,2.5] mean dMX=0.654 GeV, P(MX_rec<1.7|unveto K)=69.9%, P(MX_rec<1.7|KLKL)=100.0%
+
+[Check C.8] Compatibility & Hybridization Sensitivity (gamma_s = 0.30):
+            Belle II BinByBin Fit 2 (6.28%) lies inside (I, J^PC) 1-sigma [3.50%, 6.75%] (env [2.59%, 8.23%])
+            OT vs BinByBin shift at fixed gamma_s=0.30: Fit 2 = +14.5% rel, Fit 3 = +23.4% rel
+
+==============================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY. Runtime: 31.09 s
 ==============================================================================

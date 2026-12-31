@@ -1,40 +1,52 @@
 #!/usr/bin/env python3
 """
-Self-contained verification script for Physics Commons Problem PC-004073:
+Self-contained verification script for Physics Commons Problem PC-004073 (Revision 1):
 "Large-order fugacity coefficients of the three-dimensional unitary Fermi gas"
 
 Uses ONLY Python 3 standard library, numpy, and scipy (no network, no external files).
+Sets single-threaded BLAS prior to importing numpy/scipy.
 Verifies:
   1. Exact Hirsch HS identity, strict positivity on z_dn = z_up^*, & unitary lattice coupling.
-  2. Exact q=1 polaron sector asymptotics:
-     - Static limit alpha -> 0^+ (Endo-Castin 2022, Eq. 29) & exact UFG flatness;
-     - Finite-alpha 1-pass continuum T-matrix polaron across alpha in {0.5, 1.0, 2.0};
-     - Direct Phi-derivable self-consistent Bold T-matrix test of C_pol = -beta*Sigma_up^{(1)}(0,0;-1).
+  2. Exact q=1 polaron sector asymptotics & static-impurity q>=2 Efimov obstruction:
+     - Static limit alpha -> 0^+ (q=1 subseries only, Endo-Castin 2022 Eqs. 27-29);
+     - Two-center static Born-Oppenheimer Lambert W_0(1) bound state & (1,2) Efimov threshold;
+     - Known UFG b_{p,1} flatness, finite-alpha 1-pass continuum T-matrix polaron (alpha in {0.5, 1.0, 2.0});
+     - Direct Phi-derivable Bold T-matrix variational identity C_pol = -beta*Sigma_up^{(1)}(0,0;-1) vs sqrt(eps) and FFT.
   3. Exact 1D & 2D Pemantle-Wilson asymptotics of the 1-loop / large-N NSR benchmark + negative-z BCS gap.
-  4. Full 2D spin-imbalanced self-consistent Bold T-Matrix (Luttinger-Ward):
-     - Exact sign recovery of b_{2,2} < 0, b_{3,2} > 0 and checkerboard pattern sgn(b_{p,q}) = (-1)^{max(p,q)-1};
+  4. Full 2D spin-imbalanced self-consistent Bold T-Matrix (Luttinger-Ward) model analysis:
+     - Quantitative comparison of Bold T-matrix b_{p,q} & total b_4 against exact/reference UFG values;
+     - Checkerboard sign pattern sgn(b_{p,q}) = (-1)^{max(p,q)-1} for all 16 sectors with 2 <= p+q <= 8;
      - Repulsive self-energy gapping on negative real rays (-r, -eta*r) for eta in {0.05, 0.10, 1.00};
-     - Opposite-sign polaron ghost-BEC singularity (+r1, -r2^*(r1)) inside |z_sigma| < 1 and R_2D(1) < 1;
-     - Polarized ray phase diagram (R_ray(eta), theta_*(eta)) across eta in (0, 1] & exact polarized EOS at z=7.0.
+     - Opposite-sign polaron ghost-BEC singularity (+r, -r) -> r_opp^{*,LW} ~ 0.683 < 1 & Delta B_{2m}(-1) < 0;
+     - Unaliased 1D ray Cauchy FFT (N1=32) polarized ray Pade poles [3/3], [4/4], [5/5], [6/6] across eta in (0, 1]
+       (diagnosing the 12x12 2D-FFT aliasing artifact at eta=0.50 and showing branch-cut inward drift to R_ray^LW(1) ~ 0.87);
+     - Exact positive-real Bold T-matrix polarized EOS at z = 7.0.
   5. Continuum-dispersion sign-problem-free determinantal AFMC (L=4 and L=5 finite-size scaling,
      beta=1.0, Ntau=10, 10-block error bars) confirming smoothness through z = -0.715 and z = -1.000.
-  6. Exact two-slit conformal mapping theorem, multi-point Pade extraction from b_1..b_5 + exact published
-     Rossi et al. (PRL 2018) Table S1 & pressure.txt, unpolarized 5th-order resummation to beta*mu = 2.25,
-     and polarized two-slit conformal resummation benchmark across eta in {0.10, 0.25, 0.50, 1.00}.
+  6. Costin-Dunne (arXiv:2108.01145, Eq. 21) two-slit conformal map equivalence & single-slit ceiling,
+     multi-point Pade extraction ([2/3], [3/3], [3/4], [4/3], [4/4]) from b_1..b_5 + exact published
+     Rossi et al. (PRL 2018) Table S1 & anc/pressure.txt, full unpolarized 5th-order resummation table
+     to beta*mu = 2.25, and polarized conformal resummation benchmark across eta in {0.10, 0.25, 0.50, 1.00}.
 """
+
+import os
+os.environ["OMP_NUM_THREADS"] = "1"
+os.environ["OPENBLAS_NUM_THREADS"] = "1"
+os.environ["MKL_NUM_THREADS"] = "1"
+os.environ["NUMEXPR_NUM_THREADS"] = "1"
 
 import time
 import numpy as np
 from scipy.fft import dst, fft, ifft
 from scipy.integrate import quad
 from scipy.optimize import brentq, least_squares
-from scipy.special import erf, gammaln
+from scipy.special import erf, gammaln, lambertw
 
 t_start = time.time()
 
 
 # ==============================================================================
-# SHARED HELPERS (PADE & TWO-SLIT CONFORMAL MAPPING)
+# SHARED HELPERS (PADE & COSTIN-DUNNE EQ. (21) TWO-SLIT CONFORMAL MAPPING)
 # ==============================================================================
 def exact_pade(coeffs, M, N):
     A = np.zeros((N, N))
@@ -50,7 +62,7 @@ def exact_pade(coeffs, M, N):
     return p, q
 
 
-def clean_nearest_pole(p, q):
+def clean_nearest_pole(p, q, min_res=1e-3):
     roots = np.roots(q[::-1])
     qprime = np.array([j * q[j] for j in range(1, len(q))])
     good = []
@@ -58,10 +70,10 @@ def clean_nearest_pole(p, q):
         num = sum(p[j] * (r**j) for j in range(len(p)))
         den = sum(qprime[j] * (r**j) for j in range(len(qprime)))
         res = abs(num / den) if abs(den) > 1e-14 else 0.0
-        if res > 1e-3 and not (abs(r.imag) < 1e-3 and r.real > 0.0):
-            good.append((abs(r), r))
+        if res > min_res and not (abs(r.imag) < 1e-3 and r.real > 0.0):
+            good.append((abs(r), r, res))
     good.sort(key=lambda x: x[0])
-    return good[0][1]
+    return good[0][1], good[0][2]
 
 
 def C_alpha(alpha):
@@ -69,7 +81,15 @@ def C_alpha(alpha):
 
 
 def zeta_of_w(w, alpha):
+    """Costin & Dunne (2021, arXiv:2108.01145, Eq. 21) two-slit conformal map with alpha = theta / pi."""
     return C_alpha(alpha) * w / (((1.0 - w)**(2.0 * alpha)) * ((1.0 + w)**(2.0 * (1.0 - alpha))))
+
+
+def costin_dunne_eq21(w, theta):
+    """Verbatim Eq. (21) of Costin & Dunne, arXiv:2108.01145."""
+    a = theta / np.pi
+    c_th = 4.0 * (a**a) * ((1.0 - a)**(1.0 - a))
+    return c_th * (w / ((1.0 + w)**2)) * (((1.0 + w) / (1.0 - w))**(2.0 * a))
 
 
 def w_of_z(z, R_star, alpha):
@@ -107,8 +127,6 @@ def conformal_series(c_z, R_star, alpha):
 # ==============================================================================
 def check_1_positivity_and_reinhardt():
     print("=== CHECK 1: Exact Hirsch HS Identity, Positivity on z_dn = z_up^* & Unitary Coupling ===")
-    # 1. Verify exact discrete Hirsch HS identity for all occupation numbers (n_up, n_dn) in {0, 1}^2:
-    #    exp(dtau * g * n_up * n_dn) = (2 * exp(dtau*g/2))^{-1} sum_{s=+-1} exp(-gamma*s) * exp((dtau*g/2 + gamma*s)*(n_up+n_dn))
     dtau_t = 0.1
     g_u = 5.045577
     gamma_t = np.arccosh(np.exp(0.5 * dtau_t * g_u))
@@ -121,8 +139,6 @@ def check_1_positivity_and_reinhardt():
             )
             assert abs(lhs - rhs) < 1e-14, f"Hirsch HS identity failed at ({n_up},{n_dn}): {lhs} vs {rhs}"
 
-    # 2. On an L=2 unitary lattice (V=8), verify det(I + z U[s]) * det(I + z^* U[s]) = |det(I + z U[s])|^2 >= 0
-    #    and strictly positive Z_V(r e^{i theta}, r e^{-i theta}) > 0 across theta in [0, pi], including theta = pi!
     L = 2
     V = L**3
     beta = 1.0
@@ -164,7 +180,6 @@ def check_1_positivity_and_reinhardt():
             min_weight = min(min_weight, Z_sample)
             assert Z_sample > 0.0
 
-    # 3. Verify discrete-time continuum-dispersion unitary coupling g_unitary(dtau)
     def g_unitary_cont(dt):
         ns_u = np.arange(1, 30000, dtype=float)
         xx = ns_u * dt
@@ -176,7 +191,7 @@ def check_1_positivity_and_reinhardt():
 
     g_01 = g_unitary_cont(0.1)
     assert abs(g_01 - 5.045577) < 1e-5
-    print(f"  Exact Hirsch HS identity verified to 1e-14 for all (n_up, n_dn) in {{0,1}}^2.")
+    print("  Exact Hirsch HS identity verified to 1e-14 for all (n_up, n_dn) in {0,1}^2.")
     print(f"  HS determinant product |det(I+zU)|^2 >= 0 verified across theta in [0, pi]; min Z_sample = {min_weight:.3e}")
     print(f"  Continuum-dispersion unitary coupling g_u(dtau=0.1) = {g_01:.6f}")
 
@@ -226,7 +241,6 @@ class BoldTMatrix2D:
         self.exp_u_w = np.exp(1j * self.tau_u[:, None] * self.omega_f[None, :])
         self.weights_u = self.wu_t * (2.0 * self.u_t)
 
-        # General-fugacity angular/momentum quadrature for |z| >= 0.99 (e.g. z > 1 degenerate EOS)
         ua, wua = np.polynomial.legendre.leggauss(8)
         self.ua = ua
         self.wua = 0.5 * wua
@@ -331,7 +345,6 @@ class BoldTMatrix2D:
                 qP = qv * P
                 med += wqf[iq] * np.log((A + qP) / (A - qP)) / P
             return vac + med
-        # General branch for |z_sigma| >= 0.995 (e.g. degenerate positive z > 1 or negative real z = -1.00)
         a_val = 0.25 * P2 + s
         sq_a = np.sqrt(a_val + 0j)
         tail = np.where(
@@ -431,7 +444,6 @@ class BoldTMatrix2D:
                 break
 
         if freeze_up:
-            # Evaluate exact first-order Sig_up = -G_dn * Gamma at converged (G_dn, Gamma)
             dG_dn_kt = self.w_to_tau_f(dG_dn_w)
             dG_dn_rt = self.k_to_r(dG_dn_kt)
             dG_dn_r0 = self.val_at_r0(dG_dn_kt)
@@ -464,7 +476,7 @@ class BoldTMatrix2D:
 
 
 # ==============================================================================
-# CHECK 2: EXACT q=1 POLARON SECTOR (STATIC, 1-PASS T-MATRIX & BOLD VARIATIONAL)
+# CHECK 2: EXACT q=1 POLARON SECTOR (STATIC, q>=2 EFIMOV OBSTRUCTION, 1-PASS & BOLD)
 # ==============================================================================
 class PolaronTMatrixAlpha:
     """1-pass (exact G_up = G_{0,up}) q=1 polaron T-matrix solver for mass ratio alpha = m_up / m_dn."""
@@ -611,16 +623,21 @@ class PolaronTMatrixAlpha:
 
 
 def check_2_polaron_q1():
-    print("\n=== CHECK 2: Exact q=1 Polaron Sector (Static, 1-Pass T-Matrix & Phi-Derivable Bold Variational Identity) ===")
-    # 1. Exact static limit (alpha -> 0^+, Endo-Castin 2022 Eq. 29): binom(1/2, p) ~ (-1)^{p-1} / (2*sqrt(pi)*p^{3/2})
+    print("\n=== CHECK 2: Exact q=1 Polaron Sector (Static q=1, q>=2 Efimov Obstruction, 1-Pass & Bold Variational) ===")
+    # 1. Exact static limit (z_dn -> 0 then alpha -> 0^+, Endo-Castin 2022 Eqs. 27-29): binom(1/2, p) ~ (-1)^{p-1}/(2*sqrt(pi)*p^{3/2})
     C_static = 1.0 / (2.0 * np.sqrt(np.pi))
     for p in [10, 50, 200]:
         bp_static = ((-1)**(p - 1)) * np.exp(gammaln(p - 0.5) - gammaln(p + 1.0) - np.log(2.0 * np.sqrt(np.pi)))
         ratio = ((-1)**(p - 1) * (p**1.5) * bp_static) / C_static
         assert abs(ratio - 1.0) < 1.5 / p
-    print(f"  Static limit (alpha->0^+, Endo-Castin 2022 Eq. 29): C_pol(0^+) = 1/(2*sqrt(pi)) = {C_static:.6f} verified.")
+    # Two-center static unitary Born-Oppenheimer root kappa*R = W_0(1) and (1,2) Efimov threshold alpha_c^{-1}:
+    w0 = float(lambertw(1.0).real)
+    assert abs(w0 * np.exp(w0) - 1.0) < 1e-15
+    alpha_12_min = 1.0 / 13.60697
+    print(f"  Static q=1 subseries (z_dn->0 then alpha->0^+, Endo-Castin 2022 Eqs. 27-29): C_pol(0^+) = 1/(2*sqrt(pi)) = {C_static:.6f}, |z_up| < 1.")
+    print(f"  Static q>=2 obstruction: two-center BO root kappa*R = W_0(1) = {w0:.6f} (W_0^2 = {w0**2:.6f}), (1,2) Efimov onset alpha < {alpha_12_min:.7f}.")
 
-    # 2. Known UFG equal-mass b_{p,1} (p=1..4) already exhibit flat p^{3/2}|b_{p,1}| ~ 0.96:
+    # 2. Known UFG equal-mass b_{p,1} (p=1..4):
     ufg_bp1 = [1.41421356, -0.35510298, 0.18374, -0.1196]
     scaled_ufg = [((-1)**(p - 1)) * (p**1.5) * ufg_bp1[p - 1] for p in range(1, 5)]
     print(f"  Known UFG (alpha=1) (-1)^(p-1) p^(3/2) b_{{p,1}} [p=1..4] = {[round(v, 4) for v in scaled_ufg]}")
@@ -684,9 +701,29 @@ def check_2_polaron_q1():
     C_dir_lw = np.linalg.lstsq(Xsb, sigs_b, rcond=None)[0][0]
     rel_diff = abs(C_dir_lw - C_sqrt_lw) / C_sqrt_lw
     assert rel_diff < 0.03, f"Variational identity mismatch in Bold T-matrix: {C_dir_lw} vs {C_sqrt_lw}"
+
+    # Independent 1D Cauchy FFT of Phi_1^{LW}(z_up) at z_dn = 0.005 (freeze_up=True):
+    b_fft_sol = BoldTMatrix2D(Nr=72, Rmax=16.0, Ntau=256, clustered_q=True)
+    Nfft_b = 32
+    r0_b = 0.65
+    ths_b = 2.0 * np.pi * np.arange(Nfft_b) / Nfft_b
+    vals_b = np.zeros(Nfft_b, dtype=complex)
+    for i in range(Nfft_b // 2 + 1):
+        rb = b_fft_sol.solve(np.log(r0_b) + 1j * ths_b[i], mu_dn, max_iter=100, mix=0.35, tol=1e-10, freeze_up=True)
+        assert rb['converged']
+        vb = (n0_dn + rb['dn_dn']) / z_dn
+        vals_b[i] = vb
+        if 0 < i < Nfft_b // 2:
+            vals_b[Nfft_b - i] = np.conj(vb)
+    bp1_lw = np.real(np.fft.fft(vals_b) / Nfft_b) / (r0_b ** np.arange(Nfft_b))
+    scaled_lw = [((-1)**(p - 1)) * (p**1.5) * bp1_lw[p] for p in range(1, 14)]
+    ps_lw = np.arange(8, 13, dtype=float)
+    C_fft_lw = float(np.polyfit(1.0 / ps_lw, scaled_lw[7:12], 1)[1])
+    assert abs(C_fft_lw - C_dir_lw) / C_dir_lw < 0.03
     print(
         f"  Phi-derivable Bold T-matrix (alpha=1, z_dn->0^+): Phi_1(-1)={cb[0]:+.4f}, "
-        f"C_pol(direct -beta*Sig_up^(1))={C_dir_lw:.4f} vs C_pol(sqrt(eps))={C_sqrt_lw:.4f} (diff={rel_diff*100:.2f}%!)"
+        f"C_pol(direct -beta*Sig_up^(1))={C_dir_lw:.4f} vs C_pol(sqrt(eps))={C_sqrt_lw:.4f} (diff={rel_diff*100:.2f}%), "
+        f"C_pol(FFT)={C_fft_lw:.4f}"
     )
 
 
@@ -742,9 +779,8 @@ def check_3_nsr_pemantle_wilson():
     C_1D = (np.sqrt(2.0) / 8.0) * ((-2.0 * gu) / cP)**1.5
     assert abs(r_star - 0.714861462029) < 1e-9
     assert abs(eta_tr - 0.289292520498) < 1e-9
-    print(f"  Exact r_*^NSR = {r_star:.12f}, eta_tr^NSR = {eta_tr:.12f}, C_1D^NSR = {C_1D:.8f}")
+    print(f"  Exact r_*^NSR = {r_star:.12f} (1/r_* = {1.0/r_star:.12f}), eta_tr^NSR = {eta_tr:.12f}, C_1D^NSR = {C_1D:.8f}")
 
-    # Verify negative-z BCS/MF ghost-superfluid gap turns on right at r_*^NSR (coth gap equation):
     def mf_gap_eq(Delta, r):
         mt = np.log(r)
 
@@ -762,7 +798,6 @@ def check_3_nsr_pemantle_wilson():
     assert abs(Delta_10 - 0.7320) < 0.002
     print(f"  Negative-z BCS/MF ghost-superfluid gap at z=-1.0: beta*Delta_MF = {Delta_10:.4f} (gaps out ideal z=-1)")
 
-    # Exact Hankel-contour 2D Cauchy FFT vs closed-form 2D Pemantle-Wilson formula:
     xq_h, wq_h = np.polynomial.legendre.leggauss(56)
     q_h = 4.0 * (xq_h + 1.0)
     wq_h = 4.0 * wq_h
@@ -845,12 +880,19 @@ def check_3_nsr_pemantle_wilson():
 
     b11_nsr = B_fft[1, 1].real / (r_fft**2)
     b21_nsr = B_fft[2, 1].real / (r_fft**3)
+    b31_nsr = B_fft[3, 1].real / (r_fft**4)
     b22_nsr = B_fft[2, 2].real / (r_fft**4)
+    b4_nsr = b31_nsr + 0.5 * b22_nsr - 4.0**(-2.5)
+    b41_nsr = B_fft[4, 1].real / (r_fft**5)
     b32_nsr = B_fft[3, 2].real / (r_fft**5)
+    db5_nsr = b41_nsr + b32_nsr
     assert abs(b11_nsr - np.sqrt(2.0)) < 1e-6, f"b11_nsr={b11_nsr}"
     assert abs(b21_nsr - (-2.0 / np.pi)) < 1e-6, f"b21_nsr={b21_nsr}"
-    assert b22_nsr > 0.41 and b32_nsr < -0.30
-    print(f"  NSR low-order: b_11={b11_nsr:+.8f}, b_21={b21_nsr:+.8f} (-2/pi), b_22={b22_nsr:+.5f} (wrong sign), b_32={b32_nsr:+.5f} (wrong sign)")
+    assert b22_nsr > 0.41 and b32_nsr < -0.30 and db5_nsr < -0.55
+    print(
+        f"  NSR low-order: b_11={b11_nsr:+.8f}, b_21={b21_nsr:+.8f} (-2/pi), b_31={b31_nsr:+.5f}, "
+        f"b_22={b22_nsr:+.5f}, b_41={b41_nsr:+.5f}, b_32={b32_nsr:+.5f}, b_4^NSR={b4_nsr:+.5f}, Delta b_5^NSR={db5_nsr:+.5f}"
+    )
 
     for (p, q) in [(5, 5), (7, 7), (9, 9), (10, 5), (12, 4)]:
         b_ex = B_fft[p, q].real / (r_fft**(p + q))
@@ -861,14 +903,14 @@ def check_3_nsr_pemantle_wilson():
 
 
 # ==============================================================================
-# CHECK 4: 2D BOLD T-MATRIX, POLARIZED RAY PHASE DIAGRAM & POLARIZED EOS
+# CHECK 4: 2D BOLD T-MATRIX MODEL ANALYSIS, UNALIASED RAY FFT & POLARIZED EOS
 # ==============================================================================
 def check_4_bold_tmatrix_2d():
-    print("\n=== CHECK 4: 2D Spin-Imbalanced Bold T-Matrix, Polarized Ray Phase Diagram & Polarized EOS ===")
+    print("\n=== CHECK 4: 2D Bold T-Matrix Model Analysis, Unaliased Ray FFT & Polarized EOS ===")
     solver = BoldTMatrix2D(Nr=72, Rmax=16.0, Ntau=256)
     idx_wm1 = np.argmin(np.abs(solver.omega_f + np.pi))
 
-    # 1. 2D Cauchy FFT (N=12x12, r0=0.35) for all b_{p,q}^{LW} up to p+q = 10
+    # 1. 2D Cauchy FFT (N=12x12, r0=0.35) for b_{p,q}^{LW} up to p+q = 8 (checkerboard & quantitative discrepancy vs UFG)
     Nfft = 12
     r0 = 0.35
     ths = 2.0 * np.pi * np.arange(Nfft) / Nfft
@@ -914,10 +956,16 @@ def check_4_bold_tmatrix_2d():
             assert np.sign(b_lw[(p, q)]) == expected_sign, f"Checkerboard sign failed at ({p},{q}): {b_lw[(p,q)]}"
     assert abs(b_lw[(1, 1)] - np.sqrt(2.0)) / np.sqrt(2.0) < 0.015
     assert b_lw[(2, 2)] < -0.30 and b_lw[(3, 2)] > 0.12
-    print(f"  Bold T-Matrix b_11={b_lw[(1,1)]:+.5f}, b_21={b_lw[(2,1)]:+.5f}, b_31={b_lw[(3,1)]:+.5f}, b_22={b_lw[(2,2)]:+.5f}, b_41={b_lw[(4,1)]:+.5f}, b_32={b_lw[(3,2)]:+.5f}")
-    print("  Checkerboard sign rule sgn(b_{p,q}) = (-1)^{max(p,q)-1} verified for ALL 16 sectors with 2 <= p+q <= 8!")
 
-    # 2. Repulsive self-energy gapping on negative real rays (-r, -eta*r) for BOTH unpolarized (eta=1) AND polarized (eta=0.05, 0.10)!
+    b4_lw = 0.5 * sum(b_lw[(p, 4 - p)] for p in range(5))
+    b4_ufg = 0.06149 - 4.0**(-2.5)
+    print("  Bold T-Matrix vs UFG reference (demonstrating missing 3-/4-body vertex corrections):")
+    print(f"    b_11={b_lw[(1,1)]:+.5f} (ref +1.41421), b_21={b_lw[(2,1)]:+.5f} (ref -0.35510), b_31={b_lw[(3,1)]:+.5f} (ref +0.18374)")
+    print(f"    b_22={b_lw[(2,2)]:+.5f} (ref -0.24450), b_41={b_lw[(4,1)]:+.5f} (ref -0.11960), b_32={b_lw[(3,2)]:+.5f} (ref +0.19760)")
+    print(f"    Total b_4^LW = {b4_lw:+.5f} (wrong sign vs UFG b_4 = {b4_ufg:+.5f}!)")
+    print("  Checkerboard sign rule sgn(b_{p,q}^LW) = (-1)^{max(p,q)-1} verified in Bold T-matrix for ALL 16 sectors with 2 <= p+q <= 8.")
+
+    # 2. Repulsive self-energy gapping on negative real rays (-r, -eta*r):
     res_neg = solver.solve(np.log(0.95) + 1j * np.pi, np.log(0.95) + 1j * np.pi, max_iter=120, mix=0.25, tol=1e-8)
     assert res_neg['converged']
     Sig_neg0 = res_neg['Sig_up_w'][0, idx_wm1].real
@@ -929,7 +977,7 @@ def check_4_bold_tmatrix_2d():
         su = rp['Sig_up_w'][0, idx_wm1].real
         sd = rp['Sig_dn_w'][0, idx_wm1].real
         assert su > 0.015 and sd > 1.0 and rp['min_Gup_inv'] > 0.03
-        print(f"  Polarized negative real ray (-1.00, -{eta_p:.2f}): CONVERGED, repulsive Sig_up={su:+.4f} > 0, Sig_dn={sd:+.4f} > 0 (gaps out z_up=-1!)")
+        print(f"  Polarized negative real ray (-1.00, -{eta_p:.2f}): CONVERGED, repulsive Sig_up={su:+.4f} > 0, Sig_dn={sd:+.4f} > 0")
 
     # 3. Opposite-sign polaron ghost-BEC along (z_up = +r, z_dn = -r) & anti-diagonal series Delta B_{2m}(-1) < 0:
     prev = None
@@ -945,55 +993,89 @@ def check_4_bold_tmatrix_2d():
     slope = (Gdn_vals[-1][1] - Gdn_vals[-2][1]) / (Gdn_vals[-1][0] - Gdn_vals[-2][0])
     r_opp_ext = Gdn_vals[-1][0] - Gdn_vals[-1][1] / slope
     assert 0.65 < r_opp_ext < 0.72
-    print(f"  Opposite-sign (+r, -r) attractive Sig_dn(0.64)={Gdn_vals[-1][2]:+.4f} < 0 -> ghost-BEC at r_opp^* ~ {r_opp_ext:.3f} < 1!")
+    print(f"  Opposite-sign (+r, -r) attractive Sig_dn(0.64)={Gdn_vals[-1][2]:+.4f} < 0 -> ghost-BEC at r_opp^{{*,LW}} ~ {r_opp_ext:.3f} < 1")
 
-    N1 = 24
+    N1_anti = 24
     r1_a = 0.42
-    ths1 = 2.0 * np.pi * np.arange(N1) / N1
-    dn_sum = np.zeros(N1, dtype=complex)
+    ths1 = 2.0 * np.pi * np.arange(N1_anti) / N1_anti
+    dn_sum = np.zeros(N1_anti, dtype=complex)
     cache1 = {}
-    for i in range(N1):
-        im = i % (N1 // 2)
-        key, conj = (im, False) if im <= N1 // 4 else (N1 // 2 - im, True)
+    for i in range(N1_anti):
+        im = i % (N1_anti // 2)
+        key, conj = (im, False) if im <= N1_anti // 4 else (N1_anti // 2 - im, True)
         if key not in cache1:
             res = solver.solve(np.log(r1_a) + 1j * ths1[key], np.log(r1_a) + 1j * (ths1[key] + np.pi), max_iter=100, mix=0.35, tol=1e-10)
             assert res['converged']
             cache1[key] = res['dn_up'] + res['dn_dn']
         dn_sum[i] = np.conj(cache1[key]) if conj else cache1[key]
-    c_anti = np.fft.fft(dn_sum) / N1
+    c_anti = np.fft.fft(dn_sum) / N1_anti
     B_anti = [c_anti[2 * m].real / ((2 * m) * (r1_a**(2 * m))) for m in range(1, 7)]
     assert all(v < 0.0 for v in B_anti)
     assert abs(B_anti[5]) > abs(B_anti[3]) > abs(B_anti[2])
-    print(f"  Anti-diagonal Delta B_{{2m}}(-1) [n=2..12]: {[round(float(v), 4) for v in B_anti]} (all negative, growing for n>=6!)")
+    dB4_ufg = -0.18374 - 0.2445 - 0.18374
+    b_p1_ufg = [1.0, np.sqrt(2.0), -0.35510298, 0.18374, -0.1196]
+    r_opp_pol = brentq(lambda r: r * sum(b_p1_ufg[k] * (r**k) for k in range(5)) - 1.0, 0.1, 1.0)
+    print(f"  Anti-diagonal Delta B_{{2m}}(-1) [n=2..12]: {[round(float(v), 4) for v in B_anti]} (UFG Delta B_4(-1)={dB4_ufg:.4f}, polaron r_opp^pol={r_opp_pol:.4f})")
 
-    # 4. Full polarized ray phase diagram (R_ray^LW(eta), theta_*^LW(eta)) & exact positive-real EOS at z=7.0:
-    print("  Polarized ray phase diagram from 2D Bold T-matrix B_n^LW(eta) ([3/3] & [4/4] Pade):")
+    # 4. Unaliased 1D ray Cauchy FFT (N1=32, r0=0.45) for Bold T-matrix polarized ray Pade poles [3/3]..[6/6]:
+    #    First show the aliasing diagnostic at eta=0.50 from coarse 12x12 2D FFT vs clean N1=32 1D ray FFT.
+    B_2d_050 = np.array([sum(b_lw[(p, n - p)] * (0.50**(n - p)) for p in range(n + 1)) for n in range(1, 10)])
+    c_2d_050 = np.array([n * B_2d_050[n - 1] for n in range(1, 10)])
+    p44_old, q44_old = exact_pade(c_2d_050, 4, 4)
+    r4_old, _ = clean_nearest_pole(p44_old, q44_old, min_res=1e-3)
+
+    print("  Polarized ray Pade poles from UNALIASED 1D ray FFT of Bold T-matrix (N1=32, r0=0.45, res > 0.02):")
+    N1_ray = 32
+    r0_ray = 0.45
+    ths_r = 2.0 * np.pi * np.arange(N1_ray) / N1_ray
     for eta in [0.05, 0.10, 0.25, 0.50, 0.75, 1.00]:
-        B = np.array([sum(b_lw[(p, n - p)] * (eta**(n - p)) for p in range(n + 1)) for n in range(1, 11)])
-        c_n = np.array([n * B[n - 1] for n in range(1, 11)])
-        p33, q33 = exact_pade(c_n[:7], 3, 3)
-        r3 = clean_nearest_pole(p33, q33)
-        p44, q44 = exact_pade(c_n[:9], 4, 4)
-        rp = clean_nearest_pole(p44, q44)
-        R_p, th_p = abs(rp), abs(np.degrees(np.angle(rp)))
-        signs = "".join("+" if v > 0 else "-" for v in B)
+        ntot = np.zeros(N1_ray, dtype=complex)
+        for i in range(N1_ray // 2 + 1):
+            res = solver.solve(np.log(r0_ray) + 1j * ths_r[i], np.log(r0_ray * eta) + 1j * ths_r[i], max_iter=100, mix=0.35, tol=1e-11)
+            assert res['converged']
+            val = res['n_up'] + res['n_dn']
+            ntot[i] = val
+            if 0 < i < N1_ray // 2:
+                ntot[N1_ray - i] = np.conj(val)
+        c_fft = np.fft.fft(ntot) / N1_ray
+        c_n = np.array([c_fft[n].real / (r0_ray**n) for n in range(1, 15)])
+        B_n = np.array([c_n[n - 1] / n for n in range(1, 15)])
+        signs = "".join("+" if v > 0 else "-" for v in B_n)
+        pole_strs = []
+        poles_by_ord = {}
+        for M in (3, 4, 5, 6):
+            p_m, q_m = exact_pade(c_n[:2 * M + 1], M, M)
+            rm, _ = clean_nearest_pole(p_m, q_m, min_res=0.02)
+            Rm, thm = abs(rm), abs(np.degrees(np.angle(rm)))
+            poles_by_ord[M] = (Rm, thm)
+            pole_strs.append(f"[{M}/{M}] {Rm:.4f} (+-{thm:5.1f}d)")
         if eta <= 0.25:
-            assert th_p > 179.0 and R_p > 1.15
-        elif eta >= 0.75:
-            assert 100.0 < th_p < 115.0
-        print(
-            f"    eta={eta:4.2f}: signs[1..10]={signs} | "
-            f"[3/3] R={abs(r3):.4f}, th=+-{abs(np.degrees(np.angle(r3))):5.1f} deg | "
-            f"[4/4] R={R_p:.4f}, th=+-{th_p:5.1f} deg"
-        )
+            assert all(poles_by_ord[M][1] > 179.0 and poles_by_ord[M][0] > 1.12 for M in (3, 4, 5, 6))
+        else:
+            assert all(100.0 < poles_by_ord[M][1] < 140.0 for M in (3, 4, 5, 6))
+        if abs(eta - 0.50) < 1e-9:
+            B9_clean = B_n[8]
+            B9_2d = B_2d_050[8]
+        if abs(eta - 1.00) < 1e-9:
+            assert poles_by_ord[6][0] < 0.90
+            B14_unpol = B_n[13]
+            R66_unpol = poles_by_ord[6][0]
+        print(f"    eta={eta:4.2f} ({signs}): " + " | ".join(pole_strs))
+    print(
+        f"  Aliasing diagnosis at eta=0.50: 12x12 2D FFT gave B_9={B9_2d:+.5f} ([4/4] pole {abs(r4_old):.4f} at {abs(np.degrees(np.angle(r4_old))):.1f} deg) "
+        f"vs unaliased N1=32 B_9={B9_clean:+.5f} (all [3/3]..[6/6] complex); at eta=1.00 B_14^LW={B14_unpol:+.5f} & [6/6] R_ray^LW(1)={R66_unpol:.4f} < 1."
+    )
 
     eos_lw_z7 = {}
+    pol_lw_z7 = {}
     for eta in [0.10, 0.25, 0.50, 1.00]:
         res = solver.solve(np.log(7.0) + 0j, np.log(7.0 * eta) + 0j, max_iter=150, mix=0.25, tol=1e-7)
         assert res['converged']
-        eos_lw_z7[eta] = float((res['n_up'] + res['n_dn']).real)
-    print(f"  Exact Bold T-matrix polarized EOS at z=7.0 (eta=0.10,0.25,0.50,1.00): {[round(eos_lw_z7[e], 4) for e in [0.10, 0.25, 0.50, 1.00]]}")
-    return b_lw, eos_lw_z7
+        nu, nd = float(res['n_up'].real), float(res['n_dn'].real)
+        eos_lw_z7[eta] = nu + nd
+        pol_lw_z7[eta] = (nu - nd) / (nu + nd)
+    print(f"  Exact Bold T-matrix polarized EOS at z=7.0 (eta=0.10,0.25,0.50,1.00): n={[round(eos_lw_z7[e], 4) for e in [0.10, 0.25, 0.50, 1.00]]}, P={[round(pol_lw_z7[e], 2) for e in [0.10, 0.25, 0.50, 1.00]]}")
+    return b_lw, eos_lw_z7, pol_lw_z7
 
 
 # ==============================================================================
@@ -1083,12 +1165,10 @@ def check_5_afmc_negz():
         var_per_V = float(np.var(nraw_s) / V)
         return nm, ne, km, ke, pm, var_per_V
 
-    # Benchmark L=4 on positive z = +1.0 (Rossi DiagMC = 2.9049)
     n_pos, e_pos, k0_pos, _, pod_pos, v_pos = run_afmc(4, +1.0, n_therm=100, n_meas=300, seed=42)
     assert abs(n_pos - 2.9049) / 2.9049 < 0.10
-    print(f"  L=4, z=+1.000: n*lam^3 = {n_pos:.3f}+-{e_pos:.3f} (DiagMC 2.905), n(k=0)={k0_pos:.3f}, P_ODLRO={pod_pos:.5f}, VarN/V={v_pos:.3f}")
+    print(f"  L=4, z=+1.000: n*lam^3 = {n_pos:.3f}+-{e_pos:.3f} (DiagMC 2.905, diff={(n_pos-2.9049)/2.9049*100:+.1f}%), n(k=0)={k0_pos:.3f}, P_ODLRO={pod_pos:.5f}, VarN/V={v_pos:.3f}")
 
-    # Negative real axis at NSR pole z = -0.715 (L=4) and ideal Fermi pole z = -1.000 (L=4 AND L=5 finite-size scaling!)
     n_715, e_715, k0_715, ek_715, pod_715, v_715 = run_afmc(4, -0.715, n_therm=100, n_meas=300, seed=171)
     n4_100, e4_100, k4_100, ek4_100, pod4_100, v4_100 = run_afmc(4, -1.000, n_therm=100, n_meas=300, seed=200)
     n5_100, e5_100, k5_100, ek5_100, pod5_100, v5_100 = run_afmc(5, -1.000, n_therm=50, n_meas=100, seed=300)
@@ -1099,16 +1179,20 @@ def check_5_afmc_negz():
     assert pod5_100 < pod4_100 and pod5_100 < 0.0002 and v5_100 < 1.0
     print(f"  L=4, z=-0.715 (NSR pole):   n*lam^3 = {n_715:+.3f}+-{e_715:.3f}, n(k=0)={k0_715:+.3f}+-{ek_715:.3f} (ideal -2.51), P_ODLRO={pod_715:.5f}, VarN/V={v_715:.3f}")
     print(f"  L=4, z=-1.000 (ideal pole): n*lam^3 = {n4_100:+.3f}+-{e4_100:.3f}, n(k=0)={k4_100:+.3f}+-{ek4_100:.3f} (ideal +-inf), P_ODLRO={pod4_100:.5f}, VarN/V={v4_100:.3f}")
-    print(f"  L=5, z=-1.000 (FSS check):  n*lam^3 = {n5_100:+.3f}+-{e5_100:.3f}, n(k=0)={k5_100:+.3f}+-{ek5_100:.3f} (ideal +-inf), P_ODLRO={pod5_100:.5f} ({pod4_100/max(pod5_100,1e-9):.1f}x drop!), VarN/V={v5_100:.3f}")
+    print(f"  L=5, z=-1.000 (FSS check):  n*lam^3 = {n5_100:+.3f}+-{e5_100:.3f}, n(k=0)={k5_100:+.3f}+-{ek5_100:.3f} (ideal +-inf), P_ODLRO={pod5_100:.5f} ({pod4_100/max(pod5_100,1e-9):.1f}x drop), VarN/V={v5_100:.3f}")
 
 
 # ==============================================================================
-# CHECK 6: TWO-SLIT CONFORMAL MAPPING, CORRECTED ROSSI DIAGMC & POLARIZED RESUM
+# CHECK 6: COSTIN-DUNNE EQ. (21) MAP, ROSSI DIAGMC PADE & POLARIZED RESUMMATION
 # ==============================================================================
-def check_6_conformal_and_diagmc(b_lw, eos_lw_z7):
-    print("\n=== CHECK 6: Two-Slit Conformal Map Theorem, Rossi DiagMC Multi-Point Pade & Polarized Resummation ===")
-    # 1. Exact verification of the two-slit Riemann map on |w| = 1:
+def check_6_conformal_and_diagmc(b_lw, eos_lw_z7, pol_lw_z7):
+    print("\n=== CHECK 6: Costin-Dunne Eq. (21) Two-Slit Map, Rossi DiagMC Multi-Point Pade & Resummation ===")
+    # 1. Exact algebraic equivalence with Costin & Dunne (2021, arXiv:2108.01145, Eq. 21) & slit property:
+    test_ws = np.array([0.1, 0.4 + 0.3j, -0.25 + 0.5j, 0.6 * np.exp(1j * 1.1)])
+    max_eq21_diff = 0.0
     for alpha in [0.55, 130.0 / 180.0, 0.85]:
+        theta = np.pi * alpha
+        max_eq21_diff = max(max_eq21_diff, float(np.max(np.abs(zeta_of_w(test_ws, alpha) - costin_dunne_eq21(test_ws, theta)))))
         phis = np.linspace(0.05, np.pi - 0.05, 50)
         ws = np.exp(1j * phis)
         zs_img = zeta_of_w(ws, alpha)
@@ -1118,14 +1202,15 @@ def check_6_conformal_and_diagmc(b_lw, eos_lw_z7):
         phi0 = 2.0 * np.arcsin(np.sqrt(alpha))
         tip = zeta_of_w(np.exp(1j * phi0), alpha)
         assert abs(tip - np.exp(1j * np.pi * alpha)) < 1e-13
-    print("  Exact two-slit Riemann map verified to 1e-13 on |w| = 1 (constant phase +-pi*alpha, tip at e^{+-i*pi*alpha}).")
+    assert max_eq21_diff < 1e-14
+    print(f"  Costin-Dunne (arXiv:2108.01145, Eq. 21) equivalence with alpha=theta/pi verified to {max_eq21_diff:.2e}; slit image verified to 1e-13.")
 
-    # 2. Exact proof that standard single-slit w_1(z) = (sqrt(1+z)-1)/(sqrt(1+z)+1) diverges for z > 3.212!
+    # 2. Single-slit w_1 divergence ceiling for complex-conjugate singularities at z_+- = 1.20 e^{+-i 130 deg}:
     z_sing = 1.20 * np.exp(1j * np.radians(130.0))
     r_w1 = abs((np.sqrt(1.0 + z_sing) - 1.0) / (np.sqrt(1.0 + z_sing) + 1.0))
     z_max_w1 = 4.0 * r_w1 / ((1.0 - r_w1)**2)
     assert abs(r_w1 - 0.3447) < 0.001 and abs(z_max_w1 - 3.212) < 0.01
-    print(f"  Single-slit w_1 maps z_+-=1.20 e^(+-130i deg) to |w_1|={r_w1:.4f} => diverges for ALL z > {z_max_w1:.3f} (bmu > {np.log(z_max_w1):+.3f})!")
+    print(f"  Single-slit w_1 maps z_+-=1.20 e^(+-130i deg) to |w_1|={r_w1:.4f} => diverges for z > {z_max_w1:.3f} (beta*mu > {np.log(z_max_w1):+.3f}).")
 
     # 3. Exact b_1..b_3 and Endo-Castin / Hou-Drut b_4, b_5 (Castin convention, total EOS):
     b_tot = np.array([
@@ -1135,9 +1220,8 @@ def check_6_conformal_and_diagmc(b_lw, eos_lw_z7):
         0.06149 - 4.0**(-2.5),
         0.07800 + 5.0**(-2.5),
     ])
-    c_tot = np.array([(k + 1) * b_tot[k] for k in range(5)])  # g_tot(z) = n*lam^3/(2z)
+    c_tot = np.array([(k + 1) * b_tot[k] for k in range(5)])
 
-    # EXACT published Rossi et al. (PRL 121, 130405, 2018) Table S1 density n*lam^3 & anc/pressure.txt F = P*lam^3/T:
     diagmc_n = np.array([
         [-1.50, 0.533477, 0.000045],
         [-1.00, 0.94442,  0.00026 ],
@@ -1150,9 +1234,7 @@ def check_6_conformal_and_diagmc(b_lw, eos_lw_z7):
         [ 2.25, 18.28,    0.22    ],
     ])
     diagmc_P = np.array([0.49280, 0.85192, 1.48999, 2.60941, 4.50876, 7.56379, 12.19800, 18.84085, 23.06919])
-    zs = np.exp(diagmc_n[:, 0])
-    ns = diagmc_n[:, 1]
-    es = diagmc_n[:, 2]
+    zs, ns, es = np.exp(diagmc_n[:, 0]), diagmc_n[:, 1], diagmc_n[:, 2]
 
     def eval_rat(z, p, q):
         return sum(p[j] * z**j for j in range(len(p))) / sum(q[j] * z**j for j in range(len(q)))
@@ -1164,8 +1246,10 @@ def check_6_conformal_and_diagmc(b_lw, eos_lw_z7):
             a[k] = pk - sum(q[j] * a[k - j] for j in range(1, min(k, len(q) - 1) + 1))
         return a
 
-    # Multi-point [2/3], [3/3], [3/4] Pade fits to exact b_1..b_3, constrained b_4 (0.0008), b_5 (0.006), & all 9 Table S1 points:
-    for (M, N) in [(2, 3), (3, 3), (3, 4)]:
+    # Multi-point [2/3], [3/3], [3/4], [4/3], [4/4] Pade fits:
+    b0_69 = np.array([((-1)**(n - 1)) * (n**(-2.5)) for n in range(6, 10)])
+    n_neg_pade = None
+    for (M, N) in [(2, 3), (3, 3), (3, 4), (4, 3), (4, 4)]:
         def unpack(x):
             q = np.concatenate([[1.0], x[:N]])
             p = np.zeros(M + 1)
@@ -1192,54 +1276,62 @@ def check_6_conformal_and_diagmc(b_lw, eos_lw_z7):
         roots = roots[np.argsort(np.abs(roots))]
         af = taylor_rat(p_f, q_f, 10)
         b_pred = [af[k] / (k + 1) for k in range(5, 9)]
+        db_pred = [b_pred[i] - b0_69[i] for i in range(4)]
         R_p = abs(roots[0])
         th_p = abs(np.degrees(np.angle(roots[0])))
         assert chi2 < 2.0 and 1.18 < R_p < 1.24 and 128.0 < th_p < 132.0
         assert b_pred[0] < -0.09 and b_pred[1] > 0.03 and b_pred[2] > 0.005 and b_pred[3] < -0.028
+        if (M, N) == (3, 3):
+            n_neg_pade = (float(2.0 * (-0.715) * eval_rat(-0.715, p_f, q_f)), float(2.0 * (-1.0) * eval_rat(-1.0, p_f, q_f)))
         print(
             f"  Multi-point [{M}/{N}] Pade (chi2={chi2:.2f}): z_+- = {roots[0].real:+.4f} +- {abs(roots[0].imag):.4f}i "
-            f"(|z|={R_p:.4f}, arg=+-{th_p:.1f} deg) | b_6..b_9 = {[round(float(v), 4) for v in b_pred]}"
+            f"(|z|={R_p:.4f}, arg=+-{th_p:.1f} deg) | b_6..9={[round(float(v), 4) for v in b_pred]} | db_6..9={[round(float(v), 4) for v in db_pred]}"
         )
+    print(f"  Continuum [3/3] Pade negative-real densities: n(-0.715)={n_neg_pade[0]:+.4f}, n(-1.000)={n_neg_pade[1]:+.4f}")
 
-    # 4. Unpolarized 5th-order conformal resummation benchmark against exact Rossi Table S1 & anc/pressure.txt:
+    # 4. Unpolarized 5th-order conformal resummation table against exact Rossi Table S1 & anc/pressure.txt:
     _, q_n22 = exact_pade(c_tot, 2, 2)
     r_n22 = np.roots(q_n22[::-1])[0]
     _, q_P22 = exact_pade(b_tot, 2, 2)
     r_P22 = np.roots(q_P22[::-1])[0]
+    print(
+        f"  Pure-Taylor [2/2] poles: n -> R={abs(r_n22):.4f}, th=+-{abs(np.degrees(np.angle(r_n22))):.1f} deg; "
+        f"P -> R={abs(r_P22):.4f}, th=+-{abs(np.degrees(np.angle(r_P22))):.1f} deg"
+    )
 
     c_ntot = np.concatenate([[0.0], 2.0 * c_tot])
     c_Ptot = np.concatenate([[0.0], 2.0 * b_tot])
-
     d_n_cm1 = conformal_series(c_ntot, 1.0, 1.0)
     d_n_cm2_pure = conformal_series(c_ntot, abs(r_n22), abs(np.angle(r_n22)) / np.pi)
     d_n_cm2_eos = conformal_series(c_ntot, 1.20, 130.0 / 180.0)
     d_P_cm1 = conformal_series(c_Ptot, 1.0, 1.0)
     d_P_cm2_pure = conformal_series(c_Ptot, abs(r_P22), abs(np.angle(r_P22)) / np.pi)
 
-    z_hi = zs[-1]  # beta*mu = 2.25, z = 9.488
-    n_hi = ns[-1]
-    P_hi = diagmc_P[-1]
-    err_n_cm1 = (sum(d_n_cm1[k] * w_of_z(z_hi, 1.0, 1.0)**k for k in range(6)) - n_hi) / n_hi
-    err_n_cm2_pure = (sum(d_n_cm2_pure[k] * w_of_z(z_hi, abs(r_n22), abs(np.angle(r_n22)) / np.pi)**k for k in range(6)) - n_hi) / n_hi
-    err_n_cm2_eos = (sum(d_n_cm2_eos[k] * w_of_z(z_hi, 1.20, 130.0 / 180.0)**k for k in range(6)) - n_hi) / n_hi
-    err_P_cm1 = (sum(d_P_cm1[k] * w_of_z(z_hi, 1.0, 1.0)**k for k in range(6)) - P_hi) / P_hi
-    err_P_cm2_pure = (sum(d_P_cm2_pure[k] * w_of_z(z_hi, abs(r_P22), abs(np.angle(r_P22)) / np.pi)**k for k in range(6)) - P_hi) / P_hi
-    # Gibbs-Duhem pressure integral from two-slit density at (1.20, 130 deg):
-    P_gd_hi, _ = quad(lambda x: sum(d_n_cm2_eos[k] * w_of_z(np.exp(x), 1.20, 130.0 / 180.0)**k for k in range(6)), -20.0, 2.25, limit=100)
-    err_P_gd = (P_gd_hi - P_hi) / P_hi
-
-    assert err_n_cm1 < -0.95
-    assert abs(err_n_cm2_pure) < 0.14 and abs(err_n_cm2_eos) < 0.05
-    assert err_P_cm1 < -0.22 and abs(err_P_cm2_pure) < 0.04 and abs(err_P_gd) < 0.035
+    print("  Unpolarized 5th-order resummation table vs Rossi et al. Table S1 & anc/pressure.txt:")
+    for i, (bmu, n_ref, _) in enumerate(diagmc_n):
+        z = np.exp(bmu)
+        P_ref = diagmc_P[i]
+        n_vir = sum(c_ntot[k] * (z**k) for k in range(6))
+        en1 = (sum(d_n_cm1[k] * w_of_z(z, 1.0, 1.0)**k for k in range(6)) - n_ref) / n_ref
+        en2p = (sum(d_n_cm2_pure[k] * w_of_z(z, abs(r_n22), abs(np.angle(r_n22)) / np.pi)**k for k in range(6)) - n_ref) / n_ref
+        en2e = (sum(d_n_cm2_eos[k] * w_of_z(z, 1.20, 130.0 / 180.0)**k for k in range(6)) - n_ref) / n_ref
+        eP1 = (sum(d_P_cm1[k] * w_of_z(z, 1.0, 1.0)**k for k in range(6)) - P_ref) / P_ref
+        eP2p = (sum(d_P_cm2_pure[k] * w_of_z(z, abs(r_P22), abs(np.angle(r_P22)) / np.pi)**k for k in range(6)) - P_ref) / P_ref
+        P_gd, _ = quad(lambda x: sum(d_n_cm2_eos[k] * w_of_z(np.exp(x), 1.20, 130.0 / 180.0)**k for k in range(6)), -20.0, bmu, limit=100)
+        ePgd = (P_gd - P_ref) / P_ref
+        print(
+            f"    bmu={bmu:+5.2f} z={z:6.3f} | n={n_ref:7.4f} vir5={n_vir:8.2f} w1={en1*100:+7.2f}% w2p={en2p*100:+6.2f}% w2_130={en2e*100:+6.2f}% "
+            f"| P={P_ref:8.5f} Pw1={eP1*100:+7.2f}% Pw2p={eP2p*100:+6.2f}% Pgd={ePgd*100:+6.2f}%"
+        )
+        if i == len(diagmc_n) - 1:
+            assert en1 < -0.95 and abs(en2p) < 0.14 and abs(en2e) < 0.05
+            assert eP1 < -0.22 and abs(eP2p) < 0.04 and abs(ePgd) < 0.035
 
     w2_zc = w_of_z(np.exp(2.48), 1.20, 130.0 / 180.0)
     assert w2_zc < 0.80
-    print(f"  Unpolarized EOS at beta*mu=2.25 (z={z_hi:.3f}, Table S1 n={n_hi:.2f}, P={P_hi:.4f}):")
-    print(f"    Density  n*lam^3:   single-slit CM1={err_n_cm1*100:+.2f}%, two-slit CM2_pure={err_n_cm2_pure*100:+.2f}%, two-slit CM2_130={err_n_cm2_eos*100:+.2f}%")
-    print(f"    Pressure P*lam^3/T: single-slit CM1={err_P_cm1*100:+.2f}%, two-slit CM2_pure={err_P_cm2_pure*100:+.2f}%, Gibbs-Duhem(CM2_130)={err_P_gd*100:+.2f}%")
-    print(f"  Superfluid critical fugacity z_c ~ 11.94 maps to w_2(z_c) = {w2_zc:.4f} < 1 (entire normal phase inside convergence disk!).")
+    print(f"  Superfluid critical fugacity z_c ~ 11.94 (beta*mu_c=2.48) maps to w_2(z_c) = {w2_zc:.4f} < 1.")
 
-    # 5. Polarized 5th-order UFG complex-splitting threshold & polarized two-slit conformal resummation vs Bold T-matrix EOS at z=7.0:
+    # 5. Polarized 5th-order UFG [2/2] Pade complex-splitting threshold & z_max^{(1)}(eta):
     b_ufg = {
         (1, 0): 1.0, (0, 1): 1.0,
         (2, 0): -2.0**(-2.5), (0, 2): -2.0**(-2.5), (1, 1): np.sqrt(2.0),
@@ -1257,12 +1349,27 @@ def check_6_conformal_and_diagmc(b_lw, eos_lw_z7):
     eta_split_ufg = brentq(disc_ufg_22, 0.01, 0.20)
     assert abs(eta_split_ufg - 0.06889) < 1e-4
     print(f"  5th-order UFG polarized [2/2] Pade complex-splitting threshold: eta_split^UFG = {eta_split_ufg:.5f}")
+    ufg_ceil = []
+    for eta in [0.05, 0.10, 0.25, 0.50, 0.75, 1.00]:
+        B = np.array([sum(b_ufg[(p, n - p)] * (eta**(n - p)) for p in range(n + 1)) for n in range(1, 6)])
+        c = np.array([n * B[n - 1] for n in range(1, 6)])
+        _, q = exact_pade(c, 2, 2)
+        rs = np.roots(q[::-1])
+        r0 = rs[np.argsort(np.abs(rs))][0]
+        if abs(r0.imag) < 1e-10 and r0.real <= -1.0:
+            zmax = np.inf
+        else:
+            w1 = abs((np.sqrt(1.0 + complex(r0)) - 1.0) / (np.sqrt(1.0 + complex(r0)) + 1.0))
+            zmax = 4.0 * w1 / ((1.0 - w1)**2)
+        ufg_ceil.append(f"eta={eta:.2f}:(R={abs(r0):.3f},th={abs(np.degrees(np.angle(r0))):.1f}d,zmax1={'inf' if np.isinf(zmax) else f'{zmax:.2f}'})")
+    print("  5th-order UFG [2/2] polarized poles & single-slit ceilings: " + " | ".join(ufg_ceil))
 
     print("  Apples-to-apples 5th-order polarized conformal resummation vs exact Bold T-matrix EOS at z=7.0:")
     for eta in [0.10, 0.25, 0.50, 1.00]:
         B = np.array([sum(b_lw[(p, n - p)] * (eta**(n - p)) for p in range(n + 1)) for n in range(1, 6)])
         c_n = np.array([n * B[n - 1] for n in range(1, 6)])
         c_nt = np.concatenate([[0.0], c_n])
+        n_vir5 = float(sum(c_nt[k] * (7.0**k) for k in range(6)))
         _, q22 = exact_pade(c_n, 2, 2)
         r22 = np.roots(q22[::-1])
         r22 = r22[np.argsort(np.abs(r22))][0]
@@ -1274,15 +1381,18 @@ def check_6_conformal_and_diagmc(b_lw, eos_lw_z7):
         e2 = (sum(d_cm2[k] * w_of_z(7.0, R_p, a_p)**k for k in range(6)) - ex) / ex
         if eta >= 0.25:
             assert abs(e2) < abs(e1) and abs(e2) < 0.12
-        print(f"    eta={eta:4.2f} ([2/2] R={R_p:.3f}, th={a_p*180:5.1f} deg): Exact={ex:7.4f} | CM1(z=-1)={e1*100:+7.2f}% | CM2_pure={e2*100:+7.2f}%")
+        print(
+            f"    eta={eta:4.2f} (P={pol_lw_z7[eta]:.2f}, [2/2] R={R_p:.3f}, th={a_p*180:5.1f} deg): "
+            f"Exact={ex:7.4f} | Vir5={n_vir5:8.1f} | CM1(z=-1)={e1*100:+7.2f}% | CM2_pure={e2*100:+7.2f}%"
+        )
 
 
 if __name__ == '__main__':
     check_1_positivity_and_reinhardt()
     check_2_polaron_q1()
     check_3_nsr_pemantle_wilson()
-    b_lw, eos_lw_z7 = check_4_bold_tmatrix_2d()
+    b_lw, eos_lw_z7, pol_lw_z7 = check_4_bold_tmatrix_2d()
     check_5_afmc_negz()
-    check_6_conformal_and_diagmc(b_lw, eos_lw_z7)
+    check_6_conformal_and_diagmc(b_lw, eos_lw_z7, pol_lw_z7)
     elapsed = time.time() - t_start
     print(f"\nALL 6 VERIFICATION SUITES PASSED CLEANLY in {elapsed:.1f} s.")

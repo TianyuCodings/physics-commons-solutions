@@ -1,28 +1,49 @@
-================================================================================
-PC-006676 VERIFICATION SUITE
-================================================================================
+====================================================================================
+PC-006676 VERIFICATION SUITE (Revision 1)
+====================================================================================
 
---- SECTION 1: Exact I4/mcm Symmetry Coordinates & O_h -> D_4h Rotation ---
+--- SECTION 1: Exact I4/mcm Symmetry Basis, O_h->D_4h Rotation & SV Tables V/VI ---
 Lattice constant a = 3.905 A, n_f.u. = 1.6793e+22 cm^-3
 kappa_1 = 1.002741, kappa_2 = 1.094102
 Reduced masses mu_i [u] and pure-mode coefficients phi_i = 1/sqrt(mu_i):
-  S1: mu_1 =  23.96626 u,  sqrt(mu_1) = 4.89553,  1/sqrt(mu_1) = 0.204268
-  S2: mu_2 =  45.77867 u,  sqrt(mu_2) = 6.76599,  1/sqrt(mu_2) = 0.147798
-  S3: mu_3 =  10.66627 u,  sqrt(mu_3) = 3.26593,  1/sqrt(mu_3) = 0.306192
-  S4: mu_4 =  11.96675 u,  sqrt(mu_4) = 3.45930,  1/sqrt(mu_4) = 0.289076
-  S5: mu_5 =   7.99970 u,  sqrt(mu_5) = 2.82837,  1/sqrt(mu_5) = 0.353560
+  S1: mu_1 = 23.96626 u,  sqrt(mu_1) = 4.89553,  1/sqrt(mu_1) = 0.204268
+  S2: mu_2 = 45.77867 u,  sqrt(mu_2) = 6.76599,  1/sqrt(mu_2) = 0.147798
+  S3: mu_3 = 10.66627 u,  sqrt(mu_3) = 3.26593,  1/sqrt(mu_3) = 0.306192
+  S4: mu_4 = 11.96675 u,  sqrt(mu_4) = 3.45930,  1/sqrt(mu_4) = 0.289076
+  S5: mu_5 =  7.99970 u,  sqrt(mu_5) = 2.82837,  1/sqrt(mu_5) = 0.353560
 Orthonormality max error |(e0,e1,e2,e3)^T(e0,e1,e2,e3) - I| = 2.22e-16
 Exact O_h->D_4h identity max|S3_cubic^[1-10] - (-1/2 S3^Eu + S5^Eu)| = 2.78e-17
 
-Independent verification on Sai & Vanderbilt (2000) I4/mcm Table V & VI (phi=4.93 deg):
-  A2u soft (90i cm^-1)  c_(S1,S2,Axe)       = [0.9703 0.2393 0.0343]
-  Eu  soft (96i cm^-1)  c_(S1,S2,S3,S4,S5)  = [ 0.9491  0.301  -0.0003 -0.086   0.034 ]
-  Eu  soft rotated      c_(S1,S2,Axe,S4,T2u)= [ 0.9491  0.301   0.0296 -0.086   0.0168]
-  Eu  240 cm^-1 raw     (c3_Eu, c5_Eu)      = (+0.8665, +0.4975)
-  Eu  240 cm^-1 rotated (c_Axe, c_T2u)      = (-0.0024, +0.9991) [T2u weight = 99.83%]
-  Eu  419 cm^-1         c4 (TyR)            = +0.9951 [TyR weight = 99.02%]
+Published Sai & Vanderbilt (cond-mat/0004372) I4/mcm LDA Tables V & VI (phi=4.93 deg, c/a=1.004):
+  Table V  A2u (90i cm^-1) raw    c_(S1,S2,Axe)       = [0.9703 0.2393 0.0345]
+  Table V  A2u (90i cm^-1) O(3)   c_(S1,S2,Axe)       = [0.9703 0.2393 0.0343] (soft shift 2.16e-04, 3x3 max 7.49e-04)
+  Table VI Eu  (96i cm^-1) raw    norm=0.9996, acoustic overlap=+0.0007
+  Table VI Eu  (96i cm^-1) Gast   c_(S1,S2,S3E,S4,S5E)= [ 0.9491  0.301  -0.0003 -0.086   0.034 ]
+  Table VI Eu  (96i cm^-1) Cubic  c_(S1,S2,Axe,S4,T2u)= [ 0.9491  0.301   0.0296 -0.086   0.0168]
+  Table VI Eu  polar-3D unit vec  c_(S1,S2,Axe)       = [0.9528 0.3022 0.0297] [c2(Eu)-c2(A2u) = +0.0629]
+  Table VI Eu  (240 cm^-1) raw    (c3_Eu, c5_Eu)      = (+0.8665, +0.4975)
+  Table VI Eu  (240 cm^-1) Cubic  (c_Axe, c_T2u)      = (-0.0024, +0.9991) [T2u weight = 99.83%]
+  Table VI Eu  (419 cm^-1)        c4 (TyR)            = +0.9951 [TyR weight = 99.02%]
 
---- SECTION 2: Forensic Audit of 2210.05753 DFT Rashba Couplings ---
+Rayleigh-Ritz diagnostic of SV Sec. III.E (<xi_c|Phi_T|xi_c>: A2u=85.4i, Eu=86.9i cm^-1):
+  A2u polar penalty = +807 cm^-2; Eu total = +1664 cm^-2 (c4: +1368, T2u: +19, polar block: +278 cm^-2)
+  If c3_cub=+0.01: implied c2_cub from A2u = 0.373, from Eu polar = 0.369
+  If c3_cub=+0.02: implied c2_cub from A2u = 0.383, from Eu polar = 0.383
+  If c3_cub=+0.03: implied c2_cub from A2u = 0.388, from Eu polar = 0.387
+
+Comparison of Published SV Table VI Eu (4.93 deg) & Symmetry-Scaled phi=2.1 deg Models:
+  Eg-only O(phi^2) isotropic midpoint c_iso = [0.9591 0.2814 0.0313] -> at 2.1 deg: A2u c2=0.2738, Eu c2=0.2852
+  Model                          |     c1     c2  c_Axe     c4  c_T2u |   e_Sr e_Ti_p e_Ti_n e_Ox_p e_Ox_n e_Oz_p |  M_ZV M_TiO
+  SV Table VI Eu (LDA 4.93 deg)  | +0.9491 +0.3010 +0.0296 -0.0860 +0.0168 | -0.218 -0.525 -0.086 +0.472 +0.024 +0.472 | 20.69 26.61
+  Model E1 (Tab VI pol, 2.1 deg) | +0.9529 +0.2996 +0.0298 -0.0368 +0.0027 | -0.217 -0.528 -0.037 +0.478 +0.019 +0.463 | 20.64 26.39
+  Model E2 (Eg interp, 2.1 deg)  | +0.9580 +0.2826 +0.0311 -0.0370 +0.0028 | -0.204 -0.540 -0.037 +0.476 +0.020 +0.460 | 20.75 26.11
+  Model E0 (prev A2u-pol, 2.1d)  | +0.9701 +0.2372 +0.0344 -0.0374 +0.0028 | -0.171 -0.571 -0.037 +0.469 +0.022 +0.451 | 21.10 25.46
+  SV Table VI Eu (4.93 deg) : Gast c=[ 0.9491  0.301  -0.0003 -0.086   0.034 ], phi=[ 0.1939  0.0445 -0.0001 -0.0249  0.012 ]
+    u_rel par (Sr,Ti,Ox,Oz)=(-0.120,-0.391,+0.609,+0.609), perp (Ti,Ox)=(-0.064,+0.031)
+  Model E1 (2.1 deg)        : Gast c=[ 0.9529  0.2996 -0.0125 -0.0368  0.0272], phi=[ 0.1946  0.0443 -0.0038 -0.0106  0.0096]
+    u_rel par (Sr,Ti,Ox,Oz)=(-0.119,-0.392,+0.615,+0.595), perp (Ti,Ox)=(-0.027,+0.025)
+
+--- SECTION 2: Forensic Audit of 2210.05753 DFT Rashba Couplings (Undoped) ---
 Table II of 2210.05753 (all 27 integer entries): EXACTLY REPRODUCED.
 t2g projection factors: theta = -18.53 deg, c_A = 2.0000, c_BC = 1.3481
 Zero-parameter O_h traceless identity g_A(S3)+g_B(S3)+g_C(S3) = +41.6 meV/A (vs scale ~500)
@@ -34,54 +55,59 @@ Decomposed Eu Rashba couplings tau [meV/A] (T1u-Axe vs T2u-silent vs A2u S3):
   n=2: l=A: Axe=-215.0, T2u=+765.0 | l=B: Axe=-162.5, T2u=-688.5 | l=C(A2u): +205.0
   n=3: l=A: Axe=+105.0, T2u=-343.5 | l=B: Axe=+162.5, T2u=+688.5 | l=C(A2u): -205.0
 
-Re-evaluated Eu Rashba couplings (k_F a = 0.3, hbar*omega_Eu = 1.0 meV):
-  Model                    |    g1A    g2A    g3A |    g1B    g2B    g3B | tau_R[meV/A] | lam/lam_S1
-  Pure Slater S1           | +18.96 -21.26 +11.52 | +10.81 -12.58 +14.71 |       +214.0 |      1.000
-  Harada N (unrot)         | +21.29 -22.28 +11.98 |  +9.78 -15.79 +17.76 |       +240.4 |      1.261
-  Harada N (O_h rot)       | +22.06 -22.87 +12.26 |  +9.74 -15.58 +17.54 |       +249.0 |      1.354
-  Vogt R (2210.05753 ERR)  | +51.42 -46.53 +22.91 |  +8.46  +6.68  -4.62 |       +580.4 |      7.355
-  Vogt R (O_h rot)         |  +7.79 -12.35  +7.12 | +10.72  -5.55  +7.62 |        +87.9 |      0.169
-  Vogt +0.08 (O_h rot)     | +26.70 -27.27 +14.41 | +10.37 -16.83 +18.89 |       +301.3 |      1.983
-  Gast DFT (unrot)         | +45.13 -41.48 +20.69 |  +8.91  +0.24  +1.84 |       +509.5 |      5.667
-  Gast DFT (O_h rot)       | +12.41 -15.85  +8.85 | +10.60  -8.94 +11.01 |       +140.1 |      0.429
-  Sai-Vand Eu (phi=4.93)   | +19.03 -20.78 +11.33 | +10.14 -16.88 +18.89 |       +214.8 |      1.008
-  Benchmark Eu (phi=2.1)   | +21.37 -22.77 +12.26 | +10.31 -15.42 +17.49 |       +241.2 |      1.270
+Re-evaluated Eu Rashba couplings (undoped DFT tau, k_F a = 0.3, hbar*omega_Eu = 1.0 meV):
+  Model                      |    g1A    g2A    g3A |    g1B    g2B    g3B | tau_R[meV/A] | lam/lam_S1
+  Pure Slater S1             | +18.96 -21.26 +11.52 | +10.81 -12.58 +14.71 |       +214.0 |      1.000
+  Harada N (unrot)           | +21.29 -22.28 +11.98 |  +9.78 -15.79 +17.76 |       +240.4 |      1.261
+  Harada N (O_h rot)         | +22.06 -22.87 +12.26 |  +9.74 -15.58 +17.54 |       +249.0 |      1.354
+  Vogt R (2210.05753 ERR)    | +51.42 -46.53 +22.91 |  +8.46  +6.68  -4.62 |       +580.4 |      7.355
+  Vogt R (O_h rot)           |  +7.79 -12.35  +7.12 | +10.72  -5.55  +7.62 |        +87.9 |      0.169
+  Vogt +0.08 (O_h rot)       | +26.70 -27.27 +14.41 | +10.37 -16.83 +18.89 |       +301.3 |      1.983
+  Gast DFT (unrot)           | +45.13 -41.48 +20.69 |  +8.91  +0.24  +1.84 |       +509.5 |      5.667
+  Gast DFT (O_h rot)         | +12.41 -15.85  +8.85 | +10.60  -8.94 +11.01 |       +140.1 |      0.429
+  SV Table VI Eu (4.93 deg)  | +19.03 -20.78 +11.33 | +10.14 -16.88 +18.89 |       +214.8 |      1.008
+  Model E1 (TabVI pol,2.1d)  | +21.57 -22.77 +12.24 | +10.09 -15.71 +17.73 |       +243.5 |      1.294
+  Model E1 (opp c4 phase)    | +22.54 -23.51 +12.59 | +10.13 -15.82 +17.84 |       +254.4 |      1.413
+  Model E2 (Eg interp,2.1d)  | +21.52 -22.78 +12.25 | +10.15 -15.64 +17.67 |       +242.9 |      1.289
+  Model E0 (prev A2u-pol)    | +21.37 -22.77 +12.26 | +10.31 -15.42 +17.49 |       +241.2 |      1.270
 
---- SECTION 3: Scale-Free IR/LST Sum Rule & Cauchy-Schwarz Manifold ---
+--- SECTION 3: Scale-Free IR/LST Sum Rule & Cauchy-Schwarz (UNDOPED SrTiO3 ONLY) ---
   Zhong1994 (LDA)   : z_hat = (-0.8987, -0.1969, -0.3919), ||z||^2 = 3.6350 e^2/u
   LaSota1997 (LAPW) : z_hat = (-0.9024, -0.1897, -0.3869), ||z||^2 = 4.0205 e^2/u
   Tadano2015 (PBEs) : z_hat = (-0.8989, -0.1923, -0.3938), ||z||^2 = 3.8401 e^2/u
   Coveney2025 (LDA) : z_hat = (-0.9019, -0.1954, -0.3851), ||z||^2 = 3.7218 e^2/u
   Mean DFPT z_hat   : (-0.9005, -0.1936, -0.3894), max spread = 0.0043
 
-Scale-free experimental projections r_a = |c_TOa . z_hat| (independent of eps_inf, Omega_0):
+Scale-free UNDOPED experimental projections r_a = |c_TOa . z_hat|:
   300 K (Servoin/Vogt cm^-1)  : r = (0.8946, 0.2196, 0.3891)  [f1 = 0.8003, f3 = 0.1514]
   300 K (Coveney2025 meV)     : r = (0.8941, 0.2227, 0.3885)  [f1 = 0.7995, f3 = 0.1509]
   10 K Eu (LO1=171.5,TO2=171) : r = (0.9233, 0.0000, 0.3840)  [f1 = 0.8525, f3 = 0.1475]
   10 K A2u(LO1=171.5,TO2=171) : r = (0.9233, 0.0000, 0.3842)  [f1 = 0.8524, f3 = 0.1476]
-  7 K Devreese x=0.1% Nb      : r = (0.9203, 0.0000, 0.3913)  [f1 = 0.8469, f3 = 0.1531]
-  7 K Devreese x=2.0% Nb      : r = (0.9183, 0.0000, 0.3958)  [f1 = 0.8434, f3 = 0.1566]
 
-Exact Cauchy-Schwarz bounds on c3 and phi3 = c3/sqrt(mu3):
+Exact Cauchy-Schwarz bounds on c3 and phi3 = c3/sqrt(mu3) (UNDOPED SrTiO3):
   10 K (r1=0.921)             : c3 in [-0.0002, +0.7175]  ==>  phi3 in [-0.0001, +0.2197]
   10 K conservative (r1=0.905): c3 in [-0.0394, +0.7442]  ==>  phi3 in [-0.0121, +0.2279]
   300 K (r1=0.8946)           : c3 in [-0.0632, +0.7600]  ==>  phi3 in [-0.0194, +0.2327]
 
-Undoped A2u / cubic eigenvector comparison (mass-normalized e_j, physical u_j/(O_avg-Ti), modal masses, IR test):
-  Model                 |   e_Sr   e_Ti  e_O_p  e_O_z |   u_Sr   u_Ti   u_Op   u_Oz |  M_ZV M_TiO |  |c.z|     f1
-  Pure Slater S1        | +0.000 -0.708 +0.408 +0.408 | +0.000 -0.501 +0.499 +0.499 | 24.00 23.97 | 0.9005 0.8109
-  Harada1970 INS (N)    | -0.286 -0.456 +0.485 +0.490 | -0.163 -0.352 +0.646 +0.653 | 20.14 28.43 | 0.9053 0.8195
-  Vogt1988 HR (-0.08)   | +0.075 -0.730 +0.468 +0.151 | +0.041 -0.538 +0.597 +0.193 | 24.97 25.98 | 0.7440 0.5536
-  Gast2023 DFT (-0.06)  | -0.069 -0.644 +0.505 +0.265 | -0.037 -0.467 +0.633 +0.332 | 22.23 25.16 | 0.8208 0.6736
-  IR-silent-TO2 (10K)   | -0.152 -0.589 +0.458 +0.458 | -0.081 -0.426 +0.574 +0.574 | 21.33 25.07 | 0.9211 0.8484
-  Sai-Vanderbilt A2u    | -0.173 -0.570 +0.449 +0.491 | -0.093 -0.415 +0.567 +0.620 | 21.07 25.45 | 0.9335 0.8714
+Undoped polar eigenvector comparison (mass-normalized e_j, relative u_j, modal masses, undoped IR test):
+  Model                    |   e_Sr   e_Ti  e_O_p  e_O_z |   u_Sr   u_Ti   u_Op   u_Oz |  M_ZV M_TiO |  |c.z|     f1
+  Pure Slater S1           | +0.000 -0.708 +0.408 +0.408 | +0.000 -0.501 +0.499 +0.499 | 24.00 23.97 | 0.9005 0.8109
+  Harada1970 INS (N)       | -0.286 -0.456 +0.485 +0.490 | -0.163 -0.352 +0.646 +0.653 | 20.14 28.43 | 0.9053 0.8195
+  Vogt1988 HR (-0.08)      | +0.075 -0.730 +0.468 +0.151 | +0.041 -0.538 +0.597 +0.193 | 24.97 25.98 | 0.7440 0.5536
+  Gast2023 DFT (-0.06)     | -0.069 -0.644 +0.505 +0.265 | -0.037 -0.467 +0.633 +0.332 | 22.23 25.16 | 0.8208 0.6736
+  IR-silent-TO2 (10K)      | -0.152 -0.589 +0.458 +0.458 | -0.081 -0.426 +0.574 +0.574 | 21.33 25.07 | 0.9211 0.8484
+  SV Table V A2u (4.93d)   | -0.173 -0.570 +0.449 +0.491 | -0.093 -0.415 +0.567 +0.620 | 21.07 25.45 | 0.9335 0.8714
+  SV Table VI Eu polar3D   | -0.218 -0.527 +0.462 +0.498 | -0.120 -0.391 +0.593 +0.640 | 20.61 26.40 | 0.9280 0.8613
+  5D Eu IR projections: SV Table VI r1(5D)=0.9245 (f1=0.8546); Model E1 r1(5D)=0.9277, r1(3D)=0.9283
 
-Global IR-circle (r1=0.921) bounds on Somun-convention tau_R (using true O_h-rotated T1u couplings):
-  Entire circle (no restriction):     tau_R in [231.2, 460.6] meV/A
+UNDOPED 3D IR-circle (r1=0.921, c4=c_T2u=0, undoped DFT tau) bounds on tau_R:
+  [Scope: undoped insulating SrTiO3 ONLY; does NOT constrain doped metallic crystals.]
+  Entire 3D IR circle (unrestricted):   tau_R in [231.2, 460.6] meV/A
   Slater-dominated (c1>=0.85,|c3|<=0.10): c2 in [-0.063, +0.465], c3 in [-0.000, +0.100]
     M_ZV in [19.91, 24.98] u, tau_R in [231.2, 286.2] meV/A
+  Unconstrained 5D Eu norm (with T2u):  ||tau_R||_5D = 1551.8 meV/A [cub5 weights = [  214.    123.    408.5   148.6 -1469.1]]
 
---- SECTION 4: Multi-Bragg-Zone INS Structure Factors (NIST b_coh) ---
+--- SECTION 4: Multi-Bragg-Zone INS Structure Factors (NIST b_coh; Pristine & Doped Protocol) ---
 A2u basis sensitivities F_INS(Q) = f1*c1 + f2*c2 + f3*c3 [fm/sqrt(u)] (Q_hat || [001] factor omitted):
   EE_E (0,0,2)  : (f1, f2, f3) = (+2.1272, +0.4440, +0.0000)
   OO_O (1,1,1)  : (f1, f2, f3) = (-1.4240, -0.9293, -0.0000)
@@ -89,81 +115,98 @@ A2u basis sensitivities F_INS(Q) = f1*c1 + f2*c2 + f3*c3 [fm/sqrt(u)] (Q_hat || 
   OO_E (1,1,2)  : (f1, f2, f3) = (-0.2403, -1.1943, +2.3691)
   EO_E (0,1,2)  : (f1, f2, f3) = (+0.9435, +0.7090, +1.1846)
   EO_O (0,1,1)  : (f1, f2, f3) = (-0.2403, -1.1943, -1.1846)
-Predicted A2u INS intensity ratios |F(Q)|^2 / |F(0,0,2)|^2:
-  Pure Slater S1       : 1.0000  0.4481  0.1967  0.0128  0.1967  0.0128
-  Harada1970 INS (N)   : 1.0000  0.6194  0.2849  0.1029  0.2930  0.1078
-  Vogt1988 HR (-0.08)  : 1.0000  0.4054  0.5244  0.1302  0.0694  0.0099
-  Gast2023 DFT (-0.06) : 1.0000  0.4868  0.4706  0.1473  0.1272  0.0030
-  IR-silent-TO2 (10K)  : 1.0000  0.5337  0.2431  0.0500  0.2431  0.0500
-  Sai-Vanderbilt A2u   : 1.0000  0.5463  0.2140  0.0407  0.2691  0.0665
+Predicted A2u / cubic INS intensity ratios |F(Q)|^2 / |F(0,0,2)|^2:
+  Pure Slater S1          : 1.0000  0.4481  0.1967  0.0128  0.1967  0.0128
+  Harada1970 INS (N)      : 1.0000  0.6194  0.2849  0.1029  0.2930  0.1078
+  Vogt1988 HR (-0.08)     : 1.0000  0.4054  0.5244  0.1302  0.0694  0.0099
+  Gast2023 DFT (-0.06)    : 1.0000  0.4868  0.4706  0.1473  0.1272  0.0030
+  IR-silent-TO2 (10K)     : 1.0000  0.5337  0.2431  0.0500  0.2431  0.0500
+  SV Table V A2u (4.93d)  : 1.0000  0.5463  0.2140  0.0407  0.2691  0.0665
+  SV Table VI Eu polar3D  : 1.0000  0.5743  0.2329  0.0578  0.2824  0.0837
 
-Eu INS structure factor sensitivities |(Q_hat . e_mode)| (fm/sqrt(u)) for benchmark Eu (phi=2.1 deg):
-  (2,-2,0) par-only   : f_Eu = [ 2.127  0.444  0.     0.    -0.   ]  ==>  |F|^2 = 4.70455 fm^2/u
-  (1,-1,1) par-only   : f_Eu = [-1.163 -0.759 -0.     0.    -0.   ]  ==>  |F|^2 = 1.71064 fm^2/u
-  (2,-1,0) mix S5     : f_Eu = [0.895 0.673 1.124 0.    0.649]  ==>  |F|^2 = 1.06395 fm^2/u
-  (1, 0,0) mix S5     : f_Eu = [ 0.667  0.501  0.838  0.    -1.451]  ==>  |F|^2 = 0.50205 fm^2/u
-  (1.5,0.5,0.5) R-S4  : f_Eu = [ 0.     0.     0.    -0.424  0.   ]  ==>  |F|^2 = 0.00025 fm^2/u
+Eu INS structure factor sensitivities & |F|^2 [fm^2/u] (SV Table VI vs Model E1 vs Model E2 vs E0):
+  Zone                 | f_Eu (S1..S5)                        |   TabVI  Mod E1  Mod E2  Mod E0
+  (2,-2,0) par-only    | [+2.127 +0.444 +0.000 +0.000 -0.000] | 4.63384 4.66574 4.68023 4.70455
+  (1,-1,1) par-only    | [-1.163 -0.759 -0.000 +0.000 -0.000] | 1.77405 1.78279 1.76442 1.71064
+  (2,-1,0) mix S5      | [+0.895 +0.673 +1.124 +0.000 +0.649] | 1.15296 1.11926 1.10494 1.06395
+  (1, 0,0) mix S5      | [+0.667 +0.501 +0.838 +0.000 -1.451] | 0.53955 0.54164 0.53113 0.50205
+  (1.5,0.5,0.5) R-S4   | [+0.000 +0.000 +0.000 -0.424 +0.000] | 0.00133 0.00024 0.00025 0.00025
+  Diagnostic ratio I(1,-1,1)/I(2,-2,0) separating c2: TabVI=0.3828, E1=0.3821, E2=0.3770, E0=0.3636
 
---- SECTION 5: Force-Constant Reconstruction & Lindhard-RPA vs Yukawa-TF ---
-Reconstructed Sai & Vanderbilt I4/mcm A2u FCM [eV/A^2] (Sr, Ti, O_par, O_perp, O_perp):
+--- SECTION 5: Reconstructed Table V A2u FCM & SrTiO3-Native Lindhard-RPA Screening ---
+Reconstructed Sai & Vanderbilt Table V I4/mcm A2u FCM [eV/A^2] (Sr, Ti, O_par, O_perp, O_perp):
 [[ 3.94 -2.96 -1.28  0.15  0.15]
  [-2.96  1.48  1.71 -0.11 -0.11]
  [-1.28  1.71 10.13 -5.28 -5.28]
  [ 0.15 -0.11 -5.28  2.62  2.62]
  [ 0.15 -0.11 -5.28  2.62  2.62]]
 
-Universal titanate DFT doping derivative dD_sym/dx [meV^2 / (e/f.u.)]:
+Ewald-Yukawa eta-invariance err = 1.47e-06, Lorentz T_00 = -0.070344 (exact -0.070344)
+At n=1.7e19 cm^-3 (0.1%): Naive Yukawa-TF dD(1,1) = +215.0 meV^2 (grossly overestimates exp ~+3-5 meV^2)
+At n=1.7e19 cm^-3 (0.1%): Exact Lindhard-RPA dD(1,1) = +0.46, dD(1,3) = +0.98 meV^2
+SrTiO3-native Lindhard-RPA slope dD_RPA/dx [meV^2/(e/f.u.)] (m*=1.5 m_e):
+  (1,1) = +452.6  [12.3% of Park-Chung STO DFT 3694.5; 15.0% of exp STO 3022.8]
+  (1,3) = +973.2,  (2,2) =  -94.6
+
+--- SECTION 6: UNVERIFIED SURROGATE-MATERIAL MODEL ESTIMATE (BTO/CTO dC/dx) ---
+WARNING: Uses cubic BaTiO3/CaTiO3 jellium dC/dx (Benedek & Birol 1511.06187), NOT doped
+         tetragonal SrTiO3 DFPT. Presented as an unverified model estimate only; does NOT
+         rule out eigenvector rotation as a contributor to tau_R(n) in 2606.03908.
+
+Surrogate BTO/CTO DFT doping derivative dD_sym/dx [meV^2 / (e/f.u.)]:
   BaTiO3 (0->0.20): (1,1)=+4953.4, (2,2)=-146.1, (3,3)=+1998.7, (1,3)=+2326.9
   CaTiO3 (0->0.15): (1,1)=+6142.4, (2,2)=-128.9, (3,3)=+2035.0, (1,3)=+2483.8
   CaTiO3 (0->0.30): (1,1)=+5542.1, (2,2)=-136.7, (3,3)=+1857.9, (1,3)=+2358.9
-  Midpoint (STO):   (1,1)=+5247.8, (2,2)=-141.4, (3,3)=+1928.3, (1,3)=+2342.9
+  BTO-CTO midpoint: (1,1)=+5247.8, (2,2)=-141.4, (3,3)=+1928.3, (1,3)=+2342.9
+  Slope comparison vs actual SrTiO3:
+    BTO-CTO surrogate dw1^2/dx: A2u=5096.2 (gamma_n=3.03e-19), Eu(TabVI)=4891.7 (gamma_n=2.91e-19 meV^2 cm^3)
+    Park & Chung (2503.10372) cubic STO LDA: gamma_n=2.20e-19 (3694.5 at a=3.905 A; 3825.3 at a0=3.860 A)
+    Experimental 4 K STO:                    gamma_n=1.80e-19 (3022.8 meV^2/(e/f.u.))
+    Surrogate overestimate ratio: 1.38x (A2u) / 1.32x (Eu) vs STO DFT; 1.69x / 1.62x vs exp STO!
 
-Ewald-Yukawa eta-invariance err = 1.47e-06, Lorentz T_00 = -0.070344 (exact -0.070344)
-At n=1.7e19 cm^-3 (0.1%): Naive Yukawa-TF dD(1,1) = +215.0 meV^2 (grossly overestimates exp ~+5 meV^2)
-At n=1.7e19 cm^-3 (0.1%): Exact Lindhard-RPA dD(1,1) = +0.46, dD(1,3) = +0.98 meV^2
-Lindhard-RPA slope dD_RPA/dx [meV^2/(e/f.u.)] (m*=1.5 m_e):
-  (1,1) = +452.6 (8.6% of DFT +5247.8)
-  (1,3) = +973.2 (41.5% of DFT +2342.9)
-  (2,2) =  -94.6 (66.9% of DFT -141.4)
+6A. [UNVERIFIED SURROGATE MODEL] A2u trajectory (SV Table V + BTO-CTO dD/dx):
+   n [cm^-3]   x[%] |     w1[BTO,MID,CTO] |      c1      c2      c3 |   e_Sr   e_Ti   e_Op   e_Oz |  M_ZV
+    0.00e+00  0.000 | [ 2.00,  2.00,  2.00] | +0.9703 +0.2393 +0.0343 | -0.173 -0.570 +0.449 +0.491 | 21.07
+    2.00e+18  0.012 | [ 2.14,  2.15,  2.17] | +0.9702 +0.2397 +0.0342 | -0.173 -0.569 +0.450 +0.491 | 21.06
+    7.20e+18  0.043 | [ 2.46,  2.49,  2.56] | +0.9700 +0.2406 +0.0340 | -0.174 -0.569 +0.450 +0.491 | 21.06
+    1.70e+19  0.101 | [ 2.98,  3.03,  3.16] | +0.9696 +0.2424 +0.0337 | -0.175 -0.568 +0.450 +0.491 | 21.04
+    3.40e+19  0.202 | [ 3.71,  3.78,  4.00] | +0.9688 +0.2455 +0.0330 | -0.177 -0.566 +0.451 +0.492 | 21.02
+    1.50e+20  0.893 | [ 6.83,  7.00,  7.52] | +0.9628 +0.2688 +0.0284 | -0.194 -0.550 +0.457 +0.492 | 20.84
+    3.40e+20  2.025 | [ 9.97, 10.22, 10.99] | +0.9487 +0.3155 +0.0204 | -0.228 -0.517 +0.468 +0.493 | 20.53
+    8.40e+20  5.002 | [15.00, 15.35, 16.34] | +0.8599 +0.5105 -0.0049 | -0.369 -0.359 +0.497 +0.491 | 19.93
+    1.60e+21  9.528 | [18.42, 18.61, 19.07] | +0.5034 +0.8631 -0.0402 | -0.624 +0.065 +0.465 +0.416 | 23.56
 
---- SECTION 6: Doping Trajectories (n = 0 to 1.6e21 cm^-3) ---
+6B. [UNVERIFIED SURROGATE MODEL] Eu trajectory (Model E1 Table-VI polar block, phi=2.1 deg, unscaled BTO-CTO):
+   n [cm^-3]  w_Eu |      c1      c2   c3_Eu      c4   c5_Eu |   e_Sr e_Ti_p e_Ti_n e_Ox_p e_Ox_n e_Oz_p |  M_ZV tau_R*
+    0.00e+00  1.00 | +0.9529 +0.2996 -0.0125 -0.0368 +0.0272 | -0.217 -0.528 -0.037 +0.478 +0.019 +0.463 | 20.64 +243.5
+    2.00e+18  1.26 | +0.9528 +0.3000 -0.0125 -0.0368 +0.0271 | -0.217 -0.528 -0.037 +0.478 +0.019 +0.463 | 20.64 +243.5
+    7.20e+18  1.76 | +0.9524 +0.3011 -0.0124 -0.0368 +0.0269 | -0.218 -0.527 -0.037 +0.479 +0.019 +0.463 | 20.63 +243.4
+    1.70e+19  2.44 | +0.9518 +0.3032 -0.0122 -0.0368 +0.0266 | -0.219 -0.525 -0.037 +0.479 +0.019 +0.464 | 20.62 +243.4
+    3.40e+19  3.30 | +0.9506 +0.3069 -0.0118 -0.0367 +0.0260 | -0.222 -0.523 -0.037 +0.479 +0.018 +0.465 | 20.59 +243.3
+    1.50e+20  6.64 | +0.9415 +0.3340 -0.0094 -0.0366 +0.0218 | -0.241 -0.503 -0.037 +0.482 +0.015 +0.471 | 20.44 +242.7
+    3.40e+20  9.83 | +0.9213 +0.3868 -0.0051 -0.0361 +0.0146 | -0.280 -0.463 -0.036 +0.487 +0.010 +0.481 | 20.19 +241.4
+    8.40e+20 14.71 | +0.8137 +0.5803 +0.0074 -0.0324 -0.0072 | -0.419 -0.292 -0.032 +0.493 -0.005 +0.502 | 20.04 +232.6
+    1.60e+21 17.79 | +0.5054 +0.8617 +0.0219 -0.0200 -0.0342 | -0.623 +0.063 -0.020 +0.441 -0.024 +0.467 | 23.53 +191.9
+  (*tau_R evaluated with UNDOPED DFT tau_A; carrier-dependent doped EPC not included.)
 
-6A. A2u soft mode trajectory (T <= 10 K, jellium; BTO-CTO bracket on w_TO1):
-   n [cm^-3]   x[%] |     w1[BTO,MID,CTO] |      c1      c2      c3 |   e_Sr   e_Ti   e_Op   e_Oz |  M_ZV  |c.z|
-    0.00e+00  0.000 | [ 2.00,  2.00,  2.00] | +0.9703 +0.2393 +0.0343 | -0.173 -0.570 +0.449 +0.491 | 21.07 0.9335
-    2.00e+18  0.012 | [ 2.14,  2.15,  2.17] | +0.9702 +0.2397 +0.0342 | -0.173 -0.569 +0.450 +0.491 | 21.06 0.9334
-    7.20e+18  0.043 | [ 2.46,  2.49,  2.56] | +0.9700 +0.2406 +0.0340 | -0.174 -0.569 +0.450 +0.491 | 21.06 0.9333
-    1.70e+19  0.101 | [ 2.98,  3.03,  3.16] | +0.9696 +0.2424 +0.0337 | -0.175 -0.568 +0.450 +0.491 | 21.04 0.9331
-    3.40e+19  0.202 | [ 3.71,  3.78,  4.00] | +0.9688 +0.2455 +0.0330 | -0.177 -0.566 +0.451 +0.492 | 21.02 0.9328
-    1.50e+20  0.893 | [ 6.83,  7.00,  7.52] | +0.9628 +0.2688 +0.0284 | -0.194 -0.550 +0.457 +0.492 | 20.84 0.9301
-    3.40e+20  2.025 | [ 9.97, 10.22, 10.99] | +0.9487 +0.3155 +0.0204 | -0.228 -0.517 +0.468 +0.493 | 20.53 0.9233
-    8.40e+20  5.002 | [15.00, 15.35, 16.34] | +0.8599 +0.5105 -0.0049 | -0.369 -0.359 +0.497 +0.491 | 19.93 0.8712
-    1.60e+21  9.528 | [18.42, 18.61, 19.07] | +0.5034 +0.8631 -0.0402 | -0.624 +0.065 +0.465 +0.416 | 23.56 0.6047
+6C. [SENSITIVITY CHECK] Model E1 Eu with BTO-CTO dD/dx rescaled by 0.6179 to match exp STO gamma_n:
+  n=3.40e+19: w_Eu= 2.67 meV, c_g=(+0.9515,+0.3040,-0.0121,-0.0368,+0.0265), M_ZV=20.61 u, tau_R*=+243.4
+  n=1.50e+20: w_Eu= 5.27 meV, c_g=(+0.9463,+0.3202,-0.0106,-0.0367,+0.0239), M_ZV=20.51 u, tau_R*=+243.0
+  n=3.40e+20: w_Eu= 7.81 meV, c_g=(+0.9360,+0.3495,-0.0081,-0.0365,+0.0196), M_ZV=20.35 u, tau_R*=+242.3
+  n=8.40e+20: w_Eu=11.96 meV, c_g=(+0.8937,+0.4471,-0.0008,-0.0353,+0.0072), M_ZV=20.01 u, tau_R*=+239.5
+  n=1.60e+21: w_Eu=15.64 meV, c_g=(+0.7610,+0.6478,+0.0111,-0.0304,-0.0138), M_ZV=20.32 u, tau_R*=+226.9
 
-6B. Eu soft mode trajectory (T <= 10 K, phi=2.1 deg, jellium; polar axis [1 -1 0]):
-   n [cm^-3]  w_Eu |      c1      c2   c3_Eu      c4   c5_Eu |   e_Sr e_Ti_p e_Ti_n e_Ox_p e_Ox_n e_Oz_p |  M_ZV  tau_R
-    0.00e+00  1.00 | +0.9701 +0.2372 -0.0148 -0.0374 +0.0312 | -0.171 -0.571 -0.037 +0.469 +0.022 +0.451 | 21.10 +241.2
-    2.00e+18  1.27 | +0.9701 +0.2375 -0.0147 -0.0374 +0.0311 | -0.172 -0.570 -0.037 +0.469 +0.022 +0.451 | 21.10 +241.2
-    7.20e+18  1.78 | +0.9698 +0.2384 -0.0146 -0.0374 +0.0309 | -0.172 -0.570 -0.037 +0.469 +0.022 +0.451 | 21.09 +241.1
-    1.70e+19  2.48 | +0.9694 +0.2402 -0.0144 -0.0374 +0.0306 | -0.174 -0.569 -0.037 +0.469 +0.022 +0.452 | 21.08 +241.1
-    3.40e+19  3.36 | +0.9687 +0.2433 -0.0141 -0.0374 +0.0300 | -0.176 -0.567 -0.037 +0.470 +0.021 +0.452 | 21.05 +241.0
-    1.50e+20  6.79 | +0.9628 +0.2662 -0.0118 -0.0375 +0.0261 | -0.192 -0.551 -0.037 +0.473 +0.018 +0.458 | 20.87 +240.6
-    3.40e+20 10.08 | +0.9491 +0.3122 -0.0077 -0.0373 +0.0192 | -0.226 -0.519 -0.037 +0.478 +0.014 +0.469 | 20.56 +240.0
-    8.40e+20 15.27 | +0.8627 +0.5046 +0.0049 -0.0346 -0.0025 | -0.365 -0.364 -0.035 +0.492 -0.002 +0.498 | 19.94 +235.2
-    1.60e+21 18.59 | +0.5081 +0.8601 +0.0217 -0.0203 -0.0338 | -0.622 +0.060 -0.020 +0.441 -0.024 +0.468 | 23.48 +192.3
+Dilute-regime surrogate-model shift (n <= 3.4e19 cm^-3; UNVERIFIED, does NOT settle 2606.03908):
+  Unscaled BTO-CTO surrogate (Model E1): max |Delta c_i| = 0.0073, |Delta tau_R*/tau_R*| = 0.069%
 
-Dilute-regime audit (n <= 3.4e19 cm^-3, Somun 2606.03908 range):
-  Max eigenvector component shift |Delta c_i| = 0.0061 (< 1%)
-  Relative Rashba coupling shift |Delta tau_R / tau_R| = 0.050% (vs 350% rise in 2606.03908!)
-
-6C. Substitutional dopant corrections at x = 2.0% (n = 3.36e20 cm^-3):
+6D. Substitutional VCA mass & AFD-tilt sensitivity at x = 2.0% (n = 3.36e20 cm^-3, Model E1):
   Nb-doped VCA: m_B = 48.768 u (+1.88%), mu1 = 24.190 u (+0.93%), phi_AFD = 2.31 deg
-    Eu c_(S1..S5) with AFD tilt shift = [ 0.9495  0.3103 -0.0073 -0.041   0.0197] (c4 increases +9.5%)
+    Eu c_(S1..S5) with AFD tilt shift = [ 0.9221  0.3847 -0.0047 -0.0397  0.0151] (c4 vs fixed-phi 2% jellium: +9.9%)
   La-doped VCA: m_A = 88.646 u (+1.17%), mu2 = 46.057 u (+0.61%)
 
-6D. Anchoring sensitivity (pure-Slater QPE shift dS1=139.4 meV^2 on raw SV LDA):
-  Undoped A2u c = [0.9471 0.3195 0.0307]  -->  n=1.6e21 cm^-3 c = [ 0.419   0.9069 -0.0435]
+6E. Undoped QPE anchoring sensitivity (pure-Slater shift dS1=139.4 meV^2 on raw SV Table V LDA):
+  Undoped A2u c = [0.9471 0.3195 0.0307]  -->  surrogate n=1.6e21 cm^-3 c = [ 0.419   0.9069 -0.0435]
 
-================================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY in 0.49 s.
-================================================================================
+====================================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY in 0.45 s.
+====================================================================================

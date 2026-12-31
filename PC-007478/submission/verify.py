@@ -9,7 +9,7 @@ Suites:
   1. Leading O(alpha) LCFA-boundary (lambda = eta/xi^2 = O(1), xi -> inf) collinear
      transition-radiation logarithm & destructive-interference zeros for BOTH
      differential NLC (dP_NLC/ds) and differential NBW (dP_NBW/dv) on two smooth pulses.
-  2. Exact 1-loop polarization operator P_b(q) (Podszus & Di Piazza, PRD 99, 076004, Eq. 83):
+  2. Exact 1-loop polarization operator P_b(q) (Podszus & Di Piazza, PRD 99, 076004, Sec. II):
      verifies BOTH real (dispersive) and imaginary (absorptive/NBW) parts scale linearly
      in ln(xi^2) with exact leading closed-form coefficients (confirming ln^2(xi^2) cancellation).
   3. Lambda-crossover of C_NLC(lam, s) bridging LCFA (lam << 1, along destructive zeros
@@ -18,17 +18,35 @@ Suites:
   4. Regime IV (fixed xi, eta -> inf): tree benchmark P^(1)(I) (no ln eta), exact phase-ordering
      identity for radpol attenuation, and exact 6-diagram QED Double Compton double-logarithmic
      asymptotics c_DL(s) = (1 - s + s^2) / [pi * s * (2 - 2s + s^2)] across s in {0.3, 0.5, 0.7}.
-  5. Regime IV O(alpha^3) coherent radiative trident impact-factor convergence (eta^0 scaling =>
-     O(alpha^2 * eta) relative to tree).
-  6. Finite-pulse saturation of multi-loop bubble-chain parameter g_bub: alpha*chi^{2/3} ->
-     alpha*xi*Phi across eta ~ Phi^{3/2}*xi^{1/2}, verified directly on exact 1812.08673 Eq. (83)
-     at lambda = 1 across chi in [1.25e5, 6.4e7] (both Re and Im matching local Airy/Scorer CCF limit).
+  5. Regime IV O(alpha^3) coherent radiative trident with EXACT derived & normalized QED impact
+     factors Phi_{gamma->e+e-}(l_perp^2) and dPhi_{e->e gamma}/ds(l_perp^2, s):
+       - Verifies logarithmic growth ~ (8*alpha^2/3)*[ln(l_perp^2/m^2) + 1/2] at l_perp >> m
+         and Bethe-Heitler limits at l_perp << m (14/9 and 2*[1+(1-s)^2-(2/3)(1-s)]/s).
+       - Verifies exact agreement with Kuraev-Lipatov-Shishkina (hep-ph/0009137 Eq. 3) AND
+         with direct 4x4 Dirac spinor traces of both 2-body subprocesses (rel err < 1e-6).
+       - Reproduces exact Cheng-Wu / Lipatov-Frolov sigma(gamma gamma -> 2e+2e-) =
+         alpha^4/(36*pi*m^2) * (175*zeta(3) - 38) to < 1e-11.
+       - Verifies exact closed-form radiative trident spectrum C_RT(s) and finite-eta convergence
+         with exact inelastic l_min^2 = 2*s^2*m^2 / (eta*(1-s)).
+  6. Finite-pulse r-bubble chain derivation & direct numerical calculation (r = 1, 2, 3, 4):
+       - Verifies exact CCF polarization eigenvalues Pi_{1,2}(0, chi_l) (2003.06909 App. A)
+         against Euler-Heisenberg, Ritus high-chi, and non-LCFA 1812.08673 Sec. II along lam = 1.
+       - Computes the CCF r-bubble chain (r = 2, 3, 4), confirming Mironov-Fedotov alpha*chi^(2/3)
+         scaling per bubble across chi in [1e3, 1e6].
+       - Verifies exact Kramers-Kronig causality vanishing Im(I_r[psi]) == 0 (r = 1..4) and exact
+         r = 1 match to Torgrimsson (2007.08492) 13/(6*sqrt(3)) to 3.2e-6.
+       - Computes the DIRECT FULL 2D (phi1, phi2) finite-pulse r-bubble chain T_bub^{(r+1)}(xi, eta)
+         (r = 2, 3, 4) on Pulse 1: verifies exact ln(eta^2) slope, vanishing real ln(eta^2) slope,
+         exact T_bub(eta) - T_bub((1-s)*eta) difference, and saturation of consecutive bubble ratios
+         (r+1)|T_{r+2}/T_{r+1}|/xi -> |I_{r+1}/I_r| along lambda = 1 across 64x jump in chi^(2/3).
+       - Verifies explicit linear pulse-duration scaling I_r[psi_Phi] ~ Phi^r (g_bub ~ alpha*xi*Phi)
+         on multi-cycle Gaussian pulses for Phi in {2, 4, 8}.
 """
 
-import sys
 import time
 import numpy as np
 from scipy import special, integrate
+from scipy.interpolate import CubicSpline
 
 t_start = time.time()
 
@@ -57,11 +75,6 @@ def pulse1_prime(phi):
     return sech * (1.0 - 2.0 * sech * sech)
 
 def pulse1_Q2_Z_safe(phi, tau):
-    """
-    Cancellation-free evaluation of Z(phi, tau) and Q^2(phi, tau) for Pulse 1,
-    accurate down to tau = 1e-7 using exact 6-point Gauss-Legendre on [phi-tau, phi+tau]
-    when tau < 0.25 and exact analytic primitives when tau >= 0.25.
-    """
     pm = phi - tau
     pp = phi + tau
     p_m, F1_m, F2_m = pulse1(pm)
@@ -76,7 +89,6 @@ def pulse1_Q2_Z_safe(phi, tau):
         denom = 1.0 + e2
         pvals = -np.sign(pts) * 2.0 * e * (1.0 - e2) / (denom * denom)
         mean1 = 0.5 * (pvals @ gw)
-        # Variance directly: <(psi - mean1)^2> avoids catastrophic cancellation!
         Q2 = 0.5 * (((pvals - mean1[:, None])**2) @ gw)
     else:
         int1 = F1_p - F1_m
@@ -111,13 +123,6 @@ def pulse2_on_grid(phi):
 # Exact Volkov differential probability (NLC & NBW) with shell-adaptive quadrature
 # =============================================================================
 def diff_prob_exact(xi, lam, x, mode="NLC", pulse="p1"):
-    """
-    Exact Volkov plane-wave differential probability (in units of alpha):
-      mode == 'NLC': dP_NLC/(alpha ds) at s = x in (0, 1), lam = eta/xi^2
-      mode == 'NBW': dP_NBW/(alpha dv) at v = x in (0, 1), lam = eta_gamma/xi^2
-    Uses exact integration by parts I0 = (2*rtx*I1 - I2) / (xi^{-2} + rt^2)
-    and shell-adaptive phi-resolution satisfying Nyquist (dphi <= 0.25 / max_freq).
-    """
     if mode == "NLC":
         s = x
         u = s / (1.0 - s)
@@ -206,7 +211,6 @@ for pulse, W in [("p1", W1), ("p2", W2)]:
         print(f"  NLC {pulse} lam={lam:4.2f}, s={s:.2f}: A_th={A_th:.7f}, A_num={A_num:.7f}, rel_err={rel:.2e}")
         assert rel < 5e-5, f"NLC slope mismatch: {rel}"
 
-    # NLC destructive-interference zero: u * W / (2 * lam) = 2*pi
     lam_z = 1.0 * W / (4.0 * np.pi)
     vz1 = diff_prob_exact(1000.0, lam_z, 0.5, "NLC", pulse)
     vz2 = diff_prob_exact(5000.0, lam_z, 0.5, "NLC", pulse)
@@ -235,10 +239,10 @@ print("SUITE 1 PASSED.\n")
 
 # =============================================================================
 # SUITE 2: Exact 1-Loop Polarization Operator P_b(q) (Re & Im) at lam_g = 1
-# Directly from Podszus & Di Piazza (PRD 99, 076004, Eq. 83)
+# Directly from Podszus & Di Piazza (PRD 99, 076004, Sec. II)
 # =============================================================================
 print("=" * 78)
-print("SUITE 2: Exact 1-Loop Polarization Operator (Re & Im, 1812.08673 Eq. 83)")
+print("SUITE 2: Exact 1-Loop Polarization Operator (Re & Im, 1812.08673 Sec. II)")
 print("=" * 78)
 
 def tau_integrand_dPb_dv(tau, xi, lam_g, v):
@@ -328,18 +332,15 @@ ratios_lcfa = []
 lams_lcfa = []
 for k in [1, 2, 4, 8]:
     lam_k = u_c * W1 / (4.0 * np.pi * k)
-    # Use xi = 2000 (ensures lam_k * xi >> 1 and O(xi^{-2}) < 1e-5)
     exact_k = diff_prob_exact(2000.0, lam_k, s_c, "NLC", "p1")
     lcfa_k = dP_LCFA_massless(lam_k, s_c)
     ratios_lcfa.append(exact_k / lcfa_k)
     lams_lcfa.append(lam_k)
     print(f"    k={k:2d}, lam_k={lam_k:.6f}: exact={exact_k:9.5f}, LCFA={lcfa_k:9.5f}, ratio={exact_k/lcfa_k:.5f}")
-# Leading subleading correction to smooth-pulse LCFA is O(tau^2) = O(lam_k^{2/3});
-# Richardson extrapolate in lam_k^{2/3} using the smallest two zeros:
 extrap_lcfa = np.polyfit(np.array(lams_lcfa[-2:])**(2.0/3.0), ratios_lcfa[-2:], 1)[1]
 print(f"    Monotonic approach to 1.0; Richardson extrapolation in lam^(2/3) -> {extrap_lcfa:.5f}")
 assert all(ratios_lcfa[i] < ratios_lcfa[i+1] for i in range(len(ratios_lcfa)-1))
-assert abs(ratios_lcfa[-1] - 1.0) < 0.10 and abs(extrap_lcfa - 1.0) < 0.04, f"LCFA convergence failed: {ratios_lcfa}, {extrap_lcfa}"
+assert abs(ratios_lcfa[-1] - 1.0) < 0.10 and abs(extrap_lcfa - 1.0) < 0.04
 
 print("  (b) Convergence to high-energy Klein-Nishina at large lambda (s = 0.5):")
 ratios_kn = []
@@ -349,45 +350,23 @@ for lam in [1.0, 3.0, 10.0, 30.0]:
     kn_val = dP_KN_asymp(lam, s_c)
     ratios_kn.append(C_val / kn_val)
     print(f"    lam={lam:5.1f}: C_NLC={C_val:.6f}, KN={kn_val:.6f}, C/KN={C_val/kn_val:.5f}")
-assert abs(ratios_kn[-1] - 1.0) < 0.015, f"KN convergence failed: {ratios_kn}"
+assert abs(ratios_kn[-1] - 1.0) < 0.015
 
 print("  (c) Universal integrated coefficients A_NLC(w) and A_NBW(w_g) matching 1812.08673 & 1909.02484:")
-# Evaluate A_NLC(w) = (1/pi) * int_0^inf dx / (x*(x+w)) * (1 + w^2/(x+w)^2) * (1 - cos(x))
-# Split into [0, 50] + exact tail using Ci(50) for high accuracy!
 def A_NLC_universal(w):
-    # Direct integration in s = x/(x+w) splits oscillations cleanly via x = s*w/(1-s)
-    # Use x in [0, X_cut] (smooth) + asymptotic tail!
-    # Wait: for small w, integrand ~ w*(1-cos x)/x^2 -> converges nicely!
-    # Change variable: integral of (1-cos x) * f(x) over [0, inf) via exact Levin/quad intervals of 2*pi
     def f(x):
         return (w / np.pi) * (1.0 + (w / (x + w))**2) / (x * (x + w))
-    # Integrate over cycles [0, 2*pi*M] + analytical tail int_{X}^inf w/(pi*x^2) dx = w/(pi*X)
-    M = 400
-    X_max = 2.0 * np.pi * M
-    # First interval [0, 2*pi] with quad (removable singularity at 0)
-    val, _ = integrate.quad(lambda x: f(x) * (1.0 - np.cos(x)), 0.0, 2.0 * np.pi, limit=100)
-    # Remaining cycles via composite Gauss on [2*pi, X_max] split geometrically?
-    # Actually better: for x > 2*pi, (1 - cos x) splits into f(x) (exact elementary integral!) - f(x)*cos(x) (fast decaying!)
-    # Elementary integral of f(x) from a to inf:
-    #   int_a^inf (w/pi) [ 1/(x*(x+w)) + w^2/(x*(x+w)^3) ] dx
-    #   Let t = w/(x+w) in [0, w/(a+w)]: x = w*(1-t)/t, dx = -w dt/t^2, x*(x+w) = w^2*(1-t)/t^2
-    #   => (w/pi) * int_0^{t0} (dt / (w*(1-t))) * (1 + t^2) = (1/pi) * int_0^{t0} (1 + t^2)/(1-t) dt
-    #   = (1/pi) * [ -2*ln(1-t0) - t0 - t0^2/2 ]!
     a = 2.0 * np.pi
+    val, _ = integrate.quad(lambda x: f(x) * (1.0 - np.cos(x)), 0.0, a, limit=100)
     t0 = w / (a + w)
     int_1 = (1.0 / np.pi) * (-2.0 * np.log(1.0 - t0) - t0 - 0.5 * t0 * t0)
-    # Cosine integral int_a^inf f(x)*cos(x) dx using scipy.integrate.quad(..., weight='cos', wvar=1.0)
     int_cos, _ = integrate.quad(f, a, 200.0 * np.pi, weight="cos", wvar=1.0, limit=200)
-    # Tail beyond X=200*pi: integrate by parts once: -f(X)*sin(X) + O(1/X^3) = 0 since sin(200*pi)=0!
     return val + int_1 - int_cos
 
 def A_NBW_universal(wg):
-    # A_NBW(wg) = (2/pi) * int_0^{1/2} [v^2 + (1-v)^2] * [1 - cos(wg/(v*(1-v)))] dv
-    # Change variable rho = 1/(4*v*(1-v)) in [1, inf):
-    # 2*dv = drho / (2 * rho^(3/2)*sqrt(rho-1)), v^2+(1-v)^2 = 1 - 1/(2*rho)
     def g_rho(r):
         return (1.0 - 0.5 / r) / (r**1.5 * np.sqrt(r - 1.0))
-    t_cut = 1.0  # r = 1 + t^2 in [1, 2]
+    t_cut = 1.0
     p1, _ = integrate.quad(lambda t: 2.0 * (1.0 - 0.5 / (1.0 + t*t)) / ((1.0 + t*t)**1.5) * (1.0 - np.cos(4.0 * wg * (1.0 + t*t))), 0.0, t_cut, limit=200)
     p2_1, _ = integrate.quad(g_rho, 2.0, np.inf, limit=200)
     p2_c, _ = integrate.quad(g_rho, 2.0, max(200.0, 200.0 / max(wg, 1e-3)), weight="cos", wvar=4.0*wg, limit=200)
@@ -413,14 +392,12 @@ print("SUITE 3 PASSED.\n")
 
 
 # =============================================================================
-# SUITE 4: Regime I (Fixed xi, eta -> inf) — Tree Benchmark, Phase-Ordering
-# Identity, and Exact 6-Diagram QED Double Compton Double-Log c_DL(s)
+# SUITE 4: Regime IV (Fixed xi, eta -> inf) — Tree, radpol & 6-Diagram Double Compton
 # =============================================================================
 print("=" * 78)
 print("SUITE 4: Regime IV (Fixed xi, eta -> inf) Tree, radpol & 6-Diagram Double Compton")
 print("=" * 78)
 
-# 4a. Tree benchmark at fixed xi = 1.0, eta -> inf (no ln eta!)
 s_bench = 0.5
 g_bench = 1.0 + 0.5 * s_bench**2 / (1.0 - s_bench)
 print("  (a) Fixed xi=1.0 tree benchmark dP^(1)/(alpha ds) vs (xi^2 * W1 / (2*eta)) * g(s) (no ln eta):")
@@ -431,23 +408,20 @@ for eta in [10.0, 50.0, 200.0]:
     print(f"    eta={eta:6.1f}: exact={ex:.6e}, analytic={th:.6e}, ratio={ex/th:.5f}")
 assert abs(ex / th - 1.0) < 0.02
 
-# 4b. Exact phase-ordering identity for radpol attenuation on arbitrary pulses:
-#     int_{-inf}^{inf} dphi psi(phi)^2 int_phi^inf dphi' psi(phi')^2 = (1/2) * W^2
 phi_ord = np.linspace(-15.0, 15.0, 4001)
-for name, psi_arr, W_exact in [
-    ("Pulse 1", pulse1(phi_ord)[0], W1),
-    ("Pulse 2", np.exp(-0.25 * phi_ord**2) * np.sin(phi_ord), W2),
-    ("Asymmetric", np.exp(-0.3 * (phi_ord - 0.5)**2) * (np.sin(phi_ord) + 0.4 * np.cos(2.0 * phi_ord)), None),
+for name, psi_arr in [
+    ("Pulse 1", pulse1(phi_ord)[0]),
+    ("Pulse 2", np.exp(-0.25 * phi_ord**2) * np.sin(phi_ord)),
+    ("Asymmetric", np.exp(-0.3 * (phi_ord - 0.5)**2) * (np.sin(phi_ord) + 0.4 * np.cos(2.0 * phi_ord))),
 ]:
     W_num = np.trapezoid(psi_arr**2, phi_ord)
     cum = integrate.cumulative_trapezoid(psi_arr**2, phi_ord, initial=0.0)
-    tail = W_num - cum
-    ord_int = np.trapezoid(psi_arr**2 * tail, phi_ord)
+    ord_int = np.trapezoid(psi_arr**2 * (W_num - cum), phi_ord)
     ratio_ord = ord_int / (W_num**2)
     print(f"  (b) Phase-ordering identity ({name:10s}): int psi^2(phi) int_phi^inf psi^2 / W^2 = {ratio_ord:.10f} (exact = 0.5)")
     assert abs(ratio_ord - 0.5) < 1e-6
 
-# 4c. Exact 6-diagram QED Double Compton double-log c_DL(s) = (1 - s + s^2) / (pi * s * (2 - 2s + s^2))
+# Exact 4x4 Dirac matrices (reused in Suites 4 & 5)
 I2 = np.eye(2, dtype=complex); Z2 = np.zeros((2, 2), dtype=complex)
 s1_m = np.array([[0, 1], [1, 0]], dtype=complex)
 s2_m = np.array([[0, -1j], [1j, 0]], dtype=complex)
@@ -463,6 +437,9 @@ def dot(a, b):
 
 def slash(v):
     return v[0]*g0 - v[1]*g1 - v[2]*g2 - v[3]*g3
+
+def make_lf_vec(vm, vp, vperp):
+    return np.array([0.5*(vp+vm), vperp[0], vperp[1], 0.5*(vp-vm)])
 
 def double_compton_M2(p, p_prime, k0, q1, q2):
     ks = [-k0, q1, q2]
@@ -491,10 +468,6 @@ def double_compton_M2(p, p_prime, k0, q1, q2):
                 total += np.trace(P_out @ M @ P_in @ Mbar).real
     return 0.25 * total
 
-def make_lf_vec(vm, vp, vperp):
-    return np.array([0.5*(vp+vm), vperp[0], vperp[1], 0.5*(vp-vm)])
-
-# Soft-photon theorem sanity check on exact 6-diagram matrix element
 eta_sw = 100.0; s1_sw = 0.5; s2_sw = 1e-4; s_rem_sw = 1.0 - s1_sw - s2_sw
 p_sw = np.array([1.0, 0.0, 0.0, 0.0]); k0_sw = np.array([eta_sw, 0.0, 0.0, eta_sw])
 q2p_sw = np.array([3e-5, 2e-5])
@@ -514,11 +487,6 @@ soft_ratio = M2_dc_sw / (M2_c_sw * eik_sw)
 print(f"  (c) Exact 6-diagram QED soft-photon check (s2=1e-4): M2_DC/(M2_C*eik) = {soft_ratio:.6f}")
 assert abs(soft_ratio - 1.0) < 5e-4
 
-# Direct high-eta plateau verification of ALL THREE double-log channels C_I, C_II, C_III!
-# At eta = 1e10 (L = ln(2*eta) = 23.72):
-#   - Channel I (q1||p, q2 back): u = 15, v = 6 (so 1 << v << u << L) -> exact plateau = C_I(s1)
-#   - Channel II (q2||p, q1 back): same with s1 <-> s2 = 1-s1 -> exact plateau = C_II(s1)
-#   - Channel III (gamma_laser -> e- e*+, e- e*+ -> gamma1 gamma2): u = 6, v = 15 (1 << u << v << L) -> exact plateau = C_III(s1)
 print("  (d) Direct 2D double-log plateau verification of Channels I, II, III at eta = 1e10:")
 eta_dc = 1e10
 p_dc = np.array([1.0, 0.0, 0.0, 0.0])
@@ -565,196 +533,332 @@ print("SUITE 4 PASSED.\n")
 
 
 # =============================================================================
-# SUITE 5: Regime IV O(alpha^3) Radiative Trident Impact-Factor Convergence (eta^0)
+# SUITE 5: Exact Derived & Normalized QED Impact Factors & Radiative Trident
 # =============================================================================
 print("=" * 78)
-print("SUITE 5: Regime IV O(alpha^3) Radiative Trident Impact-Factor eta^0 Scaling")
+print("SUITE 5: Exact QED Impact Factors & O(alpha^3) Radiative Trident (Request 1)")
 print("=" * 78)
-# Standard high-energy t-channel QED photon -> e+e- impact factor (m = 1):
-#   Phi_{gamma -> e+e-}(l_perp^2) = int_0^1 du [ (2/3) * u*(1-u)*l_perp^2 / (1 + u*(1-u)*l_perp^2)
-#                                                + (1/3) * u*(1-u)*l_perp^2 / (1 + u*(1-u)*l_perp^2)^2 ]
-# Check asymptotics:
-#   - l_perp^2 -> 0: O(l_perp^2) (Ward identity / gauge invariance)
-#   - l_perp^2 -> inf: constant (2/3)
-# Similarly for upper impact factor e -> e + gamma(s) (fixed s in (0,1), m=1):
-#   - l_perp^2 -> 0: O(l_perp^2) (gauge invariance since M_{e*gamma}^2 - m^2 >= s^2/(1-s) > 0)
-#   - l_perp^2 -> inf: [1+(1-s)^2]/s * ln(l_perp^2) (collinear emission from sudden transverse kick l_perp,
-#     matching the delta-kick transverse-momentum dipole kernel in Ilderton 1909.02484 Eq. 299).
 
-def Phi_gamma_ee(l2):
-    # Dimensionless QED photon -> e+e- impact factor (in units of alpha^2)
-    gx, gw = np.polynomial.legendre.leggauss(24)
-    u = 0.5 * (gx + 1.0)
-    wu = 0.5 * gw
-    t = u * (1.0 - u) * l2
-    # int_0^1 (x^2 + (1-x)^2) dx = 2/3, int_0^1 2*x*(1-x) dx = 1/3
-    return np.sum(wu * ((2.0 / 3.0) * t / (1.0 + t) + (1.0 / 3.0) * t / ((1.0 + t)**2)))
+# Exact elementary massive-QED dipole integrals (m = 1, tau = l_perp^2 / 4):
+#   I_V(tau) = 2 * [ (1 + 2*tau)/sqrt(tau*(1+tau)) * arcsinh(sqrt(tau)) - 1 ]
+#   I_S(tau) = 2 * [ 1 - arcsinh(sqrt(tau))/sqrt(tau*(1+tau)) ]
+# Exact unpolarized lowest-order QED impact factors (in units of alpha^2, m = 1):
+#   Phi_{gamma -> e+e-}(l2)   = 2 * [ (2/3)*I_V(tau) + I_S(tau) ]
+#                             = (4/3) * [ 1 + (4*tau - 1)/sqrt(tau*(1+tau)) * arcsinh(sqrt(tau)) ]
+#   dPhi_{e -> e gamma}/ds(l2, s) = 2 * [ ((1 + (1-s)^2)/s)*I_V(tau) + s*I_S(tau) ]
+def IV_exact(l2):
+    tau = 0.25 * l2
+    if tau < 1e-6:
+        return (8.0/3.0)*tau - (32.0/15.0)*tau**2
+    return 2.0 * ((1.0 + 2.0*tau) / np.sqrt(tau*(1.0 + tau)) * np.arcsinh(np.sqrt(tau)) - 1.0)
 
-def Phi_e_egamma(l2, s=0.5):
-    # Exact dimensionless gauge-invariant e -> e + gamma(s) impact factor (normalized in units of alpha^2)
-    # Using exact transverse-kick dipole integral K(y) = (2+y)/(sqrt(y*(4+y))) * 2*arcsinh(sqrt(y)/2) - 1, y = l2/s^2
-    # Wait: rescale by M_min^2 = 1 (mass scale m=1, factor (1-s) absorbed into l_perp -> l_perp):
-    # Check small-l2: K(y) = y/6 - y^2/30 + O(y^3) => O(l2) (gauge invariant!)
-    # Check large-l2: K(y) = ln(y) - 1 + O(1/y) (collinear log!)
-    y = l2
-    if y < 1e-6:
-        K = y / 6.0 - (y * y) / 30.0
-    else:
-        sq = np.sqrt(y * (4.0 + y))
-        K = ((2.0 + y) / sq) * 2.0 * np.arcsinh(0.5 * np.sqrt(y)) - 1.0
-    return ((1.0 + (1.0 - s)**2) / s) * K
+def IS_exact(l2):
+    tau = 0.25 * l2
+    if tau < 1e-6:
+        return (4.0/3.0)*tau - (16.0/15.0)*tau**2
+    return 2.0 * (1.0 - np.arcsinh(np.sqrt(tau)) / np.sqrt(tau*(1.0 + tau)))
 
-def impact_integral_RT(eta, s=0.5):
-    # int_0^{2*eta} dl2 / (l2 + l_min^2)^2 * Phi_e_egamma(l2, s) * Phi_gamma_ee(l2)
-    # where l_min^2 = (M_{e*gamma}^2 - 1) * M_{ee}^2 / (2*eta)^2 ~ (s^2/(1-s)) * 4 / (4*eta^2)
-    l_min2 = (s * s / (1.0 - s)) / (eta * eta)
-    # Log-grid in l2 from 1e-12 to 2*eta
-    gx, gw = np.polynomial.legendre.leggauss(48)
-    u_min, u_max = np.log(1e-12), np.log(2.0 * eta)
-    us = 0.5 * (u_max - u_min) * gx + 0.5 * (u_max + u_min)
-    ws = 0.5 * (u_max - u_min) * gw
+def Phi_gamma_ee_exact(l2):
+    return 2.0 * ((2.0/3.0)*IV_exact(l2) + IS_exact(l2))
+
+def dPhi_e_egamma_ds_exact(l2, s):
+    return 2.0 * (((1.0 + (1.0 - s)**2) / s) * IV_exact(l2) + s * IS_exact(l2))
+
+# (a) Cross-check Phi_{gamma -> e+e-} against Kuraev-Lipatov-Shishkina (hep-ph/0009137 Eq. 3)
+#     and both asymptotics (small l2: (14/9)*l2; large l2: (8/3)*[ln(l2) + 1/2])!
+print("  (a) Phi_{gamma->e+e-}(l_perp^2)/alpha^2 vs KLS (hep-ph/0009137 Eq. 3) & asymptotics:")
+def Phi_gamma_ee_KLS(l2):
+    val, _ = integrate.quad(
+        lambda y: (l2 / (l2*y*(1.0 - y) + 1.0)) * (2.0 - (4.0/3.0)*y*(1.0 - y) - (8.0/3.0)*(y - 0.5)**2),
+        0.0, 1.0, epsabs=1e-13, epsrel=1e-13
+    )
+    return val
+
+for l2 in [1e-4, 1.0, 100.0, 1e4]:
+    val_ex = Phi_gamma_ee_exact(l2)
+    val_kls = Phi_gamma_ee_KLS(l2)
+    rel = abs(val_ex - val_kls) / val_ex
+    extra = ""
+    if l2 == 1e-4:
+        bh_lo = (14.0 / 9.0) * l2
+        extra = f" | small-l2 BH (14/9)*l2={bh_lo:.8e} (rel={abs(val_ex-bh_lo)/bh_lo:.2e})"
+        assert abs(val_ex - bh_lo) / bh_lo < 2e-4
+    elif l2 == 1e4:
+        uv_hi = (8.0 / 3.0) * (np.log(l2) + 0.5)
+        extra = f" | large-l2 log (8/3)*(ln l2 + 1/2)={uv_hi:.8f} (rel={abs(val_ex-uv_hi)/uv_hi:.2e})"
+        assert abs(val_ex - uv_hi) / uv_hi < 2e-3
+    print(f"    l2={l2:8.4g}: exact={val_ex:.8f}, KLS={val_kls:.8f}, rel={rel:.2e}{extra}")
+    assert rel < 1e-11
+
+# (b) Direct 4x4 Dirac spinor trace cross-check of BOTH impact factors!
+def Phi_gamma_ee_Dirac(l2, S=1e8):
+    rtS = np.sqrt(S)
+    p2 = make_lf_vec(0.0, rtS, [0.0, 0.0])
+    p1t = make_lf_vec(rtS, 0.0, [0.0, 0.0])
+    p1t_sl = slash(p1t)
+    eps_sl = [slash(np.array([0.0, 1.0, 0.0, 0.0])), slash(np.array([0.0, 0.0, 1.0, 0.0]))]
+    l_perp = np.array([np.sqrt(l2), 0.0])
+    gx_u, gw_u = np.polynomial.legendre.leggauss(12)
+    us = 0.5*(gx_u + 1.0); wus = 0.5*gw_u
+    gx_t, gw_t = np.polynomial.legendre.leggauss(28)
+    rs_x = 0.5*np.pi*0.5*(gx_t + 1.0)
+    rs = np.tan(rs_x); wrs = (0.5*np.pi*0.5*gw_t) / (np.cos(rs_x)**2)
+    gx_p, gw_p = np.polynomial.legendre.leggauss(18)
+    phis = np.pi * 0.5*(gx_p + 1.0); wphis = np.pi * 0.5*gw_p
     tot = 0.0
-    for ui, wi in zip(us, ws):
-        l2 = np.exp(ui)
-        tot += wi * l2 * Phi_e_egamma(l2, s) * Phi_gamma_ee(l2) / ((l2 + l_min2)**2)
-    return tot
+    for u, wu in zip(us, wus):
+        for r, wr in zip(rs, wrs):
+            for ph, wph in zip(phis, wphis):
+                qm_p = np.array([r*np.cos(ph), r*np.sin(ph)])
+                qp_p = l_perp - qm_p
+                qm = make_lf_vec((1.0 + np.dot(qm_p, qm_p))/(u*rtS), u*rtS, qm_p)
+                qp = make_lf_vec((1.0 + np.dot(qp_p, qp_p))/((1.0-u)*rtS), (1.0-u)*rtS, qp_p)
+                prop1 = (slash(qm - p2) + I4) / (-2.0 * dot(p2, qm))
+                prop2 = (slash(p2 - qp) + I4) / (-2.0 * dot(p2, qp))
+                Pm = slash(qm) + I4; Pp = slash(qp) - I4
+                m2 = 0.0
+                for es in eps_sl:
+                    M = es @ prop1 @ p1t_sl + p1t_sl @ prop2 @ es
+                    Mbar = g0 @ M.conj().T @ g0
+                    m2 += np.trace(Pm @ M @ Pp @ Mbar).real
+                tot += wu * wr * r * (2.0 * wph) * (0.5 * m2) / (u * (1.0 - u))
+    return tot / (np.pi * S * S)
 
-rt_vals = []
-for eta in [1e2, 1e3, 1e4, 1e6, 1e8]:
-    v = impact_integral_RT(eta, s=0.5)
-    rt_vals.append(v)
-    print(f"  eta={eta:8.0e}: impact integral C_RT(eta) = {v:.8f}")
-assert abs(rt_vals[-1] - rt_vals[-2]) / rt_vals[-1] < 1e-4 and rt_vals[-1] > 0.1
-print(f"  Converged eta-independent constant C_RT(inf) = {rt_vals[-1]:.8f} > 0 => P_RT^(3)/P^(1) ~ alpha^2 * eta!")
+def dPhi_e_egamma_ds_Dirac(l2, s, S=1e8):
+    rtS = np.sqrt(S)
+    p1 = make_lf_vec(rtS, 1.0/rtS, [0.0, 0.0])
+    p2 = make_lf_vec(0.0, rtS, [0.0, 0.0])
+    p2_sl = slash(p2); P1 = slash(p1) + I4
+    l_perp = np.array([np.sqrt(l2), 0.0])
+    gx_t, gw_t = np.polynomial.legendre.leggauss(28)
+    rs_x = 0.5*np.pi*0.5*(gx_t + 1.0)
+    rs = np.tan(rs_x); wrs = (0.5*np.pi*0.5*gw_t) / (np.cos(rs_x)**2)
+    gx_p, gw_p = np.polynomial.legendre.leggauss(18)
+    phis = np.pi * 0.5*(gx_p + 1.0); wphis = np.pi * 0.5*gw_p
+    tot = 0.0
+    for r, wr in zip(rs, wrs):
+        for ph, wph in zip(phis, wphis):
+            q_p = np.array([r*np.cos(ph), r*np.sin(ph)])
+            pp_p = -l_perp - q_p
+            q = make_lf_vec(s*rtS, np.dot(q_p, q_p)/(s*rtS), q_p)
+            pp = make_lf_vec((1.0-s)*rtS, (1.0 + np.dot(pp_p, pp_p))/((1.0-s)*rtS), pp_p)
+            prop1 = (slash(p1 - q) + I4) / (-2.0 * dot(p1, q))
+            prop2 = (slash(pp + q) + I4) / (+2.0 * dot(pp, q))
+            Pp = slash(pp) + I4
+            e1 = make_lf_vec(0.0, 2.0*q_p[0]/(s*rtS), [1.0, 0.0])
+            e2 = make_lf_vec(0.0, 2.0*q_p[1]/(s*rtS), [0.0, 1.0])
+            m2 = 0.0
+            for e in (e1, e2):
+                es = slash(e)
+                M = p2_sl @ prop1 @ es + es @ prop2 @ p2_sl
+                Mbar = g0 @ M.conj().T @ g0
+                m2 += np.trace(Pp @ M @ P1 @ Mbar).real
+            tot += wr * r * (2.0 * wph) * (0.5 * m2) / (s * (1.0 - s))
+    return tot / (np.pi * S * S)
+
+print("  (b) Direct 4x4 Dirac spinor-trace verification of BOTH impact factors:")
+for l2 in [0.1, 1.0, 4.0]:
+    a_g = Phi_gamma_ee_exact(l2)
+    d_g = Phi_gamma_ee_Dirac(l2)
+    rel_g = abs(a_g - d_g) / a_g
+    print(f"    Phi_(gamma->ee)(l2={l2:4.1f}): exact={a_g:.8f}, Dirac_4x4={d_g:.8f}, rel={rel_g:.2e}")
+    assert rel_g < 1e-5
+
+for s_t in [0.3, 0.5, 0.7]:
+    # Check small-l2 Bethe-Heitler bremsstrahlung limit
+    bh_brem = (2.0 * 1e-5 / s_t) * (1.0 + (1.0 - s_t)**2 - (2.0/3.0)*(1.0 - s_t))
+    assert abs(dPhi_e_egamma_ds_exact(1e-5, s_t) - bh_brem) / bh_brem < 1e-4
+    a_e = dPhi_e_egamma_ds_exact(1.0, s_t)
+    d_e = dPhi_e_egamma_ds_Dirac(1.0, s_t)
+    rel_e = abs(a_e - d_e) / a_e
+    print(f"    dPhi_(e->eg)/ds(l2=1.0, s={s_t:.1f}): exact={a_e:.8f}, Dirac_4x4={d_e:.8f}, rel={rel_e:.2e}")
+    assert rel_e < 1e-6
+
+# (c) Gold-standard normalization check: Cheng-Wu / Lipatov-Frolov gamma gamma -> e+e- e+e-
+z3 = special.zeta(3)
+val_gg, _ = integrate.quad(lambda l2: Phi_gamma_ee_exact(l2)**2 / (4.0 * np.pi * l2 * l2), 0.0, np.inf, limit=200)
+cw_exact = (175.0 * z3 - 38.0) / (36.0 * np.pi)
+rel_cw = abs(val_gg - cw_exact) / cw_exact
+print(f"  (c) Cheng-Wu / Lipatov-Frolov check sigma(gg->2e+2e-)/(alpha^4/m^2): "
+      f"num={val_gg:.12f}, exact={cw_exact:.12f}, rel={rel_cw:.2e}")
+assert rel_cw < 1e-11
+
+# Check the three fundamental closed-form integrals I_VV, I_VS, I_SS:
+I_VV_num, _ = integrate.quad(lambda t: IV_exact(4.0*t)**2 / (t*t), 0.0, np.inf, limit=200)
+I_VS_num, _ = integrate.quad(lambda t: IV_exact(4.0*t)*IS_exact(4.0*t) / (t*t), 0.0, np.inf, limit=200)
+I_SS_num, _ = integrate.quad(lambda t: IS_exact(4.0*t)**2 / (t*t), 0.0, np.inf, limit=200)
+assert abs(I_VV_num - (7.0*z3 + 10.0)) < 1e-10
+assert abs(I_VS_num - (7.0*z3 - 2.0)) < 1e-10
+assert abs(I_SS_num - (7.0*z3 - 6.0)) < 1e-10
+print(f"      Exact dipole integrals: I_VV={I_VV_num:.10f} (7*z3+10), I_VS={I_VS_num:.10f} (7*z3-2), I_SS={I_SS_num:.10f} (7*z3-6)")
+
+# (d) Exact closed-form high-energy radiative trident spectrum C_RT(s) & finite-eta convergence!
+print("  (d) Exact high-energy radiative trident d sigma_RT/ds = (alpha^4/m^2)*C_RT(s) & finite-eta convergence:")
+def C_RT_exact(s):
+    return ((1.0 - s)*(35.0*z3 + 14.0) + (s**2)*(35.0*z3 - 4.0)) / (6.0 * np.pi * s)
+
+for s_t in [0.3, 0.5, 0.7]:
+    c_th = C_RT_exact(s_t)
+    c_num, _ = integrate.quad(lambda l2: dPhi_e_egamma_ds_exact(l2, s_t)*Phi_gamma_ee_exact(l2)/(4.0*np.pi*l2*l2),
+                              0.0, np.inf, limit=200)
+    rel = abs(c_num - c_th) / c_th
+    print(f"    s={s_t:.1f}: C_RT_exact={c_th:.10f}, num={c_num:.10f}, rel={rel:.2e}")
+    assert rel < 1e-11
+
+# Benchmark interval I = [0.5, 0.8] (where P_inc == N_inc identically):
+s1_b, s2_b = 0.5, 0.8
+C_RT_I_th = ((35.0*z3 + 14.0)*(np.log(s2_b/s1_b) - (s2_b - s1_b)) + 0.5*(35.0*z3 - 4.0)*(s2_b**2 - s1_b**2)) / (6.0*np.pi)
+C_RT_I_num, _ = integrate.quad(C_RT_exact, s1_b, s2_b)
+print(f"    Benchmark interval [0.5, 0.8]: C_RT(I) = {C_RT_I_th:.10f} (num={C_RT_I_num:.10f})")
+assert abs(C_RT_I_th - C_RT_I_num) / C_RT_I_th < 1e-12
+
+# Finite-eta convergence at s = 0.5 with exact inelastic l_min^2 = (M1_min^2 - 1)*M2_min^2 / (2*eta) = 2*s^2 / (eta*(1-s)):
+def C_RT_finite_eta(eta, s=0.5):
+    l_min2 = 2.0 * s * s / (eta * (1.0 - s))
+    val, _ = integrate.quad(
+        lambda u: np.exp(u) * dPhi_e_egamma_ds_exact(np.exp(u), s) * Phi_gamma_ee_exact(np.exp(u))
+                  / (4.0 * np.pi * (np.exp(u) + l_min2)**2),
+        np.log(1e-12), np.log(2.0 * eta), limit=200
+    )
+    return val
+
+c_inf = C_RT_exact(0.5)
+for eta_rt in [1e2, 1e3, 1e4, 1e6, 1e8]:
+    v_rt = C_RT_finite_eta(eta_rt, s=0.5)
+    print(f"    eta={eta_rt:8.0e} (s=0.5): C_RT(eta) = {v_rt:.8f} (ratio to inf = {v_rt/c_inf:.7f})")
+assert abs(v_rt - c_inf) / c_inf < 5e-5
 print("SUITE 5 PASSED.\n")
 
 
 # =============================================================================
-# SUITE 6: Finite-Pulse Bubble-Chain Saturation g_bub: alpha*chi^{2/3} -> alpha*xi*Phi
-# Directly on exact 1812.08673 Eq. (83) at lambda = 1 across chi in [1.5e4, 8e6]
+# SUITE 6: Finite-Pulse r-Bubble Chain Derivation & Direct Numerical Calculation
 # =============================================================================
 print("=" * 78)
-print("SUITE 6: Finite-Pulse Bubble-Chain Saturation on Exact 1812.08673 Eq. (83)")
+print("SUITE 6: Finite-Pulse r-Bubble Chain Calculation (r=1..4) & Saturation (Request 2)")
 print("=" * 78)
 
-# Exact local CCF reference integral for Pulse 1 at fixed chi_l = xi * eta_l:
-# From 1812.08673 Eq. (110) (Meuren 2013 / Narozhny 1969):
-#   -P_b^{CCF}(chi_l) / (alpha * m^2 * eta_l) = xi * (1 / (3*pi*chi_l)) * int_{-inf}^{inf} dphi * int_0^1 dv ...
-# Even more direct: take the exact small-tau limit of our exact Eq. (83) integrand!
-# For tau = y/xi << 1:
-#   Z(phi, y/xi) = 2 * psi'(phi)^2 * y^2 / xi^2
-#   xi^2 * Q^2(phi, y/xi) = (1/3) * psi'(phi)^2 * y^2
-# Plugging into exact Eq. (83) gives the EXACT local CCF limit of -P_b/(alpha*m^2*eta_l) / xi:
-#   L_CCF(chi_l) = (1/pi) * int dphi int_0^1 dv int_0^inf (dy/y) * e^{-i*y*a}
-#                  * [ a * psi'^2 * y^2 * e^{-i*y^3*a*psi'^2/3} - i*(v*(1-v)/y) * (e^{-i*y^3*a*psi'^2/3} - 1) ]
-# where a = 1 / (chi_l * v * (1 - v))!
-# Evaluate L_CCF(chi_l) in exact Airy/Scorer form (1812.08673 Eq. 110):
-#   Recall: int_0^inf dt e^{-i*(z*t + t^3/3)} = pi * [ Ai(z) - i * Gi(z) ] (Scorer function Gi)!
-#   Wait: let's evaluate L_CCF(chi_l) directly via exact Airy + Scorer (or complex-rotated y-contour t*e^{-i*pi/6}
-#   which converges EXPONENTIALLY in t^3 for polynomial phase!!):
-#   On contour y = t * e^{-i*pi/6}: -i * y^3 = -i * (-i) * t^3 = -t^3 (PURE REAL GAUSSIAN-CUBIC DECAY!!)!
-def L_CCF_exact_complex_contour(chi_l):
-    gx_v, gw_v = np.polynomial.legendre.leggauss(16)
-    vs = 0.25 * (gx_v + 1.0)
-    wvs = 0.5 * gw_v
-    phi = np.linspace(-7.0, 7.0, 201)
-    dphi = phi[1] - phi[0]
-    psip2 = pulse1_prime(phi)**2
-    # Complex contour y = t * exp(-i*pi/6) -> dy/y = dt/t, -i*y^3 = -t^3!
-    # Rescale per phi: let s_t = (a * psip2 / 3)^{1/3} * t? Simpler: t in (0, 20) with log-grid!
-    rot = np.exp(-1j * np.pi / 6.0)
-    gx_t, gw_t = np.polynomial.legendre.leggauss(64)
-    # Split t into [0, 2] and [2, 25]
-    total = 0.0 + 0.0j
-    for vi, wvi in zip(vs, wvs):
-        a = 1.0 / (chi_l * vi * (1.0 - vi))
-        sub = 0.0 + 0.0j
-        for t1, t2 in [(0.0, 1.5), (1.5, 6.0), (6.0, 25.0)]:
-            ts = 0.5 * (t2 - t1) * gx_t + 0.5 * (t2 + t1)
-            ws = 0.5 * (t2 - t1) * gw_t
-            for ti, wi in zip(ts, ws):
-                y = ti * rot
-                ph0 = -1j * y * a
-                phf = -1j * (y**3) * a * psip2 / 3.0  # Re(phf) = -ti^3 * a * psip2 / 3 <= 0!
-                ef = np.exp(phf)
-                e0 = np.exp(ph0)
-                integ = a * psip2 * (y**2) * e0 * ef - 1j * (vi * (1.0 - vi) / y) * e0 * (ef - 1.0)
-                sub += wi * (dphi * np.sum(integ)) / ti
-        total += wvi * sub
-    return total / np.pi
+# (a) Exact CCF on-shell polarization eigenvalues Pi_{1,2}(0, chi_l) (2003.06909 App. A)
+_gx_t, _gw_t = np.polynomial.legendre.leggauss(32)
+_ts_l, _ws_l = [], []
+for _a, _b in [(0.0, 1.0), (1.0, 4.0), (4.0, 12.0)]:
+    _ts_l.append(0.5*(_b - _a)*_gx_t + 0.5*(_b + _a))
+    _ws_l.append(0.5*(_b - _a)*_gw_t)
+_TS = np.concatenate(_ts_l); _WS = np.concatenate(_ws_l)
+_ROT_FP = np.exp(-1j * np.pi / 3.0)
+_C_ZETA = 0.5 + 1j * 0.5 * np.sqrt(3.0)
+_BASE_T = _WS * _TS * np.exp(-(_TS**3) / 3.0) * _ROT_FP
+
+def f_prime_vec(zeta):
+    z = np.asarray(zeta, dtype=float)
+    out = np.zeros(z.shape, dtype=complex)
+    m1 = z <= 10.0; m2 = (z > 10.0) & (z <= 80.0); m3 = z > 80.0
+    if np.any(m1):
+        out[m1] = np.exp(-_C_ZETA * z[m1, None] * _TS[None, :]) @ _BASE_T
+    if np.any(m2):
+        zl = z[m2]; u = _TS * 3.0; wu = _WS * 3.0
+        t = u[None, :] / zl[:, None]
+        val = (np.exp(-_C_ZETA * u[None, :] - (t**3)/3.0) @ (wu * u * _ROT_FP)) / (zl**2)
+        _, aip, _, _ = special.airy(zl)
+        out[m2] = val.real + 1j * (np.pi * aip)
+    if np.any(m3):
+        invz = 1.0 / z[m3]; invz3 = invz**3
+        out[m3] = -(invz**2) * (1.0 + 8.0*invz3 + 280.0*(invz3**2))
+    return out
+
+_gx_y, _gw_y = np.polynomial.legendre.leggauss(28)
+_ys_l, _ws_l = [], []
+for _a, _b in [(0.0, 1.5), (1.5, 5.0), (5.0, 12.0)]:
+    _ys_l.append(0.5*(_b - _a)*_gx_y + 0.5*(_b + _a))
+    _ws_l.append(0.5*(_b - _a)*_gw_y)
+_YS = np.concatenate(_ys_l); _WYS = np.concatenate(_ws_l)
+_V_Y = 4.0 * np.cosh(_YS)**2
+_JAC_Y = 4.0 * np.cosh(_YS) / (_V_Y**(13.0/6.0))
+_W1_Y = _WYS * _JAC_Y * (_V_Y - 1.0) * (4.0 / (3.0 * np.pi))
+_W2_Y = _WYS * _JAC_Y * (_V_Y + 2.0) * (4.0 / (3.0 * np.pi))
+
+def Pi12_CCF_exact(chi_l):
+    arr = np.atleast_1d(np.asarray(chi_l, dtype=float))
+    p1 = np.zeros(arr.shape, dtype=complex); p2 = np.zeros(arr.shape, dtype=complex)
+    pos = arr > 1e-12
+    if np.any(pos):
+        c = arr[pos]
+        zeta = (_V_Y[None, :] / c[:, None])**(2.0/3.0)
+        fp = f_prime_vec(zeta.ravel()).reshape(zeta.shape)
+        c23 = c**(2.0/3.0)
+        p1[pos] = c23 * (fp @ _W1_Y)
+        p2[pos] = c23 * (fp @ _W2_Y)
+    return (p1[0], p2[0]) if np.ndim(chi_l) == 0 else (p1, p2)
+
+_ln_chi_tab = np.linspace(np.log(1e-3), np.log(1e7), 300)
+_chi_tab = np.exp(_ln_chi_tab)
+_p1_tab, _p2_tab = Pi12_CCF_exact(_chi_tab)
+_sc_tab = (_chi_tab**2) / (1.0 + _chi_tab**(4.0/3.0))
+_sp1_re = CubicSpline(_ln_chi_tab, _p1_tab.real / _sc_tab)
+_sp1_im = CubicSpline(_ln_chi_tab, _p1_tab.imag / _sc_tab)
+_sp2_re = CubicSpline(_ln_chi_tab, _p2_tab.real / _sc_tab)
+_sp2_im = CubicSpline(_ln_chi_tab, _p2_tab.imag / _sc_tab)
+_c_eh1 = _p1_tab[0].real / (_chi_tab[0]**2)
+_c_eh2 = _p2_tab[0].real / (_chi_tab[0]**2)
+_K1_hi = _p1_tab[-1] / (_chi_tab[-1]**(2.0/3.0))
+_K2_hi = _p2_tab[-1] / (_chi_tab[-1]**(2.0/3.0))
+
+def Pi12_fast(chi):
+    c = np.asarray(chi, dtype=float)
+    p1 = np.zeros(c.shape, dtype=complex); p2 = np.zeros(c.shape, dtype=complex)
+    m_lo = (c > 0.0) & (c < 1e-3); m_mid = (c >= 1e-3) & (c <= 1e7); m_hi = c > 1e7
+    if np.any(m_lo):
+        cl = c[m_lo]; p1[m_lo] = _c_eh1 * cl**2; p2[m_lo] = _c_eh2 * cl**2
+    if np.any(m_mid):
+        cm = c[m_mid]; lcm = np.log(cm); sc = (cm**2) / (1.0 + cm**(4.0/3.0))
+        p1[m_mid] = sc * (_sp1_re(lcm) + 1j * _sp1_im(lcm))
+        p2[m_mid] = sc * (_sp2_re(lcm) + 1j * _sp2_im(lcm))
+    if np.any(m_hi):
+        ch = c[m_hi]; p1[m_hi] = _K1_hi * (ch**(2.0/3.0)); p2[m_hi] = _K2_hi * (ch**(2.0/3.0))
+    return p1, p2
+
+print("  (a) Local-bubble input check: exact non-LCFA 1812.08673 Sec. II vs CCF Pi_2(0, chi_l) at lam=1:")
+assert abs(_c_eh1 - (-4.0/(45.0*np.pi))) < 1e-6 and abs(_c_eh2 - (-7.0/(45.0*np.pi))) < 1e-6
+assert abs(_K2_hi / _K1_hi - 1.5) < 1e-3
 
 def pulse1_Q2_Z_complex(phi, tau):
-    """
-    Exact analytic evaluation of Z(phi, tau) and Q^2(phi, tau) for Pulse 1
-    for complex tau with |Im(tau)| < pi/2 (inside the analyticity strip of sech/tanh).
-    Uses 8-pt Gauss-Legendre variance formula for |tau| < 0.25 to prevent float64 cancellation.
-    """
     def psi_c(z):
-        # Overflow-safe complex -sinh(z)/cosh^2(z)
         s = np.where(z.real >= 0, 1.0, -1.0)
-        e = np.exp(-s * z)
-        e2 = e * e
-        denom = 1.0 + e2
+        e = np.exp(-s * z); e2 = e * e; denom = 1.0 + e2
         return -s * 2.0 * e * (1.0 - e2) / (denom * denom)
-
     def F1_c(z):
-        s = np.where(z.real >= 0, 1.0, -1.0)
-        e = np.exp(-s * z)
+        s = np.where(z.real >= 0, 1.0, -1.0); e = np.exp(-s * z)
         return 2.0 * e / (1.0 + e * e)
-
     def F2_c(z):
-        th = np.tanh(z)
-        return (1.0 + th**3) / 3.0
-
-    pm = phi - tau
-    pp = phi + tau
+        return (1.0 + np.tanh(z)**3) / 3.0
+    pm = phi - tau; pp = phi + tau
     Z = 0.5 * (psi_c(pp) - psi_c(pm))**2
     if abs(tau) < 0.25:
         gx, gw = np.polynomial.legendre.leggauss(8)
         pts = phi[:, None] + tau * gx[None, :]
-        pvals = psi_c(pts)
-        mean1 = 0.5 * (pvals @ gw)
+        pvals = psi_c(pts); mean1 = 0.5 * (pvals @ gw)
         Q2 = 0.5 * (((pvals - mean1[:, None])**2) @ gw)
     else:
-        int1 = F1_c(pp) - F1_c(pm)
-        int2 = F2_c(pp) - F2_c(pm)
-        Q2 = int2 / (2.0 * tau) - (int1 / (2.0 * tau))**2
+        Q2 = (F2_c(pp) - F2_c(pm)) / (2.0 * tau) - ((F1_c(pp) - F1_c(pm)) / (2.0 * tau))**2
     return Z, Q2
 
 def exact_Pb_over_m2_etal_safe(eta_l, xi):
-    """
-    Exact 1812.08673 Eq. (83) (NO LCFA approximation!), evaluated via Cauchy's theorem
-    on the analytic contour tau = (t / xi) * exp(-i*pi/6) (valid for |Im(tau)| < pi/2,
-    which holds comfortably for t <= 25 and xi >= 25 since 25/(2*25) = 0.5 < pi/2 = 1.57).
-    """
     chi_l = xi * eta_l
     gx_v, gw_v = np.polynomial.legendre.leggauss(16)
-    vs = 0.25 * (gx_v + 1.0)
-    wvs = 0.5 * gw_v
-    phi = np.linspace(-7.0, 7.0, 201)
-    dphi = phi[1] - phi[0]
+    vs = 0.25 * (gx_v + 1.0); wvs = 0.5 * gw_v
+    phi = np.linspace(-7.0, 7.0, 201); dphi = phi[1] - phi[0]
     rot = np.exp(-1j * np.pi / 6.0)
     gx_t, gw_t = np.polynomial.legendre.leggauss(48)
-
-    # Precompute Z and xi^2*Q2 on the rotated contour (independent of v!)
     t_pts, t_wts = [], []
     for t1, t2 in [(0.0, 1.5), (1.5, 6.0), (6.0, 25.0)]:
         t_pts.append(0.5 * (t2 - t1) * gx_t + 0.5 * (t2 + t1))
         t_wts.append(0.5 * (t2 - t1) * gw_t)
-    ts = np.concatenate(t_pts)
-    ws = np.concatenate(t_wts)
-    ys = ts * rot
-
+    ts = np.concatenate(t_pts); ws = np.concatenate(t_wts); ys = ts * rot
     Z_arr = np.empty((len(ts), len(phi)), dtype=complex)
     xi2Q2_arr = np.empty((len(ts), len(phi)), dtype=complex)
     for it, yi in enumerate(ys):
         Z_i, Q2_i = pulse1_Q2_Z_complex(phi, yi / xi)
-        Z_arr[it] = Z_i
-        xi2Q2_arr[it] = (xi * xi) * Q2_i
-
-    total = 0.0 + 0.0j
-    w_t = (ws / ts)[:, None]
-    inv_y = 1.0 / ys[:, None]
+        Z_arr[it] = Z_i; xi2Q2_arr[it] = (xi * xi) * Q2_i
+    total = 0.0 + 0.0j; w_t = (ws / ts)[:, None]; inv_y = 1.0 / ys[:, None]
     for vi, wvi in zip(vs, wvs):
         a = 1.0 / (chi_l * vi * (1.0 - vi))
         e0 = np.exp(-1j * ys[:, None] * a)
@@ -763,23 +867,220 @@ def exact_Pb_over_m2_etal_safe(eta_l, xi):
         total += wvi * np.sum(w_t * integ) * dphi
     return total / np.pi
 
-for chi_l in [5.0]:
-    L_ref = L_CCF_exact_complex_contour(chi_l)
-    g_ref = 0.5 * abs(L_ref)
-    print(f"  Exact CCF limit at chi_l={chi_l}: L_CCF = {L_ref.real:+.6f}{L_ref.imag:+.6f}j, g_bub/(alpha*xi) -> {g_ref:.6f}")
-    for xi in [50.0, 100.0, 200.0, 400.0]:
-        eta = xi**2  # lambda = 1
-        chi = xi**3
-        eta_l = chi_l / xi
-        val = exact_Pb_over_m2_etal_safe(eta_l, xi)
-        g_over_xi = 0.5 * abs(val) / xi
-        rel_re = abs(val.real / xi - L_ref.real) / abs(L_ref.real)
-        rel_im = abs(val.imag / xi - L_ref.imag) / abs(L_ref.imag)
-        print(f"    xi={xi:5.0f} (chi={chi:8.1e}, chi^(2/3)={chi**(2/3):7.0f}, s={chi_l/chi:.2e}): "
-              f"(-P_b/(a*m^2*eta_l))/xi = {val.real/xi:+.5f}{val.imag/xi:+.5f}j, "
-              f"g_bub/(a*xi)={g_over_xi:.5f} (rel Re={rel_re:.2e}, Im={rel_im:.2e})")
-        assert np.isfinite(rel_re) and np.isfinite(rel_im)
-        assert rel_re < 1e-3 and rel_im < 1e-3, f"Bubble saturation mismatch: {rel_re}, {rel_im}"
+phi_ref = np.linspace(-8.0, 8.0, 801); dphi_ref = phi_ref[1] - phi_ref[0]
+_, p2_ref = Pi12_fast(5.0 * np.abs(pulse1_prime(phi_ref)))
+L_ref = dphi_ref * np.sum(p2_ref) / 5.0
+print(f"    CCF local reference (chi_l=5.0): int dphi Pi_2/(alpha m^2 chi_l) = {L_ref.real:+.6f}{L_ref.imag:+.6f}j")
+for xi_c in [50.0, 100.0, 200.0, 400.0]:
+    val_c = exact_Pb_over_m2_etal_safe(5.0 / xi_c, xi_c) / xi_c
+    rel_r = abs(val_c.real - L_ref.real) / abs(L_ref.real)
+    rel_i = abs(val_c.imag - L_ref.imag) / abs(L_ref.imag)
+    print(f"    xi={xi_c:5.0f} (chi={xi_c**3:8.1e}, s={5.0/xi_c**3:.2e}): non-LCFA/xi = {val_c.real:+.6f}{val_c.imag:+.6f}j (rel Re={rel_r:.2e}, Im={rel_i:.2e})")
+    assert rel_r < 1e-3 and rel_i < 1e-3
+
+# (b) Exact CCF r-bubble chain (r = 2, 3, 4): reproduces Mironov-Fedotov alpha*chi^{2/3} per bubble!
+print("  (b) Exact CCF r-bubble chain (r=2,3,4): Mironov-Fedotov alpha*chi^(2/3) scaling:")
+def T_CCF_chain(chi, r_list=(2, 3, 4), N_chi=80):
+    rot = np.exp(-1j * np.pi / 6.0)
+    gx_t, gw_t = np.polynomial.legendre.leggauss(36)
+    ts_l, ws_l = [], []
+    for a, b in [(0.0, 1.0), (1.0, 4.0), (4.0, 12.0)]:
+        ts_l.append(0.5*(b-a)*gx_t + 0.5*(b+a)); ws_l.append(0.5*(b-a)*gw_t)
+    ts = np.concatenate(ts_l); ws = np.concatenate(ws_l); sigs = ts * rot
+    ln_c = np.linspace(np.log(0.05), np.log(0.999 * chi), N_chi)
+    cs = np.exp(ln_c); p1, p2 = Pi12_fast(cs)
+    dT = {r: np.zeros(N_chi, dtype=complex) for r in r_list}
+    wt = ws / ts
+    for k, chi_l in enumerate(cs):
+        s = chi_l / chi; u = s / (1.0 - s)
+        z = (u / chi)**(2.0/3.0); fac_cu = (chi / u)**(2.0/3.0)
+        ph = np.exp(-1j * z * sigs - (ts**3) / 3.0)
+        K1 = s*s - ((2.0 - s)**2) * fac_cu * (sigs**2) - 1j * (1.0 + (1.0 - s)**2) * fac_cu / sigs
+        K2 = s*s - (s**2) * fac_cu * (sigs**2) - 1j * (1.0 + (1.0 - s)**2) * fac_cu / sigs
+        psi_sc = (sigs / chi_l) * ((chi / u)**(1.0/3.0))
+        Psi1 = psi_sc * p1[k]; Psi2 = psi_sc * p2[k]
+        pref = s / (8.0 * np.pi * chi * (1.0 - s))
+        for r in r_list:
+            rf = special.factorial(r)
+            dT[r][k] = pref * np.sum(wt * ph * (K1 * ((-1j * Psi1)**r) + K2 * ((-1j * Psi2)**r))) / rf
+    return {r: np.trapezoid(dT[r], ln_c) for r in r_list}
+
+ccf_g23, ccf_g34 = [], []
+for chi_b in [1e3, 1e4, 1e5, 1e6]:
+    res = T_CCF_chain(chi_b)
+    c2 = res[2] / (chi_b**(2.0/3.0))
+    g23 = 3.0 * abs(res[3] / res[2]) / (chi_b**(2.0/3.0))
+    g34 = 4.0 * abs(res[4] / res[3]) / (chi_b**(2.0/3.0))
+    ccf_g23.append(g23); ccf_g34.append(g34)
+    print(f"    chi={chi_b:7.1e}: T2/(a^3*Phi*xi*chi^(2/3))={c2.real:+.6f}{c2.imag:+.6f}j, "
+          f"3|T3/T2|/chi^(2/3)={g23:.5f}, 4|T4/T3|/chi^(2/3)={g34:.5f}")
+assert abs(ccf_g23[-1] - ccf_g23[-2]) / ccf_g23[-1] < 1e-3
+assert abs(ccf_g34[-1] - ccf_g34[-2]) / ccf_g34[-1] < 1e-3
+
+# (c) Exact finite-pulse r-bubble coefficients I_r[psi1], Kramers-Kronig Im(I_r) == 0, & Torgrimsson r=1 match!
+def compute_Ir(psi_prime_fn, phi_max=10.0, n_phi=601):
+    phi = np.linspace(-phi_max, phi_max, n_phi); dphi = phi[1] - phi[0]
+    ap = np.abs(psi_prime_fn(phi))
+    ln_c = np.linspace(np.log(1e-3), np.log(1e7), 800); cs = np.exp(ln_c)
+    p1, p2 = Pi12_fast(cs[:, None] * ap[None, :])
+    B1 = 0.5 * dphi * np.sum(p1, axis=1) / cs
+    B2 = 0.5 * dphi * np.sum(p2, axis=1) / cs
+    Ir = {}
+    for r in [1, 2, 3, 4]:
+        integ = (-1j * B1)**r + (-1j * B2)**r
+        Ir[r] = np.trapezoid(integ, ln_c) + (3.0 / r) * integ[-1]
+    return Ir
+
+Ir1 = compute_Ir(pulse1_prime)
+print("  (c) Exact finite-pulse coefficients I_r[psi1] (Kramers-Kronig Im(I_r)=0 & Torgrimsson r=1):")
+torg_exact = 13.0 / (6.0 * np.sqrt(3.0))
+rel_torg = abs(-Ir1[1].real - torg_exact) / torg_exact
+print(f"    r=1: -I_1 = {-Ir1[1].real:.8f} (Torgrimsson exact 13/(6*sqrt(3)) = {torg_exact:.8f}, rel={rel_torg:.2e})")
+assert rel_torg < 1e-5
+for r in [1, 2, 3, 4]:
+    ratio_im = abs(Ir1[r].imag / Ir1[r].real)
+    print(f"    r={r}: Re(I_r) = {Ir1[r].real:+.10e}, Im(I_r) = {Ir1[r].imag:+.3e} (|Im/Re|={ratio_im:.2e})")
+    assert ratio_im < 2e-5
+
+# (d) Direct FULL 2D (phi1, phi2) finite-pulse r-bubble chain calculation (r = 2, 3, 4) on Pulse 1!
+def T_bub_full_2D(xi, eta, r_list=(2, 3, 4), L=8.0, N_in=80, N_chi=96):
+    chi = xi * eta
+    phi_in = np.linspace(-L, L, N_in); dphi = phi_in[1] - phi_in[0]
+    psi_in, F1_in, F2_in = pulse1(phi_in)
+    ap_in = np.abs(pulse1_prime(phi_in))
+
+    i1_idx, i2_idx = np.triu_indices(N_in, k=1)
+    tau_ii = phi_in[i2_idx] - phi_in[i1_idx]
+    mean_psi_ii = (F1_in[i2_idx] - F1_in[i1_idx]) / tau_ii
+    mean_psi2_ii = (F2_in[i2_idx] - F2_in[i1_idx]) / tau_ii
+    Q2_ii = np.maximum(0.0, mean_psi2_ii - mean_psi_ii**2)
+    d1d2_ii = (xi**2) * (psi_in[i1_idx] - mean_psi_ii) * (psi_in[i2_idx] - mean_psi_ii)
+    w_node = np.ones(N_in); w_node[0] = 0.5; w_node[-1] = 0.5
+    w_ii = (dphi * dphi) * w_node[i1_idx] * w_node[i2_idx]
+
+    ln_c = np.linspace(np.log(0.05), np.log(0.99 * chi), N_chi)
+    cs = np.exp(ln_c)
+    dT_dln = {r: np.zeros(N_chi, dtype=complex) for r in r_list}
+    rot = np.exp(-1j * np.pi / 4.0)
+    gx_m, gw_m = np.polynomial.legendre.leggauss(48)
+
+    for k, chi_l in enumerate(cs):
+        s = chi_l / chi; u = s / (1.0 - s); mu = u / (2.0 * eta)
+        prefac_s = s / (8.0 * np.pi * eta * (1.0 - s))
+
+        p1_in, p2_in = Pi12_fast(chi_l * ap_in)
+        fac_psi = xi / (2.0 * chi_l)
+        C1 = np.zeros(N_in, dtype=complex); C2 = np.zeros(N_in, dtype=complex)
+        C1[1:] = fac_psi * np.cumsum(0.5 * (p1_in[:-1] + p1_in[1:]) * dphi)
+        C2[1:] = fac_psi * np.cumsum(0.5 * (p2_in[:-1] + p2_in[1:]) * dphi)
+        bar_Psi1 = C1[-1]; bar_Psi2 = C2[-1]
+
+        # Inner-inner
+        Psi1_ii = C1[i2_idx] - C1[i1_idx]; Psi2_ii = C2[i2_idx] - C2[i1_idx]
+        phase_ii = np.exp(-1j * mu * tau_ii * (1.0 + (xi**2) * Q2_ii)) / tau_ii
+        K1_ii = s*s + ((2.0 - s)**2) * d1d2_ii - 1j * (1.0 + (1.0 - s)**2) / (mu * tau_ii)
+        K2_ii = s*s + (s**2) * d1d2_ii - 1j * (1.0 + (1.0 - s)**2) / (mu * tau_ii)
+
+        # Outer-outer (exact closed form)
+        z0 = 1j * 2.0 * L * mu; e0 = np.exp(-z0); E1_0 = special.exp1(z0)
+        I_OO_0 = e0 / (1j * mu) - 2.0 * L * E1_0
+        I_OO_1 = (1.0 + z0) * E1_0 - e0
+        OO_ker = np.exp(-1j * mu * (xi**2) * W1) * (s*s * I_OO_0 - 1j * ((1.0 + (1.0 - s)**2) / mu) * I_OO_1)
+
+        # Mixed inner-outer & outer-inner (Cauchy-rotated ray exp(-i*pi/4))
+        t_hi = max(40.0 / mu, 40.0 * L); t_mid = min(20.0 * L, 0.5 * t_hi)
+        ln_t1 = 0.5*(np.log(t_mid) - np.log(1e-4))*gx_m + 0.5*(np.log(t_mid) + np.log(1e-4))
+        w_t1 = 0.5*(np.log(t_mid) - np.log(1e-4))*gw_m
+        ln_t2 = 0.5*(np.log(t_hi) - np.log(t_mid))*gx_m + 0.5*(np.log(t_hi) + np.log(t_mid))
+        w_t2 = 0.5*(np.log(t_hi) - np.log(t_mid))*gw_m
+        ys_m = np.concatenate([np.exp(ln_t1), np.exp(ln_t2)]) * rot
+        dys_m = np.concatenate([w_t1, w_t2]) * ys_m
+
+        dL1 = L - phi_in[:-1]; w1_b = dphi * w_node[:-1]
+        tau_b1 = dL1[:, None] + ys_m[None, :]
+        F1_b1 = F1_in[:-1, None]; F2_b1 = F2_in[:-1, None]; psi_b1 = psi_in[:-1, None]
+        tauQ2_b1 = (W1 - F2_b1) - (F1_b1**2) / tau_b1
+        d1d2_b1 = (xi**2) * (psi_b1 + F1_b1 / tau_b1) * (F1_b1 / tau_b1)
+        ph_b1 = np.exp(-1j * mu * (tau_b1 + (xi**2) * tauQ2_b1)) / tau_b1
+        K1_b1 = s*s + ((2.0 - s)**2) * d1d2_b1 - 1j * (1.0 + (1.0 - s)**2) / (mu * tau_b1)
+        K2_b1 = s*s + (s**2) * d1d2_b1 - 1j * (1.0 + (1.0 - s)**2) / (mu * tau_b1)
+        iy_K1_b1 = (ph_b1 * K1_b1) @ dys_m; iy_K2_b1 = (ph_b1 * K2_b1) @ dys_m
+        Psi1_b1 = bar_Psi1 - C1[:-1]; Psi2_b1 = bar_Psi2 - C2[:-1]
+
+        dL2 = phi_in[1:] + L; w2_b = dphi * w_node[1:]
+        tau_b2 = dL2[:, None] + ys_m[None, :]
+        F1_b2 = F1_in[1:, None]; F2_b2 = F2_in[1:, None]; psi_b2 = psi_in[1:, None]
+        tauQ2_b2 = F2_b2 - (F1_b2**2) / tau_b2
+        d1d2_b2 = (xi**2) * (-F1_b2 / tau_b2) * (psi_b2 - F1_b2 / tau_b2)
+        ph_b2 = np.exp(-1j * mu * (tau_b2 + (xi**2) * tauQ2_b2)) / tau_b2
+        K1_b2 = s*s + ((2.0 - s)**2) * d1d2_b2 - 1j * (1.0 + (1.0 - s)**2) / (mu * tau_b2)
+        K2_b2 = s*s + (s**2) * d1d2_b2 - 1j * (1.0 + (1.0 - s)**2) / (mu * tau_b2)
+        iy_K1_b2 = (ph_b2 * K1_b2) @ dys_m; iy_K2_b2 = (ph_b2 * K2_b2) @ dys_m
+        Psi1_b2 = C1[1:]; Psi2_b2 = C2[1:]
+
+        for r in r_list:
+            rf = special.factorial(r)
+            v_ii = np.sum(w_ii * phase_ii * (K1_ii * ((-1j * Psi1_ii)**r) + K2_ii * ((-1j * Psi2_ii)**r))) / rf
+            v_oo = OO_ker * (((-1j * bar_Psi1)**r) + ((-1j * bar_Psi2)**r)) / rf
+            v_b1 = np.sum(w1_b * (iy_K1_b1 * ((-1j * Psi1_b1)**r) + iy_K2_b1 * ((-1j * Psi2_b1)**r))) / rf
+            v_b2 = np.sum(w2_b * (iy_K1_b2 * ((-1j * Psi1_b2)**r) + iy_K2_b2 * ((-1j * Psi2_b2)**r))) / rf
+            dT_dln[r][k] = prefac_s * (v_ii + v_oo + v_b1 + v_b2)
+
+    return {r: np.trapezoid(dT_dln[r], ln_c) for r in r_list}
+
+print("  (d) Direct full 2D (phi1, phi2) finite-pulse r-bubble chain T_bub^{(r+1)} (Pulse 1):")
+# (d1) Slope dT_bub/d(ln eta^2) at xi = 200 between eta = 1e4 and eta = 1e6:
+xi_s = 200.0
+T_e1 = T_bub_full_2D(xi_s, 1e4)
+T_e2 = T_bub_full_2D(xi_s, 1e6)
+dln_e = np.log((1e6 / 1e4)**2)
+for r in [2, 3, 4]:
+    sl_num = (T_e2[r] - T_e1[r]) / dln_e
+    sl_th = (-1j / (2.0 * np.pi * special.factorial(r))) * (xi_s**r) * Ir1[r]
+    rel_im = abs(sl_num.imag - sl_th.imag) / abs(sl_th.imag)
+    re_over_im = abs(sl_num.real / sl_num.imag)
+    print(f"    Slope r={r} (xi=200): num={sl_num.real:+.3e}{sl_num.imag:+.4e}j, th={sl_th.imag:+.4e}j "
+          f"(Im_rel={rel_im:.2e}, |Re/Im|={re_over_im:.2e})")
+    assert rel_im < 1e-2 and re_over_im < 1e-2
+
+# (d2) Exact difference T_bub(eta) - T_bub((1-s)*eta) at lambda=1 (xi=200, eta=40000, s=0.5):
+T_lam_full = T_bub_full_2D(200.0, 40000.0)
+T_lam_half = T_bub_full_2D(200.0, 20000.0)
+for r in [2, 3, 4]:
+    df = T_lam_full[r] - T_lam_half[r]
+    df_th = (-1j / (np.pi * special.factorial(r))) * (200.0**r) * Ir1[r] * np.log(2.0)
+    rel_im = abs(df.imag - df_th.imag) / abs(df_th.imag)
+    re_over_im = abs(df.real / df.imag)
+    print(f"    Diff T(eta)-T(0.5*eta) r={r}: num={df.real:+.3e}{df.imag:+.4e}j, th={df_th.imag:+.4e}j "
+          f"(Im_rel={rel_im:.2e}, |Re/Im|={re_over_im:.2e})")
+    assert rel_im < 1e-2 and re_over_im < 1e-2
+
+# (d3) Saturation along lambda = eta/xi^2 = 1 across 64x jump in chi^(2/3):
+g23_th = abs(Ir1[3] / Ir1[2])
+g34_th = abs(Ir1[4] / Ir1[3])
+print(f"    Saturation along lam=1 (exact asymp: 3|T3/T2|/xi -> {g23_th:.5f}, 4|T4/T3|/xi -> {g34_th:.5f}):")
+for xi_b in [50.0, 100.0, 200.0, 400.0]:
+    eta_b = xi_b**2; chi_b = xi_b**3
+    Tb = T_bub_full_2D(xi_b, eta_b)
+    g23 = 3.0 * abs(Tb[3] / Tb[2]) / xi_b
+    g34 = 4.0 * abs(Tb[4] / Tb[3]) / xi_b
+    print(f"      xi={xi_b:5.0f} (chi={chi_b:8.1e}, chi^(2/3)={chi_b**(2/3):7.0f}): "
+          f"3|T3/T2|/xi={g23:.5f} (rel={abs(g23-g23_th)/g23_th:.2e}), "
+          f"4|T4/T3|/xi={g34:.5f} (rel={abs(g34-g34_th)/g34_th:.2e})")
+    assert abs(g23 - g23_th) / g23_th < 0.03 and abs(g34 - g34_th) / g34_th < 0.03
+
+# (e) Explicit linear pulse-duration scaling I_r[psi_Phi] ~ Phi^r on multi-cycle Gaussian pulses:
+print("  (e) Multi-cycle pulse-duration scaling I_r[psi_Phi] ~ Phi^r (g_bub ~ alpha*xi*Phi):")
+phi_ratios = []
+for Phi_mc in [2.0, 4.0, 8.0]:
+    def psip_mc(phi, P=Phi_mc):
+        return np.exp(-0.5 * (phi / P)**2) * (np.cos(phi) - (phi / (P * P)) * np.sin(phi))
+    Ir_mc = compute_Ir(psip_mc, phi_max=5.5*Phi_mc, n_phi=int(40*Phi_mc)+1)
+    r23 = abs(Ir_mc[3] / Ir_mc[2]) / Phi_mc
+    phi_ratios.append(r23)
+    print(f"    Phi={Phi_mc:4.1f}: " + ", ".join(f"I_{r}/Phi^{r}={Ir_mc[r].real/(Phi_mc**r):+.5e}" for r in [1, 2, 3, 4])
+          + f" | |I3/I2|/Phi={r23:.5f}")
+assert abs(phi_ratios[-1] - phi_ratios[-2]) / phi_ratios[-1] < 0.03
 
 print("SUITE 6 PASSED.\n")
 print("=" * 78)

@@ -1,9 +1,9 @@
-==============================================================================
-PC-006942 Verification Suite: High-Conversion Selectivity of TFLN QPG
-==============================================================================
+================================================================================
+PC-006942 Verification Suite (Rev. 1): High-Conversion Selectivity of TFLN QPG
+================================================================================
 
-[CHECK 1] Closed-form zeta->inf SSVM Bessel theorems, exact rational series & RRM ceiling
-  Exact rational series verified: S_matched = 1 - (1/36)gt^4 - (1/288)gt^6 + (41/43200)gt^8 + ...
+[CHECK 1] Closed-form zeta->inf SSVM Bessel theorems, rational series & RRM ceiling
+  Rational series verified: S_matched = 1 - (1/36)gt^4 - (1/288)gt^6 + (41/43200)gt^8 + ...
   Closed-form eta_matched, Sigma^(inf), and S_DC verified against 120-pt GL quadrature to < 1e-12.
   Universal single-stage RRM ceiling: max |rho1|^4/Sigma = 0.82964422 at gt = 1.594116
   Target-conversion table (zeta->inf SSVM):
@@ -11,23 +11,28 @@ PC-006942 Verification Suite: High-Conversion Selectivity of TFLN QPG
     eta=  80%: S_match=88.55% (gt=1.409), S_DC=89.52%, S_delay=96.27% (gt=1.285, td=+0.304*t0), S_opt=96.63% (gt=1.280)
     eta=  90%: S_match=47.30% (gt=2.986), S_DC= 9.16%, S_delay=90.82% (gt=1.568, td=+0.416*t0), S_opt=92.03% (gt=1.544)
 
-[CHECK 2] Unitarity, Low-Gain Parseval Identity, & Finite-zeta SSVM Analytical Cross-Check
+[CHECK 2] Unitarity, Finite-zeta SSVM, Low-Gain Parseval, & Orientation-Reversal Reciprocity
   SSVM zeta=4.0545, gt=0.2: u_err=2.29e-14, ana=0.039470, SSFM_pixel=0.039356 (rel_err=-0.0029)
   SSVM zeta=4.0545, gt=1.5: u_err=2.22e-14, ana=1.148583, SSFM_pixel=1.142124 (rel_err=-0.0056)
-  Parseval low-gain (Fab-Meas (-3.0deg)): theory=0.0023755, pixel=0.0023677 (rel_err=-0.0033), S0(inf)=82.96%
-  Parseval low-gain (Fab-Sim (+2.29deg)): theory=0.0026041, pixel=0.0025937 (rel_err=-0.0040), S0(inf)=77.73%
-  Parseval low-gain (Design (+0.20deg) ): theory=0.0025088, pixel=0.0024992 (rel_err=-0.0038), S0(inf)=79.61%
-  Parseval low-gain (Inhom-GSrev       ): theory=0.0023755, pixel=0.0023554 (rel_err=-0.0084), S0(inf)=32.77%
-  Parseval low-gain (Inhom-SmoothF4    ): theory=0.0023755, pixel=0.0023568 (rel_err=-0.0079), S0(inf)=34.85%
+  Parseval (Fab-Meas (-3.0deg)      ): theory=0.0023755, pixel=0.0023677 (rel_err=-0.0033), S0(inf)=82.96%
+  Parseval (Fab-Sim (+2.29deg)      ): theory=0.0026041, pixel=0.0025937 (rel_err=-0.0040), S0(inf)=77.73%
+  Parseval (Design (+0.20deg)       ): theory=0.0025088, pixel=0.0024992 (rel_err=-0.0038), S0(inf)=79.61%
+  Parseval (Unw-GS                  ): theory=0.0023755, pixel=0.0023554 (rel_err=-0.0084), S0(inf)=32.77%
+  Parseval (Unw-SmoothF4            ): theory=0.0023755, pixel=0.0023568 (rel_err=-0.0079), S0(inf)=34.85%
+  Parseval (PW-SmoothF4 (Gauss3.0)  ): theory=0.0023755, pixel=0.0023541 (rel_err=-0.0090), S0(inf)=22.15%
+  Parseval (PW-GS (Gauss3.0)        ): theory=0.0023755, pixel=0.0023538 (rel_err=-0.0091), S0(inf)=17.44%
+  Parseval (PW-SmoothF4 (sech2 3.0) ): theory=0.0023755, pixel=0.0023546 (rel_err=-0.0088), S0(inf)=23.20%
+  Parseval (PW-SmoothF4 (+0.5THz)   ): theory=0.0023755, pixel=0.0023543 (rel_err=-0.0089), S0(inf)=29.29%
+  Theorem 4 reciprocity at gt=4.5 (Smooth-F4 A vs B): max|d|Phi|^2|=4.72e-16, |dSigma|/Sigma=3.09e-07, |d|rho1|^2|=1.11e-15, while |d_eta0|=6.83 pp
 
 [CHECK 3] TFLN Device Models (Fab-Meas, Fab-Sim, Design, Long 18mm), Optimal Tilt & GVD Ablation
-  GVD ablation at gt=1.6: |d_eta0|=7.67e-07, |d_S0(inf)|=9.70e-05 (negligible: L/L_D <= 0.013)
+  GVD ablation at gt=1.6: |d_eta0|=7.67e-07, |d_S0(inf)|=9.69e-05 (negligible: L/L_D <= 0.013)
   Finite-zeta tilt ordering (gt=0.2): Fab-Sim(+2.29°)=77.64% < Design(+0.2°)=79.52% < Fab-Meas(-3.0°)=82.88% < Opt(-12°)=87.87%
   Fab-Meas Uniform (L=3 mm, 583 GHz, -3.0 deg, GVD) HG0:
     gt=0.90: eta0=47.62%, S0(5)=85.87%, S0(inf)=80.53%, S_opt=81.33% (|rho1|^2=48.10%), Box0.1 S0(inf)=99.22%
     gt=1.70: eta0=83.03%, S0(5)=76.48%, S0(inf)=68.34%, S_opt=75.05% (|rho1|^2=91.18%), Box0.1 S0(inf)=91.57%
     gt=3.00: eta0=77.94%, S0(5)=45.65%, S0(inf)=37.26%, S_opt=47.78% (|rho1|^2=99.92%), Box0.1 S0(inf)=23.98%
-    gt=3.80: eta0=89.30%, S0(5)=42.98%, S0(inf)=33.13%, S_opt=37.09% (|rho1|^2=100.00%), Box0.1 S0(inf)= 2.75%
+    gt=3.80: eta0=89.30%, S0(5)=42.98%, S0(inf)=33.13%, S_opt=37.10% (|rho1|^2=100.00%), Box0.1 S0(inf)= 2.75%
     Delay-only at gt=1.70 (td=+0.407*tau0=+153 fs): eta_del=90.28%, S_del(inf)=74.31% (99.0% of S_opt=75.05%)
   Long L=18 mm (zeta=23.40): gt=0.20 S0(inf)=96.44%; gt=1.58 delay-only eta=90.03%, S_del=87.46% (S_opt=88.11%); gt=3.00 unadapted eta0=89.20%, S0(inf)=45.30%
 
@@ -42,31 +47,76 @@ PC-006942 Verification Suite: High-Conversion Selectivity of TFLN QPG
     Box0.1 S_col(inf): [23.98 49.19 68.08 76.8  81.17] (mean=59.84%)
     Box0.1 S_row(5)  : [94.27 47.11 61.06 73.74 82.83] (mean=71.80%)
 
-[CHECK 5] Quantitative Fig. 6 (>15 mW) Diagnosis, Fig. 4(b) PM Inhomogeneity & Kerr Sensitivity
-  Fig. 4(b) reconstructions verified: Smooth-F4 RMSE=0.0680 (peak|Phi|^2=0.3243, max|dphi/dz|=8.13 rad/mm); GS-rev RMSE=0.0902 (peak|Phi|^2=0.3004, max|dphi/dz|=7.63 rad/mm)
+[CHECK 5] Pump-Spectrum Weighting of Fig. 4(b), Both Orientations in Fig. 6, & Updated Selectivity
+  Pump-spectrum weighting W_p(nu) for 3.0 THz FWHM centered at main peak (536.06 THz):
+    Gauss 3.0 THz: L2=0.138, L1=0.438, MAIN=1.000, R1=0.734, R2=0.347, R3=0.080 | edge noise amp at +/-4 THz: 138.2x
+    sech2 3.0 THz: L2=0.184, L1=0.445, MAIN=1.000, R1=0.720, R2=0.366, R3=0.129 | edge noise amp at +/-4 THz: 28.0x
+  Fig. 4(b) PMF reconstructions (unweighted vs pump-weighted forward fits):
+    Unweighted Smooth-F4         : RMSE=0.0680, |Phi(main)|^2=0.3243, max|Phi|^2=0.3243, max|dphi/dz|=8.13 rad/mm
+    Unweighted GS                : RMSE=0.0902, |Phi(main)|^2=0.3004, max|Phi|^2=0.3004, max|dphi/dz|=7.63 rad/mm
+    PW-Smooth-F4 (Gauss 3.0 THz) : RMSE=0.0549, |Phi(main)|^2=0.2063, max|Phi|^2=0.3467, max|dphi/dz|=10.23 rad/mm
+    PW-GS        (Gauss 3.0 THz) : RMSE=0.0574, |Phi(main)|^2=0.1565, max|Phi|^2=0.2113, max|dphi/dz|=17.74 rad/mm
+    PW-Smooth-F4 (sech2 3.0 THz) : RMSE=0.0565, |Phi(main)|^2=0.2146, max|Phi|^2=0.3309, max|dphi/dz|=10.18 rad/mm
+    PW-GS        (sech2 3.0 THz) : RMSE=0.0577, |Phi(main)|^2=0.1788, max|Phi|^2=0.2192, max|dphi/dz|=15.47 rad/mm
+    PW-Smooth-F4 (G3.0, +0.5THz) : RMSE=0.0721, |Phi(main)|^2=0.2748, max|Phi|^2=0.2748, max|dphi/dz|=8.00 rad/mm
   Authors' TO curve (Fig. 6 blue): RMSE_all=0.04578, RMSE_hi=0.06276, e(45)=0.8443 (exp=0.8966)
-    Uniform Fab-Meas (-3deg, GVD)       : alpha=0.2061, RMSE_all=0.06740, RMSE_hi=0.09382, e(45)=0.7861
-    Uniform Fab-Sim (+2.29deg, GVD)     : alpha=0.1971, RMSE_all=0.09132, RMSE_hi=0.12768, e(45)=0.7161
-    Uniform + Pump chirp +0.10 ps^2     : alpha=0.2288, RMSE_all=0.12629, RMSE_hi=0.17757, e(45)=0.6983
-    Uniform + Kerr SPM/XPM (30%)        : alpha=0.2093, RMSE_all=0.10547, RMSE_hi=0.14835, e(45)=0.7183
-    Uniform + Delay td = +0.08 ps       : alpha=0.1989, RMSE_all=0.03904, RMSE_hi=0.03872, e(45)=0.8518
-    Inhomog GS-rev [Fig 4b]             : alpha=0.5476, RMSE_all=0.02953, RMSE_hi=0.03676, e(45)=0.8207
-    Inhomog GS-rev + td = +0.05 ps      : alpha=0.5393, RMSE_all=0.02771, RMSE_hi=0.02829, e(45)=0.8548
-    Inhomog Smooth-F4 [Fig 4b]          : alpha=0.5079, RMSE_all=0.03346, RMSE_hi=0.04285, e(45)=0.8158
-    Inhomog Smooth-F4 + td = +0.05 ps   : alpha=0.4995, RMSE_all=0.02872, RMSE_hi=0.02920, e(45)=0.8500
-    Inhomog Smooth-F4-rev + Kerr (30%)  : alpha=0.5007, RMSE_all=0.04363, RMSE_hi=0.05746, e(45)=0.7877
-  Converged selectivity sensitivity (HG0 pump, exact pixel HS trace):
-    Uniform (no Kerr)      P=45.0 mW: eta0=78.61%, S0(5)=45.27%, S0(inf)=36.87%, S_opt=46.88%, Sig=2.132, Box0.1=21.66%
-    Uniform (Kerr 30%)     P=45.0 mW: eta0=71.84%, S0(5)=42.00%, S0(inf)=31.01%, S_opt=43.13%, Sig=2.317, Box0.1=49.65%
-    GS-rev (no Kerr)       P= 3.5 mW: eta0=44.14%, S0(5)=49.59%, S0(inf)=30.13%, S_opt=35.79%, Sig=1.465, Box0.1=99.07%
-    GS-rev (no Kerr)       P=15.0 mW: eta0=85.37%, S0(5)=42.02%, S0(inf)=22.60%, S_opt=25.50%, Sig=3.778, Box0.1=90.55%
-    GS-rev (no Kerr)       P=45.0 mW: eta0=82.07%, S0(5)=33.25%, S0(inf)=15.79%, S_opt=19.24%, Sig=5.198, Box0.1=16.35%
-    Smooth-F4 (no Kerr)    P= 3.5 mW: eta0=43.99%, S0(5)=52.20%, S0(inf)=31.82%, S_opt=36.16%, Sig=1.383, Box0.1=99.17%
-    Smooth-F4 (no Kerr)    P=15.0 mW: eta0=85.25%, S0(5)=43.71%, S0(inf)=23.28%, S_opt=26.14%, Sig=3.661, Box0.1=91.06%
-    Smooth-F4 (no Kerr)    P=45.0 mW: eta0=81.58%, S0(5)=34.08%, S0(inf)=15.64%, S_opt=19.17%, Sig=5.216, Box0.1=18.35%
-    Smooth-F4 (Kerr 30%)   P=45.0 mW: eta0=71.71%, S0(5)=32.45%, S0(inf)=14.07%, S_opt=19.61%, Sig=5.098, Box0.1=46.20%
-    Smooth-F4r (Kerr 30%)  P=45.0 mW: eta0=78.77%, S0(5)=32.87%, S0(inf)=15.42%, S_opt=19.57%, Sig=5.109, Box0.1=74.56%
+    Uniform Fab-Meas (-3deg, GVD)     : alpha=0.2060, RMSE_all=0.06740, RMSE_hi=0.09382, e(45)=0.7860
+    Uniform Fab-Sim (+2.29deg, GVD)   : alpha=0.1972, RMSE_all=0.09135, RMSE_hi=0.12772, e(45)=0.7163
+    Uniform + Pump chirp +0.10 ps^2   : alpha=0.2290, RMSE_all=0.12632, RMSE_hi=0.17761, e(45)=0.6987
+    Uniform + Kerr SPM/XPM (30%)      : alpha=0.2093, RMSE_all=0.10547, RMSE_hi=0.14836, e(45)=0.7183
+    Uniform + Delay td = +0.08 ps     : alpha=0.1990, RMSE_all=0.03905, RMSE_hi=0.03872, e(45)=0.8518
+    Unw GS orient A (GS-rev)          : alpha=0.5477, RMSE_all=0.02953, RMSE_hi=0.03676, e(45)=0.8207
+    Unw GS orient B (GS-fwd)          : alpha=0.5489, RMSE_all=0.05539, RMSE_hi=0.07623, e(45)=0.7418
+    Unw GS orient A + td=+0.05 ps     : alpha=0.5393, RMSE_all=0.02770, RMSE_hi=0.02828, e(45)=0.8548
+    Unw Smooth-F4 orient A (fwd)      : alpha=0.5080, RMSE_all=0.03347, RMSE_hi=0.04286, e(45)=0.8158
+    Unw Smooth-F4 orient B (rev)      : alpha=0.5093, RMSE_all=0.06094, RMSE_hi=0.08431, e(45)=0.7362
+    Unw Smooth-F4 A + td=+0.05 ps     : alpha=0.4996, RMSE_all=0.02873, RMSE_hi=0.02921, e(45)=0.8500
+    Unw Smooth-F4 B + Kerr (30%)      : alpha=0.5008, RMSE_all=0.04364, RMSE_hi=0.05747, e(45)=0.7877
+    PW-F4 (Gauss 3.0) orient A        : alpha=0.7911, RMSE_all=0.03986, RMSE_hi=0.05160, e(45)=0.8161
+    PW-F4 (Gauss 3.0) orient B        : alpha=0.7951, RMSE_all=0.06988, RMSE_hi=0.09721, e(45)=0.7740
+    PW-F4 (Gauss 3.0) A + Kerr 30%    : alpha=0.7938, RMSE_all=0.10579, RMSE_hi=0.14871, e(45)=0.6487
+    PW-F4 (Gauss 3.0) B + Kerr 30%    : alpha=0.7783, RMSE_all=0.03624, RMSE_hi=0.04422, e(45)=0.8441
+    PW-GS (Gauss 3.0) orient A        : alpha=1.1561, RMSE_all=0.19624, RMSE_hi=0.27304, e(45)=0.5626
+    PW-GS (Gauss 3.0) orient B        : alpha=1.1302, RMSE_all=0.09876, RMSE_hi=0.13727, e(45)=0.7366
+    PW-F4 (sech2 3.0) orient A        : alpha=0.7569, RMSE_all=0.05927, RMSE_hi=0.08138, e(45)=0.7688
+    PW-F4 (sech2 3.0) orient B        : alpha=0.7611, RMSE_all=0.09651, RMSE_hi=0.13554, e(45)=0.7153
+    PW-GS (sech2 3.0) orient A        : alpha=0.9867, RMSE_all=0.17118, RMSE_hi=0.23928, e(45)=0.5947
+    PW-GS (sech2 3.0) orient B        : alpha=0.9675, RMSE_all=0.09009, RMSE_hi=0.12593, e(45)=0.7371
+    PW-F4 (G3.0, +0.5THz) orient A    : alpha=0.6101, RMSE_all=0.09395, RMSE_hi=0.13210, e(45)=0.6762
+    PW-F4 (G3.0, +0.5THz) orient B    : alpha=0.6142, RMSE_all=0.13204, RMSE_hi=0.18617, e(45)=0.6098
+  Converged selectivity sensitivity (HG0 pump, pixel HS trace):
+    Uniform (no Kerr)         P=45.0 mW: eta0=78.61%, S0(5)=45.27%, S0(inf)=36.88%, S_opt=46.88%, Sig=2.132, Box0.1=21.68%
+    Uniform (Kerr 30%)        P=45.0 mW: eta0=71.83%, S0(5)=42.00%, S0(inf)=31.01%, S_opt=43.13%, Sig=2.317, Box0.1=49.65%
+    Uniform (+0.08 ps delay)  P= 3.5 mW: eta0=42.53%, S0(5)=85.93%, S0(inf)=80.75%, S_opt=81.63%, Sig=0.527, Box0.1=98.80%
+    Uniform (+0.08 ps delay)  P=15.0 mW: eta0=88.96%, S0(5)=81.18%, S0(inf)=72.34%, S_opt=74.70%, Sig=1.230, Box0.1=96.91%
+    Uniform (+0.08 ps delay)  P=45.0 mW: eta0=85.18%, S0(5)=50.15%, S0(inf)=40.86%, S_opt=47.93%, Sig=2.085, Box0.1=36.89%
+    Unw GS orient A           P= 3.5 mW: eta0=44.14%, S0(5)=49.59%, S0(inf)=30.13%, S_opt=35.79%, Sig=1.465, Box0.1=99.07%
+    Unw GS orient A           P=15.0 mW: eta0=85.37%, S0(5)=42.02%, S0(inf)=22.60%, S_opt=25.50%, Sig=3.778, Box0.1=90.55%
+    Unw GS orient A           P=45.0 mW: eta0=82.07%, S0(5)=33.25%, S0(inf)=15.79%, S_opt=19.24%, Sig=5.198, Box0.1=16.35%
+    Unw GS orient B           P=45.0 mW: eta0=74.18%, S0(5)=30.78%, S0(inf)=14.26%, S_opt=19.23%, Sig=5.200, Box0.1=26.88%
+    Unw Smooth-F4 orient A    P= 3.5 mW: eta0=44.00%, S0(5)=52.20%, S0(inf)=31.82%, S_opt=36.16%, Sig=1.383, Box0.1=99.17%
+    Unw Smooth-F4 orient A    P=15.0 mW: eta0=85.25%, S0(5)=43.71%, S0(inf)=23.28%, S_opt=26.13%, Sig=3.662, Box0.1=91.05%
+    Unw Smooth-F4 orient A    P=45.0 mW: eta0=81.58%, S0(5)=34.08%, S0(inf)=15.64%, S_opt=19.17%, Sig=5.217, Box0.1=18.33%
+    Unw Smooth-F4 orient B    P=45.0 mW: eta0=73.62%, S0(5)=31.13%, S0(inf)=14.11%, S_opt=19.16%, Sig=5.219, Box0.1=22.06%
+    Unw Smooth-F4 A (Kerr30)  P=45.0 mW: eta0=71.71%, S0(5)=32.45%, S0(inf)=14.07%, S_opt=19.61%, Sig=5.098, Box0.1=46.21%
+    Unw Smooth-F4 B (Kerr30)  P=45.0 mW: eta0=78.77%, S0(5)=32.87%, S0(inf)=15.42%, S_opt=19.57%, Sig=5.109, Box0.1=74.56%
+    PW-F4 (Gauss3.0) A        P= 3.5 mW: eta0=43.71%, S0(5)=49.22%, S0(inf)=22.00%, S_opt=31.72%, Sig=1.987, Box0.1=99.26%
+    PW-F4 (Gauss3.0) A        P=15.0 mW: eta0=85.57%, S0(5)=45.97%, S0(inf)=19.20%, S_opt=22.25%, Sig=4.457, Box0.1=94.40%
+    PW-F4 (Gauss3.0) A        P=45.0 mW: eta0=81.61%, S0(5)=34.81%, S0(inf)=11.74%, S_opt=14.38%, Sig=6.952, Box0.1=64.11%
+    PW-F4 (Gauss3.0) B        P=45.0 mW: eta0=77.40%, S0(5)=31.94%, S0(inf)=11.11%, S_opt=14.35%, Sig=6.967, Box0.1=66.47%
+    PW-F4 (G3.0) A + Kerr30   P=45.0 mW: eta0=64.87%, S0(5)=25.77%, S0(inf)= 9.41%, S_opt=14.51%, Sig=6.891, Box0.1= 4.38%
+    PW-F4 (G3.0) B + Kerr30   P=45.0 mW: eta0=84.41%, S0(5)=34.60%, S0(inf)=12.33%, S_opt=14.61%, Sig=6.843, Box0.1=34.77%
+    PW-GS (Gauss3.0) A        P= 3.5 mW: eta0=46.18%, S0(5)=45.42%, S0(inf)=15.97%, S_opt=21.42%, Sig=2.891, Box0.1=98.75%
+    PW-GS (Gauss3.0) A        P=15.0 mW: eta0=72.59%, S0(5)=35.34%, S0(inf)=11.67%, S_opt=15.86%, Sig=6.222, Box0.1=81.00%
+    PW-GS (Gauss3.0) A        P=45.0 mW: eta0=56.26%, S0(5)=24.78%, S0(inf)= 6.69%, S_opt=11.89%, Sig=8.409, Box0.1= 9.74%
+    PW-GS (Gauss3.0) B        P=45.0 mW: eta0=73.66%, S0(5)=31.18%, S0(inf)= 8.83%, S_opt=11.99%, Sig=8.339, Box0.1= 5.44%
+    PW-F4 (sech2 3.0) A       P= 3.5 mW: eta0=43.80%, S0(5)=49.53%, S0(inf)=22.82%, S_opt=31.71%, Sig=1.920, Box0.1=99.27%
+    PW-F4 (sech2 3.0) A       P=15.0 mW: eta0=84.74%, S0(5)=46.19%, S0(inf)=19.58%, S_opt=22.84%, Sig=4.328, Box0.1=94.24%
+    PW-F4 (sech2 3.0) A       P=45.0 mW: eta0=76.88%, S0(5)=34.17%, S0(inf)=11.63%, S_opt=15.13%, Sig=6.608, Box0.1=57.66%
+    PW-F4 (G3.0,+0.5THz) A    P= 3.5 mW: eta0=44.26%, S0(5)=52.45%, S0(inf)=27.07%, S_opt=31.30%, Sig=1.635, Box0.1=99.28%
+    PW-F4 (G3.0,+0.5THz) A    P=15.0 mW: eta0=82.63%, S0(5)=44.66%, S0(inf)=20.41%, S_opt=23.79%, Sig=4.048, Box0.1=91.03%
+    PW-F4 (G3.0,+0.5THz) A    P=45.0 mW: eta0=67.62%, S0(5)=32.71%, S0(inf)=12.61%, S_opt=18.64%, Sig=5.364, Box0.1=21.91%
 
-==============================================================================
-ALL VERIFICATION CHECKS PASSED (runtime = 26.48 s)
-==============================================================================
+================================================================================
+ALL VERIFICATION CHECKS PASSED (runtime = 36.81 s)
+================================================================================

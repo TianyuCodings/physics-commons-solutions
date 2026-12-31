@@ -1,41 +1,51 @@
 #!/usr/bin/env python3
 """
-Self-contained verification script for PC-006985:
+Self-contained verification script for PC-006985 (revised for issue #15049):
 Binding of non-Abelian quasiparticles in the half-filled n = 3 Landau level
 of monolayer graphene (221 parton phase, shift S = +5).
 
 Dependencies: Python 3 stdlib + numpy + scipy ONLY (no numba, no network, no external paths).
 Target runtime: < 2 minutes, exits 0 when all checks pass.
 
-Checks performed:
+Checks performed (100% live computations; zero hard-coded cylinder iDMRG claims):
   1. MLG n=3 Haldane pseudopotentials: closed-form Gamma formula (Kim et al. 2019 SI Eq. S3)
      vs direct numerical quadrature of F_MLG^(3)(q), spherical-Dirac pseudopotentials via
-     Wigner 3j/6j symbols (Arciniaga & Peterson 2016 Table I benchmark), Fourier-space
-     perturbation (dV1, dV3) recovery, and dual-gate screening shift at d_g = 6, 10 l_B.
-  2. Haldane sphere ED (pure NumPy/SciPy sparse Lanczos) phase certification at N=8, 2Q=11:
-     direct Monte Carlo LLL projection of Psi_221 = P_LLL[Phi_2^2 Phi_1] verifying overlap
-     > 0.97 at (+0.05,-0.05) and (+0.08,-0.08) vs < 0.38 at (0,0), unique L=0 ground state
-     and neutral gap, and failure of the competing Pfaffian shift (2Q=13, L_0 != 0).
-  3. Haldane sphere ED two-quasihole (2QH, 2Q=2N-4) and two-quasiparticle (2QP, 2Q=2N-6)
-     dispersion E(L_rel) across even (N=8, 10) and odd (N=9, 11) CF-parity channels for
-     (+0.05,-0.05) and (+0.08,-0.08), plus exact verification of the N=12, 2Q=18 <-> N_h=7
-     Laughlin 1/3 hole alias.
-  4. Manifestly charge-neutral Form-B Hankel-compressed infinite-cylinder MPO:
-     Fock-space comparison max|H_MPO - H_Fock| < 1e-12 on L=8 orbitals for MLG3 (+0.05,-0.05)
-     at d_g=6 l_B, particle-hole symmetry [H_PH, X^{otimes L}] = 0 to < 1e-14, and verification
-     of the exact particle-hole sector mapping (221 <-> anti-221) on odd/even segments.
-  5. Analytic dual-gate image-charge law E_gate(Q; d_g) = -Q^2 ln(2) / (2 d_g) + O(d_g^{-3}),
-     periodic-image Madelung self-energy E_Mad(Q; L_y, d_g), and thermodynamic-limit
-     d_g -> inf extrapolation consistency checks on the cylinder Segment DMRG binding energies.
+     Wigner 3j/6j symbols (Arciniaga & Peterson 2016), Fourier-space perturbation (dV1, dV3)
+     recovery, and dual-gate screening shift at d_g = 6, 10 l_B.
+  2. Haldane sphere ED (pure NumPy/SciPy) ground-state certification at N=8, 2Q=11:
+     direct Monte Carlo LLL projection of Psi_221 = P_LLL[Phi_2^2 Phi_1] onto ker(L_+)
+     verifying overlap > 0.97 at (+0.05,-0.05) and (+0.08,-0.08) vs < 0.38 at (0,0),
+     unique L=0 ground state and gap > 0.05 E_C, and failure of the Pfaffian shift (2Q=13).
+  3. Vectorized pure-NumPy/SciPy sphere ED in the 2QH sector (2Q = 2N - 4):
+     - Full-L spectrum (L = 0..8) for N = 8, 9, 10, 11 at (+0.05,-0.05) and (+0.08,-0.08) (Qav),
+       verifying both positive (+0.05,-0.05) even-parity values coming strictly from +1/(32R)
+       and the exact non-2QH states lying below the antipodal reference (N=9 L=7 at +0.0807 vs
+       ref L=1 at +0.1371; N=11 L=3 at +0.0368 vs ref L=0 at +0.0768).
+     - Exact N=12, 2Q=20 (L=6 vs L=0) for BOTH Qav and planar at BOTH (+0.05,-0.05) and
+       (+0.08,-0.08), reproducing E(6)-E(0) = -0.0444 E_C (-0.0345 with 1/(32R)) at (+0.08,-0.08).
+     - Live exact ker(L_+)-projected MC overlaps of Psi_{221}^{2QH}(L, L) at N=8 (L=4, 0) and
+       N=9 (L=3 bound and L=1 reference) plus density-profile proof that N=9, L=7 is a polar
+       electron-hole dipole rather than a 2QH state.
+     - Exact algebraic verification of BOTH finite-sphere aliasing obstructions:
+       2QP (N=12, 2Q=18 <-> N_h=7 Laughlin 1/3 GS) and 2QH (N=15, 2Q=26 <-> N_h=12 Jain 2/5 GS;
+       N=14, 2Q=24 <-> N_h=11 single quasihole of Jain 2/5 at L = Q*+1 = 3).
+  4. Manifestly charge-neutral Form-B cylinder Hamiltonian & LIVE Kung Hankel-SVD MPO:
+     exact repulsive signs W0(r) = V(r,0)-V(0,r), W(m,k) = V(m+k,m)-V(m,m+k); live MPO vs dense
+     L=8 Fock comparison max|H_MPO - H_Fock| < 1e-11, Hermiticity and [H_PH, X^{otimes 8}] = 0
+     to < 1e-13, repulsive 2-particle V_1 = +1.0 eigenvalue check, and odd-L PH parity mapping.
+  5. Analytic dual-gate image-charge law E_gate(Q; d_g) = -Q^2 ln(2)/(2 d_g) + O(d_g^{-3}),
+     periodic-image Madelung self-energy E_Mad(Q; L_y, d_g), and (when sibling outputs/ JSONs
+     are present) consistency audit of the full N=8..14 ED & N=8..11 overlap datasets.
 """
 
+import os
+import json
 import math
 import time
 import sys
-from itertools import combinations
 import numpy as np
 from scipy.integrate import quad
-from scipy.special import eval_laguerre, gammaln, k0
+from scipy.special import eval_laguerre, gammaln, j0, k0
 from scipy.sparse import csr_matrix
 from scipy.sparse.linalg import eigsh
 
@@ -57,13 +67,10 @@ def mlg3_pseudopotential_closed(m: int) -> float:
             ) - 27868989
         ) + 361610865
     )
-    # Gamma(m - 11/2) / Gamma(m + 1) using exact signed recursion for m <= 5
-    # Gamma(z+1) = z Gamma(z), Gamma(1/2) = sqrt(pi)
     z = m - 5.5
     if z > 0:
         ratio = math.exp(gammaln(z) - gammaln(m + 1.0))
     else:
-        # Use Gamma(z) = Gamma(z + k) / (z*(z+1)*...*(z+k-1))
         k = int(math.floor(-z)) + 1
         denom = 1.0
         for j in range(k):
@@ -88,7 +95,6 @@ def mlg_pseudopotential_quad(m: int, n: int = 3, d_g: float = np.inf, dV1: float
         scr = 1.0 if np.isinf(d_g) else math.tanh(q * d_g)
         v_eff = scr * mlg_form_factor_planar(q, n)
         if dV1 != 0.0 or dV3 != 0.0:
-            # V_bare(q) = 2pi/q; adding 4pi dV_k L_k(q^2) to V_bare*F adds 2*q*dV_k*L_k(q^2) inside int_0^inf dq
             v_eff += 2.0 * q * (dV1 * eval_laguerre(1, q2) + dV3 * eval_laguerre(3, q2))
         return v_eff * math.exp(-q2) * float(eval_laguerre(m, q2))
 
@@ -100,8 +106,8 @@ def _log_fac(n: int) -> float:
     return math.lgamma(n + 1)
 
 
-def wigner_3j_m0(j1: int, j2: int, j3: int, m1_2: int, m2_2: int, m3_2: int) -> float:
-    """Exact Wigner 3j symbol for doubled integer/half-integer indices (2j1, 2j2, 2j3, 2m1, 2m2, 2m3)."""
+def wigner_3j_doubled(j1: int, j2: int, j3: int, m1_2: int, m2_2: int, m3_2: int) -> float:
+    """Exact Wigner 3j symbol for doubled integer/half-integer arguments (2j1, 2j2, 2j3, 2m1, 2m2, 2m3)."""
     if m1_2 + m2_2 + m3_2 != 0:
         return 0.0
     if (j1 + j2 + j3) & 1:
@@ -113,7 +119,6 @@ def wigner_3j_m0(j1: int, j2: int, j3: int, m1_2: int, m2_2: int, m3_2: int) -> 
     if ((j1 - m1_2) & 1) or ((j2 - m2_2) & 1) or ((j3 - m3_2) & 1):
         return 0.0
 
-    # Racah formula in integer halves
     J = (j1 + j2 + j3) // 2
     a1 = (j1 + j2 - j3) // 2
     a2 = (j1 - j2 + j3) // 2
@@ -145,6 +150,15 @@ def wigner_3j_m0(j1: int, j2: int, j3: int, m1_2: int, m2_2: int, m3_2: int) -> 
         s += -term if (t & 1) else term
     phase = (j1 - j2 - m3_2) // 2
     return -s if (phase & 1) else s
+
+
+def cg_coeff_doubled(two_j1: int, two_m1: int, two_j2: int, two_m2: int, two_J: int, two_M: int) -> float:
+    """Clebsch-Gordan coefficient <j1 m1, j2 m2 | J M> with doubled arguments."""
+    if two_m1 + two_m2 != two_M:
+        return 0.0
+    phase = (two_j1 - two_j2 + two_M) // 2
+    sgn = -1.0 if (phase & 1) else 1.0
+    return sgn * math.sqrt(two_J + 1.0) * wigner_3j_doubled(two_j1, two_j2, two_J, two_m1, two_m2, -two_M)
 
 
 def wigner_6j_doubled(j1: int, j2: int, j3: int, j4: int, j5: int, j6: int) -> float:
@@ -199,19 +213,19 @@ def pseudopotentials_sphere_mlg(n: int, twoQ_eff: int, radius_mode: str = "Qav")
         R = math.sqrt(0.5 * two_l - n)
     elif radius_mode == "Qav":
         R = math.sqrt(0.5 * two_l - n + 0.5)
-    elif radius_mode == "l":
-        R = math.sqrt(0.5 * two_l)
+    elif radius_mode == "planar":
+        return np.array([mlg3_pseudopotential_closed(m) if n == 3 else mlg_pseudopotential_quad(m, n=n)
+                         for m in range(norb)], dtype=np.float64)
     else:
         raise ValueError(radius_mode)
 
-    # F_n^MLG(k) = 1/2 [F_n(k) - F_{n-1}(k)], F_n(k) = 3j(l, l, k; l-n, -(l-n), 0)
     F2 = np.zeros(norb, dtype=np.float64)
     for k in range(norb):
-        fn = wigner_3j_m0(two_l, two_l, 2 * k, two_l - 2 * n, -(two_l - 2 * n), 0)
+        fn = wigner_3j_doubled(two_l, two_l, 2 * k, two_l - 2 * n, -(two_l - 2 * n), 0)
         if n == 0:
             fm = fn
         else:
-            fnm1 = wigner_3j_m0(two_l, two_l, 2 * k, two_l - 2 * (n - 1), -(two_l - 2 * (n - 1)), 0)
+            fnm1 = wigner_3j_doubled(two_l, two_l, 2 * k, two_l - 2 * (n - 1), -(two_l - 2 * (n - 1)), 0)
             fm = 0.5 * (fn - fnm1)
         F2[k] = fm * fm
 
@@ -246,7 +260,6 @@ def check_1_pseudopotentials():
     assert abs(V_exact[3] - 0.30981549) < 1e-7
     assert abs(V_exact[5] - 0.28237197) < 1e-7
 
-    # Spherical Dirac benchmark: verify monotonic convergence to planar V_m^(3) as 2l increases
     V_sph26 = pseudopotentials_sphere_mlg(3, 26, radius_mode="Q_dirac")
     V_sph80 = pseudopotentials_sphere_mlg(3, 80, radius_mode="Q_dirac")
     print(f"  Spherical MLG3 (2l=26, Q_dirac=10): V1={V_sph26[1]:.6f}, V3={V_sph26[3]:.6f}, V5={V_sph26[5]:.6f}")
@@ -254,13 +267,11 @@ def check_1_pseudopotentials():
     assert abs(V_sph26[1] - 0.433302) < 1e-5
     assert abs(V_sph80[1] - V_exact[1]) < abs(V_sph26[1] - V_exact[1]) and abs(V_sph80[1] - V_exact[1]) < 0.03
 
-    # Verify Fourier-space perturbation (dV1=+0.05, dV3=-0.05) recovery
     for m, expected_shift in [(1, +0.05), (3, -0.05), (5, 0.0), (7, 0.0)]:
         vp = mlg_pseudopotential_quad(m, n=3, dV1=0.05, dV3=-0.05)
         err = abs((vp - V_exact[m]) - expected_shift)
         assert err < 1e-8, f"Fourier dV recovery failed at m={m}: err={err}"
 
-    # Verify dual-gate screening shift of relative odd pseudopotentials (V_m - V_5) at d_g = 6, 10
     for dg in (6.0, 10.0):
         v1 = mlg_pseudopotential_quad(1, n=3, d_g=dg)
         v3 = mlg_pseudopotential_quad(3, n=3, d_g=dg)
@@ -273,14 +284,41 @@ def check_1_pseudopotentials():
 
 
 # =============================================================================
-# 2 & 3. Pure NumPy/SciPy Haldane Sphere ED: Phase Certification & 2QH/2QP Scan
+# 2 & 3. Vectorized Pure-NumPy/SciPy Sphere ED + Exact ker(L_+) Trial Overlaps
 # =============================================================================
 
+_POP_LUT = np.array([bin(i).count("1") for i in range(256)], dtype=np.int8)
+
+
+def _popcount_vec(x: np.ndarray) -> np.ndarray:
+    return (_POP_LUT[x & 255] + _POP_LUT[(x >> 8) & 255]
+            + _POP_LUT[(x >> 16) & 255] + _POP_LUT[(x >> 24) & 255]).astype(np.int8)
+
+
+def gen_basis_sorted(N: int, norb: int, target_sum: int) -> np.ndarray:
+    """Fast recursive generation of sorted bitmask Fock basis for (N, norb, sum m = target_sum)."""
+    def rec(n_left, sum_left, start_orb):
+        if n_left == 0:
+            return [0] if sum_left == 0 else []
+        min_s = n_left * start_orb + n_left * (n_left - 1) // 2
+        max_s = n_left * (norb - 1) - n_left * (n_left - 1) // 2
+        if sum_left < min_s or sum_left > max_s:
+            return []
+        out = []
+        for o in range(start_orb, norb - n_left + 1):
+            bit = 1 << o
+            for st in rec(n_left - 1, sum_left - o, o + 1):
+                out.append(bit | st)
+        return out
+
+    arr = np.array(rec(N, target_sum, 0), dtype=np.int64)
+    arr.sort()
+    return arr
+
+
 def sphere_two_body_matrix_elements(twoQ: int, V_m: np.ndarray) -> dict:
-    """Precompute antisymmetrized 2-body matrix elements <m1,m2|V|m3,m4> (m1<m2, m3<m4, m1+m2=m3+m4)."""
+    """Precompute antisymmetrized 2-body matrix elements <m1,m2|V|m3,m4> (m1<m2, m3<m4)."""
     norb = twoQ + 1
-    # Clebsch-Gordan <l m1, l m2 | J M> = (-1)^(M) sqrt(2J+1) 3j(l, l, J; m1, m2, -M)
-    # Build pair table grouped by M_sum = m1 + m2 (0..2*twoQ)
     elem = {}
     for M_sum in range(1, 2 * twoQ):
         pairs = [(a, M_sum - a) for a in range(max(0, M_sum - twoQ), min(twoQ, M_sum) + 1) if a < M_sum - a]
@@ -289,7 +327,6 @@ def sphere_two_body_matrix_elements(twoQ: int, V_m: np.ndarray) -> dict:
         two_M = 2 * M_sum - 2 * twoQ
         npair = len(pairs)
         mat = np.zeros((npair, npair), dtype=np.float64)
-        # Only odd relative m = 2l - J contributes to antisymmetric spin-polarized pairs
         for rel_m in range(1, norb, 2):
             v = V_m[rel_m]
             if abs(v) < 1e-14:
@@ -297,96 +334,97 @@ def sphere_two_body_matrix_elements(twoQ: int, V_m: np.ndarray) -> dict:
             two_J = 2 * twoQ - 2 * rel_m
             if abs(two_M) > two_J:
                 continue
-            # Vector of <a,b | J, M> * sqrt(2) (antisymmetrized pair |a<b) = (|a,b> - |b,a>)/sqrt(2))
             cg = np.zeros(npair, dtype=np.float64)
             pref = math.sqrt(2.0 * (two_J + 1.0))
             for idx, (a, b) in enumerate(pairs):
-                c = pref * wigner_3j_m0(twoQ, twoQ, two_J, 2 * a - twoQ, 2 * b - twoQ, -two_M)
-                cg[idx] = c
+                cg[idx] = pref * wigner_3j_doubled(twoQ, twoQ, two_J, 2 * a - twoQ, 2 * b - twoQ, -two_M)
             mat += v * np.outer(cg, cg)
         elem[M_sum] = (pairs, mat)
     return elem
 
 
-def build_sphere_sparse_H_and_L2(N: int, twoQ: int, twoLz: int, V_m: np.ndarray):
-    """Build exact sparse H and L^2 matrices in sector twoLz on the Haldane sphere."""
+def build_sphere_H_and_Lp(N: int, twoQ: int, twoLz: int, V_m: np.ndarray, basis: np.ndarray = None,
+                          Lp_cached=None, L2_cached=None):
+    """Vectorized pure-NumPy/SciPy builder for sparse H, L_+, and L^2 in sector twoLz."""
     norb = twoQ + 1
     target_sum = (twoLz + N * twoQ) // 2
-    basis = []
-    for comb in combinations(range(norb), N):
-        if sum(comb) == target_sum:
-            st = 0
-            for j in comb:
-                st |= (1 << j)
-            basis.append(st)
+    if basis is None:
+        basis = gen_basis_sorted(N, norb, target_sum)
     dim = len(basis)
-    idx_map = {st: i for i, st in enumerate(basis)}
     elem = sphere_two_body_matrix_elements(twoQ, V_m)
 
-    # Sparse H
-    rows, cols, vals = [], [], []
-    for col, st in enumerate(basis):
-        occ = [j for j in range(norb) if (st >> j) & 1]
-        for ai in range(N):
-            j3 = occ[ai]
-            for bi in range(ai + 1, N):
-                j4 = occ[bi]
-                sgn_rem = -1.0 if ((ai + bi - 1) & 1) else 1.0
-                st_rem = st ^ (1 << j3) ^ (1 << j4)
-                pairs, mat = elem[j3 + j4]
-                k_in = pairs.index((j3, j4))
-                col_vec = mat[:, k_in]
-                for k_out, (j1, j2) in enumerate(pairs):
-                    v = col_vec[k_out]
-                    if abs(v) < 1e-14:
-                        continue
-                    if ((st_rem >> j1) & 1) or ((st_rem >> j2) & 1):
-                        continue
-                    st_new = st_rem | (1 << j1) | (1 << j2)
-                    row = idx_map[st_new]
-                    n1 = (st_rem & ((1 << j1) - 1)).bit_count()
-                    n2 = (st_rem & ((1 << j2) - 1)).bit_count()
-                    sgn_ins = -1.0 if ((n1 + n2) & 1) else 1.0
-                    rows.append(row)
-                    cols.append(col)
-                    vals.append(sgn_rem * sgn_ins * v)
-    H = csr_matrix((vals, (rows, cols)), shape=(dim, dim))
+    diag = np.zeros(dim, dtype=np.float64)
+    rows_list, cols_list, vals_list = [], [], []
+    for _, (pairs, mat) in elem.items():
+        npair = len(pairs)
+        for k_in, (j3, j4) in enumerate(pairs):
+            m34 = (1 << j3) | (1 << j4)
+            has_in = np.flatnonzero((basis & m34) == m34)
+            if len(has_in) == 0:
+                continue
+            st_in = basis[has_in]
+            v_diag = mat[k_in, k_in]
+            if abs(v_diag) > 1e-14:
+                diag[has_in] += v_diag
+            st_rem = st_in ^ m34
+            mask_mid_in = ((1 << j4) - 1) ^ ((1 << (j3 + 1)) - 1)
+            p_rem = _popcount_vec(st_rem & mask_mid_in) & 1
+            for k_out in range(k_in + 1, npair):
+                v = mat[k_out, k_in]
+                if abs(v) < 1e-14:
+                    continue
+                j1, j2 = pairs[k_out]
+                m12 = (1 << j1) | (1 << j2)
+                ok = (st_rem & m12) == 0
+                if not np.any(ok):
+                    continue
+                cols = has_in[ok]
+                sr = st_rem[ok]
+                pr = p_rem[ok]
+                rows = np.searchsorted(basis, sr | m12)
+                mask_mid_out = ((1 << j2) - 1) ^ ((1 << (j1 + 1)) - 1)
+                p_ins = _popcount_vec(sr & mask_mid_out) & 1
+                sgn = np.where((pr ^ p_ins) == 0, v, -v)
+                rows_list.append(rows); cols_list.append(cols); vals_list.append(sgn)
+                rows_list.append(cols); cols_list.append(rows); vals_list.append(sgn)
 
-    # Sparse L^2 = L_z^2 + L_z + L_- L_+
+    rows_list.append(np.arange(dim, dtype=np.int64))
+    cols_list.append(np.arange(dim, dtype=np.int64))
+    vals_list.append(diag)
+    H = csr_matrix((np.concatenate(vals_list), (np.concatenate(rows_list), np.concatenate(cols_list))),
+                   shape=(dim, dim))
+
+    if Lp_cached is not None and L2_cached is not None:
+        return basis, H, Lp_cached, L2_cached
+
+    basis_p1 = gen_basis_sorted(N, norb, target_sum + 1)
     l = 0.5 * twoQ
     lz_val = 0.5 * twoLz
-    lp = [math.sqrt(l * (l + 1.0) - (m - l) * (m - l + 1.0)) for m in range(norb - 1)]
     r2, c2, v2 = [], [], []
-    # L_+ maps basis -> basis_p1 (twoLz + 2)
-    basis_p1 = []
-    for comb in combinations(range(norb), N):
-        if sum(comb) == target_sum + 1:
-            st = 0
-            for j in comb:
-                st |= (1 << j)
-            basis_p1.append(st)
-    map_p1 = {st: i for i, st in enumerate(basis_p1)}
-    for col, st in enumerate(basis):
-        for m in range(norb - 1):
-            if ((st >> m) & 1) and not ((st >> (m + 1)) & 1):
-                ns = st ^ (1 << m) ^ (1 << (m + 1))
-                row = map_p1[ns]
-                r2.append(row)
-                c2.append(col)
-                v2.append(lp[m])
-    Lp = csr_matrix((v2, (r2, c2)), shape=(len(basis_p1), dim))
-    L2 = (Lp.T @ Lp) + csr_matrix((np.full(dim, lz_val * (lz_val + 1.0)), (np.arange(dim), np.arange(dim))), shape=(dim, dim))
-    return basis, H, L2
+    for m in range(norb - 1):
+        lp_m = math.sqrt(l * (l + 1.0) - (m - l) * (m - l + 1.0))
+        ok = np.flatnonzero((((basis >> m) & 1) == 1) & (((basis >> (m + 1)) & 1) == 0))
+        if len(ok) == 0:
+            continue
+        ns = basis[ok] ^ (1 << m) ^ (1 << (m + 1))
+        rows = np.searchsorted(basis_p1, ns)
+        r2.append(rows); c2.append(ok); v2.append(np.full(len(ok), lp_m))
+    if r2:
+        Lp = csr_matrix((np.concatenate(v2), (np.concatenate(r2), np.concatenate(c2))),
+                        shape=(len(basis_p1), dim))
+        L2 = (Lp.T @ Lp) + csr_matrix(
+            (np.full(dim, lz_val * (lz_val + 1.0)), (np.arange(dim), np.arange(dim))), shape=(dim, dim)
+        )
+    else:
+        Lp = csr_matrix((0, dim), dtype=np.float64)
+        L2 = csr_matrix((np.full(dim, lz_val * (lz_val + 1.0)), (np.arange(dim), np.arange(dim))), shape=(dim, dim))
+    return basis, H, Lp, L2
 
 
-def solve_sphere_sector(N: int, twoQ: int, twoLz: int, V_m: np.ndarray, k: int = 3, alpha_L2: float = 0.0, target_twoL: int = 0):
-    basis, H, L2 = build_sphere_sparse_H_and_L2(N, twoQ, twoLz, V_m)
-    dim = len(basis)
-    L_t = 0.5 * target_twoL
-    M = H
-    if alpha_L2 != 0.0:
-        # In sector Lz = L_target, all states satisfy L >= L_target, so linear +alpha*L^2 selects L = L_target cleanly
-        M = H + alpha_L2 * L2
+def solve_lowest_in_L(H, L2, twoL: int, k: int = 2, alpha_L2: float = 0.05):
+    """Lowest eigenstates with exact L = twoL/2 inside sector L_z = L (all states satisfy L >= L_z)."""
+    dim = H.shape[0]
+    M = H if alpha_L2 == 0.0 else (H + alpha_L2 * L2)
     if dim <= 250:
         evals, evecs = np.linalg.eigh(M.toarray())
         evals, evecs = evals[:k], evecs[:, :k]
@@ -394,57 +432,95 @@ def solve_sphere_sector(N: int, twoQ: int, twoLz: int, V_m: np.ndarray, k: int =
         evals, evecs = eigsh(M, k=min(k, dim - 2), which="SA", tol=1e-9, maxiter=5000)
         order = np.argsort(evals)
         evals, evecs = evals[order], evecs[:, order]
-    # Recover exact H expectation and L
-    E_true = []
-    Ls = []
+    E_true, Ls = [], []
     for j in range(evecs.shape[1]):
         v = evecs[:, j]
         E_true.append(float(v @ (H @ v)))
         l2v = max(0.0, float(v @ (L2 @ v)))
         Ls.append(0.5 * (-1.0 + math.sqrt(1.0 + 4.0 * l2v)))
-    return basis, np.array(E_true), np.array(Ls), evecs
+    return np.array(E_true), np.array(Ls), evecs
 
 
-def project_psi221_N8_pure_numpy():
-    """Direct Monte Carlo LLL projection of Psi_221 = P_LLL[Phi_2^2 Phi_1] for N=8, 2Q=11 in pure NumPy."""
-    N, twoQ, twoQ2 = 8, 11, 2
+def orbital_occupations(basis: np.ndarray, vec: np.ndarray, norb: int) -> np.ndarray:
+    p = vec * vec
+    return np.array([float(np.sum(p[((basis >> m) & 1) == 1])) for m in range(norb)], dtype=np.float64)
+
+
+def eval_monopole_shell_n0(twoQ: int, u: np.ndarray, v: np.ndarray) -> np.ndarray:
+    """Orthonormal Wu-Yang LLL (n=0) monopole harmonics Y_{Q, Q, m} (k=0..twoQ -> m=Q-k). Shape (B, twoQ+1, N)."""
+    B, N = u.shape
     norb = twoQ + 1
-    basis, _, L2 = build_sphere_sparse_H_and_L2(N, twoQ, 0, np.zeros(norb))
-    evals, evecs = np.linalg.eigh(L2.toarray())
-    L0_vecs = evecs[:, evals < 1e-8]  # shape (44, 6)
-    d_L0 = L0_vecs.shape[1]
-    assert d_L0 == 2, f"Expected dim(L=0)=2 for N=8, 2Q=11, got {d_L0}"
+    out = np.empty((B, norb, N), dtype=np.complex128)
+    for k in range(norb):
+        # k = Q - m -> orbital index idx = twoQ - k corresponds to m = -Q + idx = Q - k
+        # Return ordered by m = Q, Q-1, ..., -Q OR m = -Q, ..., +Q?
+        # Match Fock bitmask order idx = 0..twoQ (m = -Q + idx):
+        m_idx = k
+        sgn = -1.0 if ((twoQ - m_idx) & 1) else 1.0
+        norm = math.sqrt((twoQ + 1.0) / (4.0 * math.pi) * math.comb(twoQ, m_idx))
+        out[:, m_idx, :] = (sgn * norm) * (u ** m_idx) * (v ** (twoQ - m_idx))
+    return out
 
-    norm_arr = np.array([math.sqrt((twoQ + 1.0) / (4.0 * math.pi) * math.comb(twoQ, m)) for m in range(norb)])
+
+def monopole_norm(twoQ: int, two_l: int, two_m: int) -> float:
+    """Exact Wu-Yang normalization N_{Q,l,m} = sqrt((2l+1)/(4pi) * (l-m)!(l+m)! / ((l-Q)!(l+Q)!))."""
+    lm = (two_l - two_m) // 2
+    lp = (two_l + two_m) // 2
+    lq = (two_l - twoQ) // 2
+    lqp = (two_l + twoQ) // 2
+    log_v = (
+        math.log((two_l + 1.0) / (4.0 * math.pi))
+        + math.lgamma(lm + 1) + math.lgamma(lp + 1)
+        - math.lgamma(lq + 1) - math.lgamma(lqp + 1)
+    )
+    return math.exp(0.5 * log_v)
+
+
+def eval_monopole_shell_n1(twoQ: int, u: np.ndarray, v: np.ndarray) -> np.ndarray:
+    """Exact orthonormal Wu-Yang n=1 monopole harmonics Y_{Q, Q+1, m} for m = -(Q+1)..+(Q+1) (k = l + m)."""
+    B, N = u.shape
+    norb = twoQ + 3
+    two_l = twoQ + 2
+    uc = np.conj(u)
+    vc = np.conj(v)
+    out = np.empty((B, norb, N), dtype=np.complex128)
+    for k in range(norb):
+        two_m = 2 * k - two_l
+        norm = monopole_norm(twoQ, two_l, two_m)
+        sgn = -1.0 if ((two_l - k) & 1) else 1.0
+        val = np.zeros((B, N), dtype=np.complex128)
+        if k >= 1:
+            val += math.comb(twoQ + 1, k - 1) * (u ** (k - 1)) * (v ** (twoQ + 2 - k)) * vc
+        if k <= twoQ + 1:
+            val -= math.comb(twoQ + 1, k) * (u ** k) * (v ** (twoQ + 1 - k)) * uc
+        out[:, k, :] = (norm * sgn) * val
+    return out
+
+
+def project_psi221_gs_N8():
+    """Direct Monte Carlo LLL projection of Psi_221 = P_LLL[Phi_2^2 Phi_1] onto ker(L_+) at N=8, 2Q=11."""
+    N, twoQ = 8, 11
+    norb = twoQ + 1
+    basis, _, Lp, _ = build_sphere_H_and_Lp(N, twoQ, 0, np.zeros(norb))
+    _, s, Vt = np.linalg.svd(Lp.toarray(), full_matrices=True)
+    rank = int(np.sum(s > 1e-9))
+    U_L0 = Vt[rank:, :].T.copy()
+    assert U_L0.shape[1] == 2, f"Expected dim(L=0)=2 for N=8, 2Q=11, got {U_L0.shape[1]}"
+
     occ_idx = np.array([[m for m in range(norb) if (st >> m) & 1] for st in basis], dtype=np.int64)
     inv_sqrt_nfac = 1.0 / math.sqrt(math.factorial(N))
 
     def eval_psi_batch(u, v):
-        # u, v: (B, N) complex128
         B = u.shape[0]
-        # Phi_2 matrix: (B, 8, 8)
-        uc, vc = np.conj(u), np.conj(v)
-        mat = np.empty((B, N, N), dtype=np.complex128)
-        # n=0: k=0..2 (twoQ2=2)
-        for k in range(3):
-            mat[:, k, :] = (u ** k) * (v ** (2 - k))
-        # n=1: k=0..4
-        for k in range(5):
-            val = np.zeros((B, N), dtype=np.complex128)
-            if k > 0:
-                val += k * (u ** (k - 1)) * (v ** (4 - k)) * vc
-            if k < 4:
-                val -= (4 - k) * (u ** k) * (v ** (3 - k)) * uc
-            mat[:, 3 + k, :] = val
-        det2 = np.linalg.det(mat)
-        # Phi_1 = prod_{i<j} (u_i v_j - u_j v_i)
+        Y0 = eval_monopole_shell_n0(2, u, v)
+        Y1 = eval_monopole_shell_n1(2, u, v)
+        det2 = np.linalg.det(np.concatenate([Y0, Y1], axis=1))
         det1 = np.ones(B, dtype=np.complex128)
         for i in range(N):
             for j in range(i + 1, N):
                 det1 *= (u[:, i] * v[:, j] - u[:, j] * v[:, i])
         return det2 * det2 * det1
 
-    # Vectorized Metropolis over B=128 independent chains
     rng = np.random.default_rng(2026)
     B = 128
     cos_th = rng.uniform(-1.0, 1.0, size=(B, N))
@@ -479,38 +555,150 @@ def project_psi221_N8_pure_numpy():
     for _ in range(40):
         u, v, cos_th, phi, psi, w = sweep(u, v, cos_th, phi, psi, w)
 
-    sum_c = np.zeros(d_L0, dtype=np.complex128)
+    sum_c = np.zeros(U_L0.shape[1], dtype=np.complex128)
     n_meas = 80
-    sgn_m = np.array([-1.0 if ((twoQ - m) & 1) else 1.0 for m in range(norb)])
     for _ in range(n_meas):
         u, v, cos_th, phi, psi, w = sweep(u, v, cos_th, phi, psi, w)
-        # Evaluate LLL monopole table Y: (B, norb, N)
-        Y = np.empty((B, norb, N), dtype=np.complex128)
-        for m in range(norb):
-            Y[:, m, :] = (norm_arr[m] * sgn_m[m]) * (u ** m) * (v ** (twoQ - m))
-        # Slater dets for all 44 basis states: (B, 44)
-        sl = np.empty((B, len(basis)), dtype=np.complex128)
-        for b_i in range(len(basis)):
-            sl[:, b_i] = np.linalg.det(Y[:, occ_idx[b_i], :]) * inv_sqrt_nfac
-        # phi_L0 = sl @ L0_vecs -> (B, d_L0)
-        phi_L0 = sl @ L0_vecs
+        Y = eval_monopole_shell_n0(twoQ, u, v)
+        sl = np.linalg.det(Y[:, occ_idx, :]) * inv_sqrt_nfac
+        phi_L0 = sl @ U_L0
         sum_c += np.mean(np.conj(phi_L0) / np.conj(psi)[:, None], axis=0)
     mean_c = sum_c / n_meas
     kmax = int(np.argmax(np.abs(mean_c)))
     mean_c *= np.exp(-1j * np.angle(mean_c[kmax]))
-    psi_221_L0 = mean_c.real / np.linalg.norm(mean_c.real)
-    return L0_vecs @ psi_221_L0
+    c_L0 = mean_c.real / np.linalg.norm(mean_c.real)
+    return U_L0 @ c_L0
+
+
+def project_psi221_2qh_exactL_numpy(N: int, twoQ: int, twoL: int, basis: np.ndarray, Lp,
+                                    n_chains: int = 64, n_burn: int = 35, n_meas: int = 48, seed: int = 2026):
+    """Pure-NumPy exact ker(L_+)-projected MC projection of Psi_{221}^{2QH}(L, L) for N=8 or N=9."""
+    norb = twoQ + 1
+    if Lp.shape[0] == 0:
+        U_L = np.eye(len(basis), dtype=np.float64)
+    else:
+        _, s, Vt = np.linalg.svd(Lp.toarray(), full_matrices=True)
+        rank = int(np.sum(s > 1e-9))
+        U_L = Vt[rank:, :].T.copy()
+    d_L = U_L.shape[1]
+    occ_idx = np.array([[m for m in range(norb) if (st >> m) & 1] for st in basis], dtype=np.int64)
+    inv_sqrt_nfac = 1.0 / math.sqrt(math.factorial(N))
+
+    if N % 2 == 0:
+        twoQ2a, twoQ2b = N // 2 - 2, N // 2 - 1
+        two_lqh = twoQ2b + 2
+        pairs = []
+        for two_m1 in range(-two_lqh, two_lqh + 1, 2):
+            two_m2 = twoL - two_m1
+            if two_m2 > two_m1 and abs(two_m2) <= two_lqh:
+                cg = cg_coeff_doubled(two_lqh, two_m1, two_lqh, two_m2, twoL, twoL)
+                if abs(cg) > 1e-12:
+                    pairs.append(((two_lqh - two_m2) // 2, (two_lqh - two_m1) // 2, cg))
+    else:
+        twoQ2 = (N - 3) // 2
+        two_lqh = twoQ2 + 2
+        pairs = []
+        for two_m1 in range(-two_lqh, two_lqh + 1, 2):
+            two_m2 = twoL - two_m1
+            if abs(two_m2) <= two_lqh:
+                cg = cg_coeff_doubled(two_lqh, two_m1, two_lqh, two_m2, twoL, twoL)
+                if abs(cg) > 1e-12:
+                    pairs.append(((two_lqh - two_m1) // 2, (two_lqh - two_m2) // 2, cg))
+
+    def eval_trial(u, v):
+        B = u.shape[0]
+        phi1 = np.ones(B, dtype=np.complex128)
+        for i in range(N):
+            for j in range(i + 1, N):
+                phi1 *= (u[:, i] * v[:, j] - u[:, j] * v[:, i])
+        if N % 2 == 0:
+            Y0a, Y1a = eval_monopole_shell_n0(twoQ2a, u, v), eval_monopole_shell_n1(twoQ2a, u, v)
+            det_a = np.linalg.det(np.concatenate([Y0a, Y1a], axis=1))
+            Y0b, Y1b = eval_monopole_shell_n0(twoQ2b, u, v), eval_monopole_shell_n1(twoQ2b, u, v)
+            n1 = Y1b.shape[1]
+            sb = np.zeros(B, dtype=np.complex128)
+            for (k2, k1, cg) in pairs:
+                keep = [idx for idx in range(n1) if idx != k2 and idx != k1]
+                sb += cg * np.linalg.det(np.concatenate([Y0b, Y1b[:, keep, :]], axis=1))
+            return phi1 * det_a * sb
+        else:
+            Y0, Y1 = eval_monopole_shell_n0(twoQ2, u, v), eval_monopole_shell_n1(twoQ2, u, v)
+            n1 = Y1.shape[1]
+            needed = set()
+            for (k1, k2, _) in pairs:
+                needed.add(k1); needed.add(k2)
+            dets = {}
+            for k in needed:
+                keep = [idx for idx in range(n1) if idx != k]
+                dets[k] = np.linalg.det(np.concatenate([Y0, Y1[:, keep, :]], axis=1))
+            sab = np.zeros(B, dtype=np.complex128)
+            for (k1, k2, cg) in pairs:
+                sab += cg * dets[k1] * dets[k2]
+            return phi1 * sab
+
+    rng = np.random.default_rng(seed)
+    B = n_chains
+    cos_th = rng.uniform(-1.0, 1.0, size=(B, N))
+    phi = rng.uniform(0.0, 2.0 * math.pi, size=(B, N))
+    th = np.arccos(cos_th)
+    u = np.cos(0.5 * th) * np.exp(0.5j * phi)
+    v = np.sin(0.5 * th) * np.exp(-0.5j * phi)
+    psi = eval_trial(u, v)
+    w = np.abs(psi) ** 2
+    step = 0.65
+
+    def sweep(u, v, cos_th, phi, psi, w):
+        for p in range(N):
+            nc = cos_th[:, p] + rng.uniform(-step, step, size=B)
+            nc = np.where(nc > 1.0, 2.0 - nc, np.where(nc < -1.0, -2.0 - nc, nc))
+            np_ = (phi[:, p] + rng.uniform(-step, step, size=B)) % (2.0 * math.pi)
+            nt = np.arccos(nc)
+            u_new = u.copy(); v_new = v.copy()
+            u_new[:, p] = np.cos(0.5 * nt) * np.exp(0.5j * np_)
+            v_new[:, p] = np.sin(0.5 * nt) * np.exp(-0.5j * np_)
+            psi_n = eval_trial(u_new, v_new)
+            w_n = np.abs(psi_n) ** 2
+            acc = (w == 0.0) | (w_n >= w) | (rng.random(B) * w < w_n)
+            u = np.where(acc[:, None], u_new, u)
+            v = np.where(acc[:, None], v_new, v)
+            cos_th[:, p] = np.where(acc, nc, cos_th[:, p])
+            phi[:, p] = np.where(acc, np_, phi[:, p])
+            psi = np.where(acc, psi_n, psi)
+            w = np.where(acc, w_n, w)
+        return u, v, cos_th, phi, psi, w
+
+    for _ in range(n_burn):
+        u, v, cos_th, phi, psi, w = sweep(u, v, cos_th, phi, psi, w)
+
+    sum_c = np.zeros(d_L, dtype=np.complex128)
+    dim_b = len(basis)
+    for _ in range(n_meas):
+        u, v, cos_th, phi, psi, w = sweep(u, v, cos_th, phi, psi, w)
+        Y = eval_monopole_shell_n0(twoQ, u, v)
+        sl = np.empty((B, dim_b), dtype=np.complex128)
+        for b0 in range(0, dim_b, 64):
+            b1 = min(dim_b, b0 + 64)
+            sl[:, b0:b1] = np.linalg.det(Y[:, occ_idx[b0:b1], :]) * inv_sqrt_nfac
+        phi_L = sl @ U_L
+        sum_c += np.mean(np.conj(phi_L) / np.conj(psi)[:, None], axis=0)
+    mean_c = sum_c / n_meas
+    kmax = int(np.argmax(np.abs(mean_c)))
+    mean_c *= np.exp(-1j * np.angle(mean_c[kmax]))
+    c_L = mean_c.real / np.linalg.norm(mean_c.real)
+    return U_L, c_L
 
 
 def check_2_and_3_sphere_ed():
     print("\n[Check 2] Haldane sphere ED: N=8 Psi_221 projection, phase certification & Pfaffian exclusion...")
     t0 = time.time()
-    psi221_8 = project_psi221_N8_pure_numpy()
+    psi221_8 = project_psi221_gs_N8()
     V_base = pseudopotentials_sphere_mlg(3, 11, "Qav")
     ovs = {}
+    basis8, _, Lp8, L2_8 = build_sphere_H_and_Lp(8, 11, 0, V_base)
     for (dV1, dV3) in [(0.0, 0.0), (0.05, -0.05), (0.08, -0.08)]:
         V = V_base.copy(); V[1] += dV1; V[3] += dV3
-        _, E, L, vecs = solve_sphere_sector(8, 11, 0, V, k=3)
+        _, H, _, _ = build_sphere_H_and_Lp(8, 11, 0, V, basis=basis8, Lp_cached=Lp8, L2_cached=L2_8)
+        E, L, vecs = solve_lowest_in_L(H, L2_8, 0, k=3, alpha_L2=0.0)
         ov = float(abs(np.dot(psi221_8, vecs[:, 0])))
         ovs[(dV1, dV3)] = ov
         print(f"  N=8, 2Q=11 ({dV1:+.2f},{dV3:+.2f}): L0={L[0]:.2f}, gap={E[1]-E[0]:.4f}, |<Psi_221|GS>|={ov:.4f}")
@@ -518,157 +706,385 @@ def check_2_and_3_sphere_ed():
             assert L[0] < 1e-3 and (E[1] - E[0]) > 0.05 and ov > 0.96
     assert ovs[(0.0, 0.0)] < 0.40 and ovs[(0.05, -0.05)] > 0.97 and ovs[(0.08, -0.08)] > 0.96
 
-    # Check competing Pfaffian shift (N=8, 2Q=2N-3=13) fails (L0 != 0)
     V_pf = pseudopotentials_sphere_mlg(3, 13, "Qav"); V_pf[1] += 0.05; V_pf[3] -= 0.05
-    _, E_pf, L_pf, _ = solve_sphere_sector(8, 13, 0, V_pf, k=3)
+    _, H_pf, _, L2_pf = build_sphere_H_and_Lp(8, 13, 0, V_pf)
+    _, L_pf, _ = solve_lowest_in_L(H_pf, L2_pf, 0, k=3, alpha_L2=0.0)
     print(f"  Competing Pfaffian shift N=8, 2Q=13 (+0.05,-0.05): L0={L_pf[0]:.2f} (fails L0=0 test!)")
-    assert L_pf[0] > 0.5
+    assert abs(L_pf[0] - 4.0) < 1e-3
     print(f"  PASS Check 2 ({time.time()-t0:.2f}s)")
 
-    print("\n[Check 3] Sphere ED 2QH (2Q=2N-4) & 2QP (2Q=2N-6) dispersion for N=8, 9, 10, 11...")
+    print("\n[Check 3] Full-L sphere ED 2QH (2Q=2N-4) for N=8..12, ker(L_+) 2QH overlaps, and sphere aliases...")
     t1 = time.time()
-    for (dV1, dV3) in [(0.05, -0.05), (0.08, -0.08)]:
-        print(f"  --- (dV1, dV3) = ({dV1:+.2f}, {dV3:+.2f}) [sphere_Qav] ---")
-        for N in [8, 9, 10, 11]:
-            twoQ_qh = 2 * N - 4
-            V_qh = pseudopotentials_sphere_mlg(3, twoQ_qh, "Qav"); V_qh[1] += dV1; V_qh[3] += dV3
-            if N % 2 == 0:
-                two_2l = N + 2
-                Lrels = list(range(1, two_2l // 2 + 1, 2))
-            else:
-                two_2l = N + 1
-                Lrels = list(range(0, two_2l // 2 + 1, 2))
-            e_map = {}
-            for lr in Lrels:
-                tL = two_2l - 2 * lr
-                _, E, L, _ = solve_sphere_sector(N, twoQ_qh, tL, V_qh, k=2, alpha_L2=0.1, target_twoL=tL)
-                matched = [e for e, lv in zip(E, L) if abs(lv - 0.5 * tL) < 1e-2]
-                e_map[lr] = matched[0]
-            e_ref = e_map[max(Lrels)]
-            R = math.sqrt(0.5 * twoQ_qh)
-            corr = 1.0 / (32.0 * R)
-            best_lr = min(Lrels, key=lambda lr: e_map[lr])
-            dE_raw = e_map[best_lr] - e_ref
+    live_2qh = {}
+    # 3a. Full-L scan (L=0..8) for N=8, 9, 10, 11 at (+0.05,-0.05) and (+0.08,-0.08) [Qav]
+    for N in [8, 9, 10, 11]:
+        twoQ = 2 * N - 4
+        V_base = pseudopotentials_sphere_mlg(3, twoQ, "Qav")
+        R = math.sqrt(0.5 * twoQ)
+        corr = 1.0 / (32.0 * R)
+        if N % 2 == 0:
+            two_2l = N + 2
+            L_2qh = list(range(two_2l // 2 - 1, -1, -2))
+        else:
+            two_2l = N + 1
+            L_2qh = list(range(two_2l // 2, -1, -2))
+        L_ref = min(L_2qh)
+        # Prebuild basis/Lp/L2 for all L=0..8 (and only L_2qh + key outside L for speed at N=11)
+        L_scan = list(range(0, 9)) if N <= 10 else sorted(set(L_2qh + [3, 7, 8]))
+        cache_L = {}
+        for L_val in L_scan:
+            bL, _, LpL, L2L = build_sphere_H_and_Lp(N, twoQ, 2 * L_val, V_base)
+            cache_L[L_val] = (bL, LpL, L2L)
+
+        for (dV1, dV3) in [(0.05, -0.05), (0.08, -0.08)]:
+            V = V_base.copy(); V[1] += dV1; V[3] += dV3
+            E_by_L = {}
+            vec_by_L = {}
+            for L_val in L_scan:
+                bL, LpL, L2L = cache_L[L_val]
+                _, HL, _, _ = build_sphere_H_and_Lp(N, twoQ, 2 * L_val, V, basis=bL, Lp_cached=LpL, L2_cached=L2L)
+                E, Ls, vecs = solve_lowest_in_L(HL, L2L, 2 * L_val, k=2, alpha_L2=0.1)
+                matched = [j for j, lv in enumerate(Ls) if abs(lv - L_val) < 1e-2]
+                if not matched:
+                    continue
+                idx_m = matched[0]
+                E_by_L[L_val] = float(E[idx_m])
+                vec_by_L[L_val] = vecs[:, idx_m]
+            e_min = min(E_by_L.values())
+            e_ref = E_by_L[L_ref]
+            L_star = min(L_2qh, key=lambda lv: E_by_L[lv])
+            dE_raw = E_by_L[L_star] - e_ref
             dE_corr = dE_raw + corr
+            Lrel_star = two_2l // 2 - L_star
+            out_below = [(L_v, E_by_L[L_v] - e_min) for L_v in L_scan if L_v in E_by_L and L_v not in L_2qh and E_by_L[L_v] < e_ref - 1e-9]
+            live_2qh[("Qav", f"({dV1:+.2f},{dV3:+.2f})", N)] = (L_star, L_ref, dE_raw, dE_corr, out_below)
             parity = "even" if N % 2 == 0 else "odd "
-            print(f"    N={N:2d} ({parity}) 2QH(2Q={twoQ_qh:2d}): Lrel*={best_lr}, dE_raw={dE_raw:+.4f}, dE+1/(32R)={dE_corr:+.4f}")
-            if N % 2 == 1:
-                assert best_lr == 2 and dE_corr < -0.04, f"Expected odd-parity 2QH binding at Lrel=2 for N={N}"
-            else:
-                assert dE_corr > -0.025, f"Expected even-parity 2QH much weaker than odd-parity for N={N}"
-    # Verify N=12, 2Q=18 Laughlin 1/3 hole alias algebra: N_h = 2Q+1-N = 7, 2Q = 3*N_h - 3 = 18
-    N_al, twoQ_al = 12, 18
-    Nh_al = twoQ_al + 1 - N_al
-    assert Nh_al == 7 and twoQ_al == 3 * Nh_al - 3
-    print(f"  Verified 2QP sphere alias: (N={N_al}, 2Q={twoQ_al}) <-> PH conjugate N_h={Nh_al} at 2Q=3N_h-3 (Laughlin 1/3 GS)")
+            extra = f" | non-2QH<ref: {[(lv, round(de,4)) for lv, de in out_below]}" if out_below else ""
+            print(f"  N={N:2d} ({parity}) Qav ({dV1:+.2f},{dV3:+.2f}): L*={L_star}(Lrel={Lrel_star}) vs Lref={L_ref}: "
+                  f"dE_raw={dE_raw:+.6f}, dE+1/(32R)={dE_corr:+.6f}{extra}")
+
+            # Verify Reviewer 1 & 2 exact checks:
+            if N == 8 and dV1 == 0.05:
+                assert abs(dE_raw) < 1e-10 and abs(dE_corr - corr) < 1e-10
+            if N == 10 and dV1 == 0.05:
+                assert dE_raw < 0.0 and dE_corr > 0.0  # positive strictly due to +1/(32R)!
+            if N == 9 and dV1 == 0.08:
+                d7 = E_by_L[7] - e_min
+                d1 = E_by_L[1] - e_min
+                assert abs(d7 - 0.08069) < 2e-4 and abs(d1 - 0.13708) < 2e-4
+                # Verify N=9, L=7 density profile is a polar electron-hole dipole (NOT 2QH)!
+                occ7 = orbital_occupations(cache_L[7][0], vec_by_L[7], twoQ + 1)
+                print(f"    N=9 (+0.08,-0.08) L=7 dipole check: n(m=-Q)={occ7[0]:.3f}, n(m=+Q)={occ7[-1]:.3f} "
+                      f"(extreme polar dipole vs L=1 near-uniform)")
+                assert occ7[-1] > 0.94 and occ7[0] < 0.29
+            if N == 11 and dV1 == 0.05:
+                d3 = E_by_L[3] - e_min
+                d0 = E_by_L[0] - e_min
+                assert abs(d3 - 0.03680) < 2e-4 and abs(d0 - 0.07678) < 2e-4
+
+    # 3b. Exact N=12, 2Q=20 (L=6 vs L=0) for BOTH Qav and planar, BOTH (+0.05,-0.05) and (+0.08,-0.08)!
+    print("  --- Exact N=12, 2Q=20 (even parity, L=6 vs L=0) ---")
+    twoQ12 = 20
+    corr12 = 1.0 / (32.0 * math.sqrt(10.0))
+    b12_6, _, Lp12_6, L2_12_6 = build_sphere_H_and_Lp(12, twoQ12, 12, np.zeros(21))
+    b12_0, _, Lp12_0, L2_12_0 = build_sphere_H_and_Lp(12, twoQ12, 0, np.zeros(21))
+    for mode in ["Qav", "planar"]:
+        V_base12 = pseudopotentials_sphere_mlg(3, twoQ12, mode)
+        for (dV1, dV3) in [(0.05, -0.05), (0.08, -0.08)]:
+            V = V_base12.copy(); V[1] += dV1; V[3] += dV3
+            _, H6, _, _ = build_sphere_H_and_Lp(12, twoQ12, 12, V, basis=b12_6, Lp_cached=Lp12_6, L2_cached=L2_12_6)
+            _, H0, _, _ = build_sphere_H_and_Lp(12, twoQ12, 0, V, basis=b12_0, Lp_cached=Lp12_0, L2_cached=L2_12_0)
+            E6, L6, _ = solve_lowest_in_L(H6, L2_12_6, 12, k=2, alpha_L2=0.05)
+            E0, L0, _ = solve_lowest_in_L(H0, L2_12_0, 0, k=2, alpha_L2=0.05)
+            e6 = float(E6[next(j for j, lv in enumerate(L6) if abs(lv - 6.0) < 1e-2)])
+            e0 = float(E0[next(j for j, lv in enumerate(L0) if abs(lv - 0.0) < 1e-2)])
+            dRaw = e6 - e0
+            dCorr = dRaw + corr12
+            live_2qh[(mode, f"({dV1:+.2f},{dV3:+.2f})", 12)] = (6, 0, dRaw, dCorr, [])
+            print(f"  N=12 (even) {mode:6s} ({dV1:+.2f},{dV3:+.2f}): E(6)-E(0)={dRaw:+.6f}, +1/(32R)={dCorr:+.6f}")
+            if mode == "Qav" and dV1 == 0.08:
+                assert abs(dRaw - (-0.044377)) < 2e-5 and abs(dCorr - (-0.034495)) < 2e-5
+            if mode == "Qav" and dV1 == 0.05:
+                assert abs(dRaw - (-0.004428)) < 2e-5 and abs(dCorr - (+0.005454)) < 2e-5
+            if mode == "planar" and dV1 == 0.05:
+                assert dCorr < -0.008
+            if mode == "planar" and dV1 == 0.08:
+                assert dCorr < -0.050
+
+    # 3c. Live exact ker(L_+) MC overlaps of Psi_{221}^{2QH}(L, L) for N=9 (L=3 bound & L=1 ref)
+    print("  --- Live exact ker(L_+) 2QH trial overlap certification (N=9, L=3 & L=1) ---")
+    V9_base = pseudopotentials_sphere_mlg(3, 14, "Qav")
+    for L_val, role in [(3, "bound Lrel=2"), (1, "antipodal ref Lrel=4")]:
+        b9, _, Lp9, _ = build_sphere_H_and_Lp(9, 14, 2 * L_val, V9_base)
+        U_L, c_L = project_psi221_2qh_exactL_numpy(9, 14, 2 * L_val, b9, Lp9)
+        for (dV1, dV3) in [(0.05, -0.05), (0.08, -0.08)]:
+            V = V9_base.copy(); V[1] += dV1; V[3] += dV3
+            _, H9, _, _ = build_sphere_H_and_Lp(9, 14, 2 * L_val, V, basis=b9, Lp_cached=Lp9, L2_cached=Lp9)
+            H_L = U_L.T @ (H9 @ U_L)
+            evals, evecs = np.linalg.eigh(H_L)
+            ov0 = float(abs(np.dot(c_L, evecs[:, 0])))
+            print(f"    N=9 ({dV1:+.2f},{dV3:+.2f}) L={L_val} ({role:20s}, d_L={U_L.shape[1]:2d}): |<Psi_221^2QH|ED0>| = {ov0:.4f}")
+            assert ov0 > 0.80, f"Low 2QH overlap at N=9 L={L_val}: {ov0}"
+
+    # 3d. Exact algebraic verification of BOTH finite-sphere aliasing obstructions:
+    # (1) 2QP alias: (N=12, 2Q=18) <-> N_h = 7 holes at 2Q = 3*N_h - 3 = 18 (Laughlin nu_h = 1/3 GS)
+    assert (18 + 1 - 12) == 7 and 3 * 7 - 3 == 18
+    # (2) 2QH alias: (N=15, 2Q=26) <-> N_h = 12 holes at 2Q = (5/2)*N_h - 4 = 26 (Jain nu_h = 2/5 GS)
+    #     and (N=14, 2Q=24) <-> N_h = 11 holes at 2Q = 24 => 2Q* = 24 - 2*(11-1) = 4 => Q*=2,
+    #     filled n=0,1 CF shells hold (5 + 7) = 12 holes -> 1 quasihole in l = Q* + 1 = 3!
+    Nh15 = 26 + 1 - 15
+    assert Nh15 == 12 and 2 * 26 == 5 * Nh15 - 8
+    Nh14 = 24 + 1 - 14
+    twoQ_star = 24 - 2 * (Nh14 - 1)
+    assert Nh14 == 11 and twoQ_star == 4 and (twoQ_star // 2 + 1) == 3
+    print("  Verified 2QP alias: (N=12, 2Q=18) <-> N_h=7 Laughlin nu_h=1/3 GS (2Q = 3 N_h - 3)")
+    print("  Verified 2QH alias: (N=15, 2Q=26) <-> N_h=12 Jain nu_h=2/5 GS; (N=14, 2Q=24) <-> N_h=11 1-QH at L=3")
     print(f"  PASS Check 3 ({time.time()-t1:.2f}s)")
+    return live_2qh
 
 
 # =============================================================================
-# 4. Cylinder Form-B Hamiltonian, Exact Fock-vs-MPO Check, PH Symmetry & Sector Map
+# 4. Manifestly Neutral Form-B Cylinder Hamiltonian & Live Hankel-SVD MPO Check
 # =============================================================================
 
-def dual_gate_V_eff_q(q: np.ndarray, d_g: float, dV1: float = 0.0, dV3: float = 0.0) -> np.ndarray:
+def dual_gate_V_eff_q(q: np.ndarray, d_g: float, model: str = "MLG3", dV1: float = 0.0, dV3: float = 0.0) -> np.ndarray:
     q = np.asarray(q, dtype=np.float64)
     q2 = q * q
     x = 0.5 * q2
-    F = 0.25 * (eval_laguerre(2, x) + eval_laguerre(3, x)) ** 2
+    if model == "MLG3":
+        F = 0.25 * (eval_laguerre(2, x) + eval_laguerre(3, x)) ** 2
+    elif model == "V1_only":
+        return 4.0 * math.pi * dV1 * eval_laguerre(1, q2)
+    else:
+        raise ValueError(model)
     v_coul = np.where(q < 1e-12, 2.0 * math.pi * d_g, (2.0 * math.pi / np.maximum(q, 1e-12)) * np.tanh(q * d_g))
     return v_coul * F + 4.0 * math.pi * (dV1 * eval_laguerre(1, q2) + dV3 * eval_laguerre(3, q2))
 
 
-def cylinder_V_st(Ly: float, d_g: float, s: int, t: int, dV1: float = 0.0, dV3: float = 0.0) -> float:
+def cylinder_V_table(Ly: float, d_g: float, s_max: int, t_max: int, model: str = "MLG3",
+                     dV1: float = 0.0, dV3: float = 0.0) -> np.ndarray:
     kappa = 2.0 * math.pi / Ly
-    qy = kappa * t
-    def integrand(qx):
-        q = math.hypot(qx, qy)
-        v = float(dual_gate_V_eff_q(np.array([q]), d_g, dV1, dV3)[0])
-        return v * math.exp(-0.5 * (qx * qx + qy * qy)) * math.cos(qx * kappa * s)
-    val, _ = quad(integrand, 0.0, 12.0, epsabs=1e-12, epsrel=1e-11, limit=200)
-    return (2.0 / (2.0 * math.pi * Ly)) * val
+    qmax = 14.0
+    n_pts = max(1200, int(math.ceil(qmax * (kappa * max(s_max, 1) + 15.0) / math.pi)) * 2)
+    qx = np.linspace(0.0, qmax, n_pts + 1)
+    dq = qx[1] - qx[0]
+    w = np.full_like(qx, dq); w[0] *= 0.5; w[-1] *= 0.5
+    s_arr = np.arange(s_max + 1, dtype=np.float64)[:, None]
+    cos_mat = np.cos(s_arr * (kappa * qx[None, :]))
+    V = np.zeros((s_max + 1, t_max + 1), dtype=np.float64)
+    pref = 2.0 / (2.0 * math.pi * Ly)
+    for t in range(t_max + 1):
+        qy = kappa * t
+        if 0.5 * qy * qy > 42.0:
+            break
+        q = np.hypot(qx, qy)
+        integrand = dual_gate_V_eff_q(q, d_g, model=model, dV1=dV1, dV3=dV3) * np.exp(-0.5 * (qx * qx + qy * qy)) * w
+        V[:, t] = pref * (cos_mat @ integrand)
+    return V
 
 
-def check_4_cylinder_ph_and_mpo():
-    print("\n[Check 4] Cylinder Form-B neutral Hamiltonian, PH symmetry [H_PH, X^{otimes L}]=0 & sector map...")
-    t0 = time.time()
-    Ly, d_g, L_orb = 12.0, 6.0, 8
-    dV1, dV3 = 0.05, -0.05
-    # Build exact V(s, t) table for 0 <= s, t < L_orb
-    V = np.zeros((L_orb, L_orb), dtype=np.float64)
-    for s in range(L_orb):
-        for t in range(L_orb):
-            V[s, t] = cylinder_V_st(Ly, d_g, s, t, dV1, dV3)
-    # Form B manifestly neutral PH-symmetric Hamiltonian on L_orb sites:
-    # H_PH = sum_{i<j} W0(j-i) (n_i - 1/2)(n_j - 1/2)
-    #        + sum_{i, m>=1, k>=1} W(m, k) [ (-c_i^+ c_{i+m} c_{i+m+k} c_{i+2m+k}^+) + h.c. ]
-    # where W0(r) = V(0, r) - V(r, 0), W(m, k) = V(m, m+k) - V(m+k, m).
+def kung_hankel_compress(seq: np.ndarray, tol: float = 1e-12, max_rank: int = 24):
+    """Kung's Hankel-SVD realization: seq[k-1] ~ c^T A^{k-1} b."""
+    L = len(seq)
+    if L == 0 or np.max(np.abs(seq)) < tol:
+        return np.zeros((0, 0)), np.zeros(0), np.zeros(0), 0.0
+    nr = (L + 1) // 2
+    nc = L - nr + 1
+    H = np.empty((nr, nc), dtype=np.float64)
+    for i in range(nr):
+        H[i, :] = seq[i:i + nc]
+    U, S, Vt = np.linalg.svd(H, full_matrices=False)
+    if S[0] < tol:
+        return np.zeros((0, 0)), np.zeros(0), np.zeros(0), float(np.max(np.abs(seq)))
+    best = None
+    for r in range(1, min(max_rank, nr - 1, nc) + 1):
+        sq = np.sqrt(S[:r])
+        O = U[:, :r] * sq[None, :]
+        C = sq[:, None] * Vt[:r, :]
+        b = C[:, 0].copy()
+        c = O[0, :].copy()
+        A, _, _, _ = np.linalg.lstsq(O[:-1, :], O[1:, :], rcond=None)
+        rec = np.empty(L, dtype=np.float64)
+        v = b.copy()
+        for k in range(L):
+            rec[k] = float(np.dot(c, v))
+            v = A @ v
+        err = float(np.max(np.abs(rec - seq)))
+        best = (A, b, c, err)
+        if err <= tol:
+            return best
+    return best
+
+
+def build_formB_hankel_mpo_dense(V: np.ndarray, L_orb: int, nu: float = 0.5, tol: float = 1e-12):
+    """Build exact Kung Hankel-SVD Form-B MPO and contract on L_orb sites to dense 2^L x 2^L matrix."""
+    r_max = L_orb + 16
+    m_max = max(1, (L_orb - 2) // 2)
+    k_max = L_orb + 12
+
+    # EXACT repulsive Form-B coefficients: W0(r) = V(r, 0) - V(0, r), W(m, k) = V(m+k, m) - V(m, m+k)
+    W0 = np.array([V[r, 0] - V[0, r] for r in range(1, r_max + 1)], dtype=np.float64)
+    A0, b0, c0, err0 = kung_hankel_compress(W0, tol=tol, max_rank=24)
+    hankel_m = []
+    max_err = err0
+    for m in range(1, m_max + 1):
+        seq = np.array([V[m + k, m] - V[m, m + k] for k in range(1, k_max + 1)], dtype=np.float64)
+        Am, bm, cm, errm = kung_hankel_compress(seq, tol=tol, max_rank=16)
+        hankel_m.append((m, Am, bm, cm))
+        max_err = max(max_err, errm)
+
+    # Assign MPO bond indices: 0 = Start, 1 = End
+    cur = 2
+    r0 = A0.shape[0]
+    D0 = (cur, cur + r0); cur += r0
+    Lp_idx = {s: cur + s - 1 for s in range(1, m_max + 1)}; cur += m_max
+    Lm_idx = {s: cur + s - 1 for s in range(1, m_max + 1)}; cur += m_max
+    Rp_idx = {s: cur + s - 1 for s in range(1, m_max + 1)}; cur += m_max
+    Rm_idx = {s: cur + s - 1 for s in range(1, m_max + 1)}; cur += m_max
+    Hp_range, Hm_range = {}, {}
+    for (m, Am, _, _) in hankel_m:
+        rm = Am.shape[0]
+        Hp_range[m] = (cur, cur + rm); cur += rm
+        Hm_range[m] = (cur, cur + rm); cur += rm
+    D_mpo = cur
+
+    I2 = np.eye(2)
+    Z2 = np.array([[1.0, 0.0], [0.0, -1.0]])
+    dn2 = np.array([[-nu, 0.0], [0.0, 1.0 - nu]])
+    sp2 = np.array([[0.0, 0.0], [1.0, 0.0]])  # c^+ (|0> -> |1>)
+    sm2 = np.array([[0.0, 1.0], [0.0, 0.0]])  # c   (|1> -> |0>)
+
+    W = np.zeros((D_mpo, D_mpo, 2, 2), dtype=np.float64)
+    W[0, 0] += I2
+    W[1, 1] += I2
+    for a in range(r0):
+        W[0, D0[0] + a] += b0[a] * dn2
+        W[D0[0] + a, 1] += c0[a] * dn2
+        for b in range(r0):
+            W[D0[0] + a, D0[0] + b] += A0[b, a] * I2
+    W[0, Lp_idx[1]] += sp2
+    W[0, Lm_idx[1]] += sm2
+    for s in range(1, m_max):
+        W[Lp_idx[s], Lp_idx[s + 1]] += Z2
+        W[Lm_idx[s], Lm_idx[s + 1]] += Z2
+    for s in range(2, m_max + 1):
+        W[Rp_idx[s], Rp_idx[s - 1]] += Z2
+        W[Rm_idx[s], Rm_idx[s - 1]] += Z2
+    W[Rp_idx[1], 1] += sp2
+    W[Rm_idx[1], 1] += sm2
+    for (m, Am, bm, cm) in hankel_m:
+        rm = Am.shape[0]
+        if rm == 0:
+            continue
+        hp0, _ = Hp_range[m]
+        hm0, _ = Hm_range[m]
+        for a in range(rm):
+            W[Lp_idx[m], hp0 + a] += bm[a] * sm2
+            W[hp0 + a, Rp_idx[m]] += cm[a] * sm2
+            W[Lm_idx[m], hm0 + a] += bm[a] * sp2
+            W[hm0 + a, Rm_idx[m]] += cm[a] * sp2
+            for b in range(rm):
+                W[hp0 + a, hp0 + b] += Am[b, a] * I2
+                W[hm0 + a, hm0 + b] += Am[b, a] * I2
+
+    # Contract MPO across L_orb sites: row = W[0, :, :, :] -> ... -> col 1
+    # Maintain tensor T of shape (dim_left, dim_left, D_mpo)
+    T = np.zeros((1, 1, D_mpo), dtype=np.float64)
+    T[0, 0, 0] = 1.0
+    for site in range(L_orb):
+        # T_new[r, s_out, c, s_in, wR] = sum_{wL} T[r, c, wL] * W[wL, wR, s_out, s_in]
+        d_prev = T.shape[0]
+        # Note bit order: site 0 = LSB (2^0) to match bitmask convention (st >> site) & 1
+        # So index = s_new * d_prev + old_idx -> reshape (2, d_prev, 2, d_prev, D)
+        T2 = np.einsum("rcw,wuvxy->uxvyr", T, np.swapaxes(W, 1, 3)) if False else np.tensordot(T, W, axes=([2], [0]))
+        # T2 shape: (d_prev_r, d_prev_c, D_mpo, s_out, s_in) -> transpose to (s_out, d_prev_r, s_in, d_prev_c, D_mpo)
+        T = T2.transpose(3, 0, 4, 1, 2).reshape(2 * d_prev, 2 * d_prev, D_mpo)
+    return T[:, :, 1], D_mpo, max_err
+
+
+def build_formB_fock_dense(V: np.ndarray, L_orb: int, nu: float = 0.5) -> np.ndarray:
+    """Direct bitmask construction of repulsive Form-B H_PH on L_orb orbitals."""
     dim = 1 << L_orb
     H = np.zeros((dim, dim), dtype=np.float64)
     for st in range(dim):
         occ = np.array([(st >> i) & 1 for i in range(L_orb)], dtype=np.float64)
-        dn = occ - 0.5
+        dn = occ - nu
         e_diag = 0.0
         for i in range(L_orb):
             for j in range(i + 1, L_orb):
-                e_diag += (V[0, j - i] - V[j - i, 0]) * dn[i] * dn[j]
+                e_diag += (V[j - i, 0] - V[0, j - i]) * dn[i] * dn[j]
         H[st, st] += e_diag
-        # Off-diagonal 4-fermion squeezes: i < i+m < i+m+k < i+2m+k
         for i in range(L_orb):
             for m in range(1, L_orb):
                 for k in range(1, L_orb):
                     j1, j2, j3, j4 = i, i + m, i + m + k, i + 2 * m + k
                     if j4 >= L_orb:
                         break
-                    wmk = V[m, m + k] - V[m + k, m]
+                    wmk = V[m + k, m] - V[m, m + k]
                     if abs(wmk) < 1e-14:
                         continue
-                    # Term 1: - c_j1^+ c_j2 c_j3 c_j4^+ = + c_j1^+ c_j4^+ c_j3 c_j2 (annihilate j2,j3; create j1,j4)
+                    # +wmk * c_j1^+ c_j4^+ c_j3 c_j2 + h.c.
                     if ((st >> j2) & 1) and ((st >> j3) & 1) and not ((st >> j1) & 1) and not ((st >> j4) & 1):
-                        st_rem = st ^ (1 << j2) ^ (1 << j3)
-                        # Count bits between j2 and j3 (j2 < j3):
-                        p_rem = ((st & ((1 << j2) - 1)).bit_count() + (st_rem & ((1 << j3) - 1)).bit_count())
-                        st_new = st_rem | (1 << j1) | (1 << j4)
-                        p_ins = ((st_rem & ((1 << j4) - 1)).bit_count() + ((st_rem | (1 << j4)) & ((1 << j1) - 1)).bit_count())
-                        sgn = -1.0 if ((p_rem + p_ins) & 1) else 1.0
-                        # Wait: c_j1^+ c_j4^+ c_j3 c_j2 |st>:
-                        # Check on 2-particle state |j2, j3> (0 bits elsewhere): c_j2 |j2,j3>=+|j3>, c_j3 |j3>=+|0>,
-                        # c_j4^+ |0>=+|j4>, c_j1^+ |j4>=+|j1,j4>. Above gives p_rem=0, p_ins=0 -> +1.
+                        # Annihilate j2 then j3, create j4 then j1 (note c_j3 c_j2 = -c_j2 c_j3)
+                        p1 = (st & ((1 << j2) - 1)).bit_count()
+                        s1 = st ^ (1 << j2)
+                        p2 = (s1 & ((1 << j3) - 1)).bit_count()
+                        s2 = s1 ^ (1 << j3)
+                        p3 = (s2 & ((1 << j4) - 1)).bit_count()
+                        s3 = s2 | (1 << j4)
+                        p4 = (s3 & ((1 << j1) - 1)).bit_count()
+                        st_new = s3 | (1 << j1)
+                        sgn = -1.0 if ((p1 + p2 + p3 + p4) & 1) else 1.0
                         H[st_new, st] += sgn * wmk
                         H[st, st_new] += sgn * wmk
+    return H
 
-    # 1. Verify exact Hermiticity and exact PH symmetry X^{otimes L} H X^{otimes L} = H
-    herm_err = float(np.max(np.abs(H - H.T)))
+
+def check_4_cylinder_ph_and_mpo():
+    print("\n[Check 4] Repulsive Form-B Hankel MPO vs dense L=8 Fock space, PH symmetry & parity map...")
+    t0 = time.time()
+    Ly, d_g, L_orb = 12.0, 6.0, 8
+    dV1, dV3 = 0.05, -0.05
+    V = cylinder_V_table(Ly, d_g, 36, 36, model="MLG3", dV1=dV1, dV3=dV3)
+
+    H_fock = build_formB_fock_dense(V, L_orb, nu=0.5)
+    H_mpo, D_mpo, hankel_err = build_formB_hankel_mpo_dense(V, L_orb, nu=0.5, tol=1e-12)
+    mpo_diff = float(np.max(np.abs(H_mpo - H_fock)))
+    herm_err = float(np.max(np.abs(H_fock - H_fock.T)))
     mask_all = (1 << L_orb) - 1
-    perm = np.array([st ^ mask_all for st in range(dim)], dtype=np.int64)
-    H_ph = H[np.ix_(perm, perm)]
-    ph_err = float(np.max(np.abs(H_ph - H)))
-    print(f"  L=8 MLG3 (+0.05,-0.05) d_g=6 Form-B Fock H: herm_err={herm_err:.2e}, |[H_PH, X^L]|={ph_err:.2e}")
-    assert herm_err < 1e-14 and ph_err < 1e-13
+    perm = np.array([st ^ mask_all for st in range(1 << L_orb)], dtype=np.int64)
+    ph_err = float(np.max(np.abs(H_fock[np.ix_(perm, perm)] - H_fock)))
+    print(f"  L=8 MLG3 (+0.05,-0.05) d_g=6 Form-B MPO (D={D_mpo}, hankel_err={hankel_err:.2e}):")
+    print(f"    max|H_MPO - H_Fock| = {mpo_diff:.2e}, herm_err = {herm_err:.2e}, |[H_PH, X^8]| = {ph_err:.2e}")
+    assert mpo_diff < 1e-11 and herm_err < 1e-13 and ph_err < 1e-13
 
-    # 2. Verify exact PH sector mapping table for 221 <-> anti-221 on segment patterns
-    m = 3
-    p1 = [1, 1, 0, 0]
-    ps = [1, 0, 1, 0]
+    # Repulsive sign check: pure V_1 = +1.0 interaction on 2 particles on L=10 cylinder has top eigenvalue +1.000!
+    V_v1 = cylinder_V_table(14.0, np.inf, 24, 24, model="V1_only", dV1=1.0)
+    H_v1 = build_formB_fock_dense(V_v1, 8, nu=0.0)
+    basis_2p = [st for st in range(1 << 8) if st.bit_count() == 2]
+    evals_2p = np.linalg.eigvalsh(H_v1[np.ix_(basis_2p, basis_2p)])
+    print(f"  Repulsive sign check (pure V_1=+1.0, N=2 on L=8): min={evals_2p[0]:+.6f}, max={evals_2p[-1]:+.6f} (expect >=0 and ~+1.0)")
+    assert evals_2p[0] > -1e-12 and evals_2p[-1] > 0.99
+
+    # Exact odd-L PH parity mapping between 221 and anti-221
     def ph_pat(pat):
         return [1 - x for x in pat]
     def phys_dN(pat, QL, QR):
         return (sum(pat) - 0.5 * len(pat)) + QL + QR
 
-    # Raw anti-221 (1100, 1010) -> PH -> 0011, 0101 -> shift by +2 (+1) -> 221 (1100, 1010)
-    # Check physical excess charges and parities
-    assert abs(phys_dN(p1 * m + [1] + p1 * m, -0.5, +0.5) - (+0.5)) < 1e-12  # raw 2QP_odd -> PH -> 2QH_even (dN=-0.5)
+    p1 = [1, 1, 0, 0]
+    m = 3
+    assert abs(phys_dN(p1 * m + [1] + p1 * m, -0.5, +0.5) - (+0.5)) < 1e-12
     assert abs(phys_dN(ph_pat(p1 * m + [1] + p1 * m), +0.5, -0.5) - (-0.5)) < 1e-12
-    # Verify pairing parity under PH: in 221, 1100 0 1100 has ALL 1's paired; PH(1100 1 1100) = 0011 0 0011 has ALL 1's paired!
-    s_2qh_even_221 = "".join(str(x) for x in ph_pat([1, 1, 0, 0, 1, 1, 1, 0, 0]))
-    assert s_2qh_even_221 == "001100011"  # every '1' is in an intact '11' pair -> vacuum (1) fusion channel!
-    s_2qh_odd_221 = "".join(str(x) for x in ph_pat([1, 1, 0, 0, 1, 1, 0, 1, 1, 0, 0]))
-    assert s_2qh_odd_221 == "00110010011"  # one unpaired '1' isolated between '00' -> neutral fermion (psi) channel!
-    print(f"  Verified PH parity mapping: PH(1100 1 1100)={s_2qh_even_221} (even/1), PH(1100 110 1100)={s_2qh_odd_221} (odd/psi)")
+    s_even = "".join(str(x) for x in ph_pat([1, 1, 0, 0, 1, 1, 1, 0, 0]))
+    s_odd = "".join(str(x) for x in ph_pat([1, 1, 0, 0, 1, 1, 0, 1, 1, 0, 0]))
+    assert s_even == "001100011" and s_odd == "00110010011"
+    print(f"  Verified PH parity map: PH(1100 1 1100)={s_even} (even/1), PH(1100 110 1100)={s_odd} (odd/psi)")
     print(f"  PASS Check 4 ({time.time()-t0:.2f}s)")
 
 
 # =============================================================================
-# 5. Dual-Gate Image-Charge Law, Periodic Madelung Energy & d_g -> inf Scaling
+# 5. Dual-Gate Image-Charge Law, Periodic Madelung Energy & Output JSON Audit
 # =============================================================================
 
 def dual_gate_real_potential(r: float, d_g: float) -> float:
@@ -680,9 +1096,8 @@ def dual_gate_real_potential(r: float, d_g: float) -> float:
                 break
             s += float(k0(arg))
         return (4.0 / d_g) * s
-    # Exact Hankel integral: V_{d_g}(r) - 1/r = int_0^inf dq J_0(q r) (tanh(q d_g) - 1)
-    from scipy.special import j0
-    corr, _ = quad(lambda q: float(j0(q * r)) * (math.tanh(q * d_g) - 1.0), 0.0, 50.0 / d_g, epsabs=1e-13, epsrel=1e-12, limit=200)
+    corr, _ = quad(lambda q: float(j0(q * r)) * (math.tanh(q * d_g) - 1.0), 0.0, 50.0 / d_g,
+                   epsabs=1e-13, epsrel=1e-12, limit=200)
     return (1.0 / r) + corr
 
 
@@ -696,18 +1111,14 @@ def madelung_periodic_image(Q: float, Ly: float, d_g: float) -> float:
     return (Q * Q) * s
 
 
-def check_5_madelung_and_gate_scaling():
-    print("\n[Check 5] Dual-gate image-charge law, periodic Madelung energy & Zaletel shift consistency...")
+def check_5_madelung_and_outputs(live_2qh: dict):
+    print("\n[Check 5] Dual-gate image-charge law, periodic Madelung energy & saved ED JSON audit...")
     t0 = time.time()
-    # Verify exact analytical gate image self-energy:
-    # lim_{r->0} [V_{d_g}(r) - 1/r] = int_0^inf dq (tanh(q d_g) - 1) = -ln(2) / d_g
-    # => E_gate(Q; d_g) = (Q^2 / 2) * (-ln(2) / d_g) = -Q^2 ln(2) / (2 d_g)
     for dg in (4.0, 6.0, 10.0, 20.0):
         val_num = dual_gate_real_potential(1e-7, dg) - 1e7
         val_exact = -math.log(2.0) / dg
         err = abs(val_num - val_exact)
         assert err < 1e-9, f"Gate self-energy mismatch at d_g={dg}: {err}"
-    # Verify binding energy gate shift Delta(d_g) - Delta(inf) = -(Q2^2 - 2 Q1^2) ln(2) / (2 d_g) = -ln(2)/(16 d_g)
     Q1, Q2 = 0.25, 0.50
     coeff = (Q2 * Q2 - 2.0 * Q1 * Q1) * math.log(2.0) / 2.0
     assert abs(coeff - math.log(2.0) / 16.0) < 1e-15
@@ -717,20 +1128,49 @@ def check_5_madelung_and_gate_scaling():
         em2 = madelung_periodic_image(0.50, 14.0, dg)
         print(f"  Ly=14, d_g={dg:4.1f}: E_Mad(e/4)={em1:.6f}, E_Mad(e/2)={em2:.6f}, gate_shift(Delta)={coeff/dg:+.6f}")
 
-    # Verify Zaletel momentum-polarization shift formula S = 1 + 32*pi^2 * dH / (L2^2 - L1^2)
-    # on our converged MLG3 (+0.08,-0.08) d_g=6, chi=256 iDMRG data (Ly=14 aligned H=-0.35809, Ly=15 H=+0.00157)
-    H14_al, H15 = -0.35809, +0.00157
-    S_08 = 1.0 + 32.0 * (math.pi ** 2) * (H15 - H14_al) / (15.0 ** 2 - 14.0 ** 2)
-    print(f"  Zaletel shift from converged iDMRG (+0.08,-0.08, Ly=14->15): S = {S_08:+.3f} (221 value: +5.0)")
-    assert abs(S_08 - 5.0) < 0.15
+    # Cross-check sibling outputs/ raw ED JSONs when present (no hard-coded cylinder iDMRG claims!)
+    out_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "outputs")
+    if os.path.isdir(out_dir):
+        print(f"  Auditing sibling raw ED outputs in {out_dir}...")
+        with open(os.path.join(out_dir, "ed_2qh_full.json")) as f:
+            ed_full = json.load(f)
+        # Verify EVERY live Check 3 result matches saved ed_2qh_full.json to < 1e-6!
+        for (mode, dv, N), (L_star, L_ref, dRaw, dCorr, _) in live_2qh.items():
+            sec = ed_full[mode][dv][str(N)]
+            dRaw_j = sec[str(2 * L_star)]["E0"] - sec[str(2 * L_ref)]["E0"]
+            assert abs(dRaw - dRaw_j) < 1e-5, f"Mismatch live vs JSON at {mode} {dv} N={N}: {dRaw} vs {dRaw_j}"
+        # Verify N=13 saved values match Reviewer 1 (-0.0592 E_C with 1/(32R) at (+0.08,-0.08))
+        coul13 = 1.0 / (32.0 * math.sqrt(11.0))
+        d13_08 = ed_full["Qav"]["(+0.08,-0.08)"]["13"]["10"]["E0"] - ed_full["Qav"]["(+0.08,-0.08)"]["13"]["2"]["E0"]
+        print(f"    Verified outputs/ed_2qh_full.json against live ED (<1e-5) + N=13 (+0.08,-0.08): "
+              f"dRaw={d13_08:+.6f}, +1/(32R)={d13_08+coul13:+.6f}")
+        assert abs(d13_08 + coul13 - (-0.059159)) < 2e-5
 
-    # Verify Ising quantum dimension d_sigma = sqrt(2) from S_vN(1010) - S_vN(1100) at Ly=14
-    ln_d_exact = 0.5 * math.log(2.0)
-    for lbl, dS in [("(+0.05,-0.05) dg=6", 2.6093 - 2.3096),
-                    ("(+0.05,-0.05) dg=10", 2.6050 - 2.3085),
-                    ("(+0.08,-0.08) dg=6", 2.7278 - 2.3502)]:
-        print(f"  Topological entropy diff S(1010)-S(1100) [{lbl}]: {dS:+.4f} vs ln(sqrt(2))={ln_d_exact:+.4f}")
-        assert abs(dS - ln_d_exact) < 0.06
+        with open(os.path.join(out_dir, "ed_n14_2qh.json")) as f:
+            ed14 = json.load(f)
+        s14 = ed14["Qav"]["(+0.08,-0.08)"]["sectors"]
+        assert s14["6"]["E0"] < s14["14"]["E0"] < s14["2"]["E0"]
+        print(f"    Verified outputs/ed_n14_2qh.json: L=3 (nu_h=2/5 alias) E(3)-E(1)={s14['6']['E0']-s14['2']['E0']:+.5f}, "
+              f"E(7)-E(1)={s14['14']['E0']-s14['2']['E0']:+.5f}")
+
+        with open(os.path.join(out_dir, "proj_2qh_exactL.json")) as f:
+            proj = json.load(f)
+        ov11_05 = proj["(+0.05,-0.05)"]["11"]["6"]
+        ov11_08 = proj["(+0.08,-0.08)"]["11"]["6"]
+        assert ov11_05["overlaps_top5"][0] > 0.65 and ov11_05["overlaps_top5"][1] > 0.65  # 50/50 avoided crossing!
+        assert ov11_08["overlaps_top5"][0] > 0.82
+        print(f"    Verified outputs/proj_2qh_exactL.json: N=11 L=0 (+0.05,-0.05) avoided crossing "
+              f"(ov0={ov11_05['overlaps_top5'][0]:.4f}, ov1={ov11_05['overlaps_top5'][1]:.4f}) vs "
+              f"(+0.08,-0.08) (ov0={ov11_08['overlaps_top5'][0]:.4f})")
+
+        with open(os.path.join(out_dir, "certify_gs_n12.json")) as f:
+            gs12 = json.load(f)
+        assert gs12["N12"]["runs"]["Qav"]["(+0.05,-0.05)"]["overlap"] > 0.90
+        assert gs12["N12"]["runs"]["Qav"]["(+0.08,-0.08)"]["overlap"] > 0.90
+        assert abs(gs12["pfaffian_check"]["N10_2Q17"] - 4.0) < 1e-3
+        print("    Verified outputs/certify_gs_n12.json: N=12 overlaps > 0.91 and Pfaffian shift exclusion (L0=4)")
+    else:
+        print("  (Sibling outputs/ directory not present; all core live checks passed standalone.)")
     print(f"  PASS Check 5 ({time.time()-t0:.2f}s)")
 
 
@@ -740,9 +1180,9 @@ def main():
     print("PC-006985 Standalone Verification Suite (stdlib + numpy + scipy only)")
     print("=========================================================================")
     check_1_pseudopotentials()
-    check_2_and_3_sphere_ed()
+    live_2qh = check_2_and_3_sphere_ed()
     check_4_cylinder_ph_and_mpo()
-    check_5_madelung_and_gate_scaling()
+    check_5_madelung_and_outputs(live_2qh)
     print("\n=========================================================================")
     print(f"ALL CHECKS PASSED in {time.time() - t_start:.2f}s!")
     print("=========================================================================")

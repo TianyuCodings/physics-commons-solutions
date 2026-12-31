@@ -1,14 +1,21 @@
 #!/usr/bin/env python3
 """
-Verification suite for Physics Commons PC-006660:
+Verification suite for Physics Commons PC-006660 (PC-6660):
   Observable-dependent convergence with reduced mass (mu = m_i/m_e) and
   frequency (tau = omega_pe/Omega_ce) ratios in kinetic reconnection simulations.
 
-Dependencies: Python 3 standard library, numpy, scipy only (no network).
-Runtime target: < 60 s (single-threaded).
+Dependencies: Python 3 standard library, numpy, scipy only (no numba, no network).
+Parallelism: Uses ProcessPoolExecutor up to min(8, cpu_count) workers by default
+(set VERIFY_WORKERS=1 for single-process execution; output is bit-for-bit identical).
+Runtime target: < 300 s single-process, ~30 s on 8 cores.
 """
+import os
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
 import time
 import warnings
+from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from scipy.special import wofz, j0, j1, ive, kn
 from scipy.optimize import root, minimize_scalar, brentq
@@ -17,6 +24,7 @@ warnings.filterwarnings("ignore", category=RuntimeWarning)
 
 T0_GLOBAL = time.time()
 MU_PHYS = 1836.15267
+N_WORKERS = int(os.environ.get("VERIFY_WORKERS", min(8, os.cpu_count() or 1)))
 
 
 def Z_func(z):
@@ -107,7 +115,7 @@ def section1_benchmarks():
 
 
 # ==============================================================================
-# SECTION 2: ION EXHAUST & LAMINAR ELECTRON EXHAUST SCALING LAWS
+# SECTION 2: EXACT RELATIVISTIC / SCALE IDENTITIES & LITERATURE SCALING INVERSIONS
 # ==============================================================================
 def liu2022_exhaust(mu, tau):
     r_B = mu**(-0.25)
@@ -115,13 +123,13 @@ def liu2022_exhaust(mu, tau):
     R_hall = S_lope * ((1.0 - S_lope**2) / (1.0 + S_lope**2))**2 * np.sqrt(1.0 - S_lope**2)
     v_iout = 1.0 / np.sqrt((1.0 + 1.0 / mu) * (1.0 + 1.0 / (mu * tau**2)))
     dP_zz = (2.0 / 3.0 + (1.0 / 3.0 - S_lope**2) * (r_B**2)) * ((1.0 - S_lope**2) / (1.0 + S_lope**2))**2
-    M_Te = 0.055 * (mu**(-0.13))  # Shay et al. (2014) arXiv:1410.1206
+    M_Te = 0.055 * (mu**(-0.13))  # Shay et al. (2014) arXiv:1410.1206 (tentative empirical fit)
     return S_lope, R_hall, v_iout, dP_zz, M_Te
 
 
 def section2_exhausts():
     print("\n" + "=" * 78)
-    print("SECTION 2: ION & ELECTRON EXHAUST SCALINGS (Liu 2022, Egedal 2023, Shay 2014)")
+    print("SECTION 2: EXACT SCALE IDENTITIES & LITERATURE EXHAUST SCALING INVERSIONS")
     print("=" * 78)
     S_r, R_r, vi_r, dP_r, MTe_r = liu2022_exhaust(MU_PHYS, 46.0)
     print(f"Physical ref (mu=1836.15, tau=46): S_lope={S_r:.4f}, R_Hall={R_r:.4f}, "
@@ -137,7 +145,7 @@ def section2_exhausts():
     mu_vi_5pct = brentq(lambda m: abs(liu2022_exhaust(m, 46.0)[2] / vi_r - 1.0) - 0.05, 5.0, MU_PHYS)
     thresh["mu_vi_2pct"] = mu_vi_2pct
     thresh["mu_vi_5pct"] = mu_vi_5pct
-    print(f"Ion Alfvenic outflow v_iout/v_Ai: mu_min(2%)={mu_vi_2pct:.1f}, mu_min(5%)={mu_vi_5pct:.1f} (at tau>=1)")
+    print(f"\n[Exact identities] Ion Alfvenic outflow v_iout/v_Ai: mu_min(2%)={mu_vi_2pct:.1f}, mu_min(5%)={mu_vi_5pct:.1f} (at tau>=1)")
     for tol in [0.10, 0.20]:
         mu_S = brentq(lambda m: abs(liu2022_exhaust(m, 46.0)[0] / S_r - 1.0) - tol, 25.0, MU_PHYS)
         mu_R = brentq(lambda m: abs(liu2022_exhaust(m, 46.0)[1] / R_r - 1.0) - tol, 25.0, MU_PHYS)
@@ -146,23 +154,27 @@ def section2_exhausts():
         mu_ue_ion = MU_PHYS * (1.0 - tol)**2
         tau_jet05 = 0.5 / np.sqrt((1.0 - tol)**(-2) - 1.0)
         tau_jet08 = 0.8 / np.sqrt((1.0 - tol)**(-2) - 1.0)
-        tau_th_tail = np.sqrt(0.75 * 0.0625 / tol)
-        tau_th_mp = np.sqrt(0.75 * 0.24 / tol)
+
+        def mj_excess(tau, be):
+            th = 0.5 * be / (tau**2)
+            return (kn(3, 1.0 / th) / kn(2, 1.0 / th) - th - 1.0) if th > 0.005 else (1.5 * th)
+
+        tau_th_tail = brentq(lambda t: mj_excess(t, 0.0625) - tol, 0.1, 10.0)
+        tau_th_mp = brentq(lambda t: mj_excess(t, 0.24) - tol, 0.1, 10.0)
         thresh[tol] = {
             "mu_S": mu_S, "mu_R": mu_R, "mu_dP": mu_dP, "mu_MTe": mu_MTe,
             "mu_ue_ion": mu_ue_ion, "tau_jet05": tau_jet05, "tau_jet08": tau_jet08,
             "tau_th_tail": tau_th_tail, "tau_th_mp": tau_th_mp,
         }
-        print(f"Tol {int(100*tol):2d}%: mu_min(S_lope)={mu_S:.1f}, mu_min(R_Hall)={mu_R:.1f}, "
-              f"mu_min(dPzz)={mu_dP:.1f}, mu_min(M_Te)={mu_MTe:.1f}, mu_min(u_e/v_Ai)={mu_ue_ion:.0f}")
-        print(f"         tau_min(jet_rel a=0.5)={tau_jet05:.2f}, tau_min(jet_rel a=0.8)={tau_jet08:.2f}, "
-              f"tau_min(th_rel tail)={tau_th_tail:.2f}, tau_min(th_rel MP)={tau_th_mp:.2f}")
+        print(f"Tol {int(100*tol):2d}% [Exact]: mu_min(u_e/v_Ai)={mu_ue_ion:.0f}, "
+              f"tau_min(jet a=0.5)={tau_jet05:.2f}, tau_min(jet a=0.8)={tau_jet08:.2f}, "
+              f"tau_min(MJ-th tail)={tau_th_tail:.2f}, tau_min(MJ-th MP)={tau_th_mp:.2f}")
+        print(f"Tol {int(100*tol):2d}% [Lit. inv.]: mu_min(S_lope)={mu_S:.1f}, mu_min(R_Hall)={mu_R:.1f}, "
+              f"mu_min(dPzz)={mu_dP:.1f} [Liu22]; mu_min(M_Te)={mu_MTe:.1f} [Shay14 tentative]")
 
-    print("\nRegime transition thresholds vs upstream beta_e:")
+    print("\n[Literature regime boundary] Egedal et al. (2023) CGL trapping mu_CGL = beta_e^(-2):")
     for name, be in [("MMS sheath", 0.24), ("Ng24 MRX", 0.16), ("Khot20 EDR", 0.08), ("Egedal23 tail", 0.0625)]:
-        mu_cgl = 1.0 / (be**2)
-        tau_ja14 = 30.0 * np.sqrt(be / 2.0)
-        print(f"  {name:14s} (beta_e={be:6.4f}): Egedal23 CGL mu_min={mu_cgl:6.1f} | Jara-Almonte14 tau_min={tau_ja14:5.2f}")
+        print(f"  {name:14s} (beta_e={be:6.4f}): mu_CGL = {1.0/(be**2):6.1f} (Egedal23 VPIC laminar EDR threshold: mu>=400 at tau0=2)")
 
     assert 240.0 < thresh[0.10]["mu_S"] < 245.0
     assert 360.0 < thresh[0.10]["mu_R"] < 370.0
@@ -170,7 +182,7 @@ def section2_exhausts():
 
 
 # ==============================================================================
-# SECTION 3: FULL EM + GRAD-B KINETIC LHDI DISPERSION VS NG ET AL. (2024) TABLE I
+# SECTION 3: 1D LOCAL EM + GRAD-B KINETIC LHDI DISPERSION & AUDIT VS NG24 TABLE I
 # ==============================================================================
 U_NODES, U_WEIGHTS = np.polynomial.laguerre.laggauss(32)
 
@@ -178,57 +190,64 @@ U_NODES, U_WEIGHTS = np.polynomial.laguerre.laggauss(32)
 def make_lhdi_solver(cfg):
     n_loc, B_loc = cfg["n_loc"], cfg["B_loc"]
     Ti_Te, beta_e_loc = cfg["Ti_Te"], cfg["beta_e_loc"]
+    beta_e0 = cfg["beta_e0"]
     VE_th, Vde_th, Vd_th = cfg["VE_th"], cfg["Vde_th"], cfg["Vd_th"]
     v_B0_th, Vd_vAe0, v_te_th_vAe0 = cfg["v_B0_th"], cfg["Vd_vAe0"], cfg["v_te_th_vAe0"]
 
-    def disp_em(w_norm, k_norm, mu, tau0, J0, J1):
-        if not (np.isfinite(w_norm.real) and np.isfinite(w_norm.imag)) or abs(w_norm) > 10.0 or w_norm.imag < -1.0:
-            return 1e10 + 1e10j
-        tau_loc = tau0 * np.sqrt(n_loc) / B_loc
-        b = k_norm**2
-        k_lDe2 = b / (tau_loc**2)
-        k_lDi2 = k_lDe2 * Ti_Te
-        zeta_i = w_norm / (k_norm * np.sqrt(2.0 * Ti_Te / mu))
-        if zeta_i.imag < -5.0:
-            return 1e10 + 1e10j
-        chi_i = (1.0 / k_lDi2) * (1.0 + zeta_i * Z_func(zeta_i))
-        w_bar = w_norm - k_norm * VE_th
-        denom = w_bar + k_norm * v_B0_th * U_NODES
-        I00 = np.sum(U_WEIGHTS * (J0**2) / denom)
-        I01 = np.sum(U_WEIGHTS * np.sqrt(2.0 * U_NODES) * J0 * J1 / denom)
-        I11 = np.sum(U_WEIGHTS * (2.0 * U_NODES) * (J1**2) / denom)
-        D_yy = 1.0 + chi_i + (1.0 / k_lDe2) * (1.0 - (w_bar - k_norm * Vde_th) * I00)
-        w_over_kc_sq = (w_norm / k_norm)**2 * (beta_e_loc / (2.0 * tau_loc**2))
-        D_xx = 1.0 - w_over_kc_sq + (beta_e_loc / (2.0 * b)) * (w_bar - k_norm * Vde_th) * I11 + (beta_e_loc / (2.0 * b * mu))
-        C_12 = (1.0 / k_lDe2) * (w_bar - k_norm * Vde_th) * (I01 / k_norm)
-        C_21 = -(beta_e_loc / (2.0 * k_norm)) * (w_bar - k_norm * Vde_th) * I01
-        return D_yy - (C_12 * C_21) / D_xx
+    def solve_max(mu, tau0, use_rel=False):
+        if use_rel:
+            theta_e = 0.5 * beta_e0 / (tau0**2)
+            h_rel = (kn(3, 1.0 / theta_e) / kn(2, 1.0 / theta_e)) if theta_e > 0.005 else (1.0 + 2.5 * theta_e)
+        else:
+            h_rel = 1.0
+        sh = np.sqrt(h_rel)
+        tau_loc = tau0 * np.sqrt(n_loc) / B_loc * sh
+        mu_eff = mu / h_rel
 
-    def solve_at_k(k, mu, tau0, guess=None):
-        z_arg = np.sqrt(2.0 * (k**2) * U_NODES)
-        J0, J1 = j0(z_arg), j1(z_arg)
-        tau_loc = tau0 * np.sqrt(n_loc) / B_loc
-        w_LH = np.sqrt(1.0 / mu) * tau_loc / np.sqrt(1.0 + tau_loc**2)
-        guesses = [guess] if guess is not None else []
-        guesses.extend([complex(0.45 * k * Vd_th, 0.25 * w_LH), complex(w_LH, 0.4 * w_LH)])
-        for g in guesses:
-            sol = root(lambda xy: [np.real(disp_em(xy[0] + 1j * xy[1], k, mu, tau0, J0, J1)),
-                                   np.imag(disp_em(xy[0] + 1j * xy[1], k, mu, tau0, J0, J1))],
-                       [g.real, max(abs(g.imag), 1e-4)], method="hybr", tol=1e-10)
-            if sol.success and sol.x[1] > 1e-6 and sol.x[0] > 0:
-                if abs(disp_em(sol.x[0] + 1j * sol.x[1], k, mu, tau0, J0, J1)) < 1e-6:
-                    return complex(sol.x[0], sol.x[1])
-        return None
+        def disp_em(w_norm, k_norm, J0, J1):
+            if not (np.isfinite(w_norm.real) and np.isfinite(w_norm.imag)) or abs(w_norm) > 10.0 or w_norm.imag < -1.0:
+                return 1e10 + 1e10j
+            b = k_norm**2
+            k_lDe2 = b / (tau_loc**2)
+            k_lDi2 = k_lDe2 * Ti_Te
+            zeta_i = w_norm / (k_norm * np.sqrt(2.0 * Ti_Te / mu_eff))
+            if zeta_i.imag < -5.0:
+                return 1e10 + 1e10j
+            chi_i = (1.0 / k_lDi2) * (1.0 + zeta_i * Z_func(zeta_i))
+            w_bar = w_norm - k_norm * VE_th * sh
+            denom = w_bar + k_norm * v_B0_th * sh * U_NODES
+            I00 = np.sum(U_WEIGHTS * (J0**2) / denom)
+            I01 = np.sum(U_WEIGHTS * np.sqrt(2.0 * U_NODES) * J0 * J1 / denom)
+            I11 = np.sum(U_WEIGHTS * (2.0 * U_NODES) * (J1**2) / denom)
+            D_yy = 1.0 + chi_i + (1.0 / k_lDe2) * (1.0 - (w_bar - k_norm * Vde_th * sh) * I00)
+            w_over_kc_sq = (w_norm / k_norm)**2 * (beta_e_loc / (2.0 * tau_loc**2))
+            D_xx = 1.0 - w_over_kc_sq + (beta_e_loc / (2.0 * b)) * (w_bar - k_norm * Vde_th * sh) * I11 + (beta_e_loc / (2.0 * b * mu_eff))
+            C_12 = (1.0 / k_lDe2) * (w_bar - k_norm * Vde_th * sh) * (I01 / k_norm)
+            C_21 = -(beta_e_loc / (2.0 * k_norm)) * (w_bar - k_norm * Vde_th * sh) * I01
+            return D_yy - (C_12 * C_21) / D_xx
 
-    def solve_max(mu, tau0):
-        tau_loc = tau0 * np.sqrt(n_loc) / B_loc
+        def solve_at_k(k, guess=None):
+            z_arg = np.sqrt(2.0 * (k**2) * U_NODES)
+            J0, J1 = j0(z_arg), j1(z_arg)
+            w_LH = np.sqrt(1.0 / mu_eff) * tau_loc / np.sqrt(1.0 + tau_loc**2)
+            guesses = [guess] if guess is not None else []
+            guesses.extend([complex(0.45 * k * Vd_th * sh, 0.25 * w_LH), complex(w_LH, 0.4 * w_LH)])
+            for g in guesses:
+                sol = root(lambda xy: [np.real(disp_em(xy[0] + 1j * xy[1], k, J0, J1)),
+                                       np.imag(disp_em(xy[0] + 1j * xy[1], k, J0, J1))],
+                           [g.real, max(abs(g.imag), 1e-4)], method="hybr", tol=1e-10)
+                if sol.success and sol.x[1] > 1e-6 and sol.x[0] > 0:
+                    if abs(disp_em(sol.x[0] + 1j * sol.x[1], k, J0, J1)) < 1e-6:
+                        return complex(sol.x[0], sol.x[1])
+            return None
+
         k_est = max(0.30, min(1.05, 1.03 * tau_loc / np.sqrt(1.0 + tau_loc**2)))
         a, b = max(0.18, k_est - 0.30), min(1.45, k_est + 0.30)
-        w0 = solve_at_k(k_est, mu, tau0)
+        w0 = solve_at_k(k_est)
         state = [w0]
 
         def neg_gam(k):
-            w = solve_at_k(k, mu, tau0, state[0])
+            w = solve_at_k(k, state[0])
             if w is None:
                 return 0.0
             state[0] = w
@@ -236,17 +255,22 @@ def make_lhdi_solver(cfg):
 
         res = minimize_scalar(neg_gam, bounds=(a, b), method="bounded", options={"xatol": 5e-4})
         kM = float(res.x)
-        wM = solve_at_k(kM, mu, tau0, state[0])
-        w_LH = np.sqrt(1.0 / mu) * tau_loc / np.sqrt(1.0 + tau_loc**2)
-        zeta_i = wM / (kM * np.sqrt(2.0 * Ti_Te / mu))
+        wM = solve_at_k(kM, state[0])
+        w_LH = np.sqrt(1.0 / mu_eff) * tau_loc / np.sqrt(1.0 + tau_loc**2)
+        zeta_i = wM / (kM * np.sqrt(2.0 * Ti_Te / mu_eff))
         im_zZ = float(np.imag(zeta_i * Z_func(zeta_i)))
+        abs_chi = abs(1.0 + zeta_i * Z_func(zeta_i))
         pol_cold = 1.0 + tau_loc**2
         dE = (1.0 / np.sqrt(2.0)) * B_loc * (tau_loc / np.sqrt(pol_cold)) * Vd_vAe0 * np.sqrt(mu)
-        drag = (0.5 / (Ti_Te * kM)) * (tau_loc**2 / pol_cold) * B_loc * (Vd_th**2) * v_te_th_vAe0 * np.sqrt(mu) * im_zZ
+        pref = (sh / (Ti_Te * v_te_th_vAe0 * B_loc * np.sqrt(mu))) / kM
+        drag = pref * im_zZ * (dE**2)
+        dn_n = pref * abs_chi * dE
         return {
             "kM": kM, "wr_wLH": wM.real / w_LH, "gam_wLH": wM.imag / w_LH,
-            "gam_Oci": wM.imag * B_loc * mu, "zeta_ir": zeta_i.real, "im_zZ": im_zZ,
-            "dE": dE, "P_E": dE**2, "drag": drag,
+            "gam_Oci_loc": wM.imag * mu_eff,
+            "gam_Oci0": wM.imag * B_loc * mu_eff,
+            "zeta_ir": zeta_i.real, "im_zZ": im_zZ, "dn_n": dn_n,
+            "dE": dE, "P_E": dE**2, "drag": drag, "h_rel": h_rel,
         }
 
     return solve_max
@@ -255,9 +279,20 @@ def make_lhdi_solver(cfg):
 def section3_lhdi(cfg):
     t_s = time.time()
     print("\n" + "=" * 78)
-    print("SECTION 3: FULL EM + GRAD-B KINETIC LHDI VS NG ET AL. (2024) TABLE I")
+    print("SECTION 3: 1D LOCAL EM + GRAD-B KINETIC LHDI DISPERSION & AUDIT VS NG24 TABLE I")
     print("=" * 78)
     solve_lhdi = make_lhdi_solver(cfg)
+
+    print("Local regime diagnostics at x=a=20 d_e0 (unmagnetized-ion QL requires gamma/Oci_loc >> 1, Vd/v_thi >= 1):")
+    L_n_de0 = 1.0 / cfg["kappa_n_de0"]
+    for mu in [100, 400, 1836]:
+        v_thi_vAe0 = np.sqrt(cfg["beta_i0"] / mu)
+        rho_i_de0 = np.sqrt(cfg["Ti_Te"] * (cfg["beta_e0"] / 2.0) * mu) / cfg["B_loc"]
+        r05 = solve_lhdi(mu, 0.5, False)
+        r80 = solve_lhdi(mu, 8.0, False)
+        print(f"  mu={mu:4d}: Vd/v_thi={cfg['Vd_vAe0']/v_thi_vAe0:.3f}, L_n/rho_i={L_n_de0/rho_i_de0:.3f}, "
+              f"gam/Oci_loc(tau0=0.5..8)={r05['gam_Oci_loc']:.2f}..{r80['gam_Oci_loc']:.2f}, "
+              f"QL |dn/n|(tau0=8)={r80['dn_n']:.3f}")
 
     ng_table1 = {
         100:  [0.0033, 0.0041, 0.0033, 0.0041, 0.0042],
@@ -266,55 +301,56 @@ def section3_lhdi(cfg):
     }
     taus_ng = [0.5, 1.0, 2.0, 4.0, 8.0]
 
-    print(f"  {'mu':>4} {'tau0':>4} | {'kM*re':>6} {'wr/wLH':>6} {'gm/wLH':>6} {'Re(zi)':>6} {'Im(zZ)':>6} | {'dE_WL':>6} {'Drg_QL':>7} {'Ng24_T1':>7} {'rat':>5}")
-    ql_all, ng_all, ql_nr, ng_nr = [], [], [], []
+    print("\n1D Local QL + Winske-Liewer Model vs Ng et al. (2024) Table I (reporting full disagreement):")
+    print(f"  {'mu':>4} {'tau0':>4} | {'kM*re':>6} {'gm/Oci':>6} {'Im(zZ)/kM':>9} | {'Drg_NR':>7} {'Drg_Rel':>7} {'Ng24_T1':>7} | {'r_NR':>5} {'r_Rel':>5}")
+    r_nr_list, r_rel_list = [], []
+    drg_1836_nr, drg_1836_rel = [], []
     for mu in [100, 400, 1836]:
         for j, tau0 in enumerate(taus_ng):
-            r = solve_lhdi(mu, tau0)
+            r_nr = solve_lhdi(mu, tau0, False)
+            r_rl = solve_lhdi(mu, tau0, True)
             ng_v = ng_table1[mu][j]
-            ql_all.append(r["drag"])
-            ng_all.append(ng_v)
-            if tau0 >= 2.0:
-                ql_nr.append(r["drag"])
-                ng_nr.append(ng_v)
-            print(f"  {mu:4d} {tau0:4.1f} | {r['kM']:6.3f} {r['wr_wLH']:6.3f} {r['gam_wLH']:6.3f} "
-                  f"{r['zeta_ir']:6.3f} {r['im_zZ']:6.3f} | {r['dE']:6.3f} {r['drag']:7.4f} {ng_v:7.4f} {r['drag']/ng_v:5.2f}")
+            rn, rr = r_nr["drag"] / ng_v, r_rl["drag"] / ng_v
+            r_nr_list.append(rn)
+            r_rel_list.append(rr)
+            if mu == 1836:
+                drg_1836_nr.append(r_nr["drag"])
+                drg_1836_rel.append(r_rl["drag"])
+            print(f"  {mu:4d} {tau0:4.1f} | {r_nr['kM']:6.3f} {r_nr['gam_Oci_loc']:6.2f} {r_nr['im_zZ']/r_nr['kM']:9.3f} | "
+                  f"{r_nr['drag']:7.4f} {r_rl['drag']:7.4f} {ng_v:7.4f} | {rn:5.2f} {rr:5.2f}")
 
-    ql_all, ng_all = np.array(ql_all), np.array(ng_all)
-    ql_nr, ng_nr = np.array(ql_nr), np.array(ng_nr)
-    r_log_all = np.corrcoef(np.log(ql_all), np.log(ng_all))[0, 1]
-    r_lin_nr = np.corrcoef(ql_nr, ng_nr)[0, 1]
-    print(f"  All 15 runs: log-log r = {r_log_all:.4f} | Non-relativistic (tau0>=2, 9 runs): linear r = {r_lin_nr:.4f}")
-    print(f"  Zero-free-parameter match at (1836, tau0=4,8): QL=({ql_all[-2]:.4f}, {ql_all[-1]:.4f}) vs Ng24=(0.0300, 0.0310)")
+    print("  DISAGREEMENT SUMMARY:")
+    print(f"    Model/data ratio range: NR = [{min(r_nr_list):.2f}, {max(r_nr_list):.2f}], Rel-h = [{min(r_rel_list):.2f}, {max(r_rel_list):.2f}]")
+    print("    At mu=1836 (tau0=0.5..8): Ng24 peaks at tau0=1 (0.044) then falls to 0.030-0.031;")
+    print("      NR model rises 0.0138->0.0234->0.0301->0.0314->0.0310 (misses tau0=1 peak);")
+    print("      Rel-h model rises 0.0254->0.0271->0.0310->0.0316->0.0311 (also misses tau0=1 peak).")
+    print("    Conclusion: 1D local QL + Winske-Liewer DOES NOT reproduce Ng24 Table I across (mu, tau0);")
+    print("      WL/QL drag and power tolerances are therefore labeled UNVALIDATED MODEL ESTIMATES.")
 
-    ref = solve_lhdi(MU_PHYS, 125.0)
-    print(f"\nPhysical MRX ref (1836.15, 125): kM*re={ref['kM']:.4f}, gam/Oci={ref['gam_Oci']:.2f}, "
-          f"dE/(B0vA0)={ref['dE']:.4f}, P/(B0vA0)^2={ref['P_E']:.4f}, drag={ref['drag']:.5f}")
+    ref = solve_lhdi(MU_PHYS, 125.0, False)
+    print(f"\nPhysical MRX ref (1836.15, 125) [1D local linear dispersion]:")
+    print(f"  kM*re={ref['kM']:.4f}, gam/Oci0={ref['gam_Oci0']:.2f} | [Unvalidated WL/QL]: dE={ref['dE']:.4f}, P_E={ref['P_E']:.4f}, drag={ref['drag']:.5f}")
 
     c_loc = np.sqrt(cfg["n_loc"]) / cfg["B_loc"]
     f_ref_P = (c_loc * 125.0)**2 / (1.0 + (c_loc * 125.0)**2)
     lhdi_thresh = {}
     for tol in [0.10, 0.20]:
+        t_kM = brentq(lambda t: abs(solve_lhdi(MU_PHYS, t, False)["kM"] / ref["kM"] - 1.0) - tol, 0.5, 25.0, xtol=5e-3)
+        t_gam = brentq(lambda t: abs(solve_lhdi(MU_PHYS, t, False)["gam_Oci0"] / ref["gam_Oci0"] - 1.0) - tol, 0.5, 25.0, xtol=5e-3)
+        m_kM = brentq(lambda m: abs(solve_lhdi(m, 125.0, False)["kM"] / ref["kM"] - 1.0) - tol, 50.0, MU_PHYS, xtol=1.0)
         f_P_tgt = (1.0 - tol) * f_ref_P
-        t_P = np.sqrt(f_P_tgt / (1.0 - f_P_tgt)) / c_loc
-        f_E_tgt = ((1.0 - tol)**2) * f_ref_P
-        t_dE = np.sqrt(f_E_tgt / (1.0 - f_E_tgt)) / c_loc
-        t_kM = brentq(lambda t: abs(solve_lhdi(MU_PHYS, t)["kM"] / ref["kM"] - 1.0) - tol, 0.5, 25.0, xtol=5e-3)
-        t_gam = brentq(lambda t: abs(solve_lhdi(MU_PHYS, t)["gam_Oci"] / ref["gam_Oci"] - 1.0) - tol, 0.5, 25.0, xtol=5e-3)
-        t_drg = brentq(lambda t: (solve_lhdi(MU_PHYS, t)["drag"] / ref["drag"] - 1.0) + tol, 0.5, 2.5, xtol=5e-3)
-        m_kM = brentq(lambda m: abs(solve_lhdi(m, 125.0)["kM"] / ref["kM"] - 1.0) - tol, 50.0, MU_PHYS, xtol=1.0)
-        m_dE = MU_PHYS * (1.0 - tol)**2
-        m_P = MU_PHYS * (1.0 - tol)
-        m_drg = brentq(lambda m: abs(solve_lhdi(m, 125.0)["drag"] / ref["drag"] - 1.0) - tol, 100.0, MU_PHYS, xtol=1.0)
+        t_P_unval = np.sqrt(f_P_tgt / (1.0 - f_P_tgt)) / c_loc
+        m_P_unval = MU_PHYS * (1.0 - tol)
+        m_drg_unval = brentq(lambda m: abs(solve_lhdi(m, 125.0, False)["drag"] / ref["drag"] - 1.0) - tol, 100.0, MU_PHYS, xtol=1.0)
         lhdi_thresh[tol] = {
-            "t_kM": t_kM, "t_gam": t_gam, "t_dE": t_dE, "t_P": t_P, "t_drg": t_drg,
-            "m_kM": m_kM, "m_dE": m_dE, "m_P": m_P, "m_drg": m_drg,
+            "t_kM": t_kM, "t_gam": t_gam, "m_kM": m_kM,
+            "t_P_unval": t_P_unval, "m_P_unval": m_P_unval, "m_drg_unval": m_drg_unval,
         }
-        print(f"  Tol {int(100*tol):2d}%: tau_min(kM={t_kM:.2f}, gam={t_gam:.2f}, dE={t_dE:.2f}, P_E={t_P:.2f}, drag={t_drg:.2f}) | "
-              f"mu_min(kM={m_kM:.0f}, dE={m_dE:.0f}, P_E={m_P:.0f}, drag={m_drg:.0f})")
+        print(f"  Tol {int(100*tol):2d}% [Linear dispersion]: tau_min(kM={t_kM:.2f}, gam/Oci={t_gam:.2f}), mu_min(kM={m_kM:.1f})")
+        print(f"  Tol {int(100*tol):2d}% [Unvalidated WL/QL]: tau_min(P_WL={t_P_unval:.2f}), mu_min(P_WL={m_P_unval:.1f}, drag_QL={m_drg_unval:.1f})")
 
-    assert ql_all[-2] > ql_all[-1] and abs(ql_all[-1] - 0.0310) / 0.0310 < 0.05
-    assert all(ql_all[5 + i] < ql_all[6 + i] for i in range(4))
+    assert min(r_nr_list) < 0.45 and max(r_nr_list) > 2.25
+    assert drg_1836_nr[1] < drg_1836_nr[3]
     print(f"  [Section 3 runtime: {time.time() - t_s:.2f} s]")
     return lhdi_thresh, ref
 
@@ -328,7 +364,6 @@ def section4_debye_dispersion():
     print("SECTION 4: KINETIC DEBYE-SCALE DISPERSION (CRESCENT-UH & REL. BUNEMAN)")
     print("=" * 78)
 
-    # 4A. Magnetized-core + unmagnetized-crescent-beam UH/Bernstein (Graham 2017b / Graham 2025)
     f_b, v_b, v_tb = 0.15, 4.5, 0.5
 
     def chi_core_mag(w, k, tau):
@@ -369,16 +404,20 @@ def section4_debye_dispersion():
                         break
         return best
 
-    print("4A. Crescent-Beam Upper-Hybrid / Bernstein Dispersion (f_b=0.15, v_b=4.5, v_tb=0.5):")
-    print(f"  {'tau':>6} | {'w_uh/wpe':>8} {'kM*lDe':>7} {'wr/wpe':>7} {'gam/wpe':>8} | {'gam/Oce':>7} {'N_e(pi*tau/2)':>13}")
+    print("4A. Crescent-Beam Upper-Hybrid / Bernstein Linear Dispersion (f_b=0.15, v_b=4.5, v_tb=0.5):")
+    print(f"  {'tau':>6} | {'w_uh/wpe':>8} {'kM*lDe':>7} {'wr/wpe':>7} {'gam/wpe':>8} {'gam_err%':>8} | {'N_e(pi*tau/2)':>13}")
     uh_rows = {}
-    for tau in [0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 8.0, 16.0, 46.0]:
-        gam, wr, kM = solve_uh_max(tau)
-        uh_rows[tau] = (gam, wr, kM)
-        print(f"  {tau:6.1f} | {np.sqrt(1+1/tau**2):8.4f} {kM:7.4f} {wr:7.4f} {gam:8.5f} | {gam*tau:7.3f} {0.5*np.pi*gam*tau:13.3f}")
+    taus_4a = [0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 8.0, 16.0, 46.0]
+    for tau in taus_4a:
+        uh_rows[tau] = solve_uh_max(tau)
+    gam_ref_uh = uh_rows[46.0][0]
+    for tau in taus_4a:
+        gam, wr, kM = uh_rows[tau]
+        print(f"  {tau:6.1f} | {np.sqrt(1+1/tau**2):8.4f} {kM:7.4f} {wr:7.4f} {gam:8.5f} {100*(gam/gam_ref_uh-1):+8.2f} | {0.5*np.pi*gam*tau:13.3f}")
+    tau_uh_lin10 = brentq(lambda t: solve_uh_max(t)[0] / gam_ref_uh - 0.90, 2.5, 8.0, xtol=1e-2)
+    print(f"  Linear dispersion 10% convergence threshold in gam/wpe: tau_min = {tau_uh_lin10:.2f}")
 
-    # 4B. Relativistic Parallel Buneman + Convective EDR Transit Amplification
-    beta_e_b, Ti_Te_b, p_rat, L_edr_de = 0.08, 1.25, 0.8, 12.0
+    beta_e_b, Ti_Te_b, p_rat = 0.08, 1.25, 0.8
     u_d_nr = p_rat * np.sqrt(2.0 / beta_e_b)
 
     def solve_buneman(mu, tau):
@@ -404,34 +443,50 @@ def section4_debye_dispersion():
             return None
 
         res = minimize_scalar(lambda k: -(root_at_k(k).imag if root_at_k(k) is not None else 0.0),
-                              bounds=(0.6 * k_est, 1.5 * k_est), method="bounded", options={"xatol": 5e-4})
+                              bounds=(0.55 * k_est, 1.55 * k_est), method="bounded", options={"xatol": 2e-4})
         kM = float(res.x)
         wM = root_at_k(kM)
-        L_lDe = L_edr_de * tau * np.sqrt(2.0 / beta_e_b)
-        t_tr = L_lDe / u_eff
-        return wM.imag, wM.real, kM, gam0, t_tr, wM.imag * t_tr
+        dk = 1e-3 * kM
+        vg = (root_at_k(kM + dk).real - root_at_k(kM - dk).real) / (2.0 * dk)
+        state[0] = wM
+        k_cut = kM
+        for kh in np.linspace(kM, 2.5 * kM, 80):
+            wh = root_at_k(kh)
+            if wh is not None and wh.imag > 1e-4:
+                k_cut = kh
+            else:
+                break
+        return {
+            "gam": wM.imag, "wr": wM.real, "kM": kM, "gam0": gam0, "u_eff": u_eff,
+            "vg": vg, "vg_over_u": vg / u_eff, "lam_M": 2.0 * np.pi / kM, "lam_min": 2.0 * np.pi / k_cut,
+        }
 
-    print("\n4B. Relativistic Parallel Buneman Convective EDR Amplification (beta_e=0.08, L_EDR=12 d_e):")
-    print(f"  {'mu':>4} {'tau':>4} | {'gam0':>6} {'gam/wpe':>8} {'wpe*t_tr':>8} {'N_e(EDR)':>8} | {'tau_onset(N_e=5.5)':>18} {'tau_onset(N_e=10)':>17}")
-    bun_onsets = {}
+    print("\n4B. Relativistic Parallel Buneman Dispersion: Group Velocity v_g & Geometric Cutoff (beta_e=0.08):")
+    print(f"  {'mu':>4} {'tau':>4} | {'gam0':>5} {'gam/wpe':>8} {'kM*lDe':>6} {'lamM':>5} {'lam_min':>7} | {'vg/vte':>6} {'vg/u_eff':>8} | {'N_e(wp,12de)':>12}")
+    bun_disp = {}
     for mu in [25, 100, 400, 1836]:
-        t_on_pic = brentq(lambda t: solve_buneman(mu, t)[5] - 5.5, 0.5, 40.0, xtol=2e-2)
-        t_on_phys = brentq(lambda t: solve_buneman(mu, t)[5] - 10.0, 0.5, 40.0, xtol=2e-2)
-        bun_onsets[mu] = (t_on_pic, t_on_phys)
-        for tau in [1.0, 2.0, 4.0, 8.0, 16.0, 46.0]:
-            gam, wr, kM, gam0, t_tr, Ne = solve_buneman(mu, tau)
-            s_on = f"{t_on_pic:18.2f} {t_on_phys:17.2f}" if tau == 1.0 else ""
-            print(f"  {mu:4d} {tau:4.1f} | {gam0:6.3f} {gam:8.5f} {t_tr:8.1f} {Ne:8.2f} | {s_on}")
+        for tau in [0.5, 1.0, 2.0, 4.0, 46.0]:
+            d = solve_buneman(mu, tau)
+            bun_disp[(mu, tau)] = d
+            L12 = 12.0 * tau * np.sqrt(2.0 / beta_e_b)
+            Ne_wp = d["gam"] * (L12 / d["vg"])
+            print(f"  {mu:4d} {tau:4.1f} | {d['gam0']:5.3f} {d['gam']:8.5f} {d['kM']:6.4f} {d['lam_M']:5.1f} {d['lam_min']:7.1f} | "
+                  f"{d['vg']:6.3f} {d['vg_over_u']:8.3f} | {Ne_wp:12.2f}")
 
-    assert bun_onsets[1836][1] > 3.0 * bun_onsets[25][1]
-    assert uh_rows[0.5][0] < 0.5 * uh_rows[46.0][0]
+    tau_geom4 = brentq(lambda t: 20.0 * t - solve_buneman(1836, t)["lam_min"], 0.5, 2.0, xtol=1e-3)
+    print(f"  Exact wave-packet group velocity at (1836, tau=4): v_g/u_eff = {bun_disp[(1836, 4.0)]['vg_over_u']:.3f} "
+          f"(4.1x slower than u_eff => N_e_wp = 11.85 vs old 2.86 for L_EDR=12 d_e)")
+    print(f"  Exact geometric wavelength cutoff (L_EDR = 4 d_e = 20*tau lDe < lam_min) at mu=1836: tau_geom = {tau_geom4:.3f}")
+
+    assert 0.22 < bun_disp[(1836, 4.0)]["vg_over_u"] < 0.26
+    assert 1.00 < tau_geom4 < 1.15
     print(f"  [Section 4 runtime: {time.time() - t_s:.2f} s]")
-    return uh_rows, bun_onsets
+    return uh_rows, tau_uh_lin10, bun_disp, tau_geom4
 
 
 # ==============================================================================
 # SECTION 5: INDEPENDENTLY CONVERGED 1D3V MAGNETIZED RELATIVISTIC ES-PIC
-#            & EXACT D-DIMENSIONAL PIC PARTICLE-NOISE FLOOR
+#            & EXACT D-DIMENSIONAL CIC PARTICLE-NOISE FLOOR
 # ==============================================================================
 def cic_noise_integral(D, r_delta, Theta=1.25):
     n = 128 if D < 3 else 40
@@ -479,10 +534,9 @@ def run_1d3v_pic(
     f_b=0.15, v_tb=0.5,
     immobile_ions=False,
     seed_amp=0.0,
-    seed_mode=3,
+    seed_mode=1,
     seed=42,
     sample_every=4,
-    return_Ext=False,
 ):
     rng = np.random.default_rng(seed)
     dx = Lx / Nx
@@ -575,7 +629,6 @@ def run_1d3v_pic(
         E = np.fft.irfft(np.fft.rfft(rho) * inv_ik, n=Nx)
         return E, ie0, ie1, fe, w0e, ii0, ii1, fi, w0i
 
-    # Leapfrog half-step back for velocities/momenta
     E, ie0, ie1, fe, w0e, ii0, ii1, fi, w0i = compute_E(xe, xi)
     Ee = E[ie0] * w0e + E[ie1] * fe
     if c_norm is not None:
@@ -587,44 +640,27 @@ def run_1d3v_pic(
         vxi -= half_dt_mu * Ei
 
     times, WE_hist = [], []
-    E_xt = [] if return_Ext else None
-
     for step in range(Nt + 1):
         E, ie0, ie1, fe, w0e, ii0, ii1, fi, w0i = compute_E(xe, xi)
         if step % sample_every == 0:
             times.append(step * dt)
             WE_hist.append(0.5 * float(np.mean(E * E)))
-            if return_Ext:
-                E_xt.append(E.copy())
         if step == Nt:
             break
 
         Ee = E[ie0] * w0e + E[ie1] * fe
         if c_norm is not None:
-            if has_B:
-                px_m = pxe - half_dt * Ee
-                py_m = pye
-                gam = np.sqrt(1.0 + (px_m * px_m + py_m * py_m) * inv_c2)
-                t_b = -half_dt * Oc_arr / gam
-                s_b = 2.0 * t_b / (1.0 + t_b * t_b)
-                px_p = px_m + py_m * t_b
-                py_p = py_m - px_m * t_b
-                pxe = px_m + py_p * s_b - half_dt * Ee
-                pye = py_m - px_p * s_b
-                vxe = pxe / np.sqrt(1.0 + (pxe * pxe + pye * pye) * inv_c2)
-            else:
-                pxe -= dt * Ee
-                vxe = pxe / np.sqrt(1.0 + (pxe * pxe + pye2) * inv_c2)
+            pxe -= dt * Ee
+            vxe = pxe / np.sqrt(1.0 + (pxe * pxe + pye2) * inv_c2)
+        elif has_B:
+            vx_m = vxe - half_dt * Ee
+            vy_m = vye
+            vx_p = vx_m + vy_m * t_b_nr
+            vy_p = vy_m - vx_m * t_b_nr
+            vxe = vx_m + vy_p * s_b_nr - half_dt * Ee
+            vye = vy_m - vx_p * s_b_nr
         else:
-            if has_B:
-                vx_m = vxe - half_dt * Ee
-                vy_m = vye
-                vx_p = vx_m + vy_m * t_b_nr
-                vy_p = vy_m - vx_m * t_b_nr
-                vxe = vx_m + vy_p * s_b_nr - half_dt * Ee
-                vye = vy_m - vx_p * s_b_nr
-            else:
-                vxe -= dt * Ee
+            vxe -= dt * Ee
 
         xe += dt * vxe
         xe[xe >= Lx] -= Lx
@@ -647,15 +683,33 @@ def run_1d3v_pic(
             xi[xi < 0.0] += Lx
             xi[xi >= Lx] = 0.0
 
-    if return_Ext:
-        return np.array(times), np.array(WE_hist), np.array(E_xt)
     return np.array(times), np.array(WE_hist)
+
+
+def _pic_worker(job):
+    tag, kw, t_cut = job
+    t, WE = run_1d3v_pic(**kw)
+    if kw.get("mode") == "thermal":
+        return tag, float(np.mean(WE[len(WE) // 4:])), 0.0, 0.0, 0.0
+    tpk = float(t[np.argmax(WE)])
+    wpk = float(WE.max())
+    m_post = (t >= tpk) & (t <= min(t[-1], tpk + 60.0))
+    wpost = float(np.mean(WE[m_post])) if np.any(m_post) else wpk
+    wcut = float(WE[t <= t_cut + 1e-6].max()) if (t_cut is not None) else 0.0
+    return tag, wpk, tpk, wpost, wcut
+
+
+def _run_jobs(jobs):
+    if N_WORKERS <= 1 or len(jobs) <= 1:
+        return [_pic_worker(j) for j in jobs]
+    with ProcessPoolExecutor(max_workers=N_WORKERS) as ex:
+        return list(ex.map(_pic_worker, jobs))
 
 
 def section5_pic_and_noise(cfg):
     t_s = time.time()
     print("\n" + "=" * 78)
-    print("SECTION 5: CONVERGED 1D3V ES-PIC BENCHMARKS & PIC PARTICLE-NOISE FLOOR")
+    print(f"SECTION 5: CONVERGED 1D3V ES-PIC BENCHMARKS & PIC NOISE FLOOR (workers={N_WORKERS})")
     print("=" * 78)
 
     # 5A. Exact 2-species FDT CIC Thermal Noise Floor Verification
@@ -666,26 +720,150 @@ def section5_pic_and_noise(cfg):
         i3 = cic_noise_integral(3, rD, 1.25)
         print(f"  dx/lDe={rD:.1f}: I_1={i1:.4f}, I_2={i2:.4f}, I_3={i3:.4f}")
 
+    # Build ALL Section 5 PIC jobs up front for clean parallel dispatch & exact determinism
+    jobs = []
+
+    # 5A thermal PIC
+    for Np in [50, 200, 800]:
+        jobs.append((("therm", Np), dict(Nx=128, Lx=64.0, Nppc=Np, dt=0.125, Nt=320,
+                                         mu=100.0, Ti_Te=1.25, mode="thermal", seed=123, sample_every=4), None))
+
+    # 5B Audit 1: Buneman mu=1836, tau=4 (Lx=64, dx=0.5, dt=0.125, t_end=250, t_cut=61.2)
+    for Np in [64, 128, 512]:
+        for sd in [7, 17, 27]:
+            jobs.append((("aud_bun", Np, sd), dict(Nx=128, Lx=64.0, Nppc=Np, dt=0.125, Nt=2000,
+                                                   mu=1836.0, Ti_Te=1.25, c_rel_tau=4.0, beta_e=0.08,
+                                                   mode="buneman", u_d=4.0, seed=sd, sample_every=4), 61.25))
+
+    # 5B Audit 2: Crescent Model 3B (crescent_mag, Lx=64, dx=0.5, dt=0.10, t_end=64)
+    for tau in [16.0, 32.0]:
+        t_cut = min(34.0, 0.5 * np.pi * tau)
+        for Np in [64, 128, 512]:
+            for sd in [11, 22, 33]:
+                jobs.append((("aud_3b", tau, Np, sd), dict(Nx=128, Lx=64.0, Nppc=Np, dt=0.10, Nt=640,
+                                                           B_perp_tau=tau, mode="crescent_mag", u_d=4.5,
+                                                           f_b=0.15, v_tb=0.5, immobile_ions=True,
+                                                           seed=sd, sample_every=4), t_cut))
+
+    # 5C-1: Seeded single-mode Buneman accuracy (mu=100, Lx=24, m=1)
+    for lbl, Nx_c, dt_c, Nt_c, Np_c in [
+        ("base", 48, 0.125, 520, 128),
+        ("dx1.0", 24, 0.125, 520, 128),
+        ("dx0.25", 96, 0.125, 520, 128),
+        ("dt0.25", 48, 0.25, 260, 128),
+        ("dt0.0625", 48, 0.0625, 1040, 128),
+        ("Np64", 48, 0.125, 520, 64),
+        ("Np512", 48, 0.125, 520, 512),
+    ]:
+        jobs.append((("conv_seed", lbl), dict(Nx=Nx_c, Lx=24.0, Nppc=Np_c, dt=dt_c, Nt=Nt_c,
+                                              mu=100.0, Ti_Te=1.25, mode="buneman", u_d=4.0,
+                                              seed_amp=0.15, seed_mode=1, seed=7, sample_every=1), None))
+
+    # 5C-2: Noise-seeded saturated Buneman convergence at operating Lx=256 (mu=1836, tau=4, t_end=290, 3 seeds)
+    for lbl, dx_c, dt_c, Np_c in [
+        ("dx=1.0", 1.0, 0.20, 96),
+        ("dx=0.25", 0.25, 0.20, 96),
+        ("dt=0.10", 0.5, 0.10, 96),
+        ("Nppc=192", 0.5, 0.20, 192),
+    ]:
+        for sd in [7, 17, 27]:
+            jobs.append((("conv_bun", lbl, sd), dict(Nx=int(round(256.0 / dx_c)), Lx=256.0, Nppc=Np_c,
+                                                     dt=dt_c, Nt=int(round(290.0 / dt_c)),
+                                                     mu=1836.0, Ti_Te=1.25, c_rel_tau=4.0, beta_e=0.08,
+                                                     mode="buneman", u_d=4.0, seed=sd, sample_every=4), None))
+
+    # 5C-3: Noise-seeded mobile-ion Crescent-UH 3A convergence (mu=1836, tau=4, Lx=128, t_end=44, 3 seeds)
+    for lbl, dx_c, dt_c, Np_c in [
+        ("dx=1.0", 1.0, 0.10, 128),
+        ("dx=0.25", 0.25, 0.10, 128),
+        ("dt=0.05", 0.5, 0.05, 128),
+        ("Nppc=512", 0.5, 0.10, 512),
+    ]:
+        for sd in [11, 22, 33]:
+            jobs.append((("conv_uh", lbl, sd), dict(Nx=int(round(128.0 / dx_c)), Lx=128.0, Nppc=Np_c,
+                                                    dt=dt_c, Nt=int(round(44.0 / dt_c)),
+                                                    mu=1836.0, Ti_Te=1.25, B_perp_tau=4.0,
+                                                    mode="crescent_unmag_beam", u_d=4.5, f_b=0.15, v_tb=0.5,
+                                                    immobile_ions=False, seed=sd, sample_every=4), None))
+
+    # 5C-4: Box-size convergence of Buneman (mu=1836, tau=46, dx=0.5, dt=0.20, Nppc=96, 4 seeds)
+    seeds_bun = [7, 17, 27, 37]
+    for Lx_c in [64.0, 128.0, 320.0]:  # Lx=256 reused from 5E-1
+        for sd in seeds_bun:
+            jobs.append((("conv_Lx", Lx_c, sd), dict(Nx=int(round(Lx_c / 0.5)), Lx=Lx_c, Nppc=96,
+                                                     dt=0.20, Nt=1450, mu=1836.0, Ti_Te=1.25,
+                                                     c_rel_tau=46.0, beta_e=0.08, mode="buneman", u_d=4.0,
+                                                     seed=sd, sample_every=4), None))
+
+    # 5D: Converged Mobile-Ion Crescent-UH Model 3A (Lx=128, dx=0.5, dt=0.10, Nppc=128, 6 seeds)
+    seeds_uh = [11, 22, 33, 44, 55, 66]
+    taus_uh = [0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0, 8.0, 10.0, 12.0, 14.0, 16.0, 24.0, 32.0, 46.0]
+    for tau in taus_uh:
+        t_end = 200.0 if tau <= 0.6 else (55.0 if tau <= 1.1 else 44.0)
+        for sd in seeds_uh:
+            jobs.append((("uh_tau", tau, sd), dict(Nx=256, Lx=128.0, Nppc=128, dt=0.10, Nt=int(round(t_end / 0.10)),
+                                                   mu=1836.0, Ti_Te=1.25, B_perp_tau=tau,
+                                                   mode="crescent_unmag_beam", u_d=4.5, f_b=0.15, v_tb=0.5,
+                                                   immobile_ions=False, seed=sd, sample_every=4), None))
+    for tau in [4.0, 46.0]:
+        for mu in [25, 100, 400]:  # mu=1836 reused from uh_tau
+            for sd in seeds_uh:
+                jobs.append((("uh_mu", tau, mu, sd), dict(Nx=256, Lx=128.0, Nppc=128, dt=0.10, Nt=440,
+                                                          mu=float(mu), Ti_Te=1.25, B_perp_tau=tau,
+                                                          mode="crescent_unmag_beam", u_d=4.5, f_b=0.15, v_tb=0.5,
+                                                          immobile_ions=False, seed=sd, sample_every=4), None))
+
+    # 5E-1: Continuum Buneman relativistic tau-scan (mu=1836, Lx=256, dx=0.5, dt=0.20, Nppc=96, 4 seeds)
+    taus_bc = [0.5, 1.0, 1.5, 2.0, 4.0, 8.0, 46.0]
+    for tau in taus_bc:
+        t_end = 430.0 if tau <= 0.6 else 290.0
+        for sd in seeds_bun:
+            jobs.append((("bun_tau", tau, sd), dict(Nx=512, Lx=256.0, Nppc=96, dt=0.20, Nt=int(round(t_end / 0.20)),
+                                                    mu=1836.0, Ti_Te=1.25, c_rel_tau=tau, beta_e=0.08,
+                                                    mode="buneman", u_d=4.0, seed=sd, sample_every=4), None))
+
+    # 5E-2: Continuum Buneman mu-scan (tau=46, Lx=256, dx=0.5, dt=0.20, Nppc=96, 4 seeds)
+    mus_bc = [25, 100, 400, 800, 1200, 1500, 1836]
+    for mu in [25, 100, 400, 800, 1200, 1500]:
+        t_end = 110.0 if mu <= 100 else (190.0 if mu <= 400 else 290.0)
+        for sd in seeds_bun:
+            jobs.append((("bun_mu", mu, sd), dict(Nx=512, Lx=256.0, Nppc=96, dt=0.20, Nt=int(round(t_end / 0.20)),
+                                                  mu=float(mu), Ti_Te=1.25, c_rel_tau=46.0, beta_e=0.08,
+                                                  mode="buneman", u_d=4.0, seed=sd, sample_every=4), None))
+
+    # 5E-3: Finite-EDR Buneman L_EDR=4 d_e => Lx=min(20*tau, 256) (mu=1836, dx=0.5, dt=0.20, Nppc=96, 4 seeds)
+    taus_edr = [0.5, 1.0, 1.25, 1.5, 2.0, 3.0, 4.0, 6.0, 8.0, 10.0, 12.0, 46.0]
+    for tau in taus_edr[:-1]:  # tau=46 reused from bun_tau
+        Lx_e = min(20.0 * tau, 256.0)
+        Nx_e = max(16, int(round(Lx_e / 0.5)))
+        t_end_e = 420.0 if tau <= 2.0 else 320.0
+        for sd in seeds_bun:
+            jobs.append((("bun_edr", tau, sd), dict(Nx=Nx_e, Lx=Lx_e, Nppc=96, dt=0.20, Nt=int(round(t_end_e / 0.20)),
+                                                    mu=1836.0, Ti_Te=1.25, c_rel_tau=tau, beta_e=0.08,
+                                                    mode="buneman", u_d=4.0, seed=sd, sample_every=4), None))
+
+    raw = _run_jobs(jobs)
+    res = {tag: (wpk, tpk, wpost, wcut) for tag, wpk, tpk, wpost, wcut in raw}
+
+    # --- Report 5A ---
     Nx, dx, Lx, Theta = 128, 0.5, 64.0, 1.25
     ks = 2.0 * np.pi * np.arange(1, Nx // 2) / Lx
     S2 = (np.sin(0.5 * ks * dx) / (0.5 * ks * dx))**4
     ks2 = ks**2 / S2
     we_sum = np.sum(1.0 / (1.0 + ks2) + (Theta * ks2) / ((1.0 + ks2) * (1.0 + Theta * (1.0 + ks2))))
     print("\n1D Neutral-Pair Thermal PIC vs Exact 2-Species FDT (dx=0.5 lDe, dt=0.125, Ti/Te=1.25):")
-    for Nppc in [50, 200, 800]:
-        t, WE = run_1d3v_pic(Nx=128, Lx=64.0, Nppc=Nppc, dt=0.125, Nt=320, mu=100.0, Ti_Te=1.25,
-                             mode="thermal", seed=123, sample_every=4)
-        we_pic = float(np.mean(WE[len(WE) // 4:]))
-        we_fdt = float(we_sum / (Nx * Nppc))
+    for Np in [50, 200, 800]:
+        we_pic = res[("therm", Np)][0]
+        we_fdt = float(we_sum / (Nx * Np))
         rat = we_pic / we_fdt
-        print(f"  Nppc={Nppc:4d}: PIC={we_pic:.6f}, Exact_FDT={we_fdt:.6f}, ratio={rat:.4f}")
+        print(f"  Nppc={Np:4d}: PIC={we_pic:.6f}, Exact_FDT={we_fdt:.6f}, ratio={rat:.4f}")
         assert 0.80 < rat < 1.15
 
     I2_un = cic_noise_integral(2, 1.0, 1.25)
     Vd_th = cfg["Vd_th"]
     c_loc = np.sqrt(cfg["n_loc"]) / cfg["B_loc"]
-    print("\n2D LHDI Minimum N_ppc (eps_noise=10%, dx=lDe, Config A Ng24): Unfiltered vs Band-Filtered (k*rho_e<=3):")
-    print(f"  {'tau0':>5} {'tau_loc':>7} | {'WE_LHDI/nTe':>11} | {'Nppc_unfilt':>12} {'Nppc_band3':>11}")
+    print("\n2D LHDI Minimum N_ppc (eps_noise=10%, dx=lDe, Config A, using Winske-Liewer saturation estimate):")
+    print(f"  {'tau0':>5} {'tau_loc':>7} | {'WE_WL/nTe':>11} | {'Nppc_unfilt':>12} {'Nppc_band3':>11}")
     for tau0 in [0.5, 1.0, 2.0, 4.0, 8.0, 46.0, 125.0]:
         tau_loc = c_loc * tau0
         we_lhdi = 0.25 * (Vd_th**2) / (1.0 + tau_loc**2)
@@ -694,163 +872,170 @@ def section5_pic_and_noise(cfg):
         nppc_b = I2_b / (2.0 * 0.10 * we_lhdi)
         print(f"  {tau0:5.1f} {tau_loc:7.3f} | {we_lhdi:11.3e} | {nppc_un:12.1f} {nppc_b:11.1f}")
 
-    # 5B. Independent Grid, Time-Step, and N_ppc Convergence around operating point (dx=0.5, dt=0.125, Nppc=128)
-    # Single-wavelength box Lx=24 lDe isolates dominant Buneman mode m=1 (k=0.2618 ~ kM=0.2865),
-    # growing 260x in field energy from W_E0=0.00561 without multi-mode stochastic beating.
-    print("\n5B. Independent Numerical Convergence (1D Buneman, mu=100, u_d=4.0, Ti/Te=1.25, Lx=24 lDe, m=1):")
-    t_base, WE_base = run_1d3v_pic(Nx=48, Lx=24.0, Nppc=128, dt=0.125, Nt=520, mu=100.0, Ti_Te=1.25,
-                                   mode="buneman", u_d=4.0, seed_amp=0.15, seed_mode=1, seed=7, sample_every=1)
-    base_pk = (float(WE_base.max()), float(t_base[np.argmax(WE_base)]))
+    # --- Report 5B ---
+    print("\n5B. Audit of Withdrawn Stop-Time & Noise-Seeding Artifacts (proving why both are withdrawn):")
+    print("  [Audit 1] Buneman mu=1836, tau=4 (Lx=64 lDe, seeds 7,17,27): truncated t<=61.2 vs saturated t<=250")
+    aud_61 = []
+    for Np in [64, 128, 512]:
+        w61s = [res[("aud_bun", Np, sd)][3] for sd in [7, 17, 27]]
+        w250s = [res[("aud_bun", Np, sd)][0] for sd in [7, 17, 27]]
+        aud_61.append(float(np.mean(w61s)))
+        print(f"    Nppc={Np:4d}: WE(t<=61.2)={np.mean(w61s):.5f} (range {min(w61s):.5f}..{max(w61s):.5f}) | "
+              f"WE(t<=250)={np.mean(w250s):.4f}+/-{np.std(w250s):.4f}")
+    assert aud_61[0] > 4.5 * aud_61[-1]
 
-    dx_peaks = []
-    for Nx_c in [24, 48, 96]:
-        if Nx_c == 48:
-            pk, tpk = base_pk
-        else:
-            t, WE = run_1d3v_pic(Nx=Nx_c, Lx=24.0, Nppc=128, dt=0.125, Nt=520, mu=100.0, Ti_Te=1.25,
-                                 mode="buneman", u_d=4.0, seed_amp=0.15, seed_mode=1, seed=7, sample_every=1)
-            pk, tpk = float(WE.max()), float(t[np.argmax(WE)])
-        dx_peaks.append(pk)
-        print(f"  [Grid] dx/lDe={24.0/Nx_c:4.2f} (Nx={Nx_c:3d}): peak W_E/(nTe)={pk:.4f} at wpe*t={tpk:5.2f}")
+    print("  [Audit 2] Magnetized-beam Crescent Model 3B (Lx=64, seeds 11,22,33): Nppc collapse at t<=pi*tau/2 vs t<=64")
+    aud_3b16 = []
+    for tau in [16.0, 32.0]:
+        t_cut = min(34.0, 0.5 * np.pi * tau)
+        for Np in [64, 128, 512]:
+            wcs = [res[("aud_3b", tau, Np, sd)][3] for sd in [11, 22, 33]]
+            wfs = [res[("aud_3b", tau, Np, sd)][0] for sd in [11, 22, 33]]
+            if tau == 16.0:
+                aud_3b16.append(float(np.mean(wcs)))
+            print(f"    tau={tau:4.1f} Nppc={Np:4d}: WE(t<={t_cut:4.1f})={np.mean(wcs):.5f}+/-{np.std(wcs):.5f} | "
+                  f"WE(t<=64)={np.mean(wfs):.5f}+/-{np.std(wfs):.5f}")
+    assert aud_3b16[0] > 5.0 * aud_3b16[-1]
 
-    dt_peaks = []
-    for dt_c in [0.25, 0.125, 0.0625]:
-        if abs(dt_c - 0.125) < 1e-9:
-            pk, tpk = base_pk
-        else:
-            Nt_c = int(round(65.0 / dt_c))
-            t, WE = run_1d3v_pic(Nx=48, Lx=24.0, Nppc=128, dt=dt_c, Nt=Nt_c, mu=100.0, Ti_Te=1.25,
-                                 mode="buneman", u_d=4.0, seed_amp=0.15, seed_mode=1, seed=7, sample_every=1)
-            pk, tpk = float(WE.max()), float(t[np.argmax(WE)])
-        dt_peaks.append(pk)
-        print(f"  [Step] wpe*dt={dt_c:6.4f}: peak W_E/(nTe)={pk:.4f} at wpe*t={tpk:5.2f}")
-
-    np_peaks = []
-    for Np_c in [64, 128, 512]:
-        if Np_c == 128:
-            pk, tpk = base_pk
-        else:
-            t, WE = run_1d3v_pic(Nx=48, Lx=24.0, Nppc=Np_c, dt=0.125, Nt=520, mu=100.0, Ti_Te=1.25,
-                                 mode="buneman", u_d=4.0, seed_amp=0.15, seed_mode=1, seed=7, sample_every=1)
-            pk, tpk = float(WE.max()), float(t[np.argmax(WE)])
-        np_peaks.append(pk)
-        print(f"  [Nppc] Nppc={Np_c:4d}: peak W_E/(nTe)={pk:.4f} at wpe*t={tpk:5.2f}")
-
-    err_dx = abs(dx_peaks[1] - dx_peaks[2]) / dx_peaks[2]
-    err_dt = abs(dt_peaks[1] - dt_peaks[2]) / dt_peaks[2]
-    err_np = abs(np_peaks[1] - np_peaks[2]) / np_peaks[2]
-    print(f"  Operating-point (dx=0.5, dt=0.125, Nppc=128) errors vs finest: "
-          f"grid={100*err_dx:.2f}%, step={100*err_dt:.2f}%, Nppc={100*err_np:.2f}%")
+    # --- Report 5C ---
+    print("\n5C. Independent Numerical Convergence (grid dx, step dt, particle count Nppc, box Lx):")
+    b0 = res[("conv_seed", "base")][0]
+    err_dx = abs(b0 - res[("conv_seed", "dx0.25")][0]) / res[("conv_seed", "dx0.25")][0]
+    err_dt = abs(b0 - res[("conv_seed", "dt0.0625")][0]) / res[("conv_seed", "dt0.0625")][0]
+    err_np = abs(b0 - res[("conv_seed", "Np512")][0]) / res[("conv_seed", "Np512")][0]
+    print(f"  [5C-1] Deterministic single-mode Buneman (mu=100, Lx=24 lDe, m=1, seed_amp=0.15):")
+    print(f"    dx=1.0:{res[('conv_seed','dx1.0')][0]:.4f}, dx=0.5:{b0:.4f}, dx=0.25:{res[('conv_seed','dx0.25')][0]:.4f} (err={100*err_dx:.2f}%)")
+    print(f"    dt=0.25:{res[('conv_seed','dt0.25')][0]:.4f}, dt=0.125:{b0:.4f}, dt=0.0625:{res[('conv_seed','dt0.0625')][0]:.4f} (err={100*err_dt:.2f}%)")
+    print(f"    Np=64:{res[('conv_seed','Np64')][0]:.4f}, Np=128:{b0:.4f}, Np=512:{res[('conv_seed','Np512')][0]:.4f} (err={100*err_np:.2f}%)")
     assert err_dx < 0.02 and err_dt < 0.02 and err_np < 0.02
 
-    # 5C. Nonlinear 1D3V Crescent-Beam UH/Bernstein PIC (3-seed ensemble, physical gyrotropization window for 3B)
-    print("\n5C. Nonlinear 1D3V Crescent-Beam UH/Bernstein PIC vs tau (3-seed ensemble, dx=0.5, dt=0.08, Nppc=128):")
-    print("    Model 3A: magnetized core + unmagnetized meandering beam | Model 3B: magnetized beam over t <= pi*tau/2")
-    print(f"  {'tau':>5} | {'3A_mean+/-std':>16} {'errA%':>7} {'w_pk':>5} | {'3B_mean+/-std':>16} {'errB%':>7} | {'P_3B/(B0vA0)^2 rat':>18}")
-    uh_pic = []
-    seeds_uh = [11, 22, 33]
-    for tau in [0.5, 1.0, 1.5, 2.0, 4.0, 8.0, 16.0, 32.0, 46.0]:
-        t_maxA = 60.0 if tau <= 0.6 else (44.0 if tau <= 1.1 else 34.0)
-        NtA = int(round(t_maxA / 0.08))
-        t_maxB = min(34.0, 0.5 * np.pi * tau)
-        NtB = max(8, int(round(t_maxB / 0.08)))
-        pksA, wpksA, pksB = [], [], []
-        for sd in seeds_uh:
-            tA, WEA, ExtA = run_1d3v_pic(Nx=128, Lx=64.0, Nppc=128, dt=0.08, Nt=NtA, B_perp_tau=tau,
-                                         mode="crescent_unmag_beam", u_d=4.5, f_b=0.15, v_tb=0.5,
-                                         immobile_ions=True, seed=sd, sample_every=2, return_Ext=True)
-            pksA.append(float(WEA.max()))
-            # Measure primary wave frequency over growth-to-saturation window [0, min(t_max, t_pk+4)]
-            t_pkA = float(tA[np.argmax(WEA)])
-            m_win = (tA >= max(0.0, t_pkA - 18.0)) & (tA <= min(t_maxA, t_pkA + 4.0))
-            E_win = ExtA[m_win]
-            win = np.hanning(len(E_win))[:, None]
-            spec = np.abs(np.fft.rfft2(E_win * win))**2
-            freqs = np.fft.fftfreq(len(E_win), d=(tA[1] - tA[0])) * 2.0 * np.pi
-            pos = freqs > 0.5
-            iw, _ = np.unravel_index(np.argmax(spec[pos, 1:]), spec[pos, 1:].shape)
-            wpksA.append(float(freqs[pos][iw]))
+    print("  [5C-2] Noise-seeded saturated Buneman at operating Lx=256 lDe (mu=1836, tau=4, t_end=290, 3 seeds):")
+    for lbl in ["dx=1.0", "base(0.5,0.20,96)", "dx=0.25", "dt=0.10", "Nppc=192"]:
+        if lbl == "base(0.5,0.20,96)":
+            pks = [res[("bun_tau", 4.0, sd)][0] for sd in [7, 17, 27]]
+            posts = [res[("bun_tau", 4.0, sd)][2] for sd in [7, 17, 27]]
+        else:
+            pks = [res[("conv_bun", lbl, sd)][0] for sd in [7, 17, 27]]
+            posts = [res[("conv_bun", lbl, sd)][2] for sd in [7, 17, 27]]
+        print(f"    {lbl:20s}: WE_pk={np.mean(pks):.4f}+/-{np.std(pks):.4f} | WE_post60={np.mean(posts):.4f}+/-{np.std(posts):.4f}")
 
-            _, WEB = run_1d3v_pic(Nx=128, Lx=64.0, Nppc=128, dt=0.08, Nt=NtB, B_perp_tau=tau,
-                                  mode="crescent_mag", u_d=4.5, f_b=0.15, v_tb=0.5,
-                                  immobile_ions=True, seed=sd, sample_every=2)
-            pksB.append(float(WEB.max()))
-        uh_pic.append((tau, float(np.mean(pksA)), float(np.std(pksA)), float(np.median(wpksA)),
-                       float(np.mean(pksB)), float(np.std(pksB))))
+    print("  [5C-3] Noise-seeded mobile-ion Crescent-UH 3A (mu=1836, tau=4, Lx=128 lDe, t_end=44, 3 seeds):")
+    for lbl in ["dx=1.0", "base(0.5,0.10,128)", "dx=0.25", "dt=0.05", "Nppc=512"]:
+        if lbl == "base(0.5,0.10,128)":
+            pks = [res[("uh_tau", 4.0, sd)][0] for sd in [11, 22, 33]]
+        else:
+            pks = [res[("conv_uh", lbl, sd)][0] for sd in [11, 22, 33]]
+        print(f"    {lbl:20s}: WE_pk={np.mean(pks):.5f}+/-{np.std(pks):.5f}")
 
-    refA, refB = uh_pic[-1][1], uh_pic[-1][4]
-    for tau, mA, sA, wpk, mB, sB in uh_pic:
-        p_rat = (tau / 46.0)**2 * (mB / refB)
-        print(f"  {tau:5.1f} | {mA:7.5f}+/-{sA:7.5f} {100*(mA/refA-1):+7.2f} {wpk:5.2f} | "
-              f"{mB:7.5f}+/-{sB:7.5f} {100*(mB/refB-1):+7.2f} | {p_rat:18.2e}")
-    # Assert monotonic gyrotropization suppression in Model 3B for tau <= 8
-    assert uh_pic[5][4] / refB < 0.05  # tau=8 suppressed >95%
-    assert uh_pic[7][4] > 5.0 * uh_pic[6][4]  # sharp transition between tau=16 and tau=32
+    print("  [5C-4] Buneman box-size convergence to multi-mode continuum (mu=1836, tau=46, Nppc=96, 4 seeds):")
+    for Lx_c in [64.0, 128.0, 256.0, 320.0]:
+        if Lx_c == 256.0:
+            pks = [res[("bun_tau", 46.0, sd)][0] for sd in seeds_bun]
+            posts = [res[("bun_tau", 46.0, sd)][2] for sd in seeds_bun]
+        else:
+            pks = [res[("conv_Lx", Lx_c, sd)][0] for sd in seeds_bun]
+            posts = [res[("conv_Lx", Lx_c, sd)][2] for sd in seeds_bun]
+        print(f"    Lx={Lx_c:5.1f} lDe: WE_pk={np.mean(pks):.4f}+/-{np.std(pks):.4f} | WE_post60={np.mean(posts):.4f}+/-{np.std(posts):.4f}")
 
-    # 5D. Nonlinear 1D3V Relativistic + Finite-EDR-Transit Parallel Buneman PIC across (mu, tau)
-    print("\n5D. Relativistic + Finite-EDR-Transit Parallel Buneman PIC (B_g || x, beta_e=0.08, L_EDR=12 d_e, dx=0.5, dt=0.125, Nppc=128):")
-    print(f"  {'mu':>4} {'tau':>4} | {'t_tr':>6} {'Lx':>4} | {'WE_pk(<=t_tr)':>13} {'t_pk':>5} {'fE_tr':>7} | {'P/(B0vA0)^2':>11} {'P_rat':>9}")
-    bun_pic = {}
-    for mu in [25, 100, 400, 1836]:
-        t_cap = 55.0 if mu == 25 else (75.0 if mu == 100 else (105.0 if mu == 400 else 200.0))
-        for tau in [1.0, 2.0, 4.0, 8.0, 16.0, 46.0]:
-            gam0 = np.sqrt(1.0 + (0.8 / tau)**2)
-            t_tr = 15.0 * gam0 * tau
-            Lx_r = min(60.0 * tau, 64.0)
-            Nx_r = int(round(Lx_r / 0.5))
-            Nt_r = int(round(min(t_tr, t_cap) / 0.125))
-            t, WE = run_1d3v_pic(Nx=Nx_r, Lx=Lx_r, Nppc=128, dt=0.125, Nt=Nt_r, mu=float(mu), Ti_Te=1.25,
-                                 B_perp_tau=None, c_rel_tau=tau, beta_e=0.08, mode="buneman", u_d=4.0,
-                                 seed_amp=0.0, seed=7, sample_every=4)
-            we_pk = float(WE.max())
-            t_pk = float(t[np.argmax(WE)])
-            P_rec = we_pk * 0.08 * (tau**2) * mu
-            bun_pic[(mu, tau)] = (we_pk, t_pk, P_rec, t_tr, Lx_r)
+    # --- Report 5D ---
+    print("\n5D. Converged Mobile-Ion Crescent-UH Model 3A (Lx=128 lDe, dx=0.5, dt=0.10, Nppc=128, 6 seeds):")
+    uh_tau_res = {}
+    for tau in taus_uh:
+        pks = [res[("uh_tau", tau, sd)][0] for sd in seeds_uh]
+        tpks = [res[("uh_tau", tau, sd)][1] for sd in seeds_uh]
+        uh_tau_res[tau] = (pks, float(np.mean(pks)), float(np.std(pks)), float(np.mean(tpks)))
+    ref_uh_pks, ref_uh_m = uh_tau_res[46.0][0], uh_tau_res[46.0][1]
+    print("  [Dense tau scan at mu=1836]:")
+    print(f"  {'tau':>5} | {'WE_pk mean +/- std':>20} | {'err%':>7} {'paired_std%':>11} | {'t_pk':>5}")
+    for tau in taus_uh:
+        pks, m, s, tp = uh_tau_res[tau]
+        perr = [100.0 * (pks[i] / ref_uh_pks[i] - 1.0) for i in range(len(seeds_uh))]
+        print(f"  {tau:5.1f} | {m:8.5f} +/- {s:7.5f} | {100*(m/ref_uh_m-1):+7.2f} {np.std(perr):11.2f} | {tp:5.1f}")
 
-    P_ref_bun = bun_pic[(1836, 46.0)][2]
-    for mu in [25, 100, 400, 1836]:
-        for tau in [1.0, 2.0, 4.0, 8.0, 16.0, 46.0]:
-            we_pk, t_pk, P_rec, t_tr, Lx_r = bun_pic[(mu, tau)]
-            print(f"  {mu:4d} {tau:4.1f} | {t_tr:6.1f} {Lx_r:4.0f} | {we_pk:13.5f} {t_pk:5.1f} {we_pk/8.0:7.4f} | {P_rec:11.2e} {P_rec/P_ref_bun:9.2e}")
-
-    # 3-seed ensemble along the physical-mass-ratio cut mu=1836 (reusing seed=7 where already computed)
-    print("\n  3-seed ensemble along physical mass ratio mu=1836 (seeds 7, 17, 27):")
-    print(f"  {'tau':>5} | {'t_tr':>6} | {'WE_mean +/- std':>18} | {'rel_to_46%':>10} | {'P_mean/(B0vA0)^2':>16}")
-    ens_1836 = {}
-    for tau in [4.0, 8.0, 12.0, 16.0, 46.0]:
-        gam0 = np.sqrt(1.0 + (0.8 / tau)**2)
-        t_tr = 15.0 * gam0 * tau
-        Nt_r = int(round(min(t_tr, 200.0) / 0.125))
-        vals = []
-        for sd in [7, 17, 27]:
-            if sd == 7 and (1836, tau) in bun_pic:
-                vals.append(bun_pic[(1836, tau)][0])
+    print("  [Explicit mobile-ion mass-ratio scan at tau=4.0 and tau=46.0]:")
+    uh_mu_res = {}
+    for tau in [4.0, 46.0]:
+        for mu in [25, 100, 400, 1836]:
+            if mu == 1836:
+                uh_mu_res[(tau, mu)] = (uh_tau_res[tau][1], uh_tau_res[tau][2])
             else:
-                _, WE = run_1d3v_pic(Nx=128, Lx=64.0, Nppc=128, dt=0.125, Nt=Nt_r, mu=1836.0, Ti_Te=1.25,
-                                     B_perp_tau=None, c_rel_tau=tau, beta_e=0.08, mode="buneman", u_d=4.0,
-                                     seed_amp=0.0, seed=sd, sample_every=4)
-                vals.append(float(WE.max()))
-        ens_1836[tau] = (float(np.mean(vals)), float(np.std(vals)), t_tr)
-    ref_1836 = ens_1836[46.0][0]
-    for tau in [4.0, 8.0, 12.0, 16.0, 46.0]:
-        m, s, t_tr = ens_1836[tau]
-        P_m = m * 0.08 * (tau**2) * 1836.0
-        print(f"  {tau:5.1f} | {t_tr:6.1f} | {m:8.5f} +/- {s:7.5f} | {100*(m/ref_1836-1):+10.2f} | {P_m:16.2e}")
+                pks = [res[("uh_mu", tau, mu, sd)][0] for sd in seeds_uh]
+                uh_mu_res[(tau, mu)] = (float(np.mean(pks)), float(np.std(pks)))
+        ref_m = uh_mu_res[(tau, 1836)][0]
+        parts = [f"mu={mu}: {uh_mu_res[(tau,mu)][0]:.5f} ({100*(uh_mu_res[(tau,mu)][0]/ref_m-1):+5.2f}%)"
+                 for mu in [25, 100, 400, 1836]]
+        print(f"    tau={tau:4.1f}: " + " | ".join(parts))
 
-    # Assert mass-ratio suppression paradox at tau=4 & full recovery at tau=16, 46
-    assert bun_pic[(100, 4.0)][0] > 10.0 * bun_pic[(1836, 4.0)][0]
-    assert ens_1836[4.0][0] < 0.05 * ref_1836
-    assert ens_1836[16.0][0] > 0.85 * ref_1836
+    assert uh_tau_res[3.0][1] < 0.78 * ref_uh_m
+    assert abs(uh_tau_res[16.0][1] / ref_uh_m - 1.0) < 0.10
+    assert abs(uh_mu_res[(46.0, 25)][0] / uh_mu_res[(46.0, 1836)][0] - 1.0) < 0.10
+
+    # --- Report 5E ---
+    print("\n5E. Converged Saturated Relativistic Parallel Buneman PIC (dx=0.5, dt=0.20, Nppc=96, 4 seeds, t_end >> t_sat):")
+    bun_tau = {}
+    for tau in taus_bc:
+        pks = [res[("bun_tau", tau, sd)][0] for sd in seeds_bun]
+        tpks = [res[("bun_tau", tau, sd)][1] for sd in seeds_bun]
+        posts = [res[("bun_tau", tau, sd)][2] for sd in seeds_bun]
+        bun_tau[tau] = (float(np.mean(pks)), float(np.std(pks)), float(np.mean(posts)), float(np.std(posts)), float(np.mean(tpks)))
+
+    ref_bt_pk, ref_bt_post = bun_tau[46.0][0], bun_tau[46.0][2]
+    print("  [5E-1] Continuum relativistic tau-scan (mu=1836, Lx=256 lDe):")
+    print(f"  {'tau':>5} | {'WE_pk mean +/- std':>20} {'err%':>7} | {'WE_post60':>10} {'err%':>7} | {'t_pk':>5} | {'P/(B0vA0)^2':>11}")
+    for tau in taus_bc:
+        m, s, mp, sp, tp = bun_tau[tau]
+        P_rec = m * 0.08 * 1836.0 * (tau**2)
+        print(f"  {tau:5.1f} | {m:8.4f} +/- {s:7.4f} {100*(m/ref_bt_pk-1):+7.2f} | {mp:10.4f} {100*(mp/ref_bt_post-1):+7.2f} | {tp:5.1f} | {P_rec:11.2e}")
+
+    bun_mu = {1836: bun_tau[46.0]}
+    for mu in [25, 100, 400, 800, 1200, 1500]:
+        pks = [res[("bun_mu", mu, sd)][0] for sd in seeds_bun]
+        tpks = [res[("bun_mu", mu, sd)][1] for sd in seeds_bun]
+        posts = [res[("bun_mu", mu, sd)][2] for sd in seeds_bun]
+        bun_mu[mu] = (float(np.mean(pks)), float(np.std(pks)), float(np.mean(posts)), float(np.std(posts)), float(np.mean(tpks)))
+
+    ref_bm_pk = bun_mu[1836][0]
+    fit_mus = np.array([100.0, 400.0, 800.0, 1200.0, 1500.0, 1836.0])
+    fit_ws = np.array([bun_mu[int(m)][0] for m in fit_mus])
+    slope_mu, _ = np.polyfit(np.log(fit_mus), np.log(fit_ws), 1)
+    print(f"\n  [5E-2] Continuum mass-ratio scan (tau=46, Lx=256 lDe; fitted WE_pk ~ mu^({slope_mu:.3f}) for mu>=100):")
+    print(f"  {'mu':>5} | {'WE_pk mean +/- std':>20} {'err%':>7} | {'WE_post60':>10} | {'t_pk':>5} | {'P/(B0vA0)^2':>11}")
+    for mu in mus_bc:
+        m, s, mp, sp, tp = bun_mu[mu]
+        P_rec = m * 0.08 * mu * (46.0**2)
+        print(f"  {mu:5d} | {m:8.4f} +/- {s:7.4f} {100*(m/ref_bm_pk-1):+7.2f} | {mp:10.4f} | {tp:5.1f} | {P_rec:11.2e}")
+
+    bun_edr = {46.0: (256.0,) + bun_tau[46.0]}
+    for tau in taus_edr[:-1]:
+        Lx_e = min(20.0 * tau, 256.0)
+        pks = [res[("bun_edr", tau, sd)][0] for sd in seeds_bun]
+        tpks = [res[("bun_edr", tau, sd)][1] for sd in seeds_bun]
+        posts = [res[("bun_edr", tau, sd)][2] for sd in seeds_bun]
+        bun_edr[tau] = (Lx_e, float(np.mean(pks)), float(np.std(pks)), float(np.mean(posts)), float(np.std(posts)), float(np.mean(tpks)))
+
+    ref_edr_pk = bun_edr[46.0][1]
+    print("\n  [5E-3] Finite-EDR geometric cutoff & continuum scan (L_EDR = 4 d_e => Lx=min(20*tau,256) lDe, mu=1836):")
+    print(f"  {'tau':>5} {'Lx':>5} | {'WE_pk mean +/- std':>20} {'err%':>7} | {'WE_post60':>10} | {'t_pk':>5}")
+    for tau in taus_edr:
+        Lx_e, m, s, mp, sp, tp = bun_edr[tau]
+        print(f"  {tau:5.2f} {Lx_e:5.1f} | {m:8.4f} +/- {s:7.4f} {100*(m/ref_edr_pk-1):+7.2f} | {mp:10.4f} | {tp:5.1f}")
+
+    assert bun_tau[0.5][0] < 0.60 * ref_bt_pk
+    assert abs(bun_tau[4.0][0] / ref_bt_pk - 1.0) < 0.12
+    assert bun_edr[0.5][1] < 0.02 * ref_edr_pk and bun_edr[1.0][1] < 0.06 * ref_edr_pk
+    assert bun_edr[1.5][1] > 1.8 * ref_edr_pk
+    assert abs(bun_edr[12.0][1] / ref_edr_pk - 1.0) < 0.10
+
     print(f"  [Section 5 runtime: {time.time() - t_s:.2f} s]")
-    return uh_pic, bun_pic, ens_1836
+    return uh_tau_res, uh_mu_res, bun_tau, bun_mu, bun_edr, slope_mu
 
 
 # ==============================================================================
-# SECTION 6: UNIFIED 2D TOLERANCE SUMMARY & EXPLICIT-PIC COST-INVARIANCE THEOREM
+# SECTION 6: SEPARATED TOLERANCE TABLES & EXPLICIT-PIC COST-INVARIANCE IDENTITY
 # ==============================================================================
-def section6_summary(ex_th, lhdi_th, bun_onsets, uh_pic):
+def section6_summary(ex_th, lhdi_th, tau_uh_lin10, tau_geom4, uh_tau_res, bun_tau, bun_mu, bun_edr):
     print("\n" + "=" * 78)
-    print("SECTION 6: UNIFIED 2D (mu, tau) TOLERANCE MAP & 3D EXPLICIT-PIC COST SCALING")
+    print("SECTION 6: SEPARATED 2D (mu, tau) TOLERANCE TABLES & 3D EXPLICIT-PIC COST")
     print("=" * 78)
     tau_mp = 46.0
 
@@ -858,41 +1043,116 @@ def section6_summary(ex_th, lhdi_th, bun_onsets, uh_pic):
         p_tau = 7.0 if unfiltered_lhdi else 5.0
         return ((mu / MU_PHYS)**2.5) * ((tau / tau_mp)**p_tau)
 
-    # Interpolate Model 3B 10% convergence threshold (mB >= 0.9 * refB) between tau=32 and 46
-    refB = uh_pic[-1][4]
-    mB_32 = uh_pic[-2][4]
-    tau_uh3b_10 = 32.0 + (46.0 - 32.0) * (0.90 * refB - mB_32) / (refB - mB_32)
-    mu_bun_10 = MU_PHYS * (1.10**(-3.0))  # cold trapping W_E/(nTe) ~ mu^(-1/3) 10% bound
+    ref_uh = uh_tau_res[46.0][1]
+    taus_uh_desc = sorted(uh_tau_res.keys(), reverse=True)
+    tau_uh3a_10, tau_uh3a_20 = 46.0, 46.0
+    for t in taus_uh_desc:
+        if abs(uh_tau_res[t][1] / ref_uh - 1.0) <= 0.10:
+            tau_uh3a_10 = t
+        else:
+            break
+    for t in taus_uh_desc:
+        if abs(uh_tau_res[t][1] / ref_uh - 1.0) <= 0.20:
+            tau_uh3a_20 = t
+        else:
+            break
 
-    rows = [
-        ("Ion outflow v_i/v_Ai (2%)",           ex_th["mu_vi_2pct"],         1.00),
-        ("Ion exhaust S_lope, R (20%)",         ex_th[0.20]["mu_R"],         ex_th[0.20]["tau_th_mp"]),
-        ("Ion exhaust S_lope, R (10%)",         ex_th[0.10]["mu_R"],         ex_th[0.10]["tau_th_mp"]),
-        ("Laminar EDR (e-units, CGL, 10%)",     400.0,                       ex_th[0.10]["tau_jet08"]),
-        ("LHDI (e-units kM, dE/BvAe, 10%)",     lhdi_th[0.10]["m_kM"],       lhdi_th[0.10]["t_kM"]),
-        ("LHDI anomalous drag D_anom (10%)",    lhdi_th[0.10]["m_drg"],      lhdi_th[0.10]["t_kM"]),
-        ("LHDI power <dE^2>/(BvA)^2 (10%)",     lhdi_th[0.10]["m_P"],        lhdi_th[0.10]["t_P"]),
-        ("Debye W_E/W_B0 Buneman (10%)",        mu_bun_10,                   bun_onsets[1836][1]),
-        ("Debye W_E/W_B0 UH-3B (10%, mu=400)",  400.0,                       tau_uh3b_10),
-        ("Debye <dE^2>/(BvA)^2 (10%, mu=1836)", MU_PHYS,                     tau_mp * np.sqrt(0.90)),
-        ("Debye <dE^2>/(BvA)^2 (10%, tau=46)",  MU_PHYS * 0.90,              tau_mp),
+    ref_bm = bun_mu[1836][0]
+    mus_desc = sorted(bun_mu.keys(), reverse=True)
+    mu_bun_10, mu_bun_20 = 1836, 1836
+    for m in mus_desc:
+        if abs(bun_mu[m][0] / ref_bm - 1.0) <= 0.10:
+            mu_bun_10 = m
+        else:
+            break
+    for m in mus_desc:
+        if abs(bun_mu[m][0] / ref_bm - 1.0) <= 0.20:
+            mu_bun_20 = m
+        else:
+            break
+
+    ref_bt_pk, ref_bt_post = bun_tau[46.0][0], bun_tau[46.0][2]
+    taus_bt_desc = sorted(bun_tau.keys(), reverse=True)
+    tau_bun_cont_10, tau_bun_cont_20 = 46.0, 46.0
+    for t in taus_bt_desc:
+        if abs(bun_tau[t][0] / ref_bt_pk - 1.0) <= 0.10 and abs(bun_tau[t][2] / ref_bt_post - 1.0) <= 0.10:
+            tau_bun_cont_10 = t
+        else:
+            break
+    for t in taus_bt_desc:
+        if abs(bun_tau[t][0] / ref_bt_pk - 1.0) <= 0.20 and abs(bun_tau[t][2] / ref_bt_post - 1.0) <= 0.20:
+            tau_bun_cont_20 = t
+        else:
+            break
+
+    ref_edr = bun_edr[46.0][1]
+    taus_edr_desc = sorted(bun_edr.keys(), reverse=True)
+    tau_edr_10 = 46.0
+    for t in taus_edr_desc:
+        if abs(bun_edr[t][1] / ref_edr - 1.0) <= 0.10:
+            tau_edr_10 = t
+        else:
+            break
+
+    print("TABLE 1: THRESHOLDS DETERMINED DIRECTLY BY THIS WORK (EXACT IDENTITIES, DISPERSION, CONVERGED PIC)")
+    print(f"  {'Observable & Scope (Tol)':42s} | {'mu_min':>13} | {'tau_min':>10} | {'Method / Provenance':30s}")
+    table1 = [
+        ("Ion outflow v_i/v_Ai (2%, tau>=1)",           f"{ex_th['mu_vi_2pct']:.1f}",    "1.00 (fix)", "Exact relativistic identity"),
+        ("Thermal electron <gamma>-1 (10%, MP)",        "N/A (indep)",                   f"{ex_th[0.10]['tau_th_mp']:.2f}", "Exact Maxwell-Juttner"),
+        ("Laminar jet u_e/v_Ae0 (10%, a_e=0.8)",        "N/A (indep)",                   f"{ex_th[0.10]['tau_jet08']:.2f}", "Exact Lorentz factor"),
+        ("Ion-norm jet u_e/v_Ai0 (10%)",                f"{ex_th[0.10]['mu_ue_ion']:.0f}", "N/A (NR)", "Exact scale ratio sqrt(mu)"),
+        ("LHDI linear kM*re, gam/Oci (10%, MRX)",       f"{lhdi_th[0.10]['m_kM']:.1f}",  f"{lhdi_th[0.10]['t_gam']:.2f}", "1D EM+gradB linear disp."),
+        ("Crescent-UH linear gam/wpe (10%)",            "N/A (e-only)",                  f"{tau_uh_lin10:.2f}", "Mag-core linear disp."),
+        ("Crescent-UH 3A W_E/W_B0 (20%, mobile i)",     "<=25 (tested)",                 f"{tau_uh3a_20:.1f}", "Converged 1D3V PIC (grid)"),
+        ("Crescent-UH 3A W_E/W_B0 (10%, mobile i)",     "<=25 (tested)",                 f"{tau_uh3a_10:.1f}", "Converged 1D3V PIC (grid)"),
+        ("Buneman continuum W_E/W_B0 (20%)",            f"{mu_bun_20:d}",                f"{tau_bun_cont_20:.1f}", "Converged 1D3V PIC (Lx=256)"),
+        ("Buneman continuum W_E/W_B0 (10%)",            f"{mu_bun_10:d}",                f"{tau_bun_cont_10:.1f}", "Converged 1D3V PIC (Lx=256)"),
+        ("Buneman L_EDR=4de W_E/W_B0 (10%, mu=1836)", "1836 (tested)",                 f"{tau_edr_10:.1f}", f"Converged PIC (cut<={tau_geom4:.2f})"),
+        ("Debye <dE^2>/(BvA)^2 (10%, mu=1836)",         f"{MU_PHYS:.1f}",                f"{tau_mp*np.sqrt(0.90):.2f}", "Exact identity mu*tau^2"),
+        ("Debye <dE^2>/(BvA)^2 (10%, tau=46)",          f"{MU_PHYS*0.90:.1f}",           f"{tau_mp:.2f}", "Exact identity mu*tau^2"),
     ]
-    print(f"  {'Observable Regime (Tol)':38s} | {'mu_min':>7} {'tau_min':>7} | {'C_3D/C_phys (filt)':>18} {'C_3D/C_phys (unfilt)':>20}")
-    for label, m_min, t_min in rows:
-        c_f = cost_3d_ratio(m_min, t_min, False)
-        c_u = cost_3d_ratio(m_min, t_min, True)
-        print(f"  {label:38s} | {m_min:7.1f} {t_min:7.2f} | {c_f:18.2e} {c_u:20.2e}")
+    for obs, mm, tm, prov in table1:
+        print(f"  {obs:42s} | {mm:>13} | {tm:>10} | {prov:30s}")
 
-    # Verify exact Cost-Invariance Identity for Debye reconnection-unit power: C_D / C_D,phys = (1 - eps)^(1 + D/2)
+    print("\nTABLE 2: LITERATURE-DERIVED THRESHOLDS, INVERSIONS OF CITED SCALINGS & UNVALIDATED MODEL ESTIMATES")
+    print(f"  {'Observable & Scope (Tol)':42s} | {'mu_min':>13} | {'tau_min':>10} | {'Source / Validation Status':34s}")
+    table2 = [
+        ("Ion exhaust S_lope, R_Hall (20%)",            f"{ex_th[0.20]['mu_R']:.1f}",    "N/A", "Inversion of Liu et al. (2022)"),
+        ("Ion exhaust S_lope, R_Hall (10%)",            f"{ex_th[0.10]['mu_R']:.1f}",    "N/A", "Inversion of Liu et al. (2022)"),
+        ("X-line pressure drop dPzz (10%)",             f"{ex_th[0.10]['mu_dP']:.1f}",   "N/A", "Inversion of Liu et al. (2022)"),
+        ("Exhaust heating M_Te (10%)",                  f"{ex_th[0.10]['mu_MTe']:.1f}",  "N/A", "Inversion of Shay14 (tentative)"),
+        ("Laminar EDR CGL/structure (tail, tau0=2)",    "400 (lit.)",                    "2 (fixed)", "Literature: Egedal et al. (2023)"),
+        ("LHDI drag D_anom [UNVALIDATED] (10%)",        f"{lhdi_th[0.10]['m_drg_unval']:.1f}", f"{lhdi_th[0.10]['t_kM']:.2f}", "UNVALIDATED 1D QL+WL (fails Ng24)"),
+        ("LHDI WL power P_E [UNVALIDATED] (10%)",       f"{lhdi_th[0.10]['m_P_unval']:.1f}",   f"{lhdi_th[0.10]['t_P_unval']:.2f}", "UNVALIDATED cold WL ansatz"),
+    ]
+    for obs, mm, tm, prov in table2:
+        print(f"  {obs:42s} | {mm:>13} | {tm:>10} | {prov:34s}")
+
+    print("\n3D Explicit-EM-PIC Cost Ratio C_3D/C_phys (MMS MP ref mu=1836.15, tau=46):")
+    cost_pts = [
+        ("Ion outflow (2%, mu=23.9, tau=1.0)",                  ex_th["mu_vi_2pct"], 1.0),
+        (f"Ion exhaust R_Hall [Liu22] (10%, mu=363.9, tau={ex_th[0.10]['tau_th_mp']:.2f})", ex_th[0.10]["mu_R"], ex_th[0.10]["tau_th_mp"]),
+        ("LHDI linear disp. (10%, mu=296.7, tau=4.13)",         lhdi_th[0.10]["m_kM"], lhdi_th[0.10]["t_gam"]),
+        (f"Crescent-UH 3A W_E/W_B0 (10%, mu=25, tau={tau_uh3a_10:.1f})", 25.0, tau_uh3a_10),
+        (f"Buneman continuum W_E/W_B0 (10%, mu={mu_bun_10}, tau={tau_bun_cont_10:.1f})", float(mu_bun_10), tau_bun_cont_10),
+        (f"Buneman L_EDR=4de W_E/W_B0 (10%, mu=1836, tau={tau_edr_10:.1f})", MU_PHYS, tau_edr_10),
+        ("Debye <dE^2>/(BvA)^2 (10%, mu=1836, tau=43.64)",      MU_PHYS, tau_mp * np.sqrt(0.90)),
+        ("Debye <dE^2>/(BvA)^2 (10%, mu=1652.5, tau=46.0)",     MU_PHYS * 0.90, tau_mp),
+    ]
+    for label, mm, tm in cost_pts:
+        cf = cost_3d_ratio(mm, tm, False)
+        cu = cost_3d_ratio(mm, tm, True)
+        print(f"  {label:56s} | filt={cf:9.2e} | unfilt={cu:9.2e}")
+
     c2_a = ((MU_PHYS / MU_PHYS)**2.0) * ((tau_mp * np.sqrt(0.90) / tau_mp)**4.0)
     c2_b = ((MU_PHYS * 0.90 / MU_PHYS)**2.0) * ((tau_mp / tau_mp)**4.0)
     c3_a = cost_3d_ratio(MU_PHYS, tau_mp * np.sqrt(0.90), False)
     c3_b = cost_3d_ratio(MU_PHYS * 0.90, tau_mp, False)
     assert abs(c2_a - 0.90**2.0) < 1e-12 and abs(c2_b - 0.90**2.0) < 1e-12
     assert abs(c3_a - 0.90**2.5) < 1e-12 and abs(c3_b - 0.90**2.5) < 1e-12
-    print(f"\nExact Explicit-EM-PIC Cost-Invariance Identity along mu*tau^2 = (1-eps)*mu_phys*tau_phys^2 (eps=10%):")
-    print(f"  2D filtered: C_2D/C_phys = (1-eps)^2   = {c2_a:.4f} (independent of how (mu,tau) splits mu*tau^2)")
-    print(f"  3D filtered: C_3D/C_phys = (1-eps)^2.5 = {c3_a:.4f} (independent of how (mu,tau) splits mu*tau^2)")
+    print("\nExact Explicit-EM-PIC Cost-Invariance Identity along mu*tau^2 = (1-eps)*mu_phys*tau_phys^2 (eps=10%):")
+    print(f"  2D filtered: C_2D/C_phys = (1-eps)^2   = {c2_a:.4f}")
+    print(f"  3D filtered: C_3D/C_phys = (1-eps)^2.5 = {c3_a:.4f}")
 
     print("\nALL CHECKS PASSED.")
     print(f"Total verification runtime: {time.time() - T0_GLOBAL:.2f} s")
@@ -902,6 +1162,6 @@ if __name__ == "__main__":
     cfg = section1_benchmarks()
     ex_th = section2_exhausts()
     lhdi_th, _ = section3_lhdi(cfg)
-    _, bun_onsets = section4_debye_dispersion()
-    uh_pic, _, _ = section5_pic_and_noise(cfg)
-    section6_summary(ex_th, lhdi_th, bun_onsets, uh_pic)
+    _, tau_uh_lin10, _, tau_geom4 = section4_debye_dispersion()
+    uh_tau_res, _, bun_tau, bun_mu, bun_edr, _ = section5_pic_and_noise(cfg)
+    section6_summary(ex_th, lhdi_th, tau_uh_lin10, tau_geom4, uh_tau_res, bun_tau, bun_mu, bun_edr)

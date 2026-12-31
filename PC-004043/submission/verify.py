@@ -1,12 +1,19 @@
 #!/usr/bin/env python3
 """
-Standalone verification script for PC-004043 (PC-4043):
-Accretion disk spectral energy distributions, broad-line region formation,
-broad H-alpha strengths, and SMBH diagnostic bias audit in 10^3 - 10^5 M_sun black holes.
+Standalone verification script for PC-004043 (PC-4043) [Revised]:
+Multi-state accretion disk spectral energy distributions, broad-line region
+formation and compactness tests, broad H-alpha strengths, and conditional
+SMBH diagnostic bias audit in 10^3 - 10^5 M_sun black holes.
 
 Dependencies: Python stdlib + numpy + scipy only. No network, no external file reads.
 All published equations and observational benchmarks are embedded directly from opened sources.
 """
+import os
+
+# Enforce single-threaded BLAS/OpenMP before importing numpy/scipy
+for _var in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "VECLIB_MAXIMUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_var, "1")
+
 import math
 import time
 import numpy as np
@@ -29,12 +36,13 @@ EV_TO_ERG = 1.602176634e-12
 KEV_TO_ERG = 1.0e3 * EV_TO_ERG
 PC_TO_CM = 3.085677581e18
 LD_TO_CM = 86400.0 * C_CGS
+LM_TO_CM = 60.0 * C_CGS
 L_SUN = 3.828e33
 
 R_ISCO = 6.0  # Schwarzschild (a* = 0)
 ETA_SCHW_INF = 1.0 - math.sqrt(8.0 / 9.0)  # 0.0571909584179366
-RY_ERG = 2.0 * (math.pi**2) * M_E * (E_CHARGE**4) / (H_PLANCK**2)  # exact infinite-mass Rydberg
-HNU_HA = H_PLANCK * C_CGS / (6562.8e-8)  # 3.0268e-12 erg
+RY_ERG = 2.0 * (math.pi**2) * M_E * (E_CHARGE**4) / (H_PLANCK**2)
+HNU_HA = H_PLANCK * C_CGS / (6562.8e-8)
 ALPHA_B_1E4 = 2.59e-13  # cm^3 s^-1, Case-B H recombination at T_e=10^4 K (Osterbrock & Ferland 2006)
 CASEB_HA_COEFF = 0.451 * HNU_HA  # erg per absorbed H-ionizing photon (Osterbrock & Ferland 2006)
 
@@ -72,7 +80,7 @@ def R_g_cm(M_msun):
 
 
 def r_self_gravity(M_msun, mdot, alpha=0.1):
-    """Laor & Netzer (1989) Eq. (18) self-gravity outer disk radius (used in Done+12 & Kubota & Done 2018)."""
+    """Laor & Netzer (1989) Eq. (18) self-gravity outer disk radius."""
     return 2150.0 * ((M_msun / 1.0e9) ** (-2.0 / 9.0)) * (max(mdot, 1.0e-4) ** (4.0 / 9.0)) * (alpha ** (2.0 / 9.0))
 
 
@@ -126,18 +134,67 @@ def gamma_HI_nebular(lam_A, T=1.0e4, n_max=50):
 
 GAMMA_NEB_5100, _, _ = gamma_HI_nebular(5100.0, T=1.0e4)
 GAMMA_NEB_6563, _, _ = gamma_HI_nebular(6562.8, T=1.0e4)
-C_NEB_5100 = (C_CGS / (5100.0e-8)) * GAMMA_NEB_5100 / ALPHA_B_1E4  # erg per (fc * Q_H0)
-C_NEB_6563 = (C_CGS / (6562.8e-8)) * GAMMA_NEB_6563 / ALPHA_B_1E4  # erg per (fc * Q_H0)
+C_NEB_5100 = (C_CGS / (5100.0e-8)) * GAMMA_NEB_5100 / ALPHA_B_1E4
+C_NEB_6563 = (C_CGS / (6562.8e-8)) * GAMMA_NEB_6563 / ALPHA_B_1E4
+
+
+def _summarize_sed(L_nu, M_msun, mdot, state, extra_meta):
+    Ledd = L_edd(M_msun)
+    L_bol = float(np.trapezoid(L_nu, NU_GRID))
+
+    def nuLnu(e_ev):
+        nu0 = e_ev * EV_TO_ERG / H_PLANCK
+        Lnu0 = float(np.interp(math.log10(nu0), np.log10(NU_GRID), L_nu))
+        return nu0 * Lnu0, Lnu0
+
+    lamL5100, _ = nuLnu(12398.4193 / 5100.0)
+    lamL6563, _ = nuLnu(12398.4193 / 6563.0)
+    lamL2500, Lnu2500 = nuLnu(12398.4193 / 2500.0)
+    lamL1495, _ = nuLnu(12398.4193 / 1495.0)
+    lamL2222, _ = nuLnu(12398.4193 / 2222.0)
+    nuL2keV, Lnu2keV = nuLnu(2000.0)
+    alpha_ox = 0.3838 * math.log10(max(Lnu2keV, 1.0e-30) / max(Lnu2500, 1.0e-30))
+
+    def band_L(e1, e2):
+        m = (E_EV >= e1) & (E_EV <= e2)
+        return float(np.trapezoid(L_nu[m], NU_GRID[m]))
+
+    def Q_above(e_th):
+        m = E_EV >= e_th
+        return float(np.trapezoid(L_nu[m] / E_ERG[m], NU_GRID[m]))
+
+    Q_H0 = Q_above(13.5984)
+    Q_He1 = Q_above(54.4178)
+    Q_Ne3 = Q_above(97.11)
+    Q_Fe8 = Q_above(235.0)
+    L_ion = band_L(13.5984, 1.0e6)
+
+    meta = dict(extra_meta)
+    meta.update({
+        "M_msun": M_msun, "mdot": mdot, "state": state,
+        "L_bol": L_bol, "lambda_Edd": L_bol / Ledd,
+        "lamL5100": lamL5100, "lamL6563": lamL6563, "lamL2500": lamL2500,
+        "lamL1495": lamL1495, "lamL2222": lamL2222, "nuL2keV": nuL2keV,
+        "Lnu2500": Lnu2500, "Lnu2keV": Lnu2keV, "alpha_ox": alpha_ox,
+        "K5100": L_bol / max(lamL5100, 1.0e-30),
+        "L_05_2": band_L(500.0, 2000.0), "L_2_10": band_L(2000.0, 10000.0), "L_03_10": band_L(300.0, 10000.0),
+        "L_ion": L_ion, "Q_H0": Q_H0, "Q_He1": Q_He1, "Q_Ne3": Q_Ne3, "Q_Fe8": Q_Fe8,
+        "Q_He1_H0": Q_He1 / max(Q_H0, 1.0e-30),
+        "Q_Ne3_H0": Q_Ne3 / max(Q_H0, 1.0e-30),
+        "Q_Fe8_H0": Q_Fe8 / max(Q_H0, 1.0e-30),
+        "mean_E_ion_eV": (L_ion / max(Q_H0, 1.0e-30)) / EV_TO_ERG,
+    })
+    return meta
 
 
 def compute_sed(M_msun, mdot, state="qsosed", r_out_mode="rsg", f_hot_weak=1.0e-3):
     """
-    Compute emergent isotropic-equivalent SED L_nu (erg s^-1 Hz^-1) across 4 accretion states:
+    Compute emergent isotropic-equivalent SED L_nu (erg s^-1 Hz^-1) across accretion states:
       - 'qsosed': Kubota & Done (2018) canonical 3-zone (L_diss,hot = 0.02 L_Edd, warm + outer NT)
       - 'corona_weak': Weak hot corona (f_hot = 1e-3 L_bol) + warm Comptonization + outer NT
       - 'bare_nt': Corona-free bare Novikov-Thorne thermal thin disk
       - 'agnslim': Kubota & Done (2019) + Plat+ (2026) fiducial super-Eddington slim disk
-      - 'adaf': Low-Eddington truncated thin disk + inner ADAF/RIAF (mdot <= 0.02)
+      - 'adaf': Low-Eddington heavily truncated thin disk + inner ADAF/RIAF (mdot <= 0.02)
     """
     Ledd = L_edd(M_msun)
     Rg = R_g_cm(M_msun)
@@ -147,7 +204,7 @@ def compute_sed(M_msun, mdot, state="qsosed", r_out_mode="rsg", f_hot_weak=1.0e-
     r_out = max(rsg, 500.0) if r_out_mode == "rsg" else 1.0e5
 
     L_nu = np.zeros_like(NU_GRID)
-    meta = {"M_msun": M_msun, "mdot": mdot, "state": state, "r_out": r_out, "r_sg": rsg}
+    extra = {"r_out": r_out, "r_sg": rsg}
 
     def F_NT_cgs(r):
         R = r * Rg
@@ -183,7 +240,6 @@ def compute_sed(M_msun, mdot, state="qsosed", r_out_mode="rsg", f_hot_weak=1.0e-
             Theta_pi = (th0 - 0.5 * np.sin(2.0 * th0)) / math.pi
             albedo = 0.3
 
-            # Self-consistent iteration of KD18 Eqs. (1)-(4)
             L_hot = L_diss_hot * 1.2
             L_seed = 0.2 * L_diss_hot
             for _ in range(40):
@@ -222,7 +278,7 @@ def compute_sed(M_msun, mdot, state="qsosed", r_out_mode="rsg", f_hot_weak=1.0e-
             L_nu += planck_Bnu(NU_GRID[:, None], Td[None, :]) @ (4.0 * (math.pi**2) * ((rd_grid * Rg) ** 2) * dlnrd)
 
         T_max = float(((np.max(F_NT_cgs(np.geomspace(R_ISCO + 0.05, 80.0, 400)))) / SIGMA_SB) ** 0.25)
-        meta.update({"r_hot": r_hot, "r_warm": r_warm, "Gamma_hot": Gamma_hot, "L_hot": L_hot, "T_max_K": T_max})
+        extra.update({"r_hot": r_hot, "r_warm": r_warm, "Gamma_hot": Gamma_hot, "L_hot": L_hot, "T_max_K": T_max})
 
     elif state == "agnslim":
         if mdot <= 6.0:
@@ -270,7 +326,7 @@ def compute_sed(M_msun, mdot, state="qsosed", r_out_mode="rsg", f_hot_weak=1.0e-
         Fd = F_slim_cgs(rd_grid)
         Td = (Fd / SIGMA_SB) ** 0.25
         L_nu += planck_Bnu(NU_GRID[:, None], Td[None, :]) @ (4.0 * (math.pi**2) * ((rd_grid * Rg) ** 2) * np.gradient(np.log(rd_grid)))
-        meta.update({"r_hot": r_hot, "r_warm": r_warm, "Gamma_hot": Gamma_hot, "L_hot": L_hot, "T_max_K": float(np.max(Tw))})
+        extra.update({"r_hot": r_hot, "r_warm": r_warm, "Gamma_hot": Gamma_hot, "L_hot": L_hot, "T_max_K": float(np.max(Tw))})
 
     elif state == "adaf":
         mdot_crit = 0.02
@@ -291,64 +347,71 @@ def compute_sed(M_msun, mdot, state="qsosed", r_out_mode="rsg", f_hot_weak=1.0e-
         shp_adaf = nthcomp_shape(E_ERG, Gamma_adaf, H_PLANCK * nu_syn, 100.0 * KEV_TO_ERG)
         L_nu += (L_hot / np.trapezoid(shp_adaf, NU_GRID)) * shp_adaf
         T_tr = float((F_NT_cgs(r_tr) / SIGMA_SB) ** 0.25)
-        meta.update({"r_hot": r_tr, "r_warm": r_tr, "Gamma_hot": Gamma_adaf, "L_hot": L_hot, "T_max_K": T_tr})
+        extra.update({"r_hot": r_tr, "r_warm": r_tr, "Gamma_hot": Gamma_adaf, "L_hot": L_hot, "T_max_K": T_tr})
 
-    # Integrated & monochromatic observables
-    L_bol = float(np.trapezoid(L_nu, NU_GRID))
+    meta = _summarize_sed(L_nu, M_msun, mdot, state, extra)
+    return meta, L_nu
 
-    def nuLnu(e_ev):
-        nu0 = e_ev * EV_TO_ERG / H_PLANCK
-        Lnu0 = float(np.interp(math.log10(nu0), np.log10(NU_GRID), L_nu))
-        return nu0 * Lnu0, Lnu0
 
-    lamL5100, _ = nuLnu(12398.4193 / 5100.0)
-    lamL6563, _ = nuLnu(12398.4193 / 6563.0)
-    lamL2500, Lnu2500 = nuLnu(12398.4193 / 2500.0)
-    lamL1495, _ = nuLnu(12398.4193 / 1495.0)
-    lamL2222, _ = nuLnu(12398.4193 / 2222.0)
-    nuL2keV, Lnu2keV = nuLnu(2000.0)
-    alpha_ox = 0.3838 * math.log10(max(Lnu2keV, 1.0e-30) / max(Lnu2500, 1.0e-30))
+def compute_truncated_disk_sed(M_msun, L_bol_target, r_tr, Gamma=1.70):
+    """
+    Hybrid mildly truncated thin disk (r >= r_tr) + inner hard Comptonized corona (Gamma=1.7, kTe=100 keV)
+    matched to fixed L_bol_target. Used to test sub-0.02 IMBH benchmarks (RGG 118, NGC 4395 at 3.6e5 Msun).
+    """
+    Ledd = L_edd(M_msun)
+    Rg = R_g_cm(M_msun)
+    md = L_bol_target / Ledd
+    Mdot = md * Ledd / (ETA_LOCAL_NORM * (C_CGS**2))
+    rsg = r_self_gravity(M_msun, md, alpha=0.1)
+    r_out = max(rsg, 500.0)
 
-    def band_L(e1, e2):
-        m = (E_EV >= e1) & (E_EV <= e2)
-        return float(np.trapezoid(L_nu[m], NU_GRID[m]))
+    L_nu = np.zeros_like(NU_GRID)
+    L_disk = 0.0
+    if r_out > r_tr * 1.01:
+        rd = np.geomspace(max(r_tr, R_ISCO * 1.0001), r_out, 250)
+        dlnr = np.gradient(np.log(rd))
+        Fd = (3.0 * G_CGS * (M_msun * M_SUN) * Mdot / (8.0 * math.pi * ((rd * Rg) ** 3))) * f_NT_schw(rd)
+        Td = (Fd / SIGMA_SB) ** 0.25
+        L_nu_d = planck_Bnu(NU_GRID[:, None], Td[None, :]) @ (4.0 * (math.pi**2) * ((rd * Rg) ** 2) * dlnr)
+        L_disk = float(np.trapezoid(L_nu_d, NU_GRID))
+        L_nu += L_nu_d
 
-    def Q_above(e_th):
-        m = E_EV >= e_th
-        return float(np.trapezoid(L_nu[m] / E_ERG[m], NU_GRID[m]))
+    L_hard = max(L_bol_target - L_disk, 0.0)
+    nu_syn = 1.0e12 * ((M_msun / 1.0e8) ** (-0.5)) * ((max(md, 1.0e-6) / 1.0e-3) ** 0.5)
+    shp = nthcomp_shape(E_ERG, Gamma, H_PLANCK * nu_syn, 100.0 * KEV_TO_ERG)
+    L_nu += (L_hard / np.trapezoid(shp, NU_GRID)) * shp
 
-    Q_H0 = Q_above(13.5984)
-    Q_He1 = Q_above(54.4178)
-    Q_Ne3 = Q_above(97.11)
-    Q_Fe8 = Q_above(235.0)
-    L_ion = band_L(13.5984, 1.0e6)
-
-    meta.update({
-        "L_bol": L_bol, "lambda_Edd": L_bol / Ledd,
-        "lamL5100": lamL5100, "lamL6563": lamL6563, "lamL2500": lamL2500,
-        "lamL1495": lamL1495, "lamL2222": lamL2222, "nuL2keV": nuL2keV,
-        "Lnu2500": Lnu2500, "Lnu2keV": Lnu2keV, "alpha_ox": alpha_ox,
-        "K5100": L_bol / max(lamL5100, 1.0e-30),
-        "L_05_2": band_L(500.0, 2000.0), "L_2_10": band_L(2000.0, 10000.0), "L_03_10": band_L(300.0, 10000.0),
-        "L_ion": L_ion, "Q_H0": Q_H0, "Q_He1": Q_He1, "Q_Ne3": Q_Ne3, "Q_Fe8": Q_Fe8,
-        "Q_He1_H0": Q_He1 / max(Q_H0, 1.0e-30),
-        "Q_Ne3_H0": Q_Ne3 / max(Q_H0, 1.0e-30),
-        "Q_Fe8_H0": Q_Fe8 / max(Q_H0, 1.0e-30),
-        "mean_E_ion_eV": (L_ion / max(Q_H0, 1.0e-30)) / EV_TO_ERG,
+    F_tr = (3.0 * G_CGS * (M_msun * M_SUN) * Mdot / (8.0 * math.pi * ((r_tr * Rg) ** 3))) * f_NT_schw(r_tr)
+    T_tr = float((F_tr / SIGMA_SB) ** 0.25)
+    meta = _summarize_sed(L_nu, M_msun, md, f"trunc_{r_tr:.1f}", {
+        "r_hot": r_tr, "r_warm": r_tr, "L_disk": L_disk, "L_hot": L_hard, "T_tr_K": T_tr, "r_out": r_out, "r_sg": rsg,
     })
     return meta, L_nu
+
+
+def match_lbol(M_msun, L_bol_target, state):
+    """Solve for mdot such that compute_sed(M_msun, mdot, state) reproduces L_bol_target exactly."""
+    lo = math.log10(0.0206) if state == "qsosed" else -4.5
+    hi = math.log10(0.0200) if state == "adaf" else 0.5
+
+    def fn(log_md):
+        m, _ = compute_sed(M_msun, 10.0**log_md, state=state)
+        return math.log10(max(m["L_bol"], 1.0)) - math.log10(L_bol_target)
+
+    md = 10.0 ** optimize.brentq(fn, lo, hi, xtol=1e-5)
+    m, L_nu = compute_sed(M_msun, md, state=state)
+    return md, m, L_nu
 
 
 # =============================================================================
 # 3. BLR FORMATION THRESHOLDS, FRADO, PHOTOIONIZATION & VIRIAL CALIBRATIONS
 # =============================================================================
 def blr_thresholds(M_msun, Z_sol=0.3, alpha_disk=0.1, eta=ETA_LOCAL_NORM):
-    """Critical Eddington ratios for all five physical BLR formation criteria."""
+    """Critical Eddington ratios for physical BLR formation criteria."""
     return {
         "md_adaf_kd18": 0.02,
         "md_adaf_t11": 0.01,
         "md_nic_6": eta * ((6.0 / 15.2) ** (21.0 / 16.0)) * ((alpha_disk * M_msun) ** (-1.0 / 8.0)),
-        "md_nic_8": eta * ((8.16 / 15.2) ** (21.0 / 16.0)) * ((alpha_disk * M_msun) ** (-1.0 / 8.0)),
         "lam_eh09": (5.0e39 * ((M_msun / 1.0e7) ** (2.0 / 3.0))) / L_edd(M_msun),
         "md_bl18_dustfree": 0.025 / Z_sol,
         "md_bl18_partial": 0.0065 / Z_sol,
@@ -367,10 +430,10 @@ def bl18_covering_factor(M_msun, L_bol, Z_sol=1.0, eps=ETA_SCHW_INF):
     return hr_stat, hr_dyn, hr_stat / math.sqrt(1.0 + hr_stat**2), hr_dyn / math.sqrt(1.0 + hr_dyn**2)
 
 
-def blr_observables(meta, fc=0.30, C_loc=1.258, Phi_BLR=1.0e20, f_vir=1.075, f_fib=0.30, ML_r=1.0):
+def blr_observables(meta, fc=0.30, C_loc=1.2583, Phi_BLR=1.0e20, f_vir=1.075, f_fib=0.30, ML_r=1.0):
     """
-    Compute BLR sizes (R_ion, R_sub, R_bentz), Keplerian FWHM, L_Ha, intrinsic/nebular/host-diluted EWs,
-    and single-epoch virial mass biases (Reines+13 and Greene & Ho 2005).
+    Compute conditional BLR sizes (R_ion(Phi_BLR), R_sub, R_bentz), Keplerian FWHM, L_Ha,
+    intrinsic/nebular/host-diluted EWs, and single-epoch virial mass offsets (Reines+13, GH05).
     """
     M = meta["M_msun"]
     L_bol = meta["L_bol"]
@@ -403,20 +466,25 @@ def blr_observables(meta, fc=0.30, C_loc=1.258, Phi_BLR=1.0e20, f_vir=1.075, f_f
     lamL6563_host = f_fib * 0.5 * (Mstar / ML_r) * L_SUN
     EW_obs = L_Ha / ((lamL6563 + L65_neb + lamL6563_host) / 6562.8)
 
-    # Single-epoch virial BH mass estimators (Reines+ 2013 / Guo+ 2026 & Greene & Ho 2005 Eq. 6)
+    # Single-epoch virial BH mass estimators (Reines+ 2013 Eq. 5 & Greene & Ho 2005 Eq. 6)
     logM_R13 = 6.57 + 0.47 * math.log10(max(L_Ha, 1.0e-30) / 1.0e42) + 2.06 * math.log10(max(fwhm_ion, 1.0) / 1.0e3)
     logM_GH05 = math.log10(2.0e6) + 0.55 * math.log10(max(L_Ha, 1.0e-30) / 1.0e42) + 2.06 * math.log10(max(fwhm_ion, 1.0) / 1.0e3)
 
     return {
         "R_ion_ld": R_ion_cm / LD_TO_CM,
+        "R_ion_min": R_ion_cm / LM_TO_CM,
         "R_sub_ld": R_sub_cm / LD_TO_CM,
+        "R_sub_min": R_sub_cm / LM_TO_CM,
         "R_bentz_disk_ld": R_bentz_disk_cm / LD_TO_CM,
+        "R_bentz_disk_min": R_bentz_disk_cm / LM_TO_CM,
+        "R_bentz_tot_min": R_bentz_tot_cm / LM_TO_CM,
         "R_ion_over_bentz_disk": R_ion_cm / R_bentz_disk_cm,
         "R_ion_over_bentz_tot": R_ion_cm / R_bentz_tot_cm,
         "fwhm_ion": fwhm_ion,
         "fwhm_sub": fwhm_sub,
         "L_Ha": L_Ha,
         "Lbol_LHa": L_bol / max(L_Ha, 1.0e-30),
+        "L51_neb": L51_neb,
         "L51_neb_over_disk": L51_neb / max(lamL5100, 1.0e-30),
         "L65_neb_over_disk": L65_neb / max(lamL6563, 1.0e-30),
         "EW_disk": EW_disk,
@@ -430,16 +498,14 @@ def blr_observables(meta, fc=0.30, C_loc=1.258, Phi_BLR=1.0e20, f_vir=1.075, f_f
 
 def main():
     t0 = time.time()
-    print("=" * 84)
-    print("PC-004043 STANDALONE VERIFICATION SUITE")
-    print("=" * 84)
+    print("=" * 90)
+    print("PC-004043 STANDALONE VERIFICATION SUITE (REVISED)")
+    print("=" * 90)
 
     # -------------------------------------------------------------------------
-    # CHECK 1: Fundamental Physics & Published SMBH / Slim-Disk Benchmarks
+    # CHECK 1: Fundamental Physics & Published SMBH / POX 52 Benchmarks
     # -------------------------------------------------------------------------
-    print("\n[1] FUNDAMENTAL IDENTITIES & PUBLISHED SMBH BENCHMARKS")
-    # 1a. Page & Thorne (1974) Schwarzschild efficiency & KD18 r_hot benchmark
-    val_red, _ = integrate.quad(lambda r: 1.5 * f_NT_schw(r) / (r**2) * math.sqrt(1.0 - 3.0 / r), R_ISCO, math.inf, epsrel=1e-10)
+    print("\n[1] FUNDAMENTAL IDENTITIES & PUBLISHED SMBH / POX 52 BENCHMARKS")
     rh_005 = solve_r_hot(0.05, 0.02)
     rh_050 = solve_r_hot(0.50, 0.02)
     rs_slim = np.geomspace(6.01, 200.0, 20000)
@@ -452,45 +518,35 @@ def main():
     assert abs(rh_005 - 23.0) < 1.0 and abs(rh_050 - 9.0) < 0.5
     assert abs(md_crit_kd19 - 2.39) < 0.02 and abs(r_crit_kd19 - 17.5) < 0.2
 
-    # 1b. Osterbrock & Ferland (2006) Table 4.9 nebular continuum benchmark (T=10^4 K, 5695 A -> 5.46e-40)
     g5695, _, _ = gamma_HI_nebular(5695.0, T=1.0e4)
     ew_caseB_ceil = 6562.8 * (CASEB_HA_COEFF / C_NEB_6563)
-    print(f"  Nebular gamma_nu(5695 A, 10^4 K) = {g5695:.3e} erg cm^3 s^-1 Hz^-1 (O&F06 Table 4.9: 5.46e-40)")
-    print(f"  Pure Case-B nebular-continuum EW(Ha) ceiling = {ew_caseB_ceil:.0f} A")
+    neb_to_ha_ratio = C_NEB_6563 / CASEB_HA_COEFF
+    print(f"  Nebular gamma_nu (10^4 K): 5695A={g5695:.3e} (O&F06 Table 4.9: 5.46e-40), 5100A={GAMMA_NEB_5100:.2e}, 6563A={GAMMA_NEB_6563:.2e}")
+    print(f"  Case-B nebular continuum: lamL6563_neb/L_Ha_CaseB = {neb_to_ha_ratio:.2f} -> EW_max(CaseB) = {ew_caseB_ceil:.0f} A")
     assert abs(g5695 / 5.46e-40 - 1.0) < 0.02
 
-    # 1c. KD18 qsosed vs Lusso & Risaliti (2016) UV/X Eq. (6) at M = 10^8 Msun & GH05 anchor calibration
     anc, _ = compute_sed(1.0e8, 0.20, state="qsosed")
     logL2500_a, logL2keV_a = math.log10(anc["Lnu2500"]), math.log10(anc["Lnu2keV"])
-    logL2keV_LR_a = 25.0 + 0.633 * (logL2500_a - 25.0) - 1.959
+    # Lusso & Risaliti (2017, A&A 602, A79; quoted in KD18 Eq. 6) & Lusso & Risaliti (2016, ApJ 819, 154 Table 2)
+    logL2keV_LR17 = 25.0 + 0.633 * (logL2500_a - 25.0) - 1.959
+    logL2keV_LR16 = 0.642 * logL2500_a + 6.965
     LHa_GH05_a = 5.25e42 * ((anc["lamL5100"] / 1.0e44) ** 1.157)
     C_LOC = LHa_GH05_a / (0.30 * CASEB_HA_COEFF * anc["Q_H0"])
-    print(f"  SMBH anchor (10^8 Msun, mdot=0.20): K5100={anc['K5100']:.1f}, logL2keV={logL2keV_a:.2f} vs LR16={logL2keV_LR_a:.2f} (diff={logL2keV_a-logL2keV_LR_a:+.2f} dex)")
-    print(f"  Dense-BLR LOC calibration factor C_LOC = {C_LOC:.3f} (anchored to Greene & Ho 2005 Eq. 1 at f_c=0.30)")
-    assert abs(logL2keV_a - logL2keV_LR_a) < 0.10
+    print(f"  SMBH anchor (10^8 Msun, mdot=0.20): K5100={anc['K5100']:.1f}, logL2keV={logL2keV_a:.2f} vs LR17={logL2keV_LR17:.2f} ({logL2keV_a-logL2keV_LR17:+.2f} dex), LR16={logL2keV_LR16:.2f} ({logL2keV_a-logL2keV_LR16:+.2f} dex)")
+    print(f"  Dense-BLR LOC calibration factor C_LOC = {C_LOC:.4f} (anchored to Greene & Ho 2005 Eq. 1 at f_c=0.30) -> EW_max(LOC) = {C_LOC*ew_caseB_ceil:.0f} A")
+    assert abs(logL2keV_a - logL2keV_LR17) < 0.10 and abs(logL2keV_a - logL2keV_LR16) < 0.10
     assert 1.1 < C_LOC < 1.5
 
-    # 1d. Energy conservation across all states (qsosed, bare_nt, corona_weak)
-    for st in ("bare_nt", "qsosed", "corona_weak"):
-        rm, _ = compute_sed(1.0e4, 0.20, state=st, r_out_mode="1e5")
-        # For qsosed/corona_weak, reprocessing adds ~10-20% to total flux due to lamppost recycling (KD18 sec 2.3)
-        if st == "bare_nt":
-            rel_err = abs(rm["L_bol"] - 0.20 * L_edd(1.0e4)) / (0.20 * L_edd(1.0e4))
-            print(f"  Bare NT energy conservation (10^4 Msun, mdot=0.2, r_out=1e5): rel_err = {rel_err:.4e}")
-            assert rel_err < 0.02
+    rm_nt, _ = compute_sed(1.0e4, 0.20, state="bare_nt", r_out_mode="1e5")
+    rel_err = abs(rm_nt["L_bol"] - 0.20 * L_edd(1.0e4)) / (0.20 * L_edd(1.0e4))
+    print(f"  Bare NT energy conservation (10^4 Msun, mdot=0.2, r_out=1e5): rel_err = {rel_err:.4e}")
+    assert rel_err < 0.02
 
-    # 1e. Empirical POX 52 4-band SED check (Thornton+ 2008, arXiv:0807.1535 Table 2)
-    # Observed POX 52 (M_BH = 2.2-4.2e5 Msun):
-    #   log(nuLnu): 5100A=41.51-41.75, 2222A=42.40, 1495A=42.56, 2keV=41.59; Elvis+94 SMBH template gave log(L_bol)=43.11.
-    # Matching all 4 bands with qsosed at M=4.2e5 Msun, mdot=1.0 reveals true EUV-peaked log(L_bol)=43.74 (+0.63 dex above Elvis+94!).
-    pox_elvis, _ = compute_sed(3.2e5, 0.32, state="qsosed")
     pox_fit, _ = compute_sed(4.2e5, 1.00, state="qsosed")
-    print(f"  POX 52 4-band SED validation (Thornton+08 Table 2 obs vs qsosed):")
-    print(f"    At Thornton+08 Elvis+94 L_bol (3.2e5, md=0.32): 5100A={math.log10(pox_elvis['lamL5100']):.2f}, 1495A={math.log10(pox_elvis['lamL1495']):.2f}, 2keV={math.log10(pox_elvis['nuL2keV']):.2f}")
-    print(f"    Physical qsosed 4-band match (4.2e5, md=1.00):  5100A={math.log10(pox_fit['lamL5100']):.2f} (obs 41.51-41.75), "
+    print(f"  POX 52 4-band SED match (4.2e5, md=1.00): 5100A={math.log10(pox_fit['lamL5100']):.2f} (obs 41.51-41.75), "
           f"2222A={math.log10(pox_fit['lamL2222']):.2f} (obs 42.40), 1495A={math.log10(pox_fit['lamL1495']):.2f} (obs 42.56), "
           f"2keV={math.log10(pox_fit['nuL2keV']):.2f} (obs 41.59)")
-    print(f"    => True EUV-integrated log(L_bol) = {math.log10(pox_fit['L_bol']):.2f} vs Elvis+94 SMBH template 43.11 (bias = +{math.log10(pox_fit['L_bol'])-43.11:.2f} dex, {pox_fit['L_bol']/1.3e43:.1f}x!)")
+    print(f"    => True EUV-integrated log(L_bol) = {math.log10(pox_fit['L_bol']):.2f} vs Elvis+94 template 43.11 (bias = +{math.log10(pox_fit['L_bol'])-43.11:.2f} dex, {pox_fit['L_bol']/1.3e43:.1f}x)")
     assert 41.50 <= math.log10(pox_fit["lamL5100"]) <= 41.80
     assert abs(math.log10(pox_fit["lamL2222"]) - 42.40) < 0.25
     assert abs(math.log10(pox_fit["lamL1495"]) - 42.56) < 0.20
@@ -500,226 +556,327 @@ def main():
     # CHECK 2: Multi-State IMBH SED & Ionizing Continuum Atlas (10^3 - 10^5 Msun)
     # -------------------------------------------------------------------------
     print("\n[2] MULTI-STATE IMBH SED & IONIZING CONTINUUM ATLAS (10^3 - 10^5 Msun vs 10^8 Msun)")
-    header = f"  {'State':11s} {'logM':>4} {'mdot':>6} {'logLbol':>7} {'K5100':>7} {'logQ_H0':>7} {'HeII/HI':>7} {'NeV/HI':>7} {'FeX/HI':>7} {'<Eion>':>6} {'a_ox':>6} {'logL05_2':>8}"
-    print(header)
+    print(f"  {'State':11s} {'logM':>4} {'mdot':>6} {'logLbol':>7} {'K5100':>7} {'logQ_H0':>7} {'HeII/HI':>7} {'NeV/HI':>7} {'FeX/HI':>7} {'<Eion>':>6} {'a_ox':>6} {'logL05_2':>8}")
     atlas = {}
-    for st, mds in [("adaf", [1e-3, 1e-2]), ("qsosed", [0.05, 0.20, 1.0]), ("corona_weak", [0.10, 1.0]), ("bare_nt", [0.05, 0.20, 1.0]), ("agnslim", [3.0, 10.0])]:
+    for st, mds in [("adaf", [1e-3, 1e-2]), ("qsosed", [0.05, 0.20, 1.0]), ("bare_nt", [0.05, 0.20, 1.0]), ("agnslim", [3.0, 10.0])]:
         for M in [1e3, 1e4, 1e5, 1e8]:
             for md in mds:
                 r, _ = compute_sed(M, md, state=st)
                 atlas[(st, int(round(math.log10(M))), md)] = r
-                if M in (1e3, 1e4, 1e5, 1e8) and ((st != "bare_nt") or (md in (0.05, 0.20, 1.0) and M <= 1e5)):
+                if (st == "qsosed" and M in (1e3, 1e4, 1e5, 1e8)) or \
+                   (st == "adaf" and ((M == 1e3 and md == 1e-3) or (M == 1e4 and md == 1e-2))) or \
+                   (st == "bare_nt" and ((M == 1e4 and md in (0.05, 0.20)) or (M == 1e5 and md == 0.05))) or \
+                   (st == "agnslim" and M in (1e3, 1e4)):
                     print(f"  {st:11s} {math.log10(M):4.1f} {md:6.3f} {math.log10(r['L_bol']):7.2f} {r['K5100']:7.1f} "
                           f"{math.log10(max(r['Q_H0'],1)):7.2f} {r['Q_He1_H0']:7.4f} {r['Q_Ne3_H0']:7.4f} {r['Q_Fe8_H0']:7.5f} "
                           f"{r['mean_E_ion_eV']:6.1f} {r['alpha_ox']:6.2f} {math.log10(max(r['L_05_2'],1)):8.2f}")
 
-    # Verify asymptotic Rayleigh-Jeans K5100 ~ M^(-1/3) scaling (r_out = 1e5 removes r_sg truncation)
     r_rj3, _ = compute_sed(1e3, 0.20, state="bare_nt", r_out_mode="1e5")
     r_rj8, _ = compute_sed(1e8, 0.20, state="bare_nt", r_out_mode="1e5")
     slope_K5100_M = math.log10(r_rj3["K5100"] / r_rj8["K5100"]) / (3.0 - 8.0)
-    print(f"  Asymptotic bare-disk K5100 vs M_BH slope (10^3 -> 10^8 Msun): {slope_K5100_M:.4f} (analytic theorem: -1/3 = -0.3333)")
-    assert abs(slope_K5100_M - (-1.0 / 3.0)) < 0.02
-
-    # Check ionizing hardness boost Q(He+)/Q(H0) from 10^8 to 10^3-10^5 Msun
     he_boost_1e4 = atlas[("qsosed", 4, 0.20)]["Q_He1_H0"] / atlas[("qsosed", 8, 0.20)]["Q_He1_H0"]
     he_boost_1e3 = atlas[("qsosed", 3, 1.0)]["Q_He1_H0"] / atlas[("qsosed", 8, 1.0)]["Q_He1_H0"]
+    print(f"  Asymptotic bare-disk K5100 vs M_BH slope (10^3 -> 10^8 Msun): {slope_K5100_M:.4f} (analytic: -1/3 = -0.3333)")
     print(f"  He II ionizing hardness surge Q(He+)/Q(H0): {he_boost_1e4:.2f}x at 10^4 (md=0.2), {he_boost_1e3:.2f}x at 10^3 (md=1.0)")
+    assert abs(slope_K5100_M - (-1.0 / 3.0)) < 0.02
     assert he_boost_1e4 > 5.0 and he_boost_1e3 > 8.0
 
     # -------------------------------------------------------------------------
     # CHECK 3: Thermal Soft-X-Ray Floor for eROSITA (Arcodia+ 2024 Audit)
     # -------------------------------------------------------------------------
     print("\n[3] THERMAL eROSITA FLOOR (L_0.5-2keV = 10^39 erg/s) vs ARCODIA+ (2024)")
-    print("  Arcodia+ (2024, arXiv:2311.16220) eRASS:4 stack of ~180 undetected variable dwarf MBHs:")
-    print("  L_0.5-2keV = (1.0 +/- 0.9)e39 erg/s (logM*=9-10), undetected below logM*=9, <4.2e38 (low-sig).")
     erosita_thresh = {}
     for logM in [3.0, 3.5, 4.0, 4.5, 5.0]:
         M = 10.0**logM
-        def diff_bare(log_md):
-            r, _ = compute_sed(M, 10.0**log_md, state="bare_nt")
-            return math.log10(max(r["L_05_2"], 1.0)) - 39.0
-        md_th = 10.0 ** optimize.brentq(diff_bare, -3.0, 0.5, xtol=1e-3)
+        md_th = 10.0 ** optimize.brentq(lambda lmd: math.log10(max(compute_sed(M, 10.0**lmd, state="bare_nt")[0]["L_05_2"], 1.0)) - 39.0, -3.0, 0.5, xtol=1e-3)
         erosita_thresh[logM] = md_th
         r_q05, _ = compute_sed(M, 0.05, state="qsosed")
         r_b05, _ = compute_sed(M, 0.05, state="bare_nt")
-        print(f"  logM={logM:.1f}: bare-NT exceeds 10^39 erg/s for mdot >= {md_th:.3f} | "
-              f"at mdot=0.05: qsosed={math.log10(r_q05['L_05_2']):5.2f} vs bare_NT={math.log10(max(r_b05['L_05_2'],1)):5.2f}")
+        r_q20, _ = compute_sed(M, 0.20, state="qsosed")
+        r_b20, _ = compute_sed(M, 0.20, state="bare_nt")
+        print(f"  logM={logM:.1f}: bare-NT >= 10^39 erg/s for mdot >= {md_th:.3f} | "
+              f"md=0.05: qso={math.log10(r_q05['L_05_2']):5.2f} bare={math.log10(max(r_b05['L_05_2'],1)):5.2f} (d={math.log10(r_q05['L_05_2']/max(r_b05['L_05_2'],1)):4.2f}) | "
+              f"md=0.20: qso={math.log10(r_q20['L_05_2']):5.2f} bare={math.log10(max(r_b20['L_05_2'],1)):5.2f} (d={math.log10(r_q20['L_05_2']/max(r_b20['L_05_2'],1)):4.2f})")
     assert erosita_thresh[3.0] < 0.15 and erosita_thresh[4.0] < 0.15 and erosita_thresh[5.0] > 0.20
 
     # -------------------------------------------------------------------------
-    # CHECK 4: Falsification of Pure Dust-Driven FRADO on RGG 118 & NGC 4395
+    # CHECK 4: Benchmark Contradiction Audit & Truncated-Disk Ionization (Request 1)
     # -------------------------------------------------------------------------
-    print("\n[4] PURE DUST-INFLATED FRADO (BASKIN & LAOR 2018) AUDIT ON BENCHMARK IMBHs")
-    # Embedded published observations:
-    # - RGG 118 (Baldassare+ 2015, arXiv:1506.07531): M=5e4 Msun, L_bol=4e40, L_Ha=3.5e38 (range 3-4e38), FWHM=790 (543-855)
-    # - NGC 4395 (Peterson+ 2005 / den Brok+ 2015 / Cho+ 2020, arXiv:2002.08028):
-    #     L_bol ~ 5.4e40 (<1e41), lamL5100 = 5.75e39, L_Ha ~ 1.0e39, M=3.6e5 (P05/dB15) or 9.1e3 (Woo+19)
-    # - POX 52 (Thornton+ 2008, arXiv:0807.1535; Barth+ 2004, astro-ph/0402110):
-    #     M=3.2e5 (2.2-4.2e5), L_bol=1.3e43, FWHM=765, broad Ha flux=11.1e-15 at D=93 Mpc -> L_Ha ~ 1.15e40 (slit-loss lower bound)
-    # - SMBH Seyfert 1 anchor: M=1e8, mdot=0.20, Z=5 Zsun (BL18 fiducial) and Z=1 Zsun
-    frado_cases = [
-        ("RGG 118 (Z=0.3 Zsun)",        5.0e4, 4.0e40, 3.5e38, 0.3),
-        ("RGG 118 (Z=1.0 Zsun upper)",  5.0e4, 4.0e40, 3.5e38, 1.0),
-        ("NGC 4395 (P05, 3.6e5, Z=.5)", 3.6e5, 5.4e40, 1.0e39, 0.5),
-        ("NGC 4395 (Woo19, 9.1e3)",     9.1e3, 5.4e40, 1.0e39, 0.5),
-        ("SMBH QSO (BL18 fid, Z=5)",    1.0e8, 2.51e45, 1.40e43, 5.0),
-        ("SMBH Sey1 (Z=1)",             1.0e8, 2.51e45, 1.40e43, 1.0),
+    print("\n[4] BENCHMARK CONTRADICTION AUDIT & SUB-0.02 DISK PERSISTENCE (REQUEST 1)")
+    # 4a. RGG 118 (Baldassare+ 2015, arXiv:1506.07531):
+    #     M = 5.0e4 Msun (2.7-6.2e4), L_2-10 = 4.0e39, L_bol = 4.0e40 (K_X=10) -> lam_Edd = 0.00636,
+    #     obs L_Ha = 3.5e38 (3-4e38), obs FWHM = 790 km/s (543-855)
+    M_rgg, Lbol_rgg, LHa_rgg, L210_rgg = 5.0e4, 4.0e40, 3.5e38, 4.0e39
+    lam_rgg = Lbol_rgg / L_edd(M_rgg)
+    md_rgg_adaf, m_rgg_adaf, _ = match_lbol(M_rgg, Lbol_rgg, "adaf")
+    ob_rgg_adaf = blr_observables(m_rgg_adaf, fc=0.30, C_loc=C_LOC)
+    fc_rgg_adaf = LHa_rgg / (C_LOC * CASEB_HA_COEFF * m_rgg_adaf["Q_H0"])
+    m_rgg_adaf_sq, _ = compute_sed(M_rgg, math.sqrt(0.02 * lam_rgg), "adaf")
+    LHa_rgg_adaf_sq = blr_observables(m_rgg_adaf_sq, fc=0.30, C_loc=C_LOC)["L_Ha"]
+
+    md_rgg_bnt, m_rgg_bnt, _ = match_lbol(M_rgg, Lbol_rgg, "bare_nt")
+    ob_rgg_bnt = blr_observables(m_rgg_bnt, fc=0.30, C_loc=C_LOC)
+    fc_rgg_bnt = LHa_rgg / (C_LOC * CASEB_HA_COEFF * m_rgg_bnt["Q_H0"])
+
+    # Mildly truncated disk matching BOTH L_bol=4e40 and Chandra L_2-10=4e39
+    rtr_rgg = optimize.brentq(lambda r: compute_truncated_disk_sed(M_rgg, Lbol_rgg, r)[0]["L_2_10"] - L210_rgg, 6.1, 200.0)
+    m_rgg_tr, _ = compute_truncated_disk_sed(M_rgg, Lbol_rgg, rtr_rgg)
+    fc_rgg_tr = LHa_rgg / (C_LOC * CASEB_HA_COEFF * m_rgg_tr["Q_H0"])
+    rtr_rgg_max = optimize.brentq(lambda r: LHa_rgg / (C_LOC * CASEB_HA_COEFF * compute_truncated_disk_sed(M_rgg, Lbol_rgg, r)[0]["Q_H0"]) - 1.0, 6.1, 200.0)
+
+    print(f"  RGG 118 (M=5.0e4, L_bol=4.0e40, lam_Edd={lam_rgg:.4f} < 0.02; obs L_Ha=3.5e38, L_2-10=4.0e39, FWHM=790):")
+    print(f"    Heavy-trunc ADAF (matched L_bol, md={md_rgg_adaf:.4f}, r_tr={m_rgg_adaf['r_hot']:.1f} R_g): "
+          f"L_Ha(fc=0.3)={ob_rgg_adaf['L_Ha']:.2e} ({LHa_rgg/ob_rgg_adaf['L_Ha']:.1f}x low), fc_req={fc_rgg_adaf:.2f} (>1, FAILS)")
+    print(f"    Heavy-trunc ADAF (md=sqrt(0.02*lam)={math.sqrt(0.02*lam_rgg):.4f}, L_bol={m_rgg_adaf_sq['L_bol']:.2e}): L_Ha(fc=0.3)={LHa_rgg_adaf_sq:.2e}")
+    print(f"    Untrunc bare_NT  (matched L_bol, md={md_rgg_bnt:.4f}): L_Ha(fc=0.3)={ob_rgg_bnt['L_Ha']:.2e}, fc_req={fc_rgg_bnt:.3f} (<=1), FWHM(Phi20)={ob_rgg_bnt['fwhm_ion']:.0f} km/s")
+    print(f"    Mild-trunc disk+corona matching L_2-10=4.0e39: r_tr={rtr_rgg:.1f} R_g (r_tr,max={rtr_rgg_max:.1f} R_g for fc<=1), "
+          f"L_disk/L_bol={m_rgg_tr['L_disk']/Lbol_rgg:.3f}, L_Ha(0.3)={0.3*C_LOC*CASEB_HA_COEFF*m_rgg_tr['Q_H0']:.2e}, fc_req={fc_rgg_tr:.3f} (<=1)")
+    assert fc_rgg_adaf > 1.5 and fc_rgg_bnt < 0.5 and fc_rgg_tr < 1.0
+
+    # Compare T_eff(30 R_g) at mdot=0.0064 for IMBH vs SMBH (explains why truncated IMBH disks still ionize H!)
+    T30_imbh = compute_truncated_disk_sed(5.0e4, 0.0064 * L_edd(5.0e4), 30.0)[0]["T_tr_K"]
+    T30_p05 = compute_truncated_disk_sed(3.6e5, 0.0064 * L_edd(3.6e5), 30.0)[0]["T_tr_K"]
+    T30_smbh = compute_truncated_disk_sed(1.0e8, 0.0064 * L_edd(1.0e8), 30.0)[0]["T_tr_K"]
+    print(f"  Why truncated IMBH disks stay H-ionizing (at r_tr=30 R_g, mdot=0.0064):")
+    print(f"    T_eff(30 R_g): 5e4 Msun -> {T30_imbh:.0f} K (2.82kT={2.82*K_B*T30_imbh/EV_TO_ERG:.1f} eV) | "
+          f"3.6e5 Msun -> {T30_p05:.0f} K ({2.82*K_B*T30_p05/EV_TO_ERG:.1f} eV) | "
+          f"1e8 Msun -> {T30_smbh:.0f} K ({2.82*K_B*T30_smbh/EV_TO_ERG:.1f} eV)")
+    assert 2.82 * K_B * T30_imbh / EV_TO_ERG > 30.0 and 2.82 * K_B * T30_smbh / EV_TO_ERG < 6.0
+
+    # 4b. NGC 4395 at 3.6e5 Msun (Peterson+05) & 9.1e3 Msun (Woo+19) & 1.7e4 Msun (Cho+21)
+    # Verified observed broad L_Ha at D=4.4 Mpc: 1.43e38 (Reines+13 SDSS, log=38.15), 2.60e38 (Kraemer+99 obs; 2.91e38 dereddened)
+    LHa_4395_R13 = 1.43e38
+    LHa_4395_K99 = 2.60e38
+    Lbol_4395 = 5.40e40
+    md_p05_adaf, m_p05_adaf, _ = match_lbol(3.6e5, Lbol_4395, "adaf")
+    fc_p05_adaf_r13 = LHa_4395_R13 / (C_LOC * CASEB_HA_COEFF * m_p05_adaf["Q_H0"])
+    m_p05_tr30, _ = compute_truncated_disk_sed(3.6e5, Lbol_4395, 30.0)
+    fc_p05_tr30_r13 = LHa_4395_R13 / (C_LOC * CASEB_HA_COEFF * m_p05_tr30["Q_H0"])
+    fc_p05_tr30_k99 = LHa_4395_K99 / (C_LOC * CASEB_HA_COEFF * m_p05_tr30["Q_H0"])
+
+    m_w19_raw, _ = compute_sed(9.1e3, 0.047, "qsosed")
+    ob_w19_raw = blr_observables(m_w19_raw, fc=0.30, C_loc=C_LOC, Phi_BLR=1.0e20)
+    md_w19_eq, m_w19_eq, _ = match_lbol(9.1e3, Lbol_4395, "qsosed")
+    ob_w19_eq = blr_observables(m_w19_eq, fc=0.245, C_loc=C_LOC, Phi_BLR=1.0e20)
+    ew_4395_z03 = blr_observables(m_w19_eq, fc=0.245, C_loc=C_LOC, f_fib=0.30)["EW_obs"]
+    ew_4395_local = blr_observables(m_w19_eq, fc=0.245, C_loc=C_LOC, f_fib=0.01)["EW_obs"]
+
+    print(f"  NGC 4395 (P05, 3.6e5 Msun, lam_Edd={Lbol_4395/L_edd(3.6e5):.4f} << 0.02; obs L_Ha=1.43-2.60e38):")
+    print(f"    Heavy-trunc ADAF (r_tr={m_p05_adaf['r_hot']:.0f} R_g): L_Ha(0.3)={0.3*C_LOC*CASEB_HA_COEFF*m_p05_adaf['Q_H0']:.2e}, fc_req(R13)={fc_p05_adaf_r13:.2f} (>1, FAILS)")
+    print(f"    Mild-trunc r_tr=30 R_g (L_2-10={m_p05_tr30['L_2_10']:.2e}): fc_req(R13)={fc_p05_tr30_r13:.3f}, fc_req(K99)={fc_p05_tr30_k99:.3f} (both <=1)")
+    print(f"  NGC 4395 (Woo+19, 9.1e3 Msun, obs tau=83+-14 min, obs FWHM=1003+-3 km/s):")
+    print(f"    Prev model at Phi=1e20 (md=0.047, Lbol={m_w19_raw['L_bol']:.2e}): R_ion={ob_w19_raw['R_ion_min']:.1f} min ({ob_w19_raw['R_ion_min']/83.0:.2f}x obs), FWHM={ob_w19_raw['fwhm_ion']:.1f} km/s (<500 cut!)")
+    print(f"    Fiber-dilution aperture bias (9.1e3 Msun, fc=0.245): EW_obs(f_fib=0.30, z~0.03)={ew_4395_z03:.1f} A vs EW_obs(f_fib=0.01, D=4.4 Mpc)={ew_4395_local:.1f} A")
+    assert abs(ob_w19_raw["R_ion_min"] - 314.3) < 1.0 and abs(ob_w19_raw["fwhm_ion"] - 445.8) < 1.0
+
+    # Non-dusty BLR formation thresholds (Nicastro 2000, Elitzur & Ho 2009) across mass & benchmarks
+    print("  Physical non-dusty BLR thresholds (Nicastro 2000 r_tr>6 & Elitzur & Ho 2009):")
+    for lM in [3.0, 4.0, 5.0, 8.0]:
+        th = blr_thresholds(10.0**lM, Z_sol=0.3)
+        print(f"    logM={lM:.1f}: Nicastro mdot_crit={th['md_nic_6']:.4f} | EH09 lam_crit={th['lam_eh09']:.2e} | BL18(Z=0.3) dust-free>{th['md_bl18_dustfree']:.4f}")
+    th_rgg = blr_thresholds(M_rgg, Z_sol=0.3)
+    th_p05 = blr_thresholds(3.6e5, Z_sol=0.5)
+    th_w19 = blr_thresholds(9.1e3, Z_sol=0.5)
+    print(f"    Benchmark margins vs EH09: RGG 118={lam_rgg/th_rgg['lam_eh09']:.0f}x above | NGC 4395(3.6e5)={(Lbol_4395/L_edd(3.6e5))/th_p05['lam_eh09']:.0f}x | NGC 4395(9.1e3)={(Lbol_4395/L_edd(9.1e3))/th_w19['lam_eh09']:.0f}x")
+
+    # -------------------------------------------------------------------------
+    # CHECK 5: Conditional Phi_H Sensitivity & Woo+19 NGC 4395 Lag Test (Request 2)
+    # -------------------------------------------------------------------------
+    print("\n[5] CONDITIONAL Phi_H SENSITIVITY & WOO+19 NGC 4395 LAG CALIBRATION (REQUEST 2)")
+    # 5a. Direct NGC 4395 lag calibration (tau = 83 +/- 14 min, Woo+19 arXiv:1905.00145)
+    R_83_cm = 83.0 * LM_TO_CM
+    R_69_cm = 69.0 * LM_TO_CM
+    R_97_cm = 97.0 * LM_TO_CM
+    f_fwhm_woo = 4.47 / (2.0 * math.sqrt(2.0 * math.log(2.0))) ** 2  # 0.806
+
+    md_c21_eq, m_c21_eq, _ = match_lbol(1.7e4, Lbol_4395, "qsosed")
+    md_c21_hi, m_c21_hi, _ = match_lbol(1.7e4, 9.9e40, "qsosed")
+    md_p05_bnt, m_p05_bnt, _ = match_lbol(3.6e5, Lbol_4395, "bare_nt")
+
+    ngc_lag_cases = [
+        ("Woo+19 (9.1e3, qsosed, Lbol=5.4e40)", m_w19_eq, 9.1e3),
+        ("Cho+21 (1.7e4, qsosed, Lbol=5.4e40)", m_c21_eq, 1.7e4),
+        ("Cho+21 (1.7e4, qsosed, Lbol=9.9e40)", m_c21_hi, 1.7e4),
+        ("P05    (3.6e5, bare_nt, 5.4e40)",     m_p05_bnt, 3.6e5),
     ]
-    deficits = {}
-    for name, M, Lbol, LHa_obs, Z in frado_cases:
+    phi_cal = {}
+    for label, ms, M_val in ngc_lag_cases:
+        ob20 = blr_observables(ms, fc=0.30, C_loc=C_LOC, Phi_BLR=1.0e20)
+        Phi_83 = ms["Q_H0"] / (4.0 * math.pi * (R_83_cm**2))
+        Phi_lo = ms["Q_H0"] / (4.0 * math.pi * (R_97_cm**2))
+        Phi_hi = ms["Q_H0"] / (4.0 * math.pi * (R_69_cm**2))
+        ob_cal = blr_observables(ms, fc=0.30, C_loc=C_LOC, Phi_BLR=Phi_83)
+        fwhm_woo_f = math.sqrt(G_CGS * (M_val * M_SUN) / (f_fwhm_woo * R_83_cm)) / 1.0e5
+        phi_cal[label] = Phi_83
+        print(f"  {label:36s}: R(Phi20)={ob20['R_ion_min']:5.1f} min ({ob20['R_ion_min']/83.0:.2f}x obs) | "
+              f"Phi(83+-14m)={Phi_83:.2e} [{Phi_lo:.2e}-{Phi_hi:.2e}] (log={math.log10(Phi_83):.2f}) | "
+              f"FWHM(f=1.075)={ob_cal['fwhm_ion']:.0f}, (f_Woo={f_fwhm_woo:.3f})={fwhm_woo_f:.0f} km/s")
+
+    # Compare against empirical Bentz+13 at Cho+20 observed lamL5100 = 5.75e39 AND at model disk lamL5100, plus R_sub
+    R_bentz_obs_all = (10.0 ** (1.527 + 0.533 * math.log10(5.75e39 / 1.0e44))) * 1440.0
+    R_bentz_obs_cln = (10.0 ** (1.554 + 0.546 * math.log10(5.75e39 / 1.0e44))) * 1440.0
+    R_bentz_w19_dsk = blr_observables(m_w19_eq, fc=0.245, C_loc=C_LOC)["R_bentz_disk_min"]
+    R_bentz_w19_tot = blr_observables(m_w19_eq, fc=0.245, C_loc=C_LOC)["R_bentz_tot_min"]
+    R_bentz_c21_dsk = blr_observables(m_c21_eq, fc=0.575, C_loc=C_LOC)["R_bentz_disk_min"]
+    R_bentz_c21_tot = blr_observables(m_c21_eq, fc=0.575, C_loc=C_LOC)["R_bentz_tot_min"]
+    R_sub_4395_min = (0.1 * math.sqrt(Lbol_4395 / 1.0e46) * PC_TO_CM) / LM_TO_CM
+    print(f"  NGC 4395 vs Bentz+13 & R_sub (obs tau_Ha = 83 +/- 14 min):")
+    print(f"    Bentz+13 at obs lamL5100=5.75e39 (Cho+20): All={R_bentz_obs_all:.1f} min ({R_bentz_obs_all/83.0:.2f}x obs, {math.log10(83.0/R_bentz_obs_all):+.2f} dex), "
+          f"Clean+ExtCorr={R_bentz_obs_cln:.1f} min ({R_bentz_obs_cln/83.0:.2f}x obs, {math.log10(83.0/R_bentz_obs_cln):+.2f} dex)")
+    print(f"    Bentz+13 at model disk (disk+neb): Woo+19={R_bentz_w19_dsk:.1f} ({R_bentz_w19_tot:.1f}) min | Cho+21={R_bentz_c21_dsk:.1f} ({R_bentz_c21_tot:.1f}) min")
+    print(f"    Dust-sublimation radius R_sub(L_bol=5.4e40) = {R_sub_4395_min:.1f} min ({R_sub_4395_min/83.0:.2f}x obs)")
+    assert abs(math.log10(83.0 / R_bentz_obs_cln) - (-0.48)) < 0.02
+
+    # 5b. Full Phi_H sensitivity grid: conditional log M_pinch, R_ion/R_Bentz, and virial mass offsets
+    Phi_w19 = phi_cal["Woo+19 (9.1e3, qsosed, Lbol=5.4e40)"]
+    Phi_c21 = phi_cal["Cho+21 (1.7e4, qsosed, Lbol=5.4e40)"]
+    print(f"\n  Conditional sensitivity to assumed BLR ionizing flux Phi_H (FWHM >= 500 km/s):")
+    print(f"  {'logPhi':>6} {'M_p(bnt.02)':>11} {'M_p(q.025)':>10} {'M_p(q.05)':>9} | {'R/Rb(M3)':>8} {'R/Rb(M4)':>8} {'R/Rb(M5)':>8} {'R/Rb(M8)':>8} | {'dM_R13(M4)':>10} {'dM_GH5(M4)':>10}")
+    pinch_map = {}
+    for logPhi in [18.0, 19.0, 20.0, math.log10(Phi_c21), 21.0, math.log10(Phi_w19), 22.0]:
+        Phi = 10.0**logPhi
+        lpb = optimize.brentq(lambda x: blr_observables(compute_sed(10.0**x, 0.0206, "bare_nt")[0], C_loc=C_LOC, Phi_BLR=Phi)["fwhm_ion"] - 500.0, 0.5, 7.5, xtol=1e-4)
+        lpq25 = optimize.brentq(lambda x: blr_observables(compute_sed(10.0**x, 0.025, "qsosed")[0], C_loc=C_LOC, Phi_BLR=Phi)["fwhm_ion"] - 500.0, 0.5, 7.5, xtol=1e-4)
+        lpq50 = optimize.brentq(lambda x: blr_observables(compute_sed(10.0**x, 0.050, "qsosed")[0], C_loc=C_LOC, Phi_BLR=Phi)["fwhm_ion"] - 500.0, 0.5, 7.5, xtol=1e-4)
+        pinch_map[round(logPhi, 2)] = (lpb, lpq25, lpq50)
+        obs_m = {}
+        for lM in [3, 4, 5, 8]:
+            ms, _ = compute_sed(10.0**lM, 0.20, "qsosed")
+            obs_m[lM] = blr_observables(ms, fc=0.30, C_loc=C_LOC, Phi_BLR=Phi)
+        print(f"  {logPhi:6.2f} {lpb:11.2f} {lpq25:10.2f} {lpq50:9.2f} | "
+              f"{obs_m[3]['R_ion_over_bentz_disk']:8.2f} {obs_m[4]['R_ion_over_bentz_disk']:8.2f} {obs_m[5]['R_ion_over_bentz_disk']:8.2f} {obs_m[8]['R_ion_over_bentz_disk']:8.2f} | "
+              f"{obs_m[4]['dlogM_R13']:+10.2f} {obs_m[4]['dlogM_GH05']:+10.2f}")
+
+    # Verify exact reviewer check: logPhi 19 -> 21 shifts logM_pinch(bare_nt, 0.0206) from 5.05 to 2.72
+    assert abs(pinch_map[19.0][0] - 5.05) < 0.02
+    assert abs(pinch_map[20.0][0] - 3.92) < 0.02
+    assert abs(pinch_map[21.0][0] - 2.72) < 0.02
+
+    # Empirical cross-check: Reines+13 single-epoch mass of NGC 4395 (Table 6: logL_Ha=38.15, FWHM=1288 -> logM=5.0)
+    logM_R13_4395 = 6.57 + 0.47 * (38.15 - 42.0) + 2.06 * math.log10(1288.0 / 1000.0)
+    print(f"  Empirical check (NGC 4395 Reines+13 Table 6): logM_R13={logM_R13_4395:.2f} vs Woo+19 (3.96, {logM_R13_4395-math.log10(9100):+.2f} dex) & Cho+21 (4.23, {logM_R13_4395-math.log10(17000):+.2f} dex)")
+
+    # -------------------------------------------------------------------------
+    # CHECK 6: Self-Consistent FRADO (Baskin & Laor 2018) Audit (Request 3)
+    # -------------------------------------------------------------------------
+    print("\n[6] SELF-CONSISTENT DUST-INFLATED FRADO (BASKIN & LAOR 2018) AUDIT (REQUEST 3)")
+    print("  (A) Physically self-consistent cases ONLY (0 < f_c,req <= 1; matched L_bol; verified primary L_Ha):")
+    print(f"  {'Benchmark / Model':41s} {'lamEdd':>6} {'lam*Z':>7} {'CF_BL18':>7} {'fc_req':>7} {'Deficit':>8}")
+
+    # Precompute exact matched models for consistent FRADO benchmarks
+    md_rgg_12e41, m_rgg_12e41, _ = match_lbol(5.0e4, 1.2e41, "bare_nt")
+    md_rgg_19e41, m_rgg_19e41, _ = match_lbol(5.0e4, 1.9e41, "qsosed")
+
+    consistent_frado = [
+        ("SMBH QSO anchor (1e8, qsosed, Z=5)",       1.0e8, anc["L_bol"],   LHa_GH05_a,   5.0, anc),
+        ("SMBH Seyfert 1 (1e8, qsosed, Z=1)",        1.0e8, anc["L_bol"],   LHa_GH05_a,   1.0, anc),
+        ("RGG 118 (5e4, bare_nt, Z=0.3)",            5.0e4, 4.0e40,         3.5e38,       0.3, m_rgg_bnt),
+        ("RGG 118 (5e4, bare_nt, Z=1.0 upper)",      5.0e4, 4.0e40,         3.5e38,       1.0, m_rgg_bnt),
+        ("RGG 118 (5e4, r_tr=36.6Rg, Z=0.3)",        5.0e4, 4.0e40,         3.5e38,       0.3, m_rgg_tr),
+        ("RGG 118 (5e4, r_tr=36.6Rg, Z=1.0)",        5.0e4, 4.0e40,         3.5e38,       1.0, m_rgg_tr),
+        ("RGG 118 (K_X=30, 1.2e41, bare_nt, Z=.3)",  5.0e4, 1.2e41,         3.5e38,       0.3, m_rgg_12e41),
+        ("RGG 118 (K_X=48, 1.9e41, qsosed, Z=.3)",   5.0e4, 1.9e41,         3.5e38,       0.3, m_rgg_19e41),
+        ("NGC 4395 Woo19 (9.1e3, qsosed, R13 Ha)",   9.1e3, 5.4e40,         LHa_4395_R13, 0.5, m_w19_eq),
+        ("NGC 4395 Woo19 (9.1e3, qsosed, K99 Ha)",   9.1e3, 5.4e40,         LHa_4395_K99, 0.5, m_w19_eq),
+        ("NGC 4395 Cho21 (1.7e4, qsosed, R13 Ha)",   1.7e4, 5.4e40,         LHa_4395_R13, 0.5, m_c21_eq),
+        ("NGC 4395 Cho21 (1.7e4, 9.9e40, K99 Ha)",   1.7e4, 9.9e40,         LHa_4395_K99, 0.5, m_c21_hi),
+        ("NGC 4395 P05 (3.6e5, bare_nt, R13 Ha)",    3.6e5, 5.4e40,         LHa_4395_R13, 0.5, m_p05_bnt),
+        ("NGC 4395 P05 (3.6e5, bare_nt, K99 Ha)",    3.6e5, 5.4e40,         LHa_4395_K99, 0.5, m_p05_bnt),
+        ("NGC 4395 P05 (3.6e5, r_tr=30Rg, R13)",     3.6e5, 5.4e40,         LHa_4395_R13, 0.5, m_p05_tr30),
+        ("NGC 4395 P05 (3.6e5, r_tr=30Rg, K99)",     3.6e5, 5.4e40,         LHa_4395_K99, 0.5, m_p05_tr30),
+    ]
+    frado_def = {}
+    for name, M, Lbol, LHa_obs, Z, msed in consistent_frado:
         lam_edd = Lbol / L_edd(M)
-        _, _, cf_s, cf_d = bl18_covering_factor(M, Lbol, Z_sol=Z, eps=ETA_SCHW_INF)
-        msed, _ = compute_sed(M, max(lam_edd, 1e-4), state="qsosed" if lam_edd > 0.021 else "bare_nt")
-        Q_scaled = msed["Q_H0"] * (Lbol / msed["L_bol"])
-        fc_req = LHa_obs / (C_LOC * CASEB_HA_COEFF * Q_scaled)
+        _, _, _, cf_d = bl18_covering_factor(M, Lbol, Z_sol=Z, eps=ETA_SCHW_INF)
+        fc_req = LHa_obs / (C_LOC * CASEB_HA_COEFF * msed["Q_H0"])
+        assert 0.0 < fc_req <= 1.0, f"Unphysical fc_req={fc_req} in {name}"
         ratio = fc_req / cf_d
-        deficits[name] = ratio
-        print(f"  {name:28s}: lam={lam_edd:.4f}, lam*Z={lam_edd*Z:.5f} (dust-free>0.025) | "
-              f"CF_BL18(dyn)={cf_d:.4f} vs req f_c={fc_req:.3f} -> deficit={ratio:6.1f}x")
-    assert deficits["RGG 118 (Z=0.3 Zsun)"] > 100.0
-    assert deficits["RGG 118 (Z=1.0 Zsun upper)"] > 50.0
-    assert deficits["NGC 4395 (P05, 3.6e5, Z=.5)"] > 100.0
-    assert deficits["SMBH QSO (BL18 fid, Z=5)"] < 2.0  # BL18 works cleanly for SMBH quasars!
+        frado_def[name] = (fc_req, cf_d, ratio)
+        print(f"  {name:41s} {lam_edd:6.4f} {lam_edd*Z:7.4f} {cf_d:7.4f} {fc_req:7.3f} {ratio:7.1f}x")
 
-    # Also test NGC 4395 optical 5100 A disk budget (Cho+ 2020 observed lamL5100 = 5.75e39 erg/s)
-    r_4395_woo, _ = compute_sed(9.1e3, 0.047, state="qsosed")
-    r_4395_p05, _ = compute_sed(3.6e5, 0.0012, state="bare_nt")
-    L51_woo_tot = r_4395_woo["lamL5100"] + 0.30 * C_NEB_5100 * r_4395_woo["Q_H0"]
-    print(f"\n  NGC 4395 5100 A disk consistency check (Cho+ 2020 obs lamL5100 = 5.75e39 erg/s):")
-    print(f"    M=9.1e3 Msun (Woo+19, md=0.047): disk={r_4395_woo['lamL5100']:.2e}, disk+neb={L51_woo_tot:.2e} ({5.75e39/L51_woo_tot:.1f}x below obs!)")
-    print(f"    M=3.6e5 Msun (P05/dB15, md=0.0012): bare_NT disk={r_4395_p05['lamL5100']:.2e} ({5.75e39/r_4395_p05['lamL5100']:.1f}x of obs)")
-    assert 5.75e39 / L51_woo_tot > 8.0
+    assert frado_def["SMBH QSO anchor (1e8, qsosed, Z=5)"][2] < 1.5
+    assert frado_def["RGG 118 (5e4, bare_nt, Z=0.3)"][2] > 100.0
+    assert frado_def["NGC 4395 P05 (3.6e5, bare_nt, R13 Ha)"][2] > 20.0
+    assert frado_def["NGC 4395 Woo19 (9.1e3, qsosed, R13 Ha)"][2] > 80.0
 
-    # -------------------------------------------------------------------------
-    # CHECK 5: Unified BLR Phase Diagram & Kinematic-Thermal Pinch-Off Theorem
-    # -------------------------------------------------------------------------
-    print("\n[5] BLR FORMATION THRESHOLDS & KINEMATIC-THERMAL PINCH-OFF MASS M_pinch")
-    print(f"  {'logM':>4} {'ADAF':>7} {'Nic(6)':>7} {'EH09':>9} {'BL18(.3)':>8} {'kin500_sub':>10} {'kin500_ion':>10} {'kin300_ion':>10} {'EW_obs_kin':>10}")
-    kin_500_ion = {}
-    kin_500_sub = {}
-    for logM in [3.0, 3.5, 3.8, 4.0, 4.3, 4.6, 5.0, 6.0, 8.0]:
-        M = 10.0**logM
-        th = blr_thresholds(M, Z_sol=0.3)
+    print("\n  (B) Explicitly excluded inconsistent cases (ionizing-continuum shortfall f_c,req > 1; NOT quoted as FRADO deficits):")
+    excluded_cases = [
+        ("RGG 118 heavy-trunc ADAF (r_tr=184 Rg)",          m_rgg_adaf, 3.5e38),
+        ("NGC 4395 P05 heavy-trunc ADAF (R13 Ha)",          m_p05_adaf, LHa_4395_R13),
+        ("NGC 4395 P05 heavy-trunc ADAF (K99 Ha)",          m_p05_adaf, LHa_4395_K99),
+        ("NGC 4395 Cho21 (5.4e40 qsosed + K99 high-state)", m_c21_eq,   LHa_4395_K99),
+    ]
+    for name, msed, LHa_obs in excluded_cases:
+        fc_req = LHa_obs / (C_LOC * CASEB_HA_COEFF * msed["Q_H0"])
+        assert fc_req > 1.0
+        print(f"    EXCLUDED: {name:50s} -> fc_req = {fc_req:.2f} (> 1, ionizing shortfall / state mismatch)")
 
-        def solve_kin(v_cut, which):
-            def fn(log_md):
-                md = 10.0**log_md
-                st = "agnslim" if md > 1.0 else ("qsosed" if md > 0.021 else "bare_nt")
-                m_s, _ = compute_sed(M, md, state=st)
-                return blr_observables(m_s, C_loc=C_LOC)[f"fwhm_{which}"] - v_cut
-            if fn(-4.0) < 0:
-                return 1e-4
-            if fn(1.0) > 0:
-                return 10.0
-            return 10.0 ** optimize.brentq(fn, -4.0, 1.0, xtol=1e-3)
-
-        k500_s = solve_kin(500.0, "sub")
-        k500_i = solve_kin(500.0, "ion")
-        k300_i = solve_kin(300.0, "ion")
-        kin_500_ion[logM] = k500_i
-        kin_500_sub[logM] = k500_s
-
-        # Host-diluted EW_obs evaluated right at the upper kinematic edge md = k500_i
-        st_ev = "agnslim" if k500_i > 1.0 else ("qsosed" if k500_i > 0.0205 else "adaf")
-        m_ev, _ = compute_sed(M, k500_i, state=st_ev)
-        ew_edge = blr_observables(m_ev, fc=0.30, C_loc=C_LOC)["EW_obs"]
-        print(f"  {logM:4.1f} {th['md_adaf_kd18']:7.4f} {th['md_nic_6']:7.4f} {th['lam_eh09']:9.2e} "
-              f"{th['md_bl18_dustfree']:8.4f} {k500_s:10.4f} {k500_i:10.4f} {k300_i:10.4f} {ew_edge:9.1f}A")
-
-    # Exact pinch-off mass M_pinch where md_kin(500 km/s) intersects ADAF truncation md = 0.02
-    def pinch_fn(logM, which="ion", md_floor=0.02, v_cut=500.0):
-        M = 10.0**logM
-        m_s, _ = compute_sed(M, md_floor, state="qsosed" if md_floor > 0.021 else "bare_nt")
-        return blr_observables(m_s, C_loc=C_LOC)[f"fwhm_{which}"] - v_cut
-
-    logM_pinch_ion = optimize.brentq(lambda x: pinch_fn(x, "ion", 0.0206, 500.0), 3.0, 5.5, xtol=1e-3)
-    logM_pinch_sub = optimize.brentq(lambda x: pinch_fn(x, "sub", 0.0206, 500.0), 3.0, 5.5, xtol=1e-3)
-    logM_pinch_t11 = optimize.brentq(lambda x: pinch_fn(x, "ion", 0.010, 500.0), 3.0, 5.5, xtol=1e-3)
-    # Joint kinematic (FWHM >= 500) + SDSS host-dilution (EW_obs >= 10 A) apex mass:
-    def apex_fn(logM, ew_min=10.0):
-        M = 10.0**logM
-        # At maximum kinematically allowed mdot (FWHM = 500), what is EW_obs?
-        def fn_md(log_md):
-            md = 10.0**log_md
-            m_s, _ = compute_sed(M, md, state="qsosed" if md > 0.021 else "bare_nt")
-            return blr_observables(m_s, C_loc=C_LOC)["fwhm_ion"] - 500.0
-        md_k = 10.0 ** optimize.brentq(fn_md, -4.0, 1.0, xtol=1e-3)
-        m_s, _ = compute_sed(M, md_k, state="qsosed" if md_k > 0.021 else "bare_nt")
-        return blr_observables(m_s, fc=0.30, C_loc=C_LOC)["EW_obs"] - ew_min
-
-    logM_apex_ew10 = optimize.brentq(lambda x: apex_fn(x, 10.0), 3.0, 5.5, xtol=1e-3)
-    logM_apex_ew25 = optimize.brentq(lambda x: apex_fn(x, 25.0), 3.0, 5.5, xtol=1e-3)
-    print(f"\n  Pinch-off mass (FWHM>=500 & thin-disk mdot>=0.02): log(M_pinch/Msun) = {logM_pinch_ion:.2f} (R_ion) / {logM_pinch_sub:.2f} (R_sub)")
-    print(f"  Pinch-off mass (FWHM>=500 & Trump+11 mdot>=0.01):  log(M_pinch/Msun) = {logM_pinch_t11:.2f} (R_ion)")
-    print(f"  Kinematic+Host-Dilution wedge apex (FWHM>=500):    log(M_apex/Msun)  = {logM_apex_ew10:.2f} (EW_obs>=10 A), {logM_apex_ew25:.2f} (EW_obs>=25 A)")
-    print(f"  Published empirical floor: Wasleske & Baldassare (2024) logM >= 4.6; Guo+ (2026) only 4/1360 with logM < 5.0!")
-    assert 3.5 < logM_pinch_ion < 4.1 and 3.8 < logM_pinch_sub < 4.2
-    assert 4.0 < logM_apex_ew10 < 4.7
+    # 6c. NGC 4395 5100 A continuum budget audit across all 3 mass estimates
+    print(f"\n  (C) NGC 4395 5100 A optical continuum budget vs Cho+20 obs lamL5100 = 5.75e39 erg/s:")
+    for label, ms, fc_use in [
+        ("Woo+19 (9.1e3, qsosed)", m_w19_eq, frado_def["NGC 4395 Woo19 (9.1e3, qsosed, R13 Ha)"][0]),
+        ("Cho+21 (1.7e4, qsosed)", m_c21_eq, frado_def["NGC 4395 Cho21 (1.7e4, qsosed, R13 Ha)"][0]),
+        ("P05 (3.6e5, bare_nt)",   m_p05_bnt, frado_def["NGC 4395 P05 (3.6e5, bare_nt, R13 Ha)"][0]),
+    ]:
+        L51_neb = fc_use * C_NEB_5100 * ms["Q_H0"]
+        L51_tot = ms["lamL5100"] + L51_neb
+        print(f"    {label:24s}: disk={ms['lamL5100']:.2e}, neb(fc={fc_use:.2f})={L51_neb:.2e}, tot={L51_tot:.2e} ({5.75e39/L51_tot:.1f}x below obs)")
 
     # -------------------------------------------------------------------------
-    # CHECK 6: Broad H-alpha EWs, Nebular Continuum Crossover & SMBH Diagnostic Biases
+    # CHECK 7: Broad H-alpha EWs, Nebular Crossover & Conditional Diagnostic Audit
     # -------------------------------------------------------------------------
-    print("\n[6] BROAD H-ALPHA EWs, NEBULAR CROSSOVER & SMBH DIAGNOSTIC BIAS AUDIT (qsosed)")
-    print(f"  {'logM':>4} {'mdot':>5} {'K5100':>6} {'L65n/d':>6} {'EW_dsk':>7} {'EW_d+n':>7} {'EW_FRD':>6} {'EW_obs':>6} {'Ri/Rbz':>6} {'dM_R13':>7} {'dM_FRD':>7} {'dM_GH5':>7} {'d_aox':>6}")
-    biases = {}
+    print("\n[7] BROAD H-ALPHA EWs, NEBULAR CROSSOVER & CONDITIONAL SMBH DIAGNOSTIC AUDIT (qsosed)")
+    print(f"  {'logM':>4} {'mdot':>5} {'K5100':>6} {'L65n/d':>6} {'EW_dsk':>6} {'EW_d+n':>6} {'EW_FRD':>6} {'EW_obs':>6} | "
+          f"{'Ri/Rb(20)':>9} {'Ri/Rb(cal)':>10} {'dR13(20)':>8} {'dR13(cal)':>9} {'dR13_FRD':>8} {'dGH5(20)':>8} {'daox17':>6}")
+    diag_out = {}
     for logM in [3.0, 4.0, 4.6, 5.0, 6.0, 8.0]:
         M = 10.0**logM
         Z = 0.3 if logM <= 5.5 else 1.0
         for md in [0.05, 0.20, 1.0]:
             ms, _ = compute_sed(M, md, state="qsosed")
-            ob = blr_observables(ms, fc=0.30, C_loc=C_LOC)
+            ob20 = blr_observables(ms, fc=0.30, C_loc=C_LOC, Phi_BLR=1.0e20)
+            obcal = blr_observables(ms, fc=0.30, C_loc=C_LOC, Phi_BLR=Phi_w19)
             _, _, _, cf_frd = bl18_covering_factor(M, ms["L_bol"], Z_sol=Z, eps=ETA_SCHW_INF)
-            ob_frd = blr_observables(ms, fc=cf_frd, C_loc=C_LOC)
+            ob_frd = blr_observables(ms, fc=cf_frd, C_loc=C_LOC, Phi_BLR=1.0e20)
             logL2500 = math.log10(ms["Lnu2500"])
-            aox_LR = 0.3838 * ((25.0 + 0.633 * (logL2500 - 25.0) - 1.959) - logL2500)
-            d_aox = ms["alpha_ox"] - aox_LR
-            biases[(logM, md)] = (ob, ob_frd, ms, d_aox)
-            print(f"  {logM:4.1f} {md:5.2f} {ms['K5100']:6.1f} {ob['L65_neb_over_disk']:6.2f} "
-                  f"{ob['EW_disk']:7.0f} {ob['EW_disk_neb']:7.0f} {ob_frd['EW_disk_neb']:6.1f} {ob['EW_obs']:6.1f} "
-                  f"{ob['R_ion_over_bentz_disk']:6.2f} {ob['dlogM_R13']:+7.2f} {ob_frd['dlogM_R13']:+7.2f} {ob['dlogM_GH05']:+7.2f} {d_aox:+6.2f}")
+            aox_LR17 = 0.3838 * ((25.0 + 0.633 * (logL2500 - 25.0) - 1.959) - logL2500)
+            d_aox = ms["alpha_ox"] - aox_LR17
+            diag_out[(logM, md)] = (ob20, obcal, ob_frd, ms, d_aox)
+            print(f"  {logM:4.1f} {md:5.2f} {ms['K5100']:6.1f} {ob20['L65_neb_over_disk']:6.2f} "
+                  f"{ob20['EW_disk']:6.0f} {ob20['EW_disk_neb']:6.0f} {ob_frd['EW_disk_neb']:6.1f} {ob20['EW_obs']:6.1f} | "
+                  f"{ob20['R_ion_over_bentz_disk']:9.2f} {obcal['R_ion_over_bentz_disk']:10.2f} "
+                  f"{ob20['dlogM_R13']:+8.2f} {obcal['dlogM_R13']:+9.2f} {ob_frd['dlogM_R13']:+8.2f} {ob20['dlogM_GH05']:+8.2f} {d_aox:+6.2f}")
 
-    # Solve exact nebular-continuum crossover mass M_neb where L65_neb = L65_disk (at mdot=0.20, fc=0.30)
-    def neb_cross(logM):
-        ms, _ = compute_sed(10.0**logM, 0.20, state="qsosed")
-        return blr_observables(ms, fc=0.30, C_loc=C_LOC)["L65_neb_over_disk"] - 1.0
-    logM_neb = optimize.brentq(neb_cross, 2.5, 6.0, xtol=1e-3)
-    print(f"\n  BLR nebular-continuum overtaking mass (L65_neb = L65_disk at md=0.2, fc=0.3): log(M_neb/Msun) = {logM_neb:.2f}")
-    assert 3.8 < logM_neb < 4.6
-
-    # Check Plat+ (2026) L_acc / L_Ha scatter across logM in [5, 8], mdot in [0.05, 10] at fixed f_c=0.40
+    logM_neb = optimize.brentq(lambda lM: blr_observables(compute_sed(10.0**lM, 0.20, "qsosed")[0], fc=0.30, C_loc=C_LOC)["L65_neb_over_disk"] - 1.0, 2.5, 6.0, xtol=1e-3)
     lbol_lha_vals = []
     for M in [1e5, 1e6, 1e8]:
         for st, md in [("qsosed", 0.05), ("qsosed", 0.2), ("qsosed", 1.0), ("agnslim", 3.0), ("agnslim", 10.0)]:
             ms, _ = compute_sed(M, md, state=st)
-            ob = blr_observables(ms, fc=0.40, C_loc=C_LOC)
-            lbol_lha_vals.append(math.log10(ob["Lbol_LHa"]))
+            lbol_lha_vals.append(math.log10(blr_observables(ms, fc=0.40, C_loc=C_LOC)["Lbol_LHa"]))
     span_plat = max(lbol_lha_vals) - min(lbol_lha_vals)
-    print(f"  L_bol/L_Ha log10 span across 10^5-10^8 Msun & mdot=0.05-10 (fixed fc=0.4): {span_plat:.2f} dex (Plat+26 fixed-Z: ~0.4 dex!)")
-    assert 0.25 < span_plat < 0.70
-
-    # Verify Reines+13 SED invariance (<0.20 dex) vs Bentz+13 breakdown (>0.55 dex) vs FRADO bias (<-0.65 dex)
-    assert abs(biases[(4.0, 0.20)][0]["dlogM_R13"]) < 0.20
-    assert math.log10(biases[(4.0, 0.20)][0]["R_ion_over_bentz_disk"]) > 0.75
-    assert biases[(4.0, 0.20)][1]["dlogM_R13"] < -0.65
+    print(f"\n  BLR nebular-continuum overtaking mass (L65_neb=L65_disk at md=0.2, fc=0.3): log(M_neb/Msun) = {logM_neb:.2f}")
+    print(f"  L_bol/L_Ha log10 span across 10^5-10^8 Msun & mdot=0.05-10 (fixed fc=0.4): {span_plat:.2f} dex (Plat+26: ~0.4 dex)")
+    assert 3.8 < logM_neb < 4.6 and 0.25 < span_plat < 0.70
+    assert abs(diag_out[(4.0, 0.20)][0]["dlogM_R13"]) < 0.20
+    assert diag_out[(4.0, 0.20)][1]["dlogM_R13"] > 0.50  # NGC 4395-calibrated Phi_H shifts R13 upward!
 
     # -------------------------------------------------------------------------
-    # CHECK 7: Statistical Audit of Wasleske & Baldassare (2024) 733-Dwarf Catalog
+    # CHECK 8: Statistical Audit of Wasleske & Baldassare (2024) 733-Dwarf Catalog
     # -------------------------------------------------------------------------
-    print("\n[7] STATISTICAL AUDIT OF WASLESKE & BALDASSARE (2024, arXiv:2405.20312; N=733)")
-    # Exact counts extracted from published galaxy_classes_table.csv (N=733, 674 w/ spectra, 25 broad-line):
-    N_TOT = 733
-    N_BL = 25
+    print("\n[8] STATISTICAL AUDIT OF WASLESKE & BALDASSARE (2024, arXiv:2405.20312; N=733)")
+    N_TOT, N_BL = 733, 25
     N_NONBL = N_TOT - N_BL
     wb24_counts = {
-        "BPT (AGN+Comp)":     (268, 20),
-        "[O I] (Sey+LIN)":    (306, 21),
-        "[S II] (Sey+LIN)":   (351, 18),
-        "He II (AGN+Comp)":   (361, 18),
-        "WISE IR":            (201, 15),
-        "X-ray":              (51,  10),
-        "Variability":        (155,  3),
+        "BPT (AGN+Comp)":   (268, 20),
+        "[O I] (Sey+LIN)":  (306, 21),
+        "[S II] (Sey+LIN)": (351, 18),
+        "He II (AGN+Comp)": (361, 18),
+        "WISE IR":          (201, 15),
+        "X-ray":            (51,  10),
+        "Variability":      (155,  3),
     }
-    print(f"  Broad-line fraction: {N_BL}/{N_TOT} ({100*N_BL/N_TOT:.2f}% all; {100*N_BL/674:.2f}% of 674 spectra), all M_BH >= 10^4.6 Msun.")
+    print(f"  Broad-line fraction: {N_BL}/{N_TOT} ({100*N_BL/N_TOT:.2f}% all; {100*N_BL/674:.2f}% of 674 spectra), empirical logM >= 4.6.")
     odds_results = {}
     for diag, (tot, bl_ov) in wb24_counts.items():
         nonbl_ov = tot - bl_ov
@@ -727,19 +884,18 @@ def main():
         odds_results[diag] = (or_val, p_val)
         print(f"  {diag:18s}: total={tot:3d} ({100*tot/N_TOT:4.1f}%) | BL={bl_ov:2d}/25 ({100*bl_ov/N_BL:4.1f}%) vs non-BL={nonbl_ov:3d}/708 ({100*nonbl_ov/N_NONBL:4.1f}%) | OR={or_val:5.2f}, p={p_val:.2e}")
 
-    # McNemar's test: He II (361) vs BPT (268), overlap=215 -> HeII-only=146, BPT-only=53
     he_only, bpt_only = 146, 53
     mcnemar_chi2 = ((he_only - bpt_only) ** 2) / (he_only + bpt_only)
     mcnemar_p = float(stats.chi2.sf(mcnemar_chi2, df=1))
     print(f"  He II vs BPT McNemar test: HeII-only={he_only} vs BPT-only={bpt_only} -> chi2={mcnemar_chi2:.2f}, p={mcnemar_p:.2e}")
     assert odds_results["X-ray"][0] > 10.0 and odds_results["X-ray"][1] < 1e-5
     assert odds_results["BPT (AGN+Comp)"][0] > 7.0 and odds_results["BPT (AGN+Comp)"][1] < 1e-5
-    assert odds_results["Variability"][0] < 1.0  # Variability selects lower-mdot/corona-weak regime!
+    assert odds_results["Variability"][0] < 1.0
     assert mcnemar_chi2 > 40.0 and mcnemar_p < 1e-10
 
-    print("\n" + "=" * 84)
+    print("\n" + "=" * 90)
     print(f"ALL VERIFICATION ASSERTIONS PASSED in {time.time() - t0:.2f} s.")
-    print("=" * 84)
+    print("=" * 90)
 
 
 if __name__ == "__main__":

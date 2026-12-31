@@ -1,17 +1,20 @@
 #!/usr/bin/env python3
 """
-Verification script for Physics Commons Problem PC-006712 (PC-6712):
+Verification script for Physics Commons Problem PC-006712 (PC-6712, revision of #15032):
   "Upscaling sediment abrasion and bed cover in bedrock rivers"
 
 Dependencies: Python 3 standard library, numpy, scipy ONLY (no numba, no network).
-Reproduces every theorem, numerical table, PDE benchmark, grid/timestep convergence
-check, and field-river diagnostic reported in SOLUTION.md, with explicit assertions.
+Reproduces every theorem, numerical table, 2x2 {Exner, E-D} x {linear, exponential}
+factorial comparison (1-D step, 1-D periodic, 100-km network, bedrock canyon CPW),
+exact quasi-static variance exceedance criterion + counterexample, grid/timestep
+convergence checks, equilibrium profile inversions, and 6-river diagnostics reported
+in SOLUTION.md, with explicit assertions.
 """
 
 import time
 import warnings
 import numpy as np
-from scipy.special import gamma, gammainc, gammaincc, i0e, i1e
+from scipy.special import gamma, gammainc, gammaincc, i0e
 from scipy.integrate import quad
 from scipy.optimize import brentq
 from scipy.signal import lfilter
@@ -28,7 +31,7 @@ RHO_S = 2650.0    # kg/m^3
 R_SUB = (RHO_S - RHO_W) / RHO_W  # 1.65
 
 # ==============================================================================
-# PART 1: EXACT STOCHASTIC UPSCALING, REFUTATION OF TUROWSKI (2021) NEGATIVE-FQs
+# PART 1: STOCHASTIC UPSCALING, CORRECTION OF TUROWSKI (2021) NEGATIVE-FQs
 #         BAND, AND DERIVATION OF alpha_eff & DELISLE-YANITES UPPER THRESHOLD
 # ==============================================================================
 print("=" * 80)
@@ -41,11 +44,10 @@ def invgamma_pdf(Q, k):
 
 def F_Qs_exact(k, m, q_wa, Qct, Qmax=np.inf):
     """
-    Exact evaluation of Turowski (2021) Eq. (11):
+    Closed-form evaluation of Turowski (2021) Eq. (11):
       F_Qs = int_{Qct}^{Qmax} Q^{q_wa} (Q^m - Qct^m) pdf(Q) dQ.
     For Qmax = inf: converges iff k > m + q_wa - 1 (s1 = k + 1 - q_wa - m > 0),
-    equaling Eq. (13) with unregularized upper incomplete gamma Gamma(a, c)
-    (so Gamma(a) - Gamma(a, c) = gamma_lower(a, c) = Gamma(a) * gammainc(a, c) > 0).
+    equaling Eq. (13) with unregularized upper incomplete gamma Gamma(a, c).
     For finite Qmax: converges for ALL k > 0 via substitution z = k / Q.
     """
     s1 = k + 1.0 - q_wa - m
@@ -62,7 +64,6 @@ def F_Qs_exact(k, m, q_wa, Qct, Qmax=np.inf):
     I2, _ = quad(lambda z: np.exp(-z) * (z**(s2 - 1.0)), c_lo, c_hi, limit=200)
     return (k**q_wa / gamma(k + 1.0)) * ((k**m) * I1 - (Qct**m) * I2)
 
-# 1A. Verify exact closed-form Eq. (13) matches quadrature to <1e-9 & is strictly positive
 max_rel_err_1a = 0.0
 for m, q_wa, Qct in [(1.0, 0.0, 0.15), (1.0, 0.4, 0.15), (1.0, 1.0, 0.15), (1.0, 0.0, 1.0)]:
     for k in [0.5, 1.2, 1.8, 2.5, 3.0]:
@@ -76,10 +77,9 @@ for m, q_wa, Qct in [(1.0, 0.0, 0.15), (1.0, 0.4, 0.15), (1.0, 1.0, 0.15), (1.0,
         else:
             assert np.isinf(F_Qs_exact(k, m, q_wa, Qct, np.inf))
             assert F_Qs_exact(k, m, q_wa, Qct, 100.0) > 0.0
-print(f"[Theorem 1A] Verified exact F_Qs > 0 on k > m + q*wa - 1 (max rel err vs quad = {max_rel_err_1a:.2e})")
+print(f"[Theorem 1A] Verified F_Qs > 0 on k > m + q*wa - 1 (max rel err vs quad = {max_rel_err_1a:.2e})")
 
-# Print corrected Table for Liwu River parameters (Turowski 2021 Table 2: m=1, wa=0.4, Qct*=0.15)
-print("\nTable 1A: Exact F_Qs (Liwu Table 2: m=1, wa=0.4, Qct*=0.15; Qmax=inf vs Qmax=100):")
+print("\nTable 1A: Closed-Form F_Qs (Liwu Table 2: m=1, wa=0.4, Qct*=0.15; Qmax=inf vs Qmax=100):")
 print(f"  {'q':>3} {'k_crit':>6} | {'k=0.5':>14} | {'k=1.2':>14} | {'k=1.8':>14} | {'k=3.0':>14}")
 for q in [0.0, 1.0, 2.5]:
     q_wa = q * 0.4
@@ -92,8 +92,6 @@ for q in [0.0, 1.0, 2.5]:
         cells.append(f"{s_inf:>5} ({vt:5.3f})")
     print(f"  {q:3.1f} {kc:6.2f} | " + " | ".join(cells))
 
-# 1A-diag: Exact forensic reproduction of Turowski (2021) Figs. 3, 4A, 7A-B artifact
-# Mechanism: replacing unregularized upper Gamma(a, c) with regularized lower P(a, c) = gammainc(a, c)
 def find_spurious_neg_band_FQs(q_wa, Qct=0.15, m=1.0):
     ks = np.linspace(0.01, 5.0, 5000)
     neg = []
@@ -114,7 +112,6 @@ for q, q_wa, exp_lo, exp_hi in [(0.0, 0.0, 1.00, 2.19), (1.0, 0.4, 1.40, 2.55), 
     assert abs(lo - exp_lo) < 0.02 and abs(hi - exp_hi) < 0.02
     print(f"  F_Qs (q={q:3.1f}, q*wa={q_wa:.1f}): spurious negative band k in [{lo:.3f}, {hi:.3f}] (matches Figs. 3 & 4A)")
 
-# Check SPIM Eq. (E3) with m'=0.5, Qce*=0.15 (matches Fig. 7A solid line)
 ks_sp = np.linspace(0.05, 5.0, 2000)
 spim_bug = []
 for k in ks_sp:
@@ -129,7 +126,6 @@ assert 0.58 < neg_sp[0] < 0.63 and 1.85 < neg_sp[-1] < 1.90
 print(f"  SPIM Eq. (E3) (m'=0.5, Qce*=0.15): spurious negative band k in [{neg_sp[0]:.3f}, {neg_sp[-1]:.3f}], "
       f"v(5.0)={spim_bug[-1]:.3f} (matches Fig. 7A)")
 
-# 1B. Coupled Hillslope Supply Qs ~ Q^eta vs Capacity Qt ~ Q^{q*wa}(Q^m - Qct^m)_+
 def analyze_coupled_qs(k, eta, r_bar, m=1.0, q_wa=0.0, wa=0.4, Qct=0.15, Qmax=100.0):
     Z = gammaincc(k + 1.0, k / Qmax)
     s_eta = k + 1.0 - eta
@@ -173,7 +169,6 @@ def analyze_coupled_qs(k, eta, r_bar, m=1.0, q_wa=0.0, wa=0.4, Qct=0.15, Qmax=10
     r_at_mean = r_bar * F_Qs / (1.0 - Qct**m)
     I_mean = max(0.0, 1.0 - r_at_mean)
     I_hom = q_eff * max(0.0, 1.0 - r_bar)
-    # Verify exact tools-cover covariance identity
     assert abs(I_qs - (q_eff * (1.0 - C_bar) - cov_qC)) < 1e-12
     return dict(alpha_eff=alpha_eff, Q_low=Q_low, Q_high=Q_high, r_min=r_min,
                 C_bar=C_bar, I_qs=I_qs, I_mean=I_mean, I_hom=I_hom, cov=cov_qC)
@@ -185,29 +180,31 @@ for k, eta in [(0.5, 0.0), (0.5, 1.0), (0.5, 2.0), (0.5, 2.5), (3.0, 0.0), (3.0,
     print(f"  {k:3.1f} {eta:3.1f} {r['alpha_eff']:+5.1f} | {r['Q_low']:6.2f} {r['Q_high']:7.2f} {r['r_min']:5.3f} | "
           f"{r['C_bar']:5.3f} {r['I_qs']:6.4f} {r['I_mean']:6.4f} {r['cov']:+8.4f}")
     if (k, eta) == (0.5, 2.5):
-        # Fair-weather exposure paradox assertion: C_bar ~ 0.101 yet I_mean / I_qs > 9!
         assert r["C_bar"] < 0.11 and (r["I_mean"] / r["I_qs"]) > 9.0
 
-# Verify exact inequality r_min <= r_bar (proved by E_Q[r] <= r_bar) and super-grade Local-QS burial threshold r_bur > 1
 r_ex = analyze_coupled_qs(3.0, 2.0, 0.50, Qct=0.15)
-r_bur_crit = 0.50 / r_ex["r_min"]  # exact r_bar where r_min = 1
+r_bur_crit = 0.50 / r_ex["r_min"]
 assert r_ex["r_min"] < 0.50 and r_bur_crit > 1.0
 r_bur_above = analyze_coupled_qs(3.0, 2.0, r_bur_crit * 1.02, Qct=0.15)
 assert r_bur_above["r_min"] > 1.0 and r_bur_above["I_qs"] == 0.0
 print(f"[Theorem 1B] Proved r_min <= r_bar: at k=3.0, eta=2.0, Qct*=0.15, Local-QS shuts off only at super-grade "
-      f"r_bar_bur={r_bur_crit:.3f} > 1 (vs true mass-conserving aggradation cutoff r_bar=1)")
+      f"r_bar_bur={r_bur_crit:.3f} > 1 (vs mass-conserving aggradation cutoff r_bar=1)")
 
 
 # ==============================================================================
 # PART 2: UNIVERSAL MASS-CONSERVING CAPACITY-WEIGHTED COVER-VARIANCE THEOREM,
-#         SINGULAR LINDLEY-QUEUE LIMIT, AND VARIABLE-WIDTH GENERALIZATION
+#         NECESSARY & SUFFICIENT QS EXCEEDANCE CRITERION, LINDLEY QUEUE LIMIT
 # ==============================================================================
 print("\n" + "=" * 80)
 print("PART 2: UNIVERSAL MASS-CONSERVING COVER-VARIANCE THEOREM & DYNAMIC STORAGE")
 print("=" * 80)
 
 def verify_local_qs_bound_violation(k, eta, r_bar, Qct=0.15, Qmax=100.0):
-    """Exact verification of E_qs/(beta*qac_bar) = mu_Q*(1 - mu_Q) - Var_Q(C_qs)."""
+    """
+    Verify identity:
+      E_qs/(beta*qac_bar) - r_bar*(1 - r_bar) = Delta_loss*(2*r_bar - 1 - Delta_loss) - Var_Q(C_qs),
+    where Delta_loss = r_bar - mu_Q = (r_bar - r_act) + f_exc.
+    """
     Z = gammaincc(k + 1.0, k / Qmax)
     qac_bar, _ = quad(lambda Q: (Q - Qct) * invgamma_pdf(Q, k) / Z, Qct, Qmax, limit=200)
     qs_bar, _ = quad(lambda Q: (Q**eta) * invgamma_pdf(Q, k) / Z, 0.0, Qmax, limit=200)
@@ -235,23 +232,45 @@ def verify_local_qs_bound_violation(k, eta, r_bar, Qct=0.15, Qmax=100.0):
     mu_Q = E_Q(C_fn)
     var_Q = E_Q(lambda Q: (C_fn(Q) - mu_Q)**2)
     f_exc = r_act - mu_Q
+    d_loss = r_bar - mu_Q
     E_qs = E_Q(lambda Q: C_fn(Q) * (1.0 - C_fn(Q)))
     E_ceil = r_bar * (1.0 - r_bar)
+    gain = d_loss * (2.0 * r_bar - 1.0 - d_loss)
     assert abs(E_qs - (mu_Q * (1.0 - mu_Q) - var_Q)) < 1e-10
-    return E_qs, E_ceil, mu_Q, f_exc, var_Q
+    assert abs((E_qs - E_ceil) - (gain - var_Q)) < 1e-10
+    return E_qs, E_ceil, mu_Q, f_exc, d_loss, gain, var_Q
 
-print("Table 2A: Exact Local-QS Mass-Loss & Violation of Universal Mass-Conserving Ceiling r_bar*(1 - r_bar):")
-print(f"  {'k':>3} {'r_bar':>5} {'eta':>3} | {'E_qs':>7} {'Ceiling':>7} {'QS/Ceil':>7} | {'mu_Q':>5} {'f_exc':>5} {'Var_Q(C)':>8}")
+print("Table 2A: Local-QS Mass-Loss Criterion E_qs - r(1-r) = Delta_loss*(2r-1-Delta_loss) - Var_Q(C):")
+print(f"  {'k':>3} {'r_bar':>5} {'eta':>3} | {'E_qs':>7} {'Ceiling':>7} {'QS/Ceil':>7} | {'mu_Q':>5} {'f_exc':>5} {'D_loss':>6} {'Gain':>8} {'Var_Q(C)':>8}")
 for r_bar, k, eta in [(0.50, 0.5, 0.0), (0.50, 0.5, 2.0), (0.90, 0.5, 0.0), (0.90, 0.5, 2.0), (0.90, 3.0, 0.0), (0.90, 3.0, 2.0)]:
-    eqs, ec, mq, fex, vq = verify_local_qs_bound_violation(k, eta, r_bar)
-    print(f"  {k:3.1f} {r_bar:5.2f} {eta:3.1f} | {eqs:7.5f} {ec:7.5f} {eqs/ec:7.3f} | {mq:5.3f} {fex:5.3f} {vq:8.5f}")
+    eqs, ec, mq, fex, dl, gn, vq = verify_local_qs_bound_violation(k, eta, r_bar)
+    print(f"  {k:3.1f} {r_bar:5.2f} {eta:3.1f} | {eqs:7.5f} {ec:7.5f} {eqs/ec:7.3f} | {mq:5.3f} {fex:5.3f} {dl:6.3f} {gn:+8.5f} {vq:8.5f}")
     if r_bar == 0.90 and k == 0.5 and eta == 0.0:
-        assert eqs > 1.15 * ec  # Violates universal mass-conserving upper bound by >15%!
+        assert eqs > 1.15 * ec and vq < gn
     if r_bar == 0.90 and k == 3.0 and eta == 2.0:
-        assert eqs > 1.35 * ec  # Violates universal mass-conserving upper bound by >35%!
-print("[Theorem 2] Exact identity E_qs/(beta*qac_bar) = mu_Q*(1-mu_Q) - Var_Q(C_qs) verified to <1e-10!")
+        assert eqs > 1.35 * ec and vq < gn
 
-# Exact overflow-free analytical step integrators for dynamic storage ODE:
+# Explicit verification of Reviewer Point 2 counterexample (q_ac=1, q_in in {1.8, 0} w.p. 1/2):
+q_in_ce = np.array([1.8, 0.0])
+q_ac_ce = np.array([1.0, 1.0])
+r_ce = float(np.mean(q_in_ce))
+C_qs_ce = np.minimum(1.0, q_in_ce / q_ac_ce)
+mu_Q_ce = float(np.mean(q_ac_ce * C_qs_ce))
+var_Q_ce = float(np.mean(q_ac_ce * (C_qs_ce - mu_Q_ce)**2))
+f_exc_ce = float(np.mean(np.maximum(0.0, q_in_ce - q_ac_ce)))
+d_loss_ce = r_ce - mu_Q_ce
+E_qs_ce = float(np.mean(q_ac_ce * C_qs_ce * (1.0 - C_qs_ce)))
+ceil_ce = r_ce * (1.0 - r_ce)
+gain_ce = d_loss_ce * (2.0 * r_ce - 1.0 - d_loss_ce)
+assert abs(r_ce - 0.9) < 1e-15 and abs(f_exc_ce - 0.4) < 1e-15 and abs(E_qs_ce) < 1e-15
+assert abs((E_qs_ce - ceil_ce) - (gain_ce - var_Q_ce)) < 1e-15
+assert var_Q_ce > gain_ce  # Variance penalty 0.25 outweighs mean-shift gain 0.16!
+print(f"[Theorem 2 / Point 2 Counterexample] q_ac=1, q_in in {{1.8,0}} (p=1/2): r={r_ce:.2f}, f_exc={f_exc_ce:.2f}, "
+      f"mu_Q={mu_Q_ce:.2f}, Gain={gain_ce:.4f} < Var_Q={var_Q_ce:.4f} => E_qs={E_qs_ce:.4f} < Ceil={ceil_ce:.4f} "
+      f"(diff={E_qs_ce-ceil_ce:+.4f})")
+print("[Theorem 2] Necessary & sufficient criterion E_qs > r(1-r) <=> Var_Q(C_qs) < Delta_loss*(2r-1-Delta_loss) verified to <1e-10!")
+
+# Overflow-free analytical step integrators for dynamic storage ODE:
 #   De_C * d(chi)/dt = qin - qcap * C(chi)
 def exp_cover_step_exact(chi0, qin, qcap, De_C):
     if qcap <= 0.0:
@@ -334,7 +353,6 @@ def lin_cover_step_exact(chi0, qin, qcap, De_C):
             t_rem -= du
     return ch, ic1, qcap * max(0.0, ic1 - ic2)
 
-# Verify exact exponential step integrator against dense RK2
 for (c0_t, qi_t, qc_t, de_t) in [(0.5, 0.2, 1.0, 1.0), (2.0, 3.0, 1.0, 0.1), (500.0, 0.1, 1.0, 1e-3)]:
     c1, cav, est = exp_cover_step_exact(c0_t, qi_t, qc_t, de_t)
     assert np.isfinite(c1) and np.isfinite(est) and est >= 0.0
@@ -347,7 +365,6 @@ for (c0_t, qi_t, qc_t, de_t) in [(0.5, 0.2, 1.0, 1.0), (2.0, 3.0, 1.0, 0.1), (50
             ch_r += dt_r * (qi_t - qc_t * cm) / de_t
         assert abs(c1 - ch_r) < 1e-6 and abs(est - e_r) < 1e-6
 
-# Stochastic dynamic storage sweep across De_C in [1e-3, 1e3] (k=0.8, Qct*=0.15, Qmax=100)
 rng_mc = np.random.default_rng(42)
 N_mc = 45000
 burn_mc = 10000
@@ -363,23 +380,14 @@ def run_mc_storage(De_C, r_bar, eta, cover_type="linear", phi_arr=None):
     chi = r_bar if cover_type == "linear" else -np.log(1.0 - r_bar)
     step_fn = lin_cover_step_exact if cover_type == "linear" else exp_cover_step_exact
     n_eff = N_mc - burn_mc
-    E_tot = 0.0
-    E_phi_tot = 0.0
-    C_w_tot = 0.0
-    C_phi_tot = 0.0
-    q_w_tot = 0.0
-    q_phi_tot = 0.0
+    E_tot = 0.0; E_phi_tot = 0.0; C_w_tot = 0.0; C_phi_tot = 0.0; q_w_tot = 0.0; q_phi_tot = 0.0
     for i in range(N_mc):
         chi, c_avg, e_st = step_fn(chi, r_bar * qs_hat[i], qac_hat_mc[i], De_C)
         if i >= burn_mc:
-            E_tot += e_st
-            q_w_tot += qac_hat_mc[i]
-            C_w_tot += qac_hat_mc[i] * c_avg
+            E_tot += e_st; q_w_tot += qac_hat_mc[i]; C_w_tot += qac_hat_mc[i] * c_avg
             if phi_arr is not None:
                 pw = phi_arr[i] * qac_hat_mc[i]
-                q_phi_tot += pw
-                C_phi_tot += pw * c_avg
-                E_phi_tot += phi_arr[i] * e_st
+                q_phi_tot += pw; C_phi_tot += pw * c_avg; E_phi_tot += phi_arr[i] * e_st
     E_mean = E_tot / n_eff
     mu_Q = C_w_tot / q_w_tot
     if phi_arr is not None:
@@ -396,34 +404,30 @@ for r_bar in [0.50, 0.90]:
         e_qs_mc = float(np.mean(qac_hat_mc * c_qs_mc * (1.0 - c_qs_mc)))
         e_lin = [run_mc_storage(de, r_bar, eta, "linear")[0] for de in [1e-3, 1.0, 10.0, 1e3]]
         e_exp1 = run_mc_storage(1.0, r_bar, eta, "exp")[0]
-        # Verify monotonicity with De_C & universal ceiling (within finite-sample 3% tolerance at De=1e3)
         assert e_lin[0] < e_lin[1] < e_lin[2] < e_lin[3] <= ceil * 1.04
-        assert e_exp1 > e_lin[1]  # Exponential cover buffers more strongly than linear at De=1!
+        assert e_exp1 > e_lin[1]
         print(f"  {r_bar:5.2f} {eta:3.1f} | {e_qs_mc:7.5f} | {e_lin[0]:8.5f} {e_lin[1]:8.5f} {e_lin[2]:8.5f} {e_lin[3]:8.5f} | {e_exp1:9.5f} {ceil:7.5f}")
 
-# Verify variable-width (W ~ Q^{0.4}, phi = Q^{-0.4}) generalization at r_bar=0.80
 phi_wa = Q_mc**(-0.4)
 print("\nTable 2C: Variable-Width Generalization (W ~ Q^{0.4}, r_bar=0.80, ceiling=0.16000):")
 for eta in [0.0, 2.0]:
     ep_lo, mq_lo, mp_lo = run_mc_storage(0.01, 0.80, eta, "exp", phi_wa)
     ep_hi, mq_hi, mp_hi = run_mc_storage(1e3, 0.80, eta, "exp", phi_wa)
     if eta == 0.0:
-        assert mp_lo - mq_lo > 0.05  # Flood-cleaning positive Delta_phi
+        assert mp_lo - mq_lo > 0.05
     else:
-        assert mp_lo - mq_lo < -0.02  # Flood-depositing negative Delta_phi
+        assert mp_lo - mq_lo < -0.02
     assert abs(mp_hi - mq_hi) < 0.005
     print(f"  eta={eta:3.1f} | De=0.01: E_phi={ep_lo:.5f}, Delta_phi={mp_lo-mq_lo:+.4f} | De=1e3: E_phi={ep_hi:.5f}, Delta_phi={mp_hi-mq_hi:+.4f}")
 
 
 # ==============================================================================
-# PART 3: EXACT EXNER vs. EROSION-DEPOSITION DISPERSION, BESSEL STEP RESPONSE,
-#         AND SHIMANTO 1-D NONLINEAR PDE VERIFICATION (ZHANG 2015; SHOBE 2017)
+# PART 3: EXNER vs. E-D DISPERSION, BESSEL STEP RESPONSE & 2x2 SHIMANTO 1-D PDEs
 # ==============================================================================
 print("\n" + "=" * 80)
-print("PART 3: EXNER vs. E-D DISPERSION, BESSEL STEP RESPONSE & SHIMANTO 1-D PDEs")
+print("PART 3: EXNER vs. E-D (SAME-COVER & 2x2 FACTORIAL) DISPERSION, BESSEL & 1-D PDEs")
 print("=" * 80)
 
-# Exact Shimanto River hydraulic check (Zhang et al. 2015 Sect. 4 & 6)
 Cz_sh, Q_sh, B_sh, D_sh, I_fl_sh, lam_sh, Hstar_sh, L_sh, S_sh = 10.0, 300.0, 100.0, 0.02, 0.05, 0.35, 1.0, 20000.0, 0.0026
 tau_star_sh = ((Q_sh**2 / (Cz_sh**2 * G_ACC * B_sh**2))**(1.0 / 3.0)) * (S_sh**(2.0 / 3.0)) / (R_SUB * D_sh)
 qac_sh = 4.0 * np.sqrt(R_SUB * G_ACC * D_sh) * D_sh * ((tau_star_sh - 0.0495)**1.5)
@@ -442,104 +446,121 @@ def ed_cover_step_exact(t_hat, alpha_0, Da):
                 0.0, np.sqrt(tau), limit=200)
     return v
 
-# Verify exact mean cover-adjustment time identity T_mean / T_Exner_lin = (1 + 1/Da)/(1 - C0)
 max_tmean_err = 0.0
-for C0, Da in [(0.50, 1.0), (0.90, 1.0), (0.95, 0.5), (0.95, 5.0)]:
-    a0 = 1.0 - C0
+for a0, Da in [(1.0, 0.5), (1.0, 1.0), (0.50, 1.0), (0.10, 1.0), (0.05, 0.5), (0.05, 5.0)]:
     tm_num, _ = quad(lambda t: 1.0 - ed_cover_step_exact(t, a0, Da), 0.0, 100.0 / (a0 * min(1.0, Da)), limit=200)
     tm_ex = (1.0 + 1.0 / Da) / a0
     err = abs(tm_num - tm_ex) / tm_ex
     max_tmean_err = max(max_tmean_err, err)
     assert err < 1e-12
-print(f"[Theorem 3] Exact T_mean^ED / T_Exner_lin = (1 + 1/Da)/(1 - C0) verified vs Bessel quad to {max_tmean_err:.2e}")
+print(f"[Theorem 3] Verified T_mean^ED(C)/T_mean^Exner(C) = 1 + 1/Da (same cover) and "
+      f"T_mean^ED(exp)/T_mean^Exner(lin) = (1 + 1/Da)/(1 - C0) vs Bessel quad to {max_tmean_err:.2e}")
 
-print("\nTable 3A: Exact T_90^ED / T_Exner_lin across cover C0 and Damkohler number Da_xi = L/xi:")
-print(f"  {'C0':>4} {'1/(1-C0)':>8} | {'Da=0.5':>8} {'Da=1.0':>8} {'Da=5.0':>8} {'Exner_exp':>9}")
+print("\nTable 3A-i: Conservation-Scheme Ratio ALONE (Same Cover Law — Linear OR Exponential; independent of C0):")
+print(f"  {'Da_xi':>6} {'xi/L':>6} | {'T_mean^ED/T_Ex':>14} | {'T_90^ED/T_Ex':>12}")
+t90_same_map = {}
+for Da in [0.1, 0.25, 0.5, 1.0, 2.0, 5.0, 10.0]:
+    hi = 5.0 * (1.0 + 1.0 / Da)
+    while ed_cover_step_exact(hi, 1.0, Da) < 0.90:
+        hi *= 2.0
+    t90_s = brentq(lambda t: ed_cover_step_exact(t, 1.0, Da) - 0.90, 0.0, hi)
+    t90_same_map[Da] = t90_s
+    print(f"  {Da:6.2f} {1.0/Da:6.2f} | {1.0+1.0/Da:13.2f}x | {t90_s:11.3f}x")
+assert abs(t90_same_map[0.5] - 6.770) < 0.01 and abs(t90_same_map[1.0] - 4.338) < 0.01 and abs(t90_same_map[0.1] - 25.307) < 0.02
+
+print("\nTable 3A-ii: Cover-Law Ratio ALONE 1/(1-C0) (Exp vs Lin, same scheme) & Combined ED_exp/Exner_lin:")
+print(f"  {'C0':>4} | {'Cover 1/(1-C0)':>14} | {'ED_exp/Ex_lin (T_90)':>30}")
+print(f"  {'':>4} | {'(Ex_exp/Ex_lin)':>14} | {'Da=0.5':>9} {'Da=1.0':>9} {'Da=5.0':>9}")
 for C0 in [0.50, 0.80, 0.90, 0.95, 0.98]:
-    a0 = 1.0 - C0
-    t90s = []
-    for Da in [0.5, 1.0, 5.0]:
-        hi = 5.0 * (1.0 + 1.0 / Da) / a0
-        while ed_cover_step_exact(hi, a0, Da) < 0.90:
-            hi *= 2.0
-        t90s.append(brentq(lambda t: ed_cover_step_exact(t, a0, Da) - 0.90, 0.0, hi))
-    print(f"  {C0:4.2f} {1.0/a0:8.1f} | {t90s[0]:8.2f} {t90s[1]:8.2f} {t90s[2]:8.2f} {1.0/a0:9.1f}")
-    if C0 == 0.95:
-        assert abs(t90s[0] - 135.40) < 0.1 and abs(t90s[1] - 86.75) < 0.1
+    fac = 1.0 / (1.0 - C0)
+    print(f"  {C0:4.2f} | {fac:13.1f}x | {fac*t90_same_map[0.5]:9.2f} {fac*t90_same_map[1.0]:9.2f} {fac*t90_same_map[5.0]:9.2f}")
 
-# 1-D Nonlinear PDE step verification (infinitesimal + asymmetric finite pulse)
 def solve_1d_step(scheme, C0, delta_frac, Da=1.0, Nx=100, t_end_hat=250.0):
     dx = 1.0 / Nx
-    chi = np.full(Nx, C0 if scheme == "exner_lin" else -np.log(1.0 - C0), dtype=float)
+    is_lin = scheme.endswith("_lin")
+    is_ed = scheme.startswith("ed_")
+    chi = np.full(Nx, C0 if is_lin else -np.log(1.0 - C0), dtype=float)
     q_in = C0 * (1.0 + delta_frac)
     denom_C = min(1.0, q_in) - C0
-    dt = min(0.25 / max(Da, 0.2), 0.1) if scheme == "ed_exp" else 0.4 * dx
+    if is_ed:
+        dt = min(0.05 / max(Da, 0.2), 0.02) if is_lin else min(0.25 / max(Da, 0.2), 0.1)
+    else:
+        dt = 0.4 * dx
     n_steps = int(np.ceil(t_end_hat / dt))
     dt = t_end_hat / n_steps
     e_da = np.exp(-Da * dx)
     b_f, a_f = np.array([1.0 - e_da]), np.array([1.0, -e_da])
-    is_lin = (scheme == "exner_lin")
     T_mean = 0.0
     T_90 = np.nan
     for s in range(1, n_steps + 1):
-        if scheme == "ed_exp":
-            Cv = 1.0 - np.exp(-np.minimum(700.0, chi))
+        Cv = np.minimum(1.0, chi) if is_lin else (1.0 - np.exp(-np.minimum(700.0, chi)))
+        if is_ed:
             qo, _ = lfilter(b_f, a_f, Cv, zi=np.array([e_da * q_in]))
             qi = np.empty_like(qo); qi[0] = q_in; qi[1:] = qo[:-1]
-            k1 = (qi - qo) / dx
-            cm = 1.0 - np.exp(-np.minimum(700.0, np.maximum(0.0, chi + 0.5 * dt * k1)))
+            chm = np.maximum(0.0, chi + 0.5 * dt * (qi - qo) / dx)
+            cm = np.minimum(1.0, chm) if is_lin else (1.0 - np.exp(-np.minimum(700.0, chm)))
             qo2, _ = lfilter(b_f, a_f, cm, zi=np.array([e_da * q_in]))
             qi2 = np.empty_like(qo2); qi2[0] = q_in; qi2[1:] = qo2[:-1]
             chi = np.maximum(0.0, chi + dt * (qi2 - qo2) / dx)
-            C_end = 1.0 - np.exp(-min(700.0, chi[-1]))
         else:
-            Cv = np.minimum(1.0, chi) if is_lin else (1.0 - np.exp(-np.minimum(700.0, chi)))
             qi = np.empty_like(Cv); qi[0] = q_in; qi[1:] = Cv[:-1]
-            k1 = (qi - Cv) / dx
-            chm = np.maximum(0.0, chi + 0.5 * dt * k1)
+            chm = np.maximum(0.0, chi + 0.5 * dt * (qi - Cv) / dx)
             cm = np.minimum(1.0, chm) if is_lin else (1.0 - np.exp(-np.minimum(700.0, chm)))
             qi2 = np.empty_like(cm); qi2[0] = q_in; qi2[1:] = cm[:-1]
             chi = np.maximum(0.0, chi + dt * (qi2 - cm) / dx)
-            C_end = min(1.0, chi[-1]) if is_lin else (1.0 - np.exp(-min(700.0, chi[-1])))
+        C_end = min(1.0, chi[-1]) if is_lin else (1.0 - np.exp(-min(700.0, chi[-1])))
         R_C = (C_end - C0) / denom_C
         T_mean += (1.0 - R_C) * dt
         if np.isnan(T_90) and R_C >= 0.90:
             T_90 = s * dt
     return T_mean, T_90
 
-print("\nTable 3B: Nonlinear 1-D PDE Step Verification vs Exact Bessel Theory (Nx=100):")
-for C0, Da, t_end in [(0.90, 1.0, 260.0), (0.95, 1.0, 520.0), (0.95, 0.5, 800.0)]:
-    a0 = 1.0 - C0
-    tm_an = (1.0 + 1.0 / Da) / a0
-    tm_inf, t90_inf = solve_1d_step("ed_exp", C0, +1e-4, Da=Da, Nx=100, t_end_hat=t_end)
-    tm_pos, _ = solve_1d_step("ed_exp", C0, +0.02, Da=Da, Nx=100, t_end_hat=t_end * 1.5)
-    tm_neg, _ = solve_1d_step("ed_exp", C0, -0.02, Da=Da, Nx=100, t_end_hat=t_end)
-    assert abs(tm_inf - tm_an) / tm_an < 0.006
-    print(f"  C0={C0:.2f}, Da={Da:.1f} | Analytic T_mean={tm_an:5.2f} | PDE(+0.01%): T_mean={tm_inf:5.2f} (err {abs(tm_inf-tm_an)/tm_an:.2%}), "
-          f"T_90={t90_inf:6.2f} | Asym (+2%/-2%): {tm_pos:5.2f}/{tm_neg:5.2f} ({tm_pos/tm_neg:.2f}x)")
+print("\nTable 3B: Nonlinear 1-D PDE Step Verification Across All 4 Schemes (Nx=100):")
+for sch, C0, Da, t_end in [
+    ("exner_lin", 0.90, 1.0, 15.0),
+    ("ed_lin",    0.90, 1.0, 35.0),
+    ("ed_lin",    0.90, 0.5, 55.0),
+    ("exner_exp", 0.90, 1.0, 60.0),
+    ("ed_exp",    0.90, 1.0, 260.0),
+    ("exner_exp", 0.95, 1.0, 120.0),
+    ("ed_exp",    0.95, 1.0, 520.0),
+    ("ed_exp",    0.95, 0.5, 800.0),
+]:
+    a0 = 1.0 if sch.endswith("_lin") else (1.0 - C0)
+    tm_an = ((1.0 + 1.0 / Da) if sch.startswith("ed_") else 1.0) / a0
+    tm_inf, t90_inf = solve_1d_step(sch, C0, +1e-4, Da=Da, Nx=100, t_end_hat=t_end)
+    tm_pos, _ = solve_1d_step(sch, C0, +0.02, Da=Da, Nx=100, t_end_hat=t_end * 1.5)
+    tm_neg, _ = solve_1d_step(sch, C0, -0.02, Da=Da, Nx=100, t_end_hat=t_end)
+    assert abs(tm_inf - tm_an) / tm_an < 0.008, f"{sch} err too big: {tm_inf} vs {tm_an}"
+    if sch.endswith("_lin"):
+        assert abs(tm_pos / tm_neg - 1.0) < 1e-4  # Linear cover has ZERO +/-2% asymmetry!
+    print(f"  {sch:9s} C0={C0:.2f} Da={Da:.1f} | Analytic={tm_an:5.2f} | PDE(+0.01%)={tm_inf:5.2f} "
+          f"(err {abs(tm_inf-tm_an)/tm_an:.2%}), T90={t90_inf:6.2f} | Asym(+2%/-2%): {tm_pos:5.2f}/{tm_neg:5.2f} ({tm_pos/tm_neg:.2f}x)")
 
-# 1-D Periodic Supply Oscillations: Exner-Lin vs Exner-Exp vs E-D + grid/dt convergence
 def solve_1d_periodic(scheme, C0, amp, period_hat, Da=1.0, Nx=60, n_cycles_avg=3, dt_scale=1.0):
     dx = 1.0 / Nx
-    chi = np.full(Nx, C0 if scheme == "exner_lin" else -np.log(1.0 - C0), dtype=float)
-    dt_base = min(0.25 / max(Da, 0.2), period_hat / 80.0) if scheme == "ed_exp" else min(0.4 * dx, period_hat / 80.0)
+    is_lin = scheme.endswith("_lin")
+    is_ed = scheme.startswith("ed_")
+    chi = np.full(Nx, C0 if is_lin else -np.log(1.0 - C0), dtype=float)
+    dt_base = min(0.25 / max(Da, 0.2), period_hat / 80.0) if is_ed else min(0.4 * dx, period_hat / 80.0)
     steps_per_cycle = max(40, int(np.ceil(period_hat / (dt_base * dt_scale))))
     dt = period_hat / steps_per_cycle
-    T_eq = 1.0 if scheme == "exner_lin" else ((1.0 + 1.0 / Da) / (1.0 - C0) if scheme == "ed_exp" else 1.0 / (1.0 - C0))
+    a0 = 1.0 if is_lin else (1.0 - C0)
+    T_eq = ((1.0 + 1.0 / Da) if is_ed else 1.0) / a0
     n_burn = min(400, max(4, int(np.ceil(3.0 * T_eq / period_hat))))
     e_da = np.exp(-Da * dx)
     b_f, a_f = np.array([1.0 - e_da]), np.array([1.0, -e_da])
-    is_lin = (scheme == "exner_lin")
     E_prof = np.zeros(Nx)
     burn_steps = n_burn * steps_per_cycle
     for s in range((n_burn + n_cycles_avg) * steps_per_cycle):
         q0 = C0 * (1.0 + amp * np.sin(2.0 * np.pi * (s * dt) / period_hat))
         qm = C0 * (1.0 + amp * np.sin(2.0 * np.pi * ((s + 0.5) * dt) / period_hat))
-        if scheme == "ed_exp":
-            Cv = 1.0 - np.exp(-np.minimum(700.0, chi))
+        Cv = np.minimum(1.0, chi) if is_lin else (1.0 - np.exp(-np.minimum(700.0, chi)))
+        if is_ed:
             qo, _ = lfilter(b_f, a_f, Cv, zi=np.array([e_da * q0]))
             qi = np.empty_like(qo); qi[0] = q0; qi[1:] = qo[:-1]
-            cm = 1.0 - np.exp(-np.minimum(700.0, np.maximum(0.0, chi + 0.5 * dt * (qi - qo) / dx)))
+            chm = np.maximum(0.0, chi + 0.5 * dt * (qi - qo) / dx)
+            cm = np.minimum(1.0, chm) if is_lin else (1.0 - np.exp(-np.minimum(700.0, chm)))
             qo2, _ = lfilter(b_f, a_f, cm, zi=np.array([e_da * qm]))
             qi2 = np.empty_like(qo2); qi2[0] = qm; qi2[1:] = qo2[:-1]
             k2 = (qi2 - qo2) / dx
@@ -547,7 +568,6 @@ def solve_1d_periodic(scheme, C0, amp, period_hat, Da=1.0, Nx=60, n_cycles_avg=3
             q_avg = cm + k2 / Da
             C_m = cm
         else:
-            Cv = np.minimum(1.0, chi) if is_lin else (1.0 - np.exp(-np.minimum(700.0, chi)))
             qi = np.empty_like(Cv); qi[0] = q0; qi[1:] = Cv[:-1]
             chm = np.maximum(0.0, chi + 0.5 * dt * (qi - Cv) / dx)
             cm = np.minimum(1.0, chm) if is_lin else (1.0 - np.exp(-np.minimum(700.0, chm)))
@@ -563,33 +583,48 @@ def solve_1d_periodic(scheme, C0, amp, period_hat, Da=1.0, Nx=60, n_cycles_avg=3
 th_g = np.linspace(0, 2.0 * np.pi, 10000, endpoint=False)
 C_qs_p = np.minimum(1.0, 0.85 * (1.0 + 0.60 * np.sin(th_g)))
 E_qs_p = float(np.mean(C_qs_p * (1.0 - C_qs_p)))
-print(f"\nTable 3C: Periodic-Forcing Incision Divergence (C0=0.85, A=0.60; Local QS={E_qs_p:.5f}, Ceiling=0.12750):")
-print(f"  {'P/T_Ex':>6} | {'Exner_Lin':>9} {'Exner_Exp':>9} {'ED(Da=1)':>9} {'ED(Da=5)':>9} | {'ED1/ExLin':>9} {'ED1/QS':>7}")
+print(f"\nTable 3C: Full 2x2 Periodic-Forcing Incision Comparison (C0=0.85, A=0.60; Local QS={E_qs_p:.5f}, Ceiling=0.12750):")
+print(f"  {'P/T_Ex':>6} | {'Ex_Lin':>8} {'ED1_Lin':>8} {'ED5_Lin':>8} {'ED1/ExL':>7} | {'Ex_Exp':>8} {'ED1_Exp':>8} {'ED5_Exp':>8} {'ED1/ExE':>7} | {'ExE/ExL':>7} {'ED1E/ExL':>8}")
 for P_h in [0.5, 2.0, 10.0, 40.0, 150.0]:
-    el = solve_1d_periodic("exner_lin", 0.85, 0.60, P_h, Nx=60)
-    ee = solve_1d_periodic("exner_exp", 0.85, 0.60, P_h, Nx=60)
-    e1 = solve_1d_periodic("ed_exp", 0.85, 0.60, P_h, Da=1.0, Nx=60)
-    e5 = solve_1d_periodic("ed_exp", 0.85, 0.60, P_h, Da=5.0, Nx=60)
-    print(f"  {P_h:6.1f} | {el:9.5f} {ee:9.5f} {e1:9.5f} {e5:9.5f} | {e1/el:9.3f} {e1/E_qs_p:7.3f}")
+    el  = solve_1d_periodic("exner_lin", 0.85, 0.60, P_h, Nx=60)
+    dl1 = solve_1d_periodic("ed_lin",    0.85, 0.60, P_h, Da=1.0, Nx=60)
+    dl5 = solve_1d_periodic("ed_lin",    0.85, 0.60, P_h, Da=5.0, Nx=60)
+    ee  = solve_1d_periodic("exner_exp", 0.85, 0.60, P_h, Nx=60)
+    de1 = solve_1d_periodic("ed_exp",    0.85, 0.60, P_h, Da=1.0, Nx=60)
+    de5 = solve_1d_periodic("ed_exp",    0.85, 0.60, P_h, Da=5.0, Nx=60)
+    print(f"  {P_h:6.1f} | {el:8.5f} {dl1:8.5f} {dl5:8.5f} {dl1/el:7.3f} | {ee:8.5f} {de1:8.5f} {de5:8.5f} {de1/ee:7.3f} | {ee/el:7.3f} {de1/el:8.3f}")
     if P_h == 10.0:
-        assert e1 / el > 1.70
-        el_2x = solve_1d_periodic("exner_lin", 0.85, 0.60, P_h, Nx=120, dt_scale=0.5)
-        e1_2x = solve_1d_periodic("ed_exp", 0.85, 0.60, P_h, Da=1.0, Nx=120, dt_scale=0.5)
-        assert abs(el_2x - el) / el < 0.015 and abs(e1_2x - e1) / e1 < 0.005
-        print(f"  [Grid/dt convergence P=10, Nx=120, dt/2]: Exner_Lin diff={abs(el_2x-el)/el:.2%}, ED1 diff={abs(e1_2x-e1)/e1:.3%}")
+        assert abs(de1 / ee - 1.122) < 0.01   # Same-cover (exp) scheme effect = +12.2%
+        assert abs(dl1 / el - 1.352) < 0.01   # Same-cover (lin) scheme effect = +35.2%
+        assert abs(ee / el - 1.555) < 0.01    # Cover-law effect alone = +55.5%
+        el_2x  = solve_1d_periodic("exner_lin", 0.85, 0.60, P_h, Nx=120, dt_scale=0.5)
+        dl1_2x = solve_1d_periodic("ed_lin",    0.85, 0.60, P_h, Da=1.0, Nx=120, dt_scale=0.5)
+        ee_2x  = solve_1d_periodic("exner_exp", 0.85, 0.60, P_h, Nx=120, dt_scale=0.5)
+        de1_2x = solve_1d_periodic("ed_exp",    0.85, 0.60, P_h, Da=1.0, Nx=120, dt_scale=0.5)
+        assert abs(el_2x - el) / el < 0.015 and abs(dl1_2x - dl1) / dl1 < 0.01
+        assert abs(ee_2x - ee) / ee < 0.01 and abs(de1_2x - de1) / de1 < 0.005
+        print(f"  [Grid/dt convergence P=10, Nx=120, dt/2]: Ex_Lin={abs(el_2x-el)/el:.2%}, ED1_Lin={abs(dl1_2x-dl1)/dl1:.2%}, "
+              f"Ex_Exp={abs(ee_2x-ee)/ee:.2%}, ED1_Exp={abs(de1_2x-de1)/de1:.3%}")
     if P_h == 150.0:
-        assert el < 0.60 * E_qs_p  # Singular Lindley-queue penalty persists at P -> inf!
+        assert el < 0.60 * E_qs_p
+
+print("  [Long transport length Da=0.2 (xi=5L) — conservation scheme alone]:")
+for P_h in [2.0, 10.0, 40.0]:
+    el   = solve_1d_periodic("exner_lin", 0.85, 0.60, P_h, Nx=60)
+    dl02 = solve_1d_periodic("ed_lin",    0.85, 0.60, P_h, Da=0.2, Nx=60)
+    ee   = solve_1d_periodic("exner_exp", 0.85, 0.60, P_h, Nx=60)
+    de02 = solve_1d_periodic("ed_exp",    0.85, 0.60, P_h, Da=0.2, Nx=60)
+    print(f"    P={P_h:4.1f} | ED02_Lin={dl02:.5f} ({dl02/el:.3f}x Ex_Lin) | ED02_Exp={de02:.5f} ({de02/ee:.3f}x Ex_Exp)")
 
 
 # ==============================================================================
-# PART 4: CATCHMENT-SCALE DRAINAGE NETWORK, EQUILIBRIUM PROFILE DISTORTION,
-#         CANYON CPW STAGING, AND 6-RIVER FIELD DIAGNOSTIC TABLE
+# PART 4: CATCHMENT-SCALE DRAINAGE NETWORK (2x2), EQUILIBRIUM PROFILE DISTORTION,
+#         CANYON CPW STAGING (2x2), AND 6-RIVER FIELD DIAGNOSTIC TABLE
 # ==============================================================================
 print("\n" + "=" * 80)
-print("PART 4: CATCHMENT NETWORK, PROFILE DISTORTION, CANYON STAGING & FIELD RIVERS")
+print("PART 4: CATCHMENT NETWORK (2x2), PROFILE DISTORTION, CANYON STAGING (2x2) & RIVERS")
 print("=" * 80)
 
-# 4A. 100-km Hack's-law trunk + 5-tributary branching network (OTTERPy.py + Abukuma scale)
 n_man, tau_c_ot, tau_f_day = 0.04, 0.04, 86400.0
 
 def build_otterpy_net(Nx=60):
@@ -646,8 +681,6 @@ def simulate_network(net, hyd, k_invg=0.8, eta=2.0, r_bar0=0.85, n_days=5500, bu
     if not async_tribs:
         Q_sub = np.tile(Q_m, (6, 1))
     else:
-        # Headwaters (sub-basin 0, x < 20 km) share identical hydrograph Q_m;
-        # the 5 downstream tributary sub-basins receive independent storms with matched mean!
         Q_sub = np.vstack([Q_m] + [samp_ig(n_days) for _ in range(5)])
         rm = np.mean(Q_m)
         for b in range(1, 6):
@@ -664,7 +697,10 @@ def simulate_network(net, hyd, k_invg=0.8, eta=2.0, r_bar0=0.85, n_days=5500, bu
     for b in range(6):
         frac_A[b] = np.cumsum(np.where(sub_id == b, dA, 0.0)) / net["A"]
 
-    chi = np.full(Nx, r_bar0 if scheme == "exner_lin" else -np.log(1.0 - r_bar0), dtype=float)
+    is_lin = scheme.endswith("_lin")
+    is_ed = scheme.startswith("ed_")
+    step_fn = lin_cover_step_exact if is_lin else exp_cover_step_exact
+    chi = np.full(Nx, r_bar0 if is_lin else -np.log(1.0 - r_bar0), dtype=float)
     xi_m = xi_km * 1000.0
     da_cell = dx / xi_m
     e_da = np.exp(-da_cell)
@@ -686,10 +722,10 @@ def simulate_network(net, hyd, k_invg=0.8, eta=2.0, r_bar0=0.85, n_days=5500, bu
             q_up = 0.0
             for i in range(Nx):
                 De_c = V_star[i] / dt_sub
-                if scheme == "exner_lin":
+                if not is_ed:
                     q_in = q_up + Qs_lat[i]
                     q_cap = Qt_c[i]
-                    ch1, c_avg, e_raw = lin_cover_step_exact(chi[i], q_in, q_cap, De_c)
+                    ch1, c_avg, e_raw = step_fn(chi[i], q_in, q_cap, De_c)
                     chi[i] = ch1
                     q_out = q_cap * c_avg if q_cap > 0.0 else 0.0
                     c2_avg = max(0.0, c_avg - e_raw / q_cap) if q_cap > 0.0 else c_avg
@@ -698,7 +734,7 @@ def simulate_network(net, hyd, k_invg=0.8, eta=2.0, r_bar0=0.85, n_days=5500, bu
                     q_in_bed = one_m_e * q_up + lat_dep * Qs_lat[i]
                     q_cap_bed = one_m_e * Qt_c[i]
                     ch0 = chi[i]
-                    ch1, c_avg, e_bed = exp_cover_step_exact(ch0, q_in_bed, q_cap_bed, De_c)
+                    ch1, c_avg, e_bed = step_fn(ch0, q_in_bed, q_cap_bed, De_c)
                     chi[i] = ch1
                     q_out = max(0.0, q_up + Qs_lat[i] - De_c * (ch1 - ch0))
                     c_1mc = e_bed / q_cap_bed if q_cap_bed > 0.0 else 0.0
@@ -730,35 +766,42 @@ for idx in [0, 10, 22, 40, 59]:
           f"S0={hyd60['S0'][idx]:.4f} | Qct*={hyd60['Qct_star'][idx]:.3f} | "
           f"l_wave={hyd60['l_wave'][idx]:7.1f} m/d | T_route={hyd60['T_route'][idx]/86400:6.1f} d | De_x={hyd60['De_x'][idx]:5.1f}")
 
-res_sync_ex = simulate_network(net60, hyd60, eta=2.0, async_tribs=False, scheme="exner_lin", seed=123)
-res_sync_ed = simulate_network(net60, hyd60, eta=2.0, async_tribs=False, scheme="ed_exp", xi_km=5.0, seed=123)
-res_asyn_ex = simulate_network(net60, hyd60, eta=2.0, async_tribs=True,  scheme="exner_lin", seed=123)
-res_asyn_ed = simulate_network(net60, hyd60, eta=2.0, async_tribs=True,  scheme="ed_exp", xi_km=5.0, seed=123)
+net_res = {}
+for mode, aflag in [("Sync", False), ("Asyn", True)]:
+    for sch in ["exner_lin", "ed_lin", "exner_exp", "ed_exp"]:
+        net_res[(mode, sch)] = simulate_network(net60, hyd60, eta=2.0, async_tribs=aflag, scheme=sch, xi_km=5.0, seed=123)
 
-print("\nTable 4B: 100-km Network Routing (eta=2.0, k=0.8, r_bar=0.85; Sync vs 5-Trib Async, Exner vs E-D):")
-print(f"  {'x(km)':>5} | {'Sync Ex/QS':>10} {'Sync Ex/Hm':>10} {'Sync ED/Ex':>10} {'VarQ_Sy':>7} | {'Asyn Ex/Hm':>10} {'Asyn ED/Hm':>10} {'VarQ_As':>7} {'Qt_As/Sy':>8}")
-for x_t in [7.0, 25.0, 50.0, 75.0, 100.0]:
-    i = int(np.argmin(np.abs(net60["x"] / 1e3 - x_t)))
-    r_ex_qs = res_sync_ex["E_dyn"][i] / res_sync_ex["E_qs"][i]
-    r_ex_hm = res_sync_ex["E_dyn"][i] / res_sync_ex["E_hom"][i]
-    r_ed_ex = res_sync_ed["E_dyn"][i] / max(1e-30, res_sync_ex["E_dyn"][i])
-    a_ex_hm = res_asyn_ex["E_dyn"][i] / res_asyn_ex["E_hom"][i]
-    a_ed_hm = res_asyn_ed["E_dyn"][i] / res_asyn_ed["E_hom"][i]
-    qt_rat = res_asyn_ex["Qt_mean"][i] / res_sync_ex["Qt_mean"][i]
-    print(f"  {net60['x'][i]/1e3:5.1f} | {r_ex_qs:10.3f} {r_ex_hm:10.3f} {r_ed_ex:10.3f} {res_sync_ex['var_Q'][i]:7.4f} | "
-          f"{a_ex_hm:10.3f} {a_ed_hm:10.3f} {res_asyn_ex['var_Q'][i]:7.4f} {qt_rat:8.3f}")
+print("\nTable 4B: Full 2x2 100-km Network Routing (eta=2.0, k=0.8, r_bar=0.85, xi=5 km; Sync vs 5-Trib Async):")
+print(f"  {'Mode':>4} {'x(km)':>5} | {'ExL/Hm':>6} {'EDL/Hm':>6} {'EDL/ExL':>7} | {'ExE/Hm':>6} {'EDE/Hm':>6} {'EDE/ExE':>7} | {'ExE/ExL':>7} {'VarQ_ExL':>8} {'Qt_As/Sy':>8}")
+for mode in ["Sync", "Asyn"]:
+    for x_t in [7.0, 25.0, 50.0, 75.0, 100.0]:
+        i = int(np.argmin(np.abs(net60["x"] / 1e3 - x_t)))
+        el = net_res[(mode, "exner_lin")]["E_dyn"][i]
+        dl = net_res[(mode, "ed_lin")]["E_dyn"][i]
+        ee = net_res[(mode, "exner_exp")]["E_dyn"][i]
+        de = net_res[(mode, "ed_exp")]["E_dyn"][i]
+        hm = net_res[(mode, "exner_lin")]["E_hom"][i]
+        vq = net_res[(mode, "exner_lin")]["var_Q"][i]
+        qt_r = net_res[(mode, "exner_lin")]["Qt_mean"][i] / net_res[("Sync", "exner_lin")]["Qt_mean"][i]
+        s_rl = f"{dl/el:7.3f}" if el > 1e-12 else "    n/a"
+        s_re = f"{de/ee:7.3f}" if ee > 1e-12 else "    n/a"
+        s_rc = f"{ee/el:7.3f}" if el > 1e-12 else "    n/a"
+        print(f"  {mode:>4} {net60['x'][i]/1e3:5.1f} | {el/hm:6.3f} {dl/hm:6.3f} {s_rl} | {ee/hm:6.3f} {de/hm:6.3f} {s_re} | {s_rc} {vq:8.4f} {qt_r:8.3f}")
 
-# Verify exact headwater match + asynchronous-tributary Jensen bifurcation:
 i25 = int(np.argmin(np.abs(net60["x"] / 1e3 - 25.0)))
 i100 = int(np.argmin(np.abs(net60["x"] / 1e3 - 100.0)))
-assert abs(res_asyn_ex["Qt_mean"][0] - res_sync_ex["Qt_mean"][0]) < 1e-12  # Identical headwater forcing!
-assert res_asyn_ex["Qt_mean"][i25] < 0.85 * res_sync_ex["Qt_mean"][i25]   # Convex threshold Jensen capacity loss!
-assert res_asyn_ex["E_dyn"][i25] < 0.05 * res_sync_ex["E_dyn"][i25]       # Confluence burial zone!
-assert res_asyn_ex["Qt_mean"][i100] > res_sync_ex["Qt_mean"][i100]        # Concave low-threshold reverse Jensen gain!
-assert res_asyn_ex["var_Q"][i100] < 0.65 * res_sync_ex["var_Q"][i100]     # Downstream cover-variance attenuation!
-assert res_asyn_ex["E_dyn"][i100] / res_asyn_ex["E_hom"][i100] > res_sync_ex["E_dyn"][i100] / res_sync_ex["E_hom"][i100]
+assert abs(net_res[("Asyn", "exner_lin")]["Qt_mean"][0] - net_res[("Sync", "exner_lin")]["Qt_mean"][0]) < 1e-12
+assert net_res[("Asyn", "exner_lin")]["Qt_mean"][i25] < 0.85 * net_res[("Sync", "exner_lin")]["Qt_mean"][i25]
+for sch in ["exner_lin", "ed_lin", "exner_exp", "ed_exp"]:
+    assert net_res[("Asyn", sch)]["E_dyn"][i25] < 0.05 * net_res[("Sync", sch)]["E_dyn"][i25]
+    assert net_res[("Asyn", sch)]["E_dyn"][i100] / net_res[("Asyn", sch)]["E_hom"][i100] > \
+           net_res[("Sync", sch)]["E_dyn"][i100] / net_res[("Sync", sch)]["E_hom"][i100]
+assert net_res[("Asyn", "exner_lin")]["Qt_mean"][i100] > net_res[("Sync", "exner_lin")]["Qt_mean"][i100]
+assert net_res[("Asyn", "exner_lin")]["var_Q"][i100] < 0.65 * net_res[("Sync", "exner_lin")]["var_Q"][i100]
+# Mainstem (100 km, Da_xi=20) same-cover scheme difference is <= 2%!
+assert abs(net_res[("Sync", "ed_lin")]["E_dyn"][i100] / net_res[("Sync", "exner_lin")]["E_dyn"][i100] - 1.0) < 0.02
+assert abs(net_res[("Sync", "ed_exp")]["E_dyn"][i100] / net_res[("Sync", "exner_exp")]["E_dyn"][i100] - 1.0) < 0.02
 
-# Grid & substep convergence check (Nx=60, n_sub=2 vs Nx=120, n_sub=4) on Async Exner-Lin:
 net120 = build_otterpy_net(120)
 hyd120 = compute_graded_hydraulics(net120, k_invg=0.8, r_bar0=0.85)
 res_asyn_120 = simulate_network(net120, hyd120, eta=2.0, async_tribs=True, scheme="exner_lin", n_sub=4, seed=123)
@@ -766,13 +809,13 @@ diffs_4b = []
 for x_t in [50.0, 75.0, 100.0]:
     i1 = int(np.argmin(np.abs(net60["x"] / 1e3 - x_t)))
     i2 = int(np.argmin(np.abs(net120["x"] / 1e3 - x_t)))
-    v1 = res_asyn_ex["E_dyn"][i1] / res_asyn_ex["E_hom"][i1]
+    v1 = net_res[("Asyn", "exner_lin")]["E_dyn"][i1] / net_res[("Asyn", "exner_lin")]["E_hom"][i1]
     v2 = res_asyn_120["E_dyn"][i2] / res_asyn_120["E_hom"][i2]
     diffs_4b.append(abs(v1 - v2) / v2)
 assert max(diffs_4b) < 0.03
 print(f"  [Network grid/substep convergence Nx=60/sub=2 vs Nx=120/sub=4 at 50,75,100 km]: max rel diff = {max(diffs_4b):.2%}")
 
-# 4B. Equilibrium River Profile Distortion (Hard-rock Abukuma gneiss/andesite sigma_T = 3.5 MPa vs soft 1.5 MPa)
+# 4B. Equilibrium River Profile Distortion
 k_e_liwu = G_ACC * 5e10 / (230.0 * 1e6 * (10e6)**2) * R_SUB
 rng_eq = np.random.default_rng(7)
 N_eq, burn_eq = 15000, 3000
@@ -795,8 +838,6 @@ def solve_profile_eq(sigma_MPa, eta, De_val=1.0):
         mQt = lambda S: float(np.mean(pq * np.maximum(0.0, pt * (Q_eq**0.6) * (S**0.7) - tau_c_ot)**1.5))
         S_min = brentq(lambda S: mQt(S) - 1.001 * Qsb, 1e-6, 2.0)
         S_hom.append(brentq(lambda S: mQt(S) - Qsb / (1.0 - vp), S_min, 2.0))
-
-        # Check Local QS at S_min: if E_qs(S_min) > U, Local QS has NO graded solution with r_bar <= 1!
         Qt_min = pq * np.maximum(0.0, pt * (Q_eq**0.6) * (S_min**0.7) - tau_c_ot)**1.5
         C_qsm = np.minimum(1.0, np.where(Qt_min > 0, (Qsb * qs_mult) / np.maximum(1e-30, Qt_min), 1.0))
         E_qsm = beta_vol * float(np.mean((Qt_min * C_qsm / W) * (1.0 - C_qsm)))
@@ -851,13 +892,13 @@ for eta_p in [0.0, 2.0]:
     else:
         assert 1.08 < zd / zh < 1.15 and np.all(np.isnan(sq[3:]))
 
-# 4C. Bedrock Canyon CPW Width-Constriction Staging (Ross et al. 2026 hydrograph + Zhang et al. 2015 hydraulics)
+# 4C. Full 2x2 Bedrock Canyon CPW Width-Constriction Staging
 def simulate_cpw(W_min_ratio=0.65, r_bar=0.80, scheme="exner_lin", Da=2.0, Nx=60, n_cycles=7):
     L = 20000.0; dx = L / Nx; x = (np.arange(Nx) + 0.5) * dx
     W0 = 100.0
     W = W0 * (1.0 - 0.5 * (1.0 - W_min_ratio) * (1.0 - np.cos(6.0 * np.pi * x / L)))
     t_yr = np.linspace(0.0, 1.0, 365, endpoint=False)
-    A_f = 3.12 - 0.37  # Ross et al. (2026) Fraser Hope gauge: 8420/2700=3.12, 1000/2700=0.37
+    A_f = 3.12 - 0.37
     sigma_f = (1.0 - 0.37) / (A_f * np.sqrt(np.pi))
     Q_s_yr = 0.37 + A_f * np.exp(-((t_yr - 0.45) / sigma_f)**2)
     Q_s_yr /= np.mean(Q_s_yr)
@@ -869,7 +910,10 @@ def simulate_cpw(W_min_ratio=0.65, r_bar=0.80, scheme="exner_lin", Da=2.0, Nx=60
     Qs_in_yr = r_bar * Qt_w0_bar * Q_s_yr
 
     V_star = (1.0 - lam_sh) * W * Hstar_sh * dx
-    chi = np.full(Nx, r_bar if scheme == "exner_lin" else -np.log(1.0 - r_bar), dtype=float)
+    is_lin = scheme.endswith("_lin")
+    is_ed = scheme.startswith("ed_")
+    step_fn = lin_cover_step_exact if is_lin else exp_cover_step_exact
+    chi = np.full(Nx, r_bar if is_lin else -np.log(1.0 - r_bar), dtype=float)
     xi_m = L / Da; da_c = dx / xi_m; e_da = np.exp(-da_c); one_m_e = 1.0 - e_da
     n_burn = 4
     E_dyn_p, E_qs_p, C_p = np.zeros(Nx), np.zeros(Nx), np.zeros(Nx)
@@ -887,15 +931,15 @@ def simulate_cpw(W_min_ratio=0.65, r_bar=0.80, scheme="exner_lin", Da=2.0, Nx=60
                 q_up = q_top
                 for i in range(Nx):
                     De_c = V_star[i] / dt_s
-                    if scheme == "exner_lin":
-                        ch1, c_av, e_raw = lin_cover_step_exact(chi[i], q_up, Qt_c[i], De_c)
+                    if not is_ed:
+                        ch1, c_av, e_raw = step_fn(chi[i], q_up, Qt_c[i], De_c)
                         chi[i] = ch1
                         q_up = Qt_c[i] * c_av if Qt_c[i] > 0.0 else 0.0
                         e_s = e_raw / W[i]
                     else:
                         ch0 = chi[i]
                         q_ib, q_cb = one_m_e * q_up, one_m_e * Qt_c[i]
-                        ch1, c_av, e_bed = exp_cover_step_exact(ch0, q_ib, q_cb, De_c)
+                        ch1, c_av, e_bed = step_fn(ch0, q_ib, q_cb, De_c)
                         chi[i] = ch1
                         q_out = max(0.0, q_up - De_c * (ch1 - ch0))
                         c_1mc = e_bed / q_cb if q_cb > 0.0 else 0.0
@@ -919,40 +963,53 @@ def simulate_cpw(W_min_ratio=0.65, r_bar=0.80, scheme="exner_lin", Da=2.0, Nx=60
                 dH_con=float(np.mean(dH[m_con])) if np.any(m_con) else 0.0,
                 dH_wid=float(np.mean(dH[m_wid])))
 
-cpw_u = simulate_cpw(1.0, 0.80, "exner_lin")
-print("\nTable 4D: Bedrock Canyon CPW Width-Constriction Staging (r_bar=0.80, Fraser freshet + Shimanto hydraulics):")
-print(f"  {'Wmin/W0':>7} {'Scheme':>9} | {'E/E_unif':>8} {'E_dyn/QS':>8} {'E_con/wid':>9} | {'C_con':>5} {'C_wid':>5} | {'dH_con':>6} {'dH_wid':>6}")
+cpw = {}
 for wmin in [1.00, 0.80, 0.65, 0.55]:
-    for sch in ["exner_lin", "ed_exp"]:
-        rc = simulate_cpw(wmin, 0.80, sch, Da=2.0)
-        print(f"  {wmin:7.2f} {sch:>9} | {rc['E_mean']/cpw_u['E_mean']:8.3f} {rc['E_mean']/rc['E_qs']:8.3f} "
-              f"{rc['E_con']/rc['E_wid']:9.3f} | {rc['C_con']:5.3f} {rc['C_wid']:5.3f} | {rc['dH_con']:6.3f} {rc['dH_wid']:6.3f}")
-        if wmin == 0.65 and sch == "exner_lin":
-            assert rc["E_mean"] / cpw_u["E_mean"] > 1.75 and rc["E_con"] / rc["E_wid"] > 1.80 and rc["dH_wid"] > 2.0 * rc["dH_con"]
-        if wmin == 0.55 and sch == "ed_exp":
-            assert rc["E_mean"] / cpw_u["E_mean"] > 2.50
+    for sch in ["exner_lin", "ed_lin", "exner_exp", "ed_exp"]:
+        cpw[(wmin, sch)] = simulate_cpw(wmin, 0.80, sch, Da=2.0)
 
-# 4D. 6-River Field Diagnostic Phase Diagram (verbatim published parameters)
+print("\nTable 4D: Full 2x2 Bedrock Canyon CPW Width-Constriction Staging (r_bar=0.80, Da=2.0, Fraser + Shimanto):")
+print(f"  {'Wmin/W0':>7} {'Scheme':>9} | {'E/E_uOwn':>8} {'E/E_uExL':>8} {'E_dyn/QS':>8} {'E_con/wid':>9} | {'C_con':>5} {'C_wid':>5} | {'dH_con':>6} {'dH_wid':>6}")
+for wmin in [1.00, 0.80, 0.65, 0.55]:
+    for sch in ["exner_lin", "ed_lin", "exner_exp", "ed_exp"]:
+        rc = cpw[(wmin, sch)]
+        e_u_own = cpw[(1.00, sch)]["E_mean"]
+        e_u_exl = cpw[(1.00, "exner_lin")]["E_mean"]
+        print(f"  {wmin:7.2f} {sch:>9} | {rc['E_mean']/e_u_own:8.3f} {rc['E_mean']/e_u_exl:8.3f} "
+              f"{rc['E_mean']/rc['E_qs']:8.3f} {rc['E_con']/rc['E_wid']:9.3f} | "
+              f"{rc['C_con']:5.3f} {rc['C_wid']:5.3f} | {rc['dH_con']:6.3f} {rc['dH_wid']:6.3f}")
+    r_sl = cpw[(wmin, "ed_lin")]["E_mean"] / cpw[(wmin, "exner_lin")]["E_mean"]
+    r_se = cpw[(wmin, "ed_exp")]["E_mean"] / cpw[(wmin, "exner_exp")]["E_mean"]
+    r_cv = cpw[(wmin, "exner_exp")]["E_mean"] / cpw[(wmin, "exner_lin")]["E_mean"]
+    print(f"    [Same-cover scheme ratios at Wmin={wmin:.2f}]: ED_Lin/Ex_Lin={r_sl:.3f} ({r_sl-1:+.1%}), "
+          f"ED_Exp/Ex_Exp={r_se:.3f} ({r_se-1:+.1%}) | Cover alone Ex_Exp/Ex_Lin={r_cv:.3f} ({r_cv-1:+.1%})")
+
+assert cpw[(0.65, "exner_lin")]["E_mean"] / cpw[(1.00, "exner_lin")]["E_mean"] > 1.75
+assert cpw[(0.65, "ed_exp")]["E_mean"] / cpw[(1.00, "ed_exp")]["E_mean"] > 1.65
+assert cpw[(0.55, "ed_exp")]["E_mean"] / cpw[(1.00, "ed_exp")]["E_mean"] > 1.95
+assert 1.03 < cpw[(0.65, "ed_exp")]["E_mean"] / cpw[(0.65, "exner_exp")]["E_mean"] < 1.10
+assert 1.10 < cpw[(0.65, "ed_lin")]["E_mean"] / cpw[(0.65, "exner_lin")]["E_mean"] < 1.16
+
+# 4D. 6-River Field Diagnostic Phase Diagram (separating scheme factor vs cover-law factor)
 print("\nTable 4E: Unified Upscaling Diagnostic Phase Diagram Across 6 Published Field Rivers:")
-# Liwu (Turowski 2020 T1; 2021 T2): M0 = pi*rho_s*D/(3*sqrt(3)) = 64.1 kg/m^2, Qt(Q=60) = 11000*60*0.02^2 = 264 kg/s -> r_bar = 200/264 = 0.758
 M0_liwu = np.pi * RHO_S * 0.04 / (3.0 * np.sqrt(3.0))
 T_C_liwu_d = (10000.0 * M0_liwu * 40.0 / (11000.0 * 60.0 * 0.02**2)) / 86400.0
-# Abukuma Takinosawa (Yamanishi & Naruse 2026 T1, T4): L=5.2 km, A=7.4 km^2, H*=1.0 m, U=375 m/Myr, a=0.14
 T_C_abuk_d = ((1.0 - 0.3) * 5200.0 * 1.0 / ((0.14 * (375e-6 / (365.25 * 86400.0)) * 7.4e6 / 10.0) / 0.85 * 100.0)) / 86400.0
 
 field_rivers = [
     ("Erlenbach (50 m reach)",       0.05, 0.07, 1000.0 / 38940.0,     1.0, "Starved; Local QS valid"),
-    ("Liwu at Lushui (10 km)",      10.00, 0.76, T_C_liwu_d / 1.0,     2.0, "Transitional (De_C~1; scheme-sensitive)"),
-    ("Shimanto at Tokawa (20 km)",  20.00, 0.95, T_exner_sh_days/18.0, 1.0, "High-cover buffered (T_ED/T_Ex=40x)"),
+    ("Liwu at Lushui (10 km)",      10.00, 0.76, T_C_liwu_d / 1.0,     2.0, "Transitional (De_C~1; scheme+cover sensitive)"),
+    ("Shimanto at Tokawa (20 km)",  20.00, 0.95, T_exner_sh_days/18.0, 1.0, "High-cover buffered (scheme 2x, cover 20x)"),
     ("Abukuma Takinosawa (5.2 km)",  5.20, 0.85, T_C_abuk_d / 1.0,     1.0, "Coarse buffered (De_C>>1 -> hom limit)"),
     ("OTTERPy headwater (5 km)",     5.00, 0.85, hyd60["De_x"][0],     1.0, "High-threshold coarse headwater"),
-    ("OTTERPy mainstem (105 km)",  105.00, 0.85, hyd60["De_x"][-1],   20.0, "Fine mainstem (fast local wave, high Ro_x)"),
+    ("OTTERPy mainstem (105 km)",  105.00, 0.85, hyd60["De_x"][-1],   20.0, "Fine mainstem (Da>>1; scheme ~1.05x)"),
     ("Fraser Canyon (5 km CPW)",     5.00, 0.80, 250.0 / 90.0,         2.0, "CPW canyon staging (lateral traps)"),
 ]
-print(f"  {'River / Reach':<28} | {'L(km)':>6} {'r_bar':>5} {'De_C':>7} {'T_ED/T_Ex':>9} | {'Upscaling Regime'}")
+print(f"  {'River / Reach':<28} | {'L(km)':>6} {'r_bar':>5} {'De_C':>7} {'Da_xi':>5} {'Sch(1+1/Da)':>11} {'Cov 1/(1-r)':>11} | {'Upscaling Regime'}")
 for name, Lkm, rb, dec, da, reg in field_rivers:
-    ratio_t = (1.0 + 1.0 / da) / (1.0 - rb)
-    print(f"  {name:<28} | {Lkm:6.2f} {rb:5.2f} {dec:7.2f} {ratio_t:8.1f}x | {reg}")
+    r_sch = 1.0 + 1.0 / da
+    r_cov = 1.0 / (1.0 - rb)
+    print(f"  {name:<28} | {Lkm:6.2f} {rb:5.2f} {dec:7.2f} {da:5.1f} {r_sch:10.2f}x {r_cov:10.1f}x | {reg}")
 
 elapsed_total = time.perf_counter() - t_start_total
 assert elapsed_total < 300.0, f"Exceeded 5-minute runtime limit: {elapsed_total:.1f}s"

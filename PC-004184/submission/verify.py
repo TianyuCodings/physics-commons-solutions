@@ -3,15 +3,27 @@
 Independent verification script for PC-004184 (PC-4184):
 All-orders high-chi quantum electrodynamics in a constant crossed field.
 
-Uses Python 3 stdlib, numpy, and scipy only (100% offline).
-Reproduces every analytical identity, numerical coefficient, sum rule, scaling
-exponent, coupled Dyson-Schwinger fixed point, four-regime observable table,
-and asymptotic plateau reported in SOLUTION.md.
+Uses Python 3 stdlib, numpy, and scipy only (100% offline, single-threaded BLAS).
+Reproduces every analytical identity, numerical coefficient, sum rule, zero-cutoff
+direct mu_1-contour scaling test, coupled bare-vertex Dyson-Schwinger fixed point,
+exact Ward-Takahashi validity diagnostic, and bare-vertex truncation asymptotic
+benchmark reported in SOLUTION.md and CHANGES.md.
 """
+
+import os
+
+for _blas_var in (
+    "OMP_NUM_THREADS",
+    "OPENBLAS_NUM_THREADS",
+    "MKL_NUM_THREADS",
+    "NUMEXPR_NUM_THREADS",
+    "VECLIB_MAXIMUM_THREADS",
+):
+    os.environ.setdefault(_blas_var, "1")
 
 import time
 import numpy as np
-from scipy import special
+from scipy import optimize, special
 
 t_start = time.time()
 
@@ -50,6 +62,63 @@ def fp_complex_lhp(zeta_arr):
     return (c**2) * np.sum(t * np.exp(-(t**3) / 3.0 + z_rot[:, None] * t) * dt, axis=1)
 
 
+def fp_lhp_exact(zeta_arr):
+    """
+    Overflow-free, machine-precision f'(zeta) across the ENTIRE lower half-plane Im(zeta) <= 0
+    (including arbitrarily negative Re(zeta)), using the exact Airy connection formula
+    int_0^{inf*exp(-i*pi/6)} = int_0^{i*inf} - 2*pi*i * exp(i*4*pi/3) * Ai'(zeta * exp(i*2*pi/3)).
+    """
+    out = np.empty_like(zeta_arr, dtype=np.complex128)
+    mask_pos = zeta_arr.real >= -0.5 * np.abs(zeta_arr.imag)
+    if np.any(mask_pos):
+        z = zeta_arr[mask_pos]
+        c = np.exp(-1j * np.pi / 6.0)
+        z_rot = -1j * c * z
+        decay = np.maximum(0.0, -z_rot.real)
+        t_max = np.minimum(9.0, 42.0 / np.maximum(decay, 1e-12))
+        t = t_max[:, None] * UG64[None, :]
+        dt = t_max[:, None] * WUG64[None, :]
+        out[mask_pos] = (c**2) * np.sum(t * np.exp(-(t**3) / 3.0 + z_rot[:, None] * t) * dt, axis=1)
+    mask_neg = ~mask_pos
+    if np.any(mask_neg):
+        z = zeta_arr[mask_neg]
+        decay = np.maximum(0.0, -z.real)
+        t_max = np.minimum(9.0, 42.0 / np.maximum(decay, 1e-12))
+        t = t_max[:, None] * UG64[None, :]
+        dt = t_max[:, None] * WUG64[None, :]
+        ray_i = -np.sum(t * np.exp(-(t**3) / 3.0 + z[:, None] * t) * dt, axis=1)
+        w = z * np.exp(1j * 2.0 * np.pi / 3.0)
+        _, aipe, _, _ = special.airye(w)
+        exp_arg = -(2.0 / 3.0) * (w**1.5)
+        exp_arg = np.where(exp_arg.real < -700.0, -700.0 + 0.0j, exp_arg)
+        aip = aipe * np.exp(exp_arg)
+        out[mask_neg] = ray_i - 2.0j * np.pi * np.exp(1j * 4.0 * np.pi / 3.0) * aip
+    return out
+
+
+def f1_complex_lhp(zeta_arr):
+    """Exact f_1(zeta) = int_0^inf (ds/s) exp(-i*zeta*s) * (exp(-i*s^3/3) - 1) for Im(zeta) <= 0, Re(zeta) >= 0."""
+    c = np.exp(-1j * np.pi / 6.0)
+    z_rot = -1j * c * zeta_arr
+    T = 9.0
+    t0_g = T * UG64
+    dt0_g = T * WUG64
+    kern0 = np.expm1(-(t0_g**3) / 3.0) / t0_g
+    out = np.empty_like(zeta_arr, dtype=np.complex128)
+    for idx, zr in enumerate(z_rot):
+        dec = -zr.real
+        if dec > 5.0:
+            tmax = min(T, 45.0 / dec)
+            tt = tmax * UG64
+            dtt = tmax * WUG64
+            out[idx] = np.sum(np.exp(zr * tt) * np.expm1(-(tt**3) / 3.0) / tt * dtt)
+            if tmax == T:
+                out[idx] -= special.exp1(-zr * T)
+        else:
+            out[idx] = np.sum(np.exp(zr * t0_g) * kern0 * dt0_g) - special.exp1(-zr * T)
+    return out
+
+
 def fp_eucl_vec(a_arr):
     """Exact strictly positive Euclidean integral int_0^inf dt t exp(-a*t - t^3/3) for a >= 0."""
     t_max = np.minimum(9.0, 42.0 / np.maximum(a_arr, 1e-12))
@@ -77,23 +146,24 @@ def pi_mink_uhp(lam, chi_l):
     return p1, p2
 
 
-def pi_eucl_all(Q2, kappa, alpha=ALPHA):
-    """Exact strictly positive pi_i^E(Q2, kappa) and Pi_hat^E(-Q2, +i*kappa)."""
-    a = (V_G / kappa)**(2.0 / 3.0) * (1.0 + Q2 / V_G)
+def pi_eucl_0(kappa):
+    """Exact strictly positive on-shell Euclidean pi_{1,2}^E(0, kappa)."""
+    a = (V_G / kappa)**(2.0 / 3.0)
     fp = fp_eucl_vec(a)
     p1 = (kappa**(2.0 / 3.0)) * np.sum(BASE1_G * fp)
     p2 = (kappa**(2.0 / 3.0)) * np.sum(BASE2_G * fp)
-    f1 = f1_eucl_vec(a)
-    pi_hat = alpha * np.sum(BASE_HAT_G * (f1 - np.log1p(Q2 / V_G)))
-    return p1, p2, pi_hat
+    return p1, p2
 
 
-def compute_B_euclid(omega=0.0, alpha=ALPHA, use_Z=False, dressed_ph_B=0.0, n_kap=14, n_q=20):
+def compute_B_euclid(omega=0.0, alpha=ALPHA, use_Z=False, dressed_ph_B=0.0,
+                     include_mu_term=True, n_kap=14, n_q=20):
     """
-    High-precision Euclidean double-Wick-rotation evaluation of
-    B_i(omega; alpha) = (1/(2*pi)) int_0^inf (dkappa/kappa^2) int_{omega*kappa}^inf dQ^2
-                        * [Z^2 * pi_i^E / (Q^2 + alpha * Z * pi_i^E)].
-    Uses piecewise Gauss-Legendre in log(kappa) up to exp(40) ~ 2.35e17 and log(Q^2).
+    High-precision Euclidean double-Wick-rotation evaluation of the off-shell bubble-chain
+    profile B_i(omega; alpha) from Mironov-Fedotov (2109.00634) Eq. (26c):
+      B_i(omega; alpha) = (1/(2*pi)) int_0^inf (dkappa/kappa^2) int_{omega*kappa}^inf dQ^2
+                          * wt(Q^2, omega*kappa) * [Z^2 * pi_i^E / (Q^2 + alpha * Z * pi_i^E)],
+    where wt = 1 - omega*kappa/Q^2 includes the exact MF21 Eq. (26c) mu-linear J_{1,2} term
+    (which vanishes identically on-pole at omega = 0).
     """
     xg, wg = np.polynomial.legendre.leggauss(n_q)
     xu, wu = np.polynomial.legendre.leggauss(n_kap)
@@ -113,9 +183,7 @@ def compute_B_euclid(omega=0.0, alpha=ALPHA, use_Z=False, dressed_ph_B=0.0, n_ka
                                 max(t0 + 25.0, ts + 20.0),
                                 max(t0 + 36.0, ts + 32.0)])
             t_pts = np.unique(raw_pts)
-        # Collect all Q2 nodes and weights for vectorized evaluation
-        Q2_list = []
-        W_list = []
+        Q2_list, W_list = [], []
         for a, b in zip(t_pts[:-1], t_pts[1:]):
             t_arr = 0.5 * (b - a) * xg + 0.5 * (b + a)
             w_arr = 0.5 * (b - a) * wg
@@ -128,15 +196,16 @@ def compute_B_euclid(omega=0.0, alpha=ALPHA, use_Z=False, dressed_ph_B=0.0, n_ka
         fp_mat = fp_eucl_vec(a_mat.ravel()).reshape(a_mat.shape)
         p1 = (kappa**(2.0 / 3.0)) * np.sum(BASE1_G[:, None] * fp_mat, axis=0)
         p2 = (kappa**(2.0 / 3.0)) * np.sum(BASE2_G[:, None] * fp_mat, axis=0)
+        wt = (1.0 - Q2_min / Q2s) if (include_mu_term and Q2_min > 0.0) else np.ones_like(Q2s)
         if use_Z:
             f1_mat = f1_eucl_vec(a_mat.ravel()).reshape(a_mat.shape)
             ph = alpha * np.sum(BASE_HAT_G[:, None] * (f1_mat - np.log1p(Q2_eff[None, :] / V_G[:, None])), axis=0)
             Z = 1.0 / (1.0 - ph)
-            s1 = np.sum(Ws * (1.0 / (2.0 * np.pi)) * Q2s * (Z**2) * p1 / (Q2s + alpha * Z * p1))
-            s2 = np.sum(Ws * (1.0 / (2.0 * np.pi)) * Q2s * (Z**2) * p2 / (Q2s + alpha * Z * p2))
+            s1 = np.sum(Ws * (1.0 / (2.0 * np.pi)) * wt * Q2s * (Z**2) * p1 / (Q2s + alpha * Z * p1))
+            s2 = np.sum(Ws * (1.0 / (2.0 * np.pi)) * wt * Q2s * (Z**2) * p2 / (Q2s + alpha * Z * p2))
         else:
-            s1 = np.sum(Ws * (1.0 / (2.0 * np.pi)) * Q2s * p1 / (Q2s + alpha * p1))
-            s2 = np.sum(Ws * (1.0 / (2.0 * np.pi)) * Q2s * p2 / (Q2s + alpha * p2))
+            s1 = np.sum(Ws * (1.0 / (2.0 * np.pi)) * wt * Q2s * p1 / (Q2s + alpha * p1))
+            s2 = np.sum(Ws * (1.0 / (2.0 * np.pi)) * wt * Q2s * p2 / (Q2s + alpha * p2))
         return s1, s2
 
     B1, B2 = 0.0, 0.0
@@ -168,7 +237,6 @@ print(f"  C_M0 = {C_M0.real:+.8f}{C_M0.imag:+.8f}j   (Ritus 1970: 0.843220*(1 - 
 print(f"  C_M2 = {C_M2.real:+.8f}{C_M2.imag:+.8f}j   (MMF 2020:  -0.995012*(1 - i*sqrt(3)))")
 print(f"  Leading Re[M^(0) + delta M^(II)] / (alpha*chi^(2/3)*m^2) = {(C_M0 + np.sqrt(ALPHA)*C_M2).real:+.8f}")
 
-# Verify exact sum rules: int_0^inf (dchi_l / chi_l^2) pi_i(0, chi_l) = -5i/(6*sqrt(3)), -4i/(3*sqrt(3))
 xu_s, wu_s = np.polynomial.legendre.leggauss(24)
 u_spts = np.array([-18.0, -10.0, -4.0, 0.0, 4.0, 12.0, 24.0, 38.0, 54.0])
 sum1, sum2 = 0.0 + 0.0j, 0.0 + 0.0j
@@ -181,7 +249,6 @@ for a, b in zip(u_spts[:-1], u_spts[1:]):
         p1, p2 = pi_mink_uhp(0.0, cl)
         sum1 += wv * np.exp(-uv) * p1
         sum2 += wv * np.exp(-uv) * p2
-        # MMF Eq. (680) sharp-cutoff integral: (1/(2*pi)) int (dchi_l/chi_l^2) pi_i * E_1(i*alpha*pi_i/chi_l^(2/3))
         mmf_C1 += (1.0 / (2.0 * np.pi)) * wv * np.exp(-uv) * p1 * special.exp1(1j * ALPHA * p1 / (cl**(2.0 / 3.0)))
         mmf_C2 += (1.0 / (2.0 * np.pi)) * wv * np.exp(-uv) * p2 * special.exp1(1j * ALPHA * p2 / (cl**(2.0 / 3.0)))
 
@@ -208,7 +275,6 @@ print("\n" + "=" * 78)
 print("SUITE 2: DOUBLE-WICK-ROTATION THEOREM & CUTOFF-FREE delta M^(III)")
 print("=" * 78)
 
-# 2a. Compute on Minkowskian UHP imaginary-virtuality contour (lam = +i*y, real chi_l)
 xg_m, wg_m = np.polynomial.legendre.leggauss(20)
 xu_m, wu_m = np.polynomial.legendre.leggauss(14)
 u_mpts = np.array([-16.0, -8.0, -3.0, 0.0, 4.0, 10.0, 18.0, 28.0, 40.0, 56.0])
@@ -220,9 +286,8 @@ for a, b in zip(u_mpts[:-1], u_mpts[1:]):
         cl = np.exp(uv)
         ts = np.log(max(1.0, cl**(2.0 / 3.0)))
         t_lo = min(-26.0 + min(0.0, ts), 2.0 * uv - 14.0)
-        t_pts = np.array([t_lo, t_lo + 10.0, -12.0 + ts, -5.0 + ts,
-                          0.0 + ts, 6.0 + ts, 16.0 + ts, 30.0 + ts, 44.0 + ts])
-        t_pts = np.unique(t_pts)
+        t_pts = np.unique(np.array([t_lo, t_lo + 10.0, -12.0 + ts, -5.0 + ts,
+                                    0.0 + ts, 6.0 + ts, 16.0 + ts, 30.0 + ts, 44.0 + ts]))
         ys_l, wy_l = [], []
         for ta, tb in zip(t_pts[:-1], t_pts[1:]):
             t_arr = 0.5 * (tb - ta) * xg_m + 0.5 * (tb + ta)
@@ -241,13 +306,11 @@ for a, b in zip(u_mpts[:-1], u_mpts[1:]):
         C1_mink += (1j / (2.0 * np.pi)) * wv * np.exp(-uv) * i1
         C2_mink += (1j / (2.0 * np.pi)) * wv * np.exp(-uv) * i2
 
-# 2b. Compute on strictly positive Euclidean double-Wick-rotated contour (lam = -Q^2, chi_l = +i*kappa)
 B1_0, B2_0 = compute_B_euclid(omega=0.0, alpha=ALPHA, use_Z=False)
 B0 = B1_0 + B2_0
 B1_0_Z, B2_0_Z = compute_B_euclid(omega=0.0, alpha=ALPHA, use_Z=True)
 B0_Z = B1_0_Z + B2_0_Z
 
-# Grid refinement convergence check (n_kap=18, n_q=24)
 B1_ref, B2_ref = compute_B_euclid(omega=0.0, alpha=ALPHA, use_Z=False, n_kap=18, n_q=24)
 B0_ref = B1_ref + B2_ref
 
@@ -265,7 +328,6 @@ assert diff_wick_1 < 1e-7 and diff_wick_2 < 1e-7, "Double-Wick-rotation contour 
 assert abs(C1_mink.real) < 1e-7 and abs(C2_mink.real) < 1e-7, "Real part must vanish identically"
 assert abs(B0_ref - B0) < 1e-7, "Quadrature convergence check failed"
 
-# 2c. Verify small-alpha logarithmic scaling B^(0)(alpha) = (13/(12*pi*sqrt(3))) ln(1/alpha) + b_0 + O(alpha)
 slope_exact = 13.0 / (12.0 * np.pi * np.sqrt(3.0))
 print(f"\n  Small-alpha asymptotics B^(0)(alpha) = {slope_exact:.6f} * ln(1/alpha) + b_0:")
 b0_vals = []
@@ -276,7 +338,6 @@ for alp in [1e-5, 1e-4, 1e-3, ALPHA, 1e-2]:
     print(f"    alpha={alp:.6e} | B^(0)(alpha)={b_a:.6f} | B^(0) - (13/(12*pi*sqrt(3)))*ln(1/alpha) = {b0_est:.6f}")
 assert abs(b0_vals[0] - b0_vals[1]) < 2e-3, "Small-alpha log slope mismatch"
 
-# 2d. Verify finite-chi screening of Re[delta M^(III)] -> 0 as chi^(-1/3) (Term 1 UHP branch cut)
 print("\n  Finite-chi UHP branch-cut screening (Term 1: lam = -u^2/(1+u) + i*y):")
 print(f"    [Perturbative Ritus 1972 Re M^(1)/(alpha^2*chi*m^2) = -13/(36*sqrt(3)) = {-13/(36*np.sqrt(3)):+.6f}]")
 kn_f, kw_f = np.polynomial.legendre.leggauss(48)
@@ -320,90 +381,169 @@ assert abs(slope_re - (-1.0 / 3.0)) < 0.015, "Re screening exponent mismatch"
 
 
 # ==============================================================================
-# SUITE 3: Exact 4-Loop+ Perturbative Scaling Inside Pi_{1,2} (r = 1, 2, 3)
+# SUITE 3: Zero-Cutoff Direct mu_1-Contour Test of Single-Leg r-Bubble Insertions
 # ==============================================================================
 print("\n" + "=" * 78)
-print("SUITE 3: 4-LOOP+ PERTURBATIVE SCALING INSIDE Pi_{1,2} (REFUTING g_l SCALING)")
+print("SUITE 3: ZERO-CUTOFF 4-LOOP+ SCALING OF SINGLE-LEG r-BUBBLE INSERTIONS IN Pi_{1,2}")
 print("=" * 78)
-# Evaluate exact causal proper-time convolution inside Pi_1(l^2, chi_l):
-# For r bubbles inserted on a fermion leg of Pi_1, causal convolution theta(s_1 - s_tilde_in)
-# truncates inner proper time at s_tilde_in <= s_1, giving dimensionless inner parameter
-# sigma_in <= S_hat * u_in^(1/3) (where S_hat = s_1 * m^2 * chi_1^(2/3) = O(1) for BOTH l^2=0
-# and dressed photon pole l^2 = Pi_1(0, chi_l)!).
-# Compute delta K_e^{(r)}(S_hat, chi_1) / (alpha^{r+1}) for r = 1, 2, 3 (L = 3, 4, 5 loops)!
-xu_p, wu_p = np.polynomial.legendre.leggauss(64)
-xs_p, ws_p = np.polynomial.legendre.leggauss(48)
+print("  [Scope: single-leg r-bubble self-energy insertions onto one fermion leg of Pi_{1,2};")
+print("   ladder, 1PI vertex, crossed-photon, and 3-photon topologies are NOT tested here.]")
 
-def delta_Ke_r(chi1, r, S_hat=1.0):
-    """Exact causal convolution amplitude for r-bubble self-energy inside proper time s_1 = S_hat/(m^2*chi1^(2/3))."""
-    # u_in in [1e-3/chi1, 10], log-mapped
-    lu_min = np.log(1e-3 / chi1)
-    lu_max = 2.5
-    lu = 0.5 * (lu_max - lu_min) * xu_p + 0.5 * (lu_max + lu_min)
-    dlu = 0.5 * (lu_max - lu_min) * wu_p
+# 3a. Exact convergent zero-cutoff Euclidean constants I_r = sum_j int_0^inf (dkap/kap^(r+1)) [pi_j^E(0,kap)]^r
+xu_i, wu_i = np.polynomial.legendre.leggauss(24)
+u_ipts = np.array([-16.0, -8.0, -3.0, 0.0, 4.0, 10.0, 18.0, 30.0, 46.0])
+I_exact = {}
+print("  Exact zero-cutoff convergent Euclidean constants I_r = sum_j int (dkap/kap^(r+1)) [pi_j^E(0,kap)]^r:")
+for r in [2, 3, 4]:
+    I1, I2 = 0.0, 0.0
+    for a, b in zip(u_ipts[:-1], u_ipts[1:]):
+        us = 0.5 * (b - a) * xu_i + 0.5 * (b + a)
+        ws = 0.5 * (b - a) * wu_i
+        for uv, wv in zip(us, ws):
+            p1, p2 = pi_eucl_0(np.exp(uv))
+            I1 += wv * np.exp(-r * uv) * (p1**r)
+            I2 += wv * np.exp(-r * uv) * (p2**r)
+    I_exact[r] = I1 + I2
+    print(f"    r={r} (L={r+2} loops): I1={I1:.8f}, I2={I2:.8f}, I_tot={I_exact[r]:.8f}")
+
+# 3b. Direct zero-cutoff numerical mu_1-contour integration of:
+#     delta K_e^(r)(s_1, chi_1) / alpha^(r+1)
+#       = i * int_{-inf+i*eta}^{inf+i*eta} (dmu_1 / 2pi) exp(-i*mu_1*s_1) / mu_1^2 * [M_{V2}^(r)(mu_1, chi_1) / alpha^(r+1)]
+#     with NO hand-imposed sigma_max, NO sigma_min, NO theta(s_1 - omega_in), and NO pole approximation on Pi_j!
+xu_3, wu_3 = np.polynomial.legendre.leggauss(6)
+xy_3, wy_3 = np.polynomial.legendre.leggauss(8)
+
+
+def M_V2_r_exact_uhp(mu1_over_m2, chi1, r_list):
+    """Exact cutoff-free UHP branch-cut M_{V2}^(r)(mu1, chi1) / (alpha^(r+1)*m^2) including MF21 Eq. (26c) mu1 term."""
+    lk0 = -np.log(chi1)
+    u_breaks = np.unique(np.array([lk0 - 8.0, lk0 - 3.0, lk0 + 0.0, lk0 + 3.0, lk0 + 7.0, min(3.0, lk0 + 13.0)]))
+    lu_list, dlu_list = [], []
+    for a, b in zip(u_breaks[:-1], u_breaks[1:]):
+        lu_list.append(0.5 * (b - a) * xu_3 + 0.5 * (b + a))
+        dlu_list.append(0.5 * (b - a) * wu_3)
+    lu = np.concatenate(lu_list)
+    dlu = np.concatenate(dlu_list)
     u_arr = np.exp(lu)
     cl_arr = u_arr * chi1 / (1.0 + u_arr)
-    # Causal bound: s_tilde_in = sigma_in * (1+u)/(m^2 * u^(1/3) * chi1^(2/3)) <= S_hat/(m^2 * chi1^(2/3))
-    # => sigma_max(u) = S_hat * u^(1/3) / (1+u)
-    tot = 0.0 + 0.0j
+    tots = {r: 0.0 + 0.0j for r in r_list}
     for idx in range(len(u_arr)):
         u = u_arr[idx]
         cl = cl_arr[idx]
-        p1, p2 = pi_mink_uhp(0.0, cl)
-        pi_sum = p1 + p2
-        sig_max = S_hat * (u**(1.0 / 3.0)) / (1.0 + u)
-        # Inner integral over sigma in [0, sig_max]:
-        # Dimensionless causal weight (1 - sigma/sig_max) from int dmu e^{-i*mu*(s1-s_tilde)}/(mu+i0)^2
-        # Times [(-i * pi_i * tau_in)^r / r!] where tau_in = sigma * (1+u)/(u^(4/3) * chi1^(2/3))
-        # Wait: tau_in * pi_i = sigma * (1+u) * pi_i(cl) / (u^(4/3) * chi1^(2/3))
-        # At cl = u*chi1/(1+u) ~ 1, pi_i ~ cl^(2/3) => tau_in * pi_i ~ sigma / u^(2/3) <= S_hat / u^(1/3) ~ chi1^(1/3)!
-        sigs = 0.5 * sig_max * (xs_p + 1.0)
-        dsigs = 0.5 * sig_max * ws_p
-        z0 = (u / chi1)**(2.0 / 3.0)
-        phase = np.exp(-1j * (sigs**3) / 3.0 - 1j * z0 * sigs)
-        tau_in = sigs * (1.0 + u) / ((u**(4.0 / 3.0)) * (chi1**(2.0 / 3.0)))
-        # Inner l^2-weighted (Ai_1) term has measure du/(1+u)^2 * ((u^2+2u+2)/(2*u^2)) * (dsigma/sigma) * (Pi*tau)^r / r!
-        # Wait: exact causal kernel for the (s1 - s_tilde) factor in delta K_e is s1*(1 - sig/sig_max) * dM^(r):
-        # Multiply by s1 * m^2 = S_hat / chi1^(2/3), and dM^(r) ~ (1/u^2) * pi_i * (pi_i * tau_in)^(r-1) / (r-1)! * (dsigma/sigma)
-        # Check r=1: (S_hat / chi1^(2/3)) * (1/u^2) * cl^(2/3) * du * dsigma/sigma -> at u ~ 1/chi1: chi1^(-2/3) * chi1 * ln ~ chi1^(1/3)!
-        # Check r=2: extra factor pi_i * tau_in ~ chi1^(1/3) => chi1^(2/3)!
-        # Check r=3: extra factor (pi_i * tau_in)^2 ~ chi1^(2/3) => chi1^(3/3) = chi1!
-        # Avoid log divergence at sigma=0 only for r=1 (lower cutoff sigma_0 = (u^2/(1+u))^(1/3) where tau_in = tau_eff^(1)):
-        sig_min = min(sig_max * 0.999, ((u**2) / (1.0 + u))**(1.0 / 3.0))
-        if sig_min >= sig_max * 0.998:
-            continue
-        sigs = 0.5 * (sig_max - sig_min) * xs_p + 0.5 * (sig_max + sig_min)
-        dsigs = 0.5 * (sig_max - sig_min) * ws_p
-        phase = np.exp(-1j * (sigs**3) / 3.0 - 1j * z0 * sigs)
-        tau_in = sigs * (1.0 + u) / ((u**(4.0 / 3.0)) * (chi1**(2.0 / 3.0)))
-        causal_wt = 1.0 - sigs / sig_max
-        fac = special.factorial(r - 1)
-        inner = np.sum((dsigs / sigs) * causal_wt * phase * (((-1j * pi_sum * tau_in)**(r - 1)) / fac))
-        w_u = (S_hat / (chi1**(2.0 / 3.0))) * (u / (1.0 + u)**2) * ((u**2 + 2.0 * u + 2.0) / (2.0 * u**2)) * dlu[idx]
-        tot += w_u * pi_sum * inner
-    return tot
+        lam_star = -(u**2) / (1.0 + u) + (u / (1.0 + u)) * mu1_over_m2
+        y_scale = max(abs(lam_star), 1e-20)
+        s_pts = np.unique(np.array([-8.0, -2.0, 1.0, 5.0, max(12.0, np.log(max(1e3, 1e3 * cl**(2.0 / 3.0)) / y_scale))]))
+        ys_l, dys_l = [], []
+        for sa, sb in zip(s_pts[:-1], s_pts[1:]):
+            sa_arr = 0.5 * (sb - sa) * xy_3 + 0.5 * (sb + sa)
+            ds_arr = 0.5 * (sb - sa) * wy_3
+            y_sub = y_scale * np.exp(sa_arr)
+            ys_l.append(y_sub)
+            dys_l.append(y_sub * ds_arr)
+        ys = np.concatenate(ys_l)
+        dys = np.concatenate(dys_l)
+        lams = lam_star + 1j * ys
+        zeta = ((V_G / cl)**(2.0 / 3.0))[:, None] * (1.0 - lams[None, :] / V_G[:, None])
+        fp = fp_lhp_exact(zeta.ravel()).reshape(zeta.shape)
+        p1 = (cl**(2.0 / 3.0)) * np.sum(BASE1_G[:, None] * fp, axis=0)
+        p2 = (cl**(2.0 / 3.0)) * np.sum(BASE2_G[:, None] * fp, axis=0)
+        c_tilde = (u**2 + 2.0 * u + 2.0) / (2.0 * u**2)
+        c_mu = (u**2 + u + 2.0) / (2.0 * u * (1.0 + u))
+        num_fac = c_tilde * lams - c_mu * mu1_over_m2
+        w_u = (u / (1.0 + u)**2) * dlu[idx]
+        for r in r_list:
+            I_y = np.sum(num_fac * (p1**r + p2**r) / (lams**(r + 1)) * dys)
+            tots[r] += (1j / (2.0 * np.pi)) * w_u * I_y
+    return tots
 
-chis_p = [1e3, 1e5, 1e7, 1e9]
-print("  Exact causal-convolution scaling slopes d ln|delta K_e^(r)| / d ln chi_1 (on-shell S_hat=1.0):")
-for r in [1, 2, 3]:
-    vals = [abs(delta_Ke_r(c, r, S_hat=1.0)) for c in chis_p]
+
+# First cross-check Minkowski UHP vs Euclidean double-Wick at mu1 = +i*chi1^(2/3)*m^2 (chi1=1e7, r=2):
+m_chk_uhp = M_V2_r_exact_uhp(1j * (1e7)**(2.0 / 3.0), 1e7, [2])[2] / 1e7
+# Exact Euclidean evaluation at omega = chi1^(-1/3):
+xg_e, wg_e = np.polynomial.legendre.leggauss(16)
+xu_e, wu_e = np.polynomial.legendre.leggauss(12)
+u_epts = np.array([-14.0, -6.0, -2.0, 0.0, 3.0, 8.0, 16.0, 28.0])
+m_chk_euc = 0.0
+om_chk = (1e7)**(-1.0 / 3.0)
+for a, b in zip(u_epts[:-1], u_epts[1:]):
+    us = 0.5 * (b - a) * xu_e + 0.5 * (b + a)
+    ws = 0.5 * (b - a) * wu_e
+    for uv, wv in zip(us, ws):
+        kap = np.exp(uv)
+        qmin = om_chk * kap
+        t0_e = np.log(qmin)
+        ts_e = np.log(max(1.0, kap**(2.0 / 3.0)))
+        t_pts_e = np.unique(np.array([t0_e, t0_e + 1.5, t0_e + 4.0, t0_e + 9.0,
+                                      max(t0_e + 15.0, ts_e + 6.0), max(t0_e + 25.0, ts_e + 20.0)]))
+        ql, wl = [], []
+        for ta, tb in zip(t_pts_e[:-1], t_pts_e[1:]):
+            ql.append(np.exp(0.5 * (tb - ta) * xg_e + 0.5 * (tb + ta)))
+            wl.append(0.5 * (tb - ta) * wg_e)
+        qs = np.concatenate(ql)
+        ws_q = np.concatenate(wl)
+        am = ((V_G / kap)**(2.0 / 3.0))[:, None] * (1.0 + qs[None, :] / V_G[:, None])
+        fm = fp_eucl_vec(am.ravel()).reshape(am.shape)
+        p1e = (kap**(2.0 / 3.0)) * np.sum(BASE1_G[:, None] * fm, axis=0)
+        p2e = (kap**(2.0 / 3.0)) * np.sum(BASE2_G[:, None] * fm, axis=0)
+        wte = 1.0 - qmin / qs
+        m_chk_euc += wv * np.exp(-uv) * np.sum(ws_q * (1.0 / (2.0 * np.pi)) * wte * (p1e**2 + p2e**2) / qs)
+rel_chk3 = abs(m_chk_uhp.imag - m_chk_euc) / m_chk_euc
+print(f"\n  Off-shell M_V2^(2)(+i*chi1^(2/3), chi1=1e7)/(alpha^3*chi1*m^2) cross-check:")
+print(f"    Minkowski UHP = {m_chk_uhp.real:+.3e}{m_chk_uhp.imag:+.6f}j vs Euclidean = {m_chk_euc:+.6f} (rel diff = {rel_chk3:.2e})")
+assert rel_chk3 < 2e-3, "Suite 3 Minkowski vs Euclidean off-shell mismatch"
+
+# Direct numerical mu_1-contour integration along mu_1 = (chi1^(2/3)/S_hat)*(xi + i), xi in (-inf, inf):
+th_g, wth_g = np.polynomial.legendre.leggauss(20)
+thetas = 0.5 * np.pi * th_g
+dthetas = 0.5 * np.pi * wth_g
+xis = 2.0 * np.tan(thetas)
+wxis = 2.0 / (np.cos(thetas)**2) * dthetas
+
+
+def delta_Ke_direct_contour(chi1, r_list, S_hat=1.0):
+    """Direct zero-cutoff mu_1-contour integral for delta K_e^(r)(s_1 = S_hat/(m^2*chi1^(2/3)), chi_1) / alpha^(r+1)."""
+    scale = (chi1**(2.0 / 3.0)) / S_hat
+    dKe = {r: 0.0 + 0.0j for r in r_list}
+    for xi, wxi in zip(xis, wxis):
+        mu1 = scale * (xi + 1j)
+        Mdict = M_V2_r_exact_uhp(mu1, chi1, r_list)
+        # +i * (dmu_1 / 2pi) * exp(-i*mu_1*s_1) / mu_1^2 * M_V2
+        ker = 1j * (wxi / (2.0 * np.pi)) * np.exp(-1j * (xi + 1j)) / (scale * (xi + 1j)**2)
+        for r in r_list:
+            dKe[r] += ker * Mdict[r]
+    return dKe
+
+
+chis_p = [1e5, 1e7, 1e9, 1e11]
+r_list = [1, 2, 3]
+res_dKe = {r: [] for r in r_list}
+print("\n  Direct zero-cutoff mu_1-contour integral delta K_e^(r)(S_hat=1, chi_1) / alpha^(r+1):")
+for chi1 in chis_p:
+    dKe_c = delta_Ke_direct_contour(chi1, r_list, S_hat=1.0)
+    for r in r_list:
+        res_dKe[r].append(dKe_c[r])
+    ana2 = I_exact[2] / (2.0 * np.pi * 2.0 * 1.0 * special.factorial(2)) * (chi1**(2.0 / 3.0))
+    ana3 = -I_exact[3] / (2.0 * np.pi * 3.0 * 2.0 * special.factorial(3)) * chi1
+    print(f"    chi_1={chi1:7.1e} | r=1: {dKe_c[1].real:+.4e} | r=2: {dKe_c[2].real:+.4e} (ratio/asym={dKe_c[2].real/ana2:.4f}) | r=3: {dKe_c[3].real:+.4e} (ratio/asym={dKe_c[3].real/ana3:.4f})")
+
+print("  Direct zero-cutoff scaling slopes d ln|delta K_e^(r)| / d ln chi_1 over [1e9, 1e11] (on-shell S_hat=1.0):")
+for r in r_list:
+    vals = [abs(v) for v in res_dKe[r]]
     slope_hi = np.log(vals[-1] / vals[-2]) / np.log(chis_p[-1] / chis_p[-2])
     expected = r / 3.0
     L_loops = r + 2
     if r == 1:
-        print(f"    L={L_loops} loops (r={r}): |dKe(1e3)|={vals[0]:.3e}, |dKe(1e9)|={vals[-1]:.3e} | slope={slope_hi:.4f} (expected 1/3 + O(1/ln chi_1) = 0.3333 + log)")
+        print(f"    L={L_loops} loops (r={r}): |dKe(1e5)|={vals[0]:.3e}, |dKe(1e11)|={vals[-1]:.3e} | slope={slope_hi:.4f} (expected 1/3 + O(1/ln chi_1))")
     else:
-        print(f"    L={L_loops} loops (r={r}): |dKe(1e3)|={vals[0]:.3e}, |dKe(1e9)|={vals[-1]:.3e} | slope={slope_hi:.4f} (exact r/3={expected:.4f}, NOT Narozhny {(2*r-1)/3:.4f})")
-    if r >= 2:
-        assert abs(slope_hi - expected) < 0.03, f"Scaling slope mismatch for r={r}"
+        print(f"    L={L_loops} loops (r={r}): |dKe(1e5)|={vals[0]:.3e}, |dKe(1e11)|={vals[-1]:.3e} | slope={slope_hi:.4f} (exact r/3={expected:.4f})")
+        assert abs(slope_hi - expected) < 0.025, f"Direct zero-cutoff scaling slope mismatch for r={r}"
 
-# Also verify dressed photon pole off-shell shift S_hat -> S_hat * (1 + O(alpha)) preserves exact r/3 scaling:
-S_dressed = 1.0 + ALPHA * abs(K1)  # |l^2| / (m^2 * chi_l^(2/3)) = alpha * |K1| ~ 0.0033
-v_r2_a = abs(delta_Ke_r(1e7, 2, S_hat=S_dressed))
-v_r2_b = abs(delta_Ke_r(1e9, 2, S_hat=S_dressed))
-slope_r2_dressed = np.log(v_r2_b / v_r2_a) / np.log(1e9 / 1e7)
-print(f"  Dressed-pole (l^2 = Pi_1) 4-loop (r=2) slope: {slope_r2_dressed:.4f} (shift in S_hat = {ALPHA*abs(K1):.4f} << 1)")
-assert abs(slope_r2_dressed - 2.0 / 3.0) < 0.03
+S_dressed = 1.0 + ALPHA * abs(K1)
+dKe_dr_a = delta_Ke_direct_contour(1e9, [2], S_hat=S_dressed)[2]
+dKe_dr_b = delta_Ke_direct_contour(1e11, [2], S_hat=S_dressed)[2]
+slope_r2_dressed = np.log(abs(dKe_dr_b) / abs(dKe_dr_a)) / np.log(1e11 / 1e9)
+print(f"  Dressed-pole (l^2 = Pi_1) 4-loop (r=2) direct zero-cutoff slope: {slope_r2_dressed:.4f} (shift in S_hat = {ALPHA*abs(K1):.4f} << 1)")
+assert abs(slope_r2_dressed - 2.0 / 3.0) < 0.025
 
 
 # ==============================================================================
@@ -413,8 +553,6 @@ print("\n" + "=" * 78)
 print("SUITE 4: NULL-SHIFT THEOREM, ON-POLE FIXED POINT, & RAINBOW SUPPRESSION")
 print("=" * 78)
 
-# 4a. Verify on-pole linear cancellation identity numerically across u in [1e-6, 1e6]:
-#     ((1+u)/u) * M_lin(chi/(1+u)) - M_lin(chi)/u == 0 identically for M_lin(chi) = -i*B0*alpha^2*chi!
 u_chk = np.logspace(-6, 6, 25)
 chi_chk = 1e10
 M_lin_q = -1j * B0 * (ALPHA**2) * (chi_chk / (1.0 + u_chk))
@@ -423,7 +561,6 @@ residual_lin = np.max(np.abs(((1.0 + u_chk) / u_chk) * M_lin_q - M_lin_p / u_chk
 print(f"  On-pole linear null-shift phase cancellation max rel residual: {residual_lin:.2e}")
 assert residual_lin < 1e-14
 
-# 4b. Verify chi-independent O(alpha) nonlinear chi^(2/3) rainbow shift on the dressed mass shell:
 wn_r, ww_r = np.polynomial.legendre.leggauss(128)
 wu_r = 0.5 * 36.0 * wn_r
 dwu_r = 0.5 * 36.0 * ww_r
@@ -435,52 +572,88 @@ ratio_rb = np.sum(kern_u * fp_complex_lhp(dz_23)) / np.sum(kern_u * fp_complex_l
 print(f"  On-pole nonlinear chi^(2/3) rainbow shift (chi->inf): M^(0)_rb/M^(0)_bare = {ratio_rb.real:.6f}{ratio_rb.imag:+.6f}j ({(ratio_rb.real-1)*100:+.4f}%)")
 assert abs(ratio_rb.real - 1.0) < 0.01 and abs(ratio_rb.imag) < 1e-5
 
-# 4c. Bare-shell off-shell profile B(omega; alpha), wave-function derivative |dM/dp^2|, & bare-shell fixed point
+# Bare-shell off-shell fixed point using exact MF21 Eq. (26c) kernel (including (1 - omega*kappa/Q^2)):
 B_cur = B0
-for _ in range(10):
-    b1_it, b2_it = compute_B_euclid(omega=ALPHA**2 * B_cur, alpha=ALPHA, use_Z=False)
+for _ in range(12):
+    b1_it, b2_it = compute_B_euclid(omega=ALPHA**2 * B_cur, alpha=ALPHA, use_Z=False, include_mu_term=True)
     B_prev = B_cur
     B_cur = b1_it + b2_it
+    if abs(B_cur - B_prev) < 1e-11:
+        break
 fp_res_bare = abs(B_cur - B_prev)
 B_DS_bare = B_cur
 B1_DS_bare, B2_DS_bare = b1_it, b2_it
 
 B_cur_z = B0_Z
-for _ in range(10):
-    b1_iz, b2_iz = compute_B_euclid(omega=ALPHA**2 * B_cur_z, alpha=ALPHA, use_Z=True)
+for _ in range(12):
+    b1_iz, b2_iz = compute_B_euclid(omega=ALPHA**2 * B_cur_z, alpha=ALPHA, use_Z=True, include_mu_term=True)
     B_prev_z = B_cur_z
     B_cur_z = b1_iz + b2_iz
+    if abs(B_cur_z - B_prev_z) < 1e-11:
+        break
 fp_res_bare_Z = abs(B_cur_z - B_prev_z)
 B_DS_bare_Z = B_cur_z
 
-B_bare_at_B0 = sum(compute_B_euclid(omega=ALPHA**2 * B0, alpha=ALPHA, use_Z=False))
+B_bare_at_B0 = sum(compute_B_euclid(omega=ALPHA**2 * B0, alpha=ALPHA, use_Z=False, include_mu_term=True))
 dw = 1e-4 * ALPHA**2 * B0
-bp_w = sum(compute_B_euclid(omega=ALPHA**2 * B0 + dw, alpha=ALPHA, use_Z=False))
-bm_w = sum(compute_B_euclid(omega=ALPHA**2 * B0 - dw, alpha=ALPHA, use_Z=False))
+bp_w = sum(compute_B_euclid(omega=ALPHA**2 * B0 + dw, alpha=ALPHA, use_Z=False, include_mu_term=True))
+bm_w = sum(compute_B_euclid(omega=ALPHA**2 * B0 - dw, alpha=ALPHA, use_Z=False, include_mu_term=True))
 dM_dp2 = -(ALPHA**2) * (bp_w - bm_w) / (2.0 * dw)
 
-print(f"  On-pole fixed point (Z=1 / exact Z):     B^(0) = {B0:.6f} / {B0_Z:.6f}")
-print(f"  Bare-shell amplitude at on-pole B^(0):   B(alpha^2*B^(0)) = {B_bare_at_B0:.6f} ({(B_bare_at_B0/B0-1)*100:+.3f}%)")
-print(f"  Bare-shell iterated fixed point (Z=1):   B_DS^(bare) = {B_DS_bare:.6f} (B1={B1_DS_bare:.6f}, B2={B2_DS_bare:.6f}, {(B_DS_bare/B0-1)*100:+.3f}%)")
-print(f"  Bare-shell iterated fixed point (ex Z):  B_DS^(bare)_Z = {B_DS_bare_Z:.6f} ({(B_DS_bare_Z/B0_Z-1)*100:+.3f}%)")
-print(f"  Electron wave-function residue shift:    |dM^(III)/dp^2| at omega=alpha^2*B^(0) = {abs(dM_dp2):.5f} (chi-independent!)")
+print(f"  On-pole fixed point (Z=1 / exact Z):       B^(0) = {B0:.6f} / {B0_Z:.6f} (unchanged: omega=0 on pole)")
+print(f"  Bare-shell amplitude at on-pole B^(0):     B(alpha^2*B^(0)) = {B_bare_at_B0:.6f} ({(B_bare_at_B0/B0-1)*100:+.3f}%)")
+print(f"  Bare-shell iterated FP (Z=1, exact MF21):  B_DS^(bare) = {B_DS_bare:.6f} (B1={B1_DS_bare:.6f}, B2={B2_DS_bare:.6f}, {(B_DS_bare/B0-1)*100:+.3f}%)")
+print(f"  Bare-shell iterated FP (ex Z, exact MF21): B_DS^(bare)_Z = {B_DS_bare_Z:.6f} ({(B_DS_bare_Z/B0_Z-1)*100:+.3f}%)")
+print(f"  Width-scale residue slope |dM^(III)/dp^2| at omega=alpha^2*B^(0): {abs(dM_dp2):.5f} (chi-independent, O(alpha*ln^2(1/alpha)))")
 
-print("  Off-shell profile B(omega; alpha) [Z=1]:")
+print("  Exact MF21 Eq. (26c) off-shell profile B(omega; alpha) [Z=1]:")
 for om in [0.0, 1e-5, 1e-4, 1e-3, 1e-2, 1e-1]:
-    b1_o, b2_o = compute_B_euclid(omega=om, alpha=ALPHA, use_Z=False, n_kap=12, n_q=16)
+    b1_o, b2_o = compute_B_euclid(omega=om, alpha=ALPHA, use_Z=False, include_mu_term=True, n_kap=12, n_q=16)
     print(f"    omega={om:7.1e} | B1={b1_o:.6f} | B2={b2_o:.6f} | B_tot={b1_o+b2_o:.6f}")
 
-assert fp_res_bare < 1e-10 and abs(B_DS_bare - 1.3147) < 5e-4
-assert fp_res_bare_Z < 1e-10 and abs(B_DS_bare_Z - 1.3177) < 5e-4
-assert abs(dM_dp2) < 0.05
+assert fp_res_bare < 1e-10 and abs(B_DS_bare - 1.2461) < 5e-4
+assert fp_res_bare_Z < 1e-10 and abs(B_DS_bare_Z - 1.2488) < 5e-4
+assert abs(dM_dp2) < 0.08
 
 
 # ==============================================================================
-# SUITE 5: Coupled-DS Photon Polarization, Damping Quenching & Dressed Pole
+# SUITE 5: Coupled Bare-Vertex Photon Polarization, Exact WTI Diagnostic, &
+#          Bare-Vertex Truncation Asymptotics (NOT Physical QED Predictions)
 # ==============================================================================
 print("\n" + "=" * 78)
-print("SUITE 5: COUPLED-DS PHOTON POLARIZATION, QUENCHING PLATEAU & DRESSED POLE")
+print("SUITE 5: BARE-VERTEX PHOTON POLARIZATION, EXACT WTI DIAGNOSTIC & TRUNCATION ASYMPTOTICS")
 print("=" * 78)
+
+
+def eval_photon_ds_and_wti(cl, B_val=B0):
+    """Exact transverse eigenvalues Pi_{1,2}^DS(0, chi_l) and exact WTI residual -ltil^2 * Pi_hat(ltil^2, chi_l)."""
+    ltil = 2j * B_val * (ALPHA**2) * cl
+    zeta = (V_G / cl)**(2.0 / 3.0) * (1.0 - ltil / V_G)
+    fp = fp_complex_lhp(zeta)
+    P1 = ALPHA * (cl**(2.0 / 3.0)) * np.sum(BASE1_G * fp)
+    P2 = ALPHA * (cl**(2.0 / 3.0)) * np.sum(BASE2_G * fp)
+    f1 = f1_complex_lhp(zeta)
+    ph = ALPHA * np.sum(BASE_HAT_G * (f1 - np.log(1.0 - ltil / V_G)))
+    wti_res = -ltil * ph
+    return P1, P2, wti_res
+
+
+lcl_01 = optimize.brentq(lambda x: abs(eval_photon_ds_and_wti(10.0**x)[2]) / abs(eval_photon_ds_and_wti(10.0**x)[0]) - 0.1, 6.0, 9.0)
+lcl_10 = optimize.brentq(lambda x: abs(eval_photon_ds_and_wti(10.0**x)[2]) / abs(eval_photon_ds_and_wti(10.0**x)[0]) - 1.0, 8.0, 11.0)
+lcl_10_Z = optimize.brentq(lambda x: abs(eval_photon_ds_and_wti(10.0**x, B0_Z)[2]) / abs(eval_photon_ds_and_wti(10.0**x, B0_Z)[0]) - 1.0, 8.0, 11.0)
+lcl_10_p2 = optimize.brentq(lambda x: abs(eval_photon_ds_and_wti(10.0**x)[2]) / abs(eval_photon_ds_and_wti(10.0**x)[1]) - 1.0, 8.0, 12.0)
+chi_wti_01 = 10.0**lcl_01
+chi_wti_10 = 10.0**lcl_10
+chi_wti_10_Z = 10.0**lcl_10_Z
+chi_wti_10_p2 = 10.0**lcl_10_p2
+chi_eta1 = (B0 * ALPHA**2)**(-3.0)
+
+print("  Exact Ward-Takahashi breakdown scales for bare-vertex photon loop:")
+print(f"    |WTI_res|/|Pi_1^DS| = 0.10 (Z=1):     chi_0.1    = {chi_wti_01:.4e} (g = {ALPHA*chi_wti_01**(2/3):.3e}, eta_q = {B0*ALPHA**2*chi_wti_01**(1/3):.4f})")
+print(f"    |WTI_res|/|Pi_1^DS| = 1.00 (Z=1):     chi_WTI    = {chi_wti_10:.4e} (g = {ALPHA*chi_wti_10**(2/3):.3e}, eta_q = {B0*ALPHA**2*chi_wti_10**(1/3):.4f})")
+print(f"    |WTI_res|/|Pi_1^DS| = 1.00 (exact Z): chi_WTI_Z  = {chi_wti_10_Z:.4e}")
+print(f"    |WTI_res|/|Pi_2^DS| = 1.00 (Z=1):     chi_WTI_P2 = {chi_wti_10_p2:.4e} (chi_3 / chi_WTI_P2 = {chi_eta1/chi_wti_10_p2:.1f})")
+print(f"    Ratio chi_3 / chi_WTI = {chi_eta1 / chi_wti_10:.1f}  (WTI breaks down {chi_eta1/chi_wti_10:.0f}x BEFORE bare-vertex Regime IV!)")
 
 plat_im = -1.0 / (6.0 * ALPHA**3 * B0**2)
 pref_re = 1.0 / (np.pi * ALPHA**3 * B0**2)
@@ -489,38 +662,32 @@ c_Pi_1_ana = np.log(2.0) + (2.0 / 3.0) * GAMMA_E + (1.0 / 3.0) * np.log(3.0) - 7
 c_Pi_2_ana = np.log(2.0) + (2.0 / 3.0) * GAMMA_E + (1.0 / 3.0) * np.log(3.0) - 2.0 / 3.0
 plat_im_Z = -1.0 / (6.0 * ALPHA**3 * B0_Z**2)
 
-print(f"  Using on-pole B^(0) = {B0:.6f} (Z=1) [exact Z: {B0_Z:.6f}]:")
-print(f"    Universal Im plateau -1/(6*alpha^3*B^(0)^2) = {plat_im:.6e} m^2  [exact Z: {plat_im_Z:.6e} m^2]")
-print(f"    Universal Re prefactor 1/(pi*alpha^3*B^(0)^2) = {pref_re:.6e} m^2")
-print(f"    Universal Re birefringence Re[Pi_2 - Pi_1] -> {biref_asym:.6e} m^2 (constant!)")
-print(f"    Exact analytic Re constants: c_Pi_1 = {c_Pi_1_ana:.6f}, c_Pi_2 = {c_Pi_2_ana:.6f}, diff = {c_Pi_2_ana - c_Pi_1_ana:.6f}")
+print(f"\n  Mathematical asymptotics of bare-vertex truncation ONLY (UNCONTROLLED: |WTI_res|/|Pi_1| >> 1, NOT physical QED):")
+print(f"    Bare-vertex Im plateau -1/(6*alpha^3*B^(0)^2) = {plat_im:.6e} m^2  [exact Z: {plat_im_Z:.6e} m^2]")
+print(f"    Bare-vertex Re prefactor 1/(pi*alpha^3*B^(0)^2) = {pref_re:.6e} m^2")
+print(f"    Bare-vertex Re splitting Re[Pi_2 - Pi_1] -> {biref_asym:.6e} m^2")
+print(f"    Exact analytic bare-vertex constants: c_Pi_1 = {c_Pi_1_ana:.6f}, c_Pi_2 = {c_Pi_2_ana:.6f}, diff = {c_Pi_2_ana - c_Pi_1_ana:.6f}")
 
-print("\n  Coupled-DS transverse eigenvalues Pi_{1,2}^DS(0, chi_l) = Pi_{1,2}(2i*B^(0)*alpha^2*chi_l*m^2, chi_l):")
-for cl in [1e2, 1e4, 1e6, 1e8, 1e10, 1e12, 1e14, 1e16, 1e18]:
+print("\n  Bare-vertex Pi_{1,2}^DS(0, chi_l) and EXACT Ward-Takahashi residual ratio |WTI_res|/|Pi_1^DS|:")
+for cl in [1e2, 1e4, 1e6, 1e8, 1e9, 1e10, 1e12, 1e14, 1e16, 1e18]:
     eta_q = B0 * (ALPHA**2) * (cl**(1.0 / 3.0))
-    ltil = 2j * B0 * (ALPHA**2) * cl
-    zeta = (V_G / cl)**(2.0 / 3.0) * (1.0 - ltil / V_G)
-    fp = fp_complex_lhp(zeta)
-    P1 = ALPHA * (cl**(2.0 / 3.0)) * np.sum(BASE1_G * fp)
-    P2 = ALPHA * (cl**(2.0 / 3.0)) * np.sum(BASE2_G * fp)
+    P1, P2, wti_res = eval_photon_ds_and_wti(cl, B0)
+    wti_rat = abs(wti_res) / abs(P1)
     c1_n = P1.real / pref_re - np.log(max(eta_q, 1e-30))
     c2_n = P2.real / pref_re - np.log(max(eta_q, 1e-30))
-    # Bare-vertex Ward-Takahashi residual: -ltil^2 * Pi_hat(ltil^2, chi_l)
-    # Leading magnitude for 2*B0*alpha^2*cl >> 1: (2/(3*pi)) * B0 * alpha^3 * cl * ln(2*B0*alpha^2*cl)
-    wti_res_mag = (2.0 / (3.0 * np.pi)) * B0 * (ALPHA**3) * cl * max(0.0, np.log(max(1.0, 2.0 * B0 * (ALPHA**2) * cl)))
+    flag = "CONTROLLED  " if wti_rat < 1.0 else "UNCONTROLLED"
     if cl >= 1e12:
-        print(f"    chi_l={cl:7.1e} (eta_q={eta_q:6.2f}) | Im1/plat={P1.imag/plat_im:.5f}, Im2/Im1={P2.imag/P1.imag:.5f} | c1={c1_n:+.5f}, c2={c2_n:+.5f}, dc={c2_n-c1_n:.5f} | |WTI_res|/|P1|={wti_res_mag/abs(P1):.2e}")
+        print(f"    chi_l={cl:7.1e} (eta_q={eta_q:6.2f}) | Im1/plat={P1.imag/plat_im:.5f}, Im2/Im1={P2.imag/P1.imag:.5f} | c1={c1_n:+.5f}, c2={c2_n:+.5f} | |WTI|/|P1|={wti_rat:.2e} [{flag}]")
     else:
-        print(f"    chi_l={cl:7.1e} (eta_q={eta_q:6.2e}) | P1={P1.real:+.3e}{P1.imag:+.3e}j | Im2/Im1={P2.imag/P1.imag:.5f} | |WTI_res|/|P1|={wti_res_mag/abs(P1):.2e}")
+        print(f"    chi_l={cl:7.1e} (eta_q={eta_q:6.2e}) | P1={P1.real:+.3e}{P1.imag:+.3e}j | Im2/Im1={P2.imag/P1.imag:.5f} | |WTI|/|P1|={wti_rat:.2e} [{flag}]")
     if cl == 1e18:
-        assert abs(P1.imag / plat_im - 1.0) < 2e-4, "Im plateau convergence failed"
-        assert abs(P2.imag / P1.imag - 1.0) < 2e-4, "Vanishing dichroism check failed"
-        assert abs(c1_n - c_Pi_1_ana) < 2e-4 and abs(c2_n - c_Pi_2_ana) < 2e-4, "Analytic c_Pi constants failed"
+        assert abs(P1.imag / plat_im - 1.0) < 2e-4, "Bare-vertex Im plateau check failed"
+        assert abs(P2.imag / P1.imag - 1.0) < 2e-4, "Bare-vertex dichroism limit failed"
+        assert abs(c1_n - c_Pi_1_ana) < 2e-4 and abs(c2_n - c_Pi_2_ana) < 2e-4, "Bare-vertex c_Pi constants failed"
 
-# Dressed photon pole check: l^2 = Pi_1^DS(l^2, chi_l) vs Pi_1^DS(0, chi_l)
 print("\n  Dressed photon dispersion fixed point l^2 = Pi_1^DS(l^2, chi_l) vs bare-shell Pi_1^DS(0, chi_l):")
 max_pole_shift = 0.0
-for cl in [1e2, 1e6, 1e10, 1e12, 1e14, 1e16]:
+for cl in [1e2, 1e6, 1e8, 1e9, 1e10, 1e12, 1e14, 1e16]:
     ltil0 = 2j * B0 * (ALPHA**2) * cl
     P1_0 = ALPHA * (cl**(2.0 / 3.0)) * np.sum(BASE1_G * fp_complex_lhp((V_G / cl)**(2.0 / 3.0) * (1.0 - ltil0 / V_G)))
     l2 = P1_0
@@ -528,61 +695,66 @@ for cl in [1e2, 1e6, 1e10, 1e12, 1e14, 1e16]:
         l2 = ALPHA * (cl**(2.0 / 3.0)) * np.sum(BASE1_G * fp_complex_lhp((V_G / cl)**(2.0 / 3.0) * (1.0 - (l2 + ltil0) / V_G)))
     rel_s = abs(l2 - P1_0) / abs(P1_0)
     max_pole_shift = max(max_pole_shift, rel_s)
-    print(f"    chi_l={cl:7.1e} | Pi1^DS(0)={P1_0.real:+.4e}{P1_0.imag:+.4e}j | pole l^2={l2.real:+.4e}{l2.imag:+.4e}j | rel shift={rel_s:.3e}")
+    tag = "(controlled)" if cl < chi_wti_10 else "(bare-vtx trunc only)"
+    print(f"    chi_l={cl:7.1e} | Pi1^DS(0)={P1_0.real:+.4e}{P1_0.imag:+.4e}j | pole l^2={l2.real:+.4e}{l2.imag:+.4e}j | rel shift={rel_s:.3e} {tag}")
 assert max_pole_shift < 2e-3, "Dressed photon pole shift exceeded bound"
 
-# Upper-bound photon-to-electron self-consistent feedback on B^(0):
 b1_fb, b2_fb = compute_B_euclid(omega=0.0, alpha=ALPHA, use_Z=False, dressed_ph_B=B0)
 B_fb = b1_fb + b2_fb
 fb_rel = (B_fb / B0 - 1.0)
 print(f"\n  Upper-bound photon-to-electron feedback on B^(0): B_fb={B_fb:.8f} vs B^(0)={B0:.8f} (rel diff = {fb_rel*100:+.5f}%)")
+print("  [Note: B^(0) is formed at kappa ~ 1 << chi_WTI, so it is insensitive to photon WTI breakdown at chi_l >= chi_WTI.]")
 assert abs(fb_rel) < 2e-3, "Photon-to-electron feedback exceeded expected bound"
 
 
 # ==============================================================================
-# SUITE 6: Four-Regime Quantitative Summary Table (chi in [10, 1e16])
+# SUITE 6: Bare-Vertex Coupled-DS Regime Table with Exact WTI Validity Flag
 # ==============================================================================
 print("\n" + "=" * 78)
-print("SUITE 6: FOUR-REGIME QUANTITATIVE PROPAGATION & ATTENUATION TABLE")
+print("SUITE 6: BARE-VERTEX COUPLED-DS REGIME TABLE WITH EXACT WTI DIAGNOSTIC")
 print("=" * 78)
 
 chi_g1 = ALPHA**(-1.5)
 chi_gPi1 = ALPHA**(-3.0)
-chi_eta1 = (B0 * ALPHA**2)**(-3.0)
-chi_cross_im = (abs((C_M0 + np.sqrt(ALPHA) * C_M2).imag) / (B0 * ALPHA))**3.0  # where |Im M^(III)| = |Im(M^(0)+M^(II))|
-print(f"  Characteristic crossover scales:")
-print(f"    g = alpha*chi^(2/3) = 1:              chi_1 = alpha^(-3/2)         = {chi_g1:.3e}")
-print(f"    |Im delta M^(III)| = |Im(M0+MII)|:    chi_*                        = {chi_cross_im:.3e}  (g_* = {ALPHA*chi_cross_im**(2/3):.2f})")
-print(f"    g_Pi = alpha*chi^(1/3) = 1:           chi_2 = alpha^(-3)           = {chi_gPi1:.3e}  (g_2 = {ALPHA*chi_gPi1**(2/3):.1f})")
-print(f"    eta_q = B^(0)*alpha^2*chi^(1/3) = 1:  chi_3 = (B^(0)*alpha^2)^(-3) = {chi_eta1:.3e}  (g_3 = {ALPHA*chi_eta1**(2/3):.2e})")
+chi_cross_im = (abs((C_M0 + np.sqrt(ALPHA) * C_M2).imag) / (B0 * ALPHA))**3.0
+print("  Characteristic crossover & validity scales:")
+print(f"    g = alpha*chi^(2/3) = 1:              chi_1   = alpha^(-3/2)         = {chi_g1:.3e}")
+print(f"    |Im delta M^(III)| = |Im(M0+MII)|:    chi_*                          = {chi_cross_im:.3e}  (g_*   = {ALPHA*chi_cross_im**(2/3):.2f})")
+print(f"    g_Pi = alpha*chi^(1/3) = 1:           chi_2   = alpha^(-3)           = {chi_gPi1:.3e}  (g_2   = {ALPHA*chi_gPi1**(2/3):.1f})")
+print(f"    |WTI_res|/|Pi_1^DS| = 0.10:           chi_0.1                        = {chi_wti_01:.3e}  (g_0.1 = {ALPHA*chi_wti_01**(2/3):.2e})")
+print(f"    |WTI_res|/|Pi_1^DS| = 1.00 (BREAKDOWN): chi_WTI                      = {chi_wti_10:.3e}  (g_WTI = {ALPHA*chi_wti_10**(2/3):.2e})")
+print(f"    eta_q = 1 (bare-vtx trunc ONLY):      chi_3   = (B^(0)*alpha^2)^(-3) = {chi_eta1:.3e}  (g_3   = {ALPHA*chi_eta1**(2/3):.2e})")
 
-print("\n  chi       | Regime |    g     |   g_Pi   |  eta_q   | Re[M_e]/m^2 | -Im[M_e]/m^2 | Re[Pi_1]/m^2 | -Im[Pi_1]/m^2")
-print("  " + "-" * 107)
-for chi in [1e2, 1.6e3, 1e5, 2.57e6, 1e8, 1e10, 1e12, 1e14, 1e16]:
+print("\n  chi       | Regime / Status    |    g     |   g_Pi   | |WTI|/P1 | Re[M_e]/m^2 | -Im[M_e]/m^2 | Re[Pi_1]/m^2 | -Im[Pi_1]/m^2")
+print("  " + "-" * 124)
+for chi in [1e2, 1.6e3, 1e5, 2.57e6, 1e8, 1e9, 1e10, 1e12, 1e14, 1e16]:
     g = ALPHA * chi**(2.0 / 3.0)
     g_Pi = ALPHA * chi**(1.0 / 3.0)
     eta_q = B0 * (ALPHA**2) * chi**(1.0 / 3.0)
-    if g < 0.5:
-        reg = "I     "
-    elif g_Pi < 0.5:
-        reg = "II    "
-    elif eta_q < 0.5:
-        reg = "III   "
-    else:
-        reg = "IV    "
-    # Electron on-pole mass-squared shift M_e(chi) / m^2:
-    # Leading Re: (C_M0 + sqrt(alpha)*C_M2).real * alpha * chi^(2/3) (for g >> 1; at g << 1: C_M0.real * alpha * chi^(2/3))
     sw = g / (1.0 + g)
     Re_Me = (C_M0.real + sw * np.sqrt(ALPHA) * C_M2.real) * ALPHA * (chi**(2.0 / 3.0))
     Im_M02 = (C_M0.imag + sw * np.sqrt(ALPHA) * C_M2.imag) * ALPHA * (chi**(2.0 / 3.0))
     Im_M3 = -B0 * (ALPHA**2) * chi * (g / (1.0 + g))
     NegIm_Me = -(Im_M02 + Im_M3)
-    # Photon transverse eigenvalue Pi_1^DS(0, chi) / m^2 (dressed when g_Pi >> 1):
-    # Smoothly apply damping factor s_Pi = g_Pi^2 / (1 + g_Pi^2) so Regime I/II stay unshifted 1-loop!
-    s_Pi = (g_Pi**2) / (1.0 + g_Pi**2)
-    ltil = 2j * s_Pi * B0 * (ALPHA**2) * chi
-    P1 = ALPHA * (chi**(2.0 / 3.0)) * np.sum(BASE1_G * fp_complex_lhp((V_G / chi)**(2.0 / 3.0) * (1.0 - ltil / V_G)))
-    print(f"  {chi:9.2e} | {reg} | {g:8.2e} | {g_Pi:8.2e} | {eta_q:8.2e} | {Re_Me:+11.3e} | {NegIm_Me:12.3e} | {P1.real:+12.3e} | {-P1.imag:13.3e}")
+
+    P1, _, wti_res = eval_photon_ds_and_wti(chi, B0)
+    wti_rat = abs(wti_res) / abs(P1)
+
+    if g < 0.5:
+        reg = "I   (pert)        "
+    elif g_Pi < 0.5:
+        reg = "II  (ok, b-vtx)   "
+    elif wti_rat < 1.0:
+        reg = "IIIa(ok, b-vtx)   "
+    elif eta_q < 1.0:
+        reg = "IIIb(WTI>=1*)     "
+    else:
+        reg = "IV* (trunc-only)  "
+    print(f"  {chi:9.2e} | {reg} | {g:8.2e} | {g_Pi:8.2e} | {wti_rat:8.2e} | {Re_Me:+11.3e} | {NegIm_Me:12.3e} | {P1.real:+12.3e} | {-P1.imag:13.3e}")
+
+print("  * Entries with |WTI|/P1 >= 1 (chi >= chi_WTI = 3.92e+09) are uncontrolled bare-vertex truncation")
+print("    extrapolations, NOT physical QED predictions. Electron columns use smooth g/(1+g) interpolation")
+print("    between exact g<<1 and g>>1 asymptotes; photon columns evaluate exact bare-vertex Pi^(1)(ltil).")
 
 elapsed = time.time() - t_start
 print("\n" + "=" * 78)

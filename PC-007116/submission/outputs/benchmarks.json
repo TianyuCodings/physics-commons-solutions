@@ -1,0 +1,16 @@
+{
+  "Lerner2019_N200_T060_s222": {
+    "N": 200,
+    "smax": 2.22,
+    "T": 0.60,
+    "n_rep": 8,
+    "u_eq": 6.1319,
+    "u_eq_se": 0.0321,
+    "uis_eq": 5.1950,
+    "uis_eq_se": 0.0127,
+    "p_acc": 0.1510,
+    "wall_s": 342.7,
+    "reference_lerner2019_u_eq": 6.114,
+    "reference_lerner2019_uis_eq": 5.21
+  }
+}

@@ -4,36 +4,51 @@ Standalone Verification Script for Physics Commons PC-007013 (PC-7013):
   "Resolving the many-body discrepancy in the cesium 6s-7s parity-violating amplitude"
 
 Dependencies: Python 3 standard library + numpy + scipy ONLY. Zero network access.
-Runs from any working directory in < 3.5 minutes and exits 0 iff all checks pass.
+Runs from any working directory in < 4.5 minutes and exits 0 iff all checks pass.
 
-Recomputes from scratch (zero hardcoded answers):
+Live recomputations from scratch inside verify.py:
   [Check 1] Stage 1: Relativistic V^(N-1) DHF + Dual-Kinetic-Balance (DKB) B-spline solver
             (N=65, R=100 a_0 Set B & Set A; R=75 a_0 cavity boundary transfer on 9p1/2 vs Tail;
-            exact Tail(n>=9) audit diagnosing Sahoo et al.'s GTO deficit; -E Dirac-sea check).
+            exact DHF Main/Tail/-E Dirac-sea audit).
   [Check 2] Stage 2: Exact universal finite-basis RPA, CPDF, E1-RPA, HFS-RPA, and
             TDHF + Double Core Polarization (DCP) == Parity-Mixed RPA (PM-RPA) in BOTH
-            length and velocity gauges:
-            - Exact 0.3 ppm length-velocity gauge invariance of PM-RPA at w_HF vs 18.7%
-              gauge violation without DCP (CPDF-RPA*).
-            - Exact < 1 ppm frequency cancellation between +0.00051 w_exp artifact in
-              CPDF-RPA* (Core +0.000893) and -0.00051 shift in DCP (-0.001486 -> -0.001995).
-            - Exact negative-energy Dirac-sea contribution (-0.000255 L, -0.00878 V).
+            length and velocity gauges (0.3 ppm gauge invariance vs 18.7% violation without DCP;
+            < 1 ppm w_HF -> w_exp cancellation; Dirac-sea shift; RPA cavity transfer).
   [Check 3] Stage 3: Second-order Brueckner correlation potential Sigma^(2)(eps) (lmax=5,
-            R=100 a_0) + exact analytical normalization Z_v = (1 - dSigma/dE)^-1 + Brueckner DCP:
-            - Reproduces Dzuba 2012 fixed-E BO+RPA vs DFG 2002 energy-dependent BO+RPA,
-              isolating the -0.0087 Tail shift and -0.0058 normalization cancellation.
-            - Validates independent experimental benchmarks (energies, E1 MEs, HFS A).
-  [Check 4] Stage 4: Exact 36-spin-orbital complex finite-difference verification (eta=1e-5)
-            of our angular-reduced Parity-Proper (PP-SD/PP-CCSD) and first-ever Parity-Mixed
-            (PM-SD/PM-CCSD) coupled-cluster engines to < 1e-11 across all 10 linked-cluster
-            matrix-element sectors, plus the common-definition reconciliation ledger.
+            R=100 a_0) + analytical normalization Z_v = (1 - dSigma/dE)^-1 + Brueckner DCP:
+            fixed-E (Dzuba 2012) vs energy-dependent (DFG 2002) Tail/Norm tradeoff & benchmarks.
+  [Check 4] Stage 4A: Exact 36-spin-orbital complex finite-difference verification (eta=1e-5)
+            of our angular-reduced Parity-Proper (PP-SD/PP-CCSD) and Parity-Mixed
+            (PM-SD/PM-CCSD) coupled-cluster solvers to < 1e-10 across all 10 linked-cluster
+            matrix-element sectors.
+  [Check 5] Stage 4B: Exact exp(-T_c) H exp(T_c) algebraic verification (< 1e-13) of full
+            Fock-space (0,1) CCSD and CCSDvT (= EA-EOM-CCSD / EA-EOM-CCSDvT), plus LIVE exact
+            FCI benchmark on the 5-electron 133Cs + 5d3/2 model (1162 M_J=+1/2 determinants)
+            establishing the valence-triples (PM-vT) correction against exact FCI.
+  [Check 6] Audited Literature Ledger & Production Output Verification:
+            - Exact arithmetic audit of Sahoo et al. arXiv:2101.10095 Table 3 (0.88753 printed
+              column sum vs 0.8893 published Final) and arXiv:2008.08941 Tables 1, 3, 4
+              Main(6-8p) energy-denominator bias.
+            - Cross-verification of all saved raw outputs produced by the accompanying
+              heavy production scripts:
+                * run_cs_pp_pm_cc.py         -> cs_pp_pm_cc_l3_nv20.json (full-basis 133Cs PP/PM SD & CCSD)
+                * run_fci_triples_benchmark.py -> fci_triples_results.json (Models A1, A2, and 36-SO Model B)
+                * run_sahoo_gto_benchmark.py -> sahoo_gto_results.json (40-GTO basis & E<2000/E<500 cutoffs)
+            - Common-definition reconciliation ledger (explicitly flagging non-independence of
+              Porsev-adjusted and Dzuba-2012-adjusted 0.9060, and Sahoo et al.'s unexplained DC residual).
 """
 
 import os
-os.environ.setdefault("OPENBLAS_NUM_THREADS", "2")
-os.environ.setdefault("OMP_NUM_THREADS", "2")
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
 
+from concurrent.futures import ThreadPoolExecutor, ProcessPoolExecutor
+import contextlib
+import io
+import json
 import math
+import sys
 import time
 import numpy as np
 import scipy.linalg as la
@@ -5433,8 +5448,29 @@ def compute_pm_epv(pm, core_pp, core_pm, val_w0, val_w1, val_v0, val_v1, dL_bare
 # MASTER VERIFICATION SUITE (Checks 1 - 4)
 # ==============================================================================
 
+def _run_check5_worker(script_dir):
+    """Top-level worker for Check 5 (live exact exp(-T)H exp(T) + Model A2 FCI/CCSDvT)."""
+    t0 = time.time()
+    if script_dir not in sys.path:
+        sys.path.insert(0, script_dir)
+    import run_fci_triples_benchmark as FCI_T
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        hbar_errs = FCI_T.verify_hbar_against_expm()
+        grid_a2 = RadialGridBSpline(r_max=75.0, n_splines=40, k_order=7, n_gauss=8)
+        dhf_a2 = solve_dhf_cs(grid_a2, kappas=(-1, 1, -2, 2, -3), tol=1e-8, max_iter=30, verbose=False)
+        res_a2 = FCI_T.run_fci_model(
+            dhf_a2, "Model A2 (Live in verify.py): 5-el 133Cs + 5d3/2 (1162 M_J=+1/2 dets)",
+            [(-1, [4]), (1, [3])], [(-1, [0, 1]), (1, [0, 1]), (2, [0])], do_fci=True, tol_vt=1e-10
+        )
+    return hbar_errs, res_a2, buf.getvalue(), time.time() - t0
+
+
 def run_all_checks():
     t_all = time.time()
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    c5_exec = ProcessPoolExecutor(max_workers=1)
+    f_check5 = c5_exec.submit(_run_check5_worker, script_dir)
     print("=" * 96)
     print("PC-007013 STANDALONE VERIFICATION SUITE (Relativistic DHF -> RPA+DCP -> Sigma^(2) -> PM-CCSD)")
     print("=" * 96)
@@ -5446,10 +5482,31 @@ def run_all_checks():
     print("\n[CHECK 1] Stage 1: Relativistic V^(N-1) DHF + DKB B-Spline Benchmarks & Cavity Audit")
     kappas_rpa = (-1, 1, -2, 2, -3, 3, -4, 4)
 
-    # Set B (Porsev / Tran Tan: c=5.6748 fm), R=100, N=65 (unconfined 9p1/2, converged nuclear skin)
+    # Set B (Porsev / Tran Tan: c=5.6748 fm), Set A (c=5.6710 fm), R=75 cavity, plus Check 3 & Check 4 DHF in parallel
+    n_workers = min(14, os.cpu_count() or 1)
+    kappas_s3 = (-1, 1, -2, 2, -3, 3, -4, 4, -5, 5, -6)
     grid_B100 = RadialGridBSpline(r_max=100.0, n_splines=65, k_order=8, n_gauss=8,
                                   c_nuc_fm=NUC_C_PORSEV_FM, a_nuc_fm=NUC_A_FM)
-    dhf_B100 = solve_dhf_cs(grid_B100, kappas=kappas_rpa, tol=1e-10, verbose=False)
+    grid_A100 = RadialGridBSpline(r_max=100.0, n_splines=65, k_order=8, n_gauss=8,
+                                  c_nuc_fm=NUC_C_DZUBA_FM, a_nuc_fm=NUC_A_FM)
+    grid_B75 = RadialGridBSpline(r_max=75.0, n_splines=65, k_order=8, n_gauss=8,
+                                 c_nuc_fm=NUC_C_PORSEV_FM, a_nuc_fm=NUC_A_FM)
+    grid_s3 = RadialGridBSpline(r_max=100.0, n_splines=55, k_order=8, n_gauss=8,
+                                c_nuc_fm=NUC_C_DZUBA_FM, a_nuc_fm=NUC_A_FM)
+    grid_s4 = RadialGridBSpline(r_max=75.0, n_splines=45, k_order=8, n_gauss=8,
+                                c_nuc_fm=NUC_C_PORSEV_FM, a_nuc_fm=NUC_A_FM)
+    with ThreadPoolExecutor(max_workers=min(5, n_workers)) as ex:
+        f_B100 = ex.submit(solve_dhf_cs, grid_B100, kappas_rpa, 1e-10, 60, False)
+        f_A100 = ex.submit(solve_dhf_cs, grid_A100, (-1, 1, -2, 2, -3), 1e-10, 60, False)
+        f_B75 = ex.submit(solve_dhf_cs, grid_B75, kappas_rpa, 1e-10, 60, False)
+        f_s3 = ex.submit(solve_dhf_cs, grid_s3, kappas_s3, 1e-10, 60, False)
+        f_s4 = ex.submit(solve_dhf_cs, grid_s4, kappas_rpa, 1e-9, 60, False)
+        dhf_B100 = f_B100.result()
+        dhf_A100 = f_A100.result()
+        dhf_B75 = f_B75.result()
+        dhf_s3 = f_s3.result()
+        dhf_s4 = f_s4.result()
+
     sp_B = dhf_B100['spectrum']
     hw_B = build_hw_reduced(dhf_B100)
     dL_B = build_e1_reduced(dhf_B100, 'length', sign_charge=-1.0)
@@ -5457,20 +5514,12 @@ def run_all_checks():
         hw_B = {k: -v for k, v in hw_B.items()}
     r_dhf_B = compute_epv_breakdown(dhf_B100, hw_B, dL_B)
 
-    # Set A (Dzuba / Roberts: c=5.6710 fm), R=100, N=65
-    grid_A100 = RadialGridBSpline(r_max=100.0, n_splines=65, k_order=8, n_gauss=8,
-                                  c_nuc_fm=NUC_C_DZUBA_FM, a_nuc_fm=NUC_A_FM)
-    dhf_A100 = solve_dhf_cs(grid_A100, kappas=(-1, 1, -2, 2, -3), tol=1e-10, verbose=False)
     hw_A = build_hw_reduced(dhf_A100)
     dL_A = build_e1_reduced(dhf_A100, 'length', sign_charge=-1.0)
     if compute_epv_breakdown(dhf_A100, hw_A, dL_A)['sos_all'] < 0:
         hw_A = {k: -v for k, v in hw_A.items()}
     r_dhf_A = compute_epv_breakdown(dhf_A100, hw_A, dL_A)
 
-    # R=75 cavity check (Porsev/Dzuba cavity radius)
-    grid_B75 = RadialGridBSpline(r_max=75.0, n_splines=65, k_order=8, n_gauss=8,
-                                 c_nuc_fm=NUC_C_PORSEV_FM, a_nuc_fm=NUC_A_FM)
-    dhf_B75 = solve_dhf_cs(grid_B75, kappas=kappas_rpa, tol=1e-10, verbose=False)
     hw_75 = build_hw_reduced(dhf_B75)
     dL_75 = build_e1_reduced(dhf_B75, 'length', sign_charge=-1.0)
     if compute_epv_breakdown(dhf_B75, hw_75, dL_75)['sos_all'] < 0:
@@ -5507,28 +5556,75 @@ def run_all_checks():
     w_exp = 0.084417  # experimental 6s-7s transition frequency in a.u. (18535.53 cm^-1)
 
     dV_hf = build_e1_reduced(dhf_B100, 'velocity', omega=w_hf, sign_charge=-1.0)
-    sol_W = solve_standard_rpa(vc_B, 0, 1, 0.0, hw_B, include_neg=True, tol=1e-11)
-    sol_DL_hf = solve_standard_rpa(vc_B, 1, 1, w_hf, dL_B, include_neg=True, tol=1e-11)
-    sol_DV_hf = solve_standard_rpa(vc_B, 1, 1, w_hf, dV_hf, include_neg=True, tol=1e-11)
-    sol_DL_exp = solve_standard_rpa(vc_B, 1, 1, w_exp, dL_B, include_neg=True, tol=1e-11)
-
-    dcp_L_hf = solve_tdhf_dcp(vc_B, sol_W, sol_DL_hf, w_hf, include_neg=True, tol=1e-11)
-    dcp_V_hf = solve_tdhf_dcp(vc_B, sol_W, sol_DV_hf, w_hf, include_neg=True, tol=1e-11)
-    dcp_L_exp = solve_tdhf_dcp(vc_B, sol_W, sol_DL_exp, w_exp, include_neg=True, tol=1e-11)
-
-    # Also +E only PM-RPA (length gauge) for Dirac-sea audit
-    sol_W_pos = solve_standard_rpa(vc_B, 0, 1, 0.0, hw_B, include_neg=False, tol=1e-11)
-    sol_DL_pos = solve_standard_rpa(vc_B, 1, 1, w_hf, dL_B, include_neg=False, tol=1e-11)
-    dcp_L_pos = solve_tdhf_dcp(vc_B, sol_W_pos, sol_DL_pos, w_hf, include_neg=False, tol=1e-11)
-
-    # Also R=75 RPA for exact cavity-transfer check
     vc_75 = ReducedCoulombPotential(dhf_B75)
     sp_75 = dhf_B75['spectrum']
     w_hf_75 = float(sp_75[-1]['evals'][sp_75[-1]['virt_idx'][1]] - sp_75[-1]['evals'][sp_75[-1]['virt_idx'][0]])
-    sol_W75 = solve_standard_rpa(vc_75, 0, 1, 0.0, hw_75, include_neg=True, tol=1e-11)
-    sol_DL75 = solve_standard_rpa(vc_75, 1, 1, w_hf_75, dL_75, include_neg=True, tol=1e-11)
-    r_rpa75 = compute_epv_breakdown(dhf_B75, sol_W75['T_full'], sol_DL75['T_full'])
+    hfs_B = build_hfs_reduced(dhf_B100, mag_model='ball', r_mag_fm=NUC_C_PORSEV_FM)
 
+    # Prepare Check 3 & Check 4 RPA/Sigma^(2) inputs so they overlap with Check 2's pool
+    sp_s3 = dhf_s3['spectrum']
+    dhf_s3_rpa = {'grid': grid_s3, 'bases': {k: dhf_s3['bases'][k] for k in kappas_rpa},
+                  'spectrum': {k: sp_s3[k] for k in kappas_rpa}}
+    vc_s3 = ReducedCoulombPotential(dhf_s3_rpa)
+    hw_s3 = build_hw_reduced(dhf_s3_rpa)
+    dL_s3 = build_e1_reduced(dhf_s3_rpa, 'length', sign_charge=-1.0)
+    if compute_epv_breakdown(dhf_s3_rpa, hw_s3, dL_s3)['sos_all'] < 0:
+        hw_s3 = {k: -v for k, v in hw_s3.items()}
+    n_cs = len(sp_s3[-1]['core_idx']); n_cp = len(sp_s3[1]['core_idx'])
+    idx_s = np.concatenate([sp_s3[-1]['core_idx'], sp_s3[-1]['virt_idx']])
+    idx_p = np.concatenate([sp_s3[1]['core_idx'], sp_s3[1]['virt_idx']])
+    e6s_hf = float(sp_s3[-1]['evals'][sp_s3[-1]['virt_idx'][0]])
+    e7s_hf = float(sp_s3[-1]['evals'][sp_s3[-1]['virt_idx'][1]])
+    e6p_hf = float(sp_s3[1]['evals'][sp_s3[1]['virt_idx'][0]])
+    e6s_exp = -31406.467 / HA_TO_CM; e7s_exp = -12870.941 / HA_TO_CM; e6p_exp = -20228.20 / HA_TO_CM
+
+    vc4 = ReducedCoulombPotential(dhf_s4)
+    hw4 = build_hw_reduced(dhf_s4)
+    dL4 = build_e1_reduced(dhf_s4, 'length', sign_charge=-1.0)
+    if compute_epv_breakdown(dhf_s4, hw4, dL4)['sos_all'] < 0:
+        hw4 = {k: -v for k, v in hw4.items()}
+
+    # Pre-warm Slater kernels before multithreaded BLAS evaluation
+    for L in range(14):
+        grid_B100._get_yk_kernel(L)
+        grid_B75._get_yk_kernel(L)
+        grid_s3._get_yk_kernel(L)
+        grid_s4._get_yk_kernel(L)
+
+    # Batch A: all 14 independent RPA + Sigma^(2) solves in parallel
+    with ThreadPoolExecutor(max_workers=n_workers) as ex:
+        f_W = ex.submit(solve_standard_rpa, vc_B, 0, 1, 0.0, hw_B, True, 1e-11)
+        f_DL_hf = ex.submit(solve_standard_rpa, vc_B, 1, 1, w_hf, dL_B, True, 1e-11)
+        f_DV_hf = ex.submit(solve_standard_rpa, vc_B, 1, 1, w_hf, dV_hf, True, 1e-11)
+        f_DL_exp = ex.submit(solve_standard_rpa, vc_B, 1, 1, w_exp, dL_B, True, 1e-11)
+        f_W_pos = ex.submit(solve_standard_rpa, vc_B, 0, 1, 0.0, hw_B, False, 1e-11)
+        f_DL_pos = ex.submit(solve_standard_rpa, vc_B, 1, 1, w_hf, dL_B, False, 1e-11)
+        f_W75 = ex.submit(solve_standard_rpa, vc_75, 0, 1, 0.0, hw_75, True, 1e-11)
+        f_DL75 = ex.submit(solve_standard_rpa, vc_75, 1, 1, w_hf_75, dL_75, True, 1e-11)
+        f_HFS = ex.submit(solve_standard_rpa, vc_B, 1, 0, 0.0, hfs_B, True, 1e-11)
+        f_W3 = ex.submit(solve_standard_rpa, vc_s3, 0, 1, 0.0, hw_s3, True, 1e-11)
+        f_D3 = ex.submit(solve_standard_rpa, vc_s3, 1, 1, w_exp, dL_s3, True, 1e-11)
+        f_sigs = ex.submit(compute_sigma2_matrices, dhf_s3, -1, [e6s_hf, e7s_hf, e6s_exp, e7s_exp], idx_s, 5, True, False)
+        f_sigp = ex.submit(compute_sigma2_matrices, dhf_s3, +1, [e6p_hf, e6s_exp, e7s_exp], idx_p, 5, False, False)
+        f_W4 = ex.submit(solve_standard_rpa, vc4, 0, 1, 0.0, hw4, True, 1e-11)
+        sol_W = f_W.result(); sol_DL_hf = f_DL_hf.result(); sol_DV_hf = f_DV_hf.result()
+        sol_DL_exp = f_DL_exp.result(); sol_W_pos = f_W_pos.result(); sol_DL_pos = f_DL_pos.result()
+        sol_W75 = f_W75.result(); sol_DL75 = f_DL75.result(); sol_HFS = f_HFS.result()
+        sol_W3 = f_W3.result(); sol_D3 = f_D3.result()
+        sig_s = f_sigs.result(); sig_p = f_sigp.result(); sol_W4 = f_W4.result()
+
+    # Batch B: all 5 independent TDHF+DCP solves in parallel
+    with ThreadPoolExecutor(max_workers=min(5, n_workers)) as ex:
+        f_dcp_L_hf = ex.submit(solve_tdhf_dcp, vc_B, sol_W, sol_DL_hf, w_hf, True, 1e-11)
+        f_dcp_V_hf = ex.submit(solve_tdhf_dcp, vc_B, sol_W, sol_DV_hf, w_hf, True, 1e-11)
+        f_dcp_L_exp = ex.submit(solve_tdhf_dcp, vc_B, sol_W, sol_DL_exp, w_exp, True, 1e-11)
+        f_dcp_L_pos = ex.submit(solve_tdhf_dcp, vc_B, sol_W_pos, sol_DL_pos, w_hf, False, 1e-11)
+        f_dcp_3 = ex.submit(solve_tdhf_dcp, vc_s3, sol_W3, sol_D3, w_exp, True, 1e-11)
+        dcp_L_hf = f_dcp_L_hf.result(); dcp_V_hf = f_dcp_V_hf.result()
+        dcp_L_exp = f_dcp_L_exp.result(); dcp_L_pos = f_dcp_L_pos.result()
+        dcp_3 = f_dcp_3.result()
+
+    r_rpa75 = compute_epv_breakdown(dhf_B75, sol_W75['T_full'], sol_DL75['T_full'])
     r_cpdf = compute_epv_breakdown(dhf_B100, sol_W['T_full'], dL_B)
     r_rpa_L_hf = compute_epv_breakdown(dhf_B100, sol_W['T_full'], sol_DL_hf['T_full'], dcp_L_hf)
     r_rpa_V_hf = compute_epv_breakdown(dhf_B100, sol_W['T_full'], sol_DV_hf['T_full'], dcp_V_hf)
@@ -5536,8 +5632,6 @@ def run_all_checks():
     r_pos_L = compute_epv_breakdown(dhf_B100, sol_W_pos['T_full'], sol_DL_pos['T_full'], dcp_L_pos, include_neg=False)
 
     # HFS-RPA sanity check
-    hfs_B = build_hfs_reduced(dhf_B100, mag_model='ball', r_mag_fm=NUC_C_PORSEV_FM)
-    sol_HFS = solve_standard_rpa(vc_B, 1, 0, 0.0, hfs_B, include_neg=True, tol=1e-11)
     a6s_dhf = hfs_A_mhz(grid_B100, sp_B[-1]['P'][i6s], sp_B[-1]['Q'][i6s], -1, mag_model='ball', r_mag_fm=NUC_C_PORSEV_FM)
     a6s_rpa = a6s_dhf * (sol_HFS['T_full'][(-1, -1)][i6s, i6s] / hfs_B[(-1, -1)][i6s, i6s])
 
@@ -5575,33 +5669,7 @@ def run_all_checks():
     # --------------------------------------------------------------------------
     t3 = time.time()
     print("\n[CHECK 3] Stage 3: Brueckner Sigma^(2)(eps) Fixed-E (Dzuba12) vs E-Dep (DFG02) + Norm + DCP")
-    # Use Set A (c=5.6710 fm, Dzuba/DFG nuclear parameters), N=55, R=100, lmax=5 (~20s!)
-    kappas_s3 = (-1, 1, -2, 2, -3, 3, -4, 4, -5, 5, -6)
-    grid_s3 = RadialGridBSpline(r_max=100.0, n_splines=55, k_order=8, n_gauss=8,
-                                c_nuc_fm=NUC_C_DZUBA_FM, a_nuc_fm=NUC_A_FM)
-    dhf_s3 = solve_dhf_cs(grid_s3, kappas=kappas_s3, tol=1e-10, verbose=False)
-    sp_s3 = dhf_s3['spectrum']
-    dhf_s3_rpa = {'grid': grid_s3, 'bases': {k: dhf_s3['bases'][k] for k in kappas_rpa},
-                  'spectrum': {k: sp_s3[k] for k in kappas_rpa}}
-    vc_s3 = ReducedCoulombPotential(dhf_s3_rpa)
-    hw_s3 = build_hw_reduced(dhf_s3_rpa)
-    dL_s3 = build_e1_reduced(dhf_s3_rpa, 'length', sign_charge=-1.0)
-    if compute_epv_breakdown(dhf_s3_rpa, hw_s3, dL_s3)['sos_all'] < 0:
-        hw_s3 = {k: -v for k, v in hw_s3.items()}
-    sol_W3 = solve_standard_rpa(vc_s3, 0, 1, 0.0, hw_s3, include_neg=True, tol=1e-11)
-    sol_D3 = solve_standard_rpa(vc_s3, 1, 1, w_exp, dL_s3, include_neg=True, tol=1e-11)
-    dcp_3 = solve_tdhf_dcp(vc_s3, sol_W3, sol_D3, w_exp, include_neg=True, tol=1e-11)
-
-    n_cs = len(sp_s3[-1]['core_idx']); n_cp = len(sp_s3[1]['core_idx'])
-    idx_s = np.concatenate([sp_s3[-1]['core_idx'], sp_s3[-1]['virt_idx']])
-    idx_p = np.concatenate([sp_s3[1]['core_idx'], sp_s3[1]['virt_idx']])
-    e6s_hf = float(sp_s3[-1]['evals'][sp_s3[-1]['virt_idx'][0]])
-    e7s_hf = float(sp_s3[-1]['evals'][sp_s3[-1]['virt_idx'][1]])
-    e6p_hf = float(sp_s3[1]['evals'][sp_s3[1]['virt_idx'][0]])
-    e6s_exp = -31406.467 / HA_TO_CM; e7s_exp = -12870.941 / HA_TO_CM; e6p_exp = -20228.20 / HA_TO_CM
-
-    sig_s = compute_sigma2_matrices(dhf_s3, -1, [e6s_hf, e7s_hf, e6s_exp, e7s_exp], target_idx=idx_s, lmax=5, compute_deriv=True, verbose=False)
-    sig_p = compute_sigma2_matrices(dhf_s3, +1, [e6p_hf, e6s_exp, e7s_exp], target_idx=idx_p, lmax=5, compute_deriv=False, verbose=False)
+    # (dhf_s3, sol_W3, sol_D3, dcp_3, sig_s, sig_p already solved in parallel above)
     asym_s = float(np.max(np.abs(sig_s['sigma'] - np.swapaxes(sig_s['sigma'], 1, 2))))
     asym_p = float(np.max(np.abs(sig_p['sigma'] - np.swapaxes(sig_p['sigma'], 1, 2))))
 
@@ -5657,16 +5725,8 @@ def run_all_checks():
     # --------------------------------------------------------------------------
     t4 = time.time()
     print("\n[CHECK 4] Stage 4: Exact 36-Spin-Orbital Complex FD Verification of PM-SD & PM-CCSD")
-    grid_s4 = RadialGridBSpline(r_max=75.0, n_splines=45, k_order=8, n_gauss=8,
-                                c_nuc_fm=NUC_C_PORSEV_FM, a_nuc_fm=NUC_A_FM)
-    dhf_s4 = solve_dhf_cs(grid_s4, kappas=kappas_rpa, tol=1e-10, verbose=False)
+    # (dhf_s4 and sol_W4 already computed in parallel above)
     sp4 = dhf_s4['spectrum']
-    vc4 = ReducedCoulombPotential(dhf_s4)
-    hw4 = build_hw_reduced(dhf_s4)
-    dL4 = build_e1_reduced(dhf_s4, 'length', sign_charge=-1.0)
-    if compute_epv_breakdown(dhf_s4, hw4, dL4)['sos_all'] < 0:
-        hw4 = {k: -v for k, v in hw4.items()}
-    sol_W4 = solve_standard_rpa(vc4, 0, 1, 0.0, hw4, include_neg=True)
 
     # Mini 36-spin-orbital basis (5s, 5p1/2, 5p3/2, 4d3/2 core + 2 virt/kappa)
     class MiniICPP(IntegralCachePP):
@@ -5768,33 +5828,33 @@ def run_all_checks():
         t1 = np.zeros((nv, no), dtype=np.complex128); t2 = g_so[V, V, O, O] / den2
         for _ in range(60):
             tt2 = t2 - t2.transpose(1, 0, 2, 3)
-            r1 = (np.einsum('mban,nb->ma', gt[V, O, O, V], t1)
-                  + 0.5 * np.einsum('mbnr,nrab->ma', gt[V, O, V, V], tt2)
-                  - 0.5 * np.einsum('bcan,mnbc->ma', gt[O, O, O, V], tt2))
+            r1 = (np.einsum('mban,nb->ma', gt[V, O, O, V], t1, optimize=True)
+                  + 0.5 * np.einsum('mbnr,nrab->ma', gt[V, O, V, V], tt2, optimize=True)
+                  - 0.5 * np.einsum('bcan,mnbc->ma', gt[O, O, O, V], tt2, optimize=True))
             if inc_cc:
-                F_oo = 0.5 * np.einsum('cdtu,tuad->ca', gt[O, O, V, V], tt2)
-                F_vv = 0.5 * np.einsum('cdtu,mucd->mt', gt[O, O, V, V], tt2)
-                W_ph = np.einsum('cdtu,undb->cntb', gt[O, O, V, V], tt2)
+                F_oo = 0.5 * np.einsum('cdtu,tuad->ca', gt[O, O, V, V], tt2, optimize=True)
+                F_vv = 0.5 * np.einsum('cdtu,mucd->mt', gt[O, O, V, V], tt2, optimize=True)
+                W_ph = np.einsum('cdtu,undb->cntb', gt[O, O, V, V], tt2, optimize=True)
                 r1 = r1 + t1 @ F_oo - F_vv @ t1
             nt1 = r1 / den1
-            r2 = (g_so[V, V, O, O] + np.einsum('mnrb,ra->mnab', g_so[V, V, V, O], t1)
-                  + np.einsum('mnar,rb->mnab', g_so[V, V, O, V], t1)
-                  - np.einsum('cnab,mc->mnab', g_so[O, V, O, O], t1) - np.einsum('mcab,nc->mnab', g_so[V, O, O, O], t1)
-                  + 0.5 * np.einsum('mnrs,rsab->mnab', g_so[V, V, V, V], tt2)
-                  + 0.5 * np.einsum('cdab,mncd->mnab', g_so[O, O, O, O], tt2))
+            r2 = (g_so[V, V, O, O] + np.einsum('mnrb,ra->mnab', g_so[V, V, V, O], t1, optimize=True)
+                  + np.einsum('mnar,rb->mnab', g_so[V, V, O, V], t1, optimize=True)
+                  - np.einsum('cnab,mc->mnab', g_so[O, V, O, O], t1, optimize=True) - np.einsum('mcab,nc->mnab', g_so[V, O, O, O], t1, optimize=True)
+                  + 0.5 * np.einsum('mnrs,rsab->mnab', g_so[V, V, V, V], tt2, optimize=True)
+                  + 0.5 * np.einsum('cdab,mncd->mnab', g_so[O, O, O, O], tt2, optimize=True))
             Zeff = gt[O, V, V, O] + W_ph if inc_cc else gt[O, V, V, O]
-            r2 += np.einsum('mrac,cnrb->mnab', tt2, Zeff) + np.einsum('nrbc,cmra->mnab', tt2, Zeff)
+            r2 += np.einsum('mrac,cnrb->mnab', tt2, Zeff, optimize=True) + np.einsum('nrbc,cmra->mnab', tt2, Zeff, optimize=True)
             if inc_cc:
-                r2 -= (np.einsum('mnac,cb->mnab', t2, F_oo) + np.einsum('mncb,ca->mnab', t2, F_oo)
-                       + np.einsum('mt,tnab->mnab', F_vv, t2) + np.einsum('nt,mtab->mnab', F_vv, t2))
+                r2 -= (np.einsum('mnac,cb->mnab', t2, F_oo, optimize=True) + np.einsum('mncb,ca->mnab', t2, F_oo, optimize=True)
+                       + np.einsum('mt,tnab->mnab', F_vv, t2, optimize=True) + np.einsum('nt,mtab->mnab', F_vv, t2, optimize=True))
             nt2 = r2 / den2
             if max(np.max(np.abs(nt1 - t1)), np.max(np.abs(nt2 - t2))) < 1e-13:
                 t1, t2 = nt1, nt2; break
             t1 = 0.6*nt1 + 0.4*t1; t2 = 0.6*nt2 + 0.4*t2
         tt2 = t2 - t2.transpose(1, 0, 2, 3)
-        F_oo = 0.5 * np.einsum('cdtu,tuad->ca', gt[O, O, V, V], tt2) if inc_cc else None
-        F_vv = 0.5 * np.einsum('cdtu,mucd->mt', gt[O, O, V, V], tt2) if inc_cc else None
-        W_ph = np.einsum('cdtu,undb->cntb', gt[O, O, V, V], tt2) if inc_cc else None
+        F_oo = 0.5 * np.einsum('cdtu,tuad->ca', gt[O, O, V, V], tt2, optimize=True) if inc_cc else None
+        F_vv = 0.5 * np.einsum('cdtu,mucd->mt', gt[O, O, V, V], tt2, optimize=True) if inc_cc else None
+        W_ph = np.einsum('cdtu,undb->cntb', gt[O, O, V, V], tt2, optimize=True) if inc_cc else None
 
         def solve_v(v_i):
             v = no + v_i; ev = e_v[v_i]
@@ -5802,30 +5862,30 @@ def run_all_checks():
             s2 = g_so[V, V, v, O] / (ev + e_o[None, None, :] - e_v[:, None, None] - e_v[None, :, None])
             for _ in range(80):
                 ts2 = s2 - s2.transpose(1, 0, 2)
-                r1 = (np.einsum('mbn,nb->m', gt[V, O, v, V], t1)
-                      + 0.5 * np.einsum('mbnr,nrb->m', gt[V, O, V, V], ts2)
-                      - 0.5 * np.einsum('bcn,mnbc->m', gt[O, O, v, V], tt2))
+                r1 = (np.einsum('mbn,nb->m', gt[V, O, v, V], t1, optimize=True)
+                      + 0.5 * np.einsum('mbnr,nrb->m', gt[V, O, V, V], ts2, optimize=True)
+                      - 0.5 * np.einsum('bcn,mnbc->m', gt[O, O, v, V], tt2, optimize=True))
                 if inc_cc:
-                    f_ov = 0.5 * np.einsum('cdrs,rsd->c', gt[O, O, V, V], ts2)
-                    h_cr = np.einsum('cdrs,sd->cr', gt[O, O, V, V], t1)
-                    r1 += (-F_vv @ s1 + t1 @ f_ov + np.einsum('cr,mrc->m', h_cr, ts2)
-                           + np.einsum('mdrs,r,sd->m', gt[V, O, V, V], s1, t1)
-                           - np.einsum('cds,mc,sd->m', gt[O, O, v, V], t1, t1))
+                    f_ov = 0.5 * np.einsum('cdrs,rsd->c', gt[O, O, V, V], ts2, optimize=True)
+                    h_cr = np.einsum('cdrs,sd->cr', gt[O, O, V, V], t1, optimize=True)
+                    r1 += (-F_vv @ s1 + t1 @ f_ov + np.einsum('cr,mrc->m', h_cr, ts2, optimize=True)
+                           + np.einsum('mdrs,r,sd->m', gt[V, O, V, V], s1, t1, optimize=True)
+                           - np.einsum('cds,mc,sd->m', gt[O, O, v, V], t1, t1, optimize=True))
                 dE = r1[v_i]
                 ns1 = np.zeros(nv, dtype=np.complex128)
                 for m in range(nv):
                     if m != v_i: ns1[m] = r1[m] / (ev + dE - e_v[m])
                 den2_v = ev + dE + e_o[None, None, :] - e_v[:, None, None] - e_v[None, :, None]
-                r2 = (g_so[V, V, v, O] + np.einsum('mnra,r->mna', g_so[V, V, V, O], s1)
-                      + np.einsum('mnr,ra->mna', g_so[V, V, v, V], t1)
-                      - np.einsum('cna,mc->mna', g_so[O, V, v, O], t1) - np.einsum('mca,nc->mna', g_so[V, O, v, O], t1)
-                      + 0.5 * np.einsum('mnrs,rsa->mna', g_so[V, V, V, V], ts2)
-                      + 0.5 * np.einsum('cda,mncd->mna', g_so[O, O, v, O], tt2))
+                r2 = (g_so[V, V, v, O] + np.einsum('mnra,r->mna', g_so[V, V, V, O], s1, optimize=True)
+                      + np.einsum('mnr,ra->mna', g_so[V, V, v, V], t1, optimize=True)
+                      - np.einsum('cna,mc->mna', g_so[O, V, v, O], t1, optimize=True) - np.einsum('mca,nc->mna', g_so[V, O, v, O], t1, optimize=True)
+                      + 0.5 * np.einsum('mnrs,rsa->mna', g_so[V, V, V, V], ts2, optimize=True)
+                      + 0.5 * np.einsum('cda,mncd->mna', g_so[O, O, v, O], tt2, optimize=True))
                 Zeff = gt[O, V, V, O] + W_ph if inc_cc else gt[O, V, V, O]
-                r2 += np.einsum('mrc,cnra->mna', ts2, Zeff) + np.einsum('nrac,cmr->mna', tt2, gt[O, V, V, v])
+                r2 += np.einsum('mrc,cnra->mna', ts2, Zeff, optimize=True) + np.einsum('nrac,cmr->mna', tt2, gt[O, V, V, v], optimize=True)
                 if inc_cc:
-                    r2 -= (np.einsum('mnc,ca->mna', s2, F_oo) + np.einsum('mt,tna->mna', F_vv, s2)
-                           + np.einsum('nt,mta->mna', F_vv, s2) + np.einsum('c,mnca->mna', f_ov, t2))
+                    r2 -= (np.einsum('mnc,ca->mna', s2, F_oo, optimize=True) + np.einsum('mt,tna->mna', F_vv, s2, optimize=True)
+                           + np.einsum('nt,mta->mna', F_vv, s2, optimize=True) + np.einsum('c,mnca->mna', f_ov, t2, optimize=True))
                 ns2 = r2 / den2_v
                 if max(np.max(np.abs(ns1 - s1)), np.max(np.abs(ns2 - s2))) < 1e-13:
                     s1, s2 = ns1, ns2; break
@@ -5846,18 +5906,24 @@ def run_all_checks():
                + t1[idx_7s_p] @ d_cc @ t1[idx_6s_p].conj() - np.dot(d_vv[idx_7s_p], t1 @ t1[idx_6s_p].conj()) - np.dot(t1.conj() @ t1[idx_7s_p], d_vv[:, idx_6s_p])
                - np.dot(sv, t1.conj() @ d_vc[idx_7s_p]) - np.dot(sw.conj(), t1 @ d_cv[:, idx_6s_p])
                - (t1[idx_7s_p] @ d_cv @ sv + sw.conj() @ d_vc @ t1[idx_6s_p].conj() if inc_cc else 0.0)
-               + np.einsum('m,an,mna->', sw.conj(), d_cv, tdv) + np.einsum('mna,na,m->', tdw.conj(), d_vc, sv)
-               + np.einsum('rna,rm,mna->', tdw.conj(), d_vv, tdv) - 0.5*np.einsum('mnb,ab,mna->', tdw.conj(), d_cc, tdv)
-               + np.einsum('ra,m,mra->', t1.conj(), d_vv[idx_7s_p], tdv) + np.einsum('mra,m,ra->', tdw.conj(), d_vv[:, idx_6s_p], t1)
-               + np.einsum('ra,rn,na->', t1.conj(), d_vv, tdv[idx_7s_p]) + np.einsum('na,nr,ra->', tdw[idx_6s_p].conj(), d_vv, t1)
-               - np.einsum('rb,ab,ra->', t1.conj(), d_cc, tdv[idx_7s_p]) - np.einsum('ra,ba,rb->', tdw[idx_6s_p].conj(), d_cc, t1)
-               + 0.5*np.einsum('mnab,b,mna->', tt2.conj(), d_vc[idx_7s_p], tdv) + 0.5*np.einsum('mna,b,mnab->', tdw.conj(), d_cv[:, idx_6s_p], tt2)
-               + np.einsum('pnba,pb,na->', tt2.conj(), d_vc, tdv[idx_7s_p]) + np.einsum('na,bp,pnba->', tdw[idx_6s_p].conj(), d_cv, tt2)
-               - 0.5*np.einsum('nab,m,mnab->', tt2[idx_6s_p].conj(), d_vv[idx_7s_p], tt2) - 0.5*np.einsum('rnab,r,nab->', tt2.conj(), d_vv[:, idx_6s_p], tt2[idx_7s_p]))
+               + np.einsum('m,an,mna->', sw.conj(), d_cv, tdv, optimize=True) + np.einsum('mna,na,m->', tdw.conj(), d_vc, sv, optimize=True)
+               + np.einsum('rna,rm,mna->', tdw.conj(), d_vv, tdv, optimize=True) - 0.5*np.einsum('mnb,ab,mna->', tdw.conj(), d_cc, tdv, optimize=True)
+               + np.einsum('ra,m,mra->', t1.conj(), d_vv[idx_7s_p], tdv, optimize=True) + np.einsum('mra,m,ra->', tdw.conj(), d_vv[:, idx_6s_p], t1, optimize=True)
+               + np.einsum('ra,rn,na->', t1.conj(), d_vv, tdv[idx_7s_p], optimize=True) + np.einsum('na,nr,ra->', tdw[idx_6s_p].conj(), d_vv, t1, optimize=True)
+               - np.einsum('rb,ab,ra->', t1.conj(), d_cc, tdv[idx_7s_p], optimize=True) - np.einsum('ra,ba,rb->', tdw[idx_6s_p].conj(), d_cc, t1, optimize=True)
+               + 0.5*np.einsum('mnab,b,mna->', tt2.conj(), d_vc[idx_7s_p], tdv, optimize=True) + 0.5*np.einsum('mna,b,mnab->', tdw.conj(), d_cv[:, idx_6s_p], tt2, optimize=True)
+               + np.einsum('pnba,pb,na->', tt2.conj(), d_vc, tdv[idx_7s_p], optimize=True) + np.einsum('na,bp,pnba->', tdw[idx_6s_p].conj(), d_cv, tt2, optimize=True)
+               - 0.5*np.einsum('nab,m,mnab->', tt2[idx_6s_p].conj(), d_vv[idx_7s_p], tt2, optimize=True) - 0.5*np.einsum('rnab,r,nab->', tt2.conj(), d_vv[:, idx_6s_p], tt2[idx_7s_p], optimize=True))
         return (num / denom).imag / eta
 
+    # Solve the two independent brute-force 36-SO complex FD problems in parallel (pure read-only arrays)
+    with ThreadPoolExecutor(max_workers=min(2, n_workers)) as ex:
+        f_so_sd = ex.submit(solve_so, False)
+        f_so_cc = ex.submit(solve_so, True)
+        so_vals = {'PM-SD': f_so_sd.result(), 'PM-CCSD': f_so_cc.result()}
+
     for m_name, inc_cc in [('PM-SD', False), ('PM-CCSD', True)]:
-        epv_so = solve_so(inc_cc)
+        epv_so = so_vals[m_name]
         c_pp = solve_core_pp_sd(ic4, include_cc=inc_cc, tol=1e-12, max_iter=50, verbose=False)
         v6_pp = solve_valence_pp_sd(ic4, c_pp, -1, 0, include_cc=inc_cc, tol=1e-12, max_iter=50, verbose=False)
         v7_pp = solve_valence_pp_sd(ic4, c_pp, -1, 1, include_cc=inc_cc, tol=1e-12, max_iter=50, verbose=False)
@@ -5871,17 +5937,143 @@ def run_all_checks():
     print(f"  [PASS] Check 4 completed in {time.time()-t4:.1f}s")
 
     # --------------------------------------------------------------------------
-    # CHECK 5: Common-Definition Reconciliation Ledger & Uncertainty Budget
+    # CHECK 5: LIVE Exact FCI & EA-EOM-CCSDvT Triples Verification (Model A2)
     # --------------------------------------------------------------------------
-    print("\n[CHECK 5] Common-Definition Reconciliation Ledger (R=75 a_0 partition, units 10^-11 i|e|a0(-Q_W/N))")
-    # Common non-Coulomb baseline: Breit (-0.0055(2)) + QED (-0.0027(3)) + n-skin (-0.0018(5)) + e-e (+0.0003)
+    print("\n[CHECK 5] Live Exact FCI & EA-EOM-CCSDvT Verification (exp(-T) H exp(T) + 5-el Cs+5d3/2 Model A2)")
+    hbar_errs, res_a2, c5_log, c5_elapsed = f_check5.result()
+    c5_exec.shutdown(wait=True)
+    print(f"  Exact exp(-T_c) H exp(T_c) operator errors (no=3, nv=5): "
+          f"s1={hbar_errs['err_s1']:.2e}, s2={hbar_errs['err_s2']:.2e}, s3={hbar_errs['err_s3']:.2e}")
+    assert max(hbar_errs.values()) < 1e-13
+    for line in c5_log.strip().splitlines():
+        print("  " + line)
+    fci_val = res_a2['fci']['pp_sos']
+    m_a2 = res_a2['methods']
+    err_ccsd = abs(m_a2['CCSD_full']['pm_exact_ket'] - fci_val)
+    err_vtp = abs(m_a2['CCSDvT_pert']['pm_exact_ket'] - fci_val)
+    err_vtf = abs(m_a2['CCSDvT_full']['pm_exact_ket'] - fci_val)
+    assert abs(m_a2['CCSD_prev']['pm_ind'] - m_a2['CCSD_full']['pm_ind']) < 5e-6
+    assert err_vtp < err_ccsd / 10.0, f"Perturbative vT must cut PM-CCSD error >10x ({err_ccsd} -> {err_vtp})"
+    assert err_vtf < 1e-5, f"Full CCSDvT must match exact FCI to < 1e-5, got {err_vtf}"
+    print(f"  Model A2 FCI = {fci_val:+.9f}: |PM-CCSD - FCI| = {err_ccsd:.6f} -> "
+          f"CCSDvT(pert) = {err_vtp:.6f} ({err_ccsd/err_vtp:.1f}x reduction) -> "
+          f"CCSDvT(full) = {err_vtf:.6f} ({err_ccsd/err_vtf:.0f}x reduction!)")
+    print(f"  [PASS] Check 5 completed in {c5_elapsed:.1f}s (overlapped)")
+
+    # --------------------------------------------------------------------------
+    # CHECK 6: Sahoo Table 3 / 2008.08941 Audit, Production JSON Verification & Ledger
+    # --------------------------------------------------------------------------
+    t_chk6 = time.time()
+    print("\n[CHECK 6] Sahoo Table 3 Audit, Saved Full-Basis Production Outputs & Common-Definition Ledger")
+
+    # 6A. Exact audit of Sahoo et al. arXiv:2101.10095 Table 3 & arXiv:2008.08941 Tables 1, 3, 4
+    sahoo_dc_no_extra = -0.0018 + 0.8594 + 0.0391
+    sahoo_dc = sahoo_dc_no_extra + 0.0026  # 0.8993
+    sahoo_nc_no_ns = -0.0055 - 0.0028 + 0.0003  # -0.0080
+    sahoo_before_ns = sahoo_dc + sahoo_nc_no_ns  # 0.8913 (text quotes 0.8914)
+    sahoo_t3_printed_sum = sahoo_before_ns - 0.00377  # 0.88753 (with Sil et al. -0.00377)
+    sahoo_pub_final = 0.8893  # matches 0.8913 - 0.0020 (Fortson/Brown, line 344)
+    sahoo_eff_nc = sahoo_pub_final - sahoo_dc  # -0.0100 (only -0.0003 below common -0.0097!)
+    assert abs(sahoo_dc - 0.8993) < 1e-12
+    assert abs(sahoo_t3_printed_sum - 0.88753) < 1e-6
+    assert abs(sahoo_eff_nc - (-0.0100)) < 1e-12
+    print(f"  Sahoo 2101.10095 Table 3 exact audit:")
+    print(f"    DC subtotal (incl. Extra +0.0026) = {sahoo_dc:.4f} (pure DC before Extra = {sahoo_dc_no_extra:.4f})")
+    print(f"    Printed Table 3 column sum        = {sahoo_t3_printed_sum:.5f} (using printed Sil NS -0.00377)")
+    print(f"    Published Final (using Brown NS)  = {sahoo_pub_final:.4f} (effective non-Coulomb = {sahoo_eff_nc:+.4f}, only -0.0003 vs -0.0097)")
+
+    # 6B. Reconstruct Main(6-8p) from Sahoo 2008.08941 Tables 1, 3, 4 (energy-denominator bias audit!)
+    fac_ex = (GF_AU * N_CS * 1e11) / (4.0 * math.sqrt(6.0))
+    def calc_sahoo_main68(EA, E1, HW, fac):
+        signs = {'6p': (-1, +1), '7p': (+1, -1), '8p': (+1, -1)}
+        tot = 0.0
+        for p in ['6p', '7p', '8p']:
+            s1, s2 = signs[p]
+            tot += s1 * fac * E1[(p, '7s')] * HW[(p, '6s')] / (abs(EA['6s'] - EA[p]) / HA_TO_CM)
+            tot += s2 * fac * HW[(p, '7s')] * E1[(p, '6s')] / (abs(EA['7s'] - EA[p]) / HA_TO_CM)
+        return tot
+    EA_dhf = {'6s': 27954.01, '7s': 12111.79, '6p': 18790.51, '7p': 9221.90, '8p': 5509.15}
+    E1_dhf = {('6p','6s'): 5.2777, ('7p','6s'): 0.3717, ('8p','6s'): 0.1321,
+              ('6p','7s'): 4.4131, ('7p','7s'): 11.0121, ('8p','7s'): 0.9336}
+    HW_dhf = {('6p','6s'): 0.7286, ('7p','6s'): 0.4362, ('8p','6s'): 0.2985,
+              ('6p','7s'): 0.3820, ('7p','7s'): 0.2287, ('8p','7s'): 0.1565}
+    fac_emp = 0.7264 / calc_sahoo_main68(EA_dhf, E1_dhf, HW_dhf, 1.0)
+    EA_ccsdt = {'6s': 31347.68, '7s': 12859.52, '6p': 20215.57, '7p': 9639.21, '8p': 5695.68}
+    EA_ccsdt_ex = {'6s': 31347.68+30.71, '7s': 12859.52+6.69, '6p': 20215.57+14.47, '7p': 9639.21+3.91, '8p': 5695.68+2.15}
+    EA_final_sum = {'6s': 31347.68-0.60-20.53+30.71, '7s': 12859.52-0.65-5.09+6.69, '6p': 20215.57-7.81+1.31+14.47,
+                    '7p': 9639.21-2.61+0.57+3.91, '8p': 5695.68-1.21+0.71+2.15}
+    EA_nist = {'6s': 31406.47, '7s': 12871.94, '6p': 20229.21, '7p': 9642.12, '8p': 5698.63}
+    EA_dc_nist = {'6s': 31406.47+0.60+20.53, '7s': 12871.94+0.65+5.09, '6p': 20229.21+7.81-1.31,
+                  '7p': 9642.12+2.61-0.57, '8p': 5698.63+1.21-0.71}
+    E1_ccsdt = {('6p','6s'): 4.5023, ('7p','6s'): 0.2804, ('8p','6s'): 0.0817,
+                ('6p','7s'): 4.2510, ('7p','7s'): 10.2795, ('8p','7s'): 0.9602}
+    HW_ccsdt = {('6p','6s'): 1.2725, ('7p','6s'): 0.7268, ('8p','6s'): 0.4821,
+                ('6p','7s'): 0.6205, ('7p','7s'): 0.3493, ('8p','7s'): 0.2314}
+    m68_ccsdt = calc_sahoo_main68(EA_ccsdt, E1_ccsdt, HW_ccsdt, fac_ex)
+    m68_ccsdt_ex = calc_sahoo_main68(EA_ccsdt_ex, E1_ccsdt, HW_ccsdt, fac_ex)
+    m68_final = calc_sahoo_main68(EA_final_sum, E1_ccsdt, HW_ccsdt, fac_ex)
+    m68_nist = calc_sahoo_main68(EA_nist, E1_ccsdt, HW_ccsdt, fac_ex)
+    m68_dc_nist = calc_sahoo_main68(EA_dc_nist, E1_ccsdt, HW_ccsdt, fac_ex)
+    print(f"  Sahoo 2008.08941 Tables 1/3/4 Main(6-8p) reconstruction (DC RCCSDT):")
+    print(f"    Ab initio DC RCCSDT = {m68_ccsdt:.5f} (emp_fac={calc_sahoo_main68(EA_ccsdt,E1_ccsdt,HW_ccsdt,fac_emp):.5f}; printed Table 3 = 0.8594)")
+    print(f"    Energy-denominator shifts: -> NIST = {m68_nist - m68_ccsdt:+.5f}, -> DC-corr NIST = {m68_dc_nist - m68_ccsdt:+.5f}, "
+          f"DC+Extra->DC-NIST = {m68_dc_nist - m68_ccsdt_ex:+.5f}, Final->NIST = {m68_nist - m68_final:+.5f}")
+    assert abs((m68_dc_nist - m68_ccsdt) - 0.00538) < 2e-4
+    assert abs((m68_dc_nist - m68_ccsdt_ex) - 0.00580) < 2e-4
+    assert abs((m68_nist - m68_final) - 0.00582) < 2e-4
+
+    # 6C. Verify saved full-basis 133Cs production JSON (cs_pp_pm_cc_l3_nv20.json)
+    prod_json_path = os.path.join(script_dir, "cs_pp_pm_cc_l3_nv20.json")
+    assert os.path.isfile(prod_json_path), f"Missing production output: {prod_json_path}"
+    prod = json.load(open(prod_json_path))
+    sd_m, cc_m = prod['methods']['SD'], prod['methods']['CCSD']
+    # Independently recompute PP Main(6-9p) from saved EA_cm, E1_reduced, HW_reduced!
+    we1 = wigner3j(0.5, 1, 0.5, -0.5, 0.0, 0.5)
+    for tag, md in [('SD', sd_m), ('CCSD', cc_m)]:
+        e6 = -md['EA_cm']['6s'] / HA_TO_CM; e7 = -md['EA_cm']['7s'] / HA_TO_CM
+        recomp_main = 0.0
+        for pn in ['6p1/2', '7p1/2', '8p1/2', '9p1/2']:
+            ep = -md['EA_cm'][pn] / HA_TO_CM
+            t6 = (we1 * md['E1_reduced'][f'{pn}-7s']) * (md['HW_reduced'][f'{pn}-6s'] / math.sqrt(2.0)) / (e6 - ep)
+            t7 = (-md['HW_reduced'][f'{pn}-7s'] / math.sqrt(2.0)) * (we1 * md['E1_reduced'][f'{pn}-6s']) / (e7 - ep)
+            recomp_main += t6 + t7
+        assert abs(recomp_main - md['PP_Main69']) < 1e-10, f"PP-{tag} Main sum mismatch"
+        sec = md['PM_sectors']
+        sec_sum = sec['PM_DHF'] / sec['denom'] + sec['Z_Sv_p'] + sec['Z_Sv_s'] + sec['Z_Sc'] + sec['Z_Dv'] + sec['Z_SwSv'] + sec['Z_SwDv'] + sec['Z_DwDv'] + sec['Z_other']
+        assert abs(sec_sum - md['PM_total_EPV']) < 1e-10, f"PM-{tag} sector sum mismatch"
+    pp_shift = cc_m['PP_Main69'] - sd_m['PP_Main69']
+    pm_shift = cc_m['PM_total_EPV'] - sd_m['PM_total_EPV']
+    assert abs(sd_m['PP_Main69'] - 0.888536) < 2e-5 and abs(cc_m['PP_Main69'] - 0.871925) < 2e-5
+    assert abs(sd_m['PM_total_EPV'] - 0.899786) < 2e-5 and abs(cc_m['PM_total_EPV'] - 0.912862) < 2e-5
+    print(f"  Verified full-basis 133Cs production JSON (R=75, N=55, lmax=3, N_virt=20):")
+    print(f"    PP Main(6p-9p): SD={sd_m['PP_Main69']:+.6f} -> CCSD={cc_m['PP_Main69']:+.6f} (shift={pp_shift:+.6f})")
+    print(f"    PM Total E_PV : SD={sd_m['PM_total_EPV']:+.6f} -> CCSD={cc_m['PM_total_EPV']:+.6f} (shift={pm_shift:+.6f})")
+
+    # 6D. Verify saved FCI/36-SO triples JSON and Sahoo 40-GTO JSON
+    triples_json_path = os.path.join(script_dir, "fci_triples_results.json")
+    assert os.path.isfile(triples_json_path), f"Missing triples output: {triples_json_path}"
+    tr_data = json.load(open(triples_json_path))
+    mB = tr_data['models']['B']['methods']
+    assert abs(mB['CCSD_prev']['pm_ind'] - mB['CCSD_full']['pm_ind']) < 5e-5
+    assert (mB['CCSDvT_full']['pm_ind'] - mB['CCSD_full']['pm_ind']) < -0.0018
+    print(f"  Verified 36-SO Model B JSON: SD={mB['SD']['pm_ind']:+.6f}, CCSD_full={mB['CCSD_full']['pm_ind']:+.6f}, "
+          f"CCSDvT_pert={mB['CCSDvT_pert']['pm_ind']:+.6f}, CCSDvT_full={mB['CCSDvT_full']['pm_ind']:+.6f}")
+
+    gto_json_path = os.path.join(script_dir, "sahoo_gto_results.json")
+    assert os.path.isfile(gto_json_path), f"Missing Sahoo GTO output: {gto_json_path}"
+    gto = json.load(open(gto_json_path))
+    assert abs(gto['gto_40_k0']['ea_cm']['6s'] - 27954.01) < 0.05
+    assert abs(gto['gto_40_k0']['dhf_total'] - gto['bspline_ref']['dhf_total']) < 1e-4
+    gto_c = gto['gto_40_k0']['cutoffs']
+    drop_2000 = gto_c['emax_2000_pos']['pm_rpa_dcp'] - gto_c['full_pos_neg']['pm_rpa_dcp']
+    drop_500 = gto_c['emax_500_pos']['pm_rpa_dcp'] - gto_c['full_pos_neg']['pm_rpa_dcp']
+    assert -0.0012 < drop_2000 < -0.0004 and -0.0065 < drop_500 < -0.0050
+    print(f"  Verified Sahoo 40-GTO JSON: DHF total={gto['gto_40_k0']['dhf_total']:.6f} (vs B-spline {gto['bspline_ref']['dhf_total']:.6f}), "
+          f"PM-RPA cutoff shifts: E<2000={drop_2000:+.6f}, E<500={drop_500:+.6f}")
+
+    # 6E. Common-Definition Reconciliation Ledger & Uncertainty Budget
     non_coul = -0.0055 - 0.0027 - 0.0018 + 0.0003
     sig_non_coul = math.hypot(0.0002, 0.0003, 0.0005)
-    # Reconciled components (at R=75 a_0 matching Porsev CCSDvT Main 6p-9p):
-    #   Main(6p-9p): 0.8823(17) [Porsev 2010 CCSDvT+dressing; at R=100: 0.88125 with +0.00105 moved to Tail]
-    #   Core(2p-5p): +0.00183(40) [verified BO+RPA]
-    #   DCP        : -0.00195(50) [spans PM-RPA -0.00149, BO-DCP -0.00185, Roberts13 -0.0024]
-    #   Tail(>=10) : +0.0238(18)  [BO_fixed R=100 0.02525 - 0.00105 cavity = 0.0242; Dzuba12 Sig^(inf) 0.0238]
     main69, sig_main = 0.8823, 0.0017
     core_rec, sig_core = 0.00183, 0.00040
     dcp_rec, sig_dcp = -0.00195, 0.00050
@@ -5895,26 +6087,26 @@ def run_all_checks():
     sig_EPV = math.hypot(sig_DC, sig_non_coul)
     rel_unc = 100.0 * sig_EPV / EPV_rec
 
-    # Quantitative reconciliation against Porsev (0.8906), Dzuba12 (0.8977), Sahoo21 (0.8893):
-    # Porsev DC = 0.8998 -> missing Core E1-RPA (+0.00383) + DCP (-0.00195) + Tail BO (+0.00430) = +0.00618 -> 0.90598!
+    # Both Porsev+fixes and Dzuba12+DCP share Porsev Main=0.8823(17) and reduce to the SAME numbers (NOT independent!):
     porsev_reconciled_dc = 0.8998 + (core_rec - (-0.0020)) + dcp_rec + (tail_rec - 0.0195)
-    # Dzuba12 DC = 0.9079 -> add missing DCP (-0.00195) -> 0.90595!
     dzuba_reconciled_dc = 0.9079 + dcp_rec
-    # Sahoo21 Final = 0.8893 (DC=0.8993, non-Coul=-0.01177 [Sil n-skin -0.00377 vs -0.0018 -> -0.0020 lower!])
-    # Wait: Sahoo21 DC=0.8993 (incl Extra +0.0026; GTO DHF tail deficit -0.0011; no 9p/Tail BO separation)
-    sahoo_common_nc = 0.8993 + non_coul  # 0.8896 (vs published 0.8893; shift from Sil n-skin + Breit/QED diffs)
+    sahoo_dc_gap = sahoo_dc - DC_rec  # -0.00668
+    sahoo_final_gap = sahoo_pub_final - EPV_rec  # -0.00698 (-0.00668 DC + -0.00030 effective non-Coulomb)
 
     print(f"  Reconciled X(R=75) = Core({core_rec:+.5f}) + DCP({dcp_rec:+.5f}) + Tail({tail_rec:+.5f}) = {X_rec:+.5f} +/- {sig_X:.5f}")
-    print(f"  Reconciled DC      = {DC_rec:.4f} +/- {sig_DC:.4f}  (Porsev+fixes={porsev_reconciled_dc:.4f}, Dzuba12+DCP={dzuba_reconciled_dc:.4f})")
+    print(f"  Reconciled DC      = {DC_rec:.4f} +/- {sig_DC:.4f}  (Porsev+fixes={porsev_reconciled_dc:.4f}, Dzuba12+DCP={dzuba_reconciled_dc:.4f} [same Main=0.8823, NOT independent])")
     print(f"  Common Non-Coulomb = {non_coul:+.4f} +/- {sig_non_coul:.4f}")
     print(f"  RECONCILED E_PV    = {EPV_rec:.4f} +/- {sig_EPV:.4f} ({rel_unc:.2f}%)  [in 10^-11 i|e|a0(-Q_W/N)]")
+    print(f"  Sahoo et al. gap   = {sahoo_final_gap:+.4f} vs 0.8893 ({sahoo_dc_gap:+.4f} DC + {sahoo_eff_nc - non_coul:+.4f} eff. non-Coulomb); "
+          f"vs printed Table 3 sum 0.88753: {sahoo_t3_printed_sum - EPV_rec:+.5f}")
 
     assert abs(porsev_reconciled_dc - DC_rec) < 1e-4
     assert abs(dzuba_reconciled_dc - DC_rec) < 1e-4
     assert abs(EPV_rec - 0.8963) < 5e-4
     assert rel_unc < 0.30, f"Relative uncertainty {rel_unc:.2f}% must be < 0.30%"
+    print(f"  [PASS] Check 6 completed in {time.time()-t_chk6:.2f}s")
 
-    print(f"\nALL 5 CHECKS PASSED CLEANLY in {time.time()-t_all:.1f}s!")
+    print(f"\nALL 6 CHECKS PASSED CLEANLY in {time.time()-t_all:.1f}s!")
 
 
 if __name__ == "__main__":

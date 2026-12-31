@@ -1,92 +1,115 @@
-PC-007133 VERIFICATION SUITE
-==============================================================================
+PC-007133 VERIFICATION SUITE (REVISED FOR ISSUE #15095)
+====================================================================================
 SUITE 1: MICROPHYSICAL KERNELS & CROSS-SECTION HIERARCHY
-==============================================================================
-  int R_syn(x)dx = 0.537422 (exact 0.537422); BH continuity at k=25: 1.0034
+====================================================================================
+  int R_syn(x)dx = 0.537422 (analytic 0.537422); BH continuity at k=25: 1.0034
   M87* f_BH(gp=1e9, mono 0.01 eV) = 0.0603 (2602.23435 Eq. A6: ~0.06)
   sig_gg^max = 0.2123 sigma_T = 1.412e-25 cm^2
   <sigma*kappa>_pg(rho=10) = 62.1 ub; hat_sigma_BH^max = 0.73 ub
   Cross-section hierarchy: sig_gg^max / sig_pg = 2275, sig_gg^max / sig_BH = 193347
   [PASS] Suite 1
+  [elapsed: 0.0s]
 
-==============================================================================
-SUITE 2: THEOREMS 1, 2, & 3 (UNIVERSAL NO-GO BOUNDS & 18-DECADE PHASE DIAGRAM)
-==============================================================================
+====================================================================================
+SUITE 2: THEOREMS 1, 2 (REPAIRED PITCH-ANGLE & 1D ANNIHILATION), & 3 (EXPLICIT DOMAINS)
+====================================================================================
   Theorem 1 (alpha=1): max f_box = 0.3348 (tau=0.59), max f_ball = 0.3292 (tau=0.42)
-  Theorem 2a [ell_up=  0.01, g0=  10.0, X=7.50e+00]: max E_hot=3.723e-01 <= bound=1.410e+00
-  Theorem 2a [ell_up=  1.00, g0=  10.0, X=7.50e-02]: max E_hot=8.669e-02 <= bound=2.600e-01
-  Theorem 2a [ell_up=  3.00, g0=2500.0, X=1.00e-04]: max E_hot=8.074e-04 <= bound=1.355e-03
-  Theorem 2a [ell_up=1000.00, g0=   3.0, X=2.50e-04]: max E_hot=2.617e-04 <= bound=3.019e-03
-  Theorem 2a [ell_up=1000.00, g0= 100.0, X=7.50e-06]: max E_hot=4.055e-05 <= bound=1.331e-04
+  Repaired Theorem 2a (exact v_par-conserving pure synchrotron, U_rad=0, no scattering):
+    ell_B=     0.01, g0=  10.0 | ISO=3.668e-01 <= 1.419e+00 (res=2.33e-02+tr=1.40e+00) | PAR=3.459e-01 <= 1.713e+00 | [fast-scatt bnd=1.41e+00]
+    ell_B=     1.00, g0=  10.0 | ISO=9.887e-02 <= 3.264e-01 (res=2.33e-02+tr=3.03e-01) | PAR=1.091e-01 <= 4.022e-01 | [fast-scatt bnd=2.60e-01]
+    ell_B=     3.00, g0=2500.0 | ISO=1.549e-03 <= 2.912e-03 (res=1.10e-04+tr=2.80e-03) | PAR=1.947e-03 <= 3.542e-03 | [fast-scatt bnd=1.35e-03]
+    ell_B=  1000.00, g0=   3.0 | ISO=3.852e-02 <= 5.611e-02 (res=5.26e-02+tr=3.55e-03) | PAR=6.534e-02 <= 9.325e-02 | [fast-scatt bnd=3.02e-03]
+    ell_B=  1000.00, g0= 100.0 | ISO=1.934e-03 <= 3.011e-03 (res=2.70e-03+tr=3.14e-04) | PAR=3.150e-03 <= 4.776e-03 | [fast-scatt bnd=1.33e-04]
+    ell_B=1000000.00, g0= 100.0 | ISO=1.880e-03 <= 2.698e-03 (res=2.70e-03+tr=6.10e-07) | PAR=3.083e-03 <= 4.400e-03 | [fast-scatt bnd=2.18e-07]
+  Repaired Theorem 2c (1D-cooled annihilation): eta_ann^1D(g0->inf)=0.807231 (g0=2: 0.905045)
+    => no-scattering 1D Riccati prefactors: sig_e >= 0.8985 * floor_cold, sig_h_iso >= 0.4903 * floor_cold, sig_h_par >= 0.3813 * floor_cold
+  2D cooling ODE vs Radau [Pure Syn    ]: max integral rel err = 2.092e-12
+  2D cooling ODE vs Radau [Mixed Syn+IC]: max integral rel err = 6.083e-05
+  2D cooling ODE vs Radau [KN-IC dom   ]: max integral rel err = 4.484e-03
   Theorem 3 (QED crossing symmetry): min R_QED = 0.6100 (at s0=5.01), R_QED(1e6) = 0.9601
-    => t_readv(lambda_gg)/t_IC_KN >= 6.10 * (0.1/beta_in) for ALL s0 > 1!
-  Phase cube [E_ext=   0.01 eV, H/y_cap=1.00]: global min sigma_h >= 4903.7
-  Phase cube [E_ext=   0.01 eV, H/y_cap=0.01]: global min sigma_h >= 148.6
-  Phase cube [E_ext=     10 eV, H/y_cap=1.00]: global min sigma_h >= 579.0
-  Phase cube [E_ext=     10 eV, H/y_cap=0.01]: global min sigma_h >= 46.9
-  Phase cube [E_ext=  10000 eV, H/y_cap=1.00]: global min sigma_h >= 70.5
-  Phase cube [E_ext=  10000 eV, H/y_cap=0.01]: global min sigma_h >= 20.0
-  Global phase-cube floor: ion-slab (H=y_cap) sigma_h >= 70.5; thin-core (H=0.01 y_cap) sigma_h >= 20.0
+  Grid-free hadronic-coupled pure-QED hot-pair floor (ell_B=0, f_cas=0.25):
+    [H = y_cap (alpha=1)       ] sup(f_pg*E_hot^KN)=0.12854 (s0=102363.2, tau=0.0857) => sig_h^KN >= 31.12
+    [H = 0.01 y_cap (alpha=100)] sup(f_pg*E_hot^KN)=0.21731 (s0= 13752.8, tau=0.0052) => sig_h^KN >= 18.41
+    [H -> 0 (alpha->inf)       ] sup(f_pg*E_hot^KN)=0.40587 (s0=     3.9, tau=0.0023) => sig_h^KN >= 9.86
+  Explicit-domain minima, reviewer test points & resolution convergence (f_cas=0.25):
+    D1 min (10keV, ell=316, ell_B=1e-6, H=1)        : fast= 52.41, PA_eff(ball)= 51.07, PA_eff(geom)= 51.97 (conv 0.16%)
+    D1 min (10keV, ell=316, ell_B=1e-6, H=0.01)     : fast= 19.04, PA_eff(ball)= 19.03, PA_eff(geom)= 19.13 (conv 0.25%)
+    D1 ell_B=0 (10keV, ell=215, ell_B=0, H=1)       : fast= 31.02, PA_eff(ball)= 31.96, PA_eff(geom)= 33.88 (conv 0.13%)
+    D1 U_B>=U_ext (10keV, ell=1e3, ell_B=1e3, H=1)  : fast= 90.14, PA_eff(ball)= 90.83, PA_eff(geom)= 63.46 (conv 0.25%)
+    Rev pt (3keV, ell=100, ell_B=1e-6, H=1)         : fast= 69.14, PA_eff(ball)= 66.06, PA_eff(geom)= 66.81 (conv 0.13%)
+    Rev pt (100keV, ell=1e3, ell_B=1e-6, H=1)       : fast= 24.55, PA_eff(ball)= 13.04, PA_eff(geom)= 17.26 (conv 0.24%)
+    Rev pt (100keV, ell=1e3, ell_B=1e-6, H=0.01)    : fast= 11.58, PA_eff(ball)=  8.35, PA_eff(geom)= 10.46 (conv 0.14%)
   [PASS] Suite 2
+  [elapsed: 8.3s]
 
-==============================================================================
-SUITE 3: THEOREM 4 (EXACT 3D FREE+TRAPPED COOLED ION PILEUP EXPONENT)
-==============================================================================
+====================================================================================
+SUITE 3: THEOREM 4 (3D FREE+TRAPPED COOLED ION PILEUP EXPONENT)
+====================================================================================
   p_>=2.0 (nu_pile=-0.50): gp_eq=6.764e+09 (ana 6.774e+09), f_free_rad=0.1138, n_free/n_trap(0.5)=0.345, (1/sqrt2)=0.827
   p_>=2.5 (nu_pile=-0.25): gp_eq=6.764e+09 (ana 6.774e+09), f_free_rad=0.0092, n_free/n_trap(0.5)=0.325, (1/sqrt2)=0.765
   p_>=3.0 (nu_pile=+0.00): gp_eq=6.764e+09 (ana 6.774e+09), f_free_rad=0.0006, n_free/n_trap(0.5)=0.307, (1/sqrt2)=0.711
   p_>=3.5 (nu_pile=+0.25): gp_eq=6.764e+09 (ana 6.774e+09), f_free_rad=0.0001, n_free/n_trap(0.5)=0.291, (1/sqrt2)=0.664
   [PASS] Suite 3
+  [elapsed: 0.0s]
 
-==============================================================================
-SUITE 4: ASTROPHYSICAL BENCHMARKS (M87*, NGC 1068, LUMINOUS AGN)
-==============================================================================
+====================================================================================
+SUITE 4: ASTROPHYSICAL BENCHMARKS (2D PITCH-ANGLE COOLING & 1D ANNIHILATION)
+====================================================================================
   [M87* fixed-Qp p-only] E_cons=1.00001, 1z sig_e'=7.24e+05 (3.4x prim)
-    Upstr: w_I/2U_B=5.04e-06, w_III/2U_B=1.27e-03, sig_e,up=4.74e+05, sig_h,up=781.9
+    Upstr (2D PA): <g_arr>=3.91, w_I_par/2U_B=1.09e-05, w_III/2U_B=1.27e-03, sig_e,up=4.67e+05, sig_h_eff=778.1 (iso 779.3)
     L_nu=3.49e+41 erg/s (>100PeV: 17.8%, E_pk=26 PeV)
   [M87* fixed-Qp p+prim] E_cons=0.99999, 1z sig_e'=4.47e+03 (707.1x prim)
-    Upstr: w_I/2U_B=7.04e-04, w_III/2U_B=3.27e-03, sig_e,up=1.84e+03, sig_h,up=251.5
+    Upstr (2D PA): <g_arr>=1.37, w_I_par/2U_B=1.01e-03, w_III/2U_B=3.27e-03, sig_e,up=1.69e+03, sig_h_eff=233.4 (iso 239.2)
     L_nu=9.79e+41 erg/s (>100PeV: 14.6%, E_pk=26 PeV)
   [M87* free+trap s=2.0] E_cons=1.00029, 1z sig_e'=2.18e+05 (13.5x prim)
-    Upstr: w_I/2U_B=1.79e-05, w_III/2U_B=5.19e-03, sig_e,up=1.40e+05, sig_h,up=191.7
+    Upstr (2D PA): <g_arr>=3.78, w_I_par/2U_B=3.81e-05, w_III/2U_B=5.19e-03, sig_e,up=1.37e+05, sig_h_eff=190.8 (iso 191.1)
     L_nu=1.35e+42 erg/s (>100PeV: 23.8%, E_pk=67 PeV), gp_eq=4.18e+09, f_free=0.129
   [M87* free+trap s=2.5] E_cons=1.00002, 1z sig_e'=2.21e+06 (0.4x prim)
-    Upstr: w_I/2U_B=7.67e-07, w_III/2U_B=1.33e-04, sig_e,up=1.64e+06, sig_h,up=7435.1
+    Upstr (2D PA): <g_arr>=3.78, w_I_par/2U_B=1.67e-06, w_III/2U_B=1.33e-04, sig_e,up=1.63e+06, sig_h_eff=7379.3 (iso 7397.5)
     L_nu=3.73e+40 erg/s (>100PeV: 22.8%, E_pk=233 PeV), gp_eq=5.88e+09, f_free=0.014
-  [NGC 1068 (Fiorillo+24 s=3, sig_p=1e5)] B=9.25e+04 G, ell_B=1370, E_cons=0.9994, 1z tau_T=0.67
-    Upstr: f_ann=0.976, sig_e,up=2331.0 (>= Riccati floor 71.7), sig_h,pair=2291.5, sig_h,tot=222.9
-    L_nu=1.29e+42 erg/s (E_pk=5.7 TeV, >1PeV=0.01%, gp_eq=8.88e+07, f_free=0.001)
-  [NGC 1068 (Karavola+25 s=2, sig_p=1e5)] B=7.85e+04 G, ell_B=986, E_cons=0.9735, 1z tau_T=4.07
-    Upstr: f_ann=0.637, sig_e,up=249.4 (>= Riccati floor 33.3), sig_h,pair=280.8, sig_h,tot=90.3
-    L_nu=2.32e+42 erg/s (E_pk=14.5 TeV, >1PeV=0.64%, gp_eq=4.90e+07, f_free=0.130)
-  [Luminous AGN (lam_X=0.2, s=2, sig_p=1e6)] B=2.36e+05 G, ell_B=7954, E_cons=0.9415, 1z tau_T=27.34
-    Upstr: f_ann=0.266, sig_e,up=208.7 (>= Riccati floor 94.6), sig_h,pair=321.9, sig_h,tot=165.1
-    L_nu=1.24e+43 erg/s (E_pk=27.0 TeV, >1PeV=0.12%, gp_eq=2.51e+07, f_free=0.188)
+  [NGC 1068 (Fiorillo+24 s=3, sig_p=1e5)] B=9.25e+04 G, ell_B=1370, E_cons=1.0002, 1z tau_T=0.68
+    Upstr (2D PA+IC): <g_arr>=1.010, f_ann=0.988, sig_e,up=2142.2 (>= 1D floor 64.4), sig_h,pair=2062.2 (>= 1D par floor 27.3), sig_h,tot=220.5
+    L_nu=1.29e+42 erg/s (E_pk=5.7 TeV, >1PeV=0.01%, gp_eq=8.87e+07, f_free=0.001)
+  [NGC 1068 (Karavola+25 s=2, sig_p=1e5)] B=7.85e+04 G, ell_B=986, E_cons=1.0002, 1z tau_T=4.17
+    Upstr (2D PA+IC): <g_arr>=1.012, f_ann=0.663, sig_e,up=226.5 (>= 1D floor 29.9), sig_h,pair=247.3 (>= 1D par floor 12.7), sig_h,tot=85.9
+    L_nu=2.33e+42 erg/s (E_pk=14.5 TeV, >1PeV=0.64%, gp_eq=4.82e+07, f_free=0.127)
+    [Sensitivity U_rad,up=0 pure syn]: <g_arr>=1.194, sig_h,pair=169.5, sig_h,tot=72.6
+  [Luminous AGN (lam_X=0.2, s=2, sig_p=1e6)] B=2.36e+05 G, ell_B=7954, E_cons=1.0004, 1z tau_T=27.77
+    Upstr (2D PA+IC): <g_arr>=1.001, f_ann=0.263, sig_e,up=188.6 (>= 1D floor 85.0), sig_h,pair=286.6 (>= 1D par floor 36.1), sig_h,tot=152.4
+    L_nu=1.24e+43 erg/s (E_pk=27.0 TeV, >1PeV=0.12%, gp_eq=2.40e+07, f_free=0.190)
   [PASS] Suite 4
+  [elapsed: 1.1s]
 
-==============================================================================
+====================================================================================
 SUITE 5: SELF-CONSISTENT FIXED POINTS (MODE A vs MODE B) & BARYON WINDOW
-==============================================================================
-  [M87* p-only Mode B] sig_e*=3.15e+06, sig_h*=12995, eta_p*=4.543e-02, L_nu*=5.54e+39 erg/s
-  [M87* p+prim Mode B] sig_e*=4.11e+03, sig_h*=3225, eta_p*=2.592e-07, L_nu*=7.35e+35 erg/s
-  NGC1068 sig_p=    10: [A] sh*= 10.0, se*=14347.8, L_nu=6.64e+40 | [B] se*=11864.2, eta_p*=5.205e-01, L_nu=1.04e+41 (B/A=1.571)
-  NGC1068 sig_p=    30: [A] sh*= 29.0, se*=6252.9, L_nu=2.34e+41 | [B] se*=10692.8, eta_p*=2.211e-01, L_nu=1.53e+41 (B/A=0.655)
-  NGC1068 sig_p=   100: [A] sh*= 81.7, se*=2157.3, L_nu=4.48e+41 | [B] se*=15270.3, eta_p*=8.953e-02, L_nu=1.09e+41 (B/A=0.244)
-  NGC1068 sig_p=  1000: [A] sh*=220.2, se*=1082.1, L_nu=6.93e+41 | [B] se*=50637.7, eta_p*=3.277e-02, L_nu=5.01e+40 (B/A=0.072)
-  NGC1068 sig_p= 10000: [A] sh*=214.9, se*= 811.0, L_nu=8.83e+41 | [B] se*=80669.1, eta_p*=2.038e-02, L_nu=3.77e+40 (B/A=0.043)
-  NGC1068 sig_p=100000: [A] sh*=169.1, se*= 608.0, L_nu=1.16e+42 | [B] se*=78859.5, eta_p*=1.605e-02, L_nu=3.84e+40 (B/A=0.033)
+====================================================================================
+  [M87* p-only Mode B] sig_e*=3.15e+06, sig_h_eff*=12979, eta_p*=4.549e-02, L_nu*=5.55e+39 erg/s
+  [M87* p+prim Mode B] sig_e*=3.73e+03, sig_h_eff*=2262, eta_p*=2.379e-07, L_nu*=6.74e+35 erg/s
+  NGC1068 sig_p=    10: [A] sh*= 10.0, se*=14110.2, L_nu=6.64e+40 | [B] se*=11569.3, eta_p*=5.168e-01, L_nu=1.04e+41 (B/A=1.560)
+  NGC1068 sig_p=    30: [A] sh*= 29.0, se*=5789.5, L_nu=2.34e+41 | [B] se*=10383.5, eta_p*=2.186e-01, L_nu=1.47e+41 (B/A=0.628)
+  NGC1068 sig_p=   100: [A] sh*= 81.3, se*=1959.4, L_nu=4.47e+41 | [B] se*=14687.1, eta_p*=8.741e-02, L_nu=1.07e+41 (B/A=0.239)
+  NGC1068 sig_p=  1000: [A] sh*=214.4, se*= 977.9, L_nu=6.92e+41 | [B] se*=49327.2, eta_p*=3.183e-02, L_nu=4.87e+40 (B/A=0.070)
+  NGC1068 sig_p= 10000: [A] sh*=207.4, se*= 733.4, L_nu=8.83e+41 | [B] se*=79122.6, eta_p*=1.972e-02, L_nu=3.65e+40 (B/A=0.041)
+  NGC1068 sig_p=100000: [A] sh*=162.7, se*= 548.8, L_nu=1.16e+42 | [B] se*=77439.5, eta_p*=1.551e-02, L_nu=3.71e+40 (B/A=0.032)
   [PASS] Suite 5
+  [elapsed: 7.8s]
 
-==============================================================================
-SUITE 6: THEOREM 5 (POLYA-NYQUIST DISTRIBUTED-DELAY STABILIZATION & 1D PDE)
-==============================================================================
-  Lumped map fixed point: sig_e*=7.06e+04, Psi'(sig_e*)=-2.897 (< -2.262 single-delay Hopf!)
-  Physical slab kernel Polya-Nyquist check: min Re[K_hat(iw)]=+0.0000, max Im[K_hat(iw)]=+0.0000
-  1D PDE [physical kernel, tau_layer=0]:      sig_e in [6.16e+04, 6.16e+04] (ratio 1.000) -> STABLE
-  1D PDE [physical kernel, tau_layer=R_sp/c]: sig_e in [6.16e+04, 6.16e+04] (ratio 1.000) -> STABLE
-  1D PDE [dead-zone y_min=2.0 y_cap]:         sig_e in [8.92e+03, 1.45e+05] (ratio 16.2x, <L_nu>=3.01e+40) -> HOPF LIMIT CYCLE!
+====================================================================================
+SUITE 6: REPAIRED THEOREM 5 (EXACT DERIVATIVE KERNEL, ANNIHILATION LEMMA & COUNTEREX)
+====================================================================================
+  NGC 1068 fixed point: sig_e*=7.17e+04, Psi'(sig_e*)=-3.104, -G_lin=-2.880
+  Annihilation Lemma verified: A(L)=0.9918, A'<0, A''>0 everywhere
+  True K_lin ~ (dq/dse)*A vs old q_cap: max rel diff = 26.5%; NGC1068 K_lin > 0, K'<0, K''>0
+  True K_lin Nyquist check: min Re[K_lin_hat(iw)]=+0.00000, max Im[K_lin_hat(iw)]=+0.00000
+  1D PDE [NGC 1068, tau_layer=0]:      sig_e in [6.22e+04, 6.22e+04] (ratio 1.000) -> STABLE
+  1D PDE [NGC 1068, tau_layer=R_sp/c]: sig_e in [6.22e+04, 6.22e+04] (ratio 1.000) -> STABLE
+  1D PDE [dead-zone y_min=2.0 y_cap]:  sig_e in [8.42e+03, 1.49e+05] (ratio 17.7x, <L_nu>=2.98e+40) -> HOPF LIMIT CYCLE
+  Opacity-shift counterex [q_cap=Phi*kap*exp(-kap*y), tau_layer=0, exact G_c=2.0]:
+    G=1.5 (<2): sig_e in [0.9999, 0.9999] (ratio 1.000) -> STABLE
+    G=2.8 (>2): sig_e in [0.7883, 1.1981] (ratio 1.520) -> HOPF LIMIT CYCLE despite monotone-convex q_cap!
   [PASS] Suite 6
+  [elapsed: 1.3s]
 
-==============================================================================
-ALL 6 VERIFICATION SUITES PASSED IN 34.64 s
-==============================================================================
+====================================================================================
+ALL 6 VERIFICATION SUITES PASSED IN 18.57 s
+====================================================================================

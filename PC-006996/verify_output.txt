@@ -1,23 +1,30 @@
-==========================================================================
-PC-006996 Verification Suite (stdlib + numpy + scipy, offline)
-==========================================================================
-[1/5] Verifying harmonic basis orthonormality & exact LCDM exterior-mode covariance...
-  R_max=200: |V0|_rms=114.80 km/s, v_shear_rms(R_max)=74.42 km/s (shear=0.3721 km/s/(h^-1 Mpc)), v_oct_rms(R_max)=73.95 km/s, rho_ie(l=2,r=100)=+0.0658
-  R_max=155: |V0|_rms=138.28 km/s, v_shear_rms(R_max)=85.53 km/s (shear=0.5518 km/s/(h^-1 Mpc)), v_oct_rms(R_max)=81.37 km/s, rho_ie(l=2,r=100)=+0.1280
-  PASS (orthonormality max err = 4.66e-15)
-[2/5] Verifying Harmonic Shell Theorem, parity blindness, ZoA decay, & footprint leakage...
-  PASS (alpha=2 mono=0, dip=300 exactly; +H/-H=217.2/82.8; parity=3.2e-15; ZoA dip: 299.4->219.6 km/s; SDSS Da=+0.0134 mag; Q(rhat) loss=25.8%)
-[3/5] Verifying 3D LCDM split box & analytical gradients across all 6 nested models...
-  PASS (box mono=+0.162 km/s; max rel grad err across 6 models = 5.56e-08)
-[4/5] Verifying Fisher projection bias, Schur identity & 2nd-order KL scatter partition...
-  [cf4_w1  ] Da_TFR: CRN=+0.0024 vs Fisher=+0.0024 | Prof=+0.0038 vs Schur=+0.0040 | Dsint=+0.00174 (KL=+0.00090), Dsv=-0.16 km/s
-  [cf4_sdss] Da_TFR: CRN=+0.0151 vs Fisher=+0.0150 | Prof=+0.0086 vs Schur=+0.0086 | Dsint=+0.00058 (KL=+0.00016), Dsv=-2.67 km/s
+==============================================================================
+PC-006996 Verification Suite (stdlib + numpy + scipy ONLY, 100% offline)
+==============================================================================
+[1/6] Verifying harmonic orthonormality, LCDM exterior covariance & Willick+97 Eq. B12 factor...
+  R_max=200: |V0|_rms=114.80, v_shear(R)=74.42 (0.372% H0 vs W97-B12 0.832%), v_oct(R)=73.95 km/s, rho_ie(l=2,100)=+0.0658
+  R_max=155: |V0|_rms=138.28, v_shear(R)=85.53 (0.552% H0 vs W97-B12 1.234%), v_oct(R)=81.37 km/s, rho_ie(l=2,100)=+0.1280
+  R_max=128: |V0|_rms=158.09, v_shear(R)=93.67 (0.732% H0 vs W97-B12 1.636%), v_oct(R)=85.94 km/s, rho_ie(l=2,100)=+0.1261
+  PASS (orthonormality max err = 4.66e-15; exact vs W97-B12 ratio = sqrt(5) = 2.236068)
+[2/6] Verifying Harmonic Shell Theorem, parity blindness, ZoA decay, & footprint leakage...
+  PASS (alpha=2 mono=0, dip=300; +H/-H=217.2/82.8; alpha=1 mono=-47.5; parity=3.2e-15; ZoA dip=299.4->219.6; SDSS Da=+0.0134; Q loss=25.8%)
+[3/6] Verifying 3D LCDM split box & analytical gradients (all 6 models, linear & power-law bias)...
+  PASS (box mono=+0.162 km/s; max rel grad err across 12 model/bias configs = 1.01e-07)
+[4/6] Verifying live Fisher/Schur/KL checks & auditing outputs/exp1_fisher_kl_flux.json...
+  [live cf4_w1   N=2000] Da: CRN=+0.0009 vs Fisher=+0.0008 | Prof=+0.0009 vs Schur=+0.0011 | Dsint=+0.00050 (KL=+0.00089), Dsv=+1.57
+  [live cf4_sdss N=2000] Da: CRN=+0.0159 vs Fisher=+0.0160 | Prof=+0.0283 vs Schur=+0.0283 | Dsint=+0.00042 (KL=+0.00015), Dsv=+0.72
+  [saved exp1] N=4000 SDSS Da_CRN=+0.01578 vs Fisher=+0.01607; flux corr(eta,r)=+0.397
   PASS
-[5/5] Verifying full nonlinear Bayesian evidence (Laplace & IS) and super-survey NN scaling...
-  [LCDM R=200 W1] |Da_TFR|=0.0002 mag, dlnZ_wide(M1-M0)=-6.34 (correctly disfavoured)
-  [Watkins+25 W1 N=3246] M3 vs M0: dlnZ_Lap=+16.52, dlnZ_IS=+16.57 | M1_lcdm dlnZ_Lap=+4.41 | M4 dlnZ_Lap=-5.30 | v_out100: 257.7 -> 89.2 km/s
-  [Super-survey NN] |V_ext| shrinks from 286.7 (eta=0) to 72.9 km/s (eta=0.75); beta=1.031
+[5/6] Verifying live Bayesian model selection, multi-realization reconciliation & NN absorption...
+  [live median mock W1 N=3246] M3: dlnZ_Lap=+9.20, dlnZ_IS=+8.99 | M1_lcdm=+3.25 | M4=-5.66 | v_out100: 164.6 -> 61.0 km/s
+  [live super-survey NN] |V0| shrinks 276.3 -> 63.4 km/s (eta=0.75); beta=1.073
+  [saved exp2 34 boxes] R200 W1 dlnZ(M1_lcdm/wide)=-0.07/-6.53; R155 W1=+1.40; SDSS |DV0|=15.6 km/s
+  [saved exp3 24-real] W1 cz<15k M3 dlnZ med=+10.59 [IQR +7.79..+12.77], v_out 170.8->62.9 km/s; seed303=+16.52 in [+4.88,+23.42]
   PASS
-==========================================================================
-ALL 5 VERIFICATION CHECKS PASSED in 94.8s
-==========================================================================
+[6/6] Verifying live OFFLINE real-data CF4 W1 fits & auditing outputs/real_cf4_fits.json...
+  [live REAL CF4 W1 + coras_zCMB N=3276] |V0|=131.6 beta=0.913 | M1L dlnZ=+9.06 (s=0.58%H0) | M3 dlnZ_Q=-1.58 (lam=0.000) | M4 dlnZ=+16.69 (DZP=0.1268)
+  [live REAL CF4 W1 + lilow24_nn N=3276] |V0|=105.4 beta=0.764 | M1L dlnZ=+2.13 (s=0.32%H0) | M3 dlnZ_Q=+0.22 (lam=0.950) | M4 dlnZ=+14.88 (DZP=0.1155)
+  PASS (all 8 real-data CF4 W1 & SDSS i-band suites verified against live offline fits)
+==============================================================================
+ALL 6 VERIFICATION CHECKS PASSED in 71.4s
+==============================================================================

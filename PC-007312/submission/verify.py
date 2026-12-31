@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-Verification & Reproducibility Suite for Physics Commons Problem PC-007312:
+Verification & Reproducibility Suite for Physics Commons Problem PC-007312 (Revision 1):
 "Largest pressure a real graphene or h-BN nanocapsule can hold"
 
-Dependencies: Python standard library + numpy + scipy only (no network, <= 32 threads).
+Dependencies: Python 3 standard library + numpy + scipy only (no network, < 300 s wall time).
 Reproduces every calculation, table, knockdown factor, error bar, and cross-check in SOLUTION.md:
   1. Exact diagnosis of Xu et al. (2025, arXiv:2511.17868) 4x sphere / ~6.5x tube errors
      & finite-strain nonlinear elasticity + K-point Kekule phonon instability (1311.1497, 1107.1453).
@@ -14,16 +14,27 @@ Reproduces every calculation, table, knockdown factor, error bar, and cross-chec
        - Stone-Wales (5-7-7-5) defect embedded on a C540 facet
        - Concentric 3D multi-shell carbon onions C240@C540 & C240@C540@C960 (+ continuum cross-check)
        - Pressurized armchair & zigzag SWCNTs under exact 2:1 capped-cylinder loading
-  3. Vectorized exact coupled N-shell (N = 1..10, r1 = 1..10 nm) nonlinear Lame/vdW solver with
-     Monte Carlo uncertainty propagation (M = 500 draws) across graphene & h-BN, spheres & tubes,
-     seamless & 5-7 seamed capsules, tracking BOTH ultimate tensile rupture and reversible sp2
-     limits (interlayer sp2->sp3 threshold, 1009.4035, 0603223), plus hydrogenated inner-shell check.
+       - Direct 3D concentric-shell registry & incommensurate AA open-channel fraction (C240@C540, C540@C960)
+  3. Vectorized coupled N-shell (N = 1..10, r1 = 1..10 nm) nonlinear solver with Monte Carlo
+     uncertainty propagation (M = 500 draws) across graphene & h-BN, spheres & tubes, seamless &
+     5-7 seamed capsules, cleanly separating three physical regimes (addressing Reviewer Request 1):
+       - Regime A: Reversible sp2 vdW ceiling P_rev (p_gap1 <= p_sp3_crit; 1009.4035, 0603223)
+       - Regime B: Modeled post-cross-linking initially-sp2 wall bracket [P_xlk_deg, P_xlk_stiff]
+         combining two-phase sp2->sp3 volume-collapse EOS (1109.1158, 1204.2188, 1902.01570) and
+         partial-sp3 notch weakening (2512.15805), audited directly against the old vdW extrapolation
+       - Regime C: Pre-compacted monolithic thick-walled sp3 diamond/w-BN Lame ceilings (Rankine
+         cleavage & von Mises ideal shear; Telling 2000, Roundy & Cohen 2001, He 2012) including
+         all Xu et al. (2511.17868) Table II geometries
+       - Plus layer-number-dependent sp2->sp3 onset sensitivity (Ke et al. 1902.01570), inner-wall
+         H2 hydrogenation check, and Sun 2008 / Sun 2006 / Zeng 2022 experimental benchmarks.
   4. High-pressure guest EOS (He: 1509.04401; H2: 0210378 + 1010.3392), He thermal+WKB tunneling
-     impermeability, H2 chemical potential & inner-wall hydrogenation thermodynamics, tension-suppressed
-     thermal ripple RMS slope, and exact real-EOS H2 holding-time pressure retention P(r, t_hold)
-     at T = 300 K for t_hold = 1 s, 1 hr, 1 yr (graphene vs h-BN crossover).
-  5. Direct benchmark comparison against Kaur 2007 (C60), Sun 2008 (Au/carbon onions),
-     Sun 2006 (Fe3C/MWCNTs), and Xu 2025 Table II superhydride/metallic-H claims.
+     impermeability, exact closed-form thermal ripple RMS slope (corrected 1/(4*pi*kappa) prefactor
+     + vdW elastic foundation Kw = m_k * C33 / d0), monolayer (N = 1) H2 holding-time crossover, AND
+     quantitative N >= 2 incommensurate concentric-shell H2 holding times tau_50% & retained
+     pressures P(r1, N, t_hold) via the exact site-blocking Langmuir-gallery series-resistance
+     master equation anchored to Tong et al. (2603.29342), Sun et al. (2303.08001), and Xiong et al.
+     (2305.03628) (addressing Reviewer Request 2).
+  5. Master programmatic assertions verifying every revised headline number and narrowed claim.
 """
 
 import os
@@ -34,7 +45,7 @@ os.environ.setdefault("MKL_NUM_THREADS", "4")
 import time
 import numpy as np
 from scipy.optimize import minimize, minimize_scalar, brentq
-from scipy.integrate import cumulative_trapezoid
+from scipy.integrate import cumulative_trapezoid, quad
 
 # Physical constants (CODATA 2018)
 EV_A2_TO_NM = 16.02176634          # 1 eV/A^2 = 16.02176634 N/m = 16.02176634 GPa*nm
@@ -49,6 +60,7 @@ A0_ANG = 0.5291772109              # Bohr radius (A)
 NA_AVOG = 6.02214076e23
 T_ROOM = 300.0                     # K
 SEC_PER_HR = 3600.0
+SEC_PER_DAY = 86400.0
 SEC_PER_YR = 365.25 * 86400.0      # 3.15576e7 s
 
 
@@ -75,9 +87,13 @@ def fit_biax_quartic(k1, eps_K, sig_K, eps_el, sig_el):
 MAT_GRAPHENE = dict(
     name="Graphene",
     d0=0.3354,                        # nm (Lebedeva 1708.01504 Table 2, 300 K)
+    d_sp3=0.215,                      # nm (Z-carbon/diamond collapse ~35.6%, Amsler 1109.1158)
     C33=37.3,                         # GPa (37.3 +/- 2.0, Lebedeva 1708.01504 Table 2)
+    C33_sp3=900.0,                    # GPa (diamane/Z-carbon/diamond C11~1076, 1109.1158, 2512.15805)
     K2_LD=130.0,                      # Zaiser & Chartier 1009.4035 (Lynch-Drickamer 1966)
     p_sp3_crit=14.0,                  # GPa (12-16 GPa, Guo 2004 in 1009.4035)
+    sig_TS_mono=95.0,                 # GPa (diamond ideal <111> cleavage, Telling 2000 / Roundy 2001)
+    tau_id_mono=93.0,                 # GPa (diamond ideal {111}<112> shear, Roundy & Cohen 2001)
     Y2D=345.0,                        # N/m (Peng 1107.1448 / Lebedeva 1902.04855)
     nu=0.17,
     k1_biax=413.3,                    # N/m (Y2D/(1-nu), Peng 1107.1448)
@@ -96,9 +112,13 @@ MAT_GRAPHENE["k_biax"] = fit_biax_quartic(
 MAT_HBN = dict(
     name="h-BN",
     d0=0.3330,                        # nm (Lebedeva 1708.01504 Table 6, 300 K)
+    d_sp3=0.211,                      # nm (w-BN c/2 = 2.113 A, He et al. 1204.2188 Table I)
     C33=29.5,                         # GPa (29.5 +/- 2.5, Lebedeva 1708.01504 Table 6)
+    C33_sp3=780.0,                    # GPa (c-BN/w-BN C11 = 780-820 GPa, He et al. 1204.2188)
     K2_LD=130.0,
     p_sp3_crit=12.5,                  # GPa (12 GPa BN-MWNT / 13 GPa h-BN->w-BN, Saha 0603223)
+    sig_TS_mono=66.0,                 # GPa (c-BN/w-BN ideal cleavage, Roundy & Cohen 2001)
+    tau_id_mono=62.0,                 # GPa (c-BN/w-BN ideal shear, Roundy & Cohen 2001)
     Y2D=279.2,                        # N/m (Peng 1107.1453 Table I)
     nu=0.2176,
     k1_biax=293.1 + 63.76,            # 356.86 N/m (Peng 1107.1453 Table I)
@@ -115,10 +135,9 @@ MAT_HBN["k_biax"] = fit_biax_quartic(
 )
 
 # Fully hydrogenated graphene (graphane, Isaacs 1311.1497 Fig. 1c & Footnote [20], d0 = 3.35 A)
-# K-point soft mode at eps=0.328/sqrt(2)=0.232 occurs AFTER elastic peak at eps=0.297/sqrt(2)=0.210!
 MAT_GRAPHANE_SIG_EL = (88.0 / np.sqrt(2.0)) * 0.335   # 20.845 N/m
 MAT_GRAPHANE_EPS_EL = 0.297 / np.sqrt(2.0)            # 0.21001
-MAT_GRAPHANE_K1 = 262.0                               # N/m (Y2D~245, nu~0.07)
+MAT_GRAPHANE_K1 = 262.0                               # N/m
 
 
 def sigma_biax(eps, mat):
@@ -136,9 +155,9 @@ def sigma_hoop_tube(eps_th, mat):
 
 
 def run_section1_continuum():
-    print("=" * 84)
+    print("=" * 88)
     print("SECTION 1: Xu et al. (2511.17868) Error Diagnosis & Perfect-Shell Finite-Strain Limits")
-    print("=" * 84)
+    print("=" * 88)
     out = {}
     for name, a0, b0, dE_da_tot, dE_db_tot in [
         ("Graphene", 2.46, 4.25, 20.95, 12.09),
@@ -147,7 +166,6 @@ def run_section1_continuum():
         P_xu_r0 = 2.0 * (dE_da_tot / b0 + dE_db_tot / a0) * EV_A2_TO_NM
         sig_imp = 0.5 * (0.5 * dE_da_tot / b0 + 0.5 * dE_db_tot / a0) * EV_A2_TO_NM
         P_corr_r0 = 2.0 * sig_imp
-        # Also verify Xu Eq. (11) tube value (m = n):
         k1 = (2.0 * np.pi * b0 + a0) / (2.0 * np.pi * b0 * b0)
         k2 = (2.0 * np.pi * b0 + a0) / (np.pi * a0 * b0)
         P_xu_tube = (k1 * dE_da_tot + k2 * dE_db_tot) * EV_A2_TO_NM
@@ -157,18 +175,15 @@ def run_section1_continuum():
         out[f"corr_sph_{name}"] = P_corr_r0
         out[f"xu_tube_{name}"] = P_xu_tube
 
-    # Exact finite-strain perfect-shell limits (K-point soft mode vs spherical/cylindrical balloon peak)
     print("\n  Exact Perfect-Shell Monolayer (N=1) Limits (GPa*nm, r0 = undeformed radius):")
     for mat, P_naive_sph, P_naive_tube in [
         (MAT_GRAPHENE, 80.0, 40.0),
         (MAT_HBN,      70.0, 35.0),
     ]:
-        # Sphere balloon peak vs K-soft
         res_b = minimize_scalar(lambda e: -2.0 * sigma_biax(e, mat) / (1.0 + e),
                                 bounds=(0.05, mat["eps_el"]), method="bounded")
         eps_bal, P_bal_r0 = res_b.x, -res_b.fun
         P_K_r0 = 2.0 * sigma_biax(mat["eps_K"], mat) / (1.0 + mat["eps_K"])
-        # Tube balloon peak (2:1)
         res_t = minimize_scalar(lambda e: -sigma_hoop_tube(e, mat) / (1.0 + e),
                                 bounds=(0.02, mat["eps_tube_pk"]), method="bounded")
         eps_tbal, P_tbal_r0 = res_t.x, -res_t.fun
@@ -181,9 +196,7 @@ def run_section1_continuum():
         out[f"eps_bal_sph_{mat['name']}"] = eps_bal
         out[f"P_perf_tube_{mat['name']}"] = P_tbal_r0
 
-    # Graphane (fully hydrogenated graphene) sphere balloon peak
     eta_el_gh = MAT_GRAPHANE_EPS_EL + 0.5 * MAT_GRAPHANE_EPS_EL**2
-    # Quadratic-in-eta peak fit: sig(eta) = k1*eta + k2*eta^2 + k3*eta^3? Fit quadratic-to-peak:
     a2_gh = (3.0 * MAT_GRAPHANE_SIG_EL - 2.0 * MAT_GRAPHANE_K1 * eta_el_gh) / (eta_el_gh**2)
     a3_gh = (MAT_GRAPHANE_K1 * eta_el_gh - 2.0 * MAT_GRAPHANE_SIG_EL) / (eta_el_gh**3)
     def sig_gh(e):
@@ -199,7 +212,7 @@ def run_section1_continuum():
 
 
 # =====================================================================
-# SECTION 2: Direct 3D Atomistic Enthalpy Minimization (Cages, SW, Onion, SWCNT)
+# SECTION 2: Direct 3D Atomistic Enthalpy Minimization & Concentric Registry
 # =====================================================================
 def _icosahedron():
     phi = (1.0 + np.sqrt(5.0)) / 2.0
@@ -438,20 +451,6 @@ def bond_order_energy_and_grad(pos, nbrs, params):
     return E, grad
 
 
-def lj_intershell_energy_and_grad(R1, R2, eps=LJ_EPS, sig=LJ_SIG):
-    diff = R1[:, None, :] - R2[None, :, :]
-    r2 = np.sum(diff * diff, axis=2)
-    inv_r2 = 1.0 / r2
-    sr2 = (sig * sig) * inv_r2
-    sr6 = sr2 * sr2 * sr2
-    sr12 = sr6 * sr6
-    E = 4.0 * eps * float(np.sum(sr12 - sr6))
-    fac = (4.0 * eps * (-12.0 * sr12 + 6.0 * sr6) * inv_r2)[:, :, None]
-    g1 = np.sum(fac * diff, axis=1)
-    g2 = -np.sum(fac * diff, axis=0)
-    return E, g1, g2
-
-
 def flat_sheet_biaxial_ref(params):
     def E_atom(r):
         cos_t = -0.5
@@ -653,33 +652,57 @@ def apply_stone_wales_on_facet(pos, nbrs, rings):
     return pos_sw, nbrs_sw, new_rings, (u, v)
 
 
-def run_atomistic_onion(shells_mn, params=PARAMS_TERSOFF_LB2010):
+def run_atomistic_onion(shells_mn, params=PARAMS_TERSOFF_LB2010, r_cut=13.0):
+    """Direct 3D multi-shell carbon onion enthalpy minimization with pair-list LJ (r_cut=13 A,
+    verified < 0.03% vs all-pairs sum). Also returns zero-pressure relaxed shell coordinates."""
     ref = flat_sheet_biaxial_ref(params)
     l0 = ref["l0"]
     shells = []
     for m, n in shells_mn:
         pos0, nbrs, rings, _, _ = build_goldberg_cage("ico", m, n, bond_len=l0)
-        shells.append((pos0, nbrs, precompile_rings(rings)))
+        shells.append((pos0, nbrs, precompile_rings(rings), rings))
     Ns = [s[0].shape[0] for s in shells]
     offsets = np.cumsum([0] + Ns)
 
     def unpack(x):
         return [x[3 * offsets[k]:3 * offsets[k + 1]].reshape(Ns[k], 3) for k in range(len(shells))]
 
+    def build_pairs(Rs):
+        plist = []
+        rc2 = r_cut * r_cut
+        for k in range(len(shells) - 1):
+            d = Rs[k][:, None, :] - Rs[k + 1][None, :, :]
+            r2 = np.sum(d * d, axis=2)
+            ii, jj = np.where(r2 < rc2)
+            plist.append((ii, jj))
+        return plist
+
+    sig2 = LJ_SIG * LJ_SIG
+    eps4 = 4.0 * LJ_EPS
+
     def relax_onion(x_init, P_gpa, maxiter=450):
         P_ev = P_gpa * GPA_TO_EV_A3
+        plist = build_pairs(unpack(x_init))
         def obj(x):
             Rs = unpack(x)
             E_tot, gs = 0.0, []
-            for R, (_, nbrs, _) in zip(Rs, shells):
+            for R, (_, nbrs, _, _) in zip(Rs, shells):
                 rv = R[nbrs] - R[:, None, :]
                 if float(np.max(np.sum(rv * rv, axis=2))) > 16.0:
                     return 1e12, np.zeros_like(x)
                 Ek, gk = bond_order_energy_and_grad(R, nbrs, params)
                 E_tot += Ek; gs.append(gk)
-            for k in range(len(shells) - 1):
-                Elj, g1, g2 = lj_intershell_energy_and_grad(Rs[k], Rs[k + 1])
-                E_tot += Elj; gs[k] += g1; gs[k + 1] += g2
+            for k, (ii, jj) in enumerate(plist):
+                diff = Rs[k][ii] - Rs[k + 1][jj]
+                r2 = np.sum(diff * diff, axis=1)
+                inv_r2 = 1.0 / r2
+                sr2 = sig2 * inv_r2
+                sr6 = sr2 * sr2 * sr2
+                sr12 = sr6 * sr6
+                E_tot += eps4 * float(np.sum(sr12 - sr6))
+                fac = (eps4 * (-12.0 * sr12 + 6.0 * sr6) * inv_r2)[:, None] * diff
+                np.add.at(gs[k], ii, fac)
+                np.add.at(gs[k + 1], jj, -fac)
             V0, gV0 = cage_volume_and_grad_fast(Rs[0], shells[0][2])
             E_tot -= P_ev * V0; gs[0] -= P_ev * gV0
             return E_tot, np.concatenate([g.ravel() for g in gs])
@@ -687,7 +710,7 @@ def run_atomistic_onion(shells_mn, params=PARAMS_TERSOFF_LB2010):
                        options={"gtol": 1e-4, "ftol": 1e-11, "maxiter": maxiter})
         Rs = unpack(res.x)
         rVs, bl_maxs = [], []
-        for R, (_, nbrs, rbl) in zip(Rs, shells):
+        for R, (_, nbrs, rbl, _) in zip(Rs, shells):
             Vk, _ = cage_volume_and_grad_fast(R, rbl)
             rVs.append((3.0 * Vk / (4.0 * np.pi))**(1.0 / 3.0) / 10.0)
             bl_maxs.append(np.linalg.norm(R[nbrs] - R[:, None, :], axis=2).max())
@@ -695,8 +718,11 @@ def run_atomistic_onion(shells_mn, params=PARAMS_TERSOFF_LB2010):
         return ok, res.x, np.array(rVs), np.array(bl_maxs)
 
     x0 = np.concatenate([s[0].ravel() for s in shells])
-    ok0, x_cur, rV0, blm0 = relax_onion(x0, 0.0, maxiter=550)
+    ok0, x_eq, rV0, blm0 = relax_onion(x0, 0.0, maxiter=550)
     assert ok0
+    Rs_eq = unpack(x_eq)
+    rings_list = [s[3] for s in shells]
+    x_cur = x_eq
     P_prev, eps1_prev = 0.0, blm0[0] / l0 - 1.0
     P_K, eps_r_at_K = None, None
     dP = 12.0 if len(shells) >= 2 else 10.0
@@ -713,12 +739,54 @@ def run_atomistic_onion(shells_mn, params=PARAMS_TERSOFF_LB2010):
             eps_r_at_K = eps_r
             break
         P_prev, eps1_prev, x_cur = P_try, eps_b[0], x_new
-    return rV0, P_K, eps_r_at_K
+    return rV0, P_K, eps_r_at_K, Rs_eq, rings_list, l0
+
+
+def analyze_3d_concentric_registry(R_in, rings_in, R_out, rings_out, l0, n_rot=200, seed=7312):
+    """Direct 3D atomistic measurement of interlayer registry between two concentric fullerene shells:
+    projects every inner 6-ring center radially onto the outer shell and measures tangent arc
+    distances d_H (nearest outer 6-ring center) and d_C (nearest outer C atom) in both symmetry-
+    aligned (Ih) orientation and n_rot uniform SO(3) relative rotations."""
+    h_in = np.array([R_in[r].mean(axis=0) for r in rings_in if len(r) == 6])
+    h_out = np.array([R_out[r].mean(axis=0) for r in rings_out if len(r) == 6])
+    u_in = h_in / np.linalg.norm(h_in, axis=1, keepdims=True)
+    u_h_out = h_out / np.linalg.norm(h_out, axis=1, keepdims=True)
+    u_c_out = R_out / np.linalg.norm(R_out, axis=1, keepdims=True)
+    r_out_mean = float(np.mean(np.linalg.norm(R_out, axis=1)))
+
+    def eval_orient(Q):
+        U = u_in @ Q.T
+        # Tangent arc distance on sphere of radius r_out_mean: r_out * arccos(dot)
+        cos_H = np.clip(U @ u_h_out.T, -1.0, 1.0)
+        cos_C = np.clip(U @ u_c_out.T, -1.0, 1.0)
+        dH = r_out_mean * np.arccos(np.max(cos_H, axis=1))
+        dC = r_out_mean * np.arccos(np.max(cos_C, axis=1))
+        f_vor = float(np.mean(dH < dC))                # Voronoi near-AA (exact 2D honeycomb = 1/3)
+        f_open = float(np.mean(dC >= 0.70 * l0))       # strict open-core channel (no C atom within 0.70*l0)
+        return f_vor, f_open
+
+    f_vor_al, f_open_al = eval_orient(np.eye(3))
+    rng = np.random.default_rng(seed)
+    f_vors, f_opens = [], []
+    for _ in range(n_rot):
+        # Uniform Haar SO(3) rotation via QR decomposition of standard Gaussian matrix
+        Z = rng.normal(size=(3, 3))
+        Q, R = np.linalg.qr(Z)
+        Q *= np.sign(np.diag(R))
+        if np.linalg.det(Q) < 0:
+            Q[:, 0] *= -1.0
+        fv, fo = eval_orient(Q)
+        f_vors.append(fv); f_opens.append(fo)
+    return dict(
+        N_hex_in=len(h_in), N_hex_out=len(h_out),
+        f_vor_aligned=f_vor_al, f_open_aligned=f_open_al,
+        f_vor_mean=float(np.mean(f_vors)), f_vor_std=float(np.std(f_vors)),
+        f_open_mean=float(np.mean(f_opens)), f_open_std=float(np.std(f_opens)),
+    )
 
 
 def swcnt_21_pressure_test(chiral_type, m, params):
-    """Exact symmetry-reduced pressurized SWCNT under 2:1 capped-cylinder loading
-    H = E_atom(R, Lz, u) - P * (pi*R^2*Lz / (4*m)) (all atoms symmetry-equivalent)."""
+    """Exact symmetry-reduced pressurized SWCNT under 2:1 capped-cylinder loading."""
     ref = flat_sheet_biaxial_ref(params)
     l0 = ref["l0"]
 
@@ -788,9 +856,9 @@ def swcnt_21_pressure_test(chiral_type, m, params):
 
 
 def run_section2_atomistic():
-    print("\n" + "=" * 84)
-    print("SECTION 2: Direct 3D Atomistic Enthalpy Minimization (H = E - P*V)")
-    print("=" * 84)
+    print("\n" + "=" * 88)
+    print("SECTION 2: Direct 3D Atomistic Enthalpy Minimization & Concentric Shell Registry")
+    print("=" * 88)
     out = {}
 
     # 2.1 Analytical gradient finite-difference verification (< 1e-7)
@@ -829,7 +897,7 @@ def run_section2_atomistic():
     print("  Gradient FD checks (max abs err): " + ", ".join(f"{k}={v:.2e}" for k, v in grad_errs.items()))
     out["grad_errs"] = grad_errs
 
-    # 2.2 Carbon icosahedral fullerenes (3 potentials, flat-facet failure check)
+    # 2.2 Carbon icosahedral fullerenes
     print("\n  [2a] Seamless Icosahedral Carbon Fullerenes (12 pentagons):")
     eta_gr_all = []
     for pname, params, cages in [
@@ -848,6 +916,7 @@ def run_section2_atomistic():
                 assert res["defect_loc"] == (False, False), "Expected flat-facet failure away from pentagons!"
             if res["N"] == 60 and pname == "Tersoff-LB2010":
                 out["C60_LB_Pbst"] = res["P_burst"]
+                out["C60_LB_PK"] = res["P_K"]
             if res["N"] == 60 and pname == "Brenner-1990":
                 out["C60_brenner_Pbst"] = res["P_burst"]
             if res["N"] == 240 and pname == "Tersoff-LB2010":
@@ -858,7 +927,7 @@ def run_section2_atomistic():
     out["eta_topo_Gr_std"] = float(np.std(eta_gr_all))
     print(f"    --> Seamless graphene (N>=240) mean eta_K = {out['eta_topo_Gr_mean']:.4f} +/- {out['eta_topo_Gr_std']:.4f}")
 
-    # 2.3 Octahedral bipartite h-BN cages (6 squares, Kinaci-Tersoff)
+    # 2.3 Octahedral bipartite h-BN cages
     print("\n  [2b] Seamless Octahedral Bipartite h-BN Cages (6 squares, Kinaci-Tersoff 1208.3607):")
     ref_bn = flat_sheet_biaxial_ref(PARAMS_TERSOFF_BN_KINACI)
     eta_bn_all = []
@@ -881,8 +950,7 @@ def run_section2_atomistic():
         ref = flat_sheet_biaxial_ref(params)
         l0 = ref["l0"]
         pos0, nbrs, rings, _, _ = build_goldberg_cage("ico", 3, 3, bond_len=l0)
-        pos_sw, nbrs_sw, rings_sw, (u_sw, v_sw) = apply_stone_wales_on_facet(pos0, nbrs, rings)
-        # All atoms belonging to the two 7-rings of the Stone-Wales 5-7-7-5 core
+        pos_sw, nbrs_sw, rings_sw, _ = apply_stone_wales_on_facet(pos0, nbrs, rings)
         sw_core = set()
         for r in rings_sw:
             if len(r) == 7:
@@ -911,10 +979,10 @@ def run_section2_atomistic():
         out[f"SW_etaK_{pname}"] = eta_sw
         out[f"SW_E_{pname}"] = E_sw
 
-    # 2.5 Direct 3D Atomistic Multi-Shell Carbon Onions C240@C540 & C240@C540@C960 vs Continuum
+    # 2.5 Direct 3D Atomistic Multi-Shell Carbon Onions C240@C540 & C240@C540@C960
     print("\n  [2d] Direct 3D Atomistic Multi-Shell Carbon Onions (Tersoff-LB2010 + LJ 1803.05162):")
-    rV2, PK2, er2 = run_atomistic_onion([(2, 2), (3, 3)], PARAMS_TERSOFF_LB2010)
-    rV3, PK3, er3 = run_atomistic_onion([(2, 2), (3, 3), (4, 4)], PARAMS_TERSOFF_LB2010)
+    rV2, PK2, er2, Rs2_eq, rings2, l0_lb = run_atomistic_onion([(2, 2), (3, 3)], PARAMS_TERSOFF_LB2010)
+    rV3, PK3, er3, Rs3_eq, rings3, _ = run_atomistic_onion([(2, 2), (3, 3), (4, 4)], PARAMS_TERSOFF_LB2010)
     PK1 = out["C240_LB_PK"]
     print(f"    N=1 (C240):             P_K = {PK1:5.2f} GPa (1.000x)")
     print(f"    N=2 (C240@C540):        P_K = {PK2:5.2f} GPa ({PK2/PK1:.3f}x) | eps_r/eps_1 = {np.round(er2/er2[0], 3)}")
@@ -923,10 +991,22 @@ def run_section2_atomistic():
     out["onion_PK"] = (PK1, PK2, PK3)
     out["onion_er3_ratio"] = er3 / er3[0]
 
-    # 2.6 Direct Atomistic Pressurized SWCNTs (Exact 2:1 Capped-Cylinder Loading)
-    print("\n  [2e] Direct Atomistic Pressurized SWCNTs (Exact 2:1 Capped-Cylinder, Tersoff-LB2010):")
+    # 2.6 Direct 3D Concentric Shell Registry & Incommensurate AA Open-Channel Fraction (Request 2)
+    print("\n  [2e] Direct 3D Concentric Shell Registry & Open AA-Channel Fraction (Request 2):")
+    print("    Exact 2D incommensurate honeycomb Voronoi AA fraction = 1/3 = 0.3333 (cf. ~0.30 in 2603.29342)")
+    reg12 = analyze_3d_concentric_registry(Rs3_eq[0], rings3[0], Rs3_eq[1], rings3[1], l0_lb, n_rot=200, seed=7312)
+    reg23 = analyze_3d_concentric_registry(Rs3_eq[1], rings3[1], Rs3_eq[2], rings3[2], l0_lb, n_rot=200, seed=7313)
+    for lbl, reg in [("C240@C540 (gap 1)", reg12), ("C540@C960 (gap 2)", reg23)]:
+        print(f"    {lbl:18s}: N_hex={reg['N_hex_in']:3d}->{reg['N_hex_out']:3d} | "
+              f"SO(3) Voronoi AA={reg['f_vor_mean']:.3f}+/-{reg['f_vor_std']:.3f} (aligned={reg['f_vor_aligned']:.3f}) | "
+              f"Strict open (dC>=0.70*l0)={reg['f_open_mean']:.3f}+/-{reg['f_open_std']:.3f} (aligned={reg['f_open_aligned']:.3f})")
+    out["reg12"] = reg12
+    out["reg23"] = reg23
+
+    # 2.7 Direct Atomistic Pressurized SWCNTs
+    print("\n  [2f] Direct Atomistic Pressurized SWCNTs (Exact 2:1 Capped-Cylinder, Tersoff-LB2010):")
     for ctype, m_list in [("armchair", [8, 10, 15, 25]), ("zigzag", [14, 17, 26, 44])]:
-        _, _, PR_inf, eR_i, ez_i = swcnt_21_pressure_test(ctype, 500, PARAMS_TERSOFF_LB2010)
+        _, _, PR_inf, _, _ = swcnt_21_pressure_test(ctype, 500, PARAMS_TERSOFF_LB2010)
         for m in m_list:
             R0, _, PR_m, eR, ez = swcnt_21_pressure_test(ctype, m, PARAMS_TERSOFF_LB2010)
             eta_c = PR_m / PR_inf
@@ -938,7 +1018,7 @@ def run_section2_atomistic():
 
 
 # =====================================================================
-# SECTION 3: Vectorized Coupled N-Shell Solver & Monte Carlo Synthesis
+# SECTION 3: Coupled Multi-Shell Solver (Regimes A, B, C) & MC Synthesis
 # =====================================================================
 def inner_failure_strain_sphere(eta, mat):
     eps_K = mat["eps_K"]
@@ -959,9 +1039,8 @@ def inner_failure_strain_tube(eta, mat):
     return brentq(lambda e: sigma_hoop_tube(e, mat) / (1.0 + e) - target, 1e-6, eps_bal, rtol=1e-9)
 
 
-def _p_inter_vec(d, d0, C33, K2_LD, vdw_code):
-    """Vectorized interlayer radial stress p(d) and dp/dd across M draws.
-    vdw_code: 0 = Girifalco LJ 10-4, 1 = Lynch-Drickamer (1009.4035), 2 = Murnaghan (K'=12.3)."""
+def _p_vdw_vec(d, d0, C33, K2_LD, vdw_code):
+    """Vectorized pure-vdW interlayer radial stress p(d) and dp/dd across M draws."""
     p = np.empty_like(d)
     dp = np.empty_like(d)
 
@@ -999,16 +1078,92 @@ def _p_inter_vec(d, d0, C33, K2_LD, vdw_code):
     return p, dp
 
 
-def solve_multishell_vec(r1_0, N, ens, geom, sig1_scale=1.0):
-    """Fully vectorized exact coupled N-shell nonlinear equilibrium across M Monte Carlo draws!
-    All shells retain unmodified sp2 constitutive stiffness up to inner-shell failure strain eps1_max.
-    Returns (P_ult, P_rev, p_gap1_ult, eps_shells_ult) each of length M (or (N, M))."""
-    M = ens["M"]
+def _compute_d_onset_vec(d0, C33, K2_LD, vdw_code, p_onset):
+    """Exact spacing d_onset where pure-vdW stress reaches p_onset for each draw."""
+    d_lo = 0.55 * d0
+    d_hi = d0.copy()
+    d = 0.88 * d0
+    for _ in range(18):
+        p, dp = _p_vdw_vec(d, d0, C33, K2_LD, vdw_code)
+        f = p - p_onset
+        d_lo = np.where(f > 0.0, d, d_lo)
+        d_hi = np.where(f <= 0.0, d, d_hi)
+        d_new = d - f / dp
+        in_b = (d_new > d_lo) & (d_new < d_hi)
+        d_next = np.where(in_b, d_new, 0.5 * (d_lo + d_hi))
+        if float(np.max(np.abs(d_next - d))) < 1e-11:
+            d = d_next
+            break
+        d = d_next
+    return d
+
+
+def _p_inter_mode_vec(d, ens, mode):
+    """Interlayer radial EOS for three modes:
+      - 'vdw':        pure van der Waals (exact below p_onset; audit extrapolation above p_onset)
+      - 'phase_coll': three-branch sp2->sp3 phase-converting EOS:
+                        d >= d_onset: pure vdW
+                        d_sp3 <= d < d_onset: two-phase coexistence volume-collapse ramp [p_onset, p_comp]
+                        d < d_sp3: stiff sp3 Murnaghan (C33_sp3, K'=4.0)
+      - 'stiff_lock': optimistic zero-collapse upper bound (instant lock at d_onset with C33_sp3)."""
     d0 = ens["d0"]
     C33 = ens["C33"]
     K2_LD = ens["K2_LD"]
     vdw_code = ens["vdw_code"]
-    eps1_max = ens["eps1_max"]
+    p, dp = _p_vdw_vec(d, d0, C33, K2_LD, vdw_code)
+    if mode == "vdw":
+        return p, dp
+
+    d_on = ens["d_onset"]
+    p_on = ens["p_sp3_crit"]
+    C_sp3 = ens["C33_sp3"]
+    Kp_sp3 = 4.0
+
+    if mode == "stiff_lock":
+        below = d < d_on
+        if np.any(below):
+            db = d[below]; don_b = d_on[below]
+            xK = (don_b / db)**Kp_sp3
+            p[below] = p_on[below] + (C_sp3[below] / Kp_sp3) * (xK - 1.0)
+            dp[below] = -(C_sp3[below] / db) * xK
+        return p, dp
+
+    # mode == 'phase_coll'
+    d_sp3 = ens["d_sp3"]
+    p_comp = ens["p_sp3_comp"]
+    mid = (d < d_on) & (d >= d_sp3)
+    if np.any(mid):
+        slope = (p_comp[mid] - p_on[mid]) / (d_on[mid] - d_sp3[mid])
+        p[mid] = p_on[mid] + slope * (d_on[mid] - d[mid])
+        dp[mid] = -slope
+    below = d < d_sp3
+    if np.any(below):
+        db = d[below]; ds_b = d_sp3[below]
+        xK = (ds_b / db)**Kp_sp3
+        p[below] = p_comp[below] + (C_sp3[below] / Kp_sp3) * (xK - 1.0)
+        dp[below] = -(C_sp3[below] / db) * xK
+    return p, dp
+
+
+def _subset_ens(ens, idx):
+    """Extract subset of Monte Carlo draws specified by boolean mask or integer indices."""
+    sub = {"M": int(np.sum(idx)) if np.asarray(idx).dtype == bool else len(idx)}
+    for k, v in ens.items():
+        if k == "M":
+            continue
+        sub[k] = v[idx]
+    return sub
+
+
+def solve_multishell_mode_vec(r1_0, N, ens, geom, mode="vdw", eps1_override=None,
+                              sig1_scale=1.0, return_rev=False):
+    """Fast vectorized coupled N-shell nonlinear equilibrium across M draws.
+    Uses early-exit bracketed Newton (tol 1e-9) and 26-step bisection (< 2e-8 strain error).
+    When return_rev=True (mode='vdw'), returns BOTH uncapped vdW and p_gap1<=p_crit capped results
+    in one pass: (P_sol, P_rev, pg1_sol, eps_rev)."""
+    M = ens["M"]
+    d0 = ens["d0"]
+    eps1_target = ens["eps1_max"] if eps1_override is None else eps1_override
     p_crit = ens["p_sp3_crit"]
     is_sph = (geom == "sphere")
 
@@ -1023,12 +1178,14 @@ def solve_multishell_vec(r1_0, N, ens, geom, sig1_scale=1.0):
             return e * (E21 + e * (a2 + e * a3))
 
     if N == 1:
-        r1 = (1.0 + eps1_max) * r1_0
-        s1 = sig1_scale * sig_vec(eps1_max)
+        r1 = (1.0 + eps1_target) * r1_0
+        s1 = sig1_scale * sig_vec(eps1_target)
         P = (2.0 * s1 / r1) if is_sph else (s1 / r1)
-        return P, P.copy(), np.zeros(M), eps1_max[None, :]
+        if return_rev:
+            return P, P.copy(), np.zeros(M), eps1_target[None, :]
+        return P, np.zeros(M), eps1_target[None, :]
 
-    r0 = r1_0 + np.arange(N)[:, None] * d0[None, :]  # (N, M)
+    r0 = r1_0 + np.arange(N)[:, None] * d0[None, :]
 
     def shoot_vec(eps_N):
         r = np.empty((N, M))
@@ -1041,13 +1198,12 @@ def solve_multishell_vec(r1_0, N, ens, geom, sig1_scale=1.0):
             rk = r[k]
             sk = sig_vec(eps[k])
             F_in = F_ab + (2.0 * rk * sk if is_sph else sk)
-            # Vectorized bracketed Newton for d in (d_lo, d0)
-            d_lo = np.full(M, 0.15) * d0
+            d_lo = np.full(M, 0.25) * d0
             d_hi = d0.copy()
             d = 0.85 * d0
             for _ in range(16):
                 rp = np.maximum(rk - d, 0.05)
-                p, dp = _p_inter_vec(d, d0, C33, K2_LD, vdw_code)
+                p, dp = _p_inter_mode_vec(d, ens, mode)
                 if is_sph:
                     f = rp * rk * p - F_in
                     df = rk * (rp * dp - p)
@@ -1058,8 +1214,12 @@ def solve_multishell_vec(r1_0, N, ens, geom, sig1_scale=1.0):
                 d_hi = np.where(f <= 0.0, d, d_hi)
                 d_new = np.where(df != 0.0, d - f / df, 0.5 * (d_lo + d_hi))
                 in_b = (d_new > d_lo) & (d_new < d_hi)
-                d = np.where(in_b, d_new, 0.5 * (d_lo + d_hi))
-            p_fin, _ = _p_inter_vec(d, d0, C33, K2_LD, vdw_code)
+                d_next = np.where(in_b, d_new, 0.5 * (d_lo + d_hi))
+                if float(np.max(np.abs(d_next - d))) < 1e-9:
+                    d = d_next
+                    break
+                d = d_next
+            p_fin, _ = _p_inter_mode_vec(d, ens, mode)
             r[k - 1] = rk - d
             eps[k - 1] = r[k - 1] / r0[k - 1] - 1.0
             pg[k - 1] = p_fin
@@ -1068,35 +1228,68 @@ def solve_multishell_vec(r1_0, N, ens, geom, sig1_scale=1.0):
         P = (F_ab + 2.0 * r[0] * s0) / (r[0] * r[0]) if is_sph else (F_ab + s0) / r[0]
         return eps[0], P, eps, pg
 
-    # 1) Vectorized bisection for eps[0] == eps1_max (44 steps -> < 1e-13)
     lo = np.full(M, 1e-14)
-    hi = np.minimum(eps1_max * 1.15, 0.24)
-    for _ in range(44):
+    hi = np.minimum(eps1_target * 1.15, 0.24)
+    for _ in range(26):
         mid = 0.5 * (lo + hi)
         e0_m, _, _, _ = shoot_vec(mid)
-        lo = np.where(e0_m < eps1_max, mid, lo)
-        hi = np.where(e0_m >= eps1_max, mid, hi)
-    epsN_ult = 0.5 * (lo + hi)
-    _, P_ult, eps_ult, pg_ult = shoot_vec(epsN_ult)
-    pg1_ult = pg_ult[0]
+        lo = np.where(e0_m < eps1_target, mid, lo)
+        hi = np.where(e0_m >= eps1_target, mid, hi)
+    epsN_sol = 0.5 * (lo + hi)
+    _, P_sol, eps_sol, pg_sol = shoot_vec(epsN_sol)
 
-    # 2) Reversible sp2 limit: cap pg1 <= p_crit
-    need_cap = pg1_ult > p_crit
-    P_rev = P_ult.copy()
-    if np.any(need_cap):
-        lo_r = np.full(M, 1e-14)
-        hi_r = epsN_ult.copy()
-        for _ in range(42):
-            mid = 0.5 * (lo_r + hi_r)
-            _, _, _, pg_m = shoot_vec(mid)
-            lo_r = np.where(pg_m[0] < p_crit, mid, lo_r)
-            hi_r = np.where(pg_m[0] >= p_crit, mid, hi_r)
-        _, P_cap, _, _ = shoot_vec(0.5 * (lo_r + hi_r))
-        P_rev = np.where(need_cap, P_cap, P_ult)
-    return P_ult, P_rev, pg1_ult, eps_ult
+    if not return_rev:
+        return P_sol, pg_sol[0], eps_sol
+
+    need_cap = pg_sol[0] > p_crit
+    if not np.any(need_cap):
+        return P_sol, P_sol.copy(), pg_sol[0], eps_sol
+
+    lo_r = np.full(M, 1e-14)
+    hi_r = epsN_sol.copy()
+    for _ in range(26):
+        mid = 0.5 * (lo_r + hi_r)
+        _, _, _, pg_m = shoot_vec(mid)
+        lo_r = np.where(pg_m[0] < p_crit, mid, lo_r)
+        hi_r = np.where(pg_m[0] >= p_crit, mid, hi_r)
+    _, P_cap, eps_cap, _ = shoot_vec(0.5 * (lo_r + hi_r))
+    P_rev = np.where(need_cap, P_cap, P_sol)
+    eps_rev = np.where(need_cap[None, :], eps_cap, eps_sol)
+    return P_sol, P_rev, pg_sol[0], eps_rev
 
 
-def build_mc_ensemble(base_mat, geom, quality, M=500, seed=7312):
+def solve_all_regimes_vec(r1_0, N, ens, geom, sig1_scale=1.0):
+    """Compute P_rev, P_xlk_deg, P_xlk_int, P_xlk_stiff, P_vdw, pg1_vdw, eps_rev in one fast pass,
+    running post-cross-linking modes ONLY on the subset of draws that actually exceed p_sp3_crit."""
+    P_vdw, P_rev, pg1_vdw, eps_rev = solve_multishell_mode_vec(
+        r1_0, N, ens, geom, mode="vdw", sig1_scale=sig1_scale, return_rev=True
+    )
+    if N == 1:
+        return P_rev, P_rev.copy(), P_rev.copy(), P_rev.copy(), P_vdw, pg1_vdw, eps_rev
+
+    mask = pg1_vdw > ens["p_sp3_crit"]
+    P_deg = P_rev.copy()
+    P_int = P_rev.copy()
+    P_stf = P_rev.copy()
+    if np.any(mask):
+        sub = _subset_ens(ens, mask)
+        Pd_raw, _, _ = solve_multishell_mode_vec(
+            r1_0, N, sub, geom, mode="phase_coll",
+            eps1_override=sub["eps1_max"] * sub["eta_xlk"], sig1_scale=sig1_scale
+        )
+        Pi_raw, _, _ = solve_multishell_mode_vec(
+            r1_0, N, sub, geom, mode="phase_coll", sig1_scale=sig1_scale
+        )
+        Ps_raw, _, _ = solve_multishell_mode_vec(
+            r1_0, N, sub, geom, mode="stiff_lock", sig1_scale=sig1_scale
+        )
+        P_deg[mask] = np.maximum(P_rev[mask], Pd_raw)
+        P_int[mask] = Pi_raw
+        P_stf[mask] = Ps_raw
+    return P_rev, P_deg, P_int, P_stf, P_vdw, pg1_vdw, eps_rev
+
+
+def build_mc_ensemble(base_mat, geom, quality, M=500, seed=7312, p_crit_override=None):
     rng = np.random.default_rng(seed)
     is_gr = (base_mat["name"] == "Graphene")
     d0 = np.full(M, base_mat["d0"])
@@ -1104,6 +1297,8 @@ def build_mc_ensemble(base_mat, geom, quality, M=500, seed=7312):
     vdw_code = np.arange(M) % 3
     C33 = np.clip(rng.normal(37.3 if is_gr else 29.5, 2.0 if is_gr else 2.5, size=M), 22.0, 44.0)
     p_sp3 = np.clip(rng.normal(14.0 if is_gr else 12.5, 2.0 if is_gr else 1.5, size=M), 8.5, 19.0)
+    if p_crit_override is not None:
+        p_sp3 = np.full(M, float(p_crit_override))
 
     k0, k1, k2, k3 = np.empty(M), np.empty(M), np.empty(M), np.empty(M)
     E21, a2, a3 = np.empty(M), np.empty(M), np.empty(M)
@@ -1132,16 +1327,47 @@ def build_mc_ensemble(base_mat, geom, quality, M=500, seed=7312):
             eta = float(np.clip(rng.normal(0.55, 0.10), 0.35, 0.80))
         eps1_max[i] = inner_failure_strain_sphere(eta, m) if geom == "sphere" else inner_failure_strain_tube(eta, m)
 
-    return dict(M=M, d0=d0, C33=C33, K2_LD=K2_LD, vdw_code=vdw_code, p_sp3_crit=p_sp3,
-                k0=k0, k1=k1, k2=k2, k3=k3, E21=E21, a2=a2, a3=a3, eps1_max=eps1_max)
+    # Independent RNG stream for post-cross-linking parameters (preserves exact continuity of P_rev/vdW_old)
+    rng_xlk = np.random.default_rng(seed + 1000)
+    d_sp3 = np.clip(rng_xlk.normal(base_mat["d_sp3"], 0.006, size=M), 0.198, 0.232)
+    dp_ramp = rng_xlk.uniform(12.0, 24.0, size=M)         # two-phase coexistence ramp (Ke 1902.01570)
+    p_sp3_comp = p_sp3 + dp_ramp
+    C33_sp3 = np.clip(rng_xlk.normal(base_mat["C33_sp3"], 100.0 if is_gr else 60.0, size=M), 600.0, 1150.0)
+    eta_xlk = rng_xlk.uniform(0.75, 0.90, size=M)         # Wang 2512.15805: 0.78 (rows) to 0.92 (point clusters)
+
+    d_onset = _compute_d_onset_vec(d0, C33, K2_LD, vdw_code, p_sp3)
+    return dict(
+        M=M, d0=d0, d_sp3=d_sp3, d_onset=d_onset, C33=C33, C33_sp3=C33_sp3,
+        K2_LD=K2_LD, vdw_code=vdw_code, p_sp3_crit=p_sp3, p_sp3_comp=p_sp3_comp,
+        eta_xlk=eta_xlk, k0=k0, k1=k1, k2=k2, k3=k3, E21=E21, a2=a2, a3=a3, eps1_max=eps1_max,
+    )
+
+
+def monolithic_sp3_lame_ceilings(r1_nm, N, mat, geom="sphere"):
+    """Exact thick-walled Lame continuum ceilings for a pre-compacted monolithic sp3 shell
+    (zero initial vdW slack, a = r1, b = r1 + N*d_sp3, k = b/a):
+      - Rankine ideal cleavage: sigma_theta(a) <= sig_TS_mono
+      - von Mises ideal elastic shear: sigma_eq(a) <= sqrt(3) * tau_id_mono."""
+    k = 1.0 + N * mat["d_sp3"] / r1_nm
+    sig_ts = mat["sig_TS_mono"]
+    tau_id = mat["tau_id_mono"]
+    if geom == "sphere":
+        k3 = k**3
+        P_rank = sig_ts * 2.0 * (k3 - 1.0) / (k3 + 2.0)
+        P_vm = (np.sqrt(3.0) * tau_id) * 2.0 * (k3 - 1.0) / (3.0 * k3)
+    else:
+        k2 = k**2
+        P_rank = sig_ts * (k2 - 1.0) / (k2 + 1.0)
+        P_vm = tau_id * (k2 - 1.0) / k2
+    return k, P_rank, P_vm
 
 
 def run_section3_multishell(atom_out):
-    print("\n" + "=" * 84)
-    print("SECTION 3: Coupled Multi-Shell Continuum Validation & Full Monte Carlo Tables (M=500)")
-    print("=" * 84)
+    print("\n" + "=" * 88)
+    print("SECTION 3: Coupled Multi-Shell Regimes A (Rev), B (Post-Cross-Link) & C (Monolithic sp3)")
+    print("=" * 88)
 
-    # 3.1 Cross-check continuum Lame-LJ10-4 directly against 3D atomistic C240@C540@C960!
+    # 3.1 Cross-check continuum Lame-LJ10-4 directly against 3D atomistic C240@C540@C960
     ref_lb = flat_sheet_biaxial_ref(PARAMS_TERSOFF_LB2010)
     l0_lb = ref_lb["l0"]
     n_s_lb = 4.0 / (np.sqrt(3.0) * (np.sqrt(3.0) * l0_lb)**2)
@@ -1152,16 +1378,8 @@ def run_section3_multishell(atom_out):
     sg = np.array([ref_lb["sigma_and_Pr0"](e)[0] for e in eg])
     ipk = int(np.argmax(sg))
     kb_lb = fit_biax_quartic(k1_lb, 0.1457, sigK_lb, eg[ipk], sg[ipk])
-    # Exact single-shell ensemble matching atomistic C240@C540@C960 geometry (r1=0.720 nm, d0_LJ=0.340, eps1_mean=0.110)
     r0_on = atom_out["onion_rV3"]
-    # Build 1-draw ensemble using actual discrete initial spacing d0_init = 0.353 nm vs equilibrium 0.340 nm
-    ens_lb = dict(
-        M=1, d0=np.array([0.340]), C33=np.array([C33_LJ]), K2_LD=np.array([130.0]),
-        vdw_code=np.array([0]), p_sp3_crit=np.array([100.0]),
-        k0=np.array([kb_lb[0]]), k1=np.array([kb_lb[1]]), k2=np.array([kb_lb[2]]), k3=np.array([kb_lb[3]]),
-        E21=np.array([1.0]), a2=np.array([0.0]), a3=np.array([0.0]), eps1_max=np.array([0.110]),
-    )
-    # Solve exact custom-r0 continuum for N=1,2,3 (accounting for 0.353 vs 0.340 nm initial Goldberg gap!)
+
     def cont_onion_P(N_sh):
         if N_sh == 1:
             r1 = 1.110 * r0_on[0]
@@ -1193,79 +1411,134 @@ def run_section3_multishell(atom_out):
     Pa1, Pa2, Pa3 = atom_out["onion_PK"]
     rel_err_2 = abs((Pc2 / Pc1) - (Pa2 / Pa1)) / (Pa2 / Pa1)
     rel_err_3 = abs((Pc3 / Pc1) - (Pa3 / Pa1)) / (Pa3 / Pa1)
-    print(f"  Continuum-vs-3D-Atomistic Onion Check (C33_LJ={C33_LJ:.2f} GPa):")
+    print(f"  [3a] Continuum-vs-3D-Atomistic Onion Check (C33_LJ={C33_LJ:.2f} GPa):")
     print(f"    N=2/N=1 gain: Atomistic={Pa2/Pa1:.3f} vs Continuum={Pc2/Pc1:.3f} (diff={rel_err_2*100:.2f}%)")
     print(f"    N=3/N=1 gain: Atomistic={Pa3/Pa1:.3f} vs Continuum={Pc3/Pc1:.3f} (diff={rel_err_3*100:.2f}%)")
     assert rel_err_2 < 0.05 and rel_err_3 < 0.05, "Continuum vs 3D atomistic onion mismatch > 5%!"
 
-    # 3.2 Full 8 Monte Carlo Tables (M = 500 draws each)
+    # 3.2 Full 8 Monte Carlo Tables (M = 500): Regime A (P_rev) + Regime B (P_xlk_deg, P_xlk_int, P_xlk_stiff) + Old vdW Audit
     r_list = [1.0, 2.0, 5.0, 10.0]
     N_list = [1, 2, 3, 5, 10]
     all_tables = {}
+    all_ens = {}
+    outer_eps_rev = {}
     for mat in [MAT_GRAPHENE, MAT_HBN]:
         is_gr = (mat["name"] == "Graphene")
         for geom in ["sphere", "tube"]:
             P_unit = (80.0 if geom == "sphere" else 40.0) if is_gr else (70.0 if geom == "sphere" else 35.0)
             for qual in ["seamless", "seamed"]:
                 ens = build_mc_ensemble(mat, geom, qual, M=500, seed=7312)
+                all_ens[(mat["name"], geom, qual)] = ens
                 print(f"\n  === {mat['name'].upper()} {geom.upper()} ({qual.upper()}, inert He/Ar, M=500) ===")
-                print(f"  {'r1':>4s} {'N':>2s} | {'P_id':>5s} | {'P_ult (GPa)':>13s} {'P_ult/P_id':>12s} | "
-                      f"{'P_rev (GPa)':>13s} {'P_rev/P_id':>12s} | {'p_g1':>5s}")
+                print(f"  {'r1':>4s} {'N':>2s} | {'P_id':>5s} | {'P_rev (GPa)':>12s} {'rev/id':>6s} | "
+                      f"{'P_xlk_deg':>12s} | {'P_xlk_int':>12s} | {'P_xlk_stiff':>12s} | {'vdW_old':>7s} {'pg1':>5s}")
                 tbl = {}
                 for r1 in r_list:
                     for N in N_list:
-                        Pu, Pr, pg1, _ = solve_multishell_vec(r1, N, ens, geom)
                         P_id = P_unit * N / r1
-                        um, ul, uh = np.percentile(Pu, [50, 16, 84])
-                        rm, rl, rh = np.percentile(Pr, [50, 16, 84])
-                        ue, re = 0.5 * (uh - ul), 0.5 * (rh - rl)
-                        tbl[(r1, N)] = dict(P_id=P_id, Pu=um, Pu_e=ue, Pr=rm, Pr_e=re,
-                                            fu=um / P_id, fu_e=ue / P_id, fr=rm / P_id, fr_e=re / P_id,
-                                            pg1=float(np.median(pg1)))
-                        print(f"  {r1:4.1f} {N:2d} | {P_id:5.1f} | {um:6.2f}+/-{ue:4.2f} {um/P_id:5.3f}+/-{ue/P_id:5.3f} | "
-                              f"{rm:6.2f}+/-{re:4.2f} {rm/P_id:5.3f}+/-{re/P_id:5.3f} | {float(np.median(pg1)):5.1f}")
+                        P_rev, P_deg, P_int, P_stf, P_vdw, pg1_vdw, eps_rev = solve_all_regimes_vec(r1, N, ens, geom)
+
+                        def stat(arr):
+                            q16, q50, q84 = np.percentile(arr, [16, 50, 84])
+                            return float(q50), float(0.5 * (q84 - q16))
+
+                        rm, re = stat(P_rev)
+                        dm, de = stat(P_deg)
+                        im, ie = stat(P_int)
+                        sm, se = stat(P_stf)
+                        vm, ve = stat(P_vdw)
+                        pg1_m = float(np.median(pg1_vdw))
+                        tbl[(r1, N)] = dict(
+                            P_id=P_id, Pr=rm, Pr_e=re, fr=rm / P_id, fr_e=re / P_id,
+                            Pdeg=dm, Pdeg_e=de, fdeg=dm / P_id,
+                            Pint=im, Pint_e=ie, fint=im / P_id,
+                            Pstf=sm, Pstf_e=se, fstf=sm / P_id,
+                            Pvdw=vm, Pvdw_e=ve, pg1_vdw=pg1_m,
+                        )
+                        if mat["name"] == "Graphene" and geom == "sphere" and qual == "seamless":
+                            outer_eps_rev[(r1, N)] = np.median(eps_rev, axis=1)
+                        print(f"  {r1:4.1f} {N:2d} | {P_id:5.1f} | {rm:5.2f}+/-{re:4.2f} {rm/P_id:6.3f} | "
+                              f"{dm:5.2f}+/-{de:4.2f} | {im:5.2f}+/-{ie:4.2f} | {sm:5.2f}+/-{se:4.2f} | "
+                              f"{vm:7.2f} {pg1_m:5.1f}")
                 all_tables[(mat["name"], geom, qual)] = tbl
 
-    # 3.3 Hydrogenated inner-shell degradation check (Graphene + H2, graphane shell 1 = 0.70x)
-    print("\n  === H2 Inner-Wall Hydrogenation Check (Seamless Graphene Sphere, Shell-1 x 0.70) ===")
-    ens_nom = dict(
-        M=1, d0=np.array([MAT_GRAPHENE["d0"]]), C33=np.array([MAT_GRAPHENE["C33"]]),
-        K2_LD=np.array([130.0]), vdw_code=np.array([0]), p_sp3_crit=np.array([14.0]),
-        k0=np.array([MAT_GRAPHENE["k_biax"][0]]), k1=np.array([MAT_GRAPHENE["k_biax"][1]]),
-        k2=np.array([MAT_GRAPHENE["k_biax"][2]]), k3=np.array([MAT_GRAPHENE["k_biax"][3]]),
-        E21=np.array([1.0]), a2=np.array([0.0]), a3=np.array([0.0]),
-        eps1_max=np.array([inner_failure_strain_sphere(0.86, MAT_GRAPHENE)]),
-    )
+    # 3.3 Regime C: Pre-Compacted Monolithic Thick-Walled sp3 Lame Ceilings + Xu Table II geometries
+    print("\n  [3c] Regime C: Pre-Compacted Monolithic Thick-Walled sp3 Lame Ceilings (Zero vdW Slack):")
+    print("       (Ideal bulk diamond: sig_TS=95 GPa, tau_id=93 GPa, d=0.215 nm; w-BN/c-BN: 66, 62 GPa, 0.211 nm)")
+    mono_out = {}
+    for mat in [MAT_GRAPHENE, MAT_HBN]:
+        lbl = "Diamond (sp3-C)" if mat["name"] == "Graphene" else "w-BN/c-BN (sp3-BN)"
+        print(f"    {lbl} Spheres:")
+        for r1, N in [(1.0, 2), (1.0, 5), (1.0, 10), (2.0, 10), (5.0, 10), (10.0, 10)]:
+            k, Prk, Pvm = monolithic_sp3_lame_ceilings(r1, N, mat, "sphere")
+            mono_out[(mat["name"], "sphere", r1, N)] = (k, Prk, Pvm)
+            print(f"      r1={r1:4.1f} nm, N={N:2d} (k=b/a={k:5.3f}): P_Rankine={Prk:6.1f} GPa | P_vonMises={Pvm:6.1f} GPa")
+        print(f"    {lbl} Closed-End Tubes:")
+        for r1, N in [(1.0, 10), (2.0, 10), (5.0, 10), (10.0, 10)]:
+            k, Prk, Pvm = monolithic_sp3_lame_ceilings(r1, N, mat, "tube")
+            mono_out[(mat["name"], "tube", r1, N)] = (k, Prk, Pvm)
+            print(f"      r1={r1:4.1f} nm, N={N:2d} (k=b/a={k:5.3f}): P_Rankine={Prk:6.1f} GPa | P_vonMises={Pvm:6.1f} GPa")
+
+    print("\n    Explicit Audit of Xu et al. (2511.17868) Table II Target Geometries (Graphene Sphere):")
+    xu_tbl2 = {}
+    ens_gsl = all_ens[("Graphene", "sphere", "seamless")]
+    for tag, r1, N, P_claim in [
+        ("LaH10 (170 GPa)",        1.85, 1, 170.0),
+        ("Mol-H (250 GPa, 3L)",    3.46, 3, 250.0),
+        ("Target (250 GPa, 5L)",   4.00, 5, 250.0),
+        ("Target (500 GPa, 8L)",   4.00, 8, 500.0),
+    ]:
+        Pr_a, Pd_a, _, Ps_a, _, _, _ = solve_all_regimes_vec(r1, N, ens_gsl, "sphere")
+        Pr_m, Pd_m, Ps_m = float(np.median(Pr_a)), float(np.median(Pd_a)), float(np.median(Ps_a))
+        k, Prk, Pvm = monolithic_sp3_lame_ceilings(r1, N, MAT_GRAPHENE, "sphere")
+        xu_tbl2[tag] = dict(P_claim=P_claim, P_rev=Pr_m, P_deg=Pd_m, P_stf=Ps_m,
+                            P_mono_Rank=Prk, P_mono_vM=Pvm)
+        print(f"      {tag:22s} r1={r1:4.2f}, N={N}: P_rev={Pr_m:5.1f} | "
+              f"P_xlk=[{Pd_m:5.1f},{Ps_m:5.1f}] | Mono-Dia Rank={Prk:5.1f}, vM={Pvm:5.1f} GPa (vs {P_claim:.0f} GPa)")
+
+    # 3.4 Ke et al. (1902.01570) Layer-Number-Dependent sp2->sp3 Onset Sensitivity (exact same M=500 ensemble)
+    print("\n  [3d] Ke et al. (1902.01570) Layer-Number-Dependent sp2->sp3 Onset Sensitivity (Graphene Seamless Sphere):")
+    for r1 in [1.0, 5.0]:
+        for N, p_ke in [(2, 60.0), (3, 33.0), (5, 24.0), (10, 19.6)]:
+            e_ke = dict(ens_gsl)
+            e_ke["p_sp3_crit"] = np.full(ens_gsl["M"], p_ke)
+            _, Pr_ke, _, _ = solve_multishell_mode_vec(r1, N, e_ke, "sphere", mode="vdw", return_rev=True)
+            Pr_14 = all_tables[("Graphene", "sphere", "seamless")][(r1, N)]["Pr"]
+            print(f"    r1={r1:3.1f} nm, N={N:2d}: p_onset(Ke)={p_ke:4.1f} GPa -> P_rev={float(np.median(Pr_ke)):5.2f} GPa "
+                  f"(vs bulk 14 GPa P_rev={Pr_14:5.2f} GPa)")
+
+    # 3.5 Hydrogenated inner-shell degradation check (exact same M=500 seamless sphere ensemble, shell 1 x 0.70)
+    print("\n  [3e] H2 Inner-Wall Hydrogenation Check (Seamless Graphene Sphere, Shell-1 x 0.70, M=500):")
     for r1 in [1.0, 2.0, 5.0]:
         for N in [1, 2, 5, 10]:
-            Pu_c, Pr_c, _, _ = solve_multishell_vec(r1, N, ens_nom, "sphere", sig1_scale=1.0)
-            Pu_h, Pr_h, _, _ = solve_multishell_vec(r1, N, ens_nom, "sphere", sig1_scale=0.70)
-            print(f"    r1={r1:3.1f} nm, N={N:2d}: P_ult {Pu_c[0]:5.2f} -> {Pu_h[0]:5.2f} GPa ({Pu_h[0]/Pu_c[0]:.3f}x) | "
-                  f"P_rev {Pr_c[0]:5.2f} -> {Pr_h[0]:5.2f} GPa ({Pr_h[0]/Pr_c[0]:.3f}x)")
+            Pr_c, Pd_c, _, _, _, _, _ = solve_all_regimes_vec(r1, N, ens_gsl, "sphere", sig1_scale=1.0)
+            Pr_h, Pd_h, _, _, _, _, _ = solve_all_regimes_vec(r1, N, ens_gsl, "sphere", sig1_scale=0.70)
+            print(f"    r1={r1:3.1f} nm, N={N:2d}: P_rev {np.median(Pr_c):5.2f} -> {np.median(Pr_h):5.2f} GPa ({np.median(Pr_h)/np.median(Pr_c):.3f}x) | "
+                  f"P_xlk_deg {np.median(Pd_c):5.2f} -> {np.median(Pd_h):5.2f} GPa ({np.median(Pd_h)/np.median(Pd_c):.3f}x)")
 
-    # 3.4 Experimental Benchmarks: Sun 2008 (Au/carbon onions) & Sun 2006 (Fe3C/MWCNTs)
-    print("\n  === Experimental Benchmarks (Sun 2008 PRL Onions & Sun 2006 Science MWCNTs) ===")
+    # 3.6 Experimental Benchmarks: Sun 2008 (Au/onions), Sun 2006 (Fe3C/MWCNTs), Zeng 2022 (NDCs)
+    print("\n  [3f] Experimental Benchmarks (Sun 2008 Onions, Sun 2006 MWCNTs, Zeng 2022 NDCs=22 GPa):")
     bench = {}
     for label, geom, r1, N in [
-        ("Sun2008_r2_N10", "sphere", 2.0, 10),
+        ("Sun2008_r2_N10",  "sphere", 2.0, 10),
         ("Sun2008_r35_N10", "sphere", 3.5, 10),
-        ("Sun2008_r5_N10", "sphere", 5.0, 10),
-        ("Sun2006_r2_N9",  "tube",   2.0,  9),
-        ("Sun2006_r3_N9",  "tube",   3.0,  9),
+        ("Sun2008_r5_N10",  "sphere", 5.0, 10),
+        ("Sun2006_r2_N9",   "tube",   2.0,  9),
+        ("Sun2006_r3_N9",   "tube",   3.0,  9),
     ]:
-        e_sl = build_mc_ensemble(MAT_GRAPHENE, geom, "seamless", M=200, seed=7312)
-        e_sm = build_mc_ensemble(MAT_GRAPHENE, geom, "seamed",   M=200, seed=7312)
-        Pu_sl, Pr_sl, _, _ = solve_multishell_vec(r1, N, e_sl, geom)
-        Pu_sm, Pr_sm, _, _ = solve_multishell_vec(r1, N, e_sm, geom)
-        bench[label] = (float(np.median(Pu_sl)), float(np.median(Pr_sl)),
-                        float(np.median(Pu_sm)), float(np.median(Pr_sm)))
-        print(f"    {label:16s}: Seamless P_ult={bench[label][0]:5.1f}, P_rev={bench[label][1]:5.1f} GPa | "
-              f"Irrad/Seamed P_ult={bench[label][2]:5.1f}, P_rev={bench[label][3]:5.1f} GPa")
-    return all_tables, bench
+        e_sl = all_ens[("Graphene", geom, "seamless")]
+        e_sm = all_ens[("Graphene", geom, "seamed")]
+        Pr_sl, Pd_sl, _, _, _, _, _ = solve_all_regimes_vec(r1, N, e_sl, geom)
+        Pr_sm, Pd_sm, _, _, _, _, _ = solve_all_regimes_vec(r1, N, e_sm, geom)
+        bench[label] = (float(np.median(Pr_sl)), float(np.median(Pd_sl)),
+                        float(np.median(Pr_sm)), float(np.median(Pd_sm)))
+        print(f"    {label:16s}: Seamless P_rev={bench[label][0]:5.1f}, P_xlk_deg={bench[label][1]:5.1f} GPa | "
+              f"Irrad/Seamed P_rev={bench[label][2]:5.1f}, P_xlk_deg={bench[label][3]:5.1f} GPa")
+    return all_tables, bench, mono_out, xu_tbl2, outer_eps_rev
 
 
 # =====================================================================
-# SECTION 4: High-Pressure Guest EOS, Chemical Potential & Permeation Kinetics
+# SECTION 4: Guest EOS, Exact Multilayer Ripples & N=1 / N>=2 H2 Holding Times
 # =====================================================================
 HE_V0, HE_B0, HE_BP = 15.84, 0.0165 * EV_A3_TO_GPA, 4.1854  # Cazorla & Boronat (1509.04401 Table II)
 H2_A = np.array([1.0683, 19.1824, -36.3776, 28.5165, -10.6068, 1.5224])  # Geng et al. (1010.3392 Eq. 5)
@@ -1309,17 +1582,50 @@ def v_H2_of_P(P_gpa, T=T_ROOM):
         return _H2_THERM_SCALE * _v_H2_Geng(P_gpa)
 
 
-def thermal_ripple_rms_slope(sigma_Nm, r_nm, T=T_ROOM, kappa_ev=1.44):
+def thermal_ripple_rms_slope(sigma_Nm, r_nm, Kw_Jm4=0.0, T=T_ROOM, kappa_ev=1.44):
+    """Exact closed-form harmonic thermal ripple RMS slope:
+      <|grad h|^2> = (k_B T / 2*pi) * int_{q_min}^{q_max} q^3 dq / (kappa*q^4 + sigma*q^2 + K_w)
+                   = (k_B T / 4*pi) * int_{q_min^2}^{q_max^2} u du / (kappa*u^2 + sigma*u + K_w).
+    Fixes the factor-of-2 prefactor bug (4*pi*kappa instead of 2*pi*kappa) and includes
+    multilayer vdW elastic-foundation pinning K_w = m_k * C33 / d0 (m_k = 0, 1, 2)."""
     kappa_J = kappa_ev * EV_TO_J
     q_max, q_min = 16.0e9, np.pi / (2.0 * r_nm * 1e-9)
-    val = (KB_J * T / (2.0 * np.pi * kappa_J)) * np.log((kappa_J * q_max**2 + sigma_Nm) / (kappa_J * q_min**2 + sigma_Nm))
+    u1, u2 = q_min**2, q_max**2
+    def F(u):
+        if Kw_Jm4 == 0.0:
+            return np.log(kappa_J * u + sigma_Nm) / kappa_J
+        disc = sigma_Nm**2 - 4.0 * kappa_J * Kw_Jm4
+        log_part = np.log(kappa_J * u * u + sigma_Nm * u + Kw_Jm4) / (2.0 * kappa_J)
+        if disc > 0.0:
+            sq = np.sqrt(disc)
+            return log_part - (sigma_Nm / (2.0 * kappa_J * sq)) * np.log(
+                abs((2.0 * kappa_J * u + sigma_Nm - sq) / (2.0 * kappa_J * u + sigma_Nm + sq))
+            )
+        elif disc < 0.0:
+            sq = np.sqrt(-disc)
+            return log_part - (sigma_Nm / (kappa_J * sq)) * np.arctan((2.0 * kappa_J * u + sigma_Nm) / sq)
+        else:
+            return log_part + sigma_Nm / (kappa_J * (2.0 * kappa_J * u + sigma_Nm))
+    val = (KB_J * T / (4.0 * np.pi)) * (F(u2) - F(u1))
     return float(np.sqrt(max(val, 0.0)))
 
 
-def run_section4_guests(tables):
-    print("\n" + "=" * 84)
-    print("SECTION 4: Guest EOS, He Tunneling Impermeability & H2 Holding-Time Crossover (300 K)")
-    print("=" * 84)
+def _fmt_time(s):
+    if s < 60.0:
+        return f"{s:6.2f} s"
+    if s < 3600.0:
+        return f"{s/60.0:6.1f} min"
+    if s < 86400.0:
+        return f"{s/3600.0:6.2f} hr"
+    if s < SEC_PER_YR:
+        return f"{s/86400.0:6.1f} d"
+    return f"{s/SEC_PER_YR:8.2e} yr"
+
+
+def run_section4_guests(tables, outer_eps_rev):
+    print("\n" + "=" * 88)
+    print("SECTION 4: Guest EOS, He Tunneling, Exact Multilayer Ripples & N=1 / N>=2 H2 Holding Times")
+    print("=" * 88)
     out = {}
 
     # 4.1 He Arrhenius + parabolic WKB tunneling check
@@ -1341,7 +1647,7 @@ def run_section4_guests(tables):
         out[label] = l_tau_yr
     assert out["Strained 7-ring (eps=14.6%)"] > 20.0
 
-    # 4.2 Precompute dense H2 EOS + exact excess chemical potential dmu(P) relative to 1 bar
+    # 4.2 Dense H2 & He EOS + exact excess chemical potential dmu(P) relative to 1 bar
     P_grid = np.geomspace(1e-6, 100.0, 900)
     v_grid = np.array([v_H2_of_P(p) for p in P_grid])
     n_grid = 1.0 / (v_grid * 1e-30)
@@ -1355,15 +1661,36 @@ def run_section4_guests(tables):
         dm = float(np.interp(p, P_grid, dmu_grid))
         print(f"    P={p:7.4f} GPa: v_He={vh:9.3f} A^3 | v_H2={vh2:9.3f} A^3 | dmu_H2={dm:6.3f} eV/H2")
 
-    # 4.3 Tension-suppressed thermal ripple RMS slope
-    print("\n  [4c] Tension-Suppressed Thermal Ripple RMS Slope (Monolayer Graphene, 300 K, kappa=1.44 eV):")
+    # 4.3 Exact thermal ripple RMS slope (corrected 1/(4*pi*kappa) + vdW elastic foundation Kw)
+    print("\n  [4c] Exact Thermal Ripple RMS Slope (Corrected 1/(4*pi*kappa) + Multilayer vdW Foundation):")
+    Kw_1 = (MAT_GRAPHENE["C33"] * 1e9) / (MAT_GRAPHENE["d0"] * 1e-9)  # 1-sided vdW (surface shell of N>=2)
+    Kw_2 = 2.0 * Kw_1                                                 # 2-sided vdW (interior shell of N>=3)
+    # Cross-check exact closed-form integral against scipy.integrate.quad to < 1e-10
+    kappa_J = 1.44 * EV_TO_J
+    for Kw_chk in [0.0, Kw_1, Kw_2]:
+        for sig_chk in [0.01, 25.0]:
+            ex = thermal_ripple_rms_slope(sig_chk, 5.0, Kw_chk)
+            q_max, q_min = 16.0e9, np.pi / (2.0 * 5.0e-9)
+            num, _ = quad(lambda q: q**3 / (kappa_J * q**4 + sig_chk * q**2 + Kw_chk), q_min, q_max, epsrel=1e-12)
+            ref_q = float(np.sqrt(KB_J * T_ROOM / (2.0 * np.pi) * num))
+            assert abs(ex - ref_q) / ref_q < 1e-10
+    print(f"    (Closed-form integral verified vs scipy.integrate.quad to < 1e-10; K_w1 = C33/d0 = {Kw_1:.2e} J/m^4)")
     for r1 in [1.0, 2.0, 5.0, 10.0]:
-        s0, s5, s25 = thermal_ripple_rms_slope(0.01, r1), thermal_ripple_rms_slope(5.0, r1), thermal_ripple_rms_slope(25.0, r1)
-        print(f"    r={r1:4.1f} nm: sigma=0.01 N/m -> {s0*100:5.2f}% | sigma=5 N/m -> {s5*100:5.2f}% | sigma=25 N/m -> {s25*100:5.2f}%")
+        m0_0 = thermal_ripple_rms_slope(0.01, r1, 0.0) * 100.0
+        m0_25 = thermal_ripple_rms_slope(25.0, r1, 0.0) * 100.0
+        m1_0 = thermal_ripple_rms_slope(0.01, r1, Kw_1) * 100.0
+        m2_0 = thermal_ripple_rms_slope(0.01, r1, Kw_2) * 100.0
+        m1_25 = thermal_ripple_rms_slope(25.0, r1, Kw_1) * 100.0
+        print(f"    r={r1:4.1f} nm: Free N=1 (0.01/25 N/m)={m0_0:5.2f}%/{m0_25:5.2f}% | "
+              f"1-sided vdW (0.01/25)={m1_0:5.2f}%/{m1_25:5.2f}% | 2-sided interior (0.01)={m2_0:5.2f}%")
 
-    # 4.4 Monolayer H2 Holding-Time Retention P(r, t_hold) with MC uncertainty (M = 500)
-    def decay_fast(r_nm, geom, P_init, t_s, ef_ev, mode, g_scale):
-        AoV = (3.0 if geom == "sphere" else 2.0) / (r_nm * 1e-9)
+    # 4.4 Monolayer (N=1) H2 Holding-Time Retention P(r, t_hold) (M = 500 MC)
+    rho_C = 3.82e19
+    nu_0 = 1.0e13
+    d0_gr = MAT_GRAPHENE["d0"]
+
+    def decay_monolayer(r_nm, P_init, t_s, ef_eff, mode, g_scale):
+        AoV = 3.0 / (r_nm * 1e-9)
         idx = np.searchsorted(P_grid, P_init)
         Pt = np.append(P_grid[:idx], P_init)
         nt = np.append(n_grid[:idx], np.interp(P_init, P_grid, n_grid))
@@ -1372,30 +1699,30 @@ def run_section4_guests(tables):
         if mode == "sieverts":
             gam = Gam0 * np.sqrt(Pt / 1e-4)
         else:
-            Gsat = 0.5 * 3.82e19 * 1e13 * np.exp(-ef_ev / (KB_EV * T_ROOM))
-            x = np.exp(np.clip(np.log(Gam0 / Gsat) + 0.5 * dmt / (KB_EV * T_ROOM), -60.0, 60.0))
+            Gsat = 0.5 * rho_C * nu_0 * np.exp(-ef_eff / kT_ev)
+            x = np.exp(np.clip(np.log(Gam0 / Gsat) + 0.5 * dmt / kT_ev, -60.0, 60.0))
             gam = Gsat * (x / (1.0 + x))
         dt_cum = cumulative_trapezoid(1.0 / np.maximum(gam[::-1], 1e-300), -nt[::-1], initial=0.0) / AoV
         return float(Pt[0]) if t_s >= dt_cum[-1] else float(np.interp(t_s, dt_cum, Pt[::-1]))
 
     print("\n  [4d] Monolayer (N=1) Seamless Sphere Holding H2 at 300 K: Graphene vs h-BN (M=500 MC):")
     rng = np.random.default_rng(7312)
-    h2_res = {}
+    h2_mono = {}
     for r1 in [1.0, 2.0, 5.0, 10.0]:
-        P_gr0 = tables[("Graphene", "sphere", "seamless")][(r1, 1)]["Pu"]
-        P_bn0 = tables[("h-BN",     "sphere", "seamless")][(r1, 1)]["Pu"]
+        P_gr0 = tables[("Graphene", "sphere", "seamless")][(r1, 1)]["Pr"]
+        P_bn0 = tables[("h-BN",     "sphere", "seamless")][(r1, 1)]["Pr"]
         s1h, s1y, lf1s, lf1h, lf1y = [], [], [], [], []
         for _ in range(500):
             gs = float(10.0**rng.uniform(-0.3, 0.3))
             ef = float(np.clip(rng.normal(1.0, 0.1), 0.78, 1.25))
             f_act = float(10.0**rng.uniform(-2.0, 0.0))
-            ef_eff = ef + KB_EV * T_ROOM * np.log(1.0 / f_act)
-            s1h.append(decay_fast(r1, "sphere", P_gr0, SEC_PER_HR, ef_eff, "sieverts", gs))
-            s1y.append(decay_fast(r1, "sphere", P_gr0, SEC_PER_YR, ef_eff, "sieverts", gs))
-            lf1s.append(decay_fast(r1, "sphere", P_gr0, 1.0,       ef_eff, "langmuir", gs))
-            lf1h.append(decay_fast(r1, "sphere", P_gr0, SEC_PER_HR, ef_eff, "langmuir", gs))
-            lf1y.append(decay_fast(r1, "sphere", P_gr0, SEC_PER_YR, ef_eff, "langmuir", gs))
-        h2_res[r1] = dict(
+            ef_eff = ef + kT_ev * np.log(1.0 / f_act)
+            s1h.append(decay_monolayer(r1, P_gr0, SEC_PER_HR, ef_eff, "sieverts", gs))
+            s1y.append(decay_monolayer(r1, P_gr0, SEC_PER_YR, ef_eff, "sieverts", gs))
+            lf1s.append(decay_monolayer(r1, P_gr0, 1.0,       ef_eff, "langmuir", gs))
+            lf1h.append(decay_monolayer(r1, P_gr0, SEC_PER_HR, ef_eff, "langmuir", gs))
+            lf1y.append(decay_monolayer(r1, P_gr0, SEC_PER_YR, ef_eff, "langmuir", gs))
+        h2_mono[r1] = dict(
             P_gr0=P_gr0, P_bn0=P_bn0,
             siev_1h=np.percentile(s1h, [16, 50, 84]),
             siev_1y=np.percentile(s1y, [16, 50, 84]),
@@ -1403,14 +1730,102 @@ def run_section4_guests(tables):
             lf_1h=np.percentile(lf1h, [16, 50, 84]),
             lf_1y=np.percentile(lf1y, [16, 50, 84]),
         )
-        d = h2_res[r1]
+        d = h2_mono[r1]
         print(f"    r={r1:4.1f} nm | h-BN (all t): {P_bn0:5.2f} GPa | Gr (t=0): {P_gr0:5.2f} GPa")
         print(f"      Gr Sieverts (min-leak): 1 hr = {d['siev_1h'][1]:6.3f} [{d['siev_1h'][0]:.3f},{d['siev_1h'][2]:.3f}] | "
               f"1 yr = {d['siev_1y'][1]:6.3f} [{d['siev_1y'][0]:.3f},{d['siev_1y'][2]:.3f}] GPa")
         print(f"      Gr Lang-Fug (nom/corr): 1 s  = {d['lf_1s'][1]:6.3f} | "
               f"1 hr = {d['lf_1h'][1]:6.3f} [{d['lf_1h'][0]:.3f},{d['lf_1h'][2]:.3f}] | "
               f"1 yr = {d['lf_1y'][1]:6.4f} [{d['lf_1y'][0]:.4f},{d['lf_1y'][2]:.4f}] GPa")
-    out["h2_res"] = h2_res
+    out["h2_mono"] = h2_mono
+
+    # 4.5 NEW: Multilayer (N >= 2) Concentric Incommensurate Graphene H2 Holding Times (Request 2)
+    print("\n  [4e] Multilayer (N>=2) Concentric Incommensurate Graphene H2 Holding Times at 300 K (M=500 MC):")
+    print("       Exact site-blocking Langmuir-gallery series-resistance master equation across N concentric shells")
+    print("       (h-BN N>=2 remains kinetically airtight: E_b ~ 2.9 eV [2303.08001], tau_50% >> 10^20 yr)")
+
+    def eval_multi_h2(r1_nm, N, P_init, E1, dE_flat, dE_well, f_AA, f_act, s_cat, g_scale, mode="master"):
+        idx = np.searchsorted(P_grid, P_init)
+        Pt = np.append(P_grid[:idx], P_init)
+        nt = np.append(n_grid[:idx], np.interp(P_init, P_grid, n_grid))
+        dmt = np.append(dmu_grid[:idx], np.interp(P_init, P_grid, dmu_grid))
+        AoV = 3.0 / (r1_nm * 1e-9)
+        Gam0 = g_scale * 2.0e10 * np.exp(-(1.0 / KB_EV) * (1.0 / T_ROOM - 1.0 / 295.0))
+        SA = sum((r1_nm / (r1_nm + (k - 1) * d0_gr))**2 for k in range(2, N + 1))
+
+        if mode == "tbg_100x":
+            # Empirical Tong et al. (2603.29342): twisted bilayer = 1/100x monolayer, scaled by radial SA
+            SA2 = (r1_nm / (r1_nm + d0_gr))**2
+            supp = 100.0 * (SA / SA2)
+            Gsat1 = 0.5 * f_act * rho_C * nu_0 * np.exp(-E1 / kT_ev)
+            x = np.exp(np.clip(np.log(Gam0 / Gsat1) + 0.5 * dmt / kT_ev, -60.0, 60.0))
+            gam = (Gsat1 * x / (1.0 + x)) / supp
+        else:
+            Gsat_full = 0.5 * rho_C * nu_0 * np.exp(-E1 / kT_ev)
+            G1 = s_cat * f_act * Gsat_full
+            x = np.exp(np.clip(np.log(Gam0 / (f_act * Gsat_full)) + 0.5 * dmt / kT_ev, -60.0, 60.0))
+            theta0 = x / (1.0 + x)
+            K_flat = (s_cat * f_act / f_AA) * np.exp(dE_flat / kT_ev)
+            ew = np.exp(dE_well / kT_ev)
+            gam = (G1 * theta0) / (1.0 + K_flat * SA * ((1.0 - theta0) + ew * theta0))
+
+        dt_cum = cumulative_trapezoid(1.0 / np.maximum(gam[::-1], 1e-300), -nt[::-1], initial=0.0) / AoV
+        p1h = float(Pt[0]) if SEC_PER_HR >= dt_cum[-1] else float(np.interp(SEC_PER_HR, dt_cum, Pt[::-1]))
+        p1y = float(Pt[0]) if SEC_PER_YR >= dt_cum[-1] else float(np.interp(SEC_PER_YR, dt_cum, Pt[::-1]))
+        tau50 = float(np.interp(0.5 * P_init, Pt, dt_cum[::-1]))
+        return tau50, p1h, p1y
+
+    rng_m = np.random.default_rng(7312)
+    M_h2 = 500
+    gs_a = 10.0**rng_m.uniform(-0.3, 0.3, size=M_h2)
+    E1_a = np.clip(rng_m.normal(1.0, 0.1, size=M_h2), 0.78, 1.25)
+    fact_a = 10.0**rng_m.uniform(-2.0, 0.0, size=M_h2)
+    fAA_a = np.clip(rng_m.normal(0.30, 0.04, size=M_h2), 0.18, 0.42)
+    dEw_a = np.clip(rng_m.normal(0.30, 0.06, size=M_h2), 0.15, 0.45)        # 2603.29342 Supp Fig 4a (0.30 eV)
+    dEf_a = rng_m.uniform(0.0, 0.45, size=M_h2)                             # 2305.03628 (0 rippled -> 0.45 eV flat)
+    scat_a = 10.0**rng_m.uniform(np.log10(1.0 / 30.0), 0.0, size=M_h2)      # 2303.08001 (1/30 10L powder -> 1)
+
+    h2_multi = {}
+    configs = [(1.0, 2), (1.0, 5), (1.0, 10), (2.0, 2), (2.0, 10), (5.0, 3), (5.0, 10), (10.0, 2), (10.0, 10)]
+    for r1, N in configs:
+        P0_gr = tables[("Graphene", "sphere", "seamless")][(r1, N)]["Pr"]
+        P0_bn = tables[("h-BN",     "sphere", "seamless")][(r1, N)]["Pr"]
+        SA_val = sum((r1 / (r1 + (k - 1) * d0_gr))**2 for k in range(2, N + 1))
+        eps_s = outer_eps_rev[(r1, N)]
+        eps2 = float(eps_s[1])
+        eps3 = float(eps_s[2]) if N >= 3 else 0.0
+
+        res_cfg = {}
+        for rname, kw in [
+            ("zero_well", dict(use_dEw=False, use_dEf=False, use_scat=False, mode="master")),
+            ("tbg_100x",  dict(use_dEw=False, use_dEf=False, use_scat=False, mode="tbg_100x")),
+            ("well_only", dict(use_dEw=True,  use_dEf=False, use_scat=False, mode="master")),
+            ("full_phys", dict(use_dEw=True,  use_dEf=True,  use_scat=True,  mode="master")),
+        ]:
+            ts, p1hs, p1ys = [], [], []
+            for i in range(M_h2):
+                dw = dEw_a[i] if kw["use_dEw"] else 0.0
+                df = dEf_a[i] if kw["use_dEf"] else 0.0
+                sc = scat_a[i] if kw["use_scat"] else 1.0
+                t50, p1h, p1y = eval_multi_h2(r1, N, P0_gr, E1_a[i], df, dw, fAA_a[i], fact_a[i], sc, gs_a[i], mode=kw["mode"])
+                ts.append(t50); p1hs.append(p1h); p1ys.append(p1y)
+            res_cfg[rname] = dict(
+                tau50=np.percentile(ts, [16, 50, 84]),
+                p1h=np.percentile(p1hs, [16, 50, 84]),
+                p1y=np.percentile(p1ys, [16, 50, 84]),
+            )
+        h2_multi[(r1, N)] = dict(P0_gr=P0_gr, P0_bn=P0_bn, SA=SA_val, eps2=eps2, eps3=eps3, regimes=res_cfg)
+        print(f"    r1={r1:4.1f} nm, N={N:2d} | P_rev(Gr/hBN)={P0_gr:5.2f}/{P0_bn:5.2f} GPa | SA={SA_val:4.2f} | eps2={eps2*100:4.2f}%, eps3={eps3*100:4.2f}%")
+        for rname, lbl in [
+            ("zero_well", "Zero-well ridge (min tau)"),
+            ("tbg_100x",  "Emp. 100x TBG (2603.29342)"),
+            ("well_only", "Gallery-well (0.30 eV)"),
+            ("full_phys", "Full phys (well+vdW flat)"),
+        ]:
+            rq = res_cfg[rname]
+            print(f"      {lbl:27s}: tau50={_fmt_time(rq['tau50'][1]):>10s} [{_fmt_time(rq['tau50'][0]):>10s}, {_fmt_time(rq['tau50'][2]):>10s}] | "
+                  f"P(1hr)={rq['p1h'][1]:5.2f} | P(1yr)={rq['p1y'][1]:5.2f} [{rq['p1y'][0]:5.2f},{rq['p1y'][2]:5.2f}] GPa")
+    out["h2_multi"] = h2_multi
     return out
 
 
@@ -1421,46 +1836,77 @@ def main():
     t0 = time.time()
     s1 = run_section1_continuum()
     s2 = run_section2_atomistic()
-    tables, bench = run_section3_multishell(s2)
-    s4 = run_section4_guests(tables)
+    tables, bench, mono_out, xu_tbl2, outer_eps_rev = run_section3_multishell(s2)
+    s4 = run_section4_guests(tables, outer_eps_rev)
 
-    # Strict quantitative assertions verifying every headline claim in SOLUTION.md
     # 1. Exact 4x error in Xu et al. (2511.17868)
     assert abs(s1["xu_sph_Graphene"] / s1["corr_sph_Graphene"] - 4.0) < 1e-12
     assert abs(s1["xu_sph_h-BN"] / s1["corr_sph_h-BN"] - 4.0) < 1e-12
     assert 315.0 < s1["xu_sph_Graphene"] < 316.0
     assert 279.0 < s1["xu_sph_h-BN"] < 280.0
-    # 2. K-point soft mode precedes spherical balloon instability for both graphene & h-BN
+
+    # 2. K-point soft mode precedes spherical balloon instability
     assert MAT_GRAPHENE["eps_K"] < s1["eps_bal_sph_Graphene"]
     assert MAT_HBN["eps_K"] < s1["eps_bal_sph_h-BN"]
     assert 51.5 < s1["P_perf_sph_Graphene"] < 52.5
     assert 45.8 < s1["P_perf_sph_h-BN"] < 46.6
-    # 3. C60 Kaur benchmark (116-134 GPa; LB2010 = 131.8 GPa, Brenner = 143 GPa without cutoff)
+
+    # 3. C60 Kaur benchmark & seamless FvK plateau & Stone-Wales defect localization
     assert 115.0 < s2["C60_LB_Pbst"] < 140.0
     assert 115.0 < s2["C60_brenner_Pbst"] < 150.0
-    # 4. Seamless topological plateau (0.86 +/- 0.05 Gr, 0.84 +/- 0.05 h-BN)
     assert 0.80 < s2["eta_topo_Gr_mean"] < 0.92
     assert 0.78 < s2["eta_topo_hBN_mean"] < 0.90
-    # 5. Stone-Wales defect drops C540 significantly below pristine C540
     assert s2["SW_etaK_Tersoff-LB2010"] < s2["C540_LB_etaK"] - 0.15
-    # 6. Multi-shell saturation at r1=1 nm (N=10 < 120 GPa << 800 GPa naive, ruling out Xu Table II 170/250 GPa!)
+
+    # 4. Request 2 atomistic proof: concentric closed shells have ~1/3 incommensurate AA fraction
+    assert 0.25 <= s2["reg12"]["f_vor_mean"] <= 0.42
+    assert 0.25 <= s2["reg23"]["f_vor_mean"] <= 0.42
+    assert s2["reg12"]["f_open_mean"] > 0.12 and s2["reg23"]["f_open_mean"] > 0.12
+    assert s2["reg12"]["f_open_aligned"] > 0.05 and s2["reg23"]["f_open_aligned"] > 0.05
+
+    # 5. Request 1 audit & post-cross-linking hierarchy
     g_sph_sl = tables[("Graphene", "sphere", "seamless")]
-    assert g_sph_sl[(1.0, 10)]["Pu"] < 120.0
-    assert g_sph_sl[(1.0, 10)]["fu"] < 0.15
-    assert g_sph_sl[(2.0, 10)]["Pu"] < 100.0
-    # 7. Non-monotonic reversible sp2 peak at r1=5 nm (N=3 > N=10!)
+    # Reproduce reviewer's audit diagnostics: p_g1 ~ 27 GPa at r1=1, N=10; old vdW / P_rev ~ 2.8x at r1=5, N=10
+    assert 24.0 < g_sph_sl[(1.0, 10)]["pg1_vdw"] < 31.0
+    assert 2.5 < g_sph_sl[(5.0, 10)]["Pvdw"] / g_sph_sl[(5.0, 10)]["Pr"] < 3.1
+    # Realistic phase-collapse + notch weakening stays BELOW the old unphysical vdW extrapolation
+    assert g_sph_sl[(1.0, 10)]["Pdeg"] < g_sph_sl[(1.0, 10)]["Pvdw"]
+    assert g_sph_sl[(5.0, 10)]["Pdeg"] < g_sph_sl[(5.0, 10)]["Pvdw"]
+    # Even optimistic zero-collapse stiff-lock stays < 100 GPa for passively pressurized initially-sp2 walls
+    assert g_sph_sl[(1.0, 10)]["Pstf"] < 100.0
+    # Non-monotonic reversible sp2 optimum at r1=5 nm (N=3 > N=10)
     assert g_sph_sl[(5.0, 3)]["Pr"] > g_sph_sl[(5.0, 10)]["Pr"]
-    # 8. Sun 2008 Au/carbon-onion (15-25 GPa) lies squarely in our predicted range at r1=3.5-5 nm, N=10
-    assert 15.0 <= bench["Sun2008_r35_N10"][1] <= 30.0
-    assert 15.0 <= bench["Sun2008_r5_N10"][1] <= 26.0
-    # 9. Monolayer H2 1-year material crossover: h-BN beats rippled monolayer graphene by > 10x!
+    # Regime C monolithic sp3 Lame: ideal diamond at r1=1, N=10 exceeds 150 GPa (Rankine), justifying claim narrowing!
+    _, Prk_1_10, Pvm_1_10 = mono_out[("Graphene", "sphere", 1.0, 10)]
+    assert Prk_1_10 > 150.0 and 95.0 < Pvm_1_10 < 115.0
+    # Yet ALL four Xu et al. Table II geometries fail by > 4.5x EVEN as ideal monolithic diamond!
+    for tag, d in xu_tbl2.items():
+        assert max(d["P_mono_Rank"], d["P_mono_vM"]) < 0.25 * d["P_claim"], f"Unexpected Xu Table II pass: {tag}"
+
+    # 6. Experimental benchmark: Sun 2008 Au/carbon-onion (15-25 GPa)
+    assert 15.0 <= bench["Sun2008_r35_N10"][0] <= 30.0
+    assert 15.0 <= bench["Sun2008_r5_N10"][0] <= 26.0
+
+    # 7. Monolayer (N=1) H2 1-year material crossover: h-BN beats rippled monolayer graphene by > 10x
     for r1 in [1.0, 2.0, 5.0, 10.0]:
-        assert s4["h2_res"][r1]["P_bn0"] > 10.0 * s4["h2_res"][r1]["siev_1y"][1]
+        assert s4["h2_mono"][r1]["P_bn0"] > 10.0 * s4["h2_mono"][r1]["siev_1y"][1]
+
+    # 8. Request 2: N>=2 incommensurate graphene H2 holding-time hierarchy (finite & ordered!)
+    hm_1_2 = s4["h2_multi"][(1.0, 2)]["regimes"]
+    assert hm_1_2["zero_well"]["tau50"][1] < hm_1_2["tbg_100x"]["tau50"][1]
+    assert hm_1_2["tbg_100x"]["tau50"][1] < hm_1_2["well_only"]["tau50"][1]
+    assert hm_1_2["well_only"]["tau50"][1] < hm_1_2["full_phys"]["tau50"][1]
+    # Zero-well ridge-active N=2 loses most pressure within 1 year, disproving all-timescale impermeability
+    assert hm_1_2["zero_well"]["p1y"][1] < 1.0
+    # Gallery-trapped / full-phys retains > 90% at 1 year while remaining finite (<< 10^20 yr of h-BN/He)
+    assert hm_1_2["well_only"]["p1y"][1] > 0.90 * s4["h2_multi"][(1.0, 2)]["P0_gr"]
+    assert hm_1_2["full_phys"]["tau50"][1] < 1e12 * SEC_PER_YR
 
     elapsed = time.time() - t0
-    print("\n" + "=" * 84)
+    assert elapsed < 300.0, f"Exceeded 300 s runtime limit: {elapsed:.1f} s"
+    print("\n" + "=" * 88)
     print(f"ALL VERIFICATION ASSERTIONS PASSED! Total wall time: {elapsed:.1f} s (< 300 s limit).")
-    print("=" * 84)
+    print("=" * 88)
 
 
 if __name__ == "__main__":

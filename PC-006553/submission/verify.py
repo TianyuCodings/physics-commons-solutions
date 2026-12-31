@@ -6,8 +6,10 @@ Verification script for Physics Commons PC-006553 (PC-6553):
 Pure Python 3 + stdlib + numpy + scipy. Zero network access. Deterministic seeds.
 Reproduces every analytical, numerical, and experimental number reported in SOLUTION.md:
   Part 1: Audit of arXiv:1806.03515 Eq. (9), exact GIG normalization/moments of Eq. (5),
-          exact finite-N0 Kolmogorov ODE vs van Kampen Omega-expansion (K=1), and
-          #12094 / triangular-lattice percolation benchmarks.
+          exact finite-N0 Kolmogorov ODE vs van Kampen Omega-expansion (K=1),
+          #12094 / triangular-lattice percolation benchmarks, and Theorem 1 sharp
+          counterexamples (showing Var(ln n_M) -> inf alone does not force CV(n_M) -> inf
+          or beta_M -> 0) contrasted with CLT and non-summable independent-factor regimes.
   Part 2: Exact continuous-time Gillespie Marcus-Lushnikov MC for 4 physical kernels:
           constant (K=1), additive (K=(s+g)/2), 2D perimeter (K=(s^{1/2}+g^{1/2})/2),
           and 2D diffusive (K=(s^{1/2}+g^{1/2})(s^{-1/2}+g^{-1/2})/4).
@@ -19,9 +21,10 @@ Reproduces every analytical, numerical, and experimental number reported in SOLU
           scaling (L = 96, 144, 192), coarsening exponents q, count statistics, and
           self-similar grain diameter distributions.
   Part 5: Exact binned multinomial MLE, AIC/BIC, G-deviance, KS, truncated-support
-          sensitivity, dedicated upper-tail count tests, and zero-free-shape-parameter
-          2D Potts / Marcus-Lushnikov comparisons against all 5 digitized experimental
-          tin datasets from arXiv:1806.03515 Figs. 4-5 (GEP, WEP, GEV, WEV, GEP2; N=13,144).
+          sensitivity, dedicated upper-tail count tests, zero-free-shape-parameter
+          2D Potts / Marcus-Lushnikov comparisons, and full pass/fail summary matrix
+          against all 5 digitized experimental tin datasets from arXiv:1806.03515
+          Figs. 4-5 (GEP, WEP, GEV, WEV, GEP2; N=13,144).
 """
 import time
 import numpy as np
@@ -86,11 +89,12 @@ GL_T, GL_W = np.polynomial.legendre.leggauss(24)
 
 
 # ==============================================================================
-# PART 1: Analytical Checks, Eq. (9) Audit, Eq. (5) GIG Moments, Exact ODE
+# PART 1: Analytical Checks, Eq. (9) Audit, Eq. (5) GIG Moments, Exact ODE,
+#         and Theorem 1 Counterexamples vs CLT / Independent-Factor Hypotheses
 # ==============================================================================
 def part1_analytical_and_ode():
     print("=" * 78)
-    print("PART 1: ANALYTICAL AUDIT, EQ. (5) GIG MOMENTS, & EXACT FINITE-N0 ODE")
+    print("PART 1: ANALYTICAL AUDIT, EQ. (5) GIG MOMENTS, ODE, & THEOREM 1 SHARPNESS")
     print("=" * 78)
 
     # 1A. Eq. (9) algebraic check: (k-1)^2 / ln(k) vs 1 as k -> 1+
@@ -171,6 +175,82 @@ def part1_analytical_and_ode():
               f"beta_ex={b_ex:6.2f} (vK={b_vk:6.2f}), Var(ln n)={var_ln[i]:.5f} (vK={F_vk/(N0*phi):.5f})")
     assert max_rel_err_beta < 0.005, f"ODE vs vK mismatch: {max_rel_err_beta}"
     print(f"  Verified: max relative error |beta_exact - beta_vK|/beta_exact = {max_rel_err_beta:.4%}")
+
+    # 1E. Sharpness of Theorem 1: counterexamples where Var(ln n_M) -> inf yet CV(n_M) stays bounded
+    print("\n[1E] Theorem 1 sharpness: counterexamples without CLT / non-summable CV^2:")
+    # Counterexample 1: two-point lower-tail distribution n_M in {c_M, c_M exp(-M)} w.p. 1/2 each
+    print("  (i) Two-point marginal n_M in {c_M, c_M*exp(-M)} w.p. 1/2 (k=2 via c_M = 2*N0*k^(-M)/(1+e^(-M))):")
+    for M in [1, 5, 10, 20, 50, 100]:
+        em = np.exp(-float(M))
+        cv_m = (1.0 - em) / (1.0 + em)
+        vln_m = 0.25 * M * M
+        beta_m = (k - 1.0) / cv_m
+        assert cv_m < 1.0 + 1e-12
+        print(f"      M={M:3d}: Var(ln n_M)={vln_m:7.2f}, CV(n_M)={cv_m:.8f} (<=1), beta_M={beta_m:.8f}")
+    assert (1.0 - np.exp(-100.0)) / (1.0 + np.exp(-100.0)) <= 1.0
+
+    # Counterexample 2: Full monotone independent-factor process n_i = n_{i-1} R_i
+    # Exact k_i = 2, exact Var(Delta_i) = v_Delta = 0.04, exact Corr(Delta_i, Delta_j) = 0,
+    # exact Var(ln n_M) = M*v_Delta -> inf, yet CV(n_M) -> 0.278187 < inf and beta_M -> 3.59470 > 0!
+    v_del = 0.04
+    p_base = 0.10
+    print(f"  (ii) Full monotone independent-factor process (k={k}, Var(Delta_i)={v_del}, p_i={p_base}*2^(-(i-1))):")
+    prod_1_plus_cv2 = 1.0
+    cv_hist, beta_hist = [], []
+    p_list, L_list, a_list = [], [], []
+    for i in range(1, 101):
+        pi = p_base * (2.0 ** (-(i - 1)))
+        Li = np.sqrt(v_del / (pi * (1.0 - pi)))
+        ai = (1.0 / k) / (1.0 - pi + pi * np.exp(-Li))
+        assert 0.0 < ai <= 1.0, f"Monotonicity violated at i={i}: a_i={ai}"
+        emL = np.exp(-Li) if Li < 700.0 else 0.0
+        cv2_ri = (pi * (1.0 - pi) * (1.0 - emL)**2) / ((1.0 - pi + pi * emL)**2)
+        assert cv2_ri < pi / (1.0 - pi) + 1e-15
+        prod_1_plus_cv2 *= (1.0 + cv2_ri)
+        cv_i = np.sqrt(prod_1_plus_cv2 - 1.0)
+        beta_i = (k - 1.0) / cv_i
+        cv_hist.append(cv_i)
+        beta_hist.append(beta_i)
+        p_list.append(pi)
+        L_list.append(Li)
+        a_list.append(ai)
+        if i in (1, 2, 5, 8, 10, 20, 50, 100):
+            l_str = f"{Li:9.2f}" if Li < 1e4 else f"{Li:9.2e}"
+            print(f"      M={i:3d}: p_M={pi:.2e}, L_M={l_str}, Var(ln n_M)={i*v_del:5.2f}, "
+                  f"CV(n_M)={cv_i:.6f}, beta_M={beta_i:.6f}")
+    ub_cv = np.sqrt(np.prod([1.0 / (1.0 - p_base * 2.0**(-j)) for j in range(200)]) - 1.0)
+    drift_ge8 = (beta_hist[7] - beta_hist[-1]) / beta_hist[-1]
+    assert cv_hist[-1] < ub_cv and beta_hist[-1] > 3.59 and drift_ge8 < 0.007
+    print(f"      Analytic bound CV(n_inf) < {ub_cv:.6f}; M>=8 plateau beta_M in [{beta_hist[-1]:.4f}, {beta_hist[7]:.4f}] (drift {drift_ge8:.2%})")
+
+    # Direct MC check of Counterexample 2 over cycles 1..5 (R=200,000)
+    rng_ce = np.random.default_rng(12345)
+    R_mc = 200000
+    n_mc = np.ones((R_mc, 6), dtype=np.float64)
+    for i in range(1, 6):
+        B = rng_ce.random(R_mc) < p_list[i - 1]
+        Ri = np.where(B, a_list[i - 1] * np.exp(-L_list[i - 1]), a_list[i - 1])
+        n_mc[:, i] = n_mc[:, i - 1] * Ri
+    d_mc = -np.diff(np.log(n_mc), axis=1)
+    k_mc = n_mc[:, 4].mean() / n_mc[:, 5].mean()
+    cv5_mc = n_mc[:, 5].std(ddof=1) / n_mc[:, 5].mean()
+    b5_mc = (n_mc[:, 4].mean() - n_mc[:, 5].mean()) / n_mc[:, 5].std(ddof=1)
+    vln5_mc = np.log(n_mc[:, 5]).var(ddof=1)
+    max_corr = max(abs(np.corrcoef(d_mc[:, a], d_mc[:, b])[0, 1]) for a in range(5) for b in range(a + 1, 5))
+    print(f"      MC check (M=5, R={R_mc}): k_5={k_mc:.4f} (th=2.0), Var(ln n_5)={vln5_mc:.4f} (th=0.2000), "
+          f"CV={cv5_mc:.4f} (th={cv_hist[4]:.4f}), beta_5={b5_mc:.3f} (th={beta_hist[4]:.3f}), max|rho|={max_corr:.4f}")
+    assert abs(k_mc - 2.0) < 0.01 and abs(vln5_mc - 0.20) < 0.01 and abs(cv5_mc - cv_hist[4]) < 0.01 and max_corr < 0.01
+
+    # Contrast with Condition (A) (CLT/log-normal) and Condition (B) (i.i.d. factors with same p=0.1, v_del=0.04)
+    cR2_iid = (a_list[0]**2 * (1.0 - p_list[0] + p_list[0] * np.exp(-2.0 * L_list[0]))) / ((1.0 / k)**2) - 1.0
+    print(f"  (iii) Contrast when (A) CLT holds [LN: CV=sqrt(exp(M*v)-1)] or (B) i.i.d. factors [c_R^2={cR2_iid:.5f}]:")
+    for M in [10, 50, 100, 200]:
+        cv_ln = np.sqrt(np.exp(M * v_del) - 1.0)
+        cv_iid = np.sqrt((1.0 + cR2_iid)**M - 1.0)
+        print(f"      M={M:3d}: LN beta_M={(k-1)/cv_ln:.5f} (CV={cv_ln:7.3f}) | "
+              f"i.i.d. beta_M={(k-1)/cv_iid:.5f} (CV={cv_iid:7.3f})")
+    assert (k - 1.0) / np.sqrt(np.exp(200 * v_del) - 1.0) < 0.02
+    assert (k - 1.0) / np.sqrt((1.0 + cR2_iid)**200 - 1.0) < 0.11
 
 
 # ==============================================================================
@@ -561,7 +641,6 @@ def part4_potts_2d():
 
     # Finite-size scaling for isotropic 2D Potts (L = 96, 144, 192 -> 4x range in area!)
     print("\n[4A] 2D Isotropic Potts finite-size scaling (Q=64, k~2 schedule t=[4,13,37,93,207,438]):", flush=True)
-    potts_beta_ratios = {}
     for L, n_runs in [(96, 40), (144, 40), (192, 32)]:
         cmat, a_fin = run_potts_suite(L, Q, t_iso, n_runs, 'isotropic', seed=3000 + L)
         means = cmat.mean(axis=0)
@@ -589,7 +668,6 @@ def part4_potts_2d():
               f"S(>1.5m)={np.mean(d_fin>1.5*med):.4f}, S(>2.0m)={np.mean(d_fin>2.0*med):.4f}, S(>2.5m)={np.mean(d_fin>2.5*med):.4f}", flush=True)
         assert betas[0] / betas[-1] > 3.0, f"Expected strong beta decay for L={L}"
         assert vlns[-1] / vlns[0] > 10.0, f"Expected strong Var(ln n) growth for L={L}"
-        potts_beta_ratios[L] = float(betas[0] / betas[-1])
         if L == 192:
             potts_u['Potts2D-Iso'] = np.sort(d_fin / med)
 
@@ -697,6 +775,7 @@ def part5_experimental_tests(ml_diameters, potts_u):
         'ML-Diff2D':   ml_diameters['diff'],
         'ML-Const':    ml_diameters['const'],
     }
+    summary_rows = {}
 
     # Full-support + truncated-support binned MLE, AIC/BIC, KS, and upper-tail tests
     print("\n[5B] Binned Multinomial MLE, dAIC/dBIC, KS, and Upper-Tail Tests:")
@@ -713,11 +792,13 @@ def part5_experimental_tests(ml_diameters, potts_u):
         # Saturated NLL
         nz = counts_full > 0
         nll_sat = -float(np.sum(counts_full[nz] * np.log(counts_full[nz] / N)))
-        # Empirical median
+        # Empirical median, logSD, and CV(d)
         cum = np.cumsum(counts) / N
         mi = int(np.searchsorted(cum, 0.5))
         cprev = 0.0 if mi == 0 else cum[mi - 1]
         emp_med = edges[mi] + ((0.5 - cprev) / (cum[mi] - cprev)) * (edges[mi + 1] - edges[mi])
+        mean_d = np.sum(counts * centers) / N
+        cv_d = np.sqrt(np.sum(counts * (centers - mean_d)**2) / N) / mean_d
         ln_m = np.sum(counts * np.log(centers)) / N
         ln_s = np.sqrt(np.sum(counts * (np.log(centers) - ln_m)**2) / N)
 
@@ -784,7 +865,6 @@ def part5_experimental_tests(ml_diameters, potts_u):
             for sc in grid_sc:
                 cdf_e = np.searchsorted(us, edges_full / sc, side='right') / len(us)
                 pe = np.diff(cdf_e)
-                # Laplace smoothing of 0.5/len(us) only if empty tail bin hit
                 pe_s = np.clip(pe, 0.5 / len(us), 1.0)
                 pe_s = pe_s / pe_s.sum()
                 val = -float(np.sum(counts_full * np.log(pe_s)))
@@ -813,7 +893,7 @@ def part5_experimental_tests(ml_diameters, potts_u):
                   'ModLN(MLE)': 4 + 2*rt_5.fun, 'ModLN(.10)': 2 + 2*rt_5_10.fun}
         tb = min(t_aics.values())
 
-        print(f"\n--- {name} (N={N}, emp_med={emp_med:.4f} um, logSD={ln_s:.4f}) ---")
+        print(f"\n--- {name} (N={N}, emp_med={emp_med:.4f} um, logSD={ln_s:.4f}, CV={cv_d:.4f}) ---")
         print(f"  {'Model':17s} {'k':>2s} {'dAIC':>8s} {'dBIC':>8s} {'G_dev':>8s} {'KS':>7s} {'N_ovf':>6s} | Params")
         for (m, k, f, pf, sf, desc), aic, bic in sorted(zip(models, aics, bics), key=lambda z: z[1]):
             mod_cdf = np.cumsum(pf)
@@ -826,6 +906,7 @@ def part5_experimental_tests(ml_diameters, potts_u):
 
         # Upper tail counts at ~1.5x, 2.0x, 2.5x median
         print("  Upper-tail observed vs expected counts (with two-sided exact binomial p):")
+        tail_pvals = {m: [] for m, _, _, _, _, _ in models}
         for rmult in [1.5, 2.0, 2.5]:
             idx = int(np.searchsorted(edges, rmult * emp_med))
             if idx >= len(edges):
@@ -834,20 +915,64 @@ def part5_experimental_tests(ml_diameters, potts_u):
             obs = int(counts[idx:].sum()) if idx < len(counts) else 0
             parts = [f"    X>={xcut:.3f}({xcut/emp_med:.2f}m) obs={obs:4d}:"]
             for m, k, f, pf, sf, desc in models:
+                pt = sf(xcut)
+                pv = binomtest(obs, N, min(max(pt, 1e-12), 1.0 - 1e-12)).pvalue
+                tail_pvals[m].append(pv)
                 if m in ('Gamma', 'AreaGamma(eta=2)', 'LogNormal', 'ModLN(Eq5,MLE)', 'ModLN(a=0.10)', 'Potts2D-Iso', 'Potts2D-RS', 'ML-Diff2D'):
-                    pt = sf(xcut)
                     exp_c = N * pt
-                    pv = binomtest(obs, N, min(max(pt, 1e-12), 1.0 - 1e-12)).pvalue
                     parts.append(f"{m[:9]}={exp_c:5.1f}({pv:.1e})")
             print(' '.join(parts))
 
-        # Quantitative assertions on experimental tail tests
         aic_map = {m: aic - best_aic for (m, _, _, _, _, _), aic in zip(models, aics)}
+        summary_rows[name] = {
+            'N': N, 'med': emp_med, 'logSD': ln_s, 'CV': cv_d,
+            'dAIC': aic_map, 'min_tail_p': {m: min(ps) for m, ps in tail_pvals.items()},
+            'tail_p': tail_pvals,
+        }
+
+        # Quantitative assertions covering BOTH rejections/failures AND successes
         assert aic_map['ModLN(a=0.10)'] > 40.0, f"Expected ModLN(a=0.10) strongly rejected on {name}"
-        if name in ('GEP', 'GEV', 'GEP2'):
-            assert aic_map['ModLN(Eq5,MLE)'] > 250.0, f"Expected ModLN(Eq5,MLE) strongly rejected on {name}"
-        if name == 'GEP2':
-            assert aic_map['Potts2D-Iso'] < aic_map['LogNormal'] - 100.0, "Expected Potts2D-Iso to beat LogNormal on GEP2"
+        assert aic_map['Rayleigh(K=1)'] > 20.0, f"Expected Rayleigh(K=1) rejected on {name}"
+        if name == 'GEP':
+            assert aic_map['Gamma'] == 0.0 and min(tail_pvals['Gamma']) > 0.1
+            assert aic_map['Potts2D-Iso'] > 300.0 and tail_pvals['Potts2D-Iso'][1] < 1e-4
+            assert aic_map['AreaGamma(eta=2)'] > 50.0 and tail_pvals['AreaGamma(eta=2)'][1] < 0.01 and tail_pvals['AreaGamma(eta=2)'][2] < 1e-3
+            assert aic_map['ModLN(Eq5,MLE)'] > 400.0
+        elif name == 'GEP2':
+            assert aic_map['AreaGamma(eta=2)'] == 0.0 and min(tail_pvals['AreaGamma(eta=2)']) > 0.1
+            assert aic_map['Potts2D-Iso'] < aic_map['LogNormal'] - 100.0 and min(tail_pvals['Potts2D-Iso']) > 0.1
+            assert aic_map['ModLN(Eq5,MLE)'] > 250.0
+        elif name == 'GEV':
+            assert aic_map['Potts2D-Iso'] > 300.0 and tail_pvals['Potts2D-Iso'][1] < 1e-10
+            assert aic_map['AreaGamma(eta=2)'] > 300.0 and tail_pvals['AreaGamma(eta=2)'][1] < 1e-15
+            assert aic_map['ModLN(Eq5,MLE)'] > 300.0
+        elif name in ('WEP', 'WEV'):
+            assert aic_map['Potts2D-Iso'] > 8.0 and aic_map['ML-Diff2D'] > 8.0
+
+    # [5C] Summary Pass/Fail Matrix across all 5 datasets
+    print("\n[5C] Summary Pass/Fail Matrix Across All 5 Experimental Datasets (dAIC (min tail p)):")
+    key_models = [
+        ('Potts2D-Iso', 'PottsIso'),
+        ('ML-Diff2D', 'MLDiff2D'),
+        ('Potts2D-RS', 'PottsRS'),
+        ('Rayleigh(K=1)', 'Rayleigh'),
+        ('AreaGamma(eta=2)', 'AreaGam'),
+        ('Gamma', 'Gamma'),
+        ('LogNormal', 'LogNorm'),
+        ('ModLN(Eq5,MLE)', 'Eq5-MLE'),
+        ('ModLN(a=0.10)', 'Eq5-0.10'),
+    ]
+    header = f"  {'Dataset':7s} {'obsSD':>5s} | " + " | ".join(f"{lbl:>16s}" for _, lbl in key_models)
+    print(header)
+    print("  " + "-" * (len(header) - 2))
+    for name in ['GEP', 'GEP2', 'GEV', 'WEP', 'WEV']:
+        row = summary_rows[name]
+        cells = []
+        for m, _ in key_models:
+            da = row['dAIC'][m]
+            mp = row['min_tail_p'][m]
+            cells.append(f"{da:6.1f}({mp:8.1e})")
+        print(f"  {name:7s} {row['logSD']:5.3f} | " + " | ".join(cells))
 
 
 if __name__ == '__main__':

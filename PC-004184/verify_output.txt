@@ -41,83 +41,115 @@ SUITE 2: DOUBLE-WICK-ROTATION THEOREM & CUTOFF-FREE delta M^(III)
   Verified Re screening exponent d ln|Re C| / d ln chi = -0.3344 (analytic -1/3 = -0.3333)
 
 ==============================================================================
-SUITE 3: 4-LOOP+ PERTURBATIVE SCALING INSIDE Pi_{1,2} (REFUTING g_l SCALING)
+SUITE 3: ZERO-CUTOFF 4-LOOP+ SCALING OF SINGLE-LEG r-BUBBLE INSERTIONS IN Pi_{1,2}
 ==============================================================================
-  Exact causal-convolution scaling slopes d ln|delta K_e^(r)| / d ln chi_1 (on-shell S_hat=1.0):
-    L=3 loops (r=1): |dKe(1e3)|=6.436e+00, |dKe(1e9)|=5.573e+03 | slope=0.4211 (expected 1/3 + O(1/ln chi_1) = 0.3333 + log)
-    L=4 loops (r=2): |dKe(1e3)|=3.239e+00, |dKe(1e9)|=7.114e+04 | slope=0.6730 (exact r/3=0.6667, NOT Narozhny 1.0000)
-    L=5 loops (r=3): |dKe(1e3)|=1.214e+00, |dKe(1e9)|=1.660e+06 | slope=1.0002 (exact r/3=1.0000, NOT Narozhny 1.6667)
-  Dressed-pole (l^2 = Pi_1) 4-loop (r=2) slope: 0.6730 (shift in S_hat = 0.0026 << 1)
+  [Scope: single-leg r-bubble self-energy insertions onto one fermion leg of Pi_{1,2};
+   ladder, 1PI vertex, crossed-photon, and 3-photon topologies are NOT tested here.]
+  Exact zero-cutoff convergent Euclidean constants I_r = sum_j int (dkap/kap^(r+1)) [pi_j^E(0,kap)]^r:
+    r=2 (L=4 loops): I1=0.02106064, I2=0.05461135, I_tot=0.07567199
+    r=3 (L=5 loops): I1=0.00111521, I2=0.00469658, I_tot=0.00581180
+    r=4 (L=6 loops): I1=0.00006340, I2=0.00043395, I_tot=0.00049735
+
+  Off-shell M_V2^(2)(+i*chi1^(2/3), chi1=1e7)/(alpha^3*chi1*m^2) cross-check:
+    Minkowski UHP = +4.287e-04+1.130645j vs Euclidean = +1.130651 (rel diff = 4.95e-06)
+
+  Direct zero-cutoff mu_1-contour integral delta K_e^(r)(S_hat=1, chi_1) / alpha^(r+1):
+    chi_1=1.0e+05 | r=1: -1.5092e+01 | r=2: +3.1044e+00 (ratio/asym=0.4786) | r=3: -1.1680e+00 (ratio/asym=0.4546)
+    chi_1=1.0e+07 | r=1: -1.2624e+02 | r=2: +1.0782e+02 (ratio/asym=0.7715) | r=3: -2.0803e+02 (ratio/asym=0.8096)
+    chi_1=1.0e+09 | r=1: -8.8248e+02 | r=2: +2.7549e+03 (ratio/asym=0.9150) | r=3: -2.4317e+04 (ratio/asym=0.9464)
+    chi_1=1.0e+11 | r=1: -5.5372e+03 | r=2: +6.2754e+04 (ratio/asym=0.9674) | r=3: -2.5252e+06 (ratio/asym=0.9828)
+  Direct zero-cutoff scaling slopes d ln|delta K_e^(r)| / d ln chi_1 over [1e9, 1e11] (on-shell S_hat=1.0):
+    L=3 loops (r=1): |dKe(1e5)|=1.509e+01, |dKe(1e11)|=5.537e+03 | slope=0.3988 (expected 1/3 + O(1/ln chi_1))
+    L=4 loops (r=2): |dKe(1e5)|=3.104e+00, |dKe(1e11)|=6.275e+04 | slope=0.6788 (exact r/3=0.6667)
+    L=5 loops (r=3): |dKe(1e5)|=1.168e+00, |dKe(1e11)|=2.525e+06 | slope=1.0082 (exact r/3=1.0000)
+  Dressed-pole (l^2 = Pi_1) 4-loop (r=2) direct zero-cutoff slope: 0.6787 (shift in S_hat = 0.0026 << 1)
 
 ==============================================================================
 SUITE 4: NULL-SHIFT THEOREM, ON-POLE FIXED POINT, & RAINBOW SUPPRESSION
 ==============================================================================
   On-pole linear null-shift phase cancellation max rel residual: 2.62e-16
   On-pole nonlinear chi^(2/3) rainbow shift (chi->inf): M^(0)_rb/M^(0)_bare = 0.998158+0.000000j (-0.1842%)
-  On-pole fixed point (Z=1 / exact Z):     B^(0) = 1.365531 / 1.368823
-  Bare-shell amplitude at on-pole B^(0):   B(alpha^2*B^(0)) = 1.313236 (-3.830%)
-  Bare-shell iterated fixed point (Z=1):   B_DS^(bare) = 1.314712 (B1=0.523592, B2=0.791120, -3.722%)
-  Bare-shell iterated fixed point (ex Z):  B_DS^(bare)_Z = 1.317721 (-3.733%)
-  Electron wave-function residue shift:    |dM^(III)/dp^2| at omega=alpha^2*B^(0) = 0.02887 (chi-independent!)
-  Off-shell profile B(omega; alpha) [Z=1]:
+  On-pole fixed point (Z=1 / exact Z):       B^(0) = 1.365531 / 1.368823 (unchanged: omega=0 on pole)
+  Bare-shell amplitude at on-pole B^(0):     B(alpha^2*B^(0)) = 1.239472 (-9.232%)
+  Bare-shell iterated FP (Z=1, exact MF21):  B_DS^(bare) = 1.246082 (B1=0.493424, B2=0.752658, -8.747%)
+  Bare-shell iterated FP (ex Z, exact MF21): B_DS^(bare)_Z = 1.248826 (-8.766%)
+  Width-scale residue slope |dM^(III)/dp^2| at omega=alpha^2*B^(0): 0.05402 (chi-independent, O(alpha*ln^2(1/alpha)))
+  Exact MF21 Eq. (26c) off-shell profile B(omega; alpha) [Z=1]:
     omega=0.0e+00 | B1=0.547620 | B2=0.817912 | B_tot=1.365531
-    omega=1.0e-05 | B1=0.542470 | B2=0.812374 | B_tot=1.354844
-    omega=1.0e-04 | B1=0.516459 | B2=0.782795 | B_tot=1.299253
-    omega=1.0e-03 | B1=0.423204 | B2=0.661350 | B_tot=1.084555
-    omega=1.0e-02 | B1=0.268959 | B2=0.428362 | B_tot=0.697320
-    omega=1.0e-01 | B1=0.117289 | B2=0.187552 | B_tot=0.304841
+    omega=1.0e-05 | B1=0.531284 | B2=0.799170 | B_tot=1.330454
+    omega=1.0e-04 | B1=0.479470 | B2=0.734719 | B_tot=1.214188
+    omega=1.0e-03 | B1=0.358435 | B2=0.564735 | B_tot=0.923169
+    omega=1.0e-02 | B1=0.203402 | B2=0.324518 | B_tot=0.527920
+    omega=1.0e-01 | B1=0.074339 | B2=0.118901 | B_tot=0.193240
 
 ==============================================================================
-SUITE 5: COUPLED-DS PHOTON POLARIZATION, QUENCHING PLATEAU & DRESSED POLE
+SUITE 5: BARE-VERTEX PHOTON POLARIZATION, EXACT WTI DIAGNOSTIC & TRUNCATION ASYMPTOTICS
 ==============================================================================
-  Using on-pole B^(0) = 1.365531 (Z=1) [exact Z: 1.368823]:
-    Universal Im plateau -1/(6*alpha^3*B^(0)^2) = -2.300115e+05 m^2  [exact Z: -2.289065e+05 m^2]
-    Universal Re prefactor 1/(pi*alpha^3*B^(0)^2) = 4.392896e+05 m^2
-    Universal Re birefringence Re[Pi_2 - Pi_1] -> 2.196448e+05 m^2 (constant!)
-    Exact analytic Re constants: c_Pi_1 = 0.277495, c_Pi_2 = 0.777495, diff = 0.500000
+  Exact Ward-Takahashi breakdown scales for bare-vertex photon loop:
+    |WTI_res|/|Pi_1^DS| = 0.10 (Z=1):     chi_0.1    = 1.4346e+07 (g = 4.308e+02, eta_q = 0.0177)
+    |WTI_res|/|Pi_1^DS| = 1.00 (Z=1):     chi_WTI    = 3.9179e+09 (g = 1.814e+04, eta_q = 0.1146)
+    |WTI_res|/|Pi_1^DS| = 1.00 (exact Z): chi_WTI_Z  = 3.8931e+09
+    |WTI_res|/|Pi_2^DS| = 1.00 (Z=1):     chi_WTI_P2 = 9.9518e+09 (chi_3 / chi_WTI_P2 = 261.3)
+    Ratio chi_3 / chi_WTI = 663.8  (WTI breaks down 664x BEFORE bare-vertex Regime IV!)
 
-  Coupled-DS transverse eigenvalues Pi_{1,2}^DS(0, chi_l) = Pi_{1,2}(2i*B^(0)*alpha^2*chi_l*m^2, chi_l):
-    chi_l=1.0e+02 (eta_q=3.38e-04) | P1=+1.369e-02-4.293e-02j | Im2/Im1=1.54549 | |WTI_res|/|P1|=0.00e+00
-    chi_l=1.0e+04 (eta_q=1.57e-03) | P1=+5.658e-01-1.022e+00j | Im2/Im1=1.50217 | |WTI_res|/|P1|=3.61e-04
-    chi_l=1.0e+06 (eta_q=7.27e-03) | P1=+1.275e+01-2.197e+01j | Im2/Im1=1.49926 | |WTI_res|/|P1|=2.21e-02
-    chi_l=1.0e+08 (eta_q=3.38e-02) | P1=+2.754e+02-4.590e+02j | Im2/Im1=1.49605 | |WTI_res|/|P1|=2.02e-01
-    chi_l=1.0e+10 (eta_q=1.57e-01) | P1=+5.853e+03-8.572e+03j | Im2/Im1=1.48122 | |WTI_res|/|P1|=1.54e+00
-    chi_l=1.0e+12 (eta_q=  0.73) | Im1/plat=0.41984, Im2/Im1=1.40618 | c1=+0.55471, c2=+0.66530, dc=0.11059 | |WTI_res|/|P1|=1.49e+01
-    chi_l=1.0e+14 (eta_q=  3.38) | Im1/plat=1.00384, Im2/Im1=1.12154 | c1=+0.26414, c2=+0.72211, dc=0.45796 | |WTI_res|/|P1|=3.82e+02
-    chi_l=1.0e+16 (eta_q= 15.67) | Im1/plat=1.00088, Im2/Im1=1.00364 | c1=+0.27736, c2=+0.77695, dc=0.49959 | |WTI_res|/|P1|=2.34e+04
-    chi_l=1.0e+18 (eta_q= 72.72) | Im1/plat=1.00002, Im2/Im1=1.00006 | c1=+0.27749, c2=+0.77749, dc=0.50000 | |WTI_res|/|P1|=1.82e+06
+  Mathematical asymptotics of bare-vertex truncation ONLY (UNCONTROLLED: |WTI_res|/|Pi_1| >> 1, NOT physical QED):
+    Bare-vertex Im plateau -1/(6*alpha^3*B^(0)^2) = -2.300115e+05 m^2  [exact Z: -2.289065e+05 m^2]
+    Bare-vertex Re prefactor 1/(pi*alpha^3*B^(0)^2) = 4.392896e+05 m^2
+    Bare-vertex Re splitting Re[Pi_2 - Pi_1] -> 2.196448e+05 m^2
+    Exact analytic bare-vertex constants: c_Pi_1 = 0.277495, c_Pi_2 = 0.777495, diff = 0.500000
+
+  Bare-vertex Pi_{1,2}^DS(0, chi_l) and EXACT Ward-Takahashi residual ratio |WTI_res|/|Pi_1^DS|:
+    chi_l=1.0e+02 (eta_q=3.38e-04) | P1=+1.369e-02-4.293e-02j | Im2/Im1=1.54549 | |WTI|/|P1|=3.96e-04 [CONTROLLED  ]
+    chi_l=1.0e+04 (eta_q=1.57e-03) | P1=+5.658e-01-1.022e+00j | Im2/Im1=1.50217 | |WTI|/|P1|=4.25e-03 [CONTROLLED  ]
+    chi_l=1.0e+06 (eta_q=7.27e-03) | P1=+1.275e+01-2.197e+01j | Im2/Im1=1.49926 | |WTI|/|P1|=3.29e-02 [CONTROLLED  ]
+    chi_l=1.0e+08 (eta_q=3.38e-02) | P1=+2.754e+02-4.590e+02j | Im2/Im1=1.49605 | |WTI|/|P1|=2.21e-01 [CONTROLLED  ]
+    chi_l=1.0e+09 (eta_q=7.27e-02) | P1=+1.275e+03-2.036e+03j | Im2/Im1=1.49141 | |WTI|/|P1|=5.67e-01 [CONTROLLED  ]
+    chi_l=1.0e+10 (eta_q=1.57e-01) | P1=+5.853e+03-8.572e+03j | Im2/Im1=1.48122 | |WTI|/|P1|=1.49e+00 [UNCONTROLLED]
+    chi_l=1.0e+12 (eta_q=  0.73) | Im1/plat=0.41984, Im2/Im1=1.40618 | c1=+0.55471, c2=+0.66530 | |WTI|/|P1|=1.38e+01 [UNCONTROLLED]
+    chi_l=1.0e+14 (eta_q=  3.38) | Im1/plat=1.00384, Im2/Im1=1.12154 | c1=+0.26414, c2=+0.72211 | |WTI|/|P1|=3.56e+02 [UNCONTROLLED]
+    chi_l=1.0e+16 (eta_q= 15.67) | Im1/plat=1.00088, Im2/Im1=1.00364 | c1=+0.27736, c2=+0.77695 | |WTI|/|P1|=2.20e+04 [UNCONTROLLED]
+    chi_l=1.0e+18 (eta_q= 72.72) | Im1/plat=1.00002, Im2/Im1=1.00006 | c1=+0.27749, c2=+0.77749 | |WTI|/|P1|=1.73e+06 [UNCONTROLLED]
 
   Dressed photon dispersion fixed point l^2 = Pi_1^DS(l^2, chi_l) vs bare-shell Pi_1^DS(0, chi_l):
-    chi_l=1.0e+02 | Pi1^DS(0)=+1.3694e-02-4.2926e-02j | pole l^2=+1.3699e-02-4.2976e-02j | rel shift=1.106e-03
-    chi_l=1.0e+06 | Pi1^DS(0)=+1.2752e+01-2.1970e+01j | pole l^2=+1.2769e+01-2.1998e+01j | rel shift=1.282e-03
-    chi_l=1.0e+10 | Pi1^DS(0)=+5.8534e+03-8.5721e+03j | pole l^2=+5.8606e+03-8.5807e+03j | rel shift=1.080e-03
-    chi_l=1.0e+12 | Pi1^DS(0)=+1.0372e+05-9.6567e+04j | pole l^2=+1.0380e+05-9.6594e+04j | rel shift=5.809e-04
-    chi_l=1.0e+14 | Pi1^DS(0)=+6.5041e+05-2.3089e+05j | pole l^2=+6.5044e+05-2.3086e+05j | rel shift=6.607e-05
-    chi_l=1.0e+16 | Pi1^DS(0)=+1.3305e+06-2.3021e+05j | pole l^2=+1.3306e+06-2.3021e+05j | rel shift=1.560e-06
+    chi_l=1.0e+02 | Pi1^DS(0)=+1.3694e-02-4.2926e-02j | pole l^2=+1.3699e-02-4.2976e-02j | rel shift=1.106e-03 (controlled)
+    chi_l=1.0e+06 | Pi1^DS(0)=+1.2752e+01-2.1970e+01j | pole l^2=+1.2769e+01-2.1998e+01j | rel shift=1.282e-03 (controlled)
+    chi_l=1.0e+08 | Pi1^DS(0)=+2.7539e+02-4.5904e+02j | pole l^2=+2.7575e+02-4.5961e+02j | rel shift=1.244e-03 (controlled)
+    chi_l=1.0e+09 | Pi1^DS(0)=+1.2751e+03-2.0362e+03j | pole l^2=+1.2768e+03-2.0385e+03j | rel shift=1.189e-03 (controlled)
+    chi_l=1.0e+10 | Pi1^DS(0)=+5.8534e+03-8.5721e+03j | pole l^2=+5.8606e+03-8.5807e+03j | rel shift=1.080e-03 (bare-vtx trunc only)
+    chi_l=1.0e+12 | Pi1^DS(0)=+1.0372e+05-9.6567e+04j | pole l^2=+1.0380e+05-9.6594e+04j | rel shift=5.809e-04 (bare-vtx trunc only)
+    chi_l=1.0e+14 | Pi1^DS(0)=+6.5041e+05-2.3089e+05j | pole l^2=+6.5044e+05-2.3086e+05j | rel shift=6.607e-05 (bare-vtx trunc only)
+    chi_l=1.0e+16 | Pi1^DS(0)=+1.3305e+06-2.3021e+05j | pole l^2=+1.3306e+06-2.3021e+05j | rel shift=1.560e-06 (bare-vtx trunc only)
 
   Upper-bound photon-to-electron feedback on B^(0): B_fb=1.36418060 vs B^(0)=1.36553121 (rel diff = -0.09891%)
+  [Note: B^(0) is formed at kappa ~ 1 << chi_WTI, so it is insensitive to photon WTI breakdown at chi_l >= chi_WTI.]
 
 ==============================================================================
-SUITE 6: FOUR-REGIME QUANTITATIVE PROPAGATION & ATTENUATION TABLE
+SUITE 6: BARE-VERTEX COUPLED-DS REGIME TABLE WITH EXACT WTI DIAGNOSTIC
 ==============================================================================
-  Characteristic crossover scales:
-    g = alpha*chi^(2/3) = 1:              chi_1 = alpha^(-3/2)         = 1.604e+03
-    |Im delta M^(III)| = |Im(M0+MII)|:    chi_*                        = 2.289e+06  (g_* = 126.75)
-    g_Pi = alpha*chi^(1/3) = 1:           chi_2 = alpha^(-3)           = 2.573e+06  (g_2 = 137.0)
-    eta_q = B^(0)*alpha^2*chi^(1/3) = 1:  chi_3 = (B^(0)*alpha^2)^(-3) = 2.601e+12  (g_3 = 1.38e+06)
+  Characteristic crossover & validity scales:
+    g = alpha*chi^(2/3) = 1:              chi_1   = alpha^(-3/2)         = 1.604e+03
+    |Im delta M^(III)| = |Im(M0+MII)|:    chi_*                          = 2.289e+06  (g_*   = 126.75)
+    g_Pi = alpha*chi^(1/3) = 1:           chi_2   = alpha^(-3)           = 2.573e+06  (g_2   = 137.0)
+    |WTI_res|/|Pi_1^DS| = 0.10:           chi_0.1                        = 1.435e+07  (g_0.1 = 4.31e+02)
+    |WTI_res|/|Pi_1^DS| = 1.00 (BREAKDOWN): chi_WTI                      = 3.918e+09  (g_WTI = 1.81e+04)
+    eta_q = 1 (bare-vtx trunc ONLY):      chi_3   = (B^(0)*alpha^2)^(-3) = 2.601e+12  (g_3   = 1.38e+06)
 
-  chi       | Regime |    g     |   g_Pi   |  eta_q   | Re[M_e]/m^2 | -Im[M_e]/m^2 | Re[Pi_1]/m^2 | -Im[Pi_1]/m^2
-  -----------------------------------------------------------------------------------------------------------
-   1.00e+02 | I      | 1.57e-01 | 3.39e-02 | 3.38e-04 |  +1.308e-01 |    2.275e-01 |   +1.369e-02 |     4.294e-02
-   1.60e+03 | II     | 9.98e-01 | 8.54e-02 | 8.50e-04 |  +7.994e-01 |    1.443e+00 |   +1.526e-01 |     2.983e-01
-   1.00e+05 | II     | 1.57e+01 | 3.39e-01 | 3.38e-03 |  +1.200e+01 |    2.762e+01 |   +2.721e+00 |     4.768e+00
-   2.57e+06 | III    | 1.37e+02 | 1.00e+00 | 9.96e-03 |  +1.039e+02 |    3.655e+02 |   +2.396e+01 |     4.133e+01
-   1.00e+08 | III    | 1.57e+03 | 3.39e+00 | 3.38e-02 |  +1.192e+03 |    9.332e+03 |   +2.754e+02 |     4.605e+02
-   1.00e+10 | III    | 3.39e+04 | 1.57e+01 | 1.57e-01 |  +2.568e+04 |    7.716e+05 |   +5.854e+03 |     8.578e+03
-   1.00e+12 | IV     | 7.30e+05 | 7.30e+01 | 7.27e-01 |  +5.533e+05 |    7.367e+07 |   +1.037e+05 |     9.658e+04
-   1.00e+14 | IV     | 1.57e+07 | 3.39e+02 | 3.38e+00 |  +1.192e+07 |    7.292e+09 |   +6.504e+05 |     2.309e+05
-   1.00e+16 | IV     | 3.39e+08 | 1.57e+03 | 1.57e+01 |  +2.568e+08 |    7.276e+11 |   +1.331e+06 |     2.302e+05
+  chi       | Regime / Status    |    g     |   g_Pi   | |WTI|/P1 | Re[M_e]/m^2 | -Im[M_e]/m^2 | Re[Pi_1]/m^2 | -Im[Pi_1]/m^2
+  ----------------------------------------------------------------------------------------------------------------------------
+   1.00e+02 | I   (pert)         | 1.57e-01 | 3.39e-02 | 3.96e-04 |  +1.308e-01 |    2.275e-01 |   +1.369e-02 |     4.293e-02
+   1.60e+03 | II  (ok, b-vtx)    | 9.98e-01 | 8.54e-02 | 1.74e-03 |  +7.994e-01 |    1.443e+00 |   +1.526e-01 |     2.980e-01
+   1.00e+05 | II  (ok, b-vtx)    | 1.57e+01 | 3.39e-01 | 1.22e-02 |  +1.200e+01 |    2.762e+01 |   +2.721e+00 |     4.751e+00
+   2.57e+06 | IIIa(ok, b-vtx)    | 1.37e+02 | 1.00e+00 | 4.90e-02 |  +1.039e+02 |    3.655e+02 |   +2.396e+01 |     4.110e+01
+   1.00e+08 | IIIa(ok, b-vtx)    | 1.57e+03 | 3.39e+00 | 2.21e-01 |  +1.192e+03 |    9.332e+03 |   +2.754e+02 |     4.590e+02
+   1.00e+09 | IIIa(ok, b-vtx)    | 7.30e+03 | 7.30e+00 | 5.67e-01 |  +5.533e+03 |    8.229e+04 |   +1.275e+03 |     2.036e+03
+   1.00e+10 | IIIb(WTI>=1*)      | 3.39e+04 | 1.57e+01 | 1.49e+00 |  +2.568e+04 |    7.716e+05 |   +5.853e+03 |     8.572e+03
+   1.00e+12 | IIIb(WTI>=1*)      | 7.30e+05 | 7.30e+01 | 1.38e+01 |  +5.533e+05 |    7.367e+07 |   +1.037e+05 |     9.657e+04
+   1.00e+14 | IV* (trunc-only)   | 1.57e+07 | 3.39e+02 | 3.56e+02 |  +1.192e+07 |    7.292e+09 |   +6.504e+05 |     2.309e+05
+   1.00e+16 | IV* (trunc-only)   | 3.39e+08 | 1.57e+03 | 2.20e+04 |  +2.568e+08 |    7.276e+11 |   +1.331e+06 |     2.302e+05
+  * Entries with |WTI|/P1 >= 1 (chi >= chi_WTI = 3.92e+09) are uncontrolled bare-vertex truncation
+    extrapolations, NOT physical QED predictions. Electron columns use smooth g/(1+g) interpolation
+    between exact g<<1 and g>>1 asymptotes; photon columns evaluate exact bare-vertex Pi^(1)(ltil).
 
 ==============================================================================
-ALL 6 VERIFICATION SUITES PASSED (0 ERRORS) IN 48.76 s
+ALL 6 VERIFICATION SUITES PASSED (0 ERRORS) IN 64.73 s
 ==============================================================================

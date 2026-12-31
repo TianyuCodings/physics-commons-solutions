@@ -1,0 +1,26 @@
+======================================================================================================
+EXP 2: 3D CORRELATED LCDM ENSEMBLE (L=1024 h^-1 Mpc, 128^3, N=3246, z_CMB<0.05)
+======================================================================================================
+
+[R200_W1] n=12 boxes | true s_rms(200) med=66.1 km/s:
+  RMS(Da_TFR) = 0.0007 mag (max|Da|=0.0014) | RMS(Db_TFR) = 0.0016 | RMS(Dc_TFR) = 0.0104
+  RMS(Dsint)  = 0.00035 mag | RMS(Dbeta)  = 0.0049 (mean=+0.0004, max|Db|=0.0124) | RMS(Dsv)    = 0.73 km/s
+  |DV0|       = mean 2.6, med 1.8, max 9.3 km/s
+  v_RMSE(r>100): M0=81.7 (med 81.4) | M1_lcdm=80.1 | M1_wide=92.7 km/s
+  dlnZ(M1-M0): LCDM mean=-0.07 [med -0.23, range -0.91..+1.69] | wide mean=-6.53 [med -7.32]
+
+[R200_SDSS] n=12 boxes | true s_rms(200) med=66.1 km/s:
+  RMS(Da_TFR) = 0.0015 mag (max|Da|=0.0030) | RMS(Db_TFR) = 0.0015 | RMS(Dc_TFR) = 0.0122
+  RMS(Dsint)  = 0.00033 mag | RMS(Dbeta)  = 0.0081 (mean=-0.0025, max|Db|=0.0142) | RMS(Dsv)    = 0.84 km/s
+  |DV0|       = mean 15.6, med 17.5, max 21.7 km/s
+  v_RMSE(r>100): M0=77.5 (med 76.6) | M1_lcdm=73.2 | M1_wide=92.0 km/s
+  dlnZ(M1-M0): LCDM mean=+0.35 [med +0.34, range -0.81..+1.37] | wide mean=-4.78 [med -5.01]
+
+[R155_W1] n=10 boxes | true s_rms(200) med=101.3 km/s:
+  RMS(Da_TFR) = 0.0015 mag (max|Da|=0.0026) | RMS(Db_TFR) = 0.0017 | RMS(Dc_TFR) = 0.0215
+  RMS(Dsint)  = 0.00054 mag | RMS(Dbeta)  = 0.0057 (mean=-0.0013, max|Db|=0.0117) | RMS(Dsv)    = 1.97 km/s
+  |DV0|       = mean 3.7, med 3.8, max 5.4 km/s
+  v_RMSE(r>100): M0=112.2 (med 108.8) | M1_lcdm=98.8 | M1_wide=110.9 km/s
+  dlnZ(M1-M0): LCDM mean=+1.40 [med +1.18, range -1.08..+5.78] | wide mean=-3.20 [med -3.63]
+
+Elapsed: 589.5s

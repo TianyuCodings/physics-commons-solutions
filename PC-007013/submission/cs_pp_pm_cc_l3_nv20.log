@@ -1,0 +1,149 @@
+================================================================================================
+133Cs FULL-BASIS PRODUCTION RUN: R=75.0 a_0, N=55, lmax=3, N_virt=20, c=5.6748 fm, methods=['SD']
+================================================================================================
+[1] DHF solved in 7.71s (kappas=(-1, 1, -2, 2, -3, 3, -4, 4, -5))
+[2] Reference in same DKB grid: DHF=0.739667, CPDF=0.927192, PM-RPA=0.890572 (DCP=-0.001486)
+PM-DHF basis built in 0.71s:
+  [PM Check 1] Orthonormality <c|bar_v>-<bar_c|v> max err = 6.277e-13
+  [PM Check 2] PM-DHF d''(7s,6s) = +0.9271916  (must equal Stage 2 CPDF!)
+  [PM Check 3] Tran Tan Eq.768/769 X''/Z'' symmetry err   = 0.000e+00 / 5.630e-10
+
+------------------------------------------------------------------------------------------------
+RUNNING SD (include_cc=False) for PP & PM on 133Cs...
+------------------------------------------------------------------------------------------------
+Core PP-SD initialized: 1148 blocks (704 unique), 4.58M amplitudes (3.70s)
+  Core it  1: E_c = -2.22221987 Ha, dE_c = 2.22e+00, max|dS|=6.04e-03, max|dD|=2.45e-02 (63.86s)
+  Core it  2: E_c = -2.11399188 Ha, dE_c = 1.08e-01, max|dS|=1.52e-03, max|dD|=5.55e-03 (15.50s)
+  Core it  3: E_c = -2.10071965 Ha, dE_c = 1.33e-02, max|dS|=4.28e-04, max|dD|=9.31e-04 (15.51s)
+  Core it  4: E_c = -2.10144043 Ha, dE_c = 7.21e-04, max|dS|=9.42e-05, max|dD|=8.35e-05 (15.20s)
+  Core it  5: E_c = -2.10125141 Ha, dE_c = 1.89e-04, max|dS|=3.51e-05, max|dD|=2.58e-05 (19.29s)
+  Core it  6: E_c = -2.10132048 Ha, dE_c = 6.91e-05, max|dS|=1.03e-05, max|dD|=6.06e-06 (11.90s)
+  Core it  7: E_c = -2.10131969 Ha, dE_c = 7.94e-07, max|dS|=2.35e-06, max|dD|=1.58e-06 (13.31s)
+  Core it  8: E_c = -2.10131728 Ha, dE_c = 2.41e-06, max|dS|=9.13e-07, max|dD|=3.33e-07 (12.09s)
+  Core it  9: E_c = -2.10131776 Ha, dE_c = 4.81e-07, max|dS|=1.97e-07, max|dD|=1.01e-07 (12.32s)
+  Core it 10: E_c = -2.10131758 Ha, dE_c = 1.83e-07, max|dS|=3.78e-08, max|dD|=2.03e-08 (15.68s)
+  PP-SD 6s    : EA_DHF= 27954.11, EA_tot= 31660.53 cm^-1 (dE=+3706.42)
+  PP-SD 7s    : EA_DHF= 12112.23, EA_tot= 12904.72 cm^-1 (dE= +792.49)
+  PP-SD 6p1/2 : EA_DHF= 18790.50, EA_tot= 20308.87 cm^-1 (dE=+1518.37)
+  PP-SD 7p1/2 : EA_DHF=  9222.62, EA_tot=  9655.56 cm^-1 (dE= +432.94)
+  PP-SD 8p1/2 : EA_DHF=  5513.19, EA_tot=  5702.56 cm^-1 (dE= +189.37)
+  PP-SD 9p1/2 : EA_DHF=  3637.70, EA_tot=  3746.23 cm^-1 (dE= +108.52)
+  PP-SD 6p3/2 : EA_DHF= 18388.76, EA_tot= 19737.78 cm^-1 (dE=+1349.02)
+  PP-SD 7p3/2 : EA_DHF=  9079.22, EA_tot=  9470.71 cm^-1 (dE= +391.49)
+  PP-SD 8p3/2 : EA_DHF=  5445.80, EA_tot=  5618.33 cm^-1 (dE= +172.53)
+  PP-SD 9p3/2 : EA_DHF=  3597.00, EA_tot=  3697.19 cm^-1 (dE= +100.19)
+
+  PP-SD Main(6p-9p) = +0.888536  (beta_Main = -26.914 a.u.)
+  PP-SD E1: |6p-6s|=4.4994, |6p-7s|=4.2252, |7p-7s|=10.2738
+  PP-SD HFS A (MHz): 6s=2381.11, 7s=552.33, 6p1/2=303.56, 7p1/2=96.69
+Core PM-SD constant driving terms built: 1142 odd blocks (64.35s)
+  Core PM it  1: rel|dS_W|=7.42e-01, rel|dD_W|=3.91e-02 (11.10s)
+  Core PM it  2: rel|dS_W|=2.25e-01, rel|dD_W|=1.18e-02 (6.55s)
+  Core PM it  3: rel|dS_W|=4.51e-02, rel|dD_W|=7.83e-04 (6.20s)
+  Core PM it  4: rel|dS_W|=2.26e-02, rel|dD_W|=3.83e-04 (5.45s)
+  Core PM it  5: rel|dS_W|=7.94e-03, rel|dD_W|=1.74e-04 (4.93s)
+  Core PM it  6: rel|dS_W|=2.75e-03, rel|dD_W|=8.04e-05 (5.68s)
+  Core PM it  7: rel|dS_W|=5.77e-04, rel|dD_W|=2.32e-05 (4.29s)
+  Core PM it  8: rel|dS_W|=1.25e-04, rel|dD_W|=5.02e-06 (5.32s)
+  Core PM it  9: rel|dS_W|=3.44e-05, rel|dD_W|=1.08e-06 (5.09s)
+  Core PM it 10: rel|dS_W|=1.45e-05, rel|dD_W|=4.78e-07 (5.99s)
+  Core PM it 11: rel|dS_W|=4.62e-06, rel|dD_W|=1.38e-07 (11.00s)
+  Core PM it 12: rel|dS_W|=8.83e-07, rel|dD_W|=3.48e-08 (9.91s)
+  Val PM(v=0) it  1: rel|dS_W|=2.28e+00, rel|dD_W|=1.12e-01, S_vW[6p]=-4.83509e-02 (2.10s)
+  Val PM(v=0) it  2: rel|dS_W|=4.70e-01, rel|dD_W|=8.95e-02, S_vW[6p]=-8.94623e-02 (2.79s)
+  Val PM(v=0) it  3: rel|dS_W|=3.88e-01, rel|dD_W|=1.94e-02, S_vW[6p]=-1.59928e-01 (1.40s)
+  Val PM(v=0) it  4: rel|dS_W|=9.09e-02, rel|dD_W|=9.24e-03, S_vW[6p]=-1.82598e-01 (1.50s)
+  Val PM(v=0) it  5: rel|dS_W|=7.32e-03, rel|dD_W|=2.33e-03, S_vW[6p]=-1.84906e-01 (1.39s)
+  Val PM(v=0) it  7: rel|dS_W|=2.79e-04, rel|dD_W|=9.93e-05, S_vW[6p]=-1.84859e-01 (1.90s)
+  Val PM(v=0) it  9: rel|dS_W|=3.66e-05, rel|dD_W|=8.47e-06, S_vW[6p]=-1.84844e-01 (1.81s)
+  Val PM(v=0) it 11: rel|dS_W|=3.98e-07, rel|dD_W|=7.26e-07, S_vW[6p]=-1.84843e-01 (1.59s)
+  Val PM(v=1) it  1: rel|dS_W|=2.36e+00, rel|dD_W|=7.74e-02, S_vW[6p]=+4.06878e-02 (1.50s)
+  Val PM(v=1) it  2: rel|dS_W|=4.46e-01, rel|dD_W|=4.14e-02, S_vW[6p]=+5.93270e-02 (1.40s)
+  Val PM(v=1) it  3: rel|dS_W|=3.87e-01, rel|dD_W|=1.14e-02, S_vW[6p]=+8.83196e-02 (1.30s)
+  Val PM(v=1) it  4: rel|dS_W|=1.04e-01, rel|dD_W|=5.36e-03, S_vW[6p]=+1.00471e-01 (1.30s)
+  Val PM(v=1) it  5: rel|dS_W|=1.92e-02, rel|dD_W|=2.97e-03, S_vW[6p]=+1.02908e-01 (1.32s)
+  Val PM(v=1) it  7: rel|dS_W|=1.48e-03, rel|dD_W|=3.18e-04, S_vW[6p]=+1.02424e-01 (1.60s)
+  Val PM(v=1) it  9: rel|dS_W|=8.88e-05, rel|dD_W|=3.66e-05, S_vW[6p]=+1.02554e-01 (1.70s)
+  Val PM(v=1) it 11: rel|dS_W|=2.41e-06, rel|dD_W|=2.55e-06, S_vW[6p]=+1.02549e-01 (1.70s)
+  Val PM(v=1) it 13: rel|dS_W|=4.25e-07, rel|dD_W|=1.42e-07, S_vW[6p]=+1.02549e-01 (1.37s)
+
+  PM-SD ZERO-SPLICING TOTAL E_PV = +0.899786  (alt scsv=True: +0.899785, elapsed 727.3s)
+    Sectors: PM_DHF=+0.927192, Z_Sv_p=+0.146037, Z_Sv_s=-0.035429, Z_Sc=+0.000040, Z_Dv=-0.046915, Z_SwSv=-0.072445, Z_SwDv=-0.005975, Z_DwDv=+0.005282, Z_other=+0.006035, denom=1.026612
+    c_6p(6s): PP=-1.11261, PM=-1.04516 (CPDF=-0.96062)
+    c_6p(7s): PP=+0.81787, PM=+0.93596 (CPDF=+0.68794)
+    c_7p(7s): PP=-1.04949, PM=-0.93319 (CPDF=-0.94706)
+  [Checkpoint] Saved /workspace/work/PC-007013/cs_SD.json
+================================================================================================
+133Cs FULL-BASIS PRODUCTION RUN: R=75.0 a_0, N=55, lmax=3, N_virt=20, c=5.6748 fm, methods=['CCSD']
+================================================================================================
+[1] DHF solved in 14.00s (kappas=(-1, 1, -2, 2, -3, 3, -4, 4, -5))
+[2] Reference in same DKB grid: DHF=0.739667, CPDF=0.927192, PM-RPA=0.890572 (DCP=-0.001486)
+PM-DHF basis built in 0.80s:
+  [PM Check 1] Orthonormality <c|bar_v>-<bar_c|v> max err = 6.277e-13
+  [PM Check 2] PM-DHF d''(7s,6s) = +0.9271916  (must equal Stage 2 CPDF!)
+  [PM Check 3] Tran Tan Eq.768/769 X''/Z'' symmetry err   = 0.000e+00 / 5.630e-10
+
+------------------------------------------------------------------------------------------------
+RUNNING CCSD (include_cc=True) for PP & PM on 133Cs...
+------------------------------------------------------------------------------------------------
+Core PP-CCSD initialized: 1148 blocks (704 unique), 4.58M amplitudes (3.81s)
+  Core it  1: E_c = -2.22221987 Ha, dE_c = 2.22e+00, max|dS|=6.04e-03, max|dD|=2.14e-02 (62.21s)
+  Core it  2: E_c = -2.13311662 Ha, dE_c = 8.91e-02, max|dS|=1.78e-03, max|dD|=4.73e-03 (16.12s)
+  Core it  3: E_c = -2.11309207 Ha, dE_c = 2.00e-02, max|dS|=4.13e-04, max|dD|=3.92e-04 (13.99s)
+  Core it  4: E_c = -2.11452425 Ha, dE_c = 1.43e-03, max|dS|=1.29e-04, max|dD|=3.87e-05 (20.48s)
+  Core it  5: E_c = -2.11438495 Ha, dE_c = 1.39e-04, max|dS|=4.89e-05, max|dD|=1.22e-05 (15.90s)
+  Core it  6: E_c = -2.11436805 Ha, dE_c = 1.69e-05, max|dS|=1.52e-05, max|dD|=3.46e-06 (17.51s)
+  Core it  7: E_c = -2.11438011 Ha, dE_c = 1.21e-05, max|dS|=4.20e-06, max|dD|=1.32e-06 (20.79s)
+  Core it  8: E_c = -2.11437987 Ha, dE_c = 2.34e-07, max|dS|=5.34e-07, max|dD|=1.46e-07 (18.01s)
+  Core it  9: E_c = -2.11437942 Ha, dE_c = 4.58e-07, max|dS|=9.86e-08, max|dD|=4.83e-08 (13.61s)
+  PP-CCSD 6s    : EA_DHF= 27954.11, EA_tot= 31434.16 cm^-1 (dE=+3480.05)
+  PP-CCSD 7s    : EA_DHF= 12112.23, EA_tot= 12866.93 cm^-1 (dE= +754.70)
+  PP-CCSD 6p1/2 : EA_DHF= 18790.50, EA_tot= 20192.28 cm^-1 (dE=+1401.78)
+  PP-CCSD 7p1/2 : EA_DHF=  9222.62, EA_tot=  9625.99 cm^-1 (dE= +403.38)
+  PP-CCSD 8p1/2 : EA_DHF=  5513.19, EA_tot=  5690.19 cm^-1 (dE= +177.00)
+  PP-CCSD 9p1/2 : EA_DHF=  3637.70, EA_tot=  3739.56 cm^-1 (dE= +101.86)
+  PP-CCSD 6p3/2 : EA_DHF= 18388.76, EA_tot= 19632.49 cm^-1 (dE=+1243.72)
+  PP-CCSD 7p3/2 : EA_DHF=  9079.22, EA_tot=  9443.42 cm^-1 (dE= +364.20)
+  PP-CCSD 8p3/2 : EA_DHF=  5445.80, EA_tot=  5606.82 cm^-1 (dE= +161.02)
+  PP-CCSD 9p3/2 : EA_DHF=  3597.00, EA_tot=  3690.92 cm^-1 (dE=  +93.93)
+
+  PP-CCSD Main(6p-9p) = +0.871925  (beta_Main = -27.171 a.u.)
+  PP-CCSD E1: |6p-6s|=4.5451, |6p-7s|=4.2582, |7p-7s|=10.2999
+  PP-CCSD HFS A (MHz): 6s=2304.96, 7s=542.97, 6p1/2=285.38, 7p1/2=92.21
+Core PM-CCSD constant driving terms built: 1142 odd blocks (62.06s)
+  Core PM it  1: rel|dS_W|=7.33e-01, rel|dD_W|=3.91e-02 (21.91s)
+  Core PM it  2: rel|dS_W|=2.25e-01, rel|dD_W|=1.19e-02 (9.20s)
+  Core PM it  3: rel|dS_W|=4.70e-02, rel|dD_W|=7.05e-04 (8.80s)
+  Core PM it  4: rel|dS_W|=2.81e-02, rel|dD_W|=4.34e-04 (9.13s)
+  Core PM it  5: rel|dS_W|=1.21e-02, rel|dD_W|=2.09e-04 (7.97s)
+  Core PM it  6: rel|dS_W|=4.72e-03, rel|dD_W|=9.53e-05 (9.01s)
+  Core PM it  7: rel|dS_W|=1.04e-03, rel|dD_W|=2.42e-05 (17.20s)
+  Core PM it  8: rel|dS_W|=1.48e-04, rel|dD_W|=3.59e-06 (19.30s)
+  Core PM it  9: rel|dS_W|=6.40e-05, rel|dD_W|=1.56e-06 (21.28s)
+  Core PM it 10: rel|dS_W|=2.81e-05, rel|dD_W|=7.54e-07 (20.50s)
+  Core PM it 11: rel|dS_W|=7.24e-06, rel|dD_W|=1.90e-07 (27.21s)
+  Core PM it 12: rel|dS_W|=1.08e-06, rel|dD_W|=3.33e-08 (24.39s)
+  Core PM it 13: rel|dS_W|=2.58e-07, rel|dD_W|=8.22e-09 (15.61s)
+  Val PM(v=0) it  1: rel|dS_W|=2.07e+00, rel|dD_W|=1.42e-01, S_vW[6p]=-6.74373e-02 (2.81s)
+  Val PM(v=0) it  2: rel|dS_W|=3.21e-01, rel|dD_W|=9.82e-02, S_vW[6p]=-9.94830e-02 (2.40s)
+  Val PM(v=0) it  3: rel|dS_W|=3.55e-01, rel|dD_W|=1.90e-02, S_vW[6p]=-1.60029e-01 (2.78s)
+  Val PM(v=0) it  4: rel|dS_W|=9.64e-02, rel|dD_W|=7.16e-03, S_vW[6p]=-1.82516e-01 (1.71s)
+  Val PM(v=0) it  5: rel|dS_W|=5.27e-03, rel|dD_W|=1.13e-03, S_vW[6p]=-1.83943e-01 (1.70s)
+  Val PM(v=0) it  7: rel|dS_W|=1.08e-04, rel|dD_W|=5.11e-05, S_vW[6p]=-1.83824e-01 (1.51s)
+  Val PM(v=0) it  9: rel|dS_W|=5.09e-06, rel|dD_W|=2.83e-06, S_vW[6p]=-1.83823e-01 (2.11s)
+  Val PM(v=0) it 10: rel|dS_W|=6.03e-07, rel|dD_W|=5.87e-07, S_vW[6p]=-1.83824e-01 (2.29s)
+  Val PM(v=1) it  1: rel|dS_W|=2.16e+00, rel|dD_W|=9.63e-02, S_vW[6p]=+5.38206e-02 (2.04s)
+  Val PM(v=1) it  2: rel|dS_W|=3.08e-01, rel|dD_W|=4.71e-02, S_vW[6p]=+6.67766e-02 (1.62s)
+  Val PM(v=1) it  3: rel|dS_W|=3.48e-01, rel|dD_W|=9.73e-03, S_vW[6p]=+9.16634e-02 (1.60s)
+  Val PM(v=1) it  4: rel|dS_W|=1.08e-01, rel|dD_W|=4.15e-03, S_vW[6p]=+1.03770e-01 (1.69s)
+  Val PM(v=1) it  5: rel|dS_W|=1.72e-02, rel|dD_W|=1.63e-03, S_vW[6p]=+1.05785e-01 (1.60s)
+  Val PM(v=1) it  7: rel|dS_W|=1.22e-03, rel|dD_W|=1.07e-04, S_vW[6p]=+1.05374e-01 (1.51s)
+  Val PM(v=1) it  9: rel|dS_W|=7.40e-05, rel|dD_W|=6.06e-06, S_vW[6p]=+1.05422e-01 (2.19s)
+  Val PM(v=1) it 11: rel|dS_W|=3.01e-07, rel|dD_W|=5.84e-07, S_vW[6p]=+1.05422e-01 (2.22s)
+
+  PM-CCSD ZERO-SPLICING TOTAL E_PV = +0.912862  (alt scsv=False: +0.912884, elapsed 836.1s)
+    Sectors: PM_DHF=+0.927192, Z_Sv_p=+0.150329, Z_Sv_s=-0.032531, Z_Sc=+0.000065, Z_Dv=-0.044159, Z_SwSv=-0.071268, Z_SwDv=-0.005659, Z_DwDv=+0.004644, Z_other=+0.005762, denom=1.023752
+    c_6p(6s): PP=-1.06479, PM=-1.04941 (CPDF=-0.96062)
+    c_6p(7s): PP=+0.79021, PM=+0.93218 (CPDF=+0.68794)
+    c_7p(7s): PP=-1.01377, PM=-0.94209 (CPDF=-0.94706)
+  [Checkpoint] Saved /workspace/work/PC-007013/cs_CCSD.json

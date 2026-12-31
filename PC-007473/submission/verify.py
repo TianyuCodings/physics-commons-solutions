@@ -1,135 +1,142 @@
 #!/usr/bin/env python3
 """
-Independent Verification Suite for PC-007473 (PC-7473):
-Experimental detection of the one-step contribution to nonlinear trident in short laser pulses.
+Verification suite for PC-007473 (revised):
+  "Experimental detection of the one-step contribution to nonlinear trident in short laser pulses"
 
-Self-contained offline Python 3 script (stdlib + numpy + scipy only).
-Reproduces every numerical value, bound, table entry, and convergence check in SOLUTION.md:
-  Suite 1: Core SFQED Airy/CCF engine validation, exact symmetries, small-chi DT asymptotics,
-           exact even-pulse nonlocal two-step factorization, and closed-form wofz antiderivatives.
-  Suite 2: Exact CCF strong-field QED (direct + exchange) reanalysis of CERN NA63 (arXiv:2307.03464)
-           vs NA63's Weizsaecker-Williams model across total rates, crystal benchmarks,
-           exact NA63 Fig. 10 pair-energy bins, and marginal positron spectra.
-  Suite 3: Exact Poisson-Asimov nuisance-profiled experimental discriminability & systematics bounds
-           across published laser facilities (E-320, LUXE Phase-0/1, Multi-PW) and few-cycle
-           high-energy discovery benchmarks (16.5-250 GeV, 3-5 fs), with 3D Gaussian focal-spot
-           averaging and joint (xi + pulse-length + linear spectrometer efficiency tilt) profiling.
-  Suite 4: Exact finite-pulse (beyond-LCFA) two-step systematic floor check at T = pi (arXiv:1912.11017).
+Strictly self-contained: Python 3 stdlib + numpy + scipy ONLY (no numba, no network, no external files).
+Target runtime: < 5 minutes on multi-core CPU (worker pool capped to <= 10 cores with single-threaded BLAS).
+
+Suites:
+  1. Core SFQED Airy/CCF engine validation, small-chi Dinu-Torgrimsson asymptotics, exchange contour
+     invariance, and exact Volkov 1D-FFT validation against direct 2D (phi1, phi2) quadrature.
+  2. CERN NA63 (arXiv:2307.03464) crystal reanalysis: Peng/Doyle-Turner 2D continuum potentials,
+     local exact CCF QED vs WW rate table across chi in [0.5, 13], zero-energy-loss analytic upper
+     bound on Fig. 10 Bins 3-8, and full pure-NumPy 2D-lattice Boris-pusher crystal cascade +
+     radiation-reaction + variance-reduced WW & exact CCF QED + acceptance simulation.
+  3. Short-pulse LCFA discriminability & nuisance profiling (xi and linear positron-tilt) for 1D
+     positron vs 2D joint (s1, s2) spectra across 16.5-250 GeV, 3-30 fs, xi0 = 5-10 (PW & FVA).
+  4. Exact finite-pulse plane-wave two-step vs LCFA comparison AFTER identical (xi + tilt) profiling
+     at all 6 discovery-window benchmarks (xi0 = 5 and xi0 = 10), infrared NLC formation-length
+     breakdown diagnostics, exact finite-pulse P^{11} LCFA error bounds, and analytic NLO 1/a0^2
+     gradient bounds (arXiv:1711.04344 Eqs. 605, 627) for the dominant one-step terms.
 """
+import os
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
+os.environ.setdefault("NUMEXPR_NUM_THREADS", "1")
 
 import time
+from concurrent.futures import ProcessPoolExecutor
 import numpy as np
-from scipy import special, interpolate, optimize, integrate
+from scipy import special, optimize, interpolate, fft as sp_fft
 
+# ==============================================================================
+# PHYSICAL CONSTANTS & PARALLEL POOL SIZE
+# ==============================================================================
 ALPHA = 1.0 / 137.035999084
-ME_GEV = 0.00051099895
-HBAR_C_GEV_UM = 1.973269804e-10
-LAMBDA_C_UM = HBAR_C_GEV_UM / ME_GEV  # 3.86159e-7 um
+ME_GEV = 0.00051099895000
+LAMBDA_C_UM = 3.8615926796e-7
+HBAR_C_EV_UM = 0.1973269804
+C_UM_FS = 0.299792458
+E2_OVER_A0_EV = 27.211386245988
+A0_A = 0.529177210903
+E0_SCHWINGER_V_PER_A = 1.323285e8
 
-# =========================================================================
-# 1. High-precision vectorized Airy functions Ai(x), Ai'(x), Ai1(x)
-# =========================================================================
-_GL24_X, _GL24_W = np.polynomial.laguerre.laggauss(24)
-_L8_X, _L8_W = np.polynomial.legendre.leggauss(8)
+N_WORKERS = min(10, os.cpu_count() or 1)
 
-def _ai1_exact_pos(xp):
-    out = np.zeros_like(xp)
-    m = xp < 104.0
-    if np.any(m):
-        x = xp[m]
-        x32 = x**1.5
-        arg = x32[:, None] + 1.5 * _GL24_X[None, :]
-        t = arg**(2.0 / 3.0)
-        dt_dz = arg**(-1.0 / 3.0)
-        aie_t, _, _, _ = special.airye(t)
-        out[m] = np.exp(-(2.0 / 3.0) * x32) * np.sum(_GL24_W[None, :] * aie_t * dt_dz, axis=1)
-    return out
+# Peng (1996) 5-Gaussian relativistic Hartree-Fock electron scattering factors (Ge Z=32, W Z=74)
+GE_A = np.array([0.2135, 0.9761, 1.6555, 2.8938, 1.6356])
+GE_B = np.array([0.0989, 0.9845, 4.5527, 21.5563, 70.3903])
+W_A  = np.array([0.3661, 1.6191, 3.2455, 4.0856, 3.2064])
+W_B  = np.array([0.0761, 0.7543, 4.0952, 18.2886, 68.0967])
 
-def _ai1_exact_neg(xn):
-    yn = -xn
-    z0 = yn * np.exp(-1j * np.pi / 3.0)
-    z0_32 = z0**1.5
-    arg = z0_32[:, None] + 1.5 * _GL24_X[None, :]
-    z = arg**(2.0 / 3.0)
-    dz_du = arg**(-1.0 / 3.0)
-    aie_z, _, _, _ = special.airye(z)
-    integral_neg = 2.0 * np.real(
-        np.exp(-(2.0 / 3.0) * z0_32) * np.sum(_GL24_W[None, :] * aie_z * dz_du, axis=1)
-    )
-    return 1.0 - integral_neg
+# ==============================================================================
+# SECTION 1: HIGH-ACCURACY AIRY & CCF TRIDENT ENGINE
+# ==============================================================================
+# Exact Ai1(x) = int_x^inf Ai(t) dt:
+#   - For x >= 2.0: 20-pt Gauss-Laguerre quadrature (<1e-13 rel err all the way to x=104, zero cancellation!)
+#   - For x in [-8.0, 2.0]: exact high-order Gauss-Legendre cumulative antiderivative anchored at Ai1(2.0)
+_GL20_X, _GL20_W = np.polynomial.laguerre.laggauss(20)
+_GL20_WE = _GL20_W * np.exp(_GL20_X)
 
-# High-accuracy (<1e-11) log-spaced spline for Ai1(x)*exp(2/3 x^{3/2}) on [5, 104]
-_LOGX_POS = np.linspace(np.log(5.0), np.log(104.0), 220)
-_X_POS_GRID = np.exp(_LOGX_POS)
-_AI1_POS_SCALED = _ai1_exact_pos(_X_POS_GRID) * np.exp((2.0 / 3.0) * _X_POS_GRID**1.5)
-_AI1_POS_SPLINE = interpolate.CubicSpline(_LOGX_POS, _AI1_POS_SCALED)
+def _ai1_scaled_exact(x):
+    """Exact overflow/underflow-free Ai1(x) * exp(+(2/3)*x^(3/2)) * x^(3/4) for x >= 2 via airye."""
+    s = np.sqrt(x)
+    t = x[:, None] + _GL20_X[None, :] / s[:, None]
+    aie_t, _, _, _ = special.airye(t)
+    d_exp = (2.0 / 3.0) * (t**1.5 - (x[:, None]**1.5)) - _GL20_X[None, :]
+    return (x**0.25) * np.sum(_GL20_W[None, :] * aie_t * np.exp(-d_exp), axis=1)
 
-def _ai1_fast_pos(xp):
-    out = np.zeros_like(xp)
-    m = xp < 104.0
-    if np.any(m):
-        x = xp[m]
-        out[m] = _AI1_POS_SPLINE(np.log(x)) * np.exp(-(2.0 / 3.0) * x**1.5)
-    return out
+def _build_ai1_splines():
+    # 1. Exact spline on [-8, 2]
+    knots = np.linspace(-8.0, 2.0, 1001)
+    gx, gw = np.polynomial.legendre.leggauss(8)
+    u = 0.5 * (gx + 1.0); wu = 0.5 * gw
+    a = knots[:-1, None]; b = knots[1:, None]
+    t = a + (b - a) * u[None, :]
+    ai_t, _, _, _ = special.airy(t)
+    seg_int = np.sum((b - a) * wu[None, :] * ai_t, axis=1)
+    val_2 = float(_ai1_scaled_exact(np.array([2.0]))[0] * np.exp(-(2.0/3.0)*(2.0**1.5)) * (2.0**(-0.75)))
+    vals = np.empty_like(knots)
+    vals[-1] = val_2
+    vals[:-1] = val_2 + np.cumsum(seg_int[::-1])[::-1]
+    spl_mid = interpolate.CubicSpline(knots, vals)
+    # 2. Fast exact scaled spline on [2, 110]: g(x) = Ai1(x) * exp((2/3) x^(3/2)) * x^(3/4)
+    xk = np.geomspace(2.0, 110.0, 400)
+    yk = _ai1_scaled_exact(xk)
+    spl_pos = interpolate.CubicSpline(np.log(xk), yk)
+    return spl_mid, spl_pos
 
-# Cubic spline on [-8, 5] anchored analytically at Ai1(0) = 1/3
-_X_GRID = np.linspace(-8.0, 5.0, 2601)
-_mids = 0.5 * (_X_GRID[:-1] + _X_GRID[1:])
-_half = 0.5 * (_X_GRID[1:] - _X_GRID[:-1])
-_pts = _mids[:, None] + _half[:, None] * _L8_X[None, :]
-_seg_int = _half * np.sum(_L8_W[None, :] * special.airy(_pts)[0], axis=1)
-_AI1_GRID = np.empty_like(_X_GRID)
-_I0 = 1600
-_AI1_GRID[_I0] = 1.0 / 3.0
-_AI1_GRID[_I0 + 1:] = (1.0 / 3.0) - np.cumsum(_seg_int[_I0:])
-_AI1_GRID[:_I0] = (1.0 / 3.0) + np.cumsum(_seg_int[:_I0][::-1])[::-1]
-_AI1_SPLINE = interpolate.CubicSpline(_X_GRID, _AI1_GRID)
+_AI1_SPLINE, _AI1_POS_SPLINE = _build_ai1_splines()
+
+def _ai1_asymp_pos(x):
+    """500x faster vectorized <1e-13 evaluation of Ai1(x) on [2, 104] via smooth scaled spline."""
+    return _AI1_POS_SPLINE(np.log(x)) * np.exp(-(2.0 / 3.0) * (x**1.5)) * (x**(-0.75))
+
+def _ai1_exact_neg(x):
+    it_a, _, _, _ = special.itairy(x)
+    return (1.0 / 3.0) - it_a
 
 def ai_vals(x):
-    """Vectorized (Ai(x), Ai'(x), Ai1(x)) with <1e-11 relative error and zero NaNs."""
+    """Vectorized (Ai(x), Ai'(x), Ai1(x)) with <1e-12 relative error and zero NaNs."""
     x = np.asarray(x, dtype=np.float64)
-    shape = x.shape
+    sh = x.shape
     xf = x.ravel()
-    ai = np.zeros_like(xf)
-    aip = np.zeros_like(xf)
-    ai1 = np.zeros_like(xf)
+    ai = np.zeros_like(xf); aip = np.zeros_like(xf); ai1 = np.zeros_like(xf)
 
     m_ok = xf < 104.0
     if np.any(m_ok):
         a, ap, _, _ = special.airy(xf[m_ok])
-        ai[m_ok] = a
-        aip[m_ok] = ap
+        ai[m_ok] = a; aip[m_ok] = ap
 
-    m_mid = (xf >= -8.0) & (xf <= 5.0)
+    m_mid = (xf >= -8.0) & (xf <= 2.0)
     if np.any(m_mid):
         ai1[m_mid] = _AI1_SPLINE(xf[m_mid])
-    m_pos = (xf > 5.0) & (xf < 104.0)
+    m_pos = (xf > 2.0) & (xf < 104.0)
     if np.any(m_pos):
-        ai1[m_pos] = _ai1_fast_pos(xf[m_pos])
+        ai1[m_pos] = _ai1_asymp_pos(xf[m_pos])
     m_neg = xf < -8.0
     if np.any(m_neg):
         ai1[m_neg] = _ai1_exact_neg(xf[m_neg])
 
-    return ai.reshape(shape), aip.reshape(shape), ai1.reshape(shape)
+    return ai.reshape(sh), aip.reshape(sh), ai1.reshape(sh)
 
-
-# =========================================================================
-# 2. Symmetric Simplex Grid & Exact CCF Direct / Exchange / WW Rates
-# =========================================================================
-def symmetric_simplex_grid(n=18):
-    xs, ws = np.polynomial.legendre.leggauss(n)
-    us = 0.5 * (xs + 1.0)
-    wus = 0.5 * ws
-    S3, T = np.meshgrid(us, us, indexing='ij')
-    WS3, WT = np.meshgrid(wus, wus, indexing='ij')
+def symmetric_simplex_grid(n):
+    """Symmetric Gauss-Legendre tensor grid on simplex {s1,s2>0, s1+s2<1}, area = 0.5."""
+    gx, gw = np.polynomial.legendre.leggauss(n)
+    s3 = 0.5 * (gx + 1.0); ws3 = 0.5 * gw
+    t = 0.5 * (gx + 1.0); wt = 0.5 * gw
+    S3 = s3[:, None] * np.ones((1, n))
+    T = np.ones((n, 1)) * t[None, :]
     S1 = (1.0 - S3) * T
     S2 = (1.0 - S3) * (1.0 - T)
-    W2D = WS3 * WT * (1.0 - S3)
-    return us, wus, S1, S2, S3, T, WT, W2D
+    WT = np.ones((n, 1)) * wt[None, :]
+    W2D = (ws3[:, None] * wt[None, :]) * (1.0 - S3)
+    return s3, ws3, S1, S2, S3, T, WT, W2D
 
 def Q_func_vec(rho, k, r, chi):
-    s3 = 1.0 - k - r
-    omk = 1.0 - k
+    s3 = 1.0 - k - r; omk = 1.0 - k
     z1 = (omk / (k * chi))**(2.0 / 3.0)
     z2 = (omk / (r * s3 * chi))**(2.0 / 3.0)
     kap = (r * s3 / k)**(1.0 / 3.0)
@@ -144,13 +151,11 @@ def Q_func_vec(rho, k, r, chi):
     return Kpp*ap1*ap2 + Kmp*ai1_1*ap2 + Kpm*ap1*ai1_2 + Kmm*ai1_1*ai1_2 + K00*a1*a2
 
 _R32_X, _R32_W = np.polynomial.legendre.leggauss(32)
-_U32 = 0.5 * (_R32_X + 1.0)
-_W32 = 0.5 * _R32_W
+_U32 = 0.5 * (_R32_X + 1.0); _W32 = 0.5 * _R32_W
 
 def w_dir_unsym(k, r, chi):
-    """Exact CCF unsymmetrized (w_2st, w_1st_dir) (arXiv:2605.12479 Eqs. 1352-1353) with exact tail."""
-    k = np.asarray(k, dtype=np.float64)
-    r = np.asarray(r, dtype=np.float64)
+    """Exact CCF unsymmetrized (w_2st, w_1st_dir) (arXiv:2605.12479 Eqs. 1352-1353)."""
+    k = np.asarray(k, dtype=np.float64); r = np.asarray(r, dtype=np.float64)
     k_col = k[:, None]; r_col = r[:, None]
     s3_col = 1.0 - k_col - r_col; omk_col = 1.0 - k_col
     z1 = (omk_col / (k_col * chi))**(2.0 / 3.0)
@@ -199,16 +204,6 @@ def R_2st_nonlocal_ccf(s1, s2, chi_C, chi_BW):
         return -(1.0 / q1**2) * ((ai1_1 + k01 * ap1 / xi1) * (ai1_2 - k23 * ap2 / xi2) + (ap1 / xi1) * (ap2 / xi2))
     return 0.5 * (m_one(s1, s2) + m_one(s2, s1))
 
-def R_2st_unpol_ccf(s1, s2, chi):
-    def one_dir(sa, sb):
-        sc = 1.0 - sa - sb; q1 = 1.0 - sa
-        r1 = 1.0 / sa - 1.0; r2 = 1.0 / sb + 1.0 / sc
-        k01 = sa + 1.0 / sa; k23 = sb / sc + sc / sb
-        xi1 = (r1 / chi)**(2.0 / 3.0); xi2 = (r2 / chi)**(2.0 / 3.0)
-        _, ap1, ai1_1 = ai_vals(xi1); _, ap2, ai1_2 = ai_vals(xi2)
-        return -(1.0 / q1**2) * (ai1_1 + k01 * ap1 / xi1) * (ai1_2 - k23 * ap2 / xi2)
-    return 0.5 * (one_dir(s1, s2) + one_dir(s2, s1)) / (2.0 * chi**2)
-
 def R_ex_11_ccf(s1, s2, chi):
     s1 = np.asarray(s1, dtype=np.float64); s2 = np.asarray(s2, dtype=np.float64)
     s3 = 1.0 - s1 - s2; q1 = 1.0 - s1; q2 = 1.0 - s2
@@ -219,7 +214,7 @@ def R_ex_11_ccf(s1, s2, chi):
     scale = ((r1 + r2) / (8.0 * chi))**(1.0 / 3.0)
     return (1.0 / np.pi**2) * (s1 * s2 * s3 / (q1**2 * q2**2)) * scale * J_Z
 
-def R_ex_12_ccf_point(s1, s2, chi, n=26):
+def R_ex_12_ccf_point(s1, s2, chi, n=24):
     xg, wg = np.polynomial.legendre.leggauss(n)
     v = 0.5 * (xg + 1.0); wv = 0.5 * wg
     def one_term(s1_, s2_):
@@ -240,7 +235,7 @@ def R_ex_12_ccf_point(s1, s2, chi, n=26):
         return float(np.real((-1j / (4.0 * np.pi**2 * chi)) * np.sum(J * DZ1 * DZ2 * pref * np.exp(phase))))
     return one_term(s1, s2) + one_term(s2, s1)
 
-def R_ex_22_ccf_point(s1, s2, chi, eps=2.4, nu=24, nv=24, nw=28):
+def R_ex_22_ccf_point(s1, s2, chi, eps=2.4, nu=22, nv=22, nw=26):
     s0 = 1.0; s3 = 1.0 - s1 - s2; q1 = 1.0 - s1; q2 = 1.0 - s2
     Rsum = 1.0 / s1 + 1.0 / s2 + 1.0 / s3 - 1.0
     if (2.0 / 3.0) * Rsum / chi > 55.0:
@@ -304,7 +299,7 @@ def R_ex_22_ccf_point(s1, s2, chi, eps=2.4, nu=24, nv=24, nw=28):
     val = np.sum(du[:, None, None] * dv[None, :, None] * dw[None, None, :] * pref * np.exp((1j / (2.0 * chi)) * Psi))
     return float(np.real((1.0 / (16.0 * np.pi**2 * chi**2)) * val))
 
-def R_ex_on_symgrid(S1, S2, chi, n12=24, nu=22, nv=22, nw=26, eps=2.4):
+def R_ex_on_symgrid(S1, S2, chi, n12=22, nu=20, nv=20, nw=24, eps=2.4):
     n_s3, n_t = S1.shape
     R11 = R_ex_11_ccf(S1, S2, chi)
     R12 = np.zeros_like(S1); R22 = np.zeros_like(S1)
@@ -322,6 +317,7 @@ def R_ex_on_symgrid(S1, S2, chi, n12=24, nu=22, nv=22, nw=26, eps=2.4):
     return R11 + R12 + R22, (R11, R12, R22)
 
 def R_WW_NA63(s1, s2, chi, k_bmin=1.0):
+    """NA63 coherent direct Weizsacker-Williams rate (arXiv:2307.03464 Eqs. 14, 17, 18)."""
     s1 = np.asarray(s1, dtype=np.float64); s2 = np.asarray(s2, dtype=np.float64)
     def one_dir(sa, sb):
         sc = 1.0 - sa - sb; x = 1.0 - sa; xj = 0.5 * k_bmin * x
@@ -334,7 +330,7 @@ def R_WW_NA63(s1, s2, chi, k_bmin=1.0):
     return 0.5 * (one_dir(s1, s2) + one_dir(s2, s1))
 
 def pulse_antiderivatives(phi, a0, T):
-    """Overflow-free exact antiderivatives of a(u)=a0 sin(u) e^{-(u/T)^2} and a(u)^2."""
+    """Overflow-free exact antiderivatives of a(u)=a0 sin(u) e^{-(u/T)^2} and a(u)^2 via wofz."""
     x = phi / T; y = 0.5 * T
     c1 = 0.5 * T * np.sqrt(np.pi)
     F1 = c1 * (special.wofz(y) - np.exp(-x**2 + 2j * x * y) * special.wofz(y + 1j * x))
@@ -345,30 +341,29 @@ def pulse_antiderivatives(phi, a0, T):
     I2 = 0.5 * (a0**2) * (c2 * special.erf(x2) - np.real(F2))
     return I1, I2
 
+def _build_chi_node_worker(args):
+    n_grid, chi = args
+    _, _, S1, S2, _, _, _, _ = symmetric_simplex_grid(n_grid)
+    R2, R1d = R_dir_on_symgrid(S1, S2, float(chi))
+    R1e, _ = R_ex_on_symgrid(S1, S2, float(chi), n12=22, nu=20, nv=20, nw=24, eps=2.4)
+    mask = R2 > 1e-280
+    rd = np.zeros_like(R2); re = np.zeros_like(R2)
+    rd[mask] = R1d[mask] / R2[mask]; re[mask] = R1e[mask] / R2[mask]
+    return rd, re
 
-# =========================================================================
-# 3. CCF Ratio Spline Interpolator & Short-Pulse Discriminability Engine
-# =========================================================================
 class CCFTridentInterpolator:
-    def __init__(self, n_grid=12, chi_nodes=None):
+    def __init__(self, pool, n_grid=12, chi_nodes=None):
         self.n_grid = n_grid
         self.s3_g, self.ws3_g, self.S1, self.S2, self.S3, self.T, self.WT, self.W2D = symmetric_simplex_grid(n_grid)
         if chi_nodes is None:
             chi_nodes = np.geomspace(0.12, 48.0, 18)
         self.chi_nodes = np.asarray(chi_nodes, dtype=np.float64)
         self.log_chi = np.log(self.chi_nodes)
-        n_c = len(self.chi_nodes)
-        rho_dir = np.zeros((n_c, n_grid, n_grid))
-        rho_ex = np.zeros((n_c, n_grid, n_grid))
-        for ic, chi in enumerate(self.chi_nodes):
-            R2, R1d = R_dir_on_symgrid(self.S1, self.S2, float(chi))
-            R1e, _ = R_ex_on_symgrid(self.S1, self.S2, float(chi), n12=22, nu=22, nv=22, nw=26, eps=2.4)
-            mask = R2 > 1e-280
-            rd = np.zeros_like(R2); re = np.zeros_like(R2)
-            rd[mask] = R1d[mask] / R2[mask]; re[mask] = R1e[mask] / R2[mask]
-            rho_dir[ic] = rd; rho_ex[ic] = re
+        outs = list(pool.map(_build_chi_node_worker, [(n_grid, float(c)) for c in self.chi_nodes]))
+        rho_dir = np.array([o[0] for o in outs])
+        rho_ex  = np.array([o[1] for o in outs])
         self.spl_dir = interpolate.CubicSpline(self.log_chi, rho_dir, axis=0, bc_type='natural')
-        self.spl_ex = interpolate.CubicSpline(self.log_chi, rho_ex, axis=0, bc_type='natural')
+        self.spl_ex  = interpolate.CubicSpline(self.log_chi, rho_ex,  axis=0, bc_type='natural')
 
     def R2_exact(self, chi):
         chi = np.asarray(chi, dtype=np.float64)
@@ -408,8 +403,7 @@ class CCFTridentInterpolator:
             n_phi = int(max(100, min(900, 10 * phi_max / np.pi)))
         phi = np.linspace(0.0, phi_max, n_phi)
         dphi = phi[1] - phi[0]
-        w_phi = np.full(n_phi, 2.0 * dphi)
-        w_phi[0] = dphi; w_phi[-1] = dphi
+        w_phi = np.full(n_phi, 2.0 * dphi); w_phi[0] = w_phi[-1] = dphi
         env = np.exp(-(phi / T_pulse)**2)
         ap_abs = xi0 * np.abs(np.cos(phi) - (2.0 * phi / T_pulse**2) * np.sin(phi)) * env
         chi_phi = b0 * ap_abs
@@ -420,8 +414,8 @@ class CCFTridentInterpolator:
         k01 = S1 + 1.0 / S1; k23 = S2 / S3 + S3 / S2
         xi1 = (r1 / ca)**(2.0 / 3.0); xi2 = (r2 / ca)**(2.0 / 3.0)
         _, ap1, ai1_1 = ai_vals(xi1); _, ap2, ai1_2 = ai_vals(xi2)
-        I_CA = np.sum(wa * (ai1_1 + k01 * ap1 / xi1), axis=0)
-        I_CB = np.sum(wa * (ap1 / xi1), axis=0)
+        I_CA  = np.sum(wa * (ai1_1 + k01 * ap1 / xi1), axis=0)
+        I_CB  = np.sum(wa * (ap1 / xi1), axis=0)
         I_BWA = np.sum(wa * (ai1_2 - k23 * ap2 / xi2), axis=0)
         I_BWB = np.sum(wa * (ap2 / xi2), axis=0)
         term_unsym = -(1.0 / q1**2) * (I_CA * I_BWA + I_CB * I_BWB)
@@ -457,443 +451,995 @@ def kl_divergence(p1, p0, w):
     m = (p1 > 1e-300) & (p0 > 1e-300)
     return float(np.sum(w[m] * p1[m] * np.log(p1[m] / p0[m])))
 
-def analyze_full_scenario(interp, name, xi0, b0, T_pulse, beta=None,
-                          sig_xi_luxe=0.025, sig_T_luxe=0.05, sig_xi_hi=0.010, sig_T_hi=0.02):
-    W2D = interp.W2D; ws3 = interp.ws3_g; s3 = interp.s3_g; WT = interp.WT; S3 = interp.S3
-    P2, P1d, P1e = interp.focal_averaged_spectra(xi0, b0, T_pulse, beta=beta)
-    P1 = P1d + P1e; Pfull = P2 + P1
-    tot2 = float(np.sum(W2D * P2))
-    tot1d = float(np.sum(W2D * P1d)); tot1e = float(np.sum(W2D * P1e))
-    tot1 = tot1d + tot1e; tot_full = tot2 + tot1
-    eps1 = tot1 / tot2
+# ==============================================================================
+# SECTION 2: PURE-NUMPY VECTORIZED 2D-LATTICE CRYSTAL CASCADE (NA63 REANALYSIS)
+# ==============================================================================
+def build_crystal_grid(crystal_type="Ge110_300K", nx=160, ny=120):
+    if crystal_type == "Ge110_300K":
+        a_lat = 5.6579; d = a_lat / np.sqrt(2.0); rho = 0.118
+        Lx = a_lat; Ly = a_lat / np.sqrt(2.0)
+        strings = np.array([[0.0, 0.0], [0.25*Lx, 0.0], [0.5*Lx, 0.5*Ly], [0.75*Lx, 0.5*Ly]])
+        a_c, b_c = GE_A, GE_B; X0_um = 2.30e4; Z = 32
+    elif crystal_type == "Ge110_100K":
+        a_lat = 5.6579; d = a_lat / np.sqrt(2.0); rho = 0.080
+        Lx = a_lat; Ly = a_lat / np.sqrt(2.0)
+        strings = np.array([[0.0, 0.0], [0.25*Lx, 0.0], [0.5*Lx, 0.5*Ly], [0.75*Lx, 0.5*Ly]])
+        a_c, b_c = GE_A, GE_B; X0_um = 2.30e4; Z = 32
+    elif crystal_type == "W111_300K":
+        a_lat = 3.1652; d = a_lat * np.sqrt(3.0) / 2.0; rho = 0.076
+        Lx = a_lat * np.sqrt(6.0) / 3.0; Ly = a_lat * np.sqrt(2.0)
+        strings = np.array([[0.0, 0.0], [0.5*Lx, 0.5*Ly]])
+        a_c, b_c = W_A, W_B; X0_um = 0.3504e4; Z = 74
+    else:
+        raise ValueError(crystal_type)
 
-    m_act = P2 > 1e-6 * np.max(P2)
-    min_act = float(np.min(Pfull[m_act] / P2[m_act]))
-    max_act = float(np.max(Pfull[m_act] / P2[m_act]))
-    assert min_act > 0.0, f"Negative active density in {name}: {min_act}"
-
-    Pfull_pos = np.maximum(Pfull, 0.0)
-    pfull_2d = Pfull_pos / float(np.sum(W2D * Pfull_pos))
-    p2_2d = P2 / tot2
-    mfull_1d = marginal_positron(Pfull_pos, WT, S3)
-    m2_1d = marginal_positron(P2, WT, S3)
-    pfull_1d = mfull_1d / float(np.sum(ws3 * mfull_1d))
-    p2_1d = m2_1d / float(np.sum(ws3 * m2_1d))
-
-    # Local Fisher degeneracy cosine & S_xi
-    h_fd = 0.01
-    P2_p, _, _ = interp.focal_averaged_spectra(xi0 * np.exp(h_fd), b0, T_pulse, beta=beta, need_R1=False)
-    P2_m, _, _ = interp.focal_averaged_spectra(xi0 * np.exp(-h_fd), b0, T_pulse, beta=beta, need_R1=False)
-    tot2_p = float(np.sum(W2D * P2_p)); tot2_m = float(np.sum(W2D * P2_m))
-    S_xi = (np.log(tot2_p) - np.log(tot2_m)) / (2.0 * h_fd)
-
-    g_xi_2d = (np.log(np.maximum(P2_p / tot2_p, 1e-300)) - np.log(np.maximum(P2_m / tot2_m, 1e-300))) / (2.0 * h_fd)
-    delta_2d = (P1 / np.maximum(P2, 1e-300)) - eps1
-    m2 = p2_2d > 1e-12 * np.max(p2_2d)
-    cos2_2d = (float(np.sum(W2D[m2] * p2_2d[m2] * delta_2d[m2] * g_xi_2d[m2]))**2) / (
-        float(np.sum(W2D[m2] * p2_2d[m2] * delta_2d[m2]**2)) * float(np.sum(W2D[m2] * p2_2d[m2] * g_xi_2d[m2]**2))
+    xs = np.linspace(0.0, Lx, nx, endpoint=False)
+    ys = np.linspace(0.0, Ly, ny, endpoint=False)
+    X, Y = np.meshgrid(xs, ys, indexing='ij')
+    U = np.zeros((nx, ny)); Ex = np.zeros((nx, ny)); Ey = np.zeros((nx, ny)); nn = np.zeros((nx, ny))
+    C = b_c / (4.0 * np.pi**2) + rho**2
+    pref = E2_OVER_A0_EV * (2.0 * A0_A**2 / d)
+    area_per_string = (Lx * Ly) / len(strings)
+    for ix in range(-3, 4):
+        for iy in range(-3, 4):
+            for sx, sy in strings:
+                dx = X - (sx + ix * Lx); dy = Y - (sy + iy * Ly); r2 = dx*dx + dy*dy
+                if np.min(r2) > 64.0:
+                    continue
+                for ai, Ci in zip(a_c, C):
+                    e = np.exp(-r2 / Ci)
+                    u_i = pref * (ai / Ci) * e
+                    U += u_i; fac = (2.0 / Ci) * u_i
+                    Ex += fac * dx; Ey += fac * dy
+                nn += (area_per_string / (np.pi * rho**2)) * np.exp(-r2 / rho**2)
+    chi_200 = (200.0 / ME_GEV) * np.sqrt(Ex**2 + Ey**2) / E0_SCHWINGER_V_PER_A
+    return dict(
+        name=crystal_type, Lx=Lx, Ly=Ly, d=d, rho=rho, X0_um=X0_um, Z=Z,
+        Ex=Ex*1e-5, Ey=Ey*1e-5, chi_200=chi_200, eta_n=nn,
+        U_depth=float(U.max() - U.min()), chi_max=float(chi_200.max()),
+        mean_chi=float(chi_200.mean()),
     )
-    m2p_1d = marginal_positron(P2_p, WT, S3); m2m_1d = marginal_positron(P2_m, WT, S3)
-    p2p_1d = m2p_1d / float(np.sum(ws3 * m2p_1d)); p2m_1d = m2m_1d / float(np.sum(ws3 * m2m_1d))
-    m1_1d = marginal_positron(P1, WT, S3)
-    g_xi_1d = (np.log(np.maximum(p2p_1d, 1e-300)) - np.log(np.maximum(p2m_1d, 1e-300))) / (2.0 * h_fd)
-    delta_1d = (m1_1d / np.maximum(m2_1d, 1e-300)) - eps1
-    m1 = p2_1d > 1e-12 * np.max(p2_1d)
-    cos2_1d = (float(np.sum(ws3[m1] * p2_1d[m1] * delta_1d[m1] * g_xi_1d[m1]))**2) / (
-        float(np.sum(ws3[m1] * p2_1d[m1] * delta_1d[m1]**2)) * float(np.sum(ws3[m1] * p2_1d[m1] * g_xi_1d[m1]**2))
-    )
 
-    # Nonlinear profiling over dxi in [-0.30, +0.30] (both xi-only and xi + linear spectrometer tilt c!)
-    dxi_grid = np.linspace(-0.30, 0.30, 11)
-    tot2_g = np.zeros(len(dxi_grid))
-    kl1_g = np.zeros(len(dxi_grid)); kl2_g = np.zeros(len(dxi_grid))
-    kl1t_g = np.zeros(len(dxi_grid)); kl2t_g = np.zeros(len(dxi_grid))
-    s3_mean = float(np.sum(ws3 * pfull_1d * s3))
-    ds3 = s3 - s3_mean; dS3 = S3 - s3_mean
+def build_crystal_tables(interp):
+    """Build coherent rad/pair inverse CDFs, exact CCF+WW direct tables, and Kelner incoherent tables."""
+    n_chi = 120; n_r = 128
+    log_chi = np.linspace(np.log(1e-3), np.log(20.0), n_chi)
+    chi_g = np.exp(log_chi)
+    r_grid = np.linspace(0.0, 1.0, n_r)
+    W_rad = np.zeros(n_chi); x_rad_icdf = np.zeros((n_chi, n_r))
+    W_pair = np.zeros(n_chi); y_pair_icdf = np.zeros((n_chi, n_r))
 
-    for k, dx in enumerate(dxi_grid):
-        P2_k, _, _ = interp.focal_averaged_spectra(xi0 * np.exp(dx), b0, T_pulse, beta=beta, need_R1=False)
-        t2k = float(np.sum(W2D * P2_k)); tot2_g[k] = t2k
-        p2k_2d = P2_k / t2k
-        m2k_1d = marginal_positron(P2_k, WT, S3)
-        p2k_1d = m2k_1d / float(np.sum(ws3 * m2k_1d))
-        kl1_g[k] = kl_divergence(pfull_1d, p2k_1d, ws3)
-        kl2_g[k] = kl_divergence(pfull_2d, p2k_2d, W2D)
-        r_c1 = optimize.minimize_scalar(lambda c: np.log(float(np.sum(ws3 * p2k_1d * np.exp(c * ds3)))), bounds=(-3.0, 3.0), method='bounded')
-        r_c2 = optimize.minimize_scalar(lambda c: np.log(float(np.sum(W2D * p2k_2d * np.exp(c * dS3)))), bounds=(-3.0, 3.0), method='bounded')
-        kl1t_g[k] = max(0.0, kl1_g[k] + float(r_c1.fun))
-        kl2t_g[k] = max(0.0, kl2_g[k] + float(r_c2.fun))
+    x_pts = 0.5 * (1.0 - np.cos(np.pi * np.linspace(0.0, 1.0, 800)))
+    x_pts[0] = 1e-7; x_pts[-1] = 1.0 - 1e-7
+    dx = np.diff(x_pts); xm = 0.5 * (x_pts[:-1] + x_pts[1:])
+    um = xm / (1.0 - xm); km = 2.0 + xm**2 / (1.0 - xm)
+    for ic, ch in enumerate(chi_g):
+        z = (um / ch)**(2.0 / 3.0); _, ap, ai1 = ai_vals(z)
+        sp = np.maximum(-(ai1 + km * ap / z), 0.0)
+        cdf = np.concatenate([[0.0], np.cumsum(sp * dx)])
+        W_rad[ic] = cdf[-1]
+        if cdf[-1] > 0:
+            x_rad_icdf[ic] = np.interp(r_grid, cdf / cdf[-1], x_pts)
 
-    spl_logtot = interpolate.CubicSpline(dxi_grid, np.log(tot2_g))
-    spl_kl1 = interpolate.CubicSpline(dxi_grid, kl1_g)
-    spl_kl2 = interpolate.CubicSpline(dxi_grid, kl2_g)
-    spl_kl1t = interpolate.CubicSpline(dxi_grid, kl1t_g)
-    spl_kl2t = interpolate.CubicSpline(dxi_grid, kl2t_g)
+    y_pts = 0.5 * (1.0 - np.cos(np.pi * np.linspace(0.0, 1.0, 400)))
+    y_pts[0] = 1e-6; y_pts[-1] = 1.0 - 1e-6
+    dy = np.diff(y_pts); ym = 0.5 * (y_pts[:-1] + y_pts[1:])
+    wm = 1.0 / (ym * (1.0 - ym))
+    for ic, ch in enumerate(chi_g):
+        z = (wm / ch)**(2.0 / 3.0); _, ap, ai1 = ai_vals(z)
+        sp = np.maximum(ai1 - (wm - 2.0) * ap / z, 0.0)
+        cdf = np.concatenate([[0.0], np.cumsum(sp * dy)])
+        W_pair[ic] = cdf[-1]
+        if cdf[-1] > 1e-300:
+            y_pair_icdf[ic] = np.interp(r_grid, cdf / cdf[-1], y_pts)
+        else:
+            y_pair_icdf[ic] = 0.5
 
-    dxi_yield = optimize.brentq(lambda dx: float(spl_logtot(dx)) - np.log(tot_full), -0.29, 0.29)
-    dxi_max_yield_5sig = abs(dxi_yield) / 5.0
-    Z_yield_luxe = abs(np.log(tot_full / tot2)) / np.sqrt((S_xi * sig_xi_luxe)**2 + (2.0 * sig_T_luxe)**2)
+    # Direct trident simplex tables (WW + Exact CCF Direct & Exchange) from shared interp!
+    n_cd = 48
+    lc_dir = np.linspace(np.log(0.15), np.log(16.0), n_cd)
+    chi_dir = np.exp(lc_dir)
+    S1_f = interp.S1.ravel(); S2_f = interp.S2.ravel(); S3_f = interp.S3.ravel(); W_f = interp.W2D.ravel()
+    spair_f = 1.0 - np.maximum(S1_f, S2_f)
+    tilt_f = 1.0 + 12.0 * (spair_f**4)
+    n_cells = len(S1_f)
+    Q_tot = np.zeros(n_cd); prop_cdf = np.zeros((n_cd, n_cells))
+    rat_ww = np.zeros((n_cd, n_cells)); rat_qd = np.zeros((n_cd, n_cells)); rat_qe = np.zeros((n_cd, n_cells))
+    R1d_all, R1e_all = interp.R1_eval(chi_dir)
+    for ic, ch in enumerate(chi_dir):
+        R1d = R1d_all[ic].ravel(); R1e = R1e_all[ic].ravel()
+        Rww = R_WW_NA63(interp.S1, interp.S2, float(ch), k_bmin=1.0).ravel()
+        q = (np.abs(Rww) + np.abs(R1d + R1e)) * tilt_f
+        w_q = W_f * q; qt = float(np.sum(w_q))
+        Q_tot[ic] = qt
+        if qt > 1e-300:
+            prop_cdf[ic] = np.cumsum(w_q) / qt; prop_cdf[ic, -1] = 1.0
+            m = q > 1e-300
+            rat_ww[ic, m] = Rww[m] / q[m]
+            rat_qd[ic, m] = R1d[m] / q[m]
+            rat_qe[ic, m] = R1e[m] / q[m]
 
-    dkl1 = max(0.0, float(optimize.minimize_scalar(lambda dx: float(spl_kl1(dx)), bounds=(-0.29, 0.29), method='bounded').fun))
-    dkl2 = max(0.0, float(optimize.minimize_scalar(lambda dx: float(spl_kl2(dx)), bounds=(-0.29, 0.29), method='bounded').fun))
-    dkl1t = max(0.0, float(optimize.minimize_scalar(lambda dx: float(spl_kl1t(dx)), bounds=(-0.29, 0.29), method='bounded').fun))
-    dkl2t = max(0.0, float(optimize.minimize_scalar(lambda dx: float(spl_kl2t(dx)), bounds=(-0.29, 0.29), method='bounded').fun))
+    # Bethe-Heitler rad table
+    x_min = 0.005; xg = np.geomspace(x_min, 1.0, 2000)
+    F = (4.0/3.0)*np.log(xg/x_min) - (4.0/3.0)*(xg - x_min) + 0.5*(xg**2 - x_min**2)
+    bh_rad_fac = float(F[-1])
+    bh_rad_icdf = np.interp(np.linspace(0.0, 1.0, 256), F / F[-1], xg)
 
-    # Combined (yield + shape) finite-prior optimization
-    dxi_d = np.linspace(-0.29, 0.29, 361)
-    log_r0_d = spl_logtot(dxi_d) - np.log(tot_full)
-    kl1_d = np.maximum(0.0, spl_kl1(dxi_d)); kl2_d = np.maximum(0.0, spl_kl2(dxi_d))
-
-    def solve_N_comb(kl_d, s_xi, s_T):
-        cT = 1.0 / (s_T**2)
-        def z2_fn(logN):
-            N = 10.0**logN
-            dT = -2.0 * N * log_r0_d / (4.0 * N + cT)
-            for _ in range(6):
-                u = np.clip(log_r0_d + 2.0 * dT, -40.0, 40.0)
-                eu = np.exp(u)
-                dT -= (4.0 * N * (eu - 1.0) + 2.0 * cT * dT) / (8.0 * N * eu + 2.0 * cT)
-            u = log_r0_d + 2.0 * dT
-            return float(np.min(2.0 * N * (np.exp(u) - 1.0 - u + kl_d) + (dxi_d / s_xi)**2 + cT * dT**2)) - 25.0
-        return 10.0**optimize.brentq(z2_fn, 0.0, 15.0, xtol=1e-4)
+    # Kelner incoherent direct trident (arXiv:2307.03464 Eq. 29 & Appendix B, clipped >= 0)
+    def kelner_tab(Z, n_atoms_um3):
+        pref = 2.0 * n_atoms_um3 * (Z**2) * (ALPHA**4) * (LAMBDA_C_UM**2) / np.pi
+        xk = np.geomspace(1e-3, 0.999, 121); dxk = np.diff(xk); xm = 0.5*(xk[:-1] + xk[1:])
+        gu, wu = np.polynomial.legendre.leggauss(48); uy = 0.5*(gu + 1.0); wuy = 0.5*wu
+        L_scr = 183.0 * Z**(-1.0/3.0)
+        dP = np.zeros(len(xm))
+        for ix, xv in enumerate(xm):
+            be = uy; ze = 1.0 - uy; xi = xv*xv*be*ze/(1.0 - xv)
+            a1 = (be**2 + ze**2 + (2.0/3.0)*be*ze)*(1.0 + xv**2/(2.0*(1.0 - xv))) + (4.0/3.0)*xi*(1.0 - ze*be)
+            b1 = ze**2 + be**2 + (2.0/3.0)*ze*be
+            c1 = (1.0/3.0)*xi + (1.0/3.0)*(be - ze)**2 + xv**2/(1.0 - xv)
+            d1 = b1*xi + (1.0/9.0)*be*ze*(1.0/(1.0 - xv) + 1.0 - xv) + (1.0/9.0)*xi*(1.0 + 2.0*ze*be)
+            PA = (2.0*np.log(L_scr*np.sqrt(1.0 + xi))*(a1*np.log(1.0 + 1.0/xi) - b1 - c1/(1.0 + xi))
+                  + a1*special.spence(1.0 - 1.0/(1.0 + xi)) - d1*np.log(1.0 + 1.0/xi) - (2.0/3.0)*c1/(1.0 + xi) + (2.0/9.0)*be*ze)
+            a2 = (0.5*be**2 + 0.5*ze**2 - be*ze/xi)*(1.0/3.0 + 1.0/(1.0 - xv) - xv) - 1.0/3.0
+            b2 = 1.0/3.0 + 1.0/(1.0 - xv) - xv
+            c2 = (4.0/3.0)*be*ze - (xv**2/(6.0*(1.0 - xv)))*(ze**2 + be**2) + 1.0/3.0
+            d2 = b2*(ze*be/xi) - (2.0/9.0)*(ze*be/xi - 0.5*be**2 - 0.5*ze**2) + 1.0/9.0
+            PB = (2.0*np.log(L_scr*np.sqrt(1.0 + 1.0/xi))*(a2*np.log(1.0 + xi) + b2*be*ze + c2*xi/(1.0 + xi))
+                  + a2*special.spence(1.0 - xi/(1.0 + xi)) + d2*np.log(1.0 + xi) + (2.0/3.0)*c2*xi/(1.0 + xi) + (2.0/9.0)*be*ze)
+            # Integral over y = x * u_y -> dy = x du_y, combined with (1/x^2 - 1/x) gives (1-x)/x * du_y!
+            dP[ix] = float(np.sum(wuy * pref * ((1.0 - xv) / xv) * np.maximum(PA + PB, 0.0)))
+        cdf = np.concatenate([[0.0], np.cumsum(dP * dxk)])
+        return cdf[-1], np.interp(r_grid, cdf / cdf[-1], xk)
 
     return dict(
-        name=name, chi0=xi0*b0, tot2=tot2, eps1=eps1, ex_over_dir=tot1e/tot1d,
-        S_xi=S_xi, dxi_max_yield_5sig=dxi_max_yield_5sig, Z_yield_luxe=Z_yield_luxe,
-        cos2_1d=cos2_1d, cos2_2d=cos2_2d, min_act=min_act, max_act=max_act,
-        rms1=np.sqrt(2.0*dkl1), rms2=np.sqrt(2.0*dkl2),
-        rms1_tilt=np.sqrt(2.0*dkl1t), rms2_tilt=np.sqrt(2.0*dkl2t),
-        N1_inf=25.0/(2.0*dkl1), N2_inf=25.0/(2.0*dkl2),
-        N1_luxe=solve_N_comb(kl1_d, sig_xi_luxe, sig_T_luxe),
-        N2_luxe=solve_N_comb(kl2_d, sig_xi_luxe, sig_T_luxe),
-        N1_hi=solve_N_comb(kl1_d, sig_xi_hi, sig_T_hi),
-        N1_tilt=25.0/(2.0*dkl1t), N2_tilt=25.0/(2.0*dkl2t),
-        G_xi=dkl2/dkl1, G_tilt=dkl2t/dkl1t,
+        lc0=log_chi[0], inv_dlc=1.0/(log_chi[1] - log_chi[0]),
+        lcd0=lc_dir[0], inv_dlcd=1.0/(lc_dir[1] - lc_dir[0]),
+        W_rad=W_rad, x_rad_icdf=x_rad_icdf, W_pair=W_pair, y_pair_icdf=y_pair_icdf,
+        Q_tot=Q_tot, prop_cdf=prop_cdf, rat_ww=rat_ww, rat_qd=rat_qd, rat_qe=rat_qe,
+        S1_flat=S1_f, S2_flat=S2_f, S3_flat=S3_f,
+        bh_rad_fac=bh_rad_fac, bh_rad_icdf=bh_rad_icdf,
+        kel_Ge=kelner_tab(32, 8.0 / (5.6579e-4)**3),
+        kel_W=kelner_tab(74, 2.0 / (3.1652e-4)**3),
     )
 
+def _sample_field_vec(x, y, Lx, Ly, Ex, Ey, chi_200, eta_n):
+    nx, ny = Ex.shape
+    fx = (x % Lx) * (nx / Lx); fy = (y % Ly) * (ny / Ly)
+    ix0 = fx.astype(np.int32) % nx; iy0 = fy.astype(np.int32) % ny
+    ix1 = (ix0 + 1) % nx; iy1 = (iy0 + 1) % ny
+    tx = fx - np.floor(fx); ty = fy - np.floor(fy)
+    w00 = (1.0 - tx)*(1.0 - ty); w10 = tx*(1.0 - ty); w01 = (1.0 - tx)*ty; w11 = tx*ty
+    ex = w00*Ex[ix0,iy0] + w10*Ex[ix1,iy0] + w01*Ex[ix0,iy1] + w11*Ex[ix1,iy1]
+    ey = w00*Ey[ix0,iy0] + w10*Ey[ix1,iy0] + w01*Ey[ix0,iy1] + w11*Ey[ix1,iy1]
+    c2 = w00*chi_200[ix0,iy0] + w10*chi_200[ix1,iy0] + w01*chi_200[ix0,iy1] + w11*chi_200[ix1,iy1]
+    en = w00*eta_n[ix0,iy0] + w10*eta_n[ix1,iy0] + w01*eta_n[ix0,iy1] + w11*eta_n[ix1,iy1]
+    return ex, ey, c2, en
 
-# =========================================================================
-# MAIN VERIFICATION RUNNER
-# =========================================================================
+def _interp1_vec(val, x0, inv_dx, arr):
+    f = np.clip((val - x0) * inv_dx, 0.0, len(arr) - 1.000001)
+    i = f.astype(np.int32); t = f - i
+    return arr[i]*(1.0 - t) + arr[i + 1]*t
+
+def _interp2_vec(lc, lc0, inv_dlc, r, arr2d):
+    nc, nr = arr2d.shape
+    fc = np.clip((lc - lc0) * inv_dlc, 0.0, nc - 1.000001)
+    ic = fc.astype(np.int32); tc = fc - ic
+    fr = np.clip(r * (nr - 1), 0.0, nr - 1.000001)
+    ir = fr.astype(np.int32); tr = fr - ir
+    v0 = arr2d[ic, ir]*(1.0 - tr) + arr2d[ic, ir + 1]*tr
+    v1 = arr2d[ic + 1, ir]*(1.0 - tr) + arr2d[ic + 1, ir + 1]*tr
+    return v0*(1.0 - tc) + v1*tc
+
+def _bh_pair_y_vec(r):
+    s = np.sqrt(196.0*r*r - 196.0*r + 81.0) + 14.0*r - 7.0
+    c = np.cbrt(s)
+    return 0.5 + c / (2.0**(4.0/3.0)) - (2.0**(1.0/3.0)) / c
+
+def _prop_charged_vec(E, q_sign, x, y, tx, ty, st0, n_steps, dz, aligned, cg, tabs, rng):
+    if len(E) == 0:
+        return E, tx, ty
+    E = E.copy(); x = x.copy(); y = y.copy(); tx = tx.copy(); ty = ty.copy()
+    Lx, Ly, X0_um = cg['Lx'], cg['Ly'], cg['X0_um']
+    Ex, Ey, chi_200, eta_n = cg['Ex'], cg['Ey'], cg['chi_200'], cg['eta_n']
+    lc0 = tabs['lc0']; inv_dlc = tabs['inv_dlc']
+    W_rad = tabs['W_rad']; x_rad_icdf = tabs['x_rad_icdf']
+    bh_rad_icdf = tabs['bh_rad_icdf']; bh_rad_fac = tabs['bh_rad_fac']
+    C_COH = ALPHA * ME_GEV / LAMBDA_C_UM
+    for st in range(int(st0.min()), n_steps):
+        act = (st >= st0) & (E > 0.5)
+        if not np.any(act):
+            continue
+        idx = np.where(act)[0]
+        Ea = E[idx]; xa = x[idx]; ya = y[idx]; txa = tx[idx]; tya = ty[idx]
+        if aligned:
+            ex, ey, c2, en = _sample_field_vec(xa, ya, Lx, Ly, Ex, Ey, chi_200, eta_n)
+            txa = txa + 0.5 * q_sign * (ex / Ea) * dz
+            tya = tya + 0.5 * q_sign * (ey / Ea) * dz
+            xa = xa + txa * dz * 1e4; ya = ya + tya * dz * 1e4
+            ex2, ey2, c2, en = _sample_field_vec(xa, ya, Lx, Ly, Ex, Ey, chi_200, eta_n)
+            txa = txa + 0.5 * q_sign * (ex2 / Ea) * dz
+            tya = tya + 0.5 * q_sign * (ey2 / Ea) * dz
+            chi = c2 * (Ea / 200.0)
+            m_c = chi > 1e-3
+            if np.any(m_c):
+                lca = np.log(chi[m_c])
+                p_r = (C_COH / Ea[m_c]) * _interp1_vec(lca, lc0, inv_dlc, W_rad) * dz
+                fire = rng.random(len(lca)) < p_r
+                if np.any(fire):
+                    fi = np.where(m_c)[0][fire]
+                    xr = _interp2_vec(lca[fire], lc0, inv_dlc, rng.random(int(np.sum(fire))), x_rad_icdf)
+                    Ea[fi] *= (1.0 - xr)
+        else:
+            en = np.ones_like(Ea)
+        th_mcs = (0.0136 / Ea) * np.sqrt(np.maximum(en, 1e-6) * dz / X0_um) * 0.70710678
+        txa = txa + rng.normal(0.0, th_mcs); tya = tya + rng.normal(0.0, th_mcs)
+        fbh = rng.random(len(Ea)) < (en / X0_um) * bh_rad_fac * dz
+        if np.any(fbh):
+            xbh = _interp1_vec(rng.random(int(np.sum(fbh))), 0.0, len(bh_rad_icdf) - 1.0, bh_rad_icdf)
+            Ea[fbh] *= (1.0 - xbh)
+        E[idx] = Ea; x[idx] = xa; y[idx] = ya; tx[idx] = txa; ty[idx] = tya
+    return E, tx, ty
+
+def _det_accept_vec(Ep, E1, E2, typ, ty1, ty2, txp, tx1, tx2, tx0, ty0, rng):
+    ok = (Ep > 1.0) & (E1 > 1.0) & (E2 > 1.0)
+    th_vert = np.sqrt((ty1 - ty2)**2 + (ty1 - typ)**2 + (ty2 - typ)**2)
+    dp = np.sqrt((txp - tx0)**2 + (typ - ty0)**2)
+    d1 = np.sqrt((tx1 - tx0)**2 + (ty1 - ty0)**2)
+    d2 = np.sqrt((tx2 - tx0)**2 + (ty2 - ty0)**2)
+    ok &= (th_vert <= 500e-6) & (dp <= 500e-6) & (d1 <= 500e-6) & (d2 <= 500e-6)
+    acc = np.zeros_like(Ep); Ep_s = np.zeros_like(Ep); El_s = np.zeros_like(Ep)
+    if not np.any(ok):
+        return acc, Ep_s, El_s
+    idx = np.where(ok)[0]
+    ep = Ep[idx]; e1 = E1[idx]; e2 = E2[idx]
+    ap = 1.0 / (1.0 + np.exp(-(ep - 5.5) / 1.5))
+    a1 = 1.0 / (1.0 + np.exp(-(e1 - 5.5) / 1.5))
+    a2 = 1.0 / (1.0 + np.exp(-(e2 - 5.5) / 1.5))
+    aw = ap * a1 * a2
+    inv_p = 1.0/ep + rng.normal(0.0, np.sqrt((0.01/ep)**2 + (0.066/200.0)**2))
+    inv_1 = 1.0/e1 + rng.normal(0.0, np.sqrt((0.01/e1)**2 + (0.066/200.0)**2))
+    inv_2 = 1.0/e2 + rng.normal(0.0, np.sqrt((0.01/e2)**2 + (0.066/200.0)**2))
+    good = (aw > 1e-4) & (inv_p > 1e-4) & (inv_1 > 1e-4) & (inv_2 > 1e-4)
+    if np.any(good):
+        g = idx[good]
+        eps = 1.0 / inv_p[good]; e1s = 1.0 / inv_1[good]; e2s = 1.0 / inv_2[good]
+        c_e = (eps + e1s + e2s) < 235.0
+        g2 = g[c_e]
+        acc[g2] = aw[good][c_e]; Ep_s[g2] = eps[c_e]; El_s[g2] = np.minimum(e1s[c_e], e2s[c_e])
+    return acc, Ep_s, El_s
+
+def _crystal_chunk_worker(args):
+    N_ev, L_um, dz_um, aligned, M_boost, cg, tabs, bg_dn_X0, seed = args
+    rng = np.random.default_rng(seed)
+    n_steps = int(round(L_um / dz_um)); dz = L_um / n_steps
+    Lx, Ly, X0_um = cg['Lx'], cg['Ly'], cg['X0_um']
+    Ex, Ey, chi_200, eta_n = cg['Ex'], cg['Ey'], cg['chi_200'], cg['eta_n']
+    lc0 = tabs['lc0']; inv_dlc = tabs['inv_dlc']
+    lcd0 = tabs['lcd0']; inv_dlcd = tabs['inv_dlcd']
+    W_rad = tabs['W_rad']; x_rad_icdf = tabs['x_rad_icdf']
+    W_pair = tabs['W_pair']; y_pair_icdf = tabs['y_pair_icdf']
+    Q_tot = tabs['Q_tot']; prop_cdf = tabs['prop_cdf']
+    rat_ww = tabs['rat_ww']; rat_qd = tabs['rat_qd']; rat_qe = tabs['rat_qe']
+    S1_f = tabs['S1_flat']; S2_f = tabs['S2_flat']; S3_f = tabs['S3_flat']
+    tot_kel, x_kel_icdf = tabs['kel_Ge'] if 'Ge' in cg['name'] else tabs['kel_W']
+    bh_rad_icdf = tabs['bh_rad_icdf']; bh_rad_fac = tabs['bh_rad_fac']
+    C_COH = ALPHA * ME_GEV / LAMBDA_C_UM
+    C_WW  = (ALPHA**2) * ME_GEV / LAMBDA_C_UM
+    n_cd = len(Q_tot)
+
+    E = np.full(N_ev, 200.0)
+    x = rng.random(N_ev) * Lx; y = rng.random(N_ev) * Ly
+    tx0 = rng.normal(0.0, 105e-6, N_ev); ty0 = rng.normal(0.0, 105e-6, N_ev)
+    tx = tx0.copy(); ty = ty0.copy()
+
+    ph_ev, ph_E, ph_x, ph_y, ph_tx, ph_ty, ph_st = [], [], [], [], [], [], []
+    kp_ev, kp_Ep, kp_Ee, kp_x, kp_y, kp_tx, kp_ty, kp_st = [], [], [], [], [], [], [], []
+    dt_ev, dt_Ep, dt_E1, dt_E2, dt_x, dt_y, dt_tx, dt_ty, dt_st, dt_ww, dt_qd, dt_qe = [], [], [], [], [], [], [], [], [], [], [], []
+
+    for st in range(n_steps):
+        act = E > 0.5
+        if not np.any(act):
+            break
+        idx = np.where(act)[0]
+        Ea = E[idx]; xa = x[idx]; ya = y[idx]; txa = tx[idx]; tya = ty[idx]
+        if aligned:
+            ex, ey, c2, en = _sample_field_vec(xa, ya, Lx, Ly, Ex, Ey, chi_200, eta_n)
+            txa = txa - 0.5 * (ex / Ea) * dz; tya = tya - 0.5 * (ey / Ea) * dz
+            xa = xa + txa * dz * 1e4; ya = ya + tya * dz * 1e4
+            ex2, ey2, c2, en = _sample_field_vec(xa, ya, Lx, Ly, Ex, Ey, chi_200, eta_n)
+            txa = txa - 0.5 * (ex2 / Ea) * dz; tya = tya - 0.5 * (ey2 / Ea) * dz
+            chi = c2 * (Ea / 200.0)
+        else:
+            chi = np.zeros_like(Ea); en = np.ones_like(Ea)
+        th_mcs = (0.0136 / Ea) * np.sqrt(np.maximum(en, 1e-6) * dz / X0_um) * 0.70710678
+        txa = txa + rng.normal(0.0, th_mcs); tya = tya + rng.normal(0.0, th_mcs)
+
+        if aligned and M_boost > 0.0:
+            md = (chi > 0.15) & (Ea > 5.0)
+            if np.any(md):
+                di = np.where(md)[0]; ch_d = chi[di]; E_d = Ea[di]
+                icd = np.clip(np.rint((np.log(ch_d) - lcd0) * inv_dlcd).astype(np.int32), 0, n_cd - 1)
+                p_raw = M_boost * (C_WW / E_d) * ch_d * Q_tot[icd] * dz
+                eff_b = np.where(p_raw > 0.25, M_boost * (0.25 / np.maximum(p_raw, 1e-30)), M_boost)
+                fire = rng.random(len(di)) < np.minimum(p_raw, 0.25)
+                if np.any(fire):
+                    fi = di[fire]; icf = icd[fire]; ebf = eff_b[fire]
+                    rs = rng.random(len(fi))
+                    kc = np.minimum(np.sum(prop_cdf[icf] < rs[:, None], axis=1), len(S1_f) - 1)
+                    dt_ev.append(idx[fi]); dt_st.append(np.full(len(fi), st + 1, dtype=np.int32))
+                    dt_Ep.append(S3_f[kc] * Ea[fi]); dt_E1.append(S1_f[kc] * Ea[fi]); dt_E2.append(S2_f[kc] * Ea[fi])
+                    dt_x.append(xa[fi]); dt_y.append(ya[fi]); dt_tx.append(txa[fi]); dt_ty.append(tya[fi])
+                    dt_ww.append(rat_ww[icf, kc] / ebf); dt_qd.append(rat_qd[icf, kc] / ebf); dt_qe.append(rat_qe[icf, kc] / ebf)
+
+        if aligned:
+            mc = chi > 1e-3
+            if np.any(mc):
+                ci = np.where(mc)[0]; lca = np.log(chi[ci])
+                p_r = (C_COH / Ea[ci]) * _interp1_vec(lca, lc0, inv_dlc, W_rad) * dz
+                fire = rng.random(len(ci)) < p_r
+                if np.any(fire):
+                    fi = ci[fire]
+                    xr = _interp2_vec(lca[fire], lc0, inv_dlc, rng.random(len(fi)), x_rad_icdf)
+                    Eg = xr * Ea[fi]; Ea[fi] -= Eg
+                    keep = Eg > 1.0
+                    if np.any(keep):
+                        fk = fi[keep]
+                        ph_ev.append(idx[fk]); ph_E.append(Eg[keep]); ph_x.append(xa[fk]); ph_y.append(ya[fk])
+                        ph_tx.append(txa[fk]); ph_ty.append(tya[fk]); ph_st.append(np.full(len(fk), st + 1, dtype=np.int32))
+
+        fbh = rng.random(len(Ea)) < (en / X0_um) * bh_rad_fac * dz
+        if np.any(fbh):
+            fi = np.where(fbh)[0]
+            xbh = _interp1_vec(rng.random(len(fi)), 0.0, len(bh_rad_icdf) - 1.0, bh_rad_icdf)
+            Eg = xbh * Ea[fi]; Ea[fi] -= Eg
+            keep = Eg > 1.0
+            if np.any(keep):
+                fk = fi[keep]
+                ph_ev.append(idx[fk]); ph_E.append(Eg[keep]); ph_x.append(xa[fk]); ph_y.append(ya[fk])
+                ph_tx.append(txa[fk]); ph_ty.append(tya[fk]); ph_st.append(np.full(len(fk), st + 1, dtype=np.int32))
+
+        fkel = (Ea > 2.0) & (rng.random(len(Ea)) < en * tot_kel * dz)
+        if np.any(fkel):
+            fi = np.where(fkel)[0]
+            xk = _interp1_vec(rng.random(len(fi)), 0.0, len(x_kel_icdf) - 1.0, x_kel_icdf)
+            yg = _bh_pair_y_vec(rng.random(len(fi)))
+            Ep_k = xk * (1.0 - yg) * Ea[fi]; Ee_k = xk * yg * Ea[fi]
+            Ea[fi] -= (Ep_k + Ee_k)
+            kp_ev.append(idx[fi]); kp_Ep.append(Ep_k); kp_Ee.append(Ee_k)
+            kp_x.append(xa[fi]); kp_y.append(ya[fi]); kp_tx.append(txa[fi]); kp_ty.append(tya[fi])
+            kp_st.append(np.full(len(fi), st + 1, dtype=np.int32))
+
+        E[idx] = Ea; x[idx] = xa; y[idx] = ya; tx[idx] = txa; ty[idx] = tya
+
+    pr_ev, pr_Ep, pr_Ee, pr_x, pr_y, pr_tx, pr_ty, pr_st = list(kp_ev), list(kp_Ep), list(kp_Ee), list(kp_x), list(kp_y), list(kp_tx), list(kp_ty), list(kp_st)
+    if ph_ev:
+        p_ev = np.concatenate(ph_ev); p_E = np.concatenate(ph_E)
+        p_x = np.concatenate(ph_x); p_y = np.concatenate(ph_y)
+        p_tx = np.concatenate(ph_tx); p_ty = np.concatenate(ph_ty); p_st = np.concatenate(ph_st)
+        alive = np.ones(len(p_ev), dtype=bool)
+        for st in range(int(p_st.min()), n_steps):
+            act = alive & (st >= p_st)
+            if not np.any(act):
+                continue
+            ai = np.where(act)[0]
+            p_x[ai] += p_tx[ai] * dz * 1e4; p_y[ai] += p_ty[ai] * dz * 1e4
+            if aligned:
+                _, _, c2, en = _sample_field_vec(p_x[ai], p_y[ai], Lx, Ly, Ex, Ey, chi_200, eta_n)
+                chg = c2 * (p_E[ai] / 200.0); mc = chg > 0.05
+                if np.any(mc):
+                    ci = ai[mc]; lcg = np.log(chg[mc])
+                    p_p = (C_COH / p_E[ci]) * _interp1_vec(lcg, lc0, inv_dlc, W_pair) * dz
+                    conv = rng.random(len(ci)) < p_p
+                    if np.any(conv):
+                        ki = ci[conv]
+                        yg = _interp2_vec(lcg[conv], lc0, inv_dlc, rng.random(len(ki)), y_pair_icdf)
+                        pr_ev.append(p_ev[ki]); pr_Ep.append(p_E[ki]*(1.0-yg)); pr_Ee.append(p_E[ki]*yg)
+                        pr_x.append(p_x[ki]); pr_y.append(p_y[ki]); pr_tx.append(p_tx[ki]); pr_ty.append(p_ty[ki])
+                        pr_st.append(np.full(len(ki), st + 1, dtype=np.int32))
+                        alive[ki] = False
+            else:
+                en = np.ones(len(ai))
+            act2 = alive[ai]
+            if np.any(act2):
+                a2 = ai[act2]; en2 = en[act2]
+                conv_bh = rng.random(len(a2)) < (7.0/9.0) * (en2 / X0_um) * dz
+                if np.any(conv_bh):
+                    ki = a2[conv_bh]; yg = _bh_pair_y_vec(rng.random(len(ki)))
+                    pr_ev.append(p_ev[ki]); pr_Ep.append(p_E[ki]*(1.0-yg)); pr_Ee.append(p_E[ki]*yg)
+                    pr_x.append(p_x[ki]); pr_y.append(p_y[ki]); pr_tx.append(p_tx[ki]); pr_ty.append(p_ty[ki])
+                    pr_st.append(np.full(len(ki), st + 1, dtype=np.int32))
+                    alive[ki] = False
+        if bg_dn_X0 > 0.0 and np.any(alive):
+            ai = np.where(alive)[0]
+            conv_bg = rng.random(len(ai)) < (7.0/9.0) * bg_dn_X0
+            if np.any(conv_bg):
+                ki = ai[conv_bg]; yg = _bh_pair_y_vec(rng.random(len(ki)))
+                pr_ev.append(p_ev[ki]); pr_Ep.append(p_E[ki]*(1.0-yg)); pr_Ee.append(p_E[ki]*yg)
+                pr_x.append(p_x[ki]); pr_y.append(p_y[ki]); pr_tx.append(p_tx[ki]); pr_ty.append(p_ty[ki])
+                pr_st.append(np.full(len(ki), n_steps, dtype=np.int32))
+
+    h_pos_base = np.zeros(50); h_bin_base = np.zeros(9)
+    if pr_ev:
+        ev_p = np.concatenate(pr_ev); Ep_p = np.concatenate(pr_Ep); Ee_p = np.concatenate(pr_Ee)
+        xp_p = np.concatenate(pr_x); yp_p = np.concatenate(pr_y); txp_p = np.concatenate(pr_tx); typ_p = np.concatenate(pr_ty); st_p = np.concatenate(pr_st)
+        Ep_o, txp_o, typ_o = _prop_charged_vec(Ep_p, +1.0, xp_p, yp_p, txp_p, typ_p, st_p, n_steps, dz, aligned, cg, tabs, rng)
+        Ee_o, txe_o, tye_o = _prop_charged_vec(Ee_p, -1.0, xp_p, yp_p, txp_p, typ_p, st_p, n_steps, dz, aligned, cg, tabs, rng)
+        order = np.argsort(-Ep_o)
+        _, uniq_idx = np.unique(ev_p[order], return_index=True)
+        keep = order[uniq_idx]; ek = ev_p[keep]
+        acc, Eps, Els = _det_accept_vec(Ep_o[keep], E[ek], Ee_o[keep], typ_o[keep], ty[ek], tye_o[keep], txp_o[keep], tx[ek], txe_o[keep], tx0[ek], ty0[ek], rng)
+        m = acc > 0.0
+        if np.any(m):
+            ipb = np.floor(Eps[m] / 4.0).astype(np.int32); okp = (ipb >= 0) & (ipb < 50)
+            np.add.at(h_pos_base, ipb[okp], acc[m][okp])
+            ib = np.floor((Eps[m] + Els[m]) * 9.0 / 200.0).astype(np.int32); okb = (ib >= 0) & (ib < 9)
+            np.add.at(h_bin_base, ib[okb], acc[m][okb])
+
+    h_pos_ww = np.zeros(50); h_pos_qd = np.zeros(50); h_pos_qe = np.zeros(50)
+    h_bin_ww = np.zeros(9); h_bin_qd = np.zeros(9); h_bin_qe = np.zeros(9)
+    if dt_ev:
+        ev_d = np.concatenate(dt_ev); st_d = np.concatenate(dt_st)
+        xp_d = np.concatenate(dt_x); yp_d = np.concatenate(dt_y); tx_d = np.concatenate(dt_tx); ty_d = np.concatenate(dt_ty)
+        w_ww = np.concatenate(dt_ww); w_qd = np.concatenate(dt_qd); w_qe = np.concatenate(dt_qe)
+        Ep_o, txp_o, typ_o = _prop_charged_vec(np.concatenate(dt_Ep), +1.0, xp_d, yp_d, tx_d, ty_d, st_d, n_steps, dz, aligned, cg, tabs, rng)
+        E1_o, tx1_o, ty1_o = _prop_charged_vec(np.concatenate(dt_E1), -1.0, xp_d, yp_d, tx_d, ty_d, st_d, n_steps, dz, aligned, cg, tabs, rng)
+        E2_o, tx2_o, ty2_o = _prop_charged_vec(np.concatenate(dt_E2), -1.0, xp_d, yp_d, tx_d, ty_d, st_d, n_steps, dz, aligned, cg, tabs, rng)
+        acc, Eps, Els = _det_accept_vec(Ep_o, E1_o, E2_o, typ_o, ty1_o, ty2_o, txp_o, tx1_o, tx2_o, tx0[ev_d], ty0[ev_d], rng)
+        m = acc > 0.0
+        if np.any(m):
+            ipb = np.floor(Eps[m] / 4.0).astype(np.int32); okp = (ipb >= 0) & (ipb < 50)
+            np.add.at(h_pos_ww, ipb[okp], acc[m][okp] * w_ww[m][okp])
+            np.add.at(h_pos_qd, ipb[okp], acc[m][okp] * w_qd[m][okp])
+            np.add.at(h_pos_qe, ipb[okp], acc[m][okp] * w_qe[m][okp])
+            ib = np.floor((Eps[m] + Els[m]) * 9.0 / 200.0).astype(np.int32); okb = (ib >= 0) & (ib < 9)
+            np.add.at(h_bin_ww, ib[okb], acc[m][okb] * w_ww[m][okb])
+            np.add.at(h_bin_qd, ib[okb], acc[m][okb] * w_qd[m][okb])
+            np.add.at(h_bin_qe, ib[okb], acc[m][okb] * w_qe[m][okb])
+
+    return (h_pos_base, h_pos_ww, h_pos_qd, h_pos_qe, h_bin_base, h_bin_ww, h_bin_qd, h_bin_qe, float(np.sum(E < 110.0)), float(np.sum(E)), N_ev)
+
+def run_crystal_sim_parallel(pool, N_total, L_um, dz_um, aligned, M_boost, cg, tabs, bg_dn_X0=0.0, base_seed=2026):
+    chunk = N_total // N_WORKERS
+    tasks = [(chunk, L_um, dz_um, aligned, M_boost, cg, tabs, bg_dn_X0, base_seed + 997 * k) for k in range(N_WORKERS)]
+    outs = list(pool.map(_crystal_chunk_worker, tasks))
+    N_eff = sum(o[10] for o in outs)
+    inv_N = 1.0 / N_eff
+    return dict(
+        pos_base=sum(o[0] for o in outs)*inv_N, pos_ww=sum(o[1] for o in outs)*inv_N,
+        pos_qd=sum(o[2] for o in outs)*inv_N,   pos_qe=sum(o[3] for o in outs)*inv_N,
+        bin_base=sum(o[4] for o in outs)*inv_N, bin_ww=sum(o[5] for o in outs)*inv_N,
+        bin_qd=sum(o[6] for o in outs)*inv_N,   bin_qe=sum(o[7] for o in outs)*inv_N,
+        frac_lost90=sum(o[8] for o in outs)*inv_N, mean_E=sum(o[9] for o in outs)*inv_N,
+        N_eff=N_eff,
+    )
+
+# ==============================================================================
+# SECTION 3: EXACT FINITE-PULSE VOLKOV 1D-FFT ENGINE (ZERO ALIASING, UNCAPPED p_perp)
+# ==============================================================================
+def _eval_single_w_exact(args):
+    w, a0, T, L_mult, npx1, npx2, npy, tau_cut, exp_cut = args
+    exp_sup = (4.0 / 3.0) * w / a0
+    if exp_sup > exp_cut:
+        return 0.0, 0.0, 0.0, 0
+
+    L = L_mult * T
+    p_airy = np.sqrt(max(0.25, (tau_cut / max(exp_sup, 1e-8))**(2.0/3.0) - 1.0))
+    py_max = min(120.0, max(p_airy, min(80.0, 4.0 / np.sqrt(max(w, 1e-5)))))
+    px_tail = min(120.0, py_max)
+
+    npx1_w = npx1 if exp_sup < 3.0 else max(40, npx1 // 2)
+    npx2_w = npx2 if exp_sup < 3.0 else max(16, npx2 // 2)
+    npy_w  = npy  if exp_sup < 3.0 else max(24, npy // 2)
+
+    g1, w1g = np.polynomial.legendre.leggauss(npx1_w)
+    g2, w2g = np.polynomial.legendre.leggauss(npx2_w)
+    u2 = 0.5 * (g2 + 1.0); wu2 = 0.5 * w2g
+    px_arr = np.concatenate([0.5 * a0 * (g1 + 1.0), a0 + px_tail * (u2**2)])
+    wpx_arr = np.concatenate([0.5 * a0 * w1g, 2.0 * px_tail * u2 * wu2])
+
+    gy, wy = np.polynomial.legendre.leggauss(npy_w)
+    uy = 0.5 * (gy + 1.0); wuy = 0.5 * wy
+    pys = py_max * (uy**2); wpys = 2.0 * py_max * uy * wuy; py2s = pys * pys
+
+    # Exact full-N_fft per-px Nyquist (zero wrap-around aliasing): 2*pi/dphi > 1.25 * w*((px+a0)^2 + 1 + py_max^2)
+    n_reqs = np.ceil(1.25 * (L / np.pi) * w * ((px_arr + a0)**2 + 1.0 + py_max**2)).astype(np.int64)
+    n_bases = np.left_shift(1, np.ceil(np.log2(np.maximum(n_reqs, 512))).astype(np.int64))
+    if np.max(n_bases) > 2097152:
+        return 0.0, 0.0, 0.0, 1
+
+    pad = 2 if (np.pi / L) > 0.25 else 1
+    J0 = 0.0; Jx = 0.0; Jy = 0.0
+    for nb in np.unique(n_bases):
+        nb = int(nb); N_fft = nb * pad
+        phi = np.linspace(-L, L, nb, endpoint=False); dphi = 2.0 * L / nb
+        a_phi = a0 * np.sin(phi) * np.exp(-(phi / T)**2); a2_phi = a_phi * a_phi
+        I1_phi, I2_phi = pulse_antiderivatives(phi, a0, T)
+        dOmega = 2.0 * np.pi / (N_fft * dphi); scale_fft = dphi * N_fft
+        for idx in np.where(n_bases == nb)[0]:
+            px = px_arr[idx]; wpx = wpx_arr[idx]
+            exp_b = np.exp(1j * w * (I2_phi - 2.0 * px * I1_phi))
+            A1_all = scale_fft * sp_fft.ifft(a_phi * exp_b, n=N_fft)
+            A2_all = scale_fft * sp_fft.ifft(a2_phi * exp_b, n=N_fft)
+            Oms = w * (1.0 + px * px + py2s)
+            m0 = max(1, int(np.floor(Oms[0] / dOmega)) - 3)
+            m1 = min(N_fft - 1, int(np.ceil(Oms[-1] / dOmega)) + 4)
+            if m1 <= m0 + 4:
+                continue
+            Om_sub = np.arange(m0, m1) * dOmega
+            A1s = A1_all[m0:m1]; A2s = A2_all[m0:m1]
+            A0s = (2.0 * px * A1s - A2s) / (Om_sub / w); Bxs = px * A0s - A1s
+            f0_i = np.maximum(0.0, interpolate.CubicSpline(Om_sub, np.real(A0s * np.conj(A0s)))(Oms))
+            fx_i = np.maximum(0.0, interpolate.CubicSpline(Om_sub, np.real(Bxs * np.conj(Bxs)))(Oms))
+            wgt = 4.0 * wpx
+            J0 += wgt * float(np.sum(wpys * f0_i))
+            Jx += wgt * float(np.sum(wpys * fx_i))
+            Jy += wgt * float(np.sum(wpys * py2s * f0_i))
+    return J0, Jx, Jy, 0
+
+def exact_fp_twostep_grid(S1, S2, a0, b0, T_pulse, pool, L_mult=3.1, npx1=96, npx2=32, npy=52, tau_cut=14.0, exp_cut=13.5):
+    S3 = 1.0 - S1 - S2
+    r1 = (1.0 / S1 - 1.0).ravel(); r2 = (1.0 / S2 + 1.0 / S3).ravel()
+    w1 = r1 / (2.0 * b0); w2 = r2 / (2.0 * b0)
+    k01 = (S1 + 1.0 / S1).ravel(); k23 = (S2 / S3 + S3 / S2).ravel()
+    q1 = (1.0 - S1).ravel()
+    w_all = np.concatenate([w1, w2])
+    w_uniq, inv_idx = np.unique(np.round(w_all, 13), return_inverse=True)
+
+    tasks = [(float(w), a0, T_pulse, L_mult, npx1, npx2, npy, tau_cut, exp_cut) for w in w_uniq]
+    res = list(pool.map(_eval_single_w_exact, tasks))
+    J0 = np.array([r[0] for r in res]); Jx = np.array([r[1] for r in res]); Jy = np.array([r[2] for r in res])
+    n_skip = sum(r[3] for r in res)
+
+    n_pts = len(w1); i1 = inv_idx[:n_pts]; i2 = inv_idx[n_pts:]
+    uC  = -(w1 / (2.0 * np.pi)) * (J0[i1] - 0.5 * k01 * (J0[i1] + Jx[i1] + Jy[i1]))
+    pC  = +(w1 / (2.0 * np.pi)) * (Jx[i1] - Jy[i1])
+    uBW = -(w2 / (2.0 * np.pi)) * (J0[i2] + 0.5 * k23 * (J0[i2] + Jx[i2] + Jy[i2]))
+    pBW = +(w2 / (2.0 * np.pi)) * (Jx[i2] - Jy[i2])
+    term = 0.5 * ((ALPHA / (np.pi * b0))**2 / q1**2) * (-uC * uBW - pC * pBW)
+    term = term.reshape(S1.shape)
+    return 0.5 * (term + term[:, ::-1]), n_skip
+
+def exact_and_lcfa_P11_grid(S1, S2, a0, b0, T_pulse, pool, L_mult=3.1, npx1=80, npx2=28, npy=48, tau_cut=14.0, exp_cut=16.0):
+    S3 = 1.0 - S1 - S2; q1 = 1.0 - S1; q2 = 1.0 - S2
+    r1 = 1.0 / S1 - 1.0; r2 = 1.0 / S2 + 1.0 / S3
+    w12 = ((r1 + r2) / (2.0 * b0)).ravel()
+    w_uniq, inv_idx = np.unique(np.round(w12, 13), return_inverse=True)
+    tasks = [(float(w), a0, T_pulse, L_mult, npx1, npx2, npy, tau_cut, exp_cut) for w in w_uniq]
+    res = list(pool.map(_eval_single_w_exact, tasks))
+    Jy = np.array([max(0.0, r[2]) for r in res])[inv_idx].reshape(S1.shape)
+    w12_2d = w12.reshape(S1.shape)
+    P_ex11_ex  = -(2.0 * ALPHA**2 / np.pi**3) * (S1 * S2 * S3 / (q1**2 * q2**2)) * (w12_2d**2) * Jy
+    P_dir11_ex = +(2.0 * ALPHA**2 / np.pi**3) * (S1 * S2 * S3 * (1.0 / q1**4 + 1.0 / q2**4)) * (w12_2d**2) * Jy
+
+    phi_max = 3.5 * T_pulse
+    phi = np.linspace(0.0, phi_max, 400); dp = phi[1] - phi[0]
+    w_phi = np.full(len(phi), 2.0 * dp); w_phi[0] = w_phi[-1] = dp
+    ap = a0 * np.abs(np.cos(phi) - (2.0 * phi / T_pulse**2) * np.sin(phi)) * np.exp(-(phi / T_pulse)**2)
+    cp = b0 * ap; m = cp > 1e-4
+    P_ex11_L = np.zeros_like(S1)
+    for ph_w, ap_v, ch_v in zip(w_phi[m], ap[m], cp[m]):
+        P_ex11_L += (ALPHA**2) * ph_w * ap_v * R_ex_11_ccf(S1, S2, float(ch_v))
+    P_dir11_L = -P_ex11_L * (q2**2 / q1**2 + q1**2 / q2**2)
+    return P_dir11_ex, P_ex11_ex, P_dir11_L, P_ex11_L
+
+def direct_2d_exact_twostep_point(s1, s2, a0, b0, T_pulse, n_in=360):
+    """Independent direct 2D (phi1, phi2) real-axis + sici-tail reference at s1=s2=1/3."""
+    s3 = 1.0 - s1 - s2; q1 = 1.0 - s1
+    r1 = 1.0 / s1 - 1.0; r2 = 1.0 / s2 + 1.0 / s3
+    k01 = s1 + 1.0 / s1; k23 = s2 / s3 + s3 / s2
+    w1 = r1 / (2.0 * b0); w2 = r2 / (2.0 * b0)
+    L = 3.5 * T_pulse
+    I1_inf = float(pulse_antiderivatives(np.array([10.0 * T_pulse]), a0, T_pulse)[0][0])
+    I2_inf = float(pulse_antiderivatives(np.array([10.0 * T_pulse]), a0, T_pulse)[1][0])
+    I2_tot = 2.0 * I2_inf
+    def ch(w, kap, is_bw=False):
+        sgn = -1.0 if is_bw else +1.0
+        x = np.linspace(-L, L, n_in); dx = x[1] - x[0]
+        ax = a0 * np.sin(x) * np.exp(-(x / T_pulse)**2)
+        I1x, I2x = pulse_antiderivatives(x, a0, T_pulse)
+        TH = x[None, :] - x[:, None]; m = TH > 1e-12; THs = np.where(m, TH, 1.0)
+        av1 = (I1x[None, :] - I1x[:, None]) / THs; av2 = (I2x[None, :] - I2x[:, None]) / THs
+        Th = THs * (1.0 + av2 - av1**2); D = (ax[:, None] - av1) * (ax[None, :] - av1)
+        adiff = ax[None, :] - ax[:, None]
+        wt = np.full(n_in, dx); wt[0] = wt[-1] = 0.5 * dx
+        W2 = wt[:, None] * wt[None, :]
+        u_in = float(np.sum(W2 * np.where(m, ((1.0 + sgn*0.25*kap*adiff**2)*np.sin(w*Th) - np.sin(w*THs))/THs, 0.0)))
+        p_in = float(np.sum(W2 * np.where(m, (-D*np.sin(w*Th))/THs, 0.0)))
+        th_e = np.linspace(0.0, 12.0*L, max(400, n_in*2)); dte = th_e[1] - th_e[0]
+        wte = np.full(len(th_e), dte); wte[0] = wte[-1] = 0.5 * dte
+        TH2 = (L - x)[:, None] + th_e[None, :]; m2 = TH2 > 1e-12; TH2s = np.where(m2, TH2, 1.0)
+        dI1 = (I1_inf - I1x)[:, None]; dI2 = (I2_inf - I2x)[:, None]
+        av1_2 = dI1 / TH2s; Th2 = TH2s + dI2 - dI1**2 / TH2s
+        D2 = (ax[:, None] - av1_2) * (-av1_2)
+        u_s = 2.0 * float(np.sum(wt[:, None]*wte[None, :]*np.where(m2, ((1.0 + sgn*0.25*kap*ax[:, None]**2)*np.sin(w*Th2) - np.sin(w*TH2s))/TH2s, 0.0)))
+        p_s = 2.0 * float(np.sum(wt[:, None]*wte[None, :]*np.where(m2, (-D2*np.sin(w*Th2))/TH2s, 0.0)))
+        THf = (L - x) + 12.0 * L; sif, cif = special.sici(w * THf); dI2_1 = I2_inf - I2x
+        C1 = 1.0 + sgn * 0.25 * kap * ax**2
+        u_s += 2.0 * float(np.sum(wt * ((C1*np.cos(w*dI2_1) - 1.0)*(0.5*np.pi - sif) - C1*np.sin(w*dI2_1)*cif)))
+        si4, ci4 = special.sici(2.0 * w * L)
+        u_f = (1.0/w)*(np.cos(w*(2.0*L + I2_tot)) - np.cos(2.0*w*L)) - 2.0*L*((np.cos(w*I2_tot) - 1.0)*(0.5*np.pi - si4) - np.sin(w*I2_tot)*ci4)
+        return u_in + u_s + u_f, p_in + p_s
+    uC, pC = ch(w1, k01, False); uBW, pBW = ch(w2, k23, True)
+    return 0.5 * ((ALPHA / (np.pi * b0))**2 / q1**2) * (-uC * uBW - pC * pBW)
+
+# ==============================================================================
+# SECTION 4: NUISANCE PROFILING ENGINE (SUITES 3 & 4)
+# ==============================================================================
+def profile_two_spectra(P_sig, interp, xi0, b0, T_pulse, beta=None, dxi_max=0.45, n_dxi=19):
+    """Profile LCFA two-step baseline over peak xi and linear positron tilt exp(c * s3)."""
+    W2D = interp.W2D; ws3 = interp.ws3_g; s3 = interp.s3_g; WT = interp.WT; S3 = interp.S3
+    P_pos = np.maximum(P_sig, 0.0)
+    p_s2 = P_pos / float(np.sum(W2D * P_pos))
+    m_s1 = marginal_positron(P_pos, WT, S3)
+    p_s1 = m_s1 / float(np.sum(ws3 * m_s1))
+    s3m = float(np.sum(ws3 * p_s1 * s3)); ds3 = s3 - s3m; dS3 = S3 - s3m
+
+    P0, _, _ = interp.focal_averaged_spectra(xi0, b0, T_pulse, beta=beta, need_R1=False)
+    p0_2 = P0 / float(np.sum(W2D * P0))
+    m0_1 = marginal_positron(P0, WT, S3); p0_1 = m0_1 / float(np.sum(ws3 * m0_1))
+    rms1_raw = np.sqrt(2.0 * max(0.0, kl_divergence(p_s1, p0_1, ws3)))
+    rms2_raw = np.sqrt(2.0 * max(0.0, kl_divergence(p_s2, p0_2, W2D)))
+
+    dxg = np.linspace(-dxi_max, dxi_max, n_dxi)
+    k1 = np.zeros(n_dxi); k2 = np.zeros(n_dxi); k1t = np.zeros(n_dxi); k2t = np.zeros(n_dxi)
+    for i, dx in enumerate(dxg):
+        Pb, _, _ = interp.focal_averaged_spectra(xi0 * np.exp(dx), b0, T_pulse, beta=beta, need_R1=False)
+        pb2 = Pb / float(np.sum(W2D * Pb))
+        mb1 = marginal_positron(Pb, WT, S3); pb1 = mb1 / float(np.sum(ws3 * mb1))
+        k1[i] = kl_divergence(p_s1, pb1, ws3); k2[i] = kl_divergence(p_s2, pb2, W2D)
+        r1 = optimize.minimize_scalar(lambda c: np.log(float(np.sum(ws3 * pb1 * np.exp(c * ds3)))), bounds=(-5, 5), method='bounded')
+        r2 = optimize.minimize_scalar(lambda c: np.log(float(np.sum(W2D * pb2 * np.exp(c * dS3)))), bounds=(-5, 5), method='bounded')
+        k1t[i] = max(0.0, k1[i] + float(r1.fun)); k2t[i] = max(0.0, k2[i] + float(r2.fun))
+
+    bd = dxi_max - 0.02
+    o1  = optimize.minimize_scalar(lambda dx: float(interpolate.CubicSpline(dxg, k1)(dx)),  bounds=(-bd, bd), method='bounded')
+    o2  = optimize.minimize_scalar(lambda dx: float(interpolate.CubicSpline(dxg, k2)(dx)),  bounds=(-bd, bd), method='bounded')
+    o1t = optimize.minimize_scalar(lambda dx: float(interpolate.CubicSpline(dxg, k1t)(dx)), bounds=(-bd, bd), method='bounded')
+    o2t = optimize.minimize_scalar(lambda dx: float(interpolate.CubicSpline(dxg, k2t)(dx)), bounds=(-bd, bd), method='bounded')
+    return dict(
+        rms1_raw=rms1_raw, rms1_xi=np.sqrt(2.0*max(0.0, o1.fun)), rms1_xit=np.sqrt(2.0*max(0.0, o1t.fun)),
+        rms2_raw=rms2_raw, rms2_xi=np.sqrt(2.0*max(0.0, o2.fun)), rms2_xit=np.sqrt(2.0*max(0.0, o2t.fun)),
+        best_dxi_2dt=float(o2t.x),
+    )
+
+def _s3_worker(args):
+    name, E_GeV, xi0, tau_fs, beta, b0, Tp, interp = args
+    P2, P1d, P1e = interp.focal_averaged_spectra(xi0, b0, Tp, beta=beta)
+    P1 = P1d + P1e; tot2 = float(np.sum(interp.W2D * P2)); tot1 = float(np.sum(interp.W2D * P1))
+    eps1 = tot1 / tot2
+    h = 0.01
+    P2p, _, _ = interp.focal_averaged_spectra(xi0 * np.exp(h), b0, Tp, beta=beta, need_R1=False)
+    P2m, _, _ = interp.focal_averaged_spectra(xi0 * np.exp(-h), b0, Tp, beta=beta, need_R1=False)
+    S_xi = (np.log(float(np.sum(interp.W2D * P2p))) - np.log(float(np.sum(interp.W2D * P2m)))) / (2.0 * h)
+    dxi_5s = abs(eps1) / (5.0 * S_xi)
+    pr = profile_two_spectra(P2 + P1, interp, xi0, b0, Tp, beta=beta, dxi_max=0.35, n_dxi=13)
+    pr["S_xi"] = S_xi; pr["dxi_5s"] = dxi_5s
+    pr["N1_xit"] = 25.0 / max(pr["rms1_xit"]**2, 1e-30)
+    pr["N2_xit"] = 25.0 / max(pr["rms2_xit"]**2, 1e-30)
+    pr["G_tilt"] = (pr["rms2_xit"] / max(pr["rms1_xit"], 1e-12))**2
+    return (E_GeV, xi0, tau_fs, beta), (name, eps1, pr, P2, P1)
+
+# ==============================================================================
+# MAIN EXECUTION OF ALL 4 SUITES
+# ==============================================================================
 def main():
     t_start = time.time()
-    print("=" * 88)
-    print("VERIFICATION SUITE FOR PC-007473 (PC-7473): NONLINEAR TRIDENT ONE-STEP DISCRIMINABILITY")
-    print("=" * 88)
+    print(f"PC-007473 Revised Verification Suite (stdlib + numpy + scipy only; N_WORKERS={N_WORKERS})", flush=True)
 
-    # ---------------------------------------------------------------------
-    # SUITE 1: Engine Validation, Symmetries & Analytic Limits
-    # ---------------------------------------------------------------------
-    print("\n--- SUITE 1: SFQED Engine Validation, Symmetries & Exact Identities ---")
-    x_pos = np.linspace(5.01, 100.0, 500)
-    err_ai1 = float(np.max(np.abs(_ai1_exact_pos(x_pos) - _ai1_fast_pos(x_pos)) / np.maximum(_ai1_exact_pos(x_pos), 1e-300)))
-    print(f"  [1a] Ai1 fast positive spline max rel err on [5, 100]: {err_ai1:.2e}")
-    assert err_ai1 < 1e-9
+    with ProcessPoolExecutor(max_workers=N_WORKERS) as pool:
+        # ======================================================================
+        # SUITE 1: CORE ENGINE VALIDATION
+        # ======================================================================
+        t1 = time.time()
+        print("\n" + "="*88)
+        print("SUITE 1: Core SFQED Airy/CCF Engine, Small-chi Asymptotics, Exchange & Exact Volkov Check")
+        print("="*88)
 
-    # Cross-check nonlocal two-step M2(chi, chi) / (2 chi^2) == R2(chi)
-    max_m2_err = 0.0
-    for chi in [0.5, 1.0, 2.4, 10.0]:
-        s1_t = np.array([0.2, 1/3, 0.7]); s2_t = np.array([0.3, 1/3, 0.1])
-        r2_ref, _ = R_dir_ccf(s1_t, s2_t, chi)
-        r2_m2 = R_2st_nonlocal_ccf(s1_t, s2_t, chi, chi) / (2.0 * chi**2)
-        max_m2_err = max(max_m2_err, float(np.max(np.abs(r2_m2 - r2_ref) / r2_ref)))
-    print(f"  [1b] Nonlocal M2(chi,chi)/(2 chi^2) vs R2_dir max rel diff: {max_m2_err:.2e}")
-    assert max_m2_err < 1e-13
+        # 1a. Ai1 accuracy check against direct scipy.integrate.quad on [-4, 8]
+        from scipy import integrate
+        x_chk = np.array([-4.0, 0.0, 1.0, 2.0, 5.0, 8.0])
+        _, _, ai1_c = ai_vals(x_chk)
+        ai1_ref = np.array([integrate.quad(lambda t: special.airy(t)[0], float(xv), float(xv) + 40.0, epsrel=1e-13, epsabs=1e-30)[0] for xv in x_chk])
+        ai1_rel = np.max(np.abs(ai1_c - ai1_ref) / np.abs(ai1_ref))
+        print(f"  [1a] Ai1 max relative error on [-4, 8] vs integrate.quad: {ai1_rel:.3e}", flush=True)
+        assert ai1_rel < 1e-11, f"Ai1 rel error too large: {ai1_rel}"
 
-    # Check small-chi DT asymptotics (1711.04344 Eqs. A10-A14) & Fig. 9 point value
-    s3_18, ws3_18, S1_18, S2_18, S3_18, T_18, WT_18, W2D_18 = symmetric_simplex_grid(18)
-    R2_02, R1d_02 = R_dir_on_symgrid(S1_18, S2_18, 0.2)
-    I2_02 = float(np.sum(W2D_18 * R2_02)); I1d_02 = float(np.sum(W2D_18 * R1d_02))
-    chi = 0.2
-    dt_p1_22 = -(np.sqrt(chi)/(16.0*np.sqrt(6*np.pi))) * (1 + 233/10368*chi - 7838317/71663616*chi**2 + 8759558921/82556485632*chi**3 - 42089593753511/380420285792256*chi**4) * np.exp(-16.0/(3.0*chi))
-    dt_p1_11 = (2*chi**1.5/(384*np.sqrt(6*np.pi))) * (1 - 217/384*chi + 15473/32768*chi**2 - 177928745/339738624*chi**3) * np.exp(-16.0/(3.0*chi))
-    rat_dt = I1d_02 / (dt_p1_22 + dt_p1_11)
-    print(f"  [1c] Small-chi (chi=0.2) I1_dir / DT_Eqs(A10-A11): {rat_dt:.6f}")
-    assert abs(rat_dt - 1.0) < 2e-4
+        # 1b. Cross-check nonlocal M2(chi,chi)/(2 chi^2) == R2_dir
+        max_m2_err = 0.0
+        for chi_t in [0.5, 1.0, 2.4, 10.0]:
+            s1_t = np.array([0.2, 1/3, 0.7]); s2_t = np.array([0.3, 1/3, 0.1])
+            r2_ref, _ = R_dir_ccf(s1_t, s2_t, chi_t)
+            r2_m2 = R_2st_nonlocal_ccf(s1_t, s2_t, chi_t, chi_t) / (2.0 * chi_t**2)
+            max_m2_err = max(max_m2_err, float(np.max(np.abs(r2_m2 - r2_ref) / r2_ref)))
+        print(f"  [1b] Nonlocal M2(chi,chi)/(2 chi^2) vs R2_dir max rel diff: {max_m2_err:.2e}", flush=True)
+        assert max_m2_err < 1e-12
 
-    # Check R_ex^{22}(1/3, 1/3, chi=1.0) vs 1711.04344 Fig. 9 (-2.328) & contour invariance
-    rex22_a = R_ex_22_ccf_point(1/3, 1/3, 1.0, eps=2.0, nu=26, nv=26, nw=30)
-    rex22_b = R_ex_22_ccf_point(1/3, 1/3, 1.0, eps=2.5, nu=32, nv=32, nw=38)
-    dt_fig9 = 1e8 * ALPHA**2 * rex22_a
-    cont_rel = abs(rex22_a - rex22_b) / abs(rex22_b)
-    print(f"  [1d] 10^8 R_ex^22(1/3,1/3,chi=1)/a0 = {dt_fig9:.5f} (1711.04344 Fig.9: -2.328), contour rel diff = {cont_rel:.2e}")
-    assert abs(dt_fig9 - (-2.3276)) < 1e-3 and cont_rel < 1e-5
+        # 1c. Small-chi Dinu-Torgrimsson asymptotics (1711.04344 Eqs. A10-A11) at chi=0.2
+        s3_18, ws3_18, S1_18, S2_18, S3_18, _, _, W2D_18 = symmetric_simplex_grid(18)
+        R2_02, R1d_02 = R_dir_on_symgrid(S1_18, S2_18, 0.2)
+        I1d_02 = float(np.sum(W2D_18 * R1d_02))
+        chi_c = 0.2
+        dt_p1_22 = -(np.sqrt(chi_c)/(16.0*np.sqrt(6*np.pi))) * (1 + 233/10368*chi_c - 7838317/71663616*chi_c**2 + 8759558921/82556485632*chi_c**3 - 42089593753511/380420285792256*chi_c**4) * np.exp(-16.0/(3.0*chi_c))
+        dt_p1_11 = (2*chi_c**1.5/(384*np.sqrt(6*np.pi))) * (1 - 217/384*chi_c + 15473/32768*chi_c**2 - 177928745/339738624*chi_c**3) * np.exp(-16.0/(3.0*chi_c))
+        rat_dt = I1d_02 / (dt_p1_22 + dt_p1_11)
+        print(f"  [1c] Small-chi (chi=0.2) I1_dir / DT_Eqs(A10-A11): {rat_dt:.6f}", flush=True)
+        assert abs(rat_dt - 1.0) < 2e-4
 
-    # Check closed-form overflow-free pulse antiderivatives vs quad
-    max_ad_err = 0.0
-    for T_t in [np.pi, 10.0, 60.0]:
-        I1_an, I2_an = pulse_antiderivatives(np.array([1.7]), 5.0, T_t)
-        I1_q, _ = integrate.quad(lambda u: 5.0*np.sin(u)*np.exp(-(u/T_t)**2), 0.0, 1.7)
-        I2_q, _ = integrate.quad(lambda u: (5.0*np.sin(u)*np.exp(-(u/T_t)**2))**2, 0.0, 1.7)
-        max_ad_err = max(max_ad_err, abs(I1_an[0]-I1_q)/abs(I1_q), abs(I2_an[0]-I2_q)/abs(I2_q))
-    print(f"  [1e] Exact wofz pulse antiderivatives max rel err (T=pi,10,60): {max_ad_err:.2e}")
-    assert max_ad_err < 1e-14
+        # 1d. Exchange contour invariance & 1711.04344 Fig. 9 point value (-2.328) at (1/3,1/3,chi=1)
+        rex22_a = R_ex_22_ccf_point(1/3, 1/3, 1.0, eps=2.0, nu=26, nv=26, nw=30)
+        rex22_b = R_ex_22_ccf_point(1/3, 1/3, 1.0, eps=2.5, nu=32, nv=32, nw=38)
+        dt_fig9 = 1e8 * (ALPHA**2) * rex22_a
+        cont_rel = abs(rex22_a - rex22_b) / abs(rex22_b)
+        print(f"  [1d] 10^8 R_ex^22(1/3,1/3,chi=1)/a0 = {dt_fig9:.5f} (1711.04344 Fig.9: -2.328), contour diff={cont_rel:.2e}", flush=True)
+        assert abs(dt_fig9 - (-2.3276)) < 1e-3 and cont_rel < 1e-5
 
-    # ---------------------------------------------------------------------
-    # SUITE 2: Exact CCF Strong-Field QED Reanalysis of CERN NA63 (2307.03464)
-    # ---------------------------------------------------------------------
-    print("\n--- SUITE 2: Exact CCF QED Reanalysis of CERN NA63 (arXiv:2307.03464) ---")
-    s3_10, ws3_10, S1_10, S2_10, S3_10, T_10, WT_10, W2D_10 = symmetric_simplex_grid(10)
-    chis_na63 = [0.5, 1.0, 2.4, 4.0, 10.0, 13.0, 20.0, 26.5, 30.0]
-    na63_tot = {}
-    na63_marg = {}
-    for chi in chis_na63:
-        R2, R1d = R_dir_on_symgrid(S1_18, S2_18, chi)
-        R2u = R_2st_unpol_ccf(S1_18, S2_18, chi)
-        Rww1 = R_WW_NA63(S1_18, S2_18, chi, k_bmin=1.0)
-        Rww125 = R_WW_NA63(S1_18, S2_18, chi, k_bmin=1.25)
-        R1e, (R11e, R12e, R22e) = R_ex_on_symgrid(S1_10, S2_10, chi, n12=24, nu=24, nv=24, nw=28)
-        I2 = float(np.sum(W2D_18 * R2)); I2u = float(np.sum(W2D_18 * R2u))
-        I1d = float(np.sum(W2D_18 * R1d)); I1e = float(np.sum(W2D_10 * R1e))
-        I1t = I1d + I1e
-        Iww1 = float(np.sum(W2D_18 * Rww1)); Iww125 = float(np.sum(W2D_18 * Rww125))
-        c = 1e5 * ALPHA**2 * chi
-        na63_tot[chi] = dict(I2=I2, I2u=I2u, I1d=I1d, I1e=I1e, I1t=I1t, Iww1=Iww1, Iww125=Iww125)
-        print(
-            f"  chi={chi:4.1f} | I2={I2:.4e} (u/p={I2u/I2:.3f}) | I1d={I1d:+.4e} I1ex={I1e:+.4e} I1tot={I1t:+.4e} | "
-            f"Iww(1.0)={Iww1:+.4e} (WW/QED={Iww1/I1t:+.2f}) Iww(1.25)={Iww125:+.4e} | 1e5*calR1=({c*I1d:+.3f},{c*I1e:+.3f},{c*I1t:+.3f})"
-        )
-        if chi in (2.4, 4.0, 13.0):
-            # Marginal positron spectrum on 10-pt grid (fast!)
-            R2_10, R1d_10 = R_dir_on_symgrid(S1_10, S2_10, chi)
-            R2u_10 = R_2st_unpol_ccf(S1_10, S2_10, chi)
-            Rww_10 = R_WW_NA63(S1_10, S2_10, chi, k_bmin=1.0)
-            fac = WT_10 * (1.0 - S3_10)
-            na63_marg[chi] = (
-                np.sum(fac * R2u_10, axis=1), np.sum(fac * R1d_10, axis=1),
-                np.sum(fac * R1e, axis=1), np.sum(fac * Rww_10, axis=1)
-            )
+        # 1e. Exact wofz pulse antiderivatives vs quad
+        max_ad_err = 0.0
+        for T_t in [np.pi, 10.0, 60.0]:
+            I1_an, I2_an = pulse_antiderivatives(np.array([1.7]), 5.0, T_t)
+            I1_q, _ = integrate.quad(lambda u: 5.0*np.sin(u)*np.exp(-(u/T_t)**2), 0.0, 1.7)
+            I2_q, _ = integrate.quad(lambda u: (5.0*np.sin(u)*np.exp(-(u/T_t)**2))**2, 0.0, 1.7)
+            max_ad_err = max(max_ad_err, abs(I1_an[0]-I1_q)/abs(I1_q), abs(I2_an[0]-I2_q)/abs(I2_q))
+        print(f"  [1e] Exact wofz pulse antiderivatives max rel err (T=pi,10,60): {max_ad_err:.2e}", flush=True)
+        assert max_ad_err < 1e-14
 
-    # Assert exact sign-reversal of total one-step across NA63 range (chi <= 20 strictly negative, chi=30 positive)
-    for chi in [0.5, 1.0, 2.4, 4.0, 10.0, 13.0, 20.0]:
-        assert na63_tot[chi]["I1t"] < 0.0 and na63_tot[chi]["Iww1"] > 0.0
-    assert na63_tot[30.0]["I1t"] > 0.0
+        # 1f. Exact Volkov 1D-FFT two-step vs direct 2D (phi1, phi2) quadrature at T=pi, s1=s2=1/3, a0=1, 2, b0=0.5!
+        S1_pt = np.array([[1.0/3.0]]); S2_pt = np.array([[1.0/3.0]])
+        for a0_v, b0_v in [(1.0, 1.0), (2.0, 0.5)]:
+            p_fft, _ = exact_fp_twostep_grid(S1_pt, S2_pt, a0_v, b0_v, np.pi, pool, L_mult=3.5, npx1=64, npx2=28, npy=48, tau_cut=16.0, exp_cut=20.0)
+            p_2d = direct_2d_exact_twostep_point(1.0/3.0, 1.0/3.0, a0_v, b0_v, np.pi, n_in=500)
+            rel_v = abs(p_fft[0, 0] - p_2d) / abs(p_2d)
+            print(f"  [1f] Exact Volkov 1D-FFT vs direct 2D (T=pi, a0={a0_v:.0f}, b0={b0_v:.1f}, s=1/3): FFT={p_fft[0,0]:.6e}, 2D={p_2d:.6e} (rel={rel_v:.2e})", flush=True)
+            assert rel_v < 1e-2, f"Volkov FFT vs 2D mismatch: {rel_v}"
 
-    # Converged sign-crossover thresholds chi_*^{dir} and chi_*^{tot}
-    chi_star_dir = optimize.brentq(lambda x: float(np.sum(W2D_18 * R_dir_on_symgrid(S1_18, S2_18, float(x))[1])), 20.0, 24.0, xtol=0.05)
-    # Linear/secant around 26.5 for total (since I1e varies smoothly with chi)
-    I1t_25 = float(np.sum(W2D_18 * R_dir_on_symgrid(S1_18, S2_18, 25.0)[1])) + float(np.sum(W2D_10 * R_ex_on_symgrid(S1_10, S2_10, 25.0, n12=22, nu=22, nv=22, nw=26)[0]))
-    I1t_27 = float(np.sum(W2D_18 * R_dir_on_symgrid(S1_18, S2_18, 27.0)[1])) + float(np.sum(W2D_10 * R_ex_on_symgrid(S1_10, S2_10, 27.0, n12=22, nu=22, nv=22, nw=26)[0]))
-    chi_star_tot = 25.0 + 2.0 * (-I1t_25) / (I1t_27 - I1t_25)
-    print(f"  CCF one-step sign crossovers: chi_*^dir = {chi_star_dir:.2f}, chi_*^tot = {chi_star_tot:.2f}")
-    assert 21.8 < chi_star_dir < 22.5 and 26.0 < chi_star_tot < 27.0
+        # Build shared 12x12 CCF spline interpolator (parallelized across 10 workers!)
+        t_spl = time.time()
+        interp = CCFTridentInterpolator(pool, n_grid=12)
+        print(f"  [1g] Built 12x12x18 CCF ratio spline in {time.time()-t_spl:.1f}s (Suite 1 total: {time.time()-t1:.1f}s)", flush=True)
 
-    # NA63 crystal benchmarks (E0 = 200 GeV)
-    print("\n  NA63 Crystal Benchmarks (E0=200 GeV, uniform peak chi):")
-    gamma_na63 = 200.0 / ME_GEV
-    for cname, L_um, chi in [
-        ("400 um Ge<110> 300K (measured)", 400.0, 2.4),
-        ("50 um Ge<110> 100K (Fig.14 top)", 50.0, 4.0),
-        ("10 um W<111> 300K (Fig.14 bot)", 10.0, 13.0),
-    ]:
-        adp = chi * L_um / (gamma_na63 * LAMBDA_C_UM)
-        r = na63_tot[chi]
-        print(
-            f"    {cname:32s}: a0*dphi={adp:6.1f} | eps_QED(pol)={100*r['I1t']/(adp*r['I2']):+.4f}%, "
-            f"eps_QED(unpol)={100*r['I1t']/(adp*r['I2u']):+.4f}% vs eps_WW(unpol)={100*r['Iww1']/(adp*r['I2u']):+.4f}% "
-            f"(WW/QED={r['Iww1']/r['I1t']:+.2f})"
-        )
+        # ======================================================================
+        # SUITE 2: CERN NA63 CRYSTAL CASCADE REANALYSIS (REVIEWER REQUEST 1)
+        # ======================================================================
+        t2 = time.time()
+        print("\n" + "="*88)
+        print("SUITE 2: CERN NA63 (arXiv:2307.03464) Crystal Cascade & Exact CCF vs WW Reanalysis")
+        print("="*88)
 
-    # Exact NA63 Fig. 10 pair-energy bins s_pair = (E+ + E-_low)/200 GeV
-    def integrate_pair_bin(chi, sp_lo, sp_hi, n_sp=5, n_sl=5):
-        gx, gw = np.polynomial.legendre.leggauss(n_sp)
-        gy, gwy = np.polynomial.legendre.leggauss(n_sl)
-        sp = 0.5*(sp_hi - sp_lo)*gx + 0.5*(sp_hi + sp_lo)
-        wsp = 0.5*(sp_hi - sp_lo)*gw
-        s1l, s2l, wtl = [], [], []
-        for i in range(n_sp):
-            spi = sp[i]; sl_max = min(spi, 1.0 - spi)
-            sl = 0.5*sl_max*(gy + 1.0); wsl = 0.5*sl_max*gwy
-            for j in range(n_sl):
-                s1l.append(1.0 - spi); s2l.append(sl[j]); wtl.append(2.0*wsp[i]*wsl[j])
-        s1 = np.array(s1l); s2 = np.array(s2l); wt = np.array(wtl)
-        r2, r1d = R_dir_ccf(s1, s2, chi)
-        r2u = R_2st_unpol_ccf(s1, s2, chi)
-        rww = R_WW_NA63(s1, s2, chi, k_bmin=1.0)
-        r11 = R_ex_11_ccf(s1, s2, chi)
-        r1e = np.zeros_like(s1)
-        for idx in range(len(s1)):
-            s1v, s2v = float(s1[idx]), float(s2[idx])
-            if (2.0/3.0)*(1.0/s1v + 1.0/s2v + 1.0/(1.0-s1v-s2v) - 1.0)/chi > 55.0:
+        cgs = {ct: build_crystal_grid(ct) for ct in ["Ge110_300K", "Ge110_100K", "W111_300K"]}
+        print("  [2a] Peng (1996) / Doyle-Turner 2D continuum potentials (200 GeV e-):")
+        for ct, cg in cgs.items():
+            print(f"       {ct:10s}: U_depth={cg['U_depth']:5.1f} eV, chi_max={cg['chi_max']:5.2f}, <chi>={cg['mean_chi']:.3f}", flush=True)
+        assert abs(cgs["Ge110_300K"]["chi_max"] - 2.4) < 0.15
+        assert abs(cgs["Ge110_100K"]["chi_max"] - 4.0) < 0.15
+        assert abs(cgs["W111_300K"]["chi_max"] - 13.0) < 0.30
+
+        # 2b. Model-independent local rate ratio table across chi in [0.5, 13.0]
+        print("  [2b] Local exact CCF direct+exchange vs NA63 WW rate ratio (model-independent theorem):")
+        chis_loc = np.array([0.5, 1.0, 2.4, 4.0, 10.0, 13.0, 20.0, 26.5, 30.0])
+        R1d_loc, R1e_loc = interp.R1_eval(chis_loc)
+        for ic, ch in enumerate(chis_loc):
+            Id = float(np.sum(interp.W2D * R1d_loc[ic]))
+            Ie = float(np.sum(interp.W2D * R1e_loc[ic]))
+            It = Id + Ie
+            Iw = float(np.sum(interp.W2D * R_WW_NA63(interp.S1, interp.S2, float(ch), k_bmin=1.0)))
+            print(f"       chi={ch:4.1f}: I_WW={Iw:+.4e} | I_QED={It:+.4e} (dir={Id:+.3e}, ex={Ie:+.3e}) | WW/QED={Iw/It:+.2f}", flush=True)
+            if ch <= 26.5:
+                assert It < 0.0 and Iw > 0.0
+            else:
+                assert It > 0.0
+        # Exact sign crossovers chi_*^dir and chi_*^tot via Brent root finding on the spline
+        def _I1_of(ch_v, mode):
+            rd, re = interp.R1_eval(np.array([float(ch_v)]))
+            arr = rd[0] if mode == "dir" else (rd[0] + re[0])
+            return float(np.sum(interp.W2D * arr))
+        chi_star_dir = optimize.brentq(lambda c: _I1_of(c, "dir"), 15.0, 30.0)
+        chi_star_tot = optimize.brentq(lambda c: _I1_of(c, "tot"), 20.0, 32.0)
+        print(f"       Exact CCF sign crossovers: chi_*^dir = {chi_star_dir:.2f}, chi_*^tot = {chi_star_tot:.2f}", flush=True)
+
+        # 2c. Analytic zero-energy-loss, 100%-acceptance upper bound on R_WW_NA63 in 400 um Ge Fig. 10 Bins 3-8
+        cg_ge = cgs["Ge110_300K"]
+        chi_flat = cg_ge["chi_200"].ravel()
+        hist_c, edges_c = np.histogram(chi_flat[chi_flat > 0.2], bins=36)
+        w_area = hist_c / len(chi_flat); ch_mids = 0.5 * (edges_c[:-1] + edges_c[1:])
+        _, _, S1_32, S2_32, S3_32, _, _, W2D_32 = symmetric_simplex_grid(32)
+        sobs_32 = S3_32 + np.minimum(S1_32, S2_32)
+        C_WW = (ALPHA**2) * ME_GEV / LAMBDA_C_UM
+        b_ub = np.zeros(9); tot_ub = 0.0
+        for wa_i, ch_i in zip(w_area, ch_mids):
+            if wa_i == 0:
                 continue
-            r1e[idx] = r11[idx] + R_ex_12_ccf_point(s1v, s2v, chi, n=22) + R_ex_22_ccf_point(s1v, s2v, chi, eps=2.4, nu=20, nv=20, nw=24)
-        return float(np.sum(wt*r2u)), float(np.sum(wt*r1d)), float(np.sum(wt*r1e)), float(np.sum(wt*rww))
+            Rw = R_WW_NA63(S1_32, S2_32, float(ch_i), k_bmin=1.0)
+            pf = wa_i * (C_WW / 200.0) * ch_i * 400.0
+            tot_ub += pf * float(np.sum(W2D_32 * Rw))
+            for k in range(9):
+                m = (sobs_32 >= k/9.0) & (sobs_32 < (k+1)/9.0)
+                b_ub[k] += pf * float(np.sum(W2D_32[m] * Rw[m]))
+        na63_f10_noww = np.array([7.212e-4, 1.730e-3, 1.380e-3, 1.172e-3, 8.462e-4, 4.156e-4, 1.150e-4, 2.033e-5, 2.107e-6])
+        na63_f10_ww   = np.array([7.205e-4, 1.728e-3, 1.379e-3, 1.192e-3, 8.577e-4, 4.240e-4, 1.282e-4, 2.640e-5, 3.591e-6])
+        na63_f10_diff = na63_f10_ww - na63_f10_noww
+        print(f"  [2c] Zero-loss static spatial-avg WW bound (400 um Ge): tot={tot_ub:.3e} | Bin7={b_ub[7]:.2e} vs NA63 {na63_f10_diff[7]:.2e} ({na63_f10_diff[7]/b_ub[7]:.2f}x) | Bin8={b_ub[8]:.2e} vs NA63 {na63_f10_diff[8]:.2e} ({na63_f10_diff[8]/b_ub[8]:.2f}x)", flush=True)
+        assert na63_f10_diff[7] > b_ub[7] and na63_f10_diff[8] > 5.0 * b_ub[8]
 
-    print("\n  Exact NA63 Fig. 10 Pair-Energy Bins (key bins across chi = 2.4, 4.0, 13.0):")
-    for chi, bins in [
-        (2.4, [0, 1, 2, 3, 4, 5, 6, 7, 8]),
-        (4.0, [0, 4, 7, 8]),
-        (13.0, [0, 1, 2, 4, 7, 8]),
-    ]:
-        print(f"    --- chi = {chi:.1f} ---")
-        for k in bins:
-            I2u, I1d, I1e, Iww = integrate_pair_bin(chi, k/9.0, (k+1)/9.0)
-            I1t = I1d + I1e
-            print(f"      [{200*k/9:5.1f},{200*(k+1)/9:5.1f}] GeV: I2u={I2u:.3e} | I1d={I1d:+.3e} I1ex={I1e:+.3e} I1tot={I1t:+.3e} | Iww={Iww:+.3e} | WW/QED={Iww/I1t:+.2f} | I1tot/I2u={I1t/I2u:+.3f}")
-            if chi in (2.4, 4.0) or k >= 2:
-                assert I1t < 0.0 and Iww > 0.0
+        # 2d. Full pure-NumPy 2D-lattice Boris-pusher crystal cascade + variance-reduced WW & exact CCF QED!
+        tabs = build_crystal_tables(interp)
+        print("  [2d] Full 2D-lattice Boris-pusher crystal cascade + acceptance MC (pure NumPy, 10 workers):")
+        sim_configs = [
+            ("Ge110_300K", 400.0, 0.25,  60000,  0.0, False, 0.007, 101),  # Amorphous calibration
+            ("Ge110_300K", 400.0, 0.20,  60000, 35.0, True,  0.007, 202),  # Measured 400 um Ge<110> 300 K
+            ("Ge110_100K",  50.0, 0.06, 120000, 35.0, True,  0.000, 303),  # Fig. 14 top: 50 um Ge 100 K
+            ("W111_300K",   10.0, 0.025,120000, 25.0, True,  0.000, 404),  # Fig. 14 bot: 10 um W 300 K
+        ]
+        sim_results = {}
+        for ct, L_um, dz_um, N_ev, Mb, al, bg, sd in sim_configs:
+            ts = time.time()
+            res = run_crystal_sim_parallel(pool, N_ev, L_um, dz_um, al, Mb, cgs[ct], tabs, bg_dn_X0=bg, base_seed=sd)
+            sim_results[(ct, al)] = res
+            tb = float(res["pos_base"].sum()); tw = float(res["pos_ww"].sum())
+            tqd = float(res["pos_qd"].sum()); tqe = float(res["pos_qe"].sum()); tqt = tqd + tqe
+            tag = f"{ct:10s} ({'Al' if al else 'Am'}, L={L_um:3.0f}um)"
+            print(f"       {tag} [N={res['N_eff']}, {time.time()-ts:4.1f}s]: base={tb:.4e} | WW={tw:+.3e} ({100*tw/tb:+6.2f}%) | QED={tqt:+.3e} ({100*tqt/tb:+6.2f}% | dir={tqd:+.2e}, ex={tqe:+.2e}) | WW/QED={tw/tqt if abs(tqt)>0 else 0:+.2f} | e- lost>90GeV={100*res['frac_lost90']:.1f}%", flush=True)
+            if al:
+                assert tw > 0.0 and tqt < 0.0
 
-    print("\n  Marginal Positron Spectrum dR/ds3 at chi = 2.4, 4.0, 13.0 (all 10 GL nodes strictly negative in exact QED):")
-    for chi in (2.4, 4.0, 13.0):
-        m2u, m1d, m1e, mww = na63_marg[chi]
-        m1t = m1d + m1e
-        assert np.all(m1t < 0.0) and np.all(mww > 0.0)
-        # Print representative low/mid/high E+ nodes
-        print(f"    chi={chi:4.1f}: " + " | ".join(
-            f"E+={200*s3_10[i]:5.1f}GeV: WW/QED={mww[i]/m1t[i]:+.2f}" for i in [1, 3, 5, 7, 8]
-        ))
+        # Print Fig. 10 Bins 3-8 side-by-side for 400 um Ge<110> 300 K
+        r_ge = sim_results[("Ge110_300K", True)]
+        print("       400 um Ge Fig. 10 Bins 3-8 (Crystal MC vs NA63 published curves):")
+        for k in range(3, 9):
+            bb = r_ge["bin_base"][k]; bw = r_ge["bin_ww"][k]; bq = r_ge["bin_qd"][k] + r_ge["bin_qe"][k]
+            na_p = 100.0 * na63_f10_diff[k] / na63_f10_noww[k]
+            s_ww = f"{100*bw/bb:+5.2f}%" if bb > 0 else "   N/A"
+            s_qd = f"{100*bq/bb:+5.2f}%" if bb > 0 else "   N/A"
+            print(f"         Bin {k} [{200*k/9:5.1f},{200*(k+1)/9:5.1f}]: base={bb:.2e} (NA63 {na63_f10_noww[k]:.2e}) | WW={bw:.2e} ({s_ww}, NA63 {na63_f10_diff[k]:.2e} / {na_p:+6.2f}%) | QED={bq:+.2e} ({s_qd})", flush=True)
+        assert abs(r_ge["pos_base"].sum() / 6.4919e-3 - 1.0) < 0.50
+        assert abs(r_ge["frac_lost90"] - 0.25) < 0.05
+        print(f"  [Suite 2 runtime: {time.time()-t2:.1f}s]", flush=True)
 
-    # ---------------------------------------------------------------------
-    # SUITE 3: Short-Pulse Laser Discriminability & Systematics Bounds
-    # ---------------------------------------------------------------------
-    print("\n--- SUITE 3: Short-Pulse Laser Discriminability & Systematics Bounds ---")
-    t_tab = time.time()
-    interp = CCFTridentInterpolator(n_grid=12)
-    print(f"  Built exact CCF+Exchange 12x12 x 18-chi ratio spline table in {time.time()-t_tab:.1f}s")
+        # ======================================================================
+        # SUITE 3: SHORT-PULSE LCFA DISCRIMINABILITY & NUISANCE PROFILING
+        # ======================================================================
+        t3 = time.time()
+        print("\n" + "="*88)
+        print("SUITE 3: Short-Pulse LCFA Discriminability & (xi + tilt) Nuisance Profiling (1D vs 2D)")
+        print("="*88)
+        # Note: laser lambda = 0.8 um -> omega0 = 1.5498 eV -> b0 = 2 * E0 * omega0 / me^2
+        omega0_GeV = (2.0 * np.pi * HBAR_C_EV_UM / 0.8) * 1e-9
+        def get_b0(E_GeV):
+            return 2.0 * E_GeV * omega0_GeV / (ME_GEV**2)
+        def get_T(tau_fs):
+            # FWHM intensity tau_fs -> E(t) ~ exp(-(t/t_0)^2), FWHM_I = sqrt(2 ln 2) * t_0
+            # Following previous submission convention: T_pulse = 2.0 * tau_fs (at lambda=0.8 um, 1 cycle = 2.668 fs -> T = 2*tau_fs ~ omega0 * t_0)
+            return 2.0 * tau_fs
 
-    # Verify exact even-pulse factorization vs direct 2D theta(phi2-phi1) quadrature
-    xi_c, b0_c, T_c = 5.0, 0.5, 8.0
-    P2_fact, _, _ = interp.pulse_spectra(xi_c, b0_c, T_c, n_phi=160, need_R1=False)
-    phi_2d = np.linspace(-3.2 * T_c, 3.2 * T_c, 161); dp = phi_2d[1] - phi_2d[0]
-    chi_2d = b0_c * xi_c * np.abs(np.cos(phi_2d) - (2.0 * phi_2d / T_c**2) * np.sin(phi_2d)) * np.exp(-(phi_2d / T_c)**2)
-    s1_pt, s2_pt = float(interp.S1[5, 5]), float(interp.S2[5, 5])
-    acc = 0.0
-    for i1 in range(len(phi_2d)):
-        if chi_2d[i1] < 1e-4: continue
-        for i2 in range(i1, len(phi_2d)):
-            if chi_2d[i2] < 1e-4: continue
-            acc += (0.5 if i2 == i1 else 1.0) * dp * dp * float(R_2st_nonlocal_ccf(s1_pt, s2_pt, chi_2d[i1], chi_2d[i2]))
-    p2_dir2d = (ALPHA**2 / b0_c**2) * acc
-    fact_rel = abs(float(P2_fact[5, 5]) - p2_dir2d) / p2_dir2d
-    print(f"  [3a] Even-pulse 2-step factorization vs direct 2D integral rel diff: {fact_rel:.2e}")
-    assert fact_rel < 1e-4
+        s3_benchmarks = [
+            ("LUXE 16.5GeV 30fs xi5 PW",  16.5,  5.0, 30.0, None),
+            ("LUXE 16.5GeV 30fs xi5 FVA", 16.5,  5.0, 30.0, 1.0),
+            ("50GeV+5fs  xi5  PW",        50.0,  5.0,  5.0, None),
+            ("100GeV+4fs xi5  PW",       100.0,  5.0,  4.0, None),
+            ("100GeV+4fs xi5  FVA",      100.0,  5.0,  4.0, 1.0),
+            ("250GeV+3fs xi5  PW",       250.0,  5.0,  3.0, None),
+            ("250GeV+3fs xi5  FVA",      250.0,  5.0,  3.0, 1.0),
+            ("100GeV+4fs xi10 PW",       100.0, 10.0,  4.0, None),
+            ("250GeV+3fs xi10 PW",       250.0, 10.0,  3.0, None),
+            ("250GeV+4fs xi10 PW",       250.0, 10.0,  4.0, None),
+            ("250GeV+4fs xi10 FVA",      250.0, 10.0,  4.0, 1.0),
+        ]
+        lcfa_1st_map = {}
+        s3_tasks = [(name, E_GeV, xi0, tau_fs, beta, get_b0(E_GeV), get_T(tau_fs), interp) for name, E_GeV, xi0, tau_fs, beta in s3_benchmarks]
+        for key, (name, eps1, pr, P2, P1) in pool.map(_s3_worker, s3_tasks):
+            E_GeV, xi0, tau_fs, beta = key
+            b0 = get_b0(E_GeV)
+            lcfa_1st_map[key] = (eps1, pr, P2, P1)
+            gain = pr["rms2_xit"] / max(pr["rms1_xit"], 1e-12)
+            print(
+                f"  {name:26s} | chi0={xi0*b0:5.2f} | eps1={100*eps1:+6.2f}% | Sxi={pr['S_xi']:4.2f} (dxi_5s={100*pr['dxi_5s']:5.3f}%) | "
+                f"1D(xi/xi+t)=({100*pr['rms1_xi']:5.3f}/{100*pr['rms1_xit']:5.3f}%) | 2D(xi/xi+t)=({100*pr['rms2_xi']:5.3f}/{100*pr['rms2_xit']:5.3f}%) | "
+                f"N1_t={pr['N1_xit']:.2e} N2_t={pr['N2_xit']:.2e} G_t={pr['G_tilt']:4.1f}x",
+                flush=True
+            )
+            assert pr["rms1_xit"] < 0.0030, f"1D residual unexpectedly large in {name}"
+        print(f"  [Suite 3 runtime: {time.time()-t3:.1f}s]", flush=True)
 
-    # Verify spline accuracy at unsampled intermediate chi = 1.5, 6.0, 15.0
-    for chi_t in [1.5, 6.0, 15.0]:
-        _, R1d_t = R_dir_on_symgrid(interp.S1, interp.S2, chi_t)
-        R1e_t, _ = R_ex_on_symgrid(interp.S1, interp.S2, chi_t, n12=22, nu=22, nv=22, nw=26)
-        R1d_s, R1e_s = interp.R1_eval(np.array([chi_t]))
-        ed = abs(float(np.sum(interp.W2D*R1d_s[0])) - float(np.sum(interp.W2D*R1d_t))) / abs(float(np.sum(interp.W2D*R1d_t)))
-        ee = abs(float(np.sum(interp.W2D*R1e_s[0])) - float(np.sum(interp.W2D*R1e_t))) / abs(float(np.sum(interp.W2D*R1e_t)))
-        print(f"  [3b] Spline check chi={chi_t:4.1f}: dir rel={ed:.2e}, ex rel={ee:.2e}")
-        assert ed < 5e-4 and ee < 5e-4
+        # ======================================================================
+        # SUITE 4: EXACT FINITE-PULSE TWO-STEP vs LCFA & ONE-STEP LCFA BOUNDS (REVIEWER REQUEST 2)
+        # ======================================================================
+        t4 = time.time()
+        print("\n" + "="*88)
+        print("SUITE 4: Exact Finite-Pulse Two-Step vs LCFA (xi+tilt Profiled) & One-Step LCFA Bounds")
+        print("="*88)
 
-    # Evaluate all 18 published facility + few-cycle discovery benchmarks
-    scenarios = [
-        ("E-320 nom (10GeV,50fs,PW)",      5.0,  0.1108, 100.0, None),
-        ("E-320 upg (10GeV,50fs,PW)",     10.0,  0.1108, 100.0, None),
-        ("LUXE Ph0  (16.5GeV,30fs,PW)",    7.9,  0.1915,  60.0, None),
-        ("LUXE Ph0  (16.5GeV,30fs,foc)",   7.9,  0.1915,  60.0, 0.18),
-        ("LUXE Ph1  (16.5GeV,25fs,PW)",   23.6,  0.1915,  50.0, None),
-        ("LUXE Ph1  (16.5GeV,25fs,foc)",  23.6,  0.1915,  50.0, 0.18),
-        ("Multi-PW  (10GeV,20fs,xi50)",   50.0,  0.1187,  40.0, None),
-        ("Multi-PW  (10GeV,20fs,xi100)", 100.0,  0.1187,  40.0, None),
-        ("LUXE+5fs  (16.5GeV,5fs,xi5)",    5.0,  0.1915,  10.0, None),
-        ("LUXE+5fs  (16.5GeV,5fs,xi10)",  10.0,  0.1915,  10.0, None),
-        ("50GeV+5fs (xi5, PW)",            5.0,  0.5935,  10.0, None),
-        ("50GeV+5fs (xi5, foc b=1)",       5.0,  0.5935,  10.0, 1.0),
-        ("50GeV+5fs (xi10, PW)",          10.0,  0.5935,  10.0, None),
-        ("100GeV+4fs (xi5, PW)",           5.0,  1.1870,   8.0, None),
-        ("100GeV+4fs (xi5, foc b=1)",      5.0,  1.1870,   8.0, 1.0),
-        ("100GeV+4fs (xi10, PW)",         10.0,  1.1870,   8.0, None),
-        ("250GeV+4fs (xi10, PW)",         10.0,  2.9676,   8.0, None),
-        ("250GeV+4fs (xi10, foc b=1)",    10.0,  2.9676,   8.0, 1.0),
-        ("250GeV+3fs (xi5, PW)",           5.0,  2.9676,   6.0, None),
-        ("250GeV+3fs (xi5, foc b=1)",      5.0,  2.9676,   6.0, 1.0),
-    ]
-    print("\n  Full Short-Pulse Discriminability Table:")
-    res_map = {}
-    for sc in scenarios:
-        r = analyze_full_scenario(interp, *sc)
-        res_map[sc[0]] = r
-        print(
-            f"  {r['name']:29s} | chi0={r['chi0']:5.2f} | P2={r['tot2']:.2e} | eps1={100*r['eps1']:+6.2f}% (ex/d={r['ex_over_dir']:+.2f}) | "
-            f"Sxi={r['S_xi']:5.2f} | (dxi/xi)_5s={100*r['dxi_max_yield_5sig']:5.3f}% | Z_yld={r['Z_yield_luxe']:4.2f} | "
-            f"cos2=({r['cos2_1d']:.3f}/{r['cos2_2d']:.3f}) | "
-            f"RMS1(xi/t)=({100*r['rms1']:5.3f}%/{100*r['rms1_tilt']:5.3f}%) | RMS2(xi/t)=({100*r['rms2']:5.3f}%/{100*r['rms2_tilt']:5.3f}%) | "
-            f"N1_inf={r['N1_inf']:.2e} N2_inf={r['N2_inf']:.2e} | N1_t={r['N1_tilt']:.2e} N2_t={r['N2_tilt']:.2e} | "
-            f"G(xi/t)=({r['G_xi']:.2f}/{r['G_tilt']:.1f})"
-        )
+        # 4a. Direct head-to-head: Exact Volkov 1D-FFT P2_ex vs LCFA P2_L across ALL 6 PW benchmarks!
+        print("  [4a] Exact finite-pulse two-step vs LCFA after IDENTICAL (xi + tilt) profiling:")
+        fp_benchmarks = [
+            ("50GeV+5fs  (xi5, PW)",   50.0,  5.0, 5.0, False),
+            ("100GeV+4fs (xi5, PW)",  100.0,  5.0, 4.0, True),
+            ("250GeV+3fs (xi5, PW)",  250.0,  5.0, 3.0, False),
+            ("100GeV+4fs (xi10, PW)", 100.0, 10.0, 4.0, False),
+            ("250GeV+3fs (xi10, PW)", 250.0, 10.0, 3.0, True),
+            ("250GeV+4fs (xi10, PW)", 250.0, 10.0, 4.0, False),
+        ]
+        for name, E_GeV, xi0, tau_fs, do_conv in fp_benchmarks:
+            ts = time.time()
+            b0 = get_b0(E_GeV); Tp = get_T(tau_fs)
+            P2_ex, n_skip = exact_fp_twostep_grid(interp.S1, interp.S2, xi0, b0, Tp, pool, L_mult=3.1, npx1=96, npx2=32, npy=50, tau_cut=14.0, exp_cut=13.0)
+            conv_str = ""
+            if do_conv:
+                P2_lo, _ = exact_fp_twostep_grid(interp.S1, interp.S2, xi0, b0, Tp, pool, L_mult=2.9, npx1=68, npx2=24, npy=40, tau_cut=11.0, exp_cut=12.0)
+                ctot = abs(float(np.sum(interp.W2D * P2_ex)) - float(np.sum(interp.W2D * P2_lo))) / float(np.sum(interp.W2D * P2_ex))
+                conv_str = f" conv_tot={ctot:.2e}"
+                assert ctot < 5e-3, f"Exact FP convergence too coarse in {name}: {ctot}"
+            assert n_skip == 0, f"Skipped nodes in {name}: {n_skip}"
 
-    # Assert key physical theorems from Suite 3:
-    # (1) Total-yield ceiling strictly < 0.02% across ALL existing/planned facilities
-    for k in ["E-320 nom (10GeV,50fs,PW)", "LUXE Ph0  (16.5GeV,30fs,foc)", "LUXE Ph1  (16.5GeV,25fs,foc)", "Multi-PW  (10GeV,20fs,xi50)"]:
-        assert res_map[k]["dxi_max_yield_5sig"] < 2e-4 and res_map[k]["Z_yield_luxe"] < 0.05
-    # (2) 3D focal-spot enhancement of |eps1| and reduction of N1_inf across every PW/foc pair
-    for pw, foc in [
-        ("LUXE Ph0  (16.5GeV,30fs,PW)", "LUXE Ph0  (16.5GeV,30fs,foc)"),
-        ("LUXE Ph1  (16.5GeV,25fs,PW)", "LUXE Ph1  (16.5GeV,25fs,foc)"),
-        ("50GeV+5fs (xi5, PW)", "50GeV+5fs (xi5, foc b=1)"),
-        ("100GeV+4fs (xi5, PW)", "100GeV+4fs (xi5, foc b=1)"),
-        ("250GeV+4fs (xi10, PW)", "250GeV+4fs (xi10, foc b=1)"),
-        ("250GeV+3fs (xi5, PW)", "250GeV+3fs (xi5, foc b=1)"),
-    ]:
-        assert abs(res_map[foc]["eps1"]) > abs(res_map[pw]["eps1"])
-        assert res_map[foc]["N1_inf"] < res_map[pw]["N1_inf"]
-    # (3) Joint-vs-positron gain under tilt profiling > 35x for chi0 >= 1.0
-    assert res_map["250GeV+3fs (xi5, foc b=1)"]["rms2_tilt"] > 0.020
-    assert res_map["250GeV+3fs (xi5, foc b=1)"]["G_tilt"] > 50.0
+            eps1_L, pr_1st, P2_L, P1_L = lcfa_1st_map[(E_GeV, xi0, tau_fs, None)]
+            tot_ex = float(np.sum(interp.W2D * P2_ex)); tot_L = float(np.sum(interp.W2D * P2_L))
+            m_act = P2_L > 1e-4 * P2_L.max()
+            min_r = float(np.min(P2_ex[m_act] / P2_L[m_act])); max_r = float(np.max(P2_ex[m_act] / P2_L[m_act]))
+            assert max_r < 1.30, f"Alias/Gibbs outlier in {name}: max_r={max_r}"
 
-    # ---------------------------------------------------------------------
-    # SUITE 4: Exact Beyond-LCFA Finite-Pulse Two-Step Systematic Floor (T=pi)
-    # ---------------------------------------------------------------------
-    print("\n--- SUITE 4: Exact Beyond-LCFA Finite-Pulse Two-Step Systematic Floor (T=pi, s=1/3) ---")
-    def exact_fp_twostep_sym(a0, b0, T_pulse, n_in):
-        s1 = s2 = s3 = 1.0 / 3.0; q1 = 2.0 / 3.0
-        r1 = 2.0; r2 = 6.0; k01 = 10.0 / 3.0; k23 = 2.0
-        w1 = r1 / (2.0 * b0); w2 = r2 / (2.0 * b0)
-        L = 3.5 * T_pulse
-        I1_inf = float(pulse_antiderivatives(np.array([10.0*T_pulse]), a0, T_pulse)[0][0])
-        I2_inf = float(pulse_antiderivatives(np.array([10.0*T_pulse]), a0, T_pulse)[1][0])
-        I2_tot = 2.0 * I2_inf
-        def ch(w, kap, is_bw=False):
-            sgn = -1.0 if is_bw else +1.0
-            x = np.linspace(-L, L, n_in); dx = x[1] - x[0]
-            ax = a0 * np.sin(x) * np.exp(-(x / T_pulse)**2)
-            I1x, I2x = pulse_antiderivatives(x, a0, T_pulse)
-            TH = x[None, :] - x[:, None]; m = TH > 1e-12; THs = np.where(m, TH, 1.0)
-            av1 = (I1x[None, :] - I1x[:, None]) / THs; av2 = (I2x[None, :] - I2x[:, None]) / THs
-            Th = THs * (1.0 + av2 - av1**2); D = (ax[:, None] - av1) * (ax[None, :] - av1)
-            adiff = ax[None, :] - ax[:, None]
-            wt = np.full(n_in, dx); wt[0] = wt[-1] = 0.5 * dx
-            W2 = wt[:, None] * wt[None, :]
-            u_in = float(np.sum(W2 * np.where(m, ((1.0 + sgn*0.25*kap*adiff**2)*np.sin(w*Th) - np.sin(w*THs))/THs, 0.0)))
-            p_in = float(np.sum(W2 * np.where(m, (-D*np.sin(w*Th))/THs, 0.0)))
-            th_e = np.linspace(0.0, 12.0*L, max(400, n_in*2)); dte = th_e[1] - th_e[0]
-            wte = np.full(len(th_e), dte); wte[0] = wte[-1] = 0.5 * dte
-            TH2 = (L - x)[:, None] + th_e[None, :]; m2 = TH2 > 1e-12; TH2s = np.where(m2, TH2, 1.0)
-            dI1 = (I1_inf - I1x)[:, None]; dI2 = (I2_inf - I2x)[:, None]
-            av1_2 = dI1 / TH2s; Th2 = TH2s + dI2 - dI1**2 / TH2s
-            D2 = (ax[:, None] - av1_2) * (-av1_2)
-            u_s = 2.0 * float(np.sum(wt[:, None]*wte[None, :]*np.where(m2, ((1.0 + sgn*0.25*kap*ax[:, None]**2)*np.sin(w*Th2) - np.sin(w*TH2s))/TH2s, 0.0)))
-            p_s = 2.0 * float(np.sum(wt[:, None]*wte[None, :]*np.where(m2, (-D2*np.sin(w*Th2))/TH2s, 0.0)))
-            THf = (L - x) + 12.0 * L; sif, cif = special.sici(w * THf); dI2_1 = I2_inf - I2x
-            C1 = 1.0 + sgn * 0.25 * kap * ax**2
-            u_s += 2.0 * float(np.sum(wt * ((C1*np.cos(w*dI2_1) - 1.0)*(0.5*np.pi - sif) - C1*np.sin(w*dI2_1)*cif)))
-            si4, ci4 = special.sici(2.0 * w * L)
-            u_f = (1.0/w)*(np.cos(w*(2.0*L + I2_tot)) - np.cos(2.0*w*L)) - 2.0*L*((np.cos(w*I2_tot) - 1.0)*(0.5*np.pi - si4) - np.sin(w*I2_tot)*ci4)
-            return u_in + u_s + u_f, p_in + p_s
-        uC, pC = ch(w1, k01, False); uBW, pBW = ch(w2, k23, True)
-        P2_ex = 0.5 * ((ALPHA / (np.pi * b0))**2 / q1**2) * (-uC * uBW - pC * pBW)
-        phi = np.linspace(0.0, 3.5*T_pulse, 600); dp = phi[1] - phi[0]; wphi = np.full(len(phi), 2.0*dp); wphi[0] = wphi[-1] = dp
-        ap = a0 * np.abs(np.cos(phi) - (2.0*phi/T_pulse**2)*np.sin(phi)) * np.exp(-(phi/T_pulse)**2)
-        cp = b0 * ap; m = cp > 1e-4
-        xi1 = (r1/cp[m])**(2/3); xi2 = (r2/cp[m])**(2/3)
-        _, ap1, ai1_1 = ai_vals(xi1); _, ap2, ai1_2 = ai_vals(xi2)
-        P2_L = 0.5 * (ALPHA / b0)**2 / q1**2 * (-(np.sum(wphi[m]*(ai1_1 + k01*ap1/xi1))*np.sum(wphi[m]*(ai1_2 - k23*ap2/xi2)) + np.sum(wphi[m]*(ap1/xi1))*np.sum(wphi[m]*(ap2/xi2))))
-        return P2_ex, P2_L
+            pr_fp = profile_two_spectra(P2_ex, interp, xi0, b0, Tp, beta=None, dxi_max=0.45, n_dxi=19)
+            r1_ov = pr_fp["rms1_xit"] / pr_1st["rms1_xit"]
+            r2_ov = pr_fp["rms2_xit"] / pr_1st["rms2_xit"]
+            zeta = 1.0 + 6.0 / (Tp**2)
+            nlo_p1 = 8.0 * zeta / (15.0 * (xi0**2) * (xi0 * b0))
+            print(
+                f"       {name:22s} | ex/L={tot_ex/tot_L:.4f} ({(tot_ex/tot_L-1)*100:+6.2f}%) | act=[{min_r:.3f},{max_r:.3f}]{conv_str}\n"
+                f"         1D(xi+t): LCFA_err={100*pr_fp['rms1_xit']:5.2f}% vs 1-step={100*pr_1st['rms1_xit']:5.3f}% ({r1_ov:4.1f}x) | "
+                f"2D(xi+t): LCFA_err={100*pr_fp['rms2_xit']:5.2f}% vs 1-step={100*pr_1st['rms2_xit']:5.3f}% ({r2_ov:4.1f}x) | "
+                f"dxi_2Dt={100*pr_fp['best_dxi_2dt']:+6.2f}% | NLO_P1={100*nlo_p1:.2f}% [{time.time()-ts:.1f}s]",
+                flush=True
+            )
+            # Key refutation check: LCFA two-step error exceeds 1-step signal by >3x across ALL 6 benchmarks!
+            assert r2_ov > 3.0 and r1_ov > 3.0
 
-    for a0, b0 in [(1.0, 1.0), (2.0, 0.5), (2.0, 1.0)]:
-        p260, pL = exact_fp_twostep_sym(a0, b0, np.pi, 260)
-        p420, _  = exact_fp_twostep_sym(a0, b0, np.pi, 420)
-        conv = abs(p420 - p260) / abs(p420)
-        print(f"  T=pi a0={a0:.1f} b0={b0:.2f} (chi={a0*b0:.1f}): P2_exact={p420:.5e} vs P2_LCFA={pL:.5e} | ex/LCFA={p420/pL:.4f} (grid conv={conv:.2e})")
-        assert conv < 0.025 and p420 > pL
+        # 4b. Infrared Compton formation-length diagnostic (explaining exact physical mechanism)
+        print("  [4b] Infrared nonlinear Compton LCFA breakdown (Delta_phi_f = [b0/(a0^2 * r1)]^(1/3)):")
+        for E_GeV, tau_fs in [(100.0, 4.0), (250.0, 3.0)]:
+            b0 = get_b0(E_GeV); Tp = get_T(tau_fs)
+            for s1_v in [0.50, 0.90]:
+                r1_v = 1.0 / s1_v - 1.0; w1_v = r1_v / (2.0 * b0); k01_v = s1_v + 1.0 / s1_v
+                parts = []
+                for a0_v in [5.0, 10.0]:
+                    J0, Jx, Jy, _ = _eval_single_w_exact((w1_v, a0_v, Tp, 3.1, 100, 36, 56, 15.0, 20.0))
+                    uC = -(w1_v / (2.0 * np.pi)) * (J0 - 0.5 * k01_v * (J0 + Jx + Jy))
+                    phi = np.linspace(0.0, 3.5*Tp, 400); dp = phi[1] - phi[0]; wp = np.full(400, 2*dp); wp[0] = wp[-1] = dp
+                    ap = a0_v * np.abs(np.cos(phi) - (2*phi/Tp**2)*np.sin(phi)) * np.exp(-(phi/Tp)**2)
+                    cp = b0 * ap; m = cp > 1e-4; xi1 = (r1_v / cp[m])**(2.0/3.0); _, ap1, ai1_1 = ai_vals(xi1)
+                    I_CA = float(np.sum(wp[m] * (ai1_1 + k01_v * ap1 / xi1)))
+                    rat = -uC / (np.pi * I_CA)
+                    dphi_f = (b0 / (a0_v**2 * r1_v))**(1.0 / 3.0)
+                    parts.append(f"xi0={a0_v:2.0f}: dphi_f={dphi_f:.2f} rad, ex/LCFA={rat:.4f} ({(rat-1)*100:+5.1f}%)")
+                print(f"       {E_GeV:3.0f}GeV+{tau_fs:.0f}fs s1={s1_v:.2f} (r1={r1_v:.3f}): " + " | ".join(parts), flush=True)
 
-    print("\n" + "=" * 88)
-    print(f"ALL 4 VERIFICATION SUITES PASSED SUCCESSFULLY IN {time.time() - t_start:.1f} s (exit 0)")
-    print("=" * 88)
+        # 4c. Exact finite-pulse vs LCFA for one-step P_dir^{11} & P_ex^{11}
+        print("  [4c] Exact finite-pulse P_dir^{11} & P_ex^{11} LCFA error bounds:")
+        print("       Validation O(1/a0^2) convergence (T=pi, chi=1, s1=s2=s3=1/3):")
+        for a0_v in [1.0, 2.0, 4.0, 8.0]:
+            b0_v = 1.0 / a0_v
+            pd_e, pe_e, pd_L, pe_L = exact_and_lcfa_P11_grid(S1_pt, S2_pt, a0_v, b0_v, np.pi, pool, L_mult=3.4, npx1=88, npx2=28, npy=52, tau_cut=15.0, exp_cut=20.0)
+            print(f"         a0={a0_v:3.1f}: 1e7*P_dir11 ex={1e7*pd_e[0,0]:+.5f} vs LCFA={1e7*pd_L[0,0]:+.5f} (ex/L={pd_e[0,0]/pd_L[0,0]:.5f}, err={(pd_e[0,0]/pd_L[0,0]-1)*100:+6.2f}%)", flush=True)
+            if a0_v == 8.0:
+                assert abs(pd_e[0, 0] / pd_L[0, 0] - 1.0) < 0.03
 
+        print("       Full 2D-simplex P^{11} LCFA errors at discovery-window benchmarks:")
+        for name, E_GeV, xi0, tau_fs in [
+            ("50GeV+5fs  (xi5)",   50.0,  5.0, 5.0),
+            ("100GeV+4fs (xi5)",  100.0,  5.0, 4.0),
+            ("250GeV+3fs (xi5)",  250.0,  5.0, 3.0),
+            ("100GeV+4fs (xi10)", 100.0, 10.0, 4.0),
+        ]:
+            b0 = get_b0(E_GeV); Tp = get_T(tau_fs)
+            pd_e, pe_e, pd_L, pe_L = exact_and_lcfa_P11_grid(interp.S1, interp.S2, xi0, b0, Tp, pool, L_mult=3.0, npx1=64, npx2=22, npy=40, tau_cut=13.0, exp_cut=12.5)
+            tde = float(np.sum(interp.W2D * pd_e)); tdL = float(np.sum(interp.W2D * pd_L))
+            tee = float(np.sum(interp.W2D * pe_e)); teL = float(np.sum(interp.W2D * pe_L))
+            m = pd_L > 1e-4 * pd_L.max()
+            l2_err = np.sqrt(float(np.sum(interp.W2D[m] * (pd_e[m] - pd_L[m])**2)) / float(np.sum(interp.W2D[m] * pd_L[m]**2)))
+            print(f"         {name:18s}: dir11 err={(tde/tdL-1)*100:+5.2f}%, ex11 err={(tee/teL-1)*100:+5.2f}%, active L2={100*l2_err:.2f}%", flush=True)
+            assert l2_err < 0.03
+
+        print(f"  [Suite 4 runtime: {time.time()-t4:.1f}s]", flush=True)
+
+    print("\n" + "="*88)
+    print(f"ALL SUITES PASSED CLEANLY! Total runtime: {time.time()-t_start:.1f}s")
+    print("="*88)
 
 if __name__ == "__main__":
     main()

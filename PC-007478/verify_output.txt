@@ -18,7 +18,7 @@ SUITE 1: Leading O(alpha) LCFA-Boundary Theorem (NLC & NBW, Pulses 1 & 2)
 SUITE 1 PASSED.
 
 ==============================================================================
-SUITE 2: Exact 1-Loop Polarization Operator (Re & Im, 1812.08673 Eq. 83)
+SUITE 2: Exact 1-Loop Polarization Operator (Re & Im, 1812.08673 Sec. II)
 ==============================================================================
   Re[-dP_b/(a*m^2*eta_g*dv)] ln(xi^2) coeff: th=+0.15468872, num=+0.15468867, rel=3.64e-07
   Im[-dP_b/(a*m^2*eta_g*dv)] ln(xi^2) coeff: th=-0.12171572, num=-0.12171553, rel=1.55e-06
@@ -63,26 +63,72 @@ SUITE 4: Regime IV (Fixed xi, eta -> inf) Tree, radpol & 6-Diagram Double Compto
 SUITE 4 PASSED.
 
 ==============================================================================
-SUITE 5: Regime IV O(alpha^3) Radiative Trident Impact-Factor eta^0 Scaling
+SUITE 5: Exact QED Impact Factors & O(alpha^3) Radiative Trident (Request 1)
 ==============================================================================
-  eta=   1e+02: impact integral C_RT(eta) = 0.76997796
-  eta=   1e+03: impact integral C_RT(eta) = 0.80731782
-  eta=   1e+04: impact integral C_RT(eta) = 0.81281799
-  eta=   1e+06: impact integral C_RT(eta) = 0.81362754
-  eta=   1e+08: impact integral C_RT(eta) = 0.81363415
-  Converged eta-independent constant C_RT(inf) = 0.81363415 > 0 => P_RT^(3)/P^(1) ~ alpha^2 * eta!
+  (a) Phi_{gamma->e+e-}(l_perp^2)/alpha^2 vs KLS (hep-ph/0009137 Eq. 3) & asymptotics:
+    l2=  0.0001: exact=0.00015555, KLS=0.00015555, rel=3.64e-12 | small-l2 BH (14/9)*l2=1.55555556e-04 (rel=1.71e-05)
+    l2=       1: exact=1.33333333, KLS=1.33333333, rel=0.00e+00
+    l2=     100: exact=13.30590415, KLS=13.30590415, rel=4.01e-16
+    l2=   1e+04: exact=25.88740778, KLS=25.88740778, rel=1.92e-15 | large-l2 log (8/3)*(ln l2 + 1/2)=25.89424099 (rel=2.64e-04)
+  (b) Direct 4x4 Dirac spinor-trace verification of BOTH impact factors:
+    Phi_(gamma->ee)(l2= 0.1): exact=0.15294172, Dirac_4x4=0.15294172, rel=1.32e-10
+    Phi_(gamma->ee)(l2= 1.0): exact=1.33333333, Dirac_4x4=1.33333333, rel=1.54e-10
+    Phi_(gamma->ee)(l2= 4.0): exact=3.82623429, Dirac_4x4=3.82623886, rel=1.19e-06
+    dPhi_(e->eg)/ds(l2=1.0, s=0.3): exact=5.95272476, Dirac_4x4=5.95272475, rel=9.44e-10
+    dPhi_(e->eg)/ds(l2=1.0, s=0.5): exact=3.19063247, Dirac_4x4=3.19063246, rel=4.49e-10
+    dPhi_(e->eg)/ds(l2=1.0, s=0.7): exact=2.20363700, Dirac_4x4=2.20363701, rel=4.48e-09
+  (c) Cheng-Wu / Lipatov-Frolov check sigma(gg->2e+2e-)/(alpha^4/m^2): num=1.523996628622, exact=1.523996628624, rel=1.54e-12
+      Exact dipole integrals: I_VV=18.4143983221 (7*z3+10), I_VS=6.4143983221 (7*z3-2), I_SS=2.4143983221 (7*z3-6)
+  (d) Exact high-energy radiative trident d sigma_RT/ds = (alpha^4/m^2)*C_RT(s) & finite-eta convergence:
+    s=0.3: C_RT_exact=7.5469281699, num=7.5469281699, rel=1.09e-12
+    s=0.5: C_RT_exact=3.9846024876, num=3.9846024876, rel=1.15e-12
+    s=0.7: C_RT_exact=2.6887236965, num=2.6887236965, rel=1.24e-12
+    Benchmark interval [0.5, 0.8]: C_RT(I) = 0.8995692263 (num=0.8995692263)
+    eta=   1e+02 (s=0.5): C_RT(eta) = 3.53358562 (ratio to inf = 0.8868101)
+    eta=   1e+03 (s=0.5): C_RT(eta) = 3.90159906 (ratio to inf = 0.9791690)
+    eta=   1e+04 (s=0.5): C_RT(eta) = 3.97139775 (ratio to inf = 0.9966861)
+    eta=   1e+06 (s=0.5): C_RT(eta) = 3.98433866 (ratio to inf = 0.9999338)
+    eta=   1e+08 (s=0.5): C_RT(eta) = 3.98459808 (ratio to inf = 0.9999989)
 SUITE 5 PASSED.
 
 ==============================================================================
-SUITE 6: Finite-Pulse Bubble-Chain Saturation on Exact 1812.08673 Eq. (83)
+SUITE 6: Finite-Pulse r-Bubble Chain Calculation (r=1..4) & Saturation (Request 2)
 ==============================================================================
-  Exact CCF limit at chi_l=5.0: L_CCF = -0.103630-0.118098j, g_bub/(alpha*xi) -> 0.078560
-    xi=   50 (chi= 1.2e+05, chi^(2/3)=   2500, s=4.00e-05): (-P_b/(a*m^2*eta_l))/xi = -0.10360-0.11815j, g_bub/(a*xi)=0.07857 (rel Re=2.71e-04, Im=4.14e-04)
-    xi=  100 (chi= 1.0e+06, chi^(2/3)=  10000, s=5.00e-06): (-P_b/(a*m^2*eta_l))/xi = -0.10362-0.11811j, g_bub/(a*xi)=0.07856 (rel Re=6.27e-05, Im=1.12e-04)
-    xi=  200 (chi= 8.0e+06, chi^(2/3)=  40000, s=6.25e-07): (-P_b/(a*m^2*eta_l))/xi = -0.10363-0.11810j, g_bub/(a*xi)=0.07856 (rel Re=1.52e-05, Im=2.74e-05)
-    xi=  400 (chi= 6.4e+07, chi^(2/3)= 160000, s=7.81e-08): (-P_b/(a*m^2*eta_l))/xi = -0.10363-0.11810j, g_bub/(a*xi)=0.07856 (rel Re=3.81e-06, Im=6.83e-06)
+  (a) Local-bubble input check: exact non-LCFA 1812.08673 Sec. II vs CCF Pi_2(0, chi_l) at lam=1:
+    CCF local reference (chi_l=5.0): int dphi Pi_2/(alpha m^2 chi_l) = -0.103629-0.118098j
+    xi=   50 (chi= 1.2e+05, s=4.00e-05): non-LCFA/xi = -0.103602-0.118147j (rel Re=2.63e-04, Im=4.13e-04)
+    xi=  100 (chi= 1.0e+06, s=5.00e-06): non-LCFA/xi = -0.103624-0.118112j (rel Re=5.49e-05, Im=1.11e-04)
+    xi=  200 (chi= 8.0e+06, s=6.25e-07): non-LCFA/xi = -0.103629-0.118102j (rel Re=7.40e-06, Im=2.63e-05)
+    xi=  400 (chi= 6.4e+07, s=7.81e-08): non-LCFA/xi = -0.103630-0.118099j (rel Re=4.00e-06, Im=5.71e-06)
+  (b) Exact CCF r-bubble chain (r=2,3,4): Mironov-Fedotov alpha*chi^(2/3) scaling:
+    chi=1.0e+03: T2/(a^3*Phi*xi*chi^(2/3))=-0.000576-0.000290j, 3|T3/T2|/chi^(2/3)=0.01644, 4|T4/T3|/chi^(2/3)=0.04926
+    chi=1.0e+04: T2/(a^3*Phi*xi*chi^(2/3))=-0.000572-0.000324j, 3|T3/T2|/chi^(2/3)=0.01613, 4|T4/T3|/chi^(2/3)=0.04920
+    chi=1.0e+05: T2/(a^3*Phi*xi*chi^(2/3))=-0.000571-0.000329j, 3|T3/T2|/chi^(2/3)=0.01609, 4|T4/T3|/chi^(2/3)=0.04920
+    chi=1.0e+06: T2/(a^3*Phi*xi*chi^(2/3))=-0.000571-0.000330j, 3|T3/T2|/chi^(2/3)=0.01609, 4|T4/T3|/chi^(2/3)=0.04920
+  (c) Exact finite-pulse coefficients I_r[psi1] (Kramers-Kronig Im(I_r)=0 & Torgrimsson r=1):
+    r=1: -I_1 = 1.25092163 (Torgrimsson exact 13/(6*sqrt(3)) = 1.25092558, rel=3.16e-06)
+    r=1: Re(I_r) = -1.2509216265e+00, Im(I_r) = -1.632e-05 (|Im/Re|=1.30e-05)
+    r=2: Re(I_r) = +7.0744401152e-02, Im(I_r) = -4.515e-08 (|Im/Re|=6.38e-07)
+    r=3: Re(I_r) = -5.0319839764e-03, Im(I_r) = +7.198e-11 (|Im/Re|=1.43e-08)
+    r=4: Re(I_r) = +3.9764250792e-04, Im(I_r) = +8.048e-13 (|Im/Re|=2.02e-09)
+  (d) Direct full 2D (phi1, phi2) finite-pulse r-bubble chain T_bub^{(r+1)} (Pulse 1):
+    Slope r=2 (xi=200): num=+1.098e+00-2.2458e+02j, th=-2.2519e+02j (Im_rel=2.71e-03, |Re/Im|=4.89e-03)
+    Slope r=3 (xi=200): num=-1.185e+00+1.0624e+03j, th=+1.0678e+03j (Im_rel=5.09e-03, |Re/Im|=1.12e-03)
+    Slope r=4 (xi=200): num=+1.758e+00-4.1926e+03j, th=-4.2191e+03j (Im_rel=6.29e-03, |Re/Im|=4.19e-04)
+    Diff T(eta)-T(0.5*eta) r=2: num=+2.397e+00-3.1150e+02j, th=-3.1217e+02j (Im_rel=2.18e-03, |Re/Im|=7.70e-03)
+    Diff T(eta)-T(0.5*eta) r=3: num=-2.558e+00+1.4726e+03j, th=+1.4803e+03j (Im_rel=5.23e-03, |Re/Im|=1.74e-03)
+    Diff T(eta)-T(0.5*eta) r=4: num=+3.822e+00-5.8117e+03j, th=-5.8489e+03j (Im_rel=6.37e-03, |Re/Im|=6.58e-04)
+    Saturation along lam=1 (exact asymp: 3|T3/T2|/xi -> 0.07113, 4|T4/T3|/xi -> 0.07902):
+      xi=   50 (chi= 1.2e+05, chi^(2/3)=   2500): 3|T3/T2|/xi=0.06945 (rel=2.35e-02), 4|T4/T3|/xi=0.07811 (rel=1.16e-02)
+      xi=  100 (chi= 1.0e+06, chi^(2/3)=  10000): 3|T3/T2|/xi=0.06957 (rel=2.19e-02), 4|T4/T3|/xi=0.07823 (rel=1.00e-02)
+      xi=  200 (chi= 8.0e+06, chi^(2/3)=  40000): 3|T3/T2|/xi=0.06976 (rel=1.92e-02), 4|T4/T3|/xi=0.07834 (rel=8.65e-03)
+      xi=  400 (chi= 6.4e+07, chi^(2/3)= 160000): 3|T3/T2|/xi=0.06993 (rel=1.69e-02), 4|T4/T3|/xi=0.07842 (rel=7.63e-03)
+  (e) Multi-cycle pulse-duration scaling I_r[psi_Phi] ~ Phi^r (g_bub ~ alpha*xi*Phi):
+    Phi= 2.0: I_1/Phi^1=-1.11143e+00, I_2/Phi^2=+5.73621e-02, I_3/Phi^3=-3.73433e-03, I_4/Phi^4=+2.70266e-04 | |I3/I2|/Phi=0.06510
+    Phi= 4.0: I_1/Phi^1=-1.02825e+00, I_2/Phi^2=+4.90709e-02, I_3/Phi^3=-2.95427e-03, I_4/Phi^4=+1.97752e-04 | |I3/I2|/Phi=0.06020
+    Phi= 8.0: I_1/Phi^1=-1.00601e+00, I_2/Phi^2=+4.69349e-02, I_3/Phi^3=-2.76204e-03, I_4/Phi^4=+1.80713e-04 | |I3/I2|/Phi=0.05885
 SUITE 6 PASSED.
 
 ==============================================================================
-ALL 6 VERIFICATION SUITES PASSED in 15.6s!
+ALL 6 VERIFICATION SUITES PASSED in 19.7s!
 ==============================================================================

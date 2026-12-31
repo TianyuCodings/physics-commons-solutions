@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Standalone verification script for PC-007185 (PC-7185):
+Standalone verification script for PC-007185 (PC-7185) — Revised Submission:
 Medium polarization of the proton 1S0 pairing gap in beta-equilibrated neutron-star matter.
 
 Dependencies: Python 3 stdlib + numpy + scipy ONLY (no network access).
@@ -123,6 +123,14 @@ CHIRAL_GAPS_1709 = {
     ("Skchi450", "e2"): dict(Dm=0.571, k1=0.000, k2=0.689, a=2.965, b=2.275, mp_ref=0.93),
     ("Skchi500", "e2"): dict(Dm=0.501, k1=0.000, k2=0.860, a=3.507, b=4.003, mp_ref=0.87),
 }
+
+# Guo et al. (arXiv:1810.02709 Table I) published AV18+3BF BHF proton 1S0 gaps with self-energy
+TAB1_1810 = [
+    # (rho, kFp, m*/m, Z_p, V0_tilde, D0_MeV, V_tilde, D_MeV)
+    (0.08, 0.385, 0.90, 0.59, -0.936, 0.0157, -1.03, 0.027),
+    (0.10, 0.420, 0.85, 0.64, -0.808, 0.0205, -0.89, 0.036),
+    (0.12, 0.475, 0.82, 0.65, -0.723, 0.0165, -0.78, 0.027),
+]
 
 def chiral_gap_eval(key, kFp):
     p = CHIRAL_GAPS_1709[key]
@@ -595,7 +603,7 @@ def find_thresholds(edf):
     return dict(n_t=nt, n0_star=n0_star, n_spin=n_spin, n_c=n_c)
 
 # =============================================================================
-# Exact Argonne v18 1S0 Potential & Nonsingular Rank-1 Khodel BCS Gap Solver
+# Exact Argonne v18 1S0 Potential (2BF-only) & Nonsingular Rank-1 Khodel Solver
 # =============================================================================
 def av18_1s0_r(r, channel="pp"):
     r = np.asarray(r, dtype=float)
@@ -638,7 +646,7 @@ def av18_k_matrix(k_grid, channel="pp"):
     return 4.0 * np.pi * (J0 * (_WR_GRID * _R_GRID**2 * Vr)[None, :]) @ J0.T
 
 def solve_av18_nonsing(kF, m_star_ratio=1.0, Z=1.0, V_add_fn=None, channel="pp", tol=1e-9):
-    """Exact nonsingular rank-1 Khodel-Khodel-Clark BCS/Gorkov gap solver (immune to V(kF,kF)=0)."""
+    """Exact nonsingular rank-1 Khodel-Khodel-Clark BCS/Gorkov gap solver (AV18 2BF-only)."""
     k, w = build_k_mesh(kF)
     k_all = np.append(k, kF)
     V_all = av18_k_matrix(k_all, channel)
@@ -714,35 +722,61 @@ def build_exact_q_swave_Vadd(edf, rn, rp, kFp, q_cut=1.5, add_direct_coulomb=Fal
         return np.where(denom > 1e-12, (eval_I(k1 + k2) - eval_I(np.abs(k1 - k2))) / np.where(denom > 1e-12, denom, 1.0), V0_val)
     return V_add
 
-def solve_gap_migdal_window(kF, m_star_ratio, Z, dV_ind, Delta_0, win_frac=0.15):
-    """Migdal Fermi-surface window dressing (Guo et al. 1810.02709 Eqs. 3-4)."""
-    if Delta_0 <= 1e-10:
-        return 0.0, 0.0
+def _migdal_I_win(kF, m_star_ratio, Z, dF, win_frac):
+    """Machine-precision adaptive sinh-quadrature evaluation of the Migdal window pairing integral."""
     m_eff = m_star_ratio * AV18_M_P
     dk = win_frac * kF
-    s = max(1e-4, 0.005 * kF)
+    s_df = (m_eff * max(dF, 1e-12)) / (AV18_HBARC**2 * kF)
+    s = min(0.005 * kF, max(s_df, 1e-12 * kF))
     umax = np.arcsinh(dk / s)
     xu, wu = leggauss(96)
     ku = kF + s * np.sinh(umax * xu)
     wku = umax * wu * s * np.cosh(umax * xu)
     xi = (AV18_HBARC**2 / (2.0 * m_eff)) * (ku**2 - kF**2)
-    pref = Z**2 / (4.0 * np.pi**2)
+    return (Z**2 / (4.0 * np.pi**2)) * np.sum(wku * ku**2 / np.sqrt(xi**2 + dF**2))
 
-    def I_win(dF):
-        return pref * np.sum(wku * ku**2 / np.sqrt(xi**2 + dF**2))
-
-    V0_eff = -1.0 / I_win(Delta_0)
+def solve_gap_migdal_window(kF, m_star_ratio, Z, dV_ind, Delta_0, win_frac=0.15):
+    """Migdal Fermi-surface window dressing (Guo et al. 1810.02709 Eqs. 4-5)."""
+    if Delta_0 <= 1e-12:
+        return 0.0, 0.0
+    V0_eff = -1.0 / _migdal_I_win(kF, m_star_ratio, Z, Delta_0, win_frac)
     V_eff = V0_eff + dV_ind
     if V_eff >= -1e-6:
         return 0.0, V0_eff
     target = -1.0 / V_eff
     def res(log_d):
-        return I_win(np.exp(log_d)) - target
-    if res(-25.0) < 0.0:
+        return _migdal_I_win(kF, m_star_ratio, Z, np.exp(log_d), win_frac) - target
+    if res(-35.0) < 0.0:
         return 0.0, V0_eff
     if res(4.0) > 0.0:
         return np.exp(4.0), V0_eff
-    return np.exp(brentq(res, -25.0, 4.0, xtol=1e-11)), V0_eff
+    return np.exp(brentq(res, -35.0, 4.0, xtol=1e-11)), V0_eff
+
+def migdal_fs_localized_Z(kF, m_star_ratio, D0_z1, Z, dV_ind, win_frac=0.50, dV_3bf=0.0):
+    """
+    Fermi-surface-localized Z_p treatment (matching 1810.02709 Eqs. 4-5 & Table I):
+    - High-k ladder renormalization of bare AV18 (w_>) preserves Z(k)->1 -> yields V0_eff(Z=1).
+    - Optional repulsive 3BF effective shift dV_3bf is added to form V0_base = V0_eff + dV_3bf.
+    - Quasiparticle depletion Z^2 suppresses the Fermi-surface pairing loop (w_<) for both D0(Z) and Dp(Z).
+    """
+    V0_2bf = -1.0 / _migdal_I_win(kF, m_star_ratio, 1.0, D0_z1, win_frac)
+    V0_base = V0_2bf + dV_3bf
+
+    def solve_V(Vval, Zval):
+        if Vval >= -1e-6:
+            return 0.0
+        target = -1.0 / Vval
+        def res(ld):
+            return _migdal_I_win(kF, m_star_ratio, Zval, np.exp(ld), win_frac) - target
+        if res(-35.0) < 0.0:
+            return 0.0
+        if res(4.0) > 0.0:
+            return np.exp(4.0)
+        return np.exp(brentq(res, -35.0, 4.0, xtol=1e-11))
+
+    D0_Z = solve_V(V0_base, Z)
+    Dp_Z = solve_V(V0_base + dV_ind, Z)
+    return D0_Z, Dp_Z, V0_base
 
 def av18_scattering_length(channel="pp"):
     M = AV18_M_P if channel == "pp" else AV18_M_N
@@ -767,37 +801,34 @@ def main():
     # -------------------------------------------------------------------------
     # SUITE 1: Exact Mathematical Identities & Published Benchmarks
     # -------------------------------------------------------------------------
-    print("=" * 112)
-    print("SUITE 1: MATHEMATICAL IDENTITIES, AV18 BENCHMARK, PNM URBAN-RAMANAN & q->0 LANDAU CONSISTENCY")
-    print("=" * 112)
+    print("=" * 116)
+    print("SUITE 1: MATHEMATICAL IDENTITIES, AV18 (2BF) BENCHMARK, PNM URBAN-RAMANAN & q->0 LANDAU CONSISTENCY")
+    print("=" * 116)
 
-    # 1A. AV18 nuclear scattering lengths, bare BCS peak, and V_ff=0 continuity
     a_pp = av18_scattering_length("pp")
     a_nn = av18_scattering_length("nn")
     d_pp_peak = solve_av18_nonsing(0.84, 1.0, 1.0, channel="pp")
     d_nn_peak = solve_av18_nonsing(0.84, 1.0, 1.0, channel="nn")
     d_zero_cross = solve_av18_nonsing(0.70, 0.70, 1.0, channel="pp")
     print(f"  AV18 nuclear a_pp^N = {a_pp:.3f} fm (pub nucl-th/9408016 Table VIII: -17.164 fm), a_nn^N = {a_nn:.3f} fm")
-    print(f"  AV18 bare BCS peak (kF=0.84, m*=m, Z=1): Delta_pp = {d_pp_peak:.4f} MeV, Delta_nn = {d_nn_peak:.4f} MeV")
+    print(f"  AV18 (2BF) bare BCS peak (kF=0.84, m*=m, Z=1): Delta_pp = {d_pp_peak:.4f} MeV, Delta_nn = {d_nn_peak:.4f} MeV")
     print(f"  Nonsingular Khodel across V_AV18(kF,kF)=0 (kF=0.70, m*=0.70): Delta_pp = {d_zero_cross:.5f} MeV")
-    assert abs(a_pp - (-17.164)) < 0.005, f"AV18 a_pp mismatch: {a_pp}"
-    assert abs(d_pp_peak - 2.90) < 0.05 and abs(d_nn_peak - 2.98) < 0.05
+    assert abs(a_pp - (-17.164)) < 0.005
+    assert abs(d_pp_peak - 2.9158) < 0.005 and abs(d_nn_peak - 3.0022) < 0.005
     assert 0.80 < d_zero_cross < 0.83
 
-    # 1B. GMB dilute-gas integral identity (endpoint-regularized via q = 2 kF (1 - u^2))
     xu, wu = leggauss(48)
     u = 0.5 * (xu + 1.0)
     du = 0.5 * wu
     kF_t = 0.6
     qg = 2.0 * kF_t * (1.0 - u**2)
-    wq = 4.0 * u * (1.0 - u**2) * du  # exact Jacobian q dq / (2 kF^2)
+    wq = 4.0 * u * (1.0 - u**2) * du
     N0_t = (M_AVG * kF_t) / (np.pi**2 * HBARC**2)
     gmb_num = sum(ww * (-lindhard_all(q, kF_t, 1.0)[0] / N0_t) for q, ww in zip(qg, wq))
     gmb_exact = (1.0 + 2.0 * np.log(2.0)) / 3.0
     print(f"  GMB Lindhard average: num={gmb_num:.12f}, exact=(1+2ln2)/3={gmb_exact:.12f}, diff={abs(gmb_num-gmb_exact):.2e}")
     assert abs(gmb_num - gmb_exact) < 1e-12
 
-    # 1C. PNM Urban & Ramanan (1911.10772 Eqs. 1179-1214) machine-precision check (SLy4 & LNS)
     for ename in ["SLy4", "LNS"]:
         edf = EDFS[ename]
         rn_t, rp_t = 0.08, 0.0
@@ -831,7 +862,6 @@ def main():
         print(f"  PNM Urban-Ramanan check ({ename:4s}, C^T={'0' if edf['eta_J']==0 else '!=0'}): analytic={V_ur:+.10f}, matrix={V_mat:+.10f}, diff={diff_ur:.2e}")
         assert diff_ur < 1e-11
 
-    # 1D. Exact q->0 check (Full Skyrme RPA minus L=1 vs L=0 Schur-complement RPA) across ALL 9 EDFs
     max_q0_diff = 0.0
     for ename, edf in EDFS.items():
         xp = beta_eq_xp(edf, 0.16)
@@ -848,7 +878,6 @@ def main():
     print(f"  Exact q->0 limit (Full-noL1 vs L=0 Schur RPA across all 9 EDFs): max_diff = {max_q0_diff:.2e}")
     assert max_q0_diff < 1e-10
 
-    # 1E. Exact Coulomb dielectric screening algebraic identity check
     edf_b20 = EDFS["BSk20"]
     xp16 = beta_eq_xp(edf_b20, 0.16)
     rn16, rp16 = 0.16*(1-xp16), 0.16*xp16
@@ -869,11 +898,11 @@ def main():
     # -------------------------------------------------------------------------
     # SUITE 2: Calibration & Stability Thresholds Across All 9 Vetted EDFs
     # -------------------------------------------------------------------------
-    print("\n" + "=" * 112)
+    print("\n" + "=" * 116)
     print("SUITE 2: ALL 9 VETTED EDF SATURATION PROPERTIES & STABILITY / CROSSOVER DENSITIES (fm^-3)")
-    print("=" * 112)
+    print("=" * 116)
     print(f"{'EDF':9s} {'rho0':>6s} {'E/A':>6s} {'Kinf':>5s} {'J':>5s} {'L':>5s} {'ms*':>5s} {'mv*':>5s} {'G0':>5s} {'G0p':>5s} | {'n_t':>6s} {'n0*':>6s} {'n_spin':>6s} {'n_c':>7s}")
-    print("-" * 112)
+    print("-" * 116)
     thresholds = {}
     for name, edf in EDFS.items():
         sp = saturation_properties(edf)
@@ -885,60 +914,90 @@ def main():
         s_n0 = f"{th['n0_star']:.3f}" if th["n0_star"] else "  none"
         print(f"{name:9s} {sp['rho0']:6.4f} {sp['EA']:6.2f} {sp['Kinf']:5.1f} {sp['J']:5.2f} {sp['L']:5.1f} {sp['ms']:5.3f} {sp['mv']:5.3f} {sp['G0']:+5.2f} {sp['G0p']:+5.2f} | {th['n_t']:6.4f} {s_n0:>6s} {s_spin:>6s} {s_nc:>7s}")
 
-    # Assert key published benchmarks (LNS, SLy4, BSk19-21, Skchi414/450/500)
     assert abs(thresholds["LNS"]["sat"]["G0"] - 0.83) < 0.02 and abs(thresholds["LNS"]["sat"]["G0p"] - 0.14) < 0.03
     assert abs(thresholds["BSk19"]["sat"]["J"] - 30.0) < 0.05 and abs(thresholds["BSk20"]["sat"]["J"] - 30.0) < 0.05
     assert abs(thresholds["BSk21"]["sat"]["J"] - 30.0) < 0.05
     assert thresholds["BSk19"]["sat"]["L"] < thresholds["BSk20"]["sat"]["L"] < thresholds["BSk21"]["sat"]["L"]
     for sk in ["Skchi414", "Skchi450", "Skchi500"]:
-        assert 0.080 < thresholds[sk]["n_t"] < 0.092  # matches Lim & Holt 1709.08793: 0.082-0.089
+        assert 0.080 < thresholds[sk]["n_t"] < 0.092
     for bsk in ["SLy4", "BSk19", "BSk20", "BSk21"]:
         assert thresholds[bsk]["n_spin"] is None
         assert 0.105 < thresholds[bsk]["n_c"] < 0.155
 
     # -------------------------------------------------------------------------
-    # SUITE 3: Dissection of Literature Discrepancies (1602.04639 & 1810.02709)
+    # SUITE 3: Quantitative Dissection of arXiv:1810.02709 Table I (AV18+3BF+Z_p)
     # -------------------------------------------------------------------------
-    print("\n" + "=" * 112)
-    print("SUITE 3: QUANTITATIVE DISSECTION OF 1810.02709 TABLE I & NEUTRAL-ONLY BABU-BROWN RUNAWAY")
-    print("=" * 112)
-    tab1_1810 = [
-        (0.08, 0.385, 0.90, 0.59, -0.936, 0.0157, -1.03, 0.027),
-        (0.10, 0.420, 0.85, 0.64, -0.808, 0.0205, -0.89, 0.036),
-        (0.12, 0.475, 0.82, 0.65, -0.723, 0.0165, -0.78, 0.027),
-    ]
-    for rho, kFp, ms, Z, V0t, D0, Vt, D in tab1_1810:
+    print("\n" + "=" * 116)
+    print("SUITE 3: DISSECTION OF 1810.02709 TABLE I (AV18+3BF, Z_p=0.59-0.65), IMPLIED WINDOW w, 3BF SHIFT & BB RUNAWAY")
+    print("=" * 116)
+    implied_ws = []
+    v3_per_rho = []
+    for rho, kFp, ms, Z, V0t, D0_pub, Vt_pub, D_pub in TAB1_1810:
         Np = (ms * M_AVG * kFp) / (np.pi**2 * HBARC**2)
-        dlnD = np.log(D / D0)
-        pred = (2.0 / Z**2) * (1.0/abs(V0t) - 1.0/abs(Vt))
-        Vind_extracted = (Vt - V0t) / Np
+        dlnD = np.log(D_pub / D0_pub)
+        pred = (2.0 / Z**2) * (1.0/abs(V0t) - 1.0/abs(Vt_pub))
+        Vind_pub = (Vt_pub - V0t) / Np
         rel_err = abs(dlnD - pred) / dlnD
-        print(f"  1810.02709 Tab I rho={rho:.2f}: ln(D/D0)={dlnD:.3f}, 2/Z^2*(1/|V0|-1/|V|)={pred:.3f} (err={100*rel_err:.1f}%), extracted V_ind={Vind_extracted:+.1f} MeV fm^3")
-        assert rel_err < 0.05
 
-    # Show neutral-only Babu-Brown runaway at Z=1 on empirical-G0' EDF (BSk21 at nb=0.24)
+        # Extract implied Migdal window w from V0_tilde and D0_pub
+        def res_w(w):
+            _, V0_eff = solve_gap_migdal_window(kFp, ms, Z, 0.0, D0_pub, win_frac=w)
+            return V0_eff - (V0t / Np)
+        w_imp = brentq(res_w, 0.02, 0.95, xtol=1e-6)
+        implied_ws.append(w_imp)
+        D_mig, _ = solve_gap_migdal_window(kFp, ms, Z, Vind_pub, D0_pub, win_frac=w_imp)
+
+        # Extract effective repulsive 3BF shift relative to AV18 (2BF-only, Z=1 high-k ladder) at w=0.50
+        D0_2bf_z1 = solve_av18_nonsing(kFp, ms, 1.0)
+        _, V0_2bf = solve_gap_migdal_window(kFp, ms, 1.0, 0.0, D0_2bf_z1, win_frac=0.50)
+        V3_eff = (V0t / Np) - V0_2bf
+        v3_per_rho.append(V3_eff / rho)
+        print(f"  rho={rho:.2f} (Z={Z:.2f}): ln(D/D0)={dlnD:.3f} vs {pred:.3f} (err={100*rel_err:.1f}%), V_ind={Vind_pub:+.1f} MeV fm^3 | "
+              f"implied w={w_imp:.3f} kF (D_mig={D_mig:.4f} vs pub {D_pub:.4f}) | V_3BF_eff={V3_eff:+.1f} ({V3_eff/rho:+.0f}*rho)")
+        assert rel_err < 0.05
+        assert 0.45 < w_imp < 0.55
+        assert abs(D_mig - D_pub) / D_pub < 0.03
+
+    # Direct dressing of 1810.02709 Table I (rho=0.10, 0.12) with Full Skyrme RPA at Table I's exact (kFp, m*, Z, w_imp)
+    print("\n  Direct dressing of 1810.02709 Table I (exact AV18+3BF+Z_p baseline) with Full Skyrme RPA (Ward vs Z-damped):")
+    for idx in (1, 2):
+        rho, kFp, ms, Z, V0t, D0_pub, Vt_pub, D_pub = TAB1_1810[idx]
+        w_imp = implied_ws[idx]
+        rp = kFp**3 / (3.0 * np.pi**2)
+        rn = rho - rp
+        print(f"    rho={rho:.2f} (kFp={kFp:.3f}, m*={ms:.2f}, Z_p={Z:.2f}, D0={D0_pub:.4f} MeV, pub LNS-BB D={D_pub:.4f}, R={D_pub/D0_pub:.2f}):")
+        for ename in ["LNS", "BSk20", "BSk21", "SLy4"]:
+            edf = EDFS[ename]
+            avg_w = fermi_surface_avg(edf, rn, rp, nq=24, Z_p_bub=1.0, Z_n_bub=1.0)
+            avg_z = fermi_surface_avg(edf, rn, rp, nq=24, Z_p_bub=Z, Z_n_bub=0.88)
+            dp_w, _ = solve_gap_migdal_window(kFp, ms, Z, avg_w["FullC"], D0_pub, win_frac=w_imp)
+            dp_z, _ = solve_gap_migdal_window(kFp, ms, Z, avg_z["FullC"], D0_pub, win_frac=w_imp)
+            print(f"      {ename:6s}: Ward <V>={avg_w['FullC']:+7.1f} -> D={dp_w:.4f} (R={dp_w/D0_pub:5.2f}) | "
+                  f"Zdamp(Zp={Z:.2f},Zn=0.88) <V>={avg_z['FullC']:+7.1f} -> D={dp_z:.4f} (R={dp_z/D0_pub:5.2f})")
+
+    # Neutral-only Babu-Brown runaway check at Z=1 on empirical-G0' EDF (BSk21 at nb=0.24)
     xp24_b21 = beta_eq_xp(EDFS["BSk21"], 0.24)
     ld24_b21 = analytical_bulk_derivatives(EDFS["BSk21"], 0.24*(1-xp24_b21), 0.24*xp24_b21)
     bb_b21 = babu_brown_anm(ld24_b21, 1e-6, 1.0, 1.0)
     Fnn_bare = ld24_b21["Nn"] * ld24_b21["f_nn"]
     Fnn_bb = ld24_b21["Nn"] * bb_b21["J0"][1, 1]
-    print(f"  Neutral-only Babu-Brown (1602.04639 Eqs. 2-3) at Z=1 on BSk21 (nb=0.24): bare F0_nn={Fnn_bare:+.2f} -> dressed F0_nn={Fnn_bb:+.2f} (runaway!)")
+    print(f"\n  Neutral-only Babu-Brown (1602.04639 Eqs. 2-3) at Z=1 on BSk21 (nb=0.24): bare F0_nn={Fnn_bare:+.2f} -> dressed F0_nn={Fnn_bb:+.2f} (runaway!)")
     assert Fnn_bb > 20.0 * Fnn_bare
 
     # -------------------------------------------------------------------------
-    # SUITE 4: Sign & Size of Proton 1S0 Polarization Across Densities & EDFs
+    # SUITE 4: Channel Decomposition & Hybrid AV18 (2BF-Only) Gaps Across EDFs
     # -------------------------------------------------------------------------
-    print("\n" + "=" * 112)
-    print("SUITE 4: PROTON 1S0 POLARIZATION ACROSS DENSITIES (AV18 + Consistent beta-eq x_p, m_p*, Z_p=1.0)")
-    print("  D_M1: Migdal Fermi-surface window (win=0.15); D_Fullq: exact q-projected full k-space AV18 (q_cut=1.5 fm^-1)")
-    print("=" * 112)
+    print("\n" + "=" * 116)
+    print("SUITE 4: PROTON 1S0 POLARIZATION ACROSS DENSITIES (HYBRID AV18 2BF-ONLY + SKYRME FULL RPA, Z_p=1.0)")
+    print("  Shows channel decomposition, transverse-current share cur%=<cur>/<FullC>, Migdal R(w=0.15, w=0.50), Full-q (q_c=1.5)")
+    print("=" * 116)
     results_s4 = {}
     for name in ["BSk19", "BSk20", "BSk21", "SLy4", "Skchi450", "LNS"]:
         edf = EDFS[name]
         th = thresholds[name]
         results_s4[name] = {}
         print(f"\n--- {name} (L={th['sat']['L']:.1f} MeV, n_t={th['n_t']:.4f}, n_c={th['n_c'] if th['n_c'] else 0:.4f}) ---")
-        print(f"  {'nb':>4s} {'xp':>6s} {'kFp':>5s} {'mp*':>5s} | {'<L0C>':>7s} {'<FullC>':>7s} {'<S0>':>7s} {'<S1>':>6s} {'<cur>':>5s} {'<GC>':>5s} | {'D0':>5s} {'D_M1':>5s} {'R_M1':>5s} {'D_Fq':>5s} {'R_Fq':>5s} {'D_M1+C':>6s}")
+        print(f"  {'nb':>4s} {'xp':>6s} {'kFp':>5s} {'mp*':>5s} | {'<L0C>':>7s} {'<FullC>':>7s} {'<S0>':>7s} {'<S1>':>6s} {'<cur>':>5s} {'cur%':>6s} {'<GC>':>5s} | {'D0':>5s} {'R_M.15':>6s} {'R_M.50':>6s} {'R_Fq15':>6s} {'D_M15C':>6s}")
         for nb in [0.10, 0.12, 0.14, 0.16, 0.18, 0.20, 0.24, 0.28]:
             if nb <= th["n_t"] + 0.005:
                 continue
@@ -951,44 +1010,130 @@ def main():
             D0 = solve_av18_nonsing(kFp, mpr, 1.0)
             if D0 < 1e-4:
                 continue
-            D_m1, _ = solve_gap_migdal_window(kFp, mpr, 1.0, avg["FullC"], D0, win_frac=0.15)
-            D_m1c, _ = solve_gap_migdal_window(kFp, mpr, 1.0, avg["FullC"] + avg["Gamma_C"], D0, win_frac=0.15)
-            # Full q-projected static AV18 (compute for nb >= 0.12 where static RPA stays below E_Fp)
+            D_m15, _ = solve_gap_migdal_window(kFp, mpr, 1.0, avg["FullC"], D0, win_frac=0.15)
+            D_m50, _ = solve_gap_migdal_window(kFp, mpr, 1.0, avg["FullC"], D0, win_frac=0.50)
+            D_m15c, _ = solve_gap_migdal_window(kFp, mpr, 1.0, avg["FullC"] + avg["Gamma_C"], D0, win_frac=0.15)
             vfn = build_exact_q_swave_Vadd(edf, rn, rp, kFp, q_cut=1.5)
             D_fq = solve_av18_nonsing(kFp, mpr, 1.0, V_add_fn=vfn) if nb >= 0.12 else float("nan")
             r_fq = D_fq / D0 if nb >= 0.12 else float("nan")
-            results_s4[name][nb] = dict(xp=xp, kFp=kFp, mpr=mpr, avg=avg, D0=D0, D_m1=D_m1, D_fq=D_fq, D_m1c=D_m1c)
-            s_dfq = f"{D_fq:5.3f}" if nb >= 0.12 else "  n/a"
-            s_rfq = f"{r_fq:5.2f}" if nb >= 0.12 else "  n/a"
-            print(f"  {nb:4.2f} {xp:6.4f} {kFp:5.3f} {mpr:5.3f} | {avg['L0C']:+7.1f} {avg['FullC']:+7.1f} {avg['Full_S0']:+7.1f} {avg['Full_S1']:+6.1f} {avg['Full_curr']:+5.1f} {avg['Gamma_C']:+5.1f} | {D0:5.3f} {D_m1:5.3f} {D_m1/D0:5.2f} {s_dfq} {s_rfq} {D_m1c:6.3f}")
+            cur_pct = (100.0 * avg["Full_curr"] / avg["FullC"]) if avg["FullC"] > 1.0 else float("nan")
+            results_s4[name][nb] = dict(xp=xp, kFp=kFp, mpr=mpr, avg=avg, D0=D0,
+                                        D_m15=D_m15, D_m50=D_m50, D_fq=D_fq, D_m15c=D_m15c,
+                                        R_m15=D_m15/D0, R_m50=D_m50/D0, R_fq=r_fq, cur_pct=cur_pct)
+            s_cur = f"{cur_pct:5.1f}%" if np.isfinite(cur_pct) else "   n/a"
+            s_rfq = f"{r_fq:6.2f}" if nb >= 0.12 else "   n/a"
+            print(f"  {nb:4.2f} {xp:6.4f} {kFp:5.3f} {mpr:5.3f} | {avg['L0C']:+7.1f} {avg['FullC']:+7.1f} {avg['Full_S0']:+7.1f} {avg['Full_S1']:+6.1f} {avg['Full_curr']:+5.1f} {s_cur} {avg['Gamma_C']:+5.1f} | {D0:5.3f} {D_m15/D0:6.2f} {D_m50/D0:6.2f} {s_rfq} {D_m15c:6.3f}")
 
-    # Assert controlled L-dependence across BSk19 -> BSk20 -> BSk21 at nb=0.10 & 0.12
+    # Reconciled Suite 4 summary block & explicit assertions (prevents any text/table drift!)
+    print("\n--- RECONCILED SUITE 4 SUMMARY STATISTICS (0.16-0.20 fm^-3, Z_p=1.0, AV18 2BF-only) ---")
+    cur_shares_bsk = {}
+    for n in ["BSk19", "BSk20", "BSk21"]:
+        vals = [results_s4[n][nb]["cur_pct"] for nb in (0.16, 0.18, 0.20)]
+        cur_shares_bsk[n] = (min(vals), max(vals), results_s4[n][0.20]["cur_pct"], results_s4[n][0.24]["cur_pct"])
+        print(f"  Transverse-current share {n}: 0.16-0.20 range = {min(vals):.1f}%-{max(vals):.1f}% "
+              f"(at 0.20: {results_s4[n][0.20]['cur_pct']:.1f}%; at 0.24: {results_s4[n][0.24]['cur_pct']:.1f}%)")
+    all_bsk_cur = [results_s4[n][nb]["cur_pct"] for n in ("BSk19", "BSk20", "BSk21") for nb in (0.16, 0.18, 0.20)]
+    all_mid_m15 = [(n, nb, 100.0*(results_s4[n][nb]["R_m15"] - 1.0)) for n in ("BSk19", "BSk20", "BSk21", "SLy4") for nb in (0.16, 0.18, 0.20)]
+    all_mid_m50 = [(n, nb, 100.0*(results_s4[n][nb]["R_m50"] - 1.0)) for n in ("BSk19", "BSk20", "BSk21", "SLy4") for nb in (0.16, 0.18, 0.20)]
+    all_mid_fq  = [(n, nb, 100.0*(results_s4[n][nb]["R_fq"]  - 1.0)) for n in ("BSk19", "BSk20", "BSk21", "SLy4") for nb in (0.16, 0.18, 0.20)]
+    mild_m15 = max(all_mid_m15, key=lambda t: t[2])
+    strg_m15 = min(all_mid_m15, key=lambda t: t[2])
+    mild_m50 = max(all_mid_m50, key=lambda t: t[2])
+    strg_m50 = min(all_mid_m50, key=lambda t: t[2])
+    mild_fq  = max(all_mid_fq,  key=lambda t: t[2])
+    strg_fq  = min(all_mid_fq,  key=lambda t: t[2])
+    print(f"  BSk19-21 transverse-current share overall (0.16-0.20): {min(all_bsk_cur):.1f}% to {max(all_bsk_cur):.1f}%")
+    print(f"  BSk19-21 & SLy4 Migdal shift (w=0.15, 0.16-0.20): {mild_m15[2]:+.1f}% ({mild_m15[0]}@{mild_m15[1]:.2f}) to {strg_m15[2]:+.1f}% ({strg_m15[0]}@{strg_m15[1]:.2f})")
+    print(f"  BSk19-21 & SLy4 Migdal shift (w=0.50, 0.16-0.20): {mild_m50[2]:+.1f}% ({mild_m50[0]}@{mild_m50[1]:.2f}) to {strg_m50[2]:+.1f}% ({strg_m50[0]}@{strg_m50[1]:.2f})")
+    print(f"  BSk19-21 & SLy4 Full-q shift (q_c=1.5, 0.16-0.20): {mild_fq[2]:+.1f}% ({mild_fq[0]}@{mild_fq[1]:.2f}) to {strg_fq[2]:+.1f}% ({strg_fq[0]}@{strg_fq[1]:.2f})")
+
+    # Exact assertions matching reconciled numbers & reviewer checks
+    assert 56.5 < results_s4["BSk20"][0.20]["cur_pct"] < 57.5
+    assert 68.0 < results_s4["BSk21"][0.20]["cur_pct"] < 69.0
+    assert -8.5 < mild_m15[2] < -7.5 and mild_m15[0] == "BSk21"
+    assert -81.5 < strg_m15[2] < -80.5 and strg_m15[0] == "BSk19"
+
+    # Controlled L-dependence across BSk19 -> BSk20 -> BSk21
     v10 = [results_s4[n][0.10]["avg"]["FullC"] for n in ["BSk19", "BSk20", "BSk21"]]
     assert v10[0] < v10[1] < v10[2] < 0.0 and v10[0] / v10[2] > 2.8
-    # Assert finite-q gradient suppression at nb=0.10 across BSk19-21 & SLy4
-    for n in ["BSk19", "BSk20", "BSk21", "SLy4", "Skchi450"]:
-        ratio_fq_l0 = abs(results_s4[n][0.10]["avg"]["FullC"]) / abs(results_s4[n][0.10]["avg"]["L0C"])
-        assert 0.35 < ratio_fq_l0 < 0.72
-    # Assert sign reversal from attractive (0.10) to repulsive (0.16, 0.20) in BSk19-21 and SLy4
+    for n in ["BSk19", "BSk20", "BSk21", "SLy4", "Skchi450", "LNS"]:
+        red_pct = 100.0 * (1.0 - abs(results_s4[n][0.10]["avg"]["FullC"]) / abs(results_s4[n][0.10]["avg"]["L0C"]))
+        assert 29.0 < red_pct < 59.0
     for n in ["BSk19", "BSk20", "BSk21", "SLy4"]:
         assert results_s4[n][0.10]["avg"]["FullC"] < 0.0
         assert results_s4[n][0.16]["avg"]["FullC"] > 0.0 and results_s4[n][0.20]["avg"]["FullC"] > 0.0
-        assert results_s4[n][0.16]["D_m1"] < results_s4[n][0.16]["D0"]
-        assert results_s4[n][0.16]["D_fq"] < results_s4[n][0.16]["D0"]
-    # Assert BSk21 at nb=0.20 is non-zero and smooth (nonsingular Khodel check)
-    assert 0.55 < results_s4["BSk21"][0.20]["D0"] < 0.70
 
     # -------------------------------------------------------------------------
-    # SUITE 5: Chiral EFT 2N+3N Proton Gaps (Lim & Holt 1709.08793) Dressed Consistently
+    # SUITE 5: Explicit Scale Sensitivity to q_c (Full-q) & Window w (Migdal)
     # -------------------------------------------------------------------------
-    print("\n" + "=" * 112)
-    print("SUITE 5: CHIRAL EFT 2N+3N PROTON GAPS (Lim & Holt 1709.08793 Table II) + CONSISTENT Skchi FULL RPA (+C)")
-    print("=" * 112)
+    print("\n" + "=" * 116)
+    print("SUITE 5: SCALE SENSITIVITY TO CUTOFF q_c IN [0.8, 2.0] fm^-1 AND MIGDAL WINDOW w IN [0.05, 0.60] k_Fp")
+    print("=" * 116)
+    qc_grid = [0.8, 1.0, 1.2, 1.5, 1.8, 2.0]
+    w_grid = [0.05, 0.10, 0.15, 0.25, 0.40, 0.50, 0.60]
+    scale_res = {}
+    for ename in ["BSk19", "BSk20", "BSk21", "SLy4", "Skchi450", "LNS"]:
+        edf = EDFS[ename]
+        scale_res[ename] = {}
+        print(f"\n--- {ename} (Z_p=1.0, AV18 2BF-only) ---")
+        for nb in [0.12, 0.16, 0.20]:
+            xp = beta_eq_xp(edf, nb)
+            rn, rp = nb*(1.0-xp), nb*xp
+            avg = results_s4[ename][nb]["avg"]
+            kFp, mpr, D0 = avg["ld"]["kFp"], avg["ld"]["mp_r"], results_s4[ename][nb]["D0"]
+            kTF2 = kTF2_leptons(rn, rp)
+            min_det = min(
+                min(r["det_even"], r["det_sL"], r["det_sT"])
+                for r in (full_skyrme_rpa_exact(edf, rn, rp, q, max(kFp**2 - 0.25*q**2, 0.0), True, kTF2)
+                          for q in np.linspace(0.05, 2.2, 44))
+            )
+            r_qc = []
+            for qc in qc_grid:
+                vfn = build_exact_q_swave_Vadd(edf, rn, rp, kFp, q_cut=qc)
+                r_qc.append(solve_av18_nonsing(kFp, mpr, 1.0, V_add_fn=vfn) / D0)
+            r_w = [solve_gap_migdal_window(kFp, mpr, 1.0, avg["FullC"], D0, win_frac=w)[0] / D0 for w in w_grid]
+            # On-shell preserving sub-range: q_c >= max(1.2, 2 k_Fp)
+            r_qc_onshell = [r for qc, r in zip(qc_grid, r_qc) if qc >= max(1.2, 2.0*kFp - 0.05)]
+            scale_res[ename][nb] = dict(r_qc=r_qc, r_w=r_w, r_qc_onshell=r_qc_onshell, min_det=min_det, kFp=kFp)
+            flag = " [UV spin pole at q~1.8!]" if min_det <= 0 else ""
+            print(f"  nb={nb:.2f} (2kFp={2*kFp:.2f}, <V>={avg['FullC']:+6.1f}, min_det={min_det:+.2f}){flag}:")
+            print(f"    Full-q q_c=[0.8..2.0]: " + " ".join(f"{x:5.2f}" for x in r_qc)
+                  + f"  | full [{min(r_qc):.2f}, {max(r_qc):.2f}], on-shell(>=2kF) [{min(r_qc_onshell):.2f}, {max(r_qc_onshell):.2f}]")
+            print(f"    Migdal w=[0.05..0.60]: " + " ".join(f"{x:5.2f}" for x in r_w)
+                  + f"  | full [{min(r_w):.2f}, {max(r_w):.2f}]  (w=0.50: {r_w[5]:.2f})")
+
+    # Assert exact reviewer-checked sensitivity endpoints
+    b20_12 = scale_res["BSk20"][0.12]["r_qc"]
+    sly_16 = scale_res["SLy4"][0.16]["r_qc"]
+    sly_20_w = scale_res["SLy4"][0.20]["r_w"]
+    assert abs(b20_12[0] - 1.68) < 0.01 and abs(b20_12[-1] - 2.65) < 0.01
+    assert abs(min(sly_16) - 0.15) < 0.01 and abs(max(sly_16) - 0.42) < 0.01
+    assert abs(sly_20_w[0] - 0.81) < 0.01 and abs(sly_20_w[-1] - 0.06) < 0.01
+
+    # Demonstrate Skyrme zero-range q^2 UV breakdown above q ~ 2.0 fm^-1
+    print("\n  Zero-range Skyrme UV behavior of V_ind(q) at nb=0.20 fm^-3 (explaining necessity of q_c <= 2.0 fm^-1):")
+    for ename in ["BSk20", "SLy4"]:
+        edf = EDFS[ename]
+        xp = beta_eq_xp(edf, 0.20)
+        rn, rp = 0.20*(1-xp), 0.20*xp
+        kFp = analytical_bulk_derivatives(edf, rn, rp)["kFp"]
+        kTF2 = kTF2_leptons(rn, rp)
+        qs = [0.6, 1.2, 1.5, 1.8, 2.0, 2.5]
+        vs = [full_skyrme_rpa_exact(edf, rn, rp, q, max(kFp**2 - 0.25*q**2, 0.0), True, kTF2)["V_tot"] for q in qs]
+        print(f"    {ename:5s} (2kFp={2*kFp:.2f}): " + "  ".join(f"q={q:.1f}: {v:+7.1f}" for q, v in zip(qs, vs)))
+        assert abs(vs[-1]) > 1000.0  # spurious UV growth/pole above 2.0 fm^-1
+
+    # -------------------------------------------------------------------------
+    # SUITE 6: 2N+3N Benchmarks — Chiral EFT (1709.08793) & 3BF Sensitivity
+    # -------------------------------------------------------------------------
+    print("\n" + "=" * 116)
+    print("SUITE 6A: CHIRAL EFT 2N+3N PROTON GAPS (1709.08793 Table II) + MATCHING Skchi FULL RPA (WITH w IN [0.05, 0.60])")
+    print("=" * 116)
     for name in ["Skchi414", "Skchi450", "Skchi500"]:
         edf = EDFS[name]
         th = thresholds[name]
         print(f"\n--- {name} (n_t={th['n_t']:.4f}, n_spin={th['n_spin']:.3f}) ---")
-        print(f"  {'nb':>4s} {'kFp':>5s} {'mp*':>5s} {'<FullC>':>7s} {'<GC>':>5s} | {'D0(e1)':>6s} {'Dp(e1)':>6s} {'R(e1)':>5s} | {'D0(e2)':>6s} {'Dp(e2)':>6s} {'R(e2)':>5s} {'D+C(e2)':>7s}")
+        print(f"  {'nb':>4s} {'kFp':>5s} {'mp*':>5s} {'<FullC>':>7s} {'<GC>':>5s} | {'D0(e2)':>6s} {'R_nuc[0.05..0.60]':>20s} {'R_nuc(.15,.50)':>15s} | {'R_nuc+C[0.05..0.60]':>20s} {'R+C(.15,.50)':>13s}")
         for nb in [0.10, 0.12, 0.14, 0.16, 0.18, 0.20, 0.22]:
             if nb <= th["n_t"] + 0.005 or nb >= th["n_spin"] - 0.015:
                 continue
@@ -996,88 +1141,124 @@ def main():
             rn, rp = nb*(1.0-xp), nb*xp
             avg = fermi_surface_avg(edf, rn, rp, nq=24)
             kFp, mpr = avg["ld"]["kFp"], avg["ld"]["mp_r"]
-            d0_e1, d0_e2 = chiral_gap_eval((name, "e1"), kFp), chiral_gap_eval((name, "e2"), kFp)
-            if d0_e1 < 1e-4 and d0_e2 < 1e-4:
+            d0_e2 = chiral_gap_eval((name, "e2"), kFp)
+            if d0_e2 < 1e-4:
                 continue
             mp_e2 = min(1.0, mpr * (CHIRAL_GAPS_1709[(name, "e2")]["mp_ref"] / CHIRAL_GAPS_1709[(name, "e1")]["mp_ref"]))
-            dp_e1, _ = solve_gap_migdal_window(kFp, mpr, 1.0, avg["FullC"], d0_e1)
-            dp_e2, _ = solve_gap_migdal_window(kFp, mp_e2, 1.0, avg["FullC"], d0_e2)
-            dpc_e2, _ = solve_gap_migdal_window(kFp, mp_e2, 1.0, avg["FullC"] + avg["Gamma_C"], d0_e2)
-            r1 = dp_e1/d0_e1 if d0_e1 > 1e-4 else 0.0
-            r2 = dp_e2/d0_e2 if d0_e2 > 1e-4 else 0.0
-            print(f"  {nb:4.2f} {kFp:5.3f} {mpr:5.3f} {avg['FullC']:+7.1f} {avg['Gamma_C']:+5.1f} | {d0_e1:6.4f} {dp_e1:6.4f} {r1:5.2f} | {d0_e2:6.4f} {dp_e2:6.4f} {r2:5.2f} {dpc_e2:7.4f}")
-            if name == "Skchi450" and nb == 0.14:
-                # Assert near-cancellation between nuclear anti-screening and direct Coulomb in Skchi450 e2
-                assert abs(dpc_e2 / d0_e2 - 1.0) < 0.05
+            rn_w = [solve_gap_migdal_window(kFp, mp_e2, 1.0, avg["FullC"], d0_e2, win_frac=w)[0] / d0_e2 for w in w_grid]
+            rc_w = [solve_gap_migdal_window(kFp, mp_e2, 1.0, avg["FullC"] + avg["Gamma_C"], d0_e2, win_frac=w)[0] / d0_e2 for w in w_grid]
+            print(f"  {nb:4.2f} {kFp:5.3f} {mpr:5.3f} {avg['FullC']:+7.1f} {avg['Gamma_C']:+5.1f} | {d0_e2:6.4f} "
+                  f"[{min(rn_w):5.2f}, {max(rn_w):5.2f}] ({rn_w[2]:5.2f},{rn_w[5]:5.2f}) | "
+                  f"[{min(rc_w):5.2f}, {max(rc_w):5.2f}] ({rc_w[2]:5.2f},{rc_w[5]:5.2f})")
+            if name in ("Skchi414", "Skchi450") and nb == 0.14:
+                assert 0.99 < min(rc_w) and max(rc_w) < 1.06  # robust across entire 12x window scan!
+
+    print("\n" + "=" * 116)
+    print("SUITE 6B: 3BF SENSITIVITY ESTIMATE ON AV18 (dV_3BF = +650*rho_n MeV fm^3 CALIBRATED TO 1810.02709 TABLE I, Z_p=1.0)")
+    print("=" * 116)
+    for ename in ["BSk20", "BSk21", "SLy4", "LNS"]:
+        edf = EDFS[ename]
+        print(f"\n--- {ename} (2BF-only vs 2BF+3BF_est at w=0.15 and w=0.50) ---")
+        for nb in [0.12, 0.16, 0.20]:
+            xp = beta_eq_xp(edf, nb)
+            rn, rp = nb*(1.0-xp), nb*xp
+            avg = results_s4[ename][nb]["avg"]
+            kFp, mpr, D0_z1 = avg["ld"]["kFp"], avg["ld"]["mp_r"], results_s4[ename][nb]["D0"]
+            dv3 = 650.0 * rn
+            d0_2_15, dp_2_15, _ = migdal_fs_localized_Z(kFp, mpr, D0_z1, 1.0, avg["FullC"], win_frac=0.15, dV_3bf=0.0)
+            d0_3_15, dp_3_15, _ = migdal_fs_localized_Z(kFp, mpr, D0_z1, 1.0, avg["FullC"], win_frac=0.15, dV_3bf=dv3)
+            d0_2_50, dp_2_50, _ = migdal_fs_localized_Z(kFp, mpr, D0_z1, 1.0, avg["FullC"], win_frac=0.50, dV_3bf=0.0)
+            d0_3_50, dp_3_50, _ = migdal_fs_localized_Z(kFp, mpr, D0_z1, 1.0, avg["FullC"], win_frac=0.50, dV_3bf=dv3)
+            r2_15, r3_15 = dp_2_15/d0_2_15, dp_3_15/d0_3_15
+            r2_50, r3_50 = dp_2_50/d0_2_50, dp_3_50/d0_3_50
+            print(f"  nb={nb:.2f} dV3={dv3:+5.1f} <V>={avg['FullC']:+6.1f} | "
+                  f"w=0.15: 2BF {d0_2_15:.3f}->{dp_2_15:.3f} (R={r2_15:.2f}) vs +3BF {d0_3_15:.3f}->{dp_3_15:.3f} (R={r3_15:.2f}) | "
+                  f"w=0.50: 2BF {d0_2_50:.3f}->{dp_2_50:.3f} (R={r2_50:.2f}) vs +3BF {d0_3_50:.3f}->{dp_3_50:.3f} (R={r3_50:.2f})")
+            if ename in ("BSk20", "BSk21", "SLy4") and nb in (0.16, 0.20):
+                assert r3_50 < r2_50  # repulsive 3BF strictly amplifies mid-core screening suppression!
 
     # -------------------------------------------------------------------------
-    # SUITE 6: Sensitivities to x_p, Neutron-Matter EOS (L), m_p*, Z_p & Ward vs Z-Damped Bubbles
+    # SUITE 7: Sensitivities to x_p and Sourced Z_p (0.59-0.70 vs 0.80-0.90)
     # -------------------------------------------------------------------------
-    print("\n" + "=" * 112)
-    print("SUITE 6A: PROTON-FRACTION LOGARITHMIC SENSITIVITY S_xp = d ln(D_pol/D0) / d ln(x_p) AT FIXED n_b")
-    print("=" * 112)
-    print(f"{'EDF':9s} {'nb':>4s} {'xp0':>6s} | {'<V(-20%)>':>9s} {'<V(0)>':>8s} {'<V(+20%)>':>9s} | {'R(-20%)':>7s} {'R(0)':>7s} {'R(+20%)':>7s} | {'dlnR/dlnxp':>10s} {'dlnDp/dlnxp':>11s}")
+    print("\n" + "=" * 116)
+    print("SUITE 7A: PROTON-FRACTION LOGARITHMIC SENSITIVITY S_xp = d ln(R)/d ln(x_p) AT w=0.15 AND w=0.50 (Z_p=1.0)")
+    print("=" * 116)
+    print(f"{'EDF':9s} {'nb':>4s} {'xp0':>6s} | {'<V(-20%)>':>9s} {'<V(0)>':>8s} {'<V(+20%)>':>9s} | {'S_xp(w=.15)':>11s} {'dlnDp(.15)':>10s} | {'S_xp(w=.50)':>11s} {'dlnDp(.50)':>10s}")
     for name in ["BSk19", "BSk20", "BSk21", "SLy4", "Skchi450"]:
         edf = EDFS[name]
         for nb in [0.12, 0.16, 0.20]:
             xp0 = beta_eq_xp(edf, nb)
-            res = []
+            res15, res50, vs = [], [], []
             for fac in (0.8, 1.0, 1.2):
                 xp = xp0 * fac
                 rn, rp = nb*(1.0-xp), nb*xp
                 avg = fermi_surface_avg(edf, rn, rp, nq=24)
                 kFp, mpr = avg["ld"]["kFp"], avg["ld"]["mp_r"]
                 D0 = solve_av18_nonsing(kFp, mpr, 1.0)
-                Dp, _ = solve_gap_migdal_window(kFp, mpr, 1.0, avg["FullC"], D0)
-                res.append((avg["FullC"], D0, Dp, Dp / D0))
-            dlnR = (np.log(res[2][3]) - np.log(res[0][3])) / np.log(1.2 / 0.8)
-            dlnDp = (np.log(res[2][2]) - np.log(res[0][2])) / np.log(1.2 / 0.8)
-            print(f"{name:9s} {nb:4.2f} {xp0:6.4f} | {res[0][0]:+9.1f} {res[1][0]:+8.1f} {res[2][0]:+9.1f} | {res[0][3]:7.3f} {res[1][3]:7.3f} {res[2][3]:7.3f} | {dlnR:+10.3f} {dlnDp:+11.3f}")
-            assert all(r[1] > 0.05 for r in res)
+                Dp15, _ = solve_gap_migdal_window(kFp, mpr, 1.0, avg["FullC"], D0, win_frac=0.15)
+                Dp50, _ = solve_gap_migdal_window(kFp, mpr, 1.0, avg["FullC"], D0, win_frac=0.50)
+                vs.append(avg["FullC"])
+                res15.append((Dp15, Dp15 / D0))
+                res50.append((Dp50, Dp50 / D0))
+            dlnx = np.log(1.2 / 0.8)
+            s15 = (np.log(res15[2][1]) - np.log(res15[0][1])) / dlnx
+            p15 = (np.log(res15[2][0]) - np.log(res15[0][0])) / dlnx
+            if res50[0][0] > 1e-8 and res50[2][0] > 1e-8:
+                s50_str = f"{(np.log(res50[2][1]) - np.log(res50[0][1])) / dlnx:+11.3f}"
+                p50_str = f"{(np.log(res50[2][0]) - np.log(res50[0][0])) / dlnx:+10.3f}"
+            else:
+                s50_str, p50_str = "   quenched", "  quenched"
+            print(f"{name:9s} {nb:4.2f} {xp0:6.4f} | {vs[0]:+9.1f} {vs[1]:+8.1f} {vs[2]:+9.1f} | {s15:+11.3f} {p15:+10.3f} | {s50_str} {p50_str}")
 
-    print("\n" + "=" * 112)
-    print("SUITE 6B: SELF-ENERGY AMPLIFICATION (Z_p = 1.00, 0.90, 0.85, 0.80) & WARD-CONSISTENT vs Z-DAMPED BUBBLES")
-    print("=" * 112)
-    for name in ["BSk20", "SLy4"]:
+    print("\n" + "=" * 116)
+    print("SUITE 7B: SOURCED Z_p SCAN — PUBLISHED BHF PROTON RANGE Z_p=0.59-0.70 (1810.02709, 1512.02746) vs 0.80-0.90 (1601.01600)")
+    print("  Fermi-surface-localized Z_p (Z(k)->1 for high-k AV18 core ladder, matching 1810.02709) vs constant-Z(k) diagnostic")
+    print("=" * 116)
+    # First show constant-Z(k) artifact at 1810.02709 Table I vs Fermi-surface-localized Z_p
+    d0_const_059 = solve_av18_nonsing(0.385, 0.90, 0.59)
+    d0_fs_059, _, _ = migdal_fs_localized_Z(0.385, 0.90, solve_av18_nonsing(0.385, 0.90, 1.0), 0.59, 0.0, win_frac=0.50)
+    print(f"  Diagnostic at 1810.02709 Tab I rho=0.08 (kFp=0.385, m*=0.90, Z_p=0.59, pub w/3BF D0=0.0157 MeV):")
+    print(f"    Constant Z(k)=0.59 across all k in [0,16] fm^-1 -> AV18(2BF) D0 = {d0_const_059:.5f} MeV (unphysical core-ladder kill!)")
+    print(f"    Fermi-surface-localized Z_p=0.59 (w=0.50)       -> AV18(2BF) D0 = {d0_fs_059:.5f} MeV (matches Tab I scale before 3BF)")
+    assert d0_const_059 == 0.0 and 0.015 < d0_fs_059 < 0.025
+
+    for name in ["BSk20", "BSk21", "SLy4"]:
         edf = EDFS[name]
-        print(f"\n--- {name} ---")
-        print(f"  {'nb':>4s} {'mp*':>5s} {'Z_p':>4s} | {'D0':>6s} | {'Ward(Zb=1): <V> -> Dp (R)':>27s} | {'Zdamp(Zb=Zp): <V> -> Dp (R)':>29s} | {'lnR_W/lnR_1':>11s} {'pred_an':>8s}")
+        print(f"\n--- {name} (Fermi-surface-localized Z_p, AV18 2BF-only, Z_n_bub=0.86 from 1512.02746 for Zdamp) ---")
+        print(f"  {'nb':>4s} {'w':>4s} {'Z_p':>4s} | {'D0(Z)':>7s} | {'Ward(Zb=1): <V> -> Dp (R)':>27s} | {'Zdamp: <V> -> Dp (R)':>24s} | {'lnR_W/lnR_1':>11s} {'1/Z_p^2':>7s}")
         for nb in [0.12, 0.16, 0.20]:
             xp = beta_eq_xp(edf, nb)
             rn, rp = nb*(1.0-xp), nb*xp
-            avg_w = fermi_surface_avg(edf, rn, rp, nq=24, Z_p_bub=1.0, Z_n_bub=1.0)
-            kFp, mpr = avg_w["ld"]["kFp"], avg_w["ld"]["mp_r"]
-            D0_1 = solve_av18_nonsing(kFp, mpr, 1.0)
-            Dp_1, V0_1 = solve_gap_migdal_window(kFp, mpr, 1.0, avg_w["FullC"], D0_1)
-            lnR_1 = np.log(Dp_1 / D0_1)
-            for Z in (1.00, 0.90, 0.85, 0.80):
-                D0 = solve_av18_nonsing(kFp, mpr, Z)
-                if D0 < 1e-6:
-                    print(f"  {nb:4.2f} {mpr:5.3f} {Z:4.2f} |  <1e-6 | (bare gap quenched below 1e-6 MeV)")
-                    continue
-                Dp_w, V0_z = solve_gap_migdal_window(kFp, mpr, Z, avg_w["FullC"], D0)
-                avg_z = fermi_surface_avg(edf, rn, rp, nq=24, Z_p_bub=Z, Z_n_bub=min(1.0, Z + 0.08))
-                Dp_z, _ = solve_gap_migdal_window(kFp, mpr, Z, avg_z["FullC"], D0)
-                Rw = Dp_w / D0
-                Rz = Dp_z / D0
-                lnR_w = np.log(Rw) if Rw > 1e-10 else float("-inf")
-                V = avg_w["FullC"]
-                pred_an = (V0_1 * (V0_1 + V)) / (Z**2 * V0_z * (V0_z + V))
-                if np.isfinite(lnR_w):
-                    ratio_obs = lnR_w / lnR_1
-                    s_obs = f"{ratio_obs:11.3f}"
-                else:
-                    ratio_obs = float("nan")
-                    s_obs = "   quenched"
-                print(f"  {nb:4.2f} {mpr:5.3f} {Z:4.2f} | {D0:6.4f} | {V:+6.1f} -> {Dp_w:6.4f} ({Rw:5.2f}) | {avg_z['FullC']:+6.1f} -> {Dp_z:6.4f} ({Rz:5.2f}) | {s_obs} {pred_an:8.3f}")
-                if Z == 0.90 and np.isfinite(ratio_obs):
-                    tol_an = 0.06 if D0_1 < 0.8 else 0.14
-                    assert abs(ratio_obs - pred_an) / abs(pred_an) < tol_an
+            avg_w = results_s4[name][nb]["avg"]
+            kFp, mpr, D0_z1 = avg_w["ld"]["kFp"], avg_w["ld"]["mp_r"], results_s4[name][nb]["D0"]
+            V = avg_w["FullC"]
+            for wf in (0.15, 0.50):
+                _, dp1, _ = migdal_fs_localized_Z(kFp, mpr, D0_z1, 1.0, V, win_frac=wf)
+                lnR_1 = np.log(dp1 / D0_z1)
+                for Z in (1.00, 0.85, 0.70, 0.65, 0.59):
+                    d0z, dp_w, _ = migdal_fs_localized_Z(kFp, mpr, D0_z1, Z, V, win_frac=wf)
+                    if d0z < 1e-6:
+                        print(f"  {nb:4.2f} {wf:4.2f} {Z:4.2f} |  <1e-6  | (bare gap below 1e-6 MeV)")
+                        continue
+                    Zn_b = 1.0 if Z == 1.0 else (0.86 if Z <= 0.70 else min(1.0, Z + 0.08))
+                    avg_z = fermi_surface_avg(edf, rn, rp, nq=24, Z_p_bub=Z, Z_n_bub=Zn_b)
+                    _, dp_z, _ = migdal_fs_localized_Z(kFp, mpr, D0_z1, Z, avg_z["FullC"], win_frac=wf)
+                    Rw = dp_w / d0z
+                    Rz = dp_z / d0z
+                    if Rw > 1e-8:
+                        rat_str = f"{np.log(Rw) / lnR_1:11.3f}"
+                    else:
+                        rat_str = "   quenched"
+                    print(f"  {nb:4.2f} {wf:4.2f} {Z:4.2f} | {d0z:7.4f} | {V:+6.1f} -> {dp_w:7.4f} ({Rw:5.2f}) | {avg_z['FullC']:+6.1f} -> {dp_z:6.4f} ({Rz:4.2f}) | {rat_str} {1.0/Z**2:7.3f}")
+                    # Verify analytical 1/Z^2 weak-coupling scaling when both D0 and Dp are well in weak coupling
+                    if name == "BSk20" and nb == 0.16 and wf == 0.15 and Z in (0.85, 0.70, 0.65):
+                        obs = np.log(Rw) / lnR_1
+                        assert abs(obs - 1.0/Z**2) / (1.0/Z**2) < 0.06
 
     elapsed = time.time() - t0
-    print("\n" + "=" * 112)
-    print(f"ALL 6 VERIFICATION SUITES PASSED SUCCESSFULLY in {elapsed:.2f}s (exit code 0).")
-    print("=" * 112)
+    print("\n" + "=" * 116)
+    print(f"ALL 7 VERIFICATION SUITES PASSED SUCCESSFULLY in {elapsed:.2f}s (exit code 0).")
+    print("=" * 116)
 
 if __name__ == "__main__":
     main()

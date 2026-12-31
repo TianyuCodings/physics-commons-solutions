@@ -1,0 +1,17 @@
+{
+  "cf4_catalog": "Kourkchi et al. (2020), ApJ 902, 145, VizieR J/ApJ/902/145 table1 & table4 (Q==5, eta>-0.3, |b|>7.5 deg, 0<Vcmb<15000 km/s)",
+  "coras_linear_2mrs": "Lilow & Nusser (2021), MNRAS 507, 1557 (rlilow/CORAS, 201^3 grid, 5 h^-1 Mpc smoothing; subtracted documented (+95,-172,+28) km/s constant offset inside R<=200 h^-1 Mpc)",
+  "lilow24_nn_2mrs": "Lilow, Ganeschaiah Veena & Nusser (2024), arXiv:2404.02278 (rlilow/2MRS-NeuralNet, 128^3 grid, 3 h^-1 Mpc smoothing)",
+  "samples": {
+    "w1": {
+      "N": 3279,
+      "file": "cf4_w1_2mrs_los.npz",
+      "size_mb": 7.08
+    },
+    "i": {
+      "N": 5028,
+      "file": "cf4_i_2mrs_los.npz",
+      "size_mb": 10.843
+    }
+  }
+}

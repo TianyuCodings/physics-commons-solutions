@@ -16,6 +16,7 @@ Universal Boltzmann bound (ZERO electron Landau damping):
   theta = 0 deg: Te_eff/Tc_par >= 10.1504 | global min over all theta: 9.8986 at theta = 27.04 deg (obs = 6.50)
 Unmagnetized Maxwellian Te_crit/Tc_par (exact ratios): th=0 -> 11.719, th=27.5 -> 11.200, th=45 -> 16.662
 Unmagnetized Maxwellian Te_crit/Tc_par (Table 1 rounded 0.025, 2.75, 6.63): th=0 -> 11.764, th=27.5 -> 11.237
+Super-threshold isotropic Maxwellian (Te/Tc=12.0): oblique th=27.5 deg (gam/wpc=0.000687, k=0.050, lam=74.2m, fsc=3824Hz) > parallel th=0 deg (0.000135, k=0.030)
 Magnetized electrons (B0=200 nT, k*lam_Dc=0.015, th=30 deg): Te_crit/Tc_par = 11.242
 Full 3x3 EM tensor checks: |k.chi_e.k - H_e| = 1.01e-15, Onsager err = 2.78e-12
   EM vs ES shift at k=0.02, th=30: Te=12 -> |dw|=6.63e-07; Te=6.5 -> |dw|=8.40e-07
@@ -32,6 +33,7 @@ Core-strahl thresholds at Table 1 (V_es=0, optimal th=27 deg):
 Sunward Forslund test (V_es=+6910 km/s): n_es=5% (V_ec=-359 km/s) stable (Re H=+0.0143); n_es=7% (V_ec=-515 km/s) sunward-unstable (Re H=-0.0088)
 3D isotropic flat-top Te_crit/Tc_par (th=27 deg): s=4 -> 7.971, Dum s=5 -> 7.514, spherical waterbag (Te_eff/Te=5/3, damp ratio=0.3363) -> 6.488
 1D field-aligned flat-top electrons (th=0, Table 1): UNSTABLE for s >= 2.7183 (Te_eff/Tc_par = 10.365)
+  1D flat-top s=3.0 peak (th=0): k*lam_Dc=0.060 (lam=61.8m), gam/wpc=0.001479 (tau=14.7ms), f0=1689.5Hz, fsc=4924.9Hz
 Non-Maxwellian protons (fixed Tb/Tc=2.76, Maxw-e, th=0): super-Gaussian beam s_b=10 -> STABLE (min Re H=+0.03191); kappa beam kb=3 -> STABLE (min Re H=+0.10672)
 Alpha particles check (n_a/n_c=0.05, Ta/Tc=4, Va=4): strictly stable (min Re H = +0.01684)
 
@@ -42,20 +44,61 @@ MODULE 4: PILLAR 3A — SMOOTH FLUID / CGL LF MODULATION (NO TRAPPING)
 CGL slow-mode trough (dn/n=-0.13, dB/B=+0.13, th=30 deg):   STABLE (min Re H = +0.03444)
 
 ==============================================================================
-MODULE 5: PILLAR 3B — EXACT MAGNETIZED SCHAMEL TRAPPED ELECTRONS (7 V LF WAVE)
+MODULE 5: PILLAR 3B — MAGNETIZED SCHAMEL ELECTRONS & FULL 2D (k, theta) SCAN
 ==============================================================================
-Verify H_e_mag_schamel (beta_trap=1) vs magnetized Maxwellian: err = 2.79e-17
-Closed-form Schamel crest boost (14 eV / 50 eV = 0.28): Te_eff/Te = 1.9934 (Te_eff/Tc_par = 12.96)
+Verify H_e_mag_schamel: beta=1 vs Maxw err = 2.79e-17 | 48 vs 256 GL err = 5.55e-17 | Im(u)=0 cont err = 4.05e-07
+LF wave scales: lam_LF = 213.3 km, omega_be^-1 = 30.6 ms, T_be = 192.3 ms << T_LF(plasma) = 1.78 s
+Closed-form Schamel crest boost (14 eV / 50 eV = 0.28): Te_eff/Te = 1.9934 (Te_eff/Tc_par = 12.96), density mod = +-8.94%
 Critical LF potential (beta_trap=0, Table 1 protons): delta_phi_crit = 3.710 V (< 7.0 V measured)
 At 7.0 V: unstable for phi > -1.32 V -> duty cycle = 56.0% (374 ms of 667 ms)
-Critical Schamel trapping parameter at crest (+7 V): beta_trap <= 0.1837
-Magnetized Schamel complex roots at crest (phi=+7 V, beta_trap=0, UNMODULATED Table 1 protons):
-  th= 0 deg, k*lam=0.070 (lam= 53.0m): f0=1985.6Hz, fsc=5760.3Hz, gam/wpc=0.002323 (tau=  9.4ms), vph=105.2 km/s
-  th= 0 deg, k*lam=0.010 (lam=370.9m): f0= 289.0Hz, fsc= 828.2Hz, gam/wpc=0.000497 (tau= 43.8ms), vph=107.2 km/s
-  th= 0 deg, k*lam=0.015 (lam=247.3m): f0= 433.3Hz, fsc=1242.1Hz, gam/wpc=0.000739 (tau= 29.4ms), vph=107.1 km/s
-  th=10 deg, k*lam=0.015 (lam=247.3m): f0= 424.5Hz, fsc=1221.1Hz, gam/wpc=0.000501 (tau= 43.4ms), vph=105.0 km/s
-  th=15 deg, k*lam=0.015 (lam=247.3m): f0= 415.2Hz, fsc=1196.5Hz, gam/wpc=0.000227 (tau= 95.8ms), vph=102.7 km/s
-  th=20 deg, k*lam=0.010 (lam=370.9m): f0= 249.8Hz, fsc= 756.5Hz, gam/wpc=0.000227 (tau= 95.9ms), vph= 92.6 km/s
+Critical Schamel trapping parameter at crest (+7 V, exact Penrose): beta_trap <= 0.1948
+
+Full 2D (k*lam_Dc, theta) scan at crest (phi=+7 V, beta_trap=0), entries = 1e4 * gamma/wpc:
+th\k   0.005  0.010  0.015  0.020  0.025  0.030  0.035  0.040  0.045  0.050  0.060  0.070  0.080  0.100  0.120
+  0d:   +2.50  +4.97  +7.39  +9.72 +11.96 +14.06 +16.00 +17.77 +19.32 +20.65 +22.53 +23.23 +22.59 +16.71  +3.88
+  5d:   +2.47  +4.30  +6.78  +8.94 +11.03 +12.98 +14.76 +16.37 +17.77 +18.94 +20.51 +20.91 +19.98 +13.56  +0.21
+ 10d:   +2.38  +2.28  +5.01  +6.21  +8.04  +9.29 +10.65 +11.66 +12.58 +13.20 +13.76 +13.17 +11.28  +3.03 -12.03
+ 12d:   +2.32  +1.08  +4.01  +4.40  +6.19  +6.81  +8.00  +8.49  +9.17  +9.34  +9.21  +7.95  +5.41  -4.10 -20.34
+ 15d:   +2.22  -1.28  +2.27  +0.71  +2.77  +1.72  +2.94  +1.96  +2.49  +1.36  -0.20  -2.87  -6.79 -18.95 -37.71
+ 17d:   +2.14  -3.50  +0.97  -2.65  +0.14  -2.83  -1.04  -3.81  -2.82  -5.62  -8.38 -12.22 -17.29 -31.67 -52.52
+ 20d:   +1.99  +2.27  -1.14  +1.76  -4.17  -0.08  -7.57  -2.79 -11.54  -6.39 -10.97 -16.67 -23.61 -41.70 -66.23
+ 25d:   +1.65  -8.75  -4.96 -13.85 -11.78 -19.56 -18.97 -25.89 -26.70 -32.98 -40.97 -50.01 -60.21 -84.64 -115.23
+Per-angle peak modes on 2D grid (crest, beta_trap=0):
+  th= 0 deg: peak k*lam=0.070 (lam= 53.0m), f0=1985.6Hz, fsc=5760.3Hz, gam/wpc=0.002323 (tau=  9.4ms), vph=105.2 km/s
+  th= 5 deg: peak k*lam=0.070 (lam= 53.0m), f0=1977.0Hz, fsc=5737.3Hz, gam/wpc=0.002091 (tau= 10.4ms), vph=104.8 km/s
+  th=10 deg: peak k*lam=0.060 (lam= 61.8m), f0=1678.9Hz, fsc=4865.1Hz, gam/wpc=0.001376 (tau= 15.8ms), vph=103.8 km/s
+  th=12 deg: peak k*lam=0.050 (lam= 74.2m), f0=1391.4Hz, fsc=4028.7Hz, gam/wpc=0.000934 (tau= 23.3ms), vph=103.2 km/s
+  th=15 deg: peak k*lam=0.035 (lam=106.0m), f0= 962.0Hz, fsc=2785.1Hz, gam/wpc=0.000294 (tau= 73.9ms), vph=101.9 km/s
+  th=20 deg: peak k*lam=0.010 (lam=370.9m), f0= 249.8Hz, fsc= 756.5Hz, gam/wpc=0.000227 (tau= 95.9ms), vph= 92.6 km/s
+
+Separatrix n=1 resonance diagnosis: k_sep(1) = 0.00969 (th=15 deg), 0.00996 (th=20 deg)
+  th=20 deg across k_sep(1): k-1e-4 -> gam/wpc=-1.11e-03, k=k_sep -> +2.60e-04, k+1e-4 -> -1.23e-03 (sharp-kink artifact!)
+Smooth-separatrix Schamel (w_sm=0.08) 2D check, entries = 1e4 * gamma/wpc:
+th\k   0.005  0.010  0.015  0.025  0.035  0.045  0.060  0.070
+  0d:   +2.63  +5.24  +7.79 +12.63 +16.94 +20.52 +24.09 +25.02
+ 10d:   +2.52  +2.90  +5.33  +8.59 +11.45 +13.62 +15.15 +14.76
+ 15d:   +2.37  +0.31  +2.50  +3.10  +3.47  +3.28  +1.45  -1.08
+ 20d:   +2.14  -2.85  -1.00  -4.15  -7.44 -11.10 -17.87 -23.55
+Unmagnetized (k*rho_e >> 1) separable-Schamel washout cutoff angle: theta_wash = 17.28 deg
+
+Wavelength & frequency selection diagnostics:
+  (a) Near-marginal trapping trade-off (theta=0, phi=+7 V):
+      beta=0.000: k_pk=0.0700 (lam= 53.0m), f0=1985.6Hz, fsc=5760.3Hz, gam/wpc=2.32e-03 (tau=   9.4ms)
+      beta=0.100: k_pk=0.0500 (lam= 74.2m), f0=1388.0Hz, fsc=4084.2Hz, gam/wpc=7.78e-04 (tau=  28.0ms)
+      beta=0.160: k_pk=0.0300 (lam=123.6m), f0= 822.8Hz, fsc=2440.5Hz, gam/wpc=1.72e-04 (tau= 126.7ms)
+      beta=0.180: k_pk=0.0200 (lam=185.4m), f0= 546.3Hz, fsc=1624.8Hz, gam/wpc=4.75e-05 (tau= 457.4ms)
+      beta=0.190: k_pk=0.0115 (lam=322.5m), f0= 313.5Hz, fsc= 933.6Hz, gam/wpc=8.77e-06 (tau=2478.7ms)
+      beta=0.192: k_pk=0.0085 (lam=436.3m), f0= 231.6Hz, fsc= 690.0Hz, gam/wpc=3.90e-06 (tau=5570.0ms)
+  (b) Time-integrated gain G_cycle = int_{gam>0} gam(t) dt over one 1.5 Hz LF cycle:
+      th= 0 deg: k=0.010: 5.66, k=0.015: 8.38, k=0.035:17.57, k=0.050:21.75, k=0.070:22.22 e-foldings
+      th=10 deg: k=0.010: 2.28, k=0.015: 4.34, k=0.035: 8.86, k=0.050:10.46, k=0.070: 8.91 e-foldings
+      th=15 deg: k=0.010: 0.52, k=0.015: 1.31, k=0.035: 1.23, k=0.050: 0.57, k=0.070: 0.00 e-foldings
+  (c) Group-velocity walk-off (L_crest=100 km, v_LF=107.22 km/s), trough damping & trapping saturation (th=0):
+      k=0.010: vg=107.10 km/s (T_walk=786.0s, G_conv=17957.7), gam_tr=-0.00092, <gam>=-0.000025 | sat: dphi=0.194V, dE= 3.29mV/m
+      k=0.015: vg=106.94 km/s (T_walk=347.4s, G_conv=11797.9), gam_tr=-0.00139, <gam>=-0.000044 | sat: dphi=0.191V, dE= 4.85mV/m
+      k=0.035: vg=105.68 km/s (T_walk= 64.4s, G_conv= 4739.2), gam_tr=-0.00332, <gam>=-0.000206 | sat: dphi=0.165V, dE= 9.76mV/m
+      k=0.050: vg=104.12 km/s (T_walk= 32.1s, G_conv= 3049.4), gam_tr=-0.00488, <gam>=-0.000482 | sat: dphi=0.134V, dE=11.38mV/m
+      k=0.070: vg=101.32 km/s (T_walk= 16.9s, G_conv= 1808.7), gam_tr=-0.00721, <gam>=-0.001162 | sat: dphi=0.087V, dE=10.29mV/m
 
 ==============================================================================
 MODULE 6: PILLAR 3C — EXACT VLASOV PROTON LF MODULATION & SPAN-I 1s SMEARING
@@ -63,6 +106,8 @@ MODULE 6: PILLAR 3C — EXACT VLASOV PROTON LF MODULATION & SPAN-I 1s SMEARING
 Verify 8th-order Gregory Fourier-Laplace H_ion(3.7): err = 1.20e-05
 Coarse-grained LF Vlasov (sigma_v=0.30) CREST  (+7V): Maxw-e -> STABLE (Re H=+1.0000) | Schamel-e -> UNSTABLE (Re H=-0.0127)
 Coarse-grained LF Vlasov (sigma_v=0.30) TROUGH (-7V): Maxw-e -> STABLE (Re H=+1.0000) | Schamel-e -> STABLE (Re H=+0.0333)
+  Coarse-grained Vlasov crest + Schamel peak (th=0): k*lam=0.065 (lam=57.1m), gam/wpc=0.002595 (tau=8.4ms), f0=2054.3Hz, fsc=5559.4Hz
+  Cadence-debiased (Tb/Tc=1.75, Ab=1.26) + Schamel: th=0 peak k=0.065 (gam/wpc=0.002468, tau=8.8ms) >> th=15 k=0.035 (gam/wpc=0.000489)
 SPAN-I 1-second cadence averaging over 7 V, 1.5 Hz LF wave (v_LF = 120 km/s):
   True Tb/Tc=1.50 -> 1s-averaged fit: Tb/Tc=2.116 (1.41x inflation), nb/nc=0.0263, VD/vtc=6.56
   True Tb/Tc=1.75 -> 1s-averaged fit: Tb/Tc=2.805 (1.60x inflation), nb/nc=0.0275, VD/vtc=6.48
@@ -83,5 +128,5 @@ Joint margins (all 4 params):
 TPS FOV core-obscuration check (true nb/nc = 31/1969 = 0.0157): Te_crit(27.5 deg) = 12.921 (MORE stable)
 
 ==============================================================================
-ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 4.1 s!
+ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 16.9 s!
 ==============================================================================

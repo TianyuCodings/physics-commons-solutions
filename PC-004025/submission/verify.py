@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Standalone verification script for Physics Commons PC-004025:
+Standalone verification script for Physics Commons PC-004025 (Revised):
 Cumulative all-sky fast radio burst rate R(>F) as a function of fluence,
 logarithmic slope d ln R(>F) / d ln F, and multi-band spectral synthesis.
 
@@ -21,6 +21,16 @@ Embedded primary-source datasets:
    radio surveys across 145 MHz - 1.4 GHz + LOFAR+R3 & STARE2 external checks,
    each annotated with arXiv identifier.
 """
+
+import os
+for _env_var in (
+    "OMP_NUM_THREADS",
+    "OPENBLAS_NUM_THREADS",
+    "MKL_NUM_THREADS",
+    "NUMEXPR_NUM_THREADS",
+    "VECLIB_MAXIMUM_THREADS",
+):
+    os.environ.setdefault(_env_var, "1")
 
 import base64
 import math
@@ -907,6 +917,10 @@ DCHI_DZ = DH_GPC * INV_E
 DV_DZ_ALLSKY = 4.0 * np.pi * CHI_GRID**2 * DCHI_DZ   # Gpc^3 per dz (full 4*pi sky)
 DL_CM = CHI_GRID * (1.0 + Z_GRID) * GPC_CM
 
+ASKAP_ALPHAS_REV = ASKAP_ALPHAS[::-1]
+ASKAP_FEFF_REV = ASKAP_FEFF[::-1]
+ASKAP_EEFF_REV = ASKAP_EEFF[::-1]
+
 
 def sfr_md14(z):
     """Madau & Dickinson (2014) cosmic star-formation rate density normalized to SFR(0)=1."""
@@ -977,7 +991,6 @@ def cosmo_R_of_F(F_arr, Phi0, gamma, log10_Echar, n_sfr, alpha_val,
         k_pow = 2.0 + alpha_val
     pref_E = 4.0 * np.pi * DL_CM**2 / (1.0 + Z_GRID)**k_pow * (dnu_Hz * 1e-26)
     F_vec = np.atleast_1d(np.asarray(F_arr, dtype=float))
-    # Vectorized over F_vec x Z_GRID
     E_th = F_vec[:, None] * pref_E[None, :]
     if E_min > 0.0:
         E_th = np.maximum(E_th, E_min)
@@ -1085,11 +1098,19 @@ med_w_nr = float(np.median([e["w_ms"] for e in nonrep30]))
 med_w_rp = float(np.median([e["w_ms"] for e in rep_all30]))
 med_bw_nr = float(np.median([e["bw"] for e in nonrep30 if e["bw"] > 0]))
 med_bw_rp = float(np.median([e["bw"] for e in rep_all30 if e["bw"] > 0]))
+n_rs_lo = sum(1 for e in rep_sub30 if e["dm"] < 500.0)
+n_rs_hi = sum(1 for e in rep_sub30 if e["dm"] >= 500.0)
+med_dm_u = float(np.median([e["dm"] for e in uniq30]))
+med_dm_rs = float(np.median([e["dm"] for e in rep_sub30]))
+med_snr_u = float(np.median([e["snr"] for e in uniq30]))
+med_snr_rs = float(np.median([e["snr"] for e in rep_sub30]))
 
 print(f"  Cat 2 clean (SNR>=12, DM>=100, tau600<30ms): N_all={N_all}, N_uniq={N_uniq}, N_rep_sub={N_repsub}, N_rep_all={N_repall} ({N_rep_src} repeaters)")
 print(f"  Raw M_rep = {M_raw:.4f} | source bootstrap 68% CI [{M_b68[0]:.4f}, {M_b68[1]:.4f}], 95% CI [{M_b95[0]:.4f}, {M_b95[1]:.4f}]")
 print(f"  Hyperactive sensitivity: FRB20220912A={n_r117} bursts, FRB20180916B={n_r3} bursts -> excl R117: {M_no_r117:.4f}, excl top 2: {M_no_top2:.4f}")
 print(f"  Morphology medians: width non-rep={med_w_nr:.2f} ms vs rep={med_w_rp:.2f} ms ({med_w_rp/med_w_nr:.2f}x); BW non-rep={med_bw_nr:.1f} MHz vs rep={med_bw_rp:.1f} MHz")
+print(f"  Repeater DM/SNR concentration: {n_rs_lo}/{N_repsub} ({100.0*n_rs_lo/N_repsub:.1f}%) subsequent bursts at DM<500 | med DM uniq={med_dm_u:.1f} vs rep_sub={med_dm_rs:.1f} | med SNR uniq={med_snr_u:.2f} vs rep_sub={med_snr_rs:.2f}")
+assert n_rs_lo == 344 and n_rs_hi == 46
 
 
 def eval_sel4d(F_jyms, tau_1ghz_ms, w_ms, dm):
@@ -1189,12 +1210,10 @@ def trunc_pareto_mle(vals, xmin=12.0, xmax=200.0):
     mean_ln = float(np.mean(np.log(v / xmin)))
     r = xmax / xmin
     def nll(a):
-        # Cumulative N(>x) ~ x^a (a < 0) => pdf p(x) = (-a) x^(a-1) / (xmin^a - xmax^a)
         k = -a
         return -n * math.log(k) + n * math.log(1.0 - r**(-k)) + (k + 1.0) * n * mean_ln
     res = optimize.minimize_scalar(nll, bounds=(-3.5, -0.3), method="bounded")
     a_hat = float(res.x)
-    # Fisher info (second derivative of nll)
     h = 1e-4
     d2 = (nll(a_hat + h) - 2.0 * nll(a_hat) + nll(a_hat - h)) / (h * h)
     se = 1.0 / math.sqrt(d2)
@@ -1211,12 +1230,19 @@ sig_u_split = abs(a_u_hi - a_u_lo) / math.hypot(se_u_lo, se_u_hi)
 sig_b_split = abs(a_b_hi - a_b_lo) / math.hypot(se_b_lo, se_b_hi)
 da_rep = a_b_all - a_u_all
 
-print(f"    Truncated Pareto MLE [12, 200]:")
+sub_no_top2 = [e for e in sub30 if e["rid"] not in (REP_ID_R117, REP_ID_R3)]
+a_nt2, se_nt2, n_nt2 = trunc_pareto_mle([e["snr"] for e in sub_no_top2])
+a_nt2_lo, se_nt2_lo, _ = trunc_pareto_mle([e["snr"] for e in sub_no_top2 if e["dm"] < 500.0])
+a_nt2_hi, se_nt2_hi, _ = trunc_pareto_mle([e["snr"] for e in sub_no_top2 if e["dm"] >= 500.0])
+sig_nt2_split = abs(a_nt2_hi - a_nt2_lo) / math.hypot(se_nt2_lo, se_nt2_hi)
+
+print(f"    Truncated Pareto MLE [12, 200] (raw observed S/N in Cat 2; distinct from Cat 1 deconvolved unique-source fluence):")
 print(f"      Unique sources (N={nu_p}): alpha_SNR = {a_u_all:.3f} +- {se_u_all:.3f} | DM<500: {a_u_lo:.3f} +- {se_u_lo:.3f} | DM>=500: {a_u_hi:.3f} +- {se_u_hi:.3f} ({sig_u_split:.1f} sigma split)")
 print(f"      All bursts     (N={nb_p}): alpha_SNR = {a_b_all:.3f} +- {se_b_all:.3f} | DM<500: {a_b_lo:.3f} +- {se_b_lo:.3f} | DM>=500: {a_b_hi:.3f} +- {se_b_hi:.3f} ({sig_b_split:.1f} sigma split)")
+print(f"      Excl top-2 rep (N={n_nt2}): alpha_SNR = {a_nt2:.3f} +- {se_nt2:.3f} | DM<500: {a_nt2_lo:.3f} +- {se_nt2_lo:.3f} | DM>=500: {a_nt2_hi:.3f} +- {se_nt2_hi:.3f} ({sig_nt2_split:.1f} sigma split)")
 print(f"      Repeat-burst steepening Delta_alpha_rep = {da_rep:+.3f}")
 assert abs(da_rep - (-0.129)) < 0.005
-assert sig_u_split > 4.5 and sig_b_split < 2.0
+assert sig_u_split > 4.5 and sig_b_split < 2.0 and sig_nt2_split > 3.5
 
 # ==============================================================================
 # SECTION 3: INTRINSIC SCATTERING COMPLETENESS & TWO-PATH 600 MHz RATE
@@ -1312,6 +1338,7 @@ SURVEYS_INDEP = [s for s in SURVEYS_ALL if s[0] != "Parkes_SUPERB"]
 
 NU_REF = 1350.0
 B_REF = 330.0
+R_REF = B_REF / NU_REF
 GH_X, GH_W = np.polynomial.hermite.hermgauss(11)
 GH_Z = math.sqrt(2.0) * GH_X
 GH_P = GH_W / math.sqrt(math.pi)
@@ -1325,19 +1352,30 @@ def C_band(alpha_sp, r):
     return ((1.0 + 0.5 * r)**(alpha_sp + 1.0) - (1.0 - 0.5 * r)**(alpha_sp + 1.0)) / (r * (alpha_sp + 1.0))
 
 
+_NB_GRID_CACHE = {}
+
+
 def narrowband_overlap_factor(nu_c, B, nu_ref, B_ref, alpha_prime, alpha_F, eta=0.223):
     """Band-averaged narrowband rate ratio R_NB(>F; nu_c, B) / R_NB(>F; nu_ref, B_ref)."""
     def integral_at(nc, bw):
-        lo, hi = nc - 0.5 * bw, nc + 0.5 * bw
-        pad_lo = max(10.0, lo * (1.0 - 3.0 * eta))
-        pad_hi = hi * (1.0 + 3.0 * eta)
-        u_grid = np.linspace(math.log(pad_lo), math.log(pad_hi), 240)
-        nu0 = np.exp(u_grid)
-        sig = (eta * nu0) / 2.354820045
-        phi = 0.5 * (special.erf((hi - nu0) / (math.sqrt(2.0) * sig)) - special.erf((lo - nu0) / (math.sqrt(2.0) * sig)))
-        phi = np.maximum(phi, 0.0)
-        eff_frac = (math.sqrt(2.0 * math.pi) * sig / bw) * phi
-        integrand = (nu0 / nu_ref)**alpha_prime * np.where(eff_frac > 1e-12, eff_frac**(-alpha_F), 0.0)
+        key = (nc, bw, eta)
+        cached = _NB_GRID_CACHE.get(key)
+        if cached is None:
+            lo, hi = nc - 0.5 * bw, nc + 0.5 * bw
+            pad_lo = max(10.0, lo * (1.0 - 3.0 * eta))
+            pad_hi = hi * (1.0 + 3.0 * eta)
+            u_grid = np.linspace(math.log(pad_lo), math.log(pad_hi), 240)
+            nu0 = np.exp(u_grid)
+            sig = (eta * nu0) / 2.354820045
+            phi = 0.5 * (special.erf((hi - nu0) / (math.sqrt(2.0) * sig)) - special.erf((lo - nu0) / (math.sqrt(2.0) * sig)))
+            phi = np.maximum(phi, 0.0)
+            eff_frac = (math.sqrt(2.0 * math.pi) * sig / bw) * phi
+            mask = eff_frac > 1e-12
+            cached = (u_grid, nu0 / nu_ref, eff_frac, mask)
+            _NB_GRID_CACHE[key] = cached
+        u_grid, nu_rat, eff_frac, mask = cached
+        integrand = np.zeros_like(u_grid)
+        integrand[mask] = (nu_rat[mask]**alpha_prime) * (eff_frac[mask]**(-alpha_F))
         return float(integrate.trapezoid(integrand, u_grid))
     return integral_at(nu_c, B) / integral_at(nu_ref, B_ref)
 
@@ -1345,11 +1383,25 @@ def narrowband_overlap_factor(nu_c, B, nu_ref, B_ref, alpha_prime, alpha_F, eta=
 nb_dil_num = narrowband_overlap_factor(600.0, 400.0, 600.0, 100.0, -1.0, -1.5, eta=0.005)
 nb_dil_ana = (400.0 / 100.0)**(1.0 + (-1.5)) * (C_band(-1.0 - (-1.5) - 1.0, 400.0 / 600.0) / C_band(-1.0 - (-1.5) - 1.0, 100.0 / 600.0))
 nb_dil_small = narrowband_overlap_factor(600.0, 40.0, 600.0, 10.0, -1.0, -1.5, eta=0.0005)
+print(f"  CHIME Cat 1+2 anchor (600 MHz, F>5 Jy ms, tau<10ms): R_all_obs = {R_chime_all_10:.1f} sky^-1 d^-1, sigma_ln = {sigma_ln_chime:.3f}")
 print(f"  Narrowband dilution check:")
 print(f"    Small-r limit (B=40 vs 10 MHz, eta=0.0005):  num={nb_dil_small:.4f}, analytic 4^(-0.5)={4.0**(-0.5):.4f}")
-print(f"    Finite-r band (B=400 vs 100 MHz, eta=0.005): num={nb_dil_num:.4f}, analytic exact={nb_dil_ana:.4f}")
+print(f"    Finite-r band (B=400 vs 100 MHz, eta=0.005): num={nb_dil_num:.4f}, analytic small-eta={nb_dil_ana:.4f}")
 assert abs(nb_dil_small - 0.5) / 0.5 < 0.01
 assert abs(nb_dil_num - nb_dil_ana) / nb_dil_ana < 0.01
+
+
+def prep_surveys(survey_list, scat_model):
+    """Precompute per-survey constants (identical likelihood, ~10x faster)."""
+    out = []
+    for (name, nu, B, F_lim, N_obs, E_eff, tau_max, kind, sig_sys, mult_to_all) in survey_list:
+        f_sc = f_sc_at_survey(nu, tau_max, scat_model)
+        exp_sys = np.exp(sig_sys * GH_Z - 0.5 * sig_sys**2)
+        gammaln_N1 = float(special.gammaln(N_obs + 1.0))
+        ln_norm = math.log(sig_sys * math.sqrt(2.0 * math.pi))
+        ln_Robs = math.log(N_obs / E_eff) if kind == "ln" else 0.0
+        out.append((name, nu, B, B / nu, nu / NU_REF, F_lim, N_obs, E_eff, f_sc, kind, sig_sys, mult_to_all, exp_sys, gammaln_N1, ln_norm, ln_Robs))
+    return out
 
 
 def loglike_poisson_sys(N, lam_pred, sig_ln):
@@ -1369,12 +1421,13 @@ def eval_fluence_model(F, shape_type, p_shape):
         logRb, logFb, a_lo, a_hi = p_shape
         Delta = 0.35
         x = F / (10.0**logFb)
-        u1 = (-a_lo / Delta) * math.log(x)
-        u2 = (-a_hi / Delta) * math.log(x)
-        um = max(u1, u2)
-        log_sum = um + math.log(0.5 * (math.exp(u1 - um) + math.exp(u2 - um)))
-        R = (10.0**logRb) * math.exp(-Delta * log_sum)
+        lnx = math.log(x)
+        u1 = (-a_lo / Delta) * lnx
+        u2 = (-a_hi / Delta) * lnx
+        um = u1 if u1 > u2 else u2
         w1 = math.exp(u1 - um); w2 = math.exp(u2 - um)
+        log_sum = um + math.log(0.5 * (w1 + w2))
+        R = (10.0**logRb) * math.exp(-Delta * log_sum)
         return R, (w1 * a_lo + w2 * a_hi) / (w1 + w2)
     if shape_type == "cosmo_schechter":
         logPhi0, gam, logEc, n_sfr, alpha_k = p_shape
@@ -1384,7 +1437,7 @@ def eval_fluence_model(F, shape_type, p_shape):
     raise ValueError(shape_type)
 
 
-def total_nll(params, survey_list, shape_type, spec_model="M1_BB", scat_model="jain", f_bb=0.85, eta_nb=0.223):
+def total_nll_prepped(params, prepped, shape_type, spec_model="M1_BB", f_bb=0.85, eta_nb=0.223):
     if shape_type == "euclid": p_shape = params[:1]; idx = 1
     elif shape_type == "pl": p_shape = params[:2]; idx = 2
     elif shape_type == "sbpl": p_shape = params[:4]; idx = 4
@@ -1399,50 +1452,55 @@ def total_nll(params, survey_list, shape_type, spec_model="M1_BB", scat_model="j
         if not (2.0 < p_shape[0] < 7.0 and -2.4 < p_shape[1] < -0.5 and 39.5 < p_shape[2] < 43.5): return 1e12
     if not (-4.0 < alpha_spec < 2.0): return 1e12
 
+    c_ref = C_band(alpha_spec, R_REF) if spec_model in ("M1_BB", "M3_MIX") else 1.0
     nll = 0.0
-    r_ref = B_REF / NU_REF
-    for (name, nu, B, F_lim, N_obs, E_eff, tau_max, kind, sig_sys, mult_to_all) in survey_list:
-        f_sc = f_sc_at_survey(nu, tau_max, scat_model)
+    for (name, nu, B, r_nu, nu_rat, F_lim, N_obs, E_eff, f_sc, kind, sig_sys, mult_to_all, exp_sys, gammaln_N1, ln_norm, ln_Robs) in prepped:
         F_use, E_use = F_lim, E_eff
         if kind == "askap":
             _, a_loc = eval_fluence_model(50.0, shape_type, p_shape)
-            a_clip = float(np.clip(a_loc, -2.5, -1.1))
-            F_use = float(np.interp(a_clip, ASKAP_ALPHAS[::-1], ASKAP_FEFF[::-1]))
-            E_use = float(np.interp(a_clip, ASKAP_ALPHAS[::-1], ASKAP_EEFF[::-1]))
+            a_clip = -2.5 if a_loc < -2.5 else (-1.1 if a_loc > -1.1 else a_loc)
+            F_use = float(np.interp(a_clip, ASKAP_ALPHAS_REV, ASKAP_FEFF_REV))
+            E_use = float(np.interp(a_clip, ASKAP_ALPHAS_REV, ASKAP_EEFF_REV))
         if spec_model == "M0_flat":
             R_ref, _ = eval_fluence_model(F_use, shape_type, p_shape)
             R_pred_all = R_ref * f_sc
         elif spec_model == "M1_BB":
-            F_eq = F_use * (nu / NU_REF)**(-alpha_spec) * (C_band(alpha_spec, r_ref) / C_band(alpha_spec, B / nu))
+            F_eq = F_use * (nu_rat**(-alpha_spec)) * (c_ref / C_band(alpha_spec, r_nu))
             R_ref, _ = eval_fluence_model(F_eq, shape_type, p_shape)
             R_pred_all = R_ref * f_sc
         elif spec_model == "M2_NB":
             R_ref, a_loc = eval_fluence_model(F_use, shape_type, p_shape)
             R_pred_all = R_ref * narrowband_overlap_factor(nu, B, NU_REF, B_REF, alpha_spec, a_loc, eta=eta_nb) * f_sc
         elif spec_model == "M3_MIX":
-            F_eq = F_use * (nu / NU_REF)**(-alpha_spec) * (C_band(alpha_spec, r_ref) / C_band(alpha_spec, B / nu))
+            F_eq = F_use * (nu_rat**(-alpha_spec)) * (c_ref / C_band(alpha_spec, r_nu))
             R_bb, _ = eval_fluence_model(F_eq, shape_type, p_shape)
             R_ref0, a_loc0 = eval_fluence_model(F_use, shape_type, p_shape)
             nb_fac = narrowband_overlap_factor(nu, B, NU_REF, B_REF, 0.7 * alpha_spec, a_loc0, eta=eta_nb)
             R_pred_all = (f_bb * R_bb + (1.0 - f_bb) * R_ref0 * nb_fac) * f_sc
         R_pred = R_pred_all / mult_to_all
         if kind == "ln":
-            R_obs = N_obs / E_use
-            nll += 0.5 * ((math.log(R_pred) - math.log(R_obs)) / sig_sys)**2 + math.log(sig_sys * math.sqrt(2.0 * math.pi))
+            z = (math.log(R_pred) - ln_Robs) / sig_sys
+            nll += 0.5 * z * z + ln_norm
         else:
-            nll -= loglike_poisson_sys(N_obs, R_pred * E_use, sig_sys)
+            lam_pred = R_pred * E_use
+            if lam_pred <= 0.0: return 1e12
+            lams = lam_pred * exp_sys
+            log_p = -lams if N_obs == 0 else (N_obs * np.log(lams) - lams - gammaln_N1)
+            m = float(np.max(log_p))
+            nll -= (m + math.log(float(np.sum(GH_P * np.exp(log_p - m)))))
     return nll
 
 
 def fit_model(survey_list, shape_type, spec_model, scat_model="jain", x0=None):
+    prepped = prep_surveys(survey_list, scat_model)
     if x0 is None:
         if shape_type == "euclid": x0 = [2.6] if spec_model == "M0_flat" else [2.6, -0.7]
         elif shape_type == "pl": x0 = [2.6, -1.3] if spec_model == "M0_flat" else [2.6, -1.3, -0.7]
         elif shape_type == "sbpl": x0 = [4.7, -0.7, -0.2, -1.6] if spec_model == "M0_flat" else [4.7, -0.7, -0.2, -1.6, -0.4]
         elif shape_type == "cosmo_schechter": x0 = [4.2, -1.0, 40.5, -0.4]
-    r = optimize.minimize(total_nll, x0, args=(survey_list, shape_type, spec_model, scat_model),
+    r = optimize.minimize(total_nll_prepped, x0, args=(prepped, shape_type, spec_model),
                           method="Nelder-Mead", options={"maxiter": 4000, "xatol": 1e-6, "fatol": 1e-6})
-    r = optimize.minimize(total_nll, r.x, args=(survey_list, shape_type, spec_model, scat_model),
+    r = optimize.minimize(total_nll_prepped, r.x, args=(prepped, shape_type, spec_model),
                           method="Powell", options={"maxiter": 4000, "ftol": 1e-8})
     return r
 
@@ -1475,40 +1533,72 @@ p_euclid = float(stats.chi2.sf(d2_euclid, df=1))
 d2_nb_pen = res_map["M2_NB + sbpl"][1] - res_map["M1_BB + sbpl"][1]
 print(f"\n  Key likelihood-ratio tests:")
 print(f"    M1_BB+pl vs M1_BB+euclid:  Delta(-2lnL) = {d2_euclid:.2f} (1 dof, p = {p_euclid:.2e})")
-print(f"    M1_BB+sbpl vs M1_BB+pl:    Delta(-2lnL) = {d2_break:.2f} (2 dof, p = {p_break:.2e})")
+print(f"    M1_BB+sbpl vs M1_BB+pl:    Delta(-2lnL) = {d2_break:.2f} (2 dof, p = {p_break:.2e}, {stats.norm.isf(p_break/2.0):.1f} sigma), Delta_BIC = {res_map['M1_BB + sbpl'][3] - res_map['M1_BB + pl'][3]:+.2f}")
 print(f"    M2_NB+sbpl vs M1_BB+sbpl:  Delta(-2lnL) = +{d2_nb_pen:.2f} (broadband preferred over pure narrowband)")
+r_sb_ut = res_map["M1_BB + sbpl"][0]
+F_eq_ut = 8.0 * (843.0 / NU_REF)**(-r_sb_ut.x[4]) * (C_band(r_sb_ut.x[4], R_REF) / C_band(r_sb_ut.x[4], 31.25 / 843.0))
+R_ut_bb = eval_fluence_model(F_eq_ut, "sbpl", r_sb_ut.x[:4])[0] * f_sc_at_survey(843.0, 32.0, "jain")
 r_nb_best = res_map["M2_NB + sbpl"][0]
 R_ut_nb_ref, a_ut_nb = eval_fluence_model(8.0, "sbpl", r_nb_best.x[:4])
 R_ut_nb = R_ut_nb_ref * narrowband_overlap_factor(843.0, 31.25, NU_REF, B_REF, r_nb_best.x[4], a_ut_nb) * f_sc_at_survey(843.0, 32.0, "jain")
-print(f"    UTMOST (843 MHz, B=31.25 MHz, obs=98): M1_BB+sbpl pred=284 vs M2_NB+sbpl pred={R_ut_nb:.0f} sky^-1 d^-1")
+print(f"    UTMOST (843 MHz, B=31.25 MHz, obs=98): M1_BB+sbpl pred={R_ut_bb:.0f} vs M2_NB+sbpl pred={R_ut_nb:.0f} sky^-1 d^-1")
 assert d2_break > 23.0 and p_break < 1e-5
 assert d2_nb_pen > 4.0
 
-# Per-survey residual table for M1_BB + sbpl
+# Per-survey residual table for M1_BB + sbpl + detection-range & upper-limit audit
 r_sb_best = res_map["M1_BB + sbpl"][0]
+r_pl_best = res_map["M1_BB + pl"][0]
 print("\n  Per-survey fit table (M1_BB + SBPL, Jain+26 scattering):")
-print(f"  {'Survey':15s} | {'nu':5s} | {'F_lim':8s} | {'f_sc':5s} | {'N':3s} | {'lam_p':7s} | {'R_obs':9s} | {'R_pred':9s} | {'-2lnL_i':7s}")
-r_ref = B_REF / NU_REF
+print(f"  {'Survey':15s} | {'nu':5s} | {'F_lim':8s} | {'F_1350':8s} | {'f_sc':5s} | {'N':3s} | {'lam_p':7s} | {'R_obs':9s} | {'R_pred':9s} | {'-2lnL_i':7s}")
+det_nat_list, det_1350_list, det_600_list = [], [], []
+ul_ratios = {}
+a_sp_best = float(r_sb_best.x[4])
 for (name, nu, B, F_lim, N_obs, E_eff, tau_max, kind, sig_sys, mult_to_all) in SURVEYS_INDEP:
     f_sc = f_sc_at_survey(nu, tau_max, "jain")
     F_use, E_use = F_lim, E_eff
     if kind == "askap":
         _, a_loc = eval_fluence_model(50.0, "sbpl", r_sb_best.x[:4])
         a_clip = float(np.clip(a_loc, -2.5, -1.1))
-        F_use = float(np.interp(a_clip, ASKAP_ALPHAS[::-1], ASKAP_FEFF[::-1]))
-        E_use = float(np.interp(a_clip, ASKAP_ALPHAS[::-1], ASKAP_EEFF[::-1]))
-    a_sp = r_sb_best.x[4]
-    F_eq = F_use * (nu / NU_REF)**(-a_sp) * (C_band(a_sp, r_ref) / C_band(a_sp, B / nu))
+        F_use = float(np.interp(a_clip, ASKAP_ALPHAS_REV, ASKAP_FEFF_REV))
+        E_use = float(np.interp(a_clip, ASKAP_ALPHAS_REV, ASKAP_EEFF_REV))
+    F_eq = F_use * (nu / NU_REF)**(-a_sp_best) * (C_band(a_sp_best, R_REF) / C_band(a_sp_best, B / nu))
+    F_eq_600 = F_use * (nu / 600.0)**(-a_sp_best) * (C_band(a_sp_best, 400.0 / 600.0) / C_band(a_sp_best, B / nu))
     R_ref, _ = eval_fluence_model(F_eq, "sbpl", r_sb_best.x[:4])
     R_pred = (R_ref * f_sc) / mult_to_all
     R_obs = N_obs / E_use if N_obs > 0 else (2.9957 / E_use)
     lam = R_pred * E_use
     nll_i = (0.5 * ((math.log(R_pred) - math.log(R_obs)) / sig_sys)**2 + math.log(sig_sys * math.sqrt(2.0 * math.pi))) if kind == "ln" else -loglike_poisson_sys(N_obs, lam, sig_sys)
     obs_s = f"{R_obs:9.3g}" if N_obs > 0 else f"<{R_obs:8.3g}"
-    print(f"  {name:15s} | {nu:5.0f} | {F_use:8.4g} | {f_sc:5.3f} | {N_obs:3d} | {lam:7.2f} | {obs_s} | {R_pred:9.3g} | {2*nll_i:7.2f}")
+    print(f"  {name:15s} | {nu:5.0f} | {F_use:8.4g} | {F_eq:8.4g} | {f_sc:5.3f} | {N_obs:3d} | {lam:7.2f} | {obs_s} | {R_pred:9.3g} | {2*nll_i:7.2f}")
+    if N_obs > 0:
+        det_nat_list.append((F_use, name))
+        det_1350_list.append((F_eq, name))
+        det_600_list.append((F_eq_600, name))
+    else:
+        a_sp_pl = float(r_pl_best.x[2])
+        F_eq_pl = F_use * (nu / NU_REF)**(-a_sp_pl) * (C_band(a_sp_pl, R_REF) / C_band(a_sp_pl, B / nu))
+        R_pred_pl = eval_fluence_model(F_eq_pl, "pl", r_pl_best.x[:2])[0] * f_sc / mult_to_all
+        ul_ratios[name] = (R_obs / R_pred, lam, 2.0 * nll_i, R_obs / R_pred_pl, R_pred_pl * E_use)
+
+det_nat_min, det_nat_max = min(det_nat_list), max(det_nat_list)
+det_1350_min, det_1350_max = min(det_1350_list), max(det_1350_list)
+det_600_min, det_600_max = min(det_600_list), max(det_600_list)
+dex_nat = math.log10(det_nat_max[0] / det_nat_min[0])
+dex_1350 = math.log10(det_1350_max[0] / det_1350_min[0])
+dex_no_fast = math.log10(det_nat_max[0] / 0.132)
+print("\n  Detection-constrained fluence range & non-detection upper-limit diagnostics:")
+print(f"    10 detection surveys (N>0): native {det_nat_min[0]:.4f} ({det_nat_min[1]}) to {det_nat_max[0]:.2f} Jy ms ({det_nat_max[1]}) -> {dex_nat:.2f} dex")
+print(f"    1.35 GHz equivalent range:  {det_1350_min[0]:.4f} to {det_1350_max[0]:.2f} Jy ms -> {dex_1350:.2f} dex (600 MHz transferred: {det_600_min[0]:.4f} to {det_600_max[0]:.2f} Jy ms)")
+print(f"    Excluding FAST_CRAFTS (9 det surveys): 0.132 (Arecibo_PALFA) to {det_nat_max[0]:.2f} Jy ms -> {dex_no_fast:.2f} dex")
+for uname, (rat_sb, lam_sb, d2_u, rat_pl, lam_pl) in ul_ratios.items():
+    print(f"    Non-detection UL {uname:14s}: R_UL/R_pred(SBPL) = {rat_sb:5.1f}x (lam={lam_sb:.4f}, -2lnL_i={d2_u:.2f}) | PL: {rat_pl:4.1f}x (lam={lam_pl:.4f})")
+assert 3.5 < dex_nat < 3.6 and 3.5 < dex_1350 < 3.6
+assert ul_ratios["GReX"][0] > 100.0 and ul_ratios["LOFAR_ARTEMIS"][0] > 100.0
+
 
 # Fast warm-started profile-likelihood 1D CI finder (closest-point cache -> monotone & fast)
 def profile_ci_1d(r_best, pidx, lo_b, hi_b, survey_list, shape_type, spec_model, scat_model):
+    prepped = prep_surveys(survey_list, scat_model)
     fmin = r_best.fun
     v0 = float(r_best.x[pidx])
     u_best = np.delete(r_best.x, pidx)
@@ -1522,7 +1612,7 @@ def profile_ci_1d(r_best, pidx, lo_b, hi_b, survey_list, shape_type, spec_model,
             return nearest[1]
         def obj(u):
             p = list(u[:pidx]) + [val] + list(u[pidx:])
-            return total_nll(p, survey_list, shape_type, spec_model, scat_model)
+            return total_nll_prepped(p, prepped, shape_type, spec_model)
         rr = optimize.minimize(obj, nearest[2], method="Nelder-Mead", options={"maxiter": 380, "xatol": 8e-4, "fatol": 8e-4})
         if rr.fun >= 1e11:
             rr = optimize.minimize(obj, u_best, method="Nelder-Mead", options={"maxiter": 500, "xatol": 8e-4, "fatol": 8e-4})
@@ -1546,7 +1636,7 @@ def profile_ci_1d(r_best, pidx, lo_b, hi_b, survey_list, shape_type, spec_model,
     return out
 
 
-print("\n  Scattering-spectrum degeneracy resolution (exact profile-likelihood CIs on alpha_sp):")
+print("\n  Scattering-spectrum degeneracy analysis (profile-likelihood CIs on alpha_sp):")
 alpha_sp_by_scat = {}
 for scat in ["none", "jain", "mcgregor", "sbi"]:
     for shape in ["sbpl", "pl"]:
@@ -1568,17 +1658,20 @@ for i, (pn, (lb, hb)) in enumerate(zip(pnames, pbounds)):
     ci = profile_ci_1d(r_sb_best, i, lb, hb, SURVEYS_INDEP, "sbpl", "M1_BB", "jain")
     sbpl_cis[pn] = ci
     print(f"    {pn:10s} = {r_sb_best.x[i]:+.3f} | 68% [{ci['68'][0]:+.3f}, {ci['68'][1]:+.3f}] | 95% [{ci['95'][0]:+.3f}, {ci['95'][1]:+.3f}]")
+print(f"    F_b [Jyms] = {10**r_sb_best.x[1]:.3f} | 68% [{10**sbpl_cis['log10_Fb']['68'][0]:.3f}, {10**sbpl_cis['log10_Fb']['68'][1]:.3f}] | 95% [{10**sbpl_cis['log10_Fb']['95'][0]:.3f}, {10**sbpl_cis['log10_Fb']['95'][1]:.3f}]")
+
 
 # Exact profile-likelihood confidence bands for R_all(>F) at 1.35 GHz and 600 MHz
 def eval_R_band(F, params, nu, B, scat_model="jain", tau_max=None):
     a_sp = params[4]
-    F_eq = F * (nu / NU_REF)**(-a_sp) * (C_band(a_sp, B_REF / NU_REF) / C_band(a_sp, B / nu))
+    F_eq = F * (nu / NU_REF)**(-a_sp) * (C_band(a_sp, R_REF) / C_band(a_sp, B / nu))
     R_alltau, a_eff = eval_fluence_model(F_eq, "sbpl", params[:4])
     f_sc = 1.0 if tau_max is None else f_sc_at_survey(nu, tau_max, scat_model)
     return R_alltau * f_sc, a_eff
 
 
 def profile_R_at_F(F_target, nu, B, r_best, survey_list, scat_model="jain", tau_max=None):
+    prepped = prep_surveys(survey_list, scat_model)
     fmin = r_best.fun
     R0, a0 = eval_R_band(F_target, r_best.x, nu, B, scat_model, tau_max)
     lR0 = math.log10(R0)
@@ -1596,7 +1689,7 @@ def profile_R_at_F(F_target, nu, B, r_best, survey_list, scat_model="jain", tau_
                 return 1e12
             R_unit, _ = eval_R_band(F_target, [0.0, u[0], u[1], u[2], u[3]], nu, B, scat_model, tau_max)
             logRb = lR_fix - math.log10(R_unit)
-            return total_nll([logRb, u[0], u[1], u[2], u[3]], survey_list, "sbpl", "M1_BB", scat_model)
+            return total_nll_prepped([logRb, u[0], u[1], u[2], u[3]], prepped, "sbpl", "M1_BB")
         rr = optimize.minimize(obj, nearest[2], method="Nelder-Mead", options={"maxiter": 340, "xatol": 1e-3, "fatol": 1e-3})
         if rr.fun >= 1e11:
             rr = optimize.minimize(obj, u_best, method="Nelder-Mead", options={"maxiter": 500, "xatol": 1e-3, "fatol": 1e-3})
@@ -1619,19 +1712,21 @@ def profile_R_at_F(F_target, nu, B, r_best, survey_list, scat_model="jain", tau_
 
 
 print("\n  Profile-likelihood confidence bands for R_all(>F) [sky^-1 d^-1] & alpha_eff(F):")
-print("  --- 1.35 GHz (B = 330 MHz, all-burst, all-tau) ---")
+print("  --- 1.35 GHz (B = 330 MHz, all-burst, all-tau; detections cover 0.0141-51.7 Jy ms) ---")
 R_135_5 = None
 for Ft in [0.015, 0.1, 0.2, 0.5, 1.0, 5.0, 50.0, 1000.0, 50000.0]:
     R0, a0, ci = profile_R_at_F(Ft, 1350.0, 330.0, r_sb_best, SURVEYS_INDEP, "jain", None)
     if Ft == 5.0: R_135_5 = (R0, ci)
-    print(f"    F={Ft:8g} Jy ms | R={R0:9.3g} | 68% [{ci['68'][0]:8.3g}, {ci['68'][1]:8.3g}] | 95% [{ci['95'][0]:8.3g}, {ci['95'][1]:8.3g}] | a_eff={a0:+.2f}")
+    tag = "DETECTION" if Ft <= 52.0 else "EXTRAPOLATION"
+    print(f"    F={Ft:8g} Jy ms [{tag:13s}] | R={R0:9.3g} | 68% [{ci['68'][0]:8.3g}, {ci['68'][1]:8.3g}] | 95% [{ci['95'][0]:8.3g}, {ci['95'][1]:8.3g}] | a_eff={a0:+.2f}")
 
-print("  --- 600 MHz (B = 400 MHz, all-burst, all-tau and tau600<30ms) ---")
+print("  --- 600 MHz (B = 400 MHz, all-burst, all-tau and tau600<30ms; direct CHIME at 5 Jy ms, L-band transfer 0.020-73.6 Jy ms) ---")
 R_600_5 = None
 for Ft in [0.1, 0.5, 1.0, 5.0, 50.0, 1000.0]:
     R0, a0, ci = profile_R_at_F(Ft, 600.0, 400.0, r_sb_best, SURVEYS_INDEP, "jain", None)
     if Ft == 5.0: R_600_5 = (R0, ci)
-    print(f"    F={Ft:6g} Jy ms | all-tau R={R0:9.3g} [{ci['68'][0]:8.3g}, {ci['68'][1]:8.3g}] | tau<30ms R={R0*f30_j:8.3g} [{ci['68'][0]*f30_j:7.3g}, {ci['68'][1]*f30_j:7.3g}] | a_eff={a0:+.2f}")
+    tag = "DIRECT 600MHz" if Ft == 5.0 else ("BAND TRANSFER" if Ft <= 74.0 else "EXTRAPOLATION")
+    print(f"    F={Ft:6g} Jy ms [{tag:13s}] | all-tau R={R0:9.3g} [{ci['68'][0]:8.3g}, {ci['68'][1]:8.3g}] | tau<30ms R={R0*f30_j:8.3g} [{ci['68'][0]*f30_j:7.3g}, {ci['68'][1]*f30_j:7.3g}] | a_eff={a0:+.2f}")
 
 assert 400 < R_135_5[0] < 530 and 750 < R_600_5[0] < 900
 
@@ -1643,42 +1738,43 @@ print("SECTION 5: COSMOLOGICAL SCHECHTER+E_min & LEAVE-ONE-OUT JACKKNIFE SUITE")
 print("=" * 78)
 
 
-def nll_cosmo_full(pars, survey_list, gam_fix, logEc_fix, scat_model="jain"):
+def nll_cosmo_full(pars, prepped, gam_fix, logEc_fix):
     logPhi0, n_sfr, logEmin, a_sp = pars
     if not (1.0 < logPhi0 < 7.0 and -1.0 <= n_sfr <= 4.0 and 35.0 <= logEmin <= 41.0 and -3.0 < a_sp < 1.5):
         return 1e12
     if logEmin >= logEc_fix - 0.15: return 1e12
     Phi0 = 10.0**logPhi0
     E_min = 10.0**logEmin if logEmin > 35.5 else 0.0
-    r_ref = B_REF / NU_REF
-    c_ref = C_band(a_sp, r_ref)
-    # First batch: ASKAP slope probe [50, 50.5] + all non-ASKAP F_eq
+    c_ref = C_band(a_sp, R_REF)
     rp_a = cosmo_R_of_F([50.0, 50.5], Phi0, gam_fix, logEc_fix, n_sfr, a_sp, E_min=E_min)
     a_loc_a = math.log(rp_a[1] / rp_a[0]) / math.log(1.01) if (rp_a[0] > 0 and rp_a[1] > 0) else -1.5
-    a_clip = float(np.clip(a_loc_a, -2.5, -1.1))
-    F_askap = float(np.interp(a_clip, ASKAP_ALPHAS[::-1], ASKAP_FEFF[::-1]))
-    E_askap = float(np.interp(a_clip, ASKAP_ALPHAS[::-1], ASKAP_EEFF[::-1]))
-    F_eqs, E_uses, f_scs = [], [], []
-    for (name, nu, B, F_lim, N_obs, E_eff, tau_max, kind, sig_sys, mult_to_all) in survey_list:
-        f_scs.append(f_sc_at_survey(nu, tau_max, scat_model))
+    a_clip = -2.5 if a_loc_a < -2.5 else (-1.1 if a_loc_a > -1.1 else a_loc_a)
+    F_askap = float(np.interp(a_clip, ASKAP_ALPHAS_REV, ASKAP_FEFF_REV))
+    E_askap = float(np.interp(a_clip, ASKAP_ALPHAS_REV, ASKAP_EEFF_REV))
+    F_eqs, E_uses = [], []
+    for (name, nu, B, r_nu, nu_rat, F_lim, N_obs, E_eff, f_sc, kind, sig_sys, mult_to_all, exp_sys, gammaln_N1, ln_norm, ln_Robs) in prepped:
         Fu = F_askap if kind == "askap" else F_lim
         Eu = E_askap if kind == "askap" else E_eff
         E_uses.append(Eu)
-        F_eqs.append(Fu * (nu / NU_REF)**(-a_sp) * (c_ref / C_band(a_sp, B / nu)))
+        F_eqs.append(Fu * (nu_rat**(-a_sp)) * (c_ref / C_band(a_sp, r_nu)))
     R_refs = cosmo_R_of_F(F_eqs, Phi0, gam_fix, logEc_fix, n_sfr, a_sp, E_min=E_min)
     nll = 0.0
-    for idx_s, (name, nu, B, F_lim, N_obs, E_eff, tau_max, kind, sig_sys, mult_to_all) in enumerate(survey_list):
-        R_pred = (float(R_refs[idx_s]) * f_scs[idx_s]) / mult_to_all
+    for idx_s, (name, nu, B, r_nu, nu_rat, F_lim, N_obs, E_eff, f_sc, kind, sig_sys, mult_to_all, exp_sys, gammaln_N1, ln_norm, ln_Robs) in enumerate(prepped):
+        R_pred = (float(R_refs[idx_s]) * f_sc) / mult_to_all
         if R_pred <= 1e-30: return 1e12
         Eu = E_uses[idx_s]
         if kind == "ln":
-            R_obs = N_obs / Eu
-            nll += 0.5 * ((math.log(R_pred) - math.log(R_obs)) / sig_sys)**2 + math.log(sig_sys * math.sqrt(2.0 * math.pi))
+            z = (math.log(R_pred) - ln_Robs) / sig_sys
+            nll += 0.5 * z * z + ln_norm
         else:
-            nll -= loglike_poisson_sys(N_obs, R_pred * Eu, sig_sys)
+            lams = (R_pred * Eu) * exp_sys
+            log_p = -lams if N_obs == 0 else (N_obs * np.log(lams) - lams - gammaln_N1)
+            m = float(np.max(log_p))
+            nll -= (m + math.log(float(np.sum(GH_P * np.exp(log_p - m)))))
     return nll
 
 
+prepped_indep_jain = prep_surveys(SURVEYS_INDEP, "jain")
 print("  Physical cosmological Schechter + SFR^n + E_min fits (4 free params):")
 for lbl, gf, lEc in [
     ("Jain+26    (g=-1.41, lEc=41.30)", -1.41, 41.30),
@@ -1688,10 +1784,10 @@ for lbl, gf, lEc in [
 ]:
     best = None
     for x0_c in [[3.0, 2.0, 38.8, -0.4], [1.8, 3.6, 39.0, -0.5]]:
-        rc = optimize.minimize(nll_cosmo_full, x0_c, args=(SURVEYS_INDEP, gf, lEc, "jain"),
+        rc = optimize.minimize(nll_cosmo_full, x0_c, args=(prepped_indep_jain, gf, lEc),
                                method="Nelder-Mead", options={"maxiter": 1400, "xatol": 2e-3, "fatol": 2e-3})
         if best is None or rc.fun < best.fun: best = rc
-    r0 = optimize.minimize(lambda q: nll_cosmo_full([q[0], q[1], 35.0, q[2]], SURVEYS_INDEP, gf, lEc, "jain"),
+    r0 = optimize.minimize(lambda q: nll_cosmo_full([q[0], q[1], 35.0, q[2]], prepped_indep_jain, gf, lEc),
                            [best.x[0], best.x[1], best.x[3]], method="Nelder-Mead", options={"maxiter": 1000, "xatol": 2e-3, "fatol": 2e-3})
     assert best.fun <= r0.fun + 1e-2
     print(f"    {lbl}: -2lnL={2*best.fun:5.2f} (Emin=0: {2*r0.fun:5.2f}) | logPhi0={best.x[0]:.2f}, n_sfr={best.x[1]:.2f}, logEmin={best.x[2]:.2f}, a_sp={best.x[3]:.3f}")
@@ -1707,11 +1803,13 @@ variants.append(("MeerTRAP eta_p=1.0", [tuple(list(s)[:5] + [s[5]*2.0] + list(s)
 variants.append(("Inflated sys error (sig=0.50)", [tuple(list(s)[:8] + [0.50] + list(s)[9:]) if s[7] != "ln" else s for s in SURVEYS_INDEP]))
 
 jk_d2 = {}
+jk_full = {}
 for vname, slist in variants:
     r_pl = fit_model(slist, "pl", "M1_BB", "jain")
     r_sb = fit_model(slist, "sbpl", "M1_BB", "jain")
     d2 = max(0.0, 2.0 * (r_pl.fun - r_sb.fun))
     jk_d2[vname] = (d2, float(r_pl.x[1]))
+    jk_full[vname] = (r_sb, r_pl)
     pv = float(stats.chi2.sf(d2, df=2))
     print(f"  {vname:30s} | {d2:6.2f} | {pv:9.2e} | {10**r_sb.x[1]:5.3f} | {r_sb.x[2]:5.2f} | {r_sb.x[3]:5.2f} | {r_sb.x[4]:+8.3f} | {r_pl.x[2]:+8.3f}")
 
@@ -1719,6 +1817,47 @@ assert jk_d2["Drop FAST_CRAFTS"][0] < 1.0
 assert abs(jk_d2["Drop FAST_CRAFTS"][1] - (-1.58)) < 0.05
 assert jk_d2["Drop Parkes_HTRU24"][0] > 10.0
 assert jk_d2["Inflated sys error (sig=0.50)"][0] > 12.0
+
+# Detailed leverage profile diagnostics for CHIME, ASKAP, and Parkes_HTRU24
+print("\n  High-leverage survey sensitivity & profile-likelihood diagnostics:")
+r_nf_pl = jk_full["Drop FAST_CRAFTS"][1]
+no_fast = [s for s in SURVEYS_INDEP if s[0] != "FAST_CRAFTS"]
+ci_nf_pl = profile_ci_1d(r_nf_pl, 1, -2.5, -0.5, no_fast, "pl", "M1_BB", "jain")
+print(f"    Drop FAST (jain     ): break vanishes d2lnL={jk_d2['Drop FAST_CRAFTS'][0]:.2f} (p={stats.chi2.sf(jk_d2['Drop FAST_CRAFTS'][0], 2):.3f}); single-PL alpha={r_nf_pl.x[1]:+.3f} 68%[{ci_nf_pl['68'][0]:+.3f},{ci_nf_pl['68'][1]:+.3f}]")
+no_chime = [s for s in SURVEYS_INDEP if s[0] != "CHIME_Cat12"]
+for sc in ["none", "jain", "mcgregor", "sbi"]:
+    rb_nc_sb = fit_model(no_chime, "sbpl", "M1_BB", sc)
+    rb_nc_pl = fit_model(no_chime, "pl", "M1_BB", sc)
+    ci_nc_sb = profile_ci_1d(rb_nc_sb, 4, -2.5, 1.9, no_chime, "sbpl", "M1_BB", sc)
+    ci_nc_pl = profile_ci_1d(rb_nc_pl, 2, -2.5, 1.9, no_chime, "pl", "M1_BB", sc)
+    print(f"    Drop CHIME ({sc:8s}): SBPL a_sp={rb_nc_sb.x[4]:+.3f} 68%[{ci_nc_sb['68'][0]:+.3f},{ci_nc_sb['68'][1]:+.3f}] 95%[{ci_nc_sb['95'][0]:+.3f},{ci_nc_sb['95'][1]:+.3f}] | PL a_sp={rb_nc_pl.x[2]:+.3f} 68%[{ci_nc_pl['68'][0]:+.3f},{ci_nc_pl['68'][1]:+.3f}]")
+    assert rb_nc_sb.x[4] > 0.0 and rb_nc_pl.x[2] > 0.0
+
+no_chime_utmost = [s for s in SURVEYS_INDEP if s[0] not in ("CHIME_Cat12", "UTMOST")]
+rb_ncu = fit_model(no_chime_utmost, "sbpl", "M1_BB", "jain")
+print(f"    Drop CHIME+UTMOST   : SBPL a_sp={rb_ncu.x[4]:+.3f}, a_hi={rb_ncu.x[3]:+.3f} (confirming UTMOST 843 MHz drives positive flip without CHIME)")
+
+no_askap = [s for s in SURVEYS_INDEP if s[0] != "ASKAP_FE"]
+rb_na_sb = jk_full["Drop ASKAP_FE"][0]
+ci_na_ahi = profile_ci_1d(rb_na_sb, 3, -2.49, -0.5, no_askap, "sbpl", "M1_BB", "jain")
+# Check steep-side boundary behavior without ASKAP (no detections above 8.0 Jy ms)
+pr_na = prep_surveys(no_askap, "jain")
+r_na_steep = optimize.minimize(total_nll_prepped, [3.9, 0.1, -0.6, -2.45, -0.5], args=(pr_na, "sbpl", "M1_BB"),
+                               method="Nelder-Mead", options={"maxiter": 4000, "xatol": 1e-6, "fatol": 1e-6})
+r_na_steep = optimize.minimize(total_nll_prepped, r_na_steep.x, args=(pr_na, "sbpl", "M1_BB"),
+                               method="Powell", options={"maxiter": 4000, "ftol": 1e-8})
+print(f"    Drop ASKAP (jain    ): std fit a_hi={rb_na_sb.x[3]:+.3f} (-2lnL={2*rb_na_sb.fun:.2f}, F_b={10**rb_na_sb.x[1]:.3f}, a_sp={rb_na_sb.x[4]:+.3f}; outside full 68% [{sbpl_cis['alpha_hi']['68'][0]:+.3f},{sbpl_cis['alpha_hi']['68'][1]:+.3f}] & 95% [{sbpl_cis['alpha_hi']['95'][0]:+.3f},{sbpl_cis['alpha_hi']['95'][1]:+.3f}])")
+print(f"                           steep-tail check (no det >8 Jy ms): 68% upper bound {ci_na_ahi['68'][1]:+.3f}; lower side runs to prior wall a_hi={r_na_steep.x[3]:+.3f} (F_b={10**r_na_steep.x[1]:.2f}, -2lnL={2*r_na_steep.fun:.2f})")
+
+no_htru = [s for s in SURVEYS_INDEP if s[0] != "Parkes_HTRU24"]
+rb_nh_sb = jk_full["Drop Parkes_HTRU24"][0]
+ci_nh_ahi = profile_ci_1d(rb_nh_sb, 3, -2.49, -0.5, no_htru, "sbpl", "M1_BB", "jain")
+print(f"    Drop Parkes_HTRU24  : SBPL a_hi={rb_nh_sb.x[3]:+.3f} 68%[{ci_nh_ahi['68'][0]:+.3f},{ci_nh_ahi['68'][1]:+.3f}] | F_b={10**rb_nh_sb.x[1]:.3f} | a_sp={rb_nh_sb.x[4]:+.3f}")
+
+assert abs(jk_full["Drop CHIME_Cat12"][0].x[4] - 0.328) < 0.01
+assert abs(jk_full["Drop CHIME_Cat12"][1].x[2] - 0.711) < 0.01
+assert rb_na_sb.x[3] < sbpl_cis["alpha_hi"]["95"][0]
+assert abs(rb_na_sb.x[3] - (-1.899)) < 0.01
 
 # ==============================================================================
 # SECTION 6: EXTERNAL CONSISTENCY CHECKS & GALACTIC MAGNETAR SHELF
@@ -1731,7 +1870,7 @@ ext_preds = {}
 for lbl, nu, B, F, tau_m, obs_s in [
     ("LOFAR+R3 (150 MHz, 50 Jy ms)", 150.0, 78.0, 50.0, 50.0, "obs 90% CI [3, 450] (2012.08348)"),
     ("Parkes SUPERB (1352 MHz, 2.0 Jy ms)", 1352.0, 340.0, 2.0, 20.0, "obs 1700 +1500/-900 (1711.08110)"),
-    ("GReX (1400 MHz, 5.0e4 Jy ms)", 1400.0, 188.0, 5.0e4, 10.0, "obs < 2.29e-2 95% UL (2504.18680)"),
+    ("GReX (1400 MHz, 5.0e4 Jy ms, extrap)", 1400.0, 188.0, 5.0e4, 10.0, "obs < 2.29e-2 95% UL (2504.18680; 136x above model)"),
     ("STARE2 (1405 MHz, 1.5e6 Jy ms, Gal)", 1405.0, 187.0, 1.5e6, 10.0, "obs 9.81e-3 +9.42e-3/-5.56e-3 (2005.10828)"),
 ]:
     R_p, a_l = eval_R_band(F, r_sb_best.x, nu, B, "jain", tau_m)
@@ -1748,7 +1887,7 @@ for sc_alt in ["mcgregor", "sbi"]:
     print(f"  LOFAR+R3 (150 MHz, 50 Jy ms) under {sc_alt:8s} scattering: pred = {R_lof:.2f} sky^-1 d^-1 (obs 90% CI [3, 450])")
 
 assert 1500.0 < ext_preds["Parkes SUPERB (1352 MHz, 2.0 Jy ms)"] < 2500.0
-assert ext_preds["GReX (1400 MHz, 5.0e4 Jy ms)"] < 2.29e-2
+assert ext_preds["GReX (1400 MHz, 5.0e4 Jy ms, extrap)"] < 2.29e-2 / 100.0
 assert gal_excess > 1.0e4
 
 print("\n" + "=" * 78)

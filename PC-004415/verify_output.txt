@@ -1,57 +1,155 @@
-==============================================================================
-PC-004415 INDEPENDENT VERIFICATION SUITE (Pure Python + NumPy + SciPy)
-==============================================================================
+================================================================================
+PC-004415 INDEPENDENT VERIFICATION SUITE (Pure Python + NumPy + SciPy, 24 workers)
+================================================================================
 
-[Suite 1] Literature RS Benchmarks, Special Points & alpha > 1/2 Corner Jump
-  2012.11558 Fig. 2 (h=0, alpha=0):   J_c(0) = 0.137138 (paper: 0.137138) OK
-  2611.27564 Fig. 2b (h=0.1975, a=0): J_c    = 0.227337 (paper: 0.2273)   OK
-  2611.27564 Fig. 2b (h=0.1975, a=1): J_c    = 0.251171 (paper: 0.2512)   OK
-  2611.27564 Fig. 2b (h=0.1975, a=2): J_c    = 0.264180 (paper: 0.2642)   OK
-  2611.27564 Fig. 3 (alpha_0, J*):    (1.125, 0.218282) OK
-  a=-0.25: J_sp=0.178433, h_sp=6.7749e-02 | (dJ/dh)_m0=+0.4126 (Lambda_RS=-inf for m_min>0) OK
-  a=+0.00: J_sp=0.167579, h_sp=1.7769e-02 | (dJ/dh)_m0=+0.6974 (Lambda_RS=-inf for m_min>0) OK
-  a=+0.60: J_sp=0.189601, h_sp=5.6783e-04 | (dJ/dh)_m0=+1.6495 vs (dJ/dh)_RS=+1.1548 (jump=-0.4946, lin=1.984) OK
-  a=+0.80: J_sp=0.200975, h_sp=6.2417e-05 | (dJ/dh)_m0=+2.6022 vs (dJ/dh)_RS=+1.1006 (jump=-1.5015, lin=2.006) OK
-  [elapsed: 1.4s]
+[Suite 1] Literature RS Benchmarks, Exact Table 2 J_c(0) & Special Points (Request 1), Corner Jump
+  2012.11558 Fig. 2 (h=0, alpha=0):    J_c(0) = 0.137138 (paper: 0.137138) OK
+  2611.27564 Fig. 2b (h=0.1975, a=0):  J_c    = 0.227338 (paper: 0.2273)   OK
+  2611.27564 Fig. 2b (h=0.1975, a=1):  J_c    = 0.251177 (paper: 0.2512)   OK
+  2611.27564 Fig. 2b (h=0.1975, a=2):  J_c    = 0.264191 (paper: 0.2642)   OK
+  2611.27564 Fig. 3 (alpha_0, J*):     (1.125, 0.218282) OK
+  Table 2 exact J_c(0) (Request 1, kmin=0.1, kmax=1.0):
+    alpha=-0.999: J_c(0)=0.050075, m_min=0.049976 -> exact limit kmin/2 = 0.050000 OK
+    alpha=-0.990: J_c(0)=0.050738, m_min=0.049762
+    alpha=-0.900: J_c(0) = 0.05759 (m_min = 0.04755)
+    alpha=-0.750: J_c(0) = 0.06976 (m_min = 0.04359)
+    alpha=-0.600: J_c(0) = 0.08268 (m_min = 0.03932)
+    alpha=-0.500: J_c(0) = 0.09159 (m_min = 0.03632)
+    alpha=-0.350: J_c(0) = 0.10522 (m_min = 0.03165)
+    alpha=-0.250: J_c(0) = 0.11439 (m_min = 0.02846)
+    alpha=-0.100: J_c(0) = 0.12811 (m_min = 0.02363)
+    alpha=+0.000: J_c(0) = 0.13714 (m_min = 0.02043)
+    alpha=+0.150: J_c(0) = 0.15039 (m_min = 0.01577)
+    alpha=+0.300: J_c(0) = 0.16316 (m_min = 0.01139)
+    alpha=+0.600: J_c(0) = 0.18667 (m_min = 0.00416)
+    alpha=+0.900: J_c(0) = 0.20656 (m_min = 0.00036)
+    alpha=+1.125: J_c(0) = 0.21828 (m_min = 0.00000)
+  Table 2 exact RS special points & alpha > 1/2 corner slope jump:
+    a=-0.35: J_sp=0.2021989, h_sp=1.54384e-01, q_sp=3.6195e-01 | (dJ/dh)_m0=+0.2839 OK
+    a=-0.25: J_sp=0.1795546, h_sp=7.04943e-02, q_sp=1.4711e-01 | (dJ/dh)_m0=+0.4046 OK
+    a=-0.10: J_sp=0.1688702, h_sp=2.95151e-02, q_sp=4.8397e-02 | (dJ/dh)_m0=+0.5798 OK
+    a=+0.00: J_sp=0.1676196, h_sp=1.78271e-02, q_sp=2.4090e-02 | (dJ/dh)_m0=+0.6965 OK
+    a=+0.15: J_sp=0.1698526, h_sp=8.59304e-03, q_sp=8.2578e-03 | (dJ/dh)_m0=+0.8767 OK
+    a=+0.30: J_sp=0.1749322, h_sp=4.00629e-03, q_sp=2.5349e-03 | (dJ/dh)_m0=+1.0738 OK
+    a=+0.60: J_sp=0.1896015, h_sp=5.67861e-04, q_sp=1.0240e-04 | (dJ/dh)_m0=+1.6496 vs (dJ/dh)_RS=+1.2209 (jump=-0.4286, lin=1.9990) OK
+    a=+0.80: J_sp=0.2009755, h_sp=6.24197e-05, q_sp=2.2575e-06 | (dJ/dh)_m0=+2.6094 vs (dJ/dh)_RS=+1.1114 (jump=-1.4980, lin=1.9975) OK
+    a=+0.90: J_sp=0.2066894, h_sp=9.29866e-06, q_sp=7.6485e-08 | (dJ/dh)_m0=+3.9455 OK
+  [elapsed: 4.7s]
 
-[Suite 2] Self-Organized Fractional Pseudogap (Discovery 1 & Refutation of alpha > -1/2 Cutoff)
+[Suite 2] Theorem 1 Fractional Pseudogap: Table 1 & Dense Uniqueness Scan (Request 3)
   Exact theta_0'(0) = 3.804393, numeric = 3.806776 (rel err 6.26e-04) OK
-  alpha -> -1^+: c_*=0.07934, theta_*=0.39664, nu_fRSB=1.09495 > 1 (integrable!) OK
-  alpha=-0.75: c_*=0.06450, theta_*=0.30587, nu_fRSB=1.2088 (RS=0.75), D(w)~w^2.6545 OK
-  alpha=-0.50: c_*=0.05014, theta_*=0.22609, nu_fRSB=1.3391 (RS=1.00), D(w)~w^2.4935 OK
-  alpha=-0.25: c_*=0.03638, theta_*=0.15640, nu_fRSB=1.4846 (RS=1.25), D(w)~w^2.3472 OK
-  alpha=+0.00: c_*=0.02329, theta_*=0.09577, nu_fRSB=1.6437 (RS=1.50), D(w)~w^2.2168 OK
-  alpha=+0.25: c_*=0.01108, theta_*=0.04372, nu_fRSB=1.8156 (RS=1.75), D(w)~w^2.1016 OK
-  [elapsed: 1.0s]
+  Table 1 (all 9 rows, coarse Ns=240/Ku=120 vs fine Ns=360/Ku=200):
+    alpha=-1^+ : c*(coarse)=0.07931, c*(fine)=0.07935, theta*=0.39670, nu_fRSB=1.0951 (RS=0.50), D(w)~w^2.8264 OK
+    alpha=-0.90: c*(coarse)=0.07338, c*(fine)=0.07353, theta*=0.36005, nu_fRSB=1.1401 (RS=0.60), D(w)~w^2.7543 OK
+    alpha=-0.75: c*(coarse)=0.06451, c*(fine)=0.06476, theta*=0.30735, nu_fRSB=1.2110 (RS=0.75), D(w)~w^2.6515 OK
+    alpha=-0.60: c*(coarse)=0.05582, c*(fine)=0.05610, theta*=0.25827, nu_fRSB=1.2874 (RS=0.90), D(w)~w^2.5535 OK
+    alpha=-0.50: c*(coarse)=0.05015, c*(fine)=0.05042, theta*=0.22757, nu_fRSB=1.3414 (RS=1.00), D(w)~w^2.4910 OK
+    alpha=-0.25: c*(coarse)=0.03638, c*(fine)=0.03660, theta*=0.15749, nu_fRSB=1.4862 (RS=1.25), D(w)~w^2.3457 OK
+    alpha=+0.00: c*(coarse)=0.02329, c*(fine)=0.02343, theta*=0.09637, nu_fRSB=1.6446 (RS=1.50), D(w)~w^2.2161 OK
+    alpha=+0.25: c*(coarse)=0.01107, c*(fine)=0.01112, theta*=0.04390, nu_fRSB=1.8159 (RS=1.75), D(w)~w^2.1014 OK
+    alpha=+0.40: c*(coarse)=0.00427, c*(fine)=0.00428, theta*=0.01653, nu_fRSB=1.9248 (RS=1.90), D(w)~w^2.0391 OK
+  Request 3 dense monotonicity/uniqueness scan (30 points on c in [0.002, 0.148], c_crit(-1^+)=0.15250):
+    alpha=-1^+ : min/max dR/dc = (-0.9259, +0.3635), max d(R-c)/dc = -0.6365 < 0, crossings = 1 OK
+    alpha=-0.90: min/max dR/dc = (-3.8304, +0.3004), max d(R-c)/dc = -0.6996 < 0, crossings = 1 OK
+    alpha=-0.75: min/max dR/dc = (-4.4396, +0.2535), max d(R-c)/dc = -0.7465 < 0, crossings = 1 OK
+    alpha=-0.60: min/max dR/dc = (-4.7709, +0.2164), max d(R-c)/dc = -0.7836 < 0, crossings = 1 OK
+    alpha=-0.50: min/max dR/dc = (-2.8140, +0.1930), max d(R-c)/dc = -0.8070 < 0, crossings = 1 OK
+    alpha=-0.25: min/max dR/dc = (-2.2885, +0.1246), max d(R-c)/dc = -0.8754 < 0, crossings = 1 OK
+    alpha=+0.00: min/max dR/dc = (-1.2881, +0.0265), max d(R-c)/dc = -0.9735 < 0, crossings = 1 OK
+    alpha=+0.25: min/max dR/dc = (-0.6362, -0.1238), max d(R-c)/dc = -1.1238 < 0, crossings = 1 OK
+    alpha=+0.40: min/max dR/dc = (-0.3268, -0.2586), max d(R-c)/dc = -1.2586 < 0, crossings = 1 OK
+  [elapsed: 0.8s]
 
 [Suite 3] Exact Hopf-Cole PDE Validation, CN Sawtooth Diagnostic & Scale Invariance
   Hopf-Cole single-well (m=+0.05, g=5.0): chi err = 7.83e-05 OK
   Hopf-Cole double-well (m=-0.35, g=1.5): chi err = 1.28e-05 OK
   Sawtooth test at l=1: SDIRK2 gsd(2o,4o)=(1.5905,1.5910) vs CN=(2.0403,2.3693) (+48.9% CN bias!) OK
   Scale invariance (kmin=0.10 vs 0.35): J/kmin = (1.637110, 1.637110), rel err = 3.80e-15 OK
-  [elapsed: 2.2s]
+  [elapsed: 2.3s]
 
-[Suite 4] Full-RSB Glass-Phase Line: Non-Monotonic J_end(alpha), alpha <= -1/2 & Finite-h Curves
-  h=0, a=-0.75: J_end=0.194331 (J/km=1.9433), qEA=6.745e-01, lamR(mid)=-0.0004 OK
-  h=0, a=-0.50: J_end=0.167852 (J/km=1.6785), qEA=2.165e-01, lamR(mid)=+0.0004 OK
-  h=0, a=-0.25: J_end=0.160895 (J/km=1.6090), qEA=6.393e-02, lamR(mid)=+0.0007 OK
-  h=0, a=+0.00: J_end=0.163674 (J/km=1.6367), qEA=1.618e-02, lamR(mid)=+0.0009 OK
-  h=0, a=+0.60: J_end=0.189534 (J/km=1.8953), qEA=9.117e-05, lamR(mid)=+0.0012 OK
+[Suite 4] Full-RSB Glass-Phase Line: Full Table 2, Continuum Bracket & Full Table 3
+  Table 2 full-RSB zero-field endpoints (K=36, Ny/2=160, Nm=32, exact tail):
+    alpha=-0.90: J_end=0.22773 (J/km=2.2773), qEA=1.269e+00, lamR(mid)=+0.0001 OK
+    alpha=-0.75: J_end=0.19283 (J/km=1.9283), qEA=6.568e-01, lamR(mid)=+0.0002 OK
+    alpha=-0.60: J_end=0.17417 (J/km=1.7417), qEA=3.353e-01, lamR(mid)=+0.0002 OK
+    alpha=-0.50: J_end=0.16710 (J/km=1.6710), qEA=2.117e-01, lamR(mid)=+0.0003 OK
+    alpha=-0.35: J_end=0.16167 (J/km=1.6167), qEA=1.035e-01, lamR(mid)=+0.0003 OK
+    alpha=-0.25: J_end=0.16053 (J/km=1.6053), qEA=6.280e-02, lamR(mid)=+0.0003 OK
+    alpha=-0.10: J_end=0.16149 (J/km=1.6149), qEA=2.831e-02, lamR(mid)=+0.0003 OK
+    alpha=+0.00: J_end=0.16350 (J/km=1.6350), qEA=1.595e-02, lamR(mid)=+0.0003 OK
+    alpha=+0.15: J_end=0.16811 (J/km=1.6811), qEA=6.175e-03, lamR(mid)=+0.0003 OK
+    alpha=+0.30: J_end=0.17422 (J/km=1.7422), qEA=2.046e-03, lamR(mid)=+0.0003 OK
+    alpha=+0.60: J_end=0.18952 (J/km=1.8952), qEA=9.001e-05, lamR(mid)=+0.0003 OK
+    alpha=+0.90: J_end=0.20669 (J/km=2.0669), qEA=7.035e-08, lamR(mid)=+0.0004 OK
   Verified non-monotonic J_end(alpha) with minimum near alpha ~ -0.25 & existence for alpha <= -1/2 OK
-  a=+0.60, h=0.85 h_sp: J_GD=0.189582 in (0.189534, 0.189601), lamR(mid)=+0.0019 OK
-  a= 0.00, h=0.50 h_sp: J_GD=0.164448 in (0.163674, 0.167579), lamR(mid)=+0.0043 OK
-  a=-0.60, h=0.03 (h_sp=inf): J_GD=0.175931, q0=2.355e-01, qEA=3.496e-01, lamR(mid)=+0.0029 OK
-  [elapsed: 11.6s]
+  Two-sided continuum K-convergence at alpha=0.00, r=10:
+    midpt-tail K=24: J_end=0.163026, qEA=0.01548, lamR(mid)=+0.0002, lamR(K)=-0.0383
+    midpt-tail K=36: J_end=0.163089, qEA=0.01553, lamR(mid)=+0.0002, lamR(K)=-0.0305
+    midpt-tail K=48: J_end=0.163123, qEA=0.01556, lamR(mid)=+0.0002, lamR(K)=-0.0260
+    midpt-tail K=64: J_end=0.163151, qEA=0.01559, lamR(mid)=+0.0002, lamR(K)=-0.0221
+    exact-tail K=24: J_end=0.163579, qEA=0.01605, lamR(mid)=+0.0003, lamR(K)=+0.0025
+    exact-tail K=36: J_end=0.163505, qEA=0.01596, lamR(mid)=+0.0003, lamR(K)=+0.0020
+    exact-tail K=48: J_end=0.163466, qEA=0.01591, lamR(mid)=+0.0003, lamR(K)=+0.0017
+    Two-sided continuum bracket (K=64 midpt, K=48 exact): J_end = 0.16331 +/- 0.00016 OK
+  Table 3 finite-field curves (K=28, Ny/2=120, Nm=28):
+    a=+0.60 0.00 h_sp: J_GD=0.189519 | q0=0.000e+00, qEA=9.027e-05, lamR=+0.0005 OK
+    a=+0.60 0.50 h_sp: J_c=0.188559 < J_RS_m0=0.189156 < J_GD=0.189529 | q0=7.820e-05, qEA=9.258e-05, lamR=+0.0006 OK
+    a=+0.60 0.70 h_sp: J_c=0.189035 < J_RS_m0=0.189325 < J_GD=0.189546 | q0=9.099e-05, qEA=9.531e-05, lamR=+0.0006 OK
+    a=+0.60 0.80 h_sp: J_c=0.189244 < J_RS_m0=0.189416 < J_GD=0.189558 | q0=9.556e-05, qEA=9.719e-05, lamR=+0.0006 OK
+    a=+0.60 0.85 h_sp: J_c=0.189342 < J_RS_m0=0.189462 < J_GD=0.189565 | q0=9.743e-05, qEA=9.822e-05, lamR=+0.0006 OK
+    a=+0.60 0.90 h_sp: J_c=0.189435 < J_RS_m0=0.189508 < J_GD=0.189573 | q0=9.913e-05, qEA=9.941e-05, lamR=+0.0005 OK
+    a=+0.60 0.95 h_sp: J_c=0.189522 < J_RS_m0=0.189555 < J_GD=0.189600 | q0=1.016e-04, qEA=1.017e-04, lamR=+0.0027 OK
+    a=+0.00 0.00 h_sp: J_GD=0.163554 | q0=0.000e+00, qEA=1.602e-02, lamR=+0.0004 OK
+    a=+0.00 0.10 h_sp: J_c=0.145012 < J_RS_m0=0.155286 < J_GD=0.163551 | q0=6.767e-03, qEA=1.604e-02, lamR=+0.0009 OK
+    a=+0.00 0.20 h_sp: J_c=0.149572 < J_RS_m0=0.156337 < J_GD=0.163581 | q0=1.046e-02, qEA=1.615e-02, lamR=+0.0008 OK
+    a=+0.00 0.30 h_sp: J_c=0.153155 < J_RS_m0=0.157722 < J_GD=0.163677 | q0=1.307e-02, qEA=1.639e-02, lamR=+0.0010 OK
+    a=+0.00 0.50 h_sp: J_c=0.158733 < J_RS_m0=0.160743 < J_GD=0.164257 | q0=1.671e-02, qEA=1.753e-02, lamR=+0.0016 OK
+    a=+0.00 0.70 h_sp: J_c=0.162980 < J_RS_m0=0.163657 < J_GD=0.164738 | q0=1.893e-02, qEA=1.897e-02, lamR=+0.0011 OK
+    a=-0.60 h=0.00   : J_GD=0.174518 | q0=0.000e+00, qEA=3.380e-01, lamR=+0.0003 OK
+    a=-0.60 h=0.01   : J_c=0.105600 < J_RS_m0=0.127748 < J_GD=0.174492 | q0=1.196e-01, qEA=3.377e-01, lamR=+0.0007 OK
+    a=-0.60 h=0.03   : J_c=0.126815 < J_RS_m0=0.138242 < J_GD=0.175019 | q0=2.335e-01, qEA=3.421e-01, lamR=+0.0013 OK
+  [elapsed: 43.5s]
 
-[Suite 5] Global Double-Well Phase Diagram (J^2 chi > kmax) & Independent Finite-N Check
-  Pure-quartic m=0:  1/chi_0  = 2.5295, qEA = 7.164 (continuum extrap: 2.551, 7.110)
-  Pure-quartic k=0:  1/chi_KH = 3.7497, qEA = 9.551, J2*Delta_DW=0.9073, gap=0.4515
-  Verified 1/chi_0 != 1/chi_KH (43% separation) & strictly positive pure-quartic DW gap OK
-  r=1.5, J=0.85 (gapped DIAG-RSB):  S=0.2540>0.15, gap=0.1711>0, Lambda=+0.1698>0 OK
-  r=1.5, J=2.60 (gapped GOE-RSB):   S=0.7159>0.15, gap=0.9523>0, Lambda=-0.8120<0 OK
+[Suite 5] Global Double-Well Phase Diagram, Eq. (13) Audit (Request 2) & Finite-N Check
+  Exact 1D Pankov SK constants: c_SK=0.453213, R_SK=0.453202, alpha_SK=0.301047 OK
+  Request 2 exact Eq. (13) quadrature check (exact coeff (4/3)*c0*chi = 0.031713, NO alpha+1 factor):
+    alpha=-0.75 (alpha+1=0.25, H_{a+1}=0.3498): slope(1e-4->1e-5)=0.031784, I(1e-5)=0.533442 vs asym=0.533465 (diff=-2.3e-05) OK
+    alpha=-0.50 (alpha+1=0.50, H_{a+1}=0.6137): slope(1e-4->1e-5)=0.031780, I(1e-5)=0.541814 vs asym=0.541836 (diff=-2.2e-05) OK
+    alpha=+0.00 (alpha+1=1.00, H_{a+1}=1.0000): slope(1e-4->1e-5)=0.031775, I(1e-5)=0.554066 vs asym=0.554086 (diff=-2.0e-05) OK
+    alpha=+1.00 (alpha+1=2.00, H_{a+1}=1.5000): slope(1e-4->1e-5)=0.031770, I(1e-5)=0.569924 vs asym=0.569943 (diff=-1.9e-05) OK
+    alpha=+2.00 (alpha+1=3.00, H_{a+1}=1.8333): slope(1e-4->1e-5)=0.031768, I(1e-5)=0.580496 vs asym=0.580514 (diff=-1.8e-05) OK
+    alpha=+4.00 (alpha+1=5.00, H_{a+1}=2.2833): slope(1e-4->1e-5)=0.031767, I(1e-5)=0.594767 vs asym=0.594785 (diff=-1.7e-05) OK
+  Pure-quartic m=0 two-sided K-convergence (p_q=2.0):
+    midpt   K=40: 1/chi_0=2.32735 (chi_0=0.42967), qEA=6.9497, c(K-1)=0.07963, lamR=-0.0003
+    midpt   K=60: 1/chi_0=2.37312 (chi_0=0.42139), qEA=6.9837, c(K-1)=0.07956, lamR=-0.0000
+    midpt   K=90: 1/chi_0=2.41011 (chi_0=0.41492), qEA=7.0100, c(K-1)=0.07949, lamR=+0.0000
+    exact-c K=40: 1/chi_0=2.61721 (chi_0=0.38209), qEA=7.2483, c(K-1)=0.08371, lamR=-0.0002
+    exact-c K=60: 1/chi_0=2.60982 (chi_0=0.38317), qEA=7.2217, c(K-1)=0.08367, lamR=+0.0001
+    exact-c K=90: 1/chi_0=2.60254 (chi_0=0.38424), qEA=7.1997, c(K-1)=0.08363, lamR=+0.0001
+  Pure-quartic double-well SK (kappa=0, J=1) with exact t^(-1/2) tail:
+    K=48, Ny=240: chi_KH=0.26861 (1/chi_KH=3.7228), qEA=9.4943, DW=0.90629, gap=0.46161, c0_exact=0.16929, (2/9)aSK*DW=0.06063, C_bulk(0.02)=0.0109, ln(J_GD2/w)~16.1
+    K=72, Ny=300: chi_KH=0.27071 (1/chi_KH=3.6940), qEA=9.4443, DW=0.90452, gap=0.46284, c0_exact=0.16765, (2/9)aSK*DW=0.06051, C_bulk(0.02)=0.0264, ln(J_GD2/w)~15.9
+    K=96, Ny=360: chi_KH=0.27176 (1/chi_KH=3.6797), qEA=9.4198, DW=0.90359, gap=0.46317, c0_exact=0.16683, (2/9)aSK*DW=0.06045, C_bulk(0.02)=0.0373, ln(J_GD2/w)~15.8
+  Verified 1/chi_0 (~2.55) != 1/chi_KH (~3.65-3.68, >40% separation) & strictly positive DW gap OK
+  Table 4 stiffness-interval diagram at h=0, alpha=0:
+    r=  1.2: J_GD1/km=2.2248, J_max/km=3.3156, qEA=1.465e+00, lamR=-0.0002 OK
+    r=  1.5: J_GD1/km=1.8262, J_max/km=4.3772, qEA=1.006e+00, lamR=-0.0001 OK
+    r=  2.0: J_GD1/km=1.5063, J_max/km=6.0734, qEA=5.889e-01, lamR=-0.0000 OK
+    r=  3.0: J_GD1/km=1.3027, qEA=2.299e-01, lamR=+0.0002 OK
+    r=  5.0: J_GD1/km=1.3442, qEA=6.620e-02, lamR=+0.0003 OK
+    r= 10.0: J_GD1/km=1.6353, qEA=1.598e-02, lamR=+0.0003 OK
+    r= 20.0: J_GD1/km=2.0903, qEA=4.825e-03, lamR=+0.0003 OK
+    r= 50.0: J_GD1/km=2.9774, qEA=1.187e-03, lamR=+0.0003 OK
+  K-convergence audit of Lambda_edge at r=1.5 (kmin=0.1, kmax=0.15, alpha=0):
+    J=2.60 (J/w= 52.0), K=22 (const-g-tail ): S=0.71642>0.15, gap=0.95254>0, Lambda_edge=-1.02924, DW=0.89764
+    J=2.60 (J/w= 52.0), K=48 (const-g-tail ): S=0.72095>0.15, gap=0.97214>0, Lambda_edge=+0.13767, DW=0.89764
+    J=0.85 (J/w= 17.0), K=48 (exact-SK-tail): S=0.25214>0.15, gap=0.17315>0, Lambda_edge=+0.77056, DW=0.87663
+    J=2.60 (J/w= 52.0), K=48 (exact-SK-tail): S=0.71838>0.15, gap=0.97688>0, Lambda_edge=+0.72125, DW=0.89901
+    J=5.00 (J/w=100.0), K=48 (exact-SK-tail): S=1.36051>0.15, gap=2.08466>0, Lambda_edge=+0.67136, DW=0.90306
+  Verified finite-K sign-flip artifact vs positive continuum gapped DIAG-RSB (Lambda > 0, gap > 0) OK
   Finite-N (N=140, r=2): J=0.12 -> S=0.0922<0.10, lam_min=0.0138; J=0.90 -> S=0.3441>0.20, lam_min=0.2563 (gap!), a_min=0.6434 vs 3S-2kM=0.6323 OK
-  [elapsed: 4.3s]
+  [elapsed: 13.1s]
 
-==============================================================================
-ALL 5 VERIFICATION SUITES PASSED (20.5s)
-==============================================================================
+================================================================================
+ALL 5 VERIFICATION SUITES PASSED (64.4s)
+================================================================================

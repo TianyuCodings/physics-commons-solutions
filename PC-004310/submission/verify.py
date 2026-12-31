@@ -3,24 +3,27 @@
 Self-contained offline verification script for Physics Commons problem PC-4310 (PC-004310):
 "Does one time offset map Kerr excitation factors onto merger overtone amplitudes?"
 
-Dependencies: Python 3 stdlib + numpy + scipy ONLY (no h5py, no numba, no network).
-Runtime: ~25 seconds on a single CPU core.
+Dependencies: Python 3 stdlib + numpy + scipy ONLY (no h5py, no numba, no matplotlib, no network).
+Runtime: ~30-80 seconds on a single CPU core.
 
 Embedded reference data provenance:
   1. Motohashi Reference Dataset of Kerr QNM frequencies and Teukolsky Psi_4 excitation
      factors B^{T,(-2)}_{lmn} (C = 0 conventional tortoise coordinate, 2M = 1 units
      converted to M = 1 via B/16):
-       Zenodo DOI: 10.5281/zenodo.14380191  (Kubota & Motohashi 2025/2026, arXiv:2509.06411)
+       Zenodo DOI: 10.5281/zenodo.14380191  (Kubota & Motohashi 2026, PRD 113, 043053, arXiv:2509.06411)
   2. Ultra-high-accuracy SXS CCE superrest waveforms SXS:BBH:2420 & SXS:BBH:2423
      (post-merger l=2, m=2 strain slices t in [-10, 145] M at native dt = 0.1 M):
        Zenodo DOI: 10.5281/zenodo.15086488  (Giesler et al. 2025, PRD 111, 084041, arXiv:2411.11269)
   3. Six additional SXS Catalog waveforms spanning chi_f in [-0.053, +0.858], q in {1, 4, 8}
      (post-merger l=2, m=2 strain slices):
-       SXS:BBH:0064 (q=8, chi_1=-0.5, Zenodo 13167448),
-       SXS:BBH:0156 (q=1, chi=-0.95, Zenodo 3312458),
+       SXS:BBH:0064 (q=8, chi_1=-0.5, Zenodo DOI: 10.5281/zenodo.13167448),
+       SXS:BBH:0156 (q=1, chi=-0.95, Zenodo DOI: 10.5281/zenodo.3312458),
        SXS Ext-CCE 0001, 0004, 0007, 0010 (SXS CCE Catalog, https://data.black-holes.org/waveforms/extcce_catalog.html).
 """
 
+import os
+for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_v, "1")
 import time
 import zlib
 import base64
@@ -28,7 +31,7 @@ import pickle
 import numpy as np
 from scipy.interpolate import CubicSpline
 from scipy.integrate import solve_ivp
-from scipy.optimize import root, least_squares
+from scipy.optimize import root
 
 # ==============================================================================
 # EMBEDDED RAW WAVEFORM SLICES & EXACT MOTOHASHI EXCITATION FACTORS
@@ -1731,6 +1734,44 @@ def fit_linear_qnm(t, y, omegas, include_const=False):
     return (c[:-1] if include_const else c), rms
 
 
+def fit_qnm_with_tail(t, y, omegas, tail_powers, c_tail=15.0):
+    cols = [np.exp(-1j * w * t) for w in omegas]
+    cols.extend([(t + c_tail) ** (-p) for p in tail_powers])
+    A = np.column_stack(cols)
+    norms = np.linalg.norm(A, axis=0)
+    c_s, _, _, _ = np.linalg.lstsq(A / norms, y, rcond=None)
+    c = c_s / norms
+    res = y - A @ c
+    rms = float(np.sqrt(np.mean(np.abs(res) ** 2)))
+    return c[:len(omegas)], rms
+
+
+def blaschke_cauchy_kernel(oms_fit, w_omit):
+    oms = np.asarray(oms_fit, dtype=complex)
+    K = np.zeros(len(oms), dtype=complex)
+    for k in range(len(oms)):
+        val = (oms[k] - np.conj(oms[k])) / (w_omit - np.conj(oms[k]))
+        for j in range(len(oms)):
+            if j == k:
+                continue
+            val *= ((w_omit - oms[j]) * (oms[k] - np.conj(oms[j]))) / (
+                (oms[k] - oms[j]) * (w_omit - np.conj(oms[j]))
+            )
+        K[k] = val
+    return K
+
+
+def compute_normalized_R(cs, w22, E_str):
+    nmax = len(cs)
+    tp = float(np.log(abs(E_str[0] * cs[1] / (E_str[1] * cs[0]))) / np.imag(w22[0] - w22[1]))
+    I22 = (cs[0] / E_str[0]) * np.exp(-1j * w22[0] * tp)
+    R = np.array([(cs[n] * np.exp(-1j * w22[n] * tp) / I22) / E_str[n] for n in range(nmax)])
+    ph = np.zeros(nmax)
+    for n in range(1, nmax):
+        ph[n] = ph[n - 1] + wrap_pi(np.angle(R[n]) - ph[n - 1])
+    return tp, R, ph
+
+
 # ==============================================================================
 # SUITE 1: SELF-CONTAINED LEAVER KERR QNM SOLVER & CONVENTION CHECKS
 # ==============================================================================
@@ -1765,7 +1806,6 @@ def leaver_radial_cf(w2M, A, s, m, chi, n_inv=0, n_terms=400):
     def alpha(k): return k ** 2 + (c0 + 1.0) * k + c0
     def beta(k):  return -2.0 * k ** 2 + (c1 + 2.0) * k + c3
     def gamma(k): return k ** 2 + (c2 - 3.0) * k + c4 - c2 + 2.0
-    # Nollert (1993) asymptotic continued-fraction tail: R_k = a_k/a_{k-1} ~ 1 - sqrt(-2i w b / k)
     sq = np.sqrt(-2j * w * b)
     if sq.real < 0:
         sq = -sq
@@ -1793,9 +1833,9 @@ def solve_kerr_qnm(s, l, m, n, chi, w_guess_2M):
 
 
 def run_suite_1():
-    print("=" * 92)
+    print("=" * 96)
     print("SUITE 1: LEAVER KERR QNM SOLVER & EXCITATION FACTOR CONVENTION INVARIANCE")
-    print("=" * 92)
+    print("=" * 96)
     max_leaver_err = 0.0
     for chi in [0.0, 0.74640852, 0.91908757]:
         e22 = get_ef_entry(chi, 2)['22']
@@ -1809,33 +1849,25 @@ def run_suite_1():
         print(f"  chi={chi:.6f}: Leaver vs Motohashi RD (n=0..7) max |dw| = {max(errs):.2e}")
     assert max_leaver_err < 1e-8, f"Leaver mismatch: {max_leaver_err}"
 
-    # Verify exact invariance of |R_n| and dphi_n under ZBC tortoise-shift convention
-    # E_ZBC = 16 * E_RD * exp(+i * w_2M * (1 - sqrt(1-chi^2)))
+    # Verify exact invariance of |R_n| and dphi_n under ZBC (2013) tortoise-shift convention
     chi_t = 0.74640852
     e22 = get_ef_entry(chi_t, 2)['22']
     w = np.array([x[0] for x in e22])
     E_RD = np.array([x[1] / ((-1j * x[0]) ** 2) for x in e22])
     c_zbc = 2.0 * (1.0 - np.sqrt(1.0 - chi_t**2))
     E_ZBC = 16.0 * E_RD * np.exp(1j * w * c_zbc)
-    # Fake arbitrary amplitude vector C_n
     C_test = E_RD * np.exp(1j * w * (-0.5) + 1j * 2.5 * w**2)
-    def norm_R(C, E):
-        tp = np.log(abs(E[0] * C[1] / (E[1] * C[0]))) / np.imag(w[0] - w[1])
-        I0 = (C[0] / E[0]) * np.exp(-1j * w[0] * tp)
-        return tp, (C * np.exp(-1j * w * tp) / I0) / E
-    tp_rd, R_rd = norm_R(C_test, E_RD)
-    tp_zbc, R_zbc = norm_R(C_test, E_ZBC)
-    inv_err = np.max(np.abs(R_rd - R_zbc))
-    shift_err = abs((tp_rd - tp_zbc) - c_zbc)
+    tp_rd, R_rd, _ = compute_normalized_R(C_test, w, E_RD)
+    tp_zbc, R_zbc, _ = compute_normalized_R(C_test, w, E_ZBC)
+    inv_err = float(np.max(np.abs(R_rd - R_zbc)))
+    shift_err = float(abs((tp_rd - tp_zbc) - c_zbc))
     print(f"  Convention invariance (Motohashi RD vs ZBC 2013): max |R_RD - R_ZBC| = {inv_err:.2e}, "
           f"|delta(t_pert) - 2(1-sqrt(1-chi^2))| = {shift_err:.2e}")
     assert inv_err < 1e-13 and shift_err < 1e-13
 
-    # Verify Sasaki-Nakamura spurious c0(w)=0 zero blowup at n=3 for chi=0.7464
-    # In Schwarzschild/Kerr, B_SN = B_T * c0(w) / (16 w^4); check at Schwarzschild c0 = 24 - 12i w!
+    # Verify Schwarzschild Starobinsky constant c0(w) = 24 - 12i*M*w
     e22_0 = get_ef_entry(0.0, 2)['22']
     w0 = np.array([x[0] for x in e22_0])
-    # Near w_AS = -2i, |24 - 12i w| shrinks across n=0..7
     c0_sch = np.abs(24.0 - 12j * w0)
     print(f"  Schwarzschild |c0(w_22n)| = {[round(float(x), 3) for x in c0_sch]} (vanishes at algebraically special w=-2i)")
     print("  [PASS] Suite 1 verified.\n")
@@ -1909,18 +1941,16 @@ def fit_holomorphic_models(wM, log_Tr, idx):
 
 
 def run_suite_2():
-    print("=" * 92)
+    print("=" * 96)
     print("SUITE 2: ULTRA-HIGH-ACCURACY CCE SUPERREST NR (SXS:BBH:2420 & SXS:BBH:2423)")
-    print("=" * 92)
-    results = {}
-    for name, t0_scan, N_abl, t_abl, ladder, idx_m in [
-        ('SXS:BBH:2420', [3.0, 4.0, 5.0, 6.0, 7.0], 8, 5.0,
-         [(2, 14.0), (3, 11.0), (4, 8.0), (5, 6.0), (6, 5.0), (7, 4.0), (8, 4.0), (9, 4.0)],
-         [0, 1, 2, 3, 4, 5, 6]),
-        ('SXS:BBH:2423', [7.0, 8.0, 9.0, 10.0, 11.0], 9, 8.0,
-         [(2, 18.0), (3, 15.0), (4, 12.0), (5, 10.0), (6, 9.0), (7, 8.0), (8, 8.0), (9, 8.0)],
-         [0, 1, 2, 3, 4, 6]),
-    ]:
+    print("=" * 96)
+    configs = [
+        ('SXS:BBH:2420', [3.0, 4.0, 5.0, 6.0, 7.0], [3.0, 4.0, 5.0], 8, 5.0, 4.0,
+         [8.0, 10.0, 12.0, 14.0, 16.0, 18.0, 20.0, 22.0], [6.0, 8.0, 10.0, 12.0, 14.0, 16.0]),
+        ('SXS:BBH:2423', [7.0, 8.0, 9.0, 10.0, 11.0], [7.0, 8.0, 9.0], 9, 8.0, 8.0,
+         [14.0, 16.0, 18.0, 20.0, 22.0, 24.0, 26.0, 28.0, 30.0], [10.0, 12.0, 14.0, 16.0, 18.0, 20.0, 22.0, 24.0]),
+    ]
+    for name, t0_scan, t0_n4, N_abl, t_abl, t_ref9, t0s_N2, t0s_N3 in configs:
         wf = WF_DATA[name]
         t, h, Mf, chi = wf['t'], wf['h'], wf['Mf'], wf['chi_signed']
         news = CubicSpline(t, h.real)(t, 1) + 1j * CubicSpline(t, h.imag)(t, 1)
@@ -1928,7 +1958,6 @@ def run_suite_2():
         e22 = get_ef_entry(chi, 2)['22']
         w22_M = [x[0] for x in e22]
         B22_M = [x[1] for x in e22]
-        # Solve n=8, 9 from scratch via Leaver!
         w8_M = solve_kerr_qnm(-2, 2, 2, 8, chi, 2.0 * (w22_M[7] + (w22_M[7] - w22_M[6])))
         w9_M = solve_kerr_qnm(-2, 2, 2, 9, chi, 2.0 * (w8_M + (w8_M - w22_M[7])))
         w22_M.extend([w8_M, w9_M])
@@ -1936,8 +1965,10 @@ def run_suite_2():
         wM = np.array(w22_M[:8])
         E_str = np.array([B22_M[n] / ((-1j * w22_M[n])**2) for n in range(8)])
         lin_mix, full_extra = get_extra_modes(name, chi, Mf, w22)
+        w320 = get_ef_entry(chi, 2)['extra'][(3, 2, 0)] / Mf
 
         print(f"\n--- {name} (chi_f={chi:.6f}, M_f={Mf:.6f}) ---")
+
         # [A] Mode-content ablation
         m_a = (t >= t_abl) & (t <= 140.0)
         print(f"  [A] Mode-content ablation at N={N_abl}, t0={t_abl:.1f}M:")
@@ -1946,101 +1977,172 @@ def run_suite_2():
                          ("Full Giesler (+QQNM+mir)", full_extra)]:
             cn, rms = fit_linear_qnm(t[m_a], news[m_a], list(w22[:N_abl+1]) + ext, True)
             cs = np.array([cn[n] / (-1j * w22[n]) for n in range(8)])
-            tp = np.log(abs(E_str[0]*cs[1]/(E_str[1]*cs[0]))) / np.imag(w22[0] - w22[1])
-            I22 = (cs[0]/E_str[0]) * np.exp(-1j*w22[0]*tp)
-            R = [(cs[n]*np.exp(-1j*w22[n]*tp)/I22)/E_str[n] for n in range(8)]
+            tp, R, _ = compute_normalized_R(cs, w22[:8], E_str)
             print(f"    {lbl} rms={rms:.2e} t_p={tp:+.4f}M | "
-                  f"|R|=[{' '.join(f'{n}:{abs(R[n]):.3f}' for n in range(2,7))}] "
-                  f"dphi=[{' '.join(f'{n}:{wrap_pi(np.angle(R[n])):+.3f}' for n in range(1,7))}]")
+                  f"|R|=[{' '.join(f'{n}:{abs(R[n]):.3f}' for n in range(2,5))}] "
+                  f"dphi=[{' '.join(f'{n}:{wrap_pi(np.angle(R[n])):+.3f}' for n in range(1,5))}]")
 
-        # [B] Plateau uncertainty bands over N=8,9 and t0_scan
+        # [B] Converged N=8,9 plateau uncertainties
         mods_s, phs_s, tps_s = [], [], []
+        cn_ref9 = None
         for N_u in [8, 9]:
             for t0_u in t0_scan:
                 ms = (t >= t0_u) & (t <= 140.0)
                 cn, rms = fit_linear_qnm(t[ms], news[ms], list(w22[:N_u+1]) + full_extra, True)
                 cs = np.array([cn[n] / (-1j * w22[n]) for n in range(8)])
-                tp = np.log(abs(E_str[0]*cs[1]/(E_str[1]*cs[0]))) / np.imag(w22[0] - w22[1])
-                I22 = (cs[0]/E_str[0]) * np.exp(-1j*w22[0]*tp)
-                R = np.array([(cs[n]*np.exp(-1j*w22[n]*tp)/I22)/E_str[n] for n in range(8)])
-                ph = np.zeros(8)
-                for n in range(1, 8): ph[n] = ph[n-1] + wrap_pi(np.angle(R[n]) - ph[n-1])
+                tp, R, ph = compute_normalized_R(cs, w22[:8], E_str)
                 mods_s.append(np.abs(R)); phs_s.append(ph); tps_s.append(tp)
-                if N_u == 9 and t0_u == t0_scan[1]:
-                    ref_R, ref_ph, ref_tp, ref_rms = R, ph, tp, rms
+                if N_u == 9 and abs(t0_u - t_ref9) < 1e-9:
+                    cn_ref9 = cn[:10]
+                    ref_rms = rms
         mods_s, phs_s, tps_s = np.array(mods_s), np.array(phs_s), np.array(tps_s)
         print(f"  [B] Converged N=8,9 plateau (t0 in {t0_scan}M): t_pert = {np.mean(tps_s):+.4f} +/- {np.std(tps_s):.4f} M (ref rms={ref_rms:.2e})")
         for n in range(1, 7):
-            z_sig = abs(np.mean(phs_s[:,n])) / max(1e-12, np.std(phs_s[:,n]))
-            print(f"    n={n}: |R_n| = {np.mean(mods_s[:,n]):.4f} +/- {np.std(mods_s[:,n]):.4f} | "
-                  f"dphi_n = {np.mean(phs_s[:,n]):+.4f} +/- {np.std(phs_s[:,n]):.4f} rad  (|dphi|/sigma = {z_sig:.1f})")
+            z_sig = abs(np.mean(phs_s[:, n])) / max(1e-12, np.std(phs_s[:, n]))
+            print(f"    n={n}: |R_n| = {np.mean(mods_s[:,n]):.4f} +/- {np.std(mods_s[:,n]):.4f} "
+                  f"[{np.min(mods_s[:,n]):.3f}, {np.max(mods_s[:,n]):.3f}] | "
+                  f"dphi_n = {np.mean(phs_s[:,n]):+.4f} +/- {np.std(phs_s[:,n]):.4f} rad "
+                  f"[{np.min(phs_s[:,n]):+.3f}, {np.max(phs_s[:,n]):+.3f}] (|dphi|/sigma={z_sig:.1f})")
 
-        # Key significance assertions: intrinsic phase drift is >15 sigma at n=2 and >8 sigma at n=3!
-        assert np.mean(phs_s[:,2]) < -0.20 and abs(np.mean(phs_s[:,2])) / np.std(phs_s[:,2]) > 15.0
-        assert np.mean(phs_s[:,3]) < -0.65 and abs(np.mean(phs_s[:,3])) / np.std(phs_s[:,3]) > 8.0
+        # Key significance assertions on stably converged modes n=2, 3:
+        assert np.mean(phs_s[:, 2]) < -0.20 and abs(np.mean(phs_s[:, 2])) / np.std(phs_s[:, 2]) > 15.0
+        assert np.mean(phs_s[:, 3]) < -0.65 and abs(np.mean(phs_s[:, 3])) / np.std(phs_s[:, 3]) > 8.0
+
+        # [B2] Explicit (N, t0) stability audit of n=5, 6 on SXS:BBH:2423 (Request 1)
         if name == 'SXS:BBH:2423':
-            # Non-monotonic avoided-crossing signature: Im(w_6) > Im(w_5) => dphi_6 > dphi_5 (less negative)
-            assert wM[6].imag > wM[5].imag and ref_ph[6] > ref_ph[5], "Avoided-crossing phase reversal check failed!"
-            print(f"  [Avoided-crossing signature]: M_f*Im(w_5)={wM[5].imag:+.4f} < M_f*Im(w_6)={wM[6].imag:+.4f} => "
-                  f"dphi_5={ref_ph[5]:+.3f} < dphi_6={ref_ph[6]:+.3f} (REVERSES!)")
+            print(f"  [B2] Explicit (N, t0) stability audit of n=5,6 (M_f*Im w5={wM[5].imag:+.4f}, w6={wM[6].imag:+.4f}):")
+            diffs_N7, diffs_N8_early, R5_N9 = [], [], []
+            for N_a in [7, 8, 9]:
+                row_items = []
+                for t0_a in [7.0, 8.0, 9.0, 10.0, 11.0]:
+                    ms = (t >= t0_a) & (t <= 140.0)
+                    cn, _ = fit_linear_qnm(t[ms], news[ms], list(w22[:N_a+1]) + full_extra, True)
+                    cs = np.array([cn[n] / (-1j * w22[n]) for n in range(8)])
+                    _, R_a, ph_a = compute_normalized_R(cs, w22[:8], E_str)
+                    diff65 = ph_a[6] - ph_a[5]
+                    row_items.append(f"t0={int(t0_a):2d}M:|R5|={abs(R_a[5]):.3f},d6-d5={diff65:+.3f}")
+                    if N_a == 7:
+                        diffs_N7.append(diff65)
+                    if N_a == 8 and t0_a <= 9.0:
+                        diffs_N8_early.append(diff65)
+                    if N_a == 9:
+                        R5_N9.append(abs(R_a[5]))
+                print(f"    N={N_a}: " + " | ".join(row_items))
+            # Confirm instability explicitly: reversal absent at N=7 (all t0=7-11M) and N=8 (t0=7-9M), and |R5| varies >5x at N=9
+            assert all(d < 0.0 for d in diffs_N7), "Expected dphi6 < dphi5 across N=7, t0=7-11M"
+            assert all(d < 0.0 for d in diffs_N8_early), "Expected dphi6 < dphi5 across N=8, t0=7-9M"
+            assert max(R5_N9) / min(R5_N9) > 5.0, "Expected wide |R5| variation across N=9, t0=7-11M"
+            print(f"    -> Instability confirmed: dphi6 > dphi5 absent at N=7 (7-11M) & N=8 (7-9M), and |R5| varies {max(R5_N9)/min(R5_N9):.1f}x at N=9.")
 
-        # [C] Truncation ladder N=2..9
-        print("  [C] Truncation ladder N=2..9 (intrinsic vs truncation decomposition):")
-        lad_out = {}
-        for N_tr, t0_tr in ladder:
-            ms = (t >= t0_tr) & (t <= 140.0)
-            cn, rms = fit_linear_qnm(t[ms], news[ms], list(w22[:N_tr+1]) + full_extra, True)
-            cs = np.array([cn[n] / (-1j * w22[n]) for n in range(min(N_tr+1, 8))])
-            tp = np.log(abs(E_str[0]*cs[1]/(E_str[1]*cs[0]))) / np.imag(w22[0] - w22[1])
-            I22 = (cs[0]/E_str[0]) * np.exp(-1j*w22[0]*tp)
-            R = [(cs[n]*np.exp(-1j*w22[n]*tp)/I22)/E_str[n] for n in range(len(cs))]
-            lad_out[N_tr] = (tp, R)
-            if N_tr in (2, 3, 5, 8, 9):
-                print(f"    N={N_tr} @ t0={t0_tr:4.1f}M (rms={rms:.2e}, t_p={tp:+.3f}M): "
-                      f"|R|=[{' '.join(f'{n}:{abs(R[n]):.3f}' for n in range(2, min(N_tr+1,7)))}] "
-                      f"dphi=[{' '.join(f'{n}:{wrap_pi(np.angle(R[n])):+.3f}' for n in range(1, min(N_tr+1,7)))}]")
+        # [C] t0-dependent truncation decomposition & exact full-basis Blaschke-Cauchy verification (Request 2)
+        ph2_int_m, ph2_int_s = float(np.mean(phs_s[:, 2])), float(np.std(phs_s[:, 2]))
+        ph3_int_m, ph3_int_s = float(np.mean(phs_s[:, 3])), float(np.std(phs_s[:, 3]))
+        print(f"  [C] Start-time (t0) dependence of N=2,3 truncation split & exact full-basis Blaschke-Cauchy check:")
+        for N_tr, t0_list, ph_int_m, ph_int_s, t0_bc_max in [
+            (2, t0s_N2, ph2_int_m, ph2_int_s, 18.0 if name == 'SXS:BBH:2420' else 26.0),
+            (3, t0s_N3, ph3_int_m, ph3_int_s, 14.0 if name == 'SXS:BBH:2420' else 20.0),
+        ]:
+            oms_tr = list(w22[:N_tr+1]) + full_extra
+            obs_phs, tfracs, qf_phs, bc_errs = [], [], [], []
+            print(f"    N={N_tr} (intrinsic N=8,9 plateau dphi_{N_tr} = {ph_int_m:+.3f} +/- {ph_int_s:.3f} rad):")
+            for t0_tr in t0_list:
+                ms = (t >= t0_tr) & (t <= 140.0)
+                cn_obs, rms_tr = fit_linear_qnm(t[ms], news[ms], oms_tr, True)
+                cs_obs = np.array([cn_obs[n] / (-1j * w22[n]) for n in range(N_tr+1)])
+                _, R_obs, ph_obs = compute_normalized_R(cs_obs, w22[:N_tr+1], E_str[:N_tr+1])
+                # Exact full-basis Blaschke-Cauchy projection of omitted modes m=N_tr+1..9 onto oms_tr
+                dcn_bc = np.zeros(len(oms_tr), dtype=complex)
+                for m in range(N_tr + 1, 10):
+                    K = blaschke_cauchy_kernel(oms_tr, w22[m])
+                    dcn_bc += cn_ref9[m] * np.exp(-1j * (w22[m] - np.array(oms_tr)) * t0_tr) * K
+                cn_bc = cn_ref9[:N_tr+1] + dcn_bc[:N_tr+1]
+                cs_bc = np.array([cn_bc[n] / (-1j * w22[n]) for n in range(N_tr+1)])
+                _, R_bc, ph_bc = compute_normalized_R(cs_bc, w22[:N_tr+1], E_str[:N_tr+1])
+                p_o, p_b = float(ph_obs[N_tr]), float(ph_bc[N_tr])
+                f_int = 100.0 * (ph_int_m / p_o)
+                f_int_err = 100.0 * (ph_int_s / abs(p_o))
+                f_tr = 100.0 - f_int
+                obs_phs.append(p_o); tfracs.append(f_tr)
+                if t0_tr <= t0_bc_max:
+                    bc_errs.append(abs(p_o - p_b))
+                extra_str = ""
+                if N_tr == 2:
+                    cn_qf, _ = fit_linear_qnm(t[ms], news[ms], list(w22[:3]) + [w320], True)
+                    cs_qf = np.array([cn_qf[n] / (-1j * w22[n]) for n in range(3)])
+                    _, _, ph_qf = compute_normalized_R(cs_qf, w22[:3], E_str[:3])
+                    qf_phs.append(float(ph_qf[2]))
+                    extra_str = f" | min(22+320)={ph_qf[2]:+.3f}"
+                print(f"      t0={t0_tr:4.1f}M (rms={rms_tr:.2e}): |R_{N_tr}|={abs(R_obs[N_tr]):.3f}, "
+                      f"dphi_{N_tr}={p_o:+.4f} (BC={p_b:+.4f}) | trunc={f_tr:4.1f}%+/-{f_int_err:3.1f}%, "
+                      f"int={f_int:4.1f}%+/-{f_int_err:3.1f}%{extra_str}")
+            assert max(bc_errs) < 0.012, f"Full-basis BC error too large: {max(bc_errs)}"
+            summary_qf = f"; min(22+320) dphi_2 in [{min(qf_phs):+.3f}, {max(qf_phs):+.3f}]" if N_tr == 2 else ""
+            print(f"      -> Summary N={N_tr}: dphi_{N_tr} in [{min(obs_phs):+.3f}, {max(obs_phs):+.3f}] rad, "
+                  f"trunc share {min(tfracs):.1f}%-{max(tfracs):.1f}% (int {100-max(tfracs):.1f}%-{100-min(tfracs):.1f}%), "
+                  f"max |obs-BC| (t0<={int(t0_bc_max)}M) = {max(bc_errs):.4f} rad{summary_qf}")
 
-        # [D] Holomorphic source-factor model comparison on converged N=9 ref
-        dwM = wM - wM[0]
-        log_Tr = 1j * dwM * (ref_tp / Mf) + np.log(np.abs(ref_R)) + 1j * ref_ph
-        mods = fit_holomorphic_models(wM, log_Tr, idx_m)
-        t0_h, alp_h = mods['M2b'][0]
-        print(f"  [D] Holomorphic source-factor models on n in {idx_m}:")
-        print(f"    M0  (1 param:  i*dt*dw):          RMS_mod={mods['M0'][1]:.4f}, RMS_ph={mods['M0'][2]:.4f} rad (dt={mods['M0'][0]:+.3f} M_f)")
-        print(f"    M1  (2 params: (b+i*dt)*dw):      RMS_mod={mods['M1'][1]:.4f}, RMS_ph={mods['M1'][2]:.4f} rad")
-        print(f"    M2a (2 params: real dt+Gaussian): RMS_mod={mods['M2a'][1]:.4f}, RMS_ph={mods['M2a'][2]:.4f} rad")
-        print(f"    M2b (2 params: i*(t0*w+a*w^2)):   RMS_mod={mods['M2b'][1]:.4f}, RMS_ph={mods['M2b'][2]:.4f} rad (t0={t0_h:+.3f} M_f, alpha={alp_h:+.3f} M_f^2)")
-        print(f"    M3  (4 params: c1*dw+c2*dw^2):    RMS_mod={mods['M3'][1]:.4f}, RMS_ph={mods['M3'][2]:.4f} rad")
-        assert mods['M2b'][2] < mods['M0'][2] / 5.0 and alp_h > 2.0
-        if name == 'SXS:BBH:2423':
-            # Out-of-sample prediction of the n=5 anomalous dip (Giesler Fig. 13)!
-            pred_log_T5 = 1j * t0_h * dwM[5] + 1j * alp_h * (wM[5]**2 - wM[0]**2)
-            pred_R5_mod = abs(np.exp(pred_log_T5 - 1j * dwM[5] * (ref_tp / Mf)))
-            print(f"    Out-of-sample n=5 dip prediction from M2b: |R_5|_pred = {pred_R5_mod:.3f} (observed N=9: {abs(ref_R[5]):.3f}, N=8: {abs(lad_out[8][1][5]):.3f})")
-            assert 0.30 < pred_R5_mod < 0.55
-        results[name] = (ref_tp, ref_R, ref_ph, mods, lad_out)
+        # [D] Holomorphic source-factor models on stably resolved modes (n=0..3 and n=0..4) with (N, t0) bands
+        print(f"  [D] Holomorphic source-factor models over (N=8,9, t0) bands (excluding unstable n=5,6):")
+        for lbl, idx_m, t0_m in [("n=0..3", [0, 1, 2, 3], t0_scan), ("n=0..4", [0, 1, 2, 3, 4], t0_n4)]:
+            m_res = {k: [] for k in ['M0_m', 'M0_p', 'M1_m', 'M1_p', 'M2a_m', 'M2a_p', 'M2b_m', 'M2b_p', 'M3_m', 'M3_p', 't0h', 'alp', 'red']}
+            for N_u in [8, 9]:
+                for t0_u in t0_m:
+                    ms = (t >= t0_u) & (t <= 140.0)
+                    cn, _ = fit_linear_qnm(t[ms], news[ms], list(w22[:N_u+1]) + full_extra, True)
+                    cs = np.array([cn[n] / (-1j * w22[n]) for n in range(8)])
+                    tp, R, ph = compute_normalized_R(cs, w22[:8], E_str)
+                    log_Tr = 1j * (wM - wM[0]) * (tp / Mf) + np.log(np.abs(R)) + 1j * ph
+                    mods = fit_holomorphic_models(wM, log_Tr, idx_m)
+                    for mk in ['M0', 'M1', 'M2a', 'M2b', 'M3']:
+                        m_res[mk + '_m'].append(mods[mk][1])
+                        m_res[mk + '_p'].append(mods[mk][2])
+                    m_res['t0h'].append(mods['M2b'][0][0])
+                    m_res['alp'].append(mods['M2b'][0][1])
+                    m_res['red'].append(mods['M0'][2] / mods['M2b'][2])
+            print(f"    {lbl} (N=8,9, t0 in {t0_m}M):")
+            for mk, desc in [('M0', '1p: i*dt*dw        '), ('M1', '2p: (b+i*dt)*dw    '),
+                             ('M2a', '2p: dt + Gaussian  '), ('M2b', '2p: i*(t0*w+a*w^2) '),
+                             ('M3', '4p: c1*dw+c2*dw^2  ')]:
+                print(f"      {mk:3s} ({desc}): RMS_mod={np.mean(m_res[mk+'_m']):.4f}+/-{np.std(m_res[mk+'_m']):.4f}, "
+                      f"RMS_ph={np.mean(m_res[mk+'_p']):.4f}+/-{np.std(m_res[mk+'_p']):.4f} rad")
+            print(f"      M2b params: t0={np.mean(m_res['t0h']):+.3f}+/-{np.std(m_res['t0h']):.3f} M_f, "
+                  f"alpha={np.mean(m_res['alp']):+.3f}+/-{np.std(m_res['alp']):.3f} M_f^2, "
+                  f"phase-RMS reduction = {np.mean(m_res['red']):.2f}x [{min(m_res['red']):.2f}x, {max(m_res['red']):.2f}x]")
+            assert np.mean(m_res['alp']) > 2.5 and min(m_res['red']) > 3.5
+            assert np.mean(m_res['M2b_p']) < 0.7 * np.mean(m_res['M1_p']) and np.mean(m_res['M2b_p']) < 0.7 * np.mean(m_res['M2a_p'])
+
     print("  [PASS] Suite 2 verified.\n")
-    return results
 
 
 # ==============================================================================
-# SUITE 3: 8-SIMULATION SXS NR SPIN & MASS-RATIO LADDER (chi_f in [-0.053, 0.919])
+# SUITE 3: 8-SIMULATION SXS NR SPIN & MASS-RATIO LADDER WITH (N, t0) UNCERTAINTIES
 # ==============================================================================
 def run_suite_3():
-    print("=" * 92)
-    print("SUITE 3: 8-SIMULATION SXS NR SPIN & MASS-RATIO LADDER (chi_f in [-0.053, +0.919])")
-    print("=" * 92)
+    print("=" * 96)
+    print("SUITE 3: 8-SIMULATION SXS NR LADDER WITH (N, t0) UNCERTAINTIES (UNIFORM n=0..3)")
+    print("=" * 96)
     order = ['SXS:BBH:0064', 'SXS:BBH:0156', 'ExtCCE:0010', 'ExtCCE:0007',
              'ExtCCE:0001', 'SXS:BBH:2420', 'ExtCCE:0004', 'SXS:BBH:2423']
-    print(f"{'Sim':13s} {'Cfg':12s} {'chi_f':>7s} | {'tp/Mf':>7s} {'(tp-npk)/Mf':>11s} | "
-          f"{'dphi1':>6s} {'dphi2':>6s} {'dphi3':>6s} | {'M0_ph':>6s} {'M2b_ph':>6s} {'alpha':>6s}")
-    print("-" * 105)
-    alphas_q1 = []
-    tp_npk_list = []
+    grids = {
+        'SXS:BBH:0064': ([3, 4], [4.0, 5.0, 6.0]),
+        'SXS:BBH:0156': ([3, 4], [3.0, 4.0, 5.0, 6.0]),
+        'ExtCCE:0010':  ([3, 4], [5.0, 6.0, 7.0, 8.0, 9.0]),
+        'ExtCCE:0007':  ([4, 5], [4.0, 5.0, 6.0, 7.0]),
+        'ExtCCE:0001':  ([4, 5], [4.0, 5.0, 6.0, 7.0]),
+        'SXS:BBH:2420': ([8, 9], [3.0, 4.0, 5.0, 6.0, 7.0]),
+        'ExtCCE:0004':  ([4, 5], [7.0, 8.0, 9.0, 10.0, 11.0]),
+        'SXS:BBH:2423': ([8, 9], [7.0, 8.0, 9.0, 10.0, 11.0]),
+    }
+    print(f"{'Sim':13s} {'Cfg':12s} {'chi_f':>7s} {'Grid':13s} | {'(tp-npk)/Mf':>12s} | "
+          f"{'dphi1':>11s} | {'dphi2 (std; range)':>24s} | {'dphi3 (std; range)':>24s} | {'M0->M2b (ratio [range])':>26s} | {'alpha [M_f^2]':>13s}")
+    print("-" * 172)
+
+    mean_reds = []
+    tpn_means = {}
     for name in order:
         wf = WF_DATA[name]
         t, h, Mf, chi_s = wf['t'], wf['h'], wf['Mf'], wf['chi_signed']
-        N_fit, t0_fit, t_end, is_ultra = wf['N_fit'], wf['t0_fit'], wf['t_end'], wf['is_ultra']
+        t_end, is_ultra = wf['t_end'], wf['is_ultra']
         cs_r, cs_i = CubicSpline(t, h.real), CubicSpline(t, h.imag)
         news = cs_r(t, 1) + 1j * cs_i(t, 1)
         mw = (t >= -8.0) & (t <= 22.0)
@@ -2051,7 +2153,7 @@ def run_suite_3():
         e22 = get_ef_entry(chi, m_qnm)['22']
         w22_M = [x[0] for x in e22]
         B22_M = [x[1] for x in e22]
-        if N_fit >= 8:
+        if is_ultra:
             w8 = solve_kerr_qnm(-2, 2, 2, 8, chi, 2.0 * (w22_M[7] + (w22_M[7] - w22_M[6])))
             w9 = solve_kerr_qnm(-2, 2, 2, 9, chi, 2.0 * (w8 + (w8 - w22_M[7])))
             w22_M.extend([w8, w9])
@@ -2063,53 +2165,80 @@ def run_suite_3():
             ex = get_ef_entry(chi, m_qnm)['extra']
             extra = [ex[(3, m_qnm, 0)]/Mf, -np.conj(ex[(2, -m_qnm, 0)]/Mf), ex[(4, 2*m_qnm, 0)]/Mf - np.conj(w22[0])]
 
-        mf = (t >= t0_fit) & (t <= t_end)
-        cn, _ = fit_linear_qnm(t[mf], news[mf], list(w22[:N_fit+1]) + extra, True)
-        cs = np.array([cn[n] / (-1j * w22[n]) for n in range(8)])
-        tp = np.log(abs(E_str[0]*cs[1]/(E_str[1]*cs[0]))) / np.imag(w22[0] - w22[1])
-        I22 = (cs[0]/E_str[0]) * np.exp(-1j*w22[0]*tp)
-        R = np.array([(cs[n]*np.exp(-1j*w22[n]*tp)/I22)/E_str[n] for n in range(8)])
-        ph = np.zeros(8)
-        for n in range(1, 8): ph[n] = ph[n-1] + wrap_pi(np.angle(R[n]) - ph[n-1])
+        Ns, t0s = grids[name]
+        tpn_l, ph1_l, ph2_l, ph3_l, m0_l, m2b_l, red_l, alp_l = [], [], [], [], [], [], [], []
+        for N_u in Ns:
+            for t0_u in t0s:
+                mf = (t >= t0_u) & (t <= t_end)
+                cn, _ = fit_linear_qnm(t[mf], news[mf], list(w22[:N_u+1]) + extra, True)
+                nmax = min(N_u + 1, 8)
+                cs = np.array([cn[n] / (-1j * w22[n]) for n in range(nmax)])
+                tp, R, ph = compute_normalized_R(cs, w22[:nmax], E_str[:nmax])
+                wM = np.array(w22_M[:4])
+                log_Tr = 1j * (wM - wM[0]) * (tp / Mf) + np.log(np.abs(R[:4])) + 1j * ph[:4]
+                mods = fit_holomorphic_models(wM, log_Tr, [0, 1, 2, 3])
+                tpn_l.append((tp - t_npk) / Mf)
+                ph1_l.append(ph[1]); ph2_l.append(ph[2]); ph3_l.append(ph[3])
+                m0_l.append(mods['M0'][2]); m2b_l.append(mods['M2b'][2])
+                red_l.append(mods['M0'][2] / mods['M2b'][2])
+                alp_l.append(mods['M2b'][0][1])
 
-        idx_fit = ([0,1,2,3,4,5,6] if name == 'SXS:BBH:2420' else
-                   [0,1,2,3,4,6] if name == 'SXS:BBH:2423' else [0,1,2,3])
-        wM = np.array(w22_M[:8])
-        log_Tr = 1j * (wM - wM[0]) * (tp / Mf) + np.log(np.abs(R)) + 1j * ph
-        mods = fit_holomorphic_models(wM, log_Tr, idx_fit)
-        alp_h = mods['M2b'][0][1]
-        print(f"{name:13s} {wf['cfg']:12s} {chi_s:+7.4f} | {tp/Mf:+7.3f} {(tp-t_npk)/Mf:+11.3f} | "
-              f"{ph[1]:+6.3f} {ph[2]:+6.3f} {ph[3]:+6.3f} | {mods['M0'][2]:6.3f} {mods['M2b'][2]:6.3f} {alp_h:+6.3f}")
-        # Universal assertions across ALL 8 simulations:
-        assert ph[2] < -0.20 and ph[3] < -0.60, f"Negative phase drift missing in {name}"
-        assert alp_h > 1.0 and mods['M2b'][2] < mods['M0'][2] / 3.0, f"M2b failed on {name}"
-        tp_npk_list.append((tp - t_npk) / Mf)
-        if wf['cfg'].startswith('q=1'):
-            alphas_q1.append((chi_s, alp_h))
-    # Verify monotonic alpha(chi_f) growth across equal-mass q=1 spin ladder
-    assert alphas_q1[-1][1] > 2.5 * alphas_q1[0][1]
-    print("  [PASS] Suite 3 verified (all 8 NR simulations show alpha > 0 and 3.5x-13x phase-RMS reduction).\n")
+        gstr = f"N={Ns[0]},{Ns[-1]} [{int(t0s[0])}-{int(t0s[-1])}M]"
+        m0_mean, m2b_mean = float(np.mean(m0_l)), float(np.mean(m2b_l))
+        r_ratio = m0_mean / m2b_mean
+        mean_reds.append((name, r_ratio, float(min(red_l)), float(max(red_l))))
+        tpn_means[name] = float(np.mean(tpn_l))
+        print(f"{name:13s} {wf['cfg']:12s} {chi_s:+7.4f} {gstr:13s} | "
+              f"{np.mean(tpn_l):+6.2f}+/-{np.std(tpn_l):4.2f} | "
+              f"{np.mean(ph1_l):+5.2f}+/-{np.std(ph1_l):4.2f} | "
+              f"{np.mean(ph2_l):+5.2f}+/-{np.std(ph2_l):4.2f} [{min(ph2_l):+.2f},{max(ph2_l):+.2f}] | "
+              f"{np.mean(ph3_l):+5.2f}+/-{np.std(ph3_l):4.2f} [{min(ph3_l):+.2f},{max(ph3_l):+.2f}] | "
+              f"{m0_mean:.3f}->{m2b_mean:.3f} ({r_ratio:4.1f}x [{min(red_l):4.1f}-{max(red_l):4.1f}]) | "
+              f"{np.mean(alp_l):+5.2f}+/-{np.std(alp_l):4.2f}")
+        # Universal assertions across ALL grid points of ALL 8 simulations:
+        assert max(ph2_l) < -0.15 and max(ph3_l) < -0.45, f"Negative phase drift missing in {name}"
+        assert min(alp_l) > 1.2 and min(red_l) > 2.8, f"M2b failed on {name}"
+
+    # Verify non-monotonicity of (t_pert - t_peak^news)/M_f at highest spin (Request 3)
+    assert tpn_means['ExtCCE:0004'] < tpn_means['SXS:BBH:2423'], "Expected non-monotonic upturn between chi=0.858 and 0.919"
+    print(f"  Note on (t_pert - t_peak^news)/M_f: compact band [{min(tpn_means.values()):.2f}, {max(tpn_means.values()):.2f}] M_f, NOT strictly monotonic at high spin "
+          f"(ExtCCE:0004={tpn_means['ExtCCE:0004']:+.2f} vs SXS:BBH:2423={tpn_means['SXS:BBH:2423']:+.2f} M_f).")
+
+    # Explicit noise-floor overfitting diagnostic on SXS:BBH:0156 at N=5 (Request 2)
+    wf156 = WF_DATA['SXS:BBH:0156']
+    t, h, Mf, chi = wf156['t'], wf156['h'], wf156['Mf'], wf156['chi_signed']
+    news = CubicSpline(t, h.real)(t, 1) + 1j * CubicSpline(t, h.imag)(t, 1)
+    e22 = get_ef_entry(chi, 2)['22']
+    w22 = np.array([x[0] / Mf for x in e22])
+    E_str = np.array([x[1] / ((-1j * x[0])**2) for x in e22])
+    ex = get_ef_entry(chi, 2)['extra']
+    extra = [ex[(3, 2, 0)]/Mf, -np.conj(ex[(2, -2, 0)]/Mf), ex[(4, 4, 0)]/Mf - np.conj(w22[0])]
+    diag_ph3 = []
+    diag_str = []
+    for t0_d in [4.0, 5.0, 6.0]:
+        mf = (t >= t0_d) & (t <= wf156['t_end'])
+        cn, rms_d = fit_linear_qnm(t[mf], news[mf], list(w22[:6]) + extra, True)
+        cs = np.array([cn[n] / (-1j * w22[n]) for n in range(6)])
+        _, R_d, ph_d = compute_normalized_R(cs, w22[:6], E_str[:6])
+        diag_ph3.append(float(ph_d[3]))
+        diag_str.append(f"t0={int(t0_d)}M: dphi3={ph_d[3]:+.3f} rad (|R3|={abs(R_d[3]):.2f}, rms={rms_d:.2e})")
+    print("  Noise-floor overfitting diagnostic (SXS:BBH:0156 at N=5): " + "; ".join(diag_str))
+    assert diag_ph3[0] < -0.90 and diag_ph3[2] > 0.05
+
+    min_mred = min(x[1] for x in mean_reds)
+    max_mred = max(x[1] for x in mean_reds)
+    max_name = max(mean_reds, key=lambda x: x[1])[0]
+    print(f"  Phase-RMS reduction (mean M0 / mean M2b) across all 8 simulations: {min_mred:.1f}x to {max_mred:.1f}x (largest: {max_name}).")
+    print("  [PASS] Suite 3 verified.\n")
 
 
 # ==============================================================================
 # SUITE 4: EXACT ANALYTIC BLASCHKE-CAUCHY TRUNCATION THEOREM & N=1/N=2/N=3 CHECKS
 # ==============================================================================
-def blaschke_cauchy_kernel(oms_fit, w_omit):
-    oms = np.asarray(oms_fit, dtype=complex)
-    K = np.zeros(len(oms), dtype=complex)
-    for k in range(len(oms)):
-        val = (oms[k] - np.conj(oms[k])) / (w_omit - np.conj(oms[k]))
-        for j in range(len(oms)):
-            if j == k: continue
-            val *= ((w_omit - oms[j]) * (oms[k] - np.conj(oms[j]))) / ((oms[k] - oms[j]) * (w_omit - np.conj(oms[j])))
-        K[k] = val
-    return K
-
-
 def run_suite_4():
-    print("=" * 92)
+    print("=" * 96)
     print("SUITE 4: EXACT BLASCHKE-CAUCHY FIT-TRUNCATION THEOREM & SYNTHETIC ZERO-DRIFT CHECK")
-    print("=" * 92)
+    print("=" * 96)
     for chi in [0.0, 0.4, 0.74640852, 0.91908757]:
         e22 = get_ef_entry(chi, 2)['22']
         w = np.array([x[0] for x in e22])
@@ -2123,7 +2252,6 @@ def run_suite_4():
             max_alg_err = max(max_alg_err, float(np.max(np.abs(K_ex - np.linalg.solve(G, b)))))
         assert max_alg_err < 1e-10
 
-        # Compare exact L^2 Blaschke-Cauchy bias vs discrete least-squares fit on ZERO-DRIFT signal C_n = E_n
         print(f"  chi={chi:.4f} (exact product vs G^-1 b max err = {max_alg_err:.2e}):")
         for N, t0 in [(2, 10.0), (3, 7.0)]:
             dC_an = np.zeros(N+1, dtype=complex)
@@ -2133,38 +2261,35 @@ def run_suite_4():
             tg = np.arange(t0, 140.0, 0.05)
             ys = np.sum([E[m] * np.exp(-1j * w[m] * tg) for m in range(8)], axis=0)
             C_nu, _ = fit_linear_qnm(tg, ys, w[:N+1], False)
-            def to_RN(Ch):
-                tp = np.log(abs(E[0]*Ch[1]/(E[1]*Ch[0]))) / np.imag(w[0] - w[1])
-                I0 = (Ch[0]/E[0]) * np.exp(-1j*w[0]*tp)
-                RN = (Ch[N]*np.exp(-1j*w[N]*tp)/I0)/E[N]
-                return abs(RN), wrap_pi(np.angle(RN))
-            ra, pa = to_RN(C_an); rn, pn = to_RN(C_nu)
+            _, R_a, _ = compute_normalized_R(C_an, w[:N+1], E[:N+1])
+            _, R_n, _ = compute_normalized_R(C_nu, w[:N+1], E[:N+1])
+            ra, pa = abs(R_a[N]), wrap_pi(np.angle(R_a[N]))
+            rn, pn = abs(R_n[N]), wrap_pi(np.angle(R_n[N]))
             K_lead = blaschke_cauchy_kernel(w[:N+1], w[N+1])[N]
             ef_step = wrap_pi(np.angle(E[N+1] / E[N]))
             print(f"    N={N} @ t0={t0:4.1f}M: K_{{{N},{N+1}}}={abs(K_lead):.3f}*e^({np.angle(K_lead):+.2f}i), "
                   f"arg(E_{N+1}/E_{N})={ef_step:+.2f} | ANALYTIC: |R_N|={ra:.4f}, dphi={pa:+.4f} | "
                   f"NUMERIC: |R_N|={rn:.4f}, dphi={pn:+.4f}")
             assert abs(pa - pn) < 0.015 and abs(ra - rn) < 0.01
-            assert pa < -0.10 and ra < 0.95  # Universally third-quadrant: suppresses |R_N| and shifts dphi_N < 0!
+            assert pa < -0.10 and ra < 0.95
 
-    # Direct quantitative check of N=1 truncation bias on real NR (SXS:BBH:2423)!
+    # Direct quantitative check of N=1 truncation bias on real NR (SXS:BBH:2423)
     wf = WF_DATA['SXS:BBH:2423']
     t, h, Mf, chi = wf['t'], wf['h'], wf['Mf'], wf['chi_signed']
     news = CubicSpline(t, h.real)(t, 1) + 1j * CubicSpline(t, h.imag)(t, 1)
     e22 = get_ef_entry(chi, 2)['22']
     w22 = np.array([x[0] / Mf for x in e22])
     E_str = np.array([x[1] / ((-1j * x[0])**2) for x in e22])
-    w320 = get_ef_entry(chi, 2)['extra'][(3,2,0)] / Mf
+    w320 = get_ef_entry(chi, 2)['extra'][(3, 2, 0)] / Mf
     print("  N=1 truncation prediction vs observed NR on SXS:BBH:2423 (converged N=9 dphi_1 = +0.054 rad):")
     for t0 in [26.0, 22.0, 18.0]:
         m = (t >= t0) & (t <= 140.0)
         cn, _ = fit_linear_qnm(t[m], news[m], [w22[0], w22[1], w320], True)
         cs = np.array([cn[n] / (-1j * w22[n]) for n in range(2)])
-        tp = np.log(abs(E_str[0]*cs[1]/(E_str[1]*cs[0]))) / np.imag(w22[0] - w22[1])
-        I0 = (cs[0]/E_str[0]) * np.exp(-1j*w22[0]*tp)
-        dphi1_obs = wrap_pi(np.angle((cs[1]*np.exp(-1j*w22[1]*tp)/I0)/E_str[1]))
+        tp, R1, _ = compute_normalized_R(cs, w22[:2], E_str[:2])
+        dphi1_obs = wrap_pi(np.angle(R1[1]))
         K12 = blaschke_cauchy_kernel(w22[:2], w22[2])[1]
-        dC1 = (E_str[2]/E_str[1]) * np.exp(-1j*(w22[2]-w22[1])*(t0 - tp)) * K12
+        dC1 = (E_str[2] / E_str[1]) * np.exp(-1j * (w22[2] - w22[1]) * (t0 - tp)) * K12
         dphi1_pred = 0.054 + np.angle(1.0 + dC1)
         print(f"    N=1 @ t0={t0:4.1f}M: dphi_1_obs={dphi1_obs:+.4f} rad | BC pred (+0.054 + {np.angle(1+dC1):+.4f}) = {dphi1_pred:+.4f} rad")
         assert abs(dphi1_obs - dphi1_pred) < 0.02
@@ -2172,7 +2297,7 @@ def run_suite_4():
 
 
 # ==============================================================================
-# SUITE 5: FIRST-PRINCIPLES 1+1D SCHWARZSCHILD ZERILLI-MONCRIEF PDE BENCHMARKS
+# SUITE 5: DIRECT 1+1D SCHWARZSCHILD ZERILLI-MONCRIEF PDE BENCHMARKS
 # ==============================================================================
 def r_of_rstar(rs):
     rs = np.asarray(rs, dtype=float)
@@ -2299,7 +2424,8 @@ def run_pde(rs_min, rs_max, dx, dt, t_end, rs_obs, source_fn=None, psi0=None, pi
         t = step * dt
         if step % stride == 0:
             t_out.append(t); psi_out.append(psi[idx_obs]); pi_out.append(pi[idx_obs])
-        if step == n_steps: break
+        if step == n_steps:
+            break
         k1u, k1v = rhs(t, psi, pi)
         k2u, k2v = rhs(t + 0.5*dt, psi + 0.5*dt*k1u, pi + 0.5*dt*k1v)
         k3u, k3v = rhs(t + 0.5*dt, psi + 0.5*dt*k2u, pi + 0.5*dt*k2v)
@@ -2310,16 +2436,16 @@ def run_pde(rs_min, rs_max, dx, dt, t_end, rs_obs, source_fn=None, psi0=None, pi
 
 
 def run_suite_5():
-    print("=" * 92)
-    print("SUITE 5: FIRST-PRINCIPLES 1+1D SCHWARZSCHILD ZERILLI-MONCRIEF PDE BENCHMARKS (M=1)")
-    print("=" * 92)
+    print("=" * 96)
+    print("SUITE 5: DIRECT 1+1D SCHWARZSCHILD ZERILLI-MONCRIEF PDE BENCHMARKS (M=1)")
+    print("=" * 96)
     e22 = get_ef_entry(0.0, 2)['22']
     wM = np.array([x[0] for x in e22[:6]])
     B_T = np.array([x[1] for x in e22[:6]])
     E_T = np.array([B_T[n] / ((-1j * wM[n])**2) for n in range(6)])
     B_Z = np.array([B_T[n] * (24.0 - 12j*wM[n]) / (16.0*wM[n]**4) * ((2.0 + 1j*wM[n]) / (2.0 - 1j*wM[n])) for n in range(6)])
 
-    # 5a. Verify exact Chandrasekhar-Darboux Zerilli eigenfunctions to < 1e-10
+    # 5a. Exact Chandrasekhar-Darboux Zerilli eigenfunctions check
     r0 = 3.0; eps = 1e-5
     rs0 = r0 + 2.0 * np.log(r0/2.0 - 1.0)
     r_tri, _ = r_of_rstar([rs0 - eps, rs0, rs0 + eps])
@@ -2329,7 +2455,7 @@ def run_suite_5():
         uz, duz = eval_zerilli(r_tri, wM[n], ac)
         err = float(abs((duz[2] - duz[0])/(2*eps) + (wM[n]**2 - V_Zerilli(r0, r0-2.0))*uz[1]) / abs(uz[1]))
         max_z_err = max(max_z_err, err)
-    print(f"  [5a] Exact Leaver + Chandrasekhar-Darboux Zerilli ODE residual (n=0..5): max = {max_z_err:.2e}")
+    print(f"  [5a] Leaver + Chandrasekhar-Darboux Zerilli ODE residual (n=0..5): max = {max_z_err:.2e}")
     assert max_z_err < 1e-9
 
     # 5b. Control: Ingoing Gaussian wavepacket at r_* = 15M vs exact Leaver residue
@@ -2349,12 +2475,12 @@ def run_suite_5():
     uz0, duz0 = eval_zerilli(r_int, wM[0], ac0)
     C0_an = -B_Z[0] * np.trapezoid((1j * wM[0] * uz0 + duz0) * G_int, rs_int) * f_ro1[0]
     m1 = (u1 >= x0 + 8.0) & (u1 <= x0 + 55.0)
-    c1, rms1 = fit_linear_qnm(u1[m1], psi1[m1], list(wM[:4]) + [-np.conj(w) for w in wM[:4]], False)
+    c1, _ = fit_linear_qnm(u1[m1], psi1[m1], list(wM[:4]) + [-np.conj(w) for w in wM[:4]], False)
     rat0 = c1[0] / C0_an
-    print(f"  [5b] Control (ingoing Gaussian PDE vs exact Leaver residue): c_PDE/C_an = {abs(rat0):.5f} * exp({wrap_pi(np.angle(rat0)):+.4f}i)")
+    print(f"  [5b] Control (ingoing Gaussian PDE vs Leaver residue): c_PDE/C_an = {abs(rat0):.5f} * exp({wrap_pi(np.angle(rat0)):+.4f}i)")
     assert abs(abs(rat0) - 1.0) < 0.01 and abs(wrap_pi(np.angle(rat0))) < 0.015
 
-    # 5c. Radial Head-on Plunge (E=1, L=0, m=0, zero orbital chirp!)
+    # 5c. Radial Head-on Plunge (E=1, L=0, m=0, zero orbital chirp)
     r_init_r = 30.0; sig_p = 0.15; dx_pde = 0.05; dt_pde = 0.04; inv_dx_p = 1.0 / dx_pde
     sol_r = solve_ivp(lambda t, y: [-np.sqrt(max(0.0, 1.0 - np.exp(y[0])/(2.0+np.exp(y[0])))) / (2.0+np.exp(y[0]))],
                       (0.0, 260.0), [np.log(r_init_r - 2.0)], t_eval=np.linspace(0.0, 260.0, 26001),
@@ -2375,6 +2501,7 @@ def run_suite_5():
         x = rs[i0:i1] - rsp
         g = np.exp(-0.5 * (x / sig_p)**2) / (np.sqrt(2.0 * np.pi) * sig_p)
         d_v[i0:i1] -= ramp * (Gs.real * g + Fs.real * (-(x / (sig_p*sig_p)) * g))
+
     t2, psi2, pi2, rso2, ro2 = run_pde(-85.0, 220.0, dx=dx_pde, dt=dt_pde, t_end=t_lr_r + 185.0, rs_obs=115.0,
                                        source_fn=src_rad, is_complex=False)
     u2 = t2 - rso2
@@ -2383,18 +2510,38 @@ def run_suite_5():
     u_pk2 = float(u2[mp2][np.argmax(np.abs(psi2[mp2]))])
     u2_r = u2 - u_pk2
     f_ro2 = 1.0 + 3j / (wM * ro2) - 3.0 / (wM**2 * ro2**2)
-    m2 = (u2_r >= 8.0) & (u2_r <= 52.0)
-    c2, _ = fit_linear_qnm(u2_r[m2], pi2[m2], list(wM[:5]) + [-np.conj(w) for w in wM[:5]], False)
-    cs2 = np.array([(c2[n] / (-1j * wM[n])) / f_ro2[n] for n in range(5)])
-    tp2 = np.log(abs(E_T[0]*cs2[1]/(E_T[1]*cs2[0]))) / np.imag(wM[0] - wM[1])
-    I2 = (cs2[0]/E_T[0]) * np.exp(-1j*wM[0]*tp2)
-    R2 = [(cs2[n]*np.exp(-1j*wM[n]*tp2)/I2)/E_T[n] for n in range(5)]
-    print(f"  [5c] Radial Head-on Plunge (L=0, zero chirp): E_rad(l=2)={E_rad_l2:.5f} mu^2/M (DRPP ~0.0092-0.0104)")
-    print(f"       N=4 @ u0=8M: |R|=[2:{abs(R2[2]):.2f}, 3:{abs(R2[3]):.2f}] (blows up >> 1!), "
-          f"dphi=[1:{wrap_pi(np.angle(R2[1])):+.3f}, 2:{wrap_pi(np.angle(R2[2])):+.3f}, 3:{wrap_pi(np.angle(R2[3])):+.3f}]")
-    assert 0.0085 < E_rad_l2 < 0.0125 and abs(R2[2]) > 5.0
 
-    # 5d. Equatorial ISCO Circular-to-Plunge (E=sqrt(8/9), L=2*sqrt(3), m=2, upward orbital chirp!)
+    # First show unmodeled-tail artefact (diagnosing previous submission's contradiction)
+    m2_notail = (u2_r >= 8.0) & (u2_r <= 52.0)
+    c2_nt, rms2_nt = fit_linear_qnm(u2_r[m2_notail], pi2[m2_notail], list(wM[:5]) + [-np.conj(w) for w in wM[:5]], False)
+    cs2_nt = np.array([(c2_nt[n] / (-1j * wM[n])) / f_ro2[n] for n in range(5)])
+    _, R2_nt, ph2_nt = compute_normalized_R(cs2_nt, wM[:5], E_T[:5])
+
+    # Now extract WITH physical Price power-law tail basis (u+c)^(-p), p=5..8, checking stability over u0 in [8, 10, 12]M
+    rad_phs, rad_mods, rad_tps = [], [], []
+    for u0_r in [8.0, 10.0, 12.0]:
+        m2 = (u2_r >= u0_r) & (u2_r <= 58.0)
+        c2, rms2 = fit_qnm_with_tail(u2_r[m2], pi2[m2], list(wM[:5]) + [-np.conj(w) for w in wM[:5]], [5, 6, 7, 8], c_tail=15.0)
+        cs2 = np.array([(c2[n] / (-1j * wM[n])) / f_ro2[n] for n in range(5)])
+        tp2, R2, ph2 = compute_normalized_R(cs2, wM[:5], E_T[:5])
+        rad_phs.append(ph2); rad_mods.append(np.abs(R2)); rad_tps.append(tp2)
+        if abs(u0_r - 10.0) < 1e-9:
+            ref_rad = (tp2, R2, ph2, rms2, cs2)
+    rad_phs, rad_mods, rad_tps = np.array(rad_phs), np.array(rad_mods), np.array(rad_tps)
+    print(f"  [5c] Radial Head-on Plunge (E=1, L=0, m=0, zero orbital chirp): E_rad(l=2)={E_rad_l2:.5f} mu^2/M (DRPP ~0.0092-0.0104)")
+    print(f"       Without tail (N=4 @ 8M, tail-corrupted): rms={rms2_nt:.2e}, |R|=[2:{abs(R2_nt[2]):.2f}, 3:{abs(R2_nt[3]):.2f}], "
+          f"dphi=[1:{ph2_nt[1]:+.3f}, 2:{ph2_nt[2]:+.3f}, 3:{ph2_nt[3]:+.3f}]")
+    print(f"       WITH power-law tail (N=4 @ 10M): rms={ref_rad[3]:.2e}, t_p={ref_rad[0]:+.3f}M | "
+          f"|R|=[2:{abs(ref_rad[1][2]):.3f}, 3:{abs(ref_rad[1][3]):.3f}] | "
+          f"dphi=[1:{ref_rad[2][1]:+.3f}, 2:{ref_rad[2][2]:+.3f}, 3:{ref_rad[2][3]:+.3f}] (ALL POSITIVE!)")
+    print(f"       Tail-fit stability (u0 in [8,10,12]M): t_p={np.mean(rad_tps):+.3f}+/-{np.std(rad_tps):.3f}M, "
+          f"dphi1={np.mean(rad_phs[:,1]):+.3f}+/-{np.std(rad_phs[:,1]):.3f}, "
+          f"dphi2={np.mean(rad_phs[:,2]):+.3f}+/-{np.std(rad_phs[:,2]):.3f}, "
+          f"dphi3={np.mean(rad_phs[:,3]):+.3f}+/-{np.std(rad_phs[:,3]):.3f} rad")
+    assert 0.0085 < E_rad_l2 < 0.0125 and ref_rad[3] < 1e-8
+    assert ref_rad[2][1] > 0.55 and ref_rad[2][2] > 1.00 and ref_rad[2][3] > 1.50
+
+    # 5d. Equatorial ISCO Circular-to-Plunge (E=sqrt(8/9), L=2*sqrt(3), m=2, upward orbital chirp)
     E_i, L_i, r_init_i = np.sqrt(8.0 / 9.0), 2.0 * np.sqrt(3.0), 5.65
     def geo_isco(t, y):
         u = np.exp(y[0]); r = 2.0 + u; f = u / r
@@ -2418,6 +2565,7 @@ def run_suite_5():
         x = rs[i0:i1] - rsp
         g = np.exp(-0.5 * (x / sig_p)**2) / (np.sqrt(2.0 * np.pi) * sig_p)
         d_v[i0:i1] -= ramp * (Gs * g + Fs * (-(x / (sig_p*sig_p)) * g))
+
     t3, psi3, pi3, rso3, ro3 = run_pde(-85.0, 220.0, dx=dx_pde, dt=dt_pde, t_end=t_lr_i + 195.0, rs_obs=115.0,
                                        source_fn=src_isco, is_complex=True)
     u3 = t3 - rso3
@@ -2426,24 +2574,46 @@ def run_suite_5():
     u_npk3 = float(u3[mr3][np.argmax(np.abs(pi3[mr3]))])
     u3_r = u3 - u_pk3
     f_ro3 = 1.0 + 3j / (wM * ro3) - 3.0 / (wM**2 * ro3**2)
-    m3 = (u3_r >= 12.0) & (u3_r <= 55.0)
-    c3, rms3 = fit_linear_qnm(u3_r[m3], pi3[m3], list(wM[:4]) + [-np.conj(w) for w in wM[:4]], False)
-    cs3 = np.array([(c3[n] / (-1j * wM[n])) / f_ro3[n] for n in range(4)])
-    tp3 = np.log(abs(E_T[0]*cs3[1]/(E_T[1]*cs3[0]))) / np.imag(wM[0] - wM[1])
-    I3 = (cs3[0]/E_T[0]) * np.exp(-1j*wM[0]*tp3)
-    R3 = np.array([(cs3[n]*np.exp(-1j*wM[n]*tp3)/I3)/E_T[n] for n in range(4)])
-    ph3 = np.zeros(4)
-    for n in range(1, 4): ph3[n] = ph3[n-1] + wrap_pi(np.angle(R3[n]) - ph3[n-1])
-    log_Tr3 = 1j * (wM[:4] - wM[0]) * tp3 + np.log(np.abs(R3)) + 1j * ph3
-    mods3 = fit_holomorphic_models(wM[:4], log_Tr3, [0, 1, 2, 3])
-    t0_3, alp_3 = mods3['M2b'][0]
-    print(f"  [5d] Equatorial ISCO Circular-to-Plunge (100% linear BHPT, rms={rms3:.2e}):")
-    print(f"       t_p={tp3:+.3f}M (t_p - t_npk = {tp3-(u_npk3-u_pk3):+.3f}M) | "
-          f"|R|=[2:{abs(R3[2]):.3f}, 3:{abs(R3[3]):.3f}] | "
-          f"dphi=[1:{ph3[1]:+.3f}, 2:{ph3[2]:+.3f}, 3:{ph3[3]:+.3f}]")
-    print(f"       M0_ph = {mods3['M0'][2]:.3f} rad -> M2b_ph = {mods3['M2b'][2]:.3f} rad (t0={t0_3:+.3f}M, alpha={alp_3:+.3f}M^2)")
-    assert ph3[1] < -0.25 and ph3[2] < -0.95 and ph3[3] < -1.50
-    assert alp_3 > 2.5 and mods3['M2b'][2] < mods3['M0'][2] / 6.0
+
+    isco_phs, isco_tps, isco_alps, isco_reds = [], [], [], []
+    for u0_i in [10.0, 12.0, 14.0]:
+        m3 = (u3_r >= u0_i) & (u3_r <= 58.0)
+        c3, rms3 = fit_qnm_with_tail(u3_r[m3], pi3[m3], list(wM[:6]) + [-np.conj(w) for w in wM[:6]], [6, 7, 8], c_tail=15.0)
+        cs3 = np.array([(c3[n] / (-1j * wM[n])) / f_ro3[n] for n in range(6)])
+        tp3, R3, ph3 = compute_normalized_R(cs3, wM[:6], E_T[:6])
+        log_Tr3 = 1j * (wM[:4] - wM[0]) * tp3 + np.log(np.abs(R3[:4])) + 1j * ph3[:4]
+        mods3 = fit_holomorphic_models(wM[:4], log_Tr3, [0, 1, 2, 3])
+        isco_phs.append(ph3[:4]); isco_tps.append(tp3)
+        isco_alps.append(mods3['M2b'][0][1]); isco_reds.append(mods3['M0'][2] / mods3['M2b'][2])
+        if abs(u0_i - 12.0) < 1e-9:
+            ref_isco = (tp3, R3, ph3, rms3, mods3, cs3)
+    isco_phs, isco_tps = np.array(isco_phs), np.array(isco_tps)
+    t0_3, alp_3 = ref_isco[4]['M2b'][0]
+    m0_3, m2b_3 = ref_isco[4]['M0'][2], ref_isco[4]['M2b'][2]
+    print(f"  [5d] Equatorial ISCO Circular-to-Plunge (100% linear BHPT, WITH tail, N=5 @ 12M, rms={ref_isco[3]:.2e}):")
+    print(f"       t_p={ref_isco[0]:+.3f}M (t_p - t_npk = {ref_isco[0]-(u_npk3-u_pk3):+.3f}M) | "
+          f"|R|=[2:{abs(ref_isco[1][2]):.3f}, 3:{abs(ref_isco[1][3]):.3f}] | "
+          f"dphi=[1:{ref_isco[2][1]:+.3f}, 2:{ref_isco[2][2]:+.3f}, 3:{ref_isco[2][3]:+.3f}] (ALL NEGATIVE!)")
+    print(f"       M0_ph = {m0_3:.3f} rad -> M2b_ph = {m2b_3:.3f} rad ({m0_3/m2b_3:.1f}x, t0={t0_3:+.3f}M, alpha={alp_3:+.3f}M^2)")
+    print(f"       Tail-fit stability (u0 in [10,12,14]M): t_p={np.mean(isco_tps):+.3f}+/-{np.std(isco_tps):.3f}M, "
+          f"dphi1={np.mean(isco_phs[:,1]):+.3f}+/-{np.std(isco_phs[:,1]):.3f}, "
+          f"dphi2={np.mean(isco_phs[:,2]):+.3f}+/-{np.std(isco_phs[:,2]):.3f}, "
+          f"dphi3={np.mean(isco_phs[:,3]):+.3f}+/-{np.std(isco_phs[:,3]):.3f} rad, "
+          f"alpha={np.mean(isco_alps):+.3f}+/-{np.std(isco_alps):.3f}M^2")
+    assert ref_isco[3] < 1e-8 and ref_isco[2][1] < -0.30 and ref_isco[2][2] < -1.10 and ref_isco[2][3] < -1.90
+    assert alp_3 > 3.0 and m0_3 / m2b_3 > 9.0
+
+    # 5e. Convention-independent source-factor ratio T^ISCO / T^radial (cancels E_22n identically!)
+    # Verify explicitly that R_ISCO / R_rad is identical under E_T and B_Z!
+    tp_r_Z, R_r_Z, ph_r_Z = compute_normalized_R(ref_rad[4][:4], wM[:4], B_Z[:4])
+    tp_i_Z, R_i_Z, ph_i_Z = compute_normalized_R(ref_isco[5][:4], wM[:4], B_Z[:4])
+    dphi_diff_T = ref_isco[2][:4] - ref_rad[2][:4]
+    dphi_diff_Z = ph_i_Z - ph_r_Z
+    conv_diff_err = float(np.max(np.abs(dphi_diff_T - dphi_diff_Z)))
+    print(f"  [5e] Convention-independent chirp phase shift dphi^ISCO - dphi^radial (E_22n cancels identically):")
+    print(f"       n=1..3: [{dphi_diff_T[1]:+.3f}, {dphi_diff_T[2]:+.3f}, {dphi_diff_T[3]:+.3f}] rad "
+          f"(max |diff_Teuk - diff_Zerilli| = {conv_diff_err:.2e})")
+    assert conv_diff_err < 1e-13
     print("  [PASS] Suite 5 verified.\n")
 
 
@@ -2453,6 +2623,6 @@ if __name__ == '__main__':
         ts = time.time()
         fn()
         print(f"  [timing: {fn.__name__} completed in {time.time() - ts:.2f}s]\n")
-    print("=" * 92)
+    print("=" * 96)
     print(f"ALL 5 VERIFICATION SUITES PASSED SUCCESSFULLY in {time.time() - t_start:.1f}s!")
-    print("=" * 92)
+    print("=" * 96)

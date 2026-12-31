@@ -8,47 +8,100 @@
   Exact identity |cos(phi) - sigma_r/sqrt(1-sigma_c^2)| max err = 1.099e-14
   [PASS] Group 1 passed.
 
-=== GROUP 2: Exact Isothermal MHD Linear Wave Unitarity & Dispersion ===
-  Fast/slow dispersion err: wf=8.882e-16, ws=7.772e-16; unitarity err=7.772e-16
+=== GROUP 2: Exact Isothermal MHD Linear Propagator & Production Solver Check ===
+  4x4 magnetosonic dispersion err: wf=8.882e-16, ws=7.772e-16; unitarity err=7.772e-16
+  run_v2.py _prop_numpy vs exact expm(7x7 Cartesian): max_rel_err = 3.371e-16
   [PASS] Group 2 passed.
 
 === GROUP 3: Forensic Audit of arXiv:2512.11973v2 Fig. A.1 & Fig. 4 ===
-  512^3 fitted slope on 30 <= k <= 100: -1.980 (IK = -1.500)
+  Fig A.1 128_nush10: sum(E^b)=2.1716e-03, plateau[5..15]=4.3344e-04, y(2)/y(1)=1.62
+  Fig A.1 256_nush0 : sum(E^b)=2.0847e-03, plateau[5..15]=3.8749e-04, y(2)/y(1)=1.90
+  Fig A.1 256_nush10: sum(E^b)=1.8394e-03, plateau[5..15]=3.7667e-04, y(2)/y(1)=1.88
+  Fig A.1 512_nush10: sum(E^b)=2.5469e-03, plateau[5..15]=4.0065e-04, y(2)/y(1)=2.74
+  512^3 E^b(k) on 30 <= k <= 100: slope=-1.980 (RMSE=0.0227 dex vs IK -1.50 RMSE=0.0730 dex)
   y=3.0e-04: k_128=18.62, k_256(0)= 26.77, k_256(10)= 26.31, k_512= 48.21 | 512/256_0=1.801
   y=2.0e-04: k_128=23.14, k_256(0)= 36.53, k_256(10)= 31.71, k_512= 65.88 | 512/256_0=1.804
   y=1.0e-04: k_128=35.30, k_256(0)= 62.24, k_256(10)= 62.30, k_512=110.98 | 512/256_0=1.783
   y=5.0e-05: k_128=39.12, k_256(0)= 74.59, k_256(10)= 74.40, k_512=133.92 | 512/256_0=1.796
   y=1.0e-05: k_128=47.20, k_256(0)= 94.68, k_256(10)= 94.49, k_512=168.81 | 512/256_0=1.783
-  256_nush0->SHOULDER: s=1.8547 [1.7883,1.8966], p=0.1795 [0.1689,0.1859], RMSE=0.0315 dex (s=1: 0.2817)
-  256_nush0->TAIL    : s=1.7826 [1.7801,1.7864], p=0.1680 [0.1675,0.1686], RMSE=0.0216 dex (s=1: nan)
-  256_nush0->FULL    : s=1.7843 [1.7801,1.7891], p=0.1682 [0.1675,0.1690], RMSE=0.0258 dex (s=1: 0.7746)
-  256_nush10->SHOULDER: s=1.8889 [1.7949,2.0370], p=0.1848 [0.1699,0.2067], RMSE=0.0424 dex (s=1: 0.2733)
-  256_nush10->TAIL    : s=1.7910 [1.7894,1.7938], p=0.1693 [0.1691,0.1698], RMSE=0.0177 dex (s=1: nan)
-  256_nush10->FULL    : s=1.7941 [1.7900,1.7975], p=0.1698 [0.1692,0.1704], RMSE=0.0332 dex (s=1: 0.8266)
-  Dissipation 256_nush0 : eps_spec=1.531e-05, eps_FD=8.842e-06, k_peak=72 (Nyquist=128)
-  Dissipation 256_nush10: eps_spec=1.503e-05, eps_FD=8.757e-06, k_peak=69 (Nyquist=128)
-  Dissipation 512_nush10: eps_spec=1.834e-05, eps_FD=1.096e-05, k_peak=132 (Nyquist=256)
-  Fig 4 kin/mag plateau=2.26 => u_k=0.0300, b_k=0.0199, k_tr(chi=0.35..1.0)=35.0..100.1
+  5-zone rescaled local slope profile in k/k_0.1 bins [0.12,0.28,0.50,0.72,1.00,1.35]:
+    128_nush10 (k_0.1= 40.00): -0.54  -1.77  -1.92  -5.25  -10.81
+    256_nush0  (k_0.1= 78.85): -0.73  -2.31  -2.02  -4.64  -8.95
+    256_nush10 (k_0.1= 79.03): -1.04  -2.63  -1.72  -4.95  -9.14
+    512_nush10 (k_0.1=140.40): -1.20  -2.15  -2.12  -4.60  -8.99
+  Horizontal collapse (RAW, 2000 bootstrap samples):
+    256_nush0->SHOULDER: s=1.8547 [1.7883,1.8966], p=0.1795 [0.1689,0.1859], RMSE=0.0315 dex (s=1: 0.2817)
+    256_nush0->TAIL    : s=1.7826 [1.7801,1.7864], p=0.1680 [0.1675,0.1686], RMSE=0.0216 dex (s=1: nan)
+    256_nush0->FULL    : s=1.7843 [1.7801,1.7891], p=0.1682 [0.1675,0.1690], RMSE=0.0258 dex (s=1: 0.7746)
+    256_nush10->SHOULDER: s=1.8889 [1.7949,2.0370], p=0.1848 [0.1699,0.2067], RMSE=0.0424 dex (s=1: 0.2733)
+    256_nush10->TAIL    : s=1.7910 [1.7894,1.7938], p=0.1693 [0.1691,0.1698], RMSE=0.0177 dex (s=1: nan)
+    256_nush10->FULL    : s=1.7941 [1.7900,1.7975], p=0.1698 [0.1692,0.1704], RMSE=0.0332 dex (s=1: 0.8266)
+  Horizontal collapse (PLATEAU-NORMALIZED, 2000 bootstrap samples):
+    256_nush0->SHOULDER: s=1.8075 [1.7712,1.8182], p=0.1720 [0.1661,0.1737], RMSE=0.0246 dex (s=1: 0.2715)
+    256_nush0->TAIL    : s=1.7787 [1.7754,1.7816], p=0.1673 [0.1668,0.1678], RMSE=0.0189 dex (s=1: nan)
+    256_nush0->FULL    : s=1.7789 [1.7750,1.7836], p=0.1673 [0.1667,0.1681], RMSE=0.0227 dex (s=1: 0.7661)
+    256_nush10->SHOULDER: s=1.7447 [1.7298,1.8966], p=0.1617 [0.1592,0.1859], RMSE=0.0372 dex (s=1: 0.2525)
+    256_nush10->TAIL    : s=1.7792 [1.7763,1.7814], p=0.1674 [0.1669,0.1678], RMSE=0.0175 dex (s=1: nan)
+    256_nush10->FULL    : s=1.7797 [1.7758,1.7838], p=0.1675 [0.1668,0.1681], RMSE=0.0292 dex (s=1: 0.8059)
+  Dissipation 256_nush0 : eps_spec=1.531e-05 (k_pk=72), eps_FD=8.842e-06 (k_pk_FD=72, Nyq=128)
+  Dissipation 256_nush10: eps_spec=1.503e-05 (k_pk=69), eps_FD=8.757e-06 (k_pk_FD=69, Nyq=128)
+  Dissipation 512_nush10: eps_spec=1.834e-05 (k_pk=132), eps_FD=1.096e-05 (k_pk_FD=127, Nyq=256)
+  Fig 4 (256^3, beta=0.3): kin/mag=2.26, u_k=0.0300, b_k=0.0199, Eu k50/k25=47.8/59.7, Eb k50/k25=38.0/66.6, slope_Eu[25,60]=-2.59
+    chi=0.35..1.0 crossover: k_perp=23.4..66.8 (k_par=1.0), 35.0..100.1 (k_par=1.5)
   [PASS] Group 3 passed.
 
 === GROUP 4: Live Self-Contained 3D MHD DNS Decoupling Test (Pure NumPy+SciPy) ===
-  L1 (64x64x16, nu3=5.0e-9) done in 22.5s: R_A=2.67, f2d_u=0.609, f2d_b=0.0013
-  L2 (64x64x16, nu3=8.0e-8) done in 4.6s
-  L3 (128x128x16, nu3=8.0e-8) done in 12.8s
-  <k>_Du: L1=14.11, L2=9.10, L3=9.07 | L1/L2 (16x nu3, fixed N)=1.552 (theory 16^1/6=1.587), L3/L2 (2x N, fixed nu3)=0.997
-  <k>_Db: L1=14.29, L2=9.31, L3=9.32 | L1/L2 (16x nu3, fixed N)=1.535 (theory 16^1/6=1.587), L3/L2 (2x N, fixed nu3)=1.001
+  L1 (64x64x16, nu3=5.0e-9) done in 17.0s: R_A=2.67, f2d_u=0.609, f2d_b=0.0013
+  L2 (64x64x16, nu3=8.0e-8) done in 3.6s
+  L3 (128x128x16, nu3=8.0e-8) done in 11.1s
+  <k>_Du: L1=14.11, L2=9.10, L3=9.07 | L1/L2 (16x nu3)=1.552 (theory=1.587), L3/L2 (2x N)=0.997
+  <k>_Db: L1=14.29, L2=9.31, L3=9.32 | L1/L2 (16x nu3)=1.535 (theory=1.587), L3/L2 (2x N)=1.001
   [PASS] Group 4 passed.
 
-=== GROUP 5: Full Isothermal MHD DNS Suite Power-Law Regression (2000x nu_3 range) ===
-  Eu_k50 : p = 0.14227 (theory 1/6 = 0.16667), R^2 = 0.965462, rel_RMSE = 6.89%
-  Eu_k25 : p = 0.15820 (theory 1/6 = 0.16667), R^2 = 0.994741, rel_RMSE = 2.99%
-  Eu_k10 : p = 0.16292 (theory 1/6 = 0.16667), R^2 = 0.998305, rel_RMSE = 1.75%
-  Eu_kD  : p = 0.17274 (theory 1/6 = 0.16667), R^2 = 0.998254, rel_RMSE = 1.88%
-  Eb_k50 : p = 0.16165 (theory 1/6 = 0.16667), R^2 = 0.993799, rel_RMSE = 3.29%
-  Eb_k25 : p = 0.16631 (theory 1/6 = 0.16667), R^2 = 0.998579, rel_RMSE = 1.63%
-  Eb_k10 : p = 0.16921 (theory 1/6 = 0.16667), R^2 = 0.998441, rel_RMSE = 1.74%
-  Eb_kD  : p = 0.17277 (theory 1/6 = 0.16667), R^2 = 0.997668, rel_RMSE = 2.17%
-  Incomp 256->512 (nu3 ratio=31.25): <k>_Du ratio=1.7629, <k>_Db ratio=1.7770 (theory 31.25^1/6=1.7748)
+=== GROUP 5: Data-Driven Recomputation of Derivation Sec. 4 Table (from data/*.npz) ===
+  Run                         Grid   Mode      nu3  Eu50  Eu25  Eu10    kDu |  Eb50  Eb25  Eb10    kDb |  eps_tot h2/h1  f2du 3Du/b
+  K64_nz16                 64^2x16 iso/sp  5.0e-09  13.6  16.2  18.2  15.04 |  14.2  16.6  18.6  15.19 | 3.31e-05  0.78 0.675  1.25
+  K128_nu1.6e-9           128^2x16 iso/sp  1.6e-09  15.0  19.1  22.0  18.95 |  17.0  19.7  22.9  19.27 | 3.22e-05  0.93 0.780  1.27
+  K128_nu4e-10            128^2x16 iso/sp  4.0e-10  19.3  23.9  27.4  23.53 |  22.6  26.3  28.9  24.06 | 3.46e-05  0.96 0.695  1.24
+  K128_nu1e-10            128^2x16 iso/sp  1.0e-10  23.8  30.5  35.2  29.81 |  28.7  33.3  37.1  30.32 | 3.52e-05  1.03 0.745  1.25
+  K128_nz32_nu1e-10       128^2x32 iso/sp  1.0e-10  24.8  31.3  36.1  30.23 |  29.4  34.0  38.0  30.45 | 3.59e-05  1.05 0.742  1.25
+  K256_nu1e-10            256^2x16 iso/sp  1.0e-10  26.2  31.2  36.2  31.32 |  28.6  33.6  37.8  31.79 | 3.64e-05  0.94 0.829  1.29
+  K256_nu1.6e-11          256^2x16 iso/sp  1.6e-11  36.3  43.3  50.1  42.59 |  41.1  47.2  52.3  43.39 | 3.85e-05  0.93 0.784  1.27
+  K256_nu2.5e-12          256^2x16 iso/sp  2.5e-12  41.3  55.4  66.2  58.70 |  52.4  62.3  70.7  59.40 | 3.55e-05  1.22 0.803  1.27
+  K256_fd_nu2.5e-12       256^2x16 iso/FD  2.5e-12  45.4  60.3  72.6  60.85 |  55.9  67.6  79.0  61.77 | 3.58e-05  1.05 0.849  1.30
+  K256_incomp_nu2.5e-12   256^2x16 inc/sp  2.5e-12  48.7  57.9  67.5  57.15 |  57.7  65.4  72.6  57.93 | 3.64e-05  0.99 0.805  1.01
+  K512_incomp_nu8e-14     512^2x16 inc/sp  8.0e-14  89.6 108.5 125.7 111.30 | 113.2 126.0 141.6 113.90 | 4.36e-05  0.86 0.844  1.02
+  Cubic 64^3 vs 64^2x16: t=72 rel_err(Ek)=6.85e-04, (Eb)=3.84e-04; t=120 rel_err(Ek)=3.38e-03
+  Kinetic vs Magnetic forcing (64^2x16): R_A(K)=3.81 vs R_A(M)=0.89
+  Power-law regressions k_* ~ nu_3^(-p) across 6 spectral isothermal runs (2000x nu_3 span):
+    Eu_k50 : p = 0.15824 +/- 0.01083 (theory 1/6=0.16667), R^2 = 0.981605
+    Eu_k25 : p = 0.16632 +/- 0.00425 (theory 1/6=0.16667), R^2 = 0.997389
+    Eu_k10 : p = 0.17248 +/- 0.00312 (theory 1/6=0.16667), R^2 = 0.998693
+    Eu_kD  : p = 0.17823 +/- 0.00257 (theory 1/6=0.16667), R^2 = 0.999166
+    Eb_k50 : p = 0.17620 +/- 0.00533 (theory 1/6=0.16667), R^2 = 0.996351
+    Eb_k25 : p = 0.17760 +/- 0.00387 (theory 1/6=0.16667), R^2 = 0.998104
+    Eb_k10 : p = 0.17659 +/- 0.00170 (theory 1/6=0.16667), R^2 = 0.999629
+    Eb_kD  : p = 0.17826 +/- 0.00269 (theory 1/6=0.16667), R^2 = 0.999090
+    Flux+plateau corrected Eu_kD vs (eps_u/(C_u*nu3)): p = 0.17387 (theory 1/6=0.16667), R^2 = 0.998914
+    Flux+plateau corrected Eb_kD vs (eps_b/(C_b*nu3)): p = 0.16766 (theory 1/6=0.16667), R^2 = 0.998630
+  Decoupling (2x N_z at fixed nu3): s(Eu)=1.025 (RMSE=0.043), s(Eb)=1.018 (RMSE=0.030), theory=1.000
+  Decoupling (2x N_perp at fixed nu3): s(Eu)=1.030 (RMSE=0.039), s(Eb)=1.014 (RMSE=0.025), theory=1.000
+  Decoupling (40x nu3 at fixed 256^2x16): s(Eu)=1.821 (RMSE=0.065), s(Eb)=1.880 (RMSE=0.032), theory=1.849
+  K256_fd_nu2.5e-12: Pi+cumD(k=10..75) = 3.185e-05 (rel std=1.12%), D_peak k=64, Eu_k25=60.3, Eb_k25=67.6, slope_Eu[25,60]=-2.27
   [PASS] Group 5 passed.
 
-ALL 5 VERIFICATION GROUPS PASSED in 44.7 s.
+=== GROUP 6: Demonstrated Steady-State 256^2 -> 512^2 Reconciliation (Request 2) ===
+  K256_incomp (avg dt=60): eps h1/h2=3.657e-05/3.625e-05 (0.991), <k>_Du h1/h2=57.04/57.26, <k>_Db h1/h2=57.74/58.12
+  K512_incomp (avg dt=45 after 45 transient): eps h1/h2=4.698e-05/4.029e-05 (0.858), <k>_Du h1/h2=111.52/111.05, <k>_Db h1/h2=113.98/113.82
+  [FULL [610..655]] eps_tot ratio=1.199, Cu5/Cu2=0.798, Cb5/Cb2=0.652
+    Eu: s_th=1.888 | s_opt(norm)=1.876 (RMSE=0.040), k50/25/10=1.839/1.875/1.863, <k>_Du=1.948
+    Eb: s_th=1.980 | s_opt(norm)=1.965 (RMSE=0.057), k50/25/10=1.962/1.925/1.951, <k>_Db=1.966
+  [H2   [633..655]] eps_tot ratio=1.107, Cu5/Cu2=0.701, Cb5/Cb2=0.614
+    Eu: s_th=1.906 | s_opt(norm)=1.889 (RMSE=0.032), k50/25/10=1.877/1.907/1.889, <k>_Du=1.943
+    Eb: s_th=1.971 | s_opt(norm)=1.953 (RMSE=0.053), k50/25/10=1.955/1.923/1.946, <k>_Db=1.965
+  K512 flux conservation Pi+cumD(k=40..160) = 4.294e-05 (rel std=2.23%)
+  K512 slope [30, 60]: Eu=-1.250, Eb=-0.961 (flat k^-1 past k=60: kEu(60)/kEu(10)=0.99)
+  K512 3D anisotropy: k_par_rms(kp=10,40,80,100) = 1.13, 1.24, 1.49, 1.63; peak chi_3D(sqrt(kE)) = 0.433 (sqrt(2kE) = 0.612) on kp in [40,100]
+  [PASS] Group 6 passed.
+
+ALL 6 VERIFICATION GROUPS PASSED in 41.3 s.

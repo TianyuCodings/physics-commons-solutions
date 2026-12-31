@@ -1,0 +1,85 @@
+======================================================================================================
+EXP 3 & 4: WATKINS+25 ATTRACTOR MULTI-REALIZATION RECONCILIATION, 7-MODEL IS, & NN ABSORPTION
+======================================================================================================
+
+[A] MULTI-REALIZATION ENSEMBLES (Vm=300 km/s, Rm=220 h^-1 Mpc, l=295, b=-3, alpha=2):
+  W1_cz15k   (n=24):
+    dlnZ(M3-M0)   : med=+10.59 [IQR  +7.79..+12.77], mean=+11.26+-4.86, range=[ +5.13,+23.55]
+    dlnZ(M1L-M0)  : med= +2.92 [IQR  +1.97.. +3.47] | dlnZ(M1W-M0): med= +2.96 | dlnZ(M4-M0): med= -5.07
+    v_out100 M0->M3: med 170.8 [IQR 154.9..184.8, max 228.1] ->  62.9 [IQR  56.6.. 75.0] km/s
+    +H/-H bias M0 : med -69.6/+16.1 -> M3: -22.7/ +2.2 km/s | Da(M0-M3) med=+0.0024 mag, Dbeta(M0-M3) med=-0.0012
+  W1_cz185k  (n=24):
+    dlnZ(M3-M0)   : med=+10.88 [IQR  +8.10..+14.32], mean=+11.69+-5.12, range=[ +4.88,+23.42]
+    dlnZ(M1L-M0)  : med= +3.09 [IQR  +1.87.. +3.77] | dlnZ(M1W-M0): med= +3.25 | dlnZ(M4-M0): med= -4.99
+    v_out100 M0->M3: med 177.9 [IQR 163.0..192.5, max 302.0] ->  63.6 [IQR  60.0.. 79.6] km/s
+    +H/-H bias M0 : med -65.4/+17.2 -> M3: -22.9/ +3.3 km/s | Da(M0-M3) med=+0.0025 mag, Dbeta(M0-M3) med=-0.0013
+  SDSS_cz15k (n=12):
+    dlnZ(M3-M0)   : med= +4.95 [IQR  +3.78.. +8.90], mean= +6.50+-4.09, range=[ +1.33,+13.70]
+    dlnZ(M1L-M0)  : med= +0.67 [IQR  +0.39.. +1.03] | dlnZ(M1W-M0): med= -3.23 | dlnZ(M4-M0): med= -5.26
+    v_out100 M0->M3: med  92.1 [IQR  86.1..105.3, max 123.0] ->  56.4 [IQR  44.5.. 62.4] km/s
+    +H/-H bias M0 : med -122.2/-13.0 -> M3:  -0.5/ -1.2 km/s | Da(M0-M3) med=+0.0124 mag, Dbeta(M0-M3) med=-0.0033
+
+[B] DETAILED 7-MODEL LAPLACE + IMPORTANCE-SAMPLING BENCHMARKS:
+
+  --- W1_prev_verify_seed303 (fp=cf4_w1, N=3246, cz_max=18500.0, mode=attractor_a2, box=42, mock=303) ---
+    M0      : 2dlnL=  +0.00 dlnZ_L= +0.00 dlnZ_IS= +0.00+-0.08 | a=-19.9553 beta=0.4439 sint=0.3423 | v_out100=257.7 (+H/-H=-10.7/+13.6)
+    M1_wide : 2dlnL= +37.94 dlnZ_L= +9.14 dlnZ_IS= +9.28+-0.10 | a=-19.9596 beta=0.4567 sint=0.3416 | v_out100=193.6 (+H/-H=-47.0/+25.3)
+    M1_lcdm : 2dlnL= +18.92 dlnZ_L= +4.41 dlnZ_IS= +4.63+-0.15 | a=-19.9565 beta=0.4470 sint=0.3419 | v_out100=223.0 (+H/-H=-23.2/+17.5)
+    M2_lcdm : 2dlnL= +19.39 dlnZ_L= +4.41 dlnZ_IS=     --      | a=-19.9565 beta=0.4471 sint=0.3419 | v_out100=219.5 (+H/-H=-22.5/+16.2)
+    M3      : 2dlnL= +36.23 dlnZ_L=+16.52 dlnZ_IS=+16.40+-0.10 | a=-19.9582 beta=0.4543 sint=0.3415 | v_out100= 89.2 (+H/-H=-37.2/ -0.8)
+    M3_a1   : 2dlnL= +30.52 dlnZ_L=+13.47 dlnZ_IS=+12.67+-0.15 | a=-19.9690 beta=0.4602 sint=0.3415 | v_out100=132.2 (+H/-H=+59.3/+46.2)
+    M4      : 2dlnL=  +1.95 dlnZ_L= -5.30 dlnZ_IS= -5.14+-0.08 | a=-19.9551 beta=0.4470 sint=0.3423 | v_out100=258.4 (+H/-H=-12.3/+15.4)
+
+  --- W1_median_rep (fp=cf4_w1, N=3246, cz_max=15000.0, mode=attractor_a2, box=203, mock=503) ---
+    M0      : 2dlnL=  +0.00 dlnZ_L= +0.00 dlnZ_IS= +0.00+-0.09 | a=-19.9357 beta=0.4846 sint=0.3320 | v_out100=164.6 (+H/-H=-86.0/+23.6)
+    M1_wide : 2dlnL= +29.20 dlnZ_L= +4.65 dlnZ_IS= +4.90+-0.15 | a=-19.9379 beta=0.4756 sint=0.3325 | v_out100=130.1 (+H/-H=-40.4/ +0.5)
+    M1_lcdm : 2dlnL= +15.34 dlnZ_L= +3.25 dlnZ_IS= +3.55+-0.16 | a=-19.9364 beta=0.4822 sint=0.3321 | v_out100=139.8 (+H/-H=-71.4/+16.9)
+    M2_lcdm : 2dlnL= +15.98 dlnZ_L= +3.37 dlnZ_IS=     --      | a=-19.9364 beta=0.4824 sint=0.3320 | v_out100=138.0 (+H/-H=-68.9/+16.4)
+    M3      : 2dlnL= +21.18 dlnZ_L= +9.20 dlnZ_IS= +9.00+-0.16 | a=-19.9403 beta=0.4548 sint=0.3339 | v_out100= 61.0 (+H/-H=-15.3/ -2.7)
+    M3_a1   : 2dlnL= +17.86 dlnZ_L= +7.59 dlnZ_IS= +7.13+-0.16 | a=-19.9509 beta=0.4561 sint=0.3335 | v_out100= 94.5 (+H/-H=+33.8/+51.4)
+    M4      : 2dlnL=  +1.20 dlnZ_L= -5.66 dlnZ_IS= -5.52+-0.10 | a=-19.9361 beta=0.4874 sint=0.3319 | v_out100=162.4 (+H/-H=-75.4/ +8.8)
+
+  --- SDSS_rep (fp=cf4_sdss, N=5027, cz_max=15000.0, mode=attractor_a2, box=203, mock=603) ---
+    M0      : 2dlnL=  +0.00 dlnZ_L= +0.00 dlnZ_IS= +0.00+-0.10 | a=-19.9469 beta=0.4410 sint=0.3413 | v_out100=102.0 (+H/-H=-134.2/ -3.4)
+    M1_wide : 2dlnL= +21.91 dlnZ_L= +0.89 dlnZ_IS= +0.80+-0.10 | a=-19.9608 beta=0.4291 sint=0.3415 | v_out100= 84.0 (+H/-H=-18.9/+31.3)
+    M1_lcdm : 2dlnL=  +9.92 dlnZ_L= +1.70 dlnZ_IS= +1.59+-0.12 | a=-19.9504 beta=0.4387 sint=0.3413 | v_out100= 83.2 (+H/-H=-102.7/ +8.2)
+    M2_lcdm : 2dlnL= +11.30 dlnZ_L= +1.83 dlnZ_IS=     --      | a=-19.9503 beta=0.4381 sint=0.3414 | v_out100= 82.5 (+H/-H=-102.9/ +4.2)
+    M3      : 2dlnL= +27.62 dlnZ_L=+13.07 dlnZ_IS=+12.16+-0.17 | a=-19.9628 beta=0.4175 sint=0.3422 | v_out100= 63.6 (+H/-H=+13.3/ +2.5)
+    M3_a1   : 2dlnL= +24.37 dlnZ_L=+11.55 dlnZ_IS=+10.48+-0.28 | a=-19.9643 beta=0.4244 sint=0.3417 | v_out100= 73.2 (+H/-H=+10.5/+36.5)
+    M4      : 2dlnL=  +0.82 dlnZ_L= -6.18 dlnZ_IS= -6.12+-0.09 | a=-19.9416 beta=0.4396 sint=0.3413 | v_out100=101.7 (+H/-H=-132.0/ +2.1)
+
+  --- Comb_N8305 (fp=cf4_w1, N=8305, cz_max=15000.0, mode=attractor_a2, box=203, mock=803) ---
+    M0      : 2dlnL=  +0.00 dlnZ_L= +0.00 dlnZ_IS=     --      | a=-19.9354 beta=0.4825 sint=0.3403 | v_out100=141.7 (+H/-H=-80.7/ +2.8)
+    M1_wide : 2dlnL= +57.74 dlnZ_L=+17.01 dlnZ_IS=     --      | a=-19.9384 beta=0.4677 sint=0.3405 | v_out100=106.9 (+H/-H=-49.7/ +2.7)
+    M1_lcdm : 2dlnL= +44.98 dlnZ_L=+13.23 dlnZ_IS=     --      | a=-19.9369 beta=0.4753 sint=0.3403 | v_out100=106.6 (+H/-H=-63.9/ +2.5)
+    M2_lcdm : 2dlnL= +48.04 dlnZ_L=+13.64 dlnZ_IS=     --      | a=-19.9369 beta=0.4756 sint=0.3402 | v_out100=102.8 (+H/-H=-59.3/ +0.9)
+    M3      : 2dlnL= +68.17 dlnZ_L=+31.57 dlnZ_IS=     --      | a=-19.9407 beta=0.4570 sint=0.3412 | v_out100= 62.0 (+H/-H= +5.1/-13.8)
+    M3_a1   : 2dlnL= +58.29 dlnZ_L=+27.30 dlnZ_IS=     --      | a=-19.9503 beta=0.4579 sint=0.3411 | v_out100= 88.4 (+H/-H=+38.6/+38.2)
+    M4      : 2dlnL=  +7.15 dlnZ_L= -3.99 dlnZ_IS=     --      | a=-19.9363 beta=0.4865 sint=0.3404 | v_out100=141.3 (+H/-H=-64.6/-19.1)
+
+  --- W1_alpha1_true (fp=cf4_w1, N=3246, cz_max=15000.0, mode=attractor_a1, box=203, mock=903) ---
+    M0      : 2dlnL=  +0.00 dlnZ_L= +0.00 dlnZ_IS= +0.00+-0.08 | a=-19.9385 beta=0.4575 sint=0.3449 | v_out100=126.2 (+H/-H=-89.2/-50.1)
+    M1_wide : 2dlnL= +11.07 dlnZ_L= -4.00 dlnZ_IS= -3.84+-0.09 | a=-19.9396 beta=0.4545 sint=0.3446 | v_out100=109.3 (+H/-H=-94.1/-53.4)
+    M1_lcdm : 2dlnL=  +6.12 dlnZ_L= +0.80 dlnZ_IS= +1.00+-0.17 | a=-19.9389 beta=0.4570 sint=0.3447 | v_out100=112.7 (+H/-H=-90.4/-50.8)
+    M2_lcdm : 2dlnL=  +6.36 dlnZ_L= +0.71 dlnZ_IS=     --      | a=-19.9389 beta=0.4570 sint=0.3447 | v_out100=113.0 (+H/-H=-90.4/-50.5)
+    M3      : 2dlnL=  +9.28 dlnZ_L= +3.59 dlnZ_IS= +3.86+-0.09 | a=-19.9410 beta=0.4410 sint=0.3458 | v_out100= 91.5 (+H/-H=-87.7/-59.4)
+    M3_a1   : 2dlnL=  +8.92 dlnZ_L= +3.75 dlnZ_IS= +3.83+-0.13 | a=-19.9491 beta=0.4432 sint=0.3455 | v_out100= 60.5 (+H/-H=-26.2/-28.3)
+    M4      : 2dlnL=  +3.66 dlnZ_L= -4.59 dlnZ_IS= -4.27+-0.09 | a=-19.9380 beta=0.4583 sint=0.3444 | v_out100=128.5 (+H/-H=-100.0/-37.0)
+
+[C] DETECTION-THRESHOLD SCAN (8 realizations/Vm, CF4 W1 N=3246, Rm=220, cz<15000, exact 1D-quadrature M3 evidence):
+  Vm=  0 km/s: dlnZ(M3) med= -0.03 [IQR  -0.28.. +0.06] | dlnZ(M1L) med= -0.38 | dlnZ(M1W) med= -7.46 | v_out100 M0->M3 med= 53.4-> 54.2 km/s
+  Vm=120 km/s: dlnZ(M3) med= +1.13 [IQR  +0.96.. +1.82] | dlnZ(M1L) med= -0.02 | dlnZ(M1W) med= -6.50 | v_out100 M0->M3 med= 83.7-> 64.6 km/s
+  Vm=180 km/s: dlnZ(M3) med= +3.86 [IQR  +2.90.. +4.68] | dlnZ(M1L) med= +0.48 | dlnZ(M1W) med= -4.61 | v_out100 M0->M3 med=108.1-> 64.1 km/s
+  Vm=240 km/s: dlnZ(M3) med= +7.38 [IQR  +5.43.. +9.05] | dlnZ(M1L) med= +1.33 | dlnZ(M1W) med= -1.62 | v_out100 M0->M3 med=136.2-> 63.8 km/s
+  Vm=300 km/s: dlnZ(M3) med=+12.02 [IQR  +9.35..+14.41] | dlnZ(M1L) med= +2.70 | dlnZ(M1W) med= +2.02 | v_out100 M0->M3 med=165.1-> 63.0 km/s
+  Vm=380 km/s: dlnZ(M3) med=+19.81 [IQR +16.74..+23.06] | dlnZ(M1L) med= +4.80 | dlnZ(M1W) med= +8.71 | v_out100 M0->M3 med=199.7-> 63.9 km/s
+
+[D] EXP 4: SUPER-SURVEY MODE ABSORPTION (Vm=250, Rm=220, CF4 W1 N=3246):
+  eta=0.00, alpha_int=1.00: |V0|=256.3 (pred 250.0) km/s | beta=0.941+-0.059 | dlnZ(M1w)= +2.95, dlnZ(M1l)= +2.37
+  eta=0.25, alpha_int=1.00: |V0|=199.0 (pred 187.5) km/s | beta=0.965+-0.059 | dlnZ(M1w)= -0.86, dlnZ(M1l)= +1.40
+  eta=0.50, alpha_int=1.00: |V0|=139.2 (pred 125.0) km/s | beta=0.982+-0.060 | dlnZ(M1w)= -4.14, dlnZ(M1l)= +0.31
+  eta=0.75, alpha_int=1.00: |V0|= 78.1 (pred  62.5) km/s | beta=0.990+-0.060 | dlnZ(M1w)= -6.45, dlnZ(M1l)= -0.21
+  eta=1.00, alpha_int=1.00: |V0|= 19.1 (pred   0.0) km/s | beta=0.991+-0.059 | dlnZ(M1w)= -7.61, dlnZ(M1l)= -0.74
+  eta=0.75, alpha_int=0.90: |V0|= 57.9 (pred  41.7) km/s | beta=1.101+-0.066 | dlnZ(M1w)= -6.71, dlnZ(M1l)= -0.38
+  eta=0.75, alpha_int=1.10: |V0|= 94.8 (pred  79.5) km/s | beta=0.899+-0.054 | dlnZ(M1w)= -5.64, dlnZ(M1l)= +0.28
+  eta=0.50, alpha_int=1.10: |V0|=150.2 (pred 136.4) km/s | beta=0.890+-0.054 | dlnZ(M1w)= -3.57, dlnZ(M1l)= +1.00

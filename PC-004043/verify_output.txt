@@ -1,31 +1,23 @@
-====================================================================================
-PC-004043 STANDALONE VERIFICATION SUITE
-====================================================================================
+==========================================================================================
+PC-004043 STANDALONE VERIFICATION SUITE (REVISED)
+==========================================================================================
 
-[1] FUNDAMENTAL IDENTITIES & PUBLISHED SMBH BENCHMARKS
+[1] FUNDAMENTAL IDENTITIES & PUBLISHED SMBH / POX 52 BENCHMARKS
   NT local norm = 0.058287, eta_inf = 0.057191
   KD18 r_hot benchmark: mdot=0.05 -> 23.56 R_g (pub: 23), mdot=0.50 -> 8.93 R_g (pub: 9)
   KD19 slim-disk onset: mdot_crit = 2.384 at r = 17.54 R_g (pub: 2.39 at 17.5)
-  Nebular gamma_nu(5695 A, 10^4 K) = 5.478e-40 erg cm^3 s^-1 Hz^-1 (O&F06 Table 4.9: 5.46e-40)
-  Pure Case-B nebular-continuum EW(Ha) ceiling = 6639 A
-  SMBH anchor (10^8 Msun, mdot=0.20): K5100=11.4, logL2keV=25.93 vs LR16=25.97 (diff=-0.04 dex)
-  Dense-BLR LOC calibration factor C_LOC = 1.258 (anchored to Greene & Ho 2005 Eq. 1 at f_c=0.30)
+  Nebular gamma_nu (10^4 K): 5695A=5.478e-40 (O&F06 Table 4.9: 5.46e-40), 5100A=4.08e-40, 6563A=7.65e-40
+  Case-B nebular continuum: lamL6563_neb/L_Ha_CaseB = 0.99 -> EW_max(CaseB) = 6639 A
+  SMBH anchor (10^8 Msun, mdot=0.20): K5100=11.4, logL2keV=25.93 vs LR17=25.97 (-0.04 dex), LR16=25.99 (-0.05 dex)
+  Dense-BLR LOC calibration factor C_LOC = 1.2583 (anchored to Greene & Ho 2005 Eq. 1 at f_c=0.30) -> EW_max(LOC) = 8354 A
   Bare NT energy conservation (10^4 Msun, mdot=0.2, r_out=1e5): rel_err = 1.7817e-04
-  POX 52 4-band SED validation (Thornton+08 Table 2 obs vs qsosed):
-    At Thornton+08 Elvis+94 L_bol (3.2e5, md=0.32): 5100A=41.20, 1495A=41.92, 2keV=41.34
-    Physical qsosed 4-band match (4.2e5, md=1.00):  5100A=41.71 (obs 41.51-41.75), 2222A=42.20 (obs 42.40), 1495A=42.42 (obs 42.56), 2keV=41.66 (obs 41.59)
-    => True EUV-integrated log(L_bol) = 43.74 vs Elvis+94 SMBH template 43.11 (bias = +0.63 dex, 4.2x!)
+  POX 52 4-band SED match (4.2e5, md=1.00): 5100A=41.71 (obs 41.51-41.75), 2222A=42.20 (obs 42.40), 1495A=42.42 (obs 42.56), 2keV=41.66 (obs 41.59)
+    => True EUV-integrated log(L_bol) = 43.74 vs Elvis+94 template 43.11 (bias = +0.63 dex, 4.2x)
 
 [2] MULTI-STATE IMBH SED & IONIZING CONTINUUM ATLAS (10^3 - 10^5 Msun vs 10^8 Msun)
   State       logM   mdot logLbol   K5100 logQ_H0 HeII/HI  NeV/HI  FeX/HI <Eion>   a_ox logL05_2
   adaf         3.0  0.001   36.80   319.2   45.90  0.3823  0.2511 0.13406  484.5  -0.65    35.78
-  adaf         3.0  0.010   38.84   171.3   48.43  0.1269  0.0684 0.03626  149.9  -0.82    37.75
-  adaf         4.0  0.001   37.80    97.1   46.90  0.3805  0.2499 0.13340  482.2  -0.70    36.78
   adaf         4.0  0.010   39.84    61.2   49.33  0.1280  0.0833 0.04447  174.4  -0.96    38.74
-  adaf         5.0  0.001   38.80    87.7   47.89  0.3804  0.2499 0.13337  482.1  -0.70    37.77
-  adaf         5.0  0.010   40.84    25.7   50.09  0.2226  0.1462 0.07805  289.4  -1.04    39.74
-  adaf         8.0  0.001   41.80    88.5   50.89  0.3804  0.2499 0.13337  482.1  -0.70    40.77
-  adaf         8.0  0.010   43.82    14.1   52.86  0.3804  0.2499 0.13337  482.1  -0.76    42.74
   qsosed       3.0  0.050   39.86   491.9   49.54  0.4957  0.2743 0.06091  127.7  -0.69    38.79
   qsosed       3.0  0.200   40.43   688.3   50.06  0.6179  0.4259 0.15871  145.8  -0.69    39.60
   qsosed       3.0  1.000   41.12  1026.0   50.62  0.6863  0.5197 0.26184  193.5  -0.57    40.61
@@ -38,98 +30,122 @@ PC-004043 STANDALONE VERIFICATION SUITE
   qsosed       8.0  0.050   44.84     8.2   54.50  0.1500  0.0703 0.02495   78.4  -1.27    43.59
   qsosed       8.0  0.200   45.42    11.4   55.44  0.0818  0.0319 0.00756   34.0  -1.42    43.86
   qsosed       8.0  1.000   46.11    17.8   56.24  0.0767  0.0226 0.00408   31.2  -1.56    44.22
-  corona_weak  3.0  0.100   40.11   552.3   49.82  0.5972  0.3986 0.13329  119.3  -1.00    39.12
-  corona_weak  3.0  1.000   41.11  1008.5   50.63  0.6876  0.5215 0.26349  189.4  -0.64    40.61
-  corona_weak  4.0  0.100   41.11   222.2   51.00  0.4776  0.2546 0.04054   77.8  -1.29    39.52
-  corona_weak  4.0  1.000   42.11   416.6   51.82  0.5973  0.3986 0.13335  119.3  -1.01    41.12
-  corona_weak  5.0  0.100   42.11    92.7   52.14  0.3278  0.1163 0.00915   53.1  -1.50    40.22
-  corona_weak  5.0  1.000   43.11   178.3   53.00  0.4777  0.2546 0.04056   77.8  -1.29    41.52
-  corona_weak  8.0  0.100   45.10     8.9   55.15  0.0365  0.0119 0.00186   24.6  -2.06    42.62
-  corona_weak  8.0  1.000   46.11    17.5   56.26  0.0641  0.0143 0.00219   29.2  -1.88    43.80
-  bare_nt      3.0  0.050   39.80   450.1   49.57  0.5617  0.3525 0.09704  102.0  -2.52    38.48
-  bare_nt      3.0  0.200   40.40   640.4   50.06  0.6248  0.4343 0.16733  133.5  -1.56    39.56
-  bare_nt      3.0  1.000   41.10   978.5   50.62  0.6859  0.5186 0.25913  184.9  -0.83    40.60
   bare_nt      4.0  0.050   40.80   179.9   50.74  0.4325  0.2063 0.02161   66.9  -5.20    38.03
   bare_nt      4.0  0.200   41.40   259.7   51.25  0.5141  0.2950 0.05965   85.9  -3.40    39.62
-  bare_nt      4.0  1.000   42.10   404.5   51.82  0.5945  0.3944 0.13055  116.5  -2.00    41.04
   bare_nt      5.0  0.050   41.79    74.5   51.88  0.2759  0.0779 0.00122   45.7 -10.09    36.16
-  bare_nt      5.0  0.200   42.40   109.2   52.40  0.3728  0.1503 0.00857   57.2  -6.81    38.71
-  bare_nt      5.0  1.000   43.10   173.2   52.99  0.4747  0.2505 0.03771   75.7  -4.22    40.88
   agnslim      3.0  3.000   41.55  1254.4   50.99  0.7118  0.5556 0.30486  228.6  -0.46    41.12
   agnslim      3.0 10.000   41.77   863.5   51.28  0.6684  0.4910 0.22786  191.1  -0.51    41.21
   agnslim      4.0  3.000   42.55   525.3   52.19  0.6286  0.4396 0.17061  142.9  -0.74    41.74
   agnslim      4.0 10.000   42.77   367.2   52.47  0.5672  0.3588 0.11349  121.2  -0.73    41.88
-  agnslim      5.0  3.000   43.55   227.7   53.37  0.5183  0.2999 0.06163   92.2  -0.95    42.31
-  agnslim      5.0 10.000   43.77   161.4   53.64  0.4371  0.2194 0.04132   79.8  -0.91    42.58
-  agnslim      8.0  3.000   46.55    22.7   56.68  0.0986  0.0275 0.00496   34.0  -1.43    44.80
-  agnslim      8.0 10.000   46.76    16.4   56.85  0.0863  0.0288 0.00647   33.6  -1.39    45.19
-  Asymptotic bare-disk K5100 vs M_BH slope (10^3 -> 10^8 Msun): -0.3178 (analytic theorem: -1/3 = -0.3333)
+  Asymptotic bare-disk K5100 vs M_BH slope (10^3 -> 10^8 Msun): -0.3178 (analytic: -1/3 = -0.3333)
   He II ionizing hardness surge Q(He+)/Q(H0): 6.16x at 10^4 (md=0.2), 8.95x at 10^3 (md=1.0)
 
 [3] THERMAL eROSITA FLOOR (L_0.5-2keV = 10^39 erg/s) vs ARCODIA+ (2024)
-  Arcodia+ (2024, arXiv:2311.16220) eRASS:4 stack of ~180 undetected variable dwarf MBHs:
-  L_0.5-2keV = (1.0 +/- 0.9)e39 erg/s (logM*=9-10), undetected below logM*=9, <4.2e38 (low-sig).
-  logM=3.0: bare-NT exceeds 10^39 erg/s for mdot >= 0.094 | at mdot=0.05: qsosed=38.79 vs bare_NT=38.48
-  logM=3.5: bare-NT exceeds 10^39 erg/s for mdot >= 0.093 | at mdot=0.05: qsosed=39.26 vs bare_NT=38.38
-  logM=4.0: bare-NT exceeds 10^39 erg/s for mdot >= 0.111 | at mdot=0.05: qsosed=39.73 vs bare_NT=38.03
-  logM=4.5: bare-NT exceeds 10^39 erg/s for mdot >= 0.155 | at mdot=0.05: qsosed=40.20 vs bare_NT=37.33
-  logM=5.0: bare-NT exceeds 10^39 erg/s for mdot >= 0.241 | at mdot=0.05: qsosed=40.68 vs bare_NT=36.16
+  logM=3.0: bare-NT >= 10^39 erg/s for mdot >= 0.094 | md=0.05: qso=38.79 bare=38.48 (d=0.32) | md=0.20: qso=39.60 bare=39.56 (d=0.04)
+  logM=3.5: bare-NT >= 10^39 erg/s for mdot >= 0.093 | md=0.05: qso=39.26 bare=38.38 (d=0.88) | md=0.20: qso=39.90 bare=39.68 (d=0.22)
+  logM=4.0: bare-NT >= 10^39 erg/s for mdot >= 0.111 | md=0.05: qso=39.73 bare=38.03 (d=1.70) | md=0.20: qso=40.26 bare=39.62 (d=0.64)
+  logM=4.5: bare-NT >= 10^39 erg/s for mdot >= 0.155 | md=0.05: qso=40.20 bare=37.33 (d=2.87) | md=0.20: qso=40.69 bare=39.33 (d=1.36)
+  logM=5.0: bare-NT >= 10^39 erg/s for mdot >= 0.241 | md=0.05: qso=40.68 bare=36.16 (d=4.52) | md=0.20: qso=41.12 bare=38.71 (d=2.41)
 
-[4] PURE DUST-INFLATED FRADO (BASKIN & LAOR 2018) AUDIT ON BENCHMARK IMBHs
-  RGG 118 (Z=0.3 Zsun)        : lam=0.0064, lam*Z=0.00191 (dust-free>0.025) | CF_BL18(dyn)=0.0027 vs req f_c=0.363 -> deficit= 135.5x
-  RGG 118 (Z=1.0 Zsun upper)  : lam=0.0064, lam*Z=0.00636 (dust-free>0.025) | CF_BL18(dyn)=0.0050 vs req f_c=0.363 -> deficit=  73.3x
-  NGC 4395 (P05, 3.6e5, Z=.5) : lam=0.0012, lam*Z=0.00060 (dust-free>0.025) | CF_BL18(dyn)=0.0049 vs req f_c=0.742 -> deficit= 150.1x
-  NGC 4395 (Woo19, 9.1e3)     : lam=0.0472, lam*Z=0.02360 (dust-free>0.025) | CF_BL18(dyn)=0.0028 vs req f_c=1.668 -> deficit= 585.9x
-  SMBH QSO (BL18 fid, Z=5)    : lam=0.1997, lam*Z=0.99833 (dust-free>0.025) | CF_BL18(dyn)=0.2492 vs req f_c=0.317 -> deficit=   1.3x
-  SMBH Sey1 (Z=1)             : lam=0.1997, lam*Z=0.19967 (dust-free>0.025) | CF_BL18(dyn)=0.1125 vs req f_c=0.317 -> deficit=   2.8x
+[4] BENCHMARK CONTRADICTION AUDIT & SUB-0.02 DISK PERSISTENCE (REQUEST 1)
+  RGG 118 (M=5.0e4, L_bol=4.0e40, lam_Edd=0.0064 < 0.02; obs L_Ha=3.5e38, L_2-10=4.0e39, FWHM=790):
+    Heavy-trunc ADAF (matched L_bol, md=0.0108, r_tr=184.6 R_g): L_Ha(fc=0.3)=4.85e+37 (7.2x low), fc_req=2.16 (>1, FAILS)
+    Heavy-trunc ADAF (md=sqrt(0.02*lam)=0.0113, L_bol=4.32e+40): L_Ha(fc=0.3)=5.45e+37
+    Untrunc bare_NT  (matched L_bol, md=0.0065): L_Ha(fc=0.3)=2.88e+38, fc_req=0.364 (<=1), FWHM(Phi20)=962 km/s
+    Mild-trunc disk+corona matching L_2-10=4.0e39: r_tr=36.6 R_g (r_tr,max=58.4 R_g for fc<=1), L_disk/L_bol=0.424, L_Ha(0.3)=1.51e+38, fc_req=0.694 (<=1)
+  Why truncated IMBH disks stay H-ionizing (at r_tr=30 R_g, mdot=0.0064):
+    T_eff(30 R_g): 5e4 Msun -> 142656 K (2.82kT=34.7 eV) | 3.6e5 Msun -> 87088 K (21.2 eV) | 1e8 Msun -> 21332 K (5.2 eV)
+  NGC 4395 (P05, 3.6e5 Msun, lam_Edd=0.0012 << 0.02; obs L_Ha=1.43-2.60e38):
+    Heavy-trunc ADAF (r_tr=422 R_g): L_Ha(0.3)=3.18e+37, fc_req(R13)=1.35 (>1, FAILS)
+    Mild-trunc r_tr=30 R_g (L_2-10=4.94e+39): fc_req(R13)=0.306, fc_req(K99)=0.556 (both <=1)
+  NGC 4395 (Woo+19, 9.1e3 Msun, obs tau=83+-14 min, obs FWHM=1003+-3 km/s):
+    Prev model at Phi=1e20 (md=0.047, Lbol=6.21e+40): R_ion=314.3 min (3.79x obs), FWHM=445.8 km/s (<500 cut!)
+    Fiber-dilution aperture bias (9.1e3 Msun, fc=0.245): EW_obs(f_fib=0.30, z~0.03)=7.8 A vs EW_obs(f_fib=0.01, D=4.4 Mpc)=218.7 A
+  Physical non-dusty BLR thresholds (Nicastro 2000 r_tr>6 & Elitzur & Ho 2009):
+    logM=3.0: Nicastro mdot_crit=0.0097 | EH09 lam_crit=8.57e-05 | BL18(Z=0.3) dust-free>0.0833
+    logM=4.0: Nicastro mdot_crit=0.0073 | EH09 lam_crit=3.98e-05 | BL18(Z=0.3) dust-free>0.0833
+    logM=5.0: Nicastro mdot_crit=0.0054 | EH09 lam_crit=1.85e-05 | BL18(Z=0.3) dust-free>0.0833
+    logM=8.0: Nicastro mdot_crit=0.0023 | EH09 lam_crit=1.85e-06 | BL18(Z=0.3) dust-free>0.0833
+    Benchmark margins vs EH09: RGG 118=274x above | NGC 4395(3.6e5)=99x | NGC 4395(9.1e3)=1150x
 
-  NGC 4395 5100 A disk consistency check (Cho+ 2020 obs lamL5100 = 5.75e39 erg/s):
-    M=9.1e3 Msun (Woo+19, md=0.047): disk=3.12e+38, disk+neb=4.24e+38 (13.6x below obs!)
-    M=3.6e5 Msun (P05/dB15, md=0.0012): bare_NT disk=3.43e+39 (1.7x of obs)
+[5] CONDITIONAL Phi_H SENSITIVITY & WOO+19 NGC 4395 LAG CALIBRATION (REQUEST 2)
+  Woo+19 (9.1e3, qsosed, Lbol=5.4e40) : R(Phi20)=288.9 min (3.48x obs) | Phi(83+-14m)=1.21e+21 [8.87e+20-1.75e+21] (log=21.08) | FWHM(f=1.075)=867, (f_Woo=0.806)=1002 km/s
+  Cho+21 (1.7e4, qsosed, Lbol=5.4e40) : R(Phi20)=188.7 min (2.27x obs) | Phi(83+-14m)=5.17e+20 [3.79e+20-7.48e+20] (log=20.71) | FWHM(f=1.075)=1186, (f_Woo=0.806)=1369 km/s
+  Cho+21 (1.7e4, qsosed, Lbol=9.9e40) : R(Phi20)=402.6 min (4.85x obs) | Phi(83+-14m)=2.35e+21 [1.72e+21-3.40e+21] (log=21.37) | FWHM(f=1.075)=1186, (f_Woo=0.806)=1369 km/s
+  P05    (3.6e5, bare_nt, 5.4e40)     : R(Phi20)=440.4 min (5.31x obs) | Phi(83+-14m)=2.82e+21 [2.06e+21-4.07e+21] (log=21.45) | FWHM(f=1.075)=5456, (f_Woo=0.806)=6301 km/s
+  NGC 4395 vs Bentz+13 & R_sub (obs tau_Ha = 83 +/- 14 min):
+    Bentz+13 at obs lamL5100=5.75e39 (Cho+20): All=266.2 min (3.21x obs, -0.51 dex), Clean+ExtCorr=249.5 min (3.01x obs, -0.48 dex)
+    Bentz+13 at model disk (disk+neb): Woo+19=53.7 (61.0) min | Cho+21=73.7 (79.3) min
+    Dust-sublimation radius R_sub(L_bol=5.4e40) = 398.6 min (4.80x obs)
 
-[5] BLR FORMATION THRESHOLDS & KINEMATIC-THERMAL PINCH-OFF MASS M_pinch
-  logM    ADAF  Nic(6)      EH09 BL18(.3) kin500_sub kin500_ion kin300_ion EW_obs_kin
-   3.0  0.0200  0.0097  8.57e-05   0.0833     0.0021     0.0025     0.0341       0.0A
-   3.5  0.0200  0.0084  5.84e-05   0.0833     0.0065     0.0079     0.0951       0.2A
-   3.8  0.0200  0.0077  4.64e-05   0.0833     0.0130     0.0258     0.1843       4.3A
-   4.0  0.0200  0.0073  3.98e-05   0.0833     0.0205     0.0341     0.2890       8.1A
-   4.3  0.0200  0.0067  3.16e-05   0.0833     0.0344     0.0587     0.5715      20.9A
-   4.6  0.0200  0.0061  2.51e-05   0.0833     0.0722     0.1089     1.1697      53.8A
-   5.0  0.0200  0.0054  1.85e-05   0.0833     0.1889     0.2613     3.0518     184.2A
-   6.0  0.0200  0.0041  8.57e-06   0.0833     2.0248     2.6720    10.0000    1842.5A
-   8.0  0.0200  0.0023  1.85e-06   0.0833    10.0000    10.0000    10.0000     826.1A
+  Conditional sensitivity to assumed BLR ionizing flux Phi_H (FWHM >= 500 km/s):
+  logPhi M_p(bnt.02) M_p(q.025) M_p(q.05) | R/Rb(M3) R/Rb(M4) R/Rb(M5) R/Rb(M8) | dM_R13(M4) dM_GH5(M4)
+   18.00        6.10       5.62      6.29 |    89.66    63.04    43.52    10.74 |      -0.90      -1.41
+   19.00        5.05       4.74      5.30 |    28.35    19.93    13.76     3.40 |      -0.39      -0.90
+   20.00        3.92       3.77      4.22 |     8.97     6.30     4.35     1.07 |      +0.13      -0.38
+   20.71        3.07       3.01      3.40 |     3.94     2.77     1.91     0.47 |      +0.50      -0.02
+   21.00        2.72       2.70      3.06 |     2.84     1.99     1.38     0.34 |      +0.64      +0.13
+   21.08        2.62       2.60      2.96 |     2.58     1.81     1.25     0.31 |      +0.69      +0.17
+   22.00        1.49       1.55      1.85 |     0.90     0.63     0.44     0.11 |      +1.16      +0.65
+  Empirical check (NGC 4395 Reines+13 Table 6): logM_R13=4.99 vs Woo+19 (3.96, +1.03 dex) & Cho+21 (4.23, +0.76 dex)
 
-  Pinch-off mass (FWHM>=500 & thin-disk mdot>=0.02): log(M_pinch/Msun) = 3.92 (R_ion) / 4.00 (R_sub)
-  Pinch-off mass (FWHM>=500 & Trump+11 mdot>=0.01):  log(M_pinch/Msun) = 3.60 (R_ion)
-  Kinematic+Host-Dilution wedge apex (FWHM>=500):    log(M_apex/Msun)  = 4.07 (EW_obs>=10 A), 4.36 (EW_obs>=25 A)
-  Published empirical floor: Wasleske & Baldassare (2024) logM >= 4.6; Guo+ (2026) only 4/1360 with logM < 5.0!
+[6] SELF-CONSISTENT DUST-INFLATED FRADO (BASKIN & LAOR 2018) AUDIT (REQUEST 3)
+  (A) Physically self-consistent cases ONLY (0 < f_c,req <= 1; matched L_bol; verified primary L_Ha):
+  Benchmark / Model                         lamEdd   lam*Z CF_BL18  fc_req  Deficit
+  SMBH QSO anchor (1e8, qsosed, Z=5)        0.2116  1.0578  0.2517   0.300     1.2x
+  SMBH Seyfert 1 (1e8, qsosed, Z=1)         0.2116  0.2116  0.1137   0.300     2.6x
+  RGG 118 (5e4, bare_nt, Z=0.3)             0.0064  0.0019  0.0027   0.364   135.7x
+  RGG 118 (5e4, bare_nt, Z=1.0 upper)       0.0064  0.0064  0.0050   0.364    73.4x
+  RGG 118 (5e4, r_tr=36.6Rg, Z=0.3)         0.0064  0.0019  0.0027   0.694   258.6x
+  RGG 118 (5e4, r_tr=36.6Rg, Z=1.0)         0.0064  0.0064  0.0050   0.694   139.9x
+  RGG 118 (K_X=30, 1.2e41, bare_nt, Z=.3)   0.0191  0.0057  0.0033   0.136    41.5x
+  RGG 118 (K_X=48, 1.9e41, qsosed, Z=.3)    0.0302  0.0091  0.0036   0.237    66.8x
+  NGC 4395 Woo19 (9.1e3, qsosed, R13 Ha)    0.0472  0.0236  0.0028   0.245    86.2x
+  NGC 4395 Woo19 (9.1e3, qsosed, K99 Ha)    0.0472  0.0236  0.0028   0.446   156.7x
+  NGC 4395 Cho21 (1.7e4, qsosed, R13 Ha)    0.0253  0.0126  0.0031   0.575   183.9x
+  NGC 4395 Cho21 (1.7e4, 9.9e40, K99 Ha)    0.0463  0.0232  0.0035   0.230    65.9x
+  NGC 4395 P05 (3.6e5, bare_nt, R13 Ha)     0.0012  0.0006  0.0049   0.106    21.4x
+  NGC 4395 P05 (3.6e5, bare_nt, K99 Ha)     0.0012  0.0006  0.0049   0.192    38.8x
+  NGC 4395 P05 (3.6e5, r_tr=30Rg, R13)      0.0012  0.0006  0.0049   0.306    61.9x
+  NGC 4395 P05 (3.6e5, r_tr=30Rg, K99)      0.0012  0.0006  0.0049   0.556   112.5x
 
-[6] BROAD H-ALPHA EWs, NEBULAR CROSSOVER & SMBH DIAGNOSTIC BIAS AUDIT (qsosed)
-  logM  mdot  K5100 L65n/d  EW_dsk  EW_d+n EW_FRD EW_obs Ri/Rbz  dM_R13  dM_FRD  dM_GH5  d_aox
-   3.0  0.05  491.9   1.72   14369    5283   52.2    3.8   8.33   +0.18   -0.97   -0.47  -0.26
-   3.0  0.20  688.3   2.07   17334    5637   79.7   12.7   8.97   +0.15   -0.94   -0.45  -0.20
-   3.0  1.00 1026.0   2.29   19107    5813  116.2   46.3   9.17   +0.13   -0.91   -0.44  -0.02
-   4.0  0.05  195.5   0.91    7613    3983   59.1   12.6   5.55   +0.15   -0.84   -0.40  -0.22
-   4.0  0.20  278.7   1.22   10193    4591   99.9   45.3   6.30   +0.13   -0.81   -0.38  -0.20
-   4.0  1.00  423.7   1.42   11889    4906  153.8  169.1   6.64   +0.10   -0.78   -0.36  -0.13
-   4.6  0.05  114.4   0.60    5038    3143   61.6   24.5   4.29   +0.14   -0.75   -0.36  -0.19
-   4.6  0.20  164.8   0.87    7255    3883  112.0   92.9   5.06   +0.12   -0.73   -0.34  -0.18
-   4.6  1.00  253.5   1.06    8896    4308  180.9  348.4   5.47   +0.09   -0.70   -0.32  -0.16
-   5.0  0.05   80.7   0.45    3753    2590   62.2   37.0   3.58   +0.14   -0.70   -0.33  -0.16
-   5.0  0.20  117.0   0.69    5735    3401  119.8  146.2   4.35   +0.11   -0.68   -0.31  -0.16
-   5.0  1.00  181.3   0.87    7264    3886  199.7  537.6   4.78   +0.08   -0.65   -0.29  -0.15
-   6.0  0.05   34.9   0.19    1628    1362  105.9   87.8   2.18   +0.12   -0.44   -0.27  -0.10
-   6.0  0.20   51.2   0.36    3042    2230  246.9  383.0   2.93   +0.09   -0.42   -0.25  -0.12
-   6.0  1.00   80.5   0.51    4272    2827  449.4 1191.9   3.38   +0.06   -0.39   -0.22  -0.14
-   8.0  0.05    8.2   0.02     178     174   52.8  107.1   0.63   +0.10   -0.14   -0.15  +0.06
-   8.0  0.20   11.4   0.07     554     520  205.0  426.2   1.07   +0.06   -0.14   -0.12  -0.01
-   8.0  1.00   17.8   0.14    1134     998  532.9  936.9   1.48   +0.02   -0.12   -0.09  -0.09
+  (B) Explicitly excluded inconsistent cases (ionizing-continuum shortfall f_c,req > 1; NOT quoted as FRADO deficits):
+    EXCLUDED: RGG 118 heavy-trunc ADAF (r_tr=184 Rg)             -> fc_req = 2.16 (> 1, ionizing shortfall / state mismatch)
+    EXCLUDED: NGC 4395 P05 heavy-trunc ADAF (R13 Ha)             -> fc_req = 1.35 (> 1, ionizing shortfall / state mismatch)
+    EXCLUDED: NGC 4395 P05 heavy-trunc ADAF (K99 Ha)             -> fc_req = 2.45 (> 1, ionizing shortfall / state mismatch)
+    EXCLUDED: NGC 4395 Cho21 (5.4e40 qsosed + K99 high-state)    -> fc_req = 1.05 (> 1, ionizing shortfall / state mismatch)
 
-  BLR nebular-continuum overtaking mass (L65_neb = L65_disk at md=0.2, fc=0.3): log(M_neb/Msun) = 4.35
-  L_bol/L_Ha log10 span across 10^5-10^8 Msun & mdot=0.05-10 (fixed fc=0.4): 0.47 dex (Plat+26 fixed-Z: ~0.4 dex!)
+  (C) NGC 4395 5100 A optical continuum budget vs Cho+20 obs lamL5100 = 5.75e39 erg/s:
+    Woo+19 (9.1e3, qsosed)  : disk=2.85e+38, neb(fc=0.25)=7.71e+37, tot=3.62e+38 (15.9x below obs)
+    Cho+21 (1.7e4, qsosed)  : disk=5.16e+38, neb(fc=0.57)=7.71e+37, tot=5.93e+38 (9.7x below obs)
+    P05 (3.6e5, bare_nt)    : disk=3.50e+39, neb(fc=0.11)=7.71e+37, tot=3.58e+39 (1.6x below obs)
 
-[7] STATISTICAL AUDIT OF WASLESKE & BALDASSARE (2024, arXiv:2405.20312; N=733)
-  Broad-line fraction: 25/733 (3.41% all; 3.71% of 674 spectra), all M_BH >= 10^4.6 Msun.
+[7] BROAD H-ALPHA EWs, NEBULAR CROSSOVER & CONDITIONAL SMBH DIAGNOSTIC AUDIT (qsosed)
+  logM  mdot  K5100 L65n/d EW_dsk EW_d+n EW_FRD EW_obs | Ri/Rb(20) Ri/Rb(cal) dR13(20) dR13(cal) dR13_FRD dGH5(20) daox17
+   3.0  0.05  491.9   1.72  14369   5283   52.2    3.8 |      8.33       2.39    +0.18     +0.73    -0.97    -0.47  -0.26
+   3.0  0.20  688.3   2.07  17334   5637   79.7   12.7 |      8.97       2.58    +0.15     +0.71    -0.94    -0.45  -0.20
+   3.0  1.00 1026.0   2.29  19107   5813  116.2   46.3 |      9.17       2.63    +0.13     +0.68    -0.91    -0.44  -0.02
+   4.0  0.05  195.5   0.91   7613   3983   59.1   12.6 |      5.55       1.59    +0.15     +0.71    -0.84    -0.40  -0.22
+   4.0  0.20  278.7   1.22  10193   4591   99.9   45.3 |      6.30       1.81    +0.13     +0.69    -0.81    -0.38  -0.20
+   4.0  1.00  423.7   1.42  11889   4906  153.8  169.1 |      6.64       1.91    +0.10     +0.66    -0.78    -0.36  -0.13
+   4.6  0.05  114.4   0.60   5038   3143   61.6   24.5 |      4.29       1.23    +0.14     +0.70    -0.75    -0.36  -0.19
+   4.6  0.20  164.8   0.87   7255   3883  112.0   92.9 |      5.06       1.45    +0.12     +0.67    -0.73    -0.34  -0.18
+   4.6  1.00  253.5   1.06   8896   4308  180.9  348.4 |      5.47       1.57    +0.09     +0.65    -0.70    -0.32  -0.16
+   5.0  0.05   80.7   0.45   3753   2590   62.2   37.0 |      3.58       1.03    +0.14     +0.69    -0.70    -0.33  -0.16
+   5.0  0.20  117.0   0.69   5735   3401  119.8  146.2 |      4.35       1.25    +0.11     +0.67    -0.68    -0.31  -0.16
+   5.0  1.00  181.3   0.87   7264   3886  199.7  537.6 |      4.78       1.37    +0.08     +0.64    -0.65    -0.29  -0.15
+   6.0  0.05   34.9   0.19   1628   1362  105.9   87.8 |      2.18       0.63    +0.12     +0.68    -0.44    -0.27  -0.10
+   6.0  0.20   51.2   0.36   3042   2230  246.9  383.0 |      2.93       0.84    +0.09     +0.65    -0.42    -0.25  -0.12
+   6.0  1.00   80.5   0.51   4272   2827  449.4 1191.9 |      3.38       0.97    +0.06     +0.62    -0.39    -0.22  -0.14
+   8.0  0.05    8.2   0.02    178    174   52.8  107.1 |      0.63       0.18    +0.10     +0.66    -0.14    -0.15  +0.06
+   8.0  0.20   11.4   0.07    554    520  205.0  426.2 |      1.07       0.31    +0.06     +0.62    -0.14    -0.12  -0.01
+   8.0  1.00   17.8   0.14   1134    998  532.9  936.9 |      1.48       0.43    +0.02     +0.58    -0.12    -0.09  -0.09
+
+  BLR nebular-continuum overtaking mass (L65_neb=L65_disk at md=0.2, fc=0.3): log(M_neb/Msun) = 4.35
+  L_bol/L_Ha log10 span across 10^5-10^8 Msun & mdot=0.05-10 (fixed fc=0.4): 0.47 dex (Plat+26: ~0.4 dex)
+
+[8] STATISTICAL AUDIT OF WASLESKE & BALDASSARE (2024, arXiv:2405.20312; N=733)
+  Broad-line fraction: 25/733 (3.41% all; 3.71% of 674 spectra), empirical logM >= 4.6.
   BPT (AGN+Comp)    : total=268 (36.6%) | BL=20/25 (80.0%) vs non-BL=248/708 (35.0%) | OR= 7.42, p=8.13e-06
   [O I] (Sey+LIN)   : total=306 (41.7%) | BL=21/25 (84.0%) vs non-BL=285/708 (40.3%) | OR= 7.79, p=1.42e-05
   [S II] (Sey+LIN)  : total=351 (47.9%) | BL=18/25 (72.0%) vs non-BL=333/708 (47.0%) | OR= 2.90, p=1.50e-02
@@ -139,6 +155,6 @@ PC-004043 STANDALONE VERIFICATION SUITE
   Variability       : total=155 (21.1%) | BL= 3/25 (12.0%) vs non-BL=152/708 (21.5%) | OR= 0.50, p=3.25e-01
   He II vs BPT McNemar test: HeII-only=146 vs BPT-only=53 -> chi2=43.46, p=4.32e-11
 
-====================================================================================
-ALL VERIFICATION ASSERTIONS PASSED in 2.65 s.
-====================================================================================
+==========================================================================================
+ALL VERIFICATION ASSERTIONS PASSED in 2.03 s.
+==========================================================================================

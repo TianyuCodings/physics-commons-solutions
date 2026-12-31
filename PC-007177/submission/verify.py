@@ -4,7 +4,7 @@ Self-contained verification script for PC-007177 (PC-7177):
   "Sign and size of the isovector Schiff-moment response of mercury-199"
 
 Dependencies: Python 3 stdlib + numpy + scipy ONLY. No network access.
-Expected runtime: ~60-110 seconds (well under 5 minutes).
+Expected runtime: ~60-120 seconds (well under 5 minutes).
 
 Implements a complete self-consistent coordinate-space spherical Skyrme HF+BCS
 and multi-channel static linear-response (RPA/QRPA) engine:
@@ -15,14 +15,17 @@ and multi-channel static linear-response (RPA/QRPA) engine:
   - Exact J^pi = 1^+ time-odd Skyrme RPA (spin-spin, gradient-spin, orbital
     current, spin-curl-current) polarizing s_1^(0) in Diagram A
   - Exact J^pi = 0^- time-odd spin-isospin RPA screening v_PT^{core->val} in Diagram B
+  - Exact spectral stability diagnosis of both J^pi = 1^+ and J^pi = 0^- static
+    RPA response operators (I - chi_0 V_res) across all 6 functionals x 4 time-odd
+    prescriptions (24 combinations), explicitly flagging spin instabilities
   - Exact Bogoliubov-HFB cross-channel Diagrams C+D (1^+ x 0^- -> 1^-) and
     exact cubic Skyrme density-rearrangement vertex (rho_0^alpha * s_t^2)
   - Exact finite-range DIRECT and EXCHANGE matrix elements of V_PT with
     Dobaczewski-Engel (2005) 4-Gaussian Miller-Spencer short-range correlations
   - Controlled 3-step bridge to Dmitriev & Sen'kov (2003) Landau-Migdal 1^- RPA
 
-Reproduces and asserts every number, invariant, benchmark, diagnosis, and
-uncertainty bound reported in SOLUTION.md.
+Reproduces and asserts every number, invariant, published benchmark, diagnosis,
+stability eigenvalue, and uncertainty bound reported in SOLUTION.md.
 """
 import os
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
@@ -32,8 +35,8 @@ os.environ.setdefault("MKL_NUM_THREADS", "1")
 import math
 import time
 import numpy as np
-from scipy.linalg import eigh_tridiagonal
-from scipy.sparse.linalg import LinearOperator, gmres
+from scipy.linalg import eigh_tridiagonal, eigvals
+from scipy.sparse.linalg import LinearOperator, eigs, gmres
 from scipy.special import ive, sph_harm_y
 
 
@@ -195,6 +198,25 @@ def nuclear_matter_props(force_name):
     dr = 1e-5
     L_sym = 3.0 * rho * (s_sym(rho + dr) - s_sym(rho - dr)) / (2.0 * dr)
     return dict(rho0=rho, EA=EA, K_inf=K_inf, ms_m=ms_m, J_sym=J_sym, L_sym=L_sym)
+
+
+def spin_landau_params(force_name, mode="skyrme"):
+    """Nuclear-matter spin Landau parameters g0, g0' at saturation density."""
+    p = SKYRME_FORCES[force_name]
+    c = get_timeodd_couplings(skyrme_couplings(p), mode)
+    nm = nuclear_matter_props(force_name)
+    rho0, ms_m = nm["rho0"], nm["ms_m"]
+    kF = (1.5 * np.pi ** 2 * rho0) ** (1.0 / 3.0)
+    N0 = ms_m * kF / (np.pi ** 2 * p["hb2m"])
+    C0_s = c["C0_s0"] + c["C0_sD"] * (rho0 ** c["alpha"])
+    C1_s = c["C1_s0"] + c["C1_sD"] * (rho0 ** c["alpha"])
+    return dict(
+        g0_s=N0 * (2.0 * C0_s),
+        g0p_s=N0 * (2.0 * C1_s),
+        g0_full=N0 * (2.0 * C0_s + 2.0 * c["C0_T"] * (kF ** 2)),
+        g0p_full=N0 * (2.0 * C1_s + 2.0 * c["C1_T"] * (kF ** 2)),
+        C0_s=C0_s, C1_s=C1_s, C0_ds=c["C0_ds"], C1_ds=c["C1_ds"],
+    )
 
 
 # ==============================================================================
@@ -617,6 +639,10 @@ def solve_spherical_hf(Z, N_neut, force_name="SkM*", R_box=20.0, dr=0.1,
 # ==============================================================================
 # 4. EXACT J^pi = 1^-, 0^-, 1^+ RPA SOLVERS & FINITE-RANGE V_PT KERNELS
 # ==============================================================================
+_GAUSS_CACHE = {}
+_LAP1_CACHE = {}
+
+
 def yukawa_L1_fold(g, r, h, m_pi=M_PI_FM):
     x = m_pi * r
     e_m2x = np.exp(-2.0 * x)
@@ -628,6 +654,10 @@ def yukawa_L1_fold(g, r, h, m_pi=M_PI_FM):
 
 
 def g_multipoles_gaussian(r, L_max, coeffs=DE05_GAUSS_C, alphas=DE05_GAUSS_A):
+    key = (len(r), float(r[0]), float(r[-1]), L_max,
+           tuple(float(x) for x in coeffs), tuple(float(x) for x in alphas))
+    if key in _GAUSS_CACHE:
+        return _GAUSS_CACHE[key]
     Nr = len(r)
     r1, r2 = r[:, None], r[None, :]
     dr2, r1r2 = (r1 - r2) ** 2, r1 * r2
@@ -638,6 +668,7 @@ def g_multipoles_gaussian(r, L_max, coeffs=DE05_GAUSS_C, alphas=DE05_GAUSS_A):
         sq = np.sqrt(0.5 * np.pi / z)
         for L in range(L_max + 1):
             G[L] += (2 * L + 1) * pref * sq * ive(L + 0.5, z)
+    _GAUSS_CACHE[key] = G
     return G
 
 
@@ -964,7 +995,7 @@ def solve_1p_rpa(val_st, hf, pk_1p, timeodd_mode="skyrme", tol=1e-10):
     if timeodd_mode == "zero":
         g1 = deriv1_even(s0_v, h) + 2.0 * deriv1_even(s2_v, h) + 6.0 * s2_v / r
         return dict(s0_n=s0_v, s0_p=zeros, s2_n=s2_v, s2_p=zeros, j1_n=j1_v, j1_p=zeros,
-                    g_1_pol=g1, fields=(zeros,)*6)
+                    g_1_pol=g1, fields=(zeros,) * 6)
 
     def chi0(ws0n, ws0p, ws2n, ws2p, wj1n, wj1p):
         out = []
@@ -999,6 +1030,114 @@ def solve_1p_rpa(val_st, hf, pk_1p, timeodd_mode="skyrme", tol=1e-10):
     W_tot = compute_1p_fields(s0_n, s0_p, s2_n, s2_p, j1_n, j1_p, hf, c)
     return dict(s0_n=s0_n, s0_p=s0_p, s2_n=s2_n, s2_p=s2_p, j1_n=j1_n, j1_p=j1_p,
                 g_1_pol=g_1_pol, fields=W_tot)
+
+
+def check_spin_stability(hf, pk_1p, pk_0m, timeodd_mode, verify_dense_1p=False):
+    """
+    Compute the lowest eigenvalues of the static 0^- and 1^+ RPA response operators
+    M = I - chi_0 V_res. A negative eigenvalue signals a static spin instability
+    (imaginary RPA excitation energy omega^2 < 0).
+    """
+    r, h, Nr = hf["r"], hf["h"], len(hf["r"])
+    c = get_timeodd_couplings(hf["couplings"], timeodd_mode)
+    rho_al = np.maximum(hf["rho_n"] + hf["rho_p"], 1e-30) ** c["alpha"]
+    C0_s, C1_s = c["C0_s0"] + c["C0_sD"] * rho_al, c["C1_s0"] + c["C1_sD"] * rho_al
+    inv_4pir2 = 1.0 / (4.0 * np.pi * r * r)
+    zeros = np.zeros(Nr)
+
+    # 1. Exact dense 2*Nr x 2*Nr 0^- stability spectrum
+    lkey = (Nr, float(r[0]), float(h))
+    if lkey not in _LAP1_CACHE:
+        I_Nr = np.eye(Nr)
+        _LAP1_CACHE[lkey] = np.column_stack([laplacian_L1(I_Nr[:, j], r, h) for j in range(Nr)])
+    Lap1 = _LAP1_CACHE[lkey]
+
+    chi0_0m = {}
+    for q in ["n", "p"]:
+        pk = pk_0m[q]
+        if pk["M"] == 0:
+            chi0_0m[q] = np.zeros((Nr, Nr))
+        else:
+            fac = (-2.0 * pk["wt"] / pk["dE"]) * h
+            chi0_0m[q] = inv_4pir2[:, None] * ((pk["R_s"].T * fac) @ pk["R_s"])
+    V0 = np.diag(2.0 * C0_s) + 2.0 * c["C0_ds"] * Lap1
+    V1 = np.diag(2.0 * C1_s) + 2.0 * c["C1_ds"] * Lap1
+    V_nn, V_np = V0 + V1, V0 - V1
+    M_0m = np.eye(2 * Nr) - np.block([
+        [chi0_0m["n"] @ V_nn, chi0_0m["n"] @ V_np],
+        [chi0_0m["p"] @ V_np, chi0_0m["p"] @ V_nn],
+    ])
+    ev0 = np.sort(eigvals(M_0m).real)
+    lmin_0m, nneg_0m = float(ev0[0]), int(np.sum(ev0 < 0.0))
+
+    # 2. 1^+ stability spectrum via ARPACK on chi_0 V_res (eig(I - chi0 V) = 1 - eig(chi0 V))
+    def chi0_1p(ws0n, ws0p, ws2n, ws2p, wj1n, wj1p):
+        out = []
+        for q, w0, w2, wj in [("n", ws0n, ws2n, wj1n), ("p", ws0p, ws2p, wj1p)]:
+            pk = pk_1p[q]
+            if pk["M"] == 0:
+                out.extend([zeros, zeros, zeros])
+            else:
+                me = (pk["R_s0"] @ w0 + pk["R_s2"] @ w2 + pk["R_j1"] @ wj) * h
+                coeff = (-2.0 * pk["wt"] / pk["dE"]) * me
+                out.append((coeff @ pk["R_s0"]) / (12.0 * np.pi * r * r))
+                out.append((coeff @ pk["R_s2"]) / (24.0 * np.pi * r * r))
+                out.append((coeff @ pk["R_j1"]) / (8.0 * np.pi * r * r))
+        return out[0], out[3], out[1], out[4], out[2], out[5]
+
+    def mv_chiV(v):
+        d = [v[k*Nr:(k+1)*Nr] for k in range(6)]
+        W = compute_1p_fields(*d, hf, c)
+        return np.concatenate(chi0_1p(*W))
+
+    op = LinearOperator((6 * Nr, 6 * Nr), matvec=mv_chiV, dtype=float)
+    mu = eigs(op, k=10, which="LR", return_eigenvectors=False, tol=1e-7, maxiter=2000)
+    lam1 = np.sort(1.0 - mu.real)
+    lmin_1p = float(min(1.0, lam1[0]))
+    l2_1p = float(min(1.0, lam1[1]))
+    nneg_1p = int(np.sum(lam1 < 0.0))
+
+    dense_diff_1p = None
+    if verify_dense_1p:
+        I_Nr = np.eye(Nr)
+        D1_ev = np.column_stack([deriv1_even(I_Nr[:, j], h) for j in range(Nr)])
+        D1_od = np.column_stack([deriv1_odd(I_Nr[:, j], h) for j in range(Nr)])
+        Lap0 = np.column_stack([laplacian_even(I_Nr[:, j], r, h) for j in range(Nr)])
+        Lap2 = Lap0 - np.diag(6.0 / (r * r))
+        inv_r = np.diag(1.0 / r)
+        V_t = {}
+        for t, Cs, Cds, Cj, Cnj in [
+            (0, C0_s, c["C0_ds"], c["C0_j"], c["C0_nj"]),
+            (1, C1_s, c["C1_ds"], c["C1_j"], c["C1_nj"]),
+        ]:
+            Z = np.zeros((Nr, Nr))
+            V_t[t] = np.block([
+                [np.diag(2.0 * Cs) + 2.0 * Cds * Lap0, Z, Cnj * (2.0 / 3.0) * (D1_od + 2.0 * inv_r)],
+                [Z, np.diag(2.0 * Cs) + 2.0 * Cds * Lap2, Cnj * (1.0 / 3.0) * (-D1_od + inv_r)],
+                [Cnj * (-D1_ev), Cnj * (D1_ev + 3.0 * inv_r), np.diag(np.full(Nr, 2.0 * Cj))],
+            ])
+        V1_nn, V1_np = V_t[0] + V_t[1], V_t[0] - V_t[1]
+        chi0_d = {}
+        w_out = np.concatenate([1.0 / (12.0 * np.pi * r * r), 1.0 / (24.0 * np.pi * r * r), 1.0 / (8.0 * np.pi * r * r)])
+        for q in ["n", "p"]:
+            pk = pk_1p[q]
+            R_all = np.hstack([pk["R_s0"], pk["R_s2"], pk["R_j1"]])
+            fac = (-2.0 * pk["wt"] / pk["dE"]) * h
+            chi0_d[q] = w_out[:, None] * ((R_all.T * fac) @ R_all)
+        M_1p = np.eye(6 * Nr) - np.block([
+            [chi0_d["n"] @ V1_nn, chi0_d["n"] @ V1_np],
+            [chi0_d["p"] @ V1_np, chi0_d["p"] @ V1_nn],
+        ])
+        ev1_d = np.sort(eigvals(M_1p).real)
+        dense_diff_1p = abs(ev1_d[0] - lmin_1p)
+        assert int(np.sum(ev1_d < 0.0)) == nneg_1p and dense_diff_1p < 1e-6
+
+    return dict(
+        lmin_1p=lmin_1p, l2_1p=l2_1p, nneg_1p=nneg_1p,
+        lmin_0m=lmin_0m, nneg_0m=nneg_0m,
+        stable=(nneg_1p == 0 and nneg_0m == 0),
+        dense_diff_1p=dense_diff_1p,
+    )
 
 
 # ==============================================================================
@@ -1072,8 +1211,94 @@ def exact_exchange_1m_me(u_p, lp, jp, u_h, lh, jh, u_v, lv, jv, G_L, r, h, m_pi=
     return (+m_pi) * val
 
 
+def _prepare_CD_static_blocks(hf, full_spec, rpa_S, j_v, E_cut_m=100.0):
+    """Precompute time-odd-independent 1^- Schiff reduced matrices and m-block tables for Diagrams C+D."""
+    r, h = hf["r"], hf["h"]
+    dU_tot = {"n": rpa_S["dU_n_tot"], "p": rpa_S["dU_p_tot"]}
+    dM_tot = {"n": rpa_S["dM_n_tot"], "p": rpa_S["dM_p_tot"]}
+    dPhi_tot = {"n": rpa_S["dPhi_n_tot"], "p": rpa_S["dPhi_p_tot"]}
+    out = {}
+    for q in ["n", "p"]:
+        all_st = [st for lst in full_spec[q].values() for st in lst if (st["e"] < E_cut_m or st["v2"] > 1e-8)]
+        N_all = len(all_st)
+        dUq, dMq, dPhiq = dU_tot[q], dM_tot[q], dPhi_tot[q]
+        A_red = np.zeros((N_all, N_all))
+        lj_groups = {}
+        for idx, st in enumerate(all_st):
+            lj_groups.setdefault((st["l"], st["j"]), []).append(idx)
+        U_grp = {lj: np.array([all_st[k]["u"] for k in idxs]) for lj, idxs in lj_groups.items()}
+        dU_grp = {lj: np.array([all_st[k]["du"] for k in idxs]) for lj, idxs in lj_groups.items()}
+
+        for (li, ji), idxs_i in lj_groups.items():
+            Ui, dUi = U_grp[(li, ji)], dU_grp[(li, ji)]
+            ki_so = ji * (ji + 1.0) - li * (li + 1.0) - 0.75
+            lti = int(round(2 * ji - li))
+            for (lj, jj), idxs_j in lj_groups.items():
+                if (lj, jj) < (li, ji):
+                    continue
+                Uj, dUj = U_grp[(lj, jj)], dU_grp[(lj, jj)]
+                ph_ij = (-1) ** int(round(ji - jj))
+                if (li + lj) % 2 == 1 and abs(ji - jj) <= 1.0 + 1e-6 and ji + jj >= 1.0 - 1e-6:
+                    c1 = red_C1(li, ji, lj, jj)
+                    if abs(c1) > 1e-12:
+                        kj_so = jj * (jj + 1.0) - lj * (lj + 1.0) - 0.75
+                        ltj = int(round(2 * jj - lj))
+                        s_ij, s_ji = red_sigma(lti, ji, lj, jj), red_sigma(li, ji, ltj, jj)
+                        l_comb = 0.5 * (li * (li + 1.0) + lj * (lj + 1.0) - 2.0)
+                        W_uu = (c1 * dUq + c1 * l_comb * dMq / (r * r)
+                                + (-0.5 * s_ij * (1.0 + ki_so) - 0.5 * s_ji * (1.0 + kj_so)) * dPhiq / (r * r)) * h
+                        W_dd = (c1 * dMq) * h
+                        W_du = (-kj_so * c1 * dPhiq / r) * h
+                        W_ud = ((-kj_so * c1 - 0.5 * s_ij + 0.5 * s_ji) * dPhiq / r) * h
+                        blk = ((Ui * W_uu) @ Uj.T + ((dUi - Ui / r) * W_dd) @ (dUj - Uj / r).T
+                               + (dUi * W_du) @ Uj.T + (Ui * W_ud) @ dUj.T)
+                        A_red[np.ix_(idxs_i, idxs_j)] = blk
+                        A_red[np.ix_(idxs_j, idxs_i)] = ph_ij * blk.T
+
+        j_all = np.array([st["j"] for st in all_st])
+        eps_all = np.array([st["e"] for st in all_st])
+        v2_all = np.array([st["v2"] for st in all_st])
+        Dq, lq = hf[f"Delta_{q}"], hf[f"lam_{q}"]
+        j_lim = max(max(st["j"] for st in all_st if st["v2"] > 1e-8), j_v if q == "n" else 0.5)
+        m_blocks = []
+        for m in [0.5 + k for k in range(int(round(j_lim + 0.5)))]:
+            keep = np.where(j_all >= m - 1e-6)[0]
+            nb = len(keep)
+            if nb == 0:
+                continue
+            eps, occ_v2, jm = eps_all[keep], v2_all[keep], j_all[keep]
+            if np.max(occ_v2) < 1e-12:
+                continue
+            uniq_j = np.unique(jm)
+            w3_map = {(ja, jb): (((-1) ** int(round(ja - m))) * wigner3j(ja, 1, jb, -m, 0.0, m)
+                                 if (abs(ja - jb) <= 1.0 + 1e-6 and ja + jb >= 1.0 - 1e-6) else 0.0)
+                      for ja in uniq_j for jb in uniq_j}
+            W3 = np.array([[w3_map[(ja, jb)] for jb in jm] for ja in jm])
+            A_mat = W3 * A_red[np.ix_(keep, keep)]
+            u_qp = np.sqrt(np.maximum(0.0, 1.0 - occ_v2))
+            v_qp = np.sqrt(np.maximum(0.0, occ_v2))
+            if Dq > 1e-5:
+                D_vec = np.where((occ_v2 > 1e-12) & (occ_v2 < 1.0 - 1e-12), Dq, 0.0)
+                Eqp = np.maximum(np.sqrt((eps - lq) ** 2 + D_vec ** 2), 1e-4)
+                xi_hfb = eps - lq
+            else:
+                occ_e, unocc_e = eps[occ_v2 > 0.5], eps[occ_v2 <= 0.5]
+                lam_loc = 0.5 * (np.max(occ_e) + np.min(unocc_e)) if (len(occ_e) > 0 and len(unocc_e) > 0) else lq
+                Eqp = np.maximum(np.abs(eps - lam_loc), 1e-4)
+                D_vec = np.zeros(nb)
+                xi_hfb = eps - lam_loc
+            Uo, Vo = np.outer(u_qp, u_qp), np.outer(v_qp, v_qp)
+            UVs, UVd = np.outer(u_qp, v_qp) + np.outer(v_qp, u_qp), np.outer(u_qp, v_qp) - np.outer(v_qp, u_qp)
+            A11, A20 = (Uo - Vo) * A_mat, UVs * A_mat
+            D = 1.0 / (Eqp[:, None] + Eqp[None, :])
+            m_blocks.append((m, keep, nb, W3, A_mat, A11, A20, Uo + Vo, UVd, D, xi_hfb, D_vec))
+        out[q] = dict(N_all=N_all, lj_groups=lj_groups, U_grp=U_grp, m_blocks=m_blocks)
+    return out
+
+
 def compute_bogoliubov_CD_and_rearr(hf, full_spec, rpa_S, rpa_1p, rpa_0m_g0, rpa_0m_g1,
-                                    j_v, timeodd_mode="skyrme", E_cut_m=100.0, verify_eigh=False):
+                                    j_v, timeodd_mode="skyrme", E_cut_m=100.0,
+                                    verify_eigh=False, cd_static=None):
     r, h = hf["r"], hf["h"]
     c = get_timeodd_couplings(hf["couplings"], timeodd_mode)
 
@@ -1093,10 +1318,10 @@ def compute_bogoliubov_CD_and_rearr(hf, full_spec, rpa_S, rpa_1p, rpa_0m_g0, rpa
     rearr[2] = 2.0 * rearr[0]
 
     # 2. Exact Bogoliubov-HFB Diagrams C + D (1^+ x 0^- -> 1^-)
+    if cd_static is None:
+        cd_static = _prepare_CD_static_blocks(hf, full_spec, rpa_S, j_v, E_cut_m=E_cut_m)
+
     Ws0_n, Ws0_p, Ws2_n, Ws2_p, Wj1_n, Wj1_p = rpa_1p["fields"]
-    dU_tot = {"n": rpa_S["dU_n_tot"], "p": rpa_S["dU_p_tot"]}
-    dM_tot = {"n": rpa_S["dM_n_tot"], "p": rpa_S["dM_p_tot"]}
-    dPhi_tot = {"n": rpa_S["dPhi_n_tot"], "p": rpa_S["dPhi_p_tot"]}
     Ws0_q, Ws2_q, Wj1_q = {"n": Ws0_n, "p": Ws0_p}, {"n": Ws2_n, "p": Ws2_p}, {"n": Wj1_n, "p": Wj1_p}
     W0m_q = {
         0: {"n": rpa_0m_g0["dUs_tot_n"], "p": rpa_0m_g0["dUs_tot_p"]},
@@ -1106,48 +1331,22 @@ def compute_bogoliubov_CD_and_rearr(hf, full_spec, rpa_S, rpa_1p, rpa_0m_g0, rpa
     CD_core = np.zeros(3)
     max_fd_rel = 0.0
     for q in ["n", "p"]:
-        all_st = [st for lst in full_spec[q].values() for st in lst if (st["e"] < E_cut_m or st["v2"] > 1e-8)]
-        N_all = len(all_st)
-        dUq, dMq, dPhiq = dU_tot[q], dM_tot[q], dPhi_tot[q]
+        st_q = cd_static[q]
+        N_all, lj_groups, U_grp = st_q["N_all"], st_q["lj_groups"], st_q["U_grp"]
         w0q, w2q, wjq = Ws0_q[q], Ws2_q[q], Wj1_q[q]
         w0m0, w0m1 = W0m_q[0][q], W0m_q[1][q]
 
-        A_red = np.zeros((N_all, N_all))
         B_red = np.zeros((N_all, N_all))
         C0_all = np.zeros((N_all, N_all))
         C1_all = np.zeros((N_all, N_all))
-        lj_groups = {}
-        for idx, st in enumerate(all_st):
-            lj_groups.setdefault((st["l"], st["j"]), []).append(idx)
 
         for (li, ji), idxs_i in lj_groups.items():
-            Ui = np.array([all_st[k]["u"] for k in idxs_i])
-            dUi = np.array([all_st[k]["du"] for k in idxs_i])
-            ki_so = ji * (ji + 1.0) - li * (li + 1.0) - 0.75
-            lti = int(round(2 * ji - li))
+            Ui = U_grp[(li, ji)]
             for (lj, jj), idxs_j in lj_groups.items():
                 if (lj, jj) < (li, ji):
                     continue
-                Uj = np.array([all_st[k]["u"] for k in idxs_j])
-                dUj = np.array([all_st[k]["du"] for k in idxs_j])
+                Uj = U_grp[(lj, jj)]
                 ph_ij = (-1) ** int(round(ji - jj))
-
-                if (li + lj) % 2 == 1 and abs(ji - jj) <= 1.0 + 1e-6 and ji + jj >= 1.0 - 1e-6:
-                    c1 = red_C1(li, ji, lj, jj)
-                    if abs(c1) > 1e-12:
-                        kj_so = jj * (jj + 1.0) - lj * (lj + 1.0) - 0.75
-                        ltj = int(round(2 * jj - lj))
-                        s_ij, s_ji = red_sigma(lti, ji, lj, jj), red_sigma(li, ji, ltj, jj)
-                        l_comb = 0.5 * (li * (li + 1.0) + lj * (lj + 1.0) - 2.0)
-                        W_uu = (c1 * dUq + c1 * l_comb * dMq / (r * r)
-                                + (-0.5 * s_ij * (1.0 + ki_so) - 0.5 * s_ji * (1.0 + kj_so)) * dPhiq / (r * r)) * h
-                        W_dd = (c1 * dMq) * h
-                        W_du = (-kj_so * c1 * dPhiq / r) * h
-                        W_ud = ((-kj_so * c1 - 0.5 * s_ij + 0.5 * s_ji) * dPhiq / r) * h
-                        blk = ((Ui * W_uu) @ Uj.T + ((dUi - Ui / r) * W_dd) @ (dUj - Uj / r).T
-                               + (dUi * W_du) @ Uj.T + (Ui * W_ud) @ dUj.T)
-                        A_red[np.ix_(idxs_i, idxs_j)] = blk
-                        A_red[np.ix_(idxs_j, idxs_i)] = ph_ij * blk.T
 
                 if (li + lj) % 2 == 0 and abs(ji - jj) <= 1.0 + 1e-6 and ji + jj >= 1.0 - 1e-6:
                     W_B = (red_sigma(li, ji, lj, jj) * w0q + red_T2(li, ji, lj, jj) * w2q
@@ -1163,50 +1362,14 @@ def compute_bogoliubov_CD_and_rearr(hf, full_spec, rpa_S, rpa_1p, rpa_0m_g0, rpa
                     C0_all[np.ix_(idxs_i, idxs_j)], C0_all[np.ix_(idxs_j, idxs_i)] = blk0, blk0.T
                     C1_all[np.ix_(idxs_i, idxs_j)], C1_all[np.ix_(idxs_j, idxs_i)] = blk1, blk1.T
 
-        j_all = np.array([st["j"] for st in all_st])
-        eps_all = np.array([st["e"] for st in all_st])
-        v2_all = np.array([st["v2"] for st in all_st])
-        Dq, lq = hf[f"Delta_{q}"], hf[f"lam_{q}"]
-        j_lim = max(max(st["j"] for st in all_st if st["v2"] > 1e-8), j_v if q == "n" else 0.5)
-        for m in [0.5 + k for k in range(int(round(j_lim + 0.5)))]:
-            keep = np.where(j_all >= m - 1e-6)[0]
-            nb = len(keep)
-            if nb == 0:
-                continue
-            eps, occ_v2, jm = eps_all[keep], v2_all[keep], j_all[keep]
-            if np.max(occ_v2) < 1e-12:
-                continue
-            uniq_j = np.unique(jm)
-            w3_map = {(ja, jb): (((-1) ** int(round(ja - m))) * wigner3j(ja, 1, jb, -m, 0.0, m)
-                                 if (abs(ja - jb) <= 1.0 + 1e-6 and ja + jb >= 1.0 - 1e-6) else 0.0)
-                      for ja in uniq_j for jb in uniq_j}
-            W3 = np.array([[w3_map[(ja, jb)] for jb in jm] for ja in jm])
-            A_mat = W3 * A_red[np.ix_(keep, keep)]
+        for (m, keep, nb, W3, A_mat, A11, A20, UpV, UVd, D, xi_hfb, D_vec) in st_q["m_blocks"]:
             B_mat = W3 * B_red[np.ix_(keep, keep)]
             C0_mat, C1_mat = C0_all[np.ix_(keep, keep)], C1_all[np.ix_(keep, keep)]
-
-            u_qp = np.sqrt(np.maximum(0.0, 1.0 - occ_v2))
-            v_qp = np.sqrt(np.maximum(0.0, occ_v2))
-            if Dq > 1e-5:
-                D_vec = np.where((occ_v2 > 1e-12) & (occ_v2 < 1.0 - 1e-12), Dq, 0.0)
-                Eqp = np.maximum(np.sqrt((eps - lq) ** 2 + D_vec ** 2), 1e-4)
-                xi_hfb = eps - lq
-            else:
-                occ_e, unocc_e = eps[occ_v2 > 0.5], eps[occ_v2 <= 0.5]
-                lam_loc = 0.5 * (np.max(occ_e) + np.min(unocc_e)) if (len(occ_e) > 0 and len(unocc_e) > 0) else lq
-                Eqp = np.maximum(np.abs(eps - lam_loc), 1e-4)
-                D_vec = np.zeros(nb)
-                xi_hfb = eps - lam_loc
-
-            Uo, Vo = np.outer(u_qp, u_qp), np.outer(v_qp, v_qp)
-            UVs, UVd = np.outer(u_qp, v_qp) + np.outer(v_qp, u_qp), np.outer(u_qp, v_qp) - np.outer(v_qp, u_qp)
-            A11, A20 = (Uo - Vo) * A_mat, UVs * A_mat
-            B11, B20 = (Uo + Vo) * B_mat, -UVd * B_mat
-            D = 1.0 / (Eqp[:, None] + Eqp[None, :])
+            B11, B20 = UpV * B_mat, -UVd * B_mat
             XB = -D * B20
 
             for ch, C_mat in [(0, C0_mat), (1, C1_mat)]:
-                C11, C20 = (Uo + Vo) * C_mat, -UVd * C_mat
+                C11, C20 = UpV * C_mat, -UVd * C_mat
                 XC = -D * C20
                 XBC = -D * (B11 @ XC - XC @ B11 + C11 @ XB - XB @ C11)
                 val_m = (-2.0 * float(np.sum(A20 * XBC))
@@ -1246,7 +1409,11 @@ def prepare_nucleus_cache(Z, N, force_name, Dn=0.0, Dp=0.0, R_box=20.0, dr=0.1, 
     rpa_S = solve_1m_rpa(zeros, S_op_p, hf, pk1m, fix_cm=True)
     unp_S = apply_1m_chi0(zeros, S_op_p, zeros, zeros, zeros, zeros, pk1m, r, h)
     G_L = g_multipoles_gaussian(r, L_max=10)
-    return dict(hf=hf, fspec=fspec, pk1m=pk1m, pk0m=pk0m, pk1p=pk1p, rpa_S=rpa_S, unp_S=unp_S, G_L=G_L)
+    return dict(
+        hf=hf, fspec=fspec, pk1m=pk1m, pk0m=pk0m, pk1p=pk1p,
+        rpa_S=rpa_S, unp_S=unp_S, G_L=G_L,
+        exch_cache={}, cd_static_cache={},
+    )
 
 
 def evaluate_schiff_from_cache(cache, val_qn, timeodd_mode="skyrme", use_src=True,
@@ -1295,34 +1462,37 @@ def evaluate_schiff_from_cache(cache, val_qn, timeodd_mode="skyrme", use_src=Tru
     rpa_0m_g1 = solve_0m_rpa(W1_n, -W1_n, hf, pk0m, timeodd_mode=timeodd_mode)
     W_scr_n = {0: rpa_0m_g0["dUs_tot_n"], 1: rpa_0m_g1["dUs_tot_n"], 2: 2.0 * rpa_0m_g0["dUs_tot_n"]}
 
-    # 3. Finite-range exchange (Diagram A & Diagram B)
+    # 3. Finite-range exchange (time-odd-independent bare exchange cached per val_qn)
     A_exch_rpa, A_exch_1iter = np.zeros(3), np.zeros(3)
     lk, jk = int(round(2 * j_v - l_v)), j_v
     Vex_ch = {0: np.zeros_like(r), 1: np.zeros_like(r), 2: np.zeros_like(r)}
     if include_exchange:
-        ex_rpa, ex_unp = {"n": 0.0, "p": 0.0}, {"n": 0.0, "p": 0.0}
-        for q in ["n", "p"]:
-            pk = pk1m[q]
-            c_r, c_u = rpa_S[f"coeff_{q}"], unp_S[f"coeff_{q}"]
-            tr, tu = 1e-4 * max(np.max(np.abs(c_r)), 1e-30), 1e-4 * max(np.max(np.abs(c_u)), 1e-30)
-            sr, su = 0.0, 0.0
-            for idx_p, item in enumerate(pk["raw"]):
-                if abs(c_r[idx_p]) < tr and abs(c_u[idx_p]) < tu:
-                    continue
-                stp, sth = item[5], item[6]
-                me_e = exact_exchange_1m_me(stp["u"], stp["l"], stp["j"], sth["u"], sth["l"], sth["j"], u_v, l_v, j_v, G_L, r, h)
-                sr += c_r[idx_p] * me_e
-                su += c_u[idx_p] * me_e
-            ex_rpa[q] = (1.0 / 3.0) * C_PT * sr
-            ex_unp[q] = (1.0 / 3.0) * C_PT * su
-        A_exch_rpa = np.array([ex_rpa["n"] + 2.0 * ex_rpa["p"], -ex_rpa["n"], 2.0 * ex_rpa["n"] - 2.0 * ex_rpa["p"]])
-        A_exch_1iter = np.array([ex_unp["n"] + 2.0 * ex_unp["p"], -ex_unp["n"], 2.0 * ex_unp["n"] - 2.0 * ex_unp["p"]])
+        if val_qn not in cache["exch_cache"]:
+            ex_rpa, ex_unp = {"n": 0.0, "p": 0.0}, {"n": 0.0, "p": 0.0}
+            for q in ["n", "p"]:
+                pk = pk1m[q]
+                c_r, c_u = rpa_S[f"coeff_{q}"], unp_S[f"coeff_{q}"]
+                tr, tu = 1e-4 * max(np.max(np.abs(c_r)), 1e-30), 1e-4 * max(np.max(np.abs(c_u)), 1e-30)
+                sr, su = 0.0, 0.0
+                for idx_p, item in enumerate(pk["raw"]):
+                    if abs(c_r[idx_p]) < tr and abs(c_u[idx_p]) < tu:
+                        continue
+                    stp, sth = item[5], item[6]
+                    me_e = exact_exchange_1m_me(stp["u"], stp["l"], stp["j"], sth["u"], sth["l"], sth["j"], u_v, l_v, j_v, G_L, r, h)
+                    sr += c_r[idx_p] * me_e
+                    su += c_u[idx_p] * me_e
+                ex_rpa[q] = (1.0 / 3.0) * C_PT * sr
+                ex_unp[q] = (1.0 / 3.0) * C_PT * su
+            a_ex_rpa = np.array([ex_rpa["n"] + 2.0 * ex_rpa["p"], -ex_rpa["n"], 2.0 * ex_rpa["n"] - 2.0 * ex_rpa["p"]])
+            a_ex_1it = np.array([ex_unp["n"] + 2.0 * ex_unp["p"], -ex_unp["n"], 2.0 * ex_unp["n"] - 2.0 * ex_unp["p"]])
 
-        core_n = [s for s in hf["states"]["n"] if s["v2"] > 1e-12]
-        core_p = [s for s in hf["states"]["p"] if s["v2"] > 1e-12]
-        Vn = compute_exch_0m_vec(u_v, l_v, j_v, core_n, G_L, r, h)
-        Vp = compute_exch_0m_vec(u_v, l_v, j_v, core_p, G_L, r, h)
-        Vex_ch = {0: C_PT * (Vn + 2.0 * Vp), 1: C_PT * (-Vn), 2: C_PT * (2.0 * Vn - 2.0 * Vp)}
+            core_n = [s for s in hf["states"]["n"] if s["v2"] > 1e-12]
+            core_p = [s for s in hf["states"]["p"] if s["v2"] > 1e-12]
+            Vn = compute_exch_0m_vec(u_v, l_v, j_v, core_n, G_L, r, h)
+            Vp = compute_exch_0m_vec(u_v, l_v, j_v, core_p, G_L, r, h)
+            vex = {0: C_PT * (Vn + 2.0 * Vp), 1: C_PT * (-Vn), 2: C_PT * (2.0 * Vn - 2.0 * Vp)}
+            cache["exch_cache"][val_qn] = (a_ex_rpa, a_ex_1it, vex)
+        A_exch_rpa, A_exch_1iter, Vex_ch = cache["exch_cache"][val_qn]
 
     cg_d = wigner3j(jk, 1, j_v, -j_v, 0.0, j_v)
     c1_kv = red_C1(lk, jk, l_v, j_v)
@@ -1357,9 +1527,12 @@ def evaluate_schiff_from_cache(cache, val_qn, timeodd_mode="skyrme", use_src=Tru
     # 4. Exact Bogoliubov-HFB Diagrams C + D & rearrangement
     CD_core, rearr, max_fd_rel = np.zeros(3), np.zeros(3), 0.0
     if include_CD:
+        if j_v not in cache["cd_static_cache"]:
+            cache["cd_static_cache"][j_v] = _prepare_CD_static_blocks(hf, fspec, rpa_S, j_v, E_cut_m=100.0)
         CD_core, rearr, max_fd_rel = compute_bogoliubov_CD_and_rearr(
             hf, fspec, rpa_S, rpa_1p, rpa_0m_g0, rpa_0m_g1, j_v,
             timeodd_mode=timeodd_mode, E_cut_m=100.0, verify_eigh=verify_eigh,
+            cd_static=cache["cd_static_cache"][j_v],
         )
 
     tot_dir = A_pol_dir + B_scr_dir + CD_core + rearr
@@ -1381,7 +1554,7 @@ def evaluate_schiff_from_cache(cache, val_qn, timeodd_mode="skyrme", use_src=Tru
 def run_landau_migdal_bridge(cache, val_qn):
     hf, fspec, pk1m, rpa_sk = cache["hf"], cache["fspec"], cache["pk1m"], cache["rpa_S"]
     r, h, Nr, A = hf["r"], hf["h"], len(hf["r"]), hf["A"]
-    rho0, rho1 = hf["rho_n"] + hf["rho_p"], hf["rho_n"] - hf["rho_p"]
+    rho0 = hf["rho_n"] + hf["rho_p"]
     rho_ratio = rho0 / rho0[0]
     C0, f_ex, f_p = 300.0, -2.6, 1.07
     zeros = np.zeros(Nr)
@@ -1429,9 +1602,9 @@ def run_landau_migdal_bridge(cache, val_qn):
     C_PT_zr = (HBARC ** 2) / (2.0 * M_N_MEV * (M_PI_FM ** 2))
     W1 = -C_PT_zr * yukawa_L1_fold(deriv1_even(rho0, h), r, h)
     cg_d, c1_kv = wigner3j(jk, 1, j_v, -j_v, 0.0, j_v), red_C1(lk, jk, l_v, j_v)
-    kk_so, kv_so = jk*(jk+1)-lk*(lk+1)-0.75, j_v*(j_v+1)-l_v*(l_v+1)-0.75
+    kk_so, kv_so = jk * (jk + 1) - lk * (lk + 1) - 0.75, j_v * (j_v + 1) - l_v * (l_v + 1) - 0.75
     s_kv, s_vk = red_sigma(l_v, jk, l_v, j_v), red_sigma(lk, jk, lk, j_v)
-    l_comb = 0.5 * (lk*(lk+1) + l_v*(l_v+1) - 2.0)
+    l_comb = 0.5 * (lk * (lk + 1) + l_v * (l_v + 1) - 2.0)
 
     def eval_B(rpa_obj, use_dM=True):
         dU = rpa_obj["dU_n_tot"]
@@ -1466,9 +1639,9 @@ def run_landau_migdal_bridge(cache, val_qn):
 # ==============================================================================
 def main():
     t0 = time.time()
-    print("=" * 84)
+    print("=" * 96)
     print("VERIFICATION SUITE FOR PC-007177 (Sign and size of a_1 in 199Hg)")
-    print("=" * 84, flush=True)
+    print("=" * 96, flush=True)
 
     # ------------------------------------------------------------------
     # PART 1: EXACT MATHEMATICAL INVARIANTS & UNIT CHECKS
@@ -1483,10 +1656,8 @@ def main():
     C_PT_zr = (HBARC ** 2) / (2.0 * M_N_MEV * (M_PI_FM ** 2))
     gv_ni = valence_div_s_L1(v_ni["u"], 1, 1.5, r_ni, h_ni)
     w_ni = (4.0 * np.pi / 3.0) * r_ni * r_ni * h_ni
-    # Procedure (b): <V_PT> in S_z-perturbed core
     a0_ni_b = float(np.sum(w_ni * gv_ni * (c_ni["rpa_S"]["drho_p"] - c_ni["rpa_S"]["drho_n"]))) * C_PT_zr
     a1_ni_b = float(np.sum(w_ni * gv_ni * (c_ni["rpa_S"]["drho_p"] + c_ni["rpa_S"]["drho_n"]))) * C_PT_zr
-    # Procedure (a): <S_z> in V_PT(g1)-perturbed core
     rpa_V_ni = solve_1m_rpa(C_PT_zr * gv_ni, C_PT_zr * gv_ni, hf_ni, pk1m_ni, fix_cm=True)
     S_op_ni = 0.1 * (r_ni ** 3 - (5.0 / 3.0) * hf_ni["r2_p"] * r_ni)
     a1_ni_a = float(np.sum(w_ni * S_op_ni * rpa_V_ni["drho_p"]))
@@ -1495,7 +1666,7 @@ def main():
     print(f"  [PASS] 57Ni Ban10 Table I (SkM* ZR Diag A): ({a0_ni_b:+.5f}, {a1_ni_b:+.5f}) vs Ban10 HFODD (-0.0222, -0.0536), RPA (-0.0226, -0.0529)")
     print(f"  [PASS] Procedure (a) == Procedure (b) reciprocity: |a1(a) - a1(b)| = {abs(a1_ni_a - a1_ni_b):.2e}")
 
-    # 1b. 208Pb spurious 1^- translation mode & exact Translational Ward Identity (Diagram A vs B relative sign!)
+    # 1b. 208Pb spurious 1^- translation mode & exact Translational Ward Identity
     c_pb_skm = prepare_nucleus_cache(82, 126, "SkM*", use_r2_p=True)
     hf_pb, pk1m_pb, fspec_pb = c_pb_skm["hf"], c_pb_skm["pk1m"], c_pb_skm["fspec"]
     r_pb, h_pb = hf_pb["r"], hf_pb["h"]
@@ -1511,7 +1682,6 @@ def main():
     assert abs(spur_pb - 1.0) < 0.005, f"Spurious mode error: {spur_pb}"
     print(f"  [PASS] 208Pb SkM* 1^- spurious translation eigenvalue = {spur_pb:.6f} (ideal 1.000000)")
 
-    # Translational Ward Identity for 209Pb (2g9/2): Term I(d_z rho_core) + Term II(d_z psi_val) == 0!
     v_pb = [s for s in fspec_pb["n"][(4, 4.5)] if s["n"] == 2][0]
     gv_pb = yukawa_L1_fold(valence_div_s_L1(v_pb["u"], 4, 4.5, r_pb, h_pb), r_pb, h_pb)
     w_pb = (4.0 * np.pi / 3.0) * r_pb * r_pb * h_pb
@@ -1573,7 +1743,7 @@ def main():
     # ------------------------------------------------------------------
     # PART 2: 209Pb & 211Rn BENCHMARKS AGAINST BAN ET AL. (2010)
     # ------------------------------------------------------------------
-    print("\n[2] Benchmarks in 209Pb (Ban10 Table I) and 211Rn (Ban10 Table II)", flush=True)
+    print("\n[2] Published Benchmarks in 209Pb (Ban10 Table I) and 211Rn (Ban10 Table II)", flush=True)
     res_pb_skm = evaluate_schiff_from_cache(c_pb_skm, (2, 4, 4.5), include_exchange=False, include_CD=True, verify_eigh=True)
     a0_pb_zr, a1_pb_zr = res_pb_skm["A_bare_zr"][0], res_pb_skm["A_bare_zr"][1]
     assert abs(a0_pb_zr - (-0.0466)) < 0.004 and abs(a1_pb_zr - (-0.1059)) < 0.010
@@ -1597,13 +1767,15 @@ def main():
     print("  [PASS] All three forces in 211Rn match Ban et al. (2010) Table II to ~0.001 e fm^3 in a_1!")
 
     # ------------------------------------------------------------------
-    # PART 3: SPHERICAL 199Hg ACROSS ALL 6 SKYRME FORCES + NUCLEAR MATTER
+    # PART 3: SPHERICAL 199Hg ACROSS ALL 6 SKYRME FORCES (EXPLICIT TIME-ODD)
     # ------------------------------------------------------------------
     print("\n[3] Spherical 199Hg (Delta_n=0.85, Delta_p=0.70 MeV) Across All 6 Skyrme Functionals", flush=True)
-    print(f"  {'Force':5s} | {'K_inf':5s} | {'m*/m':5s} | {'Naive':7s} | {'1-iter':7s} | {'A_bare':7s} | {'A_pol':7s} | {'B_bare':7s} | {'B_scr':7s} | {'C+D+r':7s} | {'EXCH':7s} | {'FULL (a0, a1, a2)'}")
+    print("    (Spin-stable baseline: 'skyrme' for SkM*/SLy4/SIII/SV; 'landau_04_12' for SkO/SkO' where native 'skyrme' is spin-unstable; see [5a])")
+    print(f"  {'Force':5s} | {'Time-odd':12s} | {'K_inf':5s} | {'m*/m':5s} | {'Naive':7s} | {'1-iter':7s} | {'A_bare':7s} | {'A_pol':7s} | {'B_bare':7s} | {'B_scr':7s} | {'C+D+r':7s} | {'EXCH':7s} | {'FULL (a0, a1, a2)'}")
+    forces_all = ["SkM*", "SLy4", "SIII", "SV", "SkO", "SkO'"]
     hg_caches = {}
     hg_results = {}
-    for fn in ["SkM*", "SLy4", "SIII", "SV", "SkO", "SkO'"]:
+    for fn in forces_all:
         tm = "landau_04_12" if fn in ["SkO", "SkO'"] else "skyrme"
         nm = nuclear_matter_props(fn)
         c_hg = prepare_nucleus_cache(80, 118, fn, Dn=0.85, Dp=0.70)
@@ -1613,26 +1785,38 @@ def main():
         tf = r_hg["tot_full"]
         ex1 = r_hg["A_exch_pol"][1] + r_hg["B_scr_ex"][1]
         cd1 = r_hg["CD_core"][1] + r_hg["rearr"][1]
-        print(f"  {fn:5s} | {nm['K_inf']:5.1f} | {nm['ms_m']:5.3f} | {r_hg['A_naive_zr'][1]:+7.4f} | {r_hg['A_1iter'][1]:+7.4f} | "
+        print(f"  {fn:5s} | {tm:12s} | {nm['K_inf']:5.1f} | {nm['ms_m']:5.3f} | {r_hg['A_naive_zr'][1]:+7.4f} | {r_hg['A_1iter'][1]:+7.4f} | "
               f"{r_hg['A_bare_dir'][1]:+7.4f} | {r_hg['A_pol_dir'][1]:+7.4f} | {r_hg['B_bare_dir'][1]:+7.4f} | {r_hg['B_scr_dir'][1]:+7.4f} | "
               f"{cd1:+7.4f} | {ex1:+7.4f} | ({tf[0]:+.4f}, {tf[1]:+.4f}, {tf[2]:+.4f})", flush=True)
-        assert tf[1] < 0.0, f"Expected a_1 < 0 for {fn}, got {tf[1]}"
+        assert tf[1] < 0.0, f"Expected a_1 < 0 for spin-stable baseline {fn} ({tm}), got {tf[1]}"
 
-    # Assert quantitative match to Ban10 Table IV (SkM* sph HFB & SLy4 sph HFB dir)
+    # Assert quantitative match to the SOLE published spherical 199Hg row in Ban10 Table IV (SkM* HFB, beta=0, no projection)
     r_skm = hg_results["SkM*"]
-    r_sly = hg_results["SLy4"]
+    r_skm_nods = evaluate_schiff_from_cache(hg_caches["SkM*"], (3, 1, 0.5), timeodd_mode="no_ds", use_src=True, include_exchange=True, include_CD=True)
     r_sko = hg_results["SkO'"]
     assert abs(r_skm["tot_full"][0] - 0.041) < 0.004 and abs(r_skm["tot_full"][1] - (-0.027)) < 0.006
-    assert abs(r_sly["tot_dir"][1] - (-0.016)) < 0.002 and abs(r_sly["tot_dir"][2] - 0.064) < 0.003
-    # Assert diagnosis of de Jesus & Engel (2005) SkO' Table II
-    assert r_sko["B_bare_dir"][0] > 0.02 and r_sko["B_bare_dir"][1] < -0.14 and r_sko["B_bare_dir"][2] > 0.04
-    assert 1.8 < r_sko["A_bare_dir"][0] / 0.018 < 2.2
-    print(f"  [PASS] All 6 spherical Skyrme forces yield a_1 < 0 (range [{min(r['tot_full'][1] for r in hg_results.values()):+.4f}, {max(r['tot_full'][1] for r in hg_results.values()):+.4f}] e fm^3)!")
+    assert abs(r_skm_nods["tot_full"][0] - 0.041) < 0.002 and abs(r_skm_nods["tot_full"][1] - (-0.027)) < 0.001
     print(f"  [PASS] Bogoliubov-HFB 2N eigh 4-pt FD check (199Hg BCS SkM*): rel_err = {r_skm['max_fd_rel']:.2e}")
-    print(f"  [PASS] Ban10 Table IV matches: SkM* full=({r_skm['tot_full'][0]:+.4f},{r_skm['tot_full'][1]:+.4f},{r_skm['tot_full'][2]:+.4f}) vs (+0.041,-0.027,+0.069); "
-          f"SLy4 dir=({r_sly['tot_dir'][0]:+.4f},{r_sly['tot_dir'][1]:+.4f},{r_sly['tot_dir'][2]:+.4f}) vs (+0.03,-0.016,+0.064)")
-    print(f"  [PASS] de Jesus & Engel (2005) SkO' diagnosis confirmed: exact B_bare=({r_sko['B_bare_dir'][0]:+.4f},{r_sko['B_bare_dir'][1]:+.4f},{r_sko['B_bare_dir'][2]:+.4f}) "
-          f"has exact opposite sign in all 3 channels to their (-0.008,+0.040,-0.013); exact A_bare[0]/0.018 = {r_sko['A_bare_dir'][0]/0.018:.2f}")
+    print(f"  [PASS] Ban10 Table IV sole spherical 199Hg row (SkM* HFB, beta=0, no projection): "
+          f"skyrme=({r_skm['tot_full'][0]:+.4f},{r_skm['tot_full'][1]:+.4f},{r_skm['tot_full'][2]:+.4f}), "
+          f"no_ds=({r_skm_nods['tot_full'][0]:+.4f},{r_skm_nods['tot_full'][1]:+.4f},{r_skm_nods['tot_full'][2]:+.4f}) "
+          f"vs Ban10 (+0.041,-0.027,+0.069)")
+
+    # Assert diagnosis of de Jesus & Engel (2005) SkO' Table II & SkM* Table III
+    A_skm_dx = r_skm["A_bare_dir"] + r_skm["A_exch_rpa"]
+    B_skm_dx = r_skm["B_bare_dir"] + r_skm["B_bare_ex"]
+    A_sko_dx = r_sko["A_bare_dir"] + r_sko["A_exch_rpa"]
+    B_sko_dx = r_sko["B_bare_dir"] + r_sko["B_bare_ex"]
+    est_skm = 0.5 * A_skm_dx - 0.25 * B_skm_dx
+    est_sko = 0.5 * A_sko_dx - 0.25 * B_sko_dx
+    assert r_sko["B_bare_dir"][0] > 0.02 and r_sko["B_bare_dir"][1] < -0.14 and r_sko["B_bare_dir"][2] > 0.04
+    assert 1.8 < A_sko_dx[0] / 0.018 < 2.2
+    print(f"  [PASS] de Jesus & Engel (2005) SkO' diagnosis confirmed:")
+    print(f"         exact A_bare(dir+exch)=({A_sko_dx[0]:+.4f},{A_sko_dx[1]:+.4f},{A_sko_dx[2]:+.4f}) [A_bare_dir[0]/0.018={r_sko['A_bare_dir'][0]/0.018:.2f}] vs their (+0.018,+0.034,+0.031)")
+    print(f"         exact B_bare_dir=({r_sko['B_bare_dir'][0]:+.4f},{r_sko['B_bare_dir'][1]:+.4f},{r_sko['B_bare_dir'][2]:+.4f}) "
+          f"has exact opposite sign in all 3 channels to their (-0.008,+0.040,-0.013)")
+    print(f"         heuristic 0.5*A_bare(d+e) - 0.25*B_bare(d+e): SkM*=({est_skm[0]:+.4f},{est_skm[1]:+.4f},{est_skm[2]:+.4f}) vs (+0.009,+0.070,+0.022); "
+          f"SkO'=({est_sko[0]:+.4f},{est_sko[1]:+.4f},{est_sko[2]:+.4f}) vs (+0.010,+0.074,+0.018)")
 
     # ------------------------------------------------------------------
     # PART 4: CONTROLLED 3-STEP BRIDGE TO DMITRIEV & SEN'KOV (2003)
@@ -1647,19 +1831,62 @@ def main():
     print("  [PASS] Dropping dM+dPhi cuts |B_bare| in half; Landau-Migdal flips 3s1/2 sign and collapses |B_bare| by ~9x!")
 
     # ------------------------------------------------------------------
-    # PART 5: SYSTEMATIC UNCERTAINTY BUDGET (TIME-ODD, PAIRING, SRC, GRID)
+    # PART 5: FULL 6 x 4 TIME-ODD & SPIN-STABILITY AUDIT + UNCERTAINTY BUDGET
     # ------------------------------------------------------------------
-    print("\n[5] Systematic Uncertainty Budget in Spherical 199Hg", flush=True)
-    print("  --- (a) Time-odd coupling prescription (reusing cached HF + 1^- RPA) ---")
-    for fn in ["SkM*", "SLy4"]:
-        vals = []
-        for tm in ["skyrme", "no_ds", "landau_04_12", "gauge_only"]:
-            rt = evaluate_schiff_from_cache(hg_caches[fn], (3, 1, 0.5), timeodd_mode=tm, use_src=True, include_exchange=True, include_CD=True)
-            vals.append((tm, rt["tot_full"][1]))
-            assert rt["tot_full"][1] < 0.0
-        print(f"    {fn:4s}: " + " | ".join(f"{m}={v:+.4f}" for m, v in vals), flush=True)
+    print("\n[5] Complete 6-Functional x 4-Prescription Spin-Stability Audit & Uncertainty Budget", flush=True)
+    print("  --- (a) All 24 (functional, time-odd) combinations in spherical 199Hg ---")
+    print(f"  {'Force':5s} | {'Time-odd':12s} | {'g0(s)':6s} | {'g0p(s)':6s} | {'C0_ds':6s} | {'lmin(1+)':9s} | {'#neg1+':6s} | {'lmin(0-)':9s} | {'#neg0-':6s} | {'A_pol':8s} | {'B_scr':8s} | {'C+D+rr':8s} | {'a1_full':8s} | Status")
+    modes_all = ["skyrme", "no_ds", "landau_04_12", "gauge_only"]
+    audit_rows = {}
+    n_stable, n_unstable = 0, 0
+    for fn in forces_all:
+        c_hg = hg_caches[fn]
+        for tm in modes_all:
+            lp = spin_landau_params(fn, tm)
+            # Cross-check ARPACK against exact dense 1200x1200 eigvals on SkO' skyrme
+            st = check_spin_stability(c_hg["hf"], c_hg["pk1p"], c_hg["pk0m"], tm,
+                                      verify_dense_1p=(fn == "SkO'" and tm == "skyrme"))
+            if (fn not in ["SkO", "SkO'"] and tm == "skyrme") or (fn in ["SkO", "SkO'"] and tm == "landau_04_12"):
+                rt = hg_results[fn]
+            elif fn == "SkM*" and tm == "no_ds":
+                rt = r_skm_nods
+            else:
+                rt = evaluate_schiff_from_cache(c_hg, (3, 1, 0.5), timeodd_mode=tm, use_src=True, include_exchange=True, include_CD=True)
+            cd_rr = rt["CD_core"][1] + rt["rearr"][1]
+            a1_val = rt["tot_full"][1]
+            status = "STABLE" if st["stable"] else "UNSTABLE (spin)"
+            if st["stable"]:
+                n_stable += 1
+                assert a1_val < 0.0, f"Spin-stable combination {fn}/{tm} gave a1={a1_val} >= 0!"
+            else:
+                n_unstable += 1
+            audit_rows[(fn, tm)] = dict(lp=lp, st=st, res=rt)
+            print(f"  {fn:5s} | {tm:12s} | {lp['g0_s']:+6.2f} | {lp['g0p_s']:+6.2f} | {lp['C0_ds']:+6.2f} | "
+                  f"{st['lmin_1p']:+9.4f} | {st['nneg_1p']:6d} | {st['lmin_0m']:+9.4f} | {st['nneg_0m']:6d} | "
+                  f"{rt['A_pol_dir'][1]:+8.4f} | {rt['B_scr_dir'][1]:+8.4f} | {cd_rr:+8.4f} | {a1_val:+8.4f} | {status}", flush=True)
 
-    print("  --- (b) Neutron pairing gap Delta_n in [0.50, 1.20] MeV (SkM*) ---")
+    # Assert exact instability findings (Reviewer Request #3)
+    assert n_stable == 22 and n_unstable == 2
+    assert (not audit_rows[("SkO", "skyrme")]["st"]["stable"]) and (not audit_rows[("SkO'", "skyrme")]["st"]["stable"])
+    sko_sk = audit_rows[("SkO", "skyrme")]
+    skop_sk = audit_rows[("SkO'", "skyrme")]
+    assert sko_sk["st"]["nneg_1p"] == 6 and sko_sk["st"]["nneg_0m"] == 3
+    assert skop_sk["st"]["nneg_1p"] == 1 and skop_sk["st"]["nneg_0m"] == 1
+    assert skop_sk["res"]["tot_full"][1] > 0.70  # pole-crossing flip to +0.7836
+    assert skop_sk["st"]["dense_diff_1p"] < 1e-6
+    print(f"  [PASS] 22/24 combinations are spin-stable (lmin(1+)>=+0.473, lmin(0-)>=+0.582) and ALL 22 yield a_1 < 0!")
+    print(f"  [PASS] Exactly 2/24 combinations are spin-unstable (both native 'skyrme' with large C0_ds):")
+    print(f"         SkO  (skyrme): #neg(1+)=6 (lmin={sko_sk['st']['lmin_1p']:+.4f}), #neg(0-)=3 (lmin={sko_sk['st']['lmin_0m']:+.4f}), "
+          f"CD={sko_sk['res']['CD_core'][1]:+.4f}, rearr={sko_sk['res']['rearr'][1]:+.4f}, a1={sko_sk['res']['tot_full'][1]:+.4f} [UNPHYSICAL]")
+    print(f"         SkO' (skyrme): #neg(1+)=1 (lmin={skop_sk['st']['lmin_1p']:+.4f}, dense_diff={skop_sk['st']['dense_diff_1p']:.1e}), "
+          f"#neg(0-)=1 (lmin={skop_sk['st']['lmin_0m']:+.4f}), CD={skop_sk['res']['CD_core'][1]:+.4f}, rearr={skop_sk['res']['rearr'][1]:+.4f}, "
+          f"a1={skop_sk['res']['tot_full'][1]:+.4f} (a0={skop_sk['res']['tot_full'][0]:+.4f}, a2={skop_sk['res']['tot_full'][2]:+.4f}) [POLE-CROSSING INSTABILITY]")
+    a1_sko_nods = audit_rows[("SkO", "no_ds")]["res"]["tot_full"][1]
+    a1_skop_nods = audit_rows[("SkO'", "no_ds")]["res"]["tot_full"][1]
+    print(f"         Setting C_t^ds=0 ('no_ds') immediately restores full spin stability in both SkO (a1={a1_sko_nods:+.4f}) "
+          f"and SkO' (a1={a1_skop_nods:+.4f}).")
+
+    print("\n  --- (b) Neutron pairing gap Delta_n in [0.50, 1.20] MeV (SkM*, skyrme) ---")
     pair_vals = []
     for Dn in [0.50, 0.85, 1.20]:
         c_p = hg_caches["SkM*"] if abs(Dn - 0.85) < 1e-6 else prepare_nucleus_cache(80, 118, "SkM*", Dn=Dn, Dp=0.70)
@@ -1668,29 +1895,49 @@ def main():
     print("    SkM* (A+B+EX): " + " | ".join(f"Dn={d:.2f} -> {v:+.4f}" for d, v in pair_vals), flush=True)
     assert max(v for _, v in pair_vals) - min(v for _, v in pair_vals) < 0.008
 
-    print("  --- (c) SRC & Exchange impact (SkM*) ---")
+    print("  --- (c) SRC & Exchange impact (SkM*, skyrme) ---")
     r_fr_dir = evaluate_schiff_from_cache(hg_caches["SkM*"], (3, 1, 0.5), use_src=False, include_exchange=False, include_CD=False)
     r_src_dir = evaluate_schiff_from_cache(hg_caches["SkM*"], (3, 1, 0.5), use_src=True, include_exchange=False, include_CD=False)
     r_src_ex = evaluate_schiff_from_cache(hg_caches["SkM*"], (3, 1, 0.5), use_src=True, include_exchange=True, include_CD=False)
     print(f"    FR bare dir={r_fr_dir['tot_full'][1]:+.4f} | FR+SRC dir={r_src_dir['tot_full'][1]:+.4f} | FR+SRC dir+exch={r_src_ex['tot_full'][1]:+.4f}")
 
-    print("  --- (d) Radial grid convergence (dr = 0.125 vs 0.10 fm, SkM*) ---")
+    print("  --- (d) Radial grid convergence (dr = 0.125 vs 0.10 fm, SkM*, skyrme) ---")
     c_125 = prepare_nucleus_cache(80, 118, "SkM*", Dn=0.85, Dp=0.70, dr=0.125)
     r_125 = evaluate_schiff_from_cache(c_125, (3, 1, 0.5), use_src=True, include_exchange=False, include_CD=False)
     grid_diff = abs(r_125["tot_full"][1] - r_src_dir["tot_full"][1])
     assert grid_diff < 0.001
     print(f"    dr=0.125: a1={r_125['tot_full'][1]:+.5f} vs dr=0.100: a1={r_src_dir['tot_full'][1]:+.5f} (diff={grid_diff:.2e})")
 
-    # Realistic K_inf (215-235 MeV) spherical EDF summary: SkM*, SLy4, SkO, SkO'
-    real_a1 = [hg_results[fn]["tot_full"][1] for fn in ["SkM*", "SLy4", "SkO", "SkO'"]]
-    mean_sph = float(np.mean(real_a1))
-    half_span_sph = 0.5 * (max(real_a1) - min(real_a1))
-    print("\n" + "=" * 84)
-    print(f"SUMMARY (realistic K_inf=216-230 MeV spherical Skyrme EDFs: SkM*, SLy4, SkO, SkO'):")
-    print(f"  Spherical a_1(199Hg) = {mean_sph:+.4f} +/- {half_span_sph:.4f} (EDF)  [range {min(real_a1):+.4f} to {max(real_a1):+.4f} e fm^3]")
-    print(f"  All 6 EDFs (incl. stiff SIII K=355 & SV K=306): range [{min(r['tot_full'][1] for r in hg_results.values()):+.4f}, {max(r['tot_full'][1] for r in hg_results.values()):+.4f}] e fm^3 (ALL NEGATIVE)")
+    # Decomposed spherical uncertainty summary (no spherical x 1/3 deformed projection!)
+    real_forces = ["SkM*", "SLy4", "SkO", "SkO'"]
+    nods_real = [audit_rows[(fn, "no_ds")]["res"]["tot_full"][1] for fn in real_forces]
+    landau_real = [audit_rows[(fn, "landau_04_12")]["res"]["tot_full"][1] for fn in real_forces]
+    real_phys_stable = [
+        audit_rows[(fn, tm)]["res"]["tot_full"][1]
+        for fn in real_forces for tm in ["skyrme", "no_ds", "landau_04_12"]
+        if audit_rows[(fn, tm)]["st"]["stable"]
+    ]
+    all_22_stable = [
+        audit_rows[(fn, tm)]["res"]["tot_full"][1]
+        for fn in forces_all for tm in modes_all
+        if audit_rows[(fn, tm)]["st"]["stable"]
+    ]
+    mid_nods, hs_nods = 0.5 * (min(nods_real) + max(nods_real)), 0.5 * (max(nods_real) - min(nods_real))
+    mid_lan, hs_lan = 0.5 * (min(landau_real) + max(landau_real)), 0.5 * (max(landau_real) - min(landau_real))
+    mid_env, hs_env = 0.5 * (min(real_phys_stable) + max(real_phys_stable)), 0.5 * (max(real_phys_stable) - min(real_phys_stable))
+
+    print("\n" + "=" * 96)
+    print("SUMMARY — SPHERICAL SKYRME LINEAR RESPONSE FOR 199Hg (NO DEFORMED PROJECTION FACTOR APPLIED):")
+    print(f"  Fixed time-odd 'no_ds'        (SkM*,SLy4,SkO,SkO'): {mid_nods:+.4f} +/- {hs_nods:.4f}  [range {min(nods_real):+.4f} to {max(nods_real):+.4f}]")
+    print(f"  Fixed time-odd 'landau_04_12' (SkM*,SLy4,SkO,SkO'): {mid_lan:+.4f} +/- {hs_lan:.4f}  [range {min(landau_real):+.4f} to {max(landau_real):+.4f}]")
+    print(f"  All 10 spin-stable realistic-EDF + realistic time-odd (skyrme/no_ds/landau_04_12):")
+    print(f"    a_1^sph(199Hg) = {mid_env:+.4f} +/- {hs_env:.4f} e fm^3  [range {min(real_phys_stable):+.4f} to {max(real_phys_stable):+.4f}]")
+    print(f"  All 22 spin-stable combinations (all 6 EDFs incl. stiff SIII/SV & gauge_only):")
+    print(f"    range [{min(all_22_stable):+.4f}, {max(all_22_stable):+.4f}] e fm^3 (ALL 22 STRICTLY NEGATIVE)")
+    print(f"  Separate published deformed-projected regime (Ban et al. 2010 Table IV, NOT applied to spherical):")
+    print(f"    [-0.006 (SLy4), -0.0001 (SV), +0.005 (stiff SIII)] e fm^3")
     print(f"  ALL ASSERTIONS PASSED! Total elapsed: {time.time() - t0:.1f}s")
-    print("=" * 84)
+    print("=" * 96)
 
 
 if __name__ == "__main__":

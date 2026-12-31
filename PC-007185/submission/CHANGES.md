@@ -1,0 +1,57 @@
+# Revision Summary (`CHANGES.md`) — PC-007185 (Issue #15099)
+
+This document lists each numbered reviewer request from Issue `#15099` and details the exact changes made in `SOLUTION.md` and `verify.py`. All reported numbers are reproduced directly by `python3 verify.py` (runtime **34.31 s**, exit code `0`).
+
+---
+
+## Reviewer Request 1: Scale Dependence on Cutoff $q_c$ and Migdal Window $w$
+
+> *"Please show how the gap ratios depend on the two chosen scales, the cutoff q_c = 1.5 fm^-1 of the full-q scheme and the 0.15 k_F window of the Migdal scheme (SOLUTION.md, Derivation section 3), and quote sizes only as ranges or justify those values: with verify.py's own functions, q_c from 0.8 to 2.0 moves BSk20 at 0.12 fm^-3 from 1.68 to 2.65 SLy4 at 0.16 fm^-3 varies between 0.15 and 0.42, and a window from 0.05 to 0.6 k_F moves SLy4 at 0.20 fm^-3 from 0.81 to 0.06."*
+
+### How addressed
+1. **Added Suite 5 in `verify.py`** explicitly scanning `q_c in [0.8, 1.0, 1.2, 1.5, 1.8, 2.0] fm^-1` and `win_frac in [0.05, 0.10, 0.15, 0.25, 0.40, 0.50, 0.60]` (using the exact same `build_exact_q_swave_Vadd` and `solve_gap_migdal_window` functions) across `BSk19`, `BSk20`, `BSk21`, `SLy4`, `Skchi450`, and `LNS` at $n_b = 0.12, 0.16, 0.20\,\text{fm}^{-3}$, as well as scanning `w in [0.05, 0.60] k_Fp` across the chiral EFT 2N+3N gaps in **Suite 6A**.
+2. **Reproduced and asserted every reviewer check:**
+   - `BSk20` at $n_b = 0.12\,\text{fm}^{-3}$: $R_{{\rm Full}q}(q_c = 0.8\dots 2.0) = [1.68, 2.06, 2.36, 2.57, 2.63, 2.65] \implies$ range **`[1.68, 2.65]`** (on-shell sub-range $q_c \ge 2k_{Fp} = 1.06$: **`[2.36, 2.65]`**).
+   - `SLy4` at $n_b = 0.16\,\text{fm}^{-3}$: $R_{{\rm Full}q}(q_c = 0.8\dots 2.0) = [0.42, 0.27, 0.19, 0.15, 0.15, 0.18] \implies$ range **`[0.15, 0.42]`** (on-shell sub-range $q_c \ge 1.2$: **`[0.15, 0.18]`**).
+   - `SLy4` at $n_b = 0.20\,\text{fm}^{-3}$: $R_{\rm M1}(w = 0.05\dots 0.60) = [0.81, 0.62, 0.47, 0.28, 0.14, 0.09, 0.06] \implies$ range **`[0.06, 0.81]`**.
+3. **Replaced single fixed-scale claims with explicit ranges in `SOLUTION.md` (`Result`, `Verification` Suite 5 & 6A, `Comparison with known results`)** and provided the quantitative physical analysis of both scales:
+   - **Full-$q$ cutoff $q_c$:** Demonstrated directly in Suite 5 that $q_c < 2k_{Fp} \approx 1.05\text{--}1.41\,\text{fm}^{-1}$ artificially suppresses on-shell Fermi-surface scattering, whereas zero-range Skyrme $q^2$ vertices suffer unphysical UV sign-reversals and poles above $q \sim 2.0\,\text{fm}^{-1}$ (at $n_b = 0.20, q = 2.5\,\text{fm}^{-1}$: $V_{\rm ind} = +3515.4$ in `BSk20`, $+3960.2\;\text{MeV}\cdot\text{fm}^3$ in `SLy4`; `Skchi450` at $n_b = 0.20$ hits a UV spin pole at $q \approx 1.8\,\text{fm}^{-1}$, `min_det = -0.39`). Restricting to the on-shell-preserving plateau $q_c \in [\max(1.2, 2k_{Fp}), 2.0]\,\text{fm}^{-1}$ narrows the static Full-$q$ spread substantially (`BSk20` $0.16$: `[0.71, 0.78]`; `BSk20` $0.20$: `[0.53, 0.56]`; `SLy4` $0.16$: `[0.15, 0.18]`; `SLy4` $0.20$: `[0.09, 0.11]`).
+   - **Migdal window $w$:** Showed in Suite 3 that inverting `arXiv:1810.02709` Table I yields an implied static window **$w = 0.49\text{--}0.52\,k_{Fp}$** ($\omega_w \approx E_{Fp}$), NOT $0.15\,k_{Fp}$. At $w = 0.50\,k_{Fp}$, $R_{\rm M1}$ unifies quantitatively with the on-shell Full-$q$ plateau (`BSk20` $0.16$: `0.76` vs `[0.71, 0.78]`; `BSk20` $0.20$: `0.54` vs `[0.53, 0.56]`; `SLy4` $0.16$: `0.16` vs `[0.15, 0.18]`; `SLy4` $0.20$: `0.09` vs `[0.09, 0.11]`), while narrow windows ($w = 0.05\text{--}0.15\,k_{Fp}$) act as an effective dynamical retardation cutoff ($\omega_w \approx 0.1\text{--}0.3\,E_{Fp}$).
+   - **Scale-invariant findings:** The sign of $\langle V_{\rm ind}^{pp}\rangle$ and the mid-core nuclear-vs-Coulomb cancellation in chiral `Skchi414`/`Skchi450` (`e2`) at $n_b = 0.14\,\text{fm}^{-3}$ ($R_{\rm nuc+C} \in [1.01, 1.05]$ across the entire $12\times$ window scan $w \in [0.05, 0.60]\,k_{Fp}$) are strictly invariant under the scale choice.
+
+---
+
+## Reviewer Request 2: Reconciling `SOLUTION.md` Numbers with Suite 4 Output
+
+> *"Please correct the numbers in SOLUTION.md (Result, item 1, and Comparison with known results) that disagree with your own Suite 4 output: the transverse-current share of the mid-core repulsion in BSk19-21 is stated as 20-45% but is about 57% (BSk20) and 68% (BSk21) at 0.20 fm^-3, and the Migdal shift in BSk19-21 and SLy4 is stated as -12% to -53% but over 0.16-0.20 fm^-3 it runs from -8% (BSk21) to -81% (BSk19)."*
+
+### How addressed
+1. **Corrected every inconsistent number across `Result`, `Verification`, and `Comparison with known results` in `SOLUTION.md`**, and added a programmatic **Reconciled Suite 4 Summary Block** with explicit assertions in `verify.py` (plus a `cur%` column directly in the Suite 4 table):
+   - **Transverse $L=1$ current share $\langle V_{\rm curr}\rangle / \langle V_{\rm FullC}\rangle$ in `BSk19–21`:** Corrected from the erroneous `20–45%` (`+17 to +72 MeV fm^3`) to the exact Suite 4 values over $n_b = 0.16\text{--}0.20\,\text{fm}^{-3}$: **`23.6%–68.5%`** (`+10.6` to `+45.3 MeV fm^3`), explicitly reported per functional:
+     - `BSk19`: `23.6%–27.2%` (`27.2%` at `0.16`, `23.6%` at `0.18`, `26.6%` at `0.20`; rising to `43.1%` at `0.24` and `110.7%` at `0.28`).
+     - `BSk20`: `42.2%–57.0%` (`47.0%` at `0.16`, `42.2%` at `0.18`, **`57.0%`** at `0.20`; rising to `202.8%` at `0.24`).
+     - `BSk21`: `31.3%–68.5%` (`31.3%` at `0.16`, `40.0%` at `0.18`, **`68.5%`** at `0.20`; rising to `843.9%` at `0.24`).
+   - **Mid-core Migdal shift $(R_{\rm M1}-1)$ in `BSk19–21` and `SLy4` over $n_b = 0.16\text{--}0.20\,\text{fm}^{-3}$ (AV18 2BF-only, $Z_p = 1.0$):** Corrected from `-12% to -53%` to:
+     - At $w = 0.15\,k_{Fp}$: **`-8.0%` (`BSk21`, `0.16`) to `-80.9%` (`BSk19`, `0.20`)** (`BSk21`: `-8.0%` to `-10.9%`; `BSk20`: `-11.6%` to `-27.2%`; `SLy4`: `-39.7%` to `-53.1%`; `BSk19`: `-35.2%` to `-80.9%`).
+     - At $w = 0.50\,k_{Fp}$: **`-19.0%` (`BSk21`, `0.16`) to `-96.6%` (`BSk19`, `0.20`)**.
+     - Across the full window range $w \in [0.05, 0.60]\,k_{Fp}$: **`-2.7%` to `-98.0%`**.
+     - Full-$q$ shift over $0.16\text{--}0.20\,\text{fm}^{-3}$: **`-20.7%` (`BSk21`, `0.16`) to `-100.0%` (`BSk19`, `0.20`)** at $q_c = 1.5\,\text{fm}^{-1}$ (`-16.0%` to `-100.0%` over $q_c \in [0.8, 2.0]\,\text{fm}^{-1}$).
+2. **Additional numerical accuracy fix discovered during audit:** Replaced the fixed sinh scale `s = 0.005 * kF` in the Migdal window integral with an **adaptive sinh scale** $s(\Delta) = \min(0.005\,k_F, m_p^*\Delta/(\hbar^2 k_F))$ (`_migdal_I_win` in `verify.py`), eliminating quadrature under-resolution for keV-scale gaps ($\Delta \lesssim 10\;\text{keV}$) while matching the original integral to $10^{-14}$ for normal gaps.
+3. **Bibliographic fixes:** Corrected `arXiv:2604.02782` title/authors (`A. Sedrakian and P. B. Rau, Spin effects in superfluidity, neutron matter and neutron stars`) and `arXiv:2609.01022` authors (`B. Link and A. Sedrakian`), removing all unaudited/local-path entries.
+
+---
+
+## Reviewer Request 3: Consistent Forces & Self-Energy vs Narrowed Claim, and Sourced $Z_p$
+
+> *"Please either treat the forces and self-energy consistently or narrow the claim accordingly: the AV18 gaps in verify.py use the two-body force only (no three-body force, unlike arXiv:1810.02709), the polarization comes from separate Skyrme functionals, and Z_p is a free scan whose 'realistic' range 0.80-0.90 has no stated source, while Table I of arXiv:1810.02709 has Z = 0.59-0.65."*
+
+### How addressed (including plain statement of what cannot be met within Skyrme RPA)
+1. **Explicit narrowing of `## Claim` from `improvement of the published record` to `partial result`:**
+   - **Plain statement of limitation:** Constructing a single-Hamiltonian microscopic *ab initio* calculation that derives bare 2N+3N pairing forces, self-energy ($m_p^*(k), Z_p(k)$), and finite-range particle-hole polarization from the same microscopic nuclear Hamiltonian is beyond the scope of a Skyrme-EDF RPA calculation. Accordingly, we narrowed `## Claim` to `partial result`, explicitly labeled our AV18 tables as **hybrid and two-body-only (AV18 2BF-only + separate Skyrme EDF polarization)** (analogous to Urban & Ramanan `arXiv:1911.10772` in PNM), and clearly distinguished what is internally consistent within each Skyrme EDF (EOS, $x_p$, $m_p^*$, Landau parameters, finite-$q$ RPA, $n_t$) from what is hybrid.
+2. **Explicit 3BF benchmarks & sensitivity analysis (Suites 3, 6A, 6B):**
+   - **Chiral EFT 2N+3N (`arXiv:1709.08793` Table II) + matching `Skchi414/450/500` (`arXiv:1702.02898`):** Retains consistent 2N+3N bare gaps paired with Skyrme functionals fitted to the same chiral EOS (now with full $w \in [0.05, 0.60]\,k_{Fp}$ ranges in Suite 6A, noting $Z_p = 1$).
+   - **Direct dressing of `arXiv:1810.02709` Table I (AV18+3BF + $Z_p = 0.59\text{--}0.65$):** Suite 3 extracts the effective repulsive 3BF shift $V_{\rm 3BF,eff} = +49.1, +65.2, +79.6\;\text{MeV}\cdot\text{fm}^3$ ($+614\text{--}663\,\rho$) directly from Table I and dresses Table I's exact entries with Full Skyrme RPA (`LNS`, `BSk20`, `BSk21`, `SLy4`).
+   - **Calibrated 3BF sensitivity check (Suite 6B):** Adding $\Delta V_{\rm 3BF} = +650\,\rho_n\;\text{MeV}\cdot\text{fm}^3$ (labeled transparently as a sensitivity estimate, not a microscopic 3BF matrix element) demonstrates that omitting repulsive 3BF in bare AV18 conservatively understates mid-core screening suppression (at $w=0.50$: `BSk20` $0.20$: $R = 0.54 \to 0.28$; `BSk21` $0.20$: $0.78 \to 0.62$; `SLy4` $0.16$: $0.16 \to 0.05$, $0.20$: $0.09 \to 0.00$).
+3. **Replaced unsourced `Z_p = 0.80–0.90` with published BHF proton `Z_p = 0.59–0.70` and fixed the constant-$Z(k)$ artifact (Suite 7B):**
+   - **Sourced $Z_p$ ranges:** Directly cited published BHF AV18+3BF proton values in $\beta$-stable matter: **$Z_p = 0.59\text{--}0.65$** (`arXiv:1810.02709` Table I, 3rd-order $G$-matrix at $\rho = 0.08\text{--}0.12\,\text{fm}^{-3}$) and **$Z_{F,p} \approx 0.66\text{--}0.70$** (`arXiv:1512.02746` Fig. 2 & Fig. 6 inset, 4th-order $G$-matrix over $\rho = 0.10\text{--}0.30\,\text{fm}^{-3}$, vs neutron $Z_{F,n} \approx 0.80\text{--}0.89$, due to $I=0$ $np$ tensor SRCs; confirmed in SCGF by `arXiv:0904.2183`, `arXiv:1312.7307`). Retracted the unsourced "realistic" label for $0.80\text{--}0.90$ on AV18, instead identifying $0.80\text{--}0.90$ accurately with SCGF PNM neutrons (`arXiv:1601.01600`) / softer chiral interactions (`arXiv:1312.7307`).
+   - **Momentum-dependent vs constant $Z(k)$ diagnostic:** Proved in Suite 7B that applying constant $Z(k) \equiv Z_p$ across all $k \in [0, 16]\,\text{fm}^{-1}$ in bare AV18 unphysically suppresses the high-$k$ repulsive-core ladder and forces $\Delta_0 = 0$ for $Z_p \le 0.70$ (even at `1810.02709` Table I's $\rho=0.08, Z_p=0.59$ point!). Localizing $Z_p^2$ to the Fermi-surface pairing window $w_<$ (matching `1810.02709` Eqs. 4–5 & Table I) yields surviving keV-scale gaps right across **$Z_p \in \{0.59, 0.65, 0.70, 0.85, 1.00\}$** (`BSk20`, `BSk21`, `SLy4`), obeys the exact weak-coupling amplification law $\ln R(Z_p)/\ln R(1) \simeq 1/Z_p^2 \approx 2.04\text{--}2.87\times$ across $Z_p = 0.59\text{--}0.70$ to within $0.1\text{--}6\%$, and reveals that unequal $Z$-damped bubbles ($Z_{p,\rm bub} = 0.59\text{--}0.65, Z_{n,\rm bub} = 0.86$) can even flip the sign of $\langle V_{\rm ind}^{pp}\rangle$ near $n_c$ (`SLy4` $0.12$: $+76.1 \to -5.7$ to $-30.6\;\text{MeV}\cdot\text{fm}^3$).

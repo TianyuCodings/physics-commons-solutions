@@ -12,6 +12,7 @@ os.environ["OMP_NUM_THREADS"] = "1"
 os.environ["MKL_NUM_THREADS"] = "1"
 
 import time
+from decimal import Decimal, ROUND_HALF_UP
 from itertools import combinations, permutations, product
 from multiprocessing import Pool
 import numpy as np
@@ -1714,13 +1715,16 @@ def extract_loop_0_and_slopes(f1_arr, f2_arr, q2_0, q2_1, zD, mN, g_piND, g1, F,
 
 
 def eval_full_pole(H, f1_arr, f2_arr, zD, mN, g_piND, g1, F, q2_0=0.0004, q2_1=0.0016,
-                   ct_mode='consistent_zD', strict_eps3=True):
-    """Evaluate total GFFs, slopes, and Kim-Sun multipoles at t -> 0 for real LEC vector H=(H1..H5)."""
+                   ct_mode='consistent_zD', strict_eps3=True, loop_scale=1.0):
+    """Evaluate total GFFs, slopes, and Kim-Sun multipoles at t -> 0 for real LEC vector H=(H1..H5).
+    Optional loop_scale rescales the entire one-loop + EOMS counterterm contribution (default 1.0)."""
     t1, t2 = -q2_0, -q2_1
     pN = g_piND**2 / (16.0 * np.pi**2 * F**2)
     pD = g1**2 / (16.0 * np.pi**2 * F**2)
-    tot1 = tree_GFFs(t1, zD, *H, strict_eps3=strict_eps3) + pN * f1_arr[0] + pD * f2_arr[0] + eoms_CT_GFFs(t1, zD, mN, g_piND, g1, F, mode=ct_mode)
-    tot2 = tree_GFFs(t2, zD, *H, strict_eps3=strict_eps3) + pN * f1_arr[1] + pD * f2_arr[1] + eoms_CT_GFFs(t2, zD, mN, g_piND, g1, F, mode=ct_mode)
+    tot1 = (tree_GFFs(t1, zD, *H, strict_eps3=strict_eps3)
+            + loop_scale * (pN * f1_arr[0] + pD * f2_arr[0] + eoms_CT_GFFs(t1, zD, mN, g_piND, g1, F, mode=ct_mode)))
+    tot2 = (tree_GFFs(t2, zD, *H, strict_eps3=strict_eps3)
+            + loop_scale * (pN * f1_arr[1] + pD * f2_arr[1] + eoms_CT_GFFs(t2, zD, mN, g_piND, g1, F, mode=ct_mode)))
     tot0 = (t2 * tot1 - t1 * tot2) / (t2 - t1)
     stot = (tot2 - tot1) / (t2 - t1)
     m0 = kim_sun_multipoles(tot0, 0.0, zD)
@@ -1733,15 +1737,17 @@ def eval_full_pole(H, f1_arr, f2_arr, zD, mN, g_piND, g1, F, q2_0=0.0004, q2_1=0
 
 
 # ==============================================================================
-# PART 4: Main Verification & Prediction Pipeline
+# PART 4: Main Verification & Prediction Pipeline (Revised for Issue #15015)
 # ==============================================================================
 
 def main():
     t_wall0 = time.time()
-    print("=" * 84)
+    print("=" * 88)
     print("PC-006689 VERIFICATION SUITE: CHIRAL-EFT GRAVITATIONAL FORM FACTORS OF DELTA(1232)")
     print("AT ITS COMPLEX RESONANCE POLE z_Delta = (1.210 - 0.050i) GeV [O(eps^3), EOMS]")
-    print("=" * 84)
+    print("Includes BOTH m_Delta/m_N-weighted and unweighted (arXiv:2004.02912 Eq. 26) matching,")
+    print("plus explicit verification of loop-independence of matched Re D_0(0).")
+    print("=" * 88)
 
     # Physical constants (PDG 2024 & arXiv:2312.09675)
     mN_ph = 0.93827
@@ -1768,9 +1774,9 @@ def main():
     # ==========================================================================
     # SECTION 1: TREE-LEVEL EQ.(16)->(18), EXACT RANK/NULLSPACE, & LET THEOREM
     # ==========================================================================
-    print("\n" + "=" * 84)
+    print("\n" + "=" * 88)
     print("SECTION 1: TREE-LEVEL LAGRANGIAN (EQ.16->18), RANK/NULLSPACE, & PARAMETER-FREE LET")
-    print("=" * 84)
+    print("=" * 88)
 
     for lbl_z, z_test in [("Real mD=1.210 GeV", 1.210), ("Complex pole zD=1.210-0.050i GeV", zD_pole)]:
         diff, ward, res_on, off_norm = verify_tree_lagrangian_eq16(z_test, q_val=0.25)
@@ -1787,7 +1793,6 @@ def main():
     print(f"  Rank(h_1..15 -> H_1..5) across varying m_Delta = {rk_var} (nullspace dim = {15 - rk_var})")
     assert rk_fix == 5 and rk_var == 6
 
-    # Exact 5x5 Jacobian d(J3, D2, D0, E0', J1') / d(H1..H5) at real mD_re and complex zD_pole
     def compute_J5(z_val):
         J = np.zeros((5, 5), dtype=complex)
         t1, t2 = -1e-4, -4e-4
@@ -1815,7 +1820,6 @@ def main():
     for r_nm, row in zip(['J3(0) ', 'D2(0) ', 'D0(0) ', "E0'(0)", "J1'(0)"], J5_re.real):
         print(f"    {r_nm}: " + "  ".join(f"{v:+9.5f}" for v in row))
 
-    # Parameter-free multipole theorem check at random H_1..H_5
     rng = np.random.default_rng(42)
     H_rnd = rng.normal(size=5)
     fr = tree_GFFs(0.0, zD_pole, *H_rnd, strict_eps3=True)
@@ -1827,9 +1831,9 @@ def main():
     # ==========================================================================
     # SECTION 2: ALGEBRAIC IDENTITIES + PARALLEL COVARIANT ONE-LOOP EVALUATIONS
     # ==========================================================================
-    print("\n" + "=" * 84)
+    print("\n" + "=" * 88)
     print("SECTION 2: EXACT ALGEBRAIC, WARD, R_eps, CHIRAL-LIMIT, & FIG.2 BENCHMARK CHECKS")
-    print("=" * 84)
+    print("=" * 88)
 
     # 2a. Isospin factor sum_a xi^{3/2} tau_a xi^{3/2} tau_a xi^{3/2} = (5/3) xi^{3/2}
     taus = [sx, sy, sz]
@@ -1858,7 +1862,6 @@ def main():
         qsq_chk = float(np.sum(q_chk * q_dn_chk).real)
         qs_chk = np.tensordot(q_chk, gdD, axes=(0, 0))
         I_s = np.eye(sdim, dtype=complex)
-        # gamma5-conjugated kinetic operator O_tilde_{a b}(q) = (-qs - m) eta_{ab} + gd_a q_b + q_a gd_b + gd_a (-qs + m) gd_b:
         O_mat = np.zeros((D_chk, sdim, D_chk, sdim), dtype=complex)
         for a in range(D_chk):
             for b in range(D_chk):
@@ -1891,30 +1894,21 @@ def main():
     # 2d. Launch ALL one-loop evaluations in ONE parallel pool!
     Q2_grid = np.array([0.0004, 0.0016, 0.01, 0.04, 0.09, 0.16, 0.25])
     tasks = []
-    # [0] Full D=4..8 Class 2 check at complex pole zD = 1.210 - 0.050i, Q^2 = 0.04 GeV^2
     tasks.append(('piD_full', 0.2, zD_pole, M_ph, mu_ph, 10))
-    # [1..2] Chiral limit (M=0.004 GeV, mD=mN=1.0 GeV, q=0.001 and q=0.002 GeV so q << 2*M!)
     tasks.append(('pair', 0.001, 1.0, 1.0, 0.004, 1.0, 16, 10))
     tasks.append(('pair', 0.002, 1.0, 1.0, 0.004, 1.0, 16, 10))
-    # [3..4] Fig. 2 benchmark points (Q^2 = 0.001 and 0.250 GeV^2)
     tasks.append(('pair', np.sqrt(0.001), 1.210, 0.939, 0.139, 1.0, 16, 10))
     tasks.append(('pair', np.sqrt(0.250), 1.210, 0.939, 0.139, 1.0, 16, 10))
-    # [5..11] Block A: Complex pole zD = 1.210 - 0.050i (7 Q^2 pts)
     for q2 in Q2_grid:
         tasks.append(('pair', np.sqrt(q2), zD_pole, mN_ph, M_ph, mu_ph, 16, 10))
-    # [12..15] Block B: Real pole mass 1.210 (4 pts)
     for q2 in [0.0004, 0.0016, 0.04, 0.25]:
         tasks.append(('pair', np.sqrt(q2), mD_re, mN_ph, M_ph, mu_ph, 16, 10))
-    # [16..19] Block C: Real BW mass 1.232 (4 pts)
     for q2 in [0.0004, 0.0016, 0.04, 0.25]:
         tasks.append(('pair', np.sqrt(q2), mD_bw, mN_ph, M_ph, mu_ph, 16, 10))
-    # [20..23] Block D: Lattice m_pi = 169 MeV (2310.08484)
     for q2 in [0.0004, 0.0016, 0.04, 0.25]:
         tasks.append(('pair', np.sqrt(q2), 1.245, 0.960, 0.169, mu_ph, 16, 10))
-    # [24..27] Block E: Lattice m_pi = 450 MeV (2107.10368, STABLE Delta!)
     for q2 in [0.0004, 0.0016, 0.04, 0.25]:
         tasks.append(('pair', np.sqrt(q2), 1.485, 1.224, 0.450, mu_ph, 16, 10))
-    # [28..31] Block F: PDG complex pole variations (1.211-0.050i and 1.210-0.051i)
     for z_var in [1.211 - 0.050j, 1.210 - 0.051j]:
         for q2 in [0.0004, 0.0016]:
             tasks.append(('pair', np.sqrt(q2), z_var, mN_ph, M_ph, mu_ph, 16, 10))
@@ -1926,18 +1920,11 @@ def main():
         res_all = pool.map(_parallel_worker, tasks)
     print(f"  Completed all {len(tasks)} covariant loop evaluations in {time.time() - t_p0:.2f} s.")
 
-    # Unpack results
     piD_full_p, piD_full_f = res_all[0]
-    cl_q1 = res_all[1]
-    cl_q2 = res_all[2]
-    fig2_001 = res_all[3]
-    fig2_250 = res_all[4]
-    blkA = res_all[5:12]
-    blkB = res_all[12:16]
-    blkC = res_all[16:20]
-    blkD = res_all[20:24]
-    blkE = res_all[24:28]
-    blkF = res_all[28:32]
+    cl_q1, cl_q2 = res_all[1], res_all[2]
+    fig2_001, fig2_250 = res_all[3], res_all[4]
+    blkA = res_all[5:12]; blkB = res_all[12:16]; blkC = res_all[16:20]
+    blkD = res_all[20:24]; blkE = res_all[24:28]; blkF = res_all[28:32]
 
     blkA_p1 = np.array([r[0] for r in blkA]); blkA_f1 = np.array([r[1] for r in blkA])
     blkA_p2 = np.array([r[2] for r in blkA]); blkA_f2 = np.array([r[3] for r in blkA])
@@ -1947,7 +1934,7 @@ def main():
     blkE_f1 = np.array([r[1] for r in blkE]); blkE_f2 = np.array([r[3] for r in blkE])
     blkF_f1 = np.array([r[1] for r in blkF]); blkF_f2 = np.array([r[3] for r in blkF])
 
-    # 2e. Gravitational Ward identities & exact R_eps(x,y) verification at complex pole zD (Q^2=0.04, blkA[3])
+    # 2e. Gravitational Ward identities & exact R_eps(x,y) verification at complex pole zD
     w_piN_p = max(abs(blkA_p1[3, 4]), abs(blkA_p1[3, 5]), abs(blkA_p1[3, 9]))
     w_piN_f = max(abs(blkA_f1[3, 4]), abs(blkA_f1[3, 5]), abs(blkA_f1[3, 9]))
     w_piD_p = max(abs(piD_full_p[4]), abs(piD_full_p[5]), abs(piD_full_p[9]))
@@ -1961,7 +1948,6 @@ def main():
     assert diff_Reps < 1e-6
 
     # 2f. Chiral-limit EOMS PCVs & PROOF OF INDUCED-CT CORRECTION TO 2209.01233 EQ. (20)
-    # Extrapolate t -> 0 from q=0.001 (t1=-1e-6) and q=0.002 (t2=-4e-6) at M=0.004, mD=mN=1.0 (q << 2*M!)
     t_c1, t_c2 = -0.001**2, -0.002**2
     f1_cl0 = (t_c2 * cl_q1[1] - t_c1 * cl_q2[1]) / (t_c2 - t_c1)
     s1_cl0 = (cl_q2[1] - cl_q1[1]) / (t_c2 - t_c1)
@@ -1970,9 +1956,6 @@ def main():
 
     M_cl = 0.004
     print(f"\n  Chiral-limit EOMS PCV + O(M) check (M={M_cl} GeV, mD=mN=1.0 GeV, units of g^2/(16 pi^2 F^2)):")
-    # Subtract exact analytical O(M) non-analytic terms from arXiv:2209.01233 Eqs. (20),(22) at delta=0, mN=1:
-    #   piN: F11: +(2*pi/3)M, F20: +(4*pi/3)M, F50: +(pi/6)M, s10: -(pi/6)M
-    #   piD: F11: -(10*pi/27)M, F20: -(5*pi/27)M, F50: -(5*pi/54)M, s10: -(85*pi/216)M
     checks_cl = [
         ("piN F11_raw - O(M)", f1_cl0[1].real - (2.0 * np.pi / 3.0) * M_cl,   1.0 / 18.0,      0.015),
         ("piN F20_raw - O(M)", f1_cl0[2].real - (4.0 * np.pi / 3.0) * M_cl,  -11.0 / 12.0,     0.005),
@@ -1992,8 +1975,6 @@ def main():
         print(f"    {cname:18s}: computed = {got:+10.6f} | exact = {exact_v:+10.6f} | rel = {rel_c:.2e}")
         assert rel_c < tol, f"Chiral limit mismatch on {cname}: {got} vs {exact_v}"
 
-    # Verify exact induced-CT shift on F41(0) and scheme-invariant LET F11(0) - 2*F41(0)!
-    # Consistent EOMS subtracts -2*mN*dH2 = -(1/36)*pN - (245/162)*pD from F41_raw:
     f41_piN_eoms = f1_cl0[7].real - 1.0 / 36.0
     f41_piD_eoms = f2_cl0[7].real - 245.0 / 162.0
     let_piN_raw = (f1_cl0[1].real - (2.0 * np.pi / 3.0) * M_cl) - 2.0 * f1_cl0[7].real
@@ -2033,11 +2014,10 @@ def main():
     # ==========================================================================
     # SECTION 3: COVARIANT O(eps^3) EOMS LOOPS ACROSS ALL 5 KINEMATIC REGIMES
     # ==========================================================================
-    print("\n" + "=" * 84)
+    print("\n" + "=" * 88)
     print("SECTION 3: COVARIANT O(eps^3) EOMS ONE-LOOP RESULTS & PARAMETER-FREE LET PREDICTIONS")
-    print("=" * 84)
+    print("=" * 88)
 
-    # Assert exact realness of stable Delta at lattice m_pi = 450 MeV!
     max_im_E1 = np.max(np.abs(blkE_f1[:, CONSERVED].imag))
     max_im_E2_hi = np.max(np.abs(blkE_f2[2:, CONSERVED].imag))
     max_im_E2_all = np.max(np.abs(blkE_f2[:, CONSERVED].imag))
@@ -2063,11 +2043,11 @@ def main():
               f"{let_f.real:+8.4f}{let_f.imag:+8.4f}i | {let_m.real:+8.4f}{let_m.imag:+8.4f}i")
 
     # ==========================================================================
-    # SECTION 4: TIERED MATCHING, SCHEME RECONCILIATION, INVARIANCE & CROSS-CHECKS
+    # SECTION 4: MATCHING (WEIGHTED vs UNWEIGHTED), LOOP-INDEPENDENCE, & SCHEME RECONCILIATION
     # ==========================================================================
-    print("\n" + "=" * 84)
-    print("SECTION 4: TIERED MATCHING, SCHEME RECONCILIATION, INVARIANCE, & CROSS-CHECKS")
-    print("=" * 84)
+    print("\n" + "=" * 88)
+    print("SECTION 4: WEIGHTED vs UNWEIGHTED MATCHING, LOOP-INDEPENDENCE, & SCHEME RECONCILIATION")
+    print("=" * 88)
 
     # 4a. Nucleon O(eps^3) loops & exact large-Nc log cancellation check in J'_N(0)
     g_largeNc = (3.0 / (2.0 * np.sqrt(2.0))) * gA_ph
@@ -2084,11 +2064,15 @@ def main():
     print(f"  Nucleon O(eps^3) Delta-ful loops (mD=1.210): D_lp={nl_1210['D_tot']:+.4f} (piN={nl_1210['D_piN']:+.4f}, piD={nl_1210['D_piD']:+.4f})")
     print(f"  Extracted Delta-ful nucleon LECs: c8^D={c8_wD:+.3f} GeV^-1, c9^D={c9_wD:+.3f} GeV^-1, d_g4^D={dg4_wD:+.4f} GeV^-3")
 
-    # Helper to solve Scheme B for arbitrary inputs/shifts/scale
-    def solve_and_eval(DN_v=DN_rs, E0pN_v=E0p_N_rs, sJN_v=sJ_N_rs, D3_frac=0.125,
+    # Unified matching solver supporting:
+    #   weight_mode='wt'   : Re D0(0) = (Re z_Delta / m_N - 2*D3_frac) * D^N(0)  [subleading O(1/Nc^2) mass-weighted]
+    #   weight_mode='unwt' : Re D0(0) = (1 - 2*D3_frac) * D^N(0)                 [arXiv:2004.02912 Eq. (26) verbatim]
+    #   weight_mode='mid'  : Re D0(0) = (0.5*(Re z_Delta/m_N + 1) - 2*D3_frac) * D^N(0) [exact midpoint of wt & unwt]
+    def solve_and_eval(weight_mode='mid', DN_v=DN_rs, E0pN_v=E0p_N_rs, sJN_v=sJ_N_rs, D3_frac=0.125,
                        J3_shift=0.0, D2_shift=0.0, D0_shift=0.0, E0p_shift=0.0, J1p_shift=0.0,
                        g_piND=g_piND_ph, g1=g1_ph, mu_v=mu_ph, strict_eps3=True,
-                       f1_arr=blkA_f1, f2_arr=blkA_f2, p1_arr=blkA_p1, p2_arr=blkA_p2, zD=zD_pole):
+                       f1_arr=blkA_f1, f2_arr=blkA_f2, p1_arr=blkA_p1, p2_arr=blkA_p2, zD=zD_pole,
+                       loop_scale=1.0):
         ln_fac = np.log((mu_v**2) / (mN_ph**2))
         f1m = f1_arr + (p1_arr * ln_fac if p1_arr is not None else 0.0)
         f2m = f2_arr + (p2_arr * ln_fac if p2_arr is not None else 0.0)
@@ -2096,33 +2080,88 @@ def main():
         D3_g = D3_frac * DN_v
         J3_t = 0.0 + J3_shift
         D2_t = 0.4 * D3_g + D2_shift
-        D0_t = (mD_r / mN_ph) * DN_v - 2.0 * D3_g + D0_shift
+        if weight_mode == 'wt':
+            wt_fac = mD_r / mN_ph
+        elif weight_mode == 'unwt':
+            wt_fac = 1.0
+        elif weight_mode == 'mid':
+            wt_fac = 0.5 * (mD_r / mN_ph + 1.0)
+        else:
+            raise ValueError(f"Unknown weight_mode: {weight_mode}")
+        D0_t = wt_fac * DN_v - 2.0 * D3_g + D0_shift
 
-        _, _, m0_0, E0p_0, J1p_0, _ = eval_full_pole(np.zeros(5), f1m, f2m, zD, mN_ph, g_piND, g1, F_ph, strict_eps3=strict_eps3)
+        _, _, m0_0, E0p_0, J1p_0, _ = eval_full_pole(
+            np.zeros(5), f1m, f2m, zD, mN_ph, g_piND, g1, F_ph, strict_eps3=strict_eps3, loop_scale=loop_scale)
         obs0 = np.array([m0_0['J3'].real, m0_0['D2'].real, m0_0['D0'].real, E0p_0.real, J1p_0.real])
         J_r = np.zeros((5, 5))
         for j in range(5):
             ej = np.zeros(5); ej[j] = 1.0
-            _, _, mj, E0pj, J1pj, _ = eval_full_pole(ej, f1m, f2m, zD, mN_ph, g_piND, g1, F_ph, strict_eps3=strict_eps3)
+            _, _, mj, E0pj, J1pj, _ = eval_full_pole(
+                ej, f1m, f2m, zD, mN_ph, g_piND, g1, F_ph, strict_eps3=strict_eps3, loop_scale=loop_scale)
             J_r[:, j] = np.array([mj['J3'].real, mj['D2'].real, mj['D0'].real, E0pj.real, J1pj.real]) - obs0
         H123 = np.linalg.solve(J_r[:3, :3], np.array([J3_t, D2_t, D0_t]) - obs0[:3])
-        _, _, m0_123, _, _, _ = eval_full_pole([H123[0], H123[1], H123[2], 0, 0], f1m, f2m, zD, mN_ph, g_piND, g1, F_ph, strict_eps3=strict_eps3)
+        _, _, m0_123, _, _, _ = eval_full_pole(
+            [H123[0], H123[1], H123[2], 0, 0], f1m, f2m, zD, mN_ph, g_piND, g1, F_ph, strict_eps3=strict_eps3, loop_scale=loop_scale)
         E2_p = m0_123['E2'].real
         E0p_t = (mN_ph / mD_r) * E0pN_v + (5.0 / mD_r**2) * E2_p + E0p_shift
         J1p_t = sJN_v + J1p_shift
         H = np.linalg.solve(J_r, np.array([J3_t, D2_t, D0_t, E0p_t, J1p_t]) - obs0)
 
-        t0, st, m0, E0p, J1p, D0p = eval_full_pole(H, f1m, f2m, zD, mN_ph, g_piND, g1, F_ph, strict_eps3=strict_eps3)
+        t0, st, m0, E0p, J1p, D0p = eval_full_pole(
+            H, f1m, f2m, zD, mN_ph, g_piND, g1, F_ph, strict_eps3=strict_eps3, loop_scale=loop_scale)
         pN_v = g_piND**2 / (16.0 * np.pi**2 * F_ph**2); pD_v = g1**2 / (16.0 * np.pi**2 * F_ph**2)
         curves = np.zeros((len(f1m), 10), dtype=complex)
         for iq in range(len(f1m)):
             tq = -Q2_grid[iq] if len(f1m) == len(Q2_grid) else (-0.0004 if iq == 0 else -0.0016)
-            curves[iq] = tree_GFFs(tq, zD, *H, strict_eps3=strict_eps3) + pN_v * f1m[iq] + pD_v * f2m[iq] + eoms_CT_GFFs(tq, zD, mN_ph, g_piND, g1, F_ph)
+            curves[iq] = (tree_GFFs(tq, zD, *H, strict_eps3=strict_eps3)
+                          + loop_scale * (pN_v * f1m[iq] + pD_v * f2m[iq] + eoms_CT_GFFs(tq, zD, mN_ph, g_piND, g1, F_ph)))
         return H, t0, st, m0, E0p, J1p, D0p, curves, J_r
 
-    H0, t0_c, st_c, m0_c, E0p_c, J1p_c, D0p_c, cur_c, J_r0 = solve_and_eval()
+    res_wt = solve_and_eval('wt')
+    res_un = solve_and_eval('unwt')
+    res_mid = solve_and_eval('mid')
+    H_wt, H_un, H_mid = res_wt[0], res_un[0], res_mid[0]
 
-    # 4b. Scheme Reconciliation: Naive Scheme A vs Scheme A' (mD-sub) vs Scheme A'' (sym mu=mD) vs Both-at-mD vs Scheme B
+    # Exact affine linearity check: mid == 0.5 * (wt + unwt)
+    lin_err_H = np.max(np.abs(H_mid - 0.5 * (H_wt + H_un)))
+    lin_err_C = np.max(np.abs(res_mid[7] - 0.5 * (res_wt[7] + res_un[7])))
+    print(f"\n  Exact affine linearity check |mid - 0.5*(wt+unwt)|: H={lin_err_H:.2e}, curves={lin_err_C:.2e}")
+    assert lin_err_H < 1e-13 and lin_err_C < 1e-13
+
+    # Verify exact analytical formulas for matched Re D0(0)
+    re_D0_wt_exact = (mD_re / mN_ph - 0.25) * DN_rs
+    re_D0_un_exact = (1.0 - 0.25) * DN_rs
+    assert abs(res_wt[3]['D0'].real - re_D0_wt_exact) < 1e-12
+    assert abs(res_un[3]['D0'].real - re_D0_un_exact) < 1e-12
+    print(f"  Matched Re D0(0) exact check:")
+    print(f"    Mass-weighted (subleading O(1/Nc^2) choice): (Re zD/mN - 0.25)*D0(N) = {re_D0_wt_exact:+.4f} (solved {res_wt[3]['D0'].real:+.4f})")
+    print(f"    Unweighted    (arXiv:2004.02912 Eq. 26)    : (1 - 0.25)*D0(N)        = {re_D0_un_exact:+.4f} (solved {res_un[3]['D0'].real:+.4f})")
+    print(f"    Midpoint      (half-spread = {0.5*abs(re_D0_wt_exact - re_D0_un_exact):.4f})     : {0.5*(re_D0_wt_exact+re_D0_un_exact):+.4f} (solved {res_mid[3]['D0'].real:+.4f})")
+
+    # 4b. Explicit proof of loop-independence of Re D0(0) vs loop-dependence of Im D0(0), E2(0), D0(Q^2)-D0(0)
+    print("\n  Loop-independence audit (rescaling entire 1-loop + EOMS CT by lambda_loop in [0, 0.5, 1, 2]):")
+    for w_lbl, w_mode, target_re in [
+        ("Mass-weighted", 'wt', re_D0_wt_exact),
+        ("Unweighted   ", 'unwt', re_D0_un_exact),
+    ]:
+        print(f"    [{w_lbl}]")
+        for lam in [0.0, 0.5, 1.0, 2.0]:
+            Hl, _, _, m0l, _, _, _, curl, _ = solve_and_eval(w_mode, loop_scale=lam)
+            dD0_25 = kim_sun_multipoles(curl[6], -0.25, zD_pole)['D0'] - m0l['D0']
+            assert abs(m0l['D0'].real - target_re) < 1e-12, f"Re D0(0) varied with loop_scale={lam}!"
+            print(f"      lam={lam:3.1f} | H_D={Hl[0]+2/3*Hl[2]:+7.4f} | D0(0)={m0l['D0'].real:+8.4f}{m0l['D0'].imag:+8.4f}i | "
+                  f"E2(0)={m0l['E2'].real:+7.4f}{m0l['E2'].imag:+7.4f}i | D0(.25)-D0(0)={dD0_25.real:+7.4f}{dD0_25.imag:+7.4f}i")
+
+    # 4c. Imaginary-part decomposition: genuine one-loop vs kinematic complex-pole tree term
+    _, _, m0_lp0, E0p_lp0, J1p_lp0, _ = eval_full_pole(np.zeros(5), blkA_f1, blkA_f2, zD_pole, mN_ph, g_piND_ph, g1_ph, F_ph)
+    print("\n  Imaginary-part decomposition at z_Delta [total = genuine 1-loop(H=0) + tree_zD(H)]:")
+    for w_lbl, r_obj in [("Mass-weighted", res_wt), ("Unweighted   ", res_un), ("Midpoint     ", res_mid)]:
+        im_tot = r_obj[3]['D0'].imag
+        im_lp = m0_lp0['D0'].imag
+        print(f"    {w_lbl}: Im D0(0) = {im_tot:+.4f} = loop({im_lp:+.4f}) + tree_zD({im_tot - im_lp:+.4f}) "
+              f"[loop share = {abs(im_lp)/(abs(im_lp)+abs(im_tot-im_lp))*100:.1f}%]")
+
+    # 4d. Renormalization-scheme reconciliation (for BOTH mass-weighted core and unweighted core)
     pN_ph = g_piND_ph**2 / (16.0 * np.pi**2 * F_ph**2)
     pD_ph = g1_ph**2 / (16.0 * np.pi**2 * F_ph**2)
     L0_pole, _ = extract_loop_0_and_slopes(blkA_f1, blkA_f2, 0.0004, 0.0016, zD_pole, mN_ph, g_piND_ph, g1_ph, F_ph, 'consistent_zD')
@@ -2135,36 +2174,37 @@ def main():
     dD0_mD = -4.0 * mD_re * (ddH1_piD + (2.0 / 3.0) * ddH3_piD)
     dD0_log = pD_ph * (p2_0[2] - (16.0 / 3.0) * p2_0[8]).real * dlog_Dm
     D3_gen_c = 0.125 * DN_rs
-    # Naive Scheme A (matching bare mN-subtracted core directly):
-    HD_A = (2.0 / 3.0 - c8_wD * mD_re + 2.0 * D3_gen_c) / (4.0 * mD_re)
-    D0_A = (2.0 / 3.0 - 4.0 * zD_pole * HD_A) + D0_lp_zD
-    # Scheme A' (mD-subtracted pi-Delta core at mu=mN):
-    HD_Ap = HD_A - dD0_mD / (4.0 * mD_re)
-    D0_Ap = (2.0 / 3.0 - 4.0 * zD_pole * HD_Ap) + D0_lp_zD
-    # Scheme A'' (symmetric baryon-mass scale: piN at mN, piD at mD & mu_piD=mD):
-    HD_App = HD_A - (dD0_mD + dD0_log) / (4.0 * mD_re)
-    D0_App = (2.0 / 3.0 - 4.0 * zD_pole * HD_App) + D0_lp_zD
-    # Both-baryons at mu = mD:
     dD_nuc_log = -(g_piND_ph**2 * mN_ph / (54.0 * np.pi**2 * F_ph**2)) * (12.0 * (mD_re - mN_ph) * np.log(mN_ph / mD_re))
     c8_muD = (DN_rs - (nl_1210['D_tot'] + dD_nuc_log)) / mN_ph
-    HD_bothD = (2.0 / 3.0 - c8_muD * mD_re + 2.0 * D3_gen_c) / (4.0 * mD_re) - (dD0_mD + dD0_log) / (4.0 * mD_re)
-    D0_bothD = (2.0 / 3.0 - 4.0 * zD_pole * HD_bothD) + D0_lp_zD
 
-    print("\n  Renormalization-scheme reconciliation (why naive Scheme A differed by 2.66):")
+    print("\n  Renormalization-scheme reconciliation (both mass-weighted and unweighted core matching):")
     print(f"    Scheme-artifact shifts in pi-Delta D0_loop: mD-sub = {dD0_mD:+.4f}, ln(mD^2/mN^2) = {dD0_log:+.4f}, sum = {dD0_mD+dD0_log:+.4f}")
-    print(f"    Naive Scheme A  (unmatched mN-sub core)      : H_D={HD_A:+.4f} => D0(0) = {D0_A.real:+8.4f}{D0_A.imag:+8.4f}i")
-    print(f"    Scheme A'       (mD-sub piD core, mu=mN)     : H_D={HD_Ap:+.4f} => D0(0) = {D0_Ap.real:+8.4f}{D0_Ap.imag:+8.4f}i")
-    print(f"    Scheme A''      (symmetric mu_piD=mD core)   : H_D={HD_App:+.4f} => D0(0) = {D0_App.real:+8.4f}{D0_App.imag:+8.4f}i")
-    print(f"    Both-baryons    (both at mu=mD core)         : H_D={HD_bothD:+.4f} => D0(0) = {D0_bothD.real:+8.4f}{D0_bothD.imag:+8.4f}i")
-    print(f"    Scheme B        (physical large-Nc soliton)  : H_D={H0[0]+2/3*H0[2]:+.4f} => D0(0) = {m0_c['D0'].real:+8.4f}{m0_c['D0'].imag:+8.4f}i")
-    assert abs(D0_Ap.real - m0_c['D0'].real) < 0.55 * abs(D0_A.real - m0_c['D0'].real)
-    assert abs(D0_App.real - m0_c['D0'].real) < 0.25
-    assert abs(D0_bothD.real - m0_c['D0'].real) < 0.20
+    for c_lbl, m_core, r_ref in [
+        ("Mass-weighted core (c8*m_Delta) vs Scheme B_wt", mD_re, res_wt),
+        ("Unweighted core    (c8*m_N)     vs Scheme B_unwt", mN_ph, res_un),
+    ]:
+        HD_A = (2.0 / 3.0 - c8_wD * m_core + 2.0 * D3_gen_c) / (4.0 * mD_re)
+        D0_A = (2.0 / 3.0 - 4.0 * zD_pole * HD_A) + D0_lp_zD
+        HD_Ap = HD_A - dD0_mD / (4.0 * mD_re)
+        D0_Ap = (2.0 / 3.0 - 4.0 * zD_pole * HD_Ap) + D0_lp_zD
+        HD_App = HD_A - (dD0_mD + dD0_log) / (4.0 * mD_re)
+        D0_App = (2.0 / 3.0 - 4.0 * zD_pole * HD_App) + D0_lp_zD
+        HD_bothD = (2.0 / 3.0 - c8_muD * m_core + 2.0 * D3_gen_c) / (4.0 * mD_re) - (dD0_mD + dD0_log) / (4.0 * mD_re)
+        D0_bothD = (2.0 / 3.0 - 4.0 * zD_pole * HD_bothD) + D0_lp_zD
+        H_ref = r_ref[0]; D0_ref = r_ref[3]['D0']
+        print(f"    [{c_lbl}]")
+        print(f"      Naive Scheme A  (unmatched mN-sub core)    : H_D={HD_A:+.4f} => D0(0) = {D0_A.real:+8.4f}{D0_A.imag:+8.4f}i")
+        print(f"      Scheme A'       (mD-sub piD core, mu=mN)   : H_D={HD_Ap:+.4f} => D0(0) = {D0_Ap.real:+8.4f}{D0_Ap.imag:+8.4f}i")
+        print(f"      Scheme A''      (symmetric mu_piD=mD core) : H_D={HD_App:+.4f} => D0(0) = {D0_App.real:+8.4f}{D0_App.imag:+8.4f}i")
+        print(f"      Both-baryons    (both at mu=mD core)       : H_D={HD_bothD:+.4f} => D0(0) = {D0_bothD.real:+8.4f}{D0_bothD.imag:+8.4f}i")
+        print(f"      Scheme B        (physical large-Nc match)  : H_D={H_ref[0]+2/3*H_ref[2]:+.4f} => D0(0) = {D0_ref.real:+8.4f}{D0_ref.imag:+8.4f}i")
+        assert abs(D0_Ap.real - D0_ref.real) < 0.55 * abs(D0_A.real - D0_ref.real)
+        assert abs(D0_App.real - D0_ref.real) < 0.25
+        assert abs(D0_bothD.real - D0_ref.real) < 0.20
 
-    # Symmetric-scale piN vs piD physical one-loop decomposition (shows large-Nc cancellation!)
-    L0_piN, sL_piN = extract_loop_0_and_slopes(blkA_f1, np.zeros_like(blkA_f2), 0.0004, 0.0016, zD_pole, mN_ph, g_piND_ph, 0.0, F_ph, 'consistent_zD')
-    L0_piD_raw, sL_piD_raw = extract_loop_0_and_slopes(np.zeros_like(blkA_f1), blkA_f2, 0.0004, 0.0016, zD_pole, mN_ph, 0.0, g1_ph, F_ph, 'consistent_zD')
-    # Subtract mD-sub and mu_piD=mD shift from piD to isolate pure physical non-analytic loop!
+    # Symmetric-scale piN vs piD physical one-loop decomposition
+    L0_piN, _ = extract_loop_0_and_slopes(blkA_f1, np.zeros_like(blkA_f2), 0.0004, 0.0016, zD_pole, mN_ph, g_piND_ph, 0.0, F_ph, 'consistent_zD')
+    L0_piD_raw, _ = extract_loop_0_and_slopes(np.zeros_like(blkA_f1), blkA_f2, 0.0004, 0.0016, zD_pole, mN_ph, 0.0, g1_ph, F_ph, 'consistent_zD')
     L0_piD_sym = L0_piD_raw.copy()
     L0_piD_sym[1] -= 4.0 * zD_pole * ddH2_piD
     L0_piD_sym[2] -= 4.0 * zD_pole * ddH1_piD
@@ -2173,51 +2213,63 @@ def main():
     L0_piD_sym += pD_ph * p2_0 * dlog_Dm
     D0_lp_piN = L0_piN[2] - (16.0 / 3.0) * L0_piN[8]
     D0_lp_piD_sym = L0_piD_sym[2] - (16.0 / 3.0) * L0_piD_sym[8]
-    print(f"  Symmetric-scale D0 loop cancellation: piN={D0_lp_piN.real:+.3f}{D0_lp_piN.imag:+.3f}i, piD(mD-sub,mu=mD)={D0_lp_piD_sym.real:+.3f}{D0_lp_piD_sym.imag:+.3f}i, sum={(D0_lp_piN+D0_lp_piD_sym).real:+.3f}{(D0_lp_piN+D0_lp_piD_sym).imag:+.3f}i")
+    print(f"  Symmetric-scale D0 loop cancellation: piN={D0_lp_piN.real:+.3f}{D0_lp_piN.imag:+.3f}i, "
+          f"piD(mD-sub,mu=mD)={D0_lp_piD_sym.real:+.3f}{D0_lp_piD_sym.imag:+.3f}i, "
+          f"sum={(D0_lp_piN+D0_lp_piD_sym).real:+.3f}{(D0_lp_piN+D0_lp_piD_sym).imag:+.3f}i")
 
-    # 4c. Exact bare-Lagrangian shift invariance (arbitrary real shift of H_1..H_5)
+    # 4e. Exact bare-Lagrangian shift invariance
     d_sh = np.array([+0.5, -0.3, +0.8, -0.7, +0.4])
-    f_orig = tree_GFFs(-0.04, zD_pole, *H0, strict_eps3=True)
-    f_shft = (tree_GFFs(-0.04, zD_pole, *(H0 - d_sh), strict_eps3=True)
+    f_orig = tree_GFFs(-0.04, zD_pole, *H_mid, strict_eps3=True)
+    f_shft = (tree_GFFs(-0.04, zD_pole, *(H_mid - d_sh), strict_eps3=True)
               + tree_GFFs(-0.04, zD_pole, *d_sh, strict_eps3=True)
               - tree_GFFs(-0.04, zD_pole, 0, 0, 0, 0, 0, strict_eps3=True))
     bare_err = np.max(np.abs(f_orig - f_shft))
     print(f"  Bare-Lagrangian counterterm shift invariance |F_orig(zD)-F_shifted(zD)| = {bare_err:.2e}")
     assert bare_err < 1e-14
 
-    # 4d. RG scale variation mu in [0.70, 0.93827, 1.210] GeV
-    print("\n  RG scale variation mu in [0.70, 0.93827, 1.210] GeV (re-matched Scheme B):")
-    for mu_v in [0.700, mN_ph, 1.210]:
-        Hm, _, _, m0m, _, _, _, curm, _ = solve_and_eval(mu_v=mu_v)
-        m25m = kim_sun_multipoles(curm[6], -0.25, zD_pole)
-        print(f"    mu={mu_v:.5f} GeV: H_D={Hm[0]+2/3*Hm[2]:+7.4f} | D0(0)={m0m['D0'].real:+7.4f}{m0m['D0'].imag:+7.4f}i | "
-              f"E2(0)={m0m['E2'].real:+6.4f}{m0m['E2'].imag:+6.4f}i | D0(-0.25)={m25m['D0'].real:+7.4f}{m25m['D0'].imag:+7.4f}i")
+    # 4f. RG scale variation mu in [0.70, 0.93827, 1.210] GeV (Midpoint, Weighted, Unweighted)
+    print("\n  RG scale variation mu in [0.70, 0.93827, 1.210] GeV (re-matched):")
+    for m_lbl, mode_k in [("Combined Midpoint", 'mid'), ("Mass-weighted    ", 'wt'), ("Unweighted Eq.26 ", 'unwt')]:
+        print(f"    [{m_lbl}]")
+        for mu_v in [0.700, mN_ph, 1.210]:
+            Hm, _, _, m0m, _, _, _, curm, _ = solve_and_eval(mode_k, mu_v=mu_v)
+            m25m = kim_sun_multipoles(curm[6], -0.25, zD_pole)
+            print(f"      mu={mu_v:.5f} GeV: H_D={Hm[0]+2/3*Hm[2]:+7.4f} | D0(0)={m0m['D0'].real:+7.4f}{m0m['D0'].imag:+7.4f}i | "
+                  f"E2(0)={m0m['E2'].real:+6.4f}{m0m['E2'].imag:+6.4f}i | D0(-0.25)={m25m['D0'].real:+7.4f}{m25m['D0'].imag:+7.4f}i")
 
-    # 4e. Cross-check across all 3 nucleon QCD datasets (4 parametrizations)
+    # 4g. Cross-check across all 3 nucleon QCD datasets (BOTH weighted and unweighted!)
     DN_lat_z, DN_lat_dip = -3.35, -3.87
     sA_lat = 2 * 0.501 / (1.262**2) + 2 * 0.510 / (1.477**2)
     sJ_lat = 2 * 0.255 / (1.399**2) + 2 * 0.251 / (1.620**2)
     E0p_lat_z = sA_lat - DN_lat_z / (4.0 * 0.960**2)
     E0p_lat_d = sA_lat - DN_lat_dip / (4.0 * 0.960**2)
-    print("\n  Cross-check across independent total (q+g) nucleon QCD datasets:")
+    def f2s(x):
+        return f"{Decimal(f'{x:.10f}').quantize(Decimal('0.01'), rounding=ROUND_HALF_UP):+6.2f}"
+    def f2u(x):
+        return f"{Decimal(f'{x:.10f}').quantize(Decimal('0.01'), rounding=ROUND_HALF_UP):.2f}"
+
+    print("\n  Cross-check across independent total (q+g) nucleon QCD datasets [WT | UNWT | MID]:")
     for dlbl, dnv, e0v, sjv in [
-        ("Roy-Steiner dispersive (2411.13398, Primary)", DN_rs, E0p_N_rs, sJ_N_rs),
-        ("Lattice QCD z-exp      (2310.08484, 169MeV) ", DN_lat_z, E0p_lat_z, sJ_lat),
-        ("Lattice QCD dipole     (2310.08484, 169MeV) ", DN_lat_dip, E0p_lat_d, sJ_lat),
-        ("DDPM + Lattice + ChPT  (2602.19267)         ", -4.30, 2.02, 0.55),
+        ("Roy-Steiner (2411.13398, Primary)", DN_rs, E0p_N_rs, sJ_N_rs),
+        ("Lattice z-exp  (2310.08484)      ", DN_lat_z, E0p_lat_z, sJ_lat),
+        ("Lattice dipole (2310.08484)      ", DN_lat_dip, E0p_lat_d, sJ_lat),
+        ("DDPM + Lattice (2602.19267)      ", -4.30, 2.02, 0.55),
     ]:
-        Hd, _, _, m0d, _, _, _, _, _ = solve_and_eval(DN_v=dnv, E0pN_v=e0v, sJN_v=sjv)
-        print(f"    {dlbl}: H_D={Hd[0]+2/3*Hd[2]:+.4f} | D0(0)={m0d['D0'].real:+7.4f}{m0d['D0'].imag:+7.4f}i | E2(0)={m0d['E2'].real:+.4f}{m0d['E2'].imag:+.4f}i")
+        Hw, _, _, m0w, _, _, _, _, _ = solve_and_eval('wt', DN_v=dnv, E0pN_v=e0v, sJN_v=sjv)
+        Hu, _, _, m0u, _, _, _, _, _ = solve_and_eval('unwt', DN_v=dnv, E0pN_v=e0v, sJN_v=sjv)
+        Hm, _, _, m0m, _, _, _, _, _ = solve_and_eval('mid', DN_v=dnv, E0pN_v=e0v, sJN_v=sjv)
+        print(f"    {dlbl}: WT={f2s(m0w['D0'].real)}{f2s(m0w['D0'].imag)}i | "
+              f"UNWT={f2s(m0u['D0'].real)}{f2s(m0u['D0'].imag)}i | "
+              f"MID={f2s(m0m['D0'].real)}{f2s(m0m['D0'].imag)}i | E2={m0m['E2'].real:+.4f}{m0m['E2'].imag:+.4f}i")
 
     # ==========================================================================
     # SECTION 5: FINAL COMPLEX POLE PREDICTIONS & UNIFORM ERROR BUDGETS
     # ==========================================================================
-    print("\n" + "=" * 84)
+    print("\n" + "=" * 88)
     print("SECTION 5: FINAL COMPLEX POLE PREDICTIONS & COMPLETELY UNIFORM ERROR BUDGETS")
-    print("=" * 84)
+    print("=" * 88)
 
-    # Symmetric-scale physical loop vector across the ENTIRE Q^2_grid (for uniform O(eps^4) chiral error!)
-    # At each Q^2: F_piN_sym(Q^2) = pN*f1(Q^2) + CT_piN(Q^2), F_piD_sym(Q^2) = pD*(f2(Q^2) + p2(Q^2)*ln(mD^2/mN^2)) + CT_piD(mD-sub, Q^2)
+    # Symmetric-scale physical loop vector across the ENTIRE Q^2_grid
     def sym_loop_components_grid():
         L_piN_g = np.zeros((len(Q2_grid), 10), dtype=complex)
         L_piD_g = np.zeros((len(Q2_grid), 10), dtype=complex)
@@ -2226,7 +2278,6 @@ def main():
             tq = -q2
             L_piN_g[iq] = pN_ph * blkA_f1[iq] + eoms_CT_GFFs(tq, zD_pole, mN_ph, g_piND_ph, 0.0, F_ph, 'consistent_zD')
             ct_d = eoms_CT_GFFs(tq, zD_pole, mN_ph, 0.0, g1_ph, F_ph, 'consistent_zD')
-            # Shift piD CT from mN -> mD_re and mu -> mD_re:
             ct_d[0] += (ddH4_piD_m / zD_pole) * tq
             ct_d[1] -= 4.0 * zD_pole * ddH2_piD
             ct_d[2] -= 4.0 * zD_pole * ddH1_piD
@@ -2237,11 +2288,9 @@ def main():
         return L_piN_g, L_piD_g
 
     L_piN_g, L_piD_g = sym_loop_components_grid()
-    # Extrapolate symmetric loop magnitudes to t = 0:
     t1_g, t2_g = -Q2_grid[0], -Q2_grid[1]
     L_piN_0 = (t2_g * L_piN_g[0] - t1_g * L_piN_g[1]) / (t2_g - t1_g)
     L_piD_0 = (t2_g * L_piD_g[0] - t1_g * L_piD_g[1]) / (t2_g - t1_g)
-    # Corresponding multipole symmetric loop shifts at t = 0 and slopes:
     m_piN_0 = kim_sun_multipoles(L_piN_0, 0.0, zD_pole); m_piD_0 = kim_sun_multipoles(L_piD_0, 0.0, zD_pole)
     m_piN_1 = kim_sun_multipoles(L_piN_g[0], t1_g, zD_pole); m_piN_2 = kim_sun_multipoles(L_piN_g[1], t2_g, zD_pole)
     m_piD_1 = kim_sun_multipoles(L_piD_g[0], t1_g, zD_pole); m_piD_2 = kim_sun_multipoles(L_piD_g[1], t2_g, zD_pole)
@@ -2253,8 +2302,10 @@ def main():
         return np.hypot(abs(a), abs(b))
 
     eps_pc = (mD_re - mN_ph) / 1.0  # = 0.27173
+    let_piN = (L_piN_0[1] - 2.0 * L_piN_0[7]).real
+    let_piD = (L_piD_0[1] - 2.0 * L_piD_0[7]).real
+    L_let = quad_mag(let_piN, let_piD)
 
-    # Pack 34 key forward observables & LECs:
     v_names = ['H1', 'H2', 'H3', 'H4', 'H5', 'H_D',
                'Re D0', 'Im D0', 'Re D2', 'Im D2', 'Re D3', 'Im D3', 'Re E2', 'Im E2', 'Re J3', 'Im J3',
                "Re E0'", "Im E0'", "Re J1'", "Im J1'", "Re D0'", "Im D0'",
@@ -2263,7 +2314,7 @@ def main():
 
     def pack_vec(res):
         H, t0, st, m0, E0p, J1p, D0p, _, _ = res
-        rE2 = 6.0 * E0p * (HBARC**2)  # fm^2
+        rE2 = 6.0 * E0p * (HBARC**2)
         return np.array([
             H[0], H[1], H[2], H[3], H[4], H[0] + (2.0 / 3.0) * H[2],
             m0['D0'].real, m0['D0'].imag, m0['D2'].real, m0['D2'].imag,
@@ -2275,105 +2326,139 @@ def main():
             t0[3].real, t0[3].imag, t0[7].real, t0[7].imag, t0[8].real, t0[8].imag,
         ])
 
-    res0 = (H0, t0_c, st_c, m0_c, E0p_c, J1p_c, D0p_c, cur_c, J_r0)
-    v0 = pack_vec(res0)
+    vw_vec = pack_vec(res_wt)
+    vu_vec = pack_vec(res_un)
 
-    def vh(kp, km):
-        return 0.5 * np.abs(pack_vec(solve_and_eval(**kp)) - pack_vec(solve_and_eval(**km)))
+    def compute_budget(mode, include_mass_wt=False):
+        res0 = solve_and_eval(mode)
+        v0 = pack_vec(res0)
+        J_r0 = res0[8]
 
-    # 1. Input QCD (Roy-Steiner)
-    e_qcd = np.sqrt(
-        vh(dict(DN_v=DN_rs + sDN_rs), dict(DN_v=DN_rs - sDN_rs))**2
-        + vh(dict(E0pN_v=E0p_N_rs + sE0p_N_rs), dict(E0pN_v=E0p_N_rs - sE0p_N_rs))**2
-        + vh(dict(sJN_v=sJ_N_rs + ssJ_N_rs), dict(sJN_v=sJ_N_rs - ssJ_N_rs))**2
-    )
-    # 2. Large-Nc (1/Nc^2 matching + D3_frac = 0.125 +- 0.08)
-    e_Nc = np.sqrt(
-        vh(dict(D3_frac=0.125 + 0.08), dict(D3_frac=0.125 - 0.08))**2
-        + vh(dict(D0_shift=+0.51), dict(D0_shift=-0.51))**2
-        + vh(dict(J3_shift=+0.05), dict(J3_shift=-0.05))**2
-        + vh(dict(D2_shift=+0.25), dict(D2_shift=-0.25))**2
-        + vh(dict(E0p_shift=+0.31), dict(E0p_shift=-0.31))**2
-        + vh(dict(J1p_shift=+0.094), dict(J1p_shift=-0.094))**2
-    )
-    # 3. Chiral couplings (g_piND = 1.35 +- 0.05, g1 = 2.320 +- 0.25)
-    e_g = np.sqrt(
-        vh(dict(g_piND=1.40), dict(g_piND=1.30))**2
-        + vh(dict(g1=g1_ph + 0.25), dict(g1=g1_ph - 0.25))**2
-    )
-    # 4. Chiral truncation O(eps^4): uniform quad of (a) mu in [0.70, 1.21] GeV, (b) eps_pc * L_sym(Re) or eps_pc * |Im|
-    e_mu = vh(dict(mu_v=1.210), dict(mu_v=0.700))
-    # Individual symmetric loop scales for the 5 matched observables [J3, D2, D0, E0', J1']:
-    L_5 = np.array([
-        quad_mag(m_piN_0['J3'].real, m_piD_0['J3'].real),
-        quad_mag(m_piN_0['D2'].real, m_piD_0['D2'].real),
-        quad_mag(m_piN_0['D0'].real, m_piD_0['D0'].real),
-        quad_mag(E0p_piN.real, E0p_piD.real),
-        quad_mag(J1p_piN.real, J1p_piD.real),
-    ])
-    J_inv = np.linalg.inv(J_r0)
-    # Propagate eps_pc * L_5 through J_inv in quadrature to H_1..H_5 and H_D:
-    e_H_pc = np.sqrt((J_inv**2) @ ((eps_pc * L_5)**2))
-    row_HD = J_inv[0] + (2.0 / 3.0) * J_inv[2]
-    e_HD_pc = np.sqrt(np.sum((row_HD * (eps_pc * L_5))**2))
+        def vh(kp, km):
+            return 0.5 * np.abs(pack_vec(solve_and_eval(mode, **kp)) - pack_vec(solve_and_eval(mode, **km)))
 
-    L_vec = np.zeros(len(v0))
-    L_vec[0:5] = e_H_pc / eps_pc
-    L_vec[5] = e_HD_pc / eps_pc
-    L_vec[6] = quad_mag(m_piN_0['D0'].real, m_piD_0['D0'].real)
-    L_vec[7] = abs(v0[7])
-    L_vec[8] = quad_mag(m_piN_0['D2'].real, m_piD_0['D2'].real)
-    L_vec[9] = abs(v0[9])
-    L_vec[10] = quad_mag(m_piN_0['D3'].real, m_piD_0['D3'].real)
-    L_vec[11] = abs(v0[11])
-    L_vec[12] = quad_mag(m_piN_0['E2'].real, m_piD_0['E2'].real)
-    L_vec[13] = abs(v0[13])
-    L_vec[14] = quad_mag(m_piN_0['J3'].real, m_piD_0['J3'].real)
-    L_vec[15] = abs(v0[15])
-    L_vec[16] = quad_mag(E0p_piN.real, E0p_piD.real)
-    L_vec[17] = abs(v0[17])
-    L_vec[18] = quad_mag(J1p_piN.real, J1p_piD.real)
-    L_vec[19] = abs(v0[19])
-    L_vec[20] = quad_mag(D0p_piN.real, D0p_piD.real)
-    L_vec[21] = abs(v0[21])
-    L_vec[22] = 6.0 * (HBARC**2) * L_vec[16]
-    L_vec[23] = abs(v0[23])
-    for idx_v, idx_f in [(24, 1), (26, 2), (28, 3), (30, 7), (32, 8)]:
-        L_vec[idx_v] = quad_mag(L_piN_0[idx_f].real, L_piD_0[idx_f].real)
-        L_vec[idx_v + 1] = abs(v0[idx_v + 1])
-    e_chi = np.sqrt(e_mu**2 + (eps_pc * L_vec)**2)
+        e_qcd = np.sqrt(
+            vh(dict(DN_v=DN_rs + sDN_rs), dict(DN_v=DN_rs - sDN_rs))**2
+            + vh(dict(E0pN_v=E0p_N_rs + sE0p_N_rs), dict(E0pN_v=E0p_N_rs - sE0p_N_rs))**2
+            + vh(dict(sJN_v=sJ_N_rs + ssJ_N_rs), dict(sJN_v=sJ_N_rs - ssJ_N_rs))**2
+        )
+        e_Nc = np.sqrt(
+            vh(dict(D3_frac=0.125 + 0.08), dict(D3_frac=0.125 - 0.08))**2
+            + vh(dict(D0_shift=+0.51), dict(D0_shift=-0.51))**2
+            + vh(dict(J3_shift=+0.05), dict(J3_shift=-0.05))**2
+            + vh(dict(D2_shift=+0.25), dict(D2_shift=-0.25))**2
+            + vh(dict(E0p_shift=+0.31), dict(E0p_shift=-0.31))**2
+            + vh(dict(J1p_shift=+0.094), dict(J1p_shift=-0.094))**2
+        )
+        e_mwt = 0.5 * np.abs(vw_vec - vu_vec) if include_mass_wt else np.zeros_like(v0)
+        e_g = np.sqrt(
+            vh(dict(g_piND=1.40), dict(g_piND=1.30))**2
+            + vh(dict(g1=g1_ph + 0.25), dict(g1=g1_ph - 0.25))**2
+        )
+        e_mu = vh(dict(mu_v=1.210), dict(mu_v=0.700))
 
-    # 5. PDG complex pole uncertainty: zD = (1210 +- 1) - i (50 +- 1) MeV
-    v_re1 = pack_vec(solve_and_eval(f1_arr=blkF_f1[0:2], f2_arr=blkF_f2[0:2], p1_arr=None, p2_arr=None, zD=1.211 - 0.050j))
-    v_im1 = pack_vec(solve_and_eval(f1_arr=blkF_f1[2:4], f2_arr=blkF_f2[2:4], p1_arr=None, p2_arr=None, zD=1.210 - 0.051j))
-    e_pole = np.sqrt((v_re1 - v0)**2 + (v_im1 - v0)**2)
-    e_tot = np.sqrt(e_qcd**2 + e_Nc**2 + e_g**2 + e_chi**2 + e_pole**2)
+        # Rigorous chiral O(eps^4) loop-truncation error:
+        #   - Extracted LECs H1..H5, H_D absorb O(eps^4) shifts in the 5 matched loops via J_inv.
+        #   - Directly matched real parts at t=0 (Re D0, Re D2, Re J3, Re J1', Re F20, Re F41, Re F50)
+        #     are fixed by matching independently of the loop calculation -> ZERO chiral loop error at t=0!
+        #   - Unmatched / loop-driven real parts (Re E2 & Re F11 via LET, Re E0' via 5/mD^2 Re E2,
+        #     Re F21, Re D3, Re D0') and ALL imaginary parts carry full O(eps^4) loop-truncation errors.
+        L_5 = np.array([
+            quad_mag(m_piN_0['J3'].real, m_piD_0['J3'].real),
+            quad_mag(m_piN_0['D2'].real, m_piD_0['D2'].real),
+            quad_mag(m_piN_0['D0'].real, m_piD_0['D0'].real),
+            quad_mag(E0p_piN.real, E0p_piD.real),
+            quad_mag(J1p_piN.real, J1p_piD.real),
+        ])
+        J_inv = np.linalg.inv(J_r0)
+        e_H_pc = np.sqrt((J_inv**2) @ ((eps_pc * L_5)**2))
+        row_HD = J_inv[0] + (2.0 / 3.0) * J_inv[2]
+        e_HD_pc = np.sqrt(np.sum((row_HD * (eps_pc * L_5))**2))
 
-    print(f"  {'Quantity':8s} | {'Central':>9s} | {'+-Tot':>7s} | {'QCD':>6s} | {'1/Nc':>6s} | {'g,g1':>6s} | {'Chiral':>6s} | {'Pole':>6s}")
-    print("  " + "-" * 76)
+        L_vec = np.zeros(len(v0))
+        L_vec[0:5] = e_H_pc / eps_pc
+        L_vec[5] = e_HD_pc / eps_pc
+        L_vec[6] = 0.0   # Re D0 (set by matching)
+        L_vec[7] = abs(v0[7])
+        L_vec[8] = 0.0   # Re D2 (set by matching)
+        L_vec[9] = abs(v0[9])
+        L_vec[10] = quad_mag(m_piN_0['D3'].real, m_piD_0['D3'].real)
+        L_vec[11] = abs(v0[11])
+        L_vec[12] = L_let / 6.0  # Re E2 (loop-driven via LET)
+        L_vec[13] = abs(v0[13])
+        L_vec[14] = 0.0  # Re J3 (set by matching)
+        L_vec[15] = abs(v0[15])
+        L_vec[16] = (5.0 / (mD_re**2)) * (L_let / 6.0)
+        L_vec[17] = abs(v0[17])
+        L_vec[18] = 0.0  # Re J1' (set by matching)
+        L_vec[19] = abs(v0[19])
+        L_vec[20] = quad_mag(D0p_piN.real, D0p_piD.real)
+        L_vec[21] = abs(v0[21])
+        L_vec[22] = 6.0 * (HBARC**2) * L_vec[16]
+        L_vec[23] = abs(v0[23])
+        L_vec[24] = L_let  # Re F11 = 2*Re F41(matched) + LET(loop)
+        L_vec[25] = abs(v0[25])
+        L_vec[26] = 0.0    # Re F20 (matched)
+        L_vec[27] = abs(v0[27])
+        L_vec[28] = quad_mag(L_piN_0[3].real, L_piD_0[3].real)
+        L_vec[29] = abs(v0[29])
+        L_vec[30] = 0.0    # Re F41 (matched)
+        L_vec[31] = abs(v0[31])
+        L_vec[32] = 0.0    # Re F50 (matched)
+        L_vec[33] = abs(v0[33])
+
+        e_chi = np.sqrt(e_mu**2 + (eps_pc * L_vec)**2)
+        v_re1 = pack_vec(solve_and_eval(mode, f1_arr=blkF_f1[0:2], f2_arr=blkF_f2[0:2], p1_arr=None, p2_arr=None, zD=1.211 - 0.050j))
+        v_im1 = pack_vec(solve_and_eval(mode, f1_arr=blkF_f1[2:4], f2_arr=blkF_f2[2:4], p1_arr=None, p2_arr=None, zD=1.210 - 0.051j))
+        e_pole = np.sqrt((v_re1 - v0)**2 + (v_im1 - v0)**2)
+        e_tot = np.sqrt(e_qcd**2 + e_Nc**2 + e_mwt**2 + e_g**2 + e_chi**2 + e_pole**2)
+        return v0, e_tot, e_qcd, e_Nc, e_mwt, e_g, e_chi, e_pole
+
+    b_mid = compute_budget('mid', include_mass_wt=True)
+    b_wt = compute_budget('wt', include_mass_wt=False)
+    b_un = compute_budget('unwt', include_mass_wt=False)
+
+    # Assert exact zero loop-sensitivity (g,g1 = 0 and Chiral = 0) on matched Re D0(0)!
+    for b_obj in (b_mid, b_wt, b_un):
+        assert b_obj[5][6] < 1e-13 and b_obj[6][6] < 1e-13
+
+    print("\n  [5A] COMBINED MIDPOINT PREDICTIONS (folding m_Delta/m_N-weighted vs unweighted MassWt spread):")
+    print(f"  {'Quantity':8s} | {'Central':>9s} | {'+-Tot':>7s} | {'QCD':>6s} | {'1/Nc':>6s} | {'MassWt':>6s} | {'g,g1':>6s} | {'Chiral':>6s} | {'Pole':>6s}")
+    print("  " + "-" * 85)
+    v0_m, et_m, eq_m, en_m, emw_m, eg_m, ec_m, ep_m = b_mid
     for i, nm in enumerate(v_names):
-        print(f"  {nm:8s} | {v0[i]:+9.4f} | {e_tot[i]:7.4f} | {e_qcd[i]:6.4f} | {e_Nc[i]:6.4f} | {e_g[i]:6.4f} | {e_chi[i]:6.4f} | {e_pole[i]:6.4f}")
+        print(f"  {nm:8s} | {v0_m[i]:+9.4f} | {et_m[i]:7.4f} | {eq_m[i]:6.4f} | {en_m[i]:6.4f} | {emw_m[i]:6.4f} | {eg_m[i]:6.4f} | {ec_m[i]:6.4f} | {ep_m[i]:6.4f}")
 
-    # Real vs complex pole shift comparison (fixed H0!)
-    t0_re1210, _, m0_re1210, E0p_re1210, _, _ = eval_full_pole(H0, blkB_f1, blkB_f2, mD_re, mN_ph, g_piND_ph, g1_ph, F_ph)
-    t0_re1232, _, m0_re1232, E0p_re1232, _, _ = eval_full_pole(H0, blkC_f1, blkC_f2, mD_bw, mN_ph, g_piND_ph, g1_ph, F_ph)
-    sh_1210 = m0_c['D0'] - m0_re1210['D0']
-    print(f"\n  Complex-pole shift (fixed H0):")
-    print(f"    D0(0; zD=1.210-0.050i) = {m0_c['D0'].real:+8.4f}{m0_c['D0'].imag:+8.4f}i")
-    print(f"    D0(0; mD=1.210 real)   = {m0_re1210['D0'].real:+8.4f}{m0_re1210['D0'].imag:+8.4f}i  (pole - real = {sh_1210.real:+.4f}{sh_1210.imag:+.4f}i)")
-    print(f"    D0(0; mD=1.232 BW)     = {m0_re1232['D0'].real:+8.4f}{m0_re1232['D0'].imag:+8.4f}i")
+    print("\n  [5B] SIDE-BY-SIDE PRESCRIPTION BREAKDOWN (all quantities affected by Condition 3 mass weighting):")
+    print(f"  {'Quantity':8s} | {'Weighted (mD/mN)':>19s} | {'Unweighted (Eq.26)':>19s} | {'Combined Midpoint':>19s} | {'HalfSpread':>10s}")
+    print("  " + "-" * 88)
+    for i, nm in enumerate(v_names):
+        if emw_m[i] > 1e-6 or nm in ('H2', 'H3'):
+            print(f"  {nm:8s} | {b_wt[0][i]:+9.4f} +- {b_wt[1][i]:6.4f} | {b_un[0][i]:+9.4f} +- {b_un[1][i]:6.4f} | "
+                  f"{b_mid[0][i]:+9.4f} +- {b_mid[1][i]:6.4f} | {emw_m[i]:10.4f}")
+
+    # Real vs complex pole shift comparison (for mid, wt, unwt!)
+    print("\n  Complex-pole shift (fixed matched LECs H):")
+    for m_lbl, H_u, r_u in [("Combined Midpoint", H_mid, res_mid), ("Mass-weighted    ", H_wt, res_wt), ("Unweighted Eq.26 ", H_un, res_un)]:
+        _, _, m0_re1210, _, _, _ = eval_full_pole(H_u, blkB_f1, blkB_f2, mD_re, mN_ph, g_piND_ph, g1_ph, F_ph)
+        _, _, m0_re1232, _, _, _ = eval_full_pole(H_u, blkC_f1, blkC_f2, mD_bw, mN_ph, g_piND_ph, g1_ph, F_ph)
+        sh_1210 = r_u[3]['D0'] - m0_re1210['D0']
+        print(f"    {m_lbl}: zD={r_u[3]['D0'].real:+7.4f}{r_u[3]['D0'].imag:+7.4f}i | "
+              f"real(1.210)={m0_re1210['D0'].real:+7.4f}{m0_re1210['D0'].imag:+7.4f}i "
+              f"(shift={sh_1210.real:+.4f}{sh_1210.imag:+.4f}i) | BW(1.232)={m0_re1232['D0'].real:+7.4f}{m0_re1232['D0'].imag:+7.4f}i")
 
     # Spacelike pole form factors F_ij(Q^2; zD) & D0(Q^2; zD) for Q^2 in [0, 0.25] GeV^2
-    # Completely uniform uncertainty propagation matching t = 0 seamlessly!
-    def eval_curves_and_D0(**kw):
-        H_k, t0_k, _, m0_k, _, _, _, cur_k, _ = solve_and_eval(**kw)
-        # Prepend exact extrapolated Q^2=0 row to Q^2 = [0.01, 0.04, 0.09, 0.16, 0.25]
-        F_out = np.vstack([t0_k[None, :], cur_k[2:]])  # shape (6, 10) for Q^2 = [0, 0.01, 0.04, 0.09, 0.16, 0.25]
-        Q2_rep = np.array([0.0, 0.01, 0.04, 0.09, 0.16, 0.25])
+    Q2_rep = np.array([0.0, 0.01, 0.04, 0.09, 0.16, 0.25])
+    def eval_curves_and_D0(mode, **kw):
+        _, t0_k, _, _, _, _, _, cur_k, _ = solve_and_eval(mode, **kw)
+        F_out = np.vstack([t0_k[None, :], cur_k[2:]])
         D0_out = np.array([kim_sun_multipoles(F_out[i], -Q2_rep[i], zD_pole)['D0'] for i in range(6)])
-        return Q2_rep, F_out, D0_out
+        return F_out, D0_out
 
-    Q2_rep, F0_rep, D0_rep = eval_curves_and_D0()
+    Fw_rep, Dw_rep = eval_curves_and_D0('wt')
+    Fu_rep, Du_rep = eval_curves_and_D0('unwt')
+    F0_rep, D0_rep = eval_curves_and_D0('mid')
+
     var_pairs = [
         (dict(DN_v=DN_rs + sDN_rs), dict(DN_v=DN_rs - sDN_rs)),
         (dict(E0pN_v=E0p_N_rs + sE0p_N_rs), dict(E0pN_v=E0p_N_rs - sE0p_N_rs)),
@@ -2388,87 +2473,119 @@ def main():
         (dict(g1=g1_ph + 0.25), dict(g1=g1_ph - 0.25)),
         (dict(mu_v=1.210), dict(mu_v=0.700)),
     ]
-    eF_re2 = np.zeros_like(F0_rep.real); eF_im2 = np.zeros_like(F0_rep.imag)
-    eD_re2 = np.zeros_like(D0_rep.real); eD_im2 = np.zeros_like(D0_rep.imag)
+    # Start with MassWt half-spread variance:
+    eF_re2 = (0.5 * (Fw_rep.real - Fu_rep.real))**2
+    eF_im2 = (0.5 * (Fw_rep.imag - Fu_rep.imag))**2
+    eD_re2 = (0.5 * (Dw_rep.real - Du_rep.real))**2
+    eD_im2 = (0.5 * (Dw_rep.imag - Du_rep.imag))**2
+
     for kp, km in var_pairs:
-        _, Fp, Dp = eval_curves_and_D0(**kp)
-        _, Fm, Dm = eval_curves_and_D0(**km)
+        Fp, Dp = eval_curves_and_D0('mid', **kp)
+        Fm, Dm = eval_curves_and_D0('mid', **km)
         eF_re2 += (0.5 * (Fp.real - Fm.real))**2
         eF_im2 += (0.5 * (Fp.imag - Fm.imag))**2
         eD_re2 += (0.5 * (Dp.real - Dm.real))**2
         eD_im2 += (0.5 * (Dp.imag - Dm.imag))**2
 
     # Higher-order H5 truncation (full Eq.18 vs strict O(eps^3)):
-    _, F_ns, D_ns = eval_curves_and_D0(strict_eps3=False)
+    F_ns, D_ns = eval_curves_and_D0('mid', strict_eps3=False)
     eF_re2 += (F_ns.real - F0_rep.real)**2
     eF_im2 += (F_ns.imag - F0_rep.imag)**2
     eD_re2 += (D_ns.real - D0_rep.real)**2
     eD_im2 += (D_ns.imag - D0_rep.imag)**2
 
-    # Symmetric-scale O(eps^4) loop truncation + O(eps*(Q^2/Lambda^2)) slope truncation (vanishes smoothly at Q^2=0!):
+    # Symmetric-scale O(eps^4) loop truncation (strictly consistent with zero loop error on matched t=0 real parts!):
     L_piN_rep = np.vstack([L_piN_0[None, :], L_piN_g[2:]])
     L_piD_rep = np.vstack([L_piD_0[None, :], L_piD_g[2:]])
     for iq, q2 in enumerate(Q2_rep):
         for idx_f in CONSERVED:
-            l_mag_f = quad_mag(L_piN_rep[iq, idx_f].real, L_piD_rep[iq, idx_f].real)
-            # Slope truncation: O(Q^2/1.0) for F11,F20,F41,F50 (no tree t-term at O(eps^3)); O(Q^4) for F10,F40
-            if idx_f in (0, 6):
-                q_trunc = eps_pc * (q2**2) * abs(F0_rep[0, idx_f].real)
+            if idx_f in (2, 7, 8):
+                l_mag_f = quad_mag((L_piN_rep[iq, idx_f] - L_piN_rep[0, idx_f]).real,
+                                   (L_piD_rep[iq, idx_f] - L_piD_rep[0, idx_f]).real)
+                q_trunc = eps_pc * q2 * abs(F0_rep[0, idx_f].real)
+            elif idx_f == 1:
+                l_mag_f = quad_mag(let_piN + (L_piN_rep[iq, 1] - L_piN_rep[0, 1]).real,
+                                   let_piD + (L_piD_rep[iq, 1] - L_piD_rep[0, 1]).real)
+                q_trunc = eps_pc * q2 * abs(F0_rep[0, 1].real)
             elif idx_f == 3:
+                l_mag_f = quad_mag(L_piN_rep[iq, 3].real, L_piD_rep[iq, 3].real)
                 q_trunc = 0.0
             else:
-                q_trunc = eps_pc * q2 * abs(F0_rep[0, idx_f].real)
+                l_mag_f = quad_mag(L_piN_rep[iq, idx_f].real, L_piD_rep[iq, idx_f].real)
+                q_trunc = eps_pc * (q2**2) * abs(F0_rep[0, idx_f].real)
             eF_re2[iq, idx_f] += (eps_pc * l_mag_f)**2 + q_trunc**2
             eF_im2[iq, idx_f] += (eps_pc * abs(F0_rep[iq, idx_f].imag))**2
         mN_q = kim_sun_multipoles(L_piN_rep[iq], -q2, zD_pole)
         mD_q = kim_sun_multipoles(L_piD_rep[iq], -q2, zD_pole)
-        l_mag_D0 = quad_mag(mN_q['D0'].real, mD_q['D0'].real)
+        mN_0 = kim_sun_multipoles(L_piN_rep[0], 0.0, zD_pole)
+        mD_0 = kim_sun_multipoles(L_piD_rep[0], 0.0, zD_pole)
+        l_mag_D0 = quad_mag((mN_q['D0'] - mN_0['D0']).real, (mD_q['D0'] - mD_0['D0']).real)
         q_trunc_D0 = eps_pc * q2 * abs(D0_rep[0].real)
         eD_re2[iq] += (eps_pc * l_mag_D0)**2 + q_trunc_D0**2
         eD_im2[iq] += (eps_pc * abs(D0_rep[iq].imag))**2
 
-    # Add PDG pole error at Q^2=0 (negligible ~0.01, propagate uniformly):
-    eD_re2 += e_pole[6]**2; eD_im2 += e_pole[7]**2
+    eD_re2 += ep_m[6]**2; eD_im2 += ep_m[7]**2
     for idx_v, idx_f in [(24, 1), (26, 2), (28, 3), (30, 7), (32, 8)]:
-        eF_re2[:, idx_f] += e_pole[idx_v]**2
-        eF_im2[:, idx_f] += e_pole[idx_v + 1]**2
+        eF_re2[:, idx_f] += ep_m[idx_v]**2
+        eF_im2[:, idx_f] += ep_m[idx_v + 1]**2
 
     eF_re = np.sqrt(eF_re2); eF_im = np.sqrt(eF_im2)
     eD_re = np.sqrt(eD_re2); eD_im = np.sqrt(eD_im2)
 
-    # Assert exact consistency between t=0 table and Q^2=0 row of spacelike table!
-    assert abs(eD_re[0] - e_tot[6]) < 1e-10 and abs(eD_im[0] - e_tot[7]) < 1e-10
+    # Assert exact Q^2 = 0 continuity between forward table and spacelike table!
+    assert abs(eD_re[0] - et_m[6]) < 1e-12 and abs(eD_im[0] - et_m[7]) < 1e-12
+    for idx_v, idx_f in [(24, 1), (26, 2), (28, 3), (30, 7), (32, 8)]:
+        assert abs(eF_re[0, idx_f] - et_m[idx_v]) < 1e-12
+        assert abs(eF_im[0, idx_f] - et_m[idx_v + 1]) < 1e-12
 
-    print("\n  Spacelike pole form factors F_ij(Q^2; zD) & D0(Q^2; zD) [0 <= Q^2 <= 0.25 GeV^2]:")
+    print("\n  Spacelike pole form factors F_ij(Q^2; zD) & D0(Q^2; zD) [Combined Midpoint, 0 <= Q^2 <= 0.25 GeV^2]:")
     for iq, q2 in enumerate(Q2_rep):
         print(f"    Q^2 = {q2:.2f} GeV^2:")
         for idx_f in CONSERVED:
             print(f"      {NAMES[idx_f]:4s}: Re = {F0_rep[iq, idx_f].real:+8.4f} +- {eF_re[iq, idx_f]:6.4f} | "
                   f"Im = {F0_rep[iq, idx_f].imag:+8.4f} +- {eF_im[iq, idx_f]:6.4f}")
         print(f"      D0  : Re = {D0_rep[iq].real:+8.4f} +- {eD_re[iq]:6.4f} | "
-              f"Im = {D0_rep[iq].imag:+8.4f} +- {eD_im[iq]:6.4f}")
+              f"Im = {D0_rep[iq].imag:+8.4f} +- {eD_im[iq]:6.4f} "
+              f"[wt: {f2s(Dw_rep[iq].real).strip()}{f2s(Dw_rep[iq].imag).strip()}i, "
+              f"unwt: {f2s(Du_rep[iq].real).strip()}{f2s(Du_rep[iq].imag).strip()}i]")
+
+    print("\n  Spacelike D0(Q^2; zD), F20(Q^2; zD), & F10(Q^2; zD) side-by-side (Mass-weighted vs Unweighted):")
+    print(f"    {'Q^2':>5s} | {'D0_wt(Q^2)':>17s} | {'D0_unwt(Q^2)':>17s} | {'D0_wt(Q2)-D0_wt(0)':>19s} | {'D0_un(Q2)-D0_un(0)':>19s}")
+    print("    " + "-" * 86)
+    for iq, q2 in enumerate(Q2_rep):
+        dw_d = Dw_rep[iq] - Dw_rep[0]; du_d = Du_rep[iq] - Du_rep[0]
+        print(f"    {q2:5.2f} | {Dw_rep[iq].real:+8.4f}{Dw_rep[iq].imag:+8.4f}i | {Du_rep[iq].real:+8.4f}{Du_rep[iq].imag:+8.4f}i | "
+              f"{dw_d.real:+8.4f}{dw_d.imag:+8.4f}i   | {du_d.real:+8.4f}{du_d.imag:+8.4f}i")
+    print(f"    {'Q^2':>5s} | {'F20_wt(Q^2)':>17s} | {'F20_unwt(Q^2)':>17s} | {'F10_wt(Q^2)':>19s} | {'F10_unwt(Q^2)':>19s}")
+    print("    " + "-" * 86)
+    for iq, q2 in enumerate(Q2_rep):
+        print(f"    {q2:5.2f} | {Fw_rep[iq,2].real:+8.4f}{Fw_rep[iq,2].imag:+8.4f}i | {Fu_rep[iq,2].real:+8.4f}{Fu_rep[iq,2].imag:+8.4f}i | "
+              f"{Fw_rep[iq,0].real:+8.4f}{Fw_rep[iq,0].imag:+8.4f}i   | {Fu_rep[iq,0].real:+8.4f}{Fu_rep[iq,0].imag:+8.4f}i")
 
     # Pion-mass evolution & Lattice QCD (2107.10368, m_pi=450 MeV) consistency table
-    # Strictly hold bare couplings & EOMS CTs quark-mass-independent (fixed mN_ph, F_ph, mu = mN_ph)
-    print("\n  Pion-mass evolution with quark-mass-independent LECs H0 (fixed mN_ren=mN_ph, F_0=F_ph, mu=mN_ph):")
-    print(f"  {'Ensemble':24s} | {'D0(0)':>16s} | {'E2(0)':>8s} | {'J3(0)':>8s} | {'E0p(0)':>8s} | {'J1p(0)':>8s} | {'F21(0)':>15s} | {'D3(0)':>13s}")
-    print("  " + "-" * 116)
-    for elbl, f1e, f2e, zde in [
-        ("Physical pole 139.6 MeV", blkA_f1, blkA_f2, zD_pole),
-        ("Lattice       169   MeV", blkD_f1, blkD_f2, 1.245),
-        ("Lattice       450   MeV", blkE_f1, blkE_f2, 1.485),
-    ]:
-        t0e, _, m0e, E0pe, J1pe, _ = eval_full_pole(H0, f1e, f2e, zde, mN_ph, g_piND_ph, g1_ph, F_ph)
-        print(f"  {elbl:24s} | {m0e['D0'].real:+7.3f}{m0e['D0'].imag:+7.3f}i | {m0e['E2'].real:+8.3f} | "
-              f"{m0e['J3'].real:+8.3f} | {E0pe.real:+8.3f} | {J1pe.real:+8.3f} | "
-              f"{t0e[3].real:+7.2f}{t0e[3].imag:+6.2f}i | {m0e['D3'].real:+6.2f}{m0e['D3'].imag:+5.2f}i")
+    print("\n  Pion-mass evolution with quark-mass-independent LECs (fixed mN_ren=mN_ph, F_0=F_ph, mu=mN_ph):")
+    for m_lbl, H_u in [("Combined Midpoint LECs", H_mid), ("Mass-weighted LECs    ", H_wt), ("Unweighted Eq.26 LECs ", H_un)]:
+        print(f"    [{m_lbl}]")
+        print(f"    {'Ensemble':24s} | {'D0(0)':>16s} | {'E2(0)':>8s} | {'J3(0)':>8s} | {'E0p(0)':>8s} | {'J1p(0)':>8s} | {'F21(0)':>15s} | {'D3(0)':>13s}")
+        print("    " + "-" * 116)
+        for elbl, f1e, f2e, zde in [
+            ("Physical pole 139.6 MeV", blkA_f1, blkA_f2, zD_pole),
+            ("Lattice       169   MeV", blkD_f1, blkD_f2, 1.245),
+            ("Lattice       450   MeV", blkE_f1, blkE_f2, 1.485),
+        ]:
+            t0e, _, m0e, E0pe, J1pe, _ = eval_full_pole(H_u, f1e, f2e, zde, mN_ph, g_piND_ph, g1_ph, F_ph)
+            print(f"    {elbl:24s} | {m0e['D0'].real:+7.3f}{m0e['D0'].imag:+7.3f}i | {m0e['E2'].real:+8.3f} | "
+                  f"{m0e['J3'].real:+8.3f} | {E0pe.real:+8.3f} | {J1pe.real:+8.3f} | "
+                  f"{t0e[3].real:+7.2f}{t0e[3].imag:+6.2f}i | {m0e['D3'].real:+6.2f}{m0e['D3'].imag:+5.2f}i")
 
     # Summary headline assertion
-    print("\n" + "=" * 84)
+    print("\n" + "=" * 88)
     print(f"ALL ASSERTIONS PASSED SUCCESSFULLY in {time.time() - t_wall0:.2f} s.")
-    print(f"HEADLINE RESULT: D_0(0; z_Delta) = ({v0[6]:+.2f} +- {e_tot[6]:.2f}) + i ({v0[7]:+.2f} +- {e_tot[7]:.2f})")
-    print(f"PARAMETER-FREE LET: F11(0)-2*F41(0) = {L0_pole[1].real - 2*L0_pole[7].real:+.4f} {L0_pole[1].imag - 2*L0_pole[7].imag:+.4f}i")
-    print("=" * 84)
+    print(f"HEADLINE COMBINED RESULT : D_0(0; z_Delta) = ({f2s(v0_m[6]).strip()} +- {f2u(et_m[6])}) + i ({f2s(v0_m[7]).strip()} +- {f2u(et_m[7])})")
+    print(f"  Mass-weighted choice   : D_0(0; z_Delta) = ({f2s(b_wt[0][6]).strip()} +- {f2u(b_wt[1][6])}) + i ({f2s(b_wt[0][7]).strip()} +- {f2u(b_wt[1][7])})  [Re D0 = (Re zD/mN - 0.25)*D0(N)]")
+    print(f"  Unweighted (Eq. 26)    : D_0(0; z_Delta) = ({f2s(b_un[0][6]).strip()} +- {f2u(b_un[1][6])}) + i ({f2s(b_un[0][7]).strip()} +- {f2u(b_un[1][7])})  [Re D0 = (1 - 0.25)*D0(N)]")
+    print(f"PARAMETER-FREE LOOP LET  : F11(0)-2*F41(0) = {L0_pole[1].real - 2*L0_pole[7].real:+.4f} {L0_pole[1].imag - 2*L0_pole[7].imag:+.4f}i")
+    print("=" * 88)
 
 
 if __name__ == '__main__':

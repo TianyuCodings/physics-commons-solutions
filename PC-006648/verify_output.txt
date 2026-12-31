@@ -1,10 +1,14 @@
 ==============================================================================
-[1] THEOREM 1: EXACT 6TH-ORDER VISCORESISTIVE TEARING & MARGINAL STABILITY
+[1] THEOREM 1: EXACT 6TH-ORDER TEARING, ALL PARITIES & BLOCH-FLOQUET PROOF
 ==============================================================================
 Dense vs CF cross-check (N=40, k=0.2, S=1e4, Pm=10): dense=7.309645986276338e-03, CF=7.309645986275831e-03, diff=5.07e-16, n_unstable=1, skew_err=1.87e-16
-Complex-gamma stability check at H=sqrt(2) (k=0.2, Pm=10, N=40): max_Re(gamma)=-1.1109e-03 < 0, n_unstable=0
+All-4-parity q=0 full-Fourier check (k=0.2, S=1e4, Pm=10, M=36): max_Re=7.309645986276560e-03, |full-CF|=7.29e-16, total_unstable_across_all_4_subspaces=1
+Exact integer SOS certificate for P_c(a,c) > 0 (all parities & all Floquet q in (-1/2,1/2], H<=sqrt(2)):
+  164 nonzero integer monomials = 149 strictly positive + 5 disjoint strictly positive quadratics (min 4*P0*P2-P1^2=469762048, float_crosscheck=5.13e-16)
+Floquet marginal curve H_crit(q*) (q*->1- limit 4*sqrt(2)/3=1.8856): q*=0.00:1.4142, q*=0.10:1.6266, q*=0.25:1.8025, q*=0.50:1.8951, q*=0.75:1.8952, q*=0.90:1.8875, q*=0.99:1.8856
+Complex-gamma all-parity & Floquet stability check at H=sqrt(2): max_Re(gamma)=-2.3859e-09 < 0
 Exact sinusoidal threshold H_crit=sqrt(2)=1.4142135624 (at k=1e-3): g(H_c*(1-1e-4))=0.00e+00, g(H_c*(1+1e-4))=1.3903e-10
-Universal periodic fold k->0+ threshold H_crit = (0.5 * sum |B_m|^2 / m^2)^(-1/2):
+Universal periodic fold k->0+ (q=0 tearing parity) threshold H_crit = (0.5 * sum |B_m|^2 / m^2)^(-1/2):
   B0=sin(x)+0.0sin(3x): H_pred=1.4142135624, H_num(k=1e-4)=1.4142135862, rel_diff=1.69e-08
   B0=sin(x)+0.3sin(3x): H_pred=1.4071950895, H_num(k=1e-4)=1.4071951131, rel_diff=1.68e-08
   B0=sin(x)+0.5sin(3x): H_pred=1.3949716649, H_num(k=1e-4)=1.3949716878, rel_diff=1.64e-08
@@ -23,35 +27,40 @@ Multi-profile Chebyshev collocation cross-check (finite-(S,H)=(1e5,1e4), N=160, 
   pucci_n2 finite threshold check: max_g(H=2.5)=-8.73e-04 < 0, max_g(H=2.75)=+2.8945e-03 > 0 (H_crit ~ 2.68)
 
 ==============================================================================
-[1B] THEOREM 1B: EXACT 3D OBLIQUE-MODE & GUIDE-FIELD VISCORESISTIVE TEARING
+[1B] THEOREM 1B: 3D OBLIQUE-MODE, GUIDE-FIELD & FLOQUET TEARING EXTENSION
 ==============================================================================
 1B-i. Pure 3D fold (b_g=0) exact Squire-Hartmann reduction vs full 4-field (u_x,u_z,b_x,b_z) matrix (M=36):
   k=0.20, th= 0.0deg, S=10000.0, Pm= 10.0: g_4f=7.309645986276e-03, g_CF=7.309645986276e-03, |4f-CF|=3.13e-16, |4f-2f|=3.06e-16, max_alf=-5.162e-03
   k=0.20, th=30.0deg, S=10000.0, Pm= 10.0: g_4f=6.718738141645e-03, g_CF=6.718738141645e-03, |4f-CF|=1.70e-16, |4f-2f|=3.54e-16, max_alf=-4.798e-03
   k=0.20, th=60.0deg, S=10000.0, Pm= 10.0: g_4f=4.845265449477e-03, g_CF=4.845265449477e-03, |4f-CF|=2.29e-16, |4f-2f|=6.25e-17, max_alf=-3.626e-03
   k=0.35, th=45.0deg, S= 1000.0, Pm=100.0: g_4f=7.869878760292e-03, g_CF=7.869878760292e-03, |4f-CF|=6.59e-16, |4f-2f|=4.86e-17, max_alf=-7.720e-03
-  3D oblique stability check at H_eff=sqrt(2) (th=60deg, H_lam=2*sqrt(2), Pm=10): max_Re=-5.5547e-04 < 0, n_unstable=0
-1B-ii. Nonzero guide field b_g != 0: 4-field reduction, theta=0 invariance, & universal H_eff,crit(mu):
+  3D oblique stability check at H_eff=sqrt(2) (th=60deg, Pm=10): q=0 max_Re=-5.5547e-04, q=0.5 max_Re=-1.4899e-02 (both < 0)
+1B-ii. Nonzero guide field b_g != 0 (2pi-periodic q=0, all parities): 4-field reduction & H_eff,crit^(q=0)(mu):
   b_g=1.0, th= 0.0deg (mu=0.00): max_Re(4f)=+9.761900e-03, max_Re(2f)=+9.761900e-03, max_alf=-7.729e-03
   b_g=1.0, th=20.0deg (mu=0.36): max_Re(4f)=+8.610039e-03, max_Re(2f)=+8.610039e-03, max_alf=-7.034e-03
   b_g=1.0, th=45.0deg (mu=1.00): max_Re(4f)=-3.716212e-03, max_Re(2f)=-4.721178e-03, max_alf=-3.716e-03
   b_g=2.0, th= 0.0deg (mu=0.00): max_Re(4f)=+9.761900e-03, max_Re(2f)=+9.761900e-03, max_alf=-7.729e-03
   b_g=2.0, th=20.0deg (mu=0.73): max_Re(4f)=+3.917665e-03, max_Re(2f)=+3.917665e-03, max_alf=-5.622e-03
   b_g=2.0, th=30.0deg (mu=1.15): max_Re(4f)=-1.166128e-02, max_Re(2f)=-1.179213e-02, max_alf=-1.166e-02
-  Universal Pm-independent marginal curve H_eff,crit(mu) (approaching 2.169*(1-mu)^(-3/2) as mu->1-):
-    mu=0.00: k_crit= 0.0001, H_eff,crit=   1.4142 (H*eps^1.5=1.4142, k*sqrt(eps)=0.0001)
-    mu=0.30: k_crit= 0.3760, H_eff,crit=   2.7009 (H*eps^1.5=1.5818, k*sqrt(eps)=0.3146)
-    mu=0.50: k_crit= 0.4409, H_eff,crit=   4.7939 (H*eps^1.5=1.6949, k*sqrt(eps)=0.3118)
-    mu=0.80: k_crit= 0.7778, H_eff,crit=  23.4896 (H*eps^1.5=2.1010, k*sqrt(eps)=0.3478)
-    mu=0.90: k_crit= 1.1228, H_eff,crit=  67.7761 (H*eps^1.5=2.1433, k*sqrt(eps)=0.3551)
-    mu=0.95: k_crit= 1.5991, H_eff,crit= 192.9585 (H*eps^1.5=2.1573, k*sqrt(eps)=0.3576)
-    mu=1.05: STABLE for all H_eff (no resonant surfaces, H_eff,crit = inf)
-  Exact Pm-invariance at mu=0.5 (H_eff/Hc=0.9999,1.0001): Pm=1:(-1.13e-05,+1.13e-05), Pm=10:(-3.90e-06,+3.90e-06), Pm=100:(-1.25e-06,+1.25e-06)
-1B-iii. Universal parabolic crest double-tearing F(eta)=0.5*eta^2-1: C_parab=0.47837 at Ht_opt=118.40, kh_opt=0.28703
+  2pi-periodic (q=0) Pm-independent marginal curve H_eff,crit^(q=0)(mu):
+    mu=0.00: k_crit= 0.0001, H_eff,crit^(q=0)=   1.4142 (H*eps^1.5=1.4142, k*sqrt(eps)=0.0001)
+    mu=0.30: k_crit= 0.3760, H_eff,crit^(q=0)=   2.7009 (H*eps^1.5=1.5818, k*sqrt(eps)=0.3146)
+    mu=0.50: k_crit= 0.4409, H_eff,crit^(q=0)=   4.7939 (H*eps^1.5=1.6949, k*sqrt(eps)=0.3118)
+    mu=0.80: k_crit= 0.7778, H_eff,crit^(q=0)=  23.4896 (H*eps^1.5=2.1010, k*sqrt(eps)=0.3478)
+    mu=0.90: k_crit= 1.1228, H_eff,crit^(q=0)=  67.7761 (H*eps^1.5=2.1433, k*sqrt(eps)=0.3551)
+    mu=0.95: k_crit= 1.5991, H_eff,crit^(q=0)= 192.9585 (H*eps^1.5=2.1573, k*sqrt(eps)=0.3576)
+    mu=1.05: STABLE for all H_eff at q=0 (no resonant surfaces, H_eff,crit^(q=0) = inf)
+  Exact Pm-invariance at mu=0.5, q=0 (H_eff/Hc=0.9999,1.0001): Pm=1:(-1.13e-05,+1.13e-05), Pm=10:(-3.90e-06,+3.90e-06), Pm=100:(-1.25e-06,+1.25e-06)
+1B-iii. Universal parabolic crest double-tearing F(eta)=0.5*eta^2-1: C_parab=0.47837 at Ht_opt=118.40, kh_opt=0.28703 (unique unstable parity=EVEN, 2nd_ev=-0.0141<0)
   H_eff=1000: mu=0.7589, k=0.5845 | g_sin=0.045865 vs C_parab*H^(-1/3)=0.047837 (diff=4.12%, 1.144x 2D) | crest_frac=0.9940, |bx(0)/bx_pk|^2=1.02e-03
-  H_eff=3000: mu=0.8841, k=0.8430 | g_sin=0.032496 vs C_parab*H^(-1/3)=0.033168 (diff=2.03%, 1.282x 2D) | crest_frac=0.9989, |bx(0)/bx_pk|^2=1.49e-04
+  H_eff=3000: mu=0.8841, k=0.8430 | g_sin=0.032496 vs C_parab*H^(-1/3)=0.033168 (diff=2.03%, 1.282x 2D) | crest_frac=0.9989, |bx(0)/bx_pk|^2=1.49e-04, |g(q=0.5)-g(q=0)|/g=2.27e-04
   3D oblique vs 2D (b_g=1): H=100: 0.09719/0.10030 (0.969x, th=14.0deg) | H=500: 0.05132/0.05330 (0.963x, th=27.4deg) | H=2000: 0.03099/0.03005 (1.031x, th=39.0deg)
   3D oblique vs 2D (b_g=2): H=100: 0.09860/0.10030 (0.983x, th=7.1deg) | H=500: 0.05478/0.05330 (1.028x, th=16.4deg) | H=2000: 0.03494/0.03005 (1.163x, th=22.7deg)
+1B-iv. Guide-field Floquet subharmonic (q=0.5, period 4*pi) extension & non-resonant instability island:
+  H_eff,crit^(q=0.5)(mu): mu=0.00:1.895(k=0.287) | mu=0.27:1.751(k=0.265) | mu=0.50:1.832(k=0.239) | mu=0.80:2.263(k=0.196) | mu=1.00:3.029(k=0.160) | mu=1.10:3.832(k=0.137) | mu=1.20:5.525(k=0.108) | mu=1.30:12.261(k=0.063) | mu=1.35:inf
+  Non-resonant subharmonic cutoff mu_max(q=0.5)=1.33906 | 4-field check (mu=1.05, H_eff=6, k=0.16): Pm=1:+2.1697e-02, Pm=10:+1.0514e-02, Pm=100:+3.5570e-03
+  Resistive-timescale check (mu=1.20, q=0.5, H*k=1.2, Pm=10): H*gamma_tilde(H=100)=0.134497, (H=1000)=0.135661 (gamma ~ H^-1)
+  Guide-field complex-gamma Floquet stability scan at H_eff=sqrt(2): max_Re(gamma)=-9.0068e-05 < 0
 
 ==============================================================================
 [2] EXACT FINITE-(Rm, Pm) LOCAL EXPONENTS (alpha_eff, beta_eff) FOR SINUSOIDAL TEARING
@@ -74,7 +83,7 @@ Simultaneous +-0.01 convergence benchmark (Rm=1e7, Pm=100, Re=1e5): alpha_eff=0.
 ==============================================================================
 [3] THEOREM 2 & DIRECT NONLINEAR 2D VISCORESISTIVE / STOKES-MHD TEARING PDEs
 ==============================================================================
-3A. Exact RKC2 nonlinear 2D Stokes-MHD tearing of B_0=sin(x) (initial k_rev=1/sqrt(3)=0.5774):
+3A. Exact RKC2 nonlinear 2D Stokes-MHD tearing of prescribed B_0=sin(x) (initial k_rev=1/sqrt(3)=0.5774):
     H     grid    g_lin    err_g  tau50  t50*g  kr_50  kr_pk  kJ_pk    J_X   del_X   E_rec Enu/Eet npk   jtx50   jty50
    15 128x96   0.17970  1.9e-04   6.77  1.216 0.7656 0.8277 1.2441  2.727  0.3317  0.1818  0.2210   1 6.6e-27 1.6e-28
    30 160x112  0.15328  1.6e-04   9.66  1.481 1.0331 1.1343 1.6267  4.485  0.2298  0.1495  0.2268   1 4.3e-24 1.2e-20
@@ -99,13 +108,21 @@ Measured H=30->120 exponents: tau50 ~ H^0.633 (lin=3/7=0.429, SP=4/7=0.571), kr_
    60 160x112  1.2573   2.18x  1.7892   4.562  0.2161   0.8349   0.1977  6.79e-07  4.25e-07  2.8e-21  1.1e-13
 
 ==============================================================================
-[4] THEOREMS 3 & 4: EXACT 3D MHD BOX-AVERAGE & POLARIZATION IDENTITIES
+[4] THEOREMS 3 & 4: 3D POLARIZATION IDENTITY & DISSIPATION-BUDGET AUDIT
 ==============================================================================
 Exact 3D polarization theorem (N=32^3, div-free dB): <|B0 x dJ|^2> rel_diff=2.10e-16, <|B0 . dJ|^2> rel_diff=2.17e-16, box_id_err=0.00e+00
 3D sinusoidal fold (k_rev0=0.5774=1/sqrt(3)) + 15%-energy sub-fold cascade (k in [4,12]):
   Pure Alfvenic (aniso k_par<=1)  : k_rev=0.9318 (1.61x), k_B.J=1.8156, k_J=2.4722, sin^2(th)=0.208, id_err=5.6e-17
   50/50 Alfven+Slow (aniso)       : k_rev=1.4334 (2.48x), k_B.J=1.2787, k_J=2.5038, sin^2(th)=0.557, id_err=0.0e+00
   Pure Slow (aniso k_par<=1)      : k_rev=1.7680 (3.06x), k_B.J=0.0697, k_J=2.4933, sin^2(th)=0.998, id_err=1.1e-16
+4B. Exact Ohmic dissipation budget audit (eps_M,slow / (U^3/L) and k_rev^slow / Rm^(1/2)) at Re=1e6, f_s=1, a_A=1:
+  WITHDRAWN sub-k* a=5/3 @k_nu      : k_rev~Re^(3/5)Pm^(1/6) | eps_M~(1/2)Re^(1/5)Pm^(-2/3) | Pm=1: eps= 7.924, kr/Rm^.5=2.815 | Pm=100: eps=0.3678
+  WITHDRAWN sub-k* a=3/2 @k_nu      : k_rev~Re^(51/80)Pm^(1/8) | eps_M~(1/3)Re^(11/40)Pm^(-3/4) | Pm=1: eps=14.889, kr/Rm^.5=3.859 | Pm=100: eps=0.4708
+  WITHDRAWN outer a=3/2 @Re^(3/4)   : k_rev~Re^(9/16)Pm^(0) | eps_M~(1/3)Re^(1/8)Pm^(-1) | Pm=1: eps= 1.874, kr/Rm^.5=1.369 | Pm=100: eps=0.0187
+  REPAIRED outer a=5/3 @Re^(3/4)    : k_rev~Re^(1/2)Pm^(0) | eps_M~(1/2)Re^(0)Pm^(-1) | Pm=1: eps= 0.500, kr/Rm^.5=0.707 | Pm=100: eps=0.0050
+  REPAIRED outer a=3/2 @Re^(2/3)    : k_rev~Re^(1/2)Pm^(0) | eps_M~(1/3)Re^(0)Pm^(-1) | Pm=1: eps= 0.333, kr/Rm^.5=0.577 | Pm=100: eps=0.0033
+  REPAIRED sub-k* a=19/9 @k_nu      : k_rev~Re^(1/2)Pm^(5/18) | eps_M~(5/4)Re^(0)Pm^(-4/9) | Pm=1: eps= 1.250, kr/Rm^.5=1.118 | Pm=100: eps=0.1614
+  REPAIRED sub-k* a=19/9 @k_eta,tr  : k_rev~Re^(1/2)Pm^(1/2) | eps_M~(5/4)Re^(0)Pm^(0) | Pm=1: eps= 1.250, kr/Rm^.5=1.118 | Pm=100: eps=1.2500
 
 ==============================================================================
 [5] QUANTITATIVE AUDIT OF GKS22 (PRX 12, 041027) FIGS. 8, 9, 11 & TABLE I
@@ -185,5 +202,5 @@ S04 S1-S6 check: max(aA^2*Re)=2.67 << Phi_min=35.61 (100% Sector I), finite-Pm O
 Asymptotic reach thresholds: Sector III (Re>=1e4) needs Pm>=3981, Rm>=3.98e+07 | Sector IV needs Re>=3.16e+05, Pm>=8.91e+04, Rm>=2.82e+10
 
 ==============================================================================
-ALL CHECKS PASSED (exit 0) in 89.02 s
+ALL CHECKS PASSED (exit 0) in 90.46 s
 ==============================================================================
