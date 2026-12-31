@@ -1,8 +1,8 @@
 ==========================================================================================================
 STEP 1: CRYPTOGRAPHIC PROVENANCE, RAW MANIFEST, & SPACECRAFT-FRAME INVARIANT AUDIT
 ==========================================================================================================
-  Reduced JSON:  pc4226_psp_reduced_e8_e25.json (3.82 MB; 17 independent + 1 nested E8 sub-window)
-  Dataset SHA:   8ef2234416491e1730b9bd9e79f45278902f02c14cb5124fb0c73441a99600f8 [VERIFIED]
+  Reduced JSON:  pc4226_psp_reduced_e8_e25.json (3.85 MB; 17 independent + 1 nested E8 sub-window)
+  Dataset SHA:   96edecfc347da7e58f0be296e2245a01379fa1da5a0443ad4b872196144f073e [VERIFIED]
   Raw Manifest:  raw_manifest_sha256.json (114 official NASA PSP CDFs, 34.31 GB)
   Manifest SHA:  55bc69078ab1d107a24e6a58402951aaef280cf897bf9dfc99cfaf13e01d61a5 [VERIFIED]
   Reduction code: reduce_psp_cdf.py [BUNDLED]
@@ -10,6 +10,7 @@ STEP 1: CRYPTOGRAPHIC PROVENANCE, RAW MANIFEST, & SPACECRAFT-FRAME INVARIANT AUD
                  min unipolarity = 0.9980, Sun-frame M_A in [0.374, 0.895] (nested E8_Ervin26: 0.922)
                  inst M_A<1 in [87.1%, 100.0%] (17 indep; nested E8_Ervin26: 82.1%)
                  Morlet/Welch PSD ratio at f_pk (17 indep): [0.97, 1.55] (median 1.13)
+                 2x2 SH schema (c1=0.75, c2=0.34; 1/sqrt(70) & 1/sqrt(35) x meas & biMax): ALL 18 intervals verified
 ==========================================================================================================
 STEP 2: ANALYTICAL & SYNTHETIC METHODOLOGICAL SELF-TESTS
 ==========================================================================================================
@@ -18,6 +19,7 @@ STEP 2: ANALYTICAL & SYNTHETIC METHODOLOGICAL SELF-TESTS
   [PASS 2c] Santolik SVD synthetic oblique LH wave (true=25.00d): rec=24.97d, plan=0.981, sig_B=+0.9946
   [PASS 2d] Non-orthogonal sheath EM Poynting flux: rec=+299.64 km/s (true=+299.57 km/s, err=0.02%)
   [PASS 2e] Morlet wavelet Parseval white-noise PSD calibration: got/expected = 1.0007 (within 5% of 1.0000)
+  [PASS 2f] 5-pt stencil (1,-4,6,-4,1): Var(d5/sqrt70)/Var(x)=0.9989, Var(d5/sqrt35)/Var(d2)=0.9999, d5_35/d5_70=1.414214 (=sqrt(2))
 
 ==========================================================================================================
 STEP 3: DEDUPLICATED 17-INTERVAL SUB-ALFVENIC SURVEY + NESTED E8 BENCHMARK (105 BRANCHES, 0 JUMPS)
@@ -48,45 +50,79 @@ STEP 3: DEDUPLICATED 17-INTERVAL SUB-ALFVENIC SURVEY + NESTED E8 BENCHMARK (105 
   EM Summary (17 independent): 147/151 (97.4%) HQ blocks strictly outward; 15/17 streams directly verified outward (>=2 HQ blocks, >=75% outward, med vph/vA=+0.80); E8 NOT directly verified (E8_Bowen25: 1 marginal HQ block; E8_Ervin26: 0 HQ blocks).
   SVD Summary (17 independent): theta_kB in [5.0d, 10.1d] (median 6.5d).
 
-[TABLE 2] Proton Cyclotron Heating, VDF-Model Sensitivity, FOV Gating, & Budget (NOTE: 95% CIs = wave-power sampling ONLY)
-  Name           Al3  Ac   f160 FOV  | Q_rbf [95% wave CI]       Q_s07     Q_smL2    Q_bm      | Q/LT   Q/vK   SH70/L SH35/L | CB_brk          
-  E8_Bowen25     2.81 3.47 0.26 MARG | --6.34e-13[-8.8e-13,-4.3e-13] -6.09e-13 -3.38e-13 +3.84e-13 |  -1.36  -1.26   1.26   8.95 | YES(-115/ -44)
-  E10_IsoQuiet   0.94 0.72 1.00 good | *+9.29e-14[+5.0e-14,+1.5e-13] +2.60e-13 -9.45e-15 +1.61e-13 |  +0.20  +0.32   0.01   0.05 | no (  --/-104)
-  E12_Gautam26   2.99 4.47 0.18 MARG | --4.08e-12[-5.3e-12,-3.0e-12] -4.06e-12 -3.82e-12 -4.07e-12 |  -4.39  -4.00   3.43  23.20 | no (-111/ -35)
-  E12_LateClean  3.01 4.40 0.67 good | --1.56e-12[-2.4e-12,-6.7e-13] -1.01e-12 +8.57e-13 +5.01e-12 |  -0.10  -0.11   1.01   5.85 | YES(-100/ -38)
-  E14_PeriAniso  3.45 3.99 0.82 good | --1.48e-12[-1.9e-12,-1.1e-12] -1.02e-12 -5.83e-13 +1.62e-12 |  -0.34  -0.42   0.63   3.93 | YES(-147/ -65)
-  E14_ModAniso   2.19 2.13 0.79 good | *+6.23e-12[+3.0e-12,+9.9e-12] +7.56e-12 +8.08e-12 +1.88e-11 |  +0.58  +0.63   0.16   1.20 | YES(-119/ -63)
-  E17_HighBeta   1.81 3.23 0.80 good | *+5.43e-12[+3.3e-12,+7.7e-12] +6.80e-12 +1.10e-11 +1.40e-11 |  +0.26  +0.27   0.18   1.27 | YES(-110/ -61)
-  E21_NearIsoA   1.06 1.09 0.94 good | *+2.77e-11[+1.2e-11,+4.4e-11] +3.08e-11 +2.82e-11 +4.92e-11 |  +1.33  +1.40   0.06   0.44 | no (-425/-114)
-  E21_NearIsoB   1.02 1.08 0.96 good | *+1.39e-11[+8.2e-12,+2.1e-11] +1.88e-11 +1.41e-11 +2.17e-11 |  +0.41  +0.42   0.01   0.05 | no (-324/-108)
-  E22_PeriIso    1.17 1.36 0.88 good | *+2.68e-11[+1.7e-11,+3.6e-11] +2.95e-11 +3.30e-11 +8.23e-11 |  +0.96  +0.55   0.58   3.63 | no (-427/-137)
-  E22_PeriAniso  2.84 4.04 0.83 good | *+4.66e-12[+2.9e-12,+6.7e-12] +9.58e-12 +8.92e-12 +1.51e-11 |  +0.09  +0.06   0.34   1.93 | YES(-135/ -56)
-  E22_PostIso    1.05 1.12 0.92 good | *+6.70e-12[+3.2e-12,+1.1e-11] +1.07e-11 +7.25e-12 +8.85e-12 |  +0.45  +1.05   0.01   0.05 | no (-221/ -92)
-  E23_LowA       1.02 1.34 0.61 good | *+4.80e-12[+2.2e-12,+7.9e-12] +7.09e-12 +6.55e-12 +6.28e-12 |  +0.47  +0.84   0.07   0.56 | no (  --/-145)
-  E23_FastPCH    2.99 4.14 0.71 good | *+2.60e-11[+1.3e-11,+4.1e-11] +3.03e-11 +4.88e-11 +5.11e-11 |  +0.22  +0.12   1.21   7.63 | YES(-162/ -91)
-  E24_PeriClean  2.65 3.76 0.83 good | --2.64e-11[-3.3e-11,-2.0e-11] -2.48e-11 +5.41e-12 +9.46e-12 |  -0.57  -0.24   0.61   4.50 | YES(-132/ -82)
-  E25_FastSub    2.34 3.40 0.62 good | *+1.43e-11[+9.0e-12,+2.0e-11] +1.96e-11 +5.64e-11 +4.80e-11 |  +0.14  +0.08   1.14   5.89 | YES(-141/ -63)
-  E25_LowA       1.53 1.70 0.76 good | *+5.97e-11[+3.0e-11,+9.1e-11] +6.47e-11 +6.36e-11 +9.92e-11 |  +2.07  +1.54   0.12   0.72 | no (-141/ -66)
+[TABLE 2] Proton Cyclotron Heating, VDF-Model Sensitivity, FOV Gating, & Budget
+          (95% CIs = wave-power sampling ONLY; SH70m/L & SH35m/L = BOTH on measured VDF, c1=0.75, c2=0.34; full 2x2 SH in Table 2c)
+  Name           Al3  Ac   f160 FOV  | Q_rbf [95% wave CI]       Q_s07     Q_smL2    Q_bm      | Q/LT   Q/vK   SH70m/L SH35m/L | CB_brk          
+  E8_Bowen25     2.81 3.47 0.26 MARG | --6.34e-13[-8.8e-13,-4.3e-13] -6.09e-13 -3.38e-13 +3.84e-13 |  -1.36  -1.26   1.263    8.74 | YES(-115/ -44)
+  E10_IsoQuiet   0.94 0.72 1.00 good | *+9.29e-14[+5.0e-14,+1.5e-13] +2.60e-13 -9.45e-15 +1.61e-13 |  +0.20  +0.32   0.007    0.06 | no (  --/-104)
+  E12_Gautam26   2.99 4.47 0.18 MARG | --4.08e-12[-5.3e-12,-3.0e-12] -4.06e-12 -3.82e-12 -4.07e-12 |  -4.39  -4.00   3.432   20.94 | no (-111/ -35)
+  E12_LateClean  3.01 4.40 0.67 good | --1.56e-12[-2.4e-12,-6.7e-13] -1.01e-12 +8.57e-13 +5.01e-12 |  -0.10  -0.11   1.015    5.84 | YES(-100/ -38)
+  E14_PeriAniso  3.45 3.99 0.82 good | --1.48e-12[-1.9e-12,-1.1e-12] -1.02e-12 -5.83e-13 +1.62e-12 |  -0.34  -0.42   0.630    3.80 | YES(-147/ -65)
+  E14_ModAniso   2.19 2.13 0.79 good | *+6.23e-12[+3.0e-12,+9.9e-12] +7.56e-12 +8.08e-12 +1.88e-11 |  +0.58  +0.63   0.163    1.46 | YES(-119/ -63)
+  E17_HighBeta   1.81 3.23 0.80 good | *+5.43e-12[+3.3e-12,+7.7e-12] +6.80e-12 +1.10e-11 +1.40e-11 |  +0.26  +0.27   0.181    1.46 | YES(-110/ -61)
+  E21_NearIsoA   1.06 1.09 0.94 good | *+2.77e-11[+1.2e-11,+4.4e-11] +3.08e-11 +2.82e-11 +4.92e-11 |  +1.33  +1.40   0.056    0.48 | no (-425/-114)
+  E21_NearIsoB   1.02 1.08 0.96 good | *+1.39e-11[+8.2e-12,+2.1e-11] +1.88e-11 +1.41e-11 +2.17e-11 |  +0.41  +0.42   0.006    0.07 | no (-324/-108)
+  E22_PeriIso    1.17 1.36 0.88 good | *+2.68e-11[+1.7e-11,+3.6e-11] +2.95e-11 +3.30e-11 +8.23e-11 |  +0.96  +0.55   0.582    3.80 | no (-427/-137)
+  E22_PeriAniso  2.84 4.04 0.83 good | *+4.66e-12[+2.9e-12,+6.7e-12] +9.58e-12 +8.92e-12 +1.51e-11 |  +0.09  +0.06   0.343    2.06 | YES(-135/ -56)
+  E22_PostIso    1.05 1.12 0.92 good | *+6.70e-12[+3.2e-12,+1.1e-11] +1.07e-11 +7.25e-12 +8.85e-12 |  +0.45  +1.05   0.006    0.07 | no (-221/ -92)
+  E23_LowA       1.02 1.34 0.61 good | *+4.80e-12[+2.2e-12,+7.9e-12] +7.09e-12 +6.55e-12 +6.28e-12 |  +0.47  +0.84   0.070    0.63 | no (  --/-145)
+  E23_FastPCH    2.99 4.14 0.71 good | *+2.60e-11[+1.3e-11,+4.1e-11] +3.03e-11 +4.88e-11 +5.11e-11 |  +0.22  +0.12   1.205    7.24 | YES(-162/ -91)
+  E24_PeriClean  2.65 3.76 0.83 good | --2.64e-11[-3.3e-11,-2.0e-11] -2.48e-11 +5.41e-12 +9.46e-12 |  -0.57  -0.24   0.613    4.51 | YES(-132/ -82)
+  E25_FastSub    2.34 3.40 0.62 good | *+1.43e-11[+9.0e-12,+2.0e-11] +1.96e-11 +5.64e-11 +4.80e-11 |  +0.14  +0.08   1.140    5.90 | YES(-141/ -63)
+  E25_LowA       1.53 1.70 0.76 good | *+5.97e-11[+3.0e-11,+9.1e-11] +6.47e-11 +6.36e-11 +9.92e-11 |  +2.07  +1.54   0.125    0.92 | no (-141/ -66)
   --- NESTED SUB-WINDOW (excluded from all tallies) ---
-  E8_Ervin26     2.89 3.89 0.22 MARG | --1.94e-12[-2.5e-12,-1.4e-12] -1.98e-12 -1.06e-12 -2.26e-12 |  -2.87  -4.00   2.22  14.58 | no (-106/ -31)
+  E8_Ervin26     2.89 3.89 0.22 MARG | --1.94e-12[-2.5e-12,-1.4e-12] -1.98e-12 -1.06e-12 -2.26e-12 |  -2.87  -4.00   2.222   13.71 | no (-106/ -31)
   Proton Summary (17 independent): RBF wave-CI>0 on 12/17, wave-CI<0 on 5/17; ALL-3 VDF models (RBF & smooth-L2 & biMax) agree >0 on 11/17 and <0 on 1/17.
-  Clean-FOV subset (15/17): RBF wave-CI>0 on 12/15, ALL-3 VDF models >0 on 11/15 (Q/LET in [0.09, 2.07] med 0.45; Q/vK in [0.06, 1.54] med 0.55; SH70/LET in [0.006, 1.21] med 0.16).
-  Low-A subset (A_l3<1.85, 8 independent streams): 7/8 strictly >0 across ALL-3 VDF models (Q/LET in [0.26, 2.07] med 0.47, Q/vK in [0.27, 1.54] med 0.84, SH70/LET in [0.006, 0.58] med 0.07).
+  Clean-FOV subset (15/17): RBF wave-CI>0 on 12/15, ALL-3 VDF models >0 on 11/15 (Q/LET in [0.09, 2.07] med 0.45; Q/vK in [0.06, 1.54] med 0.55; SH70m/LET med 0.163; SH35m/LET med 1.46).
+  Low-A subset (A_l3<1.85, 8 clean streams): ALL 8 have RBF wave-CI>0 (Q/LET in [0.20, 2.07] med 0.46; SH70m/LET med 0.063; SH35m/LET med 0.56);
+    all-3-VDF-positive low-A (7/8): Q/LET in [0.26, 2.07] med 0.47, Q/vK in [0.27, 1.54] med 0.84, SH70m/LET med 0.070, SH35m/LET med 0.63.
 
-[TABLE 2b] Encounter 8 (Bowen+2025 / Ervin+2026) & E12_Gautam26 Reconciliation Audit
-  E8_Bowen25  : fov160=0.26, edge_phi0=0.208, A_FOV=0.79 (marginal_fov)
+[TABLE 2b] Encounter 8 (Bowen+2025 / Ervin+2026a) & E12_Gautam26 Reconciliation Audit
+  E8_Bowen25  : fov160=0.26, edge_phi0=0.208, A_FOV_edge=0.79 (marginal_fov)
     #11924 -> New: Ac 5.03 -> 3.47 (L3=2.81, 2Dmom=2.97); Q_rbf -1.98e-12 -> -6.34e-13 (Q_bm -5.54e-12 -> +3.84e-13, Q_smL2=-3.38e-13)
-    Budget:   Q_rbf/LET=-1.36 (was -4.55), Q_rbf/SH70=-1.08, Q_rbf/SH35=-0.15 (LET=4.65e-13, SH70=5.87e-13, SH35=4.16e-12 W/m3)
+    Budget:   Q_rbf/LET=-1.36 (was -4.55); LET=4.65e-13 W/m3
+    SH (c1=0.75, c2=0.34): 1/sqrt(70) meas=5.87e-13 (1.26 LET), biMax=6.07e-13 (1.31 LET) | 1/sqrt(35) meas=4.06e-12 (8.74 LET), biMax=4.16e-12 (8.95 LET)
     55.92-s blocks (N=257): A_1c_nz=3.59 IQR=[3.26 3.92], frac_pos=0.276, Q_med=-6.20e-13, Q_mean=-5.56e-13, med(|Q|)=9.60e-13 W/m3
-  E8_Ervin26  : fov160=0.22, edge_phi0=0.221, A_FOV=0.78 (marginal_fov)
+  E8_Ervin26  : fov160=0.22, edge_phi0=0.221, A_FOV_edge=0.78 (marginal_fov)
     #11924 -> New: Ac 4.92 -> 3.89 (L3=2.89, 2Dmom=3.39); Q_rbf -2.68e-12 -> -1.94e-12 (Q_bm -3.93e-12 -> -2.26e-12, Q_smL2=-1.06e-12)
-    Budget:   Q_rbf/LET=-2.87 (was -4.17), Q_rbf/SH70=-1.29, Q_rbf/SH35=-0.20 (LET=6.76e-13, SH70=1.50e-12, SH35=9.86e-12 W/m3)
+    Budget:   Q_rbf/LET=-2.87 (was -4.17); LET=6.76e-13 W/m3
+    SH (c1=0.75, c2=0.34): 1/sqrt(70) meas=1.50e-12 (2.22 LET), biMax=1.59e-12 (2.35 LET) | 1/sqrt(35) meas=9.27e-12 (13.71 LET), biMax=9.86e-12 (14.58 LET)
     55.92-s blocks (N=128): A_1c_nz=3.71 IQR=[3.43 3.88], frac_pos=0.172, Q_med=-9.82e-13, Q_mean=-1.25e-12, med(|Q|)=1.09e-12 W/m3
-  E12_Gautam26: fov160=0.18, edge_phi0=0.219, A_FOV=0.78 (marginal_fov)
+  E12_Gautam26: fov160=0.18, edge_phi0=0.219, A_FOV_edge=0.78 (marginal_fov)
     #11924 -> New: Ac 5.89 -> 4.47 (L3=2.99, 2Dmom=4.11); Q_rbf -7.90e-12 -> -4.08e-12 (Q_bm -9.24e-12 -> -4.07e-12, Q_smL2=-3.82e-12)
-    Budget:   Q_rbf/LET=-4.39 (was -9.58), Q_rbf/SH70=-1.28, Q_rbf/SH35=-0.19 (LET=9.29e-13, SH70=3.19e-12, SH35=2.16e-11 W/m3)
+    Budget:   Q_rbf/LET=-4.39 (was -9.58); LET=9.29e-13 W/m3
+    SH (c1=0.75, c2=0.34): 1/sqrt(70) meas=3.19e-12 (3.43 LET), biMax=3.56e-12 (3.83 LET) | 1/sqrt(35) meas=1.95e-11 (20.94 LET), biMax=2.16e-11 (23.20 LET)
   E8_Bowen25 marginal-stability scan (P_sig07, fixed w_perp=124.1 km/s):
     A=2.80:+3.41e-12 | A=3.20:+1.86e-12 | A=3.55:+7.79e-13 | A=3.80:+1.36e-13 | A=4.30:-9.06e-13 | A=5.03:-2.00e-12
+
+[TABLE 2c] Complete 2x2 Stochastic Heating Audit (ALL use c1=0.75, c2=0.34; 5-pt stencil 1/sqrt(70) vs 1/sqrt(35) [Bowen+2025 Eq. 7])
+  Name           Al3  FOV  | Q_rb/L Q_bm/L | SH70m/L SH70b/L SH35m/L SH35b/L | 35/70 m/bm RMS35b/L | SH35m>Qrb
+  E8_Bowen25     2.81 MARG |  -1.36  +0.83 |   1.263   1.306    8.74    8.95 |  6.92 0.98  2.9e-01 | YES(Q<0) 
+  E10_IsoQuiet   0.94 good |  +0.20  +0.35 |   0.007   0.006    0.06    0.05 |  8.84 1.05  3.4e-03 | no       
+  E12_Gautam26   2.99 MARG |  -4.39  -4.38 |   3.432   3.834   20.94   23.20 |  6.10 0.90  1.8e+00 | YES(Q<0) 
+  E12_LateClean  3.01 good |  -0.10  +0.33 |   1.015   1.027    5.84    5.85 |  5.75 1.00  4.9e-02 | YES(Q<0) 
+  E14_PeriAniso  3.45 good |  -0.34  +0.37 |   0.630   0.648    3.80    3.93 |  6.03 0.97  1.1e-02 | YES(Q<0) 
+  E14_ModAniso   2.19 good |  +0.58  +1.75 |   0.163   0.133    1.46    1.20 |  8.93 1.21  2.1e-03 | YES(Q>0) 
+  E17_HighBeta   1.81 good |  +0.26  +0.68 |   0.181   0.166    1.46    1.27 |  8.03 1.14  6.5e-03 | YES(Q>0) 
+  E21_NearIsoA   1.06 good |  +1.33  +2.36 |   0.056   0.055    0.48    0.44 |  8.54 1.09  1.3e-05 | no       
+  E21_NearIsoB   1.02 good |  +0.41  +0.64 |   0.006   0.005    0.07    0.05 | 10.31 1.31  1.9e-07 | no       
+  E22_PeriIso    1.17 good |  +0.96  +2.95 |   0.582   0.495    3.80    3.63 |  6.54 1.05  6.9e-03 | YES(Q>0) 
+  E22_PeriAniso  2.84 good |  +0.09  +0.28 |   0.343   0.331    2.06    1.93 |  6.00 1.07  2.1e-03 | YES(Q>0) 
+  E22_PostIso    1.05 good |  +0.45  +0.60 |   0.006   0.005    0.07    0.05 | 10.35 1.38  1.3e-06 | no       
+  E23_LowA       1.02 good |  +0.47  +0.61 |   0.070   0.061    0.63    0.56 |  9.08 1.13  5.5e-06 | YES(Q>0) 
+  E23_FastPCH    2.99 good |  +0.22  +0.44 |   1.205   1.277    7.24    7.63 |  6.01 0.95  2.8e-02 | YES(Q>0) 
+  E24_PeriClean  2.65 good |  -0.57  +0.21 |   0.613   0.613    4.51    4.50 |  7.35 1.00  4.9e-02 | YES(Q<0) 
+  E25_FastSub    2.34 good |  +0.14  +0.46 |   1.140   1.136    5.90    5.89 |  5.18 1.00  3.2e-02 | YES(Q>0) 
+  E25_LowA       1.53 good |  +2.07  +3.45 |   0.125   0.097    0.92    0.72 |  7.38 1.29  1.1e-03 | no       
+  --- NESTED SUB-WINDOW (excluded from all tallies) ---
+  E8_Ervin26     2.89 MARG |  -2.87  -3.34 |   2.222   2.353   13.71   14.58 |  6.17 0.94  3.5e-01 | YES(Q<0) 
+  Clean-FOV all                (N=15): med Qrb/L=+0.26 Qbm/L=+0.60 | SH70m=0.181 SH70b=0.166 SH35m=1.46 SH35b=1.27 | SH35m>Qrb:10/15(7 Q>0) SH35b>Qrb:10/15 SH35b>Qbm:8/15 SH70m>Qrb:6/15(3 Q>0)
+  Clean-FOV all-3-VDF>0        (N=11): med Qrb/L=+0.45 Qbm/L=+0.64 | SH70m=0.163 SH70b=0.133 SH35m=1.46 SH35b=1.20 | SH35m>Qrb:7/11(7 Q>0) SH35b>Qrb:7/11 SH35b>Qbm:5/11 SH70m>Qrb:3/11(3 Q>0)
+  Low-A clean (A_l3<1.85)      (N= 8): med Qrb/L=+0.46 Qbm/L=+0.66 | SH70m=0.063 SH70b=0.058 SH35m=0.56 SH35b=0.50 | SH35m>Qrb:3/8(3 Q>0) SH35b>Qrb:3/8 SH35b>Qbm:2/8 SH70m>Qrb:0/8(0 Q>0)
+  Low-A all-3-VDF>0            (N= 7): med Qrb/L=+0.47 Qbm/L=+0.68 | SH70m=0.070 SH70b=0.061 SH35m=0.63 SH35b=0.56 | SH35m>Qrb:3/7(3 Q>0) SH35b>Qrb:3/7 SH35b>Qbm:2/7 SH70m>Qrb:0/7(0 Q>0)
+  High-A clean (A_l3>=1.85)    (N= 7): med Qrb/L=+0.09 Qbm/L=+0.37 | SH70m=0.630 SH70b=0.648 SH35m=4.51 SH35b=4.50 | SH35m>Qrb:7/7(4 Q>0) SH35b>Qrb:7/7 SH35b>Qbm:6/7 SH70m>Qrb:6/7(3 Q>0)
+  2x2 Sensitivity (15 clean): 1/sqrt(35) vs 1/sqrt(70) factor = [5.18x, 10.35x] (med 7.38x); meas vs biMax VDF factor = [0.95x, 1.38x] (med 1.07x at 1/sqrt35; med 1.04x at 1/sqrt70).
+  Non-intermittent RMS SH (1/sqrt(35), biMax, 15 clean): RMS35_bm/LET in [1.9e-07, 4.9e-02] (med 3.4e-03; << LET on 15/15).
 
 [TABLE 3] Multi-Species (p + Live SPAN-I SF0A He2+ + e) Alpha Cyclotron Heating (17 Independent Streams)
   Name           na%   Ua/vA Aa   ok%  | Qp_multi  Q_alpha(+1) [95% wave CI]   Qa/LT  spec(a/p)
@@ -141,5 +177,5 @@ STEP 3: DEDUPLICATED 17-INTERVAL SUB-ALFVENIC SURVEY + NESTED E8 BENCHMARK (105 
   E25_LowA       |  1.72 ->  1.70   | +3.55e-11 -> +5.97e-11 | +9.93e-11 -> +9.92e-11 |  +1.39 ->  +2.07
 
 ==========================================================================================================
-ALL VERIFICATION CHECKS PASSED (0 jumps / 105 branches, 69.4s wall time)
+ALL VERIFICATION CHECKS PASSED (0 jumps / 105 branches, 85.2s wall time)
 ==========================================================================================================

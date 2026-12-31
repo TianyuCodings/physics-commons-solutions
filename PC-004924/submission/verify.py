@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """
-Self-contained numerical verification for PC-4924 (Revision 1):
+Self-contained numerical verification for PC-4924 (Revision 2):
 "Does clean bulk superconducting Sr2RuO4 break time-reversal symmetry?"
 
 Reproduces and assertion-checks every quantitative bound, vector-extracted
 figure regression, uncertainty propagation, symmetry table, Ginzburg-Landau
 Hessian identity, anisotropic 3D static Lorentzian Kubo-Toyabe (LKT) analysis,
 Meissner-screened scanning SQUID net-flux vs. compensated-multipole bound,
-and Josephson/Kerr electrodynamic budget reported in SOLUTION.md and CHANGES.md.
+and Josephson/Kerr electrodynamic budget reported in SOLUTION.md, README.md,
+and CHANGES.md.
 
 Dependencies: Python 3 standard library, numpy, scipy only (no network, no external files).
 """
@@ -116,7 +117,31 @@ WATSON_TABLE1_ALPHA = np.array([
     7.35, 6.31, 6.69, 6.76, 6.76, 6.46, 6.51, 6.12, 5.99,
 ])
 
-# (3) Mattoni et al. (arXiv:2509.10215) Fig. S6c (Figures_ShearSRO.pdf obj 72):
+# (3) Mattoni et al. (arXiv:2509.10215) Fig. 1d & Fig. 1e (Figures_ShearSRO.pdf obj 261)
+# & Fig. S3a/S3b (obj 57): 10 vector-extracted marker centroids on Sample S4 (40-295 K).
+# Columns: (T [K], piezo_eps_xy [%/100V], sro_eps_xy [%/100V], fig1e_transfer [%],
+#           C_piezo [pF], figS3b_ratio [ppm/(pF*100V)])
+MATTONI_FIG1DE_S3 = np.array([
+    ( 40.0, 0.00789, 0.00589, 74.66,  87.60, 1.801),
+    ( 60.0, 0.00977, 0.00718, 73.52, 100.40, 1.946),
+    ( 92.0, 0.01150, 0.00840, 73.04, 120.00, 1.917),
+    (120.0, 0.01406, 0.00980, 69.68, 144.90, 1.941),
+    (150.0, 0.01827, 0.01294, 70.87, 171.70, 2.128),
+    (180.0, 0.01893, 0.01325, 69.98, 198.40, 1.908),
+    (210.0, 0.02449, 0.01620, 66.16, 228.40, 2.144),
+    (240.0, 0.02465, 0.01691, 68.58, 263.60, 1.870),
+    (270.0, 0.02348, 0.01637, 69.70, 301.40, 1.558),
+    (295.0, 0.02327, 0.01482, 63.70, 332.40, 1.400),
+])
+
+# Mattoni et al. Fig. S2e (Figures_ShearSRO.pdf obj 19): FEM simulated top-surface
+# shear-strain transfer (%) vs sample thickness t [um] (rigid bond, no epoxy).
+MATTONI_FIGS2E_FEM = np.array([
+    ( 10.0, 95.48), ( 20.0, 90.19), ( 30.0, 84.16), ( 40.0, 78.14), ( 50.0, 71.51),
+    ( 60.0, 64.52), ( 70.0, 57.37), ( 80.0, 50.20), ( 90.0, 43.47), (100.0, 37.03),
+])
+
+# (4) Mattoni et al. (arXiv:2509.10215) Fig. S6c (Figures_ShearSRO.pdf obj 72):
 # 25 vector-extracted (V_piezo [V], dTc [mK]) squares; calib resid 4e-3 V, 3e-5 mK
 MATTONI_FIGS6C = np.array([
     (-550.0,  6.1921), (-500.0,  5.1866), (-450.0,  4.6602), (-400.0,  4.2564),
@@ -128,7 +153,7 @@ MATTONI_FIGS6C = np.array([
     ( 650.0, -4.7749),
 ])
 
-# (4) Khasanov et al. (arXiv:2611.27240) Fig. 3 (figure_3.pdf obj 7):
+# (5) Khasanov et al. (arXiv:2611.27240) Fig. 3 (figure_3.pdf obj 7):
 # All 104 vector-extracted (T [K], Lambda [us^-1], sigma_Lambda [us^-1]) data
 # points (incl. inner stubs for Sample A TF and off-panel T=2.20 K point in
 # Sample B ZF); linear axis calib residuals <= 3.6e-4 K and <= 1.7e-5 us^-1.
@@ -217,14 +242,14 @@ KHASANOV_FIG3_DATA = {
 }
 
 print("=" * 78)
-print("PC-4924 VERIFICATION SUITE (REVISION 1)")
+print("PC-4924 VERIFICATION SUITE (REVISION 2)")
 print("=" * 78)
 
 # =============================================================================
-# PART 1: ELASTICITY, INDEPENDENT GHOSH FIG. 3c EXTRACTION, B1g SELF-CALIBRATION,
-#         RECONCILED SHEAR-STRAIN BOUNDS, & COUPLED PRE-STRAIN E_g FEASIBLE AREA
+# PART 1: ELASTICITY, INDEPENDENT GHOSH FIG. 3c EXTRACTION, UNRESOLVED B1g
+#         QUADRATIC-SHIFT TENSION (vs. FIG. 1e/S2), & E_g FEASIBLE AREA
 # =============================================================================
-print("\n[PART 1] Elasticity, Ghosh Fig. 3c Extraction, B1g Self-Calibration & E_g Bounds")
+print("\n[PART 1] Elasticity, Ghosh Fig. 3c Extraction, B1g Tension & E_g Bounds")
 print("-" * 78)
 
 C_voigt = np.array([
@@ -356,34 +381,58 @@ print(f"  Mattoni Fig. S6c fit (N=25): c2={c2_s6c:+.5f}+/-{c2_s6c_err:.5f} uK/V^
 print(f"  d2Tc/dexx2 [Fig. S6c]: +{d2_exx_s6c:.2f}+/-{d2_exx_s6c_err:.2f} K/%^2 (printed c2=+0.0025 -> +{d2_exx_printed:.2f} K/%^2)")
 print(f"  d2Tc/d(eps_B1g)^2 [Fig. S6c]: +{kB1g_fig3_free:.2f}+/-{kB1g_fig3_free_err:.2f} (free) to +{kB1g_fig3_pzt:.2f}+/-{kB1g_fig3_pzt_err:.2f} K/%^2 (PZT-clamped)")
 
-# Self-calibration bound on 1.5 K shear-strain transfer alpha_eff = eps_actual / eps_nom
+# Verify Fig. 1d / Fig. 1e / Fig. S2e / Fig. S3 calibration consistency
+sro_over_piezo_pct = 100.0 * MATTONI_FIG1DE_S3[:, 2] / MATTONI_FIG1DE_S3[:, 1]
+assert np.max(np.abs(sro_over_piezo_pct - MATTONI_FIG1DE_S3[:, 3])) < 0.08
+# Verify Fig. S3b plots 2 * piezo_eps_xy / C_piezo across all 10 temperatures
+s3_prod_pct = MATTONI_FIG1DE_S3[:, 4] * MATTONI_FIG1DE_S3[:, 5] * 1e-4
+assert np.max(np.abs(s3_prod_pct - 2.0 * MATTONI_FIG1DE_S3[:, 1])) < 1.5e-4
+tr_40K = MATTONI_FIG1DE_S3[0, 3] / 100.0   # 0.7466 at T = 40.0 K (Sample S4)
+tr_295K = MATTONI_FIG1DE_S3[-1, 3] / 100.0 # 0.6370 at T = 295.0 K
+tr_fem_30 = MATTONI_FIGS2E_FEM[2, 1] / 100.0  # 0.8416 at t = 30 um
+tr_fem_40 = MATTONI_FIGS2E_FEM[3, 1] / 100.0  # 0.7814 at t = 40 um
+
+print(f"\nMattoni Fig. 1d/1e (Sample S4 DIC) & Fig. S2e (FEM) strain-transfer audit:")
+print(f"  Fig. 1e measured DIC transfer (SRO/Piezo): {100*tr_295K:.2f}% (295 K) -> {100*tr_40K:.2f}% (40 K) [linear guide: 76.0% at 1 K]")
+print(f"  Fig. 1d polynomial guides at T=1 K: Piezo=0.00152 vs SRO=0.00147 %/100V (ratio 96.7%; confirms 0.21 ratio was invalid)")
+print(f"  Fig. S2e FEM top-surface transfer: {100*tr_fem_30:.2f}% (t=30 um), {100*tr_fem_40:.2f}% (t=40 um) [bulk avg 75-100%]")
+print(f"  Fig. S3a/b capacitance bridge: C(40 K)=87.60 pF -> C(1-2 K)~66.8 pF; C*ratio = 2*Piezo_eps_xy to <1.5e-4 %/100V")
+
+# Unresolved Fig. 2f quadratic B1g tension (at nominal 100% AND at 75% Fig. 1e / 80% Fig. S2 transfer)
 eps_B1g_max_pct = 2.0 * 0.056  # 0.112% (verified from 95 Fig. 2f error bars spanning [-0.0560%, +0.0560%])
 dTc_Fig2f_mK = 0.90            # mK half-width of Fig. 2f grey band
 
-def alpha_bound(k_val, k_err):
-    dTc = 0.5 * k_val * eps_B1g_max_pct**2 * 1e3
-    dTc_e = 0.5 * k_err * eps_B1g_max_pct**2 * 1e3
-    aeff = np.sqrt(dTc_Fig2f_mK / dTc)
-    aeff_e = 0.5 * aeff * (dTc_e / dTc)
-    return dTc, dTc_e, aeff, aeff_e
+def b1g_tension(k_val, k_err, frac=1.0):
+    eps = eps_B1g_max_pct * frac
+    dTc = 0.5 * k_val * eps**2 * 1e3
+    dTc_e = 0.5 * k_err * eps**2 * 1e3
+    return dTc, dTc_e, dTc / dTc_Fig2f_mK
 
-dTc_gh, dTc_gh_e, aeff_gh, aeff_gh_e = alpha_bound(kB1g_ghosh_c, kB1g_ghosh_c_err)
-dTc_gh_lo, _, aeff_gh_hi, _ = alpha_bound(kB1g_ghosh_c_lo, 0.0)
-dTc_gh_hi, _, aeff_gh_lo, _ = alpha_bound(kB1g_ghosh_c_hi, 0.0)
-dTc_wa, dTc_wa_e, aeff_wa, aeff_wa_e = alpha_bound(kB1g_watson, kB1g_watson_sd)
-dTc_f3_fr, dTc_f3_fr_e, aeff_f3_fr, aeff_f3_fr_e = alpha_bound(kB1g_fig3_free, kB1g_fig3_free_err)
-dTc_f3_pz, dTc_f3_pz_e, aeff_f3_pz, aeff_f3_pz_e = alpha_bound(kB1g_fig3_pzt, kB1g_fig3_pzt_err)
-aeff_dic = 0.00147 / 0.007  # Fig. 1d vector dashed Sr2RuO4 extrapolation at 1 K vs 0.007%/100V
+print(f"\nUnresolved Fig. 2f quadratic-B1g tension (observed |dTc| <= {dTc_Fig2f_mK:.2f} mK):")
+for frac_lbl, frac in [("100% nominal (|eps_B1g|=0.112%)", 1.00),
+                       ("75% Fig.1e DIC (|eps_B1g|=0.084%)", 0.75),
+                       ("80% Fig.S2 FEM (|eps_B1g|=0.090%)", 0.80)]:
+    dgh, dgh_e, rgh = b1g_tension(kB1g_ghosh_c, kB1g_ghosh_c_err, frac)
+    dgh_lo, _, _ = b1g_tension(kB1g_ghosh_c_lo, 0.0, frac)
+    dgh_hi, _, _ = b1g_tension(kB1g_ghosh_c_hi, 0.0, frac)
+    dwa, dwa_e, rwa = b1g_tension(kB1g_watson, kB1g_watson_sd, frac)
+    df3_fr, df3_fr_e, rf3_fr = b1g_tension(kB1g_fig3_free, kB1g_fig3_free_err, frac)
+    df3_pz, df3_pz_e, rf3_pz = b1g_tension(kB1g_fig3_pzt, kB1g_fig3_pzt_err, frac)
+    print(f"  At {frac_lbl}:")
+    print(f"    Ghosh Fig. 3c : +{dgh:.1f}+/-{dgh_e:.1f} mK (win [{dgh_lo:.1f},{dgh_hi:.1f}]) -> {rgh:.1f}x above 0.90 mK")
+    print(f"    Watson Tab. I : +{dwa:.1f}+/-{dwa_e:.1f} mK -> {rwa:.1f}x above 0.90 mK")
+    print(f"    Mattoni Fig.3 : +{df3_fr:.1f}+/-{df3_fr_e:.1f}..+{df3_pz:.1f}+/-{df3_pz_e:.1f} mK -> {rf3_fr:.1f}x-{rf3_pz:.1f}x above 0.90 mK")
 
-print(f"\nPredicted Fig. 2f dTc at nominal |eps_B1g|=0.112% & self-calibration alpha_eff:")
-print(f"  Ghosh Fig. 3c: dTc=+{dTc_gh:.1f}+/-{dTc_gh_e:.1f} mK (win [{dTc_gh_lo:.1f},{dTc_gh_hi:.1f}]) "
-      f"-> alpha_eff <= {aeff_gh:.3f}+/-{aeff_gh_e:.3f} (win [{aeff_gh_lo:.3f},{aeff_gh_hi:.3f}])")
-print(f"  Watson Tab. I: dTc=+{dTc_wa:.1f}+/-{dTc_wa_e:.1f} mK -> alpha_eff <= {aeff_wa:.3f}+/-{aeff_wa_e:.3f}")
-print(f"  Mattoni Fig.3: dTc=+{dTc_f3_fr:.1f}+/-{dTc_f3_fr_e:.1f}..+{dTc_f3_pz:.1f}+/-{dTc_f3_pz_e:.1f} mK "
-      f"-> alpha_eff <= {aeff_f3_pz:.3f}+/-{aeff_f3_pz_e:.3f}..{aeff_f3_fr:.3f}+/-{aeff_f3_fr_e:.3f}")
-print(f"  Fig. 1d DIC extrap (0.00147 vs 0.007 %/100V): alpha_eff ~ {aeff_dic:.3f}")
+# Illustrative effective-transfer equivalent (showing contradiction with 75-80% transfer; NOT adopted as a bound)
+req_gh = np.sqrt(dTc_Fig2f_mK / b1g_tension(kB1g_ghosh_c, 0.0, 1.0)[0])
+req_wa = np.sqrt(dTc_Fig2f_mK / b1g_tension(kB1g_watson, 0.0, 1.0)[0])
+req_f3_lo = np.sqrt(dTc_Fig2f_mK / b1g_tension(kB1g_fig3_pzt, 0.0, 1.0)[0])
+req_f3_hi = np.sqrt(dTc_Fig2f_mK / b1g_tension(kB1g_fig3_free, 0.0, 1.0)[0])
+print(f"  Note: purely transfer-based explanation would require factor {req_gh:.2f}-{req_f3_hi:.2f} "
+      f"(Ghosh {req_gh:.3f}, Watson {req_wa:.3f}, Fig.3 {req_f3_lo:.3f}-{req_f3_hi:.3f}),")
+print(f"        directly in tension with Fig. 1e (75%) and Fig. S2 (~80%); hence transfer bound & rescaled |g6| are WITHDRAWN.")
 
-# 1.3 Reconciled |g6| bounds & coupled orthogonal pre-strain rounding theorem
+# 1.3 Shear-strain bounds & coupled orthogonal pre-strain rounding theorem
 def solve_coupled_g4_g6(eps_pre, eps_A, eps_B, dT_A, dT_B, g6_ext=None, g4_ext=None):
     """Exact maximum (g4, g6) satisfying Config A & Config B hyperbolic rounding bounds."""
     def res_g6(g6):
@@ -412,37 +461,29 @@ def solve_coupled_g4_g6(eps_pre, eps_A, eps_B, dT_A, dT_B, g6_ext=None, g4_ext=N
 eps_m_nom = 0.112e-2  # 2 * 0.056%
 g6_nom_slope = 0.30
 g6_nom_grey = 0.60e-3 / eps_m_nom  # 0.5357 K
-print("\nReconciled Mattoni |g6| bounds (eta_tr=0, scaling by self-calibrated alpha_eff):")
-for lbl, ae in [
-    ("Nominal (alpha_eff = 1.00, conditional)", 1.00),
-    ("Self-cal vs Fig. 3 free (alpha_eff = 0.366)", aeff_f3_fr),
-    ("Self-cal vs Fig. 3 PZT  (alpha_eff = 0.318)", aeff_f3_pz),
-    ("Fig. 1d DIC extrap      (alpha_eff = 0.210)", aeff_dic),
-    ("Self-cal vs Watson      (alpha_eff = 0.159)", aeff_wa),
-    ("Self-cal vs Ghosh       (alpha_eff = 0.149)", aeff_gh),
-]:
-    print(f"  {lbl:<44}: slope-line |g6|<={g6_nom_slope/ae:.2f} K | grey-band |g6|<={g6_nom_grey/ae:.2f} K")
+g6_75_slope = g6_nom_slope / 0.75  # 0.40 K
+g6_75_grey = g6_nom_grey / 0.75    # 0.7143 K (0.72 K from rounded 0.54/0.75)
+g6_80_slope = g6_nom_slope / 0.80  # 0.375 K
+g6_80_grey = g6_nom_grey / 0.80    # 0.6696 K
+
+print("\nConditional Mattoni |g6| bounds (eta_tr=0; conditional on unresolved Fig. 2f B1g tension):")
+print(f"  Nominal calibration (100%) : slope-line |g6|<={g6_nom_slope:.3f} K | grey-band |g6|<={g6_nom_grey:.3f} K")
+print(f"  Fig. S2 FEM transfer (80%) : slope-line |g6|<={g6_80_slope:.3f} K | grey-band |g6|<={g6_80_grey:.3f} K")
+print(f"  Fig. 1e DIC transfer (75%) : slope-line |g6|<={g6_75_slope:.3f} K | grey-band |g6|<={g6_75_grey:.3f} K")
 
 print("\nCoupled E_g pre-strain-corrected bounds (eps_pre = 0.19% * eta_tr):")
-for conv_label, dTA, dTB in [
-    ("Slope-line (dTA=0.336, dTB=0.504 mK)", 0.336e-3, 0.504e-3),
-    ("Grey-band  (dTA=0.600, dTB=0.900 mK)", 0.600e-3, 0.900e-3),
-]:
-    print(f"  {conv_label} [alpha_eff=1.00]:")
-    for eta_tr in [0.0, 0.5, 1.0]:
-        ep = 0.19e-2 * eta_tr
-        g4_st, g6_st = solve_coupled_g4_g6(ep, eps_m_nom, eps_m_nom, dTA, dTB)
-        g4_ex, g6_ex = solve_coupled_g4_g6(ep, eps_m_nom, eps_m_nom, dTA, dTB, g6_ext=1.3, g4_ext=11.0)
-        print(f"    eta_tr={eta_tr:.1f}: standalone (g4<={g4_st:.2f} K, g6<={g6_st:.2f} K) | "
-              f"+Jerz/Watson (g4<={g4_ex:.2f} K, g6<={g6_ex:.2f} K)")
-
-for aeff_lbl, aeff in [("0.32 (Fig.3)", 0.32), ("0.15 (Ghosh/Watson)", 0.15)]:
-    g4_5, g6_5 = solve_coupled_g4_g6(0.19e-2 * 0.5, eps_m_nom * aeff, eps_m_nom * aeff,
-                                     0.6e-3, 0.9e-3, g6_ext=1.3, g4_ext=11.0)
-    g4_1, g6_1 = solve_coupled_g4_g6(0.19e-2 * 1.0, eps_m_nom * aeff, eps_m_nom * aeff,
-                                     0.6e-3, 0.9e-3, g6_ext=1.3, g4_ext=11.0)
-    print(f"  Self-cal alpha_eff={aeff_lbl} (+Jerz/Watson, grey-band): "
-          f"eta=0.5 -> (g4<={g4_5:.2f}, g6<={g6_5:.2f} K); eta=1.0 -> (g4<={g4_1:.2f}, g6<={g6_1:.2f} K)")
+for tr_lbl, tr_val in [("100% nominal", 1.00), ("75% Fig.1e transfer", 0.75)]:
+    for conv_label, dTA, dTB in [
+        ("Slope-line (dTA=0.336, dTB=0.504 mK)", 0.336e-3, 0.504e-3),
+        ("Grey-band  (dTA=0.600, dTB=0.900 mK)", 0.600e-3, 0.900e-3),
+    ]:
+        print(f"  {conv_label} [{tr_lbl}]:")
+        for eta_tr in [0.0, 0.5, 1.0]:
+            ep = 0.19e-2 * eta_tr
+            g4_st, g6_st = solve_coupled_g4_g6(ep, eps_m_nom * tr_val, eps_m_nom * tr_val, dTA, dTB)
+            g4_ex, g6_ex = solve_coupled_g4_g6(ep, eps_m_nom * tr_val, eps_m_nom * tr_val, dTA, dTB, g6_ext=1.3, g4_ext=11.0)
+            print(f"    eta_tr={eta_tr:.1f}: standalone (g4<={g4_st:.2f} K, g6<={g6_st:.2f} K) | "
+                  f"+Jerz/Watson (g4<={g4_ex:.2f} K, g6<={g6_ex:.2f} K)")
 
 # 1.4 Exact E_g TRSB (gamma, gamma') feasible area & B2g-nematic exclusion
 def eg_trsb_feasible(g6_max, dc66, rp_max=0.05):
@@ -452,12 +493,13 @@ def eg_trsb_feasible(g6_max, dc66, rp_max=0.05):
     area = 0.5 * r_max * (x_max - 0.5 * x_max**2)
     return r_max, dT2_min, 0.5 * r_max, area
 
-dc66_nem_jerz = DC_OVER_T * (1.30**2)  # 751.4 Pa (pre-strain-free Jerzembeck)
-dc66_nem_sc = DC_OVER_T * ((g6_nom_slope / aeff_gh)**2)  # 1796 Pa (self-cal Mattoni ae=0.149)
-dc66_nem_mat = DC_OVER_T * (0.30**2)   # 40.0 Pa (conditional nominal Mattoni)
-print(f"\nB2g-nematic max dc66: {dc66_nem_jerz:.1f} Pa (Jerzembeck g6<1.30 K: {DC66_BENHABIB/dc66_nem_jerz:.0f}x below Benhabib, "
-      f"{DC66_GHOSH/dc66_nem_jerz:.0f}x below Ghosh); {dc66_nem_sc:.0f} Pa (self-cal g6<=2.01 K: "
-      f"{DC66_BENHABIB/dc66_nem_sc:.0f}x / {DC66_GHOSH/dc66_nem_sc:.0f}x); {dc66_nem_mat:.1f} Pa (cond. nom. g6<=0.30 K)")
+dc66_nem_jerz = DC_OVER_T * (1.30**2)      # 751.4 Pa (PRIMARY Jerzembeck direct)
+dc66_nem_ece  = DC_OVER_T * (0.47**2)      # 98.2 Pa  (PRIMARY Jerzembeck ECE)
+dc66_nem_m75  = DC_OVER_T * (g6_75_slope**2)  # 71.1 Pa (conditional Mattoni 75%)
+dc66_nem_mat  = DC_OVER_T * (0.30**2)      # 40.0 Pa  (conditional Mattoni nominal)
+print(f"\nB2g-nematic max dc66: {dc66_nem_jerz:.1f} Pa (PRIMARY Jerzembeck g6<1.30 K: {DC66_BENHABIB/dc66_nem_jerz:.0f}x below Benhabib, "
+      f"{DC66_GHOSH/dc66_nem_jerz:.0f}x below Ghosh); {dc66_nem_ece:.1f} Pa (ECE g6<0.47 K); "
+      f"{dc66_nem_m75:.1f} Pa (cond. 75% g6<=0.40 K); {dc66_nem_mat:.1f} Pa (cond. nom. g6<=0.30 K)")
 
 print("Exact E_g TRSB feasible (gamma, gamma') domain (Li 2021 r' < 0.05):")
 regimes_eg = [
@@ -465,12 +507,10 @@ regimes_eg = [
     ("PRIMARY Jerzembeck direct (g6<1.30 K), Jerz 0.030 MPa",      1.30, DC66_JERZ_CONS, 0.0),
     ("PRIMARY Jerzembeck ECE    (g6<0.47 K), Jerz 0.030 MPa",      0.47, DC66_JERZ_CONS, 0.0),
     ("PRIMARY Jerzembeck direct (g6<1.30 K), Ghosh 1.146(164) MPa", 1.30, DC66_GHOSH, DC66_GHOSH_ERR),
-    ("Self-cal Mattoni (ae=0.37, g6<=0.82 K), Benhabib 0.0257 MPa", g6_nom_slope/aeff_f3_fr, DC66_BENHABIB, 0.0),
-    ("Self-cal Mattoni (ae=0.15, g6<=2.01 K), Benhabib 0.0257 MPa", g6_nom_slope/aeff_gh, DC66_BENHABIB, 0.0),
-    ("Self-cal Mattoni (ae=0.37, g6<=0.82 K), Ghosh 1.146(164) MPa", g6_nom_slope/aeff_f3_fr, DC66_GHOSH, DC66_GHOSH_ERR),
-    ("Self-cal Mattoni (ae=0.15, g6<=2.01 K), Ghosh 1.146(164) MPa", g6_nom_slope/aeff_gh, DC66_GHOSH, DC66_GHOSH_ERR),
-    ("Conditional Mattoni nom (ae=1, g6<=0.30 K), Benhabib",        0.30, DC66_BENHABIB, 0.0),
-    ("Conditional Mattoni nom (ae=1, g6<=0.30 K), Ghosh 1.146 MPa", 0.30, DC66_GHOSH, DC66_GHOSH_ERR),
+    ("Cond. Mattoni 75% (eta=0, g6<=0.40 K), Benhabib 0.0257 MPa",  g6_75_slope, DC66_BENHABIB, 0.0),
+    ("Cond. Mattoni 75% (eta=0, g6<=0.40 K), Ghosh 1.146(164) MPa", g6_75_slope, DC66_GHOSH, DC66_GHOSH_ERR),
+    ("Cond. Mattoni nom (eta=0, g6<=0.30 K), Benhabib 0.0257 MPa",  0.30, DC66_BENHABIB, 0.0),
+    ("Cond. Mattoni nom (eta=0, g6<=0.30 K), Ghosh 1.146(164) MPa", 0.30, DC66_GHOSH, DC66_GHOSH_ERR),
 ]
 for label, g6m, dc, dc_err in regimes_eg:
     rm, dt2m, gpm, ar = eg_trsb_feasible(g6m, dc)
@@ -736,13 +776,11 @@ for sname in ["A", "B", "C"]:
         B_ul_g, B_ul_nn = ul95_g / (GAMMA_MU * 1e-4), ul95_nn / (GAMMA_MU * 1e-4)
         print(f"    [{r_lbl:<9}, R={R_use:.4f}]: dLam_SC={mu:+.4f}+/-{sig:.4f} us^-1 (B={B_mu:+.3f}+/-{B_sig:.3f} G) "
               f"-> 95% CL <= {ul95_g:.4f}..{ul95_nn:.4f} us^-1 ({B_ul_g:.3f}..{B_ul_nn:.3f} G)")
-    # Reviewer sensitivity check on Sample A: -10% shift in dLam_TF
     if sname == "A":
         dL_nom = dlz - R_iso_w * dlt
         dL_shift = dlz - R_iso_w * (0.90 * dlt)
         print(f"    [Sensitivity check] -10% shift in Sample A dLam_TF shifts central dLam_SC: "
               f"{dL_nom:.4f} -> {dL_shift:.4f} us^-1 ({dL_shift/dL_nom:.2f}x, confirming why 95% CL propagation is essential)")
-    # Free-n systematic check
     dL_fn = fn_z[1] - R_iso_w * fn_t[1]
     print(f"    [Free-n check] n_TF={fn_t[3]:.2f}, n_ZF={fn_z[3]:.2f} -> central dLam_SC={dL_fn:+.4f} us^-1")
 
@@ -806,9 +844,6 @@ print(f"2512.24585 line 147 net-flux parameterization (dLam=0.02 us^-1, Phi_s=0.
 for z_um in [1.5, 2.0]:
     z = z_um * 1e-6
     I_mono, _ = quad(lambda k: (k / (2.0 * np.pi)) * transfer_vortex(k, z)**2, 0.0, 20.0 / z, limit=200)
-    # Flux-compensated 2D multipoles (zero net flux required by fluxoid quantization for non-topological defects):
-    # m=0 coaxial core-ring: B_tilde(k) = Phi_core * (k*lam)^2 / (1 + k^2*lam^2)^2
-    # m=2 B1g cloverleaf quadrupole (s+id defect): additional factor <cos^2(2 phi)> = 1/2 in power
     I_comp0, _ = quad(lambda k: (k / (2.0 * np.pi)) * (transfer_base(k, z) * (k*LAM_AB)**2 / (1.0 + (k*LAM_AB)**2)**2)**2,
                       0.0, 20.0 / z, limit=200)
     I_quad = 0.5 * I_comp0
@@ -874,8 +909,6 @@ B_ZLI = 0.56e-3       # G (Z. Li 2026: 0.56 mG)
 I_SR_LAYER = 2.6e-6   # A/layer (Stone-Roy limit)
 F_COND_0 = 159.0      # J/m^3 (B_c(0) = 20.0 mT)
 
-# Ring parameters from 2504.19361 Table S1 + vector-extracted Fig. S8 (Mobile_domains_V3.pdf, T=800 mK):
-# (name, Din, Dout, t, Tc, Ic_800mK, Ic_1K, phi_nom, phi_lo, phi_hi, dB_obs, B_half, T_m)
 ring_data = [
     ("Ring 1", 0.486e-6, 1.01e-6, 0.25e-6, 1.40,  80e-6, 80e-6, 0.24, 0.21, 0.28, 4.79e-3, 1.78e-3, 0.80),
     ("Ring 2", 0.608e-6, 1.20e-6, 0.45e-6, 1.35, 136e-6, 68e-6, 0.16, 0.10, 0.29, 3.37e-3, 1.46e-3, 0.80),

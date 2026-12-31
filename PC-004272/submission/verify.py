@@ -20,11 +20,13 @@ Executes:
      four published ab initio cuprates (CaCuO2, Hg1201, Bi2212, Bi2201) plus CaCuO2 V=0
      and sensitivity variants, exact non-perturbative c-axis stiffness D_{s,perp} (32x16 C4v),
      current-vertex backflow decomposition, and experimental penetration-depth tests.
-  4. Near-half-filling diagnostic (p < 0.05): Nb=4 seed/branch bistability vs Nb=6
-     (2 independent bath poles per antinodal momentum K=X,Y) proving Mott collapse of
-     spurious p=0 superconductivity in Bi2212 (mu=8.00) and CaCuO2 (mu=7.65), doping
-     definition audit (p_imp vs p_lat = p_per), and Boltzmann-Lehmann excited-state
-     truncation audit above T = 0.056 |t1|.
+  4. Near-half-filling diagnostic (p < 0.05): Nb=4 vs Nb=6 (2 independent bath poles
+     per antinodal momentum K=X,Y) multi-seed bistability analysis (running from both
+     normal/Mott and superconducting seeds at Bi2212 mu=8.00, CaCuO2 mu=7.65, 7.35,
+     and across the full near-half-filling coexistence windows), branch selection via
+     exact Potthoff SFT + inter-plaquette Fock grand potential omega_SFT cross-checked
+     by exact thermodynamic integration omega_TI, doping definition audit (p_imp vs
+     p_lat = p_per), and Boltzmann-Lehmann thermal truncation audit above T = 0.056|t1|.
   5. Complete converged finite-temperature Boltzmann-Lehmann 2x2 ED-CDMFT domes on
      Nk_dmft=24 C4v and 128x64 stiffness across all dopings (including stiffness peaks),
      with honest T_c^{MF} lower bounds and transparent peak-doping hierarchy.
@@ -1085,7 +1087,7 @@ class FastED20Nb6:
         H = H.copy(); H.setdiag(H.diagonal() + diag_int)
         return H
 
-    def solve_impurity(self, p10, t_c, mu, U, V1, V2, iwn, v0_guess=None):
+    def solve_impurity(self, p10, t_c, mu, U, V1, V2, iwn, v0_guess=None, check_both_K=True):
         e0, V0, eM, VM, eX1, VX1, WX1, eX2, VX2, WX2 = p10
         h_cc = t_c - mu * np.eye(4)
         coeffs = {
@@ -1094,7 +1096,8 @@ class FastED20Nb6:
             "cb_0": V0, "cb_M": VM, "cb_X1": VX1, "cb_X2": VX2, "cb_an1": WX1, "cb_an2": WX2,
         }
         best = None
-        for K_try in (0, 3):
+        K_list = (0, 3) if (check_both_K or v0_guess is None) else (v0_guess[0],)
+        for K_try in K_list:
             vg = v0_guess[1] if (v0_guess is not None and v0_guess[0] == K_try) else None
             ev, evec = eigsh(self.assemble_H(10, K_try, coeffs, U, V1, V2), k=1, which="SA", v0=vg, tol=1e-10)
             if best is None or float(ev[0]) < best[0]:
@@ -1115,10 +1118,106 @@ class FastED20Nb6:
         vpu = self.cdag_ops[(K_gs, "X_up")] @ psi0; vmu = self.cann_ops[(K_gs, "X_up")] @ psi0
         vpd = self.cdag_ops[(K_gs, "X_dn")] @ psi0; vmd = self.cann_ops[(K_gs, "X_dn")] @ psi0
         GX11 = FastFiniteTED16.lanczos_cf(HpX, vpu, z, 65, +1.0, E0) + FastFiniteTED16.lanczos_cf(HmX, vmu, z, 65, -1.0, E0)
-        GX22 = FastFiniteTED16.lanczos_cf(HpX, vpd, z, 65, +1.0, E0) + FastFiniteTED16.lanczos_cf(HmX, vmd, z, 65, -1.0, E0)
-        GXs  = FastFiniteTED16.lanczos_cf(HpX, vpu + vpd, z, 65, +1.0, E0) + FastFiniteTED16.lanczos_cf(HmX, vmu + vmd, z, 65, -1.0, E0)
-        G_K["X11"], G_K["X22"], G_K["X12"] = GX11, GX22, 0.5 * (GXs - GX11 - GX22)
+        if abs(WX1) < 1e-12 and abs(WX2) < 1e-12:
+            # Exact normal-state particle-hole Nambu identity: G_{X,22}(iw) = -G_{X,11}(iw)^*, G_{X,12} = 0
+            GX22 = -GX11.conj()
+            GX12 = np.zeros_like(GX11)
+        else:
+            GX22 = FastFiniteTED16.lanczos_cf(HpX, vpd, z, 65, +1.0, E0) + FastFiniteTED16.lanczos_cf(HmX, vmd, z, 65, -1.0, E0)
+            GXs  = FastFiniteTED16.lanczos_cf(HpX, vpu + vpd, z, 65, +1.0, E0) + FastFiniteTED16.lanczos_cf(HmX, vmu + vmd, z, 65, -1.0, E0)
+            GX12 = 0.5 * (GXs - GX11 - GX22)
+        G_K["X11"], G_K["X22"], G_K["X12"] = GX11, GX22, GX12
         return G_K, {"E0": E0, "K_gs": K_gs, "n": n_avg, "docc": docc, "bond_x": -0.5 * float(np.dot(vmu, vmd)), "psi0": (K_gs, psi0)}
+
+
+
+
+def build_sft_omega_quadrature(w_max_lin=6.0, n_low=24, n_mid=24, n_hi=24):
+    """Piecewise Gauss-Legendre quadrature on omega in (0, inf) for the Potthoff SFT functional."""
+    def gl_seg(a, b, n):
+        x, w = np.polynomial.legendre.leggauss(n)
+        return 0.5 * (b - a) * x + 0.5 * (b + a), 0.5 * (b - a) * w
+    w1, wt1 = gl_seg(0.0, 0.5, n_low)
+    w2, wt2 = gl_seg(0.5, w_max_lin, n_mid)
+    u3, wu3 = gl_seg(0.0, 1.0, n_hi)
+    w3 = w_max_lin / u3
+    wt3 = wu3 * w_max_lin / (u3 ** 2)
+    ws = np.concatenate([w1, w2, w3])
+    wts = np.concatenate([wt1, wt2, wt3])
+    order = np.argsort(ws)
+    return ws[order], wts[order]
+
+
+def compute_omega_sft_from_imp(G_K_sft, S_site_sft, E0_code, bath_abs_sum, mu,
+                               ws, wts, H_tot_lat, wt_k, S_fock, G_k_sum):
+    """
+    Exact Potthoff SFT + inter-plaquette Fock grand potential per site omega_SFT = Omega_SFT / 4:
+      Omega_SFT = (E0_code - 4*mu + sum_a |e_a|)
+                  - int_0^inf (dw/pi) avg_k Re ln det[ G_lat^{-1}(k, iw) G_imp(iw) ]
+                  - (1/2) avg_k Tr[ Sigma_Fock(k) G_lat(k, tau=0^-) ].
+    """
+    det_Gimp = (
+        G_K_sft["0"] * (-G_K_sft["0"].conj())
+        * G_K_sft["M"] * (-G_K_sft["M"].conj())
+        * (G_K_sft["X11"] * G_K_sft["X22"] - G_K_sft["X12"] ** 2) ** 2
+    )
+    logdet_Gimp = np.log(np.abs(det_Gimp))
+    Nw = len(ws); I8 = np.eye(8, dtype=np.complex128)
+    integrand = np.zeros(Nw, dtype=np.float64)
+    for s in range(0, Nw, 18):
+        e = min(Nw, s + 18)
+        M_lat = (1j * ws[s:e])[:, None, None, None] * I8 - H_tot_lat[None, :, :, :] - S_site_sft[s:e, None, :, :]
+        _, ld_lat = np.linalg.slogdet(M_lat)
+        integrand[s:e] = np.einsum("k,wk->w", wt_k, ld_lat) + logdet_Gimp[s:e]
+    tr_ln_term = float(np.dot(wts, integrand) / np.pi)
+    fock_dc = -0.5 * float(np.real(np.einsum("k,kab,kba->", wt_k, S_fock, G_k_sum)))
+    Omega_ref = E0_code - 4.0 * mu + bath_abs_sum
+    return float((Omega_ref - tr_ln_term + fock_dc) / 4.0)
+
+
+def compute_omega_sft_nb4(ed4, res, Nk_dmft=24, n_gl_seg=24):
+    """Evaluate exact SFT + inter-plaquette Fock grand potential per site for a converged Nb=4 state."""
+    mu = res["mu"]; params = res["params"]
+    kx_f, ky_f, wt_k = make_c4v_irred_grid(Nk_dmft)
+    Hk_bare, _ = eval_Hk_vk_I(res["hop_terms"], kx_f, ky_f, Ax=0.0)
+    Nk = len(kx_f); I4 = np.eye(4); I8 = np.eye(8, dtype=np.complex128)
+    H_nambu = np.zeros((Nk, 8, 8), dtype=np.complex128)
+    H_nambu[:, :4, :4] = Hk_bare - mu * I4; H_nambu[:, 4:, 4:] = -Hk_bare + mu * I4
+    iwn_all = res["iwn_all"]; w_quad = res["w_quad"]; beta_use = res["beta_use"]
+    w_all2 = iwn_all ** 2; Nw_all = len(iwn_all)
+    S_site_all = res["S_site_all"]; S_inf = res["S_inf"]; inter_map = res["inter_map"]
+    allow_anom = res["include_anom_fock"] and (abs(params[6]) > 1e-12)
+    S_fock = np.zeros((Nk, 8, 8), dtype=np.complex128)
+    if len(inter_map) > 0:
+        for (i, j), terms in inter_map.items():
+            for Rx, Ry, dx, dy, V_val, s_idx in terms:
+                phase_m = np.exp(-1j * (kx_f * Rx + ky_f * Ry))
+                S_fock[:, i, j] += (-V_val * res["chi_avg"][s_idx]) * phase_m
+                S_fock[:, 4 + j, 4 + i] += (+V_val * res["chi_avg"][s_idx]) * np.conj(phase_m)
+    G_k_sum = np.zeros((Nk, 8, 8), dtype=np.complex128)
+    for _ in range(25 if len(inter_map) > 0 else 1):
+        H_tot = H_nambu + S_fock
+        ev, evec = np.linalg.eigh(H_tot + S_inf[None, :, :])
+        ws_ = -0.5 * np.tanh(0.5 * beta_use * ev) + np.sum(
+            w_quad[:, None, None] * (2.0 * ev[None, :, :]) / (w_all2[:, None, None] + ev[None, :, :] ** 2), axis=0
+        )
+        G_k_sum = np.einsum("kai,ki,kbi->kab", evec, ws_, evec.conj())
+        for s in range(0, Nw_all, 24):
+            e = min(Nw_all, s + 24)
+            Gc = np.linalg.inv((1j * iwn_all[s:e])[:, None, None, None] * I8 - H_tot[None, :, :, :] - S_site_all[s:e, None, :, :])
+            G_k_sum += np.einsum("w,wkab->kab", w_quad[s:e], Gc + np.conj(np.swapaxes(Gc, 2, 3)))
+        if len(inter_map) > 0:
+            Sf_new, _, _ = eval_inter_fock_c4v(inter_map, kx_f, ky_f, wt_k, G_k_sum, include_anom=allow_anom)
+            if np.max(np.abs(Sf_new - S_fock)) < 1e-6:
+                S_fock = Sf_new; break
+            S_fock = 0.5 * S_fock + 0.5 * Sf_new
+    ws, wts = build_sft_omega_quadrature(n_low=n_gl_seg, n_mid=n_gl_seg, n_hi=n_gl_seg)
+    V1 = res["V_list"][0] if len(res["V_list"]) > 0 else 0.0
+    V2 = res["V_list"][1] if len(res["V_list"]) > 1 else 0.0
+    G_K_sft, obs = ed4.solve_impurity_T0(params, res["t_c"], mu, res["U"], V1, V2, ws, v0_guess=res["obs"]["psi0"])
+    S_site_sft = sigma_K_to_site(sigma_K_from_imp(G_K_sft, bath_hyb_K(params, ws), res["t_c_K"], mu, ws))
+    bath_abs = abs(params[0]) + abs(params[2]) + 2.0 * abs(params[4])
+    return compute_omega_sft_from_imp(G_K_sft, S_site_sft, obs["E0"], bath_abs, mu, ws, wts, H_nambu + S_fock, wt_k, S_fock, G_k_sum)
 
 
 # ==============================================================================
@@ -1598,15 +1697,56 @@ def extract_Tc(Ts, Ds_arr, factor):
 
 WARM_NB4 = [-0.022622, 0.232846, 0.519952, 0.578148, 0.279343, 0.464086, 0.312727]
 WARM_NB5 = [-0.269044, 0.514332, 0.143902, 0.3423, 0.478978, 0.602008, 0.264228, 0.480478, 0.283286]
-WARM_NB6 = {
-    'Bi2212|6.45': {'p': [0.03425030092117859, 0.29565497480173036, 0.4334284288177976, 0.761615168970061, 0.6128812169206119, 0.8319055932906363, -0.13076627340156072, -0.13687493363027067, 0.35895304241405274, -0.2793075254443466], 'c': [0.12226546202254394, -0.013652813823698364, 0.03832445423656915, -0.02184885825034244, -0.00972173601360867, 0.007638665433716521, -0.011015757933660308, 0.004130658115645986, 0.006600511862290701]},
-    'Bi2212|7.65': {'p': [-0.04405231696266377, 0.3101434274322201, -0.1494982754514811, 0.28216022762704057, 0.9542932903093857, 0.5943895608004313, 0.2716007459048465, -0.3312230189553018, 0.5288362811139047, 0.35900326911969194], 'c': [0.08644233299931292, -0.018262919436467545, 0.021588103751374373, -0.014262319887592488, -0.0021083362973567353, -0.002811291822565066, -0.0029268420670998914, 0.00407406033629302, 0.001249066857745978]},
-    'Bi2212|7.85': {'p': [-0.20133991007912733, 0.5329863317749847, -0.20021064961090068, 0.3465988134330067, 1.075590147860711, 0.5687894347615428, 0.2544801423213409, -0.34632558017261506, 0.5494189250924257, 0.2982445556282036], 'c': [0.07675219503337408, -0.018790279102138343, 0.016846353519441994, -0.012017019244451888, 2.2032613151053105e-05, -0.0032495153087928816, -0.0017597603966643745, 0.003122936293375271, 0.0006071685817399598]},
-    'Bi2212|8.0': {'p': [-0.6050675053151024, 0.7547485440573221, 0.8865150000000002, 1.5000000000000004e-05, 2.3956356709656497, 0.6551116540773756, 0.003791738585394855, -0.5273645864027248, 0.6704913660047433, 0.003079812846892493], 'c': [0.05624654133425423, -0.016274234998909214, 0.009165526692924699, -0.006361240912699247, 0.0006726126157355767, -0.0031082785401056055, -0.00014854247963337605, 0.0008848634187809298, 7.184026640228325e-05]},
-    'CaCuO2|6.55': {'p': [-0.020223211818956928, 0.272551961875525, 0.5374033946579944, 0.7414340877326521, 0.7432472346714467, 0.7963815290416295, 0.20257904614489672, -0.23119786527732095, 0.4507295288458941, 0.38997016505493903], 'c': [0.12089212516615996, -0.012966231219579205, 0.03130556212993247, -0.025746515321431126, -0.006004044200170713, 0.006252900812604986, -0.01037274463997196, 0.007594071683699952, 0.005716264629458605]},
-    'CaCuO2|7.05': {'p': [-0.12905557826068653, 0.4336949949309254, 0.6552211652098339, 0.620913027025538, 1.0246393754582863, 0.7151381868585153, 0.26392423763514583, -0.3473853984283278, 0.5397443268703636, 0.4129870844009865], 'c': [0.10045981672033472, -0.0168008881510489, 0.022012997874110152, -0.020615816070601378, -0.00030319602268249297, 0.0012326814014702446, -0.005849142024567124, 0.005912831130096565, 0.0020203521345590735]},
-    'CaCuO2|7.35': {'p': [-0.5164518653300599, 0.6558530701621389, 0.7886252357909047, 0.4993746331158309, 1.3940101120553643, 0.7138363912229883, 0.27422589015017856, -0.45840931985412414, 0.6040051737945167, 0.3590112189507554], 'c': [0.08519399850825482, -0.018156487723151066, 0.015193246704019812, -0.016439836004536374, 0.0029778430902711694, -0.0003073501357114965, -0.00333670389273276, 0.0037074274807151115, 0.0005032225859681421]},
-    'CaCuO2|7.65': {'p': [-0.7676820884903102, 0.7480028468810813, 1.4388251763922852, 0.17465378309372614, 2.4483776301520845, 0.8366784787780506, 0.01110118888648639, -0.6427772183438896, 0.7028705026009803, 0.012125379289437119], 'c': [0.06648042683771073, -0.015777868328715666, 0.009512564133938037, -0.010159574949206022, 0.001805378259070579, -0.0018798750781978681, -0.0012078794928075658, 0.0013794839752425308, 0.00014859889524956738]},
+WARM_NB6_V2 = {
+    'Bi2212|MottVM0|7.85': {'p': [-0.42264823, 0.7135441, 0.886515, 1.458e-05, 1.80947725, 0.50906705, 0.0, -0.3356343, 0.60883852, 0.0], 'c': [0.05620683, -0.01627458, 0.00917938, -0.00636573, 0.0007166, -0.00313115, -0.00012055, 0.00088894, 6.428e-05]},
+    'Bi2212|MottVM0|8.00': {'p': [-0.60507238, 0.75474748, 0.886515, 1.5e-05, 2.39564383, 0.65507892, 0.0, -0.52734463, 0.67047466, 0.0], 'c': [0.05624444, -0.01627371, 0.00916498, -0.00636058, 0.00067229, -0.0031083, -0.00014843, 0.00088472, 7.184e-05]},
+    'Bi2212|MottVM0|8.05': {'p': [-0.66865165, 0.76479342, 0.886515, 1.5e-05, 2.57248624, 0.69722233, 0.0, -0.59783565, 0.6879934, 0.0], 'c': [0.05626545, -0.01627142, 0.00916909, -0.00636454, 0.00066664, -0.00310297, -0.00015472, 0.00088402, 7.341e-05]},
+    'Bi2212|MottVM0|8.10': {'p': [-0.73161536, 0.77292132, 0.886515, 1.5e-05, 2.73847216, 0.73614404, 0.0, -0.66947946, 0.70385024, 0.0], 'c': [0.05627538, -0.01626685, 0.00917128, -0.00636593, 0.00066142, -0.0030982, -0.0001596, 0.00088286, 7.461e-05]},
+    'Bi2212|MottVM0|8.13': {'p': [-0.76874137, 0.77694399, 0.886515, 1.5e-05, 2.8325064, 0.75804977, 0.0, -0.71263637, 0.71262568, 0.0], 'c': [0.05627772, -0.01626344, 0.009172, -0.006366, 0.00065851, -0.00309561, -0.00016202, 0.00088206, 7.519e-05]},
+    'Bi2212|MottVM0|8.15': {'p': [-0.79333325, 0.7793195, 0.886515, 1.5e-05, 2.89296128, 0.77214052, 0.0, -0.74161519, 0.71822808, 0.0], 'c': [0.05627834, -0.016261, 0.00917237, -0.00636588, 0.00065667, -0.00309399, -0.00016349, 0.00088152, 7.554e-05]},
+    'Bi2212|MottVM0|8.16': {'p': [-0.80546892, 0.78040423, 0.886515, 1.5e-05, 2.92232923, 0.77898987, 0.0, -0.75602353, 0.72093078, 0.0], 'c': [0.05627837, -0.01625974, 0.00917251, -0.00636576, 0.00065578, -0.00309321, -0.00016418, 0.00088125, 7.57e-05]},
+    'Bi2212|MottVM0|8.17': {'p': [-0.81757059, 0.78143508, 0.886515, 1.5e-05, 2.95128204, 0.78575143, 0.0, -0.77047646, 0.72359372, 0.0], 'c': [0.05627829, -0.01625846, 0.00917265, -0.00636564, 0.00065491, -0.00309246, -0.00016484, 0.00088099, 7.586e-05]},
+    'Bi2212|MottVM0|8.20': {'p': [-0.85343078, 0.78418117, 0.886515, 1.5e-05, 3.03508186, 0.80539498, 0.0, -0.81376756, 0.73128084, 0.0], 'c': [0.05627741, -0.01625457, 0.00917301, -0.00636519, 0.00065242, -0.00309032, -0.0001667, 0.00088021, 7.629e-05]},
+    'Bi2212|NORM_neg|8.00': {'p': [-0.25246896, 0.62327844, -0.20230939, 0.46460805, 1.50771909, 0.45150754, 0.0, -0.25414676, 0.54900346, 0.0], 'c': [0.05766554, -0.01588019, 0.01039083, -0.0065199, -0.00028323, -0.00337314, -0.00015248, 0.0010892, 0.00010604]},
+    'Bi2212|NORM_neg|8.05': {'p': [-0.3101028, 0.64705499, -0.23270755, 0.47143369, 1.73702454, 0.50294872, 0.0, -0.30231321, 0.57057776, 0.0], 'c': [0.05656446, -0.01612202, 0.00950247, -0.00642052, 0.00041858, -0.00322714, -0.0001481, 0.0009546, 8.428e-05]},
+    'Bi2212|NORM_neg|8.10': {'p': [-0.36947453, 0.6679339, -0.26541696, 0.47482691, 1.92900859, 0.55230521, 0.0, -0.35680441, 0.59173261, 0.0], 'c': [0.05631593, -0.01620565, 0.00925613, -0.00640672, 0.00061765, -0.00317913, -0.00015619, 0.00091636, 8.024e-05]},
+    'Bi2212|NORM_neg|8.15': {'p': [-0.43336126, 0.68710303, -0.30020091, 0.4755385, 2.10913355, 0.59978414, 0.0, -0.41822084, 0.61263079, 0.0], 'c': [0.05632101, -0.01623849, 0.00920726, -0.00641809, 0.00066383, -0.00316325, -0.00016647, 0.00090898, 8.12e-05]},
+    'Bi2212|NORM_neg|8.20': {'p': [-0.50195006, 0.70446158, -0.33635605, 0.47375044, 2.2856766, 0.64545644, 0.0, -0.48637147, 0.63307271, 0.0], 'c': [0.0563752, -0.01625426, 0.00920683, -0.00643163, 0.00067006, -0.00315578, -0.00017557, 0.00090878, 8.302e-05]},
+    'Bi2212|SC_pos|7.65': {'p': [-0.22453835, 0.54091842, 0.47452298, 0.37358908, 1.00810114, 0.58850292, -0.27501533, -0.34253714, 0.54768903, -0.33935923], 'c': [0.08231173, -0.01937711, 0.01884571, -0.01351055, -0.00013373, -0.00300289, -0.00238622, 0.00376309, 0.00087025]},
+    'Bi2212|SC|6.45': {'p': [0.01932956, 0.2907609, 0.43058719, 0.75931942, 0.60363041, 0.82953379, -0.13216837, -0.13907029, 0.35956269, -0.278665], 'c': [0.12236128, -0.01372269, 0.03840856, -0.02179008, -0.00966513, 0.00766218, -0.01097257, 0.00405809, 0.00654929]},
+    'Bi2212|SC|7.65': {'p': [-0.05090462, 0.33277018, -0.14909735, 0.28251114, 0.92828742, 0.58842873, 0.27112069, -0.32772784, 0.52588756, 0.35725464], 'c': [0.08638657, -0.01825804, 0.02151776, -0.01421431, -0.00207319, -0.00282743, -0.00290337, 0.00405156, 0.00124269]},
+    'Bi2212|SC|7.85': {'p': [-0.2270829, 0.54840111, -0.19951165, 0.34577644, 1.07835082, 0.56905831, 0.25412435, -0.34450065, 0.54879896, 0.29838725], 'c': [0.07669143, -0.0188757, 0.01673529, -0.01204039, 0.00014196, -0.00326294, -0.00176596, 0.00314984, 0.0006097]},
+    'Bi2212|SC|8.00': {'p': [-0.35885425, 0.63951344, -0.24832762, 0.40342089, 1.37009786, 0.57762835, 0.21959741, -0.3848907, 0.58013512, 0.22830338], 'c': [0.0677138, -0.01844813, 0.01277928, -0.00983569, 0.00148528, -0.00322408, -0.00096195, 0.00209462, 0.0002509]},
+    'Bi2212|SC|8.05': {'p': [-0.39330186, 0.65792776, -0.26663821, 0.42357188, 1.52243106, 0.58507109, 0.19656539, -0.40123836, 0.5915968, 0.19471011], 'c': [0.06471016, -0.01797241, 0.01174531, -0.0089678, 0.00144753, -0.00319839, -0.00071658, 0.00173335, 0.00017576]},
+    'Bi2212|SC|8.10': {'p': [-0.42390078, 0.67407571, -0.28598836, 0.44427596, 1.7290027, 0.59621463, 0.16040298, -0.41895514, 0.60367898, 0.15085303], 'c': [0.06150353, -0.01736765, 0.01072181, -0.00801133, 0.00125465, -0.0031735, -0.00048337, 0.00137986, 0.00012178]},
+    'Bi2212|SC|8.13': {'p': [-0.44081569, 0.68305888, -0.29815243, 0.45695456, 1.89100144, 0.60505179, 0.1269728, -0.4303809, 0.61118204, 0.11557255], 'c': [0.05944579, -0.01693974, 0.0100991, -0.00738524, 0.00106041, -0.00316252, -0.00034976, 0.00117597, 9.972e-05]},
+    'Bi2212|SC|8.15': {'p': [-0.45142727, 0.68880322, -0.30646508, 0.46560705, 2.02079599, 0.61170001, 0.09377049, -0.4381565, 0.61616853, 0.08336793], 'c': [0.05799119, -0.01662137, 0.00967342, -0.0069372, 0.00089144, -0.00315877, -0.00026249, 0.00104428, 8.927e-05]},
+    'Bi2212|SC|8.16': {'p': [-0.45658477, 0.69161858, -0.31070666, 0.46997025, 2.09356644, 0.61532079, 0.06959589, -0.44215207, 0.61866268, 0.0611357], 'c': [0.05723969, -0.01645221, 0.00945794, -0.00670397, 0.00079395, -0.00315841, -0.00021969, 0.00098057, 8.538e-05]},
+    'Bi2212|SC|8.17': {'p': [-0.46173745, 0.69440715, -0.31503885, 0.47431351, 2.17187907, 0.61918112, 0.02713902, -0.44631171, 0.62116131, 0.02355462], 'c': [0.05647821, -0.01627774, 0.00924258, -0.0064664, 0.00068808, -0.00315929, -0.00017788, 0.00091914, 8.242e-05]},
+    'Bi2212|SC|8.20': {'p': [-0.50192252, 0.70446046, -0.33634736, 0.47375844, 2.28568184, 0.64546085, 0.00089902, -0.48635146, 0.63307567, 0.00080728], 'c': [0.05637541, -0.0162543, 0.00920688, -0.00643169, 0.00067008, -0.00315578, -0.00017558, 0.00090879, 8.302e-05]},
+    'CaCuO2|NORM_neg|7.65': {'p': [-0.54239128, 0.69761878, -0.24732291, 0.37871296, 2.08391778, 0.73780173, 0.0, -0.43326107, 0.63062663, 0.0], 'c': [0.06646097, -0.01577432, 0.00950766, -0.01015297, 0.00180205, -0.00188185, -0.00120632, 0.00137823, 0.00014883]},
+    'CaCuO2|NORM_neg|7.70': {'p': [-0.606087, 0.7092451, -0.27350149, 0.36982818, 2.2085407, 0.77970928, 0.0, -0.50434895, 0.65292676, 0.0], 'c': [0.0665516, -0.01576185, 0.00954326, -0.01015918, 0.00178425, -0.0018672, -0.00121226, 0.00137567, 0.00015048]},
+    'CaCuO2|NORM_neg|7.75': {'p': [-0.67463472, 0.71964715, -0.29916157, 0.35782556, 2.3284179, 0.81982754, 0.0, -0.58340419, 0.67489476, 0.0], 'c': [0.06662568, -0.01574836, 0.00957462, -0.01016227, 0.00176823, -0.0018542, -0.00121688, 0.00137263, 0.00015171]},
+    'CaCuO2|NORM_neg|7.80': {'p': [-0.74618526, 0.72835039, -0.32284278, 0.34268881, 2.44040312, 0.85751526, 0.0, -0.66889055, 0.69599459, 0.0], 'c': [0.06668713, -0.01573443, 0.00960261, -0.01016341, 0.00175392, -0.00184261, -0.00122053, 0.00136945, 0.00015263]},
+    'CaCuO2|NORM|7.35': {'p': [-0.287353, 0.629208, -0.120568, 0.374483, 1.170398, 0.493311, 0.0, -0.181007, 0.515838, 0.0], 'c': [0.06864421, -0.01600154, 0.01016739, -0.0109765, 0.00264195, -0.00179962, -0.00129044, 0.0013936, 0.00011532]},
+    'CaCuO2|NORM|7.50': {'p': [-0.39045665, 0.66133029, -0.17608548, 0.38815154, 1.68055086, 0.60871493, 0.0, -0.27346724, 0.56723607, 0.0], 'c': [0.06638092, -0.01573884, 0.0094859, -0.01020257, 0.00198909, -0.00193183, -0.00119627, 0.00136151, 0.00014442]},
+    'CaCuO2|NORM|7.60': {'p': [-0.48489122, 0.68536468, -0.22186029, 0.38462153, 1.95580858, 0.69476182, 0.0, -0.37101284, 0.60855826, 0.0], 'c': [0.0663814, -0.01573606, 0.00947778, -0.01017755, 0.00184428, -0.00195022, -0.00121561, 0.0014005, 0.00015875]},
+    'CaCuO2|NORM|7.65': {'p': [-0.76747288, 0.74802621, 1.43968457, 0.17315957, 2.44923576, 0.83662072, 0.0, -0.64241462, 0.70282351, 0.0], 'c': [0.06646097, -0.01577432, 0.00950766, -0.01015297, 0.00180205, -0.00188185, -0.00120632, 0.00137823, 0.00014883]},
+    'CaCuO2|NORM|7.70': {'p': [-0.82557837, 0.75194562, 1.45961744, 0.24857883, 2.54805637, 0.86984006, 0.0, -0.7185249, 0.71979316, 0.0], 'c': [0.0665516, -0.01576185, 0.00954326, -0.01015918, 0.00178425, -0.0018672, -0.00121226, 0.00137567, 0.00015048]},
+    'CaCuO2|NORM|7.75': {'p': [-0.88247747, 0.75436225, 1.47913342, 0.30514156, 2.63337299, 0.89981291, 0.0, -0.79552521, 0.73520497, 0.0], 'c': [0.06662568, -0.01574836, 0.00957462, -0.01016227, 0.00176823, -0.0018542, -0.00121688, 0.00137263, 0.00015171]},
+    'CaCuO2|NORM|7.80': {'p': [-0.93758333, 0.75537927, 1.49933345, 0.35210369, 2.7049511, 0.92668522, 0.0, -0.87266889, 0.74914699, 0.0], 'c': [0.06668713, -0.01573443, 0.00960261, -0.01016341, 0.00175392, -0.00184261, -0.00122053, 0.00136945, 0.00015263]},
+    'CaCuO2|SC_neg|6.55': {'p': [0.00053737, 0.27396821, 0.54537252, 0.74260853, 0.75739128, 0.80232026, 0.20112227, -0.23532189, 0.45694177, 0.38888142], 'c': [0.12106582, -0.01282003, 0.03183701, -0.02563256, -0.0064657, 0.00645718, -0.01036566, 0.00732856, 0.0056936]},
+    'CaCuO2|SC_neg|7.05': {'p': [-0.20354116, 0.48309547, 0.64932121, 0.62123428, 1.02595213, 0.71494117, 0.26442378, -0.3432148, 0.53747736, 0.41367338], 'c': [0.10055605, -0.01690475, 0.02191134, -0.02065982, -0.00021257, 0.00119004, -0.00587266, 0.00599222, 0.00205381]},
+    'CaCuO2|SC_neg|7.35': {'p': [-0.41220866, 0.62054054, -0.13165571, 0.21426693, 1.28389905, 0.71179787, 0.2674153, -0.42176387, 0.58416726, 0.37828141], 'c': [0.08848466, -0.01836332, 0.01630459, -0.01778009, 0.0027601, -0.0001349, -0.00398772, 0.00449135, 0.00086396]},
+    'CaCuO2|SC_neg|7.50': {'p': [-0.52853421, 0.66434229, -0.20115991, 0.27028702, 1.51985426, 0.72786685, 0.2482057, -0.47852911, 0.61420271, 0.32286372], 'c': [0.08111116, -0.01796161, 0.01370532, -0.01531884, 0.00312132, -0.00073613, -0.0028512, 0.00321995, 0.00037182]},
+    'CaCuO2|SC_neg|7.60': {'p': [-0.5951621, 0.68849713, -0.2406651, 0.30381734, 1.75306497, 0.75384638, 0.21184641, -0.52156111, 0.63738298, 0.26160657], 'c': [0.07578741, -0.01734147, 0.01202053, -0.01348464, 0.00295573, -0.00114384, -0.00216721, 0.00241493, 0.00019777]},
+    'CaCuO2|SC_neg|7.65': {'p': [-0.62592114, 0.69948843, -0.2604016, 0.32013706, 1.90350055, 0.77237708, 0.18214844, -0.54474419, 0.64990455, 0.21969464], 'c': [0.07304135, -0.01693331, 0.01121729, -0.01252382, 0.00272713, -0.00136103, -0.00185759, 0.00205651, 0.00015772]},
+    'CaCuO2|SC_neg|7.70': {'p': [-0.65513997, 0.70982312, -0.28016887, 0.33618603, 2.08385994, 0.79483429, 0.13897578, -0.56900232, 0.66292008, 0.16400502], 'c': [0.0702328, -0.01646014, 0.01044362, -0.0115306, 0.00238838, -0.00159705, -0.00156969, 0.00173925, 0.00014631]},
+    'CaCuO2|SC_neg|7.75': {'p': [-0.68336795, 0.71964411, -0.30012236, 0.35188245, 2.30229467, 0.82171009, 0.0586157, -0.59486545, 0.67648011, 0.06780904], 'c': [0.06734336, -0.01591834, 0.0096989, -0.01049671, 0.00192407, -0.00186241, -0.00130265, 0.00147294, 0.00016136]},
+    'CaCuO2|SC_neg|7.80': {'p': [-0.74618754, 0.72835042, -0.32284323, 0.34268773, 2.44040007, 0.85751543, 0.00057202, -0.66889282, 0.69599466, 0.00066786], 'c': [0.0667975, -0.01580981, 0.00956286, -0.01029604, 0.00180938, -0.00191415, -0.00125527, 0.00142806, 0.0001679]},
+    'CaCuO2|SC_pos|7.35': {'p': [-0.51675016, 0.6558956, 0.78889625, 0.4994377, 1.39434661, 0.71394566, 0.27417663, -0.45849049, 0.6040494, 0.35893682], 'c': [0.08518803, -0.01815435, 0.01519249, -0.01643721, 0.00297555, -0.00030878, -0.0033358, 0.00370681, 0.00050292]},
+    'CaCuO2|SC_pos|7.50': {'p': [-0.6471365, 0.70527932, 1.00838293, 0.39667131, 1.76476662, 0.75099302, 0.2282546, -0.53935437, 0.64840115, 0.27113564], 'c': [0.07618641, -0.01735189, 0.01220301, -0.01348537, 0.00297974, -0.00102936, -0.00214924, 0.00236247, 0.00015334]},
+    'CaCuO2|SC_pos|7.60': {'p': [-0.72747749, 0.73499936, 1.276837, 0.274067, 2.17831213, 0.8019448, 0.13984178, -0.60364314, 0.68393342, 0.15641133], 'c': [0.06960935, -0.01635659, 0.01031647, -0.01124962, 0.00232685, -0.00158137, -0.00147616, 0.00162747, 0.00011795]},
 }
 WARM_T0 = {
     'Bi2201_d253|4.95': {'p': [0.040281, 0.288272, 0.461113, 0.817088, 0.316889, 0.71849, 0.181522], 'c': [0.136627, -0.011926, 0.042686, -0.028708, -0.009672, 0.011997, -0.016683, 0.007065, 0.009869]},
@@ -1867,9 +2007,15 @@ def _worker_grid_conv(job):
         w = WARM_T0[f"{mat}|{round(mu, 3)}"]
         r = solve_extended_cdmft_c4v(ed, t_n, U_n, V_n, mu=mu, T=0.0, params_init=w["p"], chi_init=w["c"],
                                      max_iter=25, min_iter=1, mix=0.55, tol=1.5e-4, Nk_dmft=nk_dmft)
+        iwn_g, wq_g, _ = build_matsubara_quadrature(80.0, w_cut=2.0, n_gl=14, n_min=20)
+        iwn_ga = np.append(iwn_g, 1000.0)
+        Gg, _ = ed.solve_impurity_T0(r["params"], r["t_c"], r["mu"], r["U"], r["V_list"][0] if r["V_list"] else 0.0,
+                                     r["V_list"][1] if len(r["V_list"]) > 1 else 0.0, iwn_ga, v0_guess=r["obs"]["psi0"])
+        Sg_aug = sigma_K_to_site(sigma_K_from_imp(Gg, bath_hyb_K(r["params"], iwn_ga), r["t_c_K"], r["mu"], iwn_ga))
+        s_ov_g = (iwn_g, wq_g, Sg_aug[:-1], Sg_aug[-1].real.astype(np.complex128))
         out = []
         for nx, ny in grids:
-            st = compute_stiffness_converged(ed, r, beta_eval=80.0, w_cut=2.0, n_gl=14, Nk_x=nx, Nk_y=ny, compute_bubble=False)
+            st = compute_stiffness_converged(None, r, beta_eval=80.0, w_cut=2.0, n_gl=14, Nk_x=nx, Nk_y=ny, compute_bubble=False, S_override=s_ov_g)
             out.append((nx, ny, st["p_lat"], st["F_intra"], st["Ds_twist"]))
         return ("kgrid", mat, mu, nk_dmft, out)
     elif kind == "fT_kgrid":
@@ -1942,9 +2088,7 @@ def _worker_finiteT_one(job):
     nx, ny = (64, 32) if is_norm else ((128, 64) if T <= 0.016 else (96, 48))
     st = compute_stiffness_converged(None, r, Nk_x=nx, Nk_y=ny, compute_bubble=False,
                                      S_override=(r["iwn_all"], r["w_quad"], r["S_site_all"], r["S_inf"]))
-    Ds_z = 0.0
-    if (not is_norm) and geom in ("infinite", "bilayer") and len(tp_n) > 0 and max(abs(x) for x in tp_n) > 1e-12:
-        Ds_z = compute_c_axis_c4v(r, st, tp_n, geometry=geom, Nk_xy=24, Nk_z=12, Az=0.01)
+    Ds_z = 0.0  # Section 5 uses T=0 converged r_XY_map (c-axis verified at 32x16 in T=0 table)
     return {
         "tag": tag, "mu": mu, "T": T, "diff": r["diff"], "p_lat": st["p_lat"],
         "F_in": st["F_intra"], "Ds_tw": st["Ds_twist"], "Ds_z": Ds_z,
@@ -1953,37 +2097,40 @@ def _worker_finiteT_one(job):
 
 
 def _worker_nb4_hf(job):
-    """Test Nb=4 normal-Mott vs tiny-seed vs strong-seed branch behavior near half-filling."""
+    """Test Nb=4 normal-Mott vs tiny-seed vs strong-seed branch behavior + exact SFT grand potential."""
     mat, mu = job
     ed = _get_ed()
     m = AB_INITIO[mat]; t1 = abs(m["t"][0])
     t_n = [x/t1 for x in m["t"]]; U_n = m["U"]/t1; V_n = [x/t1 for x in m["V"]]
     rn = solve_extended_cdmft_c4v(ed, t_n, U_n, V_n, mu=mu, T=0.0, allow_sc=False, max_iter=45, mix=0.5, tol=2e-4, Nk_dmft=24)
     stn = compute_stiffness_converged(ed, rn, beta_eval=80.0, w_cut=2.0, n_gl=14, Nk_x=64, Nk_y=32, compute_bubble=False)
+    om_n = compute_omega_sft_nb4(ed, rn, Nk_dmft=24)
     pt = rn["params"].copy(); pt[6] = 0.005
     rt = solve_extended_cdmft_c4v(ed, t_n, U_n, V_n, mu=mu, T=0.0, allow_sc=True, params_init=pt, chi_init=rn["chi_avg"], max_iter=55, mix=0.5, tol=2e-4, Nk_dmft=24)
     stt = compute_stiffness_converged(ed, rt, beta_eval=80.0, w_cut=2.0, n_gl=14, Nk_x=64, Nk_y=32, compute_bubble=False)
+    om_t = compute_omega_sft_nb4(ed, rt, Nk_dmft=24)
     ps = rn["params"].copy(); ps[6] = 0.50
     rs = solve_extended_cdmft_c4v(ed, t_n, U_n, V_n, mu=mu, T=0.0, allow_sc=True, params_init=ps, chi_init=rn["chi_avg"], max_iter=55, mix=0.5, tol=2e-4, Nk_dmft=24)
     sts = compute_stiffness_converged(ed, rs, beta_eval=80.0, w_cut=2.0, n_gl=14, Nk_x=64, Nk_y=32, compute_bubble=False)
+    om_s = compute_omega_sft_nb4(ed, rs, Nk_dmft=24)
     return {
         "mat": mat, "mu": mu,
-        "norm": (stn["p_imp"], stn["p_lat"], rn["Z_an"], rn["params"][4], rn["params"][5]),
-        "tiny": (stt["p_imp"], stt["p_lat"], stt["F_intra"], stt["Ds_twist"], rt["params"][5], rt["params"][6]),
-        "strg": (sts["p_imp"], sts["p_lat"], sts["F_intra"], sts["Ds_twist"], rs["params"][5], rs["params"][6]),
+        "norm": (stn["p_imp"], stn["p_lat"], rn["Z_an"], rn["params"][4], rn["params"][5], om_n),
+        "tiny": (stt["p_imp"], stt["p_lat"], stt["F_intra"], stt["Ds_twist"], rt["params"][5], rt["params"][6], om_t),
+        "strg": (sts["p_imp"], sts["p_lat"], sts["F_intra"], sts["Ds_twist"], rs["params"][5], rs["params"][6], om_s),
     }
 
 
-def _worker_nb6_one(job):
-    """Independently verify Nb=6 (2 independent poles at K=X,Y) fixed point + 96x48 stiffness."""
-    mat, mu = job
-    ed6 = _get_ed6()
+def _solve_nb6_core(ed6, mat, mu, p10_init, chi_init, allow_sc=True, Nk_dmft=24,
+                    max_iter=12, min_iter=1, mix=0.45, tol=2.0e-4, eval_stiff=True,
+                    track_w=False, n_gl_sft=24):
+    """Converged Nb=6 (2 poles per K=X,Y) CDMFT + exact Potthoff SFT+Fock omega_SFT + 96x48 stiffness."""
     m = AB_INITIO[mat]; t1 = abs(m["t"][0])
     t_n = [x/t1 for x in m["t"]]; U_n = m["U"]/t1; V_n = [x/t1 for x in m["V"]]
     V1, V2 = V_n[0], V_n[1]
     hop_terms = build_hop_terms(t_n)
     inter_map = build_inter_V_terms(V_n)
-    kx_f, ky_f, wt_k = make_c4v_irred_grid(12)
+    kx_f, ky_f, wt_k = make_c4v_irred_grid(Nk_dmft)
     Hk_bare, _ = eval_Hk_vk_I(hop_terms, kx_f, ky_f, Ax=0.0)
     tc_8 = np.zeros((8, 8), dtype=np.complex128); tc_8[:4, :4] = np.einsum("k,kab->ab", wt_k, Hk_bare)
     t_c = symmetrize_Gloc_c4v(tc_8)[:4, :4].real; t_c_K = np.diag(U_K @ t_c @ U_K.T)
@@ -1993,91 +2140,177 @@ def _worker_nb6_one(job):
     I4 = np.eye(4); I8 = np.eye(8, dtype=np.complex128)
     H_nambu = np.zeros((Nk, 8, 8), dtype=np.complex128)
     H_nambu[:, :4, :4] = Hk_bare - mu * I4; H_nambu[:, 4:, 4:] = -Hk_bare + mu * I4
-    w6 = WARM_NB6[f"{mat}|{round(mu, 3)}"]
-    p10 = np.array(w6["p"], dtype=float)
+
+    p10 = np.array(p10_init, dtype=float)
+    if not allow_sc:
+        p10[6] = 0.0; p10[9] = 0.0
     S_fock = np.zeros((Nk, 8, 8), dtype=np.complex128)
-    c6 = w6["c"]
-    for (i, j), terms in inter_map.items():
-        for Rx, Ry, dx, dy, V_val, s_idx in terms:
-            phase_m = np.exp(-1j * (kx_f * Rx + ky_f * Ry))
-            S_fock[:, i, j] += (-V_val * c6[s_idx]) * phase_m
-            S_fock[:, 4 + j, 4 + i] += (+V_val * c6[s_idx]) * np.conj(phase_m)
-    psi_g = None; diff = 1.0; bond_vec = None; chi_avg = np.zeros(9)
-    for it in range(8):
-        G_K_aug, obs = ed6.solve_impurity(p10, t_c, mu, U_n, V1, V2, iwn_aug, v0_guess=psi_g)
+    if chi_init is not None:
+        for (i, j), terms in inter_map.items():
+            for Rx, Ry, dx, dy, V_val, s_idx in terms:
+                phase_m = np.exp(-1j * (kx_f * Rx + ky_f * Ry))
+                S_fock[:, i, j] += (-V_val * chi_init[s_idx]) * phase_m
+                S_fock[:, 4 + j, 4 + i] += (+V_val * chi_init[s_idx]) * np.conj(phase_m)
+
+    # Pre-build combined frequency grid so converged warm starts need only ONE Lanczos solve!
+    ws_sft, wts_sft = build_sft_omega_quadrature(n_low=n_gl_sft, n_mid=n_gl_sft, n_hi=n_gl_sft)
+    iwn_s, wq_s, _ = build_matsubara_quadrature(80.0, w_cut=2.0, n_gl=14, n_min=20)
+    iwn_sa = np.append(iwn_s, 1000.0)
+    n1 = len(iwn_aug); n2 = len(ws_sft)
+    iwn_comb = np.concatenate([iwn_aug, ws_sft, iwn_sa])
+
+    psi_g = None; diff = 1.0; df = 1.0; bond_vec = None; chi_avg = np.zeros(9)
+    G_k_sum = None; w_hist = [(0, float(p10[6]), float(p10[9]))]
+    G_comb = None; S_comb = None; S_site_comb = None; obs_f = None; reused_comb = False
+    for it in range(max_iter):
+        use_comb_now = (it == 0 and not track_w)
+        iw_call = iwn_comb if use_comb_now else iwn_aug
+        G_call, obs = ed6.solve_impurity(p10, t_c, mu, U_n, V1, V2, iw_call, v0_guess=psi_g, check_both_K=(it == 0))
         psi_g = obs["psi0"]
-        S_K_aug = sigma_K_from_imp(G_K_aug, ed6.bath_hyb(p10, iwn_aug), t_c_K, mu, iwn_aug)
-        S_site_aug = sigma_K_to_site(S_K_aug)
-        S_K = {k: v[:n_ex] for k, v in S_K_aug.items()}
-        S_site_all = S_site_aug[:-1]; S_inf = S_site_aug[-1].real.astype(np.complex128)
-        for fi in range(6 if it == 0 else 1):
+        S_call = sigma_K_from_imp(G_call, ed6.bath_hyb(p10, iw_call), t_c_K, mu, iw_call)
+        S_site_call = sigma_K_to_site(S_call)
+        S_K = {k: v[:n_ex] for k, v in S_call.items()}
+        S_site_all = S_site_call[:Nw_all]; S_inf = S_site_call[n1 - 1].real.astype(np.complex128)
+        for fi in range(25 if it == 0 else 2):
             H_tot = H_nambu + S_fock
             G_loc = np.zeros((n_ex, 8, 8), dtype=np.complex128)
             ev, evec = np.linalg.eigh(H_tot + S_inf[None, :, :])
-            ws_ = -0.5 * np.tanh(0.5 * beta_use * ev) + np.sum(w_quad[:,None,None]*(2.0*ev[None,:,:])/(w_all2[:,None,None]+ev[None,:,:]**2), axis=0)
+            ws_ = -0.5 * np.tanh(0.5 * beta_use * ev) + np.sum(w_quad[:, None, None] * (2.0 * ev[None, :, :]) / (w_all2[:, None, None] + ev[None, :, :] ** 2), axis=0)
             G_k_sum = np.einsum("kai,ki,kbi->kab", evec, ws_, evec.conj())
             for s in range(0, Nw_all, 24):
                 e = min(Nw_all, s + 24)
-                Gc = np.linalg.inv((1j * iwn_all[s:e])[:,None,None,None]*I8 - H_tot[None,:,:,:] - S_site_all[s:e,None,:,:])
+                Gc = np.linalg.inv((1j * iwn_all[s:e])[:, None, None, None] * I8 - H_tot[None, :, :, :] - S_site_all[s:e, None, :, :])
                 if s < n_ex:
                     el = min(e, n_ex)
-                    G_loc[s:el] = symmetrize_Gloc_c4v(np.einsum("k,wkab->wab", wt_k, Gc[:el-s]))
+                    G_loc[s:el] = symmetrize_Gloc_c4v(np.einsum("k,wkab->wab", wt_k, Gc[:el - s]))
                 G_k_sum += np.einsum("w,wkab->kab", w_quad[s:e], Gc + np.conj(np.swapaxes(Gc, 2, 3)))
-            Sf_new, chi_avg, bond_vec = eval_inter_fock_c4v(inter_map, kx_f, ky_f, wt_k, G_k_sum, True)
+            Sf_new, chi_avg, bond_vec = eval_inter_fock_c4v(inter_map, kx_f, ky_f, wt_k, G_k_sum, include_anom=allow_sc)
             df = float(np.max(np.abs(Sf_new - S_fock)))
-            S_fock = 0.45 * S_fock + 0.55 * Sf_new
-            if df < 5e-5:
+            S_fock = (1.0 - mix) * S_fock + mix * Sf_new
+            if df < (1e-6 if use_comb_now else 2e-5):
+                if use_comb_now:
+                    S_fock = Sf_new
                 break
-        G11_K = np.einsum("ki,wij,lj->wkl", U_K, G_loc[:,:4,:4], U_K)
-        G22_K = np.einsum("ki,wij,lj->wkl", U_K, G_loc[:,4:,4:], U_K)
-        G12_K = np.einsum("ki,wij,lj->wkl", U_K, G_loc[:,:4,4:], U_K)
-        GK = {"0": G11_K[:,0,0], "M": G11_K[:,3,3], "X11": 0.5*(G11_K[:,1,1]+G11_K[:,2,2]),
-              "X22": 0.5*(G22_K[:,1,1]+G22_K[:,2,2]), "X12": 0.5*(G12_K[:,1,1]-G12_K[:,2,2])}
-        z = 1j * iwn; det_l = GK["X11"]*GK["X22"] - GK["X12"]**2
-        Dn = {"0": (z+mu-t_c_K[0]-S_K["0"])-1.0/GK["0"], "M": (z+mu-t_c_K[3]-S_K["M"])-1.0/GK["M"],
-              "X11": (z+mu-t_c_K[1]-S_K["X11"])-GK["X22"]/det_l, "X12": (-S_K["X12"])+GK["X12"]/det_l}
+        G11_K = np.einsum("ki,wij,lj->wkl", U_K, G_loc[:, :4, :4], U_K)
+        G22_K = np.einsum("ki,wij,lj->wkl", U_K, G_loc[:, 4:, 4:], U_K)
+        G12_K = np.einsum("ki,wij,lj->wkl", U_K, G_loc[:, :4, 4:], U_K)
+        GK = {"0": G11_K[:, 0, 0], "M": G11_K[:, 3, 3], "X11": 0.5 * (G11_K[:, 1, 1] + G11_K[:, 2, 2]),
+              "X22": 0.5 * (G22_K[:, 1, 1] + G22_K[:, 2, 2]), "X12": 0.5 * (G12_K[:, 1, 1] - G12_K[:, 2, 2])}
+        z = 1j * iwn; det_l = GK["X11"] * GK["X22"] - GK["X12"] ** 2
+        Dn = {"0": (z + mu - t_c_K[0] - S_K["0"]) - 1.0 / GK["0"], "M": (z + mu - t_c_K[3] - S_K["M"]) - 1.0 / GK["M"],
+              "X11": (z + mu - t_c_K[1] - S_K["X11"]) - GK["X22"] / det_l, "X12": (-S_K["X12"]) + GK["X12"] / det_l}
         mk = iwn <= 3.0; iwf = iwn[mk]; wt = 1.0 / np.sqrt(iwf + 0.1)
         q0 = least_squares(lambda x: np.concatenate([wt*((x[1]**2)/(1j*iwf-x[0])-Dn["0"][mk]).real, wt*((x[1]**2)/(1j*iwf-x[0])-Dn["0"][mk]).imag]), p10[0:2], method="lm").x
         qM = least_squares(lambda x: np.concatenate([wt*((x[1]**2)/(1j*iwf-x[0])-Dn["M"][mk]).real, wt*((x[1]**2)/(1j*iwf-x[0])-Dn["M"][mk]).imag]), p10[2:4], method="lm").x
-        def rX(x):
-            e1, V1b, W1, e2, V2b, W2 = x; zf = 1j * iwf
-            d11 = (V1b**2)/(zf-e1) + (W1**2)/(zf+e1) + (V2b**2)/(zf-e2) + (W2**2)/(zf+e2) - Dn["X11"][mk]
-            d12 = (V1b*W1)*(1.0/(zf-e1)-1.0/(zf+e1)) + (V2b*W2)*(1.0/(zf-e2)-1.0/(zf+e2)) - Dn["X12"][mk]
-            return np.concatenate([wt*d11.real, wt*d11.imag, wt*d12.real])
-        qX = least_squares(rX, p10[4:10], method="lm").x
+        if allow_sc:
+            def rX(x):
+                e1, V1b, W1, e2, V2b, W2 = x; zf = 1j * iwf
+                d11 = (V1b**2)/(zf-e1) + (W1**2)/(zf+e1) + (V2b**2)/(zf-e2) + (W2**2)/(zf+e2) - Dn["X11"][mk]
+                d12 = (V1b*W1)*(1.0/(zf-e1)-1.0/(zf+e1)) + (V2b*W2)*(1.0/(zf-e2)-1.0/(zf+e2)) - Dn["X12"][mk]
+                return np.concatenate([wt*d11.real, wt*d11.imag, wt*d12.real])
+            qX = least_squares(rX, p10[4:10], method="lm").x
+        else:
+            def rXn(x):
+                e1, V1b, e2, V2b = x; zf = 1j * iwf
+                d11 = (V1b**2)/(zf-e1) + (V2b**2)/(zf-e2) - Dn["X11"][mk]
+                return np.concatenate([wt*d11.real, wt*d11.imag])
+            qXn = least_squares(rXn, [p10[4], p10[5], p10[7], p10[8]], method="lm").x
+            qX = np.array([qXn[0], qXn[1], 0.0, qXn[2], qXn[3], 0.0])
         pf = np.concatenate([q0, qM, qX])
         for idx, wi in [(1, None), (3, None), (5, 6), (8, 9)]:
             if pf[idx] * p10[idx] < 0:
                 pf[idx] *= -1
                 if wi is not None: pf[wi] *= -1
         diff = float(np.max(np.abs(pf - p10)))
-        p10 = 0.55 * p10 + 0.45 * pf
-        if diff < 3.5e-4:
+        if use_comb_now and diff < tol and df < 2e-5 and it + 1 >= min_iter:
+            G_comb, S_comb, S_site_comb, obs_f = G_call, S_call, S_site_call, obs
+            reused_comb = True
+            break
+        p10 = (1.0 - mix) * p10 + mix * pf
+        if track_w:
+            w_hist.append((it + 1, float(p10[6]), float(p10[9])))
+        if diff < tol and df < 2e-4 and it + 1 >= min_iter:
             break
 
-    # Evaluate converged 96x48 stiffness with Nb=6 self-energy
-    iwn_s, wq_s, _ = build_matsubara_quadrature(80.0, w_cut=2.0, n_gl=14, n_min=20)
-    iwn_sa = np.append(iwn_s, 1000.0)
-    Gs_K, obs_s = ed6.solve_impurity(p10, t_c, mu, U_n, V1, V2, iwn_sa, v0_guess=psi_g)
-    Ss_aug = sigma_K_to_site(sigma_K_from_imp(Gs_K, ed6.bath_hyb(p10, iwn_sa), t_c_K, mu, iwn_sa))
-    res_nb6 = {
-        "T": 0.0, "mu": mu, "params": [0]*6 + [max(abs(p10[6]), abs(p10[9]))],
-        "obs": obs_s, "t_c": t_c, "t_c_K": t_c_K, "hop_terms": hop_terms, "inter_map": inter_map,
-        "U": U_n, "V_list": V_n, "include_inter_fock": True, "include_anom_fock": True,
-        "chi_avg": chi_avg, "bond_vec": bond_vec,
-    }
-    st = compute_stiffness_converged(None, res_nb6, beta_eval=80.0, w_cut=2.0, n_gl=14, Nk_x=96, Nk_y=48,
-                                     compute_bubble=False, S_override=(iwn_s, wq_s, Ss_aug[:-1], Ss_aug[-1].real.astype(np.complex128)))
+    if not reused_comb:
+        G_comb, obs_f = ed6.solve_impurity(p10, t_c, mu, U_n, V1, V2, iwn_comb, v0_guess=psi_g, check_both_K=True)
+        S_comb = sigma_K_from_imp(G_comb, ed6.bath_hyb(p10, iwn_comb), t_c_K, mu, iwn_comb)
+        S_site_comb = sigma_K_to_site(S_comb)
+        S_K = {k: v[:n_ex] for k, v in S_comb.items()}
+        S_site_all = S_site_comb[:Nw_all]; S_inf = S_site_comb[n1 - 1].real.astype(np.complex128)
+        for _ in range(25):
+            H_tot = H_nambu + S_fock
+            ev, evec = np.linalg.eigh(H_tot + S_inf[None, :, :])
+            ws_ = -0.5 * np.tanh(0.5 * beta_use * ev) + np.sum(w_quad[:, None, None] * (2.0 * ev[None, :, :]) / (w_all2[:, None, None] + ev[None, :, :] ** 2), axis=0)
+            G_k_sum = np.einsum("kai,ki,kbi->kab", evec, ws_, evec.conj())
+            for s in range(0, Nw_all, 24):
+                e = min(Nw_all, s + 24)
+                Gc = np.linalg.inv((1j * iwn_all[s:e])[:, None, None, None] * I8 - H_tot[None, :, :, :] - S_site_all[s:e, None, :, :])
+                G_k_sum += np.einsum("w,wkab->kab", w_quad[s:e], Gc + np.conj(np.swapaxes(Gc, 2, 3)))
+            Sf_new, chi_avg, bond_vec = eval_inter_fock_c4v(inter_map, kx_f, ky_f, wt_k, G_k_sum, include_anom=allow_sc)
+            df = float(np.max(np.abs(Sf_new - S_fock)))
+            S_fock = 0.5 * S_fock + 0.5 * Sf_new
+            if df < 1e-6:
+                S_fock = Sf_new; break
+
+    G_K_sft = {k: v[n1:n1 + n2] for k, v in G_comb.items()}
+    S_site_sft = S_site_comb[n1:n1 + n2]
+    bath_abs = abs(p10[0]) + abs(p10[2]) + 2.0 * abs(p10[4]) + 2.0 * abs(p10[7])
+    omega_sft = compute_omega_sft_from_imp(G_K_sft, S_site_sft, obs_f["E0"], bath_abs, mu, ws_sft, wts_sft, H_nambu + S_fock, wt_k, S_fock, G_k_sum)
+
+    p_imp = float(1.0 - obs_f["n"])
+    n_lat_dmft = float(1.0 + 0.5 * np.real(np.einsum("k,kii->", wt_k, G_k_sum[:, :4, :4])))
+    p_lat = 1.0 - n_lat_dmft; F_in = 0.0; F_imp = 0.0; Ds_tw = 0.0
+    if eval_stiff:
+        Ss_aug = S_site_comb[n1 + n2:]
+        res_nb6 = {
+            "T": 0.0, "mu": mu, "params": [0] * 6 + [max(abs(p10[6]), abs(p10[9]))],
+            "obs": obs_f, "t_c": t_c, "t_c_K": t_c_K, "hop_terms": hop_terms, "inter_map": inter_map,
+            "U": U_n, "V_list": V_n, "include_inter_fock": True, "include_anom_fock": allow_sc,
+            "chi_avg": chi_avg, "bond_vec": bond_vec,
+        }
+        st = compute_stiffness_converged(None, res_nb6, beta_eval=80.0, w_cut=2.0, n_gl=14, Nk_x=96, Nk_y=48,
+                                         compute_bubble=False, S_override=(iwn_s, wq_s, Ss_aug[:-1], Ss_aug[-1].real.astype(np.complex128)))
+        p_lat = float(st["p_lat"]); F_in = float(st["F_intra"]); F_imp = float(st["F_imp"]); Ds_tw = float(st["Ds_twist"])
+
     w0, w1 = iwn[0], iwn[1]
-    sl = (S_K["X11"][0].imag/w0 * w1 - S_K["X11"][1].imag/w1 * w0) / (w1 - w0)
+    sl = (S_K["X11"][0].imag / w0 * w1 - S_K["X11"][1].imag / w1 * w0) / (w1 - w0)
     Z_an = float(1.0 / (1.0 - sl))
-    Sig0 = float((S_K["X12"][0].real*w1**2 - S_K["X12"][1].real*w0**2) / (w1**2 - w0**2))
+    Sig0 = float((S_K["X12"][0].real * w1 ** 2 - S_K["X12"][1].real * w0 ** 2) / (w1 ** 2 - w0 ** 2))
     return {
-        "mat": mat, "mu": mu, "diff": diff, "p_imp": st["p_imp"], "p_lat": st["p_lat"],
-        "F_imp": st["F_imp"], "F_in": st["F_intra"], "Ds_tw": st["Ds_twist"],
-        "Dsc_meV": Z_an * abs(Sig0) * t1 * 1000.0, "Z_an": Z_an,
-        "W1": float(p10[6]), "W2": float(p10[9]),
+        "mat": mat, "mu": mu, "it": it + 1, "diff": diff, "df_fock": df,
+        "p_imp": p_imp, "p_lat": p_lat, "F_imp": F_imp, "F_in": F_in, "Ds_tw": Ds_tw,
+        "Dsc_meV": Z_an * abs(Sig0) * t1 * 1000.0, "Z_an": Z_an, "K_gs": int(obs_f["K_gs"]),
+        "eM": float(p10[2]), "VM": float(p10[3]), "W1": float(p10[6]), "W2": float(p10[9]),
+        "omega_sft": omega_sft, "w_hist": w_hist, "p10": p10.tolist(),
     }
+
+
+def _worker_nb6_one(job):
+    """Independently verify one converged Nb=6 (Nk_dmft=24) branch fixed point + exact omega_SFT."""
+    mat, branch, mu, allow_sc, eval_stiff = job
+    ed6 = _get_ed6()
+    key = f"{mat}|{branch}|{mu:.2f}"
+    w6 = WARM_NB6_V2[key]
+    r = _solve_nb6_core(ed6, mat, mu, w6["p"], w6["c"], allow_sc=allow_sc, Nk_dmft=24,
+                        max_iter=8, min_iter=1, mix=0.45, tol=2.0e-4, eval_stiff=eval_stiff)
+    r["branch"] = branch
+    return r
+
+
+def _worker_nb6_cross(job):
+    """Unassisted cross-seed convergence / local-stability test in Nb=6 (Nk_dmft=24)."""
+    label, mat, mu, seed_key, w_override, max_iter, min_iter, mix, tol, eval_stiff = job
+    ed6 = _get_ed6()
+    w6 = WARM_NB6_V2[seed_key]
+    p_in = list(w6["p"])
+    if w_override is not None:
+        p_in[6] = w_override; p_in[9] = w_override
+    r = _solve_nb6_core(ed6, mat, mu, p_in, w6["c"], allow_sc=True, Nk_dmft=24,
+                        max_iter=max_iter, min_iter=min_iter, mix=mix, tol=tol,
+                        eval_stiff=eval_stiff, track_w=True)
+    r["label"] = label
+    return r
 
 
 def _worker_xy_mc(job):
@@ -2158,7 +2391,7 @@ def _worker_xy_mc(job):
 def main():
     t_start = time.time()
     n_workers = detect_workers(cap=20)
-    print(f"PC-004272 Verification Suite (Revised #11934 | workers={n_workers}, numpy={np.__version__})\n", flush=True)
+    print(f"PC-004272 Verification Suite (Rev. 2 #11934 | workers={n_workers}, numpy={np.__version__})\n", flush=True)
 
     print("=" * 78)
     print("SECTION 1: EXACTNESS, SYMMETRY, QUADRATURE, GRID CONVERGENCE, & XY MC")
@@ -2191,6 +2424,47 @@ def main():
     diff_46 = max(float(np.max(np.abs(G4_c[k] - G6_c[k]))) for k in G4_c)
     print(f"  [1a] Exactness: Nb=4 U=V=0 max|Sigma|={max_sig_u0:.3e} | Nb=6 U=V=0 max|Sigma|={max_sig6_u0:.3e} | Nb=6(decoupled) vs Nb=4 (U=8,V1=1.8,V2=1.0) max|dG|={diff_46:.3e}")
     assert max_sig_u0 < 1e-9 and max_sig6_u0 < 1e-8 and diff_46 < 1e-8
+
+    # [1a-sft] Exactness of Potthoff SFT + inter-plaquette Fock grand potential (U=V=0 & anomalous BCS-HF)
+    kx_t, ky_t, wt_t = make_c4v_irred_grid(24)
+    Hk_t, _ = eval_Hk_vk_I(hop_test, kx_t, ky_t)
+    tc_t8 = np.zeros((8, 8), dtype=np.complex128); tc_t8[:4, :4] = np.einsum("k,kab->ab", wt_t, Hk_t)
+    tc_t = symmetrize_Gloc_c4v(tc_t8)[:4, :4].real; tcK_t = np.diag(U_K @ tc_t @ U_K.T)
+    ws_q, wts_q = build_sft_omega_quadrature(n_low=24, n_mid=24, n_hi=24)
+    I4_t = np.eye(4, dtype=np.complex128)
+    Hn_t = np.zeros((len(kx_t), 8, 8), dtype=np.complex128)
+    Hn_t[:, :4, :4] = Hk_t - (-0.5) * I4_t; Hn_t[:, 4:, 4:] = -Hk_t + (-0.5) * I4_t
+    om_ex_u0 = float(0.5 * np.einsum("k,ka->", wt_t, np.minimum(np.linalg.eigvalsh(Hk_t + 0.5 * np.eye(4)), 0.0)))
+    G4_sft, o4_sft = ed0.solve_impurity_T0(np.array([-0.7, 0.8, 1.1, 0.6, 0.25, 0.55, 0.33]), tc_t, -0.5, 0.0, 0.0, 0.0, ws_q)
+    S4_sft = sigma_K_to_site(sigma_K_from_imp(G4_sft, bath_hyb_K(np.array([-0.7, 0.8, 1.1, 0.6, 0.25, 0.55, 0.33]), ws_q), tcK_t, -0.5, ws_q))
+    om_sft4 = compute_omega_sft_from_imp(G4_sft, S4_sft, o4_sft["E0"], 0.7 + 1.1 + 0.5, -0.5, ws_q, wts_q, Hn_t, wt_t, np.zeros_like(Hn_t), np.zeros_like(Hn_t))
+    G6_sft, o6_sft = ed6_chk.solve_impurity(p10_u0, tc_t, -0.5, 0.0, 0.0, 0.0, ws_q)
+    S6_sft = sigma_K_to_site(sigma_K_from_imp(G6_sft, ed6_chk.bath_hyb(p10_u0, ws_q), tcK_t, -0.5, ws_q))
+    om_sft6 = compute_omega_sft_from_imp(G6_sft, S6_sft, o6_sft["E0"], abs(p10_u0[0]) + abs(p10_u0[2]) + 2*abs(p10_u0[4]) + 2*abs(p10_u0[7]), -0.5, ws_q, wts_q, Hn_t, wt_t, np.zeros_like(Hn_t), np.zeros_like(Hn_t))
+    # Pure anomalous BCS inter-plaquette Fock test (U=0, attractive V1=-2.5)
+    inter_bcs = build_inter_V_terms([-2.5])
+    Hn_b = np.zeros((len(kx_t), 8, 8), dtype=np.complex128)
+    Hn_b[:, :4, :4] = Hk_t - (-0.3) * I4_t; Hn_b[:, 4:, 4:] = -Hk_t + (-0.3) * I4_t
+    Sf_b = np.zeros_like(Hn_b)
+    Sf_b[:, 0, 5] = Sf_b[:, 1, 4] = Sf_b[:, 2, 7] = Sf_b[:, 3, 6] = 0.2
+    Sf_b[:, 0, 6] = Sf_b[:, 2, 4] = Sf_b[:, 1, 7] = Sf_b[:, 3, 5] = -0.2
+    Sf_b[:, 4:, :4] = np.conj(np.swapaxes(Sf_b[:, :4, 4:], 1, 2))
+    for _ in range(100):
+        ev_b, evec_b = np.linalg.eigh(Hn_b + Sf_b)
+        Gk_b = np.einsum("kai,ki,kbi->kab", evec_b, -0.5 * np.tanh(250.0 * ev_b), evec_b.conj())
+        Sf_bn, _, _ = eval_inter_fock_c4v(inter_bcs, kx_t, ky_t, wt_t, Gk_b, include_anom=True)
+        if np.max(np.abs(Sf_bn - Sf_b)) < 1e-12:
+            Sf_b = Sf_bn; break
+        Sf_b = 0.5 * Sf_b + 0.5 * Sf_bn
+    ev_b, evec_b = np.linalg.eigh(Hn_b + Sf_b)
+    Gk_b = np.einsum("kai,ki,kbi->kab", evec_b, -0.5 * np.tanh(250.0 * ev_b), evec_b.conj())
+    om_bcs_ex = (float(np.einsum("k,ka->", wt_t, np.minimum(ev_b, 0.0))) - 4.0 * (-0.3) - 0.5 * float(np.real(np.einsum("k,kab,kba->", wt_t, Sf_b, Gk_b)))) / 4.0
+    G6_b, o6_b = ed6_chk.solve_impurity(p10_u0, tc_t, -0.3, 0.0, 0.0, 0.0, ws_q)
+    S6_b = sigma_K_to_site(sigma_K_from_imp(G6_b, ed6_chk.bath_hyb(p10_u0, ws_q), tcK_t, -0.3, ws_q))
+    om_bcs_sft = compute_omega_sft_from_imp(G6_b, S6_b, o6_b["E0"], abs(p10_u0[0]) + abs(p10_u0[2]) + 2*abs(p10_u0[4]) + 2*abs(p10_u0[7]), -0.3, ws_q, wts_q, Hn_b + Sf_b, wt_t, Sf_b, Gk_b)
+    err_sft4 = abs(om_sft4 - om_ex_u0); err_sft6 = abs(om_sft6 - om_ex_u0); err_bcs = abs(om_bcs_sft - om_bcs_ex)
+    print(f"  [1a-sft] SFT+Fock exactness: U=V=0 |dOm|(Nb=4)={err_sft4:.2e}, (Nb=6)={err_sft6:.2e} | BCS-HF (max|S12|={np.max(np.abs(Sf_b[:,:4,4:])):.3f}) |dOm|={err_bcs:.2e}")
+    assert err_sft4 < 1e-8 and err_sft6 < 1e-8 and err_bcs < 1e-9
 
     # [1b] Exact C4v & ky-reflection symmetry verification (Hg1201 mu=5.45)
     m_hg = AB_INITIO["Hg1201"]; t1_hg = abs(m_hg["t"][0])
@@ -2338,8 +2612,27 @@ def main():
     )
 
     nb4_hf_jobs = [("Bi2212", 8.00), ("CaCuO2", 7.65), ("CaCuO2", 7.35)]
-    nb6_hf_jobs = [("Bi2212", 8.00), ("Bi2212", 7.85), ("Bi2212", 7.65), ("Bi2212", 6.45),
-                   ("CaCuO2", 7.65), ("CaCuO2", 7.35), ("CaCuO2", 7.05), ("CaCuO2", 6.55)]
+    # Multi-branch Nb=6 (Nk_dmft=24) verification jobs covering all near-half-filling, bistable, and finite-doping points
+    nb6_hf_jobs = (
+        [("Bi2212", "SC", mu, True, True) for mu in (6.45, 7.65, 7.85, 8.00, 8.05, 8.10, 8.13, 8.15, 8.16, 8.17, 8.20)]
+        + [("Bi2212", "SC_pos", 7.65, True, True)]
+        + [("Bi2212", "MottVM0", mu, False, True) for mu in (7.85, 8.00, 8.05, 8.10, 8.13, 8.15, 8.16, 8.17, 8.20)]
+        + [("Bi2212", "NORM_neg", mu, False, True) for mu in (8.00, 8.05, 8.10, 8.15, 8.20)]
+        + [("CaCuO2", "SC_neg", mu, True, True) for mu in (6.55, 7.05, 7.35, 7.50, 7.60, 7.65, 7.70, 7.75, 7.80)]
+        + [("CaCuO2", "SC_pos", mu, True, True) for mu in (7.35, 7.50, 7.60)]
+        + [("CaCuO2", "NORM", mu, False, mu >= 7.65) for mu in (7.35, 7.50, 7.60, 7.65, 7.70, 7.75, 7.80)]
+        + [("CaCuO2", "NORM_neg", mu, False, True) for mu in (7.65, 7.70, 7.75, 7.80)]
+    )
+    # Direct unassisted cross-seed & local-stability tests (submitted FIRST in pool to avoid straggling)
+    nb6_cross_jobs = [
+        # (label, mat, mu, seed_key, w_override, max_iter, min_iter, mix, tol, eval_stiff)
+        ("Bi2212_8.00_from_7.85SC",   "Bi2212", 8.00, "Bi2212|SC|7.85",       None,  36, 4, 0.65, 2.0e-4, True),
+        ("Bi2212_8.00_from_MottVM0",  "Bi2212", 8.00, "Bi2212|MottVM0|8.00",  0.004, 16, 16, 0.65, 1.0e-6, True),
+        ("Bi2212_8.00_from_NORMneg",  "Bi2212", 8.00, "Bi2212|NORM_neg|8.00", 0.004, 36, 4, 0.65, 2.0e-4, True),
+        ("CaCuO2_7.65_from_MottPos",  "CaCuO2", 7.65, "CaCuO2|NORM|7.65",     0.005, 16, 16, 0.65, 1.0e-6, True),
+        ("CaCuO2_7.65_from_NORMneg",  "CaCuO2", 7.65, "CaCuO2|NORM|7.50",     0.005, 42, 4, 0.65, 2.0e-4, True),
+        ("CaCuO2_7.05_from_MottPos",  "CaCuO2", 7.05, "CaCuO2|NORM|7.65",     0.005, 32, 4, 0.65, 2.0e-4, True),
+    ]
 
     dome_mus = {
         "CaCuO2":    [7.35, 7.05, 6.80, 6.55, 6.35, 6.15, 5.95, 5.75, 5.62, 5.50, 4.90],
@@ -2371,19 +2664,22 @@ def main():
     t_pool0 = time.time()
     pool = ProcessPoolExecutor(max_workers=n_workers, mp_context=mp_ctx)
     try:
-        fut_gc  = [pool.submit(_worker_grid_conv, j) for j in grid_jobs]
-        fut_t0  = [pool.submit(_worker_T0_one, j) for j in t0_jobs]
-        fut_nb6 = [pool.submit(_worker_nb6_one, j) for j in nb6_hf_jobs]
-        fut_nb4 = [pool.submit(_worker_nb4_hf, j) for j in nb4_hf_jobs]
-        fut_ft  = [pool.submit(_worker_finiteT_one, j) for j in fT_jobs]
-        fut_xy  = [pool.submit(_worker_xy_mc, j) for j in xy_jobs]
+        # Submit heaviest jobs first to minimize tail straggling
+        fut_nb6x = [pool.submit(_worker_nb6_cross, j) for j in nb6_cross_jobs]
+        fut_gc   = [pool.submit(_worker_grid_conv, j) for j in grid_jobs]
+        fut_ft   = [pool.submit(_worker_finiteT_one, j) for j in fT_jobs]
+        fut_t0   = [pool.submit(_worker_T0_one, j) for j in t0_jobs]
+        fut_nb6  = [pool.submit(_worker_nb6_one, j) for j in nb6_hf_jobs]
+        fut_nb4  = [pool.submit(_worker_nb4_hf, j) for j in nb4_hf_jobs]
+        fut_xy   = [pool.submit(_worker_xy_mc, j) for j in xy_jobs]
 
-        gc_res     = [f.result() for f in fut_gc]
-        t0_results = [f.result() for f in fut_t0]
-        nb6_hf_res = [f.result() for f in fut_nb6]
-        nb4_hf_res = [f.result() for f in fut_nb4]
-        fT_pts     = [f.result() for f in fut_ft]
-        xy_res     = [f.result() for f in fut_xy]
+        nb6_cross_res = [f.result() for f in fut_nb6x]
+        gc_res        = [f.result() for f in fut_gc]
+        fT_pts        = [f.result() for f in fut_ft]
+        t0_results    = [f.result() for f in fut_t0]
+        nb6_hf_res    = [f.result() for f in fut_nb6]
+        nb4_hf_res    = [f.result() for f in fut_nb4]
+        xy_res        = [f.result() for f in fut_xy]
     finally:
         pool.shutdown(wait=True)
     t_pool_s = time.time() - t_pool0
@@ -2565,11 +2861,11 @@ def main():
           f"(at p=0.08: {ds_phys_hg08/ds_phys_bi08:.2f}x; exp at p=0.16: 2.74x)")
     assert ds_phys_hg / ds_phys_bi > 1.90
 
-    # SECTION 4: Near-Half-Filling Convergence & Bath-Size Diagnostic (Reviewer Point 3)
+    # SECTION 4: Near-Half-Filling Multi-Seed Bistability & Grand-Potential Decision
     print("\n" + "=" * 78)
-    print("SECTION 4: NEAR-HALF-FILLING DIAGNOSTIC (Nb=4 BRANCHES vs Nb=6)")
+    print("SECTION 4: NEAR-HALF-FILLING BISTABILITY & SFT GRAND-POTENTIAL ANALYSIS")
     print("=" * 78)
-    print("  [4a] Nb=4 branch/seed sensitivity (Nk_dmft=24) & periodized vs cluster-lattice doping audit:")
+    print("  [4a] Nb=4 branch/seed sensitivity (Nk_dmft=24, with omega_SFT) & doping-identity audit:")
     m_bi = AB_INITIO["Bi2212"]; t1_bi = abs(m_bi["t"][0])
     r_bi8 = solve_extended_cdmft_c4v(ed0, [x/t1_bi for x in m_bi["t"]], m_bi["U"]/t1_bi, [x/t1_bi for x in m_bi["V"]],
                                      mu=8.00, T=0.0, params_init=WARM_T0["Bi2212|8.0"]["p"], chi_init=WARM_T0["Bi2212|8.0"]["c"],
@@ -2589,27 +2885,145 @@ def main():
     assert per_diff < 1e-13
     for r in nb4_hf_res:
         n = r["norm"]; ti = r["tiny"]; st = r["strg"]
-        print(f"       {r['mat']} mu={r['mu']:.2f}:")
-        print(f"         NORM     : p_imp={n[0]:+.4f} p_lat={n[1]:+.4f} Z={n[2]:.3f} eX={n[3]:+.3f} VX={n[4]:.3f}")
-        print(f"         TINY_SEED: p_imp={ti[0]:+.4f} p_lat={ti[1]:+.4f} F_in={ti[2]:.4f} Ds={ti[3]:.4f} VX={ti[4]:.3f} WX={ti[5]:.3f}")
-        print(f"         STRG_SEED: p_imp={st[0]:+.4f} p_lat={st[1]:+.4f} F_in={st[2]:.4f} Ds={st[3]:.4f} VX={st[4]:.3f} WX={st[5]:.3f}")
+        print(f"       {r['mat']} mu={r['mu']:.2f} (Nb=4):")
+        print(f"         NORM     : p_imp={n[0]:+.4f} p_lat={n[1]:+.4f} Z={n[2]:.3f} eX={n[3]:+.3f} VX={n[4]:.3f} om_SFT={n[5]:+.6f}")
+        print(f"         TINY_SEED: p_imp={ti[0]:+.4f} p_lat={ti[1]:+.4f} F_in={ti[2]:.4f} Ds={ti[3]:.4f} VX={ti[4]:.3f} WX={ti[5]:.3f} om_SFT={ti[6]:+.6f} (dOm={ti[6]-n[5]:+.6f})")
+        print(f"         STRG_SEED: p_imp={st[0]:+.4f} p_lat={st[1]:+.4f} F_in={st[2]:.4f} Ds={st[3]:.4f} VX={st[4]:.3f} WX={st[5]:.3f} om_SFT={st[6]:+.6f} (dOm={st[6]-n[5]:+.6f})")
         if (r["mat"], round(r["mu"], 3)) in t0_map:
             sc = t0_map[(r["mat"], round(r["mu"], 3))]
             print(f"         SC_CONT  : p_imp={sc['p_imp']:+.4f} p_lat={sc['p_lat']:+.4f} F_in={sc['F_in']:.4f} Ds={sc['Ds_tw']:.4f} VX={sc['params'][5]:.3f} WX={sc['params'][6]:.3f}")
 
-    print("\n  [4b] Nb=6 (2 independent bath poles per K=X,Y) verification (96x48 stiffness):")
-    nb6_map = {(r["mat"], round(r["mu"], 3)): r for r in nb6_hf_res}
-    for r in nb6_hf_res:
-        print(f"       {r['mat']:6s} mu={r['mu']:4.2f} (diff={r['diff']:.1e}): p_imp={r['p_imp']:+.4f} p_lat={r['p_lat']:+.4f} | "
-              f"F_in={r['F_in']:.4f} Ds={r['Ds_tw']:.5f} Dsc={r['Dsc_meV']:5.1f}meV Z={r['Z_an']:.3f}")
-    assert max(r["diff"] for r in nb6_hf_res) < 1e-3, f"Nb=6 max residual too large"
-    # Assert Mott collapse of spurious p=0 SC in Nb=6!
-    assert nb6_map[("Bi2212", 8.0)]["F_in"] < 0.005 and nb6_map[("Bi2212", 8.0)]["Ds_tw"] < 1e-4
-    assert nb6_map[("CaCuO2", 7.65)]["F_in"] < 0.010 and nb6_map[("CaCuO2", 7.65)]["Ds_tw"] < 5e-4
-    assert nb6_map[("CaCuO2", 7.35)]["p_lat"] > 0.020
-    # Assert robust separation (Ds rises as F_in peaks/falls) persists in Nb=6!
-    assert nb6_map[("CaCuO2", 6.55)]["Ds_tw"] > nb6_map[("CaCuO2", 7.05)]["Ds_tw"] * 1.50
-    assert nb6_map[("CaCuO2", 6.55)]["F_in"] < nb6_map[("CaCuO2", 7.05)]["F_in"]
+    print("\n  [4b-1] Nb=6 (Nk_dmft=24, 96x48 stiffness) UNASSISTED cross-seed & local-stability tests:")
+    nb6x_map = {r["label"]: r for r in nb6_cross_res}
+    for r in nb6_cross_res:
+        w0_i = r["w_hist"][0]; wf_i = r["w_hist"][-1]
+        flow = f"W:({w0_i[1]:+.4f},{w0_i[2]:+.4f})->({wf_i[1]:+.4f},{wf_i[2]:+.4f})"
+        print(f"       {r['label']:26s} it={r['it']:2d} d={r['diff']:.1e} | p_lat={r['p_lat']:+.4f} F_in={r['F_in']:.4f} Ds={r['Ds_tw']:.5f} "
+              f"eM={r['eM']:+.2f} VM={r['VM']:.3f} om_SFT={r['omega_sft']:+.6f} | {flow}")
+
+    # Verify reviewer's exact bistability finding at Bi2212 mu=8.00 and CaCuO2 mu=7.65, plus uniqueness at CaCuO2 mu=7.05
+    r_bi8_sc = nb6x_map["Bi2212_8.00_from_7.85SC"]
+    r_bi8_m0 = nb6x_map["Bi2212_8.00_from_MottVM0"]
+    r_bi8_nn = nb6x_map["Bi2212_8.00_from_NORMneg"]
+    r_ca765_m0 = nb6x_map["CaCuO2_7.65_from_MottPos"]
+    r_ca765_nn = nb6x_map["CaCuO2_7.65_from_NORMneg"]
+    r_ca705_m0 = nb6x_map["CaCuO2_7.05_from_MottPos"]
+
+    assert 0.055 < r_bi8_sc["F_in"] < 0.068 and 0.010 < r_bi8_sc["p_lat"] < 0.017 and abs(r_bi8_sc["W1"]) > 0.18
+    assert abs(r_bi8_nn["F_in"] - r_bi8_sc["F_in"]) < 1e-3 and abs(r_bi8_nn["omega_sft"] - r_bi8_sc["omega_sft"]) < 1e-5
+    assert r_bi8_m0["F_in"] < 0.002 and abs(r_bi8_m0["w_hist"][-1][1]) < abs(r_bi8_m0["w_hist"][4][1]) and abs(r_bi8_m0["w_hist"][-1][2]) < abs(r_bi8_m0["w_hist"][4][2]) and r_bi8_m0["Ds_tw"] < 2e-5
+    assert r_bi8_sc["omega_sft"] < r_bi8_m0["omega_sft"] - 0.004
+    assert r_ca765_m0["F_in"] < 0.002 and abs(r_ca765_m0["w_hist"][-1][1]) < abs(r_ca765_m0["w_hist"][4][1]) and abs(r_ca765_m0["w_hist"][-1][2]) < abs(r_ca765_m0["w_hist"][4][2]) and r_ca765_m0["Ds_tw"] < 2e-5
+    assert 0.055 < r_ca765_nn["F_in"] < 0.068 and 0.003 < r_ca765_nn["p_lat"] < 0.008 and r_ca765_nn["omega_sft"] < r_ca765_m0["omega_sft"] - 0.0018
+
+    nb6_map = {(r["mat"], r["branch"], round(r["mu"], 3)): r for r in nb6_hf_res}
+    max_nb6_res = max(r["diff"] for r in nb6_hf_res)
+    assert max_nb6_res < 5e-4, f"Nb=6 max residual too large: {max_nb6_res}"
+    # Verify CaCuO2 mu=7.05 uniqueness from Mott seed vs SC warm start
+    r_ca705_sc = nb6_map[("CaCuO2", "SC_neg", 7.05)]
+    assert abs(r_ca705_m0["F_in"] - r_ca705_sc["F_in"]) < 5e-4 and abs(r_ca705_m0["Ds_tw"] - r_ca705_sc["Ds_tw"]) < 5e-4
+
+    print(f"\n  [4b-2] Nb=6 Bi2212 coexistence & grand-potential decision (Nk_dmft=24; max residual={max_nb6_res:.1e}):")
+    print(f"         {'mu':>5s} | {'SC p_imp':>8s} {'SC p_lat':>8s} {'F_in':>6s} {'Ds':>7s} {'om_SC':>10s} | "
+          f"{'Mott(VM=0) p':>12s} {'om_Mott':>10s} | {'dOm(SC-M)':>10s} | {'Winner':>8s}")
+    for mu in (7.85, 8.00, 8.05, 8.10, 8.13, 8.15, 8.16, 8.17, 8.20):
+        rs = nb6_map[("Bi2212", "SC", mu)]; rm = nb6_map[("Bi2212", "MottVM0", mu)]
+        dom = rs["omega_sft"] - rm["omega_sft"]
+        win = "SC" if (rs["F_in"] > 0.005 and dom < 0) else "Mott"
+        print(f"         {mu:5.2f} | {rs['p_imp']:+8.4f} {rs['p_lat']:+8.4f} {rs['F_in']:6.4f} {rs['Ds_tw']:7.5f} {rs['omega_sft']:+10.6f} | "
+              f"{rm['p_lat']:+12.4f} {rm['omega_sft']:+10.6f} | {dom:+10.6f} | {win:>8s}")
+    d16 = nb6_map[("Bi2212", "SC", 8.16)]["omega_sft"] - nb6_map[("Bi2212", "MottVM0", 8.16)]["omega_sft"]
+    d17 = nb6_map[("Bi2212", "SC", 8.17)]["omega_sft"] - nb6_map[("Bi2212", "MottVM0", 8.17)]["omega_sft"]
+    mu_c_bi = 8.16 + 0.01 * d16 / (d16 - d17)
+    assert d16 < 0 < d17 and 8.160 < mu_c_bi < 8.168
+    # Exact thermodynamic integration cross-check from common Mott endpoint mu=8.20 -> 8.00 (consistent 96x48, beta=80)
+    mus_ti_bi_neg = [8.00, 8.05, 8.10, 8.15, 8.20]
+    dn_bi_neg_lat = [nb6_map[("Bi2212", "NORM_neg", m)]["p_lat"] - nb6_map[("Bi2212", "SC", m)]["p_lat"] for m in mus_ti_bi_neg]
+    dn_bi_neg_imp = [nb6_map[("Bi2212", "NORM_neg", m)]["p_imp"] - nb6_map[("Bi2212", "SC", m)]["p_imp"] for m in mus_ti_bi_neg]
+    ti_bi_neg_lat = float(np.trapezoid(dn_bi_neg_lat, mus_ti_bi_neg))
+    ti_bi_neg_imp = float(np.trapezoid(dn_bi_neg_imp, mus_ti_bi_neg))
+    mus_ti_bi_vm0 = [8.00, 8.05, 8.10, 8.13, 8.15, 8.16, 8.17, 8.20]
+    off_bi_820 = nb6_map[("Bi2212", "SC", 8.20)]["omega_sft"] - nb6_map[("Bi2212", "MottVM0", 8.20)]["omega_sft"]
+    dn_bi_vm0_lat = [nb6_map[("Bi2212", "MottVM0", m)]["p_lat"] - nb6_map[("Bi2212", "SC", m)]["p_lat"] for m in mus_ti_bi_vm0]
+    dn_bi_vm0_imp = [nb6_map[("Bi2212", "MottVM0", m)]["p_imp"] - nb6_map[("Bi2212", "SC", m)]["p_imp"] for m in mus_ti_bi_vm0]
+    ti_bi_vm0_lat = float(np.trapezoid(dn_bi_vm0_lat, mus_ti_bi_vm0)) + off_bi_820
+    ti_bi_vm0_imp = float(np.trapezoid(dn_bi_vm0_imp, mus_ti_bi_vm0)) + off_bi_820
+    # Also compute TI crossing vs Mott(VM=0) and TI at mu=8.13 (p_lat=+0.0004)
+    ti_bi_810_lat = float(np.trapezoid(dn_bi_vm0_lat[2:], mus_ti_bi_vm0[2:])) + off_bi_820
+    ti_bi_813_lat = float(np.trapezoid(dn_bi_vm0_lat[3:], mus_ti_bi_vm0[3:])) + off_bi_820
+    ti_bi_805_imp = float(np.trapezoid(dn_bi_vm0_imp[1:], mus_ti_bi_vm0[1:])) + off_bi_820
+    ti_bi_810_imp = float(np.trapezoid(dn_bi_vm0_imp[2:], mus_ti_bi_vm0[2:])) + off_bi_820
+    ti_bi_813_imp = float(np.trapezoid(dn_bi_vm0_imp[3:], mus_ti_bi_vm0[3:])) + off_bi_820
+    mu_c_bi_ti_lat = 8.10 + 0.03 * (-ti_bi_810_lat) / (ti_bi_813_lat - ti_bi_810_lat)
+    mu_c_bi_ti_imp = 8.05 + 0.05 * (-ti_bi_805_imp) / (ti_bi_810_imp - ti_bi_805_imp)
+    # Quantify CDMFT SFT non-stationarity residual d(om_SFT)/dmu + n_lat (explaining the 4x SFT-vs-TI gap)
+    sl_bi_sc = -(nb6_map[("Bi2212", "SC", 8.05)]["omega_sft"] - nb6_map[("Bi2212", "SC", 8.00)]["omega_sft"]) / 0.05
+    nl_bi_sc = 1.0 - 0.5 * (nb6_map[("Bi2212", "SC", 8.00)]["p_lat"] + nb6_map[("Bi2212", "SC", 8.05)]["p_lat"])
+    sl_bi_m0 = -(nb6_map[("Bi2212", "MottVM0", 8.05)]["omega_sft"] - nb6_map[("Bi2212", "MottVM0", 8.00)]["omega_sft"]) / 0.05
+    nl_bi_m0 = 1.0 - 0.5 * (nb6_map[("Bi2212", "MottVM0", 8.00)]["p_lat"] + nb6_map[("Bi2212", "MottVM0", 8.05)]["p_lat"])
+    print(f"         -> Bi2212 crossings vs Mott(VM=0): mu_c^SFT = {mu_c_bi:.4f}, mu_c^TI(n_lat) = {mu_c_bi_ti_lat:.4f}, mu_c^TI(n_imp) = {mu_c_bi_ti_imp:.4f} "
+          f"(at mu=8.13 [p_lat=+0.0004]: F_in={nb6_map[('Bi2212','SC',8.13)]['F_in']:.4f}, Ds={nb6_map[('Bi2212','SC',8.13)]['Ds_tw']:.5f}, "
+          f"dOm_SFT={nb6_map[('Bi2212','SC',8.13)]['omega_sft']-nb6_map[('Bi2212','MottVM0',8.13)]['omega_sft']:+.6f}, dOm_TI={ti_bi_813_lat:+.6f}/{ti_bi_813_imp:+.6f})")
+    print(f"         -> Bi2212 TI cross-check (mu=8.20->8.00, 8-pt): vs Mott(VM=0) dOm_TI(n_lat)={ti_bi_vm0_lat:+.6f}, dOm_TI(n_imp)={ti_bi_vm0_imp:+.6f} | "
+          f"vs NORM(eM<0) dOm_TI(n_lat)={ti_bi_neg_lat:+.6f}, dOm_TI(n_imp)={ti_bi_neg_imp:+.6f} (ALL < 0 => SC wins)")
+    print(f"         -> Bi2212 SFT non-stationarity (8.00->8.05): SC -dOm/dmu={sl_bi_sc:.4f} vs n_lat={nl_bi_sc:.4f} (res={nl_bi_sc-sl_bi_sc:+.4f}) | "
+          f"Mott -dOm/dmu={sl_bi_m0:.4f} vs n_lat={nl_bi_m0:.4f} (res={nl_bi_m0-sl_bi_m0:+.4f})")
+    assert ti_bi_vm0_lat < -0.0008 and ti_bi_vm0_imp < -0.0005 and ti_bi_neg_lat < -0.0010 and 8.08 < mu_c_bi_ti_imp < mu_c_bi_ti_lat < 8.13
+    r_bi765 = nb6_map[("Bi2212", "SC", 7.65)]; r_bi765p = nb6_map[("Bi2212", "SC_pos", 7.65)]; r_bi645 = nb6_map[("Bi2212", "SC", 6.45)]
+    print(f"         -> Bi2212 finite-doping Nb=6: mu=7.65 SC(eM<0) p_lat={r_bi765['p_lat']:+.4f} F_in={r_bi765['F_in']:.4f} Ds={r_bi765['Ds_tw']:.5f} om={r_bi765['omega_sft']:+.6f} "
+          f"(beats SC(eM>0) om={r_bi765p['omega_sft']:+.6f}) | mu=6.45 p_lat={r_bi645['p_lat']:+.4f} F_in={r_bi645['F_in']:.4f} Ds={r_bi645['Ds_tw']:.5f} (lam^-2={C_CONV_EV_NM*t1_bi/m_bi['d_nm']*r_bi645['Ds_tw']:.1f} um^-2)")
+
+    print(f"\n  [4b-3] Nb=6 CaCuO2 multi-branch coexistence & grand-potential decision (Nk_dmft=24):")
+    print(f"         {'mu':>5s} | {'SC(eM<0) p':>10s} {'F_in':>6s} {'Ds':>7s} {'om_neg':>10s} | "
+          f"{'SC(eM>0) p':>10s} {'F_in':>6s} {'om_pos':>10s} | {'NORM p':>7s} {'om_NM':>10s} | {'Winner':>8s}")
+    for mu in (7.35, 7.50, 7.60, 7.65, 7.70, 7.75, 7.80):
+        r1 = nb6_map[("CaCuO2", "SC_neg", mu)]
+        r2 = nb6_map.get(("CaCuO2", "SC_pos", mu))
+        rn = nb6_map[("CaCuO2", "NORM", mu)]
+        s2 = f"{r2['p_lat']:+10.4f} {r2['F_in']:6.4f} {r2['omega_sft']:+10.6f}" if r2 else f"{'---':>10s} {'---':>6s} {'---':>10s}"
+        win = "SC(eM<0)" if (r1["F_in"] > 0.005 and r1["omega_sft"] < rn["omega_sft"]) else "Mott"
+        print(f"         {mu:5.2f} | {r1['p_lat']:+10.4f} {r1['F_in']:6.4f} {r1['Ds_tw']:7.5f} {r1['omega_sft']:+10.6f} | "
+              f"{s2} | {rn['p_lat']:+7.4f} {rn['omega_sft']:+10.6f} | {win:>8s}")
+    mus_ti_ca = [7.65, 7.70, 7.75, 7.80]
+    off_ca_780 = nb6_map[("CaCuO2", "SC_neg", 7.80)]["omega_sft"] - nb6_map[("CaCuO2", "NORM", 7.80)]["omega_sft"]
+    dn_ca_lat = [nb6_map[("CaCuO2", "NORM", m)]["p_lat"] - nb6_map[("CaCuO2", "SC_neg", m)]["p_lat"] for m in mus_ti_ca]
+    dn_ca_imp = [nb6_map[("CaCuO2", "NORM", m)]["p_imp"] - nb6_map[("CaCuO2", "SC_neg", m)]["p_imp"] for m in mus_ti_ca]
+    ti_ca_lat = float(np.trapezoid(dn_ca_lat, mus_ti_ca)) + off_ca_780
+    ti_ca_imp = float(np.trapezoid(dn_ca_imp, mus_ti_ca)) + off_ca_780
+    dn_ca_n_lat = [nb6_map[("CaCuO2", "NORM_neg", m)]["p_lat"] - nb6_map[("CaCuO2", "SC_neg", m)]["p_lat"] for m in mus_ti_ca]
+    dn_ca_n_imp = [nb6_map[("CaCuO2", "NORM_neg", m)]["p_imp"] - nb6_map[("CaCuO2", "SC_neg", m)]["p_imp"] for m in mus_ti_ca]
+    ti_ca_n_lat = float(np.trapezoid(dn_ca_n_lat, mus_ti_ca))
+    ti_ca_n_imp = float(np.trapezoid(dn_ca_n_imp, mus_ti_ca))
+    ti_ca_770_lat = float(np.trapezoid(dn_ca_lat[1:], mus_ti_ca[1:])) + off_ca_780
+    ti_ca_770_imp = float(np.trapezoid(dn_ca_imp[1:], mus_ti_ca[1:])) + off_ca_780
+    ti_ca_770_n_lat = float(np.trapezoid(dn_ca_n_lat[1:], mus_ti_ca[1:]))
+    sl_ca_sc = -(nb6_map[("CaCuO2", "SC_neg", 7.70)]["omega_sft"] - nb6_map[("CaCuO2", "SC_neg", 7.65)]["omega_sft"]) / 0.05
+    nl_ca_sc = 1.0 - 0.5 * (nb6_map[("CaCuO2", "SC_neg", 7.65)]["p_lat"] + nb6_map[("CaCuO2", "SC_neg", 7.70)]["p_lat"])
+    sl_ca_nm = -(nb6_map[("CaCuO2", "NORM", 7.70)]["omega_sft"] - nb6_map[("CaCuO2", "NORM", 7.65)]["omega_sft"]) / 0.05
+    nl_ca_nm = 1.0 - 0.5 * (nb6_map[("CaCuO2", "NORM", 7.65)]["p_lat"] + nb6_map[("CaCuO2", "NORM", 7.70)]["p_lat"])
+    r_ca705 = nb6_map[("CaCuO2", "SC_neg", 7.05)]; r_ca655 = nb6_map[("CaCuO2", "SC_neg", 6.55)]
+    print(f"         -> CaCuO2 TI cross-check (mu=7.80->7.65): vs Mott(eM>0)+off dOm_TI(n_lat)={ti_ca_lat:+.6f}, dOm_TI(n_imp)={ti_ca_imp:+.6f} | "
+          f"vs NORM(eM<0) dOm_TI(n_lat)={ti_ca_n_lat:+.6f}, dOm_TI(n_imp)={ti_ca_n_imp:+.6f} (ALL < 0 => SC(eM<0) wins)")
+    print(f"         -> CaCuO2 TI at mu=7.70 [p_lat=+0.0011]: vs Mott(eM>0) dOm_TI={ti_ca_770_lat:+.6f}/{ti_ca_770_imp:+.6f}, vs NORM(eM<0) {ti_ca_770_n_lat:+.6f} (ALL < 0 => SC wins)")
+    print(f"         -> CaCuO2 SFT non-stationarity (7.65->7.70): SC -dOm/dmu={sl_ca_sc:.4f} vs n_lat={nl_ca_sc:.4f} (res={nl_ca_sc-sl_ca_sc:+.4f}) | "
+          f"Mott -dOm/dmu={sl_ca_nm:.4f} vs n_lat={nl_ca_nm:.4f} (res={nl_ca_nm-sl_ca_nm:+.4f})")
+    print(f"         -> CaCuO2 finite-doping Nb=6 (unique SC): mu=7.05 p_lat={r_ca705['p_lat']:+.4f} F_in={r_ca705['F_in']:.4f} Ds={r_ca705['Ds_tw']:.5f} -> "
+          f"mu=6.55 p_lat={r_ca655['p_lat']:+.4f} F_in={r_ca655['F_in']:.4f} ({(r_ca655['F_in']/r_ca705['F_in']-1)*100:+.1f}%) Ds={r_ca655['Ds_tw']:.5f} ({(r_ca655['Ds_tw']/r_ca705['Ds_tw']-1)*100:+.1f}%)")
+    assert nb6_map[("CaCuO2", "SC_neg", 7.35)]["omega_sft"] < nb6_map[("CaCuO2", "SC_pos", 7.35)]["omega_sft"] - 0.001
+    assert nb6_map[("CaCuO2", "SC_neg", 7.65)]["omega_sft"] < nb6_map[("CaCuO2", "NORM", 7.65)]["omega_sft"] - 0.0018
+    assert ti_ca_lat < -0.0002 and ti_ca_imp < -0.0001 and ti_ca_n_lat < -0.0003 and ti_ca_n_imp < -0.0003 and ti_ca_770_lat < 0 and ti_ca_770_imp < 0
+    assert nb6_map[("CaCuO2", "SC_neg", 7.80)]["F_in"] < 0.002 and nb6_map[("CaCuO2", "SC_neg", 7.80)]["Ds_tw"] < 1e-5
+    assert r_ca655["Ds_tw"] > r_ca705["Ds_tw"] * 1.50 and r_ca655["F_in"] < r_ca705["F_in"]
+
+    # [4b-4] SFT quadrature convergence check (n_gl=24 vs 40) on Bi2212 mu=8.00 SC & Mott
+    q40_sc = _solve_nb6_core(ed6_chk, "Bi2212", 8.00, WARM_NB6_V2["Bi2212|SC|8.00"]["p"], WARM_NB6_V2["Bi2212|SC|8.00"]["c"],
+                             allow_sc=True, Nk_dmft=24, max_iter=1, min_iter=1, eval_stiff=False, n_gl_sft=40)["omega_sft"]
+    q40_m0 = _solve_nb6_core(ed6_chk, "Bi2212", 8.00, WARM_NB6_V2["Bi2212|MottVM0|8.00"]["p"], WARM_NB6_V2["Bi2212|MottVM0|8.00"]["c"],
+                             allow_sc=False, Nk_dmft=24, max_iter=1, min_iter=1, eval_stiff=False, n_gl_sft=40)["omega_sft"]
+    dq_sc = abs(q40_sc - nb6_map[("Bi2212", "SC", 8.00)]["omega_sft"])
+    dq_m0 = abs(q40_m0 - nb6_map[("Bi2212", "MottVM0", 8.00)]["omega_sft"])
+    print(f"  [4b-4] SFT quadrature audit (Bi2212 mu=8.00, n_gl=24 vs 40): |dOm_SC|={dq_sc:.2e}, |dOm_Mott|={dq_m0:.2e}")
+    assert dq_sc < 1e-8 and dq_m0 < 1e-8
 
     # [4c] High-T Boltzmann-Lehmann excited-state truncation audit (explaining T_c^MF lower bounds)
     ed_ft = ed0

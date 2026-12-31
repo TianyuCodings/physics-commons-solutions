@@ -3,7 +3,7 @@ SECTION 1: EXACT ANALYTICAL IDENTITIES, SYMMETRY AUDIT & TB PROVENANCE
 ================================================================================
   [PASS] Kanamori 2nd-order FLEX Wick error = 1.78e-15 (naive 3/4S+1/4C error = 1.27)
   [PASS] Kanamori 1st-order singlet pairing vertex error = 0.00e+00
-  [PASS] Exact D4h-IBZ + bilayer-mirror FLEX equivalence error = 6.11e-16
+  [PASS] Exact D4h-IBZ + bilayer-mirror FLEX equivalence error = 6.38e-16
   [PASS] 1-band square-lattice Hall sign: n=0.1 -> R_H=-4.317, n=1.0 -> -6.0e-17, n=1.9 -> +4.317 mm3/C
   [TB] Luo2023_GGA (2305.15564)    : n(mu=0)=2.9950, mu(n=3)=+0.0023 eV | Eg(M,mu=0)=+146.0 meV, Eg(M)-mu=+143.7 meV
   [TB] Wang2025_HSE06 (2412.20465) : n(mu=0)=3.1826, mu(n=3)=-0.1321 eV | Eg(M,mu=0)=-401.0 meV, Eg(M)-mu=-268.9 meV
@@ -42,7 +42,7 @@ SECTION 2: PARAMETER-RESOLVED BOLTZMANN HALL-SIGN ANALYSIS (Nk=256, T=100 K)
 ================================================================================
 SECTION 3: MATSUBARA-CONVERGED FLEX + ELIASHBERG SUITE (PARALLEL PIPELINE)
 ================================================================================
-  Completed ALL 41 parallel FLEX/RPA pipelines (10 workers) in 160.5s!
+  Completed ALL 41 parallel FLEX/RPA pipelines (10 workers) in 56.8s!
 
 --- Published Benchmark: Yi Gao (arXiv:2502.19840) Bare Matsubara RPA (32x32, Nw=512) ---
   [PASS] Wang HSE06 (mu=0, n=3.168, T=0.007 eV, J=U/6): U_c=1.9121 eV | U=1.70 (a_s=0.8891): s+-=1.0934, d1=0.2227, d2=0.0917
@@ -129,4 +129,13 @@ SECTION 3: MATSUBARA-CONVERGED FLEX + ELIASHBERG SUITE (PARALLEL PIPELINE)
   P=14.1 GPa (Eg0=+172.5) | subRe: s+-=0.6100 d1=0.2809 Zg=0.206 RH=+0.0113 R_NMR=2.73 | full: Eg_qp=+73.0 ReS_int=-352.1 s+-=0.5800 RH=-0.0320 R_NMR=1.90
   P=90.0 GPa (Eg0=+252.6) | subRe: s+-=0.7401 d1=0.2469 Zg=0.242 RH=-0.0405 R_NMR=4.80 | full: Eg_qp=+111.7 ReS_int=-337.1 s+-=0.6137 RH=-0.0534 R_NMR=2.81
 
-ALL VERIFICATION CHECKS PASSED! Total wall time: 169.1s
+--- Summary of Derived Ratios & Converged Gamma-Free FLEX Bounds ---
+  Enhancement Wang_HSE sub_Re / Luo_GGA sub_Re (81.2 K, Nw=2048): 24x24=1.5137x (1.51x), 32x32=1.4990x (1.50x)
+  Enhancement Wang_HSE sub_Re / Luo_GGA full_dyn (81.2 K, Nw=2048): 24x24=1.7649x (1.76x), 32x32=1.7073x (1.71x)
+  Enhancement Wang_HSE sub_Re / Luo_GGA sub_Re (116.0 K, Nw=1024, 24x24): 1.6362x (1.64x)
+  No d-wave takeover (81.2 K, Nw=2048): s+-/d1 = 2.85x (tpz=-2.20 sub_Re, 24x24), 3.18x (Wang_HSE full_dyn, 32x32)
+  4-probe R_NMR contrasts (32x32, 2048, 81.2 K): shallow/deep=14.31x, metallic/shallow=4.29x, metallic/deep=61.4x
+  4-probe [1/(T1T)]_zz contrasts (32x32, 2048, 81.2 K): shallow/deep=6.18x, metallic/shallow=31.8x, metallic/deep=196.5x
+  Converged gamma-free FLEX R_H range (26 points): [-0.4102 (B_s0.2_ful@Nw1024), -0.1189 (P1_dez055_sub@Nw1024)] mm3/C
+
+ALL VERIFICATION CHECKS PASSED! Total wall time: 66.8s

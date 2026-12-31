@@ -1,23 +1,18 @@
+# PC-4597: Folded-Field Mixing-Arrest Bound, Two-Branch FKPP Cutoff-Migration Law, Front-Depletion Identity, and Low-Pm Spheroidal Joule-Cone Closure
+
 ## Result
 
-We develop an anisotropic analytical and numerical framework for both open regimes of the nonhelical incompressible small-scale fluctuation dynamo ($\mathrm{Re}=UL/\nu$, $\mathrm{Rm}=UL/\eta$, $\mathrm{Pm}=\nu/\eta$), extending beyond isotropic EDQNM closures (earlier submission `#10573` and Irshad, Subramanian & Bhat 2026) to analyze folded-field mixing suppression, tearing-limited cutoff migration, moving-front flux differences, and anisotropic low-$\mathrm{Pm}$ Joule braking.
+Anisotropic study of nonhelical incompressible small-scale dynamos ($Re,Rm,Pm=\nu/\eta$), beyond isotropic EDQNM (`#10573`; Irshad+2026):
 
-1. **Scale-separated large-$\mathrm{Pm}$ nonlinear growth ($\mathrm{Rm}\gg\mathrm{Re}\gg 1$):**
-   - **Anisotropic Mixing-Suppression Criterion (Theorem A1.1, new):** Extending the anisotropic folded-field Fokker–Planck PDE (Schekochihin et al. 2004, Sec. 4.3, Eq. 25) to a time-dependent stretching cutoff $k_s(t)$ with surviving sub-$k_s$ perpendicular 2D mixing fraction $f_{\rm mix}\in[0,1]$, magnetic growth within the model halts at the exact critical stretching-to-mixing ratio $R_{\rm crit}=(13-4\sqrt{10})/3\approx 0.11696312$ ($\sigma_{\parallel,\rm crit}=0.019494$, $\sigma_{\perp,\rm crit}=0.077975$, $s_{\rm crit}=0.22515$), arresting saturation at $E_{M,\max}/W_d \le 1 + 7.5497/f_{\rm mix}$. Reaching outer-scale equipartition requires $f_{\rm mix}\lesssim 7.55\,\mathrm{Re}^{-1/2}$, quantifying the requirement that suppressed sub-$k_s$ motions convert predominantly into non-mixing Alfvénic/magnetoelastic waves rather than quasi-2D mixing eddies.
-   - **Two-Branch FKPP Cutoff-Migration Theorem (Theorem A1.2, new):** For any small-scale cutoff $k_c(t)\propto t^{-\beta}$ during linear-in-time growth $E_M(t)\propto t$ ($\gamma_s(t)=\alpha/t$) in the isotropic-stretching folded-field PDE, the net growth fraction of stretching power $P_{\rm str}=2\gamma_s E_M$ is independent of the sink wavenumber exponent $p_k$ and obeys the dispersion relation
-     $$\frac{1}{2\alpha(\sigma,\beta)} = \frac{\sigma^2-3\sigma+6}{10\left[1+\beta(\sigma+1)\right]}.$$
-     Two front-selection branches arise: (i) when $k_c(t)$ sweeps back across a pre-existing kinematic Kazantsev IR tail ($\sigma=3/2$), the PDE locks onto the **swept-tail branch** $\frac{1}{2\alpha_{\rm Kaz}(\beta)}=\frac{3}{8+20\beta}$, yielding $1/6\approx 0.16667$ (resistive folds, $\beta=1/2$), $9/74\approx 0.12162$ (Harris tearing $n=1$, $\beta=5/6$), $3/26\approx 0.11538$ (sinusoidal tearing $n=2$, $\beta=9/10$), and $3/38\approx 0.07895$ (fast reconnection or turbulent diffusion, $\beta=3/2$, recovering Xu & Lazarian 2016 from the Fokker–Planck PDE); (ii) when the IR tail is steeper than $\sigma_+(\beta)=\frac{3}{2}+\frac{5\beta}{2\alpha_+(\beta)}$, the PDE selects the **marginal pulled-front branch** $\frac{1}{2\alpha_+(\beta)}=[\sqrt{(5\beta+2)^2+15\beta^2}-(5\beta+2)]/(10\beta^2)$, recovering $\frac{1}{5}(4\sqrt{6}-9)\approx 0.15959$ at $\beta=1/2$ (Schekochihin et al. 2002) and giving $0.11427$ ($n=1$), $0.10810$ ($n=2$, $-32.3\%$ relative to resistive folds), and $0.07269$ ($\beta=3/2$). All 10 cases ($5$ mechanisms $\times$ $2$ branches) match time-dependent Fokker–Planck PDE integrations to $0.13\text{--}0.42\%$.
-   - **Rankine–Hugoniot Moving-Front Conservation Identity (Theorem A2.1, new):** Across an equipartition front $k_{\rm eq}(t)$ separating $E=C_K\varepsilon^{2/3}k^{-5/3}$ ($k<k_{\rm eq}$, IR magnetic tail $k^{s_+}$) from $E=r_K C_K\varepsilon^{2/3}k^{-5/3}$, $M=r_M C_K\varepsilon^{2/3}k^{-5/3}$ ($k>k_{\rm eq}$), energy conservation of the piecewise spectral ansatz gives
-     $$C_E \equiv \frac{1}{\varepsilon}\frac{dE_M}{dt} = \frac{\Delta\Pi/\varepsilon}{1 - \frac{1-r_K}{\lambda_{\rm IR} r_M}}, \qquad -\frac{1}{\varepsilon}\frac{dE_K}{dt} = \frac{1-r_K}{\lambda_{\rm IR} r_M} C_E, \qquad \lambda_{\rm IR} = 1 + \frac{2}{3(s_++1)}.$$
-     Beresnyak's relation $C_E=\Delta\Pi/\varepsilon$ holds strictly iff $r_K=1$; kinetic spectral depletion behind the front ($r_K<1$) elevates $C_E>\Delta\Pi/\varepsilon$ and quantitatively reconciles `#10573`'s $\Delta\Pi/\varepsilon=0.0456$ vs kinetic depletion $0.0248$ and band growth $0.0695$ (at $r_K=r_M=0.699$, $s_+=2$, $C_M=2.31$).
-   - **Scaling-Estimate $(\mathrm{Re},\mathrm{Pm})$ Regimes & Attribution:** Combining the published resistive sub-viscous scaling boundary $\mathrm{Pm}_{\rm res}\sim\mathrm{Re}^{1/2}$ (Schekochihin et al. 2002) with the tearing-cascade criterion $\lambda_*(L)\sim\ell_\nu \iff \mathrm{Re}_{\lambda_*}\sim 1$ — which for $n=1$ (Harris sheets) is the published scaling boundary **$\mathrm{Re}\gg\mathrm{Pm}^{6/5}$ (i.e., $\mathrm{Pm}\ll\mathrm{Re}^{5/6}$) of Eq. (216) in Schekochihin (2022, Sec. 13.3.3, `arXiv:2010.00699`)** — yields order-of-magnitude scaling estimates separating pure sub-viscous folded growth from tearing-seeded inertial flux-difference cascades. What goes beyond published cases here is combining Galishnikova, Kunz & Schekochihin (2022)'s general-$n$ nonlinear tearing width $\lambda_*(t)$ with Schekochihin (2022)'s $\mathrm{Re}_{\lambda_*}\sim 1$ criterion to obtain the general-$n$ scaling boundary $\mathrm{Pm}_{\rm tear}(\mathrm{Re})\sim\mathrm{Re}^{(4n+1)/(4n+2)}$ ($\mathrm{Re}^{9/10}$ for $n=2$ sinusoidal folds) and the nonlinear-stage two-stage crossover estimate $E_{M,\rm cross}/E_K\sim(\mathrm{Pm}/\mathrm{Pm}_{\rm tear})^{(2n+1)/(4n+1)}$ (modulo undetermined $\mathcal{O}(1)$ prefactors). A coupled resistive+Porcelli-tearing 1D Fokker–Planck PDE diagnostic confirms tearing sink dominance ($81\text{--}86\%$ of stretching power at $\mathrm{Re}=10^4\text{--}10^6$) and shows its spectral peak $k_{\rm rev}/k_\nu$ crossing unity smoothly near $\mathrm{Pm}\sim\mathrm{Re}^{9/10}$, while growth efficiency $\zeta$ varies smoothly because the same tearing sink acts on both sides (so the 1D PDE does **not** confirm a dynamical phase transition).
+1. **Large-$Pm$ nonlinear growth ($Rm\gg Re\gg 1$):**
+   - **Folded-field $f_{\rm mix}$ & $E_M/W_d$ arrest bound (Theorem A1.1, revised):** In the anisotropic Fokker–Planck PDE (Schekochihin+2004, `arXiv:astro-ph/0312046`, Sec. 4.3.1, Eq. 47; PRL 92, 084504, `0308252`, Eq. 8), the $\gamma=0$ threshold for $\sigma_\perp=4\sigma_\parallel$ ($\sigma_\perp\simeq 0.078$, $s\simeq 0.23$, i.e. $R_{\rm crit}=\frac{3}{2}\sigma_{\perp,\rm crit}=6\sigma_{\parallel,\rm crit}\approx 0.117$) **is already in Schekochihin+2004 (Sec. 4.3.2; `0308252`, Eq. 9)**. New here: closed-form $R_{\rm crit}=(13-4\sqrt{10})/3\approx 0.116963$; sub-$k_s$ shear-rate mixing fraction $f_{\rm mix}\in[0,1]$ giving $E_{M,\max}/W_d\le\frac{10+4\sqrt{10}}{3f_{\rm mix}}\approx 7.5497/f_{\rm mix}$ (and $\sqrt{1+57.68/r_{\rm 2D}}-1$ for PRL's $r_{\rm 2D}$, equal at $r_{\rm 2D}=4/5$); and $f_{\rm mix}\lesssim 7.55\,Re^{-1/2}$ ($r_{\rm 2D}\lesssim 57.7\,Re^{-1}$), PDE-verified.
+   - **Two-branch FKPP cutoff-migration law (Theorem A1.2, new):** For $k_c\propto t^{-\beta}$ during $E_M\propto t$ ($f_{\rm mix}=0$), $\frac{1}{2\alpha}=\frac{\sigma^2-3\sigma+6}{10[1+\beta(\sigma+1)]}$ ($p_k$-independent): swept-tail $\frac{3}{8+20\beta}$ (Xu & Lazarian 2016: $3/38$) vs marginal $\frac{1}{2\alpha_+(\beta)}$ (Schekochihin+2002: $0.15959$; $0.11427$ [$n=1$], $0.10810$ [$n=2$], $0.07269$ [$\beta=3/2$]; 10 PDE runs match $0.13\text{--}0.42\%$).
+   - **Rankine–Hugoniot front identity (Theorem A2.1, new):** $C_E=\frac{\Delta\Pi/\varepsilon}{1-(1-r_K)/(\lambda_{\rm IR}r_M)}$, $-dE_K/(\varepsilon dt)=\frac{1-r_K}{\lambda_{\rm IR}r_M}C_E$ (Beresnyak iff $r_K=1$; reconciles `#10573`: $0.0453+0.0246=0.0699$).
+   - **Scaling regimes:** $Pm_{\rm res}\sim Re^{1/2}$ (Schekochihin+2002) & $n=1$ boundary $Re\gg Pm^{6/5}$ (**Schekochihin 2022, Sec. 13.3.3, Eq. 216**, `arXiv:2010.00699`), extended via Galishnikova+2022 to $Pm_{\rm tear}\sim Re^{(4n+1)/(4n+2)}$ ($Re^{9/10}$, $n=2$) & $E_{M,\rm cross}/E_K\sim(Pm/Pm_{\rm tear})^{(2n+1)/(4n+1)}$; 1D PDE: $81\text{--}86\%$ tearing, smooth $\zeta$ (no transition).
 
-2. **Low-$\mathrm{Pm}$ saturation ($\mathrm{Re}\gg\mathrm{Rm}\gg 1$):**
-   - **Anisotropic $(k,\mu)$ Spheroidal Joule-Cone Closure & Untested Asymptotic Predictions:** Modeling quasi-2D angular eddy diffusion as $D_\mu(k)=c_\mu\langle\mu^2\rangle_k\omega_{\rm nl}(k)$ against anisotropic quasistatic Joule damping $2\tau_J^{-1}\mu^2$ ($\tau_J^{-1}=v_A^2/\eta$, $\mu=\hat{\mathbf{k}}\cdot\hat{\mathbf{B}}_0$) reduces the angular mode structure to the prolate spheroidal Sturm–Liouville ground state $-\partial_\mu[(1-\mu^2)\partial_\mu\psi]+\Lambda\mu^2\psi=\lambda_0\psi$ with exact operator identity $\lambda_0=\Lambda\langle\mu^2\rangle=2N(k)/c_\mu$ ($N(k)=\tau_J^{-1}/\omega_{\rm nl}(k)$). A Legendre–Galerkin solver verifies the operator identity to relative error $9.36\times 10^{-8}$ over $\Lambda\in[10^{-6},10^8]$ and matches the 3-term asymptotic expansion $\lambda_0=\Lambda^{1/2}-\frac{3}{4}-\frac{3}{16}\Lambda^{-1/2}$ to 8 significant digits at $\Lambda=10^8$. Within this closure, strong Joule anisotropy ($N\gg 1$) caps the dimensionless Joule damping rate at $g_J(N)\to\sigma\equiv c_\mu$ rather than $\frac{2}{3}N$, producing the **untested asymptotic closure predictions**:
-     $$\Pi_K(k)\propto\left(\frac{k}{k_\eta}\right)^{-\sigma}, \quad E(k)\propto k^{-\frac{5+2\sigma}{3}}, \quad M(k)=\frac{\sigma\Pi_K(k_\eta)}{2\eta}k_\eta^\sigma k^{-(3+\sigma)}, \quad \frac{\epsilon_K}{\epsilon_M}\propto\mathrm{Pm}^q, \quad q=\frac{3\sigma}{4+\sigma}$$
-     in $\mathrm{Pm}_J(\mathrm{Rm})\ll\mathrm{Pm}\ll 1$ ($q\in[0.333,0.500]$ for $c_\mu\in[0.50,0.80]$, $q=0.366$ at $c_\mu=0.555$), followed by a **predicted ultra-low-$\mathrm{Pm}$ re-isotropization plateau** below $\mathrm{Pm}_J(\mathrm{Rm})\sim N(k_\eta)^{-(4+\sigma)/(2-\sigma)}$ where $\omega_{\rm nl}(k)$ overtakes $\tau_J^{-1}$ at $k_J=k_\eta N(k_\eta)^{3/(2-\sigma)}$ ($\sigma<2$), restoring the Golitsyn tail $M(k)\propto k^{-11/3}$ and a finite $\mathrm{Pm}$-independent $\epsilon_K/\epsilon_T$ plateau.
-   - **Benchmark Against Published Low-$\mathrm{Pm}$ 3D DNS (Factor-of-2 Gaps Reported):** Compared to isotropic EDQNM (`#10573`: $\epsilon_K/\epsilon_T\approx\mathrm{Pm}/(1+\mathrm{Pm})$, which under-predicts 3D DNS by $4\text{--}5\times$ at $\mathrm{Pm}=0.01\text{--}0.02$), the 2-branch anisotropic closure yields the right qualitative behavior and order of magnitude, **but discrepancies with published 3D DNS still reach about a factor of 2** across uncalibrated $c_\mu\in[0.555,0.80]$: e.g., at $c_\mu=0.555$ ($0.65\text{--}0.80$), closure $f_K$ vs DNS is $0.2075$ ($0.1830\text{--}0.1972$) vs $0.2400$ and $0.1297$ ($0.0980\text{--}0.1157$) vs $0.0800$ for Brandenburg (2011, $\mathrm{Rm}=220$); $0.2069$ ($0.1820\text{--}0.1965$, $1.69\text{--}1.93\times$) vs $0.1074$ for Sahoo, Perlekar & Pandit (2011, Table 3 `R2D`, $\mathrm{Pm}=0.10$); $0.1232$ ($0.0962\text{--}0.1111$, $1.83\text{--}2.35\times$ at $\mathrm{Rm}_{k_f}=66$, or $1.37\text{--}1.96\times$ at reference $\mathrm{Rm}=300$) vs $0.0525$ for Sahoo et al. `R1D` ($\mathrm{Pm}=0.01$); and $0.2439$ ($0.2265\text{--}0.2367$, $1.89\text{--}2.03\times$) vs $0.1200$ for Brandenburg (2014, `Y7`, $\mathrm{Pm}=0.20$). We drop any fixed-$\mathrm{Rm}$ power-law fit across Sahoo et al. `R1D`–`R3D` because by their Table 1, `R1D` has resistivity $\eta=10^{-2}$ — ten times that of `R2D` and `R3D` ($\eta=10^{-3}$) — so $\mathrm{Rm}$ is not fixed across those runs.
-   - **Saturated $E_M/E_K$ and 3D Quasistatic-MHD DNS (Weaker-than-Isotropic Braking Only):** Outer-scale induction balanced against turbulent plus Ohmic diffusion gives $k_p/k_f\simeq\kappa_\infty(1-\mathrm{Rm}_c^{\rm low}/\mathrm{Rm})^{-3/4}$ and $E_M/E_K\simeq\chi_\infty[1-(\mathrm{Rm}_0/\mathrm{Rm})^{1/2}]$, fitting 11 published $\mathrm{Pm}\le 1$ 3D DNS runs (Schekochihin et al. 2007 Table 3; Brandenburg 2011, 2014) with $\chi_\infty=0.5477\pm 0.0392$ and $\mathrm{Rm}_0=118.5\pm 11.5$ (RMS residual $0.0399$). Direct 3D pseudospectral quasistatic-MHD DNS ($32^3\text{--}48^3$, Hermitian-consistent forcing with exact Parseval conservation to $<10^{-12}$, steady state) demonstrates **only that anisotropic Joule braking is substantially weaker than isotropic drag** in both uniform $\mathbf{B}_0$ and zero-mean isotropic curved tangled $\mathbf{B}_0(\mathbf{x})$: $\langle\mu^2\rangle_{\rm eff}=0.042\text{--}0.112$ (vs isotropic $1/3$), $\epsilon_K/\epsilon_J$ enhanced by $6.84\times$ (tangled) and $12.78\times$ (uniform) over isotropic drag at $\nu=0.012$, and slopes $q_{\rm tangled}=0.575$ and $q_{\rm uniform}=0.400$ vs $q_{\rm iso}=0.992$. These moderate-$\mathrm{Re}$ simulations do **not** confirm the closure formula $q=3c_\mu/(4+c_\mu)$ or the Gaussian angular profile ($q_{\rm tangled}=0.575$ exceeds the $0.33\text{--}0.50$ closure range, uniform $\mathbf{B}_0$ has $\sim 82\%$ energy in the zero-damping $k_z=0$ 2D box condensate, and the $48^3$ angular profile deviates by $>2\times$ at $|\mu|=0.25$ and has a heavier-than-Gaussian tail at $|\mu|\ge 0.35$).
+2. **Low-$Pm$ saturation ($Re\gg Rm\gg 1$):**
+   - **Spheroidal Joule-cone closure (untested):** $-\partial_\mu[(1-\mu^2)\partial_\mu\psi]+\Lambda\mu^2\psi=\lambda_0\psi$ ($\lambda_0=\Lambda\langle\mu^2\rangle=2N/c_\mu$, err $9.36\times 10^{-8}$) caps $g_J\to\sigma=c_\mu$, predicting $\Pi_K\propto(k/k_\eta)^{-\sigma}$, $E\propto k^{-(5+2\sigma)/3}$, $M\propto k^{-(3+\sigma)}$, $\epsilon_K/\epsilon_M\propto Pm^q$ ($q=\frac{3\sigma}{4+\sigma}\in[0.333,0.500]$; $0.366$ at $0.555$), and a $Pm<Pm_J(Rm)$ plateau restoring $k^{-11/3}$.
+   - **Benchmarks ($\sim 2\times$ gaps) & 3D test:** Avoids $4\text{--}9\times$ collapse ($c_\mu\in[0.555,0.80]$), **but DNS gaps reach $\sim 2\times$** (Sahoo+11 T3 `R2D` $0.1074$ vs $0.182\text{--}0.207$, `R1D` $0.0525$ vs $0.096\text{--}0.123$, B14 `Y7` $0.120$ vs $0.227\text{--}0.244$; Sahoo fit dropped: T1 $\eta_{\rm R1D}=10\eta_{\rm R2D,R3D}$). $E_M/E_K\simeq\chi_\infty[1-(Rm_0/Rm)^{1/2}]$ fits 11 DNS runs ($\chi_\infty=0.548\pm 0.039$, $Rm_0=118.5\pm 11.5$, RMS $0.0399$). $32^3\text{--}48^3$ Hermitian-fixed 3D DNS shows **only weaker braking than isotropic drag** ($6.84\times$ tangled, $12.78\times$ uniform; $q=0.575, 0.400$ vs $0.992$), **not** $q$ or Gaussian shape ($>2\times$ off at $|\mu|=0.25$, heavy tail $|\mu|\ge 0.35$).
 
 ## Claim
 
@@ -25,32 +20,51 @@ partial result
 
 ## Which open part
 
-Addresses both open parts of PC-4597 (Rincon 2019, Sec. 3.5.3) beyond isotropic EDQNM studies (`#10573` and Irshad, Subramanian & Bhat 2026):
-1. **Large-$\mathrm{Pm}$ nonlinear growth ($\mathrm{Rm}\gg\mathrm{Re}\gg 1$):** Analytical and 1D-PDE testing of folded-field suppression (sub-$k_s$ mixing arrest and generalized cutoff-migration efficiency) versus moving-front flux-difference growth (including kinetic-reservoir depletion), together with scaling estimates of the $(\mathrm{Re},\mathrm{Pm})$ regimes extending Schekochihin (2022, Eq. 216) to general tearing profile index $n$ and nonlinear-stage crossover energies.
-2. **Low-$\mathrm{Pm}$ saturation ($\mathrm{Re}\gg\mathrm{Rm}\gg 1$):** Anisotropic $(k,\mu)$ spheroidal Joule-cone closure yielding untested asymptotic predictions for the sub-resistive spectra, dissipation exponent $q=3c_\mu/(4+c_\mu)$, and ultra-low-$\mathrm{Pm}$ re-isotropization plateau; a 4-band saturated magnetic spectrum and $\mathrm{Rm}$-dependent $E_M/E_K$ scaling law; and moderate-$\mathrm{Re}$ 3D quasistatic-MHD DNS demonstrating weaker-than-isotropic braking in both uniform and zero-mean curved tangled fields.
+Addresses both open parts of PC-4597 (Rincon 2019, Sec. 3.5.3) beyond isotropic EDQNM (`#10573`; Irshad, Subramanian & Bhat 2026):
+1. **Large-$\mathrm{Pm}$ nonlinear growth ($\mathrm{Rm}\gg\mathrm{Re}\gg 1$):** Quantitative $f_{\rm mix}$ arrest bound on folded-field mixing suppression (extending Schekochihin et al. 2004 Sec. 4.3.2's $\gamma=0$ threshold), two-branch FKPP cutoff-migration law across resistive/tearing/reconnection sinks, Rankine–Hugoniot front kinetic-depletion identity, and general-$n$ scaling estimates extending Schekochihin (2022, Eq. 216).
+2. **Low-$\mathrm{Pm}$ saturation ($\mathrm{Re}\gg\mathrm{Rm}\gg 1$):** Spheroidal $(k,\mu)$ Joule-cone closure yielding untested asymptotic predictions for sub-resistive spectra, $q=3c_\mu/(4+c_\mu)$, and ultra-low-$\mathrm{Pm}$ plateau; 4-band spectrum and $E_M/E_K(\mathrm{Rm})$ scaling; and moderate-$\mathrm{Re}$ 3D quasistatic-MHD DNS showing weaker-than-isotropic braking in uniform and tangled fields.
 
-**What remains open:** (i) Full 3D nonlinear MHD DNS in the asymptotic scale-separated regimes ($\mathrm{Rm}\gg\mathrm{Re}\gg 10^4$ with $\mathrm{Pm}\gg\mathrm{Re}^{9/10}$, and saturated dynamos at $\mathrm{Pm}\lesssim 10^{-4}$ with $\mathrm{Re}\gg\mathrm{Rm}\gg 10^3$) remains computationally inaccessible; (ii) the closure predictions $q=3c_\mu/(4+c_\mu)$, sub-resistive spectral slopes $k^{-(5+2\sigma)/3}$ and $k^{-(3+\sigma)}$, and the ultra-low-$\mathrm{Pm}$ re-isotropization plateau are **untested** by high-$\mathrm{Re}$ 3D MHD (and our moderate-$\mathrm{Re}$ quasistatic-MHD DNS already shows non-Gaussian angular tails indicating nonlocal triadic angular transfer beyond local $\mu$-diffusion); (iii) the $\mathcal{O}(1)$ prefactors of the $(\mathrm{Re},\mathrm{Pm})$ scaling boundaries and the Zone IIb sub-viscous tearing efficiency await full 3D MHD testing.
+**What remains open:** (i) Asymptotic 3D MHD DNS at $\mathrm{Rm}\gg\mathrm{Re}\gg 10^4$ ($\mathrm{Pm}\gg\mathrm{Re}^{9/10}$) and $\mathrm{Pm}\lesssim 10^{-4}$ ($\mathrm{Re}\gg\mathrm{Rm}\gg 10^3$); (ii) high-$\mathrm{Re}$ 3D MHD tests of the closure predictions ($q$, sub-resistive slopes, plateau; our 3D quasistatic DNS already shows non-Gaussian tails from nonlocal angular transfer); (iii) $\mathcal{O}(1)$ prefactors of the $(\mathrm{Re},\mathrm{Pm})$ scaling boundaries.
 
 ## Derivation
 
-We distinguish strictly between (i) exact mathematical results of stated model PDEs, piecewise conservation laws, and Sturm–Liouville operators, (ii) order-of-magnitude scaling estimates and closure assumptions when mapping to 3D MHD, and (iii) direct 3D quasistatic-MHD DNS measurements.
+We distinguish strictly between (i) published results attributed to their original authors, (ii) exact mathematical results of stated model PDEs, piecewise conservation laws, and Sturm–Liouville operators, (iii) order-of-magnitude scaling estimates and closure assumptions when mapping to 3D MHD, and (iv) direct 3D quasistatic-MHD DNS measurements.
 
 ### 1. Large-Pm Nonlinear Growth: Anisotropic Folded-Field Model (Theorems A1.1 & A1.2)
 
-#### 1.1 Exact Mixing-Suppression Criterion (Theorem A1.1)
-In the scale-separated large-$\mathrm{Pm}$ regime ($\mathrm{Rm}\gg\mathrm{Re}\gg 1$), the first Lorentz back-reaction occurs when $E_M$ reaches the viscous-scale kinetic energy $W_d = \frac{1}{2}\langle u_\nu^2\rangle \sim \mathrm{Re}^{-1/2}E_K$. Following Schekochihin et al. (2004, Sec. 4.3, Eq. 25), a locally anisotropic velocity statistics aligned with the fold direction tensor $\hat{b}_i\hat{b}_j$ evolves the magnetic spectrum $M(k,t)$ via the Fokker–Planck PDE
+#### 1.1 Sub-$k_s$ Mixing-Fraction Parametrization & $E_M/W_d$ Arrest Bound (Theorem A1.1, Revised & Attributed)
+In the scale-separated large-$\mathrm{Pm}$ regime ($\mathrm{Rm}\gg\mathrm{Re}\gg 1$), the first Lorentz back-reaction occurs when $E_M$ reaches the viscous-scale kinetic energy $W_d = \frac{1}{2}\langle u_\nu^2\rangle \sim \mathrm{Re}^{-1/2}E_K$. Following **Schekochihin et al. (2004, ApJ 612, 276, `arXiv:astro-ph/0312046`, Sec. 4.3.1, Eq. 47; see also companion paper Schekochihin et al. 2004b, PRL 92, 084504, `arXiv:astro-ph/0308252`, Eq. 8)**, locally anisotropic velocity statistics aligned with the fold direction tensor $\hat{b}_i\hat{b}_j$ evolve the magnetic spectrum $M(k,t)$ via the Fokker–Planck PDE
 $$\partial_t M = \frac{\gamma_\perp}{8}\partial_k\left[(1+2\sigma_\parallel)k^2\partial_k M - (1+4\sigma_\perp+10\sigma_\parallel)kM\right] + 2(\sigma_\perp+\sigma_\parallel)\gamma_\perp M - 2\eta k^2 M, \tag{1}$$
-where $\gamma_\perp$ is the perpendicular mixing rate and $\sigma_\perp,\sigma_\parallel$ parameterize stretching along and transverse to the fold direction (isotropic limit: $\sigma_\perp=2/3$, $\sigma_\parallel=1/6$, $\gamma_\perp=\frac{6}{5}\gamma_{\rm KA}$). Rewriting (1) in $x=\ln k$ for $g(x,t)=kM(k,t)$ ($E_M=\int g\,dx$) yields the conservative form
+where $\gamma_\perp$ is the perpendicular 2D mixing rate (ApJ Eq. 48) and $\sigma_\perp,\sigma_\parallel$ are the dimensionless parallel-gradient stretching ratios (ApJ Eqs. 49–50; isotropic limit: $\sigma_\perp=2/3$, $\sigma_\parallel=1/6$, $\gamma_\perp=\frac{6}{5}\bar\gamma$). Rewriting (1) in $x=\ln k$ for $g(x,t)=kM(k,t)$ ($E_M=\int g\,dx$) yields the conservative form
 $$\partial_t g = \gamma_\perp\,\partial_x\!\left[A\,\partial_x g - (A+B)g\right] + C\gamma_\perp g - 2\eta e^{2x} g, \tag{2}$$
 with $A=\frac{1+2\sigma_\parallel}{8}$, $B=\frac{1+4\sigma_\perp+10\sigma_\parallel}{8}$, $C=2(\sigma_\perp+\sigma_\parallel)$, so that under zero-flux boundary conditions $dE_M/dt = C\gamma_\perp E_M - 2\eta\int k^2 M\,dk$.
 
-Once $E_M > W_d$, Lorentz tension suppresses stretching by eddies with $k > k_s(t)$, defined by $c_W\int_{k_s}^{k_\nu} E(k)\,dk = E_M$ (i.e., $\frac{3}{2}c_W C_K k_s^{-2/3} = E_M + W_d$ for a Kolmogorov spectrum $E(k)=C_K\varepsilon^{2/3}k^{-5/3}$ on $[k_f,k_\nu]$). Unsuppressed eddies $k\le k_s$ contribute isotropic stretching rate $\gamma_s(t)=c_\gamma[\int_{k_f}^{k_s} k^2 E(k)\,dk]^{1/2} = c_\gamma[\frac{3}{4}C_K(k_s^{4/3}-k_f^{4/3})]^{1/2}$. Suppose a fraction $f_{\rm mix}\in[0,1]$ of the suppressed sub-$k_s$ shear rate $(\gamma_\nu-\gamma_s)$ survives as perpendicular 2D mixing across folds without stretching them (Schekochihin et al. 2004, Sec. 5.2.2). Then $\gamma_\perp(t) = \frac{6}{5}[\gamma_s + f_{\rm mix}(\gamma_\nu-\gamma_s)]$, while $\sigma_\perp = \frac{2}{3}R(t)$ and $\sigma_\parallel = \frac{1}{6}R(t)$ with stretching-to-mixing ratio
-$$R(t) = \frac{\gamma_s(t)}{\gamma_s(t) + f_{\rm mix}[\gamma_\nu - \gamma_s(t)]}. \tag{3}$$
-The instantaneous WKB/eigenmode growth rate of (1), $\gamma(R) = \gamma_\perp[2(\sigma_\perp+\sigma_\parallel) - \frac{(1+2\sigma_\perp+6\sigma_\parallel)^2}{8(1+2\sigma_\parallel)}]$, vanishes when $20R(1+R/3)-(1+7R/3)^2 = 0$, i.e., $3R^2 - 26R + 3 = 0$, whose physical root in $(0,1)$ is exact:
-$$R_{\rm crit} = \frac{13 - 4\sqrt{10}}{3} \approx 0.11696312, \qquad \sigma_{\parallel,\rm crit}=\frac{R_{\rm crit}}{6}\approx 0.019494, \qquad \sigma_{\perp,\rm crit}=\frac{2R_{\rm crit}}{3}\approx 0.077975, \tag{4}$$
-with marginal spectral slope $s_{\rm crit} = 2(\sigma_\perp+2\sigma_\parallel)/(1+2\sigma_\parallel) \approx 0.22515$. Since $\gamma_\nu/\gamma_s \simeq (k_\nu/k_s)^{2/3} = (E_M+W_d)/W_d$ in the inertial range ($k_f\ll k_s\ll k_\nu$), setting $R(t)=R_{\rm crit}$ yields the asymptotic arrest bound within Eq. (1):
-$$\frac{E_{M,\max}}{W_d} \le 1 + \frac{1-R_{\rm crit}}{R_{\rm crit}\,f_{\rm mix}} \approx 1 + \frac{7.5497}{f_{\rm mix}}. \tag{5}$$
-**Consequence:** Because $E_K/W_d \simeq \mathrm{Re}^{1/2}-1$, sustaining nonlinear growth to outer-scale equipartition $E_M\sim E_K$ requires $f_{\rm mix} \lesssim 7.55\,\mathrm{Re}^{-1/2}\ll 1$. Thus the folded-field model can reach equipartition at $\mathrm{Re}\gg 1$ only if Lorentz tension converts suppressed sub-$k_s$ motions predominantly into non-mixing Alfvénic/magnetoelastic waves ($f_{\rm mix}\to 0$) rather than efficient 2D perpendicular mixers.
+**Published saturation threshold (Schekochihin et al. 2004, `arXiv:astro-ph/0312046`, Sec. 4.3.1–4.3.2, Eqs. 53–56; `arXiv:astro-ph/0308252`, Eq. 9):** In the asymptotic limit $\eta\to +0$, Eq. (1) has eigenfunction $M(k)=(\mathrm{const})\,e^{\gamma t}k^s K_0(k/k_\eta)$ with growth rate and spectral exponent (ApJ Eqs. 55–56)
+$$\gamma = \gamma_\perp\left[2(\sigma_\perp+\sigma_\parallel) - \frac{(1+2\sigma_\perp+6\sigma_\parallel)^2}{8(1+2\sigma_\parallel)}\right], \qquad s = \frac{2(\sigma_\perp + 2\sigma_\parallel)}{1+2\sigma_\parallel}. \tag{3a}$$
+Under the model assumption of Sec. 4.3.2 of Schekochihin et al. (2004)—that modes with $k>k_s$ are completely two-dimensional ($k_\parallel=0$) while modes with $k<k_s$ remain isotropic—the integrands of ApJ Eqs. (49)–(50) remain isotropic on $k<k_s$, enforcing $\sigma_\perp = 4\sigma_\parallel$. **Schekochihin et al. (2004, Sec. 4.3.2; also `astro-ph/0308252`, Eq. 9) already solved $\gamma=0$ under $\sigma_\perp=4\sigma_\parallel$ and obtained saturation at $\sigma_\perp = 4\sigma_\parallel \simeq 0.078$ with spectral exponent $s \simeq 0.23$.**
+
+To connect directly to a dynamic mixing parametrization, define the dimensionless stretching-to-mixing ratio $R\in[0,1]$ normalized to $R=1$ in the isotropic case:
+$$\sigma_\perp = \frac{2}{3}R, \qquad \sigma_\parallel = \frac{1}{6}R \quad\Longleftrightarrow\quad R = \frac{3}{2}\sigma_\perp = 6\sigma_\parallel = \sigma_\perp + 2\sigma_\parallel = \frac{6}{5}(\sigma_\perp+\sigma_\parallel). \tag{3b}$$
+Substituting (3b) into ApJ Eq. (55) turns $\gamma(R)=0$ into the palindromic quadratic $20R(1+R/3)-(1+7R/3)^2 = 0 \iff 3R^2 - 26R + 3 = 0$, giving the **closed-form algebraic representation** of Schekochihin et al. (2004, Sec. 4.3.2)'s threshold:
+$$R_{\rm crit} = \frac{13 - 4\sqrt{10}}{3} \approx 0.11696312, \qquad \sigma_{\perp,\rm crit} = \frac{2(13-4\sqrt{10})}{9} \approx 0.07797541\;(\simeq 0.078), \tag{4a}$$
+$$\sigma_{\parallel,\rm crit} = \frac{13-4\sqrt{10}}{18} \approx 0.01949385, \qquad s_{\rm crit} = \frac{6R_{\rm crit}}{3+R_{\rm crit}} \approx 0.225148\;(\simeq 0.23). \tag{4b}$$
+Notice that $R_{\rm crit}^{-1} = (13+4\sqrt{10})/3 \approx 8.549704$ and $(1-R_{\rm crit})/R_{\rm crit} = (10+4\sqrt{10})/3 \approx 7.549704$.
+
+**New extension beyond Schekochihin et al. (2004) Sec. 4.3.2 ($f_{\rm mix}$ parametrization, strict $E_{M,\max}/W_d$ arrest bound, and equipartition criterion):** Once $E_M > W_d$, Lorentz tension suppresses stretching by eddies with $k > k_s(t)$, defined by $c_W\int_{k_s}^{k_\nu} E(k)\,dk = E_M$ (equivalently $\frac{3}{2}c_W C_K k_s^{-2/3} = E_M + W_d$, so $(k_\nu/k_s)^{2/3} = (E_M+W_d)/W_d = 1 + E_M/W_d$, for a Kolmogorov spectrum $E(k)=C_K\varepsilon^{2/3}k^{-5/3}$ on $[k_f,k_\nu]$). Unsuppressed eddies $k\le k_s$ contribute isotropic stretching rate $\gamma_s(t) = c_\gamma[\int_{k_f}^{k_s} k^2 E(k)\,dk]^{1/2} = c_\gamma[\frac{3}{4}C_K(k_s^{4/3}-k_f^{4/3})]^{1/2}$. Parameterizing the qualitative efficient-vs-inefficient mixing dichotomy of Schekochihin et al. (2004, Sec. 5.2.2–5.2.3) by letting a fraction $f_{\rm mix}\in[0,1]$ of the suppressed sub-$k_s$ shear rate $(\gamma_\nu-\gamma_s)$ survive as perpendicular 2D mixing across folds without stretching them gives $\gamma_\perp(t) = \frac{6}{5}[\gamma_s + f_{\rm mix}(\gamma_\nu-\gamma_s)]$ and
+$$R(t) = \frac{\gamma_s(t)}{\gamma_s(t) + f_{\rm mix}[\gamma_\nu - \gamma_s(t)]} = \frac{1}{1 + f_{\rm mix}\left(\frac{\gamma_\nu}{\gamma_s(t)} - 1\right)}. \tag{5a}$$
+For every $k_f < k_s \le k_\nu$, the outer-scale cutoff $k_f$ satisfies
+$$\frac{\gamma_\nu}{\gamma_s(t)} = \left(\frac{k_\nu^{4/3}-k_f^{4/3}}{k_s^{4/3}-k_f^{4/3}}\right)^{1/2} = \left(\frac{k_\nu}{k_s}\right)^{2/3}\left(\frac{1-(k_f/k_\nu)^{4/3}}{1-(k_f/k_s)^{4/3}}\right)^{1/2} \ge \left(\frac{k_\nu}{k_s}\right)^{2/3} = 1 + \frac{E_M(t)}{W_d}, \tag{5b}$$
+with equality asymptotically in the inertial range ($k_f\ll k_s\ll k_\nu$). Substituting (5b) into (5a) yields $R(t) \le [1 + f_{\rm mix}(E_M/W_d)]^{-1}$. Furthermore, at finite $\mathrm{Pm}$, the zero-flux boundary condition at $k_*$ shifts the marginal threshold strictly upward to $\gamma > \gamma_{\rm finite\text{-}Pm} \sim \mathcal{O}([\ln\mathrm{Pm}^{1/2}]^{-2})\gamma_\perp > 0$ (Schekochihin et al. 2004, Sec. 4.3.3, Eq. 59), requiring $R > R_{\rm crit}(\mathrm{Pm}) > R_{\rm crit}$. Consequently, growth within Eq. (1) with parametrization (5a) satisfies the **strict arrest bound** for all finite $\mathrm{Re}$ and $\mathrm{Pm}$:
+$$\frac{E_{M,\max}}{W_d} \le \frac{1 - R_{\rm crit}}{R_{\rm crit}\,f_{\rm mix}} = \frac{10 + 4\sqrt{10}}{3\,f_{\rm mix}} \approx \frac{7.5497}{f_{\rm mix}} \tag{5c}$$
+(capped at $E_K/W_d = \mathrm{Re}^{1/2}-1$ when $f_{\rm mix}\to 0$; retaining the exact finite-$\mathrm{Re}$ factor in (5b) tightens (5c) to $E_{M,\max}/W_d \le [k_\nu^{4/3}/(1+(k_\nu^{4/3}-1)/(1+\frac{1-R_{\rm crit}}{R_{\rm crit}f_{\rm mix}})^2)]^{1/2}-1$).
+
+**Comparison with the $r_{\rm 2D}$ energy-fraction closure of Schekochihin et al. (2004b, PRL 92, 084504, `arXiv:astro-ph/0308252`, Eqs. 11–14):** In PRL 92, 084504, Schekochihin et al. introduced a finite-correlation-time square-root closure with a 2D-mixing energy fraction $r_{\rm 2D}$ ($4\pi k^2 I^{(i)}(k,|\mu|)=2r_{\rm 2D}E(k)\delta(\mu)$ for $k_s<k<k_\nu$), yielding (for $W_0\gg W_d$) $\frac{3}{2}\sigma_\perp = (1+E_M/W_d)^{-1}[(1+E_M/W_d)^{-2}+\frac{5}{4}r_{\rm 2D}(1-(1+E_M/W_d)^{-2})]^{-1/2}$, without deriving an explicit $E_{M,\max}/W_d$ arrest formula. Setting $\frac{3}{2}\sigma_\perp = R_{\rm crit}$ in PRL Eqs. (13)–(14) yields the closed-form energy-fraction arrest bound
+$$\frac{E_{M,\max}}{W_d} \le \sqrt{1 + \frac{4(1-R_{\rm crit}^2)}{5R_{\rm crit}^2\,r_{\rm 2D}}} - 1 = \sqrt{1 + \frac{4(320+104\sqrt{10})}{45\,r_{\rm 2D}}} - 1 \approx \sqrt{1 + \frac{57.6779}{r_{\rm 2D}}} - 1. \tag{5d}$$
+At $r_{\rm 2D}=4/5$ (the Stokes-regime fit value in PRL 92, 084504, where $\frac{5}{4}r_{\rm 2D}=1 \Rightarrow \gamma_\perp=\mathrm{const}$), Eq. (5d) reduces **identically** to $\frac{1-R_{\rm crit}}{R_{\rm crit}} = 7.549704$, matching (5c) at $f_{\rm mix}=1$.
+
+**Equipartition-survival consequence:** Because $E_K/W_d = \mathrm{Re}^{1/2}-1$, sustaining nonlinear growth to outer-scale equipartition $E_M\sim E_K$ at $\mathrm{Re}\gg 1$ requires
+$$f_{\rm mix} \lesssim \frac{10+4\sqrt{10}}{3}\,\mathrm{Re}^{-1/2} \approx 7.55\,\mathrm{Re}^{-1/2} \qquad \left(\text{equivalently } r_{\rm 2D} \lesssim 57.7\,\mathrm{Re}^{-1} \Leftrightarrow \sqrt{r_{\rm 2D}}\lesssim 7.59\,\mathrm{Re}^{-1/2}\right). \tag{5e}$$
+Thus the folded-field model reaches equipartition at $\mathrm{Re}\gg 1$ only if Lorentz tension converts suppressed sub-$k_s$ motions almost entirely into non-mixing Alfvénic/magnetoelastic waves ($f_{\rm mix}\to 0$) rather than quasi-2D perpendicular mixers.
 
 #### 1.2 Generalized Two-Branch FKPP Cutoff-Migration Theorem (Theorem A1.2)
 Setting $f_{\rm mix}=0$ restores the isotropic-stretching operator of Schekochihin et al. (2002, Sec. 4), generalized here to an arbitrary small-scale fold-disruption sink $\Gamma_{\rm cut}(k,t) = D_c E_M^{q_E} k^{p_k}$:
@@ -73,7 +87,7 @@ Because (8) is a linear advection-diffusion-reaction wave equation in $x=\ln k$ 
   This yields $1/6\approx 0.16667$ ($\beta=1/2$), $9/74\approx 0.12162$ ($\beta=5/6$), $3/26\approx 0.11538$ ($\beta=9/10$), and $3/38\approx 0.07895$ at $\beta=3/2$ (recovering Xu & Lazarian 2016's $3/38$ directly from the Fokker–Planck PDE).
 - **Branch 2 (Marginal Pulled-Front Branch, $s_0 \ge \sigma_+(\beta)$):** If the IR spectrum is steeper than the critical slope $\sigma_+(\beta)$ (e.g., compactly supported initial conditions or nonlinear IR steepening toward $k^2$–$k^4$), the front selects the minimum of (9) ($\partial_\sigma[1/(2\alpha)]=0$):
   $$\frac{1}{2\alpha_+(\beta)} = \frac{\sqrt{(5\beta+2)^2 + 15\beta^2} - (5\beta+2)}{10\beta^2}, \qquad \sigma_+(\beta) = \frac{3}{2} + \frac{5\beta}{2\alpha_+(\beta)}. \tag{11}$$
-  At $\beta=1/2$, (11) reduces identically to Schekochihin et al. (2002, Sec. 4): $\frac{1}{2\alpha_+(1/2)}=\frac{1}{5}(4\sqrt{6}-9)\approx 0.15959$, $\sigma_+=1.8990$. At $\beta=5/6, 9/10, 3/2$, (11) gives $0.11427$ ($-28.4\%$), $0.10810$ ($-32.3\%$), and $0.07269$ ($-54.5\%$).
+  At $\beta=1/2$, (11) reduces identically to Schekochihin et al. (2002, Sec. 4.3): $\frac{1}{2\alpha_+(1/2)}=\frac{1}{5}(4\sqrt{6}-9)\approx 0.15959$, $\sigma_+=1.8990$. At $\beta=5/6, 9/10, 3/2$, (11) gives $0.11427$ ($-28.4\%$), $0.10810$ ($-32.3\%$), and $0.07269$ ($-54.5\%$).
 
 Mapping onto the dimensionless kinematic growth rate $\gamma_E^{\rm kin}\tau_\eta$ ($\gamma_E^{\rm kin}=\frac{3}{4}\gamma_\nu = \frac{3}{4}c_\gamma/\sqrt{2}\tau_\eta^{-1}$) yields the net nonlinear growth efficiency $\zeta_{\rm fold}(\beta) = \varepsilon^{-1}dE_M/dt$:
 $$\zeta_{\rm fold}(\beta) = \frac{\sqrt{6}}{\alpha(\sigma,\beta)}\,c_W C_K^{3/2}\left(\gamma_E^{\rm kin}\tau_\eta\right). \tag{12}$$
@@ -162,20 +176,20 @@ where the $\mathrm{Rm}^{-1/2}$ leading correction arises directly from $k_\eta^{
 
 ## Verification
 
-All analytical theorems, 1D PDE integrations, Legendre–Galerkin eigenproblems, low-$\mathrm{Pm}$ closure benchmarks, published DNS fits, and 3D pseudospectral quasistatic-MHD DNS runs are verified reproducibly by `/workspace/submission/PC-004597/verify.py` (Python 3 stdlib + `numpy` + `scipy` only, offline, deterministic, single-threaded BLAS, total runtime $159.0\text{ s} < 5\text{ min}$, passes under `python3 -W error` with exit code `0`).
+All analytical identities, 1D PDE integrations, Legendre–Galerkin eigenproblems, low-$\mathrm{Pm}$ closure benchmarks, published DNS fits, and 3D pseudospectral quasistatic-MHD DNS runs are verified reproducibly by `/workspace/submission/PC-004597/verify.py` (Python 3 stdlib + `numpy` + `scipy` only, offline, deterministic, single-threaded BLAS per worker, `spawn`-safe multiprocessing across the 10 independent 3D DNS runs, bit-for-bit identical to serial execution, total runtime **$36.92\text{ s} < 5\text{ min}$** on 10 workers, passes `(cd /tmp && python3 -W error -u /workspace/submission/PC-004597/verify.py)` with exit code `0`).
 
-### A1. Theorem A1.1 (Anisotropic Mixing-Suppression PDE, $\mathrm{Re}=10^4$, $\mathrm{Pm}=10^8$)
-Exact root check: $|\gamma(R_{\rm crit})| = 2.22\times 10^{-16}$ at $R_{\rm crit}=0.11696312$, $(1-R_{\rm crit})/R_{\rm crit}=7.5497$. Conservative Chang–Cooper + Backward-Euler PDE verification (eigenmode initialization):
+### A1. Theorem A1.1 ($f_{\rm mix}$ Parametrization & $E_{M,\max}/W_d$ Arrest Bound)
+Exact algebraic correspondence with Schekochihin et al. (2004, `arXiv:astro-ph/0312046`, Sec. 4.3.2, Eqs. 47–56) verified to $<10^{-15}$: $|\gamma(R_{\rm crit})| = 2.22\times 10^{-16}$ at $R_{\rm crit} = (13-4\sqrt{10})/3 = 0.11696312$, $\sigma_{\perp,\rm crit} = 4\sigma_{\parallel,\rm crit} = 0.07797541$ ($\simeq 0.078$), $\sigma_{\parallel,\rm crit} = 0.01949385$, $s_{\rm crit} = 0.225148$ ($\simeq 0.23$). Arrest-bound coefficients: $(1-R_{\rm crit})/R_{\rm crit} = (10+4\sqrt{10})/3 = 7.549704$ ($f_{\rm mix}$ shear-rate closure) and $(4/5)(1-R_{\rm crit}^2)/R_{\rm crit}^2 = 57.6779$ (PRL 92, 084504 $r_{\rm 2D}$ energy-fraction closure, reducing identically to $7.549704$ at $r_{\rm 2D}=4/5$). Conservative Chang–Cooper + Backward-Euler PDE verification at $\mathrm{Re}=10^4, \mathrm{Pm}=10^8$:
 
-| $f_{\rm mix}$ | $E_{M,\max}/W_d$ (PDE) | Asymptotic Bound (Eq. 5) | $E_{M,\max}/E_K$ | Outcome |
-|---:|---:|---:|---:|---|
-| 0.00 | 87.85 | 99.00 | 0.8873 | Reaches $\mathcal{O}(E_K)$ |
-| 0.05 | 64.16 | 99.00 | 0.6480 | Reaches $\mathcal{O}(E_K)$ |
-| 0.20 | 30.47 | 38.75 | 0.3078 | Arrested sub-equipartition |
-| 0.50 | 13.93 | 16.10 | 0.1407 | Arrested sub-equipartition |
-| 1.00 | 7.13 | 8.55 | 0.0720 | Arrested sub-equipartition |
+| $f_{\rm mix}$ | $E_{M,\max}/W_d$ (PDE) | Finite-$\mathrm{Re}$ $R=R_{\rm crit}$ | Asymptotic Bound (Eq. 5c) | $E_{M,\max}/E_K$ | Outcome |
+|---:|---:|---:|---:|---:|---|
+| 0.00 | 87.85 | 99.00 | 99.00 | 0.8873 | Reaches $\mathcal{O}(E_K)$ |
+| 0.05 | 64.16 | 82.54 | 99.00 | 0.6480 | Reaches $\mathcal{O}(E_K)$ |
+| 0.20 | 30.47 | 35.13 | 37.75 | 0.3078 | Arrested sub-equipartition |
+| 0.50 | 13.93 | 14.90 | 15.10 | 0.1407 | Arrested sub-equipartition |
+| 1.00 | 7.13 | 7.52 | 7.55 | 0.0720 | Arrested sub-equipartition |
 
-All finite-$\xi_{\rm IR}$ PDE maxima sit strictly below the asymptotic bound. The seed-field transient check at $\mathrm{Re}=10^6, \mathrm{Pm}=10^{10}$ with pulse $E_{M,0}=10^{-6}W_d\gg\mathrm{Pm}^{-2}W_d$ yields median $dE_M/P_{\rm str}=0.9998$ ($6.27\times$ the resistive asymptotic value).
+Deep-asymptotic tightness check at $\mathrm{Re}=10^6, \mathrm{Pm}=10^{16}$: $f_{\rm mix}=1.00$ gives PDE $E_{M,\max}/W_d = 7.4372$ vs exact bound $7.5497$ (finite-$\mathrm{Pm}$ gap $1.49\%$); $f_{\rm mix}=0.50$ gives $14.8675$ vs $15.0994$ ($1.54\%$), confirming tightness of $7.5497/f_{\rm mix}$. Seed-field transient check ($\mathrm{Re}=10^6, \mathrm{Pm}=10^{10}$, pulse $E_{M,0}=10^{-6}W_d\gg\mathrm{Pm}^{-2}W_d$): median $dE_M/P_{\rm str}=0.9998$ ($6.27\times$ the resistive asymptotic value).
 
 ### A2. Theorem A1.2 (Two-Branch FKPP Cutoff-Migration Theorem)
 Time-dependent Fokker–Planck PDE verification across all five cutoff mechanisms and both IR initialization branches ($N_x=900$, $\Delta t=0.035/\gamma_s$):
@@ -196,7 +210,7 @@ Conservation $C_E - (-dE_K/(\varepsilon dt)) - \Delta\Pi/\varepsilon = 0$ holds 
 - Beresnyak $C_M=4.20$ with magnetic excess ($r_K=0.95, r_M=1.588$): $\Delta\Pi/\varepsilon=0.0493$, $-dE_K/(\varepsilon dt)=0.0013$, $C_E=0.0506$ ($\Delta\Pi/C_E=0.975$).
 - `#10573` EDQNM fit ($C_M=2.307, r_K=r_M=0.6990, s_+=2$): $\Delta\Pi/\varepsilon=0.0453$, $-dE_K/(\varepsilon dt)=0.0246$, $C_E=0.0699$ ($\Delta\Pi/C_E=0.648$, reproducing `#10573`'s $0.0456, 0.0248, 0.0695$).
 
-Coupled resistive + Porcelli tearing ($n=2$, $c_t=0.5$) 1D Fokker–Planck PDE diagnostic across $\mathrm{Pm}$ at $\mathrm{Re}=10^4, 10^6$: **Important caveat:** the same tearing sink acts at all $\mathrm{Pm}$ (no inertial RMHD cascade switches on in this 1D PDE), so $\zeta$ varies smoothly across $\mathrm{Pm}$ and $\mathrm{Re}_{\lambda_*,\rm alg}$ is an algebraic scaling diagnostic rather than a PDE-confirmed transition. What the 1D PDE verifies is that tearing absorbs $81\text{--}86\%$ of stretching power (vs $2.6\text{--}6.7\%$ Ohmic) and that its spectral peak $k_{\rm rev}/k_\nu$ crosses unity smoothly across the scaling region $\mathrm{Pm}\sim\mathrm{Re}^{9/10}$:
+Coupled resistive + Porcelli tearing ($n=2$, $c_t=0.5$) 1D Fokker–Planck PDE diagnostic across $\mathrm{Pm}$ at $\mathrm{Re}=10^4, 10^6$ (caveat: the same tearing sink acts at all $\mathrm{Pm}$, $\zeta$ varies smoothly, and $\mathrm{Re}_{\lambda_*,\rm alg}$ is an algebraic scaling diagnostic rather than a PDE-confirmed transition; the 1D PDE verifies tearing sink dominance $81\text{--}86\%$ vs $2.6\text{--}6.7\%$ Ohmic and smooth crossing of $k_{\rm rev}/k_\nu$ across unity near $\mathrm{Pm}\sim\mathrm{Re}^{9/10}$):
 
 | $\mathrm{Re}$ | $\mathrm{Pm}$ | $\mathrm{Pm}/\mathrm{Re}^{0.9}$ | $\zeta$ | $dE_M/P_{\rm str}$ | $\epsilon_{\rm ohm}/P_{\rm str}$ | $\epsilon_{\rm tear}/P_{\rm str}$ | $k_{\rm rev}/k_\nu$ (PDE) | $\mathrm{Re}_{\lambda_*,\rm alg}$ |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -211,7 +225,7 @@ Coupled resistive + Porcelli tearing ($n=2$, $c_t=0.5$) 1D Fokker–Planck PDE d
 
 ### B1 & B2. Spheroidal Solver, Low-Pm Closure Benchmarks (Complete Table), Plateau & $E_M/E_K$ Fit
 - **Legendre–Galerkin solver ($N=650$ even modes, $\Lambda\in[10^{-6},10^8]$):** Max identity error $|\lambda_0-\Lambda\langle\mu^2\rangle|/\lambda_0 = 9.36\times 10^{-8}$. At $\Lambda=10^8$, $\lambda_0=9999.249981$ vs 3-term asymptotic $9999.249981$ and $\tilde{g}=0.99985000$ vs $1-3/(2\sqrt{\Lambda})=0.99985000$.
-- **Complete 2-branch energy-conserving closure benchmark** ($\epsilon_K+\epsilon_M=1$ to $<10^{-8}$, $f_{M,\rm in}=0.70$ set from $\mathrm{Pm}=1$ DNS, evaluated across uncalibrated $c_\mu\in\{0.555, 0.65, 0.80\}$; all rows printed by `verify.py` are reported below with exact `ANISO / DNS` ratios):
+- **Complete 2-branch energy-conserving closure benchmark** ($\epsilon_K+\epsilon_M=1$ to $<10^{-8}$, $f_{M,\rm in}=0.70$ from $\mathrm{Pm}=1$ DNS, evaluated across uncalibrated $c_\mu\in\{0.555, 0.65, 0.80\}$):
 
 | Dataset (Source & Table) | $\mathrm{Rm}$ | $\mathrm{Pm}$ | DNS $f_K$ | ANISO $c_\mu=0.555$ (ratio) | ANISO $c_\mu=0.65$ (ratio) | ANISO $c_\mu=0.80$ (ratio) | ISO | `#10573` |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -225,15 +239,12 @@ Coupled resistive + Porcelli tearing ($n=2$, $c_t=0.5$) 1D Fokker–Planck PDE d
 | Brandenburg (2014) `Y6` Table 1 | 1267 | 0.500 | 0.2100 | 0.2829 (1.35×) | 0.2805 (1.34×) | 0.2767 (1.32×) | 0.1878 | 0.3333 |
 | Brandenburg (2014) `Y7` Table 1 | 1280 | 0.200 | 0.1200 | 0.2439 (2.03×) | 0.2367 (1.97×) | 0.2265 (1.89×) | 0.0936 | 0.1667 |
 
-$^*$**Sahoo et al. (2011) Table 1 & Table 3 audit:** Dissipation means $\mu_{\epsilon_u},\mu_{\epsilon_b}$ come from **Table 3** (not Table 4, which reports vorticity/current PDFs). By **Table 1**, `R3D` ($\nu=10^{-3},\mathrm{Pm}=1$) and `R2D` ($\nu=10^{-4},\mathrm{Pm}=0.1$) have $\eta=10^{-3}$ ($\mathrm{Rm}_{k_f}=u_{\rm rms}/(\eta k_f)\approx 530, 495$ for $k_f=2$), whereas `R1D` ($\nu=10^{-4},\mathrm{Pm}=0.01$) has $\eta=10^{-2}$ — **ten times** that of `R2D`/`R3D` ($\mathrm{Rm}_{k_f}\approx 66$). Consequently, $\mathrm{Rm}$ is **not** fixed across `R1D`–`R3D`, and any fixed-$\mathrm{Rm}$ power-law exponent fit across `R1D`–`R3D` is invalid and omitted.
-
-**Honest assessment of closure gaps:** While the anisotropic closure avoids the $4\text{--}9\times$ collapse of isotropic closures (`ISO` and `#10573`) at $\mathrm{Pm}=0.01\text{--}0.02$, **discrepancies with published 3D DNS still reach about a factor of 2** (specifically $1.93\times$ on Sahoo `R2D`, $1.96\text{--}2.35\times$ on Sahoo `R1D`, and $2.03\times$ on Brandenburg 2014 `Y7` at $c_\mu=0.555$, and $1.69\text{--}2.12\times$ across $c_\mu=0.65\text{--}0.80$). While those three low-$\mathrm{Pm}$ DNS runs are viscously under-resolved (Sahoo Table 1: $k_{\max}\eta_d^u=0.334$ for `R2D` and $0.320$ for `R1D`; Brandenburg 2014 Table 1: $k_\nu/k_1=356 > 256$ Nyquist for `Y7`, which McKay, Berera & Ho 2019 showed artificially depresses $\epsilon_K$), the factor-of-2 discrepancies also reflect $\mathcal{O}(1)$ uncertainties in the 1D flux closure and uncalibrated $c_\mu$.
-
+$^*$**Sahoo et al. (2011) Table 1 & Table 3 audit:** Dissipation means $\mu_{\epsilon_u},\mu_{\epsilon_b}$ come from **Table 3** (not Table 4). By **Table 1**, `R3D` and `R2D` have $\eta=10^{-3}$ ($\mathrm{Rm}_{k_f}\approx 530, 495$ for $k_f=2$), whereas `R1D` has $\eta=10^{-2}$ — ten times larger ($\mathrm{Rm}_{k_f}\approx 66$). Thus $\mathrm{Rm}$ is not fixed across `R1D`–`R3D`, and any fixed-$\mathrm{Rm}$ power-law fit is dropped. Discrepancies between the 1D closure and published 3D DNS reach **about a factor of 2** (reflecting both 1D closure uncertainties/uncalibrated $c_\mu$ and viscous under-resolution of `R2D`, `R1D`, and `Y7`, cf. McKay et al. 2019).
 - **Ultra-low-$\mathrm{Pm}$ plateau (untested closure prediction, $c_\mu=0.65$):** At $\mathrm{Rm}=220$, $f_K$ decreases from $0.1972$ ($\mathrm{Pm}=10^{-1}$) to $0.0163$ ($10^{-4}$) and plateaus at $0.003238$ ($10^{-10}$) and $0.003224$ ($10^{-12}$), while ISO collapses to $5.92\times 10^{-13}$. At $\mathrm{Rm}=1280$, $f_K$ plateaus at $3.89\times 10^{-4}$ ($\mathrm{Pm}=10^{-12}$).
-- **$E_M/E_K(\mathrm{Rm})$ fit to 11 published $\mathrm{Pm}\le 1$ 3D DNS runs** (Schekochihin et al. 2007 Table 3 in unified $k_f$ convention + Brandenburg 2011 Table 2 + Brandenburg 2014 Table 1 `Y5`–`Y7`): $\chi_\infty=0.5477\pm 0.0392$, $\mathrm{Rm}_0=118.5\pm 11.5$, RMS residual $0.0399$.
+- **$E_M/E_K(\mathrm{Rm})$ fit to 11 published $\mathrm{Pm}\le 1$ 3D DNS runs** (Schekochihin et al. 2007 Table 3 + Brandenburg 2011 Table 2 + Brandenburg 2014 Table 1 `Y5`–`Y7`): $\chi_\infty=0.5477\pm 0.0392$, $\mathrm{Rm}_0=118.5\pm 11.5$, RMS residual $0.0399$.
 
 ### B3. Direct 3D Pseudospectral Quasistatic-MHD DNS (Anisotropic vs Isotropic Braking Test)
-We solve the 3D incompressible Navier–Stokes equations ($\tau_J^{-1}=8.0$, $\varepsilon_{\rm in}=1.0$, $T=7.2$) with the divergence-free quasistatic Lorentz force $\eta\mathbf{j}=\mathbf{P}(\mathbf{u}\times\mathbf{B}_0)$, $\mathbf{F}_L=\mathbf{P}(\mathbf{j}\times\mathbf{B}_0)$ ($\langle\mathbf{u}\cdot\mathbf{F}_L\rangle=-\eta\langle|\mathbf{j}|^2\rangle\le 0$) and **exact Hermitian-symmetric forcing on the $k_z=0$ and Nyquist planes** (fixing a non-Hermitian $k_z=0$ forcing bug in `#11938` and verifying Parseval identity $|E_{K,\mathbf{k}}-E_{K,\mathbf{x}}|/E_{K,\mathbf{x}} < 10^{-12}$ as well as 3D isotropy $f_{x0}\approx f_{y0}\approx f_{z0}\approx 0.24\text{--}0.26$ in `tangled` and `iso`). We compare uniform $\mathbf{B}_0$, zero-mean isotropic curved **tangled** $\mathbf{B}_0(\mathbf{x})$ ($1\le|\mathbf{k}|\le 2.0$), and isotropic drag across resolved $32^3\text{--}48^3$ grids ($k_{\max}/k_\nu = 0.86\text{--}2.19$, steady-state $\epsilon_K+\epsilon_J=1.05\text{--}1.10$):
+We solve the 3D incompressible Navier–Stokes equations ($\tau_J^{-1}=8.0$, $\varepsilon_{\rm in}=1.0$, $T=7.2$) with exact divergence-free quasistatic Lorentz force and **exact Hermitian-symmetric forcing on the $k_z=0$ and Nyquist planes** (Parseval error $<10^{-12}$; 3D isotropy $f_{x0}\approx f_{y0}\approx f_{z0}\approx 0.24\text{--}0.26$ in `tangled` and `iso`) across $32^3\text{--}48^3$ grids ($k_{\max}/k_\nu = 0.86\text{--}2.19$, steady-state $\epsilon_K+\epsilon_J=1.05\text{--}1.10$):
 
 | Mode | $\nu=0.048$ ($32^3$: $\epsilon_K/\epsilon_J$, $\langle\mu^2\rangle_{\rm eff}$) | $\nu=0.024$ ($48^3$: $\epsilon_K/\epsilon_J$, $\langle\mu^2\rangle_{\rm eff}$) | $\nu=0.012$ ($48^3$: $\epsilon_K/\epsilon_J$, $\langle\mu^2\rangle_{\rm eff}$) | Fitted $q$ ($\epsilon_K/\epsilon_J\propto\nu^q$) |
 |---|---:|---:|---:|---:|
@@ -241,50 +252,226 @@ We solve the 3D incompressible Navier–Stokes equations ($\tau_J^{-1}=8.0$, $\v
 | `tangled` ($k_B=2.0$, isotropic) | 0.2976 (0.1120) | 0.1997 (0.1022) | 0.1341 (0.0971) | **0.575** |
 | `iso` (EDQNM analogue) | 0.0776 (0.3333) | 0.0391 (0.3333) | 0.0196 (0.3333) | **0.992** |
 
-**What these 3D runs establish — and what they do NOT confirm:**
-1. **Established (weaker-than-isotropic braking):** In both uniform and zero-mean isotropic curved tangled $\mathbf{B}_0$, anisotropic Joule braking is far weaker than isotropic drag: $\langle\mu^2\rangle_{\rm eff}=0.042\text{--}0.112\ll 1/3$, $\epsilon_K/\epsilon_J$ at $\nu=0.012$ is **$6.84\times$ larger** (tangled) and **$12.78\times$ larger** (uniform) than isotropic drag, and the $\nu$-exponents ($0.575$, $0.400$) are substantially shallower than $q_{\rm iso}=0.992$.
-2. **NOT confirmed ($q$ and Gaussian profile remain untested/unsupported):**
-   - For isotropic tangled $\mathbf{B}_0$ (which has no global $k_z=0$ zero-damping manifold), $q_{\rm tangled}=0.575$ (and $0.587$ in extended $48^3\text{--}64^3$ runs down to $\nu=0.008$) lies **above** the closure's $q\in[0.33,0.50]$ ($c_\mu\in[0.5,0.8]$). For uniform $\mathbf{B}_0$, $\sim 82\%$ of total kinetic energy resides in the exact $k_z=0$ 2D box condensate (zero Joule damping), which lowers $q_{\rm uniform}$ to $0.400$ (rising to $\sim 0.53$ when low-$k$ friction removes the box condensate).
-   - In the $48^3$ strong-Joule angular diagnostic ($\tau_J^{-1}=12, \nu=0.008, T=5.6$, shell $k\in[5.5,9.5]$), strong concentration near $\mu=0$ occurs ($\langle\mu^2\rangle_{\rm shell}=0.0129$, $25.8\times$ below $1/3$; $N_{\rm shell}=6.43$, $2N\langle\mu^2\rangle=0.166$), **but the modal angular energy density deviates systematically from the spheroidal Gaussian**:
+These 3D runs establish **only weaker-than-isotropic braking** ($6.84\times$ larger $\epsilon_K/\epsilon_J$ for tangled and $12.78\times$ for uniform over isotropic drag at $\nu=0.012$, $\langle\mu^2\rangle_{\rm eff}=0.042\text{--}0.112\ll 1/3$); they do **not** confirm $q=3c_\mu/(4+c_\mu)$ ($q_{\rm tangled}=0.575$ exceeds $0.33\text{--}0.50$, and uniform $\mathbf{B}_0$ has $\sim 82\%$ energy in the $k_z=0$ 2D box condensate) or the Gaussian angular profile ($48^3$ shell $k\in[5.5,9.5]$ at $\tau_J^{-1}=12, \nu=0.008$: $\langle\mu^2\rangle_{\rm shell}=0.0129$, `DNS/Gauss = 1.00, 0.57, 0.43, 2.50, 7.17` at $|\mu|=0.05, 0.15, 0.25, 0.35, 0.45$, showing a $>2\times$ deficit at $|\mu|=0.25$ and heavy tail at $|\mu|\ge 0.35$).
 
-| $|\mu|$ bin center | 3D DNS $E(\mu)/E(0.05)$ | Spheroidal Gaussian | DNS / Gaussian |
-|---:|---:|---:|---:|
-| 0.05 | $1.000\times 10^{0}$ | $1.000\times 10^{0}$ | 1.00 |
-| 0.15 | $2.620\times 10^{-1}$ | $4.611\times 10^{-1}$ | 0.57 |
-| 0.25 | $4.265\times 10^{-2}$ | $9.806\times 10^{-2}$ | **0.43** |
-| 0.35 | $2.405\times 10^{-2}$ | $9.616\times 10^{-3}$ | **2.50** |
-| 0.45 | $3.118\times 10^{-3}$ | $4.349\times 10^{-4}$ | **7.17** |
+### Verbatim `verify.py` Output
+Executed via `(cd /tmp && python3 -W error -u /workspace/submission/PC-004597/verify.py)` (exit code `0`, zero warnings):
 
-   This $>2\times$ deficit at $|\mu|=0.25$ and $2.5\text{--}7.2\times$ excess at $|\mu|=0.35\text{--}0.45$ (persisting in higher-resolution $64^3\text{--}96^3$ diagnostics) reflect discrete $k_z=0$ condensation and nonlocal triadic angular scattering beyond purely local $\mu$-diffusion. Accordingly, $q=3c_\mu/(4+c_\mu)$, the sub-resistive spectra, and the ultra-low-$\mathrm{Pm}$ plateau are labeled strictly as **untested closure predictions**.
+```text
+====================================================================================
+PC-004597 VERIFICATION SUITE (REVISION ROUND 2)
+====================================================================================
+
+------------------------------------------------------------------------------------
+SECTION A1: Theorem A1.1 — Folded-Field f_mix Parametrization & E_M/W_d Arrest Bound
+  Attribution: gamma = 0 threshold (sigma_perp = 4*sigma_par ~ 0.078, s ~ 0.23)
+  from Schekochihin et al. (2004, arXiv:astro-ph/0312046, Sec. 4.3.2, Eqs. 47-56).
+------------------------------------------------------------------------------------
+Exact correspondence with Schekochihin et al. (2004, astro-ph/0312046, Sec. 4.3.2):
+  sigma_perp = 4*sigma_par = (2/3)*R  <=>  R = (3/2)*sigma_perp = 6*sigma_par = sigma_perp + 2*sigma_par
+  Saturation root (gamma=0, ApJ Eq. 55): 3*R^2 - 26*R + 3 = 0  (|gamma(R_crit)| = 2.22e-16)
+  sigma_perp,crit = 2*(13 - 4*sqrt(10))/9  = 0.07797541  (Schekochihin+2004 Sec. 4.3.2: ~0.078)
+  sigma_par,crit  = (13 - 4*sqrt(10))/18   = 0.01949385
+  s_crit          = 6*R_crit/(3 + R_crit)  = 0.225148    (Schekochihin+2004 Sec. 4.3.2: ~0.23)
+  R_crit          = (13 - 4*sqrt(10))/3    = 0.11696312  (~0.117)
+New arrest-bound constants from f_mix (shear-rate) and r_2D (PRL 92, 084504 energy-fraction) closures:
+  f_mix arrest coeff: (1 - R_crit)/R_crit = (10 + 4*sqrt(10))/3 = 7.549704  => E_M,max/W_d <= 7.5497/f_mix
+  PRL r_2D coeff:     (4/5)*(1 - R_crit^2)/R_crit^2 = 57.6779 (sqrt = 7.5946; r_2D=4/5 gives 7.549704)
+
+PDE Verification of Mixing-Suppression Arrest (Re = 1e4, Pm = 1e8, eigenmode init):
+   f_mix | E_max/W_d (PDE) | Fin-Re R=Rc | Asymp Bound |  E_max/E_K | Status
+    0.00 |           87.85 |       99.00 |       99.00 |     0.8873 | Reaches O(E_K)
+    0.05 |           64.16 |       82.54 |       99.00 |     0.6480 | Reaches O(E_K)
+    0.20 |           30.47 |       35.13 |       37.75 |     0.3078 | Arrested sub-equipartition
+    0.50 |           13.93 |       14.90 |       15.10 |     0.1407 | Arrested sub-equipartition
+    1.00 |            7.13 |        7.52 |        7.55 |     0.0720 | Arrested sub-equipartition
+
+Deep-asymptotic tightness check (Re = 1e6, Pm = 1e16; verifies E_M,max/W_d -> 7.5497/f_mix):
+  f_mix=1.00: PDE E_max/W_d =  7.4372 vs exact bound  7.5497 (finite-Pm gap = 1.49%)
+  f_mix=0.50: PDE E_max/W_d = 14.8675 vs exact bound 15.0994 (finite-Pm gap = 1.54%)
+
+Seed-field diffusion-free transient check (Re=1e6, Pm=1e10, pulse E_M0=1e-6 W_d >> Pm^-2 W_d):
+  Median dE_M / P_str = 0.9998 (approaches 1.0 before reaching k_eta; 6.27x resistive value)
+
+------------------------------------------------------------------------------------
+SECTION A2: Theorem A1.2 — Generalized Self-Similar Cutoff-Migration Theorem
+------------------------------------------------------------------------------------
+Two-Branch FKPP Cutoff-Migration Theorem: 1/(2a) = (s^2 - 3s + 6) / [10*(1 + beta*(s + 1))]
+  Mechanism                      |  beta | Kaz s0=3/2 3/(8+20b)    Err | Steep s0=4  1/(2a+)    Err
+  Resistive folds (p_k=2)        | 0.500 |    0.16596   0.16667 0.42% |    0.15929  0.15959 0.19%
+  Harris tearing n=1 (p_k=3/2)   | 0.833 |    0.12130   0.12162 0.26% |    0.11403  0.11427 0.21%
+  Sinusoidal tear n=2 (p_k=10/7) | 0.900 |    0.11510   0.11538 0.25% |    0.10787  0.10810 0.22%
+  Fast reconnection (p_k=1)      | 1.500 |    0.07877   0.07895 0.23% |    0.07250  0.07269 0.26%
+  Turbulent diffusion (p_k=2)    | 1.500 |    0.07905   0.07895 0.13% |    0.07256  0.07269 0.18%
+
+Kinematic-to-nonlinear efficiency map (Beresnyak 2012 gamma_E*tau_eta=0.0326, C_K=1.6, c_W=1):
+  zeta_fold(beta=1/2 resistive)  = 0.0516 (1/(2a+)=0.15959)
+  zeta_fold(beta=5/6 Harris n=1) = 0.0369 (1/(2a+)=0.11427, -28.4%)
+  zeta_fold(beta=9/10 sinus n=2) = 0.0349 (1/(2a+)=0.10810, -32.3%)
+  zeta_fold(beta=3/2 fast rec)   = 0.0235 (1/(2a+)=0.07269; Xu & Lazarian 2016: 3/38=0.07895)
+
+------------------------------------------------------------------------------------
+SECTION A3: Theorem A2.1 — Rankine-Hugoniot Front Conservation & Scaling Regime Estimates
+------------------------------------------------------------------------------------
+  Model / Case                               |  dPi/eps | -dEK/eps | C_E=dEM/eps | dPi/C_E
+  Beresnyak continuous-EK (C_M=3.31)         |   0.0494 |   0.0000 |      0.0494 |   1.000
+  Beresnyak C_M=4.20 (rK=0.95, rM=1.59)      |   0.0493 |   0.0013 |      0.0506 |   0.975
+  Beresnyak C_M=4.20 (rK=0.85, rM=1.69)      |   0.0493 |   0.0037 |      0.0530 |   0.930
+  EDQNM #10573 exact (C_M=2.31, r=0.699)     |   0.0453 |   0.0246 |      0.0699 |   0.648
+  Galishnikova steep drop (rK=0.65,rM=1.35)  |   0.0494 |   0.0127 |      0.0622 |   0.795
+
+Order-of-Magnitude Scaling Classification of Published 3D DNS & Astrophysical Regimes:
+  Published scaling boundaries: Pm_res ~ Re^(1/2) (Schekochihin+2002);
+    n=1 Harris tearing boundary Pm_tear(n=1) ~ Re^(5/6) [Re >> Pm^(6/5)] (Schekochihin 2022 Eq. 216).
+  General-n extension (with Galishnikova+2022 lambda_*): Pm_tear(n=2) ~ Re^(9/10);
+    two-stage crossover estimate f_fold ~ min(1, (Pm/Pm_tear)^(5/9)) [all modulo O(1) prefactors].
+  Source          Run         Re       Pm |  Pm_res Pm_t(n1) Pm_t(n2) l*/l_eta  l*/l_nu f_fold | Scaling Regime
+  Schekochihin+04 S4           2  5.0e+02 |     1.4      1.7      1.8     1.14 5.97e-02  1.000 | I: Stokes
+  Schekochihin+04 B           80  1.0e+01 |     8.9     38.5     51.6     2.40 2.27e+00  0.402 | II/III: Pre-tearing folded
+  Schekochihin+04 A          390  1.0e+00 |    19.7    144.3    214.8     3.30 1.47e+01  0.051 | II/III: Pre-tearing folded
+  Beresnyak 2012  M1-6      1000  1.0e+00 |    31.6    316.2    501.2     3.98 2.24e+01  0.032 | IV: Inertial flux-diff/tear
+  Beresnyak 2012  M10-12    6600  1.0e+00 |    81.2   1523.9   2739.0     5.81 5.23e+01  0.012 | IV: Inertial flux-diff/tear
+  Kriel+2025      Re5e3*     800  1.0e+00 |    28.3    262.6    410.0     3.81 2.02e+01  0.035 | IV: Inertial flux-diff/tear
+  Galishnikova+22 c7          22  5.0e+02 |     4.7     13.1     16.2     1.86 1.80e-01  1.000 | I: Stokes
+  Galishnikova+22 c4          82  1.0e+02 |     9.1     39.3     52.8     2.41 7.26e-01  1.000 | II: Sub-viscous folds
+  Galishnikova+22 b2         189  1.0e+01 |    13.7     78.9    111.9     2.85 3.35e+00  0.261 | II/III: Pre-tearing folded
+  Galishnikova+22 d4         430  1.0e+02 |    20.7    156.5    234.5     3.36 1.53e+00  0.623 | II/III: Pre-tearing folded
+  Galishnikova+22 d3         870  5.0e+01 |    29.5    281.6    442.1     3.87 2.97e+00  0.298 | III: Two-stage fold->tear
+  Galishnikova+22 c2         940  1.0e+01 |    30.7    300.3    474.0     3.93 6.89e+00  0.117 | III: Two-stage fold->tear
+  Galishnikova+22 d2        4800  1.0e+01 |    69.3   1168.7   2056.4     5.45 1.43e+01  0.052 | III: Two-stage fold->tear
+  Galishnikova+22 d1       50000  1.0e+00 |   223.6   8237.7  16946.2     8.71 1.30e+02  0.004 | IV: Inertial flux-diff/tear
+  Hot ISM         ISM      10000  1.0e+14 |   100.0   2154.4   3981.1     6.31 6.31e-06  1.000 | II: Sub-viscous folds
+  Galaxy Cluster  ICM       1000  1.0e+29 |    31.6    316.2    501.2     3.98 7.08e-14  1.000 | II: Sub-viscous folds
+
+------------------------------------------------------------------------------------
+SECTION A4: Coupled Resistive + Porcelli Tearing (n=2) 1D Fokker-Planck PDE Diagnostic
+  Note: The same tearing sink acts at all Pm (no inertial RMHD cascade switches on);
+  zeta varies smoothly, and Re_l*_alg is an algebraic scaling diagnostic, not a PDE transition.
+------------------------------------------------------------------------------------
+      Re      Pm Pm/Re^0.9 |    zeta dEM/Pstr ohm/Pstr tear/Pstr | k_rev/k_nu Re_l*_alg
+   1e+04   1e+08  2.51e+04 |  0.0385   0.1265   0.0660    0.8075 |  8.451e+01  3.55e-03
+   1e+04   1e+05  2.51e+01 |  0.0380   0.1248   0.0666    0.8086 |  2.778e+00  3.44e-01
+   1e+04   1e+03  2.51e-01 |  0.0358   0.1176   0.0670    0.8154 |  2.741e-01  7.53e+00
+   1e+04   1e+02  2.51e-02 |  0.0333   0.1097   0.0664    0.8239 |  8.070e-02  3.88e+01
+   1e+04   1e+01  2.51e-03 |  0.0294   0.0970   0.0658    0.8373 |  2.517e-02  1.84e+02
+   1e+06   1e+10  3.98e+04 |  0.0400   0.1243   0.0271    0.8486 |  1.025e+02  2.77e-03
+   1e+06   1e+04  3.98e-02 |  0.0396   0.1231   0.0274    0.8495 |  1.103e-01  2.59e+01
+   1e+06   1e+01  3.98e-05 |  0.0368   0.1142   0.0259    0.8599 |  3.272e-03  2.86e+03
+
+------------------------------------------------------------------------------------
+SECTION B1: Legendre-Galerkin Spheroidal Joule-Cone Eigenproblem (Closure Predictions)
+------------------------------------------------------------------------------------
+Legendre-Galerkin solver across 14 decades Lam in [1e-6, 1e8]:
+  Max relative identity error |lam0 - Lam*<mu^2>| / lam0 = 9.36e-08
+  Lam=1e8: lam0 = 9999.249981 vs 3-term asym (sqrt(Lam)-3/4-3/(16*sqrt(Lam))) = 9999.249981
+  Lam=1e8: g_tilde = lam0*<mu^2> = 0.99985000 vs (1 - 3/(2*sqrt(Lam))) = 0.99985000
+  Asymptotic closure scaling predictions (untested in high-Re 3D MHD; c_mu is a free O(1) parameter):
+    c_mu=0.500 -> q = 3*c_mu/(4+c_mu) = 0.3333, E(k) ~ k^-2.000, M(k) ~ k^-3.500
+    c_mu=0.555 -> q = 3*c_mu/(4+c_mu) = 0.3655, E(k) ~ k^-2.037, M(k) ~ k^-3.555
+    c_mu=0.650 -> q = 3*c_mu/(4+c_mu) = 0.4194, E(k) ~ k^-2.100, M(k) ~ k^-3.650
+    c_mu=0.800 -> q = 3*c_mu/(4+c_mu) = 0.5000, E(k) ~ k^-2.200, M(k) ~ k^-3.800
+    c_mu=1.000 -> q = 3*c_mu/(4+c_mu) = 0.6000, E(k) ~ k^-2.333, M(k) ~ k^-4.000
+
+------------------------------------------------------------------------------------
+SECTION B2: Low-Pm Closure Benchmarks (with Factor-of-2 Gaps Reported), Plateau & E_M/E_K Fit
+------------------------------------------------------------------------------------
+Complete Benchmark vs Published Low-Pm 3D DNS (f_M_in = 0.70 from Pm=1 DNS):
+  Evaluated across uncalibrated c_mu = 0.555, 0.65, 0.80 (reporting ANISO/DNS ratios explicitly):
+  Dataset               Rm     Pm |  DNS fK |  c=0.555 (rat)   c=0.65 (rat)   c=0.80 (rat) |     ISO  #10573
+  Brandenburg 11 T2    220  0.100 |  0.2400 | 0.2075 (0.86x) 0.1972 (0.82x) 0.1830 (0.76x) |  0.0543  0.0909
+  Brandenburg 11 T2    220  0.020 |  0.0800 | 0.1297 (1.62x) 0.1157 (1.45x) 0.0980 (1.22x) |  0.0116  0.0196
+  Sahoo+ 11 R3D T3     530  1.000 |  0.3112 | 0.2969 (0.95x) 0.2964 (0.95x) 0.2956 (0.95x) |  0.2648  0.5000
+  Sahoo+ 11 R2D T3     495  0.100 |  0.1074 | 0.2069 (1.93x) 0.1965 (1.83x) 0.1820 (1.69x) |  0.0513  0.0909
+  Sahoo+ 11 R1D T3*     66  0.010 |  0.0525 | 0.1232 (2.35x) 0.1111 (2.12x) 0.0962 (1.83x) |  0.0221  0.0099
+  Sahoo+ 11 R1D(ref)   300  0.010 |  0.0525 | 0.1028 (1.96x) 0.0888 (1.69x) 0.0717 (1.37x) |  0.0056  0.0099
+  Brandenburg 14 Y5   1293  1.000 |  0.2800 | 0.2969 (1.06x) 0.2964 (1.06x) 0.2957 (1.06x) |  0.2639  0.5000
+  Brandenburg 14 Y6   1267  0.500 |  0.2100 | 0.2829 (1.35x) 0.2805 (1.34x) 0.2767 (1.32x) |  0.1878  0.3333
+  Brandenburg 14 Y7   1280  0.200 |  0.1200 | 0.2439 (2.03x) 0.2367 (1.97x) 0.2265 (1.89x) |  0.0936  0.1667
+  *Sahoo+11 R1D has eta=1e-2 (10x R2D/R3D), giving Rm_kf=66; R1D(ref) at Rm=300 shown for comparison with #11938.
+  Note: Fixed-Rm power-law fit across Sahoo R1D-R3D is DROPPED (Rm is not constant across R1D-R3D).
+
+Ultra-low-Pm Re-Isotropization Plateau Check (untested closure prediction; c_mu = 0.65, f_M_in = 0.70):
+  Pm=1.0e-01 | Rm=220 ANISO fK=0.197204 (ISO 5.43e-02) | Rm=1280 ANISO fK=0.196225
+  Pm=1.0e-02 | Rm=220 ANISO fK=0.089795 (ISO 5.87e-03) | Rm=1280 ANISO fK=0.087402
+  Pm=1.0e-04 | Rm=220 ANISO fK=0.016278 (ISO 5.92e-05) | Rm=1280 ANISO fK=0.013842
+  Pm=1.0e-06 | Rm=220 ANISO fK=0.004751 (ISO 5.92e-07) | Rm=1280 ANISO fK=0.002340
+  Pm=1.0e-08 | Rm=220 ANISO fK=0.003376 (ISO 5.92e-09) | Rm=1280 ANISO fK=0.000621
+  Pm=1.0e-10 | Rm=220 ANISO fK=0.003238 (ISO 5.92e-11) | Rm=1280 ANISO fK=0.000410
+  Pm=1.0e-12 | Rm=220 ANISO fK=0.003224 (ISO 5.92e-13) | Rm=1280 ANISO fK=0.000389
+
+Fit of E_M/E_K = chi_inf * [1 - (Rm_0 / Rm)^(1/2)] to 11 published Pm <= 1 3D DNS runs:
+  chi_inf = 0.5477 +/- 0.0392 (Irshad+2026 EDQNM: 0.55; #10573 EDQNM: 0.591)
+  Rm_0    = 118.5 +/- 11.5 (Warnecke+2023 low-Pm onset ~ 100-150)
+  RMS residual across 11 runs (Pm = 0.02..1.0, Rm = 133..1293) = 0.0399
+
+------------------------------------------------------------------------------------
+SECTION B3: 3D Pseudospectral Quasistatic-MHD DNS (Anisotropic vs Isotropic Braking Test)
+  Note: Demonstrates anisotropic braking is far weaker than isotropic drag in uniform & tangled B0;
+  does NOT confirm the asymptotic closure exponent q = 3*c_mu/(4+c_mu) or Gaussian angular shape.
+------------------------------------------------------------------------------------
+3D Resolved Steady-State Quasistatic-MHD Sweep (32^3-48^3, tau_J^-1=8.0, T=7.2, Hermitian-consistent):
+      Mode   N     nu |    EK     eK     eJ   sum |     fK  eK/eJ  <mu2> |      f0(x,y,z) | kmax/knu
+   uniform  32  0.048 | 0.863 0.3256 0.7458 1.071 | 0.3039 0.4366 0.0550 | 0.22,0.25,0.82 |     1.45
+   uniform  48  0.024 | 1.080 0.2676 0.7974 1.065 | 0.2512 0.3355 0.0467 | 0.21,0.25,0.83 |     1.36
+   uniform  48  0.012 | 1.257 0.2105 0.8395 1.050 | 0.2005 0.2507 0.0421 | 0.21,0.24,0.82 |     0.86
+    --> uniform : fitted slope eK/eJ ~ nu^q => q = 0.400
+   tangled  32  0.048 | 0.466 0.2482 0.8338 1.082 | 0.2294 0.2976 0.1120 | 0.27,0.24,0.26 |     1.55
+   tangled  48  0.024 | 0.558 0.1818 0.9107 1.093 | 0.1664 0.1997 0.1022 | 0.26,0.23,0.25 |     1.49
+   tangled  48  0.012 | 0.625 0.1301 0.9699 1.100 | 0.1183 0.1341 0.0971 | 0.25,0.23,0.24 |     0.97
+    --> tangled : fitted slope eK/eJ ~ nu^q => q = 0.575
+       iso  32  0.048 | 0.182 0.0755 0.9728 1.048 | 0.0720 0.0776 0.3333 | 0.23,0.25,0.25 |     2.09
+       iso  48  0.024 | 0.189 0.0394 1.0091 1.048 | 0.0376 0.0391 0.3333 | 0.22,0.25,0.24 |     2.19
+       iso  48  0.012 | 0.193 0.0202 1.0284 1.049 | 0.0192 0.0196 0.3333 | 0.22,0.25,0.24 |     1.54
+    --> iso     : fitted slope eK/eJ ~ nu^q => q = 0.992
+
+  Enhancement over isotropic drag at nu=0.012: tangled/iso = 6.84x, uniform/iso = 12.78x
+  Note: q_tangled = 0.575 sits above closure q in [0.33, 0.50] (c_mu in [0.5, 0.8]);
+  uniform B0 has ~80% energy in exact kz=0 modes (2D box condensate). Thus q is an UNTESTED closure prediction.
+
+48^3 Strong-Joule Angular Cone Diagnostic (uniform, tau_J^-1=12, nu=0.008, shell k in [5.5, 9.5]):
+  <mu^2>_shell = 0.0129 (25.8x below isotropic 1/3), N_shell = 6.43, 2*N*<mu^2> = 0.166
+    |mu| bin | 3D DNS E(mu)/E0 | Spheroidal Gaussian | DNS / Gauss
+        0.05 |      1.0000e+00 |          1.0000e+00 |        1.00
+        0.15 |      2.6198e-01 |          4.6114e-01 |        0.57
+        0.25 |      4.2648e-02 |          9.8062e-02 |        0.43
+        0.35 |      2.4046e-02 |          9.6162e-03 |        2.50
+        0.45 |      3.1178e-03 |          4.3485e-04 |        7.17
+  Note: Strong angular concentration near mu=0 is present, but the profile deviates by >2x at |mu|=0.25
+  and has a heavier-than-Gaussian tail at |mu|>=0.35 (nonlocal triadic scattering & discrete kz=0).
+
+3D DNS section runtime: 32.08s (workers=10)
+====================================================================================
+ALL ASSERTIONS PASSED! Total runtime: 36.92s
+====================================================================================
+```
 
 ## Sources
 
-Only sources directly downloaded and inspected in full (LaTeX source or GitHub API record) are listed:
-
-1. F. Rincon (2019), *Dynamo theories*, J. Plasma Phys. 85, 205850401 — `arXiv:1903.07829`, https://arxiv.org/abs/1903.07829
-2. A. A. Schekochihin, S. C. Cowley, G. W. Hammett, J. L. Maron & J. C. McWilliams (2002), *A model of nonlinear evolution and saturation of the turbulent MHD dynamo*, New J. Phys. 4, 84 — `arXiv:astro-ph/0207503`, https://arxiv.org/abs/astro-ph/0207503
-3. A. A. Schekochihin, S. C. Cowley, S. F. Taylor, J. L. Maron & J. C. McWilliams (2004), *Simulations of the small-scale turbulent dynamo*, Astrophys. J. 612, 276 — `arXiv:astro-ph/0312046`, https://arxiv.org/abs/astro-ph/0312046
-4. A. B. Iskakov, A. A. Schekochihin, S. C. Cowley, J. C. McWilliams & M. R. E. Proctor (2007), *Numerical demonstration of fluctuation dynamo at low magnetic Prandtl numbers*, Phys. Rev. Lett. 98, 208501 — `arXiv:astro-ph/0702291`, https://arxiv.org/abs/astro-ph/0702291
-5. A. A. Schekochihin, A. B. Iskakov, S. C. Cowley, J. C. McWilliams, M. R. E. Proctor & T. A. Yousef (2007), *Fluctuation dynamo and turbulent induction at low magnetic Prandtl numbers*, New J. Phys. 9, 300 — `arXiv:0704.2002`, https://arxiv.org/abs/0704.2002
-6. G. Sahoo, P. Perlekar & R. Pandit (2011), *Systematics of the magnetic-Prandtl-number dependence of homogeneous, isotropic magnetohydrodynamic turbulence*, New J. Phys. 13, 013036 — `arXiv:1006.5585`, https://arxiv.org/abs/1006.5585
-7. A. Brandenburg (2011), *Nonlinear small-scale dynamos at low magnetic Prandtl numbers*, Astrophys. J. 741, 92 — `arXiv:1106.5777`, https://arxiv.org/abs/1106.5777
-8. A. Beresnyak (2012), *Universal nonlinear small-scale dynamo*, Phys. Rev. Lett. 108, 035002 — `arXiv:1109.4644`, https://arxiv.org/abs/1109.4644
-9. A. Brandenburg (2014), *Magnetic Prandtl number dependence of the kinetic-to-magnetic dissipation ratio*, Astrophys. J. 791, 12 — `arXiv:1404.6964`, https://arxiv.org/abs/1404.6964
-10. S. Xu & A. Lazarian (2016), *Turbulent dynamo in a conducting fluid and partially ionized gas*, Astrophys. J. 833, 215 — `arXiv:1608.05161`, https://arxiv.org/abs/1608.05161
-11. M. E. McKay, A. Berera & R. D. J. G. Ho (2019), *Fully-resolved array of simulations investigating the influence of the magnetic Prandtl number on MHD turbulence*, Phys. Rev. E 99, 013101 — `arXiv:1806.10202`, https://arxiv.org/abs/1806.10202
-12. A. A. Schekochihin (2022), *MHD turbulence: a biased review*, J. Plasma Phys. 88, 155880501 — `arXiv:2010.00699`, https://arxiv.org/abs/2010.00699
-13. A. K. Galishnikova, M. W. Kunz & A. A. Schekochihin (2022), *Tearing instability and current-sheet disruption in the turbulent dynamo*, Phys. Rev. X 12, 041027 — `arXiv:2201.07757`, https://arxiv.org/abs/2201.07757
-14. J. Warnecke, M. J. Korpi-Lagg, F. A. Gent & M. Rheinhardt (2023), *Numerical evidence for a small-scale dynamo approaching solar magnetic Prandtl numbers*, Nature Astronomy 7, 662 — `arXiv:2306.03991`, https://arxiv.org/abs/2306.03991
-15. N. Kriel, J. R. Beattie, M. R. Krumholz, J. Schober & P. J. Armstrong (2025), *The universal growth of magnetic energy during the nonlinear phase of subsonic and supersonic small-scale dynamos* — `arXiv:2509.09949`, https://arxiv.org/abs/2509.09949
-16. M. Irshad, K. Subramanian & P. Bhat (2026), *Small-scale dynamo saturation across magnetic Prandtl numbers using the EDQNM closure* — `arXiv:2607.02743`, https://arxiv.org/abs/2607.02743
-17. OpenRSI Physics Commons Issues `#10573` and `#11938` (earlier submissions & review comments) — https://github.com/OpenRSI-Foundation/physics-commons/issues/10573 and https://github.com/OpenRSI-Foundation/physics-commons/issues/11938
+1. F. Rincon (2019), *Dynamo theories*, JPP 85, 205850401 — https://arxiv.org/abs/1903.07829
+2. A. Schekochihin et al. (2002), *A model of nonlinear evolution and saturation of the turbulent MHD dynamo*, NJP 4, 84 — https://arxiv.org/abs/astro-ph/0207503
+3. A. Schekochihin et al. (2004), *Saturated State of the Nonlinear Small-Scale Dynamo*, PRL 92, 084504 — https://arxiv.org/abs/astro-ph/0308252
+4. A. Schekochihin et al. (2004), *Simulations of the Small-Scale Turbulent Dynamo*, ApJ 612, 276 — https://arxiv.org/abs/astro-ph/0312046
+5. A. Iskakov et al. (2007), *Numerical demonstration of fluctuation dynamo at low magnetic Prandtl numbers*, PRL 98, 208501 — https://arxiv.org/abs/astro-ph/0702291
+6. A. Schekochihin et al. (2007), *Fluctuation dynamo and turbulent induction at low magnetic Prandtl numbers*, NJP 9, 300 — https://arxiv.org/abs/0704.2002
+7. G. Sahoo, P. Perlekar & R. Pandit (2011), *Systematics of the magnetic-Prandtl-number dependence of homogeneous, isotropic magnetohydrodynamic turbulence*, NJP 13, 013036 — https://arxiv.org/abs/1006.5585
+8. A. Brandenburg (2011), *Nonlinear small-scale dynamos at low magnetic Prandtl numbers*, ApJ 741, 92 — https://arxiv.org/abs/1106.5777
+9. A. Beresnyak (2012), *Universal nonlinear small-scale dynamo*, PRL 108, 035002 — https://arxiv.org/abs/1109.4644
+10. A. Brandenburg (2014), *Magnetic Prandtl number dependence of the kinetic-to-magnetic dissipation ratio*, ApJ 791, 12 — https://arxiv.org/abs/1404.6964
+11. S. Xu & A. Lazarian (2016), *Turbulent dynamo in a conducting fluid and partially ionized gas*, ApJ 833, 215 — https://arxiv.org/abs/1608.05161
+12. M. McKay, A. Berera & R. Ho (2019), *Fully resolved array of simulations investigating the influence of the magnetic Prandtl number on magnetohydrodynamic turbulence*, PRE 99, 013101 — https://arxiv.org/abs/1806.10202
+13. A. Schekochihin (2022), *MHD turbulence: a biased review*, JPP 88, 155880501 — https://arxiv.org/abs/2010.00699
+14. A. Galishnikova, M. Kunz & A. Schekochihin (2022), *Tearing instability and current-sheet disruption in the turbulent dynamo*, PRX 12, 041027 — https://arxiv.org/abs/2201.07757
+15. J. Warnecke et al. (2023), *Numerical evidence for a small-scale dynamo approaching solar magnetic Prandtl numbers*, Nat. Astron. 7, 662 — https://arxiv.org/abs/2306.03991
+16. N. Kriel et al. (2025), *The universal growth of magnetic energy during the nonlinear phase of subsonic and supersonic small-scale dynamos* — https://arxiv.org/abs/2509.09949
+17. M. Irshad, K. Subramanian & P. Bhat (2026), *Small-scale dynamo saturation across magnetic Prandtl numbers using the EDQNM closure* — https://arxiv.org/abs/2607.02743
+18. Physics Commons `#10573`, `#11938` — https://github.com/OpenRSI-Foundation/physics-commons/issues/10573 , https://github.com/OpenRSI-Foundation/physics-commons/issues/11938
 
 ## Comparison with known results
 
-| Aspect / Quantity | Published Literature | Earlier Submission `#10573` | This Work (Revised & Scoped) |
+| Aspect | Literature | `#10573` | This Work (Revised & Attributed) |
 |---|---|---|---|
-| **Large-$\mathrm{Pm}$ folded-field efficiency** | Schekochihin+ (2002): $0.1596$ ($\beta=1/2$); Xu & Lazarian (2016): $3/38=0.0789$ ($\beta=3/2$); Schekochihin+ (2004): qualitative 2D-mixing dichotomy | Omitted folded-field anisotropy (isotropic EDQNM only) | **Theorems A1.1 & A1.2 (new):** mixing-arrest threshold $R_{\rm crit}=0.11696$ ($f_{\rm mix}\lesssim 7.55\,\mathrm{Re}^{-1/2}$) and two-branch FKPP dispersion law $\frac{3}{8+20\beta}$ vs $\frac{1}{2\alpha_+(\beta)}$ unifying $\beta=1/2, 5/6, 9/10, 3/2$ to $0.13\text{--}0.42\%$ in 1D PDE |
-| **Flux-difference vs $C_E$** | Beresnyak (2012): $C_E=0.05\pm 0.005$ at $\mathrm{Pm}=1$ assuming $C_E=\Delta\Pi/\varepsilon$; Kriel+ (2025): universal $p_{\rm nl}=1$ at $\mathrm{Pm}=1$ ($\mathrm{Re}\in[10^3,5\times 10^3]$) | Isotropic EDQNM gave $\zeta\to 0.086$ (vs $0.0456$ flux difference + $0.0248$ kinetic depletion); reviewers flagged $\Delta\Pi$ vs $C_E$ conflation | **Theorem A2.1 (new):** Rankine–Hugoniot separation of $\Delta\Pi/\varepsilon$ and $-dE_K/(\varepsilon dt)$, quantitatively reconciling `#10573` ($0.0453+0.0246=0.0699$) and Beresnyak ($0.0493+0.0013=0.0506$) |
-| **Large-$\mathrm{Pm}$ $(\mathrm{Re},\mathrm{Pm})$ scaling regimes** | Schekochihin+ (2002): $\mathrm{Pm}\sim\mathrm{Re}^{1/2}$; **Schekochihin (2022, Sec. 13.3.3, Eq. 216): $\mathrm{Re}\gg\mathrm{Pm}^{6/5}$ ($\mathrm{Pm}\ll\mathrm{Re}^{5/6}$, $n=1$ Harris)**; Galishnikova+ (2022): general-$n$ $\lambda_*(t)$ & tearing onset at $\mathrm{Re}\sim 10^3$ | Not established for anisotropic folds/tearing | **Scaling estimates (not exact boundaries):** extends Schekochihin (2022, Eq. 216) via Galishnikova+ (2022) to general $n$ ($\mathrm{Pm}_{\rm tear}\sim\mathrm{Re}^{(4n+1)/(4n+2)}$, $\mathrm{Re}^{9/10}$ for $n=2$) and two-stage crossover $E_{M,\rm cross}\sim\mathrm{Pm}^{(2n+1)/(4n+1)}W_d$; 1D coupled PDE confirms tearing sink dominance ($81\text{--}86\%$) with smooth $\zeta$ (not a PDE-confirmed phase transition) |
-| **Low-$\mathrm{Pm}$ dissipation $\epsilon_K/\epsilon_T$** | Brandenburg (2011, Table 2): $0.08$ at $\mathrm{Pm}=0.02$, $0.24$ at $0.10$; Sahoo+ (2011, Table 3): $0.0525$ (`R1D`, $\eta=10^{-2}$), $0.1074$ (`R2D`, $\eta=10^{-3}$), $0.3112$ (`R3D`); Brandenburg (2014, Table 1 `Y5`–`Y7`): $0.28, 0.21, 0.12$; McKay+ (2019): viscous under-resolution steepens apparent scaling | Isotropic EDQNM gave $(1+\mathrm{Pm})^{-1}$ ($f_K=0.020$ at $\mathrm{Pm}=0.02$, $0.010$ at $\mathrm{Pm}=0.01$; $4\text{--}5\times$ below DNS) | **Anisotropic spheroidal closure:** avoids the $4\text{--}9\times$ collapse of isotropic closures, but **gaps vs 3D DNS still reach $\sim 2\times$** across $c_\mu\in[0.555,0.80]$ (including Sahoo `R2D`/`R1D` and B14 `Y7`); invalid Sahoo `R1D`–`R3D` fixed-$\mathrm{Rm}$ fit dropped. **3D quasistatic-MHD DNS** (Hermitian-fixed) shows anisotropic braking is far weaker than isotropic drag ($6.8\text{--}12.8\times$ larger $\epsilon_K/\epsilon_J$ at $\nu=0.012$), while $q=3c_\mu/(4+c_\mu)$ and the ultra-low-$\mathrm{Pm}$ plateau remain **untested closure predictions** |
-| **Low-$\mathrm{Pm}$ $M(k)$ and $E_M/E_K$** | Schekochihin+ (2007): Golitsyn $k^{-11/3}$; Warnecke+ (2023): kinematic $\mathrm{Rm}_c\sim 100\text{--}150$; Irshad+ (2026): isotropic EDQNM $E_M/E_K\to 0.55$, $k_M/k_V\to 3$ | Isotropic EDQNM fit $0.5908 - 3.391\,\mathrm{Rm}^{-0.5871}$ | 4-band spectrum ($k^{s_+}$, $k^{-5/3}$, untested closure Joule-cone $k^{-(3+\sigma)}$ & re-isotropized Golitsyn $k^{-11/3}$) and $E_M/E_K\simeq\chi_\infty[1-(\mathrm{Rm}_0/\mathrm{Rm})^{1/2}]$ fitting 11 published $\mathrm{Pm}\le 1$ 3D DNS runs ($\chi_\infty=0.5477\pm 0.0392$, $\mathrm{Rm}_0=118.5\pm 11.5$, RMS residual $0.0399$) |
+| **Large-Pm folded arrest & efficiency** | **Schekochihin+ (2004, `astro-ph/0312046` Sec. 4.3.2; `0308252`):** $\gamma=0$ at $\sigma_\perp=4\sigma_\parallel\simeq 0.078$, $s\simeq 0.23$ ($R_{\rm crit}\approx 0.117$) & PRL $r_{\rm 2D}$; Schekochihin+ (2002): $0.1596$ ($\beta=1/2$); Xu & Lazarian (2016): $3/38$ ($\beta=3/2$) | Isotropic EDQNM only | **New beyond S04/S02/XL16:** $f_{\rm mix}$ bound $E_{M,\max}/W_d\le 7.5497/f_{\rm mix}$ ($f_{\rm mix}\lesssim 7.55\,Re^{-1/2}$; PRL $r_{\rm 2D}\lesssim 57.7\,Re^{-1}$); two-branch FKPP law $\frac{3}{8+20\beta}$ vs $\frac{1}{2\alpha_+(\beta)}$ ($\beta=1/2,5/6,9/10,3/2$; $0.13\text{--}0.42\%$ PDE) |
+| **Flux diff. vs $C_E$** | Beresnyak (2012): $C_E=0.05\pm 0.005$ ($C_E=\Delta\Pi/\varepsilon$); Kriel+ (2025): $p_{\rm nl}=1$ at Pm=1 | $\zeta\to 0.086$ ($0.0456+0.0248$) | **Theorem A2.1 (new):** Rankine–Hugoniot split of $\Delta\Pi/\varepsilon$ and $-dE_K/(\varepsilon dt)$, reconciling `#10573` ($0.0453+0.0246=0.0699$) & Beresnyak ($0.0493+0.0013=0.0506$) |
+| **Large-Pm regimes** | Schekochihin+ (2002): $Pm\sim Re^{1/2}$; **Schekochihin (2022, Sec. 13.3.3, Eq. 216): $Re\gg Pm^{6/5}$ ($n=1$)**; Galishnikova+ (2022): general-$n$ $\lambda_*$ | No folds/tearing | **Scaling estimates:** general-$n$ $Pm_{\rm tear}\sim Re^{(4n+1)/(4n+2)}$ ($Re^{9/10}$, $n=2$) & $E_{M,\rm cross}\sim Pm^{(2n+1)/(4n+1)}W_d$; 1D PDE: $81\text{--}86\%$ tearing, smooth $\zeta$ |
+| **Low-Pm $\epsilon_K/\epsilon_T$** | Brandenburg (2011, 2014), Sahoo+ (2011, Table 3; `R1D` $\eta=10\times$ `R2D/R3D`), McKay+ (2019) | $(1+Pm)^{-1}$ ($4\text{--}5\times$ low) | **Spheroidal closure:** avoids $4\text{--}9\times$ collapse, **$\sim 2\times$ DNS gaps remain** ($c_\mu\in[0.555,0.80]$); Sahoo fit dropped. **3D DNS:** weaker braking ($6.8\text{--}12.8\times$); $q$, plateau **untested** |
+| **Low-Pm $M(k), E_M/E_K$** | Schekochihin+ (2007): $k^{-11/3}$; Warnecke+ (2023): $Rm_c\sim 100\text{--}150$; Irshad+ (2026): $E_M/E_K\to 0.55$ | $0.591-3.39\,Rm^{-0.587}$ | 4-band $M(k)$ (untested $k^{-(3+\sigma)}$, $k^{-11/3}$) & $E_M/E_K\simeq\chi_\infty[1-(Rm_0/Rm)^{1/2}]$ fitting 11 DNS runs ($\chi_\infty=0.548\pm 0.039$, $Rm_0=118.5\pm 11.5$) |

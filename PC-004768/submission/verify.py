@@ -294,9 +294,27 @@ def run_pillar_1():
     print(f"\n  Comparison with Longo+26 (arXiv:2609.02533) 3D open-boundary RHD spine (v_j=0.8c, G0={G0_L26:.4f}):")
     print(f"    Exact Synge injection (rho=4.175e-28, T=1e11 K): w0={w0_L26:.4f} < G0 (heating regime), "
           f"L_j(10pc)={Lj_full10_L26:.3e} erg/s, f_kin0={100*fkin0_L26:.1f}%, f_int0={100*fint0_L26:.1f}%")
-    print("    NOTE: 1D closed-tube conservation traps 100% of dissipated energy inside the spine and")
-    print("    OVERSHOOTS (disagrees by ~2x with) Longo+26 Fig. 8's simulated spine f_int ~ 15-20%:")
-    f_lat_diag = 0.75  # ~75% of lost kinetic flux escapes laterally across r=8.4 pc in Longo+26 Fig. 8
+    # Exact Fig. 8 (arXiv:2609.02533, fluxes8.4pc.pdf, half-cylinder r <= 8.4 pc) spine-flux budget:
+    # t = 0.065 kyr: L_U = 1.721e42, L_Ek = 1.389e43 => L_spine0 = 1.561e43 erg/s (f_int0 = 11.0%)
+    # Late-time mean (t = 11.0-12.45 kyr): L_U = 2.304e42 (+33.9%), L_Ek = 1.130e43 (-18.6%),
+    #   L_spine = 1.361e43 erg/s (-12.83% drop; L_U/L_spine0 = 14.8%, L_U/L_spine = 16.9%;
+    #   peak L_U = 2.642e42 at t=9.39 kyr gives 16.9%/17.1%, matching Sec. 3.2's ~15-20%).
+    LU0_fig8, LEk0_fig8 = 1.7211e42, 1.3890e43
+    LU_late_fig8, LEk_late_fig8 = 2.3043e42, 1.1304e43
+    Lsp0_fig8 = LU0_fig8 + LEk0_fig8
+    Lsp_late_fig8 = LU_late_fig8 + LEk_late_fig8
+    delta_lat_fig8 = (Lsp0_fig8 - Lsp_late_fig8) / Lsp0_fig8       # 0.1283 (12.83% spine flux drop)
+    dLEk_fig8_frac = (LEk0_fig8 - LEk_late_fig8) / Lsp0_fig8       # 0.1656 (16.56% of L_spine0)
+    f_lat_sim_own = delta_lat_fig8 / dLEk_fig8_frac                # 0.7745 inside Fig. 8 itself
+    print(f"    Fig. 8 spine budget (r<=8.4 pc half-cyl): L_spine drops {Lsp0_fig8:.3e} -> {Lsp_late_fig8:.3e} erg/s "
+          f"(-{100*delta_lat_fig8:.2f}%);")
+    print(f"      sim dL_Ek/L_Ek0 = {-100*(LEk0_fig8-LEk_late_fig8)/LEk0_fig8:+.1f}% "
+          f"(-{100*dLEk_fig8_frac:.2f}% of L_spine0), sim dL_spine/dL_Ek = {f_lat_sim_own:.3f}, "
+          f"sim L_U/L_spine = {100*LU_late_fig8/Lsp_late_fig8:.1f}% ({100*LU_late_fig8/Lsp0_fig8:.1f}% of L_spine0).")
+    print("    NOTE: 1D closed-tube conservation traps 100% of dissipated energy and OVERSHOOTS sim 15-20% by ~2x.")
+    print("    Zero-parameter open-spine subtraction (using Fig. 8's 12.83% spine flux drop, NO hand-set f_lat):")
+    f_lat_implied_vals = []
+    f_int_sub0_vals = []
     for chi_L in [0.25, 0.50]:
         Lam_L = chi_L * Lam0_L26
         b_L = P0_L26 / (1.0 + Lam0_L26 + Lam_L)
@@ -305,12 +323,23 @@ def run_pillar_1():
         fkin_L = (Lam0_L26 + Lam_L) * (G_L - 1.0)
         fint_L = (Lam0_L26 + Lam_L) * G_L * (w_L - 1.0)
         assert abs(fkin_L + fint_L - 1.0) < 1e-14
-        dkin_pct = 100.0 * (fkin_L - fkin0_L26) / fkin0_L26
-        fint_open = fint0_L26 + (1.0 - f_lat_diag) * (fkin0_L26 - fkin_L)
+        dfkin_L = fkin0_L26 - fkin_L
+        dkin_pct = -100.0 * dfkin_L / fkin0_L26
+        f_lat_1D = delta_lat_fig8 / dfkin_L
+        fint_sub0 = fint_L - delta_lat_fig8
+        fint_sub_red = fint_sub0 / (1.0 - delta_lat_fig8)
+        f_lat_implied_vals.append(f_lat_1D)
+        f_int_sub0_vals.append(fint_sub0)
         print(f"    chi={chi_L:.2f}: b={b_L:.3f}, G={G_L:.3f}, w={w_L:.3f}, "
-              f"dL_kin/L_kin0={dkin_pct:+.1f}%, closed-tube f_int={100*fint_L:.1f}% "
-              f"(overshoots sim 15-20%; open-spine diagnostic f_lat=0.75 -> {100*fint_open:.1f}%)")
-        assert fint_L > 0.30  # Explicitly confirms closed-tube overshoot over 15-20%
+              f"dL_kin/L_kin0={dkin_pct:+.1f}% (|df_kin|={100*dfkin_L:.1f}% of L_j0), "
+              f"closed-tube f_int={100*fint_L:.1f}%;")
+        print(f"      Fig. 8 drop / |df_kin| => implied f_lat={f_lat_1D:.3f}, "
+              f"residual f_int={100*fint_sub0:.1f}% of L_j0 ({100*fint_sub_red:.1f}% of reduced L_spine) — STILL > 15-20%!")
+        assert fint_L > 0.30
+    assert 0.58 < f_lat_implied_vals[0] < 0.62 and 0.38 < f_lat_implied_vals[1] < 0.42
+    assert 0.21 < f_int_sub0_vals[0] < 0.23 and 0.31 < f_int_sub0_vals[1] < 0.34
+    print("    => Cause of remaining mismatch (21.6%-32.5% vs sim 15%-20%) is NOT closed in 1D and is stated as a HYPOTHESIS")
+    print("       (lateral escape across r=8.4 pc + incomplete 3D transverse mixing + non-zero shear inflow momentum).")
 
     # Also log previous rounded-spine check (w0=1.039 from Mdot0=3.5e-4, Lj=1.45e43) for CHANGES.md traceability:
     Lam0_rnd = (3.5e-4 * M_SUN / YR_SEC) * C_LIGHT**2 / 1.45e43
@@ -501,8 +530,8 @@ def run_pillar_1():
     assert np.isnan(z09_record[(0.5, 43.0)][0])                   # > 2000 pc vs Fichet+26 ~500-570 pc
     assert abs(z09_record[(0.5, 43.0)][1] - 0.9366) < 0.001
 
-    # Sweep r_cs at L_j = 10^43 erg/s to locate the 1D ODE transition cliff vs Fichet+26 Fig. 3 right (370-450 pc):
-    print("\n  1D Bennett ODE r_cs cliff at L_j = 10^43 erg/s (vs Fichet+26 Fig. 3 right cliff at 370-450 pc):")
+    # Sweep r_cs at L_j = 10^43 erg/s to locate the 1D ODE transition cliff vs Fichet+26 Fig. 3 right (344-450 pc):
+    print("\n  1D Bennett ODE r_cs cliff at L_j = 10^43 erg/s (vs Fichet+26 Fig. 3 right cliff at 344-450 pc):")
     for rcs_s in [0.50, 0.60, 0.65, 0.70, 1.00, 1.50]:
         _, z09_s, be_s, Ge_s, _, Re_s, _, _, _ = integrate_rmhd_jet(1e43, rcs_kpc=rcs_s)
         zs_str = f"{z09_s:7.1f} pc" if np.isfinite(z09_s) else " >2000.0 pc"
@@ -529,9 +558,10 @@ def run_pillar_1():
         logL_crit = 0.5 * (lo + hi)
         print(f"  1D ODE critical power (z(0.9c)=2 kpc, r_cs={rcs:.1f} kpc): "
               f"L_j,crit^* = {10**logL_crit:.2e} erg/s (log10 = {logL_crit:.3f}; "
-              f"vs Fichet+26 Fig. 3: ~1.2e43 / ~2.3e43, text <= 3e43)")
+              f"vs Fichet+26 Fig. 3 left: ~1.24e43 [r_cs=0.5] / ~2.3-3.3e43 [r_cs=1.0], text <= 3e43)")
 
-    # Physical diagnosis of the ~2x disagreement with Fichet+26 / Angles-Castillo+21:
+    # Partial sensitivity checks on the ~1.8-2x disagreement with Fichet+26 / Angles-Castillo+21
+    # (NOTE: None of these 1D checks closes the gap at both r_cs = 1.0 and 0.5 kpc; cause remains UNRESOLVED in 1D!)
     # (1) Exact quadrature of sech((r/R_j)^8) radial shear layer up to f=0.5 (Angles-Castillo+21 Sec. 2.2.1 & 3.1):
     r_half = (math.acosh(2.0)) ** (1.0 / 8.0)
     r_grid = np.linspace(0.0, r_half, 10000)
@@ -541,29 +571,122 @@ def run_pillar_1():
     Gr_prof = 1.0 / np.sqrt(1.0 - vr_prof ** 2)
     G_vol_mean = float(np.trapezoid(Gr_prof * 2.0 * r_grid, r_grid) / (r_half ** 2))
     P_shear_ratio = float(np.trapezoid(f_prof * (Gr_prof ** 2) * vr_prof * 2.0 * r_grid, r_grid) / (36.0 * b6))
-    # (2) Sensitivity check at sheared effective power P_shear_ratio * 1e43 & G_vol_mean:
-    _, z09_sh_10, _, _, _, _, _, _, _ = integrate_rmhd_jet(P_shear_ratio * 1e43, Gamma0=G_vol_mean, rcs_kpc=1.0)
-    _, z09_sh_05, _, _, _, _, _, _, _ = integrate_rmhd_jet(P_shear_ratio * 1e43, Gamma0=G_vol_mean, rcs_kpc=0.5)
-    # (3) Ultra-relativistic minimum top-hat power at fixed Pa0=1e-7, Bz0=0.87 mG, R0=1 pc, G0=6:
+    # (2) Partial sensitivity run at sheared effective power P_shear_ratio * 1e43 & G_vol_mean (fixed Pa0, w0):
+    R0_sh_10, z09_sh_10, _, _, _, _, _, _, _ = integrate_rmhd_jet(P_shear_ratio * 1e43, Gamma0=G_vol_mean, rcs_kpc=1.0)
+    R0_sh_05, z09_sh_05, _, _, _, _, _, _, _ = integrate_rmhd_jet(P_shear_ratio * 1e43, Gamma0=G_vol_mean, rcs_kpc=0.5)
+
+    # (3) Cross-section-integrated Komissarov+15 (arXiv:1504.07534) 1D(r,t) cylindrical conservation test (t=z/c,
+    #     conserved axial momentum int(S^z dA), PdV work -P_a dA/dt, self-similar int(B_phi dr)=const):
+    def integrate_q1d_komissarov(L_tot, rcs_kpc=1.0, Gamma0=6.0, w0=3.49, Bz0_mG=0.87, Bphi0_mG=0.87,
+                                 Pa0=1e-7, R0_pc=1.0, rc_kpc=1.2, Q0_gyrpc3=5e24, alpha=-1.095, z_max_kpc=2.0):
+        R0 = R0_pc * PC_CM
+        A0 = math.pi * R0 * R0
+        rc = rc_kpc * KPC_CM
+        rcs = rcs_kpc * KPC_CM
+        Q0 = Q0_gyrpc3 / (YR_SEC * PC_CM**3)
+        b0 = math.sqrt(1.0 - 1.0 / (Gamma0 * Gamma0))
+        Bz0, Bphi0 = Bz0_mG * 1e-3, Bphi0_mG * 1e-3
+        Phi_z, ABphi2 = Bz0 * A0, A0 * Bphi0**2
+        L_EM0 = A0 * (Bphi0**2 / (4.0 * math.pi)) * b0 * C_LIGHT
+        rho0 = (L_tot - L_EM0) / (A0 * w0 * C_LIGHT**2 * Gamma0**2 * b0 * C_LIGHT)
+        M_len0 = A0 * rho0 * Gamma0 * C_LIGHT**2
+        H_len0 = A0 * rho0 * w0 * C_LIGHT**2 * Gamma0**2 + Phi_z**2 / (4.0 * math.pi * A0) + (1.0 + b0**2) * ABphi2 / (8.0 * math.pi)
+        Sz_len0 = A0 * rho0 * w0 * C_LIGHT**2 * Gamma0**2 * b0 + b0 * ABphi2 / (4.0 * math.pi)
+
+        def solve_q1d(z, M_len, H_len):
+            Pa = Pa0 * (1.0 + (z / rc) ** 2) ** alpha
+
+            def eval_b(b):
+                G = 1.0 / math.sqrt(1.0 - b * b)
+                Mat_e = Sz_len0 / b - ABphi2 / (4.0 * math.pi)
+                if Mat_e <= 0.0:
+                    return np.nan, np.nan
+                w = Mat_e / (M_len * G)
+                if w <= 1.0:
+                    return np.nan, np.nan
+                KA = M_len * zeta_taub_mathews(w) / G
+                Av = (KA + math.sqrt(KA * KA + Pa * Phi_z**2 / (2.0 * math.pi))) / (2.0 * Pa)
+                H_pred = Mat_e + Phi_z**2 / (4.0 * math.pi * Av) + (1.0 + b * b) * ABphi2 / (8.0 * math.pi)
+                return H_pred - H_len, Av
+
+            grid = np.concatenate([1.0 - np.geomspace(1e-6, 0.2, 50), np.linspace(0.79, 0.1, 30)])
+            pb, pr = None, None
+            for bg in grid:
+                rg, _ = eval_b(float(bg))
+                if np.isfinite(rg):
+                    if pr is not None and pr * rg <= 0.0:
+                        b_sol = brentq(lambda x: eval_b(x)[0], float(bg), pb, xtol=1e-12)
+                        _, Av = eval_b(b_sol)
+                        return b_sol, Av
+                    pb, pr = float(bg), rg
+            return np.nan, np.nan
+
+        def rhs(z, y):
+            b, Av = solve_q1d(z, y[0], y[1])
+            if not np.isfinite(b):
+                return [0.0, 0.0]
+            dPa_dz = Pa0 * alpha * (1.0 + (z / rc) ** 2) ** (alpha - 1.0) * (2.0 * z / (rc * rc))
+            Q = Q0 * (1.0 + (z / rcs) ** 2) ** alpha
+            return [Q * Av * C_LIGHT, Q * Av * C_LIGHT + Av * dPa_dz]
+
+        def ev_v09(z, y):
+            b, _ = solve_q1d(z, y[0], y[1])
+            return (b - 0.9) if np.isfinite(b) else -1.0
+
+        ev_v09.terminal = True
+        ev_v09.direction = -1
+        sol = solve_ivp(rhs, [0.0, z_max_kpc * KPC_CM], [M_len0, H_len0],
+                        events=ev_v09, rtol=1e-7, atol=1e-10, max_step=20.0 * PC_CM)
+        z09 = sol.t_events[0][0] / PC_CM if len(sol.t_events[0]) > 0 else np.nan
+        be, _ = solve_q1d(sol.t[-1], sol.y[0, -1], sol.y[1, -1])
+        return z09, be
+
+    z09_k15_10, b_k15_10 = integrate_q1d_komissarov(1e43, rcs_kpc=1.0)
+    z09_k15_05, b_k15_05 = integrate_q1d_komissarov(1e43, rcs_kpc=0.5)
+
+    # (4) Choi & Wiita (2010) multi-species EOS check (AC21 Eq. 3): pure pair (kappa=0) vs mixed e-p at w=3.49
+    def zeta_choi_wiita(w, kappa):
+        d = 2.0 - kappa + kappa * MU_RATIO_H
+        return brentq(
+            lambda z: 2.5 * z + (2.0 - kappa) * math.sqrt(0.5625 * z * z + 1.0 / (d * d))
+            + kappa * math.sqrt(0.5625 * z * z + (MU_RATIO_H / d) ** 2) - w,
+            1e-12, 10.0 * w
+        )
+
+    kap_Xb70 = 2.0 * 0.70 / (MU_RATIO_H * 0.30 + 0.70)
+    zeta_cw_ratio_Xb70 = zeta_choi_wiita(3.49, kap_Xb70) / zeta_choi_wiita(3.49, 0.0)
+    zeta_cw_ratio_ep = zeta_choi_wiita(3.49, 1.0) / zeta_choi_wiita(3.49, 0.0)
+
+    # (5) Ultra-relativistic minimum top-hat power at fixed Pa0=1e-7, Bz0=0.87 mG, R0=1 pc, G0=6:
     A0_pc = math.pi * PC_CM ** 2
     pj0_fixed = 1e-7 - (0.87e-3) ** 2 / (8.0 * math.pi)
     L_EM0_fixed = A0_pc * ((0.87e-3) ** 2 / (4.0 * math.pi)) * b6 * C_LIGHT
     L_min_fixed_Pa = A0_pc * (4.0 * pj0_fixed * 36.0) * b6 * C_LIGHT + L_EM0_fixed
-    # (4) Direct comparison with Angles-Castillo+21 J4QC (rc=0.5 kpc, rcs=0.5 kpc, Q0=4.71e24, z=500 pc):
+    # (6) Direct comparison with Angles-Castillo+21 J4QC (rc=0.5 kpc, rcs=0.5 kpc, Q0=4.71e24, z=500 pc):
     _, _, _, G_J4QC, _, R_J4QC, _, _, _ = integrate_rmhd_jet(
         1e43, rc_kpc=0.5, rcs_kpc=0.5, Q0_gyrpc3=4.71e24, z_max_kpc=0.5
     )
 
-    print("\n  Physical diagnosis of 1D ODE vs quasi-1D radial RMHD disagreement (zero tuning):")
+    print("\n  Partial sensitivity checks on 1D ODE vs Fichet+26 (cause of ~1.8-2x gap UNRESOLVED in 1D):")
+    print("    Fichet+26 Fig. 3 exact points at L_j=1e43: Fig.3 right (dyn_rcs) gives 443 pc (r_cs=1.0) & 576 pc (0.5);")
+    print("      Fig.3 left (dyn_L) gives ~538 pc (1.0) & 851 pc (0.5); text summarizes ~500 pc.")
     print(f"    sech((r/R)^8) shear layer (f>=0.5, r_half={r_half:.4f} R_j): "
           f"<Gamma>_vol={G_vol_mean:.2f} (vs 6.00 axis), integrated power ratio = {100*P_shear_ratio:.1f}% of top-hat L_j")
-    print(f"    Sheared-power diagnostic (0.650e43, G0={G_vol_mean:.2f}): "
-          f"z(0.9c) = {z09_sh_10:.1f} pc (r_cs=1.0 kpc), {z09_sh_05:.1f} pc (r_cs=0.5 kpc)")
+    print(f"    Sheared-power partial check (0.650e43, G0={G_vol_mean:.2f}, R0={R0_sh_10:.3f} pc at fixed Pa0,w0): "
+          f"z(0.9c) = {z09_sh_10:.1f} pc (r_cs=1.0 kpc), {z09_sh_05:.1f} pc (r_cs=0.5 kpc — STILL >> 576 pc!)")
+    print(f"    Komissarov+15 1D(r,t) Bennett integral test (t=z/c, L=1e43): "
+          f"z(0.9c) = {z09_k15_10:.1f} pc (r_cs=1.0 kpc), >2000 pc (b={b_k15_05:.4f}, r_cs=0.5 kpc)")
+    print(f"    Choi-Wiita multi-species EOS at w=3.49: zeta(X_b=0.70)/zeta(pair)={zeta_cw_ratio_Xb70:.3f}, "
+          f"zeta(e-p)/zeta(pair)={zeta_cw_ratio_ep:.3f} (<1 => smaller A, longer z(0.9c))")
     print(f"    Fixed Pa0=1e-7, Bz=0.87mG, R0=1pc, G0=6 ultra-rel power floor: L_min = {L_min_fixed_Pa:.2e} erg/s")
     print(f"    AC21 J4QC (rc=rcs=0.5 kpc, Q0=4.71e24) at z=500 pc: 1D ODE R={R_J4QC:.2f} pc (Fig B3: ~2.2 pc), "
           f"G={G_J4QC:.2f} (Fig B1 sheared <gamma>: ~2.65 from ~4.75)")
+    print("    => Neither 1D sheared-power rescaling, Komissarov+15 t=z/c mapping, nor multi-species EOS closes the gap")
+    print("       at both r_cs=1.0 and 0.5 kpc; non-equilibrium 1D(r) RMHD PDE dynamics are not computed here (UNRESOLVED).")
     assert abs(P_shear_ratio - 0.6504) < 0.002 and abs(G_vol_mean - 4.336) < 0.01
     assert 500.0 < z09_sh_10 < 600.0 and 950.0 < z09_sh_05 < 1100.0
+    assert 930.0 < z09_k15_10 < 980.0 and np.isnan(z09_k15_05) and b_k15_05 > 0.93
+    assert zeta_cw_ratio_Xb70 < 0.90 and zeta_cw_ratio_ep < 0.94
 
 
 # =============================================================================
@@ -580,10 +703,18 @@ def dexter_synchrotron_ratios(p, nu_B_perp_over_nu, B_par_over_B_perp, ell_rel=1
                   * ((p + 2.0) * (p + 1.0)) / (p * (p + 7.0 / 3.0))
                   * (gamma_fn(p / 4.0 + 1.0 / 3.0) * gamma_fn(p / 4.0 + 2.0 / 3.0))
                   / (gamma_fn(p / 4.0 + 7.0 / 12.0) * gamma_fn(p / 4.0 - 1.0 / 12.0)))
+    # Exact absorption circular-polarization prefactor satisfies zeta_V(p) = eps_V(p+1)
+    # identically (from alpha^{ab}(p) propto int gamma^{-(p+1)} eta^{ab} dgamma), correcting
+    # the missing (p+2)/(p+1) factor in Dexter (2016, arXiv:1602.03184) Eq. for Ga_I(0):
     zeta_V_pref = ((4.0 / 3.0) * math.sqrt(3.0)
-                   * ((p + 3.0) / (p + 10.0 / 3.0))
+                   * (((p + 3.0) * (p + 2.0)) / ((p + 1.0) * (p + 10.0 / 3.0)))
                    * (gamma_fn(p / 4.0 + 7.0 / 12.0) * gamma_fn(p / 4.0 + 11.0 / 12.0))
                    / (gamma_fn(p / 4.0 + 5.0 / 6.0) * gamma_fn(p / 4.0 + 1.0 / 6.0)))
+    eps_V_p1 = ((4.0 / 3.0) * math.sqrt(3.0)
+                * (((p + 3.0) * (p + 2.0)) / ((p + 1.0) * (p + 10.0 / 3.0)))
+                * (gamma_fn((p + 1.0) / 4.0 + 1.0 / 3.0) * gamma_fn((p + 1.0) / 4.0 + 2.0 / 3.0))
+                / (gamma_fn((p + 1.0) / 4.0 + 7.0 / 12.0) * gamma_fn((p + 1.0) / 4.0 - 1.0 / 12.0)))
+    assert abs(zeta_V_pref - eps_V_p1) < 1e-14 and zeta_V_pref > eps_V_pref
     eps_V = ell_rel * eps_V_pref * math.sqrt(nu_B_perp_over_nu) * B_par_over_B_perp
     zeta_V = ell_rel * zeta_V_pref * math.sqrt(nu_B_perp_over_nu) * B_par_over_B_perp
     return eps_Q, eps_V, zeta_Q, zeta_V, eps_V_pref, zeta_V_pref

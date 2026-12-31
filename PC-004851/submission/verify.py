@@ -19,13 +19,22 @@ Verifies five core blocks:
   3. Thermally coupled dynamic thinning (Spitzer resistivity + flux-limited
      Braginskii parallel conduction) + 4-regime Fourier characteristic advection
      (generalizing Huang-Comisso-Bhattacharjee 2017 & Stanier et al. 2019), plus
-     regime-switching Tenerani & Shibata recursive cascades on all 6 Check-1
-     coronal benchmarks (2-3 steps for Tenerani, 3-6 steps for Shibata).
+     an apple-to-apple comparison of 4-regime collisional-kinetic vs. pure
+     resistive-MHD (rho_s = d_e = 0 in regime_IT_params) Tenerani & Shibata
+     recursive cascades under the SAME kinetic/super-Dreicer switch-on stopping
+     criterion across all 6 Check-1 coronal benchmarks (showing identical Tenerani
+     generation counts [2,3,3,2,2,2] with 4.5x-3.8e3x faster summed Alfven
+     collapse times, and Shibata counts [3,4,5,6,5,5] vs. [3,4,3,3,3,3] in pure
+     MHD), alongside the separate S_n <= 1e4 MHD stopping rule for clarity.
   4. Steady-state energy-conserving Collisional-Fermi Fokker-Planck solver
      (conservative log-energy Chang-Cooper discretization with Q_coll(T_th)=0):
      conservation, collisionless incomplete-gamma limit, two-term Kramers-Fermi
      barrier expansion, single-scale collisional obstruction, sensitivity to
-     (r_i/L, R_kin), and comparison vs. Yin et al. (2024) Table 2.
+     (r_i/L, R_kin), and comparison vs. Yin, Drake & Swisdak (2024,
+     arXiv:2407.10933 Table 3): both direct zero-parameter evaluation at the
+     paper's stated initial temperature T_0,e = 0.0625 m_i C_A0^2 (18-23% low
+     due to omitted macroscale E_par heating) and 1-parameter effective-T_in,e
+     fit consistency across guide fields.
   5. 1+1D multiscale inverse-cascade Collisional-Fermi Fokker-Planck PDE along
      self-similar plasmoid coalescence r(tau) = r_0 exp(tau), proving the sharp
      escape-vs-recapture bifurcation at b_g^crit = 1 and verifying grid
@@ -539,30 +548,42 @@ def run_dynamic_disruption(S0, rhos0_L, de_L, beta_e0, bg, eps_noise=1e-7,
     raise RuntimeError("Disruption not reached within t_max")
 
 
-def run_cascade_summary(name, L0, n, B0, bg, T_K, mode="Tenerani", use_composite=True):
+def run_cascade_summary(name, L0, n, B0, bg, T_K, mode="Tenerani", use_composite=True,
+                        pure_mhd_growth=False, stop_rule="switch_on", S_c=1e4):
+    """Run recursive plasmoid cascade under 4-regime kinetic or pure-MHD (rho_s=d_e=0) growth law."""
     p0 = coronal_plasma(L0, n, B0, bg, T_K)
     L_n = L0
     t_cum = 0.0
     regimes = []
-    for step in range(1, 12):
+    for step in range(1, 25):
         pn = coronal_plasma(L_n, n, B0, bg, T_K)
-        reg, eps, d_in, kmL, P_sc, P_de = regime_IT_params(L_n, pn["S"], pn["rho_s"], pn["de"], use_composite=use_composite)
+        rs_g = 0.0 if pure_mhd_growth else pn["rho_s"]
+        de_g = 0.0 if pure_mhd_growth else pn["de"]
+        reg, eps, d_in, kmL, P_sc, P_de = regime_IT_params(L_n, pn["S"], rs_g, de_g, use_composite=use_composite)
         a_n = eps * L_n
         E_ED = pn["a_D"] / a_n
         t_cum += pn["tau_A"]
         regimes.append(reg)
-        if a_n <= max(pn["a_D"], pn["rho_s"], pn["de"]):
+        if stop_rule == "switch_on":
+            done = (a_n <= max(pn["a_D"], pn["rho_s"], pn["de"]))
+        elif stop_rule == "Sc":
+            done = (pn["S"] <= S_c)
+        else:
+            raise ValueError(f"Unknown stop_rule: {stop_rule}")
+        if done:
             t_sec = t_cum - p0["tau_A"]
             return dict(
-                name=name, mode=mode, M_kin=step, path=" -> ".join(regimes),
-                a_final_cm=a_n, E_ED=E_ED, Kn_final=pn["Kn"],
+                name=name, mode=mode, pure_mhd_growth=pure_mhd_growth, stop_rule=stop_rule,
+                M_kin=step, path=" -> ".join(regimes),
+                a_final_cm=a_n, L_final_cm=L_n, S_final=pn["S"], de_cm=pn["de"],
+                E_ED=E_ED, Kn_final=pn["Kn"],
                 tau_A1=p0["tau_A"], t_casc_s=t_sec, t_casc_over_tauA1=t_sec / p0["tau_A"]
             )
         if mode == "Tenerani":
             def f_next(logL):
                 Lx = np.exp(logL)
                 Sx = pn["S"] * (Lx / L_n)
-                _, epsx, _, _, _, _ = regime_IT_params(Lx, Sx, pn["rho_s"], pn["de"], use_composite=use_composite)
+                _, epsx, _, _, _, _ = regime_IT_params(Lx, Sx, rs_g, de_g, use_composite=use_composite)
                 return epsx * Lx - d_in
             if f_next(np.log(d_in * 1.01)) * f_next(np.log(L_n)) < 0:
                 L_n = np.exp(brentq(f_next, np.log(d_in * 1.01), np.log(L_n)))
@@ -570,7 +591,7 @@ def run_cascade_summary(name, L0, n, B0, bg, T_K, mode="Tenerani", use_composite
                 L_n = d_in * 10.0
         else:
             L_n = np.pi * L_n / max(kmL, 2.0)
-    raise RuntimeError(f"Cascade did not reach kinetic switch-on for {name}")
+    raise RuntimeError(f"Cascade did not terminate for {name} (mode={mode}, stop_rule={stop_rule})")
 
 
 def verify_block3():
@@ -614,23 +635,55 @@ def verify_block3():
           f"(ad_4Rg/ad_MHD={ratio_ad:.3f}, grid_diff={100*conv_ad:.2f}%)")
     assert ratio_ad > 2.5 and conv_ad < 0.01
 
-    # 3c. Regime-Switching Fractal Cascades across ALL 6 Check-1 benchmarks in BOTH geometries
-    print("\n  Regime-Switching Coronal Cascades across ALL 6 Check-1 Benchmarks (Tenerani & Shibata):")
-    steps_by_mode = {"Tenerani": [], "Shibata": []}
+    # 3c. Apple-to-apple comparison: 4-regime kinetic vs. pure MHD (rho_s=d_e=0 in regime_IT_params)
+    #     under the EXACT SAME switch-on stopping criterion a_n <= max(a_D, rho_s, d_e)
+    print("\n  Apple-to-Apple Coronal Cascades under ONE Stopping Rule [a_n <= max(a_D, rho_s, d_e)]:")
+    print("  (4-regime collisional-kinetic vs. pure resistive MHD with rho_s=d_e=0 in regime_IT_params)")
+    steps_4reg = {"Tenerani": [], "Shibata": []}
+    steps_mhd = {"Tenerani": [], "Shibata": []}
+    speedups = {"Tenerani": [], "Shibata": []}
     for mode in ["Tenerani", "Shibata"]:
         print(f"  --- Geometry: {mode} ---")
         for nm, L, n, B0, bg, TK in CORONAL_BENCHMARKS:
-            c = run_cascade_summary(nm, L, n, B0, bg, TK, mode=mode, use_composite=True)
-            c_pw = run_cascade_summary(nm, L, n, B0, bg, TK, mode=mode, use_composite=False)
-            assert c["M_kin"] == c_pw["M_kin"]  # Exact step count invariance (composite vs piecewise)
-            steps_by_mode[mode].append(c["M_kin"])
-            print(f"    {c['name']:44s}: M={c['M_kin']} ({c['path']})")
-            print(f"      a_kin={c['a_final_cm']:5.1f}cm, E/E_D={c['E_ED']:4.2f}, Kn={c['Kn_final']:.1e}, tau_casc={c['t_casc_s']:.2e}s ({c['t_casc_over_tauA1']:.2e} tau_A1, tau_A1={c['tau_A1']:.2f}s)")
+            c = run_cascade_summary(nm, L, n, B0, bg, TK, mode=mode, use_composite=True, pure_mhd_growth=False)
+            c_pw = run_cascade_summary(nm, L, n, B0, bg, TK, mode=mode, use_composite=False, pure_mhd_growth=False)
+            cm = run_cascade_summary(nm, L, n, B0, bg, TK, mode=mode, use_composite=True, pure_mhd_growth=True)
+            cm_pw = run_cascade_summary(nm, L, n, B0, bg, TK, mode=mode, use_composite=False, pure_mhd_growth=True)
+            assert c["M_kin"] == c_pw["M_kin"]
+            assert cm["M_kin"] == cm_pw["M_kin"]
+            sp = cm["t_casc_s"] / c["t_casc_s"]
+            steps_4reg[mode].append(c["M_kin"])
+            steps_mhd[mode].append(cm["M_kin"])
+            speedups[mode].append(sp)
+            print(f"    {c['name']:44s}: M_4reg={c['M_kin']} vs M_MHD={cm['M_kin']} | "
+                  f"tau_4reg={c['t_casc_s']:.2e}s vs tau_MHD={cm['t_casc_s']:.2e}s (MHD/4reg={sp:7.2f}x)")
+            print(f"      4reg path: {c['path']} | a_kin={c['a_final_cm']:5.1f}cm, E/E_D={c['E_ED']:4.2f}, Kn={c['Kn_final']:.1e}, tau_4reg/tau_A1={c['t_casc_over_tauA1']:.2e}")
             assert c["t_casc_over_tauA1"] < 0.015
-    print(f"  Summary step counts (Check-1 order): Tenerani={steps_by_mode['Tenerani']} (range {min(steps_by_mode['Tenerani'])}-{max(steps_by_mode['Tenerani'])}), "
-          f"Shibata={steps_by_mode['Shibata']} (range {min(steps_by_mode['Shibata'])}-{max(steps_by_mode['Shibata'])})")
-    assert steps_by_mode["Tenerani"] == [2, 3, 3, 2, 2, 2]
-    assert steps_by_mode["Shibata"] == [3, 4, 5, 6, 5, 5]
+
+    print(f"  Same-stopping-rule step counts (Check-1 order):")
+    print(f"    Tenerani: 4-regime={steps_4reg['Tenerani']} vs pure-MHD={steps_mhd['Tenerani']} (identical counts; kinetic Alfven-time speedup {min(speedups['Tenerani']):.2f}x-{max(speedups['Tenerani']):.1f}x)")
+    print(f"    Shibata : 4-regime={steps_4reg['Shibata']} vs pure-MHD={steps_mhd['Shibata']} (pure MHD equal/fewer steps; tau_MHD/tau_4reg={min(speedups['Shibata']):.2f}x-{max(speedups['Shibata']):.2f}x)")
+    assert steps_4reg["Tenerani"] == [2, 3, 3, 2, 2, 2]
+    assert steps_mhd["Tenerani"] == [2, 3, 3, 2, 2, 2]
+    assert all(sp > 4.0 for sp in speedups["Tenerani"])
+    assert steps_4reg["Shibata"] == [3, 4, 5, 6, 5, 5]
+    assert steps_mhd["Shibata"] == [3, 4, 3, 3, 3, 3]
+    assert all(m_mhd <= m_4r for m_mhd, m_4r in zip(steps_mhd["Shibata"], steps_4reg["Shibata"]))
+
+    # Separate reference check: pure MHD continued down to S_n <= S_c = 1e4 (DIFFERENT stopping rule)
+    m_sc_ten = []
+    m_sc_shi = []
+    a_sc_all = []
+    for nm, L, n, B0, bg, TK in CORONAL_BENCHMARKS:
+        ct = run_cascade_summary(nm, L, n, B0, bg, TK, mode="Tenerani", pure_mhd_growth=True, stop_rule="Sc", S_c=1e4)
+        cs = run_cascade_summary(nm, L, n, B0, bg, TK, mode="Shibata", pure_mhd_growth=True, stop_rule="Sc", S_c=1e4)
+        m_sc_ten.append(ct["M_kin"])
+        m_sc_shi.append(cs["M_kin"])
+        a_sc_all.extend([ct["a_final_cm"], cs["a_final_cm"]])
+        assert ct["a_final_cm"] < ct["de_cm"] and cs["a_final_cm"] < cs["de_cm"]
+    print(f"  Different stopping rule (pure MHD down to S_n<=1e4, cf. Singh+19 5-13 steps at S1=1e12):")
+    print(f"    Tenerani={m_sc_ten}, Shibata={m_sc_shi} (reaches sub-kinetic a_fin={min(a_sc_all):.2e}-{max(a_sc_all):.2e} cm << d_e)")
+    assert m_sc_ten == [6, 6, 6, 6, 6, 6] and m_sc_shi == [10, 10, 10, 10, 10, 10]
     print("CHECK 3 PASSED.\n")
 
 
@@ -806,12 +859,36 @@ def verify_block4():
     print(f"  X8.2 sensitivity (r_i/L in [0.15,0.30], R_kin in [0.05,0.157]): W_cr,e in [{min(W_vals):.1f}, {max(W_vals):.1f}] keV")
     assert min(W_vals) > 55.0
 
-    # 4e. Invariant check against Yin, Drake, Swisdak (2024, 2407.10933 Table 2)
-    yin24 = [(0.25, 0.202, 3.3), (0.50, 0.158, 5.4), (0.75, 0.135, 8.8)]
-    T_in_e_list = [etot * ((dp - 2.0) / (dp - 1.0)) / 1.5 for _, etot, dp in yin24]
-    spread = (max(T_in_e_list) - min(T_in_e_list)) / np.mean(T_in_e_list)
-    print(f"  Yin+24 Table 2 invariant test: inferred T_in,e = {[round(x, 4) for x in T_in_e_list]} m_i C_A0^2 (spread={100*spread:.2f}%)")
-    assert spread < 0.07
+    # 4e. Comparison vs. Yin, Drake & Swisdak (2024, arXiv:2407.10933 Table 3):
+    #     (a) direct zero-parameter evaluation at stated initial T_0,e = 0.0625 m_i C_A0^2
+    #     (b) 1-parameter effective-temperature fit (matching each run by construction;
+    #         only consistency test is how close the three fitted T_in,e values are)
+    T0_yin = 0.0625  # stated initial isotropic temperature in Yin+24 Sec. 2 (in m_i C_A0^2)
+    yin24_tab3 = [
+        # (b_g, E_tot, T_th_downstream, delta_prime) from arXiv:2407.10933 Table 3 (electrons)
+        (0.25, 0.202, 0.086, 3.3),
+        (0.50, 0.158, 0.094, 5.4),
+        (0.75, 0.135, 0.087, 8.8),
+    ]
+    print("\n  Yin, Drake & Swisdak (2024, arXiv:2407.10933 Table 3, electrons) comparison:")
+    print(f"    (a) Direct Fermi-only invariant with stated initial T_0,e = {T0_yin:.4f} m_i C_A0^2 (omits macroscale E_par):")
+    direct_errs = []
+    T_fit_list = []
+    for bg, etot, t_th_pub, dp in yin24_tab3:
+        w_pred = 1.5 * T0_yin * ((dp - 1.0) / (dp - 2.0))
+        rel_err = (w_pred / etot) - 1.0
+        direct_errs.append(rel_err)
+        t_fit = etot * ((dp - 2.0) / (dp - 1.0)) / 1.5
+        T_fit_list.append(t_fit)
+        print(f"      bg={bg:.2f} (delta'={dp:.1f}): pred={w_pred:.4f} (~{w_pred:.3f}) vs Table 3={etot:.3f} ({100*rel_err:+.1f}%) | T_th(Tab.3)={t_th_pub:.3f}")
+    T_fit_mean = float(np.mean(T_fit_list))
+    spread = (max(T_fit_list) - min(T_fit_list)) / T_fit_mean
+    res_common = [(1.5 * T_fit_mean * ((dp - 1.0) / (dp - 2.0)) / etot - 1.0) * 100.0 for _, etot, _, dp in yin24_tab3]
+    print(f"    (b) Effective-T_in,e fit (energies matched by construction; consistency test = spread across b_g):")
+    print(f"      fitted T_in,e = {[round(x, 4) for x in T_fit_list]} m_i C_A0^2 (mean={T_fit_mean:.4f}, spread={100*spread:.2f}%)")
+    print(f"      single-parameter residuals using common T_in,e={T_fit_mean:.4f}: {[round(r, 2) for r in res_common]}%")
+    assert all(-0.24 < e < -0.17 for e in direct_errs)
+    assert spread < 0.07 and max(abs(r) for r in res_common) < 4.0
     print("CHECK 4 PASSED.\n")
 
 

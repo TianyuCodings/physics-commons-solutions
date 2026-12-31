@@ -1,8 +1,8 @@
 ==============================================================================
-PC-4924 VERIFICATION SUITE (REVISION 1)
+PC-4924 VERIFICATION SUITE (REVISION 2)
 ==============================================================================
 
-[PART 1] Elasticity, Ghosh Fig. 3c Extraction, B1g Self-Calibration & E_g Bounds
+[PART 1] Elasticity, Ghosh Fig. 3c Extraction, B1g Tension & E_g Bounds
 ------------------------------------------------------------------------------
 Compliance: E_100=160.14 GPa, nu_xy=0.5079, 1+nu_xy=1.5079, E_110=186.80 GPa
             alpha_d=0.00307, alpha_3=-0.00102, alpha_6=0.00763 GPa^-1
@@ -20,44 +20,61 @@ Independent Ghosh Fig. 3c B1g extraction (N=53 vector points):
   d2Tc/dexx2 [Fig. S6c]: +2.43+/-0.26 K/%^2 (printed c2=+0.0025 -> +2.47 K/%^2)
   d2Tc/d(eps_B1g)^2 [Fig. S6c]: +1.07+/-0.11 (free) to +1.42+/-0.15 K/%^2 (PZT-clamped)
 
-Predicted Fig. 2f dTc at nominal |eps_B1g|=0.112% & self-calibration alpha_eff:
-  Ghosh Fig. 3c: dTc=+40.5+/-1.8 mK (win [32.4,46.3]) -> alpha_eff <= 0.149+/-0.003 (win [0.139,0.167])
-  Watson Tab. I: dTc=+35.7+/-2.5 mK -> alpha_eff <= 0.159+/-0.006
-  Mattoni Fig.3: dTc=+6.7+/-0.7..+8.9+/-0.9 mK -> alpha_eff <= 0.318+/-0.017..0.366+/-0.020
-  Fig. 1d DIC extrap (0.00147 vs 0.007 %/100V): alpha_eff ~ 0.210
+Mattoni Fig. 1d/1e (Sample S4 DIC) & Fig. S2e (FEM) strain-transfer audit:
+  Fig. 1e measured DIC transfer (SRO/Piezo): 63.70% (295 K) -> 74.66% (40 K) [linear guide: 76.0% at 1 K]
+  Fig. 1d polynomial guides at T=1 K: Piezo=0.00152 vs SRO=0.00147 %/100V (ratio 96.7%; confirms 0.21 ratio was invalid)
+  Fig. S2e FEM top-surface transfer: 84.16% (t=30 um), 78.14% (t=40 um) [bulk avg 75-100%]
+  Fig. S3a/b capacitance bridge: C(40 K)=87.60 pF -> C(1-2 K)~66.8 pF; C*ratio = 2*Piezo_eps_xy to <1.5e-4 %/100V
 
-Reconciled Mattoni |g6| bounds (eta_tr=0, scaling by self-calibrated alpha_eff):
-  Nominal (alpha_eff = 1.00, conditional)     : slope-line |g6|<=0.30 K | grey-band |g6|<=0.54 K
-  Self-cal vs Fig. 3 free (alpha_eff = 0.366) : slope-line |g6|<=0.82 K | grey-band |g6|<=1.46 K
-  Self-cal vs Fig. 3 PZT  (alpha_eff = 0.318) : slope-line |g6|<=0.94 K | grey-band |g6|<=1.68 K
-  Fig. 1d DIC extrap      (alpha_eff = 0.210) : slope-line |g6|<=1.43 K | grey-band |g6|<=2.55 K
-  Self-cal vs Watson      (alpha_eff = 0.159) : slope-line |g6|<=1.89 K | grey-band |g6|<=3.37 K
-  Self-cal vs Ghosh       (alpha_eff = 0.149) : slope-line |g6|<=2.01 K | grey-band |g6|<=3.59 K
+Unresolved Fig. 2f quadratic-B1g tension (observed |dTc| <= 0.90 mK):
+  At 100% nominal (|eps_B1g|=0.112%):
+    Ghosh Fig. 3c : +40.5+/-1.8 mK (win [32.4,46.3]) -> 45.0x above 0.90 mK
+    Watson Tab. I : +35.7+/-2.5 mK -> 39.7x above 0.90 mK
+    Mattoni Fig.3 : +6.7+/-0.7..+8.9+/-0.9 mK -> 7.4x-9.9x above 0.90 mK
+  At 75% Fig.1e DIC (|eps_B1g|=0.084%):
+    Ghosh Fig. 3c : +22.8+/-1.0 mK (win [18.2,26.1]) -> 25.3x above 0.90 mK
+    Watson Tab. I : +20.1+/-1.4 mK -> 22.3x above 0.90 mK
+    Mattoni Fig.3 : +3.8+/-0.4..+5.0+/-0.5 mK -> 4.2x-5.5x above 0.90 mK
+  At 80% Fig.S2 FEM (|eps_B1g|=0.090%):
+    Ghosh Fig. 3c : +25.9+/-1.2 mK (win [20.7,29.6]) -> 28.8x above 0.90 mK
+    Watson Tab. I : +22.9+/-1.6 mK -> 25.4x above 0.90 mK
+    Mattoni Fig.3 : +4.3+/-0.5..+5.7+/-0.6 mK -> 4.8x-6.3x above 0.90 mK
+  Note: purely transfer-based explanation would require factor 0.15-0.37 (Ghosh 0.149, Watson 0.159, Fig.3 0.318-0.366),
+        directly in tension with Fig. 1e (75%) and Fig. S2 (~80%); hence transfer bound & rescaled |g6| are WITHDRAWN.
+
+Conditional Mattoni |g6| bounds (eta_tr=0; conditional on unresolved Fig. 2f B1g tension):
+  Nominal calibration (100%) : slope-line |g6|<=0.300 K | grey-band |g6|<=0.536 K
+  Fig. S2 FEM transfer (80%) : slope-line |g6|<=0.375 K | grey-band |g6|<=0.670 K
+  Fig. 1e DIC transfer (75%) : slope-line |g6|<=0.400 K | grey-band |g6|<=0.714 K
 
 Coupled E_g pre-strain-corrected bounds (eps_pre = 0.19% * eta_tr):
-  Slope-line (dTA=0.336, dTB=0.504 mK) [alpha_eff=1.00]:
+  Slope-line (dTA=0.336, dTB=0.504 mK) [100% nominal]:
     eta_tr=0.0: standalone (g4<=0.45 K, g6<=0.30 K) | +Jerz/Watson (g4<=0.45 K, g6<=0.30 K)
     eta_tr=0.5: standalone (g4<=0.87 K, g6<=0.73 K) | +Jerz/Watson (g4<=0.87 K, g6<=0.73 K)
     eta_tr=1.0: standalone (g4<=1.45 K, g6<=1.25 K) | +Jerz/Watson (g4<=1.45 K, g6<=1.25 K)
-  Grey-band  (dTA=0.600, dTB=0.900 mK) [alpha_eff=1.00]:
+  Grey-band  (dTA=0.600, dTB=0.900 mK) [100% nominal]:
     eta_tr=0.0: standalone (g4<=0.80 K, g6<=0.54 K) | +Jerz/Watson (g4<=0.80 K, g6<=0.54 K)
     eta_tr=0.5: standalone (g4<=1.56 K, g6<=1.30 K) | +Jerz/Watson (g4<=1.55 K, g6<=1.30 K)
     eta_tr=1.0: standalone (g4<=2.60 K, g6<=2.24 K) | +Jerz/Watson (g4<=2.05 K, g6<=1.30 K)
-  Self-cal alpha_eff=0.32 (Fig.3) (+Jerz/Watson, grey-band): eta=0.5 -> (g4<=4.86, g6<=1.30 K); eta=1.0 -> (g4<=6.40, g6<=1.30 K)
-  Self-cal alpha_eff=0.15 (Ghosh/Watson) (+Jerz/Watson, grey-band): eta=0.5 -> (g4<=10.37, g6<=1.30 K); eta=1.0 -> (g4<=11.00, g6<=1.30 K)
+  Slope-line (dTA=0.336, dTB=0.504 mK) [75% Fig.1e transfer]:
+    eta_tr=0.0: standalone (g4<=0.60 K, g6<=0.40 K) | +Jerz/Watson (g4<=0.60 K, g6<=0.40 K)
+    eta_tr=0.5: standalone (g4<=1.41 K, g6<=1.20 K) | +Jerz/Watson (g4<=1.41 K, g6<=1.20 K)
+    eta_tr=1.0: standalone (g4<=2.50 K, g6<=2.16 K) | +Jerz/Watson (g4<=1.97 K, g6<=1.30 K)
+  Grey-band  (dTA=0.600, dTB=0.900 mK) [75% Fig.1e transfer]:
+    eta_tr=0.0: standalone (g4<=1.07 K, g6<=0.71 K) | +Jerz/Watson (g4<=1.07 K, g6<=0.71 K)
+    eta_tr=0.5: standalone (g4<=2.52 K, g6<=2.14 K) | +Jerz/Watson (g4<=2.07 K, g6<=1.30 K)
+    eta_tr=1.0: standalone (g4<=4.46 K, g6<=3.86 K) | +Jerz/Watson (g4<=2.73 K, g6<=1.30 K)
 
-B2g-nematic max dc66: 751.4 Pa (Jerzembeck g6<1.30 K: 34x below Benhabib, 1525x below Ghosh); 1801 Pa (self-cal g6<=2.01 K: 14x / 637x); 40.0 Pa (cond. nom. g6<=0.30 K)
+B2g-nematic max dc66: 751.4 Pa (PRIMARY Jerzembeck g6<1.30 K: 34x below Benhabib, 1525x below Ghosh); 98.2 Pa (ECE g6<0.47 K); 71.1 Pa (cond. 75% g6<=0.40 K); 40.0 Pa (cond. nom. g6<=0.30 K)
 Exact E_g TRSB feasible (gamma, gamma') domain (Li 2021 r' < 0.05):
   PRIMARY Jerzembeck direct (g6<1.30 K), Benhabib 0.0257 MPa   : r<0.029215, |dT2/de6|>   44.5 K, gp<0.014608, Area=6.790e-04
   PRIMARY Jerzembeck direct (g6<1.30 K), Jerz 0.030 MPa        : r<0.025047, |dT2/de6|>   51.9 K, gp<0.012524, Area=5.822e-04
   PRIMARY Jerzembeck ECE    (g6<0.47 K), Jerz 0.030 MPa        : r<0.003274, |dT2/de6|>  143.6 K, gp<0.001637, Area=7.609e-05
   PRIMARY Jerzembeck direct (g6<1.30 K), Ghosh 1.146(164) MPa  : r<0.000656(0.000094), |dT2/de6|>  1983(283) K, Area=1.52e-05 +/- 2.18e-06
-  Self-cal Mattoni (ae=0.37, g6<=0.82 K), Benhabib 0.0257 MPa  : r<0.011585, |dT2/de6|>   70.7 K, gp<0.005793, Area=2.693e-04
-  Self-cal Mattoni (ae=0.15, g6<=2.01 K), Benhabib 0.0257 MPa  : r<0.070008, |dT2/de6|>   28.7 K, gp<0.035004, Area=1.627e-03
-  Self-cal Mattoni (ae=0.37, g6<=0.82 K), Ghosh 1.146(164) MPa : r<0.000260(0.000037), |dT2/de6|>  3149(450) K, Area=6.04e-06 +/- 8.63e-07
-  Self-cal Mattoni (ae=0.15, g6<=2.01 K), Ghosh 1.146(164) MPa : r<0.001571(0.000224), |dT2/de6|>  1281(183) K, Area=3.65e-05 +/- 5.22e-06
-  Conditional Mattoni nom (ae=1, g6<=0.30 K), Benhabib         : r<0.001556, |dT2/de6|>  192.8 K, gp<0.000778, Area=3.616e-05
-  Conditional Mattoni nom (ae=1, g6<=0.30 K), Ghosh 1.146 MPa  : r<0.000035(0.000005), |dT2/de6|>  8593(1228) K, Area=8.11e-07 +/- 1.16e-07
+  Cond. Mattoni 75% (eta=0, g6<=0.40 K), Benhabib 0.0257 MPa   : r<0.002766, |dT2/de6|>  144.6 K, gp<0.001383, Area=6.429e-05
+  Cond. Mattoni 75% (eta=0, g6<=0.40 K), Ghosh 1.146(164) MPa  : r<0.000062(0.000009), |dT2/de6|>  6445(921) K, Area=1.44e-06 +/- 2.06e-07
+  Cond. Mattoni nom (eta=0, g6<=0.30 K), Benhabib 0.0257 MPa   : r<0.001556, |dT2/de6|>  192.8 K, gp<0.000778, Area=3.616e-05
+  Cond. Mattoni nom (eta=0, g6<=0.30 K), Ghosh 1.146(164) MPa  : r<0.000035(0.000005), |dT2/de6|>  8593(1228) K, Area=8.11e-07 +/- 1.16e-07
 
 [PART 2] D4h All-Orders Mirror Obstruction & 3-Component s_pm + id GL Bounds
 ------------------------------------------------------------------------------
@@ -137,5 +154,5 @@ Hicks single-vortex calibration (z=1.6 um): peak=0.2516 Phi_0, FWHM=3.99 um
 Polar Kerr optical depth (1550 nm, R=0.60, |n|=3.0): n=1.250, k=2.727 -> delta_I=45.2 nm, delta_E=90.5 nm (LE-muSR surface magnetism: 10-70 nm)
 
 ==============================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY in 0.63 s.
+ALL ASSERTIONS PASSED SUCCESSFULLY in 0.74 s.
 ==============================================================================

@@ -54,34 +54,39 @@ CHECK 3: Dynamic Thinning + Spitzer Feedback & Regime-Switching Plasmoid Cascade
   X8.2 Flare (2.5 keV, Psc=3.92):    HCB17 td=8.7161, ad/L=1.1067e-06, kdL=2434
                                      4Reg  td=7.9869, ad/L=3.1682e-06, kdL=6030 (ad_4Rg/ad_MHD=2.863, grid_diff=0.05%)
 
-  Regime-Switching Coronal Cascades across ALL 6 Check-1 Benchmarks (Tenerani & Shibata):
+  Apple-to-Apple Coronal Cascades under ONE Stopping Rule [a_n <= max(a_D, rho_s, d_e)]:
+  (4-regime collisional-kinetic vs. pure resistive MHD with rho_s=d_e=0 in regime_IT_params)
   --- Geometry: Tenerani ---
-    Pucci+17 Corona (1 MK, 100G, bg=1.0)        : M=2 (I:MHD -> IV:CL(de))
-      a_kin=130.8cm, E/E_D=4.97, Kn=4.9e+02, tau_casc=2.47e-05s (8.53e-06 tau_A1, tau_A1=2.90s)
-    Uzdensky+16 Pre-Flare (1 MK, 100G, bg=0.3)  : M=3 (I:MHD -> III:CL(rho_s+de) -> III:CL(rho_s+de))
-      a_kin= 12.0cm, E/E_D=5.42, Kn=1.7e+04, tau_casc=5.21e-04s (1.14e-04 tau_A1, tau_A1=4.58s)
-    Ji+11 Corona (200 eV, BR=20G, bg=10)        : M=3 (I:MHD -> IV:CL(de) -> IV:CL(de))
-      a_kin= 16.8cm, E/E_D=5.08, Kn=1.2e+06, tau_casc=7.73e-05s (1.07e-05 tau_A1, tau_A1=7.25s)
-    Da+26 Hot-Onset (12 MK, 60G, bg=0.8)        : M=2 (I:MHD -> III:CL(rho_s+de))
-      a_kin= 34.1cm, E/E_D=0.33, Kn=4.1e+05, tau_casc=2.09e-06s (2.74e-07 tau_A1, tau_A1=7.64s)
-    Yin+24/Arnold+21 Core (20 MK, 60G, bg=0.25) : M=2 (II:SC(rho_s) -> III:CL(rho_s+de))
-      a_kin= 29.9cm, E/E_D=0.29, Kn=2.7e+06, tau_casc=8.75e-07s (1.15e-07 tau_A1, tau_A1=7.64s)
-    X8.2 Sept 10 2017 (2.5 keV, 50G, bg=0.3)    : M=2 (II:SC(rho_s) -> III:CL(rho_s+de))
-      a_kin= 25.0cm, E/E_D=0.24, Kn=1.3e+07, tau_casc=4.31e-07s (4.70e-08 tau_A1, tau_A1=9.17s)
+    Pucci+17 Corona (1 MK, 100G, bg=1.0)        : M_4reg=2 vs M_MHD=2 | tau_4reg=2.47e-05s vs tau_MHD=9.39e-04s (MHD/4reg=  37.96x)
+      4reg path: I:MHD -> IV:CL(de) | a_kin=130.8cm, E/E_D=4.97, Kn=4.9e+02, tau_4reg/tau_A1=8.53e-06
+    Uzdensky+16 Pre-Flare (1 MK, 100G, bg=0.3)  : M_4reg=3 vs M_MHD=3 | tau_4reg=5.21e-04s vs tau_MHD=2.32e-03s (MHD/4reg=   4.46x)
+      4reg path: I:MHD -> III:CL(rho_s+de) -> III:CL(rho_s+de) | a_kin= 12.0cm, E/E_D=5.42, Kn=1.7e+04, tau_4reg/tau_A1=1.14e-04
+    Ji+11 Corona (200 eV, BR=20G, bg=10)        : M_4reg=3 vs M_MHD=3 | tau_4reg=7.73e-05s vs tau_MHD=3.09e-03s (MHD/4reg=  39.96x)
+      4reg path: I:MHD -> IV:CL(de) -> IV:CL(de) | a_kin= 16.8cm, E/E_D=5.08, Kn=1.2e+06, tau_4reg/tau_A1=1.07e-05
+    Da+26 Hot-Onset (12 MK, 60G, bg=0.8)        : M_4reg=2 vs M_MHD=2 | tau_4reg=2.09e-06s vs tau_MHD=1.79e-03s (MHD/4reg= 853.58x)
+      4reg path: I:MHD -> III:CL(rho_s+de) | a_kin= 34.1cm, E/E_D=0.33, Kn=4.1e+05, tau_4reg/tau_A1=2.74e-07
+    Yin+24/Arnold+21 Core (20 MK, 60G, bg=0.25) : M_4reg=2 vs M_MHD=2 | tau_4reg=8.75e-07s vs tau_MHD=1.49e-03s (MHD/4reg=1697.40x)
+      4reg path: II:SC(rho_s) -> III:CL(rho_s+de) | a_kin= 29.9cm, E/E_D=0.29, Kn=2.7e+06, tau_4reg/tau_A1=1.15e-07
+    X8.2 Sept 10 2017 (2.5 keV, 50G, bg=0.3)    : M_4reg=2 vs M_MHD=2 | tau_4reg=4.31e-07s vs tau_MHD=1.63e-03s (MHD/4reg=3782.77x)
+      4reg path: II:SC(rho_s) -> III:CL(rho_s+de) | a_kin= 25.0cm, E/E_D=0.24, Kn=1.3e+07, tau_4reg/tau_A1=4.70e-08
   --- Geometry: Shibata ---
-    Pucci+17 Corona (1 MK, 100G, bg=1.0)        : M=3 (I:MHD -> IV:CL(de) -> IV:CL(de))
-      a_kin=358.3cm, E/E_D=1.82, Kn=2.4e+01, tau_casc=2.03e-02s (7.00e-03 tau_A1, tau_A1=2.90s)
-    Uzdensky+16 Pre-Flare (1 MK, 100G, bg=0.3)  : M=4 (I:MHD -> I:MHD -> III:CL(rho_s+de) -> III:CL(rho_s+de))
-      a_kin= 52.2cm, E/E_D=1.25, Kn=2.1e+02, tau_casc=4.29e-02s (9.36e-03 tau_A1, tau_A1=4.58s)
-    Ji+11 Corona (200 eV, BR=20G, bg=10)        : M=5 (I:MHD -> IV:CL(de) -> IV:CL(de) -> IV:CL(de) -> IV:CL(de))
-      a_kin= 74.8cm, E/E_D=1.14, Kn=1.4e+04, tau_casc=6.14e-02s (8.46e-03 tau_A1, tau_A1=7.25s)
-    Da+26 Hot-Onset (12 MK, 60G, bg=0.8)        : M=6 (I:MHD -> III:CL(rho_s+de) -> III:CL(rho_s+de) -> III:CL(rho_s+de) -> III:CL(rho_s+de) -> III:CL(rho_s+de))
-      a_kin= 39.0cm, E/E_D=0.29, Kn=2.7e+05, tau_casc=5.52e-02s (7.23e-03 tau_A1, tau_A1=7.64s)
-    Yin+24/Arnold+21 Core (20 MK, 60G, bg=0.25) : M=5 (II:SC(rho_s) -> III:CL(rho_s+de) -> III:CL(rho_s+de) -> III:CL(rho_s+de) -> III:CL(rho_s+de))
-      a_kin= 58.9cm, E/E_D=0.15, Kn=3.5e+05, tau_casc=1.67e-02s (2.18e-03 tau_A1, tau_A1=7.64s)
-    X8.2 Sept 10 2017 (2.5 keV, 50G, bg=0.3)    : M=5 (II:SC(rho_s) -> III:CL(rho_s+de) -> III:CL(rho_s+de) -> III:CL(rho_s+de) -> III:CL(rho_s+de))
-      a_kin= 71.4cm, E/E_D=0.08, Kn=5.7e+05, tau_casc=2.24e-02s (2.44e-03 tau_A1, tau_A1=9.17s)
-  Summary step counts (Check-1 order): Tenerani=[2, 3, 3, 2, 2, 2] (range 2-3), Shibata=[3, 4, 5, 6, 5, 5] (range 3-6)
+    Pucci+17 Corona (1 MK, 100G, bg=1.0)        : M_4reg=3 vs M_MHD=3 | tau_4reg=2.03e-02s vs tau_MHD=2.00e-02s (MHD/4reg=   0.99x)
+      4reg path: I:MHD -> IV:CL(de) -> IV:CL(de) | a_kin=358.3cm, E/E_D=1.82, Kn=2.4e+01, tau_4reg/tau_A1=7.00e-03
+    Uzdensky+16 Pre-Flare (1 MK, 100G, bg=0.3)  : M_4reg=4 vs M_MHD=4 | tau_4reg=4.29e-02s vs tau_MHD=4.28e-02s (MHD/4reg=   1.00x)
+      4reg path: I:MHD -> I:MHD -> III:CL(rho_s+de) -> III:CL(rho_s+de) | a_kin= 52.2cm, E/E_D=1.25, Kn=2.1e+02, tau_4reg/tau_A1=9.36e-03
+    Ji+11 Corona (200 eV, BR=20G, bg=10)        : M_4reg=5 vs M_MHD=3 | tau_4reg=6.14e-02s vs tau_MHD=6.01e-02s (MHD/4reg=   0.98x)
+      4reg path: I:MHD -> IV:CL(de) -> IV:CL(de) -> IV:CL(de) -> IV:CL(de) | a_kin= 74.8cm, E/E_D=1.14, Kn=1.4e+04, tau_4reg/tau_A1=8.46e-03
+    Da+26 Hot-Onset (12 MK, 60G, bg=0.8)        : M_4reg=6 vs M_MHD=3 | tau_4reg=5.52e-02s vs tau_MHD=4.23e-02s (MHD/4reg=   0.77x)
+      4reg path: I:MHD -> III:CL(rho_s+de) -> III:CL(rho_s+de) -> III:CL(rho_s+de) -> III:CL(rho_s+de) -> III:CL(rho_s+de) | a_kin= 39.0cm, E/E_D=0.29, Kn=2.7e+05, tau_4reg/tau_A1=7.23e-03
+    Yin+24/Arnold+21 Core (20 MK, 60G, bg=0.25) : M_4reg=5 vs M_MHD=3 | tau_4reg=1.67e-02s vs tau_MHD=3.74e-02s (MHD/4reg=   2.24x)
+      4reg path: II:SC(rho_s) -> III:CL(rho_s+de) -> III:CL(rho_s+de) -> III:CL(rho_s+de) -> III:CL(rho_s+de) | a_kin= 58.9cm, E/E_D=0.15, Kn=3.5e+05, tau_4reg/tau_A1=2.18e-03
+    X8.2 Sept 10 2017 (2.5 keV, 50G, bg=0.3)    : M_4reg=5 vs M_MHD=3 | tau_4reg=2.24e-02s vs tau_MHD=4.22e-02s (MHD/4reg=   1.89x)
+      4reg path: II:SC(rho_s) -> III:CL(rho_s+de) -> III:CL(rho_s+de) -> III:CL(rho_s+de) -> III:CL(rho_s+de) | a_kin= 71.4cm, E/E_D=0.08, Kn=5.7e+05, tau_4reg/tau_A1=2.44e-03
+  Same-stopping-rule step counts (Check-1 order):
+    Tenerani: 4-regime=[2, 3, 3, 2, 2, 2] vs pure-MHD=[2, 3, 3, 2, 2, 2] (identical counts; kinetic Alfven-time speedup 4.46x-3782.8x)
+    Shibata : 4-regime=[3, 4, 5, 6, 5, 5] vs pure-MHD=[3, 4, 3, 3, 3, 3] (pure MHD equal/fewer steps; tau_MHD/tau_4reg=0.77x-2.24x)
+  Different stopping rule (pure MHD down to S_n<=1e4, cf. Singh+19 5-13 steps at S1=1e12):
+    Tenerani=[6, 6, 6, 6, 6, 6], Shibata=[10, 10, 10, 10, 10, 10] (reaches sub-kinetic a_fin=1.47e-04-6.67e-03 cm << d_e)
 CHECK 3 PASSED.
 
 ====================================================================================
@@ -112,7 +117,15 @@ CHECK 4: Energy-Conserving Collisional-Fermi FP, Kramers Barrier & Flare Benchma
     Da+26 Hot-Onset (n=1e10, B=60G, bg=0.80)       | T_th= 1.8keV | W_cr,e=151.8keV, W_cr,p=12.4keV | r_crit=    2.8km
     Yin+24 / X8.2 Core (n=1e10, B=50G, bg=0.25)    | T_th= 1.2keV | W_cr,e=105.8keV, W_cr,p= 8.6keV | r_crit=    2.8km
   X8.2 sensitivity (r_i/L in [0.15,0.30], R_kin in [0.05,0.157]): W_cr,e in [61.4, 209.1] keV
-  Yin+24 Table 2 invariant test: inferred T_in,e = [0.0761, 0.0814, 0.0785] m_i C_A0^2 (spread=6.71%)
+
+  Yin, Drake & Swisdak (2024, arXiv:2407.10933 Table 3, electrons) comparison:
+    (a) Direct Fermi-only invariant with stated initial T_0,e = 0.0625 m_i C_A0^2 (omits macroscale E_par):
+      bg=0.25 (delta'=3.3): pred=0.1659 (~0.166) vs Table 3=0.202 (-17.9%) | T_th(Tab.3)=0.086
+      bg=0.50 (delta'=5.4): pred=0.1213 (~0.121) vs Table 3=0.158 (-23.2%) | T_th(Tab.3)=0.094
+      bg=0.75 (delta'=8.8): pred=0.1075 (~0.108) vs Table 3=0.135 (-20.3%) | T_th(Tab.3)=0.087
+    (b) Effective-T_in,e fit (energies matched by construction; consistency test = spread across b_g):
+      fitted T_in,e = [0.0761, 0.0814, 0.0785] m_i C_A0^2 (mean=0.0787, spread=6.71%)
+      single-parameter residuals using common T_in,e=0.0787: [3.34, -3.36, 0.25]%
 CHECK 4 PASSED.
 
 ====================================================================================
@@ -137,5 +150,5 @@ CHECK 5: Co-Moving Inverse-Cascade Fokker-Planck PDE & Bifurcation at b_g^crit =
 CHECK 5 PASSED.
 
 ====================================================================================
-ALL 5 VERIFICATION BLOCKS PASSED CLEANLY in 21.27 s.
+ALL 5 VERIFICATION BLOCKS PASSED CLEANLY in 22.45 s.
 ====================================================================================

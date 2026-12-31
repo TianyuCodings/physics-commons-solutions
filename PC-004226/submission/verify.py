@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Self-Contained Offline Verification Script for Physics Commons Problem PC-004226 (Revision 2):
+Self-Contained Offline Verification Script for Physics Commons Problem PC-004226 (Revision Round 2):
   "Ion-cyclotron resonant heating below the solar Alfvén surface"
 
 Dependencies: Python 3 standard library + numpy + scipy ONLY. Zero network access.
@@ -11,20 +11,25 @@ Input files (bundled in same directory):
 
 Verifies:
   1. Cryptographic SHA-256 integrity of reduced dataset, provenance, and 114-file raw CDF manifest,
-     plus spacecraft-frame, quaternion rotation, unipolarity, M_A < 1, and Welch-vs-Morlet PSD checks.
-  2. Five analytical & synthetic self-tests (Stix tensor match, multi-ion energy conservation,
-     Santolik 3x3 SVD recovery, non-orthogonal 2x2 EM sheath Poynting recovery, Morlet Parseval PSD).
+     plus spacecraft-frame, quaternion rotation, unipolarity, M_A < 1, Welch-vs-Morlet PSD, and
+     complete 2x2 stochastic-heating schema checks.
+  2. Six analytical & synthetic self-tests (Stix tensor match, multi-ion energy conservation,
+     Santolik 3x3 SVD recovery, non-orthogonal 2x2 EM sheath Poynting recovery, Morlet Parseval PSD,
+     and 5-point increment stencil 1/sqrt(70) vs 1/sqrt(35) [Bowen+2025 Eq. 7] variance normalization).
   3. Complete deduplicated 17-independent-interval sub-Alfvénic survey (E8-E25) plus the nested
      E8_Ervin26 sub-window (excluded from all survey tallies) and E1_Bowen20b EM benchmark:
-     - Table 1: Spacecraft-frame kinematics, Santolik SVD obliquity, & direct EM Poynting flux
-     - Table 2: Non-parametric RBF, pure smoothed-L2, & bi-Maxwellian proton cyclotron heating
-                (with wave-power block-bootstrap 95% CIs explicitly distinguished from VDF-model spread),
-                P_lh_ex vs strict sigma_B > 0.7 spectra, FOV quality gating, & cascade/SH budgets
-     - Table 2b: Encounter 8 (Bowen+2025 / Ervin+2026) & E12_Gautam26 reconciliation audit
-     - Table 3: Multi-species (p + live SPAN-I SF0A He2+ + e) alpha cyclotron heating
-     - Table 4: Oblique KAW cascade budget & deduplicated 17-interval Gautam+2026 sigma_c-sigma_m fit
-     - Table 5: Multi-regime numerical convergence & exact smoothing-variation audit
-     - Table 6: Quantitative comparison against earlier submissions #10425 and #11924
+     - Table 1:  Spacecraft-frame kinematics, Santolik SVD obliquity, & direct EM Poynting flux
+     - Table 2:  Non-parametric RBF, pure smoothed-L2, & bi-Maxwellian proton cyclotron heating
+                 (with wave-power block-bootstrap 95% CIs explicitly distinguished from VDF-model spread),
+                 P_lh_ex vs strict sigma_B > 0.7 spectra, FOV quality gating, & cascade/SH budgets
+                 (both 1/sqrt(70) and 1/sqrt(35) SH evaluated on the SAME measured VDF at c1=0.75, c2=0.34)
+     - Table 2b: Encounter 8 (Bowen+2025 / Ervin+2026a) & E12_Gautam26 reconciliation audit
+     - Table 2c: Complete 2x2 stochastic-heating audit ({1/sqrt(70), 1/sqrt(35)} x {measured VDF,
+                 bi-Maxwellian VDF} at c1=0.75, c2=0.34 + non-intermittent RMS) vs cyclotron heating
+     - Table 3:  Multi-species (p + live SPAN-I SF0A He2+ + e) alpha cyclotron heating
+     - Table 4:  Oblique KAW cascade budget & deduplicated 17-interval Gautam+2026 sigma_c-sigma_m fit
+     - Table 5:  Multi-regime numerical convergence & exact smoothing-variation audit
+     - Table 6:  Quantitative comparison against earlier submission #11924 (round 0)
 """
 import os
 for _env_k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
@@ -54,7 +59,7 @@ ME = 9.1093837015e-31
 M_ALPHA = 3.97259969 * MP
 
 # Populated from pc4226_data_provenance.json and pinned after final reduction
-EXPECTED_DATASET_SHA256 = "8ef2234416491e1730b9bd9e79f45278902f02c14cb5124fb0c73441a99600f8"
+EXPECTED_DATASET_SHA256 = "96edecfc347da7e58f0be296e2245a01379fa1da5a0443ad4b872196144f073e"
 EXPECTED_MANIFEST_SHA256 = "55bc69078ab1d107a24e6a58402951aaef280cf897bf9dfc99cfaf13e01d61a5"
 
 # Reference numbers from earlier submission #11924 (for transparent old-vs-new audit)
@@ -848,6 +853,26 @@ def run_all_self_tests():
     assert abs(ratio_wn - 1.0) < 0.05
     print(f"  [PASS 2e] Morlet wavelet Parseval white-noise PSD calibration: got/expected = {ratio_wn:.4f} (within 5% of 1.0000)")
 
+    # 2f. 5-point increment stencil variance normalization: 1/sqrt(70) vs 1/sqrt(35) (Bowen+2025 Eq. 7)
+    # Stencil coefficients c = (1, -4, 6, -4, 1) satisfy sum(c_j^2) = 70.
+    # For white noise with variance sigma^2, a 2-point increment B(t+tau)-B(t) has variance 2*sigma^2.
+    # Dividing by sqrt(70) gives unit variance (sigma^2); dividing by sqrt(35) matches the 2-point increment variance (2*sigma^2).
+    x_wn = rng.standard_normal(200000)
+    lag = 10
+    d5_raw = (x_wn[4 * lag:] - 4.0 * x_wn[3 * lag:-lag] + 6.0 * x_wn[2 * lag:-2 * lag]
+              - 4.0 * x_wn[lag:-3 * lag] + x_wn[:-4 * lag])
+    d2_ref = x_wn[lag:] - x_wn[:-lag]
+    d5_70 = d5_raw / np.sqrt(70.0)
+    d5_35 = d5_raw / np.sqrt(35.0)
+    var_x = float(np.var(x_wn))
+    var_d2 = float(np.var(d2_ref))
+    r70_x = float(np.var(d5_70)) / var_x
+    r35_d2 = float(np.var(d5_35)) / var_d2
+    ratio_35_70 = float(np.sqrt(np.mean(d5_35**2) / np.mean(d5_70**2)))
+    assert abs(r70_x - 1.0) < 0.02 and abs(r35_d2 - 1.0) < 0.02 and abs(ratio_35_70 - np.sqrt(2.0)) < 1e-12
+    print(f"  [PASS 2f] 5-pt stencil (1,-4,6,-4,1): Var(d5/sqrt70)/Var(x)={r70_x:.4f}, "
+          f"Var(d5/sqrt35)/Var(d2)={r35_d2:.4f}, d5_35/d5_70={ratio_35_70:.6f} (=sqrt(2))")
+
 
 # =============================================================================
 # 4. MAIN VERIFICATION PIPELINE
@@ -905,10 +930,23 @@ def main():
     min_sub_all = min(r["frac_subalf"] for r in all_intervals)
     wm_ratios = [r["spec"]["welch_vs_morlet_at_pk"] for r in indep_intervals]
     assert max_ferr < 1e-3 and max_rerr < 1e-2 and min_pol >= 0.99 and max_ma < 0.95 and min_sub_indep >= 0.85 and min_sub_all >= 0.80
+    sh_req_keys = (
+        "Q_SH70_int_rbf_med", "Q_SH70_int_bm_med",
+        "Q_SH35_int_rbf_med", "Q_SH35_int_bm_med",
+        "Q_SH70_rms_rbf_med", "Q_SH70_rms_bm_med",
+        "Q_SH35_rms_rbf_med", "Q_SH35_rms_bm_med",
+    )
+    for r in all_intervals:
+        sh = r["sh_sc"]
+        for k in sh_req_keys:
+            assert k in sh and np.isfinite(sh[k]) and sh[k] > 0.0, f"Invalid {k} in {r['name']}"
+        assert sh["Q_SH35_int_rbf_med"] > sh["Q_SH70_int_rbf_med"], f"Expected SH35>SH70 (meas) in {r['name']}"
+        assert sh["Q_SH35_int_bm_med"] > sh["Q_SH70_int_bm_med"], f"Expected SH35>SH70 (bm) in {r['name']}"
     print(f"  Invariants:    max |V_rel-V_sc|/|V_sc| = {max_ferr:.2e}, max R_sc2rtn err = {max_rerr:.2e}")
     print(f"                 min unipolarity = {min_pol:.4f}, Sun-frame M_A in [{min(r['M_A_sun'] for r in indep_intervals):.3f}, {max(r['M_A_sun'] for r in indep_intervals):.3f}] (nested E8_Ervin26: {nested_intervals[0]['M_A_sun']:.3f})")
     print(f"                 inst M_A<1 in [{min_sub_indep*100:.1f}%, 100.0%] (17 indep; nested E8_Ervin26: {min_sub_all*100:.1f}%)")
     print(f"                 Morlet/Welch PSD ratio at f_pk (17 indep): [{min(wm_ratios):.2f}, {max(wm_ratios):.2f}] (median {np.median(wm_ratios):.2f})")
+    print(f"                 2x2 SH schema (c1=0.75, c2=0.34; 1/sqrt(70) & 1/sqrt(35) x meas & biMax): ALL 18 intervals verified")
 
     run_all_self_tests()
 
@@ -1079,16 +1117,17 @@ def main():
     print(f"  SVD Summary (17 independent): theta_kB in [{min(r['th_svd'] for r in indep_res):.1f}d, {max(r['th_svd'] for r in indep_res):.1f}d] (median {np.median([r['th_svd'] for r in indep_res]):.1f}d).")
 
     # --- TABLE 2 ---
-    print(f"\n[TABLE 2] Proton Cyclotron Heating, VDF-Model Sensitivity, FOV Gating, & Budget (NOTE: 95% CIs = wave-power sampling ONLY)")
-    print(f"  {'Name':14s} {'Al3':4s} {'Ac':4s} {'f160':4s} {'FOV':4s} | {'Q_rbf [95% wave CI]':25s} {'Q_s07':9s} {'Q_smL2':9s} {'Q_bm':9s} | {'Q/LT':6s} {'Q/vK':6s} {'SH70/L':6s} {'SH35/L':6s} | {'CB_brk':16s}")
+    print(f"\n[TABLE 2] Proton Cyclotron Heating, VDF-Model Sensitivity, FOV Gating, & Budget")
+    print(f"          (95% CIs = wave-power sampling ONLY; SH70m/L & SH35m/L = BOTH on measured VDF, c1=0.75, c2=0.34; full 2x2 SH in Table 2c)")
+    print(f"  {'Name':14s} {'Al3':4s} {'Ac':4s} {'f160':4s} {'FOV':4s} | {'Q_rbf [95% wave CI]':25s} {'Q_s07':9s} {'Q_smL2':9s} {'Q_bm':9s} | {'Q/LT':6s} {'Q/vK':6s} {'SH70m/L':7s} {'SH35m/L':7s} | {'CB_brk':16s}")
     n_pos_rb = 0; n_neg_rb = 0; n_all3_pos = 0; n_all3_neg = 0; n_clean_pos = 0; n_clean_all3_pos = 0
-    lowA_ind = []; clean_all3_let = []; clean_all3_vk = []; clean_all3_sh70 = []
+    lowA_ind = []; clean_all3_let = []; clean_all3_vk = []; clean_all3_sh70m = []; clean_all3_sh35m = []
     for grp_lbl, grp in [("INDEP", indep_res), ("NESTED", nested_res)]:
         if grp_lbl == "NESTED":
             print("  --- NESTED SUB-WINDOW (excluded from all tallies) ---")
         for r in grp:
             rc = r["rec"]; let = rc["cascade_pe"]["eps_LET_med"]; vk = rc["cascade_pe"]["eps_vK"]
-            sh70 = rc["sh_sc"]["Q_SH70_int_rbf_med"]; sh35 = rc["sh_sc"]["Q_SH35_int_bm_med"]
+            sh70m = rc["sh_sc"]["Q_SH70_int_rbf_med"]; sh35m = rc["sh_sc"]["Q_SH35_int_rbf_med"]
             ci = r["q_rb_ci"]; vs = r["vs"]
             sig = "*" if ci[0] > 0 else ("-" if ci[1] < 0 else " ")
             all3_p = (r["q_rb"] > 0 and ci[0] > 0 and r["q_sm"] > 0 and r["q_bm"] > 0)
@@ -1105,40 +1144,50 @@ def main():
                         n_clean_all3_pos += 1
                         clean_all3_let.append(r["q_rb"] / let)
                         clean_all3_vk.append(r["q_rb"] / vk)
-                        clean_all3_sh70.append(sh70 / let)
+                        clean_all3_sh70m.append(sh70m / let)
+                        clean_all3_sh35m.append(sh35m / let)
                 if rc["A_l3_med"] < 1.85:
                     lowA_ind.append(r)
             cb_s = f"{'YES' if vs['bipolar'] else 'no ':3s}({vs['v_cool']:+4.0f}/{vs['v_heat']:+4.0f})" if np.isfinite(vs["v_cool"]) else f"no (  --/{vs['v_heat']:+4.0f})"
             print(f"  {rc['name']:14s} {rc['A_l3_med']:4.2f} {rc['vdf_fit']['A_core']:4.2f} {rc['fov160']:4.2f} {fov_tag:4s} | "
                   f"{sig}{r['q_rb']:+.2e}[{ci[0]:+.1e},{ci[1]:+.1e}] {r['q_s07']:+.2e} {r['q_sm']:+.2e} {r['q_bm']:+.2e} | "
-                  f"{r['q_rb']/let:+6.2f} {r['q_rb']/vk:+6.2f} {sh70/let:6.2f} {sh35/let:6.2f} | {cb_s}")
+                  f"{r['q_rb']/let:+6.2f} {r['q_rb']/vk:+6.2f} {sh70m/let:7.3f} {sh35m/let:7.2f} | {cb_s}")
     n_clean_tot = sum(1 for r in indep_res if r["rec"]["fov_quality"] == "good")
     n_lowA_all3 = sum(1 for r in lowA_ind if r["q_rb_ci"][0] > 0 and r["q_sm"] > 0 and r["q_bm"] > 0)
+    lowA_all_let = [r["q_rb"] / r["rec"]["cascade_pe"]["eps_LET_med"] for r in lowA_ind]
+    lowA_all_sh70m = [r["rec"]["sh_sc"]["Q_SH70_int_rbf_med"] / r["rec"]["cascade_pe"]["eps_LET_med"] for r in lowA_ind]
+    lowA_all_sh35m = [r["rec"]["sh_sc"]["Q_SH35_int_rbf_med"] / r["rec"]["cascade_pe"]["eps_LET_med"] for r in lowA_ind]
     lowA_let = [r["q_rb"] / r["rec"]["cascade_pe"]["eps_LET_med"] for r in lowA_ind if r["q_rb_ci"][0] > 0 and r["q_sm"] > 0 and r["q_bm"] > 0]
     lowA_vk = [r["q_rb"] / r["rec"]["cascade_pe"]["eps_vK"] for r in lowA_ind if r["q_rb_ci"][0] > 0 and r["q_sm"] > 0 and r["q_bm"] > 0]
-    lowA_sh = [r["rec"]["sh_sc"]["Q_SH70_int_rbf_med"] / r["rec"]["cascade_pe"]["eps_LET_med"] for r in lowA_ind if r["q_rb_ci"][0] > 0 and r["q_sm"] > 0 and r["q_bm"] > 0]
+    lowA_sh70m = [r["rec"]["sh_sc"]["Q_SH70_int_rbf_med"] / r["rec"]["cascade_pe"]["eps_LET_med"] for r in lowA_ind if r["q_rb_ci"][0] > 0 and r["q_sm"] > 0 and r["q_bm"] > 0]
+    lowA_sh35m = [r["rec"]["sh_sc"]["Q_SH35_int_rbf_med"] / r["rec"]["cascade_pe"]["eps_LET_med"] for r in lowA_ind if r["q_rb_ci"][0] > 0 and r["q_sm"] > 0 and r["q_bm"] > 0]
     print(f"  Proton Summary (17 independent): RBF wave-CI>0 on {n_pos_rb}/17, wave-CI<0 on {n_neg_rb}/17; "
           f"ALL-3 VDF models (RBF & smooth-L2 & biMax) agree >0 on {n_all3_pos}/17 and <0 on {n_all3_neg}/17.")
     print(f"  Clean-FOV subset ({n_clean_tot}/17): RBF wave-CI>0 on {n_clean_pos}/{n_clean_tot}, ALL-3 VDF models >0 on {n_clean_all3_pos}/{n_clean_tot} "
           f"(Q/LET in [{min(clean_all3_let):.2f}, {max(clean_all3_let):.2f}] med {np.median(clean_all3_let):.2f}; "
           f"Q/vK in [{min(clean_all3_vk):.2f}, {max(clean_all3_vk):.2f}] med {np.median(clean_all3_vk):.2f}; "
-          f"SH70/LET in [{min(clean_all3_sh70):.3f}, {max(clean_all3_sh70):.2f}] med {np.median(clean_all3_sh70):.2f}).")
-    print(f"  Low-A subset (A_l3<1.85, {len(lowA_ind)} independent streams): {n_lowA_all3}/{len(lowA_ind)} strictly >0 across ALL-3 VDF models "
-          f"(Q/LET in [{min(lowA_let):.2f}, {max(lowA_let):.2f}] med {np.median(lowA_let):.2f}, "
+          f"SH70m/LET med {np.median(clean_all3_sh70m):.3f}; SH35m/LET med {np.median(clean_all3_sh35m):.2f}).")
+    print(f"  Low-A subset (A_l3<1.85, {len(lowA_ind)} clean streams): ALL {len(lowA_ind)} have RBF wave-CI>0 "
+          f"(Q/LET in [{min(lowA_all_let):.2f}, {max(lowA_all_let):.2f}] med {np.median(lowA_all_let):.2f}; "
+          f"SH70m/LET med {np.median(lowA_all_sh70m):.3f}; SH35m/LET med {np.median(lowA_all_sh35m):.2f});")
+    print(f"    all-3-VDF-positive low-A ({n_lowA_all3}/{len(lowA_ind)}): Q/LET in [{min(lowA_let):.2f}, {max(lowA_let):.2f}] med {np.median(lowA_let):.2f}, "
           f"Q/vK in [{min(lowA_vk):.2f}, {max(lowA_vk):.2f}] med {np.median(lowA_vk):.2f}, "
-          f"SH70/LET in [{min(lowA_sh):.3f}, {max(lowA_sh):.2f}] med {np.median(lowA_sh):.2f}).")
+          f"SH70m/LET med {np.median(lowA_sh70m):.3f}, SH35m/LET med {np.median(lowA_sh35m):.2f}.")
 
     # --- TABLE 2b: E8 & E12_Gautam26 RECONCILIATION AUDIT ---
-    print(f"\n[TABLE 2b] Encounter 8 (Bowen+2025 / Ervin+2026) & E12_Gautam26 Reconciliation Audit")
+    print(f"\n[TABLE 2b] Encounter 8 (Bowen+2025 / Ervin+2026a) & E12_Gautam26 Reconciliation Audit")
     by_name = {r["rec"]["name"]: r for r in results}
     for nm in ("E8_Bowen25", "E8_Ervin26", "E12_Gautam26"):
         r = by_name[nm]; rc = r["rec"]; ref = ISSUE_11924_REF[nm]
-        let = rc["cascade_pe"]["eps_LET_med"]; sh70 = rc["sh_sc"]["Q_SH70_int_rbf_med"]; sh35 = rc["sh_sc"]["Q_SH35_int_bm_med"]
-        print(f"  {nm:12s}: fov160={rc['fov160']:.2f}, edge_phi0={rc['edge_phi0_frac_med']:.3f}, A_FOV={rc['A_FOV_med']:.2f} ({rc['fov_quality']})")
+        let = rc["cascade_pe"]["eps_LET_med"]
+        sh70m = rc["sh_sc"]["Q_SH70_int_rbf_med"]; sh70b = rc["sh_sc"]["Q_SH70_int_bm_med"]
+        sh35m = rc["sh_sc"]["Q_SH35_int_rbf_med"]; sh35b = rc["sh_sc"]["Q_SH35_int_bm_med"]
+        print(f"  {nm:12s}: fov160={rc['fov160']:.2f}, edge_phi0={rc['edge_phi0_frac_med']:.3f}, A_FOV_edge={rc['A_FOV_med']:.2f} ({rc['fov_quality']})")
         print(f"    #11924 -> New: Ac {ref['Ac']:.2f} -> {rc['vdf_fit']['A_core']:.2f} (L3={rc['A_l3_med']:.2f}, 2Dmom={rc['vdf_stats']['A_mom_2d']:.2f}); "
               f"Q_rbf {ref['Q_rb']:+.2e} -> {r['q_rb']:+.2e} (Q_bm {ref['Q_bm']:+.2e} -> {r['q_bm']:+.2e}, Q_smL2={r['q_sm']:+.2e})")
-        print(f"    Budget:   Q_rbf/LET={r['q_rb']/let:+.2f} (was {ref['Q_rb']/ref['LET']:+.2f}), Q_rbf/SH70={r['q_rb']/sh70:+.2f}, Q_rbf/SH35={r['q_rb']/sh35:+.2f} "
-              f"(LET={let:.2e}, SH70={sh70:.2e}, SH35={sh35:.2e} W/m3)")
+        print(f"    Budget:   Q_rbf/LET={r['q_rb']/let:+.2f} (was {ref['Q_rb']/ref['LET']:+.2f}); LET={let:.2e} W/m3")
+        print(f"    SH (c1=0.75, c2=0.34): 1/sqrt(70) meas={sh70m:.2e} ({sh70m/let:.2f} LET), biMax={sh70b:.2e} ({sh70b/let:.2f} LET) | "
+              f"1/sqrt(35) meas={sh35m:.2e} ({sh35m/let:.2f} LET), biMax={sh35b:.2e} ({sh35b/let:.2f} LET)")
         if rc.get("per_block_icw_56s"):
             pb = rc["per_block_icw_56s"]
             print(f"    55.92-s blocks (N={pb['n_blocks']}): A_1c_nz={pb['A_1c_nz_med']:.2f} IQR={np.round(pb['A_1c_nz_iqr'],2)}, "
@@ -1157,6 +1206,67 @@ def main():
         qs = cold_parallel_q_icw(fwav8, P8_s07, B0_8, vA8, Vpar8, vp_1d, vpa_1d, dfp_t, dfa_t)
         scan_str.append(f"A={A_sc:.2f}:{qs:+.2e}")
     print("    " + " | ".join(scan_str))
+
+    # --- TABLE 2c: COMPLETE 2x2 STOCHASTIC HEATING VS CYCLOTRON HEATING AUDIT ---
+    print(f"\n[TABLE 2c] Complete 2x2 Stochastic Heating Audit (ALL use c1=0.75, c2=0.34; 5-pt stencil 1/sqrt(70) vs 1/sqrt(35) [Bowen+2025 Eq. 7])")
+    print(f"  {'Name':14s} {'Al3':4s} {'FOV':4s} | {'Q_rb/L':6s} {'Q_bm/L':6s} | {'SH70m/L':7s} {'SH70b/L':7s} {'SH35m/L':7s} {'SH35b/L':7s} | {'35/70':5s} {'m/bm':4s} {'RMS35b/L':8s} | {'SH35m>Qrb':9s}")
+    for grp_lbl, grp in [("INDEP", indep_res), ("NESTED", nested_res)]:
+        if grp_lbl == "NESTED":
+            print("  --- NESTED SUB-WINDOW (excluded from all tallies) ---")
+        for r in grp:
+            rc = r["rec"]; let = rc["cascade_pe"]["eps_LET_med"]; sh = rc["sh_sc"]
+            s70m = sh["Q_SH70_int_rbf_med"] / let; s70b = sh["Q_SH70_int_bm_med"] / let
+            s35m = sh["Q_SH35_int_rbf_med"] / let; s35b = sh["Q_SH35_int_bm_med"] / let
+            rms35b = sh["Q_SH35_rms_bm_med"] / let
+            qrb_l = r["q_rb"] / let; qbm_l = r["q_bm"] / let
+            fov_tag = "good" if rc["fov_quality"] == "good" else "MARG"
+            gt_tag = "YES(Q>0)" if (s35m > qrb_l and r["q_rb"] > 0) else ("YES(Q<0)" if s35m > qrb_l else "no      ")
+            print(f"  {rc['name']:14s} {rc['A_l3_med']:4.2f} {fov_tag:4s} | {qrb_l:+6.2f} {qbm_l:+6.2f} | "
+                  f"{s70m:7.3f} {s70b:7.3f} {s35m:7.2f} {s35b:7.2f} | {s35m/s70m:5.2f} {s35m/s35b:4.2f} {rms35b:8.1e} | {gt_tag:9s}")
+
+    clean_res = [r for r in indep_res if r["rec"]["fov_quality"] == "good"]
+    clean_all3 = [r for r in clean_res if r["q_rb_ci"][0] > 0 and r["q_sm"] > 0 and r["q_bm"] > 0]
+    lowA_clean = [r for r in clean_res if r["rec"]["A_l3_med"] < 1.85]
+    lowA_all3 = [r for r in lowA_clean if r["q_rb_ci"][0] > 0 and r["q_sm"] > 0 and r["q_bm"] > 0]
+    highA_clean = [r for r in clean_res if r["rec"]["A_l3_med"] >= 1.85]
+
+    def _sh_subset_line(label, sub):
+        qrb = [r["q_rb"] / r["rec"]["cascade_pe"]["eps_LET_med"] for r in sub]
+        qbm = [r["q_bm"] / r["rec"]["cascade_pe"]["eps_LET_med"] for r in sub]
+        s70m = [r["rec"]["sh_sc"]["Q_SH70_int_rbf_med"] / r["rec"]["cascade_pe"]["eps_LET_med"] for r in sub]
+        s70b = [r["rec"]["sh_sc"]["Q_SH70_int_bm_med"] / r["rec"]["cascade_pe"]["eps_LET_med"] for r in sub]
+        s35m = [r["rec"]["sh_sc"]["Q_SH35_int_rbf_med"] / r["rec"]["cascade_pe"]["eps_LET_med"] for r in sub]
+        s35b = [r["rec"]["sh_sc"]["Q_SH35_int_bm_med"] / r["rec"]["cascade_pe"]["eps_LET_med"] for r in sub]
+        n35m_gt = sum(1 for a, b in zip(s35m, qrb) if a > b)
+        n35m_gt_pos = sum(1 for a, b in zip(s35m, qrb) if a > b and b > 0)
+        n35b_gt_rb = sum(1 for a, b in zip(s35b, qrb) if a > b)
+        n35b_gt_bm = sum(1 for a, b in zip(s35b, qbm) if a > b)
+        n70m_gt = sum(1 for a, b in zip(s70m, qrb) if a > b)
+        n70m_gt_pos = sum(1 for a, b in zip(s70m, qrb) if a > b and b > 0)
+        print(f"  {label:28s} (N={len(sub):2d}): med Qrb/L={np.median(qrb):+.2f} Qbm/L={np.median(qbm):+.2f} | "
+              f"SH70m={np.median(s70m):.3f} SH70b={np.median(s70b):.3f} SH35m={np.median(s35m):.2f} SH35b={np.median(s35b):.2f} | "
+              f"SH35m>Qrb:{n35m_gt}/{len(sub)}({n35m_gt_pos} Q>0) SH35b>Qrb:{n35b_gt_rb}/{len(sub)} SH35b>Qbm:{n35b_gt_bm}/{len(sub)} SH70m>Qrb:{n70m_gt}/{len(sub)}({n70m_gt_pos} Q>0)")
+        return dict(n35m_gt=n35m_gt, n35m_gt_pos=n35m_gt_pos, n35b_gt_rb=n35b_gt_rb, n70m_gt=n70m_gt,
+                    med_s35m=float(np.median(s35m)), med_s35b=float(np.median(s35b)),
+                    med_s70m=float(np.median(s70m)), med_s70b=float(np.median(s70b)), med_qrb=float(np.median(qrb)))
+
+    sh_sum_clean = _sh_subset_line("Clean-FOV all", clean_res)
+    _sh_subset_line("Clean-FOV all-3-VDF>0", clean_all3)
+    sh_sum_lowA = _sh_subset_line("Low-A clean (A_l3<1.85)", lowA_clean)
+    _sh_subset_line("Low-A all-3-VDF>0", lowA_all3)
+    sh_sum_highA = _sh_subset_line("High-A clean (A_l3>=1.85)", highA_clean)
+
+    fac_35_70_m = [r["rec"]["sh_sc"]["Q_SH35_int_rbf_med"] / r["rec"]["sh_sc"]["Q_SH70_int_rbf_med"] for r in clean_res]
+    fac_m_bm_35 = [r["rec"]["sh_sc"]["Q_SH35_int_rbf_med"] / r["rec"]["sh_sc"]["Q_SH35_int_bm_med"] for r in clean_res]
+    fac_m_bm_70 = [r["rec"]["sh_sc"]["Q_SH70_int_rbf_med"] / r["rec"]["sh_sc"]["Q_SH70_int_bm_med"] for r in clean_res]
+    rms35_clean = [r["rec"]["sh_sc"]["Q_SH35_rms_bm_med"] / r["rec"]["cascade_pe"]["eps_LET_med"] for r in clean_res]
+    print(f"  2x2 Sensitivity (15 clean): 1/sqrt(35) vs 1/sqrt(70) factor = [{min(fac_35_70_m):.2f}x, {max(fac_35_70_m):.2f}x] (med {np.median(fac_35_70_m):.2f}x); "
+          f"meas vs biMax VDF factor = [{min(fac_m_bm_35):.2f}x, {max(fac_m_bm_35):.2f}x] (med {np.median(fac_m_bm_35):.2f}x at 1/sqrt35; med {np.median(fac_m_bm_70):.2f}x at 1/sqrt70).")
+    print(f"  Non-intermittent RMS SH (1/sqrt(35), biMax, 15 clean): RMS35_bm/LET in [{min(rms35_clean):.1e}, {max(rms35_clean):.1e}] (med {np.median(rms35_clean):.1e}; << LET on 15/15).")
+    assert sh_sum_clean["n35m_gt"] == 10 and sh_sum_clean["n35m_gt_pos"] == 7
+    assert sh_sum_clean["n35b_gt_rb"] == 10
+    assert sh_sum_lowA["n35m_gt"] == 3 and sh_sum_lowA["n70m_gt"] == 0
+    assert sh_sum_highA["n35m_gt"] == 7
 
     # --- TABLE 3: MULTI-SPECIES ALPHA HEATING (17 INDEPENDENT) ---
     print(f"\n[TABLE 3] Multi-Species (p + Live SPAN-I SF0A He2+ + e) Alpha Cyclotron Heating (17 Independent Streams)")

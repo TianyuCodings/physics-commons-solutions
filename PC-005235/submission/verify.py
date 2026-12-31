@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """
-Self-contained verification script for Physics Commons problem PC-005235 (PC-5235, Issue #11948):
-Half-quantization and heat-carrier origin of the planar thermal Hall effect in alpha-RuCl3.
+Self-contained verification script for Physics Commons problem PC-005235 (PC-5235, Issue #11948, Revision Round 2):
+3D trigonal phonon-Hall-viscosity map (F_xzyz = -3.94 to +2.45 vs. 14.7x isotropic benchmark at r=2.41, eta_E1E1=0),
+Dhakal 2D two-error audit, and model-dependent constriction bounds in alpha-RuCl3.
 
+Builds on prior Physics Commons Issue #11561 ([PC-455]).
 Dependencies: Python 3 stdlib + numpy + scipy only (no network calls).
 Reproduces every analytical identity, numerical integral, group-theory decomposition,
-full 3D trigonal (C14 != 0, c13) phase map, 2D BEM / inhomogeneous FEM constriction bound,
-and quantitative comparison in SOLUTION.md and CHANGES.md.
+full 3D trigonal (C14 != 0, c13) phase map, 2D BEM / model-dependent inhomogeneous FEM
+constriction bound, and Xing et al. kinetic mean-free-path check in SOLUTION.md, README.md, and CHANGES.md.
 """
 
 import os
@@ -66,7 +68,7 @@ eta_Shragai_Bc = 3.0e-5                     # Pa s (B || c, 12 T, 2 K)
 eta_Shragai_55 = 1.3e-5                     # Pa s (55 deg from c toward b, peak above Bc=8.5 T, 2 K)
 
 print("=======================================================================")
-print("VERIFICATION SUITE FOR PC-005235 (alpha-RuCl3 PLANAR THERMAL HALL)")
+print("VERIFICATION SUITE FOR PC-005235 (Issue #11948, Revision Round 2)")
 print("=======================================================================")
 print("Fundamental scales:")
 print(f"  rho                 = {rho:.2f} kg/m^3")
@@ -166,7 +168,7 @@ def omega_z_qzs(k, D_fn, G_fn, eps_rel=1e-6):
 #  QZS Eq. (49) algebra correction is new here.)
 # =============================================================================
 print("\n-----------------------------------------------------------------------")
-print("SECTION 1: 3D ISOTROPIC QUANTUM KUBO THEOREM & QZS EQ. (49) CORRECTION")
+print("SECTION 1: 3D ISOTROPIC BENCHMARK (r=2.41, eta_E1E1=0) & QZS EQ. (49)")
 print("-----------------------------------------------------------------------")
 
 # 1a. Verify physical sign on constant Lorentz force G_xy = +omega_c > 0 (deflection -> -y => kappa_xy > 0)
@@ -256,9 +258,9 @@ assert abs(bf_E1E1 - 2.0 * F_tot_an) / (2.0 * F_tot_an) < 1e-8
 assert abs(bf_A1A2) < 1e-12
 assert abs(bf_qzs - qzs_corrected) / abs(qzs_corrected) < 1e-8
 
-print(f"  [PASS] Exact 3D isotropic theorem at r={r_test} (matches #11561 R_iso(1/r) to {abs(F_tot_an-R_iso_11561):.1e}):")
+print(f"  [PASS] 3D isotropic benchmark at r={r_test} with eta_E1E1=0 (matches #11561 R_iso(1/r) to {abs(F_tot_an-R_iso_11561):.1e}; NOT real trigonal alpha-RuCl3):")
 print(f"         F_iso^Berry(2.41) = {F_berry_an:+.8f},  F_iso^mono(2.41) = {F_mono_an:+.8f}")
-print(f"         F_iso^tot(2.41)   = {F_tot_an:+.8f}  (1/F = {1.0/F_tot_an:.2f}x below Shragai classical)")
+print(f"         F_iso^tot(2.41)   = {F_tot_an:+.8f}  (1/F = {1.0/F_tot_an:.2f}x below single-mode F=1; isotropic benchmark only at r=2.41, eta_E1E1=0)")
 print(f"         Brute-force xzyz  = {bf_xzyz:+.8f}  (rel_err = {abs(bf_xzyz - F_tot_an)/F_tot_an:.2e})")
 print(f"         Brute-force E1E1  = {bf_E1E1:+.8f}  (= 2*F_iso^tot, rel_err = {abs(bf_E1E1 - 2*F_tot_an)/(2*F_tot_an):.2e})")
 print(f"         Brute-force A1A2  = {bf_A1A2:+.2e}  (exact 0)")
@@ -554,18 +556,19 @@ def omega_z_trig_batch(k, p_n, eta_dim, mode='xzyz'):
         dGy[..., 0, 1] = -2.0 * eta_dim * ky; dGy[..., 1, 0] = +2.0 * eta_dim * ky
     ev, U = np.linalg.eigh(D)
     sq = np.sqrt(ev); isq = 1.0 / sq
-    Ds = np.einsum('...ik,...k,...jk->...ij', U, sq, U)
-    Dis = np.einsum('...ik,...k,...jk->...ij', U, isq, U)
+    Ut = U.swapaxes(-1, -2)
+    Ds = (U * sq[..., None, :]) @ Ut
+    Dis = (U * isq[..., None, :]) @ Ut
     Hs = np.zeros(k.shape[:-1] + (6, 6), dtype=complex)
     Hs[..., :3, 3:] = 1j * Ds; Hs[..., 3:, :3] = -1j * Ds; Hs[..., 3:, 3:] = 1j * G
     w, phi = np.linalg.eigh(Hs)
     phi_u = phi[..., :3, :]; phi_p = phi[..., 3:, :]
-    psi_u = np.einsum('...ij,...jk->...ik', Dis, phi_u)
+    psi_u = Dis @ phi_u
     bar_p = phi_p.conj().swapaxes(-1, -2)
-    Mx = -1j * np.einsum('...ij,...jk->...ik', dDx, psi_u) + 1j * np.einsum('...ij,...jk->...ik', dGx, phi_p)
-    My = -1j * np.einsum('...ij,...jk->...ik', dDy, psi_u) + 1j * np.einsum('...ij,...jk->...ik', dGy, phi_p)
-    Vx = np.einsum('...ij,...jk->...ik', bar_p, Mx)
-    Vy = np.einsum('...ij,...jk->...ik', bar_p, My)
+    Mx = -1j * (dDx @ psi_u) + 1j * (dGx @ phi_p)
+    My = -1j * (dDy @ psi_u) + 1j * (dGy @ phi_p)
+    Vx = bar_p @ Mx
+    Vy = bar_p @ My
     w_pos = w[..., 3:]
     dw = w_pos[..., :, None] - w[..., None, :]
     Vx_p = Vx[..., 3:, :]; Vy_p = Vy[..., 3:, :]
@@ -668,7 +671,7 @@ def build_composite_gl(knots, n_per_seg):
 _CONE_CACHE = {}
 
 def find_degeneracies_wedge(p_n):
-    """Automatically locate all acoustic band-touching axes (lambda_2 == lambda_1) in the 1/12th wedge."""
+    """Automatically locate all acoustic band-touching axes (TA1-TA2 and TA2-LA) in the 1/12th wedge."""
     key = tuple(round(float(x), 10) for x in p_n)
     if key in _CONE_CACHE:
         return _CONE_CACHE[key]
@@ -679,52 +682,63 @@ def find_degeneracies_wedge(p_n):
     TH, PH = np.meshgrid(ths, phs, indexing='ij')
     K = np.stack([np.sin(TH) * np.cos(PH), np.sin(TH) * np.sin(PH), np.cos(TH)], axis=-1)
     ev = np.linalg.eigvalsh(D_trig_batch(K, c11, c12, c13, c14, c33, c44))
-    gap = np.sqrt(ev[..., 1]) - np.sqrt(ev[..., 0])
-    seeds = [(0.0, np.pi / 2.0)]
-    # 2D local minima (skip i=0 since c-axis theta=0 is already seeded explicitly!)
-    for i in range(1, n_th):
-        for j in range(n_ph):
-            g0 = gap[i, j]
-            if g0 > 0.22:
-                continue
-            if g0 <= np.min(gap[max(0, i - 1):min(n_th, i + 2), max(0, j - 1):min(n_ph, j + 2)]) + 1e-12:
-                seeds.append((ths[i], phs[j]))
-    # Explicit 1D minima along mirror planes phi = pi/6 and phi = pi/2
-    for j_edge in (0, n_ph - 1):
-        g_line = gap[:, j_edge]
-        for i in range(1, n_th - 1):
-            if g_line[i] < 0.22 and g_line[i] <= g_line[i - 1] and g_line[i] <= g_line[i + 1]:
-                seeds.append((ths[i], phs[j_edge]))
-
-    def gap_uv(uv):
-        u, v = uv; r2 = u * u + v * v
-        if r2 >= 1.0:
-            return 10.0 + r2
-        e = np.linalg.eigvalsh(D_trig_batch(np.array([u, v, np.sqrt(1.0 - r2)]), c11, c12, c13, c14, c33, c44))
-        return float(np.sqrt(e[1]) - np.sqrt(e[0]))
+    # Fine 1D scan along both mirror planes phi = pi/6 and pi/2 (catches closely spaced mirror cones)
+    t_mir = np.linspace(0.0, np.pi / 2.0, 901)
+    ev_mirs = {}
+    for ph_val in (np.pi / 6.0, np.pi / 2.0):
+        Km = np.stack([np.sin(t_mir) * np.cos(ph_val), np.sin(t_mir) * np.sin(ph_val), np.cos(t_mir)], axis=-1)
+        ev_mirs[ph_val] = np.linalg.eigvalsh(D_trig_batch(Km, c11, c12, c13, c14, c33, c44))
 
     cones = []
-    for th_s, ph_s in seeds:
-        res = minimize(gap_uv, [np.sin(th_s) * np.cos(ph_s), np.sin(th_s) * np.sin(ph_s)],
-                       method='Nelder-Mead', options={'xatol': 1e-12, 'fatol': 1e-12, 'maxiter': 800})
-        if res.fun < 1e-6:
-            u, v = res.x
-            th_c = np.arcsin(min(1.0, np.hypot(u, v)))
-            ph_c = np.arctan2(v, u)
-            if th_c < 1e-7:
-                th_c, ph_c = 0.0, np.pi / 2.0
-            else:
-                ph_c = ((ph_c + np.pi / 6.0) % (2.0 * np.pi / 3.0)) - np.pi / 6.0
-                if ph_c < np.pi / 6.0 - 1e-9:
-                    ph_c = np.pi / 3.0 - ph_c
-                if ph_c > np.pi / 2.0 + 1e-9:
-                    ph_c = np.pi - ph_c
-            kc = np.array([np.sin(th_c) * np.cos(ph_c), np.sin(th_c) * np.sin(ph_c), np.cos(th_c)])
-            if not any(np.linalg.norm(kc - c[2]) < 1e-4 for c in cones):
-                mult = 1.0 if th_c < 1e-6 else (3.0 if (abs(ph_c - np.pi / 6.0) < 1e-4 or abs(ph_c - np.pi / 2.0) < 1e-4) else 6.0)
-                if abs(th_c - np.pi / 2.0) < 1e-5:
-                    mult *= 0.5
-                cones.append((th_c, ph_c, kc, mult, res.fun))
+    for bidx in (0, 1):  # bidx=0: TA1-TA2 (g10), bidx=1: TA2-LA (g21)
+        gap = np.sqrt(ev[..., bidx + 1]) - np.sqrt(ev[..., bidx])
+        seeds = [(0.0, np.pi / 2.0)] if bidx == 0 else []
+        # 2D local minima (skip i=0 since c-axis theta=0 is already seeded explicitly for TA1-TA2)
+        for i in range(1, n_th):
+            for j in range(n_ph):
+                g0 = gap[i, j]
+                if g0 > 0.22:
+                    continue
+                if g0 <= np.min(gap[max(0, i - 1):min(n_th, i + 2), max(0, j - 1):min(n_ph, j + 2)]) + 1e-12:
+                    seeds.append((ths[i], phs[j]))
+        # Fine 1D minima along mirror planes phi = pi/6 and phi = pi/2
+        for ph_val in (np.pi / 6.0, np.pi / 2.0):
+            g_line = np.sqrt(ev_mirs[ph_val][:, bidx + 1]) - np.sqrt(ev_mirs[ph_val][:, bidx])
+            for i in range(1, len(t_mir) - 1):
+                if g_line[i] < 0.22 and g_line[i] <= g_line[i - 1] and g_line[i] <= g_line[i + 1]:
+                    seeds.append((t_mir[i], ph_val))
+
+        def gap_uv(uv, b=bidx):
+            u, v = uv; r2 = u * u + v * v
+            if r2 >= 1.0:
+                return 10.0 + r2
+            e = np.linalg.eigvalsh(D_trig_batch(np.array([u, v, np.sqrt(1.0 - r2)]), c11, c12, c13, c14, c33, c44))
+            return float(np.sqrt(e[b + 1]) - np.sqrt(e[b]))
+
+        for th_s, ph_s in seeds:
+            u0 = np.sin(th_s) * np.cos(ph_s); v0 = np.sin(th_s) * np.sin(ph_s)
+            step = 0.004
+            init_simp = np.array([[u0, v0], [u0 + step, v0], [u0, v0 + step]])
+            res = minimize(gap_uv, [u0, v0], method='Nelder-Mead',
+                           options={'initial_simplex': init_simp, 'xatol': 1e-12, 'fatol': 1e-12, 'maxiter': 800})
+            if res.fun < 1e-6:
+                u, v = res.x
+                th_c = np.arcsin(min(1.0, np.hypot(u, v)))
+                ph_c = np.arctan2(v, u)
+                if th_c < 1e-7:
+                    th_c, ph_c = 0.0, np.pi / 2.0
+                else:
+                    ph_c = ((ph_c + np.pi / 6.0) % (2.0 * np.pi / 3.0)) - np.pi / 6.0
+                    if ph_c < np.pi / 6.0 - 1e-9:
+                        ph_c = np.pi / 3.0 - ph_c
+                    if ph_c > np.pi / 2.0 + 1e-9:
+                        ph_c = np.pi - ph_c
+                kc = np.array([np.sin(th_c) * np.cos(ph_c), np.sin(th_c) * np.sin(ph_c), np.cos(th_c)])
+                if not any(np.linalg.norm(kc - c[2]) < 1e-4 for c in cones):
+                    mult = 1.0 if th_c < 1e-6 else (3.0 if (abs(ph_c - np.pi / 6.0) < 1e-4 or abs(ph_c - np.pi / 2.0) < 1e-4) else 6.0)
+                    if abs(th_c - np.pi / 2.0) < 1e-5:
+                        mult *= 0.5
+                    cones.append((th_c, ph_c, kc, mult, res.fun))
     _CONE_CACHE[key] = cones
     return cones
 
@@ -786,10 +800,10 @@ def compute_3d_hex_kxy(c_SI_hex, T, eta_val, mode='xzyz'):
 _TRIG_VAL_CACHE = {}
 
 def compute_3d_trig_kxy(c_SI_hex, C14_GPa, T, eta_val, mode='xzyz',
-                        n_k=12, n_seg_th=6, n_seg_ph=5, n_u_cone=24, n_psi_cone=20, r_max_cap=0.14):
+                        n_k=12, n_seg_th=8, n_seg_ph=6, n_u_cone=24, n_psi_cone=24, n_psi_off=96, r_max_cap=0.14):
     """Exact k-by-k 3D trigonal (C14 != 0) Kubo integral via C^inf partition of unity on 1/12th wedge."""
     vkey = (tuple(round(float(x), 3) for x in c_SI_hex), round(float(C14_GPa), 6), round(float(T), 4),
-            round(float(eta_val), 12), mode, n_k, n_seg_th, n_seg_ph, n_u_cone, n_psi_cone, round(float(r_max_cap), 4))
+            round(float(eta_val), 12), mode, n_k, n_seg_th, n_seg_ph, n_u_cone, n_psi_cone, n_psi_off, round(float(r_max_cap), 4))
     if vkey in _TRIG_VAL_CACHE:
         return _TRIG_VAL_CACHE[vkey]
     if abs(C14_GPa) < 1e-12:
@@ -824,9 +838,10 @@ def compute_3d_trig_kxy(c_SI_hex, C14_GPa, T, eta_val, mode='xzyz',
                     orb.append(vv)
         all_c.extend(orb)
     all_c = np.array(all_c)
+    all_c_both = np.vstack([all_c, -all_c])
     fR = []
     for (_, _, kc, _, _) in cones:
-        dists = np.arccos(np.clip(all_c @ kc, -1.0, 1.0))
+        dists = np.arccos(np.clip(all_c_both @ kc, -1.0, 1.0))
         other = dists[dists > 1e-4]
         fR.append(min(r_max_cap, 0.44 * (np.min(other) if len(other) else np.pi / 2.0)))
     cR = []
@@ -842,12 +857,12 @@ def compute_3d_trig_kxy(c_SI_hex, C14_GPa, T, eta_val, mode='xzyz',
 
     thk = [0.0, np.pi / 2.0]; phk = [np.pi / 6.0, np.pi / 2.0]
     for i, (tc, pc, _, _, _) in enumerate(cones):
-        for off in [-fR[i], fR[i]]:
+        for off in [-fR[i], 0.0, fR[i]]:
             if 0.0 < tc + off < np.pi / 2.0:
                 thk.append(tc + off)
         if tc > 0.05:
             dp = min(0.25, fR[i] / np.sin(tc))
-            for off in [-dp, dp]:
+            for off in [-dp, 0.0, dp]:
                 if np.pi / 6.0 < pc + off < np.pi / 2.0:
                     phk.append(pc + off)
     ths, wths = build_composite_gl(thk, n_seg_th)
@@ -867,9 +882,10 @@ def compute_3d_trig_kxy(c_SI_hex, C14_GPa, T, eta_val, mode='xzyz',
     w2d = (((wths * np.sin(ths))[:, None] * wphs[None, :]) * wmask).ravel()[act]
 
     gl_u, gl_wu = np.polynomial.legendre.leggauss(n_u_cone)
-    psis = (np.arange(n_psi_cone) + 0.5) * (2.0 * np.pi / n_psi_cone)
-    dpsi = 2.0 * np.pi / n_psi_cone
-    cpsi = np.cos(psis)[None, :]; spsi = np.sin(psis)[None, :]
+    psi_cache = {}
+    for npsi in (n_psi_cone, n_psi_off):
+        ps = (np.arange(npsi) + 0.5) * (2.0 * np.pi / npsi)
+        psi_cache[npsi] = (np.cos(ps)[None, :], np.sin(ps)[None, :], 2.0 * np.pi / npsi)
 
     k1, wk1 = np.polynomial.legendre.leggauss(n_k // 2); k1 = 2.0 * (k1 + 1.0); wk1 *= 2.0
     k2, wk2 = np.polynomial.legendre.leggauss(n_k // 2); k2 = 4.0 + 10.0 * (k2 + 1.0); wk2 *= 10.0
@@ -879,6 +895,8 @@ def compute_3d_trig_kxy(c_SI_hex, C14_GPa, T, eta_val, mode='xzyz',
     for kv, wk in zip(kp, kw):
         tot_cones = 0.0
         for i, (tc, pc, kc, mult, _) in enumerate(cones):
+            npsi = n_psi_cone if tc < 1e-4 else n_psi_off
+            cpsi, spsi, dpsi = psi_cache[npsi]
             Rc = fR[i]
             e1 = np.cross([0.0, 0.0, 1.0], kc)
             e1 = e1 / np.linalg.norm(e1) if np.linalg.norm(e1) > 1e-6 else np.array([1.0, 0.0, 0.0])
@@ -892,7 +910,7 @@ def compute_3d_trig_kxy(c_SI_hex, C14_GPa, T, eta_val, mode='xzyz',
                      + (np.sin(rs)[:, None] * cpsi)[..., None] * e1[None, None, :]
                      + (np.sin(rs)[:, None] * spsi)[..., None] * e2[None, None, :])
             wb, Omb = omega_z_trig_batch(kv * n_hat.reshape(-1, 3), p_n, eta_dim, mode=mode)
-            fb = -np.sum(c2_fast(wb) * Omb, axis=-1).reshape(n_u_cone, n_psi_cone)
+            fb = -np.sum(c2_fast(wb) * Omb, axis=-1).reshape(n_u_cone, npsi)
             tot_cones += mult * np.sum((chis * np.sin(rs) * drs)[:, None] * fb) * dpsi
         wbg, Ombg = omega_z_trig_batch(kv * Nbg_act, p_n, eta_dim, mode=mode)
         fbg = -np.sum(c2_fast(wbg) * Ombg, axis=-1)
@@ -926,16 +944,24 @@ hau_025 = (hauspurg_base[0], hauspurg_base[1], 0.25 * hauspurg_base[2], hauspurg
 
 _, F_l0, _, _ = compute_3d_hex_kxy(leb_025, 2.0, eta_Shragai_Bc)
 _, F_l5_std, _, _ = compute_3d_trig_kxy(leb_025, 5.0, 2.0, eta_Shragai_Bc)
-_, F_l5_fin, _, _ = compute_3d_trig_kxy(leb_025, 5.0, 2.0, eta_Shragai_Bc, n_k=14, n_seg_th=10, n_seg_ph=8, n_u_cone=30, n_psi_cone=24, r_max_cap=0.10)
+_, F_l5_fin, _, _ = compute_3d_trig_kxy(leb_025, 5.0, 2.0, eta_Shragai_Bc, n_k=14, n_seg_th=12, n_seg_ph=10, n_u_cone=30, n_psi_cone=28, n_psi_off=144, r_max_cap=0.08)
 _, F_h0, _, _ = compute_3d_hex_kxy(hau_025, 2.0, eta_Shragai_Bc)
 _, F_h1_std, _, _ = compute_3d_trig_kxy(hau_025, 1.0, 2.0, eta_Shragai_Bc)
-_, F_h1_fin, _, _ = compute_3d_trig_kxy(hau_025, 1.0, 2.0, eta_Shragai_Bc, n_k=14, n_seg_th=10, n_seg_ph=8, n_u_cone=30, n_psi_cone=24, r_max_cap=0.10)
+_, F_h1_fin, _, _ = compute_3d_trig_kxy(hau_025, 1.0, 2.0, eta_Shragai_Bc, n_k=14, n_seg_th=12, n_seg_ph=10, n_u_cone=30, n_psi_cone=28, n_psi_off=144, r_max_cap=0.08)
+_, F_h5_std, _, _ = compute_3d_trig_kxy(hau_025, 5.0, 2.0, eta_Shragai_Bc)
+_, F_h5_fin, _, _ = compute_3d_trig_kxy(hau_025, 5.0, 2.0, eta_Shragai_Bc, n_k=14, n_seg_th=12, n_seg_ph=10, n_u_cone=30, n_psi_cone=28, n_psi_off=144, r_max_cap=0.08)
+_, F_h7_std, _, _ = compute_3d_trig_kxy(hau_025, 7.0, 2.0, eta_Shragai_Bc)
+_, F_h7_fin, _, _ = compute_3d_trig_kxy(hau_025, 7.0, 2.0, eta_Shragai_Bc, n_k=14, n_seg_th=12, n_seg_ph=10, n_u_cone=30, n_psi_cone=28, n_psi_off=144, r_max_cap=0.08)
 
 assert F_l0 < -3.9 and F_l5_fin > 1.15 and abs(F_l5_std - F_l5_fin) / abs(F_l5_fin) < 5e-3
 assert F_h0 < -1.7 and F_h1_fin > 1.45 and abs(F_h1_std - F_h1_fin) / abs(F_h1_fin) < 5e-3
+assert F_h5_fin > 2.40 and abs(F_h5_std - F_h5_fin) / abs(F_h5_fin) < 5e-3
+assert F_h7_fin > 2.30 and abs(F_h7_std - F_h7_fin) / abs(F_h7_fin) < 5e-3
 print("\n  [PASS] Trigonal benchmark & convergence checks (assumed c13 = 0.25 c33, T = 2 K, B||c eta = 3.0e-5 Pa s):")
-print(f"         Lebert   C14=0 -> {F_l0:+.4f}, C14=5 GPa -> {F_l5_std:+.4f} (fine/rcap=0.10: {F_l5_fin:+.4f}, rel_diff={abs(F_l5_std-F_l5_fin)/abs(F_l5_fin):.2e})")
-print(f"         Hauspurg C14=0 -> {F_h0:+.4f}, C14=1 GPa -> {F_h1_std:+.4f} (fine/rcap=0.10: {F_h1_fin:+.4f}, rel_diff={abs(F_h1_std-F_h1_fin)/abs(F_h1_fin):.2e})")
+print(f"         Lebert   C14=0 -> {F_l0:+.4f}, C14=5 GPa -> {F_l5_std:+.4f} (fine/rcap=0.08: {F_l5_fin:+.4f}, rel_diff={abs(F_l5_std-F_l5_fin)/abs(F_l5_fin):.2e})")
+print(f"         Hauspurg C14=0 -> {F_h0:+.4f}, C14=1 GPa -> {F_h1_std:+.4f} (fine/rcap=0.08: {F_h1_fin:+.4f}, rel_diff={abs(F_h1_std-F_h1_fin)/abs(F_h1_fin):.2e})")
+print(f"         Hauspurg C14=5 GPa -> {F_h5_std:+.4f} (fine/rcap=0.08: {F_h5_fin:+.4f}, rel_diff={abs(F_h5_std-F_h5_fin)/abs(F_h5_fin):.2e}); "
+      f"C14=7 GPa (incl. TA2-LA cones) -> {F_h7_std:+.4f} (fine/rcap=0.08: {F_h7_fin:+.4f}, rel_diff={abs(F_h7_std-F_h7_fin)/abs(F_h7_fin):.2e})")
 
 # Full 2D (C14, c13) sign phase map for BOTH Lebert IXS and Hauspurg US (T = 2 K, B||c eta = 3.0e-5 Pa s)
 for name, (c11, c12, c33, c44), c13_fracs, c14_grid in [
@@ -972,6 +998,7 @@ for name, (c11, c12, c33, c44), c13_fracs, c14_grid in [
 
 # Out-of-plane / tilted-field (B_z != 0) magnitude summary across C14, T = 2, 5, 10 K (assumed c13 = 0.25 c33)
 print("\n  Out-of-plane / tilted-field (B_z != 0) 3D trigonal Kubo estimates (assumed c13 = 0.25 c33):")
+F_2K_Bc_all = []
 for name, cp, c14s in [
     ("Lebert_IXS",  leb_025, [0.0, 1.0, 3.0, 5.0, 7.0]),
     ("Hauspurg_US", hau_025, [0.0, 0.5, 1.0, 3.0, 5.0]),
@@ -986,18 +1013,26 @@ for name, cp, c14s in [
         print(f"      T={T:4.1f} K, {lbl}:")
         for c14 in c14s:
             kxy, Feff, C3, _ = compute_3d_trig_kxy(cp, c14, T, eta_v, mode='xzyz')
+            if T == 2.0 and eta_v == eta_Shragai_Bc:
+                F_2K_Bc_all.append(Feff)
             print(f"        C14={c14:3.1f} GPa: F_xzyz={Feff:+7.4f}, kxy/T={kxy/T*1e3:+.5f} mW/(K^2 m) ({kxy/(T*kappa_HQ_3D)*100:+.3f}% k_HQ), C_ph/T^3={C3:.2f}")
     # Also check E1E1 at C14 = 0 and C14 = 5 GPa (T = 5 K, equal scale 3.0e-5 Pa s)
     for c14_e in [0.0, 5.0]:
         kxy_e1, Fe1, _, _ = compute_3d_trig_kxy(cp, c14_e, 5.0, eta_Shragai_Bc, mode='E1E1')
         print(f"      E1E1 T= 5.0 K, C14={c14_e:3.1f} GPa (eta=3.0e-5): F_E1E1={Fe1:+.4f}, kxy/T={kxy_e1/5.0*1e3:+.5f} mW/(K^2 m) ({kxy_e1/(5.0*kappa_HQ_3D)*100:+.4f}% k_HQ)")
 
+F_2K_min, F_2K_max = min(F_2K_Bc_all), max(F_2K_Bc_all)
+assert F_2K_min < -3.93 and F_2K_max > 2.40
+print(f"\n  [PASS] Trigonal range at B||c, 2 K, c13 = 0.25 c33 (both velocity sets): F_xzyz in [{F_2K_min:+.2f}, {F_2K_max:+.2f}]")
+print("         Takes either sign depending on (C14, c13), and away from the sign change has |F_xzyz| > 1")
+print("         (larger in magnitude than the single-mode estimate F = 1; contrasts with the 14.7x isotropic benchmark).")
+
 
 # =============================================================================
 # SECTION 4: 2D CONSTRICTION TRANSPORT (HALASZ BEM + INHOMOGENEOUS Q1 FEM)
 # =============================================================================
 print("\n-----------------------------------------------------------------------")
-print("SECTION 4: 2D CONSTRICTION TRANSPORT — BEM & BULK-LOOPHOLE FEM BOUNDS")
+print("SECTION 4: 2D CONSTRICTION TRANSPORT — BEM & MODEL-DEPENDENT BULK BOUNDS")
 print("-----------------------------------------------------------------------")
 
 def build_clover_boundary(D=1.0, rho_c=0.1, n_seg_base=180):
@@ -1178,7 +1213,7 @@ def solve_bar_aniso_fem(Mx, My, Lx, Ly, rho_c, kxx0, kyy0, kxy0):
     TAp, TBp = run(+1.0); TAm, TBm = run(-1.0)
     return abs(0.5 * ((TAp - TBp) - (TAm - TBm)))
 
-print("\n  4b. Exact Kurumaji Anisotropy + Constriction Invariance Theorem (point contacts, 3:1 bar):")
+print("\n  4b. Exact Kurumaji Anisotropy + Constriction Invariance (homogeneous local-diffusive 2D PDE, 3:1 bar):")
 for (kx0, ky0) in [(1.0, 1.0), (1.0, 0.5), (1.0, 2.0), (1.5, 0.4)]:
     lex = 1e-3 / (kx0 * ky0 + 1e-6)
     r1 = solve_bar_aniso_fem(96, 32, 3.0, 1.0, 1.0, kx0, ky0, 1e-3) / lex
@@ -1194,7 +1229,7 @@ def make_casimir(ell_D):
         return 1.0 / (1.0 + ell_D / np.maximum(2.0 * dw, dx))
     return f
 
-print("\n  4c. Casimir / Knudsen Boundary-Scattering Upper Bound (worst-case k_xy = const, D = 1.0 mm):")
+print("\n  4c. Model-dependent Casimir/Knudsen bound (local Matthiessen wall-distance model, constant k_xy, chosen ell_ph, D = 1.0 mm):")
 for ell_um in [10.0, 15.0, 50.0]:
     kf = make_casimir(ell_um / 1000.0)
     Lp  = solve_fem_clover(120, 1.0, kf, kf, const_f(1e-3))
@@ -1216,7 +1251,7 @@ def make_fib_damage(w_fib_D, r_dmg, rho_c):
         return k
     return f
 
-print("\n  4d. Static FIB sidewall damage layer (T-independent boost):")
+print("\n  4d. Model-dependent static FIB sidewall damage layer (chosen w_FIB, r_dmg; T-independent boost):")
 for (w_um, r_d) in [(10.0, 0.5), (10.0, 0.2), (20.0, 0.5)]:
     La = solve_fem_clover(120, 0.093, make_fib_damage(w_um/1000.0, r_d, 0.093), make_fib_damage(w_um/1000.0, r_d, 0.093), const_f(1e-3))
     Lb = solve_fem_clover(120, 0.046, make_fib_damage(w_um/1000.0, r_d, 0.046), make_fib_damage(w_um/1000.0, r_d, 0.046), const_f(1e-3))
@@ -1225,16 +1260,18 @@ for (w_um, r_d) in [(10.0, 0.5), (10.0, 0.2), (20.0, 0.5)]:
 ell_H_shr = np.sqrt((eta_Shragai_Bc / (rho * 1350.0)) * 15e-6)
 ell_H_dhak = np.sqrt((4.8e-4 / (rho * 1350.0)) * 50e-6)
 assert (ell_H_shr / 50e-6)**2 < 1e-7
-print("\n  4e. Gurzhi Hall viscous length bound:")
+print("\n  4e. Hydrodynamic Gurzhi Hall viscous-length estimate (chosen eta_H, ell_ph, v_s = 1350 m/s):")
 print(f"      Shragai scale (3.0e-5 Pa s, l_ph=15 um): ell_H = {ell_H_shr*1e9:.2f} nm, (ell_H/50 um)^2 = {(ell_H_shr/50e-6)**2:.2e}")
 print(f"      Dhakal max    (4.8e-4 Pa s, l_ph=50 um): ell_H = {ell_H_dhak*1e9:.2f} nm, (ell_H/50 um)^2 = {(ell_H_dhak/50e-6)**2:.2e}")
+print("  [NOTE] Bounds 4b-4e depend on chosen ell_ph, FIB damage widths, and 2D diffusive/hydrodynamic models;")
+print("         they disfavour those tested bulk-phonon mechanisms, but are NOT model-independent and do NOT by themselves require a chiral edge carrier.")
 
 
 # =============================================================================
-# SECTION 5: XING ET AL. (2410.18342) AUDIT & PLATEAU DEPARTURE BUDGET
+# SECTION 5: XING ET AL. (2410.18342) MEAN-FREE-PATH AUDIT & BENCHMARK CONTRAST
 # =============================================================================
 print("\n-----------------------------------------------------------------------")
-print("SECTION 5: XING ET AL. (2410.18342) AUDIT & PLATEAU DEPARTURES")
+print("SECTION 5: XING ET AL. (2410.18342) MEAN-FREE-PATH AUDIT & BENCHMARK")
 print("-----------------------------------------------------------------------")
 C_ph_5K = C_vol_T3 * 5.0**3
 ell_ph_xing = 3.0 * 8.0 / (C_ph_5K * v_ph_Bruin)
@@ -1243,21 +1280,24 @@ ell_ph_xing_za = 3.0 * 8.0 / (C_ph_5K * 1200.0)
 assert ell_ph_xing < 1e-5
 print("  [PASS] Xing et al. (T=5.0 K, kxx=8 W/(K m)):")
 print(f"         ell_ph = {ell_ph_xing*1e6:.2f} um (v=1700 m/s), {ell_ph_xing_rms*1e6:.2f} um (v=2500), {ell_ph_xing_za*1e6:.2f} um (v=1200) << L ~ 1000 um")
-print("         Refutes bulk ballistic-phonon breakdown; matches Ye et al. ell_edge-ph ~ kappa_xx * v_f(H)^2 / T^5.")
+print("         Questions Xing et al.'s ballistic-regime reading (ell_ph ~ L); does NOT replace their edge-phonon")
+print("         decoupling mechanism or newly resolve the narrowing (compatible with Ye et al. in diffusive phonon regime).")
 
 ell_1p8 = 0.55e-3
 print("  Ye-Halasz ell(T) = ell(1.8 K)*(1.8/T)^5 from Sample 3 (rho=0.117, D=1 mm, peak at 1.8 K):")
 for Tv in [1.5, 1.8, 2.0, 3.0, 5.0]:
     print(f"         T={Tv:3.1f} K => ell = {ell_1p8*(1.8/Tv)**5*1e3:.4f} mm")
 
-print("\n  Summary (out-of-plane / tilted B_z != 0 only): Classical Shragai vs Exact 3D Isotropic Kubo (Bruin C_ph/T^3 = 22.22):")
+print("\n  Benchmark contrast (out-of-plane / tilted B_z != 0 only, Bruin C_ph/T^3 = 22.22):")
+print("  Single-mode estimate (F=1) vs. 3D Isotropic Benchmark (r=2.41, eta_E1E1=0; NOT real trigonal alpha-RuCl3,")
+print(f"  where 3D trigonal runs at B||c, 2 K, c13=0.25 c33 give F_xzyz in [{F_2K_min:+.2f}, {F_2K_max:+.2f}]):")
 for lbl, eta_v in [("B||c 12 T (3.0e-5 Pa s)", eta_Shragai_Bc), ("55 deg peak (1.3e-5 Pa s)", eta_Shragai_55)]:
     print(f"    {lbl}:")
     for Tv in [2.0, 5.0, 10.0]:
         k_cl_T = (eta_v / rho) * (C_vol_T3 * Tv**3) / Tv
         k_iso_T = F_tot_an * k_cl_T
-        print(f"      T={Tv:4.1f} K: classical = {k_cl_T*1e3:.5f} mW/(K^2 m) ({k_cl_T/kappa_HQ_3D*100:.3f}% k_HQ), "
-              f"exact iso = {k_iso_T*1e3:.5f} mW/(K^2 m) ({k_iso_T/kappa_HQ_3D*100:.4f}% k_HQ)")
+        print(f"      T={Tv:4.1f} K: single-mode (F=1) = {k_cl_T*1e3:.5f} mW/(K^2 m) ({k_cl_T/kappa_HQ_3D*100:.3f}% k_HQ), "
+              f"iso benchmark (r=2.41, eta_E1E1=0) = {k_iso_T*1e3:.5f} mW/(K^2 m) ({k_iso_T/kappa_HQ_3D*100:.4f}% k_HQ)")
 
 elapsed = time.time() - t0_total
 print("\n=======================================================================")

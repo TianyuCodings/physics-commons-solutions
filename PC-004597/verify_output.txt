@@ -1,21 +1,34 @@
 ====================================================================================
-PC-004597 VERIFICATION SUITE (REVISED)
+PC-004597 VERIFICATION SUITE (REVISION ROUND 2)
 ====================================================================================
 
 ------------------------------------------------------------------------------------
-SECTION A1: Theorem A1.1 — Anisotropic Folded-Field Mixing-Suppression Criterion
+SECTION A1: Theorem A1.1 — Folded-Field f_mix Parametrization & E_M/W_d Arrest Bound
+  Attribution: gamma = 0 threshold (sigma_perp = 4*sigma_par ~ 0.078, s ~ 0.23)
+  from Schekochihin et al. (2004, arXiv:astro-ph/0312046, Sec. 4.3.2, Eqs. 47-56).
 ------------------------------------------------------------------------------------
-Exact critical stretching-to-mixing ratio: R_crit = (13 - 4*sqrt(10))/3 = 0.11696312
-  sigma_par,crit  = 0.019494, sigma_perp,crit = 0.077975, s_crit = 0.22515
-  Arrest coefficient (1 - R_crit)/R_crit = 7.5497 (gamma_at_Rcrit = -2.22e-16)
+Exact correspondence with Schekochihin et al. (2004, astro-ph/0312046, Sec. 4.3.2):
+  sigma_perp = 4*sigma_par = (2/3)*R  <=>  R = (3/2)*sigma_perp = 6*sigma_par = sigma_perp + 2*sigma_par
+  Saturation root (gamma=0, ApJ Eq. 55): 3*R^2 - 26*R + 3 = 0  (|gamma(R_crit)| = 2.22e-16)
+  sigma_perp,crit = 2*(13 - 4*sqrt(10))/9  = 0.07797541  (Schekochihin+2004 Sec. 4.3.2: ~0.078)
+  sigma_par,crit  = (13 - 4*sqrt(10))/18   = 0.01949385
+  s_crit          = 6*R_crit/(3 + R_crit)  = 0.225148    (Schekochihin+2004 Sec. 4.3.2: ~0.23)
+  R_crit          = (13 - 4*sqrt(10))/3    = 0.11696312  (~0.117)
+New arrest-bound constants from f_mix (shear-rate) and r_2D (PRL 92, 084504 energy-fraction) closures:
+  f_mix arrest coeff: (1 - R_crit)/R_crit = (10 + 4*sqrt(10))/3 = 7.549704  => E_M,max/W_d <= 7.5497/f_mix
+  PRL r_2D coeff:     (4/5)*(1 - R_crit^2)/R_crit^2 = 57.6779 (sqrt = 7.5946; r_2D=4/5 gives 7.549704)
 
 PDE Verification of Mixing-Suppression Arrest (Re = 1e4, Pm = 1e8, eigenmode init):
-   f_mix | E_max/W_d (PDE) | Asymp Bound |  E_max/E_K | Status
-    0.00 |           87.85 |       99.00 |     0.8873 | Reaches O(E_K)
-    0.05 |           64.16 |       99.00 |     0.6480 | Reaches O(E_K)
-    0.20 |           30.47 |       38.75 |     0.3078 | Arrested sub-equipartition
-    0.50 |           13.93 |       16.10 |     0.1407 | Arrested sub-equipartition
-    1.00 |            7.13 |        8.55 |     0.0720 | Arrested sub-equipartition
+   f_mix | E_max/W_d (PDE) | Fin-Re R=Rc | Asymp Bound |  E_max/E_K | Status
+    0.00 |           87.85 |       99.00 |       99.00 |     0.8873 | Reaches O(E_K)
+    0.05 |           64.16 |       82.54 |       99.00 |     0.6480 | Reaches O(E_K)
+    0.20 |           30.47 |       35.13 |       37.75 |     0.3078 | Arrested sub-equipartition
+    0.50 |           13.93 |       14.90 |       15.10 |     0.1407 | Arrested sub-equipartition
+    1.00 |            7.13 |        7.52 |        7.55 |     0.0720 | Arrested sub-equipartition
+
+Deep-asymptotic tightness check (Re = 1e6, Pm = 1e16; verifies E_M,max/W_d -> 7.5497/f_mix):
+  f_mix=1.00: PDE E_max/W_d =  7.4372 vs exact bound  7.5497 (finite-Pm gap = 1.49%)
+  f_mix=0.50: PDE E_max/W_d = 14.8675 vs exact bound 15.0994 (finite-Pm gap = 1.54%)
 
 Seed-field diffusion-free transient check (Re=1e6, Pm=1e10, pulse E_M0=1e-6 W_d >> Pm^-2 W_d):
   Median dE_M / P_str = 0.9998 (approaches 1.0 before reaching k_eta; 6.27x resistive value)
@@ -166,7 +179,7 @@ SECTION B3: 3D Pseudospectral Quasistatic-MHD DNS (Anisotropic vs Isotropic Brak
   Note: Strong angular concentration near mu=0 is present, but the profile deviates by >2x at |mu|=0.25
   and has a heavier-than-Gaussian tail at |mu|>=0.35 (nonlocal triadic scattering & discrete kz=0).
 
-3D DNS section runtime: 156.13s
+3D DNS section runtime: 45.74s (workers=10)
 ====================================================================================
-ALL ASSERTIONS PASSED! Total runtime: 160.33s
+ALL ASSERTIONS PASSED! Total runtime: 51.38s
 ====================================================================================

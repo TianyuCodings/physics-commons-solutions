@@ -755,10 +755,16 @@ def compute_cascade_rates(t_l3, vel_sc_kms, B_sc_at_l3_nT, pol_sign, rho_kg_m3, 
 def compute_stochastic_heating(t_mag, B_mag, B0_nT, n_m3, vA_ms, V_rel_ms, theta_VB_sc_deg,
                                w_c_perp_ms, vp_c, vpa_c, f_avg_scaled):
     """
-    Bowen+2025 (2509.20654) Eqs. (1)-(11): scale-dependent intermittent & RMS
-    stochastic heating using 5-point 2D_perp magnetic increments, KAW conversion,
-    and modified Taylor critical balance (c1=0.75, c2=0.34).
-    Computes both 1/sqrt(70) (unit-variance normalized) and 1/sqrt(35) (Bowen+2025 Eq. 7).
+    Bowen et al. (2025, arXiv:2509.20654) Eqs. (1)-(11): scale-dependent intermittent
+    and RMS stochastic heating using 5-point 2D_perp magnetic increments, KAW conversion,
+    and modified Taylor critical balance, with c1 = 0.75, c2 = 0.34 for ALL variants.
+
+    Evaluates BOTH 5-point increment normalizations on BOTH proton VDFs (2x2 matrix):
+      - 1/sqrt(70): unit-variance 5-point stencil (sum c_j^2 = 70; 1/sqrt(2) of 2-pt std)
+      - 1/sqrt(35): Bowen et al. (2025) Eq. (7) / Ervin et al. (2026b) Eq. (2) stencil
+                    matching 2-point increment variance for white noise (70/2 = 35)
+      - *_rbf_* keys: measured smoothed L2 reduced perpendicular VDF F_meas(v_perp)
+      - *_bm_*  keys: fitted core bi-Maxwellian reduced perpendicular VDF F_bm(v_perp)
     """
     c1, c2 = 0.75, 0.34
     dt_med = float(np.median(np.diff(t_mag)))
@@ -770,7 +776,6 @@ def compute_stochastic_heating(t_mag, B_mag, B0_nT, n_m3, vA_ms, V_rel_ms, theta
     lags = np.unique(np.round(np.geomspace(1, min(2048, N_blk // 8), 42)).astype(int))
 
     # Reduced perpendicular VDF F(v_perp) = int f(v_perp, v_par) dv_par (smooth measured & biMax)
-    dv = vp_c[1] - vp_c[0]
     F_meas = np.trapezoid(f_avg_scaled, vpa_c, axis=1)
     F_meas_sm = gaussian_filter(np.concatenate([F_meas[::-1], F_meas]), sigma=1.0)[len(vp_c):]
     n_F = float(2.0 * math.pi * np.trapezoid(F_meas_sm * vp_c, vp_c))
@@ -780,7 +785,9 @@ def compute_stochastic_heating(t_mag, B_mag, B0_nT, n_m3, vA_ms, V_rel_ms, theta
 
     n_blks = len(B_mag) // N_blk
     stride = max(1, n_blks // 64)  # up to 64 evenly spaced 55.92-s blocks for rock-steady median
-    q70_bm_l, q70_rbf_l, q70_rms_l, q35_bm_l, vpk_l = [], [], [], [], []
+    q70_bm_l, q70_rbf_l, q70_rms_bm_l, q70_rms_rbf_l = [], [], [], []
+    q35_bm_l, q35_rbf_l, q35_rms_bm_l, q35_rms_rbf_l = [], [], [], []
+    vpk_l, vpk35_l = [], []
 
     for ib in range(0, n_blks, stride):
         i0, i1 = ib * N_blk, (ib + 1) * N_blk
@@ -796,7 +803,7 @@ def compute_stochastic_heating(t_mag, B_mag, B0_nT, n_m3, vA_ms, V_rel_ms, theta
         Bp1 = Bb @ e1; Bp2 = Bb @ e2
 
         vp_70, di_70, dr_70 = [], [], []
-        vp_35, di_35 = [], []
+        vp_35, di_35, dr_35 = [], [], []
         for L in lags:
             tau = L / fs; f_l = 1.0 / (2.0 * tau)
             d1 = Bp1[:-4 * L] - 4 * Bp1[L:-3 * L] + 6 * Bp1[2 * L:-2 * L] - 4 * Bp1[3 * L:-L] + Bp1[4 * L:]
@@ -805,7 +812,7 @@ def compute_stochastic_heating(t_mag, B_mag, B0_nT, n_m3, vA_ms, V_rel_ms, theta
             k_perp_kaw = 2.0 * math.pi * f_l / max(V_rel_ms * math.sin(th_r), 1e3)
             v_kaw = vA_ms * math.sqrt(1.0 + (k_perp_kaw * rho_th)**2)
 
-            # 1/sqrt(70) normalization
+            # 1/sqrt(70) normalization (unit-variance 5-point stencil, c1=0.75, c2=0.34)
             du70 = (dB_raw / (math.sqrt(70.0) * B0b)) * v_kaw
             du70_rms = float(math.sqrt(np.mean(du70**2)))
             vp70 = (Om_p / (2.0 * math.pi * f_l)) * (du70_rms * (1.0 + (V_rel_ms / vA_ms) * math.cos(th_r)) + V_rel_ms * math.sin(th_r))
@@ -813,12 +820,13 @@ def compute_stochastic_heating(t_mag, B_mag, B0_nT, n_m3, vA_ms, V_rel_ms, theta
             di_70.append(float(np.mean(c1 * vp70 * (du70**3) * Om_p * np.exp(-c2 * vp70 / np.maximum(du70, 1e-3)))))
             dr_70.append(float(c1 * vp70 * (du70_rms**3) * Om_p * math.exp(-c2 * vp70 / max(du70_rms, 1e-3))))
 
-            # 1/sqrt(35) normalization (Bowen+2025 Eq. 7 literal)
+            # 1/sqrt(35) normalization (Bowen+2025 Eq. 7, matching 2-pt variance, c1=0.75, c2=0.34)
             du35 = du70 * math.sqrt(2.0)
             du35_rms = du70_rms * math.sqrt(2.0)
             vp35 = (Om_p / (2.0 * math.pi * f_l)) * (du35_rms * (1.0 + (V_rel_ms / vA_ms) * math.cos(th_r)) + V_rel_ms * math.sin(th_r))
             vp_35.append(vp35)
             di_35.append(float(np.mean(c1 * vp35 * (du35**3) * Om_p * np.exp(-c2 * vp35 / np.maximum(du35, 1e-3)))))
+            dr_35.append(float(c1 * vp35 * (du35_rms**3) * Om_p * math.exp(-c2 * vp35 / max(du35_rms, 1e-3))))
 
         o7 = np.argsort(vp_70); vp7 = np.array(vp_70)[o7]
         D7i = np.array(di_70)[o7] / np.maximum(vp7**2, 1.0)
@@ -828,22 +836,37 @@ def compute_stochastic_heating(t_mag, B_mag, B0_nT, n_m3, vA_ms, V_rel_ms, theta
         dQ_rb7 = -2.0 * math.pi * MP * (vp7**2) * D7i * dF_rb7
         q70_bm_l.append(float(np.trapezoid(-2.0 * math.pi * MP * (vp7**2) * D7i * dF_bm7, vp7)))
         q70_rbf_l.append(float(np.trapezoid(dQ_rb7, vp7)))
-        q70_rms_l.append(float(np.trapezoid(-2.0 * math.pi * MP * (vp7**2) * D7r * dF_bm7, vp7)))
+        q70_rms_bm_l.append(float(np.trapezoid(-2.0 * math.pi * MP * (vp7**2) * D7r * dF_bm7, vp7)))
+        q70_rms_rbf_l.append(float(np.trapezoid(-2.0 * math.pi * MP * (vp7**2) * D7r * dF_rb7, vp7)))
         if np.max(dQ_rb7) > 0:
             vpk_l.append(float(vp7[int(np.argmax(dQ_rb7))] / w_c_perp_ms))
 
         o3 = np.argsort(vp_35); vp3 = np.array(vp_35)[o3]
         D3i = np.array(di_35)[o3] / np.maximum(vp3**2, 1.0)
+        D3r = np.array(dr_35)[o3] / np.maximum(vp3**2, 1.0)
         dF_bm3 = -(2.0 * vp3 / w_c_perp_ms**2) * (n_m3 / (math.pi * w_c_perp_ms**2)) * np.exp(-(vp3 / w_c_perp_ms)**2)
+        dF_rb3 = np.interp(vp3, vp_c, dF_meas_grid, left=0.0, right=0.0)
+        dQ_rb3 = -2.0 * math.pi * MP * (vp3**2) * D3i * dF_rb3
         q35_bm_l.append(float(np.trapezoid(-2.0 * math.pi * MP * (vp3**2) * D3i * dF_bm3, vp3)))
+        q35_rbf_l.append(float(np.trapezoid(dQ_rb3, vp3)))
+        q35_rms_bm_l.append(float(np.trapezoid(-2.0 * math.pi * MP * (vp3**2) * D3r * dF_bm3, vp3)))
+        q35_rms_rbf_l.append(float(np.trapezoid(-2.0 * math.pi * MP * (vp3**2) * D3r * dF_rb3, vp3)))
+        if np.max(dQ_rb3) > 0:
+            vpk35_l.append(float(vp3[int(np.argmax(dQ_rb3))] / w_c_perp_ms))
 
     return dict(
         Q_SH70_int_bm_med=float(np.median(q70_bm_l)) if q70_bm_l else np.nan,
         Q_SH70_int_rbf_med=float(np.median(q70_rbf_l)) if q70_rbf_l else np.nan,
-        Q_SH70_rms_bm_med=float(np.median(q70_rms_l)) if q70_rms_l else np.nan,
+        Q_SH70_rms_bm_med=float(np.median(q70_rms_bm_l)) if q70_rms_bm_l else np.nan,
+        Q_SH70_rms_rbf_med=float(np.median(q70_rms_rbf_l)) if q70_rms_rbf_l else np.nan,
         Q_SH35_int_bm_med=float(np.median(q35_bm_l)) if q35_bm_l else np.nan,
+        Q_SH35_int_rbf_med=float(np.median(q35_rbf_l)) if q35_rbf_l else np.nan,
+        Q_SH35_rms_bm_med=float(np.median(q35_rms_bm_l)) if q35_rms_bm_l else np.nan,
+        Q_SH35_rms_rbf_med=float(np.median(q35_rms_rbf_l)) if q35_rms_rbf_l else np.nan,
         Q_SH70_int_rbf_blocks=[float(x) for x in q70_rbf_l],
+        Q_SH35_int_rbf_blocks=[float(x) for x in q35_rbf_l],
         v_peak_sh_rbf_over_wperp=float(np.median(vpk_l)) if vpk_l else np.nan,
+        v_peak_sh35_rbf_over_wperp=float(np.median(vpk35_l)) if vpk35_l else np.nan,
     )
 
 
@@ -1300,7 +1323,7 @@ def reduce_one_interval(args_tuple):
     sigma_c_outward = float((ep_c - em_c) / max(ep_c + em_c, 1e-30))
     sigma_c = float(-pol_sign * sigma_c_outward)
 
-    # FOV metrics (Gautam fov160/170 + Romeo A_FOV)
+    # FOV metrics (Gautam+2026 / Ruffolo+2024 fov160/170 + edge-bin complement proxy inspired by Romeo 2024 A_FOV)
     ipk_p = np.nanargmax(ef_phi, axis=1)
     phi_pk = phi_v[np.arange(len(ipk_p)), ipk_p]
     fov160 = float(np.mean(phi_pk < 160.0))
@@ -1494,7 +1517,7 @@ def main():
     e1_bench = reduce_e1_benchmark(args.raw_dir)
 
     out_payload = dict(
-        schema_version="pc4226_v2_cdf_direct",
+        schema_version="pc4226_v3_cdf_direct_sh2x2",
         generated_utc=datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         generator_script="reduce_psp_cdf.py",
         raw_manifest_sha256=sha256_file(args.manifest),
