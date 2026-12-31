@@ -1,60 +1,133 @@
-/tmp/pc-verify-qxtk1t2y/PC-003782/verify.py:338: RuntimeWarning: overflow encountered in scalar multiply
-  drp = -(4.0 / 3.0) * (thr + 0.5 * hsp) + Qc_v * (dm - dr)
-/tmp/pc-verify-qxtk1t2y/PC-003782/verify.py:339: RuntimeWarning: overflow encountered in scalar multiply
-  thrp = 0.25 * (k**2) * dr - Qc_v * thr
-/usr/local/lib/python3.12/site-packages/scipy/integrate/_ivp/radau.py:120: RuntimeWarning: invalid value encountered in scalar divide
-  rate = dW_norm / dW_norm_old
 ==============================================================================
-SECTION 1: Published Linear Benchmarks & Exact Parseval Damping Theorem
+SECTION 1: Published Linear Benchmarks & Exact Parseval / Resonant Identities
 ==============================================================================
   [PASS] M_f=1e4 g: k_eva/k_UV = 4.3189e-07 (2409.12125: 4.32e-7), beta_min = 5.496e-10 (2409.12125: 5.48e-10)
   [PASS] 2409.12125 Eq. (4.7) prefactor: ours=3.75162924e-05, exact=3.75162924e-05 (rel err=1.44e-15), J_UV(0)=1.1668 (paper: 1.167)
   [PASS] Linear UV slopes 2*gamma-1-4b: mono=+11/3, Choptuik=-1/3, freeze-out=-7/3; Choptuik prefactor=2.856e-03 vs 2605.21474 fit=3.450e-03
+  [PASS] Exact 1D resonant s-integral agrees with closed-form C_polt*J_uv to <1e-10
   [PASS] Resonant kernel factor-of-2: int Ci^2 dy = 3.14191 (pi), int (pi/2-Si)^2 dy = 3.14130 (pi), sum = 6.28322 (2*pi)
   [PASS] Exact Parseval acoustic-damping theorem D_damp(lam) = 1 - 2*lam*e^(2lam)*E1(2lam) verified to <1e-9 (time) and <3% (FFT) for lam in [0, 20]
 
 ==============================================================================
 SECTION 2: Exact Coupled Evaporation ODE Benchmarks (S_Phi(k; sigma, gamma_M))
 ==============================================================================
-  [PASS] Monochromatic: slope = -0.3359 (exact -0.3333), S_num/(sqrt(3)*k_eva/k)^(1/3) = 1.063
-  [PASS] Choptuik (gamma_M=0.36): slope = -1.3367 (exact -1.3333), kappa_0 (at eta_cut) = 2.368 (2605.21474: 2.30), (a_cut/a_eq2)^2 = 2.26
+  [PASS] Monochromatic: slope = -0.3362 (exact -0.3333), S_num/(sqrt(3)*k_eva/k)^(1/3) = 1.064
+  [PASS] Choptuik (gamma_M=0.36): slope = -1.3367 (exact -1.3333), kappa_0 (at eta_cut) = 2.362 (2605.21474: 2.30), (a_cut/a_eq2)^2 = 2.26
   [PASS] Narrow Choptuik (gamma_M=0.02): transitions cleanly from slope -0.70 (k/k_eva=20..50) to -1.31 (k/k_eva=200..400)
-  [PASS] Log-normal (sigma=0.01, k/k_eva=20..200): S_ODE=0.1301 vs Inomata=0.1447 at k/k_eva=100; S_ODE=0.0199 vs Inomata=0.0167 at k/k_eva=200 (max rel diff=0.19; elapsed 11.1s)
+  [PASS] Log-normal (sigma=0.01, k/k_eva=20..200): S_ODE=0.1333 vs Inomata=0.1455 at k/k_eva=100; S_ODE=0.0203 vs Inomata=0.0170 at k/k_eva=200 (max rel diff=0.19; elapsed 12.2s)
 
 ==============================================================================
-SECTION 3 & 4: 3D PM N-Body (N=64^3) + Non-Gaussian Poltergeist Lattice Test
+SECTION 3: 3D PM N-Body Resolution-Convergence & Quasi-Linear Audit
 ==============================================================================
-  [PASS] 3D PM N-body (N=64^3, n=0 white noise, 12.1s):
-         Linear mode median D2_sim/D2_L = 0.944
-         Nonlinear slope gamma_sim = 1.757 (exact stable clustering 9/5 = 1.800; HKLM = 1.857)
-         Potential slope P_Phi ~ k^-2.241 (analytic gamma-4 = -2.200), A_NL = 0.764
-  [PASS] 3D Poltergeist Monochromatic (b=1/3) (103 steps, 8.8s):
-         UV slope (k_NL < k < 0.75 k_UV): True NG = +1.185, Phase-Rand G = +1.210, Exact analytic (2*gamma-1-4b) = +1.267
-         Amplitude at k=55.1: 3D_G=5.577e-06, Analytic=5.869e-06 (ratio=0.95), median NG/G = 1.083
-  [PASS] 3D Poltergeist Choptuik (b=4/3) (103 steps, 8.7s):
-         UV slope (k_NL < k < 0.75 k_UV): True NG = -2.309, Phase-Rand G = -2.465, Exact analytic (2*gamma-1-4b) = -2.733
-         Amplitude at k=55.1: 3D_G=1.864e-11, Analytic=2.080e-11 (ratio=0.90), median NG/G = 1.028
-  [PASS] 1-Halo connected trispectrum angular projection: eps=0 -> 3.33e-34 (exact 0), eps=0.3 -> 2.4495e-03 (analytic O(eps^2)=2.6667e-03)
+  [RUN]  k_UV/k_NL=2.74, N=64^3 (k_UV/k_nyq=0.51, 3.4s): lin_med=0.810, fit_slope=1.769, D2(2.64 k_NL)=4.13
+  [RUN]  k_UV/k_NL=2.74, N=96^3 (k_UV/k_nyq=0.34, 12.5s): lin_med=0.742, fit_slope=2.054, D2(2.64 k_NL)=5.81
+  [PASS] Resolution audit: raising N=64^3 -> 96^3 at fixed k_UV/k_NL=2.74 shifts slope 1.769 -> 2.054 and D2(2.64 k_NL) 4.13 -> 5.81 (HaloFit: 6.82); proves N=64^3 slope ~1.77 was grid-softened, not deep stable clustering.
+  [PASS] Extended N=96^3 run (k_UV/k_NL=8.0, Delta^2 up to 53.9, 16.9s):
+         Resolved quasi-linear band [1.05, 5.6] k_NL: slope_sim=2.325 vs Smith 2003 HaloFit=2.337
+         Median D2_sim/HaloFit for k <= 0.25 k_nyq = 0.922; at k=0.48 k_nyq drops to 0.709 (PM mesh softening).
+         -> Deeply nonlinear stable-clustering parameters (gamma=9/5, A_NL) are therefore stated as assumptions.
 
 ==============================================================================
-SECTION 5 & 6: Radiation-Linearity Theorem & Complete PBH Phase Table
+SECTION 4: Multi-Wavenumber 3D Lattice Poltergeist & Non-Gaussianity Test
 ==============================================================================
-  [PASS] Exact hierarchical halo-collapse UV slopes (5n-13)/(n+3): n=0 -> -13/3, n=1 -> -2, n=4 -> +1 (peaks at k_eq halos)
-  Benchmark                         |     Lin[kNL..kUV] |    NL_und |    NL_dmp |  HaloColl |   max_dr
-  -------------------------------------------------------------------------------------------------
-  M=1e4g, b=1e-6, Mono (sig=0)      | 1.0e-15..1.1e-05 | 2.38e-12 | 6.39e-17 | 1.59e-28 | 2.33e+00
-  M=1e4g, b=1e-6, LN (sig=1e-4)     | 6.1e-16..0.0e+00 | 3.65e-16 | 4.59e-17 | 1.59e-28 | 5.92e-02
-  M=1e4g, b=1e-6, LN (sig=1e-3)     | 3.7e-39..0.0e+00 | 1.92e-39 | 1.92e-39 | 1.59e-28 | 8.20e-08
-  M=1e4g, b=1e-6, Choptuik (0.36)   | 6.1e-29..7.9e-30 | 3.22e-29 | 3.22e-29 | 1.59e-28 | 2.47e-05
-  M=1e4g, b=1e-5, Mono (sig=0)      | 1.7e-14..2.4e+00 | 3.77e-09 | 3.34e-15 | 7.16e-25 | 1.47e+01
-  M=1e4g, b=1e-5, Choptuik (0.36)   | 1.2e-25..1.7e-24 | 1.03e-25 | 1.03e-25 | 7.16e-25 | 1.60e-04
-  M=1e1g, b=1e-5, Mono (sig=0)      | 3.5e-15..1.1e-11 | 4.38e-14 | 2.46e-16 | 6.00e-27 | 2.72e-01
-  M=1e1g, b=1e-5, Choptuik (0.36)   | 1.6e-27..7.9e-28 | 8.61e-28 | 8.61e-28 | 6.00e-27 | 4.93e-05
-  M=1e7g, b=1e-7, Mono (sig=0)      | 1.3e-16..1.1e+01 | 1.29e-10 | 7.97e-18 | 2.81e-31 | 2.00e+01
-  M=1e7g, b=1e-7, Choptuik (0.36)   | 2.0e-31..7.9e-32 | 1.10e-31 | 1.10e-31 | 2.81e-31 | 7.95e-06
-  [PASS] All 10 PBH benchmarks satisfy exact physical inequalities and radiation-linearity bounds!
+  [PASS] N=64^3 snapshot (k_UV/k_NL=5.33, max Delta^2_sim=22.3, 4.9s)
+
+  --- 3D Lattice Poltergeist: b=1/3 (mono, k_eva=1.0) (133 steps, 12.4s) ---
+       k k/k_NL k/k_eva | Omega_3D_G  Omega_Ana  G/Ana | Omega_3D_NG   NG/G
+   19.78   1.05    19.8 |  4.185e-06  1.859e-06  2.251 |   7.946e-06  1.899
+   23.08   1.22    23.1 |  3.410e-06  3.127e-06  1.091 |   7.377e-06  2.163
+   27.50   1.46    27.5 |  8.335e-06  5.588e-06  1.491 |   1.403e-05  1.683
+   32.81   1.74    32.8 |  9.377e-06  9.145e-06  1.025 |   1.704e-05  1.817
+   38.60   2.05    38.6 |  1.352e-05  1.359e-05  0.995 |   2.085e-05  1.542
+   45.24   2.40    45.2 |  1.841e-05  1.935e-05  0.952 |   2.467e-05  1.340
+   53.40   2.83    53.4 |  2.753e-05  2.776e-05  0.992 |   3.485e-05  1.266
+   63.43   3.36    63.4 |  3.859e-05  3.982e-05  0.969 |   4.540e-05  1.176
+   75.06   3.98    75.1 |  5.029e-05  5.404e-05  0.931 |   5.513e-05  1.096
+  [PASS] Deep sub-horizon resonant band (6 bins, k/k_eva >= 19): median G/Ana = 0.980 [range 0.931..1.025]; all 9 bins median NG/G = 1.542
+
+  --- 3D Lattice Poltergeist: b=4/3 (Choptuik, k_eva=1.0) (133 steps, 11.3s) ---
+       k k/k_NL k/k_eva | Omega_3D_G  Omega_Ana  G/Ana | Omega_3D_NG   NG/G
+   19.78   1.05    19.8 |  2.975e-11  2.517e-11  1.182 |   3.442e-11  1.157
+   23.08   1.22    23.1 |  1.593e-11  2.243e-11  0.710 |   1.791e-11  1.124
+   27.50   1.46    27.5 |  2.103e-11  1.956e-11  1.076 |   2.498e-11  1.187
+   32.81   1.74    32.8 |  1.337e-11  1.567e-11  0.853 |   1.692e-11  1.266
+   38.60   2.05    38.6 |  1.097e-11  1.220e-11  0.899 |   1.300e-11  1.185
+   45.24   2.40    45.2 |  8.263e-12  9.336e-12  0.885 |   8.929e-12  1.081
+   53.40   2.83    53.4 |  6.624e-12  6.950e-12  0.953 |   7.421e-12  1.120
+   63.43   3.36    63.4 |  4.807e-12  4.983e-12  0.965 |   5.359e-12  1.115
+   75.06   3.98    75.1 |  3.281e-12  3.408e-12  0.963 |   3.583e-12  1.092
+  [PASS] Deep sub-horizon resonant band (6 bins, k/k_eva >= 19): median G/Ana = 0.926 [range 0.853..0.965]; all 9 bins median NG/G = 1.124
+
+  --- 3D Lattice Poltergeist: b=4/3 (Choptuik, k_eva=2.0) (80 steps, 6.5s) ---
+       k k/k_NL k/k_eva | Omega_3D_G  Omega_Ana  G/Ana | Omega_3D_NG   NG/G
+   19.78   1.05     9.9 |  2.744e-09  2.030e-09  1.352 |   3.411e-09  1.243
+   23.08   1.22    11.5 |  1.176e-09  1.809e-09  0.650 |   1.450e-09  1.233
+   27.50   1.46    13.8 |  1.672e-09  1.577e-09  1.060 |   2.013e-09  1.204
+   32.81   1.74    16.4 |  1.001e-09  1.263e-09  0.792 |   1.448e-09  1.447
+   38.60   2.05    19.3 |  8.386e-10  9.841e-10  0.852 |   1.109e-09  1.323
+   45.24   2.40    22.6 |  6.283e-10  7.528e-10  0.835 |   7.796e-10  1.241
+   53.40   2.83    26.7 |  5.341e-10  5.604e-10  0.953 |   6.591e-10  1.234
+   63.43   3.36    31.7 |  3.777e-10  4.018e-10  0.940 |   4.799e-10  1.271
+   75.06   3.98    37.5 |  2.558e-10  2.748e-10  0.931 |   3.176e-10  1.242
+  [PASS] Deep sub-horizon resonant band (5 bins, k/k_eva >= 19): median G/Ana = 0.931 [range 0.835..0.953]; all 9 bins median NG/G = 1.242
+
+  [PASS] Connected NG coherence scaling (b=4/3, k/k_NL in [2.05, 3.98]): median (NG/G - 1) = 0.242 at k_eva=2.0 vs 0.115 at k_eva=1.0 (ratio = 2.10, analytic k_eva/k prediction = 2.00)
+  [PASS] 1-Halo connected trispectrum angular projection: eps=0 -> 3.33e-34 (exact 0), eps=0.3 -> 2.4495e-03 (analytic O(eps^2) = 2.6667e-03)
+
+==============================================================================
+SECTION 5: Clustering-Model Sensitivity & Open Monochromatic Regime Audit
+==============================================================================
+  Clustering Model         | Spread   | Peak_und [kNL,kUV] | Peak_WT_dmp |   max_dr |  max_lam
+  ------------------------------------------------------------------------------------------
+  SC (gamma=9/5, A=0.72)   | Choptuik |  2.53e-29 @  1.0kNL |    2.53e-29 | 2.47e-05 | 1.65e-06
+  SC (gamma=9/5, A=0.72)   | Mono     |  1.73e-12 @428.8kNL |    5.29e-17 | 2.33e+00 | 2.70e+06
+  HKLM/PD94 (gamma=9/5)    | Choptuik |  3.37e-29 @  1.0kNL |    3.37e-29 | 2.66e-05 | 6.04e-06
+  HKLM/PD94 (gamma=9/5)    | Mono     |  2.32e-11 @428.8kNL |    6.38e-17 | 4.46e+00 | 9.89e+06
+  Smith a=1 (gamma=3/2)    | Choptuik |  2.61e-29 @  1.0kNL |    2.61e-29 | 2.47e-05 | 6.18e-07
+  Smith a=1 (gamma=3/2)    | Mono     |  5.09e-14 @406.8kNL |    5.35e-17 | 9.09e-01 | 4.10e+05
+  HaloFit (Smith 2003)     | Choptuik |  3.26e-29 @  1.0kNL |    3.26e-29 | 2.65e-05 | 3.15e-06
+  HaloFit (Smith 2003)     | Mono     |  7.20e-13 @ 93.0kNL |    6.27e-17 | 1.40e+00 | 9.73e+05
+  [PASS] Choptuik peak at k_NL varies by only 1.33x across all 4 clustering models (strictly radiation-linear);
+         Monochromatic undamped peak shifts by 456x across models AND diverges by 3-6 decades from WT-damped -> OPEN.
+
+==============================================================================
+SECTION 6: Complete PBH Phase Tables & Matched-Frequency Halo-Collapse Audit
+==============================================================================
+  [PASS] Hierarchical halo-collapse UV slopes (5n-13)/(n+3): n=0 -> -13/3, n=1 -> -2, n=4 -> +1;
+         Universal earliest-cluster collapse H_c(k_UV)/k_eq = 0.5839 -> k_PC,max = 143.1 k_eq
+
+  TABLE A: Target Band [k_NL, k_UV] (Exact 1D Resonant Integral, Assumed SC gamma, A_NL=0.72)
+  Benchmark                        |  kNL/kUV |     Lin[kNL..kUV] |    NL_und |  NL_WTdmp |   max_dr | Status
+  -----------------------------------------------------------------------------------------------------------
+  M=1e4g, b=1e-6, Mono (sig=0)     | 1.87e-03 |  1.0e-15..1.1e-05 |  1.73e-12 |  5.29e-17 | 2.32e+00 | OPEN (shocks k>118.9kNL)
+  M=1e4g, b=1e-6, LN (sig=1e-4)    | 1.87e-03 |  6.6e-16..0.0e+00 |  3.95e-16 |  4.10e-17 | 5.91e-02 | OPEN/DAMPED (lam=5.9e+00)
+  M=1e4g, b=1e-6, LN (sig=1e-3)    | 1.87e-03 |  1.0e-33..0.0e+00 |  4.42e-34 |  4.42e-34 | 8.20e-08 | Rad-linear (valid)
+  M=1e4g, b=1e-6, Choptuik (0.36)  | 1.87e-03 |  6.0e-29..7.9e-30 |  2.53e-29 |  2.53e-29 | 2.47e-05 | Rad-linear (valid)
+  M=1e4g, b=1e-5, Mono (sig=0)     | 5.62e-04 |  5.9e-15..2.4e+00 |  2.73e-09 |  2.42e-15 | 1.46e+01 | OPEN (shocks k>15.5kNL)
+  M=1e4g, b=1e-5, Choptuik (0.36)  | 5.62e-04 |  4.1e-26..1.7e-24 |  5.60e-26 |  5.60e-26 | 1.60e-04 | Rad-linear (valid)
+  M=1e1g, b=1e-5, Mono (sig=0)     | 1.11e-01 |  3.5e-15..1.1e-11 |  3.17e-14 |  2.07e-16 | 2.70e-01 | OPEN/DAMPED (lam=3.6e+02)
+  M=1e1g, b=1e-5, Choptuik (0.36)  | 1.11e-01 |  1.6e-27..7.9e-28 |  6.91e-28 |  6.91e-28 | 4.93e-05 | Rad-linear (valid)
+  M=1e7g, b=1e-7, Mono (sig=0)     | 4.62e-05 |  5.9e-17..1.1e+01 |  9.23e-11 |  5.83e-18 | 1.99e+01 | OPEN (shocks k>108.4kNL)
+  M=1e7g, b=1e-7, Choptuik (0.36)  | 4.62e-05 |  9.0e-32..7.9e-32 |  5.72e-32 |  5.72e-32 | 7.94e-06 | Rad-linear (valid)
+  M=1e4g, b=1e-4, Choptuik (n=4)   | 5.14e-04 |  5.5e-26..3.7e-19 |  5.41e-26 |  5.41e-26 | 1.45e-04 | Rad-linear (valid)
+
+  TABLE B: Matched-Frequency Comparison (k_PC = 245.0 k_eva < k_NL in ALL benchmarks)
+  Benchmark                        |   k_eq    k_NL   kPCmax |    @k_PC: Polt / Coll |    @k_NL: Polt / Coll |   @3k_NL: Polt / Coll |    Low-k Polt peak
+  ---------------------------------------------------------------------------------------------------------------------------------------------------
+  M=1e4g, b=1e-6, Mono (sig=0)     |  191.5  4329.9 2.74e+04 |  2.53e-23 /  1.59e-28 |  4.31e-16 /  6.58e-34 |  3.16e-15 /  5.63e-36 | 4.31e-16 @  4330
+  M=1e4g, b=1e-6, LN (sig=1e-4)    |  191.5  4329.9 2.74e+04 |  2.52e-23 /  1.59e-28 |  2.81e-16 /  6.58e-34 |  6.86e-17 /  5.63e-36 | 2.81e-16 @  4330
+  M=1e4g, b=1e-6, LN (sig=1e-3)    |  191.5  4329.9 2.74e+04 |  2.21e-23 /  1.59e-28 |  4.42e-34 /  6.58e-34 | 2.14e-174 /  5.63e-36 | 1.80e-19 @  1090
+  M=1e4g, b=1e-6, Choptuik (0.36)  |  191.5  4329.9 2.74e+04 |  1.35e-31 /  1.59e-28 |  2.53e-29 /  6.58e-34 |  2.32e-30 /  5.63e-36 | 5.01e-29 @  1892
+  M=1e4g, b=1e-5, Mono (sig=0)     |  888.8  1301.4 1.27e+05 |  5.49e-23 /  7.16e-25 |  2.82e-15 /  1.09e-25 |  4.77e-13 /  1.65e-27 | 2.82e-15 @  1301
+  M=1e4g, b=1e-5, Choptuik (0.36)  |  888.8  1301.4 1.27e+05 |  2.95e-31 /  7.16e-25 |  1.94e-26 /  1.09e-25 |  4.21e-26 /  1.65e-27 | 1.94e-26 @  1301
+  M=1e1g, b=1e-5, Mono (sig=0)     |    8.9  2577.2 1.27e+03 |  5.96e-19 /  6.00e-27 |  1.48e-15 /  0.00e+00 |  1.04e-14 /  0.00e+00 | 1.48e-15 @  2577
+  M=1e1g, b=1e-5, Choptuik (0.36)  |    8.9  2577.2 1.27e+03 |  3.30e-27 /  6.00e-27 |  6.91e-28 /  0.00e+00 |  6.07e-29 /  0.00e+00 | 3.53e-27 @   142
+  M=1e7g, b=1e-7, Mono (sig=0)     | 4125.6 10705.8 5.90e+05 |  5.72e-35 /  2.81e-31 |  2.74e-17 /  3.62e-37 |  1.18e-15 /  3.10e-39 | 2.74e-17 @ 10706
+  M=1e7g, b=1e-7, Choptuik (0.36)  | 4125.6 10705.8 5.90e+05 |  3.07e-43 /  2.81e-31 |  4.16e-32 /  3.62e-37 |  2.30e-32 /  3.10e-39 | 4.16e-32 @ 10706
+  M=1e4g, b=1e-4, Choptuik (n=4)   | 4125.6  1190.5 5.90e+05 |  3.07e-31 /  1.34e-24 |  2.87e-26 /  5.57e-24 |  2.05e-26 /  1.05e-23 | 2.87e-26 @  1191
+  [PASS] All matched-frequency inequalities verified (k_PC < k_NL in every benchmark; exact crossover regimes identified).
   [PASS] Mixed adiabatic (A_R=2.1e-9) + PBH Poisson at M_f=1e4 g, beta=1e-6: k_NL^adia=1.62 k_eq < k_NL^iso=22.6 k_eq < k_P=211.8 k_eq (1.75e-02 k_UV; D2_iso/D2_adia at k_UV = 4.16e+04)
 
 ==============================================================================
-ALL VERIFICATION CHECKS PASSED (exit 0) in 40.9s
+ALL VERIFICATION CHECKS PASSED (exit 0) in 80.2s
 ==============================================================================

@@ -1,10 +1,11 @@
-====================================================================================
-PC-003426 VERIFICATION SUITE
-====================================================================================
+========================================================================================
+PC-003426 VERIFICATION SUITE (REVISION 1)
+========================================================================================
 
 [PART 1] Verifying Dilute-Limit Legendre Transform & Elastic Identities
   Legendre transform check (V=1e7 A^3): |num - (dilute + O(1/V))| = 1.415e-12 eV
   Cottrell cross-coupling identity residual = 3.469e-17 eV
+  General 4th-rank tensor rotation invariance residual = 2.602e-18 eV
 
 [PART 2] BCC Tungsten (W) VASP DFT Multi-Occupancy Traps
   W DFT: Omega0 = 16.1699 A^3, B = 303.19 GPa, Omega_L = 2.4255 A^3 (+15.139 meV/GPa)
@@ -28,7 +29,7 @@ PC-003426 VERIFICATION SUITE
     He1 -> He1H1      : Eb0=0.15 eV, dOm_add=+0.23Om0, eta=1.278, slope= +5.05 meV/GPa [STRENGTHEN]
     He1H2 -> He1H3    : Eb0=0.22 eV, dOm_add=+0.19Om0, eta=1.056, slope= +1.01 meV/GPa [STRENGTHEN]
     V2He1H1->V2He1H2  : Eb0=1.45 eV, dOm_add=+0.06Om0, eta=0.333, slope=-12.11 meV/GPa [WEAKEN]
-  Exact differential covariance identity residual = 5.284e-12 GPa^-1
+  Differential covariance identity residual = 5.284e-12 GPa^-1
   Open-system (fixed mu_H) 3-way path-integrated decomposition (0 -> 5 GPa):
     T=600K, xL(0)=1e-06: <n>: 4.6334->4.7170 (const-Eb: 4.8870), dn=+0.0836 = dI(+0.3380) + dII(-0.2544) [cancel=75.3%, const-Eb overest=3.03x, resid=4.4e-16]
       Var(n): 0.2490->0.2119 (const-Eb: 0.1017); ln(CT/CT0)=6.655 = I1(+0.0723) + I2(-0.0544) + I3(+6.6367, rho_v boost=762.6x); chi_sig(0)=-0.0549 GPa^-1
@@ -53,41 +54,84 @@ PC-003426 VERIFICATION SUITE
     Crack-tip [100]   : s_h=5.00 GPa | dG_iso=-145.593, dG_Snoek= -0.326, dG_dia= -2.584, dG_eff=-148.503 | split= 9.99 | p=(0.34,0.27,0.39)
   Anisotropic [111]-[100] shift at equal s_h=1.67 GPa (5 GPa uniaxial): +4.176 meV
   DFT elastic-constant sensitivity (299/153/103 GPa): Om_iso=4.5497 A^3, pure-shear(100)@5GPa=+10.698 meV
-  Exact pure-shear (110)[1-10] Snoek/diaelastic crossover T_x = 352.33 K (net@Tx-5K=-0.013 ueV, net@Tx+5K=+0.013 ueV)
+  Pure-shear (110)[1-10] Snoek/diaelastic crossover T_x = 352.33 K (net@Tx-5K=-0.013 ueV, net@Tx+5K=+0.013 ueV)
   Uniaxial-strain s_h/s_nn in cubic Fe: Sigma5(310)=0.6475, Sigma3(112)=0.6194 (iso nu=0.3: 0.6190)
 
-[PART 4] BCC alpha-Fe Dislocations: Cottrell Diaelastic Coupling & EC<->HC Transition
-  Edge dislo r=1.5b (eps_kk=0.0606): Eb_Cott(0)=363.52 meV, cross@3GPa=+8.207 meV (+2.26%)
-  Edge dislo r=2.0b (eps_kk=0.0455): Eb_Cott(0)=269.58 meV, cross@3GPa=+6.155 meV (+2.28%)
-  Edge dislo r=3.0b (eps_kk=0.0303): Eb_Cott(0)=177.68 meV, cross@3GPa=+4.103 meV (+2.31%)
-  Edge dislo r=5.0b (eps_kk=0.0182): Eb_Cott(0)=105.63 meV, cross@3GPa=+2.462 meV (+2.33%)
-  Screw dislo r=1.5b (gam=0.1061): anti-sym shear coupling = +/-5.018 meV (@0.5GPa), +/-10.036 meV (@1.0GPa)
-  Screw dislo r=2.0b (gam=0.0796): anti-sym shear coupling = +/-3.763 meV (@0.5GPa), +/-7.527 meV (@1.0GPa)
-  Screw dislo r=3.0b (gam=0.0531): anti-sym shear coupling = +/-2.509 meV (@0.5GPa), +/-5.018 meV (@1.0GPa)
+[PART 4] BCC alpha-Fe Dislocations: Rotated <111> Frame, Stroh Anisotropy & EC<->HC
+  Rotated <111> frame trigonal tensor components (NNIP C_ij = 296/147/96 GPa):
+    C'_44 = C'_55 = 81.6667 GPa, C'_14 = -C'_24 = C'_56 = -10.1352 GPa, C'_66 = 88.8333 GPa
+    a'_44 = a'_55 = -3.7033 eV,  a'_14 = -a'_24 = a'_56 = +3.8019 eV,  a'_66 = -6.3917 eV
+    S'_44 = 0.012421 GPa^-1, S'_14 = +0.000709 GPa^-1, S'_56 = +0.001417 GPa^-1
+  Exact <111> coupling kappa_<111> = -0.040611 eV/GPa (2/3 E_g: -0.009083 + 1/3 T_2g: -0.031528)
+    Comparison: incomplete diag-only a'_44/C'_44 = -0.045347 eV/GPa (+11.66%); erroneous cube-axis a_44/C_44 = -0.094583 eV/GPa (2.33x)
+  Screw <111> vs crystal vs rotated-basis invariance max residual = 4.337e-18 eV
+  Screw [111] Volterra shear coupling (full rotated <111> tensors):
+    r=1.5b (gam=0.10610): +/-2.154 meV (@0.5 GPa), +/-4.309 meV (@1.0 GPa)
+    r=2.0b (gam=0.07958): +/-1.616 meV (@0.5 GPa), +/-3.232 meV (@1.0 GPa)
+    r=3.0b (gam=0.05305): +/-1.077 meV (@0.5 GPa), +/-2.154 meV (@1.0 GPa)
+    DFT C_ij (299/153/103 GPa) at r=2b, 1.0 GPa: kappa_<111> = -0.038655 eV/GPa, amplitude = +/-3.076 meV
+  Stroh cubic-anisotropic [111] screw validation (r=2b; div sig=0, Burgers & force verified):
+    3-fold hydrostatic dilatation max |eps_kk| = 0.00253
+    tau_yz=1 GPa on (11-2): +/-3.119 meV (-3.5% vs Volterra shear)
+    tau_xz=1 GPa on (1-10): +/-2.900 meV (-10.3% vs Volterra shear)
+    Hydrostatic s_h=3 GPa:  +/-0.342 meV (nonzero only in anisotropic elasticity)
+  Edge dislocation Cottrell hydrostatic coupling (s_h = 3.0 GPa, isotropic Volterra nu=0.30):
+    r=1.5b (eps_kk=0.0606): Eb_Cott(0)=363.52 meV, cross@3GPa=+8.207 meV (+2.26%)
+    r=2.0b (eps_kk=0.0455): Eb_Cott(0)=269.58 meV, cross@3GPa=+6.155 meV (+2.28%)
+    r=3.0b (eps_kk=0.0303): Eb_Cott(0)=177.68 meV, cross@3GPa=+4.103 meV (+2.31%)
+    r=5.0b (eps_kk=0.0182): Eb_Cott(0)=105.63 meV, cross@3GPa=+2.462 meV (+2.33%)
+  Stroh cubic-anisotropic 1/2[111](-110) edge at r=2b (th=-90 deg): eps_kk=0.04421, Eb0=259.51 meV, cross@3GPa=+5.984 meV (+2.31%), eta_d^eff=1.069 (vs linear Cottrell eta_d=1.000)
   Screw EC<->HC (Itakura DFT (Tab 2-3)): x_L^crit(300K) = 566.9 appm (10.23 wt ppm), occupancy jump at transition: 0.331 -> 0.858 H/b (+0.526 H/b)
   Screw EC<->HC (Zheng/Itakura DFT): x_L^crit(300K) = 261.2 appm (4.71 wt ppm), occupancy jump at transition: 0.186 -> 0.827 H/b (+0.641 H/b)
 
-[PART 5] Continuum HEDE Model Propagation (AISI 4135 Steel, arXiv:2108.00856)
+[PART 5] Hypothetical Parametric Sensitivity in Continuum HEDE Model (AISI 4135, 2108.00856)
   Crack tip s_H=4.5 GPa (3.64 s_Y), T=293K: s_H*V_H/RT = 3.6944 (bulk boost = 40.22x)
-  Open system (fixed mu_H, C0=0.1 wt ppm):
+  [5A] Open crack-tip parametric sensitivity (fixed mu_H, C0=0.1 wt ppm; eta_gb=1 is 2108.00856 baseline):
     eta_gb=-0.25: dEb=-116.60 meV, th_gb=0.0092, Gc/Gc0=0.9918 (drop  0.82%), KIc/KIc0=0.9959, C0_crit/C0_crit(1)=101.29x
     eta_gb=+0.00: dEb= -93.28 meV, th_gb=0.0229, Gc/Gc0=0.9796 (drop  2.04%), KIc/KIc0=0.9898, C0_crit/C0_crit(1)= 40.22x
     eta_gb=+0.25: dEb= -69.96 meV, th_gb=0.0558, Gc/Gc0=0.9504 (drop  4.96%), KIc/KIc0=0.9749, C0_crit/C0_crit(1)= 15.97x
     eta_gb=+0.50: dEb= -46.64 meV, th_gb=0.1294, Gc/Gc0=0.8848 (drop 11.52%), KIc/KIc0=0.9406, C0_crit/C0_crit(1)=  6.34x
+    eta_gb=+0.75: dEb= -23.32 meV, th_gb=0.2724, Gc/Gc0=0.7575 (drop 24.25%), KIc/KIc0=0.8704, C0_crit/C0_crit(1)=  2.52x
     eta_gb=+1.00: dEb=  +0.00 meV, th_gb=0.4853, Gc/Gc0=0.5681 (drop 43.19%), KIc/KIc0=0.7537, C0_crit/C0_crit(1)=  1.00x
     eta_gb=+1.25: dEb= +23.32 meV, th_gb=0.7037, Gc/Gc0=0.3737 (drop 62.63%), KIc/KIc0=0.6113, C0_crit/C0_crit(1)=  0.40x
-  Damage overestimate of const-Eb (eta=1) vs open trap (eta=0.25): 8.71x; C0_crit(eta=1)=0.1360 ppm -> C0_crit(eta=0.25)=2.171 ppm
-  Closed system (pre-charged fast loading at fixed C_tot, s_H=0 -> 4.5 GPa, 2108.00856 Tab 1 traps):
+  Sensitivity ratios vs baseline (eta_gb=1, C0_crit=0.1360 ppm): eta_gb=0.50 -> C0_crit=0.862 ppm (3.75x smaller Gc drop); eta_gb=0.25 -> C0_crit=2.171 ppm (8.71x smaller Gc drop); eta_gb=1.25 -> C0_crit=0.0540 ppm (1.45x larger Gc drop)
+  [5B] Closed-system consistent Cottrell-dislocation sweep (eta_d = 1.00 fixed, s_H: 0 -> 4.5 GPa):
     Pre-charge C_L(0)=0.1 ppm (C_tot=7.19 ppm, th_gb0=0.0229, th_d0=0.6358, Gc/Gc0=0.9796):
-      const-Eb (1.0, 1.0)                 : th_gb=0.0229, th_d=0.6358, C_L=0.100 ppm, Gc/Gc0=0.9796 (dGc=+0.0000)
-      open GB (0.25, 1.0)                 : th_gb=0.0016, th_d=0.6562, C_L=0.109 ppm, Gc/Gc0=0.9986 (dGc=+0.0190)
-      Sigma5-like (0.0, 1.0)              : th_gb=0.0006, th_d=0.6571, C_L=0.110 ppm, Gc/Gc0=0.9994 (dGc=+0.0198)
-      close GB vs open trap (1.25, 0.25)  : th_gb=0.2437, th_d=0.3736, C_L=0.546 ppm, Gc/Gc0=0.7831 (dGc=-0.1965)
+      eta_gb=0.00, eta_d=1.00: th_gb=0.0006, th_d=0.6571, C_L=0.110 ppm, Gc/Gc0=0.9994 (d[Gc/Gc0]=+0.0198)
+      eta_gb=0.25, eta_d=1.00: th_gb=0.0016, th_d=0.6562, C_L=0.109 ppm, Gc/Gc0=0.9986 (d[Gc/Gc0]=+0.0190)
+      eta_gb=0.50, eta_d=1.00: th_gb=0.0040, th_d=0.6539, C_L=0.108 ppm, Gc/Gc0=0.9965 (d[Gc/Gc0]=+0.0168)
+      eta_gb=0.75, eta_d=1.00: th_gb=0.0097, th_d=0.6484, C_L=0.106 ppm, Gc/Gc0=0.9913 (d[Gc/Gc0]=+0.0117)
+      eta_gb=1.00, eta_d=1.00: th_gb=0.0229, th_d=0.6358, C_L=0.100 ppm, Gc/Gc0=0.9796 (d[Gc/Gc0]=+0.0000)
+      eta_gb=1.25, eta_d=1.00: th_gb=0.0502, th_d=0.6095, C_L=0.089 ppm, Gc/Gc0=0.9554 (d[Gc/Gc0]=-0.0242)
     Pre-charge C_L(0)=0.5 ppm (C_tot=11.28 ppm, th_gb0=0.1049, th_d0=0.8972, Gc/Gc0=0.9066):
-      const-Eb (1.0, 1.0)                 : th_gb=0.1049, th_d=0.8972, C_L=0.500 ppm, Gc/Gc0=0.9066 (dGc=+0.0000)
-      open GB (0.25, 1.0)                 : th_gb=0.0141, th_d=0.9443, C_L=0.971 ppm, Gc/Gc0=0.9875 (dGc=+0.0809)
-      Sigma5-like (0.0, 1.0)              : th_gb=0.0060, th_d=0.9472, C_L=1.027 ppm, Gc/Gc0=0.9947 (dGc=+0.0881)
-      close GB vs open trap (1.25, 0.25)  : th_gb=0.3965, th_d=0.5487, C_L=1.113 ppm, Gc/Gc0=0.6471 (dGc=-0.2595)
-  Exact two-trap crossover stress (35.2 kJ/mol @ eta=0.25 vs 24.7 kJ/mol @ eta=1.25): sigma_h^* = 5.25 GPa (Eb1=Eb2=27.325 kJ/mol)
+      eta_gb=0.00, eta_d=1.00: th_gb=0.0060, th_d=0.9472, C_L=1.027 ppm, Gc/Gc0=0.9947 (d[Gc/Gc0]=+0.0881)
+      eta_gb=0.25, eta_d=1.00: th_gb=0.0141, th_d=0.9443, C_L=0.971 ppm, Gc/Gc0=0.9875 (d[Gc/Gc0]=+0.0809)
+      eta_gb=0.50, eta_d=1.00: th_gb=0.0309, th_d=0.9377, C_L=0.862 ppm, Gc/Gc0=0.9725 (d[Gc/Gc0]=+0.0659)
+      eta_gb=0.75, eta_d=1.00: th_gb=0.0606, th_d=0.9236, C_L=0.693 ppm, Gc/Gc0=0.9461 (d[Gc/Gc0]=+0.0395)
+      eta_gb=1.00, eta_d=1.00: th_gb=0.1049, th_d=0.8972, C_L=0.500 ppm, Gc/Gc0=0.9066 (d[Gc/Gc0]=+0.0000)
+      eta_gb=1.25, eta_d=1.00: th_gb=0.1644, th_d=0.8533, C_L=0.333 ppm, Gc/Gc0=0.8537 (d[Gc/Gc0]=-0.0529)
+  [5C] Closed-system 2D parametric sensitivity over unmeasured deep-trap/core volume ratio eta_d (C_L(0)=0.5 ppm):
+    -- Hypothetical 35.2 kJ/mol trap ratio eta_d = 1.00 --
+      eta_gb=0.00: th_gb=0.0060, th_d=0.9472, C_L=1.027 ppm, Gc/Gc0=0.9947 (d[Gc/Gc0]=+0.0881)
+      eta_gb=0.25: th_gb=0.0141, th_d=0.9443, C_L=0.971 ppm, Gc/Gc0=0.9875 (d[Gc/Gc0]=+0.0809)
+      eta_gb=0.50: th_gb=0.0309, th_d=0.9377, C_L=0.862 ppm, Gc/Gc0=0.9725 (d[Gc/Gc0]=+0.0659)
+      eta_gb=1.00: th_gb=0.1049, th_d=0.8972, C_L=0.500 ppm, Gc/Gc0=0.9066 (d[Gc/Gc0]=+0.0000)
+      eta_gb=1.25: th_gb=0.1644, th_d=0.8533, C_L=0.333 ppm, Gc/Gc0=0.8537 (d[Gc/Gc0]=-0.0529)
+    -- Hypothetical 35.2 kJ/mol trap ratio eta_d = 0.50 --
+      eta_gb=0.00: th_gb=0.0117, th_d=0.8482, C_L=2.030 ppm, Gc/Gc0=0.9896 (d[Gc/Gc0]=+0.0830)
+      eta_gb=0.25: th_gb=0.0276, th_d=0.8416, C_L=1.931 ppm, Gc/Gc0=0.9755 (d[Gc/Gc0]=+0.0689)
+      eta_gb=0.50: th_gb=0.0603, th_d=0.8269, C_L=1.736 ppm, Gc/Gc0=0.9463 (d[Gc/Gc0]=+0.0397)
+      eta_gb=1.00: th_gb=0.2013, th_d=0.7474, C_L=1.075 ppm, Gc/Gc0=0.8208 (d[Gc/Gc0]=-0.0858)
+      eta_gb=1.25: th_gb=0.3062, th_d=0.6729, C_L=0.748 ppm, Gc/Gc0=0.7275 (d[Gc/Gc0]=-0.1791)
+    -- Hypothetical 35.2 kJ/mol trap ratio eta_d = 0.25 --
+      eta_gb=0.00: th_gb=0.0167, th_d=0.7611, C_L=2.914 ppm, Gc/Gc0=0.9851 (d[Gc/Gc0]=+0.0785)
+      eta_gb=0.25: th_gb=0.0391, th_d=0.7519, C_L=2.772 ppm, Gc/Gc0=0.9652 (d[Gc/Gc0]=+0.0586)
+      eta_gb=0.50: th_gb=0.0845, th_d=0.7319, C_L=2.498 ppm, Gc/Gc0=0.9248 (d[Gc/Gc0]=+0.0181)
+      eta_gb=1.00: th_gb=0.2697, th_d=0.6325, C_L=1.575 ppm, Gc/Gc0=0.7600 (d[Gc/Gc0]=-0.1466)
+      eta_gb=1.25: th_gb=0.3965, th_d=0.5487, C_L=1.113 ppm, Gc/Gc0=0.6471 (d[Gc/Gc0]=-0.2595)
+  Linear-order two-trap crossover stress sigma_h^* for W_B1=35.2 vs W_B2=24.7 kJ/mol:
+    (eta_d=1.00, eta_gb=1.25, d_eta=0.25): sigma_h^* = 21.00 GPa (Eb1=Eb2=35.200 kJ/mol)
+    (eta_d=0.50, eta_gb=1.25, d_eta=0.75): sigma_h^* =  7.00 GPa (Eb1=Eb2=28.200 kJ/mol)
+    (eta_d=0.25, eta_gb=1.25, d_eta=1.00): sigma_h^* =  5.25 GPa (Eb1=Eb2=27.325 kJ/mol)
 
-ALL ASSERTIONS PASSED SUCCESSFULLY.
+ALL ASSERTIONS PASSED SUCCESSFULLY in 0.115 s.

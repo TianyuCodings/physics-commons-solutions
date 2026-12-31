@@ -1,182 +1,232 @@
-================================================================================
-PC-3727 VERIFICATION: QUASIPARTICLE SPECTRA, EMISSIVITY & CAS A COOLING
-OF THREE-FLAVOR QUARK CRYSTALS (CubeX & 2Cube45z)
-================================================================================
+====================================================================================
+PC-3727 (REVISION #14934) VERIFICATION SUITE  [workers=8]
+Converged Coupled-Channel Spectra, Direct Urca Emissivity (with Error Bars),
+2Cube45z Periodic Approximants & Cassiopeia A Cooling / Latent-Heat Audit
+====================================================================================
 
-[1] GL Benchmarks, Exact U(1,2) Sum Rule, 2PW Benchmark & Anglani06 Audit
-  GL Table II check CubeX   : alpha*=0.1397 (pub 0.14), D*/dmu=0.5459 (pub 0.548)
-  GL Table II check 2Cube45z: alpha*=0.3103 (pub 0.31), D*/dmu=0.3275 (pub 0.328)
-  2PW analytic(eta=0.02) vs Riccati(eta=0.02): u_r=0.831476 vs 0.831470 (diff -5.89e-06), d_r=0.910535 vs 0.910531 (diff -3.46e-06)
-  2PW exact eta->0 limit: u_r=0.81576, d_g=0.90788, d_r=0.90461, R_N(0)=0.91666
-  Audit Anglani06 Eq.(538) (-q)  D=0.00 MeV: F_b=0.30850, eps(spin-avg)=1.256e+13 erg cm^-3 s^-1
-  Audit Anglani06 Eq.(538) (-q)  D=6.25 MeV: F_b=0.30114, eps(spin-avg)=1.226e+13 erg cm^-3 s^-1
-  Audit Corrected (+q)           D=0.00 MeV: F_b=0.00000, eps(spin-avg)=2.260e-07 erg cm^-3 s^-1
-  Audit Corrected (+q)           D=6.25 MeV: F_b=0.00000, eps(spin-avg)=0.000e+00 erg cm^-3 s^-1
+[1] GL Benchmarks, Unpaired Exact Zero Check, Exact 2PW & Anglani06 Audit
+  GL Table II CubeX   : alpha*=0.1397 (pub 0.14), D*/dmu=0.5459 (pub 0.548) | Omega_cond(y=140)=-3.091 MeV/fm^3 (-4.953e+33 erg/cm^3)
+  GL Table II 2Cube45z: alpha*=0.3103 (pub 0.31), D*/dmu=0.3275 (pub 0.328) | Omega_cond(y=180)=-2.531 MeV/fm^3 (-4.055e+33 erg/cm^3)
+  Unpaired exact TM (eta=0+): R_ur=1.000000000000, F_tot(a_s=0)=3.27e-33 (exact 0), F_tot(a_s=1)=1.138144633212 (exact 1.138144633212)
+  Unpaired Gaussian FBdG (L= 42.0, N=112, eta_E=0.08): F_tot(0)=0.08089 (analytic 3*eta/(2*sqrt(pi))=0.06770), F_tot(1)=1.14298
+  Unpaired Gaussian FBdG (L= 84.0, N=224, eta_E=0.04): F_tot(0)=0.03933 (analytic 3*eta/(2*sqrt(pi))=0.03385), F_tot(1)=1.14474
+  Unpaired Gaussian FBdG (L=168.0, N=448, eta_E=0.02): F_tot(0)=0.02006 (analytic 3*eta/(2*sqrt(pi))=0.01693), F_tot(1)=1.13864
+  Unpaired Gaussian FBdG Richardson [2*F(0.02)-F(0.04)]: +0.00080 (target 0)
+  Unpaired 2-pole Sharp Riccati (eta=0.040): F_tot(0)=0.039962 (analytic 0.039973), F_tot(1)=1.137688
+  Unpaired 2-pole Sharp Riccati (eta=0.020): F_tot(0)=0.019993 (analytic 0.019987), F_tot(1)=1.138092
+  Unpaired 2-pole Sharp Riccati (eta=0.010): F_tot(0)=0.010246 (analytic 0.009993), F_tot(1)=1.138214
+  Unpaired 2-pole Sharp Richardson [2*F(0.02)-F(0.04)]: +0.000023 (target 0)
+  2PW exact analytic (eta->0+): u_r=0.821467, d_g=0.910733, d_r=0.904607, R_N(0)=0.917929
+  2PW exact Urca (a_s=0): F_b=0.000000, F_g=0.133490, F_r=0.103097, F_tot=0.236588 (+s:0.236588)
+  2PW exact Urca (a_s=1): F_b=0.293625, F_g=0.408797, F_r=0.452173, F_tot=1.154595 (+s:1.154595)
+  2PW Riccati vs exact complex-pole (eta=0.02): u_r diff=-5.89e-06, d_r diff=-3.46e-06
+  2PW Riccati Urca cross-check (2-pole sharp eta=0.01): F_b=0.00008, F0=0.237064 (exact 0.236588), F1=1.169415 (exact 1.154595)
+  Audit Anglani06 Eq.(538) (-q)  D=0.00 MeV: F_b=0.30850, eps(spin-avg)=1.256e+13 erg/cm^3/s
+  Audit Anglani06 Eq.(538) (-q)  D=6.25 MeV: F_b=0.30114, eps(spin-avg)=1.226e+13 erg/cm^3/s
+  Audit Corrected (+q)           D=0.00 MeV: F_b=0.00000, eps(spin-avg)=2.260e-07 erg/cm^3/s
+  Audit Corrected (+q)           D=6.25 MeV: F_b=0.00000, eps(spin-avg)=0.000e+00 erg/cm^3/s
 
-[2] Independent 3D Bloch Cross-Check on CubeX (D/dmu=0.55, eta=0.05)
+[2] Independent 3D Bloch Cross-Check, PH Symmetry & Exact Point-Group Wedges
   Riccati (exact HDET):    {'u_r': 0.38053, 'd_g': 0.49709, 's_b': 0.88344, 'd_r': 0.11441}
-  3D Bloch HDET N_cut=1:  {'u_r': 0.58078, 'd_g': 0.58525, 's_b': 0.70613, 'd_r': 0.28634}  max|diff|=0.20025
-  3D Bloch HDET N_cut=2:  {'u_r': 0.39402, 'd_g': 0.51362, 's_b': 0.8492, 'd_r': 0.12023}  max|diff|=0.03424
-  3D Bloch HDET N_cut=3:  {'u_r': 0.38561, 'd_g': 0.49431, 's_b': 0.86458, 'd_r': 0.11667}  max|diff|=0.01886
-  3D Bloch 1/mu (0.035):   {'u_r': 0.50142, 'd_g': 0.67617, 's_b': 0.90488, 'd_r': 0.3976} (S1 sum-rule check d_g+s_b-u_r=1.0796)
-  PH-symmetry exact check: max|dDOS|=3.46e-14, max|dF|=2.11e-18
-  Unpaired Iwamoto check (a_s=1): computed F_tot=1.13931, exact 3(2k-k^2)=1.13814 (leading Iwamoto 4/pi=1.27324)
+  3D Bloch HDET N_cut=1:  {'u_r': 0.57782, 'd_g': 0.5978, 's_b': 0.72705, 'd_r': 0.28856}  max|diff|=0.19729
+  3D Bloch HDET N_cut=2:  {'u_r': 0.39428, 'd_g': 0.47384, 's_b': 0.86789, 'd_r': 0.12016}  max|diff|=0.02325
+  3D Bloch HDET N_cut=3:  {'u_r': 0.38135, 'd_g': 0.49009, 's_b': 0.89808, 'd_r': 0.11669}  max|diff|=0.01464
+  3D Bloch 1/mu (0.035):   {'u_r': 0.50093, 'd_g': 0.66827, 's_b': 0.87647, 'd_r': 0.40301} (S1 sum-rule=1.0438)
+  Fourier-BdG exact PH check: max|dDOS|=3.46e-14, max|dF|=2.11e-18
+  Exact wedge symmetries: CubeX(8x D_2h)=0.0e+00, 2Cube45z(16x D_4h)=6.7e-16, 2Cube45z_rot(8x C_4h)=4.4e-16
 
-[3] 2Cube45z Exact-Norm Pell-Pythagorean Periodic Approximants (D/dmu=0.3842, y=180 MeV)
-  1,0,1 (0.00 deg)      : Riccati u_r=2.20565 | BdG R_N0=1.1625, F(a_s=0)=1.4243 (b=0.0947,g=0.5844,r=0.7451), F(a_s=1)=3.1512
-  4,3,5 (36.87 deg)     : Riccati u_r=0.71743 | BdG R_N0=0.9363, F(a_s=0)=0.5914 (b=0.0947,g=0.2497,r=0.2469), F(a_s=1)=1.5479
-  21,20,29 (43.60 deg)  : Riccati u_r=0.73965 | BdG R_N0=0.9734, F(a_s=0)=0.6050 (b=0.0947,g=0.2588,r=0.2514), F(a_s=1)=1.6569
-  120,119,169 (44.76)   : Riccati u_r=0.73908 | BdG R_N0=0.9466, F(a_s=0)=0.5881 (b=0.0947,g=0.2490,r=0.2444), F(a_s=1)=1.5200
-  697,696,985 (44.96)   : Riccati u_r=0.73312 | BdG R_N0=0.9530, F(a_s=0)=0.6029 (b=0.0947,g=0.2580,r=0.2502), F(a_s=1)=1.5232
-  exact (45.00 deg)     : Riccati u_r=0.73279 | BdG R_N0=0.9536, F(a_s=0)=0.6032 (b=0.0947,g=0.2582,r=0.2503), F(a_s=1)=1.5207
+[3] Convergence Studies over (eta_E, L, N, N_rays, R_cut, ds) & CubeX Soliton Band
+  --- 3A. Fourier-BdG Convergence: CubeX y=140 (D/dmu=0.7222) ---
+    CubeX    N_rays=24 [N=80]  L= 42.0 N= 80 eta_E=0.08: R_N0=0.7339±0.0462 | F0=0.8988±0.2865 (b=0.053,g=0.467,r=0.379) | F1=1.5824±0.4361
+    CubeX    N_rays=24 full    L= 42.0 N=112 eta_E=0.08: R_N0=0.7325±0.0460 | F0=0.8982±0.2855 (b=0.053,g=0.467,r=0.379) | F1=1.5811±0.4346
+    CubeX    N_rays=24 [N=160] L= 42.0 N=160 eta_E=0.08: R_N0=0.7308±0.0452 | F0=0.8982±0.2855 (b=0.053,g=0.467,r=0.379) | F1=1.5811±0.4346
+    CubeX    N_rays=24 full    L= 84.0 N=224 eta_E=0.04: R_N0=0.8283±0.0695 | F0=1.5654±0.4826 (b=0.085,g=0.816,r=0.664) | F1=2.6944±0.7511
+    CubeX    N_rays=32w (256e) L= 42.0 N=112 eta_E=0.08: R_N0=0.7587±0.0432 | F0=0.9575±0.2391 (b=0.071,g=0.481,r=0.405) | F1=1.6418±0.3649
+    CubeX    N_rays=32w (256e) L= 84.0 N=188 eta_E=0.08: R_N0=0.7656±0.0417 | F0=0.9253±0.2210 (b=0.071,g=0.467,r=0.387) | F1=1.6216±0.3408
+    CubeX    N_rays=32w (256e) L= 84.0 N=188 eta_E=0.04: R_N0=0.8207±0.0628 | F0=1.2145±0.3532 (b=0.087,g=0.608,r=0.519) | F1=2.1090±0.5565
+    CubeX    N_rays=32w (256e) L=126.0 N=280 eta_E=0.04: R_N0=0.8188±0.0630 | F0=1.0010±0.2533 (b=0.085,g=0.511,r=0.405) | F1=1.7648±0.3995
+    CubeX    N_rays=32w (256e) L=126.0 N=280 eta_E=0.02: R_N0=0.8852±0.0931 | F0=1.1519±0.3213 (b=0.104,g=0.583,r=0.465) | F1=2.0420±0.5198
+    CubeX    N_rays=32w (256e) L=168.0 N=368 eta_E=0.02: R_N0=0.8942±0.0957 | F0=1.0672±0.2786 (b=0.109,g=0.543,r=0.416) | F1=1.9147±0.4561
+    2Cube45z N_rays=32w (512e) L=126.0 N=280 eta_E=0.04: R_N0=0.9970±0.0484 | F0=0.6674±0.0701 (b=0.082,g=0.304,r=0.281) | F1=1.8246±0.1713
+    2Cube45z N_rays=32w (512e) L=126.0 N=280 eta_E=0.02: R_N0=1.0244±0.0560 | F0=0.7693±0.1272 (b=0.092,g=0.348,r=0.329) | F1=2.1863±0.3011
+    (Part 3A batched 256 Fourier-BdG ray jobs completed in 30.1s)
 
-[4] Coupled-Channel Spectra, Specific Heat c_V(T) & Direct Urca Emissivity
-  --- 4A. Riccati Gapless DOS Sweep R_N(0) vs Delta/dmu (128 rays, eta=0.03) ---
-    CubeX    D/dmu=0.1500: u_r=0.7848 (naive uncoupled=+0.830), d_g=0.8927, d_r=0.9253, u_b=0.9047 | R_N(0)=0.9144
-    CubeX    D/dmu=0.3000: u_r=0.3585 (naive uncoupled=+0.195), d_g=0.6745, d_r=0.5641, u_b=0.6306 | R_N(0)=0.6785
-    CubeX    D/dmu=0.4000: u_r=0.3240 (naive uncoupled=-0.030), d_g=0.6550, d_r=0.4756, u_b=0.4946 | R_N(0)=0.6209
-    CubeX    D/dmu=0.5500: u_r=0.3586 (naive uncoupled=+0.153), d_g=0.6699, d_r=0.5638, u_b=0.5894 | R_N(0)=0.6693
-    CubeX    D/dmu=0.7222: u_r=0.4738 (naive uncoupled=+0.738), d_g=0.7211, d_r=0.8686, u_b=0.8694 | R_N(0)=0.8248
-    2Cube45z D/dmu=0.1500: u_r=1.0076 (naive uncoupled=+1.210), d_g=1.0001, d_r=1.1058, u_b=1.1039 | R_N(0)=1.0483
-    2Cube45z D/dmu=0.3000: u_r=0.8175 (naive uncoupled=+1.276), d_g=0.9047, d_r=1.1511, u_b=1.1247 | R_N(0)=1.0207
-    2Cube45z D/dmu=0.4000: u_r=0.7265 (naive uncoupled=+1.072), d_g=0.8624, d_r=1.0423, u_b=1.0298 | R_N(0)=0.9553
-    2Cube45z D/dmu=0.5500: u_r=0.7043 (naive uncoupled=+1.028), d_g=0.8493, d_r=1.0353, u_b=0.9931 | R_N(0)=0.9406
-    2Cube45z D/dmu=0.7222: u_r=0.5964 (naive uncoupled=+0.724), d_g=0.7893, d_r=0.8550, u_b=0.8695 | R_N(0)=0.8491
+  --- 3B. Exact Infinite-Line Riccati Discretization (R_cut, ds, stride_s) & N_rays ---
+    CubeX(16w,eta=0.02) R_cut=45,ds=0.08,st=5 : R_N0=0.77558, F0=0.91684, F1=1.57608
+    CubeX(16w,eta=0.02) R_cut=60,ds=0.08,st=5 : R_N0=0.77558, F0=0.91684, F1=1.57608
+    CubeX(16w,eta=0.02) R_cut=90,ds=0.08,st=5 : R_N0=0.77558, F0=0.91684, F1=1.57608
+    CubeX(16w,eta=0.02) R_cut=45,ds=0.04,st=5 : R_N0=0.77515, F0=0.91628, F1=1.57586
+    CubeX(16w,eta=0.02) R_cut=45,ds=0.08,st=1 : R_N0=0.77494, F0=0.91665, F1=1.57567
+    Nested Halton ray-count convergence in exact irreducible wedge (Riccati, eta=0.01; 6.6s):
+      CubeX(y=140)     16w ( 128e): R_N0=0.7727±0.1016 | F0=1.0853±0.5031 | F1=1.8486±0.8092
+      CubeX(y=140)     32w ( 256e): R_N0=0.9077±0.1237 | F0=1.0858±0.3150 | F1=1.9675±0.5516
+      CubeX(y=140)     64w ( 512e): R_N0=0.9261±0.0783 | F0=1.1032±0.2281 | F1=2.0159±0.3840
+      CubeX(y=140)    128w (1024e): R_N0=0.9041±0.0524 | F0=1.1011±0.1614 | F1=2.0369±0.2918
+      CubeX(y=140)    256w (2048e): R_N0=0.9003±0.0363 | F0=1.2536±0.1461 | F1=2.3104±0.2742
+      2Cube45z(y=180)  16w ( 256e): R_N0=0.9665±0.0747 | F0=0.5721±0.1134 | F1=1.5697±0.2828
+      2Cube45z(y=180)  32w ( 512e): R_N0=0.9508±0.0572 | F0=0.6575±0.1261 | F1=1.8394±0.3500
+      2Cube45z(y=180)  64w (1024e): R_N0=0.9984±0.0409 | F0=0.7529±0.1074 | F1=1.9806±0.2368
+      2Cube45z(y=180) 128w (2048e): R_N0=0.9963±0.0316 | F0=0.9351±0.1919 | F1=2.2763±0.3304
+      2Cube45z(y=180) 256w (4096e): R_N0=0.9859±0.0215 | F0=0.8722±0.1298 | F1=2.1590±0.2243
 
-  --- 4B. Full Coupled-Channel Benchmarks (24 rays, L=42, N=112, eta_E=0.08) ---
-    2PW      y=140.0 D/dmu=0.3571: R_N0=0.9176 (u_r=0.827, d_g=0.909, d_r=0.903)
-      c_V/c_V^unp: T/dmu=0.02:0.919, T/dmu=0.05:0.938, T/dmu=0.10:0.972, T/dmu=0.20:0.992, T/dmu=0.40:0.981
-      a_s=0: F_b=0.0104, F_g=0.1323, F_r=0.1090 | F_tot=0.2516 (+s:0.2516) -> eps7=2.160e+13 (0.21x unp)
-      a_s=1: F_b=0.2941, F_g=0.4044, F_r=0.4132 | F_tot=1.1117 (+s:1.1117) -> eps7=9.542e+13 (0.92x unp)
-    CubeX    y=100.0 D/dmu=0.7859: R_N0=0.7377 (u_r=0.463, d_g=0.726, d_r=0.738)
-      c_V/c_V^unp: T/dmu=0.02:0.705, T/dmu=0.05:0.659, T/dmu=0.10:0.630, T/dmu=0.20:0.727, T/dmu=0.40:0.910
-      a_s=0: F_b=0.0559, F_g=0.4484, F_r=0.3603 | F_tot=0.8646 (+s:0.6370) -> eps7=5.268e+13 (0.71x unp)
-      a_s=1: F_b=0.1723, F_g=0.7584, F_r=0.5881 | F_tot=1.5187 (+s:1.1740) -> eps7=9.270e+13 (1.24x unp)
-    CubeX    y=140.0 D/dmu=0.7222: R_N0=0.7325 (u_r=0.457, d_g=0.722, d_r=0.712)
-      c_V/c_V^unp: T/dmu=0.02:0.698, T/dmu=0.05:0.662, T/dmu=0.10:0.648, T/dmu=0.20:0.754, T/dmu=0.40:0.930
-      a_s=0: F_b=0.0526, F_g=0.4667, F_r=0.3790 | F_tot=0.8982 (+s:0.5836) -> eps7=7.571e+13 (0.73x unp)
-      a_s=1: F_b=0.1739, F_g=0.7907, F_r=0.6165 | F_tot=1.5811 (+s:1.1017) -> eps7=1.336e+14 (1.29x unp)
-    CubeX    y=160.0 D/dmu=0.6887: R_N0=0.7244 (u_r=0.448, d_g=0.717, d_r=0.684)
-      c_V/c_V^unp: T/dmu=0.02:0.693, T/dmu=0.05:0.665, T/dmu=0.10:0.660, T/dmu=0.20:0.770, T/dmu=0.40:0.940
-      a_s=0: F_b=0.0501, F_g=0.4505, F_r=0.3672 | F_tot=0.8678 (+s:0.5474) -> eps7=8.320e+13 (0.70x unp)
-      a_s=1: F_b=0.1732, F_g=0.7686, F_r=0.5994 | F_tot=1.5412 (+s:1.0494) -> eps7=1.481e+14 (1.26x unp)
-    CubeX    y=140.0 D/dmu=0.4000: R_N0=0.6482 (u_r=0.386, d_g=0.674, d_r=0.477)
-      c_V/c_V^unp: T/dmu=0.02:0.667, T/dmu=0.05:0.739, T/dmu=0.10:0.834, T/dmu=0.20:0.944, T/dmu=0.40:0.972
-      a_s=0: F_b=0.0206, F_g=0.1292, F_r=0.0868 | F_tot=0.2366 (+s:0.2118) -> eps7=2.019e+13 (0.19x unp)
-      a_s=1: F_b=0.1422, F_g=0.2827, F_r=0.1880 | F_tot=0.6129 (+s:0.5390) -> eps7=5.228e+13 (0.50x unp)
-    2Cube45z y=140.0 D/dmu=0.4072: R_N0=0.9093 (u_r=0.675, d_g=0.879, d_r=1.037)
-      c_V/c_V^unp: T/dmu=0.02:0.877, T/dmu=0.05:0.807, T/dmu=0.10:0.739, T/dmu=0.20:0.808, T/dmu=0.40:0.949
-      a_s=0: F_b=0.0682, F_g=0.4043, F_r=0.3930 | F_tot=0.8655 (+s:0.5529) -> eps7=7.291e+13 (0.70x unp)
-      a_s=1: F_b=0.3129, F_g=0.8403, F_r=0.7578 | F_tot=1.9110 (+s:1.4449) -> eps7=1.620e+14 (1.56x unp)
-    2Cube45z y=180.0 D/dmu=0.3842: R_N0=0.9088 (u_r=0.676, d_g=0.875, d_r=1.023)
-      c_V/c_V^unp: T/dmu=0.02:0.876, T/dmu=0.05:0.809, T/dmu=0.10:0.748, T/dmu=0.20:0.824, T/dmu=0.40:0.957
-      a_s=0: F_b=0.0669, F_g=0.3542, F_r=0.3419 | F_tot=0.7630 (+s:0.5237) -> eps7=8.222e+13 (0.62x unp)
-      a_s=1: F_b=0.3201, F_g=0.7765, F_r=0.6932 | F_tot=1.7897 (+s:1.4303) -> eps7=1.940e+14 (1.47x unp)
-    2Cube45z y=220.0 D/dmu=0.3592: R_N0=0.9124 (u_r=0.682, d_g=0.873, d_r=1.016)
-      c_V/c_V^unp: T/dmu=0.02:0.876, T/dmu=0.05:0.809, T/dmu=0.10:0.758, T/dmu=0.20:0.842, T/dmu=0.40:0.965
-      a_s=0: F_b=0.0656, F_g=0.3100, F_r=0.2962 | F_tot=0.6719 (+s:0.4960) -> eps7=8.804e+13 (0.55x unp)
-      a_s=1: F_b=0.3293, F_g=0.7234, F_r=0.6401 | F_tot=1.6927 (+s:1.4245) -> eps7=2.230e+14 (1.39x unp)
+  --- 3C. Broadening eta-Convergence Ladder on Paired 64w Rays (Infinite-Line Riccati) ---
+    (Batched 11 eta-ladder runs completed in 13.2s)
+    CubeX y=140 (GL, 64w=512e):
+      eta=0.0800: R_N0=0.7417±0.0227 (ur=0.463,dr=0.687) | F0=0.6155±0.0753 (b=0.083,g=0.300,r=0.232) | F1=1.0591±0.1142
+      eta=0.0400: R_N0=0.7822±0.0348 (ur=0.443,dr=0.776) | F0=0.7944±0.1218 (b=0.087,g=0.395,r=0.313) | F1=1.3921±0.1906
+      eta=0.0200: R_N0=0.8468±0.0527 (ur=0.427,dr=0.909) | F0=0.9645±0.1701 (b=0.099,g=0.481,r=0.384) | F1=1.7235±0.2762
+      eta=0.0100: R_N0=0.9261±0.0783 (ur=0.416,dr=1.065) | F0=1.1032±0.2281 (b=0.116,g=0.546,r=0.440) | F1=2.0159±0.3840
+      eta=0.0050: R_N0=0.9939±0.1114 (ur=0.412,dr=1.258) | F0=1.2369±0.3257 (b=0.127,g=0.604,r=0.506) | F1=2.2852±0.5540
+    CubeX y=140 (low-D, 2-pole sharp):
+      eta=0.0400: R_N0=0.5796±0.0361 (ur=0.266,dr=0.470) | F0=0.1796±0.0390 (b=0.017,g=0.104,r=0.058) | F1=0.4656±0.0943
+      eta=0.0200: R_N0=0.5259±0.0343 (ur=0.222,dr=0.377) | F0=0.1373±0.0445 (b=0.011,g=0.085,r=0.041) | F1=0.3374±0.0938
+      eta=0.0100: R_N0=0.4753±0.0299 (ur=0.204,dr=0.254) | F0=0.0980±0.0494 (b=0.005,g=0.065,r=0.029) | F1=0.2201±0.0920
+    2Cube45z y=180 (GL, 64w=1024e):
+      eta=0.0800: R_N0=0.8986±0.0200 (ur=0.685,dr=0.938) | F0=0.5495±0.0308 (b=0.098,g=0.243,r=0.209) | F1=1.2029±0.0604
+      eta=0.0400: R_N0=0.9539±0.0284 (ur=0.715,dr=1.062) | F0=0.6203±0.0446 (b=0.091,g=0.276,r=0.254) | F1=1.5041±0.0957
+      eta=0.0200: R_N0=0.9950±0.0356 (ur=0.745,dr=1.166) | F0=0.6936±0.0665 (b=0.086,g=0.310,r=0.298) | F1=1.7905±0.1493
+      eta=0.0100: R_N0=0.9984±0.0409 (ur=0.762,dr=1.207) | F0=0.7529±0.1074 (b=0.078,g=0.340,r=0.334) | F1=1.9806±0.2368
+      eta=0.0050: R_N0=0.9640±0.0487 (ur=0.755,dr=1.162) | F0=0.7665±0.1583 (b=0.068,g=0.354,r=0.344) | F1=1.9721±0.3193
 
-[5] GR Compact-Star Cooling & Quantitative Cassiopeia A Confrontation
-  --- 5A. Static CCSC Cores at t = 330 yr (Iron & Accreted/Carbon Envelopes) ---
+  --- 3D. CubeX Jackiw-Rebbi Soliton Band, Nodal Resonance & 1/mu Curvature Regulation ---
+    Physical 1/mu curvature scale at mu=500 MeV, y=140 MeV: dE_curv = k0^2/(2*mu) = 0.0336 dmu
+    Jackiw-Rebbi soliton band E_sol(Delta/dmu) on [1,-1,0] lobe: D=0.40:-0.0175, D=0.55:-0.0113, D=0.65:-0.0043, D=0.72:+0.0002, D=0.80:+0.0053, D=0.90:+0.0122
+    Near-nodal ray 242 (wp=0.010): strict HDET F0(0.04..0.005)=[10.44, 24.56, 48.61, 65.4] [R_cut=150:65.40] vs 1/mu-detuned(-0.034)=[7.15, 11.27, 12.02, 9.85]
+    64w(512e) CubeX (E1=-dE, E2=0  ) F0(0.04,0.02,0.01,0.005): 0.711±0.109, 0.830±0.146, 0.918±0.188, 1.001±0.253 | F1(0.005)=1.850±0.420
+    64w(512e) CubeX (E1=-dE, E2=-dE) F0(0.04,0.02,0.01,0.005): 0.679±0.089, 0.703±0.111, 0.672±0.133, 0.644±0.165 | F1(0.005)=1.159±0.272
+    (Part 3D completed in 11.0s)
+
+[4] 2Cube45z Exact-Norm Pell-Pythagorean Approximants (64w C_4h = 512e, Riccati eta=0.01)
+  1,0,1 (0.00 deg)      : u_r=4.5200±0.3310, R_N0=1.8656±0.1142 | F(a_s=0)=3.6121±0.4880 (b=0.090,g=1.399,r=2.123) | F(a_s=1)=9.5046±1.1590
+  4,3,5 (36.87 deg)     : u_r=0.7877±0.1229, R_N0=1.0334±0.0621 | F(a_s=0)=0.8822±0.2000 (b=0.090,g=0.382,r=0.410) | F(a_s=1)=2.4270±0.5156
+  21,20,29 (43.60 deg)  : u_r=0.7057±0.0521, R_N0=0.9947±0.0461 | F(a_s=0)=0.7097±0.1433 (b=0.090,g=0.321,r=0.298) | F(a_s=1)=1.8318±0.3448
+  120,119,169 (44.76)   : u_r=0.7390±0.0529, R_N0=1.0229±0.0477 | F(a_s=0)=1.0056±0.2636 (b=0.090,g=0.447,r=0.469) | F(a_s=1)=2.3795±0.4610
+  697,696,985 (44.96)   : u_r=0.7237±0.0513, R_N0=0.9982±0.0443 | F(a_s=0)=0.8348±0.2262 (b=0.090,g=0.368,r=0.377) | F(a_s=1)=2.0095±0.3743
+  exact (45.00 deg)     : u_r=0.7116±0.0484, R_N0=0.9941±0.0433 | F(a_s=0)=0.8392±0.2267 (b=0.090,g=0.376,r=0.373) | F(a_s=1)=2.0315±0.3790
+  (Part 4 batched 6 triples completed in 5.0s)
+
+[5] Converged Coupled-Channel Benchmarks (Table 3: Wedge Riccati + Exact 2PW)
+  2PW      y=140.0 D/dmu=0.3571: R_N0=0.9179±0.0000 (ur=0.821,dg=0.911,dr=0.905)
+    c_V/c_V^unp: T/dmu=0.02:0.918, T/dmu=0.05:0.933, T/dmu=0.10:0.965, T/dmu=0.20:0.985, T/dmu=0.40:0.979
+    a_s=0: F_b=0.0000, F_g=0.1335, F_r=0.1031 | F_tot=0.2366±0.0000(stat)±0.0012(sys) [g+r=100.0%, +s:0.237] -> eps7=(2.031e+13±1.02e+11) (0.20x unp)
+    a_s=1: F_b=0.2936, F_g=0.4088, F_r=0.4522 | F_tot=1.1546±0.0000(stat)±0.0058(sys) [+s:1.155] -> eps7=(9.910e+13±4.95e+11) (0.96x unp)
+  CubeX    y=100.0 D/dmu=0.7859: R_N0=0.8556±0.0470 (ur=0.455,dg=0.745,dr=0.947)
+    c_V/c_V^unp: T/dmu=0.02:0.766, T/dmu=0.05:0.677, T/dmu=0.10:0.614, T/dmu=0.20:0.654, T/dmu=0.40:0.867
+    a_s=0: F_b=0.0977, F_g=0.5766, F_r=0.4868 | F_tot=1.1611±0.1714(stat)±0.2903(sys) [g+r=91.6%, +s:1.045] -> eps7=(7.134e+13±2.07e+13) (0.96x unp)
+    a_s=1: F_b=0.2911, F_g=0.9969, F_r=0.7909 | F_tot=2.0788±0.2911(stat)±0.5197(sys) [+s:1.843] -> eps7=(1.276e+14±3.66e+13) (1.71x unp)
+  CubeX    y=140.0 D/dmu=0.7222: R_N0=0.9003±0.0363 (ur=0.480,dg=0.750,dr=1.023)
+    c_V/c_V^unp: T/dmu=0.02:0.756, T/dmu=0.05:0.692, T/dmu=0.10:0.641, T/dmu=0.20:0.693, T/dmu=0.40:0.893
+    a_s=0: F_b=0.1021, F_g=0.6270, F_r=0.5245 | F_tot=1.2536±0.1461(stat)±0.3134(sys) [g+r=91.9%, +s:1.209] -> eps7=(1.074e+14±2.96e+13) (1.04x unp)
+    a_s=1: F_b=0.3165, F_g=1.1153, F_r=0.8786 | F_tot=2.3104±0.2742(stat)±0.5776(sys) [+s:2.160] -> eps7=(1.976e+14±5.47e+13) (1.91x unp)
+  CubeX    y=160.0 D/dmu=0.6887: R_N0=0.8709±0.0545 (ur=0.416,dg=0.717,dr=0.978)
+    c_V/c_V^unp: T/dmu=0.02:0.744, T/dmu=0.05:0.704, T/dmu=0.10:0.662, T/dmu=0.20:0.721, T/dmu=0.40:0.921
+    a_s=0: F_b=0.0951, F_g=0.5010, F_r=0.3950 | F_tot=0.9911±0.1559(stat)±0.2478(sys) [g+r=90.4%, +s:1.289] -> eps7=(9.835e+13±2.90e+13) (0.83x unp)
+    a_s=1: F_b=0.3069, F_g=0.9071, F_r=0.6560 | F_tot=1.8700±0.2997(stat)±0.4675(sys) [+s:2.249] -> eps7=(1.846e+14±5.48e+13) (1.56x unp)
+  CubeX    y=140.0 D/dmu=0.4000: R_N0=0.4753±0.0299 (ur=0.204,dg=0.603,dr=0.254)
+    c_V/c_V^unp: T/dmu=0.02:0.668, T/dmu=0.05:0.744, T/dmu=0.10:0.823, T/dmu=0.20:0.905, T/dmu=0.40:0.930
+    a_s=0: F_b=0.0046, F_g=0.0647, F_r=0.0287 | F_tot=0.0980±0.0494(stat)±0.0147(sys) [g+r=95.3%, +s:0.080] -> eps7=(8.327e+12±4.38e+12) (0.08x unp)
+    a_s=1: F_b=0.0444, F_g=0.1336, F_r=0.0421 | F_tot=0.2201±0.0920(stat)±0.0330(sys) [+s:0.191] -> eps7=(1.876e+13±8.34e+12) (0.18x unp)
+  2Cube45z y=140.0 D/dmu=0.4072: R_N0=0.9927±0.0313 (ur=0.755,dg=0.880,dr=1.134)
+    c_V/c_V^unp: T/dmu=0.02:0.940, T/dmu=0.05:0.817, T/dmu=0.10:0.742, T/dmu=0.20:0.780, T/dmu=0.40:0.911
+    a_s=0: F_b=0.0875, F_g=0.3888, F_r=0.3955 | F_tot=0.8718±0.1070(stat)±0.1046(sys) [g+r=90.0%, +s:0.920] -> eps7=(7.504e+13±1.29e+13) (0.72x unp)
+    a_s=1: F_b=0.3711, F_g=0.8876, F_r=0.8566 | F_tot=2.1153±0.2161(stat)±0.2538(sys) [+s:2.079] -> eps7=(1.814e+14±2.86e+13) (1.75x unp)
+  2Cube45z y=180.0 D/dmu=0.3842: R_N0=0.9859±0.0215 (ur=0.757,dg=0.881,dr=1.086)
+    c_V/c_V^unp: T/dmu=0.02:0.928, T/dmu=0.05:0.815, T/dmu=0.10:0.746, T/dmu=0.20:0.793, T/dmu=0.40:0.922
+    a_s=0: F_b=0.0821, F_g=0.3934, F_r=0.3967 | F_tot=0.8722±0.1298(stat)±0.1047(sys) [g+r=90.6%, +s:0.718] -> eps7=(9.465e+13±1.81e+13) (0.72x unp)
+    a_s=1: F_b=0.3801, F_g=0.9020, F_r=0.8770 | F_tot=2.1590±0.2243(stat)±0.2591(sys) [+s:1.866] -> eps7=(2.348e+14±3.73e+13) (1.77x unp)
+  2Cube45z y=220.0 D/dmu=0.3592: R_N0=1.0215±0.0335 (ur=0.803,dg=0.905,dr=1.155)
+    c_V/c_V^unp: T/dmu=0.02:0.919, T/dmu=0.05:0.803, T/dmu=0.10:0.751, T/dmu=0.20:0.818, T/dmu=0.40:0.945
+    a_s=0: F_b=0.0819, F_g=0.3097, F_r=0.3163 | F_tot=0.7078±0.0816(stat)±0.0849(sys) [g+r=88.4%, +s:0.702] -> eps7=(9.396e+13±1.56e+13) (0.59x unp)
+    a_s=1: F_b=0.3976, F_g=0.8196, F_r=0.8126 | F_tot=2.0298±0.2104(stat)±0.2436(sys) [+s:1.953] -> eps7=(2.691e+14±4.27e+13) (1.68x unp)
+  (Part 5 batched benchmarks + finite-T c_V completed in 10.0s)
+
+[6] GR Compact-Star Cooling (with Propagated Error Bars) & Cassiopeia A Audit
+  --- 6A. Static CCSC Cores at t = 330 yr (Central [lo, hi] from Table 3 Error Bars) ---
     Anglani_Nuc_1.4 (M=1.4, R=12.0 km, R_Q=0.0 km, e^Phi=0.8096, g_s14=1.594):
-      Nuclear / CFL     | Fe: Ts=2.485 (2.012 inf) MK, 0.274%/dec | Acc: Ts=3.955 (3.202 inf) MK, 0.276%/dec
+      Nuclear / CFL     | Fe: Ts=2.485 (2.012 inf) MK, 0.274%/dec | Acc: Ts=3.955               (3.202 inf) MK, 0.276%/dec
     Anglani_Hyb_1.4 (M=1.4, R=10.0 km, R_Q=5.0 km, e^Phi=0.7659, g_s14=2.426):
-      Nuclear / CFL     | Fe: Ts=2.763 (2.116 inf) MK, 0.274%/dec | Acc: Ts=4.396 (3.367 inf) MK, 0.278%/dec
-      CubeX (a_s=0)     | Fe: Ts=0.570 (0.436 inf) MK, 0.410%/dec | Acc: Ts=0.907 (0.694 inf) MK, 0.411%/dec
-      CubeX (a_s=1)     | Fe: Ts=0.527 (0.403 inf) MK, 0.410%/dec | Acc: Ts=0.839 (0.642 inf) MK, 0.411%/dec
-      2Cube45z (a_s=0)  | Fe: Ts=0.568 (0.435 inf) MK, 0.410%/dec | Acc: Ts=0.904 (0.693 inf) MK, 0.411%/dec
-      2Cube45z (a_s=1)  | Fe: Ts=0.505 (0.387 inf) MK, 0.410%/dec | Acc: Ts=0.804 (0.616 inf) MK, 0.411%/dec
+      Nuclear / CFL     | Fe: Ts=2.763 (2.116 inf) MK, 0.274%/dec | Acc: Ts=4.396               (3.367 inf) MK, 0.278%/dec
+      CubeX (a_s=0)     | Fe: Ts=0.548 (0.420 inf) MK, 0.410%/dec | Acc: Ts=0.872 [0.844,0.912] (0.668 inf) MK, 0.411%/dec
+      CubeX (a_s=1)     | Fe: Ts=0.504 (0.386 inf) MK, 0.410%/dec | Acc: Ts=0.802 [0.776,0.839] (0.614 inf) MK, 0.411%/dec
+      2Cube45z (a_s=0)  | Fe: Ts=0.559 (0.428 inf) MK, 0.410%/dec | Acc: Ts=0.891 [0.869,0.917] (0.682 inf) MK, 0.411%/dec
+      2Cube45z (a_s=1)  | Fe: Ts=0.494 (0.378 inf) MK, 0.410%/dec | Acc: Ts=0.786 [0.770,0.805] (0.602 inf) MK, 0.411%/dec
     HS_1.91         (M=1.91, R=13.5 km, R_Q=0.68 km, e^Phi=0.7630, g_s14=1.823):
-      Nuclear / CFL     | Fe: Ts=2.558 (1.952 inf) MK, 0.273%/dec | Acc: Ts=4.073 (3.108 inf) MK, 0.275%/dec
-      CubeX (a_s=0)     | Fe: Ts=1.346 (1.027 inf) MK, 0.410%/dec | Acc: Ts=2.143 (1.635 inf) MK, 0.411%/dec
-      CubeX (a_s=1)     | Fe: Ts=1.245 (0.950 inf) MK, 0.410%/dec | Acc: Ts=1.983 (1.513 inf) MK, 0.411%/dec
-      2Cube45z (a_s=0)  | Fe: Ts=1.331 (1.016 inf) MK, 0.410%/dec | Acc: Ts=2.119 (1.617 inf) MK, 0.411%/dec
-      2Cube45z (a_s=1)  | Fe: Ts=1.183 (0.903 inf) MK, 0.410%/dec | Acc: Ts=1.884 (1.437 inf) MK, 0.411%/dec
+      Nuclear / CFL     | Fe: Ts=2.558 (1.952 inf) MK, 0.273%/dec | Acc: Ts=4.073               (3.108 inf) MK, 0.275%/dec
+      CubeX (a_s=0)     | Fe: Ts=1.283 (0.979 inf) MK, 0.410%/dec | Acc: Ts=2.043 [1.976,2.136] (1.559 inf) MK, 0.411%/dec
+      CubeX (a_s=1)     | Fe: Ts=1.180 (0.900 inf) MK, 0.410%/dec | Acc: Ts=1.879 [1.817,1.964] (1.434 inf) MK, 0.411%/dec
+      2Cube45z (a_s=0)  | Fe: Ts=1.306 (0.996 inf) MK, 0.410%/dec | Acc: Ts=2.079 [2.029,2.140] (1.586 inf) MK, 0.411%/dec
+      2Cube45z (a_s=1)  | Fe: Ts=1.152 (0.879 inf) MK, 0.410%/dec | Acc: Ts=1.835 [1.798,1.879] (1.400 inf) MK, 0.411%/dec
     HS_1.93         (M=1.93, R=13.32 km, R_Q=3.41 km, e^Phi=0.7564, g_s14=1.909):
-      Nuclear / CFL     | Fe: Ts=2.589 (1.958 inf) MK, 0.274%/dec | Acc: Ts=4.121 (3.117 inf) MK, 0.275%/dec
-      CubeX (a_s=0)     | Fe: Ts=0.700 (0.529 inf) MK, 0.410%/dec | Acc: Ts=1.114 (0.843 inf) MK, 0.411%/dec
-      CubeX (a_s=1)     | Fe: Ts=0.647 (0.490 inf) MK, 0.410%/dec | Acc: Ts=1.031 (0.780 inf) MK, 0.411%/dec
-      2Cube45z (a_s=0)  | Fe: Ts=0.693 (0.524 inf) MK, 0.410%/dec | Acc: Ts=1.103 (0.834 inf) MK, 0.411%/dec
-      2Cube45z (a_s=1)  | Fe: Ts=0.616 (0.466 inf) MK, 0.410%/dec | Acc: Ts=0.980 (0.742 inf) MK, 0.411%/dec
+      Nuclear / CFL     | Fe: Ts=2.589 (1.958 inf) MK, 0.274%/dec | Acc: Ts=4.121               (3.117 inf) MK, 0.275%/dec
+      CubeX (a_s=0)     | Fe: Ts=0.668 (0.505 inf) MK, 0.410%/dec | Acc: Ts=1.064 [1.028,1.112] (0.804 inf) MK, 0.411%/dec
+      CubeX (a_s=1)     | Fe: Ts=0.614 (0.465 inf) MK, 0.410%/dec | Acc: Ts=0.978 [0.946,1.023] (0.740 inf) MK, 0.411%/dec
+      2Cube45z (a_s=0)  | Fe: Ts=0.680 (0.514 inf) MK, 0.410%/dec | Acc: Ts=1.083 [1.057,1.115] (0.819 inf) MK, 0.411%/dec
+      2Cube45z (a_s=1)  | Fe: Ts=0.600 (0.454 inf) MK, 0.410%/dec | Acc: Ts=0.956 [0.936,0.979] (0.723 inf) MK, 0.411%/dec
     HS_2.05         (M=2.05, R=11.92 km, R_Q=6.77 km, e^Phi=0.7015, g_s14=2.730):
-      Nuclear / CFL     | Fe: Ts=2.826 (1.982 inf) MK, 0.274%/dec | Acc: Ts=4.497 (3.155 inf) MK, 0.276%/dec
-      CubeX (a_s=0)     | Fe: Ts=0.578 (0.405 inf) MK, 0.410%/dec | Acc: Ts=0.920 (0.645 inf) MK, 0.411%/dec
-      CubeX (a_s=1)     | Fe: Ts=0.534 (0.375 inf) MK, 0.410%/dec | Acc: Ts=0.851 (0.597 inf) MK, 0.411%/dec
-      2Cube45z (a_s=0)  | Fe: Ts=0.577 (0.405 inf) MK, 0.410%/dec | Acc: Ts=0.919 (0.645 inf) MK, 0.411%/dec
-      2Cube45z (a_s=1)  | Fe: Ts=0.513 (0.360 inf) MK, 0.410%/dec | Acc: Ts=0.817 (0.573 inf) MK, 0.411%/dec
+      Nuclear / CFL     | Fe: Ts=2.826 (1.982 inf) MK, 0.274%/dec | Acc: Ts=4.497               (3.155 inf) MK, 0.276%/dec
+      CubeX (a_s=0)     | Fe: Ts=0.557 (0.391 inf) MK, 0.410%/dec | Acc: Ts=0.887 [0.857,0.927] (0.622 inf) MK, 0.411%/dec
+      CubeX (a_s=1)     | Fe: Ts=0.512 (0.359 inf) MK, 0.410%/dec | Acc: Ts=0.815 [0.788,0.852] (0.572 inf) MK, 0.411%/dec
+      2Cube45z (a_s=0)  | Fe: Ts=0.569 (0.399 inf) MK, 0.410%/dec | Acc: Ts=0.906 [0.884,0.932] (0.635 inf) MK, 0.411%/dec
+      2Cube45z (a_s=1)  | Fe: Ts=0.502 (0.352 inf) MK, 0.410%/dec | Acc: Ts=0.799 [0.783,0.818] (0.561 inf) MK, 0.411%/dec
 
-  --- 5B. Upper Bound on Static Core Radius R_Q for T_s(330 yr) >= 2.05 MK ---
-    CasA_1.55 [iron    ] CubeX(a_s=0)   : R_Q_max=0.197 km (V_Q/V=3.09e-06)
-    CasA_1.55 [iron    ] 2Cube45z(a_s=0): R_Q_max=0.191 km (V_Q/V=2.85e-06)
-    CasA_1.55 [iron    ] CubeX(a_s=1)   : R_Q_max=0.163 km (V_Q/V=1.75e-06)
-    CasA_1.55 [iron    ] 2Cube45z(a_s=1): R_Q_max=0.144 km (V_Q/V=1.21e-06)
-    CasA_1.55 [accreted] CubeX(a_s=0)   : R_Q_max=0.610 km (V_Q/V=9.24e-05)
-    CasA_1.55 [accreted] 2Cube45z(a_s=0): R_Q_max=0.594 km (V_Q/V=8.51e-05)
-    CasA_1.55 [accreted] CubeX(a_s=1)   : R_Q_max=0.505 km (V_Q/V=5.23e-05)
-    CasA_1.55 [accreted] 2Cube45z(a_s=1): R_Q_max=0.446 km (V_Q/V=3.60e-05)
-    HS_1.93   [iron    ] CubeX(a_s=0)   : R_Q_max=0.243 km (V_Q/V=6.06e-06)
-    HS_1.93   [iron    ] 2Cube45z(a_s=0): R_Q_max=0.236 km (V_Q/V=5.58e-06)
-    HS_1.93   [iron    ] CubeX(a_s=1)   : R_Q_max=0.201 km (V_Q/V=3.43e-06)
-    HS_1.93   [iron    ] 2Cube45z(a_s=1): R_Q_max=0.177 km (V_Q/V=2.37e-06)
-    HS_1.93   [accreted] CubeX(a_s=0)   : R_Q_max=0.752 km (V_Q/V=1.80e-04)
-    HS_1.93   [accreted] 2Cube45z(a_s=0): R_Q_max=0.731 km (V_Q/V=1.65e-04)
-    HS_1.93   [accreted] CubeX(a_s=1)   : R_Q_max=0.622 km (V_Q/V=1.02e-04)
-    HS_1.93   [accreted] 2Cube45z(a_s=1): R_Q_max=0.549 km (V_Q/V=7.01e-05)
+  --- 6B. Upper Bound on Static Core Radius R_Q for T_s(330 yr) >= 2.05 MK ---
+    CasA_1.55 [iron    ] CubeX(a_s=0)   : R_Q_max=0.175 [0.161,0.195] km (V_Q/V=2.18e-06)
+    CasA_1.55 [iron    ] CubeX(a_s=1)   : R_Q_max=0.143 [0.132,0.159] km (V_Q/V=1.18e-06)
+    CasA_1.55 [iron    ] 2Cube45z(a_s=0): R_Q_max=0.183 [0.172,0.196] km (V_Q/V=2.47e-06)
+    CasA_1.55 [iron    ] 2Cube45z(a_s=1): R_Q_max=0.135 [0.128,0.143] km (V_Q/V=9.96e-07)
+    CasA_1.55 [accreted] CubeX(a_s=0)   : R_Q_max=0.543 [0.501,0.605] km (V_Q/V=6.51e-05)
+    CasA_1.55 [accreted] CubeX(a_s=1)   : R_Q_max=0.443 [0.409,0.494] km (V_Q/V=3.54e-05)
+    CasA_1.55 [accreted] 2Cube45z(a_s=0): R_Q_max=0.566 [0.534,0.608] km (V_Q/V=7.39e-05)
+    CasA_1.55 [accreted] 2Cube45z(a_s=1): R_Q_max=0.418 [0.398,0.443] km (V_Q/V=2.98e-05)
+    HS_1.93   [iron    ] CubeX(a_s=0)   : R_Q_max=0.216 [0.199,0.241] km (V_Q/V=4.27e-06)
+    HS_1.93   [iron    ] CubeX(a_s=1)   : R_Q_max=0.176 [0.163,0.196] km (V_Q/V=2.32e-06)
+    HS_1.93   [iron    ] 2Cube45z(a_s=0): R_Q_max=0.225 [0.213,0.242] km (V_Q/V=4.85e-06)
+    HS_1.93   [iron    ] 2Cube45z(a_s=1): R_Q_max=0.167 [0.159,0.176] km (V_Q/V=1.95e-06)
+    HS_1.93   [accreted] CubeX(a_s=0)   : R_Q_max=0.669 [0.617,0.745] km (V_Q/V=1.27e-04)
+    HS_1.93   [accreted] CubeX(a_s=1)   : R_Q_max=0.546 [0.503,0.608] km (V_Q/V=6.88e-05)
+    HS_1.93   [accreted] 2Cube45z(a_s=0): R_Q_max=0.698 [0.658,0.749] km (V_Q/V=1.44e-04)
+    HS_1.93   [accreted] 2Cube45z(a_s=1): R_Q_max=0.515 [0.491,0.546] km (V_Q/V=5.79e-05)
 
-  --- 5C. Sharp CFL -> CCSC Transition Cliff (HS_1.93, R_pSF=0.02, accreted, w=1e6 K) ---
-    CubeX(a_s=0)    (T*=10.57e8 K): t=290:5.92 -> t=310:5.88 -> t=325:5.86 -> t=330:5.85 -> t=332:5.84 -> t=335:2.26 -> t=340:1.88 MK
-    2Cube45z(a_s=0) (T*=10.57e8 K): t=290:5.92 -> t=310:5.88 -> t=325:5.86 -> t=330:5.85 -> t=332:5.84 -> t=335:2.22 -> t=340:1.86 MK
+  --- 6C. Sharp Transition Cliff & Temperature-Triggered (Sedrakian13) Obstruction ---
+    Sharp cliff CubeX(a_s=0)    (T*=10.57e8 K): t=290:5.92 -> t=310:5.88 -> t=325:5.86 -> t=330:5.85 -> t=332:5.84 -> t=335:2.11 -> t=340:1.79 MK
+    Sharp cliff 2Cube45z(a_s=0) (T*=10.57e8 K): t=290:5.92 -> t=310:5.88 -> t=325:5.86 -> t=330:5.85 -> t=332:5.84 -> t=335:2.16 -> t=340:1.82 MK
+    T-trig [iron    ] CubeX(a_s=0)    tgt=1.6%/dec -> T*=0.050e8 K (0.4 keV), w=6.47e7 K | Ts=1.205 MK, drop=3.23%/dec
+    T-trig [iron    ] CubeX(a_s=0)    tgt=4.0%/dec -> T*=0.364e8 K (3.1 keV), w=5.63e7 K | Ts=2.100 MK, drop=4.00%/dec
+    T-trig [iron    ] 2Cube45z(a_s=0) tgt=1.6%/dec -> T*=0.050e8 K (0.4 keV), w=6.58e7 K | Ts=1.229 MK, drop=3.17%/dec
+    T-trig [iron    ] 2Cube45z(a_s=0) tgt=4.0%/dec -> T*=0.436e8 K (3.8 keV), w=5.63e7 K | Ts=2.100 MK, drop=4.00%/dec
+    T-trig [accreted] CubeX(a_s=0)    tgt=1.6%/dec -> T*=0.050e8 K (0.4 keV), w=6.56e7 K | Ts=1.804 MK, drop=2.61%/dec
+    T-trig [accreted] CubeX(a_s=0)    tgt=4.0%/dec -> T*=0.050e8 K (0.4 keV), w=6.38e7 K | Ts=2.075 MK, drop=4.08%/dec
+    T-trig [accreted] 2Cube45z(a_s=0) tgt=1.6%/dec -> T*=0.050e8 K (0.4 keV), w=6.69e7 K | Ts=1.823 MK, drop=2.48%/dec
+    T-trig [accreted] 2Cube45z(a_s=0) tgt=4.0%/dec -> T*=0.084e8 K (0.7 keV), w=6.44e7 K | Ts=2.100 MK, drop=4.00%/dec
 
-  --- 5D. Temperature-Triggered CFL -> CCSC (Sedrakian13 form, HS_1.93, R_pSF=1.0) ---
-    [iron    ] CubeX(a_s=0)    tgt=1.6%/dec -> T*=0.050e8 K (0.4 keV), w=6.11e7 K | Ts=2.247 MK, drop=1.94%/dec
-    [iron    ] CubeX(a_s=0)    tgt=4.0%/dec -> T*=0.562e8 K (4.8 keV), w=5.63e7 K | Ts=2.100 MK, drop=4.00%/dec
-    [iron    ] 2Cube45z(a_s=0) tgt=1.6%/dec -> T*=0.050e8 K (0.4 keV), w=6.05e7 K | Ts=2.252 MK, drop=1.94%/dec
-    [iron    ] 2Cube45z(a_s=0) tgt=4.0%/dec -> T*=0.515e8 K (4.4 keV), w=5.63e7 K | Ts=2.100 MK, drop=4.00%/dec
-    [accreted] CubeX(a_s=0)    tgt=1.6%/dec -> T*=0.050e8 K (0.4 keV), w=6.90e7 K | Ts=1.878 MK, drop=2.39%/dec
-    [accreted] CubeX(a_s=0)    tgt=4.0%/dec -> T*=0.249e8 K (2.1 keV), w=6.40e7 K | Ts=2.100 MK, drop=4.00%/dec
-    [accreted] 2Cube45z(a_s=0) tgt=1.6%/dec -> T*=0.050e8 K (0.4 keV), w=6.82e7 K | Ts=1.858 MK, drop=2.42%/dec
-    [accreted] 2Cube45z(a_s=0) tgt=4.0%/dec -> T*=0.188e8 K (1.6 keV), w=6.42e7 K | Ts=2.100 MK, drop=4.00%/dec
+  --- 6D. Physical Conversion Obstructions: Latent Heat, Exothermic Budget & Spin-Down ---
+    HS_1.93   CubeX(y=140)   : T_core(Ts=2.1MK)=1.65e8 K (14.3 keV), E_th=4.92e+46 erg, E_lat^rev(f=1)=5.74e+45 erg, E_cond(f=1)=1.09e+51 erg | critical overstress (f=3%): dOm/|Om_cond|=1.51e-03
+    HS_1.93   2Cube45z(y=180): T_core(Ts=2.1MK)=1.65e8 K (14.3 keV), E_th=4.92e+46 erg, E_lat^rev(f=1)=6.13e+45 erg, E_cond(f=1)=8.90e+50 erg | critical overstress (f=3%): dOm/|Om_cond|=1.84e-03
+    CasA_1.55 CubeX(y=140)   : T_core(Ts=2.1MK)=1.89e8 K (16.3 keV), E_th=5.98e+46 erg, E_lat^rev(f=1)=4.75e+45 erg, E_cond(f=1)=6.89e+50 erg | critical overstress (f=3%): dOm/|Om_cond|=2.89e-03
+    Dipole spin-down (B=1.0e+11 G, P0=100.0 ms): tau_sd=1.76e+07 yr, Edot=5.34e+33 erg/s
+    Dipole spin-down (B=1.0e+11 G, P0= 10.0 ms): tau_sd=1.76e+05 yr, Edot=5.34e+37 erg/s
+    Dipole spin-down (B=1.0e+11 G, P0=  1.0 ms): tau_sd=1.76e+03 yr, Edot=5.34e+41 erg/s
+    Dipole spin-down (B=3.0e+10 G, P0=100.0 ms): tau_sd=1.95e+08 yr, Edot=4.80e+32 erg/s
 
-  --- 5E. Nucleation / Spin-Down Front CFL -> CCSC Exact Fits to Cas A ---
-    Star HS_1.93 (M=1.93, R=13.32 km, R_Q=3.41 km, R_pSF=1.0, env=accreted):
-      CubeX(a_s=0)    tgt=1.6%/dec: t0=607.1 yr, tau= 85.0 yr, f(330)=3.70e-02 | Ts=2.100 (1.588 inf) MK, drop=1.60% (320:1.61%, 340:1.59%), Ts(1kyr)=1.089 MK
-      CubeX(a_s=0)    tgt=2.2%/dec: t0=505.5 yr, tau= 60.1 yr, f(330)=5.11e-02 | Ts=2.100 (1.588 inf) MK, drop=2.20% (320:2.21%, 340:2.19%), Ts(1kyr)=1.055 MK
-      CubeX(a_s=0)    tgt=4.0%/dec: t0=401.3 yr, tau= 31.6 yr, f(330)=9.46e-02 | Ts=2.100 (1.588 inf) MK, drop=4.00% (320:4.05%, 340:3.93%), Ts(1kyr)=1.027 MK
-      CubeX(a_s=1)    tgt=1.6%/dec: t0=660.1 yr, tau= 85.9 yr, f(330)=2.09e-02 | Ts=2.100 (1.588 inf) MK, drop=1.60% (320:1.61%, 340:1.59%), Ts(1kyr)=1.028 MK
-      CubeX(a_s=1)    tgt=2.2%/dec: t0=544.0 yr, tau= 60.9 yr, f(330)=2.89e-02 | Ts=2.100 (1.588 inf) MK, drop=2.20% (320:2.21%, 340:2.19%), Ts(1kyr)=0.987 MK
-      CubeX(a_s=1)    tgt=4.0%/dec: t0=423.3 yr, tau= 32.4 yr, f(330)=5.33e-02 | Ts=2.100 (1.588 inf) MK, drop=4.00% (320:4.03%, 340:3.96%), Ts(1kyr)=0.955 MK
-      2Cube45z(a_s=0) tgt=1.6%/dec: t0=614.8 yr, tau= 85.2 yr, f(330)=3.41e-02 | Ts=2.100 (1.588 inf) MK, drop=1.60% (320:1.61%, 340:1.59%), Ts(1kyr)=1.081 MK
-      2Cube45z(a_s=0) tgt=2.2%/dec: t0=511.1 yr, tau= 60.2 yr, f(330)=4.71e-02 | Ts=2.100 (1.588 inf) MK, drop=2.20% (320:2.21%, 340:2.19%), Ts(1kyr)=1.046 MK
-      2Cube45z(a_s=0) tgt=4.0%/dec: t0=404.5 yr, tau= 31.7 yr, f(330)=8.71e-02 | Ts=2.100 (1.588 inf) MK, drop=4.00% (320:4.05%, 340:3.93%), Ts(1kyr)=1.018 MK
-      2Cube45z(a_s=1) tgt=1.6%/dec: t0=694.1 yr, tau= 86.2 yr, f(330)=1.44e-02 | Ts=2.100 (1.588 inf) MK, drop=1.60% (320:1.61%, 340:1.60%), Ts(1kyr)=0.992 MK
-      2Cube45z(a_s=1) tgt=2.2%/dec: t0=568.5 yr, tau= 61.2 yr, f(330)=1.99e-02 | Ts=2.100 (1.588 inf) MK, drop=2.20% (320:2.20%, 340:2.20%), Ts(1kyr)=0.946 MK
-      2Cube45z(a_s=1) tgt=4.0%/dec: t0=437.2 yr, tau= 32.8 yr, f(330)=3.66e-02 | Ts=2.100 (1.588 inf) MK, drop=4.00% (320:4.02%, 340:3.97%), Ts(1kyr)=0.912 MK
-    Star HS_1.93 (M=1.93, R=13.32 km, R_Q=3.41 km, R_pSF=1.0, env=iron):
-      CubeX(a_s=0)    tgt=1.6%/dec: t0=815.7 yr, tau= 72.4 yr, f(330)=1.22e-03 | Ts=2.100 (1.588 inf) MK, drop=1.60% (320:1.57%, 340:1.63%), Ts(1kyr)=0.761 MK
-      CubeX(a_s=0)    tgt=2.2%/dec: t0=658.0 yr, tau= 51.3 yr, f(330)=1.68e-03 | Ts=2.100 (1.588 inf) MK, drop=2.20% (320:2.13%, 340:2.26%), Ts(1kyr)=0.699 MK
-      CubeX(a_s=0)    tgt=4.0%/dec: t0=490.7 yr, tau= 27.7 yr, f(330)=3.04e-03 | Ts=2.100 (1.588 inf) MK, drop=4.00% (320:3.74%, 340:4.21%), Ts(1kyr)=0.660 MK
-      CubeX(a_s=1)    tgt=1.6%/dec: t0=857.0 yr, tau= 72.4 yr, f(330)=6.89e-04 | Ts=2.100 (1.588 inf) MK, drop=1.60% (320:1.57%, 340:1.63%), Ts(1kyr)=0.727 MK
-      CubeX(a_s=1)    tgt=2.2%/dec: t0=687.3 yr, tau= 51.4 yr, f(330)=9.50e-04 | Ts=2.100 (1.588 inf) MK, drop=2.20% (320:2.13%, 340:2.26%), Ts(1kyr)=0.655 MK
-      CubeX(a_s=1)    tgt=4.0%/dec: t0=506.6 yr, tau= 27.8 yr, f(330)=1.73e-03 | Ts=2.100 (1.588 inf) MK, drop=4.00% (320:3.74%, 340:4.21%), Ts(1kyr)=0.613 MK
-      2Cube45z(a_s=0) tgt=1.6%/dec: t0=821.7 yr, tau= 72.4 yr, f(330)=1.12e-03 | Ts=2.100 (1.588 inf) MK, drop=1.60% (320:1.57%, 340:1.63%), Ts(1kyr)=0.756 MK
-      2Cube45z(a_s=0) tgt=2.2%/dec: t0=662.2 yr, tau= 51.3 yr, f(330)=1.54e-03 | Ts=2.100 (1.588 inf) MK, drop=2.20% (320:2.13%, 340:2.26%), Ts(1kyr)=0.693 MK
-      2Cube45z(a_s=0) tgt=4.0%/dec: t0=493.0 yr, tau= 27.7 yr, f(330)=2.80e-03 | Ts=2.100 (1.588 inf) MK, drop=4.00% (320:3.74%, 340:4.21%), Ts(1kyr)=0.654 MK
-      2Cube45z(a_s=1) tgt=1.6%/dec: t0=884.1 yr, tau= 72.4 yr, f(330)=4.75e-04 | Ts=2.100 (1.588 inf) MK, drop=1.60% (320:1.57%, 340:1.63%), Ts(1kyr)=0.707 MK
-      2Cube45z(a_s=1) tgt=2.2%/dec: t0=706.6 yr, tau= 51.4 yr, f(330)=6.54e-04 | Ts=2.100 (1.588 inf) MK, drop=2.20% (320:2.13%, 340:2.26%), Ts(1kyr)=0.629 MK
-      2Cube45z(a_s=1) tgt=4.0%/dec: t0=517.0 yr, tau= 27.8 yr, f(330)=1.19e-03 | Ts=2.100 (1.588 inf) MK, drop=4.00% (320:3.74%, 340:4.21%), Ts(1kyr)=0.585 MK
-    Star CasA_1.55 (M=1.55, R=13.5 km, R_Q=3.0 km, R_pSF=0.02, env=accreted):
-      CubeX(a_s=0)    tgt=1.6%/dec: t0=636.7 yr, tau= 85.7 yr, f(330)=2.72e-02 | Ts=2.100 (1.707 inf) MK, drop=1.60% (320:1.61%, 340:1.59%), Ts(1kyr)=1.054 MK
-      CubeX(a_s=0)    tgt=2.2%/dec: t0=527.1 yr, tau= 60.7 yr, f(330)=3.75e-02 | Ts=2.100 (1.707 inf) MK, drop=2.20% (320:2.21%, 340:2.19%), Ts(1kyr)=1.016 MK
-      CubeX(a_s=0)    tgt=4.0%/dec: t0=413.8 yr, tau= 32.3 yr, f(330)=6.92e-02 | Ts=2.100 (1.707 inf) MK, drop=4.00% (320:4.04%, 340:3.94%), Ts(1kyr)=0.986 MK
-      CubeX(a_s=1)    tgt=1.6%/dec: t0=689.0 yr, tau= 86.3 yr, f(330)=1.54e-02 | Ts=2.100 (1.707 inf) MK, drop=1.60% (320:1.61%, 340:1.59%), Ts(1kyr)=0.996 MK
-      CubeX(a_s=1)    tgt=2.2%/dec: t0=564.9 yr, tau= 61.3 yr, f(330)=2.12e-02 | Ts=2.100 (1.707 inf) MK, drop=2.20% (320:2.21%, 340:2.19%), Ts(1kyr)=0.951 MK
-      CubeX(a_s=1)    tgt=4.0%/dec: t0=435.3 yr, tau= 32.9 yr, f(330)=3.91e-02 | Ts=2.100 (1.707 inf) MK, drop=4.00% (320:4.02%, 340:3.97%), Ts(1kyr)=0.917 MK
-      2Cube45z(a_s=0) tgt=1.6%/dec: t0=644.3 yr, tau= 85.8 yr, f(330)=2.50e-02 | Ts=2.100 (1.707 inf) MK, drop=1.60% (320:1.61%, 340:1.59%), Ts(1kyr)=1.046 MK
-      2Cube45z(a_s=0) tgt=2.2%/dec: t0=532.6 yr, tau= 60.8 yr, f(330)=3.45e-02 | Ts=2.100 (1.707 inf) MK, drop=2.20% (320:2.21%, 340:2.19%), Ts(1kyr)=1.007 MK
-      2Cube45z(a_s=0) tgt=4.0%/dec: t0=417.0 yr, tau= 32.4 yr, f(330)=6.37e-02 | Ts=2.100 (1.707 inf) MK, drop=4.00% (320:4.04%, 340:3.95%), Ts(1kyr)=0.977 MK
-      2Cube45z(a_s=1) tgt=1.6%/dec: t0=722.7 yr, tau= 86.6 yr, f(330)=1.06e-02 | Ts=2.100 (1.707 inf) MK, drop=1.60% (320:1.61%, 340:1.60%), Ts(1kyr)=0.962 MK
-      2Cube45z(a_s=1) tgt=2.2%/dec: t0=589.2 yr, tau= 61.6 yr, f(330)=1.46e-02 | Ts=2.100 (1.707 inf) MK, drop=2.20% (320:2.20%, 340:2.20%), Ts(1kyr)=0.912 MK
-      2Cube45z(a_s=1) tgt=4.0%/dec: t0=448.9 yr, tau= 33.1 yr, f(330)=2.69e-02 | Ts=2.100 (1.707 inf) MK, drop=4.00% (320:4.02%, 340:3.98%), Ts(1kyr)=0.875 MK
+  --- 6E. Diagnostic-Only Phenomenological f(t) Comparison (NOT Established; Fitted to Cas A) ---
+    HS_1.93   CubeX(a_s=0)    tgt=1.6% [noLat  ]: t0=639.8 yr, tau= 85.6 yr, f(330)=2.61e-02 | Ts=2.100 (1.588 inf) MK, drop=1.60%/dec, Ts(1kyr)=1.052 MK
+    HS_1.93   CubeX(a_s=0)    tgt=1.6% [+revLat]: t0=641.4 yr, tau= 85.9 yr, f(330)=2.59e-02 | Ts=2.100 (1.588 inf) MK, drop=1.60%/dec, Ts(1kyr)=1.045 MK
+      -> With 1e-3*|Om_cond| exothermic overstress: Ts(330)=2.211 MK, drop=+0.82%/dec (halves cooling rate; spoils Cas A!)
+      -> With 1e-2*|Om_cond| exothermic overstress: Ts(330)=2.620 MK, drop=+0.03%/dec (heats star >2.5 MK & stalls/reverses cooling!)
+    HS_1.93   CubeX(a_s=0)    tgt=2.2% [noLat  ]: t0=529.3 yr, tau= 60.6 yr, f(330)=3.60e-02 | Ts=2.100 (1.588 inf) MK, drop=2.20%/dec, Ts(1kyr)=1.014 MK
+    HS_1.93   CubeX(a_s=0)    tgt=2.2% [+revLat]: t0=530.7 yr, tau= 60.9 yr, f(330)=3.57e-02 | Ts=2.100 (1.588 inf) MK, drop=2.20%/dec, Ts(1kyr)=1.010 MK
+    HS_1.93   2Cube45z(a_s=0) tgt=1.6% [noLat  ]: t0=628.0 yr, tau= 85.4 yr, f(330)=2.96e-02 | Ts=2.100 (1.588 inf) MK, drop=1.60%/dec, Ts(1kyr)=1.066 MK
+    HS_1.93   2Cube45z(a_s=0) tgt=1.6% [+revLat]: t0=629.9 yr, tau= 85.7 yr, f(330)=2.94e-02 | Ts=2.100 (1.588 inf) MK, drop=1.60%/dec, Ts(1kyr)=1.059 MK
+    HS_1.93   2Cube45z(a_s=0) tgt=2.2% [noLat  ]: t0=520.7 yr, tau= 60.4 yr, f(330)=4.09e-02 | Ts=2.100 (1.588 inf) MK, drop=2.20%/dec, Ts(1kyr)=1.029 MK
+    HS_1.93   2Cube45z(a_s=0) tgt=2.2% [+revLat]: t0=522.4 yr, tau= 60.8 yr, f(330)=4.05e-02 | Ts=2.100 (1.588 inf) MK, drop=2.20%/dec, Ts(1kyr)=1.025 MK
+    CasA_1.55 CubeX(a_s=0)    tgt=1.6% [noLat  ]: t0=669.0 yr, tau= 86.1 yr, f(330)=1.91e-02 | Ts=2.100 (1.707 inf) MK, drop=1.60%/dec, Ts(1kyr)=1.019 MK
+    CasA_1.55 CubeX(a_s=0)    tgt=1.6% [+revLat]: t0=669.9 yr, tau= 86.3 yr, f(330)=1.91e-02 | Ts=2.100 (1.707 inf) MK, drop=1.60%/dec, Ts(1kyr)=1.013 MK
+    CasA_1.55 CubeX(a_s=0)    tgt=2.2% [noLat  ]: t0=550.5 yr, tau= 61.1 yr, f(330)=2.64e-02 | Ts=2.100 (1.707 inf) MK, drop=2.20%/dec, Ts(1kyr)=0.976 MK
+    CasA_1.55 CubeX(a_s=0)    tgt=2.2% [+revLat]: t0=551.3 yr, tau= 61.3 yr, f(330)=2.63e-02 | Ts=2.100 (1.707 inf) MK, drop=2.20%/dec, Ts(1kyr)=0.973 MK
+    CasA_1.55 2Cube45z(a_s=0) tgt=1.6% [noLat  ]: t0=657.3 yr, tau= 86.0 yr, f(330)=2.17e-02 | Ts=2.100 (1.707 inf) MK, drop=1.60%/dec, Ts(1kyr)=1.032 MK
+    CasA_1.55 2Cube45z(a_s=0) tgt=1.6% [+revLat]: t0=658.4 yr, tau= 86.2 yr, f(330)=2.16e-02 | Ts=2.100 (1.707 inf) MK, drop=1.60%/dec, Ts(1kyr)=1.026 MK
+    CasA_1.55 2Cube45z(a_s=0) tgt=2.2% [noLat  ]: t0=542.0 yr, tau= 61.0 yr, f(330)=3.00e-02 | Ts=2.100 (1.707 inf) MK, drop=2.20%/dec, Ts(1kyr)=0.991 MK
+    CasA_1.55 2Cube45z(a_s=0) tgt=2.2% [+revLat]: t0=543.0 yr, tau= 61.2 yr, f(330)=2.98e-02 | Ts=2.100 (1.707 inf) MK, drop=2.20%/dec, Ts(1kyr)=0.988 MK
+  (Part 6 parallelized GR cooling + obstruction audit completed in 5.0s)
 
-ALL ASSERTIONS PASSED in 58.99 s.
+ALL ASSERTIONS PASSED in 92.87 s.

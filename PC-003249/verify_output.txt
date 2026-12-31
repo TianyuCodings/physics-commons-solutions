@@ -1,71 +1,91 @@
 
 ==============================================================================
-MODULE 1: Exact Sparse-Matrix Conserved-Particle Markov Generator Proof Check
+MODULE 1: Exact Conserved-Particle Markov Generator & ACJ SSEP-kappa_2 Check
 ==============================================================================
-  L= 8 (states=  70): n_eq=0.3714, n_1=0.7100, L^2*I_DV/N=6.8698, <n>_{mu_1/2}=0.8508 >= 0.5407, chi*=0.765 >= 0.191 [PASS]
-  L=10 (states= 252): n_eq=0.4048, n_1=0.7153, L^2*I_DV/N=6.9454, <n>_{mu_1/2}=0.8444 >= 0.5600, chi*=0.854 >= 0.217 [PASS]
-  L=12 (states= 924): n_eq=0.4242, n_1=0.7116, L^2*I_DV/N=6.9494, <n>_{mu_1/2}=0.8418 >= 0.5679, chi*=0.912 >= 0.230 [PASS]
-  L=14 (states=3432): n_eq=0.4371, n_1=0.7071, L^2*I_DV/N=6.9454 [PASS]
-Module 1 PASSED in 0.98s (L^2*I_DV/N -> 6.9454).
+  [1A] L= 8 (states=  70): n_eq=0.3714, n_1=0.7100, L^2*I_DV/N=6.8698, <n>_{mu_1/2}=0.8508 >= 0.5407, chi*=0.765 >= 0.191 [PASS]
+  [1A] L=10 (states= 252): n_eq=0.4048, n_1=0.7153, L^2*I_DV/N=6.9454, <n>_{mu_1/2}=0.8444 >= 0.5600, chi*=0.854 >= 0.217 [PASS]
+  [1A] L=12 (states= 924): n_eq=0.4242, n_1=0.7116, L^2*I_DV/N=6.9494, <n>_{mu_1/2}=0.8418 >= 0.5679, chi*=0.912 >= 0.230 [PASS]
+  [1A] L=14 (states=3432): n_eq=0.4371, n_1=0.7071, L^2*I_DV/N=6.9454 [PASS]
+  [1B] ACJ SSEP-kappa_2 (rho_0=0.85, L=20, N=17, states=1140): k2_eq(inf)=0.019125, a_ACJ=0.0375, b_inf=0.15, c_inf=0.30, s_cross=2.6667
+       Smooth cos(1.5) trial: k2_eq(L)=0.01491 -> k2_seg(L)=0.02196, I_DV/L=0.00303
+       s= 1.0: Psi_L=0.02708 (slope=0.0381) >= max(lb_seg=0.01893, lb_mic=-0.20000) | a_ACJ*s=0.03750
+       s= 5.0: Psi_L=0.27719 (slope=0.0816) >= max(lb_seg=0.10678, lb_mic=0.20000) | a_ACJ*s=0.18750
+       s=10.0: Psi_L=0.73242 (slope=0.0960) >= max(lb_seg=0.21659, lb_mic=0.70000) | a_ACJ*s=0.37500
+       s=20.0: Psi_L=1.71427 (slope=0.0992) >= max(lb_seg=0.43620, lb_mic=1.70000) | a_ACJ*s=0.75000
+Module 1 PASSED in 1.02s (L^2*I_DV/N -> 6.9454; Psi_L strictly exceeds a_ACJ*s for s>=5).
 
 ==============================================================================
-MODULE 2: Exact Girsanov/PDMP Identities, 2-Component Hessian & Isomorph Law
+MODULE 2: Reviewer Counterexample, Legendre-Fenchel Bracket & mu_c > 0 LCP
 ==============================================================================
-  [2A] Exact TI identity D_KL = int (<Phi>_lam - <Phi>_1) dlam: err = 2.22e-16 [PASS]
-  [2B] Zero-heating Andersen PDMP (+periodic dt): heat_err=2.2e-16, O(L^-3) ratio=1000.1, large-L KL rel_err=1.05e-07 [PASS]
-  [2C] Local Metropolis MC Dirichlet bound: exact=1.400137e-04 <= ub=2.698879e-04 [PASS]
-  [2D] 2-component small-eps Hessian formula: rel_err = 0.00e+00 [PASS]
-  [2E] KA-BLJ isomorph curvature: p=alpha*gamma0=12.775, m''(rho)>0 for ALL n_eq<0.5391 (T>0.235 < T_K=0.30) [PASS]
-Module 2 PASSED in 0.00s.
+  [2A] Piecewise counterexample (n_eq=0.09, a=0.16, b=0.30, c=0.014):
+       kink1 at mu=0 (0.09->0.16, jump 0.07), kink2 at mu_2=0.1000 > mu_2^hom=0.0667 (0.16->0.30, jump 0.14) [PASS]
+  [2B] T>T_c (1st order)        : kink@0 (0.090->0.160), kink@mu_2=0.30 (0.200->0.360), I**(b)=0.05808, bracket [0.2904 <= 0.3000 <= 0.3630] [PASS]
+  [2B] T->T_c+ (narrowing)      : kink@0 (0.090->0.160), kink@mu_2=0.30 (0.240->0.320), I**(b)=0.04308, bracket [0.2693 <= 0.3000 <= 0.5386] [PASS]
+  [2B] T=T_c (LCP at mu_c=0.30) : kink@0 (0.090->0.160), slope@mu_c (0.273->0.287), chi(mu_c)=30.4 [PASS]
+  [2B] T<T_c (smooth crossover) : kink@0 (0.090->0.160), slope@mu_c (0.280->0.280), chi(mu_c)=2.3 [PASS]
+Module 2 PASSED in 0.08s.
 
 ==============================================================================
-MODULE 3: Exact 3D Crystal TCC 11A Verification (FCC, CsCl, Al2Cu)
+MODULE 3: Girsanov/PDMP/MC Identities, Hessian Theorem, ACJ Eq. (8) & Isomorph
+==============================================================================
+  [3A] Exact TI identity D_KL = int (<Phi>_lam - <Phi>_1) dlam: err = 2.22e-16 [PASS]
+  [3B] Zero-heating Andersen PDMP (+periodic dt=0.1): heat_err=2.2e-16, O(L^-3) ratio=1000.1, large-L KL rel_err=1.05e-07 [PASS]
+  [3C] Local Metropolis MC Dirichlet bound: exact=1.400137e-04 <= ub=2.698879e-04 [PASS]
+  [3D] 2-comp Hessian rel_err=0.00e+00 | 1-comp ACJ Eq.(8) mu_0^loc == Lambda_{c,2}/L^2: rel_err=0.00e+00 [PASS]
+  [3E] KA-BLJ isomorph curvature: p=alpha*gamma0=12.775, m''(rho)>0 for ALL n_eq<0.5391 (T>0.235 < T_K=0.30) [PASS]
+Module 3 PASSED in 0.00s.
+
+==============================================================================
+MODULE 4: Exact 3D Crystal & Motif TCC / Steinhardt Q_6 Benchmarks
 ==============================================================================
   Pure-A FCC (N=256): n_11A=0.0000, n_cen=0.0000, f_142=1.0000 [PASS]
   50:50 CsCl (N=250): n_11A=0.0000, n_cen=0.0000, f_142=0.0000 [PASS]
   2:1 Al2Cu  (N=324): n_11A=1.0000, n_cen=0.3333 -> 80:20 lever n_crys=0.6000 [PASS]
   Ideal 10B  (N= 10): n_10B=1.0000, n_cen=0.1000 | FCC n_10B=0.0000, Q_6=0.5745 [PASS]
-Module 3 PASSED in 0.12s.
+Module 4 PASSED in 0.12s.
 
 ==============================================================================
-MODULE 4: Live Pure-NumPy/SciPy 3D KA-BLJ Verification (T = 1.20 > T_m = 1.028)
+MODULE 5: Live Pure-NumPy/SciPy 3D KA-BLJ (T=1.20 > T_m & Supercooled T=0.70)
 ==============================================================================
-  [4A] Eq KA-BLJ (N=180, T=1.20, rho=1.00): u/N=-5.280, P= 3.49, n_11A=0.0046, m=0.0046, f_142=0.1544
-  [4A] Eq KA-BLJ (N=180, T=1.20, rho=1.20): u/N=-5.728, P=11.87, n_11A=0.0153, m=0.0183, f_142=0.1132
-  [4A] Eq KA-BLJ (N=180, T=1.20, rho=1.35): u/N=-5.359, P=25.27, n_11A=0.0503, m=0.0679, f_142=0.0827
-       Liquid-only chord m_chord=0.0407 > m(1.20)=0.0183 (+122.3%) [PASS]
-  [4B] Live TI cos(10) (N=180, L=5.31): n_eq=0.0153 -> n_1=0.0293 (dn=+0.0140), D_KL/N=0.764, G_phi=1935.9, L^2*mu_1/2/D0=69232, f_142=0.1014 [PASS]
-  [4C] Live Zero-Heating Andersen PDMP (nu=18): T_kin=1.2138 (target 1.20), n_11A=0.0251 > n_eq=0.0153, KL_ex=2.940 (lead=2.300), f_142=0.1064 [PASS]
-Module 4 PASSED in 22.33s.
+  [5A] Eq KA-BLJ (N=180, T=1.20, rho=1.00): u/N=-5.219+/-0.012, P= 3.75+/-0.16, n_11A=0.0031+/-0.0031, m=0.0031, f_142=0.1584
+  [5A] Eq KA-BLJ (N=180, T=1.20, rho=1.20): u/N=-5.690+/-0.017, P=12.09+/-0.12, n_11A=0.0134+/-0.0036, m=0.0161, f_142=0.1202
+  [5A] Eq KA-BLJ (N=180, T=1.20, rho=1.35): u/N=-5.317+/-0.031, P=25.54+/-0.23, n_11A=0.0500+/-0.0082, m=0.0675, f_142=0.0882
+  [5A] EOS benchmark (T_m=1.028, rho=1.20): u/N=-5.961 (lit -5.974), P=10.31 (lit 10.19), n_11A=0.0511 (PRX Eq.2: 0.0283), f_142=0.1118 [PASS]
+       Non-concavity at T=1.20 (>T_m): liq chord m=0.0399 vs 0.0161 (z=+3.07), vapor+slab m=0.0600 (z=+4.10) [PASS]
+  [5B] TI T1.20_cos18    (N=180, L=5.31): n_eq=0.0134+/-0.0036 -> n_1=0.0544+/-0.0085 (dn=+0.0410, z=+4.45), D/N=1.985, G=6484.1, L^2|mu_1/2|/D0=79075, t|mu_1/2|=96.8, f_142=0.1054
+  [5B] TI T1.20_ABdemix  (N=180, L=5.31): n_eq=0.0134+/-0.0036 -> n_1=0.0020+/-0.0020 (dn=-0.0114, z=-2.78), D/N=1.034, G=887.6, L^2|mu_1/2|/D0=38906, t|mu_1/2|=181.2, f_142=0.0999
+  [5D] TI T0.70_ABdemix  (N=180, L=5.31): n_eq=0.0543+/-0.0064 -> n_1=0.0143+/-0.0020 (dn=-0.0400, z=-5.93), D/N=0.465, G=538.3, L^2|mu_1/2|/D0=6729, t|mu_1/2|=23.3, f_142=0.0818
+  [5C] Zero-Heating Andersen PDMP (nu=30, 0 burn-in): T_kin=1.1888+/-0.0048, n_1^And=0.0607+/-0.0049 (z=+7.81), KL_ex=6.215 (lead=4.578), f_142=0.1061 [PASS]
+  [5D] Supercooled KA-BLJ T=0.70 (<T_m): n_11A(1.20)=0.0543+/-0.0064 -> n_11A(1.26)=0.0715+/-0.0106 (slab dn=+0.0172, z=+1.38, f_142=0.0806)
+  [5D] Live supercooled T=0.70 dynamics (COM-corrected): D_A=0.00278, tau_alpha=3.02 [PASS]
+Module 5 PASSED in 47.85s.
 
 ==============================================================================
-MODULE 5: Crossover Scales (L_x, N_x, t_obs^x) vs Turci-Royall-Speck PRX 2017
+MODULE 6: Live 3D Polydisperse Glassformer (Hybrid Swap-MD, T = 0.100 < T_MCT = 0.104)
+==============================================================================
+  [6A] Poly Eq (N=144, T=0.100 < T_MCT=0.104, rho=0.85): n_7A=0.2027+/-0.0288, n_10B=0.0069+/-0.0044, m_10B=0.0059, Q_6=0.0598
+  [6A] Poly Eq (N=144, T=0.100 < T_MCT=0.104, rho=1.00): n_7A=0.3932+/-0.0371, n_10B=0.0563+/-0.0186, m_10B=0.0563, Q_6=0.0640
+  [6A] Poly Eq (N=144, T=0.100 < T_MCT=0.104, rho=1.15): n_7A=0.5723+/-0.0212, n_10B=0.1599+/-0.0148, m_10B=0.1839, Q_6=0.0503
+       Below-T_MCT amorphous monotonicity & non-concavity: n_10B(1.15)=0.1599 > n_10B(1.00)=0.0563 > n_10B(0.85)=0.0069, vapor+slab m=0.1599 > 0.0563, liq chord m=0.0949 > 0.0563 (Q_6 << Q_6^FCC=0.5745) [PASS]
+  [6B] Live Hybrid Swap-MD TI cos(10) at T=0.100 (<T_MCT, N=144):
+       n_10B: 0.0563+/-0.0186 -> 0.0884+/-0.0081 (dn=+0.0321, z=+1.58)
+       n_7A : 0.3932+/-0.0371 -> 0.4939+/-0.0094 (dn=+0.1007, z=+2.63)
+       D/N=0.726, G_phi=1927.6, L^2*mu_1/2/D0=30008, t*mu_1/2=45.2, sigma_dense=0.926 < sigma_dilute=1.101, Q_6=0.0640->0.0598
+Module 6 PASSED in 38.43s.
+
+==============================================================================
+MODULE 7: Hydrodynamic Segregation Crossover Scales vs Turci-Royall-Speck PRX 2017
 ==============================================================================
   PRX 2017 box: N=216, L=5.65, t_obs = 4.5 - 7.5 tau_alpha
-  Case                          | mu_cont(K=60) | t_x/tau_a |  L_x^rig     N_x^rig |  L_x^MFT   N_x^MFT
-  -----------------------------------------------------------------------------------------------------
-  T=0.70 (direct TI cos10)      |       0.02463 |     366.7 |   1240.0  2287673526 |     74.5    497082
-  T=0.60 (direct TI slab12)     |       0.00453 |     228.2 |   2378.2 16140233527 |    100.4   1215510
-  T=0.60 (direct TI slab15)     |       0.00453 |     257.9 |   2663.7 22678883151 |    112.5   1707932
-  T=0.60 (Exp1 bulk slab 1.30)  |       0.00453 |     143.2 |   1314.0  2722295852 |     55.5    205014
-  T=0.55 (bulk slab est)        |       0.00172 |     187.5 |   2062.9 10534161264 |     67.0    360743
-  T=0.50 (bulk slab est)        |       0.00041 |     270.0 |   4269.1 93364666778 |     95.5   1043849
-Module 5 PASSED: PRX 2017 sat strictly below BOTH L_x and t_obs^x at every T.
+  Live cos18 costs: D/N=1.985, G_phi=6484.1
+  Case                           | mu_cont(K=60) |     dn | t_x/tau_a |  L_x^rig     N_x^rig |  L_x^MFT   N_x^MFT
+  --------------------------------------------------------------------------------------------------------------
+  T=0.70 (live slab+cos18 cost)  |       0.06187 | 0.0172 |    1234.6 |   1459.4  3729613752 |     92.0    934904
+  T=0.60 (iso slab+cos18 cost)   |       0.00380 | 0.0721 |     453.1 |   2665.8 22733255436 |     51.6    164959
+  T=0.55 (iso slab+cos18 cost)   |       0.00146 | 0.0840 |     498.6 |   3815.8 66670697876 |     51.8    167111
+  T=0.50 (iso slab+cos18 cost)   |       0.00037 | 0.0977 |     548.3 |   6692.1 359647745459 |     51.8    167021
+Module 7 PASSED: PRX 2017 lay strictly below both L_x and t_obs^x at every T.
 
 ==============================================================================
-MODULE 6: Live Non-Crystallizing 3D Polydisperse Glassformer (Swap MC, Delta=23%)
-==============================================================================
-  [6A] Poly Eq (N=128, T=0.140 < T_on=0.18, rho=0.85): n_7A=0.2236, n_10B=0.0000, m_10B=0.0000, Q_6=0.0578
-  [6A] Poly Eq (N=128, T=0.140 < T_on=0.18, rho=1.00): n_7A=0.3428, n_10B=0.0176, m_10B=0.0176, Q_6=0.0527
-  [6A] Poly Eq (N=128, T=0.140 < T_on=0.18, rho=1.15): n_7A=0.4282, n_10B=0.0859, m_10B=0.0988, Q_6=0.0635
-       Monotonicity & liquid chord: m_chord=0.0494 vs m(1.00)=0.0176, n_10B(1.15)=0.0859 > n_10B(1.00) [PASS]
-  [6B] Poly Eq (N=128, T=0.100 < T_MCT=0.104, rho=0.85): n_7A=0.2012, n_10B=0.0151, Q_6=0.0633
-  [6B] Poly Eq (N=128, T=0.100 < T_MCT=0.104, rho=1.10): n_7A=0.4131, n_10B=0.1021, Q_6=0.0671
-       Certified amorphous true-equilibrium LFS growth below T_MCT (ZERO crystallization) [PASS]
-  [6C] Live Swap-MC TI cos(10) (N=180, T=0.140 < T_on=0.18): n_10B 0.0566 -> 0.1469 (dn=+0.0903), n_7A 0.3208 -> 0.5201 (dn=+0.1993)
-       D_KL/N=0.815, G_phi=1939.1, L^2*mu_1/2/D0=10739, Q_6=0.0578 -> 0.0511 (<< Q_6^FCC=0.5745) [PASS]
-Module 6 PASSED in 56.69s.
-
-==============================================================================
-ALL 6 VERIFICATION MODULES PASSED CLEANLY in 80.11s!
+ALL 7 VERIFICATION MODULES PASSED CLEANLY in 87.50s!
 ==============================================================================

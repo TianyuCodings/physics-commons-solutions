@@ -1,38 +1,95 @@
 === PC-003722 STANDALONE VERIFICATION SUITE (workers=10) ===
 
 [1/4] Two-Flavor Pauli-Villars HDE/NJL Benchmarks (1502.03392 & 0811.2400)...
-  FF-N (Lam=400, D0=100): dmu2/D0 = 0.79858 (q/dmu2=1.20403), BCS-N dmu1/D0 = 0.75016
-  FF-N (Lam=800, D0=100): dmu2/D0 = 0.78374 | (Lam=400, D0=80): dmu2/D0 = 0.78366
-  1D LO Fig. 6(b) benchmark: dOmega/(4*Om0) = -0.09180 (published: -0.092)
-  FCC 4x primitive BCC (<N>=561) vs conventional cubic (<N>=2244): rel diff = 2.43e-13
+  FF-N (Lam=400, D0=100): dmu2/D0 = 0.79878 (q/dmu2=1.20586), BCS-N dmu1/D0 = 0.75016
+  FF-N (Lam=800, D0=100): dmu2/D0 = 0.78381 | (Lam=400, D0=80): dmu2/D0 = 0.78357
+  1D LO Fig. 6(b) benchmark: dOmega/Om0 = -0.09180 (1502.03392 Fig. 6b: -0.092)
+  FCC 4x primitive BCC (<N>=316) vs conventional cubic (N=1263): rel diff = 2.21e-14 [6.7s]
 
-[2/4] Two-Flavor Exact 3D Bloch Comparison (1D LO, 3D BCC, 3D FCC) [9.6s]...
-  Convergence dmu=75 BCC (1502.03392 SBM=-0.3153): pc800/M6=-0.31064, pc1100/M6=-0.29178, pc1100/M8=-0.29719
-  Convergence dmu=75 FCC (D=12, q/dmu=1.05):       pc800/M6=-0.30289, pc1100/M6=-0.29059, pc1100/M8=-0.28571
-  D0=100, dmu=dmu2=79.863: LO=-0.05128, BCC=-0.04435, FCC=-0.10362  [FCC wins >2x!]
-  D0=100, dmu=81.2 MeV:    BCC=+0.00307 (melted >0), FCC=-0.05034 (condensed <0!)
-  D0=80,  dmu=dmu2=62.709: BCC=-0.04489, FCC=-0.07293  [FCC wins again!]
+[2/4] Two-Flavor Exact 3D Bloch Genuine 2D (Delta, q) Minimization & Convergence...
+  Convergence dmu=75 BCC (1502.03392 SBM=-0.3153): pc800/M6=-0.31063, pc950/M6=-0.29621, pc1100/M6=-0.29177, pc800/M8=-0.31607
+  Convergence dmu=75 FCC (D=12.0, q/dmu=1.05):     pc800/M6=-0.30289, pc950/M6=-0.29349, pc1100/M6=-0.29059, pc800/M8=-0.29799
 
-[3/4] Weak-Coupling HDET Validation & Strict Weak-Coupling 2f BCC vs FCC [23.4s]...
-  WC constants: eta*=1.1996786, dmu2/D_2SC=0.7544398, x2_WC=7.60428 (190.11 MeV)
-  Analytic GL beta_FF=0.56918 (pub 0.56918) | beta_32: 2PW=0.2500 (0.2500), CubeX=6.9605 (6.9605), 2Cube45z=36.4126 (36.4126)
-  Riccati 3x3 small-D 3f 2PW: b2f=0.55789 (exact 0.56918), b32=0.24306 (exact 0.25000), beff=1.35884
-  Strict WC (D0/mu->0, q/dmu=1.12): BCC dmu*/dmu2=1.0309 (min Om=-0.00468), FCC dmu*/dmu2=1.0266 (min Om=-0.00352) [BCC narrowly beats FCC!]
+  Full Two-Flavor Minimized Table (Delta_0=100 MeV, mu=Lam=400 MeV, direct p_cut=860, M=6; units dOmega/Om0):
+      dmu | (dm-d2)/D0 |      BCS |       FF |        1D LO (D,q/dm) |       3D BCC (D,q/dm) |       3D FCC (D,q/dm) | Favored
+   72.500 |    -0.0738 |  -1.0663 |  -0.1233 | -1.2087 (51.7,0.91)   | -0.5778 (21.9,0.95)   | -0.5808 (17.5,0.90)   | LO
+   75.000 |    -0.0488 |  -0.0069 |  -0.0535 | -0.7563 (50.0,0.97)   | -0.3593 (20.9,0.95)   | -0.3863 (16.7,0.93)   | LO
+   77.000 |    -0.0288 |  +0.8667 |  -0.0192 | -0.4294 (48.1,1.03)   | -0.2086 (18.9,1.00)   | -0.2628 (16.2,0.94)   | LO
+   78.500 |    -0.0138 |  +1.5370 |  -0.0045 | -0.2167 (45.3,1.09)   | -0.1124 (17.6,1.02)   | -0.1539 (16.1,0.93)   | LO
+   79.878 |    +0.0000 |  +2.1640 |  +0.0000 | -0.0463 (38.1,1.22)   | -0.0466 (15.0,1.05)   | -0.0962 (14.2,1.00)   | FCC
+   80.600 |    +0.0072 |  +2.4972 |  +0.0000 |  0.0000 (melted)      | -0.0159 (13.4,1.07)   | -0.0741 (13.7,1.00)   | FCC
+   81.200 |    +0.0132 |  +2.7763 |  +0.0000 |  0.0000 (melted)      | -0.0068 (11.9,1.08)   | -0.0387 (12.1,1.04)   | FCC
+   81.600 |    +0.0172 |  +2.9635 |  +0.0000 |  0.0000 (melted)      |  0.0000 (melted)      | -0.0268 (12.0,1.04)   | FCC
+   82.000 |    +0.0212 |  +3.1516 |  +0.0000 |  0.0000 (melted)      |  0.0000 (melted)      | -0.0059 (11.9,1.04)   | FCC
+   82.400 |    +0.0252 |  +3.3406 |  +0.0000 |  0.0000 (melted)      |  0.0000 (melted)      |  0.0000 (melted)      | Unpaired
+  D0=100 melting points: LO=80.33 MeV (1.0057*dmu2), BCC=81.43 MeV (1.0195*dmu2), FCC=82.28 MeV (1.0300*dmu2)
+  Cutoff check at dmu=dmu2 (79.878): BCC pc860/M6=-0.04661, pc1020/M6=-0.04034 | FCC pc860/M6=-0.09618, pc1020/M6=-0.08464
+  D0=80 (dmu2=62.685, p_cut=800, M=6): at dmu2 BCC=-0.04676, FCC=-0.07349; dmu*/dmu2: BCC=1.0264 (64.34), FCC=1.0345 (64.85) [75.7s]
 
-[4/4] Three-Flavor Beyond-GL CubeX & 2Cube45z with Exact Color Neutrality [10.0s]...
-  Homogeneous neutral check: CFL(x=2) num=-1.124981 vs an=-1.125000; 2SC(x=3.5) num=-0.410880 vs an=-0.410888; CFL-2SC crossing x=3.3617
-  Self-consistent color neutrality max residual |3*chi+2*dn_g| = 4.81e-04 (< 5e-4 PASS)
-  2Cube45z QMC offset convergence (0.17 vs 0.63 at Dbar=0.16, 12x8): +0.29777 vs +0.30180 (rel diff 1.36%)
-  Beyond-GL neutral upper critical points (vs sextic GL: CubeX a*=0.140, 2Cube45z a*=0.310):
-    2Cube45z_incomm    (eta=1.12): a* = +0.01347, x* = 7.707 (192.7 MeV), Dbar* = 0.087, max|chi| = 0.0173
-    2Cube45z_antiphase (eta=1.14): a* = +0.01770, x* = 7.740 (193.5 MeV), Dbar* = 0.085, max|chi| = 0.0129
-    CubeX   _incomm    (eta=1.08): a* = -0.01118, x* = 7.520 (188.0 MeV), Dbar* = 0.030, max|chi| = 0.0235
-    CubeX   _antiphase (eta=1.14): a* = +0.00363, x* = 7.632 (190.8 MeV), Dbar* = 0.118, max|chi| = 0.0051
-  Beyond-GL neutral phase ranking (Omega_tilde):
-    x=5.500 (137.5 MeV): CubeX=-0.16838 (D/D0=0.337, mu3/D0=-0.0154) | 2Cube45z=-0.11116 (D/D0=0.203, mu3/D0=-0.0109) | WIN=CubeX
-    x=6.500 (162.5 MeV): CubeX=-0.06739 (D/D0=0.307, mu3/D0=-0.0089) | 2Cube45z=-0.04352 (D/D0=0.165, mu3/D0=-0.0104) | WIN=CubeX
-    x=7.400 (185.0 MeV): CubeX=-0.00169 (D/D0=0.173, mu3/D0=-0.0018) | 2Cube45z=-0.00650 (D/D0=0.117, mu3/D0=-0.0066) | WIN=2Cube45z
-    x=7.604 (190.1 MeV): CubeX=+0.00000 (D/D0=0.000, mu3/D0=-0.0000) | 2Cube45z=-0.00174 (D/D0=0.096, mu3/D0=-0.0040) | WIN=2Cube45z
-  3D Bloch CubeX cross-check (D2=0 exact diff=1.12e-15): in-phase=+0.09591, quad=+0.03176, anti-phase=-0.03140 [anti-phase stabilized!]
+[3/4] Strict Weak-Coupling (Delta_0/mu -> 0) 2f BCC vs FCC: Two Independent Converged Non-GL Methods...
+  Eilenberger small-D GL check (pub 0204079): beta_LO=+0.1410 (+0.138), beta_BCC=-30.51 (-31.47), beta_FCC=-103.07 (-110.76)
+  Method A (3D Eilenberger) BCC N_max=3: dmu*/dmu2 = 1.035918 (eta*=1.1152, Dbar*=0.1426)
+  Method A (3D Eilenberger) BCC N_max=4: dmu*/dmu2 = 1.036757 (eta*=1.1202, Dbar*=0.1483)
+  Method A (3D Eilenberger) BCC N_max=5 (16x12,nw=32): 1.036653 | fine (18x14,nw=36): 1.036726
+  Method A (3D Eilenberger) BCC N_max=6 (16x12,nw=32): 1.036616
+  Method A (3D Eilenberger) FCC N_max=3: dmu*/dmu2 = 1.038890 (eta*=1.0627, Dbar*=0.1162)
+  Method A (3D Eilenberger) FCC N_max=4: dmu*/dmu2 = 1.040129 (eta*=1.0621, Dbar*=0.1245)
+  Method A (3D Eilenberger) FCC N_max=5 (16x12,nw=32): 1.040207 | fine (18x14,nw=36): 1.039927
+  FCC N_max=3 (eta=1.10, D=0.12): true 3D BCC recip = 1.03400 vs Mora-Combescot 4D lattice = 1.01296
+  Method B (Real-Space Magnus Riccati, 12 R3 QMC): BCC = 1.03538 (D*=0.135), FCC = 1.03782 (D*=0.130) [both methods confirm FCC > BCC!] [20.2s]
 
-ALL PC-003722 CHECKS PASSED (exit 0) in 108.8 s!
+[4/4] Three-Flavor Beyond-GL CubeX & 2Cube45z with Exact Beta-Eq & Electric + Color Neutrality...
+  WC constants: eta_WC=1.1996786, dmu2/D_2SC=0.7544398, x2_WC=7.60428 (190.11 MeV)
+  Analytic GL beta_FF=0.56918 (pub 0.56918) | beta_32^incomm: 2PW=0.2500, CubeX=6.9605, 2Cube45z=36.4126
+  Commensurate off-diagonal shift Delta_beta_32 (q2=q3):
+    CubeX    ( 8 quads): Delta_b32=+6.3072 -> b32_ap=0.6533 (-90.6%), beta_eff^ap=-21.309 (vs incomm -15.001)
+    2Cube45z (32 quads): Delta_b32=+34.2686 -> b32_ap=2.1440 (-94.1%), beta_eff^ap=-219.370 (vs incomm -185.101)
+  Homogeneous checks: CFL(x=2)=-1.124612 (-1.125000), 2SC(x=3.5)=-0.410619 (-0.410888), uSC(x=3)=-0.840251 (-0.841212)
+  Self-consistent color neutrality max residual |3*chi+2*dn_g| = 4.99e-04 across 132 core points (< 5e-4 PASS); 4.99e-04 across all 142 physical-domain points (< 5e-3 PASS)
+  Beyond-GL neutral upper critical points (full 2D (eta, Dbar) minimization; vs sextic GL: CubeX a*=0.140, 2Cube45z a*=0.310):
+    CubeX   _incomm   : a* = +0.000428, x* = 7.6075 (190.19 MeV), eta* = 1.196, Dbar* = 0.0260, D*/D0 = 0.0247
+    CubeX   _antiphase: a* = +0.003766, x* = 7.6330 (190.82 MeV), eta* = 1.196, Dbar* = 0.1388, D*/D0 = 0.1324
+    2Cube45z_incomm   : a* = +0.015844, x* = 7.7257 (193.14 MeV), eta* = 1.094, Dbar* = 0.1019, D*/D0 = 0.0984
+    2Cube45z_antiphase: a* = +0.021168, x* = 7.7670 (194.17 MeV), eta* = 1.094, Dbar* = 0.1087, D*/D0 = 0.1055
+  Max color-neutrality free-energy shift |Om_neut - Om_chi0| = 0.00131 (< 0.005 PASS)
+
+  Full Three-Flavor Beyond-GL Neutral Phase Diagram Table (units 2*mu^2*D0^2/pi^2):
+      x | Ms2/mu |     CFL |     2SC |   gCFL* |     2PW |    CubeX_in (D,eta,m3) |   CubeX_ap (D,eta) |    2C45z_in (D,eta,m3) |   2C45z_ap (D,eta) | Lowest (all) | Lowest (incomm)
+  3.000 |   75.0 | -0.6562 | -0.5125 | -0.8591 |  ->uSC  | -0.4927(0.38,0.65,+0.004) | -0.5347(0.40,0.50) | -0.3748(0.24,0.50,-0.055) | -0.3862(0.24,0.50) |          CFL | CFL
+  3.300 |   82.5 | -0.4791 | -0.4534 | -0.7954 |  ->uSC  | -0.4711(0.39,0.65,+0.005) | -0.5136(0.40,0.50) | -0.3542(0.24,0.50,-0.050) | -0.3687(0.24,0.50) |     CubeX_ap | CFL
+  3.600 |   90.0 | -0.2850 | -0.3887 | -0.7244 |  ->uSC  | -0.4461(0.39,0.65,+0.006) | -0.4885(0.40,0.50) | -0.3304(0.25,0.50,-0.046) | -0.3477(0.25,0.50) |     CubeX_ap | CubeX_in
+  4.000 |  100.0 | +0.0000 | -0.2937 | -0.6289 |  ->uSC  | -0.4088(0.39,0.65,+0.008) | -0.4509(0.40,0.65) | -0.2964(0.24,0.67,-0.044) | -0.3142(0.24,0.67) |     CubeX_ap | CubeX_in
+  4.500 |  112.5 | +0.3984 | -0.1609 | -0.4928 |  ->uSC  | -0.3605(0.38,0.65,+0.010) | -0.4009(0.40,0.65) | -0.2494(0.24,0.68,-0.033) | -0.2701(0.24,0.67) |     CubeX_ap | CubeX_in
+  5.000 |  125.0 | +0.8438 | -0.0125 | -0.3506 |  ->uSC  | -0.3058(0.39,0.65,+0.011) | -0.3477(0.40,0.65) | -0.2000(0.24,0.68,-0.020) | -0.2228(0.24,0.68) |     CubeX_ap | CubeX_in
+  5.500 |  137.5 | +1.3359 | +0.0000 | -0.1809 |  ->uSC  | -0.2374(0.40,0.65,+0.012) | -0.2815(0.41,0.65) | -0.1530(0.23,0.68,-0.010) | -0.1771(0.23,0.68) |     CubeX_ap | CubeX_in
+  6.000 |  150.0 | +1.8750 | +0.0000 | -0.0151 | -0.0617 | -0.1554(0.41,0.65,+0.014) | -0.2010(0.43,0.65) | -0.1061(0.21,0.90,-0.023) | -0.1295(0.23,0.68) |     CubeX_ap | CubeX_in
+  6.500 |  162.5 | +2.4609 | +0.0000 | +0.0000 | -0.0260 | -0.0657(0.31,1.04,-0.003) | -0.1074(0.43,0.65) | -0.0633(0.21,0.90,-0.019) | -0.0779(0.21,0.90) |     CubeX_ap | CubeX_in
+  7.000 |  175.0 | +3.0938 | +0.0000 | +0.0000 | -0.0074 | -0.0246(0.24,1.20,-0.008) | -0.0348(0.29,1.04) | -0.0292(0.17,1.00,-0.015) | -0.0364(0.17,1.00) |     2C45z_ap | 2C45z_in
+  7.200 |  180.0 | +3.3600 | +0.0000 | +0.0000 | -0.0033 | -0.0137(0.22,1.20,-0.006) | -0.0200(0.24,1.20) | -0.0190(0.16,1.00,-0.012) | -0.0251(0.16,1.00) |     2C45z_ap | 2C45z_in
+  7.400 |  185.0 | +3.6338 | +0.0000 | +0.0000 | -0.0008 | -0.0051(0.19,1.20,-0.003) | -0.0090(0.22,1.20) | -0.0096(0.15,1.00,-0.010) | -0.0150(0.16,1.00) |     2C45z_ap | 2C45z_in
+  7.604 |  190.1 | +3.9211 | +0.0000 | +0.0000 | +0.0000 | -0.0000(0.03,1.20,-0.000) | -0.0007(0.16,1.20) | -0.0029(0.11,1.09,-0.009) | -0.0054(0.15,1.00) |     2C45z_ap | 2C45z_in
+  7.700 |  192.5 | +4.0584 | +0.0000 | +0.0000 | +0.0000 | +0.0000(0.00,1.20,+0.000) | +0.0000(0.00,1.20) | -0.0005(0.10,1.09,-0.006) | -0.0017(0.11,1.09) |     2C45z_ap | 2C45z_in
+  7.750 |  193.8 | +4.1309 | +0.0000 | +0.0000 | +0.0000 | +0.0000(0.00,1.20,+0.000) | +0.0000(0.00,1.20) | +0.0000(0.00,1.20,+0.000) | -0.0004(0.11,1.09) |     2C45z_ap | Unpaired
+  7.800 |  195.0 | +4.2037 | +0.0000 | +0.0000 | +0.0000 | +0.0000(0.00,1.20,+0.000) | +0.0000(0.00,1.20) | +0.0000(0.00,1.20,+0.000) | +0.0000(0.00,1.20) |     Unpaired | Unpaired
+
+  Exact Beyond-GL Phase Transition Points (chromomagnetically stable states):
+    (Reference: CFL-2SC crossing x = 3.3617 [84.04 MeV]; neutral 2SC is preempted by CubeX in BOTH sequences!)
+    [ALL COMPUTED STATES (incl. anti-phase)]
+      CFL -> CubeX_ap:      x = 3.2357 (80.89 MeV)
+      CubeX_ap -> 2C45z_ap: x = 6.9443 (173.61 MeV)
+      2C45z_ap -> Unpaired: x = 7.7670 (194.17 MeV)
+    [INCOMMENSURATE-ONLY (q2 != q3, direct comparison with hep-ph/0605316 Table II)]
+      CFL -> CubeX_in:      x = 3.3146 (82.87 MeV)
+      CubeX_in -> 2C45z_in: x = 6.7298 (168.24 MeV)
+      2C45z_in -> Unpaired: x = 7.7257 (193.14 MeV)
+
+  Finite-mu (mu=500 MeV, D0=25 MeV) Commensurate Lock-In vs O(M_s^4/mu^3) Elastic Detuning:
+    CubeX    x=5.000: lock-in gain=+0.04194, O(Ms4/mu3) elastic cost=0.00214, ratio=19.6x -> LOCKED (anti-phase)
+    CubeX    x=6.500: lock-in gain=+0.04172, O(Ms4/mu3) elastic cost=0.00468, ratio=8.9x -> LOCKED (anti-phase)
+    2Cube45z x=7.200: lock-in gain=+0.00615, O(Ms4/mu3) elastic cost=0.01637, ratio=0.4x -> UNLOCKED (incomm.)
+    2Cube45z x=7.604: lock-in gain=+0.00255, O(Ms4/mu3) elastic cost=0.02032, ratio=0.1x -> UNLOCKED (incomm.)
+    2Cube45z x=7.700: lock-in gain=+0.00113, O(Ms4/mu3) elastic cost=0.00892, ratio=0.1x -> UNLOCKED (incomm.)
+  2Cube45z QMC offset convergence (Nr0=12, eta=1.095, Dbar=0.10): off=0.17 -> -0.05376 vs off=0.63 -> -0.04373 (diff=0.01003)
+  3D Bloch CubeX Block-4 cross-check (D2=0 dz-invariance diff=6.01e-15): in-phase=+0.14686, quad=+0.08928, anti-phase=+0.03044 [anti-phase stabilized!] [80.7s]
+
+ALL PC-003722 CHECKS PASSED (exit 0) in 183.4 s!

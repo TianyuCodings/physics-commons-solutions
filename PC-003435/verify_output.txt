@@ -17,9 +17,9 @@ SECTION 1: SECOND-LAW & GALILEAN COM AUDIT OF PUBLISHED ONSAGER DATABASES
 ==============================================================================
 SECTION 2: AMBIPOLAR WAGNER-ONSAGER TRANSPORT (Ba-Ti-O, Li-Ti-O, FERRITES)
 ==============================================================================
-  [Unification] Fe3O4 @ 1500 K (Karan-2026 Fig. 3A): L_hop=2.2e+22, z^T L z~1.4e+20 -> t_e = 0.9937 (~1)
+  [Unification] Fe3O4 @ 1500 K (Karan-2026 Fig. 3A): L_hop=2.2e+22, z^T L z~1.4e+20 -> t_e = 0.9937
 
-  [Ba-Ti-O @ 1250 K] Exact Ambipolar kappa_amb (t_e=0) vs Unscreened (t_e=1) vs Self-NE vs diffusion.py bug:
+  [Ba-Ti-O @ 1250 K] Ambipolar kappa_amb (t_e=0) vs Unscreened (t_e=1) vs Self-NE vs diffusion.py bug:
   Phase        Ba:Ti     kappa_0     kappa_1   k0/k1  k0/kNE diff.py_bias
   BaTi6O13     0.167   3.520e-04   3.565e-04   0.987   1.373       0.327x
   BaTi5O11     0.200   5.620e-05   5.670e-05   0.991   1.028       0.364x
@@ -31,10 +31,10 @@ SECTION 2: AMBIPOLAR WAGNER-ONSAGER TRANSPORT (Ba-Ti-O, Li-Ti-O, FERRITES)
   BaTiO3       1.000   3.237e-04   6.511e-04   0.497   0.851       1.000x
   Ba2TiO4      2.000   1.956e-05   2.429e-05   0.805   0.870       0.387x
   -> BaTiO3 ambipolar suppression (k1/k0) = 2.011x
-  -> BaTi2O5/BaTiO3 kinetic ratio: unscreened=1.310x -> exact ambipolar=2.535x
-  -> rxn-ca/diffusion.py formula-unit volume bug bias on Ba6Ti17O40 vs BaTiO3 = 0.086x (11.6x artificial suppression)
+  -> BaTi2O5/BaTiO3 kinetic ratio: unscreened=1.310x -> ambipolar=2.535x
+  -> rxn-ca/diffusion.py formula-unit volume bug bias on Ba6Ti17O40 vs BaTiO3 = 0.086x (11.6x suppression)
 
-  [Ba-Ti-O 1000-1750 K] Exact Ambipolar Arrhenius Fits for Lambda_amb(T) & kappa_amb(T):
+  [Ba-Ti-O 1000-1750 K] Ambipolar Arrhenius Fits for Lambda_amb(T) & kappa_amb(T):
   Phase         k(1000K)   k(1250K)   k(1500K)   k(1750K) Ea_MD(eV)     R2
   BaTi6O13     2.764e-05  3.520e-04  8.998e-04  2.364e-03     0.881  0.986
   BaTi5O11     9.937e-06  5.620e-05  5.303e-04  1.278e-03     1.010  0.981
@@ -60,13 +60,20 @@ SECTION 2: AMBIPOLAR WAGNER-ONSAGER TRANSPORT (Ba-Ti-O, Li-Ti-O, FERRITES)
   -> Net Li2Ti6O13 / Li8TiO6 selectivity swing from restoring grad(phi) = 10.24x
 
 ==============================================================================
-SECTION 3: SCALE II MICROSTRUCTURAL BRIDGE & 2-LAYER WAGNER-YUREK THEOREM
+SECTION 3: SCALE II MICROSTRUCTURAL BRIDGE, phi_gb SENSITIVITY & THEOREM 3
 ==============================================================================
   K_D^amorph(Y3Fe5O12, 1625 K) = 3.038e-05 cm^2/s (Ea_MD = 0.440 eV)
   k_p^exp(Y3Fe5O12, 1625 K)    = 1.640e-10 cm^2/s (Buscaglia 1997)
-  eta_micro(1625 K)            = 5.399e-06
-  Hart phi_gb = 2.00e-03, T_f = 3000 K -> dH_def = 1.8071 eV (174.4 kJ/mol)
-  2-layer coupling: c12=0.7095, c21=0.8457, c12*c21=0.6000 < 1 (coexistence guaranteed)
+  eta_micro(1625 K)            = 5.399e-06 (gap = 1.852e+05x)
+  Baseline Hart phi_gb = 2.00e-03, T_f = 3000 K -> dH_def = 1.8071 eV (174.4 kJ/mol)
+
+  [Sensitivity 3A] Extrapolation sensitivity to assumed grain size d_g / phi_gb (holding Buscaglia 1997 fixed):
+    d_g=  25.0 nm (phi_gb=2e-02): dH_def=2.511 eV (242.2 kJ/mol) | eta(1273K)=3.81e-08 | eta(1030K)=1.72e-10
+    d_g= 250.0 nm (phi_gb=2e-03): dH_def=1.807 eV (174.4 kJ/mol) | eta(1273K)=1.53e-07 | eta(1030K)=3.12e-09
+    d_g=2500.0 nm (phi_gb=2e-04): dH_def=1.104 eV (106.5 kJ/mol) | eta(1273K)=6.12e-07 | eta(1030K)=5.69e-08
+  -> 100x span in d_g (25 nm - 2.5 um) shifts eta_micro by 16.1x at 1273 K and 332x at 1030 K.
+
+  [Theorem 3] 2-layer coupling: c12=0.7095, c21=0.8457, c12*c21=0.6000 < 1 (coexistence guaranteed)
     dG_hull(YIG)= 2.0 meV/at -> dmu_YIG=0.053 eV, rho=h_YFO/h_YIG=22.06, k1_app=1.16e-10, k2_app=2.39e-13
     dG_hull(YIG)= 5.0 meV/at -> dmu_YIG=0.133 eV, rho=h_YFO/h_YIG= 8.98, k1_app=1.08e-10, k2_app=1.34e-12
     dG_hull(YIG)=10.0 meV/at -> dmu_YIG=0.267 eV, rho=h_YFO/h_YIG= 4.58, k1_app=9.66e-11, k2_app=4.61e-12
@@ -84,61 +91,190 @@ SECTION 4: CLOSED-FORM NON-ISOTHERMAL FOURIER LAW Fo_ramp(beta, T, R0)
      0.50        1.0    830.85    830.84   -0.010   1000.42   1000.40   -0.025     1.823um
      0.50       50.0    924.76    924.74   -0.017   1138.02   1137.97   -0.046     0.258um
      1.00       20.0    937.45    937.43   -0.018   1157.05   1157.00   -0.050     0.408um
-  -> Max Laplace asymptotic error across 12,500x span of (beta R0^2) = 0.0784 K (< 0.1 K!)
+  -> Max Laplace asymptotic error across 12,500x span of (beta R0^2) = 0.0784 K (< 0.1 K)
 
 ==============================================================================
-SECTION 5: Ba-Ti-O MULTISCALE PROTOCOLS (PSD, FURNACE CO2 Da_g, PRECURSOR, REGRIND)
+SECTION 5: Ba-Ti-O CO2 BOUNDARY, MCDERMOTT EXPT. 1 TEST & SENSITIVITY STUDIES
 ==============================================================================
-  [Closed-form CO2 phase-suppression boundary p_CO2^crit(T) for Ba2TiO4]:
-    T =  950.0 K: p_CO2^crit = 0.0538 atm
-    T = 1000.0 K: p_CO2^crit = 0.1762 atm
-    T = 1030.0 K: p_CO2^crit = 0.3398 atm
-    T = 1050.0 K: p_CO2^crit = 0.5155 atm
-    T = 1095.0 K: p_CO2^crit = 1.2457 atm
+  [5A. Closed-form CO2 phase-suppression boundary p_CO2^crit(T) for Ba2TiO4]:
+    T =  950.00 K ( 676.9 C): p_CO2^crit =   0.0538 atm | p_CO2^eq(BaCO3) = 2.000e-06 atm
+    T =  973.15 K ( 700.0 C): p_CO2^crit =   0.0946 atm | p_CO2^eq(BaCO3) = 4.483e-06 atm
+    T = 1000.00 K ( 726.9 C): p_CO2^crit =   0.1762 atm | p_CO2^eq(BaCO3) = 1.091e-05 atm
+    T = 1030.00 K ( 756.9 C): p_CO2^crit =   0.3398 atm | p_CO2^eq(BaCO3) = 2.790e-05 atm
+    T = 1050.00 K ( 776.9 C): p_CO2^crit =   0.5155 atm | p_CO2^eq(BaCO3) = 5.063e-05 atm
+    T = 1095.00 K ( 821.9 C): p_CO2^crit =   1.2457 atm | p_CO2^eq(BaCO3) = 1.788e-04 atm
+    T = 1173.15 K ( 900.0 C): p_CO2^crit =   4.9094 atm | p_CO2^eq(BaCO3) = 1.270e-03 atm
+    T = 1273.15 K (1000.0 C): p_CO2^crit =  22.2084 atm | p_CO2^eq(BaCO3) = 1.099e-02 atm
 
-  [Protocol 1A] 1:1 BaCO3+TiO2 open air (R0=0.5 um, 10 K/min -> 1300 K):
-    Conservation error: Ba=2.80e-15, Ti=1.49e-15
-    Onset T (5% prod) = 950.0 K (ZERO Tammann rule), peak p_CO2 = 0.0230 atm
-    Peak Ba2TiO4 = 38.9 mol% (peak h = 107.4 nm)
-    Peak BaTi2O5 = 46.9 mol% (peak h = 388.7 nm)
+  [5B. Independent Porous-Bed Gas Transport Estimates at 1030 K (eps=0.5)]:
+    c_BaCO3^0 = 1.502e+04 mol/m^3 -> P_stoich = 1270 atm (vs 1280 atm in solver)
+    D_mol(1 atm)=1.40e-04 m^2/s, D_Kn(r_p=0.5 um)=2.35e-04 m^2/s -> Bosanquet D_eff=1.46e-05 m^2/s
+    tau_gas: open 0.5 mm (D_eff=1e-5) = 15.9 atm*s | open 5 mm = 1587 atm*s
+    tau_gas: 10 mm capillary (no Darcy sweep): D_eff=1e-5 -> 6348 atm*s | D_eff=1e-6 -> 63477 atm*s
+
+  [5C. DIRECT TEST VS. MCDERMOTT 2023 EXPT. 1 (WITHDRAWAL OF PREVIOUS MATCH CLAIM)]:
+    Expt. 1 actual conditions: gradient furnace (~60 min isothermal at each T up to 1000-1025 C),
+    unsealed 0.9 mm ID capillary under pulled vacuum (P_gage = -20 in Hg -> P_tot = 0.33 atm).
+    Expt. 1 observed (Figs. 6a, 7a): Prec ~ 54%, BaTiO3 ~ 18-25%, BaTi2O5 ~ 18-24%, Ba2TiO4 = 0%.
+
+    Gradient-furnace 60-min isothermal scan: R0=1.5 um, Pulled vacuum open (P=0.33 atm, tau=16)
+      T(C)    T(K)   Prec%  BaTiO3%  BaTi2O5%  Ba2TiO4%  max_pCO2
+       700   973.1    84.2      0.1      13.2       2.5    0.0052
+       757  1030.2    56.0      1.5      33.1       9.5    0.0112
+       800  1073.2    12.5      9.4      45.3      32.8    0.0176
+       850  1123.2     0.0     43.3      28.3      28.3    0.0277
+       900  1173.2     0.0     74.9      12.5      12.5    0.0431
+       950  1223.2     0.0     98.6       0.7       0.7    0.0587
+      1000  1273.2     0.0    100.0       0.0       0.0    0.0694
+
+    Gradient-furnace 60-min isothermal scan: R0=1.5 um, Plugged capillary upper bound (P=0.33 atm, tau=6e4)
+      T(C)    T(K)   Prec%  BaTiO3%  BaTi2O5%  Ba2TiO4%  max_pCO2
+       700   973.1    87.8      0.0      12.2       0.0    0.3223
+       757  1030.2    65.0      2.0      33.0       0.1    0.3267
+       800  1073.2    36.2     12.4      43.8       7.6    0.3281
+       850  1123.2     0.0     33.4      33.3      33.3    0.3289
+       900  1173.2     0.0     73.3      13.4      13.4    0.3293
+       950  1223.2     0.0     98.5       0.8       0.8    0.3295
+      1000  1273.2     0.0    100.0       0.0       0.0    0.3296
+
+    Gradient-furnace 60-min isothermal scan: R0=10.0 um, Pulled vacuum open (P=0.33 atm, tau=16)
+      T(C)    T(K)   Prec%  BaTiO3%  BaTi2O5%  Ba2TiO4%  max_pCO2
+       700   973.1    97.9      0.0       1.8       0.3    0.0010
+       757  1030.2    95.1      0.1       4.0       0.8    0.0020
+       800  1073.2    91.1      0.2       7.2       1.4    0.0033
+       850  1123.2    82.4      0.6      13.9       3.2    0.0054
+       900  1173.2    64.6      1.6      26.0       7.8    0.0091
+       950  1223.2    29.9      5.5      43.8      20.8    0.0144
+      1000  1273.2     0.0     23.8      38.1      38.1    0.0218
+
+    Gradient-furnace 60-min isothermal scan: R0=10.0 um, Plugged capillary upper bound (P=0.33 atm, tau=6e4)
+      T(C)    T(K)   Prec%  BaTiO3%  BaTi2O5%  Ba2TiO4%  max_pCO2
+       700   973.1    98.3      0.0       1.7       0.0    0.2872
+       757  1030.2    95.8      0.1       4.1       0.0    0.3105
+       800  1073.2    92.1      0.2       7.4       0.3    0.3190
+       850  1123.2    84.2      0.6      14.2       1.0    0.3239
+       900  1173.2    68.7      1.8      26.3       3.2    0.3265
+       950  1223.2    39.8      6.1      43.4      10.7    0.3279
+      1000  1273.2     8.5     19.5      40.2      31.7    0.3286
+
+    1000 C (1273.15 K) 60-min isothermal particle-size sweep under pulled vacuum (P_tot = 0.33 atm):
+    -- tau=16 --
+      R0= 0.5 um: Prec=  0.0% | BaTiO3=100.0% | BaTi2O5=  0.0% | Ba2TiO4=  0.0% (pk 11.7%) | max_pCO2=0.000
+      R0= 1.0 um: Prec=  0.0% | BaTiO3=100.0% | BaTi2O5=  0.0% | Ba2TiO4=  0.0% (pk 32.4%) | max_pCO2=0.000
+      R0= 1.5 um: Prec=  0.0% | BaTiO3=100.0% | BaTi2O5=  0.0% | Ba2TiO4=  0.0% (pk 33.7%) | max_pCO2=0.069
+      R0= 3.0 um: Prec=  0.0% | BaTiO3= 91.2% | BaTi2O5=  4.4% | Ba2TiO4=  4.4% (pk 41.6%) | max_pCO2=0.053
+      R0= 5.0 um: Prec=  0.0% | BaTiO3= 64.9% | BaTi2O5= 17.6% | Ba2TiO4= 17.6% (pk 41.7%) | max_pCO2=0.038
+      R0=10.0 um: Prec=  0.0% | BaTiO3= 23.8% | BaTi2O5= 38.1% | Ba2TiO4= 38.1% (pk 42.2%) | max_pCO2=0.022
+      R0=20.0 um: Prec= 49.8% | BaTiO3=  3.3% | BaTi2O5= 35.3% | Ba2TiO4= 11.6% (pk 11.6%) | max_pCO2=0.012
+    -- tau=6e4 --
+      R0= 0.5 um: Prec=  0.0% | BaTiO3=100.0% | BaTi2O5=  0.0% | Ba2TiO4=  0.0% (pk 11.8%) | max_pCO2=0.119
+      R0= 1.0 um: Prec=  0.0% | BaTiO3=100.0% | BaTi2O5=  0.0% | Ba2TiO4=  0.0% (pk 33.4%) | max_pCO2=0.248
+      R0= 1.5 um: Prec=  0.0% | BaTiO3=100.0% | BaTi2O5=  0.0% | Ba2TiO4=  0.0% (pk 35.4%) | max_pCO2=0.330
+      R0= 3.0 um: Prec=  0.0% | BaTiO3= 90.8% | BaTi2O5=  4.6% | Ba2TiO4=  4.6% (pk 37.8%) | max_pCO2=0.329
+      R0= 5.0 um: Prec=  0.0% | BaTiO3= 63.1% | BaTi2O5= 18.5% | Ba2TiO4= 18.5% (pk 38.2%) | max_pCO2=0.329
+      R0=10.0 um: Prec=  8.5% | BaTiO3= 19.5% | BaTi2O5= 40.2% | Ba2TiO4= 31.7% (pk 31.7%) | max_pCO2=0.329
+      R0=20.0 um: Prec= 54.0% | BaTiO3=  3.5% | BaTi2O5= 35.3% | Ba2TiO4=  7.2% (pk  7.2%) | max_pCO2=0.327
+
+    1000 C (1273.15 K) 60-min PSD sweep (sigma_lnR=0.7, P_tot=0.33 atm, tau=16):
+      R_med= 1.5 um: Prec=  0.0% | BaTiO3= 94.7% | BaTi2O5=  2.6% | Ba2TiO4=  2.6% (pk 21.1%)
+      R_med= 5.0 um: Prec=  2.5% | BaTiO3= 60.4% | BaTi2O5= 19.1% | Ba2TiO4= 18.1% (pk 24.9%)
+      R_med=10.0 um: Prec= 16.4% | BaTiO3= 31.7% | BaTi2O5= 28.7% | Ba2TiO4= 23.2% (pk 25.3%)
+      R_med=15.0 um: Prec= 32.8% | BaTiO3= 18.1% | BaTi2O5= 31.8% | Ba2TiO4= 17.3% (pk 17.3%)
+
+  [5D. Illustrative Scenario 1A] 1:1 BaCO3+TiO2 open air (assumed R0=0.5 um, 10 K/min -> 1300 K, tau_gas=16):
+    Conservation error: Ba=4.88e-15, Ti=3.55e-15
+    Onset T (5% prod) = 950.0 K, peak p_CO2 = 0.0228 atm
+    Peak Ba2TiO4 = 39.6 mol% (peak h = 108.7 nm)
+    Peak BaTi2O5 = 47.1 mol% (peak h = 400.7 nm)
     Final BaTiO3 (1300 K) = 100.0 mol%
 
-  [Protocol 1B] Isothermal 1030 K (60 min, R0=1.0 um) — Open Air vs Plugged Capillary (P_tot=0.33 atm) vs 1 atm CO2:
-    Open air crucible (P=1 atm, tau_gas=16)             : max_pCO2=0.019 atm | peak Ba2TiO4= 21.0% | peak BaTi2O5= 46.9%
-    Plugged capillary vacuum (P=0.33 atm, tau_gas=6e4)  : max_pCO2=0.328 atm | peak Ba2TiO4=  0.5% | peak BaTi2O5= 45.6%
-    Flowing 1 atm CO2 (Beauger 1983)                    : max_pCO2=1.000 atm | peak Ba2TiO4=  0.0% | peak BaTi2O5= 47.1%
+  [5D. Sensitivity Study 1B] Illustrative isothermal 1030 K (757 C, 60 min, assumed R0=1.0 um) — tau_gas sweep:
+    (Note: 1030 K is inside the narrow T<=1050 K window where p_CO2^crit = 0.340 atm; NOT McDermott Expt. 1's 1000 C!)
+    -- P_tot = 0.33 atm --
+      tau_gas=       1 atm*s: max_pCO2=0.0015 atm | peak Ba2TiO4= 26.9% | peak BaTi2O5= 47.2% | final BaTiO3=  4.9%
+      tau_gas=      16 atm*s: max_pCO2=0.0161 atm | peak Ba2TiO4= 21.4% | peak BaTi2O5= 47.0% | final BaTiO3=  5.0%
+      tau_gas=     100 atm*s: max_pCO2=0.0733 atm | peak Ba2TiO4= 15.5% | peak BaTi2O5= 46.7% | final BaTiO3=  5.2%
+      tau_gas=    1000 atm*s: max_pCO2=0.2343 atm | peak Ba2TiO4=  8.0% | peak BaTi2O5= 46.3% | final BaTiO3=  5.7%
+      tau_gas=    6000 atm*s: max_pCO2=0.3086 atm | peak Ba2TiO4=  3.4% | peak BaTi2O5= 46.0% | final BaTiO3=  6.2%
+      tau_gas=   60000 atm*s: max_pCO2=0.3277 atm | peak Ba2TiO4=  0.5% | peak BaTi2O5= 45.7% | final BaTiO3=  6.8%
+      tau_gas=  100000 atm*s: max_pCO2=0.3286 atm | peak Ba2TiO4=  0.2% | peak BaTi2O5= 45.6% | final BaTiO3=  6.9%
+    -- P_tot = 1.00 atm --
+      tau_gas=       1 atm*s: max_pCO2=0.0015 atm | peak Ba2TiO4= 26.9% | peak BaTi2O5= 47.2% | final BaTiO3=  4.9%
+      tau_gas=      16 atm*s: max_pCO2=0.0167 atm | peak Ba2TiO4= 21.3% | peak BaTi2O5= 47.0% | final BaTiO3=  5.0%
+      tau_gas=     100 atm*s: max_pCO2=0.0857 atm | peak Ba2TiO4= 15.4% | peak BaTi2O5= 46.7% | final BaTiO3=  5.2%
+      tau_gas=    1000 atm*s: max_pCO2=0.4429 atm | peak Ba2TiO4=  7.4% | peak BaTi2O5= 46.3% | final BaTiO3=  5.6%
+      tau_gas=    6000 atm*s: max_pCO2=0.8200 atm | peak Ba2TiO4=  1.2% | peak BaTi2O5= 45.8% | final BaTiO3=  6.2%
+      tau_gas=   60000 atm*s: max_pCO2=0.9782 atm | peak Ba2TiO4=  0.0% | peak BaTi2O5= 47.6% | final BaTiO3=  0.0%
+      tau_gas=  100000 atm*s: max_pCO2=0.9868 atm | peak Ba2TiO4=  0.0% | peak BaTi2O5= 47.5% | final BaTiO3=  0.0%
+    -- Flowing 1.0 atm pure CO2 (y_furnace=1.0, tau_gas=16): max_pCO2=1.0000 atm | peak Ba2TiO4=  0.0% | peak BaTi2O5= 47.1%
 
-  [Protocol 1C] Coupled Polydisperse PSD Bed (R_med=1.5 um, sigma=0.7, 10 K/min 800->1273 K, hold to 150 min):
-    Open air crucible (tau_gas=16)              : max_pCO2=0.014 atm | peak Ba2TiO4=24.3% | peak BaTi2O5=32.8% | @67m BaTiO3=88.0% (BaTi2O5= 6.0%) | @150m BaTiO3=98.1%
-    Plugged capillary (P=0.33 atm, tau_gas=6e4) : max_pCO2=0.328 atm | peak Ba2TiO4=20.9% | peak BaTi2O5=33.8% | @67m BaTiO3=87.4% (BaTi2O5= 6.3%) | @150m BaTiO3=98.0%
-    Flowing 1 atm CO2                           : max_pCO2=1.000 atm | peak Ba2TiO4=19.5% | peak BaTi2O5=34.2% | @67m BaTiO3=87.0% (BaTi2O5= 6.5%) | @150m BaTiO3=97.9%
+  [5E. Sensitivity Study 1C] Illustrative Coupled PSD Bed (10 K/min 800->1273 K, hold to 150 min):
+    -- Particle-size & width sensitivity in open air (P_tot=1 atm, tau_gas=16) --
+      R_med= 0.5 um, sig=0.0: pk_Ba2TiO4= 41.3% | pk_BaTi2O5= 46.4% | @67m BTO=100.0% (BT2= 0.0%, B2T= 0.0%) | @150m BTO=100.0%
+      R_med= 1.5 um, sig=0.0: pk_Ba2TiO4= 39.7% | pk_BaTi2O5= 45.6% | @67m BTO= 99.6% (BT2= 0.2%, B2T= 0.2%) | @150m BTO=100.0%
+      R_med= 1.5 um, sig=0.3: pk_Ba2TiO4= 31.5% | pk_BaTi2O5= 41.1% | @67m BTO= 95.6% (BT2= 2.2%, B2T= 2.2%) | @150m BTO=100.0%
+      R_med= 1.5 um, sig=0.7: pk_Ba2TiO4= 24.3% | pk_BaTi2O5= 32.8% | @67m BTO= 88.0% (BT2= 6.0%, B2T= 5.7%) | @150m BTO= 98.1%
+      R_med= 1.5 um, sig=1.0: pk_Ba2TiO4= 21.5% | pk_BaTi2O5= 28.6% | @67m BTO= 83.0% (BT2= 7.8%, B2T= 7.2%) | @150m BTO= 93.3%
+      R_med= 3.0 um, sig=0.7: pk_Ba2TiO4= 24.7% | pk_BaTi2O5= 32.4% | @67m BTO= 63.4% (BT2=17.7%, B2T=17.0%) | @150m BTO= 88.8%
+      R_med= 5.0 um, sig=0.7: pk_Ba2TiO4= 25.0% | pk_BaTi2O5= 32.0% | @67m BTO= 42.7% (BT2=25.8%, B2T=19.5%) | @150m BTO= 72.7%
+    -- Atmosphere comparison at reference illustrative PSD (R_med=1.5 um, sig=0.7) --
+      Open air (P=1 atm, tau=16)                  : max_pCO2=0.014 | pk_B2T=24.3% | pk_BT2=32.8% | @67m BTO=88.0% | @150m BTO=98.1%
+      High-retention vacuum (P=0.33 atm, tau=6e4) : max_pCO2=0.328 | pk_B2T=20.9% | pk_BT2=33.8% | @67m BTO=87.4% | @150m BTO=98.0%
+      Flowing 1 atm CO2 (tau=16)                  : max_pCO2=1.000 | pk_B2T=19.5% | pk_BT2=34.2% | @67m BTO=87.0% | @150m BTO=97.9%
 
-  [Protocol 1D] Precursor switch Ba2TiO4+TiO2 (McDermott Expt. 3, R0=1.5 um, 1200 K, 2 h): final BaTiO3=100.0%
-  [Protocol 1E] 1:2 stoichiometry (Zhu 2010, 1200->1300->1400 K): final BaTi2O5=100.0%
-  [Protocol 1F] Intermittent regrinding (BaTiO3 1:1, R0=3 um, 1200 K, 2 h):
-    NO REGRIND : BaTiO3= 72.3%, Ba2TiO4=13.9%, BaTi2O5=13.9%
-    REGRIND @1h: BaTiO3=100.0%, Ba2TiO4= 0.0%, BaTi2O5= 0.0% (+27.7 pp)
+  [5F. Illustrative Scenarios 1D-1F]
+    Scenario 1D (Precursor switch Ba2TiO4+TiO2, assumed R0=1.5 um, 1200 K, 2 h): final BaTiO3=100.0%, transient peak BaTi2O5=43.0% (cons err=3.18e-14)
+    Scenario 1E (1:2 stoichiometry, assumed R0=0.5 um, 1200->1300->1400 K): final BaTi2O5=100.0%
+    Scenario 1F (Illustrative BaTiO3 Regrinding Sensitivity: 1:1, assumed R0=3.0 um, 1200 K, 2 h, regrind @ 1 h):
+      -- Mode: reset --
+        gamma_rg=1.00: BaTiO3= 72.3% ( +0.0 pp), Ba2TiO4=13.9%, BaTi2O5=13.9%
+        gamma_rg=0.50: BaTiO3= 78.7% ( +6.5 pp), Ba2TiO4=10.6%, BaTi2O5=10.6%
+        gamma_rg=0.25: BaTiO3= 82.9% (+10.7 pp), Ba2TiO4= 8.5%, BaTi2O5= 8.5%
+        gamma_rg=0.10: BaTiO3= 85.7% (+13.4 pp), Ba2TiO4= 7.2%, BaTi2O5= 7.2%
+        gamma_rg=0.05: BaTiO3= 86.6% (+14.4 pp), Ba2TiO4= 6.7%, BaTi2O5= 6.7%
+        gamma_rg=0.01: BaTiO3= 87.4% (+15.1 pp), Ba2TiO4= 6.3%, BaTi2O5= 6.3%
+      -- Mode: scale --
+        gamma_rg=1.00: BaTiO3= 72.3% ( +0.0 pp), Ba2TiO4=13.9%, BaTi2O5=13.9%
+        gamma_rg=0.50: BaTiO3= 82.9% (+10.7 pp), Ba2TiO4= 8.5%, BaTi2O5= 8.5%
+        gamma_rg=0.25: BaTiO3= 94.5% (+22.3 pp), Ba2TiO4= 2.7%, BaTi2O5= 2.7%
+        gamma_rg=0.10: BaTiO3=100.0% (+27.7 pp), Ba2TiO4= 0.0%, BaTi2O5= 0.0%
+        gamma_rg=0.05: BaTiO3=100.0% (+27.7 pp), Ba2TiO4= 0.0%, BaTi2O5= 0.0%
+        gamma_rg=0.01: BaTiO3=100.0% (+27.7 pp), Ba2TiO4= 0.0%, BaTi2O5= 0.0%
 
 ==============================================================================
-SECTION 6: REDOX-ACTIVE FERRITE PROTOCOLS (Y-Fe-O, Ba-Fe-O, O2 REDOX & REGRIND)
+SECTION 6: REDOX-ACTIVE FERRITES (O2 REDOX, Y-Fe-O, Ba-Fe-O & REGRIND BOUND)
 ==============================================================================
-  [Open-O2 Redox Crossover T_redox(p_O2) for 6 Fe2O3 <-> 4 Fe3O4 + O2]:
+  [6A. Open-O2 Redox Crossover T_redox(p_O2) for 6 Fe2O3 <-> 4 Fe3O4 + O2]:
     Pure O2 (1.0 atm)   : T_redox = 1744.5 K (1471 C)
     Air (0.21 atm)      : T_redox = 1665.6 K (1392 C)
     Argon (1e-4 atm)    : T_redox = 1363.5 K (1090 C)
 
-  [Y-Fe-O 3:5 Synthesis] R0=1 um, 10 K/min 1000->1650 K (cons err=4.57e-16):
+  [6B. Y-Fe-O 3:5 Synthesis] Illustrative R0=1 um, 10 K/min 1000->1650 K (cons err=4.57e-16):
     First product: YFeO3 (peak 74.9 wt% at T=1325 K) -> Final Y3Fe5O12=100.0 wt%
 
-  [Ba-Fe-O Synthesis Across 3 Stoichiometries] (10 K/min 900->1400 K, hold to 120 min):
-    Ba:Fe=1:1 (target Ba2Fe2O5)     : first(>5%)=BaFe12O19 @ 1033 K | peak BaFe12O19= 17.6%, BaFe2O4= 32.9% | final target=100.0% (err=2.2e-15)
+  [6C. Ba-Fe-O Kinetic First-Phase Selection Across 3 Stoichiometries] (10 K/min 900->1400 K, hold to 120 min):
+    Ba:Fe=1:1 (target Ba2Fe2O5)     : first(>5%)=BaFe12O19 @ 1033 K | peak BaFe12O19= 17.6%, BaFe2O4= 32.9% | final target=100.0% (err=1.6e-15)
     Ba:Fe=1:2 (target BaFe2O4)      : first(>5%)=BaFe12O19 @ 1007 K | peak BaFe12O19= 26.3%, BaFe2O4=100.0% | final target=100.0% (err=1.3e-15)
-    Ba:Fe=1:12 (target BaFe12O19)   : first(>5%)=BaFe12O19 @ 1013 K | peak BaFe12O19=100.0%, BaFe2O4= 20.4% | final target=100.0% (err=4.9e-15)
+    Ba:Fe=1:12 (target BaFe12O19)   : first(>5%)=BaFe12O19 @ 1013 K | peak BaFe12O19=100.0%, BaFe2O4= 20.4% | final target=100.0% (err=5.8e-15)
 
-  [BaFe12O19 Intermittent Regrinding] (1:12, R0=5 um, 1100 K, 4 h total):
-    NO REGRIND : BaFe12O19= 21.2 wt%, BaFe2O4=13.3 wt%, Fe2O3=59.6 wt%
-    REGRIND @2h: BaFe12O19= 70.6 wt%, BaFe2O4= 8.3 wt%, Fe2O3=21.1 wt% (3.33x yield boost!)
+  [6D. Illustrative BaFe12O19 Regrinding Sensitivity & Parabolic sqrt(2) Bound] (1:12, assumed R0=5 um, 1100 K, 4 h, regrind @ 2 h):
+    -- Mode: reset --
+      gamma_rg=1.00: BaFe12O19= 21.2 wt% (1.00x), BaFe2O4=13.3 wt%, Fe2O3=59.6 wt%
+      gamma_rg=0.50: BaFe12O19= 23.8 wt% (1.12x), BaFe2O4=15.8 wt%, Fe2O3=56.2 wt%
+      gamma_rg=0.25: BaFe12O19= 25.9 wt% (1.22x), BaFe2O4=19.4 wt%, Fe2O3=53.6 wt%
+      gamma_rg=0.10: BaFe12O19= 28.1 wt% (1.32x), BaFe2O4=20.3 wt%, Fe2O3=51.7 wt%
+      gamma_rg=0.05: BaFe12O19= 29.0 wt% (1.37x), BaFe2O4=20.0 wt%, Fe2O3=51.0 wt%
+      gamma_rg=0.01: BaFe12O19= 29.7 wt% (1.40x), BaFe2O4=19.8 wt%, Fe2O3=50.5 wt%
+    -- Mode: scale --
+      gamma_rg=1.00: BaFe12O19= 21.2 wt% (1.00x), BaFe2O4=13.3 wt%, Fe2O3=59.6 wt%
+      gamma_rg=0.50: BaFe12O19= 25.3 wt% (1.19x), BaFe2O4=18.7 wt%, Fe2O3=54.3 wt%
+      gamma_rg=0.25: BaFe12O19= 35.0 wt% (1.65x), BaFe2O4=18.3 wt%, Fe2O3=46.7 wt%
+      gamma_rg=0.10: BaFe12O19= 53.3 wt% (2.51x), BaFe2O4=13.1 wt%, Fe2O3=33.5 wt%
+      gamma_rg=0.05: BaFe12O19= 70.6 wt% (3.33x), BaFe2O4= 8.3 wt%, Fe2O3=21.1 wt%
+      gamma_rg=0.01: BaFe12O19=100.0 wt% (4.71x), BaFe2O4= 0.0 wt%, Fe2O3= 0.0 wt%
+  -> Pure shell-reset boost (gamma_rg=0.01): 1.402x <= sqrt(2) = 1.414x (parabolic bound!)
+  -> Permanent thickness-scaling boost (gamma_rg=0.05): 3.33x (requires effective comminution/area multiplication)
 
 ==============================================================================
-ALL MULTISCALE VERIFICATIONS & ASSERTIONS PASSED in 11.66 s!
+ALL MULTISCALE VERIFICATIONS, SENSITIVITY STUDIES & ASSERTIONS PASSED in 22.87 s!
 ==============================================================================

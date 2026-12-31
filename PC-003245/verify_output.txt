@@ -1,73 +1,179 @@
-================================================================================
+========================================================================================
 PC-003245 VERIFICATION SUITE (stdlib + numpy + scipy only, no network)
-================================================================================
+========================================================================================
 
-[Module 1] Exact s->0 Volterra Series, SMC Unbiasedness, & Projected-Dynamics s>=0 Identities
+[Module 1] Exact s->0 Volterra Series, Doob h-Transformed SMC Unbiasedness, & Projected-Dynamics s>=0 Identities
   1a. EXP-2 Volterra vs s->0 exact (k=7.0): Volterra=0.12629356, T0+T1=0.12629464, rel_err=8.53e-06, phi(t_end)=7.86e-06
-  1b. SMC vs exact dense tensor (PY M=30): T1 rel_err=2.471e-03, T2 rel_err=4.985e-04
+  1b. Exact dense T1, T2 vs SMC (PY M=40): h-trans(T1 err=2.00e-16, T2 err=3.28e-03, ESS=0.827) | naive(T1 err=6.86e-04, T2 err=4.79e-03, ESS=0.471)
+      PY kmax=80 M=200 SMC check: naive=60.27+-1.01 (ESS=0.188) | h-trans=58.49+-0.51 (ESS=0.627)
   1c. Projected-vs-Full exact s>=0 identities: scalar(Brown=1.11e-15, Q-op=0.00e+00, Newt=3.33e-16) | rank-2 matrix Woodbury(Brown=7.11e-15, Newt=4.26e-14, glass-mat=8.88e-16)
+  [timing: module_1_exact_identities completed in 3.7s]
 
-[Module 2] Continuum d=3 Theorem 1 Scaling (IPL-12) & Grid-Refinement Convergence (PY)
+[Module 2] Continuum Theorem 1 Scaling, Full PY HS (M, kmax) Convergence, & Theorem 2 Factorial Bounds
   2a. IPL-12 delta=3.20: eta=1.5279e+00, C(d)= 64.98, eta*C=9.9284e+01 (eta*C/delta=3.103e+01)
   2a. IPL-12 delta=2.40: eta=6.5449e-01, C(d)= 65.81, eta*C=4.3069e+01 (eta*C/delta=1.795e+01)
   2a. IPL-12 delta=1.60: eta=1.0949e-01, C(d)= 65.93, eta*C=7.2191e+00 (eta*C/delta=4.512e+00)
   2a. IPL-12 delta=1.20: eta=5.4629e-02, C(d)= 65.94, eta*C=3.6024e+00 (eta*C/delta=3.002e+00)
   2a. IPL-12 delta=0.80: eta=6.4672e-03, C(d)= 65.95, eta*C=4.2651e-01 (eta*C/delta=5.331e-01)
-  2b. IPL-12 grid refinement M=50->100->200: C_Cang=100.2->405.6->1620.5 (16x blowup), J_max=0.07533->0.08627->0.08329 (converged!)
-  2c. PY phi=0.515914 (k~7.4) M=50->100->200: C_Cang=187.4->756.9->3027.4, tau^(inf)=1.155->2.024->2.398
-  2d. Multi-comp BHS (M_s=2) IR check: R(k=0.60)=2209.5 (k^2*R(k)=795.4..881.4, blows up as k^-2!), w_max*=2952.7 (bounded!), tilde_eta*C(d)=900.7->351.6 (delta=3.2->0.8), Harmonic-sum min_eig=3.45e-02
+  2b. IPL-12 grid refinement M=50->100->200: C_Cang=100.2->405.6->1620.5 (16x blowup), J_max=0.07533->0.08627->0.08329
+  2c-i. PY HS (phi=0.515914) M-grid convergence at fixed kmax=40 (k_peak & exact shared k=7.000, 7.400):
+        M= 50 (h=0.8000, C_Cang= 187.4): k_pk=6.800 tau=1.8155+-0.0076 (tau/t0=31.01) | k~7.4(7.600) tau=1.1686+-0.0017 (tau/t0=35.48)
+        M=100 (h=0.4000, C_Cang= 756.9): k_pk=7.000 tau=2.9599+-0.0102 (tau/t0=41.60) | k~7.4(7.400) tau=2.0876+-0.0327 (tau/t0=43.95)
+        M=150 (h=0.2667, C_Cang=1699.3): k_pk=7.067 tau=2.9700+-0.0276 (tau/t0=41.71) | k~7.4(7.333) tau=2.3002+-0.0171 (tau/t0=43.14)
+        M=200 (h=0.2000, C_Cang=3027.4): k_pk=7.100 tau=2.9151+-0.0015 (tau/t0=41.46) | k~7.4(7.300) tau=2.3960+-0.0363 (tau/t0=42.57)
+        M=300 (h=0.1333, C_Cang=6808.7): k_pk=7.133 tau=2.8738+-0.0050 (tau/t0=41.73) | k~7.4(7.400) tau=2.1040+-0.0209 (tau/t0=44.30)
+  2c-ii. PY HS (phi=0.515914) UV-cutoff kmax convergence (fixed h=0.40, k_pk=7.000, O(1/kmax) tail):
+        c3=False kmax= 20.0 (M= 50): T1/t0=1.6894, tau/t0= 19.65+-0.07, Lam=5.322, ESS=0.688
+        c3=False kmax= 40.0 (M=100): T1/t0=2.0234, tau/t0= 41.60+-0.14, Lam=5.981, ESS=0.654
+        c3=False kmax= 60.0 (M=150): T1/t0=2.1327, tau/t0= 51.42+-0.53, Lam=6.116, ESS=0.636
+        c3=False kmax= 80.0 (M=200): T1/t0=2.1866, tau/t0= 58.49+-0.51, Lam=6.256, ESS=0.627
+        c3=False kmax=120.0 (M=300): T1/t0=2.2385, tau/t0= 63.13+-1.16, Lam=6.289, ESS=0.623
+        c3=False Richardson 1/kmax extrap (60->120): T1/t0(inf)=2.3443 (40->80: 2.3499), tau/t0(inf)=74.8
+        c3=True  kmax= 20.0 (M= 50): T1/t0=2.4187, tau/t0= 52.37+-0.10, Lam=6.043, ESS=0.649
+        c3=True  kmax= 40.0 (M=100): T1/t0=2.7712, tau/t0=106.93+-1.21, Lam=6.876, ESS=0.628
+        c3=True  kmax= 60.0 (M=150): T1/t0=2.8814, tau/t0=135.22+-2.50, Lam=7.072, ESS=0.610
+        c3=True  kmax= 80.0 (M=200): T1/t0=2.9357, tau/t0=150.06+-0.38, Lam=7.118, ESS=0.604
+        c3=True  kmax=120.0 (M=300): T1/t0=2.9877, tau/t0=165.51+-0.12, Lam=7.270, ESS=0.587
+        c3=True  Richardson 1/kmax extrap (60->120): T1/t0(inf)=3.0941 (40->80: 3.1002), tau/t0(inf)=195.8
+  2d. Multi-comp BHS (M_s=2) IR check: R(k=0.60)=2209.5 (k^2*R=795.4..881.4), w_max*=2952.7, tilde_eta*C(d)=900.7->351.6, Harmonic-sum min_eig=3.45e-02
+  2e. Theorem 2 rigorous two-sided factorial envelope & heavy-mode check (M=100, kmax=40, band I=[4,12]):
+        PY HS (phi=0.5159)  : Lam_-=0.7938, om_b=318.1, C_+= 756.9 | heavy(n=20): G/r(kmax)=0.933, G<=w*/Om=1.360<=C_+/n=37.84 | ((m+1)!om T_m)^(1/m)=[(1, 4.047), (5, 5.336), (10, 5.937), (15, 6.34)]
+        IPL-12 (Gamma=1.35) : Lam_-=0.6900, om_b=280.7, C_+= 405.6 | heavy(n=20): G/r(kmax)=0.937, G<=w*/Om=0.686<=C_+/n=20.28 | ((m+1)!om T_m)^(1/m)=[(1, 2.79), (5, 3.806), (10, 4.24), (15, 4.504)]
+        MK Bself (phi=1.78) : Lam_-=0.1056, om_b=139.2, C_+=4387.4 | heavy(n=20): G/r(kmax)=0.999, G<=w*/Om=0.111<=C_+/n=219.37 | ((m+1)!om T_m)^(1/m)=[(1, 1.587), (5, 2.034), (10, 2.498), (15, 2.805)]
+  [timing: module_2_continuum_and_theorem2 completed in 12.2s]
 
-[Module 3] Monodisperse PY Hard Spheres: Exact Rosenfeld FMT c^(3), N=2, N=3, & N->infinity
+[Module 3] Monodisperse PY Hard Spheres: Rosenfeld FMT c^(3), N=2/3, & Hard-Sphere Angell Plot vs Simulations
   3a. Rosenfeld FMT exact checks: c^(2) vs PY err=4.09e-10, c^(3)(k,-k,0)==dc^(2)/drho rel_err=4.10e-06
   3b. PY c3=False: N=2(phi_c=0.515914, lam=0.7310, gam=2.4431) | N=3[2^1 1^1](phi_c=0.531890, lam=0.7765, gam=2.6868)
       PY N=3(mem) benchmark: phi_c=0.533870 (Luo 1909.00428: 0.533862)
   3b. PY c3=True : N=2(phi_c=0.503435, lam=0.7515, gam=2.5446) | N=3[2^1 1^1](phi_c=0.520930, lam=0.7994, gam=2.8392)
-  3c. PY N->inf tau_1^(inf)(k_peak)/tau_0 (no c^(3) vs exact Rosenfeld c^(3)):
-      phi=0.4000: no-c3= 2.788e+00 (Lam= 2.033) | with-c3= 3.830e+00 (Lam= 2.354) | boost=1.37x
-      phi=0.5000: no-c3= 2.123e+01 (Lam= 5.055) | with-c3= 4.883e+01 (Lam= 5.778) | boost=2.30x
-      phi=0.5159: no-c3= 4.348e+01 (Lam= 6.000) | with-c3= 1.172e+02 (Lam= 6.973) | boost=2.70x
-      phi=0.5800: no-c3= 1.400e+04 (Lam=14.825) | with-c3= 1.336e+05 (Lam=17.194) | boost=9.55x
+  3c. PY HS Angell plot (ln tau/t0 vs Z_CS) without & with Rosenfeld c^(3):
+      --- Grid kmax=40 (M=100, h=0.40) ---
+      phi=0.4000 (Z_CS= 6.93): no-c3=2.790e+00+-4.38e-03 (Lam= 2.03) | with-c3=3.863e+00+-7.09e-03 (Lam= 2.38) | boost=1.38x
+      phi=0.4500 (Z_CS= 9.38): no-c3=5.509e+00+-2.09e-02 (Lam= 3.18) | with-c3=8.776e+00+-4.71e-02 (Lam= 3.63) | boost=1.59x
+      phi=0.5000 (Z_CS=13.00): no-c3=2.086e+01+-2.05e-01 (Lam= 5.08) | with-c3=4.713e+01+-4.15e-01 (Lam= 5.72) | boost=2.26x
+      phi=0.5159 (Z_CS=14.50): no-c3=4.160e+01+-1.43e-01 (Lam= 5.98) | with-c3=1.069e+02+-1.21e+00 (Lam= 6.88) | boost=2.57x
+      phi=0.5500 (Z_CS=18.50): no-c3=3.667e+02+-2.01e+00 (Lam= 9.13) | with-c3=1.398e+03+-1.40e+01 (Lam=10.37) | boost=3.81x
+      phi=0.5800 (Z_CS=23.23): no-c3=1.441e+04+-1.58e+03 (Lam=14.40) | with-c3=1.056e+05+-1.13e+03 (Lam=16.54) | boost=7.33x
+      dln(tau/t0)/dZ_CS: no-c3=[0.277, 0.368, 0.461, 0.543, 0.776] (ratio 2.80x) | with-c3=[0.334, 0.465, 0.547, 0.642, 0.915] (ratio 2.74x) | Berthier-Witten (0903.1934) (Z0-Z)^-2 slope ratio=14.9x
+      --- Grid kmax=80 (M=200, h=0.40) ---
+      phi=0.4000 (Z_CS= 6.93): no-c3=3.019e+00+-1.99e-03 (Lam= 2.14) | with-c3=4.194e+00+-1.19e-02 (Lam= 2.46) | boost=1.39x
+      phi=0.4500 (Z_CS= 9.38): no-c3=6.364e+00+-1.89e-02 (Lam= 3.32) | with-c3=1.012e+01+-5.40e-02 (Lam= 3.77) | boost=1.59x
+      phi=0.5000 (Z_CS=13.00): no-c3=2.765e+01+-9.98e-02 (Lam= 5.30) | with-c3=6.118e+01+-4.87e-01 (Lam= 5.95) | boost=2.21x
+      phi=0.5159 (Z_CS=14.50): no-c3=5.849e+01+-5.09e-01 (Lam= 6.26) | with-c3=1.501e+02+-3.79e-01 (Lam= 7.12) | boost=2.57x
+      phi=0.5500 (Z_CS=18.50): no-c3=5.865e+02+-2.14e+01 (Lam= 9.42) | with-c3=2.249e+03+-6.20e+00 (Lam=10.89) | boost=3.83x
+      phi=0.5800 (Z_CS=23.23): no-c3=3.351e+04+-8.76e+02 (Lam=15.90) | with-c3=2.239e+05+-2.18e+04 (Lam=17.20) | boost=6.68x
+      dln(tau/t0)/dZ_CS: no-c3=[0.303, 0.406, 0.5, 0.576, 0.855] (ratio 2.82x) | with-c3=[0.358, 0.498, 0.599, 0.676, 0.973] (ratio 2.71x) | Berthier-Witten (0903.1934) (Z0-Z)^-2 slope ratio=14.9x
+  [timing: module_3_py_and_rosenfeld_c3 completed in 18.6s]
 
-[Module 4] Mari-Kurchan Exact-Statics Benchmark (Bself & Bcoll) + 1/Z Pair-Exclusion Test
+[Module 4] Mari-Kurchan Exact-Statics Benchmark (Bself & Bcoll), (M, kmax) Convergence, & MD Comparison
   4a. MK Bself: N=2(phi_c=2.79660, lam=0.6992) | N=3(phi_c=3.25730, lam=0.7225, ratio=1.1647)
   4a. MK Bcoll: N=2(phi_c=2.41076, lam=0.5796) | N=3(phi_c=2.70570, lam=0.5973, ratio=1.1223)
-  4b. MK Bself phi=1.0000: diag tau/t0=  1.657 (Lam=1.599) | with scalar alpha_eff=1.568: tau/t0=   2.359 (Lam=2.508)
-  4b. MK Bself phi=1.7800: diag tau/t0=  2.732 (Lam=2.847) | with scalar alpha_eff=1.568: tau/t0=   6.317 (Lam=4.463)
-  4b. MK Bself phi=2.4000: diag tau/t0=  4.438 (Lam=3.838) | with scalar alpha_eff=1.568: tau/t0=  18.226 (Lam=6.018)
-  4b. MK Bself phi=2.7966: diag tau/t0=  6.351 (Lam=4.472) | with scalar alpha_eff=1.568: tau/t0=  41.625 (Lam=7.013)
+  4b. MK Bself (phi_G=1.78, k=7.000) M-grid & kmax convergence:
+      kmax= 40.0 M=100 (k=7.000): T1/t0=0.7937, tau/t0=2.7015+-0.0031, Lam=2.807
+      kmax= 40.0 M=300 (k=7.000): T1/t0=0.7963, tau/t0=2.7319+-0.0009, Lam=2.838
+      kmax= 20.0 M= 50 (k=7.000): T1/t0=0.7266, tau/t0=2.5221+-0.0027, Lam=2.770
+      kmax= 60.0 M=150 (k=7.000): T1/t0=0.8155, tau/t0=2.7660+-0.0038, Lam=2.810
+      kmax= 80.0 M=200 (k=7.000): T1/t0=0.8256, tau/t0=2.7912+-0.0017, Lam=2.821
+      kmax=120.0 M=300 (k=7.000): T1/t0=0.8356, tau/t0=2.8182+-0.0046, Lam=2.837
+      MK Bself phi_G=1.78 Richardson 1/kmax extrap (60->120): tau/t0(inf)=2.870 (vs MK MD 1104.3420 ~10^5-10^6x!)
+  4c. MK Bself phi=1.0000 (Z_MK= 5.00): diag tau/t0= 1.653+-0.001 (Lam=1.577) | scalar alpha_eff=1.568: tau/t0=  2.340+-0.002 (Lam=2.473)
+  4c. MK Bself phi=1.7800 (Z_MK= 8.12): diag tau/t0= 2.702+-0.003 (Lam=2.807) | scalar alpha_eff=1.568: tau/t0=  6.113+-0.022 (Lam=4.402)
+  4c. MK Bself phi=2.4000 (Z_MK=10.60): diag tau/t0= 4.336+-0.010 (Lam=3.785) | scalar alpha_eff=1.568: tau/t0= 17.083+-0.136 (Lam=5.935)
+  4c. MK Bself phi=2.7966 (Z_MK=12.19): diag tau/t0= 6.144+-0.022 (Lam=4.411) | scalar alpha_eff=1.568: tau/t0= 37.742+-0.474 (Lam=6.916)
+  [timing: module_4_mari_kurchan completed in 9.0s]
 
-[Module 5] Smooth-Potential Fragile IPL-12 Soft Spheres & Analytic Baxter Sticky Hard Spheres
-  5a. IPL-12 HNC: N=2(Gc=1.52265, Tc=0.18604, lam=0.7111, gam=2.3548) | N=3(Gc=1.61576, Tc=0.14672, lam=0.7704, gam=2.6500)
-      Gamma=1.000 (Tc2/T=0.186, S_max=2.055): tau^inf/t0= 2.531e+00, ln=0.9285, Lam=1.991
-      Gamma=1.200 (Tc2/T=0.386, S_max=2.565): tau^inf/t0= 4.845e+00, ln=1.5780, Lam=3.203
-      Gamma=1.523 (Tc2/T=1.000, S_max=3.654): tau^inf/t0= 3.647e+01, ln=3.5965, Lam=5.999
-      Gamma=1.616 (Tc2/T=1.268, S_max=4.033): tau^inf/t0= 9.166e+01, ln=4.5181, Lam=7.281
-      Gamma=1.950 (Tc2/T=2.690, S_max=5.640): tau^inf/t0= 1.429e+04, ln=9.5674, Lam=14.816
-      IPL-12 local slopes d ln(tau/t0) / d(Tc2/T): [3.25, 3.29, 3.44, 3.55] | final_slope/chord = 0.998 (quasi-Arrhenius!)
-  5b. Baxter SHS tau_B=  1e+12: phi_c(2)=0.51591, at phi_c(2) tau^inf/t0=43.48 (Lam_eff=6.000)
-  5b. Baxter SHS tau_B=    0.3: phi_c(2)=0.49426, at phi_c(2) tau^inf/t0=32.11 (Lam_eff=5.180)
-  5b. Baxter SHS tau_B=   0.15: phi_c(2)=0.40385, at phi_c(2) tau^inf/t0=28.10 (Lam_eff=5.126)
+[Module 5] Smooth IPL-12 Soft Spheres (Converged vs De Michele VFT) & Baxter SHS UV-Divergence Diagnostic
+  5a. IPL-12 HNC: N=2(Gc=1.52482, Tc=0.18498, lam=0.7200, gam=2.3933) | N=3(Gc=1.61966, Tc=0.14531, lam=0.7724, gam=2.6619)
+  5b. IPL-12 (Gamma=1.52482) M-grid & kmax convergence:
+      kmax=40.0 M= 50 (h=0.800, k_pk=6.800): T1/t0=1.8150, tau/t0= 29.79+-0.06, Lam=5.672
+      kmax=40.0 M=100 (h=0.400, k_pk=7.000): T1/t0=1.9257, tau/t0= 36.76+-0.44, Lam=5.957
+      kmax=40.0 M=200 (h=0.200, k_pk=7.100): T1/t0=1.9490, tau/t0= 37.01+-0.28, Lam=5.959
+      kmax=40.0 M=300 (h=0.133, k_pk=7.000): T1/t0=1.9258, tau/t0= 36.85+-0.37, Lam=5.943
+      kmax=20.0 M= 50 (h=0.400, k_pk=7.000): T1/t0=1.6932, tau/t0= 20.77+-0.12, Lam=5.453
+      kmax=30.0 M= 75 (h=0.400, k_pk=7.000): T1/t0=1.8780, tau/t0= 32.27+-0.54, Lam=5.860
+      kmax=60.0 M=150 (h=0.400, k_pk=7.000): T1/t0=1.9390, tau/t0= 38.81+-0.34, Lam=5.992
+      kmax=80.0 M=200 (h=0.400, k_pk=7.000): T1/t0=1.9396, tau/t0= 39.15+-0.39, Lam=6.001
+  5c. IPL-12 sweep [coarse (kmax=40, M=100, h=0.40)]:
+      G=1.00000 (Tc2/T=0.185, S_max=2.053): tau/t0=2.547e+00+-2.89e-03, tau=1.067e-01, Lam=1.991
+      G=1.20000 (Tc2/T=0.384, S_max=2.560): tau/t0=4.886e+00+-8.82e-03, tau=2.552e-01, Lam=3.149
+      G=1.40000 (Tc2/T=0.711, S_max=3.187): tau/t0=1.443e+01+-1.19e-01, tau=9.384e-01, Lam=4.765
+      G=1.52482 (Tc2/T=1.000, S_max=3.644): tau/t0=3.676e+01+-4.44e-01, tau=2.733e+00, Lam=5.957
+      G=1.61966 (Tc2/T=1.273, S_max=4.023): tau/t0=8.964e+01+-1.70e+00, tau=7.359e+00, Lam=7.245
+      G=1.80000 (Tc2/T=1.942, S_max=4.819): tau/t0=8.798e+02+-3.05e+01, tau=8.653e+01, Lam=10.646
+      G=1.95000 (Tc2/T=2.675, S_max=5.558): tau/t0=1.242e+04+-3.14e+02, tau=1.409e+03, Lam=14.612
+      Local slopes dln(tau/t0)/d(Tc2/T): [3.281, 3.311, 3.232, 3.266, 3.415, 3.613]
+      Local slopes dln(tau)/d(Tc2/T):    [4.393, 3.981, 3.694, 3.628, 3.685, 3.807]
+  5c. IPL-12 sweep [converged (kmax=60, M=300, h=0.20)]:
+      G=1.00000 (Tc2/T=0.185, S_max=2.110): tau/t0=2.552e+00+-1.22e-03, tau=1.068e-01, Lam=2.003
+      G=1.20000 (Tc2/T=0.384, S_max=2.614): tau/t0=4.971e+00+-1.07e-02, tau=2.578e-01, Lam=3.183
+      G=1.40000 (Tc2/T=0.711, S_max=3.221): tau/t0=1.489e+01+-4.45e-02, tau=9.512e-01, Lam=4.794
+      G=1.52482 (Tc2/T=1.000, S_max=3.639): tau/t0=3.884e+01+-1.67e-01, tau=2.804e+00, Lam=5.995
+      G=1.61966 (Tc2/T=1.273, S_max=3.987): tau/t0=9.589e+01+-4.15e-01, tau=7.583e+00, Lam=7.285
+      G=1.80000 (Tc2/T=1.942, S_max=4.737): tau/t0=9.393e+02+-2.19e+01, tau=8.826e+01, Lam=10.797
+      G=1.95000 (Tc2/T=2.675, S_max=5.408): tau/t0=9.607e+03+-4.90e+02, tau=1.031e+03, Lam=14.272
+      Local slopes dln(tau/t0)/d(Tc2/T): [3.358, 3.354, 3.313, 3.311, 3.412, 3.173]
+      Local slopes dln(tau)/d(Tc2/T):    [4.437, 3.993, 3.735, 3.645, 3.669, 3.354]
+      De Michele et al. (cond-mat/0405282) IPL-12 VFT slope dln(1/D)/d(Tc/T): x=0.40 -> 5.21, x=1.00 -> 26.48 (5.08x surge, m=130.4!)
+  5d. Baxter SHS UV-divergence diagnostic (delta(r-d) contact -> c(q)~sin(q)/q -> T1/t0 ~ O(kmax) diverges!):
+      tau_B=0.30 phi=0.49426 kmax= 20.0 (M= 50): T1/t0=1.0111, tau/t0=     4.12+-0.02, Lam=2.686
+      tau_B=0.30 phi=0.49426 kmax= 40.0 (M=100): T1/t0=2.1361, tau/t0=    35.00+-0.30, Lam=5.314
+      tau_B=0.30 phi=0.49426 kmax= 60.0 (M=150): T1/t0=3.1772, tau/t0=   306.13+-8.39, Lam=7.969
+      tau_B=0.30 phi=0.49426 kmax= 80.0 (M=200): T1/t0=4.2156, tau/t0=  3607.85+-204.86, Lam=10.972
+      tau_B=0.30 phi=0.49426 kmax=100.0 (M=250): T1/t0=5.2790, tau/t0= 46963.29+-4355.54, Lam=14.205
+      tau_B=0.15 phi=0.40385 kmax= 20.0 (M= 50): T1/t0=0.8946, tau/t0=     3.27+-0.01, Lam=2.254
+      tau_B=0.15 phi=0.40385 kmax= 40.0 (M=100): T1/t0=2.0894, tau/t0=    30.31+-0.40, Lam=5.119
+      tau_B=0.15 phi=0.40385 kmax= 60.0 (M=150): T1/t0=3.2245, tau/t0=   327.77+-4.54, Lam=8.045
+      tau_B=0.15 phi=0.40385 kmax= 80.0 (M=200): T1/t0=4.3610, tau/t0=  4731.44+-83.29, Lam=11.196
+      tau_B=0.15 phi=0.40385 kmax=100.0 (M=250): T1/t0=5.5290, tau/t0= 90237.77+-9141.03, Lam=14.835
+  [timing: module_5_ipl12_and_baxter completed in 26.5s]
 
-[Module 6] Strong Network Liquid: Multi-Component BKS Silica (SiO2, Binary OZ + RY-Coulomb)
-  6. BKS T= 6500K (FSDP=1.249): N2=False N3(real)=False N3(r=10)=False | tau_slow^inf/t0=  21.57 (Lam=4.091) | T2_diag/ex=1.0055
-  6. BKS T= 5500K (FSDP=1.351): N2=False N3(real)=False N3(r=10)=False | tau_slow^inf/t0=  45.47 (Lam=4.996)
-  6. BKS T= 4800K (FSDP=1.441): N2=False N3(real)=False N3(r=10)=False | tau_slow^inf/t0=  71.33 (Lam=5.486)
-  6. BKS T= 4200K (FSDP=1.536): N2=True  N3(real)=False N3(r=10)=True  | tau_slow^inf/t0= 121.38 (Lam=6.191)
-  6. BKS T= 3400K (FSDP=1.695): N2=True  N3(real)=False N3(r=10)=True  | tau_slow^inf/t0= 248.31 (Lam=6.973)
-  6. BKS T= 2950K (FSDP=1.807): N2=True  N3(real)=True  N3(r=10)=True  | tau_slow^inf/t0= 384.59 (Lam=7.511) | T2_diag/ex=0.9892
-     BKS Silica N->inf Arrhenius slope: high-T (6500->5500K)=2.67 -> low-T (3400->2950K)=0.98 (drops 2.73x, strongly sub-Arrhenius!)
+[Module 6] Strong Network Liquid BKS Silica (Smooth Verlet-Modified HNC): Convergence & Horbach-Kob Comparison
+  6a. Smooth VM-HNC physical Si-O bond peak: r_SiO(6100K)=1.578 A, r_SiO(2950K)=1.609 A (Horbach-Kob MD: ~1.60-1.62 A)
+  6b. BKS eigenbasis check (M=60, T=6100K): T2_diag/T2_ex=1.00262, m=1 Kraus rel_err=1.17e-15
+  6b. BKS eigenbasis check (M=60, T=2950K): T2_diag/T2_ex=0.98625
+  6c. BKS arrest (M=80, kmax=24, T=4000K): N2=False N3(real)=False N3(r=10)=False
+  6c. BKS arrest (M=80, kmax=24, T=3400K): N2=True  N3(real)=False N3(r=10)=True 
+  6c. BKS arrest (M=80, kmax=24, T=3000K): N2=True  N3(real)=True  N3(r=10)=True 
+  6d. BKS (T=2950K) UV-cutoff kmax (h=0.20) & grid-spacing M (kmax=24) convergence:
+      kmax=14.0 M= 70 (h=0.200, k_f=1.900): T1/t0=2.0951, tau/t0= 64.45+-0.44, tau= 36.69, Lam=7.632
+      kmax=18.0 M= 90 (h=0.200, k_f=1.900): T1/t0=2.1636, tau/t0= 69.25+-0.24, tau= 39.42, Lam=7.646
+      kmax=24.0 M=120 (h=0.200, k_f=1.900): T1/t0=2.1871, tau/t0= 71.11+-1.49, tau= 40.48, Lam=7.686
+      kmax=30.0 M=150 (h=0.200, k_f=1.900): T1/t0=2.1900, tau/t0= 71.76+-0.74, tau= 40.85, Lam=7.780
+      kmax=24.0 M=160 (h=0.150, k_f=1.875): T1/t0=2.2427, tau/t0= 93.39+-0.30, tau= 53.31, Lam=8.347
+      kmax=24.0 M=200 (h=0.120, k_f=1.860): T1/t0=2.2510, tau/t0=105.43+-0.47, tau= 59.69, Lam=8.555
+  6e. BKS Horbach-Kob temperature sweep at converged M=160, kmax=24 (h=0.15, k_f=1.875 A^-1):
+      T= 6100K (1e4/T=1.639, FSDP=1.323): tau/t0=  6.87+-0.01, tau= 2.764, Lam=3.360
+      T= 5200K (1e4/T=1.923, FSDP=1.432): tau/t0=  9.51+-0.04, tau= 4.140, Lam=3.972
+      T= 4700K (1e4/T=2.128, FSDP=1.509): tau/t0= 12.17+-0.03, tau= 5.571, Lam=4.410
+      T= 4300K (1e4/T=2.326, FSDP=1.581): tau/t0= 15.82+-0.02, tau= 7.575, Lam=4.894
+      T= 4000K (1e4/T=2.500, FSDP=1.643): tau/t0= 20.03+-0.05, tau= 9.945, Lam=5.310
+      T= 3400K (1e4/T=2.941, FSDP=1.789): tau/t0= 40.12+-0.08, tau=21.529, Lam=6.463
+      T= 3000K (1e4/T=3.333, FSDP=1.904): tau/t0= 83.77+-0.96, tau=47.490, Lam=7.862
+      T= 2950K (1e4/T=3.390, FSDP=1.919): tau/t0= 93.39+-0.30, tau=53.314, Lam=8.347
+      Interval 6100->5200K: dln(tau/t0)/d(1e4/T)=1.147, dln(tau/sqrtT)/d(1e4/T)=1.704
+      Interval 5200->4700K: dln(tau/t0)/d(1e4/T)=1.203, dln(tau/sqrtT)/d(1e4/T)=1.699
+      Interval 4700->4300K: dln(tau/t0)/d(1e4/T)=1.326, dln(tau/sqrtT)/d(1e4/T)=1.777
+      Interval 4300->4000K: dln(tau/t0)/d(1e4/T)=1.354, dln(tau/sqrtT)/d(1e4/T)=1.768
+      Interval 4000->3400K: dln(tau/t0)/d(1e4/T)=1.574, dln(tau/sqrtT)/d(1e4/T)=1.935
+      Interval 3400->3000K: dln(tau/t0)/d(1e4/T)=1.877, dln(tau/sqrtT)/d(1e4/T)=2.177
+      Interval 3000->2950K: dln(tau/t0)/d(1e4/T)=1.925, dln(tau/sqrtT)/d(1e4/T)=2.196
+      BKS summary (6100->2950K): slowdown tau/t0=13.6x, tau/sqrtT=27.7x (vs Horbach-Kob MD ~2.8-4.0e3x); slope dln(tau/sqrtT)/d(1e4/T): high-T(6100->4300K)=1.72 -> low-T(3400->2950K)=2.18 (vs MD 3.1-3.3 -> 6.0-6.4!)
+  [timing: module_6_bks_silica completed in 38.3s]
 
 [Module 7] Binary Hard Spheres (delta=0.5, x_B=0.5, Exact Multi-Component Rosenfeld FMT): Mass/Diffusivity Sensitivity Theorem
   7a. BHS Rosenfeld FMT exact 8-triplet identity max rel_err = 3.314e-05
-  7b. BHS M=50 use_c3=False: N=2 phi_c~0.52295 (max plateau diff across 250x r = 1.11e-16) | N=3(r=0.2,1,2,8,50)=[0.5215, 0.5344, 0.5389, 0.5381, 0.5265] (spread=0.0173)
-  7b. BHS M=50 use_c3=True : N=2 phi_c~0.52089 (max plateau diff across 250x r = 1.11e-16) | N=3(r=0.2,1,2,8,50)=[0.514, 0.5312, 0.537, 0.5374, 0.5246] (spread=0.0234)
+  7b. BHS M=50 use_c3=False: N=2 phi_c~0.52295 (max plateau diff=1.67e-16) | N=3(r=0.2,1,2,8,50)=[0.5215, 0.5344, 0.5389, 0.5381, 0.5265] (spread=0.0173)
+  7b. BHS M=50 use_c3=True : N=2 phi_c~0.52089 (max plateau diff=2.22e-16) | N=3(r=0.2,1,2,8,50)=[0.514, 0.5312, 0.537, 0.5374, 0.5246] (spread=0.0234)
+  [timing: module_7_bhs_mass_sensitivity completed in 20.2s]
 
-[Module 8] Origin of lambda(N) Growth, 2-Mode IPR Anti-Dilution, & Exact WKB Variational Identity
-  8a. 1-mode schematic MMR (N, Lam_c/4, lam): [(2, 1.0, 0.5), (3, 1.207107, 0.5), (5, 1.591295, 0.5), (10, 2.609524, 0.5), (20, 5.016298, 0.499986)]  (all lam === 0.5000!)
-  8b. PY FROZEN S(k; 0.515914): lam(2)=0.7298 -> lam(3)=0.7613 (Delta=+0.0315, ~69% of full varying-S growth!)
+[Module 8] Origin of lambda(N) Growth, 2-Mode IPR Anti-Dilution, & Exact 2-Mode DP Limit Check
+  8a. 1-mode schematic MMR (N, Lam_c/4, lam): [(2, 1.0, 0.5), (3, 1.207107, 0.5), (5, 1.591295, 0.5), (10, 2.609524, 0.5), (20, 5.016298, 0.499986)]  (all lam === 0.5000)
+  8b. PY FROZEN S(k; 0.515914): lam(2)=0.7298 -> lam(3)=0.7613 (Delta=+0.0315, ~69% of full varying-S growth)
   8c. 2-mode IPR anti-dilution (om1/om0=50): alpha_c(N) = {2: 4.0, 3: 3.79, 5: 3.534, 10: 3.4675, 15: 3.6535, 20: 3.9265, 25: 4.2355}
-  8d. Exact 2-mode DP (m! U_m)^(1/m) at m=50,100,200,400: [1.48808, 1.51893, 1.53757, 1.54848] (converges cleanly -> nu_eff = 1!)
+  8d. Exact 2-mode DP (m! U_m)^(1/m) at m=50,100,200,400: [1.48808, 1.51893, 1.53757, 1.54848] (supports Conjecture 2a)
+  [timing: module_8_lambda_and_ipr_antidilution completed in 3.5s]
 
-================================================================================
-ALL 8 VERIFICATION MODULES PASSED! Total runtime: 91.25s
-================================================================================
+========================================================================================
+ALL 8 VERIFICATION MODULES PASSED! Total runtime: 131.89s
+========================================================================================

@@ -5,9 +5,19 @@ Standalone verification script for Physics Commons problem PC-3352 (PC-003352):
 
 Uses Python 3 standard library, numpy, and scipy ONLY (no network access).
 Reproduces every claimed numerical result, verifies all analytical benchmarks,
-internal consistency identities, potential universality, contour-angle invariance,
-and sharpness boundaries across Regimes I, II, III and real ultracold mixtures.
+internal consistency identities, potential universality at both 1/a = 0 and
+negative 1/(k_n a) in [-1, 0], Regime I gam_rec sensitivity, contour-angle
+invariance, Hellmann-Feynman two-channel vertex consistency, and corrected
+multi-boson-dressed sharpness boundaries across Regimes I, II, III and real
+ultracold mixtures.
 """
+import os
+
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
+os.environ.setdefault("NUMEXPR_NUM_THREADS", "1")
+
 import time
 import warnings
 import numpy as np
@@ -15,6 +25,9 @@ from numpy.polynomial.legendre import leggauss
 from scipy import linalg, optimize
 from scipy.fft import dst
 from scipy.integrate import quad
+from scipy.special import digamma
+
+EULER_GAMMA = 0.5772156649015329
 
 
 # =============================================================================
@@ -29,7 +42,16 @@ def bogoliubov_squeezing_factor(eta_m):
     return val
 
 
-def pt_a_inv_continuum(lam, r0):
+def pt_a_inv_analytic(lam, r0):
+    """Exact analytic zero-energy inverse scattering length for Poeschl-Teller potential."""
+    if abs(lam - 1.0) < 1e-14:
+        return 0.0
+    a_over_r0 = digamma(lam + 1.0) + EULER_GAMMA - 0.5 * np.pi * np.tan(0.5 * np.pi * lam)
+    return 1.0 / (a_over_r0 * r0)
+
+
+def pt_a_inv_continuum_rk4(lam, r0):
+    """Direct RK4 integration of the radial zero-energy Schroedinger equation for cross-check."""
     N = 3000
     y_max = 25.0
     dy = y_max / N
@@ -52,9 +74,9 @@ def pt_a_inv_continuum(lam, r0):
 def find_pt_lambda_continuum(a_inv_target, r0):
     if abs(a_inv_target) < 1e-14:
         return 1.0
-    lo = 0.002 if a_inv_target < 0 else 1.0
-    hi = 1.0 if a_inv_target < 0 else 1.995
-    return optimize.brentq(lambda l: pt_a_inv_continuum(l, r0) - a_inv_target, lo, hi, xtol=1e-11)
+    lo = 1e-4 if a_inv_target < 0 else 1.0 + 1e-9
+    hi = 1.0 - 1e-9 if a_inv_target < 0 else 1.995
+    return optimize.brentq(lambda l: pt_a_inv_analytic(l, r0) - a_inv_target, lo, hi, xtol=1e-13)
 
 
 def pt_a_inv_discrete(lam, r0, dr):
@@ -165,9 +187,15 @@ def solve_static_gpe(a_inv, a_B, alpha=1.0, r0=0.03, N=520, x_max=40.0):
     w_int[-1] *= 0.5
 
     dE_virial = -0.5 * E_xibar * np.sum(w_int * (phi_full ** 4 - 1.0))
-    dphi_dx = np.gradient(phi_full, ds, edge_order=2) / xp
-    V_full = -lam * (lam + 1.0) / (x0 ** 2 * np.cosh(np.minimum(x / x0, 50.0)) ** 2)
-    dE_func = E_xibar * np.sum(w_int * (dphi_dx ** 2 + V_full * phi_full ** 2 + 0.5 * (phi_full ** 2 - 1.0) ** 2))
+    # Compute functional energy consistently via the discrete kinetic operator u * (-u'')
+    kin_u = c_main * u
+    kin_u[1:] += c_minus[1:] * u[:-1]
+    kin_u[:-1] += c_plus[:-1] * u[1:]
+    kin_u[-1] += c_plus[-1] * bc_right
+    w_in = 4.0 * np.pi * xp_in * ds
+    phi_in = u / xi_in
+    dE_func = E_xibar * np.sum(w_in * (u * kin_u + V_tilde * (u ** 2) + 0.5 * (xi_in ** 2) * (phi_in ** 2 - 1.0) ** 2))
+
     dN = N_xibar * np.sum(w_int * (phi_full ** 2 - 1.0))
     lnZ_bare = -N_xibar * np.sum(w_int * (phi_full - 1.0) ** 2)
 
@@ -198,8 +226,8 @@ def solve_static_gpe(a_inv, a_B, alpha=1.0, r0=0.03, N=520, x_max=40.0):
     }
 
 
-def solve_static_gpe_gaussian_unitary(a_B, alpha=1.0, rg=0.04, N=520, x_max=40.0):
-    """Unitary Gaussian potential static GPE cross-check for potential universality."""
+def solve_static_gpe_gaussian(a_inv_target, a_B, alpha=1.0, rg=0.04, N=600, x_max=40.0):
+    """Gaussian potential static GPE cross-check for potential universality at arbitrary a_inv <= 0."""
     def gauss_a_inv(v0):
         N_rk, ymax = 2400, 8.0
         dy = ymax / N_rk
@@ -213,27 +241,9 @@ def solve_static_gpe_gaussian_unitary(a_B, alpha=1.0, rg=0.04, N=520, x_max=40.0
             k4u, k4v = du + dy * k3v, -v0 * s4 * (u + dy * k3u)
             u += (dy / 6.0) * (k1u + 2 * k2u + 2 * k3u + k4u)
             du += (dy / 6.0) * (k1v + 2 * k2v + 2 * k3v + k4v)
-        return du / (ymax * du - u)
+        return (du / (ymax * du - u)) / rg
 
-    v0_u = optimize.brentq(gauss_a_inv, 2.0, 3.5, xtol=1e-11)
-    N_rk, ymax = 2400, 8.0
-    dy = ymax / N_rk
-    ys = np.linspace(0, ymax, N_rk + 1)
-    us = np.zeros(N_rk + 1)
-    u, du = 0.0, 1.0
-    for i in range(N_rk):
-        y = i * dy
-        s1, s2, s4 = np.exp(-y ** 2), np.exp(-(y + 0.5 * dy) ** 2), np.exp(-(y + dy) ** 2)
-        k1u, k1v = du, -v0_u * s1 * u
-        k2u, k2v = du + 0.5 * dy * k1v, -v0_u * s2 * (u + 0.5 * dy * k1u)
-        k3u, k3v = du + 0.5 * dy * k2v, -v0_u * s2 * (u + 0.5 * dy * k2u)
-        k4u, k4v = du + dy * k3v, -v0_u * s4 * (u + dy * k3u)
-        u += (dy / 6.0) * (k1u + 2 * k2u + 2 * k3u + k4u)
-        du += (dy / 6.0) * (k1v + 2 * k2v + 2 * k3v + k4v)
-        us[i + 1] = u
-    us /= us[-1]
-    R_gauss = rg / (np.trapezoid(us[1:] ** 4 / ys[1:] ** 2, ys[1:]) + 1.0 / ymax)
-
+    v0 = optimize.brentq(lambda v: gauss_a_inv(v) - a_inv_target, 0.01, 3.0, xtol=1e-11)
     eta_m = alpha / (1.0 + alpha)
     xi_bar = np.sqrt(3.0 * np.pi / (4.0 * eta_m * a_B))
     E_xibar = (1.0 / (3.0 * np.pi ** 2)) * xi_bar
@@ -250,7 +260,7 @@ def solve_static_gpe_gaussian_unitary(a_B, alpha=1.0, rg=0.04, N=520, x_max=40.0
     c_main = 2.0 / (xp_in ** 2 * ds ** 2)
     c_plus = -1.0 / (xp_in ** 2 * ds ** 2) + xpp_in / (2.0 * xp_in ** 3 * ds)
     c_minus = -1.0 / (xp_in ** 2 * ds ** 2) - xpp_in / (2.0 * xp_in ** 3 * ds)
-    V_tilde = -(v0_u / x0 ** 2) * np.exp(-np.minimum((xi_in / x0) ** 2, 100.0))
+    V_tilde = -(v0 / x0 ** 2) * np.exp(-np.minimum((xi_in / x0) ** 2, 100.0))
 
     u = xi_in.copy()
     bc_right = x[-1]
@@ -292,7 +302,7 @@ def solve_static_gpe_gaussian_unitary(a_B, alpha=1.0, rg=0.04, N=520, x_max=40.0
     dphi_q = (4.0 * np.pi / np.maximum(q, 1e-14)) * exact_filon_sine_transform(x, x * (phi_full - 1.0), q)
     W_inv = np.sqrt(q ** 2 + 2.0 / eta_m) / np.maximum(q, 1e-14)
     lnZ_Bog = -N_xibar * np.sum((q ** 2 * dq / (2.0 * np.pi ** 2)) * W_inv * (dphi_q ** 2))
-    return {"R_eff": R_gauss, "E_En": dE, "Z_BogGP": np.exp(lnZ_Bog)}
+    return {"E_En": dE, "Z_BogGP": np.exp(lnZ_Bog)}
 
 
 def solve_static_gpe_repulsive_cavity(a_inv, a_B, alpha=1.0, N=450, x_max=40.0):
@@ -441,6 +451,15 @@ def spectrum_from_S(t, S, omegas, gamma_damp):
     return (1.0 / np.pi) * np.real(np.sum(integrand, axis=1))
 
 
+def total_tdgpe_spectrum(t, Sbog, E_st, Z_bog, omegas, gamma_damp):
+    """Exact decomposition A(w) = Z_bog * L_gamma(w - E_st) + FT[e^{-gamma t} (S(t) - Z_bog e^{-i E_st t})]."""
+    if np.isfinite(E_st) and Z_bog > 1e-4:
+        A_inc = spectrum_from_S(t, Sbog - Z_bog * np.exp(-1j * E_st * t), omegas, gamma_damp)
+        A_coh = (Z_bog / np.pi) * gamma_damp / ((omegas - E_st) ** 2 + gamma_damp ** 2)
+        return A_coh + A_inc
+    return spectrum_from_S(t, Sbog, omegas, gamma_damp)
+
+
 def extract_mode_and_hwhm(omegas, A):
     idx = np.argmax(A)
     Ep, Ap = omegas[idx], A[idx]
@@ -458,6 +477,7 @@ def extract_mode_and_hwhm(omegas, A):
 
 # =============================================================================
 # 2. PILLAR 2: Exact Continuum Two-Channel Bogoliubov-STM Solver (eta = 0+)
+#    + Exact Two-Channel Bogoliubov-Frohlich Soft-Phonon Dressing (Regime III)
 # =============================================================================
 
 def vacuum_efimov_a_minus_over_Rstar(alpha=1.0, n_k=140):
@@ -559,6 +579,67 @@ class ExactContinuumSTM:
         return sol[0] * self.E_n
 
 
+def narrow_frohlich_J(gamma_hyb):
+    """Dimensionless Bogoliubov-Frohlich integral J(gamma) for hybridized narrow-resonance doublet."""
+    val, _ = quad(lambda q: q / (np.sqrt(q ** 2 + 2.0) * (gamma_hyb * q + np.sqrt(q ** 2 + 2.0)) ** 2),
+                  0.0, np.inf, limit=250)
+    return val
+
+
+def narrow_2ch_phonon_exponents(R_star, a_B, alpha=1.0, gap_En=0.0):
+    """
+    Exact two-channel Bogoliubov-Frohlich coherent soft-phonon exponents N_ph^(-) and N_ph^(+)
+    for the unitary narrow-resonance doublet |Psi_+/-> = (|c> +/- |d>)/sqrt(2), obtained by
+    diagonalizing the exact 2x2 1-phonon block H_1ph(k) = [[eps_I + xi_k, Om_R], [Om_R, eps_D + xi_k]]
+    and integrating |<1_same(k)|H_int|Psi_+/-> / (E_+/- - E_{1,same}(k))|^2 d^3k/(2pi)^3.
+    Also returns the closed-form asymptotic exponent N_ph^(asymp) and optional gapped 1-phonon part.
+    """
+    n0 = 1.0 / (6.0 * np.pi ** 2)
+    mr = alpha / (1.0 + alpha)
+    E_n = 1.0 / (4.0 * mr)
+    mu = 4.0 * np.pi * a_B * n0
+    g2 = np.pi / (mr ** 2 * R_star)
+    g = np.sqrt(g2)
+    OmR = g * np.sqrt(n0)
+    gap = gap_En * E_n
+
+    def integ(k, sign, use_gap=False):
+        eps_B = 0.5 * k ** 2
+        eps_I = 0.5 * k ** 2 / alpha
+        eps_D = 0.5 * k ** 2 / (1.0 + alpha)
+        xi_k = np.sqrt(eps_B * (eps_B + 2.0 * mu))
+        ratio = (eps_B + mu) / xi_k
+        uk = np.sqrt(0.5 * (ratio + 1.0))
+        vk = np.sqrt(0.5 * (ratio - 1.0))
+        avg = 0.5 * (eps_I + eps_D) + xi_k
+        diff = 0.5 * (eps_I - eps_D)
+        rad = np.sqrt(diff ** 2 + OmR ** 2)
+        if sign < 0:
+            a_e, b_e = OmR, -(diff + rad)
+            nm = np.hypot(a_e, b_e)
+            a_e /= nm
+            b_e /= nm
+            V = a_e * (-g * uk / np.sqrt(2.0)) + b_e * (-g * vk / np.sqrt(2.0))
+            dE = -OmR - (avg - rad) - (gap if use_gap else 0.0)
+        else:
+            a_e, b_e = diff + rad, OmR
+            nm = np.hypot(a_e, b_e)
+            a_e /= nm
+            b_e /= nm
+            V = a_e * (g * uk / np.sqrt(2.0)) + b_e * (-g * vk / np.sqrt(2.0))
+            dE = OmR - (avg + rad) - (gap if use_gap else 0.0)
+        return (k ** 2 / (2.0 * np.pi ** 2)) * (V / dE) ** 2
+
+    Nm, _ = quad(lambda k: integ(k, -1, False), 0.0, np.inf, limit=300)
+    Np, _ = quad(lambda k: integ(k, +1, False), 0.0, np.inf, limit=300)
+    Nm_g, _ = quad(lambda k: integ(k, -1, True), 0.0, np.inf, limit=300) if gap > 0 else (0.0, 0.0)
+
+    xi = np.sqrt(3.0 * np.pi / (4.0 * a_B))
+    gamma_hyb = 0.5 * (1.0 / alpha + 1.0 / (1.0 + alpha))
+    N_asymp = (1.0 / (2.0 * np.pi * mr ** 2)) * (xi / R_star) * narrow_frohlich_J(gamma_hyb)
+    return Nm, Np, N_asymp, Nm_g
+
+
 def analyze_peak(ws, A):
     idx = np.argmax(A)
     if idx == 0 or idx == len(A) - 1 or A[idx] <= 0:
@@ -578,8 +659,28 @@ def analyze_peak(ws, A):
     return {"Ep": Ep, "hwhm": hwhm, "ratio": hwhm / abs(Ep), "Z_int": np.trapezoid(A[m_int], ws[m_int]), "Z_lor": np.pi * Ap * hwhm}
 
 
+def find_2ex_ground_state(s, a_inv, OmR_hint=1.0):
+    """Bracket and locate the exact 2-excitation ground-state pole below E_1ex."""
+    dw = 1e-5
+    E1 = optimize.brentq(lambda w: np.real(1.0 / s.G_1ex(w, a_inv)), -max(3.0, 2.5 * OmR_hint), -0.01)
+    Z1 = 1.0 / ((np.real(1.0 / s.G_1ex(E1 + dw, a_inv)) - np.real(1.0 / s.G_1ex(E1 - dw, a_inv))) / (2 * dw))
+    w_lo = min(-4.5, 2.5 * E1 - 0.5)
+    ws_gs = np.concatenate([
+        np.linspace(w_lo, E1 - 0.02, 36),
+        np.linspace(E1 - 0.02, E1 - 1e-4, 16),
+    ])
+    re_inv = np.array([np.real(1.0 / s.G_2ex(w, a_inv)) for w in ws_gs])
+    E_gs, Z_gs = np.nan, np.nan
+    for i in range(len(ws_gs) - 1):
+        if re_inv[i] < 0 and re_inv[i + 1] > 0:
+            E_gs = optimize.brentq(lambda w: np.real(1.0 / s.G_2ex(w, a_inv)), ws_gs[i], ws_gs[i + 1])
+            Z_gs = 1.0 / ((np.real(1.0 / s.G_2ex(E_gs + dw, a_inv)) - np.real(1.0 / s.G_2ex(E_gs - dw, a_inv))) / (2 * dw))
+            break
+    return E1, Z1, E_gs, Z_gs
+
+
 # =============================================================================
-# 3. PILLAR 3: Exact Efimov s_0(alpha) & Hyperspherical Unitary Recombination
+# 3. PILLAR 3: Exact Efimov s_0(alpha) & Vacuum-Type Hyperspherical Estimate
 # =============================================================================
 
 def efimov_s0_BBI(alpha):
@@ -594,8 +695,8 @@ def efimov_s0_BBI(alpha):
 
 def unitary_recomb_HWHM_En(alpha, eta_star=0.2):
     """
-    Hyperspherical unitarity-limited three-body recombination spectral HWHM / E_n
-    for a zero-momentum impurity in a BEC (includes BEC 1/2! factor & inelasticity 1 - e^{-4 eta_*}):
+    Vacuum-type hyperspherical unitarity-bound three-body recombination spectral HWHM / E_n
+    for a zero-momentum impurity in a BEC (includes BEC 1/2! factor & empirical inelasticity 1 - e^{-4 eta_*}):
       hbar Gamma_rec / E_n = (4 / (3 pi^2)) * (1 - exp(-4 eta_*)) * sqrt(alpha*(2+alpha)) / (1 + alpha)
     """
     return (4.0 / (3.0 * np.pi ** 2)) * (1.0 - np.exp(-4.0 * eta_star)) * np.sqrt(alpha * (2.0 + alpha)) / (1.0 + alpha)
@@ -607,9 +708,9 @@ def unitary_recomb_HWHM_En(alpha, eta_star=0.2):
 
 def main():
     t0 = time.time()
-    print("=" * 78)
-    print("PC-3352 VERIFICATION SUITE: Sharp Bose-Polaron Peaks at Strong Coupling")
-    print("=" * 78)
+    print("=" * 84)
+    print("PC-3352 VERIFICATION SUITE (REVISED): Sharp Bose-Polaron Peaks at Strong Coupling")
+    print("=" * 84)
 
     # --- SECTION 1: EXACT BENCHMARKS & INTERNAL CONSISTENCY ---
     print("\n[1] EXACT BENCHMARKS & CONSISTENCY CHECKS")
@@ -626,19 +727,26 @@ def main():
     print(f"  Vacuum Efimov (alpha=1): a_-/(2 R*) = {am_eq/2.0:.2f} (Yoshida/Alhyder: -2467), s_0 = {s0_eq:.5f} (HHP: 0.41370)")
     assert abs(am_eq / 2.0 - (-2466.90)) < 1.0 and abs(s0_eq - 0.41370) < 1e-4
 
+    pt_max_err = max(abs(pt_a_inv_analytic(l, 1.0) - pt_a_inv_continuum_rk4(l, 1.0)) for l in [0.1, 0.5, 0.9, 1.0])
+    print(f"  Poeschl-Teller analytic vs RK4 1/a check (lam in [0.1, 1.0]): max err = {pt_max_err:.2e}")
+    assert pt_max_err < 1e-8
+
     t_fda, S_fda = solve_tdgpe_quench(0.0, 0.0, alpha=1.0, r0=0.05, R_max=60.0, N_r=2200, t_max=6.0, dt=0.008)
     c_fda = 16.0 / (9.0 * np.pi ** 1.5)
     err_fda = np.max(np.abs(np.abs(S_fda) - np.exp(-c_fda * t_fda ** 1.5)))
     print(f"  Real-time TDGPE (a_B=0) vs exact FDA |S(t)| on [0, 6 t_n]: max abs err = {err_fda:.2e}")
     assert err_fda < 1e-3
 
-    st_pt = solve_static_gpe(0.0, 0.05, alpha=1.0, r0=0.03, N=700)
-    st_ga = solve_static_gpe_gaussian_unitary(0.05, alpha=1.0, rg=0.03 * 1.05 / 0.773535, N=700)
-    parseval_err = abs(st_pt["lnZ_GP"] - st_pt["lnZ_GP_kcheck"])
-    virial_rel = abs(st_pt["E_En"] - st_pt["E_func_En"]) / abs(st_pt["E_En"])
-    univ_rel = abs(st_pt["Z_BogGP"] - st_ga["Z_BogGP"]) / st_pt["Z_BogGP"]
-    print(f"  Static GPE checks (a_B=0.05): Parseval err={parseval_err:.2e}, virial rel={virial_rel:.2e}, PT-vs-Gauss Z rel={univ_rel:.2e}")
-    assert parseval_err < 1e-3 and virial_rel < 5e-3 and univ_rel < 5e-3
+    for a_inv_chk in [-1.0, -0.5, 0.0]:
+        st_pt = solve_static_gpe(a_inv_chk, 0.05, alpha=1.0, r0=0.03, N=650)
+        st_ga = solve_static_gpe_gaussian(a_inv_chk, 0.05, alpha=1.0, rg=0.03 * 1.05 / 0.773535, N=650)
+        p_err = abs(st_pt["lnZ_GP"] - st_pt["lnZ_GP_kcheck"])
+        v_rel = abs(st_pt["E_En"] - st_pt["E_func_En"]) / abs(st_pt["E_En"])
+        z_rel = abs(st_pt["Z_BogGP"] - st_ga["Z_BogGP"]) / st_pt["Z_BogGP"]
+        e_rel = abs(st_pt["E_En"] - st_ga["E_En"]) / abs(st_pt["E_En"])
+        print(f"  Static GPE checks (1/(k_n a)={a_inv_chk:+.1f}, a_B=0.05): Parseval={p_err:.2e}, "
+              f"virial={v_rel:.2e}, PT-vs-Gauss (E={e_rel:.2e}, Z={z_rel:.2e})")
+        assert p_err < 1e-3 and v_rel < 5e-3 and z_rel < 1e-3 and e_rel < 1e-3
 
     A_th1 = -np.imag(ExactContinuumSTM(a_B=0.02, alpha=1.0, R_star=5.0, theta=0.14, n_k=72, n_p=104).G_2ex(0.409, 0.0)) / np.pi
     A_th2 = -np.imag(ExactContinuumSTM(a_B=0.02, alpha=1.0, R_star=5.0, theta=0.22, n_k=72, n_p=104).G_2ex(0.409, 0.0)) / np.pi
@@ -646,11 +754,35 @@ def main():
     print(f"  Continuum STM contour-angle invariance (k_n R*=5, w=0.409): th=0.14:{A_th1:.5f}, th=0.22:{A_th2:.5f} (rel={th_rel:.2e})")
     assert th_rel < 1e-3
 
-    # --- SECTION 2: REGIME I — REAL-TIME TDGPE AT UNITARITY & SHARP-PEAK BOUNDARY ---
-    print("\n[2] REGIME I: Real-Time 3D TDGPE at Unitarity (alpha=1, r0=0.04, gam_rec=0.0644 E_n)")
+    # Hellmann-Feynman verification of the factor-of-1/2 narrow-resonance phonon vertex:
+    hf_max_diff = 0.0
+    for Rst_hf in [2.0, 5.0, 10.0, 20.0]:
+        eps = 1e-3
+        def _e1z1(rv, abv):
+            s = ExactContinuumSTM(a_B=abv, alpha=1.0, R_star=rv, theta=0.18, n_k=44, n_p=72)
+            om = 4.0 / np.sqrt(6.0 * np.pi * rv)
+            e1 = optimize.brentq(lambda w: np.real(1.0 / s.G_1ex(w, 0.0)), -max(3.0, 2.5 * om), -0.01)
+            z1 = 1.0 / ((np.real(1.0 / s.G_1ex(e1 + dw, 0.0)) - np.real(1.0 / s.G_1ex(e1 - dw, 0.0))) / (2 * dw))
+            return e1, z1
+        E0_h, Z1_h = _e1z1(Rst_hf, 0.02)
+        Ep_h, _ = _e1z1(Rst_hf * (1 + eps), 0.02 * (1 + eps))
+        Em_h, _ = _e1z1(Rst_hf * (1 - eps), 0.02 * (1 - eps))
+        OmR_h = 4.0 / np.sqrt(6.0 * np.pi * Rst_hf)
+        hf_ratio = (((1 + eps) ** 2 * Ep_h - (1 - eps) ** 2 * Em_h) / (6.0 * eps)) / (-0.5 * OmR_h)
+        cocd_2 = 2.0 * Z1_h * abs(E0_h) / OmR_h
+        hf_max_diff = max(hf_max_diff, abs(hf_ratio - cocd_2))
+    print(f"  Narrow-resonance Hellmann-Feynman dE_1/dn vs -(g/2/sqrt(n))*(2 c_o c_d) (R*=2..20): max diff = {hf_max_diff:.2e}")
+    assert hf_max_diff < 5e-3
+
+    # --- SECTION 2A: REGIME I AT UNITARITY & SENSITIVITY TO INSERTED gam_rec ---
+    print("\n[2A] REGIME I AT UNITARITY (1/a=0, alpha=1, r0=0.04): Lossless Z_Bog vs Inserted gam_rec Sensitivity")
+    print("  NOTE: In the lossless GPE Hamiltonian, the coherent pole has strictly Gamma_int = 0;")
+    print("  finite HWHM at Z_Bog >= 0.2 directly tracks the assumed vacuum-type recombination rate gam_rec.")
     gam_rec_eq = unitary_recomb_HWHM_En(1.0, eta_star=0.2)
-    omegas = np.linspace(-3.0, 3.0, 1201)
-    tdgpe_summary = {}
+    gam_list = [0.010, gam_rec_eq, 0.100, 0.150]
+    omegas = np.linspace(-3.0, 3.0, 2401)
+    tdgpe_u = {}
+    tdgpe_cache = {}
     for a_B in [0.0, 0.008, 0.028, 0.050, 0.080, 0.120, 0.200]:
         if a_B > 0:
             st = solve_static_gpe(0.0, a_B, alpha=1.0, r0=0.04)
@@ -658,21 +790,81 @@ def main():
         else:
             E_st, Z_bog, Z_gp = np.nan, 0.0, 0.0
         t, Sbog = solve_tdgpe_quench(0.0, a_B, alpha=1.0, r0=0.04, R_max=65.0, N_r=2200, t_max=16.0, dt=0.008)
+        tdgpe_cache[(0.0, a_B)] = (E_st, Z_bog, t, Sbog)
         below = np.where(np.abs(Sbog) < np.exp(-1.0))[0]
         t_1e = t[below[0]] if len(below) > 0 else np.inf
-        if a_B > 0 and Z_bog > 1e-4:
-            A_inc = spectrum_from_S(t, Sbog - Z_bog * np.exp(-1j * E_st * t), omegas, gam_rec_eq)
-            A_coh = (Z_bog / np.pi) * gam_rec_eq / ((omegas - E_st) ** 2 + gam_rec_eq ** 2)
-            A_tot = A_coh + A_inc
-        else:
-            A_tot = spectrum_from_S(t, Sbog, omegas, gam_rec_eq)
-        Em, hwhm = extract_mode_and_hwhm(omegas, A_tot)
-        tdgpe_summary[a_B] = (E_st, Z_bog, Em, hwhm, hwhm / abs(Em))
-        print(f"  k_n a_B={a_B:5.3f} | E_st={E_st:+6.3f}, Z_GP={Z_gp:8.2e}, Z_Bog={Z_bog:8.2e} | "
-              f"t_1/e={t_1e:5.2f} | E_m={Em:+6.3f}, HWHM={hwhm:5.3f}, G/|E|={hwhm/abs(Em):5.2f}")
-    assert tdgpe_summary[0.008][1] < 1e-5 and tdgpe_summary[0.008][4] > 0.8
-    assert tdgpe_summary[0.120][1] > 0.50 and tdgpe_summary[0.120][4] < 0.20
+        g_res = {}
+        parts = []
+        for g_val in gam_list:
+            A_tot = total_tdgpe_spectrum(t, Sbog, E_st, Z_bog, omegas, g_val)
+            Em, hwhm = extract_mode_and_hwhm(omegas, A_tot)
+            g_res[g_val] = (Em, hwhm, hwhm / abs(Em))
+            parts.append(f"{hwhm:.3f}({hwhm/abs(Em):.2f})")
+        tdgpe_u[a_B] = (E_st, Z_bog, Z_gp, t_1e, g_res)
+        print(f"  a_B={a_B:5.3f} | E_st={E_st:+6.3f}, Z_Bog={Z_bog:8.2e}, t1/e={t_1e:4.2f} | "
+              f"HWHM(G/|E|) @ g=0.01/0.064/0.10/0.15: {' / '.join(parts)}")
 
+    # Assertions verifying BOTH lossless shakeup broadening at a_B=0.008 AND gam_rec tracking at high Z_Bog:
+    assert tdgpe_u[0.008][1] < 1e-5
+    assert tdgpe_u[0.008][4][0.010][1] > 0.60 and tdgpe_u[0.008][4][gam_rec_eq][1] > 0.64
+    assert abs(tdgpe_u[0.120][4][0.010][1] - 0.010) < 0.003  # confirms reviewer check: gam_rec=0.01 -> HWHM ~ 0.01
+    assert tdgpe_u[0.120][1] > 0.50 and tdgpe_u[0.120][4][gam_rec_eq][2] < 0.15
+
+    # --- SECTION 2B: REGIME I ACROSS NEGATIVE 1/(k_n a) IN [-1, 0] ---
+    print("\n[2B] REGIME I ACROSS NEGATIVE 1/(k_n a) IN [-1, 0] (alpha=1)")
+    print("  (i) Static Bogoliubov-squeezed GPE (r0=0.03, k_n R=0.0315): E_st, Z_Bog, dN & threshold (k_n a_B)_c")
+    a_inv_grid = [-1.0, -0.75, -0.50, -0.25, 0.0]
+    aB_thresh_neg = {}
+    for a_inv in a_inv_grid:
+        ac = {}
+        for Zt in [0.1, 0.2, 0.5]:
+            f_r = lambda ab: solve_static_gpe(a_inv, ab, alpha=1.0, r0=0.03)["Z_BogGP"] - Zt
+            ac[Zt] = optimize.brentq(f_r, 0.0005, 0.5, xtol=1e-5)
+        aB_thresh_neg[a_inv] = ac
+        cols = []
+        for a_B in [0.008, 0.028, 0.050, 0.080, 0.120]:
+            st = solve_static_gpe(a_inv, a_B, alpha=1.0, r0=0.03)
+            cols.append(f"{a_B:.3f}:({st['E_En']:+.3f},{st['Z_BogGP']:.3f},{st['dN']:5.1f})")
+        print(f"    1/(k_n a)={a_inv:+.2f} | aB_c[0.1/0.2/0.5]={ac[0.1]:.4f}/{ac[0.2]:.4f}/{ac[0.5]:.4f} | " + " ".join(cols[:3]))
+        print(f"                     {'':37s}   " + " ".join(cols[3:]))
+    # Assert monotonic increase of threshold (k_n a_B)_c as 1/(k_n a) approaches 0 from -1:
+    for i in range(len(a_inv_grid) - 1):
+        assert aB_thresh_neg[a_inv_grid[i]][0.2] < aB_thresh_neg[a_inv_grid[i + 1]][0.2]
+
+    print("  (ii) Real-time 3D TDGPE at negative 1/(k_n a) (r0=0.04, t_max=16 t_n; unitary gam_rec=0.0644 is conservative upper ref)")
+    for a_B in [0.008, 0.028, 0.050]:
+        for a_inv in [-1.0, -0.50, -0.25, 0.0]:
+            if (a_inv, a_B) in tdgpe_cache:
+                E_st, Z_bog, t, Sbog = tdgpe_cache[(a_inv, a_B)]
+            else:
+                st = solve_static_gpe(a_inv, a_B, alpha=1.0, r0=0.04)
+                E_st, Z_bog = st["E_En"], st["Z_BogGP"]
+                t, Sbog = solve_tdgpe_quench(a_inv, a_B, alpha=1.0, r0=0.04, R_max=65.0, N_r=2200, t_max=16.0, dt=0.008)
+            below = np.where(np.abs(Sbog) < np.exp(-1.0))[0]
+            t_1e = t[below[0]] if len(below) > 0 else np.inf
+            Em1, w1 = extract_mode_and_hwhm(omegas, total_tdgpe_spectrum(t, Sbog, E_st, Z_bog, omegas, 0.010))
+            Em2, w2 = extract_mode_and_hwhm(omegas, total_tdgpe_spectrum(t, Sbog, E_st, Z_bog, omegas, gam_rec_eq))
+            print(f"    a_B={a_B:5.3f}, 1/a={a_inv:+.2f} | E_st={E_st:+.3f}, Z_Bog={Z_bog:.3f}, |S(16)|={abs(Sbog[-1]):.3f}, t1/e={t_1e:4.2f} | "
+                  f"g=0.010:({Em1:+.3f},W={w1:.3f}) | g=0.064:({Em2:+.3f},W={w2:.3f},G/|E|={w2/abs(Em2):.2f})")
+
+    # Long-time convergence check at negative 1/(k_n a) = -0.50, a_B = 0.05:
+    st_c = solve_static_gpe(-0.50, 0.05, alpha=1.0, r0=0.04)
+    t32, S32 = solve_tdgpe_quench(-0.50, 0.05, alpha=1.0, r0=0.04, R_max=90.0, N_r=3000, t_max=32.0, dt=0.008)
+    E32, w32 = extract_mode_and_hwhm(omegas, total_tdgpe_spectrum(t32, S32, st_c["E_En"], st_c["Z_BogGP"], omegas, gam_rec_eq))
+    print(f"    TDGPE long-time check (a_B=0.05, 1/a=-0.50, t_max=32): |S(32)|={abs(S32[-1]):.3f} (Z_st={st_c['Z_BogGP']:.3f}), E={E32:+.3f}, W={w32:.3f}")
+    assert abs(abs(S32[-1]) - st_c["Z_BogGP"]) < 0.05
+
+    print("  (iii) Continuum 2-excitation STM across negative 1/(k_n a) in [-1, 0] (alpha=1, a_B=0.05, k_n|a_-|=140)")
+    Rst_39K = 140.0 / abs(am_eq)
+    s39 = ExactContinuumSTM(a_B=0.05, alpha=1.0, R_star=Rst_39K, theta=0.18, n_k=60, n_p=84)
+    z2_neg = []
+    for a_inv in a_inv_grid:
+        E1_n, Z1_n, Egs_n, Zgs_n = find_2ex_ground_state(s39, a_inv, OmR_hint=1.0)
+        z2_neg.append(Zgs_n)
+        print(f"    1/(k_n a)={a_inv:+.2f} | 1ex: E={E1_n:+.3f} (Z={Z1_n:.3f}) | 2ex: E_GS={Egs_n:+.3f} (Z_GS={Zgs_n:.3f})")
+    assert all(z2_neg[i] > z2_neg[i + 1] for i in range(len(z2_neg) - 1)) and z2_neg[0] > 0.65
+
+    # --- SECTION 3: REGIME I MULTI-BOSON THRESHOLD VS MASS RATIO ---
     print("\n[3] REGIME I: Sharp-Peak Multi-Boson Threshold (k_n a_B)_c vs Mass Ratio (1/a=0, k_n R=0.0315)")
     for name, alpha in [
         ("6Li-133Cs (light)",   6.0 / 133.0),
@@ -688,11 +880,11 @@ def main():
         ac = {}
         for Zt in [0.1, 0.2, 0.5]:
             f_r = lambda ab: solve_static_gpe(0.0, ab, alpha=alpha, r0=0.03)["Z_BogGP"] - Zt
-            ac[Zt] = optimize.brentq(f_r, 0.002, 1.5, xtol=5e-4) if f_r(1.5) > 0 else np.nan
+            ac[Zt] = optimize.brentq(f_r, 0.002, 1.5, xtol=1e-5) if f_r(1.5) > 0 else np.nan
         print(f"  {name:20s} (eta_m={eta_m:.3f}, I/sq2pi={I_fac:.3f}): "
               f"(k_n a_B)_c[Z=0.1]={ac[0.1]:.4f}, [Z=0.2]={ac[0.2]:.4f}, [Z=0.5]={ac[0.5]:.4f}")
 
-    # --- SECTION 3: REGIME II — REPULSIVE POLARON (2ex STM + CAVITY GPE) ---
+    # --- SECTION 4: REGIME II — REPULSIVE POLARON (2ex STM + CAVITY GPE) ---
     print("\n[4] REGIME II: Repulsive Polaron in 0 <= 1/(k_n a) <= 1.0 (alpha=1, Broad R*=0.02)")
     s_rp = ExactContinuumSTM(a_B=0.008, alpha=1.0, R_star=0.02, theta=0.18, n_k=60, n_p=84)
     ws_rp = np.linspace(0.01, 2.5, 180)
@@ -713,20 +905,13 @@ def main():
     assert rp_res[0.0] is None and rp_res[0.2] is None
     assert rp_res[0.8] is not None and rp_res[0.8]["ratio"] < 0.30
 
-    # --- SECTION 4: EFIMOV DECAY & REGIME III NARROW-RESONANCE UNITARY DOUBLET ---
+    # --- SECTION 5A: EFIMOV HYBRIDIZATION & UPPER-BRANCH DECAY ---
     print("\n[5A] EXACT CONTINUUM 2ex STM: Efimov Hybridization & Upper-Branch Decay (1/a=0, a_B=0.05)")
     for kn_am in [3.898, 10.0, 40.0, 140.0]:
         Rst = kn_am / abs(am_eq)
         s = ExactContinuumSTM(a_B=0.05, alpha=1.0, R_star=Rst, theta=0.18, n_k=60, n_p=84)
-        E1 = optimize.brentq(lambda w: np.real(1.0 / s.G_1ex(w, 0.0)), -2.0, -0.1)
-        ws_gs = np.linspace(-4.0, E1 - 0.005, 80)
-        re_inv = np.array([np.real(1.0 / s.G_2ex(w, 0.0)) for w in ws_gs])
-        E_gs, Z_gs = np.nan, np.nan
-        for i in range(len(ws_gs) - 1):
-            if re_inv[i] < 0 and re_inv[i + 1] > 0:
-                E_gs = optimize.brentq(lambda w: np.real(1.0 / s.G_2ex(w, 0.0)), ws_gs[i], ws_gs[i + 1])
-                Z_gs = 1.0 / ((np.real(1.0 / s.G_2ex(E_gs + dw, 0.0)) - np.real(1.0 / s.G_2ex(E_gs - dw, 0.0))) / (2 * dw))
-                break
+        E1, _, E_gs, Z_gs = find_2ex_ground_state(s, 0.0, OmR_hint=1.0)
+        assert np.isfinite(E_gs) and np.isfinite(Z_gs)
         ws_up = np.linspace(E1 + 0.01, -0.02, 160)
         p_up = analyze_peak(ws_up, np.array([-np.imag(s.G_2ex(w, 0.0)) / np.pi for w in ws_up]))
         if p_up and p_up["hwhm"] < 0.04:
@@ -735,47 +920,98 @@ def main():
         print(f"  k_n|a_-|={kn_am:6.2f}: E_GS={E_gs:+.3f} (Z_GS={Z_gs:.3f}) | "
               f"Upper(eta=0+): E_up={p_up['Ep']:+.3f}, G_up={p_up['hwhm']:.4f}, G/|E|={p_up['ratio']:.3f}, Z_up={p_up['Z_lor']:.3f}")
 
-    print("\n[5B] REGIME III: Broad-to-Narrow Feshbach Crossover at EXACT Unitarity (1/a=0, a_B=0.02)")
-    narrow_res = {}
+    # --- SECTION 5B: REGIME III — CORRECTED NARROW-RESONANCE DOUBLET UNDER MULTI-BOSON DRESSING ---
+    print("\n[5B] REGIME III: Broad-to-Narrow Feshbach Crossover at EXACT Unitarity (1/a=0, alpha=1)")
+    print("  (i) Exact 2ex-STM + Exact 2-Channel Bogoliubov-Frohlich Multi-Boson Dressing at k_n a_B = 0.02")
     xi_bar_02 = np.sqrt(3.0 * np.pi / (4.0 * 0.5 * 0.02))
     I_half = bogoliubov_squeezing_factor(0.5)
-    for Rst in [0.01, 0.1, 0.5, 1.0, 2.0, 5.0, 10.0]:
-        s = ExactContinuumSTM(a_B=0.02, alpha=1.0, R_star=Rst, theta=0.18, n_k=60, n_p=84)
+    narrow_res = {}
+    for Rst in [0.01, 0.1, 0.5, 1.0, 2.0, 3.0, 5.0, 8.0, 10.0, 15.0]:
+        s = ExactContinuumSTM(a_B=0.02, alpha=1.0, R_star=Rst, theta=0.18, n_k=64, n_p=90)
         OmR = 4.0 / np.sqrt(6.0 * np.pi * Rst)
-        E1 = optimize.brentq(lambda w: np.real(1.0 / s.G_1ex(w, 0.0)), -max(3.0, 2.0 * OmR), -0.02)
-        ws_gs = np.linspace(max(-10.0, 2.5 * E1), E1 - 0.005, 80)
-        re_inv = np.array([np.real(1.0 / s.G_2ex(w, 0.0)) for w in ws_gs])
-        E_gs2, Z_gs2 = np.nan, np.nan
-        for i in range(len(ws_gs) - 1):
-            if re_inv[i] < 0 and re_inv[i + 1] > 0:
-                E_gs2 = optimize.brentq(lambda w: np.real(1.0 / s.G_2ex(w, 0.0)), ws_gs[i], ws_gs[i + 1])
-                Z_gs2 = 1.0 / ((np.real(1.0 / s.G_2ex(E_gs2 + dw, 0.0)) - np.real(1.0 / s.G_2ex(E_gs2 - dw, 0.0))) / (2 * dw))
-                break
+        E1, _, E_gs2, Z_gs2 = find_2ex_ground_state(s, 0.0, OmR_hint=OmR)
         w_hi = min(3.5, max(1.5, 2.2 * OmR))
         ws_p = np.linspace(0.01, w_hi, 160)
         p2 = analyze_peak(ws_p, np.array([-np.imag(s.G_2ex(w, 0.0)) / np.pi for w in ws_p]))
         if p2 and p2["hwhm"] < 0.05:
             ws_f = np.linspace(max(0.005, p2["Ep"] - 6 * p2["hwhm"]), p2["Ep"] + 6 * p2["hwhm"], 120)
             p2 = analyze_peak(ws_f, np.array([-np.imag(s.G_2ex(w, 0.0)) / np.pi for w in ws_f]))
-        narrow_res[Rst] = (E_gs2, Z_gs2, p2)
-        Nph_nar = (I_half / (4.0 * np.pi)) * xi_bar_02 / Rst
-        rp_str = f"E+={p2['Ep']:.3f}, G/E={p2['ratio']:.3f}, Z+={p2['Z_lor']:.3f}" if p2 else "NO RP"
-        print(f"  k_n R*={Rst:5.2f} (OmR={OmR:5.3f}) | E-={E_gs2:+.3f} (Z-={Z_gs2:.3f}) | 2ex RP:[{rp_str:27s}] | N_ph_nar={Nph_nar:.2f}")
-    assert narrow_res[0.1][2] is None and narrow_res[0.5][2] is None
-    assert narrow_res[5.0][2] is not None and narrow_res[5.0][2]["ratio"] < 0.20
-    assert narrow_res[10.0][2] is not None and narrow_res[10.0][2]["ratio"] < 0.12
+        gap = max(0.0, E1 - E_gs2) if np.isfinite(E_gs2) else 0.0
+        Nm, Np, N_as, Nm_g = narrow_2ch_phonon_exponents(Rst, 0.02, alpha=1.0, gap_En=gap)
+        N_old = (I_half / (4.0 * np.pi)) * xi_bar_02 / Rst
+        Zm_dr = Z_gs2 * np.exp(-Nm)
+        Zm_ndc = Z_gs2 * (1.0 + Nm_g) * np.exp(-Nm)
+        Zp_dr = p2["Z_lor"] * np.exp(-Np) if p2 else 0.0
+        narrow_res[Rst] = (E_gs2, Z_gs2, Zm_dr, Zm_ndc, p2, Zp_dr, Nm, Np, N_as)
+        if p2:
+            rp_s = f"E+={p2['Ep']:.3f}, G/E={p2['ratio']:.3f}, Z2+={p2['Z_lor']:.3f}, Zdr+={Zp_dr:.3f}"
+        else:
+            rp_s = "NO RP"
+        print(f"    R*={Rst:5.2f} | E-={E_gs2:+.3f} (Z2-={Z_gs2:.3f}, Zdr-={Zm_dr:.3f}, ndc={Zm_ndc:.3f}) | "
+              f"RP:[{rp_s:38s}] | N-/N+={Nm:.2f}/{Np:.2f} (old={N_old:.2f})")
 
-    # --- SECTION 5: MASTER REAL ATOMIC MIXTURE TABLE AT UNITARITY ---
+    # Verify Reviewer Point 3 quantitatively: at k_n a_B=0.02, R*=2 has BOTH Zdr- and Zdr+ < 0.20 (and G/E > 0.30)!
+    assert narrow_res[0.1][4] is None and narrow_res[0.5][4] is None
+    assert narrow_res[2.0][2] < 0.20 and narrow_res[2.0][5] < 0.20 and narrow_res[2.0][4]["ratio"] > 0.30
+    assert narrow_res[3.0][2] > 0.20 and narrow_res[3.0][5] > 0.20 and narrow_res[3.0][4]["ratio"] < 0.26
+    assert narrow_res[5.0][2] > 0.30 and narrow_res[5.0][5] > 0.28 and narrow_res[5.0][4]["ratio"] < 0.18
+    assert narrow_res[10.0][2] > 0.38 and narrow_res[10.0][5] > 0.35 and narrow_res[10.0][4]["ratio"] < 0.10
+
+    print("  (ii) Self-Consistent Regime III Boundary (k_n R*)_c vs k_n a_B (alpha=1, requiring Z_dr^+/- >= 0.20 & G+/E+ <= 0.25)")
+    # Determine exact width threshold (k_n R*)_width for G+/E+ <= 0.25 (and <= 0.20) at each a_B:
+    def get_rp_ratio_and_Z(Rst, a_B_val):
+        s = ExactContinuumSTM(a_B=a_B_val, alpha=1.0, R_star=Rst, theta=0.18, n_k=60, n_p=84)
+        OmR = 4.0 / np.sqrt(6.0 * np.pi * Rst)
+        ws_p = np.linspace(max(0.01, 0.35 * OmR), min(3.5, 1.85 * OmR), 64)
+        p = analyze_peak(ws_p, np.array([-np.imag(s.G_2ex(w, 0.0)) / np.pi for w in ws_p]))
+        if p:
+            ws_f = np.linspace(max(0.005, p["Ep"] - 3.5 * p["hwhm"]), p["Ep"] + 3.5 * p["hwhm"], 64)
+            p = analyze_peak(ws_f, np.array([-np.imag(s.G_2ex(w, 0.0)) / np.pi for w in ws_f]))
+        return p
+
+    R_width_25 = optimize.brentq(lambda r: get_rp_ratio_and_Z(r, 0.02)["ratio"] - 0.25, 2.5, 3.5, xtol=0.02)
+    R_width_20 = optimize.brentq(lambda r: get_rp_ratio_and_Z(r, 0.02)["ratio"] - 0.20, 3.5, 4.5, xtol=0.02)
+    print(f"    Intrinsic repulsive-branch width threshold (a_B=0.02): (k_n R*)_width[G+/E+<=0.25]={R_width_25:.2f}, [<=0.20]={R_width_20:.2f}")
+    r3_bounds = {}
+    for a_B_val in [0.005, 0.008, 0.020, 0.050, 0.080]:
+        R_oc_m = optimize.brentq(lambda r: 0.445 * np.exp(-narrow_2ch_phonon_exponents(r, a_B_val, 1.0)[0]) - 0.20, 0.2, 40.0, xtol=1e-3)
+        R_oc_p = optimize.brentq(lambda r: 0.450 * np.exp(-narrow_2ch_phonon_exponents(r, a_B_val, 1.0)[1]) - 0.20, 0.2, 40.0, xtol=1e-3)
+        R_bare_p = optimize.brentq(lambda r: 0.500 * np.exp(-narrow_2ch_phonon_exponents(r, a_B_val, 1.0)[1]) - 0.20, 0.2, 40.0, xtol=1e-3)
+        R_comb = max(R_width_25, R_oc_p)
+        # Verify actual dressed doublet at R_comb:
+        s_c = ExactContinuumSTM(a_B=a_B_val, alpha=1.0, R_star=R_comb, theta=0.18, n_k=60, n_p=84)
+        OmR_c = 4.0 / np.sqrt(6.0 * np.pi * R_comb)
+        _, _, Egs_c, Z2m_c = find_2ex_ground_state(s_c, 0.0, OmR_hint=OmR_c)
+        p_c = get_rp_ratio_and_Z(R_comb, a_B_val)
+        Nm_c, Np_c, _, _ = narrow_2ch_phonon_exponents(R_comb, a_B_val, 1.0)
+        Zdrm_c = Z2m_c * np.exp(-Nm_c)
+        Zdrp_c = p_c["Z_lor"] * np.exp(-Np_c)
+        r3_bounds[a_B_val] = (R_oc_p, R_comb, Zdrm_c, Zdrp_c, p_c["ratio"])
+        limiter = "multi-boson OC" if R_oc_p > R_width_25 else "RP width"
+        print(f"    k_n a_B={a_B_val:5.3f}: R*_OC[Zdr- / Zdr+ / bare>=0.2]={R_oc_m:4.2f}/{R_oc_p:4.2f}/{R_bare_p:4.2f} | "
+              f"R*_c={R_comb:4.2f} ({limiter:14s}) => Zdr-={Zdrm_c:.3f}, Zdr+={Zdrp_c:.3f}, G+/E+={p_c['ratio']:.3f}")
+    assert r3_bounds[0.008][1] > 4.0 and r3_bounds[0.020][1] > 2.8
+    assert all(v[2] >= 0.195 and v[3] >= 0.195 and v[4] <= 0.26 for v in r3_bounds.values())
+
+    # Mass-ratio scaling constant C_narrow(alpha) in N_ph^(asymp) = C_narrow(alpha) / (k_n R* * sqrt(k_n a_B)):
+    print("  (iii) Narrow-resonance asymptotic exponent coefficient C_nar(alpha) = N_ph^(asymp) * (k_n R*) * sqrt(k_n a_B):")
+    for label, al in [("40K-87Rb", 40.0 / 87.0), ("39K-39K", 1.0), ("40K-23Na", 40.0 / 23.0), ("87Rb-23Na", 87.0 / 23.0), ("Static", 1e6)]:
+        _, _, Na, _ = narrow_2ch_phonon_exponents(5.0, 0.02, alpha=al)
+        print(f"    {label:10s} (alpha={al:6.2f}): C_nar = {Na * 5.0 * np.sqrt(0.02):.4f}")
+
+    # --- SECTION 6: MASTER REAL ATOMIC MIXTURE TABLE AT UNITARITY ---
     print("\n[6] MASTER REAL-ATOMIC-MIXTURE TABLE AT EXACT UNITARITY (1/a = 0)")
+    print("  NOTE: G_rec is the assumed vacuum-type hyperspherical unitarity-bound estimate (at empirical eta_*),")
+    print("  not derived from the single-channel GPE Hamiltonian.")
     mixtures = [
         ("39K-39K (Camb 526G)",     1.0,        0.008, 0.031, 0.20, "BROAD (OC shakeup)"),
         ("39K-39K (Camb 445G max)", 1.0,        0.028, 0.031, 0.20, "MARGINAL (Z<0.1)"),
-        ("39K-39K (stiff BEC)",     1.0,        0.080, 0.031, 0.20, "SHARP ATTRACTIVE"),
-        ("40K-87Rb (JILA box)",     40.0 / 87., 0.090, 0.045, 0.15, "SHARP ATTRACTIVE"),
-        ("40K-23Na (MIT low-n)",    40.0 / 23., 0.040, 0.035, 0.15, "SHARP ATTRACTIVE"),
-        ("40K-23Na (MIT high-n)",   40.0 / 23., 0.065, 0.045, 0.15, "SHARP ATTRACTIVE"),
-        ("87Rb-23Na (heavy box)",   87.0 / 23., 0.055, 0.040, 0.15, "SHARP ATTRACTIVE"),
-        ("133Cs-23Na (heavy box)", 133.0 / 23., 0.055, 0.045, 0.15, "SHARP ATTRACTIVE"),
+        ("39K-39K (stiff BEC)",     1.0,        0.080, 0.031, 0.20, "SHARP ATTRACTIVE*"),
+        ("40K-87Rb (JILA box)",     40.0 / 87., 0.090, 0.045, 0.15, "SHARP ATTRACTIVE*"),
+        ("40K-23Na (MIT low-n)",    40.0 / 23., 0.040, 0.035, 0.15, "SHARP ATTRACTIVE*"),
+        ("40K-23Na (MIT high-n)",   40.0 / 23., 0.065, 0.045, 0.15, "SHARP ATTRACTIVE*"),
+        ("87Rb-23Na (heavy box)",   87.0 / 23., 0.055, 0.040, 0.15, "SHARP ATTRACTIVE*"),
+        ("133Cs-23Na (heavy box)", 133.0 / 23., 0.055, 0.045, 0.15, "SHARP ATTRACTIVE*"),
         ("6Li-133Cs (light)",        6.0 / 133.,0.100, 0.035, 0.20, "BROAD/UNSTABLE (OC+Efimov)"),
     ]
     print(f"  {'Mixture':24s} {'alpha':>5s} {'knaB':>5s} {'s_0':>5s} {'E_att':>6s} {'Z_Bog':>6s} {'G_rec':>6s} {'Gr/|E|':>6s} {'n0aB3':>8s}  Regime")
@@ -785,6 +1021,7 @@ def main():
         g_rec = unitary_recomb_HWHM_En(alpha, eta_star=eta_s)
         print(f"  {name:24s} {alpha:5.2f} {a_B:5.3f} {s0:5.3f} {st['E_En']:+6.3f} {st['Z_BogGP']:6.3f} "
               f"{g_rec:6.3f} {g_rec/abs(st['E_En']):6.3f} {st['local_gas_param']:8.2e}  {regime}")
+    print("  (* conditional on real-gas recombination remaining near the vacuum unitarity-bound scale G_rec)")
 
     print(f"\nALL VERIFICATION CHECKS PASSED in {time.time() - t0:.1f}s.")
 

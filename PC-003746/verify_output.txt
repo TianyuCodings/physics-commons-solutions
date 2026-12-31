@@ -75,6 +75,19 @@ S4b_IM26_wJ1614   |  615(513) |  89.3% | 11.88[11.26,12.70] | -0.17[-0.99,+0.39]
 S5_SysMix_50_50   | ---       |  89.5% | 11.71[11.12,12.55] | ---              | 11.43[10.65,12.37] | +0.23[-0.12,+0.63] | [-0.41,+1.10] | 50.9%/24.1%/3.7%
 
 === 6. UNIFIED EOS COMPATIBILITY AUDIT (ALL SPECIFIED FAMILIES) ===
+Tabulated CompOSE / reconstructed ChEFTex(H24) TOV + Tidal solutions & benchmark check:
+  QHC21-A_chi  : Mmax=2.184(2.185) R1.4=12.368(12.369) R2.1=11.983(11.988) Rmax=11.241(11.235) Lam14=452.6 cs2@2.1=0.544
+  QHC21-B_chi  : Mmax=2.247(2.249) R1.4=12.366(12.368) R2.1=12.264(12.268) Rmax=11.409(11.415) Lam14=453.0 cs2@2.1=0.587
+  QHC21-C_chi  : Mmax=2.308(2.309) R1.4=12.358(12.359) R2.1=12.424(12.426) Rmax=11.567(11.564) Lam14=449.3 cs2@2.1=0.694
+  QHC21-D_chi  : Mmax=2.365(2.366) R1.4=12.345(12.347) R2.1=12.510(12.512) Rmax=11.696(11.695) Lam14=446.7 cs2@2.1=0.823
+  QHC21T-A_T   : Mmax=2.133(2.135) R1.4=11.840(11.842) R2.1=11.348(11.358) Rmax=10.873(10.873) Lam14=371.4 cs2@2.1=0.582
+  QHC21T-B_T   : Mmax=2.200(2.201) R1.4=11.854(11.857) R2.1=11.770(11.776) Rmax=11.077(11.072) Lam14=376.1 cs2@2.1=0.584
+  QHC21T-C_T   : Mmax=2.258(2.259) R1.4=11.746(11.748) R2.1=11.837(11.841) Rmax=11.134(11.137) Lam14=348.7 cs2@2.1=0.712
+  QHC21T-D_T   : Mmax=2.316(2.317) R1.4=11.754(11.756) R2.1=11.975(11.978) Rmax=11.285(11.286) Lam14=350.9 cs2@2.1=0.846
+Max QHC21/QHC21T discrepancy vs CompOSE eos.mr: |dM_TOV|=0.0013 Msun, |dR|=0.0096 km
+  Togashi      : Mmax=2.214(2.21) R1.4=11.547(11.54) R2.1=10.967 Rmax=10.182(10.19) Lam14=299.9 cs2@2.1=0.894 n_acaus=0.896 fm^-3 (ref 0.90) M_acaus=2.162 (ref 2.16)
+  ChEFTex(H24) : Mmax=2.188(2.188) R1.4=12.169(12.172) R2.1=11.213(11.216) Rmax=10.387 Lam14=389.7 cs2@2.1=0.839 u_acaus=6.11 n0 c=[-0.0761,151.614,-0.2520,1.3723]
+Hensh+24 (2407.09446 Table 1) tidal+radius check (13 QHC21/QHC21T/ChEFTex entries): max|dR|=0.0156 km, max|dLam/Lam|=0.65% (Togashi <=0.033 km, <=1.9%)
 Bare IdylliQ (2306.04304 / 2410.22758 / 2606.00943) scan across Lambda:
   Lambda=200 MeV (n_sat=0.32 n0): M_TOV=2.194 Msun, R1.4=18.09 km, R2.1=17.03, Lam14=4912
   Lambda=215 MeV (n_sat=0.40 n0): M_TOV=2.123 Msun, R1.4=17.56 km, R2.1=15.86, Lam14=3832
@@ -87,37 +100,51 @@ N3LO Nuc3B-contact (M>=2.1): R14<=12.18 (N=19) -> dR=[+0.24,+1.41] (med +0.82); 
 N3LO Nuc3B-ChEFTex (M>=2.1): R14<=12.18 (N=13) -> dR=[+0.16,+1.86] (med +0.58); R14<=11.80 (N= 4) -> dR=[+0.47,+0.83] (med +0.77); best(p1=1.60,p15=7.00)
 
 EOS               | Family          | M_TOV | R1.4  | R2.1  | dR     | Lam14 | dL(S1)  | dL(S3)  | dL(S4a) | Causal@2.1
-IdylliQ+V_g20_L40  | IdylliQ+V_nuc   |  2.24 | 11.63 | 11.18 |  +0.45 |   292 |   +0.00 |   -0.04 |   -0.67 | Yes
-QHC21T-C_T         | QHC (Togashi)   |  2.26 | 11.70 | 11.81 |  -0.11 |   350 |   -0.39 |   +0.00 |   -0.10 | Yes
-Nuc3B-contact_best | Nuc3B-contact   |  2.23 | 11.66 | 11.11 |  +0.55 |   367 |   -0.51 |   -0.57 |   -1.12 | Yes
-Nuc3B-ChEFTex_best | Nuc3B-ChEFTex   |  2.25 | 11.77 | 11.30 |  +0.47 |   337 |   -0.51 |   -0.42 |   -0.41 | Yes
-ZL_Qyk_compact     | ZL Quarkyonic   |  2.15 | 11.68 | 11.86 |  -0.17 |   359 |   -0.58 |   -0.03 |   -0.25 | Yes
-IdylliQ+V_g23_L35  | IdylliQ+V_nuc   |  2.36 | 11.80 | 11.70 |  +0.10 |   351 |   -0.70 |   -0.34 |   -0.02 | Yes
-QHC21T-A_T         | QHC (Togashi)   |  2.13 | 11.80 | 11.26 |  +0.54 |   365 |   -0.78 |   -0.69 |   -0.53 | Yes
-Togashi            | Nucleonic 2N+3N |  2.23 | 11.58 | 10.84 |  +0.74 |   298 |   -0.85 |   -1.18 |   -2.12 | No(1.05)
-QHC21T-D_T         | QHC (Togashi)   |  2.32 | 11.80 | 11.94 |  -0.14 |   350 |   -0.89 |   -0.39 |   +0.00 | Yes
-QHC21T-B_T         | QHC (Togashi)   |  2.20 | 11.90 | 11.68 |  +0.22 |   365 |   -1.28 |   -0.92 |   -0.09 | Yes
-ZL_Qyk_L40         | ZL Quarkyonic   |  2.16 | 11.84 | 11.96 |  -0.12 |   374 |   -1.36 |   -0.68 |   -0.18 | Yes
-AP4                | Nucleonic 2N+3N |  2.19 | 11.31 | 10.60 |  +0.70 |   249 |   -1.38 |   -1.80 |   -3.37 | No(1.02)
-AP3                | Nucleonic 2N+3N |  2.37 | 11.96 | 11.70 |  +0.26 |   371 |   -1.60 |   -1.20 |   -0.00 | Yes
-ENG                | Nucleonic DBHF  |  2.24 | 11.96 | 11.30 |  +0.66 |   373 |   -1.60 |   -1.45 |   -0.41 | Yes
-WFF2               | Nucleonic 2N+3N |  2.19 | 11.11 | 10.46 |  +0.65 |   225 |   -2.52 |   -3.05 |   -4.74 | No(1.10)
-ZL_Had_L52         | ZL Quarkyonic   |  2.01 | 11.98 |   --- |    --- |   344 |   -2.96 |   -2.92 |   -1.80 | M<2.1
-ChEFTex(H24)       | Nucleonic 3B-ext |  2.19 | 12.17 | 11.10 |  +1.07 |   396 |   -3.12 |   -3.13 |   -0.88 | Yes
-SLy                | Nucleonic Skyrme |  2.05 | 11.69 |   --- |    --- |   297 |   -3.29 |   -3.75 |   -4.24 | M<2.1
-IdylliQ+V_g15_L55  | IdylliQ+V_nuc   |  2.18 | 12.32 | 11.54 |  +0.78 |   405 |   -4.53 |   -4.01 |   -0.24 | Yes
-QHC21-D_chi        | QHC (ChEFT)     |  2.37 | 12.30 | 12.41 |  -0.11 |   445 |   -5.25 |   -4.10 |   -0.33 | Yes
-QHC21-A_chi        | QHC (ChEFT)     |  2.19 | 12.40 | 11.95 |  +0.45 |   455 |   -5.50 |   -4.83 |   -0.35 | Yes
-QHC21-B_chi        | QHC (ChEFT)     |  2.25 | 12.40 | 12.12 |  +0.28 |   455 |   -5.74 |   -4.87 |   -0.33 | Yes
-QHC21-C_chi        | QHC (ChEFT)     |  2.31 | 12.40 | 12.31 |  +0.09 |   450 |   -6.01 |   -4.94 |   -0.34 | Yes
-ZL_Qyk_L52         | ZL Quarkyonic   |  2.19 | 12.40 | 12.41 |  -0.01 |   471 |   -6.28 |   -5.01 |   -0.50 | Yes
-MPA1               | Nucleonic DBHF  |  2.46 | 12.42 | 12.32 |  +0.10 |   474 |   -6.29 |   -5.20 |   -0.45 | Yes
-ALF2               | Hybrid 1PT      |  1.98 | 12.69 |   --- |    --- |   573 |  -10.98 |  -10.41 |   -3.17 | M<2.1
-WFF1               | Nucleonic 2N+3N |  2.13 | 10.40 |  9.65 |  +0.75 |   152 |  -12.95 |  -13.83 |  -13.10 | No(1.38)
-H4                 | Hyperonic RMF   |  2.01 | 13.94 |   --- |    --- |   862 |  -32.98 |  -31.28 |   -4.67 | M<2.1
-MS1b               | Nucleonic RMF   |  2.75 | 14.51 | 14.61 |  -0.09 |  1211 |  -51.63 |  -46.30 |   -6.99 | Yes
-IdylliQ_bare_360   | IdylliQ (bare)  |  1.55 | 11.30 |   --- |    --- |   188 |   <-999 |  -33.15 |  -34.66 | M<2.1
+IdylliQ+V_g20_L40  | IdylliQ+V_nuc   |  2.24 | 11.63 | 11.18 |  +0.45 |   292 |   +0.00 |   -0.00 |   -0.67 | Yes
+Togashi            | Nucleonic 2N+3N |  2.21 | 11.55 | 10.97 |  +0.58 |   300 |   -0.33 |   -0.47 |   -1.48 | Yes
+Nuc3B-contact_best | Nuc3B-contact   |  2.23 | 11.66 | 11.11 |  +0.55 |   367 |   -0.51 |   -0.53 |   -1.12 | Yes
+Nuc3B-ChEFTex_best | Nuc3B-ChEFTex   |  2.25 | 11.77 | 11.30 |  +0.47 |   337 |   -0.51 |   -0.38 |   -0.41 | Yes
+ZL_Qyk_compact     | ZL Quarkyonic   |  2.15 | 11.68 | 11.86 |  -0.17 |   359 |   -0.58 |   +0.00 |   -0.25 | Yes
+QHC21T-C_T         | QHC (Togashi)   |  2.26 | 11.75 | 11.84 |  -0.09 |   349 |   -0.60 |   -0.09 |   -0.04 | Yes
+IdylliQ+V_g23_L35  | IdylliQ+V_nuc   |  2.36 | 11.80 | 11.70 |  +0.10 |   351 |   -0.70 |   -0.30 |   -0.02 | Yes
+QHC21T-D_T         | QHC (Togashi)   |  2.32 | 11.75 | 11.98 |  -0.22 |   351 |   -0.73 |   -0.15 |   -0.05 | Yes
+QHC21T-A_T         | QHC (Togashi)   |  2.13 | 11.84 | 11.35 |  +0.49 |   371 |   -1.18 |   -0.80 |   -0.41 | Yes
+QHC21T-B_T         | QHC (Togashi)   |  2.20 | 11.85 | 11.77 |  +0.08 |   376 |   -1.25 |   -0.67 |   -0.11 | Yes
+ZL_Qyk_L40         | ZL Quarkyonic   |  2.16 | 11.84 | 11.96 |  -0.12 |   374 |   -1.36 |   -0.65 |   -0.18 | Yes
+AP4                | Nucleonic 2N+3N |  2.19 | 11.31 | 10.60 |  +0.70 |   249 |   -1.38 |   -1.77 |   -3.37 | No(1.02)
+AP3                | Nucleonic 2N+3N |  2.37 | 11.96 | 11.70 |  +0.26 |   371 |   -1.60 |   -1.17 |   +0.00 | Yes
+ENG                | Nucleonic DBHF  |  2.24 | 11.96 | 11.30 |  +0.66 |   373 |   -1.60 |   -1.41 |   -0.41 | Yes
+WFF2               | Nucleonic 2N+3N |  2.19 | 11.11 | 10.46 |  +0.65 |   225 |   -2.52 |   -3.02 |   -4.73 | No(1.10)
+ZL_Had_L52         | ZL Quarkyonic   |  2.01 | 11.98 |   --- |    --- |   344 |   -2.96 |   -2.88 |   -1.79 | M<2.1
+ChEFTex(H24)       | Nucleonic 3B-ext |  2.19 | 12.17 | 11.21 |  +0.96 |   390 |   -3.23 |   -3.00 |   -0.55 | Yes
+SLy                | Nucleonic Skyrme |  2.05 | 11.69 |   --- |    --- |   297 |   -3.29 |   -3.71 |   -4.24 | M<2.1
+IdylliQ+V_g15_L55  | IdylliQ+V_nuc   |  2.18 | 12.32 | 11.54 |  +0.78 |   405 |   -4.53 |   -3.97 |   -0.24 | Yes
+QHC21-A_chi        | QHC (ChEFT)     |  2.18 | 12.37 | 11.98 |  +0.39 |   453 |   -5.57 |   -4.56 |   -0.36 | Yes
+QHC21-D_chi        | QHC (ChEFT)     |  2.36 | 12.35 | 12.51 |  -0.16 |   447 |   -5.70 |   -4.43 |   -0.37 | Yes
+QHC21-B_chi        | QHC (ChEFT)     |  2.25 | 12.37 | 12.26 |  +0.10 |   453 |   -5.73 |   -4.57 |   -0.35 | Yes
+QHC21-C_chi        | QHC (ChEFT)     |  2.31 | 12.36 | 12.42 |  -0.07 |   449 |   -5.76 |   -4.52 |   -0.36 | Yes
+ZL_Qyk_L52         | ZL Quarkyonic   |  2.19 | 12.40 | 12.41 |  -0.01 |   471 |   -6.28 |   -4.98 |   -0.49 | Yes
+MPA1               | Nucleonic DBHF  |  2.46 | 12.42 | 12.32 |  +0.10 |   474 |   -6.29 |   -5.16 |   -0.45 | Yes
+ALF2               | Hybrid 1PT      |  1.98 | 12.69 |   --- |    --- |   573 |  -10.98 |  -10.38 |   -3.16 | M<2.1
+WFF1               | Nucleonic 2N+3N |  2.13 | 10.40 |  9.65 |  +0.75 |   152 |  -12.95 |  -13.80 |  -13.10 | No(1.38)
+H4                 | Hyperonic RMF   |  2.01 | 13.94 |   --- |    --- |   862 |  -32.98 |  -31.24 |   -4.67 | M<2.1
+MS1b               | Nucleonic RMF   |  2.75 | 14.51 | 14.61 |  -0.09 |  1211 |  -51.63 |  -46.27 |   -6.99 | Yes
+IdylliQ_bare_360   | IdylliQ (bare)  |  1.55 | 11.30 |   --- |    --- |   188 |   <-999 |  -33.12 |  -34.65 | M<2.1
 IdylliQ_bare_215   | IdylliQ (bare)  |  2.12 | 17.56 | 15.86 |  +1.70 |  3832 |   <-999 |   <-999 |   <-999 | No(1.97)
+
+Compatibility-class stability check (exact TOV+tidal vs linear/PCHIP 3-pt interp & ChEFTex fit variants):
+  QHC21-A_chi  : dL_S1 TOV= -5.57, old_lin= -5.50, pchip= -5.65 -> class=StronglyDisfavored (invariant)
+  QHC21-B_chi  : dL_S1 TOV= -5.73, old_lin= -5.74, pchip= -5.83 -> class=StronglyDisfavored (invariant)
+  QHC21-C_chi  : dL_S1 TOV= -5.76, old_lin= -6.01, pchip= -6.03 -> class=StronglyDisfavored (invariant)
+  QHC21-D_chi  : dL_S1 TOV= -5.70, old_lin= -5.25, pchip= -5.28 -> class=StronglyDisfavored (invariant)
+  QHC21T-A_T   : dL_S1 TOV= -1.18, old_lin= -0.78, pchip= -0.87 -> class=Compatible (invariant)
+  QHC21T-B_T   : dL_S1 TOV= -1.25, old_lin= -1.28, pchip= -1.35 -> class=Compatible (invariant)
+  QHC21T-C_T   : dL_S1 TOV= -0.60, old_lin= -0.39, pchip= -0.40 -> class=Compatible (invariant)
+  QHC21T-D_T   : dL_S1 TOV= -0.73, old_lin= -0.89, pchip= -0.91 -> class=Compatible (invariant)
+  Togashi      : dL_S1 TOV= -0.33, old_lin= -0.85, pchip= -0.69 -> class=Compatible (invariant)
+  ChEFTex(H24) : dL_S1 TOV= -3.23, old_lin= -3.12, pchip= -3.25 -> class=Disfavored (invariant)
+  ChEFTex variant ols_eps_p      : Mmax=2.211, R14=12.214, dR=+0.848, dL_S1=-3.54, dL_S4a=-0.35 -> Disfavored (invariant)
+  ChEFTex variant match_p05_10_15: Mmax=2.176, R14=12.124, dR=+1.009, dL_S1=-2.96, dL_S4a=-0.70 -> Disfavored (invariant)
 
 === 7. POST-MERGER f_2 FORECAST (ANALYTICAL BAYESIAN SCHUR UPDATE + VRETINARIS+20 + HENSH+24) ===
 Vretinaris+20 R_1.8^> Eq.(23)/Table V (1.5+1.5 Msun, M_c=1.306>1.3, f=3.30 kHz): |dR_1.8/df_peak|=1.56 km/kHz, sigma_UR_RMS=0.126 km (mean|r|=0.107, SD(|r|)=0.067)
@@ -141,4 +168,4 @@ Model CS: 2026 S1 SDs [dR, R14, R18, R21] = [0.335, 0.237, 0.246, 0.372] km
           20 |    1 |       0.130 | 0.317 (3.15s)   | 0.277 (3.62s)   | 0.219 (4.57s)
           10 |    4 |       0.126 | 0.317 (3.15s)   | 0.275 (3.63s)   | 0.219 (4.57s)
 
-ALL VERIFICATION CHECKS PASSED in 70.8 s.
+ALL VERIFICATION CHECKS PASSED in 246.5 s.

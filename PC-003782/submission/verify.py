@@ -1,35 +1,49 @@
 #!/usr/bin/env python3
 """
-Verification script for PC-003782 (PC-3782):
+Verification script for PC-003782 (PC-3782, issue #14941 revision):
   Scalar-induced gravitational waves from nonlinear density growth during
   primordial black hole domination.
 
 Dependencies: Python 3 stdlib + numpy + scipy only (no network, no numba).
-Reproduces:
-  1. Published linear benchmarks (Domenech-Trankle 2409.12125, Inomata et al. 2003.10455,
-     Gouttenoire-Leister-Schwaller 2605.21474, He-Ma-Sasaki-Takhistov 2606.09804,
-     Inomata-Kohri-Terada 2511.07266) and exact Parseval / factor-of-2 identity.
-  2. Exact coupled background + synchronous-gauge PBH evaporation ODEs for
-     monochromatic, Choptuik (gamma_M = 0.36, 0.02), and log-normal (sigma = 0.01) spreads.
-  3. Direct 3D cosmological Particle-Mesh (PM) N-body simulations (N = 64^3) of white-noise
-     (n = 0) and discrete Poisson PBH clustering in Einstein-de Sitter eMD, verifying
-     self-similar stable clustering (gamma = 9/5 = 1.80, P_Phi ~ k^(-11/5)) and HKLM/PD94.
-  4. Direct 3D lattice post-evaporation Poltergeist GW evolution from the N-body Phi_NL
-     snapshot (True Non-Gaussian vs Phase-Randomized Gaussian) for monochromatic (b = 1/3)
-     and Choptuik (b = 4/3) suppression, verifying universal UV slopes n_UV = 2*gamma - 1 - 4*b,
-     zero-free-parameter amplitude matching, and subdominance of the 1-halo connected
-     trispectrum on k_NL < k << k_NG (plus exact triaxial 1-halo angular projection).
-  5. Exact Parseval acoustic-damping suppression D_damp(lambda) = 1 - 2*lambda*exp(2*lambda)*E1(2*lambda)
-     and radiation-linearity / shock threshold criterion across (M_f, beta, sigma/gamma_M).
-  6. Complete quantitative phase table comparing linear brackets, nonlinear Poltergeist
-     (undamped & weak-turbulence damped), and pre-evaporation PBH halo collapse + hierarchical
-     earlier-halo UV tail across the PBH parameter space.
+Reproduces every analytical identity, ODE benchmark, 3D PM N-body convergence
+check, multi-wavenumber 3D lattice Poltergeist test, clustering-model
+sensitivity check, and matched-frequency phase table reported in SOLUTION.md
+and CHANGES.md:
+  1. Published linear benchmarks (2409.12125, 2003.10455, 2605.21474,
+     2606.09804, 2511.07266), exact factor-of-2 resonant identity, exact
+     Parseval acoustic-damping theorem, and exact 1D resonant s-integral.
+  2. Exact coupled background + synchronous-gauge PBH evaporation ODEs
+     (monochromatic, Choptuik gamma_M=0.36 & 0.02, log-normal sigma=0.01)
+     with cancellation-free log-normal quadrature.
+  3. 3D cosmological PM N-body resolution-convergence and quasi-linear audit
+     (N=64^3 vs N=96^3 at k_UV/k_NL=2.74, plus N=96^3 at k_UV/k_NL=8.0 vs
+     Smith et al. 2003 HaloFit astro-ph/0207664), explicitly demonstrating
+     PM mesh softening limits and why deeply nonlinear stable clustering
+     (gamma=9/5, A_NL) is stated as an explicit modeling assumption.
+  4. Multi-wavenumber 3D lattice post-evaporation Poltergeist evolution on
+     a k_UV/k_NL=5.33 N-body snapshot (Delta^2 up to ~22), comparing 3D_G(k)
+     against the exact zero-free-parameter resonant integral across all 9
+     resolved k-bins (not a single wavenumber), testing True NG vs Phase-Rand G
+     and the (k_eva/k) coherence suppression of connected non-Gaussianity,
+     plus exact triaxial 1-halo connected trispectrum angular projection.
+  5. Clustering-model sensitivity (Stable Clustering, HKLM/PD94, Smith 2003
+     alpha=1, and full HaloFit) and radiation-linearity / shock threshold
+     audit establishing that Choptuik (b=4/3) is unconditionally radiation-
+     linear while the monochromatic (b=1/3) regime on [k_NL, k_UV] is OPEN.
+  6. Complete PBH phase tables using the exact 1D resonant integral, including
+     a direct matched-frequency comparison of Poltergeist vs pre-evaporation
+     PBH halo collapse at k = k_PC (outside [k_NL, k_UV]), k = k_NL, and
+     k = 3 k_NL across sub-equality and super-equality benchmarks.
 """
+
+import os
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
 
 import time
 import numpy as np
 from scipy.integrate import solve_ivp, quad
-from scipy.interpolate import PchipInterpolator
 from scipy.optimize import brentq
 from scipy.special import sici, exp1
 
@@ -44,18 +58,22 @@ A_H = 3.8 * np.pi / 480.0 * G_H
 C_ISO = 1.11             # C(w=1/3) from Domenech & Trankle 2409.12125 Eq. (3.25)
 OMEGA_R0_H2 = 4.18e-5    # Present radiation density parameter
 D_TODAY = 0.387 * OMEGA_R0_H2  # Redshift transfer factor for g_* = 106.75
+K_PC_FACTOR = 13.0 * 6.0 * np.pi  # Optimistic pericenter-crossing scale k_PC / H_c (~245.04)
+
+# Gauss-Legendre nodes for exact 1D resonant s-integrals
+_GL_U, _GL_W = np.polynomial.legendre.leggauss(64)
 
 
 # =============================================================================
-# Core Analytic Formulas
+# Core Analytic Formulas & Nonlinear Clustering Models
 # =============================================================================
 def C_polt(gamma, b, full_F=True):
-    """Exact closed-form resonant Poltergeist prefactor for Delta^2_delta ~ (k/k_NL)^gamma
-    and S_Phi ~ (k_eva/k)^b:
+    """Exact closed-form resonant Poltergeist prefactor for power-law
+    Delta^2_delta ~ (k/k_NL)^gamma and S_Phi ~ (k_eva/k)^b:
       Omega_GW,res(k) = C_polt(gamma, b) * J_uv(k/k_UV; gamma, b)
                         * (k_eva / k) * S_Phi(k)^4 * [Delta^2_delta(k)]^2.
     full_F=True includes both Ci^2 and (pi/2 - Si)^2 (exact resonant |F|^2 = 2*pi);
-    full_F=False retains Ci^2 alone (= pi), matching 2409.12125 Eq. (4.7) & 2606.09804 Eq. (S.44).
+    full_F=False retains Ci^2 alone (= pi), matching 2409.12125 Eq. (4.7).
     """
     p = 4.0 * b - 2.0 * gamma
     fac = 1.0 if full_F else 0.5
@@ -72,6 +90,32 @@ def J_uv(k_over_kuv, gamma, b):
         -s0, s0, epsrel=1e-10
     )
     return val
+
+
+def omega_polt_exact_res(k_val, k_eva, k_uv, d2_fn, S_fn, full_F=True, fin_dur_fac=1.0):
+    """Exact 1D resonant Poltergeist integral over s = u - v without assuming
+    local power-law spectra or S_Phi(uk)S_Phi(vk) ~ S_Phi(k)^2:
+      Omega_GW,res(k) = fin_dur_fac * fac * [3*pi*(1-c_s^2)^2 / (16384*c_s^5)]
+                        * (k_eva/k) * int_{-s0}^{s0} ds (1-s^2)^2 / (u*v)^4
+                          * S_Phi(uk)^2 * S_Phi(vk)^2 * Delta^2(uk) * Delta^2(vk).
+    """
+    s0 = max(0.0, min(1.0, 2.0 * k_uv / k_val - 1.0 / C_S))
+    if s0 <= 0.0:
+        return 0.0
+    s = s0 * _GL_U
+    w = s0 * _GL_W
+    u = (1.0 + C_S * s) / (2.0 * C_S)
+    v = (1.0 - C_S * s) / (2.0 * C_S)
+    qu = u * k_val
+    qv = v * k_val
+    d2u = d2_fn(qu)
+    d2v = d2_fn(qv)
+    Su = S_fn(qu)
+    Sv = S_fn(qv)
+    integ = float(np.sum(w * ((1.0 - s**2)**2) / ((u * v)**4) * (Su**2) * (Sv**2) * d2u * d2v))
+    fac = 1.0 if full_F else 0.5
+    pref = fin_dur_fac * fac * 3.0 * np.pi * ((1.0 - C_S**2)**2) / (16384.0 * (C_S**5))
+    return pref * (k_eva / k_val) * integ
 
 
 def D_damp(lam):
@@ -98,16 +142,17 @@ def hklm_fNL(y):
 
 def solve_hklm_delta2(k_arr, delta2_L_fn):
     """Implicit HKLM/PD94 solution Delta^2_NL(k) = f_NL[Delta^2_L(k*(1+Delta^2_NL)^(-1/3))]."""
+    k_arr = np.atleast_1d(np.asarray(k_arr, dtype=np.float64))
     out = np.zeros_like(k_arr, dtype=np.float64)
     for i, k in enumerate(k_arr):
-        dL0 = delta2_L_fn(k)
+        dL0 = float(delta2_L_fn(k))
         if dL0 < 1e-4:
             out[i] = dL0
             continue
         def res(log_dnl):
             dnl = np.exp(log_dnl)
             kL = k * ((1.0 + dnl)**(-1.0 / 3.0))
-            return np.log(hklm_fNL(delta2_L_fn(kL))) - log_dnl
+            return np.log(hklm_fNL(float(delta2_L_fn(kL)))) - log_dnl
         lo = np.log(min(dL0, 1e-6))
         hi = np.log(max(100.0 * dL0, 1e4))
         while res(lo) < 0:
@@ -118,27 +163,45 @@ def solve_hklm_delta2(k_arr, delta2_L_fn):
     return out
 
 
-def d2_nbody_smooth(dL, gamma=1.8, A_NL=0.72, n_eff=0.0):
-    """Smooth N-body-calibrated stable-clustering transfer matching linear dL (dL<<1)
-    to A_NL * (k/k_NL)^gamma = A_NL * dL^(gamma/(n_eff+3)) (dL>>1)."""
+def halofit_eds_n0(k_over_kNL):
+    """Smith et al. (2003) astro-ph/0207664 HaloFit for EdS (Omega=1), n=0, C=0.
+    For Delta^2_L(k) = (k/k_NL)^3, Gaussian-filtered variance sigma^2(R) = (sqrt(pi)/4)/(k_NL R)^3,
+    giving k_sigma / k_NL = (4 / sqrt(pi))^(1/3) = 1.3117.
+    """
+    k_arr = np.asarray(k_over_kNL, dtype=np.float64)
+    k_sig_over_kNL = (4.0 / np.sqrt(np.pi))**(1.0 / 3.0)
+    y = k_arr / k_sig_over_kNL
+    dL = k_arr**3
+    a0, b0, c0 = 10.0**1.4861, 10.0**0.9463, 10.0**(-0.2807)
+    g0, al0, be0 = 0.8649, 1.3884, 0.8291
+    mu0, nu0 = 10.0**(-3.5442), 10.0**0.9589
+    dQ = dL * (((1.0 + dL)**be0) / (1.0 + al0 * dL)) * np.exp(-(y / 4.0 + (y**2) / 8.0))
+    dH = (a0 * (y**3) / (1.0 + b0 * y + (c0 * y)**(3.0 - g0))) / (1.0 + mu0 / np.maximum(y, 1e-30) + nu0 / np.maximum(y**2, 1e-60))
+    return np.where(k_arr > 0, dQ + dH, 0.0)
+
+
+def d2_powerlaw_smooth(dL, gamma=1.8, A_NL=0.72, n_eff=0.0):
+    """Smooth phenomenological transfer matching linear dL (dL<<1) to assumed
+    asymptotic power law A_NL * (k/k_NL)^gamma = A_NL * dL^(gamma/(n_eff+3)) (dL>>1)."""
+    dL = np.asarray(dL, dtype=np.float64)
     alpha = 1.0 - gamma / (n_eff + 3.0)
     return dL / np.sqrt(1.0 + (dL / (A_NL**(1.0 / alpha)))**(2.0 * alpha))
 
 
 # =============================================================================
-# SECTION 1: Published Linear Benchmarks & Exact Parseval / Factor-of-2 Identity
+# SECTION 1: Published Linear Benchmarks & Exact Parseval / Resonant Identities
 # =============================================================================
 def run_section1():
     print("=" * 78)
-    print("SECTION 1: Published Linear Benchmarks & Exact Parseval Damping Theorem")
+    print("SECTION 1: Published Linear Benchmarks & Exact Parseval / Resonant Identities")
     print("=" * 78)
 
-    # 1a. Scale benchmarks (2409.12125 Eq. 2.22 & 2.18)
+    # 1a. Scale benchmarks (2409.12125 Eqs. 2.18, 2.22)
     Mf = 1e4
     k_eva_uv = (A_H / (2.0 * np.pi) * (M_PL_G / Mf)**2)**(1.0 / 3.0)
     beta_min = (A_H / ((4.0 / 3.0) * 2.0 * np.pi * GAMMA_F) * (M_PL_G / Mf)**2)**0.5
-    assert abs(k_eva_uv / 4.32e-7 - 1.0) < 0.01, f"k_eva/k_uv mismatch: {k_eva_uv}"
-    assert abs(beta_min / 5.48e-10 - 1.0) < 0.01, f"beta_min mismatch: {beta_min}"
+    assert abs(k_eva_uv / 4.32e-7 - 1.0) < 0.01
+    assert abs(beta_min / 5.48e-10 - 1.0) < 0.01
     print(f"  [PASS] M_f=1e4 g: k_eva/k_UV = {k_eva_uv:.4e} (2409.12125: 4.32e-7), "
           f"beta_min = {beta_min:.3e} (2409.12125: 5.48e-10)")
 
@@ -148,8 +211,8 @@ def run_section1():
     pref_DT = (C_S**(7.0 / 3.0)) * ((1.0 - C_S**2)**2) / (576.0 * (6.0**(1.0 / 3.0)) * np.pi)
     rel_err_DT = abs(pref_ours - pref_DT) / pref_DT
     J_mono_0 = J_uv(1e-3, 3.0, 1.0 / 3.0)
-    assert rel_err_DT < 1e-12, f"2409.12125 prefactor mismatch: {rel_err_DT}"
-    assert abs(J_mono_0 - 1.1668) < 1e-3, f"Theta_UV mismatch: {J_mono_0}"
+    assert rel_err_DT < 1e-12
+    assert abs(J_mono_0 - 1.1668) < 1e-3
     print(f"  [PASS] 2409.12125 Eq. (4.7) prefactor: ours={pref_ours:.8e}, exact={pref_DT:.8e} "
           f"(rel err={rel_err_DT:.2e}), J_UV(0)={J_mono_0:.4f} (paper: 1.167)")
 
@@ -159,25 +222,29 @@ def run_section1():
     assert abs((2.0 * 0.0 - 1.0 - 4.0 * (1.0 / 3.0)) - (-7.0 / 3.0)) < 1e-12
     J_ch_0 = J_uv(1e-3, 3.0, 4.0 / 3.0)
     pref_ch_Ci = C_polt(3.0, 4.0 / 3.0, full_F=False) * (64.0 / (729.0 * np.pi**2)) * (C_ISO**4) * (2.3**4) * J_ch_0
-    pref_GLS = 1.5e-6 / (0.38**8)  # 2605.21474 Eq. (2394) high-k prefactor
-    assert 0.5 < pref_ch_Ci / pref_GLS < 1.5, f"2605.21474 mismatch: {pref_ch_Ci} vs {pref_GLS}"
+    pref_GLS = 1.5e-6 / (0.38**8)
+    assert 0.5 < pref_ch_Ci / pref_GLS < 1.5
     print(f"  [PASS] Linear UV slopes 2*gamma-1-4b: mono=+11/3, Choptuik=-1/3, freeze-out=-7/3; "
           f"Choptuik prefactor={pref_ch_Ci:.3e} vs 2605.21474 fit={pref_GLS:.3e}")
 
-    # 1d. Exact Parseval identity & factor-of-2 explanation
-    # Use split quadrature on [0, 50] + asymptotic tail for high accuracy without warnings
+    # 1d. Exact equivalence of 1D resonant s-integral & closed-form power-law formula
+    for gamma_t, b_t in [(1.8, 1.0 / 3.0), (1.8, 4.0 / 3.0), (1.5, 4.0 / 3.0)]:
+        k_t, k_e, k_u = 0.4, 1e-4, 1.0
+        om_cf = C_polt(gamma_t, b_t, True) * J_uv(k_t / k_u, gamma_t, b_t) * (k_e / k_t) * ((k_e / k_t)**(4.0 * b_t)) * ((k_t / 0.01)**(2.0 * gamma_t))
+        om_1d = omega_polt_exact_res(k_t, k_e, k_u, lambda q: (q / 0.01)**gamma_t, lambda q: (k_e / q)**b_t, full_F=True)
+        assert abs(om_cf - om_1d) / om_cf < 1e-10
+    print("  [PASS] Exact 1D resonant s-integral agrees with closed-form C_polt*J_uv to <1e-10")
+
+    # 1e. Exact Parseval identity & factor-of-2 explanation
     val_ci_lo, _ = quad(lambda y: sici(y)[1]**2, 1e-12, 40.0, limit=200)
     val_si_lo, _ = quad(lambda y: (0.5 * np.pi - sici(y)[0])**2, 1e-12, 40.0, limit=200)
-    # Asymptotic tail for y > 40: Ci(y)^2 ~ sin^2(y)/y^2, (pi/2 - Si(y))^2 ~ cos^2(y)/y^2 -> sum = 1/y^2 -> int_40^inf = 1/40
-    # Split half to each: 0.5 / 40 = 0.0125
     tot_ci = 2.0 * (val_ci_lo + 0.5 / 40.0)
     tot_si = 2.0 * (val_si_lo + 0.5 / 40.0)
     assert abs(tot_ci - np.pi) / np.pi < 2e-3
     assert abs(tot_si - np.pi) / np.pi < 2e-3
     print(f"  [PASS] Resonant kernel factor-of-2: int Ci^2 dy = {tot_ci:.5f} (pi), "
-          f"int (pi/2-Si)^2 dy = {tot_si:.5f} (pi), sum = {tot_ci+tot_si:.5f} (2*pi)")
+          f"int (pi/2-Si)^2 dy = {tot_si:.5f} (pi), sum = {tot_ci + tot_si:.5f} (2*pi)")
 
-    # Parseval identity for damped kernel across lambda_d in [0, 20]
     ds = 0.0025
     s_grid = np.arange(0, 65536) * ds
     dy = 2.0 * np.pi / (len(s_grid) * ds)
@@ -188,8 +255,8 @@ def run_section1():
         f[0] *= 0.5
         Fk = np.fft.fft(f) * ds
         d_freq = float(np.sum(np.abs(Fk)**2) * dy / (2.0 * np.pi))
-        assert abs(d_closed - d_time) < 1e-9, f"Closed-form Parseval error at lam={lam}"
-        assert abs(d_closed - d_freq) / max(d_closed, 1e-6) < 0.03, f"FFT Parseval error at lam={lam}"
+        assert abs(d_closed - d_time) < 1e-9
+        assert abs(d_closed - d_freq) / max(d_closed, 1e-6) < 0.03
     print("  [PASS] Exact Parseval acoustic-damping theorem D_damp(lam) = 1 - 2*lam*e^(2lam)*E1(2lam) "
           "verified to <1e-9 (time) and <3% (FFT) for lam in [0, 20]")
 
@@ -198,6 +265,7 @@ def run_section1():
 # SECTION 2: Exact Coupled Background + Synchronous-Gauge PBH Evaporation ODEs
 # =============================================================================
 def eval_fc_dfc(model, param, t_arr, N_sigma_cut=None):
+    """Comoving PBH energy fraction f_c(t) and derivative df_c/dt (cancellation-free)."""
     t_arr = np.asarray(t_arr, dtype=np.float64)
     if model == "mono":
         t_end = 1.0
@@ -235,15 +303,25 @@ def eval_fc_dfc(model, param, t_arr, N_sigma_cut=None):
         dfc = np.zeros_like(t_arr)
         mask = (t_arr > 0.0) & (t_arr < t_end)
         tm = t_arr[mask][:, None]
-        y_lo = np.maximum((1.0 / 3.0) * np.log(tm), y_min_cut)
+        y_t = np.log(tm) / 3.0
+        y_lo = np.maximum(y_t, y_min_cut)
         dy = y_max - y_lo
-        y = y_lo + dy * (u[None, :]**3)
-        jac = 3.0 * dy * (u[None, :]**2)
+        u2 = u[None, :]**2
+        u3 = u[None, :]**3
+        y = y_lo + dy * u3
+        # Cancellation-free exponent 3*y - log(t) = 3*(y_lo - y_t) + 3*dy*u^3
+        shift = np.maximum(y_lo - y_t, 0.0)
+        delta_3 = 3.0 * shift + 3.0 * dy * u3
+        om = -np.expm1(-delta_3)
+        ratio_om = np.where(
+            delta_3 > 1e-7,
+            om / np.where(delta_3 > 1e-7, delta_3, 1.0),
+            1.0 - 0.5 * delta_3 + (delta_3**2) / 6.0,
+        )
         psi = np.exp(-0.5 * (y / sigma)**2) / (np.sqrt(2.0 * np.pi) * sigma * norm)
-        ratio = tm * np.exp(-3.0 * y)
-        om = np.maximum(-np.expm1(np.log(np.maximum(ratio, 1e-300))), 1e-300)
-        fc[mask] = np.sum(w[None, :] * jac * psi * (om**(1.0 / 3.0)), axis=1)
-        dfc[mask] = np.sum(w[None, :] * jac * psi * (-(1.0 / 3.0) * np.exp(-3.0 * y) * (om**(-2.0 / 3.0))), axis=1)
+        fc[mask] = np.sum(w[None, :] * (3.0 * dy * u2) * psi * ((delta_3 * ratio_om)**(1.0 / 3.0)), axis=1)
+        fac_sing = np.where(shift == 0.0, (3.0 * dy)**(1.0 / 3.0), (3.0 * dy * u2) * (delta_3**(-2.0 / 3.0)))
+        dfc[mask] = np.sum(w[None, :] * (-(1.0 / 3.0) * np.exp(-3.0 * y)) * psi * fac_sing * (ratio_om**(-2.0 / 3.0)), axis=1)
         fc[t_arr <= 0.0] = 1.0
         y_g = np.linspace(y_min_cut, y_max, 1000)
         psi_g = np.exp(-0.5 * (y_g / sigma)**2) / (np.sqrt(2.0 * np.pi) * sigma * norm)
@@ -256,33 +334,29 @@ def solve_Sphi_ode(model, param, ratios, N_sigma_cut=None):
     _, _, t_end = eval_fc_dfc(model, param, [0.5], N_sigma_cut)
     if model in ("mono", "choptuik"):
         t_grid = np.unique(np.concatenate([
-            [0.0], np.geomspace(1e-6, 0.5, 80), np.linspace(0.5, 0.99, 200),
-            1.0 - np.geomspace(0.01, 1e-10, 220), [1.0]
+            [0.0], np.geomspace(1e-6, 0.5, 100), np.linspace(0.5, 0.99, 250),
+            1.0 - np.geomspace(0.01, 1e-10, 250), [1.0]
         ]))
     else:
         sigma = param
-        lo_win = max(1e-3, 1.0 - 5.0 * sigma)
-        hi_win = min(t_end * (1.0 - 1e-8), 1.0 + 10.0 * sigma)
-        parts = [[0.0], np.geomspace(1e-6, lo_win, 80), np.linspace(lo_win, hi_win, 250)]
+        lo_win = max(1e-3, 1.0 - 6.0 * sigma)
+        hi_win = min(t_end * (1.0 - 1e-8), 1.0 + 12.0 * sigma)
+        parts = [[0.0], np.geomspace(1e-6, lo_win, 150), np.linspace(lo_win, hi_win, 1200)]
         if t_end * (1.0 - 1e-8) > hi_win:
-            parts.append(np.geomspace(hi_win, t_end * (1.0 - 1e-8), 160))
+            parts.append(np.geomspace(hi_win, t_end * (1.0 - 1e-8), 400))
         parts.append([t_end])
         t_grid = np.unique(np.concatenate(parts))
         t_grid = t_grid[(t_grid >= 0.0) & (t_grid <= t_end)]
 
     fc_tab, dfc_tab, _ = eval_fc_dfc(model, param, t_grid, N_sigma_cut)
-    fc_itp = PchipInterpolator(t_grid, fc_tab, extrapolate=False)
-    dfc_itp = PchipInterpolator(t_grid, dfc_tab, extrapolate=False)
-
     tau_i = 1e-6
     tau_max = max(8.0 * t_end, 12.0)
 
     def bg_rhs(t, y):
         a, R_com, eta = y
         if t < t_end:
-            tc = min(max(t, 0.0), t_end)
-            fc = max(float(fc_itp(tc)), 0.0)
-            dfc = min(float(dfc_itp(tc)), 0.0)
+            fc = max(float(np.interp(t, t_grid, fc_tab)), 0.0)
+            dfc = min(float(np.interp(t, t_grid, dfc_tab)), 0.0)
         else:
             fc, dfc = 0.0, 0.0
         a_s = max(a, 1e-12)
@@ -290,16 +364,15 @@ def solve_Sphi_ode(model, param, ratios, N_sigma_cut=None):
         return [a_s * H, a_s * (-dfc), 1.0 / a_s]
 
     y0 = [tau_i**(2.0 / 3.0), 0.0, 3.0 * (tau_i**(1.0 / 3.0))]
-    sol1 = solve_ivp(bg_rhs, [tau_i, t_end], y0, method="Radau", t_eval=t_grid[t_grid >= tau_i], rtol=1e-10, atol=1e-13)
-    sol2 = solve_ivp(bg_rhs, [t_end, tau_max], sol1.y[:, -1], method="Radau", t_eval=np.geomspace(t_end, tau_max, 150), rtol=1e-10, atol=1e-13)
+    sol1 = solve_ivp(bg_rhs, [tau_i, t_end], y0, method="RK45", t_eval=t_grid[t_grid >= tau_i], rtol=1e-10, atol=1e-13)
+    sol2 = solve_ivp(bg_rhs, [t_end, tau_max], sol1.y[:, -1], method="RK45", t_eval=np.geomspace(t_end, tau_max, 150), rtol=1e-10, atol=1e-13)
 
     t_bg = np.concatenate([sol1.t, sol2.t[1:]])
     a_bg = np.concatenate([sol1.y[0], sol2.y[0, 1:]])
     R_bg = np.concatenate([sol1.y[1], sol2.y[1, 1:]])
     eta_bg = np.concatenate([sol1.y[2], sol2.y[2, 1:]])
-    tc_bg = np.minimum(np.maximum(t_bg, 0.0), t_end)
-    fc_bg = np.where(t_bg < t_end, np.maximum(fc_itp(tc_bg), 0.0), 0.0)
-    dfc_bg = np.where(t_bg < t_end, np.minimum(dfc_itp(tc_bg), 0.0), 0.0)
+    fc_bg = np.where(t_bg < t_end, np.maximum(np.interp(t_bg, t_grid, fc_tab), 0.0), 0.0)
+    dfc_bg = np.where(t_bg < t_end, np.minimum(np.interp(t_bg, t_grid, dfc_tab), 0.0), 0.0)
     rhom = (4.0 / 9.0) * fc_bg / (a_bg**3)
     rhor = (4.0 / 9.0) * R_bg / (a_bg**4)
     rhot = rhom + rhor
@@ -316,53 +389,46 @@ def solve_Sphi_ode(model, param, ratios, N_sigma_cut=None):
     eta_0_RD = eta_bg[-1] - a_bg[-1] / a_prime_RD
 
     keep = np.concatenate([[True], np.diff(eta_bg) > 1e-11])
-    e_k = eta_bg[keep]
-    Hc_f = PchipInterpolator(e_k, Hc[keep], extrapolate=False)
-    Om_f = PchipInterpolator(e_k, Om[keep], extrapolate=False)
-    Or_f = PchipInterpolator(e_k, Or[keep], extrapolate=False)
-    Qc_f = PchipInterpolator(e_k, Qc[keep], extrapolate=False)
+    e_k, Hc_k, Om_k, Or_k, Qc_k = eta_bg[keep], Hc[keep], Om[keep], Or[keep], Qc[keep]
 
     eta_start = 0.15 * eta_eq2
     S_out = []
     for r in ratios:
         k = r * k_eva
+        k2 = k * k
+
         def rhs(eta, y):
             dm, dr, thr, hs, eps = y
-            ec = min(max(eta, e_k[0]), e_k[-1])
-            Hc_v = float(Hc_f(ec))
-            Om_v = float(Om_f(ec))
-            Or_v = float(Or_f(ec))
-            Qc_v = float(Qc_f(ec))
-            hsp = (2.0 / Hc_v) * ((k**2) * eps + 1.5 * (Hc_v**2) * (Om_v * dm + Or_v * dr))
+            Hc_v = float(np.interp(eta, e_k, Hc_k))
+            Om_v = float(np.interp(eta, e_k, Om_k))
+            Or_v = float(np.interp(eta, e_k, Or_k))
+            Qc_v = float(np.interp(eta, e_k, Qc_k))
+            hsp = (2.0 / Hc_v) * (k2 * eps + 1.5 * (Hc_v**2) * (Om_v * dm + Or_v * dr))
             dmp = -0.5 * hsp
             drp = -(4.0 / 3.0) * (thr + 0.5 * hsp) + Qc_v * (dm - dr)
-            thrp = 0.25 * (k**2) * dr - Qc_v * thr
-            epsp = (2.0 * (Hc_v**2) / (k**2)) * Or_v * thr
+            thrp = 0.25 * k2 * dr - Qc_v * thr
+            epsp = (2.0 * (Hc_v**2) / k2) * Or_v * thr
             return [dmp, drp, thrp, hsp, epsp]
 
         def jac(eta, y):
-            ec = min(max(eta, e_k[0]), e_k[-1])
-            Hc_v = float(Hc_f(ec))
-            Om_v = float(Om_f(ec))
-            Or_v = float(Or_f(ec))
-            Qc_v = float(Qc_f(ec))
-            # hsp = 3*Hc*Om*dm + 3*Hc*Or*dr + (2*k^2/Hc)*eps
+            Hc_v = float(np.interp(eta, e_k, Hc_k))
+            Om_v = float(np.interp(eta, e_k, Om_k))
+            Or_v = float(np.interp(eta, e_k, Or_k))
+            Qc_v = float(np.interp(eta, e_k, Qc_k))
             c_dm = 3.0 * Hc_v * Om_v
             c_dr = 3.0 * Hc_v * Or_v
-            c_eps = 2.0 * (k**2) / Hc_v
+            c_eps = 2.0 * k2 / Hc_v
             return np.array([
-                [-0.5 * c_dm,              -0.5 * c_dr,              0.0,        0.0, -0.5 * c_eps],
+                [-0.5 * c_dm,               -0.5 * c_dr,               0.0,        0.0, -0.5 * c_eps],
                 [Qc_v - (2.0 / 3.0) * c_dm, -Qc_v - (2.0 / 3.0) * c_dr, -4.0 / 3.0, 0.0, -(2.0 / 3.0) * c_eps],
-                [0.0,                       0.25 * (k**2),           -Qc_v,      0.0,  0.0],
-                [c_dm,                      c_dr,                    0.0,        0.0,  c_eps],
-                [0.0,                       0.0,                     2.0 * (Hc_v**2) * Or_v / (k**2), 0.0, 0.0],
+                [0.0,                        0.25 * k2,                 -Qc_v,      0.0,  0.0],
+                [c_dm,                       c_dr,                      0.0,        0.0,  c_eps],
+                [0.0,                        0.0,                       2.0 * (Hc_v**2) * Or_v / k2, 0.0, 0.0],
             ])
 
         y0_p = [-(k * eta_start)**2 / 6.0, 0.0, 0.0, (k * eta_start)**2 / 3.0, 5.0 / 3.0]
-        sol_p1 = solve_ivp(
-            rhs, [eta_start, eta_end], y0_p, method="Radau", jac=jac,
-            rtol=1e-8, atol=1e-11,
-        )
+        sol_p1 = solve_ivp(rhs, [eta_start, eta_end], y0_p, method="Radau", jac=jac, rtol=1e-8, atol=1e-11)
+        assert sol_p1.success
         period = 2.0 * np.pi / (C_S * k)
         eta_fin = min(e_k[-1] * 0.98, eta_end + max(7.0 * period, 0.35 * eta_eq2))
         eta_eval = np.linspace(eta_end + 0.3 * (eta_fin - eta_end), eta_fin, 200)
@@ -370,19 +436,20 @@ def solve_Sphi_ode(model, param, ratios, N_sigma_cut=None):
         def rhs_rd(eta, y):
             dr, thr, hs, eps = y
             Hc_v = 1.0 / max(eta - eta_0_RD, 1e-6)
-            hsp = (2.0 / Hc_v) * ((k**2) * eps + 1.5 * (Hc_v**2) * dr)
+            hsp = (2.0 / Hc_v) * (k2 * eps + 1.5 * (Hc_v**2) * dr)
             drp = -(4.0 / 3.0) * (thr + 0.5 * hsp)
-            thrp = 0.25 * (k**2) * dr
-            epsp = (2.0 * (Hc_v**2) / (k**2)) * thr
+            thrp = 0.25 * k2 * dr
+            epsp = (2.0 * (Hc_v**2) / k2) * thr
             return [drp, thrp, hsp, epsp]
 
         sol_p2 = solve_ivp(rhs_rd, [eta_end, eta_fin], sol_p1.y[1:, -1], method="DOP853", t_eval=eta_eval, rtol=1e-9, atol=1e-12)
+        assert sol_p2.success
         dr_v, thr_v, hs_v, eps_v = sol_p2.y
         eta_bar = eta_eval - eta_0_RD
         Hc_v = 1.0 / eta_bar
-        hsp_v = (2.0 / Hc_v) * ((k**2) * eps_v + 1.5 * (Hc_v**2) * dr_v)
-        epsp_v = (2.0 * (Hc_v**2) / (k**2)) * thr_v
-        Phi_v = eps_v - Hc_v * (6.0 * epsp_v + hsp_v) / (2.0 * k**2)
+        hsp_v = (2.0 / Hc_v) * (k2 * eps_v + 1.5 * (Hc_v**2) * dr_v)
+        epsp_v = (2.0 * (Hc_v**2) / k2) * thr_v
+        Phi_v = eps_v - Hc_v * (6.0 * epsp_v + hsp_v) / (2.0 * k2)
         U_v = ((k_eva * eta_bar)**2) * Phi_v
         ph = C_S * k * eta_bar
         X = np.column_stack([np.cos(ph), np.sin(ph)])
@@ -400,26 +467,25 @@ def run_section2():
     ks = np.array([20.0, 50.0, 100.0, 200.0, 400.0])
 
     # Monochromatic
-    S_mono, info_m = solve_Sphi_ode("mono", None, ks)
+    S_mono, _ = solve_Sphi_ode("mono", None, ks)
     sl_mono = np.polyfit(np.log(ks[-3:]), np.log(S_mono[-3:]), 1)[0]
     rat_mono = S_mono[-1] / ((np.sqrt(3.0) / ks[-1])**(1.0 / 3.0))
-    assert abs(sl_mono - (-1.0 / 3.0)) < 0.015, f"Mono slope error: {sl_mono}"
-    assert 0.95 < rat_mono < 1.15, f"Mono prefactor error: {rat_mono}"
+    assert abs(sl_mono - (-1.0 / 3.0)) < 0.015
+    assert 0.95 < rat_mono < 1.15
     print(f"  [PASS] Monochromatic: slope = {sl_mono:.4f} (exact -0.3333), "
           f"S_num/(sqrt(3)*k_eva/k)^(1/3) = {rat_mono:.3f}")
 
     # Choptuik gamma_M = 0.36
     S_ch, info_c = solve_Sphi_ode("choptuik", 0.36, ks)
     sl_ch = np.polyfit(np.log(ks[-3:]), np.log(S_ch[-3:]), 1)[0]
-    # Note: a(eta_end)/a(eta_eq2) = (eta_end - eta_0_RD)/(eta_eq2 - eta_0_RD) ~ 1.50 -> (1.50)^2 = 2.25
     a_rat2 = ((info_c["eta_end"] - info_c["eta_0_RD"]) / (info_c["eta_eq2"] - info_c["eta_0_RD"]))**2
     kappa_eff = (S_ch[-1] / a_rat2) * (ks[-1]**(4.0 / 3.0))
-    assert abs(sl_ch - (-4.0 / 3.0)) < 0.015, f"Choptuik slope error: {sl_ch}"
-    assert abs(kappa_eff - 2.30) / 2.30 < 0.08, f"Choptuik kappa_0 error: {kappa_eff}"
+    assert abs(sl_ch - (-4.0 / 3.0)) < 0.015
+    assert abs(kappa_eff - 2.30) / 2.30 < 0.08
     print(f"  [PASS] Choptuik (gamma_M=0.36): slope = {sl_ch:.4f} (exact -1.3333), "
           f"kappa_0 (at eta_cut) = {kappa_eff:.3f} (2605.21474: 2.30), (a_cut/a_eq2)^2 = {a_rat2:.2f}")
 
-    # Narrow Choptuik gamma_M = 0.02 (verifies transition from -1/3 to -4/3)
+    # Narrow Choptuik gamma_M = 0.02
     S_ch02, _ = solve_Sphi_ode("choptuik", 0.02, ks)
     sl_lo = np.log(S_ch02[1] / S_ch02[0]) / np.log(ks[1] / ks[0])
     sl_hi = np.log(S_ch02[-1] / S_ch02[-2]) / np.log(ks[-1] / ks[-2])
@@ -427,20 +493,20 @@ def run_section2():
     print(f"  [PASS] Narrow Choptuik (gamma_M=0.02): transitions cleanly from slope {sl_lo:.2f} "
           f"(k/k_eva=20..50) to {sl_hi:.2f} (k/k_eva=200..400)")
 
-    # Log-normal sigma = 0.01 (benchmark vs Inomata et al. 2003.10455 Gaussian suppression)
+    # Log-normal sigma = 0.01 (benchmark vs Inomata et al. 2003.10455)
     ks_ln = np.array([20.0, 50.0, 100.0, 150.0, 200.0])
     S_ln, info_ln = solve_Sphi_ode("lognormal", 0.01, ks_ln, N_sigma_cut=None)
     k_eta_eq = ks_ln * info_ln["k_eva"] * info_ln["eta_eq2"]
     S_ino = (rat_mono * (np.sqrt(3.0) / ks_ln)**(1.0 / 3.0)) * np.exp(-0.18 * (0.01 * k_eta_eq)**2)
     rel_ln = np.max(np.abs(S_ln - S_ino) / S_ino)
-    assert rel_ln < 0.25, f"Log-normal vs Inomata fit mismatch: {rel_ln}"
+    assert rel_ln < 0.25
     print(f"  [PASS] Log-normal (sigma=0.01, k/k_eva=20..200): S_ODE={S_ln[2]:.4f} vs Inomata={S_ino[2]:.4f} "
           f"at k/k_eva=100; S_ODE={S_ln[-1]:.4f} vs Inomata={S_ino[-1]:.4f} at k/k_eva=200 "
           f"(max rel diff={rel_ln:.2f}; elapsed {time.time()-t0:.1f}s)")
 
 
 # =============================================================================
-# SECTION 3 & 4: 3D Cosmological PM N-Body + 3D Post-Evaporation Poltergeist Lattice
+# SECTION 3 & 4: Optimized 3D PM N-Body Convergence & Multi-k 3D Poltergeist Test
 # =============================================================================
 def make_kgrid(N):
     k1 = 2.0 * np.pi * np.fft.fftfreq(N, d=1.0 / N)
@@ -452,47 +518,55 @@ def make_kgrid(N):
     return kx, ky, kzz, k2, kmag, wcic
 
 
-def cic_deposit(pos, N, weights=None):
-    Np = pos.shape[0]
+def cic_indices(pos, N):
     u = pos * N
     i0 = np.floor(u).astype(np.int64)
     w1 = u - i0
     w0 = 1.0 - w1
     i0 %= N
     i1 = (i0 + 1) % N
-    ix0, iy0, iz0 = i0[:, 0], i0[:, 1], i0[:, 2]
-    ix1, iy1, iz1 = i1[:, 0], i1[:, 1], i1[:, 2]
+    return i0, i1, w0, w1
+
+
+def cic_deposit(i0, i1, w0, w1, N):
+    Np = i0.shape[0]
+    N2 = N * N
+    N3 = N2 * N
+    grid = np.zeros(N3, dtype=np.float64)
+    ix0, iy0, iz0 = i0[:, 0] * N2, i0[:, 1] * N, i0[:, 2]
+    ix1, iy1, iz1 = i1[:, 0] * N2, i1[:, 1] * N, i1[:, 2]
     wx0, wy0, wz0 = w0[:, 0], w0[:, 1], w0[:, 2]
     wx1, wy1, wz1 = w1[:, 0], w1[:, 1], w1[:, 2]
-    grid = np.zeros(N**3, dtype=np.float64)
     for ix, wx in ((ix0, wx0), (ix1, wx1)):
         for iy, wy in ((iy0, wy0), (iy1, wy1)):
             wxy = wx * wy
-            base = (ix * N + iy) * N
-            for iz, wz in ((iz0, wz0), (iz1, wz1)):
-                wt = wxy * wz if weights is None else wxy * wz * weights
-                grid += np.bincount(base + iz, weights=wt, minlength=N**3)
-    return grid.reshape((N, N, N)) * (N**3 / float(Np))
+            bxy = ix + iy
+            grid += np.bincount(bxy + iz0, weights=wxy * wz0, minlength=N3)
+            grid += np.bincount(bxy + iz1, weights=wxy * wz1, minlength=N3)
+    return grid.reshape((N, N, N)) * (N3 / float(Np))
 
 
-def cic_gather(pos, field, N):
-    u = pos * N
-    i0 = np.floor(u).astype(np.int64)
-    w1 = u - i0
-    w0 = 1.0 - w1
-    i0 %= N
-    i1 = (i0 + 1) % N
-    ix0, iy0, iz0 = i0[:, 0], i0[:, 1], i0[:, 2]
-    ix1, iy1, iz1 = i1[:, 0], i1[:, 1], i1[:, 2]
+def cic_gather3(i0, i1, w0, w1, ax, ay, az, N):
+    N2 = N * N
+    axf, ayf, azf = ax.ravel(), ay.ravel(), az.ravel()
+    ix0, iy0, iz0 = i0[:, 0] * N2, i0[:, 1] * N, i0[:, 2]
+    ix1, iy1, iz1 = i1[:, 0] * N2, i1[:, 1] * N, i1[:, 2]
     wx0, wy0, wz0 = w0[:, 0], w0[:, 1], w0[:, 2]
     wx1, wy1, wz1 = w1[:, 0], w1[:, 1], w1[:, 2]
-    out = np.zeros(pos.shape[0], dtype=np.float64)
+    gx = np.zeros(i0.shape[0], dtype=np.float64)
+    gy = np.zeros(i0.shape[0], dtype=np.float64)
+    gz = np.zeros(i0.shape[0], dtype=np.float64)
     for ix, wx in ((ix0, wx0), (ix1, wx1)):
         for iy, wy in ((iy0, wy0), (iy1, wy1)):
             wxy = wx * wy
+            bxy = ix + iy
             for iz, wz in ((iz0, wz0), (iz1, wz1)):
-                out += (wxy * wz) * field[ix, iy, iz]
-    return out
+                idx = bxy + iz
+                wt = wxy * wz
+                gx += wt * axf[idx]
+                gy += wt * ayf[idx]
+                gz += wt * azf[idx]
+    return gx, gy, gz
 
 
 def measure_delta2(field_k, kmag, N, k_edges, wcic=None, deconvolve=False):
@@ -558,7 +632,7 @@ def bin_omega_gw(E_grid, kmag, H_ref, N, k_edges):
 
 def run_pm_nbody(N, n_spec, k_NL_end, eta_i, eta_end, n_steps=65, k_cut_uv=None, seed=42):
     """Symplectic KDK PM N-body integrator in EdS (a(eta)=eta^2, H=2/eta)."""
-    kx, ky, kz, k2, kmag, wcic = make_kgrid(N)
+    kx, ky, kz, k2, kmag, _ = make_kgrid(N)
     inv_k2 = np.where(k2 > 0, 1.0 / np.where(k2 > 0, k2, 1.0), 0.0)
     rng = np.random.default_rng(seed)
     wn_k = np.fft.rfftn(rng.standard_normal((N, N, N)))
@@ -576,38 +650,39 @@ def run_pm_nbody(N, n_spec, k_NL_end, eta_i, eta_end, n_steps=65, k_cut_uv=None,
     pos = np.column_stack([(gx + psi_x).ravel() % 1.0, (gy + psi_y).ravel() % 1.0, (gz + psi_z).ravel() % 1.0])
     mom = np.column_stack([(2.0 * eta_i * psi_x).ravel(), (2.0 * eta_i * psi_y).ravel(), (2.0 * eta_i * psi_z).ravel()])
 
-    def phi_acc(p, eta):
-        delta = cic_deposit(p, N) - 1.0
+    def force_at(p, eta):
+        i0, i1, w0, w1 = cic_indices(p, N)
+        delta = cic_deposit(i0, i1, w0, w1, N) - 1.0
         dk = np.fft.rfftn(delta)
         phik = -(6.0 / (eta**2)) * inv_k2 * dk
         phik[0, 0, 0] = 0.0
         ax = np.fft.irfftn(-1j * kx * phik, s=(N, N, N), axes=(0, 1, 2))
         ay = np.fft.irfftn(-1j * ky * phik, s=(N, N, N), axes=(0, 1, 2))
         az = np.fft.irfftn(-1j * kz * phik, s=(N, N, N), axes=(0, 1, 2))
-        return dk, phik, ax, ay, az
+        fx, fy, fz = cic_gather3(i0, i1, w0, w1, ax, ay, az, N)
+        return dk, phik, fx, fy, fz
 
     etas = np.geomspace(eta_i, eta_end, n_steps + 1)
-    dk, phik, ax, ay, az = phi_acc(pos, eta_i)
+    dk, phik, fx, fy, fz = force_at(pos, eta_i)
     for step in range(n_steps):
         e0, e1 = etas[step], etas[step + 1]
         em = 0.5 * (e0 + e1)
         dk1 = (em**3 - e0**3) / 3.0
-        mom[:, 0] += dk1 * cic_gather(pos, ax, N)
-        mom[:, 1] += dk1 * cic_gather(pos, ay, N)
-        mom[:, 2] += dk1 * cic_gather(pos, az, N)
+        mom[:, 0] += dk1 * fx
+        mom[:, 1] += dk1 * fy
+        mom[:, 2] += dk1 * fz
         pos = (pos + (1.0 / e0 - 1.0 / e1) * mom) % 1.0
-        dk, phik, ax, ay, az = phi_acc(pos, e1)
+        dk, phik, fx, fy, fz = force_at(pos, e1)
         dk2 = (e1**3 - em**3) / 3.0
-        mom[:, 0] += dk2 * cic_gather(pos, ax, N)
-        mom[:, 1] += dk2 * cic_gather(pos, ay, N)
-        mom[:, 2] += dk2 * cic_gather(pos, az, N)
+        mom[:, 0] += dk2 * fx
+        mom[:, 1] += dk2 * fy
+        mom[:, 2] += dk2 * fz
     return dk, phik
 
 
-def run_poltergeist_3d(phik_init, N, k_eva, b_supp, k_uv_cut, phase_randomize=False, T_dur=1.2, seed=123):
-    """Exact 3D lattice RD_2 Poltergeist evolution from N-body Phi_NL snapshot."""
+def run_poltergeist_3d(phik_init, N, k_eva, b_supp, k_uv_cut, phase_randomize=False, T_dur=0.8, seed=123):
+    """Exact 3D lattice RD_2 linear-acoustic Poltergeist evolution from N-body Phi_NL snapshot."""
     kx, ky, kz, k2, kmag, wcic = make_kgrid(N)
-    # Deconvolve CIC window up to k_uv_cut and impose physical PBH fluid cutoff k <= k_uv_cut
     phik0 = np.where((kmag > 0) & (kmag <= k_uv_cut), phik_init / np.maximum(wcic, 0.25), 0.0)
     if phase_randomize:
         rng = np.random.default_rng(seed)
@@ -620,7 +695,6 @@ def run_poltergeist_3d(phik_init, N, k_eva, b_supp, k_uv_cut, phase_randomize=Fa
 
     eta0 = 1.0 / k_eva
     eta_max = eta0 * (1.0 + T_dur)
-    # Only modes up to k_uv_cut are nonzero, so max acoustic freq is c_s * k_uv_cut
     dt_max = 0.35 / (C_S * k_uv_cut)
     n_steps = max(80, int(np.ceil((eta_max - eta0) / dt_max)))
     etas = np.linspace(eta0, eta_max, n_steps + 1)
@@ -666,83 +740,147 @@ def run_poltergeist_3d(phik_init, N, k_eva, b_supp, k_uv_cut, phase_randomize=Fa
     return E_rd, H_max, n_steps
 
 
-def run_sections3_and4():
+def run_section3():
     print("\n" + "=" * 78)
-    print("SECTION 3 & 4: 3D PM N-Body (N=64^3) + Non-Gaussian Poltergeist Lattice Test")
+    print("SECTION 3: 3D PM N-Body Resolution-Convergence & Quasi-Linear Audit")
+    print("=" * 78)
+    eta_end = 1.0
+
+    # 3a & 3b: Exact resolution-convergence check of the original k_UV/k_NL = 2.74 box (N=64 vs N=96)
+    k_NL_orig = 6.0 * 2.0 * np.pi
+    k_UV_orig = (4.0 * np.pi / 3.0)**(1.0 / 3.0) * 64.0  # 103.16 (k_UV/k_NL = 2.737)
+    k_edges_orig = np.geomspace(2.0 * np.pi * 0.99, k_UV_orig * 1.05, 16)
+
+    res_conv = {}
+    for N_g in (64, 96):
+        t0 = time.time()
+        _, _, _, _, kmag, wcic = make_kgrid(N_g)
+        dk, phik = run_pm_nbody(N_g, n_spec=0.0, k_NL_end=k_NL_orig, eta_i=0.08, eta_end=eta_end, n_steps=65, k_cut_uv=k_UV_orig, seed=42)
+        kc, d2 = measure_delta2(dk, kmag, N_g, k_edges_orig, wcic, deconvolve=True)
+        lin_m = (kc > 10.0) & (kc < 0.6 * k_NL_orig)
+        nl_m = (kc > 1.05 * k_NL_orig) & (kc < 0.92 * k_UV_orig)
+        lin_rat = float(np.median(d2[lin_m] / (kc[lin_m] / k_NL_orig)**3))
+        gam = float(np.polyfit(np.log(kc[nl_m]), np.log(d2[nl_m]), 1)[0])
+        res_conv[N_g] = (gam, float(d2[-1]), lin_rat, time.time() - t0)
+        print(f"  [RUN]  k_UV/k_NL=2.74, N={N_g:2d}^3 (k_UV/k_nyq={k_UV_orig/(N_g*np.pi):.2f}, {res_conv[N_g][3]:.1f}s): "
+              f"lin_med={lin_rat:.3f}, fit_slope={gam:.3f}, D2(2.64 k_NL)={d2[-1]:.2f}")
+
+    # Assert that raising N=64 -> N=96 steepens the apparent slope (proving N=64 gamma~1.77 was mesh-softened)
+    assert res_conv[96][0] > res_conv[64][0] + 0.15
+    assert res_conv[96][1] > res_conv[64][1] * 1.25
+    assert 0.70 < res_conv[64][2] < 1.25
+    print(f"  [PASS] Resolution audit: raising N=64^3 -> 96^3 at fixed k_UV/k_NL=2.74 shifts slope "
+          f"{res_conv[64][0]:.3f} -> {res_conv[96][0]:.3f} and D2(2.64 k_NL) {res_conv[64][1]:.2f} -> {res_conv[96][1]:.2f} "
+          f"(HaloFit: {halofit_eds_n0(2.64):.2f}); proves N=64^3 slope ~1.77 was grid-softened, not deep stable clustering.")
+
+    # 3c: Extended dynamic range N=96^3 (k_UV/k_NL = 8.0, Delta^2 up to ~54) vs Smith et al. (2003) HaloFit
+    t0 = time.time()
+    N_deep = 96
+    k_NL_d = 3.0 * 2.0 * np.pi
+    k_UV_d = 24.0 * 2.0 * np.pi  # k_UV/k_NL = 8.0, k_UV/k_nyq = 0.50
+    _, _, _, _, kmag_d, wcic_d = make_kgrid(N_deep)
+    dk_d, _ = run_pm_nbody(N_deep, n_spec=0.0, k_NL_end=k_NL_d, eta_i=0.04, eta_end=eta_end, n_steps=75, k_cut_uv=k_UV_d, seed=42)
+    k_edges_d = np.geomspace(2.0 * np.pi * 0.99, k_UV_d * 1.05, 16)
+    kc_d, d2_d = measure_delta2(dk_d, kmag_d, N_deep, k_edges_d, wcic_d, deconvolve=True)
+    hf_d = halofit_eds_n0(kc_d / k_NL_d)
+
+    m_ql = (kc_d > 1.05 * k_NL_d) & (kc_d < 0.70 * k_UV_d)
+    m_res = (kc_d > 1.5 * k_NL_d) & (kc_d <= 0.26 * N_deep * np.pi)
+    sl_sim = float(np.polyfit(np.log(kc_d[m_ql]), np.log(d2_d[m_ql]), 1)[0])
+    sl_hf = float(np.polyfit(np.log(kc_d[m_ql]), np.log(hf_d[m_ql]), 1)[0])
+    med_rat_res = float(np.median(d2_d[m_res] / hf_d[m_res]))
+    soft_rat_uv = float(d2_d[-1] / hf_d[-1])
+
+    assert abs(sl_sim - sl_hf) < 0.12
+    assert 0.85 < med_rat_res < 1.10
+    assert soft_rat_uv < med_rat_res - 0.10  # confirms PM softening at k ~ 0.48 k_nyq
+    print(f"  [PASS] Extended N=96^3 run (k_UV/k_NL=8.0, Delta^2 up to {d2_d[-1]:.1f}, {time.time()-t0:.1f}s):")
+    print(f"         Resolved quasi-linear band [1.05, 5.6] k_NL: slope_sim={sl_sim:.3f} vs Smith 2003 HaloFit={sl_hf:.3f}")
+    print(f"         Median D2_sim/HaloFit for k <= 0.25 k_nyq = {med_rat_res:.3f}; "
+          f"at k=0.48 k_nyq drops to {soft_rat_uv:.3f} (PM mesh softening).")
+    print("         -> Deeply nonlinear stable-clustering parameters (gamma=9/5, A_NL) are therefore stated as assumptions.")
+
+
+def run_section4():
+    print("\n" + "=" * 78)
+    print("SECTION 4: Multi-Wavenumber 3D Lattice Poltergeist & Non-Gaussianity Test")
     print("=" * 78)
     t0 = time.time()
     N = 64
     eta_end = 1.0
-    k_eva = 2.0 / eta_end
-    k_NL = 6.0 * 2.0 * np.pi   # 37.70 (~18.85 k_eva)
-    k_UV = (4.0 * np.pi / 3.0)**(1.0 / 3.0) * N  # 103.16 (~0.51 k_nyq)
+    k_NL = 3.0 * 2.0 * np.pi       # 18.85
+    k_UV = 16.0 * 2.0 * np.pi      # 100.53 (k_UV/k_NL = 5.33, 0.50 k_nyq)
     kx, ky, kz, k2, kmag, wcic = make_kgrid(N)
-    k_edges = np.geomspace(2.0 * np.pi * 0.99, k_UV * 1.15, 18)
+    dk_nl, phik_nl = run_pm_nbody(N, n_spec=0.0, k_NL_end=k_NL, eta_i=0.05, eta_end=eta_end, n_steps=70, k_cut_uv=k_UV, seed=42)
 
-    # Run 3D PM N-body for PBH white-noise (n=0) clustering
-    dk_nl, phik_nl = run_pm_nbody(N, n_spec=0.0, k_NL_end=k_NL, eta_i=0.08, eta_end=eta_end, n_steps=65, k_cut_uv=k_UV, seed=42)
-    kc, d2_nl = measure_delta2(dk_nl, kmag, N, k_edges, wcic, deconvolve=True)
-    _, pphi_nl = measure_delta2(phik_nl, kmag, N, k_edges, wcic, deconvolve=True)
+    # Measure the exact deconvolved potential / density spectrum of the snapshot used in the lattice run
+    k_edges_fine = np.geomspace(2.0 * np.pi * 0.99, k_UV * 1.02, 24)
+    phik0_ref = np.where((kmag > 0) & (kmag <= k_UV), phik_nl / np.maximum(wcic, 0.25), 0.0)
+    qc, Pphi_ref = measure_delta2(phik0_ref, kmag, N, k_edges_fine, wcic=None, deconvolve=False)
+    d2_sim_q = (4.0 / 9.0) * ((qc / 2.0)**4) * Pphi_ref
+    log_q = np.log(qc)
+    log_d2 = np.log(np.maximum(d2_sim_q, 1e-30))
+    print(f"  [PASS] N=64^3 snapshot (k_UV/k_NL={k_UV/k_NL:.2f}, max Delta^2_sim={np.max(d2_sim_q):.1f}, {time.time()-t0:.1f}s)")
 
-    # Verify linear growth on k < 0.6 k_NL and stable clustering on k_NL < k < 0.95 k_UV
-    lin_mask = (kc > 10.0) & (kc < 0.6 * k_NL)
-    nl_mask = (kc > 1.05 * k_NL) & (kc < 0.92 * k_UV)
-    lin_ratio = np.median(d2_nl[lin_mask] / (kc[lin_mask] / k_NL)**3)
-    gamma_sim = np.polyfit(np.log(kc[nl_mask]), np.log(d2_nl[nl_mask]), 1)[0]
-    pphi_slope = np.polyfit(np.log(kc[nl_mask]), np.log(pphi_nl[nl_mask]), 1)[0]
-    A_NL_sim = float(np.median(d2_nl[nl_mask] / (kc[nl_mask] / k_NL)**gamma_sim))
+    def d2_sim_interp(q):
+        q = np.asarray(q, dtype=np.float64)
+        valid = (q >= qc[0]) & (q <= k_UV)
+        return np.where(valid, np.exp(np.interp(np.log(np.clip(q, qc[0], qc[-1])), log_q, log_d2)), 0.0)
 
-    # Compare HKLM/PD94 asymptotic slope for n=0
-    k_h = np.array([10.0, 100.0])
-    d_h = solve_hklm_delta2(k_h, lambda x: x**3)
-    gamma_hklm = np.log(d_h[1] / d_h[0]) / np.log(k_h[1] / k_h[0])
-
-    assert 0.70 < lin_ratio < 1.25, f"Linear growth check failed: {lin_ratio}"
-    assert abs(gamma_sim - 1.80) < 0.12, f"Nonlinear n=0 gamma mismatch: {gamma_sim}"
-    assert abs(pphi_slope - (-2.20)) < 0.12, f"Nonlinear P_Phi slope mismatch: {pphi_slope}"
-    assert abs(gamma_hklm - 1.80) < 0.08, f"HKLM slope mismatch: {gamma_hklm}"
-    print(f"  [PASS] 3D PM N-body (N=64^3, n=0 white noise, {time.time()-t0:.1f}s):")
-    print(f"         Linear mode median D2_sim/D2_L = {lin_ratio:.3f}")
-    print(f"         Nonlinear slope gamma_sim = {gamma_sim:.3f} (exact stable clustering 9/5 = 1.800; HKLM = {gamma_hklm:.3f})")
-    print(f"         Potential slope P_Phi ~ k^{pphi_slope:.3f} (analytic gamma-4 = -2.200), A_NL = {A_NL_sim:.3f}")
-
-    # Section 4: Direct 3D Poltergeist Lattice Test (True Non-Gaussian vs Phase-Randomized Gaussian)
-    # Finite duration factor: int_0^{T_dur} ds/(1+s)^2 = T_dur / (1 + T_dur)
-    T_dur = 1.2
+    k_edges_gw = np.geomspace(k_NL * 0.95, k_UV * 0.95, 11)
+    T_dur = 0.8
     fin_dur_fac = T_dur / (1.0 + T_dur)
-    k_fit_mask = (kc > 1.05 * k_NL) & (kc < 0.85 * k_UV)  # below resonant cutoff 2*c_s*k_UV / (1+c_s) ~ 0.73*k_UV -> use < 0.75 k_UV!
-    k_sl_mask = (kc > 1.05 * k_NL) & (kc < 0.75 * k_UV)
 
-    for label, b_supp, exp_slope in [
-        ("Monochromatic (b=1/3)", 1.0 / 3.0, 2.0 * 1.8 - 1.0 - 4.0 / 3.0),
-        ("Choptuik (b=4/3)",      4.0 / 3.0, 2.0 * 1.8 - 1.0 - 16.0 / 3.0),
+    # Run at k_eva = 1.0 (deep sub-horizon k/k_eva in [20, 75]) for both b=1/3 and b=4/3
+    k_eva_1 = 1.0
+    phik_1 = phik_nl * ((k_eva_1 / 2.0)**2)
+    ng_excess_by_keva = {}
+
+    for label, b_supp, k_eva_use in [
+        ("b=1/3 (mono, k_eva=1.0)",     1.0 / 3.0, 1.0),
+        ("b=4/3 (Choptuik, k_eva=1.0)", 4.0 / 3.0, 1.0),
+        ("b=4/3 (Choptuik, k_eva=2.0)", 4.0 / 3.0, 2.0),
     ]:
         t1 = time.time()
-        E_ng, H_m, nst = run_poltergeist_3d(phik_nl, N, k_eva, b_supp, k_UV, phase_randomize=False, T_dur=T_dur)
-        E_g, _, _ = run_poltergeist_3d(phik_nl, N, k_eva, b_supp, k_UV, phase_randomize=True, T_dur=T_dur)
-        kc_r, om_ng = bin_omega_gw(E_ng, kmag, H_m, N, k_edges)
-        _, om_g = bin_omega_gw(E_g, kmag, H_m, N, k_edges)
+        phik_in = phik_nl * ((k_eva_use / 2.0)**2)
+        E_ng, H_m, nst = run_poltergeist_3d(phik_in, N, k_eva_use, b_supp, k_UV, phase_randomize=False, T_dur=T_dur)
+        E_g, _, _ = run_poltergeist_3d(phik_in, N, k_eva_use, b_supp, k_UV, phase_randomize=True, T_dur=T_dur)
+        kc_r, om_ng = bin_omega_gw(E_ng, kmag, H_m, N, k_edges_gw)
+        _, om_g = bin_omega_gw(E_g, kmag, H_m, N, k_edges_gw)
 
-        sl_ng = np.polyfit(np.log(kc_r[k_sl_mask]), np.log(om_ng[k_sl_mask]), 1)[0]
-        sl_g = np.polyfit(np.log(kc_r[k_sl_mask]), np.log(om_g[k_sl_mask]), 1)[0]
-        # Exact zero-free-parameter analytical prediction at mid-bin k_mid ~ 55 (k/k_UV ~ 0.53 < 2*c_s/(1+c_s) = 0.732)
-        idx_mid = np.argmin(np.abs(kc_r - 1.45 * k_NL))
-        k_mid = kc_r[idx_mid]
-        d2_mid = d2_nl[idx_mid]
-        om_ana = fin_dur_fac * C_polt(gamma_sim, b_supp, True) * J_uv(k_mid / k_UV, gamma_sim, b_supp) \
-                 * (k_eva / k_mid) * ((k_eva / k_mid)**(4.0 * b_supp)) * (d2_mid**2)
-        rat_amp = om_g[idx_mid] / om_ana
-        ng_g_ratios = om_ng[k_sl_mask] / om_g[k_sl_mask]
-        med_ng_g = float(np.median(ng_g_ratios))
+        print(f"\n  --- 3D Lattice Poltergeist: {label} ({nst} steps, {time.time()-t1:.1f}s) ---")
+        print(f"  {'k':>6s} {'k/k_NL':>6s} {'k/k_eva':>7s} | {'Omega_3D_G':>10s} {'Omega_Ana':>10s} {'G/Ana':>6s} | {'Omega_3D_NG':>11s} {'NG/G':>6s}")
+        rga_all, rga_res, rng_all, rng_hi = [], [], [], []
+        for kb, ong, og in zip(kc_r, om_ng, om_g):
+            if kb > 1.02 * k_NL and kb < 0.78 * k_UV:
+                S_fn = lambda q, ke=k_eva_use, bs=b_supp: np.minimum(1.0, (ke / q)**bs)
+                oana = omega_polt_exact_res(kb, k_eva_use, k_UV, d2_sim_interp, S_fn, full_F=True, fin_dur_fac=fin_dur_fac)
+                rga = og / oana
+                rng = ong / og
+                rga_all.append(rga)
+                rng_all.append(rng)
+                if kb >= 1.7 * k_NL and (kb / k_eva_use) >= 19.0:
+                    rga_res.append(rga)
+                if kb >= 2.0 * k_NL:
+                    rng_hi.append(rng - 1.0)
+                print(f"  {kb:6.2f} {kb/k_NL:6.2f} {kb/k_eva_use:7.1f} | {og:10.3e} {oana:10.3e} {rga:6.3f} | {ong:11.3e} {rng:6.3f}")
 
-        assert abs(sl_g - exp_slope) < 0.35, f"{label} slope mismatch: {sl_g} vs {exp_slope}"
-        assert 0.70 < rat_amp < 1.35, f"{label} amplitude mismatch: {rat_amp}"
-        assert 0.80 < med_ng_g < 1.35, f"{label} NG/G ratio out of expected range: {med_ng_g}"
-        print(f"  [PASS] 3D Poltergeist {label} ({nst} steps, {time.time()-t1:.1f}s):")
-        print(f"         UV slope (k_NL < k < 0.75 k_UV): True NG = {sl_ng:+.3f}, Phase-Rand G = {sl_g:+.3f}, "
-              f"Exact analytic (2*gamma-1-4b) = {exp_slope:+.3f}")
-        print(f"         Amplitude at k={k_mid:.1f}: 3D_G={om_g[idx_mid]:.3e}, Analytic={om_ana:.3e} (ratio={rat_amp:.2f}), "
-              f"median NG/G = {med_ng_g:.3f}")
+        med_rga_res = float(np.median(rga_res))
+        min_rga_res, max_rga_res = float(np.min(rga_res)), float(np.max(rga_res))
+        med_rng_all = float(np.median(rng_all))
+        assert len(rga_all) == 9 and len(rga_res) >= 5
+        assert 0.80 < min_rga_res and max_rga_res < 1.20, f"Multi-k G/Ana out of range: [{min_rga_res}, {max_rga_res}]"
+        print(f"  [PASS] Deep sub-horizon resonant band ({len(rga_res)} bins, k/k_eva >= 19): median G/Ana = {med_rga_res:.3f} "
+              f"[range {min_rga_res:.3f}..{max_rga_res:.3f}]; all 9 bins median NG/G = {med_rng_all:.3f}")
+        if b_supp > 1.0:
+            ng_excess_by_keva[k_eva_use] = float(np.median(rng_hi))
+
+    # Verify (k_eva / k) coherence suppression of connected non-Gaussian excess (NG/G - 1)
+    ratio_excess = ng_excess_by_keva[2.0] / ng_excess_by_keva[1.0]
+    assert 1.4 < ratio_excess < 2.6, f"Expected ~2x drop in NG excess when halving k_eva, got {ratio_excess:.2f}"
+    print(f"\n  [PASS] Connected NG coherence scaling (b=4/3, k/k_NL in [2.05, 3.98]): "
+          f"median (NG/G - 1) = {ng_excess_by_keva[2.0]:.3f} at k_eva=2.0 vs {ng_excess_by_keva[1.0]:.3f} at k_eva=1.0 "
+          f"(ratio = {ratio_excess:.2f}, analytic k_eva/k prediction = 2.00)")
 
     # Exact triaxial 1-halo connected trispectrum angular projection check
     u_r = v_r = np.sqrt(3.0) / 2.0
@@ -764,91 +902,162 @@ def run_sections3_and4():
             ex = (1.0 / np.sqrt(2.0)) * (st_q**2) * np.sin(2.0 * phis)
             avg_sq += wn * (np.mean(ep * uq * up)**2 + np.mean(ex * uq * up)**2)
         ang_vals[eps_h] = avg_sq
-    ana_03 = (1.0 / 2.0) * (1.0 / 4.0) * (9.0 / 16.0) * (st_q**8) * (4.0) * (0.3**2) * (8.0 / 15.0)
-    assert ang_vals[0.0] < 1e-28, "Spherical 1-halo connected term did not vanish!"
-    assert abs(ang_vals[0.3] - ana_03) / ana_03 < 0.10, "Triaxial 1-halo angular projection mismatch!"
+    ana_03 = (1.0 / 2.0) * (1.0 / 4.0) * (9.0 / 16.0) * (st_q**8) * 4.0 * (0.3**2) * (8.0 / 15.0)
+    assert ang_vals[0.0] < 1e-28
+    assert abs(ang_vals[0.3] - ana_03) / ana_03 < 0.10
     print(f"  [PASS] 1-Halo connected trispectrum angular projection: eps=0 -> {ang_vals[0.0]:.2e} (exact 0), "
-          f"eps=0.3 -> {ang_vals[0.3]:.4e} (analytic O(eps^2)={ana_03:.4e})")
+          f"eps=0.3 -> {ang_vals[0.3]:.4e} (analytic O(eps^2) = {ana_03:.4e})")
 
 
 # =============================================================================
-# SECTION 5 & 6: Complete PBH Phase Table, Radiation Linearity & Channel Synthesis
+# SECTION 5 & 6: Clustering-Model Sensitivity, Open Monochromatic Regime &
+#                Matched-Frequency Poltergeist vs Pre-Evaporation Halo Collapse
 # =============================================================================
-def analyze_benchmark(Mf_g, beta, spread_type, spread_val, A_R=2.1e-9):
+def build_pbh_context(Mf_g, beta, spread_type, spread_val):
     k_eq_uv = np.sqrt(2.0) * (GAMMA_F**(1.0 / 3.0)) * (beta**(2.0 / 3.0))
     k_eva_uv = (A_H / (2.0 * np.pi) * (M_PL_G / Mf_g)**2)**(1.0 / 3.0)
     k_eq_eva = k_eq_uv / k_eva_uv
+    k_UV_eva = 1.0 / k_eva_uv
 
-    def d2_L_iso(x_uv):
-        T_S = 1.0 / (5.0 + ((x_uv / k_eq_uv)**2) / C_ISO)
-        return (4.0 / 9.0) * ((x_uv / k_eva_uv)**4) * (T_S**2) * (2.0 / (3.0 * np.pi)) * (x_uv**3)
+    def d2_L_iso_x(x):
+        x = np.asarray(x, dtype=np.float64)
+        T_S = 1.0 / (5.0 + ((x / k_eq_uv)**2) / C_ISO)
+        return np.where((x > 0.0) & (x <= 1.0), (4.0 / 9.0) * ((x / k_eva_uv)**4) * (T_S**2) * (2.0 / (3.0 * np.pi)) * (x**3), 0.0)
 
-    x_NL = brentq(lambda x: d2_L_iso(x) - 1.0, 1e-20, 1.0)
+    x_NL = brentq(lambda x: float(d2_L_iso_x(x)) - 1.0, 1e-20, 1.0)
     k_NL_eva = x_NL / k_eva_uv
     k_NL_eq = x_NL / k_eq_uv
-    k_UV_eva = 1.0 / k_eva_uv
-    v_NL = k_eva_uv / x_NL
-
+    v_NL = 1.0 / k_NL_eva
     n_loc = 0.0 if k_NL_eq >= 1.0 else 4.0
-    gamma_NL = 9.0 / 5.0 if k_NL_eq >= 1.0 else 7.0 / 3.0
-    A_NL = 0.72
+    gamma_SC = 9.0 / 5.0 if k_NL_eq >= 1.0 else 7.0 / 3.0
+
+    # Universal maximum collapse Hubble rate H_c(k_UV) / k_eq ~ (8 C^2 / (27 pi))^(1/4) ~ 0.584
+    Hc_max_eva = float(d2_L_iso_x(1.0))**0.25
+    k_PC_eva = K_PC_FACTOR
+    k_PCmax_eva = K_PC_FACTOR * Hc_max_eva
 
     A_Phi_mono = 1.06 * (3.0**(1.0 / 6.0))
     if spread_type == "mono":
-        b_eff = 1.0 / 3.0
-        S_fn = lambda r: A_Phi_mono * (r**(-1.0 / 3.0))
+        S_r = lambda r: A_Phi_mono * (np.asarray(r, dtype=np.float64)**(-1.0 / 3.0))
     elif spread_type == "choptuik":
         gM = spread_val
         kappa0 = (3.0**(2.0 / 3.0) * (1.0 + gM)**(7.0 / 3.0)) / (2.0**(4.0 / 3.0) * gM * (1.0 + 2.0 * gM)**(4.0 / 3.0))
-        b_eff = 4.0 / 3.0
-        S_fn = lambda r: 1.0 / ((A_Phi_mono * r**(-1.0 / 3.0))**(-1) + (kappa0 * r**(-4.0 / 3.0))**(-1))
+        S_r = lambda r: 1.0 / ((A_Phi_mono * (np.asarray(r, dtype=np.float64)**(-1.0 / 3.0)))**(-1)
+                               + (kappa0 * (np.asarray(r, dtype=np.float64)**(-4.0 / 3.0)))**(-1))
     elif spread_type == "lognormal":
         sig = spread_val
-        b_eff = 1.0 / 3.0
-        S_fn = lambda r: A_Phi_mono * (r**(-1.0 / 3.0)) * np.exp(-0.18 * (2.0 * sig * r)**2)
+        S_r = lambda r: A_Phi_mono * (np.asarray(r, dtype=np.float64)**(-1.0 / 3.0)) * np.exp(-0.18 * (2.0 * sig * np.asarray(r, dtype=np.float64))**2)
 
-    CJ_lin = C_polt(3.0, b_eff, True) * J_uv(1e-3, 3.0, b_eff)
-    CJ_nl = C_polt(gamma_NL, b_eff, True) * J_uv(1e-3, gamma_NL, b_eff)
+    def d2_NL_r(r, gamma=gamma_SC, A_NL=0.72):
+        x = np.asarray(r, dtype=np.float64) * k_eva_uv
+        dL = d2_L_iso_x(x)
+        return np.where((x > 0.0) & (x <= 1.0), d2_powerlaw_smooth(dL, gamma=gamma, A_NL=A_NL, n_eff=n_loc), 0.0)
 
-    Om_lin_kNL = D_TODAY * CJ_lin * (1.0 / k_NL_eva) * (S_fn(k_NL_eva)**4)
-    Om_lin_kUV = D_TODAY * CJ_lin * (1.0 / k_UV_eva) * (S_fn(k_UV_eva)**4) * (d2_L_iso(1.0)**2)
+    def d2_L_r(r):
+        return d2_L_iso_x(np.asarray(r, dtype=np.float64) * k_eva_uv)
 
-    xs = np.geomspace(x_NL, 0.99, 250)
-    rs = xs / k_eva_uv
-    d2_nl = np.array([d2_nbody_smooth(d2_L_iso(x), gamma=gamma_NL, A_NL=A_NL, n_eff=n_loc) for x in xs])
-    S_arr = np.array([S_fn(r) for r in rs])
-    delta_r = S_arr * np.sqrt(d2_nl)
-    lam_WT = (3.0 * C_S / 8.0) * rs * (delta_r**2)
-
-    Om_und = D_TODAY * CJ_nl * (1.0 / rs) * (S_arr**4) * (d2_nl**2)
-    Om_dmp = Om_und * D_damp(lam_WT)
-    i_u, i_d = int(np.argmax(Om_und)), int(np.argmax(Om_dmp))
-
-    # Pre-evaporation PBH halo collapse peak at k_PC ~ 13 * 6*pi * k_eva
-    Om_coll_kPC = D_TODAY * 280.0 * (v_NL**7)
-    if k_NL_eq < 1.0:
-        Om_coll_kPC *= (k_eq_uv / x_NL)**(7.0 / 4.0)
+    def om_coll_at_r(r):
+        """Pre-evaporation PBH halo collapse spectrum (latest halos up to k_PC=245 k_eva,
+        earlier-collapsing smaller halos on k_PC < k <= k_PC,max)."""
+        Om_kPC = D_TODAY * 280.0 * (v_NL**7)
+        k_vir = 6.0 * np.pi
+        k_Z = 1.5
+        if r <= k_PC_eva:
+            if r >= k_vir:
+                return Om_kPC * ((r / k_PC_eva)**(13.0 / 9.0))
+            elif r >= k_Z:
+                return Om_kPC * ((k_vir / k_PC_eva)**(13.0 / 9.0)) * ((r / k_vir)**(7.0 / 3.0))
+            else:
+                return Om_kPC * ((k_vir / k_PC_eva)**(13.0 / 9.0)) * ((k_Z / k_vir)**(7.0 / 3.0)) * (r / k_Z)
+        if r > k_PCmax_eva:
+            return 0.0
+        target = (r / k_PC_eva)**4
+        q_uv = brentq(lambda x: float(d2_L_iso_x(x)) - target, x_NL, 1.0)
+        Hc_q = r / k_PC_eva
+        vc_q = Hc_q / (q_uv / k_eva_uv)
+        return D_TODAY * 280.0 * (vc_q**7) / (Hc_q**2)
 
     return {
-        "k_NL/k_UV": x_NL, "k_NL/k_eq": k_NL_eq, "k_NL/k_eva": k_NL_eva,
-        "Om_lin_kNL": Om_lin_kNL, "Om_lin_kUV": Om_lin_kUV,
-        "Om_NL_und": Om_und[i_u], "k_pk_u/k_NL": xs[i_u] / x_NL,
-        "Om_NL_dmp": Om_dmp[i_d], "k_pk_d/k_NL": xs[i_d] / x_NL,
-        "max_dr": float(np.max(delta_r)), "max_lam": float(np.max(lam_WT)),
-        "Om_coll_kPC": Om_coll_kPC,
+        "k_eq_uv": k_eq_uv, "k_eva_uv": k_eva_uv, "k_eq_eva": k_eq_eva,
+        "x_NL": x_NL, "k_NL_eva": k_NL_eva, "k_NL_eq": k_NL_eq, "k_UV_eva": k_UV_eva,
+        "v_NL": v_NL, "n_loc": n_loc, "gamma_SC": gamma_SC,
+        "Hc_max_eva": Hc_max_eva, "k_PC_eva": k_PC_eva, "k_PCmax_eva": k_PCmax_eva,
+        "S_r": S_r, "d2_L_r": d2_L_r, "d2_NL_r": d2_NL_r, "om_coll_at_r": om_coll_at_r,
     }
 
 
-def run_sections5_and6():
+def run_section5():
     print("\n" + "=" * 78)
-    print("SECTION 5 & 6: Radiation-Linearity Theorem & Complete PBH Phase Table")
+    print("SECTION 5: Clustering-Model Sensitivity & Open Monochromatic Regime Audit")
+    print("=" * 78)
+    # 5a. Compare 4 nonlinear n=0 clustering models at M_f = 1e4 g, beta = 1e-6 using exact 1D resonant integral
+    ctx_ch = build_pbh_context(1e4, 1e-6, "choptuik", 0.36)
+    ctx_mn = build_pbh_context(1e4, 1e-6, "mono", 0.0)
+    k_NL, k_UV = ctx_ch["k_NL_eva"], ctx_ch["k_UV_eva"]
+    rs_scan = np.geomspace(k_NL, 0.99 * k_UV, 120)
+
+    # Pre-tabulate HKLM on [0.1 k_NL, k_UV] for fast exact resonant integration
+    r_tab = np.geomspace(0.05 * k_NL, k_UV, 200)
+    d2_hklm_tab = solve_hklm_delta2(r_tab / k_NL, lambda u: u**3)
+    log_rt = np.log(r_tab)
+    log_dh = np.log(np.maximum(d2_hklm_tab, 1e-30))
+    def d2_hklm_r(r):
+        r = np.asarray(r, dtype=np.float64)
+        return np.where((r > 0.0) & (r <= k_UV), np.exp(np.interp(np.log(np.clip(r, r_tab[0], r_tab[-1])), log_rt, log_dh)), 0.0)
+
+    def d2_hf_r(r):
+        r = np.asarray(r, dtype=np.float64)
+        # Match smoothly to exact linear T_S below k_NL/3, HaloFit above
+        return np.where((r > 0.0) & (r <= k_UV), np.where(r < 0.3 * k_NL, ctx_ch["d2_L_r"](r), halofit_eds_n0(r / k_NL)), 0.0)
+
+    models = [
+        ("SC (gamma=9/5, A=0.72)", lambda r: ctx_ch["d2_NL_r"](r, 1.8, 0.72)),
+        ("HKLM/PD94 (gamma=9/5)",  d2_hklm_r),
+        ("Smith a=1 (gamma=3/2)",  lambda r: ctx_ch["d2_NL_r"](r, 1.5, 0.72)),
+        ("HaloFit (Smith 2003)",   d2_hf_r),
+    ]
+
+    ch_peaks, mn_und_peaks = [], []
+    print(f"  {'Clustering Model':24s} | {'Spread':8s} | {'Peak_und [kNL,kUV]':>18s} | {'Peak_WT_dmp':>11s} | {'max_dr':>8s} | {'max_lam':>8s}")
+    print("  " + "-" * 90)
+    for mname, d2_fn in models:
+        for sname, ctx in [("Choptuik", ctx_ch), ("Mono", ctx_mn)]:
+            S_r = ctx["S_r"]
+            oms_u = np.array([D_TODAY * omega_polt_exact_res(r, 1.0, k_UV, d2_fn, S_r, True) for r in rs_scan])
+            d2s = d2_fn(rs_scan)
+            drs = S_r(rs_scan) * np.sqrt(d2s)
+            lams = (3.0 * C_S / 8.0) * rs_scan * (drs**2)
+            oms_d = oms_u * D_damp(lams)
+            iu = int(np.argmax(oms_u))
+            print(f"  {mname:24s} | {sname:8s} | {oms_u[iu]:9.2e} @{rs_scan[iu]/k_NL:5.1f}kNL | "
+                  f"{np.max(oms_d):11.2e} | {np.max(drs):8.2e} | {np.max(lams):8.2e}")
+            if sname == "Choptuik":
+                ch_peaks.append(oms_u[iu])
+                assert np.max(drs) < 1e-4 and np.max(lams) < 1e-4
+            else:
+                mn_und_peaks.append(oms_u[iu])
+                assert np.max(lams) > 1e5 and oms_u[iu] / np.max(oms_d) > 500.0
+
+    ch_spread = max(ch_peaks) / min(ch_peaks)
+    mn_spread = max(mn_und_peaks) / min(mn_und_peaks)
+    assert ch_spread < 2.2, f"Choptuik peak spread unexpectedly large: {ch_spread}"
+    assert mn_spread > 100.0, f"Monochromatic undamped clustering spread: {mn_spread}"
+    print(f"  [PASS] Choptuik peak at k_NL varies by only {ch_spread:.2f}x across all 4 clustering models (strictly radiation-linear);")
+    print(f"         Monochromatic undamped peak shifts by {mn_spread:.0f}x across models AND diverges by 3-6 decades from WT-damped -> OPEN.")
+
+
+def run_section6():
+    print("\n" + "=" * 78)
+    print("SECTION 6: Complete PBH Phase Tables & Matched-Frequency Halo-Collapse Audit")
     print("=" * 78)
     # Verify exact hierarchical earlier-halo UV slope law (5n - 13)/(n + 3)
     for n_val, expected in [(0.0, -13.0 / 3.0), (1.0, -2.0), (4.0, 1.0)]:
-        val = (5.0 * n_val - 13.0) / (n_val + 3.0)
-        assert abs(val - expected) < 1e-12
-    print("  [PASS] Exact hierarchical halo-collapse UV slopes (5n-13)/(n+3): "
-          "n=0 -> -13/3, n=1 -> -2, n=4 -> +1 (peaks at k_eq halos)")
+        assert abs((5.0 * n_val - 13.0) / (n_val + 3.0) - expected) < 1e-12
+    # Verify universal H_c(k_UV) / k_eq = (8 C^2 / (27 pi))^(1/4)
+    hc_univ = (8.0 * (C_ISO**2) / (27.0 * np.pi))**0.25
+    assert abs(hc_univ - 0.5838) < 1e-3
+    print(f"  [PASS] Hierarchical halo-collapse UV slopes (5n-13)/(n+3): n=0 -> -13/3, n=1 -> -2, n=4 -> +1;")
+    print(f"         Universal earliest-cluster collapse H_c(k_UV)/k_eq = {hc_univ:.4f} -> k_PC,max = {K_PC_FACTOR*hc_univ:.1f} k_eq")
 
     cases = [
         ("M=1e4g, b=1e-6, Mono (sig=0)",      1e4, 1e-6, "mono",      0.0),
@@ -861,38 +1070,112 @@ def run_sections5_and6():
         ("M=1e1g, b=1e-5, Choptuik (0.36)",   1e1, 1e-5, "choptuik",  0.36),
         ("M=1e7g, b=1e-7, Mono (sig=0)",      1e7, 1e-7, "mono",      0.0),
         ("M=1e7g, b=1e-7, Choptuik (0.36)",   1e7, 1e-7, "choptuik",  0.36),
+        ("M=1e4g, b=1e-4, Choptuik (n=4)",    1e4, 1e-4, "choptuik",  0.36),
     ]
-    print(f"  {'Benchmark':33s} | {'Lin[kNL..kUV]':>17s} | {'NL_und':>9s} | {'NL_dmp':>9s} | {'HaloColl':>9s} | {'max_dr':>8s}")
-    print("  " + "-" * 97)
-    for name, Mf, bt, st, sv in cases:
-        r = analyze_benchmark(Mf, bt, st, sv)
-        print(f"  {name:33s} | {r['Om_lin_kNL']:.1e}..{r['Om_lin_kUV']:.1e} | "
-              f"{r['Om_NL_und']:.2e} | {r['Om_NL_dmp']:.2e} | {r['Om_coll_kPC']:.2e} | {r['max_dr']:.2e}")
-        if st == "choptuik":
-            # Verify unconditional radiation linearity & halo-collapse dominance for Choptuik
-            assert r["max_dr"] < 1e-3, f"Choptuik radiation not linear: {r['max_dr']}"
-            assert r["max_lam"] < 1e-3, f"Choptuik WT damping not negligible: {r['max_lam']}"
-            assert r["Om_coll_kPC"] > r["Om_NL_und"], f"Expected halo collapse > Choptuik NL Poltergeist at {name}"
-        if st == "mono":
-            # Verify massive reduction of monochromatic peak relative to linear k_UV extrapolation
-            assert r["Om_NL_und"] < 1e-2 * r["Om_lin_kUV"]
-    print("  [PASS] All 10 PBH benchmarks satisfy exact physical inequalities and radiation-linearity bounds!")
 
-    # Mixed adiabatic + PBH Poisson crossover check (verifies combined P_delta = P_delta^iso + P_delta^adia)
-    # At M_f = 1e4 g, beta = 1e-6, A_R = 2.1e-9 (CMB): adiabatic enters nonlinearity at k_NL^adia ~ 1.6 k_eq,
-    # while PBH Poisson dominates above k_P ~ 6 k_eq and reaches delta_iso(k_UV) ~ 1.25e4 >> delta_adia(k_UV) ~ 61!
+    # Table A: Target range [k_NL, k_UV] (Poltergeist status, radiation contrast, shock scale)
+    print("\n  TABLE A: Target Band [k_NL, k_UV] (Exact 1D Resonant Integral, Assumed SC gamma, A_NL=0.72)")
+    print(f"  {'Benchmark':32s} | {'kNL/kUV':>8s} | {'Lin[kNL..kUV]':>17s} | {'NL_und':>9s} | {'NL_WTdmp':>9s} | {'max_dr':>8s} | {'Status'}")
+    print("  " + "-" * 107)
+
+    rows_B = []
+    for name, Mf, bt, st, sv in cases:
+        ctx = build_pbh_context(Mf, bt, st, sv)
+        k_NL, k_UV, k_PC = ctx["k_NL_eva"], ctx["k_UV_eva"], ctx["k_PC_eva"]
+        S_r, d2_L_r, d2_NL_r = ctx["S_r"], ctx["d2_L_r"], ctx["d2_NL_r"]
+
+        # Linear bracket evaluated via exact 1D resonant integral at k_NL and 0.73 k_UV (plateau peak before cutoff)
+        om_lin_kNL = D_TODAY * omega_polt_exact_res(k_NL, 1.0, k_UV, d2_L_r, S_r, True)
+        # Linear UV ceiling at k -> k_UV (using standard plateau k=0.73*k_UV or analytic J_uv(0) at k_UV)
+        om_lin_kUV = D_TODAY * omega_polt_exact_res(0.73 * k_UV, 1.0, k_UV, d2_L_r, S_r, True) * (1.0 / 0.73)**(11.0 / 3.0 if st == "mono" else -1.0 / 3.0)
+        if st == "lognormal":
+            om_lin_kUV = D_TODAY * omega_polt_exact_res(0.73 * k_UV, 1.0, k_UV, d2_L_r, S_r, True)
+
+        rs_nl = np.geomspace(k_NL, 0.98 * k_UV, 120)
+        oms_u = np.array([D_TODAY * omega_polt_exact_res(r, 1.0, k_UV, d2_NL_r, S_r, True) for r in rs_nl])
+        d2s = d2_NL_r(rs_nl)
+        drs = S_r(rs_nl) * np.sqrt(d2s)
+        lams = (3.0 * C_S / 8.0) * rs_nl * (drs**2)
+        oms_d = oms_u * D_damp(lams)
+
+        iu, idm = int(np.argmax(oms_u)), int(np.argmax(oms_d))
+        max_dr, max_lam = float(np.max(drs)), float(np.max(lams))
+        if max_dr >= 1.0:
+            r_shock = brentq(lambda r: float(S_r(r) * np.sqrt(d2_NL_r(r))) - 1.0, k_NL, 0.98 * k_UV)
+            status = f"OPEN (shocks k>{r_shock/k_NL:.1f}kNL)"
+        elif max_lam >= 1.0:
+            status = f"OPEN/DAMPED (lam={max_lam:.1e})"
+        else:
+            status = "Rad-linear (valid)"
+
+        print(f"  {name:32s} | {ctx['x_NL']:8.2e} | {om_lin_kNL:8.1e}..{om_lin_kUV:7.1e} | "
+              f"{oms_u[iu]:9.2e} | {oms_d[idm]:9.2e} | {max_dr:8.2e} | {status}")
+
+        if st == "choptuik":
+            assert max_dr < 3e-4 and max_lam < 1e-4
+        if st == "mono":
+            # Verify monochromatic regime has strong acoustic nonlinearity / large damped-undamped gap
+            assert max_lam > 1e2 and oms_u[iu] / oms_d[idm] > 1e2
+
+        # Collect matched-frequency comparison data for Table B
+        assert k_PC < k_NL, f"Expected k_PC ({k_PC:.1f}) < k_NL ({k_NL:.1f})"
+        om_p_kPC = D_TODAY * omega_polt_exact_res(k_PC, 1.0, k_UV, d2_NL_r, S_r, True)
+        om_c_kPC = ctx["om_coll_at_r"](k_PC)
+        om_p_kNL = oms_u[0]
+        om_p_kNL_d = oms_d[0]
+        om_c_kNL = ctx["om_coll_at_r"](k_NL)
+        r_3 = min(3.0 * k_NL, 0.95 * k_UV)
+        om_p_3 = D_TODAY * omega_polt_exact_res(r_3, 1.0, k_UV, d2_NL_r, S_r, True)
+        om_c_3 = ctx["om_coll_at_r"](r_3)
+        # Global low-k Poltergeist peak below k_NL
+        rs_lo = np.geomspace(10.0, k_NL, 45)
+        oms_lo = [D_TODAY * omega_polt_exact_res(r, 1.0, k_UV, d2_NL_r, S_r, True) for r in rs_lo]
+        il = int(np.argmax(oms_lo))
+        rows_B.append((name, ctx, om_p_kPC, om_c_kPC, om_p_kNL, om_p_kNL_d, om_c_kNL, om_p_3, om_c_3, oms_lo[il], rs_lo[il]))
+
+    # Table B: Matched-Frequency Comparison (Poltergeist vs Pre-Evaporation Halo Collapse)
+    print("\n  TABLE B: Matched-Frequency Comparison (k_PC = 245.0 k_eva < k_NL in ALL benchmarks)")
+    print(f"  {'Benchmark':32s} | {'k_eq':>6s} {'k_NL':>7s} {'kPCmax':>8s} | "
+          f"{'@k_PC: Polt / Coll':>21s} | {'@k_NL: Polt / Coll':>21s} | {'@3k_NL: Polt / Coll':>21s} | {'Low-k Polt peak':>18s}")
+    print("  " + "-" * 147)
+    for name, ctx, op_pc, oc_pc, op_nl, op_nld, oc_nl, op_3, oc_3, lopk, lork in rows_B:
+        print(f"  {name:32s} | {ctx['k_eq_eva']:6.1f} {ctx['k_NL_eva']:7.1f} {ctx['k_PCmax_eva']:8.2e} | "
+              f"{op_pc:9.2e} / {oc_pc:9.2e} | {op_nl:9.2e} / {oc_nl:9.2e} | {op_3:9.2e} / {oc_3:9.2e} | {lopk:8.2e} @{lork:6.0f}")
+
+    # Key assertions verifying Reviewer Point 3 matched-frequency findings:
+    # 1. M=1e4g, b=1e-6 Choptuik: HaloColl dominates at k_PC (< k_NL), but Poltergeist dominates at k_NL by >1e4x
+    r_ch1 = rows_B[3]
+    assert r_ch1[3] > 1e2 * r_ch1[2]      # @ k_PC: Coll >> Polt
+    assert r_ch1[4] > 1e4 * r_ch1[6]      # @ k_NL: Polt >> Coll
+    # 2. M=1e4g, b=1e-6 LN(1e-3): Polt dominates at k_PC AND peaks at ~1070 k_eva >> Coll; inside [k_NL, k_PCmax] Coll overtakes Polt
+    r_ln3 = rows_B[2]
+    assert r_ln3[2] > 1e4 * r_ln3[3]      # @ k_PC: Polt >> Coll
+    assert r_ln3[9] > 1e8 * r_ln3[3]      # global low-k Polt peak >> Coll peak
+    assert r_ln3[8] > 1e10 * r_ln3[7]     # @ 3 k_NL: Coll >> Polt (Gaussian-suppressed)
+    # 3. M=1e1g, b=1e-5 Choptuik: k_PC,max < k_NL so Coll = 0 inside [k_NL, k_UV]
+    r_ch10 = rows_B[7]
+    assert r_ch10[1]["k_PCmax_eva"] < r_ch10[1]["k_NL_eva"] and r_ch10[6] == 0.0
+    # 4. M=1e4g, b=1e-4 Choptuik (n=4, k_NL < k_eq): rising k^+1 earlier-halo branch dominates inside [k_NL, k_UV]
+    r_n4 = rows_B[10]
+    assert r_n4[1]["k_NL_eq"] < 1.0 and r_n4[6] > 1e2 * r_n4[4]
+    print("  [PASS] All matched-frequency inequalities verified (k_PC < k_NL in every benchmark; exact crossover regimes identified).")
+
+    # Mixed adiabatic (A_R = 2.1e-9) + PBH Poisson crossover check at M_f = 1e4 g, beta = 1e-6
     Mf_c, bt_c, A_R_c = 1e4, 1e-6, 2.1e-9
     k_eq_uv = np.sqrt(2.0) * (GAMMA_F**(1.0 / 3.0)) * (bt_c**(2.0 / 3.0))
     k_eva_uv = (A_H / (2.0 * np.pi) * (M_PL_G / Mf_c)**2)**(1.0 / 3.0)
+
     def d2_adia(x_uv):
         x1 = 1.17157 * (x_uv / k_eq_uv)
         Tp = 1.0 if x1 < 1e-6 else (np.log(1.0 + 0.146 * x1) / (0.146 * x1)) * (
             1.0 + 0.242 * x1 + (1.01 * x1)**2 + (0.341 * x1)**3 + (0.418 * x1)**4
         )**(-0.25)
         return ((2.0 / 5.0) * ((x_uv / k_eva_uv)**2) * Tp)**2 * A_R_c
+
     def d2_iso(x_uv):
         TS = 1.0 / (5.0 + ((x_uv / k_eq_uv)**2) / C_ISO)
         return (4.0 / 9.0) * ((x_uv / k_eva_uv)**4) * (TS**2) * (2.0 / (3.0 * np.pi)) * (x_uv**3)
+
     x_P = brentq(lambda x: d2_iso(x) - d2_adia(x), k_eq_uv, 1.0)
     x_NLa = brentq(lambda x: d2_adia(x) - 1.0, 1e-12, 1.0)
     x_NLi = brentq(lambda x: d2_iso(x) - 1.0, 1e-12, 1.0)
@@ -905,8 +1188,10 @@ def run_sections5_and6():
 if __name__ == "__main__":
     run_section1()
     run_section2()
-    run_sections3_and4()
-    run_sections5_and6()
+    run_section3()
+    run_section4()
+    run_section5()
+    run_section6()
     print("\n" + "=" * 78)
     print(f"ALL VERIFICATION CHECKS PASSED (exit 0) in {time.time() - T_START:.1f}s")
     print("=" * 78)

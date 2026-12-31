@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """
-Standalone verification script for PC-003188 (PC-3188):
+Standalone verification script for PC-003188 (PC-3188, Issue #14925 revision):
 Faint-end luminosity function, completeness-corrected rate bounds,
-turnover/cutoff hypothesis tests, gap-transient rate crossover & separability,
-and ECSN progenitor mass-window constraints for local core-collapse supernovae.
+Paper III <-> Paper I catalog cross-match and SN 2023usp (k=0 vs k=1) sensitivity,
+turnover/cutoff hypothesis tests, gap-transient rate crossover & strictly
+like-for-like H-alpha emission FWHM separability, and ECSN progenitor
+mass-window constraints for local core-collapse supernovae.
 
 Dependencies: Python 3 stdlib, numpy, scipy ONLY. Zero external files, zero network.
 """
@@ -13,7 +15,66 @@ import time
 import numpy as np
 from scipy import optimize, stats
 
-# Extracted directly from Das et al. (2025, arXiv:2502.19493, Zenodo DOI:10.5281/zenodo.14538857)
+# Extracted directly from Das et al. (2025, Paper I, arXiv:2502.19493, Zenodo DOI:10.5281/zenodo.14538857)
+# Exact ZTF names for all 330 SNe in zenodo_metasample.csv (row-aligned with ZTF_CLU_330)
+ZTF_CLU_330_NAMES = [
+    'ZTF18aaegvyd', 'ZTF18aaqkywr', 'ZTF18aaqpowv', 'ZTF18aaszvfn', 'ZTF18aawgrxz', 'ZTF18aaxzlmy',
+    'ZTF18abbpxik', 'ZTF18abbpyvk', 'ZTF18abcpmwh', 'ZTF18abdbysy', 'ZTF18abdfwcy', 'ZTF18abdjmfh',
+    'ZTF18abjkryl', 'ZTF18abjndhh', 'ZTF18abjovdz', 'ZTF18abklbam', 'ZTF18abmdpwe', 'ZTF18abnxfve',
+    'ZTF18abokyfk', 'ZTF18abrpkdw', 'ZTF18abrzbtb', 'ZTF18abvmlow', 'ZTF18abvvmdf', 'ZTF18abwisaz',
+    'ZTF18abxbmcl', 'ZTF18abzrgim', 'ZTF18acbvhit', 'ZTF18aceqrcy', 'ZTF18acrflch', 'ZTF18acrkaks',
+    'ZTF18acrtvmm', 'ZTF18acsxkov', 'ZTF18acurdnh', 'ZTF18acurqaw', 'ZTF18acyybvg', 'ZTF18adachwf',
+    'ZTF18adazblo', 'ZTF18adbclkd', 'ZTF19aaabzpt', 'ZTF19aadnxnl', 'ZTF19aadnxog', 'ZTF19aailepg',
+    'ZTF19aajwkbb', 'ZTF19aaklqoi', 'ZTF19aakpxfm', 'ZTF19aalycsv', 'ZTF19aamftfu', 'ZTF19aamwhat',
+    'ZTF19aanfnvl', 'ZTF19aanhhal', 'ZTF19aaniore', 'ZTF19aanqzle', 'ZTF19aanrrqu', 'ZTF19aapafit',
+    'ZTF19aapafqd', 'ZTF19aaqxosb', 'ZTF19aarjfqe', 'ZTF19aarykkb', 'ZTF19aatmadu', 'ZTF19aauishy',
+    'ZTF19aavrcew', 'ZTF19aavtcjs', 'ZTF19aawgxdn', 'ZTF19aaykqsk', 'ZTF19aayrosj', 'ZTF19aazudta',
+    'ZTF19aazyvub', 'ZTF19abaamsd', 'ZTF19abajxet', 'ZTF19abalqkq', 'ZTF19abbnamr', 'ZTF19abbwfgp',
+    'ZTF19abctzkc', 'ZTF19abejaiy', 'ZTF19abjrjdw', 'ZTF19abjsmmv', 'ZTF19ablfoqa', 'ZTF19abllxfy',
+    'ZTF19abpyqog', 'ZTF19abqhobb', 'ZTF19abqrhvt', 'ZTF19abqrhvy', 'ZTF19abrnjwi', 'ZTF19abwztsb',
+    'ZTF19abzmoov', 'ZTF19acalxgp', 'ZTF19acblhxc', 'ZTF19acbpqlh', 'ZTF19acbwejj', 'ZTF19acewuwn',
+    'ZTF19acftfav', 'ZTF19acgbkzr', 'ZTF19acgzwbm', 'ZTF19aclobbu', 'ZTF19acnphay', 'ZTF19acrcxri',
+    'ZTF19acryurj', 'ZTF19actnwtn', 'ZTF19actnyae', 'ZTF19acvtrxj', 'ZTF19acwrrvg', 'ZTF19acxgwvo',
+    'ZTF19acyjjni', 'ZTF19acykzsk', 'ZTF19acytcsg', 'ZTF19adakmbh', 'ZTF20aarenrz', 'ZTF21aaabwem',
+    'ZTF21aaagypx', 'ZTF21aabfwwl', 'ZTF21aabygea', 'ZTF21aaeoqxf', 'ZTF21aaeqwov', 'ZTF21aafepon',
+    'ZTF21aafkwtk', 'ZTF21aagtqna', 'ZTF21aahgspm', 'ZTF21aaipypa', 'ZTF21aakvroo', 'ZTF21aaluqkp',
+    'ZTF21aalxurx', 'ZTF21aanjvng', 'ZTF21aantsla', 'ZTF21aanzcuj', 'ZTF21aaobkmg', 'ZTF21aapkcmr',
+    'ZTF21aapliyn', 'ZTF21aaqgmjt', 'ZTF21aaqjmps', 'ZTF21aaqldsj', 'ZTF21aaqugxm', 'ZTF21aaqyifh',
+    'ZTF21aaqyuun', 'ZTF21aardvtn', 'ZTF21aasksnl', 'ZTF21aavhnpk', 'ZTF21aaxtzzj', 'ZTF21aazhegf',
+    'ZTF21abbomrf', 'ZTF21abcacpa', 'ZTF21abcmzvk', 'ZTF21abcpbqd', 'ZTF21abfiuqf', 'ZTF21abfjaxa',
+    'ZTF21abfjdev', 'ZTF21abfoytp', 'ZTF21abgilzj', 'ZTF21abglcxm', 'ZTF21abhhrpj', 'ZTF21abiblpl',
+    'ZTF21abioeyq', 'ZTF21abjcjmc', 'ZTF21abjcliz', 'ZTF21abkajar', 'ZTF21ablvzhp', 'ZTF21abnlhxs',
+    'ZTF21abnudtb', 'ZTF21abouuat', 'ZTF21abrluay', 'ZTF21abtephz', 'ZTF21abvcxel', 'ZTF21abvcxid',
+    'ZTF21acafqtj', 'ZTF21accdiqz', 'ZTF21acceboj', 'ZTF21accwcrh', 'ZTF21acdcxaf', 'ZTF21acdezwk',
+    'ZTF21acdoyqt', 'ZTF21acelnth', 'ZTF21acfajbc', 'ZTF21acgpjbx', 'ZTF21acgqhru', 'ZTF21acgrrnl',
+    'ZTF21acgunkr', 'ZTF21achkqhi', 'ZTF21achpqlr', 'ZTF21aciiaio', 'ZTF21acissla', 'ZTF21acjglei',
+    'ZTF21ackrkqq', 'ZTF21aclmgzk', 'ZTF21acpqqgu', 'ZTF21acqxomi', 'ZTF22aaacxkp', 'ZTF22aaahubo',
+    'ZTF22aaaowlo', 'ZTF22aaevwec', 'ZTF22aafsqud', 'ZTF22aagvgwl', 'ZTF22aahhgjh', 'ZTF22aahyqkz',
+    'ZTF22aaijrci', 'ZTF22aajipum', 'ZTF22aajutqu', 'ZTF22aajuufc', 'ZTF22aakdbia', 'ZTF22aakdqqg',
+    'ZTF22aanrqje', 'ZTF22aaolwsd', 'ZTF22aapargp', 'ZTF22aarskhm', 'ZTF22aarycqo', 'ZTF22aaslyzf',
+    'ZTF22aasojye', 'ZTF22aativsd', 'ZTF22aatpwfw', 'ZTF22aattfmb', 'ZTF22aaudjgc', 'ZTF22aavbfhz',
+    'ZTF22aavobvq', 'ZTF22aaxzzoc', 'ZTF22aaywnyg', 'ZTF22aazmrpx', 'ZTF22abadzpo', 'ZTF22abbecow',
+    'ZTF22abfavpu', 'ZTF22abfwxtr', 'ZTF22abfxkdm', 'ZTF22abgwgsv', 'ZTF22abhsxph', 'ZTF22abitour',
+    'ZTF22abkbjsb', 'ZTF22abkhrkd', 'ZTF22ablnrcv', 'ZTF22abmsaxp', 'ZTF22abnujbv', 'ZTF22abpxxil',
+    'ZTF22abrexqa', 'ZTF22absqhkw', 'ZTF22abssiet', 'ZTF22abtcsyd', 'ZTF22abtspsw', 'ZTF22abulusd',
+    'ZTF22abvaetz', 'ZTF22abxomzd', 'ZTF22abyivoq', 'ZTF22abyivxh', 'ZTF22abyohff', 'ZTF22abyokkf',
+    'ZTF22abzdzek', 'ZTF22abzqwmp', 'ZTF22acahbko', 'ZTF23aaaatjn', 'ZTF23aaaigqy', 'ZTF23aaarmtb',
+    'ZTF23aaavxye', 'ZTF23aaazdla', 'ZTF23aabngtm', 'ZTF23aabtmzm', 'ZTF23aacdlsh', 'ZTF23aacjetk',
+    'ZTF23aackdba', 'ZTF23aackjhs', 'ZTF23aaflnok', 'ZTF23aafumlg', 'ZTF23aagkajy', 'ZTF23aagkutf',
+    'ZTF23aagqyym', 'ZTF23aahqvtz', 'ZTF23aaiecnn', 'ZTF23aailjjs', 'ZTF23aaitpjv', 'ZTF23aajrmfh',
+    'ZTF23aajsjon', 'ZTF23aakirso', 'ZTF23aamfqxc', 'ZTF23aamqycj', 'ZTF23aamzlzc', 'ZTF23aanymcl',
+    'ZTF23aanzmoz', 'ZTF23aaomzth', 'ZTF23aaphnyz', 'ZTF23aaqknaw', 'ZTF23aaqtckr', 'ZTF23aaqwpio',
+    'ZTF23aasbvab', 'ZTF23aasrcyv', 'ZTF23aasyvbf', 'ZTF23aaxadel', 'ZTF23aazprcc', 'ZTF23abadrow',
+    'ZTF23abascqa', 'ZTF23abaxtlq', 'ZTF23abbsxzs', 'ZTF23abbtkrv', 'ZTF23aberpzw', 'ZTF23abhruov',
+    'ZTF23abhyroo', 'ZTF23abhzfww', 'ZTF23abiewbt', 'ZTF23abjwgre', 'ZTF23abkhajf', 'ZTF23abmoxlu',
+    'ZTF23abndgbw', 'ZTF23abnogui', 'ZTF23abonlit', 'ZTF23abphqjk', 'ZTF23abqwald', 'ZTF23absdcgi',
+    'ZTF23abvommm', 'ZTF24aaabbse', 'ZTF24aaarlvj', 'ZTF24aaasazz', 'ZTF24aabppgn', 'ZTF24aabpzuz',
+    'ZTF24aabsmvc', 'ZTF24aadkwni', 'ZTF24aaejehf', 'ZTF24aaejjps', 'ZTF24aaejvcx', 'ZTF24aaemydm',
+    'ZTF24aafqzur', 'ZTF24aagiwoi', 'ZTF24aagupsf', 'ZTF24aahalmb', 'ZTF24aahewml', 'ZTF24aahgmyj',
+    'ZTF24aahmgck', 'ZTF24aahwfsa', 'ZTF24aajxppf', 'ZTF24aakzive', 'ZTF24aalceob', 'ZTF24aamzqsv',
+    'ZTF24aaozxhx', 'ZTF24aaplfjd', 'ZTF24aarajmv', 'ZTF24aarvbxj', 'ZTF24aasktmr', 'ZTF24aatifzm',
+]
+
 # 330 ZTF CLU Type IIP SNe: (peakr [M_raw], peakrhost [M_int], peakr_app [m_obs], peakrmjd)
 ZTF_CLU_330 = [
     (-17.03, -17.03, 18.0954, 58617.23), (-16.77, -16.77, 18.9818, 59686.36), (-17.42, -17.42, 18.4171, 60458.22),
@@ -128,6 +189,39 @@ ZTF_CLU_330 = [
     (-17.56, -17.56, 17.1646, 60483.4), (-17.19, -17.19, 17.9794, 60497.35), (-16.83, -16.83, 18.9133, 60506.33),
 ]
 
+# Complete Paper III ZTF sample (Das et al. 2026, arXiv:2605.18960, Tables 1, 6, 8)
+# Cross-matched against Paper I 330-SN catalog, Paper II Zenodo, ZTF BTS Explorer, ALeRCE, NED, AstroNotes.
+# Fields: (ztf_id, iau_name, p3_group, p3_Mr, has_plat_dur_t8, disc_date, ztf1st_date, alerce_r_n, alerce_r_min, excl_reason)
+PAPER3_ZTF_CROSSMATCH = [
+    # 19 ZTF LLIIP SNe (Paper III Table 1 / ZTF_LLIIP_table.tex)
+    ("ZTF22aakdbia", "SN 2022jzc",  "LLIIP",  None,   False, "2022-05-16", "2022-05-16", 20, 17.31, "IN_PAPER_I (M_int=-14.91; omitted from P3 Table 8)"),
+    ("ZTF22abssiet", "SN 2022zmb",  "LLIIP", -15.72,  True,  "2022-11-04", "2022-11-04", 16, 18.29, "IN_PAPER_I (M_int=-15.72)"),
+    ("ZTF22abtjefa", "SN 2022aaad", "LLIIP", -15.06,  True,  "2022-11-12", "2022-11-12", 56, 15.21, "EXCL_NON_CLU_HOST (anonymous host, z~0.01; commented out in P1 Table B1)"),
+    ("ZTF22abvaetz", "SN 2022aang", "LLIIP", -15.44,  False, "2022-11-18", "2022-11-18", 14, 18.78, "IN_PAPER_I (M_int=-15.44)"),
+    ("ZTF22abyivoq", "SN 2022acko", "LLIIP", -15.83,  True,  "2022-12-09", "2022-12-09", 43, 16.06, "IN_PAPER_I (M_int=-15.83)"),
+    ("ZTF23aabksje", "SN 2023azx",  "LLIIP", -15.56,  False, "2023-01-28", "2023-03-13", 19, 18.05, "EXCL_STEP3_RISE_AND_HOST (ZTF 1st det +44d post-ATLAS, 0 pre-nondets; no named host)"),
+    ("ZTF23aackjhs", "SN 2023bvj",  "LLIIP", -14.88,  True,  "2023-02-17", "2023-02-17", 19, 16.97, "IN_PAPER_I (M_int=-14.88; faintest in P1; mislabeled SN 1995al in P1 Table 2)"),
+    ("ZTF23aanxrjm", "SN 2023kmk",  "LLIIP", -15.02,  False, "2023-06-13", "2023-06-15", 43, 17.59, "EXCL_NON_CLU_HOST_AND_GAP (no named host, z~0.01; 138d seasonal gap; no P3 plateau)"),
+    ("ZTF23aaquhaz", "SN 2023mpz",  "LLIIP", -17.53,  False, "2023-07-09", "2023-07-09", 48, 17.38, "EXCL_NON_CLU_HOST_AND_LUM (anonymous GALEXASC host; P3 Table 8 lists bright Mr=-17.53)"),
+    ("ZTF23abgmhgw", "SN 2023vci",  "LLIIP", -15.69,  False, "2023-09-24", "2023-09-24", 10, 20.03, "EXCL_STEP2_MAG (m_r,min=20.03 > 20 mag; disc 20.2; no P3 plateau or named host)"),
+    ("ZTF23abnogui", "SN 2023wcr",  "LLIIP", -15.58,  True,  "2023-11-01", "2023-11-01", 46, 16.07, "IN_PAPER_I (M_int=-15.58)"),
+    ("ZTF23abpbuha", "SN 2023usp",  "LLIIP", -14.26,  False, "2023-10-03", "2023-11-03",  3, 18.26, "EXCL_STEP3_CONJUNCTION (solar conjunction, AstroNote 2023-270; ZTF +31d post-Gaia, 3 r alerts; no P3 plateau; k=1 sensitivity tested)"),
+    ("ZTF23absscow", "SN 2023ywa",  "LLIIP", -15.91,  False, "2023-12-03", "2023-12-11", 17, 18.05, "EXCL_NON_CLU_HOST_AND_GAP (anonymous host; sparse early plateau; no P3 plateau)"),
+    ("ZTF24aaasazz", "SN 2024ov",   "LLIIP", -16.03,  False, "2024-01-07", "2024-01-07", 13, 19.05, "IN_PAPER_I (M_int=-16.03; brighter than -16.0)"),
+    ("ZTF24aabppgn", "SN 2024wp",   "LLIIP", -15.52,  True,  "2024-01-16", "2024-01-16",  9, 18.52, "IN_PAPER_I (M_int=-15.52)"),
+    ("ZTF24aaejecr", "SN 2024btj",  "LLIIP", -16.02,  True,  "2024-02-05", "2024-02-12",  0, None,  "EXCL_NO_R_ALERTS_AND_LUM (0 public ZTF r alerts, 38 g-only; Mr=-16.02 < -16.0)"),
+    ("ZTF24aaezido", "SN 2024cro",  "LLIIP", -14.98,  False, "2024-01-16", "2024-04-03",  3, 20.04, "EXCL_STEP2_STEP3_DATE (PS1 disc 20.5; ZTF 1st alert Apr 3 > Apr 1 at r=20.04, 3 r alerts)"),
+    ("ZTF24aaplfjd", "SN 2024jxm",  "LLIIP", -16.00,  True,  "2024-05-30", "2024-05-30", 35, 18.41, "IN_PAPER_I (M_int=-16.00; 1st det 2024-05-30)"),
+    ("ZTF24abtczty", "SN 2024abfl", "LLIIP", -14.13,  True,  "2024-11-15", "2024-11-14",  0, None,  "EXCL_POST_WINDOW (ZTF forced-phot 1st det Nov 14 2024, 7.5 mo after P1 stated Apr 2024 cutoff)"),
+    # 6 Brighter ZTF Type IIP SNe (Paper III Table 6 / ZTF_bright_table.tex)
+    ("ZTF19abqhobb", "SN 2019nvm",  "Bright", -17.59, False, "2019-08-19", "2019-08-19", 30, 16.97, "IN_PAPER_I (M_int=-17.59)"),
+    ("ZTF20aaynrrh", "SN 2020jfo",  "Bright", -17.48, False, "2020-05-06", "2020-05-06", 50, 14.44, "EXCL_2020_WINDOW (2020 excluded by Paper I; CLU inactive)"),
+    ("ZTF20abotkfn", "SN 2020qmp",  "Bright", -17.10, False, "2020-10-31", "2020-10-31", 80, 14.17, "EXCL_2020_WINDOW (2020 excluded by Paper I; CLU inactive)"),
+    ("ZTF21abouuat", "SN 2021ucg",  "Bright", -17.56, True,  "2021-07-26", "2021-07-26", 30, 16.87, "IN_PAPER_I (M_int=-17.56)"),
+    ("ZTF23absdcgi", "SN 2023zcu",  "Bright", -16.73, False, "2023-12-08", "2023-12-08", 30, 15.45, "IN_PAPER_I (M_int=-16.73)"),
+    ("ZTF23abvgvab", "SN 2023abim", "Bright", -17.12, False, "2023-12-25", "2023-12-27", 18, 17.61, "EXCL_NON_CLU_HOST_AND_PLAT (anonymous host z~0.01; BTS dur >29.2d; no P3 plateau)"),
+]
+
 # Extracted directly from Das et al. (2026, Paper III, arXiv:2605.18960, ECSN diagnostic & model score tables)
 # Each row: (SN_name, phase_days, (HeI7065, MgI4571, CI8727, OI7774, OI8447, CaII_OI, NiII_FeII), published_ECSN_score)
 # Coding: +1 = ecsnAgree, -1 = ecsnDisagree, 0 = ecsnMaybe
@@ -192,17 +286,64 @@ PAPER3_MODEL_ECSN = [
     ('9 Msun RSG', 600, (0, -1, -1, 0, -1, 0, 1), -0.26),
 ]
 
-# Per-SN median nebular H-alpha FWHM [km/s] for 18 ZTF LLIIP SNe (Das et al. 2026, Appendix master_obs_ZAMS_plateau_table)
-LLIIP_NEB_VHA = [962.0, 1195.5, 1605.2, 1613.4, 1742.2, 1804.4, 1952.9, 2115.4, 2154.8, 2298.6, 2320.1, 2364.4, 2446.9, 2476.2, 2570.9, 3230.5, 4567.1, 5104.8]
+# STRICTLY LIKE-FOR-LIKE H-alpha EMISSION FWHM datasets (all in emission FWHM [km/s]):
+# NOTE: Paper II photospheric P-Cygni absorption-minimum velocities are NOT emission FWHM
+# and are intentionally excluded from ROC AUC comparisons against gap-transient emission FWHM.
+C_KMS = 299792.458
+LAM_HA = 6562.8
 
-# Per-SN median photospheric H-alpha velocity [km/s] for 11 ZTF LLIIP SNe (Das et al. 2025, Paper II, arXiv:2506.20068)
-LLIIP_PHOT_VHA = [2130.0, 3090.0, 3715.0, 4170.0, 4260.0, 4290.0, 4540.0, 4550.0, 5040.0, 5055.0, 5150.0]
+# Paper III Table 8 (master_obs_ZAMS_plateau_table.tex): nebular H I 6563 emission FWHM [Angstrom]
+# Format: (ztf_id, iau_name, M_r_peak, clean_flag, [epoch_fwhm_Angstrom])
+# clean_flag=False for ZTF23aaquhaz (Table 8 lists bright Mr=-17.53) and ZTF24aaezido (99.98 A without err, fit cap)
+PAPER3_NEB_HA_FWHM_A = [
+    ("ZTF22abssiet", "SN 2022zmb",  -15.72, True,  [55.71, 52.70]),
+    ("ZTF22abtjefa", "SN 2022aaad", -15.06, True,  [65.21, 62.72, 61.42, 56.43, 50.70, 47.08, 47.30, 44.48]),
+    ("ZTF22abvaetz", "SN 2022aang", -15.44, True,  [39.50]),
+    ("ZTF22abyivoq", "SN 2022acko", -15.83, True,  [56.56, 54.80, 51.76, 49.25, 48.18]),
+    ("ZTF23aabksje", "SN 2023azx",  -15.56, True,  [50.05, 35.45]),
+    ("ZTF23aackjhs", "SN 2023bvj",  -14.88, True,  [26.17]),
+    ("ZTF23aanxrjm", "SN 2023kmk",  -15.02, True,  [50.98, 56.54, 43.36, 36.01]),
+    ("ZTF23aaquhaz", "SN 2023mpz",  -17.53, False, [113.78, 109.72]),
+    ("ZTF23abgmhgw", "SN 2023vci",  -15.69, True,  [39.21, 37.07]),
+    ("ZTF23abnogui", "SN 2023wcr",  -15.58, True,  [76.82, 77.43, 70.72, 66.70, 63.03]),
+    ("ZTF23abpbuha", "SN 2023usp",  -14.26, True,  [35.32]),
+    ("ZTF23absscow", "SN 2023ywa",  -15.91, True,  [56.28]),
+    ("ZTF24aaasazz", "SN 2024ov",   -16.03, True,  [52.38, 40.24]),
+    ("ZTF24aabppgn", "SN 2024wp",   -15.52, True,  [35.14]),
+    ("ZTF24aaejecr", "SN 2024btj",  -16.02, True,  [57.39, 50.32, 48.12]),
+    ("ZTF24aaezido", "SN 2024cro",  -14.98, False, [99.98]),
+    ("ZTF24aaplfjd", "SN 2024jxm",  -16.00, True,  [56.30, 50.79, 47.74]),
+    ("ZTF24abtczty", "SN 2024abfl", -14.13, True,  [35.33, 21.06, 20.36]),
+]
 
-# Maximum H-alpha FWHM [km/s] for ZTF CLU gap transients (Karambelkar et al. 2023, arXiv:2211.05141, Table 1 & Table 4)
-KARAM_LRN_VHA  = [130.0, 300.0, 500.0, 500.0, 500.0, 500.0, 700.0]
-KARAM_ILRT_VHA = [300.0, 300.0, 600.0, 700.0, 700.0, 700.0, 1250.0, 1300.0]
-KARAM_LBV_VHA  = [1700.0, 2600.0, 3300.0]
-
+# Karambelkar et al. (2023, arXiv:2211.05141) Table 4 (unrounded multi-epoch H-alpha emission FWHM [km/s])
+# plus ZTF20aawdwch (130 km/s) and 3 LBVs (1700, 2600, 3300 km/s) from Table 1 / Appendix A
+KARAM_LRN_EPOCHS = [
+    ("ZTF18acbwfza", [510.0, 450.0, 350.0]),
+    ("ZTF18abwxrhi", [280.0]),
+    ("ZTF21aaekeqd", [650.0, 340.0, 300.0]),
+    ("ZTF21aagppzg", [490.0, 420.0, 500.0]),
+    ("ZTF21aancgbm", [460.0]),        # +360d resolved (also <350 at +60d)
+    ("ZTF21acpkzcc", [470.0]),        # +4.6d resolved (also <340, <300)
+    ("ZTF20aawdwch", [130.0]),        # Table 1
+]
+KARAM_ILRT_EPOCHS = [
+    ("ZTF18acdyopn", [300.0]),
+    ("ZTF19aadyppr", [330.0, 640.0, 470.0, 530.0, 710.0, 400.0, 330.0]),
+    ("ZTF19acoaiub", [1250.0]),
+    ("ZTF19acdrkbh", [590.0]),
+    ("ZTF19aagqkrq", [670.0]),        # -12.4d resolved (also <850)
+    ("ZTF21aclzzex", [670.0, 500.0, 550.0]),
+    ("ZTF21abtduah", [1170.0, 1290.0, 870.0, 770.0]),
+    ("ZTF21abfxjld", [290.0]),        # upper limits <290, <270 (Table 1: <300)
+]
+KARAM_LRN_T1_MAX  = [130.0, 300.0, 500.0, 500.0, 500.0, 500.0, 700.0]
+KARAM_ILRT_T1_MAX = [300.0, 300.0, 600.0, 700.0, 700.0, 700.0, 1250.0, 1300.0]
+KARAM_LBV_T1_MAX  = [1700.0, 2600.0, 3300.0]
+# Late-time (>100 d) phase-matched ILRT H-alpha emission FWHM [km/s]:
+# Karambelkar+23 Table 4 (ZTF21aclzzex +110.3d: 550, ZTF21abtduah +118.5d: 770)
+# + Valerin+25b (arXiv:2407.21733: AT 2019ahd +287d: 365, NGC 300 OT +514d: 217)
+LATE_ILRT_FWHM = [217.0, 365.0, 550.0, 770.0]
 
 # Conservative (dashed) cumulative spectroscopic completeness of ZTF CLU
 # digitized from Figure 4 (CLU_completeness.png) of Das et al. (2025, arXiv:2502.19493)
@@ -216,8 +357,13 @@ T_CLU = 4.5              # yr (2018-10-01 to 2024-04-01 excl. 2020)
 PIPE_B, PIPE_D = 2.28, 20.57
 R_P1_IIP = 39043.0       # Gpc^-3 yr^-1 (exact Fig. 9 cumulative rate; text quotes (3.9+/-0.4)e4)
 R_P1_LLIIP = 7300.0      # Gpc^-3 yr^-1 (Fig. 9: 7260; text quotes (7.3+/-0.6)e3)
-R_8_12_SALP = 67000.0    # Gpc^-3 yr^-1 (Paper I Sec. VI.B expected 8-12 Msun rate)
+R_8_12_SALP = 67000.0    # Gpc^-3 yr^-1 (Paper I Sec. 7.2 expected 8-12 Msun rate)
 R_MISSING_8_12 = R_8_12_SALP - R_P1_LLIIP  # 59700 Gpc^-3 yr^-1
+
+# SN 2023usp (ZTF23abpbuha) sensitivity parameters (Paper III Table 8 + NED NGC 2848 z=0.006791)
+SN2023USP_M = -14.26     # peak M_r (Paper III Table 8)
+SN2023USP_D = 30.23      # Mpc (Planck18 D_L at z=0.006791)
+SN2023USP_m = 18.14      # MW-extinction-corrected peak r-band apparent mag (mu=32.40)
 
 # Karambelkar et al. (2023, arXiv:2211.05141) ZTF CLU gap-transient rates (3.72 yr)
 R_LRN_16_11 = 7.8e4      # Gpc^-3 yr^-1 for -16 <= M_r <= -11, dN/dL ~ L^-2.5 => Phi(M) ~ 10^{+0.6 M}
@@ -249,7 +395,8 @@ def main():
     mu_cat = m_obs - M_raw
     D_cat = 10.0 ** ((mu_cat - 25.0) / 5.0)
 
-    assert N == 330
+    assert len(ZTF_CLU_330_NAMES) == N == 330
+    assert len(set(ZTF_CLU_330_NAMES)) == 330
     assert int(np.sum(M_int > -16.0)) == 36
     assert int(np.sum(M_raw > -16.0)) == 48
     assert abs(float(np.max(M_int)) - (-14.88)) < 1e-3
@@ -267,7 +414,6 @@ def main():
     D2_g = D_g ** 2
     m_mat = M_raw[:, None] + mu_g[None, :]
 
-    # Conditional radial log-likelihoods
     Sp1_i = S_paper1(m_obs, D_cat)
     Sp1_mat = S_paper1(m_mat, D_g[None, :])
     ll_step = float(np.sum(np.log(D_cat ** 2) - np.log(np.trapezoid(D2_g[None, :] * (m_mat < M_LIM), D_g, axis=1))))
@@ -287,13 +433,16 @@ def main():
         Sm = np.where(m_mat < M_LIM, 1.0 / (1.0 + np.exp(np.clip(k * (m_mat - m50), -50, 50))), 0.0)
         return -float(np.sum(np.log(D_cat ** 2 * Si + 1e-300) - np.log(np.trapezoid(D2_g[None, :] * Sm, D_g, axis=1) + 1e-300)))
 
-    def nll_B2(p):
+    def nll_B2_data(p, mr, mo, dc):
         k, m50, g = p
         if k < 0.2 or k > 25 or m50 < 16 or m50 > 22 or g < -2 or g > 5:
             return 1e12
-        Si = (1.0 / (1.0 + np.exp(np.clip(k * (m_obs - m50), -50, 50)))) * np.exp(-g * D_cat / D_CLU)
-        Sm = np.where(m_mat < M_LIM, 1.0 / (1.0 + np.exp(np.clip(k * (m_mat - m50), -50, 50))), 0.0) * np.exp(-g * D_g[None, :] / D_CLU)
-        return -float(np.sum(np.log(D_cat ** 2 * Si + 1e-300) - np.log(np.trapezoid(D2_g[None, :] * Sm, D_g, axis=1) + 1e-300)))
+        mm = mr[:, None] + mu_g[None, :]
+        Si = (1.0 / (1.0 + np.exp(np.clip(k * (mo - m50), -50, 50)))) * np.exp(-g * dc / D_CLU)
+        Sm = np.where(mm < M_LIM, 1.0 / (1.0 + np.exp(np.clip(k * (mm - m50), -50, 50))), 0.0) * np.exp(-g * D_g[None, :] / D_CLU)
+        return -float(np.sum(np.log(dc ** 2 * Si + 1e-300) - np.log(np.trapezoid(D2_g[None, :] * Sm, D_g, axis=1) + 1e-300)))
+
+    nll_B2 = lambda p: nll_B2_data(p, M_raw, m_obs, D_cat)
 
     r_rad = optimize.minimize(nll_rad, [0.5], method="Nelder-Mead")
     r_B1 = optimize.minimize(nll_B1, [2.8, 19.0], method="BFGS")
@@ -302,6 +451,13 @@ def main():
     k1, m50_1 = r_B1.x
     k2, m50_2, g2 = r_B2.x
 
+    # Verify N=331 (+SN 2023usp) leaves radial selection fit virtually unchanged
+    r_B2_331 = optimize.minimize(
+        nll_B2_data, [3.0, 19.1, 0.3],
+        args=(np.append(M_raw, SN2023USP_M), np.append(m_obs, SN2023USP_m), np.append(D_cat, SN2023USP_D)),
+        method="BFGS"
+    )
+
     ts_B1_vs_P1 = 2.0 * (ll_B1 - ll_p1)
     p_B1_vs_P1 = float(stats.chi2.sf(ts_B1_vs_P1, df=2))
     z_B1_vs_P1 = float(stats.norm.isf(p_B1_vs_P1 / 2.0))
@@ -309,7 +465,6 @@ def main():
     p_B2_vs_rad = float(stats.chi2.sf(ts_B2_vs_rad, df=2))
     z_B2_vs_rad = float(stats.norm.isf(p_B2_vs_rad / 2.0))
 
-    # Central finite-difference Hessian SEs for Model B1 and B2
     def hess_se(fn, x0, eps=1e-3):
         x0 = np.asarray(x0, dtype=float)
         d = len(x0)
@@ -330,12 +485,14 @@ def main():
     print(f"Step m<20 lnL = {ll_step:.2f} | Paper I nominal lnL = {ll_p1:.2f} | Radial-only lnL = {ll_rad:.2f} (gD={r_rad.x[0]:.3f})")
     print(f"Model B1 (logistic S(m)): k={k1:.3f}+/-{se_B1[0]:.3f}, m50={m50_1:.3f}+/-{se_B1[1]:.3f}, lnL={ll_B1:.2f} | 2dlnL vs P1 = {ts_B1_vs_P1:.2f} (p={p_B1_vs_P1:.2e}, {z_B1_vs_P1:.1f} sigma)")
     print(f"Model B2 (logistic+RCF) : k={k2:.3f}+/-{se_B2[0]:.3f}, m50={m50_2:.3f}+/-{se_B2[1]:.3f}, gD={g2:.3f}+/-{se_B2[2]:.3f}, lnL={ll_B2:.2f} | 2dlnL vs rad-only = {ts_B2_vs_rad:.2f} (p={p_B2_vs_rad:.2e}, {z_B2_vs_rad:.1f} sigma)")
+    print(f"Model B2 sensitivity (N=331, +SN 2023usp): k={r_B2_331.x[0]:.3f}, m50={r_B2_331.x[1]:.3f}, gD={r_B2_331.x[2]:.3f}")
 
     assert ts_B1_vs_P1 > 45.0
     assert ts_B2_vs_rad > 25.0
     assert 18.8 < m50_1 < 19.2 and 18.9 < m50_2 < 19.3
+    assert abs(r_B2_331.x[1] - m50_2) < 0.05
 
-    # Interior 30-140 Mpc shell null test (excluding Virgo <30 Mpc & Phase II 140-150 Mpc edge)
+    # Interior 30-140 Mpc shell null test
     in_sh = (D_cat >= 30.0) & (D_cat <= 140.0)
     D_sh = np.linspace(30.0, 140.0, 400)
     mu_sh = 5.0 * np.log10(D_sh) + 25.0
@@ -359,7 +516,6 @@ def main():
         sg = S_fn(mg_all, dg[None, :])
         w = dg[None, :] ** 2 * sg
         den = np.trapezoid(w, dg, axis=1)
-        # cumulative trapz via mask
         us = np.array([np.trapezoid(w[i, dg <= D_cat[i]], dg[dg <= D_cat[i]]) / den[i] for i in range(N)])
         return float(np.mean(us)), float(stats.kstest(us, "uniform").pvalue), float(np.mean(us[M_raw > -16.0]))
 
@@ -375,9 +531,9 @@ def main():
     assert rho_av < -0.10 and p_av < 0.02
 
     # =========================================================================
-    # SECTION 2: EFFECTIVE VOLUMES, EXTINCTION CONVOLUTION & RATE RECALIBRATION
+    # SECTION 2: EFFECTIVE VOLUMES, EXTINCTION MLE, RATES & PAPER III CROSS-MATCH
     # =========================================================================
-    section("2. EFFECTIVE VOLUMES, HOST-EXTINCTION MLE & RECALIBRATED LLIIP RATES")
+    section("2. EFFECTIVE VOLUMES, EXTINCTION MLE, RATES & PAPER III CROSS-MATCH")
 
     D_int = np.linspace(0.05, D_CLU, 1200)
     mu_int = 5.0 * np.log10(D_int) + 25.0
@@ -392,7 +548,7 @@ def main():
     V_B2_tab = make_Vrel(S_B2)
     V_interp = lambda M, vt: np.interp(M, M_tab, vt)
 
-    # Parametric hurdle-exponential P(A_r) MLE (excluding single Av=5.09 outlier for stability; also check all 330)
+    # Parametric hurdle-exponential P(A_r) MLE
     Ar_grid = np.linspace(0.0, 8.0, 321)
 
     def fit_ext_mle(vtab, excl_outlier=True):
@@ -440,19 +596,54 @@ def main():
         R_tot = float(np.sum(w) / VT0)
         R_ll = float(np.sum(w[M_int > -16.0]) / VT0)
         f_ll = R_ll / R_tot
-        cal[key] = (vtab, VT0, R_tot, R_ll, f_ll)
-        print(f"  Model {key:7s}: VT0={VT0*1e3:6.3f}e-3 Gpc^3 yr | R_IIP={R_tot:6.0f} | R_LL={R_ll:5.0f} | f_LL={100*f_ll:5.1f}% | 8-12 Msun shortfall={R_8_12_SALP/R_ll:.2f}x")
+        # Augmented N=331 sensitivity (+SN 2023usp at M_r = -14.26; same bright-core VT0)
+        dR_usp = float(1.0 / (VT0 * V_interp(SN2023USP_M, vtab)))
+        R_tot_331 = R_tot + dR_usp
+        R_ll_331 = R_ll + dR_usp
+        f_ll_331 = R_ll_331 / R_tot_331
+        cal[key] = dict(vtab=vtab, VT0=VT0, R_tot=R_tot, R_ll=R_ll, f_ll=f_ll,
+                        dR_usp=dR_usp, R_tot_331=R_tot_331, R_ll_331=R_ll_331, f_ll_331=f_ll_331)
+        print(f"  Model {key:7s}: VT0={VT0*1e3:6.3f}e-3 | N=330: R_IIP={R_tot:6.0f}, R_LL={R_ll:5.0f} ({100*f_ll:4.1f}%, {R_8_12_SALP/R_ll:.2f}x) | +2023usp(dR={dR_usp:4.0f}): R_IIP={R_tot_331:6.0f}, R_LL={R_ll_331:5.0f} ({100*f_ll_331:4.1f}%, {R_8_12_SALP/R_ll_331:.2f}x)")
 
-    # Verify Paper I reproduction under Model A
-    assert abs(cal["A"][4] - 0.191) < 0.005
-    assert 0.30 < cal["B2e"][4] < 0.35
+    assert abs(cal["A"]["f_ll"] - 0.191) < 0.005
+    assert 0.30 < cal["B2e"]["f_ll"] < 0.35
+
+    # Programmatic Paper III <-> Paper I 330-SN catalog cross-match
+    p1_set = set(ZTF_CLU_330_NAMES)
+    p1_idx = {name: i for i, name in enumerate(ZTF_CLU_330_NAMES)}
+    p3_ll = [r for r in PAPER3_ZTF_CROSSMATCH if r[2] == "LLIIP"]
+    p3_br = [r for r in PAPER3_ZTF_CROSSMATCH if r[2] == "Bright"]
+    ll_in  = [r for r in p3_ll if r[0] in p1_set]
+    ll_out = [r for r in p3_ll if r[0] not in p1_set]
+    br_in  = [r for r in p3_br if r[0] in p1_set]
+    br_out = [r for r in p3_br if r[0] not in p1_set]
+
+    print(f"\nPaper III <-> Paper I 330-SN Cross-Match:")
+    print(f"  Paper III ZTF LLIIP  (n={len(p3_ll)}): {len(ll_in)} IN Paper I, {len(ll_out)} NOT in Paper I")
+    print(f"  Paper III ZTF Bright (n={len(p3_br)}): {len(br_in)} IN Paper I, {len(br_out)} NOT in Paper I")
+    assert len(p3_ll) == 19 and len(ll_in) == 9 and len(ll_out) == 10
+    assert len(p3_br) == 6  and len(br_in) == 3 and len(br_out) == 3
+    for r in ll_in:
+        assert r[9].startswith("IN_PAPER_I")
+        # Verify M_int in Paper I matches Paper III Table 8 when both present
+        if r[3] is not None:
+            assert abs(M_int[p1_idx[r[0]]] - r[3]) < 0.02
+    for r in ll_out:
+        assert r[9].startswith("EXCL_")
+        print(f"    OUT [LLIIP ]: {r[0]} ({r[1]:11s}) Mr={str(r[3]):>6s} | {r[9]}")
+    # Confirm SN 2023usp is the ONLY Paper III event with Mr > -14.5 inside Paper I's time window
+    faint_in_window = [r for r in ll_out if r[3] is not None and r[3] > -14.5 and not r[9].startswith("EXCL_POST_WINDOW")]
+    assert len(faint_in_window) == 1 and faint_in_window[0][0] == "ZTF23abpbuha"
+    assert all(r[3] <= -14.98 for r in ll_out if r[0] not in ("ZTF23abpbuha", "ZTF24abtczty"))
+    print(f"  Verified: SN 2023usp (ZTF23abpbuha, Mr=-14.26) is the sole M_r > -14.5 Paper III event inside Paper I's date window (all other 8 excluded in-window LLIIPs have M_r <= -14.98).")
 
     # =========================================================================
-    # SECTION 3: POISSON 95% CL UPPER BOUNDS & CRITICAL HIDING MAGNITUDE
+    # SECTION 3: POISSON 95% CL UPPER BOUNDS (STRICT k=0 & SENSITIVITY k=1) & M_hide
     # =========================================================================
-    section("3. POISSON 95% CL UPPER BOUNDS ON Phi(M_r) & CRITICAL M_hide")
+    section("3. POISSON 95% CL UPPER BOUNDS (STRICT k=0 & SN 2023usp k=1) & M_hide")
 
     bins = [(-15.5, -15.0), (-15.0, -14.5), (-14.5, -14.0), (-14.0, -13.5), (-13.5, -13.0), (-13.0, -12.5), (-12.5, -12.0)]
+    print("Strict Paper I catalog (N=330, k=0 in [-14.5,-14.0)):")
     print(f"{'Bin [M1,M2)':14s} {'k':>3s} | {'A Phi95':>9s} {'(%IIP)':>7s} | {'B1 Phi95':>9s} {'(%IIP)':>7s} | {'B2e Phi95':>10s} {'(%IIP)':>7s}")
     bin_results = {}
     for m1, m2 in bins:
@@ -461,63 +652,84 @@ def main():
         mg = np.linspace(m1, m2, 200)
         row_r = {}
         for key in ["A", "B1", "B2e"]:
-            vtab, VT0, R_tot, _, _ = cal[key]
-            int_E = float(VT0 * np.trapezoid(V_interp(mg, vtab), mg))
+            c = cal[key]
+            int_E = float(c["VT0"] * np.trapezoid(V_interp(mg, c["vtab"]), mg))
             phi95 = lam95 / int_E
-            frac95 = (phi95 * (m2 - m1)) / R_tot
-            row_r[key] = (phi95, frac95)
+            frac95 = (phi95 * (m2 - m1)) / c["R_tot"]
+            row_r[key] = (phi95, frac95, int_E)
         bin_results[(m1, m2)] = row_r
         print(f"[{m1:5.1f},{m2:5.1f}) {k_obs:3d} | {row_r['A'][0]:9.0f} {100*row_r['A'][1]:6.2f}% | {row_r['B1'][0]:9.0f} {100*row_r['B1'][1]:6.2f}% | {row_r['B2e'][0]:10.0f} {100*row_r['B2e'][1]:6.2f}%")
 
-    # Audit Paper I's "<1.5% fainter than -14.5" claim: even single 0.5-mag bin [-14.5,-14.0) is >8% (A) / >13% (B2e)!
-    ratio_A = bin_results[(-14.5, -14.0)]["A"][1] / 0.015
-    ratio_B2e = bin_results[(-14.5, -14.0)]["B2e"][1] / 0.015
-    print(f"Ratio of single-bin [-14.5,-14.0) 95% CL limit to Paper I's 1.5%: A={ratio_A:.1f}x, B2e={ratio_B2e:.1f}x")
+    # Sensitivity ratio relative to Paper I's GP-smoothed 1.5% figure (shows ZTF CLU cannot establish <1.5% model-independently)
+    ratio_A_0 = bin_results[(-14.5, -14.0)]["A"][1] / 0.015
+    ratio_B2e_0 = bin_results[(-14.5, -14.0)]["B2e"][1] / 0.015
+    ratio_B1_0 = bin_results[(-14.5, -14.0)]["B1"][1] / 0.015
+    print(f"Single-bin [-14.5,-14.0) 95% CL limit / 1.5% (k=0, strict): A={ratio_A_0:.1f}x, B2e={ratio_B2e_0:.1f}x, B1={ratio_B1_0:.1f}x (data do not establish <1.5% model-independently)")
     assert bin_results[(-14.5, -14.0)]["A"][1] > 0.08
     assert bin_results[(-14.5, -14.0)]["B2e"][1] > 0.13
 
-    # Localized population R_95(M_0) and critical M_hide where R_95 = R_missing(8-12 Msun) = 5.97e4
-    lam95_0 = -math.log(0.05)  # 2.99573227
+    # Sensitivity case: k=1 in [-14.5, -14.0) if SN 2023usp (M_r=-14.26) is included (N=331)
+    lam95_0 = float(0.5 * stats.chi2.ppf(0.95, 2))    # 2.99573
+    lam95_1 = float(0.5 * stats.chi2.ppf(0.95, 4))    # 4.74386
+    lam_lo1 = float(0.5 * stats.chi2.ppf(0.025, 2))   # 0.02532
+    lam_hi1 = float(0.5 * stats.chi2.ppf(0.975, 4))   # 5.57164
+    print(f"\nSensitivity case including SN 2023usp (N=331, k=1 in [-14.5,-14.0); lam95(1)/lam95(0)={lam95_1/lam95_0:.3f}x):")
+    for key in ["A", "B1", "B2e"]:
+        c = cal[key]
+        int_E = bin_results[(-14.5, -14.0)][key][2]
+        phi95_1 = lam95_1 / int_E
+        f95_1_331 = (phi95_1 * 0.5) / c["R_tot_331"]
+        phi_pt = 1.0 / int_E
+        f_pt = (phi_pt * 0.5) / c["R_tot_331"]
+        phi_lo, phi_hi = lam_lo1 / int_E, lam_hi1 / int_E
+        f_lo, f_hi = (phi_lo * 0.5) / c["R_tot_331"], (phi_hi * 0.5) / c["R_tot_331"]
+        print(f"  Model {key:3s}: Phi95(k=1)={phi95_1:6.0f} ({100*f95_1_331:5.2f}% of R_IIP,331) | pt={phi_pt:5.0f} ({100*f_pt:4.2f}%), 95% two-sided CI=[{phi_lo:3.0f}, {phi_hi:5.0f}] ([{100*f_lo:.2f}%, {100*f_hi:.2f}%])")
+        assert f_lo < 0.015 < f95_1_331  # Two-sided 95% CI remains compatible with <1.5%!
+
+    # Localized population R_95(M_0) and critical M_hide (unaffected by SN 2023usp for M_0 > -14.0)
     print("\nLocalized-population 95% CL upper bound R_95(M_0) = 2.9957 / E(M_0) [Gpc^-3 yr^-1]:")
     for m0 in [-14.5, -14.0, -13.5, -13.0, -12.5, -12.0]:
         vals = []
         for key in ["A", "B1", "B2e"]:
-            vtab, VT0, R_tot, _, _ = cal[key]
-            vr = float(V_interp(m0, vtab))
+            c = cal[key]
+            vr = float(V_interp(m0, c["vtab"]))
             Deff = D_CLU * (vr ** (1.0 / 3.0))
-            R95 = lam95_0 / (VT0 * vr)
-            vals.append((Deff, R95, R95 / R_tot))
+            R95 = lam95_0 / (c["VT0"] * vr)
+            vals.append((Deff, R95))
         print(f"  M_0={m0:5.1f}: A={vals[0][1]:7.0f} (D_eff={vals[0][0]:4.1f} Mpc) | B1={vals[1][1]:7.0f} (D_eff={vals[1][0]:4.1f}) | B2e={vals[2][1]:7.0f} (D_eff={vals[2][0]:4.1f})")
 
     M_hide = {}
     for key in ["A", "B1", "B2e"]:
-        vtab, VT0, _, _, _ = cal[key]
-        m_h = optimize.brentq(lambda m: lam95_0 / (VT0 * float(V_interp(m, vtab))) - R_MISSING_8_12, -15.0, -10.0)
+        c = cal[key]
+        m_h = optimize.brentq(lambda m: lam95_0 / (c["VT0"] * float(V_interp(m, c["vtab"]))) - R_MISSING_8_12, -15.0, -10.0)
         M_hide[key] = float(m_h)
     print(f"Critical hiding magnitude M_hide (R_95 = 5.97e4 Gpc^-3 yr^-1): A={M_hide['A']:.2f}, B1={M_hide['B1']:.2f}, B2e={M_hide['B2e']:.2f}")
     assert -12.3 < M_hide["A"] < -12.1 and -12.9 < M_hide["B2e"] < -12.6
 
-    # Cumulative power-law window bounds
+    # Cumulative power-law window bounds (k=0 for all windows, plus k=1 sensitivity on [-14.5,-14.0])
     print("\nCumulative 95% CL upper bounds R_95(M_1 < M_r < M_2) [Gpc^-3 yr^-1] (% of Type IIP):")
-    for m1, m2 in [(-14.5, -14.0), (-14.0, -13.0), (-14.0, -12.0)]:
+    for m1, m2, k_win in [(-14.5, -14.0, 0), (-14.5, -14.0, 1), (-14.0, -13.0, 0), (-14.0, -12.0, 0)]:
         mg = np.linspace(m1, m2, 400)
+        lam_k = lam95_0 if k_win == 0 else lam95_1
         for glbl, gam in [("Falling (g=-0.4)", -0.4), ("Flat (g=0.0)", 0.0), ("Rising ILRT (g=+0.6)", 0.6)]:
             wm = 10.0 ** (gam * (mg - m1))
             iw = float(np.trapezoid(wm, mg))
             out = []
             for key in ["A", "B1", "B2e"]:
-                vtab, VT0, R_tot, _, _ = cal[key]
-                iwe = float(VT0 * np.trapezoid(wm * V_interp(mg, vtab), mg))
-                r95 = lam95_0 * iw / iwe
-                out.append(f"{r95:6.0f} ({100*r95/R_tot:5.1f}%)")
-            print(f"  [{m1:5.1f},{m2:5.1f}] {glbl:20s}: A={out[0]} | B1={out[1]} | B2e={out[2]}")
+                c = cal[key]
+                R_den = c["R_tot"] if k_win == 0 else c["R_tot_331"]
+                iwe = float(c["VT0"] * np.trapezoid(wm * V_interp(mg, c["vtab"]), mg))
+                r95 = lam_k * iw / iwe
+                out.append(f"{r95:6.0f} ({100*r95/R_den:5.1f}%)")
+            print(f"  [{m1:5.1f},{m2:5.1f}] k={k_win} {glbl:20s}: A={out[0]} | B1={out[1]} | B2e={out[2]}")
 
     # =========================================================================
-    # SECTION 4: UNBINNED POISSON LF FITS, TURNOVER & HARD-CUTOFF TESTS
+    # SECTION 4: UNBINNED POISSON LF FITS, BOOTSTRAP & BAYES FACTORS (N=330 & N=331)
     # =========================================================================
     section("4. UNBINNED POISSON LF FITS, PARAMETRIC BOOTSTRAP & BAYES FACTORS")
 
     M_lf = np.linspace(-21.5, -10.0, 1151)
+    M_int_331 = np.append(M_int, SN2023USP_M)
 
     def logf_g(M, p):
         mu, ls = p
@@ -551,19 +763,25 @@ def main():
         return ll, Ie, fg
 
     lf_fits = {}
-    for tag, M_d, vtab in [("A (M_int)", M_int, V_A_tab), ("B2e (M_int)", M_int, V_B2e_tab), ("B2 (M_raw)", M_raw, V_B2_tab)]:
+    for tag, M_d, vtab in [
+        ("A (M_int, 330)",   M_int,     V_A_tab),
+        ("B2e (M_int, 330)", M_int,     V_B2e_tab),
+        ("B2 (M_raw, 330)",  M_raw,     V_B2_tab),
+        ("A (M_int, 331)",   M_int_331, V_A_tab),
+        ("B2e (M_int, 331)", M_int_331, V_B2e_tab),
+    ]:
         E_g = V_interp(M_lf, vtab)
         cE = float(np.sum(np.log(V_interp(M_d, vtab))))
         Mmax = float(np.max(M_d))
 
         rg = optimize.minimize(lambda p: -eval_ll(M_d, E_g, cE, logf_g, p)[0], [-16.7, np.log(0.9)], method="Nelder-Mead")
-        ll_g, Ie_g, fg_g = eval_ll(M_d, E_g, cE, logf_g, rg.x)
+        ll_g, _, fg_g = eval_ll(M_d, E_g, cE, logf_g, rg.x)
 
         rsg = optimize.minimize(lambda p: -eval_ll(M_d, E_g, cE, logf_sg, p)[0], [-17.0, np.log(0.75), np.log(1.2)], method="Nelder-Mead")
-        ll_sg, Ie_sg, fg_sg = eval_ll(M_d, E_g, cE, logf_sg, rsg.x)
+        ll_sg, _, fg_sg = eval_ll(M_d, E_g, cE, logf_sg, rsg.x)
 
         rsc = optimize.minimize(lambda p: -eval_ll(M_d, E_g, cE, logf_sc, p)[0], [-16.8, 0.1], method="Nelder-Mead")
-        ll_sc, Ie_sc, fg_sc = eval_ll(M_d, E_g, cE, logf_sc, rsc.x)
+        ll_sc, _, fg_sc = eval_ll(M_d, E_g, cE, logf_sc, rsc.x)
 
         rsc_nt = optimize.minimize(lambda p: -eval_ll(M_d, E_g, cE, logf_sc, p)[0], [-17.6, -1.0],
                                    method="L-BFGS-B", bounds=[(-20.5, -15.0), (-3.0, -1.0)])
@@ -574,88 +792,132 @@ def main():
         rsc_c = optimize.minimize(lambda p: -eval_ll(M_d, E_g, cE, logf_sc, p, Mmax)[0], rsc.x, method="Nelder-Mead")
         ll_scc = -rsc_c.fun
 
+        # Parametric model-extrapolated fraction fainter than -14.5 mag
+        f145_g  = float(np.trapezoid(fg_g[M_lf >= -14.5],  M_lf[M_lf >= -14.5])  / np.trapezoid(fg_g,  M_lf))
+        f145_sg = float(np.trapezoid(fg_sg[M_lf >= -14.5], M_lf[M_lf >= -14.5]) / np.trapezoid(fg_sg, M_lf))
+        f145_sc = float(np.trapezoid(fg_sc[M_lf >= -14.5], M_lf[M_lf >= -14.5]) / np.trapezoid(fg_sc, M_lf))
+
         ts_turn = 2.0 * (ll_sc - ll_sc_nt)
         ts_gcut = 2.0 * (ll_gc - ll_g)
         ts_scut = 2.0 * (ll_scc - ll_sc)
-        lf_fits[tag] = dict(g=(rg.x[0], float(np.exp(rg.x[1])), ll_g),
-                            sg=(rsg.x[0], float(np.exp(rsg.x[1])), float(np.exp(rsg.x[2])), ll_sg),
+        lf_fits[tag] = dict(g=(float(rg.x[0]), float(np.exp(rg.x[1])), ll_g),
+                            sg=(float(rsg.x[0]), float(np.exp(rsg.x[1])), float(np.exp(rsg.x[2])), ll_sg),
                             sc=(float(rsc.x[0]), float(rsc.x[1]), ll_sc),
+                            f145=(f145_g, f145_sg, f145_sc),
                             ts_turn=ts_turn, ts_gcut=ts_gcut, ts_scut=ts_scut)
-        print(f"\n[{tag}]")
-        print(f"  Gaussian   : mu={rg.x[0]:.3f}, sig={np.exp(rg.x[1]):.3f}, lnL={ll_g:.2f}")
-        print(f"  SplitGauss : m0={rsg.x[0]:.3f}, sb={np.exp(rsg.x[1]):.3f}, sf={np.exp(rsg.x[2]):.3f}, lnL={ll_sg:.2f}")
-        print(f"  Schechter  : M*={rsc.x[0]:.3f}, alpha={rsc.x[1]:+.3f}, lnL={ll_sc:.2f}")
+        print(f"\n[{tag}] (M_max={Mmax:.2f})")
+        print(f"  Gaussian   : mu={rg.x[0]:.3f}, sig={np.exp(rg.x[1]):.3f}, lnL={ll_g:.2f} | extrap f(M>-14.5)={100*f145_g:.2f}%")
+        print(f"  SplitGauss : m0={rsg.x[0]:.3f}, sb={np.exp(rsg.x[1]):.3f}, sf={np.exp(rsg.x[2]):.3f}, lnL={ll_sg:.2f} | extrap f(M>-14.5)={100*f145_sg:.2f}%")
+        print(f"  Schechter  : M*={rsc.x[0]:.3f}, alpha={rsc.x[1]:+.3f}, lnL={ll_sc:.2f} | extrap f(M>-14.5)={100*f145_sc:.2f}%")
         print(f"  LRT Turnover (free vs alpha<=-1): 2dlnL = {ts_turn:.2f} (p = {0.5*stats.chi2.sf(max(0,ts_turn),1):.2e})")
         print(f"  LRT HardCut  (Gauss+Cut vs G)   : 2dlnL = {ts_gcut:.2f} | (Schech+Cut vs S): 2dlnL = {ts_scut:.2f}")
 
-    assert lf_fits["A (M_int)"]["ts_turn"] > 110.0
-    assert lf_fits["B2e (M_int)"]["ts_turn"] > 40.0
-    assert lf_fits["B2 (M_raw)"]["ts_turn"] > 25.0
-    assert lf_fits["A (M_int)"]["ts_gcut"] < 2.0 and lf_fits["B2e (M_int)"]["ts_gcut"] < 3.0
-    assert lf_fits["B2e (M_int)"]["ts_scut"] > 8.0
+    assert lf_fits["A (M_int, 330)"]["ts_turn"] > 110.0
+    assert lf_fits["B2e (M_int, 330)"]["ts_turn"] > 40.0
+    assert lf_fits["B2 (M_raw, 330)"]["ts_turn"] > 25.0
+    assert lf_fits["A (M_int, 331)"]["ts_turn"] > 105.0
+    assert lf_fits["B2e (M_int, 331)"]["ts_turn"] > 40.0
+    assert lf_fits["A (M_int, 330)"]["ts_gcut"] < 2.0 and lf_fits["B2e (M_int, 330)"]["ts_gcut"] < 3.0
+    assert lf_fits["B2e (M_int, 330)"]["ts_scut"] > 8.0
+    assert lf_fits["B2e (M_int, 331)"]["ts_scut"] < 3.0  # Including SN 2023usp removes Schechter-cut tension!
 
-    # Numerical Bayes Factors for Model A & Model B2e (M_int)
-    print("\nNumerical Bayes Factors (marginalized on uniform grids):")
+    # Numerical Bayes Factors for strict N=330 and sensitivity N=331
+    # Identical prior M_cut ~ Uniform(-15.5, -12.0) (width 3.5 mag; likelihood=0 for M_cut < M_max)
+    # and Paper-III-constrained prior M_cut ~ Uniform(-14.13, -12.0) (width 2.13 mag)
+    print("\nNumerical Bayes Factors (marginalized on uniform grids; prior M_cut ~ U[-15.5, -12.0]):")
     mu_gr = np.linspace(-17.8, -16.0, 37)
     sg_gr = np.linspace(0.55, 1.35, 33)
     Ms_gr = np.linspace(-19.0, -16.0, 49)
     al_gr = np.linspace(-2.5, 2.0, 73)
-    mc_gr = np.linspace(-14.88, -12.0, 25)
     Ms_c = np.linspace(-17.8, -16.2, 25)
     al_c = np.linspace(-1.0, 1.2, 33)
 
-    for lbl, vtab in [("A", V_A_tab), ("B2e", V_B2e_tab)]:
-        E_g = V_interp(M_lf, vtab)
-        cE = float(np.sum(np.log(V_interp(M_int, vtab))))
-        # Gauss evidence
-        lmg = np.array([[eval_ll(M_int, E_g, cE, logf_g, (m, math.log(s)))[0] for s in sg_gr] for m in mu_gr])
-        mx = float(np.max(lmg))
-        lZg = mx + math.log(float(np.trapezoid(np.trapezoid(np.exp(lmg - mx), sg_gr, axis=1), mu_gr)) / (3.0 * 2.2))
-        # Gauss + Cut
-        lZgc_list = []
-        for mc in mc_gr:
-            lm = np.array([[eval_ll(M_int, E_g, cE, logf_g, (m, math.log(s)), mc)[0] for s in sg_gr] for m in mu_gr])
-            mxx = float(np.max(lm))
-            lZgc_list.append(mxx + math.log(float(np.trapezoid(np.trapezoid(np.exp(lm - mxx), sg_gr, axis=1), mu_gr)) / (3.0 * 2.2)))
-        lZgc_arr = np.array(lZgc_list)
-        mxc = float(np.max(lZgc_arr))
-        lZgc = mxc + math.log(float(np.trapezoid(np.exp(lZgc_arr - mxc), mc_gr)) / 3.5)
-        # Schechter turnover vs no-turnover
-        lms = np.array([[eval_ll(M_int, E_g, cE, logf_sc, (ms, al))[0] for al in al_gr] for ms in Ms_gr])
-        mxs = float(np.max(lms))
-        lZs = mxs + math.log(float(np.trapezoid(np.trapezoid(np.exp(lms - mxs), al_gr, axis=1), Ms_gr)) / (3.0 * 4.5))
-        int_nt = al_gr <= -1.0
-        int_tr = al_gr >= -1.0
-        mx_nt = float(np.max(lms[:, int_nt]))
-        lZnt = mx_nt + math.log(float(np.trapezoid(np.trapezoid(np.exp(lms[:, int_nt] - mx_nt), al_gr[int_nt], axis=1), Ms_gr)) / (3.0 * 1.5))
-        mx_tr = float(np.max(lms[:, int_tr]))
-        lZtr = mx_tr + math.log(float(np.trapezoid(np.trapezoid(np.exp(lms[:, int_tr] - mx_tr), al_gr[int_tr], axis=1), Ms_gr)) / (3.0 * 3.0))
-        # Schechter + Cut (all and >= -14.13)
-        lZsc_list = []
-        for mc in mc_gr:
-            lm = np.array([[eval_ll(M_int, E_g, cE, logf_sc, (ms, al), mc)[0] for al in al_c] for ms in Ms_c])
-            mxx = float(np.max(lm))
-            lZsc_list.append(mxx + math.log(float(np.trapezoid(np.trapezoid(np.exp(lm - mxx), al_c, axis=1), Ms_c)) / (3.0 * 4.5)))
-        lZsc_arr = np.array(lZsc_list)
-        mxsc = float(np.max(lZsc_arr))
-        lZsc = mxsc + math.log(float(np.trapezoid(np.exp(lZsc_arr - mxsc), mc_gr)) / 3.5)
-        ip3 = mc_gr >= -14.13
-        mxp3 = float(np.max(lZsc_arr[ip3]))
-        lZsc_p3 = mxp3 + math.log(float(np.trapezoid(np.exp(lZsc_arr[ip3] - mxp3), mc_gr[ip3])) / (14.13 - 12.0))
+    for n_lbl, M_d, mc_lo in [("N=330", M_int, -14.88), ("N=331 (+2023usp)", M_int_331, -14.26)]:
+        mc_gr = np.linspace(mc_lo, -12.0, 25)
+        n_d = len(M_d)
+        const_n = n_d * math.log(n_d) - n_d
+        for lbl, vtab in [("A", V_A_tab), ("B2e", V_B2e_tab)]:
+            E_g = V_interp(M_lf, vtab)
+            cE = float(np.sum(np.log(V_interp(M_d, vtab))))
+            # Vectorized/cached Gaussian log-likelihood over (mu, sig) and M_cut
+            lmg = np.empty((len(mu_gr), len(sg_gr)))
+            lmg_mc = np.empty((len(mc_gr), len(mu_gr), len(sg_gr)))
+            mc_masks = [M_lf <= mc for mc in mc_gr]
+            for i_m, m in enumerate(mu_gr):
+                for i_s, s in enumerate(sg_gr):
+                    ls = math.log(s)
+                    lg_g = -0.5 * ((M_lf - m) / s) ** 2 - ls
+                    sum_d = float(np.sum(-0.5 * ((M_d - m) / s) ** 2 - ls))
+                    C0 = float(np.max(lg_g))
+                    fgE = np.exp(np.clip(lg_g - C0, -700, 0)) * E_g
+                    Ie0 = float(np.trapezoid(fgE, M_lf))
+                    lmg[i_m, i_s] = (sum_d - n_d * C0) + cE - n_d * math.log(Ie0) + const_n
+                    for k_c, mk in enumerate(mc_masks):
+                        Iec = float(np.trapezoid(np.where(mk, fgE, 0.0), M_lf))
+                        lmg_mc[k_c, i_m, i_s] = (sum_d - n_d * C0) + cE - n_d * math.log(Iec) + const_n
+            mx = float(np.max(lmg))
+            lZg = mx + math.log(float(np.trapezoid(np.trapezoid(np.exp(lmg - mx), sg_gr, axis=1), mu_gr)) / (3.0 * 2.2))
+            lZgc_arr = np.empty(len(mc_gr))
+            for k_c in range(len(mc_gr)):
+                mxx = float(np.max(lmg_mc[k_c]))
+                lZgc_arr[k_c] = mxx + math.log(float(np.trapezoid(np.trapezoid(np.exp(lmg_mc[k_c] - mxx), sg_gr, axis=1), mu_gr)) / (3.0 * 2.2))
+            mxc = float(np.max(lZgc_arr))
+            lZgc = mxc + math.log(float(np.trapezoid(np.exp(lZgc_arr - mxc), mc_gr)) / 3.5)
 
-        lnbf_turn = lZtr - lZnt
-        bf_gcut = math.exp(lZgc - lZg)
-        bf_scut = math.exp(lZsc - lZs)
-        bf_scut_p3 = math.exp(lZsc_p3 - lZs)
-        print(f"  Model {lbl:3s}: lnBF(turnover)={lnbf_turn:+6.2f} | BF(G+Cut/G)={bf_gcut:.3f} | BF(S+Cut/S)={bf_scut:.3f} | BF(S+Cut>=-14.13/S)={bf_scut_p3:.3f}")
-        assert lnbf_turn > 20.0
-        assert bf_gcut < 1.2
-        assert bf_scut_p3 < 1.5
+            # Schechter turnover vs no-turnover
+            lms = np.array([[eval_ll(M_d, E_g, cE, logf_sc, (ms, al))[0] for al in al_gr] for ms in Ms_gr])
+            mxs = float(np.max(lms))
+            lZs = mxs + math.log(float(np.trapezoid(np.trapezoid(np.exp(lms - mxs), al_gr, axis=1), Ms_gr)) / (3.0 * 4.5))
+            int_nt = al_gr <= -1.0
+            int_tr = al_gr >= -1.0
+            mx_nt = float(np.max(lms[:, int_nt]))
+            lZnt = mx_nt + math.log(float(np.trapezoid(np.trapezoid(np.exp(lms[:, int_nt] - mx_nt), al_gr[int_nt], axis=1), Ms_gr)) / (3.0 * 1.5))
+            mx_tr = float(np.max(lms[:, int_tr]))
+            lZtr = mx_tr + math.log(float(np.trapezoid(np.trapezoid(np.exp(lms[:, int_tr] - mx_tr), al_gr[int_tr], axis=1), Ms_gr)) / (3.0 * 3.0))
 
-    # Parametric bootstrap for hard-cutoff LRT (200 deterministic simulations, fast & rigorous)
+            # Cached Schechter + Cut over (Ms, al) and M_cut
+            lmsc_mc = np.empty((len(mc_gr), len(Ms_c), len(al_c)))
+            for i_m, ms in enumerate(Ms_c):
+                pow_g = 10.0 ** (-0.4 * (M_lf - ms))
+                pow_d = 10.0 ** (-0.4 * (M_d - ms))
+                dm_g = M_lf - ms
+                dm_d = M_d - ms
+                for i_a, al in enumerate(al_c):
+                    c1 = -0.4 * (al + 1.0) * math.log(10.0)
+                    lg_g = c1 * dm_g - pow_g
+                    sum_d = float(np.sum(c1 * dm_d - pow_d))
+                    for k_c, mk in enumerate(mc_masks):
+                        Ck = float(np.max(lg_g[mk]))
+                        Iec = float(np.trapezoid(np.where(mk, np.exp(np.clip(lg_g - Ck, -700, 0)), 0.0) * E_g, M_lf))
+                        lmsc_mc[k_c, i_m, i_a] = (sum_d - n_d * Ck) + cE - n_d * math.log(Iec) + const_n
+            lZsc_arr = np.empty(len(mc_gr))
+            for k_c in range(len(mc_gr)):
+                mxx = float(np.max(lmsc_mc[k_c]))
+                lZsc_arr[k_c] = mxx + math.log(float(np.trapezoid(np.trapezoid(np.exp(lmsc_mc[k_c] - mxx), al_c, axis=1), Ms_c)) / (3.0 * 4.5))
+            mxsc = float(np.max(lZsc_arr))
+            lZsc = mxsc + math.log(float(np.trapezoid(np.exp(lZsc_arr - mxsc), mc_gr)) / 3.5)
+            ip3 = mc_gr >= -14.13
+            mxp3 = float(np.max(lZsc_arr[ip3]))
+            lZsc_p3 = mxp3 + math.log(float(np.trapezoid(np.exp(lZsc_arr[ip3] - mxp3), mc_gr[ip3])) / (14.13 - 12.0))
+
+            lnbf_turn = lZtr - lZnt
+            bf_gcut = math.exp(lZgc - lZg)
+            bf_scut = math.exp(lZsc - lZs)
+            bf_scut_p3 = math.exp(lZsc_p3 - lZs)
+            print(f"  {n_lbl:16s} Model {lbl:3s}: lnBF(turn)={lnbf_turn:+6.2f} | BF(G+Cut/G)={bf_gcut:.3f} | BF(S+Cut/S)={bf_scut:.3f} | BF(S+Cut>=-14.13/S)={bf_scut_p3:.3f}")
+            assert lnbf_turn > 20.0
+            assert bf_gcut < 1.2
+            assert bf_scut_p3 < 1.5
+
+    # Parametric bootstrap for hard-cutoff LRT (200 deterministic simulations each for N=330 and N=331)
     rng_b = np.random.default_rng(123)
     print("\nParametric bootstrap for hard-cutoff LRT (n_boot=200):")
-    for lbl, vtab, fkey in [("A", V_A_tab, "A (M_int)"), ("B2e", V_B2e_tab, "B2e (M_int)")]:
+    for n_sim, lbl, vtab, fkey in [
+        (330, "A (330)",   V_A_tab,   "A (M_int, 330)"),
+        (330, "B2e (330)", V_B2e_tab, "B2e (M_int, 330)"),
+        (331, "A (331)",   V_A_tab,   "A (M_int, 331)"),
+        (331, "B2e (331)", V_B2e_tab, "B2e (M_int, 331)"),
+    ]:
         E_g = V_interp(M_lf, vtab)
         cE = 0.0
         mu0, sig0, _ = lf_fits[fkey]["g"]
@@ -671,27 +933,29 @@ def main():
 
         ts_gb, ts_sb = [], []
         for _ in range(200):
-            Mg = np.interp(rng_b.random(N), cdf_g, M_lf)
+            Mg = np.interp(rng_b.random(n_sim), cdf_g, M_lf)
             l0 = -optimize.minimize(lambda p: -eval_ll(Mg, E_g, cE, logf_g, p)[0], [mu0, math.log(sig0)], method="Nelder-Mead").fun
             lc = -optimize.minimize(lambda p: -eval_ll(Mg, E_g, cE, logf_g, p, float(np.max(Mg)))[0], [mu0, math.log(sig0)], method="Nelder-Mead").fun
             ts_gb.append(2.0 * (lc - l0))
 
-            Ms_d = np.interp(rng_b.random(N), cdf_s, M_lf)
+            Ms_d = np.interp(rng_b.random(n_sim), cdf_s, M_lf)
             ls0 = -optimize.minimize(lambda p: -eval_ll(Ms_d, E_g, cE, logf_sc, p)[0], [Ms0, al0], method="Nelder-Mead").fun
             lsc = -optimize.minimize(lambda p: -eval_ll(Ms_d, E_g, cE, logf_sc, p, float(np.max(Ms_d)))[0], [Ms0, al0], method="Nelder-Mead").fun
             ts_sb.append(2.0 * (lsc - ls0))
 
         pg = float(np.mean(np.array(ts_gb) >= ts_g_obs))
         ps = float(np.mean(np.array(ts_sb) >= ts_s_obs))
-        print(f"  Model {lbl:3s}: Gauss cutoff TS={ts_g_obs:.2f} (p_boot={pg:.3f}) | Schechter cutoff TS={ts_s_obs:.2f} (p_boot={ps:.3f})")
+        print(f"  Model {lbl:9s}: Gauss cutoff TS={ts_g_obs:.2f} (p_boot={pg:.3f}) | Schechter cutoff TS={ts_s_obs:.2f} (p_boot={ps:.3f})")
         assert pg > 0.15
-        if lbl == "B2e":
+        if lbl == "B2e (330)":
             assert ps < 0.03
+        if lbl == "B2e (331)":
+            assert ps > 0.10
 
     # =========================================================================
-    # SECTION 5: ZTF CLU RATE CROSSOVER (IIP vs ILRT vs LRN) & SEPARABILITY
+    # SECTION 5: RATE CROSSOVER & STRICTLY LIKE-FOR-LIKE H-alpha EMISSION FWHM ROC
     # =========================================================================
-    section("5. ZTF CLU RATE CROSSOVER (IIP vs ILRT vs LRN) & SEPARABILITY AUDIT")
+    section("5. ZTF CLU RATE CROSSOVER & LIKE-FOR-LIKE H-alpha EMISSION FWHM AUDIT")
 
     def norm_pl(R_cum, mlo, mhi, gam=0.6):
         integ = (10.0 ** (gam * mhi) - 10.0 ** (gam * mlo)) / (gam * math.log(10.0))
@@ -701,49 +965,71 @@ def main():
     phi_LRN = norm_pl(R_LRN_16_11, -16.0, -11.0, 0.6)
     phi_ILRT = norm_pl(R_ILRT_135, -16.0, -13.5, 0.6)
 
-    muA, sigA, _ = lf_fits["A (M_int)"]["g"]
-    m0A, sbA, sfA, _ = lf_fits["A (M_int)"]["sg"]
-    muB, sigB, _ = lf_fits["B2e (M_int)"]["g"]
-    m0B, sbB, sfB, _ = lf_fits["B2e (M_int)"]["sg"]
-    RA, RB = cal["A"][2], cal["B2e"][2]
+    def print_crossovers(tag_suffix, fkA, fkB, RA, RB):
+        muA, sigA, _ = lf_fits[fkA]["g"]
+        m0A, sbA, sfA, _ = lf_fits[fkA]["sg"]
+        muB, sigB, _ = lf_fits[fkB]["g"]
+        m0B, sbB, sfB, _ = lf_fits[fkB]["sg"]
+        iip_fns = [
+            ("A-Gauss",      lambda m: RA * math.exp(-0.5 * ((m - muA) / sigA) ** 2) / (sigA * math.sqrt(2 * math.pi))),
+            ("A-SplitGauss", lambda m: RA * math.exp(-0.5 * ((m - m0A) / (sbA if m <= m0A else sfA)) ** 2) / (math.sqrt(math.pi / 2) * (sbA + sfA))),
+            ("B2e-Gauss",    lambda m: RB * math.exp(-0.5 * ((m - muB) / sigB) ** 2) / (sigB * math.sqrt(2 * math.pi))),
+            ("B2e-SplitG",   lambda m: RB * math.exp(-0.5 * ((m - m0B) / (sbB if m <= m0B else sfB)) ** 2) / (math.sqrt(math.pi / 2) * (sbB + sfB))),
+        ]
+        print(f"Rate crossovers ({tag_suffix}):")
+        for lbl, fn in iip_fns:
+            mx_il = optimize.brentq(lambda m: fn(m) - phi_ILRT(m), -16.5, -12.0)
+            mx_lr = optimize.brentq(lambda m: fn(m) - phi_LRN(m), -16.5, -12.0)
+            r13 = phi_LRN(-13.0) / fn(-13.0)
+            fpr90 = 1.0 / (9.0 * r13)
+            print(f"  {lbl:14s}: M_x(ILRT=IIP)={mx_il:.2f}, M_x(LRN=IIP)={mx_lr:.2f} | LRN/IIP at -13.0 = {r13:.1f}x (max FPR for 90% purity = {fpr90:.2e})")
+            assert -14.8 < mx_lr < -13.6 and r13 > 10.0
 
-    iip_fns = [
-        ("A-Gauss",      lambda m: RA * math.exp(-0.5 * ((m - muA) / sigA) ** 2) / (sigA * math.sqrt(2 * math.pi))),
-        ("A-SplitGauss", lambda m: RA * math.exp(-0.5 * ((m - m0A) / (sbA if m <= m0A else sfA)) ** 2) / (math.sqrt(math.pi / 2) * (sbA + sfA))),
-        ("B2e-Gauss",    lambda m: RB * math.exp(-0.5 * ((m - muB) / sigB) ** 2) / (sigB * math.sqrt(2 * math.pi))),
-        ("B2e-SplitG",   lambda m: RB * math.exp(-0.5 * ((m - m0B) / (sbB if m <= m0B else sfB)) ** 2) / (math.sqrt(math.pi / 2) * (sbB + sfB))),
-    ]
-    for lbl, fn in iip_fns:
-        mx_il = optimize.brentq(lambda m: fn(m) - phi_ILRT(m), -16.5, -12.0)
-        mx_lr = optimize.brentq(lambda m: fn(m) - phi_LRN(m), -16.5, -12.0)
-        r13 = phi_LRN(-13.0) / fn(-13.0)
-        fpr90 = 1.0 / (9.0 * r13)  # max FPR for >=90% purity at TPR=1
-        print(f"  {lbl:14s}: M_x(ILRT=IIP)={mx_il:.2f}, M_x(LRN=IIP)={mx_lr:.2f} | LRN/IIP at -13.0 = {r13:.1f}x (max FPR for 90% purity = {fpr90:.2e})")
-        assert -14.8 < mx_lr < -13.8 and r13 > 15.0
+    print_crossovers("strict N=330", "A (M_int, 330)", "B2e (M_int, 330)", cal["A"]["R_tot"], cal["B2e"]["R_tot"])
+    print_crossovers("sensitivity N=331 (+SN 2023usp)", "A (M_int, 331)", "B2e (M_int, 331)", cal["A"]["R_tot_331"], cal["B2e"]["R_tot_331"])
 
-    # Empirical Halpha velocity ROC AUCs
+    # STRICTLY LIKE-FOR-LIKE H-alpha EMISSION FWHM ROC AUCs (Mann-Whitney U)
     def auc_mw(a, b):
         u, p = stats.mannwhitneyu(a, b, alternative="two-sided")
         return float(u / (len(a) * len(b))), float(p)
 
-    auc_ph_lrn, p1 = auc_mw(LLIIP_PHOT_VHA, KARAM_LRN_VHA)
-    auc_ph_ilrt, p2 = auc_mw(LLIIP_PHOT_VHA, KARAM_ILRT_VHA)
-    auc_ph_lbv, p3 = auc_mw(LLIIP_PHOT_VHA, KARAM_LBV_VHA)
-    auc_nb_lrn, p4 = auc_mw(LLIIP_NEB_VHA, KARAM_LRN_VHA)
-    auc_nb_ilrt, p5 = auc_mw(LLIIP_NEB_VHA, KARAM_ILRT_VHA)
-    auc_nb_lbv, p6 = auc_mw(LLIIP_NEB_VHA, KARAM_LBV_VHA)
-    auc_il_lrn, p7 = auc_mw(KARAM_ILRT_VHA, KARAM_LRN_VHA)
-    print(f"\nVelocity ROC AUCs:")
-    print(f"  Photospheric v_Ha (LLIIP n=11): vs LRN={auc_ph_lrn:.3f} (p={p1:.2e}), vs ILRT={auc_ph_ilrt:.3f} (p={p2:.2e}), vs LBV={auc_ph_lbv:.3f} (p={p3:.2e})")
-    print(f"  Nebular FWHM_Ha   (LLIIP n=18): vs LRN={auc_nb_lrn:.3f} (p={p4:.2e}), vs ILRT={auc_nb_ilrt:.3f} (p={p5:.2e}), vs LBV={auc_nb_lbv:.3f} (p={p6:.2e})")
-    print(f"  Gap-transient FWHM_Ha (ILRT vs LRN): AUC={auc_il_lrn:.3f} (p={p7:.2e})")
-    assert auc_ph_lrn == 1.0 and auc_ph_ilrt == 1.0 and auc_nb_lrn == 1.0 and auc_nb_ilrt > 0.95
+    ll_all_med = [float(np.median([x / LAM_HA * C_KMS for x in eps])) for _, _, _, _, eps in PAPER3_NEB_HA_FWHM_A]
+    ll_all_max = [float(np.max([x / LAM_HA * C_KMS for x in eps]))    for _, _, _, _, eps in PAPER3_NEB_HA_FWHM_A]
+    ll_cln_med = [float(np.median([x / LAM_HA * C_KMS for x in eps])) for _, _, _, cln, eps in PAPER3_NEB_HA_FWHM_A if cln]
+    ll_cln_max = [float(np.max([x / LAM_HA * C_KMS for x in eps]))    for _, _, _, cln, eps in PAPER3_NEB_HA_FWHM_A if cln]
+    lrn_t4_med = [float(np.median(v)) for _, v in KARAM_LRN_EPOCHS]
+    lrn_t4_max = [float(np.max(v))    for _, v in KARAM_LRN_EPOCHS]
+    ilrt_t4_med = [float(np.median(v)) for _, v in KARAM_ILRT_EPOCHS]
+    ilrt_t4_max = [float(np.max(v))    for _, v in KARAM_ILRT_EPOCHS]
+
+    assert len(ll_all_med) == 18 and len(ll_cln_med) == 16
+    assert len(lrn_t4_med) == 7 and len(ilrt_t4_med) == 8 and len(KARAM_LBV_T1_MAX) == 3
+
+    print("\nStrictly Like-for-Like H-alpha Emission FWHM ROC AUCs (NO photospheric P-Cygni absorption):")
+    for lbl, lla, lrna, ilrta in [
+        ("Per-SN MEDIAN (n=18 LLIIP vs K23 Table 4 median)", ll_all_med, lrn_t4_med, ilrt_t4_med),
+        ("Per-SN MAX    (n=18 LLIIP vs K23 Table 4 max)   ", ll_all_max, lrn_t4_max, ilrt_t4_max),
+        ("Per-SN MAX    (n=18 LLIIP vs K23 Table 1 max)   ", ll_all_max, KARAM_LRN_T1_MAX, KARAM_ILRT_T1_MAX),
+        ("Per-SN MEDIAN (n=16 clean LLIIP vs K23 T4 med)  ", ll_cln_med, lrn_t4_med, ilrt_t4_med),
+        ("Per-SN MAX    (n=16 clean LLIIP vs K23 T4 max)  ", ll_cln_max, lrn_t4_max, ilrt_t4_max),
+    ]:
+        a_lrn, p_lrn = auc_mw(lla, lrna)
+        a_ilr, p_ilr = auc_mw(lla, ilrta)
+        a_lbv, p_lbv = auc_mw(lla, KARAM_LBV_T1_MAX)
+        a_il,  p_il  = auc_mw(ilrta, lrna)
+        print(f"  {lbl}:")
+        print(f"    LLIIP vs LRN={a_lrn:.3f} (p={p_lrn:.2e}) | vs ILRT={a_ilr:.3f} (p={p_ilr:.2e}) | vs LBV={a_lbv:.3f} (p={p_lbv:.3f}) | ILRT vs LRN={a_il:.3f} (p={p_il:.4f})")
+        assert a_lrn == 1.0 and a_ilr > 0.97 and a_lbv < 0.50
+
+    a_late_il, p_late_il = auc_mw(ll_cln_med, LATE_ILRT_FWHM)
+    print(f"  Late-time (>100 d) phase-matched check (n=16 clean LLIIP vs n=4 late ILRT [K23+Valerin25b]): AUC={a_late_il:.3f} (p={p_late_il:.2e})")
+    assert a_late_il == 1.0
 
     # Classification-loss single-event rate perturbations for the 3 Karambelkar+23 borderline M_r > -14 events
     print("\nClassification-loss single-event rate perturbations (scaled to Karambelkar+23 3.72 yr):")
     for ztf, mr in [("ZTF20abwilhb", -13.87), ("ZTF20acivtfy", -13.72), ("ZTF21aapngrj", -12.75)]:
-        dRA = 1.0 / (cal["A"][1] * (T_KARAM / T_CLU) * float(V_interp(mr, V_A_tab)))
-        dRB = 1.0 / (cal["B2e"][1] * (T_KARAM / T_CLU) * float(V_interp(mr, V_B2e_tab)))
+        dRA = 1.0 / (cal["A"]["VT0"] * (T_KARAM / T_CLU) * float(V_interp(mr, V_A_tab)))
+        dRB = 1.0 / (cal["B2e"]["VT0"] * (T_KARAM / T_CLU) * float(V_interp(mr, V_B2e_tab)))
         print(f"  {ztf} (M_r={mr:.2f}): dR_A = {dRA:6.0f} | dR_B2e = {dRB:6.0f} Gpc^-3 yr^-1")
 
     # =========================================================================
@@ -752,12 +1038,10 @@ def main():
     section("6. PAPER III ECSN DIAGNOSTIC AUDIT & RIGOROUS RATE / dM_sAGB BOUNDS")
 
     weights = np.array([1.0, 0.2, 1.0, 1.0, 0.2, 1.0, 0.2])
-    # Verify exact reproduction of published ECSN scores
     for sn, ph, st, sc_pub in PAPER3_ZTF_ECSN + PAPER3_MODEL_ECSN:
         sc_calc = float(np.dot(weights, st) / np.sum(weights))
         assert abs(round(sc_calc, 2) - sc_pub) <= 0.011, f"Score mismatch for {sn}: {sc_calc:.3f} vs {sc_pub}"
 
-    # Audit [Ca II]/[O I] (index 5) and resolved unit-weight coverage per SN
     ca_oi_maybe_obs = sum(1 for _, _, st, _ in PAPER3_ZTF_ECSN if st[5] == 0)
     ca_oi_maybe_mod = sum(1 for _, _, st, _ in PAPER3_MODEL_ECSN if st[5] == 0)
     assert ca_oi_maybe_obs == 42 and len(PAPER3_ZTF_ECSN) == 47
@@ -789,7 +1073,6 @@ def main():
         rhs = Mmin ** (-g) - g * f * I
         return float(rhs ** (-1.0 / g) - Mmin) if rhs > 0 else float("nan")
 
-    # Verify Paper III point estimates first
     p3_r_28, p3_r_19 = R_P1_LLIIP * (2 / 28), R_P1_LLIIP * (2 / 19)
     p3_dm_28, p3_dm_19 = salpeter_dM(0.08 * (2 / 28), 8.5, 120.0), salpeter_dM(0.08 * (2 / 19), 8.5, 120.0)
     print(f"Paper III point estimates (2/28, 2/19): R = {p3_r_28:.0f}, {p3_r_19:.0f} Gpc^-3 yr^-1 | dM_sAGB(120) = {p3_dm_28:.3f}, {p3_dm_19:.3f} Msun")
@@ -806,7 +1089,7 @@ def main():
     ]:
         c, j = cp95(k, n), jf95(k, n)
         r_p1 = c * R_P1_LLIIP
-        r_b2 = c * cal["B2e"][3]
+        r_b2 = c * cal["B2e"]["R_ll"]
         dm_p1_120 = salpeter_dM(c * 0.08, 8.5, 120.0)
         dm_p1_20  = salpeter_dM(c * 0.08, 8.5, 20.0)
         dm_b2_120 = salpeter_dM(c * 0.135, 8.5, 120.0)
@@ -820,7 +1103,7 @@ def main():
     f_ll_P1 = np.clip(0.08 + np.where(u1 >= 0, 0.01 * u1, 0.02 * u1), 0.02, 0.20)
     f_ll_B2 = np.clip(rng.normal(0.135, 0.025, Nmc), 0.05, 0.30)
     R_ll_P1 = np.maximum(100.0, rng.normal(7300.0, 600.0, Nmc))
-    R_ll_B2 = np.maximum(100.0, rng.normal(cal["B2e"][3], 2500.0, Nmc))
+    R_ll_B2 = np.maximum(100.0, rng.normal(cal["B2e"]["R_ll"], 2500.0, Nmc))
     u2 = rng.normal(0, 1, Nmc)
     R_ilrt = np.maximum(0.0, 2600.0 + np.where(u2 >= 0, 1800.0 * u2, 1400.0 * u2))
     f_ilrt = R_ilrt / 1.01e5
@@ -841,7 +1124,7 @@ def main():
         f_dr = p_dr * f_ll + (f_ilrt if add_ilrt else 0.0)
         R95 = float(np.percentile(R_dr, 95))
         f95 = float(np.percentile(f_dr, 95))
-        dm120 = salpeter_dM(f95, 8.5, 120.0)  # monotonic map => quantile preserved!
+        dm120 = salpeter_dM(f95, 8.5, 120.0)
         dm20  = salpeter_dM(f95, 8.5, 20.0)
         print(f"  {lbl:34s}: R95={R95:5.0f} Gpc^-3 yr^-1 | f_CC,95={100*f95:5.2f}% | dM95(120)={dm120:.3f} | dM95(20)={dm20:.3f} Msun")
 
