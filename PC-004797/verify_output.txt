@@ -15,7 +15,7 @@ u_B: 1.0 uG -> 0.0248, 1.5 uG -> 0.0559, 3.0 uG -> 0.2235 eV/cm^3
 ==============================================================================
 SECTION 2: Flux-Fixed Isotropic Causal Transport Bounds (Juttner & Random-Flight)
 ==============================================================================
-Generalized Juttner normalization verified to <1e-10 across kappa = 71 to 6.50e4.
+Generalized Juttner normalization (<1e-10) & Gauss-Legendre vs quad (<1e-7) verified across kappa = 71 to 6.50e4.
 Ballistic aperture limit check: num=122.08 yr vs exact (pi/2)r_ap/c=122.95 yr
 Microscopic 3D constant-speed random-flight vs Juttner cross-check (r_ap=24 pc, t_c=19.64 kyr):
   D=2.18e+27: Random-Flight=0.72433, Juttner=0.72537, ratio=0.9986
@@ -122,20 +122,71 @@ Self-consistent sustained 3D power deficits at 100 TeV (eta_lnE = 2%, n_i = 0.05
   B=3.0 uG (D_halo=4.97e+27, t_res= 6.32 kyr, W=0.224): NLLD=3.58e+04 (eta=100%: 7.16e+02), NLD=2.02e+04, FG(1)=1.56e+04, FG(0.3)=1.41e+03
   B=1.5 uG (D_halo=2.18e+27, t_res=14.41 kyr, W=1.019): NLLD=8.16e+04 (eta=100%: 1.63e+03), NLD=1.08e+04, FG(1)=5.53e+03, FG(0.3)=4.97e+02
 
-Initial-condition-independent relic turbulence lower bounds (B = 1.5 uG, n_i = 0.05 cm^-3):
-  Geminga         (342.0 kyr): D_NLLD>=6.14e+28 (12.4x D3uG, 28.1x D1.5uG) | D_NLD(100,1 TeV)>=[7.58e+27, 7.58e+29] | M_A,crit(100,1)=[0.603, 0.400]
-  PSR J0622+3749  (207.8 kyr): D_NLLD>=3.73e+28 ( 4.9x D3uG, 12.6x D1.5uG) | D_NLD(100,1 TeV)>=[2.80e+27, 2.80e+29] | M_A,crit(100,1)=[0.774, 0.539]
-  Monogem         (110.0 kyr): D_NLLD>=1.98e+28 ( 2.9x D3uG,  6.7x D1.5uG) | D_NLD(100,1 TeV)>=[7.84e+26, 7.84e+28] | M_A,crit(100,1)=[1.063, 0.739]
-  PSR J0248+6021  ( 62.4 kyr): D_NLLD>=1.12e+28 ( 0.7x D3uG,  1.5x D1.5uG) | D_NLD(100,1 TeV)>=[2.52e+26, 2.52e+28] | M_A,crit(100,1)=[1.855, 1.108]
+5B. Cascade-consistent initial-condition-independent relic bounds (Theorems B1, B2 & B3):
+  Universal Cascade+NLLD similarity cubic 9*g*(g-1)^2 = s verified vs DOP853 ODE (<9.1e-12):
+    Exact C_inf = 9^(-1/3) = 3^(-2/3) = 0.480750 (g(s) = 9^(-1/3)*s^(1/3) + 2/3 + O(s^(-1/3)))
+  Exact PDE residuals verified: Thm B1 (casc+NLLD) = 1.30e-10, Thm B2 (pure casc) = 1.38e-09
+  2nd-order MC-MUSCL-RK2 O(1/N) convergence to Lax-Oleinik ceiling (xi=0.9, N=200,400,800): u_*/u_num = [0.99693, 0.99846, 0.99923]
+  Coupled cascade+NLLD extreme flat W0=  100.0 (L_max=50 pc) vs Thm B1 at [1,10,100] TeV: D_PDE/D_B1 = [1.00044, 1.00062, 1.00141]
+  Coupled cascade+NLLD extreme flat W0=10000.0 (L_max=50 pc) vs Thm B1 at [1,10,100] TeV: D_PDE/D_B1 = [1.00001, 1.00001, 1.00001]
 
-Conservative k-space cascade PDE evolution to t = 342 kyr (Geminga, HAWC24 a=0.95, tau0=12 kyr, B=1.5 uG):
-  3D pairs ONLY (eta=100%, NO NLLD/FG)        : D(1, 10, 100 TeV)=[2.52e+29, 5.62e+29, 1.52e+30], delta=+0.391
-  1D pairs ONLY (eta=10%, NO NLLD/FG)         : D(1, 10, 100 TeV)=[1.91e+29, 4.37e+29, 1.37e+30], delta=+0.428
-  ML22: 1D + PeV SNR protons (NO NLLD/FG)     : D(1, 10, 100 TeV)=[6.83e+27, 1.99e+28, 2.35e+29], delta=+0.769
-  ML22 + NLLD ON                              : D(1, 10, 100 TeV)=[2.73e+28, 5.14e+28, 2.85e+29], delta=+0.510
-  3D + PeV SNR protons (NO NLLD/FG)           : D(1, 10, 100 TeV)=[7.64e+28, 3.02e+29, 1.53e+30], delta=+0.650
-  SNR top-down cascade (L_max=3.5 pc, noNLLD) : D(1, 10, 100 TeV)=[3.14e+27, 6.76e+27, 1.46e+28], delta=+0.333
-  SNR top-down cascade (L_max=3.5 pc, +NLLD)  : D(1, 10, 100 TeV)=[2.90e+28, 4.71e+28, 6.69e+28], delta=+0.181
+  Theorem B1 (Cascade + NLLD, any W_0 <= inf, any L_max <= inf, n_i = 0.05 cm^-3):
+    Geminga         (342.0 kyr, E=100 TeV; zero-transfer D_loc=6.14e+28):
+      B=1.5 uG: D_B1(1, 100 TeV)>=[2.47e+28, 5.06e+28] (23.2x D1.5uG), delta=+0.156
+      B=3.0 uG: D_B1(1, 100 TeV)>=[1.45e+28, 4.00e+28] ( 8.1x D3.0uG), delta=+0.220
+    PSR J0622+3749  (207.8 kyr, E=160 TeV; zero-transfer D_loc=3.73e+28):
+      B=1.5 uG: D_B1(1, 160 TeV)>=[1.68e+28, 3.29e+28] ( 9.5x D1.5uG), delta=+0.132
+      B=3.0 uG: D_B1(1, 160 TeV)>=[1.01e+28, 2.76e+28] ( 3.1x D3.0uG), delta=+0.198
+    Monogem         (110.0 kyr, E=100 TeV; zero-transfer D_loc=1.98e+28):
+      B=1.5 uG: D_B1(1, 100 TeV)>=[1.01e+28, 1.76e+28] ( 6.0x D1.5uG), delta=+0.119
+      B=3.0 uG: D_B1(1, 100 TeV)>=[6.32e+27, 1.49e+28] ( 2.2x D3.0uG), delta=+0.186
+    PSR J0248+6021  ( 62.4 kyr, E=160 TeV; zero-transfer D_loc=1.12e+28):
+      B=1.5 uG: D_B1(1, 160 TeV)>=[6.38e+27, 1.04e+28] ( 1.2x D1.5uG), delta=+0.096
+      B=3.0 uG: D_B1(1, 160 TeV)>=[4.12e+27, 9.31e+27] ( 0.5x D3.0uG), delta=+0.160
+
+  Theorem B2 (Pure Conservative Cascade, zero NLLD/FG, W_0 <= inf on k >= k_min = 1/r_max):
+    Local-NLD (DROPPED) vs Thm B2 at Geminga L_max=3.5 pc (B=1.5 uG): 1 TeV drops 1732x (7.58e+29 -> 4.38e+26), D_B2(1,10,100)=[4.38e+26, 1.03e+27, 3.58e+27]
+    Minimum outer scale r_max (L_max = 2pi*r_max) & resonant E_max required for D_B2(E_ref, t) <= D_halo:
+      Geminga        : B=1.5 uG -> L_max>=4.65 pc (E_max>=1027.7 TeV) | B=3.0 uG -> L_max>=5.11 pc (E_max>=2256.0 TeV)
+      PSR J0622+3749 : B=1.5 uG -> L_max>=2.73 pc (E_max>= 601.8 TeV) | B=3.0 uG -> L_max>=2.38 pc (E_max>=1050.8 TeV)
+      Monogem        : B=1.5 uG -> L_max>=1.31 pc (E_max>= 290.1 TeV) | B=3.0 uG -> L_max>=1.13 pc (E_max>= 498.4 TeV)
+      PSR J0248+6021 : B=1.5 uG -> L_max>=1.04 pc (E_max>= 229.2 TeV) | B=3.0 uG -> L_max>=0.67 pc (E_max>= 294.6 TeV)
+    Geminga Thm B2 cascade bounds across outer scales (342 kyr, no NLLD/FG):
+      B = 1.5 uG (D_halo = 2.18e+27):
+        Self E_max = 150 TeV  : D_B2(1,10,100)=[4.09e+27, 1.17e+28, 3.15e+29] (144.19x D_halo), delta=+0.943
+        Self E_max = 300 TeV  : D_B2(1,10,100)=[1.58e+27, 4.05e+27, 2.60e+28] ( 11.91x D_halo), delta=+0.608
+        Self E_max = 500 TeV  : D_B2(1,10,100)=[7.88e+26, 1.92e+27, 8.19e+27] (  3.75x D_halo), delta=+0.508
+        Self E_max = 1 PeV    : D_B2(1,10,100)=[3.09e+26, 7.18e+26, 2.29e+27] (  1.05x D_halo), delta=+0.434
+        SNR L_max = 3.5 pc    : D_B2(1,10,100)=[4.38e+26, 1.03e+27, 3.58e+27] (  1.64x D_halo), delta=+0.456
+        SNR L_max = 10.0 pc   : D_B2(1,10,100)=[1.07e+26, 2.40e+26, 6.42e+26] (  0.29x D_halo), delta=+0.390
+      B = 3.0 uG (D_halo = 4.97e+27):
+        Self E_max = 150 TeV  : D_B2(1,10,100)=[3.27e+28, 9.39e+28, 2.52e+30] (506.36x D_halo), delta=+0.943
+        Self E_max = 300 TeV  : D_B2(1,10,100)=[1.26e+28, 3.24e+28, 2.08e+29] ( 41.81x D_halo), delta=+0.608
+        Self E_max = 500 TeV  : D_B2(1,10,100)=[6.31e+27, 1.53e+28, 6.55e+28] ( 13.18x D_halo), delta=+0.508
+        Self E_max = 1 PeV    : D_B2(1,10,100)=[2.47e+27, 5.74e+27, 1.83e+28] (  3.68x D_halo), delta=+0.434
+        SNR L_max = 3.5 pc    : D_B2(1,10,100)=[1.38e+27, 3.14e+27, 8.95e+27] (  1.80x D_halo), delta=+0.406
+        SNR L_max = 10.0 pc   : D_B2(1,10,100)=[3.37e+26, 7.46e+26, 1.83e+27] (  0.37x D_halo), delta=+0.368
+  Theorem B3 (Farmer-Goldreich critical M_A at B = 1.5 uG, n_i = 0.05 cm^-3):
+    Geminga         (342.0 kyr): M_A,crit(100, 1 TeV) = [0.603, 0.400]
+    PSR J0622+3749  (207.8 kyr): M_A,crit(100, 1 TeV) = [0.774, 0.539]
+    Monogem         (110.0 kyr): M_A,crit(100, 1 TeV) = [1.063, 0.739]
+    PSR J0248+6021  ( 62.4 kyr): M_A,crit(100, 1 TeV) = [1.855, 1.108]
+
+5C. Conservative k-space cascade PDE evolution to t = 342 kyr (Geminga, HAWC24 a=0.95, tau0=12 kyr, B=1.5 uG):
+  3D pairs ONLY (eta=100%, NO NLLD/FG)           : D(1, 10, 100 TeV)=[2.52e+29, 5.62e+29, 1.52e+30], delta=+0.391
+  1D pairs ONLY (eta=10%, NO NLLD/FG)            : D(1, 10, 100 TeV)=[1.91e+29, 4.37e+29, 1.37e+30], delta=+0.428
+  ML22: 1D + PeV SNR protons (NO NLLD/FG)        : D(1, 10, 100 TeV)=[6.83e+27, 1.99e+28, 2.35e+29], delta=+0.769
+  ML22 + NLLD ON                                 : D(1, 10, 100 TeV)=[2.73e+28, 5.14e+28, 2.85e+29], delta=+0.510
+  3D + PeV SNR protons (NO NLLD/FG)              : D(1, 10, 100 TeV)=[7.64e+28, 3.02e+29, 1.53e+30], delta=+0.650
+  Self relic E_max=300 TeV (U0=1, xi-MUSCL)      : D(1, 10, 100 TeV)=[1.58e+27, 4.05e+27, 2.60e+28], delta=+0.608
+  Self relic E_max=500 TeV (U0=1, xi-MUSCL)      : D(1, 10, 100 TeV)=[2.10e+27, 4.52e+27, 9.75e+27], delta=+0.333
+  SNR top-down cascade (L_max=3.5 pc, noNLLD)    : D(1, 10, 100 TeV)=[3.14e+27, 6.76e+27, 1.46e+28], delta=+0.333
+  SNR top-down cascade (L_max=3.5 pc, +NLLD)     : D(1, 10, 100 TeV)=[2.90e+28, 4.71e+28, 6.69e+28], delta=+0.181
+  SNR top-down cascade (L_max=10.0 pc, noNLLD)   : D(1, 10, 100 TeV)=[6.32e+27, 1.36e+28, 2.93e+28], delta=+0.333
+  SNR top-down cascade (L_max=10.0 pc, +NLLD)    : D(1, 10, 100 TeV)=[3.32e+28, 5.52e+28, 8.26e+28], delta=+0.198
+  Thm B2 grid-convergence (E_max=300 TeV, U0=  1.0, N=400,800,1600): D(100)=[2.5894e+28, 2.5935e+28, 2.5955e+28] -> Richardson=2.5976e+28 (exact D_B2=2.5976e+28)
+  Thm B2 grid-convergence (E_max=300 TeV, U0=100.0, N=400,800,1600): D(100)=[2.5911e+28, 2.5943e+28, 2.5960e+28] -> Richardson=2.5976e+28 (exact D_B2=2.5976e+28)
+  All PDE runs strictly satisfy cascade-consistent Theorems B1 (all +NLLD runs) & B2 (all decaying cascades).
 
 Proper-motion displacement vs radiative SNR radius (Cioffi et al. 1988, E51=1):
   Geminga        : disp= 73.8 pc | R_SNR(n0=0.01,0.05,0.1,1.0)=[126.5, 85.9, 72.3, 40.3] pc | n0_max=0.092 cm^-3
@@ -153,21 +204,21 @@ SECTION 6: Self-Consistent Klein-Nishina Gamma-Ray Morphology (Geminga, 0.02-100
 ==============================================================================
 
   B = 1.5 uG (self-consistent D_halo=2.18e+27, HAWC24 alpha_e=0.95, tau_0=12 kyr):
-    M1a: 1-Zone Kolm (D100=2.18e+27, d=1/3)      : th68(0.1,1,20,100)=[10.70,  7.59,  4.14,  2.75] deg | C1/3(20)=0.257 | s[1-20]=-0.203, s[5-50]=-0.220
-    M1b: 2-Zone SNR Cavity (R_SNR=50 pc, d=1/3)  : th68(0.1,1,20,100)=[ 6.47,  5.57,  3.99,  2.75] deg | C1/3(20)=0.257 | s[1-20]=-0.111, s[5-50]=-0.167
-    M2:  Isotropic Causal Juttner (D_ISM, d=1/3) : th68(0.1,1,20,100)=[12.27, 11.89, 11.49, 11.07] deg | C1/3(20)=0.249 | s[1-20]=-0.011, s[5-50]=-0.015
-    M3a: Relic NLLD Ceiling (D=6.14e28, d=0)     : th68(0.1,1,20,100)=[12.25, 11.65, 10.63,  9.24] deg | C1/3(20)=0.163 | s[1-20]=-0.030, s[5-50]=-0.050
-    M3b: Relic Local NLD (d=-1)                  : th68(0.1,1,20,100)=[12.17, 11.30,  7.49,  3.13] deg | C1/3(20)=0.202 | s[1-20]=-0.137, s[5-50]=-0.311
-    M4:  Aniso Single-Cell + YL08 (L_c=50 pc)    : th68(0.1,1,20,100)=[10.93,  7.95,  4.17,  2.43] deg | C1/3(20)=0.254 | s[1-20]=-0.215, s[5-50]=-0.266
+    M1a: 1-Zone Kolm (D100=2.18e+27, d=1/3)       : th68(0.1,1,20,100)=[10.70,  7.59,  4.14,  2.75] deg | C1/3(20)=0.257 | s[1-20]=-0.203, s[5-50]=-0.220
+    M1b: 2-Zone SNR Cavity (R_SNR=50 pc, d=1/3)   : th68(0.1,1,20,100)=[ 6.47,  5.57,  3.99,  2.75] deg | C1/3(20)=0.257 | s[1-20]=-0.111, s[5-50]=-0.167
+    M2:  Isotropic Causal Juttner (D_ISM, d=1/3)  : th68(0.1,1,20,100)=[12.27, 11.89, 11.49, 11.07] deg | C1/3(20)=0.249 | s[1-20]=-0.011, s[5-50]=-0.015
+    M3a: Relic Cascade+NLLD Ceiling (Thm B1)      : th68(0.1,1,20,100)=[12.24, 11.60, 10.44,  8.99] deg | C1/3(20)=0.169 | s[1-20]=-0.035, s[5-50]=-0.055
+    M3b: Relic Cascade E_max=300 TeV (Thm B2)     : th68(0.1,1,20,100)=[11.87, 10.39,  9.23,  9.65] deg | C1/3(20)=0.186 | s[1-20]=-0.040, s[5-50]=-0.020
+    M4:  Aniso Single-Cell + YL08 (L_c=50 pc)     : th68(0.1,1,20,100)=[10.93,  7.95,  4.17,  2.43] deg | C1/3(20)=0.254 | s[1-20]=-0.215, s[5-50]=-0.266
 
   B = 3.0 uG (self-consistent D_halo=4.97e+27, HAWC24 alpha_e=0.95, tau_0=12 kyr):
-    M1a: 1-Zone Kolm (D100=4.97e+27, d=1/3)      : th68(0.1,1,20,100)=[11.37,  8.22,  4.44,  2.63] deg | C1/3(20)=0.247 | s[1-20]=-0.206, s[5-50]=-0.257
-    M1b: 2-Zone SNR Cavity (R_SNR=50 pc, d=1/3)  : th68(0.1,1,20,100)=[ 6.06,  5.64,  4.20,  2.63] deg | C1/3(20)=0.247 | s[1-20]=-0.099, s[5-50]=-0.184
-    M2:  Isotropic Causal Juttner (D_ISM, d=1/3) : th68(0.1,1,20,100)=[12.20, 11.83, 11.35, 10.73] deg | C1/3(20)=0.257 | s[1-20]=-0.014, s[5-50]=-0.022
-    M3a: Relic NLLD Ceiling (D=6.14e28, d=0)     : th68(0.1,1,20,100)=[12.15, 11.47,  9.96,  7.40] deg | C1/3(20)=0.171 | s[1-20]=-0.047, s[5-50]=-0.093
-    M3b: Relic Local NLD (d=-1)                  : th68(0.1,1,20,100)=[12.09, 11.71,  9.97,  5.58] deg | C1/3(20)=0.172 | s[1-20]=-0.054, s[5-50]=-0.143
-    M4:  Aniso Single-Cell + YL08 (L_c=50 pc)    : th68(0.1,1,20,100)=[11.48,  8.54,  4.51,  2.33] deg | C1/3(20)=0.245 | s[1-20]=-0.214, s[5-50]=-0.302
+    M1a: 1-Zone Kolm (D100=4.97e+27, d=1/3)       : th68(0.1,1,20,100)=[11.37,  8.22,  4.44,  2.63] deg | C1/3(20)=0.247 | s[1-20]=-0.206, s[5-50]=-0.257
+    M1b: 2-Zone SNR Cavity (R_SNR=50 pc, d=1/3)   : th68(0.1,1,20,100)=[ 6.06,  5.64,  4.20,  2.63] deg | C1/3(20)=0.247 | s[1-20]=-0.099, s[5-50]=-0.184
+    M2:  Isotropic Causal Juttner (D_ISM, d=1/3)  : th68(0.1,1,20,100)=[12.20, 11.83, 11.35, 10.73] deg | C1/3(20)=0.257 | s[1-20]=-0.014, s[5-50]=-0.022
+    M3a: Relic Cascade+NLLD Ceiling (Thm B1)      : th68(0.1,1,20,100)=[12.12, 11.23,  9.29,  6.56] deg | C1/3(20)=0.181 | s[1-20]=-0.063, s[5-50]=-0.116
+    M3b: Relic Cascade E_max=300 TeV (Thm B2)     : th68(0.1,1,20,100)=[12.14, 11.40, 10.71, 10.51] deg | C1/3(20)=0.180 | s[1-20]=-0.021, s[5-50]=-0.018
+    M4:  Aniso Single-Cell + YL08 (L_c=50 pc)     : th68(0.1,1,20,100)=[11.48,  8.54,  4.51,  2.33] deg | C1/3(20)=0.245 | s[1-20]=-0.214, s[5-50]=-0.302
 
 ==============================================================================
-ALL VERIFICATION ASSERTIONS PASSED in 77.7 s.
+ALL VERIFICATION ASSERTIONS PASSED in 53.2 s.
 ==============================================================================

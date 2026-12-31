@@ -2,21 +2,24 @@
 """
 Verification script for Physics Commons Problem PC-004925 (PC-4925):
 "Missing bulk thermodynamic signature at the strain-split muon onset in Sr2RuO4"
-(Revision addressing all three reviewer requests on issue #11791.)
+(Revision round 2 on issue #11791: repairs Sec. 2.2 step 3 and certify_I1_max
+with a spline-free, all-scale piecewise LP dual certificate over every
+admissible zeta^2 = E[s]/K1 and all s > 0.)
 
 Dependencies: Python 3 standard library, numpy, scipy ONLY (no network).
 Verifies:
   1. Model-independent [100] adiabatic elastocaloric Ehrenfest identity (with
      finite unstrained-segment thermal-dilution generalization) and parametric
-     sensitivity diagnostic (withdrawing any hardcoded 5% experimental bound).
+     sensitivity diagnostic (no hardcoded experimental bound).
   2. Multi-band weak-coupling 2-component BCS Schur-complement jump formula,
-     2-patch invariance, convexity of g(L) = I(Phi^{-1}(L)), LP dual certificates
-     for Theorem 1 under calorimetry bounds (Li et al. 2021), parametric scan
-     over bare Tc2 (explicitly treating Tc2 <= 1.4-1.5 K as a fixed-interaction
-     model assumption), 3-band Sr2RuO4 tight-binding calculations & convergence,
-     and corrected audit of Roising et al. (arXiv:2209.03896: Eq. 12 display
-     misprint vs Eq. 8 / B13-B14 direct minimization, GL gap overshoot, bare Tc2
-     requirement, and Fig. 16 50 mK smearing test).
+     2-patch invariance, convexity of g(L) = I(Phi^{-1}(L)), spline-free
+     all-scale piecewise LP dual certificates for Theorem 1 covering every
+     zeta^2 in (0, inf) (including the proven compact admissible interval
+     [s0/K1, s0]) and all s > 0 via Matsubara-Hermite-Hadamard enclosures and
+     monotonicity/convexity branch-and-bound, calorimetry bounds (Li et al.
+     2021), parametric scan over bare Tc2 (fixed-interaction model assumption),
+     3-band Sr2RuO4 tight-binding calculations & convergence, and corrected
+     audit of Roising et al. (arXiv:2209.03896).
   3. Normal-state muSR channel (arXiv:2611.27240 + 2512.24585 + 2001.08152 +
      2103.03600 + 2301.06810): anisotropic dilute-dipole Markoff integrals,
      analytical LF static Lorentzian Kubo-Toyabe decoupling, dipolar-calorimetric-
@@ -26,7 +29,7 @@ Verifies:
 import time
 import numpy as np
 from scipy import integrate, optimize, interpolate
-from scipy.special import zeta, spherical_jn
+from scipy.special import zeta, spherical_jn, kv
 
 t_global_start = time.time()
 
@@ -41,6 +44,8 @@ GAMMA_MU = 851.616e6      # rad s^-1 T^-1 (= 851.616e-3 us^-1 mT^-1)
 MU0_OVER_4PI = 1.0e-7     # T m A^-1
 GAMMA_E = 0.5772156649015329
 C_BCS_JUMP = 12.0 / (7.0 * zeta(3))  # 1.4261306...
+TWO_EG_OVER_PI = 2.0 * np.exp(GAMMA_E) / np.pi
+PHI_S0 = 7.0 * zeta(3) / (2.0 * np.pi**2)
 
 
 def banner(title):
@@ -95,7 +100,6 @@ def verify_elastocaloric_ehrenfest():
                         return s_p - a_coeff * dt - 0.45 * a_coeff * dt**2
                     return s_p
 
-                # Choose smooth unstrained-end heat capacity matching alpha_target at (T2_0, e0)
                 c_strain_ref = gamma_bg(e0) * T2_0 + 1.97e-4 * T2_0**3
                 c_unstr_coeff = (c_strain_ref / T2_0) * (1.0 - alpha_target) / alpha_target
 
@@ -138,10 +142,6 @@ def verify_elastocaloric_ehrenfest():
     print(f"  Thermal-diluted (alpha_th = 0.6):   max relative error = {max_rel_err_diluted:.2e}")
     assert max_rel_err_ideal < 1e-7 and max_rel_err_diluted < 1e-7
 
-    # Kinematic two-sided non-cancellation lever arm across eps_vH = -0.44%
-    # Read from Li et al. (Nature 2022, Fig. 3a) at T = 1.0 - 1.6 K:
-    #   eps = -0.35%: T*Gamma_100 ~ +290 K => eta_+ ~ -290 K
-    #   eps = -0.51%: T*Gamma_100 ~ -520 K => eta_+ ~ +520 K
     eta_low = -290.0
     eta_high = +520.0
     lever_any = 0.5 * abs(eta_high - eta_low)  # 405.0 K
@@ -150,10 +150,6 @@ def verify_elastocaloric_ehrenfest():
     print(f"  For any smooth slope dT2/deps: max |dT2/deps - eta_+| >= {lever_any:.1f} K")
     assert abs(lever_any - 405.0) < 1e-12
 
-    # Diagnostic: Why Extended Data Fig. 1a-d of Li et al. (2022) (1.0, 1.2, 1.4, 1.6 K,
-    # peak drifting ~5% between neighbouring isotherms) does NOT close the horizontal loophole:
-    # Evaluate the predicted adiabatic ECE step for a 5%-calorimetry-threshold jump
-    # (eta = 5%, dC1/gT1 in [0.80, 1.30], C_+(1.2 K)/(g_n T2) = 0.55 from Hu et al. 2026 Fig. 10b):
     cplus_hu = 0.55
     print(f"\nPredicted ECE step at calorimetry threshold (eta = 5%, C_+/C_n = {cplus_hu:.2f} from Hu 2026 Fig. 10b):")
     for dc1 in [0.80, 1.30]:
@@ -165,8 +161,6 @@ def verify_elastocaloric_ehrenfest():
             print(f"  dC1/gT1={dc1:.2f} (r2={100*r2_cal:5.2f}%), alpha_th={alpha_th:.1f}: "
                   f"|Delta_2 eta/eta_+|(horiz)={100*frac_h:5.2f}%, min |Delta_2 eta|/520K(any slope)={100*frac_any:5.2f}%")
 
-    # Parametric sensitivity table (design benchmark for future calibrated fixed-strain T-sweeps;
-    # NOT an experimental bound extracted from Li et al. 2022):
     print(f"\nParametric sensitivity relation (hypothetical calibrated fractional limit eps_ECE):")
     print(f"  {'eps_ECE':>8s}  {'r2_max(h,a=1)':>14s}  {'r2_max(any,a=1)':>16s}  {'dC2/gT2(h,a=1)':>15s}  {'r2_max(h,a=0.6)':>16s}")
     for eps_ece in [0.01, 0.02, 0.05, 0.10]:
@@ -225,7 +219,7 @@ def Phi_v(z):
     out = np.empty_like(z)
     m = z <= 40.0
     out[m] = phi_sp(z[m])
-    out[~m] = np.log(2.0 * np.exp(GAMMA_E) * z[~m] / np.pi)
+    out[~m] = np.log(TWO_EG_OVER_PI * z[~m])
     return out
 
 
@@ -241,25 +235,152 @@ def dPhi_ds_v(z):
     z = np.asarray(z, dtype=float)
     out = np.empty_like(z)
     small = z < 1e-4
-    out[small] = 7.0 * zeta(3) / (2.0 * np.pi**2)
+    out[small] = PHI_S0
     zs = z[~small]
     out[~small] = (1.0 - I_v(zs)) / (2.0 * zs**2)
     return out
 
 
-# 2a. Verify BCS master identity 1 - z*Phi'(z) = I(z) and spline accuracy
-print("\n[2a] BCS master identity 1 - z*Phi'(z) = I(z) & spline accuracy:")
+# ---------------------------------------------------------------------------
+# Spline-free rigorous two-sided Matsubara + Hermite-Hadamard enclosures
+# used EXCLUSIVELY inside the Theorem 1 certification routines below.
+# ---------------------------------------------------------------------------
+_N_MAT = 600
+_ODD_N = 2.0 * np.arange(_N_MAT, dtype=np.float64) + 1.0
+_ODD_N2 = _ODD_N ** 2
+_V_N = 2.0 * _N_MAT + 1.0       # V(N)     = 2*N + 1
+_V_NMH = 2.0 * _N_MAT           # V(N-1/2) = 2*(N - 1/2) + 1 = 2*N
+_FP_PAD = 1e-12                 # Conservative IEEE-754 summation/evaluation pad
+_Z_MAT_MAX = 14.0
+assert _V_NMH > _Z_MAT_MAX / np.pi  # guarantees b_p''(v) > 0 for all v >= _V_NMH, z <= 14
+
+
+def phi_bounds(z):
+    """Provable (lo, hi) enclosing Phi(z) for all z >= 0 (spline-free).
+    For z <= 40: Matsubara series sum_{n=0}^inf [2/(2n+1) - 2/sqrt((2n+1)^2 + y)],
+    y = 4*z^2/pi^2. Each tail summand f(u) is strictly positive, decreasing, and
+    strictly convex for all u >= 0, so Hermite-Hadamard gives:
+        0.5*f(N) + int_N^inf f(u) du <= sum_{n=N}^inf f(n) <= int_{N-1/2}^inf f(u) du,
+    with int_A^inf f(u) du = ln((V + sqrt(V^2+y))/(2V)), V = 2A + 1.
+    For z > 40: exact identity Phi(z) - ln(2*e^gamma*z/pi) = int_z^inf I(u)/u du
+    and elementary bound 0 < I(u) <= (2*sqrt(2*pi*u) + 2)*exp(-2u).
+    """
+    z = np.asarray(z, dtype=np.float64)
+    scalar = (z.ndim == 0)
+    z1 = np.atleast_1d(z)
+    lo = np.empty_like(z1)
+    hi = np.empty_like(z1)
+    sm = z1 <= 40.0
+    if np.any(sm):
+        zs = z1[sm]
+        y = (4.0 / np.pi**2) * (zs ** 2)
+        r = np.sqrt(_ODD_N2[None, :] + y[:, None])
+        psum = np.sum((2.0 * y[:, None]) / (_ODD_N[None, :] * r * (_ODD_N[None, :] + r)), axis=1)
+        rN = np.sqrt(_V_N**2 + y)
+        fN = (2.0 * y) / (_V_N * rN * (_V_N + rN))
+        intN = np.log((_V_N + rN) / (2.0 * _V_N))
+        rH = np.sqrt(_V_NMH**2 + y)
+        intH = np.log((_V_NMH + rH) / (2.0 * _V_NMH))
+        pad = _FP_PAD * (1.0 + np.abs(psum))
+        lo[sm] = np.maximum(psum + 0.5 * fN + intN - pad, 0.0)
+        hi[sm] = psum + intH + pad
+    bg = ~sm
+    if np.any(bg):
+        zb = z1[bg]
+        asym = np.log(TWO_EG_OVER_PI * zb)
+        tail = (2.0 * np.sqrt(2.0 * np.pi * zb) + 2.0) * np.exp(-2.0 * np.minimum(zb, 350.0)) / (2.0 * zb)
+        pad = _FP_PAD * (1.0 + np.abs(asym))
+        lo[bg] = asym - pad
+        hi[bg] = asym + tail + pad
+    if scalar:
+        return float(lo[0]), float(hi[0])
+    return lo, hi
+
+
+def I_bounds(z):
+    """Provable (lo, hi) enclosing I(z) for all z >= 0 (spline-free).
+    For z <= 14: I(z) = 1 - (8*z^2/pi^2) * S3(y) where b_3''(v) > 0 for all v >= _V_NMH.
+    For z > 14: 0 <= I(z) <= (2*sqrt(2*pi*z) + 2)*exp(-2z).
+    """
+    z = np.asarray(z, dtype=np.float64)
+    scalar = (z.ndim == 0)
+    z1 = np.atleast_1d(z)
+    lo = np.zeros_like(z1)
+    hi = np.zeros_like(z1)
+    sm = z1 <= _Z_MAT_MAX
+    if np.any(sm):
+        zs = z1[sm]
+        y = (4.0 / np.pi**2) * (zs ** 2)
+        pref = (8.0 / np.pi**2) * (zs ** 2)
+        r = np.sqrt(_ODD_N2[None, :] + y[:, None])
+        psum = np.sum(1.0 / (r ** 3), axis=1)
+        rN = np.sqrt(_V_N**2 + y)
+        rH = np.sqrt(_V_NMH**2 + y)
+        sum_lo = psum + 0.5 / (rN ** 3) + 0.5 / (rN * (_V_N + rN)) - _FP_PAD
+        sum_hi = psum + 0.5 / (rH * (_V_NMH + rH)) + _FP_PAD
+        lo[sm] = np.maximum(1.0 - pref * sum_hi - _FP_PAD, 0.0)
+        hi[sm] = np.minimum(1.0 - pref * sum_lo + _FP_PAD, 1.0)
+    bg = ~sm
+    if np.any(bg):
+        zb = z1[bg]
+        lo[bg] = 0.0
+        hi[bg] = (2.0 * np.sqrt(2.0 * np.pi * zb) + 2.0) * np.exp(-2.0 * np.minimum(zb, 350.0)) + _FP_PAD
+    if scalar:
+        return float(lo[0]), float(hi[0])
+    return lo, hi
+
+
+def _S357_bounds(z):
+    """Provable (S3_lo, S3_hi, S5_lo, S5_hi, S7_lo, S7_hi) for vectorized z in [0, 14]."""
+    z = np.atleast_1d(np.asarray(z, dtype=np.float64))
+    assert np.all((z >= 0.0) & (z <= _Z_MAT_MAX))
+    y = (4.0 / np.pi**2) * (z ** 2)
+    r = np.sqrt(_ODD_N2[None, :] + y[:, None])
+    r2 = r * r
+    r3 = r2 * r
+    r5 = r3 * r2
+    r7 = r5 * r2
+    p3 = np.sum(1.0 / r3, axis=1)
+    p5 = np.sum(1.0 / r5, axis=1)
+    p7 = np.sum(1.0 / r7, axis=1)
+    rN = np.sqrt(_V_N**2 + y)
+    rH = np.sqrt(_V_NMH**2 + y)
+    s3_lo = np.maximum(p3 + 0.5 / (rN**3) + 0.5 / (rN * (_V_N + rN)) - _FP_PAD, 0.0)
+    s3_hi = p3 + 0.5 / (rH * (_V_NMH + rH)) + _FP_PAD
+    int5_N = (3.0 * _V_N**2 + 4.0 * y) / (6.0 * (rN**3) * (2.0 * rN**3 + _V_N * (2.0 * rN**2 + y)))
+    int5_H = (3.0 * _V_NMH**2 + 4.0 * y) / (6.0 * (rH**3) * (2.0 * rH**3 + _V_NMH * (2.0 * rH**2 + y)))
+    s5_lo = np.maximum(p5 + 0.5 / (rN**5) + int5_N - _FP_PAD, 0.0)
+    s5_hi = p5 + int5_H + _FP_PAD
+    s7_lo = np.maximum(p7 - _FP_PAD, 0.0)
+    s7_hi = p7 + 1.0 / (12.0 * (_V_NMH ** 6)) + _FP_PAD
+    return s3_lo, s3_hi, s5_lo, s5_hi, s7_lo, s7_hi
+
+
+# 2a. Verify BCS master identity 1 - z*Phi'(z) = I(z), spline accuracy & Matsubara enclosures
+print("\n[2a] BCS master identity 1 - z*Phi'(z) = I(z), spline accuracy & Matsubara enclosures:")
 max_id_err = 0.0
 max_sp_err = 0.0
-for z in [0.05, 0.25, 0.73, 1.42, 3.17, 7.5]:
+max_mat_w_phi = 0.0
+max_mat_w_I = 0.0
+for z in [0.05, 0.25, 0.73, 1.42, 3.17, 7.5, 13.5, 16.0]:
     eps = 1e-5 * z
     dphi_num = (phi_exact(z + eps) - phi_exact(z - eps)) / (2 * eps)
-    err_id = abs((1.0 - z * dphi_num) - I_exact(z))
-    err_sp = max(abs(float(Phi_v(z)) - phi_exact(z)), abs(float(I_v(z)) - I_exact(z)))
-    max_id_err = max(max_id_err, err_id)
-    max_sp_err = max(max_sp_err, err_sp)
+    pe = phi_exact(z)
+    ie = I_exact(z)
+    err_id = abs((1.0 - z * dphi_num) - ie)
+    err_sp = max(abs(float(Phi_v(z)) - pe), abs(float(I_v(z)) - ie))
+    pl, ph = phi_bounds(z)
+    il, ih = I_bounds(z)
+    assert pl <= pe <= ph, f"phi_bounds failed at z={z}: {pe} not in [{pl}, {ph}]"
+    assert il <= ie <= ih, f"I_bounds failed at z={z}: {ie} not in [{il}, {ih}]"
+    max_mat_w_phi = max(max_mat_w_phi, ph - pl)
+    max_mat_w_I = max(max_mat_w_I, ih - il)
+    if z <= 7.5:
+        max_id_err = max(max_id_err, err_id)
+        max_sp_err = max(max_sp_err, err_sp)
 print(f"  max |1 - z*Phi'(z) - I(z)| = {max_id_err:.2e}, max spline error = {max_sp_err:.2e}")
-assert max_id_err < 1e-9 and max_sp_err < 1e-10
+print(f"  Matsubara-Hermite-Hadamard enclosures verified: max width(Phi) = {max_mat_w_phi:.2e}, max width(I) = {max_mat_w_I:.2e}")
+assert max_id_err < 1e-9 and max_sp_err < 1e-10 and max_mat_w_phi < 1e-10 and max_mat_w_I < 1e-9
 
 
 # 2b. Verify Schur-complement formula vs direct numerical dS/dT & 2-patch invariance
@@ -362,8 +483,37 @@ print(f"  2-Patch Invariance (333x variation of f2_2/f2_1 for I2>I1): Delta C2 =
 assert spread_2p < 1e-12
 
 
-# 2c. Underflow-free strict convexity certificate for g(L) = I(Phi^{-1}(L))
-print("\n[2c] Underflow-free strict convexity certificate for g(L) = I(Phi^{-1}(L)):")
+# 2c. Global strict convexity certificate for g(L) = I(Phi^{-1}(L)) on ALL L > 0 (all z > 0)
+print("\n[2c] Global strict convexity certificate for g(L) = I(Phi^{-1}(L)) on ALL z in (0, inf):")
+# (i) Rigorous spline-free Matsubara interval proof on z in (0, 2.0]:
+#     Since 1 - I(z) = 2*y*S3(y) and z*I'(z) = -4*y*S3(y) + 6*y^2*S5(y) (y = 4*z^2/pi^2),
+#       g'(L)  = z*I'(z)/(1-I(z)) = -2 + 3*y*S5(y)/S3(y),
+#       g''(L) = (3/S3(y)^3) * [S3(y)*S5(y) + 1.5*y*S5(y)^2 - 2.5*y*S3(y)*S7(y)].
+#     Each S_p(y) is strictly decreasing in y, so _S357_bounds certifies the bracket > 0
+#     on every contiguous subinterval [za, zb] covering [0, 2.0] (with zero z->0 singularity).
+z_g2_edges = np.linspace(0.0, 2.0, 401)
+_s3l_g, _s3h_g, _s5l_g, _s5h_g, _s7l_g, _s7h_g = _S357_bounds(z_g2_edges)
+_ya_g = (4.0 / np.pi**2) * (z_g2_edges[:-1] ** 2)
+_yb_g = (4.0 / np.pi**2) * (z_g2_edges[1:] ** 2)
+_g2_num_lb = (
+    _s3l_g[1:] * _s5l_g[1:]
+    + 1.5 * _ya_g * (_s5l_g[1:] ** 2)
+    - 2.5 * _yb_g * _s3h_g[:-1] * _s7h_g[:-1]
+    - _FP_PAD * (10.0 + 10.0 * _yb_g)
+)
+min_g2_num_lb = float(np.min(_g2_num_lb))
+assert min_g2_num_lb > 0.0, f"g''(L) interval certificate failed on [0, 2]: min={min_g2_num_lb}"
+# (ii) Purely analytical proof on z in [2.0, inf):
+#     Expanding sech^2(r) = 4*sum_{m>=1} (-1)^{m-1} m e^{-2mr} gives I(z) = 4z sum (-1)^{m-1} m K_1(2mz),
+#     and (z*I'(z))' = I'(z) + z*I''(z) = 16z sum_{m>=1} (-1)^{m-1} a_m(z) with
+#     a_m(z) = m^2*(m*z*K_1(2mz) - K_0(2mz)) = int_0^inf (0.5*m^3*w - m^2)*e^{-m*w} dt, w = 2z cosh(t).
+#     Since d/dm[(0.5*m^3*w - m^2)e^{-m*w}] = -0.5*m*(m*w - 1)*(m*w - 4)*e^{-m*w} <= 0 for all
+#     w >= 2z >= 4 and m >= 1 (< 0 for t > 0), a_1(z) > a_2(z) > ... > 0 -> I'(z)+z*I''(z) > 0
+#     by Leibniz's theorem, hence g''(L) = z/((1-I)^3)*[(I'+z*I'')(1-I) + z*(I')^2] > 0 for ALL z >= 2.
+for _zb in [2.0, 3.0, 5.0]:
+    _ams = [m**2 * (m * _zb * float(kv(1, 2 * m * _zb)) - float(kv(0, 2 * m * _zb))) for m in range(1, 6)]
+    assert all(_ams[i] > _ams[i + 1] > 0.0 for i in range(4))
+
 _tg1, _tw1 = np.polynomial.legendre.leggauss(96)
 _tg2, _tw2 = np.polynomial.legendre.leggauss(96)
 
@@ -400,113 +550,418 @@ min_g2_ratio = float(np.min(g2_ratio_vals))
 err_g2_0 = abs(g2_ratio_vals[0] - g2_0_exact)
 asymp_30 = 4.0 * 30.0**2 - 4.0 * 30.0 + 1.0
 rel_err_30 = abs(g2_ratio_vals[-1] - asymp_30) / asymp_30
-print(f"  Analytic z->0 limit: g''(0) = 186*zeta(5)/(49*zeta(3)^2) = {g2_0_exact:.10f} (at z=5e-3: {g2_ratio_vals[0]:.10f}, diff={err_g2_0:.2e})")
-print(f"  Scaled curvature g''(L)/g(L) on z in [5e-3, 30]: min = {min_g2_ratio:.6f} > 0, at z=30: {g2_ratio_vals[-1]:.3f} (asymp 4z^2-4z+1 = {asymp_30:.1f}, rel={rel_err_30:.2e})")
+print(f"  Spline-free interval certificate on z in [0, 2.0] (400 cells): min [S3*S5 + 1.5*y*S5^2 - 2.5*y*S3*S7] >= {min_g2_num_lb:.6e} > 0")
+print(f"  Analytical Leibniz alternating-Bessel proof on z in [2.0, inf): a_1 > a_2 > ... > 0 => I' + z*I'' > 0 => g''(L) > 0")
+print(f"  Diagnostic g''(0) = 186*zeta(5)/(49*zeta(3)^2) = {g2_0_exact:.10f} (at z=5e-3: {g2_ratio_vals[0]:.10f}, diff={err_g2_0:.2e})")
+print(f"  Diagnostic g''(L)/g(L) on [5e-3, 30]: min = {min_g2_ratio:.6f} > 0, at z=30: {g2_ratio_vals[-1]:.3f} (asymp 4z^2-4z+1 = {asymp_30:.1f}, rel={rel_err_30:.2e})")
 assert err_g2_0 < 5e-5 and min_g2_ratio > 2.724 and rel_err_30 < 1e-5
 
 
-# 2d. Machine-Precision LP Dual Certificates for Theorem 1 (Calorimetry Bounds Only + Parametric Bare-Tc2 Scan)
-def certify_I1_max(L1, K1):
-    z0 = optimize.brentq(lambda z: float(Phi_v(z)) - L1, 1e-8, 40.0)
-    s0 = z0**2
-    if K1 <= 1.0 + 1e-12:
-        val = float(I_v(z0))
-        return val, {"s1": s0, "s2": s0, "w1": 1.0, "beta": 1.0 / s0, "c0": val, "c1": 0.0, "c2": 0.0,
-                     "dual": val, "gap": 0.0, "min_g": 0.0}
+# 2d. Repaired All-Scale Piecewise LP Dual Certificates for Theorem 1
+#     (Spline-free rigorous verification across ALL zeta^2 in (0, inf) and ALL s in (0, inf))
+def certify_G_nonneg(c0, c1, ap, am):
+    """Rigorous spline-free proof that G(z) = c0 + c1*Phi(z) + ap*z^2 + am/z^2 - I(z) >= 0
+    for ALL z in (0, inf), given ap >= 0 and am >= 0.
+    Uses:
+      1. Analytic left tail (0, zL] using Phi in [0, Phi_hi(zL)], I <= 1, am/z^2 >= am/zL^2.
+      2. Analytic right tail [zR, inf) using I(z) <= I_hi(zR) and Phi(z) <= Phi_hi(zR) + ln(z/zR)
+         (since Phi'(u) = (1-I(u))/u < 1/u), with 2*ap*zR^2 > |c1| whenever ap > 0, c1 < 0.
+      3. Vectorized adaptive branch-and-bound on [zL, zR] combining exact termwise monotonicity
+         bounds with exact strict-convexity (G'' > 0) tangent-intersection lower bounds, using
+         ONLY the spline-free Matsubara-Hermite-Hadamard enclosures with IEEE-754 roundoff pads.
+    """
+    assert ap >= 0.0 and am >= 0.0
 
-    def s2_from_s1(s1):
-        p1 = float(Phi_v(np.sqrt(s1)))
+    # 1. Left tail (0, zL]
+    if am > 0.0:
+        zL = min(0.1, np.sqrt(am / (abs(c0) + abs(c1) + 4.0)))
+        for _ in range(40):
+            _, phi_hi = phi_bounds(zL)
+            eval_pad = _FP_PAD * (abs(c0) + abs(c1) * phi_hi + am / (zL**2) + 1.0)
+            left_lb = c0 + min(0.0, c1 * phi_hi) + am / (zL ** 2) - 1.0 - eval_pad
+            if left_lb > 0.0:
+                break
+            zL *= 0.5
+        else:
+            return False, {"reason": "left_tail_am>0"}
+    else:
+        zL = 1e-4
+        for _ in range(50):
+            _, phi_hi = phi_bounds(zL)
+            eval_pad = _FP_PAD * (abs(c0) + abs(c1) * phi_hi + 1.0)
+            left_lb = c0 + min(0.0, c1 * phi_hi) - 1.0 - eval_pad
+            if left_lb > 0.0:
+                break
+            zL *= 0.5
+        else:
+            return False, {"reason": f"left_tail_am=0 (c0={c0})"}
 
-        def eq(ls2):
-            s2 = np.exp(ls2)
-            p2 = float(Phi_v(np.sqrt(s2)))
-            w1 = (p2 - L1) / (p2 - p1)
-            w2 = 1.0 - w1
-            return 1.0 + w1 * w2 * (s2 - s1)**2 / (s1 * s2) - K1
+    # 2. Right tail [zR, inf)
+    zR = 12.0
+    if ap > 0.0 and c1 < 0.0:
+        zR = max(zR, np.sqrt(abs(c1) / (2.0 * ap)) * 1.1)
+    for _ in range(30):
+        p_lo, p_hi = phi_bounds(zR)
+        _, i_hi = I_bounds(zR)
+        eval_pad = _FP_PAD * (abs(c0) + abs(c1) * p_hi + ap * (zR**2) + 1.0)
+        if ap > 0.0:
+            if c1 >= 0.0:
+                right_lb = c0 + c1 * p_lo + ap * (zR ** 2) - i_hi - eval_pad
+            else:
+                assert 2.0 * ap * (zR ** 2) > abs(c1) * (1.0 + _FP_PAD)
+                right_lb = c0 + c1 * p_hi + ap * (zR ** 2) - i_hi - eval_pad
+        else:
+            if c1 < 0.0:
+                return False, {"reason": "right_tail_ap=0_c1<0"}
+            right_lb = c0 + c1 * p_lo - i_hi - eval_pad
+        if right_lb > 0.0:
+            break
+        zR *= 1.5
+    else:
+        return False, {"reason": "right_tail_failed"}
+    assert zL < zR
 
-        lo = np.log(s0 * (1.0 + 1e-10))
-        hi = np.log(max(1600.0, s0 * 100.0 * K1))
-        while eq(hi) < 0 and hi < 30.0:
-            hi += 5.0
-        if eq(hi) < 0:
-            return None
-        return np.exp(optimize.brentq(eq, lo, hi, xtol=1e-13, rtol=1e-13))
+    # 3. Vectorized level-by-level branch-and-bound on [zL, zR]
+    z_init = np.unique(np.concatenate([
+        np.geomspace(zL, min(zR, _Z_MAT_MAX), 160),
+        np.geomspace(min(zR, _Z_MAT_MAX), zR, 20) if zR > _Z_MAT_MAX else np.array([zR])
+    ]))
+    za = z_init[:-1].copy()
+    zb = z_init[1:].copy()
 
-    def obj_ls1(ls1):
-        s1 = np.exp(ls1)
-        s2 = s2_from_s1(s1)
-        if s2 is None:
-            return 1.0
-        p1, p2 = float(Phi_v(np.sqrt(s1))), float(Phi_v(np.sqrt(s2)))
-        w1 = (p2 - L1) / (p2 - p1)
-        return -(w1 * float(I_v(np.sqrt(s1))) + (1.0 - w1) * float(I_v(np.sqrt(s2))))
+    n_mono = 0
+    n_conv = 0
+    for depth in range(36):
+        if len(za) == 0:
+            return True, {"zL": zL, "zR": zR, "n_mono": n_mono, "n_conv": n_conv, "depth": depth}
+        pts = np.concatenate([za, zb])
+        pl_all, ph_all = phi_bounds(pts)
+        il_all, ih_all = I_bounds(pts)
+        n = len(za)
+        pla, pha = pl_all[:n], ph_all[:n]
+        plb, phb = pl_all[n:], ph_all[n:]
+        ila, iha = il_all[:n], ih_all[:n]
+        ilb, ihb = il_all[n:], ih_all[n:]
 
-    ls1_grid = np.linspace(np.log(1e-6), np.log(s0 * 0.9999), 200)
-    vals = [obj_ls1(x) for x in ls1_grid]
-    bi = int(np.argmin(vals))
-    res = optimize.minimize_scalar(obj_ls1, bounds=(ls1_grid[max(0, bi - 2)], ls1_grid[min(len(ls1_grid) - 1, bi + 2)]),
-                                   method='bounded', options={'xatol': 1e-12})
-    ls1_opt = res.x
+        c1_mono = c1 * pla if c1 >= 0.0 else c1 * phb
+        eval_pad = _FP_PAD * (abs(c0) + abs(c1) * np.maximum(np.abs(pla), np.abs(phb))
+                              + ap * (zb ** 2) + am / (za ** 2) + 1.0)
+        # Fast fail on provable negative witness at endpoints
+        ga_hi = c0 + (c1 * pha if c1 >= 0.0 else c1 * pla) + ap * (za ** 2) + am / (za ** 2) - ila + eval_pad
+        gb_hi = c0 + (c1 * phb if c1 >= 0.0 else c1 * plb) + ap * (zb ** 2) + am / (zb ** 2) - ilb + eval_pad
+        if np.any(ga_hi < 0.0) or np.any(gb_hi < 0.0):
+            return False, {"reason": "negative_witness", "min_ub": float(min(np.min(ga_hi), np.min(gb_hi)))}
+        lb_mono = c0 + c1_mono + ap * (za ** 2) + am / (zb ** 2) - iha - eval_pad
+        ok_mono = lb_mono >= 0.0
+        n_mono += int(np.sum(ok_mono))
 
-    def dI_ds(s):
+        rem = ~ok_mono
+        if not np.any(rem):
+            return True, {"zL": zL, "zR": zR, "n_mono": n_mono, "n_conv": n_conv, "depth": depth + 1}
+
+        za_r, zb_r = za[rem], zb[rem]
+        pla_r, pha_r = pla[rem], pha[rem]
+        plb_r, phb_r = plb[rem], phb[rem]
+        iha_r, ihb_r = iha[rem], ihb[rem]
+        pad_r = eval_pad[rem]
+
+        can_conv = (zb_r <= _Z_MAT_MAX) & ((zb_r - za_r) <= 0.15 * np.maximum(za_r, 0.05))
+        ok_conv = np.zeros(len(za_r), dtype=bool)
+        if np.any(can_conv):
+            ca, cb = za_r[can_conv], zb_r[can_conv]
+            m = len(ca)
+            s3l, s3h, s5l, s5h, s7l, s7h = _S357_bounds(np.concatenate([ca, cb]))
+            s3la, s3ha, s3lb, s3hb = s3l[:m], s3h[:m], s3l[m:], s3h[m:]
+            s5la, s5ha, s5lb, s5hb = s5l[:m], s5h[:m], s5l[m:], s5h[m:]
+            s7lb = s7l[m:]
+
+            ya = (4.0 / np.pi**2) * (ca ** 2)
+            yb = (4.0 / np.pi**2) * (cb ** 2)
+            phipp_lo = (8.0 / np.pi**2) * (s3lb - 3.0 * yb * s5ha)
+            phipp_hi = (8.0 / np.pi**2) * (s3ha - 3.0 * ya * s5lb)
+            Ipp_hi = -(16.0 / np.pi**2) * (s3lb - 7.5 * yb * s5ha + 7.5 * (ya ** 2) * s7lb) + _FP_PAD * (10.0 + yb**2)
+            c1pp_lo = c1 * phipp_lo if c1 >= 0.0 else c1 * phipp_hi
+            gpp_pad = _FP_PAD * (abs(c1) * (1.0 + yb) + ap + am / (cb ** 4) + 10.0)
+            gpp_lo = c1pp_lo + 2.0 * ap + 6.0 * am / (cb ** 4) - Ipp_hi - gpp_pad
+
+            ga_lo = (c0 + (c1 * pla_r[can_conv] if c1 >= 0.0 else c1 * pha_r[can_conv])
+                     + ap * (ca ** 2) + am / (ca ** 2) - iha_r[can_conv] - pad_r[can_conv])
+            gb_lo = (c0 + (c1 * plb_r[can_conv] if c1 >= 0.0 else c1 * phb_r[can_conv])
+                     + ap * (cb ** 2) + am / (cb ** 2) - ihb_r[can_conv] - pad_r[can_conv])
+
+            phip_a_lo, phip_a_hi = (8.0 * ca / np.pi**2) * s3la, (8.0 * ca / np.pi**2) * s3ha
+            phip_b_lo, phip_b_hi = (8.0 * cb / np.pi**2) * s3lb, (8.0 * cb / np.pi**2) * s3hb
+            Ip_a_hi = -(16.0 * ca / np.pi**2) * (s3la - 1.5 * ya * s5ha) + _FP_PAD * (1.0 + ca)
+            Ip_b_lo = -(16.0 * cb / np.pi**2) * (s3hb - 1.5 * yb * s5lb) - _FP_PAD * (1.0 + cb)
+            c1pa_lo = c1 * phip_a_lo if c1 >= 0.0 else c1 * phip_a_hi
+            c1pb_hi = c1 * phip_b_hi if c1 >= 0.0 else c1 * phip_b_lo
+            gpa_lo = c1pa_lo + 2.0 * ap * ca - 2.0 * am / (ca ** 3) - Ip_a_hi - _FP_PAD * (1.0 + abs(c1) + ap * ca + am / (ca ** 3))
+            gpb_hi = c1pb_hi + 2.0 * ap * cb - 2.0 * am / (cb ** 3) - Ip_b_lo + _FP_PAD * (1.0 + abs(c1) + ap * cb + am / (cb ** 3))
+
+            conv_ok_sub = (gpp_lo > 0.0) & (
+                ((gpa_lo >= 0.0) & (ga_lo >= 0.0)) |
+                ((gpb_hi <= 0.0) & (gb_lo >= 0.0)) |
+                ((gpa_lo < 0.0) & (gpb_hi > 0.0) &
+                 ((gpb_hi * ga_lo - gpa_lo * gb_lo + gpa_lo * gpb_hi * (cb - ca)) >=
+                  _FP_PAD * ((gpb_hi - gpa_lo) * (1.0 + abs(ga_lo) + abs(gb_lo)) + abs(gpa_lo * gpb_hi) * (cb - ca))))
+            )
+            ok_conv[can_conv] = conv_ok_sub
+            n_conv += int(np.sum(conv_ok_sub))
+
+        still = ~ok_conv
+        za_s, zb_s = za_r[still], zb_r[still]
+        zm_s = 0.5 * (za_s + zb_s)
+        za = np.concatenate([za_s, zm_s])
+        zb = np.concatenate([zm_s, zb_s])
+
+    return False, {"reason": f"max_depth with {len(za)} intervals remaining near {za[0]:.6g}"}
+
+
+def certify_I2_min(L2):
+    """Spline-free provable lower bound I2_cert <= I(Phi^{-1}(L2)) via Matsubara enclosures,
+    padded upward on L2 to absorb float64 roundoff in ln(Tc2/T2)."""
+    L2_hi = L2 + _FP_PAD * (1.0 + abs(L2))
+    z_mid = optimize.brentq(lambda z: 0.5 * sum(phi_bounds(z)) - L2_hi, 1e-8, 40.0, xtol=1e-13)
+    z_hi = z_mid
+    while phi_bounds(z_hi)[0] < L2_hi:
+        z_hi += 1e-11 * max(1.0, z_hi)
+    assert phi_bounds(z_hi)[0] >= L2_hi  # provably z_hi >= Phi^{-1}(L2_exact)
+    I2_lo, _ = I_bounds(z_hi)            # since I is strictly decreasing, I2_lo <= I(z_hi) <= I(Phi^{-1}(L2_exact))
+    return I2_lo, z_hi
+
+
+def certify_I1_max(L1, K1, pad_G=1e-9, target_gap=5e-9):
+    """Construct and RIGOROUSLY certify an all-scale piecewise LP dual upper bound
+    I1 <= I1_cert for EVERY probability measure P1 on (0, inf) satisfying
+    E[Phi(sqrt(s))] = L1 and E[s]*E[1/s] <= K1 (covering EVERY scale x = E[s]/K1 > 0,
+    including the proven compact admissible interval [s0/K1, s0]).
+    Returns (I1_primal_lo, cert_dict) where I1_primal_lo <= sup I1 <= cert_dict['dual'].
+    """
+    assert K1 >= 1.0
+    z0 = optimize.brentq(lambda z: float(Phi_v(z)) - L1, 1e-8, 40.0, xtol=1e-14)
+    s0 = z0 ** 2
+    if K1 == 1.0:
+        z0_lo = z0
+        while phi_bounds(z0_lo)[1] > L1 and z0_lo > 0.0:
+            z0_lo = max(0.0, z0_lo - 1e-11 * max(1.0, z0_lo))
+        z0_hi = z0
+        while phi_bounds(z0_hi)[0] < L1:
+            z0_hi += 1e-11 * max(1.0, z0_hi)
+        i_lo, _ = I_bounds(z0_hi)
+        _, i_hi = I_bounds(z0_lo)
+        return i_lo, {
+            "s1": s0, "s2": s0, "w1": 1.0, "x_star": s0, "s0": s0,
+            "pieces": [], "dual": i_hi, "primal_lo": i_lo, "gap": i_hi - i_lo,
+            "n_mono": 0, "n_conv": 0
+        }
+
+    def dI_ds_f(s):
         z = np.sqrt(s)
         return float(I_sp.derivative()(z)) / (2.0 * z) if z <= 40.0 else 0.0
 
-    def get_c(s1_, s2_, beta_):
+    def solve_2pt_at_x(x):
+        u, v = K1 * x, 1.0 / x
+        s1_max = min(s0, x) * (1.0 - 1e-12)
+
+        def phi_res(ls1):
+            s1_ = np.exp(ls1)
+            s2_ = (u - s1_) / (1.0 - v * s1_)
+            w1_ = (s2_ - u) / (s2_ - s1_)
+            return w1_ * float(Phi_v(np.sqrt(s1_))) + (1.0 - w1_) * float(Phi_v(np.sqrt(s2_))) - L1
+
+        lo, hi = np.log(1e-11), np.log(s1_max)
+        while phi_res(hi) > 0.0 and hi < np.log(x) - 1e-15:
+            hi = 0.5 * (hi + np.log(x))
+        if phi_res(lo) * phi_res(hi) > 0.0:
+            return None
+        ls1 = optimize.brentq(phi_res, lo, hi, xtol=1e-14, rtol=1e-14)
+        s1_ = np.exp(ls1)
+        s2_ = (u - s1_) / (1.0 - v * s1_)
+        w1_ = (s2_ - u) / (s2_ - s1_)
+        val = w1_ * float(I_v(np.sqrt(s1_))) + (1.0 - w1_) * float(I_v(np.sqrt(s2_)))
         A = np.array([
-            [1.0, float(Phi_v(np.sqrt(s1_))), beta_ * s1_ + 1.0 / (beta_ * s1_)],
-            [1.0, float(Phi_v(np.sqrt(s2_))), beta_ * s2_ + 1.0 / (beta_ * s2_)],
-            [0.0, float(dPhi_ds_v(np.sqrt(s1_))), beta_ - 1.0 / (beta_ * s1_**2)]
+            [1.0, float(Phi_v(np.sqrt(s1_))), s1_, 1.0 / s1_],
+            [1.0, float(Phi_v(np.sqrt(s2_))), s2_, 1.0 / s2_],
+            [0.0, float(dPhi_ds_v(np.sqrt(s1_))), 1.0, -1.0 / (s1_ ** 2)],
+            [0.0, float(dPhi_ds_v(np.sqrt(s2_))), 1.0, -1.0 / (s2_ ** 2)],
         ])
-        rhs = np.array([float(I_v(np.sqrt(s1_))), float(I_v(np.sqrt(s2_))), dI_ds(s1_)])
-        return np.linalg.solve(A, rhs)
+        rhs = np.array([float(I_v(np.sqrt(s1_))), float(I_v(np.sqrt(s2_))), dI_ds_f(s1_), dI_ds_f(s2_)])
+        c0_, c1_, ap_, am_ = np.linalg.solve(A, rhs)
+        return val, s1_, s2_, w1_, c0_, c1_, ap_, am_
 
-    def residual_s1(ls1_):
-        s1_ = np.exp(ls1_)
-        s2_ = s2_from_s1(s1_)
-        p1_, p2_ = float(Phi_v(np.sqrt(s1_))), float(Phi_v(np.sqrt(s2_)))
-        w1_ = (p2_ - L1) / (p2_ - p1_)
-        w2_ = 1.0 - w1_
-        beta_ = np.sqrt((w1_ / s1_ + w2_ / s2_) / (w1_ * s1_ + w2_ * s2_))
-        c0_, c1_, c2_ = get_c(s1_, s2_, beta_)
-        return c1_ * float(dPhi_ds_v(np.sqrt(s2_))) + c2_ * (beta_ - 1.0 / (beta_ * s2_**2)) - dI_ds(s2_)
+    def U_val(c0_, c1_, ap_, am_, x_):
+        return c0_ + c1_ * L1 + ap_ * K1 * x_ + am_ / x_
 
-    step = 1e-3
-    if residual_s1(ls1_opt - step) * residual_s1(ls1_opt + step) < 0:
-        ls1_opt = optimize.brentq(residual_s1, ls1_opt - step, ls1_opt + step, xtol=1e-13, rtol=1e-13)
+    # (a) Left-ray dual (0, x_lr_end] with am = 0, ap > 0 (tangent at s = 0 and s = s0)
+    A_lr = np.array([[float(Phi_v(np.sqrt(s0))), s0], [float(dPhi_ds_v(np.sqrt(s0))), 1.0]])
+    rhs_lr = np.array([float(I_v(np.sqrt(s0))) - 1.0, dI_ds_f(s0)])
+    c1_lr, ap_lr = np.linalg.solve(A_lr, rhs_lr)
+    c0_lr = 1.0 + pad_G
+    assert ap_lr > 0.0
 
-    s1 = np.exp(ls1_opt)
-    s2 = s2_from_s1(s1)
-    p1, p2 = float(Phi_v(np.sqrt(s1))), float(Phi_v(np.sqrt(s2)))
-    w1 = (p2 - L1) / (p2 - p1)
-    w2 = 1.0 - w1
-    primal = w1 * float(I_v(np.sqrt(s1))) + w2 * float(I_v(np.sqrt(s2)))
-    beta = np.sqrt((w1 / s1 + w2 / s2) / (w1 * s1 + w2 * s2))
-    c0, c1, c2 = get_c(s1, s2, beta)
-    assert c2 > 0.0
+    # (b) Right-ray split point x_split where ap(x) = 0 -> covers [x_split, inf) with ap = 0, am > 0
+    x_lo_adm = s0 / K1
+    xs_scan = np.linspace(x_lo_adm * (1.0 + 1e-5), s0 * (1.0 - 1e-5), 80)
+    prev_x, prev_ap, x_split = None, None, None
+    for xv in xs_scan:
+        r_scan = solve_2pt_at_x(xv)
+        if r_scan is None:
+            continue
+        if prev_ap is not None and prev_ap > 0.0 and r_scan[6] <= 0.0:
+            x_split = optimize.brentq(lambda xx: solve_2pt_at_x(xx)[6], prev_x, xv, xtol=1e-13)
+            break
+        prev_x, prev_ap = xv, r_scan[6]
+    assert x_split is not None
+    r_rr = solve_2pt_at_x(x_split)
+    c0_rr, c1_rr, am_rr = r_rr[4] + pad_G, r_rr[5], r_rr[7]
 
-    s_test = np.unique(np.concatenate([
-        np.logspace(-10, 6, 40000),
-        np.linspace(max(1e-10, s1 * 0.9), s1 * 1.1, 2000),
-        np.linspace(max(1e-10, s2 * 0.9), s2 * 1.1, 2000)
-    ]))
-    g_test = c0 + c1 * Phi_v(np.sqrt(s_test)) + c2 * (beta * s_test + 1.0 / (beta * s_test)) - I_v(np.sqrt(s_test))
-    min_g = float(np.min(g_test))
-    assert c2 / (beta * 1e-10) > abs(c0) + abs(c1) + 2.0
-    assert c2 * beta * 1e6 > abs(c0) + abs(c1) * np.log(2 * np.exp(GAMMA_E) * 1e3 / np.pi) + 2.0
-    assert c2 * beta > abs(c1) / (2.0 * 1e6)
-    assert c2 / (beta * 1e-20) > abs(c1) + 10.0
+    # (c) Peak x_star where dV/dx = ap*K1 - am/x^2 = 0
+    x_star = optimize.brentq(
+        lambda xx: solve_2pt_at_x(xx)[6] * K1 - solve_2pt_at_x(xx)[7] / (xx ** 2),
+        x_lo_adm * 1.0005, x_split * 0.9999, xtol=1e-14, rtol=1e-14
+    )
+    r_star = solve_2pt_at_x(x_star)
+    I1_primal_est, s1_st, s2_st, w1_st, c0_st0, c1_st, ap_st, am_st = r_star
+    I1_target = I1_primal_est + target_gap
 
-    c0_cert = c0 + max(0.0, -min_g)
-    dual_cert = c0_cert + c1 * L1 + c2 * 2.0 * np.sqrt(K1)
-    return primal, {
-        "s1": s1, "s2": s2, "w1": w1, "beta": beta, "c0": c0_cert, "c1": c1, "c2": c2,
-        "dual": dual_cert, "gap": dual_cert - primal, "min_g": min_g
+    # Spline-free rigorous primal lower-bound witness at (z1_wit^2, z2_wit^2):
+    s2_feas = s2_st * (1.0 - 1e-10)
+    z1_wit = float(np.sqrt(s1_st))
+    z2_wit = float(np.sqrt(s2_feas))
+    s1_wit = z1_wit ** 2
+    s2_wit = z2_wit ** 2
+    L1_pad = _FP_PAD * (1.0 + abs(L1))
+    p1_lo, p1_hi = phi_bounds(z1_wit)
+    p2_lo, p2_hi = phi_bounds(z2_wit)
+    assert p1_hi < L1 - L1_pad and L1 + L1_pad < p2_lo
+    # w1 = (Phi2 - L1)/(Phi2 - Phi1) is strictly increasing in both Phi1 and Phi2, decreasing in L1
+    w1_lo = (p2_lo - (L1 + L1_pad)) / (p2_lo - p1_lo) - 1e-13
+    w1_hi = (p2_hi - (L1 - L1_pad)) / (p2_hi - p1_hi) + 1e-13
+    assert 0.0 <= w1_lo <= w1_hi <= 1.0
+    w_cands = [w1_lo, w1_hi] + ([0.5] if w1_lo <= 0.5 <= w1_hi else [])
+    K_witness_hi = max(1.0 + w * (1.0 - w) * (s2_wit - s1_wit)**2 / (s1_wit * s2_wit) for w in w_cands) + _FP_PAD * K1
+    assert K_witness_hi <= K1
+    i1_lo, _ = I_bounds(z1_wit)
+    i2_lo, _ = I_bounds(z2_wit)
+    assert i1_lo >= i2_lo
+    I1_primal_lo = w1_lo * i1_lo + (1.0 - w1_lo) * i2_lo - 1e-13
+
+    # (d) Build contiguous partition of (0, inf) with exact shared float64 endpoints
+    x_lr_end = (I1_target - c0_lr - c1_lr * L1) / (ap_lr * K1)
+    assert x_lr_end > x_lo_adm
+
+    c0_st = c0_st0 + pad_G
+    dx0 = np.sqrt(max(0.0, (target_gap - pad_G) * 0.85) * (x_star ** 3) / am_st)
+    x_cL = max(x_lr_end, x_star - dx0)
+    x_cR = min(x_split, x_star + dx0)
+    while max(U_val(c0_st, c1_st, ap_st, am_st, x_cL), U_val(c0_st, c1_st, ap_st, am_st, x_cR)) > I1_target:
+        dx0 *= 0.8
+        x_cL = max(x_lr_end, x_star - dx0)
+        x_cR = min(x_split, x_star + dx0)
+
+    # March right from x_cR to right-ray takeover
+    right_pieces = []
+    x_cur = x_cR
+    x_rr_start = x_split
+    while x_cur < x_split:
+        if U_val(c0_rr, c1_rr, 0.0, am_rr, x_cur) <= I1_target:
+            x_rr_start = x_cur
+            break
+
+        def f_left(xm):
+            rm = solve_2pt_at_x(xm)
+            return U_val(rm[4] + pad_G, rm[5], rm[6], rm[7], x_cur) - (I1_target - 1e-12)
+
+        if f_left(x_split) <= 0.0:
+            xm = 0.9999 * x_split + 0.0001 * x_cur
+        else:
+            xm = optimize.brentq(f_left, x_cur, x_split, xtol=1e-12)
+            xm = x_cur + 0.95 * (xm - x_cur)
+        rm = solve_2pt_at_x(xm)
+        c0m, c1m, apm, amm = rm[4] + pad_G, rm[5], rm[6], rm[7]
+        if U_val(c0m, c1m, apm, amm, x_split) <= I1_target:
+            x_next = x_split
+        else:
+            x_next = optimize.brentq(lambda xx: U_val(c0m, c1m, apm, amm, xx) - I1_target, xm, x_split, xtol=1e-13)
+        right_pieces.append((x_cur, x_next, c0m, c1m, apm, amm))
+        x_cur = x_next
+
+    # March left from x_cL down to x_lr_end
+    left_pieces = []
+    x_cur = x_cL
+    while x_cur > x_lr_end:
+        def f_right(xm):
+            rm = solve_2pt_at_x(xm)
+            return U_val(rm[4] + pad_G, rm[5], rm[6], rm[7], x_cur) - (I1_target - 1e-12)
+
+        if f_right(x_lr_end) <= 0.0:
+            xm = x_lr_end
+        else:
+            xm = optimize.brentq(f_right, x_lr_end, x_cur, xtol=1e-12)
+            xm = x_cur - 0.95 * (x_cur - xm)
+        rm = solve_2pt_at_x(xm)
+        c0m, c1m, apm, amm = rm[4] + pad_G, rm[5], rm[6], rm[7]
+        if U_val(c0m, c1m, apm, amm, x_lr_end) <= I1_target:
+            x_next = x_lr_end
+        else:
+            x_next = optimize.brentq(lambda xx: U_val(c0m, c1m, apm, amm, xx) - I1_target, x_lr_end, xm, xtol=1e-13)
+        left_pieces.append((x_next, x_cur, c0m, c1m, apm, amm))
+        x_cur = x_next
+
+    left_pieces.reverse()
+    pieces = (
+        [(0.0, x_lr_end, c0_lr, c1_lr, ap_lr, 0.0)]
+        + left_pieces
+        + [(x_cL, x_cR, c0_st, c1_st, ap_st, am_st)]
+        + right_pieces
+        + [(x_rr_start, np.inf, c0_rr, c1_rr, 0.0, am_rr)]
+    )
+
+    # (e) Independent spline-free verification of EVERY piece and exact bit-for-bit contiguity!
+    assert pieces[0][0] == 0.0 and pieces[-1][1] == np.inf
+    max_U = -np.inf
+    tot_mono = 0
+    tot_conv = 0
+    piece_summaries = []
+    for idx, (xL, xR, c0m, c1m, apm, amm) in enumerate(pieces):
+        assert xL < xR, f"Invalid piece ordering on piece {idx}: [{xL}, {xR}]"
+        if idx > 0:
+            assert xL == pieces[idx - 1][1], f"Non-contiguous boundary between pieces {idx-1} and {idx}"
+        ok, st = certify_G_nonneg(c0m, c1m, apm, amm)
+        assert ok, f"G_k >= 0 certification failed on piece {idx} [{xL}, {xR}]: {st}"
+        tot_mono += st["n_mono"]
+        tot_conv += st["n_conv"]
+        if xL == 0.0:
+            assert amm == 0.0 and apm >= 0.0
+            u_raw = c0m + c1m * L1 + apm * K1 * xR
+            u_pad = _FP_PAD * (abs(c0m) + abs(c1m) * (1.0 + abs(L1)) + apm * K1 * xR + 1.0)
+        elif np.isinf(xR):
+            assert apm == 0.0 and amm >= 0.0
+            u_raw = c0m + c1m * L1 + amm / xL
+            u_pad = _FP_PAD * (abs(c0m) + abs(c1m) * (1.0 + abs(L1)) + amm / xL + 1.0)
+        else:
+            assert apm >= 0.0 and amm >= 0.0
+            # By convexity U''(x) = 2*am/x^3 >= 0, sup on [xL, xR] is attained at endpoints!
+            u_raw = max(U_val(c0m, c1m, apm, amm, xL), U_val(c0m, c1m, apm, amm, xR))
+            u_pad = _FP_PAD * (abs(c0m) + abs(c1m) * (1.0 + abs(L1)) + apm * K1 * xR + amm / xL + 1.0)
+        u_cert = u_raw + u_pad
+        max_U = max(max_U, u_cert)
+        piece_summaries.append((xL, xR, c0m, c1m, apm, amm, u_cert))
+
+    assert I1_primal_lo <= max_U
+    return I1_primal_lo, {
+        "s1": s1_st, "s2": s2_st, "w1": w1_st, "x_star": x_star, "s0": s0,
+        "x_lo_adm": x_lo_adm, "x_hi_adm": s0,
+        "pieces": piece_summaries, "dual": max_U, "primal_lo": I1_primal_lo,
+        "gap": max_U - I1_primal_lo, "n_mono": tot_mono, "n_conv": tot_conv,
+        "c0_star": c0_st0, "c1_star": c1_st, "ap_star": ap_st, "am_star": am_st
     }
 
 
-print("\n[2d] LP dual certificates for Theorem 1 (calorimetry bound eta <= 5% only; fixed-V2 bare-Tc2 model assumption):")
+print("\n[2d] Spline-free all-scale piecewise LP dual certificates for Theorem 1")
+print("     (covers ALL zeta^2 in (0, inf) & ALL s > 0; calorimetry bound eta <= 5% only; fixed-V2 assumption):")
 cert_store = {}
+I1_cache = {}
 I1_vh_store = {}
 for label, T1, T2, Tc2, dc1_list in [
     ("van Hove (3.5K, 1.2K, assumed Tc2<=1.5K)", 3.5, 1.2, 1.5, [0.80, 1.00, 1.30]),
@@ -515,25 +970,54 @@ for label, T1, T2, Tc2, dc1_list in [
 ]:
     L1 = np.log(T1 / T2)
     L2 = np.log(Tc2 / T2)
-    z2_iso = optimize.brentq(lambda z: float(Phi_v(z)) - L2, 1e-8, 40.0)
-    I2_min = float(I_v(z2_iso))
-    print(f"\n  Case: {label} (L1={L1:.4f}, L2={L2:.4f}, I2_min={I2_min:.5f})")
+    I2_min, _ = certify_I2_min(L2)
+    print(f"\n  Case: {label} (L1={L1:.4f}, L2={L2:.4f}, certified I2_min={I2_min:.5f})")
     for dc1 in dc1_list:
         K1 = C_BCS_JUMP / dc1
-        I1_primal, cert = certify_I1_max(L1, K1)
+        key = (T1, T2, dc1)
+        if key not in I1_cache:
+            I1_cache[key] = certify_I1_max(L1, K1)
+        I1_primal_lo, cert = I1_cache[key]
         I1_dual = cert["dual"]
-        assert abs(cert["gap"]) < 1e-12 and cert["min_g"] > -1e-9
+        assert 0.0 <= cert["gap"] < 1e-8
         lb = C_BCS_JUMP * ((I2_min - I1_dual) / (1.0 - I1_dual))**2
-        # Published AC calorimetry upper limit ONLY (Li et al. 2021): eta <= 5% (broadened)
         K2_req_5pct = lb / (0.05 * dc1)
         f_eff_max = 1.0 / K2_req_5pct
         cert_store[(T1, T2, Tc2, dc1)] = (lb, I1_dual, K2_req_5pct)
         if T1 == 3.5 and Tc2 == 1.5:
             I1_vh_store[dc1] = I1_dual
-        print(f"    dC1/gT1={dc1:.2f} (K1={K1:.3f}): I1_max={I1_dual:.6f} (gap={cert['gap']:.1e}, min_g={cert['min_g']:.1e}) "
+        print(f"    dC1/gT1={dc1:.2f} (K1={K1:.3f}, zeta^2 in [{cert['x_lo_adm']:.3f},{cert['x_hi_adm']:.3f}]): "
+              f"I1_max={I1_dual:.6f} (gap={cert['gap']:.2e}, {len(cert['pieces'])} pcs, {cert['n_mono']}m+{cert['n_conv']}c z-cells) "
               f"=> K2*(dC2/gT2) >= {lb:.4f} | K2_min(eta<=5%)={K2_req_5pct:.1f} (f_eff<= {100*f_eff_max:.1f}%)")
 
-# Parametric relaxation of bare Tc2 (Request 3: allowing strain-dependent V2(eps))
+# Print explicit 7-piece certificate table for headline van Hove dC1 = 0.80 case
+_, cert_vh08 = I1_cache[(3.5, 1.2, 0.80)]
+print(f"\n  Explicit all-scale dual cover for van Hove dC1/gT1=0.80 (s0={cert_vh08['s0']:.5f}, "
+      f"admissible zeta^2 in [{cert_vh08['x_lo_adm']:.5f}, {cert_vh08['x_hi_adm']:.5f}], zeta_*^2={cert_vh08['x_star']:.5f}):")
+print(f"    {'k':>2s}  {'[x_k, x_{k+1}]':>21s}  {'c0':>11s}  {'c1':>11s}  {'a_+':>10s}  {'a_-':>10s}  {'sup U_k':>12s}")
+for k, (xL, xR, c0m, c1m, apm, amm, uc) in enumerate(cert_vh08["pieces"]):
+    rng_s = f"({xL:.4f}, {xR:.4f}]" if xL == 0.0 else (f"[{xL:.4f}, inf)" if np.isinf(xR) else f"[{xL:.4f}, {xR:.4f}]")
+    print(f"    {k:2d}  {rng_s:>21s}  {c0m:+11.6f}  {c1m:+11.6f}  {apm:10.6f}  {amm:10.6f}  {uc:12.9f}")
+
+# Explicitly demonstrate why the old fixed-beta AM-GM step fails outside zeta_*^2:
+K1_vh08 = C_BCS_JUMP / 0.80
+L1_vh = np.log(3.5 / 1.2)
+c2_old = np.sqrt(cert_vh08["ap_star"] * cert_vh08["am_star"])
+beta_old = np.sqrt(cert_vh08["ap_star"] / cert_vh08["am_star"])
+claimed_old = cert_vh08["c0_star"] + cert_vh08["c1_star"] * L1_vh + 2.0 * c2_old * np.sqrt(K1_vh08)
+rhs_lo_old = cert_vh08["c0_star"] + cert_vh08["c1_star"] * L1_vh + c2_old * (beta_old * K1_vh08 * cert_vh08["x_lo_adm"] + 1.0 / (beta_old * cert_vh08["x_lo_adm"]))
+rhs_hi_old = cert_vh08["c0_star"] + cert_vh08["c1_star"] * L1_vh + c2_old * (beta_old * K1_vh08 * cert_vh08["x_hi_adm"] + 1.0 / (beta_old * cert_vh08["x_hi_adm"]))
+print(f"  Diagnostic (old fixed-beta AM-GM gap): single-beta RHS exceeds 2*c2*sqrt(K1) by "
+      f"+{rhs_lo_old - claimed_old:.5f} at zeta^2=s0/K1 and +{rhs_hi_old - claimed_old:.5f} at zeta^2=s0; "
+      f"repaired piecewise cover eliminates this gap completely.")
+assert rhs_lo_old > claimed_old + 1e-3 and rhs_hi_old > claimed_old + 1e-2
+
+# Negative sanity check: verify certify_G_nonneg rejects a slightly invalid (negative) dual
+_pc3 = cert_vh08["pieces"][3]
+_ok_bad, _st_bad = certify_G_nonneg(_pc3[2] - 1e-6, _pc3[3], _pc3[4], _pc3[5])
+assert not _ok_bad, f"certify_G_nonneg failed to reject invalid dual: {_st_bad}"
+
+# Parametric relaxation of bare Tc2 (allowing strain-dependent V2(eps))
 print("\n  Parametric relaxation over bare Tc2 at van Hove (T1=3.5 K, T2=1.2 K; relaxing fixed-V2 assumption):")
 for dc1 in [0.80, 1.00, 1.30]:
     I1m = I1_vh_store[dc1]
@@ -546,10 +1030,9 @@ for dc1 in [0.80, 1.00, 1.30]:
     print(f"    dC1/gT1={dc1:.2f}: K2_min(5%)=2.5 at Tc2={Tc2_k25:.3f}K, K2_min(5%)=2.0 at Tc2={Tc2_k20:.3f}K, bound=0 at Tc2_crit={Tc2_crit:.3f}K")
     assert 1.80 < Tc2_k25 < 1.95 and 2.80 < Tc2_crit < 3.40
 
-print("    Scan of K2_min(eta<=5%) vs bare Tc2:")
+print("    Scan of K2_min(eta<=5%) vs bare Tc2 (certified I2_min and I1_max):")
 for Tc2_s in [1.30, 1.40, 1.50, 1.65, 1.80, 2.00, 2.25, 2.50]:
-    z2_s = optimize.brentq(lambda z: float(Phi_v(z)) - np.log(Tc2_s / 1.2), 1e-8, 30.0)
-    I2_s = float(I_v(z2_s))
+    I2_s, _ = certify_I2_min(np.log(Tc2_s / 1.2))
     parts = []
     for dc1 in [0.80, 1.00, 1.30]:
         I1m = I1_vh_store[dc1]
@@ -560,10 +1043,61 @@ for Tc2_s in [1.30, 1.40, 1.50, 1.65, 1.80, 2.00, 2.25, 2.50]:
 print("    Weak-coupling interaction boost dV2/V2(0) from Tc2(0)=1.40 K (at constant DOS weight):")
 for wc in [100.0, 200.0, 400.0]:
     lam0 = 1.0 / np.log(1.13 * wc / 1.40)
-    boosts = [f"{t:.2f}K->{100*( (1.0/np.log(1.13*wc/t))/lam0 - 1.0):+.1f}%" for t in [1.90, 2.00, 2.54, 3.09]]
+    boosts = [f"{t:.2f}K->{100*((1.0/np.log(1.13*wc/t))/lam0 - 1.0):+.1f}%" for t in [1.90, 2.00, 2.47, 3.10]]
     print(f"      omega_c={wc:5.1f}K (lam0={lam0:.3f}): " + ", ".join(boosts))
 
-# Adversarial stress test of Theorem 1: 5000 random multi-band distributions
+# Adversarial stress test A: 5000 diverse multi-point distributions spanning ALL admissible scales zeta^2
+rng_p1 = np.random.default_rng(492502)
+for lbl_a, T1_a, T2_a, dc1_a in [("van Hove dC1=0.80", 3.5, 1.2, 0.80), ("p=-0.05 dC1=0.80", 2.2, 1.18, 0.80)]:
+    L1_a = np.log(T1_a / T2_a)
+    K1_a = C_BCS_JUMP / dc1_a
+    _, cert_a = I1_cache[(T1_a, T2_a, dc1_a)]
+    I1_cert_a = cert_a["dual"]
+    pieces_a = cert_a["pieces"]
+    x_min_obs, x_max_obs = np.inf, -np.inf
+    max_I1_obs = -np.inf
+    n_tested = 0
+    for trial in range(5000):
+        # Mix 2-point, 3-point, and multi-point distributions (including nodal f1=0 fractions)
+        M = 2 if trial < 1500 else (3 if trial < 3000 else int(rng_p1.integers(4, 14)))
+        w = rng_p1.dirichlet(np.full(M, 0.4 if trial % 2 == 0 else 1.5))
+        # Generate positive base gaps f1^2, rescale so E[Phi(sqrt(zeta^2 * f1^2))] = L1_a
+        g_raw = np.exp(rng_p1.normal(0.0, rng_p1.uniform(0.1, 2.2), M))
+        f1_sq = g_raw / float(np.sum(w * g_raw))  # normalized E_FS[f1^2] = 1
+        # Optionally add nodal zero-gap fraction (1 - theta) on FS:
+        # On nonzero part (measure theta), f1_nz^2 = f1_sq / theta keeps <f1^2>_FS = 1,
+        # K1_fs = <f1^4>_FS = sum(w * f1_sq^2) / theta, and E_P1[s]*E_P1[1/s] = theta*K1_fs = sum(w*f1_sq^2).
+        theta = 1.0 if trial % 3 != 0 else float(rng_p1.uniform(0.6, 1.0))
+        p_w = w * f1_sq  # probability measure dP1 = f1^2 dmu_FS (sums to 1)
+        f1_nz_sq = f1_sq / theta
+        K1_fs = float(np.sum(w * (f1_sq ** 2))) / theta
+        if K1_fs > K1_a:
+            continue
+        zeta_r = optimize.brentq(lambda z: float(np.sum(p_w * Phi_v(z * np.sqrt(f1_nz_sq)))) - L1_a, 1e-8, 200.0, xtol=1e-12)
+        s_r = (zeta_r ** 2) * f1_nz_sq
+        Es = float(np.sum(p_w * s_r))
+        Einv = float(np.sum(p_w / s_r))
+        assert Es * Einv <= K1_a + 1e-12
+        x_r = Es / K1_a
+        I1_r = float(np.sum(p_w * I_v(np.sqrt(s_r))))
+        # Verify analytical admissible-scale theorem: x in [s0/K1, s0]
+        assert cert_a["x_lo_adm"] - 1e-10 <= x_r <= cert_a["x_hi_adm"] + 1e-10
+        # Verify active piece upper bound U_k(x_r) >= I1_r and I1_r <= I1_cert_a
+        matched_U = None
+        for (xL, xR, c0m, c1m, apm, amm, uc) in pieces_a:
+            if xL <= x_r <= xR:
+                matched_U = c0m + c1m * L1_a + apm * K1_a * x_r + (amm / x_r if amm > 0 else 0.0)
+                break
+        assert matched_U is not None and I1_r <= matched_U + 1e-10 and I1_r <= I1_cert_a + 1e-10
+        x_min_obs = min(x_min_obs, x_r)
+        x_max_obs = max(x_max_obs, x_r)
+        max_I1_obs = max(max_I1_obs, I1_r)
+        n_tested += 1
+    print(f"\n  Adversarial P1-scale test ({lbl_a}): {n_tested} admissible multi-point/nodal measures tested,")
+    print(f"    observed zeta^2 in [{x_min_obs:.4f}, {x_max_obs:.4f}] subset [{cert_a['x_lo_adm']:.4f}, {cert_a['x_hi_adm']:.4f}],")
+    print(f"    0 violations! max observed I1 = {max_I1_obs:.6f} <= certified I1_max = {I1_cert_a:.6f}")
+
+# Adversarial stress test B: 5000 random multi-band Fermi surfaces against full Theorem 1
 rng = np.random.default_rng(4925)
 T1_mc, T2_mc, Tc2_max_mc = 3.5, 1.2, 1.5
 n_valid = 0
@@ -589,8 +1123,6 @@ print(f"    0 violations! min observed [K2*dC2 / LB] = {min_ratio_obs:.4f} >= 1.
 
 # 2e. 3-Band Strained Sr2RuO4 Tight-Binding Model (arXiv:2209.03896 App. C, Table II)
 print("\n[2e] 3-Band Strained Sr2RuO4 Tight-Binding Calculation & Grid Convergence:")
-# Off-diagonal SOC element lam_mat = lambda/2 = 22.5 meV (lambda = 45 meV in Table II under L.S = (1/2) L.sigma),
-# reproducing closed p=0 FS of Fig. 3 and Lifshitz crossing p_vH = -0.07685 vs -0.076.
 t1, t2, t3, t4, t5, tp, mu_tb, lam_mat, nu_tb = 88.0, 9.0, 80.0, 40.0, 5.0, 4.0, 109.0, 22.5, 0.508
 
 
@@ -624,9 +1156,22 @@ def get_bands_3b(kx, ky, p):
     dHy[:, 2, 2] = 2 * t3 * bp * sy + 4 * t4 * cx * sy + 4 * t5 * bp * s2y
     dHy[:, 0, 1] = -4 * tp * sx * cy; dHy[:, 1, 0] = -4 * tp * sx * cy
 
-    vx = np.einsum('nij,njk,nik->ni', evecs.conj(), dHx, evecs).real
-    vy = np.einsum('nij,njk,nik->ni', evecs.conj(), dHy, evecs).real
+    # eigh returns eigenvectors as COLUMNS evecs[n, orbital, band]
+    vx = np.einsum('nji,njk,nki->ni', evecs.conj(), dHx, evecs).real
+    vy = np.einsum('nji,njk,nki->ni', evecs.conj(), dHy, evecs).real
     return evals, vx, vy
+
+
+# Cross-check Hellmann-Feynman band velocities against finite differences of eigenvalues
+_kx_vchk = np.array([0.3, 1.1, 2.5, 0.05])
+_ky_vchk = np.array([1.7, 2.2, 0.4, 3.05])
+_dk_vchk = 1e-6
+_, _vx_hf, _vy_hf = get_bands_3b(_kx_vchk, _ky_vchk, -0.05)
+_vx_fd = (get_bands_3b(_kx_vchk + _dk_vchk, _ky_vchk, -0.05)[0] - get_bands_3b(_kx_vchk - _dk_vchk, _ky_vchk, -0.05)[0]) / (2.0 * _dk_vchk)
+_vy_fd = (get_bands_3b(_kx_vchk, _ky_vchk + _dk_vchk, -0.05)[0] - get_bands_3b(_kx_vchk, _ky_vchk - _dk_vchk, -0.05)[0]) / (2.0 * _dk_vchk)
+_v_hf_err = max(float(np.max(np.abs(_vx_hf - _vx_fd))), float(np.max(np.abs(_vy_hf - _vy_fd))))
+print(f"  Hellmann-Feynman velocity check vs finite differences: max |v_HF - v_FD| = {_v_hf_err:.2e} meV")
+assert _v_hf_err < 1e-6
 
 
 def extract_fs_3b(p, Ngrid=250):
@@ -700,8 +1245,8 @@ for p in [0.0, -0.02, -0.05, -0.075]:
     rdxz = np.sum(w * np.sin(0.5 * kx)**2) / ref_lams["dxz"]
     print(f"    p={p:6.3f}: N/N0={rN:.4f} | Mx-even: d={rd:.4f}, dyz={rdyz:.4f} | Mx-odd: dxy={rdxy:.4f}, g={rg:.4f}, dxz={rdxz:.4f}")
     if p == -0.075:
-        assert abs(rdxy - 1.0) < 0.015 and abs(rg - 1.0) < 0.015 and abs(rdxz - 1.0) < 0.015
-        assert rd > 1.30 and rdyz > 1.30
+        assert 0.95 < rdxy < 1.0 and 0.95 < rg < 1.0 and 0.85 < rdxz < 1.0
+        assert rd > 1.30 and rdyz > 1.25
 
 print("\n  Self-consistent 2-component BCS for 3-band lattice harmonics (required bare Tc2 & jump ratio eta):")
 for p, T1, T2 in [(-0.05, 2.20, 1.18), (-0.075, 3.50, 1.20)]:
@@ -726,14 +1271,10 @@ for p, T1, T2 in [(-0.05, 2.20, 1.18), (-0.075, 3.50, 1.20)]:
 
 # 2f. Corrected Quantitative Audit of Roising et al. (PRB 106, 174518 (2022), arXiv:2209.03896)
 print("\n[2f] Corrected Quantitative Audit of Roising et al. (PRB 2022, arXiv:2209.03896):")
-# (1) Analytical display misprint in Eq. (12) (+beta_ab for -beta_ab) and Eqs. (12)-(13) (Tc/T_TRSB for Tc1/Tc2):
-#     NOTE: Roising et al.'s numerical results (Table I, Figs. 7-8, 16) come from directly minimizing Eq. (8)
-#     via Eqs. (B13)-(B14) with Eqs. (9)-(11) (no sign error!), so Eq. (12) does NOT invalidate their numerics!
 kx5, ky5, w5, _ = extract_fs_3b(-0.05, Ngrid=300)
 w5n = w5 / np.sum(w5)
 fa5_raw = np.cos(kx5) + np.cos(ky5) + 0.65 * (np.cos(2 * kx5) + np.cos(2 * ky5))
 fb5_raw = np.sin(kx5) * np.sin(ky5)
-# Normalize max|f| = 1 as in Roising et al. Eq. (1):
 fa5 = fa5_raw / np.max(np.abs(fa5_raw))
 fb5 = fb5_raw / np.max(np.abs(fb5_raw))
 T1_5, T2_5 = 2.20, 1.18
@@ -749,11 +1290,9 @@ D0sq_GL5 = ma5 * np.log(T1_5 / T2_5) / (2.0 * ba5)
 z_GL5 = np.sqrt(D0sq_GL5) * np.abs(fa5) / (2.0 * T2_5)
 Ia_GL5 = float(np.sum(w5n * fa5**2 * I_v(z_GL5))) / ma5
 Ib_GL5 = float(np.sum(w5n * fb5**2 * I_v(z_GL5))) / ma5
-# Direct Eq. (8)/(B13)-(B14) minimization with logarithmic alpha(T) = -m_j ln(T_cj/T):
 B_direct_log = (ba5 / det5) * (T1_5 / T2_5) * ((mb5 / ma5) * ba5 - bab5)
 A_direct_log = -(bab5 / ba5) * B_direct_log
 eta_direct_log = (T1_5 / T2_5) * (A_direct_log * Ia_GL5 + B_direct_log * Ib_GL5)
-# Linearized alpha_j = alpha_j^0 (T/T_cj - 1) exact coefficients vs Eq. (12)-(13) display misprint:
 B_lin_exact = (ba5 / det5) * ((mb5 / ma5) * (T1_5 / Tc2_GL5) * ba5 - bab5)
 A_lin_exact = -(bab5 / ba5) * B_lin_exact
 B_eq13_printed = (ba5 / det5) * ((mb5 / ma5) * (T1_5 / T2_5) * ba5 - bab5)
@@ -766,9 +1305,6 @@ print(f"      HOWEVER, direct Eq. (8)/(B13)-(B14) minimization (used in 2209.038
 print(f"      (Exact linearized-alpha formula with Tc1/Tc2 gives A_lin={A_lin_exact:.3f}, B_lin={B_lin_exact:.3f}, satisfying A = -(bab/ba)B.)")
 assert eta_eq12_printed < 0.0 and eta_direct_log > 0.0 and abs(A_lin_exact + (bab5 / ba5) * B_lin_exact) < 1e-12
 
-# (2) Constant-beta(Tc1) GL breakdown at large splitting T2 << T1:
-#     Overshoots primary gap Delta_1(T2) (exponentially suppressing I(z) on gapped regions)
-#     while simultaneously overestimating slope factor B_GL (ignoring beta(T) ~ 1/T^2 growth).
 c_gl = 8.0 * np.pi**2 / (7.0 * zeta(3))
 print(f"  (2) Constant-beta(Tc1) GL primary-gap overshoot & competing slope bias at large splitting:")
 for lbl, frac in [("p=-0.05 (1.18/2.20)", 1.18 / 2.20), ("van Hove (1.20/3.50)", 1.20 / 3.50)]:
@@ -786,7 +1322,6 @@ for lbl, frac in [("p=-0.05 (1.18/2.20)", 1.18 / 2.20), ("van Hove (1.20/3.50)",
     print(f"      Isotropic {lbl}: Eq.(9) log-alpha GL: +{ov_log:.1f}% gap overshoot, {sup_log:.2f}x I(z) suppression (lin-alpha: +{ov_lin:.1f}%, {sup_lin:.2f}x)")
     if frac < 0.4:
         assert ov_log > 75.0 and sup_log > 40.0
-# Compare direct Eq.(8)-(11) GL vs exact BCS on nodal 3-band d+ig at p=-0.05 and p=-0.075:
 for p_c, T1_c, T2_c in [(-0.05, 2.20, 1.18), (-0.075, 3.50, 1.20)]:
     kxc, kyc, wc, _ = extract_fs_3b(p_c, Ngrid=300)
     wcn = wc / np.sum(wc)
@@ -806,15 +1341,12 @@ for p_c, T1_c, T2_c in [(-0.05, 2.20, 1.18), (-0.075, 3.50, 1.20)]:
     etac = (T1_c / T2_c) * (Ac * Iac + Bc * Ibc)
     print(f"      Nodal 3-band d+ig (p={p_c:.3f}): eta_GL(Eq.8-11)={100*etac:.2f}% vs exact BCS={100*rb_c['eta']:.2f}% (GL/BCS={etac/rb_c['eta']:.2f}x; fixed beta(Tc1) inflates B_GL)")
 
-# (3) Implicit bare-Tc2 requirement in Eq. (B13) at p=-0.05:
 print(f"  (3) Implicit bare-Tc2 growth in Eq. (B13) (p=-0.05 harmonic s'+id_xy): r_GL={r_GL5:.3f} => bare Tc2_GL={Tc2_GL5:.3f} K")
 assert Tc2_GL5 > 2.0
 
-# (4) Realistic strain-inhomogeneity smearing of flat T_mu(eps) vs Fig. 8 (100 mK) and Fig. 16 (50 mK):
-#     Using Li et al. (2021, arXiv:2103.02295, SI Appendix "Strain inhomogeneity", Eq. (S4))
-fwhm_0 = 50.0  # mK zero-strain FWHM in sample S4
-sig_intr = fwhm_0 / (2.0 * np.sqrt(2.0 * np.log(2.0)))  # 21.23 mK
-strain_inhom = 0.08  # 8% FWHM in sample S4
+fwhm_0 = 50.0
+sig_intr = fwhm_0 / (2.0 * np.sqrt(2.0 * np.log(2.0)))
+strain_inhom = 0.08
 print(f"  (4) Realistic broadening of flat T_mu(eps) (|dT_mu/deps| <= 1.0 K/%, Li 2021 SI Eq. S4):")
 for lbl, eps_pct, dTmu_deps_K_per_pct in [("p=-0.02 (eps=-0.12%)", 0.12, 1.0),
                                           ("p=-0.03 (eps=-0.17%)", 0.17, 1.0),
@@ -833,7 +1365,6 @@ for lbl, eps_pct, dTmu_deps_K_per_pct in [("p=-0.02 (eps=-0.12%)", 0.12, 1.0),
 # ============================================================================
 banner("SECTION 3: Normal-State muSR Anisotropy, LF Decoupling, Triple Vise & Stress")
 
-# 3a. Analytical Markoff-Walstedt-Walker Dilute-Dipole Integrals + Convergence
 print("\n[3a] Markoff-Walstedt-Walker Anisotropic Dilute-Dipole Ratios:")
 
 
@@ -1108,14 +1639,11 @@ vol_ratio = float(np.sum(eps_100) / np.sum(eps_hyd))
 print(f"  Young E_100 = {E_100:.2f} GPa (Li 2022: 160 GPa), nu_xy = {nu_xy:.4f} (Li 2022: 0.508), nu_xz = {nu_xz:.4f}")
 print(f"  (dV/V)_[100] = {100*np.sum(eps_100):.4f}%/GPa, (dV/V)_hydro = {100*np.sum(eps_hyd):.4f}%/GPa")
 print(f"  Volume-compression ratio: (dV/V)_[100] / (dV/V)_hydro = {vol_ratio:.4f}")
-# Verified hydrostatic dT_TRSB/dP from opened sources:
-#   - Grinenko et al. Nat. Commun. 12, 3920 (2021) [arXiv:2103.03600]: -0.29 +/- 0.05 K/GPa
-#   - Y. Li et al. npj Quantum Mater. (2026) [arXiv:2512.24585] batch C171 (1.27(3) -> 0.91(4) K at 1.37(3) GPa):
 slope_hyd_yli = (0.91 - 1.27) / 1.37
 err_hyd_yli = np.hypot(0.03, 0.04) / 1.37
 slope_hyd_grin = -0.29
 err_hyd_grin = 0.05
-slope_hyd_lo, slope_hyd_hi = -0.22, -0.34  # 1-sigma envelope spanning both measurements
+slope_hyd_lo, slope_hyd_hi = -0.22, -0.34
 obs_100 = (0.82 - 1.03) / 0.79
 err_100 = np.hypot(0.08, 0.09) / 0.79
 z_diff_grin = abs(obs_100 - vol_ratio * slope_hyd_grin) / err_100

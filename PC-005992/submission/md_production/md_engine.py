@@ -68,12 +68,13 @@ def wrap_pos_soa(px, py, pz, ix, iy, iz, L):
             iz[i] += s
 
 
-@njit(cache=True, boundscheck=False)
+@njit(cache=True, boundscheck=False, error_model='numpy')
 def build_csr_nbl(px, py, pz, nA, L, rl2_aa, rl2_ab, rl2_bb):
     """Build species-partitioned CSR half-neighbor lists: AA, AB, BB (O(N) cell list when nc >= 3)."""
     N = px.shape[0]
     nB = N - nA
     halfL = 0.5 * L
+    invL = 1.0 / L
     rlist_max = math.sqrt(max(rl2_aa, max(rl2_ab, rl2_bb)))
     nc = int(L / rlist_max)
 
@@ -81,41 +82,32 @@ def build_csr_nbl(px, py, pz, nA, L, rl2_aa, rl2_ab, rl2_bb):
         off_aa = np.empty(nA + 1, dtype=np.int32)
         off_ab = np.empty(nA + 1, dtype=np.int32)
         off_bb = np.empty(nB + 1, dtype=np.int32)
-        cap_aa = max(nA * 100, 512)
-        cap_ab = max(nA * 40, 256)
-        cap_bb = max(nB * 40, 256)
+        cap_aa = max(nA * 120, 1024)
+        cap_ab = max(nA * 48, 512)
+        cap_bb = max(nB * 48, 512)
         nb_aa = np.empty(cap_aa, dtype=np.int32)
         nb_ab = np.empty(cap_ab, dtype=np.int32)
         nb_bb = np.empty(cap_bb, dtype=np.int32)
+        r2_buf = np.empty(N, dtype=np.float64)
         caa = 0; cab = 0
         for i in range(nA):
             off_aa[i] = caa; off_ab[i] = cab
             xi, yi, zi = px[i], py[i], pz[i]
-            for j in range(i + 1, nA):
+            for j in range(i + 1, N):
                 dx = xi - px[j]
-                if dx > halfL: dx -= L
-                elif dx < -halfL: dx += L
                 dy = yi - py[j]
-                if dy > halfL: dy -= L
-                elif dy < -halfL: dy += L
                 dz = zi - pz[j]
-                if dz > halfL: dz -= L
-                elif dz < -halfL: dz += L
-                if dx * dx + dy * dy + dz * dz < rl2_aa:
+                dx -= L * np.rint(dx * invL)
+                dy -= L * np.rint(dy * invL)
+                dz -= L * np.rint(dz * invL)
+                r2_buf[j] = dx * dx + dy * dy + dz * dz
+            for j in range(i + 1, nA):
+                if r2_buf[j] < rl2_aa:
                     if caa >= nb_aa.shape[0]:
                         tmp = np.empty(nb_aa.shape[0] * 2, dtype=np.int32); tmp[:caa] = nb_aa[:caa]; nb_aa = tmp
                     nb_aa[caa] = j; caa += 1
             for j in range(nA, N):
-                dx = xi - px[j]
-                if dx > halfL: dx -= L
-                elif dx < -halfL: dx += L
-                dy = yi - py[j]
-                if dy > halfL: dy -= L
-                elif dy < -halfL: dy += L
-                dz = zi - pz[j]
-                if dz > halfL: dz -= L
-                elif dz < -halfL: dz += L
-                if dx * dx + dy * dy + dz * dz < rl2_ab:
+                if r2_buf[j] < rl2_ab:
                     if cab >= nb_ab.shape[0]:
                         tmp = np.empty(nb_ab.shape[0] * 2, dtype=np.int32); tmp[:cab] = nb_ab[:cab]; nb_ab = tmp
                     nb_ab[cab] = j; cab += 1
@@ -127,15 +119,14 @@ def build_csr_nbl(px, py, pz, nA, L, rl2_aa, rl2_ab, rl2_bb):
             xi, yi, zi = px[i], py[i], pz[i]
             for j in range(i + 1, N):
                 dx = xi - px[j]
-                if dx > halfL: dx -= L
-                elif dx < -halfL: dx += L
                 dy = yi - py[j]
-                if dy > halfL: dy -= L
-                elif dy < -halfL: dy += L
                 dz = zi - pz[j]
-                if dz > halfL: dz -= L
-                elif dz < -halfL: dz += L
-                if dx * dx + dy * dy + dz * dz < rl2_bb:
+                dx -= L * np.rint(dx * invL)
+                dy -= L * np.rint(dy * invL)
+                dz -= L * np.rint(dz * invL)
+                r2_buf[j] = dx * dx + dy * dy + dz * dz
+            for j in range(i + 1, N):
+                if r2_buf[j] < rl2_bb:
                     if cbb >= nb_bb.shape[0]:
                         tmp = np.empty(nb_bb.shape[0] * 2, dtype=np.int32); tmp[:cbb] = nb_bb[:cbb]; nb_bb = tmp
                     nb_bb[cbb] = j; cbb += 1
@@ -415,6 +406,113 @@ def _rng_gamma_mt(shape, rng_state):
             return d * v3
 
 
+@njit(cache=True, boundscheck=False, error_model='numpy')
+def compute_forces_only_csr(px, py, pz, fx, fy, fz, nA, L,
+                            off_aa, nb_aa, off_ab, nb_ab, off_bb, nb_bb,
+                            sig2_aa, sig2_ab, sig2_bb, eps_aa, eps_ab, eps_bb,
+                            rc2_aa, rc2_ab, rc2_bb,
+                            bx, by, bz, dfx_b, dfy_b, dfz_b):
+    """Exact IEEE-754 double-precision forces (split gather/SIMD/scatter, no U/W overhead)."""
+    N = px.shape[0]
+    invL = 1.0 / L
+    for i in range(N):
+        fx[i] = 0.0
+        fy[i] = 0.0
+        fz[i] = 0.0
+
+    # A-A pairs
+    c24 = 24.0 * eps_aa
+    for i in range(nA):
+        s0 = off_aa[i]
+        m = off_aa[i + 1] - s0
+        if m == 0:
+            continue
+        xi = px[i]; yi = py[i]; zi = pz[i]
+        for u in range(m):
+            j = nb_aa[s0 + u]
+            bx[u] = xi - px[j]; by[u] = yi - py[j]; bz[u] = zi - pz[j]
+        for u in range(m):
+            dx = bx[u]; dy = by[u]; dz = bz[u]
+            dx -= L * np.rint(dx * invL)
+            dy -= L * np.rint(dy * invL)
+            dz -= L * np.rint(dz * invL)
+            r2 = dx * dx + dy * dy + dz * dz
+            inv_r2 = (1.0 / r2) if r2 < rc2_aa else 0.0
+            sr2 = sig2_aa * inv_r2
+            sr6 = sr2 * sr2 * sr2
+            fac = c24 * sr6 * (2.0 * sr6 - 1.0) * inv_r2
+            dfx_b[u] = fac * dx; dfy_b[u] = fac * dy; dfz_b[u] = fac * dz
+        fxi = fx[i]; fyi = fy[i]; fzi = fz[i]
+        for u in range(m):
+            j = nb_aa[s0 + u]
+            tx = dfx_b[u]; ty = dfy_b[u]; tz = dfz_b[u]
+            fxi += tx; fyi += ty; fzi += tz
+            fx[j] -= tx; fy[j] -= ty; fz[j] -= tz
+        fx[i] = fxi; fy[i] = fyi; fz[i] = fzi
+
+    # A-B pairs
+    c24 = 24.0 * eps_ab
+    for i in range(nA):
+        s0 = off_ab[i]
+        m = off_ab[i + 1] - s0
+        if m == 0:
+            continue
+        xi = px[i]; yi = py[i]; zi = pz[i]
+        for u in range(m):
+            j = nb_ab[s0 + u]
+            bx[u] = xi - px[j]; by[u] = yi - py[j]; bz[u] = zi - pz[j]
+        for u in range(m):
+            dx = bx[u]; dy = by[u]; dz = bz[u]
+            dx -= L * np.rint(dx * invL)
+            dy -= L * np.rint(dy * invL)
+            dz -= L * np.rint(dz * invL)
+            r2 = dx * dx + dy * dy + dz * dz
+            inv_r2 = (1.0 / r2) if r2 < rc2_ab else 0.0
+            sr2 = sig2_ab * inv_r2
+            sr6 = sr2 * sr2 * sr2
+            fac = c24 * sr6 * (2.0 * sr6 - 1.0) * inv_r2
+            dfx_b[u] = fac * dx; dfy_b[u] = fac * dy; dfz_b[u] = fac * dz
+        fxi = fx[i]; fyi = fy[i]; fzi = fz[i]
+        for u in range(m):
+            j = nb_ab[s0 + u]
+            tx = dfx_b[u]; ty = dfy_b[u]; tz = dfz_b[u]
+            fxi += tx; fyi += ty; fzi += tz
+            fx[j] -= tx; fy[j] -= ty; fz[j] -= tz
+        fx[i] = fxi; fy[i] = fyi; fz[i] = fzi
+
+    # B-B pairs
+    c24 = 24.0 * eps_bb
+    nB = N - nA
+    for ii in range(nB):
+        i = nA + ii
+        s0 = off_bb[ii]
+        m = off_bb[ii + 1] - s0
+        if m == 0:
+            continue
+        xi = px[i]; yi = py[i]; zi = pz[i]
+        for u in range(m):
+            j = nb_bb[s0 + u]
+            bx[u] = xi - px[j]; by[u] = yi - py[j]; bz[u] = zi - pz[j]
+        for u in range(m):
+            dx = bx[u]; dy = by[u]; dz = bz[u]
+            dx -= L * np.rint(dx * invL)
+            dy -= L * np.rint(dy * invL)
+            dz -= L * np.rint(dz * invL)
+            r2 = dx * dx + dy * dy + dz * dz
+            inv_r2 = (1.0 / r2) if r2 < rc2_bb else 0.0
+            sr2 = sig2_bb * inv_r2
+            sr6 = sr2 * sr2 * sr2
+            fac = c24 * sr6 * (2.0 * sr6 - 1.0) * inv_r2
+            dfx_b[u] = fac * dx; dfy_b[u] = fac * dy; dfz_b[u] = fac * dz
+        fxi = fx[i]; fyi = fy[i]; fzi = fz[i]
+        for u in range(m):
+            j = nb_bb[s0 + u]
+            tx = dfx_b[u]; ty = dfy_b[u]; tz = dfz_b[u]
+            fxi += tx; fyi += ty; fzi += tz
+            fx[j] -= tx; fy[j] -= ty; fz[j] -= tz
+        fx[i] = fxi; fy[i] = fyi; fz[i] = fzi
+
+
 @njit(cache=True, boundscheck=False)
 def run_csvr_nvt_steps(px, py, pz, ix, iy, iz, vx, vy, vz, fx, fy, fz,
                        rx, ry, rz, off_aa, nb_aa, off_ab, nb_ab, off_bb, nb_bb,
@@ -430,6 +528,12 @@ def run_csvr_nvt_steps(px, py, pz, ix, iy, iz, vx, vy, vz, fx, fy, fz,
     inv_nm1 = 1.0 / max(1, n_steps - 1)
     U = 0.0
     W = 0.0
+    bx = np.empty(N, dtype=np.float64)
+    by = np.empty(N, dtype=np.float64)
+    bz = np.empty(N, dtype=np.float64)
+    dfx_b = np.empty(N, dtype=np.float64)
+    dfy_b = np.empty(N, dtype=np.float64)
+    dfz_b = np.empty(N, dtype=np.float64)
 
     for step in range(n_steps):
         Tc = T_start + (T_end - T_start) * (step * inv_nm1)
@@ -448,12 +552,21 @@ def run_csvr_nvt_steps(px, py, pz, ix, iy, iz, vx, vy, vz, fx, fy, fz,
             off_aa, nb_aa, off_ab, nb_ab, off_bb, nb_bb = build_csr_nbl(
                 px, py, pz, nA, L, rl2_aa, rl2_ab, rl2_bb
             )
-        U, W = compute_forces_csr(
-            px, py, pz, fx, fy, fz, nA, L,
-            off_aa, nb_aa, off_ab, nb_ab, off_bb, nb_bb,
-            sig2_aa, sig2_ab, sig2_bb, eps_aa, eps_ab, eps_bb,
-            rc2_aa, rc2_ab, rc2_bb, vsh_aa, vsh_ab, vsh_bb
-        )
+        if step == n_steps - 1:
+            U, W = compute_forces_csr(
+                px, py, pz, fx, fy, fz, nA, L,
+                off_aa, nb_aa, off_ab, nb_ab, off_bb, nb_bb,
+                sig2_aa, sig2_ab, sig2_bb, eps_aa, eps_ab, eps_bb,
+                rc2_aa, rc2_ab, rc2_bb, vsh_aa, vsh_ab, vsh_bb
+            )
+        else:
+            compute_forces_only_csr(
+                px, py, pz, fx, fy, fz, nA, L,
+                off_aa, nb_aa, off_ab, nb_ab, off_bb, nb_bb,
+                sig2_aa, sig2_ab, sig2_bb, eps_aa, eps_ab, eps_bb,
+                rc2_aa, rc2_ab, rc2_bb,
+                bx, by, bz, dfx_b, dfy_b, dfz_b
+            )
         # Half-kick + compute K
         K = 0.0
         for i in range(N):
@@ -495,7 +608,13 @@ def run_nve_csr_steps(px, py, pz, ix, iy, iz, vx, vy, vz, fx, fy, fz,
     half_skin2 = (0.5 * skin) ** 2
     U = 0.0
     W = 0.0
-    for _ in range(n_steps):
+    bx = np.empty(N, dtype=np.float64)
+    by = np.empty(N, dtype=np.float64)
+    bz = np.empty(N, dtype=np.float64)
+    dfx_b = np.empty(N, dtype=np.float64)
+    dfy_b = np.empty(N, dtype=np.float64)
+    dfz_b = np.empty(N, dtype=np.float64)
+    for step in range(n_steps):
         for i in range(N):
             vx[i] += 0.5 * dt * fx[i]
             vy[i] += 0.5 * dt * fy[i]
@@ -510,12 +629,21 @@ def run_nve_csr_steps(px, py, pz, ix, iy, iz, vx, vy, vz, fx, fy, fz,
             off_aa, nb_aa, off_ab, nb_ab, off_bb, nb_bb = build_csr_nbl(
                 px, py, pz, nA, L, rl2_aa, rl2_ab, rl2_bb
             )
-        U, W = compute_forces_csr(
-            px, py, pz, fx, fy, fz, nA, L,
-            off_aa, nb_aa, off_ab, nb_ab, off_bb, nb_bb,
-            sig2_aa, sig2_ab, sig2_bb, eps_aa, eps_ab, eps_bb,
-            rc2_aa, rc2_ab, rc2_bb, vsh_aa, vsh_ab, vsh_bb
-        )
+        if step == n_steps - 1:
+            U, W = compute_forces_csr(
+                px, py, pz, fx, fy, fz, nA, L,
+                off_aa, nb_aa, off_ab, nb_ab, off_bb, nb_bb,
+                sig2_aa, sig2_ab, sig2_bb, eps_aa, eps_ab, eps_bb,
+                rc2_aa, rc2_ab, rc2_bb, vsh_aa, vsh_ab, vsh_bb
+            )
+        else:
+            compute_forces_only_csr(
+                px, py, pz, fx, fy, fz, nA, L,
+                off_aa, nb_aa, off_ab, nb_ab, off_bb, nb_bb,
+                sig2_aa, sig2_ab, sig2_bb, eps_aa, eps_ab, eps_bb,
+                rc2_aa, rc2_ab, rc2_bb,
+                bx, by, bz, dfx_b, dfy_b, dfz_b
+            )
         for i in range(N):
             vx[i] += 0.5 * dt * fx[i]
             vy[i] += 0.5 * dt * fy[i]

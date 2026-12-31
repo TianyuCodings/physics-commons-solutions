@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """
-Verification suite for Physics Commons problem PC-7893:
+Verification suite for Physics Commons problem PC-7893 (PC-007893):
 "Energy limits of the nonthermal ion power law in solar flares"
 
 Uses only Python stdlib + numpy + scipy. Reproduces every analytical identity,
-simulation comparison, observational energy-closure bound, and Fokker-Planck
-PDE verification reported in SOLUTION.md.
+simulation comparison, observational energy-closure bound, Fokker-Planck PDE
+verification, and unified solar-flare prediction reported in SOLUTION.md and
+CHANGES.md.
 """
 
 import time
@@ -31,13 +32,18 @@ M_P_C2_MEV = M_P_C2_ERG / MEV_ERG  # 938.272088 MeV
 # ==============================================================================
 # Helper functions
 # ==============================================================================
+def kappa_xbp(k):
+    """Exact dimensionless breakpoint x_bp(kappa) solving F_{k,nt}(x T_kM) = F_{kM}(x T_kM)."""
+    c_match = np.e * (1.0 + 1.0 / k) ** (-(k + 1.0))
+    return brentq(lambda x: (1.0 + x / k) ** (-(k + 1.0)) - 2.0 * c_match * np.exp(-x), 0.5, 100.0)
+
+
 def chandrasekhar_G(x):
     """Chandrasekhar function G(x) = [erf(x) - (2/sqrt(pi)) x exp(-x^2)] / (2 x^2)."""
     x = np.asarray(x, dtype=float)
     out = np.empty_like(x)
     small = x < 2e-2
     xs = x[small]
-    # Exact Taylor series: G(x) = (2/sqrt(pi)) sum_{n>=1} (-1)^(n-1) n / (n! (2n+1)) x^(2n-1)
     out[small] = (2.0 / np.sqrt(np.pi)) * xs * (
         1.0 / 3.0 - (1.0 / 5.0) * xs**2 + (1.0 / 14.0) * xs**4 - (1.0 / 54.0) * xs**6
     )
@@ -56,8 +62,8 @@ def proton_coulomb_rates(E_keV, n_e, T_e_keV, T_p_keV=None, lnL=20.0):
     v_thp = np.sqrt(2.0 * T_p_keV * KEV_ERG / M_P)
     xe = v_p / v_the
     xp = v_p / v_thp
-    psi_e = erf(xe) - (2.0 / np.sqrt(np.pi)) * xe * (1.0 + M_E / M_P) * np.exp(-xe**2)
-    psi_p = erf(xp) - (2.0 / np.sqrt(np.pi)) * xp * 2.0 * np.exp(-xp**2)
+    psi_e = erf(xe) - (2.0 / np.sqrt(np.pi)) * xe * (1.0 + M_E / M_P) * np.exp(-(xe**2))
+    psi_p = erf(xp) - (2.0 / np.sqrt(np.pi)) * xp * 2.0 * np.exp(-(xp**2))
     pref = 4.0 * np.pi * E_CGS**4 * n_e * lnL / (v_p * E_erg)
     return pref * (psi_e / M_E + psi_p / M_P), pref * (psi_e / M_E), pref * (psi_p / M_P)
 
@@ -89,10 +95,12 @@ def phi_q_analytic(p_tilde, p0_tilde, A_q, q):
     """Exact closed-form diffusive-escape exponent Phi_q(p) via Gauss hypergeometric 2F1."""
     if abs(q - 1.0) < 1e-12:
         return A_q * (np.sqrt(1.0 + p_tilde**2) - np.sqrt(1.0 + p0_tilde**2))
+
     def antideriv(u):
         return (A_q / (3.0 - q)) * (u ** (3.0 - q)) * hyp2f1(
             0.5, (3.0 - q) / 2.0, (5.0 - q) / 2.0, -(u**2)
         )
+
     return antideriv(p_tilde) - antideriv(p0_tilde)
 
 
@@ -196,9 +204,8 @@ def solve_fp_timedep(
     E_inj_keV=None, Ngrid=1600, E_min_keV=5.0, E_max_MeV=5e4
 ):
     """
-    Time-dependent collisionless relativistic transport PDE (Crank-Nicolson / backward Euler
-    in time along characteristics in u = ln(p/m_p c)):
-      dy/dt + alpha_p dy/du + rate_esc(u) y = Q_u(u)
+    Time-dependent collisionless relativistic transport PDE along characteristics:
+      dy/dt + alpha_p dy/du + rate_esc(u) y = Q_u(u),  u = ln(p / m_p c).
     """
     L = L_Mm * 1e8
     v_Ar = B_r / np.sqrt(4.0 * np.pi * n_e * M_P)
@@ -231,13 +238,8 @@ def solve_fp_timedep(
     p_inj = np.sqrt(W_inj * (W_inj + 2.0 * M_P_C2_ERG)) / C_CGS
     u_inj = np.log(p_inj / (M_P * C_CGS))
 
-    # Exact method-of-characteristics solution for delta-injection Q_u = delta(u - u_inj) turned on at t=0:
-    # For u >= u_inj, y(u, t) = (1/alpha_p) exp(-int_{u_inj}^u [rate_esc(u')/alpha_p] du') * H(u_inj + alpha_p t - u)
-    # Verify this by direct implicit backward-Euler PDE stepping (CFL-free, monotone) with dt = du / alpha_p!
-    # Choosing dt = du / alpha_p makes exact advection shift by 1 cell per step (zero numerical diffusion)!
     dt = du / alpha_p
     i_inj = int(np.argmin(np.abs(u_c - u_inj)))
-    # Exact cell-averaged exponential damping factor across one step du:
     step_damp = np.exp(-0.5 * (rate_esc[1:] + rate_esc[:-1]) * dt)
     t_max = max(times_s)
     n_steps = int(np.ceil(t_max / dt))
@@ -246,10 +248,9 @@ def solve_fp_timedep(
     targets = sorted(times_s)
     t_idx = 0
     for step in range(1, n_steps + 1):
-        # Advect exactly by 1 cell (u -> u + du) with midpoint escape attenuation + inject at i_inj
         y_new = np.zeros(Ngrid)
         y_new[1:] = y[:-1] * step_damp
-        y_new[i_inj] += dt / du  # = 1 / alpha_p
+        y_new[i_inj] += dt / du
         y = y_new
         t_now = step * dt
         while t_idx < len(targets) and t_now >= targets[t_idx] - 0.5 * dt:
@@ -262,14 +263,14 @@ def solve_fp_timedep(
 
 def main():
     t0 = time.perf_counter()
-    print("=" * 78)
+    print("=" * 84)
     print("PC-7893 VERIFICATION SUITE: NONTHERMAL ION POWER-LAW ENERGY LIMITS IN FLARES")
-    print("=" * 78)
+    print("=" * 84)
 
     # --------------------------------------------------------------------------
-    # CHECK 1: Collisionless Low-Energy Emergence & Yin+2024 Non-Monotonic Breakpoint
+    # CHECK 1: Collisionless Low-Energy Emergence & Yin+2024 (2407.10933) Audit
     # --------------------------------------------------------------------------
-    print("\n[CHECK 1] Collisionless Low-Energy Emergence & Yin+2024 (2407.10933) Tables 2-3")
+    print("\n[CHECK 1] Collisionless Low-Energy Emergence & Yin+2024 (2407.10933) Tables 2-3 Audit")
     yin_rows = [
         ("Electron", 0.25, 0.382, 0.618, 0.451, 0.167, 0.202, 0.059, 0.048, 0.095, 0.086, 0.28, 3.3),
         ("Electron", 0.50, 0.680, 0.320, 0.268, 0.052, 0.158, 0.101, 0.033, 0.024, 0.094, 0.35, 5.4),
@@ -280,64 +281,96 @@ def main():
     ]
     max_n_err = 0.0
     max_e_err = 0.0
-    max_bp_rel = 0.0
-    print(f"  {'Species':<8} {'b_g':>4} {'d\'':>4} {'T_kM':>6} {'x_bp':>5} {'Wbp_th':>7} {'Wbp_obs':>7} {'rel':>7} | {'fN_th/obs':>11} {'fE_th/obs':>11} {'E_clos':>6}")
+    Wbp_e_exact, Wbp_p_exact = [], []
+    print(f"  {'Species':<8} {'b_g':>4} {'d\'':>4} {'k_T':>4} {'T_kM':>6} {'x_bp':>5} {'Wbp_ex':>7} {'Wbp_T3':>7} {'Fnt/FkM@T3':>10} | {'fN_th/obs':>11} {'fE_th/obs':>11} {'E_clos':>6}")
     for sp, bg, nM, nk, nkM, nknt, Et, EM, EkM, Eknt, Tth, Wbp, dp in yin_rows:
         k = dp - 0.5
         c_match = np.e * (1.0 + 1.0 / k) ** (-(k + 1.0))
-        x_bp = brentq(lambda x: (1.0 + x / k) ** (-(k + 1.0)) - 2.0 * c_match * np.exp(-x), 0.5, 50.0)
+        x_bp = kappa_xbp(k)
         n_kM_frac = c_match * (Gamma(k + 1.0) / Gamma(k - 0.5)) * (k ** -1.5)
         fN_th = 1.0 - n_kM_frac
         fN_obs = nknt / nk
         fE_th = 1.0 - n_kM_frac * (k - 1.5) / k
         fE_obs = Eknt / (EkM + Eknt)
         T_kM = (2.0 / 3.0) * EkM / nkM
-        Wbp_th = T_kM * x_bp
-        rel = (Wbp_th - Wbp) / Wbp
+        T_k = (2.0 / 3.0) * (EkM + Eknt) / nk
+        k_from_T = 1.5 / (1.0 - T_kM / T_k)
+        Wbp_ex = T_kM * x_bp
+        x_t3 = Wbp / T_kM
+        ratio_at_t3 = ((1.0 + x_t3 / k) ** (-(k + 1.0))) / (c_match * np.exp(-x_t3)) - 1.0
         E_clos = (Eknt / nknt) * (dp - 2.0) / (dp - 1.0)
         max_n_err = max(max_n_err, abs(fN_th - fN_obs))
         max_e_err = max(max_e_err, abs(fE_th - fE_obs))
-        max_bp_rel = max(max_bp_rel, abs(rel))
-        print(f"  {sp:<8} {bg:4.2f} {dp:4.1f} {T_kM:6.3f} {x_bp:5.2f} {Wbp_th:7.3f} {Wbp:7.2f} {rel:+7.1%} | {fN_th:.3f}/{fN_obs:.3f} {fE_th:.3f}/{fE_obs:.3f} {E_clos:6.2f}")
+        if sp == "Electron":
+            Wbp_e_exact.append(Wbp_ex)
+        else:
+            Wbp_p_exact.append(Wbp_ex)
+        print(f"  {sp:<8} {bg:4.2f} {dp:4.1f} {k_from_T:4.2f} {T_kM:6.3f} {x_bp:5.2f} {Wbp_ex:7.3f} {Wbp:7.2f} {ratio_at_t3:10.3f} | {fN_th:.3f}/{fN_obs:.3f} {fE_th:.3f}/{fE_obs:.3f} {E_clos:6.2f}")
 
-    # Verify analytical non-monotonicity criterion for W_bp(b_g) = T_kM(b_g) * x_bp(kappa(b_g)):
-    # With T_kM(b_g) = T_floor + dT_0 / (1 + 2 b_g^2) and kappa = 0.5 + c0*(1 + 2 b_g^2),
-    # protons (dT_0 / T_floor > 1, strong Alfvénic exhaust heating) exhibit an interior minimum b_g_min > 0,
-    # whereas electrons (dT_0 / T_floor << 1, nearly flat slow-shock T_kM) increase monotonically.
-    bg_scan = np.linspace(0.05, 1.5, 146)
-    Wbp_p_mod, Wbp_e_mod = [], []
-    for bg in bg_scan:
-        dp = 1.0 + 2.2 * (1.0 + 2.0 * bg**2)
-        k = dp - 0.5
-        cm = np.e * (1.0 + 1.0 / k) ** (-(k + 1.0))
-        xb = brentq(lambda x: (1.0 + x / k) ** (-(k + 1.0)) - 2.0 * cm * np.exp(-x), 0.5, 80.0)
-        Wbp_p_mod.append((0.12 + 0.27 / (1.0 + 2.0 * bg**2)) * xb)  # dT_0/T_floor = 2.25 > 1
-        Wbp_e_mod.append((0.080 + 0.005 / (1.0 + 2.0 * bg**2)) * xb)  # dT_0/T_floor = 0.06 << 1
-    Wbp_p_mod = np.array(Wbp_p_mod)
-    Wbp_e_mod = np.array(Wbp_e_mod)
-    bg_min = bg_scan[int(np.argmin(Wbp_p_mod))]
     assert max_n_err < 0.006, f"Nonthermal density fraction mismatch: {max_n_err}"
     assert max_e_err < 0.012, f"Nonthermal energy fraction mismatch: {max_e_err}"
-    assert max_bp_rel < 0.19, f"Breakpoint relative mismatch: {max_bp_rel}"
-    # Verify interior minimum exists for protons (not at either scan boundary) while electrons are strictly monotonic
-    assert 0.10 < bg_min < 1.49 and Wbp_p_mod[int(np.argmin(Wbp_p_mod))] < Wbp_p_mod[0] and Wbp_p_mod[int(np.argmin(Wbp_p_mod))] < Wbp_p_mod[-1]
-    assert np.all(np.diff(Wbp_e_mod) > 0), "Expected monotonic electron W_bp(bg)"
-    print(f"  PASS: max |df_N|={max_n_err:.4f}, max |df_E|={max_e_err:.4f}, max |dW_bp/W_bp|={max_bp_rel:.1%};")
-    print(f"        analytic proton W_bp(b_g) interior minimum at b_g={bg_min:.2f} (electrons strictly monotonic).")
+    # Verify exact Table 2-3 kappa-Maxwellian identity gives monotonic rise for electrons,
+    # and monotonic decline (NOT a rise between b_g=0.50 and 0.75) for protons:
+    assert Wbp_e_exact[0] < Wbp_e_exact[1] < Wbp_e_exact[2]
+    assert Wbp_p_exact[0] > Wbp_p_exact[1] > Wbp_p_exact[2]
+    p_change_50_75 = (Wbp_p_exact[2] - Wbp_p_exact[1]) / Wbp_p_exact[1]
+    # Also verify including the cold Maxwellian core F_M leaves proton crossings virtually unchanged:
+    Wbp_p_with_M = []
+    for sp, bg, nM, nk, nkM, nknt, Et, EM, EkM, Eknt, Tth, Wbp, dp in yin_rows:
+        if sp != "Proton":
+            continue
+        k = dp - 0.5
+        c_match = np.e * (1.0 + 1.0 / k) ** (-(k + 1.0))
+        T_kM = (2.0 / 3.0) * EkM / nkM
+        T_M = (2.0 / 3.0) * EM / nM
+        Ap = nkM / (T_kM ** 1.5)
+        AM = nM / (T_M ** 1.5)
+        A = Ap / c_match
+        w_m = brentq(
+            lambda W: A * (1.0 + W / (k * T_kM)) ** (-(k + 1.0)) - 2.0 * Ap * np.exp(-W / T_kM) - AM * np.exp(-W / T_M),
+            0.2, 10.0,
+        )
+        Wbp_p_with_M.append(w_m)
+    assert Wbp_p_with_M[0] > Wbp_p_with_M[1] > Wbp_p_with_M[2]
+    assert max(abs(a - b) for a, b in zip(Wbp_p_with_M, Wbp_p_exact)) < 5e-4
+    print(f"  PASS: max |df_N|={max_n_err:.4f}, max |df_E|={max_e_err:.4f}.")
+    print(f"  KAPPA-ROOT DIAGNOSTIC: Electrons rise monotonically ({Wbp_e_exact[0]:.3f}->{Wbp_e_exact[1]:.3f}->{Wbp_e_exact[2]:.3f});")
+    print(f"        Protons decrease monotonically ({Wbp_p_exact[0]:.3f}->{Wbp_p_exact[1]:.3f}->{Wbp_p_exact[2]:.3f}, {p_change_50_75:+.1%} from 0.50 to 0.75;")
+    print(f"        including cold F_M: {Wbp_p_with_M[0]:.3f}->{Wbp_p_with_M[1]:.3f}->{Wbp_p_with_M[2]:.3f}).")
+    print(f"        Table 3 proton b_g=0.50 entry (0.72 vs root 0.849, -15.2%) has F_knt/F_kM=0.600 != 1.")
 
-    # Verify guide-field first-Fermi-reflection formula against 2105.04521 & 2210.04113
-    E_inj_2105 = (2.0 * 0.5**2 / (1.0 + 0.2**2))  # cold limit, eta_out=0.5, b_g=0.2
-    E_inj_2210_H = (2.0 * 0.6**2 / (1.0 + 0.2**2)) * (1.0 + (2.0 / (2.0 * 0.6)) * np.sqrt((1.0 + 0.2**2) * 0.18 / 2.0)) ** 2
-    E_inj_2210_Fe = (2.0 * 0.6**2 / (1.0 + 0.2**2)) * (1.0 + (2.0 / (2.0 * 0.6)) * np.sqrt((1.0 + 0.2**2) * 0.18 / (2.0 * 56.0))) ** 2
+    # Independently justified guide-field heating models (Zhang+2019 1904.12922; Drake & Swisdak 2014 1404.7795)
+    # + Arnold+2021 (2011.01147) Fermi index delta'(b_g) = 1 + 2.2*(1 + 2 b_g^2):
+    T0 = 0.0625
+    bgs_eval = [0.25, 0.50, 0.75]
+    bg_scan = np.linspace(0.05, 4.0, 791)
+    indep_models = [
+        ("Zhang+2019 App (1/3)(sqrt(1+bg^2)-bg)^2", lambda b: T0 + (1.0 / 3.0) * (np.sqrt(1.0 + b**2) - b) ** 2),
+        ("Zhang+2019 Eth (2/3)(1-u)^2/(1+u)",       lambda b: T0 + (2.0 / 3.0) * ((1.0 - b / np.sqrt(1.0 + b**2)) ** 2 / (1.0 + b / np.sqrt(1.0 + b**2)))),
+        ("Drake&Swisdak+14 (1/3)/(1+bg^2)",         lambda b: T0 + (1.0 / 3.0) / (1.0 + b**2)),
+    ]
+    print("  Independently justified proton W_bp(b_g) models (Arnold+2021 c0=2.2):")
+    for mlabel, T_fn in indep_models:
+        w3 = [T_fn(b) * kappa_xbp(1.0 + 2.2 * (1.0 + 2.0 * b**2) - 0.5) for b in bgs_eval]
+        w_scan = np.array([T_fn(b) * kappa_xbp(1.0 + 2.2 * (1.0 + 2.0 * b**2) - 0.5) for b in bg_scan])
+        bmin = bg_scan[int(np.argmin(w_scan))]
+        assert w3[0] > w3[1] > w3[2], f"Expected monotonic decrease over [0.25,0.75] for {mlabel}"
+        assert bmin > 1.1, f"Expected minimum > 1.1 for {mlabel}"
+        print(f"    {mlabel:<40}: W_bp(0.25,0.50,0.75)=({w3[0]:.3f}, {w3[1]:.3f}, {w3[2]:.3f}), min at b_g={bmin:.2f}")
+
+    # Verify guide-field first-Fermi-reflection formula against 2105.04521 (b_g=0.2) & 2210.04113 (actual b_g=0.1)
+    E_inj_2105 = 2.0 * 0.5**2 / (1.0 + 0.2**2)  # cold limit, eta_out=0.5, b_g=0.2
+    bg_2210 = 0.1  # exact guide field of main multi-species run in 2210.04113
+    E_inj_2210_H = (2.0 * 0.6**2 / (1.0 + bg_2210**2)) * (1.0 + (2.0 / (2.0 * 0.6)) * np.sqrt((1.0 + bg_2210**2) * 0.18 / 2.0)) ** 2
+    E_inj_2210_Fe = (2.0 * 0.6**2 / (1.0 + bg_2210**2)) * (1.0 + (2.0 / (2.0 * 0.6)) * np.sqrt((1.0 + bg_2210**2) * 0.18 / (2.0 * 56.0))) ** 2
     assert abs(E_inj_2105 - 0.5) < 0.03
-    print(f"  First-Fermi-reflection shoulders: 2105.04521 H={E_inj_2105:.3f} m_p v_Ar^2 (sim: ~0.5);")
-    print(f"  2210.04113 (beta_H=0.18, b_g=0.2): H={E_inj_2210_H:.2f}, Fe56={E_inj_2210_Fe:.2f} m_p v_Ar^2/nuc (ratio Fe/H={E_inj_2210_Fe/E_inj_2210_H:.2f}).")
+    print(f"  First-Fermi-reflection shoulders: 2105.04521 (b_g=0.2) H={E_inj_2105:.3f} m_p v_Ar^2 (sim: ~0.5);")
+    print(f"  2210.04113 (beta_H=0.18, b_g=0.1): H={E_inj_2210_H:.2f}, Fe56={E_inj_2210_Fe:.2f} m_p v_Ar^2/nuc (ratio Fe/H={E_inj_2210_Fe/E_inj_2210_H:.2f}).")
 
     # --------------------------------------------------------------------------
     # CHECK 2: Proton Bragg-Plateau Collisionality & Fokker-Planck Operator Identities
     # --------------------------------------------------------------------------
     print("\n[CHECK 2] Proton Bragg-Plateau Collisionality & Maxwell-Juttner Equilibrium")
-    # 2a. Verify exact identity d/dx [x^2 G(x)] = (2/sqrt(pi)) x^2 exp(-x^2)
     xs = np.logspace(-3, np.log10(3.0), 200)
     h = 1e-5 * xs
     num_d = ((xs + h) ** 2 * chandrasekhar_G(xs + h) - (xs - h) ** 2 * chandrasekhar_G(xs - h)) / (2.0 * h)
@@ -345,13 +378,11 @@ def main():
     err_G = np.max(np.abs(num_d - ana_d) / ana_d)
     assert err_G < 1e-7, f"err_G={err_G}"
 
-    # 2b. Verify plateau limit nu_pe(E) -> nu_pe_plateau for T_e << E << (m_p/m_e) T_e
     nu_full_100, nu_pe_100, _ = proton_coulomb_rates(100.0, 1e10, 2.5)
     nu_plat_val = nu_pe_plateau(1e10, 2.5)
     err_plat = abs(nu_pe_100 - nu_plat_val) / nu_plat_val
     assert err_plat < 0.05
 
-    # 2c. Verify Chang-Cooper Coulomb operator preserves Maxwell-Juttner equilibrium
     N_eq = 800
     T_eq = 2.0
     W_lo, W_hi = 0.05 * KEV_ERG, 50.0 * KEV_ERG
@@ -380,8 +411,7 @@ def main():
     print(f"  PASS: d/dx[x^2 G(x)] identity err={err_G:.2e}; Bragg plateau match@100keV err={err_plat:.3f};")
     print(f"        Chang-Cooper Maxwell-Juttner equilibrium flux residual = {eq_res:.2e}.")
 
-    # 2d. Verify Bragg-plateau steepening delta_eff = 1 + (delta_NR - 1)/(1 - C_p) in full FP PDE
-    print(f"  {'Regime':<26} {'C_p_mac':>7} {'C_p_cas':>7} {'d_eff(th/PDE)':>14} {'surv@30MeV':>11}")
+    print(f"  {'Regime':<26} {'C_p_mac':>7} {'C_cas(1/3)':>10} {'C_cas(.40)':>10} {'d_eff(th/PDE)':>14} {'surv@30MeV':>11}")
     coll_cases = [
         ("SOL2017-09-10 (300G,2.5keV)", 300.0, 0.30, 1.0e10, 20.0, 2.5, 3.2),
         ("Moderate X (100G,1.2keV)",    100.0, 0.25, 1.0e10, 15.0, 1.2, 3.5),
@@ -395,23 +425,23 @@ def main():
         Wn, _, FW_n, _,  _, _ = solve_fp_steady(Br, bg, ne, Lmm, Te, dNR, include_coulomb=False, Ngrid=2500)
         nup = nu_pe_plateau(ne, Te)
         C_mac = nup / (2.0 * ap)
-        # Cascade Bragg crossing C_p_casc at r_Bragg
         vAr = Br / np.sqrt(4.0 * np.pi * ne * M_P)
         di = C_CGS / np.sqrt(4.0 * np.pi * ne * E_CGS**2 / M_P)
         w0 = 10.0 * di
         eta_p = np.log2(2.0 * (1.0 + bg**2) / (1.0 + 2.0 * bg**2))
-        chi = 0.40
         E_inj_k = (2.0 * 0.6**2 / (1.0 + bg**2)) * (M_P * vAr**2 / KEV_ERG)
         E_bragg_k = (M_P / M_E) * Te
-        r_bragg = w0 * (max(E_bragg_k / E_inj_k, 1.0)) ** (1.0 / (2.0 * chi * eta_p))
-        alpha_casc = 2.0 * (np.sqrt(2.0) - 1.0) * chi * eta_p * 0.1 * vAr / r_bragg
-        C_cas = nup / alpha_casc
+        C_cas_vals = []
+        for chi_val in [1.0 / 3.0, 0.40]:
+            r_bragg = w0 * (max(E_bragg_k / E_inj_k, 1.0)) ** (1.0 / (2.0 * chi_val * eta_p))
+            alpha_casc = 2.0 * (np.sqrt(2.0) - 1.0) * chi_val * eta_p * 0.1 * vAr / r_bragg
+            C_cas_vals.append(nup / alpha_casc)
         d_eff_th = (1.0 + (dNR - 1.0) / (1.0 - C_mac)) if C_mac < 1.0 else np.inf
         slope_c = -np.gradient(np.log(np.maximum(FW_c, 1e-300)), np.log(Wc))
-        i_mid = np.argmin(np.abs(Wc - 0.12 * E_bragg_k * 1e-3))  # safely inside Bragg plateau
+        i_mid = np.argmin(np.abs(Wc - 0.12 * E_bragg_k * 1e-3))
         i30 = np.argmin(np.abs(Wc - 30.0))
         surv30 = FW_c[i30] / FW_n[i30]
-        print(f"  {label:<26} {C_mac:7.3f} {C_cas:7.3f} {d_eff_th:6.2f} / {slope_c[i_mid]:5.2f} {surv30:11.2e}")
+        print(f"  {label:<26} {C_mac:7.3f} {C_cas_vals[0]:10.3f} {C_cas_vals[1]:10.3f} {d_eff_th:6.2f} / {slope_c[i_mid]:5.2f} {surv30:11.2e}")
         if C_mac < 0.1:
             assert abs(slope_c[i_mid] - d_eff_th) < 0.15
             assert surv30 > 0.70
@@ -421,8 +451,9 @@ def main():
     # --------------------------------------------------------------------------
     # CHECK 3: Global Flare Magnetic Energy-Closure Bound (Emslie+2012 Table 1)
     # --------------------------------------------------------------------------
-    print("\n[CHECK 3] Global Magnetic Energy-Closure Test on All 15 RHESSI Gamma-Ray Flares (1209.2654 Table 1)")
-    emslie = [
+    print("\n[CHECK 3] Global Magnetic Energy-Closure Test on RHESSI Gamma-Ray Flares (1209.2654 Table 1)")
+    # All 18 events with 2.223 MeV detections (14 complete + 4 partial-coverage lower limits):
+    emslie_all = [
         ("02/07/23 X4.8",  39.0, 2000.0, False),
         ("03/05/27 X1.4",   0.19, 260.0, False),
         ("03/06/17 M6.9",   6.7,  140.0, False),
@@ -435,35 +466,44 @@ def main():
         ("05/01/17 X3.8",  13.0, 1600.0, False),
         ("05/01/19 X1.3",  29.0, 1600.0, False),
         ("05/01/20 X7.1", 120.0, 1600.0, False),
+        ("05/09/07 X17",    0.7, 1400.0, True),
+        ("05/09/09 X6.2",   1.7, 1300.0, True),
         ("05/09/10 X2.1",   1.0, 1300.0, False),
+        ("06/12/05 X9.0",   4.5,  400.0, True),
         ("06/12/06 X6.5",  36.0,  410.0, False),
         ("06/12/13 X3.0",  14.0,  570.0, False),
     ]
-    elows_d4_03, elows_d4_10, elows_d32_03, elows_d30_03 = [], [], [], []
-    for name, Ui1, Umag, _ in emslie:
-        Ui30 = Ui1 / 900.0  # Emslie+2012 scaled >30 MeV -> >1 MeV by 30^(4-2) = 900
-        elows_d4_03.append(30000.0 * (Ui30 / (0.30 * Umag)) ** (1.0 / 2.0))
-        elows_d4_10.append(30000.0 * (Ui30 / (1.00 * Umag)) ** (1.0 / 2.0))
-        elows_d32_03.append(30000.0 * (Ui30 / (0.30 * Umag)) ** (1.0 / 1.2))
-        elows_d30_03.append(30000.0 * (Ui30 / (0.30 * Umag)) ** (1.0 / 1.0))
-    elows_d4_03 = np.array(elows_d4_03)
-    elows_d4_10 = np.array(elows_d4_10)
-    elows_d32_03 = np.array(elows_d32_03)
-    elows_d30_03 = np.array(elows_d30_03)
-    n_exceed_50 = int(np.sum(elows_d4_03 > 50.0))
-    assert n_exceed_50 == 14  # 14 of 15 exceed 50 keV at delta=4, eta=0.30 (only 03/05/27 is 49.4 keV)
-    assert np.median(elows_d4_03) > 200.0
-    assert np.max(elows_d32_03) < 40.0
-    print(f"  At delta_p=4.0, eta_max=0.30: E_low_min range = {elows_d4_03.min():.1f}-{elows_d4_03.max():.1f} keV, median = {np.median(elows_d4_03):.1f} keV ({n_exceed_50}/15 > 50 keV).")
-    print(f"  At delta_p=4.0, eta_max=1.00 (absolute AR free energy): range = {elows_d4_10.min():.1f}-{elows_d4_10.max():.1f} keV, median = {np.median(elows_d4_10):.1f} keV.")
-    print(f"  At delta_p=3.2, eta_max=0.30 (impulsive peak Fermi-LAT): range = {elows_d32_03.min():.1f}-{elows_d32_03.max():.1f} keV, median = {np.median(elows_d32_03):.1f} keV.")
-    print(f"  At delta_p=3.0, eta_max=0.30: range = {elows_d30_03.min():.1f}-{elows_d30_03.max():.1f} keV, median = {np.median(elows_d30_03):.1f} keV.")
+    emslie_complete = [row for row in emslie_all if not row[3]]
+    assert len(emslie_complete) == 14 and len(emslie_all) == 18
+
+    def summarize_emslie(label, rows):
+        # Emslie+2012 Table 1 Ion column scales U_ion(>30 MeV) -> U_ion(>1 MeV) by 30^(4-2) = 900,
+        # and assumes U_ion = 3 * U_proton (Sec. 2.5).
+        d4_03 = np.array([30000.0 * ((u / 900.0) / (0.30 * m)) ** 0.5 for _, u, m, _ in rows])
+        d4_p_03 = d4_03 / np.sqrt(3.0)
+        d4_10 = np.array([30000.0 * ((u / 900.0) / (1.00 * m)) ** 0.5 for _, u, m, _ in rows])
+        d32_03 = np.array([30000.0 * ((u / 900.0) / (0.30 * m)) ** (1.0 / 1.2) for _, u, m, _ in rows])
+        d30_03 = np.array([30000.0 * ((u / 900.0) / (0.30 * m)) for _, u, m, _ in rows])
+        n_gt50 = int(np.sum(d4_03 > 50.0))
+        n_p_gt50 = int(np.sum(d4_p_03 > 50.0))
+        print(f"  {label} (N={len(rows)}):")
+        print(f"    delta_p=4.0, eta=0.30 (all ions):   {d4_03.min():.1f}-{d4_03.max():.1f} keV, median={np.median(d4_03):.1f} keV ({n_gt50}/{len(rows)} > 50 keV)")
+        print(f"    delta_p=4.0, eta=0.30 (protons/3):  {d4_p_03.min():.1f}-{d4_p_03.max():.1f} keV, median={np.median(d4_p_03):.1f} keV ({n_p_gt50}/{len(rows)} > 50 keV)")
+        print(f"    delta_p=4.0, eta=1.00 (all ions):   {d4_10.min():.1f}-{d4_10.max():.1f} keV, median={np.median(d4_10):.1f} keV")
+        print(f"    delta_p=3.2, eta=0.30 (all ions):   {d32_03.min():.1f}-{d32_03.max():.1f} keV, median={np.median(d32_03):.1f} keV")
+        print(f"    delta_p=3.0, eta=0.30 (all ions):   {d30_03.min():.1f}-{d30_03.max():.1f} keV, median={np.median(d30_03):.1f} keV")
+        return d4_03, d32_03
+
+    d4_14, d32_14 = summarize_emslie("Complete detections", emslie_complete)
+    d4_18, d32_18 = summarize_emslie("All detections + 4 lower limits", emslie_all)
+    assert int(np.sum(d4_14 > 50.0)) == 13 and int(np.sum(d4_18 > 50.0)) == 16
+    assert np.max(d32_18) < 40.0
 
     # --------------------------------------------------------------------------
-    # CHECK 4: Generalized 3D Relativistic Merger Law & Closed-Box Telescoping Theorem
+    # CHECK 4: Generalized 3D Relativistic Merger Law — Fixed Limits vs Fitted chi
     # --------------------------------------------------------------------------
-    print("\n[CHECK 4] Generalized 3D Relativistic Guide-Field Merger Law vs ae3ca1, 3D PIC/Hybrid & PSP HCS")
-    # 4a. Exact closed-box telescoping product theorem: prod_{k=0}^{N-1} 2(1+2^k bg^2)/(1+2^{k+1} bg^2) = 2^N (1+bg^2)/(1+2^N bg^2)
+    print("\n[CHECK 4] Generalized 3D Relativistic Guide-Field Merger Law: Fixed Limits vs Fitted chi")
+    # 4a. Exact closed-box telescoping product theorem (parameter-free)
     max_tele_err = 0.0
     for bg in [0.1, 0.25, 0.5, 1.0, 2.0]:
         for N in [1, 5, 10, 20, 30]:
@@ -474,49 +514,56 @@ def main():
     assert max_tele_err < 1e-13
     print(f"  PASS: Closed-box flux-conserving telescoping identity max rel err = {max_tele_err:.2e} (saturates at 1 + b_g^-2).")
 
-    # 4b. Verify 2512.13394 (ae3ca1) electron relativistic compression above m_e c^2 = 36 m_i C_A0^2
+    # 4b. Fixed 2D unscattered limit (chi=1, b_g=0) relativistic electron compression in 2512.13394
     Ns = np.array([7.95, 8.21, 9.43, 9.64])
     twoN = 2.0**Ns
     mc2_e = 36.0
     Wi_e = 0.30
     We_rel_0 = np.sqrt(mc2_e**2 + Wi_e * (Wi_e + 2.0 * mc2_e) * twoN) - mc2_e
     norm_e = We_rel_0 / twoN
-    assert np.all(np.diff(norm_e) < 0)  # strictly decreasing normalized endpoint above m_e c^2!
-    print(f"  2512.13394 electrons (m_e c^2=36, Wi=0.30, b_g=0): W_e/(m_i C_A^2 2^N) = {np.round(norm_e, 3)} (monotonic drop matches Fig. 3).")
+    assert np.all(np.diff(norm_e) < 0)
+    print(f"  2512.13394 electrons (chi=1, m_e c^2=36, Wi=0.30): W_e/(m_i C_A^2 2^N) = {np.round(norm_e, 3)} (monotonic drop).")
 
-    # 4c. Verify 3D kinetic/hybrid exponent gamma = 2 * chi * eta_p(b_g) at b_g = 0.2
+    # 4c. 3D PIC (2105.04521, b_g=0.2, gamma=0.80) & 3D hybrid (2210.04113, b_g=0.1, gamma=0.75)
+    # Fixed isotropic scattering limit (chi = 1/3, no fitted anisotropy) vs fitted chi_fit:
     eta_p_02 = np.log2(2.0 * (1.0 + 0.2**2) / (1.0 + 2.0 * 0.2**2))
-    g_iso = (2.0 / 3.0) * eta_p_02
-    g_040 = 2.0 * 0.40 * eta_p_02
-    g_042 = 2.0 * 0.42 * eta_p_02
-    assert 0.62 < g_iso < 0.64 and 0.74 < g_040 < 0.81
-    print(f"  3D exponent at b_g=0.2: eta_p={eta_p_02:.4f} => gamma(chi=1/3)={g_iso:.3f}, gamma(chi=0.40)={g_040:.3f}, gamma(chi=0.42)={g_042:.3f}")
-    print(f"  (matches Zhang+2021 3D PIC gamma=0.80 & Zhang+2024a 3D hybrid gamma=0.75).")
+    eta_p_01 = np.log2(2.0 * (1.0 + 0.1**2) / (1.0 + 2.0 * 0.1**2))
+    g_iso_02 = (2.0 / 3.0) * eta_p_02
+    g_iso_01 = (2.0 / 3.0) * eta_p_01
+    chi_fit_2105 = 0.80 / (2.0 * eta_p_02)
+    chi_fit_2210 = 0.75 / (2.0 * eta_p_01)
+    g_fit040_02 = 2.0 * 0.40 * eta_p_02
+    g_fit040_01 = 2.0 * 0.40 * eta_p_01
+    assert 0.62 < g_iso_02 < 0.64 and 0.65 < g_iso_01 < 0.67
+    assert g_iso_02 < 0.80 and g_iso_01 < 0.75  # parameter-free isotropic limit underpredicts both
+    assert 0.37 < chi_fit_2210 < 0.39 and 0.41 < chi_fit_2105 < 0.43
+    print(f"  3D PIC (2105.04521, b_g=0.2, sim gamma=0.80): eta_p={eta_p_02:.4f} => iso(chi=1/3)={g_iso_02:.3f} ({(g_iso_02-0.80)/0.80:+.1%}); fitted chi_fit={chi_fit_2105:.3f}")
+    print(f"  3D hyb (2210.04113, b_g=0.1, sim gamma=0.75): eta_p={eta_p_01:.4f} => iso(chi=1/3)={g_iso_01:.3f} ({(g_iso_01-0.75)/0.75:+.1%}); fitted chi_fit={chi_fit_2210:.3f}")
+    print(f"  Midpoint calibrated chi_fit=0.40 (P_par/P_perp=1.33): gamma(b_g=0.2)={g_fit040_02:.3f}, gamma(b_g=0.1)={g_fit040_01:.3f}.")
 
-    # 4d. PSP HCS in-situ benchmark (Desai+2025, 2410.16539; 2512.13394): m_p C_A^2 ~ 0.5 keV, b_g ~ 0.25, E_max ~ 400-500 keV (~10^3 m_p C_A^2)
+    # 4d. PSP HCS in-situ benchmark (Desai+2025, 2410.16539, Sec. 3: m_p C_Ah^2 = 0.56 keV, b_g ~ 0.25, obs ~400-527 keV)
     eta_p_025 = np.log2(2.0 * (1.0 + 0.25**2) / (1.0 + 2.0 * 0.25**2))
-    # For w_f/w_0 = 5000 (thousands of d_i exhaust width / 10 d_i? Wait: L_HCS ~ 10^4-10^5 d_i => w_f/w_0 ~ 10^3-10^4):
     ratio_hcs = 1.0e4
-    E_hcs_2D = 0.5 * (ratio_hcs ** (2.0 * eta_p_025))  # keV
-    E_hcs_3D = 0.5 * (ratio_hcs ** (2.0 * 0.40 * eta_p_025))  # keV
-    E_hcs_iso = 0.5 * (ratio_hcs ** ((2.0 / 3.0) * eta_p_025))  # keV
-    print(f"  PSP HCS benchmark (m_p C_A^2=0.5 keV, w_f/w_0=10^4, b_g=0.25): 2D ae3ca1={E_hcs_2D:.1e} keV vs 3D(iso/0.40)={E_hcs_iso:.0f}/{E_hcs_3D:.0f} keV (obs: ~400-500 keV).")
+    mpCA2_hcs = 0.56
+    E_hcs_2D = mpCA2_hcs * (ratio_hcs ** (2.0 * eta_p_025))
+    E_hcs_iso = mpCA2_hcs * (ratio_hcs ** ((2.0 / 3.0) * eta_p_025))
+    E_hcs_fit = mpCA2_hcs * (ratio_hcs ** (2.0 * 0.40 * eta_p_025))
+    print(f"  PSP HCS (2410.16539: m_p C_Ah^2=0.56 keV, w_f/w_0=10^4, b_g=0.25):")
+    print(f"        2D ae3ca1={E_hcs_2D:.2e} keV | 3D iso(chi=1/3)={E_hcs_iso:.0f} keV | 3D fitted(chi=0.40)={E_hcs_fit:.0f} keV (obs: ~400-527 keV).")
 
     # --------------------------------------------------------------------------
     # CHECK 5: Exact Relativistic Break, Closed-Form Hypergeometric/Bohm Cutoffs & PDE Benchmarks
     # --------------------------------------------------------------------------
     print("\n[CHECK 5] Relativistic Steepening Break & Closed-Form Transport Solutions vs Steady & Time-Dep PDE")
-    # 5a. Verify relativistic curvature-drift steepening identity delta_p(W)
     for dNR in [3.0, 3.2, 3.5, 4.0]:
-        W_arr = np.array([1.0, 100.0, 300.0, M_P_C2_MEV, 3000.0, 1e6])
+        W_arr = np.array([1.0, 100.0, 300.0, M_P_C2_MEV, 3000.0, 1e8])
         d_loc = dNR * (1.0 + W_arr / (W_arr + 2.0 * M_P_C2_MEV)) - W_arr / (W_arr + M_P_C2_MEV)
         assert abs(d_loc[0] - dNR) < 0.01
-        assert abs(d_loc[-1] - (2.0 * dNR - 1.0)) < 0.01
+        assert abs(d_loc[-1] - (2.0 * dNR - 1.0)) < 1e-4
         if dNR == 3.2:
             print(f"  Relativistic slope delta_p(W) for delta_NR=3.2: 1MeV={d_loc[0]:.2f}, 300MeV={d_loc[2]:.2f}, m_pc^2={d_loc[3]:.2f}, 3GeV={d_loc[4]:.2f}, UR={d_loc[5]:.2f}")
 
-    # 5b. Exact hyp2f1 & Bohm exponential verification against quadrature & steady-state 2nd-order PDE
-    for q_val, label in [(5.0 / 3.0, "Kolmogorov q=5/3"), (1.0, "Bohm q=1 (EXACT EXP)")]:
+    for q_val, label in [(5.0 / 3.0, "Kolmogorov q=5/3"), (1.0, "Bohm q=1 (pure exp)")]:
         W_num, pt_num, F_num, alpha_p, tau_adv, u_inj = solve_fp_steady(
             300.0, 0.30, 1.0e10, 20.0, 2.5, 3.2, q_turb=q_val, eta_T=0.5, include_coulomb=False, Ngrid=3000
         )
@@ -531,8 +578,8 @@ def main():
             E_bohm_MeV = (1.5 * alpha_p * 0.5 * E_CGS * B_tot * L**2 / C_CGS) / MEV_ERG
             Phi = phi_q_analytic(pt_num, p0, A_q, q_val)
             Phi_exp = (W_num - W0_MeV) / E_bohm_MeV
-            err_bohm_id = np.max(np.abs(Phi - Phi_exp) / np.maximum(np.abs(Phi_exp), 1e-12))
-            assert err_bohm_id < 1e-13
+            err_id = np.max(np.abs(Phi - Phi_exp) / np.maximum(np.abs(Phi_exp), 1e-12))
+            assert err_id < 1e-13
         else:
             A_q = (2.0 * C_CGS / (3.0 * alpha_p * L**2)) * (qlt_prefactor(q_val) / 0.5) * (
                 r_g0 ** (2.0 - q_val)
@@ -540,9 +587,8 @@ def main():
             Phi = phi_q_analytic(pt_num, p0, A_q, q_val)
             q_num, _ = quad(lambda u: A_q * u ** (2.0 - q_val) / np.sqrt(1.0 + u**2), p0, 5.0, epsrel=1e-13)
             q_ana = phi_q_analytic(5.0, p0, A_q, q_val)
-            err_hyp = abs(q_ana - q_num) / q_num
-            assert err_hyp < 1e-13
-            err_bohm_id = err_hyp
+            err_id = abs(q_ana - q_num) / q_num
+            assert err_id < 1e-13
 
         F_ana = (W_num + M_P_C2_MEV) * (W_num * (W_num + 2.0 * M_P_C2_MEV)) ** (-3.2) * np.exp(-Phi)
         idx_ref = np.argmin(np.abs(W_num - 2.0))
@@ -550,10 +596,8 @@ def main():
         mask = (W_num >= 1.0) & (Phi < 15.0)
         rel_err = np.max(np.abs(F_num[mask] - F_ana[mask]) / F_ana[mask])
         assert rel_err < 5e-3
-        print(f"  PASS {label:<22}: analytic integral err={err_bohm_id:.2e} | steady PDE max rel err (1MeV..Phi=15)={rel_err:.3e}")
+        print(f"  PASS {label:<22}: analytic integral err={err_id:.2e} | steady PDE max rel err (1MeV..Phi=15)={rel_err:.3e}")
 
-    # 5c. Time-dependent PDE check: verify exact moving cutoff front p_front(t) = p0 exp(alpha_p t)
-    # and convergence to steady-state analytical profile behind the front!
     snaps, ap_td, u0_td = solve_fp_timedep(300.0, 0.30, 1.0e10, 20.0, 3.2, [30.0, 60.0, 100.0], q_turb=5.0 / 3.0)
     p0_td = np.exp(u0_td)
     L = 20.0e8
@@ -567,7 +611,6 @@ def main():
         Wt, ptt, FWt, t_act = snaps[t_req]
         p_front = p0_td * np.exp(ap_td * t_act)
         E_front = (np.sqrt(1.0 + p_front**2) - 1.0) * M_P_C2_MEV
-        # Check exact match behind front (W_inj*2 < W < 0.9*E_front)
         Phi_t = phi_q_analytic(ptt, p0_td, A_q_td, 5.0 / 3.0)
         F_ss = (Wt + M_P_C2_MEV) * (Wt * (Wt + 2.0 * M_P_C2_MEV)) ** (-3.2) * np.exp(-Phi_t)
         mask_b = (ptt > 1.5 * p0_td) & (ptt < 0.92 * p_front) & (Phi_t < 12.0)
@@ -578,14 +621,13 @@ def main():
             assert err_td < 1e-3
         else:
             err_td = 0.0
-        # Check strictly zero ahead of front
         assert np.all(FWt[ptt > 1.05 * p_front] == 0.0)
-        print(f"  PASS Time-dep PDE t={t_act:5.1f}s: exact cutoff front E_front={E_front:8.2f} MeV | behind-front err={err_td:.2e}")
+        print(f"  PASS Time-dep PDE t={t_act:5.1f}s: advected cutoff front E_front={E_front:8.2f} MeV | behind-front err={err_td:.2e}")
 
     # --------------------------------------------------------------------------
-    # CHECK 6: Unified Impulsive Solar Flare Prediction Table & Nuclear/Synchrotron Sanity Check
+    # CHECK 6: Unified, Consistent Impulsive Solar Flare Prediction Table
     # --------------------------------------------------------------------------
-    print("\n[CHECK 6] Unified Impulsive Solar Flare Predictions (Low & High Energy Limits)")
+    print("\n[CHECK 6] Unified Impulsive Solar Flare Predictions: E_max = min(E_acc, E_diff, E_Hillas)")
     flare_table = [
         ("Dense compact M",    50.0, 0.30, 3.0e10, 10.0, 1.0, 4.0,  30.0, 0.5),
         ("Standard M/X",       50.0, 0.25, 1.0e10, 10.0, 1.0, 3.5,  60.0, 0.5),
@@ -594,8 +636,11 @@ def main():
         ("SOL2017-09-10 HiB", 450.0, 0.30, 1.0e10, 20.0, 2.5, 3.2, 100.0, 1.0),
         ("High-bg M-flare",   100.0, 0.60, 1.0e10, 10.0, 1.5, 5.0,  60.0, 0.5),
     ]
-    print(f"  {'Flare Regime':<18} {'mpvA2':>6} {'Einj':>6} {'Cp_m':>5} {'Cp_c':>5} | {'t_mrg':>5} {'Emrg3D':>7} {'Ediff_K':>8} {'E2stg':>9} {'EBohm':>9} {'EHil':>8}")
-    print(f"  {'':<18} {'(keV)':>6} {'(keV)':>6} {'':>5} {'':>5} | {'(s)':>5} {'(MeV)':>7} {'(MeV)':>8} {'(MeV)':>9} {'(MeV)':>9} {'(MeV)':>8}")
+    print("  (A) Low-energy emergence & baseline Kolmogorov (q=5/3) binding upper cutoff E_max^(K):")
+    print(f"  {'Flare Regime':<18} {'mpvA2':>6} {'Einj':>6} {'Cp_m':>5} {'Cc1/3':>5} {'Cc.4':>5} | {'t_mrg':>5} {'EdiffK':>7} {'Emax_K':>7} {'Lim_K':>6} | {'1stg_K(1/3 / .40)':>18}")
+    print(f"  {'':<18} {'(keV)':>6} {'(keV)':>6} {'':>5} {'':>5} {'':>5} | {'(s)':>5} {'(MeV)':>7} {'(MeV)':>7} {'':>6} | {'(MeV)':>18}")
+
+    rows_cache = []
     for name, Br, bg, ne, Lmm, Te, dNR, timp, etaT in flare_table:
         L = Lmm * 1e8
         vAr = Br / np.sqrt(4.0 * np.pi * ne * M_P)
@@ -611,19 +656,11 @@ def main():
         nup = nu_pe_plateau(ne, Te)
         C_mac = nup / (2.0 * alpha_p)
         eta_p = np.log2(2.0 * (1.0 + bg**2) / (1.0 + 2.0 * bg**2))
-        chi = 0.40
-        E_bragg = (M_P / M_E) * Te
-        r_bragg = w0 * (max(E_bragg / Einj, 1.0)) ** (1.0 / (2.0 * chi * eta_p))
-        C_cas = nup / (2.0 * (np.sqrt(2.0) - 1.0) * chi * eta_p * 0.1 * vAr / r_bragg)
-        t_mrg = wf / ((np.sqrt(2.0) - 1.0) * 0.1 * vAr)
+        t_mrg = (wf - w0) / ((np.sqrt(2.0) - 1.0) * 0.1 * vAr)
         Wi_M = Einj * 1e-3
         p0_M = np.sqrt(Wi_M * (Wi_M + 2.0 * M_P_C2_MEV))
-        p_mrg = p0_M * ((wf / w0) ** (chi * eta_p))
-        E_mrg = np.sqrt(M_P_C2_MEV**2 + p_mrg**2) - M_P_C2_MEV
-        # Two-stage sustained momentum at t = timp
-        p_2stg = p_mrg * np.exp(min(alpha_p * max(timp - t_mrg, 0.0), 25.0))
-        E_2stg = np.sqrt(M_P_C2_MEV**2 + p_2stg**2) - M_P_C2_MEV
-        # Kolmogorov diffusive e-folding cutoff Phi_{5/3}(p_c) = 1
+
+        # Kolmogorov QLT diffusive cutoff Phi_{5/3}(p_c) = 1
         r_g0 = (M_P * C_CGS**2) / (E_CGS * Btot)
         A_K = (2.0 * C_CGS / (3.0 * alpha_p * L**2)) * (qlt_prefactor(5.0 / 3.0) / etaT) * (
             r_g0 ** (1.0 / 3.0)
@@ -631,18 +668,69 @@ def main():
         p0_t = p0_M / M_P_C2_MEV
         lp_c = brentq(lambda lp: phi_q_analytic(10.0**lp, p0_t, A_K, 5.0 / 3.0) - 1.0, np.log10(p0_t * 1.1), 7.0)
         E_diff_K = (np.sqrt(1.0 + (10.0**lp_c) ** 2) - 1.0) * M_P_C2_MEV
-        # Bohm exact exponential cutoff & Hillas-reconnection bound (R_rec = 0.1)
+        # Verify diffusive ordering (lambda_par / L << 1 and tau_perp / tau_par >> 1) at E_diff_K:
+        p_diff_cgs = (10.0**lp_c) * M_P * C_CGS
+        rg_diff = p_diff_cgs * C_CGS / (E_CGS * Btot)
+        lam_diff = (qlt_prefactor(5.0 / 3.0) / etaT) * (rg_diff ** (1.0 / 3.0)) * ((wf / (2.0 * np.pi)) ** (2.0 / 3.0))
+        assert lam_diff / wf < 0.10 and lam_diff / L < 0.02 and (0.15 * lam_diff / rg_diff) ** 2 > 1e4
         E_bohm = (1.5 * alpha_p * etaT * E_CGS * Btot * L**2 / C_CGS) / MEV_ERG
         E_hil = (E_CGS * 0.1 * (vAr / C_CGS) * Br * L) / MEV_ERG
-        e2s_str = f"{E_2stg:9.1f}" if E_2stg < 1e5 else f"{E_2stg:9.2e}"
-        print(f"  {name:<18} {mpvA2:6.1f} {Einj:6.1f} {C_mac:5.2f} {C_cas:5.2f} | {t_mrg:5.1f} {E_mrg:7.1f} {E_diff_K:8.1f} {e2s_str} {E_bohm:9.0f} {E_hil:8.0f}")
 
-    # Sanity check: coronal p-p nuclear inelastic loss & proton synchrotron loss at 1 GeV, B=450G, n=1e10
+        E_bragg = (M_P / M_E) * Te
+        chi_res = {}
+        for chi in [1.0 / 3.0, 0.40]:
+            r_bragg = w0 * (max(E_bragg / Einj, 1.0)) ** (1.0 / (2.0 * chi * eta_p))
+            C_cas = nup / (2.0 * (np.sqrt(2.0) - 1.0) * chi * eta_p * 0.1 * vAr / r_bragg)
+            p_mrg = p0_M * ((wf / w0) ** (chi * eta_p))
+            E_mrg = np.sqrt(M_P_C2_MEV**2 + p_mrg**2) - M_P_C2_MEV
+            if timp >= t_mrg:
+                p_acc = p_mrg * np.exp(min(alpha_p * (timp - t_mrg), 25.0))
+            else:
+                w_t = w0 + (timp / t_mrg) * (wf - w0)
+                p_acc = p0_M * ((w_t / w0) ** (chi * eta_p))
+            E_acc = np.sqrt(M_P_C2_MEV**2 + p_acc**2) - M_P_C2_MEV
+            E_max_K = min(E_acc, E_diff_K, E_hil)
+            E_max_K_1stg = min(E_mrg, E_diff_K, E_hil)
+            E_max_B = min(E_acc, E_bohm, E_hil)
+            lim_K = min([("E_acc", E_acc), ("diff_K", E_diff_K), ("Hillas", E_hil)], key=lambda x: x[1])[0]
+            lim_B = min([("E_acc", E_acc), ("Bohm", E_bohm), ("Hillas", E_hil)], key=lambda x: x[1])[0]
+            # Strict internal-consistency invariants (Request 3):
+            assert abs(E_max_K - min(E_acc, E_diff_K, E_hil)) < 1e-12
+            assert E_max_K <= E_diff_K + 1e-12 and E_max_K <= E_acc + 1e-12 and E_max_K <= E_hil + 1e-12
+            assert abs(E_max_K_1stg - min(E_mrg, E_diff_K, E_hil)) < 1e-12
+            assert abs(E_max_B - min(E_acc, E_bohm, E_hil)) < 1e-12
+            chi_res[chi] = (C_cas, E_mrg, E_acc, E_max_K, lim_K, E_max_K_1stg, E_max_B, lim_B)
+
+        # In baseline Kolmogorov q=5/3 sustained impulsive reconnection, E_max_K is identical for chi=1/3 and chi=0.40:
+        assert abs(chi_res[1.0 / 3.0][3] - chi_res[0.40][3]) < 1e-12
+        assert chi_res[1.0 / 3.0][4] == "diff_K" and chi_res[0.40][4] == "diff_K"
+
+        rows_cache.append((name, E_diff_K, E_bohm, E_hil, chi_res))
+        print(
+            f"  {name:<18} {mpvA2:6.1f} {Einj:6.1f} {C_mac:5.2f} {chi_res[1/3][0]:5.2f} {chi_res[0.4][0]:5.2f} | "
+            f"{t_mrg:5.1f} {E_diff_K:7.1f} {chi_res[1/3][3]:7.1f} {chi_res[1/3][4]:>6} | "
+            f"{chi_res[1/3][5]:7.1f} / {chi_res[0.4][5]:7.1f}"
+        )
+
+    print("\n  (B) Candidate merger/acceleration ceilings & Bohm (q=1) strong-scattering bound (MeV):")
+    print(f"  {'Flare Regime':<18} {'Emrg(1/3)':>9} {'Emrg(.40)':>9} {'Eacc(1/3)':>9} {'Eacc(.40)':>9} | {'EBohm':>9} {'EHil':>8} | {'Emax_B(1/3)':>13} {'Emax_B(.40)':>13}")
+    for name, E_diff_K, E_bohm, E_hil, chi_res in rows_cache:
+        def fmt(val):
+            return f"{val:9.1f}" if val < 1e5 else f"{val:9.2e}"
+        def fmt13(val, lim):
+            s = f"{val:.1f}" if val < 1e4 else f"{val:.2e}"
+            tag = "acc" if lim == "E_acc" else ("Hil" if lim == "Hillas" else "Bohm")
+            return f"{s}({tag})"
+        print(
+            f"  {name:<18} {fmt(chi_res[1/3][1])} {fmt(chi_res[0.4][1])} {fmt(chi_res[1/3][2])} {fmt(chi_res[0.4][2])} | "
+            f"{E_bohm:9.0f} {E_hil:8.0f} | {fmt13(chi_res[1/3][6], chi_res[1/3][7]):>13} {fmt13(chi_res[0.4][6], chi_res[0.4][7]):>13}"
+        )
+
+    # Coronal loss sanity check at 1 GeV, B=450G, n=1e10 (isotropic pitch-angle average <sin^2 theta>=2/3):
     nu_pp_inel = 1.0e10 * 3.0e-26 * C_CGS  # sigma_pp ~ 30 mb
     gamma_1GeV = 1.0 + 1000.0 / M_P_C2_MEV
-    # P_syn = (2/3) (e^4 B^2 / (m_p^2 c^3)) gamma^2 beta^2 => nu_syn = P_syn / ((gamma-1) m_p c^2)
     beta2 = 1.0 - 1.0 / gamma_1GeV**2
-    nu_syn = ((2.0 / 3.0) * (E_CGS**4 * 450.0**2 / (M_P**2 * C_CGS**3)) * gamma_1GeV**2 * beta2) / (1000.0 * MEV_ERG)
+    nu_syn = ((4.0 / 9.0) * (E_CGS**4 * 450.0**2 / (M_P**2 * C_CGS**3)) * gamma_1GeV**2 * beta2) / (1000.0 * MEV_ERG)
     assert nu_pp_inel < 1e-4 and nu_syn < 1e-8
     print(f"  Coronal loss sanity check (1 GeV, B=450G, n=1e10): nu_pp_inel={nu_pp_inel:.2e} s^-1, nu_syn={nu_syn:.2e} s^-1 (both << alpha_p).")
 

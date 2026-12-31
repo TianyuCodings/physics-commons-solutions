@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Verification script for Physics Commons problem PC-005465 (revised for issue #11805):
+Verification script for Physics Commons problem PC-005465 (revised for issue #11805, round 2):
 Intrinsic parent-limit superconductivity and doping continuity in LaNiO2 and NdNiO2 films.
 
 Uses Python standard library, numpy, and scipy only; no network calls.
@@ -166,6 +166,12 @@ def build_sun_ds_bands(N=80, dEds=0.0):
     return E1_0, E2_0, wd1, es_G0, es_A0
 
 
+def eval_sun_ds_ntot(bands, mu, T_sm=0.010):
+    """Fast total electron count on the 3D k-grid for exact chemical-potential root finding."""
+    E1_0, E2_0 = bands[0], bands[1]
+    return 2.0 * (np.mean(fermi_dirac((E1_0 - mu) / T_sm)) + np.mean(fermi_dirac((E2_0 - mu) / T_sm)))
+
+
 def eval_sun_ds_from_bands(bands, mu, sigma=0.025, T_sm=0.010):
     E1_0, E2_0, wd1, es_G0, es_A0 = bands
     N = E1_0.shape[0]
@@ -176,8 +182,10 @@ def eval_sun_ds_from_bands(bands, mu, sigma=0.025, T_sm=0.010):
     f1 = fermi_dirac(E1 / T_sm)
     f2 = fermi_dirac(E2 / T_sm)
     n_tot = 2.0 * (np.mean(f1) + np.mean(f2))
-    n_beta = 2.0 * np.mean(f1 * (wd1 < 0.5))
-    n_alpha_e = 2.0 * (np.mean(f1 * (wd1 >= 0.5)) + np.mean(f2))
+    n_beta_A = 2.0 * np.mean(f1 * (wd1 < 0.5))
+    n_beta_G = 2.0 * np.mean(f2 * (wd2 < 0.5))
+    n_beta = n_beta_A + n_beta_G
+    n_alpha_e = 2.0 * (np.mean(f1 * (wd1 >= 0.5)) + np.mean(f2 * (wd2 >= 0.5)))
     p_alpha = 1.0 - n_alpha_e
     es_G = es_G0 - mu
     es_A = es_A0 - mu
@@ -204,31 +212,31 @@ def eval_sun_ds_from_bands(bands, mu, sigma=0.025, T_sm=0.010):
     wp_d = np.sqrt(E2_EPS0_EV_A * vx2_d / V_uc)
     gamma_tot = np.sqrt(vx2_tot / vz2_tot)
     gamma_d = np.sqrt(vx2_d / vz2_d)
-    return dict(n_tot=n_tot, n_beta=n_beta, p_alpha=p_alpha, es_G=es_G, es_A=es_A,
+    return dict(n_tot=n_tot, n_beta=n_beta, n_beta_A=n_beta_A, n_beta_G=n_beta_G,
+                p_alpha=p_alpha, es_G=es_G, es_A=es_A,
                 dos_tot=dos_tot, dos_d=dos_d, dos_s=dos_s, wp_tot=wp_tot, wp_d=wp_d,
                 gamma_tot=gamma_tot, gamma_d=gamma_d)
 
 
-bands_sun_0_48 = build_sun_ds_bands(N=48, dEds=0.0)
 bands_sun_0_80 = build_sun_ds_bands(N=80, dEds=0.0)
-bands_sun_15_48 = build_sun_ds_bands(N=48, dEds=0.15)
 bands_sun_15_80 = build_sun_ds_bands(N=80, dEds=0.15)
 
-print("\nSun et al. (2403.07344) Table S1 ds-model (N=80^3):")
-mu_glifted = None
-for label, n_t, b48, b80 in [
-    ("Undoped bare (n=1.00)", 1.00, bands_sun_0_48, bands_sun_0_80),
-    ("Undoped Gamma-lifted (+0.15 eV, ARPES-like)", 1.00, bands_sun_15_48, bands_sun_15_80),
-    ("x=0.05 (n=0.95)", 0.95, bands_sun_0_48, bands_sun_0_80),
-    ("x=0.20 (n=0.80, matches 2403.07344)", 0.80, bands_sun_0_48, bands_sun_0_80),
+print("\nSun et al. (2403.07344) Table S1 ds-model (N=80^3, exact mu solved on N=80^3):")
+sun_x20_res = None
+for label, n_t, b80 in [
+    ("Undoped bare (n=1.00)", 1.00, bands_sun_0_80),
+    ("Undoped Gamma-lifted (+0.15 eV, ARPES-like)", 1.00, bands_sun_15_80),
+    ("x=0.05 (n=0.95)", 0.95, bands_sun_0_80),
+    ("x=0.20 (n=0.80, 2403.07344 Fig. 1E-F model)", 0.80, bands_sun_0_80),
 ]:
-    mu_s = brentq(lambda m: eval_sun_ds_from_bands(b48, m)["n_tot"] - n_t, -0.8, 0.6)
-    r = eval_sun_ds_from_bands(b80, mu_s)
-    if "Gamma-lifted" in label:
-        mu_glifted = brentq(lambda m: eval_sun_ds_from_bands(b80, m)["n_tot"] - 1.0, -0.8, 0.6)
-    assert abs((r["p_alpha"] - r["n_beta"]) - (1.0 - r["n_tot"])) < 1e-12
-    print(f"  {label:44s}: n_beta={r['n_beta']:.4f}, p_alpha={r['p_alpha']:.4f}, "
-          f"es(G)={r['es_G']:+.3f} eV, es(A)={r['es_A']:+.3f} eV, "
+    mu_s = brentq(lambda m: eval_sun_ds_ntot(b80, m, T_sm=0.010) - n_t, -0.8, 0.6)
+    r = eval_sun_ds_from_bands(b80, mu_s, T_sm=0.010)
+    if abs(n_t - 0.80) < 1e-9:
+        sun_x20_res = r
+    assert abs(r["n_tot"] - n_t) < 1e-10
+    assert abs((r["p_alpha"] - r["n_beta"]) - (1.0 - n_t)) < 1e-10
+    print(f"  {label:44s}: n_beta={r['n_beta']:.4f} (A:{r['n_beta_A']:.4f}, G:{r['n_beta_G']:.4f}), "
+          f"p_alpha={r['p_alpha']:.4f}, es(G)={r['es_G']:+.3f} eV, es(A)={r['es_A']:+.3f} eV, "
           f"N(EF)={r['dos_tot']:.2f} (d:{r['dos_d']:.2f}, s:{r['dos_s']:.2f}), "
           f"wp_tot={r['wp_tot']:.2f} eV, gamma_d={r['gamma_d']:.2f}")
 
@@ -304,29 +312,29 @@ assert avg11_goodge_max < 7e-5
 # 2B. ARPES Luttinger Charge-Balance Audit & Untested Two-Band Surface-Polar Hypothesis
 print("\n2B. ARPES Luttinger Charge-Balance Audit & Untested 2-Band Surface-Polar Hypothesis:")
 arpes_cases = [
-    ("LaNiO2 (Ding 2403.07448, 107-253 eV)",         0.00, 0.09, 0.03),
-    ("NdNiO2 (Li 2507.04378, 121-128 eV)",           0.00, 0.09, 0.03),
-    ("PrNiO2 (Li 2607.16684, 110-158 eV)",           0.00, 0.09, 0.03),
-    ("Pr0.95Ca0.05NiO2 (Li 2607.16684, 110-158 eV)", 0.05, 0.14, 0.025),
-    ("La0.8Ca0.2NiO2 (Ding 2403.07448, 107-155 eV)", 0.20, 0.28, 0.02),
-    ("La0.8Sr0.2NiO2 (Sun 2403.07344, 72-106 eV)",   0.20, 0.224, 0.026),
+    ("LaNiO2 (Ding 2403.07448, 107-253 eV)",            0.00, 0.090, 0.030),
+    ("NdNiO2 (Li 2507.04378, 111-210 eV)",              0.00, 0.090, 0.030),
+    ("PrNiO2 (Li 2607.16684, 110-158 eV)",              0.00, 0.090, 0.030),
+    ("Pr0.95Ca0.05NiO2 (Li 2607.16684, 110-158 eV)",    0.05, 0.140, 0.025),
+    ("La0.8Ca0.2NiO2 (Ding 2403.07448, 107-155 eV)",    0.20, 0.280, 0.020),
+    ("La0.8Sr0.2NiO2 (Sun 2403.07344, 72-106 eV, DFT)", 0.20, sun_x20_res["p_alpha"], sun_x20_res["n_beta"]),
 ]
 for label, x_div, p_a, n_b in arpes_cases:
     d_lutt = p_a - n_b - x_div
-    print(f"  {label:47s}: x={x_div:.2f}, p_alpha={p_a:.3f}, n_beta={n_b:.3f} -> "
+    print(f"  {label:50s}: x={x_div:.2f}, p_alpha={p_a:.3f}, n_beta={n_b:.3f} -> "
           f"Delta_Lutt = {d_lutt:+.3f} holes/Ni")
 
 # Self-consistent 2-band susceptibilities from Sun et al. Gamma-lifted ds model (N=80^3, T_sm=0.020 eV, checked vs N=64^3)
 dmu_step = 0.005
 T_sm_chi = 0.020
-mu_glifted_chi = brentq(lambda m: eval_sun_ds_from_bands(bands_sun_15_80, m, T_sm=T_sm_chi)["n_tot"] - 1.0, -0.8, 0.6)
+mu_glifted_chi = brentq(lambda m: eval_sun_ds_ntot(bands_sun_15_80, m, T_sm=T_sm_chi) - 1.0, -0.8, 0.6)
 r_m_80 = eval_sun_ds_from_bands(bands_sun_15_80, mu_glifted_chi - dmu_step, T_sm=T_sm_chi)
 r_p_80 = eval_sun_ds_from_bands(bands_sun_15_80, mu_glifted_chi + dmu_step, T_sm=T_sm_chi)
 Nd_ds = (r_m_80["p_alpha"] - r_p_80["p_alpha"]) / (2.0 * dmu_step)
 Ns_ds = -(r_m_80["n_beta"] - r_p_80["n_beta"]) / (2.0 * dmu_step)
 
 bands_sun_15_64 = build_sun_ds_bands(N=64, dEds=0.15)
-mu_glifted_64 = brentq(lambda m: eval_sun_ds_from_bands(bands_sun_15_64, m, T_sm=T_sm_chi)["n_tot"] - 1.0, -0.8, 0.6)
+mu_glifted_64 = brentq(lambda m: eval_sun_ds_ntot(bands_sun_15_64, m, T_sm=T_sm_chi) - 1.0, -0.8, 0.6)
 r_m_64 = eval_sun_ds_from_bands(bands_sun_15_64, mu_glifted_64 - dmu_step, T_sm=T_sm_chi)
 r_p_64 = eval_sun_ds_from_bands(bands_sun_15_64, mu_glifted_64 + dmu_step, T_sm=T_sm_chi)
 Nd_ds_64 = (r_m_64["p_alpha"] - r_p_64["p_alpha"]) / (2.0 * dmu_step)
@@ -627,7 +635,9 @@ def ag_Gamma_given_Tc(Tc, Tc0):
     return alpha * 2.0 * np.pi * Tc
 
 
-print("\n5A. Background AG test across doped & parent films (at wp_exp = 0.982 eV):")
+print("\n5A. Background AG test across doped & parent films (Gamma_tr = (hbar*eps0/2)*wp^2*rho0):")
+print("    At wp_exp = 0.982 eV, conservative -30% downward shift 0.7*wp_exp = 0.687 eV (-51% Drude weight),")
+print("    and +30% upward shift 1.3*wp_exp = 1.276 eV (+69% Drude weight):")
 ag_cases = [
     ("Nd0.85Sr0.15NiO2 (Cheng 2310.02586)",  17.00, 105.3),
     ("La0.8Sr0.2NiO2 (Sun 2403.07344)",      11.90, 150.0),
@@ -640,9 +650,12 @@ for name, Tc, rho0_u in ag_cases:
     Tc0_iso = ag_Tc0_given_Gamma(Tc, G_tr)
     g25 = ag_Gamma_given_Tc(Tc, 25.0) / G_tr
     g40 = ag_Gamma_given_Tc(Tc, 40.0) / G_tr
-    Tc0_iso_hiwp = ag_Tc0_given_Gamma(Tc, G_tr / 1.3**2)
+    # Because Gamma_tr = (hbar*eps0/2) * wp^2 * rho0 at fixed rho0, lowering wp lowers Gamma_tr:
+    Tc0_iso_lowp = ag_Tc0_given_Gamma(Tc, (0.7**2) * G_tr)
+    Tc0_iso_hiwp = ag_Tc0_given_Gamma(Tc, (1.3**2) * G_tr)
+    assert Tc0_iso_lowp < Tc0_iso < Tc0_iso_hiwp and Tc0_iso_lowp > 50.0
     print(f"  {name:38s}: Tc={Tc:5.2f} K, rho0={rho0_u:5.1f} -> Gamma_tr={G_tr:5.1f} K | "
-          f"g=1 => Tc0={Tc0_iso:5.1f} K (1.3*wp: {Tc0_iso_hiwp:5.1f} K) | "
+          f"g=1 => Tc0={Tc0_iso:5.1f} K (0.7*wp: {Tc0_iso_lowp:4.1f} K; 1.3*wp: {Tc0_iso_hiwp:5.1f} K) | "
           f"g_pb(Tc0=25/40K) = {g25:.3f}/{g40:.3f}")
 
 print("\n5B. Independent cross-check from Harvey (2201.12971) Table 1 (T** = 0.83*sqrt(Gamma_pb*Delta0)):")
@@ -808,8 +821,8 @@ for x in [0.01, 0.02, 0.03, 0.05, 0.14]:
     print(f"  x={x:.2f}: P_>=1(s)={p_s*100:5.1f}%, P_>=1(Ni)={p_Ni*100:5.1f}%, "
           f"d_imp={d_imp_nm:.2f} nm, N_imp(pi*xi_ab^2)={N_cp:5.1f}")
 
-print("\n7C. Lee et al. (2203.02580) Hole Freeze-Out Interpretation: SI Eqs. (3)-(6) Audit")
-print("    & Bug-Free Conductivity-Space Hall Confirmation (crediting Lee et al. p. 7 & SI Fig. S1):")
+print("\n7C. Lee et al. (2203.02580) Hole Freeze-Out Interpretation: SI Eqs. (3)-(6) Audit,")
+print("    Conductivity-Space Hall Diagnostic & Stage 1 Parameter-Degeneracy Audit:")
 
 c1_Lee = 0.075
 c2_half = 0.120e-3
@@ -884,29 +897,93 @@ dS_tot = sxx_e[T_e == 40.01][0] - sxx_e[0]
 dS_s1 = sxx_e[T_e == 40.01][0] - sxx_e[T_e == 7.97][0]
 dS_s2 = sxx_e[T_e == 7.97][0] - sxx_e[0]
 
-mu_h_s1 = r_s1.slope
-int_s1 = -r_s1.intercept
-sig_e_lo, sig_e_hi = 2200.0, 2500.0
-mu_e_lo = int_s1 / sig_e_lo - mu_h_s1
-ne_lo_uc = (sig_e_lo / (E_CHG * mu_e_lo)) * V_uc_LSAT_cm3
-mu_e_hi = int_s1 / sig_e_hi - mu_h_s1
-ne_hi_uc = (sig_e_hi / (E_CHG * mu_e_hi)) * V_uc_LSAT_cm3
-dnh_s1_uc = (dS_s1 / (E_CHG * mu_h_s1)) * V_uc_LSAT_cm3
+S1_s1 = r_s1.slope
+I1_s1 = -r_s1.intercept
+sxx_043 = float(sxx_e[0])                  # 3762.23 S/cm (positivity ceiling sigma_e < sigma_xx(0.43 K))
+sxx_8K = float(sxx_e[T_e == 7.97][0])      # 4454.34 S/cm
+sig_e_zero_mue = I1_s1 / S1_s1             # 7289.21 S/cm (> sxx_043 => mu_e > 0 on all (0, sxx_043))
+dnh_pure_nh_uc = (dS_s1 / (E_CHG * S1_s1)) * V_uc_LSAT_cm3  # pure-n_h(T) ansatz only
+dSig_sq_uS = dS_s1 * 3.32e-8 * 1e6         # 26.6 uS per NiO2 plane
+e2_pih_uS = (E_CHG**2 / (np.pi * H_PLANCK)) * 1e6
+
+
+def stage1_degeneracy(sig_e):
+    """Under affine hole-density freeze-out (sigma_xy/B = S1*sigma_xx - I1), map any
+    0 < sigma_e < sigma_xx(0.43 K) to (mu_e, n_e/u.c., classical 2-band orbital MR at 14 T, 8 K)."""
+    mu_e = I1_s1 / sig_e - S1_s1
+    ne_uc = (sig_e / (E_CHG * mu_e)) * V_uc_LSAT_cm3
+    sig_h_8K = sxx_8K - sig_e
+    mr_orb_14T_8K = sig_h_8K * sig_e * ((S1_s1 + mu_e) * 1e-4 * 14.0)**2 / (sxx_8K**2)
+    return mu_e, ne_uc, mr_orb_14T_8K
+
+
+def invert_external_ne(ne_uc):
+    """Given external n_e/u.c. (e.g. ARPES), solve sigma_e^2 + (e*n_e*S1)*sigma_e - (e*n_e*I1) = 0."""
+    ne_cm3 = ne_uc / V_uc_LSAT_cm3
+    b_q = E_CHG * ne_cm3 * S1_s1
+    c_q = -E_CHG * ne_cm3 * I1_s1
+    sig_e = 0.5 * (-b_q + np.sqrt(b_q**2 - 4.0 * c_q))
+    mu_e, ne_chk, _ = stage1_degeneracy(sig_e)
+    assert abs(ne_chk - ne_uc) < 1e-12
+    return sig_e, mu_e
+
+
+# Verify full monotonicity and positivity across the entire allowed domain (0, sigma_xx(0.43 K))
+sig_grid = np.linspace(500.0, sxx_043, 200)
+mu_grid = I1_s1 / sig_grid - S1_s1
+ne_grid = (sig_grid / (E_CHG * mu_grid)) * V_uc_LSAT_cm3
+assert np.all(mu_grid > 0.0) and np.all(np.diff(ne_grid) > 0.0)
+assert sig_e_zero_mue > sxx_043
+assert abs(sxx_043 - 3762.23) < 0.1
+
+mu_1000, ne_1000, mr_1000 = stage1_degeneracy(1000.0)
+mu_2200, ne_2200, mr_2200 = stage1_degeneracy(2200.0)
+mu_2500, ne_2500, mr_2500 = stage1_degeneracy(2500.0)
+mu_3000, ne_3000, mr_3000 = stage1_degeneracy(3000.0)
+mu_3700, ne_3700, mr_3700 = stage1_degeneracy(3700.0)
+mu_ceil, ne_ceil, mr_ceil = stage1_degeneracy(sxx_043)
+
+sig_ext_030, mue_ext_030 = invert_external_ne(0.030)
+sig_ext_025, mue_ext_025 = invert_external_ne(0.025)
+sig_ext_035, mue_ext_035 = invert_external_ne(0.035)
 
 print(f"  [Diagnostic] x=0.075 (40 K -> 0.43 K, total Delta sigma_xx = -{dS_tot:.1f} S/cm, -{dS_tot/sxx_e[T_e==40.01][0]*100:.1f}%):")
-print(f"    Stage 1 (8-40 K, {dS_s1/dS_tot*100:.1f}% of drop, max|MR(14T)|={np.max(np.abs(mr14_e[m_s1]))*100:.2f}%):")
-print(f"      S_Hall = {r_s1.slope:+.2f} +/- {r_s1.stderr:.2f} cm^2/(V s) (r={r_s1.rvalue:+.3f}, p={r_s1.pvalue:.2e}), "
+print(f"    Stage 1 (8-40 K, {dS_s1/dS_tot*100:.1f}% of drop, Delta sigma_sq={dSig_sq_uS:.1f} uS = {dSig_sq_uS/e2_pih_uS:.2f} e^2/(pi h), "
+      f"max|MR(14T)|={np.max(np.abs(mr14_e[m_s1]))*100:.2f}%):")
+print(f"      sigma_e-independent observables: S_Hall = {S1_s1:+.2f} +/- {r_s1.stderr:.2f} cm^2/(V s) "
+      f"(r={r_s1.rvalue:+.3f}, p={r_s1.pvalue:.2e}), I1 = ({I1_s1/1e4:.3f} +/- {r_s1.intercept_stderr/1e4:.3f})e4 C cm V^-2 s^-2, "
       f"gamma_H = {g_s1.slope:.2f} +/- {g_s1.stderr:.2f} > 2")
 print("      Excludes pure EEI (gamma_H=2), band-uniform WL+EEI (0<=gamma_H<=2), and electron-only suppression;")
-print("      isolates hole-channel suppression (band-selective hole-WL is disfavored by MR(14T) in [-0.53%, +0.84%]):")
-print(f"      sigma_e=2200-2500 S/cm -> mu_h={mu_h_s1:.2f}, mu_e={mu_e_hi:.1f}-{mu_e_lo:.1f} cm^2/(V s), "
-      f"n_e={ne_lo_uc:.3f}-{ne_hi_uc:.3f}/u.c., Delta n_h(40->8K)={dnh_s1_uc:.3f}/u.c.")
+print("      isolates hole-channel suppression delta(sigma_h) < 0 (band-selective hole-WL disfavored by MR(14T) in [-0.53%, +0.84%]).")
+print(f"    [Degeneracy audit] Low-field (rho_xx, R_H) leaves sigma_e in (0, sigma_xx(0.43K)={sxx_043:.1f} S/cm) UNCONSTRAINED")
+print(f"      (I1/S1 = {sig_e_zero_mue:.1f} S/cm > {sxx_043:.1f} S/cm; Lee et al. Hall is linear to 14 T with omega_c*tau ~ 0.002):")
+for lbl, se_v, me_v, ne_v, mr_v in [
+    ("low-sigma_e benchmark",              1000.0, mu_1000, ne_1000, mr_1000),
+    ("intermediate sweep point",           2200.0, mu_2200, ne_2200, mr_2200),
+    ("intermediate sweep point",           2500.0, mu_2500, ne_2500, mr_2500),
+    ("intermediate sweep point",           3000.0, mu_3000, ne_3000, mr_3000),
+    ("high-sigma_e benchmark",             3700.0, mu_3700, ne_3700, mr_3700),
+    ("positivity ceiling sigma_h(0.43K)=0", sxx_043, mu_ceil, ne_ceil, mr_ceil),
+]:
+    print(f"      sigma_e={se_v:6.1f} S/cm [{lbl:35s}] -> mu_e={me_v:5.2f} cm^2/(V s), "
+          f"n_e={ne_v:.5f}/u.c., MR_orb(14T,8K)={mr_v*100:.3f}%")
+print(f"      => n_e spans >{ne_3700/ne_1000:.1f}x across [1000, 3700] S/cm (0 to {ne_ceil:.4f}/u.c. across full allowed domain);")
+print("         Stage 1 transport does NOT determine n_e or mu_e (and pure-n_h Delta n_h = "
+      f"{dnh_pure_nh_uc:.3f}/u.c. & mu_h = {S1_s1:.2f} also depend on assuming constant mu_h).")
+print(f"      Compatibility-only inverse check (external ARPES input, NOT a transport determination):")
+print(f"        external n_beta = 0.030/u.c. (0.025-0.035) -> sigma_e = {sig_ext_030:.1f} S/cm "
+      f"({sig_ext_025:.1f}-{sig_ext_035:.1f}, inside (0, {sxx_043:.1f})), mu_e = {mue_ext_030:.2f} cm^2/(V s)")
 print(f"    Stage 2 (0.43-8 K, {dS_s2/dS_tot*100:.1f}% of drop, MR(14T,0.43K)={mr14_e[0]*100:+.2f}%):")
 print(f"      S_Hall = {r_s2.slope:+.2f} +/- {r_s2.stderr:.2f} cm^2/(V s) (r={r_s2.rvalue:+.3f}, p={r_s2.pvalue:.2e}), "
       f"gamma_H = {g_s2.slope:.2f} +/- {g_s2.stderr:.2f} < 2")
 assert r_s1.slope > 8.0 and r_s1.pvalue < 0.005 and g_s1.slope > 3.0
 assert r_s2.slope < -1.5 and r_s2.pvalue < 0.005 and g_s2.slope < 2.0
-assert 0.025 <= ne_lo_uc <= 0.035 and 0.035 <= ne_hi_uc <= 0.045
+assert abs(dSig_sq_uS - 26.6) < 0.1 and abs(dSig_sq_uS / e2_pih_uS - 2.16) < 0.01
+assert abs(ne_1000 - 0.00475) < 1e-4 and abs(ne_2200 - 0.02844) < 1e-4
+assert abs(ne_2500 - 0.03902) < 1e-4 and abs(ne_3700 - 0.11404) < 1e-4
+assert abs(ne_ceil - 0.1200) < 1e-4 and ne_3700 / ne_1000 > 20.0
+assert all(mr_v < 0.0025 for mr_v in [mr_1000, mr_2200, mr_2500, mr_3000, mr_3700, mr_ceil])
+assert 0.0 < sig_ext_030 < sxx_043 and abs(sig_ext_030 - 2248.8) < 1.0
 
 ed_underdoped = {
     0.050: np.array([[19.9, 0.2950, -0.9816], [29.9, 0.2764, -0.7933], [39.9, 0.2680, -0.6664]]),

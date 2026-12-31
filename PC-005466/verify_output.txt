@@ -68,11 +68,10 @@ PART B: UNDERDOPED HALL COUNTEREXAMPLE, MR AUDIT & SHAO AUDIT
        Stage 2 (0.4-8 K): dSigma = 692.1 S/cm (46.4%), MR(14T, 0.43K) = -5.94% (dSigma_MR=237.8 S/cm),
          S_Hall = -2.27 ± 0.24 cm^2/Vs (r=-0.978, p=7.21e-04), gamma_H = 1.67 ± 0.04
 
-[PASS] REVIEWER 1 COUNTEREXAMPLE VERIFIED (mu_h=10.37, mu_e=19.86, sig_e=2500 S/cm, n_e=0.039/u.c.):
+[PASS] HOLE-WL + EEI COUNTEREXAMPLE VERIFIED (mu_h=10.37, mu_e=19.86, sig_e=2500 S/cm, n_e=0.039/u.c.):
        50% hole-WL + 50% EEI (linearized):      S_Hall = +10.37 cm^2/Vs, gamma_H = 4.02 ± 0.07 (40K inst. gamma_H=4.58)
        50% hole-WL + 50% EEI (exact R_Hh=const): S_Hall = +9.63 cm^2/Vs, gamma_H = 3.89 ± 0.08
        54% hole-WL + 46% EEI (exact R_Hh=const): S_Hall = +10.34 cm^2/Vs, gamma_H = 4.01 ± 0.09 (matches Stage 1 obs!)
-       -> Single-band bound 0 <= gamma_H <= 2 FAILS in multiband metals; Hall alone does NOT exclude hole-band WL + EEI.
 
 [PASS] Stage 1 MR & amplitude audit of 50/50 hole-band WL + EEI (t=4.98 nm, N=15 planes):
        Amplitude: C_slab_tot = 20.09 (50% WL -> C_slab=10.04 >> 2-3, EXCLUDES single-slab N_eff=1!);
@@ -84,8 +83,7 @@ PART B: UNDERDOPED HALL COUNTEREXAMPLE, MR AUDIT & SHAO AUDIT
        AAK Nyquist 15-plane hole-WL (sig_h=2755, g=2.36, ell=0.36 nm, vF=1e+05): B_phi,N(8K)=3.74 T -> WL MR=-2.31%, net w/ max Zeeman=-1.54% (vs obs -0.49%)
        Admissible enhanced dephasing (p=1, N*alpha=10.0): no-Zeeman B_phi(8K)>=8.33 T (L_phi(40K)<=1.99 nm); with max Zeeman cancel B_phi(8K)>=4.38 T (L_phi(40K)<=2.74 nm > ell_h~0.26-0.36 nm!)
        Admissible enhanced dephasing (p=2, N*alpha=5.0): no-Zeeman B_phi(8K)>=5.26 T (L_phi(40K)<=1.12 nm); with max Zeeman cancel B_phi(8K)>=2.44 T (L_phi(40K)<=1.64 nm > ell_h~0.26-0.36 nm!)
-       At 0.43 K, 14 T (h_Z=43.7, g2=3.52): max positive Zeeman EEI |dSigma_Z| = 288 S/cm,
-       capable of partially compensating low-T HLN WL MR -> Stage 1 MR does NOT uniquely establish correlation-driven hole loss.
+       At 0.43 K, 14 T (h_Z=43.7, g2=3.52): max positive Zeeman EEI |dSigma_Z| = 288 S/cm.
 [PASS] Kondo Brillouin nonlinearity at 14 T (T_K=5.0K, T=2.0K): x_Z=1.34, curvature = 35.1% (vs strictly linear rho_yx(B) up to 14 T)
 [PASS] Kondo Brillouin nonlinearity at 14 T (T_K=5.0K, T=0.43K): x_Z=1.73, curvature = 45.8% (vs strictly linear rho_yx(B) up to 14 T)
 [PASS] Kondo Brillouin nonlinearity at 14 T (T_K=15.6K, T=0.43K): x_Z=0.59, curvature = 10.1% (vs strictly linear rho_yx(B) up to 14 T)
@@ -103,44 +101,82 @@ PART B: UNDERDOPED HALL COUNTEREXAMPLE, MR AUDIT & SHAO AUDIT
        In-plane orbital flux suppression per plane (c/ell_B)^2 at 9 T = 0.0015
 
 ==============================================================================
-PART C: OVERDOPED COEXISTENCE QUANTIFICATION (x >= 0.25)
+PART C: OVERDOPED 14 T EEI SHORTFALL AUDIT & CONDITIONAL COEXISTENCE MAP (x >= 0.25)
 ==============================================================================
-[PASS] Zero-free-parameter 2D Zeeman-EEI analytic scaling (t=5.04 nm, A_avg=4.10e-5 mOhm cm K^-2):
-       Predicted T_upturn(14T)/rho_0 = [14.96, 17.27] K/(mOhm cm) for C_EEI,slab in [0.75, 1.00]
-       x=0.275: rho_0=0.08171, T_up(14T)=0.940 K, T_up/rho_0=11.50 K/(mOhm cm) => C_slab(14T)=0.471, C_plane(14T)=0.0314 e^2/(pi h)
-       x=0.300: rho_0=0.10380, T_up(14T)=1.395 K, T_up/rho_0=13.44 K/(mOhm cm) => C_slab(14T)=0.536, C_plane(14T)=0.0357 e^2/(pi h)
-       x=0.325: rho_0=0.23140, T_up(14T)=3.997 K, T_up/rho_0=17.27 K/(mOhm cm) => C_slab(14T)=1.052, C_plane(14T)=0.0702 e^2/(pi h)
+[PASS] ROUND-2 POINT 2 AUDIT — Weak-coupling RPA band C_slab in [0.75, 1.00] vs. Lee Fig. 4(d):
+       t = 5.04 nm (15 u.c.), A_avg = 4.10e-5 mOhm cm K^-2 -> RPA band [14.96, 17.27] K/(mOhm cm)
+       x=0.275: obs T_up/rho_0 = 11.50 K/(mOhm cm), C_slab(14T) = 0.471 (C_plane=0.0314)
+         vs A_avg RPA [14.96, 17.27]: delta = [-23.1%, -33.4%]; vs A(x) RPA [14.51, 16.76]: delta = [-20.7%, -31.4%]; forcing C=0.75 via thickness alone needs 23.9 u.c.
+       x=0.300: obs T_up/rho_0 = 13.44 K/(mOhm cm), C_slab(14T) = 0.536 (C_plane=0.0357)
+         vs A_avg RPA [14.96, 17.27]: delta = [-10.2%, -22.2%]; vs A(x) RPA [15.90, 18.36]: delta = [-15.5%, -26.8%]; forcing C=0.75 via thickness alone needs 21.0 u.c.
+       x=0.325: obs T_up/rho_0 = 17.27 K/(mOhm cm), C_slab(14T) = 1.052 (C_plane=0.0702)
+         vs A_avg RPA [14.96, 17.27]: delta = [+15.5%, -0.0%]; vs A(x) RPA [14.58, 16.84]: delta = [+18.5%, +2.6%]; forcing C=0.75 via thickness alone needs 10.7 u.c.
 
-[PASS] Single-slab 2D dimensionality check (T = 2 K, k_F = 0.65 A^-1, v_F = 2e5 m/s):
-       x=0.275: k_F*ell=10.61, ell=1.63 nm, L_T,par(2K)=25.0 nm, L_T,perp=[3.75, 8.74] nm vs t=5.04 nm
-       x=0.300: k_F*ell= 8.36, ell=1.29 nm, L_T,par(2K)=22.2 nm, L_T,perp=[3.32, 7.75] nm vs t=5.04 nm
-       x=0.325: k_F*ell= 3.75, ell=0.58 nm, L_T,par(2K)=14.8 nm, L_T,perp=[2.23, 5.19] nm vs t=5.04 nm
+[PASS] Exact ZNA (2001/2002) Fermi-liquid triplet accounting (ZNA vs LR85 g_2 max diff = 3.62e-04):
+       Weak-coupling C >= 0.75 requires F_0^sigma >= -0.371 (Stoner <= 1.59).
+       Exact finite-h ZNA C_eff(h, F_0^sigma) matches:
+         x=0.275 (h=3.18, C_slab=0.471): F_0^sigma = -0.605 (Stoner=2.53); Inset 4a (0.525): F_0^sigma = -0.570
+         x=0.300 (h=2.15, C_slab=0.536): F_0^sigma = -0.568 (Stoner=2.31)
+         x=0.325 (h=0.75): single-slab ZNA rises to C_eff in [0.617, 0.688] (F_0^sigma in [-0.60, -0.55])
+         Associated 1 K, 14 T positive Zeeman EEI MR at fitted F_0^sigma in [-0.605, -0.568]: dG_Z = [-3.50, -3.07] e^2/(pi h) (strengthens x=0.300 magnetic bound!).
 
-[PASS] Nyquist single-slab 2D HLN upper bound (B = 14 T, alpha = 1):
-       x=0.300 (1 K): HLN_max = 5.87 vs measured 14.68 e^2/(pi h) (2.50x excess => >= 60.0% magnetic/Kondo)
-       x=0.300 (1 K) sensitivity (v_F=1-4e5 m/s, k_F=0.5-0.8 A^-1): HLN_max in [4.98, 6.83] => min magnetic share in [53.5%, 66.1%]; even alpha=2 leaves >=20.0%
-       x=0.300 (2 K): HLN_max = 5.18 vs measured 10.78 e^2/(pi h) (2.08x excess => >= 51.9% magnetic/Kondo)
-       x=0.325 (2 K): HLN_max = 3.81 vs measured 3.86 e^2/(pi h)
+[PASS] Dimensionality check at T = 2 K and at actual T_upturn(14 T) (k_F = 0.65 A^-1, v_F = 2e5 m/s):
+       x=0.275: k_F*ell=10.61, ell=1.63 nm | L_T,perp(2K)=[3.75, 8.74] nm | L_T,perp(T_up=0.94K)=[5.46, 12.75] nm vs t=5.04 nm
+       x=0.300: k_F*ell= 8.36, ell=1.29 nm | L_T,perp(2K)=[3.32, 7.75] nm | L_T,perp(T_up=1.40K)=[3.98, 9.29] nm vs t=5.04 nm
+       x=0.325: k_F*ell= 3.75, ell=0.58 nm | L_T,perp(2K)=[2.23, 5.19] nm | L_T,perp(T_up=4.00K)=[1.57, 3.67] nm vs t=5.04 nm
 
-[PASS] Exact defect-proportional Kondo exclusion at 2 K: dSigma_MR(0.325)/dSigma_MR(0.300) = 0.358 < rho_0(0.300)/rho_0(0.325) = 0.449 => eta <= 1.78 < 2.23
+[PASS] UNCONDITIONAL single-film Nyquist HLN bounds (B = 14 T, alpha = 1):
+       x=0.300 (1 K): HLN_max = 5.87 vs meas 14.68 e^2/(pi h) (2.50x => phi_1 >= 60.0%, f_mag in [54.9%, 91.5%])
+         (v_F=1-4e5 m/s, k_F=0.5-0.8 A^-1: HLN_max in [4.98, 6.83] => phi_1 >= [53.5%, 66.1%]; even alpha=2 => >=20.0%)
+       x=0.300 (2 K): HLN_max = 5.18 vs meas 10.78 e^2/(pi h) (2.08x => phi_1 >= 51.9%, f_mag in [47.5%, 91.5%])
+       x=0.325 (2 K): HLN_max = 3.81 vs meas 3.86 e^2/(pi h) (1.01x => phi_2 in [1.3%, 100.0%], f_mag in [0.8%, 83.1%] UNCONSTRAINED!)
 
-[PASS] Overdoped coexistence fraction summary (x = 0.300 -> x = 0.325):
-       Fixed-moment upper mag (eta=1.00, w=1.00): dRho_mag30=2.28 uOhm cm, dG_WL30=2.11 e^2/(pi h)
-         x=0.300: f_mag=73.6%, f_WL=17.9%, f_EEI= 8.5%  (disorder=26.4%)
-         x=0.325 (Fix-A / Free-A): f_mag=30.0%/37.6%, f_WL=36.3%/45.5%, f_EEI=33.7%/16.9%  (disorder=70.0%/62.4%)
-       Nd 4f dilution + HLN   (eta=0.96, w=0.80): dRho_mag30=2.07 uOhm cm, dG_WL30=2.91 e^2/(pi h)
-         x=0.300: f_mag=66.8%, f_WL=24.8%, f_EEI= 8.5%  (disorder=33.2%)
-         x=0.325 (Fix-A / Free-A): f_mag=26.2%/32.9%, f_WL=40.1%/50.2%, f_EEI=33.7%/16.9%  (disorder=73.8%/67.1%)
-       Weakening Ni Kondo     (eta=0.70, w=0.85): dRho_mag30=1.97 uOhm cm, dG_WL30=3.30 e^2/(pi h)
-         x=0.300: f_mag=63.5%, f_WL=28.0%, f_EEI= 8.5%  (disorder=36.5%)
-         x=0.325 (Fix-A / Free-A): f_mag=18.1%/22.7%, f_WL=48.2%/60.4%, f_EEI=33.7%/16.9%  (disorder=81.9%/77.3%)
-       Near-Nyquist upper WL  (eta=0.20, w=0.80): dRho_mag30=1.65 uOhm cm, dG_WL30=4.50 e^2/(pi h)
-         x=0.300: f_mag=53.3%, f_WL=38.3%, f_EEI= 8.5%  (disorder=46.7%)
-         x=0.325 (Fix-A / Free-A): f_mag= 4.3%/ 5.4%, f_WL=61.9%/77.7%, f_EEI=33.7%/16.9%  (disorder=95.7%/94.6%)
+[PASS] ROUND-2 POINT 1 — Exact conditional thresholds in (w_ratio, eta) space (2 K, 14 T):
+       R_sigma = dS(0.325)/dS(0.300) = 0.3578, r = rho_0(0.325)/rho_0(0.300) = 2.2293 (r^2 = 4.9697)
+       eta <= r^2*R_sigma = 1.778 holds ONLY IF w_ratio >= R_sigma = 0.3578 (~0.36)!
+       Global HLN-admissible ceiling over all w_ratio >= 0: eta_max = 3.427 (at w_ratio = 0)
+       Defect-proportional Kondo (eta = r = 2.229) is ADMISSIBLE for ALL w_ratio <= 0.260 (or <= 0.222 if 1 K phi_1 >= 60.0% is also imposed at 2 K)!
+       Exact disorder-dominance crossover eta_cross(w_ratio) [f_mag(0.325) < 50% iff w >= w_min_cross and eta < eta_cross]:
+         HLN-admissible domain: w_ratio >= w_min_cross = 0.183 (Fix-A) / 0.296 (Free-A) (below this, x=0.300 HLN ceiling forces magnetic dominance at x=0.325 for ALL admissible eta!)
+         w_ratio = 1.000: eta_cross = 1.248 (Free-A) to 1.471 (Fix-A)
+         w_ratio = 0.800: eta_cross = 1.302 (Free-A) to 1.507 (Fix-A)
+         w_ratio = 0.734: eta_cross = 1.328 (Free-A) to 1.524 (Fix-A)
+         w_ratio = 0.600: eta_cross = 1.403 (Free-A) to 1.572 (Fix-A)
 
-[PASS] T = 5.0 K, 14 T MR cross-check: |dRho_MR(0.300)|=1.14 uOhm cm vs |dRho_MR(0.325)|=0.49 uOhm cm (ratio=0.43 < 1)
+[PASS] Full conditional coexistence map (including BOTH Reviewer Counterexamples A & B):
+       Near-Nyquist upper WL     (eta=0.20, w=0.80): [DISORDER-DOMINATED]
+         dRho_mag = (1.65, 0.33) uOhm cm; dG_WL = (4.50/5.18, 3.60/3.81) e^2/(pi h); B_phi = (0.02, 0.05) T, L_phi = (86.7, 54.9) nm
+         x=0.300: phi_1=58.2%, (f_mag, f_WL, f_14T)=(53.3%, 38.3%,  8.5%)
+         x=0.325 (Fix-A / Free-A): phi_2= 6.5%, f_mag= 4.3%/ 5.4%, f_WL=61.9%/77.7%, f_14T=33.7%/16.9%
+       Weakening Ni Kondo        (eta=0.70, w=0.85): [DISORDER-DOMINATED]
+         dRho_mag = (1.97, 1.38) uOhm cm; dG_WL = (3.30/5.18, 2.80/3.81) e^2/(pi h); B_phi = (0.07, 0.12) T, L_phi = (47.0, 36.4) nm
+         x=0.300: phi_1=69.4%, (f_mag, f_WL, f_14T)=(63.5%, 28.0%,  8.5%)
+         x=0.325 (Fix-A / Free-A): phi_2=27.3%, f_mag=18.1%/22.7%, f_WL=48.2%/60.4%, f_14T=33.7%/16.9%
+       Nd 4f dilution + Nyquist  (eta=0.96, w=0.734): [DISORDER-DOMINATED]
+         dRho_mag = (1.98, 1.91) uOhm cm; dG_WL = (3.27/5.18, 2.40/3.81) e^2/(pi h); B_phi = (0.08, 0.19) T, L_phi = (46.2, 29.4) nm
+         x=0.300: phi_1=69.7%, (f_mag, f_WL, f_14T)=(63.8%, 27.8%,  8.5%)
+         x=0.325 (Fix-A / Free-A): phi_2=37.8%, f_mag=25.0%/31.4%, f_WL=41.2%/51.7%, f_14T=33.7%/16.9%
+       Fixed-moment benchmark    (eta=1.00, w=1.00): [DISORDER-DOMINATED]
+         dRho_mag = (2.28, 2.28) uOhm cm; dG_WL = (2.11/5.18, 2.11/3.81) e^2/(pi h); B_phi = (0.26, 0.26) T, L_phi = (25.2, 25.2) nm
+         x=0.300: phi_1=80.4%, (f_mag, f_WL, f_14T)=(73.6%, 17.9%,  8.5%)
+         x=0.325 (Fix-A / Free-A): phi_2=45.2%, f_mag=30.0%/37.6%, f_WL=36.3%/45.5%, f_14T=33.7%/16.9%
+       COUNTEREXAMPLE A [mag x=.325] (eta=1.60, w=0.80): [MAG-DOMINATED]
+         dRho_mag = (2.63, 4.20) uOhm cm; dG_WL = (0.81/5.18, 0.65/3.81) e^2/(pi h); B_phi = (1.30, 1.69) T, L_phi = (11.2, 9.9) nm
+         x=0.300: phi_1=92.5%, (f_mag, f_WL, f_14T)=(84.7%,  6.9%,  8.5%)
+         x=0.325 (Fix-A / Free-A): phi_2=83.2%, f_mag=55.1%/69.2%, f_WL=11.1%/13.9%, f_14T=33.7%/16.9%
+       COUNTEREXAMPLE B [def-prop]   (eta=2.23, w=0.20): [MAG-DOMINATED]
+         dRho_mag = (1.80, 4.02) uOhm cm; dG_WL = (3.93/5.18, 0.79/3.81) e^2/(pi h); B_phi = (0.04, 1.35) T, L_phi = (65.0, 11.1) nm
+         x=0.300: phi_1=63.5%, (f_mag, f_WL, f_14T)=(58.1%, 33.4%,  8.5%)
+         x=0.325 (Fix-A / Free-A): phi_2=79.6%, f_mag=52.7%/66.2%, f_WL=13.5%/17.0%, f_14T=33.7%/16.9%
+       Global eta_max limit          (eta=3.43, w=0.00): [MAG-DOMINATED]
+         dRho_mag = (1.47, 5.05) uOhm cm; dG_WL = (5.18/5.18, 0.00/3.81) e^2/(pi h); B_phi = (0.01, inf) T, L_phi = (121.9, 0.0) nm
+         x=0.300: phi_1=51.9%, (f_mag, f_WL, f_14T)=(47.5%, 44.0%,  8.5%)
+         x=0.325 (Fix-A / Free-A): phi_2=100.0%, f_mag=66.3%/83.1%, f_WL= 0.0%/ 0.0%, f_14T=33.7%/16.9%
+
+[PASS] Temperature-evolution check of raw |dRho_MR(0.325)|/|dRho_MR(0.300)|:
+       5 K: 0.49 / 1.14 uOhm cm = 0.43; 2 K: 5.23 / 2.92 uOhm cm = 1.79 (5 K ratio does NOT bound eta(2 K) <= 1!)
 [PASS] High-disorder STO benchmark (Li 2020 x=0.25, rho~2.0 mOhm cm): k_F*ell=0.44 (<1), MR(10K,8T)=-0.60% => dG_slab=0.219 e^2/(pi h)
 
 ==============================================================================
-ALL VERIFICATION CHECKS FOR PC-005466 PASSED (EXIT 0).
+ALL VERIFICATION CHECKS FOR PC-005466 (ROUND 2) PASSED (EXIT 0).
 ==============================================================================

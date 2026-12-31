@@ -103,7 +103,11 @@ MODULE 3: UNIVERSAL NESS THERMOMETRY vs DIRECT DRAG THEOREMS
   Separatrix x_sep    = 1.28783945
   Heating optimum: x_cut* = 2.11878297, kappa* = 0.453921, C_T* = 0.02043500
   Cooling optimum: x_cut- = 0.97187771, kappa- = -0.135565, C_T- = 0.00772460
-  Max ratio SNR_T_ED / SNR_F_ED = 0.139692 * (v/c)
+  Ratio of separately optimized ED ceilings sup(SNR_T_ED)/sup(SNR_F_ED) = 0.139692 * (v/c)
+    (NOT a per-particle upper bound: the optimal thermometric ED absorber itself has
+     SNR_F/sup(SNR_F_ED) = 0.251274 and per-particle SNR_T/SNR_F = 0.555938 * (v/c)!)
+  Cooling-branch universal per-particle ceiling (kappa_T < 0): 1/(2*sqrt(3))*(v/c) = 0.288675 * (v/c)
+  Wien-tail line example (x0 = 5, f_abs -> 1): per-particle sqrt(3)*kappa_T = 2.0210 * (v/c)
   Absolute minimum speed for SNR_T=1 (ED, T=300K, tau=1s): v >= 3.167e+05 m/s (1.0565e-03 c)
 
 --- 3D. Exact Relativistic Blackbody SNR_T / SNR_F Crossover ---
@@ -111,35 +115,42 @@ MODULE 3: UNIVERSAL NESS THERMOMETRY vs DIRECT DRAG THEOREMS
 
 --- 3E. Exact Free-Molecular Gas Aerodynamic Heating Verification ---
   <u (m u^2/2 - 2 kB T)> / [(2/3) m v_bar v^2] at s=1e-3 = 1.00000499
-  Exact cancellation factor (alpha_M=1, alpha_E=1): p_NESS_gas / p_drag_abs = 6*(1+pi/8)*|kappa_T| = 8.3562*|kappa_T|
+  Conductance-cancellation ratio (alpha_M=1, alpha_E=1): p_NG / p_drag = 8.3562 * |kappa_T| * f_abs
+  Exact relaxation threshold (p_NG > p_drag): |kappa_T| * f_abs > 0.119672 (~0.120; 0.167 specular; ~alpha_E/8.356 in general)
+  Blackbody sphere (kappa_T=1/3, f_abs=1): p_NG / p_drag = 2*(1+pi/8) = 2.7854
 
 ==============================================================================
 MODULE 4: EXPERIMENTAL FEASIBILITY ATLAS & EXPLICIT DIAMAGNETIC TRAP AUDIT
 ==============================================================================
 --- 4A. Mie Feasibility Atlas (v = 1 m/s, tau = 1 s, H2 gas alpha_M = alpha_E = 1) ---
-SiC a= 0.1um      T= 300K | g_EH=1.792e-12/s | Q_pr=0.028 | Q_abs=0.028 | k_T=+0.262 | p_drag=2.89e-13Pa | p_NG=6.31e-13Pa | SNR_F=5.39e-05 | SNR_T=8.15e-14
-SiC a= 0.5um      T= 300K | g_EH=2.393e-12/s | Q_pr=0.188 | Q_abs=0.121 | k_T=+0.254 | p_drag=1.93e-12Pa | p_NG=2.64e-12Pa | SNR_F=6.97e-04 | SNR_T=8.21e-13
-SiC a= 1.0um      T= 300K | g_EH=5.226e-12/s | Q_pr=0.821 | Q_abs=0.146 | k_T=+0.219 | p_drag=8.43e-12Pa | p_NG=2.76e-12Pa | SNR_F=2.91e-03 | SNR_T=1.56e-12
-SiC a= 2.0um      T= 300K | g_EH=6.937e-12/s | Q_pr=2.179 | Q_abs=0.174 | k_T=+0.191 | p_drag=2.24e-11Pa | p_NG=2.85e-12Pa | SNR_F=9.49e-03 | SNR_T=2.96e-12
-SiC a= 5.0um      T= 300K | g_EH=2.228e-12/s | Q_pr=1.749 | Q_abs=0.196 | k_T=+0.214 | p_drag=1.80e-11Pa | p_NG=3.60e-12Pa | SNR_F=2.13e-02 | SNR_T=8.80e-12
-SiC a= 0.1um      T=1000K | g_EH=7.496e-11/s | Q_pr=0.010 | Q_abs=0.003 | k_T=-0.116 | p_drag=2.21e-11Pa | p_NG=6.33e-12Pa | SNR_F=1.91e-04 | SNR_T=6.97e-14
-SiC a= 0.5um      T=1000K | g_EH=2.621e-09/s | Q_pr=1.667 | Q_abs=0.012 | k_T=-0.105 | p_drag=3.86e-09Pa | p_NG=2.47e-11Pa | SNR_F=1.26e-02 | SNR_T=6.55e-13
-SiC a= 1.0um      T=1000K | g_EH=1.687e-09/s | Q_pr=2.146 | Q_abs=0.015 | k_T=-0.082 | p_drag=4.97e-09Pa | p_NG=2.33e-11Pa | SNR_F=2.87e-02 | SNR_T=1.12e-12
-SiC a= 2.0um      T=1000K | g_EH=6.518e-10/s | Q_pr=1.658 | Q_abs=0.019 | k_T=-0.050 | p_drag=3.84e-09Pa | p_NG=1.89e-11Pa | SNR_F=5.04e-02 | SNR_T=1.59e-12
-SiC a= 5.0um      T=1000K | g_EH=1.851e-10/s | Q_pr=1.177 | Q_abs=0.026 | k_T=-0.038 | p_drag=2.73e-09Pa | p_NG=1.92e-11Pa | SNR_F=1.06e-01 | SNR_T=3.45e-12
-Au  a= 0.1um      T= 300K | g_EH=6.938e-14/s | Q_pr=0.007 | Q_abs=0.006 | k_T=+0.347 | p_drag=6.73e-14Pa | p_NG=1.90e-13Pa | SNR_F=2.60e-05 | SNR_T=5.15e-14
-Au  a= 0.1um      T=1000K | g_EH=3.992e-11/s | Q_pr=0.031 | Q_abs=0.007 | k_T=+0.375 | p_drag=7.07e-11Pa | p_NG=5.29e-11Pa | SNR_F=3.42e-04 | SNR_T=3.62e-13
-Diam a=1.0um      T= 300K | g_EH=2.392e-12/s | Q_pr=0.411 | Q_abs=0.000 | k_T=  N/A  | p_drag=4.22e-12Pa | p_NG=0.00e+00Pa | SNR_F=2.06e-03 | SNR_T=0.00e+00
-Diam a=2.0um      T= 300K | g_EH=5.182e-12/s | Q_pr=1.780 | Q_abs=0.000 | k_T=  N/A  | p_drag=1.83e-11Pa | p_NG=0.00e+00Pa | SNR_F=8.58e-03 | SNR_T=0.00e+00
-Diam a=5.0um      T= 300K | g_EH=2.194e-12/s | Q_pr=1.883 | Q_abs=0.000 | k_T=  N/A  | p_drag=1.93e-11Pa | p_NG=0.00e+00Pa | SNR_F=2.21e-02 | SNR_T=0.00e+00
-Diam a=1.0um      T=1000K | g_EH=1.538e-09/s | Q_pr=2.139 | Q_abs=0.000 | k_T=  N/A  | p_drag=4.95e-09Pa | p_NG=0.00e+00Pa | SNR_F=2.86e-02 | SNR_T=0.00e+00
-Diam a=2.0um      T=1000K | g_EH=5.963e-10/s | Q_pr=1.659 | Q_abs=0.000 | k_T=  N/A  | p_drag=3.84e-09Pa | p_NG=0.00e+00Pa | SNR_F=5.04e-02 | SNR_T=0.00e+00
-Diam a=5.0um      T=1000K | g_EH=1.670e-10/s | Q_pr=1.161 | Q_abs=0.000 | k_T=  N/A  | p_drag=2.69e-09Pa | p_NG=0.00e+00Pa | SNR_F=1.05e-01 | SNR_T=0.00e+00
+SiC a= 0.1um   T= 300K | g_EH=1.792e-12/s | Q_pr=0.028 | Q_abs=0.028 | k_T=+0.262 | p_drag=2.89e-13Pa | p_NG=6.31e-13Pa | pNG/pd=2.181 | SNR_F=5.39e-05 | SNR_T=8.15e-14 | (ST/SF)/(v/c)=0.453
+SiC a= 0.5um   T= 300K | g_EH=2.393e-12/s | Q_pr=0.188 | Q_abs=0.121 | k_T=+0.254 | p_drag=1.93e-12Pa | p_NG=2.64e-12Pa | pNG/pd=1.366 | SNR_F=6.97e-04 | SNR_T=8.21e-13 | (ST/SF)/(v/c)=0.353
+SiC a= 1.0um   T= 300K | g_EH=5.226e-12/s | Q_pr=0.821 | Q_abs=0.146 | k_T=+0.219 | p_drag=8.43e-12Pa | p_NG=2.76e-12Pa | pNG/pd=0.327 | SNR_F=2.91e-03 | SNR_T=1.56e-12 | (ST/SF)/(v/c)=0.161
+SiC a= 2.0um   T= 300K | g_EH=6.937e-12/s | Q_pr=2.179 | Q_abs=0.174 | k_T=+0.191 | p_drag=2.24e-11Pa | p_NG=2.85e-12Pa | pNG/pd=0.127 | SNR_F=9.49e-03 | SNR_T=2.96e-12 | (ST/SF)/(v/c)=0.093
+SiC a= 5.0um   T= 300K | g_EH=2.228e-12/s | Q_pr=1.749 | Q_abs=0.196 | k_T=+0.214 | p_drag=1.80e-11Pa | p_NG=3.60e-12Pa | pNG/pd=0.200 | SNR_F=2.13e-02 | SNR_T=8.80e-12 | (ST/SF)/(v/c)=0.124
+SiC a= 0.1um   T=1000K | g_EH=7.496e-11/s | Q_pr=0.010 | Q_abs=0.003 | k_T=-0.116 | p_drag=2.21e-11Pa | p_NG=6.33e-12Pa | pNG/pd=0.287 | SNR_F=1.91e-04 | SNR_T=6.97e-14 | (ST/SF)/(v/c)=0.109
+SiC a= 0.5um   T=1000K | g_EH=2.621e-09/s | Q_pr=1.667 | Q_abs=0.012 | k_T=-0.105 | p_drag=3.86e-09Pa | p_NG=2.47e-11Pa | pNG/pd=0.006 | SNR_F=1.26e-02 | SNR_T=6.55e-13 | (ST/SF)/(v/c)=0.016
+SiC a= 1.0um   T=1000K | g_EH=1.687e-09/s | Q_pr=2.146 | Q_abs=0.015 | k_T=-0.082 | p_drag=4.97e-09Pa | p_NG=2.33e-11Pa | pNG/pd=0.005 | SNR_F=2.87e-02 | SNR_T=1.12e-12 | (ST/SF)/(v/c)=0.012
+SiC a= 2.0um   T=1000K | g_EH=6.518e-10/s | Q_pr=1.658 | Q_abs=0.019 | k_T=-0.050 | p_drag=3.84e-09Pa | p_NG=1.89e-11Pa | pNG/pd=0.005 | SNR_F=5.04e-02 | SNR_T=1.59e-12 | (ST/SF)/(v/c)=0.009
+SiC a= 5.0um   T=1000K | g_EH=1.851e-10/s | Q_pr=1.177 | Q_abs=0.026 | k_T=-0.038 | p_drag=2.73e-09Pa | p_NG=1.92e-11Pa | pNG/pd=0.007 | SNR_F=1.06e-01 | SNR_T=3.45e-12 | (ST/SF)/(v/c)=0.010
+Au  a= 0.1um   T= 300K | g_EH=6.938e-14/s | Q_pr=0.007 | Q_abs=0.006 | k_T=+0.347 | p_drag=6.73e-14Pa | p_NG=1.90e-13Pa | pNG/pd=2.825 | SNR_F=2.60e-05 | SNR_T=5.15e-14 | (ST/SF)/(v/c)=0.593
+Au  a= 0.1um   T=1000K | g_EH=3.992e-11/s | Q_pr=0.031 | Q_abs=0.007 | k_T=+0.375 | p_drag=7.07e-11Pa | p_NG=5.29e-11Pa | pNG/pd=0.748 | SNR_F=3.42e-04 | SNR_T=3.62e-13 | (ST/SF)/(v/c)=0.317
+Diam a=1.0um   T= 300K | g_EH=2.392e-12/s | Q_pr=0.411 | Q_abs=0.000 | k_T=  N/A  | p_drag=4.22e-12Pa | p_NG=0.00e+00Pa | pNG/pd=0.000 | SNR_F=2.06e-03 | SNR_T=0.00e+00 | (ST/SF)/(v/c)=0.000
+Diam a=2.0um   T= 300K | g_EH=5.182e-12/s | Q_pr=1.780 | Q_abs=0.000 | k_T=  N/A  | p_drag=1.83e-11Pa | p_NG=0.00e+00Pa | pNG/pd=0.000 | SNR_F=8.58e-03 | SNR_T=0.00e+00 | (ST/SF)/(v/c)=0.000
+Diam a=5.0um   T= 300K | g_EH=2.194e-12/s | Q_pr=1.883 | Q_abs=0.000 | k_T=  N/A  | p_drag=1.93e-11Pa | p_NG=0.00e+00Pa | pNG/pd=0.000 | SNR_F=2.21e-02 | SNR_T=0.00e+00 | (ST/SF)/(v/c)=0.000
+Diam a=1.0um   T=1000K | g_EH=1.538e-09/s | Q_pr=2.139 | Q_abs=0.000 | k_T=  N/A  | p_drag=4.95e-09Pa | p_NG=0.00e+00Pa | pNG/pd=0.000 | SNR_F=2.86e-02 | SNR_T=0.00e+00 | (ST/SF)/(v/c)=0.000
+Diam a=2.0um   T=1000K | g_EH=5.963e-10/s | Q_pr=1.659 | Q_abs=0.000 | k_T=  N/A  | p_drag=3.84e-09Pa | p_NG=0.00e+00Pa | pNG/pd=0.000 | SNR_F=5.04e-02 | SNR_T=0.00e+00 | (ST/SF)/(v/c)=0.000
+Diam a=5.0um   T=1000K | g_EH=1.670e-10/s | Q_pr=1.161 | Q_abs=0.000 | k_T=  N/A  | p_drag=2.69e-09Pa | p_NG=0.00e+00Pa | pNG/pd=0.000 | SNR_F=1.05e-01 | SNR_T=0.00e+00 | (ST/SF)/(v/c)=0.000
 
 Macroscopic blackbody sphere (a=10 um, rho=2000 kg/m^3, v=1 m/s, tau=1 s):
-  BB a=10um T= 300K | g_EH=1.022e-12/s | p_drag=1.03e-11Pa | p_NG=2.86e-11Pa | SNR_F=3.22e-02 | SNR_T=6.19e-11
-  BB a=10um T=1000K | g_EH=1.262e-10/s | p_drag=2.32e-09Pa | p_NG=6.45e-09Pa | SNR_F=1.96e-01 | SNR_T=3.77e-10
-  BB a=10um T=2500K | g_EH=4.929e-09/s | p_drag=1.43e-07Pa | p_NG=3.98e-07Pa | SNR_F=7.73e-01 | SNR_T=1.49e-09
+  BB a=10um T= 300K | g_EH=1.022e-12/s | p_drag=1.03e-11Pa | p_NG=2.86e-11Pa | pNG/pd=2.785 | SNR_F=3.22e-02 | SNR_T=6.19e-11 | (ST/SF)/(v/c)=0.577
+  BB a=10um T=1000K | g_EH=1.262e-10/s | p_drag=2.32e-09Pa | p_NG=6.45e-09Pa | pNG/pd=2.785 | SNR_F=1.96e-01 | SNR_T=3.77e-10 | (ST/SF)/(v/c)=0.577
+  BB a=10um T=2500K | g_EH=4.929e-09/s | p_drag=1.43e-07Pa | p_NG=3.98e-07Pa | pNG/pd=2.785 | SNR_F=7.73e-01 | SNR_T=1.49e-09 | (ST/SF)/(v/c)=0.577
+
+Revision-2 audit checks:
+  ED ceilings at T=300K, v=1m/s, tau=1s: sup(SNR_F_ED)=2.1392e-02, sup(SNR_T_ED)=9.9680e-12
+  SiC 0.1um 300K (f_ED=0.9976, f_abs=0.9959): SNR_T/SNR_F = 0.4531*(v/c) (3.24x ceiling ratio), p_NG/p_drag = 2.1814
+  Au  0.1um 300K (f_abs=0.9753): SNR_T/SNR_F = 0.5930*(v/c), p_NG/p_drag = 2.8252
 
 Temperature scaling (300 K -> 1000 K):
   SiC  a=1.0um: 322.9x increase (effective T^4.80)
@@ -181,5 +192,5 @@ Temperature scaling (300 K -> 1000 K):
   Reference v=1 m/s: tau(SNR=5)=8.45 hr, p_crit(H2)=4.970e-09 Pa, dp_sig/dp_SQL=5.06e+07
 
 ==============================================================================
-ALL ASSERTIONS PASSED in 31.87 s.
+ALL ASSERTIONS PASSED in 32.01 s.
 ==============================================================================

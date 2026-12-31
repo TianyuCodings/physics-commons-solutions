@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Verification script for Physics Commons PC-005240 (revised submission):
+Verification script for Physics Commons PC-005240 (revision round 2):
 Model-conditional equilibrium bilayer XY + Maxwell-London estimates,
 direct comparison with Dubroka et al. (arXiv:1009.2925), sensitivity checks
 (UV cutoff, compressibility, -1sigma lambda_a, CuO-chain anisotropy, and
@@ -45,8 +45,13 @@ def run_module_a():
     # Published parameters from opened sources:
     # - arXiv:2505.03358 (YBCOpumped_v3.tex): omega_p1/(2pi) = 14.2 THz,
     #   omega_p2/(2pi) = 0.9 THz, Omega_d/(2pi) = 3.0 THz.
-    # - arXiv:2410.12919 (PRX_v4_unmarked.tex, Appendix 2): d1 = 4 A, d2 = 8 A, D = 12 A,
-    #   omega_J/(2pi) = 14 THz, chi_d = -beta/3, |chi_d| = 1e-5 => beta = 3e-5.
+    # - arXiv:2410.12919 (PRX_v4_unmarked.tex): d1 = 4 A, d2 = 8 A, D = 12 A,
+    #   omega_J/(2pi) = 14 THz; text below Eq. (2) defines c as the speed of light
+    #   in the material (c = c0 / sqrt(eps_inf)). Uses beta ~ 1e-5 in Sec. 3
+    #   estimate, Methods, Appendix 1, Sec. 6.1, and single-bilayer simulations
+    #   (which with chi_d = -beta/3 gives |chi_d| = 3.33e-6), while also quoting
+    #   |chi_d| ~ 1e-5 (Sec. 1, Fig. 1(b), multi-bilayer Fig. 5, Figs. A.2-A.3) and
+    #   giving beta = 3e-5 in Appendix 2.
     # - arXiv:1308.3204 (Hu et al.): eps_inf = 4.5, sigma_1c = 14-30 S/cm (60-300 K).
     # - arXiv:2309.04531 (Homann et al. SM Table I): eps_inf = 4, d_ab = 15 A,
     #   d_s = 4 A, d_w = 8 A, mu = 0.01 meV, g = 5.0 meV A^3, t_ab = 0.57 meV,
@@ -159,36 +164,113 @@ def run_module_a():
               f"Jp*(20A,a_s=0)={pr_a0['Jp_xi20']:.4f}, Jp*(20A,a_s=2)={pr_a2['Jp_xi20']:.4f} | "
               f"T_BKT^1L={t1l:5.1f} K, T_BKT^bil < {tbil_ub:5.1f} K | |chi_cf(0)|={abs(pr_a0['chi_cf0']):.2e}")
 
-    # Audit of 2410.12919 Appendix 2: |chi_d| = 10^-5, beta = 3e-5 within bilayer London formula
-    chi_claim = 1.0e-5
-    lam_req_4A_nm = (4.0e-10 / (2.0 * math.sqrt(chi_claim))) * 1e9
-    lam_req_33A_nm = (3.3e-10 / (2.0 * math.sqrt(chi_claim))) * 1e9
-    J0_req_4A_K = london_props(lam_req_4A_nm, 4.0, 12.0, 0.0)["J0_K"]
-    J0_req_33A_K = london_props(lam_req_33A_nm, 3.3, 11.7, 0.0)["J0_K"]
-
+    # Audit of arXiv:2410.12919 for BOTH parameter assignments appearing in that paper:
+    #   (1) beta = 1e-5 (used in Sec. 3 estimate, Methods, Appendix 1, Sec. 6.1, and
+    #       single-bilayer simulations; with chi_d = -beta/3, |chi_d| = 3.333e-6);
+    #   (2) |chi_d| = 1e-5 and Appendix 2 beta = 3e-5 (quoted in Sec. 1, Fig. 1(b),
+    #       multi-bilayer Fig. 5 / Figs. A.2-A.3, and Appendix 2).
+    # Note: text below Eq. (2) of arXiv:2410.12919 defines c as the speed of light in
+    # the material (c = c0 / sqrt(eps_inf)), so sqrt(eps_inf) is included in c.
     p_cryst = results_a["YBCO_6.52 (lam_a=202nm, cryst 3.3/11.7A, a_s=0)"]
+    p_chain = results_a["YBCO_6.52 (chain lam_b=140nm, model 4/12A, a_s=0)"]
     p_hom = results_a["YBCO_6.45-6.5 (Homann lam=323.8nm, 4/12A, a_s=0)"]
-    ratio_ref = chi_claim / abs(p_ref["chi_cf0"])
-    ratio_cryst = chi_claim / abs(p_cryst["chi_cf0"])
-    ratio_hom = chi_claim / abs(p_hom["chi_cf0"])
+    p_opt = results_a["YBCO_6.995(lam_a=103nm, model 4/12A, a_s=0)"]
+    p_ref_a2 = results_a["YBCO_6.52 (lam_a=202nm, model 4/12A, a_s=2)"]
 
-    # 2410.12919 lambda = sqrt(beta/(1+beta)) * c0 / omega_J (at 14.0 THz and 14.2 THz):
-    lam_s_140_nm = math.sqrt(3e-5 / (1.0 + 3e-5)) * C0 / (2.0 * math.pi * 14.0e12) * 1e9
-    lam_s_142_nm = math.sqrt(3e-5 / (1.0 + 3e-5)) * C0 / w_p1 * 1e9
-    print(f"\nConsistency audit of arXiv:2410.12919 Appendix 2 (|chi_d| = 1e-5, beta = 3e-5):")
-    print(f"  Within bilayer London formula chi_d = -d1^2/(4*lam^2):")
-    print(f"    d1=4.0 A requires lambda_ab(0) <= {lam_req_4A_nm:.2f} nm -> J0 >= {J0_req_4A_K:.1f} K (T_BKT^1L >= {c_1L*J0_req_4A_K:.1f} K)")
-    print(f"    d1=3.3 A requires lambda_ab(0) <= {lam_req_33A_nm:.2f} nm -> J0 >= {J0_req_33A_K:.1f} K (T_BKT^1L >= {c_1L*J0_req_33A_K:.1f} K)")
-    print(f"  Discrepancy factor vs measured T->0 lambda: {ratio_ref:.1f}x (YBCO_6.52 model 4/12A), "
-          f"{ratio_cryst:.1f}x (YBCO_6.52 cryst 3.3/11.7A), {ratio_hom:.1f}x (Homann YBCO_6.45-6.5)")
-    print(f"  2410.12919 vacuum-c0 beta=3e-5 lambda_s = {lam_s_140_nm:.2f} nm (w_J=14.0 THz; 20*lam_s={20*lam_s_140_nm:.0f} nm) "
-          f"or {lam_s_142_nm:.2f} nm (w_p1=14.2 THz) vs London ell_J = "
-          f"{p_ref['ell_J_nm']:.2f} nm (a_s=0) / {results_a['YBCO_6.52 (lam_a=202nm, model 4/12A, a_s=2)']['ell_J_nm']:.2f} nm (a_s=2)")
+    beta_main = 1.0e-5
+    chi_main = beta_main / 3.0   # 3.333e-6 via chi_d = -beta/3
+    beta_app2 = 3.0e-5
+    chi_app2 = 1.0e-5
+
+    print("\nConsistency audit of arXiv:2410.12919 for BOTH beta = 1e-5 (|chi_d| = 3.33e-6) "
+          "and Appendix 2 beta = 3e-5 (|chi_d| = 1e-5):")
+
+    audit_ratios = {}
+    for tag, b_tgt, c_tgt in [
+        ("main/Methods/1-bilayer: beta = 1e-5 (|chi_d| = 3.33e-6)", beta_main, chi_main),
+        ("Sec.1/multi-bilayer/App.2: beta = 3e-5 (|chi_d| = 1e-5)", beta_app2, chi_app2),
+    ]:
+        # Required lambda_ab(0) and J0 within bilayer London formula:
+        # For d1/D = 1/3 (4/12 A), beta = d1*D/(4*lam^2) and |chi_d| = d1^2/(4*lam^2) give identical lam_req.
+        # For crystallographic 3.3/11.7 A (d1/D = 0.2821 != 1/3), compute both beta-matched and |chi_d|-matched lam_req.
+        lam_req_4A = math.sqrt((4.0e-10 * 12.0e-10) / (4.0 * b_tgt)) * 1e9
+        J0_req_4A = london_props(lam_req_4A, 4.0, 12.0, 0.0)["J0_K"]
+        lam_req_33A_beta = math.sqrt((3.3e-10 * 11.7e-10) / (4.0 * b_tgt)) * 1e9
+        J0_req_33A_beta = london_props(lam_req_33A_beta, 3.3, 11.7, 0.0)["J0_K"]
+        lam_req_33A_chi = (3.3e-10 / (2.0 * math.sqrt(c_tgt))) * 1e9
+        J0_req_33A_chi = london_props(lam_req_33A_chi, 3.3, 11.7, 0.0)["J0_K"]
+
+        r_ref_b = b_tgt / p_ref["beta0"]
+        r_ref_c = c_tgt / abs(p_ref["chi_cf0"])
+        r_cryst_b = b_tgt / p_cryst["beta0"]
+        r_cryst_c = c_tgt / abs(p_cryst["chi_cf0"])
+        r_chain_b = b_tgt / p_chain["beta0"]
+        r_hom_b = b_tgt / p_hom["beta0"]
+        r_hom_c = c_tgt / abs(p_hom["chi_cf0"])
+        r_opt_b = b_tgt / p_opt["beta0"]
+
+        audit_ratios[b_tgt] = {
+            "lam_req_4A": lam_req_4A, "J0_req_4A": J0_req_4A,
+            "lam_req_33A_beta": lam_req_33A_beta, "J0_req_33A_beta": J0_req_33A_beta,
+            "lam_req_33A_chi": lam_req_33A_chi, "J0_req_33A_chi": J0_req_33A_chi,
+            "r_ref_b": r_ref_b, "r_ref_c": r_ref_c,
+            "r_cryst_b": r_cryst_b, "r_cryst_c": r_cryst_c,
+            "r_chain_b": r_chain_b, "r_hom_b": r_hom_b, "r_hom_c": r_hom_c, "r_opt_b": r_opt_b,
+        }
+        print(f"  [{tag}]")
+        print(f"    Required lam_ab(0) (4/12 A): <= {lam_req_4A:.2f} nm -> J0 >= {J0_req_4A:.1f} K "
+              f"(T_BKT^1L >= {c_1L*J0_req_4A:.1f} K)")
+        print(f"    Required lam_ab(0) (3.3/11.7 A): <= {lam_req_33A_beta:.2f} nm (for beta, J0 >= {J0_req_33A_beta:.1f} K) "
+              f"or <= {lam_req_33A_chi:.2f} nm (for |chi_d|, J0 >= {J0_req_33A_chi:.1f} K)")
+        print(f"    Discrepancy vs T=0 London value:")
+        print(f"      YBCO_6.52 (202 nm, 4/12 A):     {r_ref_b:.2f}x (identical in beta & |chi_d|)")
+        print(f"      YBCO_6.52 (202 nm, 3.3/11.7 A): {r_cryst_b:.2f}x (in beta) / {r_cryst_c:.2f}x (in |chi_d|)")
+        print(f"      Homann YBCO_6.45-6.5 (323.8 nm): {r_hom_b:.2f}x (identical in beta & |chi_d|)")
+        print(f"      YBCO_6.52 chain (140 nm, 4/12): {r_chain_b:.2f}x | Optimal YBCO_6.995 (103 nm, 4/12): {r_opt_b:.2f}x")
+
+    # Screening length lambda = sqrt(beta/(1+beta)) * c / omega_J evaluated with
+    # arXiv:2410.12919's definition of c as the speed of light in the material
+    # (text below Eq. (2): c = c0 / sqrt(eps_inf)).
+    c_mat_45 = C0 / math.sqrt(eps_inf)
+    c_mat_n3 = C0 / 3.0
+    w_J_140 = 2.0 * math.pi * 14.0e12
+    lam_b1_140_e45 = math.sqrt(beta_main / (1.0 + beta_main)) * c_mat_45 / w_J_140 * 1e9
+    lam_b3_140_e45 = math.sqrt(beta_app2 / (1.0 + beta_app2)) * c_mat_45 / w_J_140 * 1e9
+    lam_b1_142_e45 = math.sqrt(beta_main / (1.0 + beta_main)) * c_mat_45 / w_p1 * 1e9
+    lam_b3_142_e45 = math.sqrt(beta_app2 / (1.0 + beta_app2)) * c_mat_45 / w_p1 * 1e9
+    lam_b1_140_n3 = math.sqrt(beta_main / (1.0 + beta_main)) * c_mat_n3 / w_J_140 * 1e9
+    lam_b3_140_n3 = math.sqrt(beta_app2 / (1.0 + beta_app2)) * c_mat_n3 / w_J_140 * 1e9
+
+    print(f"\n  In-material screening length lambda = sqrt(beta/(1+beta)) * c / omega_J "
+          f"(c = c0 / sqrt(eps_inf) per text below Eq. (2) of arXiv:2410.12919):")
+    print(f"    With eps_inf = 4.5 (c = c0/sqrt(4.5)), omega_J/2pi = 14.0 THz: "
+          f"lambda = {lam_b1_140_e45:.2f} nm (beta=1e-5) / {lam_b3_140_e45:.2f} nm (beta=3e-5)")
+    print(f"    With eps_inf = 4.5 (c = c0/sqrt(4.5)), omega_p1/2pi = 14.2 THz: "
+          f"lambda = {lam_b1_142_e45:.2f} nm (beta=1e-5) / {lam_b3_142_e45:.2f} nm (beta=3e-5)")
+    print(f"    With n = 3 (Sec. 5 THz index), omega_J/2pi = 14.0 THz:          "
+          f"lambda = {lam_b1_140_n3:.2f} nm (beta=1e-5) / {lam_b3_140_n3:.2f} nm (beta=3e-5)")
+    print(f"    Compare homogeneous bilayer London ell_J (YBCO_6.52, lam_a=202 nm, eps_inf=4.5, 14.2 THz): "
+          f"{p_ref['ell_J_nm']:.2f} nm (4/12 A, a_s=0) / {p_cryst['ell_J_nm']:.2f} nm (3.3/11.7 A, a_s=0) / "
+          f"{p_ref_a2['ell_J_nm']:.2f} nm (4/12 A, a_s=2)")
 
     assert abs(p_ref["J0_K"] - 91.80) < 0.05
     assert c_2L_inf * p_ref["J0_K"] < 164.0 < 180.0
-    assert ratio_ref > 10.0 and ratio_cryst > 14.0 and ratio_hom > 25.0
-    assert lam_req_4A_nm < 64.0 and J0_req_4A_K > 930.0
+    # Assertions for beta = 1e-5 (|chi_d| = 3.33e-6):
+    assert abs(audit_ratios[beta_main]["r_ref_b"] - 3.40) < 0.05
+    assert abs(audit_ratios[beta_main]["r_cryst_b"] - 4.23) < 0.05
+    assert abs(audit_ratios[beta_main]["r_cryst_c"] - 5.00) < 0.05
+    assert abs(audit_ratios[beta_main]["r_hom_b"] - 8.74) < 0.05
+    assert abs(audit_ratios[beta_main]["lam_req_4A"] - 109.54) < 0.05
+    # Assertions for beta = 3e-5 (|chi_d| = 1e-5):
+    assert abs(audit_ratios[beta_app2]["r_ref_b"] - 10.20) < 0.05
+    assert abs(audit_ratios[beta_app2]["r_cryst_b"] - 12.68) < 0.05
+    assert abs(audit_ratios[beta_app2]["r_cryst_c"] - 14.99) < 0.05
+    assert abs(audit_ratios[beta_app2]["r_hom_b"] - 26.22) < 0.05
+    assert abs(audit_ratios[beta_app2]["lam_req_4A"] - 63.25) < 0.05
+    assert audit_ratios[beta_app2]["J0_req_4A"] > 930.0
+    # Assertions for in-material screening lengths:
+    assert abs(lam_b1_140_e45 - 5.08) < 0.02
+    assert abs(lam_b3_140_e45 - 8.80) < 0.02
     return results_a
 
 
@@ -412,7 +494,7 @@ def run_bilayer_pbc_mc(L, Tstar, Jp, Jx=1.0, Jy=1.0, n_therm=400, n_meas=2000, n
 def run_bilayer_obc_mc(L, Tstar, Jp, alpha_B=0.04, n_therm=500, n_meas=2500, n_blocks=10, seed=777):
     """
     Open-boundary-in-x, periodic-in-y static screening benchmark matching
-    arXiv:2609.16137 Eq. (eq:Kminus) and SM Magnetic probing protocol (Fig. S6a).
+    arXiv:2609.16137 Eq. (7) / SM Eq. (S15) and SM Magnetic probing protocol (Fig. S6a).
     Peierls phases: A_1x* = +alpha_B, A_2x* = -alpha_B.
     """
     rng = np.random.default_rng(seed)

@@ -1,145 +1,229 @@
 =========================================================================
-1. AUDIT OF SULCANESE+2024 EXTRAPOLATION & SIZE-SELECTION BIAS
+1. AUDIT OF SULCANESE+2024 RECIPE & DIRECT MAGELLAN EXPOSURE INVERSION
 =========================================================================
-Exact Sulcanese+2024 decomposition (42/yr x V_obs):
+Sulcanese+2024 arithmetic decomposition (42/yr x single-event V_obs):
   Sif Mons  (30 km^2, h=3-20 m): V = [0.090, 0.600] km^3 -> [3.78, 25.2] km^3/yr
   Niobe Pl. (45 km^2, h=3-20 m): V = [0.135, 0.900] km^3 -> [5.67, 37.8] km^3/yr
 
-Papale (2018) Smithsonian GVP MLE catalog:
-  Total rate = 40.530 yr^-1 | VEI 0-2 (<0.01 km^3): 87.20% | VEI 3: 11.24% | VEI >=4 (>=0.1 km^3): 1.559%
-  VEI <= 5 (Vmax=    10 km^3): GVP flux=0.493, 42/yr-scaled=0.511 km^3/yr, E[V]=0.0122 km^3 | Sulc inflation = 7.40x - 74.0x
-  VEI <= 6 (Vmax=   100 km^3): GVP flux=0.857, 42/yr-scaled=0.888 km^3/yr, E[V]=0.0211 km^3 | Sulc inflation = 4.26x - 42.6x
-  VEI <= 7 (Vmax=  1000 km^3): GVP flux=0.950, 42/yr-scaled=0.984 km^3/yr, E[V]=0.0234 km^3 | Sulc inflation = 3.84x - 38.4x
-  VEI <= 8 (Vmax= 10000 km^3): GVP flux=0.983, 42/yr-scaled=1.019 km^3/yr, E[V]=0.0243 km^3 | Sulc inflation = 3.71x - 37.1x
-  Malmquist bias identity check (alpha=1.95, Vmax=100, Vdet=0.09): E[V|V>=Vdet]/E[V] = B_det/S = 380.3x (S=0.0016, B_det=0.593)
-  Malmquist bias identity check (alpha=1.7, Vmax=100, Vdet=0.09): E[V|V>=Vdet]/E[V] = B_det/S = 105.1x (S=0.0085, B_det=0.892)
-  Malmquist bias identity check (alpha=1.6, Vmax=1000, Vdet=0.09): E[V|V>=Vdet]/E[V] = B_det/S = 58.1x (S=0.0168, B_det=0.977)
+Conditional internal-consistency check (if Venus had Earth-like GVP size distribution, Papale 2018):
+  GVP total rate = 40.530 yr^-1 | VEI 0-2 (<0.01 km^3): 87.20% | VEI 3: 11.24% | VEI >=4 (>=0.1 km^3): 1.559%
+  VEI <= 5 (Vmax=    10 km^3): Earth GVP flux=0.493, 42/yr-scaled=0.511 km^3/yr, E[V]=0.0122 km^3
+  VEI <= 6 (Vmax=   100 km^3): Earth GVP flux=0.857, 42/yr-scaled=0.888 km^3/yr, E[V]=0.0211 km^3
+  VEI <= 7 (Vmax=  1000 km^3): Earth GVP flux=0.950, 42/yr-scaled=0.984 km^3/yr, E[V]=0.0234 km^3
+  VEI <= 8 (Vmax= 10000 km^3): Earth GVP flux=0.983, 42/yr-scaled=1.019 km^3/yr, E[V]=0.0243 km^3
+  Algebraic Malmquist identity (alpha=1.95, Vmax=100, Vdet=0.09): B_sel = B_det/S = 380.3x (S=0.0016, B_det=0.593)
+  Algebraic Malmquist identity (alpha=1.7, Vmax=100, Vdet=0.09): B_sel = B_det/S = 105.1x (S=0.0085, B_det=0.892)
+  Algebraic Malmquist identity (alpha=1.6, Vmax=1000, Vdet=0.09): B_sel = B_det/S = 58.1x (S=0.0168, B_det=0.977)
 
-Magellan C1-C3 exposure E_mgn = 0.2133 planet-yr, GVP S(V>=0.09 km^3) = 0.0171:
+Expected detections inside E_Mgn = 0.2133 planet-yr under Earth-GVP S(V>=0.09) = 0.0171:
   van Zelst all (42/yr)           : mu_exp = 0.1531 events, P(K>=2) = 1.059%
   van Zelst intraplate (12/yr)    : mu_exp = 0.0437 events, P(K>=2) = 0.093%
   Byrne & Krishnamoorthy (120/yr) : mu_exp = 0.4374 events, P(K>=2) = 7.184%
 
-Exposure-based Poisson inversion (k events in E_mgn = 0.2133 planet-yr):
+Direct Magellan exposure-based Poisson inversion (k events in E_Mgn = 0.2133 planet-yr):
   k=0: lambda_det MLE =  0.00/yr, 95% Garwood CI = [ 0.00, 17.29]/yr, 95% 1-sided UL = 14.04/yr
   k=1: lambda_det MLE =  4.69/yr, 95% Garwood CI = [ 0.12, 26.12]/yr, 95% 1-sided UL = 22.24/yr
   k=2: lambda_det MLE =  9.38/yr, 95% Garwood CI = [ 1.14, 33.87]/yr, 95% 1-sided UL = 29.51/yr
-  Direct detected flux (k=2, without sub-threshold correction): h=3 m -> 1.05 km^3/yr; h=20 m -> 7.03 km^3/yr
-  Ratio Sulcanese(42/yr) / Exposure-based(9.38/yr) = 4.48x
+  Direct detected flux (k=2, V>=0.09 km^3 only): h=3 m -> 1.05 km^3/yr; h=20 m -> 7.03 km^3/yr
+  Sub-threshold bias-corrected direct flux (divided by B_det):
+    alpha=1.95, Vmax=100 (B_det=0.593): [1.78, 11.86] km^3/yr
+    alpha=1.70, Vmax=100 (B_det=0.892): [1.18, 7.88] km^3/yr
+  Ratio of Sulcanese rate (42/yr) to direct exposure rate (9.38/yr) = 4.48x
 
 =========================================================================
-2. RADAR VIEWING-GEOMETRY ARTIFACT RESIDUALS (MUHLEMAN & HAGFORS)
+2. RADAR VIEWING-GEOMETRY ARTIFACTS (PUBLISHED SULCANESE+2024/2026 ANGLES)
 =========================================================================
-Verified exact cancellation of Magellan alpha_proc=0.0118 vs 0.0188 in ratios: |diff| = 0.00e+00
-Verified analytical slope derivative at (44->25 deg): sigma-only = +0.1471 dB/deg, w/foreshort = +0.2311 dB/deg
-Spurious C3-vs-C1 brightening on UNCHANGED radar-facing slope s:
-  Magellan C1->C3 (44->25 deg)         : s=2deg: +0.31 (+0.49 w/FS) dB | s=5deg: +0.86 (+1.35 w/FS) dB | s=8deg: +1.53 (+2.40 w/FS) dB | s=10deg: +2.06 (+3.24 w/FS) dB
-  Magellan C1->C3 (42->22 deg)         : s=2deg: +0.39 (+0.61 w/FS) dB | s=5deg: +1.07 (+1.69 w/FS) dB | s=8deg: +1.92 (+3.04 w/FS) dB | s=10deg: +2.59 (+4.14 w/FS) dB
-  Matched VERITAS/EnVision (35->33 deg): s=2deg: +0.03 (+0.05 w/FS) dB | s=5deg: +0.09 (+0.14 w/FS) dB | s=8deg: +0.15 (+0.24 w/FS) dB | s=10deg: +0.21 (+0.32 w/FS) dB
-Spurious brightening from scattering-law mismatch (even at s=0 deg, tracing prior flow boundaries):
-  44->25 deg            : Muhleman(bu=0.03 vs 0.111) = +0.95 dB | (vs bg 0.20) = +1.78 dB | Hagfors smooth(C=200) vs rough(C=12) = +1.37 dB
-  42->22 deg            : Muhleman(bu=0.03 vs 0.111) = +1.14 dB | (vs bg 0.20) = +2.12 dB | Hagfors smooth(C=200) vs rough(C=12) = +1.86 dB
-  35->33 deg (matched)  : Muhleman(bu=0.03 vs 0.111) = +0.10 dB | (vs bg 0.20) = +0.18 dB | Hagfors smooth(C=200) vs rough(C=12) = +0.13 dB
+Processor alpha cancellation: |r_alt - r_proc| = 4.44e-16
+Campbell (1995) +0.5 deg shift on C3/C1 Muhleman norm ratio: Sif -0.044 dB, Niobe -0.072 dB (normalized image shift: +0.044 / +0.072 dB)
+
+Verification against all 60 entries in Sulcanese+2024 Supp. Tables 1-4 (unnormalized Muhleman & Hagfors dB):
+  K2=0.001: s=0 -> Sif +5.07 (pub 5.1), Niobe C3-C1 +7.55 (pub 7.5), |C3-C2| 0.21 (pub 0.2) | s=5deg -> Sif +5.81, Niobe |C3-C2| +5.48 (pub 5.5) dB
+  K2=0.006: s=0 -> Sif +5.02 (pub 5.0), Niobe C3-C1 +7.48 (pub 7.5), |C3-C2| 0.21 (pub 0.2) | s=5deg -> Sif +5.75, Niobe |C3-C2| +5.42 (pub 5.4) dB
+  K2=0.032: s=0 -> Sif +4.80 (pub 4.8), Niobe C3-C1 +7.13 (pub 7.1), |C3-C2| 0.19 (pub 0.2) | s=5deg -> Sif +5.47, Niobe |C3-C2| +5.09 (pub 5.1) dB
+  K2=0.178: s=0 -> Sif +3.80 (pub 3.8), Niobe C3-C1 +5.55 (pub 5.5), |C3-C2| 0.14 (pub 0.1) | s=5deg -> Sif +4.22, Niobe |C3-C2| +3.75 (pub 3.7) dB
+  K2=1.000: s=0 -> Sif +1.25 (pub 1.2), Niobe C3-C1 +1.84 (pub 1.8), |C3-C2| 0.05 (pub 0.0) | s=5deg -> Sif +1.40, Niobe |C3-C2| +1.23 (pub 1.2) dB
+  Verified all 30 Muhleman + 30 Hagfors = 60 entries in Sulcanese+2024 Supp. Tables 1-4 to <= 0.11 dB.
+
+Analytical slope sensitivity d(delta_sigma^0)/ds at s=0 (verified vs finite diff < 1e-8):
+  Sif Mons C1->C3 (44.8->30.6 deg): d/ds = +0.0888 (+0.1406 w/FS) dB/deg | s=1.31deg: +0.12 (+0.19 w/FS) | s=5deg: +0.52 (+0.81 w/FS) | s=8deg: +0.91 (+1.43 w/FS)
+  Niobe Pl C1->C3 (44.8->25.3 deg): d/ds = +0.1464 (+0.2305 w/FS) dB/deg | s=1.31deg: +0.20 (+0.31 w/FS) | s=5deg: +0.86 (+1.35 w/FS) | s=8deg: +1.52 (+2.39 w/FS)
+  Matched SAR     (35.0->33.0 deg): d/ds = +0.0151 (+0.0236 w/FS) dB/deg | s=1.31deg: +0.02 (+0.03 w/FS) | s=5deg: +0.09 (+0.14 w/FS) | s=8deg: +0.15 (+0.24 w/FS)
+
+Flat-terrain (s=0) K2 & Hagfors+diffuse residuals after Magellan Muhleman (K2_0=0.111) normalization:
+  Sif Mons  (44.8->30.6): K2=0.032..0.001 vs 0.111 = +0.59..+0.85 dB | rough bg(K2=0.40..1.00) = -1.46..-2.96 dB | rel contrast = +2.05..+3.81 dB | Hagfors+diff = +0.71 dB
+  Niobe Pl  (44.8->25.3): K2=0.032..0.001 vs 0.111 = +0.93..+1.35 dB | rough bg(K2=0.40..1.00) = -2.21..-4.36 dB | rel contrast = +3.14..+5.72 dB | Hagfors+diff = +1.34 dB
+  Matched   (35.0->33.0): K2=0.032..0.001 vs 0.111 = +0.09..+0.14 dB | rough bg(K2=0.40..1.00) = -0.23..-0.45 dB | rel contrast = +0.32..+0.58 dB | Hagfors+diff = +0.13 dB
+  Niobe opposite-look C2(24.9 R)->C3(25.3 L) at s=5 deg W-facing: Muhleman K2=0.111..0.001 = +4.11..+5.21 dB (foreshort adds +1.64 dB)
 
 =========================================================================
-3. INDEPENDENT PLANETARY BOUNDS ON PRESENT EXTRUSION RATE
+3. CONDUCTIVE VS. ADVECTIVE HEAT FLOW & EPS_ERUPT-DEPENDENT ENERGY BUDGET
 =========================================================================
-Magma cooling enthalpy: q_V = 3.654 GJ/m^3 -> P_1 = 0.1158 TW per (km^3/yr)
-Mass-flux conversion: 1 km^3/yr = 2.90e+12-3.00e+12 kg/yr = 9.19e+04-9.51e+04 kg/s
-  Ruiz+26 nominal 14.4 TW (Q_bg=0 absolute)   : V_mag <= 124.3 | eps=0.20: <= 24.87 | eps=0.064: <= 7.96 km^3/yr
-  Ruiz+26 ceiling 16.1 TW (Q_bg=0 absolute)   : V_mag <= 139.0 | eps=0.20: <= 27.81 | eps=0.064: <= 8.90 km^3/yr
-  Ruiz+26 14.4 TW minus 11 mW/m^2 quiet lid   : V_mag <=  80.3 | eps=0.20: <= 16.06 | eps=0.064: <= 5.14 km^3/yr
-  Ruiz+26 16.1 TW minus 11 mW/m^2 quiet lid   : V_mag <=  95.0 | eps=0.20: <= 19.00 | eps=0.064: <= 6.08 km^3/yr
-  Ruiz+26 14.4 TW minus 10.7 TW linear cond   : V_mag <=  32.0 | eps=0.20: <=  6.39 | eps=0.064: <= 2.04 km^3/yr
+Magmatic enthalpy conversions:
+  Extrusive cooling (dT=710 K + L_melt): q_V = 3.654 GJ/m^3 -> P_1 = 0.1158 TW/(km^3/yr)
+  Crustal intrusive (dT=350 K + L_melt): q_V = 2.288 GJ/m^3 -> P_1,intr = 0.0725 TW/(km^3/yr) (62.6% of P_1)
+  Sensible only     (dT=710 K, no L)   : q_V = 2.694 GJ/m^3 -> P_1,sens = 0.0854 TW/(km^3/yr)
+  Direct advective power of 25.2-37.8 km^3/yr (extrusive only): Q_extr = 2.92-4.38 TW (vs Q_rad = 11-16 TW)
+  Mass-flux conversion: 1 km^3/yr = 2.90e+12-3.00e+12 kg/yr = 9.19e+04-9.51e+04 kg/s
 
-Crater-retention equilibrium resurfacing (A_V = 4.6023e+08 km^2):
-  [h=0.5 km, tau=1000 Myr] = 0.230 | [1.0 km, 500 Myr] = 0.920 | [2.0 km, 240 Myr] = 3.835 km^3/yr
-Tian+2023 (arXiv:2302.10821) Table 2:
-  Flagship E20P03Pl = 1.59 km^3/yr | All non-overturn age-matching = [0.94, 5.35] km^3/yr
-  All too-young (<90 Myr) models have extrusion >= 16.66 km^3/yr
-Garcia+2026 H2O fractional-melting enrichment: F_UM=0.002 (Type II) -> 90.7x vs F_UM=0.16 (Type I) -> 6.25x
-  H2O replenishment lower bound (at 1 wt% exsolved): ion escape (1e25 H+/s) -> 1.57e-04 km^3/yr; Garcia diffusion-limited (4.5e11 mol/yr) -> 0.270 km^3/yr
+1D steady heat-pipe conductive suppression (D_L = 40.5 km, kappa = 1e-6 m^2/s):
+  R=  1.0 km^3/yr: v= 0.07 pm/s, Pe=0.0028, F_cond/F_cond0=0.9986, Q_extr= 0.12 TW
+  R=  3.8 km^3/yr: v= 0.26 pm/s, Pe=0.0105, F_cond/F_cond0=0.9947, Q_extr= 0.44 TW
+  R= 25.2 km^3/yr: v= 1.74 pm/s, Pe=0.0703, F_cond/F_cond0=0.9653, Q_extr= 2.92 TW
+  R= 37.8 km^3/yr: v= 2.60 pm/s, Pe=0.1054, F_cond/F_cond0=0.9482, Q_extr= 4.38 TW
+  R=100.0 km^3/yr: v= 6.89 pm/s, Pe=0.2789, F_cond/F_cond0=0.8670, Q_extr=11.58 TW
+  R=200.0 km^3/yr: v=13.77 pm/s, Pe=0.5577, F_cond/F_cond0=0.7469, Q_extr=23.16 TW
+
+Steady-state energy-budget ceilings vs. eruption efficiency eps_erupt (NOT model-independent):
+  eps   | Q_mag(25.2-37.8) | Intrusive-cond cap [9.3..11.0 TW] (full P1 .. crustal P1_intr) | Rad cap(11-16 TW) | Earth-34 TW
+  0.050 |  58.4 -  87.5 TW |   4.2..  5.0 (crustal:   8.0)          |   4.7 -   6.9 km^3/yr |  14.7 km^3/yr
+  0.064 |  45.6 -  68.4 TW |   5.5..  6.5 (crustal:  10.4)          |   6.1 -   8.8 km^3/yr |  18.8 km^3/yr
+  0.100 |  29.2 -  43.8 TW |   8.9.. 10.6 (crustal:  16.9)          |   9.5 -  13.8 km^3/yr |  29.4 km^3/yr
+  0.200 |  14.6 -  21.9 TW |  20.1.. 23.7 (crustal:  37.9)          |  19.0 -  27.6 km^3/yr |  58.7 km^3/yr
+  0.300 |   9.7 -  14.6 TW |  34.4.. 40.7 (crustal:  65.0)          |  28.5 -  41.4 km^3/yr |  88.1 km^3/yr
+  0.500 |   5.8 -   8.8 TW |  80.3.. 95.0 (crustal: 151.7)          |  47.5 -  69.1 km^3/yr | 146.8 km^3/yr
+  0.800 |   3.6 -   5.5 TW | 321.2..380.0 (crustal: 606.8)          |  76.0 - 110.5 km^3/yr | 234.9 km^3/yr
+  1.000 |   2.9 -   4.4 TW |   inf..  inf (no T_e cond cap)         |  95.0 - 138.2 km^3/yr | 293.6 km^3/yr
+
+Tian, Tackley & Lourenco (2023, Table 2) conductive vs. extrusive heat & surface age:
+  E20P03Pl   (eps=0.20, age=285 Myr): V_extr=  1.59 km^3/yr -> Q_extr= 0.18 TW vs. Q_cond=20.42 TW (44.37 mW/m^2)
+  E20P03Ol_D (eps=0.20, age= 45 Myr): V_extr=145.85 km^3/yr -> Q_extr=16.89 TW vs. Q_cond= 8.04 TW (17.48 mW/m^2)
+  E80P03Ol   (eps=0.80, age= 65 Myr): V_extr= 88.13 km^3/yr -> Q_extr=10.21 TW vs. Q_cond=16.85 TW (36.62 mW/m^2)
+  E100P03Ol  (eps=1.00, age= 27 Myr): V_extr=217.35 km^3/yr -> Q_extr=25.17 TW vs. Q_cond=22.16 TW (48.16 mW/m^2)
+  Non-overturn age-matching (150-1000 Myr): [0.94, 5.35] km^3/yr (flagship E20P03Pl=1.59)
+  Too-young (<90 Myr) models: V_extr >= 16.66 km^3/yr
+
+Crater-retention resurfacing (A_V = 4.6023e+08 km^2):
+  Steady equilibrium: [0.5 km, 1000 Myr]=0.230 | [1.0 km, 500 Myr]=0.920 | [2.0 km, 240 Myr]=3.835 km^3/yr
+  Implied steady surface age at 25.2-37.8 km^3/yr: h=1 km -> 12.2-18.3 Myr; h=2 km -> 24.4-36.5 Myr (vs. 240-1000 Myr)
+Garcia+2026 H2O fractional-melting enrichment: F_UM=0.002 -> 90.7x vs F_UM=0.16 -> 6.25x
+  H2O replenishment (1 wt% exsolved): ion escape (1e25 H+/s) -> 1.57e-04 km^3/yr; Garcia diffusion-limited (4.5e11 mol/yr) -> 0.270 km^3/yr
 
 =========================================================================
-4. JOINT MULTI-CONSTRAINT BAYESIAN POSTERIOR & GARCIA+2026 REGIME TEST
+4. ASSUMPTION-DEPENDENT BAYESIAN INVERSIONS & FULL SENSITIVITY ANALYSIS
 =========================================================================
-Digitized Garcia+2026 ensemble verification (Table 4: Mean=1.67, SD=1.32, [0.00060, 6.89]):
+Digitized Garcia+2026 ensemble check (Table 5: Mean=1.67, SD=1.32, [0.00060, 6.89]):
   Reconstructed: Mean=1.693, SD=1.400, Range=[0.00060, 6.889] km^3/yr
 
---- Baseline (alpha=1.95, Vmax=100, Arecibo E=5) ---
-  k=0: Med=0.009, 95%CI=[0.0001,  1.13], 95%UL= 0.71 km^3/yr | P(>3.78)= 0.1%, P(>25.2)=0.0000%
-       Garcia Post: I= 52.7%, II+II/III= 46.2%, III= 1.1%, IV=0.1% | BF(Act/Low)=0.268
-  k=1: Med=0.759, 95%CI=[0.0302,  4.18], 95%UL= 3.39 km^3/yr | P(>3.78)= 3.5%, P(>25.2)=0.0000%
-       Garcia Post: I= 94.0%, II+II/III=  0.4%, III= 5.2%, IV=0.4% | BF(Act/Low)=55.7
-  k=2: Med=1.877, 95%CI=[0.2725,  6.28], 95%UL= 5.40 km^3/yr | P(>3.78)=15.5%, P(>25.2)=0.0000%
-       Garcia Post: I= 88.8%, II+II/III=  0.0%, III=10.5%, IV=0.7% | BF(Act/Low)=1.04e+04
+--- 4A. PRIMARY MAGELLAN-ONLY BASELINE (NO ARECIBO, NO THERMAL CAP, NO CRATERING) ---
+  [alpha=1.95, Vmax= 100] c_mgn=0.1759/(km^3/yr):
+    k=0: Freq/Flat 95% UL=17.03 | Jeffreys(R^-1/2) 95% UL=10.92 km^3/yr (prior-cutoff independent)
+    k=1: Log-unif med= 3.94, 95%CI=[0.14, 20.97] | Jeffreys med= 6.73, 95%CI=[0.61, 26.57]
+    k=2: Log-unif med= 9.54, 95%CI=[1.38, 31.67], P(>3.78)=85.6%, P(>25.2)= 6.45% | Jeffreys med=12.37, 95%CI=[2.36, 36.48], P(>25.2)=11.5%
+    Garcia(k=0): I=69.0%, II+II/III=24.4%, III= 6.3%, IV=0.4% | BF(Act/Low)=0.711
+    Garcia(k=1): I=81.4%, II+II/III= 0.1%, III=17.6%, IV=0.9% | BF(Act/Low)=237
+    Garcia(k=2): I=69.7%, II+II/III= 0.0%, III=29.2%, IV=1.2% | BF(Act/Low)=6.66e+04
+  [alpha=1.70, Vmax= 100] c_mgn=0.1250/(km^3/yr):
+    k=0: Freq/Flat 95% UL=23.97 | Jeffreys(R^-1/2) 95% UL=15.37 km^3/yr (prior-cutoff independent)
+    k=1: Log-unif med= 5.55, 95%CI=[0.20, 29.52] | Jeffreys med= 9.47, 95%CI=[0.86, 37.40]
+    k=2: Log-unif med=13.43, 95%CI=[1.94, 44.58], P(>3.78)=91.8%, P(>25.2)=17.79% | Jeffreys med=17.41, 95%CI=[3.33, 51.34], P(>25.2)=27.8%
+    Garcia(k=0): I=69.8%, II+II/III=22.7%, III= 7.1%, IV=0.4% | BF(Act/Low)=0.781
+    Garcia(k=1): I=79.8%, II+II/III= 0.1%, III=19.2%, IV=0.9% | BF(Act/Low)=271
+    Garcia(k=2): I=67.6%, II+II/III= 0.0%, III=31.2%, IV=1.2% | BF(Act/Low)=7.84e+04
+  [alpha=1.95, Vmax=1000] c_mgn=0.1415/(km^3/yr):
+    k=0: Freq/Flat 95% UL=21.17 | Jeffreys(R^-1/2) 95% UL=13.57 km^3/yr (prior-cutoff independent)
+    k=1: Log-unif med= 4.90, 95%CI=[0.18, 26.07] | Jeffreys med= 8.36, 95%CI=[0.76, 33.03]
+    k=2: Log-unif med=11.86, 95%CI=[1.71, 39.38], P(>3.78)=89.9%, P(>25.2)=12.91% | Jeffreys med=15.38, 95%CI=[2.94, 45.35], P(>25.2)=21.1%
+    Garcia(k=0): I=69.5%, II+II/III=23.3%, III= 6.8%, IV=0.4% | BF(Act/Low)=0.757
+    Garcia(k=1): I=80.4%, II+II/III= 0.1%, III=18.7%, IV=0.9% | BF(Act/Low)=259
+    Garcia(k=2): I=68.3%, II+II/III= 0.0%, III=30.5%, IV=1.2% | BF(Act/Low)=7.44e+04
+  [alpha=1.60, Vmax= 100] c_mgn=0.0945/(km^3/yr):
+    k=0: Freq/Flat 95% UL=31.69 | Jeffreys(R^-1/2) 95% UL=20.32 km^3/yr (prior-cutoff independent)
+    k=1: Log-unif med= 7.33, 95%CI=[0.27, 39.02] | Jeffreys med=12.51, 95%CI=[1.14, 49.44]
+    k=2: Log-unif med=17.75, 95%CI=[2.56, 58.93], P(>3.78)=94.9%, P(>25.2)=31.23% | Jeffreys med=23.01, 95%CI=[4.40, 67.86], P(>25.2)=44.5%
+    Garcia(k=0): I=70.2%, II+II/III=21.7%, III= 7.7%, IV=0.4% | BF(Act/Low)=0.828
+    Garcia(k=1): I=78.8%, II+II/III= 0.1%, III=20.2%, IV=0.9% | BF(Act/Low)=293
+    Garcia(k=2): I=66.3%, II+II/III= 0.0%, III=32.5%, IV=1.2% | BF(Act/Low)=8.67e+04
+  [alpha=1.95, Vmax=  10] c_mgn=0.2227/(km^3/yr):
+    k=0: Freq/Flat 95% UL=13.45 | Jeffreys(R^-1/2) 95% UL= 8.63 km^3/yr (prior-cutoff independent)
+    k=1: Log-unif med= 3.11, 95%CI=[0.11, 16.57] | Jeffreys med= 5.31, 95%CI=[0.48, 20.99]
+    k=2: Log-unif med= 7.54, 95%CI=[1.09, 25.02], P(>3.78)=79.4%, P(>25.2)= 2.42% | Jeffreys med= 9.77, 95%CI=[1.87, 28.81], P(>25.2)= 4.7%
+    Garcia(k=0): I=68.1%, II+II/III=26.0%, III= 5.6%, IV=0.3% | BF(Act/Low)=0.654
+    Garcia(k=1): I=82.8%, II+II/III= 0.1%, III=16.3%, IV=0.8% | BF(Act/Low)=211
+    Garcia(k=2): I=71.5%, II+II/III= 0.0%, III=27.4%, IV=1.1% | BF(Act/Low)=5.76e+04
 
---- Baseline + Equilibrium Cratering ---
-  k=0: Med=0.670, 95%CI=[0.1988,  2.07], 95%UL= 1.74 km^3/yr | P(>3.78)= 0.1%, P(>25.2)=0.0000%
-       Garcia Post: I= 98.8%, II+II/III=  0.0%, III= 1.1%, IV=0.0% | BF(Act/Low)=4.11e+06
-  k=1: Med=0.942, 95%CI=[0.2929,  2.80], 95%UL= 2.38 km^3/yr | P(>3.78)= 0.5%, P(>25.2)=0.0000%
-       Garcia Post: I= 97.8%, II+II/III=  0.0%, III= 2.1%, IV=0.1% | BF(Act/Low)=1.65e+08
-  k=2: Med=1.308, 95%CI=[0.4202,  3.67], 95%UL= 3.13 km^3/yr | P(>3.78)= 2.1%, P(>25.2)=0.0000%
-       Garcia Post: I= 96.0%, II+II/III=  0.0%, III= 3.7%, IV=0.3% | BF(Act/Low)=8.11e+09
+--- 4B. ZERO-DETECTION (k=0) PRIOR LOWER-CUTOFF SENSITIVITY (alpha=1.95, Vmax=100) ---
+  Magellan-only k=0, log-uniform R_min=1e-06: median=0.0018, 95% UL=2.12, 97.5%=3.97 km^3/yr
+  Magellan-only k=0, log-uniform R_min=1e-05: median=0.0057, 95% UL=2.53, 97.5%=4.49 km^3/yr
+  Magellan-only k=0, log-uniform R_min=1e-04: median=0.0179, 95% UL=3.05, 97.5%=5.13 km^3/yr
+  Magellan-only k=0, log-uniform R_min=1e-03: median=0.0571, 95% UL=3.75, 97.5%=5.97 km^3/yr
+  Magellan-only k=0, log-uniform R_min=1e-02: median=0.1843, 95% UL=4.78, 97.5%=7.16 km^3/yr
 
---- No-Arecibo Sensitivity (Magellan + Ruiz+26 only) ---
-  k=0: Med=0.012, 95%CI=[0.0001,  2.04], 95%UL= 1.23 km^3/yr | P(>3.78)= 0.7%, P(>25.2)=0.0000%
-       Garcia Post: I= 63.3%, II+II/III= 33.5%, III= 3.0%, IV=0.2% | BF(Act/Low)=0.455
-  k=1: Med=1.425, 95%CI=[0.0556,  7.50], 95%UL= 6.20 km^3/yr | P(>3.78)=16.6%, P(>25.2)=0.0000%
-       Garcia Post: I= 88.4%, II+II/III=  0.2%, III=10.8%, IV=0.6% | BF(Act/Low)=122
-  k=2: Med=3.549, 95%CI=[0.4952, 10.21], 95%UL= 9.01 km^3/yr | P(>3.78)=46.1%, P(>25.2)=0.0000%
-       Garcia Post: I= 79.3%, II+II/III=  0.0%, III=19.7%, IV=1.0% | BF(Act/Low)=2.86e+04
+--- 4C. CONDITIONAL EQUILIBRIUM-CRATERING SENSITIVITY (Magellan-only, alpha=1.95, Vmax=100) ---
+  Cratering lognormal median=0.30 (sigma_ln=0.70, prior-only 95% CI=[0.08, 1.18] km^3/yr):
+    k=0: med=0.29, 95%CI=[0.07,  1.11], 95%UL= 0.90 | P(>3.78)= 0.0%, P(>25.2)=0.000%
+    k=1: med=0.47, 95%CI=[0.12,  1.76], 95%UL= 1.42 | P(>3.78)= 0.1%, P(>25.2)=0.000%
+    k=2: med=0.74, 95%CI=[0.19,  2.72], 95%UL= 2.22 | P(>3.78)= 0.7%, P(>25.2)=0.000%
+  Cratering lognormal median=0.95 (sigma_ln=0.70, prior-only 95% CI=[0.24, 3.75] km^3/yr):
+    k=0: med=0.87, 95%CI=[0.23,  3.16], 95%UL= 2.58 | P(>3.78)= 1.2%, P(>25.2)=0.000%
+    k=1: med=1.36, 95%CI=[0.36,  4.74], 95%UL= 3.90 | P(>3.78)= 5.5%, P(>25.2)=0.000%
+    k=2: med=2.06, 95%CI=[0.57,  6.88], 95%UL= 5.72 | P(>3.78)=16.8%, P(>25.2)=0.001%
+  Cratering lognormal median=3.00 (sigma_ln=0.70, prior-only 95% CI=[0.76, 11.83] km^3/yr):
+    k=0: med=2.38, 95%CI=[0.66,  7.77], 95%UL= 6.48 | P(>3.78)=22.8%, P(>25.2)=0.001%
+    k=1: med=3.49, 95%CI=[1.01, 10.76], 95%UL= 9.07 | P(>3.78)=44.7%, P(>25.2)=0.012%
+    k=2: med=4.96, 95%CI=[1.50, 14.38], 95%UL=12.25 | P(>3.78)=67.8%, P(>25.2)=0.084%
 
---- Basaltic Tail Sensitivity (alpha=1.70, Vmax=100) ---
-  k=0: Med=0.008, 95%CI=[0.0001,  1.06], 95%UL= 0.67 km^3/yr | P(>3.78)= 0.1%, P(>25.2)=0.0000%
-       Garcia Post: I= 51.1%, II+II/III= 47.9%, III= 0.9%, IV=0.1% | BF(Act/Low)=0.25
-  k=1: Med=0.711, 95%CI=[0.0283,  3.92], 95%UL= 3.17 km^3/yr | P(>3.78)= 2.8%, P(>25.2)=0.0000%
-       Garcia Post: I= 94.5%, II+II/III=  0.5%, III= 4.7%, IV=0.3% | BF(Act/Low)=50.4
-  k=2: Med=1.746, 95%CI=[0.2552,  5.92], 95%UL= 5.06 km^3/yr | P(>3.78)=13.0%, P(>25.2)=0.0000%
-       Garcia Post: I= 89.8%, II+II/III=  0.0%, III= 9.6%, IV=0.6% | BF(Act/Low)=9.1e+03
+--- 4D. CONDITIONAL STEADY-STATE INTRUSIVE-CONDUCTION PRIOR SENSITIVITY (Magellan k=2) ---
+  Plutonic-dominated log-unif [0.01, 0.20] (Garcia+26) | med=4.57, 95%CI=[0.62, 14.59] | P(>3.78)=59.2%, P(>25.2)=0.01%
+  Terrestrial range log-unif  [0.05, 0.60] (Crisp 1984) | med=7.23, 95%CI=[1.09, 25.40] | P(>3.78)=78.2%, P(>25.2)=2.59%
+  Full physical uniform       [0.01, 1.00]             | med=8.89, 95%CI=[1.28, 29.76] | P(>3.78)=83.9%, P(>25.2)=5.07%
+  Fixed eps=0.20                                       | med=7.63, 95%CI=[1.20, 19.42] | P(>3.78)=81.5%, P(>25.2)=0.20%
+  Fixed eps=0.50 (Driscoll & Bercovici 2014 nominal)   | med=9.53, 95%CI=[1.38, 31.29] | P(>3.78)=85.6%, P(>25.2)=6.30%
+  Fixed eps=1.00 (pure heat-pipe -> no T_e cond cap)   | med=9.54, 95%CI=[1.38, 31.67] | P(>3.78)=85.6%, P(>25.2)=6.45%
 
---- Basaltic Tail + Equilibrium Cratering ---
-  k=0: Med=0.657, 95%CI=[0.1962,  2.02], 95%UL= 1.70 km^3/yr | P(>3.78)= 0.1%, P(>25.2)=0.0000%
-       Garcia Post: I= 98.9%, II+II/III=  0.0%, III= 1.1%, IV=0.0% | BF(Act/Low)=3.85e+06
-  k=1: Med=0.924, 95%CI=[0.2891,  2.71], 95%UL= 2.30 km^3/yr | P(>3.78)= 0.4%, P(>25.2)=0.0000%
-       Garcia Post: I= 98.0%, II+II/III=  0.0%, III= 1.9%, IV=0.1% | BF(Act/Low)=1.52e+08
-  k=2: Med=1.274, 95%CI=[0.4121,  3.53], 95%UL= 3.03 km^3/yr | P(>3.78)= 1.7%, P(>25.2)=0.0000%
-       Garcia Post: I= 96.3%, II+II/III=  0.0%, III= 3.4%, IV=0.3% | BF(Act/Low)=7.34e+09
+--- 4E. ARECIBO GEOMETRIC COVERAGE AUDIT (Campbell & Campbell 2021, 2022) & HYPOTHETICAL SENSITIVITY ---
+  PDS annulus 15-76 deg: 0.3620 | minus +-450 km (+-4.26 deg) Doppler-eq strip: 0.3371
+  1988-2017 overlap: f_A=0.2664 (29 yr -> potential E=7.73 pl-yr)
+  1988-2020 overlap: f_A=0.3077 (32 yr -> potential E=9.85 pl-yr)
+  NOTE: Per Campbell & Campbell (2021, LPSC #2339), only Sif Mons was visually compared (10x10 km = 100 km^2,
+  Pu'u O'o 4.4 km^3 scale), explicitly NOT establishing rate limits. Below are HYPOTHETICAL what-if sensitivities:
+  Hypothetical full 1988-2017 search, Pu'u O'o scale (E=7.73, V>=4.4 km^3):
+    k_Mgn=0: Freq/Flat 95% UL=9.18, Jeffreys=5.89 | k_Mgn=2 (log-unif): med=5.14, 95%CI=[0.74, 17.08], P(>3.78)=65.1%, P(>25.2)=0.25%
+  Hypothetical previous-submission params (E=5.0, V>=1.0 km^3, unverified):
+    k_Mgn=0: Freq/Flat 95% UL=5.08, Jeffreys=3.26 | k_Mgn=2 (log-unif): med=2.85, 95%CI=[0.41,  9.45], P(>3.78)=34.8%, P(>25.2)=0.00%
 
---- Mega-Flow Sensitivity (alpha=1.95, Vmax=1000) ---
-  k=0: Med=0.009, 95%CI=[0.0001,  1.27], 95%UL= 0.80 km^3/yr | P(>3.78)= 0.2%, P(>25.2)=0.0000%
-       Garcia Post: I= 55.5%, II+II/III= 43.0%, III= 1.4%, IV=0.1% | BF(Act/Low)=0.305
-  k=1: Med=0.865, 95%CI=[0.0345,  4.80], 95%UL= 3.89 km^3/yr | P(>3.78)= 5.4%, P(>25.2)=0.0000%
-       Garcia Post: I= 92.9%, II+II/III=  0.3%, III= 6.3%, IV=0.4% | BF(Act/Low)=67.7
-  k=2: Med=2.169, 95%CI=[0.3087,  7.12], 95%UL= 6.12 km^3/yr | P(>3.78)=21.3%, P(>25.2)=0.0000%
-       Garcia Post: I= 86.7%, II+II/III=  0.0%, III=12.5%, IV=0.8% | BF(Act/Low)=1.34e+04
+--- 4F. REPRODUCING ISSUE #15137 REVIEWER DIAGNOSTICS ON PREVIOUS MODEL (FOR CHANGES.md) ---
+  Previous verify.py hard ceiling: 0.20 * (16.5 - 5.1) / 0.105 = 21.71 km^3/yr (< 25.2 by construction)
+  Previous k=0 95% UL vs R_min: 1e-6 -> 0.50, 1e-4 -> 0.71, 1e-2 -> 1.15 km^3/yr
+  Previous No-Arecibo k=2 P(>3.78) = 46.7%
+  Previous k=2 + cratering (m_cr=0.30): 95% CI = [0.17, 1.85] km^3/yr (med=0.59)
+  Previous k=2 + cratering (m_cr=0.95): 95% CI = [0.42, 3.65] km^3/yr (med=1.31)
+  Previous k=2 + cratering (m_cr=3.00): 95% CI = [0.89, 5.98] km^3/yr (med=2.51)
 
 =========================================================================
 5. PART (ii): MULTI-YEAR OBSERVATION TO KYR-MYR INTERIOR AVERAGE BRIDGE
 =========================================================================
 Reference kyr mean R_true = 1.67 km^3/yr (Vmin = 1e-4 km^3):
-  alpha=1.60, Vmax=  10 | E_conv(CV=0.5)=   6.9 pl-yr | Full E=4: Med/True=0.817, Q95/True=2.30, CV=0.66 (MC 0.66) | Mgn E=0.213: B_det=0.86, P(0)=0.68, Q95/True=4.56
-  alpha=1.60, Vmax= 100 | E_conv(CV=0.5)=  68.7 pl-yr | Full E=4: Med/True=0.282, Q95/True=4.87, CV=2.07 (MC 2.08) | Mgn E=0.213: B_det=0.94, P(0)=0.85, Q95/True=1.71
-  alpha=1.60, Vmax=1000 | E_conv(CV=0.5)= 685.4 pl-yr | Full E=4: Med/True=0.065, Q95/True=2.37, CV=6.55 (MC 6.44) | Mgn E=0.213: B_det=0.98, P(0)=0.94, Q95/True=0.36
-  alpha=1.80, Vmax=  10 | E_conv(CV=0.5)=   4.4 pl-yr | Full E=4: Med/True=0.840, Q95/True=2.07, CV=0.53 (MC 0.53) | Mgn E=0.213: B_det=0.68, P(0)=0.66, Q95/True=3.24
-  alpha=1.80, Vmax= 100 | E_conv(CV=0.5)=  42.6 pl-yr | Full E=4: Med/True=0.501, Q95/True=3.39, CV=1.63 (MC 1.60) | Mgn E=0.213: B_det=0.80, P(0)=0.77, Q95/True=1.98
-  alpha=1.80, Vmax=1000 | E_conv(CV=0.5)= 415.8 pl-yr | Full E=4: Med/True=0.273, Q95/True=2.46, CV=5.10 (MC 5.03) | Mgn E=0.213: B_det=0.88, P(0)=0.85, Q95/True=1.15
-  alpha=1.95, Vmax=  10 | E_conv(CV=0.5)=   2.6 pl-yr | Full E=4: Med/True=0.877, Q95/True=1.87, CV=0.40 (MC 0.40) | Mgn E=0.213: B_det=0.48, P(0)=0.69, Q95/True=2.07
-  alpha=1.95, Vmax= 100 | E_conv(CV=0.5)=  22.9 pl-yr | Full E=4: Med/True=0.685, Q95/True=2.41, CV=1.20 (MC 1.19) | Mgn E=0.213: B_det=0.59, P(0)=0.75, Q95/True=1.67
-  alpha=1.95, Vmax=1000 | E_conv(CV=0.5)= 206.1 pl-yr | Full E=4: Med/True=0.537, Q95/True=2.12, CV=3.59 (MC 3.71) | Mgn E=0.213: B_det=0.67, P(0)=0.79, Q95/True=1.38
+  alpha=1.60, Vmax=  10 | E_conv(CV=0.5)=   6.9 pl-yr | Full E=4: Med/True=0.817, Q95/True=2.30, CV=0.66 (MC 0.66) | Mgn E=0.213: B_det=0.86, P(0)=0.68, Q95/True=4.68
+  alpha=1.60, Vmax= 100 | E_conv(CV=0.5)=  68.7 pl-yr | Full E=4: Med/True=0.283, Q95/True=4.84, CV=2.07 (MC 2.08) | Mgn E=0.213: B_det=0.94, P(0)=0.85, Q95/True=1.67
+  alpha=1.60, Vmax=1000 | E_conv(CV=0.5)= 685.4 pl-yr | Full E=4: Med/True=0.065, Q95/True=2.37, CV=6.55 (MC 6.45) | Mgn E=0.213: B_det=0.98, P(0)=0.94, Q95/True=0.36
+  alpha=1.80, Vmax=  10 | E_conv(CV=0.5)=   4.4 pl-yr | Full E=4: Med/True=0.840, Q95/True=2.06, CV=0.53 (MC 0.53) | Mgn E=0.213: B_det=0.68, P(0)=0.66, Q95/True=3.26
+  alpha=1.80, Vmax= 100 | E_conv(CV=0.5)=  42.6 pl-yr | Full E=4: Med/True=0.502, Q95/True=3.42, CV=1.63 (MC 1.60) | Mgn E=0.213: B_det=0.80, P(0)=0.77, Q95/True=2.00
+  alpha=1.80, Vmax=1000 | E_conv(CV=0.5)= 415.8 pl-yr | Full E=4: Med/True=0.272, Q95/True=2.45, CV=5.10 (MC 5.06) | Mgn E=0.213: B_det=0.88, P(0)=0.85, Q95/True=1.11
+  alpha=1.95, Vmax=  10 | E_conv(CV=0.5)=   2.6 pl-yr | Full E=4: Med/True=0.877, Q95/True=1.87, CV=0.40 (MC 0.40) | Mgn E=0.213: B_det=0.48, P(0)=0.69, Q95/True=2.12
+  alpha=1.95, Vmax= 100 | E_conv(CV=0.5)=  22.9 pl-yr | Full E=4: Med/True=0.684, Q95/True=2.40, CV=1.20 (MC 1.19) | Mgn E=0.213: B_det=0.59, P(0)=0.75, Q95/True=1.77
+  alpha=1.95, Vmax=1000 | E_conv(CV=0.5)= 206.1 pl-yr | Full E=4: Med/True=0.537, Q95/True=2.12, CV=3.59 (MC 3.70) | Mgn E=0.213: B_det=0.67, P(0)=0.79, Q95/True=1.35
 
-Mission Exposure Theorem: E* = (f_A * Delta_t)* to separate Type II (<=0.032) vs Type I (1.0 km^3/yr):
+Mission-Design Exposure Criterion: E* = (f_A * Delta_t)* to separate Type II (<=0.032) vs Type I (1.0 km^3/yr):
+  Closed-form Poisson-chi2 constants: x*(95/95)=4.7439 (k>=2), x*(99/99)=8.4059 (k>=3); zero jump dips verified.
   [alpha=1.95, Vmax=100 km^3]:
-    30 m matched SAR (V>=0.003 km^3)       : lam_II=0.669/yr, lam_I=20.89/yr | E*(95/95)=0.228 (k>=2), E*(99/99)= 0.403 (k>=3) pl-yr | EnVision(E=0.08) pow=49.8%
-    Conservative 30 m SAR (V>=0.01 km^3)   : lam_II=0.213/yr, lam_I= 6.66/yr | E*(95/95)=0.714 (k>=2), E*(99/99)= 1.263 (k>=3) pl-yr | EnVision(E=0.08) pow=41.3%
-    Magellan-to-2030s 40 yr (V>=0.09 km^3) : lam_II=0.026/yr, lam_I= 0.82/yr | E*(95/95)=5.768 (k>=2), E*(99/99)=10.212 (k>=3) pl-yr | EnVision(E=0.08) pow= 6.4%
+    30 m matched SAR (V>=0.003 km^3)       : lam_II=0.669/yr, lam_I=20.89/yr | E*(95/95)= 0.227 (k>=2), E*(99/99)= 0.402 (k>=3) pl-yr | EnVision(E=0.08) pow=49.8%
+    Conservative 30 m SAR (V>=0.01 km^3)   : lam_II=0.213/yr, lam_I= 6.66/yr | E*(95/95)= 0.713 (k>=2), E*(99/99)= 1.263 (k>=3) pl-yr | EnVision(E=0.08) pow=41.3%
+    Magellan-to-2030s 40 yr (V>=0.09 km^3) : lam_II=0.026/yr, lam_I= 0.82/yr | E*(95/95)= 5.753 (k>=2), E*(99/99)=10.194 (k>=3) pl-yr | EnVision(E=0.08) pow= 6.4%
   [alpha=1.70, Vmax=100 km^3]:
-    30 m matched SAR (V>=0.003 km^3)       : lam_II=0.204/yr, lam_I= 6.38/yr | E*(95/95)=0.746 (k>=2), E*(99/99)= 1.321 (k>=3) pl-yr | EnVision(E=0.08) pow=40.0%
-    Conservative 30 m SAR (V>=0.01 km^3)   : lam_II=0.088/yr, lam_I= 2.74/yr | E*(95/95)=1.735 (k>=2), E*(99/99)= 3.071 (k>=3) pl-yr | EnVision(E=0.08) pow=19.7%
-    Magellan-to-2030s 40 yr (V>=0.09 km^3) : lam_II=0.019/yr, lam_I= 0.59/yr | E*(95/95)=8.126 (k>=2), E*(99/99)=14.386 (k>=3) pl-yr | EnVision(E=0.08) pow= 4.6%
+    30 m matched SAR (V>=0.003 km^3)       : lam_II=0.204/yr, lam_I= 6.38/yr | E*(95/95)= 0.744 (k>=2), E*(99/99)= 1.318 (k>=3) pl-yr | EnVision(E=0.08) pow=40.0%
+    Conservative 30 m SAR (V>=0.01 km^3)   : lam_II=0.088/yr, lam_I= 2.74/yr | E*(95/95)= 1.729 (k>=2), E*(99/99)= 3.064 (k>=3) pl-yr | EnVision(E=0.08) pow=19.7%
+    Magellan-to-2030s 40 yr (V>=0.09 km^3) : lam_II=0.019/yr, lam_I= 0.59/yr | E*(95/95)= 8.098 (k>=2), E*(99/99)=14.349 (k>=3) pl-yr | EnVision(E=0.08) pow= 4.6%
   [alpha=1.95, Vmax=1000 km^3]:
-    30 m matched SAR (V>=0.003 km^3)       : lam_II=0.537/yr, lam_I=16.79/yr | E*(95/95)=0.283 (k>=2), E*(99/99)= 0.501 (k>=3) pl-yr | EnVision(E=0.08) pow=73.9%
-    Conservative 30 m SAR (V>=0.01 km^3)   : lam_II=0.171/yr, lam_I= 5.35/yr | E*(95/95)=0.887 (k>=2), E*(99/99)= 1.576 (k>=3) pl-yr | EnVision(E=0.08) pow=34.8%
-    Magellan-to-2030s 40 yr (V>=0.09 km^3) : lam_II=0.021/yr, lam_I= 0.66/yr | E*(95/95)=7.169 (k>=2), E*(99/99)=12.692 (k>=3) pl-yr | EnVision(E=0.08) pow= 5.2%
+    30 m matched SAR (V>=0.003 km^3)       : lam_II=0.537/yr, lam_I=16.79/yr | E*(95/95)= 0.283 (k>=2), E*(99/99)= 0.501 (k>=3) pl-yr | EnVision(E=0.08) pow=73.9%
+    Conservative 30 m SAR (V>=0.01 km^3)   : lam_II=0.171/yr, lam_I= 5.35/yr | E*(95/95)= 0.887 (k>=2), E*(99/99)= 1.572 (k>=3) pl-yr | EnVision(E=0.08) pow=34.8%
+    Magellan-to-2030s 40 yr (V>=0.09 km^3) : lam_II=0.021/yr, lam_I= 0.66/yr | E*(95/95)= 7.152 (k>=2), E*(99/99)=12.674 (k>=3) pl-yr | EnVision(E=0.08) pow= 5.2%
+  [alpha=1.60, Vmax=100 km^3]:
+    30 m matched SAR (V>=0.003 km^3)       : lam_II=0.111/yr, lam_I= 3.46/yr | E*(95/95)= 1.373 (k>=2), E*(99/99)= 2.433 (k>=3) pl-yr | EnVision(E=0.08) pow=24.2%
+    Conservative 30 m SAR (V>=0.01 km^3)   : lam_II=0.054/yr, lam_I= 1.67/yr | E*(95/95)= 2.833 (k>=2), E*(99/99)= 5.020 (k>=3) pl-yr | EnVision(E=0.08) pow=12.5%
+    Magellan-to-2030s 40 yr (V>=0.09 km^3) : lam_II=0.014/yr, lam_I= 0.44/yr | E*(95/95)=10.704 (k>=2), E*(99/99)=18.967 (k>=3) pl-yr | EnVision(E=0.08) pow= 3.5%
+  [alpha=1.60, Vmax=1000 km^3]:
+    30 m matched SAR (V>=0.003 km^3)       : lam_II=0.044/yr, lam_I= 1.37/yr | E*(95/95)= 3.452 (k>=2), E*(99/99)= 6.116 (k>=3) pl-yr | EnVision(E=0.08) pow=10.4%
+    Conservative 30 m SAR (V>=0.01 km^3)   : lam_II=0.021/yr, lam_I= 0.67/yr | E*(95/95)= 7.112 (k>=2), E*(99/99)=12.602 (k>=3) pl-yr | EnVision(E=0.08) pow= 5.2%
+    Magellan-to-2030s 40 yr (V>=0.09 km^3) : lam_II=0.006/yr, lam_I= 0.18/yr | E*(95/95)=26.651 (k>=2), E*(99/99)=47.224 (k>=3) pl-yr | EnVision(E=0.08) pow= 1.4%
 
-ALL ASSERTIONS PASSED SUCCESSFULLY in 13.25 s.
+ALL ASSERTIONS PASSED SUCCESSFULLY in 8.17 s.

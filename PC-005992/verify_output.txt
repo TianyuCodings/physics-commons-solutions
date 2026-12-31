@@ -5,12 +5,14 @@ PC-005992 Independent Verification Suite (stdlib + numpy + scipy ONLY)
 === MODULE 1: Live Pure-NumPy Newtonian (NVE) & Langevin (NVT) MD Verification ===
   Live LJ  (N=180, rho=1.20, T=1.00): FD=3.74e-07, E_drift=4.09e-04, T_conf/T_kin=1.013, R=0.976, gam=4.95, tau=1.316, Q6=0.053
   Live WCA (N=180, rho=1.20, T=1.00): FD=3.73e-07, E_drift=4.21e-04, T_conf/T_kin=0.999, R=0.988, gam=5.97, tau=1.000, Q6=0.026
-  [PASS] Module 1 completed in 24.3s.
+  [PASS] Module 1 completed in 24.2s.
 
 === MODULE 2: Zero-Placeholder 56-State Audit, All Controls, & Live Binary MCT ===
-  56-state zero-placeholder audit PASS (prod=39, deep=17, pilot=0):
-    Q6 in [0.012, 0.057], Smax in [18.9, 46.8], f_AB in [0.796, 0.902], b_slab in [0.048, 0.182], E_drift in [3.0e-05, 8.6e-03], max Fs_end=0.093
-  Strict monotonicity PASS across all 8 isochores (LJ rho=1.60: T=1.92->254.3, T=2.05->45.7, T=2.10->34.6, T=2.20->19.5)
+  Manifest 1-to-1 AST parity PASS: 169/169 runs (56 main + 6 ctrl + 20 adiabats + 5 diag + 82 TI) match run_all_production.py.
+  56-state zero-placeholder audit PASS (prod=56, deep=0, pilot=0; 55x4 + 1x8 reps):
+    Q6 in [0.026, 0.064], Smax in [20.8, 47.3], f_AB in [0.839, 0.902], b_slab in [0.050, 0.082], E_drift in [1.6e-04, 5.1e-03], max |Fs_end|=0.013
+    Equilibration ratios across ALL 56 states: min(t_eq/tau)=7.36, min(t_nve/tau)=9.47
+  Strict monotonicity PASS across all 8 isochores (LJ rho=1.60: T=1.92->244.8, T=2.05->45.7, T=2.10->34.6, T=2.20->19.5)
   Finite-size (N=1000) & timestep (dt/2) controls vs N=600 main states:
     N1000_LJ1.2   (N=1000, dt=0.0050): tau=116.67 reps=[111.0, 103.2, 139.6] (h1=112.6, h2=120.9) vs main N=600: 143.14 reps=[228.8, 202.5, 89.2, 117.6]
     dt_half_LJ    (N= 600, dt=0.0025): tau=216.81 reps=[153.8, 391.0, 180.4] (h1=206.9, h2=230.2) vs main N=600: 143.14 reps=[228.8, 202.5, 89.2, 117.6]
@@ -23,7 +25,7 @@ PC-005992 Independent Verification Suite (stdlib + numpy + scipy ONLY)
     LJ_1.6_2.05     (t_eq=800, t_nve=1200): tau_reps=[65.1, 56.4], U_nve=[-0.7125, -0.6886]
     LJ_1.6_2.10     (t_eq=800, t_nve=1200): tau_reps=[56.8, 31.2], U_nve=[-0.6539, -0.5945]
   Live Binary MCT T_c bracket (rho=1.2): LJ f_AA(0.80)=0.895, f_AA(1.00)=0.0000 (lit T_c=0.8971); WCA f_AA(0.60)=0.925, f_AA(0.80)=0.0000 (lit T_c=0.7419)
-  [PASS] Module 2 completed in 13.8s.
+  [PASS] Module 2 completed in 13.9s.
 
 === MODULE 3: Exact Mathematical Identities of Binary PDT-ECNLE ===
   [3.1] Identical-species limit: bin FB=2.31069 vs 1c FB=2.31069 (rel=1.54e-15)
@@ -33,19 +35,19 @@ PC-005992 Independent Verification Suite (stdlib + numpy + scipy ONLY)
   [PASS] Module 3 completed in 0.2s.
 
 === MODULE 4: Zero-Parameter Predictions (56 States) & 16-Pair LJ/WCA Ratio Audit ===
-  1c_SNN       : ALL(50)=1.667 | LJ=1.691 (-1.485) | WCA=1.646 (-1.388) | LJ@1.1=1.433 LJ@1.2=1.806 LJ@1.4=1.738 LJ@1.6=1.665
-  1c_SAA       : ALL(56)=0.925 | LJ=1.024 (-0.810) | WCA=0.830 (-0.535) | LJ@1.1=0.713 LJ@1.2=1.107 LJ@1.4=1.138 LJ@1.6=1.053
-  bin_nmct     : ALL(56)=0.501 | LJ=0.517 (-0.280) | WCA=0.487 (-0.008) | LJ@1.1=0.247 LJ@1.2=0.539 LJ@1.4=0.635 LJ@1.6=0.555
-  bin_hyb_raw  : ALL(56)=10.857 | LJ=15.925 (+3.340) | WCA=0.487 (-0.008) | LJ@1.1=33.139 LJ@1.2=0.221 LJ@1.4=0.590 LJ@1.6=0.547
-  bin_hyb_Zatt : ALL(56)=0.486 | LJ=0.486 (-0.076) | WCA=0.487 (-0.008) | LJ@1.1=0.520 LJ@1.2=0.289 LJ@1.4=0.587 LJ@1.6=0.544
-  Spinodal cure @ LJ 1.10 T=0.320 (MD=178.3): hyb_raw=1.68e+83 -> hyb_Zatt=949.2
-  Pure-triplet K_crs/K_tot: rho=1.1 -> +0.1411, rho=1.2 -> +0.0838, rho=1.4 -> +0.0133, rho=1.6 -> -0.0023
+  1c_SNN       : ALL(50)=1.673 | LJ=1.716 (-1.498) | WCA=1.635 (-1.380) | LJ@1.1=1.420 LJ@1.2=1.899 LJ@1.4=1.727 LJ@1.6=1.660
+  1c_SAA       : ALL(56)=0.935 | LJ=1.053 (-0.822) | WCA=0.819 (-0.525) | LJ@1.1=0.704 LJ@1.2=1.201 LJ@1.4=1.138 LJ@1.6=1.044
+  bin_nmct     : ALL(56)=0.515 | LJ=0.550 (-0.292) | WCA=0.483 (+0.001) | LJ@1.1=0.239 LJ@1.2=0.642 LJ@1.4=0.644 LJ@1.6=0.538
+  bin_hyb_raw  : ALL(56)=4.230 | LJ=6.186 (+1.419) | WCA=0.483 (+0.001) | LJ@1.1=12.849 LJ@1.2=0.222 LJ@1.4=0.601 LJ@1.6=0.530
+  bin_hyb_Zatt : ALL(56)=0.496 | LJ=0.512 (-0.088) | WCA=0.483 (+0.001) | LJ@1.1=0.534 LJ@1.2=0.399 LJ@1.4=0.599 LJ@1.6=0.527
+  Spinodal cure @ LJ 1.10 T=0.320 (MD=143.2): hyb_raw=9.77e+32 -> hyb_Zatt=841.4
+  Pure-triplet K_crs/K_tot: rho=1.1 -> +0.1458, rho=1.2 -> +0.0880, rho=1.4 -> +0.0147, rho=1.6 -> -0.0022
 
   Matched (rho, T) KA-LJ / KA-WCA Ratio Audit (Reviewer #3):
     rho      T |   MD_LJ  MD_WCA MD_rat |   Z_LJ   Z_WCA  Z_rat | nmct_r | K_att/Ktot | log10(Zr/Mr)
-   1.10  0.320 |  178.33    4.10  43.51 | 949.24   11.86  80.05 |   4.41 |      6.78% |      +0.265
-   1.10  0.500 |    3.96    1.50   2.64 |  10.34    3.03   3.42 |   1.87 |      3.94% |      +0.112
-   1.10  1.500 |    0.38    0.37   1.03 |   0.49    0.43   1.14 |   1.10 |      0.77% |      +0.045
+   1.10  0.320 |  143.19    4.12  34.76 | 841.35   11.27  74.63 |   4.12 |      6.95% |      +0.332
+   1.10  0.500 |    3.73    1.50   2.49 |   9.89    3.03   3.27 |   1.80 |      3.85% |      +0.118
+   1.10  1.500 |    0.39    0.36   1.07 |   0.50    0.43   1.16 |   1.12 |      0.76% |      +0.034
    1.20  0.500 |  143.14    7.17  19.96 |  86.73   15.79   5.49 |   2.31 |      2.56% |      -0.560
    1.20  0.550 |   35.66    4.67   7.64 |  40.44   10.61   3.81 |   2.06 |      2.25% |      -0.302
    1.20  0.600 |   14.37    3.35   4.29 |  21.34    7.30   2.92 |   1.79 |      2.03% |      -0.167
@@ -59,42 +61,42 @@ PC-005992 Independent Verification Suite (stdlib + numpy + scipy ONLY)
    1.60  2.100 |   34.64   24.67   1.40 |  11.74   11.81   0.99 |   0.97 |      0.09% |      -0.150
    1.60  2.600 |    3.82    3.21   1.19 |   3.52    3.47   1.02 |   1.01 |      0.07% |      -0.069
    1.60  4.000 |    0.56    0.55   1.02 |   0.75    0.76   0.99 |   0.99 |      0.04% |      -0.011
-  High-q ringing (q_tilde in [15,40]): WCA 1.10 T=0.132 = +3.11 k_B T vs WCA 1.60 T=1.800 = +1.86 k_B T
-  [PASS] Module 4 completed in 7.1s.
+  High-q ringing (q_tilde in [15,40]): WCA 1.10 T=0.132 = +3.13 k_B T vs WCA 1.60 T=1.800 = +1.82 k_B T
+  [PASS] Module 4 completed in 6.6s.
 
 === MODULE 5: Exact Static Microscopic Theory of gamma_NVT(rho, T) & R_NVT(rho, T) ===
-  Pair-gradient R_pair vs MD R_NVT (all 56 states): RMS = 0.0082
-  Pair-gradient gamma_pair vs WCA gamma_NVT:        MRE = 4.47%
-  Exact Laplacian gamma_lap vs LJ gamma_NVT:        MRE = 2.43%
-  Bohling-Dyre gamma_BD(rho) vs LJ (rho>=1.2):      MRE = 1.21%
+  Pair-gradient R_pair vs MD R_NVT (all 56 states): RMS = 0.0054
+  Pair-gradient gamma_pair vs WCA gamma_NVT:        MRE = 4.48%
+  Exact Laplacian gamma_lap vs LJ gamma_NVT:        MRE = 2.17%
+  Bohling-Dyre gamma_BD(rho) vs LJ (rho>=1.2):      MRE = 1.20%
   [PASS] Module 5 completed in 0.0s.
 
 === MODULE 6: Direct TI (s_ex), Converged Adiabats, Sub-Tc Diagnostics, & RMPE ===
   Live Mayer B2(T=10): LJ=0.86619, WCA=1.35189
-  LJ_iso1 (RK2)       : max|ds_ex|=0.0183 k_B | R_min=0.825 | tau_red=[25.0, 32.0, 31.0, 31.7] | span[1.1..1.6]=0.11 dec (1.3x) | span[1.2..1.6]=0.01 dec (1.0x)
-  LJ_iso2 (RK2)       : max|ds_ex|=0.0740 k_B | R_min=0.805 | tau_red=[118.9, 286.2, 253.3, 383.2] | span[1.1..1.6]=0.51 dec (3.2x) | span[1.2..1.6]=0.18 dec (1.5x)
-  WCA_iso1 (RK2)      : max|ds_ex|=0.0633 k_B | R_min=0.957 | tau_red=[10.2, 17.3, 51.2, 100.5] | span[1.1..1.6]=1.00 dec (9.9x) | span[1.2..1.6]=0.76 dec (5.8x)
-  WCA_iso1 (const-s)  : max|ds_ex|=0.0510 k_B | R_min=0.957 | tau_red=[10.2, 17.3, 51.2, 54.0] | span[1.1..1.6]=0.73 dec (5.3x) | span[1.2..1.6]=0.50 dec (3.1x)
-  WCA_sex598 (const-s): max|ds_ex|=0.0142 k_B | R_min=0.959 | tau_red=[26.1, 65.5, 448.2, 809.7] | span[1.1..1.6]=1.49 dec (31.0x) | span[1.2..1.6]=1.09 dec (12.4x)
-  WCA_iso2 [1.1..1.4] : max|ds_ex|=0.1086 k_B | R_min=0.954 | tau_red=[30.9, 130.1, 1379.4] | span[1.1..1.4]=1.65 dec (44.7x) | span[1.2..1.4]=1.03 dec (10.6x)
+  LJ_iso1 (RK2)       : max|ds_ex|=0.0133 k_B | R_min=0.825 | tau_red=[25.0, 32.0, 31.0, 31.7] | span[1.1..1.6]=0.11 dec (1.3x) | span[1.2..1.6]=0.01 dec (1.0x)
+  LJ_iso2 (RK2)       : max|ds_ex|=0.0633 k_B | R_min=0.805 | tau_red=[118.9, 286.2, 253.3, 383.2] | span[1.1..1.6]=0.51 dec (3.2x) | span[1.2..1.6]=0.18 dec (1.5x)
+  WCA_iso1 (RK2)      : max|ds_ex|=0.0563 k_B | R_min=0.957 | tau_red=[10.2, 17.3, 51.2, 100.5] | span[1.1..1.6]=1.00 dec (9.9x) | span[1.2..1.6]=0.76 dec (5.8x)
+  WCA_iso1 (const-s)  : max|ds_ex|=0.0497 k_B | R_min=0.957 | tau_red=[10.2, 17.3, 51.2, 54.0] | span[1.1..1.6]=0.73 dec (5.3x) | span[1.2..1.6]=0.50 dec (3.1x)
+  WCA_sex598 (const-s): max|ds_ex|=0.0217 k_B | R_min=0.959 | tau_red=[26.1, 65.5, 448.2, 930.8] | span[1.1..1.6]=1.55 dec (35.6x) | span[1.2..1.6]=1.15 dec (14.2x)
+  WCA_iso2 [1.1..1.4] : max|ds_ex|=0.1134 k_B | R_min=0.954 | tau_red=[30.9, 130.1, 1379.4] | span[1.1..1.4]=1.65 dec (44.7x) | span[1.2..1.4]=1.03 dec (10.6x)
   Repeat/Diagnostic runs (explicitly separated from zero-NaN headline claims):
     WCA_sep_falsify_1.10 (T=0.1658): tau=64.44, tau_red=27.1, reps=[62.6, 61.5, 70.4, 64.1]
-    WCA_iso2_1.60_sex    (T=1.7626, s_ex=-6.052): ensemble tau=1285.4, reps=[None, 1229.3, 770.2, 518.9] (1/4 rep >7500 tau)
+    WCA_iso2_1.60_sex    (T=1.7626, s_ex=-6.013): ensemble tau=1285.4, reps=[None, 1229.3, 770.2, 518.9] (1/4 rep >7500 tau)
     Sub-Tc diag WCA_1.6_1.6335  (T=1.6335, t_eq=8000, t_nve=8000): U_nve=[8.271, 8.184], tau_reps=[2626.5, '>8000(Fs=0.55)'] (previous 115x point estimate withdrawn!)
     Sub-Tc diag WCA_1.6_1.642   (T=1.6420, t_eq=8000, t_nve=8000): U_nve=[8.196, 8.295], tau_reps=['>8000(Fs=0.68)', 2187.1] (previous 115x point estimate withdrawn!)
-  RMPE @ rho=1.20 T=0.50: LJ (s_ex=-5.779, s2=-6.126, dS_mul=+0.347) vs WCA (s_ex=-5.347, s2=-5.485, dS_mul=+0.138)
+  RMPE @ rho=1.20 T=0.50: LJ (s_ex=-5.785, s2=-6.126, dS_mul=+0.341) vs WCA (s_ex=-5.357, s2=-5.485, dS_mul=+0.128)
   [PASS] Module 6 completed in 0.0s.
 
 === MODULE 7: Quantitative 3-Tier Density-Temperature Scaling Phase Diagram ===
-  ALL [1.1..1.6]   LJ : T1(g=5.15)=0.187 (best g=4.95: 0.099) | T2(h_BD)=0.099 | T3(s_ex)=0.097 (max 0.270)
-  ALL [1.1..1.6]   WCA: T1(g=5.15)=0.618 (best g=6.65: 0.393) | T2(h_BD)=0.664 | T3(s_ex)=0.372 (max 0.808)
-  DENSE [1.2..1.6] LJ : T1(g=5.15)=0.204 (best g=4.90: 0.097) | T2(h_BD)=0.102 | T3(s_ex)=0.095 (max 0.245)
-  DENSE [1.2..1.6] WCA: T1(g=5.15)=0.478 (best g=6.20: 0.252) | T2(h_BD)=0.578 | T3(s_ex)=0.290 (max 0.560)
-  HIGH [1.4,1.6]   LJ : T1(g=5.15)=0.192 (best g=4.75: 0.076) | T2(h_BD)=0.086 | T3(s_ex)=0.084 (max 0.178)
-  HIGH [1.4,1.6]   WCA: T1(g=5.15)=0.137 (best g=5.50: 0.072) | T2(h_BD)=0.275 | T3(s_ex)=0.145 (max 0.285)
-  Analytical Tier-1 curvature bound (LJ [1.2..1.6], E=18): 0.169 dec (MD T1 g=5.15 RMS=0.204 dec)
+  ALL [1.1..1.6]   LJ : T1(g=5.15)=0.211 (best g=4.90: 0.083) | T2(h_BD)=0.067 | T3(s_ex)=0.059 (max 0.172)
+  ALL [1.1..1.6]   WCA: T1(g=5.15)=0.616 (best g=6.60: 0.396) | T2(h_BD)=0.663 | T3(s_ex)=0.380 (max 0.811)
+  DENSE [1.2..1.6] LJ : T1(g=5.15)=0.236 (best g=4.90: 0.059) | T2(h_BD)=0.072 | T3(s_ex)=0.061 (max 0.165)
+  DENSE [1.2..1.6] WCA: T1(g=5.15)=0.483 (best g=6.20: 0.260) | T2(h_BD)=0.581 | T3(s_ex)=0.299 (max 0.633)
+  HIGH [1.4,1.6]   LJ : T1(g=5.15)=0.176 (best g=4.75: 0.034) | T2(h_BD)=0.071 | T3(s_ex)=0.055 (max 0.114)
+  HIGH [1.4,1.6]   WCA: T1(g=5.15)=0.133 (best g=5.50: 0.068) | T2(h_BD)=0.273 | T3(s_ex)=0.141 (max 0.327)
+  Analytical Tier-1 curvature bound (LJ [1.2..1.6], E=18): 0.169 dec (MD T1 g=5.15 RMS=0.236 dec)
   [PASS] Module 7 completed in 0.0s.
 
 =============================================================================
-ALL 7 VERIFICATION MODULES PASSED (exit 0) in 45.4s!
+ALL 7 VERIFICATION MODULES PASSED (exit 0) in 44.9s!
 =============================================================================

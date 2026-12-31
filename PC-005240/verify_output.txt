@@ -35,12 +35,29 @@ Bare-stiffness renormalization sensitivity for YBCO_6.52 (J0_bare = r * 91.80 K,
   r = 2.0x => J0_bare = 183.59 K (lam_eff=142.8 nm) | Jp*(20A,a_s=0)=0.1355, Jp*(20A,a_s=2)=0.0271 | T_BKT^1L=163.9 K, T_BKT^bil < 219.9 K | |chi_cf(0)|=1.96e-06
   r = 3.0x => J0_bare = 275.39 K (lam_eff=116.6 nm) | Jp*(20A,a_s=0)=0.0904, Jp*(20A,a_s=2)=0.0181 | T_BKT^1L=245.9 K, T_BKT^bil < 329.8 K | |chi_cf(0)|=2.94e-06
 
-Consistency audit of arXiv:2410.12919 Appendix 2 (|chi_d| = 1e-5, beta = 3e-5):
-  Within bilayer London formula chi_d = -d1^2/(4*lam^2):
-    d1=4.0 A requires lambda_ab(0) <= 63.25 nm -> J0 >= 936.4 K (T_BKT^1L >= 836.1 K)
-    d1=3.3 A requires lambda_ab(0) <= 52.18 nm -> J0 >= 1341.4 K (T_BKT^1L >= 1197.7 K)
-  Discrepancy factor vs measured T->0 lambda: 10.2x (YBCO_6.52 model 4/12A), 15.0x (YBCO_6.52 cryst 3.3/11.7A), 26.2x (Homann YBCO_6.45-6.5)
-  2410.12919 vacuum-c0 beta=3e-5 lambda_s = 18.67 nm (w_J=14.0 THz; 20*lam_s=373 nm) or 18.40 nm (w_p1=14.2 THz) vs London ell_J = 2.72 nm (a_s=0) / 6.07 nm (a_s=2)
+Consistency audit of arXiv:2410.12919 for BOTH beta = 1e-5 (|chi_d| = 3.33e-6) and Appendix 2 beta = 3e-5 (|chi_d| = 1e-5):
+  [main/Methods/1-bilayer: beta = 1e-5 (|chi_d| = 3.33e-6)]
+    Required lam_ab(0) (4/12 A): <= 109.54 nm -> J0 >= 312.1 K (T_BKT^1L >= 278.7 K)
+    Required lam_ab(0) (3.3/11.7 A): <= 98.25 nm (for beta, J0 >= 378.4 K) or <= 90.37 nm (for |chi_d|, J0 >= 447.1 K)
+    Discrepancy vs T=0 London value:
+      YBCO_6.52 (202 nm, 4/12 A):     3.40x (identical in beta & |chi_d|)
+      YBCO_6.52 (202 nm, 3.3/11.7 A): 4.23x (in beta) / 5.00x (in |chi_d|)
+      Homann YBCO_6.45-6.5 (323.8 nm): 8.74x (identical in beta & |chi_d|)
+      YBCO_6.52 chain (140 nm, 4/12): 1.63x | Optimal YBCO_6.995 (103 nm, 4/12): 0.88x
+  [Sec.1/multi-bilayer/App.2: beta = 3e-5 (|chi_d| = 1e-5)]
+    Required lam_ab(0) (4/12 A): <= 63.25 nm -> J0 >= 936.4 K (T_BKT^1L >= 836.1 K)
+    Required lam_ab(0) (3.3/11.7 A): <= 56.72 nm (for beta, J0 >= 1135.1 K) or <= 52.18 nm (for |chi_d|, J0 >= 1341.4 K)
+    Discrepancy vs T=0 London value:
+      YBCO_6.52 (202 nm, 4/12 A):     10.20x (identical in beta & |chi_d|)
+      YBCO_6.52 (202 nm, 3.3/11.7 A): 12.68x (in beta) / 14.99x (in |chi_d|)
+      Homann YBCO_6.45-6.5 (323.8 nm): 26.22x (identical in beta & |chi_d|)
+      YBCO_6.52 chain (140 nm, 4/12): 4.90x | Optimal YBCO_6.995 (103 nm, 4/12): 2.65x
+
+  In-material screening length lambda = sqrt(beta/(1+beta)) * c / omega_J (c = c0 / sqrt(eps_inf) per text below Eq. (2) of arXiv:2410.12919):
+    With eps_inf = 4.5 (c = c0/sqrt(4.5)), omega_J/2pi = 14.0 THz: lambda = 5.08 nm (beta=1e-5) / 8.80 nm (beta=3e-5)
+    With eps_inf = 4.5 (c = c0/sqrt(4.5)), omega_p1/2pi = 14.2 THz: lambda = 5.01 nm (beta=1e-5) / 8.68 nm (beta=3e-5)
+    With n = 3 (Sec. 5 THz index), omega_J/2pi = 14.0 THz:          lambda = 3.59 nm (beta=1e-5) / 6.22 nm (beta=3e-5)
+    Compare homogeneous bilayer London ell_J (YBCO_6.52, lam_a=202 nm, eps_inf=4.5, 14.2 THz): 2.72 nm (4/12 A, a_s=0) / 2.44 nm (3.3/11.7 A, a_s=0) / 6.07 nm (4/12 A, a_s=2)
 
 ==================================================================================
 MODULE B: CLASSICAL BILAYER XY MODEL ESTIMATES (PBC WOLFF + OBC + SENSITIVITY)
@@ -304,5 +321,5 @@ E4. Normal-state inter-bilayer c-axis damping from Hu (1308.3204) (eps_inf = 4.5
   sigma_1c = 30.0 S/cm => gamma_2/(2pi) = 11.98 THz (> 2*f0=3.0 THz, overdamped!) => at q*: 0.000-0.1904i THz | max over all q: -0.0468i THz
 
 ==================================================================================
-ALL VERIFICATION ASSERTIONS PASSED! Total runtime: 63.79 s
+ALL VERIFICATION ASSERTIONS PASSED! Total runtime: 63.01 s
 ==================================================================================

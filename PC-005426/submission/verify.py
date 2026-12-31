@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 """
-Verification script for PC-005426 (Revision 1):
+Verification script for PC-005426 (Revision 2):
 Experimental detection of single-particle Einstein-Hopf thermal radiation drag in vacuum.
 
 Reproduces all analytic bounds, exact relativistic Mie calculations, corrections to
 Guo et al. (PRD 106, 016008 / arXiv:2204.10886), universal conductance-drag and
-NESS-thermometry theorems (crediting Guo et al. Eq. (35) / arXiv Eq. (2.35) for the
-isotropic resonance limit and proving the general-spectrum and X / Y,Z extensions),
-and an explicit Maxwell-consistent diamagnetic trap audit comparing a vertical
-axisymmetric solenoid against a horizontal Ioffe-Pritchard magnetic bottle.
+NESS-thermometry theorems (including the exact per-particle SNR_T/SNR_F identity vs.
+the ratio of separately optimized ED ceilings, the exact free-molecular gas-heating
+conductance-cancellation threshold for p_NG/p_drag, and crediting Guo et al. Eq. (35) /
+arXiv Eq. (2.35) for the isotropic resonance limit while proving general-spectrum and
+X / Y,Z extensions), and an explicit Maxwell-consistent diamagnetic trap audit comparing
+a vertical axisymmetric solenoid against a horizontal Ioffe-Pritchard magnetic bottle.
 Uses only Python stdlib + numpy + scipy, no network access.
 """
 
@@ -701,10 +703,28 @@ def run_module_3(om_grid, log_om, C_Mie_pr, C_Mie_abs):
     C_T_cool = (3.0 / (2.0 * np.pi)) * (num_c**2 / den_c)
 
     v_min_300_1s = c * (C_T_heat * (kB * 300.0 / hbar))**(-0.25)
+    kappa_star = num_h / den_h
+    ratio_ceilings = np.sqrt(C_T_heat / C_F_unit)
+    # Per-particle ratio for the optimal thermometric ED absorber itself:
+    # At absorption unitarity (Re a1 = 1/2, Im a1 = 0), sigma_pr = 2*sigma_abs -> f_abs = 1/2.
+    # Its SNR_F^2 = (1/pi)*(kB T/hbar)*beta_v^2*tau*den_h, while SNR_F_ED_max^2 = (pi/3)*(kB T/hbar)*beta_v^2*tau.
+    snr_F_opt_frac = np.sqrt((den_h / np.pi) / C_F_unit)
+    per_part_opt_ED = np.sqrt(3.0) * kappa_star * np.sqrt(0.5)
+    assert np.isclose(ratio_ceilings / snr_F_opt_frac, per_part_opt_ED, rtol=1e-12)
+    assert per_part_opt_ED > 3.9 * ratio_ceilings
+    # Universal per-particle upper bound on the cooling branch (kappa_T in [-1/6, 0), f_abs <= 1):
+    cool_per_part_max = 1.0 / (2.0 * np.sqrt(3.0))
+    # Narrow Wien-tail line (e.g., x0 = 5, f_abs -> 1) demonstrates heating-branch per-particle coefficient > 0.140:
+    k_wien_5 = k_fn(5.0)
+    assert np.sqrt(3.0) * k_wien_5 > 2.0
     print(f"  Separatrix x_sep    = {x_sep:.8f}")
-    print(f"  Heating optimum: x_cut* = {xc_heat:.8f}, kappa* = {num_h/den_h:.6f}, C_T* = {C_T_heat:.8f}")
+    print(f"  Heating optimum: x_cut* = {xc_heat:.8f}, kappa* = {kappa_star:.6f}, C_T* = {C_T_heat:.8f}")
     print(f"  Cooling optimum: x_cut- = {xc_cool:.8f}, kappa- = {num_c/den_c:.6f}, C_T- = {C_T_cool:.8f}")
-    print(f"  Max ratio SNR_T_ED / SNR_F_ED = {np.sqrt(C_T_heat / C_F_unit):.6f} * (v/c)")
+    print(f"  Ratio of separately optimized ED ceilings sup(SNR_T_ED)/sup(SNR_F_ED) = {ratio_ceilings:.6f} * (v/c)")
+    print(f"    (NOT a per-particle upper bound: the optimal thermometric ED absorber itself has")
+    print(f"     SNR_F/sup(SNR_F_ED) = {snr_F_opt_frac:.6f} and per-particle SNR_T/SNR_F = {per_part_opt_ED:.6f} * (v/c)!)")
+    print(f"  Cooling-branch universal per-particle ceiling (kappa_T < 0): 1/(2*sqrt(3))*(v/c) = {cool_per_part_max:.6f} * (v/c)")
+    print(f"  Wien-tail line example (x0 = 5, f_abs -> 1): per-particle sqrt(3)*kappa_T = {np.sqrt(3.0)*k_wien_5:.4f} * (v/c)")
     print(f"  Absolute minimum speed for SNR_T=1 (ED, T=300K, tau=1s): v >= {v_min_300_1s:.3e} m/s ({v_min_300_1s/c:.4e} c)")
 
     # 3D. Exact relativistic SNR_T vs SNR_F crossover for a blackbody sphere
@@ -743,8 +763,17 @@ def run_module_3(om_grid, log_om, C_Mie_pr, C_Mie_abs):
     val_num, _ = integrate.quad(integ_w, 0.0, 10.0 * v_th, epsrel=1e-12)
     val_ana = (2.0 / 3.0) * m_g * v_bar * v_g**2
     assert abs(val_num / val_ana - 1.0) < 1e-5
+    C_gas_11 = 6.0 * (1.0 + np.pi / 8.0)
+    thresh_11 = 1.0 / C_gas_11
+    bb_p_ratio = C_gas_11 / 3.0
+    assert abs(C_gas_11 - 8.35619449) < 1e-6
+    assert abs(thresh_11 - 0.11967170) < 1e-6
+    assert abs(bb_p_ratio - 2.78539816) < 1e-6
     print(f"  <u (m u^2/2 - 2 kB T)> / [(2/3) m v_bar v^2] at s=1e-3 = {val_num / val_ana:.8f}")
-    print(f"  Exact cancellation factor (alpha_M=1, alpha_E=1): p_NESS_gas / p_drag_abs = 6*(1+pi/8)*|kappa_T| = {6*(1+np.pi/8):.4f}*|kappa_T|")
+    print(f"  Conductance-cancellation ratio (alpha_M=1, alpha_E=1): p_NG / p_drag = {C_gas_11:.4f} * |kappa_T| * f_abs")
+    print(f"  Exact relaxation threshold (p_NG > p_drag): |kappa_T| * f_abs > {thresh_11:.6f} (~0.120; 0.167 specular; ~alpha_E/8.356 in general)")
+    print(f"  Blackbody sphere (kappa_T=1/3, f_abs=1): p_NG / p_drag = 2*(1+pi/8) = {bb_p_ratio:.4f}")
+    return C_T_heat, C_F_unit
 
 
 # =============================================================================
@@ -808,10 +837,14 @@ def B_cos2theta_finite_quad(x, y, z, Rq, Lq, G_target, N=32):
 # =============================================================================
 # MODULE 4: Experimental Feasibility Atlas & Maxwell-Consistent Diamagnetic Traps
 # =============================================================================
-def run_module_4():
+def run_module_4(C_T_heat, C_F_unit):
     print("\n" + "=" * 78)
     print("MODULE 4: EXPERIMENTAL FEASIBILITY ATLAS & EXPLICIT DIAMAGNETIC TRAP AUDIT")
     print("=" * 78)
+
+    ratio_ceilings = np.sqrt(C_T_heat / C_F_unit)
+    C_gas_11 = 6.0 * (1.0 + np.pi / 8.0)
+    thresh_11 = 1.0 / C_gas_11
 
     # 4A. Full Mie Feasibility Atlas (SiC, Au, Diamond, Blackbody)
     w_TO = 793.0 * cm_inv
@@ -844,12 +877,17 @@ def run_module_4():
         eps_vals = eps_fn(om)
         C_pr = np.zeros_like(om)
         C_abs = np.zeros_like(om)
+        C_ed = np.zeros_like(om)
         for i in range(len(om)):
-            _, C_pr[i], C_abs[i], _, _ = mie_cross_sections(om[i], a_rad, eps_vals[i])
+            _, C_pr[i], C_abs[i], C_ed[i], _ = mie_cross_sections(om[i], a_rad, eps_vals[i])
 
         pref = hbar**2 / (12.0 * np.pi**2 * c**4 * kB * T)
         Gamma_tot = pref * np.trapezoid(om**5 * C_pr * c2, log_om)
         Gamma_abs = pref * np.trapezoid(om**5 * C_abs * c2, log_om)
+        Gamma_ed = pref * np.trapezoid(om**5 * C_ed * c2, log_om)
+        f_abs = Gamma_abs / Gamma_tot
+        f_ed = Gamma_ed / Gamma_tot
+        assert 0.0 <= f_abs <= 1.0 + 1e-12
         G_rad = (3.0 * c**2 / T) * Gamma_abs
         w_abs = om**5 * C_abs * c2
         I_abs = np.trapezoid(w_abs, log_om)
@@ -866,27 +904,37 @@ def run_module_4():
         Gamma_gas_1Pa = (1.0 + np.pi / 8.0) * (4.0 / 3.0) * np.pi * a_rad**2 * np.sqrt(8.0 * m_H2 / (np.pi * kB * T))
         p_crit_drag = Gamma_tot / Gamma_gas_1Pa
         p_crit_ness_gas = (
-            6.0 * abs(kappa_T) * (1.0 + np.pi / 8.0) * (Gamma_abs / Gamma_gas_1Pa) if has_abs else 0.0
+            C_gas_11 * abs(kappa_T) * (Gamma_abs / Gamma_gas_1Pa) if has_abs else 0.0
         )
+        p_ratio = p_crit_ness_gas / p_crit_drag
 
         SNR_F_1s = np.sqrt(Gamma_tot * v_ms**2 / (2.0 * kB * T))
+        beta_v = v_ms / c
         if has_abs:
-            dT = T * kappa_T * (v_ms / c)**2
+            dT = T * kappa_T * beta_v**2
             SNR_T_1s = np.sqrt(G_rad * dT**2 / (2.0 * kB * T**2))
             SNR_F_abs_1s = np.sqrt(Gamma_abs * v_ms**2 / (2.0 * kB * T))
-            assert np.isclose(SNR_T_1s / SNR_F_abs_1s, np.sqrt(3.0) * abs(kappa_T) * (v_ms / c), rtol=1e-10)
+            snr_ratio_coeff = (SNR_T_1s / SNR_F_1s) / beta_v
+            assert np.isclose(SNR_T_1s / SNR_F_abs_1s, np.sqrt(3.0) * abs(kappa_T) * beta_v, rtol=1e-10)
+            assert np.isclose(snr_ratio_coeff, np.sqrt(3.0) * abs(kappa_T) * np.sqrt(f_abs), rtol=1e-10)
+            assert np.isclose(p_ratio, C_gas_11 * abs(kappa_T) * f_abs, rtol=1e-10)
+            if kappa_T < 0.0:
+                assert snr_ratio_coeff <= 1.0 / (2.0 * np.sqrt(3.0)) + 1e-12
             kT_str = f"{kappa_T:+.3f}"
         else:
             SNR_T_1s = 0.0
+            snr_ratio_coeff = 0.0
             kT_str = "  N/A "
 
-        print(f"{name:17s} T={T:4.0f}K | g_EH={gamma_EH:.3e}/s | Q_pr={Q_pr_eff:5.3f} | Q_abs={Q_abs_eff:5.3f} | "
+        print(f"{name:14s} T={T:4.0f}K | g_EH={gamma_EH:.3e}/s | Q_pr={Q_pr_eff:5.3f} | Q_abs={Q_abs_eff:5.3f} | "
               f"k_T={kT_str} | p_drag={p_crit_drag:.2e}Pa | p_NG={p_crit_ness_gas:.2e}Pa | "
-              f"SNR_F={SNR_F_1s:.2e} | SNR_T={SNR_T_1s:.2e}")
+              f"pNG/pd={p_ratio:5.3f} | SNR_F={SNR_F_1s:.2e} | SNR_T={SNR_T_1s:.2e} | "
+              f"(ST/SF)/(v/c)={snr_ratio_coeff:5.3f}")
         return dict(
-            gamma_EH=gamma_EH, Gamma_tot=Gamma_tot, Gamma_abs=Gamma_abs, G_rad=G_rad,
-            Q_pr=Q_pr_eff, Q_abs=Q_abs_eff, kappa_T=kappa_T,
-            p_drag=p_crit_drag, p_ng=p_crit_ness_gas, SNR_F=SNR_F_1s, SNR_T=SNR_T_1s, m_p=m_p
+            gamma_EH=gamma_EH, Gamma_tot=Gamma_tot, Gamma_abs=Gamma_abs, f_abs=f_abs, f_ed=f_ed,
+            G_rad=G_rad, Q_pr=Q_pr_eff, Q_abs=Q_abs_eff, kappa_T=kappa_T,
+            p_drag=p_crit_drag, p_ng=p_crit_ness_gas, p_ratio=p_ratio,
+            SNR_F=SNR_F_1s, SNR_T=SNR_T_1s, snr_ratio_coeff=snr_ratio_coeff, m_p=m_p
         )
 
     print("--- 4A. Mie Feasibility Atlas (v = 1 m/s, tau = 1 s, H2 gas alpha_M = alpha_E = 1) ---")
@@ -900,8 +948,9 @@ def run_module_4():
 
     wp_Au = 9.00 * eV / hbar
     nu_Au = 0.0350 * eV / hbar
-    eval_mie_sphere("Au  a= 0.1um", 0.1e-6, 19300.0, lambda w: 1.0 - wp_Au**2 / (w**2 + 1j * w * nu_Au), 300.0, v_ms=1.0)
-    eval_mie_sphere("Au  a= 0.1um", 0.1e-6, 19300.0, lambda w: 1.0 - wp_Au**2 / (w**2 + 1j * w * nu_Au), 1000.0, v_ms=1.0)
+    au_res = {}
+    au_res[300.0] = eval_mie_sphere("Au  a= 0.1um", 0.1e-6, 19300.0, lambda w: 1.0 - wp_Au**2 / (w**2 + 1j * w * nu_Au), 300.0, v_ms=1.0)
+    au_res[1000.0] = eval_mie_sphere("Au  a= 0.1um", 0.1e-6, 19300.0, lambda w: 1.0 - wp_Au**2 / (w**2 + 1j * w * nu_Au), 1000.0, v_ms=1.0)
     diam_res = {}
     for T in [300.0, 1000.0]:
         for a_um in [1.0, 2.0, 5.0]:
@@ -919,12 +968,44 @@ def run_module_4():
         m_H2 = 2.0 * u_amu
         Gamma_gas_1Pa = (1.0 + np.pi / 8.0) * (4.0 / 3.0) * np.pi * a_bb**2 * np.sqrt(8.0 * m_H2 / (np.pi * kB * T))
         p_drag = Gamma_bb / Gamma_gas_1Pa
-        p_ng = 6.0 * (1.0 / 3.0) * (1.0 + np.pi / 8.0) * p_drag
+        p_ng = C_gas_11 * (1.0 / 3.0) * p_drag
+        p_rat = p_ng / p_drag
         snr_f = np.sqrt(Gamma_bb * 1.0 / (2.0 * kB * T))
         dT = T * (1.0 / 3.0) * (1.0 / c)**2
         snr_t = np.sqrt(G_rad_bb * dT**2 / (2.0 * kB * T**2))
+        snr_c = (snr_t / snr_f) / (1.0 / c)
+        assert np.isclose(snr_c, 1.0 / np.sqrt(3.0), rtol=1e-12)
+        assert np.isclose(p_rat, 2.0 * (1.0 + np.pi / 8.0), rtol=1e-12)
         print(f"  BB a=10um T={T:4.0f}K | g_EH={Gamma_bb/m_bb:.3e}/s | p_drag={p_drag:.2e}Pa | "
-              f"p_NG={p_ng:.2e}Pa | SNR_F={snr_f:.2e} | SNR_T={snr_t:.2e}")
+              f"p_NG={p_ng:.2e}Pa | pNG/pd={p_rat:5.3f} | SNR_F={snr_f:.2e} | SNR_T={snr_t:.2e} | "
+              f"(ST/SF)/(v/c)={snr_c:5.3f}")
+
+    # Revision-2 explicit assertions on per-particle SNR_T/SNR_F and p_NG/p_drag thresholds:
+    sic01_300 = sic_res[(300.0, 0.1)]
+    au01_300 = au_res[300.0]
+    snr_T_ed_max_300 = np.sqrt(C_T_heat * (kB * 300.0 / hbar)) * (1.0 / c)**2
+    snr_F_ed_max_300 = np.sqrt(C_F_unit * (kB * 300.0 / hbar)) * (1.0 / c)
+    # 1. SiC 0.1 um at 300 K is ED-dominated and absorption-dominated, with per-particle SNR_T/SNR_F ~ 0.453 v/c > 0.140 v/c
+    assert sic01_300["f_ed"] > 0.99 and sic01_300["f_abs"] > 0.99
+    assert abs(sic01_300["snr_ratio_coeff"] - 0.4531) < 2e-3
+    assert sic01_300["snr_ratio_coeff"] > 3.2 * ratio_ceilings
+    assert sic01_300["SNR_T"] < snr_T_ed_max_300 and sic01_300["SNR_F"] < snr_F_ed_max_300
+    assert abs(au01_300["snr_ratio_coeff"] - 0.5930) < 2e-3
+    # 2. p_NG / p_drag > 1 (~2 to 3) for absorption-dominated particles with |kappa_T|*f_abs > 0.120
+    assert abs(sic01_300["kappa_T"]) * sic01_300["f_abs"] > thresh_11
+    assert abs(sic01_300["p_ratio"] - 2.1814) < 5e-3
+    assert abs(au01_300["p_ratio"] - 2.8252) < 5e-3
+    assert abs(sic_res[(300.0, 0.5)]["p_ratio"] - 1.3665) < 5e-3
+    # 3. Scattering-dominated Mie spheres have |kappa_T|*f_abs < 0.120 and p_NG / p_drag < 1
+    assert sic_res[(300.0, 2.0)]["p_ratio"] < 0.2
+    assert sic_res[(1000.0, 1.0)]["p_ratio"] < 0.01
+    print(f"\nRevision-2 audit checks:")
+    print(f"  ED ceilings at T=300K, v=1m/s, tau=1s: sup(SNR_F_ED)={snr_F_ed_max_300:.4e}, sup(SNR_T_ED)={snr_T_ed_max_300:.4e}")
+    print(f"  SiC 0.1um 300K (f_ED={sic01_300['f_ed']:.4f}, f_abs={sic01_300['f_abs']:.4f}): "
+          f"SNR_T/SNR_F = {sic01_300['snr_ratio_coeff']:.4f}*(v/c) ({sic01_300['snr_ratio_coeff']/ratio_ceilings:.2f}x ceiling ratio), "
+          f"p_NG/p_drag = {sic01_300['p_ratio']:.4f}")
+    print(f"  Au  0.1um 300K (f_abs={au01_300['f_abs']:.4f}): "
+          f"SNR_T/SNR_F = {au01_300['snr_ratio_coeff']:.4f}*(v/c), p_NG/p_drag = {au01_300['p_ratio']:.4f}")
 
     assert sic_res[(300.0, 2.0)]["Q_pr"] > 2.1
     assert sic_res[(1000.0, 1.0)]["Q_pr"] > 2.1
@@ -1272,8 +1353,8 @@ def main():
     t0 = time.time()
     run_module_1()
     om_grid, log_om, C_Mie_pr, C_Mie_abs = run_module_2()
-    run_module_3(om_grid, log_om, C_Mie_pr, C_Mie_abs)
-    run_module_4()
+    C_T_heat, C_F_unit = run_module_3(om_grid, log_om, C_Mie_pr, C_Mie_abs)
+    run_module_4(C_T_heat, C_F_unit)
     print("\n" + "=" * 78)
     print(f"ALL ASSERTIONS PASSED in {time.time() - t0:.2f} s.")
     print("=" * 78)

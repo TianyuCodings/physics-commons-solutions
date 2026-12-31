@@ -1,26 +1,26 @@
 [CHECK 0] Closed-form Lorentzian double integral J(x) verified to 1.40e-14
 
 ================================================================================================
-PILLAR 1: EXACT COLD SNM P(n), eps(n), c_s^2(n) & CAUSALITY AUDIT ACROSS TRANSPORT CODES
+PILLAR 1: COLD SNM P(n), eps(n), c_s^2(n) & CAUSALITY AUDIT ACROSS TRANSPORT CODES
 ================================================================================================
   IBUU MDI-230 (2607.23195)            | EA0=-16.00 P0=+0.00 K0=230.0 | P(2,3,4,5)= 12.9, 49.3,115.7, 217.0 | causal<=5.5n0
-  IBUU MID-soft K210 (2607.23195)      | EA0=-16.40 P0=-0.00 K0=214.5 | P(2,3,4,5)= 11.8, 44.6,104.5, 195.7 | causal<=5.5n0
-  IBUU MID-stiff K380 (2607.23195)     | EA0=-16.23 P0=-0.03 K0=379.3 | P(2,3,4,5)= 28.2,129.6,350.0, 735.3 | acausal>3.68n0
-  SMASH+MD SM K215 (2405.09889)        | EA0=-15.93 P0=+0.02 K0=218.8 | P(2,3,4,5)= 12.6, 47.2,109.5, 203.8 | causal<=5.5n0
-  SMASH+MD MM K290 (2405.09889)        | EA0=-16.08 P0=-0.01 K0=289.8 | P(2,3,4,5)= 19.4, 80.8,203.3, 404.1 | causal<=5.5n0
-  SMASH+MD HM K380 (2405.09889)        | EA0=-16.01 P0=-0.00 K0=380.3 | P(2,3,4,5)= 32.1,158.1,453.2,1003.1 | acausal>3.25n0
-  JAM2 RQMDv MS2 K210 (2109.07594)     | EA0=-15.30 P0=-0.28 K0=233.2 | P(2,3,4,5)= 12.6, 48.8,114.0, 212.0 | causal<=5.5n0
-  JAM2 RQMDv MH2 K380 (2109.07594)     | EA0=-15.96 P0=-0.03 K0=375.5 | P(2,3,4,5)= 25.5,105.9,264.2, 520.5 | acausal>4.87n0
-  JAM2 RQMDv MS1 K210 (2109.07594)     | EA0=-16.24 P0=-0.08 K0=206.4 | P(2,3,4,5)= 11.4, 43.0, 99.7, 184.8 | causal<=5.5n0
-  JAM2 RQMDv MH1 K380 (2109.07594)     | EA0=-16.21 P0=-0.07 K0=376.4 | P(2,3,4,5)= 30.3,144.9,404.3, 874.4 | acausal>3.45n0
-  PHQMD S K200 (2507.14255)            | EA0=-15.63 P0=-0.04 K0=192.2 | P(2,3,4,5)= 10.7, 40.3, 93.6, 174.4 | causal<=5.5n0
-  PHQMD H K380 (2507.14255)            | EA0=-16.12 P0=-0.01 K0=380.3 | P(2,3,4,5)= 29.6,136.0,366.3, 768.3 | acausal>3.69n0
-  JAM RMF MD2 bestfit (2004.05550)     | EA0=-15.96 P0=+0.03 K0=383.7 | P(2,3,4,5)= 29.5,117.9,263.5, 458.3 | causal<=5.5n0
-  JAM RMF MD4 soft (2004.05550)        | EA0=-15.99 P0=+0.00 K0=210.1 | P(2,3,4,5)=  9.9, 34.9, 78.5, 142.8 | causal<=5.5n0
-  JAM RMF NS1 K380 (2004.05550)        | EA0=-15.97 P0=+0.00 K0=380.0 | P(2,3,4,5)= 17.1, 53.7,109.5, 184.3 | causal<=5.5n0
-  JAM RMF NS2 K210 (2004.05550)        | EA0=-15.97 P0=+0.00 K0=210.0 | P(2,3,4,5)= 10.9, 38.2, 84.1, 149.6 | causal<=5.5n0
+  IBUU MID-soft K210 (2607.23195)      | EA0=-16.40 P0=-0.00 K0=214.3 | P(2,3,4,5)= 11.8, 44.6,104.5, 195.7 | causal<=5.5n0
+  IBUU MID-stiff K380 (2607.23195)     | EA0=-16.23 P0=-0.03 K0=375.9 | P(2,3,4,5)= 28.2,129.6,350.0, 735.3 | acausal>3.68n0
+  SMASH+MD SM K215 (2405.09889)        | EA0=-15.93 P0=+0.02 K0=220.5 | P(2,3,4,5)= 12.6, 47.2,109.5, 203.8 | causal<=5.5n0
+  SMASH+MD MM K290 (2405.09889)        | EA0=-16.08 P0=-0.01 K0=288.9 | P(2,3,4,5)= 19.4, 80.8,203.3, 404.1 | causal<=5.5n0
+  SMASH+MD HM K380 (2405.09889)        | EA0=-16.01 P0=-0.00 K0=380.1 | P(2,3,4,5)= 32.1,158.1,453.2,1003.1 | acausal>3.25n0
+  JAM2 RQMDv MS2 K210 (2109.07594)     | EA0=-15.35 P0=-0.25 K0=210.6 | P(2,3,4,5)= 13.0, 50.4,117.7, 219.1 | causal<=5.5n0
+  JAM2 RQMDv MH2 K380 (2109.07594)     | EA0=-16.01 P0=-0.00 K0=379.7 | P(2,3,4,5)= 25.9,107.4,267.9, 527.6 | acausal>4.83n0
+  JAM2 RQMDv MS1 K210 (2109.07594)     | EA0=-16.06 P0=-0.01 K0=208.5 | P(2,3,4,5)= 11.9, 44.6,103.3, 191.5 | causal<=5.5n0
+  JAM2 RQMDv MH1 K380 (2109.07594)     | EA0=-16.03 P0=-0.01 K0=379.2 | P(2,3,4,5)= 30.8,146.5,407.9, 881.1 | acausal>3.44n0
+  PHQMD S K200 (2507.14255)            | EA0=-15.63 P0=-0.04 K0=187.4 | P(2,3,4,5)= 10.7, 40.3, 93.6, 174.4 | causal<=5.5n0
+  PHQMD H K380 (2507.14255)            | EA0=-16.12 P0=-0.01 K0=378.9 | P(2,3,4,5)= 29.6,136.0,366.3, 768.3 | acausal>3.69n0
+  JAM RMF MD2 bestfit (2004.05550)     | EA0=-16.01 P0=+0.00 K0=381.0 | P(2,3,4,5)= 29.0,115.9,258.7, 449.5 | causal<=5.5n0
+  JAM RMF MD4 soft (2004.05550)        | EA0=-15.99 P0=+0.00 K0=210.1 | P(2,3,4,5)=  9.9, 34.9, 78.4, 142.6 | causal<=5.5n0
+  JAM RMF NS1 K380 (2004.05550)        | EA0=-15.97 P0=+0.00 K0=380.5 | P(2,3,4,5)= 17.1, 53.7,109.5, 184.3 | causal<=5.5n0
+  JAM RMF NS2 K210 (2004.05550)        | EA0=-15.97 P0=+0.00 K0=210.5 | P(2,3,4,5)= 10.9, 38.2, 84.1, 149.6 | causal<=5.5n0
   SMASH-Bayes MAP (2208.11996)         | A=-156.4 B=103.7 g=1.580 | P(2,3,4,5)= 18.7,108.7,102.7, 164.7 | spinodal (3,4)n0
-  SMASH+MD HADES-Bayes (2409.16927)    | K0=348.2 | P(2,3,4,4.5)=26.7,122.4,343.0,509.2 | acausal>3.78n0 (cs2@4n0=1.082)
+  SMASH+MD HADES-Bayes (2409.16927)    | K0=348.2 | P(2,3,4,4.5)=27.0,125.0,341.3,509.2 | acausal>3.78n0 (cs2@4n0=1.073)
 
 ================================================================================================
 PILLAR 2: VLASOV-LANDAU MD STRESS TENSOR, U_opt(inf) DEGENERACY & HRG GRUNEISEN SOFTENING
@@ -32,20 +32,20 @@ PILLAR 2: VLASOV-LANDAU MD STRESS TENSOR, U_opt(inf) DEGENERACY & HRG GRUNEISEN 
   [Fixed e_th=200 MeV/A, 3n0] SMASH+MD SM   : dP_ex= +9.5 MeV/fm^3 (Gamma_th: 0.558 -> 0.652)
   [Fixed e_th=200 MeV/A, 3n0] JAM2 RQMDv    : dP_ex=+21.5 MeV/fm^3 (Gamma_th: 0.558 -> 0.771)
   [Fixed e_th=350 MeV/A, 3n0] JAM2 RQMDv    : dP_ex=+28.0 MeV/fm^3 (Gamma_th: 0.529 -> 0.687)
-  [Two-stream sNN=3.8 GeV, 3n0] dP_perp^MD: IBUU=+27.3, JAM2=+28.9, SMASH+MD=+13.8 MeV/fm^3 (ratio IBUU/SMASH=1.98x)
-  [Optical potential] U(1 GeV): IBUU=+28.8, SMASH+MD=+9.0 MeV | JAM2 MH2 U(1.7 GeV)=+59.8 MeV (paper: 60 MeV)
+  [Two-stream sNN=3.8 GeV, 3n0] dP_perp^MD: IBUU=+27.3, JAM2=+28.9, SMASH+MD=+13.8 MeV/fm^3 (ratios: IBUU/SMASH=1.98x, JAM2/SMASH=2.10x)
+  [Optical potential] U(1 GeV): IBUU=+28.8, SMASH+MD=+9.0 MeV | JAM2 MH2 U(0.65, 1.7 GeV)=(-0.01, +59.99) MeV (paper: 0, 60 MeV)
   [HRG HADES 2.4 GeV (2n0, e*=150)   ] P_th(N/IBUU/SMASH) = 28.9/23.8/23.6 MeV/fm^3 (dP_IBUU->SMASH=-0.2, Gamma=0.495->0.492)
   [HRG STAR 3.0 GeV  (3n0, e*=300)   ] P_th(N/IBUU/SMASH) = 80.9/55.6/52.2 MeV/fm^3 (dP_IBUU->SMASH=-3.4, Gamma=0.386->0.362)
   [HRG AGS/STAR 4 GeV (3.5n0, e*=500)] P_th(N/IBUU/SMASH) = 147.2/94.9/82.0 MeV/fm^3 (dP_IBUU->SMASH=-12.9, Gamma=0.339->0.293)
 
 ================================================================================================
-PILLAR 3: SMASH EQ.(22) E895/STAR TENSION, ANTICORRELATION SLOPE & 2607.23195 AUDIT
+PILLAR 3: SMASH EQ.(21) E895/STAR TENSION, ANTICORRELATION SLOPE & 2607.23195 AUDIT
 ================================================================================================
   [E895 v1 vs v2 2D Wald] stat-only: chi2=179.2 (13.4 sigma); +b/pT sys: chi2=47.3 (p=5.44e-11, 6.9 sigma)
     dv1-only (+sys): c23=-0.02+/-0.13, c34=+0.51+/-0.25
     v2-only  (+sys): c23=+0.84+/-0.10, c34=-0.13+/-0.25
-  [STAR Eq.(22) Anticorrelation] corr(c23,c34)=-0.848, conditional slope dc34/dc23=-2.818
-    => Delta c23=-0.20 (MD or 0.6x sigma_NN) shifts c34 by +0.56 (-0.03 -> +0.53)
+  [STAR Eq.(21) Anticorrelation] corr(c23,c34)=-0.848, conditional slope dc34/dc23=-2.818
+    => Delta c23=-0.20 (adding MD or xs systematic) shifts c34 by +0.56 (-0.03 -> +0.53)
   [Audit 2607.23195] E895 y_mid = [0.876 1.162 1.337 1.467]
     MDI-230 vs plotted E895 dv1/dy': rel = [11.1 36.9 48.3 84. ]%, chi2/dof = 132.7/4 (33.2)
     MDI-230 vs unscaled E895 dv1/dy: chi2/dof = 582.5/4 (145.6)
@@ -58,31 +58,131 @@ PILLAR 4: FISHER INFORMATION & MARGINALIZED INFORMATION GAIN ACROSS (2,3), (3,4)
   With transport sys floor  : rel F_kk = (100.0%, 15.6%, 0.31%) | info gain = (72.6%, 36.6%,  1.5%)
 
 ================================================================================================
-PILLAR 5: STRICT INTERSECTION FAILURE, DERSIMONIAN-LAIRD HETEROGENEITY & CAUSALITY TO 5 n0
+PILLAR 5a: UrQMD (arXiv:2211.11670 Fig. 5) c_s^2(eps) -> P(n_B) RECONSTRUCTION & ANCHOR AUDIT
 ================================================================================================
---- Published-Bands-Only Meta-Analysis (UrQMD-15pt; zero assumed error bars) ---
-  n=2.0n0 (k=6): Q= 57.5 (p=4.0e-11), I2=91.3%, tau= 6.5 | RE 68%-pred=[ 12.2, 26.6] | EMPTY inter (gap=12.8) | union=[  4.8, 33.4]
-  n=2.5n0 (k=6): Q= 45.0 (p=1.5e-08), I2=88.9%, tau=21.7 | RE 68%-pred=[ 22.1, 69.8] | EMPTY inter (gap=33.0) | union=[ 14.4, 79.4]
-  n=3.0n0 (k=4): Q=  3.8 (p=2.8e-01), I2=20.9%, tau=16.2 | RE 68%-pred=[ 58.7,106.4] | EMPTY inter (gap=16.8) | union=[ 26.1,171.5]
-  n=3.5n0 (k=4): Q=  3.4 (p=3.3e-01), I2=12.8%, tau=14.9 | RE 68%-pred=[ 88.3,137.3] | EMPTY inter (gap=33.3) | union=[ 41.5,279.1]
-  n=4.0n0 (k=4): Q=  3.5 (p=3.2e-01), I2=13.6%, tau=25.6 | RE 68%-pred=[ 98.4,183.5] | EMPTY inter (gap=33.2) | union=[ 54.6,390.4]
---- Alternative Published-Bands Check (replacing UrQMD-15pt with UrQMD-13pt) ---
-  n=2.0n0 (k=6): Q= 60.5 (p=9.7e-12), RE 68%-pred=[ 12.2, 27.1] | inter=EMPTY (gap=14.0)
-  n=2.5n0 (k=6): Q= 47.0 (p=5.8e-09), RE 68%-pred=[ 22.3, 66.3] | inter=EMPTY (gap=33.0)
-  n=3.0n0 (k=4): Q=  2.3 (p=5.1e-01), RE 68%-pred=[ 51.5, 80.1] | inter=[72.7,74.5]
-  n=3.5n0 (k=4): Q=  2.3 (p=5.0e-01), RE 68%-pred=[ 79.1,112.5] | inter=EMPTY (gap=0.9)
-  n=4.0n0 (k=4): Q=  2.1 (p=5.5e-01), RE 68%-pred=[ 79.9,141.3] | inter=EMPTY (gap=2.5)
+  CMF c_s^2(eps) integral from eps=0 to 270.0 MeV/fm^3 => P_2 = 23.44 MeV/fm^3 (P_1.5 = 6.74)
+  Note: UrQMD (arXiv:2211.11670 Eq. 3) fixes V(n_B) = V_CMF(n_B) for n_B <= 2n0 (h = -22.07 MeV),
+        so P(2n0) has ZERO fitted uncertainty in the model.
 
---- Unweighted Inter-Code Dispersion (7 Independent High-Energy Best-Fit Curves) ---
-  n=2.0n0: mean= 19.6, SD= 7.9, median= 18.7, min-max=[ 10.5, 29.5] (2.80x)
-  n=2.5n0: mean= 47.2, SD=18.9, median= 57.3, min-max=[ 26.5, 66.0] (2.49x)
-  n=3.0n0: mean= 87.1, SD=35.9, median=105.9, min-max=[ 48.8,128.7] (2.64x)
-  n=3.5n0: mean=129.1, SD=56.2, median=105.7, min-max=[ 77.5,204.2] (2.63x)
-  n=4.0n0: mean=176.4, SD=82.8, median=115.7, min-max=[102.7,266.4] (2.59x)
+  --- Anchor A (Primary CMF splice: u=2.0, eps=270.0, P=23.44 from int cs2_CMF) ---
+    15pt_lo (u@270=2.00): P(2.0..4.5) =   23.4   37.4   71.8  125.7  176.4  190.1
+    15pt_M  (u@270=2.00): P(2.0..4.5) =   23.4   49.6  102.0  172.0  238.6  287.2
+    15pt_hi (u@270=2.00): P(2.0..4.5) =   23.4   58.3  133.1  228.9  335.9  430.8
+    13pt_lo (u@270=2.00): P(2.0..4.5) =   23.4   39.6   33.3    3.4  -41.6 -102.4
+    13pt_M  (u@270=2.00): P(2.0..4.5) =   23.4   47.5   56.9   42.5   10.3   -6.6
+    13pt_hi (u@270=2.00): P(2.0..4.5) =   23.4   50.8   72.3   85.9   84.4  190.7
 
---- Exact First-Law eps_4 & Relativistic Causality Bounds (0 <= c_s^2 <= 1) at 4.5 and 5.0 n0 ---
-  RE 68% predictive (4 pub bands)        | eps4_hi=689.9 | 4.0n0:[ 98.4,183.5] => 4.5n0:[ 98.4,299.5], 5.0n0:[ 98.4,429.2] (c2=1/3 hi:259.2)
-  Causal MD envelope (DLL..JAM2-MH2)     | eps4_hi=725.9 | 4.0n0:[ 56.1,264.2] => 4.5n0:[ 56.1,395.7], 5.0n0:[ 56.1,542.7] (c2=1/3 hi:350.0)
-  Full systematic union (incl UrQMD15)   | eps4_hi=746.6 | 4.0n0:[ 54.6,390.4] => 4.5n0:[ 54.6,541.4], 5.0n0:[ 54.6,710.2] (c2=1/3 hi:488.9)
+  --- Anchor B (CMF eos_cmf.pdf P(2n0): u=2.0, eps=270.0, P=32.43) ---
+    15pt_lo (u@270=2.00): P(2.0..4.5) =   32.4   47.1   83.5  139.5  189.4  197.2
+    15pt_M  (u@270=2.00): P(2.0..4.5) =   32.4   59.7  114.7  187.0  253.7  301.4
+    15pt_hi (u@270=2.00): P(2.0..4.5) =   32.4   68.9  147.1  245.9  355.6  453.4
+    13pt_lo (u@270=2.00): P(2.0..4.5) =   32.4   48.9   40.9    9.0  -39.3 -103.6
+    13pt_M  (u@270=2.00): P(2.0..4.5) =   32.4   57.1   65.8   49.2   15.6    5.6
+    13pt_hi (u@270=2.00): P(2.0..4.5) =   32.4   60.4   82.4   95.0   95.5  241.2
 
-ALL ASSERTIONS PASSED in 3.60 s.
+  --- Anchor C (Prior submission repro: u=1.0, eps=141.7, P=0.0) ---
+    15pt_lo (u@270=1.87): P(2.0..4.5) =   23.8   44.4   90.3  149.9  188.2  176.9
+    15pt_M  (u@270=1.87): P(2.0..4.5) =   27.3   63.7  129.0  204.7  266.7  312.9
+    15pt_hi (u@270=1.87): P(2.0..4.5) =   29.2   79.1  171.0  278.6  388.9    nan
+    13pt_lo (u@270=1.87): P(2.0..4.5) =   26.7   40.0   21.3  -17.2  -74.7 -143.8
+    13pt_M  (u@270=1.87): P(2.0..4.5) =   30.0   52.4   53.1   27.2   -5.6    nan
+    13pt_hi (u@270=1.87): P(2.0..4.5) =   32.4   58.4   79.9   84.3  113.5  514.3
+
+  --- Anchor D (n0=0.16 sat anchor: u=1.0, eps=147.52, P=0.0) ---
+    15pt_lo (u@270=1.80): P(2.0..4.5) =   25.5   51.0  103.9  164.2  188.9    nan
+    15pt_M  (u@270=1.80): P(2.0..4.5) =   30.8   74.3  146.5  223.6  281.0    nan
+    15pt_hi (u@270=1.80): P(2.0..4.5) =   33.8   94.5  195.1  310.7  418.7    nan
+    13pt_lo (u@270=1.80): P(2.0..4.5) =   29.4   38.6   13.2  -31.4  -96.3 -169.0
+    13pt_M  (u@270=1.80): P(2.0..4.5) =   34.0   54.4   48.8   16.7   -8.7    nan
+    13pt_hi (u@270=1.80): P(2.0..4.5) =   36.9   62.7   83.1   82.7  166.2    nan
+
+================================================================================================
+PILLAR 5b: BAND-EDGE VARIANCE INEQUALITY & SMASH-BAYES MONTE CARLO COVERAGE CHECK
+================================================================================================
+  Analytic variance inequality: P(eps) = P_2 + int_{eps_2}^{eps} c_s^2(eps') deps'
+    => Var[P(eps)] = int int Cov(c_s^2(e1), c_s^2(e2)) de1 de2 <= (int sigma_{c_s^2}(e') de')^2,
+    with equality ONLY if Corr(c_s^2(e1), c_s^2(e2)) == +1 everywhere.
+  Direct numerical test on SMASH-Bayes (arXiv:2208.11996: K0=285+/-67, c23=0.49+/-0.13, c34=-0.03+/-0.15):
+
+  Case: Uncorrelated bins (rho = 0)
+    u=2.0: true 68% CI=[ 12.8, 26.2] (w= 13.4) | edge env=[ 12.7, 26.2] (w= 13.5) | ratio=1.01x | cov= 68.7%
+    u=2.5: true 68% CI=[ 48.2, 77.0] (w= 28.8) | edge env=[ 42.9, 82.6] (w= 39.7) | ratio=1.38x | cov= 83.0%
+    u=3.0: true 68% CI=[ 82.3,138.5] (w= 56.2) | edge env=[ 75.5,146.6] (w= 71.1) | ratio=1.27x | cov= 79.2%
+    u=3.5: true 68% CI=[ 75.7,139.3] (w= 63.7) | edge env=[ 58.9,159.8] (w=100.9) | ratio=1.58x | cov= 88.7%
+    u=4.0: true 68% CI=[ 64.1,145.9] (w= 81.7) | edge env=[ 42.8,173.2] (w=130.4) | ratio=1.60x | cov= 89.0%
+    u=4.5: true 68% CI=[ 92.5,178.6] (w= 86.1) | edge env=[ 69.8,207.7] (w=137.8) | ratio=1.60x | cov= 89.1%
+
+  Case: Anti-correlated SMASH-like (rho(K0,c23)=-0.88, rho(c23,c34)=-0.78, rho(K0,c34)=+0.55)
+    u=2.0: true 68% CI=[ 12.9, 26.2] (w= 13.3) | edge env=[ 12.7, 26.2] (w= 13.5) | ratio=1.01x | cov= 69.1%
+    u=2.5: true 68% CI=[ 55.9, 68.4] (w= 12.6) | edge env=[ 42.9, 82.6] (w= 39.7) | ratio=3.16x | cov= 99.8%
+    u=3.0: true 68% CI=[ 90.8,128.1] (w= 37.4) | edge env=[ 75.5,146.6] (w= 71.1) | ratio=1.90x | cov= 94.4%
+    u=3.5: true 68% CI=[ 95.8,117.0] (w= 21.2) | edge env=[ 58.9,159.8] (w=100.9) | ratio=4.76x | cov=100.0%
+    u=4.0: true 68% CI=[ 85.8,121.7] (w= 35.9) | edge env=[ 42.8,173.2] (w=130.4) | ratio=3.64x | cov=100.0%
+    u=4.5: true 68% CI=[115.6,152.9] (w= 37.3) | edge env=[ 69.8,207.7] (w=137.8) | ratio=3.70x | cov=100.0%
+
+================================================================================================
+PILLAR 5c: INTERVAL TAXONOMY, OVERLAPS, EXPLORATORY HETEROGENEITY & CAUSALITY TO 5 n0
+================================================================================================
+--- 1. v1+v2 Overlap Corridors (EXCLUDING UrQMD-15pt, which fits v2 & <m_T>-m0 only) ---
+  (a) DLL + JAM2[MS2,MH2] (Lorentz-vector MD) + SMASH +/-2sigma white-paper band (prior nonrel JAM2 gave [114.0,154.9] at 4n0):
+    n=3.0n0: NON-EMPTY overlap = [ 72.7,  74.5] (width= 1.9) | union = [ 26.1, 146.4]
+    n=3.5n0: NON-EMPTY overlap = [ 84.8, 117.4] (width=32.6) | union = [ 41.5, 176.5]
+    n=4.0n0: NON-EMPTY overlap = [117.7, 154.9] (width=37.2) | union = [ 54.6, 267.9]
+  (b) Corrected SMASH +/-1sigma (68% CI, 2208.11996 Fig. 11) + DLL + JAM2[MS2,MH2]:
+    n=3.0n0: EMPTY (gap=16.5; closes at SMASH +/-2sig) | union = [ 26.1, 127.9]
+    n=3.5n0: NON-EMPTY [ 95.8, 117.4] (width=21.6) | union = [ 41.5, 176.5]
+    n=4.0n0: NON-EMPTY [117.7, 129.8] (width=12.1) | union = [ 56.1, 267.9]
+  (c) Published v1+v2 bands ONLY (DLL empirical envelope + SMASH-Bayes +/-1sig / +/-2sig; NO JAM2 bracket):
+    n=3.0n0: DLL & SMASH(1s) = EMPTY (gap=16.5)     | DLL & SMASH(2s) = [ 72.7,  74.5]
+    n=3.5n0: DLL & SMASH(1s) = [ 95.8, 117.4]       | DLL & SMASH(2s) = [ 84.8, 117.4]
+    n=4.0n0: DLL & SMASH(1s) = [ 79.7, 129.8]       | DLL & SMASH(2s) = [ 56.1, 154.9]
+    n=4.5n0: DLL & SMASH(1s) = [109.2, 161.4]       | DLL & SMASH(2s) = [ 83.2, 187.5]
+
+--- 2. Including UrQMD-15pt Reconstructed Extremal Envelope (Anchor A vs Anchor B vs Prior C) ---
+  [Anchor A (CMF splice P2=23.4)]
+    n=3.0n0: w/SMASH2s=[ 72.7, 74.5]      union=[ 26.1,146.4] | w/SMASH1s=EMPTY(gap=16.5)    union=[ 26.1,133.1]
+    n=3.5n0: w/SMASH2s=EMPTY(gap= 8.3)    union=[ 41.5,228.9] | w/SMASH1s=EMPTY(gap= 8.3)    union=[ 41.5,228.9]
+    n=4.0n0: w/SMASH2s=EMPTY(gap=21.5)    union=[ 54.6,335.9] | w/SMASH1s=EMPTY(gap=46.6)    union=[ 56.1,335.9]
+  [Anchor B (CMF P2=32.4)]
+    n=3.0n0: w/SMASH2s=EMPTY(gap= 9.0)    union=[ 26.1,147.1] | w/SMASH1s=EMPTY(gap=16.5)    union=[ 26.1,147.1]
+    n=3.5n0: w/SMASH2s=EMPTY(gap=22.2)    union=[ 41.5,245.9] | w/SMASH1s=EMPTY(gap=22.2)    union=[ 41.5,245.9]
+    n=4.0n0: w/SMASH2s=EMPTY(gap=34.5)    union=[ 54.6,355.6] | w/SMASH1s=EMPTY(gap=59.6)    union=[ 56.1,355.6]
+  [Prior Anchor C (eps1=142)]
+    n=3.0n0: w/SMASH2s=EMPTY(gap=16.8)    union=[ 26.1,171.5] | w/SMASH1s=EMPTY(gap=16.8)    union=[ 26.1,171.5]
+    n=3.5n0: w/SMASH2s=EMPTY(gap=33.3)    union=[ 41.5,279.1] | w/SMASH1s=EMPTY(gap=33.3)    union=[ 41.5,279.1]
+    n=4.0n0: w/SMASH2s=EMPTY(gap=33.2)    union=[ 54.6,390.4] | w/SMASH1s=EMPTY(gap=58.3)    union=[ 56.1,390.4]
+  [Alternative: UrQMD-13pt Anchor A (dropping 2 lowest <m_T>-m0 points)]
+    n=3.0n0: UrQMD-13pt A=[ 33.3, 72.3] | w/SMASH2s=EMPTY(gap= 0.4)    | w/SMASH1s=EMPTY(gap=18.8)
+    n=3.5n0: UrQMD-13pt A=[  3.4, 85.9] | w/SMASH2s=[ 84.8, 85.9]      | w/SMASH1s=EMPTY(gap= 9.9)
+    n=4.0n0: UrQMD-13pt A=[-41.6, 84.4] | w/SMASH2s=EMPTY(gap=33.3)    | w/SMASH1s=EMPTY(gap=33.3)
+
+--- 3. Exploratory Dispersion / Heterogeneity Diagnostics (Unlike Intervals; NOT Formal Normal Meta-Analysis) ---
+  (a) 2.0-2.5 n0 (excluding CMF-fixed UrQMD at 2.0 n0; SMASH +/-1sigma):
+    n=2.0n0 (k=5): Q= 59.8 (p=3.21e-12), I2=93.3%, tau=10.5
+    n=2.5n0 (k=6): Q= 48.0 (p=3.49e-09), I2=89.6%, tau=17.9
+  (b) True Bayesian 68% CIs ONLY (SMASH-Bayes +/-1sigma vs HADES-Bayes +/-1sigma at 2.0-2.5 n0):
+    n=2.0n0 (k=2): SMASH1s=(12.0, 26.3), HADES1s=(26.44, 27.63) -> Q=1.22 (p=0.269)
+    n=2.5n0 (k=2): SMASH1s=(56.4, 67.3), HADES1s=(62.64, 65.97) -> Q=0.18 (p=0.668)
+  (c) 3.0-4.0 n0 (NOT statistically significant whether UrQMD-15pt is included or excluded):
+    n=3.0n0: w/UrQMD-A(1s) Q=4.11 (p=0.25) | no-UrQMD(1s) Q=3.86 (p=0.15) | prior-4band Q=3.79 (p=0.29)
+    n=3.5n0: w/UrQMD-A(1s) Q=2.55 (p=0.47) | no-UrQMD(1s) Q=0.71 (p=0.70) | prior-4band Q=3.47 (p=0.32)
+    n=4.0n0: w/UrQMD-A(1s) Q=4.27 (p=0.23) | no-UrQMD(1s) Q=1.25 (p=0.54) | prior-4band Q=3.54 (p=0.32)
+
+--- 4. Unweighted Inter-Code Dispersion (7 High-Energy Single-Code Best-Fit Curves; UrQMD Anchor A) ---
+  n=2.0n0: mean= 19.1, SD= 7.2, median= 18.7, min-max=[ 10.5, 29.0] (2.76x)
+  n=2.5n0: mean= 45.2, SD=17.3, median= 49.6, min-max=[ 26.5, 64.9] (2.45x)
+  n=3.0n0: mean= 83.4, SD=31.5, median=102.0, min-max=[ 49.3,115.9] (2.35x)
+  n=3.5n0: mean=124.7, SD=49.4, median=105.7, min-max=[ 78.4,180.9] (2.31x)
+  n=4.0n0: mean=172.8, SD=77.6, median=117.7, min-max=[102.7,267.9] (2.61x)
+
+--- 5. First-Law eps_4 & Analytical Relativistic Causality Bounds (0 <= c_s^2 <= 1) at 4.5 and 5.0 n0 ---
+  v1+v2 overlap (DLL & SMASH 1s)         | eps4_hi=709.4 | 4.0n0:[ 79.7,129.8] => 4.5n0:[ 79.7,241.3], 5.0n0:[ 79.7,365.9] (c2=1/3 hi:202.5)
+  v1+v2 overlap (+JAM2; SMASH 1s)        | eps4_hi=709.4 | 4.0n0:[117.7,129.8] => 4.5n0:[117.7,241.3], 5.0n0:[117.7,365.9] (c2=1/3 hi:202.5)
+  v1+v2 overlap (+JAM2; SMASH 2s)        | eps4_hi=723.8 | 4.0n0:[117.7,154.9] => 4.5n0:[117.7,271.6], 5.0n0:[117.7,402.1] (c2=1/3 hi:231.0)
+  Causal MD envelope (DLL..JAM2-MH2)     | eps4_hi=727.5 | 4.0n0:[ 56.1,267.9] => 4.5n0:[ 56.1,400.1], 5.0n0:[ 56.1,547.9] (c2=1/3 hi:354.2)
+  Full union (UrQMD-15pt Anc A, n0=.16)  | eps4_hi=714.4 | 4.0n0:[ 54.6,335.9] => 4.5n0:[ 54.6,475.3], 5.0n0:[ 54.6,631.2] (c2=1/3 hi:426.8)
+  Full union (UrQMD-15pt Anc B, n0=.16)  | eps4_hi=732.5 | 4.0n0:[ 54.6,355.6] => 4.5n0:[ 54.6,500.1], 5.0n0:[ 54.6,661.7] (c2=1/3 hi:449.9)
+  Full union (Anc A, raw eps4=652.6)     | eps4_hi=652.6 | 4.0n0:[ 54.6,335.9] => 4.5n0:[ 54.6,467.1], 5.0n0:[ 54.6,613.9] (c2=1/3 hi:421.5)
+  Full union (Anc B, raw eps4=665.2)     | eps4_hi=665.2 | 4.0n0:[ 54.6,355.6] => 4.5n0:[ 54.6,491.2], 5.0n0:[ 54.6,642.7] (c2=1/3 hi:444.1)
+
+ALL ASSERTIONS PASSED in 3.53 s.

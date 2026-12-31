@@ -4,11 +4,12 @@ Verification script for Physics Commons PC-008084 (PC-8084):
 Recurrent two-armed spirals in fully cosmological disc simulations.
 
 Self-contained offline verification using Python 3 stdlib + numpy + scipy only.
-Reproduces all analytical derivations, parameter-free Laplace-damped Julian-Toomre
-groove eigenvalue calculations, closed-form diffusive and star-formation quenching
-theorems, cosmological (Q_eff, X_2) stability audits, tidal/bar perturbation bounds,
-FIRE-2 Table 2 (68 episodes) & Table 4 (70 episodes) resonance-ladder permutation
-tests, and spectral-crowding false-positive identifiability bounds.
+Reproduces all analytical derivations, self-consistent Laplace-damped Julian-Toomre
+groove eigenvalue calculations (no fitted growth-rate parameters), closed-form diffusive
+and star-formation quenching bounds evaluated at each disc's stated radius and circular
+velocity, cosmological (Q_eff, X_2) stability audits, FIRE-2 rank-correlation & confounding
+diagnostics, tidal/bar perturbation bounds, FIRE-2 Table 2 (68 episodes) & Table 4 (70
+episodes) resonance-ladder permutation tests, and spectral-crowding false-positive bounds.
 """
 
 import time
@@ -16,7 +17,7 @@ import numpy as np
 from scipy.special import i0e, erf
 from scipy.optimize import brentq
 from scipy.integrate import quad
-from scipy.stats import spearmanr
+from scipy.stats import spearmanr, rankdata, t as t_dist
 
 G_KPC = 4.30091e-6            # kpc (km/s)^2 / Msun
 KMS_KPC_TO_GYR = 1.022712165  # 1 km/s/kpc = 1.022712 Gyr^-1
@@ -25,8 +26,8 @@ KMS_KPC_TO_GYR = 1.022712165  # 1 km/s/kpc = 1.022712 Gyr^-1
 # EMBEDDED PUBLISHED DATA (ALL FROM PRIMARY OPENED SOURCES)
 # =============================================================================
 
-# 1. Sellwood & Carlberg (2022, MNRAS 517, 2610, arXiv:2209.14256) Table 1
-#    and Fig. 11 (ampgrw.ps) saturation amplitudes.
+# 1. Sellwood & Carlberg (2022, MNRAS 517, 2610, arXiv:2209.14256) Table 2
+#    (mode frequencies) and Fig. 11 (ampgrw.ps) saturation amplitudes (verified from PGPLOT coords).
 #    Half-mass Mestel disc (f_d=0.5, X_m=4/m), L_*=6.5, D=0.4, r_soft=0.05.
 #    Fields: (m, Q, w_L, Omega_p_obs, beta_obs, a2_sat_obs)
 SC22_RUNS = [
@@ -75,8 +76,7 @@ FIRE2_GALAXIES = {
         Vc4=270.0, Vc8=256.0, Sig4=2.5e8, Sig8=0.65e8, Qs4=1.60, Qs8=2.30,
         fgas_mid=0.17, sz_sr=0.40, cool=True, quiesc=False,
         barred=True, bar_A2=0.203, bar_as=1.86, bar_Om=70.50, bar_RCR=2.93,
-        sats=[(10.80, 10**10.97, 15.00, -1.50, 0.99),
-              (12.38, 10**10.97,  4.44, -0.53, 0.99)],
+        sats=[(12.38, 10**10.97,  4.44, -0.53, 0.99)],
     ),
     'Romeo': dict(
         M90s=6.6e10, M90g=1.2e10, R90=13.3, tBS=6.52, m_star=2500.0, m_dm=2.0e4,
@@ -295,24 +295,35 @@ FIRE2_TABLE4 = [
     ('Thelma', 11.30, 13.05, 4.5, 11.4,  8.4, 10.5, 0.081, 12.60, 11.4, 8.4, 13.8, None, 1.75, 6.9, 'CR'),
 ]
 
-# 5. Auriga Superstars Halos 6, 18, 25 (Grand+ 2026 arXiv:2602.15108,
-#    Pakmor+ 2025b arXiv:2507.22104, Fragkoudi+ 2025 arXiv:2406.09453,
-#    Grand+ 2017 arXiv:1610.01159).
+# 5. Auriga Superstars Halos 6, 18, 25:
+#    - Au-6: Pakmor+ (2025, arXiv:2507.22104) Table 2 (Stars x64: M*=5.3e10, SFR=1.8,
+#      Vc=203 km/s, Rd=5.30 kpc, H=0.99 kpc, sigR8=49 km/s, sigZ8=39 km/s) + Grand+ (2017,
+#      arXiv:1610.01159) Table 1 (Md=3.315e10, fgas=0.193) + Grand+ (2026, arXiv:2602.15108)
+#      Sec. 3.1 & Fig. 3 (weak bar A2~0.3 in Superstars, Asp=0.06 in last Gyr, flat Vc~203 km/s).
+#    - Au-18: Grand+ (2017) Table 1 & Fig. 12 (Md=5.205e10, Rd=3.72 kpc, fgas=0.130,
+#      z=0 Vc4=260, Vc8=255 km/s; z~0.25 barred epoch Vc~275/270 in Grand+ 2026 Fig. 3;
+#      sigR8=45, sigZ8=30 km/s conservative lower envelope of Grand+ 2017 Fig. 9) +
+#      Fragkoudi+ (2025, arXiv:2406.09453) Table 1 (Rb=5.33 kpc) + Grand+ (2026) Sec. 3.1 & Fig. 3
+#      (Abar~0.50, Om_bar~55 km/s/kpc, Asp=0.05).
+#    - Au-25: Grand+ (2017) Table 1 & Fig. 12 (Md=2.475e10, Rd=6.70 kpc, fgas=0.343,
+#      Vc4=175, Vc8=185 km/s, consistent with Grand+ 2026 Fig. 3; sigR8=45, sigZ8=30 km/s
+#      conservative lower envelope of Grand+ 2017 Fig. 9) + Fragkoudi+ (2025)
+#      Table 1 (Abar=0.28, Rb=1.77 kpc) + Grand+ (2026) Fig. 3 (Asp=0.17).
 AURIGA_HALOS = [
-    dict(name='Au-6',  Md=3.32e10, Rd=5.30, Vc=203.0, sigR8=49.0, sigZ8=39.0,
-         H=0.99, SFR=1.8, Mstar=5.3e10, fgas=0.193, Abar=0.20, Rb=0.0,
-         Om_bar=31.0, Asp=0.08, eps_kpc=0.125),
-    dict(name='Au-18', Md=5.21e10, Rd=3.72, Vc=235.0, sigR8=45.0, sigZ8=30.0,
+    dict(name='Au-6',  Md=3.315e10, Rd=5.30, Vc4=203.0, Vc8=203.0, sigR8=49.0, sigZ8=39.0,
+         H=0.99, SFR=1.8, Mstar=5.30e10, fgas=0.193, Abar=0.30, Rb=0.0,
+         Om_bar=31.0, Asp=0.06, eps_kpc=0.125),
+    dict(name='Au-18', Md=5.205e10, Rd=3.72, Vc4=260.0, Vc8=255.0, sigR8=45.0, sigZ8=30.0,
          H=0.80, SFR=3.0, Mstar=8.04e10, fgas=0.130, Abar=0.50, Rb=5.33,
          Om_bar=55.0, Asp=0.05, eps_kpc=0.125),
-    dict(name='Au-25', Md=2.48e10, Rd=6.70, Vc=200.0, sigR8=45.0, sigZ8=30.0,
+    dict(name='Au-25', Md=2.475e10, Rd=6.70, Vc4=175.0, Vc8=185.0, sigR8=45.0, sigZ8=30.0,
          H=0.90, SFR=2.5, Mstar=3.14e10, fgas=0.343, Abar=0.28, Rb=1.77,
          Om_bar=26.1, Asp=0.17, eps_kpc=0.125),
 ]
 
 
 # =============================================================================
-# CORE PHYSICS SOLVERS
+# CORE PHYSICS SOLVERS & HELPERS
 # =============================================================================
 
 def groove_ft(k, w, c, b):
@@ -344,8 +355,9 @@ def groove_ft(k, w, c, b):
 def solve_jt_groove(m, Q, X_m, D, wx_over_R, Gamma=1.0, r_soft_over_R=0.0,
                     t_max_kap=16.0, N_grid=161):
     """
-    Parameter-free self-consistent Laplace-damped Julian-Toomre (1966) / Binney (2020) /
-    Hamilton, Modak & Tremaine (2025, Eqs. 72 & F10) shearing-sheet groove solver.
+    Self-consistent Laplace-damped Julian-Toomre (1966) / Binney (2020) /
+    Hamilton, Modak & Tremaine (2025) shearing-sheet groove dispersion solver
+    (no fitted growth-rate parameters).
     """
     gamma = 2.0 / np.sqrt(4.0 - 2.0 * Gamma)
     kap_over_Om = 2.0 / gamma
@@ -405,8 +417,62 @@ def solve_jt_groove(m, Q, X_m, D, wx_over_R, Gamma=1.0, r_soft_over_R=0.0,
     return dict(beta_over_Om=b_sol, K_bare=kb, K_wake=kw, K_tot=kt, unstable=True)
 
 
+def romeo_wiegert_qeff(TsQs, TgQg, sR, sg):
+    """Romeo & Wiegert (2011, MNRAS 416, 1191, Eq. 9) two-branch effective Q."""
+    W = 2.0 * sR * sg / (sR**2 + sg**2)
+    if TsQs >= TgQg:
+        return 1.0 / (W / TsQs + 1.0 / TgQg)
+    return 1.0 / (1.0 / TsQs + W / TgQg)
+
+
+def groove_survival_budgets(R_kpc, Vc_kms, Q, X2, D0=0.35, w0_over_R=0.03,
+                            Gamma=1.0, r_soft_kpc=0.004, Ne=4.0,
+                            Dv_emp=540.0, f_cold=0.25, m=2):
+    """
+    Evaluate diffusive heating ceiling d(sig_phi^2)/dt|_max, empirical gain G_diff,
+    and star-formation refilling gain G_SF at the actual stated radius R_kpc,
+    circular velocity Vc_kms, shear Gamma, and softening r_soft_kpc.
+    """
+    rr = solve_jt_groove(m, Q, X2, D0, w0_over_R, Gamma=Gamma,
+                         r_soft_over_R=r_soft_kpc / R_kpc, N_grid=161)
+    K0 = rr['K_tot']
+    wm = np.sqrt((2.0 * K0 * D0 * w0_over_R) / (m * Gamma * X2))
+    # General-Gamma factor: m * Gamma * (2 - Gamma)^2 * Vc^3 / R
+    pref_diff = m * Gamma * (2.0 - Gamma)**2 * (Vc_kms**3 / R_kpc) * KMS_KPC_TO_GYR
+    w_fac = max(0.0, wm - w0_over_R)**2 * (wm + 2.0 * w0_over_R)
+    dsig2_max = pref_diff / (3.0 * Ne) * w_fac
+    G_diff_emp = pref_diff / (3.0 * Dv_emp) * w_fac
+
+    Om_gyr = (Vc_kms / R_kpc) * KMS_KPC_TO_GYR
+    D_crit = (m * Gamma * X2 / (2.0 * K0)) * w0_over_R
+    bmax_phys = np.sqrt((2.0 * m * Gamma / X2) * K0 * D0 * w0_over_R) * Om_gyr
+    ratio_d = min(1.0, D_crit / D0)
+    sf_fac = max(0.0, 1.0 - np.sqrt(ratio_d))**2 * (2.0 + np.sqrt(ratio_d))
+    G_sf_steady = (D0 * bmax_phys / (3.0 * (0.035 / f_cold))) * sf_fac
+    G_sf_bursty = (D0 * bmax_phys / (3.0 * (0.500 / f_cold))) * sf_fac
+    ssfr_max = f_cold * (D0 * bmax_phys / (3.0 * Ne)) * sf_fac
+    return dict(
+        beta_over_Om=rr['beta_over_Om'], K_bare=rr['K_bare'],
+        K_wake=rr['K_wake'], K_tot=K0, wm_over_R=wm, D_crit=D_crit,
+        dsig2_max=dsig2_max, G_diff_emp=G_diff_emp,
+        G_sf_steady=G_sf_steady, G_sf_bursty=G_sf_bursty, ssfr_max=ssfr_max,
+    )
+
+
+def partial_rank_corr(x, y, z):
+    """Partial Spearman rank correlation r(x, y | z) with two-sided t-test (df = n - 3)."""
+    rx, ry, rz = rankdata(x), rankdata(y), rankdata(z)
+    ex = rx - np.polyval(np.polyfit(rz, rx, 1), rz)
+    ey = ry - np.polyval(np.polyfit(rz, ry, 1), rz)
+    r = float(np.corrcoef(ex, ey)[0, 1])
+    df = len(rx) - 3
+    t_stat = r * np.sqrt(df / max(1e-15, 1.0 - r**2))
+    p_val = float(2.0 * t_dist.sf(abs(t_stat), df))
+    return r, p_val
+
+
 def p_pair_uniform_log(s, d, B):
-    """Exact integral of triangular difference PDF (1/B)(1 - |z|/B) over [s-d, s+d]."""
+    """Integral of triangular difference PDF (1/B)(1 - |z|/B) over [s-d, s+d]."""
     lo = max(-B, s - d)
     hi = min(B, s + d)
     if hi <= lo:
@@ -424,13 +490,12 @@ def main():
     t_start = time.perf_counter()
 
     # -------------------------------------------------------------------------
-    # SECTION 1: CONTOUR INTEGRAL, SC22 TABLE 1 VALIDATION & HAMILTON CALIBRATION
+    # SECTION 1: CONTOUR INTEGRAL, SC22 TABLE 2 VALIDATION & HAMILTON CALIBRATION
     # -------------------------------------------------------------------------
-    print("=" * 84)
+    print("=" * 88)
     print("SECTION 1: LAPLACE-JT GROOVE DISPERSION VALIDATION (SELLWOOD & CARLBERG 2022)")
-    print("=" * 84)
+    print("=" * 88)
 
-    # 1a. Verify Cauchy contour integral numerically
     wL_t, c_t, b_t, D_t = 0.2, 0.282, 0.046, 0.4
     re_num, _ = quad(lambda j: (2*D_t*wL_t**2*j / (j**2 + wL_t**2)**2) * (c_t*j / (c_t**2*j**2 + b_t**2)), -60, 60, limit=250)
     im_num, _ = quad(lambda j: (2*D_t*wL_t**2*j / (j**2 + wL_t**2)**2) * (-b_t / (c_t**2*j**2 + b_t**2)), -60, 60, limit=250)
@@ -438,13 +503,11 @@ def main():
     assert abs(re_num - an_val) / an_val < 1e-6 and abs(im_num) < 1e-10
     print(f"  Lorentzian contour integral check: rel_err = {abs(re_num - an_val)/an_val:.2e} (PASS)")
 
-    # 1b. Verify Fourier transform H(k)/H(0) numerically at k = -2, +2
     I0_t = np.pi * c_t * wL_t / (b_t + c_t * wL_t)**2
     for kt in (-2.0, 2.0):
         rq, _ = quad(lambda x: 2*wL_t**2*x*(c_t*x*np.cos(kt*x) - b_t*np.sin(kt*x))/((x**2+wL_t**2)**2*(c_t**2*x**2+b_t**2)), -60, 60, limit=300)
         assert abs(rq / I0_t - float(groove_ft(kt, wL_t, c_t, b_t))) < 1e-6
 
-    # 1c. Validate against all 7 SC22 Table 1 runs (zero free parameters)
     errs_m2 = []
     c_sc_list = []
     for m, Q, wL, Omp, b_obs, a2_obs in SC22_RUNS:
@@ -456,7 +519,7 @@ def main():
             errs_m2.append(abs(rel_err))
             c_sc = a2_obs * 0.5 / (b_obs / Omp)**2
             c_sc_list.append(c_sc)
-            print(f"  m={m} Q={Q:.1f} wL={wL:.2f}: beta_JT={b_pred:.4f} vs SC22={b_obs:.4f} ({rel_err:+5.1%}) | a2_obs={a2_obs:.3f} -> C_SC={c_sc:.3f}")
+            print(f"  m={m} Q={Q:.1f} wL={wL:.2f}: beta_JT={b_pred:.4f} vs SC22={b_obs:.4f} ({rel_err:+5.1%}) | Kw={res['K_wake']:.2f} | a2_obs={a2_obs:.3f} -> C_SC={c_sc:.3f}")
         else:
             print(f"  m={m} Q={Q:.1f} wL={wL:.2f}: beta_JT={b_pred:.4f} vs SC22={b_obs:.4f} ({rel_err:+5.1%})")
 
@@ -465,117 +528,84 @@ def main():
     C_SC = float(np.mean(c_sc_list))
     C_SC_sd = float(np.std(c_sc_list))
     assert mean_err_m2 < 0.05 and max_err_m2 < 0.08
-    print(f"  SC22 m=2 mean |rel_err| = {100*mean_err_m2:.1f}% (max {100*max_err_m2:.1f}%, zero free parameters)")
-    print(f"  Hamilton (2024) calibrated coeff: C_SC = {C_SC:.3f} +/- {C_SC_sd:.3f} (factor {4.1525/np.tan(np.radians(35))/C_SC:.2f}x below full-mixing WKB at alpha=35 deg)")
+    c_wkb_pref = 32768.0 / (81.0 * np.pi**4)
+    print(f"  SC22 Table 2 m=2 mean |rel_err| = {100*mean_err_m2:.1f}% (max {100*max_err_m2:.1f}%, no fitted parameters)")
+    print(f"  Hamilton (2024) calibrated coeff: C_SC = {C_SC:.3f} +/- {C_SC_sd:.3f} (factor {c_wkb_pref/np.tan(np.radians(35))/C_SC:.2f}x below full-mixing WKB at alpha=35 deg)")
 
     # -------------------------------------------------------------------------
-    # SECTION 2: CLOSED-FORM DIFFUSIVE & STAR-FORMATION QUENCHING THEOREMS
+    # SECTION 2: DIFFUSIVE & STAR-FORMATION QUENCHING BOUNDS AT ACTUAL (R, V_c)
     # -------------------------------------------------------------------------
-    print("\n" + "=" * 84)
-    print("SECTION 2: DIFFUSIVE & STAR-FORMATION GROOVE-QUENCHING THEOREMS")
-    print("=" * 84)
+    print("\n" + "=" * 88)
+    print("SECTION 2: DIFFUSIVE & SF QUENCHING BOUNDS AT STATED RADII AND EACH DISC'S V_c")
+    print("=" * 88)
 
-    Q_b, X2_b, D0_b, w0_b = 1.5, 2.0, 0.35, 0.03
-    res_b = solve_jt_groove(2, Q_b, X2_b, D0_b, w0_b, Gamma=1.0, r_soft_over_R=0.001, N_grid=161)
-    K0_b = res_b['K_tot']
-    wmax_b = np.sqrt((2.0 * K0_b * D0_b * w0_b) / (2.0 * 1.0 * X2_b))
-    dLL_test = 1e-4
-    G_diff_an = (2.0 / (6.0 * dLL_test)) * (wmax_b - w0_b)**2 * (wmax_b + 2.0 * w0_b)
-    w_grid = np.linspace(w0_b, 0.30, 35)
-    b_w_grid = np.array([solve_jt_groove(2, Q_b, X2_b, D0_b * w0_b / ww, ww, Gamma=1.0, r_soft_over_R=0.001, N_grid=141)['beta_over_Om'] for ww in w_grid])
-    G_diff_num = float(np.trapezoid(b_w_grid * w_grid / dLL_test, w_grid))
-    diff_ratio = G_diff_num / G_diff_an
-    assert 1.00 < diff_ratio < 1.15
-    print(f"  Diffusive quenching check (Q=1.5, X2=2.0, D0=0.35, w0/R=0.03, d_LL=1e-4):")
-    print(f"    w_max(K0)/R = {wmax_b:.4f}, Closed-form G_diff = {G_diff_an:.2f}, Full JT integral = {G_diff_num:.2f} (ratio = {diff_ratio:.3f})")
+    # 2a. Verify closed-form G_diff & G_SF against full time-dependent Laplace-JT quadrature
+    #     for both flat (Gamma=1.0) and slightly declining (Gamma=1.08) rotation curves
+    for Gam_t in (1.0, 1.08):
+        Q_b, X2_b, D0_b, w0_b = 1.5, 2.0, 0.35, 0.03
+        res_b = solve_jt_groove(2, Q_b, X2_b, D0_b, w0_b, Gamma=Gam_t, r_soft_over_R=0.001, N_grid=161)
+        K0_b = res_b['K_tot']
+        wmax_b = np.sqrt((2.0 * K0_b * D0_b * w0_b) / (2.0 * Gam_t * X2_b))
+        dLL_test = 1e-4  # dimensionless D_LL / (J_*^2 Om_*)
+        G_diff_an = (2.0 * Gam_t * (2.0 - Gam_t)**2 / (6.0 * dLL_test)) * (wmax_b - w0_b)**2 * (wmax_b + 2.0 * w0_b)
+        w_grid = np.linspace(w0_b, 0.30, 35)
+        b_w_grid = np.array([solve_jt_groove(2, Q_b, X2_b, D0_b * w0_b / ww, ww, Gamma=Gam_t, r_soft_over_R=0.001, N_grid=141)['beta_over_Om'] for ww in w_grid])
+        # dt * Om_* = (2 - Gamma)^2 * (wx/R) d(wx/R) / dLL_test
+        G_diff_num = float(np.trapezoid(b_w_grid * (2.0 - Gam_t)**2 * w_grid / dLL_test, w_grid))
+        diff_ratio = G_diff_num / G_diff_an
+        assert 1.00 < diff_ratio < 1.15
+        D_crit_b = (2.0 * Gam_t * X2_b / (2.0 * K0_b)) * w0_b
+        bmax_sf_b = np.sqrt((4.0 * Gam_t / X2_b) * K0_b * D0_b * w0_b)
+        gsf_test = 0.01
+        G_sf_an = (D0_b * bmax_sf_b / (3.0 * gsf_test)) * (1.0 - np.sqrt(D_crit_b / D0_b))**2 * (2.0 + np.sqrt(D_crit_b / D0_b))
+        D_grid = np.linspace(D0_b, 0.0, 25)
+        b_d_grid = np.array([solve_jt_groove(2, Q_b, X2_b, dd, w0_b, Gamma=Gam_t, r_soft_over_R=0.001, N_grid=141)['beta_over_Om'] for dd in D_grid])
+        G_sf_num = float(np.trapezoid(b_d_grid[::-1], D_grid[::-1]) / gsf_test)
+        sf_ratio = G_sf_num / G_sf_an
+        assert 1.00 < sf_ratio < 1.15
+        print(f"  Closed-form vs full JT quadrature (Gamma={Gam_t:.2f}):")
+        print(f"    G_diff: an={G_diff_an:.2f}, num={G_diff_num:.2f} (ratio={diff_ratio:.3f}) | G_SF: an={G_sf_an:.2f}, num={G_sf_num:.2f} (ratio={sf_ratio:.3f})")
 
-    D_crit_b = (2.0 * 1.0 * X2_b / (2.0 * K0_b)) * w0_b
-    bmax_sf_b = np.sqrt((2.0 * 2.0 * 1.0 / X2_b) * K0_b * D0_b * w0_b)
-    gsf_test = 0.01
-    G_sf_an = (D0_b * bmax_sf_b / (3.0 * gsf_test)) * (1.0 - np.sqrt(D_crit_b / D0_b))**2 * (2.0 + np.sqrt(D_crit_b / D0_b))
-    D_grid = np.linspace(D0_b, 0.0, 25)
-    b_d_grid = np.array([solve_jt_groove(2, Q_b, X2_b, dd, w0_b, Gamma=1.0, r_soft_over_R=0.001, N_grid=141)['beta_over_Om'] for dd in D_grid])
-    G_sf_num = float(np.trapezoid(b_d_grid[::-1], D_grid[::-1]) / gsf_test)
-    sf_ratio = G_sf_num / G_sf_an
-    assert 1.00 < sf_ratio < 1.15
-    print(f"  SF refilling check (gamma_SF/Om_* = 0.01):")
-    print(f"    D_crit(K0) = {D_crit_b:.4f}, Closed-form G_SF = {G_sf_an:.2f}, Full JT integral = {G_sf_num:.2f} (ratio = {sf_ratio:.3f})")
-
-    # Evaluate cosmological diffusion & SF budgets at R=6 kpc, Vc=250 km/s
-    R_ref, Vc_ref, Vc_dm = 6.0, 250.0, 150.0
-    Om_ref = Vc_ref / R_ref * KMS_KPC_TO_GYR
-    J_ref = R_ref * Vc_ref
-    rho_dm = Vc_dm**2 / (4.0 * np.pi * G_KPC * R_ref**2)
+    # 2b. Bare DM collisional scattering across suites at R=4 and R=8 kpc using each suite's V_c
+    #     Binney & Tremaine (2008) Eq. (7.92a): D[(dv_par)^2] = (8*pi*G^2*rho_DM*m_DM*lnL / V_c) * G_Ch(X)
     G_ch = (erf(1.0) - (2.0 / np.sqrt(np.pi)) * np.exp(-1.0)) / 2.0
-
-    # Bare DM parallel diffusion across suites
-    print("\n  Bare DM & GMC angular-momentum diffusion rates at R=6 kpc:")
-    suite_dm_rates = {}
-    for sname, ms, mdm, eps in [
-        ('TNG50-1',           8.5e4, 4.5e5, 0.288),
-        ('Auriga L4',         5.0e4, 3.0e5, 0.250),
-        ('Auriga Superstars', 8.0e2, 5.0e4, 0.125),
-        ('FIRE-2 Latte',      5.0e3, 3.5e4, 0.040),
-        ('FIRE-2 ELVIS',      2.5e3, 2.0e4, 0.040),
-    ]:
-        Dv_dm = (2.0 * G_ch) * (8.0 * np.pi * G_KPC**2 * rho_dm * mdm * np.log(R_ref / eps) / Vc_ref) * KMS_KPC_TO_GYR
-        Dv_st = (np.pi * G_KPC**2 * 1.5e8 * ms * np.log(0.3 / max(eps, 0.004)) / (0.3 * 40.0)) * KMS_KPC_TO_GYR
-        suite_dm_rates[sname] = (Dv_dm, Dv_st)
-        print(f"    {sname:18s}: DM bare d(sig_phi^2)/dt={Dv_dm:5.2f}, star bare={Dv_st:5.2f} (km/s)^2/Gyr")
-
     Dv_gmc_1e6 = 0.25 * (4.0 * np.pi * G_KPC**2 * 1.0e7 * 1e6 * np.log(0.5 / 0.05) / (0.6 * 35.0)) * KMS_KPC_TO_GYR
-    Dv_fire2_emp = 32.0**2 - 22.0**2  # 540 (km/s)^2/Gyr (McCluskey+2024 d sig_phi/dt ~ 10 km/s/Gyr)
-    print(f"    GMCs (1e6 Msun)   : d(sig_phi^2)/dt={Dv_gmc_1e6:5.1f} (km/s)^2/Gyr")
-    print(f"    FIRE-2 Late-Disk  : empirical d(sig_phi^2)/dt={Dv_fire2_emp:5.1f} (km/s)^2/Gyr")
-
-    # Regime survival comparison (N_e = 4)
-    print("\n  Diffusive groove survival (N_e = 4 required) across disc regimes:")
-    regime_G = {}
-    for label, Q_c, X2_c, D0_c, w0_c in [
-        ('Cool inner (Q=1.5,X2=2.0,D=0.35)', 1.5, 2.0, 0.35, 0.03),
-        ('FIRE-2 mid (Q=2.2,X2=3.5,D=0.25)', 2.2, 3.5, 0.25, 0.03),
-        ('Warm disc  (Q=2.5,X2=4.0,D=0.20)', 2.5, 4.0, 0.20, 0.03),
-        ('Au-6 R=8   (Q=2.93,X2=4.58,D=0.35)', 2.93, 4.58, 0.35, 0.03),
+    Dv_fire2_emp = 32.0**2 - 22.0**2  # 540.0 (km/s)^2/Gyr (McCluskey+2024 Late-Disk young-star azimuthal heating)
+    print("\n  Bare DM collisional diffusion rates at R=4 and R=8 kpc (suite-specific V_c):")
+    dm_rates_r8 = {}
+    for sname, ms, mdm, eps, Vc_s, Vdm_s in [
+        ('TNG50-1',           8.5e4, 4.5e5, 0.288, 220.0, 145.0),
+        ('Auriga L4',         5.0e4, 3.0e5, 0.369, 203.0, 140.0),
+        ('Auriga Superstars', 8.0e2, 5.0e4, 0.125, 203.0, 140.0),
+        ('FIRE-2 Latte',      5.0e3, 3.5e4, 0.040, 255.0, 155.0),
+        ('FIRE-2 ELVIS',      2.5e3, 2.0e4, 0.040, 240.0, 145.0),
     ]:
-        rr = solve_jt_groove(2, Q_c, X2_c, D0_c, w0_c, Gamma=1.0, r_soft_over_R=0.001, N_grid=161)
-        wm = np.sqrt((2.0 * rr['K_tot'] * D0_c * w0_c) / (2.0 * 1.0 * X2_c))
-        dLL_max = (2.0 / (6.0 * 4.0)) * max(0.0, wm - w0_c)**2 * (wm + 2.0 * w0_c)
-        dsig2_max = 2.0 * (dLL_max * J_ref**2 * Om_ref) / R_ref**2
-        dLL_emp = (0.5 * R_ref**2 * Dv_fire2_emp) / (J_ref**2 * Om_ref)
-        G_emp = (2.0 / (6.0 * dLL_emp)) * max(0.0, wm - w0_c)**2 * (wm + 2.0 * w0_c)
-        regime_G[label] = (dsig2_max, G_emp)
-        print(f"    {label:35s}: b/Om={rr['beta_over_Om']:.3f}, d(sig_phi^2)/dt_max={dsig2_max:6.1f}, G_diff(FIRE-2 emp)={G_emp:5.2f}")
-    assert regime_G['Cool inner (Q=1.5,X2=2.0,D=0.35)'][1] > 4.0
-    assert regime_G['FIRE-2 mid (Q=2.2,X2=3.5,D=0.25)'][1] < 4.0
-    assert regime_G['Au-6 R=8   (Q=2.93,X2=4.58,D=0.35)'][1] < 4.0
+        vals = {}
+        for R_ev in (4.0, 8.0):
+            rho_dm = Vdm_s**2 / (4.0 * np.pi * G_KPC * R_ev**2)
+            vals[R_ev] = G_ch * (8.0 * np.pi * G_KPC**2 * rho_dm * mdm * np.log(R_ev / eps) / Vc_s) * KMS_KPC_TO_GYR
+        dm_rates_r8[sname] = vals[8.0]
+        print(f"    {sname:18s} (Vc={Vc_s:3.0f} km/s): R=4 kpc -> {vals[4.0]:5.2f}, R=8 kpc -> {vals[8.0]:5.2f} (km/s)^2/Gyr")
+    print(f"    GMCs (M_GMC=1e6 Msun)        : {Dv_gmc_1e6:5.1f} (km/s)^2/Gyr")
+    print(f"    FIRE-2 Late-Disk empirical   : {Dv_fire2_emp:5.1f} (km/s)^2/Gyr")
+    assert max(dm_rates_r8.values()) < 5.0
 
-    # SF refilling survival (steady vs bursty)
-    print("\n  Cold SF refilling survival (Q=1.5, X2=2.0, D0=0.35, w0/R=0.03, f_cold=0.25):")
-    bmax_sf_phys = bmax_sf_b * Om_ref
-    for reg, ssfr in [('Steady late-time (sSFR=0.035 Gyr^-1)', 0.035),
-                      ('Moderate SF (sSFR=0.10 Gyr^-1)',       0.100),
-                      ('Bursty era (sSFR=0.50 Gyr^-1)',        0.500),
-                      ('Starburst (sSFR=1.00 Gyr^-1)',         1.000)]:
-        gam_sf = ssfr / 0.25
-        G_sf = (D0_b * bmax_sf_phys / (3.0 * gam_sf)) * (1.0 - np.sqrt(D_crit_b / D0_b))**2 * (2.0 + np.sqrt(D_crit_b / D0_b))
-        tq = (D0_b - D_crit_b) / gam_sf
-        print(f"    {reg:38s}: gamma_SF={gam_sf:4.2f} Gyr^-1, t_q={tq:4.2f} Gyr, G_SF={G_sf:5.1f}")
-        if ssfr == 0.035:
-            assert G_sf > 15.0
-        if ssfr == 0.500:
-            assert G_sf < 4.0
+    # 2c. Reference cool inner disc benchmark at R=4 kpc (plus R=6, 8 kpc scaling)
+    print("\n  Cool inner-disc benchmark (Q=1.5, X2=2.0, D0=0.35, w0/R=0.03, Vc=250 km/s):")
+    cool_bench = {}
+    for R_ev in (4.0, 6.0, 8.0):
+        m_ev = groove_survival_budgets(R_ev, 250.0, 1.5, 2.0, D0=0.35, r_soft_kpc=0.004)
+        cool_bench[R_ev] = m_ev
+        print(f"    R={R_ev:.0f} kpc: d(sig_phi^2)/dt_max={m_ev['dsig2_max']:6.1f}, G_diff(540)={m_ev['G_diff_emp']:5.2f} | "
+              f"G_SF(0.035)={m_ev['G_sf_steady']:4.1f}, G_SF(0.50)={m_ev['G_sf_bursty']:4.2f}")
+    assert cool_bench[4.0]['G_diff_emp'] > 25.0 and cool_bench[4.0]['G_sf_steady'] > 25.0 and cool_bench[4.0]['G_sf_bursty'] < 4.0
 
-    # -------------------------------------------------------------------------
-    # SECTION 3: COSMOLOGICAL (Q_eff, X_2) STABILITY AUDIT ACROSS 3 SUITES
-    # -------------------------------------------------------------------------
-    print("\n" + "=" * 84)
-    print("SECTION 3: COSMOLOGICAL (Q, X_2) WINDOW: FIRE-2, AURIGA SUPERSTARS, TNG50")
-    print("=" * 84)
-
-    # 3a. FIRE-2 10 galaxies: predict a2_sat(8 kpc) and correlate against Quinn+ Table 3 median a2_max!
-    pred_a2_8 = []
-    obs_a2_med = []
-    print(f"  {'FIRE-2':8s} {'X2*(4)':>6s} {'Q*(4)':>5s} {'b/Om4':>6s} {'a2s4':>6s} | {'X2*(8)':>6s} {'Q*(8)':>5s} {'b/Om8':>6s} {'a2s8':>6s} | {'obs_med':>7s}")
+    # 2d. All 10 FIRE-2 galaxies at R=4 kpc and R=8 kpc using EACH galaxy's actual
+    #     (Vc, Gamma, Q_*, X2_*) directly from the FIRE-2 table (+ thickness & cold gas at R=8)
+    print("\n  FIRE-2 per-galaxy diffusive & SF budgets (N_e=4, actual Vc(R), Gamma, Q_*, X2_*):")
+    print(f"  {'Galaxy':8s} {'Gam':>4s} | {'R=4 (D=0.35)':^18s} | {'R=8 (D=0.25)':^16s} | {'R=8 (D=0.35)':^16s} | {'R=8 T*Q*':^14s} | {'R=8 +gas(Tg=1.5/1.0)':^22s} | {'R=8 G_SF(0.035/0.5)'}")
+    f2_r4_35, f2_r8_25, f2_r8_35, f2_r8_th, f2_r8_g15, f2_r8_g10 = [], [], [], [], [], []
+    f2_r8_gsf_st, f2_r8_gsf_bu = [], []
     for gal, g in FIRE2_GALAXIES.items():
         Gam = 1.0 - np.log(g['Vc8'] / g['Vc4']) / np.log(2.0)
         kap_rat = np.sqrt(4.0 - 2.0 * Gam)
@@ -583,64 +613,217 @@ def main():
         kap8 = kap_rat * g['Vc8'] / 8.0
         X2_4 = kap4**2 * 4.0 / (4.0 * np.pi * G_KPC * g['Sig4'])
         X2_8 = kap8**2 * 8.0 / (4.0 * np.pi * G_KPC * g['Sig8'])
-        r4 = solve_jt_groove(2, g['Qs4'], X2_4, 0.35, 0.03, Gamma=Gam, r_soft_over_R=0.001, N_grid=161)
-        r8 = solve_jt_groove(2, g['Qs8'], X2_8, 0.35, 0.03, Gamma=Gam, r_soft_over_R=0.001, N_grid=161)
+        b4 = groove_survival_budgets(4.0, g['Vc4'], g['Qs4'], X2_4, D0=0.35, Gamma=Gam, r_soft_kpc=0.004)
+        b8_25 = groove_survival_budgets(8.0, g['Vc8'], g['Qs8'], X2_8, D0=0.25, Gamma=Gam, r_soft_kpc=0.004)
+        b8_35 = groove_survival_budgets(8.0, g['Vc8'], g['Qs8'], X2_8, D0=0.35, Gamma=Gam, r_soft_kpc=0.004)
+        T_s = 0.8 + 0.7 * g['sz_sr']
+        b8_th = groove_survival_budgets(8.0, g['Vc8'], T_s * g['Qs8'], X2_8, D0=0.35, Gamma=Gam, r_soft_kpc=0.004)
+        # Two-component Romeo & Wiegert (2011) Eq. 9 with cold gas (sig_g=10 km/s)
+        sR8 = g['Qs8'] * 3.3583 * G_KPC * g['Sig8'] / kap8
+        sg = 10.0
+        Sig_g = g['Sig8'] * g['fgas_mid'] / (1.0 - g['fgas_mid'])
+        Q_g = sg * kap8 / (np.pi * G_KPC * Sig_g)
+        X2_tot = X2_8 * (1.0 - g['fgas_mid'])
+        Qeff_15 = romeo_wiegert_qeff(T_s * g['Qs8'], 1.5 * Q_g, sR8, sg)
+        Qeff_10 = romeo_wiegert_qeff(T_s * g['Qs8'], 1.0 * Q_g, sR8, sg)
+        b8_g15 = groove_survival_budgets(8.0, g['Vc8'], Qeff_15, X2_tot, D0=0.35, Gamma=Gam, r_soft_kpc=0.004)
+        b8_g10 = groove_survival_budgets(8.0, g['Vc8'], Qeff_10, X2_tot, D0=0.35, Gamma=Gam, r_soft_kpc=0.004)
+
+        f2_r4_35.append((gal, b4['dsig2_max'], b4['G_diff_emp']))
+        f2_r8_25.append((gal, b8_25['dsig2_max'], b8_25['G_diff_emp']))
+        f2_r8_35.append((gal, b8_35['dsig2_max'], b8_35['G_diff_emp']))
+        f2_r8_th.append((gal, b8_th['dsig2_max'], b8_th['G_diff_emp']))
+        f2_r8_g15.append((gal, b8_g15['dsig2_max'], b8_g15['G_diff_emp']))
+        f2_r8_g10.append((gal, b8_g10['dsig2_max'], b8_g10['G_diff_emp']))
+        f2_r8_gsf_st.append(b8_35['G_sf_steady'])
+        f2_r8_gsf_bu.append(b8_35['G_sf_bursty'])
+        print(f"  {gal:8s} {Gam:4.2f} | {b4['dsig2_max']:6.1f} (G={b4['G_diff_emp']:5.2f}) | "
+              f"{b8_25['dsig2_max']:5.1f} (G={b8_25['G_diff_emp']:4.2f}) | "
+              f"{b8_35['dsig2_max']:5.1f} (G={b8_35['G_diff_emp']:4.2f}) | "
+              f"{b8_th['dsig2_max']:5.1f} ({b8_th['G_diff_emp']:4.2f}) | "
+              f"{b8_g15['dsig2_max']:6.1f}({b8_g15['G_diff_emp']:4.2f})/{b8_g10['dsig2_max']:6.1f}({b8_g10['G_diff_emp']:5.2f}) | "
+              f"{b8_35['G_sf_steady']:4.1f} / {b8_35['G_sf_bursty']:4.2f}")
+
+    n_r4_pass = sum(x[2] >= 4.0 for x in f2_r4_35)
+    n_r8_25_fail = sum(x[2] < 4.0 for x in f2_r8_25)
+    n_r8_35_fail = sum(x[2] < 4.0 for x in f2_r8_35)
+    n_r8_th_fail = sum(x[2] < 4.0 for x in f2_r8_th)
+    n_r8_g15_fail = sum(x[2] < 4.0 for x in f2_r8_g15)
+    n_r8_g10_fail = sum(x[2] < 4.0 for x in f2_r8_g10)
+    print(f"  FIRE-2 summary (10-galaxy medians; pass/fail at N_e=4):")
+    print(f"                  R=4 (D=0.35): {n_r4_pass}/10 pass (10-gal med dsig_max={np.median([x[1] for x in f2_r4_35]):.1f}, med G={np.median([x[2] for x in f2_r4_35]):.2f})")
+    print(f"                  R=8 (D=0.25): {n_r8_25_fail}/10 fail (10-gal med dsig_max={np.median([x[1] for x in f2_r8_25]):.1f}, med G={np.median([x[2] for x in f2_r8_25]):.2f})")
+    print(f"                  R=8 (D=0.35): {n_r8_35_fail}/10 fail bare (10-gal med dsig_max={np.median([x[1] for x in f2_r8_35]):.1f}, med G={np.median([x[2] for x in f2_r8_35]):.2f}); {n_r8_th_fail}/10 fail w/thickness")
+    print(f"                  R=8 +gas(D=0.35): {n_r8_g15_fail}/10 fail (Tg=1.5), {n_r8_g10_fail}/10 fail (Tg=1.0); only m12m & Romulus clear G>=4")
+    # N_e sensitivity audit across N_e in {3, 4, 5, 6}
+    for Ne_chk in (3.0, 4.0, 5.0, 6.0):
+        p_r4 = sum(x[2] >= Ne_chk for x in f2_r4_35)
+        f_r8_25 = sum(x[2] < Ne_chk for x in f2_r8_25)
+        f_r8_35 = sum(x[2] < Ne_chk for x in f2_r8_35)
+        f_r8_th = sum(x[2] < Ne_chk for x in f2_r8_th)
+        f_r8_g15 = sum(x[2] < Ne_chk for x in f2_r8_g15)
+        f_r8_g10 = sum(x[2] < Ne_chk for x in f2_r8_g10)
+        print(f"                  N_e={Ne_chk:.0f} check: R=4 pass={p_r4}/10 | R=8 fail: D=0.25:{f_r8_25}/10, D=0.35:{f_r8_35}/10, thick:{f_r8_th}/10, +gas(1.5/1.0):{f_r8_g15}/{f_r8_g10}/10")
+    assert n_r4_pass == 9 and n_r8_25_fail == 10 and n_r8_35_fail == 9 and n_r8_th_fail == 10
+    assert n_r8_g15_fail == 8 and n_r8_g10_fail == 8
+
+    # 2e. Auriga Superstars Halos 6, 18, 25 diffusive & SF budgets at actual R and V_c(R)
+    print("\n  Auriga Superstars diffusive & SF budgets at actual R and V_c(R) (D0=0.35, eps=0.125 kpc):")
+    au6_r8_bare = au6_r8_thick = None
+    for a in AURIGA_HALOS:
+        Sig0 = a['Md'] / (2.0 * np.pi * a['Rd']**2)
+        T_s = 0.8 + 0.7 * (a['sigZ8'] / a['sigR8'])
+        Gam = 1.0 - np.log(a['Vc8'] / a['Vc4']) / np.log(2.0)
+        kap_rat = np.sqrt(4.0 - 2.0 * Gam)
+        ssfr_a = a['SFR'] / (a['Mstar'] / 1e9)
+        for R_ev, Vc_ev in ((4.0, a['Vc4']), (8.0, a['Vc8'])):
+            Sig = Sig0 * np.exp(-R_ev / a['Rd'])
+            kap = kap_rat * Vc_ev / R_ev
+            X2s = kap**2 * R_ev / (4.0 * np.pi * G_KPC * Sig)
+            sR = a['sigR8'] * np.exp(-(R_ev - 8.0) / (2.0 * a['Rd']))
+            Qs = sR * kap / (3.3583 * G_KPC * Sig)
+            mb = groove_survival_budgets(R_ev, Vc_ev, Qs, X2s, D0=0.35, Gamma=Gam, r_soft_kpc=a['eps_kpc'])
+            mt = groove_survival_budgets(R_ev, Vc_ev, T_s * Qs, X2s, D0=0.35, Gamma=Gam, r_soft_kpc=a['eps_kpc'])
+            # SF gain at halo's own observed sSFR
+            gsf_b_obs = mb['G_sf_steady'] * (0.035 / ssfr_a)
+            gsf_t_obs = mt['G_sf_steady'] * (0.035 / ssfr_a)
+            print(f"    {a['name']:5s} R={R_ev:.0f} Vc={Vc_ev:3.0f}: X2*={X2s:4.2f}, Q*={Qs:4.2f}, T*Q*={T_s*Qs:4.2f} | "
+                  f"bare: dsig_max={mb['dsig2_max']:5.1f}, G(540)={mb['G_diff_emp']:4.2f}, G_SF({ssfr_a:.3f})={gsf_b_obs:4.1f} | "
+                  f"thick: dsig_max={mt['dsig2_max']:5.1f}, G(540)={mt['G_diff_emp']:4.2f}, G_SF={gsf_t_obs:4.1f}")
+            if a['name'] == 'Au-6' and R_ev == 8.0:
+                au6_r8_bare = (mb, gsf_b_obs)
+                au6_r8_thick = (mt, gsf_t_obs)
+                # Also check Au-6 R=8 with D0=0.25, with cold gas, and with Pakmor+25 Fig. 4 Sigma_*(8)=30 Msun/pc^2
+                m_d25 = groove_survival_budgets(8.0, 203.0, Qs, X2s, D0=0.25, Gamma=1.0, r_soft_kpc=0.125)
+                Sig_g6 = Sig * a['fgas'] / (1.0 - a['fgas'])
+                Qg6 = 10.0 * kap / (np.pi * G_KPC * Sig_g6)
+                Qeff6_15 = romeo_wiegert_qeff(T_s * Qs, 1.5 * Qg6, sR, 10.0)
+                Qeff6_10 = romeo_wiegert_qeff(T_s * Qs, 1.0 * Qg6, sR, 10.0)
+                m_gas15 = groove_survival_budgets(8.0, 203.0, Qeff6_15, X2s * (1.0 - a['fgas']), D0=0.35, Gamma=1.0, r_soft_kpc=0.125)
+                m_gas10 = groove_survival_budgets(8.0, 203.0, Qeff6_10, X2s * (1.0 - a['fgas']), D0=0.35, Gamma=1.0, r_soft_kpc=0.125)
+                X2_p3 = kap**2 * 8.0 / (4.0 * np.pi * G_KPC * 3.0e7)
+                Qs_p3 = 49.0 * kap / (3.3583 * G_KPC * 3.0e7)
+                m_p3b = groove_survival_budgets(8.0, 203.0, Qs_p3, X2_p3, D0=0.35, Gamma=1.0, r_soft_kpc=0.125)
+                m_p3t = groove_survival_budgets(8.0, 203.0, T_s * Qs_p3, X2_p3, D0=0.35, Gamma=1.0, r_soft_kpc=0.125)
+                print(f"      Au-6 R=8 sensitivity: D0=0.25 bare -> dsig_max={m_d25['dsig2_max']:.1f} (G={m_d25['G_diff_emp']:.2f})")
+                print(f"      Au-6 R=8 +cold gas (X2tot={X2s*(1-a['fgas']):.2f}): Tg=1.5 (Qeff={Qeff6_15:.2f}) -> dsig_max={m_gas15['dsig2_max']:.1f} (G={m_gas15['G_diff_emp']:.2f}); Tg=1.0 (Qeff={Qeff6_10:.2f}) -> dsig_max={m_gas10['dsig2_max']:.1f} (G={m_gas10['G_diff_emp']:.2f})")
+                print(f"      Au-6 R=8 Pakmor+25 Fig.4 Sig*=30 (X2*={X2_p3:.2f}, Q*={Qs_p3:.2f}, T*Q*={T_s*Qs_p3:.2f}) -> bare dsig_max={m_p3b['dsig2_max']:.1f}, thick={m_p3t['dsig2_max']:.1f}")
+                assert m_gas15['G_diff_emp'] < 1.0 and m_gas10['G_diff_emp'] < 1.5 and m_p3t['dsig2_max'] < 10.0
+
+    assert au6_r8_bare[0]['dsig2_max'] < 55.0 and au6_r8_bare[0]['G_diff_emp'] < 0.45
+    assert au6_r8_thick[0]['dsig2_max'] < 25.0 and au6_r8_thick[0]['G_diff_emp'] < 0.20
+    assert au6_r8_bare[1] < 4.0 and au6_r8_thick[1] < 2.0
+
+    # -------------------------------------------------------------------------
+    # SECTION 3: COSMOLOGICAL (Q, X_2) WINDOW & FIRE-2 CONFOUNDING AUDIT
+    # -------------------------------------------------------------------------
+    print("\n" + "=" * 88)
+    print("SECTION 3: COSMOLOGICAL (Q, X_2) AUDIT & FIRE-2 RANK-CORRELATION CONFOUNDING CHECK")
+    print("=" * 88)
+
+    pred_a2_8, pred_a2_4 = [], []
+    obs_a2_t2, obs_a2_t4 = [], []
+    sig8_arr, sig4_arr, qs8_arr, qs4_arr, x2_8_arr, x2_4_arr, m90_arr, vc8_arr = ([] for _ in range(8))
+    print(f"  {'FIRE-2':8s} {'X2*(4)':>6s} {'Q*(4)':>5s} {'b/Om4':>6s} {'a2s4':>6s} | {'X2*(8)':>6s} {'Q*(8)':>5s} {'b/Om8':>6s} {'a2s8':>6s} | {'T2_med':>6s} {'T4_med':>6s}")
+    for gal, g in FIRE2_GALAXIES.items():
+        Gam = 1.0 - np.log(g['Vc8'] / g['Vc4']) / np.log(2.0)
+        kap_rat = np.sqrt(4.0 - 2.0 * Gam)
+        kap4 = kap_rat * g['Vc4'] / 4.0
+        kap8 = kap_rat * g['Vc8'] / 8.0
+        X2_4 = kap4**2 * 4.0 / (4.0 * np.pi * G_KPC * g['Sig4'])
+        X2_8 = kap8**2 * 8.0 / (4.0 * np.pi * G_KPC * g['Sig8'])
+        r4 = solve_jt_groove(2, g['Qs4'], X2_4, 0.35, 0.03, Gamma=Gam, r_soft_over_R=0.004/4.0, N_grid=161)
+        r8 = solve_jt_groove(2, g['Qs8'], X2_8, 0.35, 0.03, Gamma=Gam, r_soft_over_R=0.004/8.0, N_grid=161)
         fd4 = (2.0 - Gam) / X2_4
         fd8 = (2.0 - Gam) / X2_8
         a2_4 = C_SC * (1.0 / fd4) * r4['beta_over_Om']**2
         a2_8 = C_SC * (1.0 / fd8) * r8['beta_over_Om']**2
-        eps_g = [e[7] for e in FIRE2_TABLE2 if e[0] == gal]
-        obs_med = float(np.median(eps_g))
-        pred_a2_8.append(a2_8)
-        obs_a2_med.append(obs_med)
-        print(f"  {gal:8s} {X2_4:6.2f} {g['Qs4']:5.2f} {r4['beta_over_Om']:6.3f} {a2_4:6.3f} | {X2_8:6.2f} {g['Qs8']:5.2f} {r8['beta_over_Om']:6.3f} {a2_8:6.3f} | {obs_med:7.3f}")
+        t2_med = float(np.median([e[7] for e in FIRE2_TABLE2 if e[0] == gal]))
+        t4_med = float(np.median([e[7] for e in FIRE2_TABLE4 if e[0] == gal]))
+        pred_a2_4.append(a2_4); pred_a2_8.append(a2_8)
+        obs_a2_t2.append(t2_med); obs_a2_t4.append(t4_med)
+        sig4_arr.append(g['Sig4']); sig8_arr.append(g['Sig8'])
+        qs4_arr.append(g['Qs4']); qs8_arr.append(g['Qs8'])
+        x2_4_arr.append(X2_4); x2_8_arr.append(X2_8)
+        m90_arr.append(g['M90s']); vc8_arr.append(g['Vc8'])
+        print(f"  {gal:8s} {X2_4:6.2f} {g['Qs4']:5.2f} {r4['beta_over_Om']:6.3f} {a2_4:6.3f} | "
+              f"{X2_8:6.2f} {g['Qs8']:5.2f} {r8['beta_over_Om']:6.3f} {a2_8:6.3f} | {t2_med:6.3f} {t4_med:6.3f}")
 
-    rho_sp, p_sp = spearmanr(pred_a2_8, obs_a2_med)
-    print(f"  Rank correlation (predicted a2_sat(8 kpc) vs observed Table 2 median a2_max, N=10): rho = {rho_sp:+.3f}, p = {p_sp:.4f}")
-    assert rho_sp > 0.70 and p_sp < 0.02
+    # Confounding audit (Request 2): compare groove saturation prediction against simple structural scalars
+    print("\n  FIRE-2 N=10 rank-correlation & confounding audit (vs Table 2 & Table 4 median a2_max):")
+    corr_results = {}
+    for label, arr in [
+        ('a2_sat(8 kpc) [groove]', pred_a2_8),
+        ('a2_sat(4 kpc) [groove]', pred_a2_4),
+        ('Sigma_*(8 kpc) alone',   sig8_arr),
+        ('Sigma_*(4 kpc) alone',   sig4_arr),
+        ('-Q_*(8 kpc) alone',      -np.array(qs8_arr)),
+        ('-X2_*(8 kpc) alone',     -np.array(x2_8_arr)),
+        ('M_90,* alone',           m90_arr),
+        ('V_c(8 kpc) alone',       vc8_arr),
+    ]:
+        r2, p2 = spearmanr(arr, obs_a2_t2)
+        r4, p4 = spearmanr(arr, obs_a2_t4)
+        corr_results[label] = (float(r2), float(p2), float(r4), float(p4))
+        print(f"    {label:24s}: Table 2 rho={r2:+.3f} (p={p2:.4f}) | Table 4 rho={r4:+.3f} (p={p4:.4f})")
 
-    # 3b. Auriga Superstars Halos 6, 18, 25
-    print("\n  Auriga Superstars (Halos 6, 18, 25):")
+    rho_col, p_col = spearmanr(pred_a2_8, sig8_arr)
+    pr_sig, pp_sig = partial_rank_corr(pred_a2_8, obs_a2_t2, sig8_arr)
+    pr_m90, pp_m90 = partial_rank_corr(pred_a2_8, obs_a2_t2, m90_arr)
+    print(f"    Collinearity rho(a2_sat(8), Sigma_*(8)) = {rho_col:+.3f} (p={p_col:.4f})")
+    print(f"    Partial rank corr(a2_sat(8), T2_med | Sigma_*(8)) = {pr_sig:+.3f} (p={pp_sig:.4f})")
+    print(f"    Partial rank corr(a2_sat(8), T2_med | M_90,*)     = {pr_m90:+.3f} (p={pp_m90:.4f})")
+    assert abs(corr_results['a2_sat(8 kpc) [groove]'][0] - 0.7576) < 0.002
+    assert abs(corr_results['Sigma_*(8 kpc) alone'][0] - 0.7632) < 0.002
+    assert corr_results['Sigma_*(8 kpc) alone'][0] >= corr_results['a2_sat(8 kpc) [groove]'][0]
+    assert pp_sig > 0.40 and pp_m90 > 0.30
+
+    # 3b. Auriga Superstars Halos 6, 18, 25 wake kernels
+    print("\n  Auriga Superstars (Halos 6, 18, 25) wake kernels (actual z=0 V_c(4,8)):")
     for a in AURIGA_HALOS:
         Sig0 = a['Md'] / (2.0 * np.pi * a['Rd']**2)
         T_star = 0.8 + 0.7 * (a['sigZ8'] / a['sigR8'])
-        for R in (4.0, 8.0):
+        Gam = 1.0 - np.log(a['Vc8'] / a['Vc4']) / np.log(2.0)
+        kap_rat = np.sqrt(4.0 - 2.0 * Gam)
+        for R, Vc in ((4.0, a['Vc4']), (8.0, a['Vc8'])):
             Sig = Sig0 * np.exp(-R / a['Rd'])
-            kap = np.sqrt(2.0) * a['Vc'] / R
+            kap = kap_rat * Vc / R
             X2s = kap**2 * R / (4.0 * np.pi * G_KPC * Sig)
             sR = a['sigR8'] * np.exp(-(R - 8.0) / (2.0 * a['Rd']))
             Qs = sR * kap / (3.3583 * G_KPC * Sig)
-            r_bare = solve_jt_groove(2, Qs, X2s, 0.35, 0.03, Gamma=1.0, r_soft_over_R=a['eps_kpc']/R, N_grid=161)
-            r_thick = solve_jt_groove(2, T_star * Qs, X2s, 0.35, 0.03, Gamma=1.0, r_soft_over_R=a['eps_kpc']/R, N_grid=161)
-            print(f"    {a['name']:5s} R={R:3.0f} kpc: X2*={X2s:4.2f}, Q*={Qs:4.2f}, T*Q*={T_star*Qs:4.2f} | "
-                  f"b/Om(Q*)={r_bare['beta_over_Om']:.3f} (Kw={r_bare['K_wake']:.2f}), b/Om(T*Q*)={r_thick['beta_over_Om']:.3f} (Kw={r_thick['K_wake']:.2f})")
+            r_bare = solve_jt_groove(2, Qs, X2s, 0.35, 0.03, Gamma=Gam, r_soft_over_R=a['eps_kpc']/R, N_grid=161)
+            r_thick = solve_jt_groove(2, T_star * Qs, X2s, 0.35, 0.03, Gamma=Gam, r_soft_over_R=a['eps_kpc']/R, N_grid=161)
+            X2_tot_a = X2s * (1.0 - a['fgas'])
+            print(f"    {a['name']:5s} R={R:3.0f} kpc (Vc={Vc:3.0f}): X2*={X2s:4.2f} (X2_tot={X2_tot_a:4.2f}), Q*={Qs:4.2f}, T*Q*={T_star*Qs:4.2f} | "
+                  f"b/Om(Q*)={r_bare['beta_over_Om']:.3f} (Kw={r_bare['K_wake']:.2f}), "
+                  f"b/Om(T*Q*)={r_thick['beta_over_Om']:.3f} (Kw={r_thick['K_wake']:.2f})")
             if a['name'] == 'Au-6' and R == 8.0:
-                assert X2s > 4.0 and Qs > 2.8 and r_thick['K_wake'] < 0.7
+                assert X2s > 4.5 and Qs > 2.9 and r_thick['K_wake'] < 0.7
             if a['name'] == 'Au-25' and R == 8.0:
-                assert X2s > 6.0 and Qs > 4.0 and r_thick['K_wake'] < 0.5
-            if a['name'] == 'Au-18' and R == 4.0:
-                assert X2s < 2.6
+                assert X2s > 6.0 and Qs > 3.9 and r_thick['K_wake'] < 0.55
 
-    # 3c. TNG50 empirical threshold mapping (Ghosh & D'Onghia 2025)
+    # 3c. TNG50 empirical threshold mapping using Romeo & Wiegert (2011) Eq. 9 two-branch formula
     print("\n  TNG50 empirical threshold mapping (<v_c/sig_R> >= 3 OR log10(M_gas/Msun) >= 9.9):")
-    Qs_tng_dry = 2.6460 / (0.45 * 3.0)
-    Qs_tng_hot = 2.6460 / (0.45 * 2.2)
-    Qg_tng = (0.20 / 0.25) * Qs_tng_hot
-    W_rw = 2.0 * 0.20 / (1.0 + 0.20**2)
-    Qeff_tng_wet = 1.0 / (1.0 / (1.15 * Qs_tng_hot) + W_rw / Qg_tng)
-    print(f"    At f_d=0.45 (X2=2.22): dry (Vc/sigR=3.0) -> Q*={Qs_tng_dry:.2f}; hot (Vc/sigR=2.2)+gas -> Q_eff={Qeff_tng_wet:.2f} (~2.0!)")
-    assert 1.8 < Qs_tng_dry < 2.1 and 1.8 < Qeff_tng_wet < 2.15
+    q_pref = 2.0 * np.pi * np.sqrt(2.0) / 3.3583  # 2.6459
+    Qs_tng_dry = q_pref / (0.45 * 3.0)
+    Qs_tng_hot = q_pref / (0.45 * 2.2)
+    Qg_tng = (0.20 / 0.25) * (3.3583 / np.pi) * Qs_tng_hot
+    Qeff_tng_tg10 = romeo_wiegert_qeff(1.15 * Qs_tng_hot, 1.0 * Qg_tng, 1.0, 0.20)
+    Qeff_tng_tg15 = romeo_wiegert_qeff(1.15 * Qs_tng_hot, 1.5 * Qg_tng, 1.0, 0.20)
+    print(f"    At f_d=0.45 (X2=2.22): dry (Vc/sigR=3.0) -> Q*={Qs_tng_dry:.2f}; "
+          f"hot (Vc/sigR=2.2)+gas -> Q_eff={Qeff_tng_tg10:.2f} (Tg=1.0, gas-dom) to {Qeff_tng_tg15:.2f} (Tg=1.5, star-dom)")
+    assert 1.8 < Qs_tng_dry < 2.1 and 1.7 < Qeff_tng_tg10 < 2.0 and 2.1 < Qeff_tng_tg15 < 2.4
 
     # -------------------------------------------------------------------------
     # SECTION 4: TIDAL BROADENING & CENTRAL BAR ISOLATION AUDITS
     # -------------------------------------------------------------------------
-    print("\n" + "=" * 84)
+    print("\n" + "=" * 88)
     print("SECTION 4: TIDAL SATELLITE BROADENING & CENTRAL BAR RESONANCE AUDIT")
-    print("=" * 84)
+    print("=" * 88)
 
     R_eval = 8.0
     w_ref = 0.03
-    n_disrupt, n_clean = 0, 0
+    disrupt_rats, mod_rats, clean_rats = [], [], []
     for gal, g in FIRE2_GALAXIES.items():
         Vc = g['Vc8']
         Vrel = np.sqrt(2.0) * Vc
@@ -653,35 +836,47 @@ def main():
             dL_L = (3.0 / np.sqrt(2.0)) * (G_KPC * Msat * R_eval / (Vc**2 * D_eff**2)) * A_ad
             rat = dL_L / w_ref
             if rat >= 1.0:
-                n_disrupt += 1
+                disrupt_rats.append(rat)
                 print(f"  TIDAL DISRUPT: {gal:7s} t={t_enc:5.2f} logMsat={np.log10(Msat):5.2f} DH={DH:4.1f} Gam={Gam_t:5.2f} -> dL/L={dL_L:.3f} ({rat:5.1f} w_L)")
             elif rat < 0.2:
-                n_clean += 1
-    assert n_disrupt == 5 and n_clean == 15
-    print(f"  Satellite audit (22 total in Ansar+2025 Table 4): {n_disrupt} disruptive (dL/w_L >= 2.0), 2 moderate (0.52-0.98), {n_clean} clean (<= 0.09)")
+                clean_rats.append(rat)
+            else:
+                mod_rats.append(rat)
+    assert len(disrupt_rats) == 4 and len(mod_rats) == 2 and len(clean_rats) == 15
+    print(f"  Satellite audit (21 total in Ansar+2025 Table 4 across 10 hosts): "
+          f"{len(disrupt_rats)} disruptive (dL/w_L = {min(disrupt_rats):.1f}-{max(disrupt_rats):.1f}), "
+          f"{len(mod_rats)} moderate ({min(mod_rats):.2f}-{max(mod_rats):.2f}), "
+          f"{len(clean_rats)} clean (<= {max(clean_rats):.3f})")
 
-    print("\n  Barred galaxies OLR & trapping zone:")
+    print("\n  Barred galaxies OLR & trapping zone (self-consistent power-law rotation curve):")
     for gal, g in FIRE2_GALAXIES.items():
         if not g['barred']:
             continue
         Gam = 1.0 - np.log(g['Vc8'] / g['Vc4']) / np.log(2.0)
         kap_rat = np.sqrt(4.0 - 2.0 * Gam)
-        R_cr_b = g['Vc8'] / g['bar_Om']
+        R_cr_b = 8.0 * ((g['Vc8'] / 8.0) / g['bar_Om'])**(1.0 / Gam)
         R_olr_b = R_cr_b * (1.0 + 0.5 * kap_rat)**(1.0 / Gam)
         Om_sp_olr = g['bar_Om'] / (1.0 + 0.5 * kap_rat)
         Lh_L = 2.0 * np.sqrt(0.5 * g['bar_A2'])
         print(f"    {gal:7s}: A2={g['bar_A2']:.3f}, a_s={g['bar_as']:.2f}, Om_b={g['bar_Om']:5.1f} -> R_CR,b={R_cr_b:.2f}, R_OLR,b={R_olr_b:.2f} kpc, Om_OLR={Om_sp_olr:.1f}, Lh/L={Lh_L:.2f}")
-    print(f"    Au-18  : A2=0.500, R_b=5.33, Om_b= 55.0 -> R_CR,b=4.27-5.33, R_OLR,b=7.3-9.1 kpc, Lh/L=1.00 (global manifold lock)")
+    # Au-18 at z=0 (Vc=260/255) and z~0.25 barred epoch in Grand+2026 Fig. 3 (Vc=275/270)
+    Gam18 = 1.0 - np.log(255.0 / 260.0) / np.log(2.0)
+    kap18 = np.sqrt(4.0 - 2.0 * Gam18)
+    rcr18_lo, rcr18_hi = 260.0 / 55.0, 275.0 / 55.0
+    rolr18_lo = rcr18_lo * (1.0 + 0.5 * kap18)**(1.0 / Gam18)
+    rolr18_hi = rcr18_hi * (1.0 + 0.5 * kap18)**(1.0 / Gam18)
+    Lh18 = 2.0 * np.sqrt(0.5 * 0.50)
+    print(f"    Au-18  : A2=0.500, R_b=5.33, Om_b= 55.0 -> R_CR,b={rcr18_lo:.2f}-{rcr18_hi:.2f}, R_OLR,b={rolr18_lo:.2f}-{rolr18_hi:.2f} kpc, Lh/L={Lh18:.2f}")
+    assert 4.5 < rcr18_lo < 5.1 and 7.8 < rolr18_lo < 8.5
 
     # -------------------------------------------------------------------------
     # SECTION 5: FIRE-2 RESONANCE-LADDER AUDIT & QUINN+ RESONANCE CURVE CHECK
     # -------------------------------------------------------------------------
-    print("\n" + "=" * 84)
+    print("\n" + "=" * 88)
     print("SECTION 5: FIRE-2 CATALOG AUDIT (68 TABLE 2 + 70 TABLE 4 EPISODES)")
-    print("=" * 84)
+    print("=" * 88)
     assert len(FIRE2_TABLE2) == 68 and len(FIRE2_TABLE4) == 70
 
-    # 5a. Cross-verify Table 2 against Quinn+ Table 3 summary counts and amplitude medians
     t3_check = {
         'm12i': (6, 0.050), 'm12f': (9, 0.070), 'm12m': (4, 0.071), 'm12b': (6, 0.091),
         'm12c': (8, 0.067), 'Romeo': (8, 0.052), 'Juliet': (9, 0.028),
@@ -692,34 +887,34 @@ def main():
         assert len(eps) == n_exp
         assert abs(float(np.median([e[7] for e in eps])) - a_exp) <= 0.0011
 
-    # 5b. Quantify Quinn+ Table 2 empirical rotation-curve & kappa/Omega discrepancy vs Ansar+ Fig 1
-    v_ratios, kap_in_all, kap_out_all, rilr_all, rolr_all = [], [], [], [], []
+    v_ratios, kap_in_all, kap_out_all, rilr_all, rolr_all, gam_q_all = [], [], [], [], [], []
     for gal, g in FIRE2_GALAXIES.items():
         eps = [e for e in FIRE2_TABLE2 if e[0] == gal and e[11] is not None]
         Om = np.array([0.5 * (e[5] + e[6]) for e in eps])
         Rcr = np.array([e[11] for e in eps])
         v_ratios.append(float(np.median(Om * Rcr)) / g['Vc8'])
         Gam_q = -float(np.polyfit(np.log(Rcr), np.log(Om), 1)[0])
+        gam_q_all.append(Gam_q)
         rilr = [e[10] / e[11] for e in eps if e[10] is not None]
         rolr = [e[12] / e[11] for e in eps if e[12] is not None]
         rilr_all.extend(rilr)
         rolr_all.extend(rolr)
         kap_in_all.append(2.0 * (1.0 - float(np.mean(rilr))**Gam_q))
         kap_out_all.append(2.0 * (float(np.mean(rolr))**Gam_q - 1.0))
+    rilr_mean, rolr_mean = float(np.mean(rilr_all)), float(np.mean(rolr_all))
+    gam_q_mean = float(np.mean(gam_q_all))
     print(f"  Methodological catch on Quinn+ (2026) Table 2 resonance radii:")
-    print(f"    Table 2 Om_p*R_CR / Ansar+ Vc_tot(8) = {np.mean(v_ratios):.3f} +/- {np.std(v_ratios):.3f} (25-35% below true Vc_tot!)")
-    print(f"    Table 2 R_ILR/R_CR = {np.mean(rilr_all):.3f} +/- {np.std(rilr_all):.3f} (flat-curve true = 0.293)")
-    print(f"    Table 2 R_OLR/R_CR = {np.mean(rolr_all):.3f} +/- {np.std(rolr_all):.3f} (flat-curve true = 1.707)")
-    print(f"    Implied Table 2 kappa/Omega_c = {np.mean(kap_in_all):.3f} (ILR), {np.mean(kap_out_all):.3f} (OLR) vs true flat = 1.414")
-    assert 0.55 < np.mean(rilr_all) < 0.61 and 1.33 < np.mean(rolr_all) < 1.39
+    print(f"    Table 2 Om_p*R_CR / Ansar+ Vc_tot(8) = {np.mean(v_ratios):.3f} +/- {np.std(v_ratios):.3f} (25-35% below true Vc_tot)")
+    print(f"    Table 2 R_ILR/R_CR = {rilr_mean:.3f} +/- {np.std(rilr_all):.3f} (flat-curve true = 0.293)")
+    print(f"    Table 2 R_OLR/R_CR = {rolr_mean:.3f} +/- {np.std(rolr_all):.3f} (flat-curve true = 1.707)")
+    print(f"    Implied Table 2 Gamma_q = {gam_q_mean:.3f}, kappa/Omega_c = {np.mean(kap_in_all):.3f} (ILR), {np.mean(kap_out_all):.3f} (OLR)")
+    assert 0.55 < rilr_mean < 0.61 and 1.33 < rolr_mean < 1.39
 
-    # 5c. True-potential frequency-space resonance-ladder null tests (Table 2 & Table 4, tol=10% & 15%)
     def run_freq_ladder_mc(episodes, label, tol_rel=0.10, n_mc=5000, seed=123):
         by_gal = {}
         for e in episodes:
             by_gal.setdefault(e[0], []).append(e)
 
-        # Precompute per-galaxy arrays for fast vectorized permutation test
         gal_data = []
         for gal, eps in by_gal.items():
             g = FIRE2_GALAXIES[gal]
@@ -730,12 +925,11 @@ def main():
             om = np.array([0.5 * (e[5] + e[6]) for e in eps])
             t0 = np.array([e[1] for e in eps])
             t1 = np.array([e[2] for e in eps])
-            # Pairwise ratio matrix R[i, j] = om[j] / om[i] (parent i -> successor j)
             Rmat = om[None, :] / om[:, None]
             M_ilr = (np.abs(Rmat - rho_ilr) / rho_ilr <= tol_rel)
             M_olr = (np.abs(Rmat - rho_olr) / rho_olr <= tol_rel)
             M_same = (np.abs(Rmat - 1.0) <= tol_rel)
-            M_cav = ((Rmat >= 1.10) & (Rmat <= 1.30))  # De Rijcke+ (2019) cavity reflection step
+            M_cav = ((Rmat >= 1.10) & (Rmat <= 1.30))
             np.fill_diagonal(M_ilr, False)
             np.fill_diagonal(M_olr, False)
             np.fill_diagonal(M_same, False)
@@ -810,7 +1004,6 @@ def main():
     r_t4_15 = run_freq_ladder_mc(FIRE2_TABLE4, "Table 4 mass-weighted (true potential)", 0.15)
     assert r_t2_10['p_tot'] > 0.70 and r_t4_10['p_tot'] > 0.70
 
-    # 5d. Also test Quinn+ Table 2's OWN reported (R_ILR, R_CR, R_OLR) radii (tol=10%)
     by_gal_t2 = {}
     for e in FIRE2_TABLE2:
         by_gal_t2.setdefault(e[0], []).append(e)
@@ -846,43 +1039,48 @@ def main():
     rng_qr = np.random.default_rng(42)
     lens_t2 = [len(eps) for eps in by_gal_t2.values()]
     qr_tot_null, qr_par_null, qr_elig_null = [], [], []
-    for _ in range(3000):
+    for _ in range(5000):
         r = eval_quinn_radii([rng_qr.permutation(L) for L in lens_t2])
         qr_tot_null.append(r[0]); qr_par_null.append(r[1]); qr_elig_null.append(r[2])
     p_qr = float(np.mean(np.array(qr_tot_null) >= obs_qr[0]))
     fp_frac_mc = float(np.mean(np.array(qr_par_null) / np.array(qr_elig_null)))
     print(f"\n  [Table 2 using Quinn+ reported (R_ILR, R_CR, R_OLR), tol=10%]")
     print(f"    TOTAL matches : obs={obs_qr[0]:2d}, time-shuf null={np.mean(qr_tot_null):5.2f}+/-{np.std(qr_tot_null):.2f}, p={p_qr:.4f}")
-    print(f"    Episodes w/parent: obs={obs_qr[1]}/{obs_qr[2]} ({obs_qr[1]/obs_qr[2]:.1%}), time-shuf null={np.mean(qr_par_null):.2f} ({fp_frac_mc:.1%} false-positive rate!)")
+    print(f"    Episodes w/parent: obs={obs_qr[1]}/{obs_qr[2]} ({obs_qr[1]/obs_qr[2]:.1%}), time-shuf null={np.mean(qr_par_null):.2f} ({fp_frac_mc:.1%} false-positive rate)")
     assert p_qr > 0.50 and fp_frac_mc > 0.50
 
     # -------------------------------------------------------------------------
-    # SECTION 6: EXACT ANALYTICAL SPECTRAL-CROWDING FALSE-POSITIVE BOUND
+    # SECTION 6: ANALYTICAL SPECTRAL-CROWDING FALSE-POSITIVE BOUND
     # -------------------------------------------------------------------------
-    print("\n" + "=" * 84)
+    print("\n" + "=" * 88)
     print("SECTION 6: ANALYTICAL SPECTRAL-CROWDING FALSE-POSITIVE IDENTIFIABILITY BOUND")
-    print("=" * 84)
+    print("=" * 88)
     B_fire2 = np.log(41.9 / 7.1)
-    s_ilr_true = np.log(1.0 / (1.0 - 0.5 * np.sqrt(4.0 - 2.12)))
-    s_olr_true = np.log(1.0 / (1.0 + 0.5 * np.sqrt(4.0 - 2.12)))
-    s_ilr_q = np.log(1.0 / 0.58**1.33)
-    s_olr_q = np.log(1.0 / 1.36**1.33)
+    gam_f2_mean = float(np.mean([1.0 - np.log(g['Vc8'] / g['Vc4']) / np.log(2.0) for g in FIRE2_GALAXIES.values()]))
+    s_ilr_true = np.log(1.0 / (1.0 - 0.5 * np.sqrt(4.0 - 2.0 * gam_f2_mean)))
+    s_olr_true = np.log(1.0 / (1.0 + 0.5 * np.sqrt(4.0 - 2.0 * gam_f2_mean)))
+    s_ilr_q = np.log(1.0 / rilr_mean**gam_q_mean)
+    s_olr_q = np.log(1.0 / rolr_mean**gam_q_mean)
     p1_true_10 = p_pair_uniform_log(s_ilr_true, 0.10, B_fire2) + p_pair_uniform_log(s_olr_true, 0.10, B_fire2)
     p1_true_15 = p_pair_uniform_log(s_ilr_true, 0.15, B_fire2) + p_pair_uniform_log(s_olr_true, 0.15, B_fire2)
     p1_q_15 = p_pair_uniform_log(s_ilr_q, 0.15, B_fire2) + p_pair_uniform_log(s_olr_q, 0.15, B_fire2)
     p_fp_true = 1.0 - (1.0 - p1_true_15)**3.5
     p_fp_q = 1.0 - (1.0 - p1_q_15)**3.5
-    print(f"  FIRE-2 log-frequency bandwidth B = ln(41.9/7.1) = {B_fire2:.3f}")
-    print(f"  True potential (Gamma=1.06): p_pair(10%)={p1_true_10:.3f}, p_pair(15%)={p1_true_15:.3f} -> p_FP(K=3.5) = {p_fp_true:.1%}")
-    print(f"  Quinn+ curves  (R_ILR=0.58): p_pair(15%)={p1_q_15:.3f} -> p_FP(K=3.5) = {p_fp_q:.1%}")
-    print(f"  WDFT fractional resolution floor: FIRE-2 Delta_Om/Om_med = {2.1/19.6:.1%}, Auriga = {2.4/15.0:.1%}")
-    print(f"  Requirement for spectrogram-only p_FP < 5% at K=3: d_eff < 0.015 (1.5%), ~7-10x finer than WDFT limit!")
-    assert p_fp_true > 0.45 and p_fp_q > 0.55
+    d_req_k3 = brentq(lambda d: 1.0 - (1.0 - p_pair_uniform_log(s_ilr_true, d, B_fire2) - p_pair_uniform_log(s_olr_true, d, B_fire2))**3.0 - 0.05, 1e-4, 0.2)
+    d_req_k35 = brentq(lambda d: 1.0 - (1.0 - p_pair_uniform_log(s_ilr_true, d, B_fire2) - p_pair_uniform_log(s_olr_true, d, B_fire2))**3.5 - 0.05, 1e-4, 0.2)
+    wdft_f2 = 2.1 / 19.6
+    wdft_au = 2.4 / 15.0
+    print(f"  FIRE-2 log-frequency bandwidth B = ln(41.9/7.1) = {B_fire2:.3f}, mean Gamma = {gam_f2_mean:.3f}")
+    print(f"  True potential (Gamma={gam_f2_mean:.2f}): p_pair(10%)={p1_true_10:.3f}, p_pair(15%)={p1_true_15:.3f} -> p_FP(K=3.5) = {p_fp_true:.1%}")
+    print(f"  Quinn+ curves  (R_ILR={rilr_mean:.3f}, Gam_q={gam_q_mean:.3f}): p_pair(15%)={p1_q_15:.3f} -> p_FP(K=3.5) = {p_fp_q:.1%}")
+    print(f"  WDFT fractional resolution floor: FIRE-2 Delta_Om/Om_med = {wdft_f2:.1%}, Auriga = {wdft_au:.1%}")
+    print(f"  Solved d_eff for p_FP < 5%: K=3.0 -> {d_req_k3:.4f} ({100*d_req_k3:.2f}%, {wdft_f2/d_req_k3:.1f}-{wdft_au/d_req_k3:.1f}x finer than WDFT), K=3.5 -> {d_req_k35:.4f} ({100*d_req_k35:.2f}%, {wdft_f2/d_req_k35:.1f}-{wdft_au/d_req_k35:.1f}x finer)")
+    assert p_fp_true > 0.45 and p_fp_q > 0.55 and 0.011 < d_req_k35 < d_req_k3 < 0.016
 
     elapsed = time.perf_counter() - t_start
-    print("\n" + "=" * 84)
+    print("\n" + "=" * 88)
     print(f"ALL VERIFICATION CHECKS PASSED (elapsed: {elapsed:.2f} s)")
-    print("=" * 84)
+    print("=" * 88)
 
 
 if __name__ == '__main__':

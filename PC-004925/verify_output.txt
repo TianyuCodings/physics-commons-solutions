@@ -27,8 +27,9 @@ Parametric sensitivity relation (hypothetical calibrated fractional limit eps_EC
 SECTION 2: Multi-Band BCS Theory, Dual Certificates & Corrected Audit of 2209.03896
 ==============================================================================
 
-[2a] BCS master identity 1 - z*Phi'(z) = I(z) & spline accuracy:
+[2a] BCS master identity 1 - z*Phi'(z) = I(z), spline accuracy & Matsubara enclosures:
   max |1 - z*Phi'(z) - I(z)| = 2.88e-11, max spline error = 1.34e-11
+  Matsubara-Hermite-Hadamard enclosures verified: max width(Phi) = 4.52e-11, max width(I) = 2.09e-10
 
 [2b] Cross-checking closed-form Schur-complement Delta C2 vs direct numerical T dS/dT:
   Circular d+ig (T1=3.5, T2=1.2, Tc2=2.8230 K):
@@ -36,32 +37,46 @@ SECTION 2: Multi-Band BCS Theory, Dual Certificates & Corrected Audit of 2209.03
     Direct numerical dS/dT          = 0.04662432 (rel diff = 2.07e-06)
   2-Patch Invariance (333x variation of f2_2/f2_1 for I2>I1): Delta C2 = 0.6093119841, spread = 5.22e-15
 
-[2c] Underflow-free strict convexity certificate for g(L) = I(Phi^{-1}(L)):
-  Analytic z->0 limit: g''(0) = 186*zeta(5)/(49*zeta(3)^2) = 2.7240514737 (at z=5e-3: 2.7240757645, diff=2.43e-05)
-  Scaled curvature g''(L)/g(L) on z in [5e-3, 30]: min = 2.724076 > 0, at z=30: 3480.988 (asymp 4z^2-4z+1 = 3481.0, rel=3.53e-06)
+[2c] Global strict convexity certificate for g(L) = I(Phi^{-1}(L)) on ALL z in (0, inf):
+  Spline-free interval certificate on z in [0, 2.0] (400 cells): min [S3*S5 + 1.5*y*S5^2 - 2.5*y*S3*S7] >= 7.219387e-03 > 0
+  Analytical Leibniz alternating-Bessel proof on z in [2.0, inf): a_1 > a_2 > ... > 0 => I' + z*I'' > 0 => g''(L) > 0
+  Diagnostic g''(0) = 186*zeta(5)/(49*zeta(3)^2) = 2.7240514737 (at z=5e-3: 2.7240757645, diff=2.43e-05)
+  Diagnostic g''(L)/g(L) on [5e-3, 30]: min = 2.724076 > 0, at z=30: 3480.988 (asymp 4z^2-4z+1 = 3481.0, rel=3.53e-06)
 
-[2d] LP dual certificates for Theorem 1 (calorimetry bound eta <= 5% only; fixed-V2 bare-Tc2 model assumption):
+[2d] Spline-free all-scale piecewise LP dual certificates for Theorem 1
+     (covers ALL zeta^2 in (0, inf) & ALL s > 0; calorimetry bound eta <= 5% only; fixed-V2 assumption):
 
-  Case: van Hove (3.5K, 1.2K, assumed Tc2<=1.5K) (L1=1.0704, L2=0.2231, I2_min=0.61822)
-    dC1/gT1=0.80 (K1=1.783): I1_max=0.089979 (gap=4.2e-17, min_g=1.1e-10) => K2*(dC2/gT2) >= 0.4805 | K2_min(eta<=5%)=12.0 (f_eff<= 8.3%)
-    dC1/gT1=1.00 (K1=1.426): I1_max=0.068595 (gap=5.0e-15, min_g=8.0e-11) => K2*(dC2/gT2) >= 0.4966 | K2_min(eta<=5%)=9.9 (f_eff<= 10.1%)
-    dC1/gT1=1.30 (K1=1.097): I1_max=0.044463 (gap=0.0e+00, min_g=4.1e-11) => K2*(dC2/gT2) >= 0.5142 | K2_min(eta<=5%)=7.9 (f_eff<= 12.6%)
+  Case: van Hove (3.5K, 1.2K, assumed Tc2<=1.5K) (L1=1.0704, L2=0.2231, certified I2_min=0.61822)
+    dC1/gT1=0.80 (K1=1.783, zeta^2 in [3.664,6.531]): I1_max=0.089979 (gap=5.03e-09, 7 pcs, 1595m+569c z-cells) => K2*(dC2/gT2) >= 0.4805 | K2_min(eta<=5%)=12.0 (f_eff<= 8.3%)
+    dC1/gT1=1.00 (K1=1.426, zeta^2 in [4.580,6.531]): I1_max=0.068595 (gap=5.03e-09, 7 pcs, 1983m+796c z-cells) => K2*(dC2/gT2) >= 0.4966 | K2_min(eta<=5%)=9.9 (f_eff<= 10.1%)
+    dC1/gT1=1.30 (K1=1.097, zeta^2 in [5.954,6.531]): I1_max=0.044463 (gap=5.02e-09, 5 pcs, 3254m+1397c z-cells) => K2*(dC2/gT2) >= 0.5142 | K2_min(eta<=5%)=7.9 (f_eff<= 12.6%)
 
-  Case: van Hove (3.5K, 1.2K, assumed Tc2<=1.4K) (L1=1.0704, L2=0.1542, I2_min=0.72298)
-    dC1/gT1=0.80 (K1=1.783): I1_max=0.089979 (gap=4.2e-17, min_g=1.1e-10) => K2*(dC2/gT2) >= 0.6900 | K2_min(eta<=5%)=17.3 (f_eff<= 5.8%)
-    dC1/gT1=1.00 (K1=1.426): I1_max=0.068595 (gap=5.0e-15, min_g=8.0e-11) => K2*(dC2/gT2) >= 0.7040 | K2_min(eta<=5%)=14.1 (f_eff<= 7.1%)
-    dC1/gT1=1.30 (K1=1.097): I1_max=0.044463 (gap=0.0e+00, min_g=4.1e-11) => K2*(dC2/gT2) >= 0.7191 | K2_min(eta<=5%)=11.1 (f_eff<= 9.0%)
+  Case: van Hove (3.5K, 1.2K, assumed Tc2<=1.4K) (L1=1.0704, L2=0.1542, certified I2_min=0.72298)
+    dC1/gT1=0.80 (K1=1.783, zeta^2 in [3.664,6.531]): I1_max=0.089979 (gap=5.03e-09, 7 pcs, 1595m+569c z-cells) => K2*(dC2/gT2) >= 0.6900 | K2_min(eta<=5%)=17.3 (f_eff<= 5.8%)
+    dC1/gT1=1.00 (K1=1.426, zeta^2 in [4.580,6.531]): I1_max=0.068595 (gap=5.03e-09, 7 pcs, 1983m+796c z-cells) => K2*(dC2/gT2) >= 0.7040 | K2_min(eta<=5%)=14.1 (f_eff<= 7.1%)
+    dC1/gT1=1.30 (K1=1.097, zeta^2 in [5.954,6.531]): I1_max=0.044463 (gap=5.02e-09, 5 pcs, 3254m+1397c z-cells) => K2*(dC2/gT2) >= 0.7191 | K2_min(eta<=5%)=11.1 (f_eff<= 9.0%)
 
-  Case: p=-0.05  (2.2K, 1.18K, assumed Tc2<=1.45K) (L1=0.6229, L2=0.2060, I2_min=0.64312)
-    dC1/gT1=0.80 (K1=1.783): I1_max=0.280914 (gap=0.0e+00, min_g=8.7e-11) => K2*(dC2/gT2) >= 0.3618 | K2_min(eta<=5%)=9.0 (f_eff<= 11.1%)
-    dC1/gT1=1.00 (K1=1.426): I1_max=0.253066 (gap=0.0e+00, min_g=9.6e-11) => K2*(dC2/gT2) >= 0.3889 | K2_min(eta<=5%)=7.8 (f_eff<= 12.9%)
-    dC1/gT1=1.15 (K1=1.240): I1_max=0.235613 (gap=1.6e-15, min_g=6.4e-11) => K2*(dC2/gT2) >= 0.4053 | K2_min(eta<=5%)=7.0 (f_eff<= 14.2%)
+  Case: p=-0.05  (2.2K, 1.18K, assumed Tc2<=1.45K) (L1=0.6229, L2=0.2060, certified I2_min=0.64312)
+    dC1/gT1=0.80 (K1=1.783, zeta^2 in [1.345,2.397]): I1_max=0.280914 (gap=5.05e-09, 7 pcs, 1474m+643c z-cells) => K2*(dC2/gT2) >= 0.3618 | K2_min(eta<=5%)=9.0 (f_eff<= 11.1%)
+    dC1/gT1=1.00 (K1=1.426, zeta^2 in [1.681,2.397]): I1_max=0.253066 (gap=5.05e-09, 7 pcs, 1838m+769c z-cells) => K2*(dC2/gT2) >= 0.3889 | K2_min(eta<=5%)=7.8 (f_eff<= 12.9%)
+    dC1/gT1=1.15 (K1=1.240, zeta^2 in [1.933,2.397]): I1_max=0.235613 (gap=5.04e-09, 7 pcs, 2475m+912c z-cells) => K2*(dC2/gT2) >= 0.4053 | K2_min(eta<=5%)=7.0 (f_eff<= 14.2%)
+
+  Explicit all-scale dual cover for van Hove dC1/gT1=0.80 (s0=6.53127, admissible zeta^2 in [3.66378, 6.53127], zeta_*^2=4.41397):
+     k         [x_k, x_{k+1}]           c0           c1         a_+         a_-       sup U_k
+     0       (0.0000, 3.9731]    +1.000000    -1.494913    0.097447    0.000000   0.089978982
+     1       [3.9731, 4.3729]    +0.226365    -0.324697    0.016448    0.362747   0.089968581
+     2       [4.3729, 4.4131]    +0.153669    -0.241758    0.012456    0.428525   0.089978982
+     3       [4.4131, 4.4148]    +0.152171    -0.240088    0.012379    0.429937   0.089978982
+     4       [4.4148, 4.4555]    +0.150675    -0.238420    0.012301    0.431350   0.089978982
+     5       [4.4555, 4.8870]    +0.079847    -0.161227    0.008846    0.500989   0.089969344
+     6          [4.8870, inf)    -0.166830    +0.079157    0.000000    0.794021   0.080378650
+  Diagnostic (old fixed-beta AM-GM gap): single-beta RHS exceeds 2*c2*sqrt(K1) by +0.00339 at zeta^2=s0/K1 and +0.01515 at zeta^2=s0; repaired piecewise cover eliminates this gap completely.
 
   Parametric relaxation over bare Tc2 at van Hove (T1=3.5 K, T2=1.2 K; relaxing fixed-V2 assumption):
     dC1/gT1=0.80: K2_min(5%)=2.5 at Tc2=1.917K, K2_min(5%)=2.0 at Tc2=1.972K, bound=0 at Tc2_crit=2.839K
     dC1/gT1=1.00: K2_min(5%)=2.5 at Tc2=1.890K, K2_min(5%)=2.0 at Tc2=1.950K, bound=0 at Tc2_crit=3.036K
     dC1/gT1=1.30: K2_min(5%)=2.5 at Tc2=1.846K, K2_min(5%)=2.0 at Tc2=1.913K, bound=0 at Tc2_crit=3.351K
-    Scan of K2_min(eta<=5%) vs bare Tc2:
+    Scan of K2_min(eta<=5%) vs bare Tc2 (certified I2_min and I1_max):
       Tc2=1.30K (I2_min=0.84849): dC1=0.80: LB=0.9908, K2>=24.8 | dC1=1.00: LB=0.9999, K2>=20.0 | dC1=1.30: LB=1.0097, K2>=15.5
       Tc2=1.40K (I2_min=0.72298): dC1=0.80: LB=0.6900, K2>=17.3 | dC1=1.00: LB=0.7040, K2>=14.1 | dC1=1.30: LB=0.7191, K2>=11.1
       Tc2=1.50K (I2_min=0.61822): dC1=0.80: LB=0.4805, K2>=12.0 | dC1=1.00: LB=0.4966, K2>= 9.9 | dC1=1.30: LB=0.5142, K2>= 7.9
@@ -71,48 +86,57 @@ SECTION 2: Multi-Band BCS Theory, Dual Certificates & Corrected Audit of 2209.03
       Tc2=2.25K (I2_min=0.20510): dC1=0.80: LB=0.0228, K2>= 0.6 | dC1=1.00: LB=0.0306, K2>= 0.6 | dC1=1.30: LB=0.0403, K2>= 0.6
       Tc2=2.50K (I2_min=0.14425): dC1=0.80: LB=0.0051, K2>= 0.1 | dC1=1.00: LB=0.0094, K2>= 0.2 | dC1=1.30: LB=0.0156, K2>= 0.2
     Weak-coupling interaction boost dV2/V2(0) from Tc2(0)=1.40 K (at constant DOS weight):
-      omega_c=100.0K (lam0=0.228): 1.90K->+7.5%, 2.00K->+8.8%, 2.54K->+15.7%, 3.09K->+22.0%
-      omega_c=200.0K (lam0=0.197): 1.90K->+6.4%, 2.00K->+7.5%, 2.54K->+13.3%, 3.09K->+18.4%
-      omega_c=400.0K (lam0=0.173): 1.90K->+5.6%, 2.00K->+6.6%, 2.54K->+11.5%, 3.09K->+15.9%
+      omega_c=100.0K (lam0=0.228): 1.90K->+7.5%, 2.00K->+8.8%, 2.47K->+14.9%, 3.10K->+22.1%
+      omega_c=200.0K (lam0=0.197): 1.90K->+6.4%, 2.00K->+7.5%, 2.47K->+12.6%, 3.10K->+18.5%
+      omega_c=400.0K (lam0=0.173): 1.90K->+5.6%, 2.00K->+6.6%, 2.47K->+10.9%, 3.10K->+16.0%
+
+  Adversarial P1-scale test (van Hove dC1=0.80): 3425 admissible multi-point/nodal measures tested,
+    observed zeta^2 in [3.6638, 6.0982] subset [3.6638, 6.5313],
+    0 violations! max observed I1 = 0.089960 <= certified I1_max = 0.089979
+
+  Adversarial P1-scale test (p=-0.05 dC1=0.80): 3445 admissible multi-point/nodal measures tested,
+    observed zeta^2 in [1.3446, 1.9159] subset [1.3446, 2.3969],
+    0 violations! max observed I1 = 0.278467 <= certified I1_max = 0.280914
 
   Adversarial stress test (5000 random multi-band FS): 60 valid (Tc2<=1.5K, dC1>=0.80),
     0 violations! min observed [K2*dC2 / LB] = 1.4829 >= 1.0000
 
 [2e] 3-Band Strained Sr2RuO4 Tight-Binding Calculation & Grid Convergence:
+  Hellmann-Feynman velocity check vs finite differences: max |v_HF - v_FD| = 4.72e-08 meV
   Lifshitz crossing at (0, pi): p_vH = -0.07685 (matches 2209.03896 p = -0.076)
-  Convergence Ngrid=150: N(-0.075)/N(0)=1.17022, lam_d/0=1.33602, lam_dxy/0=1.01094
-  Convergence Ngrid=250: N(-0.075)/N(0)=1.16971, lam_d/0=1.33460, lam_dxy/0=1.01095
-  Convergence Ngrid=400: N(-0.075)/N(0)=1.16959, lam_d/0=1.33397, lam_dxy/0=1.01124
+  Convergence Ngrid=150: N(-0.075)/N(0)=1.13261, lam_d/0=1.44679, lam_dxy/0=0.97563
+  Convergence Ngrid=250: N(-0.075)/N(0)=1.13201, lam_d/0=1.44504, lam_dxy/0=0.97563
+  Convergence Ngrid=400: N(-0.075)/N(0)=1.13174, lam_d/0=1.44426, lam_dxy/0=0.97563
 
   Bare DOS pairing weight [N(p)<f^2>_FS(p)] / [N(0)<f^2>_FS(0)] vs strain p (Ngrid=300):
     p= 0.000: N/N0=1.0000 | Mx-even: d=1.0000, dyz=1.0000 | Mx-odd: dxy=1.0000, g=1.0000, dxz=1.0000
-    p=-0.020: N/N0=1.0057 | Mx-even: d=0.9914, dyz=1.0353 | Mx-odd: dxy=1.0039, g=1.0010, dxz=0.9859
-    p=-0.050: N/N0=1.0400 | Mx-even: d=1.0326, dyz=1.1204 | Mx-odd: dxy=1.0090, g=0.9970, dxz=0.9836
-    p=-0.075: N/N0=1.1699 | Mx-even: d=1.3343, dyz=1.3565 | Mx-odd: dxy=1.0114, g=0.9880, dxz=0.9979
+    p=-0.020: N/N0=0.9924 | Mx-even: d=1.0015, dyz=1.0178 | Mx-odd: dxy=0.9945, g=0.9933, dxz=0.9611
+    p=-0.050: N/N0=1.0055 | Mx-even: d=1.0651, dyz=1.0744 | Mx-odd: dxy=0.9850, g=0.9789, dxz=0.9170
+    p=-0.075: N/N0=1.1319 | Mx-even: d=1.4447, dyz=1.3004 | Mx-odd: dxy=0.9756, g=0.9622, dxz=0.8912
 
   Self-consistent 2-component BCS for 3-band lattice harmonics (required bare Tc2 & jump ratio eta):
     [p=-0.050, T1=2.20 K, T2=1.18 K]:
-      s' + i d_xy             : K1=1.43, K2=2.16, r_GL=0.910, Tc2_req=2.050K, eta=4.6%, quenched(if Tc2<=1.5K)=True
-      d + i g                 : K1=1.90, K2=2.36, r_GL=0.585, Tc2_req=1.805K, eta=10.5%, quenched(if Tc2<=1.5K)=True
-      d + i d_xy              : K1=1.90, K2=2.16, r_GL=0.257, Tc2_req=1.445K, eta=40.6%, quenched(if Tc2<=1.5K)=False
-      d_yz + i d_xz (in-plane): K1=1.29, K2=1.27, r_GL=0.665, Tc2_req=1.822K, eta=19.8%, quenched(if Tc2<=1.5K)=False
+      s' + i d_xy             : K1=1.47, K2=1.87, r_GL=0.891, Tc2_req=2.044K, eta=5.9%, quenched(if Tc2<=1.5K)=True
+      d + i g                 : K1=1.85, K2=2.07, r_GL=0.557, Tc2_req=1.777K, eta=13.8%, quenched(if Tc2<=1.5K)=True
+      d + i d_xy              : K1=1.85, K2=1.87, r_GL=0.242, Tc2_req=1.432K, eta=47.4%, quenched(if Tc2<=1.5K)=False
+      d_yz + i d_xz (in-plane): K1=1.23, K2=1.35, r_GL=0.674, Tc2_req=1.840K, eta=14.5%, quenched(if Tc2<=1.5K)=False
     [p=-0.075, T1=3.50 K, T2=1.20 K]:
-      s' + i d_xy             : K1=1.38, K2=2.43, r_GL=0.920, Tc2_req=3.088K, eta=5.2%, quenched(if Tc2<=1.5K)=True
-      d + i g                 : K1=1.83, K2=2.69, r_GL=0.523, Tc2_req=2.543K, eta=4.7%, quenched(if Tc2<=1.5K)=True
-      d + i d_xy              : K1=1.83, K2=2.43, r_GL=0.230, Tc2_req=1.758K, eta=27.6%, quenched(if Tc2<=1.5K)=False
-      d_yz + i d_xz (in-plane): K1=1.24, K2=1.40, r_GL=0.666, Tc2_req=2.622K, eta=13.0%, quenched(if Tc2<=1.5K)=True
+      s' + i d_xy             : K1=1.42, K2=2.14, r_GL=0.908, Tc2_req=3.099K, eta=5.8%, quenched(if Tc2<=1.5K)=True
+      d + i g                 : K1=1.72, K2=2.38, r_GL=0.491, Tc2_req=2.468K, eta=6.3%, quenched(if Tc2<=1.5K)=True
+      d + i d_xy              : K1=1.72, K2=2.14, r_GL=0.213, Tc2_req=1.726K, eta=30.8%, quenched(if Tc2<=1.5K)=False
+      d_yz + i d_xz (in-plane): K1=1.19, K2=1.54, r_GL=0.662, Tc2_req=2.648K, eta=8.8%, quenched(if Tc2<=1.5K)=True
 
 [2f] Corrected Quantitative Audit of Roising et al. (PRB 2022, arXiv:2209.03896):
   (1) Display erratum in Sec. II B Eq. (12) (+beta_ab for -beta_ab) & Eqs. (12)-(13) (Tc/T_TRSB for Tc1/Tc2):
-      On p=-0.05 harmonic s'+id_xy (max|f|=1): printed Eq. (12) gives A_Eq12=-3.691 (vs -(bab/ba)B=-1.269) => eta=-12.12% < 0;
-      HOWEVER, direct Eq. (8)/(B13)-(B14) minimization (used in 2209.03896 numerics) has NO sign error: A=-0.223, B=0.435, eta_GL=+5.47% > 0 (vs exact BCS 4.55%).
-      (Exact linearized-alpha formula with Tc1/Tc2 gives A_lin=-0.196, B_lin=0.383, satisfying A = -(bab/ba)B.)
+      On p=-0.05 harmonic s'+id_xy (max|f|=1): printed Eq. (12) gives A_Eq12=-5.183 (vs -(bab/ba)B=-1.830) => eta=-17.00% < 0;
+      HOWEVER, direct Eq. (8)/(B13)-(B14) minimization (used in 2209.03896 numerics) has NO sign error: A=-0.381, B=0.650, eta_GL=+9.12% > 0 (vs exact BCS 5.89%).
+      (Exact linearized-alpha formula with Tc1/Tc2 gives A_lin=-0.336, B_lin=0.573, satisfying A = -(bab/ba)B.)
   (2) Constant-beta(Tc1) GL primary-gap overshoot & competing slope bias at large splitting:
       Isotropic p=-0.05 (1.18/2.20): Eq.(9) log-alpha GL: +45.6% gap overshoot, 3.35x I(z) suppression (lin-alpha: +25.6%, 1.95x)
       Isotropic van Hove (1.20/3.50): Eq.(9) log-alpha GL: +80.9% gap overshoot, 47.32x I(z) suppression (lin-alpha: +41.7%, 7.16x)
-      Nodal 3-band d+ig (p=-0.050): eta_GL(Eq.8-11)=27.30% vs exact BCS=10.54% (GL/BCS=2.59x; fixed beta(Tc1) inflates B_GL)
-      Nodal 3-band d+ig (p=-0.075): eta_GL(Eq.8-11)=14.85% vs exact BCS=4.68% (GL/BCS=3.17x; fixed beta(Tc1) inflates B_GL)
-  (3) Implicit bare-Tc2 growth in Eq. (B13) (p=-0.05 harmonic s'+id_xy): r_GL=0.910 => bare Tc2_GL=2.080 K
+      Nodal 3-band d+ig (p=-0.050): eta_GL(Eq.8-11)=35.42% vs exact BCS=13.76% (GL/BCS=2.57x; fixed beta(Tc1) inflates B_GL)
+      Nodal 3-band d+ig (p=-0.075): eta_GL(Eq.8-11)=19.49% vs exact BCS=6.28% (GL/BCS=3.10x; fixed beta(Tc1) inflates B_GL)
+  (3) Implicit bare-Tc2 growth in Eq. (B13) (p=-0.05 harmonic s'+id_xy): r_GL=0.891 => bare Tc2_GL=2.056 K
   (4) Realistic broadening of flat T_mu(eps) (|dT_mu/deps| <= 1.0 K/%, Li 2021 SI Eq. S4):
       p=-0.02 (eps=-0.12%): sigma_strain=4.1 mK, sigma_tot=21.6 mK (~2x narrower than 2209.03896 Fig. 16 50 mK test, ~4x narrower than Fig. 8 100 mK)
       p=-0.03 (eps=-0.17%): sigma_strain=5.8 mK, sigma_tot=22.0 mK (~2x narrower than 2209.03896 Fig. 16 50 mK test, ~4x narrower than Fig. 8 100 mK)
@@ -162,5 +186,5 @@ SECTION 3: Normal-State muSR Anisotropy, LF Decoupling, Triple Vise & Stress
   Observed Grinenko (2021, 2001.08152) Sample C (1.03(8) K) -> F (0.82(9) K at -0.79 GPa): -0.266 +/- 0.152 K/GPa (diff = 1.15 sigma)
 
 ==============================================================================
-ALL VERIFICATION ASSERTIONS PASSED (runtime: 8.18s)
+ALL VERIFICATION ASSERTIONS PASSED (runtime: 10.19s)
 ==============================================================================

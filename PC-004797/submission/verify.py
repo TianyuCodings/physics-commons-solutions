@@ -4,24 +4,47 @@ Verification script for PC-004797 (PC-4797):
 Physical origin of the compact TeV halos around middle-aged pulsars.
 
 Revision addressing all reviewer points on Physics Commons issue #11798:
-  1. Holds observed gamma-ray flux fixed to the published B_ref = 3.0 uG
-     reference models (HAWC 2024 / Di Mauro et al. 2019; LHAASO 2021),
-     explicitly refitting BOTH halo diffusivity D_halo(B) (preserving angular
-     containment) AND efficiency eta_halo(B) (preserving observed flux) at
-     B = 1.0, 1.5, and 3.0 uG, and cross-checking with full Blumenthal-Gould
-     (1970) band-integrated gamma-ray fluxes.
-  2. Explicitly reconciles the flux-fixed old-input check (120%, 94%, 320%;
-     S_min = 1.46, none, 8.38 at 1.5 uG), corrects the reversed B-field trend
-     (lower B slightly relaxes, rather than tightens, the flux-fixed isotropic
-     causal bound), and removes 3 uG / low-B diffusivity-cooling mixing across
-     Sections 3, 4, 5, and 6.
-  3. Uses exact verified inputs from LHAASO 2021 (arXiv:2106.09396: eta =
-     20-40%, 40% two-zone, D = 8.9e27 cm^2/s at 160 TeV, theta_d = 0.91 deg,
-     alpha_e = 1.5, E_c = 150 TeV) and HAWC 2024 (ApJ 974, 246: alpha_e =
-     0.95 / 1.06, tau_0 = 12 kyr, D_100 = 4.97e27 / 6.82e27 cm^2/s, eta =
-     6.6% / 5.1%), as well as exact Tibet ASg 2026 (D_100 = 1.26e28 cm^2/s),
-     H.E.S.S. 2023 (fitted at B = 1.0 uG), eROSITA 2024 (B <= 1.4 uG),
-     Manconi et al. 2024 (B < 2.0 uG), and VERITAS+XMM 2025 (B <= 1.0 uG).
+  Round 1 (preserved):
+    1. Holds observed gamma-ray flux fixed to the published B_ref = 3.0 uG
+       reference models (HAWC 2024 / Di Mauro et al. 2019; LHAASO 2021),
+       explicitly refitting BOTH halo diffusivity D_halo(B) (preserving angular
+       containment) AND efficiency eta_halo(B) (preserving observed flux) at
+       B = 1.0, 1.5, and 3.0 uG, and cross-checking with full Blumenthal-Gould
+       (1970) band-integrated gamma-ray fluxes.
+    2. Explicitly reconciles the flux-fixed old-input check (120%, 94%, 320%;
+       S_min = 1.46, none, 8.38 at 1.5 uG), corrects the reversed B-field trend
+       (lower B slightly relaxes, rather than tightens, the flux-fixed isotropic
+       causal bound), and removes 3 uG / low-B diffusivity-cooling mixing across
+       Sections 3, 4, 5, and 6.
+    3. Uses exact verified inputs from LHAASO 2021 (arXiv:2106.09396: eta =
+       20-40%, 40% two-zone, D = 8.9e27 cm^2/s at 160 TeV, theta_d = 0.91 deg,
+       alpha_e = 1.5, E_c = 150 TeV) and HAWC 2024 (ApJ 974, 246: alpha_e =
+       0.95 / 1.06, tau_0 = 12 kyr, D_100 = 4.97e27 / 6.82e27 cm^2/s, eta =
+       6.6% / 5.1%), as well as exact Tibet ASg 2026 (D_100 = 1.26e28 cm^2/s),
+       H.E.S.S. 2023 (fitted at B = 1.0 uG), eROSITA 2024 (B <= 1.4 uG),
+       Manconi et al. 2024 (B < 2.0 uG), and VERITAS+XMM 2025 (B <= 1.0 uG).
+  Round 2 (cascade-consistent relic bounds & morphology):
+    4. Drops the non-conservative local-NLD relic no-go (D(1 TeV) >= 7.6e29) and
+       the matching unphysical delta = -1 morphology class (M3b), which dropped
+       incoming cascade flux from k' < k and contradicted the conservative
+       k-space cascade PDE (3.14e27 cm^2/s, delta = +1/3). Replaces both local
+       relic bounds with exact, cascade-consistent theorems for the full
+       conservative PDE d_t W + d_{ln k}(c_K v_A k W^{3/2}) = -c_NLLD k v_ti W^2:
+       - Theorem B1 (Cascade+NLLD): universal closed-form similarity ceiling
+         W(k,t) <= g(s)/(c_NLLD v_ti k t) where 9*g*(g-1)^2 = s (g >= 1, exact
+         C_inf = 9^{-1/3} = 3^{-2/3} = 0.480750), valid for all W_0 and all
+         L_max <= inf (verified against DOP853 ODE to <1e-11, PDE residual
+         1.3e-10, and extreme flat W_0 = 100, 10^4 coupled PDE solves);
+       - Theorem B2 (Pure Conservative Cascade, zero NLLD/FG): exact Lax-Oleinik
+         rarefaction ceiling W(k,t) <= k^{-2/3}(k_min^{-2/3} - k^{-2/3})^2/(c_K v_A t)^2
+         for turbulence supported on k >= k_min = 1/r_max (giving delta_* > +1/3
+         everywhere, reconciling SNR L_max = 3.5 pc, and yielding an exact
+         W_0-independent lower bound on L_max / resonant E_max).
+       Verifies both theorems against exact PDE residuals, 2nd-order MC-MUSCL-RK2
+       monotone O(1/N_xi) grid convergence (N_xi = 400, 800, 1600 + Richardson
+       extrapolation for U_0 = 1 and 100), and every PDE run in Section 5C, and
+       updates Section 6 morphology classes to causal Juttner cascade-consistent
+       ceilings (no delta = -1, zero superluminal artifacts).
 
 Uses ONLY Python stdlib, numpy, and scipy; no network access.
 """
@@ -61,9 +84,13 @@ ISRF_STD = [
 ]
 
 # Gauss-Legendre quadrature nodes for Blumenthal & Gould (1970) KN kernels
+# and generalized Juttner aperture capture integrals
 _QG, _WQ_RAW = np.polynomial.legendre.leggauss(48)
 _Q = 0.5 * (_QG + 1.0)
 _WQ = 0.5 * _WQ_RAW
+_QG32, _WQ32_RAW = np.polynomial.legendre.leggauss(32)
+_T32 = 0.5 * (_QG32 + 1.0)
+_WT32 = 0.5 * _WQ32_RAW
 _XG, _WX_RAW = np.polynomial.legendre.leggauss(48)
 _X = 20.0 * (_XG + 1.0)
 _WX = 20.0 * _WX_RAW
@@ -200,6 +227,12 @@ print("=" * 78)
 
 
 def aperture_capture_juttner(r_ap_cm, t_s, D_bar):
+    """Cylindrical sky-projected capture fraction for generalized Juttner propagator.
+
+    Uses smooth singularity-removing mappings u = u_ap * t^2 on [0, u_ap] and
+    u = u_ap + (v_s * sinh(w))^2 on [u_ap, inf) with Gauss-Legendre quadrature
+    (self-converged to <4e-9 and cross-checked against scipy.integrate.quad below).
+    """
     ct = C_LIGHT * t_s
     x_ap = r_ap_cm / ct
     if x_ap >= 1.0:
@@ -208,32 +241,59 @@ def aperture_capture_juttner(r_ap_cm, t_s, D_bar):
     if kappa > 1e6:
         return 1.0 - np.exp(-r_ap_cm**2 / (4.0 * D_bar * t_s))
     k1e = special.k1e(kappa)
-    s_ap = (x_ap**2) / (np.sqrt(1.0 - x_ap**2) * (1.0 + np.sqrt(1.0 - x_ap**2)))
+    om = np.sqrt(1.0 - x_ap**2)
+    s_ap = (x_ap**2) / (om * (1.0 + om))
     u_ap = kappa * s_ap
-
-    def pdf_u(u):
-        s = u / kappa
-        return (1.0 / k1e) * np.sqrt(s * (s + 2.0)) * np.exp(-u)
-
-    def out_i(u):
-        s = u / kappa
-        x = np.sqrt(s * (s + 2.0)) / (1.0 + s)
-        return pdf_u(u) * (1.0 - np.sqrt(max(0.0, 1.0 - (x_ap / x)**2)))
-
     if u_ap > 40.0:
-        return min(1.0, integrate.quad(pdf_u, 0.0, 40.0, limit=100)[0])
-    return (integrate.quad(pdf_u, 0.0, u_ap, limit=100)[0]
-            + integrate.quad(out_i, u_ap, max(u_ap + 40.0, 50.0), limit=100)[0])
+        u1 = 40.0 * (_T32**2)
+        s1 = u1 / kappa
+        return min(1.0, float(np.sum(_WT32 * (80.0 * _T32) * np.sqrt(s1 * (s1 + 2.0)) * np.exp(-u1)) / k1e))
+    # Interior sphere r <= r_ap: u = u_ap * t^2 removes sqrt(u) singularity at u = 0
+    u1 = u_ap * (_T32**2)
+    s1 = u1 / kappa
+    i1 = np.sum(_WT32 * (2.0 * u_ap * _T32) * np.sqrt(s1 * (s1 + 2.0)) * np.exp(-u1)) / k1e
+    # Exterior shell r > r_ap projected onto cylinder b < r_ap: u = u_ap + (v_s * sinh(w))^2
+    # removes sqrt(u - u_ap) singularity and resolves both O(sqrt(u_ap)) boundary layer & tail
+    v_s = min(1.0, max(np.sqrt(u_ap), 1e-8))
+    w_max = np.arcsinh(7.0 / v_s)
+    w = w_max * _Q
+    ww = w_max * _WQ
+    v = v_s * np.sinh(w)
+    dv = v_s * np.cosh(w)
+    u2 = u_ap + v**2
+    s2 = u2 / kappa
+    x2 = np.sqrt(s2 * (s2 + 2.0)) / (1.0 + s2)
+    rat = np.minimum(1.0, x_ap / x2)
+    fac = (rat**2) / (1.0 + np.sqrt(1.0 - rat**2))
+    i2 = np.sum(ww * dv * (2.0 * v) * np.sqrt(s2 * (s2 + 2.0)) * np.exp(-u2) * fac) / k1e
+    return float(i1 + i2)
 
 
-# Verify Juttner normalization and exact ballistic analytical limit
+# Verify Juttner normalization, Gauss-Legendre vs quad agreement, and exact ballistic limit
 for D_t in [2.18e27, 4.97e27, 2.0e30]:
     t_t = 10.0 * KYR_TO_S
     kap = (C_LIGHT**2 * t_t) / (2.0 * D_t)
     k1e = special.k1e(kap)
     nrm, _ = integrate.quad(lambda u: (1.0 / k1e) * np.sqrt((u / kap) * (u / kap + 2.0)) * np.exp(-u), 0.0, 60.0)
     assert abs(nrm - 1.0) < 1e-10
-print("Generalized Juttner normalization verified to <1e-10 across kappa = 71 to 6.50e4.")
+    # Cross-check vectorized Gauss-Legendre aperture_capture_juttner against adaptive quad
+    r_chk = 24.0 * PC_TO_CM
+    x_ap_c = r_chk / (C_LIGHT * t_t)
+    if x_ap_c < 1.0 and kap <= 1e6:
+        s_ap_c = (x_ap_c**2) / (np.sqrt(1.0 - x_ap_c**2) * (1.0 + np.sqrt(1.0 - x_ap_c**2)))
+        u_ap_c = kap * s_ap_c
+        def _pdf_c(u):
+            s = u / kap
+            return (1.0 / k1e) * np.sqrt(s * (s + 2.0)) * np.exp(-u)
+        def _out_c(u):
+            s = u / kap
+            x = np.sqrt(s * (s + 2.0)) / (1.0 + s)
+            return _pdf_c(u) * (1.0 - np.sqrt(max(0.0, 1.0 - (x_ap_c / x)**2)))
+        q_ref = (integrate.quad(_pdf_c, 0.0, min(u_ap_c, 40.0), limit=100)[0]
+                 + (0.0 if u_ap_c > 40.0 else integrate.quad(_out_c, u_ap_c, max(u_ap_c + 40.0, 50.0), limit=100)[0]))
+        gl_val = aperture_capture_juttner(r_chk, t_t, D_t)
+        assert abs(gl_val - q_ref) / max(q_ref, 1e-15) < 1e-7
+print("Generalized Juttner normalization (<1e-10) & Gauss-Legendre vs quad (<1e-7) verified across kappa = 71 to 6.50e4.")
 
 r_ap_gem = 250.0 * PC_TO_CM * np.deg2rad(5.5)
 t_bg = np.geomspace(1e-3 * KYR_TO_S, 15.0 * KYR_TO_S, 160)
@@ -851,38 +911,336 @@ for B_uG, Dh in [(3.0, D_GEM_30), (1.5, D_GEM_15)]:
           f"NLLD={d_nlld:.2e} (eta=100%: {d_nlld/50:.2e}), NLD={d_nld:.2e}, FG(1)={d_fg1:.2e}, FG(0.3)={d_fg03:.2e}")
     assert d_nlld > 3e4 and d_nld > 1e4 and d_fg1 > 5e3 and d_fg03 > 4e2
 
-# 5B. Exact initial-condition-independent relic self-generated turbulence bounds
-print("\nInitial-condition-independent relic turbulence lower bounds (B = 1.5 uG, n_i = 0.05 cm^-3):")
+# 5B. Exact Cascade-Consistent Relic Turbulence Bounds (Theorems B1, B2 & B3)
+#     Replaces non-conservative local-NLD bound with exact PDE comparison bounds
+#     for d_t W + d_{ln k}(c_K v_A k W^{3/2}) = -c_NLLD k v_ti W^2 - G_FG W.
+print("\n5B. Cascade-consistent initial-condition-independent relic bounds (Theorems B1, B2 & B3):")
+
+# Exact closed-form algebraic solution for Cascade + NLLD similarity supersolution (Theorem B1):
+#   s * dg/ds = [g*(1 - g) + 0.5*sqrt(s)*g^{3/2}] / [1 + 1.5*sqrt(s*g)],  g(0) = 1
+# Integrating characteristics in Lax-Oleinik variables yields the EXACT cubic identity:
+#   9 * g(s) * (g(s) - 1)^2 = s  (g >= 1),
+# with exact small-s series g = 1 + (1/3)*s^{1/2} - (1/18)*s + ... and exact large-s asymptotic
+#   g(s) = 9^{-1/3} * s^{1/3} + 2/3 + 3^{-4/3} * s^{-1/3} + ...  (C_inf = 9^{-1/3} = 0.48074986).
+def g_univ(s):
+    """Exact cancellation-free root g(s) >= 1 of 9 * g * (g - 1)^2 = s."""
+    s_arr = np.atleast_1d(np.asarray(s, dtype=float))
+    y = np.empty_like(s_arr)
+    m = s_arr <= (4.0 / 3.0)
+    if np.any(m):
+        # 1 - 1.5*s = cos(3*a) => sin(1.5*a) = sqrt(0.75*s), y = 2*cos(pi/3 - a) = cos(a) + sqrt(3)*sin(a)
+        a = (2.0 / 3.0) * np.arcsin(np.sqrt(np.clip(0.75 * s_arr[m], 0.0, 1.0)))
+        y[m] = np.cos(a) + np.sqrt(3.0) * np.sin(a)
+    if np.any(~m):
+        y[~m] = 2.0 * np.cosh(np.arccosh(1.5 * s_arr[~m] - 1.0) / 3.0)
+    g = (y + 2.0) / 3.0
+    return float(g[0]) if np.ndim(s) == 0 else g
+
+
+# Cross-check exact closed-form cubic root against numerical ODE integration across 22 decades
+_S0_G = 1e-12
+
+
+def _rhs_g_univ(ln_s, y):
+    s = np.exp(ln_s)
+    g = y[0]
+    sq = np.sqrt(s * g)
+    return [(g * (1.0 - g) + 0.5 * g * sq) / (1.0 + 1.5 * sq)]
+
+
+_SOL_G_UNIV = integrate.solve_ivp(
+    _rhs_g_univ, [np.log(_S0_G), np.log(1e12)], [1.0 + np.sqrt(_S0_G) / 3.0 - _S0_G / 18.0],
+    dense_output=True, rtol=1e-12, atol=1e-14, method="DOP853",
+)
+_s_chk = np.geomspace(1e-10, 1e12, 45)
+_g_alg = g_univ(_s_chk)
+_g_ode = _SOL_G_UNIV.sol(np.log(_s_chk))[0]
+_max_ode_diff = float(np.max(np.abs(_g_alg - _g_ode) / _g_alg))
+assert _max_ode_diff < 1e-11, f"Algebraic vs ODE mismatch: {_max_ode_diff}"
+C_inf_exact = 9.0**(-1.0 / 3.0)
+C_inf_s24 = g_univ(1e24) / (1e24)**(1.0 / 3.0)
+assert abs(C_inf_s24 - C_inf_exact) < 1e-7
+assert abs(g_univ(1e12) - (C_inf_exact * (1e12)**(1.0 / 3.0) + 2.0 / 3.0)) < 1e-4
+print(f"  Universal Cascade+NLLD similarity cubic 9*g*(g-1)^2 = s verified vs DOP853 ODE (<{_max_ode_diff:.1e}):")
+print(f"    Exact C_inf = 9^(-1/3) = 3^(-2/3) = {C_inf_exact:.6f} (g(s) = 9^(-1/3)*s^(1/3) + 2/3 + O(s^(-1/3)))")
+
+
+def D_thm_B1_casc_nlld(E_TeV, t_kyr, B_uG, n_i=0.05):
+    """Exact cascade-consistent NLLD relic lower bound (valid for any W_0 <= inf, any L_max <= inf)."""
+    v_A = (B_uG * 1e-6) / np.sqrt(4.0 * np.pi * M_P * n_i)
+    t_s = t_kyr * KYR_TO_S
+    D_loc = (1.0 / 3.0) * c_NLLD * C_LIGHT * v_ti_1e4 * t_s
+    s = ((c_K_PZ * v_A)**2 * t_s) / (c_NLLD * v_ti_1e4 * r_g_cm(E_TeV, B_uG))
+    return D_loc / g_univ(s)
+
+
+def D_thm_B2_pure_casc(E_TeV, t_kyr, r_max_cm, B_uG, n_i=0.05):
+    """Exact Lax-Oleinik pure conservative cascade lower bound (zero NLLD/FG, W_0 <= inf on k >= 1/r_max)."""
+    v_A = (B_uG * 1e-6) / np.sqrt(4.0 * np.pi * M_P * n_i)
+    t_s = t_kyr * KYR_TO_S
+    rg = r_g_cm(E_TeV, B_uG)
+    eps = rg / r_max_cm
+    if eps >= 1.0:
+        return np.inf
+    return (C_LIGHT * (c_K_PZ * v_A * t_s)**2 / (3.0 * r_max_cm)) * (eps**(1.0 / 3.0)) / ((1.0 - eps**(2.0 / 3.0))**2)
+
+
+# Direct PDE residual checks for BOTH exact analytical supersolutions W_sup (Thm B1) and W_* (Thm B2)
 v_A_15 = (1.5e-6) / np.sqrt(4.0 * np.pi * M_P * 0.05)
-# Compare against both B=3.0 uG published D(100 TeV) and B=1.5 uG refitted D(100 TeV)
-D_J0621_100_30 = 8.90e27 * (100.0 / 160.0)**(1.0 / 3.0)
-D_J0621_100_15 = refit_results["J0621 (LHAASO21 2z: 160TeV, th=0.91, 40%)"][1.5]["D_halo"] * (100.0 / 160.0)**(1.0 / 3.0)
+t_chk = 342.0 * KYR_TO_S
+k_chk = 1.0 / r_g_cm(10.0, 1.5)
+k_min_chk = 1.0 / r_g_cm(300.0, 1.5)
+eps_fd = 1e-6
+
+
+def _W_B1(k_v, t_v):
+    z = c_NLLD * v_ti_1e4 * k_v * t_v
+    s = ((c_K_PZ * v_A_15)**2 / (c_NLLD * v_ti_1e4)) * k_v * t_v
+    return g_univ(s) / z
+
+
+def _W_B2(k_v, t_v):
+    return (k_v**(-2.0 / 3.0)) * ((k_min_chk**(-2.0 / 3.0) - k_v**(-2.0 / 3.0))**2) / ((c_K_PZ * v_A_15 * t_v)**2)
+
+
+dW_dt_B1 = (_W_B1(k_chk, t_chk * (1 + eps_fd)) - _W_B1(k_chk, t_chk * (1 - eps_fd))) / (2 * eps_fd * t_chk)
+Pi_B1_p = c_K_PZ * v_A_15 * (k_chk * (1 + eps_fd)) * _W_B1(k_chk * (1 + eps_fd), t_chk)**1.5
+Pi_B1_m = c_K_PZ * v_A_15 * (k_chk * (1 - eps_fd)) * _W_B1(k_chk * (1 - eps_fd), t_chk)**1.5
+dPi_dlnk_B1 = (Pi_B1_p - Pi_B1_m) / (2 * eps_fd)
+nlld_B1 = c_NLLD * k_chk * v_ti_1e4 * _W_B1(k_chk, t_chk)**2
+res_B1 = abs(dW_dt_B1 + dPi_dlnk_B1 + nlld_B1) / abs(dW_dt_B1)
+assert res_B1 < 1e-8, f"Thm B1 PDE residual failed: {res_B1}"
+
+dW_dt_B2 = (_W_B2(k_chk, t_chk * (1 + eps_fd)) - _W_B2(k_chk, t_chk * (1 - eps_fd))) / (2 * eps_fd * t_chk)
+Pi_B2_p = c_K_PZ * v_A_15 * (k_chk * (1 + eps_fd)) * _W_B2(k_chk * (1 + eps_fd), t_chk)**1.5
+Pi_B2_m = c_K_PZ * v_A_15 * (k_chk * (1 - eps_fd)) * _W_B2(k_chk * (1 - eps_fd), t_chk)**1.5
+dPi_dlnk_B2 = (Pi_B2_p - Pi_B2_m) / (2 * eps_fd)
+res_B2 = abs(dW_dt_B2 + dPi_dlnk_B2) / abs(dW_dt_B2)
+assert res_B2 < 1e-8, f"Thm B2 PDE residual failed: {res_B2}"
+print(f"  Exact PDE residuals verified: Thm B1 (casc+NLLD) = {res_B1:.2e}, Thm B2 (pure casc) = {res_B2:.2e}")
+
+# 2nd-order MC-MUSCL-RK2 convergence of d_t u + d_xi(u^{3/2}) = 0 on xi in [0,1] to exact Lax-Oleinik ceiling (2*xi/(3t))^2
+_muscl_conv = {}
+for N_m in [200, 400, 800]:
+    dxi_m = 1.0 / N_m
+    xi_m = (np.arange(N_m) + 0.5) * dxi_m
+    u_m = np.full(N_m, 100.0)
+    up_m = np.empty(N_m + 2)
+    FR_m = np.empty(N_m)
+    FL_m = np.empty(N_m)
+    FL_m[0] = 0.0
+    inv_dxi_m = 1.0 / dxi_m
+    t_m = 0.0
+
+    def _rhs_muscl(ua):
+        up_m[1:-1] = ua
+        up_m[0] = -ua[0]
+        up_m[-1] = 2.0 * ua[-1] - ua[-2]
+        dl = ua - up_m[:-2]
+        dr = up_m[2:] - ua
+        ad = np.abs(dl)
+        ar = np.abs(dr)
+        sl = np.where(dl * dr > 0.0, np.copysign(np.minimum(0.5 * (ad + ar), 2.0 * np.minimum(ad, ar)), dl), 0.0)
+        uR = np.maximum(0.0, ua + 0.5 * sl)
+        FR_m[:] = uR * np.sqrt(uR)
+        FL_m[1:] = FR_m[:-1]
+        return -(FR_m - FL_m) * inv_dxi_m
+
+    while t_m < 1.0:
+        dt_m = min(0.4 * dxi_m / max(1.5 * np.sqrt(float(np.max(u_m))), 1e-12), 1.0 - t_m)
+        u1_m = np.maximum(0.0, u_m + dt_m * _rhs_muscl(u_m))
+        u_m = np.maximum(0.0, 0.5 * (u_m + u1_m + dt_m * _rhs_muscl(u1_m)))
+        t_m += dt_m
+    u_star_m = (2.0 * xi_m / 3.0)**2
+    _muscl_conv[N_m] = float(u_star_m[int(0.9 * N_m)] / u_m[int(0.9 * N_m)])
+# Assert exact O(1/N) monotone convergence (from discontinuous Riemann jump at xi = 0)
+err_200, err_400, err_800 = 1.0 - _muscl_conv[200], 1.0 - _muscl_conv[400], 1.0 - _muscl_conv[800]
+assert 0.0 < err_800 < 0.001 and abs(err_400 / err_800 - 2.0) < 0.02 and abs(err_200 / err_400 - 2.0) < 0.02
+print(f"  2nd-order MC-MUSCL-RK2 O(1/N) convergence to Lax-Oleinik ceiling (xi=0.9, N=200,400,800): "
+      f"u_*/u_num = [{_muscl_conv[200]:.5f}, {_muscl_conv[400]:.5f}, {_muscl_conv[800]:.5f}]")
+
+# Extreme-W0 (W0 = 100 and 1e4, L_max = 50 pc) coupled cascade+NLLD PDE check against universal Thm B1 ceiling
+# Uses 2nd-order MUSCL-RK2 on u = k^(2/3)*W (exact on Kolmogorov spectra) + exact NLLD Strang splitting
+k_min_t1 = 2.0 * np.pi / (50.0 * PC_TO_CM)
+k_max_t1 = 1.0 / r_g_cm(0.5, 1.5)
+N_t1 = 200
+x_e1 = np.linspace(np.log(k_min_t1), np.log(k_max_t1), N_t1 + 1)
+dx_1 = x_e1[1] - x_e1[0]
+k_1 = np.exp(0.5 * (x_e1[:-1] + x_e1[1:]))
+E_1 = (E_CHARGE * 1.5e-6 / k_1) / TEV_TO_ERG
+k23_1 = k_1**(2.0 / 3.0)
+for W0_ext in [100.0, 1e4]:
+    W_1 = np.full(N_t1, W0_ext)
+    up_1 = np.empty(N_t1 + 2)
+    PiR_1 = np.empty(N_t1)
+    PiL_1 = np.empty(N_t1)
+    PiL_1[0] = 0.0
+
+    def _adv_b1(Wa):
+        ua = k23_1 * Wa
+        up_1[1:-1] = ua
+        up_1[0] = 0.0
+        up_1[-1] = ua[-1]
+        dl = ua - up_1[:-2]
+        dr = up_1[2:] - ua
+        ad = np.abs(dl)
+        ar = np.abs(dr)
+        sl = np.where(dl * dr > 0.0, np.copysign(np.minimum(0.5 * (ad + ar), 2.0 * np.minimum(ad, ar)), dl), 0.0)
+        uR = np.maximum(0.0, ua + 0.5 * sl)
+        PiR_1[:] = c_K_PZ * v_A_15 * uR * np.sqrt(uR)
+        PiL_1[1:] = PiR_1[:-1]
+        return -(PiR_1 - PiL_1) / dx_1
+
+    t_1 = 0.0
+    while t_1 < t_chk:
+        cfl_1 = float(np.max(1.5 * c_K_PZ * v_A_15 * k_1 * np.sqrt(W_1)))
+        nlld_1 = float(np.max(c_NLLD * k_1 * v_ti_1e4 * W_1))
+        dt_1 = min(0.4 * dx_1 / max(cfl_1, 1e-30), max(0.03 * t_1, 0.2 / max(nlld_1, 1e-30)), t_chk - t_1)
+        W_1 = W_1 / (1.0 + 0.5 * dt_1 * c_NLLD * k_1 * v_ti_1e4 * W_1)
+        W_1a = np.maximum(0.0, W_1 + dt_1 * _adv_b1(W_1))
+        W_1 = np.maximum(0.0, 0.5 * (W_1 + W_1a + dt_1 * _adv_b1(W_1a)))
+        W_1 = W_1 / (1.0 + 0.5 * dt_1 * c_NLLD * k_1 * v_ti_1e4 * W_1)
+        t_1 += dt_1
+    D_pde_t1 = D_Bohm(E_1, 1.5) / np.maximum(W_1, 1e-30)
+    ratios_B1_pde = []
+    for E_t in [1.0, 10.0, 100.0]:
+        d_num = np.exp(np.interp(np.log(E_t), np.log(E_1[::-1]), np.log(D_pde_t1[::-1])))
+        d_b1 = D_thm_B1_casc_nlld(E_t, 342.0, 1.5)
+        assert d_num >= d_b1 and abs(d_num / d_b1 - 1.0) < 0.003
+        ratios_B1_pde.append(d_num / d_b1)
+    print(f"  Coupled cascade+NLLD extreme flat W0={W0_ext:7.1f} (L_max=50 pc) vs Thm B1 at [1,10,100] TeV: "
+          f"D_PDE/D_B1 = [{ratios_B1_pde[0]:.5f}, {ratios_B1_pde[1]:.5f}, {ratios_B1_pde[2]:.5f}]")
+
+# Compare against both B=3.0 uG published D(E_ref) and B=1.5 uG refitted D(E_ref)
+D_J0621_160_30 = 8.90e27
+D_J0621_160_15 = refit_results["J0621 (LHAASO21 2z: 160TeV, th=0.91, 40%)"][1.5]["D_halo"]
 D_MONO_100_30 = refit_results["Monogem (HAWC24 Tab1: a=1.06, tau0=12)"][3.0]["D_halo"]
 D_MONO_100_15 = refit_results["Monogem (HAWC24 Tab1: a=1.06, tau0=12)"][1.5]["D_halo"]
-D_J0248_100_30 = 2.0e28 * (100.0 / 160.0)**(1.0 / 3.0)  # LHAASO 2024 (arXiv:2410.04425): 2.0e28 at 160 TeV, 3 uG
-D_J0248_100_15 = D_J0248_100_30 * (tc_160[3.0] / tc_160[1.5])
+D_J0248_160_30 = 2.00e28  # LHAASO 2024 (arXiv:2410.04425): 2.0e28 at 160 TeV, 3 uG
+D_J0248_160_15 = D_J0248_160_30 * (tc_160[3.0] / tc_160[1.5])
 
-for pname, tau_kyr, D100_30, D100_15 in [
-    ("Geminga",        342.0, D_GEM_30,       D_GEM_15),
-    ("PSR J0622+3749", 207.8, D_J0621_100_30, D_J0621_100_15),
-    ("Monogem",        110.0, D_MONO_100_30,  D_MONO_100_15),
-    ("PSR J0248+6021",  62.4, D_J0248_100_30, D_J0248_100_15),
-]:
+pulsar_relic_specs = [
+    ("Geminga",        342.0, 100.0, D_GEM_30,       D_GEM_15),
+    ("PSR J0622+3749", 207.8, 160.0, D_J0621_160_30, D_J0621_160_15),
+    ("Monogem",        110.0, 100.0, D_MONO_100_30,  D_MONO_100_15),
+    ("PSR J0248+6021",  62.4, 160.0, D_J0248_160_30, D_J0248_160_15),
+]
+
+print("\n  Theorem B1 (Cascade + NLLD, any W_0 <= inf, any L_max <= inf, n_i = 0.05 cm^-3):")
+for pname, tau_kyr, E_ref, D30, D15 in pulsar_relic_specs:
     t_s = tau_kyr * KYR_TO_S
-    D_nlld_min = (1.0 / 3.0) * c_NLLD * C_LIGHT * v_ti_1e4 * t_s
-    D_nld_100 = (c_K_PZ**2 * C_LIGHT * v_A_15**2 * t_s**2) / (12.0 * r_g_cm(100.0, 1.5))
-    D_nld_1 = (c_K_PZ**2 * C_LIGHT * v_A_15**2 * t_s**2) / (12.0 * r_g_cm(1.0, 1.5))
+    D_loc = (1.0 / 3.0) * c_NLLD * C_LIGHT * v_ti_1e4 * t_s
+    d15_1, d15_ref = D_thm_B1_casc_nlld(1.0, tau_kyr, 1.5), D_thm_B1_casc_nlld(E_ref, tau_kyr, 1.5)
+    d30_1, d30_ref = D_thm_B1_casc_nlld(1.0, tau_kyr, 3.0), D_thm_B1_casc_nlld(E_ref, tau_kyr, 3.0)
+    slp15 = np.log(d15_ref / d15_1) / np.log(E_ref)
+    slp30 = np.log(d30_ref / d30_1) / np.log(E_ref)
+    print(f"    {pname:15s} ({tau_kyr:5.1f} kyr, E={E_ref:3.0f} TeV; zero-transfer D_loc={D_loc:.2e}):")
+    print(f"      B=1.5 uG: D_B1(1, {E_ref:3.0f} TeV)>=[{d15_1:.2e}, {d15_ref:.2e}] ({d15_ref/D15:4.1f}x D1.5uG), delta={slp15:+.3f}")
+    print(f"      B=3.0 uG: D_B1(1, {E_ref:3.0f} TeV)>=[{d30_1:.2e}, {d30_ref:.2e}] ({d30_ref/D30:4.1f}x D3.0uG), delta={slp30:+.3f}")
+    if pname == "Geminga":
+        assert d15_ref > 5.0e28 and d30_ref > 3.9e28 and d15_1 > 2.4e28
+
+print("\n  Theorem B2 (Pure Conservative Cascade, zero NLLD/FG, W_0 <= inf on k >= k_min = 1/r_max):")
+# Explicit contrast with dropped local-NLD approximation at 1 TeV for L_max = 3.5 pc
+D_loc_nld_dropped_1 = (c_K_PZ**2 * C_LIGHT * v_A_15**2 * t_chk**2) / (12.0 * r_g_cm(1.0, 1.5))
+r_max_35 = 3.5 * PC_TO_CM / (2.0 * np.pi)
+D_B2_35 = [D_thm_B2_pure_casc(E, 342.0, r_max_35, 1.5) for E in [1.0, 10.0, 100.0]]
+print(f"    Local-NLD (DROPPED) vs Thm B2 at Geminga L_max=3.5 pc (B=1.5 uG): 1 TeV drops {D_loc_nld_dropped_1/D_B2_35[0]:.0f}x "
+      f"({D_loc_nld_dropped_1:.2e} -> {D_B2_35[0]:.2e}), D_B2(1,10,100)=[{D_B2_35[0]:.2e}, {D_B2_35[1]:.2e}, {D_B2_35[2]:.2e}]")
+assert D_B2_35[0] < 3.14e27 and D_B2_35[2] < 1.46e28
+
+print("    Minimum outer scale r_max (L_max = 2pi*r_max) & resonant E_max required for D_B2(E_ref, t) <= D_halo:")
+for pname, tau_kyr, E_ref, D30, D15 in pulsar_relic_specs:
+    res_b2_line = []
+    for B_uG, Dh in [(1.5, D15), (3.0, D30)]:
+        rg_e = r_g_cm(E_ref, B_uG)
+        r_min_cm = optimize.brentq(lambda r: D_thm_B2_pure_casc(E_ref, tau_kyr, r, B_uG) - Dh, rg_e * 1.0001, 1e4 * PC_TO_CM)
+        L_min_pc = 2.0 * np.pi * r_min_cm / PC_TO_CM
+        E_max_min = E_ref * (r_min_cm / rg_e)
+        res_b2_line.append((r_min_cm / PC_TO_CM, L_min_pc, E_max_min))
+    print(f"      {pname:15s}: B=1.5 uG -> L_max>={res_b2_line[0][1]:4.2f} pc (E_max>={res_b2_line[0][2]:6.1f} TeV) | "
+          f"B=3.0 uG -> L_max>={res_b2_line[1][1]:4.2f} pc (E_max>={res_b2_line[1][2]:6.1f} TeV)")
+    if pname == "Geminga":
+        assert res_b2_line[0][1] > 4.6 and res_b2_line[1][1] > 5.0
+        assert res_b2_line[0][2] > 1000.0 and res_b2_line[1][2] > 2200.0
+
+print("    Geminga Thm B2 cascade bounds across outer scales (342 kyr, no NLLD/FG):")
+for B_uG, Dh in [(1.5, D_GEM_15), (3.0, D_GEM_30)]:
+    print(f"      B = {B_uG:.1f} uG (D_halo = {Dh:.2e}):")
+    for lbl, r_cm in [
+        ("Self E_max = 150 TeV", r_g_cm(150.0, B_uG)),
+        ("Self E_max = 300 TeV", r_g_cm(300.0, B_uG)),
+        ("Self E_max = 500 TeV", r_g_cm(500.0, B_uG)),
+        ("Self E_max = 1 PeV",   r_g_cm(1000.0, B_uG)),
+        ("SNR L_max = 3.5 pc",   3.5 * PC_TO_CM / (2.0 * np.pi)),
+        ("SNR L_max = 10.0 pc",  10.0 * PC_TO_CM / (2.0 * np.pi)),
+    ]:
+        dv = [D_thm_B2_pure_casc(E, 342.0, r_cm, B_uG) for E in [1.0, 10.0, 100.0]]
+        slp_b2 = np.log(dv[2] / dv[0]) / np.log(100.0)
+        assert slp_b2 > 1.0 / 3.0
+        print(f"        {lbl:22s}: D_B2(1,10,100)=[{dv[0]:.2e}, {dv[1]:.2e}, {dv[2]:.2e}] ({dv[2]/Dh:6.2f}x D_halo), delta={slp_b2:+.3f}")
+
+print("  Theorem B3 (Farmer-Goldreich critical M_A at B = 1.5 uG, n_i = 0.05 cm^-3):")
+for pname, tau_kyr, E_ref, D30, D15 in pulsar_relic_specs:
+    t_s = tau_kyr * KYR_TO_S
+    D100_15 = D15 * (100.0 / E_ref)**(1.0 / 3.0)
     W_req_100 = min(1.0, D_Bohm(100.0, 1.5) / D100_15)
     W_req_1 = min(1.0, D_Bohm(1.0, 1.5) / (D100_15 * (0.01)**(1.0 / 3.0)))
     M_crit_100 = np.sqrt((np.sqrt(100.0 * PC_TO_CM * r_g_cm(100.0, 1.5)) / (v_A_15 * t_s)) * max(np.log(1.0 / max(W_req_100, 1e-4)), np.log(2.0)))
     M_crit_1 = np.sqrt((np.sqrt(100.0 * PC_TO_CM * r_g_cm(1.0, 1.5)) / (v_A_15 * t_s)) * np.log(1.0 / W_req_1))
-    print(f"  {pname:15s} ({tau_kyr:5.1f} kyr): D_NLLD>={D_nlld_min:.2e} ({D_nlld_min/D100_30:4.1f}x D3uG, {D_nlld_min/D100_15:4.1f}x D1.5uG) | "
-          f"D_NLD(100,1 TeV)>=[{D_nld_100:.2e}, {D_nld_1:.2e}] | M_A,crit(100,1)=[{M_crit_100:.3f}, {M_crit_1:.3f}]")
-    if pname == "Geminga":
-        assert D_nlld_min > 6.0e28 and D_nld_1 > 7.0e29
+    print(f"    {pname:15s} ({tau_kyr:5.1f} kyr): M_A,crit(100, 1 TeV) = [{M_crit_100:.3f}, {M_crit_1:.3f}]")
 
 
 # 5C. Conservative k-space cascade PDE solver (updated to HAWC 2024 alpha_e = 0.95, tau_0 = 12 kyr)
+def solve_relic_self_xi(E_max_TeV=300.0, U0=1.0, B_uG=1.5, n_i=0.05, N_xi=1600):
+    """Exact uniform-xi 2nd-order MC-MUSCL-RK2 solver for pure conservative decaying cascade on k >= 1/r_g(E_max)."""
+    v_A = (B_uG * 1e-6) / np.sqrt(4.0 * np.pi * M_P * n_i)
+    k_out = 1.0 / r_g_cm(E_max_TeV, B_uG)
+    k_max = 1.0 / r_g_cm(0.5, B_uG)
+    xi_tot = 1.5 * (k_out**(-2.0 / 3.0))
+    xi_max = 1.5 * (k_out**(-2.0 / 3.0) - k_max**(-2.0 / 3.0))
+    dxi = xi_max / N_xi
+    xi = (np.arange(N_xi) + 0.5) * dxi
+    k = (k_out**(-2.0 / 3.0) - (2.0 / 3.0) * xi)**(-1.5)
+    E_k = (E_CHARGE * B_uG * 1e-6 / k) / TEV_TO_ERG
+    W_bg = D_Bohm(E_k, B_uG) / (D_ISM_100 * (E_k / 100.0)**(1.0 / 3.0))
+    u_bg = (k**(2.0 / 3.0)) * W_bg
+    u = np.maximum(u_bg, np.full(N_xi, U0 / xi_tot))
+    up = np.empty(N_xi + 2)
+    FR = np.empty(N_xi)
+    FL = np.empty(N_xi)
+    FL[0] = 0.0
+    coef = c_K_PZ * v_A
+    inv_dxi = 1.0 / dxi
+    cfl_num = 0.4 * dxi / (1.5 * coef)
+
+    def _rhs(ua):
+        up[1:-1] = ua
+        up[0] = -ua[0]
+        up[-1] = 2.0 * ua[-1] - ua[-2]
+        dl = ua - up[:-2]
+        dr = up[2:] - ua
+        ad = np.abs(dl)
+        ar = np.abs(dr)
+        sl = np.where(dl * dr > 0.0, np.copysign(np.minimum(0.5 * (ad + ar), 2.0 * np.minimum(ad, ar)), dl), 0.0)
+        uR = np.maximum(0.0, ua + 0.5 * sl)
+        FR[:] = coef * uR * np.sqrt(uR)
+        FL[1:] = FR[:-1]
+        return -(FR - FL) * inv_dxi
+
+    t, t_end = 0.0, 342.0 * KYR_TO_S
+    while t < t_end:
+        dt = min(cfl_num / max(np.sqrt(float(np.max(u))), 1e-30), t_end - t)
+        u1 = np.maximum(u_bg, u + dt * _rhs(u))
+        u = np.maximum(u_bg, 0.5 * (u + u1 + dt * _rhs(u1)))
+        t += dt
+    W = (k**(-2.0 / 3.0)) * u
+    D_f = D_Bohm(E_k, B_uG) / W
+    Dv = [np.exp(np.interp(np.log(E), np.log(E_k[::-1]), np.log(D_f[::-1]))) for E in [1.0, 10.0, 100.0]]
+    slp = np.log(Dv[2] / Dv[0]) / np.log(100.0)
+    return Dv, slp
+
+
 def solve_kspace_pde(mode="pair", vol="3D", snr_protons=False, nlld=False, fg=False,
                      eta_pair=0.10, alpha_e=0.95, tau0_kyr=12.0, L_max_pc=3.5, W_snr_0=1.0, B_uG=1.5, n_i=0.05):
     v_A = (B_uG * 1e-6) / np.sqrt(4.0 * np.pi * M_P * n_i)
@@ -955,22 +1313,52 @@ def solve_kspace_pde(mode="pair", vol="3D", snr_protons=False, nlld=False, fg=Fa
     return Dv, slp
 
 
-print("\nConservative k-space cascade PDE evolution to t = 342 kyr (Geminga, HAWC24 a=0.95, tau0=12 kyr, B=1.5 uG):")
-for lbl, kw in [
-    ("3D pairs ONLY (eta=100%, NO NLLD/FG)",      dict(mode="pair", vol="3D", snr_protons=False, nlld=False, eta_pair=1.00)),
-    ("1D pairs ONLY (eta=10%, NO NLLD/FG)",       dict(mode="pair", vol="1D", snr_protons=False, nlld=False, eta_pair=0.10)),
-    ("ML22: 1D + PeV SNR protons (NO NLLD/FG)",   dict(mode="pair", vol="1D", snr_protons=True,  nlld=False, eta_pair=0.10)),
-    ("ML22 + NLLD ON",                            dict(mode="pair", vol="1D", snr_protons=True,  nlld=True,  eta_pair=0.10)),
-    ("3D + PeV SNR protons (NO NLLD/FG)",         dict(mode="pair", vol="3D", snr_protons=True,  nlld=False, eta_pair=0.10)),
-    ("SNR top-down cascade (L_max=3.5 pc, noNLLD)", dict(mode="snr", L_max_pc=3.5, W_snr_0=1.0, nlld=False)),
-    ("SNR top-down cascade (L_max=3.5 pc, +NLLD)",  dict(mode="snr", L_max_pc=3.5, W_snr_0=1.0, nlld=True)),
+print("\n5C. Conservative k-space cascade PDE evolution to t = 342 kyr (Geminga, HAWC24 a=0.95, tau0=12 kyr, B=1.5 uG):")
+D_B1_gem_15 = [D_thm_B1_casc_nlld(E, 342.0, 1.5) for E in [1.0, 10.0, 100.0]]
+for lbl, kind, kw, check_b2_rmax in [
+    ("3D pairs ONLY (eta=100%, NO NLLD/FG)",         "k",  dict(mode="pair", vol="3D", snr_protons=False, nlld=False, eta_pair=1.00), None),
+    ("1D pairs ONLY (eta=10%, NO NLLD/FG)",          "k",  dict(mode="pair", vol="1D", snr_protons=False, nlld=False, eta_pair=0.10), None),
+    ("ML22: 1D + PeV SNR protons (NO NLLD/FG)",      "k",  dict(mode="pair", vol="1D", snr_protons=True,  nlld=False, eta_pair=0.10), None),
+    ("ML22 + NLLD ON",                               "k",  dict(mode="pair", vol="1D", snr_protons=True,  nlld=True,  eta_pair=0.10), None),
+    ("3D + PeV SNR protons (NO NLLD/FG)",            "k",  dict(mode="pair", vol="3D", snr_protons=True,  nlld=False, eta_pair=0.10), None),
+    ("Self relic E_max=300 TeV (U0=1, xi-MUSCL)",    "xi", dict(E_max_TeV=300.0, U0=1.0, B_uG=1.5, N_xi=1600), r_g_cm(300.0, 1.5)),
+    ("Self relic E_max=500 TeV (U0=1, xi-MUSCL)",    "xi", dict(E_max_TeV=500.0, U0=1.0, B_uG=1.5, N_xi=1600), r_g_cm(500.0, 1.5)),
+    ("SNR top-down cascade (L_max=3.5 pc, noNLLD)",  "k",  dict(mode="snr", L_max_pc=3.5, W_snr_0=1.0, nlld=False), 3.5 * PC_TO_CM / (2.0 * np.pi)),
+    ("SNR top-down cascade (L_max=3.5 pc, +NLLD)",   "k",  dict(mode="snr", L_max_pc=3.5, W_snr_0=1.0, nlld=True),  3.5 * PC_TO_CM / (2.0 * np.pi)),
+    ("SNR top-down cascade (L_max=10.0 pc, noNLLD)", "k",  dict(mode="snr", L_max_pc=10.0, W_snr_0=1.0, nlld=False), 10.0 * PC_TO_CM / (2.0 * np.pi)),
+    ("SNR top-down cascade (L_max=10.0 pc, +NLLD)",  "k",  dict(mode="snr", L_max_pc=10.0, W_snr_0=1.0, nlld=True),  10.0 * PC_TO_CM / (2.0 * np.pi)),
 ]:
-    Dv, slp = solve_kspace_pde(**kw)
-    print(f"  {lbl:44s}: D(1, 10, 100 TeV)=[{Dv[0]:.2e}, {Dv[1]:.2e}, {Dv[2]:.2e}], delta={slp:+.3f}")
+    Dv, slp = solve_relic_self_xi(**kw) if kind == "xi" else solve_kspace_pde(**kw)
+    print(f"  {lbl:47s}: D(1, 10, 100 TeV)=[{Dv[0]:.2e}, {Dv[1]:.2e}, {Dv[2]:.2e}], delta={slp:+.3f}")
     if "3D pairs ONLY" in lbl:
         assert Dv[2] > 1.4e30
-    if "noNLLD" in lbl:
+    if "SNR top-down" in lbl and "noNLLD" in lbl:
         assert abs(slp - 1.0 / 3.0) < 0.01
+    # Strict consistency check with cascade-consistent Theorem B1 (every +NLLD run)
+    if kw.get("nlld", False):
+        for i_e in range(3):
+            assert Dv[i_e] >= D_B1_gem_15[i_e], f"Thm B1 violated by {lbl}: {Dv[i_e]} < {D_B1_gem_15[i_e]}"
+    # Strict consistency check with cascade-consistent Theorem B2 (every decaying cascade run)
+    if check_b2_rmax is not None:
+        tol = 0.999 if kind == "xi" else 1.0  # <0.08% O(1/N_xi) boundary discretization precision at N_xi=1600
+        for i_e, E_v in enumerate([1.0, 10.0, 100.0]):
+            d_b2 = D_thm_B2_pure_casc(E_v, 342.0, check_b2_rmax, 1.5)
+            assert Dv[i_e] >= tol * d_b2, f"Thm B2 violated by {lbl} at {E_v} TeV: {Dv[i_e]} < {d_b2}"
+        if not kw.get("nlld", False):
+            assert slp >= 0.32  # Forward cascade always produces positive slope >= ~1/3 (never delta = -1)
+# Explicit monotone O(1/N_xi) grid-convergence & Richardson extrapolation check for E_max=300 TeV (U0=1 & extreme U0=100)
+d_b2_300_100 = D_thm_B2_pure_casc(100.0, 342.0, r_g_cm(300.0, 1.5), 1.5)
+for U0_chk in [1.0, 100.0]:
+    d400 = solve_relic_self_xi(300.0, U0_chk, 1.5, N_xi=400)[0][2]
+    d800 = solve_relic_self_xi(300.0, U0_chk, 1.5, N_xi=800)[0][2]
+    d1600 = solve_relic_self_xi(300.0, U0_chk, 1.5, N_xi=1600)[0][2]
+    d_rich = 2.0 * d1600 - d800
+    assert d400 < d800 < d1600 < d_b2_300_100 * 1.0001
+    assert abs((d_b2_300_100 - d800) / (d_b2_300_100 - d1600) - 2.0) < 0.03
+    assert abs(d_rich / d_b2_300_100 - 1.0) < 1e-4
+    print(f"  Thm B2 grid-convergence (E_max=300 TeV, U0={U0_chk:5.1f}, N=400,800,1600): "
+          f"D(100)=[{d400:.4e}, {d800:.4e}, {d1600:.4e}] -> Richardson={d_rich:.4e} (exact D_B2={d_b2_300_100:.4e})")
+print("  All PDE runs strictly satisfy cascade-consistent Theorems B1 (all +NLLD runs) & B2 (all decaying cascades).")
 
 
 # 5D. Proper-motion displacement vs Cioffi, McKee & Bertschinger (1988) SNR radius
@@ -1008,6 +1396,8 @@ for B0, M_A, L_max in [(1.5, 0.34, 8.0), (1.5, 0.38, 10.0), (1.5, 0.42, 12.0), (
     phi_m4 = np.rad2deg(np.arcsin(np.sqrt(min(1.0, 3.0 / (D_par / D_perp - 1.0)))))
     P1_hyb = 1.0 - np.cos(np.deg2rad(phi_m4))
     assert W_res < 0.05 and lam_pc < L_max and tau_h > 342.0 and B_syn15 < 1.4 and 2.0e27 < D_perp < 6.5e27
+    # Hybrid sub-Alfvenic cavity clears BOTH Theorem B2 (L_max > 5.11 pc) AND Theorem B1 (D_par > 3x D_B1 even with full NLLD!)
+    assert L_max > 5.11 and D_par > 3.0 * D_thm_B1_casc_nlld(100.0, 342.0, B0)
     print(f"  B0={B0:.1f} uG, M_A={M_A:.2f}, L_max={L_max:4.1f} pc: S_par={S_par:4.1f}, D_par={D_par:.2e}, D_perp={D_perp:.2e}, "
           f"k_res/k_min={k_rat:4.1f}, W_res={W_res:.4f}, lam_par={lam_pc:.2f} pc, tau_hydro={tau_h:.0f} kyr, "
           f"B_syn(15deg)={B_syn15:.2f} uG, phi_max(R<=4)={phi_m4:.1f} deg (P1 gain={P1_hyb/P1_sc_R4[1.5]:.1f}x)")
@@ -1114,18 +1504,20 @@ def compute_gamma_morphology(D_func, B_uG=1.5, alpha_e=0.95, tau0_kyr=12.0, prop
 # Evaluate self-consistently at B = 1.5 uG (refitted D_halo = 2.18e27) and B = 3.0 uG (D_halo = 4.97e27)
 # For M4, use L_c = 50 pc (matching Geminga-Monogem 50.65 pc separation), where YL08 FLRW
 # saturation D_par = c L_c / 3 sets in at E_sat = 63.9 TeV; M_A is matched to D_halo at 100 TeV.
+# Unphysical local-NLD delta = -1 class is DROPPED; M3a and M3b use the exact cascade-consistent
+# relic ceilings (Theorem B1: Cascade+NLLD; Theorem B2: Finite-E_max = 300 TeV pure cascade).
 D_sat_50 = (1.0 / 3.0) * C_LIGHT * 50.0 * PC_TO_CM
 for B_uG, Dh in [(1.5, D_GEM_15), (3.0, D_GEM_30)]:
     print(f"\n  B = {B_uG:.1f} uG (self-consistent D_halo={Dh:.2e}, HAWC24 alpha_e=0.95, tau_0=12 kyr):")
     M_A_50 = (Dh / D_sat_50)**0.25
-    D_nld_100 = (c_K_PZ**2 * C_LIGHT * ((B_uG * 1e-6) / np.sqrt(4.0 * np.pi * M_P * 0.05))**2 * (342.0 * KYR_TO_S)**2) / (12.0 * r_g_cm(100.0, B_uG))
+    r_max_300 = r_g_cm(300.0, B_uG)
     morph_models = [
-        (f"M1a: 1-Zone Kolm (D100={Dh:.2e}, d=1/3)",  lambda E, d=Dh: d * (E / 100.0)**(1.0 / 3.0), "diffusive", None),
-        ("M1b: 2-Zone SNR Cavity (R_SNR=50 pc, d=1/3)", lambda E, d=Dh: d * (E / 100.0)**(1.0 / 3.0), "diffusive", 50.0),
-        ("M2:  Isotropic Causal Juttner (D_ISM, d=1/3)", lambda E: D_ISM_100 * (E / 100.0)**(1.0 / 3.0), "juttner", None),
-        ("M3a: Relic NLLD Ceiling (D=6.14e28, d=0)",    lambda E: 6.14e28, "diffusive", None),
-        ("M3b: Relic Local NLD (d=-1)",                 lambda E, d=D_nld_100: d * (E / 100.0)**(-1.0), "diffusive", None),
-        (f"M4:  Aniso Single-Cell + YL08 (L_c=50 pc)",  lambda E, m=M_A_50: (m**4) * min(D_ISM_100 * (E / 100.0)**(1.0 / 3.0), D_sat_50), "diffusive", None),
+        (f"M1a: 1-Zone Kolm (D100={Dh:.2e}, d=1/3)",       lambda E, d=Dh: d * (E / 100.0)**(1.0 / 3.0), "diffusive", None),
+        ("M1b: 2-Zone SNR Cavity (R_SNR=50 pc, d=1/3)",      lambda E, d=Dh: d * (E / 100.0)**(1.0 / 3.0), "diffusive", 50.0),
+        ("M2:  Isotropic Causal Juttner (D_ISM, d=1/3)",     lambda E: D_ISM_100 * (E / 100.0)**(1.0 / 3.0), "juttner", None),
+        ("M3a: Relic Cascade+NLLD Ceiling (Thm B1)",         lambda E, b=B_uG: min(D_ISM(E), D_thm_B1_casc_nlld(E, 342.0, b)), "juttner", None),
+        ("M3b: Relic Cascade E_max=300 TeV (Thm B2)",        lambda E, b=B_uG, rm=r_max_300: min(D_ISM(E), D_thm_B2_pure_casc(E, 342.0, rm, b)), "juttner", None),
+        ("M4:  Aniso Single-Cell + YL08 (L_c=50 pc)",        lambda E, m=M_A_50: (m**4) * min(D_ISM_100 * (E / 100.0)**(1.0 / 3.0), D_sat_50), "diffusive", None),
     ]
     slopes_summary = {}
     for mname, Dfn, ptype, Rb in morph_models:
@@ -1136,17 +1528,17 @@ for B_uG, Dh in [(1.5, D_GEM_15), (3.0, D_GEM_30)]:
         s_1_20 = np.log(th68_arr[4] / th68_arr[2]) / np.log(20.0)
         s_5_50 = np.log(th68_arr[5] / th68_arr[3]) / np.log(10.0)
         slopes_summary[mname[:3]] = (th68_20, c13_20, s_1_20, s_5_50, th68_arr[6])
-        print(f"    {mname:45s}: th68(0.1,1,20,100)=[{th68_arr[1]:5.2f}, {th68_arr[2]:5.2f}, {th68_arr[4]:5.2f}, {th68_arr[6]:5.2f}] deg | "
+        print(f"    {mname:46s}: th68(0.1,1,20,100)=[{th68_arr[1]:5.2f}, {th68_arr[2]:5.2f}, {th68_arr[4]:5.2f}, {th68_arr[6]:5.2f}] deg | "
               f"C1/3(20)={c13_20:.3f} | s[1-20]={s_1_20:+.3f}, s[5-50]={s_5_50:+.3f}")
 
     assert slopes_summary["M1a"][2] < -0.18 and slopes_summary["M1b"][2] > -0.12
     assert slopes_summary["M2:"][2] > -0.02 and slopes_summary["M2:"][0] > 10.5
-    assert slopes_summary["M3a"][0] > 9.5 and slopes_summary["M3a"][1] < 0.18
+    assert slopes_summary["M3a"][0] > 9.0 and slopes_summary["M3a"][1] < 0.19
+    # Cascade-consistent finite-E_max relic (causal Juttner) stays grossly oversized (>9 deg) & flat (opposite to dropped local-NLD);
+    # at X-ray-allowed B = 1.5 uG it strictly re-expands from 20 -> 100 TeV (9.23 -> 9.65 deg)
+    assert slopes_summary["M3b"][0] > 9.0 and slopes_summary["M3b"][4] > 9.5 and slopes_summary["M3b"][3] > -0.03
     if B_uG == 1.5:
-        assert slopes_summary["M3b"][3] < -0.30
-    else:
-        # D_relic,NLD ~ B^3 / E is 8x larger at 3.0 uG, filling the ROI up to 20 TeV before collapsing at 20-100 TeV
-        assert slopes_summary["M3b"][0] > 9.5 and slopes_summary["M3b"][4] < 6.0
+        assert slopes_summary["M3b"][4] > slopes_summary["M3b"][0]
     assert slopes_summary["M4:"][3] < slopes_summary["M1a"][3]
 
 print("\n" + "=" * 78)

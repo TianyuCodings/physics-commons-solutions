@@ -1,5 +1,5 @@
 ============================================================================
-PC-005501 VERIFICATION: SCALE-DEPENDENT BOSS GGL RESIDUALS & S8 TESTS
+PC-005501 VERIFICATION (ROUND 2): BOSS GGL RESIDUALS & CROSS-COVARIANCE S8
 ============================================================================
 
 --- SECTION 1: DARK EMULATOR beta(r_p) & BOSS LOWZ (DECADE vs SDSS) ---
@@ -50,7 +50,7 @@ PC-005501 VERIFICATION: SCALE-DEPENDENT BOSS GGL RESIDUALS & S8 TESTS
   cv_rho_ls=0.5 shared LSS CV                   : SS=0.718(-8.1s) Tr=0.777(-6.2s) LS=0.878+/-0.046(-2.65s)
   Unrescaled Abacus S8=0.849                    : SS=0.693(-8.8s) Tr=0.749(-7.1s) LS=0.861+/-0.040(-3.50s)
 
---- SECTION 2: BOSS CMASS (C2 HOD vs PAC, C1 OUTLIER, LWB WEIGHTS, UNIONS) ---
+--- SECTION 2: BOSS CMASS (C2 HOD vs PAC, AMON TABLE 4 LS, LWB WEIGHTS, UNIONS) ---
   CMASS C2 vs Dark Emulator Vanilla HOD:
     DES+KiDS (12)     : SS=0.777+/-0.068(-3.26s) | Tr=0.719+/-0.094(-3.00s) | LS=0.832+/-0.114(-1.47s) | All=0.773(-3.77s, chi2=18.9/12, p=0.091)
     HSC exact-cov (8) : SS=0.854+/-0.062(-2.37s) | Tr=0.872+/-0.080(-1.61s) | LS=1.107+/-0.130(+0.83s) | All=0.865(-2.31s, chi2=10.2/8, p=0.251)
@@ -60,17 +60,29 @@ PC-005501 VERIFICATION: SCALE-DEPENDENT BOSS GGL RESIDUALS & S8 TESTS
     HSC exact-cov (8) : SS=0.951+/-0.064(-0.76s) | Tr=0.941+/-0.084(-0.70s) | LS=1.161+/-0.135(+1.19s) | All=0.955(-0.74s, chi2=4.2/8, p=0.839)
     Combined (20)     : SS=0.915+/-0.052(-1.64s) | Tr=0.871+/-0.066(-1.96s) | LS=0.997+/-0.090(-0.03s) | All=0.906(-2.02s, chi2=14.2/20, p=0.819)
 
-  Amon+23 Fig 6 Large-Scale (R > 5.25) across all 4 BOSS bins (C1 outlier check):
-    L1: A_LS(diag)=0.939+/-0.057 (-1.07s) chi2_Planck=3.60/5 (p=0.6085)
-    L2: A_LS(diag)=0.991+/-0.064 (-0.14s) chi2_Planck=3.17/5 (p=0.6734)
-    C1: A_LS(diag)=0.606+/-0.069 (-5.74s) chi2_Planck=34.89/5 (p=1.584e-06)
-    C2: A_LS(diag)=0.852+/-0.091 (-1.64s) chi2_Planck=3.46/5 (p=0.6288)
+  Amon et al. (2023) Published Large-Scale (R > 5.25 Mpc/h) DES+KiDS Constraints (Table 4 & Sec. 6.1):
+  [Full off-diagonal DES Y3 75-JK + KiDS-1000 bootstrap cov, Hartlap factor, 5-param HOD marginalization]
+    L1: Planck A_LS=0.89+0.08/-0.09 (-1.37s; Fig.5 A=1 joint p=0.15, DoF_eff=7.85) | Lensing A_LS=1.01+0.09/-0.09 (+0.11s; Fig.5 p=0.15)
+    L2: Planck A_LS=0.82+0.10/-0.10 (-1.80s; Fig.5 A=1 joint p=0.02, DoF_eff=8.23) | Lensing A_LS=0.95+0.11/-0.11 (-0.45s; Fig.5 p=0.05)
+    C1: Planck A_LS=0.61+0.11/-0.11 (-3.55s; Fig.5 A=1 joint p=0.01, DoF_eff=6.23, p(free A)=0.18) | Lensing A_LS=0.68+0.12/-0.14 (-2.67s; Fig.5 p=0.08)
+    C2: Planck A_LS=0.88+0.14/-0.15 (-0.86s; Fig.5 A=1 joint p=0.94, DoF_eff=6.53) | Lensing A_LS=0.98+0.16/-0.17 (-0.13s; Fig.5 p=0.97)
+    Planck  IVW check -> L1+L2+C2: 0.864+/-0.059 (pub 0.86+/-0.06, 2.3s) | All 4: 0.807+/-0.052 (pub 0.80+/-0.05)
+    Lensing IVW check -> L1+L2+C2: 0.985+/-0.064 (pub 0.99+/-0.06, 0.2s) | All 4: 0.925+/-0.058 (pub 0.93+/-0.06)
+
+  Diagnostic reconciliation (Fig. 5 [JointfitLSonly.pdf] plotted A=1 joint-fit curves vs published Table 4):
+  [Fig. 5 plots A=1 joint w_p+DS best-fit curves & diagonal errors only; naive ratios are NOT used as primary constraints]
+    L1: Published Tab.4 = 0.89+0.08/-0.09 (Fig.5 p=0.15) | Fig.5 fixed-curve + DES_L23 cov = 0.930+/-0.074 | Naive Fig.5 diag (biased) = 0.939+/-0.057
+    L2: Published Tab.4 = 0.82+0.10/-0.10 (Fig.5 p=0.02) | Fig.5 fixed-curve + DES_L23 cov = 0.999+/-0.087 | Naive Fig.5 diag (biased) = 0.991+/-0.064
+    C1: Published Tab.4 = 0.61+0.11/-0.11 (Fig.5 p=0.01) | Fig.5 fixed-curve + DES_L23 cov = 0.591+/-0.093 | Naive Fig.5 diag (biased) = 0.606+/-0.069
+    C2: Published Tab.4 = 0.88+0.14/-0.15 (Fig.5 p=0.94) | Fig.5 fixed-curve + DES_L23 cov = 0.862+/-0.119 | Naive Fig.5 diag (biased) = 0.852+/-0.091
 
   LWB I empirical spectroscopic-weight shift (wtot - now)/wtot on R > 1 Mpc (physical):
-    LOWZ_0.15_0.31  : SDSS=+2.9%, CFHT=+2.6%, DES=+1.8%, KiDS=+2.2%, HSC=+1.9%
-    LOWZ_0.31_0.43  : SDSS=+4.9%, CFHT=+3.3%, DES=+6.1%, KiDS=+2.8%, HSC=+5.1%
-    CMASS_0.43_0.54 : CFHT=+7.9%, DES=+2.9%, KiDS=+6.5%, HSC=+6.8%
-    CMASS_0.54_0.7  : CFHT=+4.6%, DES=+5.9%, KiDS=+12.1%, HSC=+7.3%
+    LOWZ_0.15_0.31  : SDSS=+2.9%, CFHT=+2.6%, DES=+1.8%, KiDS=+2.2%, HSC=+1.9%  [range +1.8%..+2.9%, mean +2.3%]
+    LOWZ_0.31_0.43  : SDSS=+4.9%, CFHT=+3.3%, DES=+6.1%, KiDS=+2.8%, HSC=+5.1%  [range +2.8%..+6.1%, mean +4.4%]
+    CMASS_0.43_0.54 : CFHT=+7.9%, DES=+2.9%, KiDS=+6.5%, HSC=+6.8%  [range +2.9%..+7.9%, mean +6.0%]
+    CMASS_0.54_0.7  : CFHT=+4.6%, DES=+5.9%, KiDS=+12.1%, HSC=+7.3%  [range +4.6%..+12.1%, mean +7.5%]
+  NOTE: Weight shift is LARGER in C2 (+4.6%..+12.1%, mean +7.5%) than in C1 (+2.9%..+7.9%, mean +6.0%),
+  so the LWB I weight test does NOT establish that C1's discrepancy is isolated to selection/weight modeling.
 
   UNIONS (2026) CMASS systematic propagation (m=-0.0572+/-0.0141, 5% SOM n(z), NLA A_IA):
     m-bias factor (1+m)^-1 = 1.0607+/-0.0159; R_raw=0.870 -> R_mcorr=0.923+/-0.048 (sys only)
@@ -380,37 +392,67 @@ PC-005501 VERIFICATION: SCALE-DEPENDENT BOSS GGL RESIDUALS & S8 TESTS
 --- SECTION 4: LANGE+23 39-BOX AEMULUS 3D REGRESSION & LARGE-SCALE S8 SYNTHESIS ---
   Aemulus 39-box 3D regression (Lmax):
     rsd    | ALL6     | S8=0.772+/-0.025 (-2.15s vs P18, s_int=2.33)
-    rsd    | NGC/KiDS | S8=0.791+/-0.030 (-1.23s vs P18, s_int=1.87)
+    rsd    | NGC/KiDS | S8=0.792+/-0.031 (-1.21s vs P18, s_int=1.87)
     rsd    | SGC/DES  | S8=0.747+/-0.037 (-2.18s vs P18, s_int=1.13)
     wp+ds  | ALL6     | S8=0.791+/-0.021 (-1.67s vs P18, s_int=1.64)
     wp+ds  | NGC/KiDS | S8=0.768+/-0.034 (-1.75s vs P18, s_int=1.09)
     wp+ds  | SGC/DES  | S8=0.800+/-0.025 (-1.11s vs P18, s_int=0.81)
     rsd+ds | ALL6     | S8=0.780+/-0.018 (-2.30s vs P18, s_int=2.13)
     rsd+ds | NGC/KiDS | S8=0.771+/-0.027 (-2.04s vs P18, s_int=1.88)
-    rsd+ds | SGC/DES  | S8=0.793+/-0.025 (-1.37s vs P18, s_int=0.94)
+    rsd+ds | SGC/DES  | S8=0.794+/-0.025 (-1.34s vs P18, s_int=0.94)
   Aemulus 39-box 3D regression (logZ):
     rsd    | ALL6     | S8=0.769+/-0.020 (-2.64s vs P18, s_int=2.65)
     rsd    | NGC/KiDS | S8=0.782+/-0.027 (-1.67s vs P18, s_int=1.94)
     rsd    | SGC/DES  | S8=0.758+/-0.026 (-2.51s vs P18, s_int=1.31)
     wp+ds  | ALL6     | S8=0.787+/-0.019 (-1.93s vs P18, s_int=1.76)
-    wp+ds  | NGC/KiDS | S8=0.755+/-0.032 (-2.24s vs P18, s_int=1.20)
+    wp+ds  | NGC/KiDS | S8=0.755+/-0.032 (-2.23s vs P18, s_int=1.20)
     wp+ds  | SGC/DES  | S8=0.798+/-0.023 (-1.27s vs P18, s_int=0.92)
     rsd+ds | ALL6     | S8=0.778+/-0.016 (-2.64s vs P18, s_int=2.47)
-    rsd+ds | NGC/KiDS | S8=0.767+/-0.024 (-2.42s vs P18, s_int=1.93)
+    rsd+ds | NGC/KiDS | S8=0.767+/-0.024 (-2.38s vs P18, s_int=1.93)
     rsd+ds | SGC/DES  | S8=0.790+/-0.020 (-1.79s vs P18, s_int=1.12)
 
-  Large-Scale S8 Probes & Strictly Non-Overlapping Homogeneity Tests vs Planck 2018 (0.832+/-0.013):
+  Individual Large-Scale S8 Probes vs Planck 2018 (0.832+/-0.013):
     DECADE LOWZ LS (r_p>=5, cv=0.0)     : S8=0.763+/-0.026 (-2.37s)
     DECADE LOWZ LS (r_p>=5, cv=0.5)     : S8=0.756+/-0.031 (-2.28s)
     CMASS C2 LS (R>=5.25, DK+HSC)       : S8=0.802+/-0.057 (-0.52s)
-    Amon+23 L1+L2+C2 LS (A_LS=0.86)     : S8=0.734+/-0.042 (-2.20s)
+    Amon+23 Tab.4 C2 LS (DES+KiDS only) : S8=0.749+/-0.101 (-0.81s)
+    Amon+23 Tab.4 L1+L2+C2 LS (A=0.86)  : S8=0.757+/-0.033 (-2.11s)
     Lange+23 BOSS LOWZ RSD (s>6.3)      : S8=0.806+/-0.042 (-0.59s)
     Singh+20 BOSS x Planck CMB kappa    : S8=0.749+/-0.095 (-0.86s)
     KiDS-Legacy (Wright+25) cosmic shear: S8=0.815+/-0.019 (-0.75s)
     DESI BGS+LRG x DES Y3 (Chen+24)     : S8=0.850+/-0.046 (+0.38s)
-    ==> Disjoint BOSS-GGL LS (DECADE LOWZ[cv=0.5] + CMASS C2): S8=0.766+/-0.027 (-2.20s vs P18) | Q=0.49/1 (p=0.483, I2=0%)
-    ==> External LS only (KiDS-Legacy + DESI x DES): S8=0.820+/-0.017 (-0.56s vs P18) | Q=0.50/1 (p=0.480, I2=0%)
-    ==> Non-GGL BOSS + External (RSD s>6.3 + CMBk + KiDS-L + DESI): S8=0.816+/-0.016 (-0.79s vs P18) | Q=1.10/3 (p=0.777, I2=0%)
-    ==> Disjoint BOSS-GGL + External (DECADE[cv=0.5]+C2+KiDS-L+DESI): S8=0.804+/-0.014 (-1.42s vs P18) | Q=3.80/3 (p=0.284, I2=21%)
 
-ALL VERIFICATION CHECKS AND ASSERTIONS PASSED in 45.95s.
+  Geometric sky/source-overlap correlation proxy f_ov = A_ov / sqrt(A_i A_j):
+    DEC-DESI=0.000 (0 deg^2 overlap) | DEC-C2=0.162 | DEC-KiDS_L=0.212 | C2-KiDS_L=0.383 | C2-DESI=0.349 | KiDS_L-DESI=0.150 | BOSS-KiDS_L=0.136 | BOSS-DESI=0.124
+
+  Large-Scale S8 Combinations with Explicit Cross-Covariance Propagation:
+    [Sky- & source-disjoint optical-GGL pair, 0 deg^2 overlap] DECADE LOWZ LS + DESI x DES Y3 (rho=0):
+      S8 = 0.785+/-0.025 (-1.65s vs P18) | Q=2.88/1 (p=0.089, I2=65%)
+    [BOSS-GGL LS: DECADE LOWZ + CMASS C2; disjoint lens z, ~409 deg^2 KiDS-N sky overlap]:
+      rho=0     : BLUE 0.766+/-0.027 (-2.20s, Q=0.49/1, p=0.483) | IVW(C) 0.766+/-0.027 (-2.20s)
+      R_geom    : BLUE 0.764+/-0.029 (-2.15s, Q=0.57/1, p=0.451) | IVW(C) 0.766+/-0.029 (-2.09s)
+      rho=0.30  : BLUE 0.762+/-0.030 (-2.16s, Q=0.66/1, p=0.418) | IVW(C) 0.766+/-0.030 (-2.00s)
+      rho=0.50  : BLUE 0.757+/-0.031 (-2.25s, Q=0.84/1, p=0.358) | IVW(C) 0.766+/-0.032 (-1.90s)
+    [External LS: KiDS-Legacy + DESI x DES Y3; ~300 deg^2 KiDS-S/DES sky overlap]:
+      rho=0     : BLUE 0.820+/-0.017 (-0.56s, Q=0.50/1, p=0.480) | IVW(C) 0.820+/-0.017 (-0.56s)
+      R_geom    : BLUE 0.818+/-0.018 (-0.61s, Q=0.56/1, p=0.456) | IVW(C) 0.820+/-0.018 (-0.55s)
+      rho=0.30  : BLUE 0.817+/-0.018 (-0.69s, Q=0.63/1, p=0.428) | IVW(C) 0.820+/-0.019 (-0.53s)
+      rho=0.50  : BLUE 0.813+/-0.018 (-0.84s, Q=0.76/1, p=0.383) | IVW(C) 0.820+/-0.020 (-0.51s)
+    [3-probe omitting CMASS C2: DECADE LOWZ + KiDS-Legacy + DESI x DES Y3]:
+      rho=0      : BLUE 0.805+/-0.015 (-1.38s, Q=3.80/2, p=0.150, w=[0.24 0.65 0.11]) | IVW(C) 0.805+/-0.015 (-1.38s)
+      R_geom     : BLUE 0.806+/-0.017 (-1.23s, Q=4.08/2, p=0.130, w=[0.21 0.7  0.09]) | IVW(C) 0.805+/-0.017 (-1.29s)
+      rho_ov=0.30: BLUE 0.806+/-0.017 (-1.21s, Q=4.15/2, p=0.126, w=[0.19 0.76 0.05]) | IVW(C) 0.805+/-0.018 (-1.25s)
+      rho_ov=0.50: BLUE 0.810+/-0.018 (-0.99s, Q=4.88/2, p=0.087, w=[ 0.07  0.97 -0.04]) | IVW(C) 0.805+/-0.019 (-1.18s)
+    [4-probe BOSS-GGL + External: DECADE + CMASS C2 + KiDS-Legacy + DESI x DES Y3; shared DES/KiDS sources modeled]:
+      rho=0      : BLUE 0.804+/-0.014 (-1.42s, Q=3.80/3, p=0.284, I2=21%, w=[0.225 0.065 0.612 0.099]) | IVW(C) 0.804+/-0.014 (-1.42s)
+      R_geom     : BLUE 0.807+/-0.016 (-1.19s, Q=4.25/3, p=0.236, I2=29%, w=[ 0.211 -0.058  0.739  0.107]) | IVW(C) 0.804+/-0.018 (-1.26s)
+      rho_ov=0.25: BLUE 0.805+/-0.017 (-1.24s, Q=4.06/3, p=0.255, I2=26%, w=[ 0.208 -0.011  0.736  0.068]) | IVW(C) 0.804+/-0.018 (-1.25s)
+      rho_ov=0.50: BLUE 0.808+/-0.018 (-1.09s, Q=5.05/3, p=0.168, I2=41%, w=[ 0.161 -0.107  0.914  0.032]) | IVW(C) 0.804+/-0.021 (-1.14s)
+      R_geom(T4C2): BLUE 0.811+/-0.016 (-1.04s, Q=4.94/3, p=0.176) | IVW(C) 0.803+/-0.017 (-1.31s)
+    [Non-GGL BOSS + External: RSD s>6.3 + BOSS x CMBk + KiDS-Legacy + DESI x DES Y3]:
+      rho=0      : BLUE 0.816+/-0.016 (-0.79s, Q=1.10/3, p=0.777, I2=0%, w=[0.139 0.027 0.717 0.116]) | IVW(C) 0.816+/-0.016 (-0.79s)
+      R_geom     : BLUE 0.817+/-0.017 (-0.68s, Q=1.20/3, p=0.753, I2=0%, w=[ 0.115 -0.009  0.812  0.081]) | IVW(C) 0.816+/-0.018 (-0.72s)
+      rho_ov=0.30: BLUE 0.818+/-0.018 (-0.63s, Q=1.55/3, p=0.672, I2=0%, w=[ 0.071 -0.033  0.919  0.044]) | IVW(C) 0.816+/-0.020 (-0.68s)
+      rho_ov=0.50: BLUE 0.819+/-0.017 (-0.58s, Q=2.14/3, p=0.544, I2=0%, w=[ 0.026 -0.074  1.052 -0.004]) | IVW(C) 0.816+/-0.022 (-0.62s)
+
+ALL VERIFICATION CHECKS AND ASSERTIONS PASSED in 8.04s.

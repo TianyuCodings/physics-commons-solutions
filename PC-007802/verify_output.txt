@@ -1,6 +1,6 @@
-====================================================================================
+============================================================================================
 PC-7802 STANDALONE QUANTITATIVE VERIFICATION: VENUS LITHOSPHERIC HEAT LOSS
-====================================================================================
+============================================================================================
 A_V = 4.6023e+14 m^2 | M_sil = 3.513e+24 kg | dT_m/dt = 7.10 K/Gyr/TW
 Bulk Venus Q_rad = 11.17 - 16.14 TW (pyrolite 13.37 TW; 24.3-35.1 mW m^-2)
 
@@ -54,29 +54,61 @@ Bulk Venus Q_rad = 11.17 - 16.14 TW (pyrolite 13.37 TW; 24.3-35.1 mW m^-2)
     Stagnant (V=0)                           | Qt=12.63 (Qc0=12.63 Qr=5.18 Qmb=7.45 Qi=0.00 Qex= 0.00) | Qman= 7.45TW Tcb=1060.4K z_ecl=46.1km
     Tian23/G26 (V_ex=1.6, eps=0.2 -> V=8)    | Qt=12.99 (Qc0=12.79 Qr=5.18 Qmb=7.10 Qi=0.58 Qex= 0.20) | Qman= 7.82TW Tcb=1065.1K z_ecl=46.4km
     G26 mean  (V_ex=1.6, eps=0.1 -> V=16)    | Qt=13.25 (Qc0=13.04 Qr=5.18 Qmb=6.64 Qi=1.29 Qex= 0.20) | Qman= 8.07TW Tcb=1071.2K z_ecl=46.8km
-    Sulcanese-lo (V_ex=4, eps=0.2 -> V=20)   | Qt=13.54 (Qc0=13.04 Qr=5.18 Qmb=6.57 Qi=1.43 Qex= 0.50) | Qman= 8.36TW Tcb=1072.0K z_ecl=46.9km
-    Sulcanese-lo (V_ex=4, eps=0.1 -> V=40)   | Qt=14.15 (Qc0=13.64 Qr=5.18 Qmb=5.46 Qi=3.16 Qex= 0.50) | Qman= 8.97TW Tcb=1086.9K z_ecl=47.9km
-    Mid-crustal (V_ex=4, eps=0.1, zi=0.5)    | Qt=15.17 (Qc0=14.67 Qr=5.18 Qmb=6.42 Qi=3.21 Qex= 0.50) | Qman= 9.99TW Tcb=1074.0K z_ecl=47.0km
-    Sulcanese-hi (V_ex=30, eps=0.8->V=37.5)  | Qt=15.95 (Qc0=12.17 Qr=5.18 Qmb=7.38 Qi=0.68 Qex= 3.78) | Qman=10.77TW Tcb=1061.4K z_ecl=46.1km
+    Sulcanese-lo (V_ex=5, eps=0.2 -> V=25)   | Qt=13.76 (Qc0=13.13 Qr=5.18 Qmb=6.36 Qi=1.78 Qex= 0.63) | Qman= 8.59TW Tcb=1074.9K z_ecl=47.1km
+    Sulcanese-lo (V_ex=5, eps=0.1 -> V=50)   | Qt=14.51 (Qc0=13.88 Qr=5.18 Qmb=4.98 Qi=3.92 Qex= 0.63) | Qman= 9.33TW Tcb=1093.3K z_ecl=48.3km
+    Mid-crustal (V_ex=5, eps=0.1, zi=0.5)    | Qt=15.79 (Qc0=15.16 Qr=5.18 Qmb=6.17 Qi=4.00 Qex= 0.63) | Qman=10.61TW Tcb=1077.4K z_ecl=47.2km
+    Sulcanese-hi (V_ex=15, eps=0.2->V=75)    | Qt=15.94 (Qc0=14.05 Qr=5.18 Qmb=4.31 Qi=5.17 Qex= 1.89) | Qman=10.76TW Tcb=1102.4K z_ecl=49.0km
     Heat-pipe (V_ex=100, eps=1.0 -> V=100)   | Qt=23.08 (Qc0=10.47 Qr=5.18 Qmb=8.65 Qi=0.00 Qex=12.61) | Qman=17.90TW Tcb=1044.6K z_ecl=45.0km
-  Max Theorem 1 conservation residual across all BVP runs: 6.13e-09 W m^-2
+  Max Theorem 1 conservation residual across all BVP runs: 9.90e-09 W m^-2
+  Vectorized RK4-shooting vs scipy solve_bvp max diff:     1.71e-04 mW m^-2 (K=5e-8 diff: 1.39e-04 mW m^-2)
   Heat-pipe Pe=1 threshold (Tc=25 km): V_extr >= 333.9 km^3/yr -> Q_extr >= 42.1 TW
 
-[4] MONTE CARLO VENERA/VEGA CRUSTAL RADIOGENIC HEAT & MANTLE UREY RATIO
+[4] MONTE CARLO VENERA/VEGA CRUSTAL RADIOGENIC HEAT & DEPLETED MANTLE BUDGET
   Basaltic 4-lander H_c:         0.393 [0.334, 0.457] uW m^-3 (68% CI)
   Q_crust,rad (basalt 20-25 km): 4.06 [3.41, 4.78] TW (enrichment 29.5x-42.7x BSE)
   Q_crust,rad (+8% V8 tesserae): 5.90 [5.17, 6.67] TW
   Depleted mantle Q_mantle,rad:  7.10 - 12.08 TW (at median basalt crust)
 
-[5] SPATIALLY RESOLVED PROVINCIAL HEAT-LOSS BUDGET (100% OF VENUS SURFACE)
-  Ruiz26-equiv (dunite, const-k, K=0)       : Q_cond=15.45 TW (33.6 mW/m2) = Q_rad 5.40 (35.0%) + Q_man 10.05 TW (65.0%)
-  Dry Maryland Diabase + k(T), K=0          : Q_cond=13.57 TW (29.5 mW/m2) = Q_rad 5.40 (39.8%) + Q_man  8.17 TW (60.2%)
-  Dry Maryland Diabase + k(T) + finite K    : Q_cond=11.31 TW (24.6 mW/m2) = Q_rad 5.40 (47.8%) + Q_man  5.90 TW (52.2%)
-  Dry Columbia Diabase + k(T) + finite K    : Q_cond=11.16 TW (24.2 mW/m2) = Q_rad 5.40 (48.4%) + Q_man  5.75 TW (51.6%)
-  Plagioclase An75     + k(T), K=0          : Q_cond=10.54 TW (22.9 mW/m2) = Q_rad 5.40 (51.3%) + Q_man  5.13 TW (48.7%)
-  Plagioclase An75     + k(T) + finite K    : Q_cond= 9.50 TW (20.6 mW/m2) = Q_rad 5.40 (56.9%) + Q_man  4.10 TW (43.1%)
-  Coronae (Te=11 km, Tc=25 km, k(T)): MD=67.8, Col=58.0, An75=28.9 mW/m^2
-  Unresolved corona excess: 0.12 - 0.73 TW (extreme all-740 active: 1.45 TW)
+[5] PROVINCIAL DECOMPOSITION & DERIVED CORONA + CHASMATA RIFT EXCESS
+  6-province area-weighted mean Te = 38.48 km (77% plains mean Te = 42.05 km)
+  Ruiz26-equiv (dunite, const-k, K=0)       : Q_cond=15.60 TW (33.9 mW/m2) = Q_rad 5.39 (34.6%) + Q_man 10.21 TW (65.4%)
+  Dry Maryland Diabase + k(T), K=0          : Q_cond=13.69 TW (29.7 mW/m2) = Q_rad 5.39 (39.4%) + Q_man  8.30 TW (60.6%)
+  Dry Maryland Diabase + k(T) + finite K    : Q_cond=11.38 TW (24.7 mW/m2) = Q_rad 5.39 (47.4%) + Q_man  5.98 TW (52.6%)
+  Dry Columbia Diabase + k(T) + finite K    : Q_cond=11.20 TW (24.3 mW/m2) = Q_rad 5.39 (48.1%) + Q_man  5.81 TW (51.9%)
+  Plagioclase An75     + k(T), K=0          : Q_cond=10.57 TW (23.0 mW/m2) = Q_rad 5.39 (51.0%) + Q_man  5.17 TW (49.0%)
+  Plagioclase An75     + k(T) + finite K    : Q_cond= 9.53 TW (20.7 mW/m2) = Q_rad 5.39 (56.6%) + Q_man  4.14 TW (43.4%)
+  Large-scale Jensen convexity excess: +0.08 TW (Ruiz26 map vs mean-Te) to +0.15 TW (Romeo26 N/S/BAT plains)
+
+  Re-inversion of Smrekar+2023 Table 3 Chasmata Rifts (N=7, measured Te & K; F_bg=26.72 mW/m^2):
+    DaliRift1  (Te= 5.20 km, K=1.82e-06): Col16(dn)= 39.7 | MD16(dn)= 47.1 | MD16(up)= 55.7 | MD15(up)= 62.8 mW/m^2
+    DaliRift2  (Te=13.30 km, K=2.97e-06): Col16(dn)= 21.0 | MD16(dn)= 21.4 | MD16(up)= 22.6 | MD15(up)= 24.8 mW/m^2
+    PargaRift1 (Te= 7.13 km, K=5.43e-07): Col16(dn)= 43.0 | MD16(dn)= 50.9 | MD16(up)= 59.0 | MD15(up)= 66.6 mW/m^2
+    PargaRift2 (Te= 8.47 km, K=6.28e-07): Col16(dn)= 34.3 | MD16(dn)= 40.4 | MD16(up)= 46.6 | MD15(up)= 52.6 mW/m^2
+    PargaRift3 (Te= 8.08 km, K=7.05e-07): Col16(dn)= 34.7 | MD16(dn)= 40.9 | MD16(up)= 47.4 | MD15(up)= 53.5 mW/m^2
+    PargaRift4 (Te= 9.46 km, K=2.05e-07): Col16(dn)= 43.0 | MD16(dn)= 50.7 | MD16(up)= 56.0 | MD15(up)= 62.9 mW/m^2
+    PargaRift5 (Te= 6.03 km, K=9.03e-07): Col16(dn)= 43.3 | MD16(dn)= 51.4 | MD16(up)= 60.6 | MD15(up)= 68.4 mW/m^2
+    -> Derived rift excess dF_rift range: 11.1 (Col16 dn, all 7) to 34.4 mW/m^2 (MD15 up, 6 active; MD16 up all-7=23.6)
+
+  Re-inversion of Smrekar+2023 Table 1 Coronae (N=87 valid profiles, measured Te & K):
+    Col16(dn): mean Fs= 41.1 (med 31.6) -> mean dF=15.3 mW/m^2
+    MD16 (dn): mean Fs= 46.6 (med 35.7) -> mean dF=20.7 mW/m^2
+    MD16 (up): mean Fs= 53.1 (med 40.2) -> mean dF=26.9 (area-wt 26.2) mW/m^2
+    MD15 (up): mean Fs= 59.5 (med 45.1) -> mean dF=32.9 mW/m^2
+    Zero-curvature K=0 check at Te=11 km: MD=67.8, Col=58.0, An75=28.9 mW/m^2
+
+  Derived Localized Corona + Chasmata Rift Excess (exact circle-strip overlap, N=10,000):
+    Active chasmata rift trough dQ_rift     : med=0.12 | 68%=[0.08, 0.18] | 90%=[0.06, 0.22] | min-max=[0.03, 0.32] TW
+    Active coronae (gross, before overlap)  : med=0.44 | 68%=[0.29, 0.64] | 90%=[0.23, 0.79] | min-max=[0.14, 1.13] TW
+    Active coronae (net, non-overlapping)   : med=0.34 | 68%=[0.21, 0.53] | 90%=[0.16, 0.68] | min-max=[0.08, 1.05] TW
+    COMBINED dQ_corona+rift (baseline)      : med=0.47 | 68%=[0.34, 0.66] | 90%=[0.28, 0.80] | min-max=[0.17, 1.13] TW
+    Geometry diagnostics (68% CI): A_rift=1.18% [0.91%, 1.52%], A_cor=4.02% [2.87%, 5.52%], eta_ov=0.89 [0.78, 0.98]
+  Assumption sensitivity tests for dQ_corona+rift:
+    Broad rift belt (5-8% area, 0.5*dF_rift)  : med=0.60 | 68%=[0.46, 0.80] | 90%=[0.38, 0.95] TW
+    Laterally offset coronae y0~U(-Wr/2,Wr/2) : med=0.49 | 68%=[0.36, 0.67] | 90%=[0.29, 0.81] TW
+    Extended rift length L_rift = 55,000 km   : med=0.51 | 68%=[0.38, 0.69] | 90%=[0.32, 0.83] TW
+    Extreme upper: all 740 coronae active     : med=0.94 | 68%=[0.71, 1.25] | 90%=[0.59, 1.45] TW
+    Offset corona median overlap fraction eta_ov = 0.73 (vs centered 0.89)
+    f_act_rift sweep (med dQ_rift / med dQ_comb): f=0.25->0.04/0.45 TW | f=0.50->0.09/0.46 TW | f=0.70->0.12/0.48 TW | f=0.86->0.15/0.49 TW | f=1.00->0.18/0.49 TW
 
 [6] TRANSIENT POST-OVERTURN COOLING & NORTH-SOUTH DICHOTOMY AGE TEST
   Analytical half-space benchmark (500 Myr): qs err=6.29e-04, qbar err=2.48e-04
@@ -85,18 +117,58 @@ Bulk Venus Q_rad = 11.17 - 16.14 TW (pyrolite 13.37 TW; 24.3-35.1 mW m^-2)
   Plagioclase An75 (decoupled, const-k)     : tau_N=336.1, tau_S=412.1 Myr (N younger by 18.4% > 13% CI!) | tau_G=376.2 Myr, Q_now=11.71 TW, Q_bar=16.85 TW
   Plagioclase An75 (decoupled, var-k)       : tau_N=398.1, tau_S=485.6 Myr (N younger by 18.0% > 13% CI!) | tau_G=444.3 Myr, Q_now=10.59 TW, Q_bar=14.67 TW
 
-[7] PREFERRED HYBRID/WEAKLY-PLUTONIC LID GLOBAL BUDGET CLOSURE CHECK
-  Illustrative central closed model (Tc=22.5 km, Hc=0.393 uW/m^3, V_tot=16.7 km^3/yr, eps=0.15, +0.80 TW corona/rift):
-    Total surface heat loss Q_tot        = 13.88 TW (30.2 mW m^-2)
-    1. Crustal radiogenic Q_crust,rad    = 4.07 TW (29.3% of Q_tot)
-    2. Deep mantle total  Q_mantle,tot   = 9.81 TW (70.7% of Q_tot):
-       - Basal mantle conduction         = 7.46 TW (53.8% of Q_tot; 76.1% of mantle)
-       - Plutonic intrusion+delam (cond) = 1.31 TW ( 9.5% of Q_tot; 13.4% of mantle)
-       - Coronae & rift localized excess = 0.80 TW ( 5.8% of Q_tot;  8.2% of mantle)
-       - Direct extrusive volcanism      = 0.32 TW ( 2.3% of Q_tot; minus burial 0.08 TW)
-    Surface conductive share Q_cond/Qtot = 97.7%
-    Bulk Urey ratio Ur_bulk              = 0.80 - 1.16
-    Mantle Urey ratio Ur_mantle          = 0.72 - 1.23
-    Closure identity residual            = 1.17e-06 TW
+[7] JOINT COUPLED GLOBAL HEAT-LOSS PROPAGATION, CORRELATIONS & EXTREMAL BOUNDS
+  Coupled nonlinear BVP+YSE Monte Carlo (N=10,000, elapsed 8.70 s, max closure err=4.66e-08 TW):
+    Total surface Q_tot (TW)        : med= 13.34 | 68%=[ 12.30,  14.42] | 90%=[ 11.66,  15.12] | MC min-max=[  9.93,  17.40]
+    Mean surface flux Fs (mW/m^2)   : med= 28.97 | 68%=[ 26.73,  31.34] | 90%=[ 25.34,  32.84] | MC min-max=[ 21.57,  37.81]
+    Crustal radiogenic Q_crust,rad  : med=  4.08 | 68%=[  3.40,   4.81] | 90%=[  3.01,   5.31] | MC min-max=[  1.60,   6.96]
+    Deep mantle total Q_mantle,tot  : med=  9.22 | 68%=[  8.21,  10.31] | 90%=[  7.61,  10.98] | MC min-max=[  6.01,  13.20]
+      Basal mantle cond Q_m,cond    : med=  7.02 | 68%=[  6.05,   8.09] | 90%=[  5.46,   8.74] | MC min-max=[  3.84,  10.65]
+      Plutonic intr+delam Q_intr    : med=  1.23 | 68%=[  0.55,   2.10] | 90%=[  0.32,   2.81] | MC min-max=[  0.15,   4.27]
+      Corona+rift excess dQ_cr      : med=  0.47 | 68%=[  0.34,   0.66] | 90%=[  0.28,   0.80] | MC min-max=[  0.17,   1.13]
+      Provincial Jensen dQ_Jensen   : med=  0.11 | 68%=[  0.09,   0.14] | 90%=[  0.08,   0.15] | MC min-max=[  0.08,   0.15]
+      Direct extrusive Q_extr       : med=  0.35 | 68%=[  0.15,   0.54] | 90%=[  0.09,   0.60] | MC min-max=[  0.06,   0.63]
+      Extrusive burial -Q_burial    : med=  0.08 | 68%=[  0.04,   0.13] | 90%=[  0.02,   0.15] | MC min-max=[  0.01,   0.19]
+    Surface conductive share (%)    : med= 97.42 | 68%=[ 96.11,  98.81] | 90%=[ 95.62,  99.28] | MC min-max=[ 94.44,  99.57]
+    Crustal radiogenic share (%)    : med= 30.60 | 68%=[ 25.80,  35.70] | 90%=[ 22.95,  39.24] | MC min-max=[ 13.78,  50.08]
+    Deep mantle total share (%)     : med= 69.40 | 68%=[ 64.30,  74.20] | 90%=[ 60.76,  77.05] | MC min-max=[ 49.92,  86.22]
+    Basal cond share of Q_tot (%)   : med= 53.21 | 68%=[ 45.89,  59.81] | 90%=[ 41.22,  63.75] | MC min-max=[ 29.58,  72.62]
+    Basal cond share of mantle (%)  : med= 77.06 | 68%=[ 67.52,  85.39] | 90%=[ 61.11,  88.74] | MC min-max=[ 45.12,  93.77]
+    Bulk Urey ratio Ur_bulk         : med=  1.02 | 68%=[  0.89,   1.17] | 90%=[  0.82,   1.26] | MC min-max=[  0.66,   1.54]
+    Mantle Urey ratio Ur_mantle     : med=  1.03 | 68%=[  0.83,   1.24] | 90%=[  0.74,   1.38] | MC min-max=[  0.51,   1.82]
+    Mantle drift dT_m/dt (K/Gyr)    : med=  2.02 | 68%=[-11.18,  15.22] | 90%=[-18.54,  22.61] | MC min-max=[-42.09,  39.88]
 
-ALL ASSERTIONS PASSED in 11.75 s.
+  Anti-correlation & Naive Endpoint Summation Audit (Reviewer Request 1):
+    Full-MC correlations:           Corr(Q_m,cond, Q_intr) = -0.405 | Corr(Q_m,cond, Q_crust,rad) = -0.306
+    Fixed-(Te,K,k) correlations:    Corr(Q_m,cond, Q_intr) = -0.698 | Corr(Q_m,cond, Q_crust,rad) = -0.557
+    Naive sum of marginal 68% ends: [10.45, 16.29] TW (width 5.85) vs coupled 68% CI [12.30, 14.42] TW (width 2.12)
+    Naive sum of marginal 90% ends: [9.09, 18.38] TW (width 9.29) vs coupled 90% CI [11.66, 15.12] TW (width 3.46)
+
+  Deterministic Extremal-Corner Bounds (solve_bvp at simultaneous min/max input corners; dQ_cr box=[0.12, 1.27] TW; vec-vs-bvp corner max diff=2.81e-03 mW/m^2):
+    Simultaneous low corner  (Te=43.5, Tc=20, Hc=p5,  K=5e-8, k=0.95, ed=3.2e-17, Vex=0.5, eps=0.25, zi=0.95): Q_tot = 9.05 TW (Tcb=933.4 K)
+    Simultaneous high corner (Te=37.5, Tc=25, Hc=p95, K=0,    k=1.15, ed=3.2e-16, Vex=5.0, eps=0.10, zi=0.70): Q_tot = 19.22 TW (Tcb=1110.5 K)
+
+  Key Physical Sensitivity Ensembles (holding all other inputs at baseline distributions):
+    Zero background curvature (K_bg=0, Ruiz26 upper bound)  : med=14.25 | 68%=[13.33, 15.20] | 90%=[12.74, 15.82] TW
+    Fixed Miao+14 / MJP+05 conductivity (k_scale=1.00)      : med=12.92 | 68%=[12.00, 13.88] | 90%=[11.46, 14.40] TW
+    Broad rift-belt sensitivity (5-8% area, 0.5*dF_rift)    : med=13.46 | 68%=[12.42, 14.57] | 90%=[11.77, 15.28] TW
+    Equivalent global H_c (+8% Venera-8 tesserae, Tc=35 km) : med=14.57 | 68%=[13.54, 15.68] | 90%=[12.91, 16.33] TW
+    Lower global Te: Anderson & Smrekar 2006 (Te=32.2 km)   : med=14.80 | 68%=[13.73, 15.92] | 90%=[13.10, 16.62] TW
+    Higher global Te: Ruiz26 l=80 truncation (Te=51.2 km)   : med=12.04 | 68%=[11.04, 13.11] | 90%=[10.42, 13.78] TW
+    Localized 8% Venera-8 tesserae shift (Te=20, Tc=35 km) : +0.47 TW (K=0) to +0.83 TW (K=2.2e-7 m^-1)
+
+  Central Closed Model at Exact Input Medians (Te=40.5 km, Tc=22.5 km, Hc=0.393 uW/m^3, k_scale=1.05, K=2.5e-8 m^-1, Vex=2.75, eps=0.175 -> Vtot=15.71 km^3/yr, z_i/z_c=0.825, derived dQ_cr=+0.47, dQ_Jensen=+0.11 TW):
+    Total surface heat loss Q_tot        = 13.17 TW (28.6 mW m^-2) [MC med: 13.34 TW]
+    1. Crustal radiogenic Q_crust,rad    = 4.07 TW (30.9% of Q_tot)
+    2. Deep mantle total  Q_mantle,tot   = 9.10 TW (69.1% of Q_tot):
+       - Basal mantle conduction         = 7.00 TW (53.2% of Q_tot; 76.9% of mantle)
+       - Plutonic intrusion+delam (cond) = 1.25 TW ( 9.5% of Q_tot; 13.7% of mantle)
+       - Derived corona+rift excess      = 0.47 TW ( 3.6% of Q_tot;  5.2% of mantle)
+       - Provincial Jensen excess        = 0.11 TW ( 0.9% of Q_tot;  1.3% of mantle)
+       - Direct extrusive volcanism      = 0.35 TW ( 2.6% of Q_tot; minus burial 0.08 TW)
+    Surface conductive share Q_cond/Qtot = 97.4%
+    Bulk Urey ratio Ur_bulk              = 0.85 - 1.23
+    Mantle Urey ratio Ur_mantle          = 0.78 - 1.33
+    Closure identity residual            = 4.23e-09 TW
+
+ALL ASSERTIONS PASSED in 42.30 s.

@@ -1,54 +1,110 @@
 ==============================================================================
-MODULE 1: POYNTING IDENTITY, LIU+ FORCE-BALANCE CEILING & RESERVOIR ODE
+MODULE 1: POYNTING IDENTITY, FORCE-BALANCE CEILING & TRAJECTORY INTEGRALS
 ==============================================================================
   [PASS] Poynting guide-field cancellation & compression penalty verified to 1e-14
-  Exact stationary point: S_lope* = sqrt((sqrt(89)-9)/4) = 0.329386
-  Exact maximum reconnection rate: R_max = 0.201162
-  Strict isotropic ceiling (G=1): k_inst <= 2*R_max = 0.4023 (eta=1.00)
-  Physical ceiling (G=1, eta=0.85): k_inst <= 0.3420 (range [0.3219, 0.3621] for eta in [0.80,0.90])
+  Closed-form stationary point: S_lope* = sqrt((sqrt(89)-9)/4) = 0.329386
+  Closed-form maximum reconnection rate: R_max = 0.201162
+  Isotropic ceiling (G=1): k_inst <= 2*R_max = 0.4023 (eta=1.00)
+  Physical ceiling (G=1, eta=0.85): k_inst <= 0.3420 (range [0.3219, 0.3621])
   Collisionless Hall (S=0.495, eta=0.85, G=1): R_Hall = 0.1582 => k_Hall = 0.2689
   3D MHD plasmoid/turbulent (R=0.01..0.03, eta=0.85, G=1): k_MHD = [0.0170, 0.0510]
-  [PASS] Reservoir ODE verified: max rel err = 7.57e-14, Phi_dep err = 4.11e-15
-    f_r = 0.50 => Phi_dep = 0.6036 (depletion factor 1/Phi_dep = 1.66x)
-    f_r = 0.75 => Phi_dep = 0.3750 (depletion factor 1/Phi_dep = 2.67x)
-    f_r = 0.80 => Phi_dep = 0.3236 (depletion factor 1/Phi_dep = 3.09x)
-    f_r = 0.85 => Phi_dep = 0.2686 (depletion factor 1/Phi_dep = 3.72x)
-    f_r = 0.90 => Phi_dep = 0.2081 (depletion factor 1/Phi_dep = 4.81x)
-  [PASS] Exact four-factor observational mapping verified to 1e-14
+  [PASS] Hyperbolic ODE verified (max rel err=7.57e-14, Phi_dep err=4.11e-15)
+  [PASS] Analytical trajectory factors Psi_hyp, Psi_exp, Psi_lin & closed-reservoir ceiling verified:
+       f_r | u=Brf/Br0 |  1/Psi_hyp |  1/Psi_exp |  1/Psi_lin
+     0.500 |    0.7071 |      1.66x |      1.61x |      1.56x
+     0.750 |    0.5000 |      2.67x |      2.38x |      2.13x
+     0.800 |    0.4472 |      3.09x |      2.65x |      2.30x
+     0.925 |    0.2739 |      5.73x |      3.97x |      2.92x
+     0.960 |    0.2000 |      8.33x |      4.87x |      3.21x
+     0.990 |    0.1000 |     18.18x |      6.91x |      3.60x
+  [PASS] Four-factor observational mapping verified to 1e-14
 
 ==============================================================================
-MODULE 2: DIRECT EOVSA CORONAL MAGNETOGRAPHY & RCS INFLOW (N_MC = 100,000)
+MODULE 2: SELF-CONSISTENCY AUDIT & FULL-CURVE FITS ON EOVSA TIME SERIES
 ==============================================================================
-  Diagnostic                                   |    Median |              68% CI |              90% CI
-  ----------------------------------------------------------------------------------------------------
-  SOL2017-09-10 X8.2 Cusp ROI1 (init)          |    0.0050 | [  0.0034,   0.0074] | [  0.0027,   0.0095]
-  SOL2017-09-10 X8.2 Cusp ROI1 (inst/depl)     |    0.0158 | [  0.0104,   0.0242] | [  0.0080,   0.0321]
-  SOL2017-09-10 X8.2 Cusp Nom20 (init)         |    0.0085 | [  0.0057,   0.0125] | [  0.0044,   0.0162]
-  SOL2017-09-10 X8.2 Cusp Nom20 (inst/depl)    |    0.0265 | [  0.0173,   0.0409] | [  0.0132,   0.0545]
-  SOL2017-09-10 X8.2 Loc1 (inst/depl)          |    0.0566 | [  0.0403,   0.0770] | [  0.0317,   0.0938]
-  SOL2017-09-10 X8.2 Loc2 (inst/depl)          |    0.0332 | [  0.0245,   0.0446] | [  0.0200,   0.0541]
-  SOL2017-09-10 X8.2 RCS X-pt (Chen+20, G=1)   |    0.0267 | [  0.0192,   0.0363] | [  0.0154,   0.0441]
-  SOL2022-10-02 X1.1 ROI3 med (init)           |    0.0064 | [  0.0048,   0.0085] | [  0.0040,   0.0102]
-  SOL2022-10-02 X1.1 ROI3 med (inst/depl)      |    0.0371 | [  0.0232,   0.0579] | [  0.0176,   0.0740]
-  SOL2022-10-02 X1.1 ROI3 med (t=0 tangent)    |    0.0155 | [  0.0108,   0.0220] | [  0.0084,   0.0277]
-  SOL2022-10-02 X1.1 Pix [20,15] (inst/depl)   |    0.0357 | [  0.0255,   0.0504] | [  0.0205,   0.0629]
-  SOL2022-10-02 X1.1 ROI2 ALT (inst/depl)      |    0.0467 | [  0.0292,   0.0729] | [  0.0220,   0.0931]
-  SOL2021-05-07 M3.9 Pix 30s (n_loc, init)     |    0.0302 | [  0.0218,   0.0425] | [  0.0175,   0.0532]
-  SOL2021-05-07 M3.9 Pix 30s (n_up, init)      |    0.0135 | [  0.0094,   0.0196] | [  0.0074,   0.0251]
-  SOL2021-05-07 M3.9 Pix 30s (n_up, inst)      |    0.0301 | [  0.0179,   0.0558] | [  0.0129,   0.0942]
-  SOL2021-05-07 M3.9 Full SXR (B_tot, n_up)    |   0.00003 | [ 0.00002,  0.00005] | [ 0.00001,  0.00006]
-  SOL2021-05-07 M3.9 Full SXR (B_tot, n_loc)   |   0.00006 | [ 0.00004,  0.00010] | [ 0.00003,  0.00013]
-  SOL2017-09-07 C4.5 Confined (B_tot, 8-20s)   |   0.00018 | [ 0.00011,  0.00030] | [ 0.00008,  0.00041]
-  SOL2017-09-07 C4.5 Confined (B_tot, 60s)     |   0.00004 | [ 0.00003,  0.00006] | [ 0.00002,  0.00008]
-  SOL2017-09-07 C4.5 Confined (1s UL, 8s)      |    0.0021 | [  0.0015,   0.0029] | [  0.0012,   0.0036]
-  SOL2017-09-07 C4.5 Confined (1s UL, 60s)     |   0.00028 | [ 0.00020,  0.00039] | [ 0.00016,  0.00048]
+  [AUDIT] Reviewer Request 2 algebraic diagnosis confirmed:
+    SOL2022-10-02 ROI3 (B0=670, Bs=220, dt=68s):
+      Hyperbolic ODE with |dB/dt|_0 = 10 G/s => tau0=59.78s, B(68s) = 368.9 G (NOT 280 G!)
+      Hyperbolic ODE reaching B(68s) = 280 G => tau0=25.62s, |dB/dt|_0 = 23.3 G/s (NOT 10 G/s!)
+    SOL2017-09-10 ROI1 (B0=710 -> Bf=275, Bs=240):
+      Total energy loss = 0.850 (85%), reconnectable f_r = 0.9596 (~0.96, NOT 0.80!)
+      1/Phi_dep(0.80) = 3.09x vs 1/Phi_dep(0.9596) = 8.29x (implies |dB/dt|_0 = 27.8 G/s!)
 
-  POOLED X-class eruptive cusp (4 primary sites):  median = 0.0292, 68% CI = [0.0163, 0.0526], 90% CI = [0.0110, 0.0742]
-    P(k_inst >= 0.10) = 0.96%, P(0.01 <= k_inst <= 0.06) = 85.5%
-  POOLED X-class sensitivity (using t=0 tangent):  median = 0.0222, 68% CI = [0.0129, 0.0369], 90% CI = [0.0094, 0.0494]
-  POOLED 5 active impulsive sites (X8.2+X1.1+M3.9): median = 0.0294, 68% CI = [0.0166, 0.0531], 90% CI = [0.0113, 0.0768]
-  Hyperbolic ODE zero-parameter check on SOL2022-10-02 |dB/dt|(60s): 2.15 [1.87, 2.41] G/s (observed: ~2 G/s)
-  Chen+2020 RCS X-point: R_rec = 0.0157 [0.0114, 0.0213], P_in = 9.22e+29 erg/s, Q_box = 115.2 erg/cm^3/s
+  SOL2017-09-10 White-box ROI1 (Fig 3B) (decay dt=76s: 683.4->288.0 G, Q_avg=201.1 erg/cm3/s, plat=282.1 G):
+    Full-curve RMSE [G] (N=54): Hyperbolic=27.5, Exp=23.0, Linear=22.1 (3-param MSE ratio H/L=1.55x), Sigmoid=20.1
+    Hyperbolic ODE fit: Bs=210.1 G, tau0=51.1 s => k_ODE=0.0169
+    Decay-law-independent: k_init=0.0062, Psi_emp=0.318 (1/Psi=3.14x) => <k>_Q0=0.0196 (Bs-range: 0.0178..0.0197)
+
+  SOL2017-09-10 Loc 1 (Fig 3A black) (decay dt=64s: 645.3->219.2 G, Q_avg=229.0 erg/cm3/s, plat=210.1 G):
+    Full-curve RMSE [G] (N=54): Hyperbolic=42.0, Exp=38.6, Linear=43.1 (3-param MSE ratio H/L=0.95x), Sigmoid=38.8
+    Hyperbolic ODE fit: Bs=192.2 G, tau0=21.4 s => k_ODE=0.0389
+    Decay-law-independent: k_init=0.0075, Psi_emp=0.294 (1/Psi=3.40x) => <k>_Q0=0.0256 (Bs-range: 0.0239..0.0260)
+
+  SOL2017-09-10 Loc 2 (Fig 3A red) (decay dt=136s: 919.8->244.7 G, Q_avg=230.0 erg/cm3/s, plat=196.8 G):
+    Full-curve RMSE [G] (N=42): Hyperbolic=92.6, Exp=59.3, Linear=45.8 (3-param MSE ratio H/L=4.09x), Sigmoid=43.3
+    Hyperbolic ODE fit: Bs=50.0 G, tau0=55.9 s => k_ODE=0.0160
+    Decay-law-independent: k_init=0.0040, Psi_emp=0.367 (1/Psi=2.73x) => <k>_Q0=0.0109 (Bs-range: 0.0106..0.0111)
+
+  SOL2022-10-02 ROI3 full (Fig 6R) (decay dt=68s: 672.1->285.4 G, Q_avg=216.7 erg/cm3/s, plat=223.9 G):
+    Full-curve RMSE [G] (N=56): Hyperbolic=46.5, Exp=37.3, Linear=27.9 (3-param MSE ratio H/L=2.78x), Sigmoid=23.8
+    Hyperbolic ODE fit: Bs=141.9 G, tau0=46.5 s => k_ODE=0.0169
+    Decay-law-independent: k_init=0.0064, Psi_emp=0.473 (1/Psi=2.12x) => <k>_Q0=0.0135 (Bs-range: 0.0127..0.0140)
+
+  SOL2022-10-02 ROI3 rapid (Fig 6R) (decay dt=44s: 637.0->276.6 G, Q_avg=297.7 erg/cm3/s, plat=223.9 G):
+    Full-curve RMSE [G] (N=51): Hyperbolic=33.0, Exp=27.6, Linear=26.4 (3-param MSE ratio H/L=1.57x), Sigmoid=24.9
+    Hyperbolic ODE fit: Bs=192.1 G, tau0=29.3 s => k_ODE=0.0311
+    Decay-law-independent: k_init=0.0105, Psi_emp=0.382 (1/Psi=2.62x) => <k>_Q0=0.0276 (Bs-range: 0.0255..0.0290)
+
+  SOL2022-10-02 Pix [20,15] (Fig 6M) (decay dt=52s: 883.0->325.0 G, Q_avg=515.8 erg/cm3/s, plat=190.9 G):
+    Full-curve RMSE [G] (N=52): Hyperbolic=53.6, Exp=35.9, Linear=27.2 (3-param MSE ratio H/L=3.88x), Sigmoid=19.4
+    Hyperbolic ODE fit: Bs=50.0 G, tau0=32.8 s => k_ODE=0.0180
+    Decay-law-independent: k_init=0.0060, Psi_emp=0.453 (1/Psi=2.21x) => <k>_Q0=0.0133 (Bs-range: 0.0130..0.0136)
+
+==============================================================================
+MODULE 3: MONTE CARLO BOUNDS ON INDEPENDENT SITES (NO ROI2 ALT DUPLICATE)
+==============================================================================
+  [AUDIT] Previous pooled median: 4-site (with dup ROI2 ALT) = 0.0292 -> 3-site (without ROI2 ALT) = 0.0252
+
+  Diagnostic                                     |    Median |              68% CI |              90% CI
+  ------------------------------------------------------------------------------------------------------
+  SOL2017-09-10 X8.2 ROI1 (raw k_init)           |    0.0060 | [  0.0045,   0.0080] | [  0.0038,   0.0096]
+  SOL2017-09-10 X8.2 ROI1 (<k>_Q0 traj)          |    0.0184 | [  0.0137,   0.0247] | [  0.0113,   0.0299]
+  SOL2017-09-10 X8.2 Nom20 (<k>_Q0 traj)         |    0.0310 | [  0.0228,   0.0420] | [  0.0187,   0.0511]
+  SOL2017-09-10 X8.2 Loc 1 (<k>_Q0 traj)         |    0.0261 | [  0.0196,   0.0348] | [  0.0162,   0.0422]
+  SOL2017-09-10 X8.2 Loc 2 (<k>_Q0 traj)         |    0.0110 | [  0.0082,   0.0147] | [  0.0067,   0.0178]
+  SOL2017-09-10 X8.2 RCS X-pt (Chen+20, G=1)     |    0.0267 | [  0.0192,   0.0362] | [  0.0153,   0.0440]
+  SOL2022-10-02 X1.1 ROI3 full 68s (raw init)    |    0.0064 | [  0.0048,   0.0085] | [  0.0040,   0.0103]
+  SOL2022-10-02 X1.1 ROI3 full 68s (<k>_Q0)      |    0.0136 | [  0.0102,   0.0181] | [  0.0084,   0.0219]
+  SOL2022-10-02 X1.1 ROI3 rapid 44s (raw init)   |    0.0106 | [  0.0079,   0.0141] | [  0.0066,   0.0170]
+  SOL2022-10-02 X1.1 ROI3 rapid 44s (<k>_Q0)     |    0.0278 | [  0.0207,   0.0372] | [  0.0171,   0.0452]
+  SOL2022-10-02 X1.1 Pix [20,15] (<k>_Q0)        |    0.0133 | [  0.0101,   0.0177] | [  0.0084,   0.0212]
+  SOL2021-05-07 M3.9 Pix 30s (n_loc, raw init)   |    0.0307 | [  0.0227,   0.0425] | [  0.0189,   0.0529]
+  SOL2021-05-07 M3.9 Pix 30s (n_up, raw init)    |    0.0138 | [  0.0098,   0.0197] | [  0.0079,   0.0249]
+  SOL2021-05-07 M3.9 Pix 30s (n_up, <k>_Q0)      |    0.0257 | [  0.0176,   0.0397] | [  0.0140,   0.0529]
+  SOL2021-05-07 M3.9 Full SXR (B_tot, n_up)      |   0.00003 | [ 0.00002,  0.00005] | [ 0.00001,  0.00006]
+  SOL2021-05-07 M3.9 Full SXR (B_tot, n_loc)     |   0.00006 | [ 0.00004,  0.00010] | [ 0.00003,  0.00013]
+  SOL2017-09-07 C4.5 Confined (B_tot, 8-20s)     |   0.00018 | [ 0.00011,  0.00030] | [ 0.00009,  0.00041]
+  SOL2017-09-07 C4.5 Confined (B_tot, 60s)       |   0.00004 | [ 0.00003,  0.00006] | [ 0.00002,  0.00008]
+  SOL2017-09-07 C4.5 Confined (1s UL, 8s)        |    0.0021 | [  0.0015,   0.0029] | [  0.0012,   0.0036]
+  SOL2017-09-07 C4.5 Confined (1s UL, 60s)       |   0.00028 | [ 0.00020,  0.00039] | [ 0.00016,  0.00048]
+
+  POOLED INDEPENDENT ACTIVE-CORE POSTERIORS (EQUAL-WEIGHT MIXTURES; ROI2 ALT EXCLUDED):
+    Primary 3 X-class sites (ROI1, RCS, ROI3 full 68s)      : med=0.0185, 68%=[0.0124,0.0287], 90%=[0.0098,0.0371], P(>=0.10)=0.00%, P([0.01,0.06])=94.3%
+    Sensitivity 3 X-class   (ROI1, RCS, ROI3 rapid 44s)     : med=0.0240, 68%=[0.0166,0.0340], 90%=[0.0131,0.0421], P(>=0.10)=0.00%, P([0.01,0.06])=99.0%
+    Sensitivity 3 X-class   (Nom20, RCS, ROI3 full 68s)     : med=0.0235, 68%=[0.0132,0.0359], 90%=[0.0100,0.0451], P(>=0.10)=0.00%, P([0.01,0.06])=94.4%
+    Sensitivity 3 X-class   (Nom20, RCS, ROI3 rapid 44s)    : med=0.0284, 68%=[0.0208,0.0387], 90%=[0.0168,0.0472], P(>=0.10)=0.00%, P([0.01,0.06])=99.1%
+    2 X-flares equal-event  (50% 2017, 50% 2022 full 68s)   : med=0.0168, 68%=[0.0115,0.0265], 90%=[0.0093,0.0351], P(>=0.10)=0.00%, P([0.01,0.06])=92.1%
+    2 X-flares equal-event  (50% 2017, 50% 2022 rapid 44s)  : med=0.0250, 68%=[0.0174,0.0349], 90%=[0.0137,0.0430], P(>=0.10)=0.00%, P([0.01,0.06])=99.1%
+    4 active sites 3-flare  (+M3.9 Pix, ROI3 full 68s)      : med=0.0202, 68%=[0.0132,0.0316], 90%=[0.0103,0.0421], P(>=0.10)=0.01%, P([0.01,0.06])=94.9%
+    4 active sites 3-flare  (+M3.9 Pix, ROI3 rapid 44s)     : med=0.0244, 68%=[0.0168,0.0352], 90%=[0.0133,0.0449], P(>=0.10)=0.01%, P([0.01,0.06])=98.5%
+    3 active flares eq-ev   (1/3 each, ROI3 full 68s)       : med=0.0195, 68%=[0.0126,0.0316], 90%=[0.0099,0.0431], P(>=0.10)=0.02%, P([0.01,0.06])=93.7%
+    3 active flares eq-ev   (1/3 each, ROI3 rapid 44s)      : med=0.0252, 68%=[0.0175,0.0363], 90%=[0.0138,0.0463], P(>=0.10)=0.02%, P([0.01,0.06])=98.4%
+    Geom-mean 3 X-sites     (common-mean, ROI3 full 68s)    : med=0.0188, 68%=[0.0157,0.0224], 90%=[0.0140,0.0250], P(>=0.10)=0.00%, P([0.01,0.06])=100.0%
+    Geom-mean 3 X-sites     (common-mean, ROI3 rapid 44s)   : med=0.0238, 68%=[0.0200,0.0284], 90%=[0.0177,0.0318], P(>=0.10)=0.00%, P([0.01,0.06])=100.0%
+    Raw uncorrected 3 flares (ROI1, ROI3 full, M3.9 k_init) : med=0.0074, 68%=[0.0051,0.0141], 90%=[0.0041,0.0200], P(>=0.10)=0.00%, P([0.01,0.06])=30.8%
+
+  Pure-proton (mu_i=1.0 vs 1.2) uniform scaling factor: sqrt(1.0/1.2) = 0.9129 (-8.7%)
+  Chen+2020 RCS X-point: R_rec = 0.0157 [0.0114, 0.0213], P_conv = 9.20e+29 erg/s
 
   Complementary direct EUV/SXR inflow benchmarks (G=1, eta_conv=0.85):
     Takasao+2012 (SOL2010-08-18 C4.5 eruptive)  : M_A = 0.055..0.200 => k_inst = 0.0935..0.3400
@@ -57,70 +113,89 @@ MODULE 2: DIRECT EOVSA CORONAL MAGNETOGRAPHY & RCS INFLOW (N_MC = 100,000)
     Isobe+2002 (SOHO/EIT inflow)                : M_A = 0.001..0.010 => k_inst = 0.0017..0.0170
 
 ==============================================================================
-MODULE 3: ASCHWANDEN MULTI-FLARE CATALOG (N=172, N=14 MATCHED, PAPER X)
+MODULE 4: NON-CIRCULAR SCALING TESTS & QUANTITATIVE REGIME BOUNDARIES
 ==============================================================================
-  Paper I Table 3 (N=172; 161 M-class, 11 X-class):
-    Medians: Ef=64.5e30, Ed=110.0e30, L=33.0 Mm, T=900 s
-    Self-consistent Bf(L^3) median = 174.2 G (IQR 124.8..253.9 G); Bp(L^3) median = 797.5 G
-    At n_up = 1e10 cm^-3 (mu=1.2):
-      k_peak (720s): median = 0.0069, IQR = [0.0036, 0.0142], 10-90% = [0.0016, 0.0289]
-      k_mean (T):    median = 0.0084, IQR = [0.0029, 0.0201], 10-90% = [0.0013, 0.0468]
-    Power-law scaling Q_peak ~ Q0^alpha: alpha = 0.389 +/- 0.021, r = 0.824 (p = 1.02e-43)
-    Power-law scaling Q_mean ~ Q0^alpha: alpha = 0.377 +/- 0.040, r = 0.584 (p = 3.93e-17)
-    CADENCE SATURATION TEST:
-      k_peak vs k_sat(720s)=L/(2 v_Ar 720s): slope = 1.310 +/- 0.056, r = 0.874 (p = 3.20e-55), rho_S = 0.823
-      Median ratio k_peak/k_sat(720s) = P_diss/E_free = 1.000 (IQR 0.593..1.533)
-      k_mean vs k_sat(T)=L/(2 v_Ar T):       slope = 1.238 +/- 0.042, r = 0.913 (p = 3.96e-68), rho_S = 0.896
-      Median ratio k_mean/k_sat(T) = E_diss/E_free    = 1.702 (IQR 1.000..2.836)
-    M-class (N=161): L_med=33.0 Mm, Bf_med=169.7 G, Q_peak_med=1.84 erg/cm3/s, k_peak_med=0.0069
-    X-class (N=11) : L_med=46.0 Mm, Bf_med=213.6 G, Q_peak_med=2.20 erg/cm3/s, k_peak_med=0.0092
-  14 density-matched flares (Paper I cap Paper II):
-    k_peak(n_DEM):  median = 0.0219 (IQR 0.0158..0.0366)
-    k_peak(n=1e10): median = 0.0092 (IQR 0.0055..0.0158)
-  Paper I Table 4 (PHOT-NLFFF / COR-NLFFF on 10 X-class flares):
-    k_PHOT / k_COR = (Ed_PHOT/Ed_COR)/(Ef_PHOT/Ef_COR)^(3/2): median = 0.0858 (range 0.0187..1.4037)
+  4A. Within-flare temporal scaling test Q(t) ~ Br(t)^gamma (constant-k PC-7887 predicts gamma = 3.0):
+    SOL2017-09-10 ROI1       | overlap(N=15,16s,autocorr): gamma=+2.30+/-0.89, k med=0.0173 [0.0032..0.1092]
+                             | disjoint(N=4,16s,indep)  : gamma=+2.01+/-1.50 (t_vs_3=+0.66, p=0.5788)
+    SOL2017-09-10 Loc 1      | overlap(N=11,16s,autocorr): gamma=+1.56+/-1.10, k med=0.0454 [0.0044..0.4180]
+                             | disjoint(N=3,16s,indep)  : gamma=+4.54+/-1.92 (t_vs_3=-0.80, p=0.5692)
+    SOL2017-09-10 Loc 2      | overlap(N=24,24s,autocorr): gamma=+1.18+/-0.16, k med=0.0268 [0.0049..0.1538]
+                             | disjoint(N=4,24s,indep)  : gamma=+1.30+/-0.20 (t_vs_3=+8.38, p=0.0139)
+    SOL2022-10-02 ROI3       | overlap(N=16,16s,autocorr): gamma=+0.31+/-0.31, k med=0.0201 [0.0033..0.1859]
+                             | disjoint(N=4,16s,indep)  : gamma=-0.31+/-0.89 (t_vs_3=+3.74, p=0.0648)
+    SOL2022-10-02 Pix20,15   | overlap(N=16,16s,autocorr): gamma=+1.44+/-0.28, k med=0.0286 [0.0056..0.1784]
+                             | disjoint(N=4,16s,indep)  : gamma=+1.29+/-0.53 (t_vs_3=+3.20, p=0.0853)
 
-  EXACT 5-STEP DECOMPOSITION OF ASCHWANDEN PAPER X (2020) M_A = 0.10:
-    Paper X MR2 at Table 1 medians: v_A(Bnp=240,n=9e10,mu=1)=1745 km/s, M_A = 0.1554
-    (1) v_A(B_np=240) -> v_Ar(B_f=70):   x 3.429  => k = 0.5328  [exceeds Liu+ bound 0.4023!]
-    (2) n_DEM=9e10 -> n_up=1e10:         x 0.333  => k = 0.1776
-    (3) mu_i = 1.0 -> 1.2:               x 1.095  => k = 0.1945
-    (4) Box B_f=70G -> L^3 B_f=202.3G (V_box/L^3=8.35): x 0.0414 => k_mean = 0.0081
-    (5) GOES tau_f=900s -> impulsive tau_imp=90..300s (x3..10): => k_inst = 0.0242..0.0806
+  4B. Across-flare non-circular OLS Q_avg ~ Q0^alpha (NO Phi_dep, NO Chen+2020 RCS):
+    SOL2021-05-07 M3.9 30-s pixel linear decay: Q_avg = 356.9 erg/cm^3/s
+    3 independent decaying flares (ROI1, ROI3 full, M3.9) [Q0_traj span = 0.19 dex]:
+      RAW  Q_avg vs Q0(Br0):     alpha = -2.064 +/- 0.641, r=-0.955, p=0.1917, geom k_init=0.0082
+      TRAJ Q_avg vs <Q0(Br(t))>: alpha = +0.403 +/- 1.315, r=+0.293, p=0.8109, geom <k>_Q0=0.0190 (scatter=0.116 dex)
+    3 independent decaying flares (ROI1, ROI3 rapid, M3.9) [Q0_traj span = 0.13 dex]:
+      RAW  Q_avg vs Q0(Br0):     alpha = -2.639 +/- 0.274, r=-0.995, p=0.0658, geom k_init=0.0097
+      TRAJ Q_avg vs <Q0(Br(t))>: alpha = +1.580 +/- 1.012, r=+0.842, p=0.3628, geom <k>_Q0=0.0241 (scatter=0.065 dex)
+    4 distinct EOVSA decay zones  (ROI1, ROI3 full, Pix2015, M3.9) [Q0_traj span = 0.58 dex]:
+      RAW  Q_avg vs Q0(Br0):     alpha = +0.566 +/- 0.437, r=+0.676, p=0.3243, geom k_init=0.0076
+      TRAJ Q_avg vs <Q0(Br(t))>: alpha = +0.643 +/- 0.307, r=+0.829, p=0.1712, geom <k>_Q0=0.0174 (scatter=0.121 dex)
+    6 EOVSA decay measurements    (ROI1, Loc1, Loc2, ROI3, Pix, M3.9) [Q0_traj span = 0.64 dex]:
+      RAW  Q_avg vs Q0(Br0):     alpha = +0.436 +/- 0.340, r=+0.539, p=0.2694, geom k_init=0.0068
+      TRAJ Q_avg vs <Q0(Br(t))>: alpha = +0.503 +/- 0.240, r=+0.724, p=0.1041, geom <k>_Q0=0.0172 (scatter=0.146 dex)
 
-==============================================================================
-MODULE 4: NON-CIRCULAR SCALING TEST & QUANTITATIVE REGIME BOUNDARIES
-==============================================================================
-  5 independent non-circular active EOVSA/RCS sites:
-    SOL2017-09-10 X8.2 Cusp ROI1  : Q_inst=  618.0, Q0(Br)=  39860.5, k_inst=0.0155, b_g=0.36
-    SOL2017-09-10 X8.2 RCS X-pt   : Q_inst=  118.2, Q0(Br)=   4402.4, k_inst=0.0268, b_g=0.31
-    SOL2022-10-02 X1.1 ROI3 t=0   : Q_inst=  533.2, Q0(Br)=  33805.1, k_inst=0.0158, b_g=0.35
-    SOL2022-10-02 X1.1 Pix 20,15  : Q_inst= 3187.2, Q0(Br)=  90118.6, k_inst=0.0354, b_g=0.23
-    SOL2021-05-07 M3.9 Pix 30s    : Q_inst=  793.7, Q0(Br)=  25861.5, k_inst=0.0307, b_g=0.47
-    log10(k_inst) mean=-1.629 (geom mean k=0.0235), scatter=0.149 dex
-    OLS Q_inst ~ Q0(Br)^alpha (5 non-overlapping active sites): alpha = 0.998 +/- 0.199, r = 0.945 (p=0.0153)
-    OLS all 7 active sites (ROI3 t=0):  alpha = 1.055 +/- 0.277, r = 0.862 (p=0.0125), geom k = 0.0312, scatter = 0.236 dex
-    OLS all 7 active sites (ROI3 int):  alpha = 1.077 +/- 0.237, r = 0.898 (p=0.0061), geom k = 0.0352, scatter = 0.203 dex
-
-  Guide-field cubic dilution (1 + b_g^2)^(-3/2) = cos^3(theta_shear):
+  4C. Guide-field cubic dilution (1 + b_g^2)^(-3/2) = cos^3(theta_shear):
     3x suppression:  b_g = 1.039 (theta_shear = 46.1 deg)
     10x suppression: b_g = 1.908 (theta_shear = 62.3 deg)
     Chen+2020 X8.2 RCS (b_g=0.31)               : cos^3=0.8714 (  1.1x drop), sech^2(2.4 b_g)=0.6011
     Qiu+2023 peak HXR (theta=20 deg, b_g=0.36)  : cos^3=0.8298 (  1.2x drop), sech^2(2.4 b_g)=0.5056
     Qiu+2023 onset    (theta=40 deg, b_g=0.84)  : cos^3=0.4495 (  2.2x drop), sech^2(2.4 b_g)=0.0688
     Qiu+2023 early    (theta=70 deg, b_g=2.75)  : cos^3=0.0400 ( 25.0x drop), sech^2(2.4 b_g)=0.0000
-  Breakdown SOL2021-05-07 M3.9 Full SXR ROI (median)    : k_tot=2.88e-05 => pure b_g >= 9.5 OR pure f_V <= 3.92e-05
-  Breakdown SOL2017-09-07 C4.5 Confined 8-20s (median)  : k_tot=1.83e-04 => pure b_g >= 5.1 OR pure f_V <= 6.25e-04
-  Breakdown SOL2017-09-07 C4.5 Confined 60s (median)    : k_tot=4.17e-05 => pure b_g >= 8.4 OR pure f_V <= 6.81e-05
-  Breakdown SOL2017-09-07 C4.5 1s UL 8s (median)        : k_tot=2.07e-03 => pure b_g >= 2.1 OR pure f_V <= 2.39e-02
 
-  Upstream plasma beta_up = 8*pi*(2*n_up*k_B*T_up)/B_r^2 and depletion time tau_0 (k=0.025):
-    Active X-class cusp (SOL2017-09-10)   : beta_up = 0.0003, v_Ar =   13042 km/s, tau_0 =  36.5 s
-    Active X-class LT   (SOL2022-10-02)   : beta_up = 0.0005, v_Ar =   10291 km/s, tau_0 =  37.7 s
-    RCS X-point inflow  (Chen+2020)       : beta_up = 0.0010, v_Ar =    7606 km/s, tau_0 = 105.2 s
-    Post-flare loop edge (SOL2021-05-07)  : beta_up = 0.0593, v_Ar =    2725 km/s, tau_0 = 251.0 s
-    SOL2022-10-02 post-decay plateau      : beta_up = 0.0860, v_Ar =    2529 km/s, tau_0 = 153.4 s
+  Breakdown limits relative to active-core reference <k>_Q0 = 0.020:
+    SOL2021-05-07 M3.9 Full SXR ROI (median)    : k_tot=2.88e-05 => pure b_g >= 8.8 OR pure f_V <= 5.47e-05
+    SOL2017-09-07 C4.5 Confined 8-20s (median)  : k_tot=1.84e-04 => pure b_g >= 4.7 OR pure f_V <= 8.86e-04
+    SOL2017-09-07 C4.5 Confined 60s (median)    : k_tot=4.19e-05 => pure b_g >= 7.8 OR pure f_V <= 9.59e-05
+    SOL2017-09-07 C4.5 1s UL 8s (median)        : k_tot=2.08e-03 => pure b_g >= 1.9 OR pure f_V <= 3.35e-02
+
+  Upstream plasma beta_up, depletion time tau_0 (k=0.020), and theoretical 720-s closed-reservoir ceiling k_sat(720s):
+    Active X-class cusp (SOL2017-09-10)   : beta=0.0003, v_Ar= 12544 km/s, tau0= 47.4 s, k_sat(720s)=0.00066
+    Active X-class LT   (SOL2022-10-02)   : beta=0.0005, v_Ar= 10291 km/s, tau0= 47.1 s, k_sat(720s)=0.00065
+    RCS X-point inflow  (Chen+2020)       : beta=0.0010, v_Ar=  7606 km/s, tau0=131.5 s, k_sat(720s)=0.00183
+    Post-flare loop edge (SOL2021-05-07)  : beta=0.0593, v_Ar=  2725 km/s, tau0=313.8 s, k_sat(720s)=0.00436
+    SOL2022-10-02 post-decay plateau      : beta=0.0830, v_Ar=  2575 km/s, tau0=188.3 s, k_sat(720s)=0.00262
 
 ==============================================================================
-ALL VERIFICATION ASSERTIONS PASSED SUCCESSFULLY in 0.23 s
+MODULE 5: 172-FLARE CATALOG AUDIT (REQUEST 3) & PAPER X DECOMPOSITION
+==============================================================================
+  5A. Audit of previous 172-flare cadence-saturation claim (WITHDRAWN):
+    [VERIFIED] Algebraic identities: k_peak/k_sat(720s) == P_diss/E_f and k_mean/k_sat(T) == E_diss/E_f (to 1e-14)
+    Ceiling violation (closed reservoir requires ratio <= 1):
+      P_diss/E_f: median = 1.000 (IQR [0.593, 1.533]), frac > 1 = 47.1%
+      E_diss/E_f: median = 1.702 (IQR [1.000, 2.836]), frac > 1 = 74.4%
+    Permutation audit (N=10000 shuffles of energy ratio across flares):
+      k_peak vs k_sat(720s): observed r = 0.874, shuffled median r = 0.784 (90% [0.755, 0.814])
+      k_mean vs k_sat(T):    observed r = 0.913, shuffled median r = 0.857 (90% [0.840, 0.875])
+
+  5B. Non-circular multiple regression in original Paper I observables (E_f, L, T):
+    Theoretical benchmarks: unsaturated PC-7887 => E_f^(+1.5) L^(-2.5) T^(+1.0); closed-reservoir depletion => E_f^(+1.0) L^(0.0) T^(0.0)
+    log10(P_diss) vs (E_f, L)     : E_f: +0.579 +/- 0.038, L: +0.856 +/- 0.116  (R^2=0.825)
+    log10(E_diss) vs (E_f, L, T)  : E_f: +0.584 +/- 0.040, L: +0.861 +/- 0.120, T: -0.089 +/- 0.053  (R^2=0.816)
+
+  5C. Descriptive Paper I/II catalog bounds & NLFFF extrapolation sensitivity:
+    N=172 medians: E_f=64.5e30, E_d=110.0e30, L=33.0 Mm, T=900 s, B_f(L^3)=174.2 G
+    Q_peak medians: M-class=1.84, X-class=2.20 erg/cm^3/s
+    k_peak (720s, n=1e10): median=0.0069, IQR=[0.0036, 0.0142] (M=0.0069, X=0.0092)
+    k_mean (T, n=1e10):    median=0.0084, IQR=[0.0029, 0.0201]
+    14 density-matched flares: k_peak(n_DEM)=0.0219 [0.0158..0.0366], k_peak(n=1e10)=0.0092 [0.0055..0.0158]
+    COR vs PHOT NLFFF (10 X-class, Table 4): k_PHOT/k_COR median=0.0858 (range 0.0187..1.4037)
+
+  5D. Five-step algebraic factorization of Aschwanden Paper X (2020) Table 1 medians:
+    MR2 at Table 1 medians: v_A(Bnp=240,n=9e10,mu=1)=1745 km/s, M_A=0.1554
+    (1) v_A(B_np=240) -> v_Ar(B_f=70):  x 3.429 => k = 0.5328 [exceeds Liu+ ceiling 0.4023]
+    (2) n_DEM=9e10 -> n_up=1e10:        x 0.333 => k = 0.1776
+    (3) mu_i = 1.0 -> 1.2:              x 1.095 => k = 0.1945
+    (4) Box B_f=70G -> L^3 B_f=202.3G (V_box/L^3=8.35): x 0.0414 => k_mean = 0.0081
+    (5) GOES tau_f=900s -> impulsive tau_imp=90..300s (x3..10): => k_inst = 0.0242..0.0806
+
+==============================================================================
+ALL VERIFICATION ASSERTIONS PASSED SUCCESSFULLY in 3.82 s
 ==============================================================================
