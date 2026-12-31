@@ -1,55 +1,138 @@
-==============================================================================
-STAGE 1: EXACT 2D 1/r^3 LATTICE SUMS, ELASTIC MODULI & EWALD CHECK
-==============================================================================
+====================================================================================
+STAGE 1: EXACT 2D 1/r^3 LATTICE SUMS, ELASTIC MODULI & 2D EWALD VERIFICATION
+====================================================================================
   S_3 = 11.034175734914808, S_5 = 6.761898524399, S_7 = 6.195242385735
   Ewald check (N=168): |E/N - S_3/2| = 6.32e-13, max|F| = 3.44e-14
   a_0 / a_WS = 1.90462561, (a_WS/a_0)^3 = 0.1447341912
   Exact T=0 moduli (in Gamma k_B T / a_0^2):
-    mu_0      = 0.34576551 (von Grunberg 2004: 0.346)
-    B_0       = 3.45765514 (von Grunberg 2004: 3.46)
-    lam+2mu   = 3.80342065 (von Grunberg 2004: 3.806)
-    K_0       = 1.25732914 (von Grunberg 2004: 1.258)
-    B_0/mu_0 = 10, K_0/mu_0 = 40/11, nu_P = 9/11 = 0.81818182
-    Exact dipolar KTHNY exponent at K=16*pi: eta_G = 40/121 = 0.33057851
-  Shifted-force rc=5.2504 a_0: mu_sf/mu_0 = 0.99203, K_sf/K_0 = 0.97893
-  Unshifted Horn cutoff tail: S_3(r<5.25)/S_3 = 0.872682 (60.0 / 0.87268 = 68.75)
+    mu_0 = 0.34576551, B_0 = 3.45765514, lam+2mu = 3.80342065, K_0 = 1.25732914
+    B_0/mu_0 = 10, K_0/mu_0 = 40/11, nu_P = 9/11 = 0.81818182, eta_G(K=16pi) = 40/121 = 0.33057851
+  Shifted-force rc=5.2504 a_0 (Born exact): mu_sf/mu_0 = 0.992420, B_sf/B_0 = 0.864699, K_sf/K_0 = 0.979270
+    (Finite-strain check: mu_sf/mu_0 = 0.992031, K_sf/K_0 = 0.978927)
+  Unshifted Horn cutoff: S_3(r<5.25)/S_3 = 0.872682 (60.0 / 0.87268 = 68.75)
 
-==============================================================================
-STAGE 2: LIVE DISLOCATION CORE ENERGY E_c, KTHNY RG & PINNING MICROSCOPICS
-==============================================================================
-  Live 5-7 dislocation dipole (20x24, R=(+5.52,-10.36), fmax=4.8e-06):
-    E_c = 0.52739 eps_0 = 0.07633 Gamma k_B T (E_c / K = 0.06202)
-  KTHNY RG clean melting benchmark (E_c=0.0676*Gamma): Gamma_m = 60.00 (Keim 2007: 61.3 +- 0.4)
-  WS-averaged single-pin energetics (N=480, 9-pt exact wedge quadrature):
-    <|delta|^2>_WS = 5/36 = 0.138889 a_0^2; <dE_pin> = 0.2538 eps_0 (0.0367 G*kT)
-    F_rms = 1.3633 (0.5707 mu_0 a_0)
-    Bare Nelson (g=0) threshold: c_Nelson = 77.7% (fails by ~2 orders of magnitude!)
-    Zero-parameter Larkin length: R_c(c) = 2.244 a_0 / sqrt(c) = 2.412 * l_pin
-  Two-pin max WS mismatch at d=2 a_0: dE = 0.9506 (vs 2*E_c = 1.0548), f_def = 0.0000
+====================================================================================
+STAGE 2: DISLOCATION E_c, SINGLE-PIN THEORY, TWO-PIN QUARTETS & POINT-3 AUDIT
+====================================================================================
+  Live 5-7 dipole (20x24, fmax=4.8e-06): E_c = 0.52712 eps_0 = 0.07629 Gamma k_B T (E_c/K = 0.06196)
+  Clean KTHNY RG benchmark (E_c=0.0676*Gamma): Gamma_m = 60.00 (Keim 2007: 61.3 +- 0.4)
+  Single-pin WS quadrature (N=480): <dE>=0.2538 eps_0, F_rms=1.3633, c_Nelson=77.7%, R_c=2.244*a_0/sqrt(c)
+  Live two-pin checks (pure NumPy/SciPy, N=480):
+    d=1.50 a_0, th= 0.0 deg: dE=+0.8188, f_def=0.0083, quartets=1, iso_disl=0, discl=0, comps=[[5, 5, 7, 7]]
+    d=1.20 a_0, th=30.0 deg: dE=+0.8196, f_def=0.0083, quartets=1, iso_disl=0, discl=0, comps=[[5, 5, 7, 7]]
+    d=2.00 a_0, th= 0.0 deg: dE=+0.0000, f_def=0.0000, quartets=0, iso_disl=0, discl=0, comps=[]
+  Saved 110-config two-pin scan (d in [0.525, 3.0] a_0): defective GS = 4/110 (all bound 5-7-5-7 quartets: 4/4), isolated 5-7 GS = 0/110, min excess energy of metastable [5,7]+[5,7] = +0.6368 eps_0
+    Defective GS pair: d=1.500 a_0, th= 0.0 deg, dE=+0.8188 eps_0, quartets=1, iso_disl=0, min_iso_excess=+1.3704
+    Defective GS pair: d=1.500 a_0, th= 7.5 deg, dE=+0.8946 eps_0, quartets=1, iso_disl=0, min_iso_excess=+1.7385
+    Defective GS pair: d=1.200 a_0, th=30.0 deg, dE=+0.8196 eps_0, quartets=1, iso_disl=0, min_iso_excess=+1.5906
+    Defective GS pair: d=1.300 a_0, th=30.0 deg, dE=+0.5826 eps_0, quartets=1, iso_disl=0, min_iso_excess=+6.1835
+  Saved N=2500 pin-pair exclusion-radius control experiment (removing all pairs < r_excl):
+    c=0.010 r_excl=0.525 (M= 8): pairs<2= 2.2, pairs<3= 4.8, du= -1.44e-4, iso_disl= 2.00+-0.73, eta_T=0.394
+    c=0.010 r_excl=2.000 (M= 8): pairs<2= 0.0, pairs<3= 3.0, du= -1.33e-4, iso_disl= 0.00+-0.00, eta_T=0.289
+    c=0.010 r_excl=3.000 (M= 8): pairs<2= 0.0, pairs<3= 0.0, du= -1.03e-4, iso_disl= 1.12+-0.58, eta_T=0.257
+    c=0.010 r_excl=4.000 (M= 8): pairs<2= 0.0, pairs<3= 0.0, du= -3.71e-4, iso_disl= 1.00+-0.76, eta_T=0.496
+    c=0.015 r_excl=0.525 (M= 8): pairs<2= 2.4, pairs<3= 7.9, du= -1.94e-4, iso_disl= 3.62+-1.39, eta_T=0.430
+    c=0.015 r_excl=2.000 (M= 8): pairs<2= 0.0, pairs<3= 5.9, du= -3.81e-4, iso_disl= 2.50+-1.07, eta_T=0.523
+    c=0.015 r_excl=3.000 (M= 8): pairs<2= 0.0, pairs<3= 0.0, du= -2.58e-4, iso_disl= 3.62+-1.91, eta_T=0.549
+    c=0.015 r_excl=4.000 (M= 8): pairs<2= 0.0, pairs<3= 0.0, du= -5.23e-4, iso_disl= 4.25+-1.36, eta_T=0.707
+    c=0.022 r_excl=0.525 (M= 8): pairs<2= 9.0, pairs<3=20.6, du= -7.97e-4, iso_disl= 7.50+-1.68, eta_T=0.781
+    c=0.022 r_excl=2.000 (M= 8): pairs<2= 0.0, pairs<3=12.9, du= -6.89e-4, iso_disl=12.00+-1.82, eta_T=0.994
+    c=0.022 r_excl=3.000 (M= 8): pairs<2= 0.0, pairs<3= 0.0, du= -7.65e-4, iso_disl=12.50+-1.80, eta_T=1.301
+    c=0.022 r_excl=4.000 (M= 8): pairs<2= 0.0, pairs<3= 0.0, du= -0.85e-4, iso_disl= 4.88+-2.47, eta_T=0.845
+  Dislocation-pin proximity (Horn, c=0.010, N_disl=16): median r1=1.67, median d12=3.39 a_0, frac(d12<2)=0.312, frac(d12<3)=0.438
+  Dislocation-pin proximity (Horn, c=0.015, N_disl=29): median r1=1.28, median d12=3.73 a_0, frac(d12<2)=0.172, frac(d12<3)=0.345
+  Dislocation-pin proximity (Horn, c=0.022, N_disl=60): median r1=1.90, median d12=3.51 a_0, frac(d12<2)=0.217, frac(d12<3)=0.350
 
-==============================================================================
-STAGE 3: LIVE PURE-NUMPY/SCIPY N=400 3-REGIME, SHEAR MODULUS & EWALD CHECK
-==============================================================================
-  c=0.004 (Solid          ): f_def=0.0000, disl= 0, discl= 0, eta_T=0.046, eta_6=0.002, |Psi6|^2=0.992, mu/mu0=0.994
-  c=0.025 (Hexatic glass  ): f_def=0.0100, disl= 2, discl= 0, eta_T=0.953, eta_6=0.030, |Psi6|^2=0.881, mu/mu0=0.928 | Ewald rms=0.00075 a_0, df_def=0.0000
-  c=0.070 (Amorphous glass): f_def=0.1000, disl= 9, discl= 2, eta_T=1.531, eta_6=1.366, |Psi6|^2=0.200, mu/mu0=0.384
+====================================================================================
+STAGE 3: LIVE N=400 3-REGIME + EWALD CHECK, SHEAR MODULUS & FLUID-PIN AUDITS
+====================================================================================
+  Live N=400 c=0.004 (Solid          ): f_def=0.0000, disl= 0, discl= 0, eta_T=0.046, eta_6=0.002, |Psi6|^2=0.992
+  Live N=400 c=0.025 (Hexatic glass  ): f_def=0.0300, disl= 4, discl= 0, eta_T=0.964, eta_6=0.041, |Psi6|^2=0.824 | Ewald rms=0.00042 a_0, df_def=0.0000
+  Live N=400 c=0.085 (Amorphous glass): f_def=0.1150, disl= 1, discl= 0, eta_T=2.044, eta_6=0.810, |Psi6|^2=0.250
+  Saved T=0 static mechanical shear modulus (N=400, VGS, M=12 per c):
+    c=0.005 (M=12): mu_mech/mu_sf = 0.9915 +- 0.0024
+    c=0.018 (M=12): mu_mech/mu_sf = 0.8981 +- 0.0398
+    c=0.030 (M=12): mu_mech/mu_sf = 0.8460 +- 0.0159
+    c=0.050 (M=12): mu_mech/mu_sf = 0.7051 +- 0.0349
+    c=0.080 (M=12): mu_mech/mu_sf = 0.6166 +- 0.0193
+  Saved Horn hard-disk vs Gamma=40 dipolar-fluid pins robustness (N=1024):
+    c=0.013: Horn(M=16) eta_T=0.300, eta_6=0.011 | Fluid(M=10) eta_T=0.363, eta_6=0.014
+    c=0.020: Horn(M=16) eta_T=0.525, eta_6=0.022 | Fluid(M=10) eta_T=0.790, eta_6=0.035
+    c=0.038: Horn(M=16) eta_T=1.213, eta_6=0.153 | Fluid(M=10) eta_T=0.996, eta_6=0.090
+    c=0.060: Horn(M=16) eta_T=1.350, eta_6=0.441 | Fluid(M=10) eta_T=1.241, eta_6=0.326
 
-==============================================================================
-STAGE 4: 4-SIZE FSS (N=400..4900), OBSERVATION-WINDOW & FINITE-T AUDIT
-==============================================================================
-  4-size weighted fit:   c*(L)    = 0.2129 * (L/a_0)^(-0.862)
-  4-size unweighted fit: c*(L)    = 0.2879 * (L/a_0)^(-0.963)
-  4-size weighted fit:   c_hex(L) = 0.2534 * (L/a_0)^(-0.595)
-  Analytical pair-dislocation law: A_xi = 0.2160 a_0; z-residuals = [ 1.9   0.63 -1.38 -1.23]
-  N=2500 correlation-length laws:
-    xi_T(c) = 0.2323 * c^(-0.954) a_0  (consistent with close-pair ell_disl ~ c^-1)
-    xi_6(c) = 0.004954 * c^(-2.551) a_0  (Toner/CL Imry-Ma ~ xi_T^2/a_0 + disclination unbinding)
-  Finite-T N=2500 phase lines verified:
-    Clean: Gamma_m = 60.7, Gamma_i = 56.6 (Keim 2007: 61.3, 57.5)
-    Weak pinning (c <= 0.8%): T_i = 1/Gamma_i flat in [0.01756, 0.01778]
-    Solid-hexatic line hits T=0 at c*(46.5 a_0) = 0.59 +- 0.14% (0.59 +- 0.03% at N=4900)
-    Hexatic-isotropic line hits T=0 at c_hex(46.5 a_0) = 2.49 +- 0.11% (2.74 +- 0.34% at N=4900)
+====================================================================================
+STAGE 4: FIVE-SIZE T->0 FSS (N=400..10000), TABLES 1-2 & WINDOW-SCALING AUDIT
+====================================================================================
+  Verified VGS energy certification (u_best <= u_b1) on all 842 realizations across N=[400, 1024, 2500, 4900, 10000] (0 clean defects).
+  Exact PBC harmonic turnover (70x60.62 box, true eta=0.333): apparent eta(0.35 Ly)=0.299, eta(0.46 Ly)=0.284
 
-==============================================================================
-ALL VERIFICATION ASSERTIONS PASSED (exit 0) in 19.06 s!
-==============================================================================
+  TABLE 1A (Primary: PBC-safe R_max = 0.35*L_min, typical realization-averaged eta, B=2000 bootstrap):
+    N=  400 L=18.61 R= 6.1 M=   20 | c*(1/3)=2.14+-0.17% [1.98,2.30] | c*(40/121)=2.12% | c*(1/6)=1.37+-0.12% | c_hex=7.20+-0.33% | ratio=3.37
+    N= 1024 L=29.78 R= 9.7 M=   16 | c*(1/3)=1.43+-0.13% [1.28,1.53] | c*(40/121)=1.42% | c*(1/6)=0.73+-0.06% | c_hex=4.40+-0.33% | ratio=3.07
+    N= 2500 L=46.53 R=15.2 M=   14 | c*(1/3)=0.93+-0.10% [0.87,1.06] | c*(40/121)=0.93% | c*(1/6)=0.36+-0.02% | c_hex=4.66+-0.60% | ratio=5.00
+    N= 4900 L=65.14 R=21.2 M=10-12 | c*(1/3)=1.03+-0.14% [0.87,1.21] | c*(40/121)=1.01% | c*(1/6)=0.37+-0.03% | c_hex=4.42+-0.17% | ratio=4.30
+    N=10000 L=93.06 R=30.3 M= 8-10 | c*(1/3)=0.91+-0.10% [0.85,1.02] | c*(40/121)=0.91% | c*(1/6)=0.28+-0.05% | c_hex=4.71+-0.07% | ratio=5.15
+
+  TABLE 1B (Sensitivity: Full-window R_max = 0.48*L_min, ensemble-averaged G_T/g_6, B=2000 bootstrap):
+    N=  400 L=18.61 R= 7.0 | c*(1/3)=2.20+-0.20% | c*(1/6)=1.39+-0.10% | c_hex=7.47+-0.31% | ratio=3.40
+    N= 1024 L=29.78 R=12.0 | c*(1/3)=1.45+-0.13% | c*(1/6)=0.71+-0.07% | c_hex=4.67+-0.32% | ratio=3.22
+    N= 2500 L=46.53 R=20.0 | c*(1/3)=0.96+-0.14% | c*(1/6)=0.32+-0.02% | c_hex=4.80+-0.41% | ratio=5.02
+    N= 4900 L=65.14 R=28.0 | c*(1/3)=1.24+-0.16% | c*(1/6)=0.36+-0.04% | c_hex=4.61+-0.18% | ratio=3.71
+    N=10000 L=93.06 R=41.0 | c*(1/3)=1.01+-0.16% | c*(1/6)=0.28+-0.06% | c_hex=4.85+-0.09% | ratio=4.82
+
+  Fixed-box observation-window scaling inside N=10000 (L_eff=93.06 a_0, Ly/2=43.30 a_0):
+    R_max= 8.0 a_0: c*(1/3)=1.22%, c*(1/6)=0.60%, c_hex=4.67%
+    R_max=11.0 a_0: c*(1/3)=1.14%, c*(1/6)=0.51%, c_hex=4.66%
+    R_max=15.0 a_0: c*(1/3)=0.99%, c*(1/6)=0.40%, c_hex=4.63%
+    R_max=20.0 a_0: c*(1/3)=0.94%, c*(1/6)=0.34%, c_hex=4.65%
+    R_max=26.0 a_0: c*(1/3)=0.91%, c*(1/6)=0.30%, c_hex=4.68%
+    R_max=32.0 a_0: c*(1/3)=0.91%, c*(1/6)=0.27%, c_hex=4.72%
+    R_max=40.0 a_0: c*(1/3)=0.92%, c*(1/6)=0.26%, c_hex=4.75%
+
+  TABLE 2 (N=4900, L_eff=65.14 a_0, PBC-safe R_max=21.2 a_0):
+    c=0.0000 (M= 4): du= +0.00e-4 fdef=0.0000 disl=  0.00 l_d=  inf discl= 0.00 | etaT=0.000 xiT=999.0 |P6|^2=1.0000 eta6=0.000 xi6= >999 chi_r=nan
+    c=0.0020 (M=10): du= -0.48e-4 fdef=0.0003 disl=  0.20 l_d=145.7 discl= 0.00 | etaT=0.120 xiT= 81.3 |P6|^2=0.9914 eta6=0.001 xi6= >999 chi_r=0.52
+    c=0.0035 (M=12): du= -0.24e-4 fdef=0.0002 disl=  0.17 l_d=159.6 discl= 0.00 | etaT=0.158 xiT= 62.5 |P6|^2=0.9849 eta6=0.001 xi6= >999 chi_r=0.54
+    c=0.0050 (M=12): du= -0.92e-4 fdef=0.0006 disl=  0.50 l_d= 92.1 discl= 0.00 | etaT=0.227 xiT= 45.0 |P6|^2=0.9764 eta6=0.002 xi6= >999 chi_r=0.48
+    c=0.0070 (M=12): du= -0.85e-4 fdef=0.0012 disl=  0.42 l_d=100.9 discl= 0.00 | etaT=0.242 xiT= 41.9 |P6|^2=0.9641 eta6=0.003 xi6= >999 chi_r=0.57
+    c=0.0090 (M=12): du= -1.50e-4 fdef=0.0016 disl=  1.33 l_d= 56.4 discl= 0.00 | etaT=0.308 xiT= 34.0 |P6|^2=0.9534 eta6=0.004 xi6= >999 chi_r=0.55
+    c=0.0120 (M=12): du= -2.96e-4 fdef=0.0047 disl=  4.33 l_d= 31.3 discl= 0.00 | etaT=0.368 xiT= 29.7 |P6|^2=0.9312 eta6=0.006 xi6= >999 chi_r=0.48
+    c=0.0160 (M=10): du= -3.72e-4 fdef=0.0091 disl=  9.40 l_d= 21.2 discl= 0.00 | etaT=0.615 xiT= 18.6 |P6|^2=0.9005 eta6=0.010 xi6= >999 chi_r=0.43
+    c=0.0240 (M=10): du= -6.56e-4 fdef=0.0194 disl= 19.20 l_d= 14.9 discl= 0.80 | etaT=0.923 xiT= 15.3 |P6|^2=0.8244 eta6=0.028 xi6=383.8 chi_r=0.26
+    c=0.0340 (M=10): du=-15.33e-4 fdef=0.0338 disl= 41.80 l_d= 10.1 discl= 1.60 | etaT=1.478 xiT=  9.2 |P6|^2=0.6996 eta6=0.080 xi6=133.5 chi_r=0.14
+    c=0.0440 (M=10): du=-24.08e-4 fdef=0.0507 disl= 56.80 l_d=  8.6 discl= 4.80 | etaT=1.852 xiT=  4.4 |P6|^2=0.4892 eta6=0.245 xi6= 44.4 chi_r=0.05
+    c=0.0560 (M=10): du=-34.00e-4 fdef=0.0714 disl= 69.60 l_d=  7.8 discl=12.20 | etaT=1.836 xiT=  4.3 |P6|^2=0.2793 eta6=0.510 xi6= 21.7 chi_r=0.10
+    c=0.0720 (M=10): du=-44.97e-4 fdef=0.0937 disl= 77.60 l_d=  7.4 discl=19.80 | etaT=1.883 xiT=  4.8 |P6|^2=0.1328 eta6=1.206 xi6= 11.6 chi_r=0.70
+
+  TABLE 2 (N=10000, L_eff=93.06 a_0, PBC-safe R_max=30.3 a_0):
+    c=0.0020 (M= 8): du= -0.14e-4 fdef=0.0001 disl=  0.00 l_d=  inf discl= 0.00 | etaT=0.141 xiT= 92.9 |P6|^2=0.9911 eta6=0.001 xi6= >999 chi_r=0.50
+    c=0.0040 (M= 8): du= -0.24e-4 fdef=0.0003 disl=  0.25 l_d=186.1 discl= 0.00 | etaT=0.205 xiT= 65.2 |P6|^2=0.9824 eta6=0.001 xi6= >999 chi_r=0.53
+    c=0.0060 (M=10): du= -0.65e-4 fdef=0.0012 disl=  1.70 l_d= 71.4 discl= 0.00 | etaT=0.243 xiT= 55.6 |P6|^2=0.9694 eta6=0.002 xi6= >999 chi_r=0.58
+    c=0.0080 (M=10): du= -0.87e-4 fdef=0.0019 disl=  3.40 l_d= 50.5 discl= 0.00 | etaT=0.287 xiT= 48.9 |P6|^2=0.9565 eta6=0.003 xi6= >999 chi_r=0.55
+    c=0.0100 (M=10): du= -0.96e-4 fdef=0.0036 disl=  6.80 l_d= 35.7 discl= 0.00 | etaT=0.369 xiT= 38.4 |P6|^2=0.9437 eta6=0.003 xi6= >999 chi_r=0.57
+    c=0.0130 (M=10): du= -2.29e-4 fdef=0.0059 disl= 13.40 l_d= 25.4 discl= 0.40 | etaT=0.433 xiT= 34.1 |P6|^2=0.9192 eta6=0.007 xi6= >999 chi_r=0.46
+    c=0.0180 (M= 8): du= -2.28e-4 fdef=0.0121 disl= 31.00 l_d= 16.7 discl= 1.00 | etaT=0.743 xiT= 25.6 |P6|^2=0.8693 eta6=0.015 xi6= >999 chi_r=0.37
+    c=0.0250 (M= 8): du= -6.48e-4 fdef=0.0215 disl= 60.88 l_d= 11.9 discl= 1.50 | etaT=1.053 xiT= 14.3 |P6|^2=0.7955 eta6=0.031 xi6=483.1 chi_r=0.32
+    c=0.0350 (M= 8): du=-19.12e-4 fdef=0.0353 disl=101.00 l_d=  9.3 discl= 4.00 | etaT=2.002 xiT=  6.5 |P6|^2=0.6498 eta6=0.095 xi6=156.1 chi_r=0.17
+    c=0.0460 (M= 8): du=-26.16e-4 fdef=0.0536 disl=128.25 l_d=  8.2 discl=11.00 | etaT=1.804 xiT=  6.7 |P6|^2=0.4637 eta6=0.201 xi6= 72.2 chi_r=0.15
+    c=0.0620 (M= 8): du=-39.11e-4 fdef=0.0837 disl=148.62 l_d=  7.6 discl=34.50 | etaT=1.681 xiT=  7.8 |P6|^2=0.1513 eta6=0.926 xi6= 17.7 chi_r=0.15
+
+====================================================================================
+STAGE 5: FINITE-TEMPERATURE (c, Gamma^{-1}) PHASE DIAGRAM AUDIT (TABLE 3, N=2500)
+====================================================================================
+  N=2500 (L_eff=46.53 a_0, PBC-safe R_max=15.2 a_0, B=2000 bootstrap):
+    c=0.000 (M=6): Tm=1/Gm=0.01496+-0.00027 (Gm= 66.8) | Ti=1/Gi=0.01553+-0.00005 (Gi= 64.4) | etaT(0)=0.000, eta6(0)=0.000
+    c=0.002 (M=6): Tm=1/Gm=0.01402+-0.00030 (Gm= 71.3) | Ti=1/Gi=0.01547+-0.00002 (Gi= 64.6) | etaT(0)=0.092, eta6(0)=0.001
+    c=0.004 (M=6): Tm=1/Gm=0.01065+-0.00142 (Gm= 93.9) | Ti=1/Gi=0.01544+-0.00005 (Gi= 64.8) | etaT(0)=0.178, eta6(0)=0.002
+    c=0.006 (M=6): Tm=1/Gm=0.00667+-0.00323 (Gm=149.8) | Ti=1/Gi=0.01540+-0.00008 (Gi= 64.9) | etaT(0)=0.258, eta6(0)=0.004
+    c=0.008 (M=6): Tm=1/Gm=0.00070+-0.00220 (Gm=1432.9) | Ti=1/Gi=0.01458+-0.00029 (Gi= 68.6) | etaT(0)=0.324, eta6(0)=0.005
+    c=0.013 (M=6): Tm=1/Gm=0.00000+-0.00333 (Gm=  inf) | Ti=1/Gi=0.01440+-0.00017 (Gi= 69.5) | etaT(0)=0.390, eta6(0)=0.007
+    c=0.018 (M=6): Tm=1/Gm=0.00000+-0.00000 (Gm=  inf) | Ti=1/Gi=0.01431+-0.00010 (Gi= 69.9) | etaT(0)=1.036, eta6(0)=0.021
+    c=0.025 (M=6): Tm=1/Gm=0.00000+-0.00000 (Gm=  inf) | Ti=1/Gi=0.01401+-0.00003 (Gi= 71.4) | etaT(0)=0.810, eta6(0)=0.035
+    c=0.034 (M=6): Tm=1/Gm=0.00000+-0.00000 (Gm=  inf) | Ti=1/Gi=0.00000+-0.00557 (Gi=  inf) | etaT(0)=1.881, eta6(0)=0.343
+    c=0.056 (M=6): Tm=1/Gm=0.00000+-0.00000 (Gm=  inf) | Ti=1/Gi=0.00000+-0.00000 (Gi=  inf) | etaT(0)=1.981, eta6(0)=0.499
+
+====================================================================================
+ALL VERIFICATION ASSERTIONS PASSED (exit 0) in 41.15 s! (numba absent)
+====================================================================================

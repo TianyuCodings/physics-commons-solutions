@@ -2,19 +2,30 @@
 PC-001444 VERIFICATION SUITE: INTERNAL C-VACANCY ACCESSIBILITY IN VC_{1-y}
 ==============================================================================
 
-[CHECK 1] Octahedral Clique Identity & Ordered VC_{1-y} Crystal Graphs
-  Exact identity 2*N_1NN + N_2NN == sum_v C(m_v, 2) and bound z1 + 0.5*z2 >= 6 - 1/y PASSED.
-  Ordered Phase                  |      y |    z1 |    z2 |    z3 | f_acc_int |   g_vac
-  V8C7 (P4_332, y=1/8)           | 0.1250 |  0.00 |  0.00 |  6.00 |    0.0000 |  0.0000
-  V6C5 (C2/m, y=1/6)             | 0.1667 |  0.00 |  0.00 |  8.00 |    0.0000 |  0.0000
-  V6C5 (P3_112, y=1/6)           | 0.1667 |  0.00 |  0.00 |  8.00 |    0.0000 |  0.0000
-  B1-V4C3 zigzag [1,1,-2] steep  | 0.2500 |  2.00 |  0.00 |  8.00 |    1.0000 |  0.2500
-  B1-V4C3 zigzag [1,-2,1] shall  | 0.2500 |  2.00 |  0.00 |  8.00 |    1.0000 |  0.0639
-  L1_2 V4C3 (unstable 2NN)       | 0.2500 |  0.00 |  6.00 |  0.00 |    0.0000 |  0.0000
+[CHECK 1] Octahedral Clique Identity, Ordered Phases & y=1/4 Counterexamples
+  Exact identity 2*N_1NN + N_2NN == sum_v C(m_v, 2) and bound z1 + 0.5*z2 >= max(0, 6 - 1/y) PASSED.
+  Structure                      |      y |   z1   z2   z3    z4 |  span | f_acc_int |   g_vac
+  V8C7 (P4_332, y=1/8)           | 0.1250 | 0.00 0.00 6.00  0.00 | False |    0.0000 |  0.0000
+  V6C5 (C2/m, y=1/6)             | 0.1667 | 0.00 0.00 8.00  2.00 | False |    0.0000 |  0.0000
+  V6C5 (P3_112, y=1/6)           | 0.1667 | 0.00 0.00 8.00  2.00 | False |    0.0000 |  0.0000
+  B1-V4C3 zigzag [1,1,-2] steep  | 0.2500 | 2.00 0.00 8.00  4.00 |  True |    1.0000 |  0.2500
+  B1-V4C3 zigzag [1,-2,1] shall  | 0.2500 | 2.00 0.00 8.00  4.00 |  True |    1.0000 |  0.0639
+  Straight [110] in (001) CE     | 0.2500 | 2.00 0.00 4.00 12.00 | False |    0.0000 |  0.0000
+  Straight [101] in (010) rot    | 0.2500 | 2.00 0.00 4.00 12.00 |  True |    1.0000 |  0.2500
+  Bilayer [010] helical CE       | 0.2500 | 2.00 0.00 8.00  4.00 | False |    0.0909 |  0.0000
+  Disjoint K4 tetrahedra CE      | 0.2500 | 3.00 0.00 6.00  0.00 | False |    0.0909 |  0.0000
+  L1_2 V4C3 (unstable 2NN)       | 0.2500 | 0.00 6.00 0.00 12.00 | False |    0.0000 |  0.0000
+  Straight-[110] counterexample verified for z-parity shift and odd-layer slabs (f_acc_int=0, g_vac=0).
+  Exact 2x2x2 enumeration (32 C, 8 vac, origin fixed): 198 bound-saturating (z1=2, z2=0) states across 5 families; 82 fail to span (001):
+    (z3=7, z4= 6, dir=(0, 0, 1)): total= 96, non-spanning(001)= 64
+    (z3=6, z4= 8, dir=(1, 1, 2)): total= 48, non-spanning(001)=  0
+    (z3=8, z4= 4, dir=(0, 0, 1)): total= 24, non-spanning(001)= 16
+    (z3=8, z4= 4, dir=(1, 1, 2)): total= 24, non-spanning(001)=  0
+    (z3=4, z4=12, dir=(0, 1, 1)): total=  6, non-spanning(001)=  2
 
 [CHECK 2] Random vs SRO (873 K) Percolation Threshold & Slab Conductance (L=8x8x10, Nz=20, h=4.16 nm)
        y | Rand f_acc Rand g_vac | SRO z1 SRO z2 SRO P_inf SRO f_acc SRO g_vac |  6-1/y
-  0.1667 |     0.3423     0.0000 |   0.60   0.01     0.017    0.0280    0.0000 |  0.001
+  0.1667 |     0.3423     0.0000 |   0.60   0.01     0.017    0.0280    0.0000 |  0.000
   0.2000 |     0.5154     0.0000 |   1.20   0.01     0.037    0.1290    0.0000 |  1.000
   0.2200 |     0.7794     0.0103 |   1.56   0.01     0.082    0.2476    0.0000 |  1.455
   0.2300 |     0.8497     0.0266 |   1.75   0.01     0.223    0.4127    0.0000 |  1.652
@@ -25,10 +36,10 @@ PC-001444 VERIFICATION SUITE: INTERNAL C-VACANCY ACCESSIBILITY IN VC_{1-y}
   Interaction sensitivity check at y=0.22 vs y=0.25 (T_temper=873 K):
     Half 0.5*Li2024   : y=0.22 -> f_acc=0.329, g_vac=0.0000 | y=0.25 -> f_acc=0.861, g_vac=0.0297
     Minimal (V1,V2)   : y=0.22 -> f_acc=0.240, g_vac=0.0000 | y=0.25 -> f_acc=0.823, g_vac=0.0144
-  Thickness scaling at y=0.25 SRO (873 K):
-    Nz= 6 (h=1.25 nm): f_acc_int=0.9221, g_vac=0.1014
-    Nz=10 (h=2.08 nm): f_acc_int=0.9265, g_vac=0.0508
-    Nz=20 (h=4.16 nm): f_acc_int=0.8542, g_vac=0.0159
+  Thickness scaling at y=1/6 SRO (873 K, sub-percolating skin) vs y=0.25 SRO (873 K, spanning):
+    Nz= 6 (h=1.25 nm) | y=1/6: z1=0.54, f_acc=0.1400, g_vac=0.0000 | y=0.25: f_acc=0.9221, g_vac=0.1014
+    Nz=10 (h=2.08 nm) | y=1/6: z1=0.58, f_acc=0.0739, g_vac=0.0000 | y=0.25: f_acc=0.9265, g_vac=0.0508
+    Nz=20 (h=4.16 nm) | y=1/6: z1=0.62, f_acc=0.0381, g_vac=0.0000 | y=0.25: f_acc=0.8542, g_vac=0.0159
 
 [CHECK 3] Exact 2^10 Many-Body Exclusion Master Equation vs Mean-Field ODE (M=10)
   Electrochem (300K, th=1e-5): t50_exact=13.53 s, t50_MF=13.53 s, ratio=1.0000, max|ex-MF|=0.00000, max|corr01|=0.00003
@@ -95,5 +106,5 @@ PC-001444 VERIFICATION SUITE: INTERNAL C-VACANCY ACCESSIBILITY IN VC_{1-y}
     7-mm rod Oriani degassing time at 298 K: lattice=1060 s, E_b=0.40 eV=9.43e+05 s (10.9 d), E_b=0.72 eV=2.43e+11 s
 
 ==============================================================================
-ALL CHECKS PASSED SUCCESSFULLY. Total runtime: 27.98 s
+ALL CHECKS PASSED SUCCESSFULLY. Total runtime: 24.69 s
 ==============================================================================

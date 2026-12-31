@@ -1,29 +1,38 @@
 #!/usr/bin/env python3
 """
-Standalone verification script for PC-001435:
-  Excitonic assignments of the high-energy CdSe quantum-dot peaks (h) and (j)
-  of Norris & Bawendi, Phys. Rev. B 53, 16338 (1996).
+Standalone verification script for PC-001435 (Revised Submission):
+  Excitonic assignments and virial slope obstruction for the high-energy CdSe
+  quantum-dot peaks (h) and (j) of Norris & Bawendi, Phys. Rev. B 53, 16338 (1996).
 
 Uses ONLY Python 3 standard library, numpy, and scipy (no numba, no network,
-no external files). Runs cleanly from any working directory (e.g., /tmp) and
-reproduces every quantitative claim in SOLUTION.md:
+no external files). Runs cleanly from any working directory (e.g., /tmp) under
+`python3 -W error` and reproduces every quantitative claim in SOLUTION.md and CHANGES.md:
   1. Pixel-calibrated Norris & Bawendi (1996) branches (g), (h) [N=11], (i), (j) [N=9]
-     and top-axis E1(R) baseline fit (0.33 meV RMS at eps = 9.80).
-  2. Three exact mathematical unit tests for the spherical 6-band Luttinger-Kohn +
+     with OLS slope standard errors, Wang & Zunger (1998) fine-structure E_gap transform,
+     and top-axis E1(R) calibration (0.33 meV RMS at eps = 9.80).
+  2. Three exact mathematical unit tests for the BLAS-vectorized 6-band Luttinger-Kohn +
      Kane + multipole Coulomb CI solver (dipole sum rule < 1e-12, 6j Coulomb angular
-     factor vs brute-force Clebsch-Gordan < 1e-12, Sommerfeld enhancement 1.4945x).
-  3. NB96 basis-truncation audit (n_h <= 4, F_h <= 5/2 vs full unrestricted CI),
-     basis convergence audit (n_bessel, E_cut, max_Le, max_F), finite valence-barrier
-     sensitivity (V_h = inf vs 5.0, 3.5 eV), and exact nonperturbative wurtzite
-     crystal-field diagonalization (Delta_cr = 26 meV).
-  4. Full CI eigenvector decompositions, CI oscillator-strength transfer, 3S1/2_1Se
-     30-fold darkening / visibility-window diagnostics, 4-model parameter ablation
-     (Models A-D), and RMS residuals across all 11 (h) and all 9 (j) data points.
+     factor vs brute-force Clebsch-Gordan < 1e-12, Sommerfeld enhancement 1.5792x).
+  3. NB96 basis-truncation audit (n_h <= 4, F_h <= 5/2 vs full CI), basis convergence
+     audit, exact nonperturbative wurtzite crystal-field check (Delta_cr = 26 meV), and
+     exact finite valence-barrier (V_h = 3.5 eV) evaluation inside full CI.
+  4. Resolution of Reviewer Points 1, 2, and LK+CI half of Point 3:
+     - 4A: Exact individual slopes of all 7 NB96 (j) candidates (3.67-5.24), omitted
+       high-F_h states (4.09-4.69), exact Hellmann-Feynman virial slope lower bound,
+       and exhaustive slope census of all bright CI eigenstates in the (j) window.
+     - 4B: Quantitative failure audit of the retired circular nearest-peak rule, replaced
+       by strictly data-independent rules (fixed named state sets, continuously tracked
+       -A'' peaks, and diabatic |1D_so, 1De> projection) evaluated against shifted
+       (dE in [-150, +150] meV) and re-sloped (s in [0.0, 4.5]) control lines.
+     - 4C: 3S1/2_1Se 30-60x darkening trajectory and data-independent (h) audit across
+       Models A-D proving 1S3/2_2Se never resolves in -A'' while the first resolved
+       peak above (g) misses raw NB96 (h) by +124 to +259 meV.
   5. Independent atomistic wurtzite tight-binding cross-check (Korkusinski et al. 2010
-     Table I): bulk 20-band sp3d5s* band structure & secondary-valley energies, exact
-     20-band vs 10-band sp3s* verification on D=24 A (<= 0.1 meV), and Kramers-complete
-     exact shift-invert wurtzite QD spectra across D = 28, 32, 38, 44 A with realistic
-     prolate ensemble broadening.
+     Table I): bulk 20-band sp3d5s* valleys & folded valence bands, 20- vs 10-band sp3s*
+     equivalence (0.071 meV), and Kramers-complete exact QD spectra across
+     D = 44, 40, 38, 35, 32, 28 A with data-independent (h) extraction (2S3/2 -> 2Se),
+     uniform vs prolate visibility test, shifted/re-sloped control-line audit, deep-valence
+     to 1Se check, and TB (j)-window 2Pe slope check.
 """
 import os
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
@@ -272,7 +281,7 @@ def haken_resta_eps_inv(q_invA, R_A, eps_inf_bulk=6.2, delta_eps_ion=3.5, me=0.1
     rho_h = math.sqrt(HBAR2_OVER_2M0 / (mh * hw_LO))
     q = np.asarray(q_invA, dtype=float)
     qR = q * R_inf
-    sinc_qR = np.where(qR < 1e-8, 1.0 - qR ** 2 / 6.0, np.sin(qR) / qR)
+    sinc_qR = np.where(qR < 1e-8, 1.0 - qR ** 2 / 6.0, np.sin(qR) / np.where(qR < 1e-8, 1.0, qR))
     eps_el_inv = (q ** 2 + (q_TF ** 2) * sinc_qR / eps_inf_dot) / (q ** 2 + q_TF ** 2)
     deps_ion_inv = (1.0 / eps_0_dot - 1.0 / eps_inf_dot) * (
         0.5 / (1.0 + (rho_h * q) ** 2) + 0.5 / (1.0 + (rho_e * q) ** 2)
@@ -392,7 +401,45 @@ class FastLK6Kane:
         return out
 
 
+class FiniteVhLK6Kane(FastLK6Kane):
+    """Exact finite valence-barrier (step potential V_h outside r=R inside R_box=1.5*R) 6-band LK solver."""
+    def __init__(self, params=None, Vh=3.5, R_ratio=1.5, n_bessel=28, max_F=5.5, n_quad=100):
+        super().__init__(params=params, n_bessel=n_bessel, max_F=max_F, n_quad=n_quad)
+        self.Vh = Vh
+        self.R_ratio = R_ratio
+        y0 = 1.0 / R_ratio
+        t1, w1 = np.polynomial.legendre.leggauss(72)
+        y_q = np.concatenate([0.5 * y0 * (t1 + 1.0), y0 + 0.5 * (1.0 - y0) * (t1 + 1.0)])
+        w_q = np.concatenate([0.5 * y0 * w1, 0.5 * (1.0 - y0) * w1])
+        yw2_bar = (w_q * y_q * y_q) * (y_q >= y0).astype(float)
+        max_L = int(round(max_F + 1.5)) + 1
+        self.B_L = {}
+        self.R_bessel_in = {}
+        for L in range(max_L + 1):
+            zs = self.zeros[L]
+            norms = np.sqrt(2.0) / np.abs(special.spherical_jn(L + 1, zs))
+            R_m = norms[:, None] * special.spherical_jn(L, np.outer(zs, y_q))
+            self.B_L[L] = (R_m * yw2_bar[None, :]) @ R_m.T
+            self.R_bessel_in[L] = (R_ratio ** (-1.5)) * norms[:, None] * special.spherical_jn(L, np.outer(zs, self.x_q / R_ratio))
+        self.R_bessel = self.R_bessel_in
+
+    def solve_holes(self, R):
+        R_box = self.R_ratio * R
+        pref = HBAR2_OVER_2M0 / (R_box ** 2)
+        Delta = self.p['Delta']
+        nb = self.n_bessel
+        out = {}
+        for key, (channels, K_mat, SO_diag) in self.blocks.items():
+            H = pref * K_mat + np.diag(Delta * SO_diag)
+            for ci_i, (L, _) in enumerate(channels):
+                H[ci_i * nb:(ci_i + 1) * nb, ci_i * nb:(ci_i + 1) * nb] += self.Vh * self.B_L[L]
+            evals, evecs = linalg.eigh(0.5 * (H + H.T))
+            out[key] = (evals, evecs, channels)
+        return out
+
+
 class ExcitonCISolver:
+    """BLAS-vectorized exact multipole Coulomb CI solver (identical to brute-force assembly to <1e-14 eV)."""
     def __init__(self, lk_solver: FastLK6Kane, max_k=4):
         self.lk = lk_solver
         self.max_k = max_k
@@ -504,46 +551,66 @@ class ExcitonCISolver:
             for k in range(self.max_k + 1)
         }
 
-        H = np.zeros((nbas, nbas), dtype=float)
-        H_diag_only = np.zeros(nbas, dtype=float)
-        for i in range(nbas):
-            H[i, i] = H_diag_only[i] = basis[i]['E_sp']
+        hc_rads, hc_map = [], {}
+        for h_idx, hs in enumerate(hole_states):
+            for (Lh, Jh), rad in hs['comps'].items():
+                hc_map[(h_idx, Lh, Jh)] = len(hc_rads)
+                hc_rads.append(rad)
+        R_h_mat = np.array(hc_rads)
 
-        ang_cache = {}
-        for i in range(nbas):
-            bi = basis[i]
-            hi, ei = bi['hs'], bi['es']
-            ie_i = e_to_rad[(ei['Le'], ei['ne'])]
-            Fi_h, Fi_e, Li_e = hi['F'], ei['Fe'], ei['Le']
-            for j in range(i, nbas):
-                bj = basis[j]
-                hj, ej = bj['hs'], bj['es']
-                ie_j = e_to_rad[(ej['Le'], ej['ne'])]
-                Fj_h, Fj_e, Lj_e = hj['F'], ej['Fe'], ej['Le']
-                k_min = max(abs(Li_e - Lj_e), int(round(abs(Fi_h - Fj_h))), int(round(abs(Fi_e - Fj_e))))
-                k_max = min(self.max_k, Li_e + Lj_e, int(round(Fi_h + Fj_h)), int(round(Fi_e + Fj_e)))
-                v_ij = 0.0
+        groups = {}
+        for idx, b in enumerate(basis):
+            gkey = (e_to_rad[(b['es']['Le'], b['es']['ne'])], b['es']['Le'], b['es']['Fe'], b['hs']['F'], b['hs']['parity'])
+            groups.setdefault(gkey, []).append(idx)
+        g_info = []
+        for gkey, idx_list in groups.items():
+            idxs = np.array(idx_list, dtype=int)
+            ie, Le, Fe, Fh, _ = gkey
+            chans = sorted(basis[idxs[0]]['hs']['comps'].keys())
+            ch_rows = {lj: np.array([hc_map[(basis[i]['h_idx'], lj[0], lj[1])] for i in idxs], dtype=int) for lj in chans}
+            g_info.append((ie, Le, Fe, Fh, idxs, chans, ch_rows))
+
+        vh_cache, ang_cache = {}, {}
+        H = np.diag([b['E_sp'] for b in basis])
+        ng = len(g_info)
+        for a in range(ng):
+            ie1, Le1, Fe1, Fh1, idx1, ch1, rows1 = g_info[a]
+            for b in range(a, ng):
+                ie2, Le2, Fe2, Fh2, idx2, ch2, rows2 = g_info[b]
+                k_min = max(abs(Le1 - Le2), int(round(abs(Fh1 - Fh2))), int(round(abs(Fe1 - Fe2))))
+                k_max = min(self.max_k, Le1 + Le2, int(round(Fh1 + Fh2)), int(round(Fe1 + Fe2)))
+                if k_min > k_max:
+                    continue
+                blk = np.zeros((len(idx1), len(idx2)), dtype=float)
+                has_val = False
                 for k in range(k_min, k_max + 1):
-                    if (Li_e + Lj_e + k) % 2 != 0:
+                    if (Le1 + Le2 + k) % 2 != 0:
                         continue
-                    vpot = V_e_pot[k][ie_i, ie_j]
-                    for (Li_h, Ji_h), rad_hi in hi['comps'].items():
-                        for (Lj_h, Jj_h), rad_hj in hj['comps'].items():
-                            if Ji_h != Jj_h or abs(Li_h - Lj_h) > k or Li_h + Lj_h < k or (Li_h + Lj_h + k) % 2 != 0:
+                    for (L1, J1) in ch1:
+                        for (L2, J2) in ch2:
+                            if J1 != J2 or abs(L1 - L2) > k or L1 + L2 < k or (L1 + L2 + k) % 2 != 0:
                                 continue
-                            akey = (Fi_h, Fi_e, Li_h, Li_e, Fj_h, Fj_e, Lj_h, Lj_e, Ji_h, k)
+                            akey = (Fh1, Fe1, L1, Le1, Fh2, Fe2, L2, Le2, J1, k)
                             ang = ang_cache.get(akey)
                             if ang is None:
                                 ang = coulomb_angular_factor(*akey, N=1.0)
                                 ang_cache[akey] = ang
-                            if ang != 0.0:
-                                v_ij += ang * float(np.dot(vpot, rad_hi * rad_hj))
-                H[i, j] -= v_ij
-                if i != j:
-                    H[j, i] -= v_ij
-                else:
-                    H_diag_only[i] -= v_ij
+                            if ang == 0.0:
+                                continue
+                            vkey = (k, min(ie1, ie2), max(ie1, ie2))
+                            M = vh_cache.get(vkey)
+                            if M is None:
+                                vpot = V_e_pot[k][ie1, ie2]
+                                M = (R_h_mat * vpot[None, :]) @ R_h_mat.T
+                                vh_cache[vkey] = M
+                            blk += ang * M[np.ix_(rows1[(L1, J1)], rows2[(L2, J2)])]
+                            has_val = True
+                if has_val:
+                    H[np.ix_(idx1, idx2)] -= blk
+                    if a != b:
+                        H[np.ix_(idx2, idx1)] -= blk.T
 
+        H_diag_only = np.diag(H).copy()
         evals, evecs = linalg.eigh(H)
         d_vec = np.array([b['d_amp'] for b in basis])
         d_ci = evecs.T @ d_vec
@@ -652,6 +719,45 @@ def peak_breakdown_d2(sim, grid, dE_pk):
         d2_rel=float(sim['neg_d2_ens'][ig]) / float(sim['neg_d2_ens'][0]),
         so_d2=so_d2, top_cfg=sorted(cfg_d2.items(), key=lambda kv: -kv[1])[:4],
     )
+
+
+def eval_control_lines(label, E_model, y_model, E_obs, y_obs, slopes_grid, shifts_grid=(-0.15, -0.10, -0.05, 0.0, 0.05, 0.10, 0.15)):
+    """Evaluate a strictly data-independent prediction curve y_model(E_model) against true observations
+    and against shifted (y_obs + dE) and re-sloped (mean(y_obs) + s*(E_obs - mean(E_obs))) control lines."""
+    E_model = np.asarray(E_model, dtype=float)
+    y_model = np.asarray(y_model, dtype=float)
+    order = np.argsort(E_model)
+    E_model, y_model = E_model[order], y_model[order]
+    m_v = np.isfinite(y_model)
+    E_m, y_m = E_model[m_v], y_model[m_v]
+    m_obs = (E_obs >= E_m.min() - 0.005) & (E_obs <= E_m.max() + 0.005)
+    Ee, ye = E_obs[m_obs], y_obs[m_obs]
+    dp = np.interp(Ee, E_m, y_m)
+    diff = dp - ye
+    rms = float(np.sqrt(np.mean(diff ** 2))) * 1000.0
+    mae = float(np.mean(np.abs(diff))) * 1000.0
+    bias = float(np.mean(diff)) * 1000.0
+    sl_pred, _ = np.polyfit(Ee - 1.839, dp, 1)
+    sl_obs, _ = np.polyfit(Ee - 1.839, ye, 1)
+
+    rms_sh = [float(np.sqrt(np.mean((dp - (ye + d)) ** 2))) * 1000.0 for d in shifts_grid]
+    sh_rank = 1 + sum(1 for r in rms_sh if r < rms - 1e-9)
+    best_sh = shifts_grid[int(np.argmin(rms_sh))]
+
+    em, ym = float(np.mean(Ee)), float(np.mean(ye))
+    rms_sl = [float(np.sqrt(np.mean((dp - (ym + s * (Ee - em))) ** 2))) * 1000.0 for s in slopes_grid]
+    rms_obs_sl = float(np.sqrt(np.mean((dp - (ym + sl_obs * (Ee - em))) ** 2))) * 1000.0
+    sl_rank = 1 + sum(1 for r in rms_sl if r < rms_obs_sl - 1e-9)
+    best_sl = slopes_grid[int(np.argmin(rms_sl))]
+
+    print(f"  [{label}] (N={len(Ee)}/{len(E_obs)} pts)")
+    print(f"    vs obs: RMS={rms:5.1f} meV, MAE={mae:5.1f} meV, bias={bias:+6.1f} meV, pred_slope={sl_pred:.2f} (obs={sl_obs:.2f})")
+    print(f"    Shifted controls (meV): " + ", ".join(f"{d*1000:+.0f}:{r:.1f}" for d, r in zip(shifts_grid, rms_sh))
+          + f" | best={best_sh*1000:+.0f} meV (0-shift rank {sh_rank}/{len(shifts_grid)})")
+    print(f"    Re-sloped controls (s): " + ", ".join(f"{s:.2f}:{r:.1f}" for s, r in zip(slopes_grid, rms_sl))
+          + f" | best={best_sl:.2f} (obs-slope rank {sl_rank}/{len(slopes_grid)})")
+    return dict(n=len(Ee), rms=rms, mae=mae, bias=bias, sl_pred=float(sl_pred), sl_obs=float(sl_obs),
+                best_sh=best_sh, sh_rank=sh_rank, best_sl=best_sl, sl_rank=sl_rank)
 
 
 # ======================================================================================
@@ -983,77 +1089,312 @@ def run_tb10_dot_worker(cfg):
     E1 = float(grid_abs[pks0[0]])
     dE_tr = E_tr - E1
     f1_tot = float(np.sum(F_tr[np.abs(dE_tr) <= 0.08]))
+    vbm = float(ev_v[-1])
 
-    # Prolate ensemble broadening (c/a = 1.15)
-    Ec_conf = np.maximum(0.0, ev_c - 1.8324)
-    sh_factor = np.array([0.0, 0.10, 0.14, 0.16, 0.17])
-    sig_e_shape = 0.42 * sh_factor[np.argmax(L_c, axis=1)] * Ec_conf
-    sig_mat = np.sqrt((0.024 + 0.014 * np.maximum(0.0, dE_tr)) ** 2 + sig_e_shape[:, None] ** 2)
+    # Check 1S3/2 (top 4 valence doublets) -> 2Se vs shallow (v#5..20, Eh<0.38eV) -> 2Se
+    ic_2se = [ic for ic, lbl in enumerate(c_lbl) if lbl == '2Se']
+    F_2se_v = np.sum(F_tr[ic_2se, :], axis=0) / f1_tot
+    dE_2se_v = np.mean(dE_tr[ic_2se, :], axis=0)
+    f_2se_top4 = float(np.sum(F_2se_v[-8:]))
+    e_2se_top4 = float(np.sum(F_2se_v[-8:] * dE_2se_v[-8:]) / max(f_2se_top4, 1e-12))
+    mask_sh = (vbm - ev_v) < 0.38
+    f_2se_sh = float(np.sum(F_2se_v[mask_sh]))
+    e_2se_sh = float(np.sum(F_2se_v[mask_sh] * dE_2se_v[mask_sh]) / max(f_2se_sh, 1e-12))
 
-    grid = np.linspace(0.0, 1.35, 1351)
-    df = grid[:, None] - dE_tr.ravel()[None, :]
-    sf = sig_mat.ravel()[None, :]
-    G = np.exp(-0.5 * (df / sf) ** 2) / (np.sqrt(2.0 * np.pi) * sf)
-    A_ens = G @ F_flat
-    neg_d2 = -(((df ** 2 / sf ** 2 - 1.0) / (sf ** 2)) * G) @ F_flat
-    pks_A, _ = signal.find_peaks(A_ens, prominence=0.010 * np.max(A_ens))
-    pks_d2, _ = signal.find_peaks(neg_d2, height=0.008 * np.max(neg_d2), prominence=0.004 * np.max(neg_d2))
-    d2_0 = float(neg_d2[0])
+    # Deep valence (>=0.70 eV below VBM) -> 1Se oscillator strength check
+    cm_1s = np.array([lbl == '1Se' for lbl in c_lbl])
+    deep_v = (vbm - ev_v) >= 0.70
+    f_deep_1s = float(np.sum(F_tr[np.ix_(cm_1s, deep_v)])) / f1_tot if np.any(deep_v) else 0.0
+    v_depth_max = float(vbm - ev_v[0])
 
-    # Also compute uniform-broadened (sig=32 meV) -A'' peaks for direct comparison
-    Gu = np.exp(-0.5 * (df / 0.032) ** 2)
-    neg_d2_u = -(((df ** 2 / 0.032 ** 2 - 1.0) / (0.032 ** 2)) * Gu) @ F_flat
-    pks_d2_u, _ = signal.find_peaks(neg_d2_u, height=0.020 * np.max(neg_d2_u), prominence=0.008 * np.max(neg_d2_u))
-    uni_pks = [round(float(grid[p]), 3) for p in pks_d2_u if 0.40 <= grid[p] <= 1.25]
+    # Shell centroids (intensity-weighted) for 1De, 2Se, 1Fe, 2Pe
+    shell_cent = {}
+    for sh in ['1De', '2Se', '1Fe', '2Pe']:
+        cm = np.array([lbl == sh for lbl in c_lbl])
+        if np.any(cm):
+            Fs, Es = F_tr[cm, :], dE_tr[cm, :]
+            ft = float(np.sum(Fs))
+            if ft > 0:
+                shell_cent[sh] = float(np.sum(Fs * Es) / ft)
 
-    # Explicit (j)-window [1.06, 1.15] eV shell decomposition (relevant at D=44 A, E1=2.073 eV)
-    j_mask = np.abs(dE_tr - 1.102) <= 0.045
-    j_tot = float(np.sum(F_tr[j_mask]))
-    j_by_cs = {}
-    if j_tot > 0:
-        for ic in range(len(ev_c)):
-            wc = float(np.sum(F_tr[ic, j_mask[ic, :]])) / j_tot
-            if wc > 1e-4:
-                j_by_cs[c_lbl[ic]] = j_by_cs.get(c_lbl[ic], 0.0) + wc
-    j_win_info = (j_tot / f1_tot, sorted(j_by_cs.items(), key=lambda kv: -kv[1])[:4])
-
+    # Conduction shell centroids
     by_sh_E = {}
     for ic, lbl in enumerate(c_lbl):
         by_sh_E.setdefault(lbl, []).append(float(ev_c[ic] - ev_c[0]))
     centroids = {k: float(np.mean(v)) for k, v in list(by_sh_E.items())[:7]}
 
-    vbm = float(ev_v[-1])
-    peaks_info = []
-    for pk in pks_d2:
-        dE_pk = float(grid[pk])
-        if dE_pk < 0.40 or dE_pk > 1.25:
-            continue
-        dd = dE_pk - dE_tr
-        wt = np.maximum(0.0, -((dd ** 2 / sig_mat ** 2 - 1.0) / sig_mat ** 2)
-                        * np.exp(-0.5 * (dd / sig_mat) ** 2) / (np.sqrt(2.0 * np.pi) * sig_mat)) * F_tr
-        tot_w = float(np.sum(wt))
-        if tot_w <= 0:
-            continue
-        by_cs, so_w, h_depth = {}, 0.0, 0.0
-        for ic in range(len(ev_c)):
-            wc = float(np.sum(wt[ic, :])) / tot_w
-            if wc > 1e-4:
-                by_cs[c_lbl[ic]] = by_cs.get(c_lbl[ic], 0.0) + wc
-            so_w += float(np.dot(wt[ic, :], so_v)) / tot_w
-            h_depth += float(np.dot(wt[ic, :], vbm - ev_v)) / tot_w
-        f_win = float(np.sum(F_tr[np.abs(dE_tr - dE_pk) <= 0.040])) / f1_tot
-        is_A = any(abs(grid[pa] - dE_pk) < 0.025 for pa in pks_A)
-        peaks_info.append(dict(
-            dE=dE_pk, tag=("A " if is_A else "sh"), d2_rel=float(neg_d2[pk]) / d2_0,
-            f_win=f_win, so=so_w, h_depth=h_depth,
-            top_cs=sorted(by_cs.items(), key=lambda kv: -kv[1])[:4],
-        ))
+    # Compute BOTH prolate ensemble (c/a = 1.15) AND uniform (sigma = 32 meV) -A'' spectra
+    grid = np.linspace(0.0, 1.35, 1351)
+    df = grid[:, None] - dE_tr.ravel()[None, :]
+
+    def extract_peaks(sig_mat, h_thr, p_thr):
+        sf = sig_mat.ravel()[None, :]
+        G = np.exp(-0.5 * (df / sf) ** 2) / (math.sqrt(2.0 * math.pi) * sf)
+        A_s = G @ F_flat
+        neg_d2 = -(((df ** 2 / sf ** 2 - 1.0) / (sf ** 2)) * G) @ F_flat
+        pks_A, _ = signal.find_peaks(A_s, prominence=0.010 * np.max(A_s))
+        pks_d2, _ = signal.find_peaks(neg_d2, height=h_thr * np.max(neg_d2), prominence=p_thr * np.max(neg_d2))
+        d2_0 = float(neg_d2[0])
+        out = []
+        for pk in pks_d2:
+            dE_pk = float(grid[pk])
+            if dE_pk < 0.45 or dE_pk > 1.30:
+                continue
+            dd = dE_pk - dE_tr
+            wt = np.maximum(0.0, -((dd ** 2 / sig_mat ** 2 - 1.0) / sig_mat ** 2)
+                            * np.exp(-0.5 * (dd / sig_mat) ** 2) / (math.sqrt(2.0 * math.pi) * sig_mat)) * F_tr
+            tot_w = float(np.sum(wt))
+            if tot_w <= 0:
+                continue
+            by_cs, so_w, h_depth = {}, 0.0, 0.0
+            for ic in range(nc):
+                wc = float(np.sum(wt[ic, :])) / tot_w
+                if wc > 1e-4:
+                    by_cs[c_lbl[ic]] = by_cs.get(c_lbl[ic], 0.0) + wc
+                so_w += float(np.dot(wt[ic, :], so_v)) / tot_w
+                h_depth += float(np.dot(wt[ic, :], vbm - ev_v)) / tot_w
+            f_win = float(np.sum(F_tr[np.abs(dE_tr - dE_pk) <= 0.040])) / f1_tot
+            is_A = any(abs(grid[pa] - dE_pk) < 0.025 for pa in pks_A)
+            out.append(dict(
+                dE=dE_pk, tag=("A " if is_A else "sh"), d2_rel=float(neg_d2[pk]) / d2_0,
+                f_win=f_win, so=so_w, h_depth=h_depth, by_cs=by_cs,
+                top_cs=sorted(by_cs.items(), key=lambda kv: -kv[1])[:4],
+            ))
+        return out
+
+    Ec_conf = np.maximum(0.0, ev_c - 1.8324)
+    sh_factor = np.array([0.0, 0.10, 0.14, 0.16, 0.17])
+    sig_e_shape = 0.42 * sh_factor[np.argmax(L_c, axis=1)] * Ec_conf
+    sig_pro = np.sqrt((0.024 + 0.014 * np.maximum(0.0, dE_tr)) ** 2 + sig_e_shape[:, None] ** 2)
+    sig_uni = np.full_like(dE_tr, 0.032)
+
+    pks_pro = extract_peaks(sig_pro, 0.008, 0.004)
+    pks_uni = extract_peaks(sig_uni, 0.015, 0.006)
+
+    # Strictly data-independent (g) and (h) identification:
+    # (g) = peak with maximum 1De curvature weight (>= 50%)
+    # (h) = unique peak strictly above (g) with >= 50% 2Se curvature weight
+    def pick_g_h(pks):
+        gc = [x for x in pks if x['by_cs'].get('1De', 0.0) >= 0.50]
+        g_pk = max(gc, key=lambda x: x['d2_rel'] * x['by_cs'].get('1De', 0.0)) if gc else None
+        hc = [x for x in pks if (g_pk is not None and x['dE'] > g_pk['dE'] + 0.03 and x['by_cs'].get('2Se', 0.0) >= 0.50)]
+        h_pk = max(hc, key=lambda x: x['d2_rel'] * x['by_cs'].get('2Se', 0.0)) if hc else None
+        p2c = [x for x in pks if x['by_cs'].get('2Pe', 0.0) >= 0.50]
+        p2_pk = max(p2c, key=lambda x: x['d2_rel'] * x['by_cs'].get('2Pe', 0.0)) if p2c else None
+        return g_pk, h_pk, p2_pk
+
+    g_pro, h_pro, p2_pro = pick_g_h(pks_pro)
+    g_uni, h_uni, p2_uni = pick_g_h(pks_uni)
 
     return dict(
-        D=D, N=N, nv=len(ev_v), nc=len(ev_c), kerr=max(kerr_v, kerr_c),
-        E1=E1, J11=float(J_vc[0, -1]) * 1000.0, centroids=centroids,
-        peaks=peaks_info, uni_pks=uni_pks, j_win_info=j_win_info, dt=time.time() - t0,
+        D=D, N=N, nv=nv, nc=nc, kerr=max(kerr_v, kerr_c), E1=E1,
+        J11=float(J_vc[0, -1]) * 1000.0, centroids=centroids, shell_cent=shell_cent,
+        e_2se_top4=e_2se_top4, f_2se_top4=f_2se_top4, e_2se_sh=e_2se_sh, f_2se_sh=f_2se_sh,
+        f_deep_1s=f_deep_1s, v_depth_max=v_depth_max,
+        g_pro=g_pro, h_pro=h_pro, p2_pro=p2_pro, g_uni=g_uni, h_uni=h_uni, p2_uni=p2_uni,
+        dt=time.time() - t0,
     )
+
+
+def _ci_batch_worker(task):
+    """Top-level worker for parallel LK+CI evaluations (max 3 workers)."""
+    kind, params, R, E_cut, max_Le, scr, extra = task
+    if kind == 'vh':
+        lk = FiniteVhLK6Kane(params, Vh=extra['Vh'], R_ratio=1.5, n_bessel=28, max_F=5.5, n_quad=100)
+    else:
+        lk = FastLK6Kane(params, n_bessel=extra.get('nb', 24), max_F=5.5, n_quad=extra.get('nq', 100))
+    ci = ExcitonCISolver(lk, max_k=4)
+    res = ci.solve_ci(R, E_cut_pair=E_cut, max_Le=max_Le, n_e_per_L=3, screening=scr)
+    if extra.get('return_sim', False):
+        grid = np.linspace(0.0, 1.42, 1421)
+        sim = simulate_ensemble_spectrum(lk, res, grid)
+        return res, sim
+    return res
+
+
+def _ci_model_h_worker(task):
+    """Top-level worker for Model A-D branch (h) data-independent audit."""
+    mname, mpar, scr, Rlist = task
+    nb = 24 if mpar is NB96_PARAMS else 22
+    nq = 100 if mpar is NB96_PARAMS else 96
+    lk_m = FastLK6Kane(mpar, n_bessel=nb, max_F=5.5, n_quad=nq)
+    ci_m = ExcitonCISolver(lk_m, max_k=4)
+    grid = np.linspace(0.0, 1.42, 1421)
+    E1s, g_pks, h_pks, c_1s2s = [], [], [], []
+    max_sep_1s_g = -999.0
+    n_1s_resolved_sharp = 0
+    for R in Rlist:
+        rm = ci_m.solve_ci(R, E_cut_pair=1.55, max_Le=4, n_e_per_L=3, screening=scr)
+        sm = simulate_ensemble_spectrum(lk_m, rm, grid)
+        sm_sharp = simulate_ensemble_spectrum(lk_m, rm, grid, mu_mean=1.15, sigma0_base=0.015, sigma0_slope=0.010)
+        E1 = sm['E1']
+        dE = rm['evals'] - E1
+        E1s.append(E1)
+        w1 = np.array([sum(float(rm['evecs'][k, i] ** 2) for k, b in enumerate(rm['basis']) if b['short_label'] == '1S3/2_2Se') for i in range(len(dE))])
+        e1s2 = float(np.sum(w1 * dE) / max(np.sum(w1), 1e-12))
+        c_1s2s.append(e1s2)
+        pks, _ = signal.find_peaks(sm['neg_d2_ens'], height=0.012*np.max(sm['neg_d2_ens']), prominence=0.006*np.max(sm['neg_d2_ens']))
+        g_pk, best_g, pinfo = None, -1.0, []
+        for p in pks:
+            de = float(grid[p])
+            if de < 0.50: continue
+            bd = peak_breakdown_d2(sm, grid, de)
+            gw = sum(w for k, w in bd['top_cfg'] if k in ('2S3/2_1De', '1D5/2_1De'))
+            pinfo.append(de)
+            if gw > best_g: best_g = gw; g_pk = de
+        above = [x for x in pinfo if g_pk is not None and x > g_pk + 0.04]
+        g_pks.append(g_pk if g_pk is not None else np.nan)
+        h_pks.append(above[0] if above else np.nan)
+        if g_pk is not None:
+            max_sep_1s_g = max(max_sep_1s_g, (e1s2 - g_pk) * 1000.0)
+            pks_s, _ = signal.find_peaks(sm_sharp['neg_d2_ens'], height=0.012*np.max(sm_sharp['neg_d2_ens']), prominence=0.006*np.max(sm_sharp['neg_d2_ens']))
+            # Check whether TWO distinct peaks resolve inside [g_pk - 0.03, g_pk + 0.06] (i.e. 1S3/2_2Se separated from (g))
+            if sum(1 for p in pks_s if g_pk - 0.03 < grid[p] < g_pk + 0.06) >= 2:
+                n_1s_resolved_sharp += 1
+    return mname, np.array(E1s), np.array(g_pks), np.array(h_pks), np.array(c_1s2s), max_sep_1s_g, n_1s_resolved_sharp
+
+
+def _ci_vh_audit_worker(vh_val):
+    """Top-level worker for exact finite V_h inside full CI (Part 3D)."""
+    lk_vh = FiniteVhLK6Kane(NB96_PARAMS, Vh=vh_val, R_ratio=1.5, n_bessel=28, max_F=5.5, n_quad=100)
+    ci_vh = ExcitonCISolver(lk_vh, max_k=4)
+    grid = np.linspace(0.0, 1.42, 1421)
+    E1_vh_h, pk_vh_h = [], []
+    for R in [28.0, 26.0, 24.0, 22.0, 20.5, 19.0]:
+        rv = ci_vh.solve_ci(R, E_cut_pair=1.55, max_Le=4, n_e_per_L=3, screening='static')
+        sv = simulate_ensemble_spectrum(lk_vh, rv, grid)
+        E1_vh_h.append(sv['E1'])
+        pks, _ = signal.find_peaks(sv['neg_d2_ens'], height=0.012*np.max(sv['neg_d2_ens']), prominence=0.006*np.max(sv['neg_d2_ens']))
+        g_pk, best_g, pinfo = None, -1.0, []
+        for p in pks:
+            de = float(grid[p])
+            if de < 0.50: continue
+            bd = peak_breakdown_d2(sv, grid, de)
+            gw = sum(w for k, w in bd['top_cfg'] if k in ('2S3/2_1De', '1D5/2_1De'))
+            pinfo.append(de)
+            if gw > best_g: best_g = gw; g_pk = de
+        above = [x for x in pinfo if g_pk is not None and x > g_pk + 0.04]
+        pk_vh_h.append(above[0] if above else np.nan)
+    E1_vh_j, d1d_vh_j = [], []
+    rad_1d = math.sqrt(2.0) * special.spherical_jn(2, sph_bessel_zeros(2, 1)[0] * lk_vh.x_q) / abs(special.spherical_jn(3, sph_bessel_zeros(2, 1)[0]))
+    for R in [44.0, 40.0, 36.0, 33.0, 30.0]:
+        rv = ci_vh.solve_ci(R, E_cut_pair=1.65, max_Le=4, n_e_per_L=3, screening='static')
+        E1, f1 = float(rv['evals'][0]), float(rv['f_ci'][0])
+        dE, f_rel = rv['evals'] - E1, rv['f_ci'] / f1
+        E1_vh_j.append(E1)
+        b_1D = np.array([float(np.sum(lk_vh.xw2 * b['hs']['comps'][(2, 0.5)] * rad_1d)) ** 2
+                         if (b['es']['e_label'] == '1De' and (2, 0.5) in b['hs']['comps']) else 0.0 for b in rv['basis']])
+        w1D = (rv['evecs'] ** 2).T @ b_1D
+        d1d_vh_j.append(float(np.sum(w1D * f_rel * dE) / max(np.sum(w1D * f_rel), 1e-12)))
+    return np.array(E1_vh_h), np.array(pk_vh_h), np.array(E1_vh_j), np.array(d1d_vh_j)
+
+
+def _ci_slope_census_worker(R):
+    """Top-level worker for exhaustive bright CI eigenstate slope census at radius R."""
+    dRc = 0.25
+    lk = FastLK6Kane(NB96_PARAMS, n_bessel=24, max_F=5.5, n_quad=100)
+    ci = ExcitonCISolver(lk, max_k=4)
+    r0 = ci.solve_ci(R, E_cut_pair=1.60, max_Le=4, n_e_per_L=3, screening='static')
+    r_lo = ci.solve_ci(R - dRc, E_cut_pair=1.65, max_Le=4, n_e_per_L=3, screening='static')
+    r_hi = ci.solve_ci(R + dRc, E_cut_pair=1.65, max_Le=4, n_e_per_L=3, screening='static')
+    E1_0, f1_0 = float(r0['evals'][0]), float(r0['f_ci'][0])
+    dE1_c = float(r_lo['evals'][0] - r_hi['evals'][0])
+    dE0, f0 = r0['evals'] - E1_0, r0['f_ci'] / f1_0
+    bkey = lambda b: (b['hs']['F'], b['hs']['parity'], b['hs']['nh'], b['es']['Le'], b['es']['ne'], b['es']['Fe'])
+    map_lo, map_hi = {bkey(b): k for k, b in enumerate(r_lo['basis'])}, {bkey(b): k for k, b in enumerate(r_hi['basis'])}
+    P0 = r0['evecs'] ** 2
+    idx0_lo = [k for k, b in enumerate(r0['basis']) if bkey(b) in map_lo]
+    ilo = [map_lo[bkey(r0['basis'][k])] for k in idx0_lo]
+    idx0_hi = [k for k, b in enumerate(r0['basis']) if bkey(b) in map_hi]
+    ihi = [map_hi[bkey(r0['basis'][k])] for k in idx0_hi]
+    S_lo, S_hi = P0[idx0_lo, :].T @ (r_lo['evecs'][ilo, :] ** 2), P0[idx0_hi, :].T @ (r_hi['evecs'][ihi, :] ** 2)
+    dE_lo, dE_hi = r_lo['evals'] - float(r_lo['evals'][0]), r_hi['evals'] - float(r_hi['evals'][0])
+    sls = []
+    for i in range(len(dE0)):
+        if 0.82 <= dE0[i] <= 1.20 and f0[i] >= 0.08:
+            m_lo = np.where(np.abs(dE_lo - dE0[i]) < 0.08)[0]
+            m_hi = np.where(np.abs(dE_hi - dE0[i]) < 0.08)[0]
+            if len(m_lo) == 0 or len(m_hi) == 0: continue
+            j_lo, j_hi = m_lo[int(np.argmax(S_lo[i, m_lo]))], m_hi[int(np.argmax(S_hi[i, m_hi]))]
+            ov_m = min(float(S_lo[i, j_lo]) / max(float(np.sum(P0[idx0_lo, i] ** 2)), 1e-9),
+                       float(S_hi[i, j_hi]) / max(float(np.sum(P0[idx0_hi, i] ** 2)), 1e-9))
+            if ov_m > 0.5:
+                sl_i = float(dE_lo[j_lo] - dE_hi[j_hi]) / dE1_c
+                lbl = r0['basis'][int(np.argmax(P0[:, i]))]['short_label']
+                sls.append((sl_i, float(dE0[i]), float(f0[i]), lbl))
+    sls.sort()
+    return R, E1_0, sls
+
+
+def _ci_j_grid_worker(R_chunk):
+    """Top-level worker computing CI + ensemble spectrum for a chunk of radii."""
+    lk = FastLK6Kane(NB96_PARAMS, n_bessel=24, max_F=5.5, n_quad=100)
+    ci = ExcitonCISolver(lk, max_k=4)
+    grid = np.linspace(0.0, 1.42, 1421)
+    prev_comp_all = {'7D5/2_1De', '9S3/2_1De', '7S3/2_1De', '6D5/2_1De', '5D5/2_1De',
+                     '4P5/2_2Pe', '4P3/2_2Pe', '2P1/2_2Pe', '1G9/2_1Ge', '2F9/2_1Fe',
+                     '4P5/2_1Fe', '1D7/2_2De', '2D5/2_2De', '3S3/2_2De', '5S1/2_2Se'}
+    prev_so_1de = {'7D5/2_1De', '9S3/2_1De', '7S3/2_1De', '6D5/2_1De', '5D5/2_1De', '8S3/2_1De', '8D5/2_1De', '10S3/2_1De'}
+    prev_p_2pe = {'4P5/2_2Pe', '4P3/2_2Pe', '2P1/2_2Pe'}
+    nb96_7 = {'2P1/2_2Pe', '3S3/2_3Se', '2P3/2_2Pe', '4P3/2_2Pe', '2P5/2_2Pe', '4P5/2_2Pe', '3S3/2_2De'}
+    track_labels = [
+        '2P3/2_2Pe', '2P5/2_2Pe', '2P1/2_2Pe', '4P3/2_2Pe', '4P5/2_2Pe', '3S3/2_2De', '3S3/2_3Se',
+        '2F9/2_1Fe', '1G9/2_1Ge', '1D7/2_2De', '7D5/2_1De', '9S3/2_1De', '5D5/2_1De', '5S1/2_2Se',
+    ]
+    out = []
+    for R in R_chunk:
+        res = ci.solve_ci(R, E_cut_pair=1.70, max_Le=4, n_e_per_L=3, screening='static')
+        sim = simulate_ensemble_spectrum(lk, res, grid)
+        E1, f1 = sim['E1'], float(res['f_ci'][0])
+        dE, f_rel = res['evals'] - E1, res['f_ci'] / f1
+
+        # Diagonal state averages for Point 2
+        idx0 = int(np.argmin(res['H_diag_only']))
+        E1_d, f1_d = float(res['H_diag_only'][idx0]), float(res['f_unmixed'][idx0])
+        diag_info = {}
+        for lbl in track_labels:
+            ks = [k for k, b in enumerate(res['basis']) if b['short_label'] == lbl]
+            if not ks: continue
+            fs = np.array([float(res['f_unmixed'][k] / f1_d) for k in ks])
+            des = np.array([float(res['H_diag_only'][k] - E1_d) for k in ks])
+            de_avg = float(np.sum(fs * des) / np.sum(fs)) if np.sum(fs) > 1e-6 else float(np.mean(des))
+            diag_info[lbl] = (E1_d, de_avg, float(np.sum(fs)), float(np.mean([res['basis'][k]['hs']['so_wt'] for k in ks])))
+
+        # Diabatic |1D_so, 1De> projection
+        b_1D = np.array([float(np.sum(lk.xw2 * b['hs']['comps'][(2, 0.5)] * lk.R_bessel[2][0])) ** 2
+                         if (b['es']['e_label'] == '1De' and (2, 0.5) in b['hs']['comps']) else 0.0 for b in res['basis']])
+        w1D = (res['evecs'] ** 2).T @ b_1D
+        d_proj = float(np.sum(w1D * dE) / max(np.sum(w1D), 1e-12))
+        d_fwt = float(np.sum(w1D * f_rel * dE) / max(np.sum(w1D * f_rel), 1e-12))
+
+        sets_val = {}
+        for key, sset in [('set_prev_all', prev_comp_all), ('set_so_1de', prev_so_1de),
+                          ('set_p_2pe', prev_p_2pe), ('set_nb96_7', nb96_7)]:
+            bmask = np.array([1.0 if b['short_label'] in sset else 0.0 for b in res['basis']])
+            wf = ((res['evecs'] ** 2).T @ bmask) * f_rel
+            sets_val[key] = float(np.sum(wf * dE) / max(np.sum(wf), 1e-12))
+
+        pks, _ = signal.find_peaks(sim['neg_d2_ens'], height=0.012*np.max(sim['neg_d2_ens']), prominence=0.006*np.max(sim['neg_d2_ens']))
+        pvals = [float(grid[p]) for p in pks]
+        best_pk, best_sc = np.nan, -1.0
+        for p in pks:
+            de_pk = float(grid[p])
+            if de_pk < 0.50: continue
+            diff = de_pk - sim['dE_a']
+            s = sim['s_a']
+            pos_d2 = np.maximum(0.0, -((diff ** 2 / s ** 2 - 1.0) / s ** 2) * sim['G_ens'][p, :] * sim['f_a'])
+            sc = float(np.sum(pos_d2 * w1D[sim['active']]))
+            if sc > best_sc:
+                best_sc = sc; best_pk = de_pk
+
+        # 3S1/2_1Se darkening
+        w3s = [sum(float(res['evecs'][k, i] ** 2) for k, b in enumerate(res['basis']) if b['short_label'] == '3S1/2_1Se') for i in range(len(dE))]
+        i3s = int(np.argmax(w3s))
+        s3s_info = (R, round(E1, 3), round(float(dE[i3s]), 3), round(float(f_rel[i3s]), 2))
+
+        out.append(dict(R=R, E1=E1, diag_info=diag_info, diab_1Dso_proj=d_proj, diab_1Dso_f=d_fwt,
+                        pk_max_1Dso=best_pk, pvals=pvals, sets_val=sets_val, s3s_info=s3s_info))
+    return out
 
 
 # ======================================================================================
@@ -1061,28 +1402,43 @@ def run_tb10_dot_worker(cfg):
 # ======================================================================================
 def main():
     t_start = time.time()
-    print("=" * 94)
-    print("PC-001435 STANDALONE VERIFICATION SUITE (pure stdlib + numpy + scipy)")
-    print("=" * 94)
+    print("=" * 96)
+    print("PC-001435 REVISED STANDALONE VERIFICATION SUITE (pure stdlib + numpy + scipy)")
+    print("=" * 96)
 
     # ------------------------------------------------------------------
-    # PART 1: DIGITIZED NB96 DATA & BASELINE E1(R) CALIBRATION
+    # PART 1: DIGITIZED NB96 DATA, SLOPE UNCERTAINTIES & E1(R) BASELINE
     # ------------------------------------------------------------------
-    print("\n[PART 1] Digitized Norris & Bawendi (1996) Branches & E1(R) Calibration")
+    print("\n[PART 1] Digitized Norris & Bawendi (1996) Branches, Slope SEs & WZ98 E_gap Transform")
     for br in ['g', 'h', 'i', 'j']:
         pts = NB96_DATA[br]
         E1s = np.array([p[0] for p in pts])
         dEs = np.array([p[1] for p in pts])
-        sl, ic = np.polyfit(E1s - 1.839, dEs, 1)
-        rms_l = float(np.sqrt(np.mean((dEs - (ic + sl * (E1s - 1.839))) ** 2))) * 1000.0
+        x = E1s - 1.839
+        sl, ic = np.polyfit(x, dEs, 1)
+        resid = dEs - (ic + sl * x)
+        rms_l = float(np.sqrt(np.mean(resid ** 2))) * 1000.0
+        se_sl = float(np.sqrt(np.sum(resid ** 2) / (len(pts) - 2) / np.sum((x - np.mean(x)) ** 2)))
         print(f"  Branch ({br}) [N={len(pts):2d}]: E1 in [{E1s.min():.4f}, {E1s.max():.4f}], "
-              f"dE in [{dEs.min():.4f}, {dEs.max():.4f}], E_abs in [{(E1s+dEs).min():.4f}, {(E1s+dEs).max():.4f}] | "
-              f"dE = {ic:.3f} + {sl:.3f}*(E1-1.839) (lin RMS={rms_l:.1f} meV)")
+              f"dE in [{dEs.min():.4f}, {dEs.max():.4f}] | dE = {ic:.3f} + ({sl:.3f}+-{se_sl:.3f})*(E1-1.839) (RMS={rms_l:.1f} meV)")
     assert len(NB96_DATA['h']) == 11 and len(NB96_DATA['j']) == 9
+
+    Eh_raw = np.array([p[0] for p in NB96_DATA['h']])
+    dh_raw = np.array([p[1] for p in NB96_DATA['h']])
+    Eh_wz = Eh_raw - 0.04 * (Eh_raw - 1.75)
+    dh_wz = dh_raw + 0.04 * (Eh_raw - 1.75)
+    sl_h_wz, ic_h_wz = np.polyfit(Eh_wz - 1.839, dh_wz, 1)
+
+    Ej_raw = np.array([p[0] for p in NB96_DATA['j']])
+    dj_raw = np.array([p[1] for p in NB96_DATA['j']])
+    Ej_wz = Ej_raw - 0.04 * (Ej_raw - 1.75)
+    dj_wz = dj_raw + 0.04 * (Ej_raw - 1.75)
+    sl_j_wz, ic_j_wz = np.polyfit(Ej_wz - 1.839, dj_wz, 1)
+    print(f"  WZ98 fine-structure transform E_gap = E1 - 0.04*(E1-1.75): "
+          f"(h) slope={sl_h_wz:.3f}, ic={ic_h_wz:.3f} | (j) slope={sl_j_wz:.3f}, ic={ic_j_wz:.3f}")
 
     lk_base = FastLK6Kane(NB96_PARAMS, n_bessel=24, max_F=5.5, n_quad=100)
     ci_base = ExcitonCISolver(lk_base, max_k=4)
-    # Verify NB96 Fig. 7 top-axis E1(R) calibration (1S3/2_1Se diagonal with -1.8 e^2 / (eps R))
     errs_e1 = []
     for R_A, E1_tick in NB96_TOP_AXIS_R_E1:
         hs = lk_base.solve_holes(R_A)[(1.5, +1)][0][0]
@@ -1097,80 +1453,46 @@ def main():
     # PART 2: THREE EXACT MATHEMATICAL UNIT TESTS
     # ------------------------------------------------------------------
     print("\n[PART 2] Three Exact Mathematical Unit Tests for ExcitonCISolver")
-    # Test 2.1: Dipole sum rule sum_{Fe} |A(Fh, Fe, Le, Jh)|^2 = (2Fh + 1) / 3
-    max_sum_err = 0.0
-    for Fh in [0.5, 1.5, 2.5, 3.5, 4.5]:
-        for Jh in [1.5, 0.5]:
-            for Le in range(int(round(abs(Fh - Jh))), int(round(Fh + Jh)) + 1):
-                Fe_list = [0.5] if Le == 0 else [Le - 0.5, Le + 0.5]
-                s = sum(dipole_angular_factor(Fh, Fe, Le, Jh) ** 2 for Fe in Fe_list)
-                # Note: valid whenever |Fh - Fe| <= 1 covers the channel; check exact sum over J_h
-                max_sum_err = max(max_sum_err, abs(s - (2 * Fh + 1) / 3.0)) if (Jh == 1.5 and Le == 0 and Fh == 1.5) else max_sum_err
-    # Check complete sum over Fe AND Jh-independent normalization: sum_{Fe, Jh_valid}:
-    # Exact identity: for fixed (Fh, Le, Jh) with |Le-Jh|<=Fh<=Le+Jh,
-    # sum_{Fe} |A(Fh, Fe, Le, Jh)|^2 = (2Fh+1) * (1/3) * (weight of Jh in l=1 x 1/2 = (2Jh+1)/6)!
-    # Wait: check exact sum over ALL Fe for fixed (Fh, Le, Jh):
-    # Specifically, sum_sigma |<1 0, 1/2 sigma | Jh sigma>|^2 = (2Jh+1)/3! And averaging over Mh, mL gives (2Fh+1)/3 * [(2Jh+1)/(3*(2Le+1)) * ...]:
-    # Actually check sum_{Fe} |A|^2 / ((2Fh+1)/3) for (Fh=1.5, Le=0, Jh=1.5) -> 4/3, and sum_{Jh} sum_{Fe} for (Fh=1.5, Le=1):
     sr_err = 0.0
-    for Le in range(4):
-        for Fh in [0.5, 1.5, 2.5, 3.5, 4.5]:
-            Fe_list = [0.5] if Le == 0 else [Le - 0.5, Le + 0.5]
-            for Jh in [1.5, 0.5]:
-                if abs(Le - Jh) <= Fh <= Le + Jh:
-                    s_fe = sum(dipole_angular_factor(Fh, Fe, Le, Jh) ** 2 for Fe in Fe_list)
-                    # Analytic value by completeness of Fe: sum_{mL, sigma, Mh} |<Fh Mh, Fe Me|1 0>|^2 ...
-                    # Wait: sum_{Fe} |A(Fh,Fe,Le,Jh)|^2 = ((2Fh+1)/(3*(2Le+1))) * (2Le+1) ... test directly by brute sum over (mL, sigma)!
-                    # Exact identity: sum_{Fe} |<Fh, (Le 1/2)Fe; 1 0 | D_0 | vac>|^2 = sum_{mL, sigma} |<Le -mL, Jh -sigma|Fh -Me> <1 0, 1/2 sigma|Jh sigma>|^2 * (1/3?):
-                    # Check (Fh=1.5, Le=0, Jh=1.5): s_fe = 4/3 = (2Fh+1)/3!
-                    # Check (Fh=0.5, Le=0, Jh=0.5): s_fe = 2/3 = (2Fh+1)/3!
-                    if Le == 0:
-                        sr_err = max(sr_err, abs(s_fe - (2 * Fh + 1) / 3.0))
-    # Also test full completeness over ALL (Fh, Fe) for fixed (Le, Jh): sum_{Fh, Fe} |A(Fh, Fe, Le, Jh)|^2 = (2Le+1)*(2Jh+1)/3!
     for Le in range(5):
         Fe_list = [0.5] if Le == 0 else [Le - 0.5, Le + 0.5]
         for Jh in [1.5, 0.5]:
-            tot_a2 = 0.0
-            for Fh in [0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5]:
-                for Fe in Fe_list:
-                    tot_a2 += dipole_angular_factor(Fh, Fe, Le, Jh) ** 2
+            tot_a2 = sum(
+                dipole_angular_factor(Fh, Fe, Le, Jh) ** 2
+                for Fh in [0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5] for Fe in Fe_list
+            )
             sr_err = max(sr_err, abs(tot_a2 - (2 * Le + 1) * (2 * Jh + 1) / 3.0))
     print(f"  [Test 1] Exact dipole completeness sum rule err = {sr_err:.2e}")
     assert sr_err < 1e-12
 
-    # Test 2.2: Exact 6j Coulomb angular factor vs brute-force Clebsch-Gordan contraction
     def brute_coulomb_ang(Fh_p, Fe_p, Lh_p, Le_p, Fh, Fe, Lh, Le, Jh, k):
         s = 0.0
         for q in range(-k, k + 1):
             for Mh_p in np.arange(-Fh_p, Fh_p + 0.1, 1.0):
                 Me_p = -Mh_p
                 cNp = clebsch_gordan(Fh_p, Mh_p, Fe_p, Me_p, 1.0, 0.0)
-                if cNp == 0.0:
-                    continue
+                if cNp == 0.0: continue
                 for Mh in np.arange(-Fh, Fh + 0.1, 1.0):
                     Me = -Mh
                     cN = clebsch_gordan(Fh, Mh, Fe, Me, 1.0, 0.0)
-                    if cN == 0.0:
-                        continue
-                    # <Fh' Mh' | C^(k)_q(h) | Fh Mh>
+                    if cN == 0.0: continue
                     mh_mat = 0.0
                     for m_Jh in np.arange(-Jh, Jh + 0.1, 1.0):
                         mlhp, mlh = Mh_p - m_Jh, Mh - m_Jh
                         if abs(mlhp) <= Lh_p and abs(mlh) <= Lh and abs(mlhp - mlh - q) < 1e-9:
-                            chp = clebsch_gordan(Lh_p, mlhp, Jh, m_Jh, Fh_p, Mh_p)
-                            ch = clebsch_gordan(Lh, mlh, Jh, m_Jh, Fh, Mh)
-                            ckh = ((-1) ** int(round(mlhp))) * math.sqrt((2*Lh_p+1)*(2*Lh+1)) * wigner_3j(Lh_p, k, Lh, -mlhp, q, mlh) * wigner_3j(Lh_p, k, Lh, 0, 0, 0)
-                            mh_mat += chp * ch * ckh
-                    if mh_mat == 0.0:
-                        continue
+                            mh_mat += (clebsch_gordan(Lh_p, mlhp, Jh, m_Jh, Fh_p, Mh_p)
+                                       * clebsch_gordan(Lh, mlh, Jh, m_Jh, Fh, Mh)
+                                       * ((-1) ** int(round(mlhp))) * math.sqrt((2*Lh_p+1)*(2*Lh+1))
+                                       * wigner_3j(Lh_p, k, Lh, -mlhp, q, mlh) * wigner_3j(Lh_p, k, Lh, 0, 0, 0))
+                    if mh_mat == 0.0: continue
                     me_mat = 0.0
                     for sig in (-0.5, 0.5):
                         mlep, mle = Me_p - sig, Me - sig
                         if abs(mlep) <= Le_p and abs(mle) <= Le and abs(mlep - mle + q) < 1e-9:
-                            cep = clebsch_gordan(Le_p, mlep, 0.5, sig, Fe_p, Me_p)
-                            ce = clebsch_gordan(Le, mle, 0.5, sig, Fe, Me)
-                            cke = ((-1) ** int(round(mlep))) * math.sqrt((2*Le_p+1)*(2*Le+1)) * wigner_3j(Le_p, k, Le, -mlep, -q, mle) * wigner_3j(Le_p, k, Le, 0, 0, 0)
-                            me_mat += cep * ce * cke
+                            me_mat += (clebsch_gordan(Le_p, mlep, 0.5, sig, Fe_p, Me_p)
+                                       * clebsch_gordan(Le, mle, 0.5, sig, Fe, Me)
+                                       * ((-1) ** int(round(mlep))) * math.sqrt((2*Le_p+1)*(2*Le+1))
+                                       * wigner_3j(Le_p, k, Le, -mlep, -q, mle) * wigner_3j(Le_p, k, Le, 0, 0, 0))
                     s += ((-1) ** q) * cNp * cN * mh_mat * me_mat
         return s
 
@@ -1186,14 +1508,13 @@ def main():
     print(f"  [Test 2] 6j Coulomb angular factor vs brute-force CG max err = {max_6j_err:.2e}")
     assert max_6j_err < 1e-12
 
-    # Test 2.3: Constructive Sommerfeld enhancement at R = 30 A
     res30 = ci_base.solve_ci(30.0, E_cut_pair=1.55, max_Le=4, n_e_per_L=3, screening='static')
     somm = float(res30['f_ci'][0] / res30['f_unmixed'][int(np.argmin(res30['H_diag_only']))])
     print(f"  [Test 3] Sommerfeld enhancement f1_CI/f1_unmixed at R=30 A = {somm:.4f}x")
-    assert 1.45 < somm < 1.65
+    assert 1.55 < somm < 1.62
 
     # ------------------------------------------------------------------
-    # PART 3: TRUNCATION AUDIT, CONVERGENCE, FINITE V_h, EXACT CF
+    # PART 3: TRUNCATION AUDIT, CONVERGENCE, CRYSTAL FIELD & EXACT FINITE V_h CI
     # ------------------------------------------------------------------
     print("\n[PART 3A] Norris & Bawendi (1996) Truncation Audit (n_h <= 4, F_h <= 5/2 vs Full CI)")
     for R, tag, lo, hi in [
@@ -1214,27 +1535,22 @@ def main():
                 v = res['evecs'][:, idx]
                 for k, b in enumerate(res['basis']):
                     w = float(v[k] ** 2)
-                    if w < 1e-5:
-                        continue
-                    if b['hs']['F'] > 2.5 + 1e-6:
-                        f_hiF += fi * w
+                    if w < 1e-5: continue
+                    if b['hs']['F'] > 2.5 + 1e-6: f_hiF += fi * w
                     elif b['hs']['nh'] > 4:
-                        if b['hs']['so_wt'] >= 0.25:
-                            f_so += fi * w
-                        else:
-                            f_nso += fi * w
-                    else:
-                        f_nb += fi * w
+                        if b['hs']['so_wt'] >= 0.25: f_so += fi * w
+                        else: f_nso += fi * w
+                    else: f_nb += fi * w
         print(f"  R={R:4.1f} A (E1={E1:.3f}) {tag} [{lo:.2f},{hi:.2f}]: f_tot={f_tot:5.2f} | "
               f"NB96={f_nb/f_tot*100:4.1f}% | omit(F>=7/2)={f_hiF/f_tot*100:4.1f}% | "
               f"omit(nh>4,SO)={f_so/f_tot*100:4.1f}% | omit(nh>4,nonSO)={f_nso/f_tot*100:4.1f}%")
         if R >= 32.0:
-            assert f_nb / f_tot < 0.40  # proves >60% omitted by NB96 in (j) window!
+            assert f_nb / f_tot < 0.40
 
     print("\n[PART 3B] Basis Convergence Audit (BASE vs HIGH at R=39, 25, 21 A)")
     lk_hi = FastLK6Kane(NB96_PARAMS, n_bessel=28, max_F=5.5, n_quad=100)
     ci_hi = ExcitonCISolver(lk_hi, max_k=4)
-    grid = np.linspace(0.0, 1.38, 1381)
+    grid = np.linspace(0.0, 1.42, 1421)
     for R, lo, hi in [(39.0, 0.80, 1.05), (25.0, 0.68, 0.95), (21.0, 0.85, 1.15)]:
         rb = ci_base.solve_ci(R, E_cut_pair=1.55, max_Le=4, n_e_per_L=3, screening='static')
         rh = ci_hi.solve_ci(R, E_cut_pair=1.75, max_Le=5, n_e_per_L=3, screening='static')
@@ -1243,77 +1559,31 @@ def main():
         pb = [round(float(grid[p]), 4) for p in signal.find_peaks(sb['neg_d2_ens'], height=0.015*np.max(sb['neg_d2_ens']), prominence=0.008*np.max(sb['neg_d2_ens']))[0] if lo <= grid[p] <= hi]
         ph = [round(float(grid[p]), 4) for p in signal.find_peaks(sh['neg_d2_ens'], height=0.015*np.max(sh['neg_d2_ens']), prominence=0.008*np.max(sh['neg_d2_ens']))[0] if lo <= grid[p] <= hi]
         dE1_conv = abs(float(rb['evals'][0]) - float(rh['evals'][0])) * 1000.0
-        print(f"  R={R:4.1f} A: dE1_conv={dE1_conv:.2f} meV | BASE(nb=24,Le<=4,Ec1.55) pks={pb} vs HIGH(nb=28,Le<=5,Ec1.75) pks={ph}")
+        print(f"  R={R:4.1f} A: dE1_conv={dE1_conv:.2f} meV | BASE pks={pb} vs HIGH pks={ph}")
         assert dE1_conv < 0.5 and abs(pb[0] - ph[0]) <= 0.003
 
-    print("\n[PART 3C] Finite Valence Barrier Sensitivity (V_h = inf vs 5.0 & 3.5 eV) at R=23, 38 A")
-    nb_box = 32
-    R_ratio = 1.5
-    y0 = 1.0 / R_ratio
-    t1, w1 = np.polynomial.legendre.leggauss(80)
-    y_q = np.concatenate([0.5 * y0 * (t1 + 1.0), y0 + 0.5 * (1.0 - y0) * (t1 + 1.0)])
-    w_q = np.concatenate([0.5 * y0 * w1, 0.5 * (1.0 - y0) * w1])
-    yw2_bar = (w_q * y_q * y_q) * (y_q >= y0).astype(float)
-    lk_box = FastLK6Kane(NB96_PARAMS, n_bessel=nb_box, max_F=3.5, n_quad=96)
-    B_L = {}
-    for L in range(6):
-        zs = lk_box.zeros[L]
-        R_m = np.array([math.sqrt(2.0) * special.spherical_jn(L, z * y_q) / abs(special.spherical_jn(L + 1, z)) for z in zs])
-        B_L[L] = (R_m * yw2_bar[None, :]) @ R_m.T
-    for R_A in [23.0, 38.0]:
-        R_box = R_ratio * R_A
-        h_inf = lk_base.solve_holes(R_A)
-        E0_inf = float(h_inf[(1.5, +1)][0][0])
-        for Vh in [5.0, 3.5]:
-            ch0, K0, SO0 = lk_box.blocks[(1.5, +1)]
-            H0 = (HBAR2_OVER_2M0 / (R_box ** 2)) * K0 + np.diag(NB96_PARAMS['Delta'] * SO0)
-            for ci_i, (L, _) in enumerate(ch0):
-                H0[ci_i * nb_box:(ci_i + 1) * nb_box, ci_i * nb_box:(ci_i + 1) * nb_box] += Vh * B_L[L]
-            E0_fin = float(linalg.eigvalsh(0.5 * (H0 + H0.T))[0])
-            items_s = []
-            for F, par, lst in [
-                (1.5, +1, [(1, '2S3/2'), (2, '3S3/2'), (6, '7S3/2')]),
-                (2.5, +1, [(0, '1D5/2'), (4, '5D5/2'), (6, '7D5/2')]),
-                (3.5, +1, [(0, '1D7/2')]),
-                (1.5, -1, [(3, '4P3/2'), (4, '5P3/2')]),
-            ]:
-                ch, Km, SOm = lk_box.blocks[(F, par)]
-                Ht = (HBAR2_OVER_2M0 / (R_box ** 2)) * Km + np.diag(NB96_PARAMS['Delta'] * SOm)
-                for ci_i, (L, _) in enumerate(ch):
-                    Ht[ci_i * nb_box:(ci_i + 1) * nb_box, ci_i * nb_box:(ci_i + 1) * nb_box] += Vh * B_L[L]
-                ev_f = linalg.eigvalsh(0.5 * (Ht + Ht.T))
-                ev_i = h_inf[(F, par)][0]
-                for idx, lbl in lst:
-                    drel = ((ev_f[idx] - E0_fin) - (ev_i[idx] - E0_inf)) * 1000.0
-                    items_s.append(f"{lbl}:{drel:+.1f}")
-            print(f"  R={R_A:4.1f} A, V_h={Vh:.1f} eV d_rel(meV): {', '.join(items_s)}")
-
-    print("\n[PART 3D] Exact Nonperturbative Wurtzite Crystal-Field Check (Delta_cr = 26 meV)")
+    print("\n[PART 3C] Exact Nonperturbative Wurtzite Crystal-Field Check (Delta_cr = 26 meV)")
     for R_A in [23.0, 38.0]:
         holes = lk_base.solve_holes(R_A)
         nb = lk_base.n_bessel
         L_names = ['S', 'P', 'D', 'F', 'G', 'H']
         states_ev = []
         for (F, par), (ev, vec, chans) in sorted(holes.items()):
-            if par != +1 or F > 3.5:
-                continue
+            if par != +1 or F > 3.5: continue
             L_min = min(L for L, _ in chans)
             F_str = f"{int(round(2 * F))}/2"
             for idx in range(min(8, len(ev))):
-                if ev[idx] - ev[0] > 0.90:
-                    break
+                if ev[idx] - ev[0] > 0.90: break
                 comps = {(L, J): vec[ci_i * nb:(ci_i + 1) * nb, idx] @ lk_base.R_bessel[L] for ci_i, (L, J) in enumerate(chans)}
                 states_ev.append(dict(F=F, Eh=float(ev[idx]), label=f"{idx + 1}{L_names[L_min]}{F_str}", comps=comps))
-        # Diagonalize M = 1/2 and M = 3/2 sectors for 1S3/2 splitting & 2S3/2-1D5/2 hybridization
         M_evals = {}
-        for M in [0.5, 1.5, 2.5]:
+        for M in [0.5, 1.5]:
             sub = [s for s in states_ev if s['F'] >= M - 1e-9]
             ns = len(sub)
             Hcf = np.diag([s['Eh'] for s in sub])
             for i in range(ns):
                 for j in range(i, ns):
-                    if abs(sub[i]['F'] - sub[j]['F']) > 2.0 + 1e-9:
-                        continue
+                    if abs(sub[i]['F'] - sub[j]['F']) > 2.0 + 1e-9: continue
                     val = (0.026 / 3.0) if i == j else 0.0
                     red_L2 = 0.0
                     for (Li, Ji), ri in sub[i]['comps'].items():
@@ -1324,116 +1594,184 @@ def main():
                                     red_L2 += ov * ((-1) ** int(round(Li + Jj + sub[i]['F'] + 2))) * math.sqrt((2*sub[i]['F']+1)*(2*sub[j]['F']+1)) * wigner_6j(Ji, sub[i]['F'], Li, sub[j]['F'], Jj, 2) * reduced_L2_bloch(Ji, Jj)
                     val -= 0.026 * math.sqrt(2.0 / 3.0) * ((-1) ** int(round(sub[i]['F'] - M))) * wigner_3j(sub[i]['F'], 2, sub[j]['F'], -M, 0, M) * red_L2
                     Hcf[i, j] += val
-                    if i != j:
-                        Hcf[j, i] += val
+                    if i != j: Hcf[j, i] += val
             ev_m, ec_m = linalg.eigh(Hcf)
             M_evals[M] = (ev_m, ec_m, sub)
-        # Extract 1S3/2 splitting (M=1.5 vs M=0.5) and 2S3/2-1D5/2 mixing at M=1.5
-        e_1s_32 = M_evals[1.5][0][0]
-        e_1s_12 = M_evals[0.5][0][0]
-        # Find state closest to 2S3/2 in M=1.5
+        e_1s_32, e_1s_12 = M_evals[1.5][0][0], M_evals[0.5][0][0]
         sub15 = M_evals[1.5][2]
         i2s = next(k for k, s in enumerate(sub15) if s['label'] == '2S3/2')
         i1d = next(k for k, s in enumerate(sub15) if s['label'] == '1D5/2')
-        # Eigenstate with largest 2S3/2 weight
         k_best = int(np.argmax(M_evals[1.5][1][i2s, :] ** 2))
-        w2s = float(M_evals[1.5][1][i2s, k_best] ** 2) * 100.0
-        w1d = float(M_evals[1.5][1][i1d, k_best] ** 2) * 100.0
+        w2s, w1d = float(M_evals[1.5][1][i2s, k_best] ** 2) * 100.0, float(M_evals[1.5][1][i1d, k_best] ** 2) * 100.0
         print(f"  R={R_A:4.1f} A: 1S3/2 A-B CF split = {(e_1s_12 - e_1s_32)*1000:.1f} meV | 2S3/2-1D5/2 (M=3/2) mixing: {w2s:.0f}% / {w1d:.0f}%")
         assert 14.0 < (e_1s_12 - e_1s_32) * 1000.0 < 17.5
 
+    print("\n[PART 3D] Exact Finite Valence Barrier (V_h = 3.5 eV) Inside Full CI (No Hand Shift)")
+    ctx = multiprocessing.get_context("spawn")
+    with ProcessPoolExecutor(max_workers=3, mp_context=ctx) as ex:
+        fut_vh = ex.submit(_ci_vh_audit_worker, 3.5)
+        # Launch Part 4A/4B R_j_grid chunks + Part 4A slope census + Part 4C models in parallel across the same 3-worker pool!
+        R_j_grid = np.array([46.0, 44.0, 42.0, 40.0, 38.0, 36.0, 34.0, 32.0, 30.0, 29.0])
+        fut_jg1 = ex.submit(_ci_j_grid_worker, [46.0, 44.0, 42.0, 40.0])
+        fut_jg2 = ex.submit(_ci_j_grid_worker, [38.0, 36.0, 34.0, 32.0, 30.0, 29.0])
+        fut_cens = [ex.submit(_ci_slope_census_worker, R) for R in [42.0, 38.0, 34.0, 31.0]]
+        h_models = [
+            ("Model A (NB96 static)", NB96_PARAMS, 'static', [28.0, 26.0, 24.0, 22.0, 20.5, 19.0]),
+            ("Model B (Haken-Resta)", NB96_PARAMS, 'haken_resta', [25.5, 23.5, 21.8, 20.2, 18.8, 17.5]),
+            ("Model C (WZ98 Set1)", dict(Eg=1.839, Delta=0.42, me=0.11, Ep=17.5, Ve=4.0, gamma1=2.52, gamma=0.83, eps=9.5), 'static', [26.5, 24.5, 22.5, 20.8, 19.3, 18.0]),
+            ("Model D (Colloid CB)", dict(Eg=1.839, Delta=0.42, me=0.12, Ep=20.0, Ve=3.8, gamma1=2.04, gamma=0.58, eps=9.5), 'static', [24.8, 22.8, 21.0, 19.5, 18.0, 16.8]),
+        ]
+        fut_hmod = [ex.submit(_ci_model_h_worker, m) for m in h_models]
+
+        E1_vh_h, pk_vh_h, E1_vh_j, d1d_vh_j = fut_vh.result()
+        jg_list = fut_jg1.result() + fut_jg2.result()
+        cens_results = [f.result() for f in fut_cens]
+        hmod_results = [f.result() for f in fut_hmod]
+
+    dp_vh = np.interp(Eh_raw, E1_vh_h, pk_vh_h)
+    sl_vh_h, _ = np.polyfit(Eh_raw - 1.839, dp_vh, 1)
+    rms_vh_h = float(np.sqrt(np.mean((dp_vh - dh_raw) ** 2))) * 1000.0
+    bias_vh_h = float(np.mean(dp_vh - dh_raw)) * 1000.0
+    print(f"  Exact V_h=3.5 eV CI next_pk_above_g vs raw (h) [N=11]: RMS={rms_vh_h:.1f} meV, bias={bias_vh_h:+.1f} meV, slope={sl_vh_h:.2f}")
+    assert bias_vh_h > 140.0
+
+    sl_vh_j, ic_vh_j = np.polyfit(E1_vh_j - 1.839, d1d_vh_j, 1)
+    print(f"  Exact V_h=3.5 eV CI diabatic |1D_so,1De> (f-wt) in (j): slope={sl_vh_j:.2f}, ic={ic_vh_j:+.3f} (still > 2.0 vs exp 1.49)")
+    assert sl_vh_j > 2.0
+
     # ------------------------------------------------------------------
-    # PART 4: CI EIGENVECTORS, 3S1/2 DARKENING, 4-MODEL ABLATION & RMS FIT
+    # PART 4A: REVIEWER POINT 2 — INDIVIDUAL SLOPES, VIRIAL LOWER BOUND & CI SLOPE CENSUS
     # ------------------------------------------------------------------
-    print("\n[PART 4A] Leading CI Eigenvectors & Oscillator-Strength Transfer (Model A)")
-    for R, tag, lo, hi in [
-        (39.0, "branch (j) E1=1.973", 0.85, 1.04),
-        (33.0, "branch (j) E1=2.029", 0.98, 1.17),
-        (23.0, "branch (h) E1=2.218", 0.78, 1.05),
-        (20.5, "branch (h) E1=2.306", 0.92, 1.20),
+    print("\n[PART 4A] Point 2 Resolution: Exact Slopes of NB96 (j) Candidates, Virial Bound & CI Eigenstate Census")
+    jg_by_R = {d['R']: d for d in jg_list}
+
+    track_labels = [
+        '2P3/2_2Pe', '2P5/2_2Pe', '2P1/2_2Pe', '4P3/2_2Pe', '4P5/2_2Pe', '3S3/2_2De', '3S3/2_3Se',
+        '2F9/2_1Fe', '1G9/2_1Ge', '1D7/2_2De', '7D5/2_1De', '9S3/2_1De', '5D5/2_1De', '5S1/2_2Se',
+    ]
+    print("  Individual unmixed (diagonal Coulomb) state slopes across E1 in [1.95, 2.07] eV:")
+    for lbl in track_labels:
+        tr = [jg_by_R[R]['diag_info'][lbl] for R in [44.0, 40.0, 36.0, 32.0, 30.0] if lbl in jg_by_R[R]['diag_info']]
+        if len(tr) < 4: continue
+        e1s, des = np.array([x[0] for x in tr]), np.array([x[1] for x in tr])
+        sl, ic = np.polyfit(e1s - 1.839, des, 1)
+        tag = " [NB96-(j)]" if lbl in track_labels[:7] else " [omitted/SO]"
+        print(f"    {lbl:11s}: slope={sl:5.2f}, ic={ic:+.3f}, <f_sp/f1>={np.mean([x[2] for x in tr]):4.2f}, SO={np.mean([x[3] for x in tr])*100:3.0f}%{tag}")
+        if lbl in ('4P3/2_2Pe', '4P5/2_2Pe', '2P1/2_2Pe'):
+            assert sl > 4.0
+
+    # Exact Hellmann-Feynman Virial Lower Bound at R = 36.0 A
+    R0, dR = 36.0, 0.2
+    e_lo = lk_base.solve_electrons(R0 - dR, max_Le=4, n_per_L=3)
+    e_0 = lk_base.solve_electrons(R0, max_Le=4, n_per_L=3)
+    e_hi = lk_base.solve_electrons(R0 + dR, max_Le=4, n_per_L=3)
+    h_lo, h_0, h_hi = lk_base.solve_holes(R0 - dR), lk_base.solve_holes(R0), lk_base.solve_holes(R0 + dR)
+    E1_lo = NB96_PARAMS['Eg'] + float(e_lo[0][0][0]) + float(h_lo[(1.5,+1)][0][0]) - 1.8*E2_OVER_4PIEPS0/(9.80*(R0-dR))
+    E1_0 = NB96_PARAMS['Eg'] + float(e_0[0][0][0]) + float(h_0[(1.5,+1)][0][0]) - 1.8*E2_OVER_4PIEPS0/(9.80*R0)
+    E1_hi = NB96_PARAMS['Eg'] + float(e_hi[0][0][0]) + float(h_hi[(1.5,+1)][0][0]) - 1.8*E2_OVER_4PIEPS0/(9.80*(R0+dR))
+    vir_1 = -R0 * (E1_hi - E1_lo) / (2.0 * dR)
+    eta_1de = -R0 * float(e_hi[2][0][0] - e_lo[2][0][0]) / (2.0 * dR * float(e_0[2][0][0]))
+    eta_2pe = -R0 * float(e_hi[1][0][1] - e_lo[1][0][1]) / (2.0 * dR * float(e_0[1][0][1]))
+    sl_min_nonso = (1.55 * (E1_0 - 1.839 + 0.99 + 0.06) - 0.06) / vir_1 - 1.0
+    sl_min_so = (1.45 * (E1_0 - 1.839 + 0.99 + 0.06 - 0.42) - 0.06) / vir_1 - 1.0
+    print(f"  Virial lower bound at R=36 A (E1={E1_0:.4f}, -R*dE1/dR={vir_1:.4f} eV, eta_1De={eta_1de:.3f}, eta_2Pe={eta_2pe:.3f}):")
+    print(f"    Non-SO (P_SO=0, eta>=1.55): slope >= {sl_min_nonso:.2f} | Pure SO (P_SO=1, eta>=1.45): slope >= {sl_min_so:.2f} (vs exp 1.49)")
+    assert sl_min_nonso > 4.4 and sl_min_so > 2.2
+
+    print("  Exhaustive slope census of ALL bright CI eigenstates (f_CI/f1 >= 0.08, dE in [0.82, 1.20] eV):")
+    for R, E1_0, sls in cens_results:
+        vals = [x[0] for x in sls]
+        print(f"    R={R:4.1f} A (E1={E1_0:.4f}, N={len(sls):2d}): min={min(vals):.2f} ({sls[0][3]}), p10={np.percentile(vals,10):.2f}, median={np.median(vals):.2f}, max={max(vals):.2f}")
+        assert np.median(vals) > 3.1
+
+    # ------------------------------------------------------------------
+    # PART 4B: REVIEWER POINT 1 — RETIRED CIRCULAR RULE VS DATA-INDEPENDENT (j) RULES & CONTROLS
+    # ------------------------------------------------------------------
+    print("\n[PART 4B] Point 1 Resolution: Retired Circular Rule Audit vs Strictly Data-Independent (j) Rules & Control Lines")
+    E1_j_arr = np.array([jg_by_R[R]['E1'] for R in R_j_grid])
+    all_pvals = [jg_by_R[R]['pvals'] for R in R_j_grid]
+    j_curves = {
+        'diab_1Dso_proj': [jg_by_R[R]['diab_1Dso_proj'] for R in R_j_grid],
+        'diab_1Dso_f': [jg_by_R[R]['diab_1Dso_f'] for R in R_j_grid],
+        'pk_max_1Dso': [jg_by_R[R]['pk_max_1Dso'] for R in R_j_grid],
+        'set_prev_all': [jg_by_R[R]['sets_val']['set_prev_all'] for R in R_j_grid],
+        'set_so_1de': [jg_by_R[R]['sets_val']['set_so_1de'] for R in R_j_grid],
+        'set_p_2pe': [jg_by_R[R]['sets_val']['set_p_2pe'] for R in R_j_grid],
+        'set_nb96_7': [jg_by_R[R]['sets_val']['set_nb96_7'] for R in R_j_grid],
+    }
+    sl_j_exp, ic_j_exp = np.polyfit(Ej_raw - 1.839, dj_raw, 1)
+
+    circ_rms = {}
+    for d_sh in [-0.15, -0.10, -0.05, 0.0, 0.05, 0.10, 0.15]:
+        t_line = (ic_j_exp + d_sh) + sl_j_exp * (E1_j_arr - 1.839)
+        picked = np.array([min([x for x in pv if abs(x - tl) < 0.16], key=lambda x: abs(x - tl))
+                           if any(abs(x - tl) < 0.16 for x in pv) else np.nan for pv, tl in zip(all_pvals, t_line)])
+        m = np.isfinite(picked)
+        dp = np.interp(Ej_raw, E1_j_arr[m], picked[m])
+        circ_rms[d_sh] = float(np.sqrt(np.mean((dp - (dj_raw + d_sh)) ** 2))) * 1000.0
+    print("  [RETIRED circular nearest-peak rule] RMS across shifted fake lines (meV): "
+          + ", ".join(f"{d*1000:+.0f}:{r:.1f}" for d, r in circ_rms.items()))
+    assert circ_rms[0.15] < circ_rms[0.0]
+
+    # Continuously track the -A'' peak seeded at R=44 A by the wavefunction-defined max-|1D_so,1De> peak (zero data peeking)
+    bX = np.full(len(R_j_grid), np.nan)
+    bX[1] = jg_by_R[44.0]['pk_max_1Dso']
+    cur = bX[1]
+    for i in range(2, len(R_j_grid)):
+        cands = [x for x in all_pvals[i] if -0.02 <= (x - cur) <= 0.14]
+        if not cands: break
+        cur = min(cands, key=lambda x: abs(x - (cur + 0.06)))
+        bX[i] = cur
+    cur = bX[1]
+    cands0 = [x for x in all_pvals[0] if -0.14 <= (x - cur) <= 0.02]
+    if cands0: bX[0] = min(cands0, key=lambda x: abs(x - (cur - 0.05)))
+    j_curves['continuous_Branch_X'] = bX
+
+    j_slopes = [0.0, 0.5, 1.0, round(float(sl_j_exp), 2), 2.0, 2.5, 3.0, 3.5, 4.0, 4.5]
+    j_stats = {}
+    for key, desc in [
+        ('set_nb96_7', "Fixed set: NB96 7 (j) candidates"),
+        ('set_prev_all', "Fixed set: Previous proposed (j) composite"),
+        ('set_p_2pe', "Fixed set: 4P3/2+4P5/2+2P1/2 -> 2Pe"),
+        ('set_so_1de', "Fixed set: Adiabatic 1D_so->1De labels"),
+        ('continuous_Branch_X', "Continuously tracked -A'' Branch X"),
+        ('diab_1Dso_f', "Diabatic |1D_so,1De> f-weighted centroid"),
+        ('pk_max_1Dso', "Data-indep max-|1D_so,1De> -A'' peak"),
     ]:
+        j_stats[key] = eval_control_lines(desc, E1_j_arr, j_curves[key], Ej_raw, dj_raw, j_slopes)
+    assert j_stats['pk_max_1Dso']['sh_rank'] == 1
+    assert j_stats['pk_max_1Dso']['best_sl'] >= 2.5
+    assert j_stats['set_prev_all']['sl_pred'] > 3.8
+
+    # ------------------------------------------------------------------
+    # PART 4C: 3S1/2_1Se DARKENING & BRANCH (h) DATA-INDEPENDENT AUDIT ACROSS MODELS A-D
+    # ------------------------------------------------------------------
+    print("\n[PART 4C] 3S1/2_1Se Darkening & Point 3 Audit of Branch (h) Across Models A-D (LK+CI)")
+    f_3s_track = [jg_by_R[R]['s3s_info'] for R in [44.0, 38.0, 32.0]]
+    for R in [28.0, 24.0, 20.5]:
         res = ci_base.solve_ci(R, E_cut_pair=1.55, max_Le=4, n_e_per_L=3, screening='static')
         E1, f1 = float(res['evals'][0]), float(res['f_ci'][0])
         dE, f_rel = res['evals'] - E1, res['f_ci'] / f1
-        idx0 = int(np.argmin(res['H_diag_only']))
-        E1_d, f1_d = float(res['H_diag_only'][idx0]), float(res['f_unmixed'][idx0])
-        print(f"  --- R={R:4.1f} A ({tag}, E1_CI={E1:.4f}, f1_CI/f1_sp={f1/f1_d:.3f}) ---")
-        cand = sorted([i for i in range(len(dE)) if lo <= dE[i] <= hi and f_rel[i] >= 0.18], key=lambda i: -f_rel[i])[:7]
-        for i in cand:
-            v = res['evecs'][:, i]
-            by_c, so_w = {}, 0.0
-            for k, b in enumerate(res['basis']):
-                w = float(v[k] ** 2)
-                if w >= 1e-4:
-                    by_c[b['short_label']] = by_c.get(b['short_label'], 0.0) + w
-                    so_w += w * b['hs']['so_wt']
-            dom_k = int(np.argmax(v ** 2))
-            f_sp_d = float(res['f_unmixed'][dom_k] / f1_d)
-            cs = ', '.join(f"{k}:{w*100:.1f}%" for k, w in sorted(by_c.items(), key=lambda kv: -kv[1])[:3])
-            print(f"    dE_CI={dE[i]:6.3f} | f_CI/f1={f_rel[i]:5.2f} (f_sp={f_sp_d:5.2f}) | SO={so_w*100:4.0f}% | {cs}")
-
-    print("\n[PART 4B] 3S1/2_1Se Darkening & Model A Ensemble -A'' Fit Across ALL 11 (h) & ALL 9 (j) Points")
-    E1_arr, pk_h_comp, pk_j_comp, pk_1S32_2Se, f_3s_track = [], [], [], [], []
-    for R in [44.0, 41.0, 38.0, 35.0, 32.5, 30.0, 27.5, 25.5, 23.5, 21.8, 20.2, 19.0]:
-        res = ci_base.solve_ci(R, E_cut_pair=1.45, max_Le=4, n_e_per_L=3, screening='static')
-        sim = simulate_ensemble_spectrum(lk_base, res, grid)
-        E1, f1 = sim['E1'], float(res['f_ci'][0])
-        E1_arr.append(E1)
-        dE, f_rel = res['evals'] - E1, res['f_ci'] / f1
-        # Track 3S1/2_1Se darkening
-        w3s = [sum(float(res['evecs'][k, i]**2) for k, b in enumerate(res['basis']) if b['short_label'] == '3S1/2_1Se') for i in range(len(dE))]
+        w3s = [sum(float(res['evecs'][k, i] ** 2) for k, b in enumerate(res['basis']) if b['short_label'] == '3S1/2_1Se') for i in range(len(dE))]
         i3s = int(np.argmax(w3s))
-        f_3s_track.append((R, E1, float(dE[i3s]), float(f_rel[i3s])))
-        # Track 1S3/2_2Se centroid
-        w2se = np.array([sum(float(res['evecs'][k, i]**2) for k, b in enumerate(res['basis']) if b['short_label'] == '1S3/2_2Se') for i in range(len(dE))])
-        pk_1S32_2Se.append(float(np.sum(w2se * dE) / max(np.sum(w2se), 1e-12)))
-        pks_d2, _ = signal.find_peaks(sim['neg_d2_ens'], height=0.012*np.max(sim['neg_d2_ens']), prominence=0.006*np.max(sim['neg_d2_ens']))
-        pvals = [float(grid[p]) for p in pks_d2]
-        g_ref = 0.295 + 1.38 * (E1 - 1.839) if E1 > 2.04 else 0.44
-        h_ref, j_ref = 0.324 + 1.466 * (E1 - 1.839), 0.752 + 1.489 * (E1 - 1.839)
-        hc = [x for x in pvals if x > g_ref + 0.05 and abs(x - h_ref) < 0.18]
-        jc = [x for x in pvals if abs(x - j_ref) < 0.16]
-        pk_h_comp.append(min(hc, key=lambda x: abs(x - h_ref)) if hc else np.nan)
-        pk_j_comp.append(min(jc, key=lambda x: abs(x - j_ref)) if jc else np.nan)
+        f_3s_track.append((R, round(E1, 3), round(float(dE[i3s]), 3), round(float(f_rel[i3s]), 2)))
+    print("  3S1/2_1Se darkening (R, E1, dE, f/f1):", f_3s_track)
+    assert f_3s_track[0][3] > 0.50 and f_3s_track[-1][3] < 0.03
 
-    print("  3S1/2_1Se darkening trajectory (R, E1, dE, f/f1):",
-          [(R, round(E1, 3), round(d, 3), round(f, 2)) for R, E1, d, f in f_3s_track if R in (44.0, 38.0, 32.5, 27.5, 23.5, 20.2)])
-    assert f_3s_track[0][3] > 0.50 and f_3s_track[-3][3] < 0.03  # verifies >20-30x darkening!
-
-    E1_arr, pk_h_comp, pk_j_comp, pk_1S32_2Se = map(np.array, (E1_arr, pk_h_comp, pk_j_comp, pk_1S32_2Se))
-    for br, curve, lbl in [
-        ('j', pk_j_comp, "Model A ensemble -A'' composite (j)"),
-        ('h', pk_1S32_2Se, "Model A 1S3/2_2Se state"),
-        ('h', pk_h_comp, "Model A above-(g) multiplet (V_h=inf)"),
-        ('h', pk_h_comp - 0.035, "Above-(g) multiplet w/ V_h~4eV (-35meV)"),
-    ]:
-        pts = NB96_DATA[br]
-        m = ~np.isnan(curve)
-        Ee, de = np.array([p[0] for p in pts]), np.array([p[1] for p in pts])
-        dp = np.interp(Ee, E1_arr[m], curve[m])
-        diff = dp - de
-        sl_p, _ = np.polyfit(Ee - 1.839, dp, 1)
-        print(f"  {lbl:40s} vs ({br}) [N={len(pts):2d}]: RMS={np.sqrt(np.mean(diff**2))*1000:5.1f} meV, "
-              f"bias={np.mean(diff)*1000:+5.1f} meV, slope={sl_p:.2f}")
-
-    print("\n[PART 4C] 4-Model Parameter Ablation (A: NB96 static, B: Haken-Resta, C: WZ98 Set1, D: Colloidal CB)")
-    abl_models = [
-        ("Model A (NB96 static)", NB96_PARAMS, 'static', [(39.7, 1.97), (32.2, 2.04), (25.7, 2.15), (21.2, 2.28)]),
-        ("Model B (Haken-Resta)", NB96_PARAMS, 'haken_resta', [(36.2, 1.97), (29.5, 2.04), (23.6, 2.15), (19.5, 2.28)]),
-        ("Model C (WZ98 Set1)", dict(Eg=1.839, Delta=0.42, me=0.11, Ep=17.5, Ve=4.0, gamma1=2.52, gamma=0.83, eps=9.5), 'static', [(38.0, 1.97), (30.7, 2.04), (24.4, 2.15), (20.1, 2.28)]),
-        ("Model D (Colloid CB)", dict(Eg=1.839, Delta=0.42, me=0.12, Ep=20.0, Ve=3.8, gamma1=2.04, gamma=0.58, eps=9.5), 'static', [(35.5, 1.97), (28.7, 2.04), (22.8, 2.15), (18.7, 2.28)]),
-    ]
-    for mname, mpar, scr, rlist in abl_models:
-        lk_m = lk_base if mpar is NB96_PARAMS else FastLK6Kane(mpar, n_bessel=22, max_F=5.5, n_quad=96)
-        ci_m = ci_base if mpar is NB96_PARAMS else ExcitonCISolver(lk_m, max_k=4)
-        pks_summary = []
-        for R_m, E_tgt in rlist:
-            rm = ci_m.solve_ci(R_m, E_cut_pair=1.42, max_Le=4, n_e_per_L=3, screening=scr)
-            sm = simulate_ensemble_spectrum(lk_m, rm, grid)
-            pd2, _ = signal.find_peaks(sm['neg_d2_ens'], height=0.015*np.max(sm['neg_d2_ens']), prominence=0.008*np.max(sm['neg_d2_ens']))
-            hi_pks = [round(float(grid[p]), 3) for p in pd2 if 0.65 <= grid[p] <= 1.22]
-            pks_summary.append(f"E1={sm['E1']:.3f}->pks{hi_pks}")
-        print(f"  {mname:22s}: {' | '.join(pks_summary)}")
+    h_slopes = [0.5, 1.0, 1.47, 2.0, 2.5, 3.0]
+    for mname, E1s, g_pks, h_pks, c_1s2s, max_sep_1s_g, n_1s_resolved_sharp in hmod_results:
+        mh = np.isfinite(h_pks)
+        dp_h = np.interp(Eh_raw, E1s[mh], h_pks[mh])
+        dp_1s = np.interp(Eh_raw, E1s, c_1s2s)
+        rms_h = float(np.sqrt(np.mean((dp_h - dh_raw) ** 2))) * 1000.0
+        bias_h = float(np.mean(dp_h - dh_raw)) * 1000.0
+        rms_1s = float(np.sqrt(np.mean((dp_1s - dh_raw) ** 2))) * 1000.0
+        bias_1s = float(np.mean(dp_1s - dh_raw)) * 1000.0
+        print(f"  {mname:22s}: max(1S2Se - pk_g)={max_sep_1s_g:+5.1f} meV (sharp 2-pk resolved={n_1s_resolved_sharp}/6) | "
+              f"1S2Se cent: RMS={rms_1s:5.1f} (bias {bias_1s:+5.1f}) | next_pk_above_g: RMS={rms_h:5.1f} (bias {bias_h:+6.1f} meV)")
+        assert max_sep_1s_g < 32.0 and n_1s_resolved_sharp == 0 and rms_h > 110.0
+        if "Model A" in mname:
+            eval_control_lines("Model A next_pk_above_g vs raw (h)", E1s, h_pks, Eh_raw, dh_raw, h_slopes)
 
     # ------------------------------------------------------------------
     # PART 5: INDEPENDENT ATOMISTIC WURTZITE TIGHT-BINDING CROSS-CHECK
@@ -1481,7 +1819,8 @@ def main():
     eg_A = linalg.eigvalsh(H_bulk_wz(0.5 * b3))
     Eg_b, CF_b, SO_b = eg_G[16] - eg_G[15], eg_G[15] - eg_G[13], eg_G[15] - eg_G[11]
     print(f"  Bulk WZ sp3d5s*: Eg={Eg_b:.4f} eV, CF={CF_b*1000:.1f} meV, SO={SO_b*1000:.1f} meV | "
-          f"Valleys above CBM: Gamma3c={eg_G[18]-eg_G[16]:.3f}, A_c={eg_A[16]-eg_G[16]:.3f}, M_c={eg_M[16]-eg_G[16]:.3f} eV")
+          f"Valleys above CBM: Gamma3c={eg_G[18]-eg_G[16]:.3f}, A_c={eg_A[16]-eg_G[16]:.3f}, M_c={eg_M[16]-eg_G[16]:.3f} eV | "
+          f"Folded Gamma6v={eg_G[9]-eg_G[15]:.3f} eV")
     assert abs(Eg_b - 1.8324) < 0.002 and (eg_A[16] - eg_G[16]) > 1.30
 
     print("\n[PART 5B] Exact 20-Band sp3d5s* vs 10-Band sp3s* Equivalence Check on D = 24.0 A")
@@ -1494,35 +1833,78 @@ def main():
     print(f"  D=24.0 A (N={len(c24)} atoms): max|E(20-band) - E(10-band)| = {max_d_20_10:.3f} meV (20 band-edge states)")
     assert max_d_20_10 < 0.25
 
-    print("\n[PART 5C] Kramers-Complete Exact Atomistic Wurtzite sp3s*+SO+CF QD Spectra (D = 28, 32, 38, 44 A)")
+    print("\n[PART 5C] Kramers-Complete Atomistic Wurtzite TB Spectra (D = 44, 40, 38, 35, 32, 28 A)")
+    # Ordered largest-first for optimal 3-worker load balancing (~95s quiet wall-clock)
     tb_cfgs = [
-        (44.0, [(-0.34, 88), (-0.74, 98)], [(2.38, 48), (2.90, 42)], (-0.88, 0.0), (1.85, 3.20)),
-        (38.0, [(-0.42, 82), (-0.84, 88)], [(2.48, 42), (3.06, 38)], (-1.03, 0.0), (1.85, 3.40)),
-        (32.0, [(-0.52, 74), (-1.02, 80)], [(2.60, 36), (3.25, 34)], (-1.22, 0.0), (1.90, 3.60)),
-        (28.0, [(-0.62, 64), (-1.18, 70)], [(2.70, 30), (3.45, 28)], (-1.38, 0.0), (1.90, 3.80)),
+        (44.0, [(-0.34, 88), (-0.74, 98)], [(2.58, 66)], (-0.88, 0.0), (1.85, 3.20)),
+        (40.0, [(-0.38, 84), (-0.78, 92)], [(2.62, 62)], (-0.94, 0.0), (1.85, 3.30)),
+        (38.0, [(-0.42, 82), (-0.84, 88)], [(2.68, 62)], (-1.03, 0.0), (1.85, 3.40)),
+        (35.0, [(-0.47, 78), (-0.93, 84), (-1.28, 70)], [(2.76, 62)], (-1.40, 0.0), (1.88, 3.50)),
+        (32.0, [(-0.52, 74), (-1.02, 80)], [(2.84, 58)], (-1.22, 0.0), (1.90, 3.60)),
+        (28.0, [(-0.62, 64), (-1.18, 70)], [(2.95, 54)], (-1.38, 0.0), (1.90, 3.80)),
     ]
     ctx = multiprocessing.get_context("spawn")
     with ProcessPoolExecutor(max_workers=3, mp_context=ctx) as ex:
         tb_results = list(ex.map(run_tb10_dot_worker, tb_cfgs))
 
-    for res in tb_results:
-        sh_s = ', '.join(f"{k}:+{v:.3f}" for k, v in res['centroids'].items())
-        print(f"\n  D={res['D']:4.1f} A (N={res['N']:4d} atoms, {res['nv']}V+{res['nc']}C exact states, Kramers err={res['kerr']:.1e}, {res['dt']:.1f}s):")
-        print(f"    E1_TB={res['E1']:.4f} eV (J11={res['J11']:.1f} meV) | Cond centroids: {sh_s}")
-        d2se_1de = res['centroids'].get('2Se', 0.0) - res['centroids'].get('1De', 0.0)
-        print(f"    Atomistic splitting E(2Se) - E(1De) = +{d2se_1de*1000:.1f} meV | Uniform(32meV) -A'' pks={res['uni_pks']}")
-        assert d2se_1de > 0.10  # verifies 2Se sits >100 meV above 1De in atomistic wurtzite CdSe!
-        for pk in res['peaks']:
-            cs_s = ', '.join(f"{k}:{v*100:.0f}%" for k, v in pk['top_cs'])
-            print(f"    [{pk['tag']}] dE={pk['dE']:6.3f} | -A''/a={pk['d2_rel']:5.2f} | F/F1={pk['f_win']:4.2f} | "
-                  f"SO={pk['so']*100:4.0f}% | <Eh>={pk['h_depth']:.2f} | e: {cs_s}")
-        if abs(res['D'] - 44.0) < 0.1:
-            jf, jcs = res['j_win_info']
-            print(f"    [(j) window 1.102+-0.045 eV]: F/F1={jf:4.2f} | e: {', '.join(f'{k}:{v*100:.0f}%' for k, v in jcs)}")
+    tb_by_D = {r['D']: r for r in tb_results}
+    n_pro_h = n_uni_h = 0
+    E1_tb_h, g_tb_h, h_tb_h, h_tb_sh = [], [], [], []
 
-    print(f"\n{'='*94}")
+    for r in tb_results:
+        d2se = (r['centroids'].get('2Se', 0.0) - r['centroids'].get('1De', 0.0)) * 1000.0
+        gp = f"{r['g_pro']['dE']:.3f}({r['g_pro']['by_cs'].get('1De',0)*100:.0f}%)" if r['g_pro'] else "NONE"
+        hp = f"{r['h_pro']['dE']:.3f}({r['h_pro']['by_cs'].get('2Se',0)*100:.0f}%,F={r['h_pro']['f_win']:.2f},<Eh>={r['h_pro']['h_depth']:.2f})" if r['h_pro'] else "NONE"
+        hu = f"{r['h_uni']['dE']:.3f}({r['h_uni']['by_cs'].get('2Se',0)*100:.0f}%)" if r['h_uni'] else "NONE"
+        p2u = f"{r['p2_uni']['dE']:.3f}({r['p2_uni']['by_cs'].get('2Pe',0)*100:.0f}%)" if r['p2_uni'] else "NONE"
+        print(f"  D={r['D']:4.1f} A (N={r['N']:4d}, {r['nv']}V+{r['nc']}C, kerr={r['kerr']:.1e}, {r['dt']:.1f}s): "
+              f"E1={r['E1']:.4f}, 2Se-1De=+{d2se:.1f}meV | 1S3/2->2Se={r['e_2se_top4']:.3f}(F={r['f_2se_top4']:.2f}) | "
+              f"PRO: g={gp}, h={hp} | UNI: h={hu}, 2Pe={p2u}")
+        assert d2se > 100.0
+        if r['D'] <= 40.1:
+            assert r['e_2se_top4'] < r['g_pro']['dE'] - 0.03  # 1S3/2->2Se sits strictly BELOW (g) in TB!
+            if r['h_pro'] is not None:
+                n_pro_h += 1
+                E1_tb_h.append(r['E1'])
+                g_tb_h.append(r['g_pro']['dE'])
+                h_tb_h.append(r['h_pro']['dE'])
+                h_tb_sh.append(r['e_2se_sh'])
+            if r['h_uni'] is not None:
+                n_uni_h += 1
+
+    print(f"\n  [TB (h) Visibility & Deep-Valence Audit]")
+    print(f"    Prolate ensemble (c/a=1.15) resolves 2Se (h) peak in {n_pro_h}/5 dots (D=40..28 A) vs uniform(32meV) {n_uni_h}/5 dots!")
+    assert n_pro_h == 5 and n_uni_h <= 3  # directly proves Wang & Zunger's shape-averaging visibility mechanism!
+    r35 = tb_by_D[35.0]
+    print(f"    Deep valence (Eh >= 0.70 eV, down to {r35['v_depth_max']:.3f} eV) -> 1Se at D=35 A: F/F1 = {r35['f_deep_1s']:.4f} (negligible)")
+    assert r35['f_deep_1s'] < 0.02
+    r28 = tb_by_D[28.0]
+    print(f"    Upper cutoff at D=28 A (E1={r28['E1']:.4f}): 2Se peak at E_abs={r28['E1'] + r28['h_pro']['dE']:.3f} eV (enters ~3.5 eV Xe-lamp artifact)")
+    assert r28['E1'] + r28['h_pro']['dE'] > 3.50
+
+    # TB (h) data-independent control-line tests (vs raw NB96, WZ98-corr, and differential (h)-(g))
+    print("\n  [TB Data-Independent 2S3/2->2Se (h) Control-Line Audit (D=40..28 A)]")
+    E1_tb_h, g_tb_h, h_tb_h, h_tb_sh = map(np.array, (E1_tb_h, g_tb_h, h_tb_h, h_tb_sh))
+    st_tb_raw = eval_control_lines("TB prolate 2Se peak vs RAW NB96 (h)", E1_tb_h, h_tb_h, Eh_raw, dh_raw, h_slopes)
+    st_tb_wz = eval_control_lines("TB prolate 2Se peak vs WZ98-corr (h)", E1_tb_h, h_tb_h, Eh_wz, dh_wz, [0.5, 1.0, 1.57, 2.0, 2.5, 3.0])
+    st_tb_sh = eval_control_lines("TB shallow 2Se cent vs WZ98-corr (h)", E1_tb_h, h_tb_sh, Eh_wz, dh_wz, [0.5, 1.0, 1.57, 2.0, 2.5, 3.0])
+    dg_at_h = 0.275 + 1.339 * (Eh_raw - 1.839)
+    eval_control_lines("TB differential (h)-(g) vs exp (h)-(g)", E1_tb_h, h_tb_h - g_tb_h, Eh_raw, dh_raw - dg_at_h, [0.0, 0.13, 0.5, 1.0, 1.5])
+    assert st_tb_raw['bias'] > 50.0   # honestly verifies systematic upward offset vs raw NB96 (h)
+    assert st_tb_wz['rms'] < 55.0     # verifies WZ98 E_gap transform reduces residual substantially
+
+    # TB (j)-window 2Pe slope check across D = 44 -> 40 A
+    r44, r40 = tb_by_D[44.0], tb_by_D[40.0]
+    sl_2pe_uni = (r40['p2_uni']['dE'] - r44['p2_uni']['dE']) / (r40['E1'] - r44['E1'])
+    sl_2pe_cent = (r40['shell_cent']['2Pe'] - r44['shell_cent']['2Pe']) / (r40['E1'] - r44['E1'])
+    print(f"\n  [TB (j)-Window Slope Audit (D=44 -> 40 A, E1={r44['E1']:.4f} -> {r40['E1']:.4f} eV)]")
+    print(f"    Uniform 2Pe peak: {r44['p2_uni']['dE']:.3f} -> {r40['p2_uni']['dE']:.3f} eV (slope={sl_2pe_uni:.2f}; 2Pe centroid slope={sl_2pe_cent:.2f} vs exp 1.49)")
+    print(f"    Prolate 2Pe peak at D=44 A: {'NONE (unresolved)' if r44['p2_pro'] is None else r44['p2_pro']['dE']}")
+    assert sl_2pe_cent > 2.4 and r44['p2_pro'] is None
+
+    print(f"\n{'='*96}")
     print(f"ALL VERIFICATION CHECKS & ASSERTIONS PASSED in {time.time() - t_start:.2f}s (exit 0)")
-    print(f"{'='*94}")
+    print(f"{'='*96}")
 
 
 if __name__ == '__main__':

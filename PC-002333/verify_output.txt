@@ -1,4 +1,4 @@
-PC-002333 Verification Suite — Exact Analytical Bounds + Multi-Seed Dual-Start Ewald VMC/DMC
+PC-002333 Verification Suite (Round 3) — Pure-NumPy Analytic/VMC/DMC + Production Audit
 CPU count available: 256
 ==============================================================================
 MODULE 1: Two-Body Bound-State Threshold C_{h,2}(theta) and Dimer Energies
@@ -22,12 +22,13 @@ Dimer ground-state energy E_2 and per-particle energy E_2/2 at C_h = 0.33 r_0 (r
   theta = 1.20: E_2 = -4.435607e-02 E_0,  E_2/2 = -2.217804e-02 E_0
 
 ==============================================================================
-MODULE 2: Analytic Inter-Stripe Interaction Theorems
+MODULE 2: Exact Hartree Identities (Variational Upper Bound),
+          Conditional 1D-Line Lower Bound, & Heuristic Luttinger vdW Estimate
 ==============================================================================
-Longitudinal Fourier Positivity Theorem V_tilde(k_x, b) > 0 verified vs scipy.quad:
+[Proposition 1] Longitudinal Fourier Positivity V_tilde(k_x, b) > 0 vs scipy.quad:
   Max relative error across 32 (theta, b, k_x) test points: 1.47e-11
 
-Exact staggered periodic-chain repulsion threshold (b/a)_c(theta) (dipolar part > 0 for all b/a > (b/a)_c):
+[Corollary 1b] Staggered periodic-chain threshold (b/a)_c(theta) (positive above, NEGATIVE below):
   theta=0.70 rad: (b/a)_c = 0.25720  |  |m=1|/m=0 at b/a=23.4: 4.49e-61
   theta=0.90 rad: (b/a)_c = 0.50655  |  |m=1|/m=0 at b/a=23.4: 9.99e-61
   theta=1.08 rad: (b/a)_c = 0.70140  |  |m=1|/m=0 at b/a=23.4: 2.20e-60
@@ -35,31 +36,38 @@ Exact staggered periodic-chain repulsion threshold (b/a)_c(theta) (dipolar part 
   theta=1.20 rad: (b/a)_c = 0.84463  |  |m=1|/m=0 at b/a=23.4: 4.15e-60
   theta=1.30 rad: (b/a)_c = 0.98837  |  |m=1|/m=0 at b/a=23.4: 8.13e-60
   theta=1.45 rad: (b/a)_c = 1.32055  |  |m=1|/m=0 at b/a=23.4: 4.25e-59
+  Check attractive staggered regime at theta=1.08, b/a=0.50 < (b/a)_c: F_stag = -0.22357 (< 0)
 
-Exact Luttinger-liquid van der Waals integral I_vdW(theta) = 2/3 + (2/5) sin^4(theta):
+[Proposition 2] Conditional rigid-1D-line correlation lower bound audit (does NOT decide 2D continuum):
+  2-wire Fourier identity rel err: 6.09e-09 | e_12=+0.028384 >= op-LB=+0.023807
+  Fourier inversion (1/Lx)sum_k V_tilde(k,b) vs V(0,b): diff=1.38e-03 (finite-Lx tail O(Lx^-3))
+  Conditional infinite-array 1D-line threshold (S_max=2, theta=1.08, nu=3.0): d > 1.10 r_0
+
+[Heuristic Estimate] Exact Luttinger-liquid vdW integral I_vdW(theta) = 2/3 + (2/5) sin^4(theta):
   theta=0.80: quad = 0.772591832336, exact = 0.772591832337 (diff=1.22e-12)
   theta=1.08: quad = 0.908686650030, exact = 0.908686650031 (diff=1.37e-12)
   theta=1.12: quad = 0.929223842034, exact = 0.929223842035 (diff=1.26e-12)
   theta=1.20: quad = 0.968520358946, exact = 0.968520358947 (diff=9.82e-13)
   theta=1.40: quad = 1.043889428726, exact = 1.043889428726 (diff=2.71e-13)
 
-Hartree (+c_H/d^2) vs Luttinger vdW (-c_vdW/d^6) at theta=1.08, nu=2.0 (c_H = 1.461691):
+Product-state Hartree upper bound (+c_H/d^2) vs heuristic Luttinger vdW (-c_vdW/d^6) at theta=1.08, nu=2.0 (c_H=1.461691):
   K= 2.0: c_vdW=  0.00949, |vdW|=H at d_x=0.28 r_0, |vdW|/H at d=11.70: 3.465e-07
   K= 5.0: c_vdW=  0.14829, |vdW|=H at d_x=0.56 r_0, |vdW|/H at d=11.70: 5.414e-06
   K=10.0: c_vdW=  1.18629, |vdW|=H at d_x=0.95 r_0, |vdW|/H at d=11.70: 4.331e-05
   K=20.0: c_vdW=  9.49035, |vdW|=H at d_x=1.60 r_0, |vdW|/H at d=11.70: 3.465e-04
 
-Finite-width Hartree expansion (theta=1.08, nu=2.0, sigma_y=3.60 r_0):
-  d=12.0: leading c_H/d^2 = +0.01015 E_0,  with O(d^-4) width corr = +0.01376 E_0
-  d=16.0: leading c_H/d^2 = +0.00571 E_0,  with O(d^-4) width corr = +0.00685 E_0
-  d=20.0: leading c_H/d^2 = +0.00365 E_0,  with O(d^-4) width corr = +0.00412 E_0
-  d=24.0: leading c_H/d^2 = +0.00254 E_0,  with O(d^-4) width corr = +0.00276 E_0
-  d=30.0: leading c_H/d^2 = +0.00162 E_0,  with O(d^-4) width corr = +0.00172 E_0
+Product-state Hartree upper bound (+c_H/d^2) vs heuristic Luttinger vdW (-c_vdW/d^6) at theta=1.08, nu=3.0 (c_H=2.192537):
+  K= 2.0: c_vdW=  0.00422, |vdW|=H at d_x=0.21 r_0, |vdW|/H at d=11.70: 1.027e-07
+  K= 5.0: c_vdW=  0.06591, |vdW|=H at d_x=0.42 r_0, |vdW|/H at d=11.70: 1.604e-06
+  K=10.0: c_vdW=  0.52724, |vdW|=H at d_x=0.70 r_0, |vdW|/H at d=11.70: 1.283e-05
+  K=20.0: c_vdW=  4.21793, |vdW|=H at d_x=1.18 r_0, |vdW|/H at d=11.70: 1.027e-04
 
-Finite-width Hartree expansion (theta=1.12, nu=2.5, sigma_y=1.85 r_0):
-  d= 8.0: leading c_H/d^2 = +0.02439 E_0,  with O(d^-4) width corr = +0.02954 E_0
-  d=12.0: leading c_H/d^2 = +0.01084 E_0,  with O(d^-4) width corr = +0.01186 E_0
-  d=16.0: leading c_H/d^2 = +0.00610 E_0,  with O(d^-4) width corr = +0.00642 E_0
+Finite-width Hartree variational upper bound Delta e_H (theta=1.08, nu=3.0, sigma_y=4.08 r_0):
+  d=12.0: leading c_H/d^2 = +0.01523 E_0,  with O(d^-4) width corr = +0.02217 E_0
+  d=16.0: leading c_H/d^2 = +0.00856 E_0,  with O(d^-4) width corr = +0.01076 E_0
+  d=20.0: leading c_H/d^2 = +0.00548 E_0,  with O(d^-4) width corr = +0.00638 E_0
+  d=24.0: leading c_H/d^2 = +0.00381 E_0,  with O(d^-4) width corr = +0.00424 E_0
+  d=30.0: leading c_H/d^2 = +0.00244 E_0,  with O(d^-4) width corr = +0.00261 E_0
 
 ==============================================================================
 MODULE 3: Ewald Kernel, Jastrow Variance Audit, FD Check, 1D Mathieu Benchmark
@@ -67,6 +75,7 @@ MODULE 3: Ewald Kernel, Jastrow Variance Audit, FD Check, 1D Mathieu Benchmark
 2D Ewald alpha-independence (alpha=0.25,0.45,0.70): spread = 1.91e-17
 2D (Ly=100) - 1D kernel diff: +2.443564e-05 vs exact Hartree tail +2.436152e-05
 2D Ewald bilinear-table interpolation error (Lx=6, Ly=24): 1.13e-06
+1D self-image check: Lx=8: -0.003131 (exact -0.003131) | Lx=12: -0.000928 (exact -0.000928)
 2-body local-energy spike audit (phi=90 deg): old Rm=1.7 max|e_2b|=4.804 -> Rm=2.8: 0.835 (5.8x) -> Rm=3.5: 0.355 (13.5x)
 N=6 FD audit of eval_ewald (with kappa_y & eta_s): max|grad err| = 1.80e-10, |E_L/N err| = 5.13e-06
 
@@ -74,18 +83,8 @@ N=6 FD audit of eval_ewald (with kappa_y & eta_s): max|grad err| = 1.80e-10, |E_
   eps=0.25: exact f_perp=0.6949 (Leggett=0.6949, n1(d/2)=0.8373) | DMC f_Leg=0.7227, ZKC f_perp=1.1806
   eps=1.00: exact f_perp=0.0689 (Leggett=0.0689, n1(d/2)=0.3142) | DMC f_Leg=0.0636, ZKC f_perp=0.1409
 
-Precomputed 16 unique Jastrow tables and 37 Ewald/1D image tables in 12.4s
-Executing 135 deterministic VMC/DMC jobs across 10 forked CoW workers...
-  progress: 25/135 jobs done (49.0s)
-  progress: 50/135 jobs done (75.8s)
-  progress: 75/135 jobs done (106.4s)
-  progress: 100/135 jobs done (134.8s)
-  progress: 125/135 jobs done (154.7s)
-  progress: 135/135 jobs done (157.6s)
-QMC pool completed in 157.6s
-
 ==============================================================================
-MODULE 4: Rigorous Pure VMC Rayleigh-Ritz Upper Bounds (Isolated 1D Stripe, N=24)
+MODULE 4: Live Pure-NumPy VMC Upper Bounds & DMC Cross-Checks (15.6s)
 ==============================================================================
   VMC Ch=0.33 th=1.06 (nu=1.4): e_VMC = -0.01069 +/- 0.00201 E_0  (y_rms=2.43 r_0)
   VMC Ch=0.33 th=1.08 (nu=1.5): e_VMC = -0.03407 +/- 0.00207 E_0  (y_rms=2.11 r_0)
@@ -95,76 +94,134 @@ MODULE 4: Rigorous Pure VMC Rayleigh-Ritz Upper Bounds (Isolated 1D Stripe, N=24
   VMC Ch=0.29 th=1.06 (nu=1.6): e_VMC = -0.08995 +/- 0.00773 E_0  (y_rms=1.68 r_0)
   At theta=1.08, Ch=0.33: |e_1str^VMC| / |E_2/2| = 8.5e+04 (> 10^4x deeper than dimer)
 
-==============================================================================
-MODULE 5: Matched-dt Multi-Seed Ewald-DMC — Array vs Isolated Stripe vs 2D Bulk
-==============================================================================
-(a) Periodic array e(d) vs isolated stripe d=inf at theta=1.08, Ch=0.33, nu=2.0 (N=16, Lx=8.0, matched dt=0.0025):
-  d= 6.0 (n=4): e=-0.04949+/-0.00170 (SD=0.00339) | e(d)-e_iso=+0.01885+/-0.00186 (+10.1sig) | Hartree=+0.09492
-  d= 8.0 (n=4): e=-0.05979+/-0.00097 (SD=0.00194) | e(d)-e_iso=+0.00855+/-0.00124 (+6.9sig) | Hartree=+0.04002
-  d=12.0 (n=4): e=-0.06155+/-0.00176 (SD=0.00352) | e(d)-e_iso=+0.00679+/-0.00192 (+3.5sig) | Hartree=+0.01355
-  d=16.0 (n=4): e=-0.06455+/-0.00158 (SD=0.00316) | e(d)-e_iso=+0.00379+/-0.00176 (+2.2sig) | Hartree=+0.00678
-  d=20.0 (n=4): e=-0.06270+/-0.00237 (SD=0.00473) | e(d)-e_iso=+0.00564+/-0.00249 (+2.3sig) | Hartree=+0.00409
-  d=24.0 (n=4): e=-0.06440+/-0.00205 (SD=0.00410) | e(d)-e_iso=+0.00394+/-0.00219 (+1.8sig) | Hartree=+0.00275
-  d= inf (n=4): e=-0.06834+/-0.00078 (SD=0.00155, y_rms=3.49 r_0)
-  d= inf (kap=0.04, n=2): e=-0.06809+/-0.00236 (y_rms=3.25 r_0) [guiding-envelope check]
-
-  Matched dt=0.0010 time-step convergence check (n=2 seeds each):
-    DT001 d=24.0: e=-0.06125+/-0.00011 (SD=0.00016)
-    DT001 d= inf: e=-0.06723+/-0.00098 (SD=0.00138)
-
-  Fixed-Lx=8.0 isolated-stripe linear-density scan (theta=1.08, Ch=0.33, dt=0.0025):
-    N=12 (nu=1.5): e=-0.06317+/-0.00356 (SD=0.00504, y_rms=3.26 r_0)
-    N=16 (nu=2.0): e=-0.06834+/-0.00078 (SD=0.00155, y_rms=3.49 r_0)
-    N=20 (nu=2.5): e=-0.06777+/-0.00065 (SD=0.00092, y_rms=3.66 r_0)
-    N=24 (nu=3.0): e=-0.07209+/-0.00271 (SD=0.00383, y_rms=3.92 r_0)
-
-(b) Matched-dt array e(d) vs isolated stripe at theta=1.12, Ch=0.33, nu=2.5 (N=16, Lx=6.4, dt=0.0010, n=3-4 seeds):
-  d= 6.0 (n=3): e=-0.24635+/-0.00690 (SD=0.01194) | e(d)-e_iso=+0.01672+/-0.00966 (+1.7sig) | Hartree=+0.06310
-  d=12.0 (n=3): e=-0.24988+/-0.00640 (SD=0.01108) | e(d)-e_iso=+0.01319+/-0.00931 (+1.4sig) | Hartree=+0.01208
-  d=16.0 (n=3): e=-0.25242+/-0.00805 (SD=0.01394) | e(d)-e_iso=+0.01065+/-0.01052 (+1.0sig) | Hartree=+0.00649
-  d= inf (n=4): e=-0.26307+/-0.00677 (SD=0.01354, y_rms=2.04 r_0)
-
-(c) Isolated 1D stripe vs 2D periodic square box across Staudinger et al. (2023) phase diagram (N=16, multi-seed):
-  Ch0.33 th1.06 (dt=0.0025, Rm=3.20, n=3): 1-str=-0.02468+/-0.00026 (y=3.69) | 2D-box=-0.01317+/-0.00086 (Sq=1.07) | Delta=-0.01151+/-0.00090 (-12.8sig)
-  Ch0.33 th1.08 (dt=0.0025, Rm=3.50, n=4): 1-str=-0.06834+/-0.00078 (y=3.49) | 2D-box=-0.06227+/-0.00036 (Sq=1.91) | Delta=-0.00607+/-0.00085 (-7.1sig)
-  Ch0.33 th1.10 (dt=0.0018, Rm=2.50, n=3): 1-str=-0.16210+/-0.00754 (y=2.00) | 2D-box=-0.13244+/-0.00654 (Sq=1.77) | Delta=-0.02966+/-0.00998 (-3.0sig)
-  Ch0.33 th1.12 (dt=0.0010, Rm=2.20, n=4): 1-str=-0.26307+/-0.00677 (y=2.04) | 2D-box=-0.25318+/-0.00343 (Sq=2.21) | Delta=-0.00989+/-0.00759 (-1.3sig)
-  Ch0.33 th1.16 (dt=0.0007, Rm=1.45, n=3): 1-str=-0.61410+/-0.01306 (y=1.45) | 2D-box=-0.56895+/-0.01875 (Sq=1.55) | Delta=-0.04515+/-0.02285 (-2.0sig)
-  Ch0.33 th1.24 (dt=0.0005, Rm=1.00, n=3): 1-str=-1.41061+/-0.06367 (y=1.35) | 2D-box=-1.44727+/-0.01711 (Sq=0.72) | Delta=+0.03666+/-0.06593 (+0.6sig)
-  Ch0.29 th1.06 (dt=0.0012, Rm=1.40, n=3): 1-str=-0.27884+/-0.01445 (y=1.71) | 2D-box=-0.25528+/-0.00698 (Sq=2.73) | Delta=-0.02356+/-0.01605 (-1.5sig)
+  Live pure-NumPy DMC independent cross-check vs saved multi-seed production data (nu=3.0, Lx=8.0):
+    NP-DMC nu=3.0 d= 6.0: pure-NumPy = -0.00015+/-0.00803 | prod (n=6) = +0.01214+/-0.00049 (SD=0.00120) | diff=-0.01229
+    NP-DMC nu=3.0 d=12.0: pure-NumPy = -0.06247+/-0.00481 | prod (n=6) = -0.05944+/-0.00109 (SD=0.00267) | diff=-0.00303
+    NP-DMC nu=3.0 d= inf: pure-NumPy = -0.07519+/-0.00143 | prod (n=6) = -0.07252+/-0.00122 (SD=0.00299) | diff=-0.00266
 
 ==============================================================================
-MODULE 6: Dual-Start (Uniform vs Striped) Coherence & IMS (#9964) Audit
+MODULE 5: Multi-Seed Ewald-DMC EOS, Equilibrium-nu* Arrays, & Phase Diagram (381 records)
 ==============================================================================
-(a) M=1 periodic cell (theta=1.08, Ch=0.33, N=12, Lx=6.0, nu=2.0, eps=0.010, eta_s=0, tau_th=33.5-85.0):
-  d=12.0 [str] (n=2, tau_th=33.5): e_unp=-0.06360+/-0.00585 | Sq= 1.55 <cQ>=+0.149 | f_lab=0.941+/-0.033 f_rel=0.781+/-0.008 nmin=0.661 CS<=0.890
-  d=12.0 [uni] (n=2, tau_th=33.5): e_unp=-0.06596+/-0.00329 | Sq= 1.71 <cQ>=+0.054 | f_lab=0.922+/-0.037 f_rel=0.759+/-0.015 nmin=0.563 CS<=0.875
-  d=16.0 [str] (n=3, tau_th=55.0): e_unp=-0.07552+/-0.00314 | Sq= 3.84 <cQ>=+0.463 | f_lab=0.522+/-0.086 f_rel=0.490+/-0.083 nmin=0.210 CS<=0.690
-  d=16.0 [uni] (n=3, tau_th=55.0): e_unp=-0.06485+/-0.00306 | Sq= 2.14 <cQ>=+0.232 | f_lab=0.782+/-0.093 f_rel=0.715+/-0.074 nmin=0.371 CS<=0.844
-  d=20.0 [str] (n=3, tau_th=70.0): e_unp=-0.06897+/-0.00730 | Sq= 4.39 <cQ>=+0.379 | f_lab=0.489+/-0.132 f_rel=0.436+/-0.141 nmin=0.175 CS<=0.636
-  d=20.0 [uni] (n=3, tau_th=70.0): e_unp=-0.06733+/-0.00533 | Sq= 4.10 <cQ>=+0.325 | f_lab=0.466+/-0.143 f_rel=0.372+/-0.094 nmin=0.174 CS<=0.629
-  d=24.0 [str] (n=3, tau_th=85.0): e_unp=-0.06479+/-0.00121 | Sq= 3.97 <cQ>=+0.474 | f_lab=0.416+/-0.124 f_rel=0.394+/-0.129 nmin=0.120 CS<=0.642
-  d=24.0 [uni] (n=3, tau_th=85.0): e_unp=-0.06651+/-0.00459 | Sq= 3.04 <cQ>=+0.220 | f_lab=0.557+/-0.034 f_rel=0.542+/-0.069 nmin=0.205 CS<=0.774
+(a) Isolated-stripe linear-density EOS e_iso(nu) at theta=1.08, Ch=0.33, Lx=8.0 (matched dt=0.0025, Rm=3.5):
+  nu=1.0 (N= 8, n=4): e=-0.04642+/-0.00172 (SD=0.00344) | y_pure=3.33 r_0, kurt=4.47
+  nu=1.5 (N=12, n=6): e=-0.05940+/-0.00076 (SD=0.00185) | y_pure=3.64 r_0, kurt=3.85
+  nu=2.0 (N=16, n=6): e=-0.06526+/-0.00110 (SD=0.00270) | y_pure=3.80 r_0, kurt=3.89
+  nu=2.5 (N=20, n=6): e=-0.07072+/-0.00115 (SD=0.00281) | y_pure=3.74 r_0, kurt=3.59
+  nu=3.0 (N=24, n=6): e=-0.07252+/-0.00122 (SD=0.00299) | y_pure=4.08 r_0, kurt=3.12
+  nu=3.5 (N=28, n=6): e=-0.06941+/-0.00101 (SD=0.00247) | y_pure=4.66 r_0, kurt=2.91
+  nu=4.0 (N=32, n=6): e=-0.07073+/-0.00070 (SD=0.00170) | y_pure=4.77 r_0, kurt=2.79
+  nu=4.5 (N=36, n=4): e=-0.06781+/-0.00127 (SD=0.00255) | y_pure=5.07 r_0, kurt=2.68
+  nu=5.0 (N=40, n=4): e=-0.06663+/-0.00086 (SD=0.00173) | y_pure=5.27 r_0, kurt=2.49
+  nu=6.0 (N=48, n=4): e=-0.06189+/-0.00235 (SD=0.00469) | y_pure=5.60 r_0, kurt=2.37
+  Weighted quadratic EOS minimum (nu in [2.0,4.5]): nu* = 3.36 +/- 0.09 r_0^-1, e(nu*) = -0.07158 E_0 (a=+0.00299)
+  Minimum significance at nu=3.0: vs nu=2.0: -4.4sig | vs nu=5.0: -3.9sig | vs nu=6.0: -4.0sig
+  Systematics (nu=3.0): dt=0.0010 d=inf=-0.07118+/-0.00198, d=24=-0.06790+/-0.00097 | kap=0.06 d=inf=-0.06927+/-0.00094
+  Fission check (nu=6.0, Rm=2.7, dt=0.0015): 1-stripe=-0.06374+/-0.00254 vs 2-stripes(d0=20)=-0.06668+/-0.00204
 
-(b) M=2 IMS (#9964) dual-start audit (theta=1.08, Ch=0.33, N=24, Lx=6.0, eps=0.010, eta_s=0, tau_th=30.8):
-  d=12.0 [str] (n=2): e_unp=-0.06498+/-0.00095 | Sq= 1.98 S1=0.82 <cQ>=+0.160 | f_lab=0.882+/-0.018 f_rel=0.859+/-0.023 nmin=0.502 CS<=0.929
-      IMS(#9964): B=-0.00691, K_cut=0.02575, B-K_cut=-0.03266+/-0.00807, eps*<cQ>=+0.00160, (B-K_cut-eps*<cQ>)=-0.03426
-  d=12.0 [uni] (n=2): e_unp=-0.06678+/-0.00931 | Sq= 2.94 S1=1.35 <cQ>=+0.178 | f_lab=0.797+/-0.038 f_rel=0.762+/-0.004 nmin=0.407 CS<=0.880
-      IMS(#9964): B=-0.01297, K_cut=0.02956, B-K_cut=-0.04253+/-0.02074, eps*<cQ>=+0.00178, (B-K_cut-eps*<cQ>)=-0.04431
-  d=16.0 [str] (n=2): e_unp=-0.05999+/-0.00039 | Sq= 2.03 S1=1.16 <cQ>=+0.190 | f_lab=0.887+/-0.004 f_rel=0.851+/-0.025 nmin=0.508 CS<=0.928
-      IMS(#9964): B=-0.00242, K_cut=0.01619, B-K_cut=-0.01861+/-0.00126, eps*<cQ>=+0.00190, (B-K_cut-eps*<cQ>)=-0.02052
-  d=16.0 [uni] (n=2): e_unp=-0.06342+/-0.00311 | Sq= 2.26 S1=0.94 <cQ>=-0.159 | f_lab=0.828+/-0.012 f_rel=0.815+/-0.066 nmin=0.480 CS<=0.921
-      IMS(#9964): B=-0.02565, K_cut=0.02840, B-K_cut=-0.05404+/-0.02313, eps*<cQ>=-0.00159, (B-K_cut-eps*<cQ>)=-0.05246
-  d=20.0 [str] (n=2): e_unp=-0.05909+/-0.00343 | Sq= 5.11 S1=0.68 <cQ>=+0.424 | f_lab=0.596+/-0.147 f_rel=0.591+/-0.138 nmin=0.249 CS<=0.779
-      IMS(#9964): B=+0.00363, K_cut=0.00450, B-K_cut=-0.00087+/-0.00292, eps*<cQ>=+0.00424, (B-K_cut-eps*<cQ>)=-0.00512
-  d=20.0 [uni] (n=2): e_unp=-0.05701+/-0.00093 | Sq= 1.48 S1=1.70 <cQ>=+0.097 | f_lab=0.856+/-0.042 f_rel=0.875+/-0.054 nmin=0.445 CS<=0.942
-      IMS(#9964): B=-0.00838, K_cut=0.01135, B-K_cut=-0.01973+/-0.01335, eps*<cQ>=+0.00097, (B-K_cut-eps*<cQ>)=-0.02070
-  d=24.0 [str] (n=2): e_unp=-0.06337+/-0.00209 | Sq= 7.07 S1=0.36 <cQ>=+0.506 | f_lab=0.460+/-0.112 f_rel=0.467+/-0.108 nmin=0.182 CS<=0.686
-      IMS(#9964): B=+0.00252, K_cut=0.00198, B-K_cut=+0.00054+/-0.00096, eps*<cQ>=+0.00506, (B-K_cut-eps*<cQ>)=-0.00452
-      Mixed-DMC OBDM bias diagnostic (eta_s=0): mixed n1(d/2)=0.947, mixed n1(d)=0.940 vs CS<=0.686
-  d=24.0 [uni] (n=2): e_unp=-0.04985+/-0.00110 | Sq= 0.69 S1=1.31 <cQ>=-0.059 | f_lab=0.888+/-0.066 f_rel=0.901+/-0.047 nmin=0.494 CS<=0.970
-      IMS(#9964): B=-0.02850, K_cut=0.01263, B-K_cut=-0.04114+/-0.00286, eps*<cQ>=-0.00059, (B-K_cut-eps*<cQ>)=-0.04055
+  Finite-Lx=12.0 isolated-stripe EOS check (theta=1.08, Ch=0.33, dt=0.0025, Rm=3.5, n=3):
+    nu=1.5 (N=18): e=-0.05334+/-0.00087 (e - v_self/2 = -0.05242, y_pure=3.69 r_0)
+    nu=2.0 (N=24): e=-0.06212+/-0.00261 (e - v_self/2 = -0.06119, y_pure=3.87 r_0)
+    nu=2.5 (N=30): e=-0.06549+/-0.00256 (e - v_self/2 = -0.06456, y_pure=4.07 r_0)
+    nu=3.0 (N=36): e=-0.06735+/-0.00016 (e - v_self/2 = -0.06642, y_pure=4.31 r_0)
+    nu=3.5 (N=42): e=-0.06981+/-0.00113 (e - v_self/2 = -0.06888, y_pure=4.46 r_0)
+    nu=4.0 (N=48): e=-0.06681+/-0.00064 (e - v_self/2 = -0.06588, y_pure=4.22 r_0)
+
+(b) Matched-dt multi-seed periodic array vs isolated stripe AT equilibrium nu=3.0 (theta=1.08, Lx=8.0, n=6):
+  d= 6.0 (n=6): e=+0.01214+/-0.00049 (SD=0.00120) | e-e_iso=+0.08466+/-0.00131 (+64.4sig) | Hartree_ub=+0.17202 | Sq=1.07
+  d= 8.0 (n=6): e=-0.03545+/-0.00112 (SD=0.00275) | e-e_iso=+0.03708+/-0.00166 (+22.4sig) | Hartree_ub=+0.06941 | Sq=1.29
+  d=12.0 (n=6): e=-0.05944+/-0.00109 (SD=0.00267) | e-e_iso=+0.01308+/-0.00164 (+8.0sig) | Hartree_ub=+0.02217 | Sq=1.66
+  d=16.0 (n=6): e=-0.06301+/-0.00073 (SD=0.00179) | e-e_iso=+0.00951+/-0.00142 (+6.7sig) | Hartree_ub=+0.01076 | Sq=2.52
+  d=20.0 (n=6): e=-0.06507+/-0.00126 (SD=0.00309) | e-e_iso=+0.00745+/-0.00176 (+4.2sig) | Hartree_ub=+0.00638 | Sq=5.10
+  d=24.0 (n=6): e=-0.06697+/-0.00127 (SD=0.00310) | e-e_iso=+0.00555+/-0.00176 (+3.2sig) | Hartree_ub=+0.00424 | Sq=8.30
+  d= inf (n=6): e=-0.07252+/-0.00122 (SD=0.00299, y_pure=4.08 r_0)
+
+  Surrounding 2D (nu, d) array grid at theta=1.08, Lx=8.0 (all compared against e_iso(nu) and e_iso(3.0)):
+    ARR108 nu=2.0 d= 6.0   (n=4): e=-0.04874+/-0.00144 | vs iso(nu): +0.01652 (+9.1sig) | vs iso(3.0): +0.02378 (+12.6sig)
+    ARR108 nu=2.0 d= 8.0   (n=4): e=-0.06150+/-0.00046 | vs iso(nu): +0.00377 (+3.2sig) | vs iso(3.0): +0.01102 (+8.5sig)
+    ARR108 nu=2.0 d=12.0   (n=4): e=-0.06349+/-0.00053 | vs iso(nu): +0.00177 (+1.4sig) | vs iso(3.0): +0.00903 (+6.8sig)
+    ARR108 nu=2.0 d=16.0   (n=4): e=-0.06155+/-0.00049 | vs iso(nu): +0.00372 (+3.1sig) | vs iso(3.0): +0.01097 (+8.4sig)
+    ARR108 nu=2.0 d=20.0   (n=4): e=-0.05914+/-0.00143 | vs iso(nu): +0.00612 (+3.4sig) | vs iso(3.0): +0.01338 (+7.1sig)
+    ARR108 nu=2.0 d=24.0   (n=4): e=-0.06498+/-0.00191 | vs iso(nu): +0.00028 (+0.1sig) | vs iso(3.0): +0.00754 (+3.3sig)
+    ARR108 nu=2.5 d=12.0   (n=4): e=-0.06186+/-0.00137 | vs iso(nu): +0.00886 (+5.0sig) | vs iso(3.0): +0.01066 (+5.8sig)
+    ARR108 nu=2.5 d=16.0   (n=4): e=-0.06262+/-0.00102 | vs iso(nu): +0.00810 (+5.3sig) | vs iso(3.0): +0.00990 (+6.2sig)
+    ARR108 nu=2.5 d=24.0   (n=4): e=-0.06677+/-0.00201 | vs iso(nu): +0.00394 (+1.7sig) | vs iso(3.0): +0.00575 (+2.4sig)
+    ARR108 nu=3.5 d=12.0   (n=4): e=-0.05587+/-0.00090 | vs iso(nu): +0.01354 (+10.0sig) | vs iso(3.0): +0.01665 (+11.0sig)
+    ARR108 nu=3.5 d=16.0   (n=4): e=-0.06112+/-0.00077 | vs iso(nu): +0.00829 (+6.5sig) | vs iso(3.0): +0.01140 (+7.9sig)
+    ARR108 nu=3.5 d=20.0   (n=4): e=-0.06390+/-0.00120 | vs iso(nu): +0.00551 (+3.5sig) | vs iso(3.0): +0.00862 (+5.0sig)
+    ARR108 nu=3.5 d=24.0   (n=4): e=-0.06526+/-0.00083 | vs iso(nu): +0.00415 (+3.2sig) | vs iso(3.0): +0.00726 (+4.9sig)
+    ARR108 nu=4.0 d=12.0   (n=3): e=-0.04786+/-0.00116 | vs iso(nu): +0.02287 (+17.0sig) | vs iso(3.0): +0.02466 (+14.7sig)
+    ARR108 nu=4.0 d=16.0   (n=3): e=-0.05879+/-0.00150 | vs iso(nu): +0.01194 (+7.2sig) | vs iso(3.0): +0.01373 (+7.1sig)
+    ARR108 nu=4.0 d=24.0   (n=3): e=-0.06419+/-0.00053 | vs iso(nu): +0.00654 (+7.5sig) | vs iso(3.0): +0.00833 (+6.3sig)
+
+(c) Second parameter point theta=1.12, Ch=0.33, Lx=6.4 (dt=0.0010, Rm=2.2, n=4):
+  EOS nu= 1.25 (N= 8): e=-0.20650+/-0.01038 (SD=0.02077, y_pure=1.58 r_0)
+  EOS nu= 1.88 (N=12): e=-0.25385+/-0.00466 (SD=0.00932, y_pure=1.86 r_0)
+  EOS nu= 2.50 (N=16): e=-0.25520+/-0.00434 (SD=0.00868, y_pure=2.10 r_0)
+  EOS nu= 3.12 (N=20): e=-0.27239+/-0.00628 (SD=0.01255, y_pure=2.23 r_0)
+  EOS nu= 3.75 (N=24): e=-0.26957+/-0.00477 (SD=0.00953, y_pure=2.39 r_0)
+  EOS nu= 5.00 (N=32): e=-0.27917+/-0.00355 (SD=0.00709, y_pure=2.67 r_0)
+  EOS nu= 6.25 (N=40): e=-0.26356+/-0.00468 (SD=0.00936, y_pure=3.09 r_0)
+  ARR nu=1.88 d= 6.0: e=-0.25536+/-0.00898 | vs iso(nu): -0.00151 (-0.1sig) | vs iso(5.0): +0.02381 (+2.5sig)
+  ARR nu=1.88 d= 8.0: e=-0.24695+/-0.00926 | vs iso(nu): +0.00691 (+0.7sig) | vs iso(5.0): +0.03222 (+3.2sig)
+  ARR nu=1.88 d=12.0: e=-0.25720+/-0.00168 | vs iso(nu): -0.00335 (-0.7sig) | vs iso(5.0): +0.02197 (+5.6sig)
+  ARR nu=1.88 d=16.0: e=-0.23281+/-0.00488 | vs iso(nu): +0.02104 (+3.1sig) | vs iso(5.0): +0.04636 (+7.7sig)
+  ARR nu=1.88 d=20.0: e=-0.26837+/-0.01144 | vs iso(nu): -0.01452 (-1.2sig) | vs iso(5.0): +0.01080 (+0.9sig)
+  ARR nu=2.50 d= 6.0: e=-0.25891+/-0.00641 | vs iso(nu): -0.00371 (-0.5sig) | vs iso(5.0): +0.02026 (+2.8sig)
+  ARR nu=2.50 d= 8.0: e=-0.25132+/-0.00398 | vs iso(nu): +0.00388 (+0.7sig) | vs iso(5.0): +0.02785 (+5.2sig)
+  ARR nu=2.50 d=12.0: e=-0.24822+/-0.00200 | vs iso(nu): +0.00698 (+1.5sig) | vs iso(5.0): +0.03095 (+7.6sig)
+  ARR nu=2.50 d=16.0: e=-0.26096+/-0.00587 | vs iso(nu): -0.00576 (-0.8sig) | vs iso(5.0): +0.01821 (+2.7sig)
+  ARR nu=2.50 d=20.0: e=-0.26062+/-0.00643 | vs iso(nu): -0.00542 (-0.7sig) | vs iso(5.0): +0.01855 (+2.5sig)
+
+(d) Isolated 1D stripe vs 2D periodic square box across Staudinger et al. (2023) phase diagram (N=16, n=4):
+  Ch0.33 th1.06 (dt=0.0025, Rm=3.20): 1-str=-0.02463+/-0.00049 (y=3.74) | 2D-box=-0.01474+/-0.00017 (Sq=1.07) | Delta=-0.00989+/-0.00052 (-18.9sig)
+  Ch0.33 th1.08 (dt=0.0025, Rm=3.50): 1-str=-0.06491+/-0.00088 (y=3.82) | 2D-box=-0.06135+/-0.00169 (Sq=1.92) | Delta=-0.00356+/-0.00191 (-1.9sig)
+  Ch0.33 th1.10 (dt=0.0018, Rm=2.50): 1-str=-0.15278+/-0.00369 (y=2.22) | 2D-box=-0.13947+/-0.00110 (Sq=1.97) | Delta=-0.01330+/-0.00385 (-3.5sig)
+  Ch0.33 th1.12 (dt=0.0010, Rm=2.20): 1-str=-0.26158+/-0.00598 (y=2.13) | 2D-box=-0.25030+/-0.00221 (Sq=1.93) | Delta=-0.01128+/-0.00638 (-1.8sig)
+  Ch0.33 th1.16 (dt=0.0007, Rm=1.45): 1-str=-0.55831+/-0.00868 (y=1.54) | 2D-box=-0.58256+/-0.00612 (Sq=1.27) | Delta=+0.02425+/-0.01062 (+2.3sig)
+  Ch0.33 th1.24 (dt=0.0005, Rm=1.00): 1-str=-1.43485+/-0.06295 (y=1.21) | 2D-box=-1.45466+/-0.00551 (Sq=0.78) | Delta=+0.01980+/-0.06319 (+0.3sig)
+  Ch0.29 th1.06 (dt=0.0012, Rm=1.40): 1-str=-0.31204+/-0.01465 (y=1.66) | 2D-box=-0.24288+/-0.00747 (Sq=2.18) | Delta=-0.06916+/-0.01644 (-4.2sig)
 
 ==============================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY. Total runtime: 184.96s
+MODULE 6: Dual-Start (Uniform vs Striped) Coherence (nu=2.0 & nu=3.0) & IMS (#9964) Audit
+==============================================================================
+(a) M=1 periodic cell at nu=2.0 (N=12, Lx=6.0, eps=0.010, eta_s=0, tau_th=33.5-85.0, n=3):
+  d=12.0 [str]: e_unp=-0.06879+/-0.00116 | Sq= 1.82 <cQ>=+0.083 | f_lab=0.929+/-0.033 f_rel=0.749+/-0.020 nmin=0.352 CS<=0.870
+  d=12.0 [uni]: e_unp=-0.06721+/-0.00213 | Sq= 1.67 <cQ>=+0.183 | f_lab=0.885+/-0.041 f_rel=0.763+/-0.029 nmin=0.386 CS<=0.877
+  d=16.0 [str]: e_unp=-0.06765+/-0.00204 | Sq= 3.14 <cQ>=+0.264 | f_lab=0.694+/-0.064 f_rel=0.559+/-0.068 nmin=0.227 CS<=0.749
+  d=16.0 [uni]: e_unp=-0.06241+/-0.00134 | Sq= 1.81 <cQ>=+0.181 | f_lab=0.829+/-0.052 f_rel=0.758+/-0.039 nmin=0.441 CS<=0.871
+  d=20.0 [str]: e_unp=-0.06813+/-0.00386 | Sq= 4.24 <cQ>=+0.475 | f_lab=0.471+/-0.105 f_rel=0.414+/-0.110 nmin=0.138 CS<=0.639
+  d=20.0 [uni]: e_unp=-0.06226+/-0.00256 | Sq= 3.17 <cQ>=+0.291 | f_lab=0.563+/-0.040 f_rel=0.527+/-0.007 nmin=0.178 CS<=0.742
+  d=24.0 [str]: e_unp=-0.06259+/-0.00285 | Sq= 3.99 <cQ>=+0.435 | f_lab=0.462+/-0.200 f_rel=0.412+/-0.148 nmin=0.166 CS<=0.643
+  d=24.0 [uni]: e_unp=-0.06095+/-0.00806 | Sq= 3.40 <cQ>=+0.165 | f_lab=0.548+/-0.203 f_rel=0.503+/-0.211 nmin=0.257 CS<=0.688
+(b) M=1 periodic cell at equilibrium nu=3.0 (N=18, Lx=6.0, eps=0.010, eta_s=0, tau_th=33.5-85.0, n=3):
+  d=12.0 [str]: e_unp=-0.06393+/-0.00121 | Sq= 0.90 <cQ>=+0.014 | f_lab=0.983+/-0.006 f_rel=0.915+/-0.004 nmin=0.626 CS<=0.958
+  d=12.0 [uni]: e_unp=-0.06567+/-0.00269 | Sq= 1.02 <cQ>=+0.021 | f_lab=0.977+/-0.003 f_rel=0.898+/-0.026 nmin=0.573 CS<=0.951
+  d=16.0 [str]: e_unp=-0.06922+/-0.00162 | Sq= 1.96 <cQ>=+0.185 | f_lab=0.834+/-0.041 f_rel=0.801+/-0.035 nmin=0.373 CS<=0.904
+  d=16.0 [uni]: e_unp=-0.07080+/-0.00116 | Sq= 1.54 <cQ>=+0.066 | f_lab=0.877+/-0.037 f_rel=0.837+/-0.014 nmin=0.453 CS<=0.923
+  d=20.0 [str]: e_unp=-0.06526+/-0.00252 | Sq= 3.85 <cQ>=+0.366 | f_lab=0.590+/-0.148 f_rel=0.561+/-0.129 nmin=0.236 CS<=0.769
+  d=20.0 [uni]: e_unp=-0.06896+/-0.00332 | Sq= 2.11 <cQ>=+0.159 | f_lab=0.790+/-0.055 f_rel=0.766+/-0.073 nmin=0.385 CS<=0.886
+  d=24.0 [str]: e_unp=-0.06731+/-0.00316 | Sq= 4.11 <cQ>=+0.418 | f_lab=0.512+/-0.117 f_rel=0.526+/-0.101 nmin=0.175 CS<=0.754
+  d=24.0 [uni]: e_unp=-0.06366+/-0.00139 | Sq= 2.03 <cQ>=+0.171 | f_lab=0.783+/-0.048 f_rel=0.752+/-0.037 nmin=0.360 CS<=0.884
+
+(c) M=2 IMS (#9964) dual-start audit (nu=2.0, N=24, Lx=6.0, eps=0.010, eta_s=0, tau_th=30.8, n=3):
+  d=12.0 [str]: e_unp=-0.06570+/-0.00176 | Sq= 1.42 S1=0.58 <cQ>=+0.076 | f_lab=0.959+/-0.016 f_rel=0.893+/-0.013 nmin=0.540 CS<=0.948
+      IMS(#9964): B=-0.01869, K_cut=0.02464, B-K_cut=-0.04333+/-0.00153, eps*<cQ>=+0.00076, (B-K_cut-eps*<cQ>)=-0.04409
+  d=12.0 [uni]: e_unp=-0.06704+/-0.00104 | Sq= 1.79 S1=1.85 <cQ>=+0.106 | f_lab=0.922+/-0.014 f_rel=0.863+/-0.027 nmin=0.472 CS<=0.935
+      IMS(#9964): B=-0.01618, K_cut=0.03335, B-K_cut=-0.04952+/-0.00733, eps*<cQ>=+0.00106, (B-K_cut-eps*<cQ>)=-0.05058
+  d=16.0 [str]: e_unp=-0.05897+/-0.00535 | Sq= 2.24 S1=0.85 <cQ>=+0.222 | f_lab=0.863+/-0.060 f_rel=0.837+/-0.065 nmin=0.497 CS<=0.915
+      IMS(#9964): B=-0.00287, K_cut=0.01444, B-K_cut=-0.01731+/-0.00162, eps*<cQ>=+0.00222, (B-K_cut-eps*<cQ>)=-0.01953
+  d=16.0 [uni]: e_unp=-0.06236+/-0.00068 | Sq= 2.16 S1=1.23 <cQ>=+0.151 | f_lab=0.830+/-0.058 f_rel=0.803+/-0.041 nmin=0.398 CS<=0.910
+      IMS(#9964): B=-0.01109, K_cut=0.01767, B-K_cut=-0.02876+/-0.01349, eps*<cQ>=+0.00151, (B-K_cut-eps*<cQ>)=-0.03027
+  d=20.0 [str]: e_unp=-0.06423+/-0.00338 | Sq= 3.59 S1=1.36 <cQ>=+0.317 | f_lab=0.697+/-0.103 f_rel=0.690+/-0.079 nmin=0.314 CS<=0.842
+      IMS(#9964): B=+0.00236, K_cut=0.00637, B-K_cut=-0.00401+/-0.00390, eps*<cQ>=+0.00317, (B-K_cut-eps*<cQ>)=-0.00718
+  d=20.0 [uni]: e_unp=-0.05621+/-0.00334 | Sq= 1.40 S1=1.17 <cQ>=+0.145 | f_lab=0.884+/-0.052 f_rel=0.890+/-0.050 nmin=0.563 CS<=0.947
+      IMS(#9964): B=-0.01277, K_cut=0.01292, B-K_cut=-0.02569+/-0.01022, eps*<cQ>=+0.00145, (B-K_cut-eps*<cQ>)=-0.02714
+  d=24.0 [str]: e_unp=-0.06071+/-0.00436 | Sq= 5.87 S1=0.51 <cQ>=+0.382 | f_lab=0.519+/-0.079 f_rel=0.512+/-0.083 nmin=0.182 CS<=0.739
+      IMS(#9964): B=-0.00086, K_cut=0.00373, B-K_cut=-0.00459+/-0.00331, eps*<cQ>=+0.00382, (B-K_cut-eps*<cQ>)=-0.00841
+      Mixed-DMC OBDM bias diagnostic (eta_s=0): mixed n1(d/2)=0.935, mixed n1(d)=0.937 vs CS<=0.739
+  d=24.0 [uni]: e_unp=-0.05549+/-0.00491 | Sq= 2.22 S1=2.99 <cQ>=+0.178 | f_lab=0.796+/-0.074 f_rel=0.800+/-0.079 nmin=0.463 CS<=0.903
+      IMS(#9964): B=-0.00556, K_cut=0.00728, B-K_cut=-0.01283+/-0.00538, eps*<cQ>=+0.00178, (B-K_cut-eps*<cQ>)=-0.01461
+
+==============================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY. Total runtime: 43.11s
 ==============================================================================

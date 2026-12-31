@@ -3,6 +3,19 @@
 Standalone verification script for PC-4624 (PC-004624):
 Feasibility of synthesizing stable non-strange ud quark matter (udQM) droplets via heavy-ion fusion.
 
+Revision 1 (addressing issue #14962 reviewer points 1 & 2):
+  1. Exhaustive sub-barrier energy scan of ALL 649 pocketed Tier-3 RIB pairs (and all 30,687 pocketed
+     Tier-3 pairs with A0 >= 280) for HRZ(A_min=300) and HRZ(A_min=320), reporting the exact no-survivor
+     energy range (E_cm > B0 - 122.10 MeV for all 649; E_cm > B0 - 147.04 MeV for Z2 <= 98) AND all deep
+     sub-barrier survivors (including 82Ni+254Es and 83Cu+250Cm at E_cm = B0 - 150 MeV) with exact
+     Hill-Wheeler (standard and ECC3 effective) and conservative outer-leg BW91* WKB transmission factors
+     and capture cross-section bounds.
+  2. Exhaustive scan of ALL 30,687 pocketed pairs (B_cap > 1 MeV, A0 >= 280) across Tiers 1, 2, and 3
+     for EVERY (sigma, eps_s) model in the high-symmetry-energy / low-surface-tension grid (calibrated
+     to both A_min = 300 and A_min = 320), replacing the earlier single-reaction 64Ni+250Cm test and
+     quantifying both the rescued Tier-3 RIB de-excitation window at (sigma=15-19.35, eps_s=35, A_min=300)
+     and its severe deconfinement-nucleation suppression even on the 238U hybrid-core stability floor.
+
 Dependencies: Python 3 stdlib, numpy, scipy only. No network or external files required.
 Embedded dataset: Official IAEA AMDC AME2020 (mass_1.mas20.txt, 3,558 nuclides; Wang et al., Chin. Phys. C 45, 030003, 2021)
                   and NUBASE2020 (nubase_4.mas20.txt, 3,471 ground-state half-lives; Kondev et al., Chin. Phys. C 45, 030001, 2021).
@@ -726,6 +739,28 @@ class HRZModel:
         E_C = 0.6 * ALPHA * (Z * Z) / R
         return {'E': E, 'E_atom': E + Z * M_E, 'R_fm': R_fm, 'pF': pF, 'E_S': E_S, 'E_C': E_C, 'x': E_C / (2.0 * E_S)}
 
+    def energy_vec(self, A, Z):
+        fZ = Z / A
+        fu = (1.0 + fZ) / 3.0
+        fd = (2.0 - fZ) / 3.0
+        c = np.where((fu >= 0.0) & (fd >= 0.0), np.maximum(fu, 0.0) ** (4.0 / 3.0) + np.maximum(fd, 0.0) ** (4.0 / 3.0), np.inf)
+        Cm1 = 2.25 * K_GEOM * (A ** (4.0 / 3.0)) * c + 0.6 * ALPHA * (Z * Z)
+        C2 = 4.0 * math.pi * self.Sigma
+        C3 = (4.0 / 3.0) * math.pi * self.B
+        R = (Cm1 / (3.0 * C3)) ** 0.25
+        for _ in range(12):
+            R2 = R * R
+            R3 = R2 * R
+            f = 3.0 * C3 * R3 * R + 2.0 * C2 * R3 - Cm1
+            df = 12.0 * C3 * R3 + 6.0 * C2 * R2
+            step = f / df
+            R = R - step
+            if np.max(np.abs(step) / R) < 1e-12:
+                break
+        E = Cm1 / R + C2 * R * R + C3 * R * R * R
+        pF = K_GEOM * (A ** (1.0 / 3.0)) / R
+        return E, R * HBARC, pF
+
     def chem_pots(self, A, Z):
         E0 = self.energy(A, Z)['E']
         mu_n = E0 - self.energy(A - 1.0, Z)['E']
@@ -760,18 +795,55 @@ class XiaUDSModel:
     def energy(self, A, Z):
         f_Z = Z / A
         sym_term = 4.0 * self.eps_s * ((f_Z - 0.5) ** 2)
-
-        def E_nb(nb):
-            R_fm = (3.0 * A / (4.0 * math.pi * nb)) ** (1.0 / 3.0)
-            eb = self.eps0 + (self.K0 / 18.0) * ((nb / self.n0 - 1.0) ** 2) + sym_term
-            return A * eb + 4.0 * math.pi * R_fm * R_fm * self.sigma + 0.6 * E2 * Z * Z / R_fm
-
-        r = minimize_scalar(E_nb, bounds=(0.5 * self.n0, 2.5 * self.n0), method='bounded')
-        nb = r.x
+        R0 = (3.0 * A / (4.0 * math.pi * self.n0)) ** (1.0 / 3.0)
+        ES0 = 4.0 * math.pi * R0 * R0 * self.sigma
+        EC0 = 0.6 * E2 * Z * Z / R0
+        AK3 = A * (self.K0 / 3.0)
+        x = 1.0
+        for _ in range(15):
+            x2 = x * x
+            x3 = x2 * x
+            x4 = x2 * x2
+            x5 = x4 * x
+            f = AK3 * (x4 * x4 - x5) + EC0 * x3 - 2.0 * ES0
+            df = AK3 * (8.0 * x5 * x2 - 5.0 * x4) + 3.0 * EC0 * x2
+            step = f / df
+            x -= step
+            if abs(step) < 1e-13 * x:
+                break
+        nb = min(2.5 * self.n0, max(0.5 * self.n0, self.n0 * (x ** 3)))
         R_fm = (3.0 * A / (4.0 * math.pi * nb)) ** (1.0 / 3.0)
+        eb = self.eps0 + (self.K0 / 18.0) * ((nb / self.n0 - 1.0) ** 2) + sym_term
         E_S = 4.0 * math.pi * R_fm * R_fm * self.sigma
         E_C = 0.6 * E2 * Z * Z / R_fm
-        return {'E': r.fun, 'E_atom': r.fun + Z * M_E, 'R_fm': R_fm, 'nb': nb, 'E_S': E_S, 'E_C': E_C, 'x': E_C / (2.0 * E_S)}
+        E = A * eb + E_S + E_C
+        return {'E': E, 'E_atom': E + Z * M_E, 'R_fm': R_fm, 'nb': nb, 'E_S': E_S, 'E_C': E_C, 'x': E_C / (2.0 * E_S)}
+
+    def energy_vec(self, A, Z):
+        fZ = Z / A
+        sym = 4.0 * self.eps_s * ((fZ - 0.5) ** 2)
+        R0 = (3.0 * A / (4.0 * math.pi * self.n0)) ** (1.0 / 3.0)
+        ES0 = 4.0 * math.pi * R0 * R0 * self.sigma
+        EC0 = 0.6 * E2 * Z * Z / R0
+        AK3 = A * (self.K0 / 3.0)
+        x = np.ones_like(A, dtype=float)
+        for _ in range(12):
+            x2 = x * x
+            x3 = x2 * x
+            x4 = x2 * x2
+            x5 = x4 * x
+            f = AK3 * (x4 * x4 - x5) + EC0 * x3 - 2.0 * ES0
+            df = AK3 * (8.0 * x5 * x2 - 5.0 * x4) + 3.0 * EC0 * x2
+            step = f / df
+            x = x - step
+            if np.max(np.abs(step) / x) < 1e-12:
+                break
+        nb = np.clip(self.n0 * (x ** 3), 0.5 * self.n0, 2.5 * self.n0)
+        R_fm = (3.0 * A / (4.0 * math.pi * nb)) ** (1.0 / 3.0)
+        eb = self.eps0 + (self.K0 / 18.0) * ((nb / self.n0 - 1.0) ** 2) + sym
+        E = A * eb + 4.0 * math.pi * R_fm * R_fm * self.sigma + 0.6 * E2 * Z * Z / R_fm
+        pF = ((3.0 * math.pi ** 2 * nb) ** (1.0 / 3.0)) * HBARC
+        return E, R_fm, pF
 
     def chem_pots(self, A, Z):
         E0 = self.energy(A, Z)['E']
@@ -847,7 +919,24 @@ def flsm_E_AZ(A, Z, B14=141.2, m0=327.0):
 
 # ==============================================================================
 # 2. Heavy-Ion Capture Potential (ECC3 BW91*, Wang et al. 2610.24444 Eqs. 7-10)
+#    + Exact Outer-Leg WKB Barrier Transmission & Wong Cross Section
 # ==============================================================================
+def bw91_potential(R, Z1, A1, Z2, A2):
+    R1 = 1.233 * (A1 ** (1.0 / 3.0)) - 0.98 * (A1 ** (-1.0 / 3.0))
+    R2 = 1.233 * (A2 ** (1.0 / 3.0)) - 0.98 * (A2 ** (-1.0 / 3.0))
+    Rb = R1 * R2 / (R1 + R2)
+    RN = R1 + R2 + 0.29
+    a = 0.63
+    I1 = (A1 - 2.0 * Z1) / A1
+    I2 = (A2 - 2.0 * Z2) / A2
+    gamma = 0.95 * (1.0 - 1.8 * I1 * I2)
+    V0 = -16.0 * math.pi * Rb * gamma * a
+    V1 = 1.34 * (Rb ** 2) * ((RN / R) ** 4)
+    VN = (V0 + V1) / (1.0 + math.exp(min(500.0, (R - RN) / a)))
+    VC = Z1 * Z2 * E2 / (2.0 * (R1 + R2)) * (3.0 - (R / (R1 + R2)) ** 2) if R <= R1 + R2 else Z1 * Z2 * E2 / R
+    return VN + VC
+
+
 def bw91_star(Z1, A1, Z2, A2):
     R1 = 1.233 * (A1 ** (1.0 / 3.0)) - 0.98 * (A1 ** (-1.0 / 3.0))
     R2 = 1.233 * (A2 ** (1.0 / 3.0)) - 0.98 * (A2 ** (-1.0 / 3.0))
@@ -874,7 +963,8 @@ def bw91_star(Z1, A1, Z2, A2):
     if len(max_idx) == 0:
         VN_n = (V0 + 1.34 * Rb * Rb) / 2.0
         VC_n = Z1 * Z2 * E2 / RN
-        return {'B0': float(VN_n + VC_n), 'B_cap': 0.0, 'R0': float(RN), 'has_pocket': False, 'hw': 0.0, 'hw_eff': 0.0}
+        return {'B0': float(VN_n + VC_n), 'B_cap': 0.0, 'B_s': float(VN_n + VC_n), 'R0': float(RN), 'R_pock': float(RN),
+                'has_pocket': False, 'hw': 0.0, 'hw_eff': 0.0}
     ib = max_idx[-1]
     B0 = float(Vs[ib])
     dR = float(Rs[1] - Rs[0])
@@ -884,12 +974,58 @@ def bw91_star(Z1, A1, Z2, A2):
     hw_eff = math.sqrt(max(0.0, -0.5 * d2V))
     inner = min_idx[min_idx < ib]
     B_cap = float(B0 - Vs[inner[-1]]) if len(inner) > 0 else 0.0
-    return {'B0': B0, 'B_cap': B_cap, 'R0': float(Rs[ib]), 'has_pocket': B_cap > 1.0, 'hw': hw, 'hw_eff': hw_eff}
+    R_pock = float(Rs[inner[-1]]) if len(inner) > 0 else float(R1 + R2)
+    B_s = float(Vs[inner[-1]]) if len(inner) > 0 else B0
+    return {'B0': B0, 'B_cap': B_cap, 'B_s': B_s, 'R0': float(Rs[ib]), 'R_pock': R_pock,
+            'has_pocket': B_cap > 1.0, 'hw': hw, 'hw_eff': hw_eff}
+
+
+def subbarrier_transmission(Z1, A1, Z2, A2, E_cm, bw):
+    """Compute standard Hill-Wheeler, ECC3 effective Hill-Wheeler, and conservative outer-leg BW91* WKB
+    transmission probabilities and capture cross sections (fb) at center-of-mass energy E_cm < B0."""
+    B0 = bw['B0']
+    dE = max(0.0, B0 - E_cm)
+    ln10 = math.log(10.0)
+    log10_T_std = -2.0 * math.pi * dE / (bw['hw'] * ln10) if dE > 0.0 else 0.0
+    log10_T_eff = -2.0 * math.pi * dE / (bw['hw_eff'] * ln10) if dE > 0.0 else 0.0
+
+    # Conservative outer-leg WKB integral on [R_in, R_out] (1 fm^2 = 1e13 fb)
+    # Below B_s = B0 - B_cap no hadronic inner turning point exists in BW91*, so integrating from R_pock
+    # to R_out omits additional inner tunneling to compact overlap and provides a strict upper bound on T_WKB.
+    mu_MeV = (A1 * A2 / (A1 + A2)) * U_MEV
+    R_bar, R_pock, B_s = bw['R0'], bw['R_pock'], bw['B_s']
+    if E_cm >= B0:
+        log10_T_wkb, R_in, R_out = 0.0, R_bar, R_bar
+    else:
+        R_coul = Z1 * Z2 * E2 / max(1e-6, E_cm)
+        R_out = brentq(lambda r: bw91_potential(r, Z1, A1, Z2, A2) - E_cm, R_bar, max(R_coul + 5.0, R_bar + 5.0))
+        R_in = brentq(lambda r: bw91_potential(r, Z1, A1, Z2, A2) - E_cm, R_pock, R_bar) if E_cm > B_s else R_pock
+        S_wkb, _ = quad(
+            lambda r: (2.0 / HBARC) * math.sqrt(max(0.0, 2.0 * mu_MeV * (bw91_potential(r, Z1, A1, Z2, A2) - E_cm))),
+            R_in, R_out, epsrel=1e-9, limit=200
+        )
+        log10_T_wkb = -S_wkb / ln10
+
+    # Wong capture cross section (1 fm^2 = 1e13 fb) and s-wave WKB capture upper bound pi*lambdabar^2*T_wkb
+    log10_sig_wong_std = math.log10((R_bar ** 2 * bw['hw'] / (2.0 * max(1e-6, E_cm))) * 1e13) + log10_T_std
+    log10_sig_wong_eff = math.log10((R_bar ** 2 * bw['hw_eff'] / (2.0 * max(1e-6, E_cm))) * 1e13) + log10_T_eff
+    lbar2_fm2 = (HBARC ** 2) / (2.0 * mu_MeV * max(1e-6, E_cm))
+    log10_sig_wkb_s = math.log10(math.pi * lbar2_fm2 * 1e13) + log10_T_wkb
+
+    # ECC3 quasifission P0 and deep sub-barrier factor W_deep = [1 + exp((B_s - E_cm)/C)]^-1 (C = 2.593 MeV)
+    P0 = 1.0 / (1.0 + math.exp(min(700.0, (Z1 * Z2 - 1519.0) / 173.0)))
+    log10_Wdeep = -max(0.0, B_s - E_cm) / (2.593 * ln10)
+    return {
+        'log10_T_std': log10_T_std, 'log10_T_eff': log10_T_eff, 'log10_T_wkb': log10_T_wkb,
+        'log10_sig_wong_std': log10_sig_wong_std, 'log10_sig_wong_eff': log10_sig_wong_eff,
+        'log10_sig_wkb_s': log10_sig_wkb_s, 'R_in': R_in, 'R_out': R_out,
+        'P0': P0, 'log10_Wdeep': log10_Wdeep,
+    }
 
 
 # ==============================================================================
 # 3. Coupled Thermal De-Excitation Cascade (You et al. 2310.14323 Sec. II)
-#    + Cohen-Swiatecki Fission Barrier & WKB Proton Tunneling
+#    + Vectorized Batch Engine, Cohen-Swiatecki Fission Barrier & WKB Proton Tunneling
 # ==============================================================================
 def udqm_temperature(A, Z, E_star, model):
     if E_star <= 0.0:
@@ -958,7 +1094,7 @@ def evap_rates_fast(A, Z, T, model):
     xp = np.clip((ep_pts + Sp) / T, -500.0, 500.0)
     fp = 1.0 / (1.0 + np.exp(xp))
     arg = 2.0 * math.pi * (ep_pts - Vc_p) / w0
-    ln_hw = np.where(arg > 50.0, arg, np.log1p(np.exp(np.clip(arg, -500.0, 50.0))))
+    ln_hw = np.where(arg > 50.0, arg, np.log1p(np.exp(np.clip(arg, -500.0, 500.0))))
     sig_e = 0.5 * (R_MeV ** 2) * w0 * ln_hw
     Ip0 = float(np.sum(wp_pts * sig_e * fp))
     Ip1 = float(np.sum(wp_pts * ep_pts * sig_e * fp))
@@ -1003,6 +1139,133 @@ def simulate_deexcitation(A0, Z0, E_star0, model, A_stop=100):
             Es = 0.0
             break
     return {'A_fin': A, 'Z_fin': Z, 'fZ_fin': Z / A, 'dN': n_ev, 'dP': p_ev, 'dA': n_ev + p_ev, 'T0': T0}
+
+
+def _udqm_temp_vec(A, Z, Es, R_fm, pF):
+    """Exact vectorized Newton solver for massless relativistic Fermi-Dirac udQM temperature."""
+    R_MeV = R_fm / HBARC
+    V_MeV3 = (4.0 / 3.0) * math.pi * (R_MeV ** 3)
+    fZ = Z / A
+    fu = np.maximum(1e-6, (1.0 + fZ) / 3.0)
+    fd = np.maximum(1e-6, (2.0 - fZ) / 3.0)
+    pFu = pF * (fu ** (1.0 / 3.0))
+    pFd = pF * (fd ** (1.0 / 3.0))
+    a_somm = 0.5 * (pFu * pFu + pFd * pFd) * V_MeV3
+    T = np.sqrt(np.maximum(0.0, Es) / np.maximum(1e-12, a_somm))
+    T = np.where(Es > 0.0, np.clip(T, 1e-4, 150.0), 0.0)
+    for _ in range(14):
+        pc = (math.pi * T) ** 2
+        tot = np.zeros_like(T)
+        dtot = np.zeros_like(T)
+        for pFi in (pFu, pFd):
+            qc = -(pFi ** 3)
+            disc = np.sqrt((0.5 * qc) ** 2 + (pc / 3.0) ** 3)
+            mu = np.cbrt(-0.5 * qc + disc) + np.cbrt(-0.5 * qc - disc)
+            dmu = -2.0 * (math.pi ** 2) * mu * T / np.maximum(1e-12, 3.0 * mu * mu + pc)
+            eT = (3.0 / (4.0 * math.pi ** 2)) * (mu ** 4 + 2.0 * pc * mu * mu + (7.0 * math.pi ** 4 / 15.0) * (T ** 4))
+            e0 = (3.0 / (4.0 * math.pi ** 2)) * (pFi ** 4)
+            deT = (3.0 / (4.0 * math.pi ** 2)) * (
+                (4.0 * (mu ** 3) + 4.0 * pc * mu) * dmu
+                + 4.0 * (math.pi ** 2) * (mu ** 2) * T
+                + (28.0 * math.pi ** 4 / 15.0) * (T ** 3)
+            )
+            tot += (eT - e0) * V_MeV3
+            dtot += deT * V_MeV3
+        step = np.where((Es > 0.0) & (dtot > 1e-12), (tot - Es) / np.maximum(1e-12, dtot), 0.0)
+        T = np.where(Es > 0.0, np.clip(T - step, 1e-6, 200.0), 0.0)
+        if np.max(np.abs(step)) < 1e-9:
+            break
+    return T
+
+
+def simulate_deexcitation_batch(A0, Z0, Es0, model, A_stop=100.0):
+    """Vectorized exact batch evaluator for simulate_deexcitation (verified against scalar to <1e-7 rel)."""
+    A = np.array(A0, dtype=float, copy=True)
+    Z = np.array(Z0, dtype=float, copy=True)
+    Es = np.array(Es0, dtype=float, copy=True)
+    n_ev = np.zeros_like(A)
+    p_ev = np.zeros_like(A)
+    active = (Es > 1.0) & (A > A_stop)
+    U = _GL_U[None, :]
+    WU = _GL_WU[None, :]
+    w0 = 4.0
+    efn = model.energy_vec
+
+    for _ in range(2000):
+        idx = np.where(active)[0]
+        if len(idx) == 0:
+            break
+        Aa, Za, Esa = A[idx], Z[idx], Es[idx]
+        E0, R_fm, pF = efn(Aa, Za)
+        T = _udqm_temp_vec(Aa, Za, Esa, R_fm, pF)
+        keep = T > 0.15
+        if not np.all(keep):
+            done_idx = idx[~keep]
+            Es[done_idx] = 0.0
+            active[done_idx] = False
+            idx = idx[keep]
+            if len(idx) == 0:
+                break
+            Aa, Za, Esa = Aa[keep], Za[keep], Esa[keep]
+            E0, R_fm, T = E0[keep], R_fm[keep], T[keep]
+
+        En_m1, _, _ = efn(Aa - 1.0, Za)
+        Ep_m1, _, _ = efn(Aa - 1.0, Za - 1.0)
+        Sn = M_N - (E0 - En_m1)
+        Sp = M_P - (E0 - Ep_m1)
+        R_MeV = R_fm / HBARC
+        Vc_p = ALPHA * (Za - 1.0) / R_MeV
+
+        emax_n = np.maximum(25.0 * T, np.maximum(0.0, -Sn) + 25.0 * T)
+        en_pts = emax_n[:, None] * U
+        wn_pts = emax_n[:, None] * WU
+        fn = 1.0 / (1.0 + np.exp(np.clip((en_pts + Sn[:, None]) / T[:, None], -500.0, 500.0)))
+        In0 = np.sum(wn_pts * en_pts * fn, axis=1)
+        In1 = np.sum(wn_pts * (en_pts ** 2) * fn, axis=1)
+        Gn = (2.0 * M_N / math.pi) * (R_MeV ** 2) * In0
+        eps_n = np.where(In0 > 0.0, In1 / np.maximum(1e-300, In0), 2.0 * T)
+
+        emax_p = np.maximum(Vc_p + 25.0 * T, np.maximum(0.0, -Sp) + 25.0 * T)
+        ep_pts = np.concatenate([Vc_p[:, None] * U, Vc_p[:, None] + (emax_p - Vc_p)[:, None] * U], axis=1)
+        wp_pts = np.concatenate([Vc_p[:, None] * WU, (emax_p - Vc_p)[:, None] * WU], axis=1)
+        fp = 1.0 / (1.0 + np.exp(np.clip((ep_pts + Sp[:, None]) / T[:, None], -500.0, 500.0)))
+        arg = 2.0 * math.pi * (ep_pts - Vc_p[:, None]) / w0
+        ln_hw = np.where(arg > 50.0, arg, np.log1p(np.exp(np.clip(arg, -500.0, 500.0))))
+        sig_e = 0.5 * (R_MeV[:, None] ** 2) * w0 * ln_hw
+        Ip0 = np.sum(wp_pts * sig_e * fp, axis=1)
+        Ip1 = np.sum(wp_pts * ep_pts * sig_e * fp, axis=1)
+        Gp = (2.0 * M_P / (math.pi ** 2)) * Ip0
+        eps_p = np.where(Ip0 > 0.0, Ip1 / np.maximum(1e-300, Ip0), Vc_p + 2.0 * T)
+
+        Pg = 4.0 * math.pi * (R_MeV ** 2) * (math.pi ** 2 / 60.0) * (T ** 4)
+        G_tot = Gn + Gp
+        lowG = G_tot < 1e-12
+        if np.any(lowG):
+            Es[idx[lowG]] = 0.0
+            active[idx[lowG]] = False
+            ok = ~lowG
+            if not np.any(ok):
+                break
+            idx = idx[ok]
+            Aa, Za, Esa = Aa[ok], Za[ok], Esa[ok]
+            Gn, Gp, Pg, G_tot = Gn[ok], Gp[ok], Pg[ok], G_tot[ok]
+            Sn, Sp, eps_n, eps_p = Sn[ok], Sp[ok], eps_n[ok], eps_p[ok]
+
+        dEn, dEp = Sn + eps_n, Sp + eps_p
+        dEs_dt = Gn * dEn + Gp * dEp + Pg
+        dt_A = 0.5 / G_tot
+        dt_E = np.where(dEs_dt > 1e-12, np.minimum(Esa / np.maximum(1e-300, dEs_dt), np.maximum(5.0, 0.05 * Esa) / np.maximum(1e-300, dEs_dt)), dt_A)
+        dt = np.minimum(dt_A, dt_E)
+        dN, dP, dEg = Gn * dt, Gp * dt, Pg * dt
+        A_new = Aa - (dN + dP)
+        Z_new = Za - dP
+        Es_new = Esa - (dN * dEn + dP * dEp + dEg)
+        n_ev[idx] += dN
+        p_ev[idx] += dP
+        A[idx], Z[idx], Es[idx] = A_new, Z_new, np.maximum(0.0, Es_new)
+        still = (Es_new > 1.0) & (A_new > A_stop)
+        active[idx[~still]] = False
+    return A, Z, n_ev, p_ev
 
 
 def cohen_swiatecki_fission_barrier(E_S, x):
@@ -1136,25 +1399,20 @@ def udqm_bulk_PT(P_fm3, T, fZ, B_MeV4, include_gluons=True):
         mu_u, mu_d = mu_ni(3.0 * fu * nq), mu_ni(3.0 * fd * nq)
         Pu = (mu_u ** 4 + 2.0 * (math.pi ** 2) * (mu_u ** 2) * (T ** 2) + (7.0 * math.pi ** 4 / 15.0) * (T ** 4)) / (4.0 * math.pi ** 2)
         Pd = (mu_d ** 4 + 2.0 * (math.pi ** 2) * (mu_d ** 2) * (T ** 2) + (7.0 * math.pi ** 4 / 15.0) * (T ** 4)) / (4.0 * math.pi ** 2)
-        return Pu + Pd + Pg - B_nat_ref(B_MeV4), mu_u, mu_d
-
-    def B_nat_ref(b):
-        return b
+        return Pu + Pd + Pg - B_MeV4, mu_u, mu_d
 
     nQ_fm3 = brentq(lambda nq: P_nq(nq)[0] - P_nat, 1e-7, 5.0)
     _, mu_u, mu_d = P_nq(nQ_fm3)
     return {'nQ': nQ_fm3, 'mu_Q': 3.0 * (fu * mu_u + fd * mu_d)}
 
 
-def hybrid_core_energy_diff(A_tot, Z_tot, A_Q, model, sigma_s_fm2, n0=0.16, eps0_H=922.0, eps_s_H=31.7, sigma_H=1.34):
+def hybrid_core_energy_diff_bulk(A_tot, Z_tot, A_Q, nQ, eps_Q, sigma_s_fm2, n0=0.16, eps0_H=922.0, eps_s_H=31.7, sigma_H=1.34):
     """Exact 2-shell Gauss-law electrostatic + surface + bulk energy of a udQM core inside a heavy nucleus."""
     fZ = Z_tot / A_tot
     A_H = A_tot - A_Q
     R_N = (3.0 * A_tot / (4.0 * math.pi * n0)) ** (1.0 / 3.0)
     E_C_pure = 0.6 * E2 * (Z_tot ** 2) / R_N
     eps_H = eps0_H + 4.0 * eps_s_H * ((fZ - 0.5) ** 2)
-    q0 = udqm_bulk_PT(0.0, 0.0, fZ, model.B, include_gluons=False)
-    nQ, eps_Q = q0['nQ'], q0['mu_Q']
     R_Q = (3.0 * A_Q / (4.0 * math.pi * nQ)) ** (1.0 / 3.0)
     R_out = (3.0 * ((4.0 / 3.0) * math.pi * (R_Q ** 3) + A_H / n0) / (4.0 * math.pi)) ** (1.0 / 3.0)
     Z_Q = fZ * A_Q
@@ -1164,6 +1422,17 @@ def hybrid_core_energy_diff(A_tot, Z_tot, A_Q, model, sigma_s_fm2, n0=0.16, eps0
     Fsh = lambda r: -(C0 * C0) / r + C0 * C3 * (r * r) + (C3 * C3) * (r ** 5) / 5.0
     E_C_hyb = 0.5 * E2 * (I1 + (Fsh(R_out) - Fsh(R_Q)) + (Z_tot ** 2) / R_out)
     return A_Q * (eps_Q - eps_H) + 4.0 * math.pi * (R_Q ** 2) * sigma_s_fm2 + 4.0 * math.pi * (R_out ** 2 - R_N ** 2) * sigma_H + (E_C_hyb - E_C_pure)
+
+
+def hybrid_core_energy_diff(A_tot, Z_tot, A_Q, model, sigma_s_fm2, n0=0.16, eps0_H=922.0, eps_s_H=31.7, sigma_H=1.34):
+    fZ = Z_tot / A_tot
+    if isinstance(model, HRZModel):
+        q0 = udqm_bulk_PT(0.0, 0.0, fZ, model.B, include_gluons=False)
+        nQ, eps_Q = q0['nQ'], q0['mu_Q']
+    else:
+        nQ = model.n0
+        eps_Q = model.eps0 + 4.0 * model.eps_s * ((fZ - 0.5) ** 2)
+    return hybrid_core_energy_diff_bulk(A_tot, Z_tot, A_Q, nQ, eps_Q, sigma_s_fm2, n0=n0, eps0_H=eps0_H, eps_s_H=eps_s_H, sigma_H=sigma_H)
 
 
 def nucleation_rates(nH, rhoH_fm3, muH, nQ, muQ, T_had, sigma_s_fm2, A0, tau_cont_s=2e-21):
@@ -1197,7 +1466,6 @@ def nucleation_rates(nH, rhoH_fm3, muH, nQ, muQ, T_had, sigma_s_fm2, A0, tau_con
     C_P = (4.0 / 3.0) * math.pi * eps_fm3
     C_M = 4.0 * math.pi * rhoH_fm3 * ((1.0 - nQ / nH) ** 2)
     U_R = lambda r: -C_P * (r ** 3) + 4.0 * math.pi * sigma_s_fm2 * (r ** 2)
-    M_R = lambda r: C_M * (r ** 3) + 4.0 * math.pi * sigma_s_fm2 * (r ** 2)
 
     def get_I(E):
         if E <= 1e-9 or E >= U_max:
@@ -1257,7 +1525,7 @@ def find_ek_max(z1, a1, z2, a2, model, nuclides, eps_ref):
     hi = 2.0
     while diff(hi) < 0.0 and hi < 60.0:
         hi *= 2.0
-    return brentq(diff, 0.0, hi, xtol=0.01), f0, bw, Q
+    return brentq(diff, 0.0, hi, xtol=1e-4), f0, bw, Q
 
 
 def glauber_overlap_238U(b_fm):
@@ -1291,9 +1559,9 @@ def main():
 
     E_FE_NUC = nuclides[(26, 56)]['E_per_A_nuc']
     E_FE_ATOM = nuclides[(26, 56)]['E_per_A_atom']
-    print("=" * 90)
+    print("=" * 96)
     print("MODULE 1: PUBLISHED udQM MODEL CALIBRATION & BENCHMARK REPRODUCTION")
-    print("=" * 90)
+    print("=" * 96)
     print(f"Loaded IAEA AME2020/NUBASE2020: {len(nuclides):,} nuclides, {len(hl):,} ground-state half-lives")
     print(f"AME2020 reference: 56Fe bare M_nuc/A = {E_FE_NUC:.4f} MeV, atomic M_atom/A = {E_FE_ATOM:.4f} MeV")
     print(f"                   208Pb = {nuclides[(82,208)]['E_per_A_nuc']:.4f} MeV, 238U = {nuclides[(92,238)]['E_per_A_nuc']:.4f} MeV, 294Og = {nuclides[(118,294)]['E_per_A_nuc']:.4f} MeV")
@@ -1319,6 +1587,22 @@ def main():
     amin_atom = brentq(lambda A: minimize_scalar(lambda z: m320.energy(A, z)['E_atom']/A, bounds=(0, 0.55*A), method='bounded').fun - E_FE_ATOM, 50.0, 2000.0)
     print(f"  HRZ(320) atomic-mass criterion shift: A_min(atom) = {amin_atom:.2f} (delta = {amin_atom - 320.0:+.2f})")
 
+    # Cross-check vectorized batch de-excitation engine against scalar simulate_deexcitation (both HRZ and XiaUDS)
+    for mdl, tests in [
+        (m300, [(333.0, 125.0, 855.4), (333.0, 125.0, 705.4), (476.0, 184.0, 2290.0)]),
+        (XiaUDSModel(885.279, 0.22, 2500.0, 35.0, 19.35), [(314.0, 124.0, 667.0), (336.0, 127.0, 1021.4)]),
+    ]:
+        As = np.array([t[0] for t in tests])
+        Zs = np.array([t[1] for t in tests])
+        Es = np.array([t[2] for t in tests])
+        Af_b, Zf_b, _, _ = simulate_deexcitation_batch(As, Zs, Es, mdl, A_stop=100.0)
+        for i, (a, z, es) in enumerate(tests):
+            dx_s = simulate_deexcitation(a, z, es, mdl, A_stop=100.0)
+            assert abs(Af_b[i] - dx_s['A_fin']) < 1e-5 and abs(Zf_b[i] - dx_s['Z_fin']) < 1e-5, (
+                f"Batch vs scalar mismatch ({mdl.name}): {Af_b[i]},{Zf_b[i]} vs {dx_s['A_fin']},{dx_s['Z_fin']}"
+            )
+    print("  Vectorized batch de-excitation verified against scalar simulate_deexcitation to < 1e-5 nucleons (< 1e-7 rel).")
+
     # Friedberg-Lee Shell Model (Bai & Korwar 2409.16487 Sec. 2.2 Eq. 24)
     print("\nBai & Korwar (2409.16487) Friedberg-Lee Shell Model (step-function Bessel quantization):")
     for A_fl in [300, 476, 600, 800, 1000]:
@@ -1334,9 +1618,9 @@ def main():
             assert abs(Z_opt - 198) <= 2 and abs(E_opt / A_fl - 927.87) < 0.3
             assert E_nZ / A_fl > E_FE_NUC
 
-    print("\n" + "=" * 90)
+    print("\n" + "=" * 96)
     print("MODULE 2: STABILITY WINDOWS & PROTON-DRIP-LINE CROSSING")
-    print("=" * 90)
+    print("=" * 96)
     for m, am in [(m300, 300), (m320, 320)]:
         a_cr = brentq(lambda A: m.window_at_A(A, E_FE_NUC)['Z_pdrip'] - m.window_at_A(A, E_FE_NUC)['Z_hi'], am + 5.0, 500.0)
         w_cr = m.window_at_A(a_cr, E_FE_NUC)
@@ -1346,17 +1630,44 @@ def main():
             cp = m.chem_pots(A_p, w['Z_hi'])
             print(f"    A={A_p:4d}: Z_min={w['Z_min']:5.1f}, Z_hi={w['Z_hi']:5.1f} (fZ={w['Z_hi']/A_p:.4f}), Z_pdrip={w['Z_pdrip']:5.1f} (fZ={w['Z_pdrip']/A_p:.4f}), S_p(Z_hi)={cp['S_p']:+6.2f} MeV")
 
-    print("\n" + "=" * 90)
-    print("MODULE 3: EXHAUSTIVE AME2020/NUBASE2020 SCAN (1.24M PAIRS) & DE-EXCITATION CASCADES")
-    print("=" * 90)
+    print("\n" + "=" * 96)
+    print("MODULE 3: EXHAUSTIVE AME2020/NUBASE2020 SCAN (1.40M PAIRS) & DEEP SUB-BARRIER ANALYSIS")
+    print("=" * 96)
     tier1 = [k for k in nuclides if k[0] >= 2 and hl.get(k, 0.0) >= 1e8 * 31556926.0]
     tier2 = [k for k in nuclides if 2 <= k[0] <= 99 and hl.get(k, 0.0) >= 100.0 * 86400.0]
     tier3 = [k for k in nuclides if 2 <= k[0] <= 99 and hl.get(k, 0.0) >= 0.01]
+    tier1_set = set(tier1)
     n_t1 = len(tier1) * (len(tier1) + 1) // 2
     n_t2 = len(tier1) * len(tier2)
     n_t3 = len(tier3) * len(tier2)
     print(f"Nuclide sets: Tier1(stable)={len(tier1)} ({n_t1:,} pairs), Tier2(T1/2>=100d,Z<=99)={len(tier2)} ({n_t2:,} pairs), Tier3_RIB(T1/2>=10ms)={len(tier3)} ({n_t3:,} pairs)")
     assert (len(tier1), len(tier2), len(tier3)) == (283, 420, 2964)
+
+    # Precompute ALL pocketed pairs (B_cap > 1 MeV, A0 >= 280) across Tiers 1, 2, 3 once for exact all-model reuse
+    bw_cache = {}
+    pock_all = []
+    for (z1, a1) in tier3:
+        in_t1_1 = (z1, a1) in tier1_set
+        for (z2, a2) in tier2:
+            if z1 * z2 > 3150 or a1 + a2 < 280:
+                continue
+            bw = bw91_star(z1, a1, z2, a2)
+            bw_cache[(z1, a1, z2, a2)] = bw
+            if bw['B_cap'] > 1.0:
+                is_t1 = in_t1_1 and ((z2, a2) in tier1_set) and ((z1, a1) <= (z2, a2))
+                is_t2 = in_t1_1
+                pock_all.append((z1, a1, z2, a2, bw, is_t1, is_t2))
+
+    A0_p = np.array([x[1] + x[3] for x in pock_all], dtype=float)
+    Z0_p = np.array([x[0] + x[2] for x in pock_all], dtype=float)
+    B0_p = np.array([x[4]['B0'] for x in pock_all], dtype=float)
+    Bcap_p = np.array([x[4]['B_cap'] for x in pock_all], dtype=float)
+    Msum_p = np.array([nuclides[(x[0], x[1])]['M_nuc'] + nuclides[(x[2], x[3])]['M_nuc'] for x in pock_all], dtype=float)
+    T12_p = np.array([hl[(x[0], x[1])] for x in pock_all], dtype=float)
+    Z2_p = np.array([x[2] for x in pock_all], dtype=int)
+    is_t1_p = np.array([x[5] for x in pock_all], dtype=bool)
+    is_t2_p = np.array([x[6] for x in pock_all], dtype=bool)
+    print(f"Precomputed all pocketed pairs (B_cap>1 MeV, A0>=280): Tier1={int(np.sum(is_t1_p))}, Tier2={int(np.sum(is_t2_p))}, Tier3={len(pock_all):,}")
 
     # Pre-tabulate exact [Z_lo(A), Z_hi(A)] for fast exact lookup across all 1.24M pairs
     def build_window_table(model, A_max_tab=560):
@@ -1367,14 +1678,33 @@ def main():
                 tab[A] = (w['Z_lo'], w['Z_hi'])
         return tab
 
-    for m, m_tag in [(m300, "HRZ(300)"), (m320, "HRZ(320)")]:
+    hrz300_pock_idx = None
+    for m, m_tag, am_val in [(m300, "HRZ(300)", 300.0), (m320, "HRZ(320)", 320.0)]:
         wtab = build_window_table(m)
+        E0_all, _, _ = m.energy_vec(A0_p, Z0_p)
+        in_win_p = (E0_all / A0_p) < E_FE_NUC
+        # Only pairs with A0 >= A_min can possibly finish with A_fin >= A_min (since evaporation removes baryons)
+        idx_ge = np.where(A0_p >= am_val)[0]
+        Q_ge = Msum_p[idx_ge] - E0_all[idx_ge]
+        Af_b, Zf_b, _, _ = simulate_deexcitation_batch(A0_p[idx_ge], Z0_p[idx_ge], np.maximum(0.0, B0_p[idx_ge] + Q_ge), m, A_stop=100.0)
+        Ef_b, _, _ = m.energy_vec(Af_b, Zf_b)
+        surv_b_full = np.zeros(len(pock_all), dtype=bool)
+        surv_b_full[idx_ge] = (Ef_b / Af_b) < E_FE_NUC
+        Af_z, Zf_z, _, _ = simulate_deexcitation_batch(A0_p[idx_ge], Z0_p[idx_ge], np.maximum(0.0, Q_ge), m, A_stop=100.0)
+        Ef_z, _, _ = m.energy_vec(Af_z, Zf_z)
+        surv_z_full = np.zeros(len(pock_all), dtype=bool)
+        surv_z_full[idx_ge] = (Ef_z / Af_z) < E_FE_NUC
+        assert int(np.sum(surv_z_full & (~in_win_p))) == 0, "Unexpected init-outside pocketed survivor!"
+        if m_tag == "HRZ(300)":
+            hrz300_pock_idx = np.where(in_win_p)[0]
+            assert len(hrz300_pock_idx) == 649
+
         for label, beams, targets, sym in [
             ("Tier 1 (Stable+Stable)", tier1, tier1, True),
             ("Tier 2 (Stable+Actinide)", tier1, tier2, False),
             ("Tier 3 (RIB+Actinide)", tier3, tier2, False),
         ]:
-            in_win, n_pock, n_surv = 0, 0, 0
+            in_win, n_pock = 0, 0
             best_z1z2 = None
             pock_Es = []
             for idx1, (z1, a1) in enumerate(beams):
@@ -1389,34 +1719,128 @@ def main():
                     if best_z1z2 is None or zz < best_z1z2[0]:
                         best_z1z2 = (zz, (z1, a1), (z2, a2))
                     if zz <= 3100:
-                        bw = bw91_star(z1, a1, z2, a2)
+                        bw = bw_cache.get((z1, a1, z2, a2))
+                        if bw is None:
+                            bw = bw91_star(z1, a1, z2, a2)
                         if bw['B_cap'] > 1.0:
                             n_pock += 1
                             st = m.energy(A0, Z0)
                             Qv = nuclides[(z1, a1)]['M_nuc'] + nuclides[(z2, a2)]['M_nuc'] - st['E']
                             pock_Es.append(bw['B0'] + Qv)
-                            deex = simulate_deexcitation(A0, Z0, bw['B0'] + Qv, m, A_stop=100)
-                            if m.energy(deex['A_fin'], deex['Z_fin'])['E'] / deex['A_fin'] < E_FE_NUC:
-                                n_surv += 1
             zz, (z1, a1), (z2, a2) = best_z1z2
-            bw = bw91_star(z1, a1, z2, a2)
+            bw = bw_cache.get((z1, a1, z2, a2), bw91_star(z1, a1, z2, a2))
             e1, e2 = nuclides[(z1, a1)]['el'], nuclides[(z2, a2)]['el']
+            tmask = is_t1_p if label.startswith("Tier 1") else (is_t2_p if label.startswith("Tier 2") else np.ones(len(pock_all), dtype=bool))
+            n_surv = int(np.sum(surv_b_full & tmask))
+            n_surv_z = int(np.sum(surv_z_full & tmask))
+            if m_tag == "HRZ(300)" and label.startswith("Tier 3"):
+                assert n_pock == 649
             es_str = f" | pocketed E*0 in [{min(pock_Es):.0f}, {max(pock_Es):.0f}] MeV" if pock_Es else ""
-            print(f"  {m_tag} | {label:25s}: in_win={in_win:6d}, pocketed(Bcap>1)={n_pock:4d}, surviving_deex={n_surv} | min Z1Z2={zz} ({a1}{e1}+{a2}{e2}, Bcap={bw['B_cap']:.2f} MeV){es_str}")
-            assert n_surv == 0, f"Unexpected surviving pocketed pair in {m_tag} {label}!"
+            print(f"  {m_tag} | {label:25s}: in_win={in_win:6d}, pocketed(Bcap>1)={n_pock:4d}, surv@B0={n_surv}, surv@Ecm=0={n_surv_z:2d} | min Z1Z2={zz} ({a1}{e1}+{a2}{e2}, Bcap={bw['B_cap']:.2f} MeV){es_str}")
+            assert n_surv == 0, f"Unexpected surviving pocketed pair at B0 in {m_tag} {label}!"
             if m_tag == "HRZ(320)":
-                assert n_pock == 0
+                assert n_pock == 0 and n_surv_z == 0
 
-    # Deep sub-barrier check for deepest-pocket Tier-3 RIB pair (66V + 250Cm, HRZ 300)
-    bw_v = bw91_star(23, 66, 96, 250)
-    Qv = nuclides[(23, 66)]['M_nuc'] + nuclides[(96, 250)]['M_nuc'] - m300.energy(316, 119)['E']
-    T_HW_std = math.exp(-2.0 * math.pi * 150.0 / bw_v['hw'])
-    T_HW_eff = math.exp(-2.0 * math.pi * 150.0 / bw_v['hw_eff'])
-    deex_sub = simulate_deexcitation(316, 119, bw_v['B0'] - 150.0 + Qv, m300, A_stop=100)
-    ef_sub = m300.energy(deex_sub['A_fin'], deex_sub['Z_fin'])['E'] / deex_sub['A_fin']
-    print(f"  Sub-barrier check 66V+250Cm (B0={bw_v['B0']:.1f}, Q={Qv:.1f}, hw={bw_v['hw']:.2f}, hw_eff={bw_v['hw_eff']:.2f} MeV) at B0-150 MeV:")
-    print(f"    T_HW(std)={T_HW_std:.2e}, T_HW(ECC3)={T_HW_eff:.2e} | E*0={bw_v['B0']-150+Qv:.1f} MeV -> Afin={deex_sub['A_fin']:.1f}, eps_f={ef_sub:.3f} MeV (FAIL > {E_FE_NUC:.3f})")
-    assert ef_sub > E_FE_NUC
+    # --- Reviewer Point 1: Systematic sub-barrier scan of ALL 649 HRZ(300) pocketed pairs ---
+    print("\nExhaustive sub-barrier scan of ALL 649 HRZ(Amin=300) pocketed Tier-3 RIB pairs:")
+    E0_649, _, _ = m300.energy_vec(A0_p[hrz300_pock_idx], Z0_p[hrz300_pock_idx])
+    Q_649 = Msum_p[hrz300_pock_idx] - E0_649
+    B0_649 = B0_p[hrz300_pock_idx]
+    A0_649 = A0_p[hrz300_pock_idx]
+    Z0_649 = Z0_p[hrz300_pock_idx]
+
+    # Grid scan across Delta E = B0 - E_cm
+    grid_dE = [0.0, 20.0, 40.0, 60.0, 80.0, 100.0, 120.0, 130.0, 140.0, 150.0, 180.0, 200.0, 250.0]
+    counts_grid = {}
+    for dE in grid_dE:
+        Es_g = np.maximum(0.0, B0_649 - dE + Q_649)
+        Af_g, Zf_g, _, _ = simulate_deexcitation_batch(A0_649, Z0_649, Es_g, m300, A_stop=100.0)
+        Ef_g, _, _ = m300.energy_vec(Af_g, Zf_g)
+        counts_grid[dE] = int(np.sum((Ef_g / Af_g) < E_FE_NUC))
+    # Down to E_cm = 0 (dE = B0)
+    Af_0, Zf_0, _, _ = simulate_deexcitation_batch(A0_649, Z0_649, np.maximum(0.0, Q_649), m300, A_stop=100.0)
+    Ef_0, _, _ = m300.energy_vec(Af_0, Zf_0)
+    can_surv_loc = np.where((Ef_0 / Af_0) < E_FE_NUC)[0]
+    n_can_surv = len(can_surv_loc)
+    print("  Survivor counts vs sub-barrier depth dE = B0 - E_cm (out of all 649 pocketed pairs):")
+    print("   ", " | ".join(f"dE={int(k)}:{counts_grid[k]}" for k in grid_dE), f"| Ecm=0:{n_can_surv}")
+    assert counts_grid[0.0] == 0 and counts_grid[120.0] == 0 and counts_grid[140.0] == 1 and counts_grid[150.0] == 2 and n_can_surv == 59
+
+    # Exact threshold dE_thr for ALL 59 sub-barrier survivors via vectorized bisection (exact to 0.004 MeV)
+    # + exact scalar brentq refinement on all top survivors (dE_thr <= 190 MeV)
+    lo_59 = np.zeros(n_can_surv)
+    hi_59 = B0_649[can_surv_loc].copy()
+    for _ in range(16):
+        mid = 0.5 * (lo_59 + hi_59)
+        Es_m = np.maximum(0.0, B0_649[can_surv_loc] - mid + Q_649[can_surv_loc])
+        Am, Zm, _, _ = simulate_deexcitation_batch(A0_649[can_surv_loc], Z0_649[can_surv_loc], Es_m, m300, A_stop=100.0)
+        Em, _, _ = m300.energy_vec(Am, Zm)
+        ok = (Em / Am) < E_FE_NUC
+        hi_59 = np.where(ok, mid, hi_59)
+        lo_59 = np.where(ok, lo_59, mid)
+    dE_59_vec = 0.5 * (lo_59 + hi_59)
+
+    sub_records = []
+    for k_loc, loc in enumerate(can_surv_loc):
+        gi = hrz300_pock_idx[loc]
+        z1, a1, z2, a2, bw, _, _ = pock_all[gi]
+        A0, Z0, Qv = a1 + a2, z1 + z2, float(Q_649[loc])
+        dE_thr = float(dE_59_vec[k_loc])
+        if dE_thr <= 190.0:
+            def _ef_m(dE, A0_=A0, Z0_=Z0, B0_=bw['B0'], Q_=Qv):
+                dx = simulate_deexcitation(A0_, Z0_, max(0.0, B0_ - dE + Q_), m300, A_stop=100)
+                return m300.energy(dx['A_fin'], dx['Z_fin'])['E'] / dx['A_fin'] - E_FE_NUC
+            dE_thr = brentq(_ef_m, max(0.0, dE_thr - 1.0), min(bw['B0'], dE_thr + 1.0), xtol=1e-3)
+        Ecm_thr = bw['B0'] - dE_thr
+        dx_thr = simulate_deexcitation(A0, Z0, max(0.0, Ecm_thr + Qv), m300, A_stop=100) if dE_thr <= 190.0 else None
+        tr_thr = subbarrier_transmission(z1, a1, z2, a2, Ecm_thr, bw)
+        sub_records.append((dE_thr, z1, a1, z2, a2, bw, Qv, dx_thr, tr_thr))
+    sub_records.sort(key=lambda r: r[0])
+
+    min_dE_all = sub_records[0][0]
+    min_dE_noEs = min(r[0] for r in sub_records if r[3] <= 98)
+    max_logT_std = max(r[8]['log10_T_std'] for r in sub_records)
+    max_logT_eff = max(r[8]['log10_T_eff'] for r in sub_records)
+    max_logT_wkb = max(r[8]['log10_T_wkb'] for r in sub_records)
+    max_logSig_wong = max(r[8]['log10_sig_wong_std'] for r in sub_records)
+    max_logSig_wkb = max(r[8]['log10_sig_wkb_s'] for r in sub_records)
+    print(f"  Exact no-survivor energy range (all 649 pairs)  : E_cm > B0 - {min_dE_all:.2f} MeV (0/649 survive)")
+    print(f"  Exact no-survivor range (Z2 <= 98 targets only) : E_cm > B0 - {min_dE_noEs:.2f} MeV (0/649 survive)")
+    print(f"  Maximum barrier transmission over all {n_can_surv} deep sub-barrier survivors (down to E_cm=0):")
+    print(f"    max T_HW(std)=10^{max_logT_std:.1f} (sig_Wong<=10^{max_logSig_wong:.1f} fb), max T_HW(ECC3)=10^{max_logT_eff:.1f}, max T_WKB(outer)=10^{max_logT_wkb:.1f} (s-wave<=10^{max_logSig_wkb:.1f} fb)")
+    assert abs(min_dE_all - 122.10) < 0.05 and abs(min_dE_noEs - 147.04) < 0.05
+    assert max_logT_std < -124.0 and max_logT_wkb < -143.0 and max_logSig_wong < -111.0
+
+    print("\n  Top deep sub-barrier survivors in HRZ(Amin=300) (all pairs with dE_thr <= 185 MeV):")
+    print(f"  {'Reaction':11s} {'A0':>3s} {'Z0':>3s} {'Z1Z2':>4s} {'B0':>6s} {'Bcap':>4s} {'dE_thr':>6s} {'Ecm':>6s} {'Afin':>6s} {'Zfin':>6s} {'lgT_std':>7s} {'lgT_eff':>7s} {'lgT_WKB':>7s} {'lgSigW':>7s} {'lgSigK':>7s} {'lgP0Wd':>6s} {'T1/2(s)':>7s}")
+    for r in sub_records:
+        dE_thr, z1, a1, z2, a2, bw, Qv, dx_t, tr = r
+        if dE_thr > 185.0:
+            break
+        e1, e2 = nuclides[(z1, a1)]['el'], nuclides[(z2, a2)]['el']
+        lg_p0w = math.log10(tr['P0']) + tr['log10_Wdeep']
+        print(f"  {a1}{e1}+{a2}{e2:<4s} {a1+a2:3d} {z1+z2:3d} {z1*z2:4d} {bw['B0']:6.2f} {bw['B_cap']:4.2f} {dE_thr:6.2f} {bw['B0']-dE_thr:6.2f} "
+              f"{dx_t['A_fin']:6.2f} {dx_t['Z_fin']:6.2f} {tr['log10_T_std']:7.1f} {tr['log10_T_eff']:7.1f} {tr['log10_T_wkb']:7.1f} "
+              f"{tr['log10_sig_wong_std']:7.1f} {tr['log10_sig_wkb_s']:7.1f} {lg_p0w:6.1f} {hl[(z1,a1)]:7.3g}")
+
+    # Explicit verification at E_cm = B0 - 150 MeV for 82Ni+254Es, 83Cu+250Cm (reviewer check), and 66V+250Cm (deepest pocket)
+    print("\n  Explicit checks at E_cm = B0 - 150 MeV (HRZ Amin=300):")
+    for tag, z1, a1, z2, a2, exp_surv in [
+        ("82Ni+254Es (easiest survivor)", 28, 82, 99, 254, True),
+        ("83Cu+250Cm (reviewer case)   ", 29, 83, 96, 250, True),
+        ("66V+250Cm  (deepest pocket)  ", 23, 66, 96, 250, False),
+    ]:
+        A0, Z0 = a1 + a2, z1 + z2
+        bw = bw91_star(z1, a1, z2, a2)
+        Qv = nuclides[(z1, a1)]['M_nuc'] + nuclides[(z2, a2)]['M_nuc'] - m300.energy(A0, Z0)['E']
+        Ecm = bw['B0'] - 150.0
+        dx = simulate_deexcitation(A0, Z0, Ecm + Qv, m300, A_stop=100)
+        ef = m300.energy(dx['A_fin'], dx['Z_fin'])['E'] / dx['A_fin']
+        tr = subbarrier_transmission(z1, a1, z2, a2, Ecm, bw)
+        surv = ef < E_FE_NUC
+        print(f"    {tag}: B0={bw['B0']:.2f}, Ecm={Ecm:.2f}, E*0={Ecm+Qv:.1f} -> Afin={dx['A_fin']:.2f}, Zfin={dx['Z_fin']:.2f}, E/A={ef:.4f} ({'SURV' if surv else 'FAIL'})")
+        print(f"      T_HW(std)=10^{tr['log10_T_std']:.1f} (sig_Wong=10^{tr['log10_sig_wong_std']:.1f} fb), T_HW(ECC3)=10^{tr['log10_T_eff']:.1f}, T_WKB(outer)=10^{tr['log10_T_wkb']:.1f} (s-wave=10^{tr['log10_sig_wkb_s']:.1f} fb, R_in={tr['R_in']:.2f}, R_out={tr['R_out']:.2f} fm)")
+        assert surv == exp_surv
 
     # Flagship reaction de-excitation & fission barrier table (HRZ Amin=320)
     print("\nFlagship reactions at E_cm = B0 (HRZ Amin=320):")
@@ -1453,9 +1877,9 @@ def main():
         print(f"  {rname:13s} {A0:4d} {Z0:4d} {z1*z2:5d} {bw['B0']:6.1f} {bw['B_cap']:5.2f} {P0:9.2e} {Q:7.1f} {Es0:6.1f} {dx['T0']:5.2f} "
               f"{dx['dN']:5.1f} {dx['dP']:5.1f} {dx['A_fin']:5.1f} {dx['Z_fin']:5.1f} {stf['E']/dx['A_fin']:7.2f} {stf['x']:5.3f} {Bf:5.0f} {Vc_p0:5.1f} {dfZ:+7.4f} {cpf['S_p']:+6.2f} {tps}")
 
-    print("\n" + "=" * 90)
-    print("MODULE 4: A_min^crit CUTOFFS & HIGH-SYMMETRY-ENERGY (sigma, eps_s) SCAN")
-    print("=" * 90)
+    print("\n" + "=" * 96)
+    print("MODULE 4: A_min^crit CUTOFFS & EXHAUSTIVE ALL-PAIR (sigma, eps_s) SCAN (REVIEWER POINT 2)")
+    print("=" * 96)
     for rname, z1, a1, z2, a2 in [
         ("132Sn+248Cm (Tier 3)", 50, 132, 96, 248),
         ("136Xe+248Cm (Tier 2)", 54, 136, 96, 248),
@@ -1483,33 +1907,173 @@ def main():
         if rname.startswith("254Es+254Es"):
             assert abs(am_c - 383.3) < 0.5
 
-    print("\nHigh-symmetry-energy & low-surface-tension (sigma, eps_s) scan calibrated to A_min = 300:")
-    for sig, eps_s in [(19.35, 17.35), (19.35, 35.0), (19.35, 75.0), (15.0, 35.0), (10.0, 35.0), (10.0, 75.0), (6.0, 17.35), (6.0, 35.0)]:
-        r300 = minimize_scalar(lambda z: XiaUDSModel(900.0, 0.22, 2500.0, eps_s, sig).energy(300.0, z)['E'] / 300.0, bounds=(15.0, 165.0), method='bounded')
-        eps0_c = 900.0 + (E_FE_NUC - r300.fun)
-        mx = XiaUDSModel(eps0_c, 0.22, 2500.0, eps_s, sig)
-        e310 = minimize_scalar(lambda z: mx.energy(310.0, z)['E'] / 310.0, bounds=(15.0, 170.0), method='bounded').fun
-        if e310 >= E_FE_NUC:
-            print(f"  sigma={sig:5.2f}, eps_s={eps_s:5.2f}: NO STABLE WINDOW above A=300 (e310={e310:.2f} > E_Fe)")
-            continue
-        # Test pocketed 64Ni+250Cm (A0=314, Z0=124, Bcap=1.6 MeV) and 238U+238U
-        bw_ni = bw91_star(28, 64, 96, 250)
-        Q_ni = nuclides[(28, 64)]['M_nuc'] + nuclides[(96, 250)]['M_nuc'] - mx.energy(314, 124)['E']
-        dx_ni = simulate_deexcitation(314, 124, bw_ni['B0'] + Q_ni, mx, A_stop=100)
-        ef_ni = mx.energy(dx_ni['A_fin'], dx_ni['Z_fin'])['E'] / dx_ni['A_fin']
-        ek_uu, _, _, _ = find_ek_max(92, 238, 92, 238, mx, nuclides, E_FE_NUC)
-        st_uu = mx.energy(476, 184)
-        Bf_uu = cohen_swiatecki_fission_barrier(st_uu['E_S'], st_uu['x'])
-        fZu = 184.0 / 476.0
-        dmu0 = (922.0 + 4.0 * 31.7 * (fZu - 0.5) ** 2) - (eps0_c + 4.0 * eps_s * (fZu - 0.5) ** 2)
-        S4_0 = (27.0 * math.pi ** 2 / 2.0) * ((sig * HBARC ** 2) ** 4) / (((0.22 * dmu0) * HBARC ** 3) ** 3)
-        print(f"  sigma={sig:5.2f}, eps_s={eps_s:5.2f}: fZ(300)={r300.x/300:.4f}, S4(0)={S4_0:5.1f} | 64Ni+250Cm Afin={dx_ni['A_fin']:.1f} ({'SURV' if ef_ni<E_FE_NUC else 'FAIL'}) | U+U ek_max={f'{ek_uu:.1f}' if ek_uu else 'FAIL':>4s}, Bf={Bf_uu:.0f} MeV")
-        assert ef_ni > E_FE_NUC, "Expected 64Ni+250Cm to fail de-excitation!"
+    # --- Reviewer Point 2: Scan ALL 30,687 pocketed pairs across EVERY (sigma, eps_s) model (A_min=300 & 320) ---
+    sig_eps_grid = [(19.35, 17.35), (19.35, 35.0), (19.35, 75.0), (15.0, 35.0), (10.0, 35.0), (10.0, 75.0), (6.0, 17.35), (6.0, 35.0)]
+    rescued_models = []
+    for am_cal in (300, 320):
+        print(f"\nExhaustive all-pocketed-pair scan across (sigma, eps_s) models calibrated to A_min = {am_cal}:")
+        for sig, eps_s in sig_eps_grid:
+            rA = minimize_scalar(lambda z: XiaUDSModel(900.0, 0.22, 2500.0, eps_s, sig).energy(float(am_cal), z)['E'] / float(am_cal), bounds=(15.0, 0.55 * am_cal), method='bounded')
+            eps0_c = 900.0 + (E_FE_NUC - rA.fun)
+            mx = XiaUDSModel(eps0_c, 0.22, 2500.0, eps_s, sig, name=f"Xia({sig:.2f},{eps_s:.2f},A{am_cal})")
+            e_next = minimize_scalar(lambda z: mx.energy(float(am_cal + 10), z)['E'] / float(am_cal + 10), bounds=(15.0, 0.55 * (am_cal + 10)), method='bounded').fun
+            if e_next >= E_FE_NUC:
+                print(f"  sigma={sig:5.2f}, eps_s={eps_s:5.2f}: NO STABLE WINDOW above A={am_cal} (e({am_cal+10})={e_next:.4f} > E_Fe)")
+                continue
 
-    print("\n" + "=" * 90)
+            E0_all, _, _ = mx.energy_vec(A0_p, Z0_p)
+            in_win_all = (E0_all / A0_p) < E_FE_NUC
+            idx_run = np.where(A0_p >= float(am_cal))[0]
+            Q_run = Msum_p[idx_run] - E0_all[idx_run]
+
+            # De-excitation at E_cm = B0 across ALL pocketed pairs with A0 >= am_cal
+            Af_B, Zf_B, _, _ = simulate_deexcitation_batch(A0_p[idx_run], Z0_p[idx_run], np.maximum(0.0, B0_p[idx_run] + Q_run), mx, A_stop=100.0)
+            Ef_B, _, _ = mx.energy_vec(Af_B, Zf_B)
+            surv_B = (Ef_B / Af_B) < E_FE_NUC
+
+            # De-excitation at E_cm = 0 (extreme sub-barrier limit) across ALL pocketed pairs
+            Af_0, Zf_0, _, _ = simulate_deexcitation_batch(A0_p[idx_run], Z0_p[idx_run], np.maximum(0.0, Q_run), mx, A_stop=100.0)
+            Ef_0, _, _ = mx.energy_vec(Af_0, Zf_0)
+            surv_0 = (Ef_0 / Af_0) < E_FE_NUC
+            assert int(np.sum(surv_B & (~in_win_all[idx_run]))) == 0
+            assert int(np.sum(surv_0 & (~in_win_all[idx_run]))) == 0
+
+            n_in_t1, n_in_t2, n_in_t3 = int(np.sum(in_win_all & is_t1_p)), int(np.sum(in_win_all & is_t2_p)), int(np.sum(in_win_all))
+            n_sB_t1 = int(np.sum(surv_B & is_t1_p[idx_run]))
+            n_sB_t2 = int(np.sum(surv_B & is_t2_p[idx_run]))
+            n_sB_t3 = int(np.sum(surv_B))
+            n_s0_t1 = int(np.sum(surv_0 & is_t1_p[idx_run]))
+            n_s0_t2 = int(np.sum(surv_0 & is_t2_p[idx_run]))
+            n_s0_t3 = int(np.sum(surv_0))
+
+            # Hybrid-core stability floor from 238U (40-nucleon skin) and 64Ni+250Cm + 238U+238U benchmarks
+            sig_u_fl = brentq(lambda s: min(hybrid_core_energy_diff(238, 92, aq, mx, s) for aq in np.linspace(10.0, 198.0, 60)), 1.0, 40.0)
+            fZu = 184.0 / 476.0
+            dmu0 = (922.0 + 4.0 * 31.7 * (fZu - 0.5) ** 2) - (eps0_c + 4.0 * eps_s * (fZu - 0.5) ** 2)
+            S4_0 = (27.0 * math.pi ** 2 / 2.0) * ((sig * HBARC ** 2) ** 4) / (((0.22 * dmu0) * HBARC ** 3) ** 3)
+
+            extra_str = ""
+            if am_cal == 300:
+                bw_ni = bw91_star(28, 64, 96, 250)
+                Q_ni = nuclides[(28, 64)]['M_nuc'] + nuclides[(96, 250)]['M_nuc'] - mx.energy(314, 124)['E']
+                dx_ni = simulate_deexcitation(314, 124, bw_ni['B0'] + Q_ni, mx, A_stop=100)
+                ef_ni = mx.energy(dx_ni['A_fin'], dx_ni['Z_fin'])['E'] / dx_ni['A_fin']
+                ek_uu, _, _, _ = find_ek_max(92, 238, 92, 238, mx, nuclides, E_FE_NUC)
+                st_uu = mx.energy(476, 184)
+                Bf_uu = cohen_swiatecki_fission_barrier(st_uu['E_S'], st_uu['x'])
+                extra_str = f" | 64Ni+250Cm Afin={dx_ni['A_fin']:.1f}({'FAIL' if ef_ni>=E_FE_NUC else 'SURV'}) | U+U ek={f'{ek_uu:.1f}' if ek_uu else 'FAIL':>4s}, Bf={Bf_uu:.0f}"
+                assert ef_ni > E_FE_NUC
+
+            print(f"  sig={sig:5.2f}, eps_s={eps_s:5.2f} (fZ={rA.x/am_cal:.4f}, S4(0)={S4_0:5.1f}, U_fl={sig_u_fl:5.2f}): "
+                  f"in_win(T1/T2/T3)={n_in_t1:2d}/{n_in_t2:3d}/{n_in_t3:4d} | surv@B0={n_sB_t1}/{n_sB_t2}/{n_sB_t3:3d} | surv@0={n_s0_t1}/{n_s0_t2:2d}/{n_s0_t3:4d}{extra_str}")
+
+            assert n_sB_t1 == 0 and n_sB_t2 == 0 and n_s0_t1 == 0
+            if am_cal == 320:
+                assert n_sB_t3 == 0 and n_s0_t2 == 0 and n_s0_t3 == 0
+
+            # Report easiest sub-barrier survivor when surv@B0 == 0 and surv@0 > 0 (for Tier 2 or Tier 3)
+            for tname, tmask_run, nsB, ns0 in [
+                ("Tier2", is_t2_p[idx_run], n_sB_t2, n_s0_t2),
+                ("Tier3", np.ones(len(idx_run), dtype=bool), n_sB_t3, n_s0_t3),
+            ]:
+                if nsB == 0 and ns0 > 0:
+                    sub_loc = np.where(surv_0 & tmask_run)[0]
+                    sub_gi = idx_run[sub_loc]
+                    lo = np.zeros(len(sub_gi))
+                    hi = B0_p[sub_gi].copy()
+                    for _ in range(15):
+                        mid = 0.5 * (lo + hi)
+                        Es_m = np.maximum(0.0, B0_p[sub_gi] - mid + Msum_p[sub_gi] - E0_all[sub_gi])
+                        Am, Zm, _, _ = simulate_deexcitation_batch(A0_p[sub_gi], Z0_p[sub_gi], Es_m, mx, A_stop=100.0)
+                        Em, _, _ = mx.energy_vec(Am, Zm)
+                        ok = (Em / Am) < E_FE_NUC
+                        hi = np.where(ok, mid, hi)
+                        lo = np.where(ok, lo, mid)
+                    dE_arr = 0.5 * (lo + hi)
+                    j_min = int(np.argmin(dE_arr))
+                    gi = sub_gi[j_min]
+                    z1, a1, z2, a2, bw, _, _ = pock_all[gi]
+                    A0, Z0 = a1 + a2, z1 + z2
+                    Qv = float(Msum_p[gi] - E0_all[gi])
+                    dE_exact = brentq(
+                        lambda dE: (lambda dx: mx.energy(dx['A_fin'], dx['Z_fin'])['E'] / dx['A_fin'] - E_FE_NUC)(
+                            simulate_deexcitation(A0, Z0, max(0.0, bw['B0'] - dE + Qv), mx, A_stop=100)
+                        ), 0.0, bw['B0'], xtol=1e-3
+                    )
+                    tr = subbarrier_transmission(z1, a1, z2, a2, bw['B0'] - dE_exact, bw)
+                    e1, e2 = nuclides[(z1, a1)]['el'], nuclides[(z2, a2)]['el']
+                    n_150 = int(np.sum(dE_arr <= 150.0))
+                    print(f"    -> {tname} sub-barrier only ({ns0} down to Ecm=0, {n_150} at B0-150): easiest {a1}{e1}+{a2}{e2} "
+                          f"dE_thr={dE_exact:.2f} MeV (lgT_std={tr['log10_T_std']:.1f}, lgT_eff={tr['log10_T_eff']:.1f}, lgT_WKB={tr['log10_T_wkb']:.1f})")
+
+            if am_cal == 300 and n_sB_t3 > 0:
+                rescued_models.append((sig, eps_s, eps0_c, sig_u_fl, mx, idx_run[surv_B], Af_B[surv_B], Zf_B[surv_B], Ef_B[surv_B] / Af_B[surv_B]))
+
+    # Detailed characterization + nucleation bounds for the rescued Tier-3 RIB models at A_min = 300
+    assert len(rescued_models) == 2
+    print("\nDetailed characterization & deconfinement bounds for rescued pocketed Tier-3 RIB models (A_min = 300):")
+    for sig, eps_s, eps0_c, sig_u_fl, mx, s_gi, s_Af, s_Zf, s_ea in rescued_models:
+        n_noEs = int(np.sum(Z2_p[s_gi] <= 98))
+        n_1s = int(np.sum(T12_p[s_gi] >= 1.0))
+        n_1d = int(np.sum(T12_p[s_gi] >= 86400.0))
+        i_best = int(np.argmin(s_ea))
+        i_long = int(np.argmax(T12_p[s_gi]))
+        i_deep = int(np.argmax(Bcap_p[s_gi]))
+        noEs_loc = np.where(Z2_p[s_gi] <= 98)[0]
+        i_long_noEs = int(noEs_loc[np.argmax(T12_p[s_gi[noEs_loc]])])
+        print(f"\n  Model sigma={sig:.2f}, eps_s={eps_s:.2f} (eps0={eps0_c:.3f}, 238U floor={sig_u_fl:.2f} MeV/fm^2): {len(s_gi)} surviving Tier-3 RIB pairs at E_cm=B0")
+        print(f"    Subset counts: Z2<=98: {n_noEs}, beam T1/2>=1s: {n_1s}, T1/2>=1d: {n_1d}, max beam T1/2={np.max(T12_p[s_gi]):.3g} s")
+        if abs(sig - 19.35) < 0.01:
+            assert len(s_gi) == 247 and n_noEs == 211 and n_1s == 2 and n_1d == 0
+        else:
+            assert len(s_gi) == 44 and n_noEs == 34 and n_1s == 0 and n_1d == 0
+
+        for lbl, loc in [("best-margin", i_best), ("longest-T1/2", i_long), ("longest Z<=98", i_long_noEs), ("deepest-Bcap", i_deep)]:
+            gi = s_gi[loc]
+            z1, a1, z2, a2, bw, _, _ = pock_all[gi]
+            A0, Z0 = a1 + a2, z1 + z2
+            e1, e2 = nuclides[(z1, a1)]['el'], nuclides[(z2, a2)]['el']
+            ek_max, _, _, _ = find_ek_max(z1, a1, z2, a2, mx, nuclides, E_FE_NUC)
+            dE_max = ek_max * A0
+            P0 = 1.0 / (1.0 + math.exp((z1 * z2 - 1519.0) / 173.0))
+            print(f"    [{lbl:13s}] {a1}{e1}+{a2}{e2:2s} (A0={A0}, Z0={Z0}, Z1Z2={z1*z2}, Bcap={bw['B_cap']:.2f}, P0={P0:.2e}, T1/2={hl[(z1,a1)]:.3g}s): "
+                  f"Afin={s_Af[loc]:.2f}, Zfin={s_Zf[loc]:.2f}, E/A={s_ea[loc]:.4f} | Ecm_max-B0={dE_max:5.1f} MeV (ek_max={ek_max:.2f} MeV/u)")
+
+        # Compute exact deconfinement nucleation bounds for the best-margin rescued pair (82Ni+254Es)
+        gi_b = s_gi[i_best]
+        z1, a1, z2, a2, bw, _, _ = pock_all[gi_b]
+        A0, Z0 = float(a1 + a2), float(z1 + z2)
+        fZ = Z0 / A0
+        ek_max, _, _, _ = find_ek_max(z1, a1, z2, a2, mx, nuclides, E_FE_NUC)
+        Ecm_max = bw['B0'] + ek_max * A0
+        P0 = 1.0 / (1.0 + math.exp((z1 * z2 - 1519.0) / 173.0))
+        Fdis = 0.5 * (1.0 + math.erf(math.sqrt(bw['B_cap'] / 2.0) - 1.0))
+        # Exact geometric touching cross section upper bound pi*R0^2*(1 - B0/Ecm_max) (1 fm^2 = 1e13 fb)
+        sig_geom_shock_fb = math.pi * (bw['R0'] ** 2) * (1.0 - bw['B0'] / Ecm_max) * 1e13
+        sig_cn_B0_fb = ((bw['R0'] * Fdis) ** 2 * bw['hw_eff'] / (2.0 * bw['B0'])) * math.log(2.0) * 1e13 * P0
+        eos0 = had_eos_exact(0.16, 0.0, fZ, K0=240.0)
+        muQ_0 = eps0_c + 4.0 * eps_s * ((fZ - 0.5) ** 2)
+        nH_s, Th_s, eosH_s = solve_shock(ek_max, fZ, K0=240.0)
+        nQ_s = brentq(lambda nq: (2500.0 / 9.0) * ((nq / 0.22) ** 2) * (nq - 0.22) - eosH_s['P_tot'], 0.22, 1.0)
+        muQ_s_cold = eps0_c + (2500.0 / 18.0) * (3.0 * (nQ_s / 0.22) ** 2 - 4.0 * (nQ_s / 0.22) + 1.0) + 4.0 * eps_s * ((fZ - 0.5) ** 2)
+        pF_s = ((3.0 * math.pi ** 2 * nQ_s) ** (1.0 / 3.0)) * HBARC
+        fu, fd = (1.0 + fZ) / 3.0, (2.0 - fZ) / 3.0
+        muQ_s = muQ_s_cold - (math.pi ** 2) * (Th_s ** 2) / pF_s * ((fu ** (2.0 / 3.0)) + (fd ** (2.0 / 3.0)))
+        print(f"    Deconfinement bounds for best rescued pair ({a1}{nuclides[(z1,a1)]['el']}+{a2}{nuclides[(z2,a2)]['el']}, sig_CN(B0)={sig_cn_B0_fb:.2e} fb, sig_geom(ek_max)={sig_geom_shock_fb:.2e} fb):")
+        for stag, sv in [(f"nominal({sig:.2f})", sig), (f"U_floor({sig_u_fl:.2f})", sig_u_fl)]:
+            nr_cn = nucleation_rates(0.16, eos0['rho_H'], eos0['mu_H'], 0.22, muQ_0, 2.0, sv, A0, tau_cont_s=1e-19)
+            nr_sh = nucleation_rates(nH_s, eosH_s['rho_H'], eosH_s['mu_H'], nQ_s, muQ_s, Th_s, sv, A0, tau_cont_s=2e-21)
+            ls_cn_o4 = math.log10(sig_cn_B0_fb) + nr_cn['log10_P_O4']
+            ls_cn_lk = math.log10(sig_cn_B0_fb) + nr_cn['log10_P_LK']
+            ls_sh_o4 = math.log10(sig_geom_shock_fb) + nr_sh['log10_P_O4']
+            ls_sh_lk = math.log10(sig_geom_shock_fb) + nr_sh['log10_P_LK']
+            print(f"      {stag:15s} | CN@B0 (tau=1e-19s) : S4={nr_cn['S4']:5.1f} (sig_O4<=10^{ls_cn_o4:+6.1f} fb), LK A={nr_cn['A_RZw']:5.1f} (sig_LK<=10^{ls_cn_lk:+6.1f} fb)")
+            print(f"      {stag:15s} | Shock@ek_max({ek_max:.2f}): S4={nr_sh['S4']:5.1f} (sig_O4<=10^{ls_sh_o4:+6.1f} fb), LK A={nr_sh['A_RZw']:5.1f} (sig_LK<=10^{ls_sh_lk:+6.1f} fb)")
+            assert ls_cn_o4 < -10.0 and ls_sh_o4 < -5.0 and ls_sh_lk < -13.0
+
+    print("\n" + "=" * 96)
     print("MODULE 5: HYBRID-CORE FLOOR ON sigma_s, THERMODYNAMIC dmu-CEILING, & PRODUCTION BOUNDS")
-    print("=" * 90)
-    # Hybrid-core stability floor from 208Pb and 238U
+    print("=" * 96)
     floors = {}
     for m, am in [(m300, 300), (m320, 320), (m350, 350)]:
         sig_pb = brentq(lambda s: min(hybrid_core_energy_diff(208, 82, aq, m, s) for aq in np.linspace(10.0, 168.0, 60)), 5.0, 30.0)
@@ -1519,7 +2083,6 @@ def main():
         print(f"  {m.name}: hybrid-core floor sigma_s > {sig_pb:.2f} (208Pb, 40-nuc skin), > {sig_u:.2f} (238U, 40-nuc skin), > {sig_u_full:.2f} MeV/fm^2 (238U full core)")
     assert abs(floors[320] - 15.63) < 0.05
 
-    # Thermodynamic dmu ceiling across K0 = 240, 300 MeV (238U+238U, HRZ Amin=320)
     print("\nThermodynamic dmu-ceiling along Rankine-Hugoniot shock (238U+238U, HRZ Amin=320):")
     fZu = 184.0 / 476.0
     for K0 in (240.0, 300.0):
@@ -1541,9 +2104,7 @@ def main():
         for ek, nhr, nqr, ph, th, dm in dmus:
             print(f"    ekin={ek:4.1f} MeV/u: nH/n0={nhr:.2f}, nQ/n0={nqr:.2f}, P={ph:5.2f} MeV/fm^3, Thad={th:5.2f} MeV, dmu={dm:.2f} MeV")
 
-    # Exact identity checks: (1) wall-only WKB bounce at E=0 = Coleman O(4) S4;
-    # (2) 2-shell Gauss-law electrostatic energy reduces to 3/5 e^2 Z^2 / R_N at equal density;
-    # (3) WKB Gamow exponent G = 4*eta*[arccos(sqrt(y))-sqrt(y(1-y))] -> 2*pi*eta as y -> 0.
+    # Exact identity checks
     sig_chk, eps_chk = 19.353, 0.25 * 37.62
     Rc_chk = 3.0 * sig_chk / eps_chk
     def _wkb0_integrand(r):
@@ -1552,8 +2113,7 @@ def main():
         return (2.0 / HBARC) * math.sqrt(max(0.0, (2.0 * mw_r - u_r) * u_r))
     A_wkb0, _ = quad(_wkb0_integrand, 0.0, Rc_chk, epsrel=1e-10)
     S4_chk = (27.0 * (math.pi ** 2) / 2.0) * ((sig_chk * HBARC ** 2) ** 4) / ((eps_chk * HBARC ** 3) ** 3)
-    assert abs(A_wkb0 - S4_chk) / S4_chk < 1e-9, f"WKB-Coleman identity mismatch: {A_wkb0} vs {S4_chk}"
-    # Gauss-law 2-shell reduction check at nQ == n0
+    assert abs(A_wkb0 - S4_chk) / S4_chk < 1e-9
     _R_chk = (3.0 * 238.0 / (4.0 * math.pi * 0.16)) ** (1.0 / 3.0)
     _RQ_chk = (3.0 * 100.0 / (4.0 * math.pi * 0.16)) ** (1.0 / 3.0)
     _ZQ_chk = (92.0 / 238.0) * 100.0
@@ -1562,8 +2122,7 @@ def main():
     _Fsh = lambda r: -(_C0_chk ** 2) / r + _C0_chk * _C3_chk * (r * r) + (_C3_chk ** 2) * (r ** 5) / 5.0
     _EC_2sh = 0.5 * E2 * ((_ZQ_chk ** 2) / (5.0 * _RQ_chk) + (_Fsh(_R_chk) - _Fsh(_RQ_chk)) + (92.0 ** 2) / _R_chk)
     _EC_unif = 0.6 * E2 * (92.0 ** 2) / _R_chk
-    assert abs(_EC_2sh - _EC_unif) / _EC_unif < 1e-14, "2-shell Gauss-law electrostatic identity failed!"
-    # Gamow WKB factor check against direct radial integral 2 int_R^{r0} sqrt(2 mu (V-Q)) dr / hbarc
+    assert abs(_EC_2sh - _EC_unif) / _EC_unif < 1e-14
     _Qp_t, _Zt, _At, _Rt = 1.0, 172.0, 434.0, 7.6
     _mup_t = M_P * (_At - 1.0) / _At
     _r0_t = (_Zt - 1.0) * E2 / _Qp_t
@@ -1571,18 +2130,16 @@ def main():
     _y_t = _Qp_t / ((_Zt - 1.0) * E2 / _Rt)
     _eta_t = (_Zt - 1.0) * ALPHA * math.sqrt(_mup_t / (2.0 * _Qp_t))
     _G_ana = 4.0 * _eta_t * (math.acos(math.sqrt(_y_t)) - math.sqrt(_y_t * (1.0 - _y_t)))
-    assert abs(_G_num - _G_ana) / _G_ana < 1e-9, f"WKB Gamow factor mismatch: {_G_num} vs {_G_ana}"
+    assert abs(_G_num - _G_ana) / _G_ana < 1e-9
     print(f"\nExact wall-inertia WKB = Coleman O(4) identity check: A_WKB(E=0, M_hydro=0) = {A_wkb0:.6f} vs S4 = {S4_chk:.6f} (rel err {abs(A_wkb0-S4_chk)/S4_chk:.2e})")
     print(f"Exact Gauss-law 2-shell & WKB Gamow integral checks : |dE_C|/E_C = {abs(_EC_2sh-_EC_unif)/_EC_unif:.2e}, |G_num-G_ana|/G_ana = {abs(_G_num-_G_ana)/_G_ana:.2e}")
 
-    # Central Glauber overlap for 238U+238U
     f15, A15 = glauber_overlap_238U(1.5)
     sig_cent_mb = math.pi * (1.5 ** 2) * 10.0
     sig_cent_fb = sig_cent_mb * 1e12
     print(f"\nGlauber clean-cut overlap 238U+238U at b=1.5 fm: A_part={A15:.1f}/476 ({100*f15:.2f}%), sigma_cent={sig_cent_mb:.1f} mb = {sig_cent_fb:.2e} fb")
     assert abs(A15 - 443.8) < 0.5
 
-    # Cold 238U lifetime check
     print("\nCold 238U lifetime check at P=0 vs sigma_s (HRZ Amin=320):")
     eos0 = had_eos_exact(0.16, 0.0, 92.0 / 238.0, K0=240.0)
     q0 = udqm_bulk_PT(0.0, 0.0, 92.0 / 238.0, m320.B, include_gluons=False)
@@ -1592,12 +2149,10 @@ def main():
         lt_lk = -nr['log10_P_LK'] - math.log10(3.1557e7)
         print(f"  sigma_s={sv:6.2f} MeV/fm^2: O4 S4={nr['S4']:5.1f} (log10 tau/yr={lt_o4:+5.1f}) | LK A={nr['A_RZw']:5.1f} (log10 tau/yr={lt_lk:+5.1f})")
 
-    # Production cross-section upper bounds for 238U+238U across A_min in {300, 320, 350} (0% and 10% pre-eq loss)
     print("\nProduction cross-section bounds for central 238U+238U (sigma_cent=70.7 mb, tau_cont=2e-21 s):")
     bw_uu = bw91_star(92, 238, 92, 238)
     for m, am in [(m300, 300), (m320, 320), (m350, 350)]:
         ek_max, _, _, _ = find_ek_max(92, 238, 92, 238, m, nuclides, E_FE_NUC)
-        # 10% pre-eq baryon loss
         A_p, Z_p = 0.90 * 476.0, 0.90 * 184.0
         Q_p = 0.90 * 2.0 * nuclides[(92, 238)]['M_nuc'] - m.energy(A_p, Z_p)['E']
         def diff_pre(ek):
@@ -1622,11 +2177,11 @@ def main():
                 if sv > 19.0:
                     assert lo4 < -24.0 and llk < -18.0
                 else:
-                    assert lo4 < -1.0  # Callan-Coleman O(4) strictly below 0.1 fb even at hybrid-core floor!
+                    assert lo4 < -1.0
 
-    print("\n" + "=" * 90)
+    print("\n" + "=" * 96)
     print(f"ALL VERIFICATION CHECKS PASSED in {time.time() - t_start:.1f} s.")
-    print("=" * 90)
+    print("=" * 96)
 
 
 if __name__ == '__main__':

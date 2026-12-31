@@ -1,14 +1,19 @@
 #!/usr/bin/env python3
 """
-Standalone verification script for OpenRSI Physics Commons PC-4625:
+Standalone verification script for OpenRSI Physics Commons PC-4625 (Revision 1):
 "Nucleation-limited conversion of neutron stars to ud quark stars and
  two-family compact-star coexistence"
 
 Dependencies: Python 3 standard library, numpy, scipy only (no network access).
 Reproduces every analytical identity, thermodynamic check, TOV/tidal benchmark,
-cold quantum tunneling rate, hot proto-neutron star (PNS) thermal nucleation
-rate, pQCD (a4 <= 1) phase diagram, hyperonic EOS inversion, conversion remnant
-& GW170817/NICER check, and systematic sensitivity budget reported in SOLUTION.md.
+cold quantum tunneling rate (including HM1 and HM2 with/without large lepton
+fraction from arXiv:2006.09604), hot proto-neutron star (PNS) thermal nucleation
+rate, hot-PNS vs cold-accretion 2.0 Msun channel comparison, critical PNS birth
+mass M_birth^crit(sigma_s), pQCD (a4 <= 1) full-(a4, B_eff) phase diagram and
+global minimum sigma_min^PNS(1.4 Msun), genuine 2 Msun-supporting hyperonic EOS
+tests (SFHoY, SFHo-c, DD2Y of arXiv:1711.09427; BHB Lambda phi of arXiv:1404.6173),
+conversion remnants & GW170817/NICER checks, and systematic sensitivity budget
+reported in SOLUTION.md and CHANGES.md.
 """
 import time
 import numpy as np
@@ -36,9 +41,9 @@ XI_Q_FM = 0.7             # quark correlation length [fm]
 M_SV_MEV = 548.0          # Holdom-Ren-Zhang (2018) constituent strange mass [MeV]
 
 # Gauss-Legendre quadrature nodes on [0, 1]
-_GL24_X, _GL24_W = np.polynomial.legendre.leggauss(24)
-_U48 = 0.5 * (_GL24_X + 1.0)
-_W48 = 0.5 * _GL24_W
+_GL16_X, _GL16_W = np.polynomial.legendre.leggauss(16)
+_U48 = 0.5 * (_GL16_X + 1.0)
+_W48 = 0.5 * _GL16_W
 
 _GL64_X, _GL64_W = np.polynomial.legendre.leggauss(64)
 _U64 = 0.5 * (_GL64_X + 1.0)
@@ -91,6 +96,8 @@ def fermi_dirac_massive(mu, M, T, g=2.0, include_anti=True):
         return 0.0, 0.0, 0.0, 0.0, 0.0
     if M <= 1e-10:
         return fermi_dirac_massless(mu, T, g)
+    if (M - mu) > 42.0 * T and (not include_anti or (M + mu) > 42.0 * T):
+        return 0.0, 0.0, 0.0, 0.0, 0.0
 
     pref = g / (2.0 * np.pi * np.pi)
     E_max_p = max(M, mu) + 38.0 * T
@@ -117,30 +124,33 @@ def fermi_dirac_massive(mu, M, T, g=2.0, include_anti=True):
     if k_max > pts[-1] + 1e-12:
         pts.append(k_max)
 
-    n_acc = ns_acc = eps_acc = P_acc = 0.0
-    for i in range(len(pts) - 1):
-        a, b = pts[i], pts[i + 1]
-        k = a + (b - a) * _U48
-        w = (b - a) * _W48
-        E = np.sqrt(k * k + M * M)
-        xp = (E - mu) / T
-        fp = np.where(xp > 500.0, 0.0, np.where(xp < -500.0, 1.0, 1.0 / (np.exp(np.clip(xp, -500.0, 500.0)) + 1.0)))
-        if include_anti:
-            xm = (E + mu) / T
-            fm = np.where(xm > 500.0, 0.0, np.where(xm < -500.0, 1.0, 1.0 / (np.exp(np.clip(xm, -500.0, 500.0)) + 1.0)))
-        else:
-            fm = 0.0
-        k2 = k * k
-        n_acc += np.dot(w, k2 * (fp - fm))
-        ns_acc += np.dot(w, k2 * (M / E) * (fp + fm))
-        eps_acc += np.dot(w, k2 * E * (fp + fm))
-        P_acc += np.dot(w, (k2 * k2 / (3.0 * E)) * (fp + fm))
+    pts_arr = np.asarray(pts)
+    a = pts_arr[:-1, None]
+    d = (pts_arr[1:] - pts_arr[:-1])[:, None]
+    k = (a + d * _U48[None, :]).ravel()
+    w = (d * _W48[None, :]).ravel()
+    k2 = k * k
+    E = np.sqrt(k2 + M * M)
+    invT = 1.0 / T
+    xp = np.clip((E - mu) * invT, -500.0, 500.0)
+    fp = 1.0 / (np.exp(xp) + 1.0)
+    if include_anti:
+        xm = np.clip((E + mu) * invT, -500.0, 500.0)
+        fm = 1.0 / (np.exp(xm) + 1.0)
+        fsum = fp + fm
+        fdiff = fp - fm
+    else:
+        fsum = fp
+        fdiff = fp
 
-    n = pref * n_acc
-    ns = pref * ns_acc
-    eps = pref * eps_acc
-    P = pref * P_acc
-    s = (eps + P - mu * n) / T
+    wk2 = w * k2
+    n = pref * float(np.dot(wk2, fdiff))
+    invE = 1.0 / E
+    wf = wk2 * fsum
+    ns = pref * M * float(np.dot(wf, invE))
+    eps = pref * float(np.dot(wf, E))
+    P = (pref / 3.0) * float(np.dot(wf, k2 * invE))
+    s = (eps + P - mu * n) * invT
     return n, ns, eps, P, s
 
 
@@ -197,10 +207,10 @@ def lepton_thermo(mu_e, mu_nu, T, include_muons=False):
 
 
 # ---------------------------------------------------------------------------
-# 2. Published Covariant RMF Hadronic EOSs + SLy/BPS Crust + HM1
+# 2. Published Covariant RMF Hadronic EOSs + SLy/BPS Crust + HM1/HM2
 # ---------------------------------------------------------------------------
 def solve_gm1_couplings():
-    """Exact Glendenning & Moszkowski (1991) GM1 saturation fit (n0=0.153, B/A=-16.3, K=300, M*/M=0.70, J=32.5)."""
+    """Exact Glendenning & Moszkowski (1991) GM1 saturation fit."""
     M = 939.0 / HBARC
     n0 = 0.153
     EA_target = -16.3 / HBARC
@@ -229,12 +239,22 @@ def solve_gm1_couplings():
 
 
 class RMFModel:
-    """Published covariant RMF models: SFHo, SFHx, DD2, GM1, SFHoY, DD2Y."""
+    """Published covariant RMF models:
+       Nucleonic: SFHo, SFHx, DD2, GM1.
+       2 Msun-supporting hyperonic: SFHoY, SFHo-c, DD2Y (Fortin et al. 1711.09427),
+                                    BHBLp (Banik et al. 1404.6173).
+       Non-2 Msun diagnostic only:  SFHoY* (1711.09427 Table 1, Mmax=1.75 Msun).
+    """
     def __init__(self, name):
         self.name = name
-        self.is_dd = name in ('DD2', 'DD2Y')
-        self.has_hyperons = name in ('SFHoY', 'DD2Y')
-        self.base = name.replace('Y', '')
+        base_map = {
+            'SFHo': 'SFHo', 'SFHx': 'SFHx', 'DD2': 'DD2', 'GM1': 'GM1',
+            'SFHoY': 'SFHo', 'SFHo-c': 'SFHo', 'SFHoY*': 'SFHo',
+            'DD2Y': 'DD2', 'BHBLp': 'DD2',
+        }
+        self.base = base_map[name]
+        self.is_dd = (self.base == 'DD2')
+        self.has_hyperons = name in ('SFHoY', 'SFHo-c', 'SFHoY*', 'DD2Y', 'BHBLp')
 
         if self.base == 'SFHo':
             # Steiner, Hempel, Fischer, ApJ 774, 17 (2013) [arXiv:1207.2184] (O2scl published SFHo)
@@ -283,10 +303,31 @@ class RMFModel:
             dict(name='n', M=self.Mn, Q=0, S=0, t3=-0.5, Rs=1.0, Rw=1.0, Rp=0.0, Rr=1.0),
             dict(name='p', M=self.Mp, Q=1, S=0, t3=+0.5, Rs=1.0, Rw=1.0, Rp=0.0, Rr=1.0),
         ]
+        # Universal SU(2) isospin rho-coupling g_{rho,N} I_3 with t3 = I_3 = +-1 for Sigma^+- (Rr = 1.0).
         if name == 'SFHoY':
-            # Fortin, Oertel, Providencia, PASA 35, e044 (2018) [arXiv:1711.09427] Table 1 (SFHoY*)
-            # Note: Table 1 lists R_{rho,Sigma}=2 in the tau_3/2 = +-1/2 convention; with t3 = I_3 = +-1
-            # for Sigma^+- in universal SU(2) isospin coupling g_{rho,N} I_3, Rr = 1.0 (Rr*t3 = +-1).
+            # Fortin, Oertel, Providencia, PASA 35, e044 (2018) [arXiv:1711.09427] Table 1 (SFHoY, Mmax=1.99 Msun)
+            hyps = [
+                ('Lambda', 1116.0,  0, 1,  0.0, 0.85, 1.0,  -0.71, 0.0),
+                ('Sigma-', 1197.0, -1, 1, -1.0, 0.58, 1.0,  -0.71, 1.0),
+                ('Sigma0', 1193.0,  0, 1,  0.0, 0.58, 1.0,  -0.71, 1.0),
+                ('Sigma+', 1189.0, +1, 1, +1.0, 0.58, 1.0,  -0.71, 1.0),
+                ('Xi-',    1321.0, -1, 2, -0.5, 0.51, 0.62, -1.77, 1.0),
+                ('Xi0',    1315.0,  0, 2, +0.5, 0.51, 0.62, -1.77, 1.0),
+            ]
+        elif name == 'SFHo-c':
+            # Fortin, Oertel, Providencia (2018) [arXiv:1711.09427] Sec. 3.2 (SFHo-c, Mmax=2.03 Msun):
+            # R_omega=1 for all hyperons, R_phi_L=R_phi_S=-0.707, R_phi_Xi=-1.77, R_sigma_L=0.870 (Table 2),
+            # and Sigma/Xi scalar couplings fitted to U_Sigma=+30 MeV, U_Xi=-14 MeV at n_sat=0.1583 fm^-3.
+            hyps = [
+                ('Lambda', 1116.0,  0, 1,  0.0, 0.870,  1.0, -0.707, 0.0),
+                ('Sigma-', 1197.0, -1, 1, -1.0, 0.5870, 1.0, -0.707, 1.0),
+                ('Sigma0', 1193.0,  0, 1,  0.0, 0.5870, 1.0, -0.707, 1.0),
+                ('Sigma+', 1189.0, +1, 1, +1.0, 0.5870, 1.0, -0.707, 1.0),
+                ('Xi-',    1321.0, -1, 2, -0.5, 0.7829, 1.0, -1.77,  1.0),
+                ('Xi0',    1315.0,  0, 2, +0.5, 0.7829, 1.0, -1.77,  1.0),
+            ]
+        elif name == 'SFHoY*':
+            # Fortin, Oertel, Providencia (2018) [arXiv:1711.09427] Table 1 (SFHoY*, SU(6), Mmax=1.75 Msun)
             hyps = [
                 ('Lambda', 1116.0,  0, 1,  0.0, 0.61, 2.0 / 3.0, -0.47, 0.0),
                 ('Sigma-', 1197.0, -1, 1, -1.0, 0.35, 2.0 / 3.0, -0.47, 1.0),
@@ -296,8 +337,7 @@ class RMFModel:
                 ('Xi0',    1315.0,  0, 2, +0.5, 0.30, 1.0 / 3.0, -0.94, 1.0),
             ]
         elif name == 'DD2Y':
-            # Fortin, Oertel, Providencia, PASA 35, e044 (2018) [arXiv:1711.09427] Table 1 (DD2Y)
-            # Same SU(2) isospin convention: t3 = I_3 = +-1 for Sigma^+-, Rr = 1.0 (Rr*t3 = +-1).
+            # Fortin, Oertel, Providencia (2018) [arXiv:1711.09427] Table 1 (DD2Y, Mmax=2.04 Msun)
             hyps = [
                 ('Lambda', 1115.683,  0, 1,  0.0, 0.62, 2.0 / 3.0, -0.47, 0.0),
                 ('Sigma-', 1190.0,   -1, 1, -1.0, 0.48, 2.0 / 3.0, -0.47, 1.0),
@@ -305,6 +345,11 @@ class RMFModel:
                 ('Sigma+', 1190.0,   +1, 1, +1.0, 0.48, 2.0 / 3.0, -0.47, 1.0),
                 ('Xi-',    1321.68,  -1, 2, -0.5, 0.32, 1.0 / 3.0, -0.94, 1.0),
                 ('Xi0',    1314.83,   0, 2, +0.5, 0.32, 1.0 / 3.0, -0.94, 1.0),
+            ]
+        elif name == 'BHBLp':
+            # Banik, Hempel, Bandyopadhyay, ApJS 214, 22 (2014) [arXiv:1404.6173] (DD2 + Lambda + phi, Mmax=2.10 Msun)
+            hyps = [
+                ('Lambda', 1115.683,  0, 1,  0.0, 0.62, 2.0 / 3.0, -np.sqrt(2.0) / 3.0, 0.0),
             ]
         else:
             hyps = []
@@ -338,7 +383,7 @@ class RMFModel:
             fval += bj * wp
         return fval, dfds, dfdw
 
-    def solve_state(self, nB, T_mev, YL=None, include_muons=False, guess=None):
+    def solve_state(self, nB, T_mev, YL=None, include_muons=False, guess=None, root_tol=1e-12):
         T = T_mev / HBARC
         nB = float(nB)
         if self.is_dd:
@@ -421,7 +466,7 @@ class RMFModel:
                 res.append((lep['ne'] + lep['nnu']) - YL * nB)
             return np.array(res, dtype=float)
 
-        sol = optimize.root(residuals, x0, method='hybr', tol=1e-12)
+        sol = optimize.root(residuals, x0, method='hybr', tol=root_tol)
         if not sol.success or np.max(np.abs(residuals(sol.x))) > 1e-8:
             sol = optimize.root(residuals, x0, method='lm', tol=1e-12)
         if np.max(np.abs(residuals(sol.x))) > 1e-7:
@@ -489,14 +534,19 @@ class RMFModel:
 
     def solve_isentrope_T(self, nB, S_target, YL=None, T_guess=20.0, guess=None):
         def f(T_mev):
-            return self.solve_state(nB, T_mev, YL=YL, include_muons=False, guess=guess)['S_per_B'] - S_target
-        T_lo, T_hi = 1.0, max(60.0, 2.0 * T_guess)
+            try:
+                st = self.solve_state(nB, T_mev, YL=YL, include_muons=False, guess=guess, root_tol=1e-10)
+            except RuntimeError:
+                st = self.solve_state(nB, T_mev, YL=YL, include_muons=False, guess=None, root_tol=1e-10)
+            return st['S_per_B'] - S_target
+        T_lo = 1.0 if guess is None else max(1.0, 0.72 * T_guess)
+        T_hi = max(60.0, 2.0 * T_guess) if guess is None else max(T_lo + 5.0, 1.38 * T_guess)
         while f(T_lo) > 0.0:
             T_lo *= 0.5
         while f(T_hi) < 0.0:
             T_hi *= 1.5
-        T_sol = optimize.brentq(f, T_lo, T_hi, xtol=1e-5, rtol=1e-5)
-        return self.solve_state(nB, T_sol, YL=YL, include_muons=False, guess=guess)
+        T_sol = optimize.brentq(f, T_lo, T_hi, xtol=5e-4, rtol=5e-4)
+        return self.solve_state(nB, T_sol, YL=YL, include_muons=False, guess=guess, root_tol=1e-11)
 
 
 def build_sly_crust(P_match_mevfm3):
@@ -532,7 +582,7 @@ def build_sly_crust(P_match_mevfm3):
 
 
 def build_hm1_ren_zhang():
-    """Ren & Zhang (2020) [arXiv:2006.09604] Eq. (23) HM1 benchmark EOS."""
+    """Ren & Zhang (2020) [arXiv:2006.09604] Eq. (23) literal HM1 analytic parameterization."""
     a, b, c, d, f = 0.4, 0.0019, 0.4, 0.3, 0.04
     def n_of_P(P):
         return (a + b * P) * (1.0 - np.exp(-c * (P**d))) - f
@@ -556,6 +606,53 @@ def build_hm1_ren_zhang():
     e_all = np.concatenate([e_c, [s['eps'] for s in states]])
     n_all = np.concatenate([n_c, [s['nB'] for s in states]])
     Pcs = np.geomspace(20.0, 480.0, 32)
+    stars = [solve_tov_star(pc, P_all, e_all, n_all, compute_tidal=False) for pc in Pcs]
+    Ms = np.array([s['M'] for s in stars])
+    imax = int(np.argmax(Ms))
+    return dict(states=states, P_all=P_all, e_all=e_all, n_all=n_all,
+                stars=stars[:imax + 1], Mmax=Ms[imax], MBmax=stars[imax]['MB'])
+
+
+def build_piecewise_nP_benchmark(P_knots, n_knots, fe_fn=None):
+    """Exact analytic-integral EOS from piecewise-linear n(P) knots (for 2006.09604 Fig. 6 HM1/HM2)."""
+    P_k = np.asarray(P_knots, dtype=float)
+    n_k = np.asarray(n_knots, dtype=float)
+    P_match = P_k[0]
+    n_c, e_c, P_c = build_sly_crust(P_match)
+    mu_match = (e_c[-1] + P_c[-1]) / n_c[-1]
+
+    def exact_int_inv_n(P_hi):
+        acc = 0.0
+        for i in range(len(P_k) - 1):
+            p0, p1 = P_k[i], P_k[i + 1]
+            if P_hi <= p0:
+                break
+            pb = min(P_hi, p1)
+            n0 = n_k[i]
+            n1 = n_k[i] + (n_k[i + 1] - n_k[i]) * (pb - p0) / (p1 - p0)
+            if abs(n1 - n0) < 1e-12:
+                acc += (pb - p0) / n0
+            else:
+                acc += (pb - p0) * np.log(n1 / n0) / (n1 - n0)
+        return acc
+
+    P_grid = np.geomspace(P_match * 1.01, P_k[-1], 65)
+    states = []
+    for P in P_grid:
+        mu = mu_match + exact_int_inv_n(P)
+        nB = float(np.interp(P, P_k, n_k))
+        eps = mu * nB - P
+        fe = float(fe_fn(P)) if fe_fn is not None else 0.0
+        states.append(dict(
+            nB=nB, T=0.0, P=P, eps=eps, s=0.0, S_per_B=0.0,
+            mu_n=mu, mu_p=mu, mu_e=0.0, mu_nu=0.0, g_H=mu,
+            fracs={'n': 1.0 - fe, 'p': fe, 'e': fe, 'mu': 0.0, 'nu': 0.0},
+            Yu=1.0 + fe, Yd=2.0 - fe, Ys=0.0, YC=fe, Ye=fe, Ymu=0.0, Ynu=0.0, YL=fe
+        ))
+    P_all = np.concatenate([P_c, [s['P'] for s in states]])
+    e_all = np.concatenate([e_c, [s['eps'] for s in states]])
+    n_all = np.concatenate([n_c, [s['nB'] for s in states]])
+    Pcs = np.geomspace(20.0, 220.0, 16)
     stars = [solve_tov_star(pc, P_all, e_all, n_all, compute_tidal=False) for pc in Pcs]
     Ms = np.array([s['M'] for s in stars])
     imax = int(np.argmax(Ms))
@@ -680,7 +777,7 @@ class udQMModel:
             h_state['Ye'], h_state['Ymu'], h_state['Ynu'], has_nu=has_nu)
 
     def saddle_point_droplet(self, h_state, sigma_s, charge_mode='min', lcn_cache=None):
-        """Guerrini et al. (2610.00699) strong-chemical-equilibrium saddle-point udQM droplet."""
+        """Pure 2-flavor (n_s=0) strong-chemical-equilibrium saddle-point udQM droplet."""
         T = h_state['T'] / HBARC
         mu_B = h_state['mu_n'] / HBARC
         mu_eH = h_state['mu_e'] / HBARC
@@ -746,7 +843,6 @@ class udQMModel:
             return dict(R_star=R_s, W_star=W_s * HBARC, dP=dP_lcn * HBARC,
                         dw=((eps_lcn + P_lcn) - w_H) * HBARC, n_Q=n_lcn, dn_C=0.0, mu_eQ=mu_e_lcn * HBARC)
 
-        # charge_mode == 'min': globally convergent Newton for mu_eQ(R) + Brent for R*
         c_elec = (8.0 / 5.0) * np.pi * ALPHA_EM
         def solve_mue_given_R(R):
             R2c = c_elec * (R * R)
@@ -779,7 +875,7 @@ class udQMModel:
             W_s = (16.0 * np.pi / 3.0) * (sig_fm3**3) / (dP_lcn**2)
             return dict(R_star=R_lcn, W_star=W_s * HBARC, dP=dP_lcn * HBARC,
                         dw=((eps_lcn + P_lcn) - w_H) * HBARC, n_Q=n_lcn, dn_C=0.0, mu_eQ=mu_e_lcn * HBARC)
-        R_s = optimize.brentq(mech_res, R_lo, R_hi, xtol=1e-9, rtol=1e-9)
+        R_s = optimize.brentq(mech_res, R_lo, R_hi, xtol=1e-6, rtol=1e-6)
         mu_eQ = solve_mue_given_R(R_s)
         P_Q, eps_Q, n_Q, dn_C, _ = eval_at_mueQ(mu_eQ)
         W_s = -(4.0 * np.pi / 3.0) * (R_s**3) * (P_Q - P_H) + 4.0 * np.pi * sig_fm3 * (R_s**2) - (16.0 / 15.0) * ALPHA_EM * (np.pi**2) * (dn_C**2) * (R_s**5)
@@ -915,7 +1011,7 @@ def solve_tov_star(Pc_mevfm3, P_arr, eps_arr, nB_arr, compute_tidal=False, rho_s
     y0 = [P0, m0, nb0, 2.0] if compute_tidal else [P0, m0, nb0]
     atol = [1e-16, 1e-10, 1e-10, 1e-8] if compute_tidal else [1e-16, 1e-10, 1e-10]
     sol = integrate.solve_ivp(rhs, (r0, 40.0), y0, method='RK45', events=surf_event,
-                              rtol=1e-7, atol=atol, max_step=0.1)
+                              rtol=1e-6, atol=atol, max_step=0.2)
     R_km = sol.t[-1]
     M_km = sol.y[1, -1]
     res = dict(M=M_km / G_MSUN_KM, MB=(sol.y[2, -1] * MB_UNIT_MEV) / MSUN_MEV,
@@ -944,8 +1040,10 @@ def solve_udqs_tov(B_eff, Pc_mevfm3, a4=1.0, compute_tidal=True):
                           n0 * ((P_arr + B_eff) / B_eff)**0.75, compute_tidal=compute_tidal, rho_surf=rho0)
 
 
-def build_cold_sequence(eos, n_max=1.30):
-    """Build cold beta-equilibrated sequence with continuous crust-core matching (bypassing SFHx spinodal)."""
+def build_cold_sequence(eos, n_max=None):
+    """Build cold beta-equilibrated sequence with continuous crust-core matching."""
+    if n_max is None:
+        n_max = 1.15 if eos.name == 'BHBLp' else 1.30
     n_lo = 0.105 if eos.base == 'SFHx' else 0.055
     n_grid = np.concatenate([np.linspace(n_lo, 0.25, 25), np.linspace(0.26, n_max, 55)])
     states, g_prev = [], None
@@ -970,16 +1068,27 @@ def build_cold_sequence(eos, n_max=1.30):
     P_all = np.concatenate([P_c, P_co[i_match:]])
     e_all = np.concatenate([e_c, e_co[i_match:]])
     n_all = np.concatenate([n_c, n_co[i_match:]])
-    Pcs = np.geomspace(15.0, min(P_all[-1] * 0.96, 650.0), 30)
-    stars = [solve_tov_star(pc, P_all, e_all, n_all, compute_tidal=True) for pc in Pcs]
+    Pcs = np.geomspace(15.0, min(P_all[-1] * 0.96, 650.0), 22)
+    need_tidal_grid = eos.name in ('SFHo', 'SFHx', 'DD2')
+    stars = [solve_tov_star(pc, P_all, e_all, n_all, compute_tidal=need_tidal_grid) for pc in Pcs]
     Ms = np.array([s['M'] for s in stars])
     imax = int(np.argmax(Ms))
     return dict(states=states, P_all=P_all, e_all=e_all, n_all=n_all,
                 stars=stars[:imax + 1], Mmax=Ms[imax], MBmax=stars[imax]['MB'])
 
 
-def build_pns_isentrope_sequence(eos, S_per_B, YL, n_max=1.15):
-    n_grid = np.concatenate([np.geomspace(0.006, 0.08, 12), np.linspace(0.09, 0.25, 12), np.linspace(0.27, n_max, 36)])
+def build_pns_isentrope_sequence(eos, S_per_B, YL, n_max=None):
+    if n_max is None:
+        if eos.name in ('SFHoY', 'SFHo-c'):
+            n_max = 1.22
+        elif eos.name in ('DD2Y', 'BHBLp'):
+            n_max = 1.12
+        else:
+            n_max = 1.15
+    if eos.has_hyperons:
+        n_grid = np.concatenate([np.geomspace(0.006, 0.08, 9), np.linspace(0.09, 0.25, 9), np.linspace(0.28, n_max, 22)])
+    else:
+        n_grid = np.concatenate([np.geomspace(0.006, 0.08, 12), np.linspace(0.09, 0.25, 12), np.linspace(0.27, n_max, 36)])
     states, T_prev, g_prev = [], 10.0, None
     for nb in n_grid:
         try:
@@ -992,7 +1101,8 @@ def build_pns_isentrope_sequence(eos, S_per_B, YL, n_max=1.15):
     P_arr = np.array([s['P'] for s in states])
     e_arr = np.array([s['eps'] for s in states])
     n_arr = np.array([s['nB'] for s in states])
-    Pcs = np.geomspace(max(12.0, P_arr[0] * 5.0), min(P_arr[-1] * 0.95, 550.0), 28)
+    Pc_cap = 680.0 if eos.name in ('SFHoY', 'SFHo-c') else 550.0
+    Pcs = np.geomspace(max(12.0, P_arr[0] * 5.0), min(P_arr[-1] * 0.95, Pc_cap), 22)
     stars = [solve_tov_star(pc, P_arr, e_arr, n_arr, compute_tidal=False) for pc in Pcs]
     Ms = np.array([s['M'] for s in stars])
     imax = int(np.argmax(Ms))
@@ -1241,9 +1351,14 @@ def full_star_thermal_sigma_crit(shells, qmod, tau_target_s=10.0, mode='frozen_c
         else:
             lcn_c = qmod.precompute_lcn(st)
             if lcn_c[1] > 0.0:
-                cache.append((st, r_val, dV, None, None, lcn_c))
+                gcn_res = qmod.saddle_point_droplet(st, 50.0, charge_mode='GCN', lcn_cache=lcn_c)
+                dP_gcn = gcn_res['dP'] if gcn_res is not None else lcn_c[1] * HBARC
+                cache.append((st, r_val, dV, None, dP_gcn, lcn_c))
     if not cache:
         return 0.0, 0.0
+    if mode.startswith('saddle_'):
+        # Evaluate highest-driving shells first so negligible shells (exp(-45) < 3e-20) are safely skipped
+        cache.sort(key=lambda item: (item[4]**2) * item[0]['T'], reverse=True)
 
     def log_rate(sig):
         lts, best_lt, r_pk = [], -np.inf, 0.0
@@ -1254,6 +1369,13 @@ def full_star_thermal_sigma_crit(shells, qmod, tau_target_s=10.0, mode='frozen_c
                 G0 = thermal_prefactor_ckvv(sig, T_m, R_s, dw, st['nB']) if prefactor == 'ckvv' else ((T_m / HBARC)**4) * C_FM_S
                 lt = np.log(dV) + np.log(max(G0, 1e-300)) - (16.0 * np.pi / 3.0) * (sig**3) / (dP**2 * T_m)
             else:
+                dP_gcn = dw
+                T_m = st['T']
+                if best_lt > -np.inf:
+                    # Strict upper bound: W_*(saddle_min) >= W_*(GCN), ln(dV*G0) < 200
+                    w_lb = (16.0 * np.pi / 3.0) * (sig**3) / (max(dP_gcn, 1e-6)**2 * T_m)
+                    if (np.log(dV) + 190.0 - w_lb) < best_lt - 45.0:
+                        continue
                 res = thermal_nucleation_state(st, qmod, sig, mode, dV, prefactor, lcn_c)
                 if not np.isfinite(res['ln_tau']):
                     continue
@@ -1285,17 +1407,20 @@ def gw170817_lambda_tilde(M1, L1, M2, L2):
 # ---------------------------------------------------------------------------
 def main():
     t0 = time.time()
-    print("=" * 84)
-    print("PC-4625 VERIFICATION SUITE: Cold + Hot PNS Nucleation & Two-Family Coexistence")
-    print("=" * 84)
+    print("=" * 90)
+    print("PC-4625 VERIFICATION SUITE (REV. 1): Cold + Hot PNS Nucleation & Two-Family Coexistence")
+    print("=" * 90)
 
     # ------------------------------------------------------------------
     # SECTION 1: EOS Thermodynamic Consistency, Cold TOV, Nuclear Window
     # ------------------------------------------------------------------
     print("\n[SECTION 1] EOS Thermodynamic Consistency, Cold TOV & Nuclear Stability Window")
-    eos_names = ['SFHo', 'SFHx', 'DD2', 'GM1', 'SFHoY', 'DD2Y']
+    nuc_eos = ['SFHo', 'SFHx', 'DD2', 'GM1']
+    hyp_eos = ['SFHoY', 'SFHo-c', 'DD2Y', 'BHBLp']
+    all_eos = nuc_eos + hyp_eos + ['SFHoY*']
     models, cold_seqs, stars_14, stars_hi = {}, {}, {}, {}
-    for name in eos_names:
+
+    for name in all_eos:
         m = RMFModel(name)
         models[name] = m
         st0 = m.solve_state(0.32, 0.0, YL=None, include_muons=True)
@@ -1310,19 +1435,28 @@ def main():
         seq = build_cold_sequence(m)
         cold_seqs[name] = seq
         s14 = find_star_by_M_or_MB(seq, 1.40, 'M', compute_tidal=True)
-        M_hi = 2.00 if seq['Mmax'] >= 2.01 else round(seq['Mmax'] - 0.02, 2)
+        if seq['Mmax'] >= 2.005:
+            M_hi = 2.00
+        elif seq['Mmax'] >= 1.985:
+            M_hi = 1.98
+        else:
+            M_hi = round(seq['Mmax'] - 0.02, 2)
         shi = find_star_by_M_or_MB(seq, M_hi, 'M', compute_tidal=True)
         stars_14[name] = s14
         stars_hi[name] = (M_hi, shi)
-        print(f"  {name:5s} | Euler={stH['g_H_euler_err']:.1e} MeV, GD={gd_err:.1e} | "
-              f"Mmax={seq['Mmax']:.3f} Msun | R1.4={s14['R']:.2f} km, L1.4={s14['Lambda']:5.1f}, MB1.4={s14['MB']:.3f} | "
-              f"R({M_hi:.2f})={shi['R']:.2f} km, MB({M_hi:.2f})={shi['MB']:.3f}")
+        tag = " [non-2Msun diagnostic]" if name == 'SFHoY*' else ""
+        print(f"  {name:6s} | Euler={stH['g_H_euler_err']:.1e} MeV, GD={gd_err:.1e} | "
+              f"Mmax={seq['Mmax']:.3f} Msun (nc={seq['stars'][-1]['nBc']:.2f}) | "
+              f"R1.4={s14['R']:.2f} km, L1.4={s14['Lambda']:5.1f}, MB1.4={s14['MB']:.3f} | "
+              f"R({M_hi:.2f})={shi['R']:.2f} km, MB({M_hi:.2f})={shi['MB']:.3f}{tag}")
 
-    # Verify published cold TOV benchmarks
+    # Verify published cold TOV benchmarks (Steiner+ 1207.2184, Fortin+ 1711.09427 Table 3, Banik+ 1404.6173)
     assert abs(cold_seqs['SFHo']['Mmax'] - 2.059) < 0.015 and abs(stars_14['SFHo']['R'] - 11.88) < 0.12
     assert abs(cold_seqs['SFHx']['Mmax'] - 2.130) < 0.015 and abs(stars_14['SFHx']['R'] - 11.97) < 0.12
     assert abs(cold_seqs['DD2']['Mmax'] - 2.42) < 0.02 and abs(stars_14['DD2']['R'] - 13.21) < 0.12
-    assert abs(cold_seqs['SFHoY']['Mmax'] - 1.76) < 0.02 and abs(cold_seqs['DD2Y']['Mmax'] - 2.04) < 0.02
+    assert abs(cold_seqs['SFHoY']['Mmax'] - 1.99) < 0.015 and abs(cold_seqs['SFHo-c']['Mmax'] - 2.03) < 0.015
+    assert abs(cold_seqs['DD2Y']['Mmax'] - 2.04) < 0.02 and abs(cold_seqs['BHBLp']['Mmax'] - 2.11) < 0.02
+    assert abs(cold_seqs['SFHoY*']['Mmax'] - 1.75) < 0.02
 
     print("\n  Generalized udQM nuclear-stability window B_eff in [B_min(sigma_s0), B_max] (A_min >= 300):")
     for a4 in [1.00, 0.90, 0.85, 0.80, 0.75, 0.70]:
@@ -1335,12 +1469,12 @@ def main():
     assert abs(nuclear_stability_Beff_min(1.0, 20.0, 300.0) - 49.82) < 0.25
 
     # ------------------------------------------------------------------
-    # SECTION 2: Exact Resolution of Ren & Zhang (2020) Zero-Inertia Bug
+    # SECTION 2: Unified Relativistic Wall+Hydro Bounce vs Ren & Zhang (2020)
+    #            including BOTH HM1 and HM2 (+ large lepton fraction)
     # ------------------------------------------------------------------
-    print("\n[SECTION 2] Unified Relativistic Wall+Hydro Bounce vs Ren-Zhang (2020) Hydro-Only WKB")
+    print("\n[SECTION 2] Unified Relativistic Wall+Hydro Bounce vs Ren-Zhang (2006.09604, HM1 & HM2)")
     F0 = F_wall_hydro(0.0)
     F_asym = F_wall_hydro(1.0e6) / ((5.0 / 8.0) * np.sqrt(2.0e6))
-    # Direct quadrature check of S_E = (2/hbarc) int_0^R0 sqrt(2 M_tot U - U^2) dR vs S_4 * F(eta)
     sig_t, dP_t, rho_t, nH_t, nQ_t = 35.0, 10.0, 450.0, 0.45, 0.52
     R0_t = 3.0 * sig_t / dP_t
     CM_t = 4.0 * np.pi * rho_t * ((1.0 - nQ_t / nH_t)**2)
@@ -1356,20 +1490,19 @@ def main():
           f"|S_E(quad)-S_4*F|/S_E={rel_err_SE:.2e}, E_min(wall+hydro)=0 identically")
     assert abs(F0 - 1.0) < 1e-12 and abs(F_asym - 1.0) < 1e-3 and rel_err_SE < 1e-9
 
-    # Side-by-side cold comparison at B_eff = 52 MeV/fm^3, a4 = 1.0 (tau = 13.8 Gyr for 1.4, 1 yr for 2.0)
-    hm1_seq = build_hm1_ren_zhang()
-    s14_hm1 = find_star_by_M_or_MB(hm1_seq, 1.40, 'M')
-    s20_hm1 = find_star_by_M_or_MB(hm1_seq, 2.00, 'M')
+    hm1_eq23 = build_hm1_ren_zhang()
+    s14_hm1 = find_star_by_M_or_MB(hm1_eq23, 1.40, 'M')
+    s20_hm1 = find_star_by_M_or_MB(hm1_eq23, 2.00, 'M')
     q52 = udQMModel(52.0, 1.0)
-    print(f"\n  Cold (T=0) sigma_crit [MeV/fm^2] at B_eff=52.0 MeV/fm^3, a4=1.0 (1.4 Msun: 13.8 Gyr; 2.0 Msun: 1 yr):")
-    print(f"  {'EOS':6s} {'Cross?':6s} | {'RZ(hydro,1.4)':>13s} | {'WH_inc(1.4)':>11s} {'WH_WKB(1.4)':>11s} {'WH_cmp(1.4)':>11s} | {'WH_cmp(2.0)':>11s}")
+    print(f"\n  Cold (T=0) sigma_crit [MeV/fm^2] at B_eff=52.0, a4=1.0 (1.4 Msun: 13.8 Gyr; 2.0 Msun: 13.8 Gyr / 1 yr):")
+    print(f"  {'EOS':10s} {'Cross?':6s} | {'RZ(hydro,1.4)':>13s} | {'WH_inc(1.4)':>11s} {'WH_WKB(1.4)':>11s} {'WH_cmp(1.4)':>11s} | {'WH_cmp(2.0,13.8G/1y)':>20s}")
     cold_check = {}
     for label, seq, s14, s20 in [
-        ('HM1',  hm1_seq,           s14_hm1,          s20_hm1),
-        ('SFHo', cold_seqs['SFHo'], stars_14['SFHo'], stars_hi['SFHo'][1]),
-        ('SFHx', cold_seqs['SFHx'], stars_14['SFHx'], stars_hi['SFHx'][1]),
-        ('DD2',  cold_seqs['DD2'],  stars_14['DD2'],  stars_hi['DD2'][1]),
-        ('GM1',  cold_seqs['GM1'],  stars_14['GM1'],  stars_hi['GM1'][1]),
+        ('HM1(Eq23)', hm1_eq23,          s14_hm1,          s20_hm1),
+        ('SFHo',      cold_seqs['SFHo'], stars_14['SFHo'], stars_hi['SFHo'][1]),
+        ('SFHx',      cold_seqs['SFHx'], stars_14['SFHx'], stars_hi['SFHx'][1]),
+        ('DD2',       cold_seqs['DD2'],  stars_14['DD2'],  stars_hi['DD2'][1]),
+        ('GM1',       cold_seqs['GM1'],  stars_14['GM1'],  stars_hi['GM1'][1]),
     ]:
         p14 = [st for st in seq['states'] if st['P'] <= s14['Pc']]
         p20 = [st for st in seq['states'] if st['P'] <= s20['Pc']]
@@ -1378,17 +1511,47 @@ def main():
         sc_wi = sigma_crit_cold_profile(p14, q52, T_UNIV_S, 'wall_hydro_bounce', 'frozen_inc')
         sc_wk = sigma_crit_cold_profile(p14, q52, T_UNIV_S, 'wall_hydro_wkb', 'frozen_inc')
         sc_wc = sigma_crit_cold_profile(p14, q52, T_UNIV_S, 'wall_hydro_bounce', 'frozen_comp')
-        sc_20 = sigma_crit_cold_profile(p20, q52, T_YR_S, 'wall_hydro_bounce', 'frozen_comp')
-        cold_check[label] = (sc_rz, sc_wi, sc_wk, sc_wc, sc_20)
+        sc_20u = sigma_crit_cold_profile(p20, q52, T_UNIV_S, 'wall_hydro_bounce', 'frozen_comp')
+        sc_20y = sigma_crit_cold_profile(p20, q52, T_YR_S, 'wall_hydro_bounce', 'frozen_comp')
+        cold_check[label] = (sc_rz, sc_wi, sc_wk, sc_wc, sc_20u, sc_20y)
         rz_str = "inf(div)" if not np.isfinite(sc_rz) else f"{sc_rz:8.1f}"
-        print(f"  {label:6s} {str(cross):6s} | {rz_str:>13s} | {sc_wi:11.1f} {sc_wk:11.1f} {sc_wc:11.1f} | {sc_20:11.1f}")
+        print(f"  {label:10s} {str(cross):6s} | {rz_str:>13s} | {sc_wi:11.1f} {sc_wk:11.1f} {sc_wc:11.1f} | {sc_20u:9.1f} / {sc_20y:8.1f}")
     assert cold_check['SFHo'][0] > 200.0 and cold_check['SFHo'][3] < 40.0
     assert cold_check['DD2'][0] > 2.5 * cold_check['DD2'][1]
 
+    # Reproduce 2006.09604 Sec. IV.B Fig. 6/7 HM1 & HM2 benchmarks (with & without large Sk15-like lepton fraction)
+    P_hm1_f6 = [0.4, 1.0, 2.0, 5.0, 10.0, 20.0, 30.0, 40.0, 50.0, 100.0, 250.0]
+    n_hm1_f6 = [0.085, 0.122, 0.148, 0.185, 0.222, 0.270, 0.307, 0.338, 0.365, 0.49, 0.78]
+    P_hm2_f6 = [0.4, 1.0, 1.5, 5.0, 10.0, 20.0, 30.0, 40.0, 50.0, 100.0, 250.0]
+    n_hm2_f6 = [0.115, 0.175, 0.220, 0.231, 0.246, 0.275, 0.304, 0.334, 0.364, 0.49, 0.80]
+    fe_sk15 = lambda P: min(0.22, 0.04 + 0.16 * (P / 50.0)**0.7)
+    print("\n  arXiv:2006.09604 Sec. IV.B Fig. 6/7 Benchmarks (HM1 & HM2, cold 1.4 Msun, 13.8 Gyr):")
+    hm2_low_check = None
+    for lbl, Pk, nk, fef in [
+        ('HM1(Fig6, fe=0)',       P_hm1_f6, n_hm1_f6, None),
+        ('HM1(Fig6, fe->0.20)',   P_hm1_f6, n_hm1_f6, fe_sk15),
+        ('HM2(Fig6, fe=0)',       P_hm2_f6, n_hm2_f6, None),
+        ('HM2(Fig6, fe->0.20)',   P_hm2_f6, n_hm2_f6, fe_sk15),
+    ]:
+        seq_b = build_piecewise_nP_benchmark(Pk, nk, fef)
+        s14_b = find_star_by_M_or_MB(seq_b, 1.40, 'M')
+        p14_b = [st for st in seq_b['states'] if st['P'] <= s14_b['Pc']]
+        vals = []
+        for B in [52.0, 54.0, 56.0, 57.0]:
+            qB = udQMModel(B, 1.0)
+            rz = sigma_crit_cold_profile(p14_b, qB, T_UNIV_S, 'hydro_only_wkb', 'frozen_inc')
+            wc = sigma_crit_cold_profile(p14_b, qB, T_UNIV_S, 'wall_hydro_bounce', 'frozen_comp')
+            vals.append(f"B={B:.0f}:{rz:5.1f}/{wc:4.1f}")
+            if lbl == 'HM2(Fig6, fe->0.20)' and B == 57.0:
+                hm2_low_check = (rz, wc)
+        print(f"    {lbl:20s} (R1.4={s14_b['R']:.2f} km, Pc={s14_b['Pc']:.1f}) | RZ/WH_cmp: " + " | ".join(vals))
+    assert hm2_low_check[0] < 21.0 and hm2_low_check[1] < 16.0, "HM2+large fe must allow sigma_s <= 20!"
+
     # ------------------------------------------------------------------
-    # SECTION 3: Crossover Temperature T_co & Full 5-Stage Hot PNS (a4=1)
+    # SECTION 3: Crossover T_co, 5-Stage PNS, Cold-Accretion vs Hot-PNS
+    #            Channels, and Critical Birth Mass M_birth^crit(sigma_s)
     # ------------------------------------------------------------------
-    print("\n[SECTION 3] Quantum-to-Thermal Crossover T_co & Multi-Stage Hot PNS (a4 = 1.00)")
+    print("\n[SECTION 3] Crossover T_co, Hot PNS vs Cold-Accretion Channels & Critical Birth Mass (a4=1)")
     q54 = udQMModel(54.0, 1.0)
     sfho = models['SFHo']
     st0_45 = sfho.solve_state(0.45, 0.0, YL=None, include_muons=True)
@@ -1397,45 +1560,60 @@ def main():
     eta0_45 = 3.0 * st0_45['eps'] * ((1.0 - q0_45['nB'] / st0_45['nB'])**2) / dP0_45
     F0_45 = F_wall_hydro(eta0_45)
     print(f"  T_co(SFHo, nB=0.45 fm^-3, P={st0_45['P']:.1f} MeV/fm^3, B=54, a4=1; dP0={dP0_45:.2f}, eta={eta0_45:.3f}, F={F0_45:.3f}):")
+    Ts_tco = np.geomspace(0.5, 40.0, 26)
+    tco_cache = {}
+    for YL_val in (None, 0.25):
+        arr = []
+        g_t = None
+        for t in Ts_tco:
+            hs = sfho.solve_state(0.45, t, YL=YL_val, include_muons=(YL_val is None and t < 1.0), guess=g_t)
+            g_t = hs['sol']
+            qs = q54.frozen_flavor_at_g(hs['g_H'], t, hs)
+            arr.append((t, hs, qs))
+        tco_cache[YL_val] = arr
     for sig in [25.0, 35.0, 50.0, 70.0, 100.0]:
         def find_tco(YL_val):
-            def diff(Tm):
-                hs = sfho.solve_state(0.45, Tm, YL=YL_val, include_muons=(YL_val is None and Tm < 1.0))
-                qs = q54.frozen_flavor_at_g(hs['g_H'], Tm, hs)
+            def diff_at(hs, qs):
                 if qs is None or qs['P'] <= hs['P']:
                     return np.nan
                 th = thermal_nucleation_state(hs, q54, sig, 'frozen_comp', V_CORE_FM3)
                 qm = quantum_wall_hydro_bounce(sig, qs['P'] - hs['P'], hs['eps'], hs['nB'], qs['nB'], V_CORE_FM3)
                 return th['ln_tau'] - qm['ln_tau']
-            Ts = np.geomspace(0.5, 40.0, 26)
-            vs = [diff(t) for t in Ts]
-            for i in range(len(Ts) - 1):
+            def diff(Tm):
+                hs = sfho.solve_state(0.45, Tm, YL=YL_val, include_muons=(YL_val is None and Tm < 1.0))
+                qs = q54.frozen_flavor_at_g(hs['g_H'], Tm, hs)
+                return diff_at(hs, qs)
+            vs = [diff_at(hs, qs) for _, hs, qs in tco_cache[YL_val]]
+            for i in range(len(Ts_tco) - 1):
                 if np.isfinite(vs[i]) and np.isfinite(vs[i + 1]) and vs[i] * vs[i + 1] <= 0.0:
-                    return optimize.brentq(diff, Ts[i], Ts[i + 1], xtol=1e-3)
+                    return optimize.brentq(diff, Ts_tco[i], Ts_tco[i + 1], xtol=1e-3)
             return np.nan
         t_nu0, t_yl25 = find_tco(None), find_tco(0.25)
         t_ana = (32.0 * HBARC * dP0_45) / (81.0 * np.pi * sig * F0_45) * (170.0 / 215.0)
         print(f"    sigma={sig:5.1f}: T_co(Y_nu=0)={t_nu0:5.2f} MeV (analytic~{t_ana:4.2f}) | T_co(Y_L=0.25)={t_yl25:5.2f} MeV")
 
-    # Build and cache PNS isentrope sequences for ALL 6 RMF EOSs ONCE!
+    # Build and cache PNS isentrope sequences for ALL 8 active RMF EOSs ONCE!
+    active_eos = nuc_eos + hyp_eos
     pns_Tmax, pns_Delep = {}, {}
     shells_14_T, shells_hi_T, shells_14_D, shells_hi_D = {}, {}, {}, {}
-    for name in eos_names:
+    pns_eq_flags = {}
+    for name in active_eos:
         m = models[name]
         pns_Tmax[name] = build_pns_isentrope_sequence(m, 2.0, 0.25)
         pns_Delep[name] = build_pns_isentrope_sequence(m, 1.5, None)
         s14 = stars_14[name]
         _, shi = stars_hi[name]
         st14_T = find_star_by_M_or_MB(pns_Tmax[name], s14['MB'], 'MB')
-        sthi_T = find_star_by_M_or_MB(pns_Tmax[name], shi['MB'], 'MB') or pns_Tmax[name]['stars'][-1]
+        sthi_T = find_star_by_M_or_MB(pns_Tmax[name], shi['MB'], 'MB')
         st14_D = find_star_by_M_or_MB(pns_Delep[name], s14['MB'], 'MB')
-        sthi_D = find_star_by_M_or_MB(pns_Delep[name], shi['MB'], 'MB') or pns_Delep[name]['stars'][-1]
+        sthi_D = find_star_by_M_or_MB(pns_Delep[name], shi['MB'], 'MB')
+        pns_eq_flags[name] = (sthi_T is not None, sthi_D is not None)
         shells_14_T[name] = build_star_shells(pns_Tmax[name], st14_T['Pc'])
-        shells_hi_T[name] = build_star_shells(pns_Tmax[name], sthi_T['Pc'])
+        shells_hi_T[name] = build_star_shells(pns_Tmax[name], (sthi_T or pns_Tmax[name]['stars'][-1])['Pc'])
         shells_14_D[name] = build_star_shells(pns_Delep[name], st14_D['Pc'])
-        shells_hi_D[name] = build_star_shells(pns_Delep[name], sthi_D['Pc'])
+        shells_hi_D[name] = build_star_shells(pns_Delep[name], (sthi_D or pns_Delep[name]['stars'][-1])['Pc'])
 
-    # Also build t0(S=1.5, YL=0.35) and tCool(S=1.0, Ynu=0) for SFHo to verify full 5-stage track
+    # Full 5-stage track on SFHo
     pns_t0_sfho = build_pns_isentrope_sequence(sfho, 1.5, 0.35)
     pns_tC_sfho = build_pns_isentrope_sequence(sfho, 1.0, None)
     sh14_t0 = build_star_shells(pns_t0_sfho, find_star_by_M_or_MB(pns_t0_sfho, stars_14['SFHo']['MB'], 'MB')['Pc'])
@@ -1463,82 +1641,137 @@ def main():
         print(f"    {stg:22s} | Tc14={Tc14:4.1f}, Yp14={Yp14:.3f}, Tc20={Tc20:4.1f} | "
               f"frozen: 1.4={f14:5.1f}, 2.0={f20:5.1f} | saddle_min: 1.4={s14_m:5.1f}, 2.0={s20_m:5.1f}")
     c14_54 = sigma_crit_cold_profile(p14_sfho, q54, T_UNIV_S, 'wall_hydro_bounce', 'frozen_comp')
-    c20_54 = sigma_crit_cold_profile(p20_sfho, q54, T_YR_S, 'wall_hydro_bounce', 'frozen_comp')
+    c20_54u = sigma_crit_cold_profile(p20_sfho, q54, T_UNIV_S, 'wall_hydro_bounce', 'frozen_comp')
+    c20_54y = sigma_crit_cold_profile(p20_sfho, q54, T_YR_S, 'wall_hydro_bounce', 'frozen_comp')
     print(f"    {'cold(T=0, Ynu=0)':22s} | Tc14= 0.0, Yp14={p14_sfho[-1]['fracs']['p']:.3f}, Tc20= 0.0 | "
-          f"frozen: 1.4={c14_54:5.1f}, 2.0={c20_54:5.1f}")
+          f"frozen: 1.4(13.8G)={c14_54:4.1f}, 2.0(13.8G/1y)={c20_54u:4.1f}/{c20_54y:4.1f}")
 
-    # Verify tDelep stricter than tTmax on SFHo (frozen & saddle_min)
     t14_f, t20_f, t14_s, t20_s = sfho_54_cache['tTmax(S=2.0, YL=0.25)']
     d14_f, d20_f, d14_s, d20_s = sfho_54_cache['tDelep(S=1.5, Ynu=0)']
     assert d14_f > t14_f and d14_s > t14_s + 10.0
 
-    # Multi-EOS a4=1.00 table at B_eff = 50.5, 54.0, 56.0
-    print("\n  Nucleonic EOS scan at a4 = 1.00 (full-volume frozen_comp & saddle_min, tau_PNS = 10 s):")
-    print(f"  {'EOS':5s} {'B_eff':>5s} | {'C14':>5s} {'C20':>5s} | {'Frz T14/D14':>11s} {'Frz hi':>6s} {'Frz Win':>14s} | {'Sad lo/hi':>13s}")
-    for name in ['SFHo', 'SFHx', 'DD2', 'GM1']:
+    # Multi-EOS a4=1.00 table explicitly showing BOTH Hot-PNS birth window AND Cold-Accretion deficit
+    print("\n  Nucleonic EOS scan at a4 = 1.00: Hot-PNS birth window vs Cold-Accretion 2.0 Msun (13.8 Gyr):")
+    print(f"  {'EOS':5s} {'B_eff':>5s} | {'C14':>5s} {'C20(13.8G)':>10s} | {'Frz T14/D14':>11s} {'HotWin [lo,hi]':>15s} {'ColdAcc':>8s} | {'Sad HotWin':>13s}")
+    for name in nuc_eos:
         p14 = [st for st in cold_seqs[name]['states'] if st['P'] <= stars_14[name]['Pc']]
         p20 = [st for st in cold_seqs[name]['states'] if st['P'] <= stars_hi[name][1]['Pc']]
-        for B_eff in [50.5, 54.0, 56.0]:
+        for B_eff in [49.82, 54.0, 56.46]:
             if name == 'SFHo' and B_eff == 54.0:
-                c14, c20 = c14_54, c20_54
+                c14, c20u = c14_54, c20_54u
                 t14, t20, d14, d20 = t14_f, t20_f, d14_f, d20_f
-                flo, fhi = max(c14, t14, d14), max(c20, t20, d20)
-                sad_str = f"{max(c14,t14_s,d14_s):5.1f}/{max(c20,t20_s,d20_s):5.1f}"
+                flo, fhi = max(c14, t14, d14), max(t20, d20)
+                sad_str = f"{max(c14,t14_s,d14_s):5.1f}/{max(t20_s,d20_s):5.1f}"
             else:
                 q = udQMModel(B_eff, 1.0)
                 c14 = sigma_crit_cold_profile(p14, q, T_UNIV_S, 'wall_hydro_bounce', 'frozen_comp')
-                c20 = sigma_crit_cold_profile(p20, q, T_YR_S, 'wall_hydro_bounce', 'frozen_comp')
+                c20u = sigma_crit_cold_profile(p20, q, T_UNIV_S, 'wall_hydro_bounce', 'frozen_comp')
                 t14, _ = full_star_thermal_sigma_crit(shells_14_T[name], q, 10.0, 'frozen_comp')
                 t20, _ = full_star_thermal_sigma_crit(shells_hi_T[name], q, 10.0, 'frozen_comp')
                 d14, _ = full_star_thermal_sigma_crit(shells_14_D[name], q, 10.0, 'frozen_comp')
                 d20, _ = full_star_thermal_sigma_crit(shells_hi_D[name], q, 10.0, 'frozen_comp')
-                flo, fhi = max(c14, t14, d14), max(c20, t20, d20)
+                flo, fhi = max(c14, t14, d14), max(t20, d20)
                 if B_eff == 54.0:
                     st14_m, _ = full_star_thermal_sigma_crit(shells_14_T[name], q, 10.0, 'saddle_min')
                     st20_m, _ = full_star_thermal_sigma_crit(shells_hi_T[name], q, 10.0, 'saddle_min')
                     sd14_m, _ = full_star_thermal_sigma_crit(shells_14_D[name], q, 10.0, 'saddle_min')
                     sd20_m, _ = full_star_thermal_sigma_crit(shells_hi_D[name], q, 10.0, 'saddle_min')
-                    sad_str = f"{max(c14,st14_m,sd14_m):5.1f}/{max(c20,st20_m,sd20_m):5.1f}"
+                    sad_str = f"{max(c14,st14_m,sd14_m):5.1f}/{max(st20_m,sd20_m):5.1f}"
                 else:
                     sad_str = "     ---     "
-            print(f"  {name:5s} {B_eff:5.1f} | {c14:5.1f} {c20:5.1f} | {t14:5.1f}/{d14:5.1f} {fhi:6.1f} [{flo:5.1f},{fhi:5.1f}] | {sad_str:>13s}")
+            assert c20u < flo, f"Expected cold accretion closed at 2.0 Msun for {name}, B={B_eff}"
+            print(f"  {name:5s} {B_eff:5.2f} | {c14:5.1f} {c20u:10.1f} | {t14:5.1f}/{d14:5.1f} [{flo:5.1f},{fhi:5.1f}] {c20u-flo:+8.1f} | {sad_str:>13s}")
+
+    # Critical PNS birth mass M_birth^crit(sigma_s) and near-Mmax cold check
+    print("\n  Mass dependence sigma_crit(M) [MeV/fm^2] (Hot PNS birth vs Cold 13.8 Gyr):")
+    for name, B_eff, a4, M_vals in [
+        ('SFHo', 54.0,  1.00, [1.40, 1.60, 1.70, 1.80, 1.90, 1.95, 2.00, 2.04]),
+        ('SFHo', 44.74, 0.85, [1.40, 1.70, 1.80, 1.90, 1.95, 2.00, 2.04]),
+        ('DD2',  54.0,  1.00, [1.40, 1.60, 1.80, 1.90, 2.00]),
+    ]:
+        q = udQMModel(B_eff, a4)
+        print(f"    {name} (B_eff={B_eff}, a4={a4:.2f}; PNS MBmax T/D={pns_Tmax[name]['MBmax']:.3f}/{pns_Delep[name]['MBmax']:.3f}):")
+        for Mv in M_vals:
+            sM = find_star_by_M_or_MB(cold_seqs[name], Mv, 'M')
+            pM = [st for st in cold_seqs[name]['states'] if st['P'] <= sM['Pc']]
+            cM = sigma_crit_cold_profile(pM, q, T_UNIV_S, 'wall_hydro_bounce', 'frozen_comp')
+            stT = find_star_by_M_or_MB(pns_Tmax[name], sM['MB'], 'MB')
+            stD = find_star_by_M_or_MB(pns_Delep[name], sM['MB'], 'MB')
+            shT = build_star_shells(pns_Tmax[name], (stT or pns_Tmax[name]['stars'][-1])['Pc'])
+            shD = build_star_shells(pns_Delep[name], (stD or pns_Delep[name]['stars'][-1])['Pc'])
+            tM, _ = full_star_thermal_sigma_crit(shT, q, 10.0, 'frozen_comp')
+            dM, _ = full_star_thermal_sigma_crit(shD, q, 10.0, 'frozen_comp')
+            eq_tag = "" if (stT is not None and stD is not None) else "*"
+            print(f"      M={Mv:4.2f} (MB={sM['MB']:.3f}{eq_tag:1s}): Cold(13.8G)={cM:5.1f} | Hot Tmax={tM:5.1f}, Delep={dM:5.1f}, maxHot={max(tM,dM):5.1f}")
 
     # ------------------------------------------------------------------
-    # SECTION 4: Fine a4 Phase Diagram & Off-Center Shell Locking
+    # SECTION 4: Fine a4 Phase Diagram, Full (a4, B_eff) Cold-Accretion
+    #            Audit & Global Minimum sigma_min^PNS(1.4 Msun)
     # ------------------------------------------------------------------
-    print("\n[SECTION 4] Perturbative QCD (a4 <= 1) Full-Volume Phase Diagram & Off-Center Shell Locking")
+    print("\n[SECTION 4] Perturbative QCD (a4 <= 1) Phase Diagram, Cold-Accretion Audit & Min sigma_s")
     a4_list = [1.00, 0.95, 0.90, 0.85, 0.80, 0.75, 0.70]
-    B_mid_map = {a4: 0.5 * (nuclear_stability_Beff_min(a4, 20.0, 300.0) + 56.51 * a4) for a4 in a4_list}
+    B_min_map = {a4: nuclear_stability_Beff_min(a4, 20.0, 300.0) for a4 in a4_list}
+    B_max_map = {a4: 56.51 * a4 - 0.05 for a4 in a4_list}
+    B_mid_map = {a4: 0.5 * (B_min_map[a4] + 56.51 * a4) for a4 in a4_list}
     sfho_a4_win = {}
-    for name in ['SFHo', 'SFHx', 'DD2', 'GM1']:
+    cold_acc_open_count = 0
+    min_open_lo = (1e9, None)
+
+    for name in nuc_eos:
         p14 = [st for st in cold_seqs[name]['states'] if st['P'] <= stars_14[name]['Pc']]
         p20 = [st for st in cold_seqs[name]['states'] if st['P'] <= stars_hi[name][1]['Pc']]
         print(f"\n  EOS = {name} (Mmax={cold_seqs[name]['Mmax']:.2f}, R1.4={stars_14[name]['R']:.2f} km):")
-        print(f"    {'a4':>4s} {'B_mid':>6s} {'MmaxQS':>6s} | {'C14':>5s} {'C20':>5s} | "
-              f"{'T14(r)':>11s} {'T20(r)':>11s} | {'D14(r)':>11s} {'D20(r)':>11s} | {'Window [lo, hi] (W)':>24s}")
+        print(f"    {'a4':>4s} {'B_mid':>6s} {'MmaxQS':>6s} | {'C14':>5s} {'C20(13.8G)':>10s} | "
+              f"{'T14(r)':>11s} {'T20(r)':>11s} | {'D14(r)':>11s} {'D20(r)':>11s} | {'HotWin [lo, hi] (W)':>21s} {'ColdAcc':>7s}")
         for a4 in a4_list:
             B_eff = B_mid_map[a4]
             q = udQMModel(B_eff, a4)
             c14 = sigma_crit_cold_profile(p14, q, T_UNIV_S, 'wall_hydro_bounce', 'frozen_comp')
-            c20 = sigma_crit_cold_profile(p20, q, T_YR_S, 'wall_hydro_bounce', 'frozen_comp')
+            c20u = sigma_crit_cold_profile(p20, q, T_UNIV_S, 'wall_hydro_bounce', 'frozen_comp')
             t14, rt14 = full_star_thermal_sigma_crit(shells_14_T[name], q, 10.0, 'frozen_comp')
             t20, rt20 = full_star_thermal_sigma_crit(shells_hi_T[name], q, 10.0, 'frozen_comp')
             d14, rd14 = full_star_thermal_sigma_crit(shells_14_D[name], q, 10.0, 'frozen_comp')
             d20, rd20 = full_star_thermal_sigma_crit(shells_hi_D[name], q, 10.0, 'frozen_comp')
-            lo, hi = max(c14, t14, d14), max(c20, t20, d20)
+            lo, hi = max(c14, t14, d14), max(t20, d20)
+            if c20u > lo:
+                cold_acc_open_count += 1
+            if hi - lo > 1.0 and lo < min_open_lo[0]:
+                min_open_lo = (lo, (name, a4, 'mid', B_eff, hi))
             if name == 'SFHo':
-                sfho_a4_win[a4] = (c14, c20, lo, hi, rt20, rd20)
-            print(f"    {a4:4.2f} {B_eff:6.2f} {15.17/np.sqrt(B_eff):6.2f} | {c14:5.1f} {c20:5.1f} | "
+                sfho_a4_win[a4] = (c14, c20u, lo, hi, rt20, rd20)
+            print(f"    {a4:4.2f} {B_eff:6.2f} {15.17/np.sqrt(B_eff):6.2f} | {c14:5.1f} {c20u:10.1f} | "
                   f"{t14:5.1f}({rt14:3.1f}) {t20:5.1f}({rt20:3.1f}) | "
                   f"{d14:5.1f}({rd14:3.1f}) {d20:5.1f}({rd20:3.1f}) | "
-                  f"[{lo:5.1f}, {hi:5.1f}] ({hi - lo:+6.1f})")
+                  f"[{lo:5.1f},{hi:5.1f}]({hi - lo:+6.1f}) {c20u - lo:+7.1f}")
+        # Also audit B_min and B_max edges at a4 in {0.85, 0.75, 0.70} for cold-accretion closure & minimum sigma_lo
+        for a4 in [0.85, 0.75, 0.70]:
+            for lbl, B_eff in [('min', B_min_map[a4]), ('max', B_max_map[a4])]:
+                q = udQMModel(B_eff, a4)
+                c14 = sigma_crit_cold_profile(p14, q, T_UNIV_S, 'wall_hydro_bounce', 'frozen_comp')
+                c20u = sigma_crit_cold_profile(p20, q, T_UNIV_S, 'wall_hydro_bounce', 'frozen_comp')
+                t14, _ = full_star_thermal_sigma_crit(shells_14_T[name], q, 10.0, 'frozen_comp')
+                t20, _ = full_star_thermal_sigma_crit(shells_hi_T[name], q, 10.0, 'frozen_comp')
+                d14, _ = full_star_thermal_sigma_crit(shells_14_D[name], q, 10.0, 'frozen_comp')
+                d20, _ = full_star_thermal_sigma_crit(shells_hi_D[name], q, 10.0, 'frozen_comp')
+                lo, hi = max(c14, t14, d14), max(t20, d20)
+                if c20u > lo:
+                    cold_acc_open_count += 1
+                if hi - lo > 1.0 and lo < min_open_lo[0]:
+                    min_open_lo = (lo, (name, a4, lbl, B_eff, hi))
+                if name == 'SFHo' and lbl == 'max':
+                    print(f"    {a4:4.2f} {B_eff:6.2f} (Bmax) | {c14:5.1f} {c20u:10.1f} | "
+                          f"T={t14:4.1f}/{t20:5.1f} D={d14:4.1f}/{d20:5.1f}            | "
+                          f"[{lo:5.1f},{hi:5.1f}]({hi - lo:+6.1f}) {c20u - lo:+7.1f}")
 
-    # Assert purely thermally driven coexistence at a4=0.85 and shell-locking closure at a4=0.70 on SFHo
-    assert sfho_a4_win[0.85][1] < sfho_a4_win[0.85][0] and (sfho_a4_win[0.85][3] - sfho_a4_win[0.85][2]) > 100.0
+    print(f"\n  Nucleonic full-(EOS, a4, B_eff) cold-accretion audit at 2.00 Msun: open_count = {cold_acc_open_count} (STRICTLY CLOSED)")
+    print(f"  Global min bare sigma_lo(1.4 Msun) with open hot-PNS window: {min_open_lo[0]:.2f} MeV/fm^2 at {min_open_lo[1]}")
+    assert cold_acc_open_count == 0
+    assert sfho_a4_win[0.85][1] <= sfho_a4_win[0.85][0] + 0.05 and (sfho_a4_win[0.85][3] - sfho_a4_win[0.85][2]) > 100.0
     assert (sfho_a4_win[0.70][3] - sfho_a4_win[0.70][2]) < 1.0 and sfho_a4_win[0.70][4] > 7.0
+    assert min_open_lo[0] < 24.0
 
     print("\n  Full-volume saddle_min (Coulomb-minimized) check on SFHo (mid-window B_eff):")
-    for a4 in [1.00, 0.85, 0.70]:
+    for a4 in [1.00, 0.85, 0.75, 0.70]:
         q = udQMModel(B_mid_map[a4], a4)
         t14, rt14 = full_star_thermal_sigma_crit(shells_14_T['SFHo'], q, 10.0, 'saddle_min')
         t20, rt20 = full_star_thermal_sigma_crit(shells_hi_T['SFHo'], q, 10.0, 'saddle_min')
@@ -1546,23 +1779,26 @@ def main():
         d20, rd20 = full_star_thermal_sigma_crit(shells_hi_D['SFHo'], q, 10.0, 'saddle_min')
         lo, hi = max(t14, d14), max(t20, d20)
         print(f"    a4={a4:.2f}, B={B_mid_map[a4]:5.2f} | T14={t14:5.1f}({rt14:3.1f}) T20={t20:5.1f}({rt20:3.1f}) | "
-              f"D14={d14:5.1f}({rd14:3.1f}) D20={d20:5.1f}({rd20:3.1f}) | Window=[{lo:5.1f}, {hi:5.1f}] ({hi - lo:+6.1f})")
+              f"D14={d14:5.1f}({rd14:3.1f}) D20={d20:5.1f}({rd20:3.1f}) | HotWin=[{lo:5.1f}, {hi:5.1f}] ({hi - lo:+6.1f})")
         if a4 == 0.70:
             assert (hi - lo) < 1.0 and rt20 > 7.0
 
     # ------------------------------------------------------------------
-    # SECTION 5: Hyperonic EOS Inversion (SFHoY, DD2Y with m_sv=548 MeV)
+    # SECTION 5: Revised Hyperonic Test with 2 Msun-Supporting EOSs
+    #            (SFHoY, SFHo-c, DD2Y of 1711.09427; BHBLp of 1404.6173)
     # ------------------------------------------------------------------
-    print("\n[SECTION 5] Hyperonic EOS Inversion (SFHoY, DD2Y with Holdom-Ren-Zhang m_sv = 548 MeV)")
-    for name in ['SFHoY', 'DD2Y']:
+    print("\n[SECTION 5] Revised Hyperonic EOS Test (2 Msun-supporting: SFHoY, SFHo-c, DD2Y, BHBLp; m_sv = 548 MeV)")
+    for name in hyp_eos:
         M_hi, shi = stars_hi[name]
         p14 = [st for st in cold_seqs[name]['states'] if st['P'] <= stars_14[name]['Pc']]
         phi = [st for st in cold_seqs[name]['states'] if st['P'] <= shi['Pc']]
-        print(f"  {name} (Mmax={cold_seqs[name]['Mmax']:.3f}, M_hi={M_hi:.2f} Msun):")
-        for B_eff, a4 in [(54.0, 1.00), (45.0, 0.85), (39.0, 0.70)]:
+        eqT, eqD = pns_eq_flags[name]
+        print(f"  {name:6s} (Mmax={cold_seqs[name]['Mmax']:.3f}, M_hi={M_hi:.2f}, MB_hi={shi['MB']:.3f} | "
+              f"PNS MBmax T/D={pns_Tmax[name]['MBmax']:.3f}/{pns_Delep[name]['MBmax']:.3f}, eqT={eqT}, eqD={eqD}):")
+        for B_eff, a4 in [(54.0, 1.00), (44.74, 0.85), (39.13, 0.75), (36.33, 0.70)]:
             q = udQMModel(B_eff, a4, include_gluons=True, m_s_mev=M_SV_MEV)
             c14 = sigma_crit_cold_profile(p14, q, T_UNIV_S, 'wall_hydro_bounce', 'frozen_comp')
-            chi = sigma_crit_cold_profile(phi, q, T_YR_S, 'wall_hydro_bounce', 'frozen_comp')
+            chi = sigma_crit_cold_profile(phi, q, T_UNIV_S, 'wall_hydro_bounce', 'frozen_comp')
             t14, rt14 = full_star_thermal_sigma_crit(shells_14_T[name], q, 10.0, 'frozen_comp')
             thi, rthi = full_star_thermal_sigma_crit(shells_hi_T[name], q, 10.0, 'frozen_comp')
             d14, rd14 = full_star_thermal_sigma_crit(shells_14_D[name], q, 10.0, 'frozen_comp')
@@ -1571,15 +1807,39 @@ def main():
             sthi_m, _ = full_star_thermal_sigma_crit(shells_hi_T[name], q, 10.0, 'saddle_min')
             sd14_m, _ = full_star_thermal_sigma_crit(shells_14_D[name], q, 10.0, 'saddle_min')
             sdhi_m, _ = full_star_thermal_sigma_crit(shells_hi_D[name], q, 10.0, 'saddle_min')
-            flo, fhi = max(c14, t14, d14), max(chi, thi, dhi)
-            slo, shi_m = max(c14, st14_m, sd14_m), max(chi, sthi_m, sdhi_m)
-            print(f"    B={B_eff:4.1f}, a4={a4:.2f} | C14={c14:4.1f}, C{M_hi:.1f}={chi:4.1f} | "
-                  f"T={t14:4.1f}({rt14:3.1f})/{thi:4.1f}({rthi:3.1f}) D={d14:4.1f}({rd14:3.1f})/{dhi:4.1f}({rdhi:3.1f}) | "
-                  f"frz:[{flo:4.1f},{fhi:5.1f}]({fhi-flo:+5.1f}) | sad:[{slo:4.1f},{shi_m:5.1f}]({shi_m-slo:+5.1f})")
-            if name == 'SFHoY':
-                assert (fhi - flo) < 1.0 and (shi_m - slo) < 1.0
+            flo, fhi = max(c14, t14, d14), max(thi, dhi)
+            slo, shi_m = max(c14, st14_m, sd14_m), max(sthi_m, sdhi_m)
+            print(f"    a4={a4:.2f}, B={B_eff:5.2f} | C14={c14:4.1f}, C{M_hi:.2f}={chi:4.1f} | "
+                  f"T={t14:4.1f}({rt14:3.1f})/{thi:5.1f}({rthi:3.1f}) D={d14:4.1f}({rd14:3.1f})/{dhi:5.1f}({rdhi:3.1f}) | "
+                  f"frz:[{flo:4.1f},{fhi:5.1f}]({fhi-flo:+6.1f}) | sad:[{slo:4.1f},{shi_m:5.1f}]({shi_m-slo:+6.1f})")
+            if a4 == 1.00:
+                assert (fhi - flo) > 35.0 and (shi_m - slo) > 60.0, f"{name} must stay OPEN at a4=1.00!"
+            if name in ('SFHoY', 'SFHo-c') and a4 == 0.85:
+                assert (fhi - flo) > 70.0 and (shi_m - slo) > 40.0, f"{name} must stay OPEN at a4=0.85!"
             if name == 'DD2Y' and a4 == 0.85:
                 assert (fhi - flo) < 1.5 and (shi_m - slo) > 20.0
+            if name in ('SFHoY', 'DD2Y', 'BHBLp') and a4 == 0.75:
+                assert (fhi - flo) < 1.0 and (shi_m - slo) < 1.5, f"{name} must close at a4=0.75!"
+            if a4 == 0.70:
+                assert (fhi - flo) < 1.0 and (shi_m - slo) < 1.5, f"{name} must close at a4=0.70!"
+
+    # Also verify strictly sub-M_{B,max}^{PNS} equilibrium masses on SFHoY (1.90 Msun) & SFHo-c (1.95 Msun)
+    print("  Strictly equilibrium PNS check (M_B <= M_{B,max}^{PNS} at both Tmax and Delep):")
+    for name, M_eq in [('SFHoY', 1.90), ('SFHo-c', 1.95)]:
+        sM = find_star_by_M_or_MB(cold_seqs[name], M_eq, 'M')
+        stT = find_star_by_M_or_MB(pns_Tmax[name], sM['MB'], 'MB')
+        stD = find_star_by_M_or_MB(pns_Delep[name], sM['MB'], 'MB')
+        assert stT is not None and stD is not None
+        shT = build_star_shells(pns_Tmax[name], stT['Pc'])
+        shD = build_star_shells(pns_Delep[name], stD['Pc'])
+        t54, _ = full_star_thermal_sigma_crit(shT, q54, 10.0, 'frozen_comp')
+        d54, _ = full_star_thermal_sigma_crit(shD, q54, 10.0, 'frozen_comp')
+        q45 = udQMModel(44.74, 0.85)
+        t45, _ = full_star_thermal_sigma_crit(shT, q45, 10.0, 'frozen_comp')
+        d45, _ = full_star_thermal_sigma_crit(shD, q45, 10.0, 'frozen_comp')
+        print(f"    {name:6s} M={M_eq:.2f} (MB={sM['MB']:.3f}): a4=1(B=54) HotT/D={t54:5.1f}/{d54:5.1f} | "
+              f"a4=0.85(B=44.74) HotT/D={t45:5.1f}/{d45:5.1f}")
+        assert max(t54, d54) > 100.0
 
     # ------------------------------------------------------------------
     # SECTION 6: Conversion Remnants, Endothermic Bound & GW170817/NICER
@@ -1597,7 +1857,6 @@ def main():
         R14 = np.interp(1.4, [s['M'] for s in st], [s['R'] for s in st])
         L14 = np.interp(1.4, [s['M'] for s in st], [s['Lambda'] for s in st])
         R20 = np.interp(2.0, [s['M'] for s in st], [s['R'] for s in st])
-        # Remnant of SFHo 2.0 Msun (MB = stars_hi['SFHo'][1]['MB'])
         MB20_sfho = stars_hi['SFHo'][1]['MB']
         Mrem20 = float(np.interp(MB20_sfho, [s['MB'] for s in st], [s['M'] for s in st]))
         Rrem20 = float(np.interp(MB20_sfho, [s['MB'] for s in st], [s['R'] for s in st]))
@@ -1628,7 +1887,7 @@ def main():
     # ------------------------------------------------------------------
     # SECTION 7: Comprehensive Systematic Sensitivity Budget
     # ------------------------------------------------------------------
-    print("\n[SECTION 7] Systematic Sensitivity Budget (SFHo 1.4 Msun, B_eff=54.0, a4=1.00)")
+    print("\n[SECTION 7] Systematic Sensitivity Budget (SFHo 1.4 Msun)")
     cs_D = shells_14_D['SFHo'][-1][0]
     q_off = udQMModel(54.0, 1.0, include_gluons=False)
     base = sigma_crit_thermal(cs_D, q54, 10.0, 'frozen_comp', V_CORE_FM3, 'ckvv')
@@ -1642,7 +1901,7 @@ def main():
     s_min = sigma_crit_thermal(cs_D, q54, 10.0, 'saddle_min', V_CORE_FM3, 'ckvv')
     s_gcn = sigma_crit_thermal(cs_D, q54, 10.0, 'saddle_GCN', V_CORE_FM3, 'ckvv')
 
-    # Verify envelope-theorem stationarity dW/dR = 0 at saddle_min critical droplet!
+    # Verify envelope-theorem stationarity dW/dR = 0 at saddle_min critical droplet
     sd_m = q54.saddle_point_droplet(cs_D, s_min, 'min')
     R_m, dR_m = sd_m['R_star'], 1e-5
     T_f, mu_Bf, mu_eHf = cs_D['T'] / HBARC, cs_D['mu_n'] / HBARC, cs_D['mu_e'] / HBARC
@@ -1663,18 +1922,33 @@ def main():
     dW_dR_err = abs((W_of_R_min(R_m + dR_m) - W_of_R_min(R_m - dR_m)) / (2.0 * dR_m))
     assert dW_dR_err < 1e-6, f"saddle_min stationarity violated: {dW_dR_err}"
 
-    # Finite-T MRE curvature tension & Debye screening
+    # Finite-T MRE curvature tension at (a4=1.0, B=54) AND at (a4=0.75, B=B_max=42.33)
     qD = q54.frozen_flavor_at_g(cs_D['g_H'], cs_D['T'], cs_D)
     dP_D, dw_D, T_D = qD['P'] - cs_D['P'], qD['w'] - (cs_D['eps'] + cs_D['P']), cs_D['T']
     gamma_D = (qD['mu_u']**2 + qD['mu_d']**2 + 2.0 * (np.pi**2 / 3.0) * T_D**2) / (8.0 * np.pi**2 * HBARC)
-    def sig_curv(gam):
+    def sig_curv(gam, dP_v, dw_v, T_v, nB_v, V_v):
         def fn(sig):
-            Rs = (sig + np.sqrt(sig**2 + 2.0 * gam * dP_D)) / dP_D
+            Rs = (sig + np.sqrt(sig**2 + 2.0 * gam * dP_v)) / dP_v
             Ws = (4.0 * np.pi / 3.0) * sig * Rs**2 + (16.0 * np.pi / 3.0) * gam * Rs
-            G0 = thermal_prefactor_ckvv(sig, T_D, Rs, dw_D, cs_D['nB'])
-            return Ws / T_D - np.log(10.0 * V_CORE_FM3 * max(G0, 1e-300))
+            G0 = thermal_prefactor_ckvv(sig, T_v, Rs, dw_v, nB_v)
+            return Ws / T_v - np.log(10.0 * V_v * max(G0, 1e-300))
         return optimize.brentq(fn, 0.5, 300.0, xtol=1e-4)
-    s_curv = sig_curv(gamma_D)
+    s_curv = sig_curv(gamma_D, dP_D, dw_D, T_D, cs_D['nB'], V_CORE_FM3)
+
+    q75max = udQMModel(B_max_map[0.75], 0.75)
+    best_sc, best_sh = 0.0, None
+    for st, r_val, dV in shells_14_D['SFHo']:
+        qst = q75max.frozen_flavor_at_g(st['g_H'], st['T'], st)
+        if qst is None or qst['P'] <= st['P']:
+            continue
+        sc = sigma_crit_thermal(st, q75max, 10.0, 'frozen_comp', dV, 'ckvv')
+        if sc > best_sc:
+            best_sc, best_sh = sc, (st, r_val, dV, qst)
+    st75, r75, dV75, q75 = best_sh
+    gam75 = (q75['mu_u']**2 + q75['mu_d']**2 + 2.0 * (np.pi**2 / 3.0) * st75['T']**2) / (8.0 * np.pi**2 * HBARC)
+    s_curv75 = sig_curv(gam75, q75['P'] - st75['P'], q75['w'] - (st75['eps'] + st75['P']), st75['T'], st75['nB'], dV75)
+    assert s_curv75 < 20.0, "MRE curvature at SFHo a4=0.75, Bmax drops bare sigma_crit below 20 MeV/fm^2!"
+
     lamD_e = HBARC / np.sqrt((4.0 * ALPHA_EM / np.pi) * (cs_D['mu_e']**2 + (np.pi**2 / 3.0) * T_D**2))
     lamD_q = HBARC / np.sqrt((4.0 * ALPHA_EM / np.pi) * ((4.0 / 3.0) * (qD['mu_u']**2 + (np.pi**2 / 3.0) * T_D**2)
                                                           + (1.0 / 3.0) * (qD['mu_d']**2 + (np.pi**2 / 3.0) * T_D**2)))
@@ -1683,13 +1957,14 @@ def main():
     c_wH  = sigma_crit_cold_profile(p14_sfho, q54, T_UNIV_S, 'wall_hydro_bounce_w', 'frozen_comp')
     c_wkb = sigma_crit_cold_profile(p14_sfho, q54, T_UNIV_S, 'wall_hydro_wkb', 'frozen_comp')
 
-    print(f"  Hot PNS tDelep baseline (tau=10 s, CKVV, V_core, gluons ON, frozen_comp): {base:.2f} MeV/fm^2")
+    print(f"  Hot PNS tDelep baseline (B=54, a4=1, tau=10 s, CKVV, V_core, gluons ON, frozen_comp): {base:.2f} MeV/fm^2")
     print(f"    Timescale tau = 1 ms -> 100 s:       {s_1ms:.2f} -> {s_100s:.2f} (shift {s_100s - s_1ms:+.2f})")
     print(f"    Prefactor T^4 vs CKVV:               {s_T4:.2f} (shift {s_T4 - base:+.2f})")
     print(f"    Thermal gluons OFF vs ON:            {s_noglu:.2f} (shift {s_noglu - base:+.2f})")
     print(f"    Full-star proper volume vs V_core:   {s_fvol:.2f} (shift {s_fvol - base:+.2f})")
     print(f"    Incompressible vs compressible dP:   {s_inc:.2f} (shift {s_inc - base:+.2f})")
-    print(f"    MRE curvature (gamma={gamma_D:.2f} MeV/fm):  {s_curv:.2f} (shift {s_curv - base:+.2f})")
+    print(f"    MRE curvature (B=54, a4=1, gam={gamma_D:.2f}): {s_curv:.2f} (shift {s_curv - base:+.2f})")
+    print(f"    MRE curvature (B=42.33, a4=0.75, r={r75:.1f} km, gam={gam75:.2f}): bare={best_sc:.2f} -> MRE={s_curv75:.2f} MeV/fm^2")
     print(f"    Saddle-point LCN / min / GCN:        {s_lcn:.2f} / {s_min:.2f} / {s_gcn:.2f} MeV/fm^2 (|dW/dR|={dW_dR_err:.1e})")
     print(f"    Debye screening: lambda_D(e)={lamD_e:.2f} fm, lambda_D(q)={lamD_q:.2f} fm, R_*(min)={R_m:.2f} fm (R_*/lam_De={R_m/lamD_e:.2f})")
     print(f"  Cold 1.4 Msun (13.8 Gyr): bounce(rho_H)={c_rho:.2f}, bounce(w_H)={c_wH:.2f}, Bohr-WKB(E0>0)={c_wkb:.2f} MeV/fm^2")

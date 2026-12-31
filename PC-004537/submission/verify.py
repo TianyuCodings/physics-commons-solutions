@@ -4,11 +4,25 @@ Self-contained verification script for Physics Commons problem PC-4537:
   "Experimental measurement of build-up and decay times of transient
    non-Markovian dephasing rates in solids"
 
+Conventions:
+  All equation and figure references to S. Yu. Kruchinin (2019) follow the
+  arXiv:1806.05556v3 preprint numbering (published as Phys. Rev. A 100,
+  043839 (2019)):
+    - Ohmic spectral density: Eq. (20)
+    - Thermal bath correlation function: Eq. (21)
+    - Printed dephasing-rate envelope (containing the factor-of-2 error): Eq. (22)
+    - EID ansatz: Eq. (23)
+    - TCL2 memory integral: Eq. (5)
+    - LO-phonon / exciton envelopes at 300 K: Fig. 2
+    - T=0 quantum-vacuum envelopes defining tau_b, tau_d: Fig. 3
+    - Conduction-band population vs. field amplitude: Fig. 6
+
 Uses ONLY Python standard library, numpy, and scipy (no network, no numba).
 Verifies every analytical identity, critical temperature boundary, generalized
-bath scaling law, exact finite-pulse TCL2 convolution, physical strong-field
-regime bound, GaAs FWM data reanalysis, and 2-band non-Markovian SBE result
-reported in SOLUTION.md.
+bath scaling law, exact finite-pulse TCL2 convolution, integrated-dephasing
+window, order-of-magnitude strong-field regime estimates, complete digitized
+GaAs FWM effective-T2 reanalysis (Fig. 4 of arXiv:1602.05186v2), and 2-band
+non-Markovian SBE result reported in SOLUTION.md.
 """
 
 import time
@@ -23,7 +37,7 @@ E_CONST = np.e
 
 
 # =============================================================================
-# Core Exact Special Functions for the Ohmic Bath Model of arXiv:1806.05556
+# Core Exact Special Functions for the Ohmic Bath Model of arXiv:1806.05556v3
 # =============================================================================
 def trigamma_complex(z):
     """Complex trigamma psi'(z) to ~1e-16 via recurrence + Euler-Maclaurin."""
@@ -57,7 +71,7 @@ def trigamma_complex(z):
 def G_exact(x, r):
     """
     Exact dimensionless pure-dephasing rate envelope G(t, T) / gamma_0 from
-    Eqs. (12)-(13) of arXiv:1806.05556 with J(w) = (gamma_0/wc) w exp(-w/wc):
+    Eqs. (20)-(21) of arXiv:1806.05556v3 with J(w) = (gamma_0/wc) w exp(-w/wc):
       G_exact(x, r) = (1/pi) [ x/(1+x^2) + 2 r Im psi(1 + r + i r x) ],
     where x = wc * t and r = k_B T / (hbar wc) = k_B T / E_b.
     """
@@ -80,7 +94,7 @@ def dG_exact_dx(x, r):
 
 
 def Gamma_exact(x, r):
-    """Exact integrated decoherence factor int_0^x G_exact(u, r) du."""
+    """Exact dimensionless integrated decoherence factor int_0^x G_exact(u, r) du."""
     x = np.asarray(x, dtype=float)
     vac = 0.5 * np.log1p(x**2)
     if r == 0.0:
@@ -89,8 +103,8 @@ def Gamma_exact(x, r):
     return (vac + th) / np.pi
 
 
-def G_pub_eq14(x, r):
-    """Published Eq. (14) of arXiv:1806.05556 (contains spurious factor of 2 on vacuum term)."""
+def G_pub_eq22(x, r):
+    """Published Eq. (22) of arXiv:1806.05556v3 (contains spurious factor of 2 on vacuum term)."""
     x = np.asarray(x, dtype=float)
     vac = 2.0 * x / (1.0 + x**2)
     if r == 0.0:
@@ -101,11 +115,12 @@ def G_pub_eq14(x, r):
 
 
 # =============================================================================
-# CHECK 1: Exact Analytical Evaluation & Correction of Eq. (14)
+# CHECK 1: Exact Analytical Evaluation & Correction of Eq. (22) (arXiv:1806.05556v3)
 # =============================================================================
 def check_1_exact_bath():
     print("=" * 78)
-    print("CHECK 1: Exact Evaluation of Ohmic Bath Integral & Correction of Eq. (14)")
+    print("CHECK 1: Exact Evaluation of Eqs. (20)-(21) & Correction of Eq. (22)")
+    print("         [arXiv:1806.05556v3 numbering]")
     print("=" * 78)
 
     max_err_G = 0.0
@@ -134,7 +149,7 @@ def check_1_exact_bath():
     print(f"  Max |G_quad - G_exact|       = {max_err_G:.2e}  [PASS]")
     print(f"  Max |Gamma_quad - Gamma_ex|  = {max_err_Gam:.2e}  [PASS]")
 
-    # Verify exact T=0 crossings and Kruchinin's published numbers
+    # Verify exact T=0 crossings and Kruchinin's published numbers (Sec. IV & Fig. 3 of arXiv:1806.05556v3)
     cb0 = 1.0 - E_CONST + np.sqrt(E_CONST**2 - 1.0)
     cd0 = E_CONST + np.sqrt(E_CONST**2 - 1.0) - 1.0
     xp0 = E_CONST + np.sqrt(E_CONST**2 - 1.0)
@@ -152,16 +167,22 @@ def check_1_exact_bath():
         td = cd0 * HBAR_EV_FS / Eb
         assert abs(round(tb, 2) - tb_pub) < 1e-9, f"{mat} tb mismatch"
         assert abs(round(td, 2) - td_pub) < 1e-9, f"{mat} td mismatch"
-        print(f"  T=0 {mat:12s} (Eb={Eb*1000:6.1f} meV): tau_b={tb:7.3f} fs (pub {tb_pub:6.2f}), tau_d={td:7.3f} fs (pub {td_pub:6.2f})  [PASS]")
+        print(
+            f"  T=0 {mat:12s} (Eb={Eb*1000:6.1f} meV): tau_b={tb:7.3f} fs (pub {tb_pub:6.2f}), "
+            f"tau_d={td:7.3f} fs (pub {td_pub:6.2f})  [PASS]"
+        )
 
-    # Verify factor-of-2 impact on alpha-quartz LO phonon bath at 300 K (Fig. 2a of arXiv:1806.05556)
+    # Verify factor-of-2 impact on alpha-quartz LO phonon bath at 300 K (Fig. 2(a) of arXiv:1806.05556v3)
     r_LO = KB_EV_K * 300.0 / 0.150
     xs = np.geomspace(1e-2, 100.0, 5000)
     ov_exact = np.max(G_exact(xs, r_LO)) / r_LO
-    ov_pub = np.max(G_pub_eq14(xs, r_LO)) / (np.pi * r_LO)
+    ov_pub = np.max(G_pub_eq22(xs, r_LO)) / (np.pi * r_LO)
     assert abs(ov_exact - 1.0775) < 5e-4
     assert abs(ov_pub - 2.0326) < 5e-4
-    print(f"  LO phonon (150 meV, 300 K, r={r_LO:.5f}): exact overshoot G_max/G_inf = {ov_exact:.4f} vs pub Eq.(14) = {ov_pub:.4f}  [PASS]")
+    print(
+        f"  LO phonon (150 meV, 300 K, r={r_LO:.5f}): exact overshoot G_max/G_inf = {ov_exact:.4f} "
+        f"vs Eq. (22) = {ov_pub:.4f}  [PASS]"
+    )
 
     # Verify asymptotic approach from BELOW: G_exact(x, r) = r - 2 r / (pi x) + O(x^-3)
     for r in [0.02, 0.10]:
@@ -213,9 +234,11 @@ def check_2_phase_diagram():
         xtol=1e-12,
     )
 
-    # Published Eq. (14) threshold for comparison
+    # Published Eq. (22) threshold for comparison
     def gap_pub(r):
-        res = optimize.minimize_scalar(lambda x: -G_pub_eq14(x, r), bounds=(0.5, 3.0), method="bounded", options={"xatol": 1e-12})
+        res = optimize.minimize_scalar(
+            lambda x: -G_pub_eq22(x, r), bounds=(0.5, 3.0), method="bounded", options={"xatol": 1e-12}
+        )
         return np.pi * r - (-res.fun) / E_CONST
 
     r_d_pub = optimize.brentq(gap_pub, 0.08, 0.20, xtol=1e-12)
@@ -225,9 +248,9 @@ def check_2_phase_diagram():
     assert abs(r_ov - 0.1918520939) < 1e-8
     assert abs(r_sn - 0.2582937332) < 1e-8
     assert abs(x_star - 1.97342883) < 1e-6
-    assert abs(r_d_pub - 0.123012) < 1e-5
+    assert abs(r_d_pub - 0.123016) < 1e-5
 
-    print(f"  r_d,inf (G_inf = G_max/e)        = {r_d_inf:.10f}  (pub Eq.14: {r_d_pub:.6f}, ratio = {r_d_pub/r_d_inf:.3f})")
+    print(f"  r_d,inf (G_inf = G_max/e)        = {r_d_inf:.10f}  (Eq. (22): {r_d_pub:.6f}, ratio = {r_d_pub/r_d_inf:.3f})")
     print(f"  r_d,min (G_min = G_max/e)        = {r_d_min:.10f}")
     print(f"  r_ov    (G_local_max = G_inf)    = {r_ov:.10f}")
     print(f"  r_sn    (strict monotonicity)    = {r_sn:.10f}  at x* = {x_star:.8f}")
@@ -245,12 +268,12 @@ def check_2_phase_diagram():
         ("GaAs (4.0 meV)", 0.0040),
         ("GaAs (4.2 meV)", 0.0042),
     ]
-    print("\n  Solid                  | T_d,inf(K) | T_d,min(K) | T_ov(K)  | T_sn(K)  | T_d,pub(K)")
-    print("  " + "-" * 80)
+    print("\n  Solid                  | T_d,inf(K) | T_d,min(K) | T_ov(K)  | T_sn(K)  | T_d,Eq22(K)")
+    print("  " + "-" * 81)
     for name, Eb in solids:
         print(
             f"  {name:22s} | {r_d_inf*Eb/KB_EV_K:10.2f} | {r_d_min*Eb/KB_EV_K:10.2f} | "
-            f"{r_ov*Eb/KB_EV_K:8.2f} | {r_sn*Eb/KB_EV_K:8.2f} | {r_d_pub*Eb/KB_EV_K:10.2f}"
+            f"{r_ov*Eb/KB_EV_K:8.2f} | {r_sn*Eb/KB_EV_K:8.2f} | {r_d_pub*Eb/KB_EV_K:11.2f}"
         )
 
     # Verify alpha-quartz 300 K shift explicitly
@@ -263,7 +286,10 @@ def check_2_phase_diagram():
     tb_q300, td_q300 = (x_pk_q - xb_q) / wc_q, (xd_q - x_pk_q) / wc_q
     assert abs(tb_q300 - 0.44545) < 1e-4
     assert abs(td_q300 - 2.45865) < 1e-4
-    print(f"\n  alpha-quartz at 300 K (r={r_q300:.5f}): tau_b = {tb_q300:.4f} fs (+{(tb_q300/0.44395 - 1)*100:.2f}%), tau_d = {td_q300:.4f} fs (+{(td_q300/2.32894 - 1)*100:.2f}%)  [PASS]")
+    print(
+        f"\n  alpha-quartz at 300 K (r={r_q300:.5f}): tau_b = {tb_q300:.4f} fs "
+        f"(+{(tb_q300/0.44395 - 1)*100:.2f}%), tau_d = {td_q300:.4f} fs (+{(td_q300/2.32894 - 1)*100:.2f}%)  [PASS]"
+    )
     return r_d_inf, r_d_min, r_ov, r_sn
 
 
@@ -280,7 +306,10 @@ def check_3_generalized_baths():
         ys = np.array([func(x) for x in xs])
         idx = np.argmax(ys)
         res = optimize.minimize_scalar(
-            lambda x: -func(x), bounds=(xs[max(0, idx - 3)], xs[min(len(xs) - 1, idx + 3)]), method="bounded", options={"xatol": 1e-12}
+            lambda x: -func(x),
+            bounds=(xs[max(0, idx - 3)], xs[min(len(xs) - 1, idx + 3)]),
+            method="bounded",
+            options={"xatol": 1e-12},
         )
         x_pk, g_max = res.x, -res.fun
         th = g_max / E_CONST
@@ -328,13 +357,12 @@ def check_3_generalized_baths():
     x_pk, cb, cd, rat, xz = metrics_T0(g_gauss3)
     print(f"  {'Gaussian (s=3)':24s} | {x_pk:8.5f} | {cb:8.5f} | {cd:8.5f} | {rat:8.4f} | {xz:9.4f}")
 
-    # Cutoff-shape robustness of Ohmic critical temperature r_d,inf (fast fixed-grid Simpson quadrature)
+    # Cutoff-shape robustness of Ohmic critical temperature r_d,inf (fixed-grid Simpson quadrature)
     for name, J_u, vac_fn, exp_rd in [
         ("Exponential s=1", lambda u: np.exp(-u), lambda x: x / (1.0 + x**2) / np.pi, 0.05983),
         ("Gaussian s=1", lambda u: np.exp(-(u**2)), g_gauss, 0.06646),
         ("Lorentz-Drude s=1", lambda u: 1.0 / (1.0 + u**2), g_ld, 0.07818),
     ]:
-        # Substitute u = r * v so 1/expm1(v) decays as e^-v; fixed grid v in (0, 30] gives <1e-10 accuracy in microseconds!
         v_grid = np.linspace(1e-6, 30.0, 4001)
         dv = v_grid[1] - v_grid[0]
         w_simp = np.ones_like(v_grid)
@@ -352,12 +380,20 @@ def check_3_generalized_baths():
             xs = np.geomspace(0.4, 2.5, 25)
             ys = [G_gen(x, r) for x in xs]
             i = np.argmax(ys)
-            res = optimize.minimize_scalar(lambda x: -G_gen(x, r), bounds=(xs[max(0, i - 1)], xs[min(len(xs) - 1, i + 1)]), method="bounded", options={"xatol": 1e-6})
+            res = optimize.minimize_scalar(
+                lambda x: -G_gen(x, r),
+                bounds=(xs[max(0, i - 1)], xs[min(len(xs) - 1, i + 1)]),
+                method="bounded",
+                options={"xatol": 1e-6},
+            )
             return r - (-res.fun) / E_CONST
 
         rd = optimize.brentq(f_rd, 0.04, 0.12, xtol=1e-6)
         assert abs(rd - exp_rd) < 2e-4
-        print(f"  Ohmic {name:18s}: r_d,inf={rd:.5f} => T_d(quartz)={rd*1.2/KB_EV_K:6.1f} K, T_d(Si)={rd*0.015/KB_EV_K:5.2f} K, T_d(GaAs)={rd*0.004/KB_EV_K:4.2f} K  [PASS]")
+        print(
+            f"  Ohmic {name:18s}: r_d,inf={rd:.5f} => T_d(quartz)={rd*1.2/KB_EV_K:6.1f} K, "
+            f"T_d(Si)={rd*0.015/KB_EV_K:5.2f} K, T_d(GaAs)={rd*0.004/KB_EV_K:4.2f} K  [PASS]"
+        )
 
 
 # =============================================================================
@@ -365,7 +401,7 @@ def check_3_generalized_baths():
 # =============================================================================
 def check_4_tcl2_convolution():
     print("\n" + "=" * 78)
-    print("CHECK 4: Exact Finite-Pulse TCL2 Convolution (No Ad-Hoc Switch-On t0)")
+    print("CHECK 4: Exact Finite-Pulse TCL2 Convolution (Eq. (5) of arXiv:1806.05556v3)")
     print("=" * 78)
 
     def tcl2_erf_eid(sigma, power=1.0 / 6.0):
@@ -405,17 +441,19 @@ def check_4_tcl2_convolution():
         r_ga_q_d = res["GaAs"][1] / res["alpha-quartz"][1]
         assert abs(r_ga_q_b - exp_ratio_ga_q) < 0.5
         print(
-            f"  tau_on={tau_on:.1f} fs: quartz tau_b={res['alpha-quartz'][0]:.3f} fs (tau_d={res['alpha-quartz'][1]:.3f} fs, G_max/G_step={res['alpha-quartz'][2]:.3f}) | "
-            f"tau_b(Si/q)={r_si_q_b:.2f} [step 80], tau_b(GaAs/q)={r_ga_q_b:.2f} [step 300], tau_d(GaAs/q)={r_ga_q_d:.2f}  [PASS]"
+            f"  tau_on={tau_on:.1f} fs: quartz tau_b={res['alpha-quartz'][0]:.3f} fs "
+            f"(tau_d={res['alpha-quartz'][1]:.3f} fs, G_max/G_step={res['alpha-quartz'][2]:.3f}) | "
+            f"tau_b(Si/q)={r_si_q_b:.2f} [step 80], tau_b(GaAs/q)={r_ga_q_b:.2f} [step 300], "
+            f"tau_d(GaAs/q)={r_ga_q_d:.2f}  [PASS]"
         )
 
 
 # =============================================================================
-# CHECK 5: Exact Integrated Dephasing Window & Strong-Field Regime No-Go Bounds
+# CHECK 5: Exact Integrated-Dephasing Window & Order-of-Magnitude Regime Estimates
 # =============================================================================
-def check_5_regime_bounds():
+def check_5_regime_estimates():
     print("\n" + "=" * 78)
-    print("CHECK 5: Exact Integrated Dephasing Identities & Strong-Field Regime Bounds")
+    print("CHECK 5: Exact Integrated-Dephasing Window & Order-of-Magnitude Estimates")
     print("=" * 78)
 
     xm = E_CONST - np.sqrt(E_CONST**2 - 1.0)
@@ -428,17 +466,18 @@ def check_5_regime_bounds():
     assert abs(I_win - I_win_ana) < 1e-14
     g_lo = 0.01 / I_win_ana
     g_hi = np.log(100.0) / I_tot_ana
-    print(f"  I(0->x+)  = 1 + ln(2) + arccosh(e) = {I_tot_ana:.10f}  [PASS]")
-    print(f"  I(x-->x+) = 2 arccosh(e)           = {I_win_ana:.10f}  [PASS]")
-    print(f"  Observability window for hbar*G_max/E_b: [{g_lo:.4f}, {g_hi:.4f}]")
+    print(f"  Exact I(0->x+)  = 1 + ln(2) + arccosh(e) = {I_tot_ana:.10f}  [PASS]")
+    print(f"  Exact I(x-->x+) = 2 arccosh(e)           = {I_win_ana:.10f}  [PASS]")
+    print(f"  Model observability window for hbar*G_max/E_b: [{g_lo:.4f}, {g_hi:.4f}]")
 
-    # Strong-field vs exciton-bath compatibility across the three solids
+    # Order-of-magnitude physical scale estimates (hydrogenic/Mott scales; NOT a mathematical proof)
     solids = [
-        ("alpha-quartz", 1.200, 0.150, 4.2, 0.79, 1.65),    # Fresnel-screened F_in = 0.79 V/A (F_vac=1 V/A, n=1.54), w0=1.65 eV
-        ("Si",           0.015, 0.064, 43.0, 0.075, 0.344),  # arXiv:2511.14678: 360 GW/cm^2, 3.6 um, n=3.42
-        ("GaAs",         0.004, 0.036, 120.0, 0.050, 0.344), # typical strong-field MIR
+        ("alpha-quartz", 1.200, 0.150, 4.2, 0.79, 1.65),    # Fresnel-screened F_in ~ 0.79 V/A (F_vac=1 V/A, n=1.54), w0=1.65 eV
+        ("Si",           0.015, 0.064, 43.0, 0.075, 0.344),  # arXiv:2511.14678v3: 360 GW/cm^2, 3.6 um, n=3.42
+        ("GaAs",         0.004, 0.036, 120.0, 0.050, 0.344), # representative strong-field MIR
     ]
-    print(f"\n  {'Solid':13s} | {'E_LO/Eb':>7s} | {'n_Mott(cm^-3)':>13s} | {'F_OTB(V/A)':>10s} | {'F_in/F_OTB':>10s} | {'gamma_K^ex':>10s}")
+    print("\n  Order-of-magnitude strong-field vs. bound-exciton scale estimates:")
+    print(f"  {'Solid':13s} | {'E_LO/Eb':>7s} | {'n_Mott(cm^-3)':>13s} | {'F_OTB(V/A)':>10s} | {'F_in/F_OTB':>10s} | {'gamma_K^ex':>10s}")
     print("  " + "-" * 78)
     for name, Eb, E_LO, aB, F_in, hw0 in solids:
         n_mott = (0.25 / (aB * 1e-8)) ** 3
@@ -450,46 +489,111 @@ def check_5_regime_bounds():
 
 
 # =============================================================================
-# CHECK 6: Quantitative Reanalysis of Opened GaAs FWM Data (arXiv:1602.05186)
+# CHECK 6: Effective-T2 Reanalysis of ALL Digitized GaAs FWM Points
+#          (Fig. 4 of March et al., ACS Photonics 4, 1515 (2017) [arXiv:1602.05186v2])
 # =============================================================================
 def check_6_gaas_fwm():
     print("\n" + "=" * 78)
-    print("CHECK 6: Reanalysis of Opened GaAs 10 K & 300 K FWM Data (arXiv:1602.05186)")
+    print("CHECK 6: Effective-T2 Reanalysis of ALL Points Read from Fig. 4 of")
+    print("         arXiv:1602.05186v2 (ACS Photonics 4, 1515, 2017)")
     print("=" * 78)
+    print("  NOTE: All (n_eh, T2) points below were digitized directly from Fig. 4")
+    print("  (Marchfig4.jpg, 1004x1028 px) via tick calibration and marker template")
+    print("  matching (uncertainty ~0.01e16 cm^-3 in n_eh, ~1-2% in T2).")
+    print("  These are effective photon-echo dephasing times T2(n_eh), NOT")
+    print("  measurements of tau_b or tau_d, and give no empirical test of 1/E_b.")
 
-    # Extracted from Fig. 4 & text of March et al., Sci. Rep. 6, 39139 (2016) [arXiv:1602.05186]
-    n_10K = np.array([0.12, 0.20, 0.30, 0.40, 0.50, 3.60]) * 1e16
-    T2_10K = np.array([155.0, 140.0, 125.0, 115.0, 110.0, 60.0])
+    # All 6 visible 10 K bulk GaAs upward-triangle markers in Fig. 4 of arXiv:1602.05186v2
+    # (replotted from Yildirim et al., Appl. Phys. Lett. 101, 062403 (2012)):
+    n_10K = np.array([0.126, 0.225, 0.324, 0.431, 0.497, 3.624]) * 1e16
+    T2_10K = np.array([153.17, 137.39, 122.56, 112.35, 112.35, 58.82])
 
-    n_300K = np.array([0.30, 0.50, 1.10, 2.38, 4.90]) * 1e16
-    T2_300K = np.array([43.0, 40.0, 32.0, 27.5, 22.5])
+    # All 10 visible 300 K bulk GaAs downward-triangle markers in Fig. 4 of arXiv:1602.05186v2
+    # (replotted from Huegel et al., Phys. Rev. Lett. 83, 3313 (1999)), INCLUDING all
+    # replicate/scatter points near 50.8 fs, 35.5 fs, 28.4 fs, 24.2 fs, and 23.0 fs:
+    n_300K = np.array([0.274, 0.480, 0.464, 1.089, 1.089, 2.373, 2.373, 4.941, 4.891, 4.891]) * 1e16
+    T2_300K = np.array([43.37, 50.78, 40.63, 35.47, 31.13, 28.38, 26.59, 24.24, 22.96, 21.74])
 
-    def fit_eid(n, T2):
+    def fit_eid_full(n, T2):
+        # OLS on 1/T2 = g0 + c * n^(1/3)
         A = np.vstack([np.ones_like(n), n ** (1.0 / 3.0)]).T
-        coef, _, _, _ = np.linalg.lstsq(A, 1.0 / T2, rcond=None)
-        T2_pred = 1.0 / (A @ coef)
-        rms_rel = float(np.sqrt(np.mean(((T2_pred - T2) / T2) ** 2)))
-        return coef[0], coef[1], rms_rel
+        y = 1.0 / T2
+        coef, _, _, _ = np.linalg.lstsq(A, y, rcond=None)
+        g0, c = float(coef[0]), float(coef[1])
+        y_pred = A @ coef
+        T2_pred = 1.0 / y_pred
+        rel_err = (T2_pred - T2) / T2
+        rms_rel = float(np.sqrt(np.mean(rel_err**2)))
+        max_rel = float(np.max(np.abs(rel_err)))
+        dof = len(n) - 2
+        s2 = float(np.sum((y - y_pred) ** 2) / dof)
+        se = np.sqrt(np.diag(s2 * np.linalg.inv(A.T @ A)))
+        r2_inv = 1.0 - float(np.sum((y - y_pred) ** 2)) / float(np.sum((y - np.mean(y)) ** 2))
+        # Nonlinear log-T2 least squares check
+        res_log = optimize.least_squares(
+            lambda p: np.log(1.0 / (p[0] + p[1] * n ** (1.0 / 3.0))) - np.log(T2), coef
+        )
+        T2_pred_l = 1.0 / (res_log.x[0] + res_log.x[1] * n ** (1.0 / 3.0))
+        rms_rel_l = float(np.sqrt(np.mean(((T2_pred_l - T2) / T2) ** 2)))
+        return g0, float(se[0]), c, float(se[1]), r2_inv, rms_rel, max_rel, float(res_log.x[0]), float(res_log.x[1]), rms_rel_l
 
-    g0_10, c_10, rms_10 = fit_eid(n_10K, T2_10K)
-    g0_300, c_300, rms_300 = fit_eid(n_300K, T2_300K)
-    assert rms_10 < 0.02 and rms_300 < 0.02
-    print(f"  10 K GaAs fit : 1/T2 = {g0_10:.5f} fs^-1 (T2,0={1/g0_10:.1f} fs) + {c_10:.4e} n^(1/3) [rel RMS={rms_10*100:.2f}%]  [PASS]")
-    print(f"  300 K GaAs fit: 1/T2 = {g0_300:.5f} fs^-1 (T2,0={1/g0_300:.1f} fs) + {c_300:.4e} n^(1/3) [rel RMS={rms_300*100:.2f}%]  [PASS]")
+    g0_10, se_g0_10, c_10, se_c_10, r2_10, rms_10, max_10, g0_10l, c_10l, rms_10l = fit_eid_full(n_10K, T2_10K)
+    g0_300, se_g0_300, c_300, se_c_300, r2_300, rms_300, max_300, g0_300l, c_300l, rms_300l = fit_eid_full(n_300K, T2_300K)
 
-    tb_ga = 133.186
+    # Transparent sensitivity check for 300 K omitting only the single high 50.78 fs outlier (index 1)
+    m9 = np.arange(len(n_300K)) != 1
+    g0_300_9, se_g0_9, c_300_9, se_c_9, r2_9, rms_9, max_9, _, _, _ = fit_eid_full(n_300K[m9], T2_300K[m9])
+
+    assert len(n_10K) == 6 and len(n_300K) == 10
+    assert abs(rms_10 - 0.0240) < 5e-4
+    assert abs(rms_300 - 0.0780) < 5e-4
+    assert abs(rms_9 - 0.0442) < 5e-4
+
+    print(
+        f"\n  10 K GaAs (ALL N=6 digitized pts): "
+        f"1/T2 = ({g0_10:.5f} +/- {se_g0_10:.5f}) fs^-1 [T2,0={1/g0_10:.1f} fs] "
+        f"+ ({c_10:.4e} +/- {se_c_10:.2e}) n^(1/3)"
+    )
+    print(f"    R^2(1/T2) = {r2_10:.4f}, rel RMS(T2) = {rms_10*100:.2f}%, max |err| = {max_10*100:.2f}%  [PASS]")
+    print(f"    NLS(log T2) check: g0 = {g0_10l:.5f} fs^-1, c = {c_10l:.4e}, rel RMS = {rms_10l*100:.2f}%")
+
+    print(
+        f"\n  300 K GaAs (ALL N=10 digitized pts): "
+        f"1/T2 = ({g0_300:.5f} +/- {se_g0_300:.5f}) fs^-1 [T2,0={1/g0_300:.1f} fs] "
+        f"+ ({c_300:.4e} +/- {se_c_300:.2e}) n^(1/3)"
+    )
+    print(f"    R^2(1/T2) = {r2_300:.4f}, rel RMS(T2) = {rms_300*100:.2f}%, max |err| = {max_300*100:.2f}%  [PASS]")
+    print(f"    NLS(log T2) check: g0 = {g0_300l:.5f} fs^-1, c = {c_300l:.4e}, rel RMS = {rms_300l*100:.2f}%")
+
+    print(
+        f"\n  300 K sensitivity (N=9, omitting single 50.78 fs outlier at 0.480e16 cm^-3): "
+        f"g0 = ({g0_300_9:.5f} +/- {se_g0_9:.5f}) fs^-1 [T2,0={1/g0_300_9:.1f} fs], "
+        f"c = ({c_300_9:.4e} +/- {se_c_9:.2e}), R^2 = {r2_9:.4f}, rel RMS = {rms_9*100:.2f}%  [PASS]"
+    )
+    print("    (Consistent within ~1 sigma with the 300 K solid curve drawn in Fig. 4: g0 ~ 0.00985 fs^-1, c ~ 9.20e-8 fs^-1 cm)")
+
+    # Heuristic order-of-magnitude comparison of fitted 10 K effective T2(n_eh) vs model T=0 (tau_b, tau_d)
+    tb_ga = 133.185
     td_ga = 698.682
     t_down = tb_ga + td_ga
-    n_crit_b = ((1.0 / tb_ga - g0_10) / c_10) ** 3
-    n_crit_d = ((3.0 / t_down - g0_10) / c_10) ** 3
-    assert 1e15 < n_crit_b < 5e15
-    assert 5e13 < n_crit_d < 3e14
-    print(f"  Density upper bound for T2(10K) >= tau_b (133.2 fs)          : n_eh <= {n_crit_b:.2e} cm^-3")
-    print(f"  Density upper bound for T2(10K) >= (tau_b+tau_d)/3 (277.3 fs): n_eh <= {n_crit_d:.2e} cm^-3")
-    for n_sf in [3.6e16, 1e18, 1e19]:
+    n_eq_b = ((1.0 / tb_ga - g0_10) / c_10) ** 3
+    n_eq_d3 = ((3.0 / t_down - g0_10) / c_10) ** 3
+    assert 1e15 < n_eq_b < 5e15
+    assert 1e14 < n_eq_d3 < 4e14
+    print("\n  Heuristic comparison of 10 K effective T2(n_eh) against model T=0 timescales:")
+    print(f"    Density where fitted T2(10K) = tau_b (133.2 fs)          : n_eh ~ {n_eq_b:.2e} cm^-3")
+    print(f"    Density where fitted T2(10K) = (tau_b+tau_d)/3 (277.3 fs): n_eh ~ {n_eq_d3:.2e} cm^-3")
+    for n_sf, tag in [
+        (3.62e16, "measured highest 10 K FWM point"),
+        (1.0e18, "extrapolated beyond FWM range"),
+        (1.0e19, "extrapolated beyond FWM range"),
+    ]:
         T2_ext = 1.0 / (g0_10 + c_10 * n_sf ** (1.0 / 3.0))
         G_over_wc = (1.0 / T2_ext) / (0.004 / HBAR_EV_FS)
-        print(f"  At n={n_sf:.1e} cm^-3 (10K): T2={T2_ext:5.1f} fs, hbar/(T2*Eb)={G_over_wc:5.2f}, exp(-(tau_b+tau_d)/T2)={np.exp(-t_down/T2_ext):.2e}")
+        print(
+            f"    At n={n_sf:.2e} cm^-3 ({tag}): T2~{T2_ext:5.1f} fs, "
+            f"hbar/(T2*Eb)~{G_over_wc:5.2f}, exp(-(tau_b+tau_d)/T2)~{np.exp(-t_down/T2_ext):.2e}"
+        )
 
 
 # =============================================================================
@@ -497,7 +601,7 @@ def check_6_gaas_fwm():
 # =============================================================================
 def check_7_sbe():
     print("\n" + "=" * 78)
-    print("CHECK 7: 2-Band Non-Markovian SBE for alpha-Quartz (Scaling & Identifiability)")
+    print("CHECK 7: 2-Band Non-Markovian SBE for alpha-Quartz (Fig. 6 Scaling & HHG)")
     print("=" * 78)
 
     A_LAT = 4.91
@@ -558,11 +662,9 @@ def check_7_sbe():
             if g_arr[i] == 0.0:
                 max_purity_err = max(max_purity_err, float(np.max(np.abs(u * u + v * v + w * w - 1.0))))
             if i < Nt - 1:
-                # 1. Half-step pure dephasing
                 damp = np.exp(-0.5 * gm[i] * dt)
                 u *= damp
                 v *= damp
-                # 2. Exact Rodrigues rotation around omega = (-Omega_x, 0, -Omega_z)
                 Km = k0 + Am[i]
                 Oz = (EG_Q + 0.5 * W_CV * (1.0 - np.cos(Km * A_LAT))) / HBAR_EV_FS
                 Ox = 2.0 * Fm[i] * D_CV / HBAR_EV_FS
@@ -573,11 +675,9 @@ def check_7_sbe():
                 ct = np.cos(th)
                 st = np.sin(th)
                 dot = ex * u + ez * w
-                # e x S = (-ez v, ez u - ex w, ex v)
                 u_new = u * ct + (-ez * v) * st + ex * dot * (1.0 - ct)
                 v_new = v * ct + (ez * u - ex * w) * st
                 w_new = w * ct + (ex * v) * st + ez * dot * (1.0 - ct)
-                # 3. Half-step pure dephasing
                 u = u_new * damp
                 v = v_new * damp
                 w = w_new
@@ -599,7 +699,7 @@ def check_7_sbe():
     assert pur_err < 1e-8, f"Purity error too large: {pur_err}"
     print(f"  Coherent SBE purity conservation max|(1-2n)^2 + 4|pi|^2 - 1| = {pur_err:.2e}  [PASS]")
 
-    # 7b. Low-field multiphoton scaling N_eff (perturbative regime F0 = 0.12 -> 0.22 V/A)
+    # 7b. Low-field multiphoton scaling N_eff (explaining Fig. 6 of arXiv:1806.05556v3)
     _, n_c1, _, _, _ = run_sbe(0.12, lambda tt: np.zeros_like(tt))
     _, n_c2, _, _, _ = run_sbe(0.22, lambda tt: np.zeros_like(tt))
     N_coh = np.log(n_c2[-1] / n_c1[-1]) / np.log(0.22 / 0.12)
@@ -608,8 +708,8 @@ def check_7_sbe():
     _, n_m2, _, _, _ = run_sbe(0.22, lambda tt: np.full_like(tt, 0.25))
     N_m4 = np.log(n_m2[-1] / n_m1[-1]) / np.log(0.22 / 0.12)
 
-    # EID scaling with virtual+real n^(1/3) (2-pass self-consistent)
     n_ref = np.max(n_c)
+
     def run_eid_low(F0):
         _, nh, _, _, _ = run_sbe(F0, lambda tt: np.zeros_like(tt))
         g_eid = 0.25 * np.power(np.maximum(nh / n_ref, 0.0), 1.0 / 3.0)
@@ -622,7 +722,11 @@ def check_7_sbe():
     assert N_coh > 8.0, f"N_coh={N_coh}"
     assert abs(N_m4 - 2.0) < 0.1, f"N_m4={N_m4}"
     assert abs(N_eid - 8.0 / 3.0) < 0.2, f"N_eid={N_eid}"
-    print(f"  Low-field population slope N_eff (0.12->0.22 V/A): Coherent={N_coh:.2f}, Markov(4fs)={N_m4:.2f} [theory 2.00], EID={N_eid:.2f} [theory 8/3=2.67]  [PASS]")
+    print(
+        f"  Low-field population slope N_eff (0.12->0.22 V/A, Fig. 6): "
+        f"Coherent={N_coh:.2f}, Markov(4fs)={N_m4:.2f} [theory 2.00], "
+        f"EID={N_eid:.2f} [theory 8/3=2.67]  [PASS]"
+    )
 
     # 7c. HHG Identifiability: Non-Markovian Ohmic peak vs constant Markovian T2 = 4 fs
     _, _, Ji_m4, Je_m4, _ = run_sbe(1.0, lambda tt: np.full_like(tt, 0.25))
@@ -641,7 +745,6 @@ def check_7_sbe():
     _, _, Ji_qp, Je_qp, _ = run_sbe(1.0, g_q_pk)
     _, S_qp = hhg_spec(t, Ji_qp, Je_qp)
 
-    # Compare slow cutoff (Eb=0.10 eV) vs alpha-quartz (Eb=1.2 eV)
     wc_slow = 0.10 / HBAR_EV_FS
     raw_s = G_vec_norm(t + 1.0 / wc_slow, wc_slow, 300.0)
     g_s_avg = raw_s * (0.25 / np.mean(raw_s[win_c]))
@@ -650,7 +753,6 @@ def check_7_sbe():
     rms_slow = shape_rms(S_s, S_m4, mask)
     rms_q = shape_rms(S_qa, S_m4, mask)
 
-    # Best-fit constant Markovian T2_eff for peak=0.25 fs^-1 non-Markovian quartz spectrum
     def best_m_obj(gM):
         _, _, Ji, Je, _ = run_sbe(1.0, lambda tt: np.full_like(tt, gM))
         _, St = hhg_spec(t, Ji, Je)
@@ -679,7 +781,10 @@ def check_7_sbe():
     tb_eff = tpk - t[np.where(g_tcl[:idx_pk] <= gmax / E_CONST)[0][-1]]
     td_eff = t[idx_pk + np.where(g_tcl[idx_pk:] <= gmax / E_CONST)[0][0]] - tpk
     assert tb_eff > 2.0 and gmax < 0.5
-    print(f"  Self-consistent TCL2 (cycle-smoothed n(t), 3.5-fs pulse): G_max/G_step={gmax:.4f}, tau_b^eff={tb_eff:.3f} fs, tau_d^eff={td_eff:.3f} fs  [PASS]")
+    print(
+        f"  Self-consistent TCL2 (cycle-smoothed n(t), 3.5-fs pulse): "
+        f"G_max/G_step={gmax:.4f}, tau_b^eff={tb_eff:.3f} fs, tau_d^eff={td_eff:.3f} fs  [PASS]"
+    )
 
 
 def main():
@@ -688,7 +793,7 @@ def main():
     check_2_phase_diagram()
     check_3_generalized_baths()
     check_4_tcl2_convolution()
-    check_5_regime_bounds()
+    check_5_regime_estimates()
     check_6_gaas_fwm()
     check_7_sbe()
     elapsed = time.perf_counter() - t0

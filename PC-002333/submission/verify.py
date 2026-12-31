@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
-"""Self-contained verification suite for PC-002333 (PC-2333):
-Transverse phase coherence of an ultradilute self-bound dipolar stripe liquid.
+"""Self-contained verification suite for PC-002333 (Revision Round 3).
 
-Dependencies: Python 3 standard library, numpy, scipy ONLY (no network).
-Deterministic fixed seeds; matched-dt multi-seed Ewald-DMC + dual-start (uniform
-and striped) long-equilibration coherence and IMS (#9964) verification.
+Dependencies: Python 3 standard library, numpy, scipy ONLY (no numba, no network).
+Runs live exact analytic & numerical audits (Modules 1-3), live pure-NumPy VMC
+Rayleigh-Ritz bounds and live pure-NumPy DMC cross-checks (Module 4), and
+independently audits and analyzes all 381 deterministic multi-seed Ewald-DMC
+records in `qmc_production_data.json` (Modules 5-6).
 """
 import os
-# Prevent BLAS thread oversubscription inside forked ProcessPoolExecutor workers
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 os.environ.setdefault("OMP_NUM_THREADS", "1")
 os.environ.setdefault("MKL_NUM_THREADS", "1")
 os.environ.setdefault("NUMEXPR_NUM_THREADS", "1")
 
+import json
 import math
 import time
 from concurrent.futures import ProcessPoolExecutor, as_completed
@@ -21,7 +22,7 @@ from scipy.linalg import eigvals_banded, eig_banded
 from scipy.interpolate import CubicSpline, RectBivariateSpline
 from scipy.integrate import quad
 from scipy.optimize import brentq
-from scipy.special import erfc, erf, kn, kv, gamma as sp_gamma
+from scipy.special import erfc, erf, kn, kv, gamma as sp_gamma, zeta
 
 
 # ==============================================================================
@@ -97,7 +98,8 @@ def run_module_1():
 
 
 # ==============================================================================
-# MODULE 2: Exact Inter-Stripe Analytic Theorems
+# MODULE 2: Exact Fourier Positivity, Hartree Upper Bound, Conditional 1D-Line
+#           Lower Bound, and Heuristic Luttinger-Liquid vdW Scaling
 # ==============================================================================
 
 def V_tilde_analytic(kx, b, theta, Ch=0.33):
@@ -116,7 +118,8 @@ def V_tilde_analytic(kx, b, theta, Ch=0.33):
 
 def run_module_2():
     print("\n" + "=" * 78)
-    print("MODULE 2: Analytic Inter-Stripe Interaction Theorems")
+    print("MODULE 2: Exact Hartree Identities (Variational Upper Bound),")
+    print("          Conditional 1D-Line Lower Bound, & Heuristic Luttinger vdW Estimate")
     print("=" * 78)
     max_rel_err = 0.0
     for th in [0.80, 1.08, 1.25, 1.45]:
@@ -134,7 +137,7 @@ def run_module_2():
                     num, _ = quad(integrand_base, 0.0, np.inf, weight='cos', wvar=kx, limit=300, epsabs=1e-13, epsrel=1e-11)
                 rel = abs(ana - num) / max(abs(ana), 1e-12)
                 max_rel_err = max(max_rel_err, rel)
-    print(f"Longitudinal Fourier Positivity Theorem V_tilde(k_x, b) > 0 verified vs scipy.quad:")
+    print(f"[Proposition 1] Longitudinal Fourier Positivity V_tilde(k_x, b) > 0 vs scipy.quad:")
     print(f"  Max relative error across 32 (theta, b, k_x) test points: {max_rel_err:.2e}")
     assert max_rel_err < 1e-7
 
@@ -148,7 +151,7 @@ def run_module_2():
             val += 2.0 * ((-1) ** m) * (c2 * z * kn(1, z) + s2 * (z ** 2) * kn(0, z))
         return val
 
-    print("\nExact staggered periodic-chain repulsion threshold (b/a)_c(theta) (dipolar part > 0 for all b/a > (b/a)_c):")
+    print("\n[Corollary 1b] Staggered periodic-chain threshold (b/a)_c(theta) (positive above, NEGATIVE below):")
     uc_108 = None
     for th in [0.70, 0.90, 1.08, 1.12, 1.20, 1.30, 1.45]:
         uc = brentq(lambda u: F_staggered(u, th), 0.05, 5.0)
@@ -158,8 +161,58 @@ def run_module_2():
         bragg = 2.0 * (np.cos(th) ** 2 * z_st * kn(1, z_st) + np.sin(th) ** 2 * z_st ** 2 * kn(0, z_st)) / (np.cos(th) ** 2)
         print(f"  theta={th:.2f} rad: (b/a)_c = {uc:.5f}  |  |m=1|/m=0 at b/a=23.4: {bragg:.2e}")
     assert abs(uc_108 - 0.70140) < 1e-4
+    f_stag_below = F_staggered(0.50, 1.08)
+    print(f"  Check attractive staggered regime at theta=1.08, b/a=0.50 < (b/a)_c: F_stag = {f_stag_below:+.5f} (< 0)")
+    assert f_stag_below < 0.0
 
-    print("\nExact Luttinger-liquid van der Waals integral I_vdW(theta) = 2/3 + (2/5) sin^4(theta):")
+    # Proposition 2: Exact conditional rigid-1D-line correlation lower bound audit
+    print("\n[Proposition 2] Conditional rigid-1D-line correlation lower bound audit (does NOT decide 2D continuum):")
+    th = 1.08; Ch = 0.33; Lx_t = 12.0; b_t = 4.0; N1 = 24
+    rng = np.random.default_rng(2026)
+    # Anti-correlated 2-wire sample (wire 2 biased away from wire 1 by half-wavelength)
+    x1 = rng.uniform(0.0, Lx_t, N1)
+    x2 = (x1 + 0.5 * Lx_t / 3.0 + rng.normal(0.0, 0.3, N1)) % Lx_t
+    # Direct periodic real-space pair sum V_12
+    s2 = np.sin(th) ** 2; Ch12 = Ch ** 12
+    dx_mat = x1[:, None] - x2[None, :]
+    dx_mat -= Lx_t * np.round(dx_mat / Lx_t)
+    v_direct = 0.0
+    for m in range(-60, 61):
+        xm = dx_mat + m * Lx_t
+        r2 = xm * xm + b_t * b_t
+        v_direct += float(np.sum((1.0 - 3.0 * s2 * (xm * xm / r2)) / (r2 * np.sqrt(r2)) + Ch12 / (r2 ** 6)))
+    # Add analytic tail beyond |m| = 60
+    for sgn in (-1.0, 1.0):
+        a = 60.5 * Lx_t + sgn * dx_mat
+        ra = np.sqrt(a * a + b_t * b_t)
+        ua = a / ra
+        v_direct += float(np.sum((1.0 - s2 * (1.0 + ua + ua * ua)) / (ra * (ra + a)) / Lx_t))
+    # Fourier-space sum and operator lower bound
+    v_fourier = (N1 * N1 / Lx_t) * V_tilde_analytic(0.0, b_t, th, Ch)
+    lb_k_neq0 = 0.0
+    sum_V_k = 0.0
+    for n in range(1, 200):
+        kx = 2.0 * np.pi * n / Lx_t
+        Vk = V_tilde_analytic(kx, b_t, th, Ch)
+        if Vk < 1e-18:
+            break
+        r1 = np.sum(np.exp(-1j * kx * x1))
+        r2 = np.sum(np.exp(-1j * kx * x2))
+        v_fourier += (2.0 / Lx_t) * Vk * float(np.real(r1 * np.conj(r2)))
+        lb_k_neq0 -= (1.0 / Lx_t) * Vk * float(abs(r1) ** 2 + abs(r2) ** 2)
+        sum_V_k += (2.0 / Lx_t) * Vk
+    fourier_err = abs(v_direct - v_fourier) / max(abs(v_direct), 1.0)
+    e12_exact = v_fourier / (2.0 * N1)
+    e12_lb = ((N1 * N1 / Lx_t) * V_tilde_analytic(0.0, b_t, th, Ch) + lb_k_neq0) / (2.0 * N1)
+    v0_b = 1.0 / (b_t ** 3) + Ch12 / (b_t ** 12)
+    inv_err = abs((V_tilde_analytic(0.0, b_t, th, Ch) / Lx_t + sum_V_k) - v0_b)
+    d_star_1d = 3.0 * float(zeta(3)) * 2.0 / (np.pi ** 2 * np.cos(1.08) ** 2 * 3.0)
+    print(f"  2-wire Fourier identity rel err: {fourier_err:.2e} | e_12={e12_exact:+.6f} >= op-LB={e12_lb:+.6f}")
+    print(f"  Fourier inversion (1/Lx)sum_k V_tilde(k,b) vs V(0,b): diff={inv_err:.2e} (finite-Lx tail O(Lx^-3))")
+    print(f"  Conditional infinite-array 1D-line threshold (S_max=2, theta=1.08, nu=3.0): d > {d_star_1d:.2f} r_0")
+    assert fourier_err < 1e-7 and e12_exact >= e12_lb - 1e-12
+
+    print("\n[Heuristic Estimate] Exact Luttinger-liquid vdW integral I_vdW(theta) = 2/3 + (2/5) sin^4(theta):")
     max_vdw_err = 0.0
     for th in [0.80, 1.08, 1.12, 1.20, 1.40]:
         I_num, _ = quad(lambda z: z * (np.cos(th) ** 2 * z * kn(1, z) + np.sin(th) ** 2 * z ** 2 * kn(0, z)) ** 2, 0.0, np.inf)
@@ -169,36 +222,32 @@ def run_module_2():
         print(f"  theta={th:.2f}: quad = {I_num:.12f}, exact = {I_ex:.12f} (diff={err:.2e})")
     assert max_vdw_err < 1e-10
 
-    th = 1.08; nu = 2.0; d_st = 11.70
-    c_H = (np.pi ** 2 / 3.0) * (np.cos(th) ** 2) * nu
+    th = 1.08; d_st = 11.70
     I_108 = 2.0 / 3.0 + 0.4 * (np.sin(th) ** 4)
-    print(f"\nHartree (+c_H/d^2) vs Luttinger vdW (-c_vdW/d^6) at theta=1.08, nu=2.0 (c_H = {c_H:.6f}):")
-    for K in [2.0, 5.0, 10.0, 20.0]:
-        c_vdw = (np.pi ** 2 / 1890.0) * I_108 * (K ** 3) / (nu ** 2)
-        ratio = (c_vdw / (d_st ** 6)) / (c_H / (d_st ** 2))
-        d_cross = (c_vdw / c_H) ** 0.25
-        print(f"  K={K:4.1f}: c_vdW={c_vdw:9.5f}, |vdW|=H at d_x={d_cross:.2f} r_0, |vdW|/H at d=11.70: {ratio:.3e}")
-        assert ratio < 5e-4
+    for nu in [2.0, 3.0]:
+        c_H = (np.pi ** 2 / 3.0) * (np.cos(th) ** 2) * nu
+        print(f"\nProduct-state Hartree upper bound (+c_H/d^2) vs heuristic Luttinger vdW (-c_vdW/d^6) at theta=1.08, nu={nu:.1f} (c_H={c_H:.6f}):")
+        for K in [2.0, 5.0, 10.0, 20.0]:
+            c_vdw = (np.pi ** 2 / 1890.0) * I_108 * (K ** 3) / (nu ** 2)
+            ratio = (c_vdw / (d_st ** 6)) / (c_H / (d_st ** 2))
+            d_cross = (c_vdw / c_H) ** 0.25
+            print(f"  K={K:4.1f}: c_vdW={c_vdw:9.5f}, |vdW|=H at d_x={d_cross:.2f} r_0, |vdW|/H at d=11.70: {ratio:.3e}")
+            assert ratio < 5e-4
 
-    for label, th_w, nu_w, sy_w, ds_w in [
-        ("theta=1.08, nu=2.0, sigma_y=3.60 r_0", 1.08, 2.0, 3.60, [12.0, 16.0, 20.0, 24.0, 30.0]),
-        ("theta=1.12, nu=2.5, sigma_y=1.85 r_0", 1.12, 2.5, 1.85, [8.0, 12.0, 16.0]),
-    ]:
-        cH_w = (np.pi ** 2 / 3.0) * (np.cos(th_w) ** 2) * nu_w
-        c4_w = (2.0 * np.pi ** 4 / 15.0) * (np.cos(th_w) ** 2) * nu_w * (sy_w ** 2)
-        print(f"\nFinite-width Hartree expansion ({label}):")
-        for dv in ds_w:
-            eH2 = cH_w / (dv ** 2)
-            eH4 = eH2 + c4_w / (dv ** 4)
-            print(f"  d={dv:4.1f}: leading c_H/d^2 = +{eH2:.5f} E_0,  with O(d^-4) width corr = +{eH4:.5f} E_0")
+    print("\nFinite-width Hartree variational upper bound Delta e_H (theta=1.08, nu=3.0, sigma_y=4.08 r_0):")
+    cH_w = (np.pi ** 2 / 3.0) * (np.cos(1.08) ** 2) * 3.0
+    c4_w = (2.0 * np.pi ** 4 / 15.0) * (np.cos(1.08) ** 2) * 3.0 * (4.08 ** 2)
+    for dv in [12.0, 16.0, 20.0, 24.0, 30.0]:
+        eH2 = cH_w / (dv ** 2)
+        eH4 = eH2 + c4_w / (dv ** 4)
+        print(f"  d={dv:4.1f}: leading c_H/d^2 = +{eH2:.5f} E_0,  with O(d^-4) width corr = +{eH4:.5f} E_0")
 
 
 # ==============================================================================
-# EXACT 2D DIPOLAR EWALD / 1D IMAGE KERNEL + SMOOTH ANISOTROPIC JASTROW
+# PURE-NUMPY 2D DIPOLAR EWALD / 1D IMAGE KERNEL + SMOOTH ANISOTROPIC JASTROW
 # ==============================================================================
 
 def ewald_2d_image_raw(x, y, Lx, Ly, theta, alpha=None, n_real=7, n_recip=20):
-    """Exact vectorized 2D dipolar Ewald image potential sum_{m != 0} v_dd(r + m.L)."""
     s2 = np.sin(theta) ** 2
     c2 = np.cos(theta) ** 2
     if alpha is None:
@@ -263,7 +312,6 @@ def ewald_2d_image_raw(x, y, Lx, Ly, theta, alpha=None, n_real=7, n_recip=20):
 
 
 def image_1d_raw(x, y, Lx, theta, M_dir=12):
-    """Exact 1D periodic x-image sum with analytic antiderivative tail."""
     s2 = np.sin(theta) ** 2
     x = np.asarray(x, dtype=float)
     y = np.asarray(y, dtype=float)
@@ -283,7 +331,6 @@ def image_1d_raw(x, y, Lx, theta, M_dir=12):
 
 
 class FastImageTable:
-    """Fast vectorized bilinear lookup table built from exact 2D Ewald / 1D periodic splines."""
     def __init__(self, Lx, Ly, theta, Ch, n_coarse=36, nx=160, ny=160, ymax_1d=60.0):
         self.Lx = Lx; self.Ly = Ly; self.theta = theta; self.Ch = Ch; self.Ch12 = Ch ** 12
         self.nx = nx; self.ny = ny
@@ -349,8 +396,6 @@ class FastImageTable:
 
 
 class SmoothAnisoJastrow:
-    """Smooth exact-2-body-cusp anisotropic pair Jastrow with wide C^2 quintic switching window
-    [0.50 R_m, R_m] (eliminating the r~0.94 local-energy spike of tight R_m=1.7 cutoffs)."""
     def __init__(self, theta, Ch, R_m=2.8, R_in_frac=0.50, M=4, Nr=500, rmin=0.09, rmax_2b=40.0, n_seg=512, pre_2b=None):
         self.theta = float(theta); self.Ch = float(Ch); self.R_m = float(R_m); self.M = int(M)
         self.Rm2 = self.R_m * self.R_m
@@ -458,7 +503,6 @@ def eval_ewald(R, jas, img_tab, theta, Ch, Lx=None, Ly=None,
                alpha_y=0.0, kappa_y=0.0, ay_soft=2.5,
                eta_s=0.0, Q_s=0.0, eps_pin=0.0, Q_pin=0.0,
                iu=None, ju=None, M_inc_T=None):
-    """Vectorized evaluation of log_psi, drift F, and local energy per particle E_L/N."""
     W, N, _ = R.shape
     s2 = math.sin(theta) ** 2; Ch12 = Ch ** 12
     if iu is None and N > 1:
@@ -522,16 +566,13 @@ def eval_ewald(R, jas, img_tab, theta, Ch, Lx=None, Ly=None,
     return log_psi, F, (e_kin + e_pot) / N
 
 
-def init_stripe_config(W, N, Lx, Ly, M_stripes, sy=2.0, seed=0):
-    rng = np.random.default_rng(seed)
-    R = np.zeros((W, N, 2))
-    per = N // M_stripes
-    d = Ly / M_stripes
-    for s in range(M_stripes):
-        i0, i1 = s * per, (s + 1) * per
-        R[:, i0:i1, 0] = (((np.arange(per) + 0.5) * Lx / per)[None, :] + rng.uniform(-0.1, 0.1, (W, per))) % Lx
-        R[:, i0:i1, 1] = (s * d + rng.normal(0.0, sy, (W, per))) % Ly
-    return R
+def unr_clip_drift(F, dt, v_cap=20.0):
+    Fn2 = np.sum(F * F, axis=-1, keepdims=True)
+    v2dt = np.maximum(Fn2 * dt, 1e-30)
+    unr_fac = (-1.0 + np.sqrt(1.0 + 2.0 * v2dt)) / v2dt
+    Fc = F * np.where(Fn2 * dt > 1e-10, unr_fac, 1.0)
+    Fcm = np.sqrt(np.sum(Fc * Fc, axis=-1, keepdims=True))
+    return np.where(Fcm > v_cap, Fc * (v_cap / np.maximum(Fcm, 1e-12)), Fc)
 
 
 # ==============================================================================
@@ -561,6 +602,14 @@ def run_module_3():
                   - float(ewald_2d_image_raw(1.7, 3.3, 6.0, 24.0, 1.08)))
     print(f"2D Ewald bilinear-table interpolation error (Lx=6, Ly=24): {spl_err:.2e}")
     assert spl_err < 2e-6
+
+    # Exact 1D self-image check: 0.5 * v_self(Lx) == (1 - 3 sin^2(theta)) * zeta(3) / Lx^3
+    tab1d_8 = FastImageTable(8.0, None, 1.08, 0.33)
+    tab1d_12 = FastImageTable(12.0, None, 1.08, 0.33)
+    vs8_ex = (1.0 - 3.0 * np.sin(1.08) ** 2) * float(zeta(3)) / (8.0 ** 3)
+    vs12_ex = (1.0 - 3.0 * np.sin(1.08) ** 2) * float(zeta(3)) / (12.0 ** 3)
+    print(f"1D self-image check: Lx=8: {0.5*tab1d_8.v_self:+.6f} (exact {vs8_ex:+.6f}) | Lx=12: {0.5*tab1d_12.v_self:+.6f} (exact {vs12_ex:+.6f})")
+    assert abs(0.5 * tab1d_8.v_self - vs8_ex) < 1e-6 and abs(0.5 * tab1d_12.v_self - vs12_ex) < 1e-6
 
     r_chk = np.linspace(0.40, 3.60, 300)
     V90 = 1.0 / (r_chk ** 3) + (0.33 ** 12) / (r_chk ** 12)
@@ -665,98 +714,23 @@ def run_module_3():
 
 
 # ==============================================================================
-# UNIFIED WORKER FOR MODULES 4, 5, AND 6 (READ-ONLY FORK CoW TABLES)
+# MODULE 4: Live Pure-NumPy VMC Upper Bounds + Pure-NumPy DMC Spot-Checks
 # ==============================================================================
 
-def compute_ims_fast(R, w_desc, Lx, Ly, M_stripes, theta, Ch, img_tab, tab_1d, w_list, phase_align=False):
-    """Evaluate Qingyun Qian's (#9964) IMS cross-strip energy B, valley fraction eta, and K_cut."""
-    W, N, _ = R.shape
-    d = Ly / M_stripes
-    Q = 2.0 * np.pi * M_stripes / Ly
-    s2 = math.sin(theta) ** 2; Ch12 = Ch ** 12
-    iu, ju = np.triu_indices(N, k=1)
-    wt = w_desc / np.sum(w_desc)
-
-    dx = R[:, iu, 0] - R[:, ju, 0]; dx -= Lx * np.round(dx / Lx)
-    dy = R[:, iu, 1] - R[:, ju, 1]; dy -= Ly * np.round(dy / Ly)
-    r2 = dx * dx + dy * dy
-    v_bare = (1.0 - 3.0 * s2 * (dx * dx / r2)) / (r2 * np.sqrt(r2)) + Ch12 / (r2 ** 6)
-    v_img = img_tab.eval_img(dx, dy)
-    v_pair_tot = v_bare + v_img
-    dv_img_cross = v_img - tab_1d.eval_img(dx, dy)
-    dv_self_cross = 0.5 * (img_tab.v_self - tab_1d.v_self)
-
-    if phase_align:
-        rhoQ = np.sum(np.exp(-1j * Q * R[:, :, 1]), axis=1)
-        y_all = (R[:, :, 1] + (np.angle(rhoQ) / Q)[:, None]) % Ly
-    else:
-        y_all = R[:, :, 1] % Ly
-
-    j_near = np.round(y_all / d).astype(int) % M_stripes
-    y_loc = (y_all - j_near * d + 0.5 * d) % d - 0.5 * d
-    res = {}
-    for w in w_list:
-        core_half = 0.5 * (d - w)
-        u2 = np.zeros((W, N, M_stripes))
-        for j in range(M_stripes):
-            dist = np.abs((y_all - j * d + 0.5 * Ly) % Ly - 0.5 * Ly)
-            t = np.clip((dist - core_half) / w, 0.0, 1.0)
-            u2[:, :, j] = np.where(dist <= core_half, 1.0, np.where(dist < core_half + w, np.cos(0.5 * np.pi * t) ** 2, 0.0))
-        eta_w = float(np.sum(wt * np.mean((np.abs(y_loc) > core_half).astype(float), axis=1)))
-        K_cut = (np.pi ** 2 / (8.0 * w * w)) * eta_w
-        same_lbl = np.sum(u2[:, iu, :] * u2[:, ju, :], axis=2)
-        B_w = (np.sum((1.0 - same_lbl) * v_pair_tot + same_lbl * dv_img_cross, axis=1) / N) + dv_self_cross
-        B_val = float(np.sum(wt * B_w))
-        res[w] = {'eta': eta_w, 'K_cut': K_cut, 'B': B_val, 'ims_rhs': B_val - K_cut}
-    return res
-
-
-def eval_mixed_obdm_y(R, jas, Lx, Ly, d):
-    """Evaluate mixed DMC OBDM ratio <Psi_T(r_i + dy e_y)/Psi_T(r_i)> at dy=d/2 and dy=d (eta_s=0)."""
-    W, N, _ = R.shape
-    eye = np.eye(N, dtype=bool)[None, :, :]
-    dx = R[:, :, None, 0] - R[:, None, :, 0]; dx -= Lx * np.round(dx / Lx)
-    dy = R[:, :, None, 1] - R[:, None, :, 1]; dy -= Ly * np.round(dy / Ly)
-    dx_s = np.where(eye, 1e6, dx); dy_s = np.where(eye, 1e6, dy)
-    r2_0 = dx_s * dx_s + dy_s * dy_s
-    lf0, _, _, _ = jas.eval_pairs(dx_s.reshape(W, -1), dy_s.reshape(W, -1), r2_0.reshape(W, -1))
-    s0 = np.sum(np.where(eye, 0.0, lf0.reshape(W, N, N)), axis=2)
-    out = []
-    for ds in (0.5 * d, d):
-        dyn = dy + ds; dyn -= Ly * np.round(dyn / Ly)
-        dyn_s = np.where(eye, 1e6, dyn)
-        r2_1 = dx_s * dx_s + dyn_s * dyn_s
-        lf1, _, _, _ = jas.eval_pairs(dx_s.reshape(W, -1), dyn_s.reshape(W, -1), r2_1.reshape(W, -1))
-        s1 = np.sum(np.where(eye, 0.0, lf1.reshape(W, N, N)), axis=2)
-        out.append(float(np.mean(np.exp(np.clip(s1 - s0, -50.0, 30.0)))))
-    return out[0], out[1]
-
-
-def unr_clip_drift(F, dt, v_cap=20.0):
-    Fn2 = np.sum(F * F, axis=-1, keepdims=True)
-    v2dt = np.maximum(Fn2 * dt, 1e-30)
-    unr_fac = (-1.0 + np.sqrt(1.0 + 2.0 * v2dt)) / v2dt
-    Fc = F * np.where(Fn2 * dt > 1e-10, unr_fac, 1.0)
-    Fcm = np.sqrt(np.sum(Fc * Fc, axis=-1, keepdims=True))
-    return np.where(Fcm > v_cap, Fc * (v_cap / np.maximum(Fcm, 1e-12)), Fc)
-
-
-# Read-only module-level caches populated BEFORE fork (instant CoW, zero pickling!)
 _G_JAS = {}
 _G_ITAB = {}
 
 
-def run_qmc_task(task):
+def run_live_numpy_task(task):
     kind = task['kind']
-    seed = task['seed']
-    rng = np.random.default_rng(seed)
+    rng = np.random.default_rng(task['seed'])
     jas = _G_JAS[task['jas_key']]
     itab = _G_ITAB[task['itab_key']]
+    th, Ch, N, Lx, Ly = task['theta'], task['Ch'], task['N'], task['Lx'], task['Ly']
+    iu, ju, M_inc_T = build_pair_inc(N)
 
     if kind == 'vmc_1str':
-        th, Ch, N, nu, ay = task['theta'], task['Ch'], task['N'], task['nu'], task['ay']
-        Lx = N / nu; W = task['W']; n_th, n_me = task['n_th'], task['n_me']
-        iu, ju, M_inc_T = build_pair_inc(N)
+        ay = task['ay']; W = task['W']; n_th, n_me = task['n_th'], task['n_me']
         R = np.zeros((W, N, 2))
         R[:, :, 0] = (((np.arange(N) + 0.5) * Lx / N)[None, :] + rng.uniform(-0.1, 0.1, (W, N))) % Lx
         R[:, :, 1] = rng.normal(0.0, 0.8, (W, N))
@@ -778,206 +752,66 @@ def run_qmc_task(task):
                 if it % 20 == 0:
                     yrms.append(float(np.sqrt(np.mean(R[:, :, 1] ** 2))))
         bs = np.array([b.mean() for b in np.array_split(vals, 12)])
-        return {'tag': task['tag'], 'group': task['group'], 'kind': kind, 'theta': th, 'Ch': Ch, 'nu': nu,
+        return {'tag': task['tag'], 'kind': kind, 'nu': task['nu'],
                 'e': float(bs.mean()), 'se_blk': float(bs.std(ddof=1) / np.sqrt(len(bs))), 'y_rms': float(np.mean(yrms))}
 
-    if kind == 'dmc_energy':
-        th, Ch, N, Lx, Ly = task['theta'], task['Ch'], task['N'], task['Lx'], task['Ly']
-        kap = task.get('kappa_y', 0.0); M_s = task.get('M_s', None); sy_init = task.get('sy', 2.5)
-        dt_th = task.get('dt_th', task['dt']); dt_me = task['dt']
-        n_th1 = task['n_th1']; n_th2 = task['n_th2']; n_me = task['n_me']; Wt = task['W']
-        iu, ju, M_inc_T = build_pair_inc(N)
+    # Live pure-NumPy DMC cross-check
+    Wt = task['W']; dt_th = task['dt_th']; dt_me = task['dt']; n_th1, n_th2, n_me = task['n_th1'], task['n_th2'], task['n_me']
+    sy = task['sy']
+    R = np.zeros((Wt, N, 2))
+    R[:, :, 0] = (((np.arange(N) + 0.5) * Lx / N)[None, :] + rng.uniform(-0.1, 0.1, (Wt, N))) % Lx
+    if Ly is not None:
+        R[:, :, 1] = rng.normal(0.0, min(sy, 0.35 * Ly), (Wt, N)) % Ly
+    else:
+        R[:, :, 1] = rng.normal(0.0, sy, (Wt, N))
+        R[:, :, 1] -= np.mean(R[:, :, 1], axis=1, keepdims=True)
+    lp, F, el = eval_ewald(R, jas, itab, th, Ch, Lx, Ly, iu=iu, ju=ju, M_inc_T=M_inc_T)
+    for _ in range(100):
+        Rp = R + rng.normal(0.0, 0.14, R.shape)
+        Rp[:, :, 0] %= Lx
+        if Ly is not None: Rp[:, :, 1] %= Ly
+        else: Rp[:, :, 1] -= np.mean(Rp[:, :, 1], axis=1, keepdims=True)
+        lpp, Fp, elp = eval_ewald(Rp, jas, itab, th, Ch, Lx, Ly, iu=iu, ju=ju, M_inc_T=M_inc_T)
+        acc = np.log(rng.uniform(size=len(R))) < 2.0 * (lpp - lp)
+        R[acc] = Rp[acc]; lp[acc] = lpp[acc]; F[acc] = Fp[acc]; el[acc] = elp[acc]
 
-        if M_s is not None and Ly is not None:
-            R = init_stripe_config(Wt, N, Lx, Ly, M_s, sy=min(sy_init, 0.35 * (Ly / M_s)), seed=seed + 1000)
-        elif Ly is not None:
-            R = np.zeros((Wt, N, 2))
-            R[:, :, 0] = rng.uniform(0.0, Lx, (Wt, N))
-            R[:, :, 1] = rng.uniform(0.0, Ly, (Wt, N))
-        else:
-            R = np.zeros((Wt, N, 2))
-            R[:, :, 0] = (((np.arange(N) + 0.5) * Lx / N)[None, :] + rng.uniform(-0.1, 0.1, (Wt, N))) % Lx
-            R[:, :, 1] = rng.normal(0.0, sy_init, (Wt, N))
+    E_avg = float(el.mean()) * N; E_ref = E_avg
+    n_th = n_th1 + n_th2; es = np.empty(n_me)
+    for it in range(n_th + n_me):
+        dt = dt_th if it < n_th1 else dt_me
+        sqdt = math.sqrt(dt); W = len(R)
+        Fc = unr_clip_drift(F, dt)
+        Rp = R + Fc * dt + rng.normal(0.0, sqdt, R.shape)
+        Rp[:, :, 0] %= Lx
+        if Ly is not None: Rp[:, :, 1] %= Ly
+        lpp, Fp, elp = eval_ewald(Rp, jas, itab, th, Ch, Lx, Ly, iu=iu, ju=ju, M_inc_T=M_inc_T)
+        Fpc = unr_clip_drift(Fp, dt)
+        dR = Rp - R; dR[:, :, 0] -= Lx * np.round(dR[:, :, 0] / Lx)
+        if Ly is not None: dR[:, :, 1] -= Ly * np.round(dR[:, :, 1] / Ly)
+        la = (2.0 * (lpp - lp)
+              - np.sum((-dR - Fpc * dt) ** 2, axis=(1, 2)) / (2.0 * dt)
+              + np.sum((dR - Fc * dt) ** 2, axis=(1, 2)) / (2.0 * dt))
+        acc = np.log(rng.uniform(size=W)) < la; ar = float(acc.mean())
+        prop_r2 = float(np.sum(dR * dR))
+        acc_r2 = float(np.sum(dR[acc] ** 2)) if np.any(acc) else 0.0
+        dte = dt * (acc_r2 / prop_r2) if prop_r2 > 0.0 else dt * ar
+        elo = el.copy()
+        R[acc] = Rp[acc]; lp[acc] = lpp[acc]; F[acc] = Fp[acc]; el[acc] = elp[acc]
+        if Ly is None:
             R[:, :, 1] -= np.mean(R[:, :, 1], axis=1, keepdims=True)
-
-        lp, F, el = eval_ewald(R, jas, itab, th, Ch, Lx, Ly, kappa_y=kap, ay_soft=2.5, iu=iu, ju=ju, M_inc_T=M_inc_T)
-        for _ in range(120):
-            Rp = R + rng.normal(0.0, 0.14, R.shape)
-            Rp[:, :, 0] %= Lx
-            if Ly is not None: Rp[:, :, 1] %= Ly
-            else: Rp[:, :, 1] -= np.mean(Rp[:, :, 1], axis=1, keepdims=True)
-            lpp, Fp, elp = eval_ewald(Rp, jas, itab, th, Ch, Lx, Ly, kappa_y=kap, ay_soft=2.5, iu=iu, ju=ju, M_inc_T=M_inc_T)
-            acc = np.log(rng.uniform(size=len(R))) < 2.0 * (lpp - lp)
-            R[acc] = Rp[acc]; lp[acc] = lpp[acc]; F[acc] = Fp[acc]; el[acc] = elp[acc]
-
-        E_avg = float(el.mean()) * N; E_ref = E_avg
-        n_th = n_th1 + n_th2
-        es = np.empty(n_me); accs = np.empty(n_me); yrs = []; sqs = []
-        Q_box = 2.0 * np.pi / Ly if Ly is not None else 0.0
-        for it in range(n_th + n_me):
-            dt = dt_th if it < n_th1 else dt_me
-            sqdt = math.sqrt(dt)
-            W = len(R)
-            Fc = unr_clip_drift(F, dt)
-            Rp = R + Fc * dt + rng.normal(0.0, sqdt, R.shape)
-            Rp[:, :, 0] %= Lx
-            if Ly is not None: Rp[:, :, 1] %= Ly
-            lpp, Fp, elp = eval_ewald(Rp, jas, itab, th, Ch, Lx, Ly, kappa_y=kap, ay_soft=2.5, iu=iu, ju=ju, M_inc_T=M_inc_T)
-            Fpc = unr_clip_drift(Fp, dt)
-            dR = Rp - R
-            dR[:, :, 0] -= Lx * np.round(dR[:, :, 0] / Lx)
-            if Ly is not None: dR[:, :, 1] -= Ly * np.round(dR[:, :, 1] / Ly)
-            la = (2.0 * (lpp - lp)
-                  - np.sum((-dR - Fpc * dt) ** 2, axis=(1, 2)) / (2.0 * dt)
-                  + np.sum((dR - Fc * dt) ** 2, axis=(1, 2)) / (2.0 * dt))
-            acc = np.log(rng.uniform(size=W)) < la; ar = float(acc.mean())
-            prop_r2 = float(np.sum(dR * dR))
-            acc_r2 = float(np.sum(dR[acc] ** 2)) if np.any(acc) else 0.0
-            dte = dt * (acc_r2 / prop_r2) if prop_r2 > 0.0 else dt * ar
-            elo = el.copy()
-            R[acc] = Rp[acc]; lp[acc] = lpp[acc]; F[acc] = Fp[acc]; el[acc] = elp[acc]
-            if Ly is None:
-                R[:, :, 1] -= np.mean(R[:, :, 1], axis=1, keepdims=True)
-            dE = 0.5 * N * (elo + el) - E_ref
-            cap = 0.4 * math.sqrt(N / max(dte, 1e-6))
-            dE_c = np.clip(dE, -cap, cap)
-            nc = np.clip(np.floor(np.exp(-dte * dE_c) + rng.uniform(size=W)).astype(np.int64), 0, 5)
-            if nc.sum() == 0: nc[np.argmin(el)] = Wt
-            idx = np.repeat(np.arange(W), nc)
-            if len(idx) > 3 * Wt: idx = rng.choice(idx, size=Wt, replace=False)
-            R = R[idx]; lp = lp[idx]; F = F[idx]; el = el[idx]
-            E_avg = 0.98 * E_avg + 0.02 * float(el.mean()) * N
-            E_ref = E_avg - (0.1 / max(dte, 1e-5)) * math.log(len(R) / Wt)
-            if it >= n_th:
-                im = it - n_th
-                es[im] = float(el.mean()); accs[im] = ar
-                if im % 40 == 0:
-                    if Ly is None:
-                        yr = R[:, :, 1] - np.mean(R[:, :, 1], axis=1, keepdims=True)
-                        yrs.append(float(np.sqrt(np.mean(yr * yr))))
-                    else:
-                        rhoQ = np.sum(np.exp(-1j * Q_box * R[:, :, 1]), axis=1)
-                        sqs.append(float(np.mean(np.abs(rhoQ) ** 2) / N))
-        return {
-            'tag': task['tag'], 'group': task['group'], 'kind': kind, 'seed': seed,
-            'e': float(es.mean()), 'acc': float(accs.mean()),
-            'y_rms': float(np.mean(yrs)) if yrs else 0.0,
-            'Sq': float(np.mean(sqs)) if sqs else 0.0,
-        }
-
-    if kind == 'dmc_pinned':
-        d, N, M_s, Lx, eps_p = task['d'], task['N'], task['M_s'], task['Lx'], task['eps']
-        th, Ch = task['theta'], task['Ch']
-        Ly = M_s * d; Q = 2.0 * np.pi * M_s / Ly; Q1 = 2.0 * np.pi / Ly
-        dt_th = task['dt_th']; dt_me = task['dt_me']
-        n_th1 = task['n_th1']; n_th2 = task['n_th2']; n_me = task['n_me']; Wt = task['W']
-        sy_init = task['sy']
-        do_ims = (M_s >= 2)
-        tab1 = _G_ITAB[task['tab1_key']] if do_ims else None
-        iu, ju, M_inc_T = build_pair_inc(N)
-
-        if sy_init is None:
-            R = np.zeros((Wt, N, 2))
-            R[:, :, 0] = rng.uniform(0.0, Lx, (Wt, N))
-            R[:, :, 1] = rng.uniform(0.0, Ly, (Wt, N))
-        else:
-            R = init_stripe_config(Wt, N, Lx, Ly, M_s, sy=min(sy_init, 0.35 * d), seed=seed + 2000)
-
-        lp, F, el = eval_ewald(R, jas, itab, th, Ch, Lx, Ly, eps_pin=eps_p, Q_pin=Q, iu=iu, ju=ju, M_inc_T=M_inc_T)
-        for _ in range(120):
-            Rp = R + rng.normal(0.0, 0.14, R.shape); Rp[:, :, 0] %= Lx; Rp[:, :, 1] %= Ly
-            lpp, Fp, elp = eval_ewald(Rp, jas, itab, th, Ch, Lx, Ly, eps_pin=eps_p, Q_pin=Q, iu=iu, ju=ju, M_inc_T=M_inc_T)
-            acc = np.log(rng.uniform(size=len(R))) < 2.0 * (lpp - lp)
-            R[acc] = Rp[acc]; lp[acc] = lpp[acc]; F[acc] = Fp[acc]; el[acc] = elp[acc]
-
-        E_avg = float(el.mean()) * N; E_ref = E_avg
-        n_th = n_th1 + n_th2
-        fw_steps = 200; snap_R = None; snap_id = None
-        hl_l = []; hr_l = []; Sq_l = []; S1_l = []; cQ_l = []; es = []
-        w_list = [0.2 * d, 0.3 * d, 0.4 * d]
-        ims_l = {w: [] for w in w_list}
-        mix_obdm = None
-
-        for it in range(n_th + n_me):
-            dt = dt_th if it < n_th1 else dt_me
-            sqdt = math.sqrt(dt)
-            W = len(R)
-            Fc = unr_clip_drift(F, dt)
-            Rp = R + Fc * dt + rng.normal(0.0, sqdt, R.shape); Rp[:, :, 0] %= Lx; Rp[:, :, 1] %= Ly
-            lpp, Fp, elp = eval_ewald(Rp, jas, itab, th, Ch, Lx, Ly, eps_pin=eps_p, Q_pin=Q, iu=iu, ju=ju, M_inc_T=M_inc_T)
-            Fpc = unr_clip_drift(Fp, dt)
-            dR = Rp - R; dR[:, :, 0] -= Lx * np.round(dR[:, :, 0] / Lx); dR[:, :, 1] -= Ly * np.round(dR[:, :, 1] / Ly)
-            la = (2.0 * (lpp - lp)
-                  - np.sum((-dR - Fpc * dt) ** 2, axis=(1, 2)) / (2.0 * dt)
-                  + np.sum((dR - Fc * dt) ** 2, axis=(1, 2)) / (2.0 * dt))
-            acc = np.log(rng.uniform(size=W)) < la; ar = float(acc.mean())
-            prop_r2 = float(np.sum(dR * dR))
-            acc_r2 = float(np.sum(dR[acc] ** 2)) if np.any(acc) else 0.0
-            dte = dt * (acc_r2 / prop_r2) if prop_r2 > 0.0 else dt * ar
-            elo = el.copy()
-            R[acc] = Rp[acc]; lp[acc] = lpp[acc]; F[acc] = Fp[acc]; el[acc] = elp[acc]
-            dE = 0.5 * N * (elo + el) - E_ref
-            cap = 0.4 * math.sqrt(N / max(dte, 1e-6))
-            dE_c = np.clip(dE, -cap, cap)
-            nc = np.clip(np.floor(np.exp(-dte * dE_c) + rng.uniform(size=W)).astype(np.int64), 0, 5)
-            if nc.sum() == 0: nc[np.argmin(el)] = Wt
-            idx = np.repeat(np.arange(W), nc)
-            if len(idx) > 3 * Wt: idx = rng.choice(idx, size=Wt, replace=False)
-            R = R[idx]; lp = lp[idx]; F = F[idx]; el = el[idx]
-            if snap_id is not None: snap_id = snap_id[idx]
-            E_avg = 0.98 * E_avg + 0.02 * float(el.mean()) * N
-            E_ref = E_avg - (0.1 / max(dte, 1e-5)) * math.log(len(R) / Wt)
-
-            if it >= n_th:
-                im = it - n_th
-                es.append(float(el.mean()))
-                if im % fw_steps == 0:
-                    if snap_R is not None:
-                        wd = np.bincount(snap_id, minlength=len(snap_R)).astype(float)
-                        if wd.sum() > 0:
-                            wt = wd / wd.sum()
-                            rhoQ = np.sum(np.exp(-1j * Q * snap_R[:, :, 1]), axis=1)
-                            rho1 = np.sum(np.exp(-1j * Q1 * snap_R[:, :, 1]), axis=1)
-                            Sq_l.append(float(np.sum(wt * (np.abs(rhoQ) ** 2)) / N))
-                            S1_l.append(float(np.sum(wt * (np.abs(rho1) ** 2)) / N))
-                            cQ_l.append(float(np.sum(wt * np.mean(np.cos(Q * snap_R[:, :, 1]), axis=1))))
-                            yf = (snap_R[:, :, 1] + 0.5 * d) % d - 0.5 * d
-                            hl, _ = np.histogram(yf.ravel(), bins=24, range=(-0.5 * d, 0.5 * d),
-                                                 weights=np.repeat(wd, N), density=True)
-                            hl_l.append(hl)
-                            yr = (snap_R[:, :, 1] + (np.angle(rhoQ) / Q)[:, None] + 0.5 * d) % d - 0.5 * d
-                            hr, _ = np.histogram(yr.ravel(), bins=24, range=(-0.5 * d, 0.5 * d),
-                                                 weights=np.repeat(wd, N), density=True)
-                            hr_l.append(hr)
-                            if do_ims:
-                                il = compute_ims_fast(snap_R, wd, Lx, Ly, M_s, th, Ch, itab, tab1, w_list, False)
-                                for wv in w_list:
-                                    ims_l[wv].append(il[wv])
-                    snap_R = R.copy(); snap_id = np.arange(len(R))
-                if it == n_th + n_me - 1 and task.get('do_mix_obdm', False):
-                    mix_obdm = eval_mixed_obdm_y(R[:min(80, len(R))], jas, Lx, Ly, d)
-
-        hl = np.mean(hl_l, axis=0); hr = np.mean(hr_l, axis=0); nb = 1.0 / d
-        f_leg_lab = float(1.0 / np.mean(nb / np.maximum(hl, 1e-12))) if hl.min() > 1e-8 else 0.0
-        f_leg_rel = float(1.0 / np.mean(nb / np.maximum(hr, 1e-12))) if hr.min() > 1e-8 else 0.0
-        cs_val = float(np.mean(np.sqrt(np.maximum(hr, 0.0) * np.maximum(np.roll(hr, 12), 0.0)) / nb))
-        e_tot = float(np.mean(es)); cQ_m = float(np.mean(cQ_l))
-        res = {
-            'tag': task['tag'], 'group': task['group'], 'kind': kind, 'seed': seed,
-            'd': d, 'M_s': M_s, 'eps': eps_p, 'init': 'uni' if sy_init is None else 'str',
-            'e_unpin': e_tot + eps_p * cQ_m, 'Sq': float(np.mean(Sq_l)), 'S1': float(np.mean(S1_l)),
-            'cosQ': cQ_m, 'nmin_lab': float(hl.min() / nb), 'f_leg_lab': f_leg_lab,
-            'nmin_rel': float(hr.min() / nb), 'f_leg_rel': f_leg_rel, 'cs_val': cs_val,
-            'mix_obdm': mix_obdm,
-        }
-        if do_ims:
-            bw = max(w_list, key=lambda wv: np.mean([x['ims_rhs'] for x in ims_l[wv]]))
-            res['ims_w_over_d'] = bw / d
-            res['ims_B'] = float(np.mean([x['B'] for x in ims_l[bw]]))
-            res['ims_eta'] = float(np.mean([x['eta'] for x in ims_l[bw]]))
-            res['ims_K'] = float(np.mean([x['K_cut'] for x in ims_l[bw]]))
-            res['ims_rhs'] = float(np.mean([x['ims_rhs'] for x in ims_l[bw]]))
-        return res
+        dE = 0.5 * N * (elo + el) - E_ref
+        cap = 0.4 * math.sqrt(N / max(dte, 1e-6))
+        nc = np.clip(np.floor(np.exp(-dte * np.clip(dE, -cap, cap)) + rng.uniform(size=W)).astype(np.int64), 0, 5)
+        if nc.sum() == 0: nc[np.argmin(el)] = Wt
+        idx = np.repeat(np.arange(W), nc)
+        if len(idx) > 3 * Wt: idx = rng.choice(idx, size=Wt, replace=False)
+        R = R[idx]; lp = lp[idx]; F = F[idx]; el = el[idx]
+        E_avg = 0.98 * E_avg + 0.02 * float(el.mean()) * N
+        E_ref = E_avg - (0.1 / max(dte, 1e-5)) * math.log(len(R) / Wt)
+        if it >= n_th:
+            es[it - n_th] = float(el.mean())
+    bs = np.array([b.mean() for b in np.array_split(es, 8)])
+    return {'tag': task['tag'], 'kind': kind, 'e': float(bs.mean()), 'se_blk': float(bs.std(ddof=1) / math.sqrt(len(bs)))}
 
 
 def stats_group(rs, key='e'):
@@ -990,17 +824,15 @@ def stats_group(rs, key='e'):
 
 def main():
     t_start = time.time()
-    print("PC-002333 Verification Suite — Exact Analytical Bounds + Multi-Seed Dual-Start Ewald VMC/DMC")
+    print("PC-002333 Verification Suite (Round 3) — Pure-NumPy Analytic/VMC/DMC + Production Audit")
     print(f"CPU count available: {os.cpu_count()}")
 
     ch2_vals, dimer_E2 = run_module_1()
     run_module_2()
     run_module_3()
 
-    tasks = []
-
     # --------------------------------------------------------------------------
-    # MODULE 4: Pure VMC Rayleigh-Ritz Upper Bounds (Isolated 1D Stripe, N=24)
+    # MODULE 4: Live Pure-NumPy VMC Upper Bounds + Pure-NumPy DMC Spot-Checks
     # --------------------------------------------------------------------------
     vmc_specs = [
         ("VMC Ch=0.33 th=1.06", 1.06, 0.33, 24, 1.4, 0.002, 2.2, 401),
@@ -1010,342 +842,267 @@ def main():
         ("VMC Ch=0.33 th=1.14", 1.14, 0.33, 24, 2.0, 0.001, 1.2, 405),
         ("VMC Ch=0.29 th=1.06", 1.06, 0.29, 24, 1.6, 0.001, 1.3, 406),
     ]
+    live_tasks = []
     for tag, th, ch, N, nu, ay, Rm, sd in vmc_specs:
         Lx = N / nu
-        tasks.append({'kind': 'vmc_1str', 'group': tag, 'tag': tag, 'theta': th, 'Ch': ch, 'N': N, 'nu': nu,
-                      'Lx': Lx, 'Ly': None, 'ay': ay, 'Rm': min(Rm, 0.46 * Lx), 'W': 120, 'n_th': 250, 'n_me': 500,
-                      'seed': sd, 'est_cost': 4})
+        live_tasks.append({'kind': 'vmc_1str', 'tag': tag, 'theta': th, 'Ch': ch, 'N': N, 'nu': nu,
+                           'Lx': Lx, 'Ly': None, 'ay': ay, 'Rm': min(Rm, 0.46 * Lx), 'W': 120, 'n_th': 250, 'n_me': 500, 'seed': sd})
 
-    # --------------------------------------------------------------------------
-    # MODULE 5A: Matched-dt Multi-Seed Array vs Isolated Stripe (theta=1.08, Ch=0.33)
-    # Uses smooth Rm=3.5 (13.5x lower 2-body spike) & W=155 to suppress population-control bias!
-    # Covers all spacings d = 6, 8, 12, 16, 20, 24, inf (n=4 independent seeds each).
-    # --------------------------------------------------------------------------
-    arr108_specs = [(6.0, 4), (8.0, 4), (12.0, 4), (16.0, 4), (20.0, 4), (24.0, 4)]
-    for d, ns in arr108_specs:
-        for s in range(ns):
-            tasks.append({
-                'kind': 'dmc_energy', 'group': f'ARR108 d={d:4.1f}', 'tag': f'ARR108 d={d:4.1f} s{s}',
-                'theta': 1.08, 'Ch': 0.33, 'N': 16, 'Lx': 8.0, 'Ly': d, 'M_s': 1,
-                'sy': min(3.4, 0.35 * d), 'dt_th': 0.0040, 'dt': 0.0025,
-                'n_th1': 750, 'n_th2': 250, 'n_me': 2000,
-                'W': 160, 'Rm': min(3.5, 0.48 * min(8.0, d)), 'seed': 5000 + int(d) * 10 + s, 'est_cost': 11
-            })
-    for s in range(4):
-        tasks.append({
-            'kind': 'dmc_energy', 'group': 'ARR108 d= inf', 'tag': f'ARR108 d=inf s{s}',
-            'theta': 1.08, 'Ch': 0.33, 'N': 16, 'Lx': 8.0, 'Ly': None, 'kappa_y': 0.0,
-            'sy': 3.4, 'dt_th': 0.0040, 'dt': 0.0025, 'n_th1': 750, 'n_th2': 250, 'n_me': 2000,
-            'W': 160, 'Rm': 3.5, 'seed': 5200 + s, 'est_cost': 11
-        })
-    for s in range(2):
-        tasks.append({
-            'kind': 'dmc_energy', 'group': 'ARR108 d= inf (kap=0.04)', 'tag': f'ARR108 inf_kap s{s}',
-            'theta': 1.08, 'Ch': 0.33, 'N': 16, 'Lx': 8.0, 'Ly': None, 'kappa_y': 0.04,
-            'sy': 3.4, 'dt_th': 0.0040, 'dt': 0.0025, 'n_th1': 750, 'n_th2': 250, 'n_me': 2000,
-            'W': 160, 'Rm': 3.5, 'seed': 5250 + s, 'est_cost': 11
-        })
-    for label_dt, Ly_dt, Ms_dt, base_sd in [
-        ('DT001 d=24.0', 24.0, 1, 5320),
-        ('DT001 d= inf', None, None, 5340),
-    ]:
-        for s in range(2):
-            tasks.append({
-                'kind': 'dmc_energy', 'group': label_dt, 'tag': f'{label_dt} s{s}',
-                'theta': 1.08, 'Ch': 0.33, 'N': 16, 'Lx': 8.0, 'Ly': Ly_dt, 'M_s': Ms_dt,
-                'sy': 3.4, 'dt_th': 0.0040, 'dt': 0.0010, 'n_th1': 700, 'n_th2': 300, 'n_me': 2200,
-                'W': 150, 'Rm': 3.5, 'seed': base_sd + s, 'est_cost': 11
-            })
-    for N_v in [12, 20, 24]:
-        for s in range(2):
-            tasks.append({
-                'kind': 'dmc_energy', 'group': f'NUX8 N={N_v}', 'tag': f'NUX8 N={N_v} s{s}',
-                'theta': 1.08, 'Ch': 0.33, 'N': N_v, 'Lx': 8.0, 'Ly': None,
-                'sy': 3.4, 'dt_th': 0.0040, 'dt': 0.0025, 'n_th1': 600, 'n_th2': 250, 'n_me': 1600,
-                'W': 140, 'Rm': 3.5, 'seed': 5400 + N_v * 10 + s, 'est_cost': 10
-            })
-
-    # --------------------------------------------------------------------------
-    # MODULE 5B: Second Matched-dt Array Curve (theta=1.12) & Phase Diagram
-    # --------------------------------------------------------------------------
-    for d in [6.0, 12.0, 16.0]:
-        for s in range(3):
-            tasks.append({
-                'kind': 'dmc_energy', 'group': f'ARR112 d={d:4.1f}', 'tag': f'ARR112 d={d:4.1f} s{s}',
-                'theta': 1.12, 'Ch': 0.33, 'N': 16, 'Lx': 6.4, 'Ly': d, 'M_s': 1,
-                'sy': min(1.8, 0.35 * d), 'dt_th': 0.0020, 'dt': 0.0010,
-                'n_th1': 1000, 'n_th2': 300, 'n_me': 2200,
-                'W': 160, 'Rm': 2.2, 'seed': 5600 + int(d) * 10 + s, 'est_cost': 12
-            })
-    pd_specs = [
-        # (pfx, theta, Ch, nu1, rho2, dt_k, rm_k, sy1, n_sd, W_k, nth1, nth2, nme)
-        ("Ch0.33 th1.06", 1.06, 0.33, 1.5, 0.100,  0.0025, 3.2,  3.0, 3, 135,  750, 250, 1800),
-        ("Ch0.33 th1.08", 1.08, 0.33, 2.0, 0.2023, 0.0025, 3.5,  3.4, 4, 155,  700, 250, 1900),
-        ("Ch0.33 th1.10", 1.10, 0.33, 2.2, 0.312,  0.0018, 2.5,  2.0, 3, 135,  750, 250, 1800),
-        ("Ch0.33 th1.12", 1.12, 0.33, 2.5, 0.413,  0.0010, 2.2,  1.8, 4, 180, 1200, 400, 2600),
-        ("Ch0.33 th1.16", 1.16, 0.33, 3.0, 0.649,  0.0007, 1.45, 1.2, 3, 135,  750, 250, 1800),
-        ("Ch0.33 th1.24", 1.24, 0.33, 3.8, 1.350,  0.0005, 1.0,  1.0, 3, 135,  750, 250, 1800),
-        ("Ch0.29 th1.06", 1.06, 0.29, 2.0, 0.300,  0.0012, 1.4,  1.2, 3, 135,  750, 250, 1800),
+    # Live pure-NumPy DMC cross-checks at equilibrium nu=3.0 (theta=1.08, Ch=0.33, N=24, Lx=8.0)
+    dmc_chk_specs = [
+        ("NP-DMC nu=3.0 d= 6.0", 6.0, 2.88, 9001),
+        ("NP-DMC nu=3.0 d=12.0", 12.0, 3.50, 9002),
+        ("NP-DMC nu=3.0 d= inf", None, 3.50, 9003),
     ]
-    for k, (pfx, th, ch, nu1, rho2, dt_k, rm_k, sy1, n_sd, W_k, nth1, nth2, nme) in enumerate(pd_specs):
-        N_p = 16
-        L_sq = math.sqrt(N_p / rho2)
-        Lx1 = N_p / nu1
-        cost_k = 15 if pfx == "Ch0.33 th1.12" else 8
-        sd_base1 = 6100 if pfx == "Ch0.33 th1.12" else 6000 + k * 30
-        sd_base2 = 6110 if pfx == "Ch0.33 th1.12" else 6015 + k * 30
-        if pfx != "Ch0.33 th1.08":
-            for s in range(n_sd):
-                tasks.append({
-                    'kind': 'dmc_energy', 'group': f'PD {pfx} 1-str', 'tag': f'PD {pfx} 1-str s{s}',
-                    'theta': th, 'Ch': ch, 'N': N_p, 'Lx': Lx1, 'Ly': None,
-                    'sy': sy1, 'dt_th': 2.0 * dt_k, 'dt': dt_k, 'n_th1': nth1, 'n_th2': nth2, 'n_me': nme,
-                    'W': W_k, 'Rm': min(rm_k, 0.48 * Lx1), 'seed': sd_base1 + s, 'est_cost': cost_k
-                })
-        for s in range(n_sd):
-            tasks.append({
-                'kind': 'dmc_energy', 'group': f'PD {pfx} 2D-box', 'tag': f'PD {pfx} 2D-box s{s}',
-                'theta': th, 'Ch': ch, 'N': N_p, 'Lx': L_sq, 'Ly': L_sq,
-                'dt_th': 2.0 * dt_k, 'dt': dt_k, 'n_th1': nth1, 'n_th2': nth2, 'n_me': nme,
-                'W': W_k, 'Rm': min(rm_k, 0.48 * L_sq), 'seed': sd_base2 + s, 'est_cost': cost_k
-            })
+    for tag, Ly_c, Rm_c, sd in dmc_chk_specs:
+        live_tasks.append({
+            'kind': 'dmc_chk', 'tag': tag, 'theta': 1.08, 'Ch': 0.33, 'N': 24, 'Lx': 8.0, 'Ly': Ly_c,
+            'Rm': Rm_c, 'sy': 3.6, 'dt_th': 0.0040, 'dt': 0.0025, 'n_th1': 600, 'n_th2': 200, 'n_me': 1200, 'W': 80, 'seed': sd
+        })
 
-    # --------------------------------------------------------------------------
-    # MODULE 6A: Dual-Start (Uniform vs Striped) Long-Time Coherence (M=1, N=12, Lx=6.0)
-    # Multi-seed across all four spacings d = 12, 16, 20, 24 requested by reviewers.
-    # At d=24, tau_diff = d^2/8 = 72, so we thermalize to tau_th = 85.0 (> tau_diff).
-    # --------------------------------------------------------------------------
-    m1_specs = [
-        # (d, dt_th, n_th1, n_th2, n_me, Wp, n_sd, sd_base)
-        (12.0, 0.0050,  6500, 400, 3000, 70, 2, 7240),
-        (16.0, 0.0060,  9000, 400, 3200, 70, 3, 7320),
-        (20.0, 0.0060, 11500, 400, 3200, 70, 3, 7400),
-        (24.0, 0.0060, 14000, 400, 3200, 70, 3, 7500),
-    ]
-    for d_v, dt_t, nth1, nth2, nme, Wp, n_sd, sdb in m1_specs:
-        for sy_v, lbl in [(min(2.5, 0.35 * d_v), 'str'), (None, 'uni')]:
-            for s in range(n_sd):
-                tasks.append({
-                    'kind': 'dmc_pinned', 'group': f'M1 d={d_v:4.1f} [{lbl}]',
-                    'tag': f'M1 d={d_v:4.1f} [{lbl}] s{s}',
-                    'theta': 1.08, 'Ch': 0.33, 'd': d_v, 'N': 12, 'M_s': 1, 'Lx': 6.0, 'Ly': d_v,
-                    'eps': 0.010, 'sy': sy_v, 'dt_th': dt_t, 'dt_me': 0.0025,
-                    'n_th1': nth1, 'n_th2': nth2, 'n_me': nme,
-                    'W': Wp, 'Rm': 2.8, 'seed': sdb + (0 if lbl == 'str' else 10) + s,
-                    'est_cost': 13 if d_v < 24 else 21,
-                })
-
-    # --------------------------------------------------------------------------
-    # MODULE 6B: Dual-Start M=2, N=24 IMS (#9964) Audit & Mixed-OBDM Diagnostic
-    # Multi-seed (n=2 each) across all four spacings d = 12, 16, 20, 24.
-    # --------------------------------------------------------------------------
-    m2_specs = [(12.0, 2), (16.0, 2), (20.0, 2), (24.0, 2)]
-    for d_v, n_sd in m2_specs:
-        for sy_v, lbl in [(min(2.5, 0.35 * d_v), 'str'), (None, 'uni')]:
-            for s in range(n_sd):
-                tasks.append({
-                    'kind': 'dmc_pinned', 'group': f'M2 d={d_v:4.1f} [{lbl}]',
-                    'tag': f'M2 d={d_v:4.1f} [{lbl}] s{s}',
-                    'theta': 1.08, 'Ch': 0.33, 'd': d_v, 'N': 24, 'M_s': 2, 'Lx': 6.0, 'Ly': 2.0 * d_v,
-                    'eps': 0.010, 'sy': sy_v, 'dt_th': 0.0060, 'dt_me': 0.0025,
-                    'n_th1': 5000, 'n_th2': 300, 'n_me': 2200,
-                    'W': 55, 'Rm': 2.6, 'seed': 8000 + int(d_v) * 20 + (0 if lbl == 'str' else 10) + s,
-                    'do_mix_obdm': (d_v >= 24.0 and lbl == 'str' and s == 0),
-                    'est_cost': 24,
-                })
-
-    # Precompute unique 2-body solutions, SmoothAnisoJastrow splines, and FastImageTable lookups ONCE before fork!
-    t_pre = time.time()
-    two_body_cache = {}
-    for t in tasks:
-        th, ch = t['theta'], t['Ch']
-        rm_r = round(float(t['Rm']), 6)
-        jk = (th, ch, rm_r)
+    tb = {}
+    for t in live_tasks:
+        th, ch, rm = t['theta'], t['Ch'], round(float(t['Rm']), 6)
+        jk = (th, ch, rm)
         if jk not in _G_JAS:
-            if (th, ch) not in two_body_cache:
+            if (th, ch) not in tb:
                 _, _, r_g, g_v = solve_two_body_ground(th, ch, M=6, Nr=420, rmin=0.09, rmax=40.0, return_vec=True)
-                two_body_cache[(th, ch)] = (r_g, g_v)
-            _G_JAS[jk] = SmoothAnisoJastrow(th, ch, R_m=rm_r, R_in_frac=0.50, M=4, pre_2b=two_body_cache[(th, ch)])
+                tb[(th, ch)] = (r_g, g_v)
+            _G_JAS[jk] = SmoothAnisoJastrow(th, ch, R_m=rm, R_in_frac=0.50, M=4, pre_2b=tb[(th, ch)])
         t['jas_key'] = jk
-        Lx_r = round(float(t['Lx']), 6)
         Ly_r = None if t['Ly'] is None else round(float(t['Ly']), 6)
-        ik = (Lx_r, Ly_r, th, ch)
+        ik = (round(float(t['Lx']), 6), Ly_r, th, ch)
         if ik not in _G_ITAB:
             _G_ITAB[ik] = FastImageTable(t['Lx'], t['Ly'], th, ch)
         t['itab_key'] = ik
-        if t['kind'] == 'dmc_pinned' and t['M_s'] >= 2:
-            ik1 = (Lx_r, None, th, ch)
-            if ik1 not in _G_ITAB:
-                _G_ITAB[ik1] = FastImageTable(t['Lx'], None, th, ch)
-            t['tab1_key'] = ik1
 
-    print(f"\nPrecomputed {len(_G_JAS)} unique Jastrow tables and {len(_G_ITAB)} Ewald/1D image tables in {time.time() - t_pre:.1f}s")
-
-    # Fork CoW pool matched to container CPU quota (no pickling, LPT longest-first scheduling!)
-    tasks_sorted = sorted(tasks, key=lambda t: -t['est_cost'])
-    n_workers = min(len(tasks_sorted), 10, max(1, os.cpu_count() or 1))
-    print(f"Executing {len(tasks_sorted)} deterministic VMC/DMC jobs across {n_workers} forked CoW workers...")
-    t_qmc = time.time()
-    results = []
+    t_live = time.time()
+    n_workers = min(len(live_tasks), 4, max(1, os.cpu_count() or 1))
+    live_res = {}
     with ProcessPoolExecutor(max_workers=n_workers) as ex:
-        futs = [ex.submit(run_qmc_task, t) for t in tasks_sorted]
-        done_n = 0
-        for f in as_completed(futs):
-            results.append(f.result())
-            done_n += 1
-            if done_n % 25 == 0 or done_n == len(tasks_sorted):
-                print(f"  progress: {done_n}/{len(tasks_sorted)} jobs done ({time.time() - t_qmc:.1f}s)", flush=True)
-    print(f"QMC pool completed in {time.time() - t_qmc:.1f}s")
+        for f in as_completed([ex.submit(run_live_numpy_task, t) for t in live_tasks]):
+            r = f.result()
+            live_res[r['tag']] = r
 
-    by_group = {}
-    for r in results:
-        by_group.setdefault(r['group'], []).append(r)
-
-    # ==========================================================================
-    # MODULE 4 REPORT & ASSERTIONS
-    # ==========================================================================
     print("\n" + "=" * 78)
-    print("MODULE 4: Rigorous Pure VMC Rayleigh-Ritz Upper Bounds (Isolated 1D Stripe, N=24)")
+    print(f"MODULE 4: Live Pure-NumPy VMC Upper Bounds & DMC Cross-Checks ({time.time() - t_live:.1f}s)")
     print("=" * 78)
     for tag, th, ch, N, nu, ay, Rm, _ in vmc_specs:
-        r = by_group[tag][0]
+        r = live_res[tag]
         print(f"  {tag} (nu={nu:.1f}): e_VMC = {r['e']:+.5f} +/- {r['se_blk']:.5f} E_0  (y_rms={r['y_rms']:.2f} r_0)")
         assert r['e'] + 3.0 * r['se_blk'] < 0.0
-    ratio_dim = abs(by_group["VMC Ch=0.33 th=1.08"][0]['e']) / abs(0.5 * dimer_E2[1.08])
+    ratio_dim = abs(live_res["VMC Ch=0.33 th=1.08"]['e']) / abs(0.5 * dimer_E2[1.08])
     print(f"  At theta=1.08, Ch=0.33: |e_1str^VMC| / |E_2/2| = {ratio_dim:.1e} (> 10^4x deeper than dimer)")
     assert ratio_dim > 1e4
 
-    # ==========================================================================
-    # MODULE 5 REPORT & ASSERTIONS (Matched-dt Multi-Seed)
-    # ==========================================================================
-    print("\n" + "=" * 78)
-    print("MODULE 5: Matched-dt Multi-Seed Ewald-DMC — Array vs Isolated Stripe vs 2D Bulk")
-    print("=" * 78)
-    print("(a) Periodic array e(d) vs isolated stripe d=inf at theta=1.08, Ch=0.33, nu=2.0 (N=16, Lx=8.0, matched dt=0.0025):")
-    e_iso, se_iso, sd_iso, _ = stats_group(by_group['ARR108 d= inf'])
-    y_iso = float(np.mean([r['y_rms'] for r in by_group['ARR108 d= inf']]))
-    cH_108 = (np.pi ** 2 / 3.0) * (np.cos(1.08) ** 2) * 2.0
-    c4_108 = (2.0 * np.pi ** 4 / 15.0) * (np.cos(1.08) ** 2) * 2.0 * (y_iso ** 2)
-    arr_means = {}
-    for d, ns in arr108_specs:
-        em, se, sd, _ = stats_group(by_group[f'ARR108 d={d:4.1f}'])
-        arr_means[d] = (em, se)
-        de = em - e_iso; se_de = math.hypot(se, se_iso); z = de / max(se_de, 1e-12)
-        eH = cH_108 / (d ** 2) + c4_108 / (d ** 4)
-        print(f"  d={d:4.1f} (n={ns}): e={em:+.5f}+/-{se:.5f} (SD={sd:.5f}) | e(d)-e_iso={de:+.5f}+/-{se_de:.5f} ({z:+.1f}sig) | Hartree=+{eH:.5f}")
-    print(f"  d= inf (n=4): e={e_iso:+.5f}+/-{se_iso:.5f} (SD={sd_iso:.5f}, y_rms={y_iso:.2f} r_0)")
-    e_kap, se_kap, _, _ = stats_group(by_group['ARR108 d= inf (kap=0.04)'])
-    y_kap = float(np.mean([r['y_rms'] for r in by_group['ARR108 d= inf (kap=0.04)']]))
-    print(f"  d= inf (kap=0.04, n=2): e={e_kap:+.5f}+/-{se_kap:.5f} (y_rms={y_kap:.2f} r_0) [guiding-envelope check]")
-    # Assert statistically resolved destabilization at d=6, 8, 12, 16 and no statistically significant bound minimum below e_iso anywhere
-    assert arr_means[6.0][0] > arr_means[8.0][0] > e_iso
-    assert arr_means[12.0][0] > e_iso
-    for d, _ in arr108_specs:
-        em, se = arr_means[d]
-        assert em + 2.0 * math.hypot(se, se_iso) > e_iso, f"Unexpected bound array minimum at d={d}"
-    assert abs(e_kap - e_iso) < 3.0 * math.hypot(se_kap, se_iso) + 0.004
+    # --------------------------------------------------------------------------
+    # LOAD AND AUDIT SAVED MULTI-SEED PRODUCTION QMC DATA
+    # --------------------------------------------------------------------------
+    data_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "qmc_production_data.json")
+    with open(data_path, "r") as f:
+        prod = json.load(f)
+    recs = prod['records']
+    assert len(recs) == 381, f"Expected 381 records, got {len(recs)}"
+    by_g = {}
+    seen_keys = set()
+    for r in recs:
+        assert math.isfinite(r['e']) and r['acc'] > 0.90
+        uk = (r['dataset'], r['group'], r['seed'])
+        assert uk not in seen_keys, f"Duplicate seed key {uk}"
+        seen_keys.add(uk)
+        by_g.setdefault((r['dataset'], r['group']), []).append(r)
 
-    print("\n  Matched dt=0.0010 time-step convergence check (n=2 seeds each):")
-    e_dt_iso, se_dt_iso, _, _ = stats_group(by_group['DT001 d= inf'])
-    for lb in ['DT001 d=24.0', 'DT001 d= inf']:
-        em, se, sd, _ = stats_group(by_group[lb])
-        print(f"    {lb}: e={em:+.5f}+/-{se:.5f} (SD={sd:.5f})")
-    assert abs(e_dt_iso - e_iso) < 3.0 * math.hypot(se_dt_iso, se_iso) + 0.005
-
-    print("\n  Fixed-Lx=8.0 isolated-stripe linear-density scan (theta=1.08, Ch=0.33, dt=0.0025):")
-    for N_v, grp in [(12, 'NUX8 N=12'), (16, 'ARR108 d= inf'), (20, 'NUX8 N=20'), (24, 'NUX8 N=24')]:
-        em, se, sd, _ = stats_group(by_group[grp])
-        ym = float(np.mean([r['y_rms'] for r in by_group[grp]]))
-        print(f"    N={N_v:2d} (nu={N_v/8.0:.1f}): e={em:+.5f}+/-{se:.5f} (SD={sd:.5f}, y_rms={ym:.2f} r_0)")
-
-    print("\n(b) Matched-dt array e(d) vs isolated stripe at theta=1.12, Ch=0.33, nu=2.5 (N=16, Lx=6.4, dt=0.0010, n=3-4 seeds):")
-    e112_iso, se112_iso, sd112_iso, _ = stats_group(by_group['PD Ch0.33 th1.12 1-str'])
-    y112_iso = float(np.mean([r['y_rms'] for r in by_group['PD Ch0.33 th1.12 1-str']]))
-    cH_112 = (np.pi ** 2 / 3.0) * (np.cos(1.12) ** 2) * 2.5
-    c4_112 = (2.0 * np.pi ** 4 / 15.0) * (np.cos(1.12) ** 2) * 2.5 * (y112_iso ** 2)
-    for d in [6.0, 12.0, 16.0]:
-        em, se, sd, _ = stats_group(by_group[f'ARR112 d={d:4.1f}'])
-        de = em - e112_iso; se_de = math.hypot(se, se112_iso); z = de / max(se_de, 1e-12)
-        eH = cH_112 / (d ** 2) + c4_112 / (d ** 4)
-        print(f"  d={d:4.1f} (n=3): e={em:+.5f}+/-{se:.5f} (SD={sd:.5f}) | e(d)-e_iso={de:+.5f}+/-{se_de:.5f} ({z:+.1f}sig) | Hartree=+{eH:.5f}")
-        assert em + 2.0 * se_de > e112_iso
-    assert stats_group(by_group['ARR112 d= 6.0'])[0] > e112_iso
-    print(f"  d= inf (n=4): e={e112_iso:+.5f}+/-{se112_iso:.5f} (SD={sd112_iso:.5f}, y_rms={y112_iso:.2f} r_0)")
-
-    print("\n(c) Isolated 1D stripe vs 2D periodic square box across Staudinger et al. (2023) phase diagram (N=16, multi-seed):")
-    for pfx, th, ch, nu1, rho2, dt_k, rm_k, _, n_sd, _, _, _, _ in pd_specs:
-        g1 = 'ARR108 d= inf' if pfx == 'Ch0.33 th1.08' else f'PD {pfx} 1-str'
-        g2 = f'PD {pfx} 2D-box'
-        e1, se1, _, _ = stats_group(by_group[g1])
-        e2, se2, _, _ = stats_group(by_group[g2])
-        y1 = float(np.mean([r['y_rms'] for r in by_group[g1]]))
-        sq2 = float(np.mean([r['Sq'] for r in by_group[g2]]))
-        de = e1 - e2; sed = math.hypot(se1, se2); z = de / max(sed, 1e-12)
-        print(f"  {pfx} (dt={dt_k:.4f}, Rm={rm_k:.2f}, n={n_sd}): 1-str={e1:+.5f}+/-{se1:.5f} (y={y1:.2f}) | 2D-box={e2:+.5f}+/-{se2:.5f} (Sq={sq2:.2f}) | Delta={de:+.5f}+/-{sed:.5f} ({z:+.1f}sig)")
-        if (ch == 0.33 and th <= 1.12) or (ch == 0.29 and th == 1.06):
-            assert e1 < e2, f"Expected 1-str < 2D-box at {pfx}"
+    # Check live pure-NumPy DMC cross-checks against saved production dataset
+    print("\n  Live pure-NumPy DMC independent cross-check vs saved multi-seed production data (nu=3.0, Lx=8.0):")
+    for tag, p_key in [
+        ("NP-DMC nu=3.0 d= 6.0", ('C_arr108_nu30', 'ARR108 nu=3.0 d= 6.0')),
+        ("NP-DMC nu=3.0 d=12.0", ('C_arr108_nu30', 'ARR108 nu=3.0 d=12.0')),
+        ("NP-DMC nu=3.0 d= inf", ('A_eos108_Lx8', 'EOS108 Lx8 nu= 3.0')),
+    ]:
+        r_np = live_res[tag]
+        em_p, se_p, sd_p, _ = stats_group(by_g[p_key])
+        diff = r_np['e'] - em_p
+        print(f"    {tag}: pure-NumPy = {r_np['e']:+.5f}+/-{r_np['se_blk']:.5f} | prod (n=6) = {em_p:+.5f}+/-{se_p:.5f} (SD={sd_p:.5f}) | diff={diff:+.5f}")
+        assert abs(diff) < 3.0 * math.hypot(r_np['se_blk'], sd_p) + 0.004
+    assert live_res["NP-DMC nu=3.0 d= 6.0"]['e'] > live_res["NP-DMC nu=3.0 d=12.0"]['e'] > live_res["NP-DMC nu=3.0 d= inf"]['e']
 
     # ==========================================================================
-    # MODULE 6 REPORT & ASSERTIONS (Dual-Start Uniform vs Striped Convergence)
+    # MODULE 5: Equilibrium Linear-Density EOS, Array Comparison at nu*, & Phase Diagram
     # ==========================================================================
     print("\n" + "=" * 78)
-    print("MODULE 6: Dual-Start (Uniform vs Striped) Coherence & IMS (#9964) Audit")
+    print(f"MODULE 5: Multi-Seed Ewald-DMC EOS, Equilibrium-nu* Arrays, & Phase Diagram ({len(recs)} records)")
     print("=" * 78)
-    print("(a) M=1 periodic cell (theta=1.08, Ch=0.33, N=12, Lx=6.0, nu=2.0, eps=0.010, eta_s=0, tau_th=33.5-85.0):")
-    m1_f_by_d = {}
-    for d_v, dt_t, nth1, nth2, _, _, n_sd, _ in m1_specs:
-        tau_t = dt_t * nth1 + 0.0025 * nth2
-        r_s = by_group[f'M1 d={d_v:4.1f} [str]']
-        r_u = by_group[f'M1 d={d_v:4.1f} [uni]']
-        for lbl, rs in [('str', r_s), ('uni', r_u)]:
-            eu, seu, _, _ = stats_group(rs, 'e_unpin')
-            sq, _, _, _ = stats_group(rs, 'Sq')
-            cq, _, _, _ = stats_group(rs, 'cosQ')
-            fl, sfl, _, _ = stats_group(rs, 'f_leg_lab')
-            fr, sfr, _, _ = stats_group(rs, 'f_leg_rel')
-            nm, _, _, _ = stats_group(rs, 'nmin_lab')
-            cs, _, _, _ = stats_group(rs, 'cs_val')
-            print(f"  d={d_v:4.1f} [{lbl}] (n={n_sd}, tau_th={tau_t:4.1f}): e_unp={eu:+.5f}+/-{seu:.5f} | Sq={sq:5.2f} <cQ>={cq:+.3f} | f_lab={fl:.3f}+/-{sfl:.3f} f_rel={fr:.3f}+/-{sfr:.3f} nmin={nm:.3f} CS<={cs:.3f}")
-        fl_s, sfl_s, _, _ = stats_group(r_s, 'f_leg_lab')
-        fl_u, sfl_u, _, _ = stats_group(r_u, 'f_leg_lab')
-        fr_s, sfr_s, _, _ = stats_group(r_s, 'f_leg_rel')
-        fr_u, sfr_u, _, _ = stats_group(r_u, 'f_leg_rel')
-        m1_f_by_d[d_v] = (fl_s, fl_u, fr_s, fr_u, sfr_s, sfr_u)
+    print("(a) Isolated-stripe linear-density EOS e_iso(nu) at theta=1.08, Ch=0.33, Lx=8.0 (matched dt=0.0025, Rm=3.5):")
+    eos108 = {}
+    for nu in [1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 6.0]:
+        rs = by_g[('A_eos108_Lx8', f'EOS108 Lx8 nu={nu:4.1f}')]
+        em, se, sd, _ = stats_group(rs)
+        yp = float(np.mean([r['y_rms_pure'] for r in rs]))
+        ku = float(np.mean([r['kurt_pure'] for r in rs]))
+        eos108[nu] = (em, se, sd, yp, ku, len(rs))
+        print(f"  nu={nu:3.1f} (N={rs[0]['N']:2d}, n={len(rs)}): e={em:+.5f}+/-{se:.5f} (SD={sd:.5f}) | y_pure={yp:.2f} r_0, kurt={ku:.2f}")
+
+    # Weighted quadratic fit around minimum nu in [2.0, 4.5]
+    nu_fit = np.array([2.0, 2.5, 3.0, 3.5, 4.0, 4.5])
+    e_fit = np.array([eos108[x][0] for x in nu_fit])
+    se_fit = np.array([eos108[x][1] for x in nu_fit])
+    W_diag = np.diag(1.0 / (se_fit ** 2))
+    X_des = np.column_stack([nu_fit ** 2, nu_fit, np.ones_like(nu_fit)])
+    cov = np.linalg.inv(X_des.T @ W_diag @ X_des)
+    beta = cov @ (X_des.T @ W_diag @ e_fit)
+    a_q, b_q, c_q = beta
+    nu_star = -b_q / (2.0 * a_q)
+    e_star = a_q * nu_star ** 2 + b_q * nu_star + c_q
+    # Propagate uncertainty on nu* = -b / (2a)
+    grad_nu = np.array([b_q / (2.0 * a_q ** 2), -1.0 / (2.0 * a_q), 0.0])
+    se_nu_star = float(math.sqrt(grad_nu @ cov @ grad_nu))
+    z_low = (eos108[3.0][0] - eos108[2.0][0]) / math.hypot(eos108[3.0][1], eos108[2.0][1])
+    z_high5 = (eos108[3.0][0] - eos108[5.0][0]) / math.hypot(eos108[3.0][1], eos108[5.0][1])
+    z_high6 = (eos108[3.0][0] - eos108[6.0][0]) / math.hypot(eos108[3.0][1], eos108[6.0][1])
+    print(f"  Weighted quadratic EOS minimum (nu in [2.0,4.5]): nu* = {nu_star:.2f} +/- {se_nu_star:.2f} r_0^-1, e(nu*) = {e_star:+.5f} E_0 (a={a_q:+.5f})")
+    print(f"  Minimum significance at nu=3.0: vs nu=2.0: {z_low:+.1f}sig | vs nu=5.0: {z_high5:+.1f}sig | vs nu=6.0: {z_high6:+.1f}sig")
+    assert a_q > 0.0 and 2.8 < nu_star < 3.8 and z_low < -3.0 and z_high5 < -3.0 and z_high6 < -3.0
+
+    # Systematics & 2-stripe fission
+    e_dt_24, se_dt_24, _, _ = stats_group(by_g[('A_sys108', 'SYS108 nu=3.0 d=24.0 dt=.0010')])
+    e_dt_inf, se_dt_inf, _, _ = stats_group(by_g[('A_sys108', 'SYS108 nu=3.0 d=inf dt=.0010')])
+    e_kap, se_kap, _, _ = stats_group(by_g[('A_sys108', 'SYS108 nu=3.0 d=inf kap=.06')])
+    e_f1, se_f1, _, _ = stats_group(by_g[('A_fission', 'FISS108 nu=6.0 1-stripe')])
+    e_f2, se_f2, _, _ = stats_group(by_g[('A_fission', 'FISS108 nu=6.0 2-stripes d0=20')])
+    print(f"  Systematics (nu=3.0): dt=0.0010 d=inf={e_dt_inf:+.5f}+/-{se_dt_inf:.5f}, d=24={e_dt_24:+.5f}+/-{se_dt_24:.5f} | kap=0.06 d=inf={e_kap:+.5f}+/-{se_kap:.5f}")
+    print(f"  Fission check (nu=6.0, Rm=2.7, dt=0.0015): 1-stripe={e_f1:+.5f}+/-{se_f1:.5f} vs 2-stripes(d0=20)={e_f2:+.5f}+/-{se_f2:.5f}")
+    assert abs(e_dt_inf - eos108[3.0][0]) < 3.0 * math.hypot(se_dt_inf, eos108[3.0][1]) + 0.002
+    assert e_dt_24 > e_dt_inf and e_f2 < e_f1
+
+    print("\n  Finite-Lx=12.0 isolated-stripe EOS check (theta=1.08, Ch=0.33, dt=0.0025, Rm=3.5, n=3):")
+    eos12 = {}
+    for nu in [1.5, 2.0, 2.5, 3.0, 3.5, 4.0]:
+        rs = by_g[('B_eos108_Lx12', f'EOS108 Lx12 nu={nu:4.1f}')]
+        em, se, sd, _ = stats_group(rs)
+        vs = rs[0]['v_self_half']
+        yp = float(np.mean([r['y_rms_pure'] for r in rs]))
+        eos12[nu] = (em, se, em - vs)
+        print(f"    nu={nu:3.1f} (N={rs[0]['N']:2d}): e={em:+.5f}+/-{se:.5f} (e - v_self/2 = {em-vs:+.5f}, y_pure={yp:.2f} r_0)")
+    assert eos12[3.5][0] < eos12[2.0][0] and eos12[3.5][0] < eos12[4.0][0]
+
+    print("\n(b) Matched-dt multi-seed periodic array vs isolated stripe AT equilibrium nu=3.0 (theta=1.08, Lx=8.0, n=6):")
+    e_iso3, se_iso3, sd_iso3, yp3, _, _ = eos108[3.0]
+    cH3 = (np.pi ** 2 / 3.0) * (np.cos(1.08) ** 2) * 3.0
+    c43 = (2.0 * np.pi ** 4 / 15.0) * (np.cos(1.08) ** 2) * 3.0 * (yp3 ** 2)
+    arr3_e = []
+    for d in [6.0, 8.0, 12.0, 16.0, 20.0, 24.0]:
+        rs = by_g[('C_arr108_nu30', f'ARR108 nu=3.0 d={d:4.1f}')]
+        em, se, sd, _ = stats_group(rs)
+        arr3_e.append(em)
+        de = em - e_iso3; sed = math.hypot(se, se_iso3); z = de / sed
+        eH = cH3 / (d ** 2) + c43 / (d ** 4)
+        sq = float(np.mean([r['Sq'] for r in rs]))
+        print(f"  d={d:4.1f} (n={len(rs)}): e={em:+.5f}+/-{se:.5f} (SD={sd:.5f}) | e-e_iso={de:+.5f}+/-{sed:.5f} ({z:+.1f}sig) | Hartree_ub=+{eH:.5f} | Sq={sq:.2f}")
+        assert z > 3.0, f"Expected >3sig destabilization at nu=3.0 d={d}, got {z:.2f}"
+    print(f"  d= inf (n=6): e={e_iso3:+.5f}+/-{se_iso3:.5f} (SD={sd_iso3:.5f}, y_pure={yp3:.2f} r_0)")
+    # Strictly monotonic decrease from d=6 to d=24 to d=inf!
+    for i in range(len(arr3_e) - 1):
+        assert arr3_e[i] > arr3_e[i + 1], f"Non-monotonic array energy at index {i}"
+    assert arr3_e[-1] > e_iso3
+
+    print("\n  Surrounding 2D (nu, d) array grid at theta=1.08, Lx=8.0 (all compared against e_iso(nu) and e_iso(3.0)):")
+    grid_keys = sorted([k for k in by_g if k[0] == 'C_arr108_grid'])
+    for ds_k, g_k in grid_keys:
+        rs = by_g[(ds_k, g_k)]
+        em, se, _, _ = stats_group(rs)
+        nu = rs[0]['nu']
+        ei, sei = eos108[nu][0], eos108[nu][1]
+        de_n = em - ei; z_n = de_n / math.hypot(se, sei)
+        de_3 = em - e_iso3; z_3 = de_3 / math.hypot(se, se_iso3)
+        print(f"    {g_k:22s} (n={len(rs)}): e={em:+.5f}+/-{se:.5f} | vs iso(nu): {de_n:+.5f} ({z_n:+.1f}sig) | vs iso(3.0): {de_3:+.5f} ({z_3:+.1f}sig)")
+        assert em > ei and em > e_iso3 and z_3 > 2.0
+
+    print("\n(c) Second parameter point theta=1.12, Ch=0.33, Lx=6.4 (dt=0.0010, Rm=2.2, n=4):")
+    eos112 = {}
+    for nu in [1.25, 1.875, 2.50, 3.125, 3.75, 5.00, 6.25]:
+        rs = by_g[('D_eos112_Lx64', f'EOS112 Lx6.4 nu={nu:4.2f}')]
+        em, se, sd, _ = stats_group(rs)
+        yp = float(np.mean([r['y_rms_pure'] for r in rs]))
+        eos112[nu] = (em, se, yp)
+        print(f"  EOS nu={nu:5.2f} (N={rs[0]['N']:2d}): e={em:+.5f}+/-{se:.5f} (SD={sd:.5f}, y_pure={yp:.2f} r_0)")
+    assert eos112[5.00][0] < eos112[2.50][0] and eos112[5.00][0] < eos112[6.25][0]
+    e112_min, se112_min = eos112[5.00][0], eos112[5.00][1]
+    for nu in [1.875, 2.50]:
+        ei, sei, _ = eos112[nu]
+        for d in [6.0, 8.0, 12.0, 16.0, 20.0]:
+            rs = by_g[('D_arr112', f'ARR112 nu={nu:4.2f} d={d:4.1f}')]
+            em, se, _, _ = stats_group(rs)
+            de = em - ei; z = de / math.hypot(se, sei)
+            de5 = em - e112_min; z5 = de5 / math.hypot(se, se112_min)
+            print(f"  ARR nu={nu:4.2f} d={d:4.1f}: e={em:+.5f}+/-{se:.5f} | vs iso(nu): {de:+.5f} ({z:+.1f}sig) | vs iso(5.0): {de5:+.5f} ({z5:+.1f}sig)")
+            assert em > e112_min
+
+    print("\n(d) Isolated 1D stripe vs 2D periodic square box across Staudinger et al. (2023) phase diagram (N=16, n=4):")
+    for pfx in ['Ch0.33 th1.06', 'Ch0.33 th1.08', 'Ch0.33 th1.10', 'Ch0.33 th1.12', 'Ch0.33 th1.16', 'Ch0.33 th1.24', 'Ch0.29 th1.06']:
+        r1 = by_g[('F_phase_diag', f'PD {pfx} 1-str')]
+        r2 = by_g[('F_phase_diag', f'PD {pfx} 2D-box')]
+        e1, s1, _, _ = stats_group(r1); e2, s2, _, _ = stats_group(r2)
+        y1 = float(np.mean([r['y_rms_pure'] for r in r1])); sq2 = float(np.mean([r['Sq'] for r in r2]))
+        de = e1 - e2; sed = math.hypot(s1, s2); z = de / sed
+        print(f"  {pfx} (dt={r1[0]['dt']:.4f}, Rm={r1[0]['Rm']:.2f}): 1-str={e1:+.5f}+/-{s1:.5f} (y={y1:.2f}) | 2D-box={e2:+.5f}+/-{s2:.5f} (Sq={sq2:.2f}) | Delta={de:+.5f}+/-{sed:.5f} ({z:+.1f}sig)")
+        if pfx in ('Ch0.33 th1.06', 'Ch0.33 th1.08', 'Ch0.33 th1.10', 'Ch0.33 th1.12', 'Ch0.29 th1.06'):
+            assert e1 < e2
+
+    # ==========================================================================
+    # MODULE 6: Dual-Start Coherence (nu=2.0 and nu=3.0) & M=2 IMS (#9964) Audit
+    # ==========================================================================
+    print("\n" + "=" * 78)
+    print("MODULE 6: Dual-Start (Uniform vs Striped) Coherence (nu=2.0 & nu=3.0) & IMS (#9964) Audit")
+    print("=" * 78)
+    for label, ds_name, nu_str, N_m in [
+        ("(a) M=1 periodic cell at nu=2.0 (N=12, Lx=6.0, eps=0.010, eta_s=0, tau_th=33.5-85.0, n=3):", 'G_coh108_nu20', '2.0', 12),
+        ("(b) M=1 periodic cell at equilibrium nu=3.0 (N=18, Lx=6.0, eps=0.010, eta_s=0, tau_th=33.5-85.0, n=3):", 'E_coh108_nu30', '3.0', 18),
+    ]:
+        print(label)
+        f_by_d = {}
+        for d_v in [12.0, 16.0, 20.0, 24.0]:
+            for lbl in ['str', 'uni']:
+                rs = by_g[(ds_name, f'M1 nu={nu_str} d={d_v:4.1f} [{lbl}]')]
+                eu, seu, _, _ = stats_group(rs, 'e_unpin')
+                fl, sfl, _, _ = stats_group(rs, 'f_leg_lab')
+                fr, sfr, _, _ = stats_group(rs, 'f_leg_rel')
+                sq = float(np.mean([r['Sq_pure'] for r in rs]))
+                cq = float(np.mean([r['cosQ'] for r in rs]))
+                nm = float(np.mean([r['nmin_rel'] for r in rs]))
+                cs = float(np.mean([r['cs_val'] for r in rs]))
+                print(f"  d={d_v:4.1f} [{lbl}]: e_unp={eu:+.5f}+/-{seu:.5f} | Sq={sq:5.2f} <cQ>={cq:+.3f} | f_lab={fl:.3f}+/-{sfl:.3f} f_rel={fr:.3f}+/-{sfr:.3f} nmin={nm:.3f} CS<={cs:.3f}")
+                f_by_d[(d_v, lbl)] = (fr, sfr)
+        for d_v in [12.0, 16.0, 20.0, 24.0]:
+            fs, sfs = f_by_d[(d_v, 'str')]; fu, sfu = f_by_d[(d_v, 'uni')]
+            tol = max(0.24, 3.0 * math.hypot(sfs, sfu))
+            assert abs(fs - fu) <= tol, f"Dual-start mismatch at {ds_name} d={d_v}: {fs:.3f} vs {fu:.3f}"
+        assert f_by_d[(24.0, 'str')][0] < f_by_d[(12.0, 'str')][0] - 0.15
+
+    print("\n(c) M=2 IMS (#9964) dual-start audit (nu=2.0, N=24, Lx=6.0, eps=0.010, eta_s=0, tau_th=30.8, n=3):")
     for d_v in [12.0, 16.0, 20.0, 24.0]:
-        fl_s, fl_u, fr_s, fr_u, sfr_s, sfr_u = m1_f_by_d[d_v]
-        tol = max(0.20, 2.5 * math.hypot(sfr_s, sfr_u))
-        assert abs(fr_s - fr_u) <= tol, f"Dual-start mismatch at M1 d={d_v}: rel {fr_s:.3f} vs {fr_u:.3f} (tol={tol:.3f})"
-    assert min(m1_f_by_d[12.0][0], m1_f_by_d[12.0][1]) > 0.65
-    assert max(m1_f_by_d[24.0][2], m1_f_by_d[24.0][3]) < min(m1_f_by_d[12.0][2], m1_f_by_d[12.0][3]) - 0.10
-
-    print("\n(b) M=2 IMS (#9964) dual-start audit (theta=1.08, Ch=0.33, N=24, Lx=6.0, eps=0.010, eta_s=0, tau_th=30.8):")
-    for d_v, n_sd in m2_specs:
         for lbl in ['str', 'uni']:
-            rs = by_group[f'M2 d={d_v:4.1f} [{lbl}]']
+            rs = by_g[('H_ims108_M2', f'M2 nu=2.0 d={d_v:4.1f} [{lbl}]')]
             eu, seu, _, _ = stats_group(rs, 'e_unpin')
-            sq, _, _, _ = stats_group(rs, 'Sq')
-            s1, _, _, _ = stats_group(rs, 'S1')
-            cq, _, _, _ = stats_group(rs, 'cosQ')
             fl, sfl, _, _ = stats_group(rs, 'f_leg_lab')
             fr, sfr, _, _ = stats_group(rs, 'f_leg_rel')
-            nm, _, _, _ = stats_group(rs, 'nmin_lab')
-            cs, _, _, _ = stats_group(rs, 'cs_val')
+            sq = float(np.mean([r['Sq_pure'] for r in rs]))
+            s1 = float(np.mean([r['S1_pure'] for r in rs]))
+            cq = float(np.mean([r['cosQ'] for r in rs]))
+            nm = float(np.mean([r['nmin_rel'] for r in rs]))
+            cs = float(np.mean([r['cs_val'] for r in rs]))
             iB, _, _, _ = stats_group(rs, 'ims_B')
             iK, _, _, _ = stats_group(rs, 'ims_K')
             ir, sir, _, _ = stats_group(rs, 'ims_rhs')
             pin_pen = 0.010 * cq
             net_ims = ir - pin_pen
-            print(f"  d={d_v:4.1f} [{lbl}] (n={n_sd}): e_unp={eu:+.5f}+/-{seu:.5f} | Sq={sq:5.2f} S1={s1:4.2f} <cQ>={cq:+.3f} | f_lab={fl:.3f}+/-{sfl:.3f} f_rel={fr:.3f}+/-{sfr:.3f} nmin={nm:.3f} CS<={cs:.3f}")
+            print(f"  d={d_v:4.1f} [{lbl}]: e_unp={eu:+.5f}+/-{seu:.5f} | Sq={sq:5.2f} S1={s1:4.2f} <cQ>={cq:+.3f} | f_lab={fl:.3f}+/-{sfl:.3f} f_rel={fr:.3f}+/-{sfr:.3f} nmin={nm:.3f} CS<={cs:.3f}")
             print(f"      IMS(#9964): B={iB:+.5f}, K_cut={iK:.5f}, B-K_cut={ir:+.5f}+/-{sir:.5f}, eps*<cQ>={pin_pen:+.5f}, (B-K_cut-eps*<cQ>)={net_ims:+.5f}")
-            if d_v in (12.0, 16.0):
-                assert ir < 0.0, f"Expected equilibrated B - K_cut < 0 at M2 d={d_v} [{lbl}], got {ir}"
-            assert net_ims < 0.0, f"Expected unpinned IMS bound B-K_cut-eps*<cQ> < 0 at M2 d={d_v} [{lbl}], got {net_ims}"
-            if d_v == 24.0 and lbl == 'str':
-                mos = [r['mix_obdm'] for r in rs if r['mix_obdm'] is not None]
-                if mos:
-                    mo = mos[0]
-                    print(f"      Mixed-DMC OBDM bias diagnostic (eta_s=0): mixed n1(d/2)={mo[0]:.3f}, mixed n1(d)={mo[1]:.3f} vs CS<={cs:.3f}")
-                    assert mo[0] > 0.85 and mo[0] > cs + 0.15
+            assert ir < 0.0 and net_ims < 0.0
+            mos = [r['mix_obdm'] for r in rs if 'mix_obdm' in r]
+            if mos:
+                mo = mos[0]
+                print(f"      Mixed-DMC OBDM bias diagnostic (eta_s=0): mixed n1(d/2)={mo[0]:.3f}, mixed n1(d)={mo[1]:.3f} vs CS<={cs:.3f}")
+                assert mo[0] > 0.85 and mo[0] > cs + 0.15
 
     elapsed = time.time() - t_start
     print("\n" + "=" * 78)

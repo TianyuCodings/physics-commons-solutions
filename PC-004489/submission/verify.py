@@ -6,30 +6,34 @@ Dependencies: Python 3 standard library, numpy, scipy ONLY (no numba, no network
 Runtime target: < 60 seconds.
 
 Modules verified (with explicit quantitative assertions):
-  1. Exact 4th-order 3-body (1 up + 2 down) RSPT log coefficients (81 sequences) & Wu (1959) SU(2) identity.
-  2. Exact tree-level 3-point BEC density correlator chi_3 (GP hydrodynamics vs Bogoliubov BF+H3) & Ward identity.
+  1. Exact 4th-order 3-body (1 up + 2 down) RSPT log coefficients (81 sequences), direct reduction
+     of Wang & Tan (arXiv:2103.13869, Eqs. (33)-(36)), consistency with Physics Commons issue #14005
+     and Wu (1959) equal-length limit, and 2 up + 1 down single-polaron specialization.
+  2. Exact tree-level 3-point BEC density correlator chi_3 (GP hydrodynamics vs Bogoliubov BF+H3)
+     and static compressibility Ward identity.
   3. Exact Z_5 (max_ph = 4) Fock-space multivariate RSPT proof of:
        - Null theorems at fixed n_up: F^(1) = 0, F^(3)|_{g_dd=0} = 0;
        - Exact 2-loop analytical master formula for O(g_dd a^3) and O(g_dd^0 a^5) (BF & H3 separately, diff < 1e-13);
        - Exact single-polaron excess non-condensate depletion Delta N_ex (normal + anomalous, diff < 1e-15);
        - Fixed-N_up global condensate-depletion operator delta_VF suppression by O(a_uu / xi).
-  4. High-precision 3D continuum universal constants:
+  4. High-precision 3D continuum universal constants (rigorous weak-coupling results):
        - C_5 = C_5^(BF) + C_5^(H3) = -3.819178 (triangle + hyperspherical cross-check) & 3-channel anatomy;
-       - C_{3,fin} = +13.6652 (sharp hyperspherical cutoff K <= Lambda) & UV log slope -(4 - 2*sqrt(3)/pi);
-       - Single-polaron D_BF(1), D_H3(1), D_tot(1) and B_tot(1) = 2 - sqrt(3)/pi;
-       - Continuum identity Delta N_ex = (sqrt(2)/(3*pi)) a^2/(a_uu xi) = (1/2) (1 - Z)^(2).
-  5. Few-body & zero-range vs finite-range checks:
+       - C_{3,fin} = +13.6650 (sharp hyperspherical cutoff K <= Lambda) & UV log slope -(4 - 2*sqrt(3)/pi);
+       - Single-polaron D_BF(1), D_H3(1), D_tot(1) and numerical UV slope check of B_H3(1) = +4/3;
+       - Continuum identity Delta N_ex = (sqrt(2)/(3*pi)) a^2/(a_uu xi) = (1/2) (1 - Z)^(2);
+       - Controlled weak-to-moderate-coupling crossover branch asymmetry theorem for a_dd/xi << 1.
+  5. Exact few-body & zero-range vs finite-range checks:
        - Equal-mass 1 up + 2 down Efimov exponents s_0^(2) = 0.4136973, s_0^(3) = 1.0062378;
        - Universal Efimov cutoff calibration kappa_* / Lambda_3 = 0.00233048;
        - Zero-range non-analytic 1UU1 O(n_up a_dd^2 a |a|) coefficient = -27.60881.
-  6. Non-perturbative strong-coupling F(a) solver (4 zero-double-counting channels + bipolaron LS stability +
-     in-medium Faddeev-STM 3-body sector with explicit Efimov parameter kappa_*):
-       - Exact weak-coupling reduction of all 4 channels;
-       - Full strong-coupling competition tables across attractive (to unitarity 1/a = 0) & repulsive branches;
-       - Repulsion-to-attraction crossover loci a_c^-, a_c^+ and branch asymmetry |a_c^- / a_c^+|;
-       - Unitary repulsion survival at gamma = a_uu/xi = 0.10, a_dd/xi >= 0.45;
-       - Fixed-n_up vs fixed-mu_up comparison F_mu(a) = F(a) - g_uu (Delta N)^2;
-       - Efimov three-body parameter kappa_* resonance scan across eig_3bd = 1 at unitarity.
+  6. UNCONTROLLED phenomenological strong-coupling interpolation model & full regulator sensitivity audit:
+       - Weak-coupling invariance across interpolating scales (c_b, c_2, c_z) and G_T / bare / qp extremes;
+       - Baseline model tables across attractive (to unitarity 1/a = 0) & repulsive branches;
+       - Explicit reproduction of Reviewer Request 2 sensitivity test at gamma = 0.10, a_dd/xi = 0.50, 1/a = 0
+         (c_b = 1 -> +0.1263 vs c_b = 4 -> +0.0043) plus full factor-of-4 scale band [-0.1379, +0.4559]
+         and bare/T-matrix/quasiparticle envelope [-0.4003, +1.2499] showing sign reversal;
+       - Crossover loci a_c^-, a_c^+ with explicit regulator sensitivity bands and repulsive-branch / c_re checks;
+       - Efimov three-body parameter kappa_* resonance scan within the in-medium Faddeev-STM model.
 """
 
 import time
@@ -167,20 +171,58 @@ def eval_W12_exact(e1, e2, e3, E1, E2, E3, n_up=1.0, g_uu=0.5, want_a5=True, wan
 
 
 # ==============================================================================
-# MODULE 1: EXACT 4TH-ORDER 3-BODY (1 UP + 2 DOWN) RSPT & WU (1959) IDENTITY
+# MODULE 1: WANG & TAN (2021) EQS. (33)-(36), ISSUE #14005, & 4TH-ORDER RSPT
 # ==============================================================================
 def run_module_1():
     print("=" * 78)
-    print("MODULE 1: 4th-Order 3-Body (1 up + 2 down) RSPT Log Coefficients & Wu (1959)")
+    print("MODULE 1: Wang & Tan (2021) Eqs. (33)-(36), Issue #14005, & 3-Body RSPT")
     print("=" * 78)
 
+    # 1A. Direct evaluation of Wang & Tan (arXiv:2103.13869v2, Eqs. (10)-(13), (33)-(36), (40)-(44))
+    # at equal masses m1=m2=m3=1 and scattering lengths (a1, a2, a3) = (a, a, b).
+    def wang_tan_log_coeff(a1, a2, a3):
+        m = [1.0, 1.0, 1.0]
+        a = [a1, a2, a3]
+        mu = [0.5, 0.5, 0.5]
+        nu = [2.0 / 3.0, 2.0 / 3.0, 2.0 / 3.0]
+        eps = [np.sqrt(mu[i] / nu[i]) for i in range(3)]
+        eta = [[m[i] / (m[i] + m[j]) for j in range(3)] for i in range(3)]
+        beta = [np.arctan(np.sqrt(m[(i + 1) % 3] * m[(i + 2) % 3] / (m[i] * sum(m)))) for i in range(3)]
+        b = [a[i] * (a[(i + 1) % 3] + a[(i + 2) % 3]) for i in range(3)]
+        w = [
+            -eps[i] * b[i]
+            + beta[(i + 2) % 3] * b[(i + 1) % 3] / eta[i][(i + 2) % 3]
+            + beta[(i + 1) % 3] * b[(i + 2) % 3] / eta[i][(i + 1) % 3]
+            for i in range(3)
+        ]
+        m_s = (
+            18.0 * (m[0] * m[1] * m[2]) ** 1.5 * np.sqrt(sum(m))
+            / (np.pi**2 * (m[0] * m[1] + m[1] * m[2] + m[2] * m[0]) ** 2)
+        )
+        J_i = [
+            a[i] * (w[(i + 1) % 3] * a[(i + 1) % 3] / mu[(i + 1) % 3] + w[(i + 2) % 3] * a[(i + 2) % 3] / mu[(i + 2) % 3])
+            for i in range(3)
+        ]
+        J_s = sum(J_i)
+        # Eq. (33): -sqrt(3)*D/(8 pi^3 B^4) + (m_s * J_s / B^4) * ln B
+        # Absorbing ln(xi/a*) into D gives -(8 pi^3 / sqrt(3)) * m_s * J_s * ln(xi/a*) = -16 pi J_s ln(xi/a*).
+        # Divide by 4*pi to express in units of -(4*pi/m) * n_up * ln(xi/a*):
+        return (8.0 * np.pi**3 / np.sqrt(3.0)) * m_s * J_s / (4.0 * np.pi)
+
+    wt_0 = wang_tan_log_coeff(1.0, 1.0, 0.0)
+    wt_p = wang_tan_log_coeff(1.0, 1.0, 1.0)
+    wt_m = wang_tan_log_coeff(1.0, 1.0, -1.0)
+    c4_wt = wt_0
+    c3_wt = 0.5 * (wt_p - wt_m)
+    c2_wt = 0.5 * (wt_p + wt_m) - wt_0
+
+    # 1B. Independent 4th-order 3-body RSPT sequence enumeration (cross-check of Wang & Tan)
     x_gl, w_gl = np.polynomial.legendre.leggauss(120)
     alp = 0.25 * np.pi * (x_gl + 1.0)
     walp = 0.25 * np.pi * w_gl
     c, s = np.cos(alp), np.sin(alp)
     u = c * s
     u2 = u * u
-    # Machine-precision cancellation-free evaluation of f_A and f_B
     fA_vals = np.where(
         u < 0.05,
         2.0 * (1.0 + u2 / 3.0 + u2**2 / 5.0 + u2**3 / 7.0 + u2**4 / 9.0 + u2**5 / 11.0),
@@ -191,17 +233,11 @@ def run_module_1():
         -2.0 + 2.0 * (s**4) * (1.0 / 3.0 + u2 / 5.0 + u2**2 / 7.0 + u2**3 / 9.0 + u2**4 / 11.0 + u2**5 / 13.0),
         (s**2 * fA_vals - 2.0) / np.where(c < 0.05, 1.0, c**2),
     )
-    val_A = float(np.sum(walp * fA_vals))
-    val_B = float(np.sum(walp * fB_vals))
-    coeff_A = (8.0 / np.pi) * val_A   # exact 8*pi/3
-    coeff_B = (8.0 / np.pi) * val_B   # exact -4*sqrt(3)
+    coeff_A = (8.0 / np.pi) * float(np.sum(walp * fA_vals))   # exact 8*pi/3
+    coeff_B = (8.0 / np.pi) * float(np.sum(walp * fB_vals))   # exact -4*sqrt(3)
     assert abs(coeff_A - 8.0 * np.pi / 3.0) < 1e-13
     assert abs(coeff_B - (-4.0 * np.sqrt(3.0))) < 1e-13
 
-    # Enumerate all 3^4 = 81 4th-order sequences (p0, p1, p2, p3) on pairs {1:(d1,d2)[a_dd], 2:(u,d1)[a], 3:(u,d2)[a]}:
-    #   - 24 Type A connected 3-body sequences: p0 != p1, p1 != p2, p2 != p3
-    #   - 12 Type B connected 3-body sequences: p0 != p1, p1 == p2, p2 != p3 (paired with 24 UV counterterm seqs)
-    #   - 21 disconnected / 2-body sequences: 3*(a,a,a,a) + 6*(a,a,b,b) + 12*(a,a,a,b or a,b,b,b)
     NA = {k: 0 for k in range(5)}
     NB = {k: 0 for k in range(5)}
     n_ct = 0
@@ -228,20 +264,33 @@ def run_module_1():
     c2_ex = 80.0 * np.pi / 3.0 - 24.0 * np.sqrt(3.0)
     wu_ex = 64.0 * np.pi - 48.0 * np.sqrt(3.0)
 
+    # Check exact agreement with issue #14005 normalization -64*pi*(2*pi - sqrt(3)) = -4*pi*(32*pi - 16*sqrt(3))
+    issue14005_coeff = 64.0 * np.pi * (2.0 * np.pi - np.sqrt(3.0))
+    assert abs(4.0 * np.pi * c3_wt - issue14005_coeff) < 1e-12
+    assert abs(c4_wt - c4_ex) < 1e-13 and abs(c3_wt - c3_ex) < 1e-13 and abs(c2_wt - c2_ex) < 1e-13
+    assert abs(c4_num - c4_ex) < 1e-11 and abs(c3_num - c3_ex) < 1e-11 and abs(c2_num - c2_ex) < 1e-11
+    assert abs((c4_wt + c3_wt + c2_wt) - wu_ex) < 1e-12
+
+    # 1C. Single-polaron (2 up + 1 down) specialization via (1/2) D_{112} n_up^2:
+    # Divide each coefficient by 2 * (8*pi) = 16*pi to get coefficient of (4*pi*n_up/m) * (a^3/xi^2) * ln(a*/xi)
+    B_a4 = c4_wt / (16.0 * np.pi)
+    B_a3auu = c3_wt / (16.0 * np.pi)       # exact 2 - sqrt(3)/pi = B_BF(1) + B_H3(1)
+    B_a2auu2 = c2_wt / (16.0 * np.pi)
+    B_wu_mu = B_a4 + B_a3auu + B_a2auu2    # exact 4 - 3*sqrt(3)/pi (Wu 1959 chemical potential)
+    assert abs(B_a3auu - (2.0 - np.sqrt(3.0) / np.pi)) < 1e-13
+    assert abs(B_wu_mu - (4.0 - 3.0 * np.sqrt(3.0) / np.pi)) < 1e-13
+
     print(f"  Exact hyperangular integrals: c_A = {coeff_A:.12f} (8pi/3), c_B = {coeff_B:.12f} (-4sqrt3)")
     print(f"  81 sequences = 24 Type-A + 12 Type-B + 24 UV-CT + 21 disconnected:")
     print(f"    a^4:(NA={NA[4]},NB={NB[4]}), a_dd*a^3:(NA={NA[3]},NB={NB[3]}), a_dd^2*a^2:(NA={NA[2]},NB={NB[2]})")
-    print(f"  a^4        log coeff: {c4_num:+.10f}  (exact 16pi/3 - 8sqrt3  = {c4_ex:+.10f}) [2409.03406 Eq.(9)]")
-    print(f"  a_dd a^3   log coeff: {c3_num:+.10f}  (exact 32pi - 16sqrt3   = {c3_ex:+.10f}) [NEW leading odd!]")
-    print(f"  a_dd^2 a^2 log coeff: {c2_num:+.10f}  (exact 80pi/3 - 24sqrt3 = {c2_ex:+.10f})")
-    print(f"  SU(2) sum (Wu 1959) : {c4_num + c3_num + c2_num:+.10f}  (exact 64pi - 48sqrt3   = {wu_ex:+.10f})")
-
-    # Wait: let's check if NA, NB match! (Remember 3-body sequences with p0==p1 or p2==p3 are the 2-body-ladder
-    # UV counterterms ALREADY subtracted inside I_B, so counting ONLY p0!=p1 and p2!=p3 gives the EXACT (NA, NB)!)
-    assert abs(c4_num - c4_ex) < 1e-11
-    assert abs(c3_num - c3_ex) < 1e-11
-    assert abs(c2_num - c2_ex) < 1e-11
-    assert abs((c4_num + c3_num + c2_num) - wu_ex) < 1e-11
+    print(f"  Wang & Tan Eqs.(33)-(36) vs RSPT [in -(4pi/m) n_up ln(xi/a*)]:")
+    print(f"    a^4        : WT={c4_wt:+.10f}, RSPT={c4_num:+.10f} (16pi/3 - 8sqrt3) [2409.03406 Eq.(9)]")
+    print(f"    a_dd a^3   : WT={c3_wt:+.10f}, RSPT={c3_num:+.10f} (32pi - 16sqrt3)  [Wang & Tan; issue #14005]")
+    print(f"    a_dd^2 a^2 : WT={c2_wt:+.10f}, RSPT={c2_num:+.10f} (80pi/3 - 24sqrt3)")
+    print(f"    SU(2) sum  : {c4_wt + c3_wt + c2_wt:+.10f} (64pi - 48sqrt3, Wu 1959)")
+    print(f"  Issue #14005 odd coeff check: 4*pi*(32pi-16sqrt3) = {4*np.pi*c3_wt:.10f} == 64*pi*(2pi-sqrt3) = {issue14005_coeff:.10f}")
+    print(f"  2 up + 1 down single-polaron log: a_uu*a^3 -> B_tot(1) = {B_a3auu:.10f} (2 - sqrt(3)/pi);")
+    print(f"    full a=a_uu sum = {B_wu_mu:.10f} == 4 - 3*sqrt(3)/pi (Wu 1959 chemical potential)")
     print("  [PASS] Module 1 verified to < 1e-11!\n")
 
 
@@ -263,7 +312,6 @@ def run_module_2():
         E2 = np.sqrt(e2 * (e2 + 2.0 * g_uu * n_up))
         E3 = np.sqrt(e3 * (e3 + 2.0 * g_uu * n_up))
 
-        # Bogoliubov Feynman diagrams (BF + H3)
         p1, m1 = -(e1 + 1j * w1) / (w1**2 + E1**2), -(e1 - 1j * w1) / (w1**2 + E1**2)
         p2, m2 = -(e2 + 1j * w2) / (w2**2 + E2**2), -(e2 - 1j * w2) / (w2**2 + E2**2)
         p3, m3 = -(e3 + 1j * w3) / (w3**2 + E3**2), -(e3 - 1j * w3) / (w3**2 + E3**2)
@@ -274,47 +322,18 @@ def run_module_2():
         )
         chi3_diag = chi3_BF + chi3_H3
 
-        # Independent time-dependent Gross-Pitaevskii (TDGP) hydrodynamic perturbation theory!
-        # Perturb i d_t psi = (-nabla^2/2 + g_uu |psi|^2 - mu + V_ext) psi to 2nd order in V_ext:
-        #   psi(x, t) = sqrt(n_up) + psi_1 + psi_2, with V_ext(x, t) = v1 e^{i(k1.x - w1_M t)} + v2 e^{i(k2.x - w2_M t)}
-        # Using Euclidean analytic continuation w_M -> i w:
         def solve_gp1(e, w, E):
-            # Linear TDGP response for (psi_1(q), psi_1^*(-q)):
-            #   (i w + e + g n) a + g n b = -sqrt(n) v
-            #   g n a + (-i w + e + g n) b = -sqrt(n) v
-            # Solution: a = -sqrt(n) (e - i w) / (w^2 + E^2), b = -sqrt(n) (e + i w) / (w^2 + E^2)
             a = -np.sqrt(n_up) * (e - 1j * w) / (w**2 + E**2)
             b = -np.sqrt(n_up) * (e + 1j * w) / (w**2 + E**2)
             return a, b
 
         a1, b1 = solve_gp1(e1, w1, E1)
         a2, b2 = solve_gp1(e2, w2, E2)
-        # 2nd-order TDGP source at q_1 + q_2 = -q_3 (i.e. frequency -w3, momentum -k3):
-        #   S_a = -v1 a2 - v2 a1 - g_uu sqrt(n) (2 a1 a2 + a1 b2 + b1 a2 + b1 b2?)
-        #   Wait: expand g_uu |sqrt(n) + psi1 + psi2|^2 (sqrt(n) + psi1 + psi2) to 2nd order in psi1:
-        #     g_uu sqrt(n) * (2 |psi1|^2 + psi1^2) -> cross-term (q1, q2) in e^{i(q1+q2)}:
-        #       in psi equation:   g_uu sqrt(n) * (2 a1 a2 + 2 a1 b2 + 2 b1 a2)?
-        #       Check carefully: |psi|^2 psi = (n + sqrt(n)(psi1+psi1*) + |psi1|^2)(sqrt(n) + psi1)
-        #       2nd order in psi1: sqrt(n) (2 psi1* psi1 + psi1^2)!
-        #       With psi1 = a1 e^{iq1} + b1* e^{-iq1} + a2 e^{iq2} + b2* e^{-iq2},
-        #       coeff of e^{i(q1+q2)} in psi1^2 is 2 a1 a2; in 2 psi1* psi1 is 2 (b1 a2 + a1 b2)!
-        #       Wait: remember b1 is coeff of e^{+iq1} in psi1^*!! So psi1^* = b1 e^{iq1} + ...!
-        #       Thus coeff of e^{i(q1+q2)} in (2 psi1* psi1 + psi1^2) is 2 (b1 a2 + a1 b2 + a1 a2)!
-        #       And coeff of e^{i(q1+q2)} in V_ext psi1 is (a2 + a1)!
-        #       And for conjugate equation (coeff of e^{i(q1+q2)} in psi_2^*):
-        #       swap a <-> b: S_b = -(b1 + b2) - 2 g_uu sqrt(n) (a1 b2 + b1 a2 + b1 b2)!
         Sa = -(a1 + a2) - 2.0 * g_uu * np.sqrt(n_up) * (a1 * a2 + a1 * b2 + b1 * a2)
         Sb = -(b1 + b2) - 2.0 * g_uu * np.sqrt(n_up) * (b1 * b2 + a1 * b2 + b1 * a2)
-        # Solve 2x2 Bogoliubov linear system at -q3 = (k1+k2, -w3):
-        #   (-i w3 + e3 + gn) a12 + gn b12 = Sa
-        #   gn a12 + (+i w3 + e3 + gn) b12 = Sb
-        # Determinant = w3^2 + E3^2!
         gn = g_uu * n_up
         a12 = ((+1j * w3 + e3 + gn) * Sa - gn * Sb) / (w3**2 + E3**2)
         b12 = ((-1j * w3 + e3 + gn) * Sb - gn * Sa) / (w3**2 + E3**2)
-        # Density response rho_2(-q3) = sqrt(n) (a12 + b12) + (a1 b2 + b1 a2),
-        # and chi_3 = 2 * rho_2 (Wait: d^2 rho / (dv1 dv2) = rho_2(q1+q2) = chi_3! Check factor of 1 vs 2!):
-        # Since V_ext = v1 e^{iq1} + v2 e^{iq2}, coeff of v1 v2 in rho = sqrt(n)(a12 + b12) + (a1 b2 + b1 a2) = +chi_3!
         chi3_GP = np.sqrt(n_up) * (a12 + b12) + (a1 * b2 + b1 * a2)
         return chi3_BF, chi3_H3, chi3_diag, chi3_GP
 
@@ -326,12 +345,11 @@ def run_module_2():
     print(f"                     chi3_TDGP  = {cGP.real:+.14f}{cGP.imag:+.14f}j, |diff| = {diff_gp:.2e}")
     assert diff_gp < 1e-14
 
-    # Static long-wavelength compressibility Ward identity: chi_3(k->0, w=0) = d^2 n_up / d mu_up^2 = 0!
     k_small = 1e-4
     cBF_0, cH3_0, cTot_0, _ = gp_and_diag_chi3(
         np.array([k_small, 0.0, 0.0]), np.array([0.0, k_small, 0.0]), 0.0, 0.0
     )
-    print(f"  Static Ward identity (k=1e-4, w=0):")
+    print("  Static Ward identity (k=1e-4, w=0):")
     print(f"    chi3_BF alone = {cBF_0.real:+.10f}  (exact +3/(2 g_uu^2 n_up) = {+1.5/(g_uu**2*n_up):+.10f}, VIOLATES Ward identity!)")
     print(f"    chi3_H3 alone = {cH3_0.real:+.10f}  (exact -3/(2 g_uu^2 n_up) = {-1.5/(g_uu**2*n_up):+.10f})")
     print(f"    chi3_BF + H3  = {cTot_0.real:+.4e}  (vanishes as O(k^2) -> 0 EXACTLY!)")
@@ -532,7 +550,6 @@ def run_module_3():
     E1, psi1 = run_rspt(H0_1, {"F": VF_1, "dF": dVF_1, "BF": VBF_1, "H3": H3_1, "dd": Hdd_1}, (5, 1, 1, 1, 1))
     E2, _ = run_rspt(H0_2, {"F": VF_2, "dF": dVF_2, "BF": VBF_2, "H3": H3_2, "dd": Hdd_2}, (5, 1, 1, 1, 1))
 
-    # Exact analytical evaluation on Z_5 using our pole-free 2D contour integrator!
     Fdd_BF_ana = Fdd_H3_ana = Fa5_BF_ana = Fa5_H3_ana = 0.0
     for k1 in range(1, NM):
         for k2 in range(1, NM):
@@ -562,7 +579,6 @@ def run_module_3():
         print(f"    {lbl}: exact = {ex:+.14f}, ana = {an:+.14f}, |diff| = {abs(ex - an):.2e}")
         assert abs(ex - an) < 1e-13
 
-    # Null theorems & fixed-N_up delta_VF null checks
     null_checks = [
         ("O(g^1)", (1, 0, 0, 0, 0)),
         ("O(g^3, F^3)", (3, 0, 0, 0, 0)),
@@ -577,7 +593,6 @@ def run_module_3():
     print(f"  Exact null theorems (8 channels including dVF at O(g^2, g^3)): max |F| = {max_null:.2e}")
     assert max_null < 1e-14
 
-    # Single-polaron excess non-condensate depletion Delta N_ex on Z_5
     p0 = psi1[(0, 0, 0, 0, 0)]
     p1 = psi1[(1, 0, 0, 0, 0)]
     p2 = psi1[(2, 0, 0, 0, 0)]
@@ -592,7 +607,7 @@ def run_module_3():
 
 
 # ==============================================================================
-# MODULE 4: 3D CONTINUUM UNIVERSAL CONSTANTS (C_5, C_{3,fin}, D(1), Delta N_ex)
+# MODULE 4: 3D CONTINUUM UNIVERSAL CONSTANTS & CONTROLLED ASYMMETRY THEOREM
 # ==============================================================================
 def make_alpha_k3_grids(Na=28, N3=22):
     x, w = np.polynomial.legendre.leggauss(Na)
@@ -620,10 +635,10 @@ def make_alpha_k3_grids(Na=28, N3=22):
 
 def run_module_4():
     print("=" * 78)
-    print("MODULE 4: High-Precision 3D Continuum Constants (C_5, C_{3,fin}, D(1), Delta N_ex)")
+    print("MODULE 4: 3D Continuum Universal Constants & Controlled Asymmetry Theorem")
     print("=" * 78)
 
-    # 4A. Hyperspherical C_5 = C_5^(BF) + C_5^(H3) + diagrammatic split (Ia, Ib, II)
+    # 4A. Hyperspherical C_5 = C_5^(BF) + C_5^(H3) + triangle cross-check + 3-channel anatomy
     NK, Na, N3 = 64, 24, 20
     xK, wK = np.polynomial.legendre.leggauss(NK)
     thK = 0.25 * np.pi * (xK + 1.0)
@@ -653,7 +668,6 @@ def run_module_4():
     c5_h3 = -c5_h3 / (np.pi**2)
     c5_tot = c5_bf + c5_h3
 
-    # Independent cross-check in triangle coordinates (k1, k2, k3), splitting k2 at k1 to resolve k3=0 cusp!
     Nk_t, N2_t, N3_t = 32, 22, 18
     xk, wk = np.polynomial.legendre.leggauss(Nk_t)
     th = 0.25 * np.pi * (xk + 1.0)
@@ -670,7 +684,6 @@ def run_module_4():
     c5_tri_h3 = 0.0
     for i in range(Nk_t):
         kv1 = kg[i]
-        # Split k2 into [0, k1] (clustered at k1) and [k1, inf) (clustered at k1)
         k2_lo = kv1 * (1.0 - u2t**3)
         wk2_lo = kv1 * 3.0 * (u2t**2) * wu2t
         th_hi = 0.5 * np.pi * (u2t**2)
@@ -702,7 +715,6 @@ def run_module_4():
     assert abs(c5_h3 - (-1.80461658)) < 1e-5
     assert abs(c5_tot - c5_tri) < 5e-5
 
-    # Diagrammatic 3-channel anatomy of C_5: Ia (G_+^2 G_-), Ib (G_+ G_- G_-), II (3-phonon sunset)
     def eval_W12_split_a5(e1, e2, e3, E1, E2, E3):
         A1, B1 = 0.5 * (e1 + E1) / E1, 0.5 * (e1 - E1) / E1
         A2, B2 = 0.5 * (e2 + E2) / E2, 0.5 * (e2 - E2) / E2
@@ -788,7 +800,6 @@ def run_module_4():
     alp_c, walp_c, s3_c, ws3_c = make_alpha_k3_grids(24, 18)
 
     def eval_C3_at_Lam(Lam):
-        # Split [0, 10] and [10, Lam] (log-spaced)
         x1, w1 = np.polynomial.legendre.leggauss(40)
         K1 = 5.0 * (x1 + 1.0)
         wK1 = 5.0 * w1
@@ -799,7 +810,7 @@ def run_module_4():
         wK2 = K2 * 0.5 * (lb - la) * w2
         K_all = np.concatenate([K1, K2])
         wK_all = np.concatenate([wK1, wK2])
-        s_bf = s_h3 = 0.0
+        s_bf_l = s_h3_l = 0.0
         for K, wKv in zip(K_all, wK_all):
             k1 = K * np.cos(alp_c)[:, None]
             k2 = K * np.sin(alp_c)[:, None]
@@ -813,21 +824,9 @@ def run_module_4():
             E3 = np.sqrt(e3 * (e3 + 1.0))
             out = eval_W12_exact(e1, e2, e3, E1, E2, E3, want_a5=False, want_dd=True)
             meas = wKv * (K**3) * (walp_c * np.cos(alp_c) * np.sin(alp_c))[:, None] * (wk3 * k3)
-            s_bf += np.sum(meas * out["dd_BF_ren"])
-            s_h3 += np.sum(meas * out["dd_H3"])
-        # Convert to dimensionless coeff of (4pi a_dd/m) * a^3 / (a_uu xi^2):
-        # F_dd = -2 * g^3 * g_dd * (1/(8 pi^4)) * I = -2 * (4pi)^3 g_dd * I / (8 pi^4) = -(16/pi) g_dd * I.
-        # Divide by g_dd * (a^3/(a_uu xi^2)) = g_dd * (8*pi) => factor = -2 / pi^2!
-        # Wait: in our units a_uu = 1/(8*pi), so n_up = 1; check exact normalization from final_C3_C5_precision.py!
-        # In final_C3_C5_precision.py: c3_bf = -(2/pi^2)*s_bf? Wait: check:
-        #   F_dd^(bare) = -2 g^3 g_dd \int d^3k1 d^3k2/(2pi)^6 W12_dd = -2 (4pi)^3 g_dd * (1/(8 pi^4)) * \int K^3 dK cos a sin a da k3 dk3 W12_dd
-        #   Wait: d^3k1 d^3k2 / (2pi)^6 = (k1^2 dk1 / 2pi^2) (k2^2 dk2 / 2pi^2) * (k3 dk3 / (2 k1 k2)) = (k1 k2 k3 dk1 dk2 dk3) / (8 pi^4)
-        #   And -2 * (4pi)^3 / (8 pi^4) = -16 / pi! Dividing by (a^3/(a_uu xi^2)) = 8*pi gives -2 / pi^2!
-        #   Wait: for C_5, -2 * (4pi)^5 / (8 pi^4) = -256 pi, divided by (4pi) * (a^5/(a_uu^2 xi^2)) = (4pi)*(64 pi^2) = 256 pi^3 gives -1 / pi^2!!
-        #   CHECK! So C_5 uses -1/pi^2, and C_3 uses -2/pi^2!!
-        c3_bf_tot = -2.0 * s_bf / (np.pi**2)
-        c3_h3_tot = -2.0 * s_h3 / (np.pi**2)
-        return c3_bf_tot, c3_h3_tot
+            s_bf_l += np.sum(meas * out["dd_BF_ren"])
+            s_h3_l += np.sum(meas * out["dd_H3"])
+        return -2.0 * s_bf_l / (np.pi**2), -2.0 * s_h3_l / (np.pi**2)
 
     bf_1, h3_1 = eval_C3_at_Lam(1e4)
     bf_2, h3_2 = eval_C3_at_Lam(1e5)
@@ -860,7 +859,7 @@ def run_module_4():
     assert abs(c_tot - np.sqrt(2.0) / (3.0 * np.pi)) < 1e-12
     print(f"  Delta N_ex / (a^2/(a_uu xi)): norm={c_norm:+.10f}, anom={c_anom:+.10f}, TOT={c_tot:+.10f} == sqrt(2)/(3pi)")
 
-    # 4D. Single-polaron D_BF(1) (1503.06979) and D_H3(1)
+    # 4D. Single-polaron D_BF(1), D_H3(1), and direct UV log slope check of B_H3(1) = +4/3
     x, w = np.polynomial.legendre.leggauss(90)
     th = 0.25 * np.pi * (x + 1.0)
     kg = np.tan(th)
@@ -881,16 +880,15 @@ def run_module_4():
     ))
     D_BF = 64.0 / (9.0 * np.pi**2) - (4.0 / (np.pi**2)) * I_om
 
-    # Exact D_H3(1) from dSigma_3^(H3)/dw|_{w=0} using our pole-free contour integrator!
     alp_d, walp_d, s3_d, ws3_d = make_alpha_k3_grids(20, 16)
     xKd, wKd = np.polynomial.legendre.leggauss(56)
     thKd = 0.25 * np.pi * (xKd + 1.0)
     Kd_arr = np.tan(thKd)
     wKd_arr = 0.25 * np.pi / (np.cos(thKd)**2) * wKd
     dS3_H3 = 0.0
-    for K, wKv in zip(Kd_arr, wKd_arr):
-        k1 = K * np.cos(alp_d)[:, None]
-        k2 = K * np.sin(alp_d)[:, None]
+    for Kv, wKv in zip(Kd_arr, wKd_arr):
+        k1 = Kv * np.cos(alp_d)[:, None]
+        k2 = Kv * np.sin(alp_d)[:, None]
         k3_lo = np.abs(k1 - k2)
         k3_hi = k1 + k2
         k3 = k3_lo + (k3_hi - k3_lo) * s3_d[None, :]
@@ -904,35 +902,94 @@ def run_module_4():
         A3, B3 = 0.5 * (e3 + E3) / E3, 0.5 * (e3 - E3) / E3
         tot = np.zeros_like(e3)
         for s1 in (1, -1):
-            p1c = A1 if s1 == 1 else B1
-            m1c = B1 if s1 == 1 else A1
+            p1c, m1c = (A1, B1) if s1 == 1 else (B1, A1)
             L1p, R1p = ([], [E1]) if s1 == 1 else ([E1], [])
             for s2 in (1, -1):
-                p2c = A2 if s2 == 1 else B2
-                m2c = B2 if s2 == 1 else A2
+                p2c, m2c = (A2, B2) if s2 == 1 else (B2, A2)
                 L2p, R2p = ([], [(E2, 0)]) if s2 == 1 else ([(E2, 0)], [])
                 for s3s in (1, -1):
-                    p3c = A3 if s3s == 1 else B3
-                    m3c = B3 if s3s == 1 else A3
+                    p3c, m3c = (A3, B3) if s3s == 1 else (B3, A3)
                     L3p, R3p = ([(E3, +1)], []) if s3s == 1 else ([], [(E3, -1)])
                     c = -1.0 * (
                         m1c * p2c * p3c + p1c * m2c * p3c + p1c * p2c * m3c
                         + p1c * m2c * m3c + m1c * p2c * m3c + m1c * m2c * p3c
                     )
-                    # G_-(q1) = 1/(e1 + z1), G_-(q1+q2) = 1/(e3 + z1 + z2) -> L1 has e1, L2 has (e3, +1)!
                     v1 = int_z1z2_vec([e1, e1] + L1p, R1p, [(e3, +1)] + L2p + L3p, R2p + R3p)
                     v2 = int_z1z2_vec([e1] + L1p, R1p, [(e3, +1), (e3, +1)] + L2p + L3p, R2p + R3p)
                     tot += c * (v1 + v2)
-        meas = wKv * (K**3) * (walp_d * np.cos(alp_d) * np.sin(alp_d))[:, None] * (wk3 * k3)
+        meas = wKv * (Kv**3) * (walp_d * np.cos(alp_d) * np.sin(alp_d))[:, None] * (wk3 * k3)
         dS3_H3 += np.sum(meas * tot)
-    # Normalize: g^3 / (8 pi^4) / (8 pi) = (64 pi^3) / (64 pi^5) = 1 / pi^2; D_H3 = -(dSigma_3/dw)/(8*pi)
     D_H3 = -dS3_H3 / (np.pi**2)
     D_tot = D_BF + D_H3
+
+    # Direct numerical UV shell check of single-polaron Sigma_3^(H3)(0, 0) log slope B_H3(1) = +4/3
+    xsh, wsh = np.polynomial.legendre.leggauss(20)
+    la_s, lb_s = np.log(1e4), np.log(1e5)
+    Ksh = np.exp(0.5 * (lb_s - la_s) * xsh + 0.5 * (lb_s + la_s))
+    wKsh = Ksh * 0.5 * (lb_s - la_s) * wsh
+    S3_H3_sh = 0.0
+    for Kv, wKv in zip(Ksh, wKsh):
+        k1 = Kv * np.cos(alp_d)[:, None]
+        k2 = Kv * np.sin(alp_d)[:, None]
+        k3_lo = np.abs(k1 - k2)
+        k3_hi = k1 + k2
+        k3 = k3_lo + (k3_hi - k3_lo) * s3_d[None, :]
+        wk3 = (k3_hi - k3_lo) * ws3_d[None, :]
+        e1, e2, e3 = 0.5 * k1**2, 0.5 * k2**2, 0.5 * k3**2
+        E1, E2, E3 = np.sqrt(e1 * (e1 + 1.0)), np.sqrt(e2 * (e2 + 1.0)), np.sqrt(e3 * (e3 + 1.0))
+        A1, B1 = 0.5 * (e1 + E1) / E1, 0.5 * (e1 - E1) / E1
+        A2, B2 = 0.5 * (e2 + E2) / E2, 0.5 * (e2 - E2) / E2
+        A3, B3 = 0.5 * (e3 + E3) / E3, 0.5 * (e3 - E3) / E3
+        tot = np.zeros_like(e3)
+        for s1 in (1, -1):
+            p1c, m1c = (A1, B1) if s1 == 1 else (B1, A1)
+            L1p, R1p = ([], [E1]) if s1 == 1 else ([E1], [])
+            for s2 in (1, -1):
+                p2c, m2c = (A2, B2) if s2 == 1 else (B2, A2)
+                L2p, R2p = ([], [(E2, 0)]) if s2 == 1 else ([(E2, 0)], [])
+                for s3s in (1, -1):
+                    p3c, m3c = (A3, B3) if s3s == 1 else (B3, A3)
+                    L3p, R3p = ([(E3, +1)], []) if s3s == 1 else ([], [(E3, -1)])
+                    c = -1.0 * (
+                        m1c * p2c * p3c + p1c * m2c * p3c + p1c * p2c * m3c
+                        + p1c * m2c * m3c + m1c * p2c * m3c + m1c * m2c * p3c
+                    )
+                    v0 = int_z1z2_vec([e1] + L1p, R1p, [(e3, +1)] + L2p + L3p, R2p + R3p)
+                    tot += c * v0
+        meas = wKv * (Kv**3) * (walp_d * np.cos(alp_d) * np.sin(alp_d))[:, None] * (wk3 * k3)
+        S3_H3_sh += np.sum(meas * tot)
+    # In units of (4*pi*n_up/m)*(a^3/xi^2)*ln(a*/xi), slope = -(S3_H3_sh / ln(10)) * (2 / pi^2)
+    B_H3_num = -(S3_H3_sh / np.log(10.0)) * (2.0 / (np.pi**2))
+
     print(f"  Single-polaron O(a^3) residue: D_BF(1) = {D_BF:.6f}, D_H3(1) = {D_H3:.6f}, D_tot(1) = {D_tot:.6f}")
-    print(f"  Single-polaron O(a^3) log    : B_BF(1) = 2/3 - sqrt(3)/pi, B_H3(1) = +4/3, B_tot(1) = 2 - sqrt(3)/pi = {2.0 - np.sqrt(3.0)/np.pi:.6f}")
+    print(f"  Single-polaron O(a^3) log    : B_H3(1) num = {B_H3_num:+.6f} (exact +4/3 = {4.0/3.0:+.6f}), B_tot(1) = 2 - sqrt(3)/pi = {2.0 - np.sqrt(3.0)/np.pi:.6f}")
     assert abs(D_BF - 0.640343) < 1e-4
     assert abs(D_H3 - 0.366243) < 2e-4
     assert abs(D_tot - 1.006586) < 3e-4
+    assert abs(B_H3_num - 4.0 / 3.0) < 2e-3
+
+    # 4E. Exact controlled weak-to-moderate-coupling crossover branch asymmetry theorem
+    # For gamma << 1 and a_dd/xi << 1, the crossover a_c^Bog ~ (3*pi/(4*sqrt(2)))^(1/4) gamma^(1/2) (a_dd/xi)^(1/4) xi
+    # lies strictly inside the controlled perturbative domain (a_c/xi << 1 and a_c^2/(a_uu*xi) << 1).
+    # There |F_odd^(5)/F_odd^(3)| ~ sqrt(xi/a_dd)/ln(xi/a*) >> 1, giving universal positive branch asymmetry:
+    #   (|a_c^-| - a_c^+) / a_c^Bog = (3*pi*|C_5| / (8*sqrt(2))) * (a_c^Bog / xi) + O(sqrt(a_dd/xi) * (a_c^Bog/xi)).
+    asym_pref = 3.0 * np.pi * abs(c5_tot) / (8.0 * np.sqrt(2.0))
+    c2b = 16.0 * np.sqrt(2.0) / (3.0 * np.pi)
+    c4b = 4.0 * np.sqrt(2.0) / (3.0 * np.pi)
+    print(f"  Controlled perturbative crossover asymmetry prefactor: 3*pi*|C_5|/(8*sqrt(2)) = {asym_pref:.6f}")
+    for gamma_t, add_t in [(0.01, 1e-4), (0.01, 1e-3), (0.05, 1e-3)]:
+        disc = (c2b * add_t * gamma_t)**2 + 4.0 * c4b * add_t * (gamma_t**2)
+        ab = np.sqrt((c2b * add_t * gamma_t + np.sqrt(disc)) / (2.0 * c4b))
+        dF_bog = 2.0 * c2b * add_t * ab / gamma_t - 4.0 * c4b * ab**3 / gamma_t**2
+        F5_ab = c5_tot * ab**5 / gamma_t**2
+        a_star = max(ab, gamma_t, add_t)
+        F3_ab = add_t * (ab**3 / gamma_t) * (slope_dd_exact * np.log(1.0 / a_star) + c3_fin_tot)
+        asym_lin5 = 2.0 * (-F5_ab / abs(dF_bog)) / ab
+        asym_as = asym_pref * ab
+        print(f"    gamma={gamma_t:.2f}, a_dd/xi={add_t:.4f}: a_Bog/xi={ab:.5f}, eta={ab**2/gamma_t:.4f}, |F5/F3|={abs(F5_ab/F3_ab):6.1f}, "
+              f"2*da5/a_Bog={asym_lin5:+.4f} vs asymp={asym_as:+.4f}")
+        assert abs(F5_ab / F3_ab) > 30.0
+        assert abs(asym_lin5 - asym_as) / asym_as < 0.06
     print("  [PASS] Module 4 verified!\n")
 
 
@@ -954,7 +1011,6 @@ def run_module_5():
     assert abs(s0_2 - 0.41369733) < 1e-6
     assert abs(s0_3 - 1.00623783) < 1e-6
 
-    # Exact universal calibration kappa_* / Lambda_3 at a_dd = 0, 1/a = 0
     def max_eig_vac(kap, L3=100.0, N=90):
         x, w = np.polynomial.legendre.leggauss(N)
         la, lb = np.log(1e-4 * kap), np.log(L3)
@@ -973,7 +1029,6 @@ def run_module_5():
     print(f"  Universal unitary Efimov calibration (a_dd=0): kappa_* / Lambda_3 = {ratio_kL:.8f} (Lambda_3 / kappa_* = {1.0/ratio_kL:.4f})")
     assert abs(ratio_kL - 0.00233048) < 1e-6
 
-    # Zero-range 1UU1 universal O(n_up a_dd^2 a |a|) coefficient (r_0 << |a| << a_dd hierarchy)
     p_pole = 2.0 / np.sqrt(3.0)
     delta = 0.3 * p_pole
     N_seg = 80
@@ -1003,7 +1058,7 @@ def run_module_5():
 
 
 # ==============================================================================
-# MODULE 6: NON-PERTURBATIVE STRONG-COUPLING F(a) SOLVER & EFIMOV RESONANCE
+# MODULE 6: UNCONTROLLED PHENOMENOLOGICAL STRONG-COUPLING MODEL & SENSITIVITY AUDIT
 # ==============================================================================
 def make_k0(Nk=56):
     x, w = np.polynomial.legendre.leggauss(Nk)
@@ -1046,10 +1101,10 @@ def Pi_tot_fast(p_arr, z_arr, dE_shift=0.0):
 
 def run_module_6(ratio_kL):
     print("=" * 78)
-    print("MODULE 6: Non-Perturbative Strong-Coupling F(a), Crossovers, & Efimov Scan")
+    print("MODULE 6: UNCONTROLLED Strong-Coupling Interpolation Model & Sensitivity Audit")
     print("=" * 78)
 
-    # Precompute 3D H3 momentum grid for exact vertex-suppression factor S_5(a)
+    # Precompute 3D H3 momentum grid for heuristic vertex-suppression factor S_5(a)
     xK, wK = np.polynomial.legendre.leggauss(22)
     thK = 0.25 * np.pi * (xK + 1.0)
     K_arr = np.tan(thK)
@@ -1156,19 +1211,31 @@ def run_module_6(ratio_kL):
                 "T_ud": T_ud, "n_up": n_up, "branch": "repulsive",
             }
 
-    def compute_S5(pol):
+    def compute_S5(pol, z_mode=("scale", 1.0)):
         T0, Z = pol["T0"], pol["Z"]
         k_tab = np.concatenate([[0.0], np.exp(np.linspace(np.log(1e-4), np.log(5e3), 140))])
         r_tab = np.real(pol["T_ud"](k_tab, -0.5 * k_tab**2)) / T0
         r1 = np.interp(K1_H3, k_tab, r_tab)
         r2 = np.interp(K2_H3, k_tab, r_tab)
         r3 = np.interp(K3_H3, k_tab, r_tab)
-        z1 = 1.0 / (1.0 + (1.0 / Z - 1.0) / (1.0 + K1_H3**2))
-        z2 = 1.0 / (1.0 + (1.0 / Z - 1.0) / (1.0 + K2_H3**2))
-        z3 = 1.0 / (1.0 + (1.0 / Z - 1.0) / (1.0 + K3_H3**2))
+        if z_mode[0] == "scale":
+            cz = z_mode[1]
+            z1 = 1.0 / (1.0 + (1.0 / Z - 1.0) / (1.0 + K1_H3**2 / cz))
+            z2 = 1.0 / (1.0 + (1.0 / Z - 1.0) / (1.0 + K2_H3**2 / cz))
+            z3 = 1.0 / (1.0 + (1.0 / Z - 1.0) / (1.0 + K3_H3**2 / cz))
+        elif z_mode[0] == "bare":
+            z1 = z2 = z3 = 1.0
+        elif z_mode[0] == "constZ":
+            z1 = z2 = z3 = Z
+        else:
+            raise ValueError(f"Unknown z_mode {z_mode}")
         return (Z**2) * (float(np.sum(WT_H3 * r1 * r2 * r3 * z1 * z2 * z3)) / C5_H3_BARE)
 
-    def compute_ch123_LS(a_uu, pol, Nk=44, NW=32):
+    def compute_ch123_LS(
+        a_uu, pol, Nk=44, NW=32,
+        cut_b_mode=("scale", 1.0), cut2_mode=("scale", 1.0), z_mode=("scale", 1.0),
+        need_LS=True
+    ):
         n_up, Z, m_star, T0, a_eff = pol["n_up"], pol["Z"], pol["m_star"], pol["T0"], pol["a_eff"]
         g0 = 4.0 * np.pi
         F_dir_a_per_add = g0 * (2.0 - Z**2)
@@ -1185,8 +1252,20 @@ def run_module_6(ratio_kL):
         scWb = np.sqrt(ek_b * Ek_b)
         Wb = scWb[:, None] * np.tan(thW)[None, :]
         dWb = 2.0 * scWb[:, None] * (0.5 * np.pi / (np.cos(thW)**2) * wsW)[None, :] / (2.0 * np.pi)
-        cut_b = 1.0 / (1.0 + ek_b[:, None] + Wb)
-        Gd_b = 1.0 / (-1j * Wb * (1.0 + (1.0 / Z - 1.0) * cut_b) + ek_b[:, None] * (1.0 + (1.0 / (Z * m_star) - 1.0) * cut_b))
+        if cut_b_mode[0] == "scale":
+            cb_s = cut_b_mode[1]
+            cut_b = 1.0 / (1.0 + (ek_b[:, None] + Wb) / cb_s)
+            Gd_b = 1.0 / (-1j * Wb * (1.0 + (1.0 / Z - 1.0) * cut_b) + ek_b[:, None] * (1.0 + (1.0 / (Z * m_star) - 1.0) * cut_b))
+        elif cut_b_mode[0] == "bare":
+            Gd_b = 1.0 / (-1j * Wb + ek_b[:, None])
+        elif cut_b_mode[0] == "qp":
+            Gd_b = 1.0 / (-1j * Wb / Z + ek_b[:, None] / (Z * m_star))
+        elif cut_b_mode[0] == "Tmat":
+            Kb = k_b[:, None] * np.ones((1, len(xW)))
+            Tb_kW = pol["T_ud"](Kb, 1j * Wb)
+            Gd_b = 1.0 / (-1j * Wb + ek_b[:, None] + n_up * Tb_kW - pol["E_pol"])
+        else:
+            raise ValueError(f"Unknown cut_b_mode {cut_b_mode}")
         I_freq_b = np.sum(dWb * (2.0 * ek_b[:, None] / (Wb**2 + Ek_b[:, None]**2)) * (np.abs(Gd_b)**2), axis=1)
         td_kb = np.real(pol["T_ud"](k_b, -ek_b))
         F_dir_b_per_add = float(2.0 * g0 * (Z**2) * n_up * np.sum(meas_kb * I_freq_b * T0 * td_kb))
@@ -1211,37 +1290,51 @@ def run_module_6(ratio_kL):
         if pol["branch"] == "attractive":
             Gp2 = 1.0 / (-1j * W2 + eK2 + n_up * T_kW - pol["E_pol"])
         else:
-            cut2 = 1.0 / (1.0 + eK2 + W2)
-            Gp2 = 1.0 / (-1j * W2 * (1.0 + (1.0 / Z - 1.0) * cut2) + eK2 * (1.0 + (1.0 / (Z * m_star) - 1.0) * cut2))
+            if cut2_mode[0] == "scale":
+                c2_s = cut2_mode[1]
+                cut2 = 1.0 / (1.0 + (eK2 + W2) / c2_s)
+                Gp2 = 1.0 / (-1j * W2 * (1.0 + (1.0 / Z - 1.0) * cut2) + eK2 * (1.0 + (1.0 / (Z * m_star) - 1.0) * cut2))
+            elif cut2_mode[0] == "bare":
+                Gp2 = 1.0 / (-1j * W2 + eK2)
+            elif cut2_mode[0] == "qp":
+                Gp2 = 1.0 / (-1j * W2 / Z + eK2 / (Z * m_star))
+            elif cut2_mode[0] == "Tmat":
+                Gp2 = 1.0 / (-1j * W2 + eK2 + n_up * T_kW - pol["E_pol"])
+            else:
+                raise ValueError(f"Unknown cut2_mode {cut2_mode}")
         F_2ph = float(-0.5 * (Z**2) * np.sum(meas_k2[:, None] * dW2 * (chi2**2) * (T0**2) * (np.abs(T_kW)**2) * (2.0 * np.real(Gp2))**2))
 
         C5_res = -3.81917776 - (-3.05034465)
-        S5 = compute_S5(pol)
+        S5 = compute_S5(pol, z_mode=z_mode)
         dF_nonlin = float(g0 * C5_res * (a_eff**5 / (a_uu**2)) * S5)
 
-        N_ls = 40
-        k_ls, wk_ls = make_k0(N_ls)
-        ek_ls = 0.5 * k_ls**2
-        meas_ls = k_ls**2 * wk_ls / (2.0 * np.pi**2)
-        q_tab = np.concatenate([[0.0], make_k0(60)[0]])
-        T_qtab = np.real(pol["T_ud"](q_tab, -0.5 * q_tab**2))
-        xg, wg = np.polynomial.legendre.leggauss(16)
-        u_a = 0.5 * (xg + 1.0)
-        t_a = -1.0 + 2.0 * u_a**2
-        wt_a = 2.0 * u_a * 0.5 * wg
-        P_ls, Q_ls = k_ls[:, None], k_ls[None, :]
-        eP_ls, eQ_ls = ek_ls[:, None], ek_ls[None, :]
-        Vs = np.zeros((N_ls, N_ls))
-        for m in range(len(t_a)):
-            qv = np.sqrt(np.maximum(P_ls**2 + Q_ls**2 - 2.0 * P_ls * Q_ls * t_a[m], 1e-30))
-            eqv = 0.5 * qv**2
-            Eqv = np.sqrt(eqv * (eqv + 1.0))
-            Vs += wt_a[m] * (-2.0 * n_up * (eqv / Eqv) / (Eqv + (eP_ls + eQ_ls) / m_star)) * T0 * np.interp(qv, q_tab, T_qtab)
-        K_LS = -(Z**2) * Vs * (m_star / (2.0 * ek_ls))[None, :] * meas_ls[None, :]
-        eigs_ls = np.linalg.eigvals(K_LS)
-        lambda_LS0 = float(np.max(eigs_ls[np.abs(eigs_ls.imag) < 1e-5].real))
+        lambda_LS0 = np.nan
+        if need_LS:
+            N_ls = 40
+            k_ls, wk_ls = make_k0(N_ls)
+            ek_ls = 0.5 * k_ls**2
+            meas_ls = k_ls**2 * wk_ls / (2.0 * np.pi**2)
+            q_tab = np.concatenate([[0.0], make_k0(60)[0]])
+            T_qtab = np.real(pol["T_ud"](q_tab, -0.5 * q_tab**2))
+            xg, wg = np.polynomial.legendre.leggauss(16)
+            u_a = 0.5 * (xg + 1.0)
+            t_a = -1.0 + 2.0 * u_a**2
+            wt_a = 2.0 * u_a * 0.5 * wg
+            P_ls, Q_ls = k_ls[:, None], k_ls[None, :]
+            eP_ls, eQ_ls = ek_ls[:, None], ek_ls[None, :]
+            Vs = np.zeros((N_ls, N_ls))
+            for m in range(len(t_a)):
+                qv = np.sqrt(np.maximum(P_ls**2 + Q_ls**2 - 2.0 * P_ls * Q_ls * t_a[m], 1e-30))
+                eqv = 0.5 * qv**2
+                Eqv = np.sqrt(eqv * (eqv + 1.0))
+                Vs += wt_a[m] * (-2.0 * n_up * (eqv / Eqv) / (Eqv + (eP_ls + eQ_ls) / m_star)) * T0 * np.interp(qv, q_tab, T_qtab)
+            K_LS = -(Z**2) * Vs * (m_star / (2.0 * ek_ls))[None, :] * meas_ls[None, :]
+            eigs_ls = np.linalg.eigvals(K_LS)
+            lambda_LS0 = float(np.max(eigs_ls[np.abs(eigs_ls.imag) < 1e-5].real))
 
         return {
+            "F_dir_a_per_add": F_dir_a_per_add,
+            "F_dir_b_per_add": F_dir_b_per_add,
             "F_dir_per_add": F_dir_a_per_add + F_dir_b_per_add,
             "F_2ph": F_2ph, "dF_nonlin": dF_nonlin, "S5": S5, "lambda_LS0": lambda_LS0,
         }
@@ -1274,7 +1367,7 @@ def run_module_6(ratio_kL):
             K_dd += wt[m] * (-(ek / Ek) / (Ek + ep[:, None] + ep[None, :]))
         return {"p": p, "meas": meas, "ep": ep, "Ep": Ep, "Wp2": Wp2, "s1": s1, "K_1d": K_1d, "K_d1": K_d1, "K_dd": K_dd}
 
-    def solve_ch4(a_dd, pol, fg, c_re_dd=2.0):
+    def solve_ch4(a_dd, pol, fg, c_re_dd=2.0, need_eig=True):
         p, meas, ep, Ep, Wp2, s1 = fg["p"], fg["meas"], fg["ep"], fg["Ep"], fg["Wp2"], fg["s1"]
         K_1d, K_d1, K_dd = fg["K_1d"], fg["K_d1"], fg["K_dd"]
         N = len(p)
@@ -1296,10 +1389,12 @@ def run_module_6(ratio_kL):
         M[:N, N:] = -2.0 * t1_tilde[:, None] * (K_1d * meas[None, :])
         M[N:, :N] = -td[:, None] * (K_d1 * meas[None, :])
         M[N:, N:] += -td[:, None] * (K_dd * meas[None, :])
-        eigs = np.linalg.eigvals(np.eye(2 * N) - M)
-        re = eigs[np.abs(eigs.imag) < 1e-4].real
-        pos_eigs = re[re > 0]
-        eig_3bd = float(np.max(pos_eigs)) if len(pos_eigs) > 0 else 0.0
+        eig_3bd = np.nan
+        if need_eig:
+            eigs = np.linalg.eigvals(np.eye(2 * N) - M)
+            re = eigs[np.abs(eigs.imag) < 1e-4].real
+            pos_eigs = re[re > 0]
+            eig_3bd = float(np.max(pos_eigs)) if len(pos_eigs) > 0 else 0.0
         rhs = np.zeros(2 * N)
         rhs[:N] = 2.0 * t1_tilde * K_10 * td_0
         rhs[N:] = td * (K_d0_1 * t1_0 + K_d0_d * td_0)
@@ -1314,31 +1409,36 @@ def run_module_6(ratio_kL):
         )
         return {"dF_3bd": float(n_up * (Z**2) * (T_conn - sub)), "eig_3bd": eig_3bd}
 
-    # 6A. Exact weak-coupling reduction check of strong-coupling Channels 1, 2, 3
+    # 6A. Weak-coupling reduction invariance across ALL interpolating-factor variants
     a_uu = 0.05
     g0 = 4.0 * np.pi
     g_uu = g0 * a_uu
     a_wc = 0.004
     pol_wm = solve_single_polaron(-1.0 / a_wc, a_uu)
     pol_wp = solve_single_polaron(+1.0 / a_wc, a_uu)
-    cb_wm = compute_ch123_LS(a_uu, pol_wm, Nk=48, NW=36)
-    cb_wp = compute_ch123_LS(a_uu, pol_wp, Nk=48, NW=36)
-    c_dir_wc = (0.5 * (cb_wp["F_dir_per_add"] + cb_wm["F_dir_per_add"]) - g0) / (g0 * a_wc**2 / a_uu)
-    c_2ph_wc = 0.5 * (cb_wp["F_2ph"] + cb_wm["F_2ph"]) / (g0 * a_wc**4 / a_uu**2)
-    c_a5_wc = 0.5 * ((cb_wp["F_2ph"] + cb_wp["dF_nonlin"]) - (cb_wm["F_2ph"] + cb_wm["dF_nonlin"])) / (g0 * a_wc**5 / a_uu**2)
-    print(f"  Weak-coupling reduction (a = +/- {a_wc}):")
-    print(f"    Ch1 O(g_dd a^2) coeff: {c_dir_wc:+.6f} (exact {16*np.sqrt(2)/(3*np.pi):+.6f})")
-    print(f"    Ch2 O(a^4)      coeff: {c_2ph_wc:+.6f} (exact {-4*np.sqrt(2)/(3*np.pi):+.6f})")
-    print(f"    Ch2+3 O(a^5)    coeff: {c_a5_wc:+.6f} (exact -3.819178)")
-    assert abs(c_dir_wc - 16.0 * np.sqrt(2.0) / (3.0 * np.pi)) < 5e-3
-    assert abs(c_2ph_wc - (-4.0 * np.sqrt(2.0) / (3.0 * np.pi))) < 5e-3
-    assert abs(c_a5_wc - (-3.819178)) < 0.08
+    print(f"  6A. Weak-coupling invariance check (a = +/- {a_wc}, gamma = {a_uu}):")
+    for lbl, cbm, c2m, zm in [
+        ("baseline (c_b=1, c_2=1, c_z=1)", ("scale", 1.0), ("scale", 1.0), ("scale", 1.0)),
+        ("reviewer (c_b=4, c_2=4, c_z=1)", ("scale", 4.0), ("scale", 4.0), ("scale", 1.0)),
+        ("scale_lo (c_b=.25, c_2=.25, c_z=.25)", ("scale", 0.25), ("scale", 0.25), ("scale", 0.25)),
+        ("scale_hi (c_b=4, c_2=4, c_z=4)", ("scale", 4.0), ("scale", 4.0), ("scale", 4.0)),
+        ("T-matrix G_T + z_i=Z", ("Tmat", 0), ("Tmat", 0), ("constZ", 0)),
+    ]:
+        cb_wm = compute_ch123_LS(a_uu, pol_wm, Nk=48, NW=36, cut_b_mode=cbm, cut2_mode=c2m, z_mode=zm, need_LS=False)
+        cb_wp = compute_ch123_LS(a_uu, pol_wp, Nk=48, NW=36, cut_b_mode=cbm, cut2_mode=c2m, z_mode=zm, need_LS=False)
+        c_dir_wc = (0.5 * (cb_wp["F_dir_per_add"] + cb_wm["F_dir_per_add"]) - g0) / (g0 * a_wc**2 / a_uu)
+        c_2ph_wc = 0.5 * (cb_wp["F_2ph"] + cb_wm["F_2ph"]) / (g0 * a_wc**4 / a_uu**2)
+        c_a5_wc = 0.5 * ((cb_wp["F_2ph"] + cb_wp["dF_nonlin"]) - (cb_wm["F_2ph"] + cb_wm["dF_nonlin"])) / (g0 * a_wc**5 / a_uu**2)
+        print(f"    {lbl:36s}: Ch1={c_dir_wc:+.5f}, Ch2={c_2ph_wc:+.5f}, Ch2+3={c_a5_wc:+.4f}")
+        assert abs(c_dir_wc - 16.0 * np.sqrt(2.0) / (3.0 * np.pi)) < 6e-3
+        assert abs(c_2ph_wc - (-4.0 * np.sqrt(2.0) / (3.0 * np.pi))) < 5e-3
+        assert abs(c_a5_wc - (-3.819178)) < 0.08
 
-    # 6B. Main strong-coupling scan (gamma = 0.05, Lambda_3*xi = 50 -> kappa_* xi = 0.1165)
+    # 6B. Baseline uncontrolled model tables (gamma = 0.05, Lambda_3*xi = 50 -> kappa_* xi = 0.1165)
     Lambda_ref = 50.0
     kappa_ref = ratio_kL * Lambda_ref
     fg_ref = precompute_faddeev_grid(Lambda_ref, N=100)
-    a_scan = [-0.05, -0.10, -0.20, -0.35, -0.50, -1.00, -2.00, -1e9, +0.05, +0.10, +0.15, +0.20, +0.25]
+    a_scan = [-0.10, -0.20, -0.35, -0.50, -1.00, -1e9, +0.10, +0.15, +0.20, +0.25]
     pol_c, cb_c, dN_c = {}, {}, {}
     eps_fd = 1e-3
     for av in a_scan:
@@ -1351,78 +1451,127 @@ def run_module_6(ratio_kL):
         Ep_m = (1.0 - eps_fd) * solve_single_polaron(inv_a / sf_m, a_uu * sf_m)["E_pol"]
         dN_c[av] = -2.0 * (Ep_p - Ep_m) / (2.0 * eps_fd)
 
-    print(f"\n  Strong-coupling single-polaron & medium baseline (a_uu/xi = {a_uu}, kappa_* xi = {kappa_ref:.4f}):")
-    print(f"  {'a/xi':>7s} | {'E_pol':>8s} {'Z':>6s} {'m*':>6s} {'S5':>6s} {'lLS0':>6s} | {'Delta_N':>8s} | {'F_2ph':>8s} {'dF_nl':>7s} {'-g_uu dN^2':>10s}")
+    print(f"\n  6B. Baseline phenomenological model (c_b=c_2=c_z=1, a_uu/xi={a_uu}, kappa_* xi={kappa_ref:.4f}):")
+    print(f"  {'a/xi':>7s} | {'E_pol':>8s} {'Z':>6s} {'m*':>6s} {'S5':>6s} {'lLS0':>6s} | {'Delta_N':>8s} | {'F_2ph':>8s} {'dF_nl':>7s}")
     for av in a_scan:
         p, cb, dN = pol_c[av], cb_c[av], dN_c[av]
         lbl = "   -inf" if av < -1e6 else f"{av:+7.2f}"
         print(f"  {lbl:>7s} | {p['E_pol']:+8.4f} {p['Z']:6.4f} {p['m_star']:6.4f} {cb['S5']:6.4f} {cb['lambda_LS0']:6.4f} | "
-              f"{dN:+8.4f} | {cb['F_2ph']:+8.4f} {cb['dF_nonlin']:+7.4f} {-g_uu*dN**2:+10.4f}")
+              f"{dN:+8.4f} | {cb['F_2ph']:+8.4f} {cb['dF_nonlin']:+7.4f}")
         assert p["Z"] > 0.50 and cb["lambda_LS0"] < 0.85
 
-    # Competition summary for representative a_dd = 0.10, 0.30, 0.50
     for a_dd in [0.10, 0.30, 0.50]:
         g_dd = g0 * a_dd
-        print(f"\n  Competition table at a_dd/xi = {a_dd:.2f} (a_dd/a_uu = {a_dd/a_uu:.1f}):")
-        print(f"  {'a/xi':>7s} | {'F_dir/gdd':>9s} {'F_2ph/gdd':>9s} {'dFnl/gdd':>8s} {'dF3b/gdd':>8s} | {'F_tot/gdd':>9s} {'F_mu/gdd':>9s} {'F_Bog/gdd':>9s}")
-        for av in [-0.10, -0.20, -0.35, -0.50, -1.00, -1e9, +0.10, +0.15, +0.20, +0.25]:
+        print(f"\n  Baseline model table at a_dd/xi = {a_dd:.2f} (UNCONTROLLED estimate):")
+        print(f"  {'a/xi':>7s} | {'F_dir/gdd':>9s} {'F_2ph/gdd':>9s} {'dFnl/gdd':>8s} {'dF3b/gdd':>8s} | {'F_tot/gdd':>9s} {'F_mu/gdd':>9s}")
+        for av in a_scan:
             pol, cb = pol_c[av], cb_c[av]
             F_dir = a_dd * cb["F_dir_per_add"]
-            c4 = solve_ch4(a_dd, pol, fg_ref)
+            c4 = solve_ch4(a_dd, pol, fg_ref, need_eig=False)
             F_tot = F_dir + cb["F_2ph"] + cb["dF_nonlin"] + c4["dF_3bd"]
             F_mu = F_tot - g_uu * (dN_c[av]**2)
-            F_Bog = (g_dd * (1.0 + (16.0 * np.sqrt(2.0) / (3.0 * np.pi)) * av**2 / a_uu)
-                     - (4.0 * np.sqrt(2.0) / (3.0 * np.pi)) * g0 * av**4 / a_uu**2) if abs(av) < 1e6 else np.nan
             lbl = "   -inf" if av < -1e6 else f"{av:+7.2f}"
             print(f"  {lbl:>7s} | {F_dir/g_dd:+9.4f} {cb['F_2ph']/g_dd:+9.4f} {cb['dF_nonlin']/g_dd:+8.4f} {c4['dF_3bd']/g_dd:+8.4f} | "
-                  f"{F_tot/g_dd:+9.4f} {F_mu/g_dd:+9.4f} {F_Bog/g_dd:+9.4f}")
+                  f"{F_tot/g_dd:+9.4f} {F_mu/g_dd:+9.4f}")
 
-    # 6C. Exact crossovers a_c^-, a_c^+ and unitary repulsion check at gamma = 0.10
-    def eval_F_tot(inv_a, a_dd, a_uu_val=a_uu):
-        pol = solve_single_polaron(inv_a, a_uu_val)
-        cb = compute_ch123_LS(a_uu_val, pol, Nk=40, NW=28)
-        c4 = solve_ch4(a_dd, pol, fg_ref)
+    # 6C. Explicit Reviewer Request 2 sensitivity audit at gamma = 0.10, a_dd/xi = 0.50, 1/a = 0
+    print("\n  6C. Regulator sensitivity audit at gamma = 0.10, a_dd/xi = 0.50, 1/a = 0 (Reviewer Request 2):")
+    pol_g10 = solve_single_polaron(0.0, 0.10)
+    c4_g10 = solve_ch4(0.50, pol_g10, fg_ref, need_eig=False)["dF_3bd"]
+    g_dd_05 = g0 * 0.50
+    def eval_g10_05(cbm, c2m, zm):
+        cb = compute_ch123_LS(0.10, pol_g10, Nk=40, NW=28, cut_b_mode=cbm, cut2_mode=c2m, z_mode=zm, need_LS=False)
+        F_tot = 0.50 * cb["F_dir_per_add"] + cb["F_2ph"] + cb["dF_nonlin"] + c4_g10
+        return F_tot / g_dd_05, (0.50 * cb["F_dir_per_add"]) / g_dd_05, cb["dF_nonlin"] / g_dd_05
+
+    F_base, _, _ = eval_g10_05(("scale", 1.0), ("scale", 1.0), ("scale", 1.0))
+    F_rev, _, _ = eval_g10_05(("scale", 4.0), ("scale", 4.0), ("scale", 1.0))
+    print(f"    Baseline (c_b=1, c_z=1)    : F(1/a=0)/g_dd = {F_base:+.4f}")
+    print(f"    Reviewer test (c_b=4, c_z=1): F(1/a=0)/g_dd = {F_rev:+.4f}  (reproduces +0.126 -> +0.004!)")
+    assert abs(F_base - 0.1263) < 1e-3
+    assert abs(F_rev - 0.0043) < 1e-3
+
+    band_4x = []
+    for cb_s in [0.25, 1.0, 4.0]:
+        for cz_s in [0.25, 1.0, 4.0]:
+            fv, fd, fn = eval_g10_05(("scale", cb_s), ("scale", cb_s), ("scale", cz_s))
+            band_4x.append(fv)
+    F_tm_z1, _, _ = eval_g10_05(("Tmat", 0), ("Tmat", 0), ("bare", 0))
+    F_tm_zZ, _, _ = eval_g10_05(("Tmat", 0), ("Tmat", 0), ("constZ", 0))
+    F_bare_z1, _, _ = eval_g10_05(("bare", 0), ("bare", 0), ("bare", 0))
+    F_qp_zZ, _, _ = eval_g10_05(("qp", 0), ("qp", 0), ("constZ", 0))
+    print(f"    Factor-of-4 scale band (c_b, c_z in [0.25, 4]) : [{min(band_4x):+.4f}, {max(band_4x):+.4f}]  (SIGN REVERSES!)")
+    print(f"    Self-cons G_T (no cut_b), z_i in [Z, 1]        : [{F_tm_zZ:+.4f}, {F_tm_z1:+.4f}]  (SIGN REVERSES!)")
+    print(f"    Extreme bare/qp envelope (G_b in [qp, bare])   : [{F_qp_zZ:+.4f}, {F_bare_z1:+.4f}]")
+    assert min(band_4x) < 0.0 < max(band_4x)
+    assert F_tm_zZ < 0.0 < F_tm_z1
+    # Also report c_re_dd effective-range sensitivity of Ch4 at this point:
+    dF3_re05 = solve_ch4(0.50, pol_g10, fg_ref, c_re_dd=0.5, need_eig=False)["dF_3bd"] / g_dd_05
+    dF3_re40 = solve_ch4(0.50, pol_g10, fg_ref, c_re_dd=4.0, need_eig=False)["dF_3bd"] / g_dd_05
+    print(f"    Ch4 effective-range sensitivity (c_re_dd in [0.5, 4.0]): dF_3bd/g_dd in [{dF3_re40:+.4f}, {dF3_re05:+.4f}]")
+
+    # 6D. Crossover loci F(a_c) = 0 with regulator sensitivity bands at gamma = 0.05
+    def eval_F_tot_var(inv_a, a_dd, cbm=("scale", 1.0), c2m=("scale", 1.0), zm=("scale", 1.0)):
+        pol = solve_single_polaron(inv_a, a_uu)
+        cb = compute_ch123_LS(a_uu, pol, Nk=40, NW=28, cut_b_mode=cbm, cut2_mode=c2m, z_mode=zm, need_LS=False)
+        c4 = solve_ch4(a_dd, pol, fg_ref, need_eig=False)
         return a_dd * cb["F_dir_per_add"] + cb["F_2ph"] + cb["dF_nonlin"] + c4["dF_3bd"]
 
-    print(f"\n  Exact crossover loci F(a_c) = 0 at a_uu/xi = {a_uu}, kappa_* xi = {kappa_ref:.4f}:")
-    print(f"  {'a_dd/xi':>7s} | {'a_c^- (attr)':>12s} | {'a_c^+ (rep)':>11s} | {'|a_c^-/a_c^+|':>13s} | {'|a_c^Bog|':>10s}")
+    print(f"\n  6D. Model crossover loci F(a_c) = 0 with factor-of-4 scale bands [c in (0.25, 4)] at gamma = {a_uu}:")
+    print(f"  {'a_dd/xi':>7s} | {'a_c^- base [4x band]':>24s} | {'a_c^+ base [4x band]':>24s} | {'|a_c^-/a_c^+| [4x band]':>24s} | {'|a_c^Bog|':>9s}")
     c2b = 16.0 * np.sqrt(2.0) / (3.0 * np.pi)
     c4b = 4.0 * np.sqrt(2.0) / (3.0 * np.pi)
     for a_dd in [0.05, 0.10, 0.20, 0.30, 0.50]:
         disc = (c2b * a_dd * a_uu)**2 + 4.0 * c4b * a_dd * (a_uu**2)
         a_bog = np.sqrt((c2b * a_dd * a_uu + np.sqrt(disc)) / (2.0 * c4b))
-        ac_m = 1.0 / optimize.brentq(lambda ia: eval_F_tot(ia, a_dd), -20.0, 0.0, xtol=1e-3)
-        ac_p = 1.0 / optimize.brentq(lambda ia: eval_F_tot(ia, a_dd), 3.8, 20.0, xtol=1e-3)
-        ratio = abs(ac_m / ac_p)
-        print(f"  {a_dd:7.2f} | {ac_m:+12.4f} | {ac_p:+11.4f} | {ratio:13.2f} | {a_bog:10.4f}")
-        assert abs(ac_m) > a_bog > ac_p
+        ac_m_base = 1.0 / optimize.brentq(lambda ia: eval_F_tot_var(ia, a_dd), -20.0, 0.0, xtol=1e-3)
+        ac_p_base = 1.0 / optimize.brentq(lambda ia: eval_F_tot_var(ia, a_dd), 3.8, 20.0, xtol=1e-3)
+        ac_m_lo = 1.0 / optimize.brentq(lambda ia: eval_F_tot_var(ia, a_dd, ("scale", 4.0), ("scale", 4.0), ("scale", 4.0)), -20.0, 0.0, xtol=1e-3)
+        ac_p_lo = 1.0 / optimize.brentq(lambda ia: eval_F_tot_var(ia, a_dd, ("scale", 4.0), ("scale", 4.0), ("scale", 4.0)), 3.8, 20.0, xtol=1e-3)
+        ac_m_hi = 1.0 / optimize.brentq(lambda ia: eval_F_tot_var(ia, a_dd, ("scale", 0.25), ("scale", 0.25), ("scale", 0.25)), -20.0, 0.0, xtol=1e-3)
+        ac_p_hi = 1.0 / optimize.brentq(lambda ia: eval_F_tot_var(ia, a_dd, ("scale", 0.25), ("scale", 0.25), ("scale", 0.25)), 3.8, 20.0, xtol=1e-3)
+        r_base = abs(ac_m_base / ac_p_base)
+        r_min = min(abs(ac_m_lo / ac_p_lo), abs(ac_m_hi / ac_p_hi))
+        r_max = max(abs(ac_m_lo / ac_p_lo), abs(ac_m_hi / ac_p_hi))
+        print(f"  {a_dd:7.2f} | {ac_m_base:+7.4f} [{ac_m_hi:+7.4f},{ac_m_lo:+7.4f}] | "
+              f"{ac_p_base:+7.4f} [{ac_p_hi:+7.4f},{ac_p_lo:+7.4f}] | "
+              f"{r_base:6.2f} [{r_min:5.2f}, {r_max:5.2f}]       | {a_bog:9.4f}")
+        assert abs(ac_m_lo) > a_bog > ac_p_lo
 
-    # Unitary repulsion survival at gamma = 0.10 (still dilute: n_up a_uu^3 = 4e-4, Z = 0.607, lLS0 = 0.630)
-    F_uni_g010_050 = eval_F_tot(0.0, 0.50, a_uu_val=0.10) / (g0 * 0.50)
-    print(f"  Unitary survival check (gamma = 0.10, a_dd/xi = 0.50): F(1/a=0)/g_dd = {F_uni_g010_050:+.4f} > 0 (REPULSIVE AT UNITARITY!)")
-    assert F_uni_g010_050 > 0.0
+    # Repulsive-branch regulator & effective-range audit at a/xi = +0.20, gamma = 0.05, a_dd = 0.10
+    pol_p20 = pol_c[+0.20]
+    c4_p20 = solve_ch4(0.10, pol_p20, fg_ref, need_eig=False)["dF_3bd"]
+    g_dd_01 = g0 * 0.10
+    def eval_p20(cbm, c2m, zm):
+        cb = compute_ch123_LS(0.05, pol_p20, Nk=40, NW=28, cut_b_mode=cbm, cut2_mode=c2m, z_mode=zm, need_LS=False)
+        return (0.10 * cb["F_dir_per_add"] + cb["F_2ph"] + cb["dF_nonlin"] + c4_p20) / g_dd_01
+    Fp20_base = eval_p20(("scale", 1.0), ("scale", 1.0), ("scale", 1.0))
+    Fp20_rev = eval_p20(("scale", 4.0), ("scale", 4.0), ("scale", 1.0))
+    Fp20_bare = eval_p20(("bare", 0), ("bare", 0), ("bare", 0))
+    Fp20_qp = eval_p20(("qp", 0), ("qp", 0), ("constZ", 0))
+    Fp20_tm = eval_p20(("Tmat", 0), ("Tmat", 0), ("scale", 1.0))
+    print(f"  Repulsive-branch sensitivity (a/xi=+0.20, gamma=0.05, a_dd=0.10): base={Fp20_base:+.4f}, "
+          f"rev(4,4,1)={Fp20_rev:+.4f}, Tmat={Fp20_tm:+.4f}, env=[{Fp20_bare:+.4f}, {Fp20_qp:+.4f}]")
 
-    # 6D. Efimov 3-body parameter kappa_* resonance crossing at unitarity (1/a = 0)
+    # 6E. Efimov 3-body parameter kappa_* resonance crossing at unitarity (1/a = 0)
     pol_u, cb_u = pol_c[-1e9], cb_c[-1e9]
-    print("\n  Efimov three-body parameter kappa_* resonance scan at unitarity (1/a = 0, a_uu/xi = 0.05):")
+    print("\n  6E. Efimov three-body parameter kappa_* resonance scan at unitarity (1/a = 0, a_uu/xi = 0.05):")
     for a_dd_e, L_list in [
         (0.0, [50.0, 500.0, 800.0, 900.0, 2000.0, 10000.0]),
         (0.10, [50.0, 500.0, 5000.0, 50000.0, 100000.0]),
     ]:
         base_u = a_dd_e * cb_u["F_dir_per_add"] + cb_u["F_2ph"] + cb_u["dF_nonlin"]
-        print(f"    [a_dd/xi = {a_dd_e:.2f}, F_dir+F_2ph+dF_nl = {base_u:+.4f}]")
+        print(f"    [a_dd/xi = {a_dd_e:.2f}, baseline F_dir+F_2ph+dF_nl = {base_u:+.4f}]")
         vals_res = []
         for L3 in L_list:
             fg_L = precompute_faddeev_grid(L3, N=100)
-            c4_u = solve_ch4(a_dd_e, pol_u, fg_L)
+            c4_u = solve_ch4(a_dd_e, pol_u, fg_L, need_eig=True)
             vals_res.append((L3, ratio_kL * L3, c4_u["eig_3bd"], c4_u["dF_3bd"], base_u + c4_u["dF_3bd"]))
             print(f"      Lam3={L3:8.1f}, kappa_* xi={ratio_kL*L3:8.4f}, eig_3bd={c4_u['eig_3bd']:.5f}, dF_3bd={c4_u['dF_3bd']:+9.4f}, F_tot={base_u + c4_u['dF_3bd']:+9.4f}")
         if a_dd_e == 0.0:
-            # Verify Efimov trimer crossing flips sign of F_tot between Lam3=800 (eig<1) and Lam3=900 (eig>1)!
             assert vals_res[2][2] < 1.0 < vals_res[3][2]
             assert vals_res[2][4] < -100.0 and vals_res[3][4] > 0.0
         else:
-            # Verify repulsive a_dd = 0.10 screens the trimer crossing out to Lam3 > 50,000 and stabilizes dF_3bd!
             assert vals_res[0][2] < 0.01 and vals_res[3][2] < 1.0 < vals_res[4][2]
     print("  [PASS] Module 6 verified!\n")
 

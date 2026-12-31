@@ -25,7 +25,8 @@ L0 = (np.pi**2 / 3.0) * (KB / E_CHG)**2   # Lorenz number = 2.44300455e-8 W Ohm 
 RK = H / E_CHG**2                         # von Klitzing constant = 25812.80745 Ohm
 
 # Copper nanocalorimeter material constants
-# (Karimi et al., Nat. Commun. 11, 367 (2020); Wang et al., PRB 101, 144505 (2020))
+# (Karimi et al., Nat. Commun. 11, 367 (2020), arXiv:1904.05041;
+#  Wang et al., arXiv:1910.09448 (2020))
 GAMMA_CU = 98.0                   # Sommerfeld constant [J m^-3 K^-2]
 SIGMA_CU = 2.0e9                  # Electron-phonon constant [W m^-3 K^-5]
 VOL_CU = 1.0e-21                  # Island volume [m^3] (Karimi et al. 2020)
@@ -71,7 +72,7 @@ def verify_module_1():
     print("MODULE 1: Tunneling Noise, Operator Decomposition, AP vs Luttinger Response")
     print("=" * 78)
 
-    # 1a. Exact 4D Fock-space check of Averin-Pekola Eq. (22) contraction identity
+    # 1a. Exact 4D Fock-space check of Averin-Pekola (2010) Eq. (18) contraction identity
     for ek, ep, T in [(0.7, 1.3, 1.0), (-0.4, 1.9, 0.8), (2.1, -1.5, 1.2)]:
         fk, fp = fermi(ek, T), fermi(ep, T)
         p = np.array([(1 - fk) * (1 - fp), fk * (1 - fp), (1 - fk) * fp, fk * fp])
@@ -95,10 +96,11 @@ def verify_module_1():
         val_trace = np.trace(np.diag(p) @ (Jt @ HT @ Q - Q @ HT @ Jt))
         val_exact = 0.5j * (ek + ep) * rhs * (np.exp(1j * (ek - ep) * t) + np.exp(1j * (ep - ek) * t))
         assert abs(val_trace - val_exact) < 1e-14
-    print("  [PASS] 4D Fock-space identity for Averin-Pekola Eq. (22) verified (< 1e-14).")
+    print("  [PASS] 4D Fock-space identity for Averin-Pekola Eq. (18) verified (< 1e-14).")
 
     # 1b. Continuum verification (units: hbar = kB = e = G_T = T = 1; G_0 = pi^2 / 3)
     G0 = np.pi**2 / 3.0
+    SJ_0 = 2.0 * G0  # S_J(0) = 2 k_B T^2 G_th(0)
     print(f"\n  {'w/T':>6} | {'Re G_AP/G0':>11} | {'Re G_Lut/G0':>11} | {'SJ(+w)/SJ(-w)':>14} | {'exp(w/T)':>14} | {'SJ_R/SJ_FDT':>11} | {'S_RL/SJ_FDT':>11}")
     print("  " + "-" * 94)
     for w in [0.5, 1.0, 2.0, np.sqrt(2.0) * np.pi, 2.0 * np.pi, 10.0]:
@@ -139,6 +141,8 @@ def verify_module_1():
 
         assert abs(SJ_p - SJ_p_ana) / SJ_p_ana < 1e-11
         assert abs(SJ_m - SJ_m_ana) / SJ_m_ana < 1e-11
+        assert abs(SJ_p / SJ_0 - (1.0 + (w / (2 * np.pi))**2) * w / (1.0 - np.exp(-w))) < 1e-11
+        assert abs(SJ_m / SJ_0 - (1.0 + (w / (2 * np.pi))**2) * w / (np.exp(w) - 1.0)) < 1e-11
         assert abs(SJ_p / SJ_m - np.exp(w)) / np.exp(w) < 1e-11
         assert abs(G_lut / G0 - (1.0 + (w / (2 * np.pi))**2)) < 1e-11
         assert abs(SJR_p - (SJ_p + SHT2_p)) / SJR_p < 1e-11
@@ -246,16 +250,57 @@ def verify_module_3():
     print("MODULE 3: Passive Emission Bound & Resonator/Filter Bandwidth Bounds")
     print("=" * 78)
 
-    # 3a. Universal passive emission excess bound
+    # Normalized spectra S_J(+-E/hbar) / S_J(0) with S_J(0) = 2 k_B T^2 G_th(0):
+    # S_J^em(E)/S_J(0)  = [E / (e^E - 1)] [1 + (E / 2pi)^2]  -> 1 as E -> 0+
+    # S_J^abs(E)/S_J(0) = [E / (1 - e^-E)] [1 + (E / 2pi)^2] -> 1 as E -> 0+
+    def SJ_em_n(E):
+        if E < 1e-8:
+            return 1.0
+        if E > 500.0:
+            return 0.0
+        return (1.0 + (E / (2.0 * np.pi))**2) * E / (np.exp(E) - 1.0)
+
+    def SJ_fdt_em_n(E):
+        if E < 1e-8:
+            return 1.0
+        if E > 500.0:
+            return 0.0
+        return E / (np.exp(E) - 1.0)
+
+    def SJ_abs_n(E):
+        if E < 1e-8:
+            return 1.0
+        return (1.0 + (E / (2.0 * np.pi))**2) * E / (1.0 - np.exp(-E))
+
+    # Cross-check normalization directly against Sec. 1 continuum integral & S_J(0) = 2*G0
+    G0 = np.pi**2 / 3.0
+    SJ_0 = 2.0 * G0
+    for w_chk in [1.0, 2.821439372122, 2.0 * np.pi]:
+        lim = 40.0 + w_chk
+        SJ_m_int, _ = integrate.quad(
+            lambda ek: 2.0 * (ek - 0.5 * w_chk)**2 * fermi(ek, 1.0) * one_minus_fermi(ek - w_chk, 1.0),
+            -lim, lim, points=[0.0, w_chk], epsabs=1e-15, epsrel=1e-12, limit=300
+        )
+        SJ_p_int, _ = integrate.quad(
+            lambda ek: 2.0 * (ek + 0.5 * w_chk)**2 * fermi(ek, 1.0) * one_minus_fermi(ek + w_chk, 1.0),
+            -lim, lim, points=[-w_chk, 0.0], epsabs=1e-15, epsrel=1e-12, limit=300
+        )
+        assert abs(SJ_m_int / SJ_0 - SJ_em_n(w_chk)) < 1e-11
+        assert abs(SJ_p_int / SJ_0 - SJ_abs_n(w_chk)) < 1e-11
+
+    # 3a. Universal passive emission excess bound:
+    # S_J^(em,exc)(x) / S_J(0) = [S_J^em(x) - S_J^(em,FDT)(x)] / S_J(0) = x^3 / [4 pi^2 (e^x - 1)]
     x_star = brentq(lambda x: 3.0 * (1.0 - np.exp(-x)) - x, 2.0, 4.0, xtol=1e-14)
-    peak_em_exc = x_star**3 / (8.0 * np.pi**2 * (np.exp(x_star) - 1.0))
-    peak_em_exc_alg = x_star**2 * (3.0 - x_star) / (8.0 * np.pi**2)
-    d_peak = (3.0 * x_star**2 * (np.exp(x_star) - 1.0) - x_star**3 * np.exp(x_star)) / (8.0 * np.pi**2 * (np.exp(x_star) - 1.0)**2)
+    peak_em_exc = x_star**3 / (4.0 * np.pi**2 * (np.exp(x_star) - 1.0))
+    peak_em_exc_alg = x_star**2 * (3.0 - x_star) / (4.0 * np.pi**2)
+    peak_em_exc_diff = SJ_em_n(x_star) - SJ_fdt_em_n(x_star)
+    d_peak = (3.0 * x_star**2 * (np.exp(x_star) - 1.0) - x_star**3 * np.exp(x_star)) / (4.0 * np.pi**2 * (np.exp(x_star) - 1.0)**2)
     assert abs(d_peak) < 1e-13
     assert abs(peak_em_exc - peak_em_exc_alg) < 1e-14
+    assert abs(peak_em_exc - peak_em_exc_diff) < 1e-14
     assert abs(x_star - 2.821439372122) < 1e-10
-    assert abs(peak_em_exc - 0.0180026906) < 1e-8
-    print(f"  Passive emission bound: x* = {x_star:.6f}, max[S_J^(em,exc)/S_J(0)] = {peak_em_exc:.8f} ({peak_em_exc*100:.4f}%).")
+    assert abs(peak_em_exc - 0.0360053812) < 1e-8
+    print(f"  Passive emission bound: x* = {x_star:.6f}, max[S_J^(em,exc)/S_J(0)] = {peak_em_exc:.8f} ({peak_em_exc*100:.4f}%), at rho=0.25: {0.25*peak_em_exc*100:.4f}%.")
 
     def P1_RLC_raw(E, x, Q):
         kappa = x / Q
@@ -268,38 +313,34 @@ def verify_module_3():
     def P1_RLC(E, x, Q):
         return P1_RLC_raw(E, x, Q) / P1_RLC_norm(Q)
 
-    def SJ_em_n(E):
-        if E < 1e-8: return 0.5
-        if E > 500.0: return 0.0
-        return 0.5 * (1.0 + (E / (2 * np.pi))**2) * E / (np.exp(E) - 1.0)
-
-    def SJ_fdt_em_n(E):
-        if E < 1e-8: return 0.5
-        if E > 500.0: return 0.0
-        return 0.5 * E / (np.exp(E) - 1.0)
-
-    def SJ_abs_n(E):
-        if E < 1e-8: return 0.5
-        return 0.5 * (1.0 + (E / (2 * np.pi))**2) * E / (1.0 - np.exp(-E))
-
     for Q in [2.0, 10.0, 100.0]:
         num = quad_split(lambda E: P1_RLC_raw(E, 2.0 * np.pi, Q), 0.0, np.inf, 2.0 * np.pi)
         assert abs(num - P1_RLC_norm(Q)) < 1e-10
 
+    # 3b. Passive emission low-energy thermal leakage:
+    # For E << x, P_1(E) ~ (2 / (pi Q x^2)) E, so
+    # delta I_leak / S_J(0) = int_0^inf dE (2 E / (pi Q x^2)) [S_J^em(E)/S_J(0)] = 2 C_leak / (pi Q x^2)
     C_leak = 2.0 * zeta(3) + 6.0 * zeta(5) / (np.pi**2)
-    print(f"  Low-E leakage constant C_leak = 2*zeta(3) + 6*zeta(5)/pi^2 = {C_leak:.6f}")
+    leak_num, _ = integrate.quad(lambda E: E * SJ_em_n(E), 0.0, np.inf, epsabs=1e-13, epsrel=1e-13, limit=300)
+    assert abs(leak_num - C_leak) < 1e-12
+    print(f"  Low-E leakage constant C_leak = 2*zeta(3) + 6*zeta(5)/pi^2 = {C_leak:.6f} (delta I_leak/S_J(0) = 2*C_leak/(pi*Q*x^2))")
     print("\n  Passive RLC emission convolution (x = 2*pi, exact excess = 1.0000; x = 10, exact = 2.5330):")
     print(f"  {'x':>6} | {'Q':>6} | {'Conv/Delta':>11} | {'Apparent Excess':>15} | {'Q_min(10% leak)':>15}")
     print("  " + "-" * 65)
     for x in [2.0 * np.pi, 10.0]:
         d_ap = SJ_em_n(x)
-        q_min = 10.0 * C_leak / (np.pi * x**2 * d_ap)
+        # 10% leakage threshold: (2 C_leak / (pi Q x^2)) / (S_J^em(x)/S_J(0)) < 0.1
+        q_min = 20.0 * C_leak / (np.pi * x**2 * d_ap)
+        q_min_closed = 20.0 * C_leak * (np.exp(x) - 1.0) / (np.pi * x**3 * (1.0 + (x / (2.0 * np.pi))**2))
+        assert abs(q_min - q_min_closed) < 1e-12
         for Q in [5.0, 20.0, 100.0, 1000.0]:
             c_ap = quad_split(lambda E: P1_RLC(E, x, Q) * SJ_em_n(E), 0.0, max(50.0, 5 * x), x)
             c_fdt = quad_split(lambda E: P1_RLC(E, x, Q) * SJ_fdt_em_n(E), 0.0, max(50.0, 5 * x), x)
             print(f"  {x:6.2f} | {Q:6.1f} | {c_ap/d_ap:11.4f} | {c_ap/c_fdt - 1.0:15.4f} | {q_min:15.2f}")
 
     # 3c. Active absorption UV divergence (1-pole RLC) vs UV convergence (2-pole filtered)
+    # For E >> x, P_1(E) ~ 2 x^2 / (pi Q E^3) and S_J^abs(E)/S_J(0) ~ E^3 / (4 pi^2),
+    # so P_1(E) * S_J^abs(E)/S_J(0) ~ x^2 / (2 pi^3 Q)
     x = 2.0 * np.pi
     Q = 100.0
     peak = SJ_abs_n(x)
@@ -311,7 +352,9 @@ def verify_module_3():
     c2_vals = []
     for Lam in [20.0, 100.0, 1000.0, 10000.0]:
         c1 = quad_split(lambda E: P1_RLC(E, x, Q) * SJ_abs_n(E), 0.0, Lam, x)
-        asymp = peak + (x**2 / (4.0 * np.pi**3 * Q)) * Lam
+        asymp = peak + (x**2 / (2.0 * np.pi**3 * Q)) * Lam
+        asymp_ratio = 1.0 + (x * (1.0 - np.exp(-x)) / (2.0 * np.pi**3 * Q * (1.0 + (x / (2.0 * np.pi))**2))) * Lam
+        assert abs(asymp / peak - asymp_ratio) < 1e-12
         c2 = quad_split(lambda E: (P1_RLC(E, x, Q) / (1.0 + (E / E_filt)**2) / norm2) * SJ_abs_n(E), 0.0, Lam, x)
         c2_vals.append(c2 / peak)
         print(f"  {Lam:9.1f} | {c1/peak:16.4f} | {asymp/peak:15.4f} | {c2/peak:16.4f}")
@@ -370,9 +413,25 @@ def verify_module_4():
     SQ_bath = 0.5 * S_ep
     SJ_0 = 2.0 * KB * T_on**2 * G_th
 
+    # Verify non-equilibrium e-ph bath noise vs exact Pekola & Karimi (2018) Bose-Fermi integral
+    def ep_exact_coeff(Te, Tp):
+        be, bp = 1.0 / Te, 1.0 / Tp
+        def f_int(u):
+            eps = u / be
+            t1 = 1.0 / (1.0 - np.exp(-bp * eps)) / (np.exp(u) - 1.0)
+            t2 = 1.0 / (np.exp(bp * eps) - 1.0) / (1.0 - np.exp(-u))
+            return (eps**5) * (t1 + t2) / be
+        val, _ = integrate.quad(f_int, 1e-8, 50.0, limit=200)
+        return val / (24.0 * zeta(5))
+
+    ep_eq_ratio = ep_exact_coeff(T_on, T_on) / (10.0 * T_on**6)
+    ep_noneq_ratio = ep_exact_coeff(T_on, T_base) / (5.0 * (T_on**6 + T_base**6))
+    assert abs(ep_eq_ratio - 1.0) < 1e-10
+    assert 0.98 < ep_noneq_ratio < 1.0
+
     print(f"  Primary benchmark: Vol={VOL_CU:.1e} m^3, R_T={R_T/1e6:.1f} MOhm, C_J={C_J*1e15:.4f} fF, V_ac={V_ac*1e6:.1f} uV, P_isl={P_isl*1e18:.2f} aW")
     print(f"  T_base={T_base*1e3:.1f} mK -> T_on={T_on*1e3:.2f} mK | G_ep={G_ep:.3e}, 2*G_th={2*G_th:.3e} W/K")
-    print(f"  Thermal corners: f_+={f_plus/1e3:.2f} kHz, f_-={f_minus/1e3:.2f} kHz | C_e/kB={C_e/KB:.1f}")
+    print(f"  Thermal corners: f_+={f_plus/1e3:.2f} kHz, f_-={f_minus/1e3:.2f} kHz | C_e/kB={C_e/KB:.1f} | e-ph exact/GK={ep_noneq_ratio:.4f}")
 
     # Physical validity & dielectric-loss checks at f0 = 18 GHz:
     w_18 = 2.0 * np.pi * 18.0e9
@@ -388,7 +447,7 @@ def verify_module_4():
     assert D_avg < 1e-6
     print(f"  Validity checks (18 GHz): nontherm={nontherm:.2e}, tau_diff={tau_diff*1e9:.2f} ns, P_diel/P_tot={diel_ratio*100:.2f}%, <D>={D_avg:.2e} [PASS]")
 
-    # 4a. Constant-V_ac (constant-T_on = 115.54 mK) frequency sweep table
+    # 4a. Constant-V_ac (constant-T_on = 115.51 mK) frequency sweep table
     print(f"\n  Constant-T_on ({T_on*1e3:.2f} mK) frequency sweep table (R_T = 2.0 MOhm, V_ac = 18 uV):")
     print(f"  {'f0(GHz)':>7} | {'x=hw/kT':>7} | {'alpha':>6} | {'dSJ_FDT/SJ0':>11} | {'dSJ_AP/SJ0':>11} | {'dSJ_exc/SJ0':>11} | {'S_HT2/SJ0':>10} | {'rt(STm_AP)':>11}")
     print("  " + "-" * 94)

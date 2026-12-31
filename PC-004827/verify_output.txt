@@ -1,33 +1,38 @@
 ==============================================================================
-PART 1: MULTI-SITE 3D GMR TOPOLOGY, BOUNDS, SHEAR-CROSSING & ENERGETICS
+PART 1: MULTI-SITE 3D GMR TOPOLOGY, CONTOUR TREE, SHEAR & ENERGETICS
 ==============================================================================
-[1A] Wyper & Hesse (2015) 3-site benchmark:
-     Analytic exact: Phi_net = 0.035449, Phi_tot = 0.047222 (WH15: 0.03545, 0.04711)
-     2D merge-tree:  Phi_net = 0.035449, Phi_tot = 0.047195, peaks = 3
+[1A] Wyper & Hesse (2015) Eq. (21) benchmarks (3-site + mixed-sign/minima):
+     WH15 3-site exact:   Phi_net = 0.035449, Phi_tot = 0.047222 (WH15: 0.03545, 0.04711)
+     Full contour tree:   Phi_net = 0.035449, Phi_tot = 0.047195, max=3, int_min=0
+     Dipole (+2,-1.5):    Phi_net = 2.0000 (th 2.0), Phi_tot = 3.5000 (th 3.5)
+     WH15 Fig.5/7 analog: Phi_net = 1.3713, Phi_tot(8,4) = 3.0099, (6,6) = 3.0099, Eq.(21) = 3.0099
+     2pos+2neg disjoint:  Phi_net = 3.0000 (th 3.0), Phi_tot = 8.0000 (th 8.0)
 
 [1B] Exact 2-site Gaussian overlap pitchfork bifurcation (d_c = sqrt(2)*l = 1.4142*l):
-     d/l=0.000: analytic(net=2.0000, tot=2.0000, M=1.000) | grid(net=2.0000, tot=2.0000, pks=1)
-     d/l=0.500: analytic(net=1.8788, tot=1.8788, M=1.000) | grid(net=1.8788, tot=1.8788, pks=1)
-     d/l=1.000: analytic(net=1.5576, tot=1.5576, M=1.000) | grid(net=1.5576, tot=1.5576, pks=1)
-     d/l=1.414: analytic(net=1.2131, tot=1.2131, M=1.000) | grid(net=1.2131, tot=1.2131, pks=1)
-     d/l=1.800: analytic(net=1.0457, tot=1.2016, M=1.149) | grid(net=1.0456, tot=1.2015, pks=2)
-     d/l=2.500: analytic(net=1.0020, tot=1.5847, M=1.582) | grid(net=1.0019, tot=1.5846, pks=2)
-     d/l=4.000: analytic(net=1.0000, tot=1.9634, M=1.963) | grid(net=1.0000, tot=1.9634, pks=2)
+     d/l=0.000: analytic(net=2.0000, tot=2.0000, M=1.000) | contour-tree(net=2.0000, tot=2.0000, max=1, int_min=0)
+     d/l=0.500: analytic(net=1.8788, tot=1.8788, M=1.000) | contour-tree(net=1.8788, tot=1.8788, max=1, int_min=0)
+     d/l=1.000: analytic(net=1.5576, tot=1.5576, M=1.000) | contour-tree(net=1.5576, tot=1.5576, max=1, int_min=0)
+     d/l=1.414: analytic(net=1.2131, tot=1.2131, M=1.000) | contour-tree(net=1.2131, tot=1.2131, max=1, int_min=0)
+     d/l=1.800: analytic(net=1.0457, tot=1.2016, M=1.149) | contour-tree(net=1.0456, tot=1.2015, max=2, int_min=0)
+     d/l=2.500: analytic(net=1.0020, tot=1.5847, M=1.582) | contour-tree(net=1.0019, tot=1.5846, max=2, int_min=0)
+     d/l=4.000: analytic(net=1.0000, tot=1.9634, M=1.963) | contour-tree(net=1.0000, tot=1.9634, max=2, int_min=0)
 
-[1C] 200 random unsheared 2D positive Gaussian clouds (aspect ratio <= 2.25):
-     max(Phi_tot / sum phi_k) = 0.99719 (<= 1.0),  min(Phi_net / max phi_k) = 0.97067
+[1C] Random 2D positive Gaussian clouds (full contour tree including interior minima):
+     200 compact clouds (AR <= 2.25, seed 42): max(Phi_tot/sum phi_k) = 0.99719 (maxima-only: 0.99719), min(Phi_net/max phi_k) = 0.97067
+       trials with interior minima: 100/200 (max minima share: 4.08%), super-additive trials: 0/200
+     50 elongated ribbon clouds (AR ~ 9, N=6..8, seed 123): 17/50 super-additive, max(Phi_tot/sum phi_k) = 1.3351, max minima share = 31.4%
 
-[1D] Theorem 1.1 (Crossing-Lattice Super-Additivity: N=2M sites -> Phi_tot = M^2 + 1):
-     M=2 (N=4, sum phi_k=4): Phi_net=1.967 (th: 2.000), Phi_tot=4.883 (th: 5.000), peaks=4 (th: 4)
-     M=3 (N=6, sum phi_k=6): Phi_net=2.000 (th: 2.000), Phi_tot=9.822 (th: 10.000), peaks=9 (th: 9)
-     M=4 (N=8, sum phi_k=8): Phi_net=1.999 (th: 2.000), Phi_tot=16.752 (th: 17.000), peaks=16 (th: 16)
+[1D] Theorem 1.1 (M x M Crossing-Ribbon Lattice, N=2M -> Phi_tot = (2M^2 - 2M + 2) phi_0):
+     M=2 (N=4): net=1.967 (th 2), sup=4.883 (th 5), sub=0.995 (th 1), tot=5.878 [6,6: 5.878] (th 6), M_rec=2.988 (th 3), max=4 (4), int_min=1 (1)
+     M=3 (N=6): net=2.000 (th 2), sup=9.822 (th 10), sub=3.982 (th 4), tot=13.804 [6,6: 13.804] (th 14), M_rec=6.902 (th 7), max=9 (9), int_min=4 (4)
+     M=4 (N=8): net=1.999 (th 2), sup=16.752 (th 17), sub=8.961 (th 9), tot=25.713 [6,6: 25.713] (th 26), M_rec=12.863 (th 13), max=16 (16), int_min=9 (9)
 
-[1E] Grid-converged 3D sheared Harris-sheet field-line integration (N=8 sites):
-     b_g=0.50: Phi_net/phi_0=2.000, Phi_tot/phi_0=8.870 (121^2: 8.845), M=tot/net=4.435, peaks=16
-     b_g=0.75: Phi_net/phi_0=2.000, Phi_tot/phi_0=7.754 (121^2: 7.752), M=tot/net=3.877, peaks=14
-     b_g=1.00: Phi_net/phi_0=2.000, Phi_tot/phi_0=7.060 (121^2: 7.042), M=tot/net=3.530, peaks=10
-     b_g=2.00: Phi_net/phi_0=2.000, Phi_tot/phi_0=7.397 (121^2: 7.397), M=tot/net=3.698, peaks= 4
-     b_g=5.00: Phi_net/phi_0=2.000, Phi_tot/phi_0=7.986 (121^2: 7.986), M=tot/net=3.993, peaks= 4
+[1E] 3D Sheared Harris Sheet (N=8 sites): Exact Morse-Smale Eq. (21) vs Full Contour Tree:
+     b_g=0.50: exact Morse(net=2.000, sup=8.921, sub=4.679, TOT=13.600, M=6.800) | grid(241^2=13.555, 481x241=13.560) | crit=(16 max, 13 min, 15 join, 13 split)
+     b_g=0.75: exact Morse(net=2.000, sup=7.749, sub=3.362, TOT=11.111, M=5.555) | grid(241^2=11.118, 481x241=11.114) | crit=(14 max, 11 min, 13 join, 11 split)
+     b_g=1.00: exact Morse(net=2.000, sup=7.061, sub=2.352, TOT=9.413, M=4.707) | grid(241^2=9.414, 481x241=9.410) | crit=(10 max, 11 min, 9 join, 11 split)
+     b_g=2.00: exact Morse(net=2.000, sup=7.397, sub=0.602, TOT=7.999, M=3.999) | grid(241^2=7.999, 481x241=7.999) | crit=(4 max, 3 min, 3 join, 3 split)
+     b_g=5.00: exact Morse(net=2.000, sup=7.986, sub=0.013, TOT=7.999, M=3.999) | grid(241^2=7.999, 481x241=7.999) | crit=(4 max, 3 min, 3 join, 3 split)
 
 [1F] Energy conversion & Poynting-flux audit:
      Beresnyak (2017): w_d * V_rec = 0.40 * 0.0155 = 0.0062 rho V_A^3 (reported: 0.006)
@@ -84,36 +89,55 @@ PART 2: EXTERNAL TURBULENCE — UNIFIED DISPERSION & M_A^2 vs M_A^1 RESOLUTION
       1.0e+08 |   1.119   1.263   1.836   2.051   2.106
       1.0e+10 |   1.020   1.157   1.734   1.951   2.016
 
-[2F] Exact LV99 recovery threshold S_crit(M_A) where alpha >= 1.80 at b_g=1.0, ell_c=0.05:
-     M_A=0.03: S_crit = 1.79e+08,  S_crit * ell_c * M_A^4 = 7.25
-     M_A=0.05: S_crit = 2.33e+07,  S_crit * ell_c * M_A^4 = 7.27
-     M_A=0.10: S_crit = 1.47e+06,  S_crit * ell_c * M_A^4 = 7.36
-     M_A=0.20: S_crit = 9.73e+04,  S_crit * ell_c * M_A^4 = 7.79
-     M_A=0.30: S_crit = 2.14e+04,  S_crit * ell_c * M_A^4 = 8.66
+[2F] LV99 recovery threshold S_crit(M_A) where alpha >= 1.80 at b_g=1.0, ell_c=0.05:
+     [Canonical (c_D=0.95, C_eps=0.50)]
+       M_A=0.03: S_crit = 1.79e+08,  P_LV,crit = S_crit * ell_c * M_A^4 = 7.25
+       M_A=0.05: S_crit = 2.33e+07,  P_LV,crit = S_crit * ell_c * M_A^4 = 7.27
+       M_A=0.10: S_crit = 1.47e+06,  P_LV,crit = S_crit * ell_c * M_A^4 = 7.36
+       M_A=0.20: S_crit = 9.73e+04,  P_LV,crit = S_crit * ell_c * M_A^4 = 7.79
+       M_A=0.30: S_crit = 2.14e+04,  P_LV,crit = S_crit * ell_c * M_A^4 = 8.66
+     [Yang-fit  (c_D=1.015, C_eps=2.732)]
+       M_A=0.03: S_crit = 1.29e+08,  P_LV,crit = S_crit * ell_c * M_A^4 = 5.24
+       M_A=0.05: S_crit = 1.68e+07,  P_LV,crit = S_crit * ell_c * M_A^4 = 5.26
+       M_A=0.10: S_crit = 1.07e+06,  P_LV,crit = S_crit * ell_c * M_A^4 = 5.34
+       M_A=0.20: S_crit = 7.17e+04,  P_LV,crit = S_crit * ell_c * M_A^4 = 5.74
+       M_A=0.30: S_crit = 1.63e+04,  P_LV,crit = S_crit * ell_c * M_A^4 = 6.62
 
 ==============================================================================
-PART 3: EXACT SGTR STRONG- vs. WEAK-SHEAR GUIDE-FIELD BIFURCATION
+PART 3: SGTR GUIDE-FIELD BIFURCATION — SCALING LAW & SENSITIVITY AUDIT
 ==============================================================================
-[3A] Benchmark constants (Beresnyak f_turb=0.4, C_eps=0.5, c_D=0.35, alpha_Delta=0.28):
-     Exact bifurcation threshold: b_g,c = M_A0 = 0.1482
-     Anti-parallel SGTR rate:     V_rec^SG(0)/V_A = 0.0290 (Ming & Russell 2026: ~0.029-0.030; Yang D1: 0.030)
-     Flux-rope crossover b_g^* (V_SG = 0.010): psi_1 -> 0.1241, psi_2 -> 0.1171
+[3A] Model-dependent SGTR estimates vs. dimensionless closure constants (f_turb=0.40):
+     Parameter set                                 |   a_D | b_gc=MA0 |    V_0 | bg*(p1) | bg*(p2)
+     ---------------------------------------------------------------------------------------------
+     Set A: Reference (0.50, 0.35, 0.28)           | 0.280 |   0.1482 | 0.0290 |  0.1241 |  0.1171
+     Set B: Part 2 Yang fit (2.732, 1.015, 0.28)   | 0.280 |   0.1080 | 0.0614 |  0.0999 |  0.0984
+     Set C: Part 2 fit + V0=0.030 cal              | 0.196 |   0.0755 | 0.0300 |  0.0636 |  0.0602
+     Set D: Canonical (1.00, 0.35, 0.28)           | 0.280 |   0.1048 | 0.0205 |  0.0796 |  0.0708
+     Set E: Canonical (0.50, 0.50, 0.25)           | 0.250 |   0.1581 | 0.0395 |  0.1396 |  0.1351
+     Set F: Low-cD/high-Ceps (2.00, 0.30, 0.25)    | 0.250 |   0.0612 | 0.0092 |  0.0000 |  0.0000
+     Set G: High-cD/low-Ceps (0.50, 0.70, 0.30)    | 0.300 |   0.2245 | 0.0943 |  0.2136 |  0.2119
 
-[3B] SGTR rate profile V_rec(b_g) across strong- and weak-shear regimes:
-        b_g | V_SG(psi1) V_SG(psi2)    V_eff | Regime
-      0.000 |     0.0290     0.0290   0.0290 | Strong-shear (turb-broadened)
-      0.020 |     0.0288     0.0283   0.0288 | Strong-shear (turb-broadened)
-      0.050 |     0.0270     0.0244   0.0270 | Strong-shear (turb-broadened)
-      0.080 |     0.0227     0.0186   0.0227 | Strong-shear (turb-broadened)
-      0.100 |     0.0180     0.0142   0.0180 | Strong-shear (turb-broadened)
-      0.120 |     0.0115     0.0092   0.0115 | Strong-shear (turb-broadened)
-      0.140 |     0.0035     0.0030   0.0100 | Weak-shear (flux-rope mediated)
-      0.150 |     0.0000     0.0000   0.0100 | Weak-shear (flux-rope mediated)
-      0.200 |     0.0000     0.0000   0.0100 | Weak-shear (flux-rope mediated)
-      0.750 |     0.0000     0.0000   0.0100 | Weak-shear (flux-rope mediated)
+     Unconstrained O(1) box envelope (f_turb in [0.3,0.5], C_eps in [0.5,2.73], c_D in [0.3,1.02], a_D in [0.20,0.35]):
+       b_g,c = M_A0 in [0.0363, 0.3527]
+       V_0          in [0.0044, 0.2507]
+       b_g^*(psi_1) in [0.0000, 0.3461]
+     Anchored to observed anti-parallel rate V_0 in [0.025, 0.035] (n=3188 MC draws):
+       b_g,c = M_A0 in [0.0671, 0.1661] (10-90 pct: [0.0813, 0.1307])
+       b_g^*(psi_1) in [0.0547, 0.1436] (10-90 pct: [0.0677, 0.1102])
+       b_g^*(psi_2) in [0.0507, 0.1376] (10-90 pct: [0.0634, 0.1047])
 
-[3C] Independent MHD KHI corrugation threshold b_g,KH = Delta v_z / (2 V_A):
-     For Delta v_z in [0.15, 0.20] V_A: b_g,KH in [0.075, 0.100] (consistent with b_g^* = 0.124!)
+[3B] Universal dimensionless SGTR suppression curve V_SG(b_g)/V_0 vs r = b_g/b_g,c:
+     r=bg/bgc |     psi1     psi2 || SetA V_eff SetB V_eff SetC V_eff (at b_g = r*b_gc)
+         0.00 |   1.0000   1.0000 ||     0.0290     0.0614     0.0300
+         0.25 |   0.9647   0.9097 ||     0.0280     0.0592     0.0289
+         0.50 |   0.8208   0.6815 ||     0.0238     0.0504     0.0246
+         0.70 |   0.5829   0.4583 ||     0.0169     0.0358     0.0175
+         0.85 |   0.3200   0.2595 ||     0.0100     0.0196     0.0100
+         0.95 |   0.1091   0.0952 ||     0.0100     0.0100     0.0100
+         1.00 |   0.0000   0.0000 ||     0.0100     0.0100     0.0100
+
+[3C] Independent MHD KHI corrugation estimate b_g,KH = Delta v_z / (2 V_A):
+     For Delta v_z in [0.15, 0.20] V_A (Ming & Russell |v_z| ~ 0.1 V_A): b_g,KH in [0.075, 0.100]
 
 [3D] Magnetic Prandtl number scaling (b_g = 0, M_A = 0.25, ell_c = 0.10, C_eps = 1.0, c_D = 0.95):
      S=1e+04 (low-Re viscous regime (Kowal 2012)): V(Pr_m=1,10,30,60) = [0.0691, 0.0237, 0.0165, 0.0142], eff Pr_m^-0.396
@@ -121,5 +145,5 @@ PART 3: EXACT SGTR STRONG- vs. WEAK-SHEAR GUIDE-FIELD BIFURCATION
      S=1e+10 (asymptotic Pr_m-independent regime (Jafari 2018 / Vicentin 2025)): V(Pr_m=1,10,30,60) = [0.137, 0.1364, 0.1357, 0.135], eff Pr_m^-0.003
 
 ==============================================================================
-ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 22.49 s (single-threaded)!
+ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 27.44 s (single-threaded)!
 ==============================================================================

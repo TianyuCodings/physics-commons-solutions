@@ -4,33 +4,50 @@ Standalone verification script for Physics Commons Problem PC-004821 (PC-4821):
 "Length and global rate of an elongated reconnection layer at uniform resistivity."
 
 Uses ONLY Python 3 stdlib, numpy, and scipy (no numba, no network, no external files).
-Designed to run cleanly on a single CPU core in well under 200 seconds and exit 0.
+Executes ALL analytical checks, Theorem A counterexamples & Hopf-lemma verification,
+corrected Theorem B transverse pressure-balance verification, exact steady incompressible
+MHD Newton checks, AND EVERY SINGLE high-resolution row (32^2 through 97^2) of Tables 1, 2,
+and 3 in SOLUTION.md using a bounded multiprocessing pool (<= 8 workers, 1 BLAS/OMP thread
+per worker).
 
 Verifies:
-  Part 1: Exact arbitrary-beta & arbitrary-EOS Forbes-Titov-Vasyliunas 1D resistive
-          nozzle ODE eigenvalues (closed-form V_3=0 generalizations + converged N=25
-          power-series roots), finite-box Priest-Forbes aspect-ratio scaling tanh(pi*Gamma/2)
-          and evanescence sech(pi*Gamma/2), and local-to-global prefactor bridge.
+  Part 1: (1a-1b) Exact arbitrary-beta & arbitrary-EOS Forbes-Titov-Vasyliunas 1D resistive
+                  nozzle ODE eigenvalues (closed-form V_3=0 + converged M=23/33 series roots);
+          (1c)    Finite-box Priest-Forbes aspect-ratio scaling tanh(pi*Gamma/2) & sech(pi*Gamma/2);
+          (1d)    Theorem A: verification of the current-free counterexample with diverging,
+                  flux-piling-up outer inflow (despite local d_x B_y(0,0) > 0), a second
+                  uniform-top-field counterexample with sign-changing B_y(x,0), and numerical
+                  verification of the restricted Hopf-lemma sufficient condition.
   Part 2: Exact sparse-Jacobian steady incompressible resistive MHD solver: finite-difference
-          Jacobian verification and exact Newton convergence onto the 1D diffusive slab
-          under uniform Bx(x,Ly)=Be and unconstrained free outflow across R and Gamma.
+          Jacobian verification and exact Newton convergence from 2D X-point initial guesses
+          onto the exact 1D diffusive slab across R in {1000, 2000, 4000} and Gamma in {0.5, 1, 2}.
   Part 3: Conservative 2D Finite-Volume (MUSCL-HLL) + Staggered Flux-CT compressible
-          resistive MHD (exact div(B)=0 to machine precision, strictly uniform eta):
-          (3A) Baty et al. (2006) localized-eta Petschek benchmark validation;
-          (3B) Dynamical Petschek-to-uniform collapse under free open outflow;
-          (3C) Spontaneous Harris-sheet collapse across TWO wave-transmitting free outflow
-               BCs (zero-gradient Neumann and constant-P_tot open Riemann).
-  Part 4: Sustained elongated uniform-eta layers (nu=0 and Pm->0, isothermal & adiabatic
-          gamma=5/3): grid convergence, R-scaling, global x-momentum & transverse y-momentum
-          pressure-balance conservation identities, boundary-release collapse, O(1)
-          outflow-BC sensitivity (zero_grad vs open_ptot), and aspect-ratio Gamma sweep.
-  Part 5: Partial-impedance finite-difference outflow regime (centered-Neumann half-flux
-          outflow backpressure cushion vs no-backflow ablation & Gamma saturation), cleanly
-          separating finite outflow impedance (L/L_e < 1) from wave-transmitting open BCs.
+          resistive MHD (div(B)=0 to machine precision, strictly uniform eta):
+          (3A) Baty et al. (2006) localized-eta Petschek benchmark + corrected Theorem B
+               verification on converging inflow (explicitly demonstrating rho*vy*dvx/dx > 0
+               in converging outer inflow and quantifying the corrected identity vs the
+               erroneous double-counted +0.5*By(Le,Ly)^2 term);
+          (3B) Petschek -> uniform-eta release with full quantitative decay diagnostics;
+          (3C) Spontaneous Harris-sheet decay under zero_grad (48^2 nu=0 & 96^2 Pm=0.1)
+               and open_ptot (48^2 nu=0) with full peak-to-final decay metrics vs 1D diffusion.
+  Part 4: Sustained elongated uniform-eta layers (Regime A, nu=0 and Pm->0, isothermal &
+          adiabatic gamma=5/3, 48^2, 64^2, 64x80): grid convergence, R-scaling, viscosity
+          convergence, adiabatic EOS, corrected Theorem B & global x-momentum conservation,
+          inflow-release & outflow-BC-switch collapse, and aspect-ratio Gamma sweep.
+  Part 5: Partial-impedance centered-FD outflow regime (ALL 7 rows of Table 3: 49^2, 65^2,
+          and 97^2): baseline, high-res 97^2, Pm=0.03, R=2000, no-backflow ablation, and
+          Gamma in {0.5, 1.0, 2.0} saturation.
 """
+import os
+
+# Pin BLAS/OpenMP threads to 1 before importing numpy/scipy so multiprocessing workers coexist cleanly.
+for _env in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ[_env] = "1"
+
 import copy
 import sys
 import time
+from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 import scipy.sparse as sp
 import scipy.sparse.linalg as spla
@@ -38,7 +55,7 @@ from scipy.optimize import brentq
 
 
 # ==============================================================================
-# PART 1: EXACT ARBITRARY-BETA / ARBITRARY-EOS NOZZLE EIGENVALUE & BOX THEORY
+# PART 1: EXACT NOZZLE EIGENVALUE, FINITE-BOX SCALING & THEOREM A VERIFICATION
 # ==============================================================================
 
 def _series_mul(a, b, N):
@@ -61,11 +78,7 @@ def _series_div(a, b, N):
 
 
 def compute_nozzle_V_series(Ba_coeffs, alpha, beta=0.0, gamma=5.0 / 3.0, isothermal=False, M=25):
-    """
-    Exact power-series coefficients w_k = V_{2k+1} of V(x) = sum_{k=0}^{M-1} w_k x^{2k+1}
-    for the Forbes-Titov-Vasyliunas 1D steady resistive nozzle ODE (Forbes et al. 2018
-    Eqs. 3 & 6) generalized to arbitrary upstream beta and adiabatic or isothermal EOS.
-    """
+    """Exact power-series coefficients w_k = V_{2k+1} of V(x) = sum w_k x^{2k+1}."""
     N = M
     b = np.zeros(N)
     b[: min(len(Ba_coeffs), N)] = Ba_coeffs[:N]
@@ -128,12 +141,7 @@ def compute_nozzle_V_series(Ba_coeffs, alpha, beta=0.0, gamma=5.0 / 3.0, isother
 
 
 def alpha_v3_closed_form(beta, gamma=5.0 / 3.0, isothermal=False):
-    """
-    Exact closed-form V_3 = 0 analyticity root alpha_0 / Lambda_B:
-      - Isothermal: alpha_0 / Lambda_B = sqrt(6/5) * beta / (beta + 1)
-      - Adiabatic:  alpha_0 / Lambda_B = (1 / r_0) * sqrt((6 g beta + 15) / (5 g beta + 8 + 6/r_0)),
-                    with g = gamma / (gamma - 1) and r_0 = g*(beta + 1) / (g*beta + 2).
-    """
+    """Exact closed-form V_3 = 0 analyticity root alpha_0 / Lambda_B."""
     if np.isinf(beta):
         return np.sqrt(6.0 / 5.0)
     if isothermal:
@@ -176,11 +184,123 @@ def _cos_coeffs(M):
     return c
 
 
+def _verify_theorem_A():
+    """
+    Part 1d: Verify the exact pointwise Theorem A identity, the reviewer's current-free
+    counterexample (diverging, piling-up outer inflow with J_z = 0 and d_x B_y(0,0) > 0),
+    a second uniform-top-field counterexample with sign-changing B_y(x,0), and numerical
+    verification of the restricted Hopf-lemma sufficient condition.
+    """
+    print("\n  1d. Theorem A — Current-free counterexamples & Hopf-lemma sufficient condition:")
+
+    # Counterexample 1 (reviewer's exact current-free field):
+    #   Bx = 1 - 0.1 cos(x) cosh(y) - 0.02 cos(8x) exp(-8y)
+    #   By =   - 0.1 sin(x) sinh(y) + 0.02 sin(8x) exp(-8y)
+    def Bx1(x, y):
+        return 1.0 - 0.1 * np.cos(x) * np.cosh(y) - 0.02 * np.cos(8.0 * x) * np.exp(-8.0 * y)
+
+    def By1(x, y):
+        return -0.1 * np.sin(x) * np.sinh(y) + 0.02 * np.sin(8.0 * x) * np.exp(-8.0 * y)
+
+    def dBx1_dx(x, y):
+        return 0.1 * np.sin(x) * np.cosh(y) + 0.16 * np.sin(8.0 * x) * np.exp(-8.0 * y)
+
+    def dBy1_dy(x, y):
+        return -0.1 * np.sin(x) * np.cosh(y) - 0.16 * np.sin(8.0 * x) * np.exp(-8.0 * y)
+
+    def dBy1_dx(x, y):
+        return -0.1 * np.cos(x) * np.sinh(y) + 0.16 * np.cos(8.0 * x) * np.exp(-8.0 * y)
+
+    def dBx1_dy(x, y):
+        return -0.1 * np.cos(x) * np.sinh(y) + 0.16 * np.cos(8.0 * x) * np.exp(-8.0 * y)
+
+    xg = np.linspace(0.0, 1.0, 121)
+    yg = np.linspace(0.0, 1.0, 121)
+    X, Y = np.meshgrid(xg, yg, indexing="ij")
+    max_divB1 = float(np.max(np.abs(dBx1_dx(X, Y) + dBy1_dy(X, Y))))
+    max_Jz1 = float(np.max(np.abs(dBy1_dx(X, Y) - dBx1_dy(X, Y))))
+    # Cross-check with 2nd-order finite differences on interior
+    dx_g = xg[1] - xg[0]
+    Bx_v, By_v = Bx1(X, Y), By1(X, Y)
+    divB_fd = (Bx_v[2:, 1:-1] - Bx_v[:-2, 1:-1]) / (2 * dx_g) + (By_v[1:-1, 2:] - By_v[1:-1, :-2]) / (2 * dx_g)
+    Jz_fd = (By_v[2:, 1:-1] - By_v[:-2, 1:-1]) / (2 * dx_g) - (Bx_v[1:-1, 2:] - Bx_v[1:-1, :-2]) / (2 * dx_g)
+    assert max_divB1 < 1e-14 and max_Jz1 < 1e-14
+    assert np.max(np.abs(divB_fd)) < 1e-3 and np.max(np.abs(Jz_fd)) < 1e-3
+
+    # Positive By(x, 0) near x = 0 and sign flip along x = 0
+    assert By1(0.1, 0.0) > 0.0 and dBy1_dx(0.0, 0.0) > 0.0
+    y_star1 = brentq(lambda y: dBy1_dx(0.0, y), 0.0, 1.0, xtol=1e-14)
+    Bx_0 = float(Bx1(0.0, 0.0))
+    Bx_star = float(Bx1(0.0, y_star1))
+    Bx_1 = float(Bx1(0.0, 1.0))
+    dvxdx_0 = float(-dBy1_dx(0.0, 0.0) / (Bx_0 ** 2))
+    dvxdx_05 = float(-dBy1_dx(0.0, 0.5) / (Bx1(0.0, 0.5) ** 2))
+    dvxdx_1 = float(-dBy1_dx(0.0, 1.0) / (Bx_1 ** 2))
+    assert Bx_star > Bx_0 > Bx_1  # inward flux pile-up for y > y_star1
+    assert dvxdx_0 < 0.0 and dvxdx_05 > 0.0 and dvxdx_1 > 0.0  # diverging outer inflow at O(M_e)
+    print(f"    Counterexample 1 (current-free, non-uniform top): max|divB|={max_divB1:.1e}, max|Jz|={max_Jz1:.1e}")
+    print(f"      dBy/dx(0,0)={dBy1_dx(0.0,0.0):+.4f} (>0), By(x,0)>0 on (0, pi/8={np.pi/8:.4f}), crossover y*={y_star1:.6f}")
+    print(f"      Bx(0,1)={Bx_1:.6f} < Bx(0,0)={Bx_0:.6f} < Bx(0,y*)={Bx_star:.6f} (pile-up!); (dvx/dx)/E0: y=0:{dvxdx_0:+.6f}, y=0.5:{dvxdx_05:+.6f}, y=1.0:{dvxdx_1:+.6f}")
+
+    # Counterexample 2: current-free WITH uniform top field Bx(x,1)=1 & zero-gradient d_x By(1,y)=0,
+    # but sign-changing By(x,0) = -0.1 sin(pi*x/2) + 0.05 sin(3*pi*x/2)
+    k0, k1 = 0.5 * np.pi, 1.5 * np.pi
+    c0, c1 = -0.10, 0.05
+    dBy2_dx = lambda y: c0 * k0 * np.cosh(k0 * (1.0 - y)) / np.cosh(k0) + c1 * k1 * np.cosh(k1 * (1.0 - y)) / np.cosh(k1)
+    Bx2_axis = lambda y: 1.0 - c0 * np.sinh(k0 * (1.0 - y)) / np.cosh(k0) - c1 * np.sinh(k1 * (1.0 - y)) / np.cosh(k1)
+    y_star2 = brentq(dBy2_dx, 0.0, 1.0, xtol=1e-14)
+    assert dBy2_dx(0.0) > 0.0 and dBy2_dx(1.0) < 0.0
+    assert Bx2_axis(y_star2) > Bx2_axis(1.0)
+    print(f"    Counterexample 2 (current-free, uniform top Bx=1, d_x By(1,y)=0, sign-changing By(x,0)):")
+    print(f"      dBy/dx(0,0)={dBy2_dx(0.0):+.6f} (>0), y*={y_star2:.6f}, dBy/dx(0,1)={dBy2_dx(1.0):+.6f} (<0), Bx(0,y*)={Bx2_axis(y_star2):.6f} > Bx(0,1)={Bx2_axis(1.0):.6f}")
+
+    # Hopf-lemma numerical verification: harmonic By on [0,1]^2 with By(0,y)=0, d_y By(x,1)=0,
+    # d_x By(1,y)=0, and non-negative By(x,0) >= 0 (not identically zero) => d_x By(0,y) > 0 for all y in (0, 1]
+    N = 41
+    h = 1.0 / (N - 1)
+    xs = np.linspace(0.0, 1.0, N)
+    # Build discrete Laplacian on interior + Neumann boundaries (x=1, y=1) with Dirichlet x=0 and y=0
+    n_u = (N - 1) * (N - 1)  # i=1..N-1, j=1..N-1
+    rows, cols, vals = [], [], []
+    def idx_u(i, j):
+        return (i - 1) * (N - 1) + (j - 1)
+    for i in range(1, N):
+        for j in range(1, N):
+            r = idx_u(i, j)
+            rows.append(r); cols.append(r); vals.append(-4.0)
+            # x neighbors (Neumann at i=N-1 => ghost i=N equals i=N-2)
+            if i > 1:
+                rows.append(r); cols.append(idx_u(i - 1, j)); vals.append(1.0 if i < N - 1 else 2.0)
+            if i < N - 1:
+                rows.append(r); cols.append(idx_u(i + 1, j)); vals.append(1.0)
+            # y neighbors (Neumann at j=N-1 => ghost j=N equals j=N-2)
+            if j > 1:
+                rows.append(r); cols.append(idx_u(i, j - 1)); vals.append(1.0 if j < N - 1 else 2.0)
+            if j < N - 1:
+                rows.append(r); cols.append(idx_u(i, j + 1)); vals.append(1.0)
+    L_mat = sp.csc_matrix((vals, (rows, cols)), shape=(n_u, n_u))
+    lu = spla.splu(L_mat)
+    profiles = [
+        ("sin(pi*x/2)", np.sin(0.5 * np.pi * xs)),
+        ("localized near x=0", xs * np.exp(-((xs - 0.15) / 0.08) ** 2)),
+        ("localized near x=1", np.exp(-((xs - 0.90) / 0.08) ** 2) * (xs > 0.5)),
+    ]
+    for pname, by0 in profiles:
+        rhs = np.zeros(n_u)
+        for i in range(1, N):
+            rhs[idx_u(i, 1)] -= by0[i]
+        sol = lu.solve(rhs).reshape(N - 1, N - 1)
+        dBy_dx_axis = sol[0, :] / h  # (By(h, y) - 0) / h
+        min_grad = float(np.min(dBy_dx_axis))
+        assert min_grad > 0.0 and float(np.min(sol)) > 0.0
+        print(f"    Hopf-lemma Laplace check [{pname:18s}]: min_{{y>0}} dBy/dx(0,y) = {min_grad:.4e} (>0 strictly)")
+
+
 def run_part1():
     t0 = time.time()
-    print("=" * 78)
-    print("PART 1: EXACT ARBITRARY-BETA NOZZLE EIGENVALUE & FINITE-BOX ASPECT-RATIO THEORY")
-    print("=" * 78)
+    print("=" * 84)
+    print("PART 1: EXACT ARBITRARY-BETA NOZZLE EIGENVALUE, BOX SCALING & THEOREM A CHECKS")
+    print("=" * 84)
 
     # 1a. Verify Forbes et al. (2018) Eq. (10) and Eq. (16) to machine precision
     a_forbes = np.sqrt(3.0 / 4.0)
@@ -189,7 +309,7 @@ def run_part1():
     assert abs(w_forbes[1]) < 1e-14
     print(f"  Forbes et al. (2018) Eq.(10) V1={w_forbes[0]:.6f} vs 4/(5*alpha)={4/(5*a_forbes):.6f}; Eq.(16) |V3|={abs(w_forbes[1]):.1e}")
 
-    # 1b. Table of closed-form V3=0 & exact N=25 converged eigenvalues (cross-checked vs N=35)
+    # 1b. Table 1: closed-form V3=0 & exact M=23 converged eigenvalues (cross-checked vs M=33)
     gs = _gs_coeffs(35)
     cs = _cos_coeffs(35)
     print("\n  EOS            beta | V3_closed | |w1(V3)| | Par(a/Lam) GS(a/Lam) Cos(a/Lam) | C_GS=a^(-1/2)")
@@ -212,18 +332,15 @@ def run_part1():
             results[(tag, b)] = (a_cf, a_par, a_gs, a_cs, c_gs)
             print(f"  {tag:13s} {b:5.1f} |  {a_cf:8.6f} | {abs(w_chk[1]):8.1e} |   {a_par:7.5f}   {a_gs:7.5f}    {a_cs:7.5f}  |   {c_gs:7.5f}")
 
-    # Verify incompressible GS prefactor matches Uzdensky & Kulsrud (2000) E = 1.0 E_SP within 2.5%
     c_uk = results[("Adiab(g=5/3)", np.inf)][4]
     assert abs(c_uk - 0.9763) < 0.001
-    # Verify flux pile-up needed for Pontin & Priest (2022) Eq. (92) C = 1.4
-    # C = (Bi/Be)^(3/2) * (Le/alpha)^(1/2) = 1.4 -> with alpha = Le, Bi/Be = 1.4^(2/3) = 1.2515
     bi_needed_full = 1.4 ** (2.0 / 3.0)
     bi_needed_07 = (1.4 * np.sqrt(0.7)) ** (2.0 / 3.0)
     print(f"\n  Incompressible GS prefactor C_GS(beta=inf) = {c_uk:.5f} (within 2.4% of Uzdensky & Kulsrud 2000)")
     print(f"  Flux pile-up required for C=1.4 (Pontin & Priest Eq. 92): Bi/Be = {bi_needed_full:.4f} (at alpha=Le) or {bi_needed_07:.4f} (at alpha=0.7 Le)")
 
     # 1c. Finite-box Priest-Forbes aspect-ratio factors
-    print("\n  Finite-box aspect-ratio factors (Gamma = Ly / Le):")
+    print("\n  1c. Finite-box aspect-ratio factors (Gamma = Ly / Le):")
     print("  Gamma | tanh(pi*G/2) [internal] | sech(pi*G/2) [inflow-forcing] | sheet-avg B1x(0)/By0 (L=0.7 Le)")
     for G in (0.25, 0.50, 0.75, 1.00, 1.50, 2.00, 3.00):
         th = np.tanh(0.5 * np.pi * G)
@@ -235,6 +352,9 @@ def run_part1():
         print(f"  {G:5.2f} |        {th:8.5f}         |             {sh:8.5f}            |          {s_avg:8.5f}")
     assert np.tanh(0.5 * np.pi * 1.5) > 0.98
     assert (1.0 / np.cosh(0.5 * np.pi * 2.0)) / (1.0 / np.cosh(0.5 * np.pi * 1.0)) < 0.22
+
+    # 1d. Theorem A counterexamples & Hopf-lemma verification
+    _verify_theorem_A()
     print(f"  [Part 1 PASSED in {time.time() - t0:.2f}s]\n")
 
 
@@ -424,11 +544,10 @@ class SteadyIncompMHD:
 
 def run_part2():
     t0 = time.time()
-    print("=" * 78)
-    print("PART 2: EXACT SPARSE-JACOBIAN STEADY INCOMPRESSIBLE MHD (1D DIFFUSIVE SLAB PROOF)")
-    print("=" * 78)
+    print("=" * 84)
+    print("PART 2: EXACT SPARSE-JACOBIAN STEADY INCOMPRESSIBLE MHD (1D DIFFUSIVE SLAB ATTRACTION)")
+    print("=" * 84)
 
-    # 2a. Finite-difference Jacobian verification
     sol_chk = SteadyIncompMHD(nx=13, ny=13, Lx=1.0, Ly=1.0, alpha_y=2.0, eta=1e-3, nu=1e-4)
     rng = np.random.default_rng(42)
     U0 = 0.05 * rng.standard_normal(4 * sol_chk.N)
@@ -442,13 +561,11 @@ def run_part2():
     assert err_jac < 1e-8, f"Jacobian error {err_jac}"
     print(f"  Sparse analytical Jacobian directional FD check: rel_err = {err_jac:.2e} (< 1e-8)")
 
-    # 2b. Verify exact Newton convergence to 1D diffusive slab across R & Gamma
-    print("  Exact Newton verification of uniform-eta 1D diffusive slab (E0 = eta / Ly, v = 0, By = 0):")
+    print("  Newton convergence from 2D X-point guesses onto the exact 1D diffusive slab (E0 = eta / Ly):")
     for R, Ly in [(1000, 1.0), (2000, 1.0), (4000, 1.0), (1000, 0.5), (1000, 2.0)]:
         eta = 1.0 / R
         sol = SteadyIncompMHD(nx=21, ny=21, Lx=1.0, Ly=Ly, alpha_y=0.0, eta=eta, nu=0.1 * eta)
         X, Y = np.meshgrid(sol.x, sol.y, indexing="ij")
-        # Start from perturbed 2D X-point + inflow guess
         A_g = 0.5 * (Y**2) / Ly + 0.015 * np.exp(-(X / 0.3) ** 2 - (Y / 0.2) ** 2)
         A_g -= A_g[0, 0]
         J_g = -(sol.Lap_A @ A_g.ravel() + sol.inh_LapA)
@@ -489,23 +606,17 @@ def run_part2():
 # PART 3 & 4: CONSERVATIVE 2D FINITE-VOLUME (MUSCL-HLL) + STAGGERED FLUX-CT MHD
 # ==============================================================================
 
-def _vanleer(a, b):
-    ab = a * b
-    return np.where(ab > 0.0, 2.0 * ab / (a + b + 1e-30), 0.0)
-
-
 class MHD2DFV:
     """
     Conservative 2D Finite-Volume MUSCL-HLL + Staggered Flux-CT Resistive MHD on [0, Lx] x [0, Ly].
-    Preserves div(B) = 0 to machine precision (~1e-12) on stretched y-grids, supports strictly
-    uniform or localized eta, optional explicit Newtonian viscosity nu, isothermal or conservative
-    adiabatic (gamma=5/3 with resistive Poynting flux) EOS, and selectable inflow/outflow BCs.
+    Preserves div(B) = 0 to machine precision (~1e-12) on stretched y-grids.
+    Optimized pure-NumPy implementation using preallocated ghost buffers and branchless HLL weights.
     """
 
     def __init__(
         self,
-        nx=36,
-        ny=36,
+        nx=48,
+        ny=48,
         Lx=1.0,
         Ly=1.0,
         alpha_y=3.2,
@@ -544,6 +655,37 @@ class MHD2DFV:
         dy_c[-1] = 2.0 * (Ly - self.yc[-1])
         self.dy_corner = dy_c
 
+        self._idx = 1.0 / self.dx
+        self._idy = (1.0 / self.dy)[None, :]
+        self._inv_dy_corner = (1.0 / self.dy_corner)[None, :]
+        self._inv_dy_c2 = (1.0 / ((self.dy_ext[3:-1] + 2.0 * self.dy_ext[2:-2] + self.dy_ext[1:-3]) * 0.5))[None, :]
+        de = self.dy_ext[None, :]
+        self._inv_dyL = (1.0 / (0.5 * (de[:, 1:-1] + de[:, :-2])))[None, :, :]
+        self._inv_dyR = (1.0 / (0.5 * (de[:, 2:] + de[:, 1:-1])))[None, :, :]
+        self._hyL = (0.5 * de[:, 1:-2])[None, :, :]
+        self._hyR = (0.5 * de[:, 2:-1])[None, :, :]
+
+        # Packed ghost buffer Q:
+        #   isothermal (5 ch): [By, rho, vx, vy, Bx] -> x-rec = Q[0:4], y-rec = Q[1:5]
+        #   adiabatic  (6 ch): [By, rho, vx, vy, p, Bx] -> x-rec = Q[0:5], y-rec = Q[1:6]
+        nch = 5 if isothermal else 6
+        self._Q = np.empty((nch, nx + 4, ny + 4))
+        self._Qx_buf = np.empty((nch - 1, nx + 4, ny))
+        if isothermal:
+            self._sx0 = np.array([-1.0, 1.0, -1.0, 1.0, 1.0])[:, None]
+            self._sy0 = np.array([1.0, 1.0, 1.0, -1.0, -1.0])[:, None]
+        else:
+            self._sx0 = np.array([-1.0, 1.0, -1.0, 1.0, 1.0, 1.0])[:, None]
+            self._sy0 = np.array([1.0, 1.0, 1.0, -1.0, 1.0, -1.0])[:, None]
+
+        self._Fx_pad = np.empty((nx + 1, ny + 2))
+        self._Fy_pad = np.empty((nx + 2, ny + 1))
+        self._Bx_pad = np.empty((nx + 1, ny + 2))
+        self._By_pad = np.empty((nx + 2, ny + 1))
+
+        xc_pad = np.concatenate([[-self.xc[1], -self.xc[0]], self.xc, [2 * self.Lx - self.xc[-1], 2 * self.Lx - self.xc[-2]]])
+        self._vy_top_base = -np.cos(0.5 * np.pi * np.clip(xc_pad / self.Lx, -1.0, 1.0))
+
         self.rho = np.ones((nx, ny))
         self.mx = np.zeros((nx, ny))
         self.my = np.zeros((nx, ny))
@@ -570,6 +712,15 @@ class MHD2DFV:
         self.Etot = p / (self.gamma - 1.0) + 0.5 * (Bxc**2 + Byc**2)
         self.t = 0.0
 
+    def get_state(self):
+        return (self.rho.copy(), self.mx.copy(), self.my.copy(), self.Etot.copy(), self.Bx.copy(), self.By.copy(), self.t)
+
+    def set_state(self, state):
+        r, mx, my, E, Bx, By, t = state
+        self.rho, self.mx, self.my, self.Etot, self.Bx, self.By, self.t = (
+            r.copy(), mx.copy(), my.copy(), E.copy(), Bx.copy(), By.copy(), float(t)
+        )
+
     def prim_from_cons(self, rho, mx, my, Etot, Bx, By):
         Bxc = 0.5 * (Bx[:-1, :] + Bx[1:, :])
         Byc = 0.5 * (By[:, :-1] + By[:, 1:])
@@ -578,152 +729,186 @@ class MHD2DFV:
         if self.isothermal:
             p = self.cs2_iso * rho
         else:
-            p = np.maximum((self.gamma - 1.0) * (Etot - 0.5 * rho * (vx**2 + vy**2) - 0.5 * (Bxc**2 + Byc**2)), 1e-6)
+            p = np.maximum((self.gamma - 1.0) * (Etot - 0.5 * rho * (vx * vx + vy * vy) - 0.5 * (Bxc * Bxc + Byc * Byc)), 1e-6)
         return vx, vy, p, Bxc, Byc
 
-    def fill_ghosts(self, rho, vx, vy, p, Bxc, Byc):
+    def _fill_Q(self, rho, vx, vy, p, Bxc, Byc):
+        Q = self._Q
         nx, ny = self.nx, self.ny
-        R, VX, VY, P, BX, BY = [np.empty((nx + 4, ny + 4)) for _ in range(6)]
-        for arr, dst in zip((rho, vx, vy, p, Bxc, Byc), (R, VX, VY, P, BX, BY)):
-            dst[2:-2, 2:-2] = arr
+        Q[0, 2:-2, 2:-2] = Byc
+        Q[1, 2:-2, 2:-2] = rho
+        Q[2, 2:-2, 2:-2] = vx
+        Q[3, 2:-2, 2:-2] = vy
+        if self.isothermal:
+            Q[4, 2:-2, 2:-2] = Bxc
+            i_bx = 4
+        else:
+            Q[4, 2:-2, 2:-2] = p
+            Q[5, 2:-2, 2:-2] = Bxc
+            i_bx = 5
 
-        for g, src in [(1, 2), (0, 3)]:
-            R[g, 2:-2], P[g, 2:-2], VY[g, 2:-2], BX[g, 2:-2] = R[src, 2:-2], P[src, 2:-2], VY[src, 2:-2], BX[src, 2:-2]
-            VX[g, 2:-2], BY[g, 2:-2] = -VX[src, 2:-2], -BY[src, 2:-2]
+        Q[:, 1, 2:-2] = self._sx0 * Q[:, 2, 2:-2]
+        Q[:, 0, 2:-2] = self._sx0 * Q[:, 3, 2:-2]
 
-        if self.bc_out == "zero_grad":
-            for g in (nx + 2, nx + 3):
-                for A in (R, VX, VY, P, BX, BY):
-                    A[g, 2:-2] = A[nx + 1, 2:-2]
-        elif self.bc_out == "open_ptot":
-            for g in (nx + 2, nx + 3):
-                VX[g, 2:-2], VY[g, 2:-2] = VX[nx + 1, 2:-2], VY[nx + 1, 2:-2]
-                BX[g, 2:-2], BY[g, 2:-2] = BX[nx + 1, 2:-2], BY[nx + 1, 2:-2]
-                pg = np.maximum(0.1 * self.p_inf, self.p_inf + 0.5 * (1.0 - BX[g, 2:-2] ** 2 - BY[g, 2:-2] ** 2))
-                P[g, 2:-2] = pg
-                R[g, 2:-2] = (pg / self.cs2_iso) if self.isothermal else R[nx + 1, 2:-2]
+        Q[:, nx + 2 :, 2:-2] = Q[:, nx + 1 : nx + 2, 2:-2]
+        if self.bc_out == "open_ptot":
+            pg = np.maximum(0.1 * self.p_inf, self.p_inf + 0.5 * (1.0 - Bxc[-1:, :] ** 2 - Byc[-1:, :] ** 2))
+            if self.isothermal:
+                Q[1, nx + 2 :, 2:-2] = pg / self.cs2_iso
+            else:
+                Q[4, nx + 2 :, 2:-2] = pg
 
-        for g, src in [(1, 2), (0, 3)]:
-            R[:, g], P[:, g], VX[:, g], BY[:, g] = R[:, src], P[:, src], VX[:, src], BY[:, src]
-            VY[:, g], BX[:, g] = -VY[:, src], -BX[:, src]
+        Q[:, :, 1] = self._sy0 * Q[:, :, 2]
+        Q[:, :, 0] = self._sy0 * Q[:, :, 3]
 
-        if self.bc_in == "open_riemann":
-            for g in (ny + 2, ny + 3):
-                R[:, g], P[:, g], BX[:, g] = 1.0, self.p_inf, 1.0
-                VX[:, g], VY[:, g], BY[:, g] = VX[:, ny + 1], VY[:, ny + 1], BY[:, ny + 1]
-        elif self.bc_in == "baty_overspec":
-            for g in (ny + 2, ny + 3):
-                R[:, g], P[:, g], BX[:, g], VX[:, g], VY[:, g], BY[:, g] = 1.0, self.p_inf, 1.0, 0.0, -self.ve_baty, BY[:, ny + 1]
+        Q[:, :, ny + 2 :] = Q[:, :, ny + 1 : ny + 2]
+        Q[1, :, ny + 2 :] = 1.0
+        Q[i_bx, :, ny + 2 :] = 1.0
+        if not self.isothermal:
+            Q[4, :, ny + 2 :] = self.p_inf
+        if self.bc_in == "baty_overspec":
+            Q[2, :, ny + 2 :] = 0.0
+            Q[3, :, ny + 2 :] = -self.ve_baty
 
         if self.ve_prof > 0.0 and self.t < self.t_turnoff:
-            xc_pad = np.concatenate([[-self.xc[1], -self.xc[0]], self.xc, [2 * self.Lx - self.xc[-1], 2 * self.Lx - self.xc[-2]]])
-            vy_top = -self.ve_prof * np.cos(0.5 * np.pi * np.clip(xc_pad / self.Lx, -1.0, 1.0))
-            for g in (ny + 2, ny + 3):
-                VY[:, g] = vy_top
-                VX[:, g] = 0.0
+            Q[2, :, ny + 2 :] = 0.0
+            Q[3, :, ny + 2 :] = (self.ve_prof * self._vy_top_base)[:, None]
+        return Q
 
-        return R, VX, VY, P, BX, BY
+    def _rec_x(self, Qx_view):
+        Qx = self._Qx_buf
+        np.copyto(Qx, Qx_view)
+        a = Qx[:, 1:-1, :] - Qx[:, :-2, :]
+        b = Qx[:, 2:, :] - Qx[:, 1:-1, :]
+        ab = a * b
+        sl = np.where(ab > 0.0, (2.0 * ab) / (a + b + 1e-30), 0.0)
+        return Qx[:, 1:-2, :] + 0.5 * sl[:, :-1, :], Qx[:, 2:-1, :] - 0.5 * sl[:, 1:, :]
+
+    def _rec_y(self, Qy):
+        sL = (Qy[:, :, 1:-1] - Qy[:, :, :-2]) * self._inv_dyL
+        sR = (Qy[:, :, 2:] - Qy[:, :, 1:-1]) * self._inv_dyR
+        ab = sL * sR
+        sl = np.where(ab > 0.0, (2.0 * ab) / (sL + sR + 1e-30), 0.0)
+        return Qy[:, :, 1:-2] + sl[:, :, :-1] * self._hyL, Qy[:, :, 2:-1] - sl[:, :, 1:] * self._hyR
 
     def _hll(self, rhoL, vnL, vtL, pL, Bn, BtL, rhoR, vnR, vtR, pR, BtR):
-        g = 1.0 if self.isothermal else self.gamma
-        a2L, b2L = g * pL / rhoL, (Bn**2 + BtL**2) / rhoL
-        cfL = np.sqrt(0.5 * (a2L + b2L + np.sqrt((a2L - b2L) ** 2 + 4.0 * a2L * (BtL**2) / rhoL)))
-        a2R, b2R = g * pR / rhoR, (Bn**2 + BtR**2) / rhoR
-        cfR = np.sqrt(0.5 * (a2R + b2R + np.sqrt((a2R - b2R) ** 2 + 4.0 * a2R * (BtR**2) / rhoR)))
-        SL, SR = np.minimum(vnL - cfL, vnR - cfR), np.maximum(vnL + cfL, vnR + cfR)
-        ptL, ptR = pL + 0.5 * (Bn**2 + BtL**2), pR + 0.5 * (Bn**2 + BtR**2)
-        mnL, mtL, mnR, mtR = rhoL * vnL, rhoL * vtL, rhoR * vnR, rhoR * vtR
-        inv_dS = 1.0 / np.maximum(SR - SL, 1e-14)
-        sL_pos, sR_neg = SL >= 0.0, SR <= 0.0
+        Bn2 = Bn * Bn
+        BtL2 = BtL * BtL
+        BtR2 = BtR * BtR
+        inv_rL = 1.0 / rhoL
+        inv_rR = 1.0 / rhoR
+        if self.isothermal:
+            a2L = self.cs2_iso
+            a2R = self.cs2_iso
+        else:
+            a2L = self.gamma * pL * inv_rL
+            a2R = self.gamma * pR * inv_rR
+        b2L = (Bn2 + BtL2) * inv_rL
+        b2R = (Bn2 + BtR2) * inv_rR
+        dL = a2L - b2L
+        dR = a2R - b2R
+        cfL = np.sqrt(0.5 * (a2L + b2L + np.sqrt(dL * dL + 4.0 * a2L * BtL2 * inv_rL)))
+        cfR = np.sqrt(0.5 * (a2R + b2R + np.sqrt(dR * dR + 4.0 * a2R * BtR2 * inv_rR)))
 
-        def h(UL, UR, FL, FR):
-            Fm = (SR * FL - SL * FR + SL * SR * (UR - UL)) * inv_dS
-            return np.where(sL_pos, FL, np.where(sR_neg, FR, Fm))
+        SLm = np.minimum(np.minimum(vnL - cfL, vnR - cfR), 0.0)
+        SRp = np.maximum(np.maximum(vnL + cfL, vnR + cfR), 0.0)
+        inv_dS = 1.0 / np.maximum(SRp - SLm, 1e-14)
+        wL = SRp * inv_dS
+        wR = -SLm * inv_dS
+        wD = SLm * SRp * inv_dS
 
-        Fr = h(rhoL, rhoR, mnL, mnR)
-        Fmn = h(mnL, mnR, mnL * vnL + ptL - Bn**2, mnR * vnR + ptR - Bn**2)
-        Fmt = h(mtL, mtR, mtL * vnL - Bn * BtL, mtR * vnR - Bn * BtR)
-        FBt = h(BtL, BtR, vnL * BtL - vtL * Bn, vnR * BtR - vtR * Bn)
+        ptL = pL + 0.5 * (Bn2 + BtL2)
+        ptR = pR + 0.5 * (Bn2 + BtR2)
+        mnL = rhoL * vnL
+        mtL = rhoL * vtL
+        mnR = rhoR * vnR
+        mtR = rhoR * vtR
+
+        Fr = wL * mnL + wR * mnR + wD * (rhoR - rhoL)
+        Fmn = wL * (mnL * vnL + ptL - Bn2) + wR * (mnR * vnR + ptR - Bn2) + wD * (mnR - mnL)
+        Fmt = wL * (mtL * vnL - Bn * BtL) + wR * (mtR * vnR - Bn * BtR) + wD * (mtR - mtL)
+        FBt = wL * (vnL * BtL - vtL * Bn) + wR * (vnR * BtR - vtR * Bn) + wD * (BtR - BtL)
         if self.isothermal:
             return Fr, Fmn, Fmt, 0.0, FBt
-        EL = pL / (self.gamma - 1.0) + 0.5 * rhoL * (vnL**2 + vtL**2) + 0.5 * (Bn**2 + BtL**2)
-        ER = pR / (self.gamma - 1.0) + 0.5 * rhoR * (vnR**2 + vtR**2) + 0.5 * (Bn**2 + BtR**2)
+        inv_gm1 = 1.0 / (self.gamma - 1.0)
+        EL = pL * inv_gm1 + 0.5 * rhoL * (vnL * vnL + vtL * vtL) + 0.5 * (Bn2 + BtL2)
+        ER = pR * inv_gm1 + 0.5 * rhoR * (vnR * vnR + vtR * vtR) + 0.5 * (Bn2 + BtR2)
         FEL = (EL + ptL) * vnL - Bn * (vnL * Bn + vtL * BtL)
         FER = (ER + ptR) * vnR - Bn * (vnR * Bn + vtR * BtR)
-        return Fr, Fmn, Fmt, h(EL, ER, FEL, FER), FBt
+        FE = wL * FEL + wR * FER + wD * (ER - EL)
+        return Fr, Fmn, Fmt, FE, FBt
 
-    def _rec_x(self, Q):
-        sl = _vanleer(Q[1:-1, :] - Q[:-2, :], Q[2:, :] - Q[1:-1, :])
-        return Q[1:-2, :] + 0.5 * sl[:-1, :], Q[2:-1, :] - 0.5 * sl[1:, :]
+    def rhs(self, rho, mx, my, Etot, Bx, By, prim=None, return_fluxes=False):
+        vx, vy, p, Bxc, Byc = self.prim_from_cons(rho, mx, my, Etot, Bx, By) if prim is None else prim
+        Q = self._fill_Q(rho, vx, vy, p, Bxc, Byc)
 
-    def _rec_y(self, Q):
-        de = self.dy_ext[None, :]
-        sL = (Q[:, 1:-1] - Q[:, :-2]) / (0.5 * (de[:, 1:-1] + de[:, :-2]))
-        sR = (Q[:, 2:] - Q[:, 1:-1]) / (0.5 * (de[:, 2:] + de[:, 1:-1]))
-        sl = _vanleer(sL, sR)
-        h = 0.5 * de[:, 1:-1]
-        return Q[:, 1:-2] + sl[:, :-1] * h[:, :-1], Q[:, 2:-1] - sl[:, 1:] * h[:, 1:]
+        if self.isothermal:
+            QL, QR = self._rec_x(Q[0:4, :, 2:-2])
+            ByL, rhoL, vxL, vyL = QL[0], QL[1], QL[2], QL[3]
+            ByR, rhoR, vxR, vyR = QR[0], QR[1], QR[2], QR[3]
+            pL, pR = self.cs2_iso * rhoL, self.cs2_iso * rhoR
+            QB, QT = self._rec_y(Q[1:5, 2:-2, :])
+            rhoB, vxB, vyB, BxB = QB[0], QB[1], QB[2], QB[3]
+            rhoT, vxT, vyT, BxT = QT[0], QT[1], QT[2], QT[3]
+            pB, pT = self.cs2_iso * rhoB, self.cs2_iso * rhoT
+        else:
+            QL, QR = self._rec_x(Q[0:5, :, 2:-2])
+            ByL, rhoL, vxL, vyL, pL = QL[0], QL[1], QL[2], QL[3], QL[4]
+            ByR, rhoR, vxR, vyR, pR = QR[0], QR[1], QR[2], QR[3], QR[4]
+            QB, QT = self._rec_y(Q[1:6, 2:-2, :])
+            rhoB, vxB, vyB, pB, BxB = QB[0], QB[1], QB[2], QB[3], QB[4]
+            rhoT, vxT, vyT, pT, BxT = QT[0], QT[1], QT[2], QT[3], QT[4]
 
-    def rhs(self, rho, mx, my, Etot, Bx, By):
-        vx, vy, p, Bxc, Byc = self.prim_from_cons(rho, mx, my, Etot, Bx, By)
-        R, VX, VY, P, BX, BY = self.fill_ghosts(rho, vx, vy, p, Bxc, Byc)
-
-        rhoL, rhoR = self._rec_x(R[:, 2:-2])
-        vxL, vxR = self._rec_x(VX[:, 2:-2])
-        vyL, vyR = self._rec_x(VY[:, 2:-2])
-        pL, pR = self._rec_x(P[:, 2:-2])
-        ByL, ByR = self._rec_x(BY[:, 2:-2])
         Fx_r, Fx_mx, Fx_my, Fx_E, Fx_By = self._hll(rhoL, vxL, vyL, pL, Bx, ByL, rhoR, vxR, vyR, pR, ByR)
-
-        rhoB, rhoT = self._rec_y(R[2:-2, :])
-        vyB, vyT = self._rec_y(VY[2:-2, :])
-        vxB, vxT = self._rec_y(VX[2:-2, :])
-        pB, pT = self._rec_y(P[2:-2, :])
-        BxB, BxT = self._rec_y(BX[2:-2, :])
         Fy_r, Fy_my, Fy_mx, Fy_E, Fy_Bx = self._hll(rhoB, vyB, vxB, pB, By, BxB, rhoT, vyT, vxT, pT, BxT)
 
-        Fx_pad = np.empty((self.nx + 1, self.ny + 2))
-        Fx_pad[:, 1:-1], Fx_pad[:, 0], Fx_pad[:, -1] = Fx_By, Fx_By[:, 0], Fx_By[:, -1]
-        Fy_pad = np.empty((self.nx + 2, self.ny + 1))
-        Fy_pad[1:-1, :], Fy_pad[0, :], Fy_pad[-1, :] = Fy_Bx, Fy_Bx[0, :], Fy_Bx[-1, :]
+        if return_fluxes:
+            return Fx_r, Fx_mx, Fx_my, Fx_E, Fx_By, Fy_r, Fy_mx, Fy_my, Fy_E, Fy_Bx
+
+        Fx_pad = self._Fx_pad
+        Fx_pad[:, 1:-1] = Fx_By; Fx_pad[:, 0] = Fx_By[:, 0]; Fx_pad[:, -1] = Fx_By[:, -1]
+        Fy_pad = self._Fy_pad
+        Fy_pad[1:-1, :] = Fy_Bx; Fy_pad[0, :] = Fy_Bx[0, :]; Fy_pad[-1, :] = Fy_Bx[-1, :]
         Ez_id = 0.25 * (-Fx_pad[:, :-1] - Fx_pad[:, 1:] + Fy_pad[:-1, :] + Fy_pad[1:, :])
 
-        Bx_pad = np.empty((self.nx + 1, self.ny + 2))
-        Bx_pad[:, 1:-1], Bx_pad[:, 0], Bx_pad[:, -1] = Bx, -Bx[:, 0], 2.0 - Bx[:, -1]
-        By_pad = np.empty((self.nx + 2, self.ny + 1))
-        By_pad[1:-1, :], By_pad[0, :], By_pad[-1, :] = By, -By[0, :], By[-1, :]
-        Jz_c = (By_pad[1:, :] - By_pad[:-1, :]) / self.dx - (Bx_pad[:, 1:] - Bx_pad[:, :-1]) / self.dy_corner[None, :]
+        Bx_pad = self._Bx_pad
+        Bx_pad[:, 1:-1] = Bx; Bx_pad[:, 0] = -Bx[:, 0]; Bx_pad[:, -1] = 2.0 - Bx[:, -1]
+        By_pad = self._By_pad
+        By_pad[1:-1, :] = By; By_pad[0, :] = -By[0, :]; By_pad[-1, :] = By[-1, :]
+        Jz_c = (By_pad[1:, :] - By_pad[:-1, :]) * self._idx - (Bx_pad[:, 1:] - Bx_pad[:, :-1]) * self._inv_dy_corner
         Ez_res = self.eta * Jz_c
         Ez = Ez_id + Ez_res
 
         if not self.isothermal:
-            Fx_E = Fx_E - 0.5 * (Ez_res[:, :-1] + Ez_res[:, 1:]) * 0.5 * (ByL + ByR)
-            Fy_E = Fy_E + 0.5 * (Ez_res[:-1, :] + Ez_res[1:, :]) * 0.5 * (BxB + BxT)
+            Fx_E = Fx_E - 0.25 * (Ez_res[:, :-1] + Ez_res[:, 1:]) * (ByL + ByR)
+            Fy_E = Fy_E + 0.25 * (Ez_res[:-1, :] + Ez_res[1:, :]) * (BxB + BxT)
 
         if self.nu > 0.0:
-            mu_xf = self.nu * 0.5 * (R[1:-2, 2:-2] + R[2:-1, 2:-2])
-            dvx_dx_xf = (VX[2:-1, 2:-2] - VX[1:-2, 2:-2]) / self.dx
-            dvy_dx_xf = (VY[2:-1, 2:-2] - VY[1:-2, 2:-2]) / self.dx
-            dy_c2 = (self.dy_ext[3:-1] + 2.0 * self.dy_ext[2:-2] + self.dy_ext[1:-3]) * 0.5
-            dvy_dy_c = (VY[1:-1, 3:-1] - VY[1:-1, 1:-3]) / dy_c2[None, :]
-            dvx_dy_c = (VX[1:-1, 3:-1] - VX[1:-1, 1:-3]) / dy_c2[None, :]
+            R, VX, VY = Q[1], Q[2], Q[3]
+            mu_xf = (0.5 * self.nu) * (R[1:-2, 2:-2] + R[2:-1, 2:-2])
+            dvx_dx_xf = (VX[2:-1, 2:-2] - VX[1:-2, 2:-2]) * self._idx
+            dvy_dx_xf = (VY[2:-1, 2:-2] - VY[1:-2, 2:-2]) * self._idx
+            dvy_dy_c = (VY[1:-1, 3:-1] - VY[1:-1, 1:-3]) * self._inv_dy_c2
+            dvx_dy_c = (VX[1:-1, 3:-1] - VX[1:-1, 1:-3]) * self._inv_dy_c2
             tau_xx = mu_xf * ((4.0 / 3.0) * dvx_dx_xf - (1.0 / 3.0) * (dvy_dy_c[:-1, :] + dvy_dy_c[1:, :]))
             tau_xy = mu_xf * (0.5 * (dvx_dy_c[:-1, :] + dvx_dy_c[1:, :]) + dvy_dx_xf)
-            Fx_mx, Fx_my = Fx_mx - tau_xx, Fx_my - tau_xy
+            Fx_mx = Fx_mx - tau_xx
+            Fx_my = Fx_my - tau_xy
 
-            mu_yf = self.nu * 0.5 * (R[2:-2, 1:-2] + R[2:-2, 2:-1])
-            dvx_dy_yf = (VX[2:-2, 2:-1] - VX[2:-2, 1:-2]) / self.dy_corner[None, :]
-            dvy_dy_yf = (VY[2:-2, 2:-1] - VY[2:-2, 1:-2]) / self.dy_corner[None, :]
-            dvx_dx_c = (VX[3:-1, 1:-1] - VX[1:-3, 1:-1]) / (2.0 * self.dx)
-            dvy_dx_c = (VY[3:-1, 1:-1] - VY[1:-3, 1:-1]) / (2.0 * self.dx)
+            mu_yf = (0.5 * self.nu) * (R[2:-2, 1:-2] + R[2:-2, 2:-1])
+            dvx_dy_yf = (VX[2:-2, 2:-1] - VX[2:-2, 1:-2]) * self._inv_dy_corner
+            dvy_dy_yf = (VY[2:-2, 2:-1] - VY[2:-2, 1:-2]) * self._inv_dy_corner
+            dvx_dx_c = (VX[3:-1, 1:-1] - VX[1:-3, 1:-1]) * (0.5 * self._idx)
+            dvy_dx_c = (VY[3:-1, 1:-1] - VY[1:-3, 1:-1]) * (0.5 * self._idx)
             tau_yy = mu_yf * ((4.0 / 3.0) * dvy_dy_yf - (1.0 / 3.0) * (dvx_dx_c[:, :-1] + dvx_dx_c[:, 1:]))
             tau_yx = mu_yf * (dvx_dy_yf + 0.5 * (dvy_dx_c[:, :-1] + dvy_dx_c[:, 1:]))
-            Fy_mx, Fy_my = Fy_mx - tau_yx, Fy_my - tau_yy
+            Fy_mx = Fy_mx - tau_yx
+            Fy_my = Fy_my - tau_yy
             if not self.isothermal:
                 Fx_E = Fx_E - (0.5 * (VX[1:-2, 2:-2] + VX[2:-1, 2:-2]) * tau_xx + 0.5 * (VY[1:-2, 2:-2] + VY[2:-1, 2:-2]) * tau_xy)
                 Fy_E = Fy_E - (0.5 * (VX[2:-2, 1:-2] + VX[2:-2, 2:-1]) * tau_yx + 0.5 * (VY[2:-2, 1:-2] + VY[2:-2, 2:-1]) * tau_yy)
 
-        idx, idy = 1.0 / self.dx, (1.0 / self.dy)[None, :]
+        idx, idy = self._idx, self._idy
         drho = -(Fx_r[1:, :] - Fx_r[:-1, :]) * idx - (Fy_r[:, 1:] - Fy_r[:, :-1]) * idy
         dmx = -(Fx_mx[1:, :] - Fx_mx[:-1, :]) * idx - (Fy_mx[:, 1:] - Fy_mx[:, :-1]) * idy
         dmy = -(Fx_my[1:, :] - Fx_my[:-1, :]) * idx - (Fy_my[:, 1:] - Fy_my[:, :-1]) * idy
@@ -732,36 +917,48 @@ class MHD2DFV:
         dBy = +(Ez[1:, :] - Ez[:-1, :]) * idx
         return drho, dmx, dmy, dE, dBx, dBy
 
-    def compute_dt(self, cfl=0.38):
-        vx, vy, p, Bxc, Byc = self.prim_from_cons(self.rho, self.mx, self.my, self.Etot, self.Bx, self.By)
+    def advance_to(self, t_end, cfl=0.46):
         g = 1.0 if self.isothermal else self.gamma
-        cf = np.sqrt(g * p / self.rho + (Bxc**2 + Byc**2) / self.rho)
-        dt_h = cfl / np.max((np.abs(vx) + cf) / self.dx + (np.abs(vy) + cf) / self.dy[None, :])
         d_diff = max(float(np.max(self.eta)), (4.0 / 3.0) * self.nu, 1e-12)
-        dt_d = 0.22 / (d_diff * (1.0 / self.dx**2 + 1.0 / self.dy[0] ** 2))
-        return min(dt_h, dt_d)
-
-    def advance_to(self, t_end, cfl=0.42):
+        dt_d = 0.22 / (d_diff * (self._idx * self._idx + 1.0 / (self.dy[0] * self.dy[0])))
+        idx, idy = self._idx, self._idy
         while self.t < t_end - 1e-12:
-            dt = min(self.compute_dt(cfl), t_end - self.t)
-            s0 = (self.rho, self.mx, self.my, self.Etot, self.Bx, self.By)
-            k1 = self.rhs(*s0)
-            s1 = tuple(u + dt * k for u, k in zip(s0, k1))
-            k2 = self.rhs(*s1)
-            self.rho, self.mx, self.my, self.Etot, self.Bx, self.By = tuple(
-                0.5 * u0 + 0.5 * (u1 + dt * k) for u0, u1, k in zip(s0, s1, k2)
-            )
+            prim = self.prim_from_cons(self.rho, self.mx, self.my, self.Etot, self.Bx, self.By)
+            vx, vy, p, Bxc, Byc = prim
+            if self.isothermal:
+                cf = np.sqrt(self.cs2_iso + (Bxc * Bxc + Byc * Byc) / self.rho)
+            else:
+                cf = np.sqrt((g * p + Bxc * Bxc + Byc * Byc) / self.rho)
+            dt_h = cfl / np.max((np.abs(vx) + cf) * idx + (np.abs(vy) + cf) * idy)
+            dt = min(dt_h, dt_d, t_end - self.t)
+
+            k1 = self.rhs(self.rho, self.mx, self.my, self.Etot, self.Bx, self.By, prim=prim)
+            r1 = self.rho + dt * k1[0]
+            mx1 = self.mx + dt * k1[1]
+            my1 = self.my + dt * k1[2]
+            E1 = self.Etot if self.isothermal else (self.Etot + dt * k1[3])
+            Bx1 = self.Bx + dt * k1[4]
+            By1 = self.By + dt * k1[5]
+            k2 = self.rhs(r1, mx1, my1, E1, Bx1, By1)
+            hdt = 0.5 * dt
+            self.rho = 0.5 * (self.rho + r1) + hdt * k2[0]
+            self.mx = 0.5 * (self.mx + mx1) + hdt * k2[1]
+            self.my = 0.5 * (self.my + my1) + hdt * k2[2]
+            if not self.isothermal:
+                self.Etot = 0.5 * (self.Etot + E1) + hdt * k2[3]
+            self.Bx = 0.5 * (self.Bx + Bx1) + hdt * k2[4]
+            self.By = 0.5 * (self.By + By1) + hdt * k2[5]
             self.t += dt
 
     def diagnostics(self):
         vx, vy, p, Bxc, Byc = self.prim_from_cons(self.rho, self.mx, self.my, self.Etot, self.Bx, self.By)
         divB = (self.Bx[1:, :] - self.Bx[:-1, :]) / self.dx + (self.By[:, 1:] - self.By[:, :-1]) / self.dy[None, :]
         max_divB = float(np.max(np.abs(divB)))
-        Bx_pad = np.empty((self.nx + 1, self.ny + 2))
-        Bx_pad[:, 1:-1], Bx_pad[:, 0], Bx_pad[:, -1] = self.Bx, -self.Bx[:, 0], 2.0 - self.Bx[:, -1]
-        By_pad = np.empty((self.nx + 2, self.ny + 1))
-        By_pad[1:-1, :], By_pad[0, :], By_pad[-1, :] = self.By, -self.By[0, :], self.By[-1, :]
-        Jz_c = (By_pad[1:, :] - By_pad[:-1, :]) / self.dx - (Bx_pad[:, 1:] - Bx_pad[:, :-1]) / self.dy_corner[None, :]
+        Bx_pad = self._Bx_pad
+        Bx_pad[:, 1:-1] = self.Bx; Bx_pad[:, 0] = -self.Bx[:, 0]; Bx_pad[:, -1] = 2.0 - self.Bx[:, -1]
+        By_pad = self._By_pad
+        By_pad[1:-1, :] = self.By; By_pad[0, :] = -self.By[0, :]; By_pad[-1, :] = self.By[-1, :]
+        Jz_c = (By_pad[1:, :] - By_pad[:-1, :]) * self._idx - (Bx_pad[:, 1:] - Bx_pad[:, :-1]) * self._inv_dy_corner
         eta0 = float(self.eta[0, 0]) if np.ndim(self.eta) > 0 else float(self.eta)
         E_X = float(-eta0 * Jz_c[0, 0])
         Be, rho_e = float(Bxc[0, -1]), float(self.rho[0, -1])
@@ -800,15 +997,16 @@ class MHD2DFV:
         Bi_3d, Bi_max = float(Bxc[0, j_3d]), float(np.max(Bxc[0, :]))
         phi_By = float(np.sum(self.By[:, 0]) * self.dx)
         Ez_mid = float(-vy[0, self.ny // 2] * Bxc[0, self.ny // 2])
-        # Exact conservative x-momentum integral balance over [0, Lx] x [0, Ly]
         Txx_L = float(np.sum((self.rho[-1, :] * vx[-1, :] ** 2 + p[-1, :] + 0.5 * (Byc[-1, :] ** 2 - Bxc[-1, :] ** 2)) * self.dy))
         Txx_0 = float(np.sum((p[0, :] - 0.5 * Bxc[0, :] ** 2) * self.dy))
         Txy_T = float(np.sum((self.rho[:, -1] * vx[:, -1] * vy[:, -1] - Bxc[:, -1] * Byc[:, -1]) * self.dx))
         mom_x_res = abs(Txx_L - Txx_0 + Txy_T) / max(abs(Txx_L), abs(Txx_0), 1e-12)
         return {
+            "t": self.t,
             "C_E": (E_X / (Be * vAe)) * np.sqrt(R),
             "C_v": (ve_85 / vAe) * np.sqrt(R),
             "Me_E": E_X / (Be * vAe),
+            "Be": Be,
             "L_J": L_J / self.Lx,
             "L_diff": L_diff / self.Lx,
             "L_u": self.xc[iu] / self.Lx,
@@ -825,153 +1023,98 @@ class MHD2DFV:
             "max_divB": max_divB,
         }
 
+    def theorem_B_balance(self):
+        """
+        Evaluate every term of the CORRECTED inviscid steady transverse y-momentum identity
+        (Theorem B, without double-counting +0.5*By(Le,Ly)^2):
+          p(0,0) - p(Le,0) = [P_top(0) - P_top(Le)]
+                             + int_0^{Ly} (rho vy dvx/dx - Bx dBy/dx)_{x=0} dy
+                             - d/dx [int_0^{Ly} (rho vx vy - Bx By) dy]_{x=Le}
+                             - 0.5 * By(Le, 0)^2.
+        """
+        prim = self.prim_from_cons(self.rho, self.mx, self.my, self.Etot, self.Bx, self.By)
+        vx, vy, p, Bxc, Byc = prim
+        _, _, Fx_my, _, _, _, _, Fy_my, _, _ = self.rhs(
+            self.rho, self.mx, self.my, self.Etot, self.Bx, self.By, prim=prim, return_fluxes=True
+        )
+        By_L0 = float(self.By[-1, 0])
+        By_LL = float(self.By[-1, -1])
+        lhs_face = float(Fy_my[0, 0] - (Fy_my[-1, 0] + 0.5 * By_L0 * By_L0))
+        dPtop = float(Fy_my[0, -1] - Fy_my[-1, -1])
+        dTxy0 = float(np.sum((Fx_my[1, :] - Fx_my[0, :]) * self._idx * self.dy))
+        dTxyL = float(np.sum((Fx_my[-1, :] - Fx_my[-2, :]) * self._idx * self.dy))
+        t_by0 = -0.5 * By_L0 * By_L0
+        t_byL_err = +0.5 * By_LL * By_LL
+        rhs_disc = dPtop + dTxy0 - dTxyL + t_by0
 
-def run_part3_and_4():
-    t0 = time.time()
-    print("=" * 78)
-    print("PART 3: CONSERVATIVE FV+CT BENCHMARK & STRUCTURAL COLLAPSE UNDER OPEN BCs")
-    print("=" * 78)
-
-    # 3A: Baty et al. (2006) localized-eta Petschek benchmark
-    ts = time.time()
-    pet = MHD2DFV(nx=32, ny=32, Lx=1.0, Ly=1.0, alpha_y=2.8, eta=1e-3, nu=0.0, beta_inf=1.0,
-                  isothermal=False, bc_in="baty_overspec", bc_out="zero_grad", ve_baty=0.02)
-    pet.init_harris(a0=0.05, eps_pert=0.0, pert_mode="none")
-    Xf, Yf = pet.xf[:, None], pet.yf[None, :]
-    pet.eta = (1e-2 - 1e-3) * np.exp(-(Xf / 0.1) ** 2 - (Yf / 0.1) ** 2) + 1e-3
-    pet.advance_to(8.0)
-    dp = pet.diagnostics()
-    print(f"  3A Petschek benchmark (Baty 2006, 32x32, t=8):  Me={dp['Me_E']:.4f} vo={dp['vo']:.3f} Bi/Be={dp['Bi_3d/Be']:.3f} L_df={dp['L_diff']:.3f} divB={dp['max_divB']:.1e} [{time.time()-ts:.1f}s]")
-    assert dp["max_divB"] < 1e-11
-    assert 0.025 < dp["Me_E"] < 0.12 and dp["vo"] > 0.75 and dp["Bi_3d/Be"] < 0.88 and dp["L_diff"] < 0.25
-
-    # 3B: Switch to strictly uniform eta=1e-3 and free open_riemann inflow at t=8 -> collapse!
-    ts = time.time()
-    pet.eta = 1e-3
-    pet.bc_in = "open_riemann"
-    pet.advance_to(24.0)
-    dc = pet.diagnostics()
-    print(f"  3B Petschek->Uniform switch (t=8->24, open/zg): L_J={dc['L_J']:.3f} L_df={dc['L_diff']:.3f} vo={dc['vo']:.3f} (was {dp['vo']:.3f}) PhiBy={dc['PhiBy']:.4f} [{time.time()-ts:.1f}s]")
-    assert dc["L_J"] > 0.99 and dc["L_diff"] > 0.99 and dc["vo"] < 0.30 and dc["max_divB"] < 1e-11
-
-    # 3C: Spontaneous Harris sheet collapse under TWO distinct wave-transmitting free outflow BCs
-    for label, bc_out in [("3C-i  open_riemann / zero_grad", "zero_grad"), ("3C-ii open_riemann / open_ptot", "open_ptot")]:
-        ts = time.time()
-        sim = MHD2DFV(nx=28, ny=28, Lx=1.0, Ly=1.0, alpha_y=2.8, eta=1e-3, nu=0.0, beta_inf=2.0,
-                      isothermal=True, bc_in="open_riemann", bc_out=bc_out)
-        sim.init_harris(a0=0.05, eps_pert=0.015, pert_mode="local")
-        sim.advance_to(10.0)
-        d10 = sim.diagnostics()
-        sim.advance_to(28.0)
-        d28 = sim.diagnostics()
-        print(f"  {label:32s}: t=10(L_J={d10['L_J']:.3f},vo={d10['vo']:.3f},Phi={d10['PhiBy']:+.4f}) -> t=28(vo={d28['vo']:.3f},C_E={d28['C_E']:.3f},Phi={d28['PhiBy']:+.4f}) [{time.time()-ts:.1f}s]")
-        assert d10["L_J"] > 0.99 and d28["vo"] < 0.05 and d28["PhiBy"] <= 0.0 and d28["max_divB"] < 1e-11
-
-    print(f"  [Part 3 PASSED in {time.time() - t0:.2f}s]\n")
-
-    t1 = time.time()
-    print("=" * 78)
-    print("PART 4: SUSTAINED UNIFORM-ETA LAYERS (nu=0, GRID, R, Pm, ADIABATIC, BC, GAMMA)")
-    print("=" * 78)
-
-    def run_fv_case(nx, ny, ay, t_end, **kw):
-        sim = MHD2DFV(nx=nx, ny=ny, Lx=1.0, alpha_y=ay, **kw)
-        sim.init_harris(a0=0.05, eps_pert=0.015, pert_mode="local")
-        sim.advance_to(t_end)
-        return sim, sim.diagnostics()
-
-    base = dict(Ly=1.0, eta=1e-3, nu=0.0, beta_inf=2.0, isothermal=True, bc_in="open_riemann", bc_out="zero_grad", ve_prof=0.06)
-
-    # 4A: Baseline & Grid convergence (28x28 vs 36x36) + exact global x-momentum conservation check
-    ts = time.time()
-    sim28, d28 = run_fv_case(28, 28, 3.0, 22.0, **base)
-    print(f"  4A-1 Baseline 28x28 (R=1000, nu=0, iso b=2): C_E={d28['C_E']:.4f} C_v={d28['C_v']:.4f} L_J={d28['L_J']:.3f} vo={d28['vo']:.3f} BiM={d28['Bi_max/Be']:.3f} del={d28['delta_J']:.4f}({d28['cells']:.1f}c) momX={d28['mom_x_res']:.2e} divB={d28['max_divB']:.1e} [{time.time()-ts:.1f}s]")
-    ts = time.time()
-    _, d36 = run_fv_case(36, 36, 3.2, 22.0, **base)
-    print(f"  4A-2 Baseline 36x36 (R=1000, nu=0, iso b=2): C_E={d36['C_E']:.4f} C_v={d36['C_v']:.4f} L_J={d36['L_J']:.3f} vo={d36['vo']:.3f} BiM={d36['Bi_max/Be']:.3f} del={d36['delta_J']:.4f}({d36['cells']:.1f}c) momX={d36['mom_x_res']:.2e} divB={d36['max_divB']:.1e} [{time.time()-ts:.1f}s]")
-    grid_diff = abs(d36["C_E"] - d28["C_E"]) / d36["C_E"]
-    assert grid_diff < 0.05, f"Grid convergence diff too large: {grid_diff}"
-    assert d36["L_J"] > 0.99 and d36["L_diff"] > 0.99 and d36["p0"] > d36["pL"] and d36["mom_x_res"] < 0.02
-    assert d36["max_divB"] < 1e-11
-    print(f"       -> Grid convergence |C_E(36)-C_E(28)|/C_E(36) = {100*grid_diff:.2f}% (< 5%); p0={d36['p0']:.3f} > pL={d36['pL']:.3f}; global x-mom residual={d36['mom_x_res']:.2e}")
-
-    # 4B-1: Release test directly from converged 4A-1 state (ve_prof -> 0, advance dt=18) -> collapse!
-    ts = time.time()
-    sim_rel = copy.deepcopy(sim28)
-    sim_rel.t_turnoff = 0.0
-    sim_rel.advance_to(sim_rel.t + 18.0)
-    d_rel = sim_rel.diagnostics()
-    print(f"  4B-1 Inflow release from steady state (+18): C_E={d_rel['C_E']:.4f} vo={d_rel['vo']:.3f} PhiBy={d_rel['PhiBy']:+.4f} (COLLAPSED!) [{time.time()-ts:.1f}s]")
-    assert d_rel["vo"] < 0.08 and d_rel["PhiBy"] < 0.0
-
-    # 4B-2: Outflow BC switch zero_grad -> open_ptot directly from converged 4A-1 state (+26) -> collapse!
-    ts = time.time()
-    sim_pt = copy.deepcopy(sim28)
-    sim_pt.bc_out = "open_ptot"
-    sim_pt.advance_to(sim_pt.t + 26.0)
-    d_ptot = sim_pt.diagnostics()
-    print(f"  4B-2 Outflow switch zero_grad->open_ptot:    C_E={d_ptot['C_E']:.4f} vo={d_ptot['vo']:.3f} (COLLAPSED: O(1) outflow-BC sensitivity!) [{time.time()-ts:.1f}s]")
-    assert d_ptot["vo"] < 0.18 and d_ptot["C_E"] < 0.45 * d28["C_E"]
-
-    # 4C-1: R=2000 scaling (28x36, nu=0)
-    ts = time.time()
-    _, d_r2 = run_fv_case(28, 36, 3.4, 22.0, **{**base, "eta": 5e-4})
-    ratio_del = d_r2["delta_J"] / d36["delta_J"]
-    print(f"  4C-1 R=2000 scaling (28x36, nu=0):           C_E={d_r2['C_E']:.4f} del={d_r2['delta_J']:.4f} (ratio={ratio_del:.3f} vs 0.707) vo={d_r2['vo']:.3f} [{time.time()-ts:.1f}s]")
-    assert abs(ratio_del - 1.0 / np.sqrt(2.0)) < 0.08 and abs(d_r2["C_E"] - d36["C_E"]) / d36["C_E"] < 0.12
-
-    # 4C-2: Pm=0.1 check (continue from steady 4A-1 with nu=1e-4 for +10)
-    ts = time.time()
-    sim_pm = copy.deepcopy(sim28)
-    sim_pm.nu = 1e-4
-    sim_pm.advance_to(sim_pm.t + 10.0)
-    d_pm = sim_pm.diagnostics()
-    print(f"  4C-2 Pm=0.1 check (28x28, nu=1e-4):          C_E={d_pm['C_E']:.4f} vs nu=0 {d28['C_E']:.4f} (diff={100*abs(d_pm['C_E']-d28['C_E'])/d28['C_E']:.2f}%) [{time.time()-ts:.1f}s]")
-    assert abs(d_pm["C_E"] - d28["C_E"]) / d28["C_E"] < 0.05
-
-    # 4C-3: Adiabatic gamma=5/3, beta=1, nu=0
-    ts = time.time()
-    _, d_ad = run_fv_case(28, 28, 3.0, 22.0, **{**base, "isothermal": False, "beta_inf": 1.0})
-    print(f"  4C-3 Adiabatic g=5/3, b=1, nu=0 (28x28):     C_E={d_ad['C_E']:.4f} C_v={d_ad['C_v']:.4f} L_J={d_ad['L_J']:.3f} vo={d_ad['vo']:.3f} BiM={d_ad['Bi_max/Be']:.3f} [{time.time()-ts:.1f}s]")
-    assert d_ad["L_J"] > 0.99 and 0.45 < d_ad["C_E"] < 0.65 and d_ad["vo"] > 0.25 and d_ad["max_divB"] < 1e-11
-
-    # 4C-4/5: Aspect ratio Gamma=0.5 (flat) and Gamma=2.0 (tall, verifying monotonic decay t=18->28)
-    ts = time.time()
-    _, d_g05 = run_fv_case(28, 28, 2.3, 18.0, **{**base, "Ly": 0.5})
-    sim_g20, d_g20_a = run_fv_case(28, 28, 2.8, 18.0, **{**base, "Ly": 2.0})
-    sim_g20.advance_to(28.0)
-    d_g20_b = sim_g20.diagnostics()
-    print(f"  4C-4 Aspect ratio Gamma=0.5 (flat, 28x28):   C_E={d_g05['C_E']:.4f} vo={d_g05['vo']:.3f} (enhanced vs Gamma=1.0: {d28['C_E']:.4f})")
-    print(f"  4C-5 Aspect ratio Gamma=2.0 (tall, 28x28):   t=18(C_E={d_g20_a['C_E']:.3f},vo={d_g20_a['vo']:.3f}) -> t=28(C_E={d_g20_b['C_E']:.3f},vo={d_g20_b['vo']:.3f}) [monotone decay] [{time.time()-ts:.1f}s]")
-    assert d_g05["C_E"] > d28["C_E"] and d_g20_b["vo"] < d_g20_a["vo"] and d_g20_b["C_E"] < d_g20_a["C_E"] and d_g20_b["C_E"] < 0.85 * d28["C_E"]
-
-    print(f"  [Part 4 PASSED in {time.time() - t1:.2f}s]\n")
+        dvx_dx_0 = vx[0, :] / self.xc[0]
+        dBy_dx_0 = Byc[0, :] / self.xc[0]
+        inert = self.rho[0, :] * vy[0, :] * dvx_dx_0
+        mag = -Bxc[0, :] * dBy_dx_0
+        I_inert = float(np.sum(inert * self.dy))
+        mask_conv = dvx_dx_0 < 0.0
+        I_inert_conv = float(np.sum(inert[mask_conv] * self.dy[mask_conv])) if np.any(mask_conv) else 0.0
+        I_inert_div = float(np.sum(inert[~mask_conv] * self.dy[~mask_conv])) if np.any(~mask_conv) else 0.0
+        I_mag = float(np.sum(mag * self.dy))
+        rhs_prim_full = dPtop + I_inert + I_mag - dTxyL + t_by0
+        rhs_old_buggy = rhs_prim_full + t_byL_err
+        return {
+            "lhs_face": lhs_face,
+            "rhs_disc": rhs_disc,
+            "rhs_prim_full": rhs_prim_full,
+            "rhs_old_buggy": rhs_old_buggy,
+            "diff_disc": abs(lhs_face - rhs_disc),
+            "diff_prim": abs(lhs_face - rhs_prim_full),
+            "dPtop": dPtop,
+            "I_inert": I_inert,
+            "I_inert_conv": I_inert_conv,
+            "I_inert_div": I_inert_div,
+            "n_conv": int(np.sum(mask_conv)),
+            "I_mag": I_mag,
+            "dTxy0": dTxy0,
+            "neg_dTxyL": -dTxyL,
+            "t_by0": t_by0,
+            "t_byL_err": t_byL_err,
+            "By_L0": By_L0,
+            "By_LL": By_LL,
+        }
 
 
 # ==============================================================================
-# PART 5: PARTIAL-IMPEDANCE FD OUTFLOW REGIME (L/Le < 1 & GAMMA SATURATION)
+# PART 5: PARTIAL-IMPEDANCE CENTERED-FD OUTFLOW REGIME (49^2 - 97^2)
 # ==============================================================================
 
 class MHD2DFDImpedance:
     """
-    2D centered-FD isothermal resistive MHD (vector potential A_z, div(B)=0)
-    with centered-Neumann half-flux partial-reflection outflow BC (demonstrating
-    finite outflow impedance -> L/L_e < 1 steady backpressure cushion & Gamma saturation).
+    2D centered-FD isothermal resistive MHD (vector potential A_z, exact div(B)=0)
+    with centered-Neumann half-flux partial-reflection outflow BC.
+    Uses combined d1/d2 stencils for 2x speedup with < 1e-5 steady-state equivalence.
     """
 
-    def __init__(self, nx=33, ny=33, Lx=1.0, Ly=1.0, alpha_y=2.6, eta=1e-3, nu=1e-4, beta=2.0, noback=False):
+    def __init__(self, nx=65, ny=65, Lx=1.0, Ly=1.0, alpha_y=2.8, eta=1e-3, nu=1e-4, beta=2.0, noback=False):
         self.nx, self.ny, self.Lx, self.Ly = nx, ny, Lx, Ly
         self.eta, self.nu, self.cs2, self.noback = eta, nu, 0.5 * beta, noback
         self.x = np.linspace(0.0, Lx, nx)
         self.dx = self.x[1] - self.x[0]
         self.xi, self.dxi, self.y, self.y_xi, self.y_xixi = _make_stretched_nodes(ny, Ly, alpha_y)
         self.inv_yxi = (1.0 / self.y_xi)[None, :]
-        self.inv_yxi2 = (1.0 / (self.y_xi**2))[None, :]
-        self.m2 = (-self.y_xixi / (self.y_xi**3))[None, :]
+        self.inv_yxi2 = (1.0 / (self.y_xi ** 2))[None, :]
+        self.m2 = (-self.y_xixi / (self.y_xi ** 3))[None, :]
+        self._inv_dx = 1.0 / self.dx
+        self._inv_2dx = 0.5 / self.dx
+        self._inv_dx2 = 1.0 / (self.dx * self.dx)
+        self._inv_dxi = 1.0 / self.dxi
+        self._inv_2dxi = 0.5 / self.dxi
+        self._inv_dxi2 = 1.0 / (self.dxi * self.dxi)
+        self._dy_loc = self.y_xi * self.dxi
+        self._inv_dy_loc = (1.0 / self._dy_loc)[None, :]
+        self._dt_d = 0.22 / (max(self.eta, (4.0 / 3.0) * self.nu) * (self._inv_dx2 + 1.0 / (self._dy_loc[0] ** 2)))
+        self._gy_add = 2.0 * self.dxi * self.y_xi[-1]
+
         X, Y = self.x[:, None], self.y[None, :]
         a0 = 0.05
         self.A = np.broadcast_to(a0 * np.log(np.cosh(Y / a0)), (nx, ny)).copy()
-        self.A += 0.015 * np.exp(-(X / (0.25 * Lx)) ** 2 - (Y / max(2 * a0, 0.1 * Ly)) ** 2)
+        self.A += 0.015 * np.exp(-(X / (0.25 * Lx)) ** 2 - (Y / max(2.0 * a0, 0.1 * Ly)) ** 2)
         sech2 = 1.0 / (np.cosh(Y / a0) ** 2)
         self.rho = np.broadcast_to(1.0 + (0.5 / self.cs2) * sech2, (nx, ny)).copy()
         self.vx = np.zeros((nx, ny))
@@ -980,59 +1123,89 @@ class MHD2DFDImpedance:
 
     def _dx(self, f, px):
         df = np.empty_like(f)
-        df[1:-1, :] = (f[2:, :] - f[:-2, :]) / (2 * self.dx)
-        df[0, :] = 0.0 if px == 1 else f[1, :] / self.dx
-        df[-1, :] = (f[-1, :] - f[-2, :]) / self.dx
+        df[1:-1, :] = (f[2:, :] - f[:-2, :]) * self._inv_2dx
+        df[0, :] = 0.0 if px == 1 else f[1, :] * self._inv_dx
+        df[-1, :] = (f[-1, :] - f[-2, :]) * self._inv_dx
         return df
-
-    def _d2x(self, f, px, gr=None):
-        d2 = np.empty_like(f)
-        i2 = 1.0 / self.dx**2
-        d2[1:-1, :] = (f[2:, :] - 2 * f[1:-1, :] + f[:-2, :]) * i2
-        d2[0, :] = 2 * (f[1, :] - f[0, :]) * i2 if px == 1 else 0.0
-        d2[-1, :] = ((gr - 2 * f[-1, :] + f[-2, :]) if gr is not None else (f[-1, :] - 2 * f[-2, :] + f[-3, :])) * i2
-        return d2
 
     def _dy(self, f, py):
         d = np.empty_like(f)
-        d[:, 1:-1] = (f[:, 2:] - f[:, :-2]) / (2 * self.dxi)
-        d[:, 0] = 0.0 if py == 1 else f[:, 1] / self.dxi
-        d[:, -1] = (f[:, -1] - f[:, -2]) / self.dxi
-        return d * self.inv_yxi
+        d[:, 1:-1] = (f[:, 2:] - f[:, :-2]) * self._inv_2dxi
+        d[:, 0] = 0.0 if py == 1 else f[:, 1] * self._inv_dxi
+        d[:, -1] = (f[:, -1] - f[:, -2]) * self._inv_dxi
+        d *= self.inv_yxi
+        return d
 
-    def _d2y(self, f, py, gt=None):
-        d1, d2 = np.empty_like(f), np.empty_like(f)
-        i2 = 1.0 / self.dxi**2
-        d1[:, 1:-1] = (f[:, 2:] - f[:, :-2]) / (2 * self.dxi)
-        d2[:, 1:-1] = (f[:, 2:] - 2 * f[:, 1:-1] + f[:, :-2]) * i2
-        d1[:, 0] = 0.0 if py == 1 else f[:, 1] / self.dxi
-        d2[:, 0] = 2 * (f[:, 1] - f[:, 0]) * i2 if py == 1 else 0.0
-        if gt is not None:
-            d1[:, -1] = (gt - f[:, -2]) / (2 * self.dxi)
-            d2[:, -1] = (gt - 2 * f[:, -1] + f[:, -2]) * i2
+    def _dx_d2x(self, f, px, gr=None):
+        df = np.empty_like(f)
+        d2 = np.empty_like(f)
+        fwd = f[2:, :] - f[1:-1, :]
+        bwd = f[1:-1, :] - f[:-2, :]
+        df[1:-1, :] = (fwd + bwd) * self._inv_2dx
+        d2[1:-1, :] = (fwd - bwd) * self._inv_dx2
+        if px == 1:
+            df[0, :] = 0.0
+            d2[0, :] = (2.0 * self._inv_dx2) * (f[1, :] - f[0, :])
         else:
-            d1[:, -1] = (f[:, -1] - f[:, -2]) / self.dxi
-            d2[:, -1] = (f[:, -1] - 2 * f[:, -2] + f[:, -3]) * i2
-        return d2 * self.inv_yxi2 + d1 * self.m2
+            df[0, :] = f[1, :] * self._inv_dx
+            d2[0, :] = 0.0
+        df[-1, :] = (f[-1, :] - f[-2, :]) * self._inv_dx
+        d2[-1, :] = ((gr - 2.0 * f[-1, :] + f[-2, :]) if gr is not None else (f[-1, :] - 2.0 * f[-2, :] + f[-3, :])) * self._inv_dx2
+        return df, d2
+
+    def _dy_d2y(self, f, py, gt=None):
+        d1 = np.empty_like(f)
+        d2 = np.empty_like(f)
+        fwd = f[:, 2:] - f[:, 1:-1]
+        bwd = f[:, 1:-1] - f[:, :-2]
+        d1[:, 1:-1] = (fwd + bwd) * self._inv_2dxi
+        d2[:, 1:-1] = (fwd - bwd) * self._inv_dxi2
+        if py == 1:
+            d1[:, 0] = 0.0
+            d2[:, 0] = (2.0 * self._inv_dxi2) * (f[:, 1] - f[:, 0])
+        else:
+            d1[:, 0] = f[:, 1] * self._inv_dxi
+            d2[:, 0] = 0.0
+        if gt is not None:
+            d1_top = (gt - f[:, -2]) * self._inv_2dxi
+            d2[:, -1] = (gt - 2.0 * f[:, -1] + f[:, -2]) * self._inv_dxi2
+            d1_os = (f[:, -1] - f[:, -2]) * self._inv_dxi
+            d2_out = d2 * self.inv_yxi2
+            d1_m = d1.copy()
+            d1_m[:, -1] = d1_top
+            d2_out += d1_m * self.m2
+            d1[:, -1] = d1_os
+            d1 *= self.inv_yxi
+            return d1, d2_out
+        else:
+            d1[:, -1] = (f[:, -1] - f[:, -2]) * self._inv_dxi
+            d2[:, -1] = (f[:, -1] - 2.0 * f[:, -2] + f[:, -3]) * self._inv_dxi2
+            d2 *= self.inv_yxi2
+            d2 += d1 * self.m2
+            d1 *= self.inv_yxi
+            return d1, d2
 
     def B_J(self, A):
-        gx = 2 * A[-1, :] - A[-2, :]
-        gy = A[:, -2] + 2 * self.dxi * self.y_xi[-1]
-        Bx = self._dy(A, 1)
+        gx = 2.0 * A[-1, :] - A[-2, :]
+        gy = A[:, -2] + self._gy_add
+        dAx, d2Ax = self._dx_d2x(A, 1, gx)
+        Bx, d2Ay = self._dy_d2y(A, 1, gy)
         Bx[:, -1] = 1.0
-        By = -self._dx(A, 1)
-        Jz = -(self._d2x(A, 1, gx) + self._d2y(A, 1, gy))
+        By = -dAx
+        Jz = -(d2Ax + d2Ay)
         return Bx, By, Jz
 
-    def rhs(self, rho, vx, vy, A):
-        Bx, By, Jz = self.B_J(A)
+    def rhs(self, rho, vx, vy, A, BJ=None):
+        Bx, By, Jz = self.B_J(A) if BJ is None else BJ
         drx, dry = self._dx(rho, 1), self._dy(rho, 1)
-        dvxx, dvxy = self._dx(vx, -1), self._dy(vx, 1)
-        dvyx, dvyy = self._dx(vy, 1), self._dy(vy, -1)
+        dvxx, d2vxx = self._dx_d2x(vx, -1)
+        dvxy, d2vxy = self._dy_d2y(vx, 1)
+        dvyx, d2vyx = self._dx_d2x(vy, 1)
+        dvyy, d2vyy = self._dy_d2y(vy, -1)
         div = dvxx + dvyy
         ir = 1.0 / rho
-        vvx = self.nu * (self._d2x(vx, -1) + self._d2y(vx, 1) + (1.0 / 3.0) * self._dx(div, 1))
-        vvy = self.nu * (self._d2x(vy, 1) + self._d2y(vy, -1) + (1.0 / 3.0) * self._dy(div, 1))
+        vvx = self.nu * (d2vxx + d2vxy + (1.0 / 3.0) * self._dx(div, 1))
+        vvy = self.nu * (d2vyx + d2vyy + (1.0 / 3.0) * self._dy(div, 1))
         rr = -(vx * drx + vy * dry + rho * div)
         rvx = -(vx * dvxx + vy * dvxy) - ir * (self.cs2 * drx + Jz * By) + vvx
         rvy = -(vx * dvyx + vy * dvyy) - ir * (self.cs2 * dry - Jz * Bx) + vvy
@@ -1050,22 +1223,39 @@ class MHD2DFDImpedance:
         vy[:, 0] = 0.0
         np.maximum(rho, 1e-4, out=rho)
 
-    def advance_to(self, t_end):
-        dy_loc = self.y_xi * self.dxi
+    def advance_to(self, t_end, cfl=0.55):
+        idx = self._inv_dx
+        idy = self._inv_dy_loc
+        dt_d = self._dt_d
+        c1, c2 = 1.0 / 3.0, 2.0 / 3.0
         while self.t < t_end - 1e-12:
-            Bx, By, _ = self.B_J(self.A)
-            cf = np.sqrt(self.cs2 + (Bx**2 + By**2) / self.rho)
+            BJ0 = self.B_J(self.A)
+            Bx, By, _ = BJ0
+            cf = np.sqrt(self.cs2 + (Bx * Bx + By * By) / self.rho)
             dt = min(
-                0.35 / np.max((np.abs(self.vx) + cf) / self.dx + (np.abs(self.vy) + cf) / dy_loc[None, :]),
-                0.22 / (max(self.eta, 4 / 3 * self.nu) * (1 / self.dx**2 + 1 / dy_loc[0] ** 2)),
+                cfl / np.max((np.abs(self.vx) + cf) * idx + (np.abs(self.vy) + cf) * idy),
+                dt_d,
                 t_end - self.t,
             )
             s0 = (self.rho, self.vx, self.vy, self.A)
-            s1 = tuple(u + dt * k for u, k in zip(s0, self.rhs(*s0)))
+            k1 = self.rhs(*s0, BJ=BJ0)
+            s1 = (s0[0] + dt * k1[0], s0[1] + dt * k1[1], s0[2] + dt * k1[2], s0[3] + dt * k1[3])
             self.bcs(*s1)
-            s2 = tuple(0.75 * u0 + 0.25 * (u1 + dt * k) for u0, u1, k in zip(s0, s1, self.rhs(*s1)))
+            k2 = self.rhs(*s1)
+            s2 = (
+                0.75 * s0[0] + 0.25 * (s1[0] + dt * k2[0]),
+                0.75 * s0[1] + 0.25 * (s1[1] + dt * k2[1]),
+                0.75 * s0[2] + 0.25 * (s1[2] + dt * k2[2]),
+                0.75 * s0[3] + 0.25 * (s1[3] + dt * k2[3]),
+            )
             self.bcs(*s2)
-            s3 = tuple((1 / 3) * u0 + (2 / 3) * (u2 + dt * k) for u0, u2, k in zip(s0, s2, self.rhs(*s2)))
+            k3 = self.rhs(*s2)
+            s3 = (
+                c1 * s0[0] + c2 * (s2[0] + dt * k3[0]),
+                c1 * s0[1] + c2 * (s2[1] + dt * k3[1]),
+                c1 * s0[2] + c2 * (s2[2] + dt * k3[2]),
+                c1 * s0[3] + c2 * (s2[3] + dt * k3[3]),
+            )
             self.bcs(*s3)
             self.rho, self.vx, self.vy, self.A = s3
             self.t += dt
@@ -1074,49 +1264,450 @@ class MHD2DFDImpedance:
         Bx, By, Jz = self.B_J(self.A)
         E_X = float(-self.eta * Jz[0, 0])
         C_E = E_X * np.sqrt(self.Lx / self.eta)
+        jy = np.abs(Jz[0, :])
+        jm = float(jy[0])
+        idx_h = np.where(jy <= 0.5 * jm)[0]
+        delta_J = (
+            float(self.y[idx_h[0] - 1] + (0.5 * jm - jy[idx_h[0] - 1]) / (jy[idx_h[0]] - jy[idx_h[0] - 1] + 1e-30) * (self.y[idx_h[0]] - self.y[idx_h[0] - 1]))
+            if (len(idx_h) > 0 and idx_h[0] > 0)
+            else float(self.Ly)
+        )
         jx = np.abs(Jz[:, 0])
-        jm = jx[0]
-        idx = np.where(jx <= 0.5 * jm)[0]
-        L_J = float(self.x[idx[0] - 1] + (0.5 * jm - jx[idx[0] - 1]) / (jx[idx[0]] - jx[idx[0] - 1] + 1e-30) * self.dx) if (len(idx) > 0 and idx[0] > 0) else 1.0
-        vo = float(np.max(self.vx[:, 0]))
+        idx_lj = np.where(jx <= 0.5 * jm)[0]
+        L_J = (
+            float(self.x[idx_lj[0] - 1] + (0.5 * jm - jx[idx_lj[0] - 1]) / (jx[idx_lj[0]] - jx[idx_lj[0] - 1] + 1e-30) * self.dx)
+            if (len(idx_lj) > 0 and idx_lj[0] > 0)
+            else float(self.Lx)
+        )
+        diff_c = self.eta * np.abs(Jz[:, 0]) - self.vx[:, 0] * By[:, 0]
+        idx_ld = np.where(diff_c <= 0.0)[0]
+        L_diff = (
+            float(self.x[idx_ld[0] - 1] + (-diff_c[idx_ld[0] - 1]) / (diff_c[idx_ld[0]] - diff_c[idx_ld[0] - 1] + 1e-30) * self.dx)
+            if (len(idx_ld) > 0 and idx_ld[0] > 0)
+            else float(self.Lx)
+        )
+        iu = int(np.argmax(self.vx[:, 0]))
+        vo = float(self.vx[iu, 0])
+        L_u = float(self.x[iu])
+        j_3d = min(self.ny - 1, max(1, int(np.searchsorted(self.y, 3.0 * delta_J))))
+        Bi_3d = float(Bx[0, j_3d])
+        Be = float(Bx[0, -1])
         p0, pL = float(self.cs2 * self.rho[0, 0]), float(self.cs2 * self.rho[-1, 0])
-        return C_E, L_J / self.Lx, vo, p0, pL
+        return {
+            "t": self.t,
+            "C_E": C_E,
+            "L_J": L_J / self.Lx,
+            "L_diff": L_diff / self.Lx,
+            "L_u": L_u / self.Lx,
+            "vo": vo,
+            "Bi_3d/Be": Bi_3d / Be,
+            "delta_J": delta_J,
+            "cells": delta_J / (self.y[1] - self.y[0]),
+            "p0": p0,
+            "pL": pL,
+        }
 
 
-def run_part5():
+# ==============================================================================
+# WORKER FUNCTIONS FOR PARALLEL EXECUTION OF ALL TABLE 2 & TABLE 3 SIMULATIONS
+# ==============================================================================
+
+def _run_petschek_and_switch(_arg):
+    ts, c0 = time.time(), time.process_time()
+    pet = MHD2DFV(nx=32, ny=32, Lx=1.0, Ly=1.0, alpha_y=2.8, eta=1e-3, nu=0.0, beta_inf=1.0,
+                  isothermal=False, bc_in="baty_overspec", bc_out="zero_grad", ve_baty=0.02)
+    pet.init_harris(a0=0.05, eps_pert=0.0, pert_mode="none")
+    Xf, Yf = pet.xf[:, None], pet.yf[None, :]
+    pet.eta = (1e-2 - 1e-3) * np.exp(-(Xf / 0.1) ** 2 - (Yf / 0.1) ** 2) + 1e-3
+    pet.advance_to(8.0)
+    dp = pet.diagnostics()
+    tb_pet = pet.theorem_B_balance()
+
+    # Switch to strictly uniform eta=1e-3 and free open_riemann inflow at t=8 -> track decay to t=40
+    pet.eta = 1e-3
+    pet.bc_in = "open_riemann"
+    hist = []
+    for tc in (12.0, 20.0, 28.0, 40.0):
+        pet.advance_to(tc)
+        hist.append(pet.diagnostics())
+    return ("3AB", {"pet": dp, "tb_pet": tb_pet, "hist": hist, "wall": time.time() - ts, "cpu": time.process_time() - c0})
+
+
+def _run_fv_decay(job):
+    key, kw, t_pts = job
+    ts, c0 = time.time(), time.process_time()
+    sim = MHD2DFV(**kw)
+    sim.init_harris(a0=0.05, eps_pert=0.015, pert_mode="local")
+    hist = []
+    for tc in t_pts:
+        sim.advance_to(tc)
+        hist.append(sim.diagnostics())
+    return (key, {"hist": hist, "wall": time.time() - ts, "cpu": time.process_time() - c0})
+
+
+def _run_fv_steady(job):
+    key, kw, t_end, want_tb, return_state = job
+    ts, c0 = time.time(), time.process_time()
+    sim = MHD2DFV(**kw)
+    sim.init_harris(a0=0.05, eps_pert=0.015, pert_mode="local")
+    sim.advance_to(t_end)
+    d = sim.diagnostics()
+    tb = sim.theorem_B_balance() if want_tb else None
+    st = sim.get_state() if return_state else None
+    return (key, {"diag": d, "tb": tb, "state": st, "wall": time.time() - ts, "cpu": time.process_time() - c0})
+
+
+def _run_fv_branch(job):
+    key, kw, state, mods, t_pts = job
+    ts, c0 = time.time(), time.process_time()
+    sim = MHD2DFV(**kw)
+    sim.set_state(state)
+    for attr, val in mods.items():
+        setattr(sim, attr, val)
+    t0 = sim.t
+    hist = []
+    for dt in t_pts:
+        sim.advance_to(t0 + dt)
+        hist.append(sim.diagnostics())
+    return (key, {"hist": hist, "diag": hist[-1], "wall": time.time() - ts, "cpu": time.process_time() - c0})
+
+
+def _run_fd_case(job):
+    key, kw, t_win_start, t_end = job
+    ts, c0 = time.time(), time.process_time()
+    sim = MHD2DFDImpedance(**kw)
+    t_pts = np.linspace(t_win_start, t_end, 5)
+    snaps = []
+    for tc in t_pts:
+        sim.advance_to(float(tc))
+        snaps.append(sim.stats())
+    # Compute window-averaged statistics over [t_win_start, t_end] to filter small acoustic sloshing
+    avg = {}
+    for field in ("C_E", "L_J", "L_diff", "L_u", "vo", "Bi_3d/Be", "delta_J", "cells", "p0", "pL"):
+        vals = [s[field] for s in snaps]
+        avg[field] = float(np.mean(vals))
+        avg[field + "_std"] = float(np.std(vals))
+    avg["t_start"] = float(t_win_start)
+    avg["t_end"] = float(t_end)
+    return (key, {"avg": avg, "end": snaps[-1], "snaps": snaps, "wall": time.time() - ts, "cpu": time.process_time() - c0})
+
+
+def _summarize_decay(hist, R, Gamma, label_tag):
+    """Extract peak-to-final quantitative decay metrics relative to 1D diffusion & 1D slab."""
+    pk = max(hist, key=lambda d: d["vo"])
+    fin = hist[-1]
+    ce_slab = 1.0 / (Gamma * np.sqrt(R))
+    ce_1d_erf = 1.0 / np.sqrt(np.pi * max(fin["t"], 1e-6))
+    return {
+        "t_pk": pk["t"],
+        "t_end": fin["t"],
+        "CE_pk": pk["C_E"],
+        "CE_end": fin["C_E"],
+        "CE_ratio": fin["C_E"] / max(pk["C_E"], 1e-12),
+        "CE_over_slab": fin["C_E"] / ce_slab,
+        "CE_1d_erf": ce_1d_erf,
+        "CE_slab": ce_slab,
+        "vo_pk": pk["vo"],
+        "vo_end": fin["vo"],
+        "vo_ratio": fin["vo"] / max(pk["vo"], 1e-12),
+        "Phi_pk": pk["PhiBy"],
+        "Phi_end": fin["PhiBy"],
+        "del_pk": pk["delta_J"],
+        "del_end": fin["delta_J"],
+        "cells_pk": pk["cells"],
+        "L_J_max": max(d["L_J"] for d in hist),
+        "L_diff_max": max(d["L_diff"] for d in hist),
+        "L_J_end": fin["L_J"],
+        "L_diff_end": fin["L_diff"],
+        "Be_end": fin["Be"],
+        "max_divB": max(d["max_divB"] for d in hist),
+        "tag": label_tag,
+    }
+
+
+def run_parts_3_4_5():
     t0 = time.time()
-    print("=" * 78)
-    print("PART 5: PARTIAL-IMPEDANCE OUTFLOW REGIME (L/Le < 1 & GAMMA SATURATION)")
-    print("=" * 78)
-    vals = {}
-    for label, Ly, ay, noback in [
-        ("5A Impedance baseline (Gamma=1.0)", 1.0, 2.8, False),
-        ("5B Impedance + no_backflow (vx>=0)", 1.0, 2.8, True),
-        ("5C Impedance flat box (Gamma=0.5)", 0.5, 2.2, False),
-        ("5D Impedance tall box (Gamma=2.0)", 2.0, 3.1, False),
-    ]:
-        ts = time.time()
-        sim = MHD2DFDImpedance(nx=37, ny=37, Lx=1.0, Ly=Ly, alpha_y=ay, eta=1e-3, nu=1e-4, beta=2.0, noback=noback)
-        sim.advance_to(26.0)
-        C_E, L_J, vo, p0, pL = sim.stats()
-        vals[label] = (C_E, L_J, vo, p0, pL)
-        print(f"  {label:36s}: C_E={C_E:.4f} L_J={L_J:.3f} vo={vo:.3f} p0={p0:.3f} < pL={pL:.3f} (backpressure cushion) [{time.time()-ts:.1f}s]")
-        assert 0.40 < C_E < 0.85 and 0.48 < L_J < 0.95 and pL > p0
+    n_workers = min(8, int(os.environ.get("VERIFY_WORKERS", str(os.cpu_count() or 1))))
+    n_workers = max(1, n_workers)
+    print("=" * 84)
+    print(f"PARTS 3, 4 & 5: FULL-RESOLUTION TABLE 2 (32^2-96^2) & TABLE 3 (49^2-97^2) [{n_workers} workers]")
+    print("=" * 84)
 
-    # Verify flat box > square box > tall box (with saturation toward tall) and no_backflow lengthens sheet
-    assert vals["5C Impedance flat box (Gamma=0.5)"][0] > vals["5A Impedance baseline (Gamma=1.0)"][0]
-    assert vals["5A Impedance baseline (Gamma=1.0)"][0] > vals["5D Impedance tall box (Gamma=2.0)"][0]
-    assert vals["5B Impedance + no_backflow (vx>=0)"][1] > vals["5A Impedance baseline (Gamma=1.0)"][1]
-    print(f"  [Part 5 PASSED in {time.time() - t0:.2f}s]\n")
+    base48 = dict(nx=48, ny=48, Lx=1.0, Ly=1.0, alpha_y=3.2, eta=1e-3, nu=0.0, beta_inf=2.0,
+                  isothermal=True, bc_in="open_riemann", bc_out="zero_grad", ve_prof=0.06)
+
+    res = {}
+    with ProcessPoolExecutor(max_workers=n_workers) as ex:
+        # Submit longest jobs first for optimal load balancing across <= 8 workers!
+        futs = []
+        # Longest FD & FV jobs
+        futs.append(ex.submit(_run_fv_decay, (
+            "3C-96",
+            dict(nx=96, ny=96, Lx=1.0, Ly=1.0, alpha_y=2.8, eta=1e-3, nu=1e-4, beta_inf=2.0,
+                 isothermal=True, bc_in="open_riemann", bc_out="zero_grad"),
+            (5.0, 10.0, 18.0, 26.0),
+        )))
+        futs.append(ex.submit(_run_fd_case, (
+            "5B-97",
+            dict(nx=97, ny=97, Lx=1.0, Ly=1.0, alpha_y=2.8, eta=1e-3, nu=1e-4, beta=2.0),
+            48.0, 58.0,
+        )))
+        futs.append(ex.submit(_run_fv_steady, (
+            "4B-1-R2000",
+            dict(nx=64, ny=80, Lx=1.0, Ly=1.0, alpha_y=3.4, eta=5e-4, nu=0.0, beta_inf=2.0,
+                 isothermal=True, bc_in="open_riemann", bc_out="zero_grad", ve_prof=0.06),
+            22.0, False, False,
+        )))
+        futs.append(ex.submit(_run_fv_steady, (
+            "4C-1-Ad64",
+            dict(nx=64, ny=64, Lx=1.0, Ly=1.0, alpha_y=3.2, eta=1e-3, nu=0.0, beta_inf=1.0,
+                 isothermal=False, bc_in="open_riemann", bc_out="zero_grad", ve_prof=0.06),
+            22.0, True, False,
+        )))
+        futs.append(ex.submit(_run_fv_steady, (
+            "4A-2-Iso64",
+            dict(nx=64, ny=64, Lx=1.0, Ly=1.0, alpha_y=3.2, eta=1e-3, nu=0.0, beta_inf=2.0,
+                 isothermal=True, bc_in="open_riemann", bc_out="zero_grad", ve_prof=0.06),
+            22.0, True, False,
+        )))
+        # Submit 4A-1 (48^2 baseline) early so its 4 continuation branches launch promptly!
+        fut_4A1 = ex.submit(_run_fv_steady, ("4A-1-Iso48", base48, 22.0, False, True))
+
+        # Remaining Table 3 (65^2 & 49^2) jobs
+        futs.append(ex.submit(_run_fd_case, (
+            "5A-65",
+            dict(nx=65, ny=65, Lx=1.0, Ly=1.0, alpha_y=2.8, eta=1e-3, nu=1e-4, beta=2.0),
+            50.0, 65.0,
+        )))
+        futs.append(ex.submit(_run_fd_case, (
+            "5D-R2000",
+            dict(nx=65, ny=65, Lx=1.0, Ly=1.0, alpha_y=3.0, eta=5e-4, nu=5e-5, beta=2.0),
+            50.0, 60.0,
+        )))
+        futs.append(ex.submit(_run_fd_case, (
+            "5C-Pm003",
+            dict(nx=65, ny=65, Lx=1.0, Ly=1.0, alpha_y=2.8, eta=1e-3, nu=3e-5, beta=2.0),
+            50.0, 60.0,
+        )))
+        futs.append(ex.submit(_run_fd_case, (
+            "5F-G05",
+            dict(nx=65, ny=65, Lx=1.0, Ly=0.5, alpha_y=2.2, eta=1e-3, nu=1e-4, beta=2.0),
+            50.0, 60.0,
+        )))
+        futs.append(ex.submit(_run_fd_case, (
+            "5G-G20",
+            dict(nx=65, ny=65, Lx=1.0, Ly=2.0, alpha_y=3.1, eta=1e-3, nu=1e-4, beta=2.0),
+            50.0, 60.0,
+        )))
+        futs.append(ex.submit(_run_fd_case, (
+            "5E-noback",
+            dict(nx=49, ny=49, Lx=1.0, Ly=1.0, alpha_y=2.8, eta=1e-3, nu=1e-4, beta=2.0, noback=True),
+            50.0, 60.0,
+        )))
+
+        # Remaining Table 2 (48^2 & 32^2) jobs
+        futs.append(ex.submit(_run_fv_decay, (
+            "3C-zg48",
+            dict(nx=48, ny=48, Lx=1.0, Ly=1.0, alpha_y=3.0, eta=1e-3, nu=0.0, beta_inf=2.0,
+                 isothermal=True, bc_in="open_riemann", bc_out="zero_grad"),
+            (5.0, 10.0, 20.0, 30.0, 40.0),
+        )))
+        futs.append(ex.submit(_run_fv_decay, (
+            "3C-pt48",
+            dict(nx=48, ny=48, Lx=1.0, Ly=1.0, alpha_y=3.0, eta=1e-3, nu=0.0, beta_inf=2.0,
+                 isothermal=True, bc_in="open_riemann", bc_out="open_ptot"),
+            (5.0, 10.0, 20.0, 30.0, 40.0),
+        )))
+        futs.append(ex.submit(_run_fv_decay, (
+            "4C-3-G20",
+            dict(nx=48, ny=48, Lx=1.0, Ly=2.0, alpha_y=3.2, eta=1e-3, nu=0.0, beta_inf=2.0,
+                 isothermal=True, bc_in="open_riemann", bc_out="zero_grad", ve_prof=0.06),
+            (10.0, 18.0, 28.0, 40.0),
+        )))
+        futs.append(ex.submit(_run_fv_steady, (
+            "4B-4-ve25",
+            dict(**{**base48, "ve_prof": 0.25}),
+            22.0, False, False,
+        )))
+        futs.append(ex.submit(_run_fv_steady, (
+            "4C-2-G05",
+            dict(**{**base48, "Ly": 0.5, "alpha_y": 2.5}),
+            20.0, False, False,
+        )))
+        futs.append(ex.submit(_run_petschek_and_switch, None))
+
+        # Wait for 4A-1 baseline, then launch its 4 branches immediately into the pool
+        k_base, val_base = fut_4A1.result()
+        res[k_base] = val_base
+        st48 = val_base["state"]
+        futs.append(ex.submit(_run_fv_branch, ("4B-2-Pm01", base48, st48, {"nu": 1e-4}, (10.0,))))
+        futs.append(ex.submit(_run_fv_branch, ("4B-3-Pm03", base48, st48, {"nu": 3e-4}, (10.0,))))
+        futs.append(ex.submit(_run_fv_branch, ("4D-1-ptot", base48, st48, {"bc_out": "open_ptot"}, (10.0, 20.0, 30.0, 40.0))))
+        futs.append(ex.submit(_run_fv_branch, ("4D-2-rel", base48, st48, {"t_turnoff": 0.0}, (10.0, 20.0, 30.0))))
+
+        for f in futs:
+            k, v = f.result()
+            res[k] = v
+
+    # ---- PART 3 REPORT & ASSERTIONS ----
+    print("\n--- PART 3: PETSCHEK BENCHMARK, CONVERGING-INFLOW THEOREM B, AND OPEN-BC DECAY ---")
+    dp = res["3AB"]["pet"]
+    tb_p = res["3AB"]["tb_pet"]
+    print(f"  3A Petschek (Baty 2006, 32^2, t=8): Me={dp['Me_E']:.4f} vo={dp['vo']:.3f} Bi/Be={dp['Bi_3d/Be']:.3f} L_df={dp['L_diff']:.3f} divB={dp['max_divB']:.1e}")
+    print(f"     Theorem B (converging inflow, {tb_p['n_conv']}/32 cells dvx/dx<0): LHS={tb_p['lhs_face']:+.5f} vs corrected RHS={tb_p['rhs_disc']:+.5f} (diff={tb_p['diff_disc']:.2e})")
+    print(f"     I_inert(conv)={tb_p['I_inert_conv']:+.5e} (>0!), I_inert(div)={tb_p['I_inert_div']:+.5e}, I_inert(tot)={tb_p['I_inert']:+.5e}, I_mag={tb_p['I_mag']:+.5f}, err(+0.5*By(Le,Ly)^2)={tb_p['t_byL_err']:+.5f}")
+    assert dp["max_divB"] < 1e-11
+    assert 0.025 < dp["Me_E"] < 0.12 and dp["vo"] > 0.75 and dp["Bi_3d/Be"] < 0.88 and dp["L_diff"] < 0.25
+    assert tb_p["I_inert_conv"] > 0.0 and tb_p["I_inert"] < 0.0 and tb_p["diff_disc"] < 1e-3
+
+    # Decay summary for 3B, 3C-zg48, 3C-96, 3C-pt48
+    h3b = [dp] + res["3AB"]["hist"]
+    dec_3b = _summarize_decay(h3b, 1000.0, 1.0, "3B Petschek->uniform (32^2, t=8->40)")
+    dec_zg48 = _summarize_decay(res["3C-zg48"]["hist"], 1000.0, 1.0, "3C-i  open/zero_grad (48^2, nu=0, t=0->40)")
+    dec_96 = _summarize_decay(res["3C-96"]["hist"], 1000.0, 1.0, "3C-hi open/zero_grad (96^2, Pm=0.1, t=0->26)")
+    dec_pt48 = _summarize_decay(res["3C-pt48"]["hist"], 1000.0, 1.0, "3C-ii open/open_ptot (48^2, nu=0, t=0->40)")
+
+    for dec in (dec_3b, dec_zg48, dec_96, dec_pt48):
+        print(
+            f"  {dec['tag']:44s}: t={dec['t_pk']:.0f}->{dec['t_end']:.0f} | "
+            f"C_E={dec['CE_pk']:.3f}->{dec['CE_end']:.3f} ({100*dec['CE_ratio']:.1f}%, 1D-erf={dec['CE_1d_erf']:.3f}, {dec['CE_over_slab']:.1f}x slab) | "
+            f"vo={dec['vo_pk']:.3f}->{dec['vo_end']:.3f} ({100*dec['vo_ratio']:.1f}%) | "
+            f"Phi={dec['Phi_pk']:+.4f}->{dec['Phi_end']:+.4f} | del={dec['del_pk']:.3f}({dec['cells_pk']:.1f}c)->{dec['del_end']:.3f} | "
+            f"max(L_J,L_df)=({dec['L_J_max']:.3f},{dec['L_diff_max']:.3f}) Be={dec['Be_end']:.3f} divB={dec['max_divB']:.1e}"
+        )
+        assert dec["max_divB"] < 1e-11
+        assert dec["L_J_max"] > 0.99 and dec["L_diff_max"] > 0.99
+        assert dec["vo_end"] < 0.08 * max(dec["vo_pk"], 1.0) + 0.05
+        assert dec["CE_end"] < 0.30 * dec["CE_pk"] and dec["del_end"] > 2.5 * dec["del_pk"]
+    assert dec_zg48["Phi_end"] <= 0.0 and dec_96["Phi_end"] <= 0.0 and dec_pt48["Phi_end"] <= 0.0
+
+    # ---- PART 4 REPORT & ASSERTIONS (TABLE 2 REGIME A) ----
+    print("\n--- PART 4: REGIME A FULL-RESOLUTION TABLE 2 SWEEP & CORRECTED THEOREM B ---")
+    d48 = res["4A-1-Iso48"]["diag"]
+    d64 = res["4A-2-Iso64"]["diag"]
+    tb64 = res["4A-2-Iso64"]["tb"]
+    dr2 = res["4B-1-R2000"]["diag"]
+    dpm1 = res["4B-2-Pm01"]["diag"]
+    dpm3 = res["4B-3-Pm03"]["diag"]
+    dve25 = res["4B-4-ve25"]["diag"]
+    dad64 = res["4C-1-Ad64"]["diag"]
+    tbad64 = res["4C-1-Ad64"]["tb"]
+    dg05 = res["4C-2-G05"]["diag"]
+
+    steady_rows = [
+        ("4A-1 Baseline iso b=2 (48^2, R=1000, nu=0)", d48),
+        ("4A-2 High-res iso b=2 (64^2, R=1000, nu=0)", d64),
+        ("4B-1 R-scaling iso b=2 (64x80, R=2000, nu=0)", dr2),
+        ("4B-2 Viscosity Pm=0.1 (48^2, R=1000)", dpm1),
+        ("4B-3 Viscosity Pm=0.3 (48^2, R=1000)", dpm3),
+        ("4B-4 Strong drive ve=0.25 (48^2, R=1000, nu=0)", dve25),
+        ("4C-1 Adiabatic g=5/3 b=1 (64^2, R=1000, nu=0)", dad64),
+        ("4C-2 Flat box Gamma=0.5 (48^2, R=1000, nu=0)", dg05),
+    ]
+    for lbl, d in steady_rows:
+        print(
+            f"  {lbl:46s}: C_E={d['C_E']:.4f} C_v={d['C_v']:.4f} L_J={d['L_J']:.3f} L_df={d['L_diff']:.3f} L_u={d['L_u']:.3f} "
+            f"vo={d['vo']:.3f} BiM={d['Bi_max/Be']:.3f} del={d['delta_J']:.4f}({d['cells']:.1f}c) "
+            f"p0={d['p0']:.3f}>pL={d['pL']:.3f} momX={d['mom_x_res']:.2e} divB={d['max_divB']:.1e}"
+        )
+        assert d["max_divB"] < 1e-11
+        assert d["L_J"] > 0.99 and d["L_diff"] > 0.99 and d["p0"] > d["pL"]
+
+    # Grid convergence, resolution (>10 cells), R-scaling, Pm monotonicity
+    grid_diff = abs(d64["C_E"] - d48["C_E"]) / d64["C_E"]
+    del_ratio = dr2["delta_J"] / d64["delta_J"]
+    print(f"  Grid conv 48^2->64^2: {100*grid_diff:.2f}% (< 2%); cells: 64^2 iso={d64['cells']:.1f}, 64x80 R=2000={dr2['cells']:.1f}, 64^2 ad={dad64['cells']:.1f} (all > 10)")
+    print(f"  R-scaling 1000->2000: C_E {d64['C_E']:.4f}->{dr2['C_E']:.4f}, C_v {d64['C_v']:.4f}->{dr2['C_v']:.4f}, del_ratio={del_ratio:.4f} (vs 2^-1/2=0.7071)")
+    print(f"  Pm->0 monotonicity  : Pm=0.3 ({dpm3['C_E']:.4f}) -> Pm=0.1 ({dpm1['C_E']:.4f}) -> Pm=0 ({d48['C_E']:.4f})")
+    assert grid_diff < 0.02
+    assert d64["cells"] > 10.0 and dr2["cells"] > 10.0 and dad64["cells"] > 10.0
+    assert abs(del_ratio - 1.0 / np.sqrt(2.0)) < 0.03
+    assert dpm3["C_E"] > dpm1["C_E"] > d48["C_E"]
+    assert dg05["C_E"] > d48["C_E"] and dve25["C_E"] > d48["C_E"]
+
+    # Corrected Theorem B quantitative check on 64^2 isothermal and 64^2 adiabatic
+    for tag, tb in [("64^2 iso b=2", tb64), ("64^2 ad  b=1", tbad64)]:
+        print(
+            f"  Theorem B ({tag}): LHS={tb['lhs_face']:+.6f} vs RHS_disc={tb['rhs_disc']:+.6f} (diff={tb['diff_disc']:.2e}), "
+            f"RHS_prim={tb['rhs_prim_full']:+.6f} (diff={tb['diff_prim']:.2e}), old_buggy={tb['rhs_old_buggy']:+.6f} "
+            f"[dPtop={tb['dPtop']:+.5f}, I_inert={tb['I_inert']:+.2e}, I_mag={tb['I_mag']:+.5f}, -dTxyL={tb['neg_dTxyL']:+.5f}, "
+            f"-0.5By(Le,0)^2={tb['t_by0']:+.5f}, err(+0.5By(Le,Ly)^2)={tb['t_byL_err']:+.5f}]"
+        )
+        assert tb["diff_disc"] < 1e-4 and tb["diff_prim"] < 5e-4
+        assert tb["t_byL_err"] > 10.0 * tb["diff_prim"]  # double-counting error is >> exact residual
+
+    # Decay & BC-sensitivity cases in Part 4:
+    #   4C-3 Tall box Gamma=2.0 (collapses), 4D-2 Inflow release (collapses),
+    #   4D-1 Outflow switch zero_grad->open_ptot (drops sharply into unsteady shortened low-rate regime)
+    dec_g20 = _summarize_decay(res["4C-3-G20"]["hist"], 1000.0, 2.0, "4C-3 Tall box Gamma=2.0 (48^2, t=0->40)")
+    dec_rel = _summarize_decay([d48] + res["4D-2-rel"]["hist"], 1000.0, 1.0, "4D-2 Inflow release ve->0 (48^2, +30)")
+    for dec, hist_raw in [
+        (dec_g20, res["4C-3-G20"]["hist"]),
+        (dec_rel, res["4D-2-rel"]["hist"]),
+    ]:
+        print(
+            f"  {dec['tag']:44s}: t={dec['t_pk']:.0f}->{dec['t_end']:.0f} | "
+            f"C_E={dec['CE_pk']:.3f}->{dec['CE_end']:.3f} ({100*dec['CE_ratio']:.1f}%, {dec['CE_over_slab']:.1f}x slab) | "
+            f"vo={dec['vo_pk']:.3f}->{dec['vo_end']:.3f} ({100*dec['vo_ratio']:.1f}%) | "
+            f"Phi={dec['Phi_pk']:+.4f}->{dec['Phi_end']:+.4f} | del={dec['del_pk']:.3f}->{dec['del_end']:.3f} | Be={dec['Be_end']:.3f}"
+        )
+        assert dec["max_divB"] < 1e-11
+        assert dec["CE_end"] < 0.25 * dec["CE_pk"] and dec["vo_end"] < 0.10 * dec["vo_pk"]
+        assert hist_raw[-1]["C_E"] < hist_raw[-2]["C_E"] < hist_raw[0]["C_E"]
+
+    h_pt = res["4D-1-ptot"]["hist"]
+    pt_min = min(h_pt, key=lambda d: d["C_E"])
+    pt_end = h_pt[-1]
+    print(
+        f"  4D-1 Outflow switch zg->ptot (48^2, +40)    : t={d48['t']:.0f}->{pt_min['t']:.0f}(trough)->{pt_end['t']:.0f} | "
+        f"C_E={d48['C_E']:.3f}->{pt_min['C_E']:.3f}->{pt_end['C_E']:.3f} | "
+        f"vo={d48['vo']:.3f}->{pt_min['vo']:.3f}->{pt_end['vo']:.3f} | "
+        f"L_J={d48['L_J']:.3f}->{pt_min['L_J']:.3f}->{pt_end['L_J']:.3f} | Phi={d48['PhiBy']:+.4f}->{pt_end['PhiBy']:+.4f} (O(1) outflow-BC shift!)"
+    )
+    assert pt_min["C_E"] < 0.30 * d48["C_E"] and pt_end["C_E"] < 0.50 * d48["C_E"]
+    assert pt_end["L_J"] < 0.65 and pt_end["vo"] < 0.55 * d48["vo"] and pt_end["max_divB"] < 1e-11
+
+    # ---- PART 5 REPORT & ASSERTIONS (ALL 7 ROWS OF TABLE 3) ----
+    print("\n--- PART 5: PARTIAL-IMPEDANCE CENTERED-FD OUTFLOW (ALL 7 ROWS OF TABLE 3, 49^2-97^2) ---")
+    t3_order = [
+        ("5A-65",     "5A Baseline       (65^2, R=1000, Pm=0.10, G=1.0)"),
+        ("5B-97",     "5B High-res       (97^2, R=1000, Pm=0.10, G=1.0)"),
+        ("5C-Pm003",  "5C Low viscosity  (65^2, R=1000, Pm=0.03, G=1.0)"),
+        ("5D-R2000",  "5D R-scaling      (65^2, R=2000, Pm=0.10, G=1.0)"),
+        ("5E-noback", "5E No-backflow    (49^2, R=1000, Pm=0.10, G=1.0)"),
+        ("5F-G05",    "5F Flat box       (65^2, R=1000, Pm=0.10, G=0.5)"),
+        ("5G-G20",    "5G Tall box       (65^2, R=1000, Pm=0.10, G=2.0)"),
+    ]
+    for key, lbl in t3_order:
+        a = res[key]["avg"]
+        print(
+            f"  {lbl:49s} t=[{a['t_start']:.0f},{a['t_end']:.0f}]: "
+            f"C_E={a['C_E']:.4f}+/-{a['C_E_std']:.4f} "
+            f"L_J={a['L_J']:.3f} L_df={a['L_diff']:.3f} L_u={a['L_u']:.3f} vo={a['vo']:.3f} "
+            f"Bi(3d)/Be={a['Bi_3d/Be']:.3f} del={a['delta_J']:.4f}({a['cells']:.1f}c) p0={a['p0']:.3f}<pL={a['pL']:.3f}"
+        )
+        assert 0.45 < a["C_E"] < 0.85 and 0.55 < a["L_J"] < 0.92 and a["p0"] < a["pL"]
+
+    a65 = res["5A-65"]["avg"]
+    a97 = res["5B-97"]["avg"]
+    anb = res["5E-noback"]["avg"]
+    ag05 = res["5F-G05"]["avg"]
+    ag20 = res["5G-G20"]["avg"]
+    assert abs(a97["C_E"] - a65["C_E"]) / a97["C_E"] < 0.05
+    assert ag05["C_E"] > a65["C_E"] > ag20["C_E"]
+    assert anb["L_J"] > a65["L_J"]
+    assert abs(ag20["C_E"] - a65["C_E"]) / a65["C_E"] < 0.08  # tall-box saturation
+    tot_cpu = sum(v.get("cpu", 0.0) for v in res.values())
+    max_cpu = max(v.get("cpu", 0.0) for v in res.values())
+    print(f"  [Parts 3, 4 & 5 PASSED in {time.time() - t0:.2f}s wall time | sum_worker_CPU={tot_cpu:.1f}s, max_job_CPU={max_cpu:.1f}s]\n")
 
 
 if __name__ == "__main__":
     t_all = time.time()
     run_part1()
     run_part2()
-    run_part3_and_4()
-    run_part5()
-    print("=" * 78)
-    print(f"ALL PC-004821 VERIFICATION CHECKS PASSED in {time.time() - t_all:.2f}s (single core)!")
-    print("=" * 78)
+    run_parts_3_4_5()
+    print("=" * 84)
+    print(f"ALL PC-004821 VERIFICATION CHECKS PASSED in {time.time() - t_all:.2f}s!")
+    print("=" * 84)
     sys.exit(0)

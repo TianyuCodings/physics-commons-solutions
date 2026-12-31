@@ -1,6 +1,6 @@
-==========================================================================================
+================================================================================================
 MODULE 1: PUBLISHED udQM MODEL CALIBRATION & BENCHMARK REPRODUCTION
-==========================================================================================
+================================================================================================
 Loaded IAEA AME2020/NUBASE2020: 3,558 nuclides, 3,471 ground-state half-lives
 AME2020 reference: 56Fe bare M_nuc/A = 930.1752 MeV, atomic M_atom/A = 930.4118 MeV
                    208Pb = 931.1908 MeV, 238U = 931.4985 MeV, 294Og = 931.9720 MeV
@@ -11,6 +11,7 @@ Bai & Korwar (unrounded 12-obs HRZ Set 1 fit)  : B^(1/4)=141.170 MeV, E/A=905.61
   HRZ(Amin=450) : B^(1/4)=140.9288 MeV (B=51.338 MeV/fm^3), eps_bulk0=907.783 MeV
   Xia2020-UDS   : A_min = 311.60 (2001.03531: 315)
   HRZ(320) atomic-mass criterion shift: A_min(atom) = 317.26 (delta = -2.74)
+  Vectorized batch de-excitation verified against scalar simulate_deexcitation to < 1e-5 nucleons (< 1e-7 rel).
 
 Bai & Korwar (2409.16487) Friedberg-Lee Shell Model (step-function Bessel quantization):
   A= 300: Z_min= 96 (fZ=0.320), E/A=937.83 MeV (R=11.04/m0) | at fZ=0.39: E/A=938.39 MeV
@@ -19,9 +20,9 @@ Bai & Korwar (2409.16487) Friedberg-Lee Shell Model (step-function Bessel quanti
   A= 800: Z_min=207 (fZ=0.259), E/A=929.21 MeV (R=15.40/m0) | at fZ=0.39: E/A=932.98 MeV
   A=1000: Z_min=198 (fZ=0.198), E/A=927.87 MeV (R=16.61/m0) | at fZ=0.39: E/A=932.71 MeV
 
-==========================================================================================
+================================================================================================
 MODULE 2: STABILITY WINDOWS & PROTON-DRIP-LINE CROSSING
-==========================================================================================
+================================================================================================
   HRZ(Amin=300): Z_pdrip crosses below Z_hi at A = 351.02, Z = 146.42 (fZ = 0.4171)
     A= 350: Z_min=106.7, Z_hi=145.7 (fZ=0.4164), Z_pdrip=146.1 (fZ=0.4174), S_p(Z_hi)= +0.16 MeV
     A= 400: Z_min=117.7, Z_hi=176.7 (fZ=0.4418), Z_pdrip=161.8 (fZ=0.4044), S_p(Z_hi)= -5.92 MeV
@@ -35,18 +36,46 @@ MODULE 2: STABILITY WINDOWS & PROTON-DRIP-LINE CROSSING
     A= 600: Z_min=156.6, Z_hi=273.6 (fZ=0.4560), Z_pdrip=215.1 (fZ=0.3585), S_p(Z_hi)=-18.11 MeV
     A=1000: Z_min=218.8, Z_hi=446.8 (fZ=0.4468), Z_pdrip=302.4 (fZ=0.3024), S_p(Z_hi)=-33.77 MeV
 
-==========================================================================================
-MODULE 3: EXHAUSTIVE AME2020/NUBASE2020 SCAN (1.24M PAIRS) & DE-EXCITATION CASCADES
-==========================================================================================
+================================================================================================
+MODULE 3: EXHAUSTIVE AME2020/NUBASE2020 SCAN (1.40M PAIRS) & DEEP SUB-BARRIER ANALYSIS
+================================================================================================
 Nuclide sets: Tier1(stable)=283 (40,186 pairs), Tier2(T1/2>=100d,Z<=99)=420 (118,860 pairs), Tier3_RIB(T1/2>=10ms)=2964 (1,244,880 pairs)
-  HRZ(300) | Tier 1 (Stable+Stable)   : in_win=  3415, pocketed(Bcap>1)=   0, surviving_deex=0 | min Z1Z2=3680 (94Zr+238U, Bcap=0.00 MeV)
-  HRZ(300) | Tier 2 (Stable+Actinide) : in_win= 16405, pocketed(Bcap>1)=   0, surviving_deex=0 | min Z1Z2=3072 (76Ge+250Cm, Bcap=0.35 MeV)
-  HRZ(300) | Tier 3 (RIB+Actinide)    : in_win=248941, pocketed(Bcap>1)= 649, surviving_deex=0 | min Z1Z2=2208 (66V+250Cm, Bcap=3.66 MeV) | pocketed E*0 in [643, 886] MeV
-  HRZ(320) | Tier 1 (Stable+Stable)   : in_win=  1522, pocketed(Bcap>1)=   0, surviving_deex=0 | min Z1Z2=4500 (124Sn+232Th, Bcap=0.00 MeV)
-  HRZ(320) | Tier 2 (Stable+Actinide) : in_win=  9322, pocketed(Bcap>1)=   0, surviving_deex=0 | min Z1Z2=4416 (108Pd+250Cm, Bcap=0.00 MeV)
-  HRZ(320) | Tier 3 (RIB+Actinide)    : in_win=156824, pocketed(Bcap>1)=   0, surviving_deex=0 | min Z1Z2=3072 (90Ge+250Cm, Bcap=0.36 MeV)
-  Sub-barrier check 66V+250Cm (B0=221.7, Q=435.0, hw=3.13, hw_eff=2.47 MeV) at B0-150 MeV:
-    T_HW(std)=1.51e-131, T_HW(ECC3)=2.92e-166 | E*0=506.6 MeV -> Afin=307.2, eps_f=930.472 MeV (FAIL > 930.175)
+Precomputed all pocketed pairs (B_cap>1 MeV, A0>=280): Tier1=135, Tier2=1781, Tier3=30,687
+  HRZ(300) | Tier 1 (Stable+Stable)   : in_win=  3415, pocketed(Bcap>1)=   0, surv@B0=0, surv@Ecm=0= 0 | min Z1Z2=3680 (94Zr+238U, Bcap=0.00 MeV)
+  HRZ(300) | Tier 2 (Stable+Actinide) : in_win= 16405, pocketed(Bcap>1)=   0, surv@B0=0, surv@Ecm=0= 0 | min Z1Z2=3072 (76Ge+250Cm, Bcap=0.35 MeV)
+  HRZ(300) | Tier 3 (RIB+Actinide)    : in_win=248941, pocketed(Bcap>1)= 649, surv@B0=0, surv@Ecm=0=59 | min Z1Z2=2208 (66V+250Cm, Bcap=3.66 MeV) | pocketed E*0 in [643, 886] MeV
+  HRZ(320) | Tier 1 (Stable+Stable)   : in_win=  1522, pocketed(Bcap>1)=   0, surv@B0=0, surv@Ecm=0= 0 | min Z1Z2=4500 (124Sn+232Th, Bcap=0.00 MeV)
+  HRZ(320) | Tier 2 (Stable+Actinide) : in_win=  9322, pocketed(Bcap>1)=   0, surv@B0=0, surv@Ecm=0= 0 | min Z1Z2=4416 (108Pd+250Cm, Bcap=0.00 MeV)
+  HRZ(320) | Tier 3 (RIB+Actinide)    : in_win=156824, pocketed(Bcap>1)=   0, surv@B0=0, surv@Ecm=0= 0 | min Z1Z2=3072 (90Ge+250Cm, Bcap=0.36 MeV)
+
+Exhaustive sub-barrier scan of ALL 649 HRZ(Amin=300) pocketed Tier-3 RIB pairs:
+  Survivor counts vs sub-barrier depth dE = B0 - E_cm (out of all 649 pocketed pairs):
+    dE=0:0 | dE=20:0 | dE=40:0 | dE=60:0 | dE=80:0 | dE=100:0 | dE=120:0 | dE=130:1 | dE=140:1 | dE=150:2 | dE=180:7 | dE=200:14 | dE=250:45 | Ecm=0:59
+  Exact no-survivor energy range (all 649 pairs)  : E_cm > B0 - 122.10 MeV (0/649 survive)
+  Exact no-survivor range (Z2 <= 98 targets only) : E_cm > B0 - 147.04 MeV (0/649 survive)
+  Maximum barrier transmission over all 59 deep sub-barrier survivors (down to E_cm=0):
+    max T_HW(std)=10^-124.7 (sig_Wong<=10^-111.5 fb), max T_HW(ECC3)=10^-144.8, max T_WKB(outer)=10^-143.7 (s-wave<=10^-132.8 fb)
+
+  Top deep sub-barrier survivors in HRZ(Amin=300) (all pairs with dE_thr <= 185 MeV):
+  Reaction     A0  Z0 Z1Z2     B0 Bcap dE_thr    Ecm   Afin   Zfin lgT_std lgT_eff lgT_WKB  lgSigW  lgSigK lgP0Wd T1/2(s)
+  82Ni+254Es   336 127 2772 272.34 1.29 122.10 150.24 321.77 124.88  -124.7  -144.8  -143.7  -111.5  -132.8  -23.4   0.016
+  83Cu+250Cm   333 125 2784 274.01 1.17 147.04 126.97 319.85 123.25  -152.3  -176.4  -203.6  -139.0  -192.6  -27.6   0.021
+  82Ni+250Cm   332 124 2688 264.58 1.51 150.48 114.10 318.79 122.32  -151.9  -176.7  -226.7  -138.5  -215.8  -27.9   0.016
+  83Cu+252Cf   335 127 2842 279.51 1.03 151.14 128.37 322.04 125.11  -158.5  -183.4  -208.8  -145.2  -197.9  -28.5   0.021
+  82Ni+252Cf   334 126 2744 269.88 1.37 153.10 116.78 320.93 124.17  -154.4  -179.5  -227.7  -141.0  -216.7  -28.5   0.016
+  81Ni+254Es   335 127 2772 272.79 1.28 154.69 118.09 322.04 125.11  -156.7  -182.9  -227.3  -143.4  -216.4  -28.8    0.03
+  82Cu+250Cm   332 125 2784 274.45 1.17 177.80  96.65 320.08 123.45  -182.6  -212.4  -312.6  -169.2  -301.6  -32.8   0.034
+  81Ni+250Cm   331 124 2688 265.01 1.51 180.50  84.51 319.00 122.51  -180.7  -211.3  -351.1  -167.3  -340.0  -32.9    0.03
+  82Cu+252Cf   334 127 2842 279.96 1.02 183.37  96.59 322.30 125.33  -190.7  -221.6  -325.0  -177.3  -313.9  -33.9   0.034
+  81Ni+252Cf   333 126 2744 270.32 1.36 184.54  85.78 321.18 124.39  -186.6  -217.9  -357.1  -173.1  -346.0  -33.8    0.03
+
+  Explicit checks at E_cm = B0 - 150 MeV (HRZ Amin=300):
+    82Ni+254Es (easiest survivor): B0=272.34, Ecm=122.34, E*0=736.4 -> Afin=322.43, Zfin=125.03, E/A=930.1540 (SURV)
+      T_HW(std)=10^-153.2 (sig_Wong=10^-139.9 fb), T_HW(ECC3)=10^-177.9, T_WKB(outer)=10^-214.6 (s-wave=10^-203.7 fb, R_in=12.90, R_out=32.63 fm)
+    83Cu+250Cm (reviewer case)   : B0=274.01, Ecm=124.01, E*0=705.4 -> Afin=319.92, Zfin=123.26, E/A=930.1729 (SURV)
+      T_HW(std)=10^-155.3 (sig_Wong=10^-142.0 fb), T_HW(ECC3)=10^-179.9, T_WKB(outer)=10^-212.3 (s-wave=10^-201.3 fb, R_in=12.90, R_out=32.33 fm)
+    66V+250Cm  (deepest pocket)  : B0=221.66, Ecm=71.66, E*0=506.6 -> Afin=307.20, Zfin=118.05, E/A=930.4723 (FAIL)
+      T_HW(std)=10^-130.8 (sig_Wong=10^-117.2 fb), T_HW(ECC3)=10^-165.5, T_WKB(outer)=10^-291.3 (s-wave=10^-280.0 fb, R_in=12.28, R_out=44.37 fm)
 
 Flagship reactions at E_cm = B0 (HRZ Amin=320):
   Reaction        A0   Z0  Z1Z2     B0  Bcap   P0_ECC3  Q_udQM    E*0    T0    dN    dP  Afin  Zfin   eps_f    xQ  Bf_Q  Vc_p     dfZ   Sp_f  tau_p(s)
@@ -63,9 +92,9 @@ Flagship reactions at E_cm = B0 (HRZ Amin=320):
   238U+238U      476  184  8464  757.2  0.00  3.68e-18  1532.8 2290.0  9.93  29.9  11.7 434.4 172.3  929.01 0.124  3217  33.9 +0.0101  -0.73  8.80e+47
   238U+251Cf     489  190  9016  801.1  0.00  1.51e-19  1637.3 2438.4 10.11  31.0  12.9 445.1 177.1  928.91 0.127  3260  34.7 +0.0093  -1.36  2.33e+26
 
-==========================================================================================
-MODULE 4: A_min^crit CUTOFFS & HIGH-SYMMETRY-ENERGY (sigma, eps_s) SCAN
-==========================================================================================
+================================================================================================
+MODULE 4: A_min^crit CUTOFFS & EXHAUSTIVE ALL-PAIR (sigma, eps_s) SCAN (REVIEWER POINT 2)
+================================================================================================
   132Sn+248Cm (Tier 3)   (A0=380, Z0=146): A_min^crit = 322.75
   136Xe+248Cm (Tier 2)   (A0=384, Z0=150): A_min^crit = 321.60
   144Xe+248Cm (Tier 3)   (A0=392, Z0=150): A_min^crit = 330.39
@@ -76,19 +105,58 @@ MODULE 4: A_min^crit CUTOFFS & HIGH-SYMMETRY-ENERGY (sigma, eps_s) SCAN
   248Cm+251Cf (Exotic)   (A0=499, Z0=194): A_min^crit = 380.40
   254Es+254Es (Extreme)  (A0=508, Z0=198): A_min^crit = 383.32
 
-High-symmetry-energy & low-surface-tension (sigma, eps_s) scan calibrated to A_min = 300:
-  sigma=19.35, eps_s=17.35: fZ(300)=0.3212, S4(0)=189.0 | 64Ni+250Cm Afin=304.7 (FAIL) | U+U ek_max=12.7, Bf=3507 MeV
-  sigma=19.35, eps_s=35.00: fZ(300)=0.3919, S4(0)=182.0 | 64Ni+250Cm Afin=296.2 (FAIL) | U+U ek_max=12.2, Bf=3507 MeV
-  sigma=19.35, eps_s=75.00: fZ(300)=0.4430, S4(0)=199.1 | 64Ni+250Cm Afin=288.1 (FAIL) | U+U ek_max=12.0, Bf=3507 MeV
-  sigma=15.00, eps_s=35.00: fZ(300)=0.3924, S4(0)=141.8 | 64Ni+250Cm Afin=293.9 (FAIL) | U+U ek_max= 8.6, Bf=2659 MeV
-  sigma=10.00, eps_s=35.00: fZ(300)=0.3929, S4(0)= 97.2 | 64Ni+250Cm Afin=290.9 (FAIL) | U+U ek_max= 0.8, Bf=1666 MeV
-  sigma=10.00, eps_s=75.00: fZ(300)=0.4436, S4(0)=116.5 | 64Ni+250Cm Afin=281.4 (FAIL) | U+U ek_max= 1.1, Bf=1666 MeV
-  sigma= 6.00, eps_s=17.35: fZ(300)=0.3232, S4(0)= 71.3 | 64Ni+250Cm Afin=299.5 (FAIL) | U+U ek_max=FAIL, Bf=784 MeV
-  sigma= 6.00, eps_s=35.00: NO STABLE WINDOW above A=300 (e310=930.18 > E_Fe)
+Exhaustive all-pocketed-pair scan across (sigma, eps_s) models calibrated to A_min = 300:
+  sig=19.35, eps_s=17.35 (fZ=0.3212, S4(0)=189.0, U_fl=15.90): in_win(T1/T2/T3)= 0/  0/ 967 | surv@B0=0/0/  0 | surv@0=0/ 0/ 152 | 64Ni+250Cm Afin=304.7(FAIL) | U+U ek=12.7, Bf=3507
+    -> Tier3 sub-barrier only (152 down to Ecm=0, 29 at B0-150): easiest 82Ni+254Es dE_thr=45.71 MeV (lgT_std=-46.7, lgT_eff=-54.2, lgT_WKB=-36.2)
+  sig=19.35, eps_s=35.00 (fZ=0.3919, S4(0)=182.0, U_fl=16.10): in_win(T1/T2/T3)=14/342/7351 | surv@B0=0/0/247 | surv@0=0/18/2010 | 64Ni+250Cm Afin=296.2(FAIL) | U+U ek=12.2, Bf=3507
+    -> Tier2 sub-barrier only (18 down to Ecm=0, 0 at B0-150): easiest 64Ni+254Es dE_thr=184.02 MeV (lgT_std=-168.2, lgT_eff=-215.1, lgT_WKB=-288.5)
+  sig=19.35, eps_s=75.00 (fZ=0.4430, S4(0)=199.1, U_fl=15.63): in_win(T1/T2/T3)= 0/  0/   0 | surv@B0=0/0/  0 | surv@0=0/ 0/   0 | 64Ni+250Cm Afin=288.1(FAIL) | U+U ek=12.0, Bf=3507
+  sig=15.00, eps_s=35.00 (fZ=0.3924, S4(0)=141.8, U_fl=12.47): in_win(T1/T2/T3)=14/337/7242 | surv@B0=0/0/ 44 | surv@0=0/ 0/1163 | 64Ni+250Cm Afin=293.9(FAIL) | U+U ek= 8.6, Bf=2659
+  sig=10.00, eps_s=35.00 (fZ=0.3929, S4(0)= 97.2, U_fl= 8.25): in_win(T1/T2/T3)=10/269/6675 | surv@B0=0/0/  0 | surv@0=0/ 0/ 372 | 64Ni+250Cm Afin=290.9(FAIL) | U+U ek= 0.8, Bf=1666
+    -> Tier3 sub-barrier only (372 down to Ecm=0, 23 at B0-150): easiest 83Cu+250Cm dE_thr=100.51 MeV (lgT_std=-104.1, lgT_eff=-120.5, lgT_WKB=-102.5)
+  sig=10.00, eps_s=75.00 (fZ=0.4436, S4(0)=116.5, U_fl= 7.77): in_win(T1/T2/T3)= 0/  0/   0 | surv@B0=0/0/  0 | surv@0=0/ 0/   0 | 64Ni+250Cm Afin=281.4(FAIL) | U+U ek= 1.1, Bf=1666
+  sig= 6.00, eps_s=17.35 (fZ=0.3232, S4(0)= 71.3, U_fl= 4.65): in_win(T1/T2/T3)= 0/  0/   0 | surv@B0=0/0/  0 | surv@0=0/ 0/   0 | 64Ni+250Cm Afin=299.5(FAIL) | U+U ek=FAIL, Bf=784
+  sigma= 6.00, eps_s=35.00: NO STABLE WINDOW above A=300 (e(310)=930.1768 > E_Fe)
 
-==========================================================================================
+Exhaustive all-pocketed-pair scan across (sigma, eps_s) models calibrated to A_min = 320:
+  sig=19.35, eps_s=17.35 (fZ=0.3163, S4(0)=198.9, U_fl=15.63): in_win(T1/T2/T3)= 0/  0/   0 | surv@B0=0/0/  0 | surv@0=0/ 0/   0
+  sig=19.35, eps_s=35.00 (fZ=0.3883, S4(0)=190.0, U_fl=15.87): in_win(T1/T2/T3)= 0/  0/ 589 | surv@B0=0/0/  0 | surv@0=0/ 0/   0
+  sig=19.35, eps_s=75.00 (fZ=0.4409, S4(0)=206.8, U_fl=15.43): in_win(T1/T2/T3)= 0/  0/   0 | surv@B0=0/0/  0 | surv@0=0/ 0/   0
+  sig=15.00, eps_s=35.00 (fZ=0.3887, S4(0)=147.2, U_fl=12.32): in_win(T1/T2/T3)= 0/  0/ 585 | surv@B0=0/0/  0 | surv@0=0/ 0/   0
+  sig=10.00, eps_s=35.00 (fZ=0.3893, S4(0)= 99.6, U_fl= 8.19): in_win(T1/T2/T3)= 0/  0/ 553 | surv@B0=0/0/  0 | surv@0=0/ 0/   0
+  sig=10.00, eps_s=75.00 (fZ=0.4415, S4(0)=118.1, U_fl= 7.74): in_win(T1/T2/T3)= 0/  0/   0 | surv@B0=0/0/  0 | surv@0=0/ 0/   0
+  sig= 6.00, eps_s=17.35 (fZ=0.3183, S4(0)= 72.9, U_fl= 4.62): in_win(T1/T2/T3)= 0/  0/   0 | surv@B0=0/0/  0 | surv@0=0/ 0/   0
+  sigma= 6.00, eps_s=35.00: NO STABLE WINDOW above A=320 (e(330)=930.1821 > E_Fe)
+
+Detailed characterization & deconfinement bounds for rescued pocketed Tier-3 RIB models (A_min = 300):
+
+  Model sigma=19.35, eps_s=35.00 (eps0=885.279, 238U floor=16.10 MeV/fm^2): 247 surviving Tier-3 RIB pairs at E_cm=B0
+    Subset counts: Z2<=98: 211, beam T1/2>=1s: 2, T1/2>=1d: 0, max beam T1/2=1.57 s
+    [best-margin  ] 82Ni+254Es (A0=336, Z0=127, Z1Z2=2772, Bcap=1.29, P0=7.15e-04, T1/2=0.016s): Afin=309.50, Zfin=126.52, E/A=929.9833 | Ecm_max-B0=254.5 MeV (ek_max=0.76 MeV/u)
+    [longest-T1/2 ] 72Ni+254Es (A0=326, Z0=127, Z1Z2=2772, Bcap=1.21, P0=7.15e-04, T1/2=1.57s): Afin=304.34, Zfin=126.48, E/A=930.1644 | Ecm_max-B0= 13.1 MeV (ek_max=0.04 MeV/u)
+    [longest Z<=98] 75Cu+250Cm (A0=325, Z0=125, Z1Z2=2784, Bcap=1.15, P0=6.67e-04, T1/2=1.22s): Afin=302.90, Zfin=124.59, E/A=930.1671 | Ecm_max-B0=  9.8 MeV (ek_max=0.03 MeV/u)
+    [deepest-Bcap ] 73Mn+252Cf (A0=325, Z0=123, Z1Z2=2450, Bcap=2.55, P0=4.58e-03, T1/2=0.012s): Afin=301.52, Zfin=122.67, E/A=930.1746 | Ecm_max-B0=  0.8 MeV (ek_max=0.00 MeV/u)
+    Deconfinement bounds for best rescued pair (82Ni+254Es, sig_CN(B0)=5.98e+08 fb, sig_geom(ek_max)=2.84e+15 fb):
+      nominal(19.35)  | CN@B0 (tau=1e-19s) : S4=182.4 (sig_O4<=10^ -63.2 fb), LK A=401.1 (sig_LK<=10^-161.5 fb)
+      nominal(19.35)  | Shock@ek_max(0.76): S4=152.4 (sig_O4<=10^ -45.3 fb), LK A=180.6 (sig_LK<=10^ -60.7 fb)
+      U_floor(16.10)  | CN@B0 (tau=1e-19s) : S4= 87.5 (sig_O4<=10^ -22.2 fb), LK A=169.4 (sig_LK<=10^ -60.6 fb)
+      U_floor(16.10)  | Shock@ek_max(0.76): S4= 73.0 (sig_O4<=10^ -11.1 fb), LK A= 73.3 (sig_LK<=10^ -13.9 fb)
+
+  Model sigma=15.00, eps_s=35.00 (eps0=893.538, 238U floor=12.47 MeV/fm^2): 44 surviving Tier-3 RIB pairs at E_cm=B0
+    Subset counts: Z2<=98: 34, beam T1/2>=1s: 0, T1/2>=1d: 0, max beam T1/2=0.122 s
+    [best-margin  ] 82Ni+254Es (A0=336, Z0=127, Z1Z2=2772, Bcap=1.29, P0=7.15e-04, T1/2=0.016s): Afin=307.73, Zfin=126.58, E/A=930.1085 | Ecm_max-B0=104.3 MeV (ek_max=0.31 MeV/u)
+    [longest-T1/2 ] 78Ni+254Es (A0=332, Z0=127, Z1Z2=2772, Bcap=1.25, P0=7.15e-04, T1/2=0.122s): Afin=305.77, Zfin=126.57, E/A=930.1606 | Ecm_max-B0= 21.9 MeV (ek_max=0.07 MeV/u)
+    [longest Z<=98] 80Cu+250Cm (A0=330, Z0=125, Z1Z2=2784, Bcap=1.16, P0=6.67e-04, T1/2=0.113s): Afin=303.66, Zfin=124.66, E/A=930.1707 | Ecm_max-B0=  6.9 MeV (ek_max=0.02 MeV/u)
+    [deepest-Bcap ] 78Co+254Es (A0=332, Z0=126, Z1Z2=2673, Bcap=1.64, P0=1.27e-03, T1/2=0.011s): Afin=304.98, Zfin=125.60, E/A=930.1579 | Ecm_max-B0= 26.4 MeV (ek_max=0.08 MeV/u)
+    Deconfinement bounds for best rescued pair (82Ni+254Es, sig_CN(B0)=5.98e+08 fb, sig_geom(ek_max)=1.63e+15 fb):
+      nominal(15.00)  | CN@B0 (tau=1e-19s) : S4=142.2 (sig_O4<=10^ -45.9 fb), LK A=339.0 (sig_LK<=10^-134.5 fb)
+      nominal(15.00)  | Shock@ek_max(0.31): S4=123.2 (sig_O4<=10^ -33.0 fb), LK A=187.9 (sig_LK<=10^ -64.2 fb)
+      U_floor(12.47)  | CN@B0 (tau=1e-19s) : S4= 68.0 (sig_O4<=10^ -14.0 fb), LK A=139.7 (sig_LK<=10^ -47.8 fb)
+      U_floor(12.47)  | Shock@ek_max(0.31): S4= 58.9 (sig_O4<=10^  -5.4 fb), LK A= 74.4 (sig_LK<=10^ -14.7 fb)
+
+================================================================================================
 MODULE 5: HYBRID-CORE FLOOR ON sigma_s, THERMODYNAMIC dmu-CEILING, & PRODUCTION BOUNDS
-==========================================================================================
+================================================================================================
   HRZ(Amin=300): hybrid-core floor sigma_s > 15.02 (208Pb, 40-nuc skin), > 15.89 (238U, 40-nuc skin), > 16.94 MeV/fm^2 (238U full core)
   HRZ(Amin=320): hybrid-core floor sigma_s > 14.78 (208Pb, 40-nuc skin), > 15.63 (238U, 40-nuc skin), > 16.66 MeV/fm^2 (238U full core)
   HRZ(Amin=350): hybrid-core floor sigma_s > 14.44 (208Pb, 40-nuc skin), > 15.28 (238U, 40-nuc skin), > 16.29 MeV/fm^2 (238U full core)
@@ -140,6 +208,6 @@ Production cross-section bounds for central 238U+238U (sigma_cent=70.7 mb, tau_c
     full stopping  | sigma_s=19.35: O4(S4=140.3)->10^-41.5 fb | Th(S3/T=363.2)->10^-141.8 fb | LK(A=125.2)->10^-38.1 fb
     full stopping  | floor(15.28) : O4(S4= 54.5)->10^ -4.7 fb | Th(S3/T=178.7)->10^ -62.1 fb | LK(A= 37.4)->10^ +0.3 fb
 
-==========================================================================================
-ALL VERIFICATION CHECKS PASSED in 24.5 s.
-==========================================================================================
+================================================================================================
+ALL VERIFICATION CHECKS PASSED in 65.0 s.
+================================================================================================

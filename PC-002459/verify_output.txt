@@ -78,7 +78,7 @@ Exact 5PN x(tau) (ln tau)^2 coefficient (coeff of tau^{-5/4} (ln tau)^2):
     nu^2: -2689423/433520640
 
 ==============================================================================
-SECTION 3: COMPLETE 5PN NONSPINNING BH HORIZON ABSORPTION & TIDAL PHASE
+SECTION 3: 5PN NONSPINNING BH HORIZON ABSORPTION (VS HRY 2407.02584) & TIDAL
 ==============================================================================
 [PASS] Exact symbolic agreement with Chatziioannou-Poisson-Yunes (1608.02899 Eqs. 40, 41, 43, 45): fH1_1pn = 3/2 + (-1)*X1 + (7/2)*X1^2
 [PASS] Exact symbolic agreement with CPY (1608.02899 Eqs. 40, 47, 49) <dM/dv> through 1PN: DIFF = 0.
@@ -97,6 +97,21 @@ SECTION 3: COMPLETE 5PN NONSPINNING BH HORIZON ABSORPTION & TIDAL PHASE
     (4) spin growth   : (-4/3)*nu + (13/3)*nu^2 + (-2/3)*nu^3   [nu=1/4: -7/96 = -0.072917]
     (5) sec mass shift: (1/15)*nu + (-1/6)*nu^2 + (-1/15)*nu^3   [nu=1/4: 1/192 = +0.005208]
     (6) sec spin-up SO: (-113/84)*nu + (377/84)*nu^2 + (-19/21)*nu^3   [nu=1/4: -47/672 = -0.069940]
+
+  --- Reconciliation with Hegade K. R., Ripley & Yunes (arXiv:2407.02584 Eqs. 3c & 55) ---
+[PASS] Reconstructed HRY (2407.02584) Eqs. (33)-(36), (44a), (45), (47), (53), (55): DIFF = 0.
+[PASS] Exact identity: HRY <F_diss>_{1PN}^{(1)} - Omega_1^prec/Omega == f_{H,1}^{elec} (Taylor-Poisson electric + redshift): DIFF = 0.
+[PASS] Exact 6-piece reconciliation Psi_{H,5}^SPA - Psi_{H,5}^{SPA,HRY} == 0 residual for ALL nu:
+    nu=0:   ours = -1667/42, HRY = -1499/42, diff = -4 (100% gravitomagnetic absorption)
+    nu=1/4: ours = -83/21, HRY = -251/56, diff = 89/168
+    (A) Gravitomagnetic absorption (B_ab^2): -4 + (16)*nu + (-8)*nu^2  [nu=0: -4, nu=1/4: -1/2]
+    (B) Geodetic precession in Q_A^{diss}  : (8)*nu + (-26)*nu^2 + (4)*nu^3  [nu=0: 0, nu=1/4: 7/16]
+    (C) Fixed-Om vs (r,v) dE/dM_A          : (-8/3)*nu + (32/3)*nu^2 + (-16/3)*nu^3  [nu=0: 0, nu=1/4: -1/12]
+    (D) Fixed-Om vs (r,v) dE/dS_A          : (16/3)*nu + (-40/3)*nu^2 + (-16/3)*nu^3  [nu=0: 0, nu=1/4: 5/12]
+    (E) Secular mass shift dm_i(x_I)       : (-4/15)*nu + (2/3)*nu^2 + (4/15)*nu^3  [nu=0: 0, nu=1/4: -1/48]
+    (F) Secular spin-up dS_i -> 1.5PN SO   : (113/21)*nu + (-377/21)*nu^2 + (76/21)*nu^3  [nu=0: 0, nu=1/4: 47/168]
+[PASS] General per-body (Xi_A, Xi_A^{mag}) 5PN dissipative tidal phase verified (reduces to -1499/42 electric at nu=0, and exact Psi_{H,5}^SPA for BHs).
+[PASS] Numerical finite-difference check of fixed-Omega (dE/dm_1, dE/dS_1): Gamma_m1=0.114935 (0.115000), Gamma_S1=0.370000 (0.370000).
 [PASS] Nonlinear ODE check (q= 1, nu=0.2500): psi_H5_ODE=0.988516 vs exact=0.988095 (O(x) rel_err=4.26e-04).
 [PASS] Nonlinear ODE check (q= 4, nu=0.1600): psi_H5_ODE=3.782637 vs exact=3.781043 (O(x) rel_err=4.22e-04).
 [PASS] Nonlinear ODE check (q=10, nu=0.0826): psi_H5_ODE=6.568222 vs exact=6.565550 (O(x) rel_err=4.07e-04).
@@ -119,4 +134,4 @@ LISA 1e4+1e6 (q=100)   | -29.933 +22.853 |  -24.68670 +0.00038 +0.00015 +0.00039
 
 [PASS] All 4PN & 4.5PN benchmark cycle counts match Blanchet et al. (2304.11185 Table I) within rounding.
 
-ALL VERIFICATION CHECKS PASSED (exit 0) in 0.88 s.
+ALL VERIFICATION CHECKS PASSED (exit 0) in 1.01 s.

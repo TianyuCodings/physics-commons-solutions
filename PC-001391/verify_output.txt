@@ -1,7 +1,7 @@
 ==============================================================================
 MODULE 1: Tunneling Noise, Operator Decomposition, AP vs Luttinger Response
 ==============================================================================
-  [PASS] 4D Fock-space identity for Averin-Pekola Eq. (22) verified (< 1e-14).
+  [PASS] 4D Fock-space identity for Averin-Pekola Eq. (18) verified (< 1e-14).
 
      w/T |  Re G_AP/G0 | Re G_Lut/G0 |  SJ(+w)/SJ(-w) |       exp(w/T) | SJ_R/SJ_FDT | S_RL/SJ_FDT
   ----------------------------------------------------------------------------------------------
@@ -32,8 +32,8 @@ MODULE 2: Exact P(E) Sideband Kernels & Global-Equilibrium FDT / WF Violation
 ==============================================================================
 MODULE 3: Passive Emission Bound & Resonator/Filter Bandwidth Bounds
 ==============================================================================
-  Passive emission bound: x* = 2.821439, max[S_J^(em,exc)/S_J(0)] = 0.01800269 (1.8003%).
-  Low-E leakage constant C_leak = 2*zeta(3) + 6*zeta(5)/pi^2 = 3.034490
+  Passive emission bound: x* = 2.821439, max[S_J^(em,exc)/S_J(0)] = 0.03600538 (3.6005%), at rho=0.25: 0.9001%.
+  Low-E leakage constant C_leak = 2*zeta(3) + 6*zeta(5)/pi^2 = 3.034490 (delta I_leak/S_J(0) = 2*C_leak/(pi*Q*x^2))
 
   Passive RLC emission convolution (x = 2*pi, exact excess = 1.0000; x = 10, exact = 2.5330):
        x |      Q |  Conv/Delta | Apparent Excess | Q_min(10% leak)
@@ -61,7 +61,7 @@ MODULE 4: Dual-Island Differential Cu Nanocalorimeter (Protocols 1, 2, 3)
 ==============================================================================
   Primary benchmark: Vol=1.0e-21 m^3, R_T=2.0 MOhm, C_J=0.1125 fF, V_ac=18.0 uV, P_isl=40.50 aW
   T_base=50.0 mK -> T_on=115.51 mK | G_ep=1.780e-15, 2*G_th=2.822e-15 W/K
-  Thermal corners: f_+=25.03 kHz, f_-=64.70 kHz | C_e/kB=819.9
+  Thermal corners: f_+=25.03 kHz, f_-=64.70 kHz | C_e/kB=819.9 | e-ph exact/GK=0.9831
   Validity checks (18 GHz): nontherm=2.73e-05, tau_diff=0.10 ns, P_diel/P_tot=2.54%, <D>=2.58e-07 [PASS]
 
   Constant-T_on (115.51 mK) frequency sweep table (R_T = 2.0 MOhm, V_ac = 18 uV):
@@ -102,5 +102,5 @@ MODULE 5: Asymmetric 2x2 Island Inversion & Monte Carlo Variance Verification
   [PASS] Two-pole WLS Fisher check (10k fits): sigma_MC/sigma_Fisher = 1.0020.
 
 ==============================================================================
-ALL VERIFICATIONS PASSED SUCCESSFULLY in 0.66 s.
+ALL VERIFICATIONS PASSED SUCCESSFULLY in 0.71 s.
 ==============================================================================

@@ -4,18 +4,32 @@ Verification script for PC-001444:
 Accessibility of internal carbon-vacancy traps in vanadium carbide precipitates.
 
 Uses ONLY Python 3 stdlib, numpy, and scipy (no numba, no network, no external files).
-Reproduces all exact crystallographic identities, canonical SRO Monte Carlo percolation
-and Kirchhoff conductance calculations, exact 2^M and 3^M many-body exclusion master
-equations, 3D SRO graph-level nonlinear exclusion kinetics, closed-form 4-resistance
-accessibility windows across published DFT spreads, and experimental APT/TDS benchmarks.
+Reproduces:
+  - Check 1: Exact octahedral-clique identity, ordered z1=0 phases (V8C7, V6C5),
+    ordered B1-V4C3 zigzag channels, explicit non-spanning & non-uniqueness
+    counterexamples at y=1/4 (reviewer's straight <110> chains in (001) planes,
+    rotated <101> chains, bilayer <010> helical chains with identical (z1..z6),
+    disjoint finite K4 tetrahedra with z1=3, z2=0), and exhaustive 2x2x2 enumeration
+    of all 198 exact bound-saturating (y=1/4, z2=0, m_v in {1,2}) structures.
+  - Check 2: Random vs 873 K canonical Kawasaki SRO Monte Carlo percolation shift
+    (y_c^SRO ~ 0.23-0.24 vs p_c^rand = 0.1992), explicit verification that disordered
+    ensembles at y=1/6 have g_vac=0 yet strictly nonzero shallow-skin f_acc_int > 0
+    decaying as O(1/h), interaction sensitivity, and thickness scaling.
+  - Check 3: Exact 2^10 many-body exclusion master equation vs mean-field ODE,
+    1.34 eV bypass perturbation, and exact 3^6 single-file H->D isotopic exchange.
+  - Check 4: Full 3D SRO slab nonlinear exclusion ODE (uniform vs coordination-
+    heterogeneous binding) vs closed-form 4-resistance accessibility formula.
+  - Check 5: Quantitative accessibility timescales and [T_min, T_max] windows
+    across published DFT barrier spreads and experimental APT/TDS benchmarks.
 """
 import os
 os.environ["OPENBLAS_NUM_THREADS"] = "1"
 os.environ["OMP_NUM_THREADS"] = "1"
 os.environ["MKL_NUM_THREADS"] = "1"
 
+import math
 import time
-from collections import deque
+from collections import Counter, deque
 import numpy as np
 from scipy.sparse import coo_matrix, csc_matrix, lil_matrix
 from scipy.sparse.linalg import spsolve
@@ -166,8 +180,137 @@ def analyze_slab_and_bulk(coords, adj1, occ, Nz):
     return f_acc_int, P_inf, spans, g_vac
 
 
+def enumerate_2x2x2_bound_saturating():
+    """
+    Exhaustively enumerate all periodic configurations on the 2x2x2 conventional cell
+    (32 C sites, 8 vacancies => y=1/4, pinning site (0,0,0) by translation) that
+    saturate the octahedral-clique bound with z2=0 (i.e., m_v in {1, 2} for all 32 V).
+    Classifies them into crystallographic (z3, z4, chain direction) families and counts
+    how many fail to span an open (001) slab.
+    """
+    Nx = Ny = Nz = 4
+    coords = [(x, y, z) for z in range(Nz) for x in range(Nx) for y in range(Ny) if (x + y + z) % 2 == 0]
+    vcoords = [(x, y, z) for z in range(Nz) for x in range(Nx) for y in range(Ny) if (x + y + z) % 2 == 1]
+    idx = {c: i for i, c in enumerate(coords)}
+    n = len(coords)  # 32
+
+    dirs_oct = [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)]
+    octs = [[idx[((vx + dx) % Nx, (vy + dy) % Ny, (vz + dz) % Nz)] for dx, dy, dz in dirs_oct]
+            for vx, vy, vz in vcoords]
+    c_to_octs = [[] for _ in range(n)]
+    for io, o in enumerate(octs):
+        for c in o:
+            c_to_octs[c].append(io)
+
+    nn2 = [(2, 0, 0), (0, 2, 0), (0, 0, 2)]
+    a2 = [set(idx[((x + dx) % Nx, (y + dy) % Ny, (z + dz) % Nz)] for dx, dy, dz in nn2) for x, y, z in coords]
+    nn1_vecs = [(dx, dy, dz) for dx in (-1, 0, 1) for dy in (-1, 0, 1) for dz in (-1, 0, 1)
+                if dx * dx + dy * dy + dz * dz == 2]
+
+    sols = []
+    occ = [0] * n
+    m_oct = [0] * len(octs)
+    occ[0] = 1
+    for io in c_to_octs[0]:
+        m_oct[io] += 1
+
+    def bt(start, placed):
+        if placed == 8:
+            if all(m >= 1 for m in m_oct):
+                sols.append(tuple(i for i in range(n) if occ[i]))
+            return
+        if n - start < 8 - placed:
+            return
+        for c in range(start, n):
+            if any(occ[nb] for nb in a2[c]):
+                continue
+            if any(m_oct[io] >= 2 for io in c_to_octs[c]):
+                continue
+            occ[c] = 1
+            for io in c_to_octs[c]:
+                m_oct[io] += 1
+            bt(c + 1, placed + 1)
+            occ[c] = 0
+            for io in c_to_octs[c]:
+                m_oct[io] -= 1
+
+    bt(1, 1)
+
+    # Tile onto 4x4x4 (Nx=Ny=Nz=8) for unwrapped coordination numbers and open-(001) spanning
+    c8, a1_8, a2_8, a3_8, a4_8, a6_8, _, (_, _, Nz8) = build_fcc_c_grid(4, 4, 4)
+    zs8 = c8[:, 2]
+    families = Counter()
+    non_spanning_001 = 0
+    non_span_by_fam = Counter()
+
+    for s in sols:
+        sc = {coords[i] for i in s}
+        occ8 = np.array([1 if (int(x) % 4, int(y) % 4, int(z) % 4) in sc else 0 for x, y, z in c8], dtype=np.int32)
+        nv = int(np.sum(occ8))
+        z1 = int(round(np.sum(occ8[:, None] * occ8[a1_8]) / nv))
+        z2 = int(round(np.sum(occ8[:, None] * occ8[a2_8]) / nv))
+        z3 = int(round(np.sum(occ8[:, None] * occ8[a3_8]) / nv))
+        z4 = int(round(np.sum(occ8[:, None] * occ8[a4_8]) / nv))
+        assert z1 == 2 and z2 == 0
+
+        # Unwrap chain period vector from origin
+        chain = [(0, 0, 0)]
+        prev = None
+        cur = (0, 0, 0)
+        pvec = None
+        for step in range(1, 17):
+            nxt_cands = []
+            for dx, dy, dz in nn1_vecs:
+                nxt = (cur[0] + dx, cur[1] + dy, cur[2] + dz)
+                if (nxt[0] % 4, nxt[1] % 4, nxt[2] % 4) in sc and nxt != prev:
+                    nxt_cands.append(nxt)
+            assert len(nxt_cands) == 1 if prev is not None else len(nxt_cands) == 2
+            prev, cur = cur, nxt_cands[0]
+            chain.append(cur)
+            if (cur[0] % 4, cur[1] % 4, cur[2] % 4) == (0, 0, 0):
+                pvec = cur
+                break
+        g = int(np.gcd.reduce([abs(x) for x in pvec]))
+        pdir = tuple(sorted(abs(x) // g for x in pvec))
+        fam = (z3, z4, pdir)
+        families[fam] += 1
+
+        # Open (001) slab spanning test on Nz=8
+        vis0 = np.zeros(len(c8), dtype=np.bool_)
+        st = np.where((occ8 == 1) & (zs8 == 0))[0]
+        q = deque(int(u) for u in st)
+        vis0[st] = True
+        while q:
+            u = q.popleft()
+            zu = int(zs8[u])
+            for v in a1_8[u]:
+                if occ8[v] == 1 and not vis0[v] and abs(int(zs8[v]) - zu) <= 1:
+                    vis0[v] = True
+                    q.append(int(v))
+        if not np.any(vis0 & (zs8 == Nz8 - 1)):
+            non_spanning_001 += 1
+            non_span_by_fam[fam] += 1
+
+    return len(sols), families, non_spanning_001, non_span_by_fam
+
+
+def prep_mc_tables(adj1, adj2, adj3, adj4, adj6):
+    """Pre-convert neighbor arrays to Python lists and sets for fast Kawasaki MC."""
+    a1 = [row.tolist() for row in adj1]
+    a2 = [row.tolist() for row in adj2]
+    a3 = [row.tolist() for row in adj3]
+    a4 = [row.tolist() for row in adj4]
+    a6 = [row.tolist() for row in adj6]
+    s1 = [set(x) for x in a1]
+    s2 = [set(x) for x in a2]
+    s3 = [set(x) for x in a3]
+    s4 = [set(x) for x in a4]
+    s6 = [set(x) for x in a6]
+    return (a1, a2, a3, a4, a6, s1, s2, s3, s4, s6)
+
+
 def anneal_kawasaki_mc(n, adj1, adj2, adj3, adj4, adj6, y, T_final, V_params,
-                       n_sweeps_anneal=60, n_sweeps_prod=180, seed=42):
+                       n_sweeps_anneal=60, n_sweeps_prod=180, seed=42, mc_tables=None):
     """Canonical vacancy-conserving Kawasaki Metropolis MC with annealing from 3000 K."""
     rng = np.random.default_rng(seed)
     V1, V2, V3, V4, V6 = V_params
@@ -179,16 +322,16 @@ def anneal_kawasaki_mc(n, adj1, adj2, adj3, adj4, adj6, y, T_final, V_params,
         return occ.astype(np.int32)
 
     c_list = np.where(occ == 0)[0].astype(np.int32)
-    a1 = [row.tolist() for row in adj1]
-    a2 = [row.tolist() for row in adj2]
-    a3 = [row.tolist() for row in adj3] if V3 != 0 else None
-    a4 = [row.tolist() for row in adj4] if V4 != 0 else None
-    a6 = [row.tolist() for row in adj6] if V6 != 0 else None
-    s1 = [set(x) for x in a1]
-    s2 = [set(x) for x in a2]
-    s3 = [set(x) for x in a3] if a3 is not None else None
-    s4 = [set(x) for x in a4] if a4 is not None else None
-    s6 = [set(x) for x in a6] if a6 is not None else None
+    if mc_tables is None:
+        a1, a2, a3_all, a4_all, a6_all, s1, s2, s3_all, s4_all, s6_all = prep_mc_tables(adj1, adj2, adj3, adj4, adj6)
+    else:
+        a1, a2, a3_all, a4_all, a6_all, s1, s2, s3_all, s4_all, s6_all = mc_tables
+    a3 = a3_all if V3 != 0 else None
+    a4 = a4_all if V4 != 0 else None
+    a6 = a6_all if V6 != 0 else None
+    s3 = s3_all if V3 != 0 else None
+    s4 = s4_all if V4 != 0 else None
+    s6 = s6_all if V6 != 0 else None
 
     h_list = [0.0] * n
     for u in vac_list:
@@ -204,6 +347,9 @@ def anneal_kawasaki_mc(n, adj1, adj2, adj3, adj4, adj6, y, T_final, V_params,
     v_arr = vac_list.tolist()
     c_arr = c_list.tolist()
     n_c = len(c_arr)
+    has346 = (V3 != 0 or V4 != 0 or V6 != 0)
+    exp = math.exp
+    kB = kB_eV
 
     stages = [
         (3000.0, n_sweeps_anneal // 3),
@@ -214,24 +360,27 @@ def anneal_kawasaki_mc(n, adj1, adj2, adj3, adj4, adj6, y, T_final, V_params,
     for T_cur, sw in stages:
         if sw <= 0:
             continue
-        beta = 1.0 / (kB_eV * max(T_cur, T_final))
+        beta = 1.0 / (kB * max(T_cur, T_final))
         n_steps = sw * nvac
-        iv_arr = rng.integers(0, nvac, size=n_steps)
-        ic_arr = rng.integers(0, n_c, size=n_steps)
-        u_arr = rng.random(size=n_steps)
-        for step in range(n_steps):
-            iv = int(iv_arr[step])
-            ic = int(ic_arr[step])
+        iv_list = rng.integers(0, nvac, size=n_steps).tolist()
+        ic_list = rng.integers(0, n_c, size=n_steps).tolist()
+        u_list = rng.random(size=n_steps).tolist()
+        for iv, ic, rv in zip(iv_list, ic_list, u_list):
             u = v_arr[iv]
             w = c_arr[ic]
-            v_uw = 0.0
-            if w in s1[u]: v_uw = V1
-            elif w in s2[u]: v_uw = V2
-            elif s3 is not None and w in s3[u]: v_uw = V3
-            elif s4 is not None and w in s4[u]: v_uw = V4
-            elif s6 is not None and w in s6[u]: v_uw = V6
+            if w in s1[u]:
+                v_uw = V1
+            elif w in s2[u]:
+                v_uw = V2
+            elif has346:
+                if s3 is not None and w in s3[u]: v_uw = V3
+                elif s4 is not None and w in s4[u]: v_uw = V4
+                elif s6 is not None and w in s6[u]: v_uw = V6
+                else: v_uw = 0.0
+            else:
+                v_uw = 0.0
             dE = h_list[w] - h_list[u] - v_uw
-            if dE <= 0.0 or u_arr[step] < np.exp(-beta * dE):
+            if dE <= 0.0 or rv < exp(-beta * dE):
                 v_arr[iv] = w
                 c_arr[ic] = u
                 for nb in a1[u]: h_list[nb] -= V1
@@ -319,7 +468,6 @@ def solve_exact_2M_chain(M, T, params, t_grid):
 
     rows.append(states); cols.append(states); vals.append(diag)
     W = coo_matrix((np.concatenate(vals), (np.concatenate(rows), np.concatenate(cols))), shape=(N, N)).tocsc()
-    # Verify exact probability conservation (column sums = 0)
     col_sums = np.abs(np.asarray(W.sum(axis=0)).ravel())
     assert np.max(col_sums) < 1e-8 * max(k_in, k_out, w_bulk, 1.0)
 
@@ -360,7 +508,6 @@ def exact_isotope_vs_fill_mean_times(M, T, params):
     exchange time (3^M transient-sector sparse linear solve) on an M-site 1D chain.
     """
     k_in, k_out, w_sub_in, w_sub_out, w_bulk, _ = make_chain_rates(T, **params)
-    # 1. Exact 3^M generator for H(1) -> D(2) exchange (transient = >= 1 H atom)
     N = 3 ** M
     pows = [3 ** i for i in range(M)]
     states = np.arange(N, dtype=np.int32)
@@ -417,7 +564,7 @@ def exact_isotope_vs_fill_mean_times(M, T, params):
     n_H_int = np.sum(d_t[1:-1, :] == 1, axis=0)
     tau_exch_mean = float(np.dot(n_H_int, u) / (M - 2))
 
-    # 2. Exact 2^M mean filling time via sparse linear solve + exact detailed-balance check
+    # Exact 2^M mean filling time via sparse linear solve + exact detailed-balance check
     N2 = 1 << M
     st2 = np.arange(N2, dtype=np.int32)
     r2, c2, v2 = [], [], []
@@ -469,7 +616,6 @@ def unified_tau50(T, h_nm, g_vac, E_ts_int, E_b_int, E_ts_sub, E_b_bulk, E_m_bul
     R_sub_sat = 1.0 / w_sub_fwd
     R_int_entry = 1.0 / k_in
     R_sub_unsat = k_out / (k_in * w_sub_fwd)
-    J_inj_max = 1.0 / (R_sub_sat + R_int_entry + R_sub_unsat)
 
     th_bulk_eq = 1.0 / (1.0 + (1.0 / theta_Fe) * np.exp(-E_b_bulk / (kB_eV * T)))
     th_surf_eq = 1.0 / (1.0 + (1.0 / theta_Fe) * np.exp(-E_b_int / (kB_eV * T)))
@@ -609,9 +755,10 @@ def main():
     print("=" * 78)
 
     # ------------------------------------------------------------------
-    # CHECK 1: Exact Octahedral Clique Frustration Identity & Ordered VC_x
+    # CHECK 1: Exact Octahedral Clique Frustration Identity, Ordered Phases,
+    #          and Explicit Non-Spanning / Non-Uniqueness Counterexamples
     # ------------------------------------------------------------------
-    print("\n[CHECK 1] Octahedral Clique Identity & Ordered VC_{1-y} Crystal Graphs")
+    print("\n[CHECK 1] Octahedral Clique Identity, Ordered Phases & y=1/4 Counterexamples")
     coords6, a1_6, a2_6, a3_6, _, _, octs6, (_, _, Nz6) = build_fcc_c_grid(6, 6, 6, build_octs=True)
     n6 = len(coords6)
     rng = np.random.default_rng(42)
@@ -629,38 +776,96 @@ def main():
         z2 = 2 * n2 / nvac
         bound = max(0.0, 6.0 - 1.0 / y) if y <= 1.0 / 3.0 else 0.0
         assert z1 + 0.5 * z2 >= bound - 1e-12
-    print("  Exact identity 2*N_1NN + N_2NN == sum_v C(m_v, 2) and bound z1 + 0.5*z2 >= 6 - 1/y PASSED.")
+    print("  Exact identity 2*N_1NN + N_2NN == sum_v C(m_v, 2) and bound z1 + 0.5*z2 >= max(0, 6 - 1/y) PASSED.")
 
-    # Ordered superstructures on Nz=24 (h = 4.99 nm) commensurate L=6x6x12 (Nx=Ny=12, Nz=24, divisible by 12!)
-    coords_ord, a1_o, a2_o, a3_o, _, _, octs_o, (_, _, Nz_o) = build_fcc_c_grid(6, 6, 12, build_octs=True)
+    # Commensurate L=6x6x12 slab (Nx=Ny=12, Nz=24, divisible by 12; h = 4.99 nm)
+    coords_ord, a1_o, a2_o, a3_o, a4_o, a6_o, octs_o, (_, _, Nz_o) = build_fcc_c_grid(6, 6, 12, build_octs=True)
     v8c7_set = {(0, 0, 0), (2, 1, 1), (1, 2, 3), (3, 3, 2)}
+    bilayer_010_set = {(0, 0, 0), (0, 3, 1), (1, 1, 0), (1, 2, 1),
+                       (2, 0, 2), (2, 3, 3), (3, 1, 2), (3, 2, 3)}
+    k4_set = {(0, 0, 0), (1, 1, 0), (1, 0, 1), (0, 1, 1),
+              (2, 2, 2), (3, 3, 2), (3, 2, 3), (2, 3, 3)}
+
     ord_structs = [
         ("V8C7 (P4_332, y=1/8)",          np.array([1 if (x % 4, y % 4, z % 4) in v8c7_set else 0 for x, y, z in coords_ord], dtype=np.int32)),
         ("V6C5 (C2/m, y=1/6)",            np.array([1 if (((x + y + z) // 2) % 2 == 0 and (x - y) % 3 == 0) else 0 for x, y, z in coords_ord], dtype=np.int32)),
         ("V6C5 (P3_112, y=1/6)",          np.array([1 if (((x + y + z) // 2) % 2 == 0 and (x - y) % 3 == (((x + y + z) // 4) % 3)) else 0 for x, y, z in coords_ord], dtype=np.int32)),
         ("B1-V4C3 zigzag [1,1,-2] steep", np.array([1 if (((x + y + z) // 2) % 2 == 0 and (x - y) % 4 in (0, 1)) else 0 for x, y, z in coords_ord], dtype=np.int32)),
         ("B1-V4C3 zigzag [1,-2,1] shall", np.array([1 if (((x + y + z) // 2) % 2 == 0 and (x - z) % 4 in (0, 1)) else 0 for x, y, z in coords_ord], dtype=np.int32)),
+        ("Straight [110] in (001) CE",    np.array([1 if ((x - y + z) % 4 == 0 and (x - y - z) % 4 == 0) else 0 for x, y, z in coords_ord], dtype=np.int32)),
+        ("Straight [101] in (010) rot",   np.array([1 if ((x - z + y) % 4 == 0 and (x - z - y) % 4 == 0) else 0 for x, y, z in coords_ord], dtype=np.int32)),
+        ("Bilayer [010] helical CE",      np.array([1 if (x % 4, y % 4, z % 4) in bilayer_010_set else 0 for x, y, z in coords_ord], dtype=np.int32)),
+        ("Disjoint K4 tetrahedra CE",     np.array([1 if (x % 4, y % 4, z % 4) in k4_set else 0 for x, y, z in coords_ord], dtype=np.int32)),
         ("L1_2 V4C3 (unstable 2NN)",      np.array([1 if (x % 2 == 0 and y % 2 == 0 and z % 2 == 0) else 0 for x, y, z in coords_ord], dtype=np.int32)),
     ]
-    print(f"  {'Ordered Phase':30s} | {'y':>6s} | {'z1':>5s} | {'z2':>5s} | {'z3':>5s} | {'f_acc_int':>9s} | {'g_vac':>7s}")
+    print(f"  {'Structure':30s} | {'y':>6s} | {'z1':>4s} {'z2':>4s} {'z3':>4s} {'z4':>5s} | {'span':>5s} | {'f_acc_int':>9s} | {'g_vac':>7s}")
     for label, occ in ord_structs:
         nv = int(np.sum(occ))
         z1 = float(np.sum(occ[:, None] * occ[a1_o]) / nv)
         z2 = float(np.sum(occ[:, None] * occ[a2_o]) / nv)
         z3 = float(np.sum(occ[:, None] * occ[a3_o]) / nv)
+        z4 = float(np.sum(occ[:, None] * occ[a4_o]) / nv)
+        mv = np.sum(occ[octs_o], axis=1)
         fi, pinf, sp, gv = analyze_slab_and_bulk(coords_ord, a1_o, occ, Nz_o)
-        print(f"  {label:30s} | {np.mean(occ):6.4f} | {z1:5.2f} | {z2:5.2f} | {z3:5.2f} | {fi:9.4f} | {gv:7.4f}")
+        print(f"  {label:30s} | {np.mean(occ):6.4f} | {z1:4.2f} {z2:4.2f} {z3:4.2f} {z4:5.2f} | {str(sp):>5s} | {fi:9.4f} | {gv:7.4f}")
         if "V8C7" in label or "V6C5" in label:
-            assert z1 == 0.0 and z2 == 0.0 and fi == 0.0 and gv == 0.0
+            assert z1 == 0.0 and z2 == 0.0 and not sp and fi == 0.0 and gv == 0.0
         elif "steep" in label:
-            assert abs(z1 - 2.0) < 1e-12 and z2 == 0.0 and abs(fi - 1.0) < 1e-12 and abs(gv - 0.25) < 1e-12
+            assert abs(z1 - 2.0) < 1e-12 and z2 == 0.0 and sp and abs(fi - 1.0) < 1e-12 and abs(gv - 0.25) < 1e-12
         elif "shall" in label:
-            assert abs(z1 - 2.0) < 1e-12 and z2 == 0.0 and abs(fi - 1.0) < 1e-12 and abs(gv - 0.0642) < 0.005
+            assert abs(z1 - 2.0) < 1e-12 and z2 == 0.0 and sp and abs(fi - 1.0) < 1e-12 and abs(gv - 23.0 / 360.0) < 1e-12
+        elif "Straight [110]" in label:
+            assert abs(np.mean(occ) - 0.25) < 1e-12 and abs(z1 - 2.0) < 1e-12 and z2 == 0.0
+            assert abs(z3 - 4.0) < 1e-12 and abs(z4 - 12.0) < 1e-12
+            assert set(np.unique(mv).tolist()) == {1, 2}
+            assert not sp and fi == 0.0 and gv == 0.0
+        elif "Straight [101]" in label:
+            assert abs(np.mean(occ) - 0.25) < 1e-12 and abs(z1 - 2.0) < 1e-12 and z2 == 0.0
+            assert sp and abs(fi - 1.0) < 1e-12 and abs(gv - 0.25) < 1e-12
+        elif "Bilayer [010]" in label:
+            assert abs(np.mean(occ) - 0.25) < 1e-12 and abs(z1 - 2.0) < 1e-12 and z2 == 0.0
+            assert abs(z3 - 8.0) < 1e-12 and abs(z4 - 4.0) < 1e-12
+            assert set(np.unique(mv).tolist()) == {1, 2}
+            assert not sp and gv == 0.0
+        elif "Disjoint K4" in label:
+            assert abs(np.mean(occ) - 0.25) < 1e-12 and abs(z1 - 3.0) < 1e-12 and z2 == 0.0
+            assert abs(pinf - 4.0 / nv) < 1e-12 and not sp and gv == 0.0
         elif "L1_2" in label:
-            assert z1 == 0.0 and abs(z2 - 6.0) < 1e-12
+            assert z1 == 0.0 and abs(z2 - 6.0) < 1e-12 and not sp and fi == 0.0
+
+    # Verify straight-[110] counterexample also has f_acc_int=0, g_vac=0 under z->z+1 shift and odd slab thickness
+    occ_shift = np.array([1 if ((x - y + (z + 1)) % 4 == 0 and (x - y - (z + 1)) % 4 == 0) else 0
+                          for x, y, z in coords_ord], dtype=np.int32)
+    fi_sh, _, sp_sh, gv_sh = analyze_slab_and_bulk(coords_ord, a1_o, occ_shift, Nz_o)
+    assert not sp_sh and fi_sh == 0.0 and gv_sh == 0.0
+    # Odd slab thickness (Nz_odd = 23: truncate top layer z=23 so both surfaces z=0 and z=22 are even)
+    mask_odd = coords_ord[:, 2] < Nz_o - 1
+    occ_ce = ord_structs[5][1]
+    z_o = coords_ord[:, 2]
+    vis_odd = np.zeros(len(coords_ord), dtype=np.bool_)
+    st_odd = np.where((occ_ce == 1) & ((z_o == 0) | (z_o == Nz_o - 2)))[0]
+    q_odd = deque(int(u) for u in st_odd)
+    vis_odd[st_odd] = True
+    while q_odd:
+        u = q_odd.popleft()
+        zu = int(z_o[u])
+        for v in a1_o[u]:
+            if mask_odd[v] and occ_ce[v] == 1 and not vis_odd[v] and abs(int(z_o[v]) - zu) <= 1:
+                vis_odd[v] = True; q_odd.append(int(v))
+    assert int(np.sum(vis_odd[(z_o >= 1) & (z_o <= Nz_o - 3)])) == 0
+    print("  Straight-[110] counterexample verified for z-parity shift and odd-layer slabs (f_acc_int=0, g_vac=0).")
+
+    # Exhaustive 2x2x2 enumeration of all exact bound-saturating (y=1/4, z2=0, m_v in {1,2}) states
+    n_sols_222, fams_222, n_nonspan_222, nonspan_fams = enumerate_2x2x2_bound_saturating()
+    print(f"  Exact 2x2x2 enumeration (32 C, 8 vac, origin fixed): {n_sols_222} bound-saturating (z1=2, z2=0) states across {len(fams_222)} families; {n_nonspan_222} fail to span (001):")
+    for fam, cnt in sorted(fams_222.items(), key=lambda x: -x[1]):
+        ns = nonspan_fams.get(fam, 0)
+        print(f"    (z3={fam[0]}, z4={fam[1]:2d}, dir={fam[2]}): total={cnt:3d}, non-spanning(001)={ns:3d}")
+    assert n_sols_222 == 198 and len(fams_222) == 5 and n_nonspan_222 == 82
 
     # ------------------------------------------------------------------
     # CHECK 2: Random vs Thermally Equilibrated SRO Percolation Shift
+    #          & Explicit y=1/6 Disordered vs Ordered Comparison (Point 2)
     # ------------------------------------------------------------------
     print("\n[CHECK 2] Random vs SRO (873 K) Percolation Threshold & Slab Conductance (L=8x8x10, Nz=20, h=4.16 nm)")
     V_full = (0.50, 0.74, -0.135, -0.070, 0.041)
@@ -668,28 +873,42 @@ def main():
     V_half = (0.25, 0.37, -0.068, -0.035, 0.020)
     c8, a1_8, a2_8, a3_8, a4_8, a6_8, _, (_, _, Nz8) = build_fcc_c_grid(8, 8, 10)
     n8 = len(c8)
+    mc_tab8 = prep_mc_tables(a1_8, a2_8, a3_8, a4_8, a6_8)
 
-    # Random baseline vs Full Li2024 SRO across y
     print(f"  {'y':>6s} | {'Rand f_acc':>10s} {'Rand g_vac':>10s} | {'SRO z1':>6s} {'SRO z2':>6s} {'SRO P_inf':>9s} {'SRO f_acc':>9s} {'SRO g_vac':>9s} | {'6-1/y':>6s}")
     sro_results = {}
-    for y in [0.1667, 0.20, 0.22, 0.23, 0.24, 0.25, 0.28, 0.30]:
+    rand_results = {}
+    saved_sro_occs = {}
+    for y in [1.0 / 6.0, 0.20, 0.22, 0.23, 0.24, 0.25, 0.28, 0.30]:
         rfis, rgvs = [], []
         sz1s, sz2s, spinfs, sfis, sgvs = [], [], [], [], []
+        occs_y = []
         for tr in range(4):
-            occ_r = anneal_kawasaki_mc(n8, a1_8, a2_8, a3_8, a4_8, a6_8, y, 873.0, (0, 0, 0, 0, 0), seed=200 + tr * 17 + int(y * 1000))
+            occ_r = anneal_kawasaki_mc(n8, a1_8, a2_8, a3_8, a4_8, a6_8, y, 873.0, (0, 0, 0, 0, 0),
+                                       seed=200 + tr * 17 + int(y * 1000), mc_tables=mc_tab8)
             fir, _, _, gvr = analyze_slab_and_bulk(c8, a1_8, occ_r, Nz8)
             rfis.append(fir); rgvs.append(gvr)
 
             occ_s = anneal_kawasaki_mc(n8, a1_8, a2_8, a3_8, a4_8, a6_8, y, 873.0, V_full,
-                                       n_sweeps_anneal=60, n_sweeps_prod=180, seed=300 + tr * 23 + int(y * 1000))
+                                       n_sweeps_anneal=60, n_sweeps_prod=180,
+                                       seed=300 + tr * 23 + int(y * 1000), mc_tables=mc_tab8)
+            if y in (0.25, 0.28) and tr < 3:
+                occs_y.append(occ_s)
             nv = int(np.sum(occ_s))
             sz1s.append(float(np.sum(occ_s[:, None] * occ_s[a1_8]) / nv))
             sz2s.append(float(np.sum(occ_s[:, None] * occ_s[a2_8]) / nv))
             fis, pinfs, _, gvs = analyze_slab_and_bulk(c8, a1_8, occ_s, Nz8)
             spinfs.append(pinfs); sfis.append(fis); sgvs.append(gvs)
+        if y in (0.25, 0.28):
+            saved_sro_occs[y] = occs_y
         sro_results[y] = (np.mean(sfis), np.mean(sgvs), np.mean(sz1s), np.mean(sz2s), np.mean(spinfs))
+        rand_results[y] = (np.mean(rfis), np.mean(rgvs))
         bnd = max(0.0, 6.0 - 1.0 / y)
         print(f"  {y:6.4f} | {np.mean(rfis):10.4f} {np.mean(rgvs):10.4f} | {np.mean(sz1s):6.2f} {np.mean(sz2s):6.2f} {np.mean(spinfs):9.3f} {np.mean(sfis):9.4f} {np.mean(sgvs):9.4f} | {bnd:6.3f}")
+
+    # Point 2 explicit verification at y=1/6: disordered ensembles are non-spanning (g_vac=0) yet have nonzero shallow f_acc_int > 0
+    assert rand_results[1.0 / 6.0][1] == 0.0 and rand_results[1.0 / 6.0][0] > 0.25
+    assert sro_results[1.0 / 6.0][1] == 0.0 and sro_results[1.0 / 6.0][0] > 0.01 and sro_results[1.0 / 6.0][2] > 0.3
 
     # Verify upward percolation shift: at y=0.22 SRO is non-percolating (g_vac==0), at y=0.25 SRO percolates (f_acc>0.75, g_vac>0.01)
     assert sro_results[0.20][1] == 0.0 and sro_results[0.22][1] == 0.0
@@ -705,27 +924,40 @@ def main():
             fis, gvs = [], []
             for tr in range(3):
                 occ_m = anneal_kawasaki_mc(n8, a1_8, a2_8, a3_8, a4_8, a6_8, y, 873.0, Vp,
-                                           n_sweeps_anneal=60, n_sweeps_prod=150, seed=400 + tr * 13 + int(y * 1000))
+                                           n_sweeps_anneal=60, n_sweeps_prod=150,
+                                           seed=400 + tr * 13 + int(y * 1000), mc_tables=mc_tab8)
                 fi_m, _, _, gv_m = analyze_slab_and_bulk(c8, a1_8, occ_m, Nz8)
                 fis.append(fi_m); gvs.append(gv_m)
             res_m[y] = (float(np.mean(fis)), float(np.mean(gvs)))
         print(f"    {mname:18s}: y=0.22 -> f_acc={res_m[0.22][0]:.3f}, g_vac={res_m[0.22][1]:.4f} | y=0.25 -> f_acc={res_m[0.25][0]:.3f}, g_vac={res_m[0.25][1]:.4f}")
         assert res_m[0.22][1] == 0.0 and res_m[0.25][1] > 0.01
 
-    # Thickness scan at y=0.25 SRO (873 K): h = 1.25, 2.08, 4.16 nm
-    print("  Thickness scaling at y=0.25 SRO (873 K):")
-    gv_by_h = {}
+    # Thickness scaling at y=1/6 SRO (sub-percolating skin decay) vs y=0.25 SRO (spanning)
+    print("  Thickness scaling at y=1/6 SRO (873 K, sub-percolating skin) vs y=0.25 SRO (873 K, spanning):")
+    fi_sixth_by_h = {}
     for Lz in [3, 5, 10]:
         ct, a1t, a2t, a3t, a4t, a6t, _, (_, _, Nzt) = build_fcc_c_grid(8, 8, Lz)
-        fis, gvs = [], []
+        mc_tabt = prep_mc_tables(a1t, a2t, a3t, a4t, a6t)
+        fis6, gvs6, z1s6 = [], [], []
+        for tr in range(4):
+            occ6 = anneal_kawasaki_mc(len(ct), a1t, a2t, a3t, a4t, a6t, 1.0 / 6.0, 873.0, V_full,
+                                      n_sweeps_anneal=60, n_sweeps_prod=150,
+                                      seed=700 + tr * 11 + Lz, mc_tables=mc_tabt)
+            z1s6.append(float(np.sum(occ6[:, None] * occ6[a1t]) / np.sum(occ6)))
+            f6, _, _, g6 = analyze_slab_and_bulk(ct, a1t, occ6, Nzt)
+            fis6.append(f6); gvs6.append(g6)
+        fis25, gvs25 = [], []
         for tr in range(3):
-            occt = anneal_kawasaki_mc(len(ct), a1t, a2t, a3t, a4t, a6t, 0.25, 873.0, V_full,
-                                      n_sweeps_anneal=60, n_sweeps_prod=150, seed=600 + tr * 11 + Lz)
-            fit, _, _, gvt = analyze_slab_and_bulk(ct, a1t, occt, Nzt)
-            fis.append(fit); gvs.append(gvt)
+            occ25 = anneal_kawasaki_mc(len(ct), a1t, a2t, a3t, a4t, a6t, 0.25, 873.0, V_full,
+                                       n_sweeps_anneal=60, n_sweeps_prod=150,
+                                       seed=600 + tr * 11 + Lz, mc_tables=mc_tabt)
+            f25, _, _, g25 = analyze_slab_and_bulk(ct, a1t, occ25, Nzt)
+            fis25.append(f25); gvs25.append(g25)
         h_nm = Nzt * d002_nm
-        gv_by_h[Lz] = float(np.mean(gvs))
-        print(f"    Nz={Nzt:2d} (h={h_nm:.2f} nm): f_acc_int={np.mean(fis):.4f}, g_vac={np.mean(gvs):.4f}")
+        fi_sixth_by_h[Lz] = float(np.mean(fis6))
+        assert np.mean(gvs6) == 0.0
+        print(f"    Nz={Nzt:2d} (h={h_nm:.2f} nm) | y=1/6: z1={np.mean(z1s6):.2f}, f_acc={np.mean(fis6):.4f}, g_vac={np.mean(gvs6):.4f} | y=0.25: f_acc={np.mean(fis25):.4f}, g_vac={np.mean(gvs25):.4f}")
+    assert fi_sixth_by_h[3] > fi_sixth_by_h[5] > fi_sixth_by_h[10] > 0.0
 
     # ------------------------------------------------------------------
     # CHECK 3: Exact 2^10 Many-Body Exclusion Master Equation, 1.34 eV Bypass,
@@ -737,7 +969,6 @@ def main():
         ("Dilute      (300K, th=1e-9)", 1e-9, 5000.0),
         ("Ultra-dil   (300K, th=1e-11)", 1e-11, 2e5),
     ]:
-        # E_ts_sub = 0.40 -> E_m_sub_fwd = 0.80 eV (tests saturated/unsaturated interface transition cleanly)
         params = dict(E_ts_int=0.27, E_b_int=0.40, E_ts_sub=0.40, E_b_bulk=0.72, E_m_bulk=0.80,
                       theta_Fe=th_Fe, nu0=1e13, z_int=4, E_bypass=None)
         tg = np.concatenate([[0.0], np.geomspace(tmax * 1e-4, tmax, 30)])
@@ -777,11 +1008,7 @@ def main():
     # ------------------------------------------------------------------
     print("\n[CHECK 4] Full 3D SRO Slab Kinetics (h=4.16 nm, 3-realization mean): Uniform vs Constant-Saddle Heterogeneity")
     for y_3d, gv_ens in [(0.25, sro_results[0.25][1]), (0.28, sro_results[0.28][1])]:
-        occs_3d = [
-            anneal_kawasaki_mc(n8, a1_8, a2_8, a3_8, a4_8, a6_8, y_3d, 873.0, V_full,
-                               n_sweeps_anneal=60, n_sweeps_prod=180, seed=300 + tr * 23 + int(y_3d * 1000))
-            for tr in range(3)
-        ]
+        occs_3d = saved_sro_occs[y_3d]
         h_3d = Nz8 * d002_nm
         for sname, eti, ebi, ets, ebb, emb in [
             ("Nominal (E_ts_sub=+0.14, E_m=0.80)", 0.27, 0.40, 0.14, 0.72, 0.80),
@@ -806,7 +1033,6 @@ def main():
     # CHECK 5: Quantitative Accessibility Windows & Experimental Benchmarks
     # ------------------------------------------------------------------
     print("\n[CHECK 5] Accessibility Timescales & Temperature Windows [T_min, T_max] Across Published DFT Spread")
-    # 5a. Comparison across interfaces, stoichiometries, and carbides at h = 4.16 nm
     comp_cases = [
         ("Defect-free coherent (001) VC",       2.14, 0.00, 0.14, 0.72, 0.80, 0.0222),
         ("Ordered V6C5 / V8C7 (3NN, 2.20 eV)",  0.27, 0.40, 1.77, 0.43, 2.20, 0.1250),
@@ -828,13 +1054,12 @@ def main():
         dom1 = max(["tau_int_entry", "tau_sub_sat", "tau_sub_unsat", "tau_diff"], key=lambda k: r1[k]).replace("tau_", "")
         print(f"  {name:37s} | {r1['tau_tot']:10.2e} | {r2['tau_tot']:10.2e} | {r3['tau_tot']:10.2e} | {dom1:>14s}")
 
-    # Verify key experimental contrast: Pure TiC inaccessible at 300 K (> 1e7 s), (Ti,Mo)C & V4C3 accessible (< 5e3 s)
     tau_tic = unified_tau50(300.0, 4.16, 0.0222, 0.30, 0.50, 0.52, 1.05, 1.08, 1e-5)["tau_tot"]
     tau_timo = unified_tau50(300.0, 4.16, 0.0888, 0.38, 0.50, 0.35, 0.60, 0.80, 1e-5)["tau_tot"]
     tau_v4c3 = unified_tau50(300.0, 4.16, 0.0222, 0.27, 0.40, 0.14, 0.72, 0.80, 1e-5)["tau_tot"]
     assert tau_tic > 1e7 and tau_timo < 500.0 and tau_v4c3 < 1000.0
 
-    # 5b. Full DFT + nu0 Uncertainty Envelope for SRO V4C3 (y=0.25)
+    # Full DFT + nu0 Uncertainty Envelope for SRO V4C3 (y=0.25)
     corners = [
         ("Fast  (0.63eV, 1e14)",    0.24, 0.40, 0.20, 0.58, 0.63, 1e14),
         ("Lower (0.63eV, 1e13)",    0.24, 0.40, 0.20, 0.58, 0.63, 1e13),
@@ -857,17 +1082,15 @@ def main():
             r_ec = unified_tau50(300.0, h_t, gv_t, eti, ebi, ets, ebb, emb, 1e-5, nu0=nu0)["tau_tot"]
             print(f"    {cname:24s} | tau(300K,1e-5)={r_ec:8.2e} s | Tmin(30s/48h/1yr)={tm30:5.1f}/{tm48:5.1f}/{tm1y:5.1f} K | Tmax(1e-9/1e-6/1e-5)={tmax_s:3.0f}/{tmax_g:3.0f}/{tmax_e:3.0f} K")
 
-    # 5c. Taniguchi et al. (2024) platelet capacity & misfit spacing quantitative check
+    # Taniguchi et al. (2024) platelet capacity & misfit spacing quantitative check
     b_V4C3_nm = a0_V4C3_nm / np.sqrt(2.0)
-    delta_misfit = 0.020 # 2.0% broad-interface misfit (Taniguchi 2024 p. 1064)
+    delta_misfit = 0.020  # 2.0% broad-interface misfit (Taniguchi 2024 p. 1064)
     D_misfit_nm = b_V4C3_nm / delta_misfit
-    # Areal density & mass ppm capacity of V steel tempered 14.4 ks (L=8.7 nm, n_p=8.8e22 m^-3, y=0.25)
-    A_V = 2.0 * (8.7e-9)**2 * 8.8e22 # m^2 / m^3
+    A_V = 2.0 * (8.7e-9)**2 * 8.8e22  # m^2 / m^3
     n_C_001 = 2.0 / (a0_V4C3_nm * 1e-9)**2
     N_vac_surf = A_V * 0.25 * n_C_001
     rho_Fe = 7874.0; m_H = 1.6735575e-27
     ppm_surf_max = N_vac_surf * m_H / rho_Fe * 1e6
-    # Macroscopic 7-mm rod Oriani degassing lag at 298 K (D_L = 2e-9 m^2/s)
     R_rod = 3.5e-3; D_L = 2.0e-9
     t_rod_0 = R_rod**2 / (5.78 * D_L)
     t_rod_040 = t_rod_0 * (1.0 + (N_vac_surf / N_L_Fe) * np.exp(0.40 / (kB_eV * 298.0)))

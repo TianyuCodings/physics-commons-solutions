@@ -10,8 +10,12 @@ to derive and cross-check every closed-form formula, term-by-term comparison
 with Blumlein-Maier-Marquard-Schafer (arXiv:2110.13822 Eqs. 47, 81, 83) and
 Porto-Riva (arXiv:2604.09545v3), gauge-invariance identity, exact agreement
 with Chatziioannou-Poisson-Yunes (arXiv:1608.02899 Eqs. 40, 41, 42, 43, 45,
-47, 49), three-way horizon-absorption proof, numerical ODE verification,
-and LIGO/ET/LISA GW cycle budget reported in SOLUTION.md.
+47, 49), exact algebraic reconciliation with Hegade K. R.-Ripley-Yunes
+(arXiv:2407.02584 Eqs. 3c & 55) for nu = 0 and general nu (incorporating
+gravitomagnetic absorption, Vines-Flanagan arXiv:1009.4919 frame precession,
+fixed-Omega energy derivatives, and secular mass/spin evolution), three-way
+horizon-absorption proof, numerical ODE verification, and LIGO/ET/LISA GW
+cycle budget reported in SOLUTION.md.
 """
 from fractions import Fraction
 from collections import defaultdict
@@ -1059,13 +1063,14 @@ def verify_5pn_phasing(e_coeffs, a6_BMMS, a6_PB, a6_g3):
 
 
 # ==============================================================================
-# 3. COMPLETE 6-MECHANISM 4PN + 5PN NONSPINNING BH HORIZON-ABSORPTION PHASE
+# 3. 4PN + 5PN NONSPINNING BH HORIZON-ABSORPTION PHASE
 #    (Direct Check vs Chatziioannou-Poisson-Yunes 1608.02899 Eqs. 40-49,
+#     Exact Reconciliation vs Hegade-Ripley-Yunes 2407.02584 Eqs. 3c & 55,
 #     Three-Way Exact Proof, Nonlinear ODE Verification, & Tidal Check)
 # ==============================================================================
 def verify_5pn_horizon_and_tidal():
     print("\n" + "=" * 78)
-    print("SECTION 3: COMPLETE 5PN NONSPINNING BH HORIZON ABSORPTION & TIDAL PHASE")
+    print("SECTION 3: 5PN NONSPINNING BH HORIZON ABSORPTION (VS HRY 2407.02584) & TIDAL")
     print("=" * 78)
 
     # 3a. Direct term-by-term verification of Chatziioannou, Poisson & Yunes (arXiv:1608.02899)
@@ -1212,6 +1217,155 @@ def verify_5pn_horizon_and_tidal():
                         ("(5) sec mass shift", m5_sm),  ("(6) sec spin-up SO", m6_ss)]:
         eq_v = poly_m.subs({"nu": Fraction(1, 4)}).terms[()]
         print(f"    {lbl}: {poly_m}   [nu=1/4: {eq_v} = {float(eq_v):+.6f}]")
+
+    # 3b. Exact algebraic & physical reconciliation with Hegade K. R., Ripley & Yunes
+    #     (arXiv:2407.02584, Phys. Rev. D 110, 044041 (2024), Eqs. 2-3, 6, 15-17, 29-30,
+    #      33-36, 41, 44-47, 53-55) and Vines & Flanagan (arXiv:1009.4919, Sec. III.B).
+    print("\n  --- Reconciliation with Hegade K. R., Ripley & Yunes (arXiv:2407.02584 Eqs. 3c & 55) ---")
+    Xi_BH = Fraction(32, 45)  # Schwarzschild BH electric quadrupolar dissipative deformability: 9 * Xi_BH == 32/5
+    assert 9 * Xi_BH == Fraction(32, 5)
+    f1_HRY = 8 * (1 - 4 * nu + 2 * nu**2)  # 2407.02584 Eq. (3a)
+    f2_HRY = (Fraction(5996, 753) - Fraction(23536, 753) * nu
+              + Fraction(3288, 251) * nu**2 + Fraction(1568, 753) * nu**3)  # 2407.02584 Eq. (3c)
+
+    # HRY Eq. (55) at equal deformabilities Xi_1 = Xi_2 = Xi_BH = 32/45:
+    Psi_H4_HRY = Fraction(-75, 32) * f1_HRY * Xi_BH
+    Psi_H5_HRY = Fraction(-11295, 1792) * f2_HRY * Xi_BH
+    psi_H5_HRY = Psi_H5_HRY / (-4)
+    assert Psi_H4_HRY == Psi_H4_log
+    assert Psi_H5_HRY == Fraction(-1499, 42) + Fraction(2942, 21) * nu - Fraction(411, 7) * nu**2 - Fraction(28, 3) * nu**3
+    assert Psi_H5_HRY.subs({"nu": 0}) == Poly.const(Fraction(-1499, 42))
+    assert Psi_H5.subs({"nu": 0}) == Poly.const(Fraction(-1667, 42))
+    assert Psi_H5_HRY.subs({"nu": Fraction(1, 4)}) == Poly.const(Fraction(-251, 56))
+    assert Psi_H5.subs({"nu": Fraction(1, 4)}) == Poly.const(Fraction(-83, 21))
+
+    # Verify HRY Eq. (53) per-body expression matches Eq. (55) identically:
+    Psi_H5_HRY_perbody = to_nu(Fraction(15, 448) * Xi_BH * (
+        X1**4 * (-1415 - 280 * X1 + 196 * X1**2) + X2**4 * (-1415 - 280 * X2 + 196 * X2**2)
+    ))
+    assert Psi_H5_HRY_perbody == Psi_H5_HRY
+
+    # Reconstruct HRY Eq. (36) -> Eq. (44a) -> Eq. (47) -> Eq. (55) from HRY Eqs. (33)-(35) & Appendix C (body 1, swap 1<->2):
+    a5_HRY = Fraction(-9, 2) * X2 * (1 - X2 + 2 * X2**2)
+    a7_HRY = Fraction(3, 2) * X2 * (-2 - 8 * X2 + X2**2)
+    a8_HRY = Fraction(-3, 2) * X2 * (3 + X2 + 2 * X2**2)
+    a10_HRY = -3 * X2**2
+    a13_HRY = Fraction(-3, 2) * (-1 + X2) * X2
+    alpha_num = (a5_HRY + a7_HRY) - 2 * (a8_HRY - a10_HRY) - 4 * a13_HRY
+    by_X2_a = alpha_num.subs({"X1": 1 - Poly.var("t")}).collect_var("t")
+    assert 0 not in by_X2_a
+    alpha_div = sum((v * (X2 ** (k - 1)) for k, v in by_X2_a.items()), Poly()) * Fraction(1, 3)
+    c_Q_HRY = -Fraction(1, 2) * (3 * X1 + 4 * X2) - z1_1pn  # uses correct dt/ds_1 = 1 + (1/2) X_2^2 v^2 + X_2 M/r
+    c_FS_HRY = -Fraction(1, 2) * X2 * (4 - X2)              # HRY Eq. (34)
+    c_FM_HRY = Fraction(1, 2) * X2**2 + X2                  # true -partial L_M / partial t
+    HRY_eq36_circ_1 = 6 * (1 - Fraction(1, 3) * nu_X) + c_Q_HRY + alpha_div + c_FS_HRY + c_FM_HRY
+    HRY_Fdiss_1 = 3 + X2**2 - 2 * X2 * (1 + X1)             # HRY Eq. (44a) for body 1
+    assert HRY_eq36_circ_1 == HRY_Fdiss_1 == 2 - 2 * X1 + 3 * X1**2
+
+    # Verify HRY Eq. (45a)-(45b) -> Eq. (47) (xdot) -> Eq. (55) (Psi_diss) identically:
+    HRY_dEdM_1 = Fraction(1, 2) * (X2 - 2) * X2             # (dE_orb/dM_1)_{r,v} / x in HRY Eq. (45a)
+    HRY_dEdS_1 = X2**2                                      # (dE_orb/dS_1)_{r,v} / (x^{5/2}/M) in HRY Eq. (45b)
+    HRY_xdot_1 = HRY_Fdiss_1 + HRY_dEdM_1 + HRY_dEdS_1 + Fraction(9, 6) + Fraction(1, 6) * nu_X
+    assert HRY_xdot_1 == Fraction(1, 6) * (27 + 15 * X2**2 - X2 * (18 + 11 * X1))  # HRY Eq. (47)
+    Q_H5_HRY_1 = -(HRY_xdot_1 + 2 * Q1_1pn)
+    assert to_nu(4 * (X1**4 * Q_H5_HRY_1 + X2**4 * Q_H5_HRY_1.subs({"X1": X2}))) == Psi_H5_HRY
+    print("[PASS] Reconstructed HRY (2407.02584) Eqs. (33)-(36), (44a), (45), (47), (53), (55): DIFF = 0.")
+
+    # Separate Taylor & Poisson (0806.3052 Eqs. 9.1-9.4) / Nagar & Akcay (1112.2840 Sec. II) into electric vs magnetic:
+    #   Electric (dot{bar_E}_{ab}^2): 1 - (6 X_1^2 + 14 X_1 X_2 + 7 X_2^2)(M/r)
+    #   Magnetic (dot{bar_B}_{ab}^2): +1 * (M/r)
+    c_TP_elec_V = -(6 * X1**2 + 14 * X1 * X2 + 7 * X2**2)
+    c_TP_mag_V = Poly.const(1)
+    assert c_TP_elec_V + c_TP_mag_V == c_TP_V
+    fH1_elec = c_TP_elec_V + c_V_to_x + c_z1
+    fH1_mag = c_TP_mag_V
+    assert fH1_elec == Fraction(1, 2) - X1 + Fraction(7, 2) * X1**2
+    assert fH1_elec.subs({"X1": 1}) == Poly.const(3) and fH1_mag == Poly.const(1)
+    assert fH1_elec + fH1_mag == fH1_1pn
+
+    # Exact identity (B): HRY <F_diss> differs from barycentric electric <dm_1/dt> by EXACTLY +Omega_1^prec / Omega
+    # because HRY used Vines & Flanagan's (1009.4919 Eq. 3.19b) R_A^i = 0 (KNR) frame rather than Fermi-Walker (H_A^i = 0):
+    assert HRY_Fdiss_1 - fH1_elec == Om1_prec
+    assert (alpha_div + c_FS_HRY + c_FM_HRY) == -Fraction(1, 2) * (3 * X1 + 4 * X2) - Om1_prec
+    print("[PASS] Exact identity: HRY <F_diss>_{1PN}^{(1)} - Omega_1^prec/Omega == f_{H,1}^{elec} (Taylor-Poisson electric + redshift): DIFF = 0.")
+
+    # Exact identities (C) & (D): fixed-(r,v) derivatives in HRY Eqs. (45a)-(45b) vs fixed-Omega derivatives from HRY's own EoM:
+    Gamma_m1 = Fraction(1, 2) * X2 - Fraction(1, 6) * nu_X
+    Gamma_s1 = X2 + Fraction(1, 3) * nu_X
+    assert (-Gamma_m1) - HRY_dEdM_1 == Fraction(2, 3) * nu_X
+    # From HRY Eq. (6) [a^i_{S_2}] + Eq. (30) [E_{orb,S}(r,v) = +X_1^2 (x^{5/2}/M) S_2]:
+    #   delta r / r_0 = -(1/3)((3 - X_2)/X_2)(x^{3/2} S_2 / M^2) => (dE_N/dr)_Om * (dr/dS_2)_Om = -(2/3) X_1 (3 - X_2)(x^{5/2}/M)
+    # Adding E_{orb,S}(r_0, v_0) = +X_1^2 gives X_1^2 - (2/3) X_1 (3 - X_2) == -(X_1 + (1/3) nu) identically!
+    assert X1**2 - Fraction(2, 3) * X1 * (3 - X2) == -(X1 + Fraction(1, 3) * nu_X)
+    assert (-Gamma_s1) - HRY_dEdS_1 == -Fraction(2, 3) * X2 * (3 - X1)
+
+    # Complete 6-piece exact decomposition of Psi_{H,5}^{SPA}(nu) - Psi_{H,5}^{SPA,HRY}(nu) for ALL nu:
+    d_mag = to_nu(X1**4 * fH1_mag + X2**4 * fH1_mag)
+    d_prec = to_nu(X1**4 * (-Om1_prec) + X2**4 * (-Om1_prec.subs({"X1": X2})))
+    d_dEdM = to_nu(X1**4 * (-Gamma_m1 - HRY_dEdM_1) + X2**4 * (-Gamma_m1 - HRY_dEdM_1).subs({"X1": X2}))
+    d_dEdS = to_nu(X1**4 * (-Gamma_s1 - HRY_dEdS_1) + X2**4 * (-Gamma_s1 - HRY_dEdS_1).subs({"X1": X2}))
+    d_secm = m5_sm
+    d_secs = m6_ss
+
+    assert -4 * d_mag == -4 + 16 * nu - 8 * nu**2
+    assert -4 * d_prec == 8 * nu - 26 * nu**2 + 4 * nu**3
+    assert -4 * d_dEdM == Fraction(-8, 3) * nu + Fraction(32, 3) * nu**2 - Fraction(16, 3) * nu**3
+    assert -4 * d_dEdS == Fraction(16, 3) * nu - Fraction(40, 3) * nu**2 - Fraction(16, 3) * nu**3
+    assert -4 * d_secm == Fraction(-4, 15) * nu + Fraction(2, 3) * nu**2 + Fraction(4, 15) * nu**3
+    assert -4 * d_secs == Fraction(113, 21) * nu - Fraction(377, 21) * nu**2 + Fraction(76, 21) * nu**3
+
+    diff_psi_HRY = d_mag + d_prec + d_dEdM + d_dEdS + d_secm + d_secs
+    diff_Psi_HRY = -4 * diff_psi_HRY
+    assert diff_psi_HRY == psi_H5 - psi_H5_HRY == 1 - Fraction(3337, 420) * nu + Fraction(1133, 84) * nu**2 + Fraction(73, 105) * nu**3
+    assert diff_Psi_HRY == Psi_H5 - Psi_H5_HRY == -4 + Fraction(3337, 105) * nu - Fraction(1133, 21) * nu**2 - Fraction(292, 105) * nu**3
+    assert diff_Psi_HRY.subs({"nu": 0}) == (-4 * d_mag).subs({"nu": 0}) == Poly.const(-4)
+    assert diff_Psi_HRY.subs({"nu": Fraction(1, 4)}) == Poly.const(Fraction(89, 168))
+    print("[PASS] Exact 6-piece reconciliation Psi_{H,5}^SPA - Psi_{H,5}^{SPA,HRY} == 0 residual for ALL nu:")
+    print(f"    nu=0:   ours = {Psi_H5.subs({'nu':0})}, HRY = {Psi_H5_HRY.subs({'nu':0})}, diff = {diff_Psi_HRY.subs({'nu':0})} (100% gravitomagnetic absorption)")
+    print(f"    nu=1/4: ours = {Psi_H5.subs({'nu':Fraction(1,4)})}, HRY = {Psi_H5_HRY.subs({'nu':Fraction(1,4)})}, diff = {diff_Psi_HRY.subs({'nu':Fraction(1,4)})}")
+    for lbl, dp in [("(A) Gravitomagnetic absorption (B_ab^2)", -4 * d_mag),
+                    ("(B) Geodetic precession in Q_A^{diss}  ", -4 * d_prec),
+                    ("(C) Fixed-Om vs (r,v) dE/dM_A          ", -4 * d_dEdM),
+                    ("(D) Fixed-Om vs (r,v) dE/dS_A          ", -4 * d_dEdS),
+                    ("(E) Secular mass shift dm_i(x_I)       ", -4 * d_secm),
+                    ("(F) Secular spin-up dS_i -> 1.5PN SO   ", -4 * d_secs)]:
+        print(f"    {lbl}: {dp}  [nu=0: {dp.subs({'nu':0})}, nu=1/4: {dp.subs({'nu':Fraction(1,4)})}]")
+
+    # Verify general per-body (Xi_A, Xi_A^{mag}) corrected 5PN dissipative tidal SPA phase formula:
+    #   Psi_{diss,5}^{SPA} = (3 v^5 / (128 nu)) sum_A [ (3/448) Xi_A (-3469 - 5298 X_A + 1272 X_A^2) - (45/8) Xi_A^{mag} ] X_A^4
+    Psi_elec_body_1 = Fraction(3, 448) * (-3469 - 5298 * X1 + 1272 * X1**2)
+    Psi_mag_body_1 = Poly.const(Fraction(-45, 8))
+    Psi_elec_only = to_nu(Xi_BH * (X1**4 * Psi_elec_body_1 + X2**4 * Psi_elec_body_1.subs({"X1": X2})))
+    Psi_mag_only = to_nu(Xi_BH * (X1**4 * Psi_mag_body_1 + X2**4 * Psi_mag_body_1))
+    assert Psi_elec_only == Fraction(-1499, 42) + Fraction(16367, 105) * nu - Fraction(314, 3) * nu**2 - Fraction(424, 35) * nu**3
+    assert Psi_elec_only.subs({"nu": 0}) == Psi_H5_HRY.subs({"nu": 0}) == Poly.const(Fraction(-1499, 42))
+    assert Psi_mag_only == -4 * d_mag
+    assert Psi_elec_only + Psi_mag_only == Psi_H5
+    print("[PASS] General per-body (Xi_A, Xi_A^{mag}) 5PN dissipative tidal phase verified (reduces to -1499/42 electric at nu=0, and exact Psi_{H,5}^SPA for BHs).")
+
+    # Independent finite-difference numerical check of fixed-Omega derivatives (dE/dm_1)_Om and (dE/dS_1)_Om
+    def E_orb_num(f_gw, m1_v, m2_v, S1_v, S2_v):
+        M_v = m1_v + m2_v
+        nu_v = m1_v * m2_v / (M_v * M_v)
+        X1_v, X2_v = m1_v / M_v, m2_v / M_v
+        Del_v = X1_v - X2_v
+        x_v = (math.pi * M_v * f_gw) ** (2.0 / 3.0)
+        Sl_v = S1_v + S2_v
+        Sigl_v = S2_v / X2_v - S1_v / X1_v
+        return -0.5 * M_v * nu_v * x_v * (1.0 + (-0.75 - nu_v / 12.0) * x_v + (x_v**1.5 / M_v**2) * ((14.0 / 3.0) * Sl_v + 2.0 * Del_v * Sigl_v))
+
+    f_fd = 1.0e-5 / math.pi
+    m1_fd, m2_fd = 0.7, 0.3
+    x_fd = (math.pi * (m1_fd + m2_fd) * f_fd) ** (2.0 / 3.0)
+    Om_fd = math.pi * f_fd
+    eps_m, eps_S = 1.0e-7, 1.0e-1
+    dEdm1_fd = (E_orb_num(f_fd, m1_fd + eps_m, m2_fd, 0.0, 0.0) - E_orb_num(f_fd, m1_fd - eps_m, m2_fd, 0.0, 0.0)) / (2.0 * eps_m)
+    dEdS1_fd = (E_orb_num(f_fd, m1_fd, m2_fd, eps_S, 0.0) - E_orb_num(f_fd, m1_fd, m2_fd, -eps_S, 0.0)) / (2.0 * eps_S)
+    Gm1_ana = 0.5 * m2_fd - (m1_fd * m2_fd) / 6.0
+    Gs1_ana = m2_fd + (m1_fd * m2_fd) / 3.0
+    assert abs((-dEdm1_fd / x_fd) - Gm1_ana) / Gm1_ana < 5.0 * x_fd
+    assert abs((-dEdS1_fd / (x_fd * Om_fd)) - Gs1_ana) / Gs1_ana < 1.0e-9
+    print(f"[PASS] Numerical finite-difference check of fixed-Omega (dE/dm_1, dE/dS_1): Gamma_m1={-dEdm1_fd/x_fd:.6f} ({Gm1_ana:.6f}), Gamma_S1={-dEdS1_fd/(x_fd*Om_fd):.6f} ({Gs1_ana:.6f}).")
 
     # Independent cancellation-free direct nonlinear ODE integration check (scipy.integrate.solve_ivp)
     for q_test in [1.0, 4.0, 10.0]:
