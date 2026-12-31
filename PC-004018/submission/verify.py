@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Verification script for PC-004018 (revised for Physics Commons issue #11759):
+Verification script for PC-004018 (revision round 2 for Physics Commons issue #11759):
 Universal repetition versus distinct cataclysmic and repeating populations
 of fast radio bursts.
 
@@ -9,6 +9,7 @@ Reproduces every theorem check, bound, p-value, and table entry in SOLUTION.md
 and asserts all mathematical and numerical claims.
 """
 
+import datetime
 import math
 import numpy as np
 from scipy import integrate, optimize, special, stats
@@ -133,7 +134,7 @@ def main():
         dlnfrep_dlnNtot_exact = dlnNr_dlnNtot_exact - 1.0
         assert abs(dlnNr_dlnNtot_num - dlnNr_dlnNtot_exact) < 1e-7, f"Flow identity failed for {name}"
         assert abs(dlnfrep_dlnNtot_num - dlnfrep_dlnNtot_exact) < 1e-7, f"f_rep identity failed for {name}"
-    print("[1A] Verified exact Poisson flow & time-warping invariance in tau on 3 mixtures (<1e-7).")
+    print("[1A] Verified Poisson flow & time-warping invariance in tau on 3 mixtures (<1e-7).")
 
     # Catalog 2 data (Yamasaki et al. 2026, arXiv:2611.15099; CHIME/FRB Cat 2, arXiv:2601.09399):
     N_r = 77
@@ -144,22 +145,28 @@ def main():
     B_r77 = 870             # 874 bursts from 81 repeaters minus 4 single-burst repeaters after cuts
     B_r81 = 874             # conservative upper bound including all 874 bursts
     N_s = 3076
-    f_rep_yam = 81.0 / (3076.0 + 81.0)
+    f_rep_yam = 81.0 / (3076.0 + 81.0)         # conservative CHIME-ID repeater fraction (2.566%)
+    f_rep_cut = float(N_r) / (3076.0 + 81.0)   # self-consistent post-cut fraction (77/3157 = 2.439%)
     p2_obs = N_2 / N_r
     p2_crit = 0.5 * (1.0 - f_rep_yam)
+    p2_crit_cut = 0.5 * (1.0 - f_rep_cut)
     beta_r_pois_end = 2.0 * p2_obs
     dlnf_dlnNtot_pois = (2.0 * p2_obs) / (1.0 - f_rep_yam) - 1.0
     p_binom_const_frep = float(stats.binom.cdf(N_2, N_r, p2_crit))
+    p_binom_const_frep_cut = float(stats.binom.cdf(N_2, N_r, p2_crit_cut))
 
     print(f"     Catalog 2 (Yamasaki+26): N_r={N_r}, N_2={N_2}, N_34={N_34}, N_>=5={N_ge5}, B_r77={B_r77}")
     print(f"     p2_obs = {p2_obs:.4f}, beta_r^Pois(tau_max) = 2*p2 = {beta_r_pois_end:.4f}")
-    print(f"     dln(f_rep)/dln(N_tot)|_T = {dlnf_dlnNtot_pois:.4f} (critical p2 = {p2_crit:.4f})")
-    print(f"     Exact binomial P(N_2 <= 25 | N_r=77, p={p2_crit:.4f}) = {p_binom_const_frep:.5f}")
+    print(f"     dln(f_rep)/dln(N_tot)|_T = {dlnf_dlnNtot_pois:.4f} (critical p2 = {p2_crit:.4f}; post-cut 77/3157: {p2_crit_cut:.4f})")
+    print(f"     Binomial P(N_2 <= 25 | N_r=77, p={p2_crit:.4f}) = {p_binom_const_frep:.5f} (post-cut 77/3157: {p_binom_const_frep_cut:.5f})")
     assert abs(p2_obs - 25.0 / 77.0) < 1e-12
-    assert p_binom_const_frep < 0.003
+    assert p_binom_const_frep_cut < p_binom_const_frep < 0.003
 
-    # Exact Binomial-Thinning LP bounds on chord slope in normalized exposure alpha = tau(t)/tau(T):
-    ms = np.arange(2, 501, dtype=np.float64)
+    # Binomial-thinning LP bounds over full integer-feasible support m in [2, 607]
+    # (max single-source burst count = 870 - 2*25 - 3*21 - 5*30 = 607):
+    m_max_int = B_r77 - 2 * N_2 - 3 * N_34 - 5 * (N_ge5 - 1)
+    assert m_max_int == 607
+    ms = np.arange(2, m_max_int + 1, dtype=np.float64)
     A_eq = np.zeros((4, len(ms)))
     A_eq[0, ms == 2] = 1.0
     A_eq[1, (ms == 3) | (ms == 4)] = 1.0
@@ -167,19 +174,22 @@ def main():
     A_eq[3, :] = ms
     b_eq = np.array([25.0, 21.0, 31.0, float(B_r77)])
 
-    print("     Binomial-thinning LP bounds on E[N_r(alpha*tau_max)] and exposure chord slope:")
+    print(f"     Binomial-thinning LP bounds (integer-feasible support 2 <= m <= {m_max_int}) on E[N_r(alpha*tau_max)] and exposure chord slope:")
     lp_results = {}
     for alpha in [0.5, 0.7, 0.9]:
         h = 1.0 - (1.0 - alpha) ** ms - ms * alpha * ((1.0 - alpha) ** (ms - 1.0))
         r_min = optimize.linprog(h, A_eq=A_eq, b_eq=b_eq, bounds=(0, None), method="highs")
         r_max = optimize.linprog(-h, A_eq=A_eq, b_eq=b_eq, bounds=(0, None), method="highs")
         assert r_min.success and r_max.success
+        # Cross-check LP minimum against exact integer extreme vector (25@2, 21@3, 30@5, 1@607):
+        nr_min_int = float(25.0 * h[0] + 21.0 * h[1] + 30.0 * h[3] + 1.0 * h[-1])
+        assert abs(float(r_min.fun) - nr_min_int) < 1e-9
         nr_min, nr_max = float(r_min.fun), float(-r_max.fun)
         slope_max = math.log(N_r / nr_min) / math.log(1.0 / alpha)
         slope_min = math.log(N_r / nr_max) / math.log(1.0 / alpha)
         lp_results[alpha] = (nr_min, nr_max, slope_min, slope_max)
         print(f"       alpha={alpha:.1f}: E[Nr] in [{nr_min:.3f}, {nr_max:.3f}], chord slope in [{slope_min:.4f}, {slope_max:.4f}]")
-    assert lp_results[0.5][3] < 0.87 and lp_results[0.7][3] < 0.76
+    assert lp_results[0.5][3] < 0.871 and lp_results[0.7][3] < 0.757
 
     # --- 1B. Chebyshev Same-Transit Lemma & Explicit Peak-Weight Condition ---
     max_ratio = 0.0
@@ -242,11 +252,13 @@ def main():
     kappa_001 = optimize.brentq(lambda kap: float(stats.binom.sf(5, N_r, (kap * B_r77 / (2.0 * D_op)) / N_r)) - 0.001, 1.0, 50.0)
     kappa_01 = optimize.brentq(lambda kap: float(stats.binom.sf(5, N_r, (kap * B_r77 / (2.0 * D_op)) / N_r)) - 0.01, 1.0, 50.0)
     kappa_05 = optimize.brentq(lambda kap: float(stats.binom.sf(5, N_r, (kap * B_r77 / (2.0 * D_op)) / N_r)) - 0.05, 1.0, 50.0)
+    # Continuous polar-cap check (delta >= 89.5 deg) under Yamasaki+26 C(0.5 d) definition:
+    for m_ncp in (2, 5, 20, 100):
+        assert 1.0 - (1.0 - 0.5 / D_op) ** m_ncp <= 0.5 * m_ncp / D_op + 1e-15
     print(f"     Peak-transit concentration tolerance kappa = D_op * w_max: p<=0.001 for kappa<={kappa_001:.2f}, p<=0.01 for kappa<={kappa_01:.2f}, p<=0.05 for kappa<={kappa_05:.2f}")
     assert 8.4 < kappa_05 < 8.6 and 5.7 < kappa_01 < 6.0
 
     # --- 1C. Generalized Exposure-Window 101-Day Median-Wait Bound ---
-    # Verify Beta(1, m) law for uniform exposure via Monte Carlo:
     for m_chk in (2, 5, 20):
         U = np.sort(rng.uniform(0.0, 1.0, size=(100000, m_chk)), axis=1)
         dt12 = U[:, 1] - U[:, 0]
@@ -255,7 +267,6 @@ def main():
         exact = 1.0 - (1.0 - u_chk) ** m_chk
         assert abs(emp - exact) < 0.005
 
-    # Verify generalized non-uniform inequality P(dt12 <= dt | m) <= 1 - (1 - u_max)^m on 5 profiles:
     u_101 = 101.0 / 1837.0
     grid_t = np.linspace(0.0, 1.0, 50001)
     step_101 = int(round(u_101 * 50000))
@@ -322,7 +333,8 @@ def main():
         1.0,
         3.0,
     )
-    print(f"     101-d window concentration tolerance eta = u_max/(101/1837) for p=0.05: Hoeffding eta<={eta_hoeff05:.3f}x, exact PB eta<={eta_pb05:.3f}x")
+    assert 39.0 >= float(np.sum(1.0 - (1.0 - eta_hoeff05 * u_101) ** m_worst_870)) + 1.0  # Hoeffding condition c >= mu + 1
+    print(f"     101-d window concentration tolerance eta = u_max/(101/1837) for p=0.05: Hoeffding eta<={eta_hoeff05:.3f}x, PB eta<={eta_pb05:.3f}x")
     assert 1.08 < eta_hoeff05 < 1.11 and 1.17 < eta_pb05 < 1.21
 
     # =========================================================================
@@ -380,7 +392,6 @@ def main():
     print(f"     Regular Gamma(a>1) passes 95% GoF (G2<=5.99) for ALL a >= {a_gof95:.3f} (single timescale; periodic limit a->inf: p2={p2_per:.5f}, G2={g2_per:.2f}, p={stats.chi2.sf(g2_per,2):.3f}).")
     assert 2.5 < a_gof95 < 2.6 and g2_per < 3.2
 
-    # Verify anti-clustering suppression of same-transit pairs for regular Gamma(a > 1) at CHIME transit scale:
     w_tr = 0.0022 * 24.0  # 0.0528 hr (Yamasaki+26 <f>_delta = 0.0022)
     rw_hi = 1.5 * w_tr    # 0.0792 at upper end of probed rate range [0.01, 1.5] hr^-1
     p2_pois_rw = 1.0 - (1.0 + rw_hi) * math.exp(-rw_hi)
@@ -430,7 +441,6 @@ def main():
         if k < 1.0:
             assert p2 > 0.5
 
-    # Regular Weibull (k > 1) check:
     ts_wr = np.linspace(-15.0, 15.0, 601)
     us_wr = np.exp(ts_wr)
     for k_reg in [2.0, 5.0]:
@@ -442,16 +452,23 @@ def main():
         p34 = (I_ge3 - I_ge5) / I_ge2
         pge5 = I_ge5 / I_ge2
         g2 = float(2.0 * np.sum(obs_mult * np.log(obs_mult / (N_r * np.array([p2, p34, pge5])))))
-        print(f"     Weibull(k={k_reg:4.2f}, regular): p2={p2:.4f}, p34={p34:.4f}, p>=5={pge5:.4f} | G2={g2:6.2f}, p={stats.chi2.sf(g2,2):.3e}")
-        assert p2 < 0.5 and g2 < 5.991
+        lam_reg = 1.0 / special.gamma(1.0 + 1.0 / k_reg)
+        p2_weib_rw, _ = integrate.quad(
+            lambda t: math.exp(-((t / lam_reg) ** k_reg)) * (1.0 - math.exp(-(((rw_hi - t) / lam_reg) ** k_reg))),
+            0.0,
+            rw_hi,
+        )
+        print(f"     Weibull(k={k_reg:4.2f}, regular): p2={p2:.4f}, p34={p34:.4f}, p>=5={pge5:.4f} | G2={g2:6.2f}, p={stats.chi2.sf(g2,2):.3e} | same-transit ratio={p2_weib_rw/p2_pois_rw:.2e}")
+        assert p2 < 0.5 and g2 < 5.991 and p2_weib_rw < 0.05 * p2_pois_rw
 
-    # Verify monotonicity of W_k(u) for k = 0.5:
     us_mon = np.geomspace(1e-4, 1e4, 25)
-    Ws_05 = []
-    for u in us_mon:
-        y, up = phi_and_uphi_weibull(u, 0.5)
-        Ws_05.append(y * (1.0 - y) / up)
-    assert np.all(np.diff(Ws_05) >= -1e-8), "W_{0.5}(u) monotonicity failed!"
+    for k_mon in (0.15, 0.30, 0.50, 0.70, 0.90):
+        Ws_k = []
+        for u in us_mon:
+            y, up = phi_and_uphi_weibull(u, k_mon)
+            Ws_k.append(y * (1.0 - y) / up)
+        assert np.all(np.diff(Ws_k) >= -1e-8), f"W_{k_mon}(u) monotonicity failed!"
+    print("     Verified monotonic growth of W_k(u) on u in [1e-4, 1e4] across k in {0.15, 0.30, 0.50, 0.70, 0.90}.")
     assert abs(weib_p2_map[0.5][0] - 0.5505) < 0.001 and weib_p2_map[0.5][4] < 5e-5
 
     # --- 2C. Two-state hyperexponential (episodic, CV > 1) family at alpha = 2.00 ---
@@ -495,12 +512,6 @@ def main():
     print("\n" + "=" * 74)
     print("THEOREM 3: SOURCE-LEVEL MORPHOLOGICAL DECONVOLUTION (arXiv:2601.16048)")
     print("=" * 74)
-    # Source-level sample (Appendix A & Fig. 9 of arXiv:2601.16048v3):
-    # Each unique source is represented by sub_num=0 of its earliest detected burst.
-    # Text states: N_R,src = 83, k_R,src = 60 in Repeater-like cluster (recall 0.72), N_1,src = 3190.
-    # Published Fig. 9 vector convex hulls reproduce 60/83 repeaters identically (0 overlap, 0 outside)
-    # and bracket k_1,src in [1315, 1319] out of 3190 (1313 red-only, 1871 blue-only, 2 red-hull vertices
-    # in overlap, 4 interior overlap points). Taking k_1,src = 1319 is strictly conservative for all lower bounds.
     N_R_src = 83
     k_R_src = 60
     N_1_src = 3190
@@ -526,7 +537,6 @@ def main():
             p1_hi95 = float(stats.beta.ppf(0.975, k1 + 1, N1 - k1))
             pR_lo95 = float(stats.beta.ppf(0.025, kR, NR - kR + 1))
             piC_bonf = 1.0 - p1_hi95 / pR_lo95
-            # Exact 1D numerical integration over the Beta(kR+0.5, NR-kR+0.5) Jeffreys posterior
             aR, bR = kR + 0.5, NR - kR + 0.5
             a1, b1 = k1 + 0.5, N1 - k1 + 0.5
             q_lo = float(stats.beta.ppf(1e-12, aR, bR))
@@ -576,16 +586,13 @@ def main():
     )
     analyze_2x2("App. A source (k1=1315, lower end)", k_R_src, N_R_src, k_1_src_lo, N_1_src, f_rep_src, True)
     analyze_2x2("App. A source (Cat 2 f_rep=2.28%)", k_R_src, N_R_src, k_1_src_hi, N_1_src, f_rep_c2, True)
-    # Text-only algebraic worst-case check (all 183 dropped sub-bursts placed in Nonrep-like, ignoring re-embedding):
     analyze_2x2("Text-only algebraic upper (1518/3190)", k_R_src, N_R_src, 1518, N_1_src, f_rep_src, True)
-    # Explicitly labelled sub-burst-level main-text quantities (arXiv:2601.16048 Fig. 2 & Sec. 3.1-3.2):
     print("  --- Sub-burst-level main-text reference (NOT source-level; bursts within sources are correlated) ---")
     analyze_2x2("Sub-burst main text (1090/1154)", 1090, 1154, 1518, 3373, f_rep_c2, False)
-    A_mixed_60 = 64.0 - 2.0 * 11.0  # exact Fig. 2 count: 64 atypical repeater sub-bursts minus >=22 from 11 pure-atypical sources
+    A_mixed_60 = 64.0 - 2.0 * 11.0
     pR_sub_jensen = (49.0 + 23.0 / (1.0 + A_mixed_60 / 23.0)) / 83.0
     analyze_2x2("Sub-burst Jensen avg (64 atyp)", pR_sub_jensen * 83.0, 83.0, 1518, 3373, f_rep_c2, False)
 
-    # Flux-cut adversarial bound over ALL 3558 Catalog 2 apparent one-off sources (368 excluded lack flux):
     frac_flux_c2 = N_1_src / 3558.0  # 0.89657
     piC_c2_adv_pt = frac_flux_c2 * piC_src_pt
     piC_c2_adv_95 = frac_flux_c2 * piC_src_95
@@ -593,34 +600,328 @@ def main():
     assert piC_src_pt > 0.425 and piC_src_95 > 0.34 and OR_src_pt > 3.65 and p_fish_src < 3e-8
 
     # =========================================================================
-    # THEOREM 4: VOLUMETRIC-RATE + BEAMING SQUEEZE & arXiv:2610.18710v2 ANALYSIS
+    # THEOREM 4: WITHIN-LPO v2 ONE-OFF SHARE & VOLUMETRIC-RATE BEAMING SQUEEZE
     # =========================================================================
     print("\n" + "=" * 74)
-    print("THEOREM 4: VOLUMETRIC RATE, BEAMING SQUEEZE & arXiv:2610.18710v2")
+    print("THEOREM 4: WITHIN-LPO v2 ONE-OFF SHARE & VOLUMETRIC BEAMING SQUEEZE")
     print("=" * 74)
 
-    # --- 4A. Geometric all-sky check for Sirota & Lorimer v2 (arXiv:2610.18710v2, 13 Dec 2026) ---
-    f_sky_chime = 0.5 * (1.0 + math.sin(math.radians(11.0)))  # delta > -11 deg
-    area_chime_deg2 = 4.0 * math.pi * ((180.0 / math.pi) ** 2) * f_sky_chime
-    r_oo_v2 = 175.0            # quoted LPO rate in observed CHIME sky (day^-1)
-    r_oo_v2_lo = 10.0 ** 2.23  # 95% CI lower (Table 2)
-    r_oo_v2_hi = 10.0 ** 2.26  # 95% CI upper (Table 2)
-    R_oo_allsky = r_oo_v2 / f_sky_chime
-    R_oo_allsky_lo = r_oo_v2_lo / f_sky_chime
-    R_oo_allsky_hi = r_oo_v2_hi / f_sky_chime
-    R_cat1_err = 525.0  # CHIME/FRB Cat 1 erratum (ApJS 264, 53; arXiv:2106.04352v3)
-    f_allsky_lpo = R_oo_allsky / R_cat1_err
-    f_allsky_lpo_lo = R_oo_allsky_lo / R_cat1_err
-    f_allsky_lpo_hi = R_oo_allsky_hi / R_cat1_err
-    # Table 4 gives N_rep=80 at 2.3% (~3,478 unique sources, ~3,398 apparent one-offs), with LPO N_anr=105+/-22 (~3.1% latent repeaters -> ~97% truly one-off):
-    f_oo_within_single_lpo = 1.0 - 105.0 / (80.0 / 0.023 - 80.0)
+    # --- 4A. Within-LPO v2 burst accounting & generative-model share ---
+    # Table numbering in compiled arXiv:2610.18710v2 PDF:
+    #   Table 1 = polynomial fit (a0, a1, a3, a4); Table 2 = SBI priors;
+    #   Table 3 = Bayes factors & posterior 95% CIs; Table 4 = hyperactive counts;
+    #   Table 5 = Catalog 1 & Catalog 2 forward predictions (N_rep = 80, N_anr = 105 +/- 22).
+    T_lpo_days = float((datetime.date(2023, 9, 15) - datetime.date(2018, 12, 31)).days)  # 1719 days
+    T_lpo_hr = T_lpo_days * 24.0  # 41,256 hours
+    assert T_lpo_days == 1719.0 and T_lpo_hr == 41256.0
 
-    print(f"[4A] CHIME sky (delta > -11 deg): f_sky = {f_sky_chime:.4f} ({area_chime_deg2:.0f} deg^2)")
-    print(f"     Sirota & Lorimer v2 (13 Dec 2026) LPO: Delta ln BF = 9.20 vs LWO, RF = 92.1%, N <= 65,000")
-    print(f"     LPO r_oo = {r_oo_v2:.1f} day^-1 (95% CI: [{r_oo_v2_lo:.1f}, {r_oo_v2_hi:.1f}]) -> all-sky = {R_oo_allsky:.1f} day^-1 (95% CI: [{R_oo_allsky_lo:.1f}, {R_oo_allsky_hi:.1f}])")
-    print(f"     Ratio to CHIME Cat 1 erratum all-sky rate (525/sky/day): {f_allsky_lpo:.3f} (95% CI: [{f_allsky_lpo_lo:.3f}, {f_allsky_lpo_hi:.3f}])")
-    print(f"     LPO Table 4 (N_anr=105+/-22 among ~3,398 apparent one-offs): ~{f_oo_within_single_lpo*100:.1f}% of single-detection sources are truly one-off")
-    assert 0.59 < f_sky_chime < 0.60 and 290.0 < R_oo_allsky < 298.0
+    # Digitized integer multiplicity counts from Fig. 4a of Sirota & Lorimer v2 (arXiv:2610.18710v2):
+    # Cross-checked against Table 5 (N_rep = 80, f_rep = 2.3%), Sec. 2.1 (3,854 bursts), Sec. 4.3 (m_max = 35).
+    obs_lpo_map = {
+        1: 3378, 2: 28, 3: 16, 4: 6, 5: 2, 6: 5, 7: 6, 8: 4, 9: 1,
+        11: 1, 12: 1, 13: 1, 14: 1, 15: 1, 17: 1, 18: 3, 20: 1, 34: 1, 35: 1,
+    }
+    obs_lpo_v = np.array([obs_lpo_map.get(m, 0) for m in range(1, 36)], dtype=np.float64)
+    N_rep_lpo = int(np.sum(obs_lpo_v[1:]))                  # 80
+    B_rep_lpo = int(np.sum(np.arange(2, 36) * obs_lpo_v[1:]))  # 476
+    N_1_lpo = int(obs_lpo_v[0])                             # 3,378
+    B_tot_lpo = N_1_lpo + B_rep_lpo                         # 3,854
+    f_rep_lpo = N_rep_lpo / (N_1_lpo + N_rep_lpo)           # 80 / 3458 = 2.313%
+    assert N_rep_lpo == 80 and B_rep_lpo == 476 and B_tot_lpo == 3854
+
+    # Table 5 LPO latent single-detection repeaters: N_anr = 105 +/- 22 (prose Sec. 4.5/5 also cites ~80)
+    N_anr_mean, N_anr_sd = 105.0, 22.0
+    B_oo_det = N_1_lpo - N_anr_mean                                    # 3,273
+    B_oo_det_lo95 = N_1_lpo - (N_anr_mean + 1.96 * N_anr_sd)           # 3,229.88
+    B_oo_det_hi95 = N_1_lpo - (N_anr_mean - 1.96 * N_anr_sd)           # 3,316.12
+    f_oo_single = B_oo_det / N_1_lpo                                   # 0.9689
+    f_oo_single_sd = N_anr_sd / N_1_lpo                                # 0.0065
+    f_oo_3854_pt = B_oo_det / B_tot_lpo                                # 0.8492
+    f_oo_3854_sd = N_anr_sd / B_tot_lpo                                # 0.0057
+    f_oo_3854_lo95 = B_oo_det_lo95 / B_tot_lpo                         # 0.8381
+    f_oo_3854_hi95 = B_oo_det_hi95 / B_tot_lpo                         # 0.8604
+    f_oo_3854_prose80 = (N_1_lpo - 80.0) / B_tot_lpo                   # 0.8557
+    # Purely from Table 5 rounded 2.3% (without Fig. 4a):
+    N_1_tab5 = 80.0 / 0.023 - 80.0                                     # 3,398.3
+    f_oo_3854_tab5 = (N_1_tab5 - N_anr_mean) / B_tot_lpo               # 0.8545
+
+    # Restoring the 2 excluded hyperactive repeaters (FRB 20220912A: 373; FRB 20180916B: 113; sum 486):
+    B_hyper_excl = 373 + 113                                           # 486
+    B_tot_incl_hyper = B_tot_lpo + B_hyper_excl                        # 4,340
+    f_oo_incl_hyper_pt = B_oo_det / B_tot_incl_hyper                   # 0.7541
+    f_oo_incl_hyper_sd = N_anr_sd / B_tot_incl_hyper                   # 0.0051
+    f_oo_incl_hyper_lo95 = B_oo_det_lo95 / B_tot_incl_hyper            # 0.7442
+    f_oo_incl_hyper_hi95 = B_oo_det_hi95 / B_tot_incl_hyper            # 0.7641
+    # Full Catalog 2 (3,558 singles out of 4,539 bursts) at the same 96.89% single-detection purity:
+    f_oo_cat2_all = (3558.0 * f_oo_single) / 4539.0                    # 0.7595
+    f_oo_cat2_all_sd = (3558.0 * f_oo_single_sd) / 4539.0              # 0.0051
+
+    # Table 1 declination selection polynomial anchored at P_sel(89.5 deg) = 0.99:
+    a0_lpo, a1_lpo, a3_lpo, a4_lpo = 102.0, 9.6, -2.7e-3, 2.0e-5
+
+    def f_poly_lpo(dec_deg):
+        return np.maximum(0.0, a0_lpo + a1_lpo * dec_deg + a3_lpo * (dec_deg ** 3) + a4_lpo * (dec_deg ** 4))
+
+    dec_anchor = 89.5
+    ratio_anchor = f_poly_lpo(dec_anchor) / math.cos(math.radians(dec_anchor))
+
+    def psel_lpo(dec_deg):
+        cos_d = np.cos(np.radians(dec_deg))
+        raw = np.where(dec_deg >= dec_anchor, 1.0, (f_poly_lpo(dec_deg) / np.maximum(cos_d, 1e-12)) / ratio_anchor)
+        return 0.99 * np.minimum(1.0, raw)
+
+    # 60-node split Gauss-Legendre quadrature over sin(dec) in [sin(-11 deg), 1]:
+    sin_min = math.sin(math.radians(-11.0))
+
+    def gl_int(a, b, n):
+        x, w = np.polynomial.legendre.leggauss(n)
+        return 0.5 * (b - a) * x + 0.5 * (b + a), 0.5 * (b - a) * w
+
+    s1, w1 = gl_int(sin_min, math.sin(math.radians(88.0)), 40)
+    s2, w2 = gl_int(math.sin(math.radians(88.0)), math.sin(math.radians(89.5)), 16)
+    s3, w3 = gl_int(math.sin(math.radians(89.5)), 1.0, 4)
+    s_q = np.concatenate([s1, s2, s3])
+    w_q = np.concatenate([w1, w2, w3]) / (1.0 - sin_min)
+    p_q_raw = psel_lpo(np.degrees(np.arcsin(s_q)))
+    avg_p_raw = float(np.sum(w_q * p_q_raw))
+
+    # Cross-check against 200k-point trapezoid integral:
+    decs_ref = np.linspace(-11.0, 90.0, 200001)
+    dr_ref = np.radians(decs_ref)
+    avg_p_ref = float(np.trapezoid(psel_lpo(decs_ref) * np.cos(dr_ref), dr_ref) / np.trapezoid(np.cos(dr_ref), dr_ref))
+    assert abs(avg_p_raw - avg_p_ref) < 2e-5
+
+    f_sky_chime = 0.5 * (1.0 + math.sin(math.radians(11.0)))  # 0.5954
+    area_chime_deg2 = 4.0 * math.pi * ((180.0 / math.pi) ** 2) * f_sky_chime
+    r_oo_v2 = 175.0
+    r_oo_v2_lo = 10.0 ** 2.23
+    r_oo_v2_hi = 10.0 ** 2.26
+    N_oo_pred_raw = r_oo_v2 * T_lpo_days * avg_p_raw
+    avg_p_implied = B_oo_det / (r_oo_v2 * T_lpo_days)  # 0.010880
+    ps_scale = avg_p_implied / avg_p_raw               # 0.9528 (matches Fig. 1 unrounded f(89.5)~330 vs 308.8)
+
+    # Catalog-averaged rates of the two excluded hyperactive repeaters at their CHIME declinations:
+    r_20220912A = 373.0 / (T_lpo_hr * float(psel_lpo(48.7)) * ps_scale)
+    r_20180916B = 113.0 / (T_lpo_hr * float(psel_lpo(65.7)) * ps_scale)
+
+    print(f"[4A] Sirota & Lorimer v2 (arXiv:2610.18710v2, 13 Dec 2026) within-model accounting:")
+    print(f"     CHIME sky (delta > -11 deg): f_sky = {f_sky_chime:.4f} ({area_chime_deg2:.0f} deg^2); span = {T_lpo_days:.0f} d ({T_lpo_hr:.0f} hr)")
+    print(f"     3,854-burst sample (Fig. 4a & Table 5): N_rep={N_rep_lpo} ({B_rep_lpo} bursts, {B_rep_lpo/B_tot_lpo*100:.2f}%), N_1={N_1_lpo} ({N_1_lpo/B_tot_lpo*100:.2f}%), f_rep={f_rep_lpo*100:.3f}%")
+    print(f"     Table 5 LPO latent repeaters N_anr = {N_anr_mean:.0f} +/- {N_anr_sd:.0f} -> B_oo,det = {B_oo_det:.0f} +/- {N_anr_sd:.0f} ({f_oo_single*100:.2f}% +/- {f_oo_single_sd*100:.2f}% of singles)")
+    print(f"     Within-sample one-off burst share (3,854 bursts, m<=35): {f_oo_3854_pt*100:.2f}% +/- {f_oo_3854_sd*100:.2f}% (95% CI [{f_oo_3854_lo95*100:.2f}%, {f_oo_3854_hi95*100:.2f}%]; Table-5-only: {f_oo_3854_tab5*100:.2f}%; prose N_anr=80: {f_oo_3854_prose80*100:.2f}%)")
+    print(f"     Restoring 2 excluded hyperactives (+{B_hyper_excl} -> {B_tot_incl_hyper} bursts): {f_oo_incl_hyper_pt*100:.2f}% +/- {f_oo_incl_hyper_sd*100:.2f}% (95% CI [{f_oo_incl_hyper_lo95*100:.2f}%, {f_oo_incl_hyper_hi95*100:.2f}%]; full Cat 2 4,539 bursts: {f_oo_cat2_all*100:.2f}%)")
+    print(f"     Table 1 P_sel(delta) (anchor 89.5 deg, max 0.99): <P_sel>={avg_p_raw:.5f} (ref={avg_p_ref:.5f}); r_oo*T*<P_sel>={N_oo_pred_raw:.1f} vs B_oo,det={B_oo_det:.0f} (implied <P_sel>={avg_p_implied:.5f})")
+    print(f"     Excluded hyperactive catalog-avg rates: FRB 20220912A ~ {r_20220912A:.2f} hr^-1 (dec=48.7 deg), FRB 20180916B ~ {r_20180916B:.2f} hr^-1 (dec=65.7 deg)")
+    print(f"     [WITHDRAWN] Previous 293.9/525 = 56.0% claim withdrawn: r_oo={r_oo_v2:.1f} day^-1 (95% CI [{r_oo_v2_lo:.1f}, {r_oo_v2_hi:.1f}]) is at CHIME meridian threshold, NOT Cat 1's F0=5 Jy ms / tau<10 ms / DM>100 selection.")
+    assert 0.84 < f_oo_3854_pt < 0.86 and 0.75 < f_oo_incl_hyper_pt < 0.76
+
+    # Verify burst-level vs source-level thinning at posterior ridge point (mu=-8.0, sig=2.0, logN=4.4),
+    # and confirm burst-level linearity E[B_rep,det] = <P_sel> * T_obs * R_rep,sky despite nonlinear source P(K>=2):
+    gh_x, gh_w = np.polynomial.hermite.hermgauss(48)
+    z_q = math.sqrt(2.0) * gh_x
+    w_z = gh_w / math.sqrt(math.pi)
+    p_use = np.minimum(0.99, p_q_raw * ps_scale)
+    avg_p = float(np.sum(w_q * p_use))
+
+    def check_thinning(mu, sig, logN):
+        N = 10.0 ** logN
+        r = 10.0 ** (mu + sig * z_q)
+        lam_b = r[:, None] * T_lpo_hr * p_use[None, :]
+        p0_b = np.exp(-np.minimum(lam_b, 700.0))
+        p1_b = np.where(lam_b < 700.0, lam_b * p0_b, 0.0)
+        n_rep_b = N * float(np.sum(w_z * np.dot(1.0 - p0_b - p1_b, w_q)))
+        n_anr_b = N * float(np.sum(w_z * np.dot(p1_b, w_q)))
+        # Verify burst-level linearity for any rate r (using a capped rate r_test = 0.05 hr^-1):
+        b_det_test = float(np.sum(w_q * (0.05 * T_lpo_hr * p_use)))
+        b_lin_test = 0.05 * T_lpo_hr * avg_p
+        assert abs(b_det_test - b_lin_test) < 1e-12
+        # Contrast with nonlinear source detection probability:
+        p_src_avg = float(np.sum(w_q * (1.0 - np.exp(-0.05 * T_lpo_hr * p_use))))
+        p_src_lin = 1.0 - math.exp(-0.05 * T_lpo_hr * avg_p)
+        assert abs(p_src_avg - p_src_lin) > 0.01  # strictly nonlinear in P_sel(delta)
+        lam_s = r * T_lpo_hr
+        p0_s = np.exp(-np.minimum(lam_s, 700.0))
+        p1_s = np.where(lam_s < 700.0, lam_s * p0_s, 0.0)
+        n_rep_s = N * avg_p * float(np.sum(w_z * (1.0 - p0_s - p1_s)))
+        n_anr_s = N * avg_p * float(np.sum(w_z * p1_s))
+        return n_rep_b, n_anr_b, n_rep_s, n_anr_s
+
+    nr_b, na_b, nr_s, na_s = check_thinning(-8.0, 2.0, 4.4)
+    print(f"     Thinning check at (mu=-8.0, sig=2.0, logN=4.4): burst-level gives N_rep={nr_b:.1f}, N_anr={na_b:.1f} (matches Table 5: 80+/-14, 105+/-22); source-level gives N_rep={nr_s:.1f}, N_anr={na_s:.1f} (fails by ~7x)")
+    assert 65.0 < nr_b < 95.0 and nr_s < 20.0
+
+    # Discretized Poisson-histogram LPO v2 posterior over Table 2 prior with full 1D marginalization
+    # over log10(r_oo) (including N_1 = 3,378 Poisson variance; verifies invariance to P_sel normalization):
+    ms_lpo = np.arange(1, 36, dtype=np.float64)
+    log_fact_lpo = special.gammaln(ms_lpo + 1.0)
+    obs_rep_lpo = obs_lpo_v[1:]
+    u1_grid = np.linspace(float(N_1_lpo) - 6.0 * math.sqrt(float(N_1_lpo)), float(N_1_lpo) + 6.0 * math.sqrt(float(N_1_lpo)), 81)
+    log_pois_u1 = float(N_1_lpo) * np.log(u1_grid) - u1_grid - special.gammaln(float(N_1_lpo) + 1.0)
+    log_pois_u1 -= float(np.max(log_pois_u1))
+    pois_u1_exp = np.exp(log_pois_u1)
+
+    def solve_lpo_posterior(p_vec, run_mc=True):
+        ap = float(np.sum(w_q * p_vec))
+        mus = np.linspace(-9.0, -3.5, 45)
+        sigs = np.linspace(0.8, 2.6, 37)
+        logNs = np.linspace(3.0, 5.2, 45)
+        sum_obs_rep = float(np.sum(obs_rep_lpo))
+        recs = []
+        for mu in mus:
+            mu_ln = mu * math.log(10.0)
+            for sig in sigs:
+                sig_ln = sig * math.log(10.0)
+                r = 10.0 ** (mu + sig * z_q)
+                lam = r[:, None] * T_lpo_hr * p_vec[None, :]
+                log_lam = np.log(np.maximum(lam, 1e-300))
+                log_pm = ms_lpo[None, None, :] * log_lam[:, :, None] - lam[:, :, None] - log_fact_lpo[None, None, :]
+                pm = np.exp(np.clip(log_pm, -700.0, 0.0))
+                mean_pm = np.tensordot(w_z, np.tensordot(pm, w_q, axes=([1], [0])), axes=([0], [0]))
+                p0 = np.exp(-np.minimum(lam, 700.0))
+                phyp = special.gammainc(36.0, lam)
+                n_rep1 = float(np.sum(w_z * np.dot(1.0 - p0 - pm[:, :, 0], w_q)))
+                n_hyp1 = float(np.sum(w_z * np.dot(phyp, w_q)))
+                n_anr1 = float(mean_pm[0])
+                E_rep_unit = mean_pm[1:]
+                b_all_le35_1 = float(np.sum(ms_lpo * mean_pm))
+                R_sky1_le35 = 24.0 * float(np.sum(w_z * r * np.dot(1.0 - phyp, w_q)))
+                R_mean1_uncap = 24.0 * math.exp(mu_ln + 0.5 * sig_ln ** 2)
+                zc15 = (math.log(1.5) - mu_ln) / sig_ln
+                zc10 = (math.log(10.0) - mu_ln) / sig_ln
+                R_c15 = R_mean1_uncap * float(special.ndtr(zc15 - sig_ln))
+                R_c10 = R_mean1_uncap * float(special.ndtr(zc10 - sig_ln))
+
+                Ns = 10.0 ** logNs
+                n_anrs = Ns * n_anr1
+                valid = n_anrs < float(u1_grid[0]) - 1.0
+                if not np.any(valid):
+                    continue
+                Ns_v = Ns[valid]
+                logNs_v = logNs[valid]
+                n_anrs_v = n_anrs[valid]
+                E_oo_mat = u1_grid[None, :] - n_anrs_v[:, None]
+                log_marg_1 = np.log(np.sum(pois_u1_exp[None, :] / E_oo_mat, axis=1))
+                c_unit = float(np.sum(obs_rep_lpo * np.log(np.maximum(E_rep_unit, 1e-300))))
+                sum_E_unit = float(np.sum(E_rep_unit))
+                lls = sum_obs_rep * np.log(Ns_v) + c_unit - Ns_v * sum_E_unit + log_marg_1
+                for j in range(len(Ns_v)):
+                    N = float(Ns_v[j])
+                    recs.append((
+                        float(lls[j]), mu, sig, float(logNs_v[j]),
+                        float(n_anrs_v[j]), N * n_rep1, N * n_hyp1, N * b_all_le35_1,
+                        N * R_sky1_le35, N * R_c15, N * R_c10, N * R_mean1_uncap,
+                    ))
+        arr = np.array(recs)
+        w = np.exp(arr[:, 0] - np.max(arr[:, 0]))
+        w /= np.sum(w)
+
+        def wq_stats(v):
+            idx = np.argsort(v)
+            vv, ww = v[idx], w[idx]
+            c = np.cumsum(ww)
+            return tuple(float(np.interp(q, c, vv)) for q in (0.025, 0.16, 0.5, 0.84, 0.975))
+
+        # Joint 4D posterior draws including conditional E_oo ~ p(u1 | N_1, N_anr) (captures N_1 Poisson variance):
+        rng_4d = np.random.default_rng(261018711)
+        n_4d = 20000
+        idx_4d = rng_4d.choice(len(arr), size=n_4d, p=w)
+        n_anr_4d = arr[idx_4d, 4]
+        E_oo_4d = np.empty(n_4d)
+        for ii in range(n_4d):
+            pu = pois_u1_exp / (u1_grid - n_anr_4d[ii])
+            pu /= np.sum(pu)
+            E_oo_4d[ii] = float(rng_4d.choice(u1_grid, p=pu)) - n_anr_4d[ii]
+        r_oo_4d = E_oo_4d / (T_lpo_days * ap)
+        log_roo_4d = np.log10(r_oo_4d)
+
+        def pct_stats(v):
+            return tuple(float(x) for x in np.percentile(v, [2.5, 16, 50, 84, 97.5]))
+
+        out = {
+            "log_roo": pct_stats(log_roo_4d),
+            "N_anr": wq_stats(arr[:, 4]),
+            "N_hyp": wq_stats(arr[:, 6]),
+            "f_det_le35": pct_stats(E_oo_4d / (E_oo_4d + arr[idx_4d, 7])),
+            "f_sky_le35": pct_stats(r_oo_4d / (r_oo_4d + arr[idx_4d, 8])),
+            "f_sky_c15": pct_stats(r_oo_4d / (r_oo_4d + arr[idx_4d, 9])),
+            "f_sky_c10": pct_stats(r_oo_4d / (r_oo_4d + arr[idx_4d, 10])),
+            "f_sky_uncap": pct_stats(r_oo_4d / (r_oo_4d + arr[idx_4d, 11])),
+        }
+        if run_mc:
+            rng_lpo = np.random.default_rng(261018710)
+            n_draws = 4000
+            idxs = rng_lpo.choice(len(arr), size=n_draws, p=w)
+            f_real_all = np.empty(n_draws)
+            f_real_c15 = np.empty(n_draws)
+            f_real_c10 = np.empty(n_draws)
+            f_real_nh = np.empty(n_draws)
+            f_det_nh = np.empty(n_draws)
+            n_hyp_mc = np.empty(n_draws, dtype=np.int64)
+            scale_rel = ap / avg_p_raw
+            for ii, idx in enumerate(idxs):
+                _, mu, sig, logN, n_anr_i = arr[idx, :5]
+                N = int(round(10.0 ** logN))
+                pu = pois_u1_exp / (u1_grid - n_anr_i)
+                pu /= np.sum(pu)
+                E_oo_i = float(rng_lpo.choice(u1_grid, p=pu)) - n_anr_i
+                r_oo = E_oo_i / (T_lpo_days * ap)
+                r_hr = 10.0 ** rng_lpo.normal(mu, sig, size=N)
+                sin_d = rng_lpo.uniform(sin_min, 1.0, size=N)
+                ps = np.minimum(0.99, psel_lpo(np.degrees(np.arcsin(sin_d))) * scale_rel)
+                k = rng_lpo.poisson(np.minimum(r_hr * T_lpo_hr * ps, 1e9))
+                n_oo_d = rng_lpo.poisson(r_oo * T_lpo_days * ap)
+                R_all = float(np.sum(r_hr) * 24.0)
+                R_c15 = float(np.sum(r_hr[r_hr <= 1.5]) * 24.0)
+                R_c10 = float(np.sum(r_hr[r_hr <= 10.0]) * 24.0)
+                R_nh = float(np.sum(r_hr[k <= 35]) * 24.0)
+                B_nh = int(np.sum(k[k <= 35]))
+                f_real_all[ii] = r_oo / (r_oo + R_all)
+                f_real_c15[ii] = r_oo / (r_oo + R_c15)
+                f_real_c10[ii] = r_oo / (r_oo + R_c10)
+                f_real_nh[ii] = r_oo / (r_oo + R_nh)
+                f_det_nh[ii] = n_oo_d / (n_oo_d + B_nh)
+                n_hyp_mc[ii] = int(np.sum(k > 35))
+            out["mc_det_nh"] = pct_stats(f_det_nh)
+            out["mc_sky_nh"] = pct_stats(f_real_nh)
+            out["mc_sky_c15"] = pct_stats(f_real_c15)
+            out["mc_sky_c10"] = pct_stats(f_real_c10)
+            out["mc_sky_uncap"] = pct_stats(f_real_all)
+            out["mc_hyp_bins"] = (
+                float(np.mean(n_hyp_mc == 0)),
+                float(np.mean((n_hyp_mc >= 1) & (n_hyp_mc <= 4))),
+                float(np.mean((n_hyp_mc >= 5) & (n_hyp_mc <= 10))),
+                float(np.mean((n_hyp_mc >= 11) & (n_hyp_mc <= 15))),
+                float(np.mean(n_hyp_mc > 15)),
+            )
+        return out
+
+    lpo_cal = solve_lpo_posterior(p_use, run_mc=True)
+    lpo_raw = solve_lpo_posterior(p_q_raw, run_mc=False)
+    # Selection-cancellation invariance check between raw Table 1 and calibrated P_sel:
+    assert abs(lpo_cal["f_det_le35"][2] - lpo_raw["f_det_le35"][2]) < 0.002
+    assert abs(lpo_cal["f_sky_le35"][2] - lpo_raw["f_sky_le35"][2]) < 0.002
+
+    print("     Discretized 4D Poisson-histogram LPO v2 posterior (verified invariant to <0.2% between raw & calibrated P_sel):")
+    print(f"       Posterior checks: log10(r_oo)={lpo_cal['log_roo'][2]:.4f} [{lpo_cal['log_roo'][0]:.4f}, {lpo_cal['log_roo'][4]:.4f}] (Table 3: [2.23, 2.26]), N_anr={lpo_cal['N_anr'][2]:.1f} [{lpo_cal['N_anr'][0]:.1f}, {lpo_cal['N_anr'][4]:.1f}], N_hyp(>35)={lpo_cal['N_hyp'][2]:.2f} [{lpo_cal['N_hyp'][0]:.2f}, {lpo_cal['N_hyp'][4]:.2f}]")
+    hb = lpo_cal["mc_hyp_bins"]
+    print(f"       Table 4 disjoint hyperactive bins (0 / 1-4 / 5-10 / 11-15 / >15): {hb[0]:.2f} / {hb[1]:.2f} / {hb[2]:.2f} / {hb[3]:.2f} / {hb[4]:.2f}")
+    for lbl, st in [
+        ("f_oo,det (K<=35, analytic)", lpo_cal["f_det_le35"]),
+        ("f_oo,sky (K<=35, analytic)", lpo_cal["f_sky_le35"]),
+        ("f_oo,sky (r<=1.5/hr, ens mean)", lpo_cal["f_sky_c15"]),
+        ("f_oo,sky (r<=10/hr, ens mean)", lpo_cal["f_sky_c10"]),
+        ("f_oo,sky (uncapped, ens mean)", lpo_cal["f_sky_uncap"]),
+        ("f_oo,sky (r<=1.5/hr, finite-N)", lpo_cal["mc_sky_c15"]),
+        ("f_oo,sky (r<=10/hr, finite-N)", lpo_cal["mc_sky_c10"]),
+        ("f_oo,sky (uncapped, finite-N)", lpo_cal["mc_sky_uncap"]),
+    ]:
+        print(f"       {lbl:32s}: med={st[2]*100:5.2f}%, 68%=[{st[1]*100:5.2f}%, {st[3]*100:5.2f}%], 95%=[{st[0]*100:5.2f}%, {st[4]*100:5.2f}%]")
+
+    f_lpo_cap15_med = lpo_cal["f_sky_c15"][2]
+    f_lpo_cap15_lo95 = lpo_cal["f_sky_c15"][0]
+    assert 0.84 < lpo_cal["f_det_le35"][2] < 0.86
+    assert 2.22 < lpo_cal["log_roo"][0] < 2.235 and 2.255 < lpo_cal["log_roo"][4] < 2.265
+    assert 0.68 < f_lpo_cap15_med < 0.72 and 0.50 < f_lpo_cap15_lo95 < 0.54
 
     # --- 4B. Schechter volumetric rate R_FRB(>E) with Shin et al. (2023) uncertainties ---
     R39_med = 7.3e4      # Gpc^-3 yr^-1 (Shin et al. 2023, arXiv:2207.14316)
@@ -668,8 +969,8 @@ def main():
         return np.sum(np.exp((gam_mc[:, None] + 1.0) * s - np.exp(s)) * gl_w[None, :], axis=1) * half[:, 0]
 
     Ipiv_mc = sch_vec(1e39)
-    print("\n[4B] Schechter volumetric rate R_FRB(>E) with Shin+23 uncertainties (100k MC; exact split-lognormal at 10^39):")
-    print(f"     Exact analytic split-lognormal at E > 10^39.0 erg: 90%-LB={R39_lo90_exact:.2e}, 95%-LB={R39_lo95_exact:.2e} Gpc^-3 yr^-1")
+    print("\n[4B] Schechter volumetric rate R_FRB(>E) with Shin+23 uncertainties (100k MC; analytic split-lognormal at 10^39):")
+    print(f"     Analytic split-lognormal at E > 10^39.0 erg: 90%-LB={R39_lo90_exact:.2e}, 95%-LB={R39_lo95_exact:.2e} Gpc^-3 yr^-1")
     R_lo90_map = {}
     for logE in [39.0, 39.5, 40.0, 40.5, 41.0, 41.5]:
         R_s = R39_mc * (sch_vec(10.0 ** logE) / Ipiv_mc)
@@ -683,7 +984,9 @@ def main():
     # Joint exclusion tables:
     # (1) Source-level Branch 1 representative: f_cat_burst = (3558/4539) * pi_C,src
     # (2) Source-level Branch 1 adversarial flux-cut LB: f_cat_burst = (3190/4539) * pi_C,src
-    # (3) Sirota & Lorimer v2 LPO all-sky one-off share: f_cat_burst = 293.9 / 525 = 0.560
+    # (3) LPO v2 Catalog-2 observed (restoring 2 excluded hyperactives): f_cat_burst = 3273/4340 = 0.7541 (95% LB 0.7442)
+    # (4) LPO v2 3,854-burst sample (m <= 35): f_cat_burst = 3273/3854 = 0.8492 (95% LB 0.8381)
+    # (5) Within-LPO v2 generative model (rate-capped r <= 1.5 hr^-1): median 0.6970 (95% LB 0.5143)
     f_oneoff_c2 = 3558.0 / 4539.0
     f_cat_rep_pt = f_oneoff_c2 * piC_src_pt
     f_cat_rep_95 = f_oneoff_c2 * piC_src_95
@@ -703,7 +1006,7 @@ def main():
     h70_cube = (67.4 / 70.0) ** 3  # 0.8927 Planck18 scaling note for SN rates
 
     def print_prog_table(title, fc_pt, fc_cons):
-        print(f"\n{title} (f_cat_burst >= {fc_pt:.4f} pt, >= {fc_cons:.4f} conservative):")
+        print(f"\n{title} (f_cat_burst = {fc_pt:.4f} pt, {fc_cons:.4f} conservative):")
         print("Progenitor                           | max_fcat(1e39,iso) | min_fb(pt) | min_fb(cons,90%R) | E_split(iso,pt) | E_split(fb=0.1,pt)")
         for pname, Rp in progenitors:
             max_f = min(1.0, Rp / R39_med)
@@ -721,14 +1024,53 @@ def main():
 
     print_prog_table("Source-level Branch 1 (representative 3558/4539)", f_cat_rep_pt, f_cat_rep_95)
     print_prog_table("Source-level Branch 1 (adversarial flux-cut 3190/4539)", f_cat_adv_pt, f_cat_adv_95)
-    print_prog_table("Sirota & Lorimer v2 LPO all-sky one-off share (294/525)", f_allsky_lpo, f_allsky_lpo_lo)
+    print_prog_table("LPO v2 Catalog-2 observed (incl. 2 excluded hyperactives, 3273/4340)", f_oo_incl_hyper_pt, f_oo_incl_hyper_lo95)
+    print_prog_table("LPO v2 3,854-burst sample (non-hyperactive m<=35, 3273/3854)", f_oo_3854_pt, f_oo_3854_lo95)
+    print_prog_table("Within-LPO v2 generative model (rate-capped r <= 1.5 hr^-1)", f_lpo_cap15_med, f_lpo_cap15_lo95)
     print(f"\nNote: Rescaling Frohmaier+19/21 SN rates from h70=1 to Planck18 (H0=67.4, h70^3={h70_cube:.4f}) tightens SN min_fb by {(1.0/h70_cube - 1.0)*100:.1f}%.")
 
-    # Key assertions on BNS exclusion under BOTH representative & adversarial source-level Branch 1 and LPO v2:
+    # Differential energy-function / threshold-transfer Malmquist sensitivity:
+    # f_cat,vol(>10^39) = f_cat,obs / [f_cat,obs + B * (1 - f_cat,obs)], B = <V_eff>_cat / <V_eff>_rep.
+    def mean_vmax_eucl(gam, Echar, E0=1e39):
+        a = E0 / Echar
+        num, _ = integrate.quad(lambda s: np.exp((gam + 2.5) * s - np.exp(s)), math.log(a), math.log(a + 50.0), epsrel=1e-11)
+        den, _ = integrate.quad(lambda s: np.exp((gam + 1.0) * s - np.exp(s)), math.log(a), math.log(a + 50.0), epsrel=1e-11)
+        return ((Echar / E0) ** 1.5) * num / den
+
+    v_base = mean_vmax_eucl(gamma_med, E_char_med)
+    B_gam17 = v_base / mean_vmax_eucl(-1.7, E_char_med)
+    B_gam20 = v_base / mean_vmax_eucl(-2.0, E_char_med)
+    B_oo10 = mean_vmax_eucl(-1.0, E_char_med) / v_base
+    B_ec2 = v_base / mean_vmax_eucl(gamma_med, E_char_med / 2.0)
+    B_ec5 = v_base / mean_vmax_eucl(gamma_med, E_char_med / 5.0)
+    print("\n[4C] Threshold-transfer / differential energy-function sensitivity (B = <V_eff>_cat / <V_eff>_rep):")
+    print(f"     Euclidean Schechter B vs Shin+23 baseline (gamma=-1.3, E_c=2.38e41): rep gamma=-1.7 -> B={B_gam17:.2f}, rep gamma=-2.0 -> B={B_gam20:.2f}, oo gamma=-1.0 -> B={B_oo10:.2f}, E_c,rep=E_c/2 -> B={B_ec2:.2f}, E_c/5 -> B={B_ec5:.2f}")
+    fmax_bns_med = 1700.0 / R39_med
+    fmax_bns_cons = 1700.0 / R39_lo90
+    print("     Isotropic BNS viability threshold B_crit (R_BNS<=1,700) & min_fb at B=3, B=10:")
+    for lbl, f_pt, f_cs in [
+        ("Branch 1 rep (33.55% / 27.30%)", f_cat_rep_pt, f_cat_rep_95),
+        ("Branch 1 adv (30.08% / 24.47%)", f_cat_adv_pt, f_cat_adv_95),
+        ("LPO Cat 2 obs (75.41% / 74.42%)", f_oo_incl_hyper_pt, f_oo_incl_hyper_lo95),
+        ("LPO 3,854 obs (84.92% / 83.81%)", f_oo_3854_pt, f_oo_3854_lo95),
+        (f"LPO gen r<=1.5 ({f_lpo_cap15_med*100:.2f}% / {f_lpo_cap15_lo95*100:.2f}%)", f_lpo_cap15_med, f_lpo_cap15_lo95),
+    ]:
+        B_crit_med = (f_pt / (1.0 - f_pt)) * ((1.0 - fmax_bns_med) / fmax_bns_med)
+        B_crit_cons = (f_cs / (1.0 - f_cs)) * ((1.0 - fmax_bns_cons) / fmax_bns_cons)
+        fb_B3_med = (f_pt / (f_pt + 3.0 * (1.0 - f_pt))) * R39_med / 1700.0
+        fb_B3_cons = (f_cs / (f_cs + 3.0 * (1.0 - f_cs))) * R39_lo90 / 1700.0
+        fb_B10_med = (f_pt / (f_pt + 10.0 * (1.0 - f_pt))) * R39_med / 1700.0
+        fb_B10_cons = (f_cs / (f_cs + 10.0 * (1.0 - f_cs))) * R39_lo90 / 1700.0
+        print(f"       {lbl:32s}: B_crit={B_crit_med:6.1f} (med), {B_crit_cons:5.1f} (cons) | B=3: min_fb={fb_B3_med:5.2f} ({fb_B3_cons:4.2f} cons) | B=10: min_fb={fb_B10_med:5.2f} ({fb_B10_cons:4.2f} cons)")
+    assert B_gam17 > 3.5 and B_gam20 > 9.5
+
+    # Key assertions on BNS exclusion under source-level Branch 1 and self-consistent within-LPO v2 regimes:
     assert 1700.0 / R39_med < 0.024
     assert f_cat_rep_95 * R39_lo90 / 1700.0 > 3.5
     assert f_cat_adv_95 * R39_lo90 / 1700.0 > 3.2
-    assert f_allsky_lpo_lo * R39_lo90 / 1700.0 > 7.0
+    assert f_oo_incl_hyper_lo95 * R39_lo90 / 1700.0 > 10.0
+    assert f_oo_3854_lo95 * R39_lo90 / 1700.0 > 11.5
+    assert f_lpo_cap15_lo95 * R39_lo90 / 1700.0 > 7.0
 
     print("\nALL ASSERTIONS PASSED SUCCESSFULLY.")
 

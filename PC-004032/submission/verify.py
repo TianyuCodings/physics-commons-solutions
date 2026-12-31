@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Offline verification script for Physics Commons problem PC-4032 (PC-004032),
-revised in response to issue #11764 review requests.
+revised in response to issue #11764 revision round 2.
 Uses Python 3 stdlib + numpy + scipy only; zero network calls.
 Loads compact verbatim published evolutionary grids and observational SE SN
 catalogs via Path(__file__).resolve().parent / "data".
@@ -13,17 +13,21 @@ Reproduces and asserts every numerical result in SOLUTION.md:
      sensitivity checks.
   2. Chevalier (1982) self-similar & broken-power-law thin-shell ODE
      resolution of SN 2019yvr (Baer-Way+26, 2607.05500).
-  3. 28-event composition-stratified mechanism-attribution & layer-removal
-     audit with PTF11qcj corrected from H-rich to H-free_WR (Corsi+14
-     1307.2366; Palliyaguru+19 1802.09683), plus sensitivity checks folding
-     PTF11qcj into CO-rich or He-rich and pooling all H-free events.
+  3. 28-event interacting SESN literature compilation with full wind-speed
+     provenance & selection-bias audit (explicitly dropping the unwarranted
+     physical H-vs-He separation inference): quantifies t_on / R_in selection
+     confounding (Spearman rho), separates measured (17/28) vs assumed/UL/model
+     (11/28) wind speeds, tests strictly measured-speed-only and matched-onset
+     subsamples (late t_on >= 40 d and overlap 10-35 d), and isolates the
+     selection-robust individual-event velocity-free Pincer/NL wave exclusions,
+     steady-wind exclusions, and per-event f_late envelope budgets.
   4. Full-mass (M_ZAMS = 8.8-120 Msun), multi-metallicity (Z = 0.001-0.028)
      H & He stripping synthesis, Two Desert-Sustaining Feedbacks, Low-Mass
      Stripped-Star Wind Paradox, and 121-SN observed desert occupancy
      (including untargeted Barbarino+21 vs nearby/targeted subsample split).
   5. Unified apples-to-apples joint population inversion evaluating EVERY
-     hypothesis (H1, H2, H3, H3b, H4a, H4b) at the exact same selection
-     exponent across beta in {0.0, 0.5, 0.75, 1.0, 1.5}, plus physical
+     hypothesis (H1, H2, H3, H3b, H4a, H4b) at the same matched selection
+     exponent across beta in {0.0, 0.5, 0.75, 1.0, 1.25, 1.5}, plus physical
      justification of beta via Ertl+20 Table 5 KEPLER log L_peak scaling,
      Arnett Euclidean V_max ~ L_peak^1.5 weighting, and untargeted vs
      targeted subsample matching.
@@ -255,22 +259,26 @@ def verify_part2_sn2019yvr():
 
 
 # =============================================================================
-# PART 3: 28-EVENT COMPOSITION-STRATIFIED AUDIT (PTF11qcj CORRECTED TO H-free_WR)
+# PART 3: 28-EVENT SELECTION-BIASED LITERATURE COMPILATION, PROVENANCE AUDIT,
+#         MEASURED-SPEED & MATCHED-ONSET SUBSAMPLES, AND VELOCITY-FREE BOUNDS
 # =============================================================================
 def verify_part3_census():
-    print("\n[3] 28-Event Composition-Stratified Mechanism-Attribution Audit (PTF11qcj -> H-free_WR)")
+    print("\n[3] 28-Event Interacting SESN Literature Audit: Provenance, Selection Bias, & Velocity-Free Bounds")
     rows = load_csv("interacting_sesne_census.csv")
     assert len(rows) == 28
     ptf_rows = [r for r in rows if r["sn"] == "PTF11qcj"]
     assert len(ptf_rows) == 1 and ptf_rows[0]["csm_comp"] == "H-free_WR", "PTF11qcj must be labeled H-free_WR"
 
-    def evaluate_census(ptf_override=None):
+    def evaluate_census(use_prev_vw=False):
         out = []
         for r in rows:
-            comp = ptf_override if (ptf_override is not None and r["sn"] == "PTF11qcj") else r["csm_comp"]
+            comp = r["csm_comp"]
             M_ej, M_csm = float(r["M_ej_Msun"]), float(r["M_csm_Msun"])
-            R_eff = np.sqrt(float(r["R_in_cm"]) * float(r["R_out_cm"]))
-            vw = float(r["v_w_kms"])
+            R_in, R_out = float(r["R_in_cm"]), float(r["R_out_cm"])
+            R_eff = np.sqrt(R_in * R_out)
+            t_on = float(r["t_on_d"])
+            vw = float(r["v_w_prev_kms"]) if use_prev_vw else float(r["v_w_kms"])
+            vlo, vhi = float(r["v_w_lo"]), float(r["v_w_hi"])
             Mdot = float(r["Mdot_Msun_yr"])
             st = progenitor_structure(float(r["M_prog_ZAMS_est"]))
             t_lb = R_eff / (vw * KMS_TO_CMS * YR_S)
@@ -278,84 +286,173 @@ def verify_part3_census():
             E_i = ejection_energy_erg(M_csm, vw, st["M_preSN"], st["R_infl"])
             P_nl = wave_pincer_ratio(M_csm, R_eff, st["E_NL"], st["tau_NL"])
             eta = ((Mdot * MSUN_G / YR_S) * vw * KMS_TO_CMS) / (st["L_Lsun"] * LSUN_ERG_S / C_CGS)
+            eta_lo_rhofix = eta * (min(vlo, vw) / vw) ** 2
+
+            # Worst-case wave exclusion across the entire plausible [v_w_lo, v_w_hi] range
+            vgrid = np.geomspace(min(vlo, vw), max(vhi, vw), 200)
+            tlb_g = R_eff / (vgrid * KMS_TO_CMS * YR_S)
+            Ei_g = ejection_energy_erg(M_csm, vgrid, st["M_preSN"], st["R_infl"])
+            excl_NL_all_v = bool(np.all((tlb_g > st["tau_NL"]) | (Ei_g > st["E_NL"])))
+            excl_lin_all_v = bool(np.all((tlb_g > st["tau_lin"]) | (Ei_g > st["E_lin"])))
+
             if comp == "H-rich":
                 M_lay = st["M_H_init"]
             elif comp == "He-rich":
                 M_lay = st["M_He_layer_init"]
             else:
                 M_lay = M_ej + M_csm
+
+            vw_status = r["v_w_status"]
+            is_meas = vw_status.startswith("measured_")
+            is_pcyg_echo = vw_status in ("measured_Pcyg", "measured_echo")
             out.append({
-                "sn": r["sn"], "comp": comp, "t_lb": t_lb, "vw": vw, "M_csm": M_csm,
-                "f_lay": M_csm / M_lay, "eta": eta, "P_nl": P_nl,
+                "sn": r["sn"], "comp": comp, "t_on": t_on, "R_in": R_in, "R_eff": R_eff,
+                "t_lb": t_lb, "vw": vw, "M_csm": M_csm, "f_lay": M_csm / M_lay,
+                "eta": eta, "eta_lo_rhofix": eta_lo_rhofix, "P_nl": P_nl, "vw_status": vw_status,
+                "is_meas": is_meas, "is_pcyg_echo": is_pcyg_echo,
+                "onset_regime": r["onset_regime"],
                 "excl_NL": (C_w > 1.0) or (E_i > st["E_NL"]),
                 "excl_lin": (t_lb > st["tau_lin"]) or (E_i > st["E_lin"]),
+                "excl_NL_all_v": excl_NL_all_v,
+                "excl_lin_all_v": excl_lin_all_v,
                 "excl_pincer_NL": P_nl > 1.0,
             })
         return out
 
-    # Primary audit: H-rich (9), He-rich (12), CO-rich (6), H-free_WR (1: PTF11qcj)
-    out = evaluate_census()
+    # 3A. Full 28-event selection-biased literature compilation (source-audited)
+    out = evaluate_census(use_prev_vw=False)
     by_c = {}
+    print("  --- (A) Full 28-event selection-biased literature compilation (source-audited) ---")
     for comp in ("H-rich", "He-rich", "CO-rich", "H-free_WR"):
         sub = [x for x in out if x["comp"] == comp]
         by_c[comp] = sub
+        ton_med, ton_q25, ton_q75 = np.percentile([x["t_on"] for x in sub], [50, 25, 75])
+        rin_med = float(np.median([x["R_in"] for x in sub]))
         t_med, t_q25, t_q75 = np.percentile([x["t_lb"] for x in sub], [50, 25, 75])
         v_med, v_q25, v_q75 = np.percentile([x["vw"] for x in sub], [50, 25, 75])
         m_med, m_q25, m_q75 = np.percentile([x["M_csm"] for x in sub], [50, 25, 75])
         f_med, f_q25, f_q75 = np.percentile([x["f_lay"] * 100 for x in sub], [50, 25, 75])
+        n_meas = sum(x["is_meas"] for x in sub)
+        n_pcyg = sum(x["is_pcyg_echo"] for x in sub)
         n10 = sum(x["f_lay"] >= 0.10 for x in sub)
         n_nl = sum(x["excl_NL"] for x in sub)
+        n_nl_allv = sum(x["excl_NL_all_v"] for x in sub)
         n_lin = sum(x["excl_lin"] for x in sub)
         n_pin = sum(x["excl_pincer_NL"] for x in sub)
         n_w10 = sum(x["eta"] > 10.0 for x in sub)
-        print(f"  {comp:9s} (N={len(sub):2d}): t_lb={t_med:.2f} [{t_q25:.2f},{t_q75:.2f}] yr, "
-              f"v_w={v_med:.0f} [{v_q25:.0f},{v_q75:.0f}] km/s, M_CSM={m_med:.3f} [{m_q25:.3f},{m_q75:.3f}], "
-              f"f_lay={f_med:.2f}% [{f_q25:.2f},{f_q75:.2f}]% (>=10%: {n10}/{len(sub)}), "
-              f"waveNL={n_nl}/{len(sub)}, waveLin={n_lin}/{len(sub)}, PincerNL={n_pin}/{len(sub)}, wind(eta>10)={n_w10}/{len(sub)}")
+        print(f"  {comp:9s} (N={len(sub):2d}, meas={n_meas}/{len(sub)}, Pcyg/echo={n_pcyg}/{len(sub)}): "
+              f"t_on={ton_med:.1f} [{ton_q25:.1f},{ton_q75:.1f}] d, R_in={rin_med:.2e} cm | "
+              f"t_lb={t_med:.2f} [{t_q25:.2f},{t_q75:.2f}] yr, v_w={v_med:.0f} [{v_q25:.0f},{v_q75:.0f}] km/s, "
+              f"M_CSM={m_med:.3f} [{m_q25:.3f},{m_q75:.3f}], f_lay={f_med:.2f}% [{f_q25:.2f},{f_q75:.2f}]% (>=10%: {n10}/{len(sub)}) | "
+              f"NL={n_nl}/{len(sub)} (all-v:{n_nl_allv}), Lin={n_lin}/{len(sub)}, PincerNL={n_pin}/{len(sub)}, eta>10={n_w10}/{len(sub)}")
 
-    h_free = [x for x in out if x["comp"] != "H-rich"]
-    p_tlb = stats.mannwhitneyu([x["t_lb"] for x in by_c["H-rich"]], [x["t_lb"] for x in by_c["He-rich"]]).pvalue
-    p_vw = stats.mannwhitneyu([x["vw"] for x in by_c["H-rich"]], [x["vw"] for x in by_c["He-rich"]]).pvalue
-    p_mcsm = stats.mannwhitneyu([x["M_csm"] for x in by_c["H-rich"]], [x["M_csm"] for x in by_c["He-rich"]]).pvalue
-    p_flay = stats.mannwhitneyu([x["f_lay"] for x in by_c["H-rich"]], [x["f_lay"] for x in by_c["He-rich"]]).pvalue
-    p_eta = stats.mannwhitneyu([x["eta"] for x in by_c["H-rich"]], [x["eta"] for x in by_c["He-rich"]]).pvalue
-    p_hf_tlb = stats.mannwhitneyu([x["t_lb"] for x in by_c["H-rich"]], [x["t_lb"] for x in h_free]).pvalue
-    p_hf_vw = stats.mannwhitneyu([x["vw"] for x in by_c["H-rich"]], [x["vw"] for x in h_free]).pvalue
-    p_hf_flay = stats.mannwhitneyu([x["f_lay"] for x in by_c["H-rich"]], [x["f_lay"] for x in h_free]).pvalue
-    p_kw_tlb = stats.kruskal([x["t_lb"] for x in by_c["H-rich"]], [x["t_lb"] for x in by_c["He-rich"]], [x["t_lb"] for x in by_c["CO-rich"]]).pvalue
-    p_kw_vw = stats.kruskal([x["vw"] for x in by_c["H-rich"]], [x["vw"] for x in by_c["He-rich"]], [x["vw"] for x in by_c["CO-rich"]]).pvalue
-    p_kw_flay = stats.kruskal([x["f_lay"] for x in by_c["H-rich"]], [x["f_lay"] for x in by_c["He-rich"]], [x["f_lay"] for x in by_c["CO-rich"]]).pvalue
-    print(f"  MWU (H-rich N=9 vs He-rich N=12):  t_lb p={p_tlb:.3e}, v_w p={p_vw:.3e}, M_CSM p={p_mcsm:.3f}, f_late p={p_flay:.4f}, eta p={p_eta:.3e}")
-    print(f"  MWU (H-rich N=9 vs H-free  N=19):  t_lb p={p_hf_tlb:.3e}, v_w p={p_hf_vw:.3e}, f_late p={p_hf_flay:.4f}")
-    print(f"  KW  (H=9, He=12, CO=6):            t_lb p={p_kw_tlb:.3e}, v_w p={p_kw_vw:.3e}, f_late p={p_kw_flay:.4f}")
+    # 3B. Quantify selection confounding (t_on, R_in -> t_lb)
+    H, He, CO = by_c["H-rich"], by_c["He-rich"], by_c["CO-rich"]
+    p_ton_all = stats.mannwhitneyu([x["t_on"] for x in H], [x["t_on"] for x in He]).pvalue
+    p_rin_all = stats.mannwhitneyu([x["R_in"] for x in H], [x["R_in"] for x in He]).pvalue
+    p_reff_all = stats.mannwhitneyu([x["R_eff"] for x in H], [x["R_eff"] for x in He]).pvalue
+    p_tlb_all = stats.mannwhitneyu([x["t_lb"] for x in H], [x["t_lb"] for x in He]).pvalue
+    p_vw_all = stats.mannwhitneyu([x["vw"] for x in H], [x["vw"] for x in He]).pvalue
+    p_mcsm_all = stats.mannwhitneyu([x["M_csm"] for x in H], [x["M_csm"] for x in He]).pvalue
+    p_flay_all = stats.mannwhitneyu([x["f_lay"] for x in H], [x["f_lay"] for x in He]).pvalue
+    rho_ton_tlb, p_rho_ton_tlb = stats.spearmanr([x["t_on"] for x in out], [x["t_lb"] for x in out])
+    rho_rin_tlb, p_rho_rin_tlb = stats.spearmanr([x["R_in"] for x in out], [x["t_lb"] for x in out])
+    rho_ton_rin, p_rho_ton_rin = stats.spearmanr([x["t_on"] for x in out], [x["R_in"] for x in out])
+    print("  --- (B) Selection confounding diagnostics (NOT evidence of physical composition separation) ---")
+    print(f"  Full biased sample MWU H(9) vs He(12): t_on p={p_ton_all:.3e} (100.0 vs 2.0 d), R_in p={p_rin_all:.3e} (1.70e16 vs 4.05e14 cm), R_eff p={p_reff_all:.3e}")
+    print(f"  Full biased sample MWU H(9) vs He(12): t_lb p={p_tlb_all:.3e}, v_w p={p_vw_all:.3e}, M_CSM p={p_mcsm_all:.3f}, f_late p={p_flay_all:.4f}")
+    print(f"  28-event Spearman confounding: rho(t_on,t_lb)={rho_ton_tlb:.3f} (p={p_rho_ton_tlb:.3e}), "
+          f"rho(R_in,t_lb)={rho_rin_tlb:.3f} (p={p_rho_rin_tlb:.3e}), rho(t_on,R_in)={rho_ton_rin:.3f} (p={p_rho_ton_rin:.3e})")
 
-    # Sensitivity checks: folding PTF11qcj into CO-rich (N=7) or He-rich (N=13)
-    for alt in ("CO-rich", "He-rich"):
-        oa = evaluate_census(ptf_override=alt)
-        h_s = [x for x in oa if x["comp"] == "H-rich"]
-        he_s = [x for x in oa if x["comp"] == "He-rich"]
-        co_s = [x for x in oa if x["comp"] == "CO-rich"]
-        p_t_a = stats.mannwhitneyu([x["t_lb"] for x in h_s], [x["t_lb"] for x in he_s]).pvalue
-        p_v_a = stats.mannwhitneyu([x["vw"] for x in h_s], [x["vw"] for x in he_s]).pvalue
-        p_f_a = stats.mannwhitneyu([x["f_lay"] for x in h_s], [x["f_lay"] for x in he_s]).pvalue
-        p_kw_f_a = stats.kruskal([x["f_lay"] for x in h_s], [x["f_lay"] for x in he_s], [x["f_lay"] for x in co_s]).pvalue
-        tgt = co_s if alt == "CO-rich" else he_s
-        print(f"  Sensitivity (PTF11qcj -> {alt:7s}, N={len(tgt)}): med t_lb={np.median([x['t_lb'] for x in tgt]):.2f} yr, "
-              f"f_lay={np.median([x['f_lay']*100 for x in tgt]):.2f}% | MWU(H vs He): t_lb p={p_t_a:.3e}, v_w p={p_v_a:.3e}, f_late p={p_f_a:.4f} | KW f_late p={p_kw_f_a:.4f}")
+    # 3C. Strictly measured wind-speed subsample (17/28: H=3, He=8, CO=6)
+    Hm = [x for x in H if x["is_meas"]]
+    Hem = [x for x in He if x["is_meas"]]
+    COm = [x for x in CO if x["is_meas"]]
+    HFm = Hem + COm
+    p_m_ton = stats.mannwhitneyu([x["t_on"] for x in Hm], [x["t_on"] for x in Hem]).pvalue
+    p_m_rin = stats.mannwhitneyu([x["R_in"] for x in Hm], [x["R_in"] for x in Hem]).pvalue
+    p_m_vw = stats.mannwhitneyu([x["vw"] for x in Hm], [x["vw"] for x in Hem]).pvalue
+    p_m_tlb = stats.mannwhitneyu([x["t_lb"] for x in Hm], [x["t_lb"] for x in Hem]).pvalue
+    p_m_mcsm = stats.mannwhitneyu([x["M_csm"] for x in Hm], [x["M_csm"] for x in Hem]).pvalue
+    p_m_flay = stats.mannwhitneyu([x["f_lay"] for x in Hm], [x["f_lay"] for x in Hem]).pvalue
+    p_m_hf_flay = stats.mannwhitneyu([x["f_lay"] for x in Hm], [x["f_lay"] for x in HFm]).pvalue
+    # Also check Round-1 originally cited measured-only (excluding 2019uo & 2019wep recovered from companion papers)
+    out_prev = evaluate_census(use_prev_vw=True)
+    Hm_orig = [x for x in out_prev if x["comp"] == "H-rich" and x["is_meas"]]
+    Hem_orig = [x for x in out_prev if x["comp"] == "He-rich" and x["is_meas"] and x["sn"] not in ("SN 2019uo", "SN 2019wep")]
+    p_mo_ton = stats.mannwhitneyu([x["t_on"] for x in Hm_orig], [x["t_on"] for x in Hem_orig]).pvalue
+    p_mo_rin = stats.mannwhitneyu([x["R_in"] for x in Hm_orig], [x["R_in"] for x in Hem_orig]).pvalue
+    p_mo_vw = stats.mannwhitneyu([x["vw"] for x in Hm_orig], [x["vw"] for x in Hem_orig]).pvalue
+    p_mo_tlb = stats.mannwhitneyu([x["t_lb"] for x in Hm_orig], [x["t_lb"] for x in Hem_orig]).pvalue
+    p_mo_mcsm = stats.mannwhitneyu([x["M_csm"] for x in Hm_orig], [x["M_csm"] for x in Hem_orig]).pvalue
+    p_mo_flay = stats.mannwhitneyu([x["f_lay"] for x in Hm_orig], [x["f_lay"] for x in Hem_orig]).pvalue
+    print("  --- (C) Strictly measured wind-speed subsample (17/28: H=3, He=8, CO=6) ---")
+    print(f"  H-rich meas  (N={len(Hm)}): {[x['sn'] for x in Hm]} -> med t_on={np.median([x['t_on'] for x in Hm]):.1f} d, "
+          f"v_w={np.median([x['vw'] for x in Hm]):.0f} km/s, t_lb={np.median([x['t_lb'] for x in Hm]):.2f} yr, "
+          f"M_CSM={np.median([x['M_csm'] for x in Hm]):.3f}, f_lay={np.median([x['f_lay']*100 for x in Hm]):.2f}%")
+    print(f"  He-rich meas (N={len(Hem)}): {[x['sn'] for x in Hem]} -> med t_on={np.median([x['t_on'] for x in Hem]):.1f} d, "
+          f"v_w={np.median([x['vw'] for x in Hem]):.0f} km/s, t_lb={np.median([x['t_lb'] for x in Hem]):.2f} yr, "
+          f"M_CSM={np.median([x['M_csm'] for x in Hem]):.3f}, f_lay={np.median([x['f_lay']*100 for x in Hem]):.2f}%")
+    print(f"  Measured-only MWU H(3) vs He(8): t_on p={p_m_ton:.4f} (still biased!), R_in p={p_m_rin:.4f}, "
+          f"v_w p={p_m_vw:.4f}, t_lb p={p_m_tlb:.4f}, M_CSM p={p_m_mcsm:.4f}, f_late p={p_m_flay:.4f} (non-sig!)")
+    print(f"  Measured-only MWU H(3) vs all H-free(14): f_late p={p_m_hf_flay:.4f}")
+    print(f"  Orig-cited meas H(3) vs He(6): t_on p={p_mo_ton:.4f}, R_in p={p_mo_rin:.4f}, v_w p={p_mo_vw:.4f}, "
+          f"t_lb p={p_mo_tlb:.4f}, M_CSM p={p_mo_mcsm:.4f}, f_late p={p_mo_flay:.4f}")
 
+    # 3D. Matched-onset subsamples & strict P-Cygni/echo subsample
+    H_late = [x for x in H if x["t_on"] >= 40.0]
+    He_late = [x for x in He if x["t_on"] >= 40.0]
+    CO_late = [x for x in CO if x["t_on"] >= 40.0]
+    H_late_m = [x for x in H_late if x["is_meas"]]
+    He_late_m = [x for x in He_late if x["is_meas"]]
+    H_ov = [x for x in Hm if 10.0 <= x["t_on"] <= 35.0]
+    He_ov = [x for x in Hem if 10.0 <= x["t_on"] <= 35.0]
+    p_ov_ton = stats.mannwhitneyu([x["t_on"] for x in H_ov], [x["t_on"] for x in He_ov]).pvalue
+    p_ov_rin = stats.mannwhitneyu([x["R_in"] for x in H_ov], [x["R_in"] for x in He_ov]).pvalue
+    p_ov_vw = stats.mannwhitneyu([x["vw"] for x in H_ov], [x["vw"] for x in He_ov]).pvalue
+    p_ov_tlb = stats.mannwhitneyu([x["t_lb"] for x in H_ov], [x["t_lb"] for x in He_ov]).pvalue
+    p_ov_mcsm = stats.mannwhitneyu([x["M_csm"] for x in H_ov], [x["M_csm"] for x in He_ov]).pvalue
+    p_ov_flay = stats.mannwhitneyu([x["f_lay"] for x in H_ov], [x["f_lay"] for x in He_ov]).pvalue
+    H_pcyg = [x for x in H if x["is_pcyg_echo"]]
+    He_pcyg = [x for x in He if x["is_pcyg_echo"]]
+    CO_pcyg = [x for x in CO if x["is_pcyg_echo"]]
+    print("  --- (D) Matched-onset & strict P-Cygni/echo subsamples (all underpowered / untestable) ---")
+    print(f"  Late onset (t_on >= 40 d): H={len(H_late)} (med t_on={np.median([x['t_on'] for x in H_late]):.1f} d), "
+          f"He={len(He_late)} (SN 2021efd, t_on={He_late[0]['t_on']:.1f} d, fiducial t_lb={He_late[0]['t_lb']:.2f} yr at 100 km/s), CO={len(CO_late)} | measured-speed: H={len(H_late_m)} vs He={len(He_late_m)} (UNTESTABLE)")
+    print(f"  Onset overlap (10-35 d, measured): H={len(H_ov)} (med t_on={np.median([x['t_on'] for x in H_ov]):.1f} d) {[x['sn'] for x in H_ov]} vs "
+          f"He={len(He_ov)} (med t_on={np.median([x['t_on'] for x in He_ov]):.1f} d) {[x['sn'] for x in He_ov]} -> "
+          f"t_on p={p_ov_ton:.3f}, R_in p={p_ov_rin:.3f}, v_w p={p_ov_vw:.3f}, t_lb p={p_ov_tlb:.3f}, M_CSM p={p_ov_mcsm:.3f}, f_late p={p_ov_flay:.3f}")
+    print(f"  Strict unshocked P-Cygni/echo only: H={len(H_pcyg)} {[x['sn'] for x in H_pcyg]}, He={len(He_pcyg)} {[x['sn'] for x in He_pcyg]}, CO={len(CO_pcyg)} {[x['sn'] for x in CO_pcyg]} (UNTESTABLE H vs He)")
+
+    # 3E. Selection-robust per-event exclusions & velocity-free envelope budgets
     lin_allowed = [x["sn"] for x in out if not x["excl_lin"]]
-    print(f"  Optimistic linear wave-heating allowed (4/28): {lin_allowed}")
+    nl_v_sens = [x["sn"] for x in out if not x["excl_NL_all_v"]]
+    h_lt3 = sum(x["f_lay"] < 0.03 for x in H)
+    print("  --- (E) Selection-robust individual-event results ---")
+    print(f"  Wave NL excluded: {sum(x['excl_NL'] for x in out)}/28 (across full [v_lo,v_hi]: {sum(x['excl_NL_all_v'] for x in out)}/28; v-sensitive: {nl_v_sens})")
+    print(f"  Velocity-free Pincer-NL excluded: {sum(x['excl_pincer_NL'] for x in out)}/28 (H-rich: {sum(x['excl_pincer_NL'] for x in H)}/9)")
+    print(f"  Optimistic linear wave-heating excluded: {sum(x['excl_lin'] for x in out)}/28 | allowed ({len(lin_allowed)}/28): {lin_allowed}")
+    eta_v_sens = [x["sn"] for x in out if x["eta_lo_rhofix"] <= 1.0]
+    print(f"  Steady radiative wind excluded: {sum(x['eta'] > 1.0 for x in out)}/28 (eta>1 at audited v_w; {sum(x['eta_lo_rhofix'] > 1.0 for x in out)}/28 across full [v_lo,v_hi] at fixed Mdot/v_w, v-sensitive: {eta_v_sens}), {sum(x['eta'] > 10.0 for x in out)}/28 (eta>10)")
+    print(f"  Individual H-rich shell budgets (velocity-free): {h_lt3}/9 remove <3% of M_H,init (med 0.57%), 2/9 >=10% (SN 2014C 10.1%, SN 2001em 28.7%)")
 
-    assert len(by_c["H-rich"]) == 9 and len(by_c["He-rich"]) == 12 and len(by_c["CO-rich"]) == 6 and len(by_c["H-free_WR"]) == 1
-    assert sum(x["excl_NL"] for x in out) == 28
-    assert sum(x["excl_lin"] for x in out) == 24 and len(lin_allowed) == 4
-    assert sum(x["excl_pincer_NL"] for x in by_c["H-rich"]) == 9
-    assert sum(x["excl_pincer_NL"] for x in out) == 16
-    assert sum(x["eta"] > 1.0 for x in out) == 28
-    assert sum(x["eta"] > 10.0 for x in out) == 25
-    assert abs(np.median([x["t_lb"] for x in by_c["H-rich"]]) - 95.59) < 0.05
-    assert p_tlb < 2.5e-4 and p_vw < 3.0e-4 and abs(p_flay - 0.0360) < 0.001
-    assert p_hf_flay < 0.02 and p_kw_flay < 0.02
+    # Assertions
+    assert len(H) == 9 and len(He) == 12 and len(CO) == 6 and len(by_c["H-free_WR"]) == 1
+    assert sum(x["is_meas"] for x in out) == 17 and sum(not x["is_meas"] for x in out) == 11
+    assert len(Hm) == 3 and len(Hem) == 8 and len(COm) == 6
+    assert len(H_pcyg) == 1 and len(He_pcyg) == 4 and len(CO_pcyg) == 4
+    assert len(H_late) == 6 and len(He_late) == 1 and len(H_late_m) == 0 and len(He_late_m) == 0
+    assert len(H_ov) == 3 and len(He_ov) == 2 and p_ov_vw >= 0.20 and p_ov_tlb >= 0.20 and p_ov_flay >= 0.40
+    assert abs(rho_ton_tlb - 0.941) < 0.005 and abs(rho_rin_tlb - 0.926) < 0.005
+    assert p_m_flay > 0.35 and p_m_mcsm > 0.90 and p_m_ton < 0.05
+    assert p_mo_vw > 0.05 and p_mo_flay > 0.70
+    assert abs(He_late[0]["t_lb"] - 63.38) < 0.05
+    assert sum(x["excl_NL"] for x in out) == 28 and sum(x["excl_NL_all_v"] for x in out) == 27
+    assert sum(x["excl_lin"] for x in out) == 23 and len(lin_allowed) == 5
+    assert sum(x["excl_pincer_NL"] for x in H) == 9 and sum(x["excl_pincer_NL"] for x in out) == 16
+    assert sum(x["eta"] > 1.0 for x in out) == 28 and sum(x["eta"] > 10.0 for x in out) == 25 and sum(x["eta_lo_rhofix"] > 1.0 for x in out) == 26
+    assert h_lt3 == 7 and abs(np.median([x["f_lay"] * 100 for x in H]) - 0.57) < 0.02
+
 
 
 # =============================================================================
@@ -440,11 +537,14 @@ def verify_part4_and_5_pillar2():
     # 4D. H-free CSM rate ceilings & local volumetric Ic/(Ib+Ic)
     obs_rates = [r for r in rates if r["kind"].startswith("obs") and r["Z_bin"] == "local_all"]
     ic_ibc_vals = [float(r["Ic_over_Ibc"]) for r in obs_rates]
-    ul_wise = float(stats.beta.ppf(0.95, 1, 33))
-    ul_uv = float(stats.beta.ppf(0.95, 2, 33))
+    # Fremling+26 (2603.29043) 91-SESN sample: 30 IIb, 27 Ib, 27 Ic, 7 Ic-BL -> 34 Ic+Ic-BL
+    # WISE robust detections: 0/34 (wisetable.tex); HST UV secure detections: 2/34 (SN 2019tqb, SN 2020oi; 1/34 excl. host-contaminated M100 SN 2020oi)
+    ul_wise = float(stats.beta.ppf(0.95, 1, 35))       # Bayesian uniform 95% UL for 0/34
+    ul_uv_all = float(stats.beta.ppf(0.95, 3, 33))     # Bayesian uniform 95% UL for 2/34
+    ul_uv_clean = float(stats.beta.ppf(0.95, 2, 34))   # Bayesian uniform 95% UL for 1/34 (excl. SN 2020oi)
     print(f"  Local Ic/(Ib+Ic) across 4 surveys: mean={np.mean(ic_ibc_vals)*100:.1f}% (range {min(ic_ibc_vals)*100:.1f}-{max(ic_ibc_vals)*100:.1f}%)")
-    print(f"  H-free CSM ceilings: ATLAS100 (Ibn+Icn)/(Ib+Ic+Ibn+Icn)={8/157*100:.1f}%, Fremling+26 Ic WISE(0/32) 95% UL={ul_wise*100:.1f}%, UV(1/33) 95% UL={ul_uv*100:.1f}%")
-    assert abs(np.mean(ic_ibc_vals) - 0.439) < 0.005 and abs(ul_wise - 0.0868) < 0.001
+    print(f"  H-free CSM ceilings: ATLAS100 (Ibn+Icn)/(Ib+Ic+Ibn+Icn)={8/157*100:.1f}%, Fremling+26 Ic+Ic-BL WISE(0/34) 95% UL={ul_wise*100:.1f}%, UV(2/34) 95% UL={ul_uv_all*100:.1f}% (1/34 excl. SN 2020oi: {ul_uv_clean*100:.1f}%)")
+    assert abs(np.mean(ic_ibc_vals) - 0.439) < 0.005 and abs(ul_wise - 0.0820) < 0.001 and abs(ul_uv_all - 0.1692) < 0.001 and abs(ul_uv_clean - 0.1285) < 0.001
 
     # 5. Unified Apples-to-Apples Joint Population Inversion across beta in {0.0, 0.5, 0.75, 1.0, 1.5}
     print("\n[5] Unified Joint Population Inversion (All 6 Hypotheses at Matched Selection Exponents)")
@@ -637,7 +737,8 @@ def verify_part4_and_5_pillar2():
             r = eval_hyp(pn, wrn, pn["p_BC"], np.full_like(z0, 0.35), mode="beta", beta=bv)
             print(f"      beta={bv:4.2f}: med(Ic/Ib)={r[1]:.2f}/{r[2]:.2f} | p_IcA={r[3]:.3f} | p_IcH={r[4]:.3f} | p_IbA={r[5]:.3f} | p_Barb40={r[6]:.3f} | p_Targ21={r[7]:.3f}")
 
-    # Verify exact IMF x period sensitivity on nominal WR + Case BC/BB
+    # Verify IMF x period sensitivity on nominal WR + Case BC/BB and H4b 4-way Type Ic channel decomposition
+    bc_ic_shares = []
     for a, pd, exp_wr, exp_bc, exp_des in [
         (-2.00, "flat", 0.083, 0.077, 0.554),
         (-2.00, "sana", 0.083, 0.104, 0.554),
@@ -652,8 +753,19 @@ def verify_part4_and_5_pillar2():
         fwr = float(np.sum(ps["w"] * isw) / tot)
         fbc = float(np.sum(ps["w"] * (~isw) * ps["p_BC"]) / tot)
         fdes = float(np.sum(ps["w"] * (~isw) * (1.0 - ps["p_BC"]) * (ps["M_He_i"] >= 4.0)) / tot)
+        flo = float(np.sum(ps["w"] * (~isw) * (1.0 - ps["p_BC"]) * (ps["M_He_i"] < 4.0)) / tot)
+        fhd_des = 0.35 * fdes
+        fhd_lo = 0.35 * flo
+        fic = fwr + fbc + fhd_des + fhd_lo
+        bc_ic_shares.append(fbc / fic)
         assert abs(fwr - exp_wr) < 0.002 and abs(fbc - exp_bc) < 0.002 and abs(fdes - exp_des) < 0.002
-    print("\n  [OK] IMF (-2.0..-2.7) x Period (flat/Sana) verified: WR=5.2-8.3%, Case BC/BB=7.7-13.1%, Desert=50.6-55.4%.")
+        if a == -2.35 and pd == "flat":
+            assert abs(fwr / fic - 0.1465) < 0.002 and abs(fbc / fic - 0.1935) < 0.002
+            assert abs(fhd_des / fic - 0.4142) < 0.002 and abs(fhd_lo / fic - 0.2458) < 0.002
+            print(f"\n  H4b fiducial Type Ic 4-way split (44.9% of H-free SESNe): WR={fwr/fic*100:.1f}% ({fwr*100:.1f}%), "
+                  f"Case BC/BB={fbc/fic*100:.1f}% ({fbc*100:.1f}%), Hidden/early non-WR/non-BC={(fhd_des+fhd_lo)/fic*100:.1f}% ({(fhd_des+fhd_lo)*100:.1f}%) "
+                  f"[desert >=4 Msun: {fhd_des/fic*100:.1f}% ({fhd_des*100:.1f}%) + low-mass <4 Msun: {fhd_lo/fic*100:.1f}% ({fhd_lo*100:.1f}%)]")
+    print(f"  [OK] IMF (-2.0..-2.7) x Period (flat/Sana) verified: WR=5.2-8.3%, Case BC/BB=7.7-13.1% ({min(bc_ic_shares)*100:.1f}-{max(bc_ic_shares)*100:.1f}% of H4b Ic), Desert=50.6-55.4%.")
 
 
 if __name__ == "__main__":

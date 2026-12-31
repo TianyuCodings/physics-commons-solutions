@@ -1,154 +1,126 @@
-================================================================================================
-PART 1: DIRECT 10-KYR AUDIT OF MEHTA, REGAN & PROLE (2026) RAW COSMOLOGICAL CATALOGS
-================================================================================================
+==================================================================================================
+PART 1: MEHTA, REGAN & PROLE (2026) AUDIT, NON-IDENTIFIABILITY ANALYSIS & ADIOS BOUNDS
+==================================================================================================
 
---- 1A. Unpublished z=21.2 Super-Eddington Demographics vs Reference Efficiency eps_0 ---
-  [L15_BHFB] N_BH=812, active=135 | SE-step gas: T_med=159.5 K, V_med=5.74 km/s, M_med=5.87, f_atomic(3.5-10kK)=0.00%, f_hot(>10kK)=0.00%
-    -> Top grower BH 393972273 (66.8->13993.8 Msun): SE-step T_med=181.6 K, V_med=7.99 km/s
-    -> Top grower BH 376381866 (43.3->2628.5 Msun): SE-step T_med=206.3 K, V_med=7.94 km/s
+--- 1A. Inversion-Free z=21.2 Raw Super-Eddington Demographics & 10-pc Gas Phase ---
+  [L15_BHFB] N_BH=812, active=135 | 10-pc SE-step gas: T_10pc_med=159.5 K, V_10pc_med=5.74 km/s, M_10pc_med=5.87, f_atomic_10pc(3.5-10kK)=0.00%, f_hot(>10kK)=0.00%
+    -> Top grower BH 393972273 (66.8->13993.8 Msun): 10-pc SE-step T_med=181.6 K, V_med=7.99 km/s
+    -> Top grower BH 376381866 (43.3->2628.5 Msun): 10-pc SE-step T_med=206.3 K, V_med=7.94 km/s
     eps0=0.057: f_SE= 9.73% ( 79; DC= 79, SN=0) | t_SE med/p90=0.295/1.565 Myr | duty_pop=4.36e-04 (cond_med=1.46e-02) | f_SE_mass=99.18%
     eps0=0.100: f_SE=10.10% ( 82; DC= 82, SN=0) | t_SE med/p90=0.396/1.896 Myr | duty_pop=6.00e-04 (cond_med=1.98e-02) | f_SE_mass=99.48%
-    -> R0 round-trip: max_rel_err=1.78e-08 (doublers: 1.78e-08) | dbl=6 (0.74%), >=1e3=2, >=1e4=1, M_max=13993.8 Msun, dM_tot=17345.0 Msun
+    -> Raw mass growth: dbl=6 (0.74%), >=1e3=2, >=1e4=1, M_max=13993.8 Msun, dM_tot=17345.0 Msun
     -> Seed-mass bins (eps0=0.10): [0-20): 0/519 (0.0%, dbl=0) | [20-40): 0/0 (0.0%, dbl=0) | [40-100): 70/240 (29.2%, dbl=6) | [100-140): 11/50 (22.0%, dbl=0) | [260-400): 1/3 (33.3%, dbl=0)
+    -> Observed raw burst timings [Myr] (top growers): 393972273: t_SE=0.38, t_2x=1.20, t_1e3=7.85; 376381866: t_SE=0.08, t_2x=0.73, t_1e3=0.78; 383984623: t_SE=0.04, t_2x=0.79; 366090605: t_SE=0.00, t_2x=6.14; 260668601: t_SE=2.25, t_2x=12.13; 297125633: t_SE=0.00, t_2x=14.99
     eps0=0.321: f_SE=12.44% (101; DC=101, SN=0) | t_SE med/p90=0.487/2.634 Myr | duty_pop=9.27e-04 (cond_med=1.93e-02) | f_SE_mass=99.83%
     eps0=0.420: f_SE=12.68% (103; DC=103, SN=0) | t_SE med/p90=0.507/2.951 Myr | duty_pop=9.99e-04 (cond_med=2.01e-02) | f_SE_mass=99.88%
-  [L15] N_BH=1453, active=182 | SE-step gas: T_med=160.6 K, V_med=6.08 km/s, M_med=5.84, f_atomic(3.5-10kK)=1.62%, f_hot(>10kK)=0.00%
-    -> Warm SE BH 567958842: 137/8438 steps (1.62%), T_med=9895.7 K, Z_abs=8.02e-05
+  [L15] N_BH=1453, active=182 | 10-pc SE-step gas: T_10pc_med=160.6 K, V_10pc_med=6.08 km/s, M_10pc_med=5.84, f_atomic_10pc(3.5-10kK)=1.62%, f_hot(>10kK)=0.00%
+    -> Warm 10-pc SE BH 567958842: 137/8438 steps (1.62%), T_10pc_med=9895.7 K, Z_abs=8.02e-05
     eps0=0.057: f_SE= 7.09% (103; DC=102, SN=1) | t_SE med/p90=0.427/1.589 Myr | duty_pop=3.61e-04 (cond_med=1.42e-02) | f_SE_mass=99.40%
     eps0=0.100: f_SE= 7.50% (109; DC=108, SN=1) | t_SE med/p90=0.457/1.761 Myr | duty_pop=4.32e-04 (cond_med=1.53e-02) | f_SE_mass=99.57%
-    -> R0 round-trip: max_rel_err=6.76e-02 (doublers: 9.02e-09) | dbl=25 (1.72%), >=1e3=13, >=1e4=5, M_max=17553.9 Msun, dM_tot=109769.4 Msun
+    -> Raw mass growth: dbl=25 (1.72%), >=1e3=13, >=1e4=5, M_max=17553.9 Msun, dM_tot=109765.4 Msun
     -> Seed-mass bins (eps0=0.10): [0-20): 1/974 (0.1%, dbl=0) | [20-40): 0/0 (0.0%, dbl=0) | [40-100): 81/400 (20.2%, dbl=21) | [100-140): 26/73 (35.6%, dbl=4) | [260-400): 1/6 (16.7%, dbl=0)
-    eps0=0.321: f_SE= 8.47% (123; DC=122, SN=1) | t_SE med/p90=0.539/2.010 Myr | duty_pop=5.72e-04 (cond_med=1.76e-02) | f_SE_mass=99.78%
-    eps0=0.420: f_SE= 8.53% (124; DC=122, SN=2) | t_SE med/p90=0.585/2.093 Myr | duty_pop=6.09e-04 (cond_med=1.97e-02) | f_SE_mass=99.82%
+    -> Observed raw burst timings [Myr] (top growers): 582687875: t_SE=3.99, t_2x=4.11, t_1e3=4.20; 513977962: t_SE=0.00, t_2x=0.07, t_1e3=0.16; 617157526: t_SE=2.44, t_2x=2.79, t_1e3=3.07; 566463408: t_SE=0.01, t_2x=0.49, t_1e3=0.59; 559567244: t_SE=2.89, t_2x=6.07, t_1e3=6.41; 281388095: t_SE=2.82, t_2x=5.71, t_1e3=5.84
+    eps0=0.321: f_SE= 8.47% (123; DC=122, SN=1) | t_SE med/p90=0.539/2.010 Myr | duty_pop=5.72e-04 (cond_med=1.76e-02) | f_SE_mass=99.79%
+    eps0=0.420: f_SE= 8.53% (124; DC=122, SN=2) | t_SE med/p90=0.585/2.093 Myr | duty_pop=6.09e-04 (cond_med=1.97e-02) | f_SE_mass=99.83%
+  Inversion-free Jeans-density cooling check (Mehta+2026 Eq. 1, dx=0.1 pc, J=0.25, T_heat=10^7.5 K; X=0.76, Y=0.24):
+    T=160.0 K: n_H,J=1.52e+05 cm^-3 (n_tot,0=1.64e+05) | t_cool=193.3 yr, t_sc(dx)=113.7 yr, t_cool/t_sc(dx)=1.70 [across R_acc=5*dx: 0.34] (< 10)
+    T=200.0 K: n_H,J=1.90e+05 cm^-3 (n_tot,0=2.05e+05) | t_cool=154.6 yr, t_sc(dx)=113.7 yr, t_cool/t_sc(dx)=1.36 [across R_acc=5*dx: 0.27] (< 10)
 
---- 1B. ADIOS Blow-Up Collapse Identity x_p/x_0 = (1-p)*f_0^(-p), p-Sweep & Counterfactual ---
-  Algebraic identity check at f_0=   100 (err < 1e-14): p=0.1:0.5679, p=0.2:0.3185, p=0.5:0.0500
-  Algebraic identity check at f_0=  1000 (err < 1e-14): p=0.1:0.4511, p=0.2:0.2010, p=0.5:0.0158
-  Algebraic identity check at f_0=  4000 (err < 1e-14): p=0.1:0.3927, p=0.2:0.1523, p=0.5:0.0079
-  [L15_BHFB] ADIOS p-sweep (ZERO photoionization/winds, eps0=0.10):
-    p=0.00: f_SE=10.10% ( 82) | dbl= 6 | >=1e3= 2 | >=1e4=1 | M_max= 13993.8 | dM_tot= 17345.0 Msun
-    p=0.10: f_SE=10.10% ( 82) | dbl= 2 | >=1e3= 0 | >=1e4=0 | M_max=   296.0 | dM_tot=   660.6 Msun
-    p=0.20: f_SE=10.10% ( 82) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   294.7 | dM_tot=   453.5 Msun
-    p=0.30: f_SE=10.10% ( 82) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   293.7 | dM_tot=   348.6 Msun
-    p=0.50: f_SE=10.10% ( 82) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   292.2 | dM_tot=   236.1 Msun
-    p=0.70: f_SE= 9.98% ( 81) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=   177.1 Msun
-    p=1.00: f_SE= 0.00% (  0) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=   129.0 Msun
-  [L15] ADIOS p-sweep (ZERO photoionization/winds, eps0=0.10):
-    p=0.00: f_SE= 7.50% (109) | dbl=25 | >=1e3=13 | >=1e4=5 | M_max= 17553.9 | dM_tot=109769.4 Msun
-    p=0.10: f_SE= 7.50% (109) | dbl=16 | >=1e3= 0 | >=1e4=0 | M_max=   312.0 | dM_tot=  2770.2 Msun
-    p=0.20: f_SE= 7.50% (109) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=  1457.1 Msun
-    p=0.30: f_SE= 7.50% (109) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=   931.9 Msun
-    p=0.50: f_SE= 7.36% (107) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=   480.0 Msun
-    p=0.70: f_SE= 7.36% (107) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=   295.4 Msun
-    p=1.00: f_SE= 0.00% (  0) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=   179.0 Msun
-  Sustained-peak p=0.5 counterfactual (t_div(p=0.5) vs active cold time & pre-hot span):
-    [L15_BHFB] 6 doublers: act_cold blow-up <= t_cold: A_pk=4/6, A_p90=0/6 | pre-hot span: A_pk=5/6, A_p90=0/6 | >=1e4 BHs failing even at A_pk: 0/1
-    [L15] 25 doublers: act_cold blow-up <= t_cold: A_pk=1/25, A_p90=0/25 | pre-hot span: A_pk=18/25, A_p90=15/25 | >=1e4 BHs failing even at A_pk: 3/5
-
---- 1C-i. Causal-Hold Moving-BH RHD Feedback Ladder (R0-R6) & 6-Axis Sensitivity Matrix ---
-  [L15_BHFB] (eps0=0.10):
-    R0_raw_p0                : f_SE=10.10% ( 82) | dbl= 6 | >=1e3= 2 | >=1e4=1 | M_max= 13993.8 | dM_tot= 17345.0 Msun
-    R1_ADIOS_p0.5            : f_SE=10.10% ( 82) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   292.2 | dM_tot=   236.1 Msun
-    R2a_photo_moving_p0      : f_SE= 0.00% (  0) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=     0.5 Msun
-    R2b_photo_moving_p0.5    : f_SE= 0.00% (  0) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=     0.5 Msun
-    R2c1_Inayoshi16_nM1e9    : f_SE= 0.25% (  2) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=     2.6 Msun
-    R2c2_static_nM5e9        : f_SE= 0.00% (  0) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=     0.5 Msun
-    R2d_photo_static_cold    : f_SE= 0.49% (  4) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=     4.7 Msun
-    R2e_naive_no_jump_p0.5   : f_SE= 0.37% (  3) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=     4.4 Msun
-    R3_photo_shellkick_p0.5  : f_SE= 0.00% (  0) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=     0.5 Msun
-    R4_dust_Zcrit_p0.5       : f_SE= 9.73% ( 79) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   292.2 | dM_tot=   228.2 Msun
-    R5_photo_LyA_p0.5        : f_SE= 0.00% (  0) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=     0.5 Msun
-    S1_TII_10kK_p0.5         : f_SE= 0.37% (  3) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=    10.8 Msun
-    S2_Tfloor_300K_p0.5      : f_SE= 0.00% (  0) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=     0.5 Msun
-    S3_Tfloor_1000K_p0.5     : f_SE= 0.00% (  0) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=     0.6 Msun
-    S4_vort5x_p0.5           : f_SE= 0.25% (  2) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=     3.7 Msun
-    S5a_shadow30_p0          : f_SE= 9.11% ( 74) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=   215.7 Msun
-    S5b_shadow30_p0.5        : f_SE= 9.11% ( 74) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=   105.0 Msun
-    R6a_HII_delay_2Myr_p0    : f_SE= 5.54% ( 45) | dbl= 2 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=   445.3 Msun
-    R6b_HII_delay_5Myr_p0    : f_SE= 2.71% ( 22) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=   242.7 Msun
-    R6c_HII_delay_10Myr_p0   : f_SE= 0.74% (  6) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=    48.3 Msun
-  [L15] (eps0=0.10):
-    R0_raw_p0                : f_SE= 7.50% (109) | dbl=25 | >=1e3=13 | >=1e4=5 | M_max= 17553.9 | dM_tot=109769.4 Msun
-    R1_ADIOS_p0.5            : f_SE= 7.36% (107) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=   480.0 Msun
-    R2a_photo_moving_p0      : f_SE= 0.07% (  1) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=    28.9 Msun
-    R2b_photo_moving_p0.5    : f_SE= 0.07% (  1) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=    23.3 Msun
-    R2c1_Inayoshi16_nM1e9    : f_SE= 0.21% (  3) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=    27.9 Msun
-    R2c2_static_nM5e9        : f_SE= 0.07% (  1) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=    24.8 Msun
-    R2d_photo_static_cold    : f_SE= 0.28% (  4) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=    31.9 Msun
-    R2e_naive_no_jump_p0.5   : f_SE= 0.76% ( 11) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=    38.5 Msun
-    R3_photo_shellkick_p0.5  : f_SE= 0.07% (  1) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=    23.8 Msun
-    R4_dust_Zcrit_p0.5       : f_SE= 7.23% (105) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=   456.9 Msun
-    R5_photo_LyA_p0.5        : f_SE= 0.00% (  0) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=    23.1 Msun
-    S1_TII_10kK_p0.5         : f_SE= 0.21% (  3) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=    46.8 Msun
-    S2_Tfloor_300K_p0.5      : f_SE= 0.07% (  1) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=    23.3 Msun
-    S3_Tfloor_1000K_p0.5     : f_SE= 0.07% (  1) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=    23.6 Msun
-    S4_vort5x_p0.5           : f_SE= 0.21% (  3) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=    29.6 Msun
-    S5a_shadow30_p0          : f_SE= 6.19% ( 90) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=   849.8 Msun
-    S5b_shadow30_p0.5        : f_SE= 5.99% ( 87) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=   245.7 Msun
-    R6a_HII_delay_2Myr_p0    : f_SE= 3.79% ( 55) | dbl= 8 | >=1e3= 4 | >=1e4=3 | M_max= 17553.9 | dM_tot= 48677.3 Msun
-    R6b_HII_delay_5Myr_p0    : f_SE= 0.89% ( 13) | dbl= 2 | >=1e3= 0 | >=1e4=0 | M_max=   877.2 | dM_tot=  1162.3 Msun
-    R6c_HII_delay_10Myr_p0   : f_SE= 0.00% (  0) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=    21.4 Msun
-
---- 1C-ii. Progenitor HII Evacuation Delay Threshold Audit (p=0, no BH photoionization) ---
-  [L15_BHFB] delay scan (t_delay in Myr):
-    t_delay= 0.0 Myr: f_SE=10.10% ( 82) | dbl= 6 | >=1e3= 2 | >=1e4=1 | M_max= 13993.8 | dM_tot=  17345.0 Msun
-    t_delay= 1.0 Myr: f_SE= 8.13% ( 66) | dbl= 4 | >=1e3= 1 | >=1e4=0 | M_max=  1947.4 | dM_tot=   2455.2 Msun
-    t_delay= 1.1 Myr: f_SE= 8.00% ( 65) | dbl= 3 | >=1e3= 1 | >=1e4=0 | M_max=  1535.0 | dM_tot=   2032.4 Msun
-    t_delay= 1.2 Myr: f_SE= 7.51% ( 61) | dbl= 2 | >=1e3= 0 | >=1e4=0 | M_max=   293.5 | dM_tot=    596.3 Msun
-    t_delay= 2.0 Myr: f_SE= 5.54% ( 45) | dbl= 2 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=    445.3 Msun
-    t_delay= 3.0 Myr: f_SE= 4.06% ( 33) | dbl= 1 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=    308.8 Msun
-    t_delay= 3.5 Myr: f_SE= 3.69% ( 30) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=    285.1 Msun
-    t_delay= 4.0 Myr: f_SE= 3.20% ( 26) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=    267.9 Msun
-    t_delay= 4.2 Myr: f_SE= 3.08% ( 25) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=    259.6 Msun
-    t_delay= 4.3 Myr: f_SE= 3.08% ( 25) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=    257.9 Msun
-    t_delay= 5.0 Myr: f_SE= 2.71% ( 22) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=    242.7 Msun
-    t_delay= 7.0 Myr: f_SE= 1.48% ( 12) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=    110.7 Msun
-    t_delay= 8.0 Myr: f_SE= 0.86% (  7) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=     55.8 Msun
-    t_delay=10.0 Myr: f_SE= 0.74% (  6) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=     48.3 Msun
-  [L15] delay scan (t_delay in Myr):
-    t_delay= 0.0 Myr: f_SE= 7.50% (109) | dbl=25 | >=1e3=13 | >=1e4=5 | M_max= 17553.9 | dM_tot= 109769.4 Msun
-    t_delay= 1.0 Myr: f_SE= 5.92% ( 86) | dbl=14 | >=1e3= 5 | >=1e4=3 | M_max= 17553.9 | dM_tot=  56510.9 Msun
-    t_delay= 1.1 Myr: f_SE= 5.92% ( 86) | dbl=14 | >=1e3= 5 | >=1e4=3 | M_max= 17553.9 | dM_tot=  55801.9 Msun
-    t_delay= 1.2 Myr: f_SE= 5.78% ( 84) | dbl=13 | >=1e3= 5 | >=1e4=3 | M_max= 17553.9 | dM_tot=  55434.3 Msun
-    t_delay= 2.0 Myr: f_SE= 3.79% ( 55) | dbl= 8 | >=1e3= 4 | >=1e4=3 | M_max= 17553.9 | dM_tot=  48677.3 Msun
-      -> Surviving >=1e3 Msun BHs in L15 R6a (2 Myr): 582687875 (43.3->17553.9), 617157526 (81.2->13343.2), 559567244 (54.4->10370.3), 281388095 (108.0->6350.5)
-    t_delay= 3.0 Myr: f_SE= 1.86% ( 27) | dbl= 4 | >=1e3= 3 | >=1e4=1 | M_max= 17553.9 | dM_tot=  24839.0 Msun
-    t_delay= 3.5 Myr: f_SE= 1.38% ( 20) | dbl= 4 | >=1e3= 3 | >=1e4=1 | M_max= 17553.6 | dM_tot=  21130.8 Msun
-    t_delay= 4.0 Myr: f_SE= 1.17% ( 17) | dbl= 4 | >=1e3= 2 | >=1e4=1 | M_max= 13382.5 | dM_tot=  15232.6 Msun
-    t_delay= 4.2 Myr: f_SE= 1.17% ( 17) | dbl= 3 | >=1e3= 1 | >=1e4=0 | M_max=  1037.1 | dM_tot=   1610.9 Msun
-    t_delay= 4.3 Myr: f_SE= 1.10% ( 16) | dbl= 3 | >=1e3= 0 | >=1e4=0 | M_max=   977.4 | dM_tot=   1510.2 Msun
-    t_delay= 5.0 Myr: f_SE= 0.89% ( 13) | dbl= 2 | >=1e3= 0 | >=1e4=0 | M_max=   877.2 | dM_tot=   1162.3 Msun
-    t_delay= 7.0 Myr: f_SE= 0.21% (  3) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=     44.0 Msun
-    t_delay= 8.0 Myr: f_SE= 0.00% (  0) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=     21.5 Msun
-    t_delay=10.0 Myr: f_SE= 0.00% (  0) | dbl= 0 | >=1e3= 0 | >=1e4=0 | M_max=   291.6 | dM_tot=     21.4 Msun
-
---- 1C-iii. Anisotropic Equatorial Shadowing Scan f_sh in [0.00, 1.00] (use_photo=True) ---
+--- 1B-i. Axis 1a: Vorticity Non-Identifiability (Mehta+2026 Eqs. 11-14 vs KMK2006) ---
+  At median 10-pc Mach=5.87: Mehta printed min phi_vort(w*=0) = 17.60 (sqrt(1+M^2)/0.34 = 17.51)
+  [Reviewer check reproduction: legacy M^2 inversion with constant vort_boost, p=0, isotropic photo]:
+    L15_BHFB vort_boost= 1.0 (p=0): f_SE= 0.00% ( 0) | dbl= 0 | >=1e3= 0 | M_max=   291.6 | nH_med=2.55e+04
+    L15_BHFB vort_boost= 5.0 (p=0): f_SE= 0.25% ( 2) | dbl= 2 | >=1e3= 0 | M_max=   291.6 | nH_med=1.27e+05
+    L15_BHFB vort_boost=17.0 (p=0): f_SE= 0.49% ( 4) | dbl= 3 | >=1e3= 0 | M_max=   619.2 | nH_med=4.33e+05
+    L15_BHFB vort_boost=50.0 (p=0): f_SE= 0.74% ( 6) | dbl= 3 | >=1e3= 1 | M_max=  1140.6 | nH_med=1.27e+06
+    L15      vort_boost= 1.0 (p=0): f_SE= 0.07% ( 1) | dbl= 0 | >=1e3= 0 | M_max=   291.6 | nH_med=4.75e+04
+    L15      vort_boost= 5.0 (p=0): f_SE= 0.21% ( 3) | dbl= 1 | >=1e3= 1 | M_max=  2200.2 | nH_med=2.38e+05
+    L15      vort_boost=17.0 (p=0): f_SE= 0.48% ( 7) | dbl= 3 | >=1e3= 1 | M_max=  4803.1 | nH_med=8.08e+05
+    L15      vort_boost=50.0 (p=0): f_SE= 1.79% (26) | dbl=12 | >=1e3= 3 | M_max= 15691.0 | nH_med=2.38e+06
+  [Exact mass-dependent vorticity inversion: Mehta printed Eqs.(7,11-14) vs KMK2006 r_B (10-pc T,V)]:
   [L15_BHFB]:
-    f_sh=0.00: [p=0] f_SE= 0.00% (  0), dbl= 0, >=1e3= 0, dM=     0.5 | [p=0.5] f_SE= 0.00% (  0), dbl= 0, dM=   0.5 Msun
-    f_sh=0.05: [p=0] f_SE= 3.45% ( 28), dbl= 0, >=1e3= 0, dM=    31.8 | [p=0.5] f_SE= 3.20% ( 26), dbl= 0, dM=  24.6 Msun
-    f_sh=0.10: [p=0] f_SE= 6.53% ( 53), dbl= 0, >=1e3= 0, dM=    65.0 | [p=0.5] f_SE= 5.79% ( 47), dbl= 0, dM=  44.8 Msun
-    f_sh=0.20: [p=0] f_SE= 8.87% ( 72), dbl= 0, >=1e3= 0, dM=   136.3 | [p=0.5] f_SE= 8.74% ( 71), dbl= 0, dM=  77.8 Msun
-    f_sh=0.30: [p=0] f_SE= 9.11% ( 74), dbl= 0, >=1e3= 0, dM=   215.7 | [p=0.5] f_SE= 9.11% ( 74), dbl= 0, dM= 105.0 Msun
-    f_sh=0.40: [p=0] f_SE= 9.36% ( 76), dbl= 0, >=1e3= 0, dM=   306.1 | [p=0.5] f_SE= 9.36% ( 76), dbl= 0, dM= 128.6 Msun
-    f_sh=0.50: [p=0] f_SE= 9.48% ( 77), dbl= 0, >=1e3= 0, dM=   412.3 | [p=0.5] f_SE= 9.48% ( 77), dbl= 0, dM= 149.8 Msun
-    f_sh=0.70: [p=0] f_SE= 9.73% ( 79), dbl= 3, >=1e3= 0, dM=   717.2 | [p=0.5] f_SE= 9.73% ( 79), dbl= 0, dM= 187.4 Msun
-    f_sh=0.90: [p=0] f_SE=10.10% ( 82), dbl= 5, >=1e3= 0, dM=  1817.4 | [p=0.5] f_SE= 9.98% ( 81), dbl= 0, dM= 220.7 Msun
-    f_sh=1.00: [p=0] f_SE=10.10% ( 82), dbl= 6, >=1e3= 2, dM= 17345.0 | [p=0.5] f_SE=10.10% ( 82), dbl= 0, dM= 236.1 Msun
+    Mehta printed (w*=0, min phi)   | phi_med= 17.6 nH_med=4.41e+05 | [p=0] fSE= 0.49%( 4) dbl= 3 >=1e3= 1 Mmax= 1089.3 | [p=0.5] fSE= 0.49%( 4) dbl= 0
+    Mehta printed (w*_a=1)          | phi_med= 35.2 nH_med=8.80e+05 | [p=0] fSE= 0.74%( 6) dbl= 3 >=1e3= 2 Mmax= 4236.1 | [p=0.5] fSE= 0.74%( 6) dbl= 0
+    Mehta printed (w*_a=5)          | phi_med= 92.4 nH_med=2.31e+06 | [p=0] fSE= 2.34%(19) dbl= 3 >=1e3= 2 Mmax= 9404.2 | [p=0.5] fSE= 2.34%(19) dbl= 0
+    Mehta printed (w*_a=20)         | phi_med=278.1 nH_med=6.96e+06 | [p=0] fSE= 4.56%(37) dbl= 3 >=1e3= 2 Mmax=11109.1 | [p=0.5] fSE= 4.56%(37) dbl= 0
+    Mehta printed (w*=0) + LyA      | phi_med= 17.6 nH_med=4.41e+05 | [p=0] fSE= 0.25%( 2) dbl= 1 >=1e3= 0 Mmax=  291.6 | [p=0.5] fSE= 0.25%( 2) dbl= 0
+    Mehta printed (w*_a=20) + LyA   | phi_med=278.1 nH_med=6.96e+06 | [p=0] fSE= 0.86%( 7) dbl= 3 >=1e3= 2 Mmax= 9744.3 | [p=0.5] fSE= 0.86%( 7) dbl= 0
+    KMK2006 r_B (w*=0)              | phi_med=  1.0 nH_med=2.54e+04 | [p=0] fSE= 0.00%( 0) dbl= 0 >=1e3= 0 Mmax=  291.6 | [p=0.5] fSE= 0.00%( 0) dbl= 0
+    KMK2006 r_B (w*_a=10)           | phi_med=  1.0 nH_med=2.57e+04 | [p=0] fSE= 0.00%( 0) dbl= 0 >=1e3= 0 Mmax=  291.6 | [p=0.5] fSE= 0.00%( 0) dbl= 0
+    KMK2006 r_B (w*_a=100)          | phi_med=  1.3 nH_med=3.82e+04 | [p=0] fSE= 0.00%( 0) dbl= 0 >=1e3= 0 Mmax=  291.6 | [p=0.5] fSE= 0.00%( 0) dbl= 0
   [L15]:
-    f_sh=0.00: [p=0] f_SE= 0.07% (  1), dbl= 0, >=1e3= 0, dM=    28.9 | [p=0.5] f_SE= 0.07% (  1), dbl= 0, dM=  23.3 Msun
-    f_sh=0.05: [p=0] f_SE= 4.13% ( 60), dbl= 0, >=1e3= 0, dM=   138.7 | [p=0.5] f_SE= 3.92% ( 57), dbl= 0, dM=  91.3 Msun
-    f_sh=0.10: [p=0] f_SE= 4.89% ( 71), dbl= 0, >=1e3= 0, dM=   258.6 | [p=0.5] f_SE= 4.82% ( 70), dbl= 0, dM= 133.7 Msun
-    f_sh=0.20: [p=0] f_SE= 5.78% ( 84), dbl= 0, >=1e3= 0, dM=   528.3 | [p=0.5] f_SE= 5.64% ( 82), dbl= 0, dM= 196.3 Msun
-    f_sh=0.30: [p=0] f_SE= 6.19% ( 90), dbl= 0, >=1e3= 0, dM=   849.8 | [p=0.5] f_SE= 5.99% ( 87), dbl= 0, dM= 245.7 Msun
-    f_sh=0.40: [p=0] f_SE= 6.68% ( 97), dbl= 0, >=1e3= 0, dM=  1244.4 | [p=0.5] f_SE= 6.47% ( 94), dbl= 0, dM= 288.1 Msun
-    f_sh=0.50: [p=0] f_SE= 6.88% (100), dbl= 2, >=1e3= 0, dM=  1801.8 | [p=0.5] f_SE= 6.81% ( 99), dbl= 0, dM= 326.1 Msun
-    f_sh=0.70: [p=0] f_SE= 7.36% (107), dbl=15, >=1e3= 0, dM=  3598.7 | [p=0.5] f_SE= 7.36% (107), dbl= 0, dM= 393.2 Msun
-    f_sh=0.90: [p=0] f_SE= 7.36% (107), dbl=22, >=1e3= 2, dM= 10594.7 | [p=0.5] f_SE= 7.36% (107), dbl= 0, dM= 452.5 Msun
-    f_sh=1.00: [p=0] f_SE= 7.50% (109), dbl=25, >=1e3=13, dM=109769.4 | [p=0.5] f_SE= 7.36% (107), dbl= 0, dM= 480.0 Msun
+    Mehta printed (w*=0, min phi)   | phi_med= 17.5 nH_med=8.21e+05 | [p=0] fSE= 0.76%(11) dbl= 4 >=1e3= 2 Mmax= 8704.6 | [p=0.5] fSE= 0.76%(11) dbl= 0
+    Mehta printed (w*_a=1)          | phi_med= 35.0 nH_med=1.64e+06 | [p=0] fSE= 1.58%(23) dbl=10 >=1e3= 5 Mmax=16570.6 | [p=0.5] fSE= 1.58%(23) dbl= 0
+    Mehta printed (w*_a=5)          | phi_med= 91.9 nH_med=4.31e+06 | [p=0] fSE= 2.62%(38) dbl=16 >=1e3=13 Mmax=17468.3 | [p=0.5] fSE= 2.62%(38) dbl= 0
+    Mehta printed (w*_a=20)         | phi_med=276.5 nH_med=1.30e+07 | [p=0] fSE= 4.54%(66) dbl=21 >=1e3=13 Mmax=17531.4 | [p=0.5] fSE= 4.54%(66) dbl= 0
+    Mehta printed (w*=0) + LyA      | phi_med= 17.5 nH_med=8.21e+05 | [p=0] fSE= 0.07%( 1) dbl= 1 >=1e3= 1 Mmax= 2233.5 | [p=0.5] fSE= 0.07%( 1) dbl= 0
+    Mehta printed (w*_a=20) + LyA   | phi_med=276.5 nH_med=1.30e+07 | [p=0] fSE= 1.17%(17) dbl= 9 >=1e3= 8 Mmax=17494.0 | [p=0.5] fSE= 1.17%(17) dbl= 0
+    KMK2006 r_B (w*=0)              | phi_med=  1.0 nH_med=4.77e+04 | [p=0] fSE= 0.07%( 1) dbl= 0 >=1e3= 0 Mmax=  291.6 | [p=0.5] fSE= 0.07%( 1) dbl= 0
+    KMK2006 r_B (w*_a=10)           | phi_med=  1.0 nH_med=4.82e+04 | [p=0] fSE= 0.07%( 1) dbl= 0 >=1e3= 0 Mmax=  291.6 | [p=0.5] fSE= 0.07%( 1) dbl= 0
+    KMK2006 r_B (w*_a=100)          | phi_med=  1.4 nH_med=6.61e+04 | [p=0] fSE= 0.14%( 2) dbl= 0 >=1e3= 0 Mmax=  291.6 | [p=0.5] fSE= 0.14%( 2) dbl= 0
 
---- 1D. Dalla Vecchia & Schaye (2012) Isotropic Thermal-Feedback Overcooling Audit ---
-  BH 393972273 (66.8->13,994 Msun): causal-hold n_pk=2.40e+07 cm^-3 (n_pk*M0=1.60e+09) | t_cool=1.22 yr | t_sc(0.1pc)=114.9 yr | t_cool/t_sc=1.06e-02 (<< 10)
-  BH 376381866 (43.3->2,629 Msun): causal-hold n_pk=8.19e+07 cm^-3 (n_pk*M0=3.55e+09) | t_cool=0.36 yr | t_sc(0.1pc)=114.9 yr | t_cool/t_sc=3.12e-03 (<< 10)
+--- 1B-ii. Axis 1b: Mass-Exponent gamma in [1.1, 2.0] Breakdown of Shadowing & Progenitor Delay ---
+  [L15_BHFB] 30% shadowing (p=0): gamma=2.0 -> dbl= 0 (Mmax= 291.6) | gamma=1.1 -> dbl= 2 (Mmax= 291.6)
+  [L15_BHFB] HII delay 1.2 Myr (p=0): gamma=2.0 -> dbl= 2, >=1e3= 0 (Mmax=  293.5) | gamma=1.1 -> dbl= 4, >=1e3= 1 (Mmax= 3440.5)
+  [L15_BHFB] HII delay 2.0 Myr (p=0): gamma=2.0 -> dbl= 2, >=1e3= 0 (Mmax=  291.6) | gamma=1.1 -> dbl= 3, >=1e3= 1 (Mmax= 1443.9)
+  [L15_BHFB] HII delay 4.3 Myr (p=0): gamma=2.0 -> dbl= 0, >=1e3= 0 (Mmax=  291.6) | gamma=1.1 -> dbl= 2, >=1e3= 1 (Mmax= 1392.0)
+  [L15_BHFB] HII delay 5.0 Myr (p=0): gamma=2.0 -> dbl= 0, >=1e3= 0 (Mmax=  291.6) | gamma=1.1 -> dbl= 2, >=1e3= 1 (Mmax= 1337.8)
+  [L15] 30% shadowing (p=0): gamma=2.0 -> dbl= 0 (Mmax= 291.6) | gamma=1.1 -> dbl=14 (Mmax= 376.1)
+  [L15] HII delay 1.2 Myr (p=0): gamma=2.0 -> dbl=13, >=1e3= 5 (Mmax=17553.9) | gamma=1.1 -> dbl=14, >=1e3= 6 (Mmax=17553.9)
+  [L15] HII delay 2.0 Myr (p=0): gamma=2.0 -> dbl= 8, >=1e3= 4 (Mmax=17553.9) | gamma=1.1 -> dbl=11, >=1e3= 4 (Mmax=17553.9)
+  [L15] HII delay 4.3 Myr (p=0): gamma=2.0 -> dbl= 3, >=1e3= 0 (Mmax=  977.4) | gamma=1.1 -> dbl= 4, >=1e3= 2 (Mmax= 8863.0)
+  [L15] HII delay 5.0 Myr (p=0): gamma=2.0 -> dbl= 2, >=1e3= 0 (Mmax=  877.2) | gamma=1.1 -> dbl= 3, >=1e3= 2 (Mmax= 7820.5)
+
+--- 1B-iii. Axis 2: 10-pc vs ~5-Cell Accretion-Sphere Scale-Mismatch Propagation (Eqs. 7-10) ---
+  [L15_BHFB] (p=0, isotropic moving-BH photoionization):
+    Mehta printed (w*=0), v=0.25*V10 (Larson r^1/2)  | phi= 5.5 nH_med=3.70e+03 nH_p90=1.78e+04 | fSE= 0.00%( 0) dbl= 0 >=1e3= 0 Mmax=  291.6
+    Mehta printed (w*=0), v=0.37*V10 (Kolmog r^1/3)  | phi= 7.3 nH_med=1.18e+04 nH_p90=6.13e+04 | fSE= 0.00%( 0) dbl= 0 >=1e3= 0 Mmax=  291.6
+    Mehta printed (w*=0), v=0.50*V10                 | phi= 9.3 nH_med=3.30e+04 nH_p90=1.79e+05 | fSE= 0.25%( 2) dbl= 1 >=1e3= 0 Mmax=  291.6
+    Mehta printed (w*=0), v=1.00*V10 (baseline)      | phi=17.6 nH_med=4.41e+05 nH_p90=2.49e+06 | fSE= 0.49%( 4) dbl= 3 >=1e3= 1 Mmax= 1089.3
+    Mehta printed (w*=0), v=1.50*V10 (core infall)   | phi=26.1 nH_med=2.15e+06 nH_p90=1.24e+07 | fSE= 1.23%(10) dbl= 3 >=1e3= 1 Mmax= 1111.2
+    Mehta printed (w*=0), v=2.00*V10 (strong infall) | phi=34.7 nH_med=6.73e+06 nH_p90=3.88e+07 | fSE= 2.96%(24) dbl= 3 >=1e3= 2 Mmax= 1764.1
+    Mehta printed (w*=0), T=0.25*T10 (cold core)     | phi=34.7 nH_med=8.41e+05 nH_p90=4.85e+06 | fSE= 0.74%( 6) dbl= 3 >=1e3= 1 Mmax= 1104.6
+    Mehta printed (w*=0), T=4.00*T10 (warm core)     | phi= 9.3 nH_med=2.64e+05 nH_p90=1.43e+06 | fSE= 0.49%( 4) dbl= 2 >=1e3= 0 Mmax=  409.6
+    KMK2006 r_B (w*=0),   v=0.25*V10                 | phi= 1.1 nH_med=8.10e+02 nH_p90=3.34e+03 | fSE= 0.00%( 0) dbl= 0 >=1e3= 0 Mmax=  291.6
+    KMK2006 r_B (w*=0),   v=1.00*V10                 | phi= 1.0 nH_med=2.54e+04 nH_p90=1.24e+05 | fSE= 0.00%( 0) dbl= 0 >=1e3= 0 Mmax=  291.6
+    KMK2006 r_B (w*=0),   v=2.00*V10                 | phi= 1.0 nH_med=1.97e+05 nH_p90=9.66e+05 | fSE= 0.25%( 2) dbl= 2 >=1e3= 0 Mmax=  291.6
+    -> Density swing across v_inf/V_10pc in [0.25, 2.0]: Mehta printed=1820x | KMK2006=244x
+  [L15] (p=0, isotropic moving-BH photoionization):
+    Mehta printed (w*=0), v=0.25*V10 (Larson r^1/2)  | phi= 5.5 nH_med=6.86e+03 nH_p90=9.89e+04 | fSE= 0.00%( 0) dbl= 0 >=1e3= 0 Mmax=  291.6
+    Mehta printed (w*=0), v=0.37*V10 (Kolmog r^1/3)  | phi= 7.2 nH_med=2.24e+04 nH_p90=3.05e+05 | fSE= 0.07%( 1) dbl= 1 >=1e3= 1 Mmax= 1989.4
+    Mehta printed (w*=0), v=0.50*V10                 | phi= 9.2 nH_med=6.31e+04 nH_p90=7.86e+05 | fSE= 0.07%( 1) dbl= 1 >=1e3= 1 Mmax= 2085.4
+    Mehta printed (w*=0), v=1.00*V10 (baseline)      | phi=17.5 nH_med=8.21e+05 nH_p90=1.02e+07 | fSE= 0.76%(11) dbl= 4 >=1e3= 2 Mmax= 8704.6
+    Mehta printed (w*=0), v=1.50*V10 (core infall)   | phi=26.0 nH_med=3.94e+06 nH_p90=5.02e+07 | fSE= 2.00%(29) dbl=14 >=1e3= 5 Mmax=16060.9
+    Mehta printed (w*=0), v=2.00*V10 (strong infall) | phi=34.5 nH_med=1.22e+07 nH_p90=1.57e+08 | fSE= 3.17%(46) dbl=16 >=1e3= 9 Mmax=16224.4
+    Mehta printed (w*=0), T=0.25*T10 (cold core)     | phi=34.5 nH_med=1.53e+06 nH_p90=1.96e+07 | fSE= 1.51%(22) dbl= 9 >=1e3= 3 Mmax= 8739.4
+    Mehta printed (w*=0), T=4.00*T10 (warm core)     | phi= 9.2 nH_med=5.05e+05 nH_p90=6.29e+06 | fSE= 0.28%( 4) dbl= 3 >=1e3= 1 Mmax= 4405.7
+    KMK2006 r_B (w*=0),   v=0.25*V10                 | phi= 1.1 nH_med=1.41e+03 nH_p90=2.05e+04 | fSE= 0.00%( 0) dbl= 0 >=1e3= 0 Mmax=  291.6
+    KMK2006 r_B (w*=0),   v=1.00*V10                 | phi= 1.0 nH_med=4.77e+04 nH_p90=5.82e+05 | fSE= 0.07%( 1) dbl= 0 >=1e3= 0 Mmax=  291.6
+    KMK2006 r_B (w*=0),   v=2.00*V10                 | phi= 1.0 nH_med=3.60e+05 nH_p90=4.26e+06 | fSE= 0.07%( 1) dbl= 1 >=1e3= 1 Mmax= 2234.5
+    -> Density swing across v_inf/V_10pc in [0.25, 2.0]: Mehta printed=1783x | KMK2006=256x
+
+--- 1C. Vorticity-Independent Fixed-Fluid ADIOS Comparison Theorem (gamma in [1.1, 2.0] & gamma=0) ---
+  Generalized algebraic identity x_{p,gamma}/x_{0,gamma} = (1-p)*f_0^(-p) verified (<1e-14) for gamma in {1.1, 1.5, 2.0}.
+  Single-step M0=ma crossing test (4x jump, crossing m_* & Eddington threshold) PASSED (<1e-10); gamma=0.0<1 counterexample confirmed (M_g0=197.47 < M_g1.1=200.00 at c_E=2.0).
+  [L15_BHFB] Monotonicity audit: 812/812 strictly monotonic BHs (0 non-monotonic, reset sum=+0.00 Msun, step-sum=17345.0 Msun).
+  [L15] Monotonicity audit: 1444/1453 strictly monotonic BHs (9 non-monotonic, reset sum=-3.13 Msun, step-sum=109768.6 Msun).
+  Comparison theorem M_{p,gamma=2.0} <= M_{p,vort} <= M_{p,gamma=1.1} verified (<1e-7) with ZERO violations across all 812 L15_BHFB and 1,444 strictly monotonic L15 BHs (printed & KMK2006, w* in [0, 100]).
+  [L15_BHFB] Fixed-fluid ADIOS p-sweep across gamma=2.0 (lower), gamma=1.1 (upper), gamma=0.0 (fixed-rate sensitivity):
+    p=0.00 | fSE=10.10%( 82) | g=2.0: dbl= 6 >=1e3= 2 dM= 17345.0 | g=1.1: dbl= 6 >=1e3= 2 dM= 17345.0 | g=0.0: dbl= 6 >=1e3= 2 Mmax=13993.8 dM= 17345.0
+    p=0.10 | fSE=10.10%( 82) | g=2.0: dbl= 2 >=1e3= 0 dM=   660.6 | g=1.1: dbl= 4 >=1e3= 0 dM=  1302.0 | g=0.0: dbl= 4 >=1e3= 2 Mmax= 5885.9 dM=  7602.8
+    p=0.20 | fSE=10.10%( 82) | g=2.0: dbl= 0 >=1e3= 0 dM=   453.5 | g=1.1: dbl= 3 >=1e3= 0 dM=   613.3 | g=0.0: dbl= 4 >=1e3= 1 Mmax= 2123.7 dM=  3008.4
+    p=0.30 | fSE=10.10%( 82) | g=2.0: dbl= 0 >=1e3= 0 dM=   348.6 | g=1.1: dbl= 0 >=1e3= 0 dM=   418.2 | g=0.0: dbl= 2 >=1e3= 0 Mmax=  695.9 dM=  1193.1
+    p=0.40 | fSE=10.10%( 82) | g=2.0: dbl= 0 >=1e3= 0 dM=   282.2 | g=1.1: dbl= 0 >=1e3= 0 dM=   321.0 | g=0.0: dbl= 2 >=1e3= 0 Mmax=  292.9 dM=   573.1
+    p=0.50 | fSE=10.10%( 82) | g=2.0: dbl= 0 >=1e3= 0 dM=   236.1 | g=1.1: dbl= 0 >=1e3= 0 dM=   260.9 | g=0.0: dbl= 0 >=1e3= 0 Mmax=  292.3 dM=   358.3
+    p=0.70 | fSE= 9.98%( 81) | g=2.0: dbl= 0 >=1e3= 0 dM=   177.1 | g=1.1: dbl= 0 >=1e3= 0 dM=   189.8 | g=0.0: dbl= 0 >=1e3= 0 Mmax=  291.6 dM=   216.8
+  [L15] Fixed-fluid ADIOS p-sweep across gamma=2.0 (lower), gamma=1.1 (upper), gamma=0.0 (fixed-rate sensitivity):
+    p=0.00 | fSE= 7.50%(109) | g=2.0: dbl=25 >=1e3=13 dM=109769.4 | g=1.1: dbl=25 >=1e3=13 dM=109769.0 | g=0.0: dbl=25 >=1e3=13 Mmax=17553.9 dM=109768.6
+    p=0.10 | fSE= 7.50%(109) | g=2.0: dbl=16 >=1e3= 0 dM=  2770.2 | g=1.1: dbl=18 >=1e3= 2 dM=  9282.0 | g=0.0: dbl=19 >=1e3=12 Mmax= 8170.9 dM= 55546.5
+    p=0.20 | fSE= 7.50%(109) | g=2.0: dbl= 0 >=1e3= 0 dM=  1457.1 | g=1.1: dbl=15 >=1e3= 0 dM=  3114.0 | g=0.0: dbl=15 >=1e3= 9 Mmax= 3745.4 dM= 24805.1
+    p=0.30 | fSE= 7.50%(109) | g=2.0: dbl= 0 >=1e3= 0 dM=   931.9 | g=1.1: dbl= 5 >=1e3= 0 dM=  1573.3 | g=0.0: dbl=15 >=1e3= 4 Mmax= 1699.2 dM=  9908.5
+    p=0.40 | fSE= 7.43%(108) | g=2.0: dbl= 0 >=1e3= 0 dM=   650.3 | g=1.1: dbl= 0 >=1e3= 0 dM=   947.9 | g=0.0: dbl=13 >=1e3= 0 Mmax=  751.8 dM=  3833.6
+    p=0.50 | fSE= 7.36%(107) | g=2.0: dbl= 0 >=1e3= 0 dM=   480.0 | g=1.1: dbl= 0 >=1e3= 0 dM=   631.5 | g=0.0: dbl= 7 >=1e3= 0 Mmax=  371.3 dM=  1639.2
+    p=0.70 | fSE= 7.36%(107) | g=2.0: dbl= 0 >=1e3= 0 dM=   295.4 | g=1.1: dbl= 0 >=1e3= 0 dM=   341.2 | g=0.0: dbl= 0 >=1e3= 0 Mmax=  291.6 dM=   509.7
 
 ================================================================================================
 PART 2: COUPLED 3-CONDITION + H2/METAL COOLING + LyA + OUTFLOW GROWTH-CEILING ANALYSIS
@@ -180,6 +152,7 @@ PART 2: COUPLED 3-CONDITION + H2/METAL COOLING + LyA + OUTFLOW GROWTH-CEILING AN
     Z=1.0e-03 Zsun: (yH2=0)    113.6 Msun (T*= 5500 K) | +LyA=  113.6 | (yH2=1e-4)   2.1 Msun (T*= 585 K)
     Z=1.0e-02 Zsun: (yH2=0)     65.1 Msun (T*= 5476 K) | +LyA=   65.1 | (yH2=1e-4)   0.4 Msun (T*= 679 K)
     Z=2.0e-02 Zsun: (yH2=0)      0.0 Msun (T*=    0 K) | +LyA=    0.0 | (yH2=1e-4)   0.0 Msun (T*=   0 K)
+    Doppler broadening check at Z=1e-4 Zsun: sonic=6270.3 Msun vs pure thermal=6332.5 Msun (+0.99%)
   [Outflow momentum zeta = Pdot_out/(Mdot_BH c) cliff, Z=0]:
     zeta=0.0e+00: atomic= 24619.1 | atomic+LyA= 8233.9 | yH2=1e-4=34.90 Msun
     zeta=5.0e-05: atomic= 17227.1 | atomic+LyA= 5300.9 | yH2=1e-4= 1.88 Msun
@@ -237,14 +210,12 @@ PART 3: DETERMINISTIC CLUMP-CAPTURE INTEGRALS & CRN 10-SEED ENSEMBLE (100,000 SE
 
 --- 3C. Model-Choice-Dependent Super-Eddington Mapping vs Smith et al. (2018) Renaissance ---
   Smith+2018 Renaissance (1/15,230; no BHFB, live PopIII HII/SN, ~1.2 pc, ~4 Myr): f_SE=0.0066% [0.0012,0.0372]%, f_x2=0.000% (max +13%)
-  Part 1 raw (R0, p=0, no BH photo)                      | f_SE: 10.10% / 7.50%                         | f_x2: 0.74% / 1.72% (6 / 25)
-  Part 1 30% eq. shadowing (S5a/S5b, p=0 / 0.5)          | f_SE: 9.11% / 6.19% (5.99%)                  | f_x2: 0.00% / 0.00% (0 / 0)
-  Part 1 softer/static photo (S1, S4, R2d, R2c1)         | f_SE: 0.25-0.49% / 0.21-0.28%                | f_x2: 0.00% / 0.00% (0 / 0)
-  Part 1 isotropic moving photo (R2a/R2b/R3)             | f_SE: 0.00% / 0.07%                          | f_x2: 0.00% / 0.00% (0 / 0)
-  Part 1 isotropic photo + LyA (R5)                      | f_SE: 0.00% / 0.00%                          | f_x2: 0.00% / 0.00% (0 / 0)
-  Part 3 CRN relaxed 3-cond (C0-C2b, f_warm=0.35)        | f_SE: 0.165% [0.142, 0.192]%                 | f_x2: 0.008-0.033%
-  Part 3 CRN 3-cond spherical (C3, f_warm=0.35)          | f_SE: 0.025% [0.017, 0.037]%                 | f_x2: 0.026% (SE: 0.025%)
-  Part 3 CRN 3-cond spherical (C3a-c, f_warm=0.20->0.05) | f_SE: 0.011% -> 0.006% -> 0.001%             | f_x2: 0.012% -> 0.007% -> 0.002%
+  Part 1A raw (R0, p=0, inversion-free)                  | f_SE: 10.10% / 7.50%             | f_x2: 0.74% / 1.72% (6 / 25)
+  Part 1C fixed-fluid ADIOS p=0.5 (gamma in [1.1,2.0])   | f_SE: 10.10% / 7.36%             | f_x2: 0.00% / 0.00% (0-0 / 0-0)
+  Part 1B photoionization (WITHDRAWN: non-identifiable)  | f_SE: 0.00-4.56% / 0.00-4.54%    | f_x2: 0-3 / 0-21 (spans phi_vort & 10pc/r_acc)
+  Part 3 CRN relaxed 3-cond (C0-C2b, f_warm=0.35)        | f_SE: 0.165% [0.142, 0.192]%     | f_x2: 0.008-0.033%
+  Part 3 CRN 3-cond spherical (C3, f_warm=0.35)          | f_SE: 0.025% [0.017, 0.037]%     | f_x2: 0.026% (SE: 0.025%)
+  Part 3 CRN 3-cond spherical (C3a-c, f_warm=0.20->0.05) | f_SE: 0.011% -> 0.006% -> 0.001% | f_x2: 0.012% -> 0.007% -> 0.002%
   Part 3 CRN 3-cond spherical (C4-C7, f_warm<=0.01)      | f_SE: 0.000% [0.000, 0.004]% (sampling bound) | f_x2: 0.000% (0/100,000)
 
-ALL ASSERTIONS PASSED. Total wall-clock time: 50.42 s
+ALL ASSERTIONS PASSED. Total wall-clock time: 72.79 s

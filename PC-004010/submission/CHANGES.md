@@ -1,54 +1,78 @@
-# Revision Summary for PC-004010 (Issue #11757, rev-1)
+# Revision Summary for PC-004010 (Issue #11757, rev-2)
 
-Every reviewer request on Physics Commons Issue #11757 has been addressed in full across `SOLUTION.md` and `verify.py`.
-
----
-
-## Reviewer Request 1
-
-> *Please cite Iritani et al. (`arXiv:1703.07210`, Phys. Rev. D 96, 034521), which already states in Appendix B (see also Fig. 5) that the CalLat ERE fits of `arXiv:1508.00886` contradict the physical pole condition, and remove the corresponding residue result from the list of new results or say precisely what you add to it.*
-
-### Changes Made
-
-1. **Prominent citation of Iritani et al. (`arXiv:1703.07210`, Phys. Rev. D 96, 034521 (2017)):**
-   - Added Iritani et al. (`arXiv:1703.07210`, Phys. Rev. D **96**, 034521 (2017), DOI `10.1103/PhysRevD.96.034521`) to `## Sources` (Ref. 4) and cited it explicitly in `## Result` (Part II.2), `## Which open part`, `## Derivation` (Secs. II.1 and II.3), `## Comparison with known results`, and `verify.py`.
-   - Specifically referenced Iritani et al. Sec. II (Eq. (6), Eq. (7), Fig. 5 Left/Right), Table IV (Sanity check (iii) = `No`), Appendix B (Fig. 15), and Table XI as having **already established** that the CalLat ERE fits of `arXiv:1508.00886` contradict the infinite-volume physical bound-state pole residue condition $\frac{d}{dk^2}[k\cot\delta_0(k) - (-\sqrt{-k^2})] < 0$.
-2. **Removed from new results & precise delimitation of what this submission adds:**
-   - **Before:** `## Result` and `## Comparison with known results` listed *"proving the CalLat $q^4$ deep bound pole fails $\mathcal{R}>0$"* as a new result of this submission.
-   - **After:** Removed the infinite-volume CalLat pole-residue failure from all lists of new results (`## Result`, `## Comparison with known results`). Explicitly delimited what Part II adds on top of Iritani et al.:
-     1. Propagating Iritani et al.'s pole-residue condition directly into the **finite-volume** Briceño–Hansen residue $\mathcal{R}(E_n, L) = -[\mathcal{M}^{-1}(E_n)]^2/(\partial\mathcal{K}/\partial E)$ entering the $2+\mathcal{J}\to 2$ Lellouch–Lüscher factor $\mathcal{F}_{\mathrm{LL}}^{\mathrm{int}} = (\widetilde{\mathcal{R}}_{A_1^-, PP}\,\widetilde{\mathcal{R}}_{A_1^+, SS})^{-1/2}$ of Kurth et al.'s $|\Delta I|=2$ PV transition (`arXiv:1511.02260`), showing that the deep $q^4$ branch retains $\mathcal{R}(E_n, L) < 0$ in finite volume ($L/a=32$ central: $\Delta E = -21.47\,\mathrm{MeV}$, $\mathcal{R} = -3.812\times 10^{-5}\,\mathrm{MeV} < 0$; $L/a=24$ MC deep branch when real roots occur: median $-29.58\,\mathrm{MeV}$, $\mathcal{R} < 0$), rendering $\mathcal{F}_{\mathrm{LL}}^{\mathrm{int}}$ imaginary on that unphysical deep branch while the shallower branch has $\mathcal{R}>0$ and real $\mathcal{F}_{\mathrm{LL}}^{\mathrm{int}}$.
-     2. Quantitative finite-volume parameter-uncertainty and correlation-sensitivity analysis at $L/a=24, 32$ against `arXiv:1508.00886` Table II.
-     3. The spin-$\frac{1}{2}$ $2+\mathcal{J}\to 2$ Lellouch–Lüscher derivation ($w_{N'N}\equiv 0$, $\mathcal{W}_{{}^3F_4,{}^1S_0}\equiv 0$), answering Kurth et al.'s ${}^3P_0$ precision question ($1.22\%$ / $1.21\%$ error on $K_{P_0}$ from $32\%$ error on $a_1^{-1}$), evaluating BaSc (`2505.05547`) and physical Granada PWA (`1410.8097`) with $2\times 2$ ${}^3P_0\text{--}{}^3F_4$ mixing, and pionless-EFT / Danilov LEC matching.
+The revision-round-2 reviewer request on Physics Commons Issue #11757 has been addressed in full across `SOLUTION.md` and `verify.py`. All rev-1 revisions (Part II Iritani et al. attribution, $L/a=24$ $q^4$ MC & Table II analysis, and bibliography fixes) are preserved intact.
 
 ---
 
-## Reviewer Request 2
+## Reviewer Request (Revision Round 2)
 
-> *Please withdraw or qualify the statement that the `q^4` fit is proved to have no real below-threshold root at `L/a=24` (and that the Lellouch-Luscher factor there is not real-valued): it holds at the central values, but varying the three fit parameters independently within their quoted errors gives real roots in roughly a third of draws (correlations are not published), and `arXiv:1508.00886` Table 2 reports a measured `1S0` level of `-20.2(2.1)(1.5) MeV` at that volume.*
-
-### Changes Made
-
-1. **Withdrawn unqualified statements:**
-   - **Before (`## Result`, `## Derivation` Sec. II.3, `## Comparison with known results`, `verify.py`):** Claimed without qualification that the CalLat $q^4$ ERE *"proves ... zero real below-threshold roots at Kurth et al.'s exact volume $L/a=24$"* and *"so the Lellouch–Lüscher factor is not even real-valued for that putative $\sim 22\,\mathrm{MeV}$ state"*.
-   - **After:** Withdrew both unqualified statements across `SOLUTION.md` and `verify.py`. Strictly qualified the absence of a real below-threshold root at $L/a=24$ to the **central values only** of `arXiv:1508.00886` Table I's $q^4$ fit ($\max_{q^2<0}[q\cot\delta_0^{(q^4)} - 4\pi c_{00}]/m_\pi = -0.01594$ at $\Delta E = -18.71\,\mathrm{MeV}$ for $a=0.1453\,\mathrm{fm}$, or $-0.01623$ for $a=0.145\,\mathrm{fm}$).
-2. **Added high-statistics Monte Carlo & correlation-sensitivity analysis in `verify.py` (`[PASS II.4b]`) and `SOLUTION.md` (Sec. II.3):**
-   - **Independent Gaussian draws ($N = 50{,}000$, explicitly noting parameter correlations are not published in `arXiv:1508.00886`):** Varying $(1/(a_0 m_\pi), r_0 m_\pi, P_0 m_\pi^3)$ independently within $(0.056(24), 5.45(76), -202(114))$ yields real below-threshold roots in $(q/m_\pi)^2 \in [-0.25, 0)$ (verified with zero missed narrow root pairs via bounded border maximization) in **$32.21\%$** of draws ($16{,}104/50{,}000$ at $a=0.1453\,\mathrm{fm}$; $31.93\%$ at $a=0.145\,\mathrm{fm}$; $32.31\%$ on $[-0.50, 0)$) — confirming the reviewer's *"roughly a third of draws"*.
-   - **Root & real-valued Lellouch–Lüscher distributions when real roots exist:**
-     - **Shallower physical ($\mathcal{R}>0$) branch ($32.21\%$ of all draws, i.e., $100\%$ of draws with a real root in $[-0.25,0)$):** median $\Delta E = -13.60\,\mathrm{MeV}$ ($[16\%, 84\%]$ interval $[-16.35, -11.37]\,\mathrm{MeV}$), residue $\mathcal{R} = 2.440\,[2.039, 3.041]\times 10^{-3}\,\mathrm{MeV}$, and a **real-valued** integrated Lellouch–Lüscher factor $\mathcal{F}_{\mathrm{LL}}^{\mathrm{int}} = 85.87\,[76.94, 94.09]\,\mathrm{MeV}^{-1}$ (jointly sampling ${}^3P_0$; $85.92\,[76.96, 94.00]\,\mathrm{MeV}^{-1}$ at central ${}^3P_0$) with $\Delta E_{fi} = +99.72\,[+96.19, +104.43]\,\mathrm{MeV}$.
-     - **Deeper unphysical ($\mathcal{R}<0$) branch ($31.51\%$ of all draws):** median $\Delta E = -29.58\,\mathrm{MeV}$ ($[16\%, 84\%]$ interval $[-40.23, -23.43]\,\mathrm{MeV}$), retaining $\mathcal{R} < 0$ (imaginary Lellouch–Lüscher factor).
-   - **Correlation-sensitivity scan ($N = 50{,}000$ common-random-number ensembles):** Demonstrates real-root fraction sensitivity from **$17.53\%$** (WLS-inspired correlation from `1703.07210` Table XI) through **$30.05\%$** (moderate anti-correlation) and **$32.21\%$** (independent) up to **$37.20\%$** (strong positive $\rho_{ar}$), establishing that neither existence nor non-existence of a real $L/a=24$ $q^4$ root is proved without the unpublished fit covariance.
-   - Also added $L/a=32$ independent MC ($68.09\%$ real roots; $67.39\%$ as physical/unphysical pair).
-3. **Explicit comparison with `arXiv:1508.00886` Table II:**
-   - Quoted `arXiv:1508.00886` Table II's directly measured $L/a=24$ ${}^1S_0$ energy level **$\Delta E_0 = -20.2(2.1)(1.5)\,\mathrm{MeV}$** ($\pm 2.58\,\mathrm{MeV}$ combined in quadrature; no $\Delta E_1$ resolved on $L/a=24$) and $L/a=32$ levels ($\Delta E_0 = -17.3(1.7)(2.3)\,\mathrm{MeV}$, $\Delta E_1 = -8.35(0.99)(0.48)\,\mathrm{MeV}$).
-   - Showed that at the $L/a=24$ Table II momentum $(q/m_\pi)^2 = -0.05066$, Lüscher's equation gives $4\pi c_{00}/m_\pi = -0.19903$ ($a=0.1453\,\mathrm{fm}$) / $-0.19876$ ($a=0.145\,\mathrm{fm}$) (matching `1703.07210` Table XI: $-0.20(2)(1)$), while the central $q^4$ ERE evaluates to $-0.21566 \pm 0.03310$ (independent parameter errors), an offset of only **$-0.50\sigma$**. Explained why only $5.84\%$ of independent draws place a root within $1\sigma$ of $-20.2(2.6)\,\mathrm{MeV}$ ($2.40\%$ physical, $3.97\%$ unphysical): Table II's measured energy sits near the central tangency/coalescence region ($\Delta E \approx -18.7\,\mathrm{MeV}$) between the shallow ($\mathcal{R}>0$) and deep ($\mathcal{R}<0$) branches.
+> *1. In SOLUTION.md Sec. I.5 (point 2) the flowed conserved-vector-current factor differs between HV-Fierz (+4) and NDR (-4/3), although V_cons = zeta_V^{-1} Z_chi V_bare should not depend on the scheme. Please reconcile this (check the current matching taken from arXiv:2601.18883 against the NDR value, or give the finite current renormalization that relates the HV current to the conserved one), and then correct or withdraw the 'HV-Fierz = NDR' identity and state how the Part I matrices and V^2-normalized eigenvalues are to be converted to a scheme with a conserved current.*
 
 ---
 
-## Additional Verification & Bibliography Fixes
+## Changes Made
 
-While verifying all cited primary sources directly from their arXiv LaTeX/PDF records and Crossref/arXiv metadata, five bibliographic inaccuracies in the previous submission were caught and corrected in `## Sources`:
-1. `arXiv:1508.00886` (CalLat): removed erroneously listed `R. A. Briceño` from the author list (acknowledged only, not a co-author) and added DOI `10.1016/j.physletb.2016.12.024`.
-2. `arXiv:1305.4903` (Briceño–Davoudi–Luu): corrected page number `114507` $\to$ `034502` (`Phys. Rev. D 88, 034502 (2013)`).
-3. `arXiv:2006.06999` (Suzuki et al.): corrected journal `PTEP 2021, 013B03 (2021)` $\to$ `Phys. Rev. D 102, 034508 (2020)`.
-4. `arXiv:2311.05086` (Muralidhara–Gardner): corrected journal `Phys. Lett. B 855, 138810 (2024)` $\to$ `Phys. Lett. B 849, 138428 (2024)`.
-5. `arXiv:2603.28517` (Black et al.): updated with published reference `Phys. Rev. D 114, 094503 (2026)`, DOI `10.1103/47j9-h8s5`.
+### 1. Exact Reconciliation of `+4` (`arXiv:2601.18883`) vs. `-4/3` (Conserved Vector Current / NDR)
+- **Root cause identified and verified both by direct one-loop $D=4-2\varepsilon$ Feynman-gauge calculation (`[PASS I.5a]`) and verbatim in the primary literature:**
+  - The conserved Noether vector current $V_\mu^{\mathrm{cons}} = Z_V^{\mathrm{GF}}(t)\,V_\mu^{\mathrm{bare}}(t) = \zeta_{V,\mathrm{cons}}^{-1}\mathring{Z}_\chi V_\mu^{\mathrm{bare}}(t)$ is strictly scheme-independent, with (Hieda & Suzuki `arXiv:1606.04193` Eqs. (2.4), (2.6), (2.14), (2.20); Borgulat et al. `arXiv:2311.16799` Eqs. (3.9), (3.11)–(3.12), (A.18)):
+    $$\zeta_{V,\mathrm{cons}}^{-1}(t) = \zeta_{A,\mathrm{cons}}^{-1}(t) = 1 + \frac{\alpha_s}{4\pi} C_F\left(-\frac{1}{2} + \ln 432\right) + O(\alpha_s^2), \qquad \bigl[\zeta_{V,\mathrm{cons}}^{-1}(t)\bigr]^2 = 1 + \frac{\alpha_s}{4\pi}\left(-\frac{4}{3} + \frac{8}{3}\ln 432\right) + O(\alpha_s^2).$$
+  - In bare HV at $D = 4 - 2\varepsilon$, the one-loop vertex Dirac contraction $\frac{1}{4}\gamma^\alpha\gamma^\rho \Gamma \gamma_\rho\gamma_\alpha$ yields $(1 - 2\varepsilon)\bar\gamma_\mu$ for $V_\mu$ ($Z_V^{\mathrm{bare,HV}} = 1$) and $(1 + 2\varepsilon)\bar\gamma_\mu\gamma_5$ for $A_\mu$ ($Z_5 = 1 - 4 C_F\frac{\alpha_s}{4\pi}$), so $\langle J_L^{\mathrm{bare,HV}} \rangle - \langle J_L^{\mathrm{cons}} \rangle = C_F\frac{\alpha_s}{4\pi}(+2\langle J_L \rangle - 2\langle J_R \rangle)$.
+  - In Naterop–Stoffer's minimal chirally symmetric HV scheme (`arXiv:2310.13051`, adopted in Crosas & Stoffer `arXiv:2601.18883` `eq:DeltaLVLLnuu`/`eq:DeltaLVLRnuu`), the finite chiral counterterm $\delta_{\mathrm{fin}}^\chi(L_{L,R}) = +2 C_F\frac{\alpha_s}{4\pi} L_{R,L}$ (`arXiv:2507.08926` Eq. (4.4)) is purely off-diagonal: it removes only the chirality-flipping $-2\langle J_R\rangle$ term while retaining $+2\langle J_L\rangle$. Consequently, **neither $V_\mu^{\mathrm{HV,NS}}$ nor $A_\mu^{\mathrm{HV,NS}}$ is the conserved current** — as Naterop & Stoffer themselves explicitly point out in `arXiv:2507.08926` Sec. 4.1 (Eqs. (4.3)–(4.5)), where $O_{\nu d}^{V,LL/LR}$ gets a non-vanishing two-loop anomalous dimension $\gamma_J^{(1)} = +4\beta_0 C_F$ (`arXiv:hep-ph/9211304` Eq. (2.22)).
+  - The exact finite current renormalization relating `arXiv:2601.18883`'s HV vector/axial currents to the conserved Noether currents is
+    $$V_\mu^{\mathrm{cons}} = Z_V^{\mathrm{HV,NS}\to\mathrm{cons}}\,V_\mu^{\mathrm{HV,NS}}, \qquad A_\mu^{\mathrm{cons}} = Z_V^{\mathrm{HV,NS}\to\mathrm{cons}}\,A_\mu^{\mathrm{HV,NS}}, \qquad Z_V^{\mathrm{HV,NS}\to\mathrm{cons}} = 1 - 2 C_F\frac{\alpha_s}{4\pi} + O(\alpha_s^2) = 1 - \frac{8}{3}\frac{\alpha_s}{4\pi} + O(\alpha_s^2).$$
+  - Multiplying `arXiv:2601.18883`'s current factor $\zeta_{V,\mathrm{HV,NS}}^{-1} = 1 + \frac{\alpha_s}{4\pi} C_F(+\frac{3}{2} + \ln 432)$ by $Z_V^{\mathrm{HV,NS}\to\mathrm{cons}}$ reproduces $\zeta_{V,\mathrm{cons}}^{-1} = 1 + \frac{\alpha_s}{4\pi} C_F(-\frac{1}{2} + \ln 432)$ identically; squared, $+4 - 4 C_F = +4 - \frac{16}{3} = -\frac{4}{3}$.
+
+### 2. Explicit Withdrawal of the Rev-1 `'HV-Fierz = NDR'` Identity
+- **Before (rev-1 `SOLUTION.md` `## Result`, Sec. I.1, Sec. I.5 point 2, `## Verification`, `## Comparison with known results`, and `verify.py`):** Claimed a one-loop `'HV-Fierz = NDR'` identity $\zeta_{++,V\text{-norm}}^{-1} = 1 + a_s(-\frac{11}{12} - \frac{1}{2}\ell_t)$ under $V^2$-normalization by dividing $\zeta_{++}^{-1,\mathrm{HV\text{-}Fierz}}$ by $[\zeta_{V,\mathrm{HV,NS}}^{-1}]^2$ (`+4`) and $\zeta_{++}^{-1,\mathrm{NDR}}$ by $[\zeta_{V,\mathrm{cons}}^{-1}]^2$ (`-4/3`).
+- **After (rev-2):** **Withdrawn everywhere** across `SOLUTION.md` and `verify.py`. Using the single scheme-independent conserved-current denominator $[\zeta_{V,\mathrm{cons}}^{-1}]^2 = 1 + \frac{\alpha_s}{4\pi}(-\frac{4}{3} + \frac{8}{3}\ln 432)$, we obtain:
+  - **HV-Fierz:** $\zeta_{++,V\text{-norm}}^{-1,\mathrm{HV\text{-}Fierz}}(\mu, t) = 1 + \frac{\alpha_s}{4\pi}\bigl(+\frac{5}{3} - 2\ell_t\bigr) = 1 + a_s\bigl(+\frac{5}{12} - \frac{1}{2}\ell_t\bigr)$ ($1.01082$ at $\mu=2\,\mathrm{GeV}$, $\sqrt{8t}=0.20\,\mathrm{fm}$).
+  - **Buras–Weisz NDR:** $\zeta_{++,V\text{-norm}}^{-1,\mathrm{NDR}}(\mu, t) = 1 + \frac{\alpha_s}{4\pi}\bigl(-\frac{11}{3} - 2\ell_t\bigr) = 1 + a_s\bigl(-\frac{11}{12} - \frac{1}{2}\ell_t\bigr)$ ($0.88496$ at $\mu=2\,\mathrm{GeV}$, $\sqrt{8t}=0.20\,\mathrm{fm}$).
+  - They differ by the genuine scheme offset $+4 C_F\frac{\alpha_s}{4\pi} = +\frac{16}{3}\frac{\alpha_s}{4\pi} = +\frac{4}{3}a_s$. The spurious rev-1 cancellation arose solely because dividing by $[\zeta_{V,\mathrm{HV,NS}}^{-1}]^2$ instead of $[\zeta_{V,\mathrm{cons}}^{-1}]^2$ silently multiplied $\mathcal{O}^{\Delta I=2,\mathrm{HV\text{-}Fierz}}$ by $[Z_V^{\mathrm{HV,NS}\to\mathrm{cons}}]^2 = 1 - 4 C_F\frac{\alpha_s}{4\pi}$, converting it into NDR.
+  - Because `zetaInvMixingNormA` in `arXiv:2603.28517` Eq. (58) already uses the true conserved current $\zeta_{A,\mathrm{cons}} = \zeta_{V,\mathrm{cons}}$, all NNLO $|\Delta I|=2$ NDR values (`0.88496 -> 0.88505`, $\widetilde{C}_{V\text{-norm}}^{\Delta I=2}/C^{(0)} = 0.74778$, $1.04\%$ scale spread, and the entire flow-time scan table) remain completely valid and unchanged.
+
+### 3. Exact One-Loop Conversion of Part I Matrices & $V_{\mathrm{cons}}^2$-Normalized Eigenvalues to a Conserved-Current Scheme
+- Derived by direct one-loop calculation in $D = 4 - 2\varepsilon$ Feynman gauge (`[PASS I.5b]`) the complete one-loop conversion $\mathcal{O}^{\mathrm{NDR(BW)}} = \bigl[\mathbb{1} + \frac{\alpha_s}{4\pi}\,\Delta Z^{\mathrm{NDR(BW)}\leftarrow\mathrm{HV\text{-}Fierz}}\bigr]\mathcal{O}^{\mathrm{HV\text{-}Fierz}}$ from HV-Fierz to the standard conserved-current **Buras–Weisz NDR-$\overline{\mathrm{MS}}$** scheme (`arXiv:hep-ph/9211304`, `arXiv:1908.05295` $b_{\mathrm{ev}}=c_{\mathrm{ev}}=1$, `arXiv:2603.28517` Scheme 2, where $Z_V = Z_A = 1$ and $\gamma_J^{(1)} = 0$):
+  - **$LL/RR$ current-current (including $\mathcal{O}^{\Delta I=2}$):** $\Delta Z_{LL/RR} = -4 C_F\mathbb{1}_2$ for arbitrary $N_c$ (matching `arXiv:2603.28517` `zetaInv1` Scheme 2 identically for $N_c = 3,4,5$).
+  - **$LR$ current-current:** $\Delta Z_{LR}^{(\mathrm{dir,cross})} = \begin{pmatrix} -2N_c + 6/N_c & -4 \\ -3 & -3N_c + 6/N_c \end{pmatrix} \stackrel{N_c=3}{=} \begin{pmatrix} -4 & -4 \\ -3 & -7 \end{pmatrix}$, or $\Delta Z_{LR}^{(V1,V8)} = \begin{pmatrix} -4 C_F & 8 \\ 4 C_F/N_c & -3N_c + 10/N_c \end{pmatrix}$ for anti-Hermitian $T^A$ (matching `arXiv:2603.28517` `zetaInv2` and `gamma2` Scheme 2 identically via 4D Fierz for $N_c = 3,4,5$).
+  - **Gluon penguins:** $\Delta Z_{\mathrm{peng}}^{\mathrm{Type\text{-}1}} = 0$ and $\Delta Z_{\mathrm{peng}}^{\mathrm{Type\text{-}2}} = +\frac{1}{2}\gamma_{\mathrm{op,Type\text{-}2}}^{(0)}$ ($+\frac{1}{3}P$ per unit of $Q_2$, matching `arXiv:hep-ph/9211304` Eqs. (3.12a), (3.13) and cross-checked across all 36/36 entries of the $6\times 6$ two-loop RGE in `arXiv:hep-ph/9211304` App. C for $N_f = 3,4,5$).
+- Added to `SOLUTION.md` Sec. I.5 (point 2) and `verify.py` (`[PASS I.5b]`) the explicit closed-form $7\times 7$ ($N_f=3$) conversion matrix $\Delta Z^{\mathrm{NDR(BW)}\leftarrow\mathrm{HV\text{-}Fierz}}$ and resulting $M_c^{\mathrm{NDR(BW)}} = M_c^{\mathrm{HV\text{-}Fierz}} - (\Delta Z)^T$ (plus full $11\times 11$ $N_f=4$ verification in `verify.py`), confirming exact closure and `parity-even == parity-odd` (explained conceptually via the non-anomalous left-handed isospin rotation $(U_L, U_R) = (i\tau^1, \mathbb{1}) \in SU(2)_L$), while explicitly documenting the NDR one-loop penguin Fierz shift on $\theta_4^{(\ell)\prime} - (\theta_1^{(\ell)\prime} - \theta_2^{(\ell)\prime} + \theta_3^{(\ell)\prime})$ (`arXiv:hep-ph/9211304` Eq. (3.16)).
+- **Old vs. New $|\Delta I|=1$ $\zeta^{-1}$ eigenvalues at $\mu=2\,\mathrm{GeV}$, $\sqrt{8t}=0.20\,\mathrm{fm}$ (`[PASS I.5c]`):**
+  - **Rev-1 (buggy `Mc3_f + 3*CF*I`):** reported $7\times 7$ $V^2$-normalized eigenvalues `[0.8648, 1.3343]` as "HV-Fierz".
+  - **Rev-2 (corrected, using true $[\zeta_{V,\mathrm{cons}}^{-1}]^2 = 1 + \frac{\alpha_s}{4\pi}(-C_F + 2C_F\ln 432)$, i.e. $M_c \to M_c - C_F\mathbb{1}$):**
+    - $N_f=3$ ($7\times 7$) **HV-Fierz**: Ringed `[1.3411, 1.8106]` $\to$ true $V_{\mathrm{cons}}^2$-normalized **`[0.9907, 1.4602]`**.
+    - $N_f=3$ ($7\times 7$) **NDR(BW)** (conserved current): Ringed **`[1.2269, 1.6381]`** $\to$ true $V_{\mathrm{cons}}^2$-normalized **`[0.8765, 1.2876]`**.
+    - $N_f=4$ ($11\times 11$) **HV-Fierz**: Ringed `[1.3357, 1.8106]` $\to$ true $V_{\mathrm{cons}}^2$-normalized **`[0.9853, 1.4602]`**.
+    - $N_f=4$ ($11\times 11$) **NDR(BW)**: Ringed **`[1.2221, 1.6381]`** $\to$ true $V_{\mathrm{cons}}^2$-normalized **`[0.8717, 1.2876]`**.
+    - Explicitly clarified that rev-1's `[0.8648, 1.3343]` actually corresponded to uniformly rescaling all four-quark operators in HV-Fierz by $[Z_V^{\mathrm{HV,NS}\to\mathrm{cons}}]^2 = 1 - 4 C_F\frac{\alpha_s}{4\pi}$ (ringed `[1.2153, 1.6847]`, $V_{\mathrm{cons}}^2$-norm `[0.8648, 1.3343]`), which coincides with NDR(BW) on the $LL/RR$ sector ($\mathcal{O}^{\Delta I=2}$) but differs on $LR$ and Type-2 penguins.
+
+### 4. Newly Verified Primary Sources Added to `## Sources`
+Added six primary references directly inspected from their arXiv LaTeX/ancillary sources:
+- Ref. 33: K. Hieda and H. Suzuki, Mod. Phys. Lett. A **31**, 1650214 (2016), `arXiv:1606.04193`.
+- Ref. 34: J. Borgulat, R. V. Harlander, J. T. Kohnen, and F. Lange, JHEP **05** (2024) 179, `arXiv:2311.16799`.
+- Ref. 35: L. Naterop and P. Stoffer, JHEP **07** (2025) 237, `arXiv:2505.03871`.
+- Ref. 36: L. Naterop and P. Stoffer, JHEP **02** (2026) 016, `arXiv:2507.08926`.
+- Ref. 37: A. J. Buras, M. Jamin, M. E. Lautenbacher, and P. H. Weisz, Nucl. Phys. B **400**, 37 (1993), `arXiv:hep-ph/9211304`.
+- Ref. 38: W. Dekens and P. Stoffer, JHEP **10** (2019) 197 [Erratum: JHEP **11** (2022) 148], `arXiv:1908.05295`.
+
+### 5. Synchronized `README.md` & Ready-to-Paste Issue `#11757` Replacement Blocks
+- Staged `/workspace/submission/PC-004010/README.md` synchronized verbatim with revised `SOLUTION.md` (replacing any stale v0 `PC-004010/README.md`).
+- Audited `SOLUTION.md` claim hygiene (removed informal `"first-principles"` phrasing and verified embedded `verify.py` output matches actual `python3 -W error` stdout byte-for-byte).
+
+#### Ready-to-Paste Replacement for `### Which open part does this address?` (<1,500 chars)
+```markdown
+PC-4010 (`2306.03211` Secs. VI–VII, `1511.02260` Secs. 3–4, `2605.07826` Sec. 2.3) poses two linked open tracks; this submission resolves the analytical renormalization and finite-volume mapping bottlenecks of both:
+
+1. **Track 1 ($h_\pi^1$, $|\Delta I|=1$):** Derives closed-form $7\times 7$ ($N_f=3$) and $11\times 11$ ($N_f=4$) one-loop continuum SFTE matching matrices in both $SU(2)_I$-restored HV-Fierz and conserved-current Buras–Weisz NDR(BW), proves the $O(\alpha_s^0)$ power-divergence vector $v_{\mathrm{div}}=4(1,3,-1,0,0,0,0)$ and its 6D divergence-free subspace, and accounts for $99.61\%$ of `2306.03211` Table II's weighted light `B+D` sum.
+2. **Track 2 ($|\Delta I|=2$ $pp({}^1S_0)\leftrightarrow pp({}^3P_0)$):** Delivers NNLO $V_{\mathrm{cons}}^2$-normalized NDR matching ($1.04\%$ scale spread), reconciles `2601.18883` (`+4`) vs. conserved current (`-4/3`) via $Z_V^{\mathrm{HV,NS}\to\mathrm{cons}}=1-2C_F\frac{\alpha_s}{4\pi}$ (withdrawing rev-1 `'HV-Fierz = NDR'`), and evaluates the relativistic spin-$\frac{1}{2}$ $2+\mathcal{J}\to 2$ Lellouch–Lüscher mapping across CalLat (`1508.00886`), BaSc (`2505.05547`), and Granada PWA (`1410.8097`).
+
+**Still open:** New dynamical LQCD ensembles ($a\to 0$, $m_\pi\to m_\pi^{\mathrm{phys}}$) for flowed 3pt/5pt correlators, two-loop $|\Delta I|=1$ SFTE / $O(\alpha_s/t)$ corrections, and QED / $m_u\neq m_d$ isospin breaking.
+```
+
+#### Ready-to-Paste Replacement for `### Earlier submissions this builds on` (<2,500 chars)
+```markdown
+Earlier accepted submission: **Issue #8873** (`xiaohuang-6`, commit `5cc19a71568280c7fda74e0070d4556dfe7aad9e`), which audited GLS/MMSE correlator estimators, tree-level $L^{\mathrm{sing},SP}$ identities, and primary-source errata while explicitly leaving gradient-flow/SFTE renormalization, continuum power-divergence subtraction, RG running, and finite-volume $2+\mathcal{J}\to 2$ mapping open. This submission (revision round 2 of `#11757`) addresses those open parts directly:
+
+- **$h_\pi^1$ SFTE & power divergence (vs. `2306.03211`, `2601.18883`, `2311.05086`):** Identifies and resolves the $SU(2)_I$-breaking Fierz-evanescent shift $\Delta_{\mathrm{ev}}=\begin{pmatrix}0&-1\\0&N_c\end{pmatrix}$ in `2601.18883`; derives closed-form $7\times 7$ ($N_f=3$) and $11\times 11$ ($N_f=4$) one-loop SFTE matching matrices in HV-Fierz and conserved-current Buras–Weisz NDR(BW) (cross-checked against `2603.28517` Scheme 2 and all 36/36 entries of `hep-ph/9211304` App. C); proves $v_{\mathrm{div}}=4(1,3,-1,0,0,0,0)$ and its 6D divergence-free subspace ($99.61\%$ of `2306.03211` Table II light `B+D`).
+- **$\mathcal{O}^{\Delta I=2}$ RG, conserved-current reconciliation & NNLO GF (vs. `1207.4996`, `2603.28517`, `1606.04193`, `2311.16799`, `2507.08926`):** Verifies 2-loop RGE equivalence (`2603.28517` Eq. (50) $\leftrightarrow$ `1207.4996` NDR); reconciles `2601.18883` (`+4`) vs. conserved current (`-4/3`) via $Z_V^{\mathrm{HV,NS}\to\mathrm{cons}}=1-2C_F\frac{\alpha_s}{4\pi}$ (withdrawing rev-1 `'HV-Fierz = NDR'`); $V_{\mathrm{cons}}^2$-normalization collapses NNLO $\mu$-spread to $1.04\%$ ($\widetilde{C}^{\Delta I=2}_{V\text{-norm}}/C^{(0)}=0.74778$).
+- **$|\Delta I|=2$ $NN$ FV mapping (vs. `1511.02260`, `1703.07210`, `2505.05547`, `1410.8097`):** Credits Iritani et al. (`1703.07210`) for proving CalLat ERE fits fail infinite-volume pole residue positivity; derives spin-$\frac{1}{2}$ $2+\mathcal{J}\to 2$ mapping ($w_{N'N}\equiv 0$, $\mathcal{W}_{{}^3F_4,{}^1S_0}\equiv 0$), finite-volume residues & $L/a=24,32$ $q^4$ MC, $32\%$ $a_1^{-1}\to 1.22\%$ $K_{P_0}$ sensitivity, ${}^3P_0\text{--}{}^3F_4$ shifts ($\le 0.71\%$ at $L\ge 5\,\mathrm{fm}$), and optimal $1\to 0$ kinematics ($\Delta E=3\text{--}7\,\mathrm{MeV}$).
+```

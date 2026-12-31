@@ -29,17 +29,32 @@
   ODE n=8.0 (delta=1): E_K=0.967 foe, v_t=7638 km/s, chi2_R=3.18, M_ej_sw(419d)=4.455e-03 (0.22%), mu=1.599, R(1722d)=2.16e+17 cm
   ODE n=8.0 (delta=0): E_K=1.040 foe, v_t=7234 km/s, chi2_R=3.18, M_ej_sw(419d)=4.455e-03 (0.22%), mu=1.599, R(1722d)=2.16e+17 cm
 
-[3] 28-Event Composition-Stratified Mechanism-Attribution Audit (PTF11qcj -> H-free_WR)
-  H-rich    (N= 9): t_lb=95.59 [44.54,287.82] yr, v_w=100 [70,100] km/s, M_CSM=0.090 [0.040,0.250], f_lay=0.57% [0.38,2.07]% (>=10%: 2/9), waveNL=9/9, waveLin=9/9, PincerNL=9/9, wind(eta>10)=6/9
-  He-rich   (N=12): t_lb=0.19 [0.05,0.81] yr, v_w=1000 [1000,1550] km/s, M_CSM=0.250 [0.079,0.455], f_lay=14.07% [5.51,23.17]% (>=10%: 8/12), waveNL=12/12, waveLin=8/12, PincerNL=3/12, wind(eta>10)=12/12
-  CO-rich   (N= 6): t_lb=0.92 [0.01,2.17] yr, v_w=1700 [1500,2725] km/s, M_CSM=0.315 [0.190,2.570], f_lay=19.23% [15.52,30.45]% (>=10%: 5/6), waveNL=6/6, waveLin=6/6, PincerNL=3/6, wind(eta>10)=6/6
-  H-free_WR (N= 1): t_lb=10.51 [10.51,10.51] yr, v_w=1000 [1000,1000] km/s, M_CSM=0.005 [0.005,0.005], f_lay=0.12% [0.12,0.12]% (>=10%: 0/1), waveNL=1/1, waveLin=1/1, PincerNL=1/1, wind(eta>10)=1/1
-  MWU (H-rich N=9 vs He-rich N=12):  t_lb p=1.907e-04, v_w p=2.334e-04, M_CSM p=0.570, f_late p=0.0360, eta p=4.351e-04
-  MWU (H-rich N=9 vs H-free  N=19):  t_lb p=5.490e-05, v_w p=3.881e-05, f_late p=0.0182
-  KW  (H=9, He=12, CO=6):            t_lb p=2.571e-04, v_w p=9.156e-05, f_late p=0.0161
-  Sensitivity (PTF11qcj -> CO-rich, N=7): med t_lb=1.83 yr, f_lay=16.67% | MWU(H vs He): t_lb p=1.907e-04, v_w p=2.334e-04, f_late p=0.0360 | KW f_late p=0.0540
-  Sensitivity (PTF11qcj -> He-rich, N=13): med t_lb=0.24 yr, f_lay=14.01% | MWU(H vs He): t_lb p=1.843e-04, v_w p=1.579e-04, f_late p=0.0825 | KW f_late p=0.0249
-  Optimistic linear wave-heating allowed (4/28): ['SN 2023fyq', 'iPTF14gqr', 'SN 2019dge', 'LSQ13ddu']
+[3] 28-Event Interacting SESN Literature Audit: Provenance, Selection Bias, & Velocity-Free Bounds
+  --- (A) Full 28-event selection-biased literature compilation (source-audited) ---
+  H-rich    (N= 9, meas=3/9, Pcyg/echo=1/9): t_on=100.0 [34.0,113.0] d, R_in=1.70e+16 cm | t_lb=95.59 [34.57,287.82] yr, v_w=100 [70,400] km/s, M_CSM=0.090 [0.040,0.250], f_lay=0.57% [0.38,2.07]% (>=10%: 2/9) | NL=9/9 (all-v:9), Lin=9/9, PincerNL=9/9, eta>10=6/9
+  He-rich   (N=12, meas=8/12, Pcyg/echo=4/12): t_on=2.0 [1.8,4.0] d, R_in=4.05e+14 cm | t_lb=0.19 [0.08,0.81] yr, v_w=1000 [542,1550] km/s, M_CSM=0.250 [0.079,0.455], f_lay=14.07% [5.51,23.17]% (>=10%: 8/12) | NL=12/12 (all-v:11), Lin=7/12, PincerNL=3/12, eta>10=12/12
+  CO-rich   (N= 6, meas=6/6, Pcyg/echo=4/6): t_on=23.0 [1.0,48.8] d, R_in=1.00e+15 cm | t_lb=0.92 [0.01,2.17] yr, v_w=1700 [1500,2725] km/s, M_CSM=0.315 [0.190,2.570], f_lay=19.23% [15.52,30.45]% (>=10%: 5/6) | NL=6/6 (all-v:6), Lin=6/6, PincerNL=3/6, eta>10=6/6
+  H-free_WR (N= 1, meas=0/1, Pcyg/echo=0/1): t_on=10.0 [10.0,10.0] d, R_in=1.10e+16 cm | t_lb=10.51 [10.51,10.51] yr, v_w=1000 [1000,1000] km/s, M_CSM=0.005 [0.005,0.005], f_lay=0.12% [0.12,0.12]% (>=10%: 0/1) | NL=1/1 (all-v:1), Lin=1/1, PincerNL=1/1, eta>10=1/1
+  --- (B) Selection confounding diagnostics (NOT evidence of physical composition separation) ---
+  Full biased sample MWU H(9) vs He(12): t_on p=6.253e-04 (100.0 vs 2.0 d), R_in p=1.564e-03 (1.70e16 vs 4.05e14 cm), R_eff p=1.992e-03
+  Full biased sample MWU H(9) vs He(12): t_lb p=4.351e-04, v_w p=2.991e-03, M_CSM p=0.594, f_late p=0.0360
+  28-event Spearman confounding: rho(t_on,t_lb)=0.941 (p=8.970e-14), rho(R_in,t_lb)=0.926 (p=1.795e-12), rho(t_on,R_in)=0.947 (p=2.732e-14)
+  --- (C) Strictly measured wind-speed subsample (17/28: H=3, He=8, CO=6) ---
+  H-rich meas  (N=3): ['SN 2017ens', 'SN 2017dio', 'SN 2018ijp'] -> med t_on=18.0 d, v_w=70 km/s, t_lb=34.57 yr, M_CSM=0.200, f_lay=1.91%
+  He-rich meas (N=8): ['SN 2006jc', 'SN 2023fyq', 'iPTF14gqr', 'SN 2019dge', 'LSQ13ddu', 'SN 2019uo', 'SN 2019wep', 'SN 2023xgo'] -> med t_on=2.0 d, v_w=1075 km/s, t_lb=0.11 yr, M_CSM=0.155, f_lay=8.75%
+  Measured-only MWU H(3) vs He(8): t_on p=0.0482 (still biased!), R_in p=0.1939, v_w p=0.0242, t_lb p=0.0121, M_CSM p=0.9212, f_late p=0.3758 (non-sig!)
+  Measured-only MWU H(3) vs all H-free(14): f_late p=0.0912
+  Orig-cited meas H(3) vs He(6): t_on p=0.0878, R_in p=0.3810, v_w p=0.0695, t_lb p=0.0238, M_CSM p=0.5476, f_late p=0.7143
+  --- (D) Matched-onset & strict P-Cygni/echo subsamples (all underpowered / untestable) ---
+  Late onset (t_on >= 40 d): H=6 (med t_on=106.5 d), He=1 (SN 2021efd, t_on=75.0 d, fiducial t_lb=63.38 yr at 100 km/s), CO=3 | measured-speed: H=0 vs He=0 (UNTESTABLE)
+  Onset overlap (10-35 d, measured): H=3 (med t_on=18.0 d) ['SN 2017ens', 'SN 2017dio', 'SN 2018ijp'] vs He=2 (med t_on=20.0 d) ['SN 2006jc', 'SN 2023fyq'] -> t_on p=0.800, R_in p=0.400, v_w p=0.200, t_lb p=0.200, M_CSM p=0.200, f_late p=0.400
+  Strict unshocked P-Cygni/echo only: H=1 ['SN 2017ens'], He=4 ['SN 2023fyq', 'LSQ13ddu', 'SN 2019uo', 'SN 2019wep'], CO=4 ['SN 2019jc', 'SN 2019hgp', 'SN 2021csp', 'iPTF16eh'] (UNTESTABLE H vs He)
+  --- (E) Selection-robust individual-event results ---
+  Wave NL excluded: 28/28 (across full [v_lo,v_hi]: 27/28; v-sensitive: ['SN 2019dge'])
+  Velocity-free Pincer-NL excluded: 16/28 (H-rich: 9/9)
+  Optimistic linear wave-heating excluded: 23/28 | allowed (5/28): ['SN 2023fyq', 'iPTF14gqr', 'SN 2019dge', 'LSQ13ddu', 'SN 2019wep']
+  Steady radiative wind excluded: 28/28 (eta>1 at audited v_w; 26/28 across full [v_lo,v_hi] at fixed Mdot/v_w, v-sensitive: ['SN 2004dk', 'SN 2019yvr']), 25/28 (eta>10)
+  Individual H-rich shell budgets (velocity-free): 7/9 remove <3% of M_H,init (med 0.57%), 2/9 >=10% (SN 2014C 10.1%, SN 2001em 28.7%)
 
 [4] Full-Mass Multi-Z Stripping, Two Desert Feedbacks & 121-SN Desert Occupancy
   Woosley 19 Feedbacks (M_He,i=4-8 Msun): gamma=0.683 [0.657,0.704], CO-core retreat=71.6% [60.7,77.6]%, He peel=28.6% [26.5,32.1]%
@@ -52,7 +67,7 @@
   Observed Ic selection split: untargeted Barbarino+21 (N=40) med=3.59 vs nearby/targeted (N=21) med=1.80 Msun (MWU p=0.0294)
   Observed Ib (N=25) vs Ic (N=61): med 2.90 vs 2.60, std 1.67 vs 4.38, KS p=0.357, MWU p=0.598 (HybridHydro MWU p=0.932)
   Local Ic/(Ib+Ic) across 4 surveys: mean=43.9% (range 33.0-51.7%)
-  H-free CSM ceilings: ATLAS100 (Ibn+Icn)/(Ib+Ic+Ibn+Icn)=5.1%, Fremling+26 Ic WISE(0/32) 95% UL=8.7%, UV(1/33) 95% UL=13.2%
+  H-free CSM ceilings: ATLAS100 (Ibn+Icn)/(Ib+Ic+Ibn+Icn)=5.1%, Fremling+26 Ic+Ic-BL WISE(0/34) 95% UL=8.2%, UV(2/34) 95% UL=16.9% (1/34 excl. SN 2020oi: 12.9%)
 
 [5] Unified Joint Population Inversion (All 6 Hypotheses at Matched Selection Exponents)
   Ertl+20 Table 5 KEPLER W18: L_peak ~ M_Ni^0.347 (L_peak^1.5 ~ M_Ni^0.520); He5.0 vs He19.0 (M_Ni=0.11 vs 0.11): L_peak ratio=2.51x -> V_max ratio=3.98x
@@ -134,6 +149,7 @@
       beta=1.25: med(Ic/Ib)=3.43/2.66 | p_IcA=0.012 | p_IcH=0.103 | p_IbA=0.673 | p_Barb40=0.564 | p_Targ21=0.000
       beta=1.50: med(Ic/Ib)=3.61/2.73 | p_IcA=0.003 | p_IcH=0.032 | p_IbA=0.836 | p_Barb40=0.315 | p_Targ21=0.000
 
-  [OK] IMF (-2.0..-2.7) x Period (flat/Sana) verified: WR=5.2-8.3%, Case BC/BB=7.7-13.1%, Desert=50.6-55.4%.
+  H4b fiducial Type Ic 4-way split (44.9% of H-free SESNe): WR=14.6% (6.6%), Case BC/BB=19.4% (8.7%), Hidden/early non-WR/non-BC=66.0% (29.7%) [desert >=4 Msun: 41.4% (18.6%) + low-mass <4 Msun: 24.6% (11.0%)]
+  [OK] IMF (-2.0..-2.7) x Period (flat/Sana) verified: WR=5.2-8.3%, Case BC/BB=7.7-13.1% (17.0-27.9% of H4b Ic), Desert=50.6-55.4%.
 
-ALL ASSERTIONS PASSED in 1.65 s.
+ALL ASSERTIONS PASSED in 1.55 s.

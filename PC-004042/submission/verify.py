@@ -1,18 +1,22 @@
 #!/usr/bin/env python3
 """
-Verification script for PC-004042 (PC-4042), Revision 1 (addressing issue #11766):
+Verification script for PC-004042 (PC-4042), Revision 2 (addressing issue #11766):
 Role of AGN feedback from low-mass black holes in self-quenching dwarf galaxies.
 
 Self-contained Python 3 script using ONLY stdlib + numpy + scipy, with zero
 network calls and all published observational and simulation datasets embedded
 directly from the primary literature (with source citations).
 Reproduces every analytical threshold, threshold-sensitivity scan, uncertainty
-band, statistical test, Fig. 6 re-analysis, Tobit MLE regression, bootstrap CI,
-Monte Carlo truncation simulation, and assertion reported in SOLUTION.md.
+band, statistical test, Aravindan+ (2023) vs Liu+ (2020) raw & L_SN-normalized
+outflow comparison, Fig. 6 re-analysis, Tobit MLE regression, Savorgnan+ (2016)
+bulge-to-total (B/T) control on the Greene+ (2020) Early-Late offset, bootstrap
+CI, Monte Carlo truncation simulation, and assertion reported in SOLUTION.md.
 """
 
+import itertools
 import math
 import os
+import re
 import time
 
 for _var in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
@@ -447,6 +451,90 @@ XIAO11_TABLE1 = [
     ('SDSS J232159.06+000738.8', 0.184, 76.0, 9.0, 41.52, 6.56),
     ('SDSS J233837.10$-$002810.3', 0.0357, 56.0, 2.0, 40.06, 5.92),
     ('SDSS J234807.14$-$091202.6', 0.0779, 80.0, 7.0, 40.76, 6.19),
+]
+
+# 12. Savorgnan et al. (2016, ApJ 817, 21; arXiv:1511.07437) Table 1 (N=66 galaxies
+#     with kinematic-checked multi-component 3.6 um bulge-disk decompositions)
+# Columns: Name, Type, M_BH_1e8, MAG_sph_3p6, MAG_gal_3p6, is_ul_gal, M_sph_1e10
+SAVORGNAN16_TABLE1 = [
+    ('IC 1459'  , 'E'           , 24.000, -26.15, -26.15, False, 27.00),
+    ('IC 2560'  , 'Sp (bar)'    ,  0.044, -22.27, -24.76, False,  1.00),
+    ('IC 4296'  , 'E'           , 11.000, -26.35, -26.35, False, 31.00),
+    ('M31'      , 'Sp (bar)'    ,  1.400, -22.74, -24.67, False,  1.50),
+    ('M49'      , 'E'           , 25.000, -26.54, -26.54, False, 39.00),
+    ('M59'      , 'E'           ,  3.900, -25.18, -25.27, False, 14.00),
+    ('M64'      , 'Sp'          ,  0.016, -21.54, -24.24, False,  0.64),
+    ('M81'      , 'Sp (bar)'    ,  0.740, -23.01, -24.43, False,  1.90),
+    ('M84'      , 'E'           ,  9.000, -26.01, -26.01, False, 28.00),
+    ('M87'      , 'E'           , 58.000, -26.00, -26.00, False, 26.00),
+    ('M89'      , 'E'           ,  4.700, -24.48, -24.74, False,  6.30),
+    ('M94'      , 'Sp (bar)'    ,  0.060, -22.08, -23.36, True ,  1.00),
+    ('M96'      , 'Sp (bar)'    ,  0.073, -22.15, -24.20, False,  0.97),
+    ('M104'     , 'S0/Sp'       ,  6.400, -23.91, -25.21, False,  3.40),
+    ('M105'     , 'E'           ,  4.000, -24.29, -24.29, False,  5.60),
+    ('M106'     , 'Sp (bar)'    ,  0.390, -21.11, -24.04, False,  0.37),
+    ('NGC 0524' , 'S0'          ,  8.300, -23.19, -24.92, False,  2.20),
+    ('NGC 0821' , 'E'           ,  0.390, -24.00, -24.26, False,  4.70),
+    ('NGC 1023' , 'S0 (bar)'    ,  0.420, -22.82, -24.20, False,  1.50),
+    ('NGC 1300' , 'Sp (bar)'    ,  0.730, -22.06, -24.16, False,  0.70),
+    ('NGC 1316' , 'merger'      ,  1.500, -24.89, -26.48, False,  9.50),
+    ('NGC 1332' , 'E/S0'        , 14.000, -24.89, -24.95, False,  8.20),
+    ('NGC 1374' , 'E'           ,  5.800, -23.68, -23.70, False,  3.60),
+    ('NGC 1399' , 'E'           ,  4.700, -26.43, -26.46, False, 33.00),
+    ('NGC 2273' , 'Sp (bar)'    ,  0.083, -23.00, -24.21, False,  2.00),
+    ('NGC 2549' , 'S0 (bar)'    ,  0.140, -21.25, -22.60, False,  0.35),
+    ('NGC 2778' , 'S0 (bar)'    ,  0.150, -20.80, -22.44, False,  0.25),
+    ('NGC 2787' , 'S0 (bar)'    ,  0.400, -20.11, -22.28, False,  0.12),
+    ('NGC 2974' , 'Sp (bar)'    ,  1.700, -22.95, -24.16, False,  1.80),
+    ('NGC 3079' , 'Sp (bar)'    ,  0.024, -23.01, -24.45, True ,  2.40),
+    ('NGC 3091' , 'E'           , 36.000, -26.28, -26.28, False, 30.00),
+    ('NGC 3115' , 'E/S0'        ,  8.800, -24.22, -24.40, False,  4.90),
+    ('NGC 3227' , 'Sp (bar)'    ,  0.140, -21.76, -24.26, False,  0.67),
+    ('NGC 3245' , 'S0 (bar)'    ,  2.000, -22.43, -23.88, False,  1.00),
+    ('NGC 3377' , 'E'           ,  0.770, -23.49, -23.57, False,  4.00),
+    ('NGC 3384' , 'S0 (bar)'    ,  0.170, -22.43, -23.74, False,  1.20),
+    ('NGC 3393' , 'Sp (bar)'    ,  0.340, -23.48, -25.29, False,  2.80),
+    ('NGC 3414' , 'E'           ,  2.400, -24.35, -24.42, False,  6.50),
+    ('NGC 3489' , 'S0/Sp (bar)' ,  0.058, -21.13, -23.07, False,  0.42),
+    ('NGC 3585' , 'E'           ,  3.100, -25.52, -25.55, False, 18.00),
+    ('NGC 3607' , 'E'           ,  1.300, -25.36, -25.45, False, 15.00),
+    ('NGC 3608' , 'E'           ,  2.000, -24.50, -24.50, False,  7.80),
+    ('NGC 3842' , 'E'           , 97.000, -27.00, -27.04, False, 61.00),
+    ('NGC 3998' , 'S0 (bar)'    ,  8.100, -22.32, -23.53, False,  0.78),
+    ('NGC 4026' , 'S0 (bar)'    ,  1.800, -21.58, -23.16, False,  0.50),
+    ('NGC 4151' , 'Sp (bar)'    ,  0.650, -23.40, -24.44, False,  2.80),
+    ('NGC 4261' , 'E'           ,  5.000, -25.72, -25.76, False, 18.00),
+    ('NGC 4291' , 'E'           ,  3.300, -24.05, -24.05, False,  3.90),
+    ('NGC 4388' , 'Sp (bar)'    ,  0.075, -21.26, -23.50, True ,  0.46),
+    ('NGC 4459' , 'S0'          ,  0.680, -23.48, -24.01, False,  2.90),
+    ('NGC 4473' , 'E'           ,  1.200, -23.88, -24.11, False,  3.90),
+    ('NGC 4564' , 'S0'          ,  0.600, -22.30, -22.99, False,  0.82),
+    ('NGC 4596' , 'S0 (bar)'    ,  0.790, -22.73, -24.18, False,  1.60),
+    ('NGC 4697' , 'E'           ,  1.800, -24.82, -24.94, False, 10.00),
+    ('NGC 4889' , 'E'           ,210.000, -27.54, -27.54, False, 91.00),
+    ('NGC 4945' , 'Sp (bar)'    ,  0.014, -20.96, -23.79, True ,  0.36),
+    ('NGC 5077' , 'E'           ,  7.400, -25.45, -25.45, False, 15.00),
+    ('NGC 5128' , 'merger'      ,  0.450, -23.89, -24.97, False,  5.00),
+    ('NGC 5576' , 'E'           ,  1.600, -24.44, -24.44, False,  7.10),
+    ('NGC 5845' , 'S0'          ,  2.600, -22.96, -23.10, False,  1.40),
+    ('NGC 5846' , 'E'           , 11.000, -25.81, -25.81, False, 22.00),
+    ('NGC 6251' , 'E'           ,  5.000, -26.75, -26.75, False, 46.00),
+    ('NGC 7052' , 'E'           ,  3.700, -26.32, -26.32, False, 33.00),
+    ('NGC 7619' , 'E'           , 25.000, -26.35, -26.41, False, 33.00),
+    ('NGC 7768' , 'E'           , 13.000, -26.90, -26.90, False, 57.00),
+    ('UGC 03789', 'Sp (bar)'    ,  0.108, -22.77, -24.20, False,  1.90),
+]
+
+# 13. Schutte, Reines & Greene (2019, ApJ 887, 245; arXiv:1908.00020) Table tab:masslum
+# Columns: ID, logM_inner, logM_outer (None if single-component), B_over_T_mass
+SCHUTTE19_DWARF_BT = [
+    ("RGG 1",   8.21, 8.93, 0.16),
+    ("RGG 9",   8.96, None, 1.00),  # J0906+56
+    ("RGG 11",  7.97, 9.03, 0.08),  # J0954+47
+    ("RGG 32",  8.14, 8.98, 0.13),
+    ("RGG 48",  7.87, 8.73, 0.11),
+    ("RGG 119", 7.49, 8.80, 0.05),
+    ("RGG 127", 7.75, 8.11, 0.09),
 ]
 
 
@@ -884,56 +972,172 @@ assert nq_below_9 == 0 and n_below_9 == 2959
 
 # =============================================================================
 # SECTION 3: MATCHED IFU OUTFLOW ENERGETICS & MULTI-PHASE ACCOUNTING
+#            (ARAVINDAN+ 2023 ATTRIBUTION + L_SN NORMALIZATION & RANK TESTS)
 # =============================================================================
 print("\n" + "=" * 78)
 print("SECTION 3: MATCHED IFU OUTFLOWS (LIU+2020 AGN vs ARAVINDAN+2023 SF) + FUV/JWST")
 print("=" * 78)
 
-L_SN_PER_SFR = 7.0e41  # erg s^-1 / (Msun yr^-1) (Liu+ 2020 Sec. 6.3 / Veilleux+ 2005)
+L_SN_PER_SFR = 7.0e41  # erg s^-1 / (Msun yr^-1) (Liu+ 2020 Sec. 6.3, alpha_SN=0.02; 1e51 erg/100 Msun -> 3.17e41)
+L_SN_CANON_100 = (1e51 / 100.0) / YR  # 3.1688e41 erg s^-1 / (Msun yr^-1) (Sec. 2.3 yield)
+# Aravindan+ (2023) Table 3 C1 log(Edot) [Blue, R+B] for C1+C2 robustness check
+ARAVINDAN23_C1_EDOT_B  = np.array([37.0, 36.2, 37.3, 33.2, 35.5, 34.6, 34.1, 34.1, 36.7, 37.0])
+ARAVINDAN23_C1_EDOT_RB = np.array([37.0, 37.03, 36.2, 35.8, 37.1, 36.8, 35.0, 35.9, 36.5, 37.4])
 agn_lm = np.array([x[1] for x in LIU20_AGN])
 agn_lagn = np.array([10.0**x[4] for x in LIU20_AGN])
 agn_sfr = np.array([x[5] for x in LIU20_AGN])
 agn_v50 = np.array([x[6] for x in LIU20_AGN])
-agn_edot = np.array([10.0**x[12] for x in LIU20_AGN])
+agn_w80 = np.array([x[7] for x in LIU20_AGN])
+agn_rout = np.array([x[10] for x in LIU20_AGN])
+agn_logmdot = np.array([x[11] for x in LIU20_AGN])
+agn_logedot = np.array([x[12] for x in LIU20_AGN])
+agn_logpdot = np.array([x[13] for x in LIU20_AGN])
+agn_edot = 10.0**agn_logedot
 agn_fesc = np.array([x[15] for x in LIU20_AGN])
 
 sf_lm = np.array([x[1] for x in ARAVINDAN23_SF])
 sf_sfr = np.array([x[4] for x in ARAVINDAN23_SF])
 sf_v50 = np.array([x[5] for x in ARAVINDAN23_SF])
-sf_edot_b = np.array([10.0**x[12] for x in ARAVINDAN23_SF])
-sf_edot_rb = np.array([10.0**x[13] for x in ARAVINDAN23_SF])
+sf_w80 = np.array([x[6] for x in ARAVINDAN23_SF])
+sf_rout = np.array([x[9] for x in ARAVINDAN23_SF])
+sf_logmdot_b = np.array([x[10] for x in ARAVINDAN23_SF])
+sf_logmdot_rb = np.array([x[11] for x in ARAVINDAN23_SF])
+sf_logedot_b = np.array([x[12] for x in ARAVINDAN23_SF])
+sf_logedot_rb = np.array([x[13] for x in ARAVINDAN23_SF])
+sf_logpdot_b = np.array([x[14] for x in ARAVINDAN23_SF])
+sf_logpdot_rb = np.array([x[15] for x in ARAVINDAN23_SF])
+sf_edot_b = 10.0**sf_logedot_b
+sf_edot_rb = 10.0**sf_logedot_rb
 sf_fesc = np.array([x[17] for x in ARAVINDAN23_SF])
 
 agn_eps_kin = agn_edot / agn_lagn
-agn_eps_sn_min = agn_edot / (L_SN_PER_SFR * agn_sfr)
-sf_eps_sn_b = sf_edot_b / (L_SN_PER_SFR * sf_sfr)
-sf_eps_sn_rb = sf_edot_rb / (L_SN_PER_SFR * sf_sfr)
+agn_log_sn = np.log10(agn_edot / (L_SN_PER_SFR * agn_sfr))
+agn_log_sn_3x = agn_log_sn - np.log10(3.0)  # Ho (2005) 1/3 [OII] sensitivity (100% [OII] to SF)
+sf_log_sn_b = np.log10(sf_edot_b / (L_SN_PER_SFR * sf_sfr))
+sf_log_sn_rb = np.log10(sf_edot_rb / (L_SN_PER_SFR * sf_sfr))
+agn_log_eta = agn_logmdot - np.log10(agn_sfr)
+sf_log_eta_b = sf_logmdot_b - np.log10(sf_sfr)
+sf_log_eta_rb = sf_logmdot_rb - np.log10(sf_sfr)
 
+
+def exact_rank_perm_p(a, b):
+    """Exact two-sided and one-sided rank-sum permutation p-values (handles internal ties)."""
+    a = np.asarray(a, dtype=float)
+    b = np.asarray(b, dtype=float)
+    na, nb = len(a), len(b)
+    ranks = stats.rankdata(np.concatenate([a, b]))
+    obs = float(np.sum(ranks[:na]))
+    mean_r = na * (na + nb + 1) / 2.0
+    tot = math.comb(na + nb, na)
+    ge_count = 0
+    two_count = 0
+    abs_obs = abs(obs - mean_r) - 1e-12
+    for comb in itertools.combinations(ranks, na):
+        s = sum(comb)
+        if s >= obs - 1e-12:
+            ge_count += 1
+        if abs(s - mean_r) >= abs_obs:
+            two_count += 1
+    return ge_count / tot, two_count / tot
+
+
+print("3A. Formal non-parametric rank/permutation tests on quantities compared by Aravindan+ (2023):")
+for lbl, a, b in [
+    ("logM* (mass match)",     agn_lm,      sf_lm),
+    ("v_50 (km/s)",            agn_v50,     sf_v50),
+    ("W_80 (km/s)",            agn_w80,     sf_w80),
+    ("R_out (kpc)",            agn_rout,    sf_rout),
+    ("f_esc (%)",              agn_fesc,    sf_fesc),
+    ("log(Mdot) Blue",         agn_logmdot, sf_logmdot_b),
+    ("log(Mdot) R+B",          agn_logmdot, sf_logmdot_rb),
+    ("log(cpdot/Lsun) Blue",   agn_logpdot, sf_logpdot_b),
+    ("log(cpdot/Lsun) R+B",    agn_logpdot, sf_logpdot_rb),
+    ("log(Edot) Blue",         agn_logedot, sf_logedot_b),
+    ("log(Edot) R+B",          agn_logedot, sf_logedot_rb),
+]:
+    u_val, p_mw = stats.mannwhitneyu(a, b, alternative="two-sided")
+    _, p_ex2 = exact_rank_perm_p(a, b)
+    print(f"  {lbl:22s}: AGN med={np.median(a):+6.2f} [{a.min():+.2f},{a.max():+.2f}] vs "
+          f"SF med={np.median(b):+6.2f} [{b.min():+.2f},{b.max():+.2f}] | "
+          f"diff={np.median(a)-np.median(b):+6.2f} | U={u_val:4.1f}/70 | MW p={p_mw:.5f}, exact 2-sided p={p_ex2:.5f}")
+
+n_sf_above_j0811 = int(np.sum(sf_logedot_b > agn_logedot.min()))
+print(f"  Raw-rate overlap note: faint AGN J0811+23 (logEdot={agn_logedot.min():.1f}) sits below "
+      f"{n_sf_above_j0811}/10 Blue SF dwarfs (raw U=65.0/70).")
+
+print("\n3B. L_SN-normalized warm-ionized coupling log(Edot_ion/L_SN) and mass loading log(Mdot/SFR):")
 u_lm, p_lm = stats.mannwhitneyu(agn_lm, sf_lm, alternative="two-sided")
 u_v50, p_v50 = stats.mannwhitneyu(agn_v50, sf_v50, alternative="two-sided")
-u_edot_b, p_edot_b = stats.mannwhitneyu(np.log10(agn_edot), np.log10(sf_edot_b), alternative="two-sided")
-u_sn_b, p_sn_b = stats.mannwhitneyu(np.log10(agn_eps_sn_min), np.log10(sf_eps_sn_b), alternative="two-sided")
-u_sn_rb, p_sn_rb = stats.mannwhitneyu(np.log10(agn_eps_sn_min), np.log10(sf_eps_sn_rb), alternative="two-sided")
 u_fesc, p_fesc = stats.mannwhitneyu(agn_fesc, sf_fesc, alternative="two-sided")
+u_edot_b, p_edot_b = stats.mannwhitneyu(agn_logedot, sf_logedot_b, alternative="two-sided")
+u_sn_b, p_sn_b = stats.mannwhitneyu(agn_log_sn, sf_log_sn_b, alternative="two-sided")
+u_sn_rb, p_sn_rb = stats.mannwhitneyu(agn_log_sn, sf_log_sn_rb, alternative="two-sided")
+p_sn_b_1s, p_sn_b_2s = exact_rank_perm_p(agn_log_sn, sf_log_sn_b)
+p_sn_rb_1s, p_sn_rb_2s = exact_rank_perm_p(agn_log_sn, sf_log_sn_rb)
 p_perm_exact_1sided = 1.0 / math.comb(17, 7)
 
-print(f"Mass match: AGN med logM*={np.median(agn_lm):.2f} vs SF med={np.median(sf_lm):.2f} (MW p={p_lm:.4f})")
-print(f"Bulk velocity v_50: AGN med={np.median(agn_v50):.0f} km/s vs SF med={np.median(sf_v50):.1f} km/s (MW p={p_v50:.5f})")
-print(f"Warm-ionized Edot: AGN med log={np.median(np.log10(agn_edot)):.2f} vs SF Blue={np.median(np.log10(sf_edot_b)):.2f} (MW p={p_edot_b:.5f})")
-print(f"log(Edot_ion / L_SN): AGN lower-lim med={np.median(np.log10(agn_eps_sn_min)):.2f} [min={np.min(np.log10(agn_eps_sn_min)):.2f}] "
-      f"vs SF Blue med={np.median(np.log10(sf_eps_sn_b)):.2f} [max={np.max(np.log10(sf_eps_sn_b)):.2f}]")
-print(f"  Gap = {np.median(np.log10(agn_eps_sn_min)) - np.median(np.log10(sf_eps_sn_b)):+.2f} dex "
-      f"({10**(np.median(np.log10(agn_eps_sn_min)) - np.median(np.log10(sf_eps_sn_b))):.0f}x); "
-      f"ZERO OVERLAP (U={u_sn_b:.0f}/70, 1-sided perm p={p_perm_exact_1sided:.2e}, MW Blue p={p_sn_b:.5f}, R+B p={p_sn_rb:.5f})")
-print(f"AGN optical warm-ionized eps_kin range: [{agn_eps_kin.min():.2e}, {agn_eps_kin.max():.2e}], med={np.median(agn_eps_kin):.2e}")
-print(f"Escape fraction f_esc: AGN med={np.median(agn_fesc):.1f}% vs SF med={np.median(sf_fesc):.1f}% (MW p={p_fesc:.4f})")
+gap_b = float(np.median(agn_log_sn) - np.median(sf_log_sn_b))
+gap_rb = float(np.median(agn_log_sn) - np.median(sf_log_sn_rb))
+mingap_b = float(agn_log_sn.min() - sf_log_sn_b.max())
+mingap_rb = float(agn_log_sn.min() - sf_log_sn_rb.max())
+print(f"  log(Edot_ion/L_SN) Blue: AGN lower-lim med={np.median(agn_log_sn):.2f} [{agn_log_sn.min():.2f},{agn_log_sn.max():.2f}] "
+      f"vs SF med={np.median(sf_log_sn_b):.2f} [{sf_log_sn_b.min():.2f},{sf_log_sn_b.max():.2f}]")
+print(f"    Gap = {gap_b:+.2f} dex ({10**gap_b:.0f}x), min gap = {mingap_b:+.2f} dex; "
+      f"ZERO OVERLAP (U={u_sn_b:.0f}/70, exact 1-sided p={p_sn_b_1s:.2e}, exact 2-sided p={p_sn_b_2s:.2e}, MW asymp p={p_sn_b:.5f})")
+print(f"  log(Edot_ion/L_SN) R+B : AGN med={np.median(agn_log_sn):.2f} vs SF med={np.median(sf_log_sn_rb):.2f} "
+      f"[{sf_log_sn_rb.min():.2f},{sf_log_sn_rb.max():.2f}] | Gap = {gap_rb:+.2f} dex ({10**gap_rb:.0f}x), min gap = {mingap_rb:+.2f} dex; "
+      f"U={u_sn_rb:.0f}/70, exact 2-sided p={p_sn_rb_2s:.2e}, MW p={p_sn_rb:.5f}")
 
+# Robustness checks on L_SN normalization
+u_sn_3x, _ = stats.mannwhitneyu(agn_log_sn_3x, sf_log_sn_b, alternative="two-sided")
+mingap_3x_b = float(agn_log_sn_3x.min() - sf_log_sn_b.max())
+mingap_3x_rb = float(agn_log_sn_3x.min() - sf_log_sn_rb.max())
+gap_3x_b = float(np.median(agn_log_sn_3x) - np.median(sf_log_sn_b))
+print(f"  Robustness (1) 3x Ho-2005 SFR sensitivity (100% [OII] to SF in AGN):")
+print(f"    Gap = {gap_3x_b:+.2f} dex ({10**gap_3x_b:.0f}x), min gap = {mingap_3x_b:+.2f} dex (Blue) / {mingap_3x_rb:+.2f} dex (R+B), U={u_sn_3x:.0f}/70 (still ZERO OVERLAP)")
+
+u_no2_b, _ = stats.mannwhitneyu(agn_log_sn, sf_log_sn_b[2:], alternative="two-sided")
+p_no2_1s, p_no2_2s = exact_rank_perm_p(agn_log_sn, sf_log_sn_b[2:])
+print(f"  Robustness (2) Excl. J0838 & J0850 (N=8 pure SF): U={u_no2_b:.0f}/56, "
+      f"exact 1-sided p={p_no2_1s:.2e}, exact 2-sided p={p_no2_2s:.2e}")
+
+# Robustness (3): Sum BOTH C1+C2 components for Aravindan+23 SF dwarfs vs single primary component in Liu+20
+sf_log_sn_c12_b = np.log10((10.0**ARAVINDAN23_C1_EDOT_B + sf_edot_b) / (L_SN_PER_SFR * sf_sfr))
+sf_log_sn_c12_rb = np.log10((10.0**ARAVINDAN23_C1_EDOT_RB + sf_edot_rb) / (L_SN_PER_SFR * sf_sfr))
+u_c12_b, _ = stats.mannwhitneyu(agn_log_sn, sf_log_sn_c12_b, alternative="two-sided")
+u_c12_rb, _ = stats.mannwhitneyu(agn_log_sn, sf_log_sn_c12_rb, alternative="two-sided")
+mingap_c12_b = float(agn_log_sn.min() - sf_log_sn_c12_b.max())
+mingap_c12_rb = float(agn_log_sn.min() - sf_log_sn_c12_rb.max())
+gap_c12_b = float(np.median(agn_log_sn) - np.median(sf_log_sn_c12_b))
+print(f"  Robustness (3) Summing SF C1+C2 vs AGN primary component: Gap={gap_c12_b:+.2f} dex, "
+      f"min gap={mingap_c12_b:+.2f} (Blue) / {mingap_c12_rb:+.2f} (R+B), U={u_c12_b:.0f}/70 & {u_c12_rb:.0f}/70 (still ZERO OVERLAP)")
+
+# Normalization invariance check: Liu+20 (7.0e41, alpha_SN=0.02) vs canonical 1e51 erg / 100 Msun (3.17e41)
+sn_norm_shift = float(np.log10(L_SN_PER_SFR / L_SN_CANON_100))
+sf_log_sn_b_canon = sf_log_sn_b + sn_norm_shift
+sf_log_sn_rb_canon = sf_log_sn_rb + sn_norm_shift
+print(f"  L_SN normalization check: 1e51 erg/100 Msun = {L_SN_CANON_100:.2e} erg/s/(Msun/yr) "
+      f"(shift={sn_norm_shift:+.2f} dex -> abs SF coupling {np.median(sf_log_sn_b_canon):.2f} Blue / {np.median(sf_log_sn_rb_canon):.2f} R+B; "
+      f"AGN/SF gap & U=70/70 strictly invariant)")
+
+u_eta_b, p_eta_b = stats.mannwhitneyu(agn_log_eta, sf_log_eta_b, alternative="two-sided")
+u_eta_rb, p_eta_rb = stats.mannwhitneyu(agn_log_eta, sf_log_eta_rb, alternative="two-sided")
+_, p_eta_b_ex2 = exact_rank_perm_p(agn_log_eta, sf_log_eta_b)
+_, p_eta_rb_ex2 = exact_rank_perm_p(agn_log_eta, sf_log_eta_rb)
+print(f"  Mass loading log(Mdot/SFR): AGN lower-lim med={np.median(agn_log_eta):.2f} vs "
+      f"SF Blue med={np.median(sf_log_eta_b):.2f} (diff={np.median(agn_log_eta)-np.median(sf_log_eta_b):+.2f}, U={u_eta_b:.0f}/70, exact p={p_eta_b_ex2:.5f}) | "
+      f"SF R+B med={np.median(sf_log_eta_rb):.2f} (diff={np.median(agn_log_eta)-np.median(sf_log_eta_rb):+.2f}, U={u_eta_rb:.0f}/70, exact p={p_eta_rb_ex2:.5f})")
+
+print(f"  AGN optical warm-ionized eps_kin range: [{agn_eps_kin.min():.2e}, {agn_eps_kin.max():.2e}], med={np.median(agn_eps_kin):.2e}")
 t_clear_opt_gyr = np.array([bradford18_mgas(x[1]) / (10.0**x[11]) / 1e9 for x in LIU20_AGN])
-print(f"Optical-only ISM clearing times t_clear = M_gas/Mdot_ion: [{t_clear_opt_gyr.min():.1f}, {t_clear_opt_gyr.max():.0f}] Gyr "
+print(f"  Optical-only ISM clearing times t_clear = M_gas/Mdot_ion: [{t_clear_opt_gyr.min():.1f}, {t_clear_opt_gyr.max():.0f}] Gyr "
       f"(med={np.median(t_clear_opt_gyr):.0f} Gyr)")
-assert u_sn_b == 70.0 and u_sn_rb == 70.0 and p_lm > 0.5 and p_fesc > 0.1
+assert u_sn_b == 70.0 and u_sn_rb == 70.0 and u_sn_3x == 70.0 and u_no2_b == 56.0
+assert u_c12_b == 70.0 and u_c12_rb == 70.0 and mingap_c12_b > 0.45 and abs(sn_norm_shift - 0.344) < 0.01
+assert abs(p_sn_b_1s - p_perm_exact_1sided) < 1e-12 and abs(p_sn_b_2s - 2.0 * p_perm_exact_1sided) < 1e-12
+assert n_sf_above_j0811 == 5 and u_edot_b == 65.0 and p_lm > 0.5 and p_fesc > 0.1
 
-print("\nMulti-phase energetics in J0954+47 (logM*=9.12, logL_OIII_bol=43.9, logL_FUV_bol=42.8):")
+print("\n3C. Multi-phase energetics in J0954+47 (logM*=9.12, logL_OIII_bol=43.9, logL_FUV_bol=42.8):")
 L_o3, L_fuv = 10.0**43.9, 10.0**42.8
 mgas_954 = bradford18_mgas(9.12)
 for ph, lmd, led, lp_dyn in [
@@ -950,6 +1154,7 @@ for ph, lmd, led, lp_dyn in [
           f"(L_OIII: {mom_o3:.2f}), t_clear={tc_gyr:5.1f} Gyr")
 mom_boost_fuv = (10.0**33.20) / (L_fuv / C_LIGHT)
 assert abs(mom_boost_fuv - 7.53) < 0.05
+assert abs((10.0**-0.10) / (10.0**-1.50) - 25.12) < 0.1
 
 
 # =============================================================================
@@ -1071,7 +1276,7 @@ print(f"  Fig. 6 RIGHT fit (vs log10(M_BH/M*)_fig6):  y = {fr_f6.slope:.4f} x + 
 print(f"  R_SFR vs Table-1 post-feedback log(Mbh/M*_AGN):    r={r_rsfr_u1:+.4f} (p={p_rsfr_u1:.5f}), rho={rho_rsfr_u1:+.4f}")
 print(f"  R_SFR vs Table-1 pre-feedback  log(Mbh/M*_noAGN):  r={r_rsfr_u0:+.4f} (p={p_rsfr_u0:.4f}), rho={rho_rsfr_u0:+.4f} (p={prho_rsfr_u0:.4f})")
 print(f"  R_SFR vs post-feedback shift   du=-dlogM*:         r={r_rsfr_du:+.4f} (p={p_rsfr_du:.4f})")
-print(f"  Exact covariance decomposition of Cov(R_SFR, u1):  pre-feedback u0 = {100*frac_pre:.1f}%, post-feedback du = {100*frac_post:.1f}%")
+print(f"  Additive covariance decomposition of Cov(R_SFR, u1): pre-feedback u0 = {100*frac_pre:.1f}%, post-feedback du = {100*frac_post:.1f}%")
 print(f"  R_SFR vs non-circular log10(Mbh/M200_noAGN):       r={r_rsfr_mh:+.4f} (p={p_rsfr_mh:.4f}), rho={rho_rsfr_mh:+.4f}")
 print(f"  R_SFR vs non-circular log10(Psi=E_AGN/E_bind):     r={r_rsfr_psi:+.4f} (p={p_rsfr_psi:.4f}), rho={rho_rsfr_psi:+.4f}")
 print(f"  Relationship between R_SFR and M*_AGN/M*_noAGN:    r={r_rsfr_msrat:+.4f} (p={p_rsfr_msrat:.4f})")
@@ -1188,6 +1393,120 @@ tm_alt1, _, _ = tobit_mle([r[2]-math.log10(3e10) for r in rm1], [r[3] for r in r
 tm_alt2, _, _ = tobit_mle([r[2]-math.log10(3e10) for r in rm2], [r[3] for r in rm2], [r[5] for r in rm2], n_boot=200)
 print(f"  Sensitivity (tab:allnuclei + Fornax): M-sig b={ts_alt1[1]:.2f} -> {ts_alt2[1]:.2f} (no strip); "
       f"M-M* b={tm_alt1[1]:.2f} -> {tm_alt2[1]:.2f} (Delta b={tm_alt2[1]-tm_alt1[1]:+.2f})")
+
+# 6B-bis. Mass-Regime Audit & Bulge-to-Total (B/T) Control on GSH2020 Early-Late Offset (Request 2)
+print("\n6B-bis. Mass-Regime Audit & Savorgnan+ (2016) Bulge-to-Total (B/T) Control (Request 2):")
+early_mstar_rows = [r for r in dedup_gsh + lims_gal if r[4] in ("E", "S0") and r[0].upper() not in stripped_set and r[2] is not None]
+late_mstar_rows = [r for r in dedup_gsh + lims_gal + m33_row if r[4] == "S" and r[2] is not None]
+e_lm = np.array([r[2] for r in early_mstar_rows])
+l_lm = np.array([r[2] for r in late_mstar_rows])
+l_det_lm = np.array([r[2] for r in late_mstar_rows if not r[5]])
+print(f"  GSH20 Early (no strip, w/ M*, N={len(early_mstar_rows)}): med logM*={np.median(e_lm):.2f} "
+      f"IQR=[{np.percentile(e_lm,25):.2f},{np.percentile(e_lm,75):.2f}], N(<=9.5)={int(np.sum(e_lm<=9.5))}")
+print(f"  GSH20 Late (+lim+M33, w/ M*, N={len(late_mstar_rows)}): med logM*={np.median(l_lm):.2f} "
+      f"IQR=[{np.percentile(l_lm,25):.2f},{np.percentile(l_lm,75):.2f}], N(<=9.5)={int(np.sum(l_lm<=9.5))} "
+      f"(detections <=9.5: {int(np.sum(l_det_lm<=9.5))})")
+assert len(early_mstar_rows) == 83 and int(np.sum(e_lm <= 9.5)) == 4
+assert len(late_mstar_rows) == 43 and int(np.sum(l_lm <= 9.5)) == 3 and int(np.sum(l_det_lm <= 9.5)) == 1
+
+_alias_sav = {
+    "M49": "NGC4472", "M59": "NGC4621", "M64": "NGC4826", "M84": "NGC4374",
+    "M89": "NGC4552", "M94": "NGC4736", "M96": "NGC3368", "M104": "NGC4594",
+    "M105": "NGC3379", "M106": "NGC4258", "NGC3031": "M81",
+}
+
+
+def _norm_gal_key(name):
+    k = name.upper().replace(" ", "")
+    k = re.sub(r"^(NGC|IC|UGC)0+", r"\1", k)
+    return _alias_sav.get(k, k)
+
+
+sav_map = {}
+for nm, gt, mbh8, msph_mag, mgal_mag, is_ul, msph10 in SAVORGNAN16_TABLE1:
+    log_bt = -0.4 * (msph_mag - mgal_mag)
+    log_lsph = -0.4 * (msph_mag - 3.25)  # M_sun,3.6 = 3.25 mag (Savorgnan+ 2016 Sec. 2 / Sani+ 2011)
+    log_lgal = -0.4 * (mgal_mag - 3.25)
+    sav_map[_norm_gal_key(nm)] = (nm, gt, log_bt, math.log10(msph10 * 1e10), is_ul, log_lsph, log_lgal)
+
+gsh_det_map = {_norm_gal_key(r[0]): r for r in dedup_gsh if r[0].upper() not in stripped_set and r[2] is not None}
+bt_matched = []
+for k, r in sorted(gsh_det_map.items()):
+    if k in sav_map:
+        sv = sav_map[k]
+        bt_matched.append((r[0], r[4], sv[1], r[2], r[3], r[1], sv[2], sv[3], sv[4], sv[5], sv[6]))
+
+assert len(bt_matched) == 65
+
+
+def _ols_early_late(x, y, is_e):
+    X = np.column_stack([np.ones(len(x)), x, is_e])
+    c, _, _, _ = np.linalg.lstsq(X, y, rcond=None)
+    res = y - X @ c
+    se = np.sqrt(np.diag((np.sum(res**2) / (len(x) - 3)) * np.linalg.inv(X.T @ X)))
+    return c, se, float(np.std(res))
+
+
+bt_summary = {}
+for tag, sub, use_sav_ht in [
+    ("all65_gsh",  bt_matched, False),
+    ("noUL61_gsh", [x for x in bt_matched if not x[8]], False),
+    ("clean61_sav", [x for x in bt_matched if "merger" not in x[2] and not x[2].startswith("S0/Sp")], True),
+]:
+    if use_sav_ht:
+        ie = np.array([1.0 if x[2].startswith(("E", "S0")) else 0.0 for x in sub])
+    else:
+        ie = np.array([1.0 if x[1] in ("E", "S0") else 0.0 for x in sub])
+    y = np.array([x[4] for x in sub])
+    xt = np.array([x[3] - math.log10(3e10) for x in sub])
+    xb = np.array([x[3] + x[6] - math.log10(3e10) for x in sub])
+    xl_gal = np.array([x[10] - 10.5 for x in sub])
+    xl_sph = np.array([x[9] - 10.5 for x in sub])
+    xm_sph = np.array([x[7] - math.log10(3e10) for x in sub])
+    xsig = np.array([math.log10(x[5] / 160.0) for x in sub])
+    bt = np.array([x[6] for x in sub])
+    _, p_bt = stats.mannwhitneyu(bt[ie == 1], bt[ie == 0], alternative="two-sided")
+    c_tot, se_tot, rms_tot = _ols_early_late(xt, y, ie)
+    c_bul, se_bul, rms_bul = _ols_early_late(xb, y, ie)
+    c_lg, se_lg, rms_lg = _ols_early_late(xl_gal, y, ie)
+    c_ls, se_ls, rms_ls = _ols_early_late(xl_sph, y, ie)
+    c_ms, se_ms, rms_ms = _ols_early_late(xm_sph, y, ie)
+    c_sg, se_sg, rms_sg = _ols_early_late(xsig, y, ie)
+    rt_e, rt_l = y[ie == 1] - 1.51 * xt[ie == 1], y[ie == 0] - 1.51 * xt[ie == 0]
+    rb_e, rb_l = y[ie == 1] - 1.51 * xb[ie == 1], y[ie == 0] - 1.51 * xb[ie == 0]
+    rs_e, rs_l = y[ie == 1] - 1.51 * xm_sph[ie == 1], y[ie == 0] - 1.51 * xm_sph[ie == 0]
+    rb116_e, rb116_l = y[ie == 1] - 1.16 * xb[ie == 1], y[ie == 0] - 1.16 * xb[ie == 0]
+    rs116_e, rs116_l = y[ie == 1] - 1.16 * xm_sph[ie == 1], y[ie == 0] - 1.16 * xm_sph[ie == 0]
+    rb124_e, rb124_l = y[ie == 1] - 1.24 * xb[ie == 1], y[ie == 0] - 1.24 * xb[ie == 0]
+    rs124_e, rs124_l = y[ie == 1] - 1.24 * xm_sph[ie == 1], y[ie == 0] - 1.24 * xm_sph[ie == 0]
+    bt_summary[tag] = (c_tot[2], c_bul[2], c_ms[2], float(np.mean(rt_e) - np.mean(rt_l)),
+                       float(np.mean(rb_e) - np.mean(rb_l)), float(np.mean(rb116_e) - np.mean(rb116_l)),
+                       float(np.mean(rb124_e) - np.mean(rb124_l)), float(np.mean(rs_e) - np.mean(rs_l)))
+    print(f"  [{tag}] N={len(sub)} (Early={int(ie.sum())}, Late={int((1-ie).sum())}, detections only): "
+          f"B/T med Early={10**np.median(bt[ie==1]):.3f} (log={np.median(bt[ie==1]):.3f}) vs "
+          f"Late={10**np.median(bt[ie==0]):.3f} (log={np.median(bt[ie==0]):.3f}), "
+          f"Delta_logBT med={np.median(bt[ie==1])-np.median(bt[ie==0]):+.3f}, mean={np.mean(bt[ie==1])-np.mean(bt[ie==0]):+.3f} (MW p={p_bt:.2e})")
+    print(f"    Mean mass separation (Early - Late): M*_tot={np.mean(xt[ie==1])-np.mean(xt[ie==0]):+.3f} dex, "
+          f"M*_bulge={np.mean(xb[ie==1])-np.mean(xb[ie==0]):+.3f} dex, M*_sph(Sav16)={np.mean(xm_sph[ie==1])-np.mean(xm_sph[ie==0]):+.3f} dex")
+    print(f"    Common-slope OLS Early-Late offset: M*_tot={c_tot[2]:+.3f}+/-{se_tot[2]:.3f} (b={c_tot[1]:.3f}, rms={rms_tot:.3f}) -> "
+          f"M*_bulge=(B/T)*M*_tot={c_bul[2]:+.3f}+/-{se_bul[2]:.3f} (b={c_bul[1]:.3f}, rms={rms_bul:.3f}, -{100*(1-c_bul[2]/c_tot[2]):.1f}%)")
+    print(f"    Pure 3.6um luminosity & Sav16 M_sph: L_3.6,gal={c_lg[2]:+.3f}+/-{se_lg[2]:.3f} -> "
+          f"L_3.6,sph={c_ls[2]:+.3f}+/-{se_ls[2]:.3f} (b={c_ls[1]:.3f}) | "
+          f"M*_sph(Sav+16)={c_ms[2]:+.3f}+/-{se_ms[2]:.3f} (b={c_ms[1]:.3f}, -{100*(1-c_ms[2]/c_tot[2]):.1f}%) | "
+          f"sigma_*={c_sg[2]:+.3f}+/-{se_sg[2]:.3f}")
+    print(f"    Fixed-slope E-L mean residual:      beta=1.16 (KH13) M*_bulge={np.mean(rb116_e)-np.mean(rb116_l):+.3f} (M*_sph={np.mean(rs116_e)-np.mean(rs116_l):+.3f}) | "
+          f"beta=1.24 (Sch19) M*_bulge={np.mean(rb124_e)-np.mean(rb124_l):+.3f} (M*_sph={np.mean(rs124_e)-np.mean(rs124_l):+.3f})")
+    print(f"    At fixed censored beta*=1.51:       M*_tot E-L mean={np.mean(rt_e)-np.mean(rt_l):+.3f} (med={np.median(rt_e)-np.median(rt_l):+.3f}) -> "
+          f"M*_bulge E-L mean={np.mean(rb_e)-np.mean(rb_l):+.3f} (med={np.median(rb_e)-np.median(rb_l):+.3f}) | M*_sph mean={np.mean(rs_e)-np.mean(rs_l):+.3f}")
+
+s19_bt = np.array([r[3] for r in SCHUTTE19_DWARF_BT])
+print(f"  Schutte+ (2019) HST active dwarfs (N=7): B/T={[float(x) for x in s19_bt]}, med={np.median(s19_bt):.2f} (6/7 disk-dominated, 0.05-0.16)")
+assert abs(bt_summary["all65_gsh"][0] - 1.086) < 0.005 and abs(bt_summary["all65_gsh"][1] - 0.592) < 0.005
+assert abs(bt_summary["all65_gsh"][2] - 0.748) < 0.005 and abs(bt_summary["noUL61_gsh"][0] - 0.964) < 0.005
+assert abs(bt_summary["noUL61_gsh"][1] - 0.462) < 0.005 and abs(bt_summary["noUL61_gsh"][2] - 0.593) < 0.005
+assert abs(bt_summary["all65_gsh"][3] - 0.978) < 0.005 and abs(bt_summary["all65_gsh"][4] - 0.071) < 0.005
+assert abs(bt_summary["all65_gsh"][5] - 0.379) < 0.005 and abs(bt_summary["all65_gsh"][6] - 0.309) < 0.005
+assert abs(bt_summary["all65_gsh"][7] - 0.146) < 0.005 and abs(np.median(s19_bt) - 0.11) < 0.005
 
 # 6C. Analytical & 200k-draw Monte Carlo Double-Truncation Test (Xiao+ 2011 + Baldassare+ 2020)
 print("\n6C. Double-Truncation Flattening Analysis (Xiao+ 2011 N=73 + Baldassare+ 2020 N=11 active):")

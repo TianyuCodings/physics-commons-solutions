@@ -1,49 +1,60 @@
 ============================================================================
-PC-004023 VERIFICATION SUITE (REVISION 1)
+PC-004023 VERIFICATION SUITE (REVISION 2 — WITH FAST ATel #17642 & #17921)
 ============================================================================
 L_nu(1.4 GHz, rest) = 2.073e+29 erg s^-1 Hz^-1
 L_rad(0.4-10 GHz)   = 1.972e+39 erg s^-1
 L_rad(0.4-22 GHz)   = 3.355e+39 erg s^-1
 RM_obs(Dec 2016)    = 102629 rad m^-2  (RM_src = 1.460e+05)
-RM_obs(Mar 2023)    = 30755 rad m^-2  (RM_src = 4.375e+04)
-f_RM (2016 -> 2023) = 0.2997 (fractional drop = 70.03%)
-DM_host,src max     = 268.4 pc cm^-3 (Tendulkar+17: 225*(1+z)); DDM_5yr,src = 29.82 pc cm^-3
-K_RM (CGS->prac)    = 0.811901 rad m^-2 / (pc cm^-3 uG)
+RM_obs(Mar 2023)    = 30755 rad m^-2  (RM_src = 4.375e+04; f_RM = 0.2997, drop 70.03%)
+RM_obs(Jan 2026)    = 23023 +/- 15 rad m^-2  (RM_src = 3.275e+04; ATel #17642, MJD 61069.6325)
+RM_obs(Jul 2026)    = 35645 +/- 10 rad m^-2  (RM_src = 5.071e+04; ATel #17921, MJD 61239.0144)
+Jan->Jul 2026 jump  = +12622 +/- 18.0 rad m^-2 (+54.82%, 1.5482x; dRM_src = +17956)
+                      dt_obs = 169.38 d (0.4637 yr), dt_src = 142.01 d (0.3888 yr)
+                      Jul 2026 vs Mar 2023: +4890 rad m^-2 (+15.90%)
+DM_obs(2019->Jul26) = 566.0 -> 536.9 pc cm^-3 (drop 29.1 obs, 34.71 src); Jan->Jul 2026: -2.2 obs (-2.624 src)
+DM_host,src max     = 268.4 pc cm^-3 (Tendulkar+17: 225*(1+z)); K_RM = 0.811901
 
 --- SECTION 1: THREE-TIER SINGLE-ZONE SYNCHROTRON NEBULA ANALYSIS ---
-[Ref] Bhardwaj+25 Sec III.1.1 baseline: slope >= -1.32 (2sig) / -4.62 (3sig) uJy/yr -> f_F(6.18 yr) >= 0.8754 (3sig)
+[Ref] Bhardwaj+25 Sec III.1.1 baseline (2016-2023): slope >= -1.32 (2sig) / -4.62 (3sig) uJy/yr -> f_F(6.18 yr) >= 0.8754 (3sig)
       MM18 decay indices for alpha=1.1..1.6: beta_F=1.73..2.94 (7-yr drops ~40-67%)
 [Tier 1 - Unconditional on R(t)] Relic adiabatic (Shklovskii 1960, Edot=0, fixed eta_B, N_cold):
-      dlnF/dlnRM = p/2 = 0.6500 -> f_F = 0.4569 (drop 54.3%), slope = -25.70 uJy/yr, Z = 9.39sigma
-      Sensitivity (anchored to Plavin+22 Sep 2016 RM_obs=126750): f_RM = 0.2426, f_F = 0.3983, Z = 10.21sigma
-[Tier 2 - Conditional on single power laws R~t^delta, Edot~t^-alpha]:
+      2016-2023 flux-vs-RM: dlnF/dlnRM = p/2 = 0.6500 -> f_F = 0.4569 (drop 54.3%), slope = -25.70 uJy/yr, Z = 9.39sigma
+      Sensitivity (Plavin+22 Sep 2016 RM_obs=126750): f_RM = 0.2426, f_F = 0.3983, Z = 10.21sigma
+      2026 independent test (ATel #17642->#17921): +54.8% RM rise violates expanding R^-4; would require contraction x_R = 0.8965 (-10.4% in 0.389 yr src)
+[Tier 2 - Strictly conditional on single power laws R~t^delta, Edot~t^-alpha (2016-2023 window)]:
   [2a] Generalized MM18 driven adiabatic: beta_F/beta_RM = 0.6021, f_F = 0.4841 (drop 51.6%), slope = -23.96 uJy/yr, Z = 8.86sigma
        7-yr OLS at alpha=1.3 (t0=15.8 yr): slope = -24.39 uJy/yr, Z = 8.99sigma
-       At +3sig alpha_rad=+0.09: beta_F/beta_RM = 0.3235, f_F = 0.6772, Z = 5.62sigma
+       At +3sig alpha_rad=+0.09: beta_F/beta_RM = 0.3415, f_F = 0.6626, Z = 5.84sigma
        MM18 (delta=1) global min joint tension over all alpha>=0: 6.15sigma at alpha*=0.533
-  [2b] Decaying fixed-p injection (alpha>=1, any delta>0): min beta_F/beta_RM = 0.4929, max f_F = 0.5522 (drop >=44.8%), Z >= 7.63sigma (+3sig alpha_rad: Z >= 6.42sigma)
+  [2b] Decaying fixed-p injection (alpha>=1, any delta>0): min beta_F/beta_RM = 0.4929, max f_F = 0.5522 (drop >=44.8%), Z >= 7.63sigma (+3sig alpha_rad: Z >= 5.80sigma)
        Constant-power corner (alpha=0, delta=1): b_RM=2.00, b_F=0.15, f_F=0.914 (Z=2.54sigma), t0(2016)=7.48 yr
        200k MC [Tier 1 Relic adiabatic (any R(t))]: Z_MC = 7.07sigma, P(consistent) = 0.00e+00
-       200k MC [Tier 2 Driven adiabatic MWN (PL)]: Z_MC = 6.18sigma, P(consistent) = 0.00e+00
-       200k MC [Tier 2 Decaying fixed-p (PL, alpha>=1)]: Z_MC = 7.09sigma, P(consistent) = 0.00e+00
+       200k MC [Tier 2 Driven adiabatic MWN (PL)]: Z_MC = 6.21sigma, P(consistent) = 0.00e+00
+       200k MC [Tier 2 Decaying fixed-p (PL, alpha>=1)]: Z_MC = 7.03sigma, P(consistent) = 0.00e+00
   [2c] Spectral regime exclusions: fast-cooling 4.38sigma, nu<nu_m 6.04sigma, SSA 26.9sigma
-  [2d] RM Concavity Theorem (why Tier 2 is conditional): ln(RM16/RM23)/ln(RM16/RM19) = 2.947 > dt2/dt1 = 2.341
-       Fractional decay rate accelerated from 0.155 yr^-1 (2016-19) to 0.225 yr^-1 (2019-23)
-       Power-law Aug 2019 RM_src prediction: <= 8.725e+04 (exp) to 7.974e+04 (t0=7.5 yr), vs obs 9.700e+04 (+10.0% to +17.8%)
+  [2d] Why Tier 2 is strictly conditional & falsified as a global RM law:
+       2016-2023 RM concavity violation: ln(RM16/RM23)/ln(RM16/RM19) = 2.947 > dt2/dt1 = 2.341
+       2016-2026 non-monotonic d(ln RM)/dt_obs: -0.155 (16-19) -> -0.225 (19-23) -> -0.099 (23-Jan26) -> +0.943 yr^-1 (Jan-Jul26; e-fold 1.061 yr obs / 0.889 yr src)
+       MM18 PL extrapolation (alpha=1.3, t0=15.8 yr): Jan 2026 pred=19515 (obs 23023, 1.18x); Jul 2026 pred=18244 (obs 35645, 1.95x, wrong sign)
 [Tier 3 - General non-power-law single-zone histories (arbitrary R(t), Edot(t), eta_B(t))]:
-  [3a] Exact adiabatic-invariant identity verified vs non-PL ODE integration: rel_err = 3.14e-16
-  [3b] Required multiplier phi_K*phi_B^(1/4)/(x_eta*x_N)^0.65: >= 1.916 (3sig), 2.189 (flat), 2.556 (best-fit)
+  [3a] Algebraic adiabatic-invariant identity verified vs non-PL ODE integration: rel_err = 3.14e-16
+  [3b] 2016-2023 required multiplier phi_K*phi_B^(1/4)/(x_eta*x_N)^0.65: >= 1.916 (3sig), 2.189 (flat), 2.556 (best-fit)
        Pure pair flare (phi_B=1, x_N=1): phi_K >= 1.916 (3sig) / 2.189 (flat), x_R = 1.352
        Fixed-sigma flare (phi_K=phi_B, x_N>=1): phi >= 1.682 (3sig) / 1.871 (flat), x_R >= 1.442 / 1.462
-  [3c] Non-increasing injection ceiling (u(t) <= u(t_1), extremal step-R UB over all increasing R(t)):
+  [3c] Non-increasing injection ceiling (u(t) <= u(t_1), extremal step-R UB over 2016-2023):
        delta_pre=0.5: t1=7.5yr: f_F<=0.887 (Z>=2.85sig, xR=1.82) | t1=10.0yr: f_F<=0.778 (Z>=4.20sig, xR=1.72) | t1=15.0yr: f_F<=0.671 (Z>=5.72sig, xR=1.61) | t1=20.0yr: f_F<=0.617 (Z>=6.55sig, xR=1.55)
        delta_pre=1.0: t1=7.5yr: f_F<=1.009 (Z>=1.50sig, xR=1.87) | t1=10.0yr: f_F<=0.871 (Z>=3.04sig, xR=1.76) | t1=15.0yr: f_F<=0.733 (Z>=4.82sig, xR=1.64) | t1=20.0yr: f_F<=0.664 (Z>=5.82sig, xR=1.57)
        delta_pre=1.5: t1=7.5yr: f_F<=1.133 (Z>=0.30sig, xR=1.92) | t1=10.0yr: f_F<=0.964 (Z>=1.98sig, xR=1.80) | t1=15.0yr: f_F<=0.796 (Z>=3.98sig, xR=1.67) | t1=20.0yr: f_F<=0.711 (Z>=5.13sig, xR=1.60)
-  [3d] Exact ODE inversion for flat F_nu(t) along 2016-2023 RM curve (max |F/F0-1|=2.15e-04):
+       Pure-pair wind (x_N=1, delta_pre=1.0, t1=20.0yr): f_F<=0.779 (Z>=4.20sig, xR=1.46)
+  [3d] Direct numerical ODE inversion for flat F_nu(t) over 2016-2023 (max |F/F0-1|=2.15e-04):
        Final phi_B=1.982, phi_K=1.845, x_R=1.472, int u dt (Delta E_B/E_B1)=0.793
        Synchronized injection rate u(t): 2017-18=0.277, 2018-19 plateau=0.0071, 2019-23=0.156 yr^-1 (surge=22.0x)
+  [3e] 2026 Jan->Jul RM Reversal Test (ATel #17642 -> #17921, f_RM=1.5482, dt_src=142.0 d):
+       Causality scale: c*dt_src = 0.1192 pc, (c/sqrt(3))*dt_src = 0.0688 pc; at 1000 km/s: 82.0 AU
+       Global single-zone flare (x_R>=1, x_eta=1): pure-B needs phi_B>=2.397 (+139.7% E_B) -> F_nu brightening >= 1.653 (+65.3%, S_1.4>=352 uJy)
+       Fixed-sigma e-ion flare (phi_K=phi_B=x_N): phi>=1.338 (+33.8% E_B & N_cold, violating dDM=-2.2) -> F_nu >= 1.582 (+58.2%, S_1.4>=337 uJy)
 
---- SECTION 2: CO-SPATIALITY, SSA/COOLING AUDIT & QUANTITATIVE TWO-ZONE MODEL ---
+--- SECTION 2: CO-SPATIALITY, SSA/COOLING AUDIT & TWO-ZONE MODEL ---
 [2a] Co-spatial L_nu/|RM_src| (p=1.30, C(p)=0.4006): prefactor = 1.424e+28 erg s^-1 Hz^-1 (rad m^-2)^-1 pc^-2
      Required 2016->2023 jump in (zeta_e/eta_B)*R^2*(nu/nu_m)^(-0.15): >= 2.92x (3sig), 3.34x (flat), 3.90x (best-fit)
 [2b] Spherical SSA radius bounds & B/B_eq sensitivity (R_min ~ (B/B_eq)^(7/34), t_syn ~ (B/B_eq)^(-3/2)):
@@ -51,7 +62,10 @@ K_RM (CGS->prac)    = 0.811901 rad m^-2 / (pc cm^-3 uG)
      B/B_eq=0.3: R_min(745/400MHz)=0.0748/0.1475 pc | R=0.20pc: B= 6.27 mG, E_tot=1.40e+50 erg, t_syn(6/10/22GHz)=1196.6/ 926.9/ 624.9 yr, L_SSC=5.02e+37 erg/s
      B/B_eq=1.0: R_min(745/400MHz)=0.0959/0.1890 pc | R=0.20pc: B=20.90 mG, E_tot=3.99e+49 erg, t_syn(6/10/22GHz)= 196.6/ 152.3/ 102.7 yr, L_SSC=4.52e+36 erg/s
      B/B_eq=3.0: R_min(745/400MHz)=0.1202/0.2370 pc | R=0.20pc: B=62.69 mG, E_tot=1.58e+50 erg, t_syn(6/10/22GHz)=  37.8/  29.3/  19.8 yr, L_SSC=5.02e+35 erg/s
-     Tier-3 implied expansion speeds (R1=0.0959/0.1890 pc): pure-pair 6361/12538 km/s; fixed-sigma 8353/16466 km/s
+     Causality check vs Jan->Jul 2026 jump: R_min(400MHz, B_eq)/c = 225.1 d > dt_src = 142.0 d; c*dt_src < R_min(400MHz) for all B/B_eq >= 0.107
+     Relativistic fast-magnetosonic check (B/B_eq in [0.1,3.0]): max (v_fms*dt_src)/R_min(400MHz) = 0.585 < 1; diameter 2*R_min(400/745MHz, 0.1 B_eq) = 0.2353/0.1194 pc > c*dt_src = 0.1192 pc
+     Tier-1 inward speed needed for 2026 jump (R=0.0959/0.1890 pc): 0.083c / 0.164c
+     Tier-3 2016-2023 implied expansion speeds (R1=0.0959/0.1890 pc): pure-pair 6361/12538 km/s; fixed-sigma 8353/16466 km/s
 [2c] Quantitative Two-Zone Model — Zone-1 (PRS) 3D Parameter-Space Scan:
      Relic adiabatic (beta_F=2.60): pass(3sig)=8189 (2sig=3448, slow-cool<=22GHz=4704) | R=[0.124,0.350] pc, B=[1.75,53.11] mG, t1=[126,1000] yr, E_tot=[3.74e+49,9.45e+50] erg, v=[121,2718] km/s
      Slowly decaying driven (beta_F=1.00): pass(3sig)=12068 (2sig=7327, slow-cool<=22GHz=8121) | R=[0.124,0.350] pc, B=[1.75,53.11] mG, t1=[45,1000] yr, E_tot=[3.74e+49,9.45e+50] erg, v=[121,7662] km/s
@@ -61,12 +75,16 @@ K_RM (CGS->prac)    = 0.811901 rad m^-2 / (pc cm^-3 uG)
      Slow-cool gamma_max cutoff (p=1.30, R=0.25pc, B=8.6mG, nu_a=0.27GHz): nu_max=64.4 GHz (gamma_max=1458), chi2=10.89/6 dof, t_syn(22GHz)=389 yr
      Slow-cool gamma_max cutoff (p free): p=1.010, nu_max=41.0 GHz, chi2=7.62/5 dof
      Cont-inj cooling break (Delta a=-0.5, R=0.25pc, B_eq=17.3mG): nu_c=4.8 GHz, chi2=9.12/6 dof
-[2e] Quantitative Zone-2 (Compact Dynamic Faraday + DM Screen) Verification:
-     <B_par>_Delta = 3.93 mG (range 3.05-5.50 mG); abs min 2016 (DM_host<=268.4) = 0.670 mG
-     Free-free 600 MHz (Josephy+19, T_e=1e4 K): L_min(DM=29.8) = 5.885e-04 pc, L_min(DM=50.8) = 1.711e-03 pc (beta<0.134)
-     Free-free 745 MHz (Bhardwaj+25, T_e=1e4 K): L_min(DM=29.8) = 3.736e-04 pc (beta<0.359), L_min(DM=100) = 4.201e-03 pc (beta<0.107)
-     Benchmark Zone-2 (L2=0.005 pc, DM=50.8, B=3.93 mG): n_e=1.02e+04 cm^-3, v_dyn=944 km/s, tau_ff(600MHz,1e4K)=0.342, CM_phase(1.4/4.5GHz)=0.034/1.04e-03 rad, zeta_e,2_max(10% PRS)=0.40
-     Flux-conserving screen (RM ~ DM^2): DM_screen,obs(2019) = 42.6 pc cm^-3 -> predicts RM_obs(Aug 2025) = 11663 rad m^-2 (RM_src = 16592)
+[2e] Confrontation with FAST ATel #17642 & #17921 — Falsification & Withdrawal of Rev-1 RM~DM^2 Screen:
+     [WITHDRAWN Rev-1 prediction] RM~DM^2 (dDM_19-23=14 -> DM_scr19=42.6): Aug 2025=11663, Jan 2026=9285, Jul 2026=6869 rad m^-2
+       vs ATel #17642 (23023): 1.97x above Aug25 pred, 2.48x above Jan26 extrap (even at dDM=18 upper bound 17682: 1.30x)
+       vs ATel #17921 (35645): 3.06x above Aug25 pred, 5.19x above Jul26 extrap (2.38x above dDM=18 bound 15004), OPPOSITE sign!
+     Multi-epoch dRM_src/(K_RM dDM_src): 2019->2023 = +4.07 mG | 2023->Jan26 = +0.85 mG | Jan->Jul26 = -8.43 mG (SIGN FLIP!) | Net 2019->Jul26 = +1.64 mG
+     Model-independent Zone-2 bounds (empirical 2019-2026 DM_var,src >= 34.71 pc cm^-3):
+       Abs <B_par> floor (DM_host<=268.4): Dec 2016 >= 0.670 mG, Jul 2026 >= 0.233 mG (if in DM<=34.7: >= 1.80 mG)
+       2026 jump physics: field shift in DM=10..50 needs delta<B_par>=0.44-2.21 mG; clump with dDM=1..2 needs B_par=11.1-22.1 mG (L_ff>=0.55 AU)
+       Free-free 600 MHz (T_e=1e4 K): L_min(DM=34.7)=7.974e-04 pc (745 MHz: 5.061e-04 pc), L_min(DM=100)=6.619e-03 pc
+       Parametric benchmark (DM=34.7, L2=0.005 pc, B2=3.0 mG): n_e=6.94e+03 cm^-3, tau_ff(600MHz)=0.159, beta(L2/L_ff)=0.054/0.336, CM(1.4/4.5GHz)=0.0137/4.13e-04 rad, zeta_e,2_max(10% PRS)=0.40
 
 --- SECTION 3: REFINED FUNDAMENTAL PLANE AUDIT & 5D RIAF SCAN ---
 [Ref] Marcote+17 baseline (L_X < 5e41): M_BH >= 2.13e+08 (M03) to 5.29e+09 M_sun (P12; Marcote+17 quotes >= ~2e9 M_sun)
@@ -100,14 +118,18 @@ K_RM (CGS->prac)    = 0.811901 rad m^-2 / (pc cm^-3 uG)
        RIAF ceiling (lam<=0.01): M_mean>=1.43e+06 (k=10) / 2.11e+06 (k=20); 2sig(k=10)>=1.71e+05 M_sun
      Blandford-Konigl core radius (T_b=10^11..10^12 K): 0.0254 - 0.0802 pc
 
-[3c] 5D RIAF Accretion-Flow Screen Scan (M_BH <= 10^5 M_sun, DM_src in [29.8, 268.4], L_rad=1.972e+39):
+[3c] 5D RIAF Accretion-Flow Screen Scan (M_BH <= 10^5 M_sun, DM_src in [34.7, 268.4], L_rad=1.972e+39):
+     s=0.5, t_cross<= 0.46 yr: valid_DM= 868, P_acc>=L_rad:    0 (max=  0.57), min_z(W24pub/v1/low/M03/G19)=8.67/10.35/7.19/6.65/6.95
      s=0.5, t_cross<= 6.18 yr: valid_DM= 620, P_acc>=L_rad:    0 (max=  0.86), min_z(W24pub/v1/low/M03/G19)=8.07/9.62/6.82/6.45/6.76
      s=0.5, t_cross<=12.36 yr: valid_DM= 496, P_acc>=L_rad:    0 (max=  0.81), min_z(W24pub/v1/low/M03/G19)=8.16/9.72/6.87/6.48/6.79
+     s=0.4, t_cross<= 0.46 yr: valid_DM= 924, P_acc>=L_rad:   25 (max=  2.45), min_z(W24pub/v1/low/M03/G19)=6.72/7.99/6.00/5.99/6.35
      s=0.4, t_cross<= 6.18 yr: valid_DM= 620, P_acc>=L_rad:   45 (max=  2.96), min_z(W24pub/v1/low/M03/G19)=6.54/7.78/5.89/5.93/6.29
      s=0.4, t_cross<=12.36 yr: valid_DM= 560, P_acc>=L_rad:   83 (max=  4.22), min_z(W24pub/v1/low/M03/G19)=6.21/7.38/5.69/5.82/6.19
+     s=0.3, t_cross<= 0.46 yr: valid_DM= 864, P_acc>=L_rad:  171 (max=  7.00), min_z(W24pub/v1/low/M03/G19)=5.74/6.81/5.40/5.65/6.05
      s=0.3, t_cross<= 6.18 yr: valid_DM= 828, P_acc>=L_rad:  415 (max= 15.03), min_z(W24pub/v1/low/M03/G19)=5.03/5.95/4.96/5.41/5.83
      s=0.3, t_cross<=12.36 yr: valid_DM= 620, P_acc>=L_rad:  333 (max= 15.02), min_z(W24pub/v1/low/M03/G19)=5.03/5.95/4.96/5.41/5.83
-     s=0.0, t_cross<= 6.18 yr: valid_DM= 487, P_acc>=L_rad:  487 (max=336.79), min_z(W24pub/v1/low/M03/G19)=1.72/1.96/2.94/4.28/4.81
+     s=0.0, t_cross<= 0.46 yr: valid_DM= 535, P_acc>=L_rad:  535 (max=155.78), min_z(W24pub/v1/low/M03/G19)=2.84/3.31/3.63/4.67/5.16
+     s=0.0, t_cross<= 6.18 yr: valid_DM= 435, P_acc>=L_rad:  435 (max=336.79), min_z(W24pub/v1/low/M03/G19)=1.72/1.96/2.94/4.28/4.81
      s=0.0, t_cross<=12.36 yr: valid_DM= 305, P_acc>=L_rad:  305 (max=288.71), min_z(W24pub/v1/low/M03/G19)=2.00/2.30/3.11/4.38/4.90
      Sensitivity check (DM_host,src <= 324.0, s>=0.3): global min_z across all 5 FPs = 4.65sigma
 

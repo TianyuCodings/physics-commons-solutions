@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """
-Standalone Offline Verification Script for Physics Commons Problem PC-004027 (Revision):
+Standalone Offline Verification Script for Physics Commons Problem PC-004027 (Revision Round 2):
   Late-stage stellar evolution instabilities driving pre-supernova outbursts
   immediately prior to core collapse.
 
 Dependencies: Python 3 standard library + numpy + scipy ONLY. Zero network calls.
 Loads all staged offline data strictly via Path(__file__).resolve().parent / "data".
 
-Addresses all three reviewer requests from issue #11762 while reproducing every
-quantitative result in SOLUTION.md across three coupled pillars:
+Addresses all reviewer requests from issue #11762 (Rounds 1 and 2) while reproducing
+every quantitative result in SOLUTION.md across three coupled pillars:
   - Pillar A:
       (1) Uniform non-hardcoded light-curve vetting across all 317 ZTF SNe (S21 + B23),
           negative-flux mirror test, per-band baseline-subtraction diagnostics, explicit
@@ -19,17 +19,21 @@ quantitative result in SOLUTION.md across three coupled pillars:
           (H2, H2b, H3 vs H2_null), finite-sample parametric bootstrap with look-elsewhere
           correction over split choices {-19.0, -19.2, -19.5}, leave-one-out SN 2020iq
           sensitivity, within-normal-branch coupling, volume-limited Malmquist debiasing
-          (H3 and split-free H2b), exact Poisson-binomial comparison against the nearby
+          (H3 and split-free H2b), direct Poisson-binomial comparison against the nearby
           17-SN subset (#10300 gap), and explicit right-censored duration survival analysis
           (Kaplan-Meier, stratified Log-Rank, Manski extremal bounds, KM-imputed weighting)
           retaining all 84 clean BTS SNe IIn.
   - Pillar B:
       Coupled ODE mechanism inversion across 40 confirmed precursors (800 Tsuna+24
       recombination+accretion+PdV ODEs + 420 Inoue & Maeda 2026 thin-shell+Arnett shock
-      ODEs + Zha & Lin 2026 flashes + Tsuna+26 unstable RLOF), plus explicit provenance
-      of all published 1D wave-heating caps (Wu & Fuller 2021/2022; Leung, Wu & Fuller
-      2021 including Table 1 H-poor outliers and energy-release times) and a complete
-      cap- and efficiency-sensitivity matrix for the N/40 wave count and SN 2025kzr.
+      ODEs + Zha et al. 2026 flashes + Tsuna+26 unstable RLOF) with ZERO morphological
+      (monotonic_ramp) exclusions in any mechanism's energetic/timescale/velocity feasibility
+      criteria, paired with an apples-to-apples light-curve morphology diagnostic
+      (both 1-mag and [t10, t90] rise-to-peak fractions) and M3 horizon sensitivity check
+      for the 7 monotonic ramps, plus explicit provenance of all published 1D wave-heating
+      caps (Wu & Fuller 2021/2022; Leung, Wu & Fuller 2021 including Table 1 H-poor outliers
+      and energy-release times) and a complete cap- and efficiency-sensitivity matrix for
+      N/40 and SN 2025kzr.
   - Pillar C:
       100,000-draw Monte Carlo channel-resolved volumetric rate & BPS closure
       (comparing both H3(-19.2) and split-free H2b local SN IIn rate posteriors).
@@ -80,9 +84,10 @@ CONFIRMED_NON_PRECURSORS_W365 = {"SN2019sae", "SN2020cxu"}
 #   - SN2019ewb (II_nonflash, B23): raw r-band SNR=7.60 (median-sub 7.02) at dt=-349 d (JD 2458246-2458264,
 #     Apr-May 2018 early-ZTF high-cadence phase with elevated night-to-night scatter rchi2=2.21); cannot be
 #     ruled out without difference images.
-#   - SN2019mge (II_flash, B23): multi-week r (12.0 sigma, M=-17.4) & g (4.1 sigma, M=-16.3) brightening peaking
-#     at dt=-21.6 d and fading before explosion; nuclear (distnr=0.07-0.24", WISE 0.13", W1-W2=0.224); cannot be
-#     ruled out as either a precursor or nuclear/AGN flare without difference images/host spectroscopy.
+#   - SN2019mge (II_flash, B23): multi-week r (12.03 sigma bin, single-epoch peak M=-17.42 at -21.6 d) &
+#     g (5.20 sigma 7-d bin, M=-16.22; 4.92 sigma 30-d bin) brightening fading before explosion; nuclear
+#     (distnr=0.07-0.24", WISE 0.13", W1-W2=0.224); cannot be ruled out as either a precursor or nuclear/AGN
+#     flare without difference images/host spectroscopy.
 UNVETTED_B23_CANDIDATES_W365 = {"SN2019ewb", "SN2020ykb", "SN2019mge"}
 BASELINE_SUB_FAILED_B23 = {"SN2020ykb"}
 
@@ -512,9 +517,11 @@ def run_pillar_a():
     assert len(non_t4_flags) == 8
 
     # Negative-flux mirror test (SNR <= -5.0) in W365 across S21 vs B23
+    def _disp_name(rec):
+        return rec["iau_name"] if rec["iau_name"] not in ("", "-") else "ZTF" + rec["ztf_short"]
     for src in ["S21", "B23"]:
-        neg_365 = [r["iau_name"] for r in usable if r["lc_source"] == src and real_scans["W365"][r["ztf_short"]]["min_snr"] <= -5.0]
-        pos_365_nt4 = [r["iau_name"] for r in usable if r["lc_source"] == src and (not r["in_t4"]) and real_scans["W365"][r["ztf_short"]]["detected"]]
+        neg_365 = [_disp_name(r) for r in usable if r["lc_source"] == src and real_scans["W365"][r["ztf_short"]]["min_snr"] <= -5.0]
+        pos_365_nt4 = [_disp_name(r) for r in usable if r["lc_source"] == src and (not r["in_t4"]) and real_scans["W365"][r["ztf_short"]]["detected"]]
         print(f"  [Negative-Flux Mirror Test, W365] {src}: SNR<=-5.0 count={len(neg_365)} ({neg_365}) | non-T4 SNR>=+5.0 count={len(pos_365_nt4)} ({pos_365_nt4})")
 
     # Spectroscopic purity audit
@@ -845,7 +852,7 @@ def run_pillar_a():
     lr_zq = stratified_survival_test(t_dur, ev_obs, is_prec_all, np.digitize(z_u, np.quantile(z_u, [0.25, 0.5, 0.75])))
 
     print("\n--- Request 2: Explicit Right-Censored Duration Analysis (All 84 Clean BTS SNe IIn, Zero Dropped) ---")
-    print(f"  Breakdown: exact<60d={len(fast_def)} (prec=7), slow>=60d={len(slow_def)} (exact 16 + >60d 18, prec=0), right-censored <60d={len(cens_amb)} (prec=9).")
+    print(f"  Breakdown: uncensored<60d={len(fast_def)} (prec=7), slow>=60d={len(slow_def)} (uncensored 16 + >60d 18, prec=0), right-censored <60d={len(cens_amb)} (prec=9).")
     print(f"  Overall censoring rate: prec={is_cens[is_prec_all==1].sum()}/16 (56.2%) vs non-prec={is_cens[is_prec_all==0].sum()}/68 (60.3%).")
     print(f"  Kaplan-Meier S(60d) & median: All={km_at(t_km_all,S_km_all,60):.3f} ({km_median(t_km_all,S_km_all):.1f}d) | "
           f"Prec={km_at(t_km_p,S_km_p,60):.3f} ({km_median(t_km_p,S_km_p):.1f}d) | Non-prec={km_at(t_km_n,S_km_n,60):.3f} ({km_median(t_km_n,S_km_n):.1f}d)")
@@ -904,7 +911,7 @@ def run_pillar_a():
     M_at_grid = np.linspace(-21.5, -14.5, 400)
     w_at = norm_dist.pdf(M_at_grid, -17.81, 0.95); w_at /= np.sum(w_at)
 
-    def eval_chain_pop(chain, M_arr, w_arr, M_lim, t_max, mode="h3"):
+    def eval_chain_pop(chain, M_arr, w_arr, M_lim, t_max, mode="h3", return_draws=False):
         sub = chain[::max(1, len(chain) // 4000)]
         R0, mu0, sig, ga, beta, p5 = 10.0 ** sub[:, 0], sub[:, 1], np.exp(sub[:, 2]), sub[:, 3], sub[:, 4], sub[:, 5]
         om = 1.0 - ga
@@ -913,8 +920,11 @@ def run_pillar_a():
         p_br = ndtr((M_lim - mu_mat) / sig[:, None])
         w_rate = (10.0 ** (p5[:, None] * (M_arr[None, :] + 18.0))) if mode == "h2b" else (10.0 ** (p5[:, None] * (M_arr[None, :] <= -19.2)))
         f_pop = np.sum(w_arr[None, :] * (1.0 - np.exp(-(R0 * It)[:, None] * w_rate * p_br)), axis=1)
-        return {"med": round(float(np.median(f_pop)), 4),
-                "ci68": [round(float(np.quantile(f_pop, 0.15865)), 4), round(float(np.quantile(f_pop, 0.84135)), 4)]}
+        out = {"med": round(float(np.median(f_pop)), 4),
+               "ci68": [round(float(np.quantile(f_pop, 0.15865)), 4), round(float(np.quantile(f_pop, 0.84135)), 4)]}
+        if return_draws:
+            out["draws"] = f_pop
+        return out
 
     vol_h3, vol_h2b = {}, {}
     print("\n--- Volume-Limited Malmquist-Debiased SN IIn Occurrence Fractions (H3(-19.2) & Split-Free H2b MCMC) ---")
@@ -923,10 +933,10 @@ def run_pillar_a():
     for wname, tmax in [("W365", 365.0), ("W90", 90.0)]:
         for M_lim in [-15.0, -14.0, -13.0]:
             k_w = f"{wname}_M{int(abs(M_lim))}"
-            s_bts = eval_chain_pop(ch_h3, M_vol_bts25, np.ones(len(M_vol_bts25)) / len(M_vol_bts25), M_lim, tmax, "h3")
+            s_bts = eval_chain_pop(ch_h3, M_vol_bts25, np.ones(len(M_vol_bts25)) / len(M_vol_bts25), M_lim, tmax, "h3", return_draws=(wname == "W365"))
             s_vmx = eval_chain_pop(ch_h3, M_vmax, w_vmax, M_lim, tmax, "h3")
             s_atl = eval_chain_pop(ch_h3, M_at_grid, w_at, M_lim, tmax, "h3")
-            s_2b_bts = eval_chain_pop(ch_h2b, M_vol_bts25, np.ones(len(M_vol_bts25)) / len(M_vol_bts25), M_lim, tmax, "h2b")
+            s_2b_bts = eval_chain_pop(ch_h2b, M_vol_bts25, np.ones(len(M_vol_bts25)) / len(M_vol_bts25), M_lim, tmax, "h2b", return_draws=(wname == "W365"))
             s_174 = eval_chain_pop(ch_h3, np.array([-17.4]), np.array([1.0]), M_lim, tmax, "h3")
             s_190 = eval_chain_pop(ch_h3, np.array([-19.0]), np.array([1.0]), M_lim, tmax, "h3")
             s_200 = eval_chain_pop(ch_h3, np.array([-20.0]), np.array([1.0]), M_lim, tmax, "h3")
@@ -1162,14 +1172,22 @@ def run_tsuna24_ode(M_co_msun, M_star_msun, R_star_rsun, kappa, T_I, M_csm_msun,
                 break
 
     if len(t_arr) < 3:
-        return 0.0, 0.0, 0.0, 0.0, v / 1e5, E_wind_tot, disk_formed, E_kin0
+        return 0.0, 0.0, 0.0, 0.0, v / 1e5, E_wind_tot, disk_formed, E_kin0, 0.0, 0.0, 0.0, 0.0
     t_np, L_np = np.array(t_arr), np.array(L_arr)
     E_cum = np.concatenate([[0.0], np.cumsum(0.5 * (L_np[:-1] + L_np[1:]) * np.diff(t_np))])
     E_tot = float(E_cum[-1])
     if E_tot <= 0.0:
-        return 0.0, 0.0, 0.0, 0.0, v / 1e5, E_wind_tot, disk_formed, E_kin0
+        return 0.0, 0.0, 0.0, 0.0, v / 1e5, E_wind_tot, disk_formed, E_kin0, 0.0, 0.0, 0.0, 0.0
     t10, t90 = float(np.interp(0.1 * E_tot, E_cum, t_np)), float(np.interp(0.9 * E_tot, E_cum, t_np))
-    return max((t90 - t10) / DAY_S, 0.01), (0.8 * E_tot) / max(t90 - t10, 1.0), float(np.max(L_np)), E_tot, v / 1e5, E_wind_tot, disk_formed, E_kin0
+    pk_i = int(np.argmax(L_np))
+    L_pk = float(L_np[pk_i])
+    t_pk_d = float(t_np[pk_i]) / DAY_S
+    t_pk_rel_d = float(t_np[pk_i] - t_co) / DAY_S
+    ab = t_np[L_np >= L_pk / 2.512]
+    dur_1m = float((ab[-1] - ab[0]) / DAY_S) if len(ab) >= 2 else 0.0
+    rf_1m = float(np.clip(((t_np[pk_i] - ab[0]) / DAY_S) / max(dur_1m, 1e-6), 0.0, 1.0)) if len(ab) >= 2 else 0.0
+    rf_1090 = float(np.clip((t_np[pk_i] - t10) / max(t90 - t10, 1.0), 0.0, 1.0))
+    return max((t90 - t10) / DAY_S, 0.01), (0.8 * E_tot) / max(t90 - t10, 1.0), L_pk, E_tot, v / 1e5, E_wind_tot, disk_formed, E_kin0, t_pk_d, t_pk_rel_d, rf_1m, rf_1090
 
 
 def run_inoue26_ode(m_ej_msun, E_ej_erg, D_cgs, kappa_T=0.2, f_sh=0.3, t_max_d=250.0, n_steps=1500):
@@ -1206,11 +1224,20 @@ def run_inoue26_ode(m_ej_msun, E_ej_erg, D_cgs, kappa_T=0.2, f_sh=0.3, t_max_d=2
         v = max(1e4, v + dv_dt * dt)
         M_ej_sw = min(m_ej, M_ej_sw + Mdot_ej * dt)
     L_arr[-1], v_arr[-1] = L_arr[-2], v
-    E_rad = float(np.sum(0.5 * (L_arr[:-1] + L_arr[1:]) * np.diff(t_grid)))
+    E_cum = np.concatenate([[0.0], np.cumsum(0.5 * (L_arr[:-1] + L_arr[1:]) * np.diff(t_grid))])
+    E_rad = float(E_cum[-1])
     pk_i = int(np.argmax(L_arr)); L_pk = float(L_arr[pk_i])
     ab = t_grid[L_arr >= L_pk / 2.512]
     dur_1m = float((ab[-1] - ab[0]) / DAY_S) if len(ab) >= 2 else 0.0
-    return L_pk, dur_1m, E_rad, float(v_arr[pk_i]) / 1e5, np.sqrt(2.0 * E_ej_erg / m_ej) / 1e5, E_rad / E_ej_erg
+    t_pk_d = float(t_grid[pk_i] / DAY_S)
+    rf_1m = float(np.clip(((t_grid[pk_i] - ab[0]) / DAY_S) / max(dur_1m, 1e-6), 0.0, 1.0)) if len(ab) >= 2 else 0.0
+    if E_rad > 0.0:
+        t10, t90 = float(np.interp(0.1 * E_rad, E_cum, t_grid)), float(np.interp(0.9 * E_rad, E_cum, t_grid))
+        rf_1090 = float(np.clip((t_grid[pk_i] - t10) / max(t90 - t10, 1.0), 0.0, 1.0))
+    else:
+        rf_1090 = 0.0
+    M_csm_swept = float(4.0 * np.pi * D_cgs * r / M_SUN)
+    return L_pk, dur_1m, E_rad, float(v_arr[pk_i]) / 1e5, np.sqrt(2.0 * E_ej_erg / m_ej) / 1e5, E_rad / E_ej_erg, t_pk_d, rf_1m, rf_1090, M_csm_swept
 
 
 def run_pillar_b():
@@ -1238,7 +1265,7 @@ def run_pillar_b():
     # REQUEST 3: PUBLISHED 1D WAVE-HEATING MODEL INVENTORY & CAP PROVENANCE
     # -----------------------------------------------------------------
     # Verbatim values read from Leung, Wu & Fuller (2021, 2110.01565) Table 1 & Figs. 5-6,
-    # Wu & Fuller (2021, 2011.05453) Sec. 3-4 & Figs. 2, 5, 9, and Wu & Fuller (2022, 2205.03319) Fig. 5.
+    # Wu & Fuller (2021, 2011.05453) Sec. 3-4 & Figs. 4, 6, 11, and Wu & Fuller (2022, 2205.03319) Fig. 6.
     LWF21_HPOOR_OUTLIERS = [
         ("Group A: 20 Msun, Z=0.007 (Ne/C)", 1.8e47, 4.0, "Leung+21 Table 1 & Figs. 5-6, Sec. 4.2 (M_CSM=0.007 Msun)"),
         ("Group B: 38 Msun, Z=0.02  (C/O)",  7.8e46, 2.7, "Leung+21 Table 1 & Figs. 5-6 (text Sec. 3.3 quotes ~1e47 erg)"),
@@ -1262,7 +1289,7 @@ def run_pillar_b():
          lambda ev: 1.8e47 if ev["t_peak_ep_d"] <= 11.0 else (2.0e46 if ev["t_peak_ep_d"] <= 35.0 else 1.0e46)),
         ("R2a (Outlier energy caps, timing relaxed: H-rich 2.5e47 Wu+21 11M/32M; H-poor 1.0e47 Leung+21 38M text)",
          lambda ev: 2.5e47, lambda ev: 1.0e47),
-        ("R2a_exact (Same using exact digitized 7.8e46 erg for Leung+21 38M Z=0.02 model)",
+        ("R2a_fig (Same using Fig. 5-6 digitized 7.8e46 erg for Leung+21 38M Z=0.02 model)",
          lambda ev: 2.5e47, lambda ev: 7.8e46),
         ("R2b (Global H-poor outlier max, timing relaxed: H-rich 2.5e47; H-poor 1.8e47 Leung+21 20M Z=0.007)",
          lambda ev: 2.5e47, lambda ev: 1.8e47),
@@ -1271,7 +1298,8 @@ def run_pillar_b():
         ("R4 (Extreme Leung+21 45M H-rich shell merger 1.5e48 @ 1.8d applied universally; ignores trapping/causality)",
          lambda ev: 1.5e48, lambda ev: 1.5e48),
     ]
-    print("\n--- Request 3: Wave-Heating Count Sensitivity Matrix (N / 40) & SN 2025kzr Energy Ratio ---")
+    print("\n--- Request 3: Wave-Heating Count Sensitivity Matrix (N / 40, Pure Energetic Caps — No Ramp Exclusion) ---")
+    r4_eps1_count = None
     for rlbl, f_hr, f_hp in WAVE_REGIMES:
         print(f"  [{rlbl}]")
         for eps in (0.10, 0.30, 0.50, 1.00):
@@ -1279,11 +1307,14 @@ def run_pillar_b():
             kzr_r = np.nan
             for ev in events:
                 cap = f_hp(ev) if ev["is_h_poor"] else f_hr(ev)
-                if (ev["E_rad_erg"] <= eps * cap) and (not ev["monotonic_ramp"]):
+                if ev["E_rad_erg"] <= eps * cap:
                     hits.append(ev["sn_name"])
                 if ev["sn_name"] == "SN2025kzr":
                     kzr_r = ev["E_rad_erg"] / (eps * cap)
+            if rlbl.startswith("R4") and eps == 1.00:
+                r4_eps1_count = len(hits)
             print(f"    eps_rad={eps:4.2f}: {len(hits):2d}/40 pass | SN2025kzr E_rad/(eps*E_cap) = {kzr_r:6.2f}x | {hits[:8]}{'...' if len(hits)>8 else ''}")
+    assert r4_eps1_count == 26, f"Expected R4 eps=1.0 count 26/40 without ramp exclusion, got {r4_eps1_count}"
 
     # Integrate 8 Tsuna+24 ODE grids (800 coupled integrations with energy-conservation check)
     PROGENITOR_GRIDS = {
@@ -1304,136 +1335,202 @@ def run_pillar_b():
         pts = []
         for mc in np.geomspace(cfg["Mcsm_rng"][0], cfg["Mcsm_rng"][1], 10):
             for ar in a_grid:
-                tp, lp, lpk, erad, vf, ew, dok, e0 = run_tsuna24_ode(
+                tp, lp, lpk, erad, vf, ew, dok, e0, tpk_d, tpk_rel_d, rf_1m, rf_1090 = run_tsuna24_ode(
                     cfg["M_co"], cfg["M_star"], cfg["R_star"], cfg["kappa"], cfg["T_I"], mc, ar
                 )
                 n_ode_checked += 1
                 if dok and lp > 0:
                     assert erad <= 1.25 * (ew + e0), f"Energy conservation failed in {mkey}"
                     pts.append({"Mcsm": float(mc), "a_R": float(ar), "t_d": float(tp),
-                                "L_prec": float(lp), "L_pk": float(lpk), "E_rad": float(erad), "v_f": float(vf)})
+                                "L_prec": float(lp), "L_pk": float(lpk), "E_rad": float(erad),
+                                "v_f": float(vf), "t_pk_d": float(tpk_d), "t_pk_rel_d": float(tpk_rel_d),
+                                "rf_1m": float(rf_1m), "rf_1090": float(rf_1090)})
         ode_manifolds[mkey] = pts
         print(f"  {mkey:10s}: {len(pts):3d}/100 disk | L_prec=[{min(p['L_prec'] for p in pts):.2e}, {max(p['L_prec'] for p in pts):.2e}] | "
               f"t_d=[{min(p['t_d'] for p in pts):5.1f}, {max(p['t_d'] for p in pts):5.1f}] | v_f=[{min(p['v_f'] for p in pts):4.0f}, {max(p['v_f'] for p in pts):4.0f}] km/s")
     print(f"[Self-Test 4] All {n_ode_checked} Tsuna+24 ODE integrations passed first-law energy conservation.")
 
-    # Integrate Inoue & Maeda (2026) shock ODE grids (420 models)
-    shock_grids = {}
-    for comp, kap in [("H_poor", 0.2), ("H_rich", 0.34)]:
-        pts = []
-        for m_v in np.geomspace(3e-3, 5.0, 9):
-            for E_v in np.geomspace(1e47, 2e50, 9):
-                v_ej = np.sqrt(2.0 * E_v / (m_v * M_SUN)) / 1e5
-                if (comp == "H_rich" and not (100.0 <= v_ej <= 5000.0)) or (comp == "H_poor" and not (400.0 <= v_ej <= 8000.0)):
-                    continue
-                for D_v in [3e16, 1e17, 3e17, 5e17]:
-                    lpk, d1m, erad, vpk, vej_avg, epsr = run_inoue26_ode(m_v, E_v, D_v, kappa_T=kap)
-                    pts.append({"m_ej": float(m_v), "E_ej": float(E_v), "D": float(D_v),
-                                "L_pk": lpk, "dur_1m": d1m, "E_rad": erad, "v_pk": vpk, "v_ej": vej_avg, "eps_rad": epsr})
-        shock_grids[comp] = pts
+    # Integrate Inoue & Maeda (2026) shock ODE grids (420 fiducial models, t_max_d=250 d)
+    def build_shock_grids(t_max_d=250.0):
+        sg = {}
+        for comp, kap in [("H_poor", 0.2), ("H_rich", 0.34)]:
+            pts = []
+            for m_v in np.geomspace(3e-3, 5.0, 9):
+                for E_v in np.geomspace(1e47, 2e50, 9):
+                    v_ej = np.sqrt(2.0 * E_v / (m_v * M_SUN)) / 1e5
+                    if (comp == "H_rich" and not (100.0 <= v_ej <= 5000.0)) or (comp == "H_poor" and not (400.0 <= v_ej <= 8000.0)):
+                        continue
+                    for D_v in [3e16, 1e17, 3e17, 5e17]:
+                        lpk, d1m, erad, vpk, vej_avg, epsr, tpk_d, rf_1m, rf_1090, mcsm_sw = run_inoue26_ode(
+                            m_v, E_v, D_v, kappa_T=kap, t_max_d=t_max_d
+                        )
+                        pts.append({"m_ej": float(m_v), "E_ej": float(E_v), "D": float(D_v),
+                                    "L_pk": lpk, "dur_1m": d1m, "E_rad": erad, "v_pk": vpk, "v_ej": vej_avg,
+                                    "eps_rad": epsr, "t_pk_d": tpk_d, "rf_1m": rf_1m, "rf_1090": rf_1090, "M_csm_swept": mcsm_sw})
+            sg[comp] = pts
+        return sg
 
-    # Evaluate all 40 events across M1, M2, M3, M4a, M4b
+    shock_grids = build_shock_grids(t_max_d=250.0)
+
+    # Evaluate ALL 40 events uniformly across M1, M2, M3, M4a, M4b on pure physical criteria
+    # (ZERO monotonic_ramp exclusions in any mechanism's feasibility check; light-curve morphology
+    # is reported separately as an explicit physical diagnostic below!)
     rows = []
     for ev in events:
         t_pk, E_obs, L_obs, v_obs = ev["t_peak_ep_d"], ev["E_rad_erg"], ev["L_erg_s"], ev["v_csm_kms"]
         if ev["is_h_poor"]:
             E_w_r1 = 1.8e47 if t_pk <= 11.0 else (2.0e46 if t_pk <= 35.0 else 1.0e46)
             E_w_r2a = 1.0e47
-            ok_w_r1 = (E_obs <= 0.30 * E_w_r1) and (not ev["monotonic_ramp"])
-            ok_w_r2a = (E_obs <= 0.30 * E_w_r2a) and (not ev["monotonic_ramp"])
+            ok_w_r1 = (E_obs <= 0.30 * E_w_r1)
+            ok_w_r2a = (E_obs <= 0.30 * E_w_r2a)
             ok_flash = False
         else:
             E_w_r1 = 1.0e47 if t_pk <= 2200.0 else 1.0e46
             E_w_r2a = 2.5e47
-            ok_w_r1 = (E_obs <= 0.30 * E_w_r1) and (not ev["monotonic_ramp"])
-            ok_w_r2a = (E_obs <= 0.30 * E_w_r2a) and (not ev["monotonic_ramp"])
+            ok_w_r1 = (E_obs <= 0.30 * E_w_r1)
+            ok_w_r2a = (E_obs <= 0.30 * E_w_r2a)
             ok_flash = (L_obs <= 2.5e40) and (E_obs <= 2.0e47) and (ev["t_onset_d"] <= 400.0) and (not np.isfinite(v_obs) or v_obs <= 250.0)
 
-        # M2: Single-star partial eruption limit (Tsuna+24 Eq. 5)
+        # M2: Single-star partial eruption limit (Tsuna+24 Eq. 5) — pure Eddington/luminosity check
         L_edd10 = 4.0 * np.pi * G_CGS * (5.0 if ev["is_h_poor"] else 10.0) * M_SUN * C_CGS / (0.1 if ev["is_h_poor"] else 0.3)
         L_edd30 = 4.0 * np.pi * G_CGS * (30.0 * M_SUN) * C_CGS / 0.3
         eta10, eta30 = np.sqrt(3.0 * L_obs / L_edd10), np.sqrt(3.0 * L_obs / L_edd30)
-        ok_m2 = ((eta10 <= 2.0) or ((not ev["is_h_poor"]) and eta30 <= 2.0)) and (not ev["monotonic_ramp"])
+        ok_m2 = (eta10 <= 2.0) or ((not ev["is_h_poor"]) and eta30 <= 2.0)
 
-        # M3: Coupled Shock ODE (Inoue & Maeda 2026)
-        ok_m3, min_Eej = False, np.nan
-        if not ev["monotonic_ramp"]:
-            g3 = shock_grids["H_poor"] if ev["is_h_poor"] else shock_grids["H_rich"]
-            fl3, fh3 = (0.5, 2.5) if ev["is_bol"] else (0.8, 4.5)
-            m3_hits = [p for p in g3 if (fl3 * L_obs <= p["L_pk"] <= fh3 * L_obs)
-                       and (0.4 * ev["dur_d"] <= p["dur_1m"] <= max(3.5 * ev["dur_d"], 200.0))
-                       and (p["E_rad"] >= 0.4 * E_obs)
-                       and ((not np.isfinite(v_obs)) or (0.4 * v_obs <= p["v_pk"] <= 3.0 * v_obs) or (0.4 * v_obs <= p["v_ej"] <= 3.0 * v_obs))]
-            if m3_hits:
-                ok_m3 = True
-                min_Eej = min(p["E_ej"] for p in m3_hits)
+        # M3: Coupled Shock ODE (Inoue & Maeda 2026) — pure 4D (L, dur, E_rad, v_CSM) feasibility
+        g3 = shock_grids["H_poor"] if ev["is_h_poor"] else shock_grids["H_rich"]
+        fl3, fh3 = (0.5, 2.5) if ev["is_bol"] else (0.8, 4.5)
+        m3_hits = [p for p in g3 if (fl3 * L_obs <= p["L_pk"] <= fh3 * L_obs)
+                   and (0.4 * ev["dur_d"] <= p["dur_1m"] <= max(3.5 * ev["dur_d"], 200.0))
+                   and (p["E_rad"] >= 0.4 * E_obs)
+                   and ((not np.isfinite(v_obs)) or (0.4 * v_obs <= p["v_pk"] <= 3.0 * v_obs) or (0.4 * v_obs <= p["v_ej"] <= 3.0 * v_obs))]
+        ok_m3 = bool(m3_hits)
+        best_m3 = min(m3_hits, key=lambda p: p["E_ej"]) if ok_m3 else None
+        min_Eej = best_m3["E_ej"] if ok_m3 else np.nan
 
-        # M4a: Detached CO Accretion 4D ODEs (Tsuna+24)
+        # M4a: Detached CO Accretion 4D ODEs (Tsuna+24) — pure 4D (L, dur, E_rad, v_CSM) feasibility
         ok_4a = {k: False for k in PROGENITOR_GRIDS}
-        best_4a = "NONE"
-        if not ev["monotonic_ramp"]:
-            fl4, fh4 = (0.5, 2.5) if ev["is_bol"] else (0.7, 4.0)
-            allowed = ["HeLow_NS", "HeLow_BH", "HeHigh_NS", "HeHigh_BH"] if ev["is_h_poor"] else (
-                      ["HeLow_NS", "HeLow_BH", "HeHigh_NS", "HeHigh_BH", "LBV_NS", "LBV_BH"] if ev["is_transitional"] else
-                      ["RSG_NS", "RSG_BH", "LBV_NS", "LBV_BH"])
-            best_sc = 1e9
-            for k in allowed:
-                for p in ode_manifolds[k]:
-                    if not ((fl4 * L_obs <= p["L_prec"] <= fh4 * L_obs) or (fl4 * L_obs <= p["L_pk"] <= fh4 * L_obs)): continue
-                    if not (0.45 * ev["dur_d"] <= p["t_d"] <= max(3.5 * ev["dur_d"], ev["dur_d"] + 40.0)): continue
-                    if p["E_rad"] < 0.4 * E_obs: continue
-                    if np.isfinite(v_obs) and not (0.4 * v_obs <= p["v_f"] <= 2.5 * v_obs): continue
-                    ok_4a[k] = True
-                    sc = (np.log10(p["L_prec"] / (L_obs * (1.0 if ev["is_bol"] else 1.5)))) ** 2 + (np.log10(p["t_d"] / ev["dur_d"])) ** 2
-                    if np.isfinite(v_obs): sc += (np.log10(p["v_f"] / v_obs)) ** 2
-                    if sc < best_sc:
-                        best_sc = sc
-                        best_4a = f"{k}(M={p['Mcsm']:.2f},a={p['a_R']:.1f}R*,L={p['L_prec']:.1e},t={p['t_d']:.0f}d,v={p['v_f']:.0f})"
+        best_4a, best_4a_pt = "NONE", None
+        fl4, fh4 = (0.5, 2.5) if ev["is_bol"] else (0.7, 4.0)
+        allowed = ["HeLow_NS", "HeLow_BH", "HeHigh_NS", "HeHigh_BH"] if ev["is_h_poor"] else (
+                  ["HeLow_NS", "HeLow_BH", "HeHigh_NS", "HeHigh_BH", "LBV_NS", "LBV_BH"] if ev["is_transitional"] else
+                  ["RSG_NS", "RSG_BH", "LBV_NS", "LBV_BH"])
+        best_sc = 1e9
+        for k in allowed:
+            for p in ode_manifolds[k]:
+                if not ((fl4 * L_obs <= p["L_prec"] <= fh4 * L_obs) or (fl4 * L_obs <= p["L_pk"] <= fh4 * L_obs)): continue
+                if not (0.45 * ev["dur_d"] <= p["t_d"] <= max(3.5 * ev["dur_d"], ev["dur_d"] + 40.0)): continue
+                if p["E_rad"] < 0.4 * E_obs: continue
+                if np.isfinite(v_obs) and not (0.4 * v_obs <= p["v_f"] <= 2.5 * v_obs): continue
+                ok_4a[k] = True
+                sc = (np.log10(p["L_prec"] / (L_obs * (1.0 if ev["is_bol"] else 1.5)))) ** 2 + (np.log10(p["t_d"] / ev["dur_d"])) ** 2
+                if np.isfinite(v_obs): sc += (np.log10(p["v_f"] / v_obs)) ** 2
+                if sc < best_sc:
+                    best_sc = sc
+                    best_4a_pt = p
+                    best_4a = f"{k}(M={p['Mcsm']:.2f},a={p['a_R']:.1f}R*,L={p['L_prec']:.1e},t={p['t_d']:.0f}d,v={p['v_f']:.0f})"
         ok_ns = any(ok_4a[k] for k in PROGENITOR_GRIDS if k.endswith("_NS"))
         ok_bh = any(ok_4a[k] for k in PROGENITOR_GRIDS if k.endswith("_BH"))
 
-        # M4b: Unstable RLOF / Dynamical CO Inspiral (Tsuna+26)
+        # M4b: Unstable RLOF / Dynamical CO Inspiral (Tsuna+26) — pure sustained-duration & envelope-mass criteria
         L_bol = L_obs * (1.0 if ev["is_bol"] else 1.9)
         mdot_bh = (L_bol / (1e-4 * C_CGS ** 2)) / (M_SUN / YR_S)
         m_lost_bh = mdot_bh * (ev["dur_d"] / 365.25)
         m_env_max = 3.0 if ev["is_h_poor"] else 15.0
-        morph_ok = ev["monotonic_ramp"] or (ev["dur_d"] >= 90.0)
-        ok_rlof_bh = morph_ok and (m_lost_bh <= m_env_max) and (L_bol <= 3e42)
-        ok_rlof_ns = morph_ok and ((10.0 * m_lost_bh) <= m_env_max) and (L_bol <= 3e41)
+        dur_ok = (ev["dur_d"] >= 90.0)
+        ok_rlof_bh = dur_ok and (m_lost_bh <= m_env_max) and (L_bol <= 3e42)
+        ok_rlof_ns = dur_ok and ((10.0 * m_lost_bh) <= m_env_max) and (L_bol <= 3e41)
 
         rows.append({
             "sn": ev["sn_name"], "st": ev["subtype"], "h_rich": (not ev["is_h_poor"]) and (not ev["is_transitional"]),
+            "ramp": ev["monotonic_ramp"], "dur_d": ev["dur_d"],
             "m1w_r1": ok_w_r1, "m1w_r2a": ok_w_r2a, "m1f": ok_flash,
             "def_r1": E_obs / (0.30 * E_w_r1), "def_r2a": E_obs / (0.30 * E_w_r2a),
-            "m2": ok_m2, "eta10": eta10, "m3": ok_m3,
+            "m2": ok_m2, "eta10": eta10, "m3": ok_m3, "best_m3": best_m3,
             "gap_m3_r1": (min_Eej / E_w_r1) if ok_m3 else np.nan,
             "gap_m3_r2a": (min_Eej / E_w_r2a) if ok_m3 else np.nan,
-            "ok_4a": ok_4a, "ok_ns": ok_ns, "ok_bh": ok_bh, "ok_det": ok_ns or ok_bh, "best_4a": best_4a,
+            "ok_4a": ok_4a, "ok_ns": ok_ns, "ok_bh": ok_bh, "ok_det": ok_ns or ok_bh,
+            "best_4a": best_4a, "best_4a_pt": best_4a_pt,
             "ok_rlof": ok_rlof_bh or ok_rlof_ns, "ok_rlof_bh": ok_rlof_bh, "ok_rlof_ns": ok_rlof_ns, "mdot_bh": mdot_bh,
         })
 
     h_rich = [r for r in rows if r["h_rich"]]
     h_poor = [r for r in rows if not r["h_rich"]]
+    ramps = [r for r in rows if r["ramp"]]
+    assert len(ramps) == 7
+    assert sum(r["m3"] for r in rows) == 30
+    assert sum(r["ok_det"] for r in rows) == 29
+    assert sum(r["ok_ns"] for r in rows) == 16
+    assert sum(r["ok_bh"] and not r["ok_ns"] for r in rows) == 13
+    assert sum(r["ok_rlof"] for r in rows) == 17
+    assert sum(r["m3"] for r in ramps) == 2
+    assert sum(r["ok_det"] for r in ramps) == 2
+    assert sum(r["ok_rlof"] for r in ramps) == 7
+    assert sum(r["ok_rlof"] and (not r["m3"]) and (not r["ok_det"]) for r in ramps) == 5
+
     gaps_r1 = [r["gap_m3_r1"] for r in rows if r["m3"] and np.isfinite(r["gap_m3_r1"])]
     gaps_r2 = [r["gap_m3_r2a"] for r in rows if r["m3"] and np.isfinite(r["gap_m3_r2a"])]
-    print("\n--- Aggregate Mechanism Tallies (40 Audited Confirmed Precursors) ---")
+    print("\n--- Aggregate Mechanism Tallies (40 Audited Confirmed Precursors; Pure Physical 4D Criteria, Zero Ramp Exclusions) ---")
     print(f"  M1 Wave heating (eps<=0.30): R1 timing-consistent={sum(r['m1w_r1'] for r in rows):2d}/40 | R2a outlier-relaxed={sum(r['m1w_r2a'] for r in rows):2d}/40 (see sensitivity matrix above)")
-    print(f"  M1 Degenerate Si/O flash (Zha & Lin 2026):          {sum(r['m1f'] for r in rows):2d}/40 ({[r['sn'] for r in rows if r['m1f']]})")
+    print(f"  M1 Degenerate Si/O flash (Zha et al. 2026):         {sum(r['m1f'] for r in rows):2d}/40 ({[r['sn'] for r in rows if r['m1f']]})")
     print(f"  M2 Single-star partial eruption (eta<=2):           {sum(r['m2'] for r in rows):2d}/40 (eta_10M range: [{min(r['eta10'] for r in rows):.1f}, {max(r['eta10'] for r in rows):.1f}])")
-    print(f"  M3 Coupled Shock ODE (Inoue & Maeda 2026):          {sum(r['m3'] for r in rows):2d}/40 (H-rich {sum(r['m3'] for r in h_rich)}/33, H-poor/trans {sum(r['m3'] for r in h_poor)}/7)")
+    print(f"  M3 Coupled Shock ODE (Inoue & Maeda 2026, 250d):    {sum(r['m3'] for r in rows):2d}/40 (H-rich {sum(r['m3'] for r in h_rich)}/33, H-poor/trans {sum(r['m3'] for r in h_poor)}/7; incl. {sum(r['m3'] for r in ramps)}/7 ramps)")
     print(f"     -> Median trigger gap E_ej/E_wave: R1={np.median(gaps_r1):.1f}x (IQR [{np.percentile(gaps_r1,25):.1f}x, {np.percentile(gaps_r1,75):.1f}x]) | "
           f"R2a(outlier-relaxed)={np.median(gaps_r2):.1f}x (IQR [{np.percentile(gaps_r2,25):.1f}x, {np.percentile(gaps_r2,75):.1f}x])")
-    print(f"  M4a Detached CO Accretion (Tsuna+24 4D ODEs):       {sum(r['ok_det'] for r in rows):2d}/40 (NS-allowed: {sum(r['ok_ns'] for r in rows)}/40; BH-ONLY: {sum(r['ok_bh'] and not r['ok_ns'] for r in rows)}/40)")
+    print(f"  M4a Detached CO Accretion (Tsuna+24 4D ODEs):       {sum(r['ok_det'] for r in rows):2d}/40 (NS-allowed: {sum(r['ok_ns'] for r in rows)}/40; BH-ONLY: {sum(r['ok_bh'] and not r['ok_ns'] for r in rows)}/40; incl. {sum(r['ok_det'] for r in ramps)}/7 ramps)")
     print(f"     -> H-rich: RSG+NS={sum(r['ok_4a']['RSG_NS'] for r in h_rich)}/33, RSG+BH={sum(r['ok_4a']['RSG_BH'] for r in h_rich)}/33, LBV+NS={sum(r['ok_4a']['LBV_NS'] for r in h_rich)}/33, LBV+BH={sum(r['ok_4a']['LBV_BH'] for r in h_rich)}/33")
-    print(f"  M4b Unstable RLOF / Inspiral (Tsuna+26):            {sum(r['ok_rlof'] for r in rows):2d}/40 (BH: {sum(r['ok_rlof_bh'] for r in rows)}, NS: {sum(r['ok_rlof_ns'] for r in rows)})")
+    print(f"     -> H-poor/tr: HeLow+NS={sum(r['ok_4a']['HeLow_NS'] for r in h_poor)}/7, HeLow+BH={sum(r['ok_4a']['HeLow_BH'] for r in h_poor)}/7, HeHigh+NS={sum(r['ok_4a']['HeHigh_NS'] for r in h_poor)}/7, HeHigh+BH={sum(r['ok_4a']['HeHigh_BH'] for r in h_poor)}/7")
+    print(f"  M4b Unstable RLOF / Inspiral (Tsuna+26, dur>=90d):  {sum(r['ok_rlof'] for r in rows):2d}/40 (BH: {sum(r['ok_rlof_bh'] for r in rows)}, NS: {sum(r['ok_rlof_ns'] for r in rows)}; covers 7/7 ramps, uniquely 5/7 multi-year ramps)")
     print(f"  Combined Binary (M4a OR M4b):                       {sum(r['ok_det'] or r['ok_rlof'] for r in rows):2d}/40")
     print(f"  Unexplained by ANY model (M1-M4b under R1):         {[r['sn'] for r in rows if not (r['m1w_r1'] or r['m1f'] or r['m2'] or r['m3'] or r['ok_det'] or r['ok_rlof'])]}")
 
-    print("\n--- Spotlight: Listed Sources (SN 2025kzr, SN 2023vbg) & Key Events ---")
+    # Dedicated Revision-Round-2/3 Audit: 7 Monotonic Ramps (Pure 4D ODE Feasibility vs Apples-to-Apples Morphology & M3 Horizon)
+    print("\n--- Revision Audit: 7 Monotonic Ramps (Pure 4D ODE Feasibility vs Apples-to-Apples Light-Curve Morphology) ---")
+    for r in ramps:
+        m3_s = (f"YES (E_ej>={r['best_m3']['E_ej']:.2e}, t_pk={r['best_m3']['t_pk_d']:.1f}d, "
+                f"rf_1m={r['best_m3']['rf_1m']:.2f}, rf_1090={r['best_m3']['rf_1090']:.2f})") if r["m3"] else "NO  (dur>250d fiducial M3 horizon)"
+        m4a_grids = [k for k, v in r["ok_4a"].items() if v]
+        m4a_s = (f"YES {m4a_grids} (t_pk={r['best_4a_pt']['t_pk_d']:.1f}d, dt_co={r['best_4a_pt']['t_pk_rel_d']:.1f}d, "
+                 f"rf_1m={r['best_4a_pt']['rf_1m']:.2f}, rf_1090={r['best_4a_pt']['rf_1090']:.2f})") if r["ok_det"] else "NO  (exceeds M4a L-t_d ceiling)"
+        print(f"  {r['sn']:10s} ({r['st']:5s}, dur={r['dur_d']:6.0f}d) | M3(250d)={m3_s} | M4a={m4a_s} | M4b=YES(Mdot_BH={r['mdot_bh']:.3f})")
+
+    # Sensitivity check: SN 2021qqp using Hiramatsu+24 r-band peak (M=-15.8, L=4.30e41, E=8.0e48)
+    qqp_m3 = [p for p in shock_grids["H_rich"] if (0.8 * 4.30e41 <= p["L_pk"] <= 4.5 * 4.30e41)
+              and (0.4 * 300.0 <= p["dur_1m"] <= max(3.5 * 300.0, 200.0)) and (p["E_rad"] >= 0.4 * 8.0e48)
+              and ((0.4 * 1300.0 <= p["v_pk"] <= 3.0 * 1300.0) or (0.4 * 1300.0 <= p["v_ej"] <= 3.0 * 1300.0))]
+    qqp_m4a = [k for k in ("RSG_NS", "RSG_BH", "LBV_NS", "LBV_BH")
+               if any(((0.7 * 4.30e41 <= p["L_prec"] <= 4.0 * 4.30e41) or (0.7 * 4.30e41 <= p["L_pk"] <= 4.0 * 4.30e41))
+                      and (0.45 * 300.0 <= p["t_d"] <= max(3.5 * 300.0, 340.0)) and (p["E_rad"] >= 0.4 * 8.0e48)
+                      and (0.4 * 1300.0 <= p["v_f"] <= 2.5 * 1300.0) for p in ode_manifolds[k])]
+    assert bool(qqp_m3) and qqp_m4a == ["RSG_BH"]
+    print(f"  [SN2021qqp Hiramatsu+24 Peak/Integral Sensitivity (L=4.30e41, E=8.0e48)]: M3=YES (E_ej>={min(p['E_ej'] for p in qqp_m3):.2e}), M4a=YES {qqp_m4a}, M4b=YES (invariance verified).")
+
+    # Explicit M3 Integration-Horizon Sensitivity Check (t_max_d=2000 d)
+    shock_grids_2000 = build_shock_grids(t_max_d=2000.0)
+    m3_2000_all, m3_2000_ramps = [], []
+    for ev in events:
+        g3 = shock_grids_2000["H_poor"] if ev["is_h_poor"] else shock_grids_2000["H_rich"]
+        fl3, fh3 = (0.5, 2.5) if ev["is_bol"] else (0.8, 4.5)
+        v_obs, L_obs, E_obs = ev["v_csm_kms"], ev["L_erg_s"], ev["E_rad_erg"]
+        hits = [p for p in g3 if (fl3 * L_obs <= p["L_pk"] <= fh3 * L_obs)
+                and (0.4 * ev["dur_d"] <= p["dur_1m"] <= max(3.5 * ev["dur_d"], 200.0))
+                and (p["E_rad"] >= 0.4 * E_obs)
+                and ((not np.isfinite(v_obs)) or (0.4 * v_obs <= p["v_pk"] <= 3.0 * v_obs) or (0.4 * v_obs <= p["v_ej"] <= 3.0 * v_obs))]
+        if hits:
+            m3_2000_all.append(ev["sn_name"])
+            if ev["monotonic_ramp"]:
+                b = min(hits, key=lambda p: p["E_ej"])
+                m3_2000_ramps.append((ev["sn_name"], b["m_ej"], b["E_ej"], b["M_csm_swept"], b["t_pk_d"], b["dur_1m"], b["rf_1m"], b["rf_1090"]))
+    assert len(m3_2000_all) == 34 and len(m3_2000_ramps) == 6
+    print(f"  [M3 Horizon Sensitivity, t_max_d=2000d]: {len(m3_2000_all)}/40 total ({len(m3_2000_ramps)}/7 ramps; SN2026gzf 4380d still fails):")
+    for sn, mej, eej, mcsm, tpk, d1m, rf1m, rf10 in m3_2000_ramps:
+        print(f"    {sn:10s}: min-E model m_ej={mej:4.2f} Msun, E_ej={eej:.2e} erg, M_csm_sw={mcsm:3.1f} Msun, t_pk={tpk:4.1f}d, dur={d1m:5.1f}d, rf_1m={rf1m:.2f}, rf_1090={rf10:.2f} (decline-dominated)")
+
+    print("\n--- Spotlight: Listed Sources (SN 2025kzr, SN 2023vbg), All 7 Ramps & Key Events ---")
     for r in rows:
-        if r["sn"] in ("SN2025kzr", "SN2023vbg", "SN2006jc", "SN2019uo", "SN2021foa", "SN2022pda", "SN2023fyq", "SN2023zkd", "SN2022mop", "SN2026gzf", "SN2020tlf"):
-            print(f"  {r['sn']:10s} ({r['st']:8s}): def_R1={r['def_r1']:7.1f}x def_R2a={r['def_r2a']:6.1f}x | M3={r['m3']} (gap_R1={r['gap_m3_r1']:.1f}x, R2a={r['gap_m3_r2a']:.1f}x) | "
-                  f"M4a(NS/BH)={r['ok_ns']}/{r['ok_bh']} [{r['best_4a']}] | M4b={r['ok_rlof']} (Mdot={r['mdot_bh']:.3f})")
+        if r["sn"] in ("SN2025kzr", "SN2023vbg", "SN2006jc", "SN2019uo", "SN2021foa", "SN2022pda", "SN2011fh", "SN2021qqp", "SN2022mop", "SN2023fyq", "SN2023zkd", "SN2026gzf", "SN2020tlf"):
+            print(f"  {r['sn']:10s} ({r['st']:8s}): def_R1={r['def_r1']:7.1f}x def_R2a={r['def_r2a']:6.1f}x | M3={str(r['m3']):5s} (gap_R1={r['gap_m3_r1']:5.1f}x, R2a={r['gap_m3_r2a']:4.1f}x) | "
+                  f"M4a(NS/BH)={str(r['ok_ns']):5s}/{str(r['ok_bh']):5s} [{r['best_4a']}] | M4b={str(r['ok_rlof']):5s} (Mdot={r['mdot_bh']:.3f})")
     print(f"[Pillar B runtime: {time.time()-t0:.1f}s]")
     return rows
 
@@ -1460,10 +1557,15 @@ def run_pillar_c(pa):
     ext_boost = pa["ext_res"]["W365"]["IIn"]["tauV_0.4"]["med"] / pa["ext_res"]["W365"]["IIn"]["tauV_0.0"]["med"]
     h3 = pa["vol_h3"]
     h2b = pa["vol_h2b"]
-    f15_obs = draw_ci68(h3["W365_M15"]["bts25"]["med"], *h3["W365_M15"]["bts25"]["ci68"])
-    f14_obs = draw_ci68(h3["W365_M14"]["bts25"]["med"], *h3["W365_M14"]["bts25"]["ci68"])
-    f13_obs = draw_ci68(h3["W365_M13"]["bts25"]["med"], *h3["W365_M13"]["bts25"]["ci68"])
-    f14_2b_obs = draw_ci68(h2b["W365_M14"]["bts25"]["med"], *h2b["W365_M14"]["bts25"]["ci68"])
+    # Resample directly from joint H3 & H2b MCMC posterior draws (preserving cross-band correlation for f13 - f14!)
+    f15_arr = h3["W365_M15"]["bts25"]["draws"]
+    f14_arr = h3["W365_M14"]["bts25"]["draws"]
+    f13_arr = h3["W365_M13"]["bts25"]["draws"]
+    f14_2b_arr = h2b["W365_M14"]["bts25"]["draws"]
+    idx_h3 = rng.integers(0, len(f14_arr), size=N_MC)
+    idx_h2b = rng.integers(0, len(f14_2b_arr), size=N_MC)
+    f15_obs, f14_obs, f13_obs = f15_arr[idx_h3], f14_arr[idx_h3], f13_arr[idx_h3]
+    f14_2b_obs = f14_2b_arr[idx_h2b]
     f15_int, f14_int = np.clip(f15_obs * ext_boost, 0, 1), np.clip(f14_obs * ext_boost, 0, 1)
     f14_2b_int = np.clip(f14_2b_obs * ext_boost, 0, 1)
     f_ibn_at = beta_dist.rvs(2.5, 5.5, size=N_MC, random_state=rng)
@@ -1494,9 +1596,9 @@ def run_pillar_c(pa):
 
     print("\n--- BPS Rate Ceilings vs Model-Conditioned Volumetric Precursor Rates ---")
     for lbl, bps_a, obs_k in [
-        ("RSG+BH (Tsuna+24/Shikauchi+23 MW) vs IIn M<=-15 int",     bps_bh_mw,   "IIn M<=-15 int (H3, tauV=0.4)"),
-        ("RSG+BH (Tsuna+24/Shikauchi+23 MW) vs IIn M<=-14 int(H3)", bps_bh_mw,   "IIn M<=-14 int (H3, tauV=0.4)"),
-        ("RSG+BH (Tsuna+24/Shikauchi+23 MW) vs IIn M<=-14 int(2b)", bps_bh_mw,   "IIn M<=-14 int (H2b, tauV=0.4)"),
+        ("RSG+BH (Tsuna+24 Sec 5.2 MW)     vs IIn M<=-15 int",     bps_bh_mw,   "IIn M<=-15 int (H3, tauV=0.4)"),
+        ("RSG+BH (Tsuna+24 Sec 5.2 MW)     vs IIn M<=-14 int(H3)", bps_bh_mw,   "IIn M<=-14 int (H3, tauV=0.4)"),
+        ("RSG+BH (Tsuna+24 Sec 5.2 MW)     vs IIn M<=-14 int(2b)", bps_bh_mw,   "IIn M<=-14 int (H2b, tauV=0.4)"),
         ("RSG+BH (Renzo+19 top-down)        vs IIn M<=-15 int",     bps_bh_r19,  "IIn M<=-15 int (H3, tauV=0.4)"),
         ("RSG+BH (Renzo+19 top-down)        vs IIn M<=-14 int(H3)", bps_bh_r19,  "IIn M<=-14 int (H3, tauV=0.4)"),
         ("RSG+BH (Renzo+19 top-down)        vs IIn M<=-14 int(2b)", bps_bh_r19,  "IIn M<=-14 int (H2b, tauV=0.4)"),

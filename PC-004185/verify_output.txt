@@ -116,9 +116,17 @@ SECTION 6: Theorem 5 — Revised L_BC^(Yuk) All-Spin Decays & Spin-2 Obstruction
   Hard-core r_core*M_S = 0.1: g_3d = 21.9154, E_1s = -23.5195 < 0
   Hard-core r_core*M_S = 0.5: g_3d = 25.6033, E_1s = -4.0362 < 0
   Hard-core r_core*M_S = 1.0: g_3d = 38.8332, E_1s = -1.4839 < 0
-Confining YM mass ordering (2106.00364 SU(inf): 4.599/3.072 = 1.4971): M_0++ >= 2m => M_2++ >= 2.994 m
-  Single spin-2 pole g3: M_2=2m -> -1.875000 (-15/8); M_2=2.994m -> -0.827361 (Cusp C: -1.946)
+
+6e. Single spin-2 pole g3^(J=2)(M_2): exact monotonicity & pure-YM vs q-qbar benchmarks:
+  General M_0++ < M_2++ with M_0++ >= 2m => M_2++ > 2m only => g3^(J=2) > -1.875000 (-15/8; Cusp C: -1.946)
+  Algebraic dg3/du numerator coeffs (ascending u = 3(M_2^2-4)): [15360, 5632, 896, 80, 3] (all > 0 => strictly increasing)
+  Pure SU(2) YM (2106.00364)    : M_2++/M_0++ = 1.4147(101) => M_2++ >= 2.829(20) m, g3 >= -0.913081
+  Pure SU(3) YM (2007.06422/21) : M_2++/M_0++ = 1.4373(110) => M_2++ >= 2.875(22) m, g3 >= -0.888165
+  Pure SU(inf) YM (2106.00364)  : M_2++/M_0++ = 1.4971(82) => M_2++ >= 2.994(16) m, g3 >= -0.827361
+  Charmonium chi_c2/chi_c0 (1P)    : M_2++/M_0++ = 1.0414 => if M_0++>=2m: M_2++ >= 2.083 m, g3 >= -1.675218
+  Bottomonium chi_b2/chi_b0 (1P)   : M_2++/M_0++ = 1.0054 => if M_0++>=2m: M_2++ >= 2.011 m, g3 >= -1.845539
+  Light q-qbar a_2(1320)/a_0(1450) : M_2++/M_0++ = 0.9161 (< 1: inverted L=1 ordering!)
 
 ==============================================================================
-ALL VERIFICATIONS PASSED SUCCESSFULLY in 6.43 s.
+ALL VERIFICATIONS PASSED SUCCESSFULLY in 6.57 s.
 ==============================================================================

@@ -3,11 +3,11 @@
 PART I: GRADIENT-FLOW SFTE RENORMALIZATION FOR h_pi^1 AND |Delta I|=2
 ================================================================================
 [PASS I.1] Euclidean chiral LL/RR Fierz and SU(3) anti-Hermitian generator identities verified.
-[PASS I.2] Exact Fierz-evanescent shift Delta_ev = [[0,-1],[0,Nc]] proved for N_c=3,4,5;
+[PASS I.2] Rational Fierz-evanescent shift Delta_ev = [[0,-1],[0,Nc]] proved for N_c=3,4,5;
            naive 2601.18883 splits O^{Delta I=2} into (-1/3, -4/3, +8/3), restored to -1/3 uniformly.
-[PASS I.3] Exact 7x7 (N_f=3) and 11x11 (N_f=4) HV-Fierz SFTE matrices closed, parity-even == parity-odd,
+[PASS I.3] Closed-form 7x7 (N_f=3) and 11x11 (N_f=4) HV-Fierz SFTE matrices closed, parity-even == parity-odd,
            and 49/49 (N_f=3) + 121/121 (N_f=4) entries of gamma_L^(0) = 2 M_lt match Gardner-Muralidhara (2203.00033 Eq. 21) identically.
-           Exact 7x7 M_c (Delta_1(L_i)|_const = sum_j M_c[i,j] L_j):
+           Rational 7x7 M_c (Delta_1(L_i)|_const = sum_j M_c[i,j] L_j):
               th1':       0    37/6    -2/3       0    -1/6       0       0
               th2':      -3   -37/3       4       0     1/2       0       0
               th3':       3    13/2   -10/3       0       0       0       0
@@ -15,7 +15,7 @@ PART I: GRADIENT-FLOW SFTE RENORMALIZATION FOR h_pi^1 AND |Delta I|=2
              ths2':     1/2       1     1/2       1 -109/12     9/2    15/4
              ths3':       0       0       0    -3/2    11/4   -13/3    11/4
              ths4':       0       0       0     9/2    15/4       1 -115/12
-           Exact 7x7 gamma_L^(0) = 2*M_lt:
+           Rational 7x7 gamma_L^(0) = 2*M_lt:
               th1':    50/9    82/9   -22/9       0    -4/9       0       0
               th2':   -14/3   -40/3    22/3       0     4/3       0       0
               th3':       4      10       0       0       0       0       0
@@ -23,34 +23,65 @@ PART I: GRADIENT-FLOW SFTE RENORMALIZATION FOR h_pi^1 AND |Delta I|=2
              ths2':     4/3     8/3     4/3       0   -23/3       6       7
              ths3':       0       0       0      -2       3       0       3
              ths4':       0       0       0       6       7       0      -9
-[PASS I.4] Exact O(alpha_s^0) power-divergence vector v_div = 4*(1, 3, -1, 0, 0, 0, 0) proved
+[PASS I.4] O(alpha_s^0) power-divergence vector v_div = 4*(1, 3, -1, 0, 0, 0, 0) proved
            (same vector governs 1/t, m_l^3, and dim-5 dipole; all 7 parity-odd ops have 0).
            2306.03211 Table II test: M2/M1=3.0069, M3/M1=-1.0099;
            theta1'+theta3'=-0.0130 (99.01% cancel), theta2'-3theta1'=+0.0090 (99.77% cancel);
            Tiburzi projection C1+3C2-C3=3.0020 predicts 3.9236 vs bare sum 3.9391 (99.61%).
-[PASS I.5] Exact 2-loop NDR RGE identity (gamma_1 = -7 + 4*nf/9) verified for nf=3,4,5;
-           exact 1-loop HV-Fierz == NDR identity (-11/12 - 1/2 lt) under V^2-normalization proved.
-           |Delta I|=2 at sqrt(8t)=0.20 fm, mu in [1.5,4.0] GeV (N_f=4, C_NDR(2GeV)/C0=0.84490):
-             Ringed zeta^-1(2GeV):  NLO=1.23538, NNLO=1.37871;  mu-spread: LO=8.34%, NLO=5.83%, NNLO=8.19%
-             V^2-norm zeta^-1(2GeV):NLO=0.88496, NNLO=0.88505;  mu-spread: LO=8.34%, NLO=4.16%, NNLO=1.04%
-             Flowed C_tilde_Vnorm(NNLO)/C0 at mu=2 GeV, sqrt(8t)=0.20 fm: 0.74778
-             |Delta I|=2 flow-time scan at mu=2 GeV (N_f=4, as=0.29656):
-               sqrt(8t)[fm] z_ring(NLO) z_ring(NNLO) z_Vnorm(NLO) z_Vnorm(NNLO)  C_Vnorm/C0
-                       0.10     1.30082      1.38658      0.95039       0.96552     0.81577
-                       0.15     1.26254      1.38362      0.91211       0.92009     0.77739
-                       0.20     1.23538      1.37871      0.88496       0.88505     0.74778
-                       0.25     1.21432      1.37330      0.86389       0.85626     0.72345
-                       0.30     1.19711      1.36783      0.84668       0.83169     0.70270
-                       0.35     1.18256      1.36247      0.83213       0.81019     0.68453
-           7x7 |Delta I|=1 zeta^-1 eigenvalues at mu=2 GeV, sqrt(8t)=0.20 fm:
-             Ringed: [1.3411, 1.8106]   |   V^2-normalized: [0.8648, 1.3343]
+[PASS I.5a] Conserved-current reconciliation proved from 1-loop D=4-2*eps vertex algebra:
+            Z_5^{HV} = 1 - 4*CF*(as/4pi), V^{HV,NS} = (1 + 2*CF*as/4pi) V^{cons},
+            Z_V^{HV,NS->cons} = 1 - 2*CF*(as/4pi) = 1 - (8/3)*(as/4pi);
+            reconciles 2601.18883 (+4) vs. 1606.04193/2311.16799/NDR (-4/3) via 4 - 16/3 = -4/3.
+            Rev-1 'HV-Fierz = NDR' identity WITHDRAWN: under true V_cons^2-norm,
+            HV-Fierz gives +5/12 - (1/2)*lt vs. NDR -11/12 - (1/2)*lt (diff = +4*CF*(as/4pi) = +4/3 a_s).
+[PASS I.5b] One-loop conversion HV-Fierz -> Buras-Weisz NDR(BW) proved for N_c=3,4,5:
+            LL/RR: Delta Z = -4*CF*I_2; LR(dir,cross): [[-2Nc+6/Nc, -4], [-3, -3Nc+6/Nc]]
+            (matching 2603.28517 zetaInv1/zetaInv2/gamma2 Scheme 2 & 36/36 entries of 9211304 App. C 2-loop RGEs);
+            N_f=3 (7x7) and N_f=4 (11x11) NDR(BW) matrices closed, parity-even == parity-odd,
+            and NDR 1-loop penguin Fierz shift on th4'-(th1'-th2'+th3') = (4/9,-4/3,0, 4/9,-4/3,0,0) verified.
+            Rational 7x7 Delta Z^{NDR(BW) <- HV-Fierz} (acting on O):
+               th1':   -26/9   -10/3     4/3    -2/9     2/3       0       0
+               th2':    -2/3      -7     7/3       0       0       0       0
+               th3':   -26/9    14/3   -20/3    -2/9     2/3       0       0
+              ths1':       0       0       0   -14/3      -2    -2/3       2
+              ths2':       0       0       0    -3/2   -37/6     3/2     5/6
+              ths3':       0       0       0    -2/3       2   -14/3      -2
+              ths4':       0       0       0     3/2     5/6    -3/2   -37/6
+            Rational 7x7 M_c^{NDR(BW)} = -Z_c^{NDR(BW),T} (acting on L):
+               th1':    26/9    41/6    20/9       0    -1/6       0       0
+               th2':     1/3   -16/3    -2/3       0     1/2       0       0
+               th3':     5/3    25/6    10/3       0       0       0       0
+              ths1':    1/18    -1/3    1/18     1/3   49/12    -5/6     5/4
+              ths2':    -1/6       1    -1/6       3  -35/12     5/2   35/12
+              ths3':       0       0       0    -5/6     5/4     1/3    17/4
+              ths4':       0       0       0     5/2   35/12       3  -41/12
+[PASS I.5c] Two-loop NDR RGE identity (gamma_1 = -7 + 4*nf/9) verified for nf=3,4,5;
+            |Delta I|=2 (NDR) at sqrt(8t)=0.20 fm, mu in [1.5,4.0] GeV (N_f=4, C_NDR(2GeV)/C0=0.84490):
+              Ringed zeta^-1(2GeV):  NLO=1.23538, NNLO=1.37871;  mu-spread: LO=8.34%, NLO=5.83%, NNLO=8.19%
+              V_cons^2-norm (2GeV):  NLO=0.88496, NNLO=0.88505;  mu-spread: LO=8.34%, NLO=4.16%, NNLO=1.04%
+              (HV-Fierz V_cons^2-norm NLO at 2 GeV, sqrt(8t)=0.20 fm: 1.01082 vs. NDR 0.88496)
+              Flowed C_tilde_Vnorm(NNLO)/C0 at mu=2 GeV, sqrt(8t)=0.20 fm: 0.74778
+              |Delta I|=2 (NDR) flow-time scan at mu=2 GeV (N_f=4, as=0.29656):
+                sqrt(8t)[fm] z_ring(NLO) z_ring(NNLO) z_Vnorm(NLO) z_Vnorm(NNLO)  C_Vnorm/C0
+                        0.10     1.30082      1.38658      0.95039       0.96552     0.81577
+                        0.15     1.26254      1.38362      0.91211       0.92009     0.77739
+                        0.20     1.23538      1.37871      0.88496       0.88505     0.74778
+                        0.25     1.21432      1.37330      0.86389       0.85626     0.72345
+                        0.30     1.19711      1.36783      0.84668       0.83169     0.70270
+                        0.35     1.18256      1.36247      0.83213       0.81019     0.68453
+            |Delta I|=1 zeta^-1 eigenvalues at mu=2 GeV, sqrt(8t)=0.20 fm (as=0.29656):
+              N_f=3 (7x7)  HV-Fierz:               Ringed=[1.3411, 1.8106] | V_cons^2-norm=[0.9907, 1.4602]
+              N_f=3 (7x7)  NDR(BW):                Ringed=[1.2269, 1.6381] | V_cons^2-norm=[0.8765, 1.2876]
+              N_f=3 (7x7)  HV-Fierz*(1-4CF*as/4pi):Ringed=[1.2153, 1.6847] | V_cons^2-norm=[0.8648, 1.3343]
+              N_f=4 (11x11) HV-Fierz:              Ringed=[1.3357, 1.8106] | V_cons^2-norm=[0.9853, 1.4602]
+              N_f=4 (11x11) NDR(BW):               Ringed=[1.2221, 1.6381] | V_cons^2-norm=[0.8717, 1.2876]
 
 ================================================================================
 PART II: SPIN-1/2 FINITE-VOLUME 2 + J -> 2 MAPPING FOR |Delta I|=2 pp
 ================================================================================
 [PASS II.1] Ewald Z_00, Z_40, Z_60 and derivatives verified (lam-invariance <1e-12, asymptotics <1e-11).
 [PASS II.2] Direct algebraic CG+Gaunt+O_h subduction reproduces 1305.4903 Eq. (C49) [label IV000A1] to <1e-13;
-            exact rank-1 n^2=1 pole verified (evals=[0, 10/3], ^3P_0/^3F_4 weights=[3/10, 7/10]).
+            analytic rank-1 n^2=1 pole verified (evals=[0, 10/3], ^3P_0/^3F_4 weights=[3/10, 7/10]).
 [PASS II.3] Free limits (nu_0=1/2, nu_1=3) & bound-state L->inf limit ([R*M^2/g_B^2]/[1/(2E_B)]=0.999737 at L=45 fm) verified.
 
 --- Application 1: CalLat / Kurth et al. (1508.00886, 1511.02260; cf. Iritani et al. 1703.07210) ---

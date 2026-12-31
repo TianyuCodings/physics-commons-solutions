@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Standalone verification script for PC-004185 (Revised):
+Standalone verification script for PC-004185 (Revision 2):
 Microscopic Lagrangian QFT realization of extremal boundary phases of the 4D scalar S-matrix island.
 
 Uses ONLY Python 3 standard library, numpy, and scipy (no network, no external packages).
@@ -1003,10 +1003,6 @@ for rc in [0.1, 0.5, 1.0]:
     assert E_1s_rc < -1.0
     print(f"  Hard-core r_core*M_S = {rc:.1f}: g_3d = {g_3d_rc:.4f}, E_1s = {E_1s_rc:.4f} < 0")
 
-r_gl = 4.599 / 3.072  # Athenodorou & Teper 2106.00364, Table table_MK_J_SUN (SU(inf))
-M2_min_YM = 2.0 * r_gl
-
-
 def g3_spin2_pole(M2):
     v = M2 * M2
     x = 1.0 + (8.0 / 3.0) / (v - 4.0)
@@ -1015,11 +1011,59 @@ def g3_spin2_pole(M2):
     return 3.0 / (v - 4.0 / 3.0) - 4.0 * P2p / ((v - 4.0) * P2)
 
 
+# Exact algebraic identity and strict monotonicity of g3^(J=2)(M2) for u = 3*(M2^2 - 4) > 0:
+# g3(u) = -9 * (3 u^2 + 40 u + 160) / ((u + 8) * (u^2 + 24 u + 96))
+# d/du [g3(u)] = 9 * (P*Q' - P'*Q) / Q^2, with P = 3u^2 + 40u + 160, Q = u^3 + 32u^2 + 288u + 768
+def _poly_mul(a, b):
+    res = [0] * (len(a) + len(b) - 1)
+    for i, ai in enumerate(a):
+        for j, bj in enumerate(b):
+            res[i + j] += ai * bj
+    return res
+
+
+P_g3, Pp_g3 = [160, 40, 3], [40, 6]
+Q_g3, Qp_g3 = [768, 288, 32, 1], [288, 64, 3]
+pq_m_qp = [a - b for a, b in zip(_poly_mul(P_g3, Qp_g3), _poly_mul(Pp_g3, Q_g3))]
+assert pq_m_qp == [15360, 5632, 896, 80, 3] and all(c > 0 for c in pq_m_qp)
+for M2_chk in [2.001, 2.5, 2.8294, 2.8746, 2.9941, 3.4, 5.0]:
+    u_chk = 3.0 * (M2_chk * M2_chk - 4.0)
+    g3_rat = -9.0 * (3.0 * u_chk ** 2 + 40.0 * u_chk + 160.0) / ((u_chk + 8.0) * (u_chk ** 2 + 24.0 * u_chk + 96.0))
+    assert abs(g3_spin2_pole(M2_chk) - g3_rat) < 1e-14
+
 g3_l2_th = g3_spin2_pole(2.0 + 1e-7)
-g3_l2_YM = g3_spin2_pole(M2_min_YM)
 assert abs(g3_l2_th - (-15.0 / 8.0)) < 1e-5
-print(f"Confining YM mass ordering (2106.00364 SU(inf): 4.599/3.072 = {r_gl:.4f}): M_0++ >= 2m => M_2++ >= {M2_min_YM:.3f} m")
-print(f"  Single spin-2 pole g3: M_2=2m -> {g3_l2_th:.6f} (-15/8); M_2={M2_min_YM:.3f}m -> {g3_l2_YM:.6f} (Cusp C: -1.946)")
+print("\n6e. Single spin-2 pole g3^(J=2)(M_2): exact monotonicity & pure-YM vs q-qbar benchmarks:")
+print(f"  General M_0++ < M_2++ with M_0++ >= 2m => M_2++ > 2m only => g3^(J=2) > {g3_l2_th:.6f} (-15/8; Cusp C: -1.946)")
+print(f"  Algebraic dg3/du numerator coeffs (ascending u = 3(M_2^2-4)): {pq_m_qp} (all > 0 => strictly increasing)")
+
+# Pure SU(N_c) Yang-Mills glueball lattice benchmarks ONLY (Athenodorou & Teper 2007.06422, 2106.00364)
+ym_benchmarks = [
+    ("Pure SU(2) YM (2106.00364)",   3.781, 0.023, 5.349, 0.020),
+    ("Pure SU(3) YM (2007.06422/21)", 3.405, 0.021, 4.894, 0.022),
+    ("Pure SU(inf) YM (2106.00364)", 3.072, 0.014, 4.599, 0.014),
+]
+for label, m0, e0, m2, e2 in ym_benchmarks:
+    r = m2 / m0
+    er = r * math.sqrt((e2 / m2) ** 2 + (e0 / m0) ** 2)
+    M2_min = 2.0 * r
+    eM2 = 2.0 * er
+    g3_min = g3_spin2_pole(M2_min)
+    print(f"  {label:30s}: M_2++/M_0++ = {r:.4f}({int(round(er*10000))}) => M_2++ >= {M2_min:.3f}({int(round(eM2*1000))}) m, g3 >= {g3_min:.6f}")
+
+# Contrast with PDG 2024 q-qbar (L=1 P-wave) mesons (central-potential L=0 vs L=2 does NOT apply)
+qq_benchmarks = [
+    ("Charmonium chi_c2/chi_c0 (1P)", 3414.71, 3556.17),
+    ("Bottomonium chi_b2/chi_b0 (1P)", 9859.44, 9912.21),
+    ("Light q-qbar a_2(1320)/a_0(1450)", 1439.0, 1318.2),
+]
+for label, m0, m2 in qq_benchmarks:
+    r = m2 / m0
+    if r > 1.0:
+        M2_min = 2.0 * r
+        print(f"  {label:33s}: M_2++/M_0++ = {r:.4f} => if M_0++>=2m: M_2++ >= {M2_min:.3f} m, g3 >= {g3_spin2_pole(M2_min):.6f}")
+    else:
+        print(f"  {label:33s}: M_2++/M_0++ = {r:.4f} (< 1: inverted L=1 ordering!)")
 
 elapsed = time.time() - t_start
 print("\n" + "=" * 78)

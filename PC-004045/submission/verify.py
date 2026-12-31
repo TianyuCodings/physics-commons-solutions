@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Self-contained verification script for PC-004045 (Revision 1):
+Self-contained verification script for PC-004045 (Revision 2):
   Intrinsic rates and mass-dependent selection of tidal disruption events in dwarf galaxies.
 
 Requirements: Python 3 stdlib + numpy + scipy ONLY. Zero network calls, zero external files.
@@ -8,7 +8,7 @@ Embeds verbatim published catalog tables from:
   - Yao et al. (2023), ApJL 955, L6 (arXiv:2303.06523), Tables 2, 3, 4 (N=33 ZTF TDEs)
   - Hannah et al. (2024, 2025), ApJ (arXiv:2407.10911, 2412.19935), Table 1 (N=91 galaxies)
   - Pfister et al. (2020), MNRAS 497, 2276 (arXiv:2003.08133), Table 1 (all N=44 numeric bulge+NSC components)
-  - Desai, Hinkle & Shappee (Nov 2026) (arXiv:2611.21731), Tables 1 & 3 (N=21 ASAS-SN std TDEs)
+  - Desai, Hinkle, Shappee et al. (Nov 2026) (arXiv:2611.21731), Tables 1 & 3 (N=21 ASAS-SN std TDEs)
   - Grotova et al. (2025), A&A 697, A159 (arXiv:2504.08424), Tables 1, 3, 4 (N=31 eROSITA-DE TDEs)
   - Sazonov et al. (2021), MNRAS 508, 3820 (arXiv:2108.02449), Tables 1 & 3 (N=13 eROSITA-RU TDEs)
 
@@ -216,7 +216,7 @@ PFISTER_2020_TABLE1 = [
     ('UGC 6093', 'bulge', 7.41, 1.59, -6.09),
 ]
 
-# Desai, Hinkle & Shappee (Nov 2026) arXiv:2611.21731 Standard Sample (N=21):
+# Desai, Hinkle, Shappee et al. (Nov 2026) arXiv:2611.21731 Standard Sample (N=21):
 # (iau, disc, z, M_g_peak, logL_bb, logM_BH, method, logM_old_formed, logM_burst_formed,
 #  t_burst_Gyr, Ha_EW, Hd_A)
 # Note: Bagpipes table reports formed stellar masses; text explicitly notes TDE 2023clx has surviving M_* = 10^8.8 M_sun.
@@ -620,8 +620,13 @@ def run_pillar1():
     rho_14li_30pc = 5900.0
     rho_h24_quiesc_5pc = 10.0**(2.86 + 0.96 * (9.20 - 9.0))
     rate_boost_14li = (rho_14li_30pc / rho_h24_quiesc_5pc)**beta[1]
-    print(f"Newsome 2025 HST/STIS ASASSN-14li (<30pc rho={rho_14li_30pc:.0f} vs Hannah24 quiescent 5pc={rho_h24_quiesc_5pc:.0f} Msun/pc^3): "
-          f">={rho_14li_30pc/rho_h24_quiesc_5pc:.1f}x density excess => >={rate_boost_14li:.1f}x rate boost via rho^1.30")
+    rho_h24_early_97 = 10.0**(2.86 + 0.96 * (9.70 - 9.0))
+    rho_h24_late_97 = 10.0**(2.21 + 0.86 * (9.70 - 9.0))
+    rate_boost_14li_e97 = (rho_14li_30pc / rho_h24_early_97)**beta[1]
+    rate_boost_14li_l97 = (rho_14li_30pc / rho_h24_late_97)**beta[1]
+    print(f"Newsome 2025 HST/STIS ASASSN-14li (<30pc rho={rho_14li_30pc:.0f} Msun/pc^3):")
+    print(f"  vs Hannah24 5pc at logM*=9.20 (Desai26 Bagpipes): Early={rho_h24_quiesc_5pc:.0f} => >={rho_14li_30pc/rho_h24_quiesc_5pc:.1f}x density, >={rate_boost_14li:.1f}x rate via rho^1.30")
+    print(f"  vs Hannah24 5pc at logM*=9.70 (French16/Newsome25): Early={rho_h24_early_97:.0f} (>={rho_14li_30pc/rho_h24_early_97:.2f}x dens, >={rate_boost_14li_e97:.2f}x rate) | Late={rho_h24_late_97:.0f} (>={rho_14li_30pc/rho_h24_late_97:.1f}x dens, >={rate_boost_14li_l97:.1f}x rate)")
 
     d_low = [d for d in DESAI_2026 if d[5] < 6.0 and d[9] is not None]
     d_hi = [d for d in DESAI_2026 if d[5] >= 6.0 and d[9] is not None]
@@ -1329,15 +1334,22 @@ def run_unified_forward_and_forecast(mb_y_g20, mle_49):
     dLL_4_vs_2 = res["2p_4rg"]["LL49"] - res["2p_2rg"]["LL49"]
     dLL_lo_4_vs_2 = res["2p_4rg"]["LL_lo"] - res["2p_2rg"]["LL_lo"]
     dLL_hi_4_vs_2 = res["2p_4rg"]["LL_hi"] - res["2p_2rg"]["LL_hi"]
+    dLL_mix_4 = res["2p_mix"]["LL49"] - res["2p_4rg"]["LL49"]
+    dLL_mix_2 = res["2p_mix"]["LL49"] - res["2p_2rg"]["LL49"]
     dLL_mle_4 = res["2p_mle"]["LL49"] - res["2p_4rg"]["LL49"]
     dAIC_mle_4 = -2.0 * dLL_mle_4 + 2.0
     dBIC_mle_4 = -2.0 * dLL_mle_4 + math.log(49.0)
     dLL_mle_2 = res["2p_mle"]["LL49"] - res["2p_2rg"]["LL49"]
     dAIC_mle_2 = -2.0 * dLL_mle_2 + 2.0
     dBIC_mle_2 = -2.0 * dLL_mle_2 + math.log(49.0)
-    print(f"\n4 r_g vs 2 r_g & f_Kerr Diagnostic (Reviewer Request 1):")
+    fo_90 = float(f_occ_zou2025(9.0)); fo_93 = float(f_occ_zou2025(9.3))
+    fo_95 = float(f_occ_zou2025(9.5)); fo_10 = float(f_occ_zou2025(10.0))
+    print(f"\nZou et al. (2025) f_occ point check: logM*=9.0: {100*fo_90:.1f}%, 9.3: {100*fo_93:.1f}%, 9.5: {100*fo_95:.1f}%, 10.0: {100*fo_10:.1f}%")
+    print(f"4 r_g vs 2 r_g & f_Kerr Diagnostic:")
     print(f"  Pure 4 r_g vs pure 2 r_g (f_Kerr=0): total dLL = {dLL_4_vs_2:+.2f} "
           f"[bulk M<7.5 (N=42): {dLL_lo_4_vs_2:+.2f}; tail M>=7.5 (N=7): {dLL_hi_4_vs_2:+.2f}]")
+    print(f"  Assumed f_Kerr=0.15 (4 r_g, B_GV=1): LL49={res['2p_mix']['LL49']:.2f} "
+          f"(dLL={dLL_mix_4:+.2f} vs pure 4 r_g; dLL={dLL_mix_2:+.2f} vs pure 2 r_g)")
     print(f"  Profile MLE f_Kerr (4 r_g, B_GV=1): {fk_mle:.3f} (1-sig [{fk_lo:.3f}, {fk_hi:.3f}]), LL49={ll_fk_mle:.2f}")
     print(f"    vs pure 4 r_g (dk=1): dLL={dLL_mle_4:+.2f}, 2*dLL={2*dLL_mle_4:+.2f}, dAIC={dAIC_mle_4:+.2f}, dBIC={dBIC_mle_4:+.2f}")
     print(f"    vs pure 2 r_g (dk=1): dLL={dLL_mle_2:+.2f}, 2*dLL={2*dLL_mle_2:+.2f}, dAIC={dAIC_mle_2:+.2f}, dBIC={dBIC_mle_2:+.2f}")
@@ -1471,6 +1483,8 @@ def run_unified_forward_and_forecast(mb_y_g20, mle_49):
     # Strict assertions verifying BOTH baseline survival (f_Kerr=0, B_GV=1) AND fitted-parameter diagnostics
     # 1. Pure 4rg vs pure 2rg are indistinguishable in total LL49, but oppose in bulk vs tail:
     assert abs(dLL_4_vs_2) < 0.25 and dLL_lo_4_vs_2 > 11.0 and dLL_hi_4_vs_2 < -11.0
+    assert abs(dLL_mix_4 - 4.88) < 0.05 and abs(dLL_mix_2 - 4.80) < 0.05
+    assert 0.59 < fo_93 < 0.61 and 0.67 < fo_95 < 0.69 and 0.86 < fo_10 < 0.88
     # 2. Profile MLE f_Kerr (~0.183) drives the +4.9 gain (AIC/BIC favored vs both pure 4rg & pure 2rg); 2rg+Kerr worsens:
     assert 0.15 < fk_mle < 0.22 and dLL_mle_4 > 4.5 and dAIC_mle_4 < -7.0 and dBIC_mle_4 < -5.5
     assert res["2p_2rg15"]["LL49"] < res["2p_2rg"]["LL49"]

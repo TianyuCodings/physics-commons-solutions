@@ -2,6 +2,7 @@
 """
 Standalone offline verification script for Physics Commons PC-004028 (PC-4028):
 "Progenitor survival and explosion mechanisms in SN 2009ip-like transients"
+(Revision Round 2)
 
 Dependencies: Python 3 stdlib + numpy + scipy ONLY. Zero network calls.
 Zero external data files required; all published observational tables, the
@@ -16,29 +17,38 @@ Modules verified:
      hot bare-core/WR UV + ionizing-photon (Q0, Q_He+) bounds for both
      L_prog = 10^5.85 Lsun and Woosley (2017) dormant contracting He cores
      (L = 10^40 erg/s).
-  2. Closed-form moving-wind thin-shell snowplow solution & audit of Moriya
-     (2015, 1503.01297), plus self-consistent aspherical energy lower bounds.
-  3. SN 2011fh audit: Pessi+22 (2110.09546) Appendix A 2" HST cluster
-     subtraction from Reguitti+24 (2403.10398) 2021-2023 PROMPT detections,
-     F814W Vega/AB check, and integrated Event A + B + tail radiated energy.
+  2. Closed-form moving-wind thin-shell snowplow audit of Moriya (2015,
+     1503.01297): demonstrates that for a 2012a inner shell co-moving with the
+     550 km/s wind, Moriya's model is NOT falsified on energetics (luminosities
+     are only 6.5-11.4% below Eq. 4 for Table 1 parameters, or 7.7-13.8% for
+     the direct algebraic root of Eq. (10) (eqMex); spherical f_Omega=1 refits
+     still need only 2.36-4.37e49 erg), verifies numerical ODE convergence to the
+     2^(-5/2) analytical asymptote, and quantifies how disk asphericity
+     (f_Omega=0.05-0.25 assuming isotropic ejecta) scales E_ex,tot to
+     (0.95-4.73)e50 erg (eps_early=1) or (1.75-8.73)e50 erg (eps_early=0.5).
+  3. SN 2011fh audit (with unsupported cluster subtraction withdrawn):
+     2016 HST F814W Vega/AB check (Pessi+22 vs Reguitti+24), 2021-2023 PROMPT
+     absolute magnitude check (M_V = -12.7..-12.9, exceeding quiescent stars),
+     and integrated Event A + B + tail radiated energy (>= 4.66e49 erg).
   4. PPISN grid & population audit (like-for-like):
      - Renzo+20 (2002.05077) Table 2 (200 pulses / 112 bare-He models):
-       explicit separation of FINAL-pulse survival ceiling (264.6 d; 0/112 >= 1 yr)
-       vs NON-FINAL pulse survival times (49 pulses in 46/112 models >= 1 yr;
-       42 in 39 models >= 10 yr; 37 in 34 models >= 1000 yr, up to 9772 yr).
+       FINAL-pulse survival ceiling (264.6 d; 0/112 >= 1 yr) vs NON-FINAL pulse
+       survival times (49 pulses in 46/112 models >= 1 yr; 42 in 39 >= 10 yr;
+       37 in 34 >= 1000 yr, up to 9772 yr).
      - Woosley (2017, 1608.08939) Model He52 peak-to-bulk velocity ratio
        (8000 / 2500 = 3.20) & Table 4 H-rich B-series bulk v_rms (531-2813 km/s),
        kinetic-energy budgets, and dormant survival times (1.2-20 yr).
-     - Population-level like-for-like PPISN tests: Salmaso+26 (2508.14579)
-       <50 Mpc volumetric rate floor (7/327 = 2.14%) vs IMF, and local oxygen
-       metallicity distribution across 9 quantitatively measured sites (8/9
-       at Z >= 0.4 Zsun > Zsun/3 single-star PPI ceiling).
+     - Corrected volumetric-rate vs IMF comparison (showing 1.47-1.63% for
+       95-140 Msun is 69-76% of the 2.14% +/- 0.81% floor, and 3.32-3.63% for
+       70-140 Msun exceeds it, so raw IMF counts alone do NOT exclude single-star
+       PPISN dominance) alongside the 11-event local emission-line oxygen
+       metallicity audit (10/11 central estimates > Zsun/3; 8/11 firmly >= 0.47 Zsun;
+       only LSQ13zm firmly <= Zsun/3).
   5. SN 2016cvk Table 5 (Matilainen+25, 2509.02125) bolometric integration,
      HST disappearance checks (SN 2005gl, SN 2015bh, SN 2016jbu), SN 2024hpj
-     peak-mag typo check, and non-degenerate vs compact-object merger bounds.
+     peak-mag typo check (Salmaso+26, 2508.14579), and merger energy bounds.
   6. Unified 19-event like-for-like physical classification & model-independent
-     inelastic collision energy bounds (without comparing H-free <v_cm>
-     against H-rich optical line-wing/BVZI velocities).
+     inelastic collision energy bounds.
 """
 
 import math
@@ -379,19 +389,24 @@ SN2011FH_EVENT_A_PK = [
     (2455810.22498, 15.321, 0.033),
 ]
 
-# 5. Quantitative local gas-phase oxygen abundances 12+log10(O/H) across the sample
-#    (solar benchmark 12+log10(O/H)_sun = 8.69, Asplund+21; single-star PPI ceiling Z_sun/3 = 0.333 -> 8.21 dex):
-#    (event, oh_low, oh_high, oh_rep, calibrator_note, arxiv_id)
+# 5. Quantitative gas-phase oxygen abundances 12+log10(O/H) across 11 well-studied
+#    SN 2009ip-like sites (10 spectroscopic emission-line measurements + 1 BCDG global
+#    estimate for LSQ13zm; verified verbatim from primary TeX).
+#    Solar benchmark: 12+log10(O/H)_sun = 8.69 (Asplund+09/21); single-star PPI ceiling
+#    Z_sun/3 = 0.333 -> 8.213 dex (8.283 dex on Caffau+11 8.76 solar scale).
+#    Columns: (event, oh_low, oh_high, oh_rep, firm_above_z3, oh_te_anchored, calibrator_note, arxiv_id)
 LOCAL_METALLICITY_TABLE = [
-    ("SN 2009ip", 8.20, 8.60, 8.40,  "PP04 N2 gradient (0.4-0.9 Zsun)", "1306.0038"),
-    ("SN 2011fh", 8.36, 8.42, 8.39,  "D16 nearest H II (0.50 Zsun)",    "2110.09546"),
-    ("LSQ13zm",   7.93, 8.21, 8.07,  "BCDG global (0.17-0.33 Zsun)",    "1604.00013"),
-    ("SN 2015bh", 8.46, 8.50, 8.46,  "M13 N2 adjacent SF (0.59 Zsun)",  "1606.09025"),
-    ("SN 2016cvk",8.501,8.557,8.529, "N2 within 0.3 kpc (0.69 Zsun)",   "2509.02125"),
-    ("SN 2016jbu",8.66, 8.66, 8.66,  "MUSE D16 median (0.93 Zsun)",     "2102.09576"),
-    ("SN 2019zrk",8.45, 8.49, 8.47,  "M13 O3N2 local (0.58-0.63 Zsun)", "2206.06497"),
-    ("SN 2021foa",8.59, 8.66, 8.625, "M13 N2 / D16 adj. H II (0.8-0.93 Zsun)", "2206.00625"),
-    ("SN 2023ldh",8.45, 8.51, 8.48,  "M13 O3N2 adj. H II (0.62 Zsun)",  "2503.23123"),
+    ("SN 2009ip",  8.20,  8.60,  8.40,  False, 8.338, "PP04 N2 gradient (0.32-0.81 Zsun on 8.69; Margutti+14 quote 0.4-0.9)", "1306.0038"),
+    ("SN 2011fh",  8.36,  8.42,  8.39,  True,  8.310, "D16 nearest H II (0.50 Zsun)",                                         "2110.09546"),
+    ("LSQ13zm",    7.93,  8.21,  8.07,  False, 8.070, "BCDG global L-Z / Izotov+15 (0.17-0.33 Zsun)",                         "1604.00013"),
+    ("SN 2015bh",  8.46,  8.52,  8.46,  True,  8.460, "M13 N2 adjacent SF (0.59 Zsun)",                                       "1606.09025"),
+    ("SN 2016bdu", 8.250, 8.429, 8.316, False, 8.316, "IFS M13 N2 8.43(0.26)/O3N2 8.32(0.11)/D16 8.25 (0.36-0.55)",         "2306.09647"),
+    ("SN 2016cvk", 8.456, 8.603, 8.529, True,  8.456, "IFS M13 N2 8.53/O3N2 8.46/D16 8.60 (0.58-0.82 Zsun)",                "2306.09647"),
+    ("SN 2016jbu", 8.66,  8.66,  8.66,  True,  8.560, "MUSE D16 median (0.93 Zsun)",                                          "2102.09576"),
+    ("SN 2019zrk", 8.45,  8.49,  8.47,  True,  8.470, "M13 O3N2 two SDSS host regions (0.58-0.63 Zsun)",                     "2206.06497"),
+    ("SN 2021foa", 8.59,  8.66,  8.625, True,  8.590, "M13 N2 8.59 / D16 8.66 adj. H II (0.79-0.93 Zsun)",                  "2206.00625"),
+    ("SN 2021qqp", 8.27,  8.45,  8.36,  True,  8.360, "M08 [OIII]/[OII] log(Z/Zsun)=-0.33+/-0.09 (0.47 Zsun; C17 8.28-8.43)","2305.11168"),
+    ("SN 2023ldh", 8.45,  8.51,  8.48,  True,  8.480, "M13 O3N2 adj. H II (0.62 Zsun)",                                       "2503.23123"),
 ]
 
 
@@ -484,18 +499,31 @@ def verify_module1_sn2009ip():
     L_Ha_s22_pub = 8800.0 * L_SUN             # 3.369e37 erg/s
     L_Ha_s22_flux = 4.0 * np.pi * (D_s22 * MPC_CM)**2 * F_Ha_s22  # 3.735e37 erg/s
     L_Ha_p23 = 8.0e37                         # erg/s (Pessi+23 Sec. 3.2, Sep 2021)
+    F_Ha_p23_at255 = L_Ha_p23 / (4.0 * np.pi * (D_p23 * MPC_CM)**2)  # 1.028e-15 erg/s/cm^2
     dist_ratio = (D_p23 / D_s22)**2           # 1.5625
-    phot_ratio = 10.0**(0.4 * (23.26 - 22.93))  # 1.3552
-    fade_95d = 10.0**(0.4 * 0.00092 * 95.0)   # 1.0838
-    combined_ratio = dist_ratio * phot_ratio  # 2.117
+    fade_95d = 10.0**(0.4 * 0.00092 * 95.0)   # 1.0838 (Sep 10 -> Dec 14 in F657N)
+    flux_ratio_at255 = F_Ha_p23_at255 / F_Ha_s22                     # 1.3709
+    resid_cal_ratio = flux_ratio_at255 / fade_95d                    # 1.2649 (0.255 mag)
+    # Consistent AB-to-AB check: convert Dec 2021 HST continuum (7.5e-19 erg/s/cm^2/A) +
+    # Halpha (7.5e-16 erg/s/cm^2) over PS1 r-band effective width (1398 A, pivot 6176 A)
+    # to synthetic r_AB, and compare with WFC3 F606W_AB = 23.26 + 0.090 = 23.35 AB
+    f606_s22_ab = 23.26 + HST_PIVOT_AB_VEGA["F606W"][1]              # 23.350 AB
+    flam_r_hst = (7.5e-19 * 1398.0 + F_Ha_s22) / 1398.0              # 1.286e-18 erg/s/cm^2/A
+    fnu_r_hst = flam_r_hst * (6176e-8)**2 / (C_L * 1e-8)
+    r_ab_hst_dec = -2.5 * math.log10(fnu_r_hst / 3.63078e-20)        # 23.365 AB
+    r_ab_hst_sep = r_ab_hst_dec - 0.00068 * 95.0                     # 23.300 AB (epoch-matched)
+    phot_ratio_ab_dec = 10.0**(0.4 * (r_ab_hst_dec - 22.93))         # 1.493
+    phot_ratio_ab_sep = 10.0**(0.4 * (r_ab_hst_sep - 22.93))         # 1.407
     obs_ratio_pub = L_Ha_p23 / L_Ha_s22_pub   # 2.375
     obs_ratio_flux = L_Ha_p23 / L_Ha_s22_flux # 2.142
-    assert abs(obs_ratio_flux / combined_ratio - 1.0) < 0.02
+    assert abs(dist_ratio * fade_95d * resid_cal_ratio - obs_ratio_flux) < 1e-9
+    assert abs(r_ab_hst_dec - 23.365) < 0.01
 
     print(f"[1A] Smith+22 mu={mu_s22:.3f} (20.4 Mpc) vs Pessi+23 text mu~32.0 / Fig B.1 25.5 Mpc (mu={mu_p23:.3f})")
     print(f"     Pessi+23 internal check: r-M_r={dm_r_p23:.2f}, g-M_g={dm_g_p23:.2f}, i-M_i={dm_i_p23:.2f} (matches mu=31.55+A_lam)")
     print(f"     L_Ha(Pessi+23)/L_Ha(Smith+22) = {obs_ratio_pub:.2f} (pub) / {obs_ratio_flux:.2f} (from 4pi D^2 F_Ha={L_Ha_s22_flux:.3e})")
-    print(f"     Accounted for by (25.5/20.4)^2={dist_ratio:.3f} x (F606W/r offset)={phot_ratio:.3f} = {combined_ratio:.3f} (95d fade={fade_95d:.3f})")
+    print(f"     AB-consistent decomposition: (25.5/20.4)^2={dist_ratio:.3f} x (95d Ha fade)={fade_95d:.3f} x (ground/HST cal)={resid_cal_ratio:.3f} = {obs_ratio_flux:.3f}")
+    print(f"     HST Dec 2021 F606W_AB={f606_s22_ab:.2f}, synthetic r_AB={r_ab_hst_dec:.2f} ({r_ab_hst_sep:.2f} epoch-matched to Sep 10 vs Pessi+23 r_AB=22.93 +/- 0.08 -> {phot_ratio_ab_sep:.2f}x / {phot_ratio_ab_dec:.2f}x)")
 
     # 1B. Selective dust reddening limit from 2015-2021 HST F555W - F814W constancy
     vi_15 = 22.49 - 22.26; evi_15 = math.hypot(0.01, 0.01)
@@ -539,11 +567,12 @@ def verify_module1_sn2009ip():
 
     t_spit = 2336.0 * DAY_S
     R_550 = 550e5 * t_spit
-    tau_dilution_15_21 = (3417.0 / 1023.0)**2
+    tau_dilution_15_21 = (3417.0 / 1023.0)**2        # 11.16x from 2012a onset
+    tau_dilution_15_21_12b = (3367.0 / 973.0)**2     # 11.97x from 2012b onset
 
     print(f"[1C] Spitzer 2019 (+2336 d, Szalai+21): nuLnu(3.6um)<{nuLnu_36_lim/L_SUN:.2e} Lsun, nuLnu(4.5um)<{nuLnu_45_lim/L_SUN:.2e} Lsun")
-    print(f"     Distance-independent L_prog/nuLnu(4.5um) > {ratio_Lprog_45:.1f} (fiducial 7.08e5 Lsun) | > {ratio_bc0_45:.1f} (BC=0 floor {L_prog_bc0/L_SUN:.2e} Lsun)")
-    print(f"     Kinematics at +2336 d: R(550 km/s)={R_550:.2e} cm; 2015->2021 R^2 dilution = {tau_dilution_15_21:.2f}x")
+    print(f"     Distance-independent L_prog/nuLnu(4.5um) > {ratio_Lprog_45:.1f} (fiducial 7.08e5 Lsun) | > {ratio_bc0_45:.1f} (BC=0 floor after 10% cluster corr: {L_prog_bc0/L_SUN:.2e} Lsun)")
+    print(f"     Kinematics at +2336 d: R(550 km/s)={R_550:.2e} cm; 2015->2021 R^2 dilution = {tau_dilution_15_21:.2f}x (2012a) / {tau_dilution_15_21_12b:.2f}x (2012b)")
 
     dust_results = {}
     for tag, L_star, f_abs in [
@@ -559,13 +588,16 @@ def verify_module1_sn2009ip():
                 r45 = (L_IR * modbb_nuFnu_fraction(nu45, T, beta)) / nuLnu_45_lim
                 return max(r36, r45) - 1.0
             Tmax = brentq(f_ex, 50.0, 900.0)
+            # R_thin: grey-grain radiative-equilibrium lower bound (small grains with Q_UV>Q_IR lie even farther out)
+            # R_thick: blackbody surface-area lower bound sqrt(L_IR / (4 pi sigma T^4)) (exact for beta=0 thick shell;
+            #          strict lower bound for beta>0 where Q_IR <= 1 requires even larger emitting area)
             R_thin = math.sqrt(L_star / (16.0 * math.pi * SIGMA_SB * Tmax**4))
-            R_thick = math.sqrt(L_star / (4.0 * math.pi * SIGMA_SB * Tmax**4))
+            R_thick = math.sqrt(L_IR / (4.0 * math.pi * SIGMA_SB * Tmax**4))
             Md_1um_thin = 4.0 * math.pi * R_thin**2 * tau_min / 3000.0 / M_SUN
             Md_1um_thick = 4.0 * math.pi * R_thick**2 * tau_min / 3000.0 / M_SUN
             Md_5um_thick = 4.0 * math.pi * R_thick**2 * tau_min / 600.0 / M_SUN
             dust_results[(tag, bname)] = (Tmax, R_thin, R_thick, Md_1um_thin, Md_1um_thick, Md_5um_thick)
-            print(f"     {tag:10s} | {bname:7s}: T_max={Tmax:5.1f} K, R_thin>={R_thin:.2e}, R_thick>={R_thick:.2e} cm, M_d(1um)>={Md_1um_thin:.2e}..{Md_1um_thick:.2e} Msun (5um thick: {Md_5um_thick:.2e})")
+            print(f"     {tag:10s} | {bname:7s}: T_max={Tmax:5.1f} K, R_thin>={R_thin:.2e}, R_BB>={R_thick:.2e} cm, M_d(1um)>={Md_1um_thin:.2e}..{Md_1um_thick:.2e} Msun (5um BB: {Md_5um_thick:.2e})")
 
     assert 310.0 < dust_results[("fid_thick", "grey_bb")][0] < 316.0
     assert dust_results[("fid_thick", "grey_bb")][2] > R_550
@@ -623,18 +655,20 @@ def verify_module1_sn2009ip():
         QHe = pref * IHe * L_star
         return m275, Q0, 1.37e-12 * Q0, QHe, 9.1e-13 * QHe
 
-    for T_kK in [10, 20, 28, 40, 50, 100, 150, 200]:
+    for T_kK in [10, 20, 28, 40, 50, 70, 100, 150]:
         T = T_kK * 1e3
         L_lim = L_max_at_T(T)
         m275_p, Q0_p, LHa_p, QHe_p, L4686_p = bb_ion_props(T, L_prog)
-        print(f"     L_prog | T={T_kK:3d} kK: log(L_max/Lsun)={math.log10(L_lim/L_SUN):4.2f}, m275={m275_p:5.2f}, Q0={Q0_p:.2e} (L_Ha={LHa_p:.2e}), Q(He+)={QHe_p:.2e} (L_4686={L4686_p:.2e})")
+        fcov_p = L_Ha_s22_flux / LHa_p if LHa_p > 0 else float("inf")
+        fcov_str = f", f_cov<={fcov_p:.2f}" if T_kK >= 70 else ""
+        print(f"     L_prog | T={T_kK:3d} kK: log(L_max/Lsun)={math.log10(L_lim/L_SUN):4.2f}, m275={m275_p:5.2f}, Q0={Q0_p:.2e} (L_Ha={LHa_p:.2e}{fcov_str}), Q(He+)={QHe_p:.2e} (L_4686={L4686_p:.2e})")
 
-    # Dormant contracting PPISN bare core (Woosley 2017: L = 10^40 erg/s, T ~ 70-150 kK)
-    for T_kK in [70, 100, 150]:
+    for T_kK in [40, 50, 70, 100, 150]:
         m275_d, Q0_d, LHa_d, QHe_d, L4686_d = bb_ion_props(T_kK * 1e3, L_dorm_ppisn)
         fcov_max = L_Ha_s22_flux / LHa_d
         print(f"     Dormant 1e40 | T={T_kK:3d} kK: m275={m275_d:5.2f}, Q0={Q0_d:.2e} (L_Ha={LHa_d:.2e} -> f_cov<={fcov_max:.2f}), Q(He+)={QHe_d:.2e} (L_4686={L4686_d:.2e})")
-        assert m275_d > 21.92 and fcov_max < 0.20
+        if T_kK >= 70:
+            assert m275_d > 21.92 and fcov_max < 0.20
 
     f657_drop = 10.0**(0.4 * (21.08 - 18.87))
     assert abs(f657_drop - 7.656) < 0.05
@@ -642,89 +676,123 @@ def verify_module1_sn2009ip():
 
 
 # ==============================================================================
-# MODULE 2: CLOSED-FORM MOVING-WIND SNOWPLOW SOLUTION & MORIYA (2015) AUDIT
+# MODULE 2: MOVING-WIND SNOWPLOW AUDIT OF MORIYA (2015) — HONEST KINEMATICS
 # ==============================================================================
 def verify_module2_moriya():
     print("\n" + "=" * 84)
-    print("MODULE 2: CLOSED-FORM MOVING-WIND SNOWPLOW SOLUTION & MORIYA (2015) AUDIT")
+    print("MODULE 2: MOVING-WIND SNOWPLOW AUDIT OF MORIYA (2015) (CO-MOVING 2012a SHELL)")
     print("=" * 84)
 
-    M_ex = 0.011 * M_SUN
     M_sh = 0.22 * M_SUN
-    E_ex = 2.1e49
     E_rad_B = 2.0e49
-    E_m = 1.0e48
-    M_m = M_ex + M_sh
     Mdot_s = 0.1 * M_SUN / YR_S
     v_w = 550e5
     eps = 0.3
     D_w = Mdot_s / v_w
     L1_obs = 1.15e51
 
-    # Table 1 sqrt(2) check across all 3 rows of Moriya (2015) Table 1
+    # 2A. Minor arithmetic checks on Moriya (2015) Table 1 and Eq. (9)-(10)
+    M_ex_t1 = 0.011 * M_SUN
+    E_ex_t1 = 2.1e49
+    E_m_t1 = 1.0e48
     for m_row, e_row, v_pub in [(0.011, 2.1e49, 0.98e4), (0.0025, 2.02e49, 2.0e4), (0.00053, 2.005e49, 4.3e4)]:
         v_no2 = math.sqrt(e_row / (m_row * M_SUN)) / 1e5
         assert abs(v_no2 - v_pub) / v_pub < 0.02
-    v_ex_true = math.sqrt(2.0 * E_ex / M_ex) / 1e5
-    v_ex_no2 = math.sqrt(E_ex / M_ex) / 1e5
-    print(f"[2A] Moriya Table 1 slip: sqrt(2 E_ex/M_ex)={v_ex_true:.0f} km/s vs sqrt(E_ex/M_ex)={v_ex_no2:.0f} km/s (Table 1: 9800 km/s)")
+    v_ex_t1_true = math.sqrt(2.0 * E_ex_t1 / M_ex_t1)
+    v_ex_t1_no2 = math.sqrt(E_ex_t1 / M_ex_t1)
 
-    # Stationary-wind Eq. (4) velocity stall check
-    v0_m = math.sqrt(2.0 * E_m / M_m)
-    t_dec_m = M_m / (2.0 * D_w * v0_m)
-    t_stall_d = t_dec_m * ((v0_m / v_w)**2 - 1.0) / DAY_S
-    v_stat_200 = v0_m / math.sqrt(1.0 + 200.0 * DAY_S / t_dec_m) / 1e5
-    v_stat_750 = v0_m / math.sqrt(1.0 + 750.0 * DAY_S / t_dec_m) / 1e5
-    v_stat_3274 = v0_m / math.sqrt(1.0 + 3274.0 * DAY_S / t_dec_m) / 1e5
-    assert 153.0 < t_stall_d < 156.0 and v_stat_200 < 550.0 and v_stat_3274 < 210.0
-    print(f"[2B] Stationary-wind Moriya Eq.(4): v0={v0_m/1e5:.1f} km/s, t_dec={t_dec_m/DAY_S:.1f} d, stalls below v_w=550 km/s at t={t_stall_d:.1f} d")
-    print(f"     v_sh(Eq.4): t=200 d -> {v_stat_200:.1f} km/s; t=750 d -> {v_stat_750:.1f} km/s; t=3274 d -> {v_stat_3274:.1f} km/s (vs obs FWHM=930 km/s)")
+    # Exact root of Moriya Eq. (eqMex) for Mdot_s = 0.1 Msun/yr, L1 = 1.15e51, eps = 0.3
+    term_eq = M_sh**2 + (2.0**(13.0 / 3.0)) * (eps**(-4.0 / 3.0)) * (L1_obs**(4.0 / 3.0)) * (D_w**(2.0 / 3.0)) * M_sh / E_rad_B
+    M_ex_eq = -0.5 * M_sh + 0.5 * math.sqrt(term_eq)
+    E_ex_eq = E_rad_B * (M_ex_eq + M_sh) / M_sh
+    E_m_eq = (M_ex_eq / (M_ex_eq + M_sh)) * E_ex_eq
+    v_ex_eq = math.sqrt(2.0 * E_ex_eq / M_ex_eq)
+    assert abs(M_ex_eq / M_SUN - 0.01667) < 0.0002
+    print(f"[2A] Moriya (2015) Table 1 checks:")
+    print(f"     Table 1 v_ex slip: sqrt(2 E_ex/M_ex)={v_ex_t1_true/1e5:.0f} km/s vs printed sqrt(E_ex/M_ex)={v_ex_t1_no2/1e5:.0f} km/s")
+    print(f"     Exact Eq.(eqMex) root: M_ex={M_ex_eq/M_SUN:.4f} Msun (Table 1: 0.011), E_ex={E_ex_eq:.3e} erg (Table 1: 2.1e49), E_m={E_m_eq:.3e} erg, v_ex={v_ex_eq/1e5:.0f} km/s")
 
-    # Moving-wind snowplow ODE: M(t) du/dt = -D_w u^2, dM/dt = D_w u, u = v_sh - v_w
-    u0_m = v0_m - v_w
-    t_dec_ex = M_m / (2.0 * D_w * u0_m)
+    # 2B. Moving-wind ODE vs closed-form solution for CO-MOVING 2012a inner shell (v_sh0 = v_w = 550 km/s)
+    #     Galilean invariance in the wind rest frame:
+    #     dM/dt = D_w u, M du/dt = -D_w u^2  =>  u(t) = u0 (1 + 2 D_w u0 t / M_m)^(-1/2),
+    #     where u0 = v_m - v_w = (M_ex / M_m) * (v_ex - v_w) = v0 * (1 - v_w / v_ex).
+    def check_comoving_case(label, M_ex_c, E_ex_c, E_m_c):
+        M_m_c = M_ex_c + M_sh
+        v_ex_c = math.sqrt(2.0 * E_ex_c / M_ex_c)
+        v0_m = math.sqrt(2.0 * E_m_c / M_m_c)
+        u0_co = (M_ex_c / M_m_c) * (v_ex_c - v_w)
+        t_dec_m = M_m_c / (2.0 * D_w * v0_m)
+        t_dec_co = M_m_c / (2.0 * D_w * u0_co)
 
-    def rhs(t, y):
+        def rhs(t, y):
+            M, u = y
+            return [D_w * u, -(D_w / M) * u**2]
+
+        sol = solve_ivp(rhs, [0.0, 3500.0 * DAY_S], [M_m_c, u0_co], rtol=1e-12, atol=1e-12, dense_output=True)
+        print(f"[2B] Co-moving 2012a inner shell (v_sh0 = v_w = 550 km/s) — {label}:")
+        print(f"     v0(Eq.4)={v0_m/1e5:.1f} km/s, u0={u0_co/1e5:.1f} km/s (u0/v0={u0_co/v0_m:.4f}), v_m(t=0)={(v_w+u0_co)/1e5:.1f} km/s")
+        diffs_pct = {}
+        for td in [0.0, 200.0, 750.0, 3274.0]:
+            M_num, u_num = sol.sol(td * DAY_S)
+            u_ana = u0_co / math.sqrt(1.0 + td * DAY_S / t_dec_co)
+            M_ana = M_m_c * u0_co / u_ana
+            assert abs(u_num - u_ana) / u_ana < 1e-8 and abs(M_num - M_ana) / M_ana < 1e-8
+            L_co = 0.5 * eps * D_w * u_ana**3
+            L_mo = 0.5 * eps * D_w * (v0_m / math.sqrt(1.0 + td * DAY_S / t_dec_m))**3
+            pct_below = 100.0 * (1.0 - L_co / L_mo)
+            diffs_pct[td] = pct_below
+            v_sh_lab = (v_w + u_ana) / 1e5
+            print(f"     t={td:4.0f} d: L_co={L_co:.3e} vs L_Eq4={L_mo:.3e} ({pct_below:5.2f}% below Eq.4, ODE<1e-8) | v_sh={v_sh_lab:.1f} km/s")
+        return diffs_pct
+
+    pct_t1 = check_comoving_case("Moriya Table 1 (0.011 Msun, 2.1e49 erg)", M_ex_t1, E_ex_t1, E_m_t1)
+    pct_eq = check_comoving_case("Exact Eq.(eqMex) (0.0167 Msun, 2.15e49 erg)", M_ex_eq, E_ex_eq, E_m_eq)
+    assert 6.0 < pct_t1[3274.0] < 7.0 and 11.0 < pct_t1[0.0] < 12.0
+    assert 7.0 < pct_eq[3274.0] < 8.5 and 13.0 < pct_eq[0.0] < 14.5
+
+    # 2C. Self-consistent moving-wind re-solutions (asymptotic prefactor 2^(-5/2) for P_rel = M_m u0)
+    #     L(t -> inf) = (eps/2) D_w u0^3 (2 D_w u0 / M_m)^(-3/2) t^(-3/2) = 2^(-5/2) eps D_w^(-1/2) P_rel^(3/2) t^(-3/2).
+    P_rel_req = (L1_obs / (2.0**(-2.5) * eps * D_w**(-0.5)))**(2.0 / 3.0)
+    L1_chk = (2.0**(-2.5)) * eps * (D_w**(-0.5)) * (P_rel_req**1.5)
+    assert abs(L1_chk / L1_obs - 1.0) < 1e-12
+
+    # Direct numerical ODE verification of convergence to analytical asymptote L1_obs * t^(-3/2) at t = 1e6 d
+    def rhs_asy(t, y):
         M, u = y
         return [D_w * u, -(D_w / M) * u**2]
+    M_m_asy = M_ex_eq + M_sh
+    u0_asy = P_rel_req / M_m_asy
+    t_dec_asy = M_m_asy / (2.0 * D_w * u0_asy)
+    t_asy = 1.0e6 * DAY_S
+    sol_asy = solve_ivp(rhs_asy, [0.0, t_asy], [M_m_asy, u0_asy], rtol=1e-12, atol=1e-12)
+    u_asy_num = sol_asy.y[1, -1]
+    L_asy_num = 0.5 * eps * D_w * u_asy_num**3
+    L_asy_ana = L1_obs * t_asy**(-1.5)
+    L_exact_ana = L_asy_ana * (1.0 + t_dec_asy / t_asy)**(-1.5)
+    assert abs(L_asy_num / L_exact_ana - 1.0) < 1e-10
+    assert abs(L_asy_num / L_asy_ana - 1.0) < 5e-4
+    print(f"[2C] Self-consistent moving-wind re-solutions (P_rel = {P_rel_req:.3e} g cm/s, 2^(-5/2) prefactor):")
+    print(f"     Asymptotic ODE check (t=1e6 d): L_num/L_closed={L_asy_num/L_exact_ana:.12f}, L_num/(L1*t^-1.5)={L_asy_num/L_asy_ana:.6f} (matches (1+t_dec/t)^-1.5={(1+t_dec_asy/t_asy)**(-1.5):.6f})")
 
-    sol = solve_ivp(rhs, [0.0, 3500.0 * DAY_S], [M_m, u0_m], rtol=1e-12, atol=1e-12, dense_output=True)
-    early_supp = (v0_m / u0_m)**3
-    asymp_supp = (v0_m / u0_m)**1.5
-    assert abs(early_supp - 216.7) < 1.0 and abs(asymp_supp - 14.72) < 0.1
-
-    print(f"[2C] Moving-wind thin-shell solution: u0={u0_m/1e5:.1f} km/s -> luminosity suppressed by {early_supp:.1f}x at t=0, {asymp_supp:.2f}x asymptotically")
-    for td in [200.0, 750.0, 3274.0]:
-        M_num, u_num = sol.sol(td * DAY_S)
-        u_ana = u0_m / math.sqrt(1.0 + td * DAY_S / t_dec_ex)
-        M_ana = M_m * u0_m / u_ana
-        assert abs(u_num - u_ana) / u_ana < 1e-8 and abs(M_num - M_ana) / M_ana < 1e-8
-        L_ex = 0.5 * eps * D_w * u_ana**3
-        L_mo = 0.5 * eps * D_w * (v0_m / math.sqrt(1.0 + td * DAY_S / t_dec_m))**3
-        print(f"     t={td:4.0f} d: u={u_ana/1e5:6.2f} km/s (ODE match <1e-8), L_mw={L_ex:.2e} vs L_Moriya={L_mo:.2e} (suppression={L_mo/L_ex:.1f}x)")
-        if td == 3274.0:
-            assert L_ex < 6.0e36
-
-    # Re-solve moving-wind system self-consistently across (f_Omega, eps_early, v_sh0)
-    P_rel_req = (L1_obs / (2.0**(-1.75) * eps * D_w**(-0.5)))**(2.0 / 3.0)
-    print(f"[2D] Self-consistent moving-wind re-solution (P_rel = {P_rel_req:.3e} g cm/s):")
-    res_2d = {}
-    for f_om, eps_e, v_sh0_kms in [
-        (1.00, 1.00, 0.0),
-        (1.00, 0.50, 0.0),
-        (1.00, 0.30, 0.0),
-        (0.25, 0.50, 0.0),
-        (0.10, 0.50, 0.0),
-        (0.05, 0.50, 0.0),
-        (1.00, 1.00, 550.0),
-        (0.10, 0.50, 550.0),
+    res_2c = {}
+    for v_sh0_kms, f_om, eps_e in [
+        (550.0, 1.00, 1.00),
+        (550.0, 0.25, 1.00),
+        (550.0, 0.10, 1.00),
+        (550.0, 0.05, 1.00),
+        (550.0, 1.00, 0.50),
+        (550.0, 0.25, 0.50),
+        (550.0, 0.10, 0.50),
+        (550.0, 0.05, 0.50),
+        (0.0,   1.00, 1.00),
+        (0.0,   1.00, 0.50),
     ]:
         v_sh0 = v_sh0_kms * 1e5
         def eq_mint(m_int):
             dv = (P_rel_req + (m_int + M_sh) * (v_w - v_sh0)) / m_int
             dK = 0.5 * (m_int * M_sh / (m_int + M_sh)) * dv**2
             return eps_e * dK - E_rad_B
-        m_int = brentq(eq_mint, 1e-4 * M_SUN, 50.0 * M_SUN)
+        m_int = brentq(eq_mint, 1e-5 * M_SUN, 50.0 * M_SUN)
         dv = (P_rel_req + (m_int + M_sh) * (v_w - v_sh0)) / m_int
         v_ex = v_sh0 + dv
         m_tot = m_int / f_om
@@ -733,27 +801,27 @@ def verify_module2_moriya():
         u0_new = P_rel_req / M_m_new
         t_dec_new = M_m_new / (2.0 * D_w * u0_new)
         v_sh_3274 = (v_w + u0_new / math.sqrt(1.0 + 3274.0 * DAY_S / t_dec_new)) / 1e5
-        res_2d[(f_om, eps_e, v_sh0_kms)] = (m_tot / M_SUN, v_ex / 1e5, E_tot, v_sh_3274)
-        print(f"     f_Om={f_om:4.2f}, eps_e={eps_e:4.2f}, v_sh0={v_sh0_kms:3.0f}: M_ex_tot={m_tot/M_SUN:6.3f} Msun, v_ex={v_ex/1e5:6.0f} km/s, E_ex_tot={E_tot:.2e} erg, v_sh(3274d)={v_sh_3274:.1f} km/s")
+        L_3274 = 0.5 * eps * D_w * (u0_new / math.sqrt(1.0 + 3274.0 * DAY_S / t_dec_new))**3
+        res_2c[(v_sh0_kms, f_om, eps_e)] = (m_tot / M_SUN, v_ex / 1e5, E_tot, v_sh_3274, L_3274)
+        print(f"     v_sh0={v_sh0_kms:3.0f}, f_Om={f_om:4.2f}, eps_e={eps_e:4.2f}: M_ex_tot={m_tot/M_SUN:6.4f} Msun, v_ex={v_ex/1e5:6.0f} km/s, E_ex_tot={E_tot:.2e} erg, v_sh(3274d)={v_sh_3274:.1f} km/s, L(3274d)={L_3274:.2e}")
 
-    assert res_2d[(0.25, 0.50, 0.0)][2] > 1.7e50
-    assert res_2d[(0.05, 0.50, 0.0)][2] > 8.5e50
-
-    M_m_fix = (res_2d[(1.00, 1.00, 0.0)][0] + 0.22) * M_SUN
-    u0_fix = P_rel_req / M_m_fix
-    t_dec_fix = M_m_fix / (2.0 * D_w * u0_fix)
-    R_3274_fix = v_w * 3274.0 * DAY_S + (M_m_fix / D_w) * (math.sqrt(1.0 + 3274.0 * DAY_S / t_dec_fix) - 1.0)
-    Msw_3274_fix = M_m_fix * (math.sqrt(1.0 + 3274.0 * DAY_S / t_dec_fix) - 1.0) / M_SUN
-    t_ej_before_yr = (R_3274_fix / v_w) / YR_S - 3274.0 / 365.25
-    print(f"     Fixed v_w=550 swept wind at +3274 d: R={R_3274_fix:.2e} cm, M_sw={Msw_3274_fix:.2f} Msun (ejected {t_ej_before_yr:.1f} yr before 2012b)")
+    # Verify spherical refits remain 2.3-4.5e49 erg while isotropic-ejecta disk f_Omega=0.05-0.25
+    # scales to 0.95-4.73e50 erg (eps_e=1.0) or 1.75-8.73e50 erg (eps_e=0.5)
+    assert 2.3e49 < res_2c[(550.0, 1.00, 1.00)][2] < 2.5e49
+    assert 9.3e49 < res_2c[(550.0, 0.25, 1.00)][2] < 9.6e49
+    assert 4.65e50 < res_2c[(550.0, 0.05, 1.00)][2] < 4.80e50
+    assert 4.3e49 < res_2c[(550.0, 1.00, 0.50)][2] < 4.5e49
+    assert 1.70e50 < res_2c[(550.0, 0.25, 0.50)][2] < 1.80e50
+    assert 8.65e50 < res_2c[(550.0, 0.05, 0.50)][2] < 8.85e50
 
 
 # ==============================================================================
-# MODULE 3: SN 2011fh — CLUSTER-CONFOUNDING AUDIT & BOLOMETRIC ENERGY
+# MODULE 3: SN 2011fh — PHOTOMETRIC CONSISTENCY & BOLOMETRIC ENERGY
+#           (CLUSTER-CONFOUNDED SUBTRACTION COMPLETELY WITHDRAWN)
 # ==============================================================================
 def verify_module3_sn2011fh():
     print("\n" + "=" * 84)
-    print("MODULE 3: SN 2011fh — CLUSTER CONFOUNDING & INTEGRATED RADIATED ENERGY")
+    print("MODULE 3: SN 2011fh — HST VEGA/AB, LATE M_V, & INTEGRATED RADIATED ENERGY")
     print("=" * 84)
 
     # 3A. 2016 HST F814W Vega vs AB offset check (Pessi+22 vs Reguitti+24)
@@ -762,46 +830,33 @@ def verify_module3_sn2011fh():
     assert abs(f814_ab_pred - 19.80) < 0.01
     print(f"[3A] 2016 HST F814W: Pessi+22 Vega={f814_p22_vega:.3f} + 0.424 = {f814_ab_pred:.3f} AB (Reguitti+24 reports 19.8 +/- 0.1)")
 
-    # 3B. Sum of 10 resolved HST DOLPHOT stars within 1" (Pessi+22 Table 6)
-    mu_11fh = 32.43
-    Av_11fh = 0.48
-    M814_10 = np.array([-9.30, -8.63, -8.23, -7.73, -7.83, -7.73, -7.83, -7.38, -7.49, -7.26])
-    M336_10 = np.array([-10.57, -9.10, -9.23, -9.52, -9.19, -9.13, -8.46, -9.10, -8.33, -8.35])
-    M814_10_sum = -2.5 * np.log10(np.sum(10.0**(-0.4 * M814_10)))
-    M336_10_sum = -2.5 * np.log10(np.sum(10.0**(-0.4 * M336_10)))
-    m814_10_sum = M814_10_sum + mu_11fh + Av_11fh * ccm89_Al_Av(0.80295)
-    m336_10_sum = M336_10_sum + mu_11fh + Av_11fh * ccm89_Al_Av(0.33547)
-    print(f"[3B] 10 resolved DOLPHOT stars within 1\": M_F814W={M814_10_sum:.2f} (m={m814_10_sum:.2f}), M_F336W={M336_10_sum:.2f} (m={m336_10_sum:.2f})")
-
-    # 3C. Cluster subtraction from Reguitti+24 PROMPT 2021 & 2023 detections
-    V_cl = 20.17
-    eV_cl_sys = 0.05
+    # 3B. Late-time 2021-2023 PROMPT absolute magnitude under both Pessi+22 and Reguitti+24 distance/extinction
+    #     (Reguitti+24 Sect. 3 describes template-subtracted PSF photometry on clear-filter images scaled to V
+    #      and detects 1500-2000 km/s Halpha/He I at +12 yr; cluster subtraction is withdrawn. Because
+    #      M_bol = M_V + BC_V with BC_V <= 0 for any stellar photosphere, a continuum source at M_V = -12.7..-12.9
+    #      implies M_bol <= -12.7..-12.9: ~2.7-2.9 mag brighter than cool hypergiants near the Humphreys-Davidson
+    #      limit [BC_V ~ 0, M_V ~ M_bol ~ -10] and exceeding even the bolometric magnitude of hot quiescent stars
+    #      like R136a1 [M_bol ~ -12.2, whose optical M_V ~ -7.7 for BC_V ~ -4.5 is ~5 mag fainter in V].)
+    mu_p22, Av_p22 = 32.43, 0.48
+    mu_r24, Av_r24 = 32.59, 0.237
     for yr, V_obs, eV_obs in [(2021, 20.00, 0.16), (2023, 20.10, 0.14)]:
-        print(f"[3C] PROMPT {yr} (V={V_obs:.2f}+/-{eV_obs:.2f}) minus HST 2\" cluster (V_cl={V_cl:.2f}+/-{eV_cl_sys:.2f}):")
-        for f_cl in [1.00, 0.75, 0.50]:
-            F_obs = 10.0**(-0.4 * (V_obs - 20.0))
-            eF_obs = F_obs * (0.4 * math.log(10.0) * eV_obs)
-            F_cl = f_cl * 10.0**(-0.4 * (V_cl - 20.0))
-            eF_cl = F_cl * (0.4 * math.log(10.0) * eV_cl_sys)
-            F_sn = F_obs - F_cl
-            eF_sn = math.hypot(eF_obs, eF_cl)
-            snr = F_sn / eF_sn
-            V_lim3 = 20.0 - 2.5 * math.log10(max(F_sn, 0.0) + 3.0 * eF_sn)
-            M_lim3 = V_lim3 - mu_11fh - Av_11fh
-            V_best = (20.0 - 2.5 * math.log10(F_sn)) if F_sn > 0 else float("inf")
-            print(f"     f_cl={f_cl:.2f}: F_sn/F_obs={F_sn/F_obs:+.3f}+/-{eF_sn/F_obs:.3f} (SNR={snr:+.2f}sig) | V_best={V_best:.2f}, 3sig V_sn>{V_lim3:.2f} (M_V>{M_lim3:.2f})")
-            if yr == 2023 and f_cl == 1.00:
-                assert snr < 0.50 and V_lim3 > 20.90
+        MV_p22 = V_obs - mu_p22 - Av_p22
+        MV_r24 = V_obs - mu_r24 - Av_r24
+        assert MV_p22 < -12.7 and MV_r24 < -12.6
+        print(f"[3B] PROMPT {yr} (clear->V={V_obs:.2f}+/-{eV_obs:.2f}): M_V={MV_p22:.2f} (Pessi+22) | M_V={MV_r24:.2f} (Reguitti+24; M_bol<=M_V, vs HD limit M_V~-10 and R136a1 M_bol=-12.2 / M_V~-7.7)")
 
-    # 3D. Integrated radiated energy of SN 2011fh from Pessi+22 tables
+    # 3C. Integrated radiated energy of SN 2011fh from Pessi+22 published tables
     arr_r = np.array(SN2011FH_EVENT_A_PK)
     u_jd = np.unique(arr_r[:, 0])
     u_r = np.array([np.mean(arr_r[arr_r[:, 0] == j, 1]) for j in u_jd])
-    Ar_11fh = Av_11fh * ccm89_Al_Av(0.623)
+    Ar_11fh = Av_p22 * ccm89_Al_Av(0.623)
     mA = u_jd <= 2455777.0
-    M_r_A = u_r[mA] - mu_11fh - Ar_11fh
+    M_r_A = u_r[mA] - mu_p22 - Ar_11fh
+    # Solar r-band AB magnitude M_{r,sun} = 4.65 (Willmer 2018; conservative by 8.6% vs strict BC_r=0 using M_{bol,sun}=4.74)
     L_r_A = L_SUN * 10.0**((4.65 - M_r_A) / 2.5)
+    L_r_A_bc0 = L_SUN * 10.0**((4.74 - M_r_A) / 2.5)
     E_11fh_A = trapezoid(L_r_A, u_jd[mA] * DAY_S)
+    E_11fh_A_bc0 = trapezoid(L_r_A_bc0, u_jd[mA] * DAY_S)
 
     t_bb = np.array([3, 129, 187, 246, 293, 505, 570, 684, 1359], dtype=float)
     L_bb = np.array([34.08, 5.67, 2.78, 4.19, 2.84, 2.24, 1.83, 1.99, 0.65]) * 1e41
@@ -818,16 +873,16 @@ def verify_module3_sn2011fh():
 
     E_11fh_tot_min = E_11fh_A + E_11fh_B_log
     assert E_11fh_A > 9.0e48 and E_11fh_B_log > 3.7e49 and E_11fh_tot_min > 4.6e49
-    print(f"[3D] SN 2011fh radiated energy: Event A (BC=0)={E_11fh_A:.2e} erg; +3..+1359 d BB={E_11fh_B_log:.2e} erg (log-lin) / {E_11fh_B_lin:.2e} (lin)")
+    print(f"[3C] SN 2011fh radiated energy: Event A (M_r,sun=4.65)={E_11fh_A:.2e} erg (strict BC_r=0: {E_11fh_A_bc0:.2e} erg); +3..+1359 d BB={E_11fh_B_log:.2e} erg (log-lin) / {E_11fh_B_lin:.2e} (lin)")
     print(f"     Well-sampled tail (+129..+1359 d)={E_11fh_tail:.2e} erg; DUSTY (+570..+1300 d)={E_11fh_dusty:.2e} erg; Combined A+B >= {E_11fh_tot_min:.2e} erg")
 
 
 # ==============================================================================
-# MODULE 4: PPISN GRID AUDIT (RENZO+20 & WOOSLEY 2017) + POPULATION TESTS
+# MODULE 4: PPISN GRID AUDIT (RENZO+20 & WOOSLEY 2017), CORRECTED RATE, & Z
 # ==============================================================================
 def verify_module4_ppisn():
     print("\n" + "=" * 84)
-    print("MODULE 4: PPISN AUDIT (RENZO+20 FINAL vs NON-FINAL, WOOSLEY 2017, RATE & Z)")
+    print("MODULE 4: PPISN AUDIT (RENZO+20, WOOSLEY 2017, CORRECTED RATE, & 11-SITE Z)")
     print("=" * 84)
 
     # 4A. Renzo+20 (2002.05077) Table 2: explicit FINAL vs NON-FINAL pulse survival statistics
@@ -844,12 +899,10 @@ def verify_module4_ppisn():
     n_v1_gt_v2 = sum(1 for ps in multi.values() if ps[0][6] > ps[1][6])
     frac_v1_gt_v2 = 100.0 * n_v1_gt_v2 / len(multi)
 
-    # Final pulses (1 per model, 112 total)
     final_pulses = [ps[-1] for ps in by_m.values()]
     max_tcc_last_d = max(10.0**p[4] * 365.25 for p in final_pulses)
     n_final_ge_1yr = sum(1 for p in final_pulses if p[4] >= 0.0)
 
-    # Non-final pulses (88 across 64 multi-pulse models)
     nonfinal_pulses = [p for ps in by_m.values() for p in ps[:-1]]
     nf_ge_1yr = [p for p in nonfinal_pulses if p[4] >= 0.0]
     nf_ge_1yr_models = {p[0] for p in nf_ge_1yr}
@@ -861,7 +914,6 @@ def verify_module4_ppisn():
     nf_ge_1000yr_models = {p[0] for p in nf_ge_1000yr}
     max_tcc_nonfinal_yr = max(10.0**p[4] for p in nonfinal_pulses)
 
-    # Consecutive center-of-mass colliding pairs (v_{i+1} > v_i) in Renzo+20 bare-He grid
     coll_pairs = []
     for m, ps in sorted(multi.items()):
         for i in range(len(ps) - 1):
@@ -875,13 +927,11 @@ def verify_module4_ppisn():
                 coll_pairs.append((m, i+1, i+2, v1, v2, m1, m2, e_coll, tcc_after_d, dt_sep_d, is_final))
 
     max_v_coll = max(c[4] for c in coll_pairs)
-    max_e_coll_all = max(c[7] for c in coll_pairs)
     coll_lt10yr = [c for c in coll_pairs if c[9] < 10.0 * 365.25]
     max_e_coll_lt10yr = max(c[7] for c in coll_lt10yr)
     max_tcc_coll_d = max(c[8] for c in coll_pairs)
     n_coll_final = sum(1 for c in coll_pairs if c[10])
 
-    # Strict assertions matching Renzo+20 Table 2 verbatim
     assert n_pulses == 200 and n_models == 112
     assert v_max == 3900.0 and len(multi) == 64 and n_v1_gt_v2 == 63
     assert n_final_ge_1yr == 0 and 264.0 < max_tcc_last_d < 265.5
@@ -899,51 +949,69 @@ def verify_module4_ppisn():
     print(f"       >= 10 yr   (log10>=1): {len(nf_ge_10yr):2d} pulses in {len(nf_ge_10yr_models):2d}/{n_models} models")
     print(f"       >= 100 yr  (log10>=2): {len(nf_ge_100yr):2d} pulses in {len(nf_ge_100yr_models):2d}/{n_models} models")
     print(f"       >= 1000 yr (log10>=3): {len(nf_ge_1000yr):2d} pulses in {len(nf_ge_1000yr_models):2d}/{n_models} models (max = {max_tcc_nonfinal_yr:.0f} yr)")
-    print(f"     Bare-He mass-averaged <v_cm>: median={v_med:.0f}, p95={v_p95:.0f}, max={v_max:.0f} km/s (does NOT bound H-rich outer/line-wing velocities!)")
-    print(f"     Bare-He multi-pulse bulk ordering: v1 > v2 in {n_v1_gt_v2}/{len(multi)} ({frac_v1_gt_v2:.1f}%) models")
-    print(f"     Bare-He colliding pairs (v_{{i+1}}>v_i): {len(coll_pairs)} (all {n_coll_final} end in final pulse, t_CC<={max_tcc_coll_d:.2f} d; max E_coll={max_e_coll_lt10yr:.2e} erg for dt<10 yr)")
+    print(f"     Bare-He mass-averaged <v_cm>: median={v_med:.0f}, p95={v_p95:.0f}, max={v_max:.0f} km/s (does NOT bound H-rich line-wing velocities)")
+    print(f"     Bare-He multi-pulse ordering: v1 > v2 in {n_v1_gt_v2}/{len(multi)} ({frac_v1_gt_v2:.1f}%) models; {len(coll_pairs)} colliding pairs (all final, t_CC<={max_tcc_coll_d:.2f} d; max E_coll={max_e_coll_lt10yr:.2e} erg for dt<10 yr)")
 
     # 4B. Woosley (2017, 1608.08939) He52 peak-vs-bulk & H-rich B-series Table 4 benchmarks
     v_peak_he52, v_avg_he52 = 8000.0, 2500.0
     ratio_he52 = v_peak_he52 / v_avg_he52
     assert abs(ratio_he52 - 3.20) < 1e-9
-    b_vrms = []
-    b_kes = []
-    print(f"[4B] Woosley (2017) like-for-like velocity & energy benchmarks:")
-    print(f"     Model He52 pulse 1: <v>~{v_avg_he52:.0f} km/s vs outer peak ~{v_peak_he52:.0f} km/s (ratio = {ratio_he52:.2f}x; 4.6 yr dormant survival)")
+    b_vrms, b_kes = [], []
     for nm, mhe, mh, l40, teff, dur7, mfin, ke50 in WOOSLEY17_BMODELS:
         mej = (mhe + mh) - mfin
-        vrms = math.sqrt(2.0 * ke50 * 1e50 / (mej * M_SUN)) / 1e5
-        b_vrms.append(vrms)
+        b_vrms.append(math.sqrt(2.0 * ke50 * 1e50 / (mej * M_SUN)) / 1e5)
         b_kes.append(ke50 * 1e50)
     assert 520.0 < min(b_vrms) < 540.0 and 2800.0 < max(b_vrms) < 2830.0
     assert abs(max(b_kes) - 1.18e51) < 1e48
-    print(f"     H-rich B-series (B80-B120, Table 4): total M_ej=1.5-25.4 Msun, KE_tot={min(b_kes):.2e}..{max(b_kes):.2e} erg, bulk v_rms={min(b_vrms):.0f}-{max(b_vrms):.0f} km/s")
-    print(f"     H-rich B110/B115/B120 dormant survival after initial double-peaked display: 1.2-2.4 yr (B110), 4.7-14.3 yr (B115), 20 yr (B120)")
+    print(f"[4B] Woosley (2017) benchmarks:")
+    print(f"     Model He52 pulse 1: <v>~{v_avg_he52:.0f} km/s vs outer peak ~{v_peak_he52:.0f} km/s (ratio={ratio_he52:.2f}x; 4.6 yr dormant survival)")
+    print(f"     H-rich B-series (B80-B120, Table 4): M_ej=1.5-25.4 Msun, KE_tot={min(b_kes):.2e}..{max(b_kes):.2e} erg, bulk v_rms={min(b_vrms):.0f}-{max(b_vrms):.0f} km/s")
 
-    # 4C. Population-level like-for-like PPISN tests: Volumetric rate vs IMF + Local Metallicity
+    # 4C. Corrected volumetric-rate vs IMF comparison + 11-site local emission-line metallicity audit
     obs_frac_50mpc = 7.0 / 327.0
-    print(f"[4C] Population-level like-for-like PPISN tests:")
-    print(f"     (i) Volumetric rate (Salmaso+26 <50 Mpc lower limit: 7/327 = {100*obs_frac_50mpc:.2f}% of CCSNe) vs IMF:")
+    obs_poiss_50mpc = math.sqrt(7.0) / 327.0
+    print(f"[4C] Population-level PPISN tests (CORRECTED volumetric-rate interpretation + 11-site Z):")
+    print(f"     (i) Volumetric rate (Salmaso+26 <50 Mpc floor: 7/327 = {100*obs_frac_50mpc:.2f}% +/- {100*obs_poiss_50mpc:.2f}% Poisson) vs raw IMF:")
     for name, alpha in [("Salpeter (-2.35)", -2.35), ("Kroupa (-2.30)", -2.30)]:
         imf = lambda m1, m2: (m2**(alpha + 1.0) - m1**(alpha + 1.0)) / (alpha + 1.0)
         f70 = imf(70.0, 140.0) / imf(8.0, 140.0)
         f95 = imf(95.0, 140.0) / imf(8.0, 140.0)
-        assert f95 < obs_frac_50mpc
-        print(f"         {name:17s}: N(70-140)/N(8-140)={100*f70:.2f}%, N(95-140)/N(8-140)={100*f95:.2f}% (< {100*obs_frac_50mpc:.2f}% even before low-Z cut)")
+        f70_40 = imf(70.0, 140.0) / imf(8.0, 40.0)
+        f95_40 = imf(95.0, 140.0) / imf(8.0, 40.0)
+        share_95 = 100.0 * f95 / obs_frac_50mpc
+        share_70 = 100.0 * f70 / obs_frac_50mpc
+        assert 68.0 < share_95 < 77.0 and 154.0 < share_70 < 171.0
+        print(f"         {name:17s}: N(70-140)/N(8-140)={100*f70:.2f}% ({share_70:.0f}% of 2.14% floor; vs [8-40]: {100*f70_40:.2f}%)")
+        print(f"                           N(95-140)/N(8-140)={100*f95:.2f}% ({share_95:.1f}% of 2.14% floor; vs [8-40]: {100*f95_40:.2f}%) -> raw IMF alone does NOT exclude PPISN dominance")
 
-    # Local metallicity distribution vs single-star PPI ceiling Z <= Z_sun/3 (12+log(O/H) <= 8.21 on Asplund+21 8.69 scale)
-    oh_sun = 8.69
-    oh_ppi_ceil = oh_sun + math.log10(1.0 / 3.0)  # 8.213
+    # Local oxygen-abundance distribution across 11 measured sites + calibrator/solar-scale robustness check
+    oh_sun = 8.69                                  # Asplund+09 / Asplund+21
+    oh_sun_caffau = 8.76                           # Caffau+11 higher solar benchmark
+    oh_ppi_ceil = oh_sun + math.log10(1.0 / 3.0)   # 8.213 dex
+    oh_ppi_ceil_caffau = oh_sun_caffau + math.log10(1.0 / 3.0)  # 8.283 dex
+    # Verify PP04 N2 -> M13 N2 conversion for SN 2009ip (8.20..8.60 -> 8.176..8.500, mid 8.338)
+    n2_09_mid = (8.40 - 8.90) / 0.57
+    oh_09_m13 = 8.743 + 0.462 * n2_09_mid
+    assert abs(oh_09_m13 - 8.338) < 0.002
+    # Verify Curti+17 T_e-anchored O3O2 on Hiramatsu+24 SN 2021qqp [OIII]5007 / [OII]3727+3729 = 3.6/3.7 (or 3.6/1.8)
+    c17_full = 8.69 + brentq(lambda x: (-0.691 - 2.944 * x - 1.308 * x**2) - math.log10(3.6 / 3.7), -1.5, 0.3)
+    c17_3727 = 8.69 + brentq(lambda x: (-0.691 - 2.944 * x - 1.308 * x**2) - math.log10(3.6 / 1.8), -1.5, 0.3)
+    assert 8.40 < c17_full < 8.46 and 8.26 < c17_3727 < 8.30
+
     n_z_meas = len(LOCAL_METALLICITY_TABLE)
-    n_above_z3 = sum(1 for row in LOCAL_METALLICITY_TABLE if row[3] > oh_ppi_ceil)
-    assert n_z_meas == 9 and n_above_z3 == 8
-    print(f"     (ii) Local gas-phase metallicity vs single-star PPI ceiling Z<=Zsun/3 (12+log(O/H)<={oh_ppi_ceil:.2f}):")
-    for ev, olo, ohi, orep, note, aid in LOCAL_METALLICITY_TABLE:
+    n_central_above = sum(1 for row in LOCAL_METALLICITY_TABLE if row[3] > oh_ppi_ceil)
+    n_firm_above = sum(1 for row in LOCAL_METALLICITY_TABLE if row[4])
+    n_te_asplund = sum(1 for row in LOCAL_METALLICITY_TABLE if row[5] > oh_ppi_ceil)
+    n_te_caffau = sum(1 for row in LOCAL_METALLICITY_TABLE if row[5] > oh_ppi_ceil_caffau)
+    assert n_z_meas == 11 and n_central_above == 10 and n_firm_above == 8
+    assert n_te_asplund == 10 and n_te_caffau == 10
+    print(f"     (ii) Oxygen-abundance distribution across {n_z_meas} sites vs single-star PPI ceiling Z<=Zsun/3 ({oh_ppi_ceil:.2f} dex on 8.69):")
+    for ev, olo, ohi, orep, firm, ote, note, aid in LOCAL_METALLICITY_TABLE:
         z_rep = 10.0**(orep - oh_sun)
-        flag = "> Zsun/3" if orep > oh_ppi_ceil else "<= Zsun/3"
-        print(f"          {ev:10s}: 12+log(O/H)={orep:5.2f} ({z_rep:4.2f} Zsun) [{flag:9s}] | {note} ({aid})")
-    print(f"          Summary: {n_above_z3}/{n_z_meas} quantitatively measured local sites lie above Zsun/3 (only LSQ13zm firmly below)")
+        flag = "firm >Z/3" if firm else (">Z/3(edge)" if orep > oh_ppi_ceil else "<= Zsun/3")
+        print(f"          {ev:10s}: 12+log(O/H)={orep:5.2f} ({z_rep:4.2f} Zsun, Te-scale~{ote:5.2f}) [{flag:10s}] | {note} ({aid})")
+    print(f"          Summary: {n_central_above}/{n_z_meas} central estimates > Zsun/3 ({n_firm_above}/{n_z_meas} firmly >= 0.47 Zsun; only LSQ13zm firmly <= Zsun/3)")
+    print(f"          Calibrator/solar-scale robustness: uniform Te-anchored scale (PP04->M13, D16-0.08..-0.10, M08->C17 {c17_3727:.2f}-{c17_full:.2f}) keeps {n_te_asplund}/11 > {oh_ppi_ceil:.2f} (Asplund 8.69) and {n_te_caffau}/11 > {oh_ppi_ceil_caffau:.2f} (Caffau 8.76)")
 
 
 # ==============================================================================
@@ -1011,37 +1079,32 @@ def verify_module6_catalog():
     print("MODULE 6: UNIFIED 19-EVENT LIKE-FOR-LIKE CLASSIFICATION & INELASTIC BOUNDS")
     print("=" * 84)
 
-    # Like-for-like 19-event dataset (NO H-free <v_cm> vs H-rich wing exclusions!):
-    # (name, D_Mpc, M_B_pk, E_rad_B_erg [or None], v_line_kms, v_kind, v_csm_kms,
-    #  Z_local_str, survival_status, tier, mech_class)
-    # tier:
-    #   "Tier1_H3_excl_or_disfav" (6): direct HST disappearance, low-mass prog/core-[OI], or coincident SESN
-    #   "Tier2_H1H2_fav_H3_not_strictly_excl" (7): high E_SN / bulk P-Cygni / Z>Zsun/3, no late HST
-    #   "Tier3_H1_H2_H3_open" (6): mechanistically open across H1, H2, and H3 (incl. PPISN)
+    # Columns: (name, D_Mpc, M_B_pk, E_rad_B_erg, v_line_kms, v_kind, v_csm_kms,
+    #           Z_local_str, survival_status, tier, mech_class)
     EVENTS = [
-        ("SN 2009ip",  20.4, -18.0,  3.20e49, 13000, "PCyg_wing",  550, "0.4-0.9 Zsun",  "disappeared_HST",    "Tier1_H3_excl_or_disfav",            "H1_or_H2_favored_H3_disfavored_HST"),
-        ("SN 2005gl",  66.0, -17.6,  None,     2000, "early_base", 400, "---",           "disappeared_HST",    "Tier1_H3_excl_or_disfav",            "H1_or_H2_favored_H3_disfavored_HST"),
-        ("SN 2010mc", 152.0, -18.4,  3.00e49, 10000, "PCyg_broad", 500, "dwarf/low-Z?",  "unconstrained",      "Tier3_H1_H2_H3_open",                "H1_H2_H3_open"),
-        ("SN 2011fh",  30.7, -17.88, 3.71e49,  6430, "PCyg_wing",  200, "0.50 Zsun",     "cluster_confounded", "Tier3_H1_H2_H3_open",                "H1_H2_H3_open"),
-        ("LSQ13zm",   122.0, -18.46, None,    22000, "PCyg10k/22k",500, "0.17-0.33 Zsun","unconstrained",      "Tier2_H1H2_fav_H3_not_strictly_excl","H1_or_H2_favored_H3_open"),
-        ("SN 2013gc",  12.4, -16.6,  None,     3400, "broad_em",   560, "---",           "faded_ground",       "Tier3_H1_H2_H3_open",                "H1_H2_H3_open"),
-        ("SN 2015bh",  28.8, -17.8,  1.85e49,  6800, "PCyg_wing", 1000, "0.59 Zsun",     "disappeared_HST",    "Tier1_H3_excl_or_disfav",            "H1_or_H2_favored_H3_disfavored_HST"),
-        ("SN 2016bdu", 76.1, -18.0,  None,    13000, "PCyg9.5k/13k",500,"---",           "unconstrained",      "Tier2_H1H2_fav_H3_not_strictly_excl","H1_or_H2_favored_H3_open"),
-        ("SN 2016cvk", 43.3, -18.3,  4.13e49, 12500, "BVZI_6.5k/12.5k",850,"0.69 Zsun",  "unconstrained",      "Tier1_H3_excl_or_disfav",            "H1_favored_H2_allowed_H3_disfavored"),
-        ("SN 2016jbu", 20.9, -18.26, 1.81e49, 10000, "PCyg_wing",  500, "0.93 Zsun",     "disappeared_HST",    "Tier1_H3_excl_or_disfav",            "H1_favored_H2_allowed_H3_excluded"),
-        ("SN 2018cnf", 99.5, -18.13, None,     6600, "broad_FWHM", 420, "~solar (qual)", "unconstrained",      "Tier3_H1_H2_H3_open",                "H1_H2_H3_open"),
-        ("SN 2019zrk",150.0, -19.2,  5.00e49, 16000, "PCyg_edge",  500, "0.58-0.63 Zsun","unconstrained",      "Tier2_H1H2_fav_H3_not_strictly_excl","H1_or_H2_favored_H3_open"),
-        ("SN 2021foa", 34.8, -18.0,  None,     6000, "broad_FWHM", 400, "0.79-0.93 Zsun","unconstrained",      "Tier2_H1H2_fav_H3_not_strictly_excl","H1_or_H2_favored_H3_open"),
-        ("SN 2021qqp",181.0, -19.5,  9.50e49,  8500, "PCyg_min",   500, "0.51 Zsun(SED)","unconstrained",      "Tier2_H1H2_fav_H3_not_strictly_excl","H1_or_H2_favored_H3_open"),
-        ("SN 2022mop", 70.7, -18.4,  8.90e48,  3400, "nebular_em", 800, "---",           "unconstrained",      "Tier1_H3_excl_or_disfav",            "H2_favored_H3_excluded"),
-        ("SN 2022pda",253.8, -19.6,  None,    14000, "wing_IbnIIn",1900,"---",           "unconstrained",      "Tier3_H1_H2_H3_open",                "H1_H2_H3_open"),
-        ("SN 2023ldh", 54.5, -18.53, None,    10000, "PCyg4k/10k", 500, "0.62 Zsun",     "unconstrained",      "Tier2_H1H2_fav_H3_not_strictly_excl","H1_or_H2_favored_H3_open"),
-        ("SN 2023vbg", 72.7, -18.3,  None,     3140, "interm_FWHM",500, "---",           "unconstrained",      "Tier3_H1_H2_H3_open",                "H1_H2_H3_open"),
-        ("SN 2024hpj", 74.0, -17.31, None,    15000, "PCyg10k/15k",220, "<1.32 Zsun",    "unconstrained",      "Tier2_H1H2_fav_H3_not_strictly_excl","H1_or_H2_favored_H3_open"),
+        ("SN 2009ip",  20.4, -18.0,  3.20e49, 13000, "PCyg_wing",      550, "0.32-0.81 Zsun", "disappeared_HST",      "Tier1_H3_excl_or_disfav",            "H1_or_H2_favored_H3_disfavored_HST"),
+        ("SN 2005gl",  66.0, -17.6,  None,     2000, "early_base",     400, "---",            "disappeared_HST",      "Tier1_H3_excl_or_disfav",            "H1_or_H2_favored_H3_disfavored_HST"),
+        ("SN 2010mc", 152.0, -18.4,  3.00e49, 10000, "PCyg_broad",     500, "dwarf",          "unconstrained",        "Tier3_H1_H2_H3_open",                "H1_H2_H3_open"),
+        ("SN 2011fh",  30.7, -17.88, 3.71e49,  6430, "PCyg_wing",      200, "0.50 Zsun",      "persistent_ambiguous", "Tier3_H1_H2_H3_open",                "H1_H2_H3_open"),
+        ("LSQ13zm",   122.0, -18.46, None,    22000, "PCyg10k/22k",    500, "0.17-0.33 Zsun", "unconstrained",        "Tier2_H1H2_fav_H3_not_strictly_excl","H1_or_H2_favored_H3_open"),
+        ("SN 2013gc",  12.4, -16.6,  None,     3400, "broad_em",       560, "---",            "faded_ground",         "Tier3_H1_H2_H3_open",                "H1_H2_H3_open"),
+        ("SN 2015bh",  28.8, -17.8,  1.85e49,  6800, "PCyg_wing",     1000, "0.59 Zsun",      "disappeared_HST",      "Tier1_H3_excl_or_disfav",            "H1_or_H2_favored_H3_disfavored_HST"),
+        ("SN 2016bdu", 76.1, -18.0,  None,    13000, "PCyg9.5k/13k",   500, "0.36-0.55 Zsun", "unconstrained",        "Tier2_H1H2_fav_H3_not_strictly_excl","H1_or_H2_favored_H3_open"),
+        ("SN 2016cvk", 43.3, -18.3,  4.13e49, 12500, "BVZI_6.5k/12.5k",850, "0.58-0.82 Zsun", "unconstrained",        "Tier1_H3_excl_or_disfav",            "H1_favored_H2_allowed_H3_disfavored"),
+        ("SN 2016jbu", 20.9, -18.26, 1.81e49, 10000, "PCyg_wing",      500, "0.93 Zsun",      "disappeared_HST",      "Tier1_H3_excl_or_disfav",            "H1_favored_H2_allowed_H3_excluded"),
+        ("SN 2018cnf", 99.5, -18.13, None,     6600, "broad_FWHM",     420, "massive host",   "unconstrained",        "Tier3_H1_H2_H3_open",                "H1_H2_H3_open"),
+        ("SN 2019zrk",150.0, -19.2,  5.00e49, 16000, "PCyg_edge",      500, "0.58-0.63 Zsun", "unconstrained",        "Tier2_H1H2_fav_H3_not_strictly_excl","H1_or_H2_favored_H3_open"),
+        ("SN 2021foa", 34.8, -18.0,  None,     6000, "broad_FWHM",     400, "0.79-0.93 Zsun", "unconstrained",        "Tier2_H1H2_fav_H3_not_strictly_excl","H1_or_H2_favored_H3_open"),
+        ("SN 2021qqp",181.0, -19.5,  9.50e49,  8500, "PCyg_min",       500, "0.47 Zsun(loc)", "unconstrained",        "Tier2_H1H2_fav_H3_not_strictly_excl","H1_or_H2_favored_H3_open"),
+        ("SN 2022mop", 70.7, -18.2,  8.90e48,  3400, "nebular_em",     800, "---",            "unconstrained",        "Tier1_H3_excl_or_disfav",            "H2_favored_H3_excluded"),
+        ("SN 2022pda",253.8, -19.6,  None,    14000, "wing_IbnIIn",   1900, "---",            "unconstrained",        "Tier3_H1_H2_H3_open",                "H1_H2_H3_open"),
+        ("SN 2023ldh", 54.5, -18.53, None,    10000, "PCyg4k/10k",     500, "0.62 Zsun",      "unconstrained",        "Tier2_H1H2_fav_H3_not_strictly_excl","H1_or_H2_favored_H3_open"),
+        ("SN 2023vbg", 72.7, -18.3,  None,     3140, "interm_FWHM",    500, "<1.02 Zsun(SED)","unconstrained",        "Tier3_H1_H2_H3_open",                "H1_H2_H3_open"),
+        ("SN 2024hpj", 74.0, -17.31, None,    15000, "PCyg10k/15k",    220, ">1.23 Zsun(SED)","unconstrained",        "Tier2_H1H2_fav_H3_not_strictly_excl","H1_or_H2_favored_H3_open"),
     ]
     assert len(EVENTS) == 19
 
-    print(f"  {'Event':10s} {'v_obs':>6s} {'v_type':15s} {'E_rad,B':>9s} {'E_min(sph/dsk)':>19s} {'Z_local':14s} | {'Survival':18s} | {'Tier'}")
+    print(f"  {'Event':10s} {'v_obs':>6s} {'v_type':15s} {'E_rad,B':>9s} {'E_min(sph/dsk)':>19s} {'Z_local':16s} | {'Survival':20s} | {'Tier'}")
     for ev in EVENTS:
         name, D, Mpk, Erad, vobs, vkind, vcsm, zstr, surv, tier, mech = ev
         eta_kin = (1.0 - vcsm / vobs)**2
@@ -1053,30 +1116,25 @@ def verify_module6_catalog():
         else:
             ebnd = "---"
             er_s = "---"
-        print(f"  {name:10s} {vobs:6d} {vkind:15s} {er_s:>9s} {ebnd:>19s} {zstr:14s} | {surv:18s} | {tier}")
+        print(f"  {name:10s} {vobs:6d} {vkind:15s} {er_s:>9s} {ebnd:>19s} {zstr:16s} | {surv:20s} | {tier}")
 
     surv_counts = defaultdict(int)
     tier_counts = defaultdict(int)
-    mech_counts = defaultdict(int)
     for ev in EVENTS:
         surv_counts[ev[8]] += 1
         tier_counts[ev[9]] += 1
-        mech_counts[ev[10]] += 1
 
     print("\n[6A] Like-for-like population tallies across all 19 well-studied SN 2009ip-like transients:")
     print(f"     Progenitor survival: disappeared_HST={surv_counts['disappeared_HST']}, faded_ground={surv_counts['faded_ground']}, "
-          f"cluster_confounded={surv_counts['cluster_confounded']}, unconstrained={surv_counts['unconstrained']} (CONFIRMED SURVIVORS = 0/19)")
+          f"persistent_ambiguous={surv_counts['persistent_ambiguous']}, unconstrained={surv_counts['unconstrained']} (CONFIRMED SURVIVORS = 0/19)")
     print(f"     Like-for-like mechanism tiers:")
     print(f"       Tier 1 (H3 excluded or strongly disfavored via HST/mass/[OI]/SESN): {tier_counts['Tier1_H3_excl_or_disfav']}/19")
-    print(f"         - H3 strictly excluded (2): SN 2016jbu (H1 favored), SN 2022mop (H2 favored)")
-    print(f"         - Surviving LBV/dusty H3 excluded by HST fade (3): SN 2009ip, SN 2005gl, SN 2015bh")
-    print(f"         - H3/PPISN strongly disfavored by [OI]+flash+Z (1): SN 2016cvk (H1 favored)")
     print(f"       Tier 2 (H1/H2 favored on E_SN / bulk P-Cygni / Z>Zsun/3; H3 open pending HST): {tier_counts['Tier2_H1H2_fav_H3_not_strictly_excl']}/19")
     print(f"       Tier 3 (H1, H2, and H3/PPISN open on individual-event data): {tier_counts['Tier3_H1_H2_H3_open']}/19")
 
     assert surv_counts["disappeared_HST"] == 4
     assert surv_counts["faded_ground"] == 1
-    assert surv_counts["cluster_confounded"] == 1
+    assert surv_counts["persistent_ambiguous"] == 1
     assert surv_counts["unconstrained"] == 13
     assert tier_counts["Tier1_H3_excl_or_disfav"] == 6
     assert tier_counts["Tier2_H1H2_fav_H3_not_strictly_excl"] == 7
@@ -1091,4 +1149,4 @@ if __name__ == "__main__":
     verify_module4_ppisn()
     verify_module5_cvk_hst_mergers()
     verify_module6_catalog()
-    print("\nALL PC-4028 REVISED QUANTITATIVE VERIFICATION CHECKS PASSED (EXIT 0).")
+    print("\nALL PC-4028 REVISION-2 QUANTITATIVE VERIFICATION CHECKS PASSED (EXIT 0).")

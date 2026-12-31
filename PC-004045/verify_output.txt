@@ -29,7 +29,9 @@ Hills capture g_EH(M_BH) [Hannah N=17 galaxies >7.2: RMS vs 2rg=0.031 vs 4rg=0.3
   logM_BH=7.6: g_EH(4rg)=0.0037 | g_EH(2rg)=0.5099
   logM_BH=7.8: g_EH(4rg)=0.0000 | g_EH(2rg)=0.2382
   logM_BH=8.0: g_EH(4rg)=0.0000 | g_EH(2rg)=0.0358
-Newsome 2025 HST/STIS ASASSN-14li (<30pc rho=5900 vs Hannah24 quiescent 5pc=1127 Msun/pc^3): >=5.2x density excess => >=8.6x rate boost via rho^1.30
+Newsome 2025 HST/STIS ASASSN-14li (<30pc rho=5900 Msun/pc^3):
+  vs Hannah24 5pc at logM*=9.20 (Desai26 Bagpipes): Early=1127 => >=5.2x density, >=8.6x rate via rho^1.30
+  vs Hannah24 5pc at logM*=9.70 (French16/Newsome25): Early=3404 (>=1.73x dens, >=2.04x rate) | Late=649 (>=9.1x dens, >=17.7x rate)
 Desai 2026 ASAS-SN burst age: logM_BH<6 (N=6): 100% < 1 Gyr, med t_burst=118 Myr | logM_BH>=6 (N=14): 64% < 1 Gyr, med=328 Myr
 
 ================================================================================
@@ -148,8 +150,10 @@ Parameter provenance: external literature scalings + k_lum=3 optical MLE (L0, aL
   2Pop H25 + Zou25 (4rg+15%Kerr vs G20 M-sig)  | int=-0.21 R=6.8e-07 | ZTF M=6.70 f<6=0.20 KS_M=0.004 KS_Mg=0.374 | ASA=0.071 | LL49= -97.60 (<7.5:-78.22, >=7.5:-19.38) | KDE=-0.15 P=37.6%
   2Pop H25 + Zou25 (4rg+15%Kerr, aL=0.98)      | int=-0.21 R=6.8e-07 | ZTF M=7.15 f<6=0.04 KS_M=0.000 KS_Mg=0.017 | ASA=0.000 | LL49=-127.62 (<7.5:-111.74, >=7.5:-15.89) | KDE=+0.26 P=18.0%
 
-4 r_g vs 2 r_g & f_Kerr Diagnostic (Reviewer Request 1):
+Zou et al. (2025) f_occ point check: logM*=9.0: 48.1%, 9.3: 59.8%, 9.5: 68.3%, 10.0: 87.0%
+4 r_g vs 2 r_g & f_Kerr Diagnostic:
   Pure 4 r_g vs pure 2 r_g (f_Kerr=0): total dLL = -0.08 [bulk M<7.5 (N=42): +11.88; tail M>=7.5 (N=7): -11.96]
+  Assumed f_Kerr=0.15 (4 r_g, B_GV=1): LL49=-92.38 (dLL=+4.88 vs pure 4 r_g; dLL=+4.81 vs pure 2 r_g)
   Profile MLE f_Kerr (4 r_g, B_GV=1): 0.183 (1-sig [0.097, 0.305]), LL49=-92.32
     vs pure 4 r_g (dk=1): dLL=+4.94, 2*dLL=+9.88, dAIC=-7.88, dBIC=-5.99
     vs pure 2 r_g (dk=1): dLL=+4.86, 2*dLL=+9.73, dAIC=-7.73, dBIC=-5.84
