@@ -2,9 +2,9 @@
 SECTION 1: THEOREM 1 & AUDIT OF SAAD & TING (2026a, C3PO, OJAp 172194)
 ==============================================================================
   Theorem 1 (b=1): ST deep-EFE <a_eff/a_N> = 0.7184 (num 0.7184; A_perp=0.6364, A_par=0.8678)
-                 True QUMOND    <a_eff/a_N> = 1.4400 (num 1.4400; A_perp=1.5714, A_par=1.1524)
+                 True QUMOND    <a_eff/a_N> = 1.4402 (num 1.4401; A_perp=1.5714, A_par=1.1524)
   Theorem 1 (b=2): ST deep-EFE <a_eff/a_N> = 0.9427 (num 0.9427; A_perp=0.8682, A_par=1.0820)
-                 True QUMOND    <a_eff/a_N> = 1.0791 (num 1.0791; A_perp=1.1518, A_par=0.9242)
+                 True QUMOND    <a_eff/a_N> = 1.0792 (num 1.0792; A_perp=1.1518, A_par=0.9242)
   C3PO Gaia DR3 HEALPix astrometry integrity audit:
     Star320b/Star3192 : err_A =  9.23 deg, err_B =  0.01 deg
     Star34b/Star33a   : err_A = 81.85 deg, err_B = 81.85 deg
@@ -28,56 +28,68 @@ SECTION 2: THEOREM 2 & AUDIT OF SAAD & TING (2026b, Chae 36, OJAp 170182)
     bpl_buggy_plus_plx    : gamma = 1.01 [0.83, 1.31], P(gamma<1)=0.4801
 
 ==============================================================================
-SECTION 3: UNIFIED 3D RV META-CATALOG (CORE 96 & FULL 140) & 3D ISOTROPY AUDIT
+SECTION 3: UNIFIED 3D RV META-CATALOG (CORE 95 & FULL 139) & 3D ISOTROPY AUDIT
 ==============================================================================
-  Theorem 3 Orbital Baseline (alpha_e=1.2): E[vr^2]/E[vsky^2]=0.4947, P(|vr|/v3d>0.831 | nu3d>1)=0.1681 => top-5 joint p = 1.34e-04
-    Core High-acc               (N=47): R=0.421 (p=0.74533) | excess RV rms = 0 m/s
-    Pasquini Low-acc            (N=23): R=0.682 (p=0.16143) | excess RV rms = 192 m/s
-    Latest Chae26 FULL 36       (N=36): R=1.249 (p=0.00003) | excess RV rms = 235 m/s
-    Latest Chae26 UNIQUE 28     (N=28): R=1.219 (p=0.00120) | excess RV rms = 196 m/s
-    Latest Chae26 excl #3,#59   (N=34): R=0.926 (p=0.00963) | excess RV rms = 165 m/s
-    Core ALL Low-acc            (N=49): R=0.928 (p=0.00247) | excess RV rms = 206 m/s
+  Cross-catalog dedup check: Chae#38 (LCO) == Chan#9 (ESPRESSO, TYC 752-1389-1/1649-1), HEALPix sep = (19.1", 8.0") -> retaining multi-epoch ESPRESSO Chan#9.
+  Theorem 3 Error-Aware 3D Isotropy Audit (N_sim=200,000, 2D sky + 1D RV Gaussian errors in null):
+    Noiseless sin(psi)-coupled rho_0 = E[u_r^2]/E[u_sky^2]: thermal (alpha_e=1.0) = 0.4985 (analytic 0.5000); superthermal (alpha_e=1.2) = 0.4947 (E[u_r^2]=0.19206, E[u_sky^2]=0.38824)
+    Core High-acc               (N=47): R=0.421 | null E[R]=0.564 (analytic rat=0.553), p_R=0.85859+/-0.00078 [noiseless p=0.73892] | sig_vr=183, net_ex=  0 m/s
+    Pasquini Low-acc            (N=23): R=0.648 | null E[R]=0.721 (analytic rat=0.693), p_R=0.51616+/-0.00112 [noiseless p=0.20304] | sig_vr=107, net_ex=156 m/s
+    Latest Chae26 FULL 36       (N=36): R=1.249 | null E[R]=0.681 (analytic rat=0.665), p_R=0.01229+/-0.00025 [noiseless p=0.00018] | sig_vr=105, net_ex=211 m/s
+      Chae 36 top-5 (min=0.8313, mean=0.8871): error-aware p_top5_min=0.00271, p_top5_mean=0.00821, P(|vr|/v3d>=0.831|nu>1)=0.2690 [noiseless: p_top5_min=0.00018, P=0.1686]
+    Latest Chae26 UNIQUE 27     (N=27): R=1.248 | null E[R]=0.728 (analytic rat=0.704), p_R=0.03743+/-0.00042 [noiseless p=0.00128] | sig_vr=116, net_ex=165 m/s
+    Latest Chae26 excl #3,#59   (N=34): R=0.926 | null E[R]=0.684 (analytic rat=0.667), p_R=0.12203+/-0.00073 [noiseless p=0.01069] | sig_vr=107, net_ex=127 m/s
+      Chae 34 excl #3,#59 top-3 (min=0.8313): p_top3_min=0.04344 | top-5 (min=0.5015, mean=0.7612): p_top5_min=0.11303, p_top5_mean=0.11525
+    Core ALL Low-acc            (N=48): R=0.917 | null E[R]=0.719 (analytic rat=0.707), p_R=0.14756+/-0.00079 [noiseless p=0.00344] | sig_vr=114, net_ex=175 m/s
+  Theorem 3 Sensitivity Checks on Chae 36 and Chae 34 (N_sim=200,000):
+    1D_abs sky noise (bk12, g=1.0)        | 36: E[R]=0.683 p_R=0.01264 top5_min=0.00260 top5_mean=0.00830 | 34: E[R]=0.686 p_R=0.12501 top3_min=0.04311
+    ST36 Gaia ev_sky (bk12, 2D, g=1.0)    | 36: E[R]=0.683 p_R=0.01274 top5_min=0.00271 top5_mean=0.00808 | 34: E[R]=0.686 p_R=0.12422 top3_min=0.04458
+    Hwang+BPL+5%M (2D, g=1.0)             | 36: E[R]=0.689 p_R=0.01383 top5_min=0.00292 top5_mean=0.00915 | 34: E[R]=0.691 p_R=0.13017 top3_min=0.04749
+    Thermal alpha_e=1.0 (2D, g=1.0)       | 36: E[R]=0.683 p_R=0.01214 top5_min=0.00264 top5_mean=0.00834 | 34: E[R]=0.687 p_R=0.12395 top3_min=0.04646
+    QUMOND const g=1.44 (bk12, 2D)        | 36: E[R]=0.628 p_R=0.00483 top5_min=0.00130 top5_mean=0.00418 | 34: E[R]=0.631 p_R=0.07080 top3_min=0.02645
+    QUMOND 2b-McG08 (Hwang+BPL+5%M, 2D)   | 36: E[R]=0.657 p_R=0.00844 top5_min=0.00194 top5_mean=0.00629 | 34: E[R]=0.660 p_R=0.09892 top3_min=0.03653
   Regime-by-regime 3D likelihood (Latest Tables, BPL + Hwang alpha_e):
     Core High-acc (aN>=1e-9)               [3D] (N=47): gamma=0.99 [0.93,1.07] (95%[0.85,1.20]), f=0.01 [0.00,0.04] | mix= +0.0 | 2lnL(1.44/1)=-12.33
-    Pasquini Low-acc (all incl 4 unb)      [3D] (N=23): gamma=1.06 [0.90,1.35] (95%[0.76,1.77]), f=0.22 [0.14,0.33] | mix=+69.8 | 2lnL(1.44/1)=-2.50
+    Pasquini Low-acc (all incl 4 unb)      [3D] (N=23): gamma=1.02 [0.87,1.25] (95%[0.73,1.66]), f=0.22 [0.14,0.33] | mix=+71.8 | 2lnL(1.44/1)=-3.36
     Latest Chae26 FULL 36                  [3D] (N=36): gamma=1.29 [1.09,1.49] (95%[0.96,1.73]), f=0.07 [0.03,0.13] | mix= +3.8 | 2lnL(1.44/1)=+2.91
     Latest Chae26 FULL 36                  [2D] (N=36): gamma=1.15 [1.00,1.34] (95%[0.89,1.57]), f=0.02 [0.00,0.06] | mix= +0.0 | 2lnL(1.44/1)=-0.85
-    Latest Chae26 UNIQUE 28                [3D] (N=28): gamma=1.19 [1.03,1.39] (95%[0.90,1.65]), f=0.07 [0.03,0.14] | mix= +5.7 | 2lnL(1.44/1)=+0.10
-    Core ALL Low-acc [maxwell_iso]         [3D] (N=49): gamma=1.15 [1.02,1.33] (95%[0.92,1.57]), f=0.13 [0.08,0.20] | mix=+78.5 | 2lnL(1.44/1)=-1.20
-    Core ALL Low-acc [uniform_3d]          [3D] (N=49): gamma=1.15 [1.02,1.35] (95%[0.92,1.60]), f=0.17 [0.11,0.24] | mix=+78.2 | 2lnL(1.44/1)=-0.95
-    Core ALL Low-acc [phys_triple]         [3D] (N=49): gamma=1.07 [0.92,1.25] (95%[0.75,1.51]), f=0.30 [0.19,0.42] | mix=+79.3 | 2lnL(1.44/1)=-3.18
-    Core ALL Low-acc [Opik+thermal]        [3D] (N=49): gamma=1.10 [0.97,1.27] (95%[0.88,1.49]), f=0.13 [0.08,0.19] | mix=+82.4 | 2lnL(1.44/1)=-3.36
-    Core Low-acc (excl TW Hya #42)         [3D] (N=48): gamma=1.12 [1.00,1.29] (95%[0.91,1.54]), f=0.14 [0.09,0.20] | mix=+79.6 | 2lnL(1.44/1)=-2.12
+    Latest Chae26 UNIQUE 27                [3D] (N=27): gamma=1.21 [1.04,1.41] (95%[0.91,1.70]), f=0.07 [0.03,0.14] | mix= +5.6 | 2lnL(1.44/1)=+0.63
+    Core ALL Low-acc [maxwell_iso]         [3D] (N=48): gamma=1.13 [1.01,1.31] (95%[0.91,1.56]), f=0.14 [0.09,0.20] | mix=+78.9 | 2lnL(1.44/1)=-1.65
+    Core ALL Low-acc [uniform_3d]          [3D] (N=48): gamma=1.14 [1.01,1.34] (95%[0.91,1.59]), f=0.17 [0.11,0.25] | mix=+78.6 | 2lnL(1.44/1)=-1.36
+    Core ALL Low-acc [phys_triple]         [3D] (N=48): gamma=1.05 [0.91,1.24] (95%[0.73,1.50]), f=0.30 [0.20,0.42] | mix=+79.7 | 2lnL(1.44/1)=-3.47
+    Core ALL Low-acc [Opik+thermal]        [3D] (N=48): gamma=1.08 [0.96,1.26] (95%[0.87,1.46]), f=0.13 [0.08,0.20] | mix=+82.6 | 2lnL(1.44/1)=-3.85
+    Core Low-acc (excl TW Hya #42)         [3D] (N=47): gamma=1.11 [0.99,1.27] (95%[0.90,1.52]), f=0.14 [0.09,0.20] | mix=+80.1 | 2lnL(1.44/1)=-2.57
     Full High-acc (aN>=1e-9)               [3D] (N=84): gamma=0.99 [0.94,1.04] (95%[0.88,1.12]), f=0.03 [0.01,0.06] | mix=+45.5 | 2lnL(1.44/1)=-20.22
-    Full Low-acc [maxwell_iso]             [3D] (N=56): gamma=1.19 [1.03,1.42] (95%[0.93,1.67]), f=0.19 [0.13,0.26] | mix=+145.6 | 2lnL(1.44/1)=+0.02
-  Global All-Acceleration Model Comparison (Core 96 & Full 140, 2-regime f_out):
-    --- CORE 96 ---
+    Full Low-acc [maxwell_iso]             [3D] (N=55): gamma=1.18 [1.02,1.41] (95%[0.92,1.65]), f=0.20 [0.14,0.27] | mix=+146.2 | 2lnL(1.44/1)=-0.39
+  Global All-Acceleration Model Comparison (Core 95 & Full 139, 2-regime f_out):
+    --- CORE 95 ---
       Newton           : d2lnL(f=0)=  +0.0 | d2lnL(2-reg f=0.00,0.14)=+0.00 | ln(BF vs N)=+0.00
-      QUMOND_2b_Std    : d2lnL(f=0)= +52.9 | d2lnL(2-reg f=0.00,0.13)=+1.30 | ln(BF vs N)=+0.62
-      QUMOND_2b_McG08  : d2lnL(f=0)=+162.1 | d2lnL(2-reg f=0.00,0.12)=+1.03 | ln(BF vs N)=+0.45
-      QUMOND_2b_Simple : d2lnL(f=0)=+183.6 | d2lnL(2-reg f=0.00,0.12)=+0.59 | ln(BF vs N)=+0.22
-      QUMOND_1b_MLS    : d2lnL(f=0)=+165.1 | d2lnL(2-reg f=0.00,0.12)=+1.11 | ln(BF vs N)=+0.49
-    --- FULL 140 ---
+      QUMOND_2b_Std    : d2lnL(f=0)= +52.6 | d2lnL(2-reg f=0.00,0.13)=+0.83 | ln(BF vs N)=+0.39
+      QUMOND_2b_McG08  : d2lnL(f=0)=+162.1 | d2lnL(2-reg f=0.00,0.13)=+0.40 | ln(BF vs N)=+0.15
+      QUMOND_2b_Simple : d2lnL(f=0)=+183.6 | d2lnL(2-reg f=0.00,0.12)=-0.03 | ln(BF vs N)=-0.08
+      QUMOND_1b_MLS    : d2lnL(f=0)=+165.1 | d2lnL(2-reg f=0.00,0.13)=+0.66 | ln(BF vs N)=+0.27
+    --- FULL 139 ---
       Newton           : d2lnL(f=0)=  +0.0 | d2lnL(2-reg f=0.03,0.21)=+0.00 | ln(BF vs N)=+0.00
-      QUMOND_2b_Std    : d2lnL(f=0)= +58.8 | d2lnL(2-reg f=0.03,0.20)=+1.37 | ln(BF vs N)=+0.67
-      QUMOND_2b_McG08  : d2lnL(f=0)=+238.3 | d2lnL(2-reg f=0.03,0.19)=+0.81 | ln(BF vs N)=+0.36
-      QUMOND_2b_Simple : d2lnL(f=0)=+311.3 | d2lnL(2-reg f=0.03,0.19)=+0.26 | ln(BF vs N)=+0.07
-      QUMOND_1b_MLS    : d2lnL(f=0)=+257.2 | d2lnL(2-reg f=0.03,0.19)=+0.80 | ln(BF vs N)=+0.35
+      QUMOND_2b_Std    : d2lnL(f=0)= +58.6 | d2lnL(2-reg f=0.03,0.21)=+0.93 | ln(BF vs N)=+0.45
+      QUMOND_2b_McG08  : d2lnL(f=0)=+238.3 | d2lnL(2-reg f=0.03,0.20)=+0.25 | ln(BF vs N)=+0.08
+      QUMOND_2b_Simple : d2lnL(f=0)=+311.3 | d2lnL(2-reg f=0.03,0.20)=-0.30 | ln(BF vs N)=-0.20
+      QUMOND_1b_MLS    : d2lnL(f=0)=+257.2 | d2lnL(2-reg f=0.03,0.20)=+0.40 | ln(BF vs N)=+0.15
 
 ==============================================================================
 SECTION 4: 2D DISPUTE — PSS25 2-BODY QUMOND, SELECTION DRIFT & THEOREM 4
 ==============================================================================
-  PSS25 Table 3: total dchi2=280.5; 1.25-7.1 kAU share=226.2 (80.6%); max |PSS25_MLS - PA25_McG08| in transition = 3.70%
+  PSS25 Table 3: total dchi2=280.5; 1.25-7.1 kAU share=226.2 (80.6%); max |PSS25_MLS - PA25_McG08(collinear)| in transition = 3.70%
+  9 kAU 3D angle-avg check (tb_angle_boost.pdf): PSS25_1b_MLS=1.2598 vs PA25_2b_McG08_3D=1.2598 (diff=0.01%)
   Quadratic-Fisher rescaled dchi2: 2b-McG08=253.1 (/1.37=184.7), 2b-Simple=554.8 (/1.37=405.0), 2b-Std=15.7 (/1.37=11.5)
   Shepherd+ (2026) Tables 1-9 selection-drift bias f_post(5-20 kAU) / f_post(0.625-1.25 kAU):
-    PSS25_cuts        : f_post(Newton)=16.60% -> f_post(MOND)=19.60% (ratio=1.18x; in 0.8<vt<1.5: 1.11x)
-    Hernandez23_cuts  : f_post(Newton)= 7.69% -> f_post(MOND)=12.38% (ratio=1.61x; in 0.8<vt<1.5: 2.05x)
-    LongTerm_10yr     : f_post(Newton)= 2.62% -> f_post(MOND)= 3.87% (ratio=1.48x; in 0.8<vt<1.5: 1.48x)
-  Cramer-Rao Info at 1.25-1.77 kAU (f=0.185): I_full=1.340, I_(vt<1.5)=0.2251 (ratio=6.0x loss from vt<1.5 cut)
+    PSS25_cuts        : f_post(Newton)=16.60% -> f_post(MOND)=19.60% (ratio=1.18x; S_trip(MOND/Newton) in 0.8<vt<1.5: 1.11x)
+    Hernandez23_cuts  : f_post(Newton)= 7.69% -> f_post(MOND)=12.38% (ratio=1.61x; S_trip(MOND/Newton) in 0.8<vt<1.5: 2.05x)
+    LongTerm_10yr     : f_post(Newton)= 2.62% -> f_post(MOND)= 3.87% (ratio=1.48x; S_trip(MOND/Newton) in 0.8<vt<1.5: 1.48x)
+  Cramer-Rao Info at 1.25-1.77 kAU (f=0.185): I_full=1.341, I_(vt<1.5)=0.2254 (ratio=5.9x loss from vt<1.5 cut)
   Theorem 4 (Closed-form minimum hidden-triple fraction to mimic gamma_app at 14.1-20 kAU):
     gamma_app=1.10: f_abs_min(any triple)=  6.3% | f_PSS25(all vt)=  8.0% | f_PSS25(vt<1.5)= 22.5%
     gamma_app=1.20: f_abs_min(any triple)= 11.6% | f_PSS25(all vt)= 14.7% | f_PSS25(vt<1.5)= 38.0%
     gamma_app=1.30: f_abs_min(any triple)= 15.9% | f_PSS25(all vt)= 20.3% | f_PSS25(vt<1.5)= 49.2%
     gamma_app=1.44: f_abs_min(any triple)= 20.9% | f_PSS25(all vt)= 26.9% | f_PSS25(vt<1.5)= 60.9%
 
-ALL VERIFICATION CHECKS AND ASSERTIONS PASSED! Elapsed: 66.7 s
+ALL VERIFICATION CHECKS AND ASSERTIONS PASSED! Elapsed: 81.6 s

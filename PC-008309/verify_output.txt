@@ -1,29 +1,40 @@
-====================================================================================
-PC-008309 SELF-CONTAINED VERIFICATION: IRRADIATED theta-TaN THERMAL CONDUCTIVITY
-====================================================================================
+============================================================================================
+PC-008309 SELF-CONTAINED VERIFICATION (REVISION #15167): IRRADIATED theta-TaN CONDUCTIVITY
+============================================================================================
 
-[1] Harmonic Phonons & Symmetry (16^3 mesh, 270 irreps, 24 D_6h ops):
+[1] Harmonic Phonons, Symmetry & Heat Capacity (16^3 mesh, 270 irreps, 24 D_6h ops):
     Acoustic max = 8.82 THz, Optical = [15.20, 19.82] THz, a-o gap = 6.38 THz
     4-8 THz acoustic eigenvector weight: Ta median = 0.9888 (range [0.9442, 1.0000]), N median = 0.0112 (range [0.0000, 0.0558])
+    Density: rho_DFT=15.48, rho_XRD(NSR 2026)=15.06, rho_PRX(Table IV)=13.70 g/cm^3
+    DFT harmonic C_V(T): 300 K=36.47, 1400 K=49.05 (98.3%), 1500 K=49.16 (98.5%), 3363 K=49.74 (99.7% of 6R=49.89 J/(mol K))
 
-[2] Exact 3-Phonon Iterative BTE Built from Embedded FC3 in 11.95s (939327 active triplets)
+[2] 3-Phonon Iterative BTE Built from Embedded FC3 in 12.27s (939327 active triplets)
     Live FC4 Monte Carlo spot-check (18 acoustic modes at 300 K): mean live=1.1157e-03 vs G4_B64=1.1284e-03 ps^-1 (diff=1.13%)
 
-[3] Unirradiated First-Principles BTE Benchmarks (3ph + 4ph + iso + ph-el):
+[3] Unirradiated DFT-IFC BTE Benchmarks (3ph + 4ph + iso + ph-el):
     300 K: k_ph = (1003.3, 800.8) W/mK [Kundu PRL 2024: (1010, 809) W/mK; 4ph red = 51.2% vs 48%]
     300 K + k_el(27,15): k_tot = (1030.3, 815.8) W/mK [Kundu: (1037, 824); Science 2026 expt: (1105+/-134, 928+/-111)]
     600 K: k_ph = (293.4, 252.3) W/mK [Science 2026 BTE ~(290, 240), expt ~(340, 270)]
     800 K: k_ph = (178.7, 157.2) W/mK [Kundu PRL 2024 Fig. 2a ~180 W/mK]
 
-[4] Exact Non-Perturbative Green's-Function T-Matrix (24^3 G^0, r_cut=4.5 A, 14.9s):
+[4] Non-Perturbative Green's-Function T-Matrix (24^3 G^0, 13.4s):
     Tamura Born-limit check (dM/M=1e-3): T/Born = 1.001002 (PASS)
-    V_N  cluster: 32 neighbors, Tr_cut=97.0%, med 3-7 THz rate(c=1e-4) = 4.689e-04 ps^-1
-    V_Ta cluster: 32 neighbors, Tr_cut=98.4%, med 3-7 THz rate(c=1e-4) = 1.888e-03 ps^-1
+    V_N  cluster: 32 neighbors, Tr_cut=97.0%, med 3-7 THz rate(c=1e-4) = 4.689e-04 ps^-1 | ASR(center/full)=1.3e-08/2.51% | opt_err=1.6e-12
+    V_Ta cluster: 32 neighbors, Tr_cut=98.4%, med 3-7 THz rate(c=1e-4) = 1.888e-03 ps^-1 | ASR(center/full)=2.6e-08/5.60% | opt_err=3.0e-13
     V_Ta decoupling invariance (M'=0 vs M0 vs inf): max rel diff = 0.75% (PASS)
     Median V_Ta / V_N acoustic potency ratio = 4.03x
-    Naive Born RK(3M_k) failure: underpredicts V_N by 32.8x, overpredicts V_Ta (violating unitarity) by 42.7x!
-    Antisites (c=1e-4): Ta_N=8.084e-04, N_Ta=9.171e-04 ps^-1
+    Naive Born RK(3M_k) failure: underpredicts V_N by 32.8x, overpredicts V_Ta by 42.7x
+    Antisites (c=1e-4): Ta_N=8.084e-04, N_Ta=9.171e-04, pair=1.960e-03 ps^-1
     Transmutants (c=1e-4): 182W_Ta=2.748e-07, 11B_N=7.003e-08 ps^-1
+    BOC interstitial mirror-twin check: max |d_BOC + d_N| = 3.3e-16 A (9 host sites: 6 Ta + 3 N)
+    BOC N_i  (alpha=1.0, kIN=0.0): med(c=1e-4)=3.784e-04 ps^-1 (0.20x V_Ta, 0.81x V_N) | f_cage=[15.35 15.35 17.19] (ac_pk=6.17) THz | ASR=1.4e-16 | opt=2.3e-12 | schur=7.1e-16 | cond<=98 | M_eff=14.01
+    BOC N_i  (alpha=1.0, kIN=4.5): med(c=1e-4)=4.393e-04 ps^-1 (0.23x V_Ta, 0.94x V_N) | f_cage=[18.51 19.42 19.42] (ac_pk=6.17) THz | ASR=1.6e-16 | opt=1.5e-12 | schur=3.0e-15 | cond<=206 | M_eff=14.01
+    BOC N_i  (alpha=2.0, kIN=9.0): med(c=1e-4)=1.279e-03 ps^-1 (0.68x V_Ta, 2.73x V_N) | f_cage=[26.18 27.46 27.46] (ac_pk=8.61) THz | ASR=1.6e-16 | opt=5.0e-12 | schur=3.6e-15 | cond<=116 | M_eff=14.01
+    BOC Ta_i (alpha=1.0, kIN=4.5): med(c=1e-4)=1.254e-03 ps^-1 (0.66x V_Ta, 2.67x V_N) | f_cage=[5.15 5.4  5.4 ] (ac_pk=4.80) THz | ASR=1.6e-16 | opt=4.6e-13 | schur=2.7e-15 | cond<=318 | M_eff=180.95
+    BOC Ta_i (alpha=2.0, kIN=9.0): med(c=1e-4)=1.474e-03 ps^-1 (0.78x V_Ta, 3.14x V_N) | f_cage=[7.28 7.64 7.64] (ac_pk=8.41) THz | ASR=1.6e-16 | opt=2.4e-12 | schur=7.1e-15 | cond<=49 | M_eff=180.95
+    Born Klemens-Gurunathan vs unitary BOC T-matrix (c=1e-4, med 3-7 THz):
+      N_i : virial-only=1.041e-02 (24x), virial+WC strain=9.417e-02 (214x) ps^-1
+      Ta_i: virial-only=3.367e-02 (27x), virial+WC strain=3.284e+00 (2619x) ps^-1
 
 [5] Out-of-Sample Benchmark vs Liu et al. (Natl. Sci. Rev. 13, nwag106, 2026; PMC13131223):
     Single relaxation calibration at 300 K (L_B=7 um, c_VN=5e-5 -> k_c=494.2+7.8=502.0 W/mK): chi_rel(V_N) = 5.90x
@@ -35,102 +46,158 @@ PC-008309 SELF-CONTAINED VERIFICATION: IRRADIATED theta-TaN THERMAL CONDUCTIVITY
     T= 500 K: unrelaxed k_c= 320.3 W/mK | calibrated k_c= 282.7 W/mK
     Out-of-sample 150 K peak = 754.4 W/mK (expt: 812 W/mK); 150-415 K slope = T^-0.745 (expt: T^-0.70)
 
-[6] Critical Vacancy Concentration c_crit^50%(T) [50% retention of unirradiated k_ph,a] & Anisotropy Inversion:
-     T(K) |    k0_ph(a,c) |   c50(VN)  c50(VTa) c50(pair) | VN/VTa |  k_a/k_c (0 -> c=1e-3 VTa)
-      300 | 1003.3, 800.8 |  5.65e-04  1.28e-04  1.02e-04 |  4.42x | 1.253 -> 0.926
-      415 |  559.7, 464.7 |  1.14e-03  2.50e-04  2.00e-04 |  4.58x | 1.205 -> 0.950
-      500 |  403.0, 341.0 |  1.69e-03  3.62e-04  2.89e-04 |  4.67x | 1.182 -> 0.964
-      600 |  293.4, 252.3 |  2.45e-03  5.15e-04  4.13e-04 |  4.75x | 1.163 -> 0.978
-      800 |  178.7, 157.2 |  4.36e-03  8.92e-04  7.18e-04 |  4.88x | 1.137 -> 0.999
-      875 |  153.5, 135.8 |  5.20e-03  1.06e-03  8.51e-04 |  4.92x | 1.131 -> 1.005
-     1000 |  122.0, 108.8 |  6.79e-03  1.36e-03  1.10e-03 |  4.98x | 1.121 -> 1.013
-     1200 |   89.4,  80.5 |  9.76e-03  1.93e-03  1.56e-03 |  5.07x | 1.110 -> 1.024
-     1500 |   61.1,  55.6 |  1.53e-02  2.95e-03  2.39e-03 |  5.17x | 1.098 -> 1.035
-     1800 |   44.7,  41.0 |  2.20e-02  4.18e-03  3.40e-03 |  5.27x | 1.090 -> 1.041
+[6] Critical Defect Concentrations c_50(T) [50% retention of k_ph,a]:
+    Vacancy-Only Upper Bound (Schottky V_N+V_Ta) vs Dispersed Frenkel Pairs vs Vacancies + Mass-Conserving SIA Loops:
+     T(K) |    k0_ph(a,c) | Vac-UB(Sch) | DispFP(a=1) DispFP(a=2) | V+Loop(5nm) V+Loop(2nm) | k_a/k_c (0->V+L5)
+      300 | 1003.3, 800.8 |    1.02e-04 |    5.08e-05    5.18e-05 |    3.72e-05    2.08e-05 | 1.253 -> 0.917
+      415 |  559.7, 464.7 |    2.00e-04 |    9.89e-05    1.03e-04 |    7.85e-05    4.53e-05 | 1.205 -> 0.928
+      500 |  403.0, 341.0 |    2.89e-04 |    1.43e-04    1.50e-04 |    1.18e-04    6.92e-05 | 1.182 -> 0.937
+      600 |  293.4, 252.3 |    4.13e-04 |    2.03e-04    2.15e-04 |    1.74e-04    1.04e-04 | 1.163 -> 0.948
+      800 |  178.7, 157.2 |    7.18e-04 |    3.52e-04    3.77e-04 |    3.17e-04    1.92e-04 | 1.137 -> 0.967
+      875 |  153.5, 135.8 |    8.51e-04 |    4.17e-04    4.47e-04 |    3.81e-04    2.32e-04 | 1.131 -> 0.973
+     1000 |  122.0, 108.8 |    1.10e-03 |    5.39e-04    5.80e-04 |    5.02e-04    3.08e-04 | 1.121 -> 0.983
+     1200 |   89.4,  80.5 |    1.56e-03 |    7.63e-04    8.25e-04 |    7.29e-04    4.52e-04 | 1.110 -> 0.996
+     1500 |   61.1,  55.6 |    2.39e-03 |    1.17e-03    1.27e-03 |    1.15e-03    7.23e-04 | 1.098 -> 1.011
+     1800 |   44.7,  41.0 |    3.40e-03 |    1.67e-03    1.82e-03 |    1.67e-03    1.06e-03 | 1.090 -> 1.022
+    Single-vacancy c50 (V_N / V_Ta): 300 K=5.65e-04/1.28e-04 (4.42x), 415 K=1.14e-03/2.50e-04 (4.58x), 1800 K=2.20e-02/4.18e-03 (5.27x)
+    415 K antisite sensitivity (+f_anti*(Ta_N+N_Ta)): FP1+25%anti=8.64e-05, V+L5+25%anti=6.77e-05, V+L5+50%anti=5.99e-05
+    415 K anisotropy flip (k_a/k_c at c=1e-3): unirr=1.205 -> V_Ta=0.950, DispFP=0.963, V+L5=0.928 (PASS)
+    415 K sublattice partition check (fixed c_VN + c_VTa = 2.0e-3, vac-only vs +SIA loops 5nm):
+      1:1 (stoich)  : vac-only unrel=(109.3,114.4), +SIA loops(5nm)=( 68.6, 73.8) W/mK
+      2:1 (N-rich)  : vac-only unrel=(127.7,130.0), +SIA loops(5nm)=( 76.1, 80.8) W/mK
+      3:1 (N-rich)  : vac-only unrel=(140.5,140.4), +SIA loops(5nm)=( 80.8, 85.2) W/mK
+      pure V_N      : vac-only unrel=(214.4,196.1), +SIA loops(5nm)=(102.3,104.2) W/mK
 
-    Sublattice partition check at 415 K (fixed c_VN + c_VTa = 2.0e-3, unrelaxed vs NSR-relaxed):
-      1:1 (stoich)   (c_N=1.00e-03, c_Ta=1.00e-03): unrel=(109.3,114.4), NSR-rel=( 54.5, 58.1) W/mK
-      2:1 (N-rich)   (c_N=1.33e-03, c_Ta=6.67e-04): unrel=(127.7,130.0), NSR-rel=( 58.4, 61.0) W/mK
-      3:1 (N-rich)   (c_N=1.50e-03, c_Ta=5.00e-04): unrel=(140.5,140.4), NSR-rel=( 61.0, 62.9) W/mK
-      pure V_N       (c_N=2.00e-03, c_Ta=2.00e-12): unrel=(214.4,196.1), NSR-rel=( 72.7, 72.0) W/mK
+[7] Microstructure & Interstitial Comparison at 415 K (pair inventory c_v = 1e-3 per f.u., f_L = c_v):
+    Unexposed reference                             : k_ph = (559.7, 464.7) W/mK [100.0%]
+    Vacancy-only UB (unrel): V_N + V_Ta             : k_ph = (109.3, 114.4) W/mK [ 19.5%]
+    Vacancy-only (NSR-rel): 5.9 V_N + 2.0 V_Ta      : k_ph = ( 54.5,  58.1) W/mK [  9.7%]
+    Dispersed FP (unrel V + BOC I, alpha=1)         : k_ph = ( 68.3,  70.9) W/mK [ 12.2%]
+    Dispersed FP (unrel V + BOC I, alpha=2)         : k_ph = ( 70.3,  70.2) W/mK [ 12.6%]
+    Dispersed FP (NSR-rel V + BOC I, alpha=2)       : k_ph = ( 44.5,  46.0) W/mK [  7.9%]
+    Vac (unrel) + SIA loops R_L=5nm (qR cutoff)     : k_ph = ( 68.6,  73.8) W/mK [ 12.2%]
+    Vac (unrel) + SIA loops R_L=5nm (inf line)      : k_ph = ( 68.6,  73.8) W/mK [ 12.2%]
+    Vac (unrel) + SIA loops R_L=5nm (Debye v_A)     : k_ph = ( 89.6,  93.3) W/mK [ 16.0%]
+    Vac (unrel) + SIA loops R_L=2nm (qR cutoff)     : k_ph = ( 52.7,  57.6) W/mK [  9.4%]
+    Vac (NSR-rel) + SIA loops R_L=5nm               : k_ph = ( 42.5,  46.2) W/mK [  7.6%]
+    Vac (NSR-rel) + SIA loops R_L=2nm               : k_ph = ( 36.3,  39.7) W/mK [  6.5%]
+    Vac (unrel) + SIA loops 5nm + 25% antisites     : k_ph = ( 59.5,  64.5) W/mK [ 10.6%]
+    100% prismatic loops ONLY (f_L=1e-3, R_L=2nm)   : k_ph = ( 82.2,  88.4) W/mK [ 14.7%]
+    100% prismatic loops ONLY (f_L=1e-3, R_L=5nm)   : k_ph = (134.7, 137.6) W/mK [ 24.1%]
+    100% prismatic loops ONLY (5nm, Debye v_A)      : k_ph = (235.2, 215.3) W/mK [ 42.0%]
+    100% spherical voids ONLY (f_V=1e-3, R_V=2nm)   : k_ph = (451.2, 385.1) W/mK [ 80.6%]
+    100% spherical voids ONLY (f_V=1e-3, R_V=5nm)   : k_ph = (510.0, 428.7) W/mK [ 91.1%]
 
-[7] Extended-Defect Clustering Check at 415 K (pair inventory c_v = 1e-3, full iterative BTE):
-    Dispersed unrelaxed pairs: (109.3, 114.4) W/mK [19.5%]
-    100% dislocation loops R_L=2nm: ( 54.3,  60.2) [ 9.7%]; R_L=5nm: ( 93.2,  99.1) [16.7%]
-    100% spherical voids   R_V=2nm: (451.2, 385.1) [80.6%]; R_V=5nm: (510.0, 428.7) [91.1%]
+[8] Thermal Recovery Crossover T_rec(E_m^v) [Vacancy-only UB vs Defect-Inclusive] & Loop-Sink Self-Consistency:
+    E_m^v (eV) | Reference                  |  Vac-UB (I / D) | DispFP1 (I / D) |  V+L5nm (I / D) |  V+L2nm (I / D)
+          1.70 | bcc-W metal ref            |    551K /  568K |    571K /  590K |    576K /  595K |    592K /  612K
+          2.50 | soft TM nitride            |    781K /  804K |    809K /  834K |    813K /  838K |    834K /  861K
+          3.28 | P-6m2 WC basal [Kong 2010] |    999K / 1029K |   1034K / 1066K |   1038K / 1069K |   1063K / 1096K
+          3.80 | B1-TiN V_N [Almyras 2019]  |   1142K / 1176K |   1182K / 1218K |   1185K / 1220K |   1213K / 1250K
+          4.26 | B1-TiN V_Ti [Almyras 2019] |   1267K / 1304K |   1311K / 1350K |   1313K / 1352K |   1344K / 1384K
+          4.50 | B1-TiN expt [Kodambaka]    |   1332K / 1371K |   1378K / 1419K |   1380K / 1420K |   1411K / 1454K
 
-[8] Thermal Recovery Crossover Temperature T_rec(E_m^v) [recombination-dominated, independent of k_s^2 & E_m^i]:
-    E_m^v = 1.70 eV (bcc-W metal ref             ): T_rec(ITER) =    551 K, T_rec(DEMO) =    568 K  [T_rec/E_m^v = 324-334 K/eV]
-    E_m^v = 2.50 eV (soft TM nitride             ): T_rec(ITER) =    781 K, T_rec(DEMO) =    804 K  [T_rec/E_m^v = 312-322 K/eV]
-    E_m^v = 3.28 eV (P-6m2 WC basal [Kong 2010]  ): T_rec(ITER) =    999 K, T_rec(DEMO) =   1029 K  [T_rec/E_m^v = 305-314 K/eV]
-    E_m^v = 3.80 eV (B1-TiN V_N [Almyras 2019]   ): T_rec(ITER) =   1142 K, T_rec(DEMO) =   1176 K  [T_rec/E_m^v = 301-309 K/eV]
-    E_m^v = 4.26 eV (B1-TiN V_Ti [Almyras 2019]  ): T_rec(ITER) =   1267 K, T_rec(DEMO) =   1304 K  [T_rec/E_m^v = 298-306 K/eV]
-    E_m^v = 4.50 eV (B1-TiN expt [Kodambaka]     ): T_rec(ITER) =   1332 K, T_rec(DEMO) =   1371 K  [T_rec/E_m^v = 296-305 K/eV]
+    Bulk Loop-Sink Self-Consistency Check at 415 K (Lambda_loop = 2 c_v / (R_L b)):
+      ITER 0.7 Opt (Em=2.50, ks2_0=1e13): fixed c_v=6.94e-05 -> Lam(5nm/2nm)=9.7e+13/2.4e+14 m^-2 | SC ODE (5nm/2nm): c_v=3.64e-04/8.52e-04 (ks2_end=5.2e+14/3.0e+15)
+      DEMO 14  Opt (Em=2.50, ks2_0=1e13): fixed c_v=3.10e-04 -> Lam(5nm/2nm)=4.3e+14/1.1e+15 m^-2 | SC ODE (5nm/2nm): c_v=6.78e-03/1.50e-02 (ks2_end=9.5e+15/5.3e+16)
+      ITER 0.7 WC  (Em=3.28, ks2_0=1e15): fixed c_v=8.93e-04 -> Lam(5nm/2nm)=1.3e+15/3.1e+15 m^-2 | SC ODE (5nm/2nm): c_v=1.30e-03/1.98e-03 (ks2_end=2.8e+15/7.9e+15)
+      DEMO 14  WC  (Em=3.28, ks2_0=1e15): fixed c_v=4.01e-03 -> Lam(5nm/2nm)=5.6e+15/1.4e+16 m^-2 | SC ODE (5nm/2nm): c_v=1.33e-02/1.50e-02 (ks2_end=2.0e+16/5.4e+16)
 
-[9] SPECIMEN A (Ideal Single Crystal, matched k_el0=(27,15) W/mK) — ITER 0.7 dpa:
-     T(K) |   Ref k0(a,c) | Lower [TiN-rel] |    Nom WC-rel |  Nom WC-unrel |   Upper [Opt] |   Ret_a% [Lo..Up]
-      415 |  586.7, 479.7 |   23.7,  26.1   |   67.0,  69.2 |  125.9, 129.0 |  433.1, 372.2 |   4.0% ..  73.8%
-      500 |  430.0, 356.0 |   23.0,  25.1   |   64.8,  65.9 |  117.5, 118.4 |  345.1, 296.0 |   5.3% ..  80.3%
-      600 |  320.4, 267.3 |   22.3,  24.1   |   62.4,  62.4 |  108.3, 107.3 |  273.2, 233.8 |   7.0% ..  85.3%
-      800 |  205.7, 172.2 |   21.3,  22.6   |   58.1,  56.3 |   92.7,  89.1 |  187.4, 159.1 |  10.3% ..  91.1%
-      875 |  180.5, 150.8 |   21.0,  22.2   |   56.7,  54.4 |   87.8,  83.5 |  169.1, 142.7 |  11.6% ..  93.7%
-     1000 |  149.0, 123.8 |   20.5,  21.5   |   59.3,  55.3 |   85.8,  79.5 |  147.8, 123.0 |  13.8% ..  99.2%
-     1200 |  116.4,  95.5 |   20.9,  21.5   |  108.2,  89.7 |  112.5,  93.1 |  116.3,  95.5 |  18.0% ..  99.9%
-     1500 |   88.1,  70.6 |   78.6,  64.7   |   88.0,  70.5 |   88.0,  70.6 |   88.0,  70.6 |  89.3% .. 100.0%
-     1800 |   71.7,  56.0 |   71.6,  56.0   |   71.7,  56.0 |   71.7,  56.0 |   71.7,  56.0 |  99.8% .. 100.0%
+[9] SPECIMEN A (Ideal Single Crystal, k_el0=(27,15) W/mK) — ITER 0.7 dpa:
+    Defect-Inclusive (Vac + mass-conserving SIA loops) vs Vacancy-Only Upper Bound (Vac-UB):
+     T(K) |   Ref k0(a,c) |   TiN+L2(a,c) |  WC-rel+L2..5 |     WC-unr+L5 |  WC-unr VacUB |   Opt+L5(a,c) |     Opt VacUB
+      415 |  586.7, 479.7 |   16.8,  18.6 |  47.2.. 54.0  |   81.8,  85.7 |  125.9, 129.0 |  318.6, 285.8 |  433.1, 372.2
+      500 |  430.0, 356.0 |   16.3,  17.9 |  45.9.. 52.4  |   77.6,  79.9 |  117.5, 118.4 |  269.2, 238.5 |  345.1, 296.0
+      600 |  320.4, 267.3 |   15.9,  17.3 |  44.7.. 50.8  |   73.3,  74.1 |  108.3, 107.3 |  224.8, 196.9 |  273.2, 233.8
+      800 |  205.7, 172.2 |   15.3,  16.4 |  42.9.. 48.3  |   66.3,  64.6 |   92.7,  89.1 |  165.7, 142.3 |  187.4, 159.1
+      875 |  180.5, 150.8 |   15.2,  16.1 |  42.4.. 47.5  |   64.1,  61.7 |   87.8,  83.5 |  154.2, 131.2 |  169.1, 142.7
+     1000 |  149.0, 123.8 |   15.0,  15.8 |  45.4.. 50.5  |   65.5,  61.2 |   85.8,  79.5 |  145.5, 121.2 |  147.8, 123.0
+     1200 |  116.4,  95.5 |   15.6,  16.1 | 100.1..104.2  |  108.1,  89.6 |  112.5,  93.1 |  116.2,  95.4 |  116.3,  95.5
+     1500 |   88.1,  70.6 |   72.5,  59.5 |  87.8.. 87.9  |   88.0,  70.5 |   88.0,  70.6 |   88.0,  70.6 |   88.0,  70.6
+     1800 |   71.7,  56.0 |   71.5,  55.9 |  71.7.. 71.7  |   71.7,  56.0 |   71.7,  56.0 |   71.7,  56.0 |   71.7,  56.0
+    415 K ITER 0.7 dpa extra (a, c) detail [W/mK]: DispFP1(WC)=(81.8,82.8), WC-unr+L2=(64.8,68.2), WC-rel+L2=(47.2,49.2), WC-rel+L5=(54.0,56.2), Opt+L2=(261.9,239.6), Opt-SC5=(149.5,145.6)
 
-[10] SPECIMEN A (Ideal Single Crystal, matched k_el0=(27,15) W/mK) — DEMO 14 dpa:
-     T(K) |   Ref k0(a,c) | Lower [TiN-rel] |    Nom WC-rel |  Nom WC-unrel |   Upper [Opt] |   Ret_a% [Lo..Up]
-      415 |  586.7, 479.7 |    7.7,   8.8   |   22.3,  24.4 |   43.2,  47.5 |  244.9, 229.1 |   1.3% ..  41.7%
-      500 |  430.0, 356.0 |    7.6,   8.5   |   21.9,  23.7 |   41.6,  45.3 |  216.2, 198.9 |   1.8% ..  50.3%
-      600 |  320.4, 267.3 |    7.4,   8.3   |   21.5,  23.0 |   40.0,  43.1 |  187.8, 170.0 |   2.3% ..  58.6%
-      800 |  205.7, 172.2 |    7.1,   7.9   |   21.0,  22.0 |   37.3,  39.4 |  147.8, 130.1 |   3.5% ..  71.9%
-      875 |  180.5, 150.8 |    7.1,   7.8   |   20.9,  21.7 |   36.5,  38.3 |  156.3, 133.5 |   3.9% ..  86.6%
-     1000 |  149.0, 123.8 |    7.0,   7.6   |   33.8,  33.4 |   54.3,  53.8 |  146.7, 122.2 |   4.7% ..  98.5%
-     1200 |  116.4,  95.5 |    8.9,   9.5   |  102.3,  85.5 |  109.4,  91.1 |  116.2,  95.5 |   7.6% ..  99.9%
-     1500 |   88.1,  70.6 |   71.6,  60.1   |   87.8,  70.5 |   87.9,  70.5 |   88.0,  70.6 |  81.3% .. 100.0%
-     1800 |   71.7,  56.0 |   71.4,  55.9   |   71.7,  56.0 |   71.7,  56.0 |   71.7,  56.0 |  99.5% .. 100.0%
+[10] SPECIMEN A (Ideal Single Crystal, k_el0=(27,15) W/mK) — DEMO 14 dpa:
+     T(K) |   Ref k0(a,c) |   TiN+L2(a,c) |     WC-rel+L2 |     WC-unr+L5 |  WC-unr VacUB |   Opt+L5(a,c) |     Opt VacUB
+      415 |  586.7, 479.7 |    5.4,   6.1 |   16.1,  17.6 |   28.9,  31.9 |   43.2,  47.5 |  163.1, 157.7 |  244.9, 229.1
+      500 |  430.0, 356.0 |    5.3,   5.9 |   15.9,  17.2 |   27.9,  30.5 |   41.6,  45.3 |  149.3, 141.4 |  216.2, 198.9
+      600 |  320.4, 267.3 |    5.2,   5.8 |   15.7,  16.8 |   27.0,  29.2 |   40.0,  43.1 |  135.4, 125.4 |  187.8, 170.0
+      800 |  205.7, 172.2 |    5.1,   5.6 |   15.6,  16.4 |   25.7,  27.2 |   37.3,  39.4 |  115.6, 103.1 |  147.8, 130.1
+      875 |  180.5, 150.8 |    5.1,   5.6 |   15.7,  16.3 |   25.4,  26.7 |   36.5,  38.3 |  133.9, 115.6 |  156.3, 133.5
+     1000 |  149.0, 123.8 |    5.0,   5.5 |   25.7,  25.3 |   39.2,  39.1 |   54.3,  53.8 |  142.9, 119.3 |  146.7, 122.2
+     1200 |  116.4,  95.5 |    6.6,   7.0 |   91.2,  76.4 |  102.6,  85.7 |  109.4,  91.1 |  116.1,  95.3 |  116.2,  95.5
+     1500 |   88.1,  70.6 |   63.5,  53.2 |   87.5,  70.2 |   87.8,  70.4 |   87.9,  70.5 |   88.0,  70.6 |   88.0,  70.6
+     1800 |   71.7,  56.0 |   71.1,  55.6 |   71.7,  56.0 |   71.7,  56.0 |   71.7,  56.0 |   71.7,  56.0 |   71.7,  56.0
 
 [11] SPECIMEN B (As-Grown HPHT Crystal, L_B=7um, c_VN0=5e-5, k_el0=7.8 W/mK) — ITER 0.7 dpa:
     300 K unexposed reference: k0_a=584.5, k0_c=502.0 W/mK (NSR 2026 expt: 502.0 W/mK)
-     T(K) |   Ref k0(a,c) | Lower [TiN-rel] |  Nom WC-unrel |   Upper [Opt] |   Ret_c% [Lo..Up]
-      415 |  410.5, 355.1 |   23.3,  25.4   |  115.5, 118.9 |  328.9, 295.3 |   7.1% ..  83.2%
-      600 |  253.6, 222.9 |   21.8,  23.5   |   98.4,  99.2 |  221.4, 199.1 |  10.5% ..  89.3%
-      800 |  168.4, 150.2 |   20.6,  22.0   |   82.9,  82.3 |  154.4, 139.8 |  14.6% ..  93.1%
-     1000 |  121.3, 109.5 |   19.7,  20.8   |   74.7,  72.8 |  120.3, 108.8 |  19.0% ..  99.3%
-     1200 |   92.6,  84.4 |   19.7,  20.7   |   90.0,  82.5 |   92.6,  84.4 |  24.5% .. 100.0%
-     1500 |   66.8,  61.6 |   60.6,  56.7   |   66.7,  61.6 |   66.7,  61.6 |  92.1% .. 100.0%
-     1800 |   51.4,  47.8 |   51.3,  47.8   |   51.4,  47.8 |   51.4,  47.8 |  99.9% .. 100.0%
+     T(K) |   Ref k0(a,c) |   TiN+L2(a,c) |     WC-rel+L2 |     WC-unr+L5 |  WC-unr VacUB |   Opt+L5(a,c) |     Opt VacUB
+      415 |  410.5, 355.1 |   16.4,  18.1 |   42.9,  45.9 |   75.5,  79.9 |  115.5, 118.9 |  254.6, 237.7 |  328.9, 295.3
+      600 |  253.6, 222.9 |   15.4,  16.8 |   39.2,  41.4 |   66.2,  68.8 |   98.4,  99.2 |  184.7, 170.7 |  221.4, 199.1
+      800 |  168.4, 150.2 |   14.7,  15.9 |   36.1,  37.7 |   58.3,  59.6 |   82.9,  82.3 |  136.3, 125.7 |  154.4, 139.8
+     1000 |  121.3, 109.5 |   14.2,  15.2 |   36.5,  37.5 |   55.6,  55.6 |   74.7,  72.8 |  118.4, 107.3 |  120.3, 108.8
+     1200 |   92.6,  84.4 |   14.5,  15.3 |   78.7,  73.4 |   86.0,  79.3 |   90.0,  82.5 |   92.5,  84.3 |   92.6,  84.4
+     1500 |   66.8,  61.6 |   54.8,  51.8 |   66.6,  61.4 |   66.7,  61.5 |   66.7,  61.6 |   66.7,  61.6 |   66.7,  61.6
+     1800 |   51.4,  47.8 |   51.2,  47.7 |   51.4,  47.8 |   51.4,  47.8 |   51.4,  47.8 |   51.4,  47.8 |   51.4,  47.8
 
-[12] PRX Energy 3, 043002 (2024) Divertor Armor Thickness (Q_SS=20 MW/m^2, Q_ELM=1 GW/m^2, 0.5 ms):
-    Table IV benchmark (const k=70, T_bott=415 K): d_SS=10.32 mm, d_ELMs=4.10 mm (exact match: 10.32, 4.10 mm)
-    --- ITER water-cooled (T_bott=415 K) [W min design = 6.0 mm, W d_ELMs = 10.53 mm] ---
-      Spec A: Unirradiated (k_el=27,15)    | d_SS=(16.65,13.37) mm | d_ELMs=(10.95, 8.20) mm | Ts_a=1427 K
-      Spec A-expt: Unirradiated (k_el=11)  | d_SS=(14.29,12.78) mm | d_ELMs=( 9.16, 7.75) mm | Ts_a=1209 K
-      Spec A ITER 0.7 dpa: Upper (Opt)     | d_SS=(15.39,12.47) mm | d_ELMs=( 9.68, 7.31) mm | Ts_a=1427 K
-      Spec A ITER 0.7 dpa: Nom WC-unrel    | d_SS=(10.83, 9.03) mm | d_ELMs=( 5.12, 3.86) mm | Ts_a=1427 K
-      Spec A ITER 0.7 dpa: Nom WC-rel      | d_SS=( 9.46, 7.71) mm | d_ELMs=( 3.75, 2.55) mm | Ts_a=1426 K
-      Spec A ITER 0.7 dpa: Lower (TiN)     | d_SS=( 6.89, 5.53) mm | d_ELMs=( 1.25, 0.75) mm | Ts_a=1403 K
-      Spec A DEMO 14 dpa:  Upper (Opt)     | d_SS=(13.40,10.99) mm | d_ELMs=( 7.70, 5.82) mm | Ts_a=1427 K
-      Spec A DEMO 14 dpa:  Nom WC-unrel    | d_SS=( 8.86, 7.23) mm | d_ELMs=( 3.15, 2.07) mm | Ts_a=1426 K
-      Spec A DEMO 14 dpa:  Lower (TiN)     | d_SS=( 6.14, 4.79) mm | d_ELMs=( 0.55, 0.22) mm | Ts_a=1385 K
-      Spec B (7um HPHT):   Unirradiated    | d_SS=(12.34,11.15) mm | d_ELMs=( 7.35, 6.27) mm | Ts_a=1145 K
-      Spec B ITER 0.7 dpa: Nom WC-unrel    | d_SS=( 8.20, 7.85) mm | d_ELMs=( 3.22, 2.99) mm | Ts_a=1139 K
-      [Dulong-Petit rho*Cp=3.85 MJ/m^3K: Spec A Unirr d_ELMs(a)=11.86 mm, ITER-WC=6.04 mm]
-    --- DEMO He-cooled (T_bott=875 K) [W min design = 6.0 mm, W d_ELMs = 10.53 mm] ---
-      Spec A: Unirradiated (k_el=27,15)    | d_SS=( 9.26, 7.23) mm | d_ELMs=( 3.55, 2.07) mm | Ts_a=1427 K
-      Spec A-expt: Unirradiated (k_el=11)  | d_SS=( 7.27, 6.74) mm | d_ELMs=( 2.14, 1.71) mm | Ts_a=1209 K
-      Spec A ITER 0.7 dpa: Upper (Opt)     | d_SS=( 9.21, 7.20) mm | d_ELMs=( 3.51, 2.03) mm | Ts_a=1427 K
-      Spec A ITER 0.7 dpa: Nom WC-unrel    | d_SS=( 8.41, 6.63) mm | d_ELMs=( 2.70, 1.47) mm | Ts_a=1426 K
-      Spec A ITER 0.7 dpa: Nom WC-rel      | d_SS=( 8.04, 6.30) mm | d_ELMs=( 2.33, 1.15) mm | Ts_a=1426 K
-      Spec A ITER 0.7 dpa: Lower (TiN)     | d_SS=( 6.38, 4.98) mm | d_ELMs=( 0.74, 0.20) mm | Ts_a=1403 K
-      Spec A DEMO 14 dpa:  Upper (Opt)     | d_SS=( 9.17, 7.17) mm | d_ELMs=( 3.46, 2.00) mm | Ts_a=1427 K
-      Spec A DEMO 14 dpa:  Nom WC-unrel    | d_SS=( 7.95, 6.26) mm | d_ELMs=( 2.24, 1.10) mm | Ts_a=1426 K
-      Spec A DEMO 14 dpa:  Lower (TiN)     | d_SS=( 5.97, 4.61) mm | d_ELMs=( 0.38, 0.03) mm | Ts_a=1385 K
-      Spec B (7um HPHT):   Unirradiated    | d_SS=( 6.63, 6.13) mm | d_ELMs=( 1.65, 1.25) mm | Ts_a=1146 K
-      Spec B ITER 0.7 dpa: Nom WC-unrel    | d_SS=( 6.00, 5.63) mm | d_ELMs=( 1.03, 0.78) mm | Ts_a=1139 K
-      [Dulong-Petit rho*Cp=3.85 MJ/m^3K: Spec A Unirr d_ELMs(a)=4.47 mm, ITER-WC=3.62 mm]
+[12] PRX Energy 3, 043002 (2024) Divertor Armor-Thickness Pass/Fail Audit (Criterion: d^ELMs >= 6.0 mm):
+    Table IV benchmark (const k=70, T_bott=415 K): d_SS=10.32 mm, d_ELMs=4.10 mm (matches 10.32, 4.10 mm)
+    Heat capacities: PRX Table IV = 2.881, DFT harmonic (1500-3363 K) = 3.797-3.842, Dulong-Petit = 3.854 MJ/(m^3 K)
 
-====================================================================================
-ALL ASSERTIONS PASSED in 42.01s (exit code 0).
-====================================================================================
+    --- ITER Water-Cooled (T_bott=415 K) [P = PASS >= 6.0 mm, F = FAIL < 6.0 mm] ---
+    Case                                         |   PRX a,c (mm) | DFT-Cv a |    DP a,c (mm) | dSS_a
+    Spec A: Unirradiated (k_el=27,15)            | 10.95, 8.20 P | 11.84 P  | 11.86, 9.09 P | 16.65
+    Spec A-expt: Unirradiated (k_el=11)          |  9.16, 7.75 P | 10.04 P  | 10.07, 8.64 P | 14.29
+    Spec B (7um HPHT): Unirradiated              |  7.35, 6.27 P |  8.22 P  |  8.24, 7.14 P | 12.34
+    Spec A ITER 0.7: Opt fixed-1e13 (Vac-UB)     |  9.68, 7.31 P | 10.58 P  | 10.59, 8.20 P | 15.39
+    Spec A ITER 0.7: Opt fixed-1e13 + DispFP1    |  8.85, 6.65 P |  9.75 P  |  9.77, 7.53 P | 14.56
+    Spec A ITER 0.7: Opt fixed-1e13 + Loops5nm   |  8.48, 6.39 P |  9.37 P  |  9.39, 7.28 P | 14.18
+    Spec A ITER 0.7: Opt fixed-1e13 + Loops2nm   |  7.73, 5.79 P |  8.63 P  |  8.65, 6.67 P | 13.44
+    Spec A ITER 0.7: Opt SC-loop-sink (5nm)      |  6.42, 4.73 P |  7.32 P  |  7.34, 5.62 P | 12.13
+    Spec A ITER 0.7: Opt SC-loop-sink (2nm)      |  5.24, 3.68 F |  6.13 P  |  6.15, 4.56 P | 10.94
+    Spec A-expt ITER 0.7: Opt + Loops5nm         |  6.72, 5.95 P |  7.60 P  |  7.62, 6.83 P | 11.85
+    Spec B ITER 0.7: Opt fixed-1e13 (Vac-UB)     |  6.55, 5.67 P |  7.42 P  |  7.44, 6.55 P | 11.54
+    Spec B ITER 0.7: Opt fixed-1e13 + Loops5nm   |  5.67, 4.99 F |  6.53 P  |  6.55, 5.86 P | 10.65
+    Spec B ITER 0.7: Opt fixed-1e13 + Loops2nm   |  5.06, 4.50 F |  5.94 F  |  5.96, 5.37 F | 10.05
+    Spec A ITER 0.7: WC-unrel (Vac-only UB)      |  5.12, 3.86 F |  6.03 P  |  6.04, 4.74 P | 10.83
+    Spec A ITER 0.7: WC-unrel + DispFP1          |  4.11, 2.87 F |  5.01 F  |  5.03, 3.75 F |  9.82
+    Spec A ITER 0.7: WC-unrel + Loops5nm         |  4.06, 2.88 F |  4.96 F  |  4.98, 3.76 F |  9.77
+    Spec A ITER 0.7: WC-unrel + Loops2nm         |  3.57, 2.43 F |  4.47 F  |  4.49, 3.29 F |  9.28
+    Spec A ITER 0.7: WC-rel (Vac-only)           |  3.75, 2.55 F |  4.65 F  |  4.67, 3.43 F |  9.46
+    Spec A ITER 0.7: WC-rel + Loops5nm           |  3.34, 2.18 F |  4.24 F  |  4.26, 3.05 F |  9.05
+    Spec A ITER 0.7: WC-rel + Loops2nm           |  3.10, 1.95 F |  3.99 F  |  4.01, 2.81 F |  8.80
+    Spec A-expt ITER 0.7: WC-unrel (Vac-UB)      |  3.75, 3.51 F |  4.63 F  |  4.65, 4.39 F |  8.88
+    Spec A-expt ITER 0.7: WC-unrel + Loops5nm    |  2.70, 2.53 F |  3.56 F  |  3.59, 3.40 F |  7.82
+    Spec B ITER 0.7: WC-unrel (Vac-only UB)      |  3.22, 2.99 F |  4.08 F  |  4.11, 3.84 F |  8.20
+    Spec B ITER 0.7: WC-unrel + Loops5nm         |  2.27, 2.11 F |  3.10 F  |  3.13, 2.94 F |  7.22
+    Spec B ITER 0.7: WC-rel + Loops2nm           |  1.39, 1.27 F |  2.20 F  |  2.22, 2.05 F |  6.30
+    Spec A ITER 0.7: TiN-rel (Vac-only)          |  1.25, 0.75 F |  2.09 F  |  2.11, 1.29 F |  6.89
+    Spec A ITER 0.7: TiN-rel + Loops2nm          |  0.93, 0.49 F |  1.73 F  |  1.75, 0.96 F |  6.52
+    Spec A DEMO 14:  Opt fixed-1e13 (Vac-UB)     |  7.70, 5.82 P |  8.59 P  |  8.61, 6.71 P | 13.40
+    Spec A DEMO 14:  Opt fixed-1e13 + Loops5nm   |  6.45, 4.77 P |  7.35 P  |  7.37, 5.65 P | 12.16
+    Spec A DEMO 14:  Opt fixed-1e13 + Loops2nm   |  5.83, 4.23 F |  6.74 P  |  6.76, 5.11 P | 11.55
+    Spec A DEMO 14:  Opt SC-loop-sink (5nm)      |  4.50, 3.00 F |  5.40 F  |  5.41, 3.88 F | 10.21
+    Spec A DEMO 14:  Opt SC-loop-sink (2nm)      |  4.12, 2.64 F |  5.02 F  |  5.04, 3.53 F |  9.83
+    Spec A DEMO 14:  WC-unrel (Vac-only UB)      |  3.15, 2.07 F |  4.05 F  |  4.07, 2.95 F |  8.86
+    Spec A DEMO 14:  WC-unrel + Loops5nm         |  2.62, 1.55 F |  3.52 F  |  3.53, 2.42 F |  8.32
+    Spec A DEMO 14:  WC-rel + Loops2nm           |  2.08, 1.03 F |  2.98 F  |  2.99, 1.87 F |  7.78
+    Spec A DEMO 14:  TiN-rel + Loops2nm          |  0.39, 0.13 F |  1.13 F  |  1.15, 0.41 F |  5.91
+
+    --- ITER 415 K Sensitivity Checks (Nominal WC-unrel: Debye v_A loop core & W-like rho_F=27 uOhm*m) ---
+    Spec A ITER 0.7: WC-unrel+L5 (Debye v_A)     |  4.69, 3.44 F |  5.60 F  |  5.61, 4.31 F | 10.40
+    Spec A ITER 0.7: WC-unrel+L5 (rho_F=27uOm)   |  4.53, 3.08 F |  5.44 F  |  5.45, 3.96 F | 10.24
+    Spec A ITER 0.7: WC-unrel+FP1(rho_F=27uOm)   |  4.58, 3.07 F |  5.48 F  |  5.50, 3.95 F | 10.29
+
+    --- DEMO He-Cooled (T_bott=875 K) [ALL CASES FAIL < 6.0 mm] ---
+    Spec A: Unirradiated (k_el=27,15)            | PRX= 3.55 F | DFT-Cv= 4.45 F | DP= 4.47 F | dSS_a= 9.26
+    Spec A ITER 0.7: Opt fixed-1e13 (Vac-UB)     | PRX= 3.51 F | DFT-Cv= 4.40 F | DP= 4.42 F | dSS_a= 9.21
+    Spec A DEMO 14:  Opt fixed-1e13 (Vac-UB)     | PRX= 3.46 F | DFT-Cv= 4.36 F | DP= 4.38 F | dSS_a= 9.17
+    Spec A DEMO 14:  Opt fixed-1e13 + Loops5nm   | PRX= 3.35 F | DFT-Cv= 4.25 F | DP= 4.27 F | dSS_a= 9.06
+    Spec A DEMO 14:  WC-unrel (Vac-only UB)      | PRX= 2.24 F | DFT-Cv= 3.14 F | DP= 3.16 F | dSS_a= 7.95
+    Spec A DEMO 14:  WC-unrel + Loops5nm         | PRX= 2.00 F | DFT-Cv= 2.90 F | DP= 2.92 F | dSS_a= 7.71
+    Spec A DEMO 14:  WC-rel + Loops2nm           | PRX= 1.72 F | DFT-Cv= 2.61 F | DP= 2.63 F | dSS_a= 7.42
+    Spec A DEMO 14:  TiN-rel + Loops2nm          | PRX= 0.27 F | DFT-Cv= 1.01 F | DP= 1.03 F | dSS_a= 5.79
+
+============================================================================================
+ALL ASSERTIONS PASSED in 55.62s (exit code 0).
+============================================================================================

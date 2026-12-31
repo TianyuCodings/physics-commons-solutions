@@ -1,0 +1,69 @@
+# Revision Summary for PC-008309 (Issue `#15167`)
+
+This revision addresses both reviewer requests on Physics Commons issue `#15167` thoroughly in [`SOLUTION.md`](SOLUTION.md) and [`verify.py`](verify.py). All before/after numbers below match the previous and revised `verify.py` outputs verbatim.
+
+---
+
+## Reviewer Request 1: Correct the Divertor-Thickness ($d^{\rm ELMs}$) Conclusion
+
+> *"Please correct the divertor-thickness conclusion in Result item 5 of SOLUTION.md: it says d^ELMs falls below 6.0 mm 'across all realistic refractory-nitride kinetics', but your own envelope reaches 9.68 mm (ITER) and 7.70 mm (DEMO dose), and verify.py section [12] gives 6.04 mm for the nominal ITER case with the Dulong-Petit heat capacity. State which cases pass and which fail, or justify excluding those that pass."*
+
+### Changes Made
+1. **Removed the overstatement** (*"across all realistic refractory-nitride kinetics"*) from `Result` item 5, `Comparison with known results`, and `verify.py`.
+2. **Added a complete pass/fail classification against $d^{\rm ELMs} \ge 6.0\text{ mm}$** in `Result` item 5, `Verification` Table 3, and `verify.py` Section [12], evaluated across **all three** volumetric heat capacities—PRX Table IV ($2.881\text{ MJ m}^{-3}\text{K}^{-1}$), single-crystal DFT harmonic $\rho_{\rm XRD} C_V^{\rm DFT}(T)$ ($3.797\text{–}3.842\text{ MJ m}^{-3}\text{K}^{-1}$ across $1500\text{–}3363\text{ K}$, $98.5\text{–}99.7\%$ of $6R$), and single-crystal Dulong–Petit ($3.854\text{ MJ m}^{-3}\text{K}^{-1}$)—and across all specimens (Specimen A, Specimen A-expt with measured $\kappa_{{\rm el},0} = 11\text{ W m}^{-1}\text{K}^{-1}$, and Specimen B $7\,\mu\text{m}$ HPHT crystal), both crystallographic axes ($a, c$), both cooling regimes (ITER $415\text{ K}$, DEMO $875\text{ K}$), and both vacancy-only and defect-inclusive models.
+3. **Explicitly stated which cases PASS and which FAIL, plus the bulk sink-strength self-consistency check**:
+   - **He-cooled DEMO ($T_{\rm bott} = 875\text{ K}$)**: **ALL cases FAIL** ($\le 3.55\text{ mm}$ PRX, $\le 4.45\text{ mm}$ DFT-$C_V$, $\le 4.47\text{ mm}$ Dulong–Petit, even unirradiated).
+   - **Water-cooled ITER ($T_{\rm bott} = 415\text{ K}$) — PASSING cases**:
+     - All **unirradiated** references along both $a$ and $c$ (Spec A: $10.95 / 11.84 / 11.86\text{ mm}$ $a$; Spec A-expt: $9.16 / 10.04 / 10.07\text{ mm}$; Spec B: $7.35 / 8.22 / 8.24\text{ mm}$).
+     - **Optimistic fixed-$k_s^2 = 10^{13}\text{ m}^{-2}$** ($E_m^v = 2.50\text{ eV}, \eta_{\rm arc} = 0.12$): Spec A $a$-axis passes at ITER $0.7\text{ dpa}$ across all defect models ($9.68\text{ mm}$ Vac-UB, $8.85\text{ mm}$ `DispFP1`, $8.48\text{ mm}$ `Loops5nm`, $7.73\text{ mm}$ `Loops2nm` PRX; $10.58, 9.75, 9.37, 8.63\text{ mm}$ DFT-$C_V$; $10.59, 9.77, 9.39, 8.65\text{ mm}$ DP), as do Spec A-expt + `Loops5nm` ($6.72 / 7.60 / 7.62\text{ mm}$) and Spec B Vac-UB ($6.55 / 7.42 / 7.44\text{ mm}$), while Spec B + `Loops5nm` passes under DFT-$C_V$/DP ($6.53 / 6.55\text{ mm}$, failing PRX at $5.67\text{ mm}$). At DEMO $14\text{ dpa}$ water-cooled, fixed-$10^{13}$ Spec A $a$-axis passes across all $C_p$ for Vac-UB ($7.70 / 8.59 / 8.61\text{ mm}$) and `Loops5nm` ($6.45 / 7.35 / 7.37\text{ mm}$), and passes under DFT-$C_V$/DP for `Loops2nm` ($6.74 / 6.76\text{ mm}$, failing PRX at $5.83\text{ mm}$). We explicitly document the physical caveat that holding $k_s^2 = 10^{13}\text{ m}^{-2}$ fixed is **not self-consistent** with bulk $2\text{–}5\text{ nm}$ SIA loops (which generate $\Lambda_{\rm loop} = 9.7\times 10^{13}\text{–}1.1\times 10^{15}\text{ m}^{-2} \gg 10^{13}\text{ m}^{-2}$).
+     - **Self-consistent dynamic loop-sink Optimistic ODE** (`SC-loop-sink`, $k_s^2(c_v) = 10^{13} + 2 c_v / (R_L b)$): still **PASSES** at ITER $0.7\text{ dpa}$ for Spec A $a$-axis at $R_L = 5\text{ nm}$ ($6.42 / 7.32 / 7.34\text{ mm}$) and under DFT-$C_V$/DP at $R_L = 2\text{ nm}$ ($6.13 / 6.15\text{ mm}$, failing PRX at $5.24\text{ mm}$), while **FAILING** at DEMO $14\text{ dpa}$ under all heat capacities ($4.50 / 5.40 / 5.41\text{ mm}$ at $5\text{ nm}$; $4.12 / 5.02 / 5.04\text{ mm}$ at $2\text{ nm}$).
+     - **Single borderline nominal case (vacancy-only UB)**: Spec A $a$-axis ITER $0.7\text{ dpa}$ nominal WC-unrel (`Vac-only UB`) fails PRX ($5.12\text{ mm}$) but marginally **PASSES** DFT-$C_V$ ($6.03\text{ mm}$) and Dulong–Petit ($6.04\text{ mm}$)—**only** when interstitials, dislocation loops, lattice relaxation, and antisites are all omitted and $\kappa_{{\rm el},0} = 27\text{ W m}^{-1}\text{K}^{-1}$ is assumed.
+   - **Water-cooled ITER ($T_{\rm bott} = 415\text{ K}$) — FAILING cases under ALL heat capacities**:
+     - **Every defect-inclusive nominal WC-like case** ($k_s^2 = 10^{15}\text{ m}^{-2}$): Spec A ITER `WC-unrel + DispFP1` ($4.11 / 5.01 / 5.03\text{ mm}$), `+ Loops5nm` ($4.06 / 4.96 / 4.98\text{ mm}$), `+ Loops2nm` ($3.57 / 4.47 / 4.49\text{ mm}$), `WC-rel + Loops5nm` ($3.34 / 4.24 / 4.26\text{ mm}$), `WC-rel + Loops2nm` ($3.10 / 3.99 / 4.01\text{ mm}$), sensitivity checks using Debye $v_A = 4.80\text{ km/s}$ in the loop core ($4.69 / 5.60 / 5.61\text{ mm}$) or W-like $\rho_F = 27\,\mu\Omega\cdot\text{m/at.fr.}$ ($4.53\text{–}4.58 / 5.44\text{–}5.48 / 5.45\text{–}5.50\text{ mm}$), and all nominal DEMO $14\text{ dpa}$ cases ($2.08\text{–}4.07\text{ mm}$).
+     - **All nominal cases with measured experimental $\kappa_{{\rm el},0}$** (Spec A-expt: $3.75 / 4.63 / 4.65\text{ mm}$ even Vac-UB, $2.70 / 3.56 / 3.59\text{ mm}$ with $5\text{ nm}$ loops; Spec B: $3.22 / 4.08 / 4.11\text{ mm}$ Vac-UB, $2.27 / 3.10 / 3.13\text{ mm}$ with $5\text{ nm}$ loops), all $c$-axis nominal cases, and all TiN-like sluggish cases ($0.39\text{–}2.11\text{ mm}$).
+
+### Before / After Comparison (ITER $415\text{ K}$, $a$-axis $d^{\rm ELMs}$ in mm)
+
+| Case | Previous Claim / Value (Vac-only) | Revised Value: PRX / DFT-$C_V$ / DP | Revised Status vs $6.0\text{ mm}$ |
+|---|---|---|---|
+| Spec A ITER $0.7$ Opt fixed-$10^{13}$ (Vac-UB) | 9.68 PRX (unreconciled with text) | 9.68 / 10.58 / 10.59 | **PASS** (caveat: fixed $k_s^2$) |
+| Spec A ITER $0.7$ Opt fixed-$10^{13}$ + Loops5nm | Not computed | 8.48 / 9.37 / 9.39 | **PASS** (caveat: fixed $k_s^2$) |
+| Spec A ITER $0.7$ Opt SC-loop-sink ($5\text{ nm}$) | Not computed | 6.42 / 7.32 / 7.34 | **PASS** (all $C_p$) |
+| Spec A DEMO $14$ Opt fixed-$10^{13}$ (Vac-UB / +L5) | 7.70 PRX (unreconciled) | 7.70 / 8.59 / 8.61 (UB); 6.45 / 7.35 / 7.37 (+L5) | **PASS** (fixed $k_s^2$ only) |
+| Spec A DEMO $14$ Opt SC-loop-sink ($5\text{ nm}$ / $2\text{ nm}$) | Not computed | 4.50 / 5.40 / 5.41 ($5\text{ nm}$); 4.12 / 5.02 / 5.04 ($2\text{ nm}$) | **FAIL** (all $C_p$) |
+| Spec A ITER $0.7$ WC-unrel (Vac-only UB) | 5.12 PRX, 6.04 DP (claimed fail) | 5.12 / 6.03 / 6.04 | **FAIL** PRX / **PASS** DFT-$C_V$, DP (vac-only UB) |
+| Spec A ITER $0.7$ WC-unrel + DispFP1 | Not computed | 4.11 / 5.01 / 5.03 | **FAIL** (all $C_p$) |
+| Spec A ITER $0.7$ WC-unrel + Loops5nm / 2nm | Not computed | 4.06 / 4.96 / 4.98 ($5\text{ nm}$); 3.57 / 4.47 / 4.49 ($2\text{ nm}$) | **FAIL** (all $C_p$) |
+| Spec A-expt ITER $0.7$ WC-unrel (Vac-UB / +L5) | Not reported | 3.75 / 4.63 / 4.65 (UB); 2.70 / 3.56 / 3.59 (+L5) | **FAIL** (all $C_p$) |
+
+---
+
+## Reviewer Request 2: Include Interstitial, Loop, and Antisite Scattering (or Relabel Vacancy-Only Bounds)
+
+> *"Please include interstitial scattering in the damaged-state conductivities and Frenkel-pair thresholds, or relabel them as vacancy-only estimates: verify.py (c50 pair and eval_matched_profile) adds only V_N and V_Ta rates, so interstitials, antisites and clusters are absent. The bounds should then not be presented as bounds on the irradiated material, especially as your own section 3 finds dislocation loops lower kappa further than dispersed vacancies."*
+
+### Changes Made
+We implemented **both** parts of the request in full:
+1. **Strict relabeling of vacancy-only calculations**: All `V_N + V_Ta` Schottky-pair calculations in `SOLUTION.md` and `verify.py` are now explicitly labeled **vacancy-only upper bounds on retained conductivity (`Vac-only UB`)** and are never presented as bounds on the complete irradiated material.
+2. **Added non-perturbative block-equilibrated Schur-complement BOC interstitial $T$-matrix ($\text{N}_i, \text{Ta}_i$)**: Built the 9-host-site BOC interstitial cluster at $(\tfrac{1}{3}, \tfrac{2}{3}, \tfrac{1}{2})$ (6 Ta mirror-twin neighbors at $2.204\text{ \AA}$, $\max|\mathbf{d}_{\rm BOC} + \mathbf{d}_{\rm N}| = 3.3\times 10^{-16}\text{ \AA}$, plus 3 basal N at $1.679\text{ \AA}$) and solved the block-equilibrated pole-free $(3N_s+3)\times(3N_s+3)$ augmented Dyson system across coupling stiffness $\alpha_{\rm Ta} \in [1.0, 2.0]$ ($k_{IN} = 4.5\,\alpha_{\rm Ta}\text{ eV/\AA}^2$). Verified machine-precision acoustic sum rule ($1.4\text{–}1.6\times 10^{-16}$), low-$\omega$ mass loading ($M_{\rm eff} = 14.01$ and $180.95\text{ amu}$), equilibrated condition numbers ($\le 49\text{–}318$), direct Schur-complement equivalence ($7.1\times 10^{-16}\text{–}7.1\times 10^{-15}$), optical theorem ($4.6\times 10^{-13}\text{–}5.0\times 10^{-12}$, strictly positive across all 1,617 non-$\Gamma$ modes), and the $\text{Ta}_i$ quasilocalized acoustic resonance (fixed-cage $5.15\text{–}7.64\text{ THz}$, host-recoil-shifted acoustic peaks $4.80$ and $8.41\text{ THz}$, median rate $1.254\text{–}1.474\times 10^{-3}\text{ ps}^{-1}$ at $c = 10^{-4}$). Also audited vacancy cluster central/full ASR ($1.3\text{–}2.6\times 10^{-8}$ / $2.51\text{–}5.60\%$ from non-centrosymmetric $\Phi_{0j} \ne \Phi_{0j}^T$) and optical theorem ($3.0\times 10^{-13}\text{–}1.6\times 10^{-12}$), and contrasted BOC interstitial rates against naive Born Klemens–Gurunathan virial + WC strain-field formulas (which overpredict by $24\text{–}2619\times$, violating unitarity).
+3. **Coupled mass-conserving SIA dislocation loops and dispersed Frenkel pairs directly into `c50(T)`, `T_rec`, and `eval_matched_profile`**:
+   - Fixed a $2\times$ stoichiometric volume-fraction bug in the previous Section [7] standalone loop check (`2e-3 * gamma_loop_per_cv` $\to$ `1e-3 * gamma_loop_per_f`, since 1 Ta + 1 N bilayer of thickness $b = c = 2.855\text{ \AA}$ has volume fraction $f_L = c_v$, not $2 c_v$), verified that adding the finite-loop dipole cutoff $(q R_L)^3/(1+(q R_L)^3)$ changes $\kappa$ by $< 0.2\text{ W m}^{-1}\text{K}^{-1}$ for $R_L = 2\text{–}5\text{ nm}$, and added explicit sensitivity checks for Debye $v_A = 4.80\text{ km/s}$ in the loop core and W-like $\rho_F = 27\,\mu\Omega\cdot\text{m/at.fr.}$ (also fixing a $100\times$ unit typo in `SOLUTION.md` $\rho_F$ text from $\mu\Omega\cdot\text{cm}$ to $\mu\Omega\cdot\text{m}$, matching `verify.py`'s `2e-4..1e-3 Ohm*m`).
+   - Coupled both **dispersed Frenkel pairs** (`DispFP1`, `DispFP2`) and **vacancies + mass-conserving SIA loops** ($f_{\rm SIA,loop} = c_v$, $R_L = 5\text{ nm}$ and $2\text{ nm}$) directly into `c50(T)` (Section [6]), `T_rec(E_m^v)` (Section [8]), `eval_matched_profile` (Sections [9]–[11]), and the divertor thickness audit (Section [12]).
+   - Added explicit **cascade-antisite sensitivity** (`+25%` and `+50%` `Ta_N + N_Ta` pairs from the unitary $T$-matrix) at $415\text{ K}$ in Sections [6]–[7].
+   - **Verification**: Executed from `/tmp` via `python3 -W error verify.py` in **57.03 s** (wall `58.29 s`), exiting with code **0** and zero warnings.
+
+### Before / After Comparison (Defect Thresholds, Microstructure, $T_{\rm rec}$, and Retained Conductivity)
+
+| Quantity | Previous (Vacancy-Only `V_N + V_Ta`) | Revised: Vac-only UB | Revised: Dispersed FP ($\alpha=1..2$) | Revised: Vac + SIA Loops ($5\text{ nm} / 2\text{ nm}$) |
+|---|---|---|---|---|
+| $c_{50}(300\text{ K})$ | $1.02\times 10^{-4}$ (labeled `pair`) | $1.02\times 10^{-4}$ (labeled `Vac-UB`) | $5.08\text{–}5.18\times 10^{-5}$ | $3.72\times 10^{-5}$ / $2.08\times 10^{-5}$ |
+| $c_{50}(415\text{ K})$ | $2.00\times 10^{-4}$ | $2.00\times 10^{-4}$ | $9.89\times 10^{-5}\text{–}1.03\times 10^{-4}$ ($8.64\times 10^{-5}$ w/ $+25\%$ anti) | $7.85\times 10^{-5}$ / $4.53\times 10^{-5}$ ($6.77/5.99\times 10^{-5}$ w/ $+25/50\%$ anti) |
+| $c_{50}(1000\text{ K})$ | $1.10\times 10^{-3}$ | $1.10\times 10^{-3}$ | $5.39\text{–}5.80\times 10^{-4}$ | $5.02\times 10^{-4}$ / $3.08\times 10^{-4}$ |
+| $c_{50}(1800\text{ K})$ | $3.40\times 10^{-3}$ | $3.40\times 10^{-3}$ | $1.67\text{–}1.82\times 10^{-3}$ | $1.67\times 10^{-3}$ / $1.06\times 10^{-3}$ |
+| $415\text{ K}$ $\kappa_{\rm ph}$ at $c_v=10^{-3}$ (unrel) | $(109.3, 114.4)$ | $(109.3, 114.4)$ | $(68.3, 70.9)$..$(70.3, 70.2)$ | $(68.6, 73.8)$ / $(52.7, 57.6)$ [$(59.5, 64.5)$ w/ $+25\%$ anti] |
+| $415\text{ K}$ $\kappa_{\rm ph}$, 100% loops only ($R_L=2/5\text{ nm}$) | $(54.3, 60.2)$ / $(93.2, 99.1)$ *(had $2\times$ $f_L$)* | — | — | $(82.2, 88.4)$ / $(134.7, 137.6)$ *(corrected $f_L = c_v$)* |
+| $T_{\rm rec}$ at $E_m^v = 3.28\text{ eV}$ (ITER / DEMO) | $999 / 1029\text{ K}$ | $999 / 1029\text{ K}$ | $1034 / 1066\text{ K}$ | $1038 / 1069\text{ K}$ ($5\text{ nm}$); $1063 / 1096\text{ K}$ ($2\text{ nm}$) |
+| Spec A ITER $0.7\text{ dpa}$ $415\text{ K}$ WC-unrel $(a,c)$ | $(125.9, 129.0)\text{ W m}^{-1}\text{K}^{-1}$ | $(125.9, 129.0)$ | $(81.8, 82.8)$ | $(81.8, 85.7)$ ($5\text{ nm}$) / $(64.8, 68.2)$ ($2\text{ nm}$) |
+| Spec A ITER $0.7\text{ dpa}$ $415\text{ K}$ WC-rel $(a,c)$ | $(67.0, 69.2)\text{ W m}^{-1}\text{K}^{-1}$ | $(67.0, 69.2)$ | — | $(54.0, 56.2)$ ($5\text{ nm}$) / $(47.2, 49.2)$ ($2\text{ nm}$) |
+| Spec A DEMO $14\text{ dpa}$ $415\text{ K}$ WC-unrel $(a,c)$ | $(43.2, 47.5)\text{ W m}^{-1}\text{K}^{-1}$ | $(43.2, 47.5)$ | — | $(28.9, 31.9)$ ($5\text{ nm}$) |
+| Spec B ITER $0.7\text{ dpa}$ $415\text{ K}$ WC-unrel $(a,c)$ | $(115.5, 118.9)\text{ W m}^{-1}\text{K}^{-1}$ | $(115.5, 118.9)$ | — | $(75.5, 79.9)$ ($5\text{ nm}$) |

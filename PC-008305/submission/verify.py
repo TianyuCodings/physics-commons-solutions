@@ -1,20 +1,24 @@
 #!/usr/bin/env python3
 """
 Self-contained verification script for Physics Commons problem PC-008305:
-"Net effect of helium fuzz on tungsten surface erosion"
+"Net effect of helium fuzz on tungsten surface erosion" (Revision of issue #15163)
 
 Dependencies: Python 3 stdlib + numpy + scipy only (no network, no external files).
-Reproduces and asserts every numerical claim, analytical identity, nonlinear PDE
-benchmark, convergence check, crossover phase boundary, and exposure-history
-result reported in SOLUTION.md.
+Reproduces and asserts every numerical claim, analytical identity, statistical
+uncertainty propagation (Ming et al. 2026 Table 1 and Broetzner et al. 2026 SDs),
+nonlinear PDE benchmark, convergence check, crossover phase boundary, and
+exposure-history result (separated History A1/A2, History B, History C1/C2/C3)
+reported in SOLUTION.md.
 """
 import math
 import time
 import numpy as np
 from scipy.optimize import brentq
 from scipy.linalg import solve_banded
+from scipy.stats import norm, truncnorm, gamma
 
 T_START = time.time()
+RNG = np.random.default_rng(20261231)
 
 # =============================================================================
 # 0. FUNDAMENTAL CONSTANTS & PUBLISHED MATERIAL / SPUTTERING DATASETS
@@ -55,6 +59,15 @@ BROETZNER_POR_01 = {
     ('Ar', 1000):[0.4166348, 0.4356953, 0.4736185, 0.5134078, 0.5372858, 0.571283, 0.6452612, 0.6802942, 0.7697077],
     ('Ar', 2000):[0.666093, 0.7033483, 0.7756312, 0.8489802, 0.9032998, 0.9711605, 1.0893697, 1.1395435, 1.2741858],
 }
+# Published 3-structure standard deviations at rho_fil = 0.1 from Porous_Sputter_Yields.csv
+BROETZNER_POR_01_STD = {
+    ('D', 500):  [0.0001046, 0.0001361, 0.0001157, 0.0001194, 0.0001508, 0.0001010, 0.0001360, 0.0001697, 0.0004221],
+    ('D', 1000): [0.0004080, 0.0004024, 0.0003686, 0.0004133, 0.0005270, 0.0004558, 0.0006750, 0.0009152, 0.0017893],
+    ('D', 2000): [0.0006564, 0.0007468, 0.0006412, 0.0007183, 0.0010689, 0.0009446, 0.0016077, 0.0021685, 0.0041916],
+    ('Ar', 500): [0.0278389, 0.0326617, 0.0331719, 0.0366673, 0.0372823, 0.0206876, 0.0190155, 0.0256484, 0.0693637],
+    ('Ar', 1000):[0.0486652, 0.0569695, 0.0567119, 0.0646645, 0.0714321, 0.0443583, 0.0373621, 0.0505726, 0.1292677],
+    ('Ar', 2000):[0.0765906, 0.0891273, 0.0870274, 0.1001048, 0.1179436, 0.0782719, 0.0688155, 0.0951934, 0.2246378],
+}
 BROETZNER_ROUGH = {
     ('D', 500):  [0.0019312, 0.0020196, 0.0021114, 0.0022358, 0.0024476, 0.0026678, 0.0027732, 0.0028872, 0.0030958],
     ('D', 1000): [0.0067384, 0.007053, 0.0074756, 0.0083202, 0.0093092, 0.0111672, 0.0126458, 0.0129994, 0.0131132],
@@ -71,6 +84,22 @@ BROETZNER_FILL_45 = {
     ('Ar', 1000):[0.5134078, 0.6000753, 0.6399265, 0.6945217, 0.7342978, 0.8024877, 0.8833057, 0.894581, 1.004994],
     ('Ar', 2000):[0.8489802, 0.9874163, 1.0527667, 1.1372328, 1.197947, 1.3087902, 1.428201, 1.4516938, 1.6188882],
 }
+
+# Z. Ming et al., Nucl. Fusion 66, 076022 (2026), Table 1 (1200 K, ~10 nm early-stage fuzz precursor)
+MING_TABLE1 = {
+    40:  {'flat': (6.7e-4, 2.4e-4), 'fuzz': (4.0e-4, 2.8e-4)},
+    100: {'flat': (1.1e-3, 0.4e-3), 'fuzz': (6.3e-4, 3.2e-4)},
+}
+
+def sample_truncnorm_pos(mu, sd, low=0.0, size=200_000, rng=RNG):
+    a = (low - mu) / sd
+    return truncnorm.rvs(a, np.inf, loc=mu, scale=sd, size=size, random_state=rng)
+
+def sample_gamma_mv(mu, sd, size=200_000, rng=RNG):
+    """Exact mean- and variance-matched Gamma(k, theta) on (0, inf)."""
+    k = (mu / sd) ** 2
+    theta = (sd ** 2) / mu
+    return gamma.rvs(k, scale=theta, size=size, random_state=rng)
 
 # =============================================================================
 # 1. TOLIAS (2017) PURE W PROPERTIES & ENTHALPY TABLE
@@ -461,7 +490,6 @@ def find_Fm(h0, porosity=0.90, kappa_r=0.006, T_ss=1200.0, q_ss=10e6, pulse_type
                              tau_elm=tau_elm, include_evap=False, n_fuzz=20,
                              dt_peak=4.0e-6, peak_only=True)
         return r['T_max_surf'] - T_M
-    # Expand upward smoothly from low fluence so T_max stays near T_m (avoids extreme superheating)
     lo = 0.02e6
     while g(lo) >= 0:
         lo *= 0.5
@@ -484,7 +512,6 @@ def find_h_crit(F_elm, porosity=0.90, kappa_r=0.006, T_ss=1200.0, q_ss=10e6, pul
                              tau_elm=tau_elm, include_evap=False, n_fuzz=20,
                              dt_peak=4.0e-6, peak_only=True)
         return r['T_max_surf'] - T_M
-    # Expand upward from thin fuzz so T_max stays near T_m
     lo = 0.02
     while g(lo) >= 0:
         lo *= 0.5
@@ -506,11 +533,12 @@ def sheath_E_field(n_e, T_e_eV, V_sh_V=None):
     return math.sqrt(E_CHARGE * n_e / EPS_0) * ((8.0 * V_sh_V * T_e_eV) ** 0.25)
 
 # =============================================================================
-# VERIFICATION BLOCK 1: STEADY-STATE SPUTTERING & SIGN REVERSALS (PILLAR 1)
+# VERIFICATION BLOCK 1: STEADY-STATE SPUTTERING, SIGN REVERSALS & UNCERTAINTIES
 # =============================================================================
-print("=== BLOCK 1: STEADY-STATE SPUTTERING & SIGN REVERSALS (Broetzner 2026, Ming 2026, Rudakov 2016) ===")
+print("=== BLOCK 1: STEADY-STATE SPUTTERING, SIGN REVERSALS & UNCERTAINTY PROPAGATION ===")
 idx45 = BROETZNER_ANGLES.index(45)
 idx80 = BROETZNER_ANGLES.index(80)
+idx82 = BROETZNER_ANGLES.index(82)
 idx85 = BROETZNER_ANGLES.index(85)
 slopes_m_Yr = []
 reversals = {}
@@ -518,15 +546,15 @@ for sp in ['D', 'Ar']:
     for E in [500, 1000, 2000]:
         yf_arr = [eckstein_yield(a, *BROETZNER_ECKSTEIN[E][sp]) for a in BROETZNER_ANGLES]
         y01_arr = BROETZNER_POR_01[(sp, E)]
+        s01_arr = BROETZNER_POR_01_STD[(sp, E)]
         yr_arr = BROETZNER_ROUGH[(sp, E)]
         ratios = [y01 / yf for y01, yf in zip(y01_arr, yf_arr)]
-        # Linear fit vs filling factor at 45 deg
+        s_ratios = [s01 / yf for s01, yf in zip(s01_arr, yf_arr)]
         ys45 = np.array(BROETZNER_FILL_45[(sp, E)])
         m, b = np.polyfit(BROETZNER_FILLS, ys45, 1)
         m_over_Yr = m / yr_arr[idx45]
         slopes_m_Yr.append(m_over_Yr)
         rho_rev_45 = (yf_arr[idx45] - b) / m
-        # Interpolated grazing reversal angle alpha_rev where Y_fuzz(0.1)/Y_flat = 1
         alpha_rev = None
         for i in range(len(ratios) - 1):
             if ratios[i] < 1.0 <= ratios[i + 1]:
@@ -534,11 +562,16 @@ for sp in ['D', 'Ar']:
                     BROETZNER_ANGLES[i + 1] - BROETZNER_ANGLES[i]
                 )
                 break
-        reversals[(sp, E)] = (alpha_rev, rho_rev_45, ratios[idx45], ratios[idx80], yr_arr[idx45] / yf_arr[idx45])
+        z45 = (yf_arr[idx45] - y01_arr[idx45]) / s01_arr[idx45]
+        z80 = (y01_arr[idx80] - yf_arr[idx80]) / s01_arr[idx80]
+        z82 = (y01_arr[idx82] - yf_arr[idx82]) / s01_arr[idx82]
+        z85 = (y01_arr[idx85] - yf_arr[idx85]) / s01_arr[idx85]
+        reversals[(sp, E)] = (alpha_rev, rho_rev_45, ratios[idx45], s_ratios[idx45],
+                              ratios[idx80], s_ratios[idx80], ratios[idx82], s_ratios[idx82], z82, z85)
         rev_str = f"{alpha_rev:5.1f} deg" if alpha_rev is not None else "    NONE"
         print(f"  {sp:2s} {E:4d} eV @45d: Yf={yf_arr[idx45]:.5f}, Yr/Yf={yr_arr[idx45]/yf_arr[idx45]:.3f}, "
-              f"Y(0.1)/Yf={ratios[idx45]:.3f}, m/Yr={m_over_Yr:.3f}, rho_rev={rho_rev_45:.3f} | "
-              f"alpha_rev(0.1)={rev_str}, Y(0.1)/Yf@80d={ratios[idx80]:.3f}")
+              f"S={ratios[idx45]:.3f}+/-{s_ratios[idx45]:.3f} ({z45:.1f}sig), m/Yr={m_over_Yr:.3f}, "
+              f"rho_rev={rho_rev_45:.3f} | alpha_rev={rev_str}, S@80d={ratios[idx80]:.3f}+/-{s_ratios[idx80]:.3f} ({z80:+.1f}sig)")
 
 mean_m_Yr = float(np.mean(slopes_m_Yr))
 assert 0.50 <= mean_m_Yr <= 0.58, f"Expected Broetzner m/Yr ~ 0.54+/-0.04, got {mean_m_Yr}"
@@ -547,21 +580,58 @@ assert abs(reversals[('Ar', 500)][0] - 74.0) < 0.2
 assert abs(reversals[('Ar', 1000)][0] - 76.5) < 0.2
 assert abs(reversals[('Ar', 2000)][0] - 80.2) < 0.2
 assert abs(reversals[('D', 500)][1] - 0.448) < 0.01
-assert reversals[('D', 500)][3] > 2.15 and reversals[('Ar', 500)][3] > 1.88
-print(f"  [PASS] Broetzner mean m/Yr at 45 deg = {mean_m_Yr:.3f} (published: 0.54 +/- 0.04); all sign reversals verified.")
+assert reversals[('D', 500)][4] > 2.15 and reversals[('Ar', 500)][4] > 1.88
+assert reversals[('Ar', 2000)][8] > 4.0 and reversals[('Ar', 2000)][9] > 4.5
+print(f"  Ar 2000 eV grazing check beyond 80.2 deg: S@82d={reversals[('Ar',2000)][6]:.3f}+/-{reversals[('Ar',2000)][7]:.3f} "
+      f"({reversals[('Ar',2000)][8]:+.1f}sig), z@85d={reversals[('Ar',2000)][9]:+.1f}sig")
+print(f"  [PASS] Broetzner mean m/Yr at 45 deg = {mean_m_Yr:.3f} (published: 0.54 +/- 0.04); all D/Ar suppressions & grazing reversals resolved (3.7-17.0 sigma).")
 
-# Ming (2026) low-E He and Rudakov (2016) DIII-D He ratios
-S_ming_40 = 4.0e-4 / 6.7e-4
-S_ming_100 = 6.3e-4 / 1.1e-3
+# Ming et al. (2026) Table 1 full uncertainty propagation (analytic + TruncNorm MC + Gamma MC)
+N_MC = 200_000
+ming_mc = {}
+print("  -- Ming et al. (2026) Table 1 (1200 K, ~10 nm fuzz precursor) uncertainty propagation --")
+for E_He in [40, 100]:
+    yf, sf = MING_TABLE1[E_He]['flat']
+    yfz, sfz = MING_TABLE1[E_He]['fuzz']
+    dY = yf - yfz
+    sd_dY = math.hypot(sf, sfz)
+    z_dY = dY / sd_dY
+    p_le0_g = float(norm.cdf(0.0, loc=dY, scale=sd_dY))
+    S_pt = yfz / yf
+    sd_S_ana = S_pt * math.hypot(sfz / yfz, sf / yf)
+
+    yf_tn = sample_truncnorm_pos(yf, sf, low=1e-12, size=N_MC)
+    yfz_tn = sample_truncnorm_pos(yfz, sfz, low=0.0, size=N_MC)
+    S_tn = yfz_tn / yf_tn
+    dY_tn = yf_tn - yfz_tn
+
+    yf_gm = sample_gamma_mv(yf, sf, size=N_MC)
+    yfz_gm = sample_gamma_mv(yfz, sfz, size=N_MC)
+    S_gm = yfz_gm / yf_gm
+    dY_gm = yf_gm - yfz_gm
+
+    ming_mc[E_He] = {'yf_tn': yf_tn, 'yfz_tn': yfz_tn, 'dY_tn': dY_tn, 'S_tn': S_tn,
+                     'yf_gm': yf_gm, 'yfz_gm': yfz_gm, 'dY_gm': dY_gm, 'S_gm': S_gm,
+                     'dY': dY, 'sd_dY': sd_dY, 'z_dY': z_dY, 'S_pt': S_pt, 'sd_S_ana': sd_S_ana}
+    print(f"  Ming {E_He:3d} eV He: Yf=({yf*1e4:.1f}+/-{sf*1e4:.1f})e-4, Yfz=({yfz*1e4:.1f}+/-{sfz*1e4:.1f})e-4 | "
+          f"dY=({dY*1e4:+.2f}+/-{sd_dY*1e4:.2f})e-4 (z={z_dY:.2f}sig, P_g(dY<=0)={p_le0_g*100:.1f}%)")
+    print(f"    Analytic S_fuzz = {S_pt:.3f} +/- {sd_S_ana:.3f} | "
+          f"TruncNorm MC: med={np.median(S_tn):.3f}, 68%=[{np.percentile(S_tn,16):.3f}, {np.percentile(S_tn,84):.3f}], "
+          f"95%=[{np.percentile(S_tn,2.5):.3f}, {np.percentile(S_tn,97.5):.3f}], P(S>=1)={np.mean(S_tn>=1.0)*100:.1f}%")
+    print(f"    Gamma(mv) MC: med={np.median(S_gm):.3f}, 68%=[{np.percentile(S_gm,16):.3f}, {np.percentile(S_gm,84):.3f}], "
+          f"95%=[{np.percentile(S_gm,2.5):.3f}, {np.percentile(S_gm,97.5):.3f}], P(S>=1)={np.mean(S_gm>=1.0)*100:.1f}%")
+    # Assert unresolved status (< 1 sigma difference, 68% MC CI straddles unity)
+    assert z_dY < 1.0, f"Expected Ming {E_He} eV difference < 1 sigma, got {z_dY}"
+    assert np.percentile(S_tn, 84) > 1.0 and np.percentile(S_gm, 84) > 1.0
+
 S_rudakov = 1.4e19 / 6.5e19
-assert abs(S_ming_40 - 0.597) < 0.002 and abs(S_ming_100 - 0.573) < 0.002 and abs(S_rudakov - 0.2154) < 0.001
-print(f"  [PASS] Low-E He ratios: Ming(40 eV)={S_ming_40:.3f}, Ming(100 eV)={S_ming_100:.3f}; DIII-D Rudakov={S_rudakov:.4f}.")
+assert abs(S_rudakov - 0.2154) < 0.001
+print(f"  [PASS] Ming Table 1 confirmed statistically unresolved at 40 & 100 eV He (<1 sigma); DIII-D W I ratio={S_rudakov:.4f}.")
 
 # =============================================================================
 # VERIFICATION BLOCK 2: EICH ANALYTICAL IDENTITIES & SMOOTH-W BENCHMARKS
 # =============================================================================
 print("\n=== BLOCK 2: EICH ANALYTICAL IDENTITIES & SMOOTH-W PDE BENCHMARKS ===")
-# Numerical quadrature check of exact Eich normalization (3*sqrt(pi)/4) via u = 1/s (ds = du/u^2)
 u_quad = np.linspace(0.0, 10.0, 100001)
 int_num = float(np.trapezoid((1.0 + u_quad**2) * np.exp(-u_quad**2), u_quad))
 assert abs(int_num - EICH_NORM) / EICH_NORM < 1e-10, f"Eich integral mismatch: {int_num} vs {EICH_NORM}"
@@ -570,7 +640,6 @@ u_scan = 1.0 / s_scan
 s_pk_num = float(s_scan[np.argmax((1.0 + u_scan**2) * (u_scan**2) * np.exp(-u_scan**2))])
 assert abs(s_pk_num - 1.0 / math.sqrt(PHI_GOLD)) < 1e-3
 
-# Dimensionless Eich Abel convolution A(s) = (1/sqrt(pi)) int_0^s g(s')/sqrt(s - s') ds'
 s_grid = np.linspace(0.0, 8.0, 3201)
 g_s = np.zeros_like(s_grid)
 m_pos = s_grid > 1e-12
@@ -584,23 +653,27 @@ for i in range(1, len(s_grid)):
     A_s[i] = np.dot(g_mid, w) / math.sqrt(math.pi)
 A_max = float(np.max(A_s))
 s_A_max = float(s_grid[np.argmax(A_s)])
-print(f"  Eich exact integral = {EICH_NORM:.6f} (quad={int_num:.6f}), g_max = {EICH_G_PEAK:.6f} at s={1/math.sqrt(PHI_GOLD):.4f}")
+print(f"  Eich integral = {EICH_NORM:.6f} (quad={int_num:.6f}), g_max = {EICH_G_PEAK:.6f} at s={1/math.sqrt(PHI_GOLD):.4f}")
 print(f"  Eich Abel peak A_max = {A_max:.6f} at s={s_A_max:.4f} (t={s_A_max*200:.1f} us)")
 assert abs(A_max - 0.5056) < 5e-4 and abs(EICH_G_PEAK - 0.631864) < 1e-5
 
-# Smooth-W benchmarks vs Paschalidis (2024) Table I and Sinclair (2017/2018)
 r_p1 = solve_single_elm(paschalidis_iter_F_perp(1.0), h0=0.0, q_ss=6e6, T_ss_bulk=720.0, pulse_type='eich', dt_peak=2.0e-6)
 r_p10 = solve_single_elm(paschalidis_iter_F_perp(10.0), h0=0.0, q_ss=6e6, T_ss_bulk=920.0, pulse_type='eich', dt_peak=2.0e-6)
-Fm_sinclair_0 = find_Fm(0.0, T_ss=300.0, q_ss=0.0, pulse_type='rect', tau_elm=1.0e-3)
-Fm_sinclair_1 = find_Fm(1.0e-6, kappa_r=0.006, T_ss=300.0, q_ss=0.0, pulse_type='rect', tau_elm=1.0e-3)
-Fm_sinclair_2 = find_Fm(2.0e-6, kappa_r=0.006, T_ss=300.0, q_ss=0.0, pulse_type='rect', tau_elm=1.0e-3)
+Fm_laser300_0 = find_Fm(0.0, T_ss=300.0, q_ss=0.0, pulse_type='rect', tau_elm=1.0e-3)
+Fm_laser300_1 = find_Fm(1.0e-6, kappa_r=0.006, T_ss=300.0, q_ss=0.0, pulse_type='rect', tau_elm=1.0e-3)
+Fm_laser300_2 = find_Fm(2.0e-6, kappa_r=0.006, T_ss=300.0, q_ss=0.0, pulse_type='rect', tau_elm=1.0e-3)
+# Sinclair et al., J. Appl. Phys. 123, 133302 (2018) tested W fuzz at steady-state T_ss = 1223 K (1 ms pulses, 0.38-1.51 GW/m^2)
+Fm_s18_0 = find_Fm(0.0, T_ss=1223.0, q_ss=0.0, pulse_type='rect', tau_elm=1.0e-3)
+Fm_s18_1 = find_Fm(1.0e-6, kappa_r=0.006, T_ss=1223.0, q_ss=0.0, pulse_type='rect', tau_elm=1.0e-3)
+Fm_s18_2 = find_Fm(2.0e-6, kappa_r=0.006, T_ss=1223.0, q_ss=0.0, pulse_type='rect', tau_elm=1.0e-3)
 print(f"  Paschalidis 1 Hz  (F=1.622 MJ/m^2): T_max={r_p1['T_max_surf']:.1f} K (ref 3732 K), melt={r_p1['melt_bulk_um']:.1f} um (ref 8.0 um)")
 print(f"  Paschalidis 10 Hz (F=0.490 MJ/m^2): T_max={r_p10['T_max_surf']:.1f} K (ref 1944 K), melt={r_p10['melt_bulk_um']:.1f} um (ref 0.0 um)")
-print(f"  Room-T 1 ms laser F_m: smooth={Fm_sinclair_0/1e6:.3f} (ref 1.4), fuzz(1um)={Fm_sinclair_1/1e6:.3f}, fuzz(2um)={Fm_sinclair_2/1e6:.3f} MJ/m^2")
+print(f"  1 ms laser F_m @300 K : smooth={Fm_laser300_0/1e6:.3f} (Sinclair 2017/Kajita 2014 ref ~1.4), fuzz(1um)={Fm_laser300_1/1e6:.3f}, fuzz(2um)={Fm_laser300_2/1e6:.3f} MJ/m^2")
+print(f"  1 ms laser F_m @1223 K: smooth={Fm_s18_0/1e6:.3f}, fuzz(1um)={Fm_s18_1/1e6:.3f}, fuzz(2um)={Fm_s18_2/1e6:.3f} MJ/m^2 (Sinclair 2018 1223 K onset in (0.38, 0.76] MJ/m^2)")
 assert abs(r_p1['T_max_surf'] - 3732.0) / 3732.0 < 0.06
 assert abs(r_p10['T_max_surf'] - 1944.0) / 1944.0 < 0.03 and r_p10['melt_bulk_um'] == 0.0
-assert Fm_sinclair_2 / 1e6 < 0.76  # Sinclair 2018 observed melting/splashing at 0.76 MJ/m^2
-print("  [PASS] Smooth-W Paschalidis (2024) & Sinclair (2017/2018) benchmarks verified.")
+assert 0.38 < Fm_s18_2 / 1e6 < Fm_s18_1 / 1e6 < 0.76
+print("  [PASS] Smooth-W Paschalidis (2024) & 300 K / 1223 K Sinclair (2017/2018) benchmarks verified.")
 
 # =============================================================================
 # VERIFICATION BLOCK 3: CLOSED-FORM LAPLACE LAW vs 24 NONLINEAR PDE RUNS
@@ -644,7 +717,7 @@ r_std = solve_single_elm(0.50e6, 2.0e-6, kappa_r=0.006, n_fuzz=25, dt_peak=0.50e
 r_ref = solve_single_elm(0.50e6, 2.0e-6, kappa_r=0.006, n_fuzz=50, dt_peak=0.25e-6, collapse_melt_k=False)
 dT_conv = abs(r_std['T_max_surf'] - r_ref['T_max_surf']) / r_ref['T_max_surf'] * 100.0
 dev_conv = abs(r_std['m_evap_fuzz_mg_m2'] - r_ref['m_evap_fuzz_mg_m2']) / r_ref['m_evap_fuzz_mg_m2'] * 100.0
-print(f"  Exact PDE h_crit(F=0.50 MJ/m^2, kr=0.006) = {h_crit_050*1e6:.4f} um")
+print(f"  Nonlinear PDE h_crit(F=0.50 MJ/m^2, kr=0.006) = {h_crit_050*1e6:.4f} um")
 print(f"  Mesh/dt check (h0=2.0 um, n=25/0.5us vs n=50/0.25us): dT={dT_conv:.3f}%, devap={dev_conv:.3f}%")
 assert dT_conv < 0.5 and dev_conv < 1.5
 assert r_std['m_evap_fuzz_mg_m2'] <= r_std['m_init_fuzz_mg_m2'] and r_std['m_evap_bulk_mg_m2'] == 0.0
@@ -666,10 +739,9 @@ for h_um in [0.5, 1.0, 2.0, 3.0]:
 print("  [PASS] Strict mass conservation & universal self-trimming law verified across both molten-k brackets.")
 
 # =============================================================================
-# VERIFICATION BLOCK 5: ARCING THRESHOLDS & PHASE-DIAGRAM CROSSOVER (PILLAR 3)
+# VERIFICATION BLOCK 5: ARCING THRESHOLDS & J_arc,crit WITH UNCERTAINTIES
 # =============================================================================
-print("\n=== BLOCK 5: CHILD-LAW SHEATH FIELD (Hwangbo 2019 Eq. 2) & ARC/DROPLET CROSSOVER ===")
-# Benchmark Hwangbo 2019 Fig. 8(a): ne=4e18, Te=6 eV, Vsh=100 V -> 2.24 MV/m
+print("\n=== BLOCK 5: CHILD-LAW SHEATH FIELD (Hwangbo 2019 Eq. 2) & J_arc,crit UNCERTAINTIES ===")
 E_hw_bench = sheath_E_field(4e18, 6.0, 100.0) / 1e6
 assert abs(E_hw_bench - 2.24) < 0.02
 sheath_cases = [
@@ -685,123 +757,295 @@ for lbl, ne, Te, Vsh in sheath_cases:
     E_mv = sheath_E_field(ne, Te, Vsh) / 1e6
     sust = (E_mv >= 2.0) and (Vsh >= 45.0)
     print(f"  {lbl:46s}: E_sh={E_mv:6.2f} MV/m, V_sh={Vsh:5.1f} V -> arc_sustained={sust}")
-assert sheath_E_field(1e21, 5.0, 15.0) / 1e6 > 20.0  # E_sh > 2 MV/m, yet V_sh=15 V < 45 V blocks arcing!
+assert sheath_E_field(1e21, 5.0, 15.0) / 1e6 > 20.0
 
-# Critical arc charge flux J_arc_crit [A/m^2] at h0=2 um (gamma_arc = 1.1 mg/C, Kajita 2019)
-Y_He100_f, Y_He100_fz = 1.1e-3, 6.3e-4
-Y_D500_f, Y_D500_fz = eckstein_yield(45, *BROETZNER_ECKSTEIN[500]['D']), BROETZNER_POR_01[('D', 500)][idx45]
-Y_Ar500_f, Y_Ar500_fz = eckstein_yield(45, *BROETZNER_ECKSTEIN[500]['Ar']), BROETZNER_POR_01[('Ar', 500)][idx45]
-save_iter_He_gross = 5e22 * (Y_He100_f - Y_He100_fz) * m_W_atom * 1e6   # 7.174 mg/(m^2 s)
-save_DAr_gross = (1e23*(Y_D500_f - Y_D500_fz) + 5e20*(Y_Ar500_f - Y_Ar500_fz)) * m_W_atom * 1e6  # 108.6 mg/(m^2 s)
-J_arc_iter_90 = (0.10 * save_iter_He_gross) / 1.10
-J_arc_iter_98 = (0.02 * save_iter_He_gross) / 1.10
-print(f"  ITER He (100 eV, G_He=5e22): J_arc_crit(2um, 1.1 mg/C) = {J_arc_iter_90:.3f} A/m^2 (Rp=0.90), {J_arc_iter_98:.3f} A/m^2 (Rp=0.98)")
-assert abs(J_arc_iter_90 - 0.652) < 0.01 and abs(J_arc_iter_98 - 0.130) < 0.01
-print("  [PASS] Hwangbo Eq. (2) benchmark & arcing crossover verified.")
+# 5a. 100 eV He (Ming Table 1) -> carry full statistical uncertainty into J_arc,crit (UNRESOLVED!)
+Gamma_He = 5.0e22
+gamma_arc_2um = 1.10  # mg/C (Kajita 2019 Sec. III.C, h=2 um)
+m100 = ming_mc[100]
+print("  -- Regime II J_arc,crit (h0=2 um, gamma_arc=1.1 mg/C): 100 eV He (Ming Table 1, UNRESOLVED) --")
+for Rp in [0.90, 0.98]:
+    fac = (1.0 - Rp) * Gamma_He * m_W_atom * 1e6 / gamma_arc_2um
+    J_pt = fac * m100['dY']
+    J_sd = fac * m100['sd_dY']
+    J_tn_raw = fac * m100['dY_tn']
+    J_tn_pos = np.maximum(0.0, J_tn_raw)
+    J_gm_raw = fac * m100['dY_gm']
+    J_gm_pos = np.maximum(0.0, J_gm_raw)
+    print(f"  ITER 100 eV He (Rp={Rp:.2f}): analytic signed J_arc,crit = {J_pt:.3f} +/- {J_sd:.3f} A/m^2 (z={J_pt/J_sd:.2f}sig, consistent with 0)")
+    print(f"    TruncNorm MC (>=0): med={np.median(J_tn_pos):.3f}, 68%=[{np.percentile(J_tn_pos,16):.3f}, {np.percentile(J_tn_pos,84):.3f}], "
+          f"95%UB={np.percentile(J_tn_pos,95):.3f} A/m^2, P(J<=0)={np.mean(J_tn_raw<=0)*100:.1f}%")
+    print(f"    Gamma(mv) MC (>=0): med={np.median(J_gm_pos):.3f}, 68%=[{np.percentile(J_gm_pos,16):.3f}, {np.percentile(J_gm_pos,84):.3f}], "
+          f"95%UB={np.percentile(J_gm_pos,95):.3f} A/m^2, P(J<=0)={np.mean(J_gm_raw<=0)*100:.1f}%")
+    assert J_pt - J_sd < 0.0 and np.percentile(J_tn_pos, 16) == 0.0
+
+# 5b. Statistically resolved Broetzner (2026) SDTrimSP-3D benchmarks at alpha=45 deg, p=0.90
+Y_D500_f = eckstein_yield(45, *BROETZNER_ECKSTEIN[500]['D'])
+Y_D500_fz, s_D500_fz = BROETZNER_POR_01[('D', 500)][idx45], BROETZNER_POR_01_STD[('D', 500)][idx45]
+Y_Ar500_f = eckstein_yield(45, *BROETZNER_ECKSTEIN[500]['Ar'])
+Y_Ar500_fz, s_Ar500_fz = BROETZNER_POR_01[('Ar', 500)][idx45], BROETZNER_POR_01_STD[('Ar', 500)][idx45]
+save_DAr_gross = (1e23*(Y_D500_f - Y_D500_fz) + 5e20*(Y_Ar500_f - Y_Ar500_fz)) * m_W_atom * 1e6
+print("  -- Statistically resolved Broetzner (2026) SDTrimSP-3D benchmarks (alpha=45 deg, p=0.90) --")
+for lbl, gD, gAr in [("Pure D 500 eV (Gamma_D=1e23)", 1e23, 0.0),
+                     ("D+0.5%Ar 500 eV (1e23 + 5e20)", 1e23, 5e20)]:
+    sv = (gD*(Y_D500_f - Y_D500_fz) + gAr*(Y_Ar500_f - Y_Ar500_fz)) * m_W_atom * 1e6
+    ssv = math.hypot(gD*s_D500_fz, gAr*s_Ar500_fz) * m_W_atom * 1e6
+    for Rp in [0.90, 0.98]:
+        J = (1.0 - Rp) * sv / gamma_arc_2um
+        sJ = (1.0 - Rp) * ssv / gamma_arc_2um
+        print(f"  {lbl:30s} (Rp={Rp:.2f}): J_arc,crit = {J:.3f} +/- {sJ:.3f} A/m^2 ({J/sJ:.1f}sig)")
+        assert J / sJ > 3.5
+print("  [PASS] Hwangbo Eq. (2) benchmark, unresolved 100 eV He J_arc,crit, & resolved Broetzner benchmarks verified.")
 
 # =============================================================================
-# VERIFICATION BLOCK 6: HISTORY A — DIII-D DiMES RECONCILIATION (Rudakov 2016)
+# VERIFICATION BLOCK 6: HISTORY A — SEPARATED DIII-D He RUN (A1) & D VDE (A2)
 # =============================================================================
-print("\n=== BLOCK 6: HISTORY A — DIII-D DiMES RECONCILIATION (Rudakov 2016) ===")
+print("\n=== BLOCK 6: HISTORY A — SEPARATED DIII-D DiMES He RUN (A1) & D VDE DISRUPTION (A2) ===")
 A_btn = math.pi * (3.0e-3)**2
 M_fuzz_btn_ug = A_btn * 1.0e-6 * 0.10 * 19250.0 * 1e9
-dm_strip_d3d = 0.9e-6 * 0.10 * 19250.0 * 1e6  # 1732.5 mg/m^2
-G_sm_d3d = 6.5e19 * m_W_atom * 1e6            # 19.84 mg/(m^2 s)
+dm_strip_d3d = 0.9e-6 * 0.10 * 19250.0 * 1e6  # 1732.5 mg/m^2 (from Rudakov Fig. 4(d) D-VDE FIB depth)
+G_sm_d3d = 6.5e19 * m_W_atom * 1e6            # 19.84 mg/(m^2 s) (Rudakov Sec. 3.1 He run #158456-59)
 G_fz_d3d = 1.4e19 * m_W_atom * 1e6            # 4.27 mg/(m^2 s)
 t_d3d = 11.0
+print(f"  History A1 (Series 3 He ELMing H-mode #158456-59, 11 s; NO measured f_arc in Rudakov 2016):")
+print(f"    6 mm button area={A_btn*1e6:.2f} mm^2, total 1 um fuzz inventory (p=0.90)={M_fuzz_btn_ug:.2f} ug")
 for Rp in [0.0, 0.70, 0.90, 0.95]:
     dG_sp = (1.0 - Rp) * (G_fz_d3d - G_sm_d3d)
     f_crit = abs(dG_sp) * t_d3d / dm_strip_d3d
-    dG_20 = dG_sp + 0.20 * dm_strip_d3d / t_d3d
-    dm_btn_ug = (0.20 * dm_strip_d3d + (1.0 - Rp) * G_fz_d3d * t_d3d) * 1e-6 * A_btn * 1e9
-    print(f"  R_p={Rp:.2f}: dG_sput={dG_sp:+6.2f}, f_arc_crit={f_crit*100:5.2f}%, "
-          f"@20% arc: dG_net={dG_20:+6.2f} mg/(m^2 s), btn_loss={dm_btn_ug:5.2f} ug (<30 ug)")
-    assert dG_20 > 15.0 and dm_btn_ug < 15.0 < 30.0
-# Check VDE disruption (20 MW/m^2 for 4 ms): bulk + fuzz delta T << T_m - T_ss
-dT_vde_est = 2.0 * 20e6 * math.sqrt(4e-3 / math.pi) / e_W_eff + 20e6 * 1e-6 / (0.006 * k_W_eff)
-print(f"  DIII-D VDE (20 MW/m^2, 4 ms) analytical dT_surf = {dT_vde_est:.1f} K (no melting, consistent with SEM!)")
-assert dT_vde_est < 200.0 and abs(M_fuzz_btn_ug - 54.43) < 0.1
-print("  [PASS] DIII-D WI, SEM/FIB arc tracks, VDE survival, and +/-30 ug microbalance fully reconciled.")
+    m_sp_btn = (1.0 - Rp) * G_fz_d3d * t_d3d * 1e-6 * A_btn * 1e9
+    f_max30 = (30.0 - m_sp_btn) / (dm_strip_d3d * 1e-6 * A_btn * 1e9)
+    print(f"    Rp={Rp:.2f}: dG_sput={dG_sp:+6.2f} mg/(m^2 s) | f_arc,crit={f_crit*100:5.2f}% | "
+          f"30 ug blind-spot ceiling f_arc,max={f_max30*100:5.1f}% (sput_loss={m_sp_btn:.2f} ug)")
+    assert 0.004 < f_crit < 0.10 and 0.58 < f_max30 < 0.62
+
+print("    Porosity sensitivity of diagnostic blind spot (Rudakov 2016 did not measure p; baseline p=0.90):")
+for p_chk in [0.85, 0.90, 0.95]:
+    inv_ug = A_btn * 1.0e-6 * (1.0 - p_chk) * 19250.0 * 1e9
+    dm_p = 0.9e-6 * (1.0 - p_chk) * 19250.0 * 1e6
+    fc_lo = 0.05 * (G_sm_d3d - G_fz_d3d) * t_d3d / dm_p * 100.0
+    fc_hi = 1.00 * (G_sm_d3d - G_fz_d3d) * t_d3d / dm_p * 100.0
+    fm_lo = (30.0 - G_fz_d3d * t_d3d * 1e-6 * A_btn * 1e9) / (dm_p * 1e-6 * A_btn * 1e9) * 100.0
+    fm_hi = (30.0 - 0.05 * G_fz_d3d * t_d3d * 1e-6 * A_btn * 1e9) / (dm_p * 1e-6 * A_btn * 1e9) * 100.0
+    print(f"      p={p_chk:.2f}: inventory={inv_ug:5.2f} ug | f_arc,crit=[{fc_lo:4.2f}%, {fc_hi:5.2f}%] | "
+          f"30 ug ceiling f_arc,max=[{min(fm_lo,100.0):5.1f}%, {min(fm_hi,100.0):5.1f}%]"
+          + (" (entire button < 30 ug!)" if inv_ug < 30.0 else ""))
+    assert fc_hi < min(fm_lo, 100.0)
+
+print("    Parametric sensitivity scan over ASSUMED f_arc (NOT measured in Rudakov 2016):")
+for f_arc in [0.0, 0.01, 0.04, 0.10, 0.20, 0.50]:
+    cols = []
+    for Rp in [0.0, 0.70, 0.90, 0.95]:
+        dG_sp = (1.0 - Rp) * (G_fz_d3d - G_sm_d3d)
+        dG_net = dG_sp + f_arc * dm_strip_d3d / t_d3d
+        m_btn = (f_arc * dm_strip_d3d + (1.0 - Rp) * G_fz_d3d * t_d3d) * 1e-6 * A_btn * 1e9
+        cols.append(f"Rp={Rp:.2f}:{dG_net:+6.2f}({m_btn:4.1f}ug)")
+        if f_arc == 0.20:
+            assert dG_net > 15.0 and m_btn < 12.0 < 30.0
+        if f_arc == 0.50:
+            assert m_btn < 30.0
+    print(f"      assumed f_arc={f_arc*100:4.1f}% | " + " | ".join(cols))
+
+print("  History A2 (Separated Series 1 Deuterium VDE disruption #150245-48: 20 MW/m^2, 4 ms, F=0.080 MJ/m^2):")
+for T0 in [300.0, 500.0]:
+    row = []
+    for kr in [0.002, 0.006, 0.010]:
+        r_vde = solve_single_elm(0.080e6, h0=1.0e-6, porosity=0.90, kappa_r=kr,
+                                 q_ss=0.0, T_ss_bulk=T0, pulse_type='rect', tau_elm=4.0e-3,
+                                 include_rad=True, include_evap=False, n_fuzz=20, dt_peak=20e-6, peak_only=True)
+        dT_pde = r_vde['T_max_surf'] - r_vde['T_init_surf']
+        k_b = float(w_k_bulk(np.array([T0 + 50.0]))[0])
+        rcp_b = float(w_rhocp_bulk(np.array([T0 + 50.0]))[0])
+        e_b = math.sqrt(k_b * rcp_b)
+        dT_ana = 2.0 * 20e6 * math.sqrt(4e-3 / math.pi) / e_b + 20e6 * 1e-6 * (1.0 - kr * 0.1) / (kr * k_b)
+        assert abs(dT_pde - dT_ana) / dT_pde < 0.02 and r_vde['T_max_surf'] < 700.0 < T_M
+        row.append(f"kr={kr:.3f}:PDE dT={dT_pde:5.1f}K (Eq7:{dT_ana:5.1f}K, Tmax={r_vde['T_max_surf']:5.1f}K)")
+    print(f"    T_init={T0:5.1f} K: " + " | ".join(row))
+assert abs(M_fuzz_btn_ug - 54.43) < 0.1
+print("  [PASS] Separated History A1 (He parametric blind spot) & A2 (D-VDE nonlinear PDE) verified.")
 
 # =============================================================================
-# VERIFICATION BLOCK 7: HISTORY B — EXACT NON-REGENERATIVE EXHAUSTION THEOREM
+# VERIFICATION BLOCK 7: HISTORY B — NON-REGENERATIVE EXHAUSTION CRITERION
 # =============================================================================
-print("\n=== BLOCK 7: HISTORY B — EXACT NON-REGENERATIVE FINITE-INVENTORY EXHAUSTION THEOREM ===")
+print("\n=== BLOCK 7: HISTORY B — NON-REGENERATIVE FINITE-INVENTORY EXHAUSTION CRITERION ===")
 rho_f = 1900.0
 M_rem_050 = h_crit_050 * rho_f * 1e6
 M_destab_050 = (2.0e-6 - h_crit_050) * rho_f * 1e6
+Y_D1000_f = eckstein_yield(45, *BROETZNER_ECKSTEIN[1000]['D'])
+Y_D1000_fz, s_D1000_fz = BROETZNER_POR_01[('D', 1000)][idx45], BROETZNER_POR_01_STD[('D', 1000)][idx45]
 exh_cases = [
-    ("Pure D 500 eV @45d", Y_D500_fz / Y_D500_f),
-    ("Pure D 1000 eV @45d", BROETZNER_POR_01[('D', 1000)][idx45] / eckstein_yield(45, *BROETZNER_ECKSTEIN[1000]['D'])),
-    ("D+0.5%Ar 500 eV @45d", (1e23*Y_D500_fz + 5e20*Y_Ar500_fz) / (1e23*Y_D500_f + 5e20*Y_Ar500_f)),
-    ("Pure Ar 500 eV @45d", Y_Ar500_fz / Y_Ar500_f),
+    ("Pure D 500 eV @45d", Y_D500_fz / Y_D500_f, s_D500_fz / Y_D500_f),
+    ("Pure D 1000 eV @45d", Y_D1000_fz / Y_D1000_f, s_D1000_fz / Y_D1000_f),
+    ("D+0.5%Ar 500 eV @45d",
+     (1e23*Y_D500_fz + 5e20*Y_Ar500_fz) / (1e23*Y_D500_f + 5e20*Y_Ar500_f),
+     math.hypot(1e23*s_D500_fz, 5e20*s_Ar500_fz) / (1e23*Y_D500_f + 5e20*Y_Ar500_f)),
+    ("Pure Ar 500 eV @45d", Y_Ar500_fz / Y_Ar500_f, s_Ar500_fz / Y_Ar500_f),
 ]
-for lbl, S in exh_cases:
-    f_crit_inf = (1.0 - S) / (S * (2.0e-6 / h_crit_050 - 1.0))
+h_ratio_m1 = 2.0e-6 / h_crit_050 - 1.0
+for lbl, S, sS in exh_cases:
+    f_crit_inf = (1.0 - S) / (S * h_ratio_m1)
+    # df_crit/dS = -1 / (S^2 * h_ratio_m1)
+    sf_crit_inf = sS / (S * S * h_ratio_m1)
     dM_save_max = M_rem_050 * (1.0 / S - 1.0)
-    print(f"  {lbl:22s}: S={S:.3f} | max_saving={dM_save_max:7.1f} mg/m^2 | f_loss_crit(t->inf)={f_crit_inf:.3f}")
-# Verify beaded-tip evap fraction at h0=2.0 um exceeds D+0.5%Ar f_loss_crit(inf) = 0.645!
+    print(f"  {lbl:22s}: S={S:.3f}+/-{sS:.3f} | max_saving={dM_save_max:7.1f} mg/m^2 | "
+          f"f_loss,crit(inf)={f_crit_inf:.3f}+/-{sf_crit_inf:.3f}")
 f_evap_2um_beaded = ablation_summary[2.0][0]['m_evap_fuzz_mg_m2'] / M_destab_050
-S_DAr = (1e23*Y_D500_fz + 5e20*Y_Ar500_fz) / (1e23*Y_D500_f + 5e20*Y_Ar500_f)
-f_crit_DAr = (1.0 - S_DAr) / (S_DAr * (2.0e-6 / h_crit_050 - 1.0))
+S_DAr = exh_cases[2][1]
+f_crit_DAr = (1.0 - S_DAr) / (S_DAr * h_ratio_m1)
 t_exh_DAr_90 = M_rem_050 / (0.10 * (1e23*Y_D500_fz + 5e20*Y_Ar500_fz) * m_W_atom * 1e6)
 t_star_evap_90 = ablation_summary[2.0][0]['m_evap_fuzz_mg_m2'] / (0.10 * save_DAr_gross)
 print(f"  D+0.5%Ar @Rp=0.90: t_exhaust={t_exh_DAr_90:.1f} s < t*(beaded evap)={t_star_evap_90:.1f} s "
-      f"(f_evap={f_evap_2um_beaded:.3f} > f_crit_inf={f_crit_DAr:.3f} -> NEVER breaks even!)")
+      f"(f_evap={f_evap_2um_beaded:.3f} > f_crit_inf={f_crit_DAr:.3f} -> permanently net destructive)")
 assert f_evap_2um_beaded > f_crit_DAr and t_star_evap_90 > t_exh_DAr_90
-print("  [PASS] Exact parameter-free finite-inventory exhaustion theorem verified.")
+print("  [PASS] Parameter-free non-regenerative finite-inventory exhaustion criterion verified.")
 
 # =============================================================================
-# VERIFICATION BLOCK 8: HISTORY C — REGENERATIVE 400 s ITER RATCHET DYNAMICS
+# VERIFICATION BLOCK 8: HISTORY C — 400 s ITER RATCHETING WITH FULL UNCERTAINTIES
 # =============================================================================
-print("\n=== BLOCK 8: HISTORY C — REGENERATIVE 400 s ITER He+D RATCHETING DYNAMICS ===")
+print("\n=== BLOCK 8: HISTORY C — REGENERATIVE 400 s ITER BURN (C1 UNRESOLVED He, C2 Y=0, C3 RESOLVED D) ===")
 iter_freqs = [1.0, 5.0, 10.0, 20.0, 50.0]
 hc_iter = {}
+hc_iter_1400 = {}
 for f_e in iter_freqs:
     Fp = paschalidis_iter_F_perp(f_e, worst=False)
     hc_iter[f_e] = {kr: find_h_crit(Fp, kappa_r=kr, T_ss=1200.0, q_ss=10e6, pulse_type='eich')
                     for kr in [0.002, 0.006, 0.010]}
+    hc_iter_1400[f_e] = find_h_crit(Fp, kappa_r=0.006, T_ss=1400.0, q_ss=10e6, pulse_type='eich')
     print(f"  ITER Eich f={f_e:4.1f} Hz (F={Fp/1e6:.3f} MJ/m^2): "
-          f"h_crit = {hc_iter[f_e][0.002]*1e6:.3f} (kr=0.002), "
-          f"{hc_iter[f_e][0.006]*1e6:.3f} (kr=0.006), {hc_iter[f_e][0.010]*1e6:.3f} um (kr=0.010)")
+          f"h_crit@1200K = {hc_iter[f_e][0.002]*1e6:.3f} (kr=0.002), "
+          f"{hc_iter[f_e][0.006]*1e6:.3f} (kr=0.006), {hc_iter[f_e][0.010]*1e6:.3f} um (kr=0.010) | "
+          f"h_crit@1400K (kr=0.006) = {hc_iter_1400[f_e]*1e6:.3f} um")
+for f_e in [5.0, 10.0, 20.0, 50.0]:
+    assert 0.0 < hc_iter_1400[f_e] < hc_iter[f_e][0.006]
 
-Gamma_He = 5.0e22
-C_low, C_nom = 1.026e-38, 3.20e-38
+C_low, C_nom = 1.026e-38, 3.20e-38  # Rudakov 2016; Kajita 2022 Fig. 6 (within Petty 2015 [1.80, 3.90]e-38)
 v_ann_1400 = 500e-9 / 1800.0
+T_burn = 400.0
+h0_iter = 1.0e-6
 
+def integrate_history_c_vec(C_val, va, hc, f_e, vs_arr):
+    dt_e = 1.0 / f_e
+    n_steps = int(round(T_burn * f_e))
+    h = np.full_like(vs_arr, h0_iter, dtype=float)
+    h_trim = np.zeros_like(vs_arr, dtype=float)
+    for _ in range(n_steps):
+        hm = h + 0.5 * dt_e * (C_val * Gamma_He / (2.0 * np.maximum(h, 50e-9)) - vs_arr - va)
+        h = np.maximum(0.0, h + dt_e * (C_val * Gamma_He / (2.0 * np.maximum(hm, 50e-9)) - vs_arr - va))
+        over = h > hc
+        if np.any(over):
+            h_trim[over] += (h[over] - hc)
+            h[over] = hc
+    return h_trim * rho_f * 1e6  # mg/m^2
+
+# C1 & C2: 100 eV pure He (Ming Table 1 full MC propagation vs classical sub-threshold Y=0 limit)
+N_HC = 20_000
+yf_hc = m100['yf_tn'][:N_HC]
+yfz_hc = m100['yfz_tn'][:N_HC]
+yf_hc_gm = m100['yf_gm'][:N_HC]
+yfz_hc_gm = m100['yfz_gm'][:N_HC]
+Y_He100_f, Y_He100_fz = MING_TABLE1[100]['flat'][0], MING_TABLE1[100]['fuzz'][0]
+s_He100_fz = MING_TABLE1[100]['fuzz'][1]
+
+print("\n  -- History C1 (100 eV He, Ming Table 1 MC, sputtering credit UNRESOLVED) & C2 (Y=0 sub-threshold; self-consistent h_crit(T_ss)) --")
+M_ref_check = {}
 for Rp in [0.90, 0.98]:
-    Gs = (1.0 - Rp) * (Gamma_He * Y_He100_f * m_W_atom * 1e6)
-    Gf = (1.0 - Rp) * (Gamma_He * Y_He100_fz * m_W_atom * 1e6)
-    vs = (Gf * 1e-6) / rho_f
-    print(f"  -- Rp={Rp:.2f} (smooth={Gs:.3f}, fuzz={Gf:.3f}, save={Gs-Gf:.3f} mg/(m^2 s), v_sput={vs*1e9:.3f} nm/s) --")
-    for T_lbl, va in [("1200K", 0.0), ("1400K", v_ann_1400)]:
+    Gs_pt = (1.0 - Rp) * Gamma_He * Y_He100_f * m_W_atom * 1e6
+    Gf_pt = (1.0 - Rp) * Gamma_He * Y_He100_fz * m_W_atom * 1e6
+    vs_pt = (Gf_pt * 1e-6) / rho_f
+    vs_sd = vs_pt * (s_He100_fz / Y_He100_fz)
+    sv_pt = Gs_pt - Gf_pt
+    sv_sd = (1.0 - Rp) * Gamma_He * m100['sd_dY'] * m_W_atom * 1e6
+    vs_mc = (1.0 - Rp) * Gamma_He * yfz_hc * m_W_atom / rho_f
+    sv_mc = (1.0 - Rp) * Gamma_He * (yf_hc - yfz_hc) * m_W_atom * 1e6
+    print(f"  Rp={Rp:.2f}: save={sv_pt:.3f}+/-{sv_sd:.3f} mg/(m^2 s) (UNRESOLVED, 0.92sig), "
+          f"v_sput={vs_pt*1e9:.3f}+/-{vs_sd*1e9:.3f} nm/s")
+    for T_lbl, va, hc_map in [("1200K", 0.0, {f: hc_iter[f][0.006] for f in iter_freqs}),
+                              ("1400K", v_ann_1400, hc_iter_1400)]:
         for C_lbl, C_val in [("C_low", C_low), ("C_nom", C_nom)]:
-            heq = C_val * Gamma_He / (2.0 * (vs + va))
-            out_parts = []
+            heq_pt = C_val * Gamma_He / (2.0 * (vs_pt + va))
+            heq_mc = C_val * Gamma_He / (2.0 * np.maximum(vs_mc + va, 1e-15))
+            parts = []
             for f_e in [5.0, 10.0, 20.0, 50.0]:
-                hc = hc_iter[f_e][0.006]
-                dt_e = 1.0 / f_e
-                h = 1.0e-6
-                h_trim = 0.0
-                for _ in range(int(400.0 * f_e)):
-                    hm = h + 0.5 * dt_e * (C_val * Gamma_He / (2.0 * max(h, 50e-9)) - vs - va)
-                    h = max(0.0, h + dt_e * (C_val * Gamma_He / (2.0 * max(hm, 50e-9)) - vs - va))
-                    if h > hc:
-                        h_trim += (h - hc)
-                        h = hc
-                M_trim = h_trim * rho_f * 1e6
-                M_init = max(0.0, 1.0e-6 - hc) * rho_f * 1e6
-                M_rat = max(0.0, M_trim - M_init)
-                v_rat_ana = max(0.0, C_val * Gamma_He / (2.0 * hc) - vs - va)
-                fl_crit = (Gs - Gf) * 400.0 / M_trim if M_trim > 0 else float('inf')
-                # Verify discrete ratchet mass matches analytical v_ratchet*400s when h starts >= hc!
-                if 1.0e-6 >= hc and v_rat_ana > 0:
-                    M_rat_ana = v_rat_ana * 400.0 * rho_f * 1e6
-                    assert abs(M_rat - M_rat_ana) / M_rat_ana < 0.02, f"Ratchet mismatch: {M_rat} vs {M_rat_ana}"
-                # Verify Ratchet Shutoff Criterion: if heq <= hc and h0 <= hc, zero trimming occurs!
-                if heq <= hc and 1.0e-6 <= hc:
-                    assert M_trim == 0.0
-                out_parts.append(f"{int(f_e)}Hz:M={M_trim:.0f}(r={M_rat:.0f},fc={fl_crit:.3f})" if M_trim > 0 else f"{int(f_e)}Hz:M=0")
-            print(f"    {T_lbl} {C_lbl} (heq={heq*1e6:.2f}um): " + " | ".join(out_parts))
+                hc = hc_map[f_e]
+                M_pt = float(integrate_history_c_vec(C_val, va, hc, f_e, np.array([vs_pt]))[0])
+                M_y0 = float(integrate_history_c_vec(C_val, va, hc, f_e, np.array([0.0]))[0])
+                M_mc = integrate_history_c_vec(C_val, va, hc, f_e, vs_mc)
+                M_ref_check[(Rp, T_lbl, C_lbl, f_e)] = M_pt
+                M_init = max(0.0, h0_iter - hc) * rho_f * 1e6
+                M_rat_pt = max(0.0, M_pt - M_init)
+                v_rat_ana = max(0.0, C_val * Gamma_He / (2.0 * hc) - vs_pt - va)
+                if h0_iter >= hc and v_rat_ana > 0:
+                    M_rat_ana = v_rat_ana * T_burn * rho_f * 1e6
+                    assert abs(M_rat_pt - M_rat_ana) / M_rat_ana < 0.02
+                if f_e == 50.0:
+                    # Assert 50 Hz thermal shutoff across 100% of MC samples AND Y=0 sub-threshold limit at both 1200 K & 1400 K!
+                    assert M_pt == 0.0 and M_y0 == 0.0 and float(np.max(M_mc)) == 0.0
+                    parts.append("50Hz:M=0(100%MC,Y=0:0)")
+                elif np.all(M_mc > 0):
+                    fc_raw = (sv_mc * T_burn) / M_mc
+                    fc_pos = np.maximum(0.0, fc_raw)
+                    fc_pt = (sv_pt * T_burn) / M_pt
+                    assert np.percentile(fc_pos, 16) == 0.0  # Unresolved above zero!
+                    parts.append(f"{int(f_e)}Hz:M={M_pt:.0f}[{np.percentile(M_mc,16):.0f}-{np.percentile(M_mc,84):.0f},Y0={M_y0:.0f}]"
+                                 f"(fc={fc_pt:.3f};68%[0,{np.percentile(fc_pos,84):.3f}],95%UB={np.percentile(fc_pos,95):.3f})")
+                else:
+                    p_tr = float(np.mean(M_mc > 0) * 100.0)
+                    parts.append(f"{int(f_e)}Hz:M={M_pt:.0f}[{np.percentile(M_mc,16):.0f}-{np.percentile(M_mc,84):.0f},Y0={M_y0:.0f},P>0={p_tr:.0f}%]")
+            print(f"    {T_lbl} {C_lbl} (heq={heq_pt*1e6:.2f}[{np.percentile(heq_mc,16)*1e6:.2f}-{np.percentile(heq_mc,84)*1e6:.2f}]um): "
+                  + " | ".join(parts))
+
+# Verify that at C_nom (5-20 Hz), reduced thermal margin at 1400 K outweighs 1400 K annealing
+for Rp in [0.90, 0.98]:
+    for f_e in [5.0, 10.0, 20.0]:
+        assert M_ref_check[(Rp, "1400K", "C_nom", f_e)] > M_ref_check[(Rp, "1200K", "C_nom", f_e)]
+
+# Multi-pulse 50 Hz crossover duration in Y_He=0 limit (C_nom) at 1200 K & 1400 K
+for T_lbl, va, hc50 in [("1200K", 0.0, hc_iter[50.0][0.006]), ("1400K", v_ann_1400, hc_iter_1400[50.0])]:
+    h_t, t_cr, dt_cr = h0_iter, 0.0, 0.1
+    while h_t < hc50 and t_cr < 50000.0:
+        hm = h_t + 0.5 * dt_cr * (C_nom * Gamma_He / (2.0 * h_t) - va)
+        h_t = h_t + dt_cr * (C_nom * Gamma_He / (2.0 * hm) - va)
+        t_cr += dt_cr
+    print(f"  50 Hz multi-pulse Y=0 crossover (C_nom, {T_lbl}, h_crit={hc50*1e6:.3f} um): t_cross = {t_cr:.0f} s (> 4x 400 s burn)")
+    assert t_cr > 1600.0
+
+# Gamma distribution cross-check on baseline 5 Hz 1200 K C_nom
+for Rp in [0.90, 0.98]:
+    vs_gm = (1.0 - Rp) * Gamma_He * yfz_hc_gm * m_W_atom / rho_f
+    sv_gm = (1.0 - Rp) * Gamma_He * (yf_hc_gm - yfz_hc_gm) * m_W_atom * 1e6
+    M_gm = integrate_history_c_vec(C_nom, 0.0, hc_iter[5.0][0.006], 5.0, vs_gm)
+    fc_gm_raw = (sv_gm * T_burn) / M_gm
+    fc_gm_pos = np.maximum(0.0, fc_gm_raw)
+    print(f"  Gamma(mv) cross-check 5Hz 1200K C_nom (Rp={Rp:.2f}): M=[{np.percentile(M_gm,16):.0f}-{np.percentile(M_gm,84):.0f}], "
+          f"fc 68%=[{np.percentile(fc_gm_pos,16):.3f},{np.percentile(fc_gm_pos,84):.3f}], 95%UB={np.percentile(fc_gm_pos,95):.3f}, "
+          f"P(fc<=0)={np.mean(fc_gm_raw<=0)*100:.1f}%")
+    assert np.percentile(fc_gm_pos, 16) == 0.0
+
+# C3: Statistically resolved companion sputtering case (Broetzner 2026: 500 eV D @45 deg, Gamma_D=1e23 + 5% He regrowth)
+print("\n  -- History C3 (Statistically resolved companion: Broetzner 2026 D 500 eV @45d, Gamma_D=1e23 + He regrowth) --")
+yfz_D_mc = sample_truncnorm_pos(Y_D500_fz, s_D500_fz, low=0.0, size=N_HC)
+for Rp in [0.90, 0.98]:
+    Gs_D = (1.0 - Rp) * 1e23 * Y_D500_f * m_W_atom * 1e6
+    Gf_D = (1.0 - Rp) * 1e23 * Y_D500_fz * m_W_atom * 1e6
+    sv_D_mc = (1.0 - Rp) * 1e23 * (Y_D500_f - yfz_D_mc) * m_W_atom * 1e6
+    vs_D_mc = (1.0 - Rp) * 1e23 * yfz_D_mc * m_W_atom / rho_f
+    vs_D_pt = (Gf_D * 1e-6) / rho_f
+    heq_D = C_nom * Gamma_He / (2.0 * vs_D_pt)
+    parts = []
+    for f_e in [5.0, 10.0, 20.0, 50.0]:
+        hc = hc_iter[f_e][0.006]
+        M_pt = float(integrate_history_c_vec(C_nom, 0.0, hc, f_e, np.array([vs_D_pt]))[0])
+        M_mc = integrate_history_c_vec(C_nom, 0.0, hc, f_e, vs_D_mc)
+        if f_e == 50.0:
+            assert M_pt == 0.0 and float(np.max(M_mc)) == 0.0
+            parts.append("50Hz:M=0")
+        elif M_pt > 0 and np.all(M_mc > 0):
+            fc_mc = (sv_D_mc * T_burn) / M_mc
+            fc_pt = ((Gs_D - Gf_D) * T_burn) / M_pt
+            assert np.percentile(fc_mc, 2.5) > 0.0  # Strictly positive at >95% confidence!
+            parts.append(f"{int(f_e)}Hz:M={M_pt:.0f}[{np.percentile(M_mc,16):.0f}-{np.percentile(M_mc,84):.0f}]"
+                         f"(fc={fc_pt:.3f}[68%:{np.percentile(fc_mc,16):.3f}-{np.percentile(fc_mc,84):.3f}])")
+        else:
+            parts.append(f"{int(f_e)}Hz:M={M_pt:.0f}[{np.percentile(M_mc,16):.0f}-{np.percentile(M_mc,84):.0f}]")
+    print(f"  1200K C_nom Rp={Rp:.2f} (save={Gs_D-Gf_D:.3f} mg/m^2/s, heq={heq_D*1e6:.2f}um): " + " | ".join(parts))
 
 print(f"\nALL 8 VERIFICATION BLOCKS PASSED in {time.time() - T_START:.2f} s.")

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Self-contained verification script for PC-008309:
+Self-contained verification script for PC-008309 (Revision of issue #15167):
 "Retention of High Thermal Conductivity in Irradiated theta-TaN"
 
 Dependencies: Python 3 stdlib, numpy, scipy ONLY (no external files, no network).
@@ -14,30 +14,45 @@ Embedded DFT input provenance:
   In addition, G4_B64 stores the 200,000-sample Monte Carlo 4-phonon scattering
   rates evaluated on the 16^3 mesh from the embedded FC4 (verified live inside
   this script on representative acoustic modes directly from FC4_B64, and
-  previously verified against an independent 600,000-sample seed to <0.1%).
+  verified against an independent 600,000-sample seed to <0.1%).
 
 This script recomputes from scratch:
-  1. Exact harmonic phonon dispersion, eigenvectors, group velocities, and D_6h
-     irreducible Brillouin zone (270 irreps on 16^3, plus dense 24^3 Green's mesh).
-  2. Exact Tamura natural isotope scattering rates.
-  3. Exact 3-phonon scattering rates and full sparse irreducible iterative BTE
+  1. Harmonic phonon dispersion, eigenvectors, group velocities, DFT harmonic
+     heat capacity C_V(T), and D_6h irreducible Brillouin zone (270 irreps on
+     16^3, plus dense 24^3 Green's-function mesh).
+  2. Tamura natural isotope scattering rates.
+  3. 3-phonon scattering rates and full sparse irreducible iterative BTE
      collision operators K_xy(T), K_z(T) directly from embedded FC3 (150-3363 K).
-  4. Live Monte Carlo 4-phonon spot-check directly from embedded FC4 against G4_B64.
-  5. Exact non-perturbative Green's-function T-matrix scattering rates from embedded
-     FC2 for unrelaxed monovacancies (V_N, V_Ta), antisites (Ta_N, N_Ta), and
-     transmutants (182W_Ta, 11B_N), including Born-limit unit test, r_cut & M'_0
-     decoupling invariance checks, and comparison against naive Born/RK failure.
+  4. Live Monte Carlo 4-phonon spot-check directly from embedded FC4 vs G4_B64.
+  5. Non-perturbative Green's-function T-matrix scattering rates from embedded
+     FC2 for:
+     (a) unrelaxed monovacancies (V_N, V_Ta) with Born-limit & decoupling checks,
+     (b) antisites (Ta_N, N_Ta) and transmutants (182W_Ta, 11B_N),
+     (c) BOC interstitials (N_i, Ta_i) at (1/3, 2/3, 1/2) via an augmented
+         (3N_s+3)x(3N_s+3) Feshbach/Schur-complement T-matrix parameterized over
+         cage stiffness alpha_I in [1.0, 2.0], verifying the acoustic sum rule,
+         low-omega inertial mass loading, optical theorem, and Ta_i acoustic
+         quasilocalized resonance (contrasted with Born Klemens-Gurunathan).
   6. Benchmarks against Kundu et al. (PRL 2024), Li et al. (Science 2026), and
      out-of-sample temperature curve of Liu et al. (Natl. Sci. Rev. 2026).
-  7. Critical defect concentration thresholds c_crit^50%(T), anisotropy inversion
-     kappa_a/kappa_c, dislocation-loop vs spherical-void clustering bounds,
-     sublattice displacement asymmetry, and electronic Matthiessen+WF floor.
-  8. Coupled Brailsford-Bullough chemical rate-theory kinetics for ITER (0.7 dpa)
-     and DEMO (14 dpa) across documented refractory WC/TM-nitride barrier envelopes,
-     for BOTH matched Specimen A (ideal single crystal) and Specimen B (as-grown
-     7 um HPHT crystal), plus the thermal recovery law T_rec(E_m^v).
-  9. Exact PRX Energy 3, 043002 (2024) Table IV check and irradiated nonlinear
-     divertor armor-thickness limits d^SS and d^ELMs (ITER & DEMO).
+  7. Critical defect concentration thresholds c_50(T) comparing strictly labeled
+     vacancy-only upper bounds (Schottky pairs) against dispersed Frenkel pairs
+     (V + BOC I), vacancies + mass-conserving interstitial dislocation loops
+     (f_L = c_v, R_L = 2-5 nm), and antisite sensitivity, plus anisotropy flip.
+  8. Extended-defect microstructure comparison at 415 K (with corrected
+     stoichiometric prismatic loop volume fraction f_L = c_v and finite-loop
+     dipole cutoff check).
+  9. Coupled Brailsford-Bullough rate-theory kinetics for ITER (0.7 dpa) and
+     DEMO (14 dpa), thermal recovery crossover T_rec(E_m^v) for both vacancy-only
+     and defect-inclusive thresholds, and dynamic loop-sink self-consistency
+     check for k_s^2(c_v) = k_{s,0}^2 + 2 c_v / (R_L b).
+ 10. Matched-reference irradiated retention tables (Specimens A, A-expt, B)
+     contrasting vacancy-only upper bounds with defect-inclusive (Vac + SIA
+     loops and dispersed Frenkel-pair) estimates.
+ 11. Complete PRX Energy 3, 043002 (2024) divertor armor-thickness (d^SS,
+     d^ELMs) pass/fail audit against the 6.0 mm tungsten minimum design criterion
+     across all kinetic sets, defect models, specimens, axes, cooling regimes,
+     and heat-capacity models (PRX Table IV, DFT harmonic C_V(T), Dulong-Petit).
 """
 import os
 # Prevent BLAS thread oversubscription in parallel workers / small matrix solves
@@ -58,7 +73,7 @@ from scipy.integrate import solve_ivp
 _TRAPZ = getattr(np, "trapezoid", getattr(np, "trapz", None))
 
 # ==============================================================================
-# EMBEDDED FIRST-PRINCIPLES DATA (Zenodo DOI: 10.5281/zenodo.10564835, 0 GPa)
+# EMBEDDED PUBLISHED DFT DATA (Zenodo DOI: 10.5281/zenodo.10564835, 0 GPa)
 # ==============================================================================
 NB3 = 1478
 NB4 = 330
@@ -2354,6 +2369,8 @@ A_TO_M = 1e-10
 HBAR = 1.054571817e-34
 KB = 1.380649e-23
 KB_EV = 8.617333262e-5
+N_AVO = 6.02214076e23
+R_GAS = KB * N_AVO
 L0_WF = 2.443e-8  # Sommerfeld Lorenz number [W Ohm K^-2]
 FREQ_CONV = EV_TO_J / (A_TO_M**2 * AMU_TO_KG) * 1e-24  # (rad/ps)^2 / (eV/(A^2 amu))
 C3_PREF = (HBAR * np.pi / 4.0) * (EV_TO_J**2 / (A_TO_M**6 * AMU_TO_KG**3)) * 1e-60
@@ -2372,6 +2389,7 @@ OMEGA_AT = V_UC_M3 / 2.0
 POS_FRAC = np.array([[0.0, 0.0, 0.0], [2.0/3.0, 1.0/3.0, 0.5]])
 POS_CART = POS_FRAC @ A_LAT
 MASSES = np.array([180.94788, 14.0067])  # Ta, N [amu]
+MOLAR_MASS = float(np.sum(MASSES)) * 1e-3  # 0.19495458 kg/mol
 N_SC = 125
 
 # Unpack embedded arrays at module level so forked workers share read-only memory
@@ -2470,7 +2488,7 @@ def mode_cv(w_radps, T):
     x = HBAR * (w_radps * 1e12) / (KB * T)
     return np.where(w_radps > 1e-5, KB * (x**2) * np.exp(x) / (np.expm1(np.maximum(x, 1e-12))**2), 0.0)
 
-# Build 16x16x16 q-mesh and exact D_6h irreducible BZ at module scope for forked workers
+# Build 16x16x16 q-mesh and D_6h irreducible BZ at module scope for forked workers
 NG = 16
 NQ = NG**3
 _g16 = np.arange(NG) / NG
@@ -2656,12 +2674,12 @@ def _spotcheck_4ph_ir(ir, T=300.0, n_samp=150000):
 
 def main():
     t0 = time.time()
-    print("=" * 84)
-    print("PC-008309 SELF-CONTAINED VERIFICATION: IRRADIATED theta-TaN THERMAL CONDUCTIVITY")
-    print("=" * 84)
+    print("=" * 92)
+    print("PC-008309 SELF-CONTAINED VERIFICATION (REVISION #15167): IRRADIATED theta-TaN CONDUCTIVITY")
+    print("=" * 92)
 
     # --------------------------------------------------------------------------
-    # SECTION 1: HARMONIC PHONONS, SYMMETRY, ACOUSTIC WEIGHTS & ISOTOPES
+    # SECTION 1: HARMONIC PHONONS, SYMMETRY, HEAT CAPACITY & ISOTOPES
     # --------------------------------------------------------------------------
     assert len(SYM_SQ) == 24, f"Expected 24 D_6h operations, got {len(SYM_SQ)}"
     assert N_IR == 270 and IRRED_WEIGHTS.sum() == NQ
@@ -2680,14 +2698,28 @@ def main():
     w_Ta_ac = np.sum(np.abs(e_ir[:, :3, 0, :])**2, axis=-1)
     w_N_ac  = np.sum(np.abs(e_ir[:, :3, 1, :])**2, axis=-1)
 
-    print(f"\n[1] Harmonic Phonons & Symmetry (16^3 mesh, {N_IR} irreps, 24 D_6h ops):")
+    rho_dft_gcc = MOLAR_MASS / (N_AVO * V_UC_M3) * 1e-3
+    # Liu et al. NSR 2026 XRD lattice parameters: a=2.9337 A, c=2.8832 A
+    V_xrd_m3 = (np.sqrt(3.0)/2.0) * (2.9337e-10**2) * 2.8832e-10
+    rho_xrd_gcc = MOLAR_MASS / (N_AVO * V_xrd_m3) * 1e-3
+    cv_300  = np.sum(mode_cv(W_ALL, 300.0))  / NQ * N_AVO
+    cv_1400 = np.sum(mode_cv(W_ALL, 1400.0)) / NQ * N_AVO
+    cv_1500 = np.sum(mode_cv(W_ALL, 1500.0)) / NQ * N_AVO
+    cv_3363 = np.sum(mode_cv(W_ALL, 3363.0)) / NQ * N_AVO
+    cv_dp   = 6.0 * R_GAS
+
+    print(f"\n[1] Harmonic Phonons, Symmetry & Heat Capacity (16^3 mesh, {N_IR} irreps, 24 D_6h ops):")
     print(f"    Acoustic max = {ac_max_THz:.2f} THz, Optical = [{op_min_THz:.2f}, {op_max_THz:.2f}] THz, a-o gap = {ao_gap_THz:.2f} THz")
     print(f"    4-8 THz acoustic eigenvector weight: Ta median = {np.median(w_Ta_ac[ac_4_8]):.4f} (range [{w_Ta_ac[ac_4_8].min():.4f}, {w_Ta_ac[ac_4_8].max():.4f}]), "
           f"N median = {np.median(w_N_ac[ac_4_8]):.4f} (range [{w_N_ac[ac_4_8].min():.4f}, {w_N_ac[ac_4_8].max():.4f}])")
+    print(f"    Density: rho_DFT={rho_dft_gcc:.2f}, rho_XRD(NSR 2026)={rho_xrd_gcc:.2f}, rho_PRX(Table IV)=13.70 g/cm^3")
+    print(f"    DFT harmonic C_V(T): 300 K={cv_300:.2f}, 1400 K={cv_1400:.2f} ({cv_1400/cv_dp*100:.1f}%), "
+          f"1500 K={cv_1500:.2f} ({cv_1500/cv_dp*100:.1f}%), 3363 K={cv_3363:.2f} ({cv_3363/cv_dp*100:.1f}% of 6R={cv_dp:.2f} J/(mol K))")
     assert 6.2 < ao_gap_THz < 6.6
     assert w_Ta_ac[ac_4_8].min() > 0.94 and np.median(w_Ta_ac[ac_4_8]) > 0.98
+    assert cv_1400 / cv_dp > 0.98
 
-    # Exact Tamura natural isotope scattering (181Ta 99.988%, 180mTa 0.012%; 14N 99.636%, 15N 0.364%)
+    # Tamura natural isotope scattering (181Ta 99.988%, 180mTa 0.012%; 14N 99.636%, 15N 0.364%)
     def calc_g2(fr, ms):
         mb = np.sum(fr * ms)
         return np.sum(fr * (1.0 - ms / mb)**2)
@@ -2728,7 +2760,6 @@ def main():
             _, cp, cm = _worker_3ph(ir)
             coll_plus[ir] = cp; coll_minus[ir] = cm
 
-    # Pack triplets and build sparse irreducible iterative BTE operators Kxy(T), Kz(T)
     m1_l, q2_l, s2_l, q3_l, s3_l, W0_l, sgn_l = [], [], [], [], [], [], []
     for ir in range(N_IR):
         for s1 in range(6):
@@ -2790,8 +2821,7 @@ def main():
             fr = (T - 800.0) / 200.0
             gamma4_ext[ti] = ((1.0 - fr)*(GAMMA4_BASE[ti800_b]/800.**2) + fr*(GAMMA4_BASE[ti1000_b]/1000.**2)) * T**2
 
-    print(f"\n[2] Exact 3-Phonon Iterative BTE Built from Embedded FC3 in {time.time()-t1:.2f}s ({len(tm1)} active triplets)")
-    # Live 4ph spot-check on 6 interior acoustic irreps directly from embedded FC4
+    print(f"\n[2] 3-Phonon Iterative BTE Built from Embedded FC3 in {time.time()-t1:.2f}s ({len(tm1)} active triplets)")
     spot_irs = [25, 60, 100, 140, 185, 225]
     ti300_b = int(np.where(TS_G4 == 300.0)[0][0])
     spot_live, spot_ref = [], []
@@ -2833,15 +2863,15 @@ def main():
             kap = ka; Fxy = 0.7*Fxyn + 0.3*Fxy
         return ka, kc, kar, kcr
 
-    # Benchmark unirradiated theta-TaN vs Kundu PRL 2024 & Li Science 2026
     ti300 = int(np.where(Ts_ext == 300.0)[0][0])
+    ti415 = int(np.where(Ts_ext == 415.0)[0][0])
     ti600 = int(np.where(Ts_ext == 600.0)[0][0])
     ti800 = int(np.where(Ts_ext == 800.0)[0][0])
     ka300_3, kc300_3, _, _ = solve_bte(ti300, gamma_iso + GAMMA_PHEL)
-    ka300, kc300, ka300_r, kc300_r = solve_bte(ti300, gamma4_ext[ti300] + gamma_iso + GAMMA_PHEL)
+    ka300, kc300, _, _ = solve_bte(ti300, gamma4_ext[ti300] + gamma_iso + GAMMA_PHEL)
     ka600, kc600, _, _ = solve_bte(ti600, gamma4_ext[ti600] + gamma_iso + GAMMA_PHEL)
     ka800, kc800, _, _ = solve_bte(ti800, gamma4_ext[ti800] + gamma_iso + GAMMA_PHEL)
-    print(f"\n[3] Unirradiated First-Principles BTE Benchmarks (3ph + 4ph + iso + ph-el):")
+    print(f"\n[3] Unirradiated DFT-IFC BTE Benchmarks (3ph + 4ph + iso + ph-el):")
     print(f"    300 K: k_ph = ({ka300:.1f}, {kc300:.1f}) W/mK [Kundu PRL 2024: (1010, 809) W/mK; 4ph red = {(1-ka300/ka300_3)*100:.1f}% vs 48%]")
     print(f"    300 K + k_el(27,15): k_tot = ({ka300+27:.1f}, {kc300+15:.1f}) W/mK [Kundu: (1037, 824); Science 2026 expt: (1105+/-134, 928+/-111)]")
     print(f"    600 K: k_ph = ({ka600:.1f}, {kc600:.1f}) W/mK [Science 2026 BTE ~(290, 240), expt ~(340, 270)]")
@@ -2850,7 +2880,8 @@ def main():
     assert abs(kc300 - 809.0) / 809.0 < 0.02
 
     # --------------------------------------------------------------------------
-    # SECTION 3: NON-PERTURBATIVE GREEN'S-FUNCTION T-MATRIX (FROM EMBEDDED FC2)
+    # SECTION 3: NON-PERTURBATIVE GREEN'S-FUNCTION T-MATRIX (VACANCIES, ANTISITES,
+    #            TRANSMUTANTS, AND BOC INTERSTITIALS VIA SCHUR COMPLEMENT)
     # --------------------------------------------------------------------------
     t2 = time.time()
     ng_g = 24
@@ -2860,6 +2891,18 @@ def main():
     nq_g = ng_g**3
     w_g, evec_g = diagonalize_phonons(q_cart_g, with_vel=False)
     w2_g = w_g**2
+
+    # Also compute phonon DOS on w_ir grid for Klemens-Gurunathan Born comparison
+    dos_ir = np.zeros((N_IR, 6))
+    for ir in range(N_IR):
+        for s1 in range(6):
+            w1 = w_ir[ir, s1]
+            if w1 < 1e-5: continue
+            dw = w1 - W_ALL
+            sig = np.maximum(0.15 * np.sqrt(np.sum(DV_GRID**2, axis=-1) / 12.0), 5e-3)
+            m = (np.abs(dw) < 3.5*sig) & (W_ALL > 1e-5)
+            if np.any(m):
+                dos_ir[ir, s1] = np.sum(np.exp(-0.5*(dw[m]/sig[m])**2) / (np.sqrt(2*np.pi)*sig[m])) / NQ
 
     def build_vac_cluster(k0, r_cut):
         sites = [(np.zeros(3), k0)]
@@ -2914,6 +2957,15 @@ def main():
     def eval_vac_batch(k0, r_cut, dm_list, eta=0.3):
         sites, VK, frac_tr = build_vac_cluster(k0, r_cut)
         Ns = len(sites); dim = 3*Ns
+        # Central-site and full-cluster ASR diagnostics (P-6m2 is non-centrosymmetric, Phi_0j != Phi_0j^T)
+        c_vec = np.array([1.0, 0.5, -0.7])
+        u_tr = np.concatenate([np.sqrt(MASSES[ks]) * c_vec for _, ks in sites])
+        V_diag = np.zeros_like(VK)
+        for j in range(Ns):
+            V_diag[3*j:3*j+3, 3*j:3*j+3] = VK[3*j:3*j+3, 3*j:3*j+3]
+        vu = VK @ u_tr; vdu = V_diag @ u_tr
+        asr_center = float(np.linalg.norm(vu[:3]) / np.linalg.norm(vdu[:3]))
+        asr_full   = float(np.linalg.norm(vu) / np.linalg.norm(vdu))
         mask_nz = w_ir > 1e-5
         G0_nz = compute_G0_table(sites, w_ir[mask_nz], eta=eta)
         idx_nz = np.argwhere(mask_nz)
@@ -2924,17 +2976,26 @@ def main():
                 kets[ki, 3*a:3*a+3] = em[3*ka:3*ka+3] * np.exp(1j * np.dot(qm, Ra))
         eye = np.eye(dim, dtype=np.complex128)
         out = []
+        opt_err = 0.0
         for dm_r in dm_list:
             rates = np.zeros((N_IR, 6))
             for ki, (ir, s) in enumerate(idx_nz):
                 wm = w_ir[ir, s]
                 V = VK.astype(np.complex128).copy()
                 V[0:3, 0:3] += -(dm_r) * (wm**2) * np.eye(3)
-                T = np.linalg.solve(eye - V @ G0_nz[ki], V)
+                G0 = G0_nz[ki]
                 ket = kets[ki]
-                rates[ir, s] = -(1.0 / wm) * np.imag(np.conj(ket) @ T @ ket)
+                xh = np.linalg.solve(eye - V @ G0, V @ ket)
+                lhs = -float(np.imag(np.conj(ket) @ xh))
+                rates[ir, s] = lhs / wm
+                if dm_r == -1.0 and wm > 0.1:
+                    imG = (G0 - G0.conj().T) / (2.0j)
+                    rhs_opt = -float(np.real(np.conj(xh) @ (imG @ xh)))
+                    if rhs_opt > 1e-18:
+                        opt_err = max(opt_err, abs(lhs - rhs_opt) / rhs_opt)
             out.append(rates)
-        return out, Ns - 1, frac_tr
+        assert opt_err < 1e-8, f"Vacancy optical theorem mismatch: {opt_err}"
+        return out, Ns - 1, frac_tr, asr_center, asr_full, opt_err
 
     def eval_sub_mass(k0, dm_r, eta=0.3):
         sites = [(np.zeros(3), k0)]
@@ -2959,10 +3020,9 @@ def main():
     born_ratio = np.median(r_tiny_T[:, :3][ac_3_7] / r_tiny_B[:, :3][ac_3_7])
     assert abs(born_ratio - 1.0) < 5e-3, f"Born limit check failed: {born_ratio}"
 
-    # Converged vacancy T-matrix (r_cut=4.5 A: 32 neighbors, >97% Tr(Phi_00)) + decoupling check!
-    (gamma_VN, gamma_VN_m1, gamma_VN_inf), nn_N, ftr_N = eval_vac_batch(1, 4.5, [-1.0, 0.0, 1e4], eta=0.3)
-    (gamma_VTa, gamma_VTa_m1, gamma_VTa_inf), nn_Ta, ftr_Ta = eval_vac_batch(0, 4.5, [-1.0, 0.0, 1e4], eta=0.3)
-    # Naive Born Ratsifaritana-Klemens (dM_eff = -3 M_k -> dm_r = -3) for direct comparison!
+    # Converged vacancy T-matrix (r_cut=4.5 A: 32 neighbors, >97% Tr(Phi_00)) + decoupling check
+    (gamma_VN, gamma_VN_m1, gamma_VN_inf), nn_N, ftr_N, asrc_N, asrf_N, opt_VN = eval_vac_batch(1, 4.5, [-1.0, 0.0, 1e4], eta=0.3)
+    (gamma_VTa, gamma_VTa_m1, gamma_VTa_inf), nn_Ta, ftr_Ta, asrc_Ta, asrf_Ta, opt_VTa = eval_vac_batch(0, 4.5, [-1.0, 0.0, 1e4], eta=0.3)
     _, rk3_VN = eval_sub_mass(1, -3.0)
     _, rk3_VTa = eval_sub_mass(0, -3.0)
 
@@ -2972,6 +3032,143 @@ def main():
     gamma_W_Ta, _ = eval_sub_mass(0, (181.948 - 180.948)/180.948)
     gamma_B_N,  _ = eval_sub_mass(1, (11.009 - 14.007)/14.007)
 
+    # --- BOC INTERSTITIAL (N_i, Ta_i) VIA AUGMENTED SCHUR-COMPLEMENT T-MATRIX ---
+    # Extract the 6 nearest N-Ta bond stiffness matrices K_j = -0.5*(Phi_0j + Phi_0j^T) [eV/A^2]
+    n_ta_K = []
+    for k1, k2, R_vec, wt, phi in WS_PAIRS:
+        if k1 == 1 and k2 == 0:
+            dvec = R_vec + POS_CART[0] - POS_CART[1]
+            if np.linalg.norm(dvec) < 2.5:
+                K = -0.5 * (wt*phi + (wt*phi).T)
+                n_ta_K.append((dvec, K))
+    assert len(n_ta_K) == 6
+
+    # BOC site at (1/3, 2/3, 1/2): empty Ta_6 trigonal prism (crystallographic mirror twin of N site)
+    r_BOC = np.array([1.0/3.0, 2.0/3.0, 0.5]) @ A_LAT
+    boc_sites, boc_K_Ta, boc_N_dirs = [], [], []
+    max_mirror_err = 0.0
+    for n1 in range(-2, 3):
+        for n2 in range(-2, 3):
+            for n3 in range(-2, 3):
+                R = np.array([n1, n2, n3], dtype=float) @ A_LAT
+                for k in range(2):
+                    dv = R + POS_CART[k] - r_BOC
+                    dist = np.linalg.norm(dv)
+                    if k == 0 and dist < 2.5:
+                        best_dv, best_K = min(n_ta_K, key=lambda x: np.linalg.norm(dv + x[0]))
+                        max_mirror_err = max(max_mirror_err, float(np.linalg.norm(dv + best_dv)))
+                        boc_sites.append((R, k)); boc_K_Ta.append(best_K)
+                    elif k == 1 and dist < 2.0:
+                        boc_sites.append((R, k)); boc_K_Ta.append(None)
+                        boc_N_dirs.append(dv / dist)
+    assert len(boc_sites) == 9 and len(boc_N_dirs) == 3 and max_mirror_err < 1e-12
+
+    mask_nz_boc = w_ir > 0.1  # excludes numerical Gamma acoustic zero mode (0.0015 THz); min physical mode = 0.925 THz
+    G0_boc = compute_G0_table(boc_sites, w_ir[mask_nz_boc], eta=0.3)
+    idx_nz_boc = np.argwhere(mask_nz_boc)
+    dim_boc = 3 * len(boc_sites)
+    kets_boc = np.empty((len(idx_nz_boc), dim_boc), dtype=np.complex128)
+    for ki, (ir, s) in enumerate(idx_nz_boc):
+        ql = IRRED_IDX[ir]; qm = Q_CART[ql]; em = EVEC_ALL[ql, :, s]
+        for a, (Ra, ka) in enumerate(boc_sites):
+            kets_boc[ki, 3*a:3*a+3] = em[3*ka:3*ka+3] * np.exp(1j * np.dot(qm, Ra))
+
+    def eval_boc_interstitial(M_int_amu, alpha_Ta=1.0, k_IN_long=4.5):
+        """
+        Equilibrated augmented (3*N_s+3)x(3*N_s+3) Feshbach/Schur-complement Green's-function
+        T-matrix for a BOC interstitial (mass M_int_amu) coupled to its 6 Ta neighbors via
+        alpha_Ta*K_NTa and 3 basal N neighbors (d=1.679 A) via radial/transverse spring k_IN_long.
+        Block scaling makes all four blocks O(1), eliminating pole singularities at cage resonances
+        while enforcing ASR, low-w mass loading, and machine-precision optical theorem everywhere.
+        """
+        Ks, masses_h = [], []
+        ni = 0
+        for (R, k), base_K in zip(boc_sites, boc_K_Ta):
+            masses_h.append(MASSES[k])
+            if k == 0:
+                Ks.append(alpha_Ta * base_K)
+            else:
+                u = boc_N_dirs[ni]; ni += 1
+                Ks.append(k_IN_long * np.outer(u, u) + 0.2 * k_IN_long * (np.eye(3) - np.outer(u, u)))
+        K_II = sum(Ks)
+        eigs_I = np.linalg.eigvalsh(K_II) * FREQ_CONV / M_int_amu
+        f_res_THz = np.sqrt(eigs_I) / (2.0 * np.pi)
+        Ns = len(boc_sites); dim = 3 * Ns
+        V_stat = np.zeros((dim, dim), dtype=np.float64)
+        B = np.zeros((3, dim), dtype=np.float64)
+        for j in range(Ns):
+            mj = masses_h[j]
+            V_stat[3*j:3*j+3, 3*j:3*j+3] = Ks[j] * FREQ_CONV / mj
+            B[:, 3*j:3*j+3] = Ks[j] * FREQ_CONV / np.sqrt(mj)
+        K_II_c = K_II * FREQ_CONV
+        # Verify acoustic sum rule at w=0 and low-w inertial mass loading M_eff = M_int_amu
+        V0 = V_stat - B.T @ np.linalg.solve(K_II_c, B)
+        c_vec = np.array([1.0, 0.5, -0.7])
+        u_tr = np.concatenate([np.sqrt(m) * c_vec for m in masses_h])
+        asr_err = float(np.linalg.norm(V0 @ u_tr) / np.linalg.norm(V_stat @ u_tr))
+        w_test = 0.01
+        Vw = V_stat - B.T @ np.linalg.solve(K_II_c - M_int_amu * (w_test**2) * np.eye(3), B)
+        M_eff_loww = -float(u_tr @ Vw @ u_tr) / ((w_test**2) * np.dot(c_vec, c_vec))
+        assert asr_err < 1e-12, f"ASR violation: {asr_err}"
+        assert abs(M_eff_loww - M_int_amu) / M_int_amu < 1e-3, f"Inertial mass error: {M_eff_loww} vs {M_int_amu}"
+
+        # Block equilibration scales: tilde_x_I = s_B * x_I, bottom row scaled by s_B / s_D
+        s_D = float(np.trace(K_II_c)) / 3.0
+        s_B = float(np.linalg.norm(B))
+        Bt_s = B.T / s_B
+        B_row = B * (s_B / s_D)
+
+        eye = np.eye(dim, dtype=np.complex128)
+        rates = np.zeros((N_IR, 6))
+        opt_err = 0.0
+        schur_err = 0.0
+        max_cond = 0.0
+        for ki, (ir, s) in enumerate(idx_nz_boc):
+            wm = w_ir[ir, s]
+            G0 = G0_boc[ki]; ket = kets_boc[ki]
+            D_w = K_II_c - M_int_amu * (wm**2) * np.eye(3)
+            M_aug = np.empty((dim + 3, dim + 3), dtype=np.complex128)
+            M_aug[:dim, :dim] = eye - V_stat @ G0
+            M_aug[:dim, dim:] = Bt_s
+            M_aug[dim:, :dim] = -B_row @ G0
+            M_aug[dim:, dim:] = D_w / s_D
+            rhs = np.empty(dim + 3, dtype=np.complex128)
+            rhs[:dim] = V_stat @ ket
+            rhs[dim:] = B_row @ ket
+            x_h = np.linalg.solve(M_aug, rhs)[:dim]
+            lhs = -float(np.imag(np.conj(ket) @ x_h))
+            rates[ir, s] = lhs / wm
+            # Verify optical theorem on EVERY physical mode: -Im<k|T|k> = -<T k| Im_H(G0) |T k> > 0
+            imG = (G0 - G0.conj().T) / (2.0j)
+            rhs_opt = -float(np.real(np.conj(x_h) @ (imG @ x_h)))
+            if rhs_opt > 1e-18:
+                opt_err = max(opt_err, abs(lhs - rhs_opt) / rhs_opt)
+            # Sampled conditioning and direct Schur-complement equivalence check (away from poles)
+            if ki % 20 == 0:
+                max_cond = max(max_cond, float(np.linalg.cond(M_aug)))
+                if np.min(np.abs(np.linalg.eigvalsh(D_w))) > 0.05 * s_D:
+                    V_eff = V_stat - B.T @ np.linalg.solve(D_w, B)
+                    x_sch = np.linalg.solve(eye - V_eff @ G0, V_eff @ ket)
+                    schur_err = max(schur_err, float(np.linalg.norm(x_h - x_sch) / np.linalg.norm(x_sch)))
+        min_phys = float(np.min(rates[mask_nz_boc]))
+        assert min_phys > 0.0, f"Positivity violated: min physical rate {min_phys}"
+        assert opt_err < 1e-10, f"BOC optical theorem mismatch: {opt_err}"
+        assert schur_err < 1e-11, f"Direct Schur equivalence mismatch: {schur_err}"
+        assert max_cond < 500.0, f"Equilibrated M_aug ill-conditioned: {max_cond}"
+        # Peak acoustic scattering frequency (includes host-recoil shift relative to fixed-cage f_cage)
+        ac_mask = (w_ir[:, :3] > 0.1)
+        ac_rates = np.where(ac_mask, rates[:, :3], -1.0)
+        p_ir, p_s = np.unravel_index(int(np.argmax(ac_rates)), ac_rates.shape)
+        f_peak_THz = float(w_ir[p_ir, p_s] / (2.0 * np.pi))
+        return rates, f_res_THz, asr_err, M_eff_loww, opt_err, schur_err, max_cond, f_peak_THz
+
+    g_Ni_0,  f_Ni_0,  asr_Ni0,  m_Ni0,  opt_Ni0,  sch_Ni0,  cnd_Ni0,  fpk_Ni0  = eval_boc_interstitial(MASSES[1], 1.0, 0.0)
+    g_Ni_1,  f_Ni_1,  asr_Ni1,  m_Ni1,  opt_Ni1,  sch_Ni1,  cnd_Ni1,  fpk_Ni1  = eval_boc_interstitial(MASSES[1], 1.0, 4.5)
+    g_Ni_2,  f_Ni_2,  asr_Ni2,  m_Ni2,  opt_Ni2,  sch_Ni2,  cnd_Ni2,  fpk_Ni2  = eval_boc_interstitial(MASSES[1], 2.0, 9.0)
+    g_Tai_1, f_Tai_1, asr_Tai1, m_Tai1, opt_Tai1, sch_Tai1, cnd_Tai1, fpk_Tai1 = eval_boc_interstitial(MASSES[0], 1.0, 4.5)
+    g_Tai_15,f_Tai_15,_,        _,      _,        _,        _,        _        = eval_boc_interstitial(MASSES[0], 1.5, 6.75)
+    g_Tai_2, f_Tai_2, asr_Tai2, m_Tai2, opt_Tai2, sch_Tai2, cnd_Tai2, fpk_Tai2 = eval_boc_interstitial(MASSES[0], 2.0, 9.0)
+
     m_VN   = np.median(gamma_VN[:, :3][ac_3_7])
     m_VTa  = np.median(gamma_VTa[:, :3][ac_3_7])
     m_VTa1 = np.median(gamma_VTa_m1[:, :3][ac_3_7])
@@ -2980,15 +3177,42 @@ def main():
     rk_err_N  = m_VN / np.median(rk3_VN[:, :3][ac_3_7])
     rk_err_Ta = np.median(rk3_VTa[:, :3][ac_3_7]) / m_VTa
 
-    print(f"\n[4] Exact Non-Perturbative Green's-Function T-Matrix (24^3 G^0, r_cut=4.5 A, {time.time()-t2:.1f}s):")
+    # Klemens-Gurunathan Born virial + strain comparison (Q=4.2, gamma_G=1.60, WC Omega_rel from Kong 2010)
+    M_avg = float(np.mean(MASSES))
+    Q_kl = 4.2; gamma_G = 1.60
+    kg_Ni_vir  = (np.pi / 12.0) * (0.5 * ((MASSES[1] + 2.0*M_avg)/M_avg)**2) * (w_ir**2) * dos_ir
+    kg_Ni_str  = (np.pi / 12.0) * (0.5 * ((MASSES[1] + 2.0*M_avg)/M_avg)**2 + (2.0*Q_kl*gamma_G*(0.96/3.0))**2) * (w_ir**2) * dos_ir
+    kg_Tai_vir = (np.pi / 12.0) * (0.5 * ((MASSES[0] + 2.0*M_avg)/M_avg)**2) * (w_ir**2) * dos_ir
+    kg_Tai_str = (np.pi / 12.0) * (0.5 * ((MASSES[0] + 2.0*M_avg)/M_avg)**2 + (2.0*Q_kl*gamma_G*(5.98/3.0))**2) * (w_ir**2) * dos_ir
+
+    print(f"\n[4] Non-Perturbative Green's-Function T-Matrix (24^3 G^0, {time.time()-t2:.1f}s):")
     print(f"    Tamura Born-limit check (dM/M=1e-3): T/Born = {born_ratio:.6f} (PASS)")
-    print(f"    V_N  cluster: {nn_N} neighbors, Tr_cut={ftr_N*100:.1f}%, med 3-7 THz rate(c=1e-4) = {m_VN*1e-4:.3e} ps^-1")
-    print(f"    V_Ta cluster: {nn_Ta} neighbors, Tr_cut={ftr_Ta*100:.1f}%, med 3-7 THz rate(c=1e-4) = {m_VTa*1e-4:.3e} ps^-1")
+    print(f"    V_N  cluster: {nn_N} neighbors, Tr_cut={ftr_N*100:.1f}%, med 3-7 THz rate(c=1e-4) = {m_VN*1e-4:.3e} ps^-1 "
+          f"| ASR(center/full)={asrc_N:.1e}/{asrf_N*100:.2f}% | opt_err={opt_VN:.1e}")
+    print(f"    V_Ta cluster: {nn_Ta} neighbors, Tr_cut={ftr_Ta*100:.1f}%, med 3-7 THz rate(c=1e-4) = {m_VTa*1e-4:.3e} ps^-1 "
+          f"| ASR(center/full)={asrc_Ta:.1e}/{asrf_Ta*100:.2f}% | opt_err={opt_VTa:.1e}")
     print(f"    V_Ta decoupling invariance (M'=0 vs M0 vs inf): max rel diff = {decoup_err_Ta*100:.2f}% (PASS)")
     print(f"    Median V_Ta / V_N acoustic potency ratio = {m_VTa/m_VN:.2f}x")
-    print(f"    Naive Born RK(3M_k) failure: underpredicts V_N by {rk_err_N:.1f}x, overpredicts V_Ta (violating unitarity) by {rk_err_Ta:.1f}x!")
-    print(f"    Antisites (c=1e-4): Ta_N={np.median(gamma_Ta_N[:,:3][ac_3_7])*1e-4:.3e}, N_Ta={np.median(gamma_N_Ta[:,:3][ac_3_7])*1e-4:.3e} ps^-1")
+    print(f"    Naive Born RK(3M_k) failure: underpredicts V_N by {rk_err_N:.1f}x, overpredicts V_Ta by {rk_err_Ta:.1f}x")
+    print(f"    Antisites (c=1e-4): Ta_N={np.median(gamma_Ta_N[:,:3][ac_3_7])*1e-4:.3e}, N_Ta={np.median(gamma_N_Ta[:,:3][ac_3_7])*1e-4:.3e}, "
+          f"pair={np.median((gamma_Ta_N+gamma_N_Ta)[:,:3][ac_3_7])*1e-4:.3e} ps^-1")
     print(f"    Transmutants (c=1e-4): 182W_Ta={np.median(gamma_W_Ta[:,:3][ac_3_7])*1e-4:.3e}, 11B_N={np.median(gamma_B_N[:,:3][ac_3_7])*1e-4:.3e} ps^-1")
+    print(f"    BOC interstitial mirror-twin check: max |d_BOC + d_N| = {max_mirror_err:.1e} A (9 host sites: 6 Ta + 3 N)")
+    for lbl, g_i, f_i, a_i, m_i, o_i, s_i, c_i, fp_i in [
+        ("N_i  (alpha=1.0, kIN=0.0)", g_Ni_0,  f_Ni_0,  asr_Ni0,  m_Ni0,  opt_Ni0,  sch_Ni0,  cnd_Ni0,  fpk_Ni0),
+        ("N_i  (alpha=1.0, kIN=4.5)", g_Ni_1,  f_Ni_1,  asr_Ni1,  m_Ni1,  opt_Ni1,  sch_Ni1,  cnd_Ni1,  fpk_Ni1),
+        ("N_i  (alpha=2.0, kIN=9.0)", g_Ni_2,  f_Ni_2,  asr_Ni2,  m_Ni2,  opt_Ni2,  sch_Ni2,  cnd_Ni2,  fpk_Ni2),
+        ("Ta_i (alpha=1.0, kIN=4.5)", g_Tai_1, f_Tai_1, asr_Tai1, m_Tai1, opt_Tai1, sch_Tai1, cnd_Tai1, fpk_Tai1),
+        ("Ta_i (alpha=2.0, kIN=9.0)", g_Tai_2, f_Tai_2, asr_Tai2, m_Tai2, opt_Tai2, sch_Tai2, cnd_Tai2, fpk_Tai2),
+    ]:
+        mi = np.median(g_i[:, :3][ac_3_7])
+        print(f"    BOC {lbl}: med(c=1e-4)={mi*1e-4:.3e} ps^-1 ({mi/m_VTa:.2f}x V_Ta, {mi/m_VN:.2f}x V_N) | "
+              f"f_cage={np.round(f_i,2)} (ac_pk={fp_i:.2f}) THz | ASR={a_i:.1e} | opt={o_i:.1e} | schur={s_i:.1e} | cond<={c_i:.0f} | M_eff={m_i:.2f}")
+    print(f"    Born Klemens-Gurunathan vs unitary BOC T-matrix (c=1e-4, med 3-7 THz):")
+    print(f"      N_i : virial-only={np.median(kg_Ni_vir[:,:3][ac_3_7])*1e-4:.3e} ({np.median(kg_Ni_vir[:,:3][ac_3_7])/np.median(g_Ni_1[:,:3][ac_3_7]):.0f}x), "
+          f"virial+WC strain={np.median(kg_Ni_str[:,:3][ac_3_7])*1e-4:.3e} ({np.median(kg_Ni_str[:,:3][ac_3_7])/np.median(g_Ni_1[:,:3][ac_3_7]):.0f}x) ps^-1")
+    print(f"      Ta_i: virial-only={np.median(kg_Tai_vir[:,:3][ac_3_7])*1e-4:.3e} ({np.median(kg_Tai_vir[:,:3][ac_3_7])/np.median(g_Tai_1[:,:3][ac_3_7]):.0f}x), "
+          f"virial+WC strain={np.median(kg_Tai_str[:,:3][ac_3_7])*1e-4:.3e} ({np.median(kg_Tai_str[:,:3][ac_3_7])/np.median(g_Tai_1[:,:3][ac_3_7]):.0f}x) ps^-1")
     assert decoup_err_Ta < 0.02
     assert m_VTa / m_VN > 3.5
 
@@ -3016,38 +3240,144 @@ def main():
     assert -0.82 < slope_nsr < -0.65
 
     # --------------------------------------------------------------------------
-    # SECTION 5: CRITICAL DEFECT THRESHOLDS c_crit^50%(T) & ANISOTROPY INVERSION
+    # SECTION 5: DISLOCATION-LOOP & VOID SCATTERING (CORRECTED f_L = c_v)
     # --------------------------------------------------------------------------
-    print(f"\n[6] Critical Vacancy Concentration c_crit^50%(T) [50% retention of unirradiated k_ph,a] & Anisotropy Inversion:")
-    print(f"    {'T(K)':>5s} | {'k0_ph(a,c)':>13s} | {'c50(VN)':>9s} {'c50(VTa)':>9s} {'c50(pair)':>9s} | {'VN/VTa':>6s} | {'k_a/k_c (0 -> c=1e-3 VTa)':>26s}")
-    c50_pair_map = {}
+    # Elastic moduli from Guo & Liu (arXiv:1711.06958): B=260.3, G=233.2 GPa, gamma_G=1.60
+    B_mod, G_mod, b_burg = 260.3, 233.2, 2.855e-10
+    nu_p = (3*B_mod - 2*G_mod) / (6*B_mod + 2*G_mod)
+    vLvT = np.sqrt((B_mod + 4.0/3.0*G_mod) / G_mod)
+    S_str = 0.06*(b_burg**2)*(gamma_G**2)*(0.5 + (1.0/24.0)*((1-2*nu_p)/(1-nu_p))**2*(1+np.sqrt(2.0)*vLvT**2)**2)
+
+    def gamma_loop_per_f(R_L_m, finite_cutoff=True, core_vel=None):
+        """
+        Prismatic dislocation-loop scattering rate per unit stoichiometric volume fraction f_L.
+        For stoichiometric pair concentration c_v per formula unit (1 Ta + 1 N per V_uc),
+        extra-plane bilayer thickness b = c = 2.855 A => f_L = c_v (NOT 2*c_v),
+        loop number density N_L = f_L / (pi R_L^2 b), line density Lambda_d = 2 f_L / (R_L b).
+        Default core_vel=None uses local mode speed max(|v_lambda|, 500 m/s); setting core_vel=4800.0
+        tests Klemens's Debye average sound speed v_A = 4.80 km/s (Guo & Liu 2017).
+        """
+        Lam = 2.0 / (R_L_m * b_burg)
+        vs = np.maximum(v_ir_speed, 500.0) if core_vel is None else float(core_vel)
+        g_str = S_str * Lam * w_ir
+        if finite_cutoff:
+            q_eff = (w_ir * 1e12) / vs
+            x3 = (q_eff * R_L_m)**3
+            g_str = g_str * (x3 / (1.0 + x3))
+        g_core = Lam * (OMEGA_AT**(4.0/3.0)) / (vs**2) * ((w_ir*1e12)**3) * 1e-12
+        return g_str + g_core
+
+    def gamma_void_per_f(R_V_m):
+        vs = np.maximum(v_ir_speed, 500.0)
+        q_eff = (w_ir * 1e12) / vs
+        x4 = (q_eff * R_V_m)**4
+        return (3.0 / (4.0 * R_V_m)) * (x4 / (1.0 + x4)) * vs * 1e-12
+
+    g_loop5 = gamma_loop_per_f(5e-9, finite_cutoff=True)
+    g_loop2 = gamma_loop_per_f(2e-9, finite_cutoff=True)
+    g_loop5_inf = gamma_loop_per_f(5e-9, finite_cutoff=False)
+    g_loop2_inf = gamma_loop_per_f(2e-9, finite_cutoff=False)
+    g_loop5_vA  = gamma_loop_per_f(5e-9, finite_cutoff=True, core_vel=4800.0)
+    g_FP1 = gamma_VN + gamma_VTa + g_Ni_1 + g_Tai_1
+    g_FP2 = gamma_VN + gamma_VTa + g_Ni_2 + g_Tai_2
+    g_anti_pair = gamma_Ta_N + gamma_N_Ta
+
+    # --------------------------------------------------------------------------
+    # SECTION 6: CRITICAL DEFECT THRESHOLDS c_50(T) & ANISOTROPY INVERSION
+    # --------------------------------------------------------------------------
+    print(f"\n[6] Critical Defect Concentrations c_50(T) [50% retention of k_ph,a]:")
+    print(f"    Vacancy-Only Upper Bound (Schottky V_N+V_Ta) vs Dispersed Frenkel Pairs vs Vacancies + Mass-Conserving SIA Loops:")
+    print(f"    {'T(K)':>5s} | {'k0_ph(a,c)':>13s} | {'Vac-UB(Sch)':>11s} | {'DispFP(a=1)':>11s} {'DispFP(a=2)':>11s} | {'V+Loop(5nm)':>11s} {'V+Loop(2nm)':>11s} | {'k_a/k_c (0->V+L5)':>17s}")
+    c50_maps = {"sch": {}, "fp1": {}, "vl5": {}, "vl2": {}}
     for T_chk in [300., 415., 500., 600., 800., 875., 1000., 1200., 1500., 1800.]:
         ti = int(np.where(Ts_ext == T_chk)[0][0])
         gin = gamma4_ext[ti] + gamma_iso + GAMMA_PHEL
         ka0, kc0, _, _ = solve_bte(ti, gin)
-        c50N  = 10.0**brentq(lambda lc: solve_bte(ti, gin + (10**lc)*gamma_VN)[0] - 0.5*ka0, -8, -0.2)
-        c50Ta = 10.0**brentq(lambda lc: solve_bte(ti, gin + (10**lc)*gamma_VTa)[0] - 0.5*ka0, -8, -0.2)
-        c50P  = 10.0**brentq(lambda lc: solve_bte(ti, gin + (10**lc)*(gamma_VN+gamma_VTa))[0] - 0.5*ka0, -8, -0.2)
-        c50_pair_map[T_chk] = c50P
-        ka_hi, kc_hi, _, _ = solve_bte(ti, gin + 1e-3*gamma_VTa)
-        print(f"    {T_chk:5.0f} | {ka0:6.1f},{kc0:6.1f} | {c50N:9.2e} {c50Ta:9.2e} {c50P:9.2e} | {c50N/c50Ta:5.2f}x | {ka0/kc0:5.3f} -> {ka_hi/kc_hi:5.3f}")
-    # Verify anisotropy inversion under strong V_Ta scattering at 300 K and 415 K!
-    ti415 = int(np.where(Ts_ext == 415.0)[0][0])
-    ka_inv, kc_inv, _, _ = solve_bte(ti415, gamma4_ext[ti415] + gamma_iso + GAMMA_PHEL + 1e-3*gamma_VTa)
-    assert ka_inv / kc_inv < 1.0, "Expected anisotropy inversion k_a/k_c < 1 under strong V_Ta scattering!"
+        c_sch = 10.0**brentq(lambda lc: solve_bte(ti, gin + (10**lc)*(gamma_VN+gamma_VTa))[0] - 0.5*ka0, -8, -0.2)
+        c_fp1 = 10.0**brentq(lambda lc: solve_bte(ti, gin + (10**lc)*g_FP1)[0] - 0.5*ka0, -8, -0.2)
+        c_fp2 = 10.0**brentq(lambda lc: solve_bte(ti, gin + (10**lc)*g_FP2)[0] - 0.5*ka0, -8, -0.2)
+        c_vl5 = 10.0**brentq(lambda lc: solve_bte(ti, gin + (10**lc)*(gamma_VN+gamma_VTa+g_loop5))[0] - 0.5*ka0, -8, -0.2)
+        c_vl2 = 10.0**brentq(lambda lc: solve_bte(ti, gin + (10**lc)*(gamma_VN+gamma_VTa+g_loop2))[0] - 0.5*ka0, -8, -0.2)
+        c50_maps["sch"][T_chk] = c_sch
+        c50_maps["fp1"][T_chk] = c_fp1
+        c50_maps["vl5"][T_chk] = c_vl5
+        c50_maps["vl2"][T_chk] = c_vl2
+        assert c_vl2 < c_vl5 < c_sch and c_fp1 < c_sch and c_fp2 < c_sch
+        ka_vl, kc_vl, _, _ = solve_bte(ti, gin + 1e-3*(gamma_VN+gamma_VTa+g_loop5))
+        print(f"    {T_chk:5.0f} | {ka0:6.1f},{kc0:6.1f} | {c_sch:11.2e} | {c_fp1:11.2e} {c_fp2:11.2e} | {c_vl5:11.2e} {c_vl2:11.2e} | {ka0/kc0:5.3f} -> {ka_vl/kc_vl:5.3f}")
 
-    # Sublattice displacement asymmetry check at 415 K (fixed total vacancy concentration c_VN + c_VTa = 2e-3)
-    print(f"\n    Sublattice partition check at 415 K (fixed c_VN + c_VTa = 2.0e-3, unrelaxed vs NSR-relaxed):")
+    # Individual vacancy thresholds (300, 415, 1800 K) and antisite sensitivity at 415 K
+    gin300 = gamma4_ext[ti300] + gamma_iso + GAMMA_PHEL
+    ka0_300, _, _, _ = solve_bte(ti300, gin300)
+    c50N_300  = 10.0**brentq(lambda lc: solve_bte(ti300, gin300 + (10**lc)*gamma_VN)[0] - 0.5*ka0_300, -8, -0.2)
+    c50Ta_300 = 10.0**brentq(lambda lc: solve_bte(ti300, gin300 + (10**lc)*gamma_VTa)[0] - 0.5*ka0_300, -8, -0.2)
+    ti1800 = int(np.where(Ts_ext == 1800.0)[0][0])
+    gin1800 = gamma4_ext[ti1800] + gamma_iso + GAMMA_PHEL
+    ka0_1800, _, _, _ = solve_bte(ti1800, gin1800)
+    c50N_1800  = 10.0**brentq(lambda lc: solve_bte(ti1800, gin1800 + (10**lc)*gamma_VN)[0] - 0.5*ka0_1800, -8, -0.2)
+    c50Ta_1800 = 10.0**brentq(lambda lc: solve_bte(ti1800, gin1800 + (10**lc)*gamma_VTa)[0] - 0.5*ka0_1800, -8, -0.2)
     gin415 = gamma4_ext[ti415] + gamma_iso + GAMMA_PHEL
     ka0_415, kc0_415, _, _ = solve_bte(ti415, gin415)
+    c50N_415  = 10.0**brentq(lambda lc: solve_bte(ti415, gin415 + (10**lc)*gamma_VN)[0] - 0.5*ka0_415, -8, -0.2)
+    c50Ta_415 = 10.0**brentq(lambda lc: solve_bte(ti415, gin415 + (10**lc)*gamma_VTa)[0] - 0.5*ka0_415, -8, -0.2)
+    c50_fp1_a25 = 10.0**brentq(lambda lc: solve_bte(ti415, gin415 + (10**lc)*(g_FP1 + 0.25*g_anti_pair))[0] - 0.5*ka0_415, -8, -0.2)
+    c50_vl5_a25 = 10.0**brentq(lambda lc: solve_bte(ti415, gin415 + (10**lc)*(gamma_VN+gamma_VTa+g_loop5+0.25*g_anti_pair))[0] - 0.5*ka0_415, -8, -0.2)
+    c50_vl5_a50 = 10.0**brentq(lambda lc: solve_bte(ti415, gin415 + (10**lc)*(gamma_VN+gamma_VTa+g_loop5+0.50*g_anti_pair))[0] - 0.5*ka0_415, -8, -0.2)
+    ka_inv_VTa, kc_inv_VTa, _, _ = solve_bte(ti415, gin415 + 1e-3*gamma_VTa)
+    ka_inv_FP,  kc_inv_FP,  _, _ = solve_bte(ti415, gin415 + 1e-3*g_FP1)
+    ka_inv_VL,  kc_inv_VL,  _, _ = solve_bte(ti415, gin415 + 1e-3*(gamma_VN+gamma_VTa+g_loop5))
+    assert ka_inv_VTa / kc_inv_VTa < 1.0 and ka_inv_FP / kc_inv_FP < 1.0 and ka_inv_VL / kc_inv_VL < 1.0
+    print(f"    Single-vacancy c50 (V_N / V_Ta): 300 K={c50N_300:.2e}/{c50Ta_300:.2e} ({c50N_300/c50Ta_300:.2f}x), "
+          f"415 K={c50N_415:.2e}/{c50Ta_415:.2e} ({c50N_415/c50Ta_415:.2f}x), "
+          f"1800 K={c50N_1800:.2e}/{c50Ta_1800:.2e} ({c50N_1800/c50Ta_1800:.2f}x)")
+    print(f"    415 K antisite sensitivity (+f_anti*(Ta_N+N_Ta)): FP1+25%anti={c50_fp1_a25:.2e}, V+L5+25%anti={c50_vl5_a25:.2e}, V+L5+50%anti={c50_vl5_a50:.2e}")
+    print(f"    415 K anisotropy flip (k_a/k_c at c=1e-3): unirr={ka0_415/kc0_415:.3f} -> V_Ta={ka_inv_VTa/kc_inv_VTa:.3f}, DispFP={ka_inv_FP/kc_inv_FP:.3f}, V+L5={ka_inv_VL/kc_inv_VL:.3f} (PASS)")
+
+    # Sublattice partition check at 415 K (fixed c_VN + c_VTa = 2e-3)
+    print(f"    415 K sublattice partition check (fixed c_VN + c_VTa = 2.0e-3, vac-only vs +SIA loops 5nm):")
     for r_N_Ta, lbl in [(1.0, "1:1 (stoich)"), (2.0, "2:1 (N-rich)"), (3.0, "3:1 (N-rich)"), (1e9, "pure V_N")]:
         c_Ta = 2e-3 / (1.0 + r_N_Ta); c_N = 2e-3 - c_Ta
         ka_u, kc_u, _, _ = solve_bte(ti415, gin415 + c_N*gamma_VN + c_Ta*gamma_VTa)
-        ka_r, kc_r, _, _ = solve_bte(ti415, gin415 + c_N*chi_N_nsr*gamma_VN + c_Ta*2.0*gamma_VTa)
-        print(f"      {lbl:14s} (c_N={c_N:.2e}, c_Ta={c_Ta:.2e}): unrel=({ka_u:5.1f},{kc_u:5.1f}), NSR-rel=({ka_r:5.1f},{kc_r:5.1f}) W/mK")
+        ka_l, kc_l, _, _ = solve_bte(ti415, gin415 + c_N*gamma_VN + c_Ta*gamma_VTa + 1e-3*g_loop5)
+        print(f"      {lbl:14s}: vac-only unrel=({ka_u:5.1f},{kc_u:5.1f}), +SIA loops(5nm)=({ka_l:5.1f},{kc_l:5.1f}) W/mK")
 
     # --------------------------------------------------------------------------
-    # SECTION 6: ELECTRONIC CONDUCTIVITY, EXTENDED DEFECTS & RATE THEORY
+    # SECTION 7: EXTENDED-DEFECT & INTERSTITIAL MICROSTRUCTURE COMPARISON AT 415 K
+    # --------------------------------------------------------------------------
+    print(f"\n[7] Microstructure & Interstitial Comparison at 415 K (pair inventory c_v = 1e-3 per f.u., f_L = c_v):")
+    micro_cases = [
+        ("Unexposed reference",                           0.0),
+        ("Vacancy-only UB (unrel): V_N + V_Ta",           1e-3*(gamma_VN + gamma_VTa)),
+        ("Vacancy-only (NSR-rel): 5.9 V_N + 2.0 V_Ta",    1e-3*(chi_N_nsr*gamma_VN + 2.0*gamma_VTa)),
+        ("Dispersed FP (unrel V + BOC I, alpha=1)",       1e-3*g_FP1),
+        ("Dispersed FP (unrel V + BOC I, alpha=2)",       1e-3*g_FP2),
+        ("Dispersed FP (NSR-rel V + BOC I, alpha=2)",     1e-3*(chi_N_nsr*gamma_VN + 2.0*gamma_VTa + g_Ni_2 + g_Tai_2)),
+        ("Vac (unrel) + SIA loops R_L=5nm (qR cutoff)",   1e-3*(gamma_VN + gamma_VTa + g_loop5)),
+        ("Vac (unrel) + SIA loops R_L=5nm (inf line)",    1e-3*(gamma_VN + gamma_VTa + g_loop5_inf)),
+        ("Vac (unrel) + SIA loops R_L=5nm (Debye v_A)",   1e-3*(gamma_VN + gamma_VTa + g_loop5_vA)),
+        ("Vac (unrel) + SIA loops R_L=2nm (qR cutoff)",   1e-3*(gamma_VN + gamma_VTa + g_loop2)),
+        ("Vac (NSR-rel) + SIA loops R_L=5nm",             1e-3*(chi_N_nsr*gamma_VN + 2.0*gamma_VTa + g_loop5)),
+        ("Vac (NSR-rel) + SIA loops R_L=2nm",             1e-3*(chi_N_nsr*gamma_VN + 2.0*gamma_VTa + g_loop2)),
+        ("Vac (unrel) + SIA loops 5nm + 25% antisites",   1e-3*(gamma_VN + gamma_VTa + g_loop5 + 0.25*g_anti_pair)),
+        ("100% prismatic loops ONLY (f_L=1e-3, R_L=2nm)", 1e-3*g_loop2),
+        ("100% prismatic loops ONLY (f_L=1e-3, R_L=5nm)", 1e-3*g_loop5),
+        ("100% prismatic loops ONLY (5nm, Debye v_A)",    1e-3*g_loop5_vA),
+        ("100% spherical voids ONLY (f_V=1e-3, R_V=2nm)", 1e-3*gamma_void_per_f(2e-9)),
+        ("100% spherical voids ONLY (f_V=1e-3, R_V=5nm)", 1e-3*gamma_void_per_f(5e-9)),
+    ]
+    micro_ka = {}
+    for lbl, g_ex in micro_cases:
+        ka, kc, _, _ = solve_bte(ti415, gin415 + g_ex)
+        micro_ka[lbl] = ka
+        print(f"    {lbl:48s}: k_ph = ({ka:5.1f}, {kc:5.1f}) W/mK [{ka/ka0_415*100:5.1f}%]")
+    assert micro_ka["Vac (unrel) + SIA loops R_L=2nm (qR cutoff)"] < micro_ka["Vac (unrel) + SIA loops R_L=5nm (qR cutoff)"]
+    assert micro_ka["Vac (unrel) + SIA loops R_L=5nm (qR cutoff)"] < micro_ka["Vacancy-only UB (unrel): V_N + V_Ta"]
+    assert micro_ka["Dispersed FP (unrel V + BOC I, alpha=1)"] < micro_ka["Vacancy-only UB (unrel): V_N + V_Ta"]
+    assert abs(micro_ka["Vac (unrel) + SIA loops R_L=5nm (qR cutoff)"] - micro_ka["Vac (unrel) + SIA loops R_L=5nm (inf line)"]) < 0.2
+    assert micro_ka["100% prismatic loops ONLY (f_L=1e-3, R_L=2nm)"] < micro_ka["Vacancy-only UB (unrel): V_N + V_Ta"] < micro_ka["100% spherical voids ONLY (f_V=1e-3, R_V=2nm)"]
+
+    # --------------------------------------------------------------------------
+    # SECTION 8: RATE THEORY, T_rec(E_m^v) & LOOP-SINK SELF-CONSISTENCY CHECK
     # --------------------------------------------------------------------------
     def kappa_el(T, c_def_tot, k_el0_a, k_el0_c, rho_F):
         rho0_a = L0_WF * 300.0 / k_el0_a
@@ -3055,36 +3385,7 @@ def main():
         return (L0_WF*T / (rho0_a*(T/300.0) + rho_F*c_def_tot),
                 L0_WF*T / (rho0_c*(T/300.0) + rho_F*c_def_tot))
 
-    # Dislocation-loop & spherical-void scattering (elastic moduli from Guo & Liu arXiv:1711.06958)
-    B_mod, G_mod, gamma_G, b_burg = 260.3, 233.2, 1.60, 2.855e-10
-    nu_p = (3*B_mod - 2*G_mod) / (6*B_mod + 2*G_mod)
-    vLvT = np.sqrt((B_mod + 4.0/3.0*G_mod) / G_mod)
-    S_str = 0.06*(b_burg**2)*(gamma_G**2)*(0.5 + (1.0/24.0)*((1-2*nu_p)/(1-nu_p))**2*(1+np.sqrt(2.0)*vLvT**2)**2)
-    def gamma_loop_per_cv(R_L_m):
-        Lam = 2.0 / (R_L_m * b_burg)
-        vs = np.maximum(v_ir_speed, 500.0)
-        return S_str*Lam*w_ir + Lam*(OMEGA_AT**(4.0/3.0))/(vs**2)*((w_ir*1e12)**3)*1e-12
-    def gamma_void_per_cv(R_V_m):
-        vs = np.maximum(v_ir_speed, 500.0)
-        q_eff = (w_ir * 1e12) / vs
-        x4 = (q_eff * R_V_m)**4
-        return (3.0 / (4.0 * R_V_m)) * (x4 / (1.0 + x4)) * vs * 1e-12
-
-    print(f"\n[7] Extended-Defect Clustering Check at 415 K (pair inventory c_v = 1e-3, full iterative BTE):")
-    ka_dp, kc_dp, _, _ = solve_bte(ti415, gin415 + 1e-3*(gamma_VN + gamma_VTa))
-    ka_l2, kc_l2, _, _ = solve_bte(ti415, gin415 + 2e-3*gamma_loop_per_cv(2e-9))
-    ka_l5, kc_l5, _, _ = solve_bte(ti415, gin415 + 2e-3*gamma_loop_per_cv(5e-9))
-    ka_v2, kc_v2, _, _ = solve_bte(ti415, gin415 + 1e-3*gamma_void_per_cv(2e-9))
-    ka_v5, kc_v5, _, _ = solve_bte(ti415, gin415 + 1e-3*gamma_void_per_cv(5e-9))
-    print(f"    Dispersed unrelaxed pairs: ({ka_dp:5.1f}, {kc_dp:5.1f}) W/mK [{ka_dp/ka0_415*100:4.1f}%]")
-    print(f"    100% dislocation loops R_L=2nm: ({ka_l2:5.1f}, {kc_l2:5.1f}) [{ka_l2/ka0_415*100:4.1f}%]; R_L=5nm: ({ka_l5:5.1f}, {kc_l5:5.1f}) [{ka_l5/ka0_415*100:4.1f}%]")
-    print(f"    100% spherical voids   R_V=2nm: ({ka_v2:5.1f}, {kc_v2:5.1f}) [{ka_v2/ka0_415*100:4.1f}%]; R_V=5nm: ({ka_v5:5.1f}, {kc_v5:5.1f}) [{ka_v5/ka0_415*100:4.1f}%]")
-    assert ka_l2 < ka_dp < ka_v2  # loops hurt MORE than point vacancies, voids hurt LESS!
-
-    # Brailsford-Bullough coupled chemical rate theory
-    r_iv = 5.8e-10
-    D0 = 5.0e-7
-    c_cap = 0.015  # athermal cascade-overlap / amorphization saturation ceiling
+    r_iv = 5.8e-10; D0 = 5.0e-7; c_cap = 0.015
 
     def calc_cv_kinetics(T, dpa, K_NRT, eta_arc, Em_v, Em_i, ks2):
         K_eff = eta_arc * K_NRT
@@ -3114,156 +3415,336 @@ def main():
             cv = float(sol.y[0, -1])
         return min(cv, c_cap), min(c_ss, c_cap)
 
-    # Exact thermal recovery crossover T_rec(E_m^v) where c_v^ss(T) = c_50_pair(T)
-    print(f"\n[8] Thermal Recovery Crossover Temperature T_rec(E_m^v) [recombination-dominated, independent of k_s^2 & E_m^i]:")
-    T_c50_grid = np.array(sorted(c50_pair_map.keys()))
-    v_c50_grid = np.array([c50_pair_map[t] for t in T_c50_grid])
-    def interp_c50(T):
+    def calc_cv_sc_loop_ode(T, dpa, K_NRT, eta_arc, Em_v, Em_i, ks2_0, R_L=5e-9):
+        """Dynamic self-consistent loop-sink ODE: k_s^2(c_v) = ks2_0 + 2*c_v / (R_L * b)."""
+        K_eff = eta_arc * K_NRT
+        Phi_eff = eta_arc * dpa
+        Dv = D0 * np.exp(-Em_v / (KB_EV * T))
+        Di = D0 * np.exp(-Em_i / (KB_EV * T))
+        K_iv = (4.0 * np.pi * r_iv / OMEGA_SITE) * (Di + Dv)
+        lam0 = 2.0 / (R_L * b_burg)
+        def rhs(u, y):
+            cv = max(y[0], 0.0)
+            ks2 = ks2_0 + lam0 * cv
+            a_R = K_iv / (ks2 * Di)
+            b_S = (ks2 * Dv) / K_eff
+            return [1.0 / (1.0 + a_R * cv) - b_S * cv]
+        sol = solve_ivp(rhs, [0.0, Phi_eff], [0.0], method='Radau', rtol=1e-8, atol=1e-13)
+        cv = min(float(sol.y[0, -1]), c_cap)
+        return cv, ks2_0 + lam0 * cv
+
+    print(f"\n[8] Thermal Recovery Crossover T_rec(E_m^v) [Vacancy-only UB vs Defect-Inclusive] & Loop-Sink Self-Consistency:")
+    T_c50_grid = np.array(sorted(c50_maps["sch"].keys()))
+    def interp_c50(T, mode):
+        vals = np.array([c50_maps[mode][t] for t in T_c50_grid])
         if T <= T_c50_grid[-1]:
-            return np.exp(np.interp(np.log(T), np.log(T_c50_grid), np.log(v_c50_grid)))
-        return v_c50_grid[-1] * (T / T_c50_grid[-1])**2.0
+            return np.exp(np.interp(np.log(T), np.log(T_c50_grid), np.log(vals)))
+        return vals[-1] * (T / T_c50_grid[-1])**2.0
+
+    print(f"    {'E_m^v (eV)':>10s} | {'Reference':26s} | {'Vac-UB (I / D)':>15s} | {'DispFP1 (I / D)':>15s} | {'V+L5nm (I / D)':>15s} | {'V+L2nm (I / D)':>15s}")
     for Em_v, lbl in [(1.70, "bcc-W metal ref"), (2.50, "soft TM nitride"), (3.28, "P-6m2 WC basal [Kong 2010]"),
                       (3.80, "B1-TiN V_N [Almyras 2019]"), (4.26, "B1-TiN V_Ti [Almyras 2019]"), (4.50, "B1-TiN expt [Kodambaka]")]:
-        t_I = brentq(lambda T: np.log(np.sqrt(6e-9*OMEGA_SITE/(4*np.pi*r_iv*D0*np.exp(-Em_v/(KB_EV*T))))) - np.log(interp_c50(T)), 300, 2600)
-        t_D = brentq(lambda T: np.log(np.sqrt(2e-8*OMEGA_SITE/(4*np.pi*r_iv*D0*np.exp(-Em_v/(KB_EV*T))))) - np.log(interp_c50(T)), 300, 2600)
-        print(f"    E_m^v = {Em_v:4.2f} eV ({lbl:28s}): T_rec(ITER) = {t_I:6.0f} K, T_rec(DEMO) = {t_D:6.0f} K  [T_rec/E_m^v = {t_I/Em_v:.0f}-{t_D/Em_v:.0f} K/eV]")
+        cols = []
+        for m in ["sch", "fp1", "vl5", "vl2"]:
+            t_I = brentq(lambda T: np.log(np.sqrt(6e-9*OMEGA_SITE/(4*np.pi*r_iv*D0*np.exp(-Em_v/(KB_EV*T))))) - np.log(interp_c50(T, m)), 300, 2600)
+            t_D = brentq(lambda T: np.log(np.sqrt(2e-8*OMEGA_SITE/(4*np.pi*r_iv*D0*np.exp(-Em_v/(KB_EV*T))))) - np.log(interp_c50(T, m)), 300, 2600)
+            cols.append(f"{t_I:4.0f}K / {t_D:4.0f}K")
+        print(f"    {Em_v:10.2f} | {lbl:26s} | {cols[0]:>15s} | {cols[1]:>15s} | {cols[2]:>15s} | {cols[3]:>15s}")
+
+    print(f"\n    Bulk Loop-Sink Self-Consistency Check at 415 K (Lambda_loop = 2 c_v / (R_L b)):")
+    for lbl, dpa, K, eta, Emv, ks2_0 in [
+        ("ITER 0.7 Opt (Em=2.50, ks2_0=1e13)", 0.7,  3e-8, 0.12, 2.50, 1e13),
+        ("DEMO 14  Opt (Em=2.50, ks2_0=1e13)", 14.0, 1e-7, 0.12, 2.50, 1e13),
+        ("ITER 0.7 WC  (Em=3.28, ks2_0=1e15)", 0.7,  3e-8, 0.20, 3.28, 1e15),
+        ("DEMO 14  WC  (Em=3.28, ks2_0=1e15)", 14.0, 1e-7, 0.20, 3.28, 1e15),
+    ]:
+        cv_fix, _ = calc_cv_kinetics(415.0, dpa, K, eta, Emv, 0.36, ks2_0)
+        lam5_fix = 2.0 * cv_fix / (5e-9 * b_burg)
+        lam2_fix = 2.0 * cv_fix / (2e-9 * b_burg)
+        cv_sc5, ks_sc5 = calc_cv_sc_loop_ode(415.0, dpa, K, eta, Emv, 0.36, ks2_0, 5e-9)
+        cv_sc2, ks_sc2 = calc_cv_sc_loop_ode(415.0, dpa, K, eta, Emv, 0.36, ks2_0, 2e-9)
+        print(f"      {lbl:34s}: fixed c_v={cv_fix:.2e} -> Lam(5nm/2nm)={lam5_fix:.1e}/{lam2_fix:.1e} m^-2 | "
+              f"SC ODE (5nm/2nm): c_v={cv_sc5:.2e}/{cv_sc2:.2e} (ks2_end={ks_sc5:.1e}/{ks_sc2:.1e})")
 
     # --------------------------------------------------------------------------
-    # SECTION 7: MATCHED-REFERENCE IRRADIATED RETENTION ENVELOPES (SPECIMEN A & B)
+    # SECTION 9: MATCHED-REFERENCE IRRADIATED RETENTION (VAC-ONLY UB vs DEFECT-INCLUSIVE)
     # --------------------------------------------------------------------------
     def eval_matched_profile(dpa, K_NRT, eta_arc, Em_v, Em_i, ks2, chi_N, chi_Ta, rho_F,
-                             k_el0_a, k_el0_c, g_init_ir=0.0, c_init_el=0.0):
-        ka_t = np.zeros(len(Ts_ext)); kc_t = np.zeros(len(Ts_ext))
-        cv_a = np.zeros(len(Ts_ext))
+                             k_el0_a, k_el0_c, sia_mode="none", R_L=5e-9,
+                             g_init_ir=0.0, c_init_el=0.0, sc_loop_sink=False, f_anti=0.0, core_vel=None):
+        ka_t = np.zeros(len(Ts_ext)); kc_t = np.zeros(len(Ts_ext)); cv_a = np.zeros(len(Ts_ext))
+        g_lp = gamma_loop_per_f(R_L, finite_cutoff=True, core_vel=core_vel) if sia_mode == "loop" else None
         for ti, T in enumerate(Ts_ext):
             if T < 300: continue
-            cv = 0.0 if dpa == 0.0 else calc_cv_kinetics(T, dpa, K_NRT, eta_arc, Em_v, Em_i, ks2)[0]
+            if dpa == 0.0:
+                cv = 0.0
+            elif sc_loop_sink:
+                cv, _ = calc_cv_sc_loop_ode(T, dpa, K_NRT, eta_arc, Em_v, Em_i, ks2, R_L)
+            else:
+                cv, _ = calc_cv_kinetics(T, dpa, K_NRT, eta_arc, Em_v, Em_i, ks2)
             cv_a[ti] = cv
-            g_def = g_init_ir + cv * (chi_N*gamma_VN + chi_Ta*gamma_VTa)
+            g_vac = cv * (chi_N*gamma_VN + chi_Ta*gamma_VTa)
+            if sia_mode == "none":
+                g_sia = 0.0
+            elif sia_mode == "loop":
+                g_sia = cv * g_lp
+            elif sia_mode == "fp1":
+                g_sia = cv * (g_Ni_1 + g_Tai_1)
+            elif sia_mode == "fp2":
+                g_sia = cv * (g_Ni_2 + g_Tai_2)
+            else:
+                raise ValueError(sia_mode)
+            g_ant = (f_anti * cv) * g_anti_pair if f_anti > 0.0 else 0.0
+            g_def = g_init_ir + g_vac + g_sia + g_ant
             kap, kcp, _, _ = solve_bte(ti, gamma4_ext[ti] + gamma_iso + GAMMA_PHEL + g_def)
             kap = max(kap, 1.6); kcp = max(kcp, 1.6)  # a-TaN floor (Zong et al. 2026)
             kae, kce = kappa_el(T, c_init_el + 2.0*cv, k_el0_a, k_el0_c, rho_F)
             ka_t[ti] = kap + kae; kc_t[ti] = kcp + kce
         return ka_t, kc_t, cv_a
 
-    # SPECIMEN A: Ideal single-crystal theta-TaN (L_B=inf, c_0=0, matched Kundu k_el0=(27,15) W/mK)
+    # Reference Specimen A (ideal single crystal, matched Kundu k_el0=(27,15) W/mK)
     A0_a, A0_c, _ = eval_matched_profile(0.0, 3e-8, 0.2, 3.28, 0.36, 1e15, 1.0, 1.0, 5e-4, 27.0, 15.0)
-    # ITER 0.7 dpa (K_NRT=3e-8 dpa/s): Upper (optimistic), Nominal-WC (unrel), Nominal-WC-Rel, Lower (TiN-sluggish)
-    AI_up_a,  AI_up_c,  AI_up_cv  = eval_matched_profile(0.7, 3e-8, 0.12, 2.50, 0.36, 1e13, 1.0, 1.0, 2e-4, 27.0, 15.0)
-    AI_wc_a,  AI_wc_c,  AI_wc_cv  = eval_matched_profile(0.7, 3e-8, 0.20, 3.28, 0.36, 1e15, 1.0, 1.0, 5e-4, 27.0, 15.0)
-    AI_wcr_a, AI_wcr_c, _         = eval_matched_profile(0.7, 3e-8, 0.20, 3.28, 0.36, 1e15, chi_N_nsr, 2.0, 5e-4, 27.0, 15.0)
-    AI_lo_a,  AI_lo_c,  AI_lo_cv  = eval_matched_profile(0.7, 3e-8, 0.30, 4.26, 1.20, 1e16, chi_N_nsr, 2.0, 1e-3, 27.0, 15.0)
 
-    # DEMO 14 dpa (K_NRT=1e-7 dpa/s) on Specimen A:
-    AD_up_a,  AD_up_c,  AD_up_cv  = eval_matched_profile(14.0, 1e-7, 0.12, 2.50, 0.36, 1e13, 1.0, 1.0, 2e-4, 27.0, 15.0)
-    AD_wc_a,  AD_wc_c,  AD_wc_cv  = eval_matched_profile(14.0, 1e-7, 0.20, 3.28, 0.36, 1e15, 1.0, 1.0, 5e-4, 27.0, 15.0)
-    AD_wcr_a, AD_wcr_c, _         = eval_matched_profile(14.0, 1e-7, 0.20, 3.28, 0.36, 1e15, chi_N_nsr, 2.0, 5e-4, 27.0, 15.0)
-    AD_lo_a,  AD_lo_c,  AD_lo_cv  = eval_matched_profile(14.0, 1e-7, 0.30, 4.26, 1.20, 1e16, chi_N_nsr, 2.0, 1e-3, 27.0, 15.0)
+    # ITER 0.7 dpa (Spec A): Vacancy-only UB vs Defect-inclusive (Vac + SIA loops 5nm/2nm, Disp FP)
+    AI_up_vac_a,  AI_up_vac_c,  _ = eval_matched_profile(0.7, 3e-8, 0.12, 2.50, 0.36, 1e13, 1.0,       1.0, 2e-4, 27.0, 15.0, "none")
+    AI_up_lp5_a,  AI_up_lp5_c,  _ = eval_matched_profile(0.7, 3e-8, 0.12, 2.50, 0.36, 1e13, 1.0,       1.0, 2e-4, 27.0, 15.0, "loop", 5e-9)
+    AI_up_lp2_a,  AI_up_lp2_c,  _ = eval_matched_profile(0.7, 3e-8, 0.12, 2.50, 0.36, 1e13, 1.0,       1.0, 2e-4, 27.0, 15.0, "loop", 2e-9)
+    AI_up_fp1_a,  AI_up_fp1_c,  _ = eval_matched_profile(0.7, 3e-8, 0.12, 2.50, 0.36, 1e13, 1.0,       1.0, 2e-4, 27.0, 15.0, "fp1")
+    AI_up_sc5_a,  AI_up_sc5_c,  _ = eval_matched_profile(0.7, 3e-8, 0.12, 2.50, 0.36, 1e13, 1.0,       1.0, 2e-4, 27.0, 15.0, "loop", 5e-9, sc_loop_sink=True)
+    AI_up_sc2_a,  AI_up_sc2_c,  _ = eval_matched_profile(0.7, 3e-8, 0.12, 2.50, 0.36, 1e13, 1.0,       1.0, 2e-4, 27.0, 15.0, "loop", 2e-9, sc_loop_sink=True)
 
-    # SPECIMEN A-expt: Ideal single crystal with Science 2026 experimental k_el0=(11,11) W/mK (matched reference!)
-    Ae0_a, Ae0_c, _   = eval_matched_profile(0.0,  3e-8, 0.2, 3.28, 0.36, 1e15, 1.0, 1.0, 5e-4, 11.0, 11.0)
-    AeI_wc_a, AeI_wc_c, _ = eval_matched_profile(0.7, 3e-8, 0.20, 3.28, 0.36, 1e15, 1.0, 1.0, 5e-4, 11.0, 11.0)
-    AeI_lo_a, AeI_lo_c, _ = eval_matched_profile(0.7, 3e-8, 0.30, 4.26, 1.20, 1e16, chi_N_nsr, 2.0, 1e-3, 11.0, 11.0)
+    AI_wc_vac_a,  AI_wc_vac_c,  _ = eval_matched_profile(0.7, 3e-8, 0.20, 3.28, 0.36, 1e15, 1.0,       1.0, 5e-4, 27.0, 15.0, "none")
+    AI_wc_fp1_a,  AI_wc_fp1_c,  _ = eval_matched_profile(0.7, 3e-8, 0.20, 3.28, 0.36, 1e15, 1.0,       1.0, 5e-4, 27.0, 15.0, "fp1")
+    AI_wc_lp5_a,  AI_wc_lp5_c,  _ = eval_matched_profile(0.7, 3e-8, 0.20, 3.28, 0.36, 1e15, 1.0,       1.0, 5e-4, 27.0, 15.0, "loop", 5e-9)
+    AI_wc_lp2_a,  AI_wc_lp2_c,  _ = eval_matched_profile(0.7, 3e-8, 0.20, 3.28, 0.36, 1e15, 1.0,       1.0, 5e-4, 27.0, 15.0, "loop", 2e-9)
+    AI_wcr_vac_a, AI_wcr_vac_c, _ = eval_matched_profile(0.7, 3e-8, 0.20, 3.28, 0.36, 1e15, chi_N_nsr, 2.0, 5e-4, 27.0, 15.0, "none")
+    AI_wcr_lp5_a, AI_wcr_lp5_c, _ = eval_matched_profile(0.7, 3e-8, 0.20, 3.28, 0.36, 1e15, chi_N_nsr, 2.0, 5e-4, 27.0, 15.0, "loop", 5e-9)
+    AI_wcr_lp2_a, AI_wcr_lp2_c, _ = eval_matched_profile(0.7, 3e-8, 0.20, 3.28, 0.36, 1e15, chi_N_nsr, 2.0, 5e-4, 27.0, 15.0, "loop", 2e-9)
+    AI_lo_vac_a,  AI_lo_vac_c,  _ = eval_matched_profile(0.7, 3e-8, 0.30, 4.26, 1.20, 1e16, chi_N_nsr, 2.0, 1e-3, 27.0, 15.0, "none")
+    AI_lo_lp2_a,  AI_lo_lp2_c,  _ = eval_matched_profile(0.7, 3e-8, 0.30, 4.26, 1.20, 1e16, chi_N_nsr, 2.0, 1e-3, 27.0, 15.0, "loop", 2e-9)
 
-    # SPECIMEN B: As-grown HPHT single crystal (PMC13131223: L_B=7 um, c_VN0=5e-5 with chi_N_nsr, measured k_el0=(7.8,7.8) W/mK)
-    # Note: measured k_el0=7.8 W/mK already includes as-grown V_N resistivity, so irradiation adds rho_F*(2*cv) (c_init_el=0.0).
+    # DEMO 14 dpa (Spec A): Vacancy-only UB vs Defect-inclusive
+    AD_up_vac_a,  AD_up_vac_c,  _ = eval_matched_profile(14.0, 1e-7, 0.12, 2.50, 0.36, 1e13, 1.0,       1.0, 2e-4, 27.0, 15.0, "none")
+    AD_up_lp5_a,  AD_up_lp5_c,  _ = eval_matched_profile(14.0, 1e-7, 0.12, 2.50, 0.36, 1e13, 1.0,       1.0, 2e-4, 27.0, 15.0, "loop", 5e-9)
+    AD_up_lp2_a,  AD_up_lp2_c,  _ = eval_matched_profile(14.0, 1e-7, 0.12, 2.50, 0.36, 1e13, 1.0,       1.0, 2e-4, 27.0, 15.0, "loop", 2e-9)
+    AD_up_sc5_a,  AD_up_sc5_c,  _ = eval_matched_profile(14.0, 1e-7, 0.12, 2.50, 0.36, 1e13, 1.0,       1.0, 2e-4, 27.0, 15.0, "loop", 5e-9, sc_loop_sink=True)
+    AD_up_sc2_a,  AD_up_sc2_c,  _ = eval_matched_profile(14.0, 1e-7, 0.12, 2.50, 0.36, 1e13, 1.0,       1.0, 2e-4, 27.0, 15.0, "loop", 2e-9, sc_loop_sink=True)
+    AD_wc_vac_a,  AD_wc_vac_c,  _ = eval_matched_profile(14.0, 1e-7, 0.20, 3.28, 0.36, 1e15, 1.0,       1.0, 5e-4, 27.0, 15.0, "none")
+    AD_wc_lp5_a,  AD_wc_lp5_c,  _ = eval_matched_profile(14.0, 1e-7, 0.20, 3.28, 0.36, 1e15, 1.0,       1.0, 5e-4, 27.0, 15.0, "loop", 5e-9)
+    AD_wcr_vac_a, AD_wcr_vac_c, _ = eval_matched_profile(14.0, 1e-7, 0.20, 3.28, 0.36, 1e15, chi_N_nsr, 2.0, 5e-4, 27.0, 15.0, "none")
+    AD_wcr_lp2_a, AD_wcr_lp2_c, _ = eval_matched_profile(14.0, 1e-7, 0.20, 3.28, 0.36, 1e15, chi_N_nsr, 2.0, 5e-4, 27.0, 15.0, "loop", 2e-9)
+    AD_lo_vac_a,  AD_lo_vac_c,  _ = eval_matched_profile(14.0, 1e-7, 0.30, 4.26, 1.20, 1e16, chi_N_nsr, 2.0, 1e-3, 27.0, 15.0, "none")
+    AD_lo_lp2_a,  AD_lo_lp2_c,  _ = eval_matched_profile(14.0, 1e-7, 0.30, 4.26, 1.20, 1e16, chi_N_nsr, 2.0, 1e-3, 27.0, 15.0, "loop", 2e-9)
+
+    # Specimen A-expt (Science 2026 k_el0 = 11 W/mK) and Specimen B (NSR 2026 7um HPHT, k_el0 = 7.8 W/mK)
+    Ae0_a,     Ae0_c,     _ = eval_matched_profile(0.0, 3e-8, 0.20, 3.28, 0.36, 1e15, 1.0,       1.0, 5e-4, 11.0, 11.0, "none")
+    AeI_up_lp5_a, AeI_up_lp5_c, _ = eval_matched_profile(0.7, 3e-8, 0.12, 2.50, 0.36, 1e13, 1.0, 1.0, 2e-4, 11.0, 11.0, "loop", 5e-9)
+    AeI_wc_vac_a, AeI_wc_vac_c, _ = eval_matched_profile(0.7, 3e-8, 0.20, 3.28, 0.36, 1e15, 1.0, 1.0, 5e-4, 11.0, 11.0, "none")
+    AeI_wc_lp5_a, AeI_wc_lp5_c, _ = eval_matched_profile(0.7, 3e-8, 0.20, 3.28, 0.36, 1e15, 1.0, 1.0, 5e-4, 11.0, 11.0, "loop", 5e-9)
+
     g_init_B = gamma_B7 + chi_N_nsr * 5e-5 * gamma_VN
-    B0_a, B0_c, _       = eval_matched_profile(0.0,  3e-8, 0.20, 3.28, 0.36, 1e15, 1.0, 1.0, 5e-4, 7.8, 7.8, g_init_B, 0.0)
-    BI_up_a, BI_up_c, _ = eval_matched_profile(0.7,  3e-8, 0.12, 2.50, 0.36, 1e13, 1.0, 1.0, 2e-4, 7.8, 7.8, g_init_B, 0.0)
-    BI_wc_a, BI_wc_c, _ = eval_matched_profile(0.7,  3e-8, 0.20, 3.28, 0.36, 1e15, 1.0, 1.0, 5e-4, 7.8, 7.8, g_init_B, 0.0)
-    BI_lo_a, BI_lo_c, _ = eval_matched_profile(0.7,  3e-8, 0.30, 4.26, 1.20, 1e16, chi_N_nsr, 2.0, 1e-3, 7.8, 7.8, g_init_B, 0.0)
+    B0_a,      B0_c,      _ = eval_matched_profile(0.0, 3e-8, 0.20, 3.28, 0.36, 1e15, 1.0,       1.0, 5e-4, 7.8, 7.8, "none", 5e-9, g_init_B, 0.0)
+    BI_up_vac_a, BI_up_vac_c, _ = eval_matched_profile(0.7, 3e-8, 0.12, 2.50, 0.36, 1e13, 1.0,   1.0, 2e-4, 7.8, 7.8, "none", 5e-9, g_init_B, 0.0)
+    BI_up_lp5_a, BI_up_lp5_c, _ = eval_matched_profile(0.7, 3e-8, 0.12, 2.50, 0.36, 1e13, 1.0,   1.0, 2e-4, 7.8, 7.8, "loop", 5e-9, g_init_B, 0.0)
+    BI_up_lp2_a, BI_up_lp2_c, _ = eval_matched_profile(0.7, 3e-8, 0.12, 2.50, 0.36, 1e13, 1.0,   1.0, 2e-4, 7.8, 7.8, "loop", 2e-9, g_init_B, 0.0)
+    BI_wc_vac_a, BI_wc_vac_c, _ = eval_matched_profile(0.7, 3e-8, 0.20, 3.28, 0.36, 1e15, 1.0,   1.0, 5e-4, 7.8, 7.8, "none", 5e-9, g_init_B, 0.0)
+    BI_wc_lp5_a, BI_wc_lp5_c, _ = eval_matched_profile(0.7, 3e-8, 0.20, 3.28, 0.36, 1e15, 1.0,   1.0, 5e-4, 7.8, 7.8, "loop", 5e-9, g_init_B, 0.0)
+    BI_wcr_lp2_a,BI_wcr_lp2_c,_ = eval_matched_profile(0.7, 3e-8, 0.20, 3.28, 0.36, 1e15, chi_N_nsr, 2.0, 5e-4, 7.8, 7.8, "loop", 2e-9, g_init_B, 0.0)
+    BI_lo_lp2_a, BI_lo_lp2_c, _ = eval_matched_profile(0.7, 3e-8, 0.30, 4.26, 1.20, 1e16, chi_N_nsr, 2.0, 1e-3, 7.8, 7.8, "loop", 2e-9, g_init_B, 0.0)
+
+    # Sensitivity checks at nominal ITER 0.7 dpa: Debye v_A loop core (4.8 km/s) and W-like rho_F=27 uOhm*m (Mason 2021)
+    AI_wc_lp5_vA_a, AI_wc_lp5_vA_c, _ = eval_matched_profile(0.7, 3e-8, 0.20, 3.28, 0.36, 1e15, 1.0, 1.0, 5e-4,  27.0, 15.0, "loop", 5e-9, core_vel=4800.0)
+    AI_wc_lp5_rW_a, AI_wc_lp5_rW_c, _ = eval_matched_profile(0.7, 3e-8, 0.20, 3.28, 0.36, 1e15, 1.0, 1.0, 2.7e-5,27.0, 15.0, "loop", 5e-9)
+    AI_wc_fp1_rW_a, AI_wc_fp1_rW_c, _ = eval_matched_profile(0.7, 3e-8, 0.20, 3.28, 0.36, 1e15, 1.0, 1.0, 2.7e-5,27.0, 15.0, "fp1")
 
     T_tab = [415., 500., 600., 800., 875., 1000., 1200., 1500., 1800.]
-    print(f"\n[9] SPECIMEN A (Ideal Single Crystal, matched k_el0=(27,15) W/mK) — ITER 0.7 dpa:")
-    print(f"    {'T(K)':>5s} | {'Ref k0(a,c)':>13s} | {'Lower [TiN-rel]':>15s} | {'Nom WC-rel':>13s} | {'Nom WC-unrel':>13s} | {'Upper [Opt]':>13s} | {'Ret_a% [Lo..Up]':>17s}")
+    print(f"\n[9] SPECIMEN A (Ideal Single Crystal, k_el0=(27,15) W/mK) — ITER 0.7 dpa:")
+    print(f"    Defect-Inclusive (Vac + mass-conserving SIA loops) vs Vacancy-Only Upper Bound (Vac-UB):")
+    print(f"    {'T(K)':>5s} | {'Ref k0(a,c)':>13s} | {'TiN+L2(a,c)':>13s} | {'WC-rel+L2..5':>13s} | {'WC-unr+L5':>13s} | {'WC-unr VacUB':>13s} | {'Opt+L5(a,c)':>13s} | {'Opt VacUB':>13s}")
     for T_chk in T_tab:
         ti = int(np.where(Ts_ext == T_chk)[0][0])
-        assert AI_lo_a[ti] <= AI_wcr_a[ti] + 1e-6 <= AI_wc_a[ti] + 1e-6 <= AI_up_a[ti] + 1e-6 <= A0_a[ti] + 1e-6
-        print(f"    {T_chk:5.0f} | {A0_a[ti]:6.1f},{A0_c[ti]:6.1f} | {AI_lo_a[ti]:6.1f},{AI_lo_c[ti]:6.1f}   | "
-              f"{AI_wcr_a[ti]:6.1f},{AI_wcr_c[ti]:6.1f} | {AI_wc_a[ti]:6.1f},{AI_wc_c[ti]:6.1f} | {AI_up_a[ti]:6.1f},{AI_up_c[ti]:6.1f} | "
-              f"{AI_lo_a[ti]/A0_a[ti]*100:5.1f}% .. {AI_up_a[ti]/A0_a[ti]*100:5.1f}%")
+        assert AI_lo_lp2_a[ti] <= AI_lo_vac_a[ti] + 1e-6 <= A0_a[ti] + 1e-6
+        assert AI_wcr_lp2_a[ti] <= AI_wcr_lp5_a[ti] + 1e-6 <= AI_wc_lp5_a[ti] + 1e-6 <= AI_wc_vac_a[ti] + 1e-6 <= A0_a[ti] + 1e-6
+        assert AI_up_lp2_a[ti] <= AI_up_lp5_a[ti] + 1e-6 <= AI_up_vac_a[ti] + 1e-6 <= A0_a[ti] + 1e-6
+        print(f"    {T_chk:5.0f} | {A0_a[ti]:6.1f},{A0_c[ti]:6.1f} | {AI_lo_lp2_a[ti]:6.1f},{AI_lo_lp2_c[ti]:6.1f} | "
+              f"{AI_wcr_lp2_a[ti]:5.1f}..{AI_wcr_lp5_a[ti]:5.1f}  | {AI_wc_lp5_a[ti]:6.1f},{AI_wc_lp5_c[ti]:6.1f} | "
+              f"{AI_wc_vac_a[ti]:6.1f},{AI_wc_vac_c[ti]:6.1f} | {AI_up_lp5_a[ti]:6.1f},{AI_up_lp5_c[ti]:6.1f} | "
+              f"{AI_up_vac_a[ti]:6.1f},{AI_up_vac_c[ti]:6.1f}")
+    print(f"    415 K ITER 0.7 dpa extra (a, c) detail [W/mK]: DispFP1(WC)=({AI_wc_fp1_a[ti415]:.1f},{AI_wc_fp1_c[ti415]:.1f}), "
+          f"WC-unr+L2=({AI_wc_lp2_a[ti415]:.1f},{AI_wc_lp2_c[ti415]:.1f}), WC-rel+L2=({AI_wcr_lp2_a[ti415]:.1f},{AI_wcr_lp2_c[ti415]:.1f}), "
+          f"WC-rel+L5=({AI_wcr_lp5_a[ti415]:.1f},{AI_wcr_lp5_c[ti415]:.1f}), Opt+L2=({AI_up_lp2_a[ti415]:.1f},{AI_up_lp2_c[ti415]:.1f}), "
+          f"Opt-SC5=({AI_up_sc5_a[ti415]:.1f},{AI_up_sc5_c[ti415]:.1f})")
 
-    print(f"\n[10] SPECIMEN A (Ideal Single Crystal, matched k_el0=(27,15) W/mK) — DEMO 14 dpa:")
-    print(f"    {'T(K)':>5s} | {'Ref k0(a,c)':>13s} | {'Lower [TiN-rel]':>15s} | {'Nom WC-rel':>13s} | {'Nom WC-unrel':>13s} | {'Upper [Opt]':>13s} | {'Ret_a% [Lo..Up]':>17s}")
+    print(f"\n[10] SPECIMEN A (Ideal Single Crystal, k_el0=(27,15) W/mK) — DEMO 14 dpa:")
+    print(f"    {'T(K)':>5s} | {'Ref k0(a,c)':>13s} | {'TiN+L2(a,c)':>13s} | {'WC-rel+L2':>13s} | {'WC-unr+L5':>13s} | {'WC-unr VacUB':>13s} | {'Opt+L5(a,c)':>13s} | {'Opt VacUB':>13s}")
     for T_chk in T_tab:
         ti = int(np.where(Ts_ext == T_chk)[0][0])
-        assert AD_lo_a[ti] <= AD_wcr_a[ti] + 1e-6 <= AD_wc_a[ti] + 1e-6 <= AD_up_a[ti] + 1e-6 <= A0_a[ti] + 1e-6
-        print(f"    {T_chk:5.0f} | {A0_a[ti]:6.1f},{A0_c[ti]:6.1f} | {AD_lo_a[ti]:6.1f},{AD_lo_c[ti]:6.1f}   | "
-              f"{AD_wcr_a[ti]:6.1f},{AD_wcr_c[ti]:6.1f} | {AD_wc_a[ti]:6.1f},{AD_wc_c[ti]:6.1f} | {AD_up_a[ti]:6.1f},{AD_up_c[ti]:6.1f} | "
-              f"{AD_lo_a[ti]/A0_a[ti]*100:5.1f}% .. {AD_up_a[ti]/A0_a[ti]*100:5.1f}%")
+        assert AD_lo_lp2_a[ti] <= AD_lo_vac_a[ti] + 1e-6 <= A0_a[ti] + 1e-6
+        assert AD_wcr_lp2_a[ti] <= AD_wc_lp5_a[ti] + 1e-6 <= AD_wc_vac_a[ti] + 1e-6 <= A0_a[ti] + 1e-6
+        assert AD_up_lp5_a[ti] <= AD_up_vac_a[ti] + 1e-6 <= A0_a[ti] + 1e-6
+        print(f"    {T_chk:5.0f} | {A0_a[ti]:6.1f},{A0_c[ti]:6.1f} | {AD_lo_lp2_a[ti]:6.1f},{AD_lo_lp2_c[ti]:6.1f} | "
+              f"{AD_wcr_lp2_a[ti]:6.1f},{AD_wcr_lp2_c[ti]:6.1f} | {AD_wc_lp5_a[ti]:6.1f},{AD_wc_lp5_c[ti]:6.1f} | "
+              f"{AD_wc_vac_a[ti]:6.1f},{AD_wc_vac_c[ti]:6.1f} | {AD_up_lp5_a[ti]:6.1f},{AD_up_lp5_c[ti]:6.1f} | "
+              f"{AD_up_vac_a[ti]:6.1f},{AD_up_vac_c[ti]:6.1f}")
 
     print(f"\n[11] SPECIMEN B (As-Grown HPHT Crystal, L_B=7um, c_VN0=5e-5, k_el0=7.8 W/mK) — ITER 0.7 dpa:")
     print(f"    300 K unexposed reference: k0_a={B0_a[ti300]:.1f}, k0_c={B0_c[ti300]:.1f} W/mK (NSR 2026 expt: 502.0 W/mK)")
-    print(f"    {'T(K)':>5s} | {'Ref k0(a,c)':>13s} | {'Lower [TiN-rel]':>15s} | {'Nom WC-unrel':>13s} | {'Upper [Opt]':>13s} | {'Ret_c% [Lo..Up]':>17s}")
+    print(f"    {'T(K)':>5s} | {'Ref k0(a,c)':>13s} | {'TiN+L2(a,c)':>13s} | {'WC-rel+L2':>13s} | {'WC-unr+L5':>13s} | {'WC-unr VacUB':>13s} | {'Opt+L5(a,c)':>13s} | {'Opt VacUB':>13s}")
     for T_chk in [415., 600., 800., 1000., 1200., 1500., 1800.]:
         ti = int(np.where(Ts_ext == T_chk)[0][0])
-        assert BI_lo_c[ti] <= BI_wc_c[ti] + 1e-6 <= BI_up_c[ti] + 1e-6 <= B0_c[ti] + 1e-6
-        print(f"    {T_chk:5.0f} | {B0_a[ti]:6.1f},{B0_c[ti]:6.1f} | {BI_lo_a[ti]:6.1f},{BI_lo_c[ti]:6.1f}   | "
-              f"{BI_wc_a[ti]:6.1f},{BI_wc_c[ti]:6.1f} | {BI_up_a[ti]:6.1f},{BI_up_c[ti]:6.1f} | "
-              f"{BI_lo_c[ti]/B0_c[ti]*100:5.1f}% .. {BI_up_c[ti]/B0_c[ti]*100:5.1f}%")
+        assert BI_lo_lp2_c[ti] <= BI_wcr_lp2_c[ti] + 1e-6 <= BI_wc_lp5_c[ti] + 1e-6 <= BI_wc_vac_c[ti] + 1e-6 <= B0_c[ti] + 1e-6
+        print(f"    {T_chk:5.0f} | {B0_a[ti]:6.1f},{B0_c[ti]:6.1f} | {BI_lo_lp2_a[ti]:6.1f},{BI_lo_lp2_c[ti]:6.1f} | "
+              f"{BI_wcr_lp2_a[ti]:6.1f},{BI_wcr_lp2_c[ti]:6.1f} | {BI_wc_lp5_a[ti]:6.1f},{BI_wc_lp5_c[ti]:6.1f} | "
+              f"{BI_wc_vac_a[ti]:6.1f},{BI_wc_vac_c[ti]:6.1f} | {BI_up_lp5_a[ti]:6.1f},{BI_up_lp5_c[ti]:6.1f} | "
+              f"{BI_up_vac_a[ti]:6.1f},{BI_up_vac_c[ti]:6.1f}")
 
     # --------------------------------------------------------------------------
-    # SECTION 8: PRX ENERGY 3, 043002 (2024) DIVERTOR HEAT BALANCE & d^ELMs
+    # SECTION 12: COMPLETE PRX ENERGY 3, 043002 (2024) DIVERTOR PASS/FAIL AUDIT
     # --------------------------------------------------------------------------
     T_m = 3363.0; Q_SS = 20.0e6; Q_ELM = 1.0e9; t_ELM = 0.5e-3
-    rhoCp_PRX = (13.70e3 / 0.194954) * 41.0              # 2.881e6 J/(m^3 K) [PRX Energy Table IV]
-    rhoCp_DP  = (15.06e3 / 0.194954) * (6.0 * 8.3144626) # 3.854e6 J/(m^3 K) [single-crystal Dulong-Petit]
+    rhoCp_PRX = (13.70e3 / 0.194954) * 41.0              # 2.881 MJ/(m^3 K) [PRX Energy Table IV]
+    rhoCp_DP  = (15.06e3 / 0.194954) * (6.0 * R_GAS)     # 3.854 MJ/(m^3 K) [single-crystal Dulong-Petit]
+    cv_mol_T = np.array([np.sum(mode_cv(W_ALL, T)) / NQ * N_AVO for T in Ts_ext])
+    rhoCv_DFT_T = (15.06e3 / 0.194954) * cv_mol_T        # single-crystal DFT harmonic rho*C_V(T)
 
     dSS_ref = (T_m - 415.0)*70.0 / Q_SS * 1e3
     dT_ref  = (2.0*Q_ELM/np.sqrt(np.pi)) * np.sqrt(t_ELM / (70.0 * rhoCp_PRX))
     dELM_ref = (T_m - dT_ref - 415.0)*70.0 / Q_SS * 1e3
     assert abs(dSS_ref - 10.32) < 0.02 and abs(dELM_ref - 4.10) < 0.02
 
-    def div_thickness(T_bott, k_arr, rhoCp=rhoCp_PRX):
+    def div_thickness(T_bott, k_arr, rhoCp=rhoCp_PRX, rhoCp_arr=None):
         T_f = np.linspace(T_bott, T_m, 2000)
         m3 = Ts_ext >= 300.0
         k_f = np.interp(T_f, Ts_ext[m3], k_arr[m3])
+        rcp_f = np.interp(T_f, Ts_ext[m3], rhoCp_arr[m3]) if rhoCp_arr is not None else None
         d_ss = _TRAPZ(k_f, T_f) / Q_SS * 1e3
         def f_el(Ts):
             me = T_f >= Ts
             ke = np.mean(k_f[me]) if np.any(me) else k_f[-1]
-            return Ts + (2.0*Q_ELM/np.sqrt(np.pi))*np.sqrt(t_ELM/(ke*rhoCp)) - T_m
+            rcp = np.mean(rcp_f[me]) if rcp_f is not None else rhoCp
+            return Ts + (2.0*Q_ELM/np.sqrt(np.pi))*np.sqrt(t_ELM/(ke*rcp)) - T_m
         if f_el(T_bott) >= 0:
             return d_ss, 0.0, T_bott
         Ts = brentq(f_el, T_bott, T_m - 1.0)
         d_el = _TRAPZ(k_f[T_f <= Ts], T_f[T_f <= Ts]) / Q_SS * 1e3
         return d_ss, d_el, Ts
 
-    print(f"\n[12] PRX Energy 3, 043002 (2024) Divertor Armor Thickness (Q_SS=20 MW/m^2, Q_ELM=1 GW/m^2, 0.5 ms):")
-    print(f"    Table IV benchmark (const k=70, T_bott=415 K): d_SS={dSS_ref:.2f} mm, d_ELMs={dELM_ref:.2f} mm (exact match: 10.32, 4.10 mm)")
-    for tb_lbl, T_bott in [("ITER water-cooled (T_bott=415 K)", 415.0), ("DEMO He-cooled (T_bott=875 K)", 875.0)]:
-        print(f"    --- {tb_lbl} [W min design = 6.0 mm, W d_ELMs = 10.53 mm] ---")
-        for lbl, ka_s, kc_s in [
-            ("Spec A: Unirradiated (k_el=27,15)",   A0_a, A0_c),
-            ("Spec A-expt: Unirradiated (k_el=11)", Ae0_a, Ae0_c),
-            ("Spec A ITER 0.7 dpa: Upper (Opt)",    AI_up_a, AI_up_c),
-            ("Spec A ITER 0.7 dpa: Nom WC-unrel",   AI_wc_a, AI_wc_c),
-            ("Spec A ITER 0.7 dpa: Nom WC-rel",     AI_wcr_a, AI_wcr_c),
-            ("Spec A ITER 0.7 dpa: Lower (TiN)",    AI_lo_a, AI_lo_c),
-            ("Spec A DEMO 14 dpa:  Upper (Opt)",    AD_up_a, AD_up_c),
-            ("Spec A DEMO 14 dpa:  Nom WC-unrel",   AD_wc_a, AD_wc_c),
-            ("Spec A DEMO 14 dpa:  Lower (TiN)",    AD_lo_a, AD_lo_c),
-            ("Spec B (7um HPHT):   Unirradiated",   B0_a, B0_c),
-            ("Spec B ITER 0.7 dpa: Nom WC-unrel",   BI_wc_a, BI_wc_c),
-        ]:
-            dssa, dela, tsa = div_thickness(T_bott, ka_s, rhoCp_PRX)
-            dssc, delc, tsc = div_thickness(T_bott, kc_s, rhoCp_PRX)
-            print(f"      {lbl:36s} | d_SS=({dssa:5.2f},{dssc:5.2f}) mm | d_ELMs=({dela:5.2f},{delc:5.2f}) mm | Ts_a={tsa:4.0f} K")
-        _, dela_dp, _ = div_thickness(T_bott, A0_a, rhoCp_DP)
-        _, delw_dp, _ = div_thickness(T_bott, AI_wc_a, rhoCp_DP)
-        print(f"      [Dulong-Petit rho*Cp=3.85 MJ/m^3K: Spec A Unirr d_ELMs(a)={dela_dp:.2f} mm, ITER-WC={delw_dp:.2f} mm]")
+    print(f"\n[12] PRX Energy 3, 043002 (2024) Divertor Armor-Thickness Pass/Fail Audit (Criterion: d^ELMs >= 6.0 mm):")
+    print(f"    Table IV benchmark (const k=70, T_bott=415 K): d_SS={dSS_ref:.2f} mm, d_ELMs={dELM_ref:.2f} mm (matches 10.32, 4.10 mm)")
+    print(f"    Heat capacities: PRX Table IV = {rhoCp_PRX*1e-6:.3f}, DFT harmonic (1500-3363 K) = "
+          f"{rhoCv_DFT_T[Ts_ext==1500][0]*1e-6:.3f}-{rhoCv_DFT_T[-1]*1e-6:.3f}, Dulong-Petit = {rhoCp_DP*1e-6:.3f} MJ/(m^3 K)")
 
-    # Verify key engineering conclusions
-    _, delm_A0_iter, _ = div_thickness(415.0, A0_a, rhoCp_PRX)
-    _, delm_A0_demo, _ = div_thickness(875.0, A0_a, rhoCp_PRX)
-    _, delm_WC_iter, _ = div_thickness(415.0, AI_wc_a, rhoCp_PRX)
-    assert delm_A0_iter > 10.53  # Unirradiated ITER a-axis beats W's 10.53 mm!
-    assert delm_A0_demo < 6.0    # Even unirradiated DEMO He-cooled fails 6.0 mm!
-    assert delm_WC_iter < 6.0    # Nominal WC-kinetics ITER 0.7 dpa drops below 6.0 mm!
+    audit_list = [
+        ("Spec A: Unirradiated (k_el=27,15)",          A0_a,         A0_c),
+        ("Spec A-expt: Unirradiated (k_el=11)",        Ae0_a,        Ae0_c),
+        ("Spec B (7um HPHT): Unirradiated",            B0_a,         B0_c),
+        ("Spec A ITER 0.7: Opt fixed-1e13 (Vac-UB)",   AI_up_vac_a,  AI_up_vac_c),
+        ("Spec A ITER 0.7: Opt fixed-1e13 + DispFP1",  AI_up_fp1_a,  AI_up_fp1_c),
+        ("Spec A ITER 0.7: Opt fixed-1e13 + Loops5nm", AI_up_lp5_a,  AI_up_lp5_c),
+        ("Spec A ITER 0.7: Opt fixed-1e13 + Loops2nm", AI_up_lp2_a,  AI_up_lp2_c),
+        ("Spec A ITER 0.7: Opt SC-loop-sink (5nm)",    AI_up_sc5_a,  AI_up_sc5_c),
+        ("Spec A ITER 0.7: Opt SC-loop-sink (2nm)",    AI_up_sc2_a,  AI_up_sc2_c),
+        ("Spec A-expt ITER 0.7: Opt + Loops5nm",       AeI_up_lp5_a, AeI_up_lp5_c),
+        ("Spec B ITER 0.7: Opt fixed-1e13 (Vac-UB)",   BI_up_vac_a,  BI_up_vac_c),
+        ("Spec B ITER 0.7: Opt fixed-1e13 + Loops5nm", BI_up_lp5_a,  BI_up_lp5_c),
+        ("Spec B ITER 0.7: Opt fixed-1e13 + Loops2nm", BI_up_lp2_a,  BI_up_lp2_c),
+        ("Spec A ITER 0.7: WC-unrel (Vac-only UB)",    AI_wc_vac_a,  AI_wc_vac_c),
+        ("Spec A ITER 0.7: WC-unrel + DispFP1",        AI_wc_fp1_a,  AI_wc_fp1_c),
+        ("Spec A ITER 0.7: WC-unrel + Loops5nm",       AI_wc_lp5_a,  AI_wc_lp5_c),
+        ("Spec A ITER 0.7: WC-unrel + Loops2nm",       AI_wc_lp2_a,  AI_wc_lp2_c),
+        ("Spec A ITER 0.7: WC-rel (Vac-only)",         AI_wcr_vac_a, AI_wcr_vac_c),
+        ("Spec A ITER 0.7: WC-rel + Loops5nm",         AI_wcr_lp5_a, AI_wcr_lp5_c),
+        ("Spec A ITER 0.7: WC-rel + Loops2nm",         AI_wcr_lp2_a, AI_wcr_lp2_c),
+        ("Spec A-expt ITER 0.7: WC-unrel (Vac-UB)",    AeI_wc_vac_a, AeI_wc_vac_c),
+        ("Spec A-expt ITER 0.7: WC-unrel + Loops5nm",  AeI_wc_lp5_a, AeI_wc_lp5_c),
+        ("Spec B ITER 0.7: WC-unrel (Vac-only UB)",    BI_wc_vac_a,  BI_wc_vac_c),
+        ("Spec B ITER 0.7: WC-unrel + Loops5nm",       BI_wc_lp5_a,  BI_wc_lp5_c),
+        ("Spec B ITER 0.7: WC-rel + Loops2nm",         BI_wcr_lp2_a, BI_wcr_lp2_c),
+        ("Spec A ITER 0.7: TiN-rel (Vac-only)",        AI_lo_vac_a,  AI_lo_vac_c),
+        ("Spec A ITER 0.7: TiN-rel + Loops2nm",        AI_lo_lp2_a,  AI_lo_lp2_c),
+        ("Spec A DEMO 14:  Opt fixed-1e13 (Vac-UB)",   AD_up_vac_a,  AD_up_vac_c),
+        ("Spec A DEMO 14:  Opt fixed-1e13 + Loops5nm", AD_up_lp5_a,  AD_up_lp5_c),
+        ("Spec A DEMO 14:  Opt fixed-1e13 + Loops2nm", AD_up_lp2_a,  AD_up_lp2_c),
+        ("Spec A DEMO 14:  Opt SC-loop-sink (5nm)",    AD_up_sc5_a,  AD_up_sc5_c),
+        ("Spec A DEMO 14:  Opt SC-loop-sink (2nm)",    AD_up_sc2_a,  AD_up_sc2_c),
+        ("Spec A DEMO 14:  WC-unrel (Vac-only UB)",    AD_wc_vac_a,  AD_wc_vac_c),
+        ("Spec A DEMO 14:  WC-unrel + Loops5nm",       AD_wc_lp5_a,  AD_wc_lp5_c),
+        ("Spec A DEMO 14:  WC-rel + Loops2nm",         AD_wcr_lp2_a, AD_wcr_lp2_c),
+        ("Spec A DEMO 14:  TiN-rel + Loops2nm",        AD_lo_lp2_a,  AD_lo_lp2_c),
+    ]
 
-    print("\n" + "=" * 84)
+    print(f"\n    --- ITER Water-Cooled (T_bott=415 K) [P = PASS >= 6.0 mm, F = FAIL < 6.0 mm] ---")
+    print(f"    {'Case':44s} | {'PRX a,c (mm)':>14s} | {'DFT-Cv a':>8s} | {'DP a,c (mm)':>14s} | {'dSS_a':>5s}")
+    iter_res = {}
+    for lbl, ka_s, kc_s in audit_list:
+        dssa, ia_p, _ = div_thickness(415.0, ka_s, rhoCp_PRX)
+        _,    ic_p, _ = div_thickness(415.0, kc_s, rhoCp_PRX)
+        _,    ia_h, _ = div_thickness(415.0, ka_s, rhoCp_arr=rhoCv_DFT_T)
+        _,    ia_d, _ = div_thickness(415.0, ka_s, rhoCp_DP)
+        _,    ic_d, _ = div_thickness(415.0, kc_s, rhoCp_DP)
+        iter_res[lbl] = (ia_p, ic_p, ia_h, ia_d, ic_d, dssa)
+        fp = "P" if ia_p >= 6.0 else "F"
+        fh = "P" if ia_h >= 6.0 else "F"
+        fd = "P" if ia_d >= 6.0 else "F"
+        print(f"    {lbl:44s} | {ia_p:5.2f},{ic_p:5.2f} {fp} | {ia_h:5.2f} {fh}  | {ia_d:5.2f},{ic_d:5.2f} {fd} | {dssa:5.2f}")
+
+    print(f"\n    --- ITER 415 K Sensitivity Checks (Nominal WC-unrel: Debye v_A loop core & W-like rho_F=27 uOhm*m) ---")
+    sens_res = {}
+    for lbl, ka_s, kc_s in [
+        ("Spec A ITER 0.7: WC-unrel+L5 (Debye v_A)",   AI_wc_lp5_vA_a, AI_wc_lp5_vA_c),
+        ("Spec A ITER 0.7: WC-unrel+L5 (rho_F=27uOm)", AI_wc_lp5_rW_a, AI_wc_lp5_rW_c),
+        ("Spec A ITER 0.7: WC-unrel+FP1(rho_F=27uOm)", AI_wc_fp1_rW_a, AI_wc_fp1_rW_c),
+    ]:
+        dssa, ia_p, _ = div_thickness(415.0, ka_s, rhoCp_PRX)
+        _,    ic_p, _ = div_thickness(415.0, kc_s, rhoCp_PRX)
+        _,    ia_h, _ = div_thickness(415.0, ka_s, rhoCp_arr=rhoCv_DFT_T)
+        _,    ia_d, _ = div_thickness(415.0, ka_s, rhoCp_DP)
+        _,    ic_d, _ = div_thickness(415.0, kc_s, rhoCp_DP)
+        sens_res[lbl] = (ia_p, ic_p, ia_h, ia_d, ic_d, dssa)
+        fp = "P" if ia_p >= 6.0 else "F"
+        fh = "P" if ia_h >= 6.0 else "F"
+        fd = "P" if ia_d >= 6.0 else "F"
+        print(f"    {lbl:44s} | {ia_p:5.2f},{ic_p:5.2f} {fp} | {ia_h:5.2f} {fh}  | {ia_d:5.2f},{ic_d:5.2f} {fd} | {dssa:5.2f}")
+
+    print(f"\n    --- DEMO He-Cooled (T_bott=875 K) [ALL CASES FAIL < 6.0 mm] ---")
+    for lbl in [
+        "Spec A: Unirradiated (k_el=27,15)",
+        "Spec A ITER 0.7: Opt fixed-1e13 (Vac-UB)",
+        "Spec A DEMO 14:  Opt fixed-1e13 (Vac-UB)",
+        "Spec A DEMO 14:  Opt fixed-1e13 + Loops5nm",
+        "Spec A DEMO 14:  WC-unrel (Vac-only UB)",
+        "Spec A DEMO 14:  WC-unrel + Loops5nm",
+        "Spec A DEMO 14:  WC-rel + Loops2nm",
+        "Spec A DEMO 14:  TiN-rel + Loops2nm",
+    ]:
+        ka_s, kc_s = dict((x[0], (x[1], x[2])) for x in audit_list)[lbl]
+        dssa, da_p, _ = div_thickness(875.0, ka_s, rhoCp_PRX)
+        _,    da_h, _ = div_thickness(875.0, ka_s, rhoCp_arr=rhoCv_DFT_T)
+        _,    da_d, _ = div_thickness(875.0, ka_s, rhoCp_DP)
+        assert da_p < 6.0 and da_h < 6.0 and da_d < 6.0
+        print(f"    {lbl:44s} | PRX={da_p:5.2f} F | DFT-Cv={da_h:5.2f} F | DP={da_d:5.2f} F | dSS_a={dssa:5.2f}")
+
+    # Key pass/fail assertions (explicitly separating passing, mixed, and failing cases!)
+    assert iter_res["Spec A: Unirradiated (k_el=27,15)"][0] > 10.53
+    assert iter_res["Spec A ITER 0.7: Opt fixed-1e13 (Vac-UB)"][0] > 6.0
+    assert iter_res["Spec A ITER 0.7: Opt fixed-1e13 + Loops5nm"][0] > 6.0
+    assert iter_res["Spec A ITER 0.7: Opt SC-loop-sink (5nm)"][0] >= 6.0
+    assert iter_res["Spec A ITER 0.7: Opt SC-loop-sink (2nm)"][0] < 6.0 and iter_res["Spec A ITER 0.7: Opt SC-loop-sink (2nm)"][2] >= 6.0
+    assert iter_res["Spec B ITER 0.7: Opt fixed-1e13 + Loops5nm"][0] < 6.0 and iter_res["Spec B ITER 0.7: Opt fixed-1e13 + Loops5nm"][2] >= 6.0
+    assert iter_res["Spec A DEMO 14:  Opt fixed-1e13 + Loops2nm"][0] < 6.0 and iter_res["Spec A DEMO 14:  Opt fixed-1e13 + Loops2nm"][2] >= 6.0
+    assert iter_res["Spec A ITER 0.7: WC-unrel (Vac-only UB)"][0] < 6.0   # fails PRX Cp (5.12 mm)
+    assert iter_res["Spec A ITER 0.7: WC-unrel (Vac-only UB)"][3] > 6.0   # marginally passes DP Cp (6.04 mm) ONLY when omitting SIA/loops!
+    assert iter_res["Spec A ITER 0.7: WC-unrel + DispFP1"][3] < 6.0       # fails ALL Cp once interstitials included!
+    assert iter_res["Spec A ITER 0.7: WC-unrel + Loops5nm"][3] < 6.0      # fails ALL Cp once SIA loops included!
+    assert iter_res["Spec A ITER 0.7: WC-rel + Loops5nm"][3] < 6.0        # fails ALL Cp!
+    assert iter_res["Spec A-expt ITER 0.7: WC-unrel (Vac-UB)"][3] < 6.0   # fails ALL Cp with experimental k_el=11!
+    assert iter_res["Spec A DEMO 14:  Opt SC-loop-sink (5nm)"][3] < 6.0   # self-consistent loop sink fails DEMO dose!
+    for lbl, r in sens_res.items():
+        assert r[0] < 6.0 and r[2] < 6.0 and r[3] < 6.0, f"Sensitivity check unexpectedly passed: {lbl}"
+
+    print("\n" + "=" * 92)
     print(f"ALL ASSERTIONS PASSED in {time.time()-t0:.2f}s (exit code 0).")
-    print("=" * 84)
+    print("=" * 92)
 
 if __name__ == "__main__":
     main()

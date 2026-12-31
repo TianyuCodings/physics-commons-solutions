@@ -1,105 +1,136 @@
-========================================================================================
-PC-008294 SELF-CONTAINED VERIFICATION SUITE
-========================================================================================
+==============================================================================================
+VERIFICATION SUITE: PC-008294 (REVISION OF ISSUE #15161)
+Variational & Spectral-Shape Theory of Anharmonic Tc & Isotope Corrections in Dense Hydrides
+==============================================================================================
 
-[SECTION 1] LEMMAS 1-2 & THEOREMS 1-2: VARIATIONAL MONOTONICITY & CONCAVITY
-----------------------------------------------------------------------------------------
-  Einstein (lam=1.5)      : Tc(mu*=0)=196.70 K | x strict decr: OK | Abel err=6.1e-16 | fold err=7.0e-17 | min(c_k/lb_k)=1.372
-  Bimodal (1:4, lam=2.0)  : Tc(mu*=0)=303.02 K | x strict decr: OK | Abel err=7.2e-16 | fold err=4.2e-17 | min(c_k/lb_k)=1.391
-  Ab initio H3S-200GPa    : Tc(mu*=0)=329.46 K | x strict decr: OK | Abel err=1.3e-15 | fold err=6.4e-17 | min(c_k/lb_k)=1.362
-  Theorem 1 kernel scan (mu* in [0, 0.20], lam in [0.6, 3.0]): 180/180 strictly positive (0 sign flips; high-k c_k<0 in 16/16 mu*>0 cases)
-  Theorem 2 exact asymptotic limit: Phi_inf = 0.182727; bimodal concavity bound S < 1 verified on 72/72 cases (max S = 0.96846)
+[SECTION 1] COROLLARIES OF RENS (arXiv:2611.20496) AT mu*=0 & STRESS TESTS AT mu* > 0
+----------------------------------------------------------------------------------------------
+  mu*=0 lemmas [Einstein(lam=1.5) ]: Tc=0.16945 | x_n strictly decr | Abel err=1.6e-15 | fold err=6.0e-18 | min(c_k/LB)=1.372
+  mu*=0 lemmas [Bimodal(1:4,lam=2)]: Tc=0.52157 | x_n strictly decr | Abel err=2.2e-15 | fold err=1.1e-16 | min(c_k/LB)=1.391
+  mu*=0 lemmas [H3S-200GPa-har    ]: Tc=0.21937 | x_n strictly decr | Abel err=2.0e-15 | fold err=9.5e-17 | min(c_k/LB)=1.362
+  Iso-Hopfield kernel stress test (mu* in [0,0.20], w/wE in [1e-3,200]): 200/200 strictly positive (0 flips; high-k c_k<0 in 16/16 mu*>0 cases)
+  Fixed-mu* Einstein optimality (open in Rens Sec. 8): Phi_inf=0.182726 | 800/800 bimodal cases obey S < 1 (max S=0.98645, 0 violations)
 
-  Universal Iso-Hopfield Efficiency Phi_ME(lam, mu*), Elasticity E_omega, & Protection Bound:
-    lam |   Phi(0) Phi(.10) Phi(.13) Phi(.16) |   Ew(0) Ew(.10) Ew(.13) Ew(.16) | MaxDrop(.13)
-   0.32 |  0.02194  0.00310  0.00152  0.00070 |   -5.42  -12.74  -16.10  -20.19 |       99.2%
-   0.37 |  0.03152  0.00700  0.00420  0.00244 |   -4.57   -9.87  -12.07  -14.68 |       97.7%
-   0.40 |  0.03740  0.01004  0.00650  0.00413 |   -4.17   -8.68  -10.47  -12.49 |       96.4%
-   0.50 |  0.05631  0.02257  0.01701  0.01277 |   -3.21   -6.04   -7.03   -8.10 |       90.7%
-   0.70 |  0.08686  0.04972  0.04232  0.03614 |   -2.00   -3.56   -4.10   -4.56 |       76.8%
-   1.00 |  0.11501  0.08104  0.07354  0.06678 |   -1.21   -2.05   -2.35   -2.68 |       59.8%
-   1.50 |  0.13835  0.10962  0.10351  0.09811 |   -0.67   -1.05   -1.17   -1.29 |       43.4%
-   1.74 |  0.14476  0.11751  0.11181  0.10680 |   -0.55   -0.83   -0.92   -1.01 |       38.8%
-   2.00 |  0.14992  0.12384  0.11845  0.11374 |   -0.46   -0.68   -0.74   -0.81 |       35.2%
-   2.50 |  0.15674  0.13213  0.12712  0.12278 |   -0.35   -0.50   -0.54   -0.58 |       30.4%
-   3.00 |  0.16123  0.13753  0.13277  0.12865 |   -0.28   -0.39   -0.42   -0.45 |       27.3%
-   5.00 |  0.17005  0.14803  0.14368  0.13995 |   -0.15   -0.21   -0.22   -0.24 |       21.4%
+  Universal Efficiency Phi_ME(lam, mu*), Elasticity E_omega, and Protection Bound (1 - Phi_ME/Phi_inf):
+    lam |   Phi(0) Phi(.10) Phi(.13) Phi(.16) |  E_w(0) E_w(.10) E_w(.13) E_w(.16) | MaxDrop(.13)
+   0.32 |  0.02194  0.00310  0.00152  0.00070 |   -5.42   -12.78   -16.12   -20.21 |       99.2%
+   0.37 |  0.03152  0.00700  0.00420  0.00244 |   -4.57    -9.87   -12.10   -14.64 |       97.7%
+   0.40 |  0.03740  0.01004  0.00650  0.00413 |   -4.17    -8.67   -10.46   -12.48 |       96.4%
+   0.50 |  0.05631  0.02257  0.01701  0.01277 |   -3.21    -6.04    -7.03    -8.10 |       90.7%
+   0.70 |  0.08686  0.04972  0.04232  0.03614 |   -2.00    -3.56    -4.10    -4.56 |       76.8%
+   1.00 |  0.11501  0.08104  0.07354  0.06678 |   -1.21    -2.05    -2.35    -2.68 |       59.8%
+   1.50 |  0.13835  0.10962  0.10351  0.09811 |   -0.67    -1.05    -1.17    -1.29 |       43.4%
+   1.74 |  0.14476  0.11751  0.11181  0.10680 |   -0.55    -0.83    -0.92    -1.01 |       38.8%
+   2.00 |  0.14992  0.12384  0.11845  0.11374 |   -0.46    -0.68    -0.74    -0.81 |       35.2%
+   2.50 |  0.15674  0.13213  0.12712  0.12278 |   -0.35    -0.50    -0.54    -0.58 |       30.4%
+   3.00 |  0.16123  0.13753  0.13277  0.12865 |   -0.28    -0.39    -0.42    -0.45 |       27.3%
+   5.00 |  0.17005  0.14803  0.14368  0.13995 |   -0.15    -0.21    -0.22    -0.24 |       21.4%
 
-[SECTION 2] AB INITIO EPW .a2f VERIFICATION (MISHRA & MARGINE FIGSHARE 31136635)
-----------------------------------------------------------------------------------------
-  H3S_har  | lam=2.2929 wlog=107.17 w2=129.31 meV | I1=38342.00 meV^2 | Tc_ME=245.42 K (EPW 246.0) | Ein=270.16 K | S(.16)=0.90841
-  H3S_anh  | lam=1.7210 wlog=110.00 w2=149.26 meV | I1=38341.95 meV^2 | Tc_ME=191.77 K (EPW 192.0) | Ein=239.73 K | S(.16)=0.79995
-  D3S_har  | lam=2.2938 wlog= 79.56 w2= 92.97 meV | I1=19827.42 meV^2 | Tc_ME=179.74 K (EPW 180.0) | Ein=195.17 K | S(.16)=0.92093
-  D3S_anh  | lam=1.7838 wlog= 85.54 w2=105.43 meV | I1=19827.41 meV^2 | Tc_ME=151.86 K (EPW 152.0) | Ein=176.88 K | S(.16)=0.85857
-  H3S-200GPa 3-Channel: I1_anh/I1_har=0.999999 | dlnTc=-0.24666 (-21.86%) = ChI(-0.00000) + ChII(-0.11951, 48.5%) + ChIII(-0.12715, 51.5%) | 3-mode=-21.99%
-  D3S-200GPa 3-Channel: I1_anh/I1_har=1.000000 | dlnTc=-0.16852 (-15.51%) = ChI(-0.00000) + ChII(-0.09841, 58.4%) + ChIII(-0.07012, 41.6%) | 3-mode=-15.22%
-  H3S/D3S-200GPa Isotope Decomposition (mu*=0.16): alpha_har=0.4498 -> alpha_anh=0.3370 (dalpha=-0.1129)
-    Channel II (Einstein lam): -0.0305 (27.0%) | Channel III (spectral broadening): -0.0824 (73.0%)
-    I1(H3S)/I1(D3S) = 1.9338 (exact S+H two-species mass sum); wlog_H/wlog_D: 1.3469 -> 1.2860; w2_H/w2_D: 1.3909 -> 1.4158
-  H3S-200GPa sensitivity kernel (2*pi*Tc = 132.9 meV): dTc/dmu_I strictly decr (0.0120 -> 0.0024 meV^-2); -dTc/d(ln w) peaks near 2*pi*Tc (223.3 K vs 10.6 K at 15 meV, 139.1 K at 300 meV)
+[SECTION 2] AB INITIO alpha^2 F(omega) THREE-CHANNEL VERIFICATION (4 DATASETS)
+----------------------------------------------------------------------------------------------
+  [2A] Im-3m H3S & D3S (200 GPa, Mishra & Margine Figshare verbatim, mu*=0.16, wc=2.5 eV):
+    H3S_har  | lam=2.2929 wlog=107.17 w2=129.31 I1=38342.00 | Tc=245.42 K Ein=269.49 K S=0.91066
+    H3S_anh  | lam=1.7210 wlog=110.00 w2=149.26 I1=38341.95 | Tc=192.05 K Ein=239.73 K S=0.80113
+    D3S_har  | lam=2.2938 wlog= 79.56 w2= 92.97 I1=19827.42 | Tc=179.93 K Ein=195.37 K S=0.92096
+    D3S_anh  | lam=1.7838 wlog= 85.54 w2=105.43 I1=19827.41 | Tc=152.04 K Ein=177.08 K S=0.85859
+    H3S 3-Ch: I1_anh/I1_har=0.999999 | dlnTc=-0.24518 (-21.74%) = ChI(-0.00000) + ChII(-0.11703, 47.7%) + ChIII(-0.12815, 52.3%) | 3-mode=-21.79%
+    D3S 3-Ch: I1_anh/I1_har=1.000000 | dlnTc=-0.16841 (-15.50%) = ChI(-0.00000) + ChII(-0.09829, 58.4%) + ChIII(-0.07012, 41.6%) | 3-mode=-15.24%
+    H3S/D3S alpha: 0.4483 -> 0.3374 (dalpha=-0.1109) = ChII(-0.0271, 24.4%) + ChIII(-0.0838, 75.6%)
+    H3S sensitivity kernel (2*pi*Tc=132.9 meV): dTc/dmu_I=0.0120->0.0024 K/meV^2 | -dTc/d(ln w) peaks at 223.6 K (vs 10.6 K at 15 meV, 139.3 K at 300 meV)
 
-[SECTION 3] 27-RECORD PUBLISHED HARMONIC-VS-SSCHA BENCHMARK (ZERO FITTED PARAMETERS)
-----------------------------------------------------------------------------------------
-  Material           Cls Source     | H_log | Obs dTc/Tc |    IH-ME |  wlog-ME
-  PdH Fm-3m          SB  BZE26      |  1.01 |    -89.4% |  -91.0% |  -91.0%
-  AlH3 Pm-3n         SB  BZE26      |  1.21 |    -77.5% |  -73.8% |  -71.2%
-  LaH10 Fm-3m        SB  BZE26      |  1.17 |    -15.4% |  -14.6% |   -7.4%
-  H I41/amd          SB  BZE26      |  0.90 |     -6.2% |   -1.9% |   -6.9%
-  PtH P63/mmc        SB  BZE26      |  0.79 |    -97.4% |  -95.2% |  -95.7%
-  YH6 Im-3m          SB  BZE26      |  1.07 |     -9.2% |  -10.6% |   -7.7%
-  H3S Im-3m          SB  BZE26      |  0.75 |    -15.9% |   -5.1% |  -17.6%
-  H3S Im-3m          SB  Errea15    |  0.74 |    -22.4% |  -12.0% |  -24.5%
-  D3S Im-3m          SB  Errea15    |  0.81 |    -16.9% |  -11.3% |  -20.2%
-  H3S Im-3m (ZG)     SB  Mishra25   |  0.79 |    -22.0% |  -11.2% |  -21.0%
-  D3S Im-3m (ZG)     SB  Mishra25   |  0.90 |    -15.6% |   -9.6% |  -14.3%
-  H3S Im-3m (ML)     SB  Mishra26   |  0.92 |    -19.7% |  -16.8% |  -20.4%
-  YH6 Im-3m (ML)     SB  Mishra26   |  0.97 |    -10.4% |  -10.6% |  -11.8%
-  LiPdH2 P4/mmm      SB  Alizadeh26 |  0.40 |    -96.9% |  -93.0% |  -95.6%
-  YH6 Im-3m (Ding)   SB  Ding25     |  0.99 |     -9.3% |  -10.9% |  -11.3%
-  ScH6 P63/mmc       AB  BZE26      |  0.89 |    +13.8% |  +15.6% |   +9.4%
-  ScH6 Cmcm          AB  BZE26      |  1.72 |   +440.0% | +235.7% | +340.5%
-  H3S R3m            AB  BZE26      |  1.34 |    +22.3% |   +5.8% |  +22.3%
-  LaBH8 Fm-3m        AB  BZE26      |  1.18 |    +47.4% |  +36.1% |  +47.9%
-  H Cmca-4           AB  BZE26      |  2.02 |   +136.7% |  +74.3% | +147.4%
-  BaSiH8 (full)      AB  Lucrezi23  |  0.46 |    +11.9% |  +28.7% |  -13.1%
-  YH9 P63/mmc (Pfx)  HYB Mishra26   |  1.43 |     -7.9% |  -14.4% |   +2.5%
-  LaBeH8 Fm-3m       HYB Mishra26   |  0.98 |     -0.6% |   -1.2% |   -2.4%
-  BaSiH8 (QI only)   HYB Lucrezi23  |  0.87 |     -2.4% |   +8.9% |   +1.4%
-  BaSiH8 (x,SSCHA)   HYB Lucrezi23  |  1.10 |     +7.1% |   +6.7% |  +12.1%
-  LiPdH2 R-3m 0GPa   HYB Alizadeh26 |  1.43 |    -39.1% |   -9.9% |   +7.8%
-  LiPdH2 R-3m 300    HYB Alizadeh26 |  1.57 |    +75.8% |  +43.4% |  +79.6%
+  [2B] Fm-3m PdH/PdD/PdT (0 GPa, Errea 2013 PRL Fig. 3 vector curves, mu*=0.085, wc=1.0 eV):
+    PdH har | lam=1.5547 wlog=25.35 meV (204.5 cm-1) w2=33.58 I1=1752.9 | Tc=44.37 K Ein=56.02 K S=0.7919
+    PdH anh | lam=0.4035 wlog=50.13 meV (404.4 cm-1) w2=65.74 I1=1743.8 | Tc= 4.33 K Ein= 6.40 K S=0.6762
+    PdD har | lam=1.5575 wlog=18.59 meV (150.0 cm-1) w2=23.94 I1= 892.6 | Tc=32.43 K Ein=40.16 K S=0.8075
+    PdD anh | lam=0.4552 wlog=37.68 meV (303.9 cm-1) w2=44.24 I1= 890.9 | Tc= 5.73 K Ein= 7.12 K S=0.8045
+    PdT har | lam=1.5597 wlog=15.46 meV (124.7 cm-1) w2=19.70 I1= 605.6 | Tc=27.03 K Ein=33.17 K S=0.8147
+    PdT anh | lam=0.4804 wlog=31.75 meV (256.1 cm-1) w2=35.51 I1= 605.6 | Tc= 6.02 K Ein= 6.98 K S=0.8633
+    PdH har->anh: I1_anh/I1_har=0.9948 | dlnTc=-2.3274 (-90.2%) = ChI(-0.0026) + ChII(-2.1669, 93.1%) + ChIII(-0.1579, 6.8%)
+    PdD har->anh: I1_anh/I1_har=0.9981 | dlnTc=-1.7338 (-82.3%) = ChI(-0.0010) + ChII(-1.7291, 99.7%) + ChIII(-0.0037, 0.2%)
+    PdT har->anh: I1_anh/I1_har=1.0000 | dlnTc=-1.5010 (-77.7%) = ChI(-0.0000) + ChII(-1.5589, 103.9%) + ChIII(+0.0580, -3.9%)
+    Errea13 har PdH->PdD: alpha=+0.4524 = ChI(+0.4868) + ChII(-0.0064) + ChIII(-0.0280) | ChI+II=+0.4804 (106.2%), ChIII=-0.0280 (-6.2%)
+    Errea13 har PdH->PdT: alpha=+0.4512 = ChI(+0.4837) + ChII(-0.0067) + ChIII(-0.0258) | ChI+II=+0.4770 (105.7%), ChIII=-0.0258 (-5.7%)
+    Errea13 anh PdH->PdD: alpha=-0.4040 = ChI(+0.4845) + ChII(-0.6380) + ChIII(-0.2505) | ChI+II=-0.1535 (38.0%), ChIII=-0.2505 (62.0%)
+    Errea13 anh PdH->PdT: alpha=-0.3010 = ChI(+0.4814) + ChII(-0.5601) + ChIII(-0.2223) | ChI+II=-0.0787 (26.2%), ChIII=-0.2223 (73.8%)
+    Errea13 2-band (Pd-ac + H/D/T-op) projection check: alpha_HD=-0.4079, alpha_HT=-0.3027 (matches full spectrum within 0.005!)
 
-  Zero-Parameter Summary Metrics:
-    SB Sign accuracy (IH-ME): 15/15 (100%) | Ding25 YH6 I1_SSCHA/I1_DFPT = 0.9908
-    SB ALL  (N=15) IH-ME   dTc/Tc : MAE=0.0442, RMSE=0.0564, R^2=0.9724, r=0.9929
-    SB BZE  (N= 7) IH-ME   dTc/Tc : MAE=0.0356, RMSE=0.0477, R^2=0.9845, r=0.9954
-    SB Ind  (N= 8) IH-ME   dTc/Tc : MAE=0.0516, RMSE=0.0630, R^2=0.9453, r=0.9879
-    SB ALL  (N=15) wlog-ME dTc/Tc : MAE=0.0230, RMSE=0.0306, R^2=0.9919, r=0.9961
-    ALL 27         wlog-ME d(lnTc): MAE=0.1069, RMSE=0.1852, R^2=0.9729, r=0.9901
+  [2C] Fm-3m PdH/PdD/PdT (0 GPa, Mishra 2026 Fig. 3a vector curves, mu*=0.085, wc=1.0 eV):
+    PdH anh | lam=0.4911 (ac=0.125, op=0.365) wlog=45.45 w2=62.01 I1_op=1857.3 | Tc= 8.46 K Ein=12.72 K S=0.6651
+    PdD anh | lam=0.5607 (ac=0.123, op=0.437) wlog=34.14 w2=41.39 I1_op= 930.1 | Tc=10.20 K Ein=12.92 K S=0.7895
+    PdT anh | lam=0.6041 (ac=0.123, op=0.481) wlog=28.47 w2=32.87 I1_op= 622.8 | Tc=10.63 K Ein=12.61 K S=0.8435
+    Mishra26 Fig3a PdH->PdD: I1_op(H)/I1_op(M)=1.9969 | alpha=-0.2699 = ChI(+0.4877) + ChII(-0.5100) + ChIII(-0.2475) | ChI+II=-0.0223 (8.3%), ChIII=-0.2475 (91.7%)
+    Mishra26 Fig3a PdH->PdT: I1_op(H)/I1_op(M)=2.9822 | alpha=-0.2080 = ChI(+0.4835) + ChII(-0.4752) + ChIII(-0.2163) | ChI+II=+0.0083 (-4.0%), ChIII=-0.2163 (104.0%)
 
-[SECTION 4] SCHA QUARTIC FINITE ISOTOPE LAW & INVERSE-ISOTOPE PHASE BOUNDARY
-----------------------------------------------------------------------------------------
-  Verified exact SCHA cubic & local mass exponent nu_anh(xi)=(2-xi)/(3-xi); pure-quartic (xi=0): wH/wD=1.5874, lamD/lamH=1.2599
+  [2D] P63/mmc PtH (100 GPa, Errea 2014 PRB Fig. 6 vector curves, mu*=0.10, wc=1.5 eV):
+    PtH har | lam=0.8215 wlog=25.26 meV (203.7 cm-1) w2=45.37 I1=1691.2 | Tc=16.324 K Ein=31.576 K S=0.5170
+    PtH anh | lam=0.3214 wlog=36.03 meV (290.6 cm-1) w2=72.61 I1=1694.7 | Tc= 0.604 K Ein= 1.738 K S=0.3478
+    PtH har->SSCHA: I1_SSCHA/I1_har=1.0021 | dlnTc=-3.2960 (-96.30%) = ChI(+0.0010) + ChII(-2.9006, 88.0%) + ChIII(-0.3965, 12.0%)
 
-  Inverse-Isotope Phase Boundary lambda_inv(xi_H, mu*) (single-mode H-dominated, finite H->D):
-    mu* |  xi=0.75  xi=0.50  xi=0.25  xi=0.00 xi=-0.50
-   0.00 |      ---   0.3058   0.3997   0.4687   0.5564
-   0.10 |   0.3550   0.5093   0.6186   0.6991   0.8095
-   0.13 |   0.3961   0.5573   0.6713   0.7557   0.8768
-   0.16 |   0.4331   0.6021   0.7196   0.8071   0.9394
+[SECTION 3] ZERO-PARAMETER BENCHMARK & QUANTITATIVE AUDIT OF ALL SIX COUNTEREXAMPLES
+----------------------------------------------------------------------------------------------
+  [3A] Master 27-Record Benchmark (15 SB + 6 AB + 6 HYB; Ding25 YH6 I1_anh/I1_har=0.9908):
+    SB ALL   (N=15) IH-ME   dTc/Tc : 15/15 sign | MAE=0.0442, RMSE=0.0564, R^2=0.9724, r=0.9929
+    SB BZE26 (N= 7) IH-ME   dTc/Tc :  7/7  sign | MAE=0.0356, RMSE=0.0477, R^2=0.9845, r=0.9954
+    SB Indep (N= 8) IH-ME   dTc/Tc :  8/8  sign | MAE=0.0516, RMSE=0.0630, R^2=0.9453, r=0.9879
+    SB ALL   (N=15) wlog-ME dTc/Tc : 15/15 sign | MAE=0.0230, RMSE=0.0306, R^2=0.9919, r=0.9961
+    ALL 27          wlog-ME d(lnTc): 23/27 sign | MAE=0.1069, RMSE=0.1852, R^2=0.9729, r=0.9901
 
-  Published Isotope Pairs & Falsifiable Predictions (Finite SCHA Cubic + Iso-Hopfield ME):
-  System                       |  xi_H | pred lM/lH obs lM/lH | pred a_II   obs a
-  PdH/PdD (Errea13, 0 GPa)     |  0.18 |      1.142     1.250 |    -0.313   -0.39
-  PdH/PdD (Mishra26, 0 GPa)    |  0.06 |      1.174     1.188 |    -0.177   -0.39
-  PdH/PdT (Mishra26, 0 GPa)    |  0.06 |      1.294     1.292 |    -0.157   -0.29
-  H3S/D3S (Mishra25, 200GPa)   |  0.69 |      1.065     1.036 |    +0.434   +0.34
-  LaH10/D10 (Errea20, 160GPa)  |  0.00 |      1.231     1.176 |    +0.412   +0.43
-  LaH10/D10 (Errea20, 250GPa)  |  0.54 |      1.107     1.040 |    +0.414   +0.45
-  PtH/PtD (PRED, 100 GPa)      |  0.25 |      1.107       --- |    -0.457     ---
-  AlH3/AlD3 (PRED, 135 GPa)    |  0.63 |      1.077       --- |    -0.065     ---
-  YH6/YD6 (PRED, 166 GPa)      |  0.71 |      1.072       --- |    +0.421     ---
+  [3B] Complete Quantitative Audit of All Six Counterexample Families:
+    Counterexample / Case          Src        |  Obs dTc |    IH-ME |  wlog-ME | AD(f2=1) | Verdict & Diagnosis
+    (1) CH4-H3S 200GPa mu*=0.10    Hou25      |  -29.4% |  -23.7% |     n/a  |     n/a  | PASS (Ch.II H3S hardening > CH4 soft)
+    (1) CH4-H3S 200GPa mu*=0.15    Hou25      |  -35.9% |  -28.1% |     n/a  |     n/a  | PASS (Ch.II H3S hardening > CH4 soft)
+    (2) YScH8 B->C 190GPa (fix Q)  Dong26     |  -16.9% |  -15.0% |     n/a  |     n/a  | PASS (A->C +9% is AB; B->C pure Ch.II)
+    (2) YScH8 B->C 170GPa (fix Q)  Dong26     |  -15.2% |  -17.5% |     n/a  |     n/a  | PASS (A->C +9% is AB; B->C pure Ch.II)
+    (3) Mg2RhH6 0GPa (Ch.I+II*)    Ding26     |  -27.5% |  -21.6% |  -31.3%* |     n/a  | PASS w/ Ch.I (I1_rat=0.768 ~ N_EF=0.786)
+    (4) LaBeH8 81GPa               Mishra26   |   -0.6% |   -1.2% |   -2.4% |   -2.5% | PASS (~0% anh; 49K/53K gap to 110K expt open)
+    (5a) BaSiH8 anh+ph-ph (x,SS)   Lucrezi23  |   +7.1% |   +6.7% |  +12.1% |  +12.7% | PASS (both IH-ME & wlog-ME)
+    (5b) BaSiH8 full (x~,SSCHA)    Lucrezi23  |  +11.9% |  +28.7% |  -13.1% |  -11.9% | wlog-ME/AD FAIL (10meV soft mode; 2-mode diag +)
+    (5c) BaSiH8 QI only (x~,har)   Lucrezi23  |   -2.4% |   +8.9% |   +1.4% |   +2.1% | UNRESOLVED (wlog-ME & AD fail; -2K=grid step)
+      -> BaSiH8 full illustrative 2-mode diagnostic (w_soft=10, w2_har=70 meV, I1_sc=0.90..1.00): restores positive shift +20.0%..+22.9% (obs +11.9%)
+    (6a) LiPdH2 R-3m 0GPa*         Alizadeh26 |  -39.1% |   -9.9% |   +7.8% |   +6.7% | FAIL (Table 1 AD also fails; Fig.3a/7 mismatch)
+    (6b) LiPdH2 R-3m 50GPa         Alizadeh26 |   +0.0% |   -6.0% |   -7.6% |   -8.2% | Near-zero (0 K obs vs -1.9 K AD)
+    (6c) LiPdH2 R-3m 100GPa        Alizadeh26 |  -37.5% |  -22.1% |  -39.1% |  -41.0% | PASS (matches sign & magnitude)
+    (6d) LiPdH2 R-3m 150GPa        Alizadeh26 |  -28.6% |  -24.9% |  -26.0% |  -28.4% | PASS (matches sign & magnitude)
+    (6e) LiPdH2 R-3m 200GPa        Alizadeh26 |   -6.2% |   -7.0% |   +2.2% |   +1.4% | wlog-ME/AD FAIL (-2K shift; IH-ME right sign)
+    (6f) LiPdH2 R-3m 250GPa        Alizadeh26 |   -5.7% |   +4.4% |   +3.7% |   +4.2% | FAIL (small -2K shift; IH/wlog/AD all +)
+    (6g) LiPdH2 R-3m 300GPa        Alizadeh26 |  +75.8% |  +43.4% |  +79.6% |  +86.0% | PASS (captures pressure sign reversal)
+      -> LiPdH2 0 GPa Table 1 internal audit: AD(har)=35.9 K -> AD(anh)=38.3 K (+6.7%) vs Table Tc 46->28 K (-39.1%)
 
-========================================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY (runtime: 60.17 s)
-========================================================================================
+[SECTION 4] SCHA QUARTIC LAW, 1-BAND vs 2-BAND PHASE BOUNDARY & PdH/PdD/PdT RESOLUTION
+----------------------------------------------------------------------------------------------
+  [4A] Verified SCHA cubic & nu_anh(xi)=(2-xi)/(3-xi); pure-quartic (xi=0): wH/wD=1.5874, lamD/lamH=1.2599
+
+  [4B] Inverse-Isotope Phase Boundary lambda_inv(xi_H, mu*) at Fixed wc=10*w2_H (1-Mode vs 2-Band f_host=0.25, r=4):
+      mu* | Model       |  xi=0.75  xi=0.50  xi=0.25  xi=0.00 xi=-0.50
+     0.00 | 1-mode      |      ---   0.3015   0.3944   0.4625   0.5533
+     0.00 | 2-band(r=4) |   0.2081   0.3607   0.4748   0.5615   0.6786
+     0.10 | 1-mode      |   0.3813   0.5272   0.6326   0.7098   0.8126
+     0.10 | 2-band(r=4) |   0.4580   0.6353   0.7682   0.8676   1.0033
+     0.13 | 1-mode      |   0.4366   0.5871   0.6958   0.7754   0.8818
+     0.13 | 2-band(r=4) |   0.5256   0.7099   0.8470   0.9503   1.0908
+     0.16 | 1-mode      |   0.4890   0.6437   0.7553   0.8370   0.9471
+     0.16 | 2-band(r=4) |   0.5906   0.7809   0.9221   1.0289   1.1734
+
+  [4C] Zero-Free-Parameter Two-Band Prediction of PdD & PdT from Mishra 2026 PdH Inputs ONLY:
+    PdH calibrated solely from Mishra26 PdH (l_ac=0.1254, w2_ac=15.63 meV from Fig.3a): xi_H=0.0652, w_opt=63.4 meV, Tc=7.75 K (pub 8.0 K), S=0.7352
+    Pred PdD: lam=0.567 (pub 0.57) | wlog=32.6 (pub 33) | Tc=10.26 K (pub 10.5) | alpha_2m=-0.405 (pub -0.392) = ChI(+0.485)+ChII(-0.640)+ChIII(-0.250, 61.8%)
+    Pred PdT: lam=0.627 (pub 0.62) | wlog=26.9 (pub 27) | Tc=11.21 K (pub 11.0) | alpha_2m=-0.336 (pub -0.290) = ChI(+0.481)+ChII(-0.600)+ChIII(-0.218, 64.8%)
+    Sensitivity audit -> wc=0.7 eV: D=-0.412/T=-0.343 | wc=1.2 eV: D=-0.400/T=-0.332 | xi_H=0.0: D=-0.438/T=-0.366 | wlog_ac: D=-0.433/T=-0.362
+
+  [4D] Published Isotope Pairs & Falsifiable Predictions (Single-Mode a_1m vs Two-Band a_2m):
+    System                       |  xi_H | p_lM/lH o_lM/lH |    a_1m    a_2m   obs_a
+    PdH/PdD (Errea13, 0GPa)*     |  0.21 |   1.159   1.150 |  -0.272  -0.528   -0.38
+    PdH/PdT (Errea13, 0GPa)*     |  0.21 |   1.264   1.200 |  -0.225  -0.450   -0.29
+    PdH/PdD (Mishra26, 0GPa)     |  0.07 |   1.181   1.188 |  -0.155  -0.405   -0.39
+    PdH/PdT (Mishra26, 0GPa)     |  0.07 |   1.306   1.292 |  -0.118  -0.336   -0.29
+    H3S/D3S (Mishra25, 200GPa)   |  0.67 |   1.063   1.036 |  +0.410  +0.300   +0.34
+    LaH10/D10 (Errea20, 163GPa)  |  0.00 |   1.231   1.176 |  +0.434  +0.417   +0.43
+    LaH10/D10 (Errea20, 264GPa)  |  0.56 |   1.109   1.040 |  +0.435  +0.411   +0.46
+    PtH/PtD (PRED, 100GPa)       |  0.30 |   1.109     --- |  -0.374  -0.843     ---
+    AlH3/AlD3 (PRED, 135GPa)     |  0.58 |   1.071     --- |  -0.034  -0.390     ---
+    YH6/YD6 (PRED, 166GPa)       |  0.70 |   1.071     --- |  +0.444  +0.414     ---
+      -> PtH/PtD freq-split (<25 meV embedded Errea14) check: xi_H=0.253, alpha_2m=-0.941 (species-proj: -0.843)
+
+==============================================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY (runtime: 56.63 s)
+==============================================================================================

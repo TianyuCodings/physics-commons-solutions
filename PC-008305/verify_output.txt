@@ -1,20 +1,29 @@
-=== BLOCK 1: STEADY-STATE SPUTTERING & SIGN REVERSALS (Broetzner 2026, Ming 2026, Rudakov 2016) ===
-  D   500 eV @45d: Yf=0.00159, Yr/Yf=1.403, Y(0.1)/Yf=0.723, m/Yr=0.536, rho_rev=0.448 | alpha_rev(0.1)= 71.1 deg, Y(0.1)/Yf@80d=2.154
-  D  1000 eV @45d: Yf=0.00683, Yr/Yf=1.219, Y(0.1)/Yf=0.629, m/Yr=0.519, rho_rev=0.662 | alpha_rev(0.1)=    NONE, Y(0.1)/Yf@80d=0.438
-  D  2000 eV @45d: Yf=0.01322, Yr/Yf=1.168, Y(0.1)/Yf=0.621, m/Yr=0.510, rho_rev=0.709 | alpha_rev(0.1)=    NONE, Y(0.1)/Yf@80d=0.279
-  Ar  500 eV @45d: Yf=0.89466, Yr/Yf=0.634, Y(0.1)/Yf=0.303, m/Yr=0.568, rho_rev=2.024 | alpha_rev(0.1)= 74.0 deg, Y(0.1)/Yf@80d=1.881
-  Ar 1000 eV @45d: Yf=1.53094, Yr/Yf=0.682, Y(0.1)/Yf=0.335, m/Yr=0.550, rho_rev=1.857 | alpha_rev(0.1)= 76.5 deg, Y(0.1)/Yf@80d=1.311
-  Ar 2000 eV @45d: Yf=2.29495, Yr/Yf=0.734, Y(0.1)/Yf=0.370, m/Yr=0.534, rho_rev=1.689 | alpha_rev(0.1)= 80.2 deg, Y(0.1)/Yf@80d=0.952
-  [PASS] Broetzner mean m/Yr at 45 deg = 0.536 (published: 0.54 +/- 0.04); all sign reversals verified.
-  [PASS] Low-E He ratios: Ming(40 eV)=0.597, Ming(100 eV)=0.573; DIII-D Rudakov=0.2154.
+=== BLOCK 1: STEADY-STATE SPUTTERING, SIGN REVERSALS & UNCERTAINTY PROPAGATION ===
+  D   500 eV @45d: Yf=0.00159, Yr/Yf=1.403, S=0.723+/-0.075 (3.7sig), m/Yr=0.536, rho_rev=0.448 | alpha_rev= 71.1 deg, S@80d=2.154+/-0.166 (+7.0sig)
+  D  1000 eV @45d: Yf=0.00683, Yr/Yf=1.219, S=0.629+/-0.061 (6.1sig), m/Yr=0.519, rho_rev=0.662 | alpha_rev=    NONE, S@80d=0.438+/-0.040 (-14.0sig)
+  D  2000 eV @45d: Yf=0.01322, Yr/Yf=1.168, S=0.621+/-0.054 (7.0sig), m/Yr=0.510, rho_rev=0.709 | alpha_rev=    NONE, S@80d=0.279+/-0.029 (-25.1sig)
+  Ar  500 eV @45d: Yf=0.89466, Yr/Yf=0.634, S=0.303+/-0.041 (17.0sig), m/Yr=0.568, rho_rev=2.024 | alpha_rev= 74.0 deg, S@80d=1.881+/-0.104 (+8.4sig)
+  Ar 1000 eV @45d: Yf=1.53094, Yr/Yf=0.682, S=0.335+/-0.042 (15.7sig), m/Yr=0.550, rho_rev=1.857 | alpha_rev= 76.5 deg, S@80d=1.311+/-0.076 (+4.1sig)
+  Ar 2000 eV @45d: Yf=2.29495, Yr/Yf=0.734, S=0.370+/-0.044 (14.4sig), m/Yr=0.534, rho_rev=1.689 | alpha_rev= 80.2 deg, S@80d=0.952+/-0.060 (-0.8sig)
+  Ar 2000 eV grazing check beyond 80.2 deg: S@82d=1.577+/-0.132 (+4.4sig), z@85d=+4.9sig
+  [PASS] Broetzner mean m/Yr at 45 deg = 0.536 (published: 0.54 +/- 0.04); all D/Ar suppressions & grazing reversals resolved (3.7-17.0 sigma).
+  -- Ming et al. (2026) Table 1 (1200 K, ~10 nm fuzz precursor) uncertainty propagation --
+  Ming  40 eV He: Yf=(6.7+/-2.4)e-4, Yfz=(4.0+/-2.8)e-4 | dY=(+2.70+/-3.69)e-4 (z=0.73sig, P_g(dY<=0)=23.2%)
+    Analytic S_fuzz = 0.597 +/- 0.469 | TruncNorm MC: med=0.641, 68%=[0.270, 1.228], 95%=[0.060, 2.579], P(S>=1)=25.0%
+    Gamma(mv) MC: med=0.527, 68%=[0.211, 1.138], 95%=[0.071, 2.228], P(S>=1)=20.6%
+  Ming 100 eV He: Yf=(11.0+/-4.0)e-4, Yfz=(6.3+/-3.2)e-4 | dY=(+4.70+/-5.12)e-4 (z=0.92sig, P_g(dY<=0)=17.9%)
+    Analytic S_fuzz = 0.573 +/- 0.358 | TruncNorm MC: med=0.582, 68%=[0.290, 1.054], 95%=[0.088, 2.229], P(S>=1)=18.1%
+    Gamma(mv) MC: med=0.550, 68%=[0.282, 1.019], 95%=[0.137, 1.825], P(S>=1)=16.8%
+  [PASS] Ming Table 1 confirmed statistically unresolved at 40 & 100 eV He (<1 sigma); DIII-D W I ratio=0.2154.
 
 === BLOCK 2: EICH ANALYTICAL IDENTITIES & SMOOTH-W PDE BENCHMARKS ===
-  Eich exact integral = 1.329340 (quad=1.329340), g_max = 0.631864 at s=0.7862
+  Eich integral = 1.329340 (quad=1.329340), g_max = 0.631864 at s=0.7862
   Eich Abel peak A_max = 0.505598 at s=1.3325 (t=266.5 us)
   Paschalidis 1 Hz  (F=1.622 MJ/m^2): T_max=3880.4 K (ref 3732 K), melt=5.0 um (ref 8.0 um)
   Paschalidis 10 Hz (F=0.490 MJ/m^2): T_max=1904.9 K (ref 1944 K), melt=0.0 um (ref 0.0 um)
-  Room-T 1 ms laser F_m: smooth=1.705 (ref 1.4), fuzz(1um)=0.914, fuzz(2um)=0.642 MJ/m^2
-  [PASS] Smooth-W Paschalidis (2024) & Sinclair (2017/2018) benchmarks verified.
+  1 ms laser F_m @300 K : smooth=1.705 (Sinclair 2017/Kajita 2014 ref ~1.4), fuzz(1um)=0.914, fuzz(2um)=0.642 MJ/m^2
+  1 ms laser F_m @1223 K: smooth=1.268, fuzz(1um)=0.661, fuzz(2um)=0.459 MJ/m^2 (Sinclair 2018 1223 K onset in (0.38, 0.76] MJ/m^2)
+  [PASS] Smooth-W Paschalidis (2024) & 300 K / 1223 K Sinclair (2017/2018) benchmarks verified.
 
 === BLOCK 3: TWO-LAYER LAPLACE THERMAL-BARRIER LAW vs 24 NONLINEAR PDE RUNS ===
   EICH (Smooth PDE F_m = 1.2614 MJ/m^2):
@@ -28,7 +37,7 @@
   [PASS] All 24 nonlinear PDE thresholds match closed-form Laplace law within 9.3% (Eich) and 6.4% (Rect).
 
 === BLOCK 4: MOVING-ABLATION CONVERGENCE & UNIVERSAL SELF-TRIMMING LAW (EICH 0.50 MJ/m^2) ===
-  Exact PDE h_crit(F=0.50 MJ/m^2, kr=0.006) = 0.6229 um
+  Nonlinear PDE h_crit(F=0.50 MJ/m^2, kr=0.006) = 0.6229 um
   Mesh/dt check (h0=2.0 um, n=25/0.5us vs n=50/0.25us): dT=0.303%, devap=0.799%
   h0=0.5 um | pred=0.000 um | Beaded(F): h_m=0.000 (evap=   0.0, tot=   0.0) | Sheet(T): h_m=0.000 (evap=  0.0, tot=   0.0) mg/m^2
   h0=1.0 um | pred=0.377 um | Beaded(F): h_m=0.400 (evap= 133.5, tot= 759.0) | Sheet(T): h_m=0.363 (evap=  1.9, tot= 690.3) mg/m^2
@@ -36,7 +45,7 @@
   h0=3.0 um | pred=2.377 um | Beaded(F): h_m=2.398 (evap=3630.9, tot=4554.6) | Sheet(T): h_m=2.407 (evap= 24.5, tot=4570.6) mg/m^2
   [PASS] Strict mass conservation & universal self-trimming law verified across both molten-k brackets.
 
-=== BLOCK 5: CHILD-LAW SHEATH FIELD (Hwangbo 2019 Eq. 2) & ARC/DROPLET CROSSOVER ===
+=== BLOCK 5: CHILD-LAW SHEATH FIELD (Hwangbo 2019 Eq. 2) & J_arc,crit UNCERTAINTIES ===
   Hwangbo Fig.8a check (4e18, 6 eV, 100 V)      : E_sh=  2.24 MV/m, V_sh=100.0 V -> arc_sustained=True
   DIII-D He inter-ELM (1e19, 50 eV, float)      : E_sh=  6.66 MV/m, V_sh=150.0 V -> arc_sustained=True
   DIII-D He intra-ELM (2.5e19, 250 eV, float)   : E_sh= 23.54 MV/m, V_sh=750.0 V -> arc_sustained=True
@@ -44,40 +53,76 @@
   ITER semi-detached (3e20, 15 eV, float)       : E_sh= 19.97 MV/m, V_sh= 45.0 V -> arc_sustained=True
   ITER attached inter-ELM (1e20, 30 eV, float)  : E_sh= 16.31 MV/m, V_sh= 90.0 V -> arc_sustained=True
   ITER intra-ELM pedestal (2e20, 200 eV, float) : E_sh= 59.55 MV/m, V_sh=600.0 V -> arc_sustained=True
-  ITER He (100 eV, G_He=5e22): J_arc_crit(2um, 1.1 mg/C) = 0.652 A/m^2 (Rp=0.90), 0.130 A/m^2 (Rp=0.98)
-  [PASS] Hwangbo Eq. (2) benchmark & arcing crossover verified.
+  -- Regime II J_arc,crit (h0=2 um, gamma_arc=1.1 mg/C): 100 eV He (Ming Table 1, UNRESOLVED) --
+  ITER 100 eV He (Rp=0.90): analytic signed J_arc,crit = 0.652 +/- 0.711 A/m^2 (z=0.92sig, consistent with 0)
+    TruncNorm MC (>=0): med=0.636, 68%=[0.000, 1.322], 95%UB=1.758 A/m^2, P(J<=0)=18.1%
+    Gamma(mv) MC (>=0): med=0.637, 68%=[0.000, 1.327], 95%UB=1.837 A/m^2, P(J<=0)=16.8%
+  ITER 100 eV He (Rp=0.98): analytic signed J_arc,crit = 0.130 +/- 0.142 A/m^2 (z=0.92sig, consistent with 0)
+    TruncNorm MC (>=0): med=0.127, 68%=[0.000, 0.264], 95%UB=0.352 A/m^2, P(J<=0)=18.1%
+    Gamma(mv) MC (>=0): med=0.127, 68%=[0.000, 0.265], 95%UB=0.367 A/m^2, P(J<=0)=16.8%
+  -- Statistically resolved Broetzner (2026) SDTrimSP-3D benchmarks (alpha=45 deg, p=0.90) --
+  Pure D 500 eV (Gamma_D=1e23)   (Rp=0.90): J_arc,crit = 1.224 +/- 0.331 A/m^2 (3.7sig)
+  Pure D 500 eV (Gamma_D=1e23)   (Rp=0.98): J_arc,crit = 0.245 +/- 0.066 A/m^2 (3.7sig)
+  D+0.5%Ar 500 eV (1e23 + 5e20)  (Rp=0.90): J_arc,crit = 9.878 +/- 0.607 A/m^2 (16.3sig)
+  D+0.5%Ar 500 eV (1e23 + 5e20)  (Rp=0.98): J_arc,crit = 1.976 +/- 0.121 A/m^2 (16.3sig)
+  [PASS] Hwangbo Eq. (2) benchmark, unresolved 100 eV He J_arc,crit, & resolved Broetzner benchmarks verified.
 
-=== BLOCK 6: HISTORY A — DIII-D DiMES RECONCILIATION (Rudakov 2016) ===
-  R_p=0.00: dG_sput=-15.57, f_arc_crit= 9.89%, @20% arc: dG_net=+15.93 mg/(m^2 s), btn_loss=11.13 ug (<30 ug)
-  R_p=0.70: dG_sput= -4.67, f_arc_crit= 2.97%, @20% arc: dG_net=+26.83 mg/(m^2 s), btn_loss=10.20 ug (<30 ug)
-  R_p=0.90: dG_sput= -1.56, f_arc_crit= 0.99%, @20% arc: dG_net=+29.94 mg/(m^2 s), btn_loss= 9.93 ug (<30 ug)
-  R_p=0.95: dG_sput= -0.78, f_arc_crit= 0.49%, @20% arc: dG_net=+30.72 mg/(m^2 s), btn_loss= 9.86 ug (<30 ug)
-  DIII-D VDE (20 MW/m^2, 4 ms) analytical dT_surf = 112.3 K (no melting, consistent with SEM!)
-  [PASS] DIII-D WI, SEM/FIB arc tracks, VDE survival, and +/-30 ug microbalance fully reconciled.
+=== BLOCK 6: HISTORY A — SEPARATED DIII-D DiMES He RUN (A1) & D VDE DISRUPTION (A2) ===
+  History A1 (Series 3 He ELMing H-mode #158456-59, 11 s; NO measured f_arc in Rudakov 2016):
+    6 mm button area=28.27 mm^2, total 1 um fuzz inventory (p=0.90)=54.43 ug
+    Rp=0.00: dG_sput=-15.57 mg/(m^2 s) | f_arc,crit= 9.89% | 30 ug blind-spot ceiling f_arc,max= 58.5% (sput_loss=1.33 ug)
+    Rp=0.70: dG_sput= -4.67 mg/(m^2 s) | f_arc,crit= 2.97% | 30 ug blind-spot ceiling f_arc,max= 60.4% (sput_loss=0.40 ug)
+    Rp=0.90: dG_sput= -1.56 mg/(m^2 s) | f_arc,crit= 0.99% | 30 ug blind-spot ceiling f_arc,max= 61.0% (sput_loss=0.13 ug)
+    Rp=0.95: dG_sput= -0.78 mg/(m^2 s) | f_arc,crit= 0.49% | 30 ug blind-spot ceiling f_arc,max= 61.1% (sput_loss=0.07 ug)
+    Porosity sensitivity of diagnostic blind spot (Rudakov 2016 did not measure p; baseline p=0.90):
+      p=0.85: inventory=81.64 ug | f_arc,crit=[0.33%,  6.59%] | 30 ug ceiling f_arc,max=[ 39.0%,  40.7%]
+      p=0.90: inventory=54.43 ug | f_arc,crit=[0.49%,  9.89%] | 30 ug ceiling f_arc,max=[ 58.5%,  61.1%]
+      p=0.95: inventory=27.21 ug | f_arc,crit=[0.99%, 19.77%] | 30 ug ceiling f_arc,max=[100.0%, 100.0%] (entire button < 30 ug!)
+    Parametric sensitivity scan over ASSUMED f_arc (NOT measured in Rudakov 2016):
+      assumed f_arc= 0.0% | Rp=0.00:-15.57( 1.3ug) | Rp=0.70: -4.67( 0.4ug) | Rp=0.90: -1.56( 0.1ug) | Rp=0.95: -0.78( 0.1ug)
+      assumed f_arc= 1.0% | Rp=0.00:-13.99( 1.8ug) | Rp=0.70: -3.10( 0.9ug) | Rp=0.90: +0.02( 0.6ug) | Rp=0.95: +0.80( 0.6ug)
+      assumed f_arc= 4.0% | Rp=0.00: -9.27( 3.3ug) | Rp=0.70: +1.63( 2.4ug) | Rp=0.90: +4.74( 2.1ug) | Rp=0.95: +5.52( 2.0ug)
+      assumed f_arc=10.0% | Rp=0.00: +0.18( 6.2ug) | Rp=0.70:+11.08( 5.3ug) | Rp=0.90:+14.19( 5.0ug) | Rp=0.95:+14.97( 5.0ug)
+      assumed f_arc=20.0% | Rp=0.00:+15.93(11.1ug) | Rp=0.70:+26.83(10.2ug) | Rp=0.90:+29.94( 9.9ug) | Rp=0.95:+30.72( 9.9ug)
+      assumed f_arc=50.0% | Rp=0.00:+63.18(25.8ug) | Rp=0.70:+74.08(24.9ug) | Rp=0.90:+77.19(24.6ug) | Rp=0.95:+77.97(24.6ug)
+  History A2 (Separated Series 1 Deuterium VDE disruption #150245-48: 20 MW/m^2, 4 ms, F=0.080 MJ/m^2):
+    T_init=300.0 K: kr=0.002:PDE dT=130.8K (Eq7:129.2K, Tmax=430.8K) | kr=0.006:PDE dT= 89.1K (Eq7: 89.2K, Tmax=389.1K) | kr=0.010:PDE dT= 81.0K (Eq7: 81.2K, Tmax=381.0K)
+    T_init=500.0 K: kr=0.002:PDE dT=145.1K (Eq7:144.8K, Tmax=645.1K) | kr=0.006:PDE dT= 97.3K (Eq7: 97.5K, Tmax=597.3K) | kr=0.010:PDE dT= 87.9K (Eq7: 88.0K, Tmax=587.9K)
+  [PASS] Separated History A1 (He parametric blind spot) & A2 (D-VDE nonlinear PDE) verified.
 
-=== BLOCK 7: HISTORY B — EXACT NON-REGENERATIVE FINITE-INVENTORY EXHAUSTION THEOREM ===
-  Pure D 500 eV @45d    : S=0.723 | max_saving=  452.6 mg/m^2 | f_loss_crit(t->inf)=0.173
-  Pure D 1000 eV @45d   : S=0.629 | max_saving=  698.2 mg/m^2 | f_loss_crit(t->inf)=0.267
-  D+0.5%Ar 500 eV @45d  : S=0.413 | max_saving= 1679.8 mg/m^2 | f_loss_crit(t->inf)=0.642
-  Pure Ar 500 eV @45d   : S=0.303 | max_saving= 2724.2 mg/m^2 | f_loss_crit(t->inf)=1.041
-  D+0.5%Ar @Rp=0.90: t_exhaust=154.6 s < t*(beaded evap)=167.3 s (f_evap=0.695 > f_crit_inf=0.642 -> NEVER breaks even!)
-  [PASS] Exact parameter-free finite-inventory exhaustion theorem verified.
+=== BLOCK 7: HISTORY B — NON-REGENERATIVE FINITE-INVENTORY EXHAUSTION CRITERION ===
+  Pure D 500 eV @45d    : S=0.723+/-0.075 | max_saving=  452.6 mg/m^2 | f_loss,crit(inf)=0.173+/-0.065
+  Pure D 1000 eV @45d   : S=0.629+/-0.061 | max_saving=  698.2 mg/m^2 | f_loss,crit(inf)=0.267+/-0.069
+  D+0.5%Ar 500 eV @45d  : S=0.413+/-0.036 | max_saving= 1679.8 mg/m^2 | f_loss,crit(inf)=0.642+/-0.095
+  Pure Ar 500 eV @45d   : S=0.303+/-0.041 | max_saving= 2724.2 mg/m^2 | f_loss,crit(inf)=1.041+/-0.202
+  D+0.5%Ar @Rp=0.90: t_exhaust=154.6 s < t*(beaded evap)=167.3 s (f_evap=0.695 > f_crit_inf=0.642 -> permanently net destructive)
+  [PASS] Parameter-free non-regenerative finite-inventory exhaustion criterion verified.
 
-=== BLOCK 8: HISTORY C — REGENERATIVE 400 s ITER He+D RATCHETING DYNAMICS ===
-  ITER Eich f= 1.0 Hz (F=1.622 MJ/m^2): h_crit = 0.000 (kr=0.002), 0.000 (kr=0.006), 0.000 um (kr=0.010)
-  ITER Eich f= 5.0 Hz (F=0.703 MJ/m^2): h_crit = 0.113 (kr=0.002), 0.340 (kr=0.006), 0.568 um (kr=0.010)
-  ITER Eich f=10.0 Hz (F=0.490 MJ/m^2): h_crit = 0.214 (kr=0.002), 0.643 (kr=0.006), 1.073 um (kr=0.010)
-  ITER Eich f=20.0 Hz (F=0.342 MJ/m^2): h_crit = 0.356 (kr=0.002), 1.070 (kr=0.006), 1.786 um (kr=0.010)
-  ITER Eich f=50.0 Hz (F=0.212 MJ/m^2): h_crit = 0.641 (kr=0.002), 1.927 (kr=0.006), 3.220 um (kr=0.010)
-  -- Rp=0.90 (smooth=1.679, fuzz=0.962, save=0.717 mg/(m^2 s), v_sput=0.506 nm/s) --
-    1200K C_low (heq=0.51um): 5Hz:M=1441(r=188,fc=0.199) | 10Hz:M=679(r=0,fc=0.423) | 20Hz:M=0 | 50Hz:M=0
-    1200K C_nom (heq=1.58um): 5Hz:M=2653(r=1400,fc=0.108) | 10Hz:M=1240(r=561,fc=0.231) | 20Hz:M=63(r=63,fc=4.525) | 50Hz:M=0
-    1400K C_low (heq=0.33um): 5Hz:M=1253(r=0,fc=0.229) | 10Hz:M=679(r=0,fc=0.423) | 20Hz:M=0 | 50Hz:M=0
-    1400K C_nom (heq=1.02um): 5Hz:M=2442(r=1189,fc=0.118) | 10Hz:M=1029(r=350,fc=0.279) | 20Hz:M=0 | 50Hz:M=0
-  -- Rp=0.98 (smooth=0.336, fuzz=0.192, save=0.143 mg/(m^2 s), v_sput=0.101 nm/s) --
-    1200K C_low (heq=2.53um): 5Hz:M=1748(r=495,fc=0.033) | 10Hz:M=905(r=226,fc=0.063) | 20Hz:M=0 | 50Hz:M=0
-    1200K C_nom (heq=7.90um): 5Hz:M=2960(r=1707,fc=0.019) | 10Hz:M=1548(r=869,fc=0.037) | 20Hz:M=364(r=364,fc=0.158) | 50Hz:M=0
-    1400K C_low (heq=0.68um): 5Hz:M=1537(r=284,fc=0.037) | 10Hz:M=694(r=15,fc=0.083) | 20Hz:M=0 | 50Hz:M=0
-    1400K C_nom (heq=2.11um): 5Hz:M=2749(r=1496,fc=0.021) | 10Hz:M=1337(r=658,fc=0.043) | 20Hz:M=156(r=156,fc=0.368) | 50Hz:M=0
+=== BLOCK 8: HISTORY C — REGENERATIVE 400 s ITER BURN (C1 UNRESOLVED He, C2 Y=0, C3 RESOLVED D) ===
+  ITER Eich f= 1.0 Hz (F=1.622 MJ/m^2): h_crit@1200K = 0.000 (kr=0.002), 0.000 (kr=0.006), 0.000 um (kr=0.010) | h_crit@1400K (kr=0.006) = 0.000 um
+  ITER Eich f= 5.0 Hz (F=0.703 MJ/m^2): h_crit@1200K = 0.113 (kr=0.002), 0.340 (kr=0.006), 0.568 um (kr=0.010) | h_crit@1400K (kr=0.006) = 0.284 um
+  ITER Eich f=10.0 Hz (F=0.490 MJ/m^2): h_crit@1200K = 0.214 (kr=0.002), 0.643 (kr=0.006), 1.073 um (kr=0.010) | h_crit@1400K (kr=0.006) = 0.561 um
+  ITER Eich f=20.0 Hz (F=0.342 MJ/m^2): h_crit@1200K = 0.356 (kr=0.002), 1.070 (kr=0.006), 1.786 um (kr=0.010) | h_crit@1400K (kr=0.006) = 0.950 um
+  ITER Eich f=50.0 Hz (F=0.212 MJ/m^2): h_crit@1200K = 0.641 (kr=0.002), 1.927 (kr=0.006), 3.220 um (kr=0.010) | h_crit@1400K (kr=0.006) = 1.729 um
 
-ALL 8 VERIFICATION BLOCKS PASSED in 34.04 s.
+  -- History C1 (100 eV He, Ming Table 1 MC, sputtering credit UNRESOLVED) & C2 (Y=0 sub-threshold; self-consistent h_crit(T_ss)) --
+  Rp=0.90: save=0.717+/-0.782 mg/(m^2 s) (UNRESOLVED, 0.92sig), v_sput=0.506+/-0.257 nm/s
+    1200K C_low (heq=0.51[0.34-0.94]um): 5Hz:M=1441[1253-1618,Y0=1825](fc=0.199;68%[0,0.376],95%UB=0.490) | 10Hz:M=679[679-774,Y0=982](fc=0.423;68%[0,0.775],95%UB=1.011) | 20Hz:M=0[0-0,Y0=54,P>0=2%] | 50Hz:M=0(100%MC,Y=0:0)
+    1200K C_nom (heq=1.58[1.05-2.93]um): 5Hz:M=2653[2457-2830,Y0=3037](fc=0.108;68%[0,0.209],95%UB=0.275) | 10Hz:M=1240[1044-1417,Y0=1625](fc=0.231;68%[0,0.435],95%UB=0.564) | 20Hz:M=63[0-235,Y0=440,P>0=62%] | 50Hz:M=0(100%MC,Y=0:0)
+    1400K C_low (heq=0.33[0.25-0.47]um): 5Hz:M=1451[1360-1628,Y0=1836](fc=0.198;68%[0,0.371],95%UB=0.485) | 10Hz:M=834[834-834,Y0=970](fc=0.344;68%[0,0.683],95%UB=0.906) | 20Hz:M=95[95-95,Y0=95](fc=3.019;68%[0,6.060],95%UB=8.054) | 50Hz:M=0(100%MC,Y=0:0)
+    1400K C_nom (heq=1.02[0.77-1.45]um): 5Hz:M=2904[2708-3081,Y0=3289](fc=0.099;68%[0,0.192],95%UB=0.252) | 10Hz:M=1321[1125-1498,Y0=1706](fc=0.217;68%[0,0.410],95%UB=0.532) | 20Hz:M=139[95-316,Y0=524](fc=2.059;68%[0,3.180],95%UB=4.815) | 50Hz:M=0(100%MC,Y=0:0)
+  Rp=0.98: save=0.143+/-0.156 mg/(m^2 s) (UNRESOLVED, 0.92sig), v_sput=0.101+/-0.051 nm/s
+    1200K C_low (heq=2.53[1.68-4.70]um): 5Hz:M=1748[1709-1784,Y0=1825](fc=0.033;68%[0,0.065],95%UB=0.086) | 10Hz:M=905[866-941,Y0=982](fc=0.063;68%[0,0.125],95%UB=0.164) | 20Hz:M=0[0-14,Y0=54,P>0=27%] | 50Hz:M=0(100%MC,Y=0:0)
+    1200K C_nom (heq=7.90[5.23-14.64]um): 5Hz:M=2960[2921-2996,Y0=3037](fc=0.019;68%[0,0.039],95%UB=0.051) | 10Hz:M=1548[1508-1583,Y0=1625](fc=0.037;68%[0,0.073],95%UB=0.097) | 20Hz:M=364[325-399,Y0=440](fc=0.158;68%[0,0.302],95%UB=0.394) | 50Hz:M=0(100%MC,Y=0:0)
+    1400K C_low (heq=0.68[0.60-0.77]um): 5Hz:M=1759[1720-1794,Y0=1836](fc=0.033;68%[0,0.065],95%UB=0.086) | 10Hz:M=893[854-929,Y0=970](fc=0.064;68%[0,0.126],95%UB=0.166) | 20Hz:M=95[95-95,Y0=95](fc=0.604;68%[0,1.212],95%UB=1.610) | 50Hz:M=0(100%MC,Y=0:0)
+    1400K C_nom (heq=2.11[1.86-2.41]um): 5Hz:M=3212[3173-3247,Y0=3289](fc=0.018;68%[0,0.036],95%UB=0.047) | 10Hz:M=1629[1590-1665,Y0=1706](fc=0.035;68%[0,0.070],95%UB=0.092) | 20Hz:M=447[408-482,Y0=524](fc=0.128;68%[0,0.247],95%UB=0.323) | 50Hz:M=0(100%MC,Y=0:0)
+  50 Hz multi-pulse Y=0 crossover (C_nom, 1200K, h_crit=1.927 um): t_cross = 1696 s (> 4x 400 s burn)
+  50 Hz multi-pulse Y=0 crossover (C_nom, 1400K, h_crit=1.729 um): t_cross = 2465 s (> 4x 400 s burn)
+  Gamma(mv) cross-check 5Hz 1200K C_nom (Rp=0.90): M=[2470-2838], fc 68%=[0.000,0.211], 95%UB=0.292, P(fc<=0)=17.0%
+  Gamma(mv) cross-check 5Hz 1200K C_nom (Rp=0.98): M=[2924-2997], fc 68%=[0.000,0.039], 95%UB=0.054, P(fc<=0)=17.0%
+
+  -- History C3 (Statistically resolved companion: Broetzner 2026 D 500 eV @45d, Gamma_D=1e23 + He regrowth) --
+  1200K C_nom Rp=0.90 (save=1.346 mg/m^2/s, heq=0.43um): 5Hz:M=1630[1485-1776](fc=0.330[68%:0.265-0.386]) | 10Hz:M=679[679-679](fc=0.793[68%:0.579-1.009]) | 20Hz:M=0[0-0] | 50Hz:M=0
+  1200K C_nom Rp=0.98 (save=0.269 mg/m^2/s, heq=2.16um): 5Hz:M=2756[2727-2785](fc=0.039[68%:0.029-0.049]) | 10Hz:M=1343[1314-1372](fc=0.080[68%:0.060-0.100]) | 20Hz:M=162[134-191](fc=0.663[68%:0.586-0.717]) | 50Hz:M=0
+
+ALL 8 VERIFICATION BLOCKS PASSED in 87.21 s.

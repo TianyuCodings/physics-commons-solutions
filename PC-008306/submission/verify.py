@@ -9,15 +9,22 @@ Computes and verifies:
   1. Critically evaluated solid+liquid W & Mo thermophysical properties (300 - 12000 K),
      H(T) <-> T(H) inversion accuracy, and Clausius-Clapeyron consistency.
   2. Four independent published benchmarks:
-       (a) Exact analytical two-region Neumann Stefan problem;
-       (b) Zhang et al., Nucl. Fusion 63, 076010 (2023), Tables 3-4 (100 us CPF on W & Mo);
+       (a) Analytical two-region Neumann Stefan problem;
+       (b) L. Zhang et al., Nucl. Fusion 63, 076010 (2023), Tables 3-4 (100 us CPF on W & Mo);
        (c) Sinclair et al., Sci. Rep. 7, 12273 (2017) (1 ms flat-top laser on 0.5 mm Mo);
-       (d) Paschalidis et al., arXiv:2406.10435v2 (2024), Table I (ITER 7 mm W monoblock).
-  3. Strong-evaporation spatial & temporal grid convergence (F_HF = 80 and 180 MJ m^-2 s^-1/2).
+       (d) Paschalidis et al., arXiv:2406.10435 (2024), Table I (ITER 7 mm W monoblock).
+  3. Strong-evaporation spatial & temporal grid convergence (F_HF = 80, 180, 2000 MJ m^-2 s^-1/2).
   4. Single-pulse nonlinear melting thresholds F_m(T_0) across tau_p in [0.1, 1.0] ms and
      square / Fundamenski-Eich waveforms.
   5. Single-pulse evaporative and shallow-water melt-motion (TEMHD, pressure-gradient, recoil)
-     mass-loss ratios R = dm_Mo / dm_W and exact evaporative mass-loss inversion F_inv(tau_p, T_0).
+     mass-loss ratios R = dm_Mo / dm_W and evaporative mass-loss inversion F_inv(tau_p, T_0).
+  5b. High-flux evaporation sweep (F_HF up to 2000-3000 MJ m^-2 s^-1/2), crossing flux F_{1.393}
+      where R_z,evap drops below the fixed-6000/7200 K reference 1.393, and self-consistent
+      flux-dependent energy-limited ratio R_evap^EL(q_abs).
+  5c. Sinclair (2017) 1 ms regime (F_HF = 35-57, Q = 1.11-1.80 MJ/m^2) at explicit initial
+      temperatures T_0 = 300 K, 700 K, and 1000 K (both 0.5 mm radiative foil and 5 mm bulk).
+  5d. Logarithmic-slope audit d ln(dm)/dQ vs Sinclair (2017) (2.69) and Klimov (2009) (3.5)
+      at tau_p = 1.0 ms and 0.5 ms over Q = 1.2-1.8 MJ/m^2.
   6. TEMHD thermionic work-function / space-charge sensitivity and Funada-Joseph viscous
      Kelvin-Helmholtz splashing stability (Purdue DOE DE-FG02-08ER54979, 2014).
   7. Multi-pulse train evolution (N = 1..50 pulses) on actively cooled 7 mm ITER-like
@@ -26,7 +33,6 @@ Computes and verifies:
 """
 
 import math
-import sys
 import time
 import numpy as np
 from scipy.interpolate import PchipInterpolator
@@ -71,7 +77,7 @@ _MO_DESAI_H_S = np.array([
 ], dtype=float)
 
 # Ho, Powell & Liley (1972), JPCRD 1(2), 279-421, p. 365: Mo solid k [W/(m K)]
-# (independently validated to <2% up to 2736 K by Schonfeld et al., arXiv:2604.09873v1, 2026)
+# (consistent within 7.9-11% (2sigma) over 1800-2800 K and 1.1% at 2736 K with H. B. Schonfeld et al., arXiv:2604.09873, 2026)
 _MO_HPL_T_S = np.array([
     250.0, 298.2, 300.0, 350.0, 400.0, 500.0, 600.0, 700.0, 800.0, 900.0,
     1000.0, 1100.0, 1200.0, 1300.0, 1400.0, 1500.0, 1600.0, 1700.0, 1800.0,
@@ -171,7 +177,7 @@ def _build_w_vp_extended(wilthan_cp_adjust=False):
     dg_l = np.concatenate([[dg_3695], _W_VP_DG_L])
     dh_l = np.concatenate([[dh_3695], _W_VP_DH_L])
     t_ext = np.arange(6100.0, 12001.0, 100.0)
-    dcp_ext = 52.1 - 35.564
+    dcp_ext = 52.097 - 35.564
     dh_6000, dg_6000 = dh_l[-1], dg_l[-1]
     ds_6000 = (dh_6000 - dg_6000) / 6000.0
     dh_ext = dh_6000 + dcp_ext * (t_ext - 6000.0)
@@ -214,7 +220,8 @@ class Material:
             self._p_ref = P_BAR
             t_s_join = np.concatenate([_W_VP_T_S, [3695.0]])
             dg_s_join = np.concatenate([_W_VP_DG_S, [_W_VP_DG_LEXT[0]]])
-            dh_s_join = np.concatenate([_W_VP_DH_S, [_W_VP_DH_LEXT[0] + 52300.0]])
+            dh_s_3695 = _W_VP_DH_S[-1] + 0.95 * (_W_VP_DH_S[-1] - _W_VP_DH_S[-2])
+            dh_s_join = np.concatenate([_W_VP_DH_S, [dh_s_3695]])
             dg_s_sp = PchipInterpolator(t_s_join, dg_s_join)
             dh_s_sp = PchipInterpolator(t_s_join, dh_s_join)
             if self.w_wilthan_pv:
@@ -231,11 +238,9 @@ class Material:
             self.wf_ev = 4.55 if wf_ev is None else float(wf_ev)
             self.a_eff = 60.0e4 if a_eff_si is None else float(a_eff_si)
             self._p_ref = P_ATM
-            # Fit Mo solid linear thermal expansion dL/L0 from Desai (1984) Table 3
             dt = _MO_EXP_T - 293.0
             A = np.column_stack([dt, dt**2, dt**3])
             self._mo_exp_coef, _, _, _ = np.linalg.lstsq(A, _MO_EXP_RATIO - 1.0, rcond=None)
-            # Precompute fine solid C_p, H, k tables from PCHIP for C-speed np.interp
             self._mo_T_lut = np.linspace(250.0, self.Tm, 2648)
             cp_sp = PchipInterpolator(_MO_DESAI_T_S, _MO_DESAI_CP_S)
             h_sp = PchipInterpolator(_MO_DESAI_T_S, _MO_DESAI_H_S)
@@ -250,7 +255,6 @@ class Material:
         else:
             raise ValueError(name)
 
-        # Uniform 1 K step lookup arrays for O(1) scalar surface evaluation (no NumPy overhead!)
         self._vp_Ts0 = 1000.0
         self._vp_Ts_n = int(self.Tm - 1000.0)
         self._vp_Ts = np.linspace(1000.0, self.Tm, self._vp_Ts_n + 1)
@@ -265,7 +269,6 @@ class Material:
         self._wf_over_k = self.wf_ev * E_CHARGE / K_BOLTZ
         self._two_k_over_e = 2.0 * K_BOLTZ / E_CHARGE
 
-        # Build exact solid enthalpy table & uniform inverse lookup table T_s(h)
         self._Ts_grid = np.linspace(T_REF, self.Tm, 2001)
         if self.name == 'W':
             cp_v = self.cp_solid(self._Ts_grid)
@@ -276,7 +279,6 @@ class Material:
         self.hs_tm = float(self._Hs_grid[-1])
         self.hl_tm = self.hs_tm + self.dh_f
         self.cp_l_const = float(self.cp_liquid(self.Tm))
-        # Fine uniform H grid for O(1) T(h), dT/dh, kappa=rho*k lookup (< 1e-4 K accuracy!)
         inv_sp = PchipInterpolator(self._Hs_grid, self._Ts_grid)
         self._H_inv_n = 4000
         self._H_inv_grid = np.linspace(0.0, self.hs_tm, self._H_inv_n + 1)
@@ -303,7 +305,6 @@ class Material:
         self._dkappa_l_diff = np.append(np.diff(self._kappa_l_lut), 0.0)
 
     def eval_thermal_state(self, h, dT_mush=0.0):
-        """Fast O(1)-lookup evaluation of (T, phi_or_None, dTdh, kappa=rho*k) from enthalpy h."""
         h_min = float(h.min())
         h_max = float(h.max())
         if h_min >= 0.0 and h_max < self.hs_tm:
@@ -323,7 +324,6 @@ class Material:
 
         m_s = h < self.hs_tm
         if h_max < self.hs_tm:
-            # All solid, some cells below T_REF (h < 0)
             m_pos = h >= 0.0
             if np.any(m_pos):
                 x = h[m_pos] * self._inv_dh_s
@@ -362,7 +362,7 @@ class Material:
 
         m_l = h > self.hl_tm
         if np.any(m_l):
-            Tl = self.Tm + 0.5 * dT_mush + (h[m_l] - self.hl_tm) * self._inv_cp_l
+            Tl = self.Tm + dT_mush + (h[m_l] - self.hl_tm) * self._inv_cp_l
             T[m_l] = Tl
             phi[m_l] = 1.0
             dTdh[m_l] = self._inv_cp_l
@@ -375,7 +375,7 @@ class Material:
         if np.any(m_m):
             f = (h[m_m] - self.hs_tm) * self._inv_dh_f
             phi[m_m] = f
-            T[m_m] = self.Tm + dT_mush * (f - 0.5)
+            T[m_m] = self.Tm + dT_mush * f
             dTdh[m_m] = dT_mush * self._inv_dh_f
             rho_m = 1.0 / ((1.0 - f) * self._inv_rho_s_tm + f * self._inv_rho_l_tm)
             k_m = (1.0 - f) * self._k_s_tm + f * self._k_l_tm
@@ -430,10 +430,10 @@ class Material:
         if np.any(m_m):
             f = (h_arr[m_m] - self.hs_tm) / self.dh_f
             phi[m_m] = f
-            T[m_m] = self.Tm + dT_mush * (f - 0.5)
+            T[m_m] = self.Tm + dT_mush * f
             dTdh[m_m] = dT_mush / self.dh_f
         if np.any(m_l):
-            T[m_l] = self.Tm + 0.5 * dT_mush + (h_arr[m_l] - self.hl_tm) / self.cp_l_const
+            T[m_l] = self.Tm + dT_mush + (h_arr[m_l] - self.hl_tm) / self.cp_l_const
             phi[m_l] = 1.0
             dTdh[m_l] = 1.0 / self.cp_l_const
         if scalar:
@@ -514,7 +514,6 @@ class Material:
         return m_dot, m_dot * dhv
 
     def scalar_surface_evap_and_deriv(self, T0, f_ret):
-        """O(1) pure-scalar Hertz-Knudsen-Schrage flux & exact Clausius-Clapeyron derivative."""
         if T0 <= 1100.0:
             return 0.0, 0.0, 0.0, 0.0
         Tc = 11900.0 if T0 > 11900.0 else T0
@@ -732,7 +731,7 @@ class ThermalSolver1D:
                 alpha *= 0.5
             h = np.maximum(h + alpha * dh, -5e4)
 
-        if (not converged) and _depth < 4:
+        if (not converged) and _depth < 6:
             h_mid, d1 = self.step(h_old, 0.5 * dt, q_abs, max_iter=max_iter, rtol=rtol, _depth=_depth + 1)
             h_new, d2 = self.step(h_mid, 0.5 * dt, q_abs, max_iter=max_iter, rtol=rtol, _depth=_depth + 1)
             for key in ('m_dot', 'q_evap_lat', 'q_evap_adv', 'q_rad', 'q_th', 'j_esc', 'q_back'):
@@ -814,7 +813,17 @@ class ThermalSolver1D:
         dU = float(np.sum(self.dmu_cv * h)) - U_init
         E_out = dU + E_ev_lat + E_ev_adv + E_rad + E_th + E_back
         rel_eb_err = abs(E_in - E_out) / max(abs(E_in), 1.0)
-        tau_lt = float(np.sum(np.diff(t_grid)[0.5 * (h_melt[:-1] + h_melt[1:]) > 1e-7]))
+        h_th = 1.0e-7
+        dt_arr = np.diff(t_grid)
+        h0_s, h1_s = h_melt[:-1], h_melt[1:]
+        m_both = (h0_s > h_th) & (h1_s > h_th)
+        m_fall = (h0_s > h_th) & (h1_s <= h_th)
+        m_rise = (h0_s <= h_th) & (h1_s > h_th)
+        tau_lt = float(
+            np.sum(dt_arr[m_both])
+            + np.sum(dt_arr[m_fall] * (h0_s[m_fall] - h_th) / (h0_s[m_fall] - h1_s[m_fall]))
+            + np.sum(dt_arr[m_rise] * (h1_s[m_rise] - h_th) / (h1_s[m_rise] - h0_s[m_rise]))
+        )
         return h, {
             't': t_grid, 'T_s': T_s, 'h_melt': h_melt, 'T_melt_avg': T_melt_avg,
             'T_max': float(np.max(T_s)), 'h_max': float(np.max(h_melt)),
@@ -930,7 +939,7 @@ def funada_joseph_kh(mat, h_m, T_m_avg, dV_vals,
 
 
 # =============================================================================
-# CONSTANT-PROPERTY MATERIAL FOR EXACT ANALYTICAL NEUMANN STEFAN BENCHMARK
+# CONSTANT-PROPERTY MATERIAL FOR ANALYTICAL NEUMANN STEFAN BENCHMARK
 # =============================================================================
 class ConstMaterial:
     def __init__(self, Tm, dh_f, rho, cp_s, cp_l, k_s, k_l):
@@ -950,8 +959,8 @@ class ConstMaterial:
         mm = (~ms) & (~ml)
         T[ms], phi[ms], dTdh[ms] = T_REF + h[ms] / self.cp_s, 0.0, 1.0 / self.cp_s
         f = (h[mm] - self.hs_tm) / self.dh_f
-        T[mm], phi[mm], dTdh[mm] = self.Tm + dT_mush * (f - 0.5), f, dT_mush / self.dh_f
-        T[ml], phi[ml], dTdh[ml] = self.Tm + 0.5 * dT_mush + (h[ml] - self.hl_tm) / self.cp_l_const, 1.0, 1.0 / self.cp_l_const
+        T[mm], phi[mm], dTdh[mm] = self.Tm + dT_mush * f, f, dT_mush / self.dh_f
+        T[ml], phi[ml], dTdh[ml] = self.Tm + dT_mush + (h[ml] - self.hl_tm) / self.cp_l_const, 1.0, 1.0 / self.cp_l_const
         return T, phi, dTdh
 
     def rho(self, T, phi=None): return np.full_like(np.asarray(T, dtype=float), self.rho0)
@@ -984,13 +993,14 @@ def main():
     W = Material('W')
     Mo = Material('Mo')
     W_wil = Material('W', w_wilthan_pv=True)
+    RHO_RATIO = W.rho0 / Mo.rho0
 
     # -------------------------------------------------------------------------
     # SECTION 1: THERMOPHYSICAL SELF-CONSISTENCY & VAPOR PRESSURE CONTRAST
     # -------------------------------------------------------------------------
-    print("=" * 84)
+    print("=" * 88)
     print("1. THERMOPHYSICAL PROPERTY CONSISTENCY & VAPOR PRESSURE CONTRAST (W vs Mo)")
-    print("=" * 84)
+    print("=" * 88)
     for m in (W, Mo):
         T_test = np.array([300., 1000., 2000., m.Tm - 1., m.Tm + 1., 4500., 5500.])
         T_back = m.T_and_phi_of_h(m.h_of_T(T_test), dT_mush=0.0)[0]
@@ -1024,9 +1034,9 @@ def main():
     # -------------------------------------------------------------------------
     # SECTION 2: FOUR INDEPENDENT PUBLISHED BENCHMARKS
     # -------------------------------------------------------------------------
-    print("\n" + "=" * 84)
+    print("\n" + "=" * 88)
     print("2. FOUR INDEPENDENT VALIDATION BENCHMARKS")
-    print("=" * 84)
+    print("=" * 88)
 
     # 2a) Analytical two-region Neumann Stefan problem
     Tm_c, T0_c, Tw_c = 3695.0, 1000.0, 5000.0
@@ -1052,10 +1062,10 @@ def main():
     s_err = abs(diag['h_melt'] - s_ex) / s_ex
     T_err = abs(diag['T_s'] - Tw_c) / (Tw_c - T0_c)
     assert s_err < 3e-3 and T_err < 1e-3 and eb_s < 1e-13
-    print(f"  [2a] Neumann Stefan (exact s={s_ex*1e6:.3f} um, Tw=5000 K): "
+    print(f"  [2a] Neumann Stefan (analytical s={s_ex*1e6:.3f} um, Tw=5000 K): "
           f"s_num={diag['h_melt']*1e6:.3f} um (err={s_err*100:.3f}%), Ts={diag['T_s']:.2f} K (err={T_err*100:.3f}%), EB={eb_s:.1e}")
 
-    # 2b) Zhang et al. (Nucl. Fusion 63, 076010, 2023) Table 3-4
+    # 2b) L. Zhang et al. (Nucl. Fusion 63, 076010, 2023) Tables 3-4
     f_cpf = zhang_cpf_waveform()
     t_z = np.concatenate([np.linspace(0.0, 150e-6, 121), np.linspace(150e-6, 400e-6, 41)[1:]])
     z_ref = {('W', 20): (1369., 0.), ('W', 50): (3100., 0.), ('W', 80): (4512., 10.),
@@ -1076,7 +1086,6 @@ def main():
         assert abs(eps_m - ref_m) / ref_m < 0.035
         print(f"       {name:>2}: " + " | ".join(pts) + f" | melt onset={eps_m:.2f} ({ref_m:.0f}) J/cm2")
 
-    # Part B of Zhang: with evaporation
     z_ev = {}
     for eps_c in (50, 80):
         for name, mat in (('W', W), ('Mo', Mo)):
@@ -1090,17 +1099,21 @@ def main():
           f"80 J/cm2 -> Mo={z_ev[('Mo',80)]['m_evap']*1e3:.3f} g/m2 ({z_ev[('Mo',80)]['h_max']*1e6:.1f} um), "
           f"W={z_ev[('W',80)]['m_evap']*1e3:.4f} g/m2 ({z_ev[('W',80)]['h_max']*1e6:.1f} um), R_evap={r_z80:.1f}x")
 
-    # 2c) Sinclair et al. (Sci. Rep. 7, 12273, 2017) 1 ms flat-top on 0.5 mm Mo
-    ss = ThermalSolver1D(Mo, thickness=0.5e-3, nz=110, dz0=0.4e-6, f_ret=0.18, back_bc='radiative')
+    # 2c) Sinclair et al. (Sci. Rep. 7, 12273, 2017) 1 ms flat-top on 0.5 mm Mo & W foil
+    ss_mo = ThermalSolver1D(Mo, thickness=0.5e-3, nz=110, dz0=0.4e-6, f_ret=0.18, back_bc='radiative')
+    ss_w = ThermalSolver1D(W, thickness=0.5e-3, nz=110, dz0=0.4e-6, f_ret=0.18, back_bc='radiative')
     t_s = np.linspace(0.0, 1.0e-3, 101)
-    q_m_300 = brentq(lambda qm: ss.run_pulse(Mo.h_of_T(np.full(ss.nz, 300.0)), t_s, lambda t, q=qm*1e9: q)[1]['T_max'] - Mo.Tm, 0.8, 1.5, xtol=1e-3)
-    q_m_700 = brentq(lambda qm: ss.run_pulse(Mo.h_of_T(np.full(ss.nz, 700.0)), t_s, lambda t, q=qm*1e9: q)[1]['T_max'] - Mo.Tm, 0.7, 1.4, xtol=1e-3)
+    q_m_300 = brentq(lambda qm: ss_mo.run_pulse(Mo.h_of_T(np.full(ss_mo.nz, 300.0)), t_s, lambda t, q=qm*1e9: q)[1]['T_max'] - Mo.Tm, 0.8, 1.5, xtol=1e-3)
+    q_m_700 = brentq(lambda qm: ss_mo.run_pulse(Mo.h_of_T(np.full(ss_mo.nz, 700.0)), t_s, lambda t, q=qm*1e9: q)[1]['T_max'] - Mo.Tm, 0.7, 1.4, xtol=1e-3)
+    q_w_300 = brentq(lambda qm: ss_w.run_pulse(W.h_of_T(np.full(ss_w.nz, 300.0)), t_s, lambda t, q=qm*1e9: q)[1]['T_max'] - W.Tm, 1.2, 2.0, xtol=1e-3)
+    q_w_700 = brentq(lambda qm: ss_w.run_pulse(W.h_of_T(np.full(ss_w.nz, 700.0)), t_s, lambda t, q=qm*1e9: q)[1]['T_max'] - W.Tm, 1.0, 1.8, xtol=1e-3)
     assert 1.25 < q_m_300 < 1.32 and 1.05 < q_m_700 < 1.15
-    print(f"  [2c] Sinclair et al. (2017) 1 ms flat-top on 0.5 mm Mo: "
-          f"absorbed melt onset = {q_m_300:.3f} MJ/m2 (T0=300 K; Sinclair Methods ~1.2 MJ/m2), "
-          f"{q_m_700:.3f} MJ/m2 (T0=700 K ratcheted; Sinclair 100-shot onset ~1.0 MJ/m2)")
+    print(f"  [2c] Sinclair et al. (2017) 1 ms flat-top on 0.5 mm foil: "
+          f"Mo melt onset = {q_m_300:.3f} MJ/m2 (F={q_m_300/np.sqrt(1e-3):.2f}, T0=300 K; Sinclair ~1.2), "
+          f"{q_m_700:.3f} MJ/m2 (F={q_m_700/np.sqrt(1e-3):.2f}, T0=700 K; 100-shot ~1.0); "
+          f"W = {q_w_300:.3f} (300 K), {q_w_700:.3f} MJ/m2 (700 K)")
 
-    # 2d) Paschalidis et al. (arXiv:2406.10435v2, 2024) Table I — ITER 7 mm W monoblock
+    # 2d) Paschalidis et al. (arXiv:2406.10435, 2024) Table I — ITER 7 mm W monoblock
     ne, Te, R_geo, a0, tau_e = 0.89, 4.7, 6.2, np.deg2rad(4.2), 200e-6
     tab1 = [('Nom', 1., 3732, 8, 508), ('Nom', 10., 1944, 0, 541),
             ('Wor', 5., 5714, 65, 560), ('Wor', 10., 4563, 33, 565),
@@ -1130,35 +1143,42 @@ def main():
     # -------------------------------------------------------------------------
     # SECTION 3: STRONG-EVAPORATION GRID & TIMESTEP CONVERGENCE
     # -------------------------------------------------------------------------
-    print("\n" + "=" * 84)
+    print("\n" + "=" * 88)
     print("3. STRONG-EVAPORATION GRID & TIMESTEP CONVERGENCE (square 0.5 ms, T0=1000 K)")
-    print("=" * 84)
-    for F_hf in (80.0, 180.0):
+    print("=" * 88)
+    for F_hf in (80.0, 180.0, 2000.0):
         qw = (F_hf * 1e6 * np.sqrt(0.5e-3)) / 0.5e-3
         q_f = lambda t, q=qw: q if t <= 0.5e-3 else 0.0
         r_vals = []
-        for nz, dz0, nf in ((90, 0.5e-6, 1), (140, 0.35e-6, 2), (200, 0.25e-6, 3)):
-            tg = np.concatenate([np.linspace(0., 0.5e-3, 50*nf + 1),
-                                 np.linspace(0.5e-3, 2.5e-3, 30*nf + 1)[1:],
-                                 np.geomspace(2.5e-3, 12.5e-3, 15*nf + 1)[1:]])
+        grids = (((90, 0.5e-6, 50, 30, 15), (140, 0.35e-6, 100, 60, 30), (200, 0.25e-6, 150, 90, 45))
+                 if F_hf < 500.0 else
+                 ((115, 0.4e-6, 80, 50, 25), (160, 0.3e-6, 160, 50, 25), (220, 0.2e-6, 240, 50, 25)))
+        for nz, dz0, n1, n2, n3 in grids:
+            tg = np.concatenate([np.linspace(0., 0.5e-3, n1 + 1),
+                                 np.linspace(0.5e-3, 2.5e-3, n2 + 1)[1:],
+                                 np.geomspace(2.5e-3, 12.5e-3, n3 + 1)[1:]])
             out = {}
+            max_eb = 0.0
             for nm, mt in (('Mo', Mo), ('W', W)):
                 sc = ThermalSolver1D(mt, thickness=5.0e-3, nz=nz, dz0=dz0, f_ret=0.18)
                 _, hs, eb = sc.run_pulse(mt.h_of_T(np.full(sc.nz, 1000.0)), tg, q_f)
-                assert eb['rel_err'] < 1e-8
+                assert eb['rel_err'] < 1e-8, f"F={F_hf} {nm} nz={nz} eb={eb['rel_err']}"
+                max_eb = max(max_eb, eb['rel_err'])
                 out[nm] = hs
             r_ev = out['Mo']['m_evap'] / out['W']['m_evap']
+            rz_ev = r_ev * RHO_RATIO
             r_vals.append(r_ev)
-            print(f"  F={F_hf:3.0f} (nz={nz:3d}, nt={len(tg)-1:3d}): "
-                  f"Mo={out['Mo']['m_evap']*1e3:7.3f}, W={out['W']['m_evap']*1e3:7.3f} g/m2 -> R_evap={r_ev:.4f}")
+            print(f"  F={F_hf:4.0f} (nz={nz:3d}, nt={len(tg)-1:3d}): "
+                  f"Mo={out['Mo']['m_evap']*1e3:8.3f}, W={out['W']['m_evap']*1e3:8.3f} g/m2 -> "
+                  f"R_evap={r_ev:.4f}, Rz_evap={rz_ev:.4f} (EB={max_eb:.1e})")
         assert abs(r_vals[-1] - r_vals[-2]) / r_vals[-1] < 0.006
 
     # -------------------------------------------------------------------------
     # SECTION 4: NONLINEAR MELTING THRESHOLDS F_m(T0) (SQUARE & EICH)
     # -------------------------------------------------------------------------
-    print("\n" + "=" * 84)
+    print("\n" + "=" * 88)
     print("4. NONLINEAR MELTING THRESHOLDS F_m = eps_abs / sqrt(tau_p) [MJ m^-2 s^-1/2]")
-    print("=" * 84)
+    print("=" * 88)
     print(f"  {'Shape':>6} {'tau[ms]':>7} {'T0[K]':>6} {'Fm_Mo':>7} {'Fm_W':>7} {'Fm_Mo/Fm_W':>11} {'eps_m_Mo':>9} {'eps_m_W':>9}")
     fm_ratios = {}
     for shape in ('square', 'eich'):
@@ -1179,7 +1199,6 @@ def main():
                 fm_ratios.setdefault(T0, []).append(rat)
                 print(f"  {shape:>6} {tau_p*1e3:7.2f} {T0:6.0f} {fm['Mo']:7.2f} {fm['W']:7.2f} {rat:11.4f} "
                       f"{fm['Mo']*np.sqrt(tau_p):9.3f} {fm['W']*np.sqrt(tau_p):9.3f}")
-    # Verify waveform & tau_p invariance of F_m_Mo / F_m_W at fixed T0 (< 0.2% spread)
     for T0 in (300., 1000.):
         spread = (max(fm_ratios[T0]) - min(fm_ratios[T0])) / np.mean(fm_ratios[T0])
         assert spread < 0.003, f"Spread {spread} at T0={T0}"
@@ -1187,11 +1206,11 @@ def main():
           f"300 K = {np.mean(fm_ratios[300.]):.4f}, 1000 K = {np.mean(fm_ratios[1000.]):.4f} (max spread < 0.2%)")
 
     # -------------------------------------------------------------------------
-    # SECTION 5: SINGLE-PULSE EROSION MAP & EXACT INVERSION THRESHOLD F_inv
+    # SECTION 5: SINGLE-PULSE EROSION MAP & EVAPORATIVE INVERSION F_inv
     # -------------------------------------------------------------------------
-    print("\n" + "=" * 84)
+    print("\n" + "=" * 88)
     print("5. SINGLE-PULSE EROSION RATIOS (T0 = 1000 K, f_ret = 0.18) & INVERSION F_inv")
-    print("=" * 84)
+    print("=" * 88)
     F_grid = [35., 40., 45., 50., 55., 60., 70., 80., 100., 120., 150., 200., 250., 300.]
     cache_05ms = {}
     for tau_p in (0.1e-3, 0.5e-3, 1.0e-3):
@@ -1211,8 +1230,8 @@ def main():
                 cache_05ms[F_hf] = (hm, hw)
             assert ebm['rel_err'] < 1e-8 and ebw['rel_err'] < 1e-8
             R_ev = hm['m_evap'] / hw['m_evap']
-            Rz_ev = R_ev * (W.rho0 / Mo.rho0)
-            assert Rz_ev > 1.45, f"Volume recession ratio dropped unexpectedly: {Rz_ev}"
+            Rz_ev = R_ev * RHO_RATIO
+            assert Rz_ev > 1.50, f"Volume recession ratio dropped below 1.50 for F<=300: {Rz_ev}"
             dmt_m, _ = integrate_shallow_water(Mo, hm, mode='temhd', B=5.0, j_lim=15e6)
             dmt_w, _ = integrate_shallow_water(W, hw, mode='temhd', B=5.0, j_lim=15e6)
             R_t = dmt_m / dmt_w if dmt_w > 1e-18 else np.inf
@@ -1226,7 +1245,7 @@ def main():
                   f"{hm['h_max']*1e6:5.1f} {hw['h_max']*1e6:5.1f} {hm['m_evap']*1e3:8.2e} {hw['m_evap']*1e3:8.2e} "
                   f"{fmt_r(R_ev)} {fmt_r(Rz_ev)} {fmt_r(R_t)} {fmt_r(R_p)} {fmt_r(R_r)}")
 
-    print("\n  Exact evaporative mass-loss inversion F_inv (where dm_evap_Mo == dm_evap_W):")
+    print("\n  Evaporative mass-loss inversion F_inv (where dm_evap_Mo == dm_evap_W):")
     print(f"  {'Shape':>6} {'tau[ms]':>7} {'T0[K]':>6} {'F_inv':>8} {'eps_inv[MJ/m2]':>15} {'q_inv[GW/m2]':>13} {'TsMo':>6} {'TsW':>6}")
     for shape in ('square', 'eich'):
         for tau_p in (0.1e-3, 0.5e-3, 1.0e-3):
@@ -1256,21 +1275,197 @@ def main():
                 print(f"  {shape:>6} {tau_p*1e3:7.2f} {T0:6.0f} {F_inv:8.2f} {eps_inv:15.3f} "
                       f"{eps_inv/(tau_p*1e3):13.2f} {hm['T_max']:6.0f} {hw['T_max']:6.0f}")
 
-    # Asymptotic energy-limited ceiling verification
-    Htot_Mo = Mo.vapor_pressure_and_dhv(6000.)[1] + (Mo.h_of_T(6000.) - Mo.h_of_T(1000.))
-    Htot_W = W.vapor_pressure_and_dhv(7200.)[1] + (W.h_of_T(7200.) - W.h_of_T(1000.))
-    R_ev_inf = Htot_W / Htot_Mo
-    Rz_ev_inf = R_ev_inf * (W.rho0 / Mo.rho0)
-    assert 0.70 < R_ev_inf < 0.78 and Rz_ev_inf > 1.35
-    print(f"  Asymptotic high-energy limit (T0=1000 K): Htot_Mo={Htot_Mo/1e6:.2f}, Htot_W={Htot_W/1e6:.2f} MJ/kg "
-          f"-> R_evap^inf={R_ev_inf:.3f}, Rz_evap^inf={Rz_ev_inf:.3f}")
+    # -------------------------------------------------------------------------
+    # SECTION 5b: HIGH-FLUX ENERGY-LIMITED DRIFT & CROSSING OF FIXED-T 1.393
+    # -------------------------------------------------------------------------
+    print("\n" + "=" * 88)
+    print("5b. HIGH-FLUX EVAPORATION REGIME (F_HF = 500..2000) & CROSSING OF FIXED-T 1.393")
+    print("=" * 88)
+    Htot_Mo_ref = Mo.vapor_pressure_and_dhv(6000.)[1] + (Mo.h_of_T(6000.) - Mo.h_of_T(1000.))
+    Htot_W_ref = W.vapor_pressure_and_dhv(7200.)[1] + (W.h_of_T(7200.) - W.h_of_T(1000.))
+    R_ev_ref = Htot_W_ref / Htot_Mo_ref
+    Rz_ev_ref = R_ev_ref * RHO_RATIO
+    cpg_mo = _MO_JANAF_CPG_EXT[-1] / Mo.M
+    cpg_w = 52.097 / W.M
+    dH_w_base = (52.097 - 35.564 + 51.3) / W.M
+    print(f"  Fixed-T local reference (6000 K / 7200 K, T0=1000 K): Htot_Mo={Htot_Mo_ref/1e6:.2f}, "
+          f"Htot_W={Htot_W_ref/1e6:.2f} MJ/kg -> R_ev={R_ev_ref:.4f}, Rz_ev={Rz_ev_ref:.4f}")
+    print(f"  High-T (>6000 K) dH_tot/dT_s: Mo={cpg_mo:.1f} (=cp_g_Mo), "
+          f"W_base(JANAF+Tolias)={dH_w_base:.1f} (ratio={cpg_mo/dH_w_base:.2f}x; +85.6 J/kgK cp_l offset), "
+          f"W_wil(Kirchhoff-consistent)={cpg_w:.1f} (=cp_g_W, ratio={cpg_mo/cpg_w:.2f}x)")
+
+    print("\n  Transient solver crossing flux F_{1.393} where Rz_evap == 1.3932 & sub-critical bound at F=2000 (square) / 6000 (Eich):")
+    print(f"  {'Shape':>6} {'tau[ms]':>7} {'T0[K]':>6} {'F_1.393':>8} {'q_c[GW/m2]':>11} {'TsMo_c':>6} {'TsW_c':>6} | "
+          f"{'F_hi':>5} {'Rev_hi':>7} {'Rz_hi':>7} {'TsMo_hi':>7} {'TsW_hi':>7}")
+    for shape in ('square', 'eich'):
+        for tau_p in (0.1e-3, 0.5e-3, 1.0e-3):
+            for T0 in (300.0, 1000.0):
+                tg = make_single_pulse_grid(tau_p, shape)
+                sM = ThermalSolver1D(Mo, thickness=5.0e-3, nz=115, dz0=0.4e-6, f_ret=0.18)
+                sW = ThermalSolver1D(W, thickness=5.0e-3, nz=115, dz0=0.4e-6, f_ret=0.18)
+                h0M, h0W = Mo.h_of_T(np.full(sM.nz, T0)), W.h_of_T(np.full(sW.nz, T0))
+                cache_c = {}
+                def diff_rz(F):
+                    eps = F * 1e6 * np.sqrt(tau_p)
+                    qf = (lambda t, q=eps/tau_p: q if t <= tau_p else 0.0) if shape == 'square' else (lambda t, e=eps: e*fundamenski_eich_shape(t, tau_p))
+                    _, hm, ebm = sM.run_pulse(h0M, tg, qf)
+                    _, hw, ebw = sW.run_pulse(h0W, tg, qf)
+                    assert ebm['rel_err'] < 1e-7 and ebw['rel_err'] < 1e-7
+                    rz = (hm['m_evap'] / hw['m_evap']) * RHO_RATIO
+                    cache_c[F] = (hm, hw, rz)
+                    return rz - Rz_ev_ref
+                lo, hi = (450.0, 1400.0) if shape == 'square' else (1500.0, 12000.0)
+                Fc = brentq(diff_rz, lo, hi, xtol=1.0)
+                diff_rz(Fc)
+                hm_c, hw_c, _ = cache_c[Fc]
+                F_hi = 2000.0 if shape == 'square' else 6000.0
+                diff_rz(F_hi)
+                hm_h, hw_h, rz_h = cache_c[F_hi]
+                rev_h = rz_h / RHO_RATIO
+                if shape == 'square':
+                    assert rz_h > 1.32 and rz_h < Rz_ev_ref
+                    if abs(tau_p - 0.5e-3) < 1e-9 and abs(T0 - 1000.0) < 1.0:
+                        assert abs(rz_h - 1.3530) < 0.002
+                q_c = (Fc * np.sqrt(tau_p)) / (tau_p * 1e3)
+                print(f"  {shape:>6} {tau_p*1e3:7.2f} {T0:6.0f} {Fc:8.1f} {q_c:11.2f} {hm_c['T_max']:6.0f} {hw_c['T_max']:6.0f} | "
+                      f"{F_hi:5.0f} {rev_h:7.4f} {rz_h:7.4f} {hm_h['T_max']:7.0f} {hw_h['T_max']:7.0f}")
+
+    # Verify melt-motion ratios at F_HF = 500..3000 (square 0.5 ms, T0 = 1000 K), plus Kirchhoff-consistent W_wil
+    tg05 = np.concatenate([np.linspace(0., 0.5e-3, 161), np.linspace(0.5e-3, 2.5e-3, 51)[1:], np.geomspace(2.5e-3, 12.5e-3, 26)[1:]])
+    sM160 = ThermalSolver1D(Mo, thickness=5.0e-3, nz=160, dz0=0.3e-6, f_ret=0.18)
+    sW160 = ThermalSolver1D(W, thickness=5.0e-3, nz=160, dz0=0.3e-6, f_ret=0.18)
+    sWw160 = ThermalSolver1D(W_wil, thickness=5.0e-3, nz=160, dz0=0.3e-6, f_ret=0.18)
+    h0M160 = Mo.h_of_T(np.full(160, 1000.0))
+    h0W160 = W.h_of_T(np.full(160, 1000.0))
+    h0Ww160 = W_wil.h_of_T(np.full(160, 1000.0))
+    print("\n  High-flux square 0.5 ms, T0=1000 K (evaporation + shallow-water melt ratios + Kirchhoff-consistent W_wil, nz=160):")
+    print(f"  {'F_HF':>5} {'q[GW/m2]':>9} {'TsMo':>5} {'TsW':>5} {'R_evap':>7} {'Rz_ev':>7} {'R_TEMHD':>8} {'R_press':>8} {'R_recoil':>8} | {'Rz_Wwil':>7} {'TsWwil':>6}")
+    for F_hf in (500.0, 1000.0, 2000.0, 3000.0):
+        eps = F_hf * 1e6 * np.sqrt(0.5e-3)
+        qf = lambda t, q=eps/0.5e-3: q if t <= 0.5e-3 else 0.0
+        _, hm, ebm = sM160.run_pulse(h0M160, tg05, qf)
+        _, hw, ebw = sW160.run_pulse(h0W160, tg05, qf)
+        _, hww, ebww = sWw160.run_pulse(h0Ww160, tg05, qf)
+        assert ebm['rel_err'] < 1e-8 and ebw['rel_err'] < 1e-8 and ebww['rel_err'] < 1e-8
+        rev = hm['m_evap'] / hw['m_evap']
+        rz = rev * RHO_RATIO
+        rz_ww = (hm['m_evap'] / hww['m_evap']) * RHO_RATIO
+        rt = integrate_shallow_water(Mo, hm, mode='temhd', B=5.0, j_lim=15e6)[0] / integrate_shallow_water(W, hw, mode='temhd', B=5.0, j_lim=15e6)[0]
+        rp = integrate_shallow_water(Mo, hm, mode='pressure')[0] / integrate_shallow_water(W, hw, mode='pressure')[0]
+        rr = integrate_shallow_water(Mo, hm, mode='recoil')[0] / integrate_shallow_water(W, hw, mode='recoil')[0]
+        assert rz > 1.33 and rz_ww > 1.28 and rt > 1.10 and rp > 1.10 and rr > 1.02
+        print(f"  {F_hf:5.0f} {eps/(0.5e-3*1e9):9.2f} {hm['T_max']:5.0f} {hw['T_max']:5.0f} "
+              f"{rev:7.4f} {rz:7.4f} {rt:8.3f} {rp:8.3f} {rr:8.3f} | {rz_ww:7.4f} {hww['T_max']:6.0f}")
+    def _diff_rz_ww(F):
+        eps = F * 1e6 * np.sqrt(0.5e-3)
+        qf = lambda t, q=eps/0.5e-3: q if t <= 0.5e-3 else 0.0
+        _, hm, _ = sM160.run_pulse(h0M160, tg05, qf)
+        _, hww, _ = sWw160.run_pulse(h0Ww160, tg05, qf)
+        return (hm['m_evap'] / hww['m_evap']) * RHO_RATIO - Rz_ev_ref
+    Fc_ww = brentq(_diff_rz_ww, 400.0, 900.0, xtol=1.0)
+    print(f"  -> Kirchhoff-consistent W_wil crossing of 1.3932 (square 0.5 ms, T0=1000 K): F_1.393 = {Fc_ww:.1f} MJ m^-2 s^-1/2")
+
+    # Self-consistent steady-evaporation energy-limited curve R_evap^EL(q_abs) at T0 = 1000 K
+    print("\n  Self-consistent energy-limited curve R_evap^EL(q_abs) = Htot_W(TsW(q)) / Htot_Mo(TsMo(q)) (T0=1000 K, f_ret=0.18):")
+    print(f"  {'q[GW/m2]':>9} {'TsMo':>6} {'TsW':>6} {'HtotMo':>8} {'HtotW':>8} {'Rev_EL':>8} {'Rz_EL':>8}")
+    for q_gw in (5.0, 10.0, 20.0, 40.0, 60.0, 90.0, 150.0, 250.0):
+        q = q_gw * 1e9
+        Tm_q = brentq(lambda T: float(Mo.evap_flux(T, 0.18)[0] * (Mo.vapor_pressure_and_dhv(T)[1] + Mo.h_of_T(T) - Mo.h_of_T(1000.))) - q, 4500., 11800.)
+        Tw_q = brentq(lambda T: float(W.evap_flux(T, 0.18)[0] * (W.vapor_pressure_and_dhv(T)[1] + W.h_of_T(T) - W.h_of_T(1000.))) - q, 5500., 11800.)
+        hm_q = float(Mo.vapor_pressure_and_dhv(Tm_q)[1] + Mo.h_of_T(Tm_q) - Mo.h_of_T(1000.))
+        hw_q = float(W.vapor_pressure_and_dhv(Tw_q)[1] + W.h_of_T(Tw_q) - W.h_of_T(1000.))
+        rev_el = hw_q / hm_q
+        print(f"  {q_gw:9.1f} {Tm_q:6.0f} {Tw_q:6.0f} {hm_q/1e6:8.3f} {hw_q/1e6:8.3f} {rev_el:8.4f} {rev_el*RHO_RATIO:8.4f}")
+
+    # -------------------------------------------------------------------------
+    # SECTION 5c: SINCLAIR (2017) 1 ms REGIME AT EXPLICIT T0 = 300, 700, 1000 K
+    # -------------------------------------------------------------------------
+    print("\n" + "=" * 88)
+    print("5c. SINCLAIR (2017) 1 ms FLAT-TOP REGIME (F_HF = 35-57) AT T0 = 300, 700, 1000 K")
+    print("=" * 88)
+    tg1 = make_single_pulse_grid(1.0e-3, 'square')
+    for thick, bc, tlbl in ((0.5e-3, 'radiative', '0.5 mm radiative foil (Sinclair geometry)'),
+                            (5.0e-3, 'adiabatic', '5.0 mm bulk adiabatic')):
+        for T0 in (300.0, 700.0, 1000.0):
+            print(f"\n  --- {tlbl}, T0 = {T0:.0f} K, tau_p = 1.0 ms ---")
+            sM = ThermalSolver1D(Mo, thickness=thick, nz=115, dz0=0.4e-6, f_ret=0.18, back_bc=bc)
+            sW = ThermalSolver1D(W, thickness=thick, nz=115, dz0=0.4e-6, f_ret=0.18, back_bc=bc)
+            h0M, h0W = Mo.h_of_T(np.full(sM.nz, T0)), W.h_of_T(np.full(sW.nz, T0))
+            print(f"  {'F_HF':>6} {'Q[MJ/m2]':>8} {'TsMo':>5} {'TsW':>5} {'hMo':>5} {'hW':>5} {'mEvMo':>8} {'mEvW':>8} {'R_evap':>9} {'R_recoil':>9} {'R_press':>9}")
+            for F_hf in (35.0, 40.0, 44.27, 50.0, 55.0, 56.92, 57.0):
+                Q = F_hf * np.sqrt(1e-3)
+                qf = lambda t, q=Q*1e9: q if t <= 1e-3 else 0.0
+                _, hm, ebm = sM.run_pulse(h0M, tg1, qf)
+                _, hw, ebw = sW.run_pulse(h0W, tg1, qf)
+                assert ebm['rel_err'] < 1e-8 and ebw['rel_err'] < 1e-8
+                Rev = hm['m_evap'] / hw['m_evap']
+                dmrM = integrate_shallow_water(Mo, hm, mode='recoil')[0]
+                dmrW = integrate_shallow_water(W, hw, mode='recoil')[0]
+                Rr = dmrM / dmrW if dmrW > 1e-18 else (np.inf if dmrM > 1e-18 else np.nan)
+                dmpM = integrate_shallow_water(Mo, hm, mode='pressure')[0]
+                dmpW = integrate_shallow_water(W, hw, mode='pressure')[0]
+                Rp = dmpM / dmpW if dmpW > 1e-18 else (np.inf if dmpM > 1e-18 else np.nan)
+                if T0 == 300.0 and F_hf in (35.0, 40.0):
+                    assert hm['h_max'] == 0.0 and hw['h_max'] == 0.0, "At T0=300 K neither metal melts at F=35-40"
+                if T0 == 300.0 and thick > 1e-3 and F_hf == 35.0:
+                    assert 15000.0 < Rev < 16500.0
+                if T0 == 300.0 and thick > 1e-3 and F_hf == 57.0:
+                    assert 110.0 < Rev < 125.0
+                rev_str = f"{Rev:9.1f}" if Rev >= 100.0 else f"{Rev:9.2f}"
+                print(f"  {F_hf:6.2f} {Q:8.3f} {hm['T_max']:5.0f} {hw['T_max']:5.0f} {hm['h_max']*1e6:5.1f} {hw['h_max']*1e6:5.1f} "
+                      f"{hm['m_evap']*1e3:8.2e} {hw['m_evap']*1e3:8.2e} {rev_str} {fmt_r(Rr):>9} {fmt_r(Rp):>9}")
+
+    # -------------------------------------------------------------------------
+    # SECTION 5d: LOGARITHMIC-SLOPE AUDIT vs SINCLAIR (2.69) & KLIMOV (3.5)
+    # -------------------------------------------------------------------------
+    print("\n" + "=" * 88)
+    print("5d. LOGARITHMIC-SLOPE AUDIT d ln(dm)/dQ OVER Q = 1.2-1.8 MJ/m^2 (Sinclair 2.69 / Klimov 3.5)")
+    print("=" * 88)
+    Qs = np.linspace(1.2, 1.8, 7)
+    for tau_ms, label in ((1.0, "1.0 ms square (Sinclair pulse width)"), (0.5, "0.5 ms square (Klimov QSPA-T pulse width)")):
+        tau_p = tau_ms * 1e-3
+        tg = make_single_pulse_grid(tau_p, 'square')
+        for T0 in ((300.0, 700.0, 1000.0) if tau_ms == 1.0 else (300.0, 1000.0)):
+            sM = ThermalSolver1D(Mo, thickness=5.0e-3, nz=115, dz0=0.4e-6, f_ret=0.18)
+            sW = ThermalSolver1D(W, thickness=5.0e-3, nz=115, dz0=0.4e-6, f_ret=0.18)
+            h0M, h0W = Mo.h_of_T(np.full(sM.nz, T0)), W.h_of_T(np.full(sW.nz, T0))
+            mM, mW, hM, hW, pM, pW, rM, rW = [[] for _ in range(8)]
+            for Q in Qs:
+                qf = lambda t, q=Q*1e6/tau_p: q if t <= tau_p else 0.0
+                _, hm, _ = sM.run_pulse(h0M, tg, qf)
+                _, hw, _ = sW.run_pulse(h0W, tg, qf)
+                mM.append(hm['m_evap']); mW.append(hw['m_evap'])
+                hM.append(hm['h_max']); hW.append(hw['h_max'])
+                pM.append(integrate_shallow_water(Mo, hm, mode='pressure')[0])
+                pW.append(integrate_shallow_water(W, hw, mode='pressure')[0])
+                rM.append(integrate_shallow_water(Mo, hm, mode='recoil')[0])
+                rW.append(integrate_shallow_water(W, hw, mode='recoil')[0])
+            mM, mW = np.array(mM), np.array(mW)
+            gm, gw = np.gradient(np.log(mM), Qs), np.gradient(np.log(mW), Qs)
+            olm, olw = float(np.polyfit(Qs, np.log(mM), 1)[0]), float(np.polyfit(Qs, np.log(mW), 1)[0])
+            olm14, olw14 = float(np.polyfit(Qs[2:], np.log(mM[2:]), 1)[0]), float(np.polyfit(Qs[2:], np.log(mW[2:]), 1)[0])
+            if tau_ms == 1.0:
+                assert gm.min() > 6.5 and gw.min() > 8.0, "Pure 1D evaporation slopes must vastly exceed 2.69 and 3.5"
+            print(f"  {label}, T0={T0:.0f} K:")
+            print(f"    dln(m_evap)/dQ: Mo=[{gm.min():.2f}, {gm.max():.2f}] (OLS 1.2-1.8: {olm:.2f}; 1.4-1.8: {olm14:.2f}) | "
+                  f"W=[{gw.min():.2f}, {gw.max():.2f}] (OLS 1.2-1.8: {olw:.2f}; 1.4-1.8: {olw14:.2f}) (MJ/m2)^-1")
+            hM, pM, rM = np.array(hM), np.array(pM), np.array(rM)
+            if np.all(hM[2:] > 1e-6):
+                print(f"    Mo molten (1.4-1.8): OLS dln(h_max)/dQ={np.polyfit(Qs[2:], np.log(hM[2:]), 1)[0]:.2f}, "
+                      f"dln(dm_press)/dQ={np.polyfit(Qs[2:], np.log(pM[2:]), 1)[0]:.2f}, "
+                      f"dln(dm_recoil)/dQ={np.polyfit(Qs[2:], np.log(rM[2:]), 1)[0]:.2f}")
+            hW, pW, rW = np.array(hW), np.array(pW), np.array(rW)
+            if np.all(hW[2:] > 1e-6):
+                print(f"    W  molten (1.4-1.8): OLS dln(h_max)/dQ={np.polyfit(Qs[2:], np.log(hW[2:]), 1)[0]:.2f}, "
+                      f"dln(dm_press)/dQ={np.polyfit(Qs[2:], np.log(pW[2:]), 1)[0]:.2f}, "
+                      f"dln(dm_recoil)/dQ={np.polyfit(Qs[2:], np.log(rW[2:]), 1)[0]:.2f}")
 
     # -------------------------------------------------------------------------
     # SECTION 6: TEMHD THERMIONIC SENSITIVITY & FUNADA-JOSEPH K-H SPLASHING
     # -------------------------------------------------------------------------
-    print("\n" + "=" * 84)
+    print("\n" + "=" * 88)
     print("6. TEMHD THERMIONIC SENSITIVITY & FUNADA-JOSEPH VISCOUS K-H SPLASHING")
-    print("=" * 84)
+    print("=" * 88)
     mo_415 = Material('Mo', wf_ev=4.15, a_eff_si=55e4)
     mo_460 = Material('Mo', wf_ev=4.60, a_eff_si=60e4)
     print(f"  {'F_HF':>5} | {'Jlim=15(4.15)':>13} {'Jlim=15(4.55)':>13} {'Jlim=15(4.60)':>13} {'Jlim=5(4.55)':>12} {'NoLim(4.55)':>11}")
@@ -1288,7 +1483,6 @@ def main():
         assert r455 > 1.3 and r460 > 1.3
         print(f"  {F_hf:5.0f} | {r415:13.2f} {r455:13.2f} {r460:13.2f} {rj5:12.2f} {rinf:11.2f}")
 
-    # Funada-Joseph K-H splashing stability
     print("\n  Funada-Joseph viscous K-H stability (Purdue DOE 2014 Eqs. V.1-V.2):")
     for nm, mt, Tev in (('W', W, 3800.), ('Mo', Mo, 3000.)):
         dvc, lamc, res = funada_joseph_kh(mt, 200e-6, Tev, [1000., 5000.])
@@ -1305,9 +1499,9 @@ def main():
     # -------------------------------------------------------------------------
     # SECTION 7: MULTI-PULSE TRAIN EVOLUTION (N = 1..50 PULSES)
     # -------------------------------------------------------------------------
-    print("\n" + "=" * 84)
+    print("\n" + "=" * 88)
     print("7. MULTI-PULSE EVOLUTION (7 mm ACTIVELY COOLED MONOBLOCK & 2 mm RADIATIVE PLATE)")
-    print("=" * 84)
+    print("=" * 88)
     q_sust = {}
     for nm, mt in (('W', W), ('Mo', Mo)):
         ss7 = ThermalSolver1D(mt, thickness=7.0e-3, nz=95, dz0=0.5e-6, evap_on=False, rad_on=True,
@@ -1327,8 +1521,8 @@ def main():
             qf = lambda t, qw=eps_p/tau_p: q_inter + (qw if t <= tau_p else 0.0)
         t2_e = min(T_per, 20e-3)
         tg = np.concatenate([t1,
-                             np.geomspace(t_act, t2_e, 14)[1:] if t2_e > t_act else np.array([]),
-                             np.geomspace(20e-3, T_per, 14)[1:] if T_per > 20e-3 else np.array([])])
+                             np.geomspace(t_act, t2_e, 28)[1:] if t2_e > t_act else np.array([]),
+                             np.geomspace(20e-3, T_per, 28)[1:] if T_per > 20e-3 else np.array([])])
         h = h_init.copy()
         Tb, Tm_a, hm_a, tl_a, ev_a, ml_a, pr_a = [np.empty(n_p) for _ in range(7)]
         max_eb = 0.0
@@ -1371,7 +1565,6 @@ def main():
             rml = ml_m / ml_w if ml_w > 1e-18 else (np.inf if ml_m > 1e-18 else np.nan)
             print(f"  {idx+1:3d} | {rm['Tb'][idx]:5.0f} {rw['Tb'][idx]:5.0f} {rm['hm'][idx]*1e6:6.1f} {rw['hm'][idx]*1e6:6.1f} "
                   f"{rm['tl'][idx]*1e3:8.2f} {rw['tl'][idx]*1e3:7.2f} | {ev_m*1e3:8.2e} {ev_w*1e3:8.2e} {fmt_r(rev)} {fmt_r(rml)}")
-        # Key physical assertions on specific multi-pulse phenomena
         if "ratchet Mo-only" in title:
             assert rm['hm'][0] == 0.0 and rw['hm'][0] == 0.0 and rm['hm'][-1] > 20e-6 and rw['hm'][-1] == 0.0
         if "U-shaped" in title:
@@ -1383,11 +1576,11 @@ def main():
             assert rm['tl'][-1] / rw['tl'][-1] > 12.0
 
     # -------------------------------------------------------------------------
-    # SECTION 8: FULL UNCERTAINTY & SENSITIVITY ENVELOPE
+    # SECTION 8: FULL UNCERTAINTY & SENSITIVITY ENVELOPE (consistent nz=115)
     # -------------------------------------------------------------------------
-    print("\n" + "=" * 84)
-    print("8. UNCERTAINTY & SENSITIVITY ENVELOPE (square tau_p=0.5 ms, T0=1000 K)")
-    print("=" * 84)
+    print("\n" + "=" * 88)
+    print("8. UNCERTAINTY & SENSITIVITY ENVELOPE (square tau_p=0.5 ms, T0=1000 K, nz=115)")
+    print("=" * 88)
     tau_p = 0.5e-3
     tg = make_single_pulse_grid(tau_p, 'square')
     configs = [
@@ -1404,13 +1597,13 @@ def main():
         ("Asymmetric f_ret (Mo=0.50, W=0.18)", 0.50, 0.18, 1.00, 1.00, 1.00, False),
     ]
     print(f"  {'Configuration':<35} | {'R_ev(55)':>8} {'R_ev(80)':>8} {'R_ev(120)':>9} {'R_ev(200)':>9} | {'R_TEMHD(80)':>11}")
-    env_80 = []
+    env_all = []
     s8_cache = {}
     for lbl, fm_r, fw_r, klm, pvm, pvw, wwil in configs:
         mM = Material('Mo', kl_scale=klm, pv_scale=pvm)
         mW = Material('W', pv_scale=pvw, w_wilthan_pv=wwil)
-        sM = ThermalSolver1D(mM, thickness=5.0e-3, nz=105, dz0=0.4e-6, f_ret=fm_r)
-        sW = ThermalSolver1D(mW, thickness=5.0e-3, nz=105, dz0=0.4e-6, f_ret=fw_r)
+        sM = ThermalSolver1D(mM, thickness=5.0e-3, nz=115, dz0=0.4e-6, f_ret=fm_r)
+        sW = ThermalSolver1D(mW, thickness=5.0e-3, nz=115, dz0=0.4e-6, f_ret=fw_r)
         h0M, h0W = mM.h_of_T(np.full(sM.nz, 1000.0)), mW.h_of_T(np.full(sW.nz, 1000.0))
         revs, rt80 = [], np.nan
         for F_hf in (55., 80., 120., 200.):
@@ -1427,17 +1620,21 @@ def main():
             if abs(F_hf - 80.0) < 1e-6:
                 rt80 = (integrate_shallow_water(mM, hm, mode='temhd', B=5.0, j_lim=15e6)[0]
                         / integrate_shallow_water(mW, hw, mode='temhd', B=5.0, j_lim=15e6)[0])
-        env_80.append((revs[1], rt80))
+        env_all.append((revs[0], revs[1], revs[2], revs[3], rt80))
         print(f"  {lbl:<35} | {revs[0]:8.1f} {revs[1]:8.2f} {revs[2]:9.2f} {revs[3]:9.2f} | {rt80:11.2f}")
-    re_lo, re_hi = min(x[0] for x in env_80), max(x[0] for x in env_80)
-    rt_lo, rt_hi = min(x[1] for x in env_80), max(x[1] for x in env_80)
-    assert re_lo > 7.0 and rt_lo > 3.0
-    print(f"  -> F_HF=80 full uncertainty envelope: R_evap in [{re_lo:.2f}, {re_hi:.2f}], R_TEMHD in [{rt_lo:.2f}, {rt_hi:.2f}]")
+    r55_lo, r55_hi = min(x[0] for x in env_all), max(x[0] for x in env_all)
+    r80_lo, r80_hi = min(x[1] for x in env_all), max(x[1] for x in env_all)
+    r120_lo, r120_hi = min(x[2] for x in env_all), max(x[2] for x in env_all)
+    r200_lo, r200_hi = min(x[3] for x in env_all), max(x[3] for x in env_all)
+    rt_lo, rt_hi = min(x[4] for x in env_all), max(x[4] for x in env_all)
+    assert r80_lo > 7.0 and rt_lo > 3.0
+    print(f"  -> Uncertainty envelopes: F=55 [{r55_lo:.1f}, {r55_hi:.1f}], F=80 [{r80_lo:.2f}, {r80_hi:.2f}], "
+          f"F=120 [{r120_lo:.2f}, {r120_hi:.2f}], F=200 [{r200_lo:.2f}, {r200_hi:.2f}], R_TEMHD(80) [{rt_lo:.2f}, {rt_hi:.2f}]")
 
     elapsed = time.time() - t_start
-    print("\n" + "=" * 84)
+    print("\n" + "=" * 88)
     print(f"ALL VERIFICATION ASSERTIONS PASSED (exit 0). Total runtime: {elapsed:.2f} s")
-    print("=" * 84)
+    print("=" * 88)
 
 
 if __name__ == '__main__':

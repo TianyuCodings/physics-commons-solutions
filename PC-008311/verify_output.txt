@@ -1,10 +1,16 @@
 ========================================================================
-TEST 1: On-shell counterterm vanishing & Lawson-Woodward theorem
+TEST 1: On-shell counterterm, Lawson-Woodward, & Finite-Pulse LL ODE
 ========================================================================
   Max |(k^eps)_(mu nu) (k^eps*)^(mu nu)| over 50 random on-shell modes = 4.441e-15
   Lawson-Woodward classical work integral int dphi pi_perp . a'_perp = 1.082e-12 (rel to a0^2: 4.327e-16)
-  Finite-pulse LL (CP, a0=50): N_A(E)=7.846984e-01, N_A(Pz)=7.846984e-01, W_work=7.846984e-01, N_A/((1/3)alpha I4)=1.001758 (expected 1.000)
-  Finite-pulse LL (LP, a0=50): N_A(E)=9.854243e-02, N_A(Pz)=9.854243e-02, W_work=9.854243e-02, N_A/((1/3)alpha I4)=0.125801 (expected 0.125)
+  Finite-pulse relativistic Landau-Lifshitz ODE (exact O(alpha) vs leading a0^4 asymptote):
+    CP (a0=50, dphi=20, tau0=1e-9): N_A(E)=7.84698254e-02 | |E-P|/E=9.18e-12, |E-W|/E=5.04e-12
+      vs exact O(alpha) integral: rel diff = +9.78e-09 | vs a0^4 asymptote: ratio=1.001758 (exp 1.000, rel diff=+1.758e-03, analytic O(a0^-2)+O(dphi^-2)=+1.756e-03)
+      CP peak instantaneous rate at phi=0: dW/dphi=6.300390e-03 vs mono tau0*a0^4=6.250000e-03 (ratio=1.008062, confirming 2x net before ponderomotive return)
+    CP (a0=500, dphi=100, tau0=1e-10): ratio=1.00003632 (exp 1.000, rel diff vs a0^4 asymptote=+3.632e-05 [analytic=+3.631e-05], vs exact O(alpha)=+2.92e-09)
+    LP (a0=50, dphi=20, tau0=1e-9): N_A(E)=9.85424256e-03 | |E-P|/E=4.38e-11, |E-W|/E=2.23e-11
+      vs exact O(alpha) integral: rel diff = +3.23e-09 | vs a0^4 asymptote: ratio=0.125801 (exp 0.125, rel diff=+6.406e-03, analytic O(a0^-2)+O(dphi^-2)=+6.400e-03)
+    LP (a0=500, dphi=100, tau0=1e-10): ratio=0.12501502 (exp 0.125, rel diff vs a0^4 asymptote=+1.202e-04 [analytic=+1.203e-04], vs exact O(alpha)=-7.50e-08)
   [PASS] Test 1 passed.
 
 ========================================================================
@@ -16,12 +22,12 @@ TEST 2: High-chi NLC & NBW rates and absorbed-photon moments
     NLC chi=  1e+04: rate/chi^(2/3)=1.45870947 (rel err=-1.23e-03), u_mom/chi=0.82710126 (rel err=-4.49e-02)
     NLC chi=  1e+05: rate/chi^(2/3)=1.46011208 (rel err=-2.66e-04), u_mom/chi=0.84801880 (rel err=-2.08e-02)
     NLC chi=  1e+06: rate/chi^(2/3)=1.46041526 (rel err=-5.81e-05), u_mom/chi=0.85767629 (rel err=-9.64e-03)
-  Seipt CP Eq.(133) at a0=1e5, chi=1e5: Z*b/chi^(2/3)=2.913922 (2*C_NLC=2.921000), S1/(a0^4/chi)=1.696197 (sqrt(3)=1.732051), <s_mono>/(a0^3/chi^(2/3))=0.582101 (asymp=0.592965)
+  Seipt CP Eq.(6) at a0=1e5, chi=1e5: Z*b/chi^(2/3)=2.913922 (2*C_NLC=2.921000), S1/(a0^4/chi)=1.696197 (sqrt(3)=1.732051), <s_mono>/(a0^3/chi^(2/3))=0.582101 (asymp=0.592965)
   C_NBW (from Pi_avg) = 0.3796123085, (from Beta) = 0.3796123085, <N_A^net>_g/(a0^3/chi^(2/3)) = 2.2813417381 (mono <s_g> = 4.5626834762)
   Optical theorem check W_i(chi_l) == -Im pi_i(chi_l) for polarized NBW:
     chi_l=   0.5: W1/(-Im pi1)=1.000000000, W2/(-Im pi2)=1.000000000
-    chi_l=   2.0: W1/(-Im pi1)=1.000000003, W2/(-Im pi2)=1.000000002
-    chi_l=  10.0: W1/(-Im pi1)=0.999999993, W2/(-Im pi2)=0.999999996
+    chi_l=   2.0: W1/(-Im pi1)=1.000000000, W2/(-Im pi2)=1.000000000
+    chi_l=  10.0: W1/(-Im pi1)=1.000000000, W2/(-Im pi2)=1.000000000
     chi_l= 100.0: W1/(-Im pi1)=1.000000000, W2/(-Im pi2)=1.000000000
     chi_l=1000.0: W1/(-Im pi1)=1.000000000, W2/(-Im pi2)=1.000000000
   NBW at chi=1e6: W_unp/chi^(2/3)=0.37954563 (C_NBW=0.37961231), S_unp_mono=1.71080098 (sqrt(3)=1.73205081), <s_mono>_g/(a0^3/chi^(2/3))=4.507497 (asymp=4.562683)
@@ -31,31 +37,39 @@ TEST 2: High-chi NLC & NBW rates and absorbed-photon moments
 TEST 3: Mironov-Meuren-Fedotov bubble resummation & trident depletion
 ========================================================================
   HE limit chi_l=0.005: Re(pi1)/chi^2=-0.02829445 (exact -0.02829421), Re(pi2)/chi^2=-0.04951531 (exact -0.04951487)
-  MMF M^(0) coeff  = +0.843220 -1.460500i (published: +0.843 - 1.461i)
-  MMF dM^(II) coeff= -0.995012 +1.723412i (published: -0.995 + 1.72i)
+  MMF Eq.(15) M^(0) coeff  = +0.843220 -1.460500i (published: +0.843 - 1.461i)
+  MMF Eq.(50) dM^(II) coeff= -0.995012 +1.723412i (published: -0.995 + 1.72i)
   dM^(II) NLC rate modification at g >> 1: -10.08% (reduces depletion)
-  MMF Eq.(680) C1^(III) = -0.039998 -0.472161i  (published: -0.0395 - 0.472i)
-  MMF Eq.(680) C2^(III) = -0.063968 -0.702810i  (published: -0.0634 - 0.703i)
-  MMF Eq.(688) Sum      = -0.103965 -1.174971i  (published: -0.103  - 1.18i)
-  Pair-cut trident rate coeff R_pair = 1.072358 (91.27% of -Im C_III)
-  K_trid^net = 0.386461 (mono: K1=0.316668, K2=0.456254, K_mono=0.772921)
-  Effective <N_A^net>_trid/a0^3 = 0.360384 (mono <s_trid>/a0^3 = 0.720768)
-  C_trid^net = 4*sqrt(2)*K_trid^net = 2.186152 (mono C_trid = 4.372304)
+  MMF Eq.(54) C1^(III) = -0.039998 -0.472161i  (published: -0.0395 - 0.472i)
+  MMF Eq.(54) C2^(III) = -0.063968 -0.702810i  (published: -0.0634 - 0.703i)
+  MMF Eq.(55) Sum      = -0.103965 -1.174971i  (published: -0.103  - 1.18i)
+  Pair-cut trident rate coeff R_pair = 1.112583 (94.69% of -Im C_III)
+  K_trid^net = 0.386461 (mono: K1=0.316668, K2=0.456254, K_mono=0.772922)
+  Effective <N_A^net>_trid/a0^3 = 0.347355 (mono <s_trid>/a0^3 = 0.694710)
+  C_trid^net = 4*sqrt(2)*K_trid^net = 2.186154 (mono C_trid = 4.372309)
   Trident/NLC depletion enhancement ratio = (K_trid^mono/sqrt(alpha)) g^(3/2) = 9.0480 * g^(3/2)
-  At eps_E=1, kappa_perp=1: delta_depl^net(trid,resum) = 8.495253e-07 << 1 (in-pulse mono: 1.699051e-06)
+  At eps_E=1, kappa_perp=1: delta_depl^net(trid,resum) = 8.495263e-07 << 1 (in-pulse mono: 1.699053e-06)
   [PASS] Test 3 passed.
 
 ========================================================================
-TEST 4: 3D Gaussian pulse integrals, intensive vs extensive scaling, LP/CP
+TEST 4: 3D Gaussian integrals, LP/CP, & 3D Paraxial Local Field Backreaction
 ========================================================================
   CP Gaussian pulse net NLC depletion prefactor: num=2.8284271247, exact 2*sqrt(2)=2.8284271247
   LP/CP net ratio (high-chi NLC/NBW) = 0.4244131816 (exact 4/(3pi) = 0.4244131816)
   LP/CP net ratio (trident & cl.NLC) = 0.2500000000 (exact 1/4     = 0.2500000000)
-  Intensive g vs extensive delta_depl as transverse waist kappa_perp -> inf:
-    kappa_perp=   1.0: g=2.000000, delta_trid=8.495e-09, g_bar/g=0.999999994336
-    kappa_perp=  10.0: g=2.000000, delta_trid=8.495e-11, g_bar/g=0.999999999943
-    kappa_perp= 100.0: g=2.000000, delta_trid=8.495e-13, g_bar/g=0.999999999999
-    kappa_perp=1000.0: g=2.000000, delta_trid=8.495e-15, g_bar/g=1.000000000000
+  3D paraxial Green's kernel check: num=0.709421112372-0.454029511918i, exact=0.709421112372-0.454029511918i
+  N_b = 1 local field change: delta_spec^loc = 0 identically; HE vac scale ~ 5.162e-07 (plane wave: 0)
+  Laser-matched bunch (N_b=100, R_b=w0/sqrt(2), omega*L_b=10, eps_E=0.1, g=2) as kappa_perp -> inf:
+    kappa_perp=  10.0: xi_D=5.00e-01, delta_glob=8.495e-09, delta_br^loc=1.103e-08, delta_loc/delta_glob=1.2983, g_bar/g=0.999999992647
+    kappa_perp= 100.0: xi_D=5.00e-03, delta_glob=8.495e-11, delta_br^loc=1.189e-10, delta_loc/delta_glob=1.4001, g_bar/g=0.999999999921
+    kappa_perp=1000.0: xi_D=5.00e-05, delta_glob=8.495e-13, delta_br^loc=1.189e-12, delta_loc/delta_glob=1.4001, g_bar/g=0.999999999999
+  Narrow-bunch diffraction saturation (N_b=100, kp=2pi, omega*L_b=2pi, eps_E=0.1; Fresnel cap=1.486747e-07):
+    R_b/w0=  0.7071: xi_D= 7.96e-01, delta_br^loc=2.544774e-08 (ratio to Fresnel cap=0.171164)
+    R_b/w0=  0.1000: xi_D= 1.64e+01, delta_br^loc=1.387457e-07 (ratio to Fresnel cap=0.933217)
+    R_b/w0=  0.0100: xi_D= 1.59e+03, delta_br^loc=1.485707e-07 (ratio to Fresnel cap=0.999300)
+    R_b/w0=  0.0010: xi_D= 1.59e+05, delta_br^loc=1.486736e-07 (ratio to Fresnel cap=0.999993)
+    R_b/w0=  0.0001: xi_D= 1.59e+07, delta_br^loc=1.486747e-07 (ratio to Fresnel cap=1.000000)
+  Benchmark B7 (N_b=6.24e10, R_b=w0/sqrt(2), L_b=dphi/omega): Delta_phi_disp=4.470e-03, delta_pond^loc=3.557e-05, E_sc/E0=3.002e-04, delta_chi_sc=6.123e-13 (all << 1)
   [PASS] Test 4 passed.
 
 ========================================================================
@@ -81,9 +95,9 @@ B5 (XUV no-cascade RN)  | 1.65e+02 | 12837.6 |  4.00 |        7.0 | 9.21e-01 | 7
 B6 (High-E non-LCFA)    | 3.30e+00 |  3131.1 |  1.56 |        0.2 | 4.63e-01 | 1.22e-19 | 2.15e-18 |  3.30e-22 |  1.03e-19 | II
 B7 (10 nC dense bunch)  | 3.30e+04 |  3131.1 |  1.56 |     2253.5 | 4.63e+03 | 7.60e-01 | 1.34e+01 |  1.29e+24 |  4.01e+26 | IV
 
-  Uniform LCFA net absorption bound: sup_(chi>0) h_e^net(chi) = h_e^net(0+) = 1/3 = 0.333333 (h(1e-3)=0.332027, h(1)=0.108493)
+  Uniform LCFA net absorption bound: sup_(chi>0) h_e^net(chi) = h_e^net(0+) = 1/3 = 0.333333 (h(1e-3)=0.332019, h(1)=0.108493)
   Single-electron arbitrary-RR bound (M=1, eps_E<=1): delta_1e <= (4*sqrt(2)/3)*alpha^2/kp^2 = 1.004e-04 (kp=1), 2.543e-06 (kp=2pi)
-  Traveling-wave shower bound (M<=chi_0): delta_shower <= 0.1611 * g_0^(3/2) * eps_E^2 / kp^2 -> B3: 7.96e-05, B4: 7.96e-03 (both << 1, and -> 0 as kp -> inf)
+  Traveling-wave shower bound (M<=chi_0): delta_shower <= 0.1611 * g_0^(3/2) * eps_E^2 / kp_eff^2 -> B1 (kp_eff=1): 3.14e-07, B3 (kp=2pi): 7.96e-05, B4 (kp=2pi): 7.96e-03
   Critical bunch multiplicity (kp=2pi, eps_E=1e-03): N_b^crit(trid,resum)=4.647e+13, N_b^crit(1-loop NLC, g=1)=4.205e+14
   Critical bunch multiplicity (kp=2pi, eps_E=1e-02): N_b^crit(trid,resum)=4.647e+11, N_b^crit(1-loop NLC, g=1)=4.205e+12
   Critical bunch multiplicity (kp=2pi, eps_E=1e-01): N_b^crit(trid,resum)=4.647e+09, N_b^crit(1-loop NLC, g=1)=4.205e+10
@@ -91,5 +105,5 @@ B7 (10 nC dense bunch)  | 3.30e+04 |  3131.1 |  1.56 |     2253.5 | 4.63e+03 | 7
   [PASS] Test 6 passed.
 
 ========================================================================
-ALL 6 VERIFICATION SUITES PASSED in 2.36 s.
+ALL 6 VERIFICATION SUITES PASSED in 8.47 s.
 ========================================================================
