@@ -73,26 +73,80 @@ MODULE 4: EXACT 3D AXISYMMETRIC FINITE-PLATE VIE EDDY-CURRENT AUDIT
   f=50Hz h=62mm: Rp=15.0cm shift=[+0.91%, +1.10%] dphi=[+0.13,+0.11]deg | Rp=16.93cm shift=[+0.64%, +0.82%] dphi=[+0.13,+0.13]deg
 
 =========================================================================
-MODULE 5: QUANTITATIVE MESOSCOPIC CROSSOVER OBSTRUCTION
+MODULE 5: k_perp-DEPENDENT SPECTRAL-WEIGHT BOUNDS ON D_evan(k_perp)
 =========================================================================
-Part A: 95% CL upper bounds on D_evan(k_perp) from Bimonte et al. (2021) (PEC l>0 upper bound):
-   a(um)     k_eff |   F_lo  F_mid | TM0_PFA Fl>0_PEC | D_max(PFA) |Rs|_min |  TM0_ex D_max(EX,PECsph)
-   1.500  3.33e+05 | 117.08 132.25 |   40.75    48.77 |     0.1212   0.8519 |   40.61           0.2246
-   2.000  2.50e+05 |  55.01  64.54 |   22.92    13.70 |     0.0637   0.9162 |   22.81           0.1041
-   2.199  2.27e+05 |  44.42  51.67 |   18.96     8.65 |     0.0276   0.9545 |   18.85           0.0257
-   2.300  2.17e+05 |  38.71  45.64 |   17.33     6.89 |     0.0505   0.9319 |   17.23           0.0703
-   2.500  2.00e+05 |  32.01  37.82 |   14.67     4.45 |     0.0330   0.9509 |   14.57           0.0293
-   3.000  1.67e+05 |  19.90  24.14 |   10.19     1.56 |     0.0707   0.9150 |   10.10           0.0952
-   3.500  1.43e+05 |  12.67  16.05 |    7.49     0.58 |     0.1695   0.8173 |    7.41           0.2711
-   4.000  1.25e+05 |   8.51  11.62 |    5.73     0.22 |     0.2804   0.7073 |    5.66           0.4449
-   4.800  1.04e+05 |   4.51   6.61 |    3.98     0.05 |     0.6102   0.3786 |    3.92           0.8184
+Part 5A: Reviewer counterexample D=0.1 on [0.8, 1.25]*k0 = [1.8190e+05, 2.8422e+05] m^-1 (all 39 a):
+  PFA+PEC (all 39 a):             min(F - F_lo) = +0.4460 fN at a=2.8 um (at 2.199 um: +0.5853 fN)
+  EX(Split-GL)+PEC (all 39 a):    min(F - F_lo) = +0.0087 fN at a=2.8 um (at 2.199 um: +0.1722 fN)
 
-Part B: Model-independent lower bound on <D_evan^[12,50Hz]> from 2611.25856 Fig. 7 (sign-corrected):
-  h=42mm x=42mm (k~23.8 m^-1): B_PEC=431.71 nT (neg_lobe=0.69%) | <D_ev^[12,50Hz]> >= 0.2039±0.0009 (Drude: 0.2296)
-  h=50mm x=42mm (k~20.0 m^-1): B_PEC=250.15 nT (neg_lobe=0.20%) | <D_ev^[12,50Hz]> >= 0.1951±0.0012 (Drude: 0.2205)
-  h=62mm x=42mm (k~16.1 m^-1): B_PEC=121.05 nT (neg_lobe=0.03%) | <D_ev^[12,50Hz]> >= 0.1708±0.0023 (Drude: 0.2062)
-  h=62mm x=62mm (k~16.1 m^-1): B_PEC=134.20 nT (neg_lobe=0.69%) | <D_ev^[12,50Hz]> >= 0.1485±0.0016 (Drude: 0.1946)
-  DC magnetostatic Cu (kp=20 m^-1, chi_Cu=-9.63e-6): R_prop=0.000055 => D_evan^Cu = 0.999940
+Part 5B (Tier 1): Constant-D (k_perp-independent) 95% CL upper bounds (PEC l >= 1):
+   a(um)    1/(2a) |   F_lo  F_mid | TM0_PFA Fl>0_PEC | D_const(PFA) |Rs|_min |  TM0_ex D_const(EX)
+   1.500  3.33e+05 | 117.08 132.25 |   40.75    48.77 |       0.1212   0.8519 |   40.60      0.2242
+   2.000  2.50e+05 |  55.01  64.54 |   22.92    13.70 |       0.0637   0.9162 |   22.80      0.1040
+   2.199  2.27e+05 |  44.42  51.67 |   18.96     8.65 |       0.0276   0.9545 |   18.85      0.0256
+   2.300  2.17e+05 |  38.71  45.64 |   17.33     6.89 |       0.0505   0.9319 |   17.23      0.0702
+   2.500  2.00e+05 |  32.01  37.82 |   14.67     4.45 |       0.0330   0.9509 |   14.57      0.0293
+   2.800  1.79e+05 |  24.39  28.95 |   11.70     2.36 |       0.0322   0.9532 |   11.61      0.0204
+   3.000  1.67e+05 |  19.90  24.14 |   10.19     1.56 |       0.0707   0.9150 |   10.10      0.0952
+   3.500  1.43e+05 |  12.67  16.05 |    7.49     0.58 |       0.1695   0.8173 |    7.41      0.2711
+   4.000  1.25e+05 |   8.51  11.62 |    5.73     0.22 |       0.2804   0.7073 |    5.66      0.4449
+   4.800  1.04e+05 |   4.51   6.61 |    3.98     0.05 |       0.6102   0.3786 |    3.92      0.8184
+  Tightest constant-D over all 39 a: PFA <= 0.0276 (a=2.199 um), EX <= 0.0204 (a=2.8 um)
+
+Part 5C (Tier 2): Exact shape-free weighted-average bounds <D_evan>_w (ZERO monotonicity assumption!):
+  Adversarial verification (50 non-monotone profiles at 2.199 um): min(dF/LB) = 1.000000 (PFA), 1.000053 (EX)
+  a=1.500 um | PFA: <D>_w <= 0.2712 (k10..90=[1.22e+05,1.19e+06], med=4.64e+05) | EX: <D>_w <= 0.3030 (k10..90=[1.67e+05,1.28e+06], med=5.25e+05)
+  a=2.000 um | PFA: <D>_w <= 0.1536 (k10..90=[9.15e+04,8.95e+05], med=3.49e+05) | EX: <D>_w <= 0.1434 (k10..90=[1.27e+05,9.61e+05], med=3.95e+05)
+  a=2.199 um | PFA: <D>_w <= 0.0704 (k10..90=[8.33e+04,8.15e+05], med=3.18e+05) | EX: <D>_w <= 0.0360 (k10..90=[1.16e+05,8.74e+05], med=3.60e+05)
+  a=2.300 um | PFA: <D>_w <= 0.1242 (k10..90=[7.97e+04,7.79e+05], med=3.04e+05) | EX: <D>_w <= 0.0971 (k10..90=[1.11e+05,8.36e+05], med=3.44e+05)
+  a=2.500 um | PFA: <D>_w <= 0.0834 (k10..90=[7.33e+04,7.17e+05], med=2.80e+05) | EX: <D>_w <= 0.0407 (k10..90=[1.02e+05,7.70e+05], med=3.17e+05)
+  a=2.800 um | PFA: <D>_w <= 0.0815 (k10..90=[6.55e+04,6.41e+05], med=2.50e+05) | EX: <D>_w <= 0.0282 (k10..90=[9.19e+04,6.88e+05], med=2.84e+05)
+  a=3.000 um | PFA: <D>_w <= 0.1691 (k10..90=[6.12e+04,5.99e+05], med=2.33e+05) | EX: <D>_w <= 0.1289 (k10..90=[8.61e+04,6.43e+05], med=2.65e+05)
+  a=3.500 um | PFA: <D>_w <= 0.3605 (k10..90=[5.25e+04,5.14e+05], med=2.00e+05) | EX: <D>_w <= 0.3505 (k10..90=[7.45e+04,5.52e+05], med=2.28e+05)
+  a=4.000 um | PFA: <D>_w <= 0.5337 (k10..90=[4.60e+04,4.50e+05], med=1.75e+05) | EX: <D>_w <= 0.5539 (k10..90=[6.57e+04,4.84e+05], med=2.00e+05)
+  a=4.800 um | PFA: <D>_w <= 0.8664 (k10..90=[3.83e+04,3.75e+05], med=1.46e+05) | EX: <D>_w <= 0.9565 (k10..90=[5.55e+04,4.05e+05], med=1.68e+05)
+  Tightest shape-free <D>_w over all 39 a: PFA <= 0.0704 (a=2.199 um), EX <= 0.0282 (a=2.8 um)
+
+Part 5D (Tier 3): Exact finite-window bounds inf_{[k1,k2]} D <= c_max and <D>_{win} (all 39 a):
+  reviewer [0.8k0, 1.25k0]  [1.82e+05,2.84e+05]: c_max(PFA)=0.2003 (a=2.199), <D>_win(PFA)<=0.4121 | c_max(EX)=0.1034 (a=2.8), <D>_win(EX)<=0.1395
+  octave around k0          [1.61e+05,3.22e+05]: c_max(PFA)=0.1201 (a=2.199), <D>_win(PFA)<=0.2665 | c_max(EX)=0.0671 (a=2.8), <D>_win(EX)<=0.0906
+  factor-2 around k0        [1.14e+05,4.55e+05]: c_max(PFA)=0.0584 (a=2.199), <D>_win(PFA)<=0.1370 | c_max(EX)=0.0355 (a=2.8), <D>_win(EX)<=0.0477
+  decade around k0          [7.19e+04,7.19e+05]: c_max(PFA)=0.0378 (a=2.199), <D>_win(PFA)<=0.0901 | c_max(EX)=0.0246 (a=2.8), <D>_win(EX)<=0.0331
+  octave around 3e5         [2.12e+05,4.24e+05]: c_max(PFA)=0.1075 (a=2.199), <D>_win(PFA)<=0.2290 | c_max(EX)=0.0647 (a=2.8), <D>_win(EX)<=0.0789
+  factor-2 around 3e5       [1.50e+05,6.00e+05]: c_max(PFA)=0.0545 (a=2.199), <D>_win(PFA)<=0.1218 | c_max(EX)=0.0350 (a=2.8), <D>_win(EX)<=0.0434
+  decade around 3e5         [9.49e+04,9.49e+05]: c_max(PFA)=0.0371 (a=2.199), <D>_win(PFA)<=0.0854 | c_max(EX)=0.0250 (a=2.8), <D>_win(EX)<=0.0322
+
+Part 5E (Tier 4): Exact sharp pointwise bounds D_max^mono(k_*) for NON-INCREASING D_evan(k_perp) (all 39 a):
+   k_* (m^-1) 1/k_* (um) | D_mono(PFA)  tight a | D_mono(EX)  tight a
+    3.000e+04      33.33 |      1.0000     None |     1.0000     None
+    5.000e+04      20.00 |      1.0000     None |     0.4646      2.8
+    7.000e+04      14.29 |      0.4290      2.8 |     0.2295      2.8
+    1.000e+05      10.00 |      0.1812      2.8 |     0.1230      2.8
+    1.500e+05       6.67 |      0.0994      2.8 |     0.0692      2.8
+    2.000e+05       5.00 |      0.0724      2.8 |     0.0496      2.8
+    2.274e+05       4.40 |      0.0641      2.8 |     0.0436      2.8
+    3.000e+05       3.33 |      0.0512      2.8 |     0.0341      2.8
+    5.000e+05       2.00 |      0.0368    2.199 |     0.0248      2.8
+    1.000e+06       1.00 |      0.0289    2.199 |     0.0208      2.8
+    2.000e+06       0.50 |      0.0276    2.199 |     0.0204      2.8
+
+Exact maximum crossover wavenumber k_c^max for non-increasing D_evan(k_perp) (all 39 a):
+  D_low=0.9999: PFA k_c^max=6.0738e+04 m^-1 (l_c^min=16.46 um, a=2.8) | EX k_c^max=3.6740e+04 m^-1 (l_c^min=27.22 um, a=2.8)
+  D_low=0.5000: PFA k_c^max=6.7140e+04 m^-1 (l_c^min=14.89 um, a=2.8) | EX k_c^max=4.8433e+04 m^-1 (l_c^min=20.65 um, a=2.8)
+  D_low=0.2039: PFA k_c^max=9.3947e+04 m^-1 (l_c^min=10.64 um, a=2.8) | EX k_c^max=7.4526e+04 m^-1 (l_c^min=13.42 um, a=2.8)
+  D_low=0.1000: PFA k_c^max=1.4924e+05 m^-1 (l_c^min= 6.70 um, a=2.8) | EX k_c^max=1.1455e+05 m^-1 (l_c^min= 8.73 um, a=2.8)
+
+Part 5F: Low-k_perp benchmarks separated by metal (same-metal Au DC vs cross-metal Cu):
+  [SAME METAL: Au] DC magnetostatics (kp=20 m^-1, chi_Au=-3.45e-5): R_prop=0.000074 => D_evan^Au = 0.999908
+  [SAME METAL: Au] Suppression ratios D_evan^Au(20/m) / bound:
+    Tier 1 constant-D:           PFA >= 36.21x (a=2.199) | EX >= 49.04x (a=2.8), 38.99x (a=2.199)
+    Tier 2 shape-free <D>_w:     PFA >= 14.20x (a=2.199) | EX >= 35.40x (a=2.8), 27.80x (a=2.199)
+    Tier 4 monotone at k0:       PFA >= 15.59x           | EX >= 22.96x
+  [Cu] h=42mm x=42mm (k~23.8 m^-1): B_PEC=431.71 nT (neg_lobe=0.69%) | |B|/B_PEC in [0.470,0.644] | sign-flipped <D_ev^[12,50Hz]> >= 0.2039±0.0009 (pos-lobe >= 0.2025, Drude: 0.2296)
+  [Cu] h=50mm x=42mm (k~20.0 m^-1): B_PEC=250.15 nT (neg_lobe=0.20%) | |B|/B_PEC in [0.507,0.655] | sign-flipped <D_ev^[12,50Hz]> >= 0.1951±0.0012 (pos-lobe >= 0.1947, Drude: 0.2205)
+  [Cu] h=62mm x=42mm (k~16.1 m^-1): B_PEC=121.05 nT (neg_lobe=0.03%) | |B|/B_PEC in [0.472,0.654] | sign-flipped <D_ev^[12,50Hz]> >= 0.1708±0.0023 (pos-lobe >= 0.1708, Drude: 0.2062)
+  [Cu] h=62mm x=62mm (k~16.1 m^-1): B_PEC=134.20 nT (neg_lobe=0.69%) | |B|/B_PEC in [0.460,0.692] | sign-flipped <D_ev^[12,50Hz]> >= 0.1485±0.0016 (pos-lobe >= 0.1475, Drude: 0.1946)
+  [Cu] DC magnetostatics (kp=20 m^-1, chi_Cu=-9.63e-6): R_prop=0.000055 => D_evan^Cu = 0.999940
 
 =========================================================================
 MODULE 6: DOUBLE-POLE CLASSIFICATION, GRAPHENE & KM (2112.07283) AUDIT
@@ -101,7 +155,7 @@ Alpha = 2 double poles:
   3D Lindhard Au: chi_Landau = -3.556e-06 => r_TE(0, kp) = -1.778e-06
   2D Graphene (vF=c/300): r_TE^gr(0, q) = -3.8207e-05 (r_TE^2 = 1.460e-09) vs r_TM^gr(0, 5e5/m, 300K) = 0.99896 (eps_L = 958.7)
 
-KM Nonlocal Model (2112.07283 Eqs. 6-7) Au audit (k_crit = gam/vTr = 2.043e+07 m^-1, wp/c = 4.510e+07 m^-1):
+KM Nonlocal Model (2112.07283 Eqs. 7-8) Au audit (k_crit = gam/vTr = 2.043e+07 m^-1, wp/c = 4.510e+07 m^-1):
   Analytic passivity threshold: v_crit = (pi/2)*c*gam/wp = 1.889e+06 m/s < vTr = 2.655e+06 m/s (asymptotic IR Re Zs = -0.3064 Ohm)
   NORMAL INCIDENCE (kp = 0, ON-SHELL PROPAGATING — exact closed form verified to <1e-10 vs quad):
     Passivity violation onset: w_0 = 6.3453e+13 rad/s (0.04177 eV, lambda = 29.69 um)
@@ -117,6 +171,23 @@ KM Model on 2611.25856 Cu plate (B_n = 1.747e+08 m^-1):
   Rs_KM(12Hz, 20/m) = -0.99999756 +3.524e-13i vs Rs_Plasma = -0.99999893
   B_x(50Hz, 42, 42): KM = 431.711 -6.460e-10i nT vs Plasma = 431.712 nT vs Expt = 278.00 nT
 
+Constructive Passive Causal Non-Power-Law Witness (Request 2 scope demonstration):
+  Global passivity/C+ check: prop min Re(Zs)=4.49e-07 Ohm, max |Rs|=1.00000000 | evan min Im(Rs)=5.13e-16, max |Rs|=0.99999258 | C+ min Re(Zs)=4.80e-10 Ohm
+  Normal inc lam=30.00 um: Re(Zs)=+0.3769 Ohm > 0 | |Rs|^2=0.996006 vs Drude 0.992790 (rel diff +0.324%)
+  Normal inc lam=10.00 um: Re(Zs)=+0.4317 Ohm > 0 | |Rs|^2=0.995428 vs Drude 0.992326 (rel diff +0.313%)
+  Normal inc lam= 1.65 um: Re(Zs)=+0.4439 Ohm > 0 | |Rs|^2=0.995330 vs Drude 0.992227 (rel diff +0.313%)
+  Normal inc lam= 0.50 um: Re(Zs)=+0.4848 Ohm > 0 | |Rs|^2=0.995255 vs Drude 0.991942 (rel diff +0.334%)
+  Evanescent kp=2.0e+01, w=3.14e+02: Rs = -0.777220 +1.9975e-01i (passive: Im >= 0, |Rs| <= 1)
+  Evanescent kp=2.0e+05, w=1.00e+12: Rs = -0.984859 +3.3614e-04i (passive: Im >= 0, |Rs| <= 1)
+  Evanescent kp=2.0e+06, w=1.00e+14: Rs = -0.914204 +1.1850e-02i (passive: Im >= 0, |Rs| <= 1)
+  Kramers-Kronig / Sum Rule I (kp=2.0000e+01): D_ev=0.990720, R_pr=0.000002 | SR-I(0) err=1.80e-09, SR-I(xi1) err=3.46e-07
+  Kramers-Kronig / Sum Rule I (kp=2.2738e+05): D_ev=0.005901, R_pr=0.011319 | SR-I(0) err=1.27e-07, SR-I(xi1) err=2.10e-07
+  Au half-space dipole f=12Hz (42,42mm): Witness |B|=179.79 nT vs Drude Au 168.88 nT (rel diff 6.78%, non-Meissner)
+  Au half-space dipole f=50Hz (42,42mm): Witness |B|=289.05 nT vs Drude Au 271.83 nT (rel diff 6.36%, non-Meissner)
+  Static limits: R_s(0+, 20/m) = -0.009278 (non-Meissner) | R_s(0+, k0) = -0.982780 (plasma-like)
+  All 39 Bimonte a (PEC l>=1):      PFA min(F-F_lo) = +0.7442 fN (a=2.8 um), EX min(F-F_lo) = +0.1694 fN (a=2.8 um)
+  All 39 Bimonte a (Drude Au l>=1): PFA min(F-F_lo) = +0.1749 fN (a=2.199 um)
+
 =========================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY in 21.41 s.
+ALL ASSERTIONS PASSED SUCCESSFULLY in 56.21 s.
 =========================================================================

@@ -1,19 +1,29 @@
 ==============================================================================
-PART 1: THEOREM 1 — PARITY LOCK, HELMHOLTZ TEST, & MANLEY-ROWE OBSTRUCTION
+PART 1: THEOREM 1 — PARITY LOCK, HELMHOLTZ, TYPE II, & GAPPED UNITARITY
 ==============================================================================
 [1A] Parity-frequency lock checked on 203688 parity-allowed 3-mode triads: min |+-w1 +-w2 +-w3| = 1 (exact odd integer >= 1).
 [1B] Helmholtz symmetry test |B(u,v)-B(v,u)|/(|B(u,v)|+|B(v,u)|):
      Variational N_var = -1/2 (phi* phi_t^2 + |phi|^2 phi_tt): 1.64e-10  (self-adjoint!)
      Kehle-Moschidis N_KM = |phi_t|^2 phi + |phi|^2 phi_tt:    1.0000    (NON-VARIATIONAL!)
-[1C] Type II nonlocal resonance (w0=10.0, w_-1=100.0, w_1=120.0, lambda=10):
+[1C] Isolated Type II nonlocal triad (w0=10.0, w_-1=100.0, w_1=120.0, lambda=10):
      KM non-Lagrangian max Re(eig)  = +2.510395  (>0: exponential nonlocal jump!)
      Variational/Ham   max Re(eig)  = +0.00e+00  (0: purely oscillatory!)
-     Full nonlinear Hamiltonian Type II ODE over t in [0, 50]:
-       max |N_high(t) - N_high(0)|  = 4.99e-18  (exact Manley-Rowe conservation!)
-       max |H_2(t) - H_2(0)|        = 7.82e-14  (exact energy conservation!)
+     Full nonlinear isolated-triad ODE: max|dN_high|=4.99e-18, max|dH_2|=7.82e-14
 [1D] Kerr-AdS_4 Hawking-Reall canonical frequency omega^K = omega^HHT - m Omega_h (ell=m=100):
-     Below HR (r_+=0.6, a=0.2, r_+^2=0.36>0.2, Omega_h=0.6800<1): omega^K = +33.0000 > 0
-     Above HR (r_+=0.4, a=0.3, r_+^2=0.16<0.3, Omega_h=1.3920>1): omega^K = -38.2000 < 0
+     Below HR (r_+=0.6, a=0.2, Omega_h=0.6800<1): omega^K = +33.0000 > 0
+     Above HR (r_+=0.4, a=0.3, Omega_h=1.3920>1): omega^K = -38.2000 < 0
+[1E] Request 1 — Type II (1-to-3) sum-frequency channels (unconditional jump ratio <= 3; < 2 for Type I):
+     SO(3) triangle inequality check (63488 parity-allowed 1-to-3 quartets): min(n_p - n_q - n_r - n_s) = 1 >= 1 (ALL n=0 Type II channels forbidden!)
+     Pure-AdS_4 (M=0) 10-component Einstein-Hilbert Type II (1-to-3) cancellation [SO(3,2) D(3,2) rule]:
+       3*R(0,2,2) -> R(1,6,6) [eq, om=9]               : max|piece|= 7.5861, |U_tot|=7.71e-09, rel(34,22)=1.02e-09 (was 3.49e-07 at 28,18)
+       2*R(0,2,2)+D(0,2,2) -> D(1,6,6) [eq, om=10]     : max|piece|= 0.2767, |U_tot|=1.44e-10, rel(34,22)=5.20e-10 (was 7.39e-08 at 28,18)
+       R(0,2,2)+R(0,2,0)+D(0,2,0) -> D(2,4,2) [non-eq] : max|piece|= 0.9441, |U_tot|=1.44e-09, rel(34,22)=1.53e-09 (was 3.16e-07 at 28,18)
+       R(1,2,2)+2*R(0,2,2) -> R(2,6,6) [overtone nq=1] : max|piece|=31.1877, |U_tot|=1.09e-05, rel(34,22)=3.50e-07 (was 6.85e-05 at 28,18)
+       2*D(0,2,2)+R(0,3,3) -> R(2,7,7) [all N>=1]      : max|piece|= 0.2214, |U_tot|=2.60e-10, rel(34,22)=1.17e-09 (was 8.90e-06 at 28,18)
+[1F] Request 2 — Unrestricted unitarity counterexamples vs strictly gapped two-band theorem:
+     Counterexample 1 (Omega_low=3, 10+2=9+3): |da_10|^2 drops 1.0 -> 0.000000 (100.00% leaks to mode 9; pair err=3.72e-13)
+     Counterexample 2 (single pump w0=5, 4+6=10 & 16=6+10): max Re(eig)=0.216506, |da_16(30)|/|da_16(0)|=108.99x!
+     Strictly gapped L={2,3}, S={10,11,14,15} (Type I + Type II active, gap (3,9]): lin unitarity err=5.99e-13 (mix=99.4%), nonlin dN_S=1.79e-13, dE=3.04e-12 (while |dN_L|=0.172>0)
 
 ==============================================================================
 PART 2: THEOREM 2 — EXACT SAdS_4 & KERR-AdS_4 GRAVITATIONAL SPECTRUM
@@ -27,14 +37,14 @@ PART 2: THEOREM 2 — EXACT SAdS_4 & KERR-AdS_4 GRAVITATIONAL SPECTRUM
      k=4 (Polar R, n=2): f3*sqrt(pi)=20.3750 (f3=11.4953627648), S2=32.51609593, d32=-1.96584808
      k=5 (Axial D, n=2): f3*sqrt(pi)=27.5000 (f3=15.5152135476), S2=48.39761298, d32=-0.10578555
      Ratio f3^D(0)/f3^R(0) = 4.000000000000 (exact 4.0; DHS12 WKB gives 5.1962, polar n=0 WKB err = -24.77%).
-[2C] Verification of 3-term SAdS_4 gravitational expansion against exact RW+Robin ODEs (M=0.1 and M=0.5):
+[2C] Verification of 3-term SAdS_4 gravitational expansion against RW+Robin ODEs (M=0.1 and M=0.5):
      R(n=0, M=0.1, ell=1000): om=1000.998201849573, err3=-9.08e-08, err3(500)/err3(1000)=3.32 (~2^1.5=2.83), S2_est=0.75589 (exact 0.74681)
      R(n=0, M=0.5, ell=1000): om=1000.990851251008, err3=-9.09e-06, err3(500)/err3(1000)=2.97 (~2^1.5=2.83), S2_est=0.78316 (exact 0.74681)
      Residual mass-scaling ratio err3(M=0.5)/err3(M=0.1) = 100.13 (O(M^3 l^-3/2) + O(M^2 l^-2), pure M^3 = 125.0).
      D(n=0, M=0.1, ell=1000): om=1001.992812249890, err3=-4.88e-07, err3(500)/err3(1000)=2.93 (~2^1.5=2.83), S2_est=3.96568 (exact 3.91691)
      D(n=0, M=0.5, ell=1000): om=1001.963219738442, err3=-6.06e-05, err3(500)/err3(1000)=2.95 (~2^1.5=2.83), S2_est=4.15918 (exact 3.91691)
      Residual mass-scaling ratio err3(M=0.5)/err3(M=0.1) = 124.17 (O(M^3 l^-3/2) + O(M^2 l^-2), pure M^3 = 125.0).
-[2D] Verification of exact closed-form Kerr-AdS_4 gravitational law F(a,mu) = (1-a*mu)^2/[(1-a^2)(1-a^2*mu^2)]^(5/4)
+[2D] Verification of closed-form Kerr-AdS_4 gravitational law F(a,mu) = (1-a*mu)^2/[(1-a^2)(1-a^2*mu^2)]^(5/4)
      against separated spin-2 Kerr-AdS_4 Teukolsky ODEs + Dias-Santos conformal Dirichlet BCs:
      Below-HR Kerr-AdS_4 (r_+=0.6, a=0.2, M=0.453333, Omega_h=0.6800 < 1):
        S (mu=+1): pred=0.399877 | num/pred(l=100)=1.105644 -> (l=200)=1.061017 (converging -> 1)
@@ -54,30 +64,52 @@ PART 2: THEOREM 2 — EXACT SAdS_4 & KERR-AdS_4 GRAVITATIONAL SPECTRUM
        V (mu=+0.5, l=100): pred=1.971591, num=2.034121, num/pred=1.031715, |Im(om)|=1.1e-13
 
 ==============================================================================
-PART 3: THEOREM 3 — n=0 AXIAL-POLAR RESONANCES & FULL 4D VACUUM EINSTEIN COUPLING
+PART 3: THEOREM 3 — CONTINUUM QUARTETS, 11-COEFF EINSTEIN-HILBERT, & FULL ODE
 ==============================================================================
-[3A] Type I classification verified (no single-sector equatorial 3-mode resonances; unique 2R(n0)<->D(n0)+D(n0-1)).
-     Exact n=0 equatorial axial-polar continuum g(x) = 4/sqrt(x) + 1/sqrt(1-x):
-       x_min = 2^(4/3)/(1+2^(4/3)) = 0.7158963466,  g(x_min) = 6.6036610242
-       x = 0.5  <-->  y = 0.8711019384  (per-step upward frequency jump ratio = 1.742204x < 2)
-     Non-equatorial n=0 channel 2 D(0) <-> R(0)+R(0): alpha_* = 0.9811808752 (jump = 1.981181x < 2).
-     Explicit SAdS_4 (M=0.1) n=0 resonant quartet D(0,200)+R(0,200) <-> D(0,342)+R(0,58):
-       Sign crossing: (341,59) diff=-5.048e-05 < 0 < (342,58) diff=+8.730e-06
-       |(w1+w2)-(w3+w4)| = 8.730e-06  vs  mass shift scale 2.039e-02  (suppression = 4.28e-04!)
-     Kerr-AdS_4 (a=0.5) single-polarization n=0 inclination-mixing resonance (mu=+1,-1 -> mu=0,0):
-       Exact root x_Kerr = 0.9385290544  (jump ratio 1.877058x < 2; impossible at a=0!)
-[3B] Direct full 10-component 4D vacuum Einstein-Hilbert 4-wave coupling T^Ein_can:
-     Quartet 1: D(0,2,2) + R(0,3,3) <--> D(0,3,3) + R(0,2,2):
-       T^Ein_can (fwd) = +0.0180593611, (rev) = +0.0180593627
-       Hermiticity err = 8.66e-08, Gauge inv err = 7.03e-10, max 2nd-ord 10-comp err = 5.86e-03
-     Quartet 2: D(0,2,2) + R(0,4,4) <--> D(0,3,3) + R(0,3,3):
-       T^Ein_can (fwd) = +0.8085208046, (rev) = +0.8085208048
-       Hermiticity err = 2.45e-10, Gauge inv err = 8.56e-12, max 2nd-ord 10-comp err = 5.53e-03
-[3C] Active Hamiltonian Type I gravitational quartet dynamics (T^Ein_can = +0.80852080):
-     Initial: |a3|^2=|a4|^2=1 (ell=3), |a1|^2=1e-6, |a2|^2=0 (ell=4)
-     Peak transfer into higher-frequency mode R(0,4,4): max |a2(t)|^2 = 1.000000 (O(1) conversion!)
-     Conservation: |dE|=6.31e-13, |dJ|=4.19e-13, |d(Manley-Rowe)|=7.06e-14
+[3A] Type I classification & leading-order O(M S^{-1/2}) near-resonance continuum g(x)=g(y):
+     x_min = 2^(4/3)/(1+2^(4/3)) = 0.7158963466,  g(x_min) = 6.6036610242
+     x = 0.5 <--> y = 0.8711019384 (jump ratio = 1.742204x < 2); non-eq 2D<->R+R: alpha_*=0.9811808752
+     SAdS_4 high-ell S=400 D(0,200)+R(0,200) <-> D(0,342)+R(0,58):
+       M=0.1 straddling: (341,59) d_om=-5.048e-05 < 0 < (342,58) d_om=+8.730e-06 (suppression=4.28e-04)
+       Exact real-frequency crossing for (200,200)<->(342,58): M_* = 0.04539857 (d_om=-1.99e-13)
+     SAdS_4 moderate-ell S=16 D(0,9)+R(0,7) <-> D(0,10)+R(0,6): exact crossing M_* = 0.015911 (d_om=-1.62e-11; <0 for M>M_*)
+     Kerr-AdS_4 (a=0.5) single-polarization inclination-mixing (mu=+1,-1 -> 0,0): x_Kerr = 0.9385290544 (jump=1.877058x < 2)
+
+[3B] Full 10-component 4D vacuum Einstein-Hilbert resonant Hamiltonian (pure-AdS_4 eigenfunctions):
+     Continuum Quartet S=9: D(0,6,6)+R(0,3,3) <-> D(0,7,7)+R(0,2,2) [Ny=36, Nth=30, 15.6s]
+       Leading-order continuum: g(0.6667)=6.631030 vs g(0.7778)=6.656894 (rel mismatch = 3.90e-03)
+       T^Ein_can = -0.3455202792  (Hermiticity err=5.57e-10, Gauge err=4.97e-13, S_sym err=8.83e-09)
+       S_diag = [-1.499404, -1.313501, -1.297342, -2.476249]
+       S_off  = [12:-0.750694, 13:-2.205355, 14:-0.847086, 23:-0.677794, 24:-2.476249, 34:-0.729712]
+       Phase-shift vector D = [+0.802344, +1.089848, -0.856096, -0.117374],  stiffness beta = +2.865662
+     Solver benchmarks from S=9:
+       DHS11 S_RR(R(0,2,2)) = -2.476248810734 vs exact -4901/(630*pi) = -2.476248812995 (rel_err = 9.13e-10)
+       Exact SO(3,2) Ward identity S(R(0,3,3),R(0,2,2)) = S(R(0,2,2),R(0,2,2)): rel_diff = 3.66e-10
+     Continuum Quartet S=12: D(0,8,8)+R(0,4,4) <-> D(0,9,9)+R(0,3,3) [Ny=36, Nth=30, 14.7s]
+       Leading-order continuum: g(0.6667)=6.631030 vs g(0.7500)=6.618802 (rel mismatch = 1.84e-03)
+       T^Ein_can = -0.3188197088  (Hermiticity err=4.18e-11, Gauge err=1.60e-11, S_sym err=1.69e-08)
+       S_diag = [-1.147813, -0.925118, -1.032121, -1.313501]
+       S_off  = [12:-0.556355, 13:-1.760119, 14:-0.612615, 23:-0.519436, 24:-1.797979, 34:-0.556137]
+       Phase-shift vector D = [+0.668566, +0.835941, -0.691297, -0.540956],  stiffness beta = +2.736760
+
+[3C] Full 4-mode resonant Hamiltonian ODE dynamics WITH SAdS_4 detuning Delta_om(M=0.01) & all 10 S_ij:
+     --- Quartet S=9  D(0,6)+R(0,3)<->D(0,7)+R(0,2) | SAdS_4(M=0.01) d_om = +9.377694e-03 ---
+       [1] Toy unshifted (d_om=0, S_ij=0): max transfer = 100.00% (H_err=2.6e-08, MR_err=2.2e-15)
+       [2] Pure AdS (d_om=0) + S_ij, equal pumps (3,4): max transfer = 0.0000% (stabilized by S_ij!)
+       [2b] Pure AdS (d_om=0) + S_ij, optimal ratio N3/N4=0.1371 (2sqrt(D3 D4)=0.6340<2|T|=0.6910): max transfer = 96.37% of N3 (analytic=96.37%, H_err=1.7e-10)
+       [3] SAdS_4 (M=0.01) + S_ij, weak amp (N0=1.9267e-03=0.2*N_match): max transfer = 0.0000% (suppressed!)
+       [4] SAdS_4 (M=0.01) + S_ij, exact phase-match (N0=9.6333e-03): max transfer = 32.54% (analytic=32.54%, H_err=9.1e-11, MR_err=6.7e-13)
+       [5] SAdS_4 (M=0.01) + S_ij, band edge (N0=2.6677e-02, d_eff=-1.8|T|N0): max transfer = 61.81% (analytic=61.82%, H_err=1.5e-10)
+       [6] Upward pump (1,2)->(3,4): at d_om>0 -> 0.0000% (detuned); at d_om=-2.5e-03 (N0=1.3212e-03) -> 32.54% (analytic=32.54%, H_err=1.9e-10)
+     --- Quartet S=12 D(0,8)+R(0,4)<->D(0,9)+R(0,3) | SAdS_4(M=0.01) d_om = +2.521046e-03 ---
+       [1] Toy unshifted (d_om=0, S_ij=0): max transfer = 100.00% (H_err=2.3e-08, MR_err=2.4e-15)
+       [2] Pure AdS (d_om=0) + S_ij, equal pumps (3,4): max transfer = 0.0000% (stabilized by S_ij!)
+       [2b] Pure AdS (d_om=0) + S_ij: stabilized for ALL pump ratios (min 2sqrt(D3 D4)=1.2230 > 2|T|=0.6376)
+       [3] SAdS_4 (M=0.01) + S_ij, weak amp (N0=4.0918e-04=0.2*N_match): max transfer = 0.0000% (suppressed!)
+       [4] SAdS_4 (M=0.01) + S_ij, exact phase-match (N0=2.0459e-03): max transfer = 31.79% (analytic=31.79%, H_err=4.8e-11, MR_err=6.4e-14)
+       [5] SAdS_4 (M=0.01) + S_ij, band edge (N0=3.8292e-03, d_eff=-1.8|T|N0): max transfer = 60.39% (analytic=60.39%, H_err=7.1e-11)
+       [6] Upward pump (1,2)->(3,4): at d_om>0 -> 0.0000% (detuned); at d_om=-2.5e-03 (N0=1.6617e-03) -> 31.79% (analytic=31.79%, H_err=1.2e-10)
 
 ==============================================================================
-ALL VERIFICATION CHECKS PASSED! (Total runtime: 66.5s)
+ALL VERIFICATION CHECKS PASSED! (Total runtime: 69.5s)
 ==============================================================================

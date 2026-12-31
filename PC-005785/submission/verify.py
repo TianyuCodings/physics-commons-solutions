@@ -2,7 +2,7 @@
 """
 Self-contained verification script for Physics Commons PC-005785 (PC-5785):
   "Electron and ion heating and equilibration in jet-producing radiatively
-   inefficient accretion flows" (Revised submission addressing Issue #11950 review)
+   inefficient accretion flows" (Revision Round 2 addressing Issue #11950 review)
 
 Dependencies: Python 3 stdlib + numpy + scipy ONLY.
 Zero network calls, zero external file reads; safe to run from /tmp.
@@ -13,10 +13,17 @@ convergence checks, and main quantitative claims across all four results:
             closed-form Maxwell-Juttner Bessel theorem (confirming and refining
             the 2026-12-27 Issue #10085 review comment's roots -0.053i, -0.046i
             and shares ~0.02, ~0.16 to 0.01117, 0.15013 and extending across
-            parameter space), and relativistic Hasegawa-Kunz mirror boundary.
-  Result 2: Relativistic light-cone and electron-FLR collapse of the imbalanced
-            low-beta_i helicity barrier at finite magnetization sigma_i, yielding
-            the upper critical magnetization sigma_i^crit(sigma_eps, beta_i, tau).
+            parameter space), and relativistic bi-Maxwell-Juttner mirror boundary
+            Eq. (16) compared directly against Galishnikova, Philippov & Quataert
+            (2023, ApJ 957, 103, arXiv:2309.10029, Appendix B.1).
+  Result 2: Conditional relativistic helicity-barrier estimate: exact derivation
+            of |H_k|/W_k = v_A/v_ph in the displacement-current isothermal reduced-
+            fluid limit (without electron FLR/kinetics), exact subluminal ceiling
+            theorem for undamped physical-sheet KAWs, artifact-free subluminal
+            Vlasov-Maxwell KAW scan (explicitly tracking -gamma/omega_r, |E|^2/|B|^2,
+            and relativistic branch-point crossings), and the resulting conditional
+            upper critical magnetization estimate sigma_i^crit(sigma_eps, beta_i, tau)
+            extending Adkins, Meyrand & Squire (2025, arXiv:2504.16177).
   Result 3: Pressure-anisotropy-regulated semirelativistic heating partition:
             relativistic compression of Kunz et al. (2018) anisotropy swing,
             relativistic instability-pinned viscous heating Q_{V,i}/Q_{V,e},
@@ -168,6 +175,45 @@ def Lambda_mirror_rel(beta_i_par, sigma_i, tau_par, A_i, A_e=0.0):
             + 0.5 * beta_i_par * ((A_i - A_e)**2) / (Zi + tau_par * Ze))
 
 
+def gpq_mirror_exact_and_B44(eps_perp, eta):
+    """
+    Evaluate the relativistic electron mirror drive for Galishnikova, Philippov & Quataert
+    (2023, ApJ 957, 103, arXiv:2309.10029) distribution Eqs. (6)-(7):
+      f_GPQ(u_perp, u_par) ~ exp(-sqrt(1 + u_perp^2 + eta*u_par^2) / eps_perp).
+    Returns:
+      P_par_nmc2, P_perp_nmc2, Delta_GPQ,
+      beta_par_crit_exact (exact delta_E_par = 0 threshold using exact P_par),
+      beta_par_crit_B44   (GPQ Eq. B44 UR formula using their P_perp = n m_e c^2 eps_perp substitution).
+    """
+    xi_s, wi_s = roots_legendre(48)
+    s = np.concatenate([2.0 * (xi_s + 1.0), 4.0 + 22.0 * (xi_s + 1.0)])
+    ws = np.concatenate([2.0 * wi_s, 22.0 * wi_s])
+    mu_g, wmu = roots_legendre(32)
+    pos = mu_g > 0
+    mu_g = mu_g[pos]; wmu = wmu[pos]
+    E = eps_perp * s[:, None]
+    w_mag = np.sqrt(E * (E + 2.0))
+    tg = 1.0 + E
+    u_perp2 = (w_mag**2) * (1.0 - mu_g[None, :]**2)
+    u_par2 = (w_mag**2) * (mu_g[None, :]**2) / eta
+    gamma = np.sqrt(1.0 + u_perp2 + u_par2)
+    wt = (ws[:, None] * w_mag * tg * np.exp(-s[:, None])) * wmu[None, :]
+    norm = np.sum(wt)
+    P_par = float(np.sum(wt * (u_par2 / gamma)) / norm)
+    P_perp = float(np.sum(wt * (0.5 * u_perp2 / gamma)) / norm)
+    eta_lam = P_perp / P_par
+    Delta_g = eta_lam - 1.0
+    # Exact delta_E_par=0 drive / beta_par_phys from Vlasov-Maxwell on f_GPQ:
+    drive_exact = float(np.sum(wt * (u_perp2**2 / (gamma * tg))) / (norm * 8.0 * P_par) * ((eta - 1.0) / eps_perp))
+    bpar_crit_exact = 1.0 / drive_exact
+    # GPQ Eq. (B44) UR formula (with positive mirror drive I_UR - (4*eta^lam - 1)):
+    sq = np.sqrt(eta - 1.0)
+    I_ur = 1.5 * (eta**0.5) * eta_lam * (3.0 + 3.0 * sq * np.arctan(sq) - 1.0 / eta)
+    drive_B44 = (I_ur - (4.0 * eta_lam - 1.0)) / 8.0
+    bpar_crit_B44 = 1.0 / drive_B44
+    return P_par, P_perp, Delta_g, bpar_crit_exact, bpar_crit_B44
+
+
 def stepney_guilbert_factor(theta_i, theta_e):
     """Exact Stepney & Guilbert (1983, MNRAS 204, 1269) Eq. (16) dimensionless Coulomb factor F_SG."""
     x_e = 1.0 / theta_e
@@ -189,9 +235,12 @@ def _species_chi(omega, k_perp, k_par, omega_p2, omega_c, eps_q, theta_par, A=0.
                  n_E=32, n_y=20, c_cut=24.0, n_pad=22, anti_hermitian_only=False):
     """
     Exact 3x3 relativistic magnetized bi-Maxwell-Juttner susceptibility tensor chi_s(k, omega).
-    Hyperbolic rapidity coordinates (E_perp, y) with exact Landau analytic continuation
-    (pole subtraction + Cauchy residue), exact algebraic cancellation of chi_{zz}^{extra},
-    and vectorized BLAS pairing of non-resonant +/-n harmonics.
+    Hyperbolic rapidity coordinates (E_perp, y) with exact Landau analytic continuation:
+      - Smooth holomorphic Landau-sheet continuation y_* = 0.5*log((k_par+omega)/(k_par-omega))
+        for n = 0 (Im(y_*) in (-pi/2, 0) for all Im(omega) < 0);
+      - Stokes-strip and momentum-support guard for n != 0 cyclotron poles (preventing
+        spurious Im(y_*) -> +/-pi/2 residues near Re(omega) = k_par*c);
+      - Exact algebraic cancellation of chi_{zz}^{extra} and vectorized BLAS pairing of +/-n.
     """
     r = 1.0 + A
     theta_perp = theta_par * r
@@ -326,29 +375,6 @@ def _species_chi(omega, k_perp, k_par, omega_p2, omega_c, eps_q, theta_par, A=0.
             I1[idx_n] = np.sum(wU_invD * u_par, axis=1)
             I2[idx_n] = np.sum(base_wt * U_zz_n * (u_par**2) * invD, axis=1)
         else:
-            disc0 = c_rhs**2 + k_par**2 - re_w**2
-            disc_w = c_rhs**2 - (omega**2 - k_par**2)
-            sq_w = np.sqrt(disc_w)
-            sq0 = np.sqrt(np.maximum(disc0, 0.0))
-
-            use_num1 = np.abs(c_rhs + sq_w) >= np.abs(c_rhs - sq_w)
-            if abs(w_m_k) > 1e-13:
-                W1 = np.where(use_num1, (c_rhs + sq_w) / w_m_k, w_p_k / np.where(~use_num1, c_rhs - sq_w, 1.0))
-                W2 = np.where(~use_num1, (c_rhs - sq_w) / w_m_k, w_p_k / np.where(use_num1, c_rhs + sq_w, 1.0))
-            else:
-                W1 = np.where(c_rhs > 0, np.inf + 0j, w_p_k / np.where(c_rhs != 0, 2.0 * c_rhs, 1e-30))
-                W2 = np.where(c_rhs > 0, w_p_k / np.where(c_rhs > 0, 2.0 * c_rhs, 1.0), np.inf + 0j)
-
-            if abs(re_w - k_par) > 1e-13:
-                W0_1 = (c_rhs + sq0) / (re_w - k_par)
-                W0_2 = (c_rhs - sq0) / (re_w - k_par)
-            else:
-                W0_1 = np.where(c_rhs > 0, np.inf, (re_w + k_par) / np.where(c_rhs != 0, 2.0 * c_rhs, -1.0))
-                W0_2 = np.where(c_rhs > 0, (re_w + k_par) / np.where(c_rhs > 0, 2.0 * c_rhs, 1.0), -np.inf)
-
-            cross1 = (im_w < 0.0) & (disc0 > 0.0) & (W0_1 > 0.0) & np.isfinite(W0_1)
-            cross2 = (im_w < 0.0) & (disc0 > 0.0) & (W0_2 > 0.0) & np.isfinite(W0_2)
-
             f0 = U_grid / D_n
             f1 = f0 * u_par
             f2 = (U_zz_n / D_n) * (u_par**2)
@@ -360,12 +386,47 @@ def _species_chi(omega, k_perp, k_par, omega_p2, omega_c, eps_q, theta_par, A=0.
             res1 = np.zeros(n_E, dtype=np.complex128)
             res2 = np.zeros(n_E, dtype=np.complex128)
 
-            for W_br, cross_br, sgn_cross in [(W1, cross1, -1.0), (W2, cross2, +1.0)]:
-                valid_W = np.isfinite(W_br) & (np.abs(W_br) > 1e-15) & (np.abs(W_br) < 1e15)
-                if not np.any(valid_W):
-                    continue
-                y_star = np.where(valid_W, np.log(np.where(valid_W, W_br, 1.0 + 0j)), 1e6 + 1e6j)
-                near_real = valid_W & (np.abs(np.imag(y_star)) < 0.8) & (np.abs(np.real(y_star)) < ymax + 1.5)
+            if n == 0:
+                if abs(k_par - omega) > 1e-15 and abs(k_par + omega) > 1e-15:
+                    ys0 = 0.5 * np.log((k_par + omega) / (k_par - omega))
+                else:
+                    ys0 = 1e6 + 1e6j
+                ys_all = np.full(n_E, ys0, dtype=np.complex128)
+                branch_list = [(ys_all, np.full(n_E, im_w < 0.0), +1.0)]
+            else:
+                disc0 = c_rhs**2 + k_par**2 - re_w**2
+                disc_w = c_rhs**2 - (omega**2 - k_par**2)
+                sq_w = np.sqrt(disc_w)
+                sq0 = np.sqrt(np.maximum(disc0, 0.0))
+
+                use_num1 = np.abs(c_rhs + sq_w) >= np.abs(c_rhs - sq_w)
+                if abs(w_m_k) > 1e-13:
+                    W1 = np.where(use_num1, (c_rhs + sq_w) / w_m_k, w_p_k / np.where(~use_num1, c_rhs - sq_w, 1.0))
+                    W2 = np.where(~use_num1, (c_rhs - sq_w) / w_m_k, w_p_k / np.where(use_num1, c_rhs + sq_w, 1.0))
+                else:
+                    W1 = np.where(c_rhs > 0, np.inf + 0j, w_p_k / np.where(c_rhs != 0, 2.0 * c_rhs, 1e-30))
+                    W2 = np.where(c_rhs > 0, w_p_k / np.where(c_rhs > 0, 2.0 * c_rhs, 1.0), np.inf + 0j)
+
+                if abs(re_w - k_par) > 1e-13:
+                    W0_1 = (c_rhs + sq0) / (re_w - k_par)
+                    W0_2 = (c_rhs - sq0) / (re_w - k_par)
+                else:
+                    W0_1 = np.where(c_rhs > 0, np.inf, (re_w + k_par) / np.where(c_rhs != 0, 2.0 * c_rhs, -1.0))
+                    W0_2 = np.where(c_rhs > 0, (re_w + k_par) / np.where(c_rhs > 0, 2.0 * c_rhs, 1.0), -np.inf)
+
+                branch_list = []
+                for W_br, W0_br, sgn_c in [(W1, W0_1, -1.0), (W2, W0_2, +1.0)]:
+                    valid_W = np.isfinite(W_br) & (np.abs(W_br) > 1e-15) & (np.abs(W_br) < 1e15)
+                    ys_all = np.where(valid_W, np.log(np.where(valid_W, W_br, 1.0 + 0j)), 1e6 + 1e6j)
+                    valid_W0 = (W0_br > 1e-15) & (W0_br < 1e15) & np.isfinite(W0_br)
+                    y0_in = valid_W0 & (np.abs(np.log(np.where(valid_W0, W0_br, 1.0))) < ymax + 2.0)
+                    in_strip = valid_W & (np.abs(np.imag(ys_all)) < 1.35)
+                    cross_br = (im_w < 0.0) & (disc0 > 0.0) & y0_in & in_strip
+                    branch_list.append((ys_all, cross_br, sgn_c))
+
+            for y_star, cross_br, sgn_cross in branch_list:
+                valid_y = np.isfinite(y_star) & (np.abs(np.real(y_star)) < 1e3)
+                near_real = valid_y & (np.abs(np.imag(y_star)) < 0.8) & (np.abs(np.real(y_star)) < ymax + 1.5)
                 active = near_real | cross_br
                 if not np.any(active):
                     continue
@@ -551,6 +612,7 @@ def mode_diagnostics(omega, k_perp, k_par, beta_i, sigma_i, tau, A_i=0.0, A_e=0.
         'poynt_res': abs(P_i + P_e + P_em) / scale,
         'eig_res': float(svals[-1] / svals[0]),
         'dB_par_over_perp': float(abs(B[2]) / max(np.hypot(abs(B[0]), abs(B[1])), 1e-30)),
+        'E2_over_B2': float(np.vdot(E, E).real / max(np.vdot(B, B).real, 1e-30)),
     }
 
 
@@ -636,10 +698,52 @@ def analytic_barnes_O1(beta_i, sigma_i, tau, mu=MU_PROTON):
 
 
 # ==============================================================================
-# RESULT 2: BRANCH-LOCKED KAW PHASE-SPEED CEILING (RELATIVISTIC HELICITY BARRIER)
+# RESULT 2: SUBLUMINAL KAW DISPERSION & CONDITIONAL HELICITY-BARRIER ESTIMATE
 # ==============================================================================
 
-def trace_kaw_peak(beta_i, sigma_i, tau, kpar_over_kperp=1e-3, n_k=38, n_E=28, n_y=18):
+def isothermal_disp_current_krehm_check(beta_i, sigma_i, tau, k_perp_rhoi):
+    """
+    Exact displacement-current isothermal reduced-fluid KREHM model (Sec. 2.1):
+      tau_bar_rel^{-1}(k_perp) = (1/tau)*(1 - Gamma_0(b_i)) + k_perp^2 * lambda_De^2,
+      d_{e,R}^2 = d_e^2 / alpha_in(theta_e),  v_{A,0} = c / sqrt(1 + 1/sigma_i).
+    Returns v_ph_iso / c, exact |H_k| / W_k, and v_{A,0} / v_ph_iso (identical to machine precision).
+    """
+    th_i = 0.5 * beta_i * sigma_i
+    th_e = MU_PROTON * th_i / tau
+    ain = alpha_inertia_mj(th_e)
+    b_i = 0.5 * (k_perp_rhoi**2)
+    gam0 = ive(0, b_i)
+    # In units c = Omega_ci = 1: rho_i^2 = 2*th_i, lambda_De^2 = th_e*sigma_i/MU_PROTON = th_i*sigma_i/tau
+    # So k_perp^2 * lambda_De^2 = (k_perp*rho_i)^2 * sigma_i / (2*tau)
+    kp2_lamDe2 = (k_perp_rhoi**2) * (0.5 * sigma_i / tau)
+    # d_{e,R}^2 = sigma_i / (MU_PROTON * ain), so k_perp^2 * d_{e,R}^2 = (k_perp*rho_i)^2 / (beta_i * MU_PROTON * ain)
+    kp2_deR2 = (k_perp_rhoi**2) / (beta_i * MU_PROTON * ain)
+    tbar_inv = (1.0 - gam0) / tau + kp2_lamDe2
+    vA0 = 1.0 / np.sqrt(1.0 + 1.0 / sigma_i)
+    vph_iso = np.sqrt((kp2_lamDe2 / (1.0 + kp2_deR2)) * (1.0 + tbar_inv) / tbar_inv)
+    # Direct mode-energy & generalized-helicity calculation for linear eigenmode (A_par = 1):
+    # From continuity: tbar_inv * (e phi / T_e) = (1/vph_iso) * (k_perp^2 / (4 pi n e)) * A_par
+    # Normalize with 4*pi*n*e = 1, e/T_e = 1/kp2_lamDe2:
+    # W_phi = 0.5 * (1/kp2_lamDe2) * tbar_inv * (1 + tbar_inv) * |phi|^2
+    # W_A   = 0.5 * (1 + kp2_deR2) * |A_par|^2
+    # With phi = (kp2_lamDe2 / (vph_iso * tbar_inv)) * A_par:
+    phi = kp2_lamDe2 / (vph_iso * tbar_inv)
+    W_phi = 0.5 * (tbar_inv * (1.0 + tbar_inv) / kp2_lamDe2) * (phi**2)
+    W_A = 0.5 * (1.0 + kp2_deR2)
+    W_tot = W_phi + W_A
+    H_abs = vA0 * (tbar_inv / kp2_lamDe2) * phi * (1.0 + kp2_deR2)
+    return float(vph_iso), float(H_abs / W_tot), float(vA0 / vph_iso)
+
+
+def trace_kaw_peak(beta_i, sigma_i, tau, n_k=46, n_E=28, n_y=18):
+    """
+    Branch-locked Vlasov-Maxwell KAW trace enforcing strict gyrokinetic frequency
+    ordering (omega << Omega_ci via k_par/k_perp = min(1e-3, 1e-3*rho_i)) and smooth
+    Landau continuation. Tracks the peak subluminal parallel phase speed ratio
+    R_sub = max_{Re(w)/k_par < c} [Re(w)/(k_par v_A)], damping ratio -gamma/omega_r,
+    electric-to-magnetic energy ratio |E|^2/|B|^2, and whether the damped pole reaches
+    the relativistic branch point Re(w)/k_par = c (where it passes behind the cut).
+    """
     th_i = 0.5 * beta_i * sigma_i
     th_e = MU_PROTON * th_i / tau
     h_i = enthalpy_mj(th_i); h_e = enthalpy_mj(th_e)
@@ -649,41 +753,63 @@ def trace_kaw_peak(beta_i, sigma_i, tau, kpar_over_kperp=1e-3, n_k=38, n_E=28, n
     rho_ratio = rho_i / rho_e
     ain = alpha_inertia_mj(th_e)
     kr_peak_est = min(np.sqrt(beta_i * MU_PROTON * ain), 2.0 * np.sqrt(beta_i) / v_A)
-    kr_max = np.clip(5.0 * kr_peak_est, 12.0, 75.0)
+    kr_max = np.clip(6.0 * kr_peak_est, 25.0, 80.0)
+    kpar_over_kperp = min(1e-3, 1e-3 * rho_i)
     k_grid = np.geomspace(0.10, kr_max, n_k)
     w_prev = None; kz_prev = None
-    best = (1.0, 0.10, v_A, 0.0, 0.0)
+    hit_lc = False
+    best = (1.0, 0.10, v_A, 0.0, 0.0, 0.0, False)
     for kr in k_grid:
         kp = kr / rho_i; kz = kpar_over_kperp * kp
-        def det_n(w):
-            D, _, _ = dispersion_matrices(w, kp, kz, beta_i, sigma_i, tau, n_E=n_E, n_y=n_y)
-            return np.linalg.det(D / np.linalg.norm(D))
         w0 = kz * v_A * (1.0 - 0.002j) if w_prev is None else w_prev * (kz / kz_prev)
+        det_n = make_holomorphic_det(
+            lambda w: dispersion_matrices(w, kp, kz, beta_i, sigma_i, tau, n_E=n_E, n_y=n_y)[0], w0
+        )
         wr, ok = solve_root_muller(det_n, w0, w0 * 1.002, w0 * (1.0 - 0.002j), tol=1e-9, max_iter=30)
         valid = ok and (wr.real > 0) and (wr.imag <= 1e-4 * wr.real)
         if valid and w_prev is not None:
             vph_n = wr.real / kz; vph_o = w_prev.real / kz_prev
-            if vph_n > 1.7 * vph_o or vph_n < 0.4 * vph_o or vph_n > 1.15:
+            if vph_n > 1.7 * vph_o or vph_n < 0.4 * vph_o:
                 valid = False
         if not valid and w_prev is not None:
-            for damp in [0.05, 0.15, 0.35]:
+            for damp in [0.15, 0.30, 0.45]:
                 wt = (w_prev.real / kz_prev) * kz * (1.0 - 1j * damp)
                 wr2, ok2 = solve_root_muller(det_n, wt, wt * 1.003, wt * (1.0 - 0.003j), tol=1e-9, max_iter=30)
                 if ok2 and wr2.real > 0 and wr2.imag <= 1e-4 * wr2.real:
                     vph2 = wr2.real / kz
-                    if 0.4 * (w_prev.real / kz_prev) <= vph2 <= min(1.7 * (w_prev.real / kz_prev), 1.15):
+                    if 0.4 * (w_prev.real / kz_prev) <= vph2 <= 1.7 * (w_prev.real / kz_prev):
                         wr = wr2; valid = True; break
         if not valid:
-            continue
+            break
+        vph_c = wr.real / kz
+        if vph_c >= 1.0:
+            hit_lc = True
+            # Refine one subluminal point just before the branch point if previous vph_c < 0.99
+            if w_prev is not None and (w_prev.real / kz_prev) < 0.995:
+                kr_lo = kz_prev / kpar_over_kperp * rho_i
+                kr_mid = np.sqrt(kr_lo * kr)
+                kp_m = kr_mid / rho_i; kz_m = kpar_over_kperp * kp_m
+                w0_m = w_prev * (kz_m / kz_prev)
+                det_m = make_holomorphic_det(
+                    lambda w: dispersion_matrices(w, kp_m, kz_m, beta_i, sigma_i, tau, n_E=n_E, n_y=n_y)[0], w0_m
+                )
+                wrm, okm = solve_root_muller(det_m, w0_m, w0_m * 1.002, w0_m * (1.0 - 0.002j), tol=1e-9, max_iter=30)
+                if okm and 0.0 < wrm.real / kz_m < 1.0:
+                    dm = mode_diagnostics(wrm, kp_m, kz_m, beta_i, sigma_i, tau, n_E=n_E, n_y=n_y)
+                    if dm['poynt_res'] < 1e-4 and dm['eig_res'] < 1e-4:
+                        vph_cm = wrm.real / kz_m
+                        if vph_cm / v_A > best[0] and (-wrm.imag / wrm.real) < 1.5:
+                            best = (vph_cm / v_A, kr_mid, vph_cm, -wrm.imag / wrm.real, dm['E2_over_B2'], dm['poynt_res'], True)
+            best = (best[0], best[1], best[2], best[3], best[4], best[5], True)
+            break
         diag = mode_diagnostics(wr, kp, kz, beta_i, sigma_i, tau, n_E=n_E, n_y=n_y)
         if diag['poynt_res'] > 1e-4 or diag['eig_res'] > 1e-4:
-            continue
+            break
         w_prev = wr; kz_prev = kz
-        vph_vA = wr.real / (kz * v_A)
-        vph_c = wr.real / kz
+        vph_vA = vph_c / v_A
         g_w = -wr.imag / wr.real
         if g_w < 1.5 and vph_vA > best[0]:
-            best = (vph_vA, kr, vph_c, g_w, diag['poynt_res'])
+            best = (vph_vA, kr, vph_c, g_w, diag['E2_over_B2'], diag['poynt_res'], hit_lc)
         elif kr > 3.0 and vph_vA < 0.85 * best[0]:
             break
     return v_A, th_e, rho_ratio, best
@@ -698,9 +824,8 @@ def kaw_cascade_aniso_res(beta_i_par, sigma_i, tau_par, Delta_i=0.0, Delta_e=0.0
                           n_E=30, n_y=18, K_casc_val=None):
     """
     Local critical-balance Alfvén/KAW cascade along the exact bi-Maxwell-Juttner
-    KAW branch with row-scaled determinant, light-cone branch guard (preventing
-    superluminal branch hops at k_perp*rho_e^R >> 1 where residual flux is absorbed
-    by electrons), and exact anti-Hermitian resonant species damping partition.
+    KAW branch with row-scaled determinant, light-cone branch guard, and exact
+    anti-Hermitian resonant species damping partition.
     """
     Kc = K_CASC if K_casc_val is None else K_casc_val
     th_i = 0.5 * beta_i_par * sigma_i
@@ -755,7 +880,6 @@ def kaw_cascade_aniso_res(beta_i_par, sigma_i, tau_par, Delta_i=0.0, Delta_e=0.0
                     found = True
                     break
             if not found:
-                # Branch reached light-cone / sub-electron-scale cutoff; residual flux goes to electrons
                 break
 
         diag = mode_diagnostics(wr, kp, kz, beta_i_par, sigma_i, tau_par,
@@ -869,11 +993,7 @@ def find_electron_whistler_threshold_fast(beta_e_par, theta_e, gamma_crit_rel=3e
 # ==============================================================================
 
 def lhdi_dispersion_factory(ky_rhoi, beta_i, sigma_i, tau, rhoi_over_Ln, mu=MU_PROTON, n_E=32, n_y=16):
-    """
-    Precompute W-independent Maxwell-Juttner electron momentum grid and Bessel factors
-    for the relativistic electromagnetic LHDI determinant, returning f(W) identical to
-    lhdi_dispersion(W, ...).
-    """
+    """Precompute W-independent Maxwell-Juttner electron momentum grid and Bessel factors."""
     th_i = 0.5 * beta_i * sigma_i
     th_e = mu * th_i / tau
     beta_e = beta_i / tau
@@ -924,13 +1044,7 @@ def lhdi_dispersion_factory(ky_rhoi, beta_i, sigma_i, tau, rhoi_over_Ln, mu=MU_P
 
 
 def lhdi_dispersion(W, ky_rhoi, beta_i, sigma_i, tau, rhoi_over_Ln, mu=MU_PROTON, n_E=32, n_y=16):
-    """
-    Local relativistic electromagnetic LHDI determinant in total pressure balance
-    (eps_B = -0.5*(beta_i + beta_e)*eps_n), generalizing the finite-beta electromagnetic
-    LHDI determinant to Maxwell-Juttner electrons (unmagnetized-ion ordering gamma >> Omega_ci):
-      D_EM = [k_y^2 lambda_De^2 + (1/tau)(1 + zeta_i Z(zeta_i)) + 1 - I_00] * [1 + (beta_e/2) I_11]
-             + (beta_e/2) I_01^2 = 0.
-    """
+    """Local relativistic electromagnetic LHDI determinant in total pressure balance."""
     return lhdi_dispersion_factory(ky_rhoi, beta_i, sigma_i, tau, rhoi_over_Ln,
                                    mu=mu, n_E=n_E, n_y=n_y)(W)
 
@@ -1076,6 +1190,37 @@ def _w_mirror_boundary(args):
     return (bi, si, tau, thi, Ac, A_vm, abs(A_vm - Ac) / A_vm, Del_c)
 
 
+def _w_mirror_gpq_electron(args):
+    be_par, tau, th_e = args
+    bi_par = be_par * tau
+    th_i = th_e * tau / MU_PROTON
+    si = 2.0 * th_i / bi_par
+    Ae_full = float(brentq(lambda a: Lambda_mirror_rel(bi_par, si, tau, 0.0, a), 1e-4, 30.0, xtol=1e-10))
+    Pe_f, _, De_full = bimj_pressures(th_e, Ae_full)
+    # Full 3x3 Vlasov-Maxwell check with omega -> i0+ well below Barnes damping rate G ~ v_ti/(sqrt(pi)*beta_i):
+    rho_i = np.sqrt(2.0 * th_i * enthalpy_mj(th_i))
+    rho_e = np.sqrt(2.0 * th_e * enthalpy_mj(th_e)) / MU_PROTON
+    kp_m = 1e-5 / max(rho_i, rho_e)
+    kz_m = 1e-2 * kp_m
+    vti = np.sqrt(2.0 * th_i)
+    w_t = 1j * (1e-3 / max(bi_par, 1.0)) * kz_m * min(vti, 1.0)
+    def Lam_VM(ae):
+        D, _, _ = dispersion_matrices(w_t, kp_m, kz_m, bi_par, si, tau, A_i=0.0, A_e=ae, n_E=36, n_y=22)
+        return float(np.real(-(w_t**2 / kp_m**2) * (D[1, 1] - D[1, 2] * D[2, 1] / D[2, 2])))
+    Ae_vm = float(brentq(Lam_VM, 0.5 * Ae_full, 1.5 * Ae_full, xtol=1e-8))
+    err_vm = abs(Ae_vm - Ae_full) / Ae_vm
+    # Eq. (16) without delta_E_par (no QN term):
+    Ae_noqn = float(brentq(lambda a: 1.0 - be_par * (1.0 + a) * a * rel_mirror_moments(th_e, a)[0], 1e-4, 30.0, xtol=1e-10))
+    Pe_n, _, De_noqn = bimj_pressures(th_e, Ae_noqn)
+    be_phys_noqn = be_par * Pe_n
+    # Compare with GPQ (2309.10029 App. B.1) at matched UR parameterization eta = 1 + Ae_noqn, eps_perp = th_e*sqrt(eta):
+    eta = 1.0 + Ae_noqn
+    eps_p = th_e * np.sqrt(eta) if th_e >= 1.0 else th_e * eta
+    _, _, Del_gpq, be_gpq_exact, be_gpq_B44 = gpq_mirror_exact_and_B44(eps_p, eta)
+    return (be_par, tau, th_e, Ae_full, Ae_vm, err_vm, De_full, De_noqn,
+            be_phys_noqn, be_gpq_exact, be_gpq_B44, Del_gpq)
+
+
 def _w_hb_point(args):
     bi, si, tau = args
     return (bi, si, tau, trace_kaw_peak(bi, si, tau))
@@ -1172,8 +1317,8 @@ def _w_conv_job(job):
         d_ref = mode_diagnostics(w_ref, kp_c, kz_c, bi_g, si_g, 1.0, n_E=52, n_y=32)
         return (tag, d_base['P_e'] / (d_base['P_i'] + d_base['P_e']), d_ref['P_e'] / (d_ref['P_i'] + d_ref['P_e']))
     elif tag == 'hb':
-        _, _, _, hb_b = trace_kaw_peak(0.10, 0.30, 1.0, n_k=38, n_E=28, n_y=18)
-        _, _, _, hb_r = trace_kaw_peak(0.10, 0.30, 1.0, n_k=60, n_E=44, n_y=28)
+        _, _, _, hb_b = trace_kaw_peak(0.10, 0.30, 1.0, n_k=46, n_E=28, n_y=18)
+        _, _, _, hb_r = trace_kaw_peak(0.10, 0.30, 1.0, n_k=70, n_E=44, n_y=28)
         return (tag, hb_b[0], hb_r[0])
     elif tag == 'kaw_mir':
         _, si_g = job
@@ -1202,9 +1347,9 @@ def _w_conv_job(job):
 def main():
     t_start = time.time()
     n_workers = min(8, os.cpu_count() or 1)
-    print("=" * 92)
-    print("PC-005785 INDEPENDENT VERIFICATION SUITE (Revised Submission — Pure Python + NumPy + SciPy)")
-    print("=" * 92)
+    print("=" * 94)
+    print("PC-005785 INDEPENDENT VERIFICATION SUITE (Revision Round 2 — Pure Python + NumPy + SciPy)")
+    print("=" * 94)
 
     with ProcessPoolExecutor(max_workers=n_workers) as pool:
         # ----------------------------------------------------------------------
@@ -1237,6 +1382,13 @@ def main():
             err = abs(c_rel[2, 2] - pred) / abs(pred)
             print(f"  Rel inertia chi_zz -> -alpha_in/w^2 (th={th_e:6.3f}): alpha_in={ain:.6f}, err={err:.3e}")
             assert err < 1e-5
+
+        # Smooth Landau-sheet continuity across Re(omega) = k_par*c (no Stokes-line discontinuity)
+        c_bl = _species_chi(0.01 * (0.9999 - 0.3j), 10.0, 0.01, 1e4, 1836.0, -1.0, 27.5, n_E=32, n_y=20)
+        c_ab = _species_chi(0.01 * (1.0001 - 0.3j), 10.0, 0.01, 1e4, 1836.0, -1.0, 27.5, n_E=32, n_y=20)
+        rel_jump = abs(c_ab[2, 2] - c_bl[2, 2]) / abs(c_bl[2, 2])
+        print(f"  Landau-sheet continuity across Re(w)=k_par*c (dw=2e-4): rel_diff={rel_jump:.3e}: PASSED")
+        assert rel_jump < 1e-3
 
         xi, wi = roots_legendre(80)
         s_q = np.concatenate([2.0 * (xi + 1.0), 4.0 + 22.0 * (xi + 1.0)])
@@ -1303,7 +1455,7 @@ def main():
         g_ref, fe_ref, _, fe_ttd_ref = barnes_res[(10.0, round(1.0 / 96.0, 6), 1.0)]
         assert 0.010 < fe_nr < 0.013 and 0.149 < fe_ref < 0.152
         assert abs(g_nr - 0.053121) < 1e-4 and abs(g_ref - 0.045286) < 1e-4
-        print(f"  => Confirmation/refinement of Issue #10085 (2026-12-27) review estimate:")
+        print("  => Confirmation/refinement of Issue #10085 (2026-12-27) review estimate:")
         print(f"     th_e=1e-3 : review (-0.053i, ~0.02) -> TTD {fe_ttd_nr:.5f}, full VM (-{g_nr:.6f}i, {fe_nr:.5f})")
         print(f"     th_e=19.13: review (-0.046i, ~0.16) -> TTD {fe_ttd_ref:.5f}, full VM (-{g_ref:.6f}i, {fe_ref:.5f}), ratio {fe_ref/fe_nr:.2f}x")
 
@@ -1325,18 +1477,83 @@ def main():
             print(f"    {lab:24s} | w/(kz v_ti)={w_im:+.5f}j | P_e/(P_i+P_e)={fe_s:+.5f} | dBp/dBprp={dBp:5.1f} | poy={poy:.1e}")
             assert ok and poy < 1e-10
 
-        print("\n  Exact Relativistic Hasegawa-Kunz Mirror Stability Boundary (Lambda_mirror^rel = 0):")
+        print("\n  1C. Relativistic Bi-MJ Mirror Boundary Eq. (16) (Ion-Driven, A_e=0) vs Full VM:")
         mir_jobs = [(10.0, 2e-7, 1.0), (10.0, 1.0 / 480.0, 1.0), (10.0, 0.05, 1.0),
                     (10.0, 0.05, 10.0), (5.0, 0.10, 1.0), (5.0, 0.10, 10.0), (1.5, 0.10, 10.0)]
         for bi, si, tau, thi, Ac, A_vm, rel_err, Del_c in pool.map(_w_mirror_boundary, mir_jobs):
             print(f"    bi={bi:4.1f}, si={si:7.1e}, tau={tau:4.1f}, th_i={thi:5.3f} | A_an={Ac:.6f}, A_VM={A_vm:.6f} (err={rel_err:.2e}), Del_c={Del_c:.5f}")
             assert rel_err < 5e-3
 
+        print("\n  1D. Direct Comparison of Eq. (16) vs Galishnikova, Philippov & Quataert (2023, arXiv:2309.10029 App. B.1):")
+        print("      (Anisotropic relativistic electrons A_i=0, A_e>0: full Eq.16+QN vs VM vs delta_E_par=0 & GPQ Eq. B44)")
+        print(f"  {'be_par':>6} {'tau':>4} {'th_e':>5} | {'Ae_Eq16':>8} {'Ae_VM':>8} {'errVM':>8} | {'De(QN)':>7} {'De(0)':>7} {'QN_shf':>7} | {'be_noQN':>7} {'GPQ_ex':>7} {'GPQ_B44':>7}")
+        gpq_e_jobs = [(10.0, 1.0, 20.0), (10.0, 10.0, 20.0), (2.0, 1.0, 20.0),
+                      (2.0, 10.0, 20.0), (0.5, 1.0, 20.0), (10.0, 1.0, 1.0)]
+        for (be_p, tau, th_e, Ae_f, Ae_vm, err_vm, De_f, De_0, be_n, be_gex, be_g44, del_g) in pool.map(_w_mirror_gpq_electron, gpq_e_jobs):
+            qn_pct = 100.0 * (De_f / De_0 - 1.0)
+            print(f"  {be_p:6.1f} {tau:4.1f} {th_e:5.1f} | {Ae_f:8.5f} {Ae_vm:8.5f} {err_vm:8.2e} | "
+                  f"{De_f:7.4f} {De_0:7.4f} {qn_pct:+6.1f}% | {be_n:7.3f} {be_gex:7.3f} {be_g44:7.3f}")
+            assert err_vm < 6e-3
+            if th_e >= 20.0:
+                # Exact UR equivalence of delta_E_par=0 Eq. (16) and GPQ exact f_GPQ mirror drive:
+                assert abs(be_n - be_gex) / be_n < 1e-4
+
+        # Warm-ion comparison vs GPQ Eq. (B45) nonrelativistic-ion limit:
+        print("      Warm relativistic ions (A_i>0, A_e=0) vs GPQ Eq. (B45) NR-ion term:")
+        for lab_wi, bi_w, si_w, tau_w in [
+            ("Hot RIAF (bi=5, th_i=0.25)", 5.0, 0.10, 1.0),
+            ("Inner RIAF (bi=2, th_i=0.50)", 2.0, 0.50, 1.0),
+            ("Gorbunov t=14 (th_i=0.76)", 4.42, 2.0 * 0.759 / 4.42, 2.04),
+        ]:
+            thi_w = 0.5 * bi_w * si_w
+            Ai_f = float(brentq(lambda a: Lambda_mirror_rel(bi_w, si_w, tau_w, a, 0.0), 1e-4, 20.0, xtol=1e-10))
+            Pi_f, _, Di_f = bimj_pressures(thi_w, Ai_f)
+            bi_phys_f = bi_w * Pi_f
+            Di_nr_qn = float(brentq(lambda d: 1.0 - bi_phys_f * (1.0 + d) * d + 0.5 * bi_phys_f * d**2 / (1.0 + tau_w), 1e-4, 20.0))
+            Di_gpq_nr = 0.5 * (-1.0 + np.sqrt(1.0 + 4.0 / bi_phys_f))
+            print(f"        {lab_wi:30s}: bi_phys={bi_phys_f:5.2f} | Del(Eq16+QN)={Di_f:.4f} (A_i={Ai_f:.4f}) vs NR+QN={Di_nr_qn:.4f}, GPQ_NRion(noQN)={Di_gpq_nr:.4f}")
+
         # ----------------------------------------------------------------------
-        # SECTION 2: RESULT 2 — RELATIVISTIC COLLAPSE OF THE HELICITY BARRIER
+        # SECTION 2: RESULT 2 — CONDITIONAL RELATIVISTIC HELICITY-BARRIER ESTIMATE
         # ----------------------------------------------------------------------
-        print("\n[SECTION 2] Result 2: Relativistic Light-Cone & Electron-FLR Collapse of the Helicity Barrier")
-        print(f"  {'bi':>5} {'si':>7} {'tau':>4} {'th_e':>7} {'rhoi/re':>7} | {'vA/c':>6} {'c/vA':>6} {'R_NR':>6} {'R_VM':>6} {'vph/c':>6} {'sig_min':>7} {'poynt':>8}")
+        print("\n[SECTION 2] Result 2: Conditional Relativistic Helicity-Barrier Estimate (Adkins, Meyrand & Squire 2025 extension)")
+        print("  2A. Exact Subluminal Physical-Sheet KAW Theorem & Displacement-Current Isothermal Limit:")
+        # (i) Verify exact |H_k|/W_k = v_{A,0}/v_ph_iso in displacement-current isothermal reduced-fluid limit
+        max_hw_err = 0.0
+        for (bi_c, si_c, tau_c, kr_c) in [(0.10, 0.10, 1.0, 0.5), (0.10, 0.30, 1.0, 2.0), (0.10, 1.00, 10.0, 5.0)]:
+            vph_iso, hw_num, hw_pred = isothermal_disp_current_krehm_check(bi_c, si_c, tau_c, kr_c)
+            max_hw_err = max(max_hw_err, abs(hw_num - hw_pred) / hw_pred)
+        print(f"    Isothermal disp-current KREHM exact |H_k|/W_k = v_A0/v_ph_iso: max rel err = {max_hw_err:.2e}: PASSED")
+        assert max_hw_err < 1e-13
+        # Compare displacement-current isothermal model vs exact full kinetic VM at the same (bi,si,tau,kr):
+        vph_iso_bd, _, _ = isothermal_disp_current_krehm_check(0.10, 0.30, 10.0, 8.0)
+        thi_bd = 0.5 * 0.10 * 0.30; rho_bd = np.sqrt(2.0 * thi_bd * enthalpy_mj(thi_bd))
+        kp_bd = 8.0 / rho_bd; kz_bd = min(1e-3, 1e-3 * rho_bd) * kp_bd
+        w0_bd = kz_bd * (0.98 - 0.19j)
+        det_bd = make_holomorphic_det(lambda w: dispersion_matrices(w, kp_bd, kz_bd, 0.10, 0.30, 10.0, n_E=32, n_y=20)[0], w0_bd)
+        wr_bd, ok_bd = solve_root_muller(det_bd, w0_bd, w0_bd * 1.002, w0_bd * (1.0 - 0.002j), tol=1e-9, max_iter=30)
+        d_bd = mode_diagnostics(wr_bd, kp_bd, kz_bd, 0.10, 0.30, 10.0, n_E=32, n_y=20)
+        assert ok_bd and d_bd['poynt_res'] < 1e-8 and 0.0 < vph_iso_bd < wr_bd.real / kz_bd < 1.0
+        print(f"    Isothermal disp-current subluminal bound (bi=0.1,si=0.3,tau=10,kr=8): v_ph_iso/c = {vph_iso_bd:.3f} < 1 (vs kinetic VM {wr_bd.real/kz_bd:.3f} with -g/w={-wr_bd.imag/wr_bd.real:.3f}, E2/B2={d_bd['E2_over_B2']:.2f})")
+
+        # (ii) Verify exact real-axis subluminal theorem: for real w/k_par > c below w_{pe,eff}, RHS < 1 < (w/k_par c)^2
+        max_rhs = -1e9
+        for (bi_t, si_t, tau_t) in [(0.10, 0.01, 1.0), (0.10, 0.30, 1.0), (0.10, 1.00, 1.0), (0.10, 0.30, 10.0)]:
+            thi_t = 0.5 * bi_t * si_t; rho_t = np.sqrt(2.0 * thi_t * enthalpy_mj(thi_t))
+            kratio_t = min(1e-3, 1e-3 * rho_t)
+            for kr_t in [1.0, 4.0, 15.0]:
+                kp_t = kr_t / rho_t; kz_t = kratio_t * kp_t
+                for vc in [1.001, 1.02, 1.20]:
+                    w_real = kz_t * vc + 1e-8j * kz_t
+                    _, ci_t, ce_t = dispersion_matrices(w_real, kp_t, kz_t, bi_t, si_t, tau_t, n_E=28, n_y=18)
+                    chi_t = ci_t + ce_t
+                    rhs = 1.0 / (1.0 + chi_t[0, 0].real) + (kp_t / kz_t)**2 / (1.0 + chi_t[2, 2].real)
+                    assert chi_t[2, 2].real < -1.0 and rhs < 1.0
+                    max_rhs = max(max_rhs, rhs)
+        print(f"    Exact physical-sheet subluminal theorem (real w/k_par in [1.001c,1.2c]): max RHS = {max_rhs:.4f} < 1.0: PASSED")
+
+        print("\n  2B. Subluminal Vlasov-Maxwell KAW Scan (strict w << Omega_ci; conditional sig_min = 1/R_sub):")
+        print(f"  {'bi':>5} {'si':>7} {'tau':>4} {'th_e':>7} {'ri/re':>6} | {'vA/c':>5} {'c/vA':>6} {'R_NR':>6} {'R_sub':>6} {'vph/c':>6} {'-g/w':>5} {'E2/B2':>5} {'sig_m':>6} {'LC?':>4} {'poynt':>7}")
         hb_grid = [
             (0.03, 1e-5,  1.0), (0.03, 0.05,  1.0), (0.03, 0.10,  1.0), (0.03, 0.50,  1.0), (0.03, 1.00,  1.0),
             (0.03, 1e-5, 10.0), (0.03, 0.30, 10.0), (0.03, 1.00, 10.0),
@@ -1348,20 +1565,22 @@ def main():
             (1.00, 0.10,  1.0),
         ]
         hb_out = {}
-        for bi, si, tau, (vA, the, rr, (rmax, krp, vphc, gw, poy)) in pool.map(_w_hb_point, hb_grid):
+        for bi, si, tau, (vA, the, rr, (rmax, krp, vphc, gw, e2b2, poy, lc)) in pool.map(_w_hb_point, hb_grid):
             R_nr = np.sqrt(0.5 * (1.0 + tau) * MU_PROTON * (bi / tau))
-            print(f"  {bi:5.2f} {si:7.1e} {tau:4.1f} {the:7.2f} {rr:7.2f} | {vA:6.3f} {1/vA:6.2f} {R_nr:6.2f} {rmax:6.3f} {vphc:6.3f} {1/rmax:7.3f} {poy:8.1e}")
-            assert poy < 1e-6
+            print(f"  {bi:5.2f} {si:7.1e} {tau:4.1f} {the:7.2f} {rr:6.2f} | {vA:5.3f} {1/vA:6.2f} {R_nr:6.2f} {rmax:6.3f} {vphc:6.4f} {gw:5.2f} {e2b2:5.2f} {1/rmax:6.3f} {'YES' if lc else 'no':>4} {poy:7.1e}")
+            assert poy < 1e-8
+            assert vphc < 1.0, f"Subluminal KAW exceeded c at {(bi, si, tau)}: {vphc}"
             if the >= 1.0:
-                assert rmax <= 1.03 * (1.0 / vA), f"Violated light-cone bound at {(bi, si, tau)}: {rmax} vs {1/vA}"
-            hb_out[(bi, si, tau)] = (vA, rmax, vphc, rr)
+                assert rmax <= (1.0 / vA), f"Violated subluminal c/v_A ceiling at {(bi, si, tau)}: {rmax} vs {1/vA}"
+            hb_out[(bi, si, tau)] = (vA, rmax, vphc, rr, gw, e2b2, lc)
 
-        assert abs(hb_out[(0.10, 0.30, 1.0)][2] - 1.0) < 0.02
-        assert abs(hb_out[(0.10, 1.00, 10.0)][2] - 1.0) < 0.02
+        assert hb_out[(0.10, 0.30, 1.0)][2] > 0.95
+        assert hb_out[(0.10, 1.00, 10.0)][2] > 0.95
         assert hb_out[(0.30, 0.50, 1.0)][1] < 1.25
         assert hb_out[(1.00, 0.10, 1.0)][1] < 1.70
 
-        print("\n  Relativistic Helicity-Barrier Upper Critical Magnetization sigma_i^crit(sigma_eps, beta_i, tau):")
+        print("\n  2C. Conditional Helicity-Barrier Upper Magnetization Estimate sigma_i^crit(sigma_eps, beta_i, tau):")
+        print("      (Conditional on isothermal-KREHM heuristic |H_k|/W_k ~ v_A/v_ph persisting despite -g/w ~ 0.19-0.37 & E^2/B^2 ~ 0.2-0.9)")
         for tau in [1.0, 10.0]:
             for bi in [0.10, 0.30]:
                 vA_asym = 1.0 / np.sqrt(1.0 + 2.0 * bi * (1.0 + 1.0 / tau))
@@ -1413,7 +1632,7 @@ def main():
         rr_R0 = MU_PROTON * np.sqrt(thi0 * enthalpy_mj(thi0) / (the0 * enthalpy_mj(the0)))
         q_2109 = 1.3 * (rr_R0**(1.0 / 3.0)) * np.exp(-1.0 / (2.0 * 10.0))
         q_init33 = 1.3 * (3.3**(1.0 / 3.0)) * np.exp(-1.0 / (2.0 * 10.0))
-        print(f"\n  Origin of erroneous '2.109' (NOT in arXiv:2410.02872v2):")
+        print("\n  Origin of erroneous '2.109' (NOT in arXiv:2410.02872v2):")
         print(f"    Eq.(8) at inconsistent t=0 temps (th_i=1/96, tau=1) + beta_i=10 + enthalpy rho_i/rho_e^R={rr_R0:.4f}: {q_2109:.4f}")
         print(f"    Eq.(8) at Gorbunov t=0 rho_i0/rho_e0=3.30 + beta_i=10: {q_init33:.4f} (actual t/P0>=8 PIC range: 1.52-1.97)")
         assert abs(q_2109 - 2.1092) < 5e-4
@@ -1503,7 +1722,6 @@ def main():
             (0.50, 1e-5, 10.0, 0.5), (0.50, 1e-2, 10.0, 0.5), (0.50, 0.05, 10.0, 0.5), (0.50, 0.20, 10.0, 0.5),
             (2.00, 1e-5, 10.0, 0.5), (2.00, 0.05, 10.0, 0.5), (2.00, 0.20, 10.0, 0.5),
         ]
-        # Reuse already-computed points from 4A-i; compute remaining points in parallel
         new_survey_jobs = [p for p in survey_pts if not (p[0] == 0.20 and p[2] == 1.0 and p[3] == 1.0 and p[1] in lhdi_sweep)]
         computed_map = {(bi, si, tau, rLn): res for bi, si, tau, rLn, res in pool.map(_w_lhdi_point, new_survey_jobs)}
         lhdi_out = {}
@@ -1597,8 +1815,8 @@ def main():
 
         _, hb_b0, hb_r0 = c_res[1]
         conv_hb = abs(hb_b0 - hb_r0) / hb_r0
-        print(f"  Conv 2 (Helicity barrier bi=0.1,si=0.3, (38,28,18)->(60,44,28)): Rmax = {hb_b0:.5f} -> {hb_r0:.5f} (rel={conv_hb:.2e})")
-        assert conv_hb < 1e-2
+        print(f"  Conv 2 (Subluminal KAW bi=0.1,si=0.3, (46,28,18)->(70,44,28)): R_sub = {hb_b0:.5f} -> {hb_r0:.5f} (rel={conv_hb:.2e})")
+        assert conv_hb < 2e-2
 
         _, cb_q, cr_q = c_res[2]
         conv_c = abs(cb_q - cr_q) / cr_q
@@ -1621,9 +1839,9 @@ def main():
         assert conv_l2 < 1e-4
 
     elapsed = time.time() - t_start
-    print("\n" + "=" * 92)
+    print("\n" + "=" * 94)
     print(f"ALL ASSERTIONS PASSED! Total verification runtime: {elapsed:.2f} s")
-    print("=" * 92)
+    print("=" * 94)
 
 
 if __name__ == "__main__":

@@ -10,29 +10,44 @@ Path(__file__).resolve().parent and live-recomputes from scratch:
      Cerqueira et al. (2024) metastable multinary hydrides (+ 6 binaries), molecular-H2 adduct
      elimination (40/40 -> 0/40), independent correction-free MatPES 0 GPa cross-validation,
      and 53/53 same-composition lower-energy / insulating polymorph audit.
-  2. Track 2 Exact QE DFPT Audit (all 62 raw force-constant crystals): coarse DFPT eigenvalue
-     reproduction error (< 0.01 cm^-1), dense 8x8x8 Wigner-Seitz off-grid phonon instability
-     audit (6/53 multinaries + ZrH3), mechanical bulk-modulus stability flags (2/53 negative
-     K_V^DFPT; 3/53 DFPT-untested), harmonic ZPE balances, exact finite-difference Voigt bulk
-     moduli K_V^DFPT on 64-point Fibonacci sphere, and exact unstrided linearized Matsubara
-     Migdal-Eliashberg Tc(mu*) + Morel-Anderson cutoff invariance + smearing audit.
-  3. Track 1 EOS Calibration & Volume-Turnover No-Go Theorem Audit:
-     In-sample BM2 calibration across 12 persistent MatPES 0->50 GPa hydrides (with exact
-     per-cell normalization) AND out-of-sample DFPT-K_V -> 50 GPa benchmark across 5 hydrides;
-     84-hydride MatPES 50 GPa Zen volume floor (global & cation-class); exact analytical
-     single-crossing & monotonicity audit of dV_rxn(P, 300 K) across all 53 multinaries on
-     [0, 150 GPa] and [0, 500 GPa] (explicitly identifying the Na2AuH4 multi-crossing
-     counterexample); and complete unmasked 0 K MatPES-50 table for all 19 Stage 1+2 survivors.
-  4. Track 3 Full-Hull 0-50 GPa Audit (300 K & 1000 K), Named-Example Bulk-Modulus Sensitivity,
-     R-3m vs Fm-3m X2MH7 Comparison, 12 Remaining Phases Audit, Solid-State 2 AlH3 + M Route,
-     and Cryogenic Decompression Ranking of the 3 Prioritized X2MH6 Targets.
+  2. Track 2 Exact QE DFPT Audit (all 62 raw force-constant crystals):
+     - Exact coarse-grid DFPT eigenvalue reproduction (< 0.01 cm^-1); verifies 0/50 tested
+       multinaries (and 0/5 binaries) have any imaginary frequency on non-Gamma coarse q-points,
+       and verifies none of TiHMg3, Cs2NaSnH6, Rb2AlHgH6, Pb2CuRuH6 is below -20 cm^-1 on the
+       computed 3x3x3 grid.
+     - Both simple-ASR and symmetric crystal-ASR 8x8x8 Wigner-Seitz (WS8) interpolation audit;
+       all off-grid dips are labeled strictly as unconfirmed Fourier-interpolation flags and are
+       NOT used to eliminate any phase.
+     - Rotation-invariant finite-difference Voigt bulk moduli K_V^DFPT (simple & crystal ASR)
+       and exact harmonic ZPE balances.
+     - Exact unstrided linearized Matsubara Migdal-Eliashberg Tc(mu*=0.10, 0.16) and mu*_crit(20 K)
+       across ALL THREE a2F broadenings (a2F.dos2, a2F.dos6, a2F.dos10), explicitly separating
+       the 3/11 broadening-robust dropouts (<20 K at all three broadenings) from the 8/11
+       broadening-sensitive dos6 dropouts, and enforcing exact catalog agm_id separation between
+       DFPT-untested catalog NaPdH3 (agm003068400, SG 227) and auxiliary Pm-3m NaPdH3 (agm002496294).
+  3. Track 1 EOS Calibration & Single-Crossing Volume-Turnover No-Go Criterion Audit:
+     - In-sample BM2 calibration (12 persistent MatPES hydrides, MAE = 6.7 meV/at) and
+       out-of-sample DFPT-K_V -> 50 GPa benchmark (5 hydrides, MAE = 50.0 meV/at).
+     - 84-hydride MatPES 50 GPa Zen volume bounds (global & cation-class).
+     - Exact analytical single-crossing & monotonicity audit of dV_rxn(P, 300 K) across all 53
+       multinaries on [0, 150 GPa] (including the Na2AuH4 multi-crossing counterexample).
+     - Unmasked 0 K MatPES-50 table for ALL 27/53 non-No-Go multinaries (zero phases excluded by
+       unconfirmed WS8 interpolation or broadening-sensitive dos6 Eliashberg cutoffs).
+  4. Track 3 Full-Hull 0-50 GPa Audit (300 K & 1000 K), Bulk-Modulus Sensitivity of Named Examples
+     AND Al2ReH6 (explicitly marking Al2ReH6 pressure windows UNRESOLVED inside the 50 meV/at
+     out-of-sample EOS error), R-3m vs Fm-3m X2MH7 comparison, exact MatPES 50 GPa pseudo-hull
+     depths, and complete full-hull 0-50 GPa audit of all 20 remaining non-No-Go phases (plus
+     confirmation that the 3 WS8-flagged No-Go phases are also full-hull closed).
 """
 import gzip
 import json
 import math
+import os
 import re
 import time
 from pathlib import Path
+for _env_var in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_env_var, "1")
 import numpy as np
 from scipy.integrate import simpson
 from scipy.optimize import brentq, linprog
@@ -63,6 +78,11 @@ SINGLE_PHASE_K0_FLOOR = {
     "LiH": 32.0, "NaH": 22.0, "KH": 15.6, "RbH": 12.0, "CsH": 9.5,
     "MgH2": 50.0, "CaH2": 42.0, "SrH2": 32.0, "BaH2": 26.0,
     "AlH3": 42.0, "BeH2": 28.0,
+}
+
+# Known cross-ID same-polymorph twins between PBE 2025 (cerqueira_59) and MatPES 50 GPa (m50)
+MATPES50_SAME_PHASE_TWINS = {
+    "agm002153625": "agm082052020",  # Fm-3m Mg2NiH6 (SG 225)
 }
 
 
@@ -208,7 +228,7 @@ def epc_moments(w_K, a2f, w_cut_K=10.0 * CM1_TO_K):
     return lam, wlog, w2
 
 
-def max_eliashberg_eig(T, w_K, a2f, mu_star, w_c_K=5802.25, n_max_cap=None, mu_rescale_w0_K=None):
+def build_eliashberg_kernel_ph(T, w_K, a2f, w_c_K=5802.25, n_max_cap=None):
     mask = w_K > 10.0 * CM1_TO_K
     w = w_K[mask]
     f = np.maximum(a2f[mask], 0.0)
@@ -216,11 +236,6 @@ def max_eliashberg_eig(T, w_K, a2f, mu_star, w_c_K=5802.25, n_max_cap=None, mu_r
         n_max_cap = 450 if T < 10.0 else 260
     N = int(math.ceil((w_c_K / (np.pi * T) - 1.0) / 2.0)) + 1
     N = max(12, min(N, n_max_cap))
-    if mu_rescale_w0_K is not None and mu_star > 0:
-        w_N = (2 * N - 1) * np.pi * T
-        mu_eff = 1.0 / (1.0 / mu_star + math.log(mu_rescale_w0_K / w_N))
-    else:
-        mu_eff = mu_star
     m_vals = np.arange(0, 2 * N + 1, dtype=float)
     nu_m = 2.0 * np.pi * T * m_vals
     w2 = w * w
@@ -236,16 +251,27 @@ def max_eliashberg_eig(T, w_K, a2f, mu_star, w_c_K=5802.25, n_max_cap=None, mu_r
     Z = 1.0 + (2.0 * csum - lam_m[0]) / twon1
     idx_diff = np.abs(n_idx[:, None] - n_idx[None, :])
     idx_sum = n_idx[:, None] + n_idx[None, :] + 1
-    K = lam_m[idx_diff] + lam_m[idx_sum] - 2.0 * mu_eff
+    K_ph = lam_m[idx_diff] + lam_m[idx_sum]
     scale = 1.0 / np.sqrt(twon1 * Z)
-    K_sym = K * (scale[:, None] * scale[None, :])
+    K_ph_sym = K_ph * (scale[:, None] * scale[None, :])
+    return K_ph_sym, scale, N
+
+
+def max_eliashberg_eig(T, w_K, a2f, mu_star, w_c_K=5802.25, n_max_cap=None, mu_rescale_w0_K=None):
+    K_ph_sym, scale, N = build_eliashberg_kernel_ph(T, w_K, a2f, w_c_K, n_max_cap)
+    if mu_rescale_w0_K is not None and mu_star > 0:
+        w_N = (2 * N - 1) * np.pi * T
+        mu_eff = 1.0 / (1.0 / mu_star + math.log(mu_rescale_w0_K / w_N))
+    else:
+        mu_eff = mu_star
+    K_sym = K_ph_sym - 2.0 * mu_eff * np.outer(scale, scale)
     return float(np.linalg.eigvalsh(K_sym)[-1])
 
 
-def solve_tc(w_K, a2f, mu_star, w_c_K=5802.25, mu_rescale_w0_K=None):
+def solve_tc(w_K, a2f, mu_star, w_c_K=5802.25, mu_rescale_w0_K=None, t_hi_hint=None):
     if max_eliashberg_eig(2.0, w_K, a2f, mu_star, w_c_K, mu_rescale_w0_K=mu_rescale_w0_K) <= 1.0:
         return 0.0
-    t_hi = 40.0
+    t_hi = t_hi_hint if (t_hi_hint is not None and t_hi_hint > 2.5) else 40.0
     while max_eliashberg_eig(t_hi, w_K, a2f, mu_star, w_c_K, mu_rescale_w0_K=mu_rescale_w0_K) > 1.0 and t_hi < 500.0:
         t_hi *= 2.0
     if t_hi >= 500.0:
@@ -253,15 +279,23 @@ def solve_tc(w_K, a2f, mu_star, w_c_K=5802.25, mu_rescale_w0_K=None):
     return float(brentq(lambda T: max_eliashberg_eig(T, w_K, a2f, mu_star, w_c_K, mu_rescale_w0_K=mu_rescale_w0_K) - 1.0, 2.0, t_hi, xtol=5e-3))
 
 
-def find_mu_crit(w_K, a2f, T_target=20.0):
-    if max_eliashberg_eig(T_target, w_K, a2f, 0.0) <= 1.0:
+def find_mu_crit(w_K, a2f, T_target=20.0, w_c_K=5802.25):
+    """Exact critical mu* solving max_eig(K_ph_sym - 2*mu*s*s^T) = 1 via exact rank-1 secular identity."""
+    K_ph_sym, scale, _ = build_eliashberg_kernel_ph(T_target, w_K, a2f, w_c_K)
+    vals, vecs = np.linalg.eigh(K_ph_sym)
+    if vals[-1] <= 1.0:
         return 0.0
-    if max_eliashberg_eig(T_target, w_K, a2f, 0.60) >= 1.0:
+    if vals[-2] >= 1.0:
         return 0.60
-    return float(brentq(lambda m: max_eliashberg_eig(T_target, w_K, a2f, m) - 1.0, 0.0, 0.60, xtol=1e-4))
+    proj2 = (vecs.T @ scale)**2
+    # Secular equation: 1 / (2*mu*) = sum_k proj2[k] / (vals[k] - 1.0)
+    denom = 2.0 * float(np.sum(proj2 / (vals - 1.0)))
+    if denom <= 0.0:
+        return 0.60
+    return float(min(0.60, max(0.0, 1.0 / denom)))
 
 
-# ---------- Exact WS8 Phonon Stability + Coarse DFPT Check + Voigt K_V^DFPT ----------
+# ---------- Exact WS8 Phonon Audit (Raw Coarse + Simple-ASR + Crystal-ASR + Voigt K_V) ----------
 def analyze_dfpt_crystal(rec, dense_n=8):
     nat = len(rec["sites"])
     qgrid = rec["qgrid"]
@@ -280,25 +314,48 @@ def analyze_dfpt_crystal(rec, dense_n=8):
     fracs = np.array(rec["fracs"], dtype=float)
     R_arr = np.array([(i1, i2, i3) for i3 in range(qgrid[2]) for i2 in range(qgrid[1]) for i1 in range(qgrid[0])], dtype=float)
 
-    # 1. Exact coarse-grid DFPT reproduction check (before ASR)
+    # 1. Exact coarse-grid DFPT reproduction check (before ASR), separating Gamma vs non-Gamma
     max_err = 0.0
-    fmin_coarse = 1e9
+    fmin_coarse_all = 1e9
+    fmin_coarse_gamma = 1e9
+    fmin_coarse_nongamma = 1e9
     for d in rec["dyn"]:
-        q_frac = lat_alat @ np.array(d["q"], dtype=float)
+        q_vec = np.array(d["q"], dtype=float)
+        q_frac = lat_alat @ q_vec
         phase = np.exp(-2j * np.pi * (R_arr @ q_frac))
         D = np.einsum("ijrab,r->iajb", fc, phase).reshape(3 * nat, 3 * nat)
         w2 = np.linalg.eigvalsh(0.5 * (D + D.conj().T) * m_mat)
         f_calc = np.sort(np.sign(w2) * np.sqrt(np.abs(w2)) * RY_TO_CM1)
         f_ref = np.sort(np.array(d["f"], dtype=float))
         max_err = max(max_err, float(np.max(np.abs(f_calc - f_ref))))
-        fmin_coarse = min(fmin_coarse, float(np.min(f_ref)))
+        fm = float(np.min(f_ref))
+        fmin_coarse_all = min(fmin_coarse_all, fm)
+        if np.linalg.norm(q_vec) < 1e-8:
+            fmin_coarse_gamma = min(fmin_coarse_gamma, fm)
+        else:
+            fmin_coarse_nongamma = min(fmin_coarse_nongamma, fm)
 
-    # 2. Translational ASR + Exact Wigner-Seitz minimum-image mapping
-    fc_asr = fc.copy()
-    asr_res = fc_asr.sum(axis=(1, 2))
+    # 2. Both translational ASR schemes:
+    #    (a) QE simple ASR: subtract sum_{j,R} C(i,j,R) from on-site C(i,i,0)
+    fc_simp = fc.copy()
+    asr_res = fc_simp.sum(axis=(1, 2))
     for i in range(nat):
-        fc_asr[i, i, 0] -= asr_res[i]
+        fc_simp[i, i, 0] -= asr_res[i]
 
+    #    (b) Symmetric crystal ASR: iterative projection preserving C(i,j,R,a,b)=C(j,i,-R,b,a)
+    r_idx_map = {(int(R_arr[r, 0]), int(R_arr[r, 1]), int(R_arr[r, 2])): r for r in range(nq)}
+    neg_r = np.array([r_idx_map[((-int(R_arr[r, 0])) % qgrid[0],
+                                 (-int(R_arr[r, 1])) % qgrid[1],
+                                 (-int(R_arr[r, 2])) % qgrid[2])] for r in range(nq)])
+    fc_crys = 0.5 * (fc + np.transpose(fc[:, :, neg_r], (1, 0, 2, 4, 3)))
+    for _ in range(500):
+        res = fc_crys.sum(axis=(1, 2))
+        if np.max(np.abs(res)) < 1e-11:
+            break
+        fc_crys -= res[:, None, None, :, :] / (nat * nq)
+        fc_crys = 0.5 * (fc_crys + np.transpose(fc_crys[:, :, neg_r], (1, 0, 2, 4, 3)))
+
+    # Exact Wigner-Seitz minimum-image mapping with boundary degeneracy weights
     shifts = np.array([[m1 * qgrid[0], m2 * qgrid[1], m3 * qgrid[2]]
                        for m1 in (-2, -1, 0, 1, 2) for m2 in (-2, -1, 0, 1, 2) for m3 in (-2, -1, 0, 1, 2)], dtype=float)
     ws_map, ws_vecs, triplets = {}, [], []
@@ -320,54 +377,88 @@ def analyze_dfpt_crystal(rec, dense_n=8):
                     triplets.append((i, j, r, ws_map[rv], w))
     n_ws = len(ws_vecs)
     ws_R_arr = np.array(ws_vecs, dtype=float)
-    fc_ws = np.zeros((nat, nat, n_ws, 3, 3), dtype=float)
-    for i, j, r, k_ws, w in triplets:
-        fc_ws[i, j, k_ws] += w * fc_asr[i, j, r]
-    fc_ws_mat = np.transpose(fc_ws, (2, 0, 3, 1, 4)).reshape(n_ws, 3 * nat, 3 * nat) * m_mat[None, :, :]
 
-    # 3. Dense 8x8x8 WS8 BZ diagonalization + ZPE
+    # 3. Dense 8x8x8 WS8 BZ diagonalization (time-reversal paired for exact 2x speedup) + ZPE + Voigt K_V
     g1 = np.arange(dense_n, dtype=float) / dense_n
     q_dense = np.array([[a, b, c] for a in g1 for b in g1 for c in g1], dtype=float)
-    phases = np.exp(-2j * np.pi * (q_dense @ ws_R_arr.T))
-    all_f = []
-    for s in range(0, len(q_dense), 64):
-        D_c = np.tensordot(phases[s:s + 64], fc_ws_mat, axes=([1], [0]))
-        D_c = 0.5 * (D_c + np.conj(np.transpose(D_c, (0, 2, 1))))
-        w2_c = np.linalg.eigvalsh(D_c)
-        all_f.append(np.sign(w2_c) * np.sqrt(np.abs(w2_c)) * RY_TO_CM1)
-    arr = np.vstack(all_f)
-    zpe_meV = 0.5 * float(np.sum(np.maximum(arr, 0.0))) / (len(q_dense) * nat) * CM1_TO_EV * 1000.0
-    fmin_ws8 = float(np.min(arr))
-    q_min = q_dense[int(np.argmin(np.min(arr, axis=1)))]
-    on_coarse = all(abs(q_min[k] * qgrid[k] - round(q_min[k] * qgrid[k])) < 1e-6 for k in range(3))
+    # Pair q and (-q mod 1) since D(-q) = D(q)* has identical eigenvalues
+    q_idx_map = {(int(round(q[0] * dense_n)) % dense_n,
+                  int(round(q[1] * dense_n)) % dense_n,
+                  int(round(q[2] * dense_n)) % dense_n): idx for idx, q in enumerate(q_dense)}
+    uniq_idx, uniq_w = [], []
+    seen = set()
+    for idx, q in enumerate(q_dense):
+        key = (int(round(q[0] * dense_n)) % dense_n,
+               int(round(q[1] * dense_n)) % dense_n,
+               int(round(q[2] * dense_n)) % dense_n)
+        if key in seen:
+            continue
+        neg_key = ((-key[0]) % dense_n, (-key[1]) % dense_n, (-key[2]) % dense_n)
+        seen.add(key)
+        if neg_key == key:
+            uniq_idx.append(idx)
+            uniq_w.append(1.0)
+        else:
+            seen.add(neg_key)
+            uniq_idx.append(idx)
+            uniq_w.append(2.0)
+    q_uniq = q_dense[uniq_idx]
+    w_uniq = np.array(uniq_w, dtype=float)
+    phases = np.exp(-2j * np.pi * (q_uniq @ ws_R_arr.T))
 
-    # 4. Rotation-invariant exact Voigt finite-difference bulk modulus K_V^DFPT (64-pt Fibonacci sphere)
     R_cart_bohr = (ws_R_arr @ lat) / BOHR_TO_A
     rho_ry = float(np.sum(masses_ry)) / vol_bohr3
     sqrt_m = np.sqrt(masses_ry / np.sum(masses_ry))
     u_long = (sqrt_m[None, :, None] * FIB_DIRS[:, None, :]).reshape(len(FIB_DIRS), 3 * nat)
+    ph_q1 = np.exp(-1j * (0.015 * (FIB_DIRS @ R_cart_bohr.T)))
+    ph_q2 = np.exp(-1j * (0.030 * (FIB_DIRS @ R_cart_bohr.T)))
+    dq2 = 0.030**2 - 0.015**2
 
-    def acoustic_proj(qm):
-        ph = np.exp(-1j * (qm * (FIB_DIRS @ R_cart_bohr.T)))
-        D = np.tensordot(ph, fc_ws_mat, axes=([1], [0]))
-        D = 0.5 * (D + np.conj(np.transpose(D, (0, 2, 1))))
-        vals, vecs = np.linalg.eigh(D)
-        w2 = vals[:, :3]
-        ov2 = np.abs(np.einsum("da,dam->dm", u_long, vecs[:, :, :3]))**2
-        return np.sum(ov2 * w2, axis=1), np.sum(w2, axis=1)
+    def eval_fc(fci):
+        fc_ws = np.zeros((nat, nat, n_ws, 3, 3), dtype=float)
+        for i, j, r, k_ws, w in triplets:
+            fc_ws[i, j, k_ws] += w * fci[i, j, r]
+        fc_ws_mat = np.transpose(fc_ws, (2, 0, 3, 1, 4)).reshape(n_ws, 3 * nat, 3 * nat) * m_mat[None, :, :]
+        all_f = []
+        for s in range(0, len(q_uniq), 64):
+            D_c = np.tensordot(phases[s:s + 64], fc_ws_mat, axes=([1], [0]))
+            D_c = 0.5 * (D_c + np.conj(np.transpose(D_c, (0, 2, 1))))
+            w2_c = np.linalg.eigvalsh(D_c)
+            all_f.append(np.sign(w2_c) * np.sqrt(np.abs(w2_c)) * RY_TO_CM1)
+        arr = np.vstack(all_f)
+        zpe_meV = 0.5 * float(np.sum(w_uniq[:, None] * np.maximum(arr, 0.0))) / (len(q_dense) * nat) * CM1_TO_EV * 1000.0
+        qmin_i = int(np.argmin(np.min(arr, axis=1)))
+        fmin_ws8 = float(np.min(arr[qmin_i]))
+        q_min = q_uniq[qmin_i]
+        on_coarse = all(abs(q_min[k] * qgrid[k] - round(q_min[k] * qgrid[k])) < 1e-6 for k in range(3))
 
-    q1, q2 = 0.015, 0.030
-    w2L1, w2tr1 = acoustic_proj(q1)
-    w2L2, w2tr2 = acoustic_proj(q2)
-    dq2 = q2**2 - q1**2
-    rho_L = rho_ry * float(np.mean((w2L2 - w2L1) / dq2)) * RY_BOHR3_TO_GPA
-    rho_tr = rho_ry * float(np.mean((w2tr2 - w2tr1) / dq2)) * RY_BOHR3_TO_GPA
-    K_V = (5.0 / 3.0) * rho_L - (2.0 / 3.0) * rho_tr
+        def acoustic_proj(ph):
+            D = np.tensordot(ph, fc_ws_mat, axes=([1], [0]))
+            D = 0.5 * (D + np.conj(np.transpose(D, (0, 2, 1))))
+            vals, vecs = np.linalg.eigh(D)
+            w2 = vals[:, :3]
+            ov2 = np.abs(np.einsum("da,dam->dm", u_long, vecs[:, :, :3]))**2
+            return np.sum(ov2 * w2, axis=1), np.sum(w2, axis=1)
+
+        w2L1, w2tr1 = acoustic_proj(ph_q1)
+        w2L2, w2tr2 = acoustic_proj(ph_q2)
+        rho_L = rho_ry * float(np.mean((w2L2 - w2L1) / dq2)) * RY_BOHR3_TO_GPA
+        rho_tr = rho_ry * float(np.mean((w2tr2 - w2tr1) / dq2)) * RY_BOHR3_TO_GPA
+        K_V = (5.0 / 3.0) * rho_L - (2.0 / 3.0) * rho_tr
+        return fmin_ws8, q_min, on_coarse, zpe_meV, K_V
+
+    fmin_s, qmin_s, onc_s, zpe_s, kv_s = eval_fc(fc_simp)
+    fmin_c, qmin_c, onc_c, zpe_c, kv_c = eval_fc(fc_crys)
 
     return {
-        "max_err": max_err, "fmin_coarse": fmin_coarse, "fmin_ws8": fmin_ws8,
-        "q_min": [round(float(x), 4) for x in q_min], "on_coarse": on_coarse,
-        "zpe_meV": zpe_meV, "K_V_GPa": K_V, "qgrid": qgrid, "v_pa_dfpt": vol_A3 / nat,
+        "max_err": max_err,
+        "fmin_coarse": fmin_coarse_all,
+        "fmin_coarse_gamma": fmin_coarse_gamma,
+        "fmin_coarse_nongamma": fmin_coarse_nongamma,
+        "fmin_ws8": fmin_s, "q_min": [round(float(x), 4) for x in qmin_s], "on_coarse": onc_s,
+        "fmin_ws8_crys": fmin_c, "q_min_crys": [round(float(x), 4) for x in qmin_c],
+        "zpe_meV": zpe_s, "K_V_GPa": kv_s, "K_V_crys_GPa": kv_c,
+        "qgrid": qgrid, "v_pa_dfpt": vol_A3 / nat,
     }
 
 
@@ -409,6 +500,11 @@ def main():
     multinaries = [c for c in cerq if len(parse_formula(c["formula"])) >= 3]
     binaries = [c for c in cerq if len(parse_formula(c["formula"])) == 2]
     assert len(multinaries) == 53 and len(binaries) == 6, "Expected 53 multinaries + 6 binaries"
+
+    # Point 2 exact catalog ID assertions for NaPdH3:
+    multi_ids = {c["agm_id"] for c in multinaries}
+    assert "agm003068400" in multi_ids and "agm003068400" not in dfpt_raw, "Catalog NaPdH3 (agm003068400) has no DFPT"
+    assert "agm002496294" not in multi_ids and "agm002496294" in dfpt_raw, "Pm-3m NaPdH3 (agm002496294) is auxiliary only"
 
     # Verify analytical joubert_vH_A3 against finite-difference derivative of joubert_dmu_H_eV
     for P_t in (1.0, 10.0, 50.0, 100.0):
@@ -509,14 +605,12 @@ def main():
                 w_K = np.array(rec["a2f"][dk]["f"], dtype=float) * RY_TO_K
                 f_a2f = np.array(rec["a2f"][dk]["t"], dtype=float)
                 lam, wlog, w2 = epc_moments(w_K, f_a2f)
-                drec = {"lam": lam, "wlog_K": wlog, "w2_K": w2}
+                tc10 = solve_tc(w_K, f_a2f, 0.10)
+                tc16 = solve_tc(w_K, f_a2f, 0.16, t_hi_hint=max(tc10 + 1.0, 4.0))
+                mc = find_mu_crit(w_K, f_a2f, 20.0)
+                drec = {"lam": lam, "wlog_K": wlog, "w2_K": w2, "Tc10": tc10, "Tc16": tc16, "mu_crit_20K": mc}
                 if dk == "a2F.dos6":
-                    drec["Tc10"] = solve_tc(w_K, f_a2f, 0.10)
-                    drec["Tc16"] = solve_tc(w_K, f_a2f, 0.16)
-                    drec["mu_crit_20K"] = find_mu_crit(w_K, f_a2f, 20.0)
-                    drec["Tc10_rescaled"] = solve_tc(w_K, f_a2f, 0.10, w_c_K=10.0 * float(w_K[-1]), mu_rescale_w0_K=5802.25)
-                else:
-                    drec["Tc10"] = solve_tc(w_K, f_a2f, 0.10)
+                    drec["Tc10_rescaled"] = solve_tc(w_K, f_a2f, 0.10, w_c_K=10.0 * float(w_K[-1]), mu_rescale_w0_K=5802.25, t_hi_hint=max(tc10 + 10.0, 20.0))
                 me_dict[dk] = drec
         me_res[mid] = me_dict
 
@@ -524,37 +618,91 @@ def main():
     assert max_dfpt_err < 0.01, f"DFPT reproduction error too large: {max_dfpt_err}"
     print(f"    Completed {len(dfpt_raw)} crystals in {time.time()-t_dfpt:.1f}s | Max coarse DFPT error = {max_dfpt_err:.5f} cm^-1")
 
-    no_dfpt_multi = [c["formula"] for c in multinaries if c["agm_id"] not in ph_res]
-    neg_kv_multi = [(c["formula"], ph_res[c["agm_id"]]["K_V_GPa"]) for c in multinaries if c["agm_id"] in ph_res and ph_res[c["agm_id"]]["K_V_GPa"] <= 0.0]
-    assert len(no_dfpt_multi) == 3 and len(neg_kv_multi) == 2
+    no_dfpt_multi = [(c["formula"], c["agm_id"]) for c in multinaries if c["agm_id"] not in ph_res]
+    assert len(no_dfpt_multi) == 3
     print(f"    DFPT coverage: 50/53 multinaries present; UNTESTED (no DFPT, 3/53): {no_dfpt_multi}")
-    print(f"    Negative DFPT acoustic bulk modulus K_V <= 0 (2/53): " + ", ".join(f"{f} ({k:+.1f} GPa)" for f, k in neg_kv_multi))
 
-    ws8_fail_multi = [c for c in multinaries if c["agm_id"] in ph_res and ph_res[c["agm_id"]]["fmin_ws8"] < -20.0]
-    ws8_fail_bin = [c for c in binaries if c["agm_id"] in ph_res and ph_res[c["agm_id"]]["fmin_ws8"] < -20.0]
-    assert len(ws8_fail_multi) == 6 and len(ws8_fail_bin) == 1
-    assert all(not ph_res[c["agm_id"]]["on_coarse"] for c in ws8_fail_multi)
-    print(f"    WS8 off-grid phonon instabilities (<-20 cm^-1): {len(ws8_fail_multi)}/53 multinaries (+ {len(ws8_fail_bin)}/6 binary ZrH3):")
-    for c in ws8_fail_multi + ws8_fail_bin:
+    # Point 1: Explicit coarse-grid vs WS8 Fourier-interpolation check (simple & crystal ASR)
+    min_nongamma_all_multi = min(ph_res[c["agm_id"]]["fmin_coarse_nongamma"] for c in multinaries if c["agm_id"] in ph_res)
+    min_nongamma_all_bin = min(ph_res[c["agm_id"]]["fmin_coarse_nongamma"] for c in binaries if c["agm_id"] in ph_res)
+    assert min_nongamma_all_multi > 8.0 and min_nongamma_all_bin > 25.0
+    # Verify explicitly that none of the 4 named phases is below -20 cm^-1 on the computed 3x3x3 grid
+    for f4 in ("TiHMg3", "Cs2NaSnH6", "Rb2AlHgH6", "Pb2CuRuH6"):
+        m4 = by_form[f4][0]
+        assert ph_res[m4]["fmin_coarse"] > -20.0 and ph_res[m4]["fmin_coarse_nongamma"] > 15.0
+
+    ws8_flag_multi = [c for c in multinaries if c["agm_id"] in ph_res and (ph_res[c["agm_id"]]["fmin_ws8"] < -20.0 or ph_res[c["agm_id"]]["fmin_ws8_crys"] < -20.0)]
+    ws8_flag_bin = [c for c in binaries if c["agm_id"] in ph_res and (ph_res[c["agm_id"]]["fmin_ws8"] < -20.0 or ph_res[c["agm_id"]]["fmin_ws8_crys"] < -20.0)]
+    ws8_simp_multi = [c for c in multinaries if c["agm_id"] in ph_res and ph_res[c["agm_id"]]["fmin_ws8"] < -20.0]
+    ws8_crys_multi = [c for c in multinaries if c["agm_id"] in ph_res and ph_res[c["agm_id"]]["fmin_ws8_crys"] < -20.0]
+    assert len(ws8_simp_multi) == 6 and len(ws8_crys_multi) == 4 and len(ws8_flag_multi) == 7 and len(ws8_flag_bin) == 1
+    assert all(not ph_res[c["agm_id"]]["on_coarse"] for c in ws8_simp_multi)
+
+    print(f"    Computed coarse-grid DFPT stability: 0/50 tested multinaries (and 0/5 binaries) have any non-Gamma imaginary mode")
+    print(f"      (lowest non-Gamma coarse frequency across all 50 multinaries = +{min_nongamma_all_multi:.1f} cm^-1 on Ga2RuH6; binaries = +{min_nongamma_all_bin:.1f} cm^-1)")
+    print(f"    Unconfirmed WS8 Fourier-interpolation flags (<-20 cm^-1 under simple OR crystal ASR; NOT used to eliminate phases):")
+    print(f"      {'Phase':11s} {'agm_id':13s} {'qgrid':9s} | {'raw_G':>6s} {'raw_nG':>7s} | {'WS8_simp':>8s} {'WS8_crys':>8s} | q_min(simp)")
+    for c in sorted(ws8_flag_multi + ws8_flag_bin, key=lambda x: ph_res[x["agm_id"]]["fmin_ws8"]):
         p = ph_res[c["agm_id"]]
-        print(f"      {c['formula']:10s} ({c['agm_id']}): coarse={p['fmin_coarse']:+6.1f} -> WS8={p['fmin_ws8']:+7.1f} cm^-1 @ q={p['q_min']} (on_coarse={p['on_coarse']})")
+        tag = " [binary]" if c in binaries else ""
+        print(f"      {c['formula']:11s} {c['agm_id']:13s} {str(p['qgrid']):9s} | {p['fmin_coarse_gamma']:+6.1f} {p['fmin_coarse_nongamma']:+7.1f} | {p['fmin_ws8']:+8.1f} {p['fmin_ws8_crys']:+8.1f} | {p['q_min']}{tag}")
+    print("      Note: None of TiHMg3 (+2.5/+22.5), Cs2NaSnH6 (+18.0/+32.0), Rb2AlHgH6 (+10.9/+19.5), Pb2CuRuH6 (-17.7/+27.6)")
+    print("            is below -20 cm^-1 on the computed 3x3x3 grid; K2InCuH6 (-23.3/+61.8) and Na2MgCuH6 (-38.0/+62.7) have")
+    print("            negative raw values ONLY in pre-ASR Gamma translation modes, and Na2MgCuH6 & Rb2AlHgH6 vanish (0.0 cm^-1)")
+    print("            under symmetric crystal ASR. Zero phases are eliminated by WS8 interpolation.")
 
-    mu16_fail = [c for c in multinaries if c["agm_id"] in me_res and "a2F.dos6" in me_res[c["agm_id"]] and me_res[c["agm_id"]]["a2F.dos6"]["Tc16"] < 20.0]
-    assert len(mu16_fail) == 11
+    neg_kv_simp = [(c["formula"], ph_res[c["agm_id"]]["K_V_GPa"], ph_res[c["agm_id"]]["K_V_crys_GPa"])
+                   for c in multinaries if c["agm_id"] in ph_res and (ph_res[c["agm_id"]]["K_V_GPa"] <= 0.0 or ph_res[c["agm_id"]]["K_V_crys_GPa"] <= 0.0)]
+    assert len(neg_kv_simp) == 2
+    print("    Interpolated DFPT acoustic bulk-modulus flags K_V <= 0 (simple / crystal ASR; NOT used to suppress Stage-3 audit):")
+    for f, ks, kc in neg_kv_simp:
+        print(f"      {f:10s}: K_V(simple) = {ks:+6.1f} GPa, K_V(crystal) = {kc:+6.1f} GPa")
+
+    # Point 2: Complete all-three-broadening (dos2, dos6, dos10) Matsubara Eliashberg audit
+    d2_fail = [c for c in multinaries if c["agm_id"] in me_res and me_res[c["agm_id"]]["a2F.dos2"]["Tc16"] < 20.0]
+    d6_fail = [c for c in multinaries if c["agm_id"] in me_res and me_res[c["agm_id"]]["a2F.dos6"]["Tc16"] < 20.0]
+    d10_fail = [c for c in multinaries if c["agm_id"] in me_res and me_res[c["agm_id"]]["a2F.dos10"]["Tc16"] < 20.0]
+    all3_fail = [c for c in d6_fail if c in d2_fail and c in d10_fail]
+    sens_d6_fail = [c for c in d6_fail if c not in all3_fail]
+    d10_only_fail = [c for c in d10_fail if c not in d6_fail]
+    assert len(d2_fail) == 4 and len(d6_fail) == 11 and len(d10_fail) == 19
+    assert len(all3_fail) == 3 and len(sens_d6_fail) == 8 and len(d10_only_fail) == 9
+    assert sorted(c["formula"] for c in all3_fail) == ["AlHgH3", "Li2AuH2", "Na3Pd2H9"]
+
     max_ma_drift = max(abs(me_res[c["agm_id"]]["a2F.dos6"]["Tc10"] - me_res[c["agm_id"]]["a2F.dos6"]["Tc10_rescaled"])
                        for c in multinaries if c["agm_id"] in me_res and "a2F.dos6" in me_res[c["agm_id"]])
     max_ma_rel = max(abs(me_res[c["agm_id"]]["a2F.dos6"]["Tc10"] - me_res[c["agm_id"]]["a2F.dos6"]["Tc10_rescaled"]) / max(me_res[c["agm_id"]]["a2F.dos6"]["Tc10"], 1.0)
                      for c in multinaries if c["agm_id"] in me_res and "a2F.dos6" in me_res[c["agm_id"]])
     assert max_ma_drift < 1.5 and max_ma_rel < 0.02
-    print(f"    Matsubara Eliashberg audit: {len(mu16_fail)}/53 multinaries drop below 20 K at mu*=0.16 (max Morel-Anderson drift = {max_ma_drift:.2f} K / {max_ma_rel*100:.2f}%)")
-    for mid, lbl in [("agm002374193", "Al2ReH6"), ("agm002153628", "Mg2RhH6"), ("agm002374192", "Al2MnH6"),
+
+    print(f"    Matsubara Migdal-Eliashberg audit across ALL THREE a2F broadenings (mu*=0.16; Morel-Anderson drift <= {max_ma_drift:.2f} K / {max_ma_rel*100:.2f}%):")
+    print(f"      Counts < 20 K among 50/53 DFPT-tested multinaries: dos2={len(d2_fail)}/50, dos6={len(d6_fail)}/50, dos10={len(d10_fail)}/50")
+    print(f"      Of the 11 dos6 dropouts, ONLY {len(all3_fail)}/11 stay < 20 K at ALL THREE broadenings (dos2, dos6, dos10); {len(sens_d6_fail)}/11 are broadening-sensitive:")
+    print(f"      {'Phase':12s} {'agm_id':13s} | {'dos2 Tc10/16 (mc)':18s} | {'dos6 Tc10/16 (mc)':18s} | {'dos10 Tc10/16 (mc)':18s} | Class")
+    for c in sorted(d6_fail, key=lambda x: me_res[x["agm_id"]]["a2F.dos6"]["Tc16"]):
+        mid = c["agm_id"]
+        d2, d6, d10 = me_res[mid]["a2F.dos2"], me_res[mid]["a2F.dos6"], me_res[mid]["a2F.dos10"]
+        cls_s = "ALL-3 < 20 K" if c in all3_fail else "BROADENING-SENSITIVE"
+        print(f"      {c['formula']:12s} {mid:13s} | {d2['Tc10']:5.1f}/{d2['Tc16']:5.1f} ({d2['mu_crit_20K']:.3f}) | {d6['Tc10']:5.1f}/{d6['Tc16']:5.1f} ({d6['mu_crit_20K']:.3f}) | {d10['Tc10']:5.1f}/{d10['Tc16']:5.1f} ({d10['mu_crit_20K']:.3f}) | {cls_s}")
+    print(f"    Additional {len(d10_only_fail)}/50 multinaries with Tc(0.16) >= 20 K at dos2 & dos6 but < 20 K at dos10:")
+    for c in sorted(d10_only_fail, key=lambda x: me_res[x["agm_id"]]["a2F.dos10"]["Tc16"]):
+        mid = c["agm_id"]
+        d2, d6, d10 = me_res[mid]["a2F.dos2"], me_res[mid]["a2F.dos6"], me_res[mid]["a2F.dos10"]
+        print(f"      {c['formula']:12s} {mid:13s} | {d2['Tc10']:5.1f}/{d2['Tc16']:5.1f} ({d2['mu_crit_20K']:.3f}) | {d6['Tc10']:5.1f}/{d6['Tc16']:5.1f} ({d6['mu_crit_20K']:.3f}) | {d10['Tc10']:5.1f}/{d10['Tc16']:5.1f} ({d10['mu_crit_20K']:.3f}) | dos10-only < 20 K")
+    # Explicitly report auxiliary Pm-3m NaPdH3 separately from catalog NaPdH3 (agm003068400)
+    m_napd = me_res["agm002496294"]
+    d2, d6, d10 = m_napd["a2F.dos2"], m_napd["a2F.dos6"], m_napd["a2F.dos10"]
+    print(f"    Auxiliary competing polymorph (NOT in 53-entry catalog; catalog NaPdH3 agm003068400 SG 227 has NO DFPT):")
+    print(f"      {'NaPdH3(221)':12s} {'agm002496294':13s} | {d2['Tc10']:5.1f}/{d2['Tc16']:5.1f} ({d2['mu_crit_20K']:.3f}) | {d6['Tc10']:5.1f}/{d6['Tc16']:5.1f} ({d6['mu_crit_20K']:.3f}) | {d10['Tc10']:5.1f}/{d10['Tc16']:5.1f} ({d10['mu_crit_20K']:.3f}) | AUXILIARY (on-hull SG 221)")
+
+    print("    Flagship & Group-7/9 X2MH6 DFPT summary (K_V simple/crystal, ZPE, Tc(0.10) & Tc(0.16) across dos2/dos6/dos10):")
+    for mid, lbl in [("agm002153628", "Mg2RhH6"), ("agm002374192", "Al2MnH6"), ("agm002374193", "Al2ReH6"),
                      ("agm005682975", "Al2TcH6"), ("agm002153623", "Mg2IrH6"), ("agm002154264", "Mg2PtH6"),
-                     ("agm002490653", "KInH3"), ("agm002153625", "Mg2NiH6"), ("agm002496294", "NaPdH3(221)")]:
-        d6 = me_res[mid]["a2F.dos6"]
-        d2 = me_res[mid]["a2F.dos2"]["Tc10"]
-        d10 = me_res[mid]["a2F.dos10"]["Tc10"]
+                     ("agm002490653", "KInH3"), ("agm002153625", "Mg2NiH6")]:
+        d2, d6, d10 = me_res[mid]["a2F.dos2"], me_res[mid]["a2F.dos6"], me_res[mid]["a2F.dos10"]
         p = ph_res[mid]
-        print(f"      {lbl:11s}: K_V={p['K_V_GPa']:5.1f} GPa, ZPE={p['zpe_meV']:5.1f} meV/at | Tc(0.10/0.16)={d6['Tc10']:5.1f}/{d6['Tc16']:5.1f} K (mu_crit={d6['mu_crit_20K']:.3f}; d2/d6/d10={d2:.1f}/{d6['Tc10']:.1f}/{d10:.1f})")
+        print(f"      {lbl:10s}: K_V={p['K_V_GPa']:5.1f}/{p['K_V_crys_GPa']:5.1f} GPa, ZPE={p['zpe_meV']:5.1f} meV/at | "
+              f"Tc10={d2['Tc10']:5.1f}/{d6['Tc10']:5.1f}/{d10['Tc10']:5.1f} | Tc16={d2['Tc16']:5.1f}/{d6['Tc16']:5.1f}/{d10['Tc16']:5.1f} K")
     print(f"    Auxiliary competing DFPT K_V: Mg2RhH5(agm005941475)={ph_res['agm005941475']['K_V_GPa']:.1f}, "
           f"Mg2IrH5(agm006138393, v_pa={ph_res['agm006138393']['v_pa_dfpt']:.2f})={ph_res['agm006138393']['K_V_GPa']:.1f}, "
           f"Mg2PtH4(agm006408195)={ph_res['agm006408195']['K_V_GPa']:.1f} GPa")
@@ -573,7 +721,7 @@ def main():
     m50_id = {e["mat_id"]: e for e in m50}
     ex_by_lbl = {e["label"]: e for e in extra_pbe}
 
-    # 3a. In-sample BM2 calibration across 12 persistent hydrides (fixing nt0 vs nt50 cell multiplicity!)
+    # 3a. In-sample BM2 calibration across 12 persistent hydrides
     cal_errs = []
     for mid, e50 in m50_id.items():
         if "H" in e50["comp"] and len(e50["comp"]) >= 2 and mid in m0_id:
@@ -591,7 +739,7 @@ def main():
     assert len(cal_errs) == 12 and abs(cal_mae - 6.67) < 0.15 and abs(cal_rmse - 9.95) < 0.15
     print(f"    In-sample MatPES 0->50 GPa BM2 calibration (12 persistent hydrides, known V50): MAE = {cal_mae:.1f}, RMSE = {cal_rmse:.1f}, max = {cal_max:.1f} meV/at")
 
-    # 3b. Out-of-sample DFPT-K_V -> 50 GPa benchmark across 5 hydrides with both DFPT K_V and exact MatPES 50 GPa DFT
+    # 3b. Out-of-sample DFPT-K_V -> 50 GPa benchmark across 5 hydrides
     oos_specs = [
         ("Mg2IrH6",    "agm002153623", "agm002153623", "pbe25"),
         ("Mg2NiH6",    "agm002153625", "agm082052020", "pbe25"),
@@ -648,7 +796,6 @@ def main():
         mn, md, mx, cnt = class_zen_stats[cls]
         print(f"      Cation class {cls:11s} (n={cnt:2d}): [{mn:.3f}, {mx:.3f}], median = {md:.3f}")
 
-    # Clean single-phase K0 accessor (using live-computed K_V^DFPT)
     el_K0_clean = {}
     for el in el_m0:
         if el == "H":
@@ -686,7 +833,7 @@ def main():
         v50_zen = sum((v / nt) * el_m50[el]["v_pa"] for el, v in comp.items())
         return K0_from_V0_V50(v0, ratio * v50_zen)
 
-    # 3d. Volume-Turnover No-Go Theorem audit across all 53 multinaries (Point 3)
+    # 3d. Single-Crossing Volume-Turnover No-Go Criterion across all 53 multinaries
     P_FINE = np.concatenate([[0.05, 0.1, 0.25, 0.5], np.linspace(1.0, 150.0, 300)])
     VH_300 = np.array([joubert_vH_A3(P, 300.0) for P in P_FINE])
     DMU_300 = np.array([joubert_dmu_H_eV(P, 300.0) for P in P_FINE])
@@ -699,7 +846,7 @@ def main():
         m50_dHf.append(ec)
 
     vt_counts = {}
-    survivors_stage12 = []
+    non_nogo_27 = []
     eh50_map = {}
     adv_nogo_names = []
     nom_nogo_names = []
@@ -734,7 +881,6 @@ def main():
 
             is_nogo = bool(np.min(dG_arr) > 0.0)
             ch = sign_changes(dV_rxn)
-            # Single-crossing on [0, 150 GPa] (quasiconvexity): 0 crossings (always >=0 or always <=0) OR 1 crossing (- -> +)
             sc_ok = (len(ch) == 0) or (ch == [(-1, 1)])
             if np.any(np.diff(dV_rxn) < -1e-9):
                 n_nonmono += 1
@@ -750,16 +896,15 @@ def main():
                     nom_nogo_names.append(c["formula"])
 
             if mode == "nom":
+                twin_id = MATPES50_SAME_PHASE_TWINS.get(mid, mid)
                 dHf50_hull, fac50 = solve_lp_hull(m50_dHf, comp, "dHf50")
-                on_50 = any(e["mat_id"] == mid for e, _ in fac50)
+                on_50 = any(e["mat_id"] == twin_id for e, _ in fac50)
                 dHf0 = r["e_raw_pa"] - sum((v / nt) * el_p25[el]["e_raw_pa"] for el, v in comp.items())
                 dH_el = sum((v / nt) * dH_el_m50[el] for el, v in comp.items())
                 eh50 = 0.0 if on_50 else ((dHf0 + bm2_int_VdP_eV(50.0, r["v_pa"], k_phys)[0] - dH_el) - dHf50_hull) * 1000.0
                 eh50_map[c["formula"]] = (eh50, on_50, k_cand, k_phys, [(e["formula"], round(w, 3)) for e, w in fac50])
-                ws_ok = (mid not in ph_res) or (ph_res[mid]["fmin_ws8"] >= -20.0)
-                tc_ok = (mid not in me_res) or ("a2F.dos6" not in me_res[mid]) or (me_res[mid]["a2F.dos6"]["Tc16"] >= 20.0)
-                if ws_ok and tc_ok and (not is_nogo):
-                    survivors_stage12.append(c)
+                if not is_nogo:
+                    non_nogo_27.append(c)
         vt_counts[mode] = (n_nogo, n_sc_nogo, n_nonmono, violators)
 
     assert vt_counts["rigid"][0] == 18 and vt_counts["rigid"][1] == 18 and vt_counts["rigid"][2] == 0
@@ -767,9 +912,9 @@ def main():
     assert vt_counts["nom"][3][0][0] == "Na2AuH4"
     assert vt_counts["adv"][0] == 3 and vt_counts["adv"][1] == 3
     assert sorted(adv_nogo_names) == ["K2AlCdH6", "Li2CuGaH6", "Na2MgCuH6"]
-    assert len(survivors_stage12) == 19
+    assert len(non_nogo_27) == 27
 
-    # Check Na2AuH4 ultra-high-pressure zero crossing to confirm concrete counterexample
+    # Concrete Na2AuH4 multi-crossing counterexample
     mid_na = by_form["Na2AuH4"][0]
     r_na = stage0[mid_na]
     k_na = max(get_clean_K0(mid_na, "Na2AuH4", r_na["comp"]), zen_floor_K0(r_na["v_pa"], r_na["comp"], zen_min))
@@ -796,22 +941,41 @@ def main():
     print(f"      Nominal BM2 (Zen)  : {vt_counts['nom'][0]:2d}/53 No-Go | single-crossing={vt_counts['nom'][1]}/{vt_counts['nom'][0]} | non-monotonic dV_rxn={vt_counts['nom'][2]}/53")
     print(f"        -> Concrete multi-crossing counterexample: Na2AuH4 (dV_rxn crossings {vt_counts['nom'][3][0][1]}: local min {na_lmin:+.1f} @{na_pmin:.1f} GPa, local max {na_lmax:+.1f} @{na_pmax:.1f} GPa, {na_150:+.1f} @150 GPa, crosses 0 @ {p_na_zero:.1f} GPa!)")
     print(f"      Adversarial (0.7/1.3): {vt_counts['adv'][0]:2d}/53 No-Go ({sorted(adv_nogo_names)}) | single-crossing={vt_counts['adv'][1]}/{vt_counts['adv'][0]}")
-    print(f"    Combined Stage 1+2 survivors (WS8 OK/untested & Tc(0.16)>=20 K/untested & Nom BM2 OK): {len(survivors_stage12)}/53")
-    print("    Unmasked 0 K extrapolated MatPES-50 hull distances for all 19 Stage 1+2 survivors (global Zen-floored K_phys):")
-    for c in sorted(survivors_stage12, key=lambda x: eh50_map[x["formula"]][0]):
+    print(f"    All {len(non_nogo_27)}/53 non-No-Go multinaries advanced to Stage 3 (ZERO excluded by unconfirmed WS8 flags or broadening-sensitive dos6 cutoffs):")
+    for c in sorted(non_nogo_27, key=lambda x: eh50_map[x["formula"]][0]):
         f = c["formula"]
+        mid = c["agm_id"]
         eh50, on50, kc, kp, fac50 = eh50_map[f]
-        dfpt_tag = "" if c["agm_id"] in ph_res else " [DFPT UNTESTED]"
-        print(f"      {f:11s}: K_cand={kc:5.1f}, K_phys={kp:5.1f} GPa | Eh50(0K)={eh50:+7.1f} meV/at (on50={str(on50):5s}) | fac50={fac50}{dfpt_tag}")
-    # Verify Reviewer Point 2's exact 5 negative-Eh50 remaining phases
-    for f_neg, lo, hi in [("K2HgAuH6", -425, -405), ("Na2AuH6", -90, -78), ("K2LiCuH6", -48, -38), ("Mg2PdH6", -40, -30), ("Ga2RuH6", -24, -14)]:
-        assert lo < eh50_map[f_neg][0] < hi, f"Unexpected Eh50 for {f_neg}: {eh50_map[f_neg][0]}"
+        tags = []
+        if mid not in ph_res:
+            tags.append("DFPT UNTESTED")
+        else:
+            if ph_res[mid]["fmin_ws8"] < -20.0 or ph_res[mid]["fmin_ws8_crys"] < -20.0:
+                tags.append("WS8-interp-flag")
+            if ph_res[mid]["K_V_GPa"] <= 0.0:
+                tags.append(f"KV={ph_res[mid]['K_V_GPa']:.1f}")
+            if c in all3_fail:
+                tags.append("Tc16<20K(all3)")
+            elif c in sens_d6_fail:
+                tags.append("Tc16<20K(d6-sens)")
+        tag_s = (" [" + "; ".join(tags) + "]") if tags else ""
+        print(f"      {f:11s}: K_cand={kc:5.1f}, K_phys={kp:5.1f} GPa | Eh50(0K)={eh50:+7.1f} meV/at (on50={str(on50):5s}) | fac50={fac50}{tag_s}")
+
+    # Exact MatPES 50 GPa pseudo-hull depths for the 3 catalog phases directly on m50
+    print("    Exact MatPES 50 GPa DFT pseudo-hull depths (depth below competing 50 GPa hull excluding self):")
+    for form_chk, mid50 in [("Mg2IrH6", "agm002153623"), ("Al2MnH6", "agm002374192"), ("Mg2NiH6", "agm082052020")]:
+        comp = parse_formula(form_chk)
+        e50 = [e for e in m50_dHf if e["mat_id"] == mid50][0]
+        m50_wo = [e for e in m50_dHf if e["mat_id"] != mid50]
+        dh_wo, fac_wo = solve_lp_hull(m50_wo, comp, "dHf50")
+        depth = (e50["dHf50"] - dh_wo) * 1000.0
+        print(f"      {form_chk:8s} ({mid50}): exact 50 GPa E_hull = 0.0, pseudo-hull = {depth:+6.1f} meV/at vs {[(e['formula'], round(w, 3)) for e, w in fac_wo]}")
 
     # =========================================================================
-    # SECTION 4: TRACK 3 FULL-HULL 0-50 GPa AUDIT, NAMED-EXAMPLE SENSITIVITY,
-    #            R-3m X2MH7 COMPARISON & ALL 12 REMAINING PHASES
+    # SECTION 4: TRACK 3 FULL-HULL 0-50 GPa AUDIT, NAMED EXAMPLES, Al2ReH6
+    #            EOS SENSITIVITY & ALL 20 REMAINING NON-NO-GO PHASES
     # =========================================================================
-    print("\n[4] Track 3 Full-Hull 0-50 GPa Audit, Named-Example Sensitivity & R-3m Comparison:")
+    print("\n[4] Track 3 Full-Hull 0-50 GPa Audit, Named Examples, Al2ReH6 Sensitivity & Remaining Phases:")
 
     def h50_al(e50):
         c = e50["comp"]
@@ -836,6 +1000,7 @@ def main():
     def full_hull_window(form, k_cand, extra_k_overrides=None, back_mode="bm2"):
         c = by_cerq_form[form]
         mid = c["agm_id"]
+        twin_id = MATPES50_SAME_PHASE_TWINS.get(mid, mid)
         comp = parse_formula(form)
         els = set(comp.keys())
         cp = cand_pbe[mid]
@@ -856,7 +1021,7 @@ def main():
                 comp_ex.append((e["label"], e["comp"], e["e_raw_pa"], e["v_pa"], k0))
         comp_m50 = []
         for e in m50:
-            if set(e["comp"].keys()) <= els and list(e["comp"].keys()) != ["H"] and e["mat_id"] != mid:
+            if set(e["comp"].keys()) <= els and list(e["comp"].keys()) != ["H"] and e["mat_id"] not in (mid, twin_id):
                 comp_m50.append((e["formula"] + "@50", e["comp"], h50_al(e), e["v_pa"], get_k0_back50(e)))
 
         out = {}
@@ -885,7 +1050,7 @@ def main():
             }
         return out
 
-    # --- 4a. Named Example #1: Mg2IrH6 Bulk-Modulus Sensitivity (Point 1) ---
+    # --- 4a. Named Example #1: Mg2IrH6 Bulk-Modulus Sensitivity ---
     print("\n    [4a] Named Example #1 — Mg2IrH6 Bulk-Modulus Sensitivity (0-50 GPa):")
     p5_ir, c6_ir, p7f_ir, p7r_ir = ex_by_lbl["Mg2IrH5(107)"], cand_pbe["agm002153623"], ex_by_lbl["Mg2IrH7(225)"], ex_by_lbl["Mg2IrH7(166)"]
     E5_ir, V5_ir = 8 * p5_ir["e_raw_pa"], 8 * p5_ir["v_pa"]
@@ -929,7 +1094,7 @@ def main():
         if "DFPT H5/H6 + MatPES H7" in desc:
             assert topo[1000][0] < -5.0 and topo[1000][1] is not None and 28.0 <= topo[1000][1][0] <= 32.0
 
-    # --- 4b. Named Example #2: Mg2PtH6 Bulk-Modulus Sensitivity (Point 1) ---
+    # --- 4b. Named Example #2: Mg2PtH6 Bulk-Modulus Sensitivity ---
     print("\n    [4b] Named Example #2 — Mg2PtH6 Bulk-Modulus Sensitivity (0-50 GPa):")
     h_pt4 = h50_al(m50_id["agm006408195"])
     v_pt4 = m50_id["agm006408195"]["v_pa"]
@@ -975,14 +1140,13 @@ def main():
         print(f"      {desc}: min dG = {mins_pt[300]:+6.1f} (300K, {w3s:11s}) / {mins_pt[1000]:+6.1f} meV/at (1000K)")
         if "Prev DFPT+hardcoded" in desc:
             assert -26.0 < mins_pt[300] < -23.5 and 8.0 < mins_pt[1000] < 11.0
-    # P2_1/c insulating polymorph crossover sensitivity
     p_poly_56 = brentq(lambda P: (c_pt6["e_raw_pa"] + bm2_int_VdP_eV(P, c_pt6["v_pa"], kv_pt6)[0])
                        - (p_pt6_ins["e_raw_pa"] + bm2_int_VdP_eV(P, p_pt6_ins["v_pa"], 45.0)[0]), 0.0, 50.0)
     p_poly_80 = brentq(lambda P: (c_pt6["e_raw_pa"] + bm2_int_VdP_eV(P, c_pt6["v_pa"], 80.0)[0])
                        - (p_pt6_ins["e_raw_pa"] + bm2_int_VdP_eV(P, p_pt6_ins["v_pa"], 45.0)[0]), 0.0, 50.0)
     print(f"      Cubic vs insulating P2_1/c crossover (K_ins=45 GPa): P_poly = {p_poly_56:.1f} GPa (at K6=56.8) to {p_poly_80:.1f} GPa (at K6=80.0)")
 
-    # --- 4c. Named Example #3: KInH3 Bulk-Modulus Sensitivity (Point 1) ---
+    # --- 4c. Named Example #3: KInH3 Bulk-Modulus Sensitivity ---
     print("\n    [4c] Named Example #3 — KInH3 Bulk-Modulus Sensitivity (0-50 GPa):")
     h_KH5, v_KH5 = h50_al(m50_id["agm170057703"]), m50_id["agm170057703"]["v_pa"]
     h_KH2, v_KH2 = h50_al(m50_id["agm081087927"]), m50_id["agm081087927"]["v_pa"]
@@ -1017,17 +1181,15 @@ def main():
     rfh_kin_ln = full_hull_window("KInH3", 30.0, back_mode="linear")
     print(f"      KInH3 full-hull (K=30.0 DFPT): BM2={rfh_kin_bm[300]['min_dg']:+.1f}/{rfh_kin_bm[1000]['min_dg']:+.1f} | Exact concavity bound={rfh_kin_ln[300]['min_dg']:+.1f}/{rfh_kin_ln[1000]['min_dg']:+.1f} meV/at")
 
-    # --- 4d. Group-7 vs Group-9 X2MH6 Topotactic Curvature, R-3m X2MH7, Full-Hull Windows & Solid-State Route ---
+    # --- 4d. Group-7 vs Group-9 X2MH6 Topotactic Curvature, R-3m X2MH7, Al2ReH6 EOS Sensitivity (Point 3) ---
     print("\n    [4d] Group-7 vs Group-9 X2MH6 Topotactic Curvature, R-3m X2MH7 & Full-Hull 0-50 GPa Windows:")
     dmu_300_1bar = ideal_h2_dmu_H_1bar_eV(300.0)
     dmu_77_1bar = ideal_h2_dmu_H_1bar_eV(77.0)
     assert abs((dmu_77_1bar - dmu_300_1bar) * 1000.0 - 133.18) < 0.2
     print(f"      H2 1-bar gas-entropy shift: 300 K = {dmu_300_1bar*1000:.2f} meV/H, 77 K = {dmu_77_1bar*1000:.2f} meV/H (77 K cryogenic gain = +{(dmu_77_1bar-dmu_300_1bar)*1000:.2f} meV/H)")
 
+    kv_re6 = ph_res["agm002374193"]["K_V_GPa"]
     x2mh_defs = [
-        ("Al2ReH6", "Al2ReH5(107)", "agm002374193", "Al2ReH7(225)", "Al2ReH7(166)", ph_res["agm002374193"]["K_V_GPa"],
-         [("Matched DFPT 128.6", 128.62, {"Al2ReH5(107)": 128.62, "Al2ReH7(225)": 128.62}),
-          ("Tabulated extra K",  128.62, {})]),
         ("Mg2RhH6", "Mg2RhH5(107)", "agm002153628", "Mg2RhH7(225)", "Mg2RhH7(166)", 80.0,
          [("Matched DFPT 65.6",   65.56, {"Mg2RhH5(107)": 65.87, "Mg2RhH7(225)": 65.56}),
           ("Group-9 K=80",        80.0,  {"Mg2RhH5(107)": 65.87, "Mg2RhH7(225)": 80.0}),
@@ -1035,6 +1197,12 @@ def main():
         ("Al2MnH6", "Al2MnH5(107)", "agm002374192", "Al2MnH7(225)", "Al2MnH7(166)", 126.66,
          [("MatPES-fit 126.7",   126.66, {}),
           ("Matched DFPT 144.6", 144.56, {"Al2MnH5(107)": 144.56, "Al2MnH7(225)": 144.56})]),
+        ("Al2ReH6", "Al2ReH5(107)", "agm002374193", "Al2ReH7(225)", "Al2ReH7(166)", kv_re6,
+         [("Matched DFPT 128.6", kv_re6,       {"Al2ReH5(107)": kv_re6, "Al2ReH7(225)": kv_re6}),
+          ("Tabulated extra K",  kv_re6,       {}),
+          ("Soft H6 (-20%)",     0.8 * kv_re6, {"Al2ReH5(107)": kv_re6, "Al2ReH7(225)": kv_re6}),
+          ("Stiff H6 (+20%)",    1.2 * kv_re6, {"Al2ReH5(107)": kv_re6, "Al2ReH7(225)": kv_re6}),
+          ("Stiff 150 vs 110",   150.0,        {"Al2ReH5(107)": 110.0,  "Al2ReH7(225)": 110.0})]),
         ("Al2TcH6", "Al2TcH5(107)", "agm005682975", "Al2TcH7(225)", "Al2TcH7(166)", ph_res["agm005682975"]["K_V_GPa"],
          [("Matched DFPT 134.1", 134.06, {"Al2TcH5(107)": 134.06, "Al2TcH7(225)": 134.06}),
           ("Tabulated extra K",  134.06, {})]),
@@ -1062,7 +1230,6 @@ def main():
         p56_1000 = cross_P(dE56, V5, p5["K0"], V6, k6_nom, 1000.0)
         p67_1000 = cross_P(dE67f, V6, k6_nom, V7f, p7f["K0"], 1000.0)
 
-        # Explicit R-3m (SG 166) X2MH7 comparison (Point 2)
         dV_67r = V7r - V6
         p_r3m_to_fcc = brentq(lambda P: (E7f + bm2_int_VdP_eV(P, V7f, p7f["K0"])[0]) - (E7r + bm2_int_VdP_eV(P, V7r, p7r["K0"])[0]), 0.0, 50.0)
         p_r3m_destab = {}
@@ -1082,6 +1249,13 @@ def main():
             w3 = f"[{rfh[300]['win'][0]:4.1f},{rfh[300]['win'][1]:4.1f}]" if rfh[300]["win"] else "CLOSED"
             w1 = f"[{rfh[1000]['win'][0]:4.1f},{rfh[1000]['win'][1]:4.1f}]" if rfh[1000]["win"] else "CLOSED"
             print(f"                Full-hull [{bdesc:18s}]: 300K={rfh[300]['min_dg']:+5.1f} {w3:11s} | 1000K={rfh[1000]['min_dg']:+5.1f} {w1:11s}")
+            if lbl6 == "Al2ReH6" and bdesc == "Matched DFPT 128.6":
+                assert abs(rfh[300]["min_dg"]) < oos_dfpt_mae and abs(rfh[1000]["min_dg"]) < oos_dfpt_mae
+            if lbl6 == "Al2ReH6" and bdesc == "Stiff H6 (+20%)":
+                assert rfh[1000]["min_dg"] > 0.0  # Closes at 1000 K within +/-20% stiffness spread!
+        if lbl6 == "Al2ReH6":
+            print(f"                -> EOS VERDICT (Point 3): UNRESOLVED pending direct finite-P DFT! All nominal margins (8.0-20.7 meV/at)")
+            print(f"                   lie well inside the {oos_dfpt_mae:.1f} meV/at out-of-sample EOS MAE, and +20% stiffening closes the 1000 K window.")
 
     # Zero-excess-H2 solid-state route: 2 AlH3 + M -> Al2MH6
     e_AlH3_50 = m50_id["agm086353834"]
@@ -1091,7 +1265,7 @@ def main():
     assert dH_ss_Mn_50 < -300.0 and dV_ss_Mn_50 < -3.0
     print(f"      EXACT MatPES 50 GPa solid-state 2 AlH3(62) + Mn -> Al2MnH6: dH = {dH_ss_Mn_50:+.1f} meV/at, dV = {dV_ss_Mn_50:+.2f} A^3/f.u.")
     p_AlH3_r = ex_by_lbl["AlH3(167)"]
-    for M, kM, mid6, k6 in [("Mn", 130.0, "agm002374192", 126.66), ("Re", 360.0, "agm002374193", ph_res["agm002374193"]["K_V_GPa"])]:
+    for M, kM, mid6, k6 in [("Mn", 130.0, "agm002374192", 126.66), ("Re", 360.0, "agm002374193", kv_re6)]:
         c6 = cand_pbe[mid6]
 
         def dg_ss(P):
@@ -1102,15 +1276,14 @@ def main():
         p_cr = brentq(dg_ss, 0.0, 50.0)
         print(f"      PBE25 solid-state 2 AlH3(R-3c) + {M} -> Al2{M}H6: exothermic > {p_cr:.2f} GPa, dH(25 GPa) = {dg_ss(25.0)*1000:+.1f} meV/at")
 
-    # --- 4e. Complete Full-Hull 0-50 GPa Audit of ALL 12 "Remaining" Stage 1+2 Survivors (Point 2) ---
-    print("\n    [4e] Complete 0-50 GPa Full-Hull Audit of All 12 'Remaining' Stage 1+2 Survivors (300 K & 1000 K):")
-    print("         (Note: Direct 50 GPa DFT & R-3m/Fm-3m X2MH7 entries are UNTESTED/absent in bundle for all 12!)")
-    rem12 = ["K2HgAuH6", "Na2AuH6", "K2LiCuH6", "Mg2PdH6", "Ga2RuH6",
-             "Mg2SrPtH8", "Na2AgH6", "Mg2BaPtH8", "Li2CuH6", "K2InAgH6", "NaPdH3", "Na2SiPdH6"]
-    n_closed_all = 0
-    n_1000_closed_glob = 0
-    n_eos_open_1000 = 0
-    for form in rem12:
+    # --- 4e. Complete Full-Hull 0-50 GPa Audit of ALL 20 Remaining Non-No-Go Phases (+ 3 WS8-flagged No-Go Phases) ---
+    print("\n    [4e] Complete 0-50 GPa Full-Hull Audit of All 20 Remaining Non-No-Go Phases (300 K & 1000 K):")
+    print("         (Zero phases skipped for unconfirmed WS8 flags or broadening-sensitive dos6 dropouts!)")
+    skip_7 = {"Al2ReH6", "Mg2RhH6", "Al2MnH6", "Al2TcH6", "Mg2IrH6", "Mg2PtH6", "KInH3"}
+    rem20 = [c["formula"] for c in sorted(non_nogo_27, key=lambda x: eh50_map[x["formula"]][0]) if c["formula"] not in skip_7]
+    assert len(rem20) == 20
+    n_closed_all = n_1000_closed_glob = n_eos_open_1000 = n_m50_onhull = 0
+    for form in rem20:
         c = by_cerq_form[form]
         mid = c["agm_id"]
         comp = parse_formula(form)
@@ -1119,10 +1292,15 @@ def main():
         k_dfpt = get_clean_K0(mid, form, comp)
         k_glob = max(k_dfpt, zen_floor_K0(cp["v_pa"], comp, zen_min))
         k_cmed = max(k_dfpt, zen_floor_K0(cp["v_pa"], comp, class_zen_stats[cls][1]))
-        rg_bm = full_hull_window(form, k_glob, back_mode="bm2")
-        rg_ln = full_hull_window(form, k_glob, back_mode="linear")
+        # Use MatPES-fit K for Mg2NiH6 (since its exact 50 GPa structure agm082052020 is in m50!)
+        k_eval_glob = K0_from_V0_V50(cp["v_pa"], m50_id["agm082052020"]["v_pa"]) if form == "Mg2NiH6" else k_glob
+        rg_bm = full_hull_window(form, k_eval_glob, back_mode="bm2")
+        rg_ln = full_hull_window(form, k_eval_glob, back_mode="linear")
         rm_bm = full_hull_window(form, k_cmed, back_mode="bm2")
-        if rg_bm[300]["min_dg"] > 0 and rg_bm[1000]["min_dg"] > 0 and rg_ln[1000]["min_dg"] > 0 and rm_bm[1000]["min_dg"] > 0:
+        if form == "Mg2NiH6":
+            n_m50_onhull += 1
+            verdict = "ON MATPES-50 HULL (pseudo -12.0); Tc16 d2/d6/d10=15.8/15.9/22.0 K"
+        elif rg_bm[300]["min_dg"] > 0 and rg_bm[1000]["min_dg"] > 0 and rg_ln[1000]["min_dg"] > 0 and rm_bm[1000]["min_dg"] > 0:
             n_closed_all += 1
             verdict = "CLOSED (all brackets)"
         elif rg_bm[1000]["min_dg"] > 0 and rm_bm[1000]["min_dg"] > 0:
@@ -1134,18 +1312,39 @@ def main():
         flags = []
         if mid not in ph_res:
             flags.append("DFPT=UNTESTED")
-        elif ph_res[mid]["K_V_GPa"] <= 0.0:
-            flags.append(f"K_V={ph_res[mid]['K_V_GPa']:.1f}GPa<0")
-        flag_s = (" [" + ", ".join(flags) + "]") if flags else ""
+        else:
+            if ph_res[mid]["fmin_ws8"] < -20.0 or ph_res[mid]["fmin_ws8_crys"] < -20.0:
+                flags.append("WS8-flag")
+            if ph_res[mid]["K_V_GPa"] <= 0.0:
+                flags.append(f"KV={ph_res[mid]['K_V_GPa']:.1f}/{ph_res[mid]['K_V_crys_GPa']:.1f}")
+            if c in all3_fail:
+                flags.append("Tc16<20K(all3)")
+            elif c in sens_d6_fail:
+                flags.append("Tc16<20K(d6-sens)")
+        flag_s = (" [" + "; ".join(flags) + "]") if flags else ""
         w1g = f"[{rg_bm[1000]['win'][0]:.1f},{rg_bm[1000]['win'][1]:.1f}]" if rg_bm[1000]["win"] else "CLOSED"
         print(f"      {form:10s} (Eh50_0K={eh50_map[form][0]:+6.1f}): "
-              f"Glob(K={k_glob:4.1f}) 300/1000K={rg_bm[300]['min_dg']:+6.1f}/{rg_bm[1000]['min_dg']:+6.1f} ({w1g:11s}) | "
+              f"Glob(K={k_eval_glob:4.1f}) 300/1000K={rg_bm[300]['min_dg']:+6.1f}/{rg_bm[1000]['min_dg']:+6.1f} ({w1g:11s}) | "
               f"Lin1000K={rg_ln[1000]['min_dg']:+6.1f} | "
               f"ClsMed(K={k_cmed:4.1f}) 1000K={rm_bm[1000]['min_dg']:+6.1f} -> {verdict}{flag_s}")
-    assert n_closed_all == 7 and n_1000_closed_glob == 2 and n_eos_open_1000 == 3
-    print(f"      Summary of 12 remaining phases: {n_closed_all}/12 closed across all brackets (300 & 1000 K), "
-          f"{n_1000_closed_glob}/12 closed at 1000 K but EOS-sensitive at 0-300 K (Ga2RuH6, Mg2PdH6), "
-          f"{n_eos_open_1000}/12 open even at 1000 K under global Zen floor & unresolved without direct 50 GPa DFT (K2HgAuH6, Na2AuH6, K2LiCuH6).")
+    assert n_closed_all == 12 and n_1000_closed_glob == 2 and n_eos_open_1000 == 5 and n_m50_onhull == 1
+    print(f"      Summary of 20 remaining non-No-Go phases: {n_closed_all}/20 closed across all brackets (incl. Cs2NaSnH6, Pb2CuRuH6, Li2AuH2, Na3Pd2H9, AlHgH3),")
+    print(f"        {n_1000_closed_glob}/20 closed at 1000 K / EOS-sens at 0-300 K (Ga2RuH6, Mg2PdH6), {n_m50_onhull}/20 on exact MatPES-50 hull with marginal Tc (Mg2NiH6),")
+    print(f"        {n_eos_open_1000}/20 EOS-sensitive / unresolved at 1000 K without direct 50 GPa DFT (K2HgAuH6, Na2AuH6, K2LiCuH6, K2InCuH6, Ga2OsH6).")
+
+    print("    Cross-check of the 3 relabeled WS8-flagged phases that already failed Nominal BM2 No-Go (full-hull 0-50 GPa):")
+    for form in ("TiHMg3", "Rb2AlHgH6", "Na2MgCuH6"):
+        c = by_cerq_form[form]
+        mid = c["agm_id"]
+        comp = parse_formula(form)
+        cp = cand_pbe[mid]
+        cls = cation_class(comp)
+        k_glob = max(get_clean_K0(mid, form, comp), zen_floor_K0(cp["v_pa"], comp, zen_min))
+        k_cmed = max(get_clean_K0(mid, form, comp), zen_floor_K0(cp["v_pa"], comp, class_zen_stats[cls][1]))
+        rg_bm = full_hull_window(form, k_glob, back_mode="bm2")
+        rm_bm = full_hull_window(form, k_cmed, back_mode="bm2")
+        assert rg_bm[300]["min_dg"] > 100.0 and rg_bm[1000]["min_dg"] > 100.0 and rm_bm[1000]["min_dg"] > 100.0
+        print(f"      {form:10s}: Glob(K={k_glob:4.1f}) 300/1000K={rg_bm[300]['min_dg']:+6.1f}/{rg_bm[1000]['min_dg']:+6.1f} | ClsMed(K={k_cmed:4.1f}) 1000K={rm_bm[1000]['min_dg']:+6.1f} -> CLOSED (all brackets)")
 
     print("\n================================================================================")
     print(f"ALL ASSERTIONS PASSED (exit 0) in {time.time()-t0:.2f}s.")

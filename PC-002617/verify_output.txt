@@ -75,7 +75,7 @@ SECTION 3: CONDITIONAL CHOQUET / KIRCHHOFF BOUNDS FOR LOCAL BULK kappa_xx(T)
 ========================================================================================
 Conditional Choquet bound [K_ols(12)-K_ols(18)] <= 0.125958 * dK_max (attained at T*=25.723 mK)
 Conditional Choquet bound [K_0(12)  -K_0(18)]   <= 0.197946 * dK_max (attained at T*=18.000 mK)
-Single step at T*=18 mK to reach dK=0.20: OLS needs g=4.15 k0 (ic=+747.1 mK^2); Orig needs g=1.01 k0 (ic=+181.9 mK^2)
+Single step at T*=18 mK to reach dK=0.20: OLS needs g=4.15 k0 (offset=+747.1 mK^2, OLS ic=+561.9 mK^2); Orig needs g=1.01 k0 (offset=+181.9 mK^2, OLS ic=+136.8 mK^2)
 
 Dependence of inf chi^2_6 over monotone non-increasing g in [0, dK_max] on assumed cap dK_max:
 dK_max |  OLS c6 sum(w)      12mK init/hi/ic/res | Orig c6 sum(w)     12mK init/hi/ic/res0
@@ -147,5 +147,5 @@ SECTION 7: EMPIRICAL T_0-PARAMETRIZED (T_m-INSENSITIVE) FITS & CROSS-DEVICE CHEC
 Dutta (2022b) cross-device check (L=160 um, l^Q(10mK)<=7 um): excess Delta K <= 5.92e-11 k0 (flat at 0.50)
 
 ========================================================================================
-ALL VERIFICATIONS PASSED SUCCESSFULLY in 120.1 s.
+ALL VERIFICATIONS PASSED SUCCESSFULLY in 103.7 s.
 ========================================================================================

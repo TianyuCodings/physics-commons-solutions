@@ -1,12 +1,12 @@
-[Module 1] Universal Half-Line SNEC Obstruction, Plateau Bound, and Saturation
-  PASS: identity err=1.16e-09, ODE err=3.52e-12, D=4 Q1=1 kmax=0.22474487, plateau 1.6796e-03 < 6.2000e-01
-[Module 2] Higher-Order Sobolev Null QEIs (m >= 2) and Fliss-Rolph alpha-GEECs
-  PASS: m=2,3,4 decay verified; D=4 alpha-GEEC midpoint kmax=0.22222222 = 2/9 (vs SNEC Q1=1: 0.22474487)
-[Module 3] Warped Misner Spacetime M_kappa: Geometry, Conformal Flatness, and Anomaly Vanishing
-  PASS: R_UU verified, Weyl=0, R=0, K=0, Ric^2=0, E_4=0, H^(1)=H^(2)=H^(3)=0, compact imprisonment confirmed
-[Module 4] Closed-Form 4D Conformal-Scalar <T_{mu nu}>_ren and Off-Axis Phase Transitions
-  PASS: point-splitting match <1e-8, |nabla^mu T|=8.61e-13, h_crit=5.721529, h_*=5.143559, Mellin-Beta T_VV & T_UV confirmed <5e-4
-[Module 5] Unified Classical, Roman-Ring, and Quantum-Flux Instability Thresholds (D = 4)
-  PASS: Q1_crit(kap=1,2,4) = (6, 16, 48); for Q1=1: h/alpha >= 4.449490, rho_exp >= 1.775255, flu_exp >= 0.775255, T_VV_exp >= 1.887628
+[Module 1] Conditional Half-Line SNEC Obstruction, Sub-Curvature Limitation, and Plateau/Lifetime Bounds
+  PASS: identity err=1.16e-09, ODE err=3.52e-12, D=4 Q1=1 kmax=0.22474487, sub-curv SNEC satisfied up to kap=50, plateau 1.6796e-03 < 6.2000e-01
+[Module 2] Conditional Sobolev Null QEIs (m >= 2) and Surviving Fliss-Rolph Extended GEECs
+  PASS: m=2,3,4 O(1/W) decay verified; Sec. 3.7 exclusions confirmed; D=4 surviving ext-GEEC kmax < (16*sqrt(6)-38)/23 = 0.05181895 (4.337x tighter than SNEC)
+[Module 3] Prescribed Warped Misner Testbed M_kappa: Geometry, Anomaly Vanishing, Homothety, and CTCs
+  PASS: R_UU verified, Weyl=R=K=Ric^2=E_4=H^(1,2,3)=0, homothety Phi_lam^* g = lam^2 g, CTCs & compact imprisonment confirmed
+[Module 4] Test-Field <T_{mu nu}>_ren on Fixed M_kappa, Off-Axis Phase Transitions, & Short-Segment SNEC Violation
+  PASS: point-splitting <1e-8, |nabla^mu T|=8.61e-13, h_crit=5.721532, h_*=5.143559, Mellin-Beta <5e-4; short-seg SNEC viol (h=1): eps_viol=2.4783e-03 G_N/Q1 (90% achronal: 1.4439e-01, 0.1568*eps_Pl*N/Q1)
+[Module 5] Conditional Classical, Roman-Ring, and Prescribed-Background Test-Field Thresholds (D = 4)
+  PASS: Q1_crit(kap=1,2,4)=(6,16,48); Q1=1: h/alpha>=4.449490, rho>=1.775255, flu>=0.775255, T_VV>=1.887628; ext-GEEC: h/alpha>19.297959, rho>1.948181, T_VV>1.974091
 
-ALL 5 VERIFICATION MODULES PASSED.
+ALL 5 VERIFICATION MODULES PASSED in 0.44 s.

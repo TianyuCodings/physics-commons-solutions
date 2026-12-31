@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """
-Verification script for PC-005918 (PC-5918, revision of Issue #11956):
-Anisotropic Joule-cone analysis and two-regime closure of the
+Verification script for PC-005918 (PC-5918, revision round 2 of Issue #11956):
+Anisotropic Joule-cone analysis and two-regime spectral closure of the
 low-magnetic-Prandtl-number fluctuation dynamo.
 
 Uses ONLY Python 3 standard library + NumPy + SciPy (no numba, no network,
 no file I/O). Single-threaded BLAS/OMP guards are set prior to importing
 NumPy/SciPy. Deterministic across repeated runs; exits 0 iff all theorems,
-conservation laws, isotropic EDQNM diagnostics, 2D (k, mu) closure sensitivity
-and matched-c_theta ablation checks, and well-resolved 48^3 QSMHD DNS checks
-pass.
+conservation laws, isotropic EDQNM diagnostics, 2D (k, mu) closure ablation,
+sensitivity, and Brandenburg (2014) absolute/normalized comparison diagnostics,
+and well-resolved 48^3 3D QSMHD pseudospectral simulation checks pass.
 """
 
 import os
@@ -170,7 +170,7 @@ def verify_theorems():
     print("[PASS] Thm 2(b) Exact Regime I / II continuity at Lambda_J(sigma_J)=1 verified to <1e-12")
 
     # --- Theorem 3: Exact saturation stretching identity on published high-res 3D DNS ---
-    # Brandenburg (2014) Table 1 Runs Y5-Y7 (512^3, k_max=256):
+    # Brandenburg (2014, ApJ 791, 12; arXiv:1404.6964) Table 1 Runs Y5-Y7 (512^3, k_max=256):
     # Re_eps = 2*E_K^2 / (nu*eps_T) = (a / (2*C_eps)) * Re, a = 9*pi*sqrt(3)/4
     a_b14 = 9.0 * np.pi * np.sqrt(3.0) / 4.0
     b14_runs = [
@@ -183,13 +183,12 @@ def verify_theorems():
         chi_b = (brms / urms)**2
         Re_eps = (a_b14 / (2.0 * Ceps)) * Re_b
         alpha_sat = (fM_b / (chi_b * np.sqrt(fK_b))) / np.sqrt(Re_eps)
-        # Verify equivalent Pm, Rm_eps form to machine precision
         Rm_eps = Pm_b * Re_eps
         alpha_sat_alt = (fM_b / (chi_b * np.sqrt(fK_b))) * np.sqrt(Pm_b / Rm_eps)
         assert abs(alpha_sat - alpha_sat_alt) / alpha_sat < 1e-14
         print(f"       {name} | Pm={Pm_b:4.2f} chi={chi_b:.3f} Re_eps={Re_eps:7.1f} -> alpha_str^sat={alpha_sat:.4f}")
 
-    # --- Theorem 4(2) (REVISED): Sub-resistive increment scaling for steep spectra (s > 3) ---
+    # --- Theorem 4(2): Sub-resistive increment scaling for steep spectra (s > 3) ---
     # (a) Exact Fourier kernels K1(x) = 1 - sin(x)/x ~ x^2/6 (nonlocal for s > 3)
     #     vs K2(x) = 6 - 8*sin(x)/x + 2*sin(2x)/(2x) ~ x^4/5 (local for 3 < s < 5)
     x_small = 1e-2
@@ -203,7 +202,7 @@ def verify_theorems():
     k_q = np.geomspace(1e-2, 1e6, 20000)
     dk_q = np.gradient(k_q)
     r_q = np.geomspace(1e-4, 1e-2, 12)
-    print("[PASS] Thm 4(2) (Revised) Parseval S2 scaling for steep sub-resistive E_M(k) ~ k^(-s) (3 < s < 5):")
+    print("[PASS] Thm 4(2) Parseval S2 scaling for steep sub-resistive E_M(k) ~ k^(-s) (3 < s < 5):")
     for s_val in [3.5, 11.0 / 3.0, 4.0]:
         E_q = (k_q**2) / ((1.0 + k_q**2)**(0.5 * (s_val + 2.0)))
         S2_1 = []
@@ -280,7 +279,7 @@ def verify_theorems():
     zb2 = {p: float(np.polyfit(np.log(rs), np.log(Sb2_acc[p]), 1)[0]) for p in ps}
     zj = {p: float(np.polyfit(np.log(rs), np.log(Sj_acc[p]), 1)[0]) for p in ps}
 
-    print(f"[PASS] Thm 4(2) (Revised) Synthetic intermittent Golitsyn ensemble "
+    print(f"[PASS] Thm 4(2) Synthetic intermittent Golitsyn ensemble "
           f"(E_u~k^{sl_Eu:.2f}, E_b~k^{sl_Eb:.2f}):")
     for p in ps:
         print(f"       p={p}: zeta_u={zu[p]:.3f} | 1st-ord b={zb1[p]:.3f} (IR smooth p={p}) | "
@@ -292,11 +291,10 @@ def verify_theorems():
     print(f"       Flatness slopes (d ln F_4,6 / d ln r): "
           f"u=({f4_u:+.3f}, {f6_u:+.3f}) | 1st-ord b=({f4_b1:+.3f}, {f6_b1:+.3f}) | "
           f"2nd-ord b=({f4_b2:+.3f}, {f6_b2:+.3f}) | grad db=({f4_j:+.3f}, {f6_j:+.3f})")
-    # Assertions verifying smooth 1st-order scaling AND unchanged intermittency in 2nd-order / gradient increments
     assert abs(zb1[2] - 2.0) < 0.05 and abs(zb1[6] - 6.0) < 0.15
     assert abs(zb2[2] - (2.0 + zu[2])) < 0.08 and abs(zj[2] - zu[2]) < 0.03
     assert f4_u < -0.04 and f6_u < -0.10
-    assert abs(f4_b1) < 0.3 * abs(f4_u)  # 1st-order flatness nearly flat (smooth IR dominance)
+    assert abs(f4_b1) < 0.3 * abs(f4_u)
     assert abs(f4_b2 - f4_u) / abs(f4_u) < 0.25 and abs(f4_j - f4_u) / abs(f4_u) < 0.10
     return sl_rows
 
@@ -750,11 +748,10 @@ def verify_aniso_2d():
               f"[1e-4..1e-2]: f_K~Pm^{a_fK_low:.3f}, eK/eM~Pm^{a_r_low:.3f} | "
               f"smu_MHD={smu_mhd:5.2f} sE={sE:5.2f} sM={sM:5.2f} sigJ={sigJ_eff:.2f}")
 
-    # Confirm expected sensitivity ordering: larger c_theta steepens exponent, larger c_perp flattens exponent
     assert sens_out[(0.175, 2.0)]['a_fK_mid'] < sens_out[(0.350, 2.0)]['a_fK_mid'] < sens_out[(0.700, 2.0)]['a_fK_mid']
     assert sens_out[(0.350, 4.0)]['a_fK_mid'] < sens_out[(0.350, 2.0)]['a_fK_mid'] < sens_out[(0.350, 1.0)]['a_fK_mid']
 
-    # (3c) Baseline (c_theta=0.35, c_perp=2.0) Rm sweep at Pm=1e-3 and detailed Pm table at eta=1e-5
+    # (3c) Baseline (c_theta=0.35, c_perp=2.0) Rm sweep at Pm=1e-3 (Regime I -> II)
     print("\n  (3c) Baseline (c_theta=0.35, c_perp=2.0) Rm sweep at Pm=1e-3 (Regime I -> II):")
     Pm = 1e-3
     rm_sweep = []
@@ -773,6 +770,7 @@ def verify_aniso_2d():
               f"f_K={r['f_K']:.5f} eK/eM={r['eps_ratio']:.5f} | smu_MHD={smu_mhd:5.2f} | "
               f"sE={sE:5.2f} sM={sM:5.2f} smu_sub={smu_sub:+5.2f}")
 
+    # (3d) Baseline detailed Pm sweep at eta=1e-5
     print("\n  (3d) Baseline (c_theta=0.35, c_perp=2.0) detailed Pm sweep at eta=1e-5 (Rm~8.5e4):")
     r_pm1 = run_gs_aniso_2d(1.0 * eta_hi, eta_hi, N_mu=24, enable_gs_perp=True, c_theta=0.35, c_perp=2.0)
     assert r_pm1['res_err'] < 2e-6 and r_pm1['cons_err'] < 1e-14
@@ -793,31 +791,72 @@ def verify_aniso_2d():
               f"smu_MHD={smu_mhd:5.2f} sE={sE:5.2f} sM={sM:5.2f} smu_sub={smu_sub:+5.2f} Tu<=0:{bool(np.all(r['Tu_k']<=0))}")
         assert np.all(r['Tu_k'] <= 0.0)
 
-    # (3e) Calibration benchmark vs Brandenburg (2014) Table 1 Runs Y5-Y7 (Rm ~ 1280)
-    print("\n  (3e) Calibration check of baseline (c_theta=0.35, c_perp=2.0) vs Brandenburg (2014) Y5-Y7 (Rm~1280):")
+    # (3e) Absolute AND normalized comparison vs Brandenburg (2014, ApJ 791, 12; arXiv:1404.6964) Table 1 Runs Y5-Y7
+    # Explicitly shows the ~3x absolute offset in eK/eM and ~1.8x offset in E_M/E_K (NOT a calibrated DNS fit)
+    print("\n  (3e) Absolute & normalized comparison vs Brandenburg (2014, Table 1 Y5-Y7, Rm~1280; NOT calibrated):")
     eta_b14 = 6.5e-4
-    r_y5 = run_gs_aniso_2d(1.0 * eta_b14, eta_b14, N_mu=24, enable_gs_perp=True, c_theta=0.35, c_perp=2.0)
-    r_y6 = run_gs_aniso_2d(0.5 * eta_b14, eta_b14, N_mu=24, enable_gs_perp=True, c_theta=0.35, c_perp=2.0)
-    r_y7 = run_gs_aniso_2d(0.2 * eta_b14, eta_b14, N_mu=24, enable_gs_perp=True, c_theta=0.35, c_perp=2.0)
-    r_y5_i = run_gs_aniso_2d(1.0 * eta_b14, eta_b14, N_mu=1, enable_gs_perp=False, c_theta=0.35)
-    r_y6_i = run_gs_aniso_2d(0.5 * eta_b14, eta_b14, N_mu=1, enable_gs_perp=False, c_theta=0.35)
-    r_y7_i = run_gs_aniso_2d(0.2 * eta_b14, eta_b14, N_mu=1, enable_gs_perp=False, c_theta=0.35)
-    dns_r6 = (0.21 / 0.79) / (0.28 / 0.72)
-    dns_r7 = (0.12 / 0.88) / (0.28 / 0.72)
+    r_y5 = run_gs_aniso_2d(1.0 * eta_b14, eta_b14, N_mu=24, enable_gs_perp=True, c_theta=0.35, c_perp=2.0, c_dyn=0.35)
+    r_y6 = run_gs_aniso_2d(0.5 * eta_b14, eta_b14, N_mu=24, enable_gs_perp=True, c_theta=0.35, c_perp=2.0, c_dyn=0.35)
+    r_y7 = run_gs_aniso_2d(0.2 * eta_b14, eta_b14, N_mu=24, enable_gs_perp=True, c_theta=0.35, c_perp=2.0, c_dyn=0.35)
+    r_y5_i = run_gs_aniso_2d(1.0 * eta_b14, eta_b14, N_mu=1, enable_gs_perp=False, c_theta=0.35, c_dyn=0.35)
+    r_y6_i = run_gs_aniso_2d(0.5 * eta_b14, eta_b14, N_mu=1, enable_gs_perp=False, c_theta=0.35, c_dyn=0.35)
+    r_y7_i = run_gs_aniso_2d(0.2 * eta_b14, eta_b14, N_mu=1, enable_gs_perp=False, c_theta=0.35, c_dyn=0.35)
+    for r in (r_y5, r_y6, r_y7, r_y5_i, r_y6_i, r_y7_i):
+        assert r['res_err'] < 2e-6 and r['cons_err'] < 1e-14
+
+    b14_cmp = [
+        ("Y5 (resolved)    ", 1.0, 0.28, 0.72, 0.097, 0.062, r_y5, r_y5_i),
+        ("Y6 (resolved)    ", 0.5, 0.21, 0.79, 0.095, 0.063, r_y6, r_y6_i),
+        ("Y7 (k_nu=356>256)", 0.2, 0.12, 0.88, 0.096, 0.059, r_y7, r_y7_i),
+    ]
+    dns_e5 = 0.28 / 0.72
+    print("    Run / Pm         | Abs eK/eM: GS    ISO   B14   (GS/B14) | Abs chi=EM/EK: GS    B14  (GS/B14) | Norm (eK/eM)/(Pm=1): GS    ISO   B14")
+    for tag, Pm_b, fK_b, fM_b, urms_b, brms_b, r_g, r_i in b14_cmp:
+        dns_e = fK_b / fM_b
+        dns_chi = (brms_b / urms_b)**2
+        norm_g = r_g['eps_ratio'] / r_y5['eps_ratio']
+        norm_i = r_i['eps_ratio'] / r_y5_i['eps_ratio']
+        norm_b = dns_e / dns_e5
+        print(f"    {tag} Pm={Pm_b:3.1f} | {r_g['eps_ratio']:6.3f} {r_i['eps_ratio']:6.3f} {dns_e:6.3f} ({r_g['eps_ratio']/dns_e:4.2f}x) | "
+              f"{r_g['chi']:6.3f} {dns_chi:6.3f} ({r_g['chi']/dns_chi:4.2f}x) | "
+              f"{norm_g:6.3f} {norm_i:6.3f} {norm_b:6.3f}")
+
+    # Verify exact absolute offsets and normalized trend
+    dns_e6, dns_e7 = 0.21 / 0.79, 0.12 / 0.88
+    dns_chi5, dns_chi6, dns_chi7 = (0.062 / 0.097)**2, (0.063 / 0.095)**2, (0.059 / 0.096)**2
+    assert 2.8 < r_y5['eps_ratio'] / dns_e5 < 3.2
+    assert 2.7 < r_y6['eps_ratio'] / dns_e6 < 3.1
+    assert 3.1 < r_y7['eps_ratio'] / dns_e7 < 3.6
+    assert 0.20 < r_y5['chi'] < 0.25 and 0.37 < dns_chi7 < dns_chi5 < dns_chi6 < 0.45
     mod_r6 = r_y6['eps_ratio'] / r_y5['eps_ratio']
     mod_r7 = r_y7['eps_ratio'] / r_y5['eps_ratio']
+    dns_r6 = dns_e6 / dns_e5
     iso_r6 = r_y6_i['eps_ratio'] / r_y5_i['eps_ratio']
     iso_r7 = r_y7_i['eps_ratio'] / r_y5_i['eps_ratio']
-    print(f"    (eK/eM)/(eK/eM)_Pm=1 at Rm~1290:")
-    print(f"      Pm=0.5: DNS(B14 Y6, resolved)={dns_r6:.3f} | GS-ANISO(0.35,2.0)={mod_r6:.3f} | ISO={iso_r6:.3f}")
-    print(f"      Pm=0.2: DNS(B14 Y7, k_nu=356>256)={dns_r7:.3f} | GS-ANISO(0.35,2.0)={mod_r7:.3f} | ISO={iso_r7:.3f}")
+    assert mod_r6 > iso_r6 and mod_r7 > iso_r7
     assert abs(mod_r6 - dns_r6) / dns_r6 < 0.05
-    print("[PASS] Module 3: 2D closure matched-c_theta ablation, (c_theta, c_perp) sensitivity, and calibration verified.")
+
+    # Structural diagnostic explaining BOTH absolute gaps at Pm=1:
+    # Even sweeping c_dyn from 0.35 to 3.00 (raising chi from 0.223 to 0.652, past B14's 0.409),
+    # closure enforces M(k) < E(k) everywhere at Pm=1 -> eK/eM > 1 structurally (no negative residual energy).
+    print("    Structural Pm=1 diagnostic (varying c_dyn at eta=6.5e-4, c_theta=0.35, c_perp=2.0):")
+    print(f"      B14 Y5 DNS: int(k^2 M dk)/int(k^2 E dk) = (eM/eK)|_(Pm=1) = {0.72/0.28:.3f} (> 1, magnetic excess) | chi={dns_chi5:.3f}")
+    cdyn_chis = []
+    for cd in [0.35, 0.70, 1.50, 3.00]:
+        r_cd = r_y5 if cd == 0.35 else run_gs_aniso_2d(1.0 * eta_b14, eta_b14, N_mu=24, enable_gs_perp=True, c_theta=0.35, c_perp=2.0, c_dyn=cd)
+        assert r_cd['res_err'] < 2e-6 and r_cd['cons_err'] < 1e-14
+        mask_e = r_cd['Ek'] > 1e-12 * np.max(r_cd['Ek'])
+        max_me = float(np.max(r_cd['Mk'][mask_e] / r_cd['Ek'][mask_e]))
+        assert max_me < 1.0 and r_cd['eps_ratio'] > 1.0
+        cdyn_chis.append(r_cd['chi'])
+        print(f"      Closure c_dyn={cd:4.2f}: chi={r_cd['chi']:.4f} | eK/eM={r_cd['eps_ratio']:.4f} (>1) | f_K={r_cd['f_K']:.4f} | max_k(M/E)={max_me:.4f} (<1)")
+    assert cdyn_chis[0] < 0.25 and cdyn_chis[-1] > 0.60
+    print("[PASS] Module 3: 2D closure ablation, (c_theta, c_perp) sensitivity, and Brandenburg (2014) absolute/normalized discrepancy diagnostic verified.")
     return ablation, sens_out, rm_sweep
 
 
 # ==============================================================================
-# MODULE 4: DIRECT 3D WELL-RESOLVED SUB-RESISTIVE QSMHD DNS (48^3, k_max/k_nu>=1.8)
+# MODULE 4: WELL-RESOLVED 3D SUB-RESISTIVE QSMHD PSEUDOSPECTRAL SIMULATION
 # ==============================================================================
 def run_qsmhd_3d_ab2(N=48, nu=0.055, gamma_J=0.0, n_steps=320, dt=0.008,
                      kf_min=1.5, kf_max=2.5, P_inj=1.0, seed=101, forbid_kz0=False):
@@ -922,7 +961,6 @@ def run_qsmhd_3d_ab2(N=48, nu=0.055, gamma_J=0.0, n_steps=320, dt=0.008,
             Ekz0_l.append(float(np.sum(et[:, :, 0])))
             Epar_hi_l.append(float(np.sum(ez[hi_mask])))
             Etot_hi_l.append(float(np.sum(et[hi_mask])))
-            # Verify exact Theorem 3 prerequisite eps_K == 2*nu*S_rms^2 on final snapshot
             if step == n_steps - 10:
                 Sxx = scipy.fft.irfftn(1j * KX * u_hat[0], s=(N, N, N), workers=1)
                 Syy = scipy.fft.irfftn(1j * KY * u_hat[1], s=(N, N, N), workers=1)
@@ -947,7 +985,7 @@ def run_qsmhd_3d_ab2(N=48, nu=0.055, gamma_J=0.0, n_steps=320, dt=0.008,
 
 def verify_qsmhd_3d():
     print("\n" + "=" * 78)
-    print("MODULE 4: DIRECT 3D WELL-RESOLVED SUB-RESISTIVE QSMHD DNS (48^3, k_max/k_nu>=1.8)")
+    print("MODULE 4: WELL-RESOLVED 3D SUB-RESISTIVE QSMHD SIMULATION (48^3, k_max/k_nu>=1.8)")
     print("=" * 78)
     res_q = {}
     max_id_err = 0.0
@@ -967,9 +1005,8 @@ def verify_qsmhd_3d():
     assert res_q[(True, 20.0)]['Ekz0_frac'] == 0.0
     assert res_q[(True, 20.0)]['f_K'] < 0.30 * res_q[(False, 20.0)]['f_K']
     assert res_q[(True, 20.0)]['Epar_hi_frac'] > 0.50
-    print(f"  Exact Thm 3 prerequisite eps_K == 2*nu*S_rms^2 on 48^3 flow: max rel err = {max_id_err:.2e}")
-    print("[PASS] Module 4: Well-resolved 48^3 QSMHD DNS (k_max/k_nu >= 1.83) verified.")
-    print("       (Note: Previous under-resolved 36^3 3D dynamo runs were removed per Reviewer Request 3.)")
+    print(f"  Exact Thm 3 prerequisite eps_K == 2*nu*S_rms^2 on 48^3 QSMHD flow: max rel err = {max_id_err:.2e}")
+    print("[PASS] Module 4: Well-resolved 48^3 3D QSMHD pseudospectral simulation (k_max/k_nu >= 1.83) verified.")
     return res_q
 
 

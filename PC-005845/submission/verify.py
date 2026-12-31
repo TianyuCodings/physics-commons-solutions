@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """
-Verification suite for PC-005845 (revised submission for issue #11952):
+Verification suite for PC-005845 (revision round 2 for issue #11952):
 Existence of rotating charged multi-black-hole equilibria in four-dimensional electrovacuum.
 
 Uses Python standard library, numpy, and scipy only; no network access.
-Verifies all analytical identities, closed-form formulas, algebraic positivity proofs,
-and 3D/2D field equations underlying Theorems 1-5 in SOLUTION.md.
+Verifies all analytical identities, closed-form formulas for the linearized variational
+response matrices M (and M_4N), algebraic positivity proofs, Hypothesis (H_KN) consistency
+checks, and 3D/2D field equations underlying Theorems 1-5 in SOLUTION.md.
 """
 
 from fractions import Fraction
@@ -109,7 +110,7 @@ def verify_theorem_1():
               + 4 * (Ur * (H * Kr - K * Hr) + Uz * (H * Kz - K * Hz)))
     err_G = abs(lhs_G - rhs_G)
 
-    # 1b. Self-contained Step 1.1-1.4 identities on 100 generic 2-jets of Eq. (2.2):
+    # 1b. Self-contained Step 1.1-1.4 identities on 100 generic 2-jets of arXiv:2609.11140 Eq. (2.1):
     #     subharmonicity of ln(sigma_0), sigma_c, W; exact divergence identity; sharp eigenvalues
     rng = np.random.default_rng(2026)
     min_lap_h = min_lap_sc = min_lap_W = 1e99
@@ -202,7 +203,7 @@ def verify_theorem_1():
     print(f"    R^7 PDE for G=v/rho^4 residual  : {err_G:.3e}")
     print(f"    Theta_rho = 2 rho^3 c residual  : {err_c:.3e}")
     print(f"    Theta_z   = rho^4 d   residual  : {err_d:.3e}")
-    print(f"1b. Self-contained (A1a) -> C^{{1,gamma}} identities (100 random Eq. (2.2) 2-jets):")
+    print(f"1b. Self-contained (A1a) -> C^{{1,gamma}} identities (100 random Eq. (2.1) 2-jets):")
     print(f"    min Delta_3(ln sigma_0)={min_lap_h:.3e}, min Delta_3(sigma_1.2)={min_lap_sc:.3e}, min Delta_3(W)={min_lap_W:.3e}")
     print(f"    Exact divergence identity div(2e^4u v Th + e^2u(chi dchi + psi dpsi)) = f_U rel err: {max_div_err:.3e}")
     print(f"    Sharp spherical eigenvalue identities err: lambda_1^(chi)=2 ({abs(lhs_e2-rhs_e2):.3e}), lambda_1^(v)=4 ({abs(lhs_e4-rhs_e4):.3e})")
@@ -632,7 +633,7 @@ def verify_theorem_2():
     print(f"2a. 3D Green's identity Delta G_ij residual             : {err_Gij:.3e}")
     print(f"2b. Non-perturbative 3D Ernst-Einstein |R_ab - S_ab|    : {err_3DE:.3e}")
     print(f"2c. Topological flux ||oint G^(1)[h] n dS||             : {err_G1:.3e}")
-    print(f"2d. Non-extremal KN W2_tilde = -(a^2+sig^2)/(2Qr) err   : {err_ne:.3e}")
+    print(f"2d. Hypothesis (H_KN) check on isolated non-ext KN err  : {err_ne:.3e}")
     print(f"2e. Scalene 3D N=3 (Y=0, P_i=0) pointwise cancel err    : {err_cancel:.3e}")
     print(f"    Max |F_i(surface integral) - F_i(exact)| (i=1,2,3)  : {max_F_err:.3e}")
     print(f"    3D Virial sum(p_i . F_i): num={virial_num:.10f}, exact={virial_pred:.10f} (> 0)")
@@ -741,11 +742,11 @@ def verify_theorem_3():
 
 
 # ==============================================================================
-# TEST 4: Theorem 4 — Exact 3D N=2 8x8 Rotating+Dyonic Hessian, Algebraic Proofs,
-#                     and Full 3D Tilted-Spin Force + Transverse Torque Check
+# TEST 4: Theorem 4 — Exact 3D N=2 8x8 Rotating+Dyonic Response Matrix M_8,
+#                     Algebraic Proofs & Full 3D Tilted-Spin Torque Check
 # ==============================================================================
 def verify_theorem_4():
-    header("TEST 4 (Theorem 4): Exact 3D N=2 8x8 Hessian, Algebraic Proofs & Tilted-Spin Torque")
+    header("TEST 4 (Theorem 4): Exact 3D N=2 8x8 Response Matrix M_8, Algebraic Proofs & Torque")
 
     def p_add(p, q):
         r = dict(p)
@@ -859,21 +860,54 @@ def verify_theorem_4():
     assert max_inv_err < 1e-12 and max_schur_err < 1e-11
     assert min_eig_M3 > 0 and min_eig_dM3 > 0 and min_eig_iso > 0 and min_eig_adm > 0
 
-    # 4c. Cross-check vs Cabrera-Munguia (arXiv:2110.04879)
+    # 4c. Cross-check of M_par and Hypothesis (H_KN) vs Cabrera-Munguia (arXiv:2110.04879, Eqs. (13)-(16), (31)-(32))
     Q1, Q2, R = 1.0, 2.0, 3.0
     Q = Q1 + Q2
     M3, Minv, dMinv_neg = M3_and_Minv(Q1, Q2, R)
     dM3 = M3 @ dMinv_neg @ M3
-    H_par, dH_par = M3[:2, :2], dM3[:2, :2]
+    M_par, dM_par = M3[:2, :2], dM3[:2, :2]
 
     eps_cm = 1e-3
     j_vec = np.array([0.8, 0.5])
     J1_cm, J2_cm = eps_cm * j_vec[0], eps_cm * j_vec[1]
 
-    def cm_equations(u):
-        M1 = Q1 + eps_cm**2 * u[0]
-        M2 = Q2 + eps_cm**2 * u[1]
-        q = eps_cm * u[2]
+    def solve_cm(s1_val, s2_val, guess):
+        def cm_equations(u):
+            M1 = Q1 + eps_cm**2 * u[0]
+            M2 = Q2 + eps_cm**2 * u[1]
+            q = eps_cm * u[2]
+            M_tot = M1 + M2
+            Delta = M_tot**2 - Q**2 - q**2
+            P0 = (R + M_tot)**2 + q**2
+            C1 = P0**2 - 2 * M1 * (R + M_tot) * P0 + 2 * q**2 * Q1 * Q2
+            C2 = P0**2 - 2 * M2 * (R + M_tot) * P0 + 2 * q**2 * Q1 * Q2
+            H1p, H1m = M1 * P0 + Q1 * Q2 * (R + M_tot), M1 * P0 - Q1 * Q2 * (R + M_tot)
+            H2p, H2m = M2 * P0 + Q1 * Q2 * (R + M_tot), M2 * P0 - Q1 * Q2 * (R + M_tot)
+            P1 = H1m * C1 + (M1 - M2) * Q1**2 * P0**2
+            P2 = H2m * C2 - (M1 - M2) * Q2**2 * P0**2
+            P0_cal = M_tot * P1 - (R**2 - Delta) * H1p * H1m
+            A1 = P1 - (R**2 - Delta) * H1p * P0
+            A2 = P2 - (R**2 - Delta) * H2p * P0
+            H1 = M1 * P0 - Q1 * Q * (R + M_tot)
+            H2 = M2 * P0 - Q2 * Q * (R + M_tot)
+            B1 = Q1**2 * P0 * (R**2 - Delta) * C1 - 2 * H1 * P1
+            B2 = Q2**2 * P0 * (R**2 - Delta) * C2 - 2 * H2 * P2
+            G1 = (2 * (R + M_tot) * P1 + P0 * (R**2 - Delta) * C1)**2 - 4 * P0 * P1 * P2
+            G2 = (2 * (R + M_tot) * P2 + P0 * (R**2 - Delta) * C2)**2 - 4 * P0 * P1 * P2
+            F0 = ((M2 * Q1 - M1 * Q2) / (R + M_tot)) * (1.0 - q**2 / P0**2)
+            F1 = 1.0 - (Q1**2 * q**2 / P0**2) * (1.0 - A1**2 / P1**2) + Q**2 * q**2 / P0**2
+            F2 = 1.0 - (Q2**2 * q**2 / P0**2) * (1.0 - A2**2 / P2**2) + Q**2 * q**2 / P0**2
+            D1 = M1**2 - Q1**2 * F1 + 2 * Q1 * F0
+            D2 = M2**2 - Q2**2 * F2 - 2 * Q2 * F0
+            sig1_sq = D1 - J1_cm * (J1_cm * G1 - 2 * q * A1 * B1) / (P0**2 * P1**2)
+            sig2_sq = D2 - J2_cm * (J2_cm * G2 - 2 * q * A2 * B2) / (P0**2 * P2**2)
+            dyn = q * P0_cal - J1_cm * P2 - J2_cm * P1
+            return [sig1_sq / eps_cm**2 - s1_val**2, sig2_sq / eps_cm**2 - s2_val**2, dyn / (eps_cm * P0**3)]
+
+        sol = root(cm_equations, guess, tol=1e-11)
+        assert np.linalg.norm(cm_equations(sol.x)) < 1e-8
+        u1, u2, uq = sol.x
+        M1, M2, q = Q1 + eps_cm**2 * u1, Q2 + eps_cm**2 * u2, eps_cm * uq
         M_tot = M1 + M2
         Delta = M_tot**2 - Q**2 - q**2
         P0 = (R + M_tot)**2 + q**2
@@ -883,69 +917,53 @@ def verify_theorem_4():
         H2p, H2m = M2 * P0 + Q1 * Q2 * (R + M_tot), M2 * P0 - Q1 * Q2 * (R + M_tot)
         P1 = H1m * C1 + (M1 - M2) * Q1**2 * P0**2
         P2 = H2m * C2 - (M1 - M2) * Q2**2 * P0**2
-        P0_cal = M_tot * P1 - (R**2 - Delta) * H1p * H1m
         A1 = P1 - (R**2 - Delta) * H1p * P0
         A2 = P2 - (R**2 - Delta) * H2p * P0
-        H1 = M1 * P0 - Q1 * Q * (R + M_tot)
-        H2 = M2 * P0 - Q2 * Q * (R + M_tot)
-        B1 = Q1**2 * P0 * (R**2 - Delta) * C1 - 2 * H1 * P1
-        B2 = Q2**2 * P0 * (R**2 - Delta) * C2 - 2 * H2 * P2
-        G1 = (2 * (R + M_tot) * P1 + P0 * (R**2 - Delta) * C1)**2 - 4 * P0 * P1 * P2
-        G2 = (2 * (R + M_tot) * P2 + P0 * (R**2 - Delta) * C2)**2 - 4 * P0 * P1 * P2
+        N1 = M1 * P0 - 2 * q * J1_cm - Q1 * Q * (R + M_tot)
+        N2 = M2 * P0 - 2 * q * J2_cm - Q2 * Q * (R + M_tot)
+        M1_cal = J1_cm * C1 + q * Q1**2 * H1p
+        M2_cal = J2_cm * C2 + q * Q2**2 * H2p
+        Om1 = q * A1 / (P0 * P1) + J1_cm * P0**3 * P1 * R**2 * (R**2 - Delta) / (P1**2 * N1**2 + P0**2 * (R**2 - Delta)**2 * M1_cal**2)
+        Om2 = q * A2 / (P0 * P2) + J2_cm * P0**3 * P2 * R**2 * (R**2 - Delta) / (P2**2 * N2**2 + P0**2 * (R**2 - Delta)**2 * M2_cal**2)
         F0 = ((M2 * Q1 - M1 * Q2) / (R + M_tot)) * (1.0 - q**2 / P0**2)
-        F1 = 1.0 - (Q1**2 * q**2 / P0**2) * (1.0 - A1**2 / P1**2) + Q**2 * q**2 / P0**2
-        F2 = 1.0 - (Q2**2 * q**2 / P0**2) * (1.0 - A2**2 / P2**2) + Q**2 * q**2 / P0**2
-        D1 = M1**2 - Q1**2 * F1 + 2 * Q1 * F0
-        D2 = M2**2 - Q2**2 * F2 - 2 * Q2 * F0
-        sig1_sq = D1 - J1_cm * (J1_cm * G1 - 2 * q * A1 * B1) / (P0**2 * P1**2)
-        sig2_sq = D2 - J2_cm * (J2_cm * G2 - 2 * q * A2 * B2) / (P0**2 * P2**2)
-        dyn = q * P0_cal - J1_cm * P2 - J2_cm * P1
-        return [sig1_sq / eps_cm**2, sig2_sq / eps_cm**2, dyn / (eps_cm * P0**3)]
+        N0 = ((M1 * M2 * P0**2 - q**2 * Q1**2 * Q2**2) * ((R + M_tot)**2 - q**2)
+              - (Q1 - F0) * (Q2 + F0) * P0**3
+              + q**2 * ((M1 * Q2 - M2 * Q1)**2 * P0
+                        + Q1 * Q2 * (2 * (R**2 + M_tot * R + q**2) * P0 + (P0 + Q1 * Q2) * Q**2)))
+        F_val = N0 / (P0**3 * (R**2 - M_tot**2 + Q**2 + q**2))
+        return u1, u2, Om1, Om2, F_val
 
-    sol_cm = root(cm_equations, [0.5, 0.2, 0.5], tol=1e-10)
-    assert np.linalg.norm(cm_equations(sol_cm.x)) < 1e-8
-    u1, u2, uq = sol_cm.x
-    M1, M2, q = Q1 + eps_cm**2 * u1, Q2 + eps_cm**2 * u2, eps_cm * uq
-    M_tot = M1 + M2
-    Delta = M_tot**2 - Q**2 - q**2
-    P0 = (R + M_tot)**2 + q**2
-    C1 = P0**2 - 2 * M1 * (R + M_tot) * P0 + 2 * q**2 * Q1 * Q2
-    C2 = P0**2 - 2 * M2 * (R + M_tot) * P0 + 2 * q**2 * Q1 * Q2
-    H1p, H1m = M1 * P0 + Q1 * Q2 * (R + M_tot), M1 * P0 - Q1 * Q2 * (R + M_tot)
-    H2p, H2m = M2 * P0 + Q1 * Q2 * (R + M_tot), M2 * P0 - Q1 * Q2 * (R + M_tot)
-    P1 = H1m * C1 + (M1 - M2) * Q1**2 * P0**2
-    P2 = H2m * C2 - (M1 - M2) * Q2**2 * P0**2
-    A1 = P1 - (R**2 - Delta) * H1p * P0
-    A2 = P2 - (R**2 - Delta) * H2p * P0
-    N1 = M1 * P0 - 2 * q * J1_cm - Q1 * Q * (R + M_tot)
-    N2 = M2 * P0 - 2 * q * J2_cm - Q2 * Q * (R + M_tot)
-    M1_cal = J1_cm * C1 + q * Q1**2 * H1p
-    M2_cal = J2_cm * C2 + q * Q2**2 * H2p
-    Om1_cm = q * A1 / (P0 * P1) + J1_cm * P0**3 * P1 * R**2 * (R**2 - Delta) / (P1**2 * N1**2 + P0**2 * (R**2 - Delta)**2 * M1_cal**2)
-    Om2_cm = q * A2 / (P0 * P2) + J2_cm * P0**3 * P2 * R**2 * (R**2 - Delta) / (P2**2 * N2**2 + P0**2 * (R**2 - Delta)**2 * M2_cal**2)
-    F0 = ((M2 * Q1 - M1 * Q2) / (R + M_tot)) * (1.0 - q**2 / P0**2)
-    N0_cm = ((M1 * M2 * P0**2 - q**2 * Q1**2 * Q2**2) * ((R + M_tot)**2 - q**2)
-             - (Q1 - F0) * (Q2 + F0) * P0**3
-             + q**2 * ((M1 * Q2 - M2 * Q1)**2 * P0
-                       + Q1 * Q2 * (2 * (R**2 + M_tot * R + q**2) * P0 + (P0 + Q1 * Q2) * Q**2)))
-    F_cm = N0_cm / (P0**3 * (R**2 - M_tot**2 + Q**2 + q**2))
-
-    Om_pred = H_par @ j_vec
-    mu_pred = 0.5 * j_vec @ dH_par @ j_vec
+    u1, u2, Om1_cm, Om2_cm, F_cm = solve_cm(0.0, 0.0, [0.5, 0.2, 0.5])
+    Om_pred = M_par @ j_vec
+    mu_pred = 0.5 * j_vec @ dM_par @ j_vec
     err_Om_cm = np.linalg.norm(np.array([Om1_cm, Om2_cm]) / eps_cm - Om_pred)
     err_F_cm = abs(F_cm / eps_cm**2 - mu_pred)
-    err_adm_cm = abs((u1 + u2) - 0.5 * j_vec @ (H_par - R * dH_par) @ j_vec)
+    err_adm_cm = abs((u1 + u2) - 0.5 * j_vec @ (M_par - R * dM_par) @ j_vec)
+    # Check exact Hadamard normalization -ddot_b_2 / 4 = d_R(J^T M_par J) using alpha_2 = -ln(1 + 4 F_cm):
+    ddot_b2_cm = 2.0 * (-np.log(1.0 + 4.0 * F_cm)) / eps_cm**2
+    err_had_cm = abs(-0.25 * ddot_b2_cm - (j_vec @ dM_par @ j_vec))
+
+    # Also check interacting rotating nondegenerate binary (sigma_1=0.7 eps, sigma_2=1.1 eps) for (H_KN) consistency:
+    s1_ne, s2_ne = 0.7, 1.1
+    u1_ne, u2_ne, _, _, F_cm_ne = solve_cm(s1_ne, s2_ne, [0.8, 0.5, 0.5])
+    F_pred_ne = mu_pred + (Q2 * s1_ne**2 / (2.0 * Q1) + Q1 * s2_ne**2 / (2.0 * Q2)) / R**2
+    M_adm_pred_ne = 0.5 * j_vec @ (M_par - R * dM_par) @ j_vec + s1_ne**2 / (2.0 * Q1) + s2_ne**2 / (2.0 * Q2)
+    err_F_cm_ne = abs(F_cm_ne / eps_cm**2 - F_pred_ne)
+    err_adm_cm_ne = abs((u1_ne + u2_ne) - M_adm_pred_ne)
 
     v_dyon = np.array([0.0, 0.0, 1.0])
     resp_dyon = M3 @ v_dyon
     O1_pred = Q * (R + Q1) / (Q1 * ((R + Q)**3 + Q1 * Q2 * R))
     O2_pred = Q * (R + Q2) / (Q2 * ((R + Q)**3 + Q1 * Q2 * R))
     assert abs(resp_dyon[0] - O1_pred) < 1e-15 and abs(resp_dyon[1] - O2_pred) < 1e-15
-    print(f"4c. Cross-check vs Cabrera-Munguia (2110.04879, eps=1e-3):")
-    print(f"    |Omega_CM/eps - H_par J|={err_Om_cm:.3e}, |F_CM/eps^2 - mu|={err_F_cm:.3e}, |dM_ADM - pred|={err_adm_cm:.3e}")
+    print(f"4c. Cross-check vs Cabrera-Munguia (2110.04879 Eqs. (13)-(16),(31)-(32), eps=1e-3):")
+    print(f"    Extremal: |Omega_CM/eps - M_par J|={err_Om_cm:.3e}, |F_CM/eps^2 - mu^(2)|={err_F_cm:.3e},")
+    print(f"              |dM_ADM - pred|={err_adm_cm:.3e}, |-ddot_b2/4 - d_R(J^T M_par J)|={err_had_cm:.3e}")
+    print(f"    Non-ext (sig=(0.7,1.1)eps): |F_CM/eps^2 - F_pred|={err_F_cm_ne:.3e}, |dM_ADM - pred|={err_adm_cm_ne:.3e}")
     print(f"    Non-spinning dyon (J1=J2=0, P1=-P2=1) induced Omega : "
           f"Omega_1={resp_dyon[0]:.8f}, Omega_2={resp_dyon[1]:.8f} (> 0)")
-    assert err_Om_cm < 1e-5 and err_F_cm < 1e-5 and err_adm_cm < 1e-5
+    assert err_Om_cm < 1e-5 and err_F_cm < 1e-5 and err_adm_cm < 1e-5 and err_had_cm < 1e-5
+    assert err_F_cm_ne < 1e-5 and err_adm_cm_ne < 1e-5
 
     # 4d. Full 3D non-axisymmetric tilted-spin + dyonic force & transverse torque check (Y != 0, P_i != 0!)
     d1 = np.array([0.9, -0.4, 1.1])
@@ -1084,11 +1102,11 @@ def verify_theorem_4():
 
 
 # ==============================================================================
-# TEST 5: Theorem 5 — Exact Closed-Form 3D Non-Collinear N=3 12x12 Hessian,
+# TEST 5: Theorem 5 — Exact Closed-Form 3D Non-Collinear N=3 12x12 Response Matrix M_12,
 #                     Exact Ravi SOS Proof of R_3 >= 0 & Non-Commutative Schur
 # ==============================================================================
 def verify_theorem_5():
-    header("TEST 5 (Theorem 5): Exact 3D Non-Collinear N=3 12x12 Hessian & Ravi SOS Proof")
+    header("TEST 5 (Theorem 5): Exact 3D Non-Collinear N=3 12x12 Response Matrix M_12 & Ravi SOS")
 
     # 5a. Verify 3D non-collinear Kelvin/Legendre point potentials U_{i;km}(p_i) and U_{i;km}(p_k)
     from scipy.special import eval_legendre
@@ -1440,7 +1458,7 @@ def verify_theorem_5():
         max_kern_P3RM_rel = max(max_kern_P3RM_rel, abs(eigs_p3rm[0]) / max(1.0, np.max(np.abs(P3_mat))))
         min_eig2_P3RM = min(min_eig2_P3RM, eigs_p3rm[1])
 
-    print(f"5c. Exact 3D non-collinear N=3 12x12 Hessian (scalene ref triangle):")
+    print(f"5c. Exact 3D non-collinear N=3 12x12 Response Matrix M_12 (scalene ref triangle):")
     print(f"    12x12 symmetry error |M_12^-1 - (M_12^-1)^T|        : {sym12_err:.3e}")
     print(f"    Duality kernel error |(M_iso - M_12)(0,Q)|          : {dual12_err:.3e}")
     print(f"    Non-commutative Schur identity error                : {nc_err:.3e}")

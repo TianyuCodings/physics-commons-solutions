@@ -125,17 +125,21 @@ SECTION 4: Proposition 3 — Transition-Range Energy Drop R_TK & High-Freq Break
 ==============================================================================
 SECTION 5: Proposition 4 — Shear-Suppressed Tearing Bounds & Spacecraft Checks
 ==============================================================================
-Shear-suppressed reconnection ceilings beta_e^rec(|sigma_c|, tau) / beta_e^rec(0, tau):
-  Case A: fixed/subdominant lifetime tau_sheet ~ tau_nl^- -> [S_shear^max]^2
-  Case B: imbalanced dominant lifetime tau_sheet ~ tau_nl^+ ~ tau_nl^-/(1-r_A) -> [1 + r_A^min * tau]^(-2)
-  |sigma_c|=0.00 (r_A^min=0.000) -> tau=0.5: A=1.0000, B=1.0000 | tau=1.0: A=1.0000, B=1.0000 | tau=2.0: A=1.0000, B=1.0000
-  |sigma_c|=0.40 (r_A^min=0.044) -> tau=0.5: A=0.8762, B=0.9578 | tau=1.0: A=0.8400, B=0.9183 | tau=2.0: A=0.7740, B=0.8461
-  |sigma_c|=0.70 (r_A^min=0.167) -> tau=0.5: A=0.5915, B=0.8520 | tau=1.0: A=0.5100, B=0.7346 | tau=2.0: A=0.3904, B=0.5623
-  |sigma_c|=0.85 (r_A^min=0.310) -> tau=0.5: A=0.3570, B=0.7496 | tau=1.0: A=0.2775, B=0.5828 | tau=2.0: A=0.1815, B=0.3811
-  |sigma_c|=0.95 (r_A^min=0.524) -> tau=0.5: A=0.1422, B=0.6278 | tau=1.0: A=0.0975, B=0.4305 | tau=2.0: A=0.0540, B=0.2384
+Exact ceiling identity checks: fixed L_perp/d_i (exp 8/5) err=4.44e-16, fixed L_perp/rho_s (exp 2) err=4.44e-16, rho_eff-invariance err=1.11e-16
 
-Vech et al. (2018, arXiv:1803.00065) Table 1 covariance check retaining Mallet+2025 sqrt(1+tau) prefactor:
-  Vech+18 tau-stripped lam_D_vech/d_i ~ beta_i^+0.152 (obs f_b/f_lamD full=+0.046, steep subset=-0.0002)
+Primary shear-suppressed reconnection ceilings at fixed L_perp/d_i [beta_e^rec(|sigma_c|, tau) / beta_e^rec(0, tau)]:
+  Case A (tau_sheet ~ tau_nl^-): [S_shear^max]^(8/5)
+  Case B (tau_sheet ~ tau_nl^+ ~ tau_nl^-/(1-r_A)): [1 + r_A^min * tau/Z]^(-8/5)
+  |sigma_c|=0.00 (r_A^min=0.000) -> tau=0.5: A=1.0000 ( 1.00x), B=1.0000 (1.00x) | tau=1.0: A=1.0000 ( 1.00x), B=1.0000 (1.00x) | tau=2.0: A=1.0000 ( 1.00x), B=1.0000 (1.00x)
+  |sigma_c|=0.40 (r_A^min=0.044) -> tau=0.5: A=0.8997 ( 1.11x), B=0.9661 (1.04x) | tau=1.0: A=0.8698 ( 1.15x), B=0.9341 (1.07x) | tau=2.0: A=0.8147 ( 1.23x), B=0.8749 (1.14x)
+  |sigma_c|=0.70 (r_A^min=0.167) -> tau=0.5: A=0.6570 ( 1.52x), B=0.8797 (1.14x) | tau=1.0: A=0.5835 ( 1.71x), B=0.7813 (1.28x) | tau=2.0: A=0.4712 ( 2.12x), B=0.6310 (1.58x)
+  |sigma_c|=0.85 (r_A^min=0.310) -> tau=0.5: A=0.4386 ( 2.28x), B=0.7941 (1.26x) | tau=1.0: A=0.3586 ( 2.79x), B=0.6492 (1.54x) | tau=2.0: A=0.2553 ( 3.92x), B=0.4622 (2.16x)
+  |sigma_c|=0.95 (r_A^min=0.524) -> tau=0.5: A=0.2100 ( 4.76x), B=0.6891 (1.45x) | tau=1.0: A=0.1553 ( 6.44x), B=0.5095 (1.96x) | tau=2.0: A=0.0968 (10.33x), B=0.3175 (3.15x)
+  [Comparison if L_perp/rho_s held fixed instead (exp 2), tau=2]: |sigma_c|=0.85 -> A=0.1815 (5.51x), B=0.3811 (2.62x); |sigma_c|=0.95 -> A=0.0540 (18.52x), B=0.2384 (4.20x)
+
+Vech et al. (2018, arXiv:1803.00065) Table 1 covariance check retaining Mallet+2025 Eq.(1.2) sqrt(1+tau/Z) prefactor:
+  Fixed L_perp/d_i lam_D_vech/d_i ~ beta_i^+0.152 vs Table 1 implied slope +0.153 (fixed L_perp/rho_s gives +0.190)
+  (obs f_b/f_lamD full=+0.046, steep subset=-0.0002; ratio f_b/f_lamD_vech is independent of L_perp convention)
     r_A=0.00: lam_D(r_A,tau)/d_i ~ beta_i^+0.184 => predicted f_b/f_lamD_vech slope = -0.032
     r_A=0.50: lam_D(r_A,tau)/d_i ~ beta_i^+0.142 => predicted f_b/f_lamD_vech slope = +0.010
     r_A=0.95: lam_D(r_A,tau)/d_i ~ beta_i^+0.122 => predicted f_b/f_lamD_vech slope = +0.030
@@ -147,5 +151,5 @@ Bruno & Trenchi (2014, arXiv:1404.2191) Table 1 (8 fast-wind intervals, 0.42-5.3
   Dissipation-range slope DR: inner/1au (0.56-1.4 au, high |sig_c|): -3.17 to -3.72 -> outer (3.2-5.3 au, decayed |sig_c|): -2.59
 
 ==============================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY in 66.05 s.
+ALL ASSERTIONS PASSED SUCCESSFULLY in 56.62 s.
 ==============================================================================

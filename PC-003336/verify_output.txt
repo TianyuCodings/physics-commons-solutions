@@ -276,6 +276,39 @@ SECTION 4: UCoGe — TAUPIN 5-CRYSTAL AUDIT, FM alpha_v SWEEP & FULL PM D2h
 
     Manago PM crystal (rho0=13, gr=0.289, c=0, 1-band): BW N0=0.408 (k=0.0278), B3u_pt N0=0.441 (ka=0.0957, kb=kc=0.0279), A_hyb N0=0.481 (kab=0.1138)
 
+  [4F] Anisotropic A_u d=(c_a k_a, c_b k_b, c_c k_c) vs B2u_pt/B1u_pt/B3u_pt/B_polar (Revision Round 2)
+    Reference B2u_pt (2-band, c=0, RRR=150): (ka,kb,kc)=(0.0066, 0.0290, 0.0066), kb/ka=4.419
+    (i) Axisymmetric A_u(1, eta, 1) scan at RRR=150, c=0 (2-band):
+      eta=1.00: (ka,kb,kc)=(0.0065, 0.0065, 0.0065) | kb/ka=1.000 (rel=0.226) | N0=0.231 | <|phi|^-1>=1.0000
+      eta=0.70: (ka,kb,kc)=(0.0060, 0.0087, 0.0060) | kb/ka=1.436 (rel=0.325) | N0=0.234 | <|phi|^-1>=1.0147
+      eta=0.50: (ka,kb,kc)=(0.0060, 0.0117, 0.0060) | kb/ka=1.947 (rel=0.441) | N0=0.239 | <|phi|^-1>=1.0472
+      eta=0.35: (ka,kb,kc)=(0.0062, 0.0157, 0.0062) | kb/ka=2.547 (rel=0.576) | N0=0.244 | <|phi|^-1>=1.0894
+      eta=0.25: (ka,kb,kc)=(0.0063, 0.0195, 0.0063) | kb/ka=3.092 (rel=0.700) | N0=0.248 | <|phi|^-1>=1.1288
+      eta=0.20: (ka,kb,kc)=(0.0064, 0.0217, 0.0064) | kb/ka=3.406 (rel=0.771) | N0=0.250 | <|phi|^-1>=1.1526
+      eta=0.15: (ka,kb,kc)=(0.0065, 0.0241, 0.0065) | kb/ka=3.735 (rel=0.845) | N0=0.252 | <|phi|^-1>=1.1795
+      eta=0.10: (ka,kb,kc)=(0.0065, 0.0264, 0.0065) | kb/ka=4.054 (rel=0.917) | N0=0.254 | <|phi|^-1>=1.2098
+      eta=0.05: (ka,kb,kc)=(0.0066, 0.0282, 0.0066) | kb/ka=4.312 (rel=0.976) | N0=0.255 | <|phi|^-1>=1.2440
+      eta=0.02: (ka,kb,kc)=(0.0066, 0.0289, 0.0066) | kb/ka=4.401 (rel=0.996) | N0=0.256 | <|phi|^-1>=1.2666
+      eta=0.00: (ka,kb,kc)=(0.0066, 0.0290, 0.0066) | kb/ka=4.419 (rel=1.000) | N0=0.256 | <|phi|^-1>=1.2825
+    (ii) Anisotropy restriction thresholds eta_50 (>=2x sep in kb/ka) & eta_90 (within 10% of B2u_pt) vs RRR (2-band, c=0):
+      RRR= 150 (B2u kb/ka= 4.419): eta_50=0.427, eta_90=0.112 | kb/ka at eta=0.10: 4.054, 0.05: 4.312, 0.02: 4.401
+      RRR= 500 (B2u kb/ka= 9.094): eta_50=0.218, eta_90=0.058 | kb/ka at eta=0.10: 7.063, 0.05: 8.375, 0.02: 8.958
+      RRR=1000 (B2u kb/ka=13.299): eta_50=0.153, eta_90=0.040 | kb/ka at eta=0.10: 8.762, 0.05:11.442, 0.02:12.909
+      RRR=2000 (B2u kb/ka=19.211): eta_50=0.108, eta_90=0.028 | kb/ka at eta=0.10:10.145, 0.05:14.824, 0.02:18.148
+    (iii) Triaxial A_u(0.5, 0.1, 1.0) vs B2u_pt(eps=0.5) & two-small-component A_u(eta, eta, 1) vs B_polar (RRR=150, c=0 & 0.5):
+      Triaxial RRR=150, c=0: Au(0.5,0.1,1)=(0.0126,0.0300,0.0054) [kb/ka=2.382] vs B2u_pt(.5)=(0.0128,0.0347,0.0055) [kb/ka=2.706]
+      Two-small Au(0.10,0.10,1): c=0 (0.0472,0.0472,0.0062) vs B_pol (0.0671,0.0671,0.0065) | c=0.5 (0.0241,0.0241,0.0016)
+      Two-small Au(0.05,0.05,1): c=0 (0.0591,0.0591,0.0064) vs B_pol (0.0671,0.0671,0.0065) | c=0.5 (0.0430,0.0430,0.0021)
+      Two-small Au(0.01,0.01,1): c=0 (0.0667,0.0667,0.0065) vs B_pol (0.0671,0.0671,0.0065) | c=0.5 (0.0535,0.0535,0.0023)
+    (iv) Non-unitary c=0.25, 0.50 behavior & gaplessness threshold for A_u(1, eta, 1):
+      RRR=150, c=0.25: Au(1,0.1,1)=(0.00416,0.01980,0.00416) vs B2u_pt=(0.00423,0.02201,0.00423)
+      RRR=150, c=0.50: Au(1,0.1,1)=(0.00000,0.00000,0.00000) vs B2u_pt=(0.00000,0.00000,0.00000)
+      Gamma_gapless/Gamma_Nc Au(1,1.0,1) (<|phi|^-1>=1.0000): c=0.25:0.1092  c=0.5:0.3219  c=1:0.6312  c=2:0.8242  c=100:0.9118
+      Gamma_gapless/Gamma_Nc Au(1,0.5,1) (<|phi|^-1>=1.0472): c=0.25:0.1022  c=0.5:0.3038  c=1:0.6034  c=2:0.7963  c=100:0.8865
+      Gamma_gapless/Gamma_Nc Au(1,0.2,1) (<|phi|^-1>=1.1526): c=0.25:0.0909  c=0.5:0.2741  c=1:0.5575  c=2:0.7499  c=100:0.8444
+      Gamma_gapless/Gamma_Nc Au(1,0.1,1) (<|phi|^-1>=1.2098): c=0.25:0.0863  c=0.5:0.2619  c=1:0.5382  c=2:0.7302  c=100:0.8264
+      Gamma_gapless/Gamma_Nc Au(1,0.0,1) (<|phi|^-1>=1.2825): c=0.25:0.0815  c=0.5:0.2490  c=1:0.5174  c=2:0.7087  c=100:0.8066
+
 ==============================================================================
 SECTION 5: FMR SPIN-CURRENT SPECTROSCOPY (2301.11027) OBSTRUCTION BOUNDS
 ==============================================================================
@@ -337,8 +370,8 @@ SECTION 6: 3D ANGLE-RESOLVED SPECIFIC HEAT C(theta_H, phi_H) & MAXWELL ISING TER
 
   [6D] Azimuthal ab-Plane Scans (theta_H=90 deg, phi_H=0 [a] -> 90 [b]):
     FM (1-band, b=0.10, gr=0.0444, c=0):
-      A_iso     : phi=0:0.2496, 45:0.2503, 90:0.2496 | (b-a)/avg = +0.0000
-      A_hyb(1)  : phi=0:0.2768, 45:0.2768, 90:0.2768 | (b-a)/avg = -0.0000
+      A_iso     : phi=0:0.2496, 45:0.2503, 90:0.2496 | (b-a)/avg = -0.0000
+      A_hyb(1)  : phi=0:0.2768, 45:0.2768, 90:0.2768 | (b-a)/avg = +0.0000
       B_polar   : phi=0:0.3160, 45:0.3160, 90:0.3160 | (b-a)/avg = +0.0000
       A_an(0.2) : phi=0:0.3716, 45:0.3278, 90:0.2832 | (b-a)/avg = -0.2702
       A_hyb(0.2): phi=0:0.3704, 45:0.3509, 90:0.3313 | (b-a)/avg = -0.1115
@@ -347,6 +380,43 @@ SECTION 6: 3D ANGLE-RESOLVED SPECIFIC HEAT C(theta_H, phi_H) & MAXWELL ISING TER
       B3u_pt(1) : phi=0(a):0.3803, 45:0.3880, 90(b):0.3966 | (b-a)/avg = +0.0419
       B2u_pt(1) : phi=0(a):0.3966, 45:0.3880, 90(b):0.3803 | (b-a)/avg = -0.0419
 
+  [6E] URhGe Polar C(theta_H) Amplitude vs Parameter/Uncertainty Overlap Audit (Revision Round 2):
+    (i) Single-band URhGe (RRR=120, b0=0.091) across scattering phase shift c in [0, 5]:
+      Const-b:
+        c=0.0: A_hyb(1)=  -5.3% (0:0.309,90:0.293) | B_pol= -21.6% (0:0.413,90:0.333) | |B/A|=4.05x
+        c=0.5: A_hyb(1)= -19.5% (0:0.218,90:0.179) | B_pol= -46.3% (0:0.370,90:0.231) | |B/A|=2.38x
+        c=1.0: A_hyb(1)= -22.9% (0:0.194,90:0.154) | B_pol= -55.4% (0:0.349,90:0.197) | |B/A|=2.41x
+        c=1.5: A_hyb(1)= -23.6% (0:0.189,90:0.149) | B_pol= -57.1% (0:0.343,90:0.191) | |B/A|=2.42x
+        c=2.0: A_hyb(1)= -23.9% (0:0.188,90:0.148) | B_pol= -57.8% (0:0.341,90:0.188) | |B/A|=2.41x
+        c=5.0: A_hyb(1)= -24.3% (0:0.186,90:0.146) | B_pol= -58.4% (0:0.338,90:0.185) | |B/A|=2.40x
+      Fixed-H (Gamma_H=3.0):
+        c=0.0: A_hyb(1)= -18.2% (0:0.309,90:0.257) | B_pol= -33.7% (0:0.413,90:0.294) | |B/A|=1.85x
+        c=0.5: A_hyb(1)= -67.1% (0:0.218,90:0.108) | B_pol= -82.7% (0:0.370,90:0.154) | |B/A|=1.23x
+        c=1.0: A_hyb(1)= -73.7% (0:0.194,90:0.090) | B_pol= -95.4% (0:0.349,90:0.123) | |B/A|=1.30x
+        c=1.5: A_hyb(1)= -74.7% (0:0.189,90:0.086) | B_pol= -97.5% (0:0.343,90:0.118) | |B/A|=1.31x
+        c=2.0: A_hyb(1)= -75.1% (0:0.188,90:0.085) | B_pol= -98.2% (0:0.341,90:0.116) | |B/A|=1.31x
+        c=5.0: A_hyb(1)= -75.5% (0:0.186,90:0.084) | B_pol= -99.0% (0:0.338,90:0.114) | |B/A|=1.31x
+      Exact phase-shift overlap: A_hyb(1) matches unitary B_polar at c=0.678 (Const-b, -21.6%) and c=0.220 (Fixed-H, -33.7%)
+    (ii) Vector B_tot = B_int + mu0 H_ext + Maxwell Ising background (RRR=120, c=0, Gamma_H=3.0):
+      H=0.10T (Ising +3.1%): SC-only A_hyb= -12.9%, B= -26.8% | w/Ising A_hyb=  -9.7%, B= -23.7% (|B/A|=2.43x)
+      H=0.20T (Ising +6.2%): SC-only A_hyb= -25.2%, B= -39.4% | w/Ising A_hyb= -18.9%, B= -33.2% (|B/A|=1.76x)
+      H=0.30T (Ising +9.3%): SC-only A_hyb= -33.8%, B= -45.6% | w/Ising A_hyb= -24.2%, B= -36.3% (|B/A|=1.50x)
+    (iii) Two-band URhGe (explaining gamma0/gammaN ~ 0.50 dynamically, RRR=120, c=0):
+      w2=0.35, a_gap=0.25 Const-b: A_hyb=  -1.9% (n0=0.550) | B_pol=  -8.8% (n0=0.618) | |B/A|=4.62x
+      w2=0.35, a_gap=0.25 Fixed-H: A_hyb= -35.9% (n0=0.550) | B_pol= -38.3% (n0=0.618) | |B/A|=1.07x
+      w2=0.40, a_gap=0.30 Const-b: A_hyb=  -1.7% (n0=0.584) | B_pol=  -7.8% (n0=0.647) | |B/A|=4.67x
+      w2=0.40, a_gap=0.30 Fixed-H: A_hyb= -41.3% (n0=0.584) | B_pol= -42.1% (n0=0.647) | |B/A|=1.02x
+      w2=0.50, a_gap=0.35 Const-b: A_hyb=  -1.4% (n0=0.592) | B_pol=  -7.0% (n0=0.656) | |B/A|=4.86x
+      w2=0.50, a_gap=0.35 Fixed-H: A_hyb= -43.4% (n0=0.592) | B_pol= -43.9% (n0=0.656) | |B/A|=1.01x
+    (iv) Constant ungapped background f_bg: constrained to gamma0/gammaN=0.50 vs unconstrained (RRR=120, b0=0.091):
+      Constrained n0=0.50 c=0.0 A_hyb(1) (f_bg=0.276): Const-b=  -2.3% | Fixed-H=  -7.8%
+      Constrained n0=0.50 c=0.0 B_polar  (f_bg=0.148): Const-b= -14.7% | Fixed-H= -22.6%
+      Constrained n0=0.50 c=1.5 A_hyb(1) (f_bg=0.383): Const-b=  -5.1% | Fixed-H= -13.6%
+      Constrained n0=0.50 c=1.5 B_polar  (f_bg=0.239): Const-b= -26.2% | Fixed-H= -41.3%
+      Unconstrained f_bg=0.15: Const-b A_hyb(c=1.5)= -11.6% vs B_pol(c=0)= -14.7% | Fixed-H A_hyb(c=1.5)= -32.8% vs B_pol(c=0)= -22.5%
+      Unconstrained f_bg=0.25: Const-b A_hyb(c=1.5)=  -8.0% vs B_pol(c=0)= -11.4% | Fixed-H A_hyb(c=1.5)= -21.9% vs B_pol(c=0)= -17.4%
+      Unconstrained f_bg=0.35: Const-b A_hyb(c=1.5)=  -5.7% vs B_pol(c=0)=  -8.8% | Fixed-H A_hyb(c=1.5)= -15.2% vs B_pol(c=0)= -13.4%
+
 ==============================================================================
-ALL VERIFICATION ASSERTIONS PASSED in 168.2 s.
+ALL VERIFICATION ASSERTIONS PASSED in 17.0 s.
 ==============================================================================

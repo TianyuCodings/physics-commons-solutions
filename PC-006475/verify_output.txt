@@ -14,7 +14,7 @@ PC-006475 SELF-CONTAINED VERIFICATION (Pure Python + NumPy + SciPy, Zero Externa
   Nibauer+26 Fig. 12 1D marginals: a1=-0.577 [-0.865,-0.137], a2=7.579 [5.980,8.593], al1=0.482, al2=0.160
   Fig. 12 Eq.(7) clipping at 1e5 Msun (indep marginals): f_clip(Ar=0.1)=69.9% (>68%!) -> 1-sided q32=589.5 (boundary!), q5=116.4, 2-sided q16=295.1
 
-[MODULE 2] Observational Data Audit (Nibauer+26 Fig. 10 & DESI DR2 545 Stars) [0.4s]
+[MODULE 2] Observational Data Audit (Nibauer+26 Fig. 10 & DESI DR2 545 Stars) [0.5s]
   Nibauer+26 Fig. 10 verified: areas=1.0000, Bin 1 strict zero floor = 1.6045 km/s
   DESI DR2 Bin 1 (|dphi2|<0.75, P_GD1>=0.75): 15.3/81 (18.9%) projected cocoon stars (100% velocity-blind Gaia 3D astrometry)
   D2 ThinSky (sb=0.5)       : 2.83(-0.35/+0.38)[N=126], 4.85(-0.52/+0.59)[N=81], 3.65(-0.31/+0.34)[N=177]
@@ -45,11 +45,11 @@ PC-006475 SELF-CONTAINED VERIFICATION (Pure Python + NumPy + SciPy, Zero Externa
       D3b_DESI_AstroVB_sb10 : Static VLII NL=  2.06 vs Adj= 2.84 | EvoCDM NL= 1.33 vs Adj= 1.11
       D4_DESI_Pthin75_sb05  : Static VLII NL= 17.19 vs Adj= 4.16 | EvoCDM NL= 0.77 vs Adj= 3.68
 
-[MODULE 4] Direct 6D NL Mass-Decade Heating Decomposition (8 Gyr, 2e4 Msun, B=30/decade) [97.2s]
+[MODULE 4] Direct 6D NL Mass-Decade Heating Decomposition (8 Gyr, 2e4 Msun, B=30/decade) [68.1s]
   A_r=1.0: mid_sv q95 [5-6,6-7,7-8,8-9]=[0.831, 0.85, 0.927, 1.155] (base=0.819) | var_frac% = [2.2, 7.15, 29.35, 61.3] (M>=1e7: 90.7%)
   A_r=0.1: mid_sv q95 [5-6,6-7,7-8,8-9]=[0.838, 0.902, 1.592, 2.333] (base=0.819) | var_frac% = [0.54, 4.0, 25.02, 70.44] (M>=1e7: 95.5%)
 
-[MODULE 5] Direct 6D NL Evolved-CDM, Growing MW (8-12 Gyr), Rare Encounters & 10-12 Gyr BFs [112.2s]
+[MODULE 5] Direct 6D NL Evolved-CDM, Growing MW (8-12 Gyr), Rare Encounters & 10-12 Gyr BFs [75.8s]
   S_8Gyr_2e4_VLII_CDM        (<N>= 81.5): sv_all=0.94/0.99/1.37 | sv_thin(|dp2|<.75)=0.92/0.97/1.25 | sw=0.35/0.58 | f(sw<.75)=0.97
   S_8Gyr_2e4_VLII_Ar0.3      (<N>= 81.5): sv_all=1.00/1.15/2.03 | sv_thin(|dp2|<.75)=0.99/1.02/1.38 | sw=0.41/0.72 | f(sw<.75)=0.95
   S_8Gyr_2e4_VLII_Ar0.1      (<N>= 81.5): sv_all=1.12/1.34/2.14 | sv_thin(|dp2|<.75)=1.01/1.08/1.82 | sw=0.43/0.98 | f(sw<.75)=0.88
@@ -69,7 +69,7 @@ PC-006475 SELF-CONTAINED VERIFICATION (Pure Python + NumPy + SciPy, Zero Externa
     D4_DESI_Pthin75_sb05  : L(0.15/0.30/1.00)=0.0030/0.0071/0.0036 | BF(0.3/1.0)=1.99, BF(0.15/1.0)=0.83
     D4b_DESI_Pthin75_sb26 : L(0.15/0.30/1.00)=0.0063/0.0075/0.0083 | BF(0.3/1.0)=0.90, BF(0.15/1.0)=0.76
 
-[MODULE 6] Track-Projected Adjoint Linear-Superposition Bayesian Refits (3.5-8 Gyr) [180.5s]
+[MODULE 6] Track-Projected Adjoint Linear-Superposition Bayesian Refits (3.5-8 Gyr) [114.5s]
   [#10566 Diagnosis: P20 + SplitNorm] BF1=1.22, M2 1-sided 68% LL=[384, 121, 40] (near prior [364, 110, 36]!)
 
   [Static Baseline Audit: M0 on D1 vs Nibauer+26 Fig. 12 & Fig. 9 (NOT claimed as exact Model II reproduction)]
@@ -111,4 +111,4 @@ PC-006475 SELF-CONTAINED VERIFICATION (Pure Python + NumPy + SciPy, Zero Externa
     D3b_DESI_AstroVB_sb10 : 1s q5%=[164, 86, 49] (ratio/EvoCDM=[2.25, 1.37, 0.92]) | 2s q2.5%=[98, 61, 31] (ratio/EvoCDM=[1.34, 0.98, 0.58]) | M1<95=1.13
     D4_DESI_Pthin75_sb05  : 1s q5%=[167, 77, 47] (ratio/EvoCDM=[2.28, 1.23, 0.88]) | 2s q2.5%=[100, 58, 28] (ratio/EvoCDM=[1.37, 0.93, 0.53]) | M1<95=1.12
 
-ALL ASSERTIONS PASSED SUCCESSFULLY in 245.7s (cpu=245.8s)!
+ALL ASSERTIONS PASSED SUCCESSFULLY in 183.2s (cpu=183.6s)!

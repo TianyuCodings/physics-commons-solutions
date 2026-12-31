@@ -20,55 +20,92 @@ Exact 3D-peak to flat-2D-L-rod dilution R_L = sqrt(2 pi) * xi_L / c:
   Vinograd Table II 3D/2D volume check: 263.7 vs observed 242.9 (agree within 8.5%)
 
 ==============================================================================
-BLOCK 2: Meron ODE, Dipolar vs Non-Dipolar Edkins Fig. 5 Reconciliation & Dome
+BLOCK 2: Meron ODE, Edkins Fig. 5 Calibration, Validity Range & H_c2=50-150 T Dome
 ==============================================================================
-Isolated meron ODE solved: max interior residual = 4.77e-06, core slope c0 = 1.192259
-  [Wang O(3) Meron] Amp HWHM 1P_s=0.740/xi, 2P=1.481/xi (ratio 2.003); q*=0.730/xi; dip supp locked=5.73x, rand=11.46x
-  [Dai (xi_0/xi_P=0.5)] Amp HWHM 1P_s=0.664/xi, 2P=1.205/xi (ratio 1.813); q*=0.650/xi; dip supp locked=5.88x, rand=11.76x
-  [Dai (xi_0/xi_P=0.3)] Amp HWHM 1P_s=0.678/xi, 2P=1.205/xi (ratio 1.776); q*=0.650/xi; dip supp locked=6.06x, rand=12.11x
-Dipolar ring 2D-Gaussian merge threshold: w_crit = sigma_res*xi_v = 0.56 (0.77 q*), merged HWHM = 2.100/xi_v (2.84x wider than m=0 HWHM!)
+Isolated meron ODE solved: max residual = 4.77e-06, core slope c0 = 1.192259
+  Derrick virial identity verified: int d^2r F_2P = 1.000000 * pi * r_0^2 (exact = 1)
+  Isolated single-halo boundary amplitude sqrt(2)|Delta_P|: at 2.5 r_0 = 0.1089, at 2.0 r_0 = 0.1906
+  [Wang O(3) Meron] Amp HWHM 1P_s=0.740/r0, 2P=1.481/r0 (ratio 2.003); q*=0.730/r0; dip supp locked=5.73x, rand=11.46x
+  [Dai (xi_0/xi_P=0.5)] Amp HWHM 1P_s=0.664/r0, 2P=1.205/r0 (ratio 1.813); q*=0.650/r0; dip supp locked=5.88x, rand=11.76x
+  [Dai (xi_0/xi_P=0.3)] Amp HWHM 1P_s=0.678/r0, 2P=1.205/r0 (ratio 1.776); q*=0.650/r0; dip supp locked=6.06x, rand=12.11x
+Dipolar ring 2D-Gaussian merge threshold: w_crit = sigma_res*r_0 = 0.56 (0.77 q*), merged HWHM = 2.100/r_0 (2.84x wider than m=0)
 
-Edkins Fig. 5A-D vector-extracted benchmark (120 pts across 4 panels):
+Edkins Fig. 5A-D vector-extracted benchmark (120 pts across 4 panels, B=8.25 T, R_WS=89.32 A):
   Unconstrained 2-Gauss (24 params): RMS=81.90 (RSS=8.049e5)
     mean |A1P/A2P|=0.930+/-0.111, mean pwr=0.901, mean s2/s1=1.87+/-0.15, 2D-int=0.2697+/-0.0690
-  Independent 2Q_P-only non-dipolar anchor: xi_v = 21.94 +/- 1.97 A => B_max = 40.3 T
+  Independent 2Q_P-only non-dipolar anchor (isolated meron): r_0 = 21.94 +/- 1.97 A
 
-Self-consistent finite-field Wigner-Seitz fits to Edkins Fig. 5A-D (B = 8.25 T, R_WS = 89.32 A):
-  Model B : Non-dipolar m=0 (W=0)           : xi_v=21.00+/-1.0 A | b(8.25T)=0.187 | Bmax=44.03+/-4.2 T | C_gam=0.173+/-0.043 | RMS=85.80 (RSS=8.833e5)
-  Model A1: Dipolar m=1 (W=0 exact 1D)      : xi_v=28.00+/-1.0 A | b(8.25T)=0.333 | Bmax=24.77+/-1.8 T | C_gam=1.125+/-0.224 | RMS=99.98 (RSS=11.996e5)
-  Model A2: Dipolar m=1 (W=0.0059 FOV)      : xi_v=28.50+/-1.0 A | b(8.25T)=0.345 | Bmax=23.90+/-1.7 T | C_gam=1.068+/-0.228 | RMS=93.90 (RSS=10.582e5)
-  Model A3: Dipolar m=1 (W=0.015 strip)     : xi_v=27.50+/-1.0 A | b(8.25T)=0.321 | Bmax=25.67+/-1.9 T | C_gam=0.931+/-0.195 | RMS=92.76 (RSS=10.325e5)
-  Model comparison vs m=0 (equal 17 params, n=120): Delta_AIC = +36.7 (W=0), +21.7 (FOV), +18.7 (strip)
+Self-consistent Gauge-Invariant Wigner-Seitz fits to Edkins Fig. 5A-D (B = 8.25 T):
+  Minimal-coupling NLSM bifurcation shift (A=0 -> A=0.5 B r theta_hat): 2.4389x
+  Model B : Non-dipolar m=0 (W=0)           : r_0=22.00+/-1.2 A (r_eff=20.78 A) | B_dil=21.8 T, B_ov=34.0 T, B_sat=136.0 T | B_nlsm(A!=0)=97.8 T | Cg=0.172+/-0.043 | RMS=85.81
+  Model A1: Dipolar m=1 (W=0 exact 1D)      : r_0=31.00+/-1.5 A (r_eff=27.83 A) | B_dil=11.0 T, B_ov=17.1 T, B_sat= 68.5 T | B_nlsm(A!=0)=49.3 T | Cg=1.114+/-0.222 | RMS=99.98
+  Model A2: Dipolar m=1 (W=0.0059 FOV)      : r_0=32.00+/-1.5 A (r_eff=28.55 A) | B_dil=10.3 T, B_ov=16.1 T, B_sat= 64.3 T | B_nlsm(A!=0)=46.2 T | Cg=1.070+/-0.229 | RMS=93.90
+  Model A3: Dipolar m=1 (W=0.015 strip)     : r_0=30.50+/-1.5 A (r_eff=27.47 A) | B_dil=11.3 T, B_ov=17.7 T, B_sat= 70.8 T | B_nlsm(A!=0)=50.9 T | Cg=0.930+/-0.194 | RMS=92.76
+  Model comparison vs m=0 (equal 17 params, n=120): Delta_AIC = +36.7 (W=0), +21.6 (FOV), +18.7 (strip)
 
-Exact Wigner-Seitz Meron Field Dome optima (j'_{1,1}=1.841184, pi*(j'_{1,1})^2=10.6499):
-  b_opt: dipolar ring=0.72, non-dipolar m=0=0.70, 2D-int=0.78, coh dip=0.75, coh m=0=0.78
+Exact Gauge-Invariant Circular-Cell GL d-SC condensate <|Delta_d|^2> = g_GL(B/H_c2):
+  H_c2 =  50.0 T (xi_0 = 25.66 A): at 25 T -> B/H_c2 = 0.500, g_GL = 0.4374 (d-SC robust!)
+  H_c2 = 100.0 T (xi_0 = 18.14 A): at 25 T -> B/H_c2 = 0.250, g_GL = 0.6694 (d-SC robust!)
+  H_c2 = 150.0 T (xi_0 = 14.81 A): at 25 T -> B/H_c2 = 0.167, g_GL = 0.7549 (d-SC robust!)
 
-Updated Bi-2212 Bulk RSXS Predictions (self-consistent calibrations):
-  [Model A1: Dipolar m=1 (W=0)] xi_v=28.00 A, B_max=24.77 T, B_opt=17.83 T, C_gam=1.125:
-    Coherent lattice peak at b=0.75 (B=18.6 T): boost=3.08x vs 8.25T, cal ratio=0.0701
-    B= 8.25 T (b=0.333): boost=1.00x | I1P^halo/I2P^halo=0.545 | bulk(eta=0.15-0.40)=0.082-0.218, q*=0.0190 rlu
-    B=15.00 T (b=0.606): boost=1.96x | I1P^halo/I2P^halo=0.265 | bulk(eta=0.30-0.60)=0.079-0.159, q*=0.0232 rlu
-    B=17.83 T (b=0.720): boost=2.12x | I1P^halo/I2P^halo=0.164 | bulk(eta=0.30-0.60)=0.049-0.098, q*=0.0245 rlu
-    B=25.00 T (b=1.009 >= 1): ABOVE B_max^meron -> d-SC extinguished, I_1P -> 0
-  [Model A2: Dipolar m=1 (W=0.0059)] xi_v=28.50 A, B_max=23.90 T, B_opt=17.21 T, C_gam=1.068:
-    Coherent lattice peak at b=0.75 (B=17.9 T): boost=2.89x vs 8.25T, cal ratio=0.0665
-    B= 8.25 T (b=0.345): boost=1.00x | I1P^halo/I2P^halo=0.508 | bulk(eta=0.15-0.40)=0.076-0.203, q*=0.0187 rlu
-    B=15.00 T (b=0.627): boost=1.93x | I1P^halo/I2P^halo=0.231 | bulk(eta=0.30-0.60)=0.069-0.139, q*=0.0230 rlu
-    B=17.21 T (b=0.720): boost=2.03x | I1P^halo/I2P^halo=0.155 | bulk(eta=0.30-0.60)=0.047-0.093, q*=0.0241 rlu
-    B=25.00 T (b=1.046 >= 1): ABOVE B_max^meron -> d-SC extinguished, I_1P -> 0
-  [Model A3: Dipolar m=1 (W=0.015)] xi_v=27.50 A, B_max=25.67 T, B_opt=18.49 T, C_gam=0.931:
-    Coherent lattice peak at b=0.75 (B=19.3 T): boost=3.29x vs 8.25T, cal ratio=0.0580
-    B= 8.25 T (b=0.321): boost=1.00x | I1P^halo/I2P^halo=0.459 | bulk(eta=0.15-0.40)=0.069-0.183, q*=0.0194 rlu
-    B=15.00 T (b=0.584): boost=1.99x | I1P^halo/I2P^halo=0.237 | bulk(eta=0.30-0.60)=0.071-0.142, q*=0.0233 rlu
-    B=18.49 T (b=0.720): boost=2.22x | I1P^halo/I2P^halo=0.135 | bulk(eta=0.30-0.60)=0.041-0.081, q*=0.0249 rlu
-    B=25.00 T (b=0.974): boost=0.50x | I1P^halo/I2P^halo=0.009 | bulk(eta=0.45-0.75)=0.004-0.007, q*=0.0283 rlu
-  [Model B : Non-dipolar m=0 (W=0)] xi_v=21.00 A, B_max=44.03 T, B_opt=30.82 T, C_gam=0.173:
-    Coherent lattice peak at b=0.78 (B=34.3 T): boost=12.91x vs 8.25T, cal ratio=0.1339
-    B= 8.25 T (b=0.187): boost=1.00x | I1P^halo/I2P^halo=0.917 | bulk(eta=0.15-0.40)=0.138-0.367
-    B=15.00 T (b=0.341): boost=1.85x | I1P^halo/I2P^halo=0.723 | bulk(eta=0.30-0.60)=0.217-0.434
-    B=25.00 T (b=0.568): boost=2.97x | I1P^halo/I2P^halo=0.362 | bulk(eta=0.45-0.75)=0.163-0.271
-    B=30.82 T (b=0.700): boost=3.25x | I1P^halo/I2P^halo=0.206 | bulk(eta=0.45-0.75)=0.093-0.155
-  Vortex lattices: Bi-2212 (8.25 T) a_v=17.01 nm, G_v=0.0260 r.l.u. | YBCO (16 T) a_v=12.22 nm, G_v=0.0366 r.l.u.
+Revised Bi-2212 Bulk RSXS Predictions (physical H_c2 in [50, 150] T; NO 25 T extinction):
+
+  [Model A1: Dipolar m=1 (W=0)] r_0=31.00 A | B_dil=11.0 T, B_ov=17.1 T, B_sat=68.5 T | C_gam=1.114, r_h(8.25T)=0.543:
+    [Branch III: GI-NLSM (A!=0), B_break^(A!=0)=49.3 T] B_opt(peak)=20.8 T (1.60x), B_opt(2D-int)=29.2 T:
+      B= 8.25 T (b_eff=0.329, d(R)=0.992): boost=1.00x | r_h=0.543 | bulk(0.15-0.40)=0.081-0.217, q*=0.0192 rlu
+      B=15.00 T (b_eff=0.516, d(R)=0.955): boost=1.48x | r_h=0.354 | bulk(0.30-0.60)=0.106-0.212, q*=0.0236 rlu
+      B=25.00 T (b_eff=0.715, d(R)=0.845): boost=1.55x | r_h=0.166 | bulk(0.45-0.75)=0.075-0.124, q*=0.0291 rlu
+      B=35.00 T (b_eff=0.857, d(R)=0.667): boost=1.09x | r_h=0.070 | bulk(0.45-0.75)=0.031-0.052, q*=0.0336 rlu
+    [Two-Scale GL+Avrami, H_c2= 50.0 T] Br.I(surv.PDW) B_opt=22.5 T (1.57x) | Br.II(orb.PDW) B_opt=14.7 T (1.17x)
+      15 T: boost I/II=1.42x/1.17x, r_h(I)=0.446 (bulk 0.134-0.267) | 25 T: boost I/II=1.56x/0.90x, r_h(I)=0.314 (bulk 0.141-0.236) | 35 T: boost I/II=1.21x/0.42x
+    [Two-Scale GL+Avrami, H_c2=100.0 T] Br.I(surv.PDW) B_opt=41.2 T (2.41x) | Br.II(orb.PDW) B_opt=27.2 T (1.66x)
+      15 T: boost I/II=1.57x/1.42x, r_h(I)=0.492 (bulk 0.148-0.295) | 25 T: boost I/II=2.11x/1.66x, r_h(I)=0.426 (bulk 0.192-0.319) | 35 T: boost I/II=2.37x/1.59x
+    [Two-Scale GL+Avrami, H_c2=150.0 T] Br.I(surv.PDW) B_opt=57.1 T (3.05x) | Br.II(orb.PDW) B_opt=38.0 T (2.09x)
+      15 T: boost I/II=1.61x/1.50x, r_h(I)=0.506 (bulk 0.152-0.304) | 25 T: boost I/II=2.28x/1.93x, r_h(I)=0.459 (bulk 0.207-0.344) | 35 T: boost I/II=2.71x/2.08x
+
+  [Model A2: Dipolar m=1 (W=0.0059)] r_0=32.00 A | B_dil=10.3 T, B_ov=16.1 T, B_sat=64.3 T | C_gam=1.070, r_h(8.25T)=0.508:
+    [Branch III: GI-NLSM (A!=0), B_break^(A!=0)=46.2 T] B_opt(peak)=19.5 T (1.52x), B_opt(2D-int)=27.4 T:
+      B= 8.25 T (b_eff=0.346, d(R)=0.990): boost=1.00x | r_h=0.508 | bulk(0.15-0.40)=0.076-0.203, q*=0.0187 rlu
+      B=15.00 T (b_eff=0.539, d(R)=0.948): boost=1.44x | r_h=0.316 | bulk(0.30-0.60)=0.095-0.190, q*=0.0236 rlu
+      B=25.00 T (b_eff=0.742, d(R)=0.821): boost=1.43x | r_h=0.140 | bulk(0.45-0.75)=0.063-0.105, q*=0.0292 rlu
+      B=35.00 T (b_eff=0.884, d(R)=0.614): boost=0.89x | r_h=0.053 | bulk(0.45-0.75)=0.024-0.039, q*=0.0337 rlu
+    [Two-Scale GL+Avrami, H_c2= 50.0 T] Br.I(surv.PDW) B_opt=22.4 T (1.56x) | Br.II(orb.PDW) B_opt=14.6 T (1.16x)
+      15 T: boost I/II=1.42x/1.16x, r_h(I)=0.417 (bulk 0.125-0.250) | 25 T: boost I/II=1.55x/0.89x, r_h(I)=0.294 (bulk 0.132-0.220) | 35 T: boost I/II=1.20x/0.41x
+    [Two-Scale GL+Avrami, H_c2=100.0 T] Br.I(surv.PDW) B_opt=40.8 T (2.38x) | Br.II(orb.PDW) B_opt=27.0 T (1.65x)
+      15 T: boost I/II=1.56x/1.42x, r_h(I)=0.460 (bulk 0.138-0.276) | 25 T: boost I/II=2.10x/1.64x, r_h(I)=0.398 (bulk 0.179-0.299) | 35 T: boost I/II=2.34x/1.57x
+    [Two-Scale GL+Avrami, H_c2=150.0 T] Br.I(surv.PDW) B_opt=56.1 T (2.99x) | Br.II(orb.PDW) B_opt=37.6 T (2.06x)
+      15 T: boost I/II=1.61x/1.50x, r_h(I)=0.473 (bulk 0.142-0.284) | 25 T: boost I/II=2.26x/1.91x, r_h(I)=0.430 (bulk 0.193-0.322) | 35 T: boost I/II=2.68x/2.06x
+
+  [Model A3: Dipolar m=1 (W=0.015)] r_0=30.50 A | B_dil=11.3 T, B_ov=17.7 T, B_sat=70.8 T | C_gam=0.930, r_h(8.25T)=0.459:
+    [Branch III: GI-NLSM (A!=0), B_break^(A!=0)=50.9 T] B_opt(peak)=21.5 T (1.64x), B_opt(2D-int)=30.2 T:
+      B= 8.25 T (b_eff=0.321, d(R)=0.993): boost=1.00x | r_h=0.459 | bulk(0.15-0.40)=0.069-0.183, q*=0.0194 rlu
+      B=15.00 T (b_eff=0.505, d(R)=0.959): boost=1.50x | r_h=0.306 | bulk(0.30-0.60)=0.092-0.183, q*=0.0238 rlu
+      B=25.00 T (b_eff=0.702, d(R)=0.857): boost=1.61x | r_h=0.147 | bulk(0.45-0.75)=0.066-0.110, q*=0.0294 rlu
+      B=35.00 T (b_eff=0.843, d(R)=0.691): boost=1.19x | r_h=0.065 | bulk(0.45-0.75)=0.029-0.049, q*=0.0338 rlu
+    [Two-Scale GL+Avrami, H_c2= 50.0 T] Br.I(surv.PDW) B_opt=22.6 T (1.58x) | Br.II(orb.PDW) B_opt=14.7 T (1.17x)
+      15 T: boost I/II=1.42x/1.17x, r_h(I)=0.376 (bulk 0.113-0.226) | 25 T: boost I/II=1.56x/0.90x, r_h(I)=0.265 (bulk 0.119-0.199) | 35 T: boost I/II=1.22x/0.42x
+    [Two-Scale GL+Avrami, H_c2=100.0 T] Br.I(surv.PDW) B_opt=41.5 T (2.43x) | Br.II(orb.PDW) B_opt=27.3 T (1.67x)
+      15 T: boost I/II=1.57x/1.42x, r_h(I)=0.415 (bulk 0.125-0.249) | 25 T: boost I/II=2.12x/1.66x, r_h(I)=0.359 (bulk 0.162-0.270) | 35 T: boost I/II=2.38x/1.60x
+    [Two-Scale GL+Avrami, H_c2=150.0 T] Br.I(surv.PDW) B_opt=57.5 T (3.08x) | Br.II(orb.PDW) B_opt=38.2 T (2.10x)
+      15 T: boost I/II=1.62x/1.51x, r_h(I)=0.427 (bulk 0.128-0.256) | 25 T: boost I/II=2.29x/1.93x, r_h(I)=0.388 (bulk 0.175-0.291) | 35 T: boost I/II=2.72x/2.09x
+
+  [Model B : Non-dipolar m=0 (W=0)] r_0=22.00 A | B_dil=21.8 T, B_ov=34.0 T, B_sat=136.0 T | C_gam=0.172, r_h(8.25T)=0.916:
+    [Branch III: GI-NLSM (A!=0), B_break^(A!=0)=97.8 T] B_opt(peak)=38.3 T (2.28x), B_opt(2D-int)=58.1 T:
+      B= 8.25 T (b_eff=0.183, d(R)=0.999): boost=1.00x | r_h=0.916 | bulk(0.15-0.40)=0.137-0.366
+      B=15.00 T (b_eff=0.306, d(R)=0.994): boost=1.56x | r_h=0.773 | bulk(0.30-0.60)=0.232-0.464
+      B=25.00 T (b_eff=0.456, d(R)=0.972): boost=2.07x | r_h=0.528 | bulk(0.45-0.75)=0.238-0.396
+      B=35.00 T (b_eff=0.576, d(R)=0.933): boost=2.27x | r_h=0.349 | bulk(0.45-0.75)=0.157-0.262
+    [Two-Scale GL+Avrami, H_c2= 50.0 T] Br.I(surv.PDW) B_opt=23.6 T (1.65x) | Br.II(orb.PDW) B_opt=15.3 T (1.20x)
+      15 T: boost I/II=1.46x/1.20x, r_h(I)=0.752 (bulk 0.225-0.451) | 25 T: boost I/II=1.65x/0.95x, r_h(I)=0.529 (bulk 0.238-0.397) | 35 T: boost I/II=1.33x/0.46x
+    [Two-Scale GL+Avrami, H_c2=100.0 T] Br.I(surv.PDW) B_opt=45.0 T (2.70x) | Br.II(orb.PDW) B_opt=29.3 T (1.78x)
+      15 T: boost I/II=1.61x/1.45x, r_h(I)=0.829 (bulk 0.249-0.497) | 25 T: boost I/II=2.24x/1.75x, r_h(I)=0.718 (bulk 0.323-0.538) | 35 T: boost I/II=2.59x/1.74x
+    [Two-Scale GL+Avrami, H_c2=150.0 T] Br.I(surv.PDW) B_opt=64.6 T (3.60x) | Br.II(orb.PDW) B_opt=42.5 T (2.32x)
+      15 T: boost I/II=1.65x/1.54x, r_h(I)=0.853 (bulk 0.256-0.512) | 25 T: boost I/II=2.41x/2.04x, r_h(I)=0.774 (bulk 0.348-0.581) | 35 T: boost I/II=2.96x/2.28x
+
+  Vortex lattices: Bi-2212 (8.25 T) a_v=17.01 nm, G_v=0.0260 r.l.u. | Bi-2212 (25 T) a_v=9.77 nm, G_v=0.0453 r.l.u. | YBCO (16 T) a_v=12.22 nm, G_v=0.0366 r.l.u.
+  YBCO_6.67 (p~0.12, Grissonnanche H_c2=24 T -> B/H_c2=0.667, g_GL=0.2899) halo ratios scaled from Edkins 8.25 T (H_c2^Bi=100 T [50-150 T]):
+    Model A2 dipolar: 0.172 [0.165-0.195] (unattenuated Edkins 8.25 T: 0.508)
+    Model B non-dip : 0.311 [0.297-0.351] (unattenuated Edkins 8.25 T: 0.916)
 
 ==============================================================================
 BLOCK 3: Blackburn et al. (arXiv:2310.18302) Digitized Inputs, Bounds & Fit Bias
@@ -92,10 +129,11 @@ Fig. 6 Q=(h,0,0.4) (16 T - 0 T) 2D a-CDW fit (n=60 pts, explicit error bars):
   sig+20%(0.00968)  : zero-bg A1P/dA2P=+0.0245+/-0.0226 (95% UB=0.0687+/-0.0028) | lin-bg +0.0601+/-0.0293 (95% UB=0.1175+/-0.0048)
 
 Single-Gaussian Fit Bias on Dipolar Meron Ring (verified Fig. 4 window +/-0.050 r.l.u., true ring max = +1.000):
-  xi_v=21.0 A (q*=0.0220 r.l.u.): 3D_Chang(0.00239): A=-0.874 | 3D_Fig3(0.00286): A=-0.866 | 2D_Fig6(0.00968): A=-0.530
-  xi_v=25.0 A (q*=0.0180 r.l.u.): 3D_Chang(0.00239): A=-0.751 | 3D_Fig3(0.00286): A=-0.732 | 2D_Fig6(0.00968): A=-0.250
-  xi_v=28.0 A (q*=0.0160 r.l.u.): 3D_Chang(0.00239): A=-0.661 | 3D_Fig3(0.00286): A=-0.634 | 2D_Fig6(0.00968): A=-0.065
-  xi_v=31.0 A (q*=0.0150 r.l.u.): 3D_Chang(0.00239): A=-0.577 | 3D_Fig3(0.00286): A=-0.541 | 2D_Fig6(0.00968): A=+0.094
+  r_0=21.0 A (q*=0.0220 r.l.u.): 3D_Chang(0.00239): A=-0.874 | 3D_Fig3(0.00286): A=-0.866 | 2D_Fig6(0.00968): A=-0.530
+  r_0=25.0 A (q*=0.0180 r.l.u.): 3D_Chang(0.00239): A=-0.751 | 3D_Fig3(0.00286): A=-0.732 | 2D_Fig6(0.00968): A=-0.250
+  r_0=28.0 A (q*=0.0160 r.l.u.): 3D_Chang(0.00239): A=-0.661 | 3D_Fig3(0.00286): A=-0.634 | 2D_Fig6(0.00968): A=-0.065
+  r_0=31.0 A (q*=0.0150 r.l.u.): 3D_Chang(0.00239): A=-0.577 | 3D_Fig3(0.00286): A=-0.541 | 2D_Fig6(0.00968): A=+0.094
+  r_0=32.0 A (q*=0.0140 r.l.u.): 3D_Chang(0.00239): A=-0.550 | 3D_Fig3(0.00286): A=-0.511 | 2D_Fig6(0.00968): A=+0.142
 
 ==============================================================================
 BLOCK 4: Correlation-Length Inversion (Bi-2212 STM vs La-214 RSXS)
@@ -148,20 +186,20 @@ Le Tacon (2014) e-ph contrast: lam_TA=0.342, lam_opt=0.492; sin^2 ratio=0.3201/0
 
 --- BLACKBURN Fig. 6 (16T-0T, (h,0,0.4)) 2D a-Axis Channel (95% CL UB < 0.069 zero-bg / < 0.118 lin-bg) ---
   [Composite CDW (quad 1/2, flat L)] (geom/L factor = 0.374):
-    Self-cons Dipolar m=1 (b=0.60, rand)  : disp:0.1073 | flat:0.0316 | Kohn:0.0192
-    Self-cons Dipolar m=1 (b=0.34, rand)  : disp:0.2126 | flat:0.0626 | Kohn:0.0380
-    Self-cons Non-dip m=0 (b=0.60)        : disp:0.1337 | flat:0.0393 | Kohn:0.0239
-    Self-cons Non-dip m=0 (b=0.19)        : disp:0.3838 | flat:0.1130 | Kohn:0.0686
+    Dipolar m=1 (YBCO B/Hc2=0.67, rand)   : disp:0.0721 | flat:0.0212 | Kohn:0.0129
+    Dipolar m=1 (dilute 8.25 T, rand)     : disp:0.2125 | flat:0.0626 | Kohn:0.0380
+    Non-dip m=0 (YBCO B/Hc2=0.67)         : disp:0.1300 | flat:0.0383 | Kohn:0.0232
+    Non-dip m=0 (dilute 8.25 T)           : disp:0.3831 | flat:0.1128 | Kohn:0.0684
   [Indep CDW (antiphase A1, flat L)] (geom/L factor = 0.747):
-    Self-cons Dipolar m=1 (b=0.60, rand)  : disp:0.2147 | flat:0.0632 | Kohn:0.0384
-    Self-cons Dipolar m=1 (b=0.34, rand)  : disp:0.4251 | flat:0.1252 | Kohn:0.0760
-    Self-cons Non-dip m=0 (b=0.60)        : disp:0.2673 | flat:0.0787 | Kohn:0.0478
-    Self-cons Non-dip m=0 (b=0.19)        : disp:0.7676 | flat:0.2260 | Kohn:0.1371
+    Dipolar m=1 (YBCO B/Hc2=0.67, rand)   : disp:0.1443 | flat:0.0425 | Kohn:0.0258
+    Dipolar m=1 (dilute 8.25 T, rand)     : disp:0.4251 | flat:0.1251 | Kohn:0.0759
+    Non-dip m=0 (YBCO B/Hc2=0.67)         : disp:0.2600 | flat:0.0765 | Kohn:0.0465
+    Non-dip m=0 (dilute 8.25 T)           : disp:0.7661 | flat:0.2255 | Kohn:0.1369
   [Indep CDW (antiphase A1, same xi_L)] (geom/L factor = 1.284):
-    Self-cons Dipolar m=1 (b=0.60, rand)  : disp:0.3688 | flat:0.1086 | Kohn:0.0659
-    Self-cons Dipolar m=1 (b=0.34, rand)  : disp:0.7305 | flat:0.2150 | Kohn:0.1305
-    Self-cons Non-dip m=0 (b=0.60)        : disp:0.4593 | flat:0.1352 | Kohn:0.0821
-    Self-cons Non-dip m=0 (b=0.19)        : disp:1.3189 | flat:0.3883 | Kohn:0.2356
+    Dipolar m=1 (YBCO B/Hc2=0.67, rand)   : disp:0.2479 | flat:0.0730 | Kohn:0.0443
+    Dipolar m=1 (dilute 8.25 T, rand)     : disp:0.7304 | flat:0.2150 | Kohn:0.1305
+    Non-dip m=0 (YBCO B/Hc2=0.67)         : disp:0.4468 | flat:0.1315 | Kohn:0.0798
+    Non-dip m=0 (dilute 8.25 T)           : disp:1.3164 | flat:0.3875 | Kohn:0.2352
 
 ==============================================================================
 BLOCK 6: Soft-X-Ray (Cu-L3 931.5 eV & O-K 529.3 eV) Kinematic Windows
@@ -176,5 +214,5 @@ BLOCK 6: Soft-X-Ray (Cu-L3 931.5 eV & O-K 529.3 eV) Kinematic Windows
     Bi-2212: q_1P=0.197 A^-1 -> L_max(1P)=2.45 r.l.u. | q_2P=0.394 A^-1 -> L_max(2P)=1.79 r.l.u.
 
 ==============================================================================
-ALL ASSERTIONS PASSED WITH ZERO WARNINGS in 4.72 s.
+ALL ASSERTIONS PASSED WITH ZERO WARNINGS in 5.86 s.
 ==============================================================================

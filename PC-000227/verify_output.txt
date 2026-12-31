@@ -1,102 +1,145 @@
 ==============================================================================
-SECTION 1: EXACT 64-DIM 3N SPIN-ISOSPIN SIGMA-NN CLOSURE THEOREM
+SECTION 1: EXACT 64-DIM 3N SPIN-ISOSPIN LAMBDA / SIGMA-NN THEOREM & AUDITS
 ==============================================================================
-  [PASS] RD66/GG19 J=0.5: PV exch/dir = +0.500000, PC exch/dir = -0.833333
-  [PASS] RD66/GG19 J=1.5: PV exch/dir = -1.000000, PC exch/dir = -0.333333
-  [PASS] Direct Lambda-Sigma interference: pi- = 0.0e+00, pi0 = 0.0e+00 (identically 0)
-  [PASS] Exchange Lambda-Sigma closure:    pi- = -2.121320 (-3/sqrt(2)), pi0 = -1.060660, ratio = 2.000000
-  [PASS] Exact identity Closure_LS == 3He_LS prefactor: -2.121320 == -2.121320
-  [PASS] Exact closure coefficient of (A_Sm/A_L)*eta_LS: -2.121320 = -3/sqrt(2)
-  [PASS] Relativistic Sigma- -> n pi- (tau=147.9 ps): A_phys = 1.9324 = sqrt(2) * 1.3664 (Gazda: 1.364)
-  [PASS] Cauchy-Schwarz audit of PLB 2020 Table 1 (-9.11% from P_S=0.14%):
-         c=1/2 (PRC24 typo) max possible drop = 8.37% (< 9.11%, impossible);
-         c=1/sqrt(2) (PLB20 Eq.5) max drop = 11.73% => physical spatial overlap s1 ~ 0.78
-  [PASS] 3D cluster eta_LL(96 MeV, B_L=0.13 MeV) = 0.2014 (Congleton 1992: 0.212 +/- 0.011)
-  [PASS] Exact S_3 saturation: eta_LS / (FL*FS)_3He = 0.8299 => continuum Sigma-NN = -17.0% of 3He shift (OPPOSITE sign!)
-  [PASS] Model-independent S_3-Bessel bound: P_L^sym=0.431, P_L^mix=0.569; |Delta eta_LS^cont| <= 0.342 sqrt(P_S) (vs 3He = 0.410 sqrt(P_S))
+  [PASS] Exact 3N Faddeev spin-isospin recoupling matrix Lambda(S=1/2,T=1/2) = [[+0.5, -1.5], [-1.5, +0.5]]
+  [PASS] Rayet-Dalitz J=0.5: PV exch/dir = +0.500000, PC exch/dir = -0.833333
+  [PASS] Rayet-Dalitz J=1.5: PV exch/dir = -1.000000, PC exch/dir = -0.333333
+  [PASS] pi- (3He/ppn) : <T=3/2|v_S> = 1.1e-16, <xi_s|v_S>/<xi_t|v_L> = +0.707107 (+1/sqrt(2)), <v_L|v_S>=0
+  [PASS] pi0 (3H/pnn)  : <T=3/2|v_S> = 5.6e-17, <xi_s|v_S>/<xi_t|v_L> = +0.707107 (+1/sqrt(2)), <v_L|v_S>=0
+  [PASS] Relativistic A_Sigma- = 1.3664 (Gazda: 1.364); Cauchy-Schwarz max drop (uncond / exact f_PV=0.9716):
+         c=1/2 -> 8.51% / 8.38% (<9.11%), c=1/sqrt(2) -> 11.92% / 11.74%
 
 ==============================================================================
-SECTION 2: GAL-GARCILAZO (2019) PION-FSI AUDIT (1811.03842 TABLE 2)
+SECTION 2: ANALYTIC AUDITS (GG19 FRULLANI, GAZDA TURNOVER, #12585 B_L->0)
 ==============================================================================
-  [PASS] Exact Frullani reproduction of GG19 Table 2 (q=114.4 MeV): pi+3Z = 1.0967 (1.097), pi+N+d = 1.1186 (1.119)
-  [PASS] Free-Lambda limit (kappa_L=kappa_N->0): |F_DW/F_PW|^2 -> 1.0653 (114.4 MeV), 1.0788 (96 MeV) != 1.000
-         => Confirms double-counting of single-nucleon pi-N3 FSI (f = b0 - 2*b1) already in free Lambda amplitude.
+  [PASS] GG19 Table 2 Frullani audit: pi+3Z=1.0967 (1.097), pi+N+d=1.1186 (1.119)
+         Free-Lambda limit (kappa->0): 1.0653 (114.4 MeV), 1.0788 (96 MeV) != 1.000 (pi-N3 double counting)
+  [PASS] Gazda polynomial turnover: PLB20 peak=352.8 keV (G(410)=1.403>G(523)=1.344); PRC24 peak=394.0 keV (G(410)=1.441, tau=158.4 ps)
+  [PASS] Previous #12585 B_L->0+ defect reproduced: central=242.72 ps (FSI bracket 229.9..257.3 ps != 263.2 ps)
 
 ==============================================================================
-SECTION 3: GAZDA ET AL. (2020/2024) EXTRAPOLATION TURNOVER AUDIT
+SECTION 3: COUPLED-CHANNEL SEPARABLE 3-BODY FADDEEV CALCULATION
 ==============================================================================
-  [PASS] PLB 2020 fit: a=4.7515, b=-3.9997 => turning point B_L = 352.8 keV; G(410)=1.4026 (paper 1.403), G(523)=1.3444
-  [PASS] PRC 2024 fit: a=4.5935, b=-3.6592 => turning point B_L = 394.0 keV; G(410)=1.4410 (tau=158.4 ps, paper 158), G(523)=1.4082
-  [PASS] Physical QM scaling (anchored at 167 keV = 1.276 GHz): G(135)=1.174 (1.180), G(161)=1.258 (1.253)
-         At 410 keV: G_QM = 1.762 GHz (vs Gazda poly 1.441, -18.2%)
-         At 523 keV: G_QM = 1.904 GHz, G_Hulthen(r_Ld=2.78) = 1.894 GHz (vs Gazda poly 1.408, -26.0%)
+  Yamaguchi 3S1: beta_t=278.74 MeV | 1S0: beta_s=224.27 MeV | 2-body-only B(3H)=10.723 MeV
+  [PASS] 3N calibration (Lam3=260 MeV): H3(3H=8.4818)=4.8571 MeV => a_1/2=0.637 fm (exp 0.65+/-0.04), a_3/2=6.314 fm (exp 6.35)
+         Physical 3He daughter:         H3(3He=7.7180)=6.7658 MeV => a_1/2=1.201 fm
+  [PASS] Optical theorem E=-1.50 MeV (3NF+Sigma): LL=7.63e-08, SL=7.39e-15, SS=6.86e-16
+  [PASS] Optical theorem E=-0.20 MeV (3NF+Sigma): LL=5.34e-08, SL=5.83e-15, SS=1.15e-15
+  [PASS] Above-breakup contour invariance E=+5.0 MeV (7.5 vs 10.5 deg): dLL=1.13e-04, dSL=3.86e-05
+  [PASS] Kamada 1998 benchmark (B_L=0.143 MeV, PW Lambda): FW I = 0.9442 GHz vs Kamada 0.936 GHz (+0.87%)
+  [PASS] Gazda 2024 Table I benchmark (FW II r_Ld_eff=1.501 fm): 66keV: 0.888(0.944), 135keV: 1.179(1.180), 161keV: 1.259(1.253), 167keV: 1.276(1.276)
+  Calibrated P_Sigma(31S0, 0.167 MeV): FW I = 0.2071%, FW II = 0.2545%
+  Spectator pi-d FSI at k_peak (no pi-N3 double counting): 0.167 MeV (k=101.2 MeV) -> strong=+2.43%, Coul=+0.65%, pi-=+3.08% | 0.523 MeV (k=100.7 MeV) -> strong=+3.65%, Coul=+0.89%, pi-=+4.54%
+
+  [CHECK] Sigma-NN spatial-shape sensitivity in ALL channels at B_L = 0.167 MeV (FW I):
+    compact (default)  (P_S=0.207%): d3He=-10.86%, d_pd=+0.75%, d_ppn=+6.62%, d_TOT=-3.35%
+    tighter p3         (P_S=0.273%): d3He=-10.86%, d_pd=+0.72%, d_ppn=+7.28%, d_TOT=-3.35%
+    softer p3          (P_S=0.149%): d3He=-10.86%, d_pd=+0.73%, d_ppn=+5.29%, d_TOT=-3.40%
+  [PASS] Partial-wave/quadrature convergence (0.167 MeV, L<=2,n_k=7 vs L<=3,n_k=9): dGamma_tot=0.06%, dtau=+0.14 ps, dR3=+0.0002
+
+  === FRAMEWORK I (r_Ld = 2.780 fm, B_3 = B_3He = 7.718 MeV) ===
+      B_L |   PW_L  PW_LS |    3He     pd    ppn     np |    TOT tau(ps)  +-th |     R3  +-th |   G3He
+  0.00001 | 1.0008 1.0004 | 0.0041 0.9971 0.0005 0.0002 | 1.0018  262.74   2.0 | 0.0041 0.000 |  0.010
+  0.00010 | 1.0023 1.0013 | 0.0128 0.9905 0.0017 0.0006 | 1.0054  261.80   2.0 | 0.0127 0.001 |  0.032
+  0.00100 | 1.0073 1.0041 | 0.0399 0.9702 0.0050 0.0020 | 1.0163  258.97   2.1 | 0.0393 0.004 |  0.101
+  0.01000 | 1.0220 1.0121 | 0.1208 0.9094 0.0137 0.0062 | 1.0477  251.22   3.0 | 0.1157 0.011 |  0.306
+  0.06300 | 1.0503 1.0269 | 0.2751 0.7912 0.0272 0.0149 | 1.1036  238.48   5.1 | 0.2516 0.020 |  0.697
+  0.10200 | 1.0614 1.0323 | 0.3354 0.7442 0.0317 0.0185 | 1.1242  234.13   5.8 | 0.3018 0.023 |  0.850
+  0.13000 | 1.0676 1.0352 | 0.3692 0.7176 0.0341 0.0206 | 1.1353  231.83   6.2 | 0.3294 0.024 |  0.935
+  0.16700 | 1.0744 1.0384 | 0.4063 0.6881 0.0366 0.0230 | 1.1473  229.40   6.6 | 0.3592 0.025 |  1.029
+  0.40600 | 1.1011 1.0495 | 0.5531 0.5682 0.0454 0.0332 | 1.1915  220.90   8.1 | 0.4741 0.028 |  1.401
+  0.52300 | 1.1089 1.0521 | 0.5977 0.5306 0.0477 0.0367 | 1.2036  218.67   8.5 | 0.5082 0.028 |  1.514
+  0.58300 | 1.1122 1.0531 | 0.6168 0.5142 0.0487 0.0382 | 1.2086  217.77   8.6 | 0.5229 0.028 |  1.562
+  [PASS] Exact B_L->0+ limit (B_L=10 eV, FW I): tau = 262.74 ps (FSI band 262.67..262.81 ps -> 263.20 ps)
+
+  === FRAMEWORK II (r_Ld = 1.501 fm, B_3 = B_3He = 7.718 MeV) ===
+      B_L |   PW_L  PW_LS |    3He     pd    ppn     np |    TOT tau(ps)  +-th |     R3  +-th |   G3He
+  0.00001 | 1.0010 1.0006 | 0.0051 0.9963 0.0005 0.0002 | 1.0021  262.65   2.0 | 0.0051 0.000 |  0.013
+  0.00010 | 1.0031 1.0018 | 0.0162 0.9883 0.0017 0.0006 | 1.0064  261.53   2.0 | 0.0161 0.002 |  0.041
+  0.00100 | 1.0097 1.0056 | 0.0504 0.9632 0.0050 0.0019 | 1.0195  258.17   2.2 | 0.0495 0.004 |  0.128
+  0.01000 | 1.0293 1.0165 | 0.1520 0.8880 0.0136 0.0060 | 1.0568  249.06   3.2 | 0.1443 0.012 |  0.385
+  0.06300 | 1.0667 1.0361 | 0.3438 0.7429 0.0265 0.0146 | 1.1220  234.57   5.4 | 0.3089 0.021 |  0.871
+  0.10200 | 1.0813 1.0431 | 0.4178 0.6855 0.0306 0.0183 | 1.1454  229.78   6.2 | 0.3684 0.023 |  1.058
+  0.13000 | 1.0894 1.0468 | 0.4589 0.6532 0.0327 0.0205 | 1.1580  227.29   6.6 | 0.4008 0.024 |  1.162
+  0.16700 | 1.0983 1.0508 | 0.5038 0.6176 0.0349 0.0230 | 1.1713  224.70   7.1 | 0.4357 0.025 |  1.276
+  0.40600 | 1.1326 1.0635 | 0.6778 0.4744 0.0422 0.0341 | 1.2185  216.00   8.8 | 0.5674 0.026 |  1.717
+  0.52300 | 1.1424 1.0660 | 0.7290 0.4304 0.0440 0.0380 | 1.2307  213.86   9.3 | 0.6058 0.026 |  1.846
+  0.58300 | 1.1465 1.0668 | 0.7507 0.4113 0.0447 0.0398 | 1.2355  213.03   9.4 | 0.6221 0.025 |  1.901
+  [PASS] Exact B_L->0+ limit (B_L=10 eV, FW II): tau = 262.65 ps (FSI band 262.59..262.72 ps -> 263.20 ps)
+
+  === SYSTEMATIC SENSITIVITY CHECKS AT B_L = 0.167 & 0.523 MeV ===
+  Variant                          | G3He(167) tau(167) R3(167) | G3He(523) tau(523) R3(523)
+  FW I central (r=2.78, B3=3He)    |     1.029   229.40  0.3592 |     1.514   218.67  0.5082
+  B3 = B_3H = 8.482 MeV            |     1.010   229.00  0.3518 |     1.491   217.99  0.4989
+  r_Ld = 0.00 fm (zero-range LO)   |     1.378   231.86  0.4852 |     1.863   230.15  0.6594
+  r_Ld = 2.30 fm                   |     1.123   227.41  0.3885 |     1.648   216.32  0.5471
+  r_Ld = 3.30 fm (extreme large)   |     0.931   231.56  0.3284 |     1.369   221.42  0.4656
+  3NF cutoff Lam3 = 200 MeV        |     1.012   229.38  0.3533 |     1.492   218.58  0.5006
+  3NF cutoff Lam3 = 320 MeV        |     1.036   229.41  0.3616 |     1.523   218.71  0.5113
+  NO Sigma-NN (0%)                 |     1.154   221.38  0.3885 |     1.708   207.43  0.5428
+  Strong Sigma-NN (-16%)           |     0.970   233.53  0.3448 |     1.421   224.63  0.4906
+  PW pions (zero pion FSI)         |     0.893   247.97  0.3396 |     1.314   241.73  0.4931
+  Spectator pi-d FSI only (lo)     |     1.029   233.18  0.3653 |     1.514   222.83  0.5183
+  Upper short-range cont FSI(hi)   |     1.029   225.74  0.3533 |     1.514   214.66  0.4985
+  [PASS] Spline verification at B_L=0.092 MeV (FW I): tau=235.09 vs direct 235.09 ps; R3=0.2906 vs 0.2906
 
 ==============================================================================
-SECTION 4: HH2020 REPRODUCTION & UNITARY CHANNEL-RESOLVED SYNTHESIS
+SECTION 4: 2026 GLOBAL EXPERIMENTAL DATA & JOINT WEAK-DECAY CONSISTENCY TESTS
 ==============================================================================
-  [PASS] HH2020 B_L->0 unitarity: tot/G_L = 0.9923 (3N=0.0381, Nd=0.9542)
-  [PASS] HH2020 Table II check (0.13 MeV): 3N=0.3620 (0.363), Nd=0.6234 (0.612), R3=0.3674 (0.373)
-  [PASS] HH2020 Table II check (0.41 MeV): 3N=0.5544 (0.541), Nd=0.4301 (0.416), R3=0.5631 (0.566)
-
-  Unitary channel-resolved synthesis table (FW A = Gazda-anchored; FW B = HH2020/Kamada-anchored):
-     B_L | G3He_A    tau_A (ps)        R3_A | G3He_B    tau_B (ps)        R3_B | tau_fixR3
-   0.040 |  0.703 231.5--251.5 0.250-0.271 |  0.570 230.7--252.1 0.202-0.221 |     324.4
-   0.063 |  0.857 231.1--249.6 0.304-0.328 |  0.696 230.2--250.2 0.246-0.267 |     266.3
-   0.102 |  1.049 230.8--247.3 0.371-0.398 |  0.853 229.7--248.1 0.300-0.325 |     217.6
-   0.130 |  1.157 230.7--246.1 0.409-0.437 |  0.941 229.4--247.0 0.331-0.357 |     197.3
-   0.167 |  1.276 230.5--244.8 0.451-0.479 |  1.040 229.2--245.8 0.366-0.392 |     178.8
-   0.230 |  1.440 230.2--242.9 0.509-0.537 |  1.175 228.7--244.0 0.412-0.440 |     158.5
-   0.406 |  1.756 229.3--239.0 0.618-0.644 |  1.437 227.5--240.3 0.502-0.530 |     130.0
-   0.523 |  1.904 228.7--237.1 0.668-0.693 |  1.560 226.8--238.4 0.543-0.571 |     119.8
-   0.583 |  1.968 228.4--236.2 0.690-0.713 |  1.613 226.5--237.5 0.561-0.588 |     115.9
-  [STRESS TEST] Doubled Sigma-NN (-20%) at 0.523 MeV: FW A R3=0.648 (G3He=1.709), FW B R3=0.524 (G3He=1.400)
-
-==============================================================================
-SECTION 5: 2026 GLOBAL STATISTICS, MAMI SHIFT & JOINT HYPOTHESIS TESTS
-==============================================================================
-  Lifetime Modern RHI (n=6):  245.6 +/- 9.3 ps (chi2/ndf=1.54/5, p=0.908)
-  Lifetime All RHI (n=11):    236.5 +/- 9.2 ps (S=1.04, chi2/ndf=10.81/10, p=0.372)
-  Lifetime Curated (n=16):    231.9 +9.5/-9.4 ps (S=1.17, chi2/ndf=20.65/15, p=0.148)
-  R3 published (n=9):         0.3620 +0.0280/-0.0269 (chi2/ndf=1.90/8, p=0.984)
-  R3 + STAR prelim (n=10):    0.3428 +/- 0.0238 (chi2/ndf=4.29/9, p=0.892)
-  Model-indep Gamma_3He^exp:  0.991 +/- 0.083 GHz (pub R3); 0.939 +/- 0.073 GHz (+STAR prelim)
+  Lifetime Modern RHI (n=6):        245.6 +/- 9.3 ps (chi2/ndf=1.54/5, p=0.908)
+  Lifetime Modern + WASA pre (n=7): 240.6 +/- 7.1 ps (chi2/ndf=2.20/6, p=0.900)
+  Lifetime All RHI (n=11):          236.5 +/- 9.2 ps (S=1.04, chi2/ndf=10.81/10, p=0.372)
+  Lifetime Curated (n=16):          231.9 +9.5/-9.4 ps (S=1.17, chi2/ndf=20.65/15, p=0.148)
+  World R3 pub (n=9):               0.3620 +0.0280/-0.0269 (chi2/ndf=1.90/8, p=0.984)
+  World R3 + STAR pre (n=10):       0.3428 +/- 0.0238 (chi2/ndf=4.29/9, p=0.892)
+  Model-indep Gamma_3He^exp:        0.991 +/- 0.083 GHz (pub R3); 0.939 +/- 0.074 GHz (+STAR pre)
   [PASS] MAMI kinematics: B3(Schulz)=0.5228 MeV (PRL: 0.523), slope dB3/dB4 = 0.9273
          With 2016-2026 4_LH (2.222+/-0.036): B3 = 0.583 +/- 0.044 MeV
          With STAR 2026 4_LH (2.240+/-0.045): B3 = 0.600 +/- 0.050 MeV
-  STAR 2026 d-L posterior: median=53.1 keV, 68%=[33.8,96.9], P(>406)=0.00233, P(>523)=0.000760
-  Shallow pub (n=4):       92.1 +/- 30.0 keV (chi2/ndf=2.24/3, p=0.524)
-  Shallow + STAR d-L (n=5):62.5 +32.5/-22.0 keV (chi2_eff/ndf=4.39/4)
-  Direct-mass shallow(n=3):138.2 +/- 48.2 keV (chi2/ndf=0.75/2)
-  Deep cluster (n=2):      502.0 +/- 69.0 keV (chi2/ndf=0.42/1)
-  Direct-mass all (n=5):   257.6 +/- 88.0 keV (S=2.23, chi2/ndf=19.87/4, p=5.29e-04)
-  All pub excl d-L (n=6):  157.3 +/- 70.0 keV (S=2.55, chi2/ndf=32.39/5, p=4.98e-06)
-  All pub incl d-L (n=7):  142.5 +21.5/-33.0 keV (chi2_eff/ndf=38.25/6, p=1.00e-06)
-  Tensions: Shallow(4) vs Deep(2) = 5.45 sigma | MAMI vs Shallow(4) = 5.27 sigma | MAMI vs Direct-mass shallow(3) = 4.27 sigma
-            MAMI(2026 4LH) vs Shallow(4) = 9.28 sigma | vs Direct-mass shallow(3) = 6.85 sigma
+  STAR 2026 d-L posterior:          median=53.1 keV, 68%=[33.8,96.9], P(>406)=0.00233, P(>523)=0.000760
+  Shallow pub (n=4):                92.1 +/- 30.0 keV (chi2/ndf=2.24/3, p=0.524)
+  Shallow + STAR d-L (n=5):         62.5 +32.5/-22.0 keV (chi2_eff/ndf=4.39/4)
+  Shallow + ALICE26 femto (n=5):    102.2 +/- 27.9 keV (chi2/ndf=3.11/4, p=0.540)
+  Direct-mass shallow (n=3):        138.2 +/- 48.2 keV (chi2/ndf=0.75/2)
+  Deep cluster (n=2):               502.0 +/- 69.0 keV (chi2/ndf=0.42/1)
+  Direct-mass all (n=5):            257.6 +/- 88.0 keV (S=2.23, chi2/ndf=19.87/4, p=5.29e-04)
+  All pub excl d-L (n=6):           157.3 +/- 70.0 keV (S=2.55, chi2/ndf=32.39/5, p=4.98e-06)
+  All pub incl d-L (n=7):           142.5 +21.5/-33.0 keV (chi2_eff/ndf=38.25/6, p=1.00e-06)
+  Direct B_L tensions: Shallow(4) vs Deep(2) = 5.45 sigma | MAMI vs Shallow(4) = 5.27 sigma | MAMI vs Direct-mass(3) = 4.27 sigma
+                       MAMI(2026 4LH) vs Shallow(4) = 9.28 sigma | vs Direct-mass(3) = 6.85 sigma
 
-  Joint weak-decay tests (tau_exp = 238.0 +/- 8.5 ps; R3_pub = 0.362 +/- 0.028; +STARpre = 0.343 +/- 0.024):
-    Shallow (0.092+/-0.030)        [FW A]: tau=238.9(11.0) [z=+0.07] | R3=0.369(0.053) [z_pub=+0.11, z_pre=+0.44] | G3He=1.005(0.151) [z_pub=+0.08]
-    Shallow (0.092+/-0.030)        [FW B]: tau=238.7(11.7) [z=+0.05] | R3=0.299(0.047) [z_pub=-1.15, z_pre=-0.83] | G3He=0.817(0.140) [z_pub=-1.07]
-    Emulsion (0.130+/-0.064)       [FW A]: tau=238.1(10.4) [z=+0.00] | R3=0.423(0.087) [z_pub=+0.66, z_pre=+0.88] | G3He=1.157(0.248) [z_pub=+0.63]
-    Emulsion (0.130+/-0.064)       [FW B]: tau=237.8(11.2) [z=-0.01] | R3=0.344(0.074) [z_pub=-0.23, z_pre=+0.01] | G3He=0.941(0.217) [z_pub=-0.21]
-    STAR 2020 (0.406+/-0.163)      [FW A]: tau=234.0( 8.5) [z=-0.33] | R3=0.631(0.086) [z_pub=+2.98, z_pre=+3.23] | G3He=1.756(0.292) [z_pub=+2.52]
-    STAR 2020 (0.406+/-0.163)      [FW B]: tau=233.7( 9.5) [z=-0.34] | R3=0.515(0.077) [z_pub=+1.87, z_pre=+2.14] | G3He=1.437(0.277) [z_pub=+1.54]
-    MAMI PRL (0.523+/-0.076)       [FW A]: tau=232.8( 8.2) [z=-0.44] | R3=0.680(0.038) [z_pub=+6.79, z_pre=+7.52] | G3He=1.904(0.209) [z_pub=+4.06]
-    MAMI PRL (0.523+/-0.076)       [FW B]: tau=232.4( 9.1) [z=-0.45] | R3=0.556(0.044) [z_pub=+3.74, z_pre=+4.25] | G3He=1.560(0.230) [z_pub=+2.33]
-    MAMI+2026 4LH (0.583+/-0.044)  [FW A]: tau=232.2( 8.0) [z=-0.50] | R3=0.701(0.029) [z_pub=+8.56, z_pre=+9.63] | G3He=1.969(0.208) [z_pub=+4.36]
-    MAMI+2026 4LH (0.583+/-0.044)  [FW B]: tau=231.8( 8.9) [z=-0.50] | R3=0.574(0.040) [z_pub=+4.40, z_pre=+5.01] | G3He=1.614(0.234) [z_pub=+2.51]
-  [STRESS TEST] Extreme LO-EFT unc (28.0% at 0.523 MeV, FW B): R3=0.556+/-0.070 => z_pub=+2.57, z_pre=+2.87
+  Joint weak-decay tests (tau_Mainz = 238.0 +/- 8.5 ps; tau_ALICE23 = 253.0 +/- 12.5 ps; R3_pub = 0.362 +/- 0.028; +STARpre = 0.343 +/- 0.024):
+    Shallow pub (0.092+/-0.030)    [FW I ]: tau=235.1( 5.6) [z_M=-0.27, z_A=-1.27] | R3=0.291(0.042) [z_pub=-1.42, z_pre=-1.08] | G3He=0.815 [z_pub=-1.10]
+    Shallow pub (0.092+/-0.030)    [FW II]: tau=230.8( 6.0) [z_M=-0.65, z_A=-1.55] | R3=0.355(0.048) [z_pub=-0.12, z_pre=+0.23] | G3He=1.016 [z_pub=+0.13]
+    ALICE 2023 (0.102+/-0.092)     [FW I ]: tau=234.1( 5.8) [z_M=-0.25, z_A=-1.05] | R3=0.302(0.133) [z_pub=-0.44, z_pre=-0.30] | G3He=0.850 [z_pub=-0.35]
+    ALICE 2023 (0.102+/-0.092)     [FW II]: tau=229.8( 6.2) [z_M=-0.49, z_A=-1.22] | R3=0.368(0.158) [z_pub=+0.04, z_pre=+0.16] | G3He=1.058 [z_pub=+0.13]
+    Emulsion (0.130+/-0.064)       [FW I ]: tau=231.8( 6.2) [z_M=-0.53, z_A=-1.42] | R3=0.329(0.065) [z_pub=-0.46, z_pre=-0.19] | G3He=0.935 [z_pub=-0.25]
+    Emulsion (0.130+/-0.064)       [FW II]: tau=227.3( 6.6) [z_M=-0.89, z_A=-1.69] | R3=0.401(0.075) [z_pub=+0.48, z_pre=+0.73] | G3He=1.162 [z_pub=+0.64]
+    ALICE26 femto (0.169+/-0.064)  [FW I ]: tau=229.3( 6.6) [z_M=-0.76, z_A=-1.62] | R3=0.361(0.054) [z_pub=-0.02, z_pre=+0.30] | G3He=1.034 [z_pub=+0.21]
+    ALICE26 femto (0.169+/-0.064)  [FW II]: tau=224.6( 7.1) [z_M=-1.14, z_A=-1.90] | R3=0.437(0.061) [z_pub=+1.13, z_pre=+1.44] | G3He=1.282 [z_pub=+1.24]
+    STAR 2020 (0.406+/-0.163)      [FW I ]: tau=220.9( 8.1) [z_M=-1.38, z_A=-2.08] | R3=0.474(0.063) [z_pub=+1.63, z_pre=+1.95] | G3He=1.401 [z_pub=+1.65]
+    STAR 2020 (0.406+/-0.163)      [FW II]: tau=216.0( 8.8) [z_M=-1.71, z_A=-2.34] | R3=0.567(0.069) [z_pub=+2.76, z_pre=+3.07] | G3He=1.717 [z_pub=+2.58]
+    MAMI PRL (0.523+/-0.076)       [FW I ]: tau=218.7( 8.5) [z_M=-1.60, z_A=-2.26] | R3=0.508(0.034) [z_pub=+3.32, z_pre=+3.95] | G3He=1.514 [z_pub=+2.82]
+    MAMI PRL (0.523+/-0.076)       [FW II]: tau=213.9( 9.3) [z_M=-1.91, z_A=-2.50] | R3=0.606(0.034) [z_pub=+5.60, z_pre=+6.36] | G3He=1.846 [z_pub=+4.18]
+    MAMI+2026 4LH (0.583+/-0.044)  [FW I ]: tau=217.8( 8.6) [z_M=-1.67, z_A=-2.32] | R3=0.523(0.030) [z_pub=+3.95, z_pre=+4.69] | G3He=1.563 [z_pub=+3.16]
+    MAMI+2026 4LH (0.583+/-0.044)  [FW II]: tau=213.0( 9.4) [z_M=-1.96, z_A=-2.55] | R3=0.622(0.028) [z_pub=+6.66, z_pre=+7.64] | G3He=1.902 [z_pub=+4.58]
 
-  Weak-decay-only inferred B_Lambda (independent tau_exp + R3_exp):
-    FW A (pub R3     ): B_L =  90.0 keV | 1s=[ 70.0,110.0] | 2s=[ 55.0,135.0] keV
-    FW A (+STARpre R3): B_L =  75.0 keV | 1s=[ 65.0, 95.0] | 2s=[ 50.0,115.0] keV
-    FW B (pub R3     ): B_L = 150.0 keV | 1s=[115.0,195.0] | 2s=[ 85.0,265.0] keV
-    FW B (+STARpre R3): B_L = 130.0 keV | 1s=[100.0,165.0] | 2s=[ 80.0,220.0] keV
+  [STRESS TEST] Extreme LO-EFT Gamma_3He unc (28.0% at 0.523 MeV):
+    FW I : R3=0.508+/-0.075(th)+/-0.020(B_L) => z_pub=+1.77, z_pre=+2.03
+    FW II: R3=0.606+/-0.072(th)+/-0.022(B_L) => z_pub=+3.06, z_pre=+3.35
 
-  LHC Run 3 / STAR BES-II R_3 forecast:
-    Envelope B_L=0.102 MeV: [0.300, 0.398] vs B_L=0.523 MeV: [0.543, 0.693] (zero-overlap gap = 0.145)
-    5-sigma exclusion of 0.523 MeV vs conservative FW B requires sigma(R3) <= 0.018 (if R3=0.35) or <= 0.029 (if R3=0.32)
+  Weak-decay-only inferred B_Lambda (independent tau_Mainz + R3_exp):
+    FW I  (pub R3     ): B_L = 160.0 keV | 1s=[120.0,215.0] | 2s=[ 90.0,290.0] keV
+    FW I  (+STARpre R3): B_L = 140.0 keV | 1s=[107.5,182.5] | 2s=[ 80.0,242.5] keV
+    FW II (pub R3     ): B_L =  92.5 keV | 1s=[ 72.5,120.0] | 2s=[ 55.0,157.5] keV
+    FW II (+STARpre R3): B_L =  80.0 keV | 1s=[ 62.5,102.5] | 2s=[ 50.0,132.5] keV
+
+  LHC Run 3 / STAR BES-II R_3 discrimination forecast:
+    FW I : R3(0.102)=0.302+/-0.023 vs R3(0.523)=0.508+/-0.028 (diff=0.206)
+           vs R3=0.35: 3s needs sig_exp<=0.045, 5s needs sig_exp<=0.014; vs R3=0.32: 5s needs sig_exp<=0.025
+    FW II: R3(0.102)=0.368+/-0.023 vs R3(0.523)=0.606+/-0.026 (diff=0.237)
+           vs R3=0.35: 3s needs sig_exp<=0.081, 5s needs sig_exp<=0.044; vs R3=0.32: 5s needs sig_exp<=0.051
 
 ==============================================================================
-ALL VERIFICATION CHECKS AND ASSERTIONS PASSED (EXIT 0).
+ALL VERIFICATION CHECKS AND ASSERTIONS PASSED (EXIT 0) in 45.37 s.
 ==============================================================================

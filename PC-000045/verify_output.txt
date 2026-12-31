@@ -1,4 +1,4 @@
-=== PC-000045 Verification Suite ===
+=== PC-000045 Revised Verification Suite ===
 
 --- Suite 1: 3+1 ADM / Weyl / Maxwell-Bianchi Tensor Identities ---
 PASS: Hamiltonian constraint identity err = 0.00e+00
@@ -9,11 +9,15 @@ PASS: Magnetic Weyl B_ij = -(curl K)_sym formula err = 6.94e-18
 PASS: Maxwell-Bianchi d_t E + curl B = -4pi d_t T_tf + 4pi (dT_0)_sym_tf err = 3.47e-18
 PASS: Maxwell-Bianchi d_t B - curl E = -4pi curl T err = 6.94e-18
 
---- Suite 2: Three-Tier Lightcone Weyl Defect Formulas (Theorems 1 & 2) ---
-PASS: Tier 1 (k=0, rotating/moving) Doppler & defect formulas max err = 2.84e-14
-PASS: Tier 2 (k=1, normal motion on non-umbilic S_0) defect formula max err = 4.26e-14
-PASS: Tier 3 (time-symmetric) k=0,1,2 cancellation max err = 8.44e-15
-PASS: Tier 3 (k=3, a_3^2 hat_chi physical-vacuum defect) max err = 5.24e-14
+--- Suite 2: Revised Theorem 2 — 3D Counterexample, Tiers 1/2/3a/3b (+ hat_K^sm & E^(0)_AB) ---
+PASS: 2A Full 3D spherical-symmetry non-static counterexample: Ham=1.30e-10, Mom=3.15e-13, max|K_rr|=1.265e-02 != 0, max|hat_E|=1.38e-11, max|JB|=4.44e-15
+PASS: 2B Tier 1 (k=0, v_par != 0) Doppler & defect formulas max err = 2.84e-14
+PASS: 2C Tier 2 (k=1, combined hat_chi + hat_K^sm formula) max err = 2.13e-14
+PASS: 2C Tier 2 generic 1-jet (H, trS_K, K_3A, hat_chi, hat_K all != 0) max err = 2.22e-15
+PASS: 2D Tier 3b (flat-exterior cylinder & ellipsoid, nonzero rho1/rho2) k=0,1,2 cancel err = 4.44e-15
+PASS: 2D Tier 3b (k=3, -16pi rho0 a_3^2 hat_chi defect) max err = 4.62e-14
+PASS: 2D Tier 3a (k=2, +16pi rho0/((n+2)(n+1)) E^(0)_AB across n=0.5..3.0): Ein_res=1.60e-13, gauge_inv=4.33e-15, rel_err=9.06e-15
+PASS: 2D Tier 3a conformally-flat quadrupole & (nabla_S0^2 rho0)_tf k=2 cancel: quad_err=3.46e-16, drho_err=2.22e-16
 
 --- Suite 3: Characteristic Maxwell-Bianchi Lightcone Evolution ---
 PASS: Conformally smooth ingoing lightcone jump: PDE=-48.33544, theory=-48.33219
@@ -23,29 +27,52 @@ PASS: One-sided compatible ingoing lightcone jump eliminated: -1.95e-04
 PASS: One-sided compatible free outgoing wave preserved: PDE=-23.27254, theory=-23.27106
 PASS: Two-sided compatible lightcone jumps eliminated: in=-1.95e-04, out=-1.73e-05
 
---- Suite 4: Theorem 3 — Multiplier Bounds, Fluid Map & 3D Nonlinear Constraint Solver ---
-PASS: Tangential Fourier multiplier contraction bound (n=1.0, M=4, theta=0.143): sup/delta^(theta(n+2)) = 0.121
-PASS: Tangential Fourier multiplier contraction bound (n=1.5, M=4, theta=0.167): sup/delta^(theta(n+2)) = 0.041
-PASS: Tangential Fourier multiplier contraction bound (n=2.3, M=4, theta=0.199): sup/delta^(theta(n+2)) = 0.008
-PASS: Fluid reconstruction (n=1.0, v=0.62c): inv_err=1.42e-16, cs^2/d slope err=9.92e-08
-PASS: Fluid reconstruction (n=1.5, v=0.62c): inv_err=2.18e-16, cs^2/d slope err=1.58e-07
-PASS: Fluid reconstruction (n=2.3, v=0.62c): inv_err=4.39e-16, cs^2/d slope err=1.88e-07
-PASS: 3D axisymmetric azimuthal momentum constraint (Delta_L W)_phi = 8pi J_phi residual = 1.47e-14
-PASS: Nonlinear 3D TT Ricci scalar identity R = R_2D/r^2 - 2/r^2 - 1/2 f_r^2 err = 1.18e-10
-  delta=0.40: psi(S_0) in [1.01873, 1.01956], Lich_err=8.75e-14, Banach_step=2.90e-14, rate=1.013e-03, compat_err=1.11e-16
-  delta=0.25: psi(S_0) in [1.01896, 1.01975], Lich_err=8.48e-14, Banach_step=5.79e-14, rate=1.280e-04, compat_err=1.04e-16
-  delta=0.12: psi(S_0) in [1.01899, 1.01978], Lich_err=8.45e-14, Banach_step=5.20e-17, rate=1.231e-05, compat_err=2.78e-17
-PASS: 3D non-spherical rotating star nonlinear Lichnerowicz + k=0 compatibility solved to < 1e-12
-PASS: Banach contraction rate decreases strictly with collar width delta: ['1.01e-03', '1.28e-04', '1.23e-05']
+--- Suite 4: Revised Theorem 3 — Curved Bound, Polyhom d^(2n+4), & Full 3D Solver ---
+PASS: 4A Sharp delta^(n+2) tangential multiplier bound (n=1.0, M=4): sup/delta^(n+2) = 0.1926
+PASS: 4A Sharp delta^(n+2) tangential multiplier bound (n=1.5, M=4): sup/delta^(n+2) = 0.1297
+PASS: 4A Sharp delta^(n+2) tangential multiplier bound (n=2.3, M=4): sup/delta^(n+2) = 0.0723
+PASS: 4A Curved 3D spherical-collar exterior jet O(delta^(n+2)) (j=0,1,2): d=0.300:(u/d^3=0.002, du/d^3=0.012, ddu/d^3=0.074), d=0.150:(u/d^3=0.004, du/d^3=0.019, ddu/d^3=0.111), d=0.075:(u/d^3=0.005, du/d^3=0.023, ddu/d^3=0.136)
+PASS: 4B Fluid reconstruction (n=0.5, v=0.62c): inv_err=1.81e-16, cs^2/d slope err=1.46e-08
+PASS: 4B Fluid reconstruction (n=1.0, v=0.62c): inv_err=1.42e-16, cs^2/d slope err=9.92e-08
+PASS: 4B Fluid reconstruction (n=1.5, v=0.62c): inv_err=2.18e-16, cs^2/d slope err=1.58e-07
+PASS: 4B Fluid reconstruction (n=2.3, v=0.62c): inv_err=4.39e-16, cs^2/d slope err=1.88e-07
+PASS: 4C Non-integer polyhomogeneous Lichnerowicz (n=0.5): c_(n+2) rel_err=8.53e-06, c_(2n+4) [d^5.0]=-1.2976e-02 vs -1.2950e-02 (rel_err=1.95e-03)
+PASS: 4C Non-integer polyhomogeneous Lichnerowicz (n=1.5): c_(n+2) rel_err=1.21e-05, c_(2n+4) [d^7.0]=-5.5275e-03 vs -5.5210e-03 (rel_err=1.17e-03)
+PASS: 4D-1 Full 3D physical constraints (n=1, k=0, delta=0.35): Ham=4.26e-09, Mom=(r:6.80e-11, th:3.71e-09, ph:5.20e-13)
+PASS: 4D-1 Independent 3D Weyl k=0 jump (n=1): E_err=6.93e-08, JB_err=5.48e-10 (sig=2.343e-02; without W^r coupling JB_err=2.47e-04)
+PASS: 4D-1 Banach contraction rate drops strictly (n=1, k=0, delta=0.35,0.25,0.15): ['2.10e-05', '8.04e-06', '1.78e-06']
+PASS: 4D-1 Full 3D physical constraints (n=2, k=0, delta=0.35): Ham=4.61e-10, Mom=(r:4.19e-12, th:4.70e-10, ph:1.21e-13)
+PASS: 4D-1 Independent 3D Weyl k=0 jump (n=2): E_err=5.97e-06, JB_err=1.63e-08 (sig=2.557e-02; without W^r coupling JB_err=8.09e-05)
+PASS: 4D-1 Banach contraction rate drops strictly (n=2, k=0, delta=0.35,0.25,0.15): ['2.22e-06', '6.12e-07', '8.26e-08']
+PASS: 4D-2 Full 3D physical constraints (n=1, k=1, delta=0.35): Ham=3.47e-10, Mom=(r:6.78e-13, th:2.40e-12)
+PASS: 4D-2 Independent 3D Weyl k=0,1 (n=1): k0=(E:1.36e-08, JB:2.03e-12), k1 E_err=5.92e-07 (sig=7.95e-05), JB_err=4.33e-10 (sig=2.47e-04)
+PASS: 4D-2 Banach contraction rate drops strictly (n=1, k=1): ['6.90e-05', '2.26e-05', '3.77e-06']
+PASS: 4D-2 Full 3D physical constraints (n=2, k=1, delta=0.35): Ham=4.08e-10, Mom=(r:1.24e-13, th:6.30e-14)
+PASS: 4D-2 Independent 3D Weyl k=0,1 (n=2): k0 JB=7.46e-11, k1 JB_err=7.13e-09 (sig=5.59e-05)
+PASS: 4D-2 Banach contraction rate drops strictly (n=2, k=1): ['5.73e-06', '1.36e-06', '1.56e-07']
+PASS: 4D-3 Full 3D physical constraints (non-integer n=1.5, delta=0.35): Ham=1.01e-07, Mom=(r:1.64e-09, th:2.05e-08, ph:8.09e-10)
+PASS: 4D-3 Independent 3D Weyl d^(1.5) [q^3] (n=1.5): E_err=7.75e-06, JB_err=6.29e-07 (sig=4.178e-02)
+PASS: 4D-3 Banach contraction rate drops strictly (non-integer n=1.5): ['8.09e-06', '2.67e-06', '4.67e-07']
 
---- Suite 5: Theorem 4 — Coupled Linearized Weighted Energy & n >= 1 Threshold ---
-PASS: n=0.40 < 1: boundary-localized wave source / E^0_fluid diverges as eps^(n-1) = 2.63e+03
-PASS: n=0.75 < 1: boundary-localized wave source / E^0_fluid diverges as eps^(n-1) = 2.66e+01
-PASS: n=1.00 >= 1: wave source / E^0_fluid ratio bounded <= 1 (1.0000)
-PASS: n=1.50 >= 1: wave source / E^0_fluid ratio bounded <= 1 (0.7500)
-PASS: n=2.50 >= 1: wave source / E^0_fluid ratio bounded <= 1 (0.6250)
-PASS: Coupled linearized energy bound (n=1.0): E(0.4)=0.28415 <= E(0)e^(Ct)=0.54626 (Ef=0.2217, Ew=0.0625)
-PASS: Coupled linearized energy bound (n=1.5): E(0.4)=0.15273 <= E(0)e^(Ct)=0.25745 (Ef=0.0925, Ew=0.0603)
-PASS: Coupled linearized energy bound (n=2.0): E(0.4)=0.10495 <= E(0)e^(Ct)=0.15509 (Ef=0.0404, Ew=0.0646)
+--- Suite 5: Revised Theorem 4 — Direct L^2 Threshold vs. D_t g + Time-IBP for ALL n > 0 ---
+PASS: 5A Direct L^2 source ratio (n=0.35 < 1) diverges as eps^(n-1) = 5.06e+03
+PASS: 5A Direct L^2 source ratio (n=0.50 < 1) diverges as eps^(n-1) = 7.07e+02
+PASS: 5A Direct L^2 source ratio (n=0.75 < 1) diverges as eps^(n-1) = 2.66e+01
+PASS: 5A Direct L^2 source ratio (n=1.00 >= 1) bounded <= 1: 1.0000
+PASS: 5A Direct L^2 source ratio (n=1.50 >= 1) bounded <= 1: 0.7500
+PASS: 5A Direct L^2 source ratio (n=2.50 >= 1) bounded <= 1: 0.6250
+PASS: 5B Trace/interpolation bound int r^(n-1) g^2 <= C(eps,n) (n=0.35): max lhs/rhs = 0.0761 <= 1
+PASS: 5B Trace/interpolation bound int r^(n-1) g^2 <= C(eps,n) (n=0.50): max lhs/rhs = 0.0612 <= 1
+PASS: 5B Trace/interpolation bound int r^(n-1) g^2 <= C(eps,n) (n=0.75): max lhs/rhs = 0.0449 <= 1
+PASS: 5B Trace/interpolation bound int r^(n-1) g^2 <= C(eps,n) (n=1.00): max lhs/rhs = 0.0427 <= 1
+PASS: 5B Trace/interpolation bound int r^(n-1) g^2 <= C(eps,n) (n=1.50): max lhs/rhs = 0.0406 <= 1
+PASS: 5B Trace/interpolation bound int r^(n-1) g^2 <= C(eps,n) (n=2.00): max lhs/rhs = 0.0398 <= 1
+PASS: 5C Moving-boundary full coupled PDE (n=0.35, v0=0.35, c_g0=0.45, a1v=-0.3): coerc=0.925, |dE-R_IBP|=2.22e-16, growth=1.6215
+PASS: 5C Moving-boundary full coupled PDE (n=0.50, v0=0.35, c_g0=0.45, a1v=-0.3): coerc=0.913, |dE-R_IBP|=1.11e-16, growth=1.3194
+PASS: 5C Moving-boundary full coupled PDE (n=0.75, v0=0.35, c_g0=0.45, a1v=-0.3): coerc=0.901, |dE-R_IBP|=2.22e-16, growth=1.1357
+PASS: 5C Moving-boundary full coupled PDE (n=1.00, v0=0.35, c_g0=0.45, a1v=-0.3): coerc=0.896, |dE-R_IBP|=2.22e-16, growth=1.0790
+PASS: 5C Moving-boundary full coupled PDE (n=1.50, v0=0.35, c_g0=0.45, a1v=-0.3): coerc=0.902, |dE-R_IBP|=4.16e-16, growth=1.0467
+PASS: 5C Moving-boundary full coupled PDE (n=2.00, v0=0.35, c_g0=0.45, a1v=-0.3): coerc=0.923, |dE-R_IBP|=3.68e-16, growth=1.0325
+PASS: 5C Mesh-refinement invariance at n=0.35 (M=64->128): ||r^(n-1)s||_L2 grows 5.694->6.292, while growth stays uniform 1.6215->1.6529 (|dE-R_IBP|<=2.22e-16)
 
-ALL CHECKS PASSED in 2.38s.
+ALL CHECKS PASSED in 10.94s.

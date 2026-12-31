@@ -9,7 +9,7 @@ TEST 1 (Theorem 1): Self-Contained (A1a) -> (A1b) Identities & Lifted Axis PDEs
     R^7 PDE for G=v/rho^4 residual  : 2.033e-05
     Theta_rho = 2 rho^3 c residual  : 1.152e-08
     Theta_z   = rho^4 d   residual  : 5.880e-07
-1b. Self-contained (A1a) -> C^{1,gamma} identities (100 random Eq. (2.2) 2-jets):
+1b. Self-contained (A1a) -> C^{1,gamma} identities (100 random Eq. (2.1) 2-jets):
     min Delta_3(ln sigma_0)=4.466e-01, min Delta_3(sigma_1.2)=1.917e+00, min Delta_3(W)=1.129e+00
     Exact divergence identity div(2e^4u v Th + e^2u(chi dchi + psi dpsi)) = f_U rel err: 1.646e-14
     Sharp spherical eigenvalue identities err: lambda_1^(chi)=2 (1.110e-16), lambda_1^(v)=4 (5.551e-17)
@@ -20,7 +20,7 @@ TEST 2 (Theorem 2): 3D Decoupling, 3D Variational-to-Force Identity & Zero-NUT V
 2a. 3D Green's identity Delta G_ij residual             : 2.300e-07
 2b. Non-perturbative 3D Ernst-Einstein |R_ab - S_ab|    : 3.232e-09
 2c. Topological flux ||oint G^(1)[h] n dS||             : 4.638e-08
-2d. Non-extremal KN W2_tilde = -(a^2+sig^2)/(2Qr) err   : 1.226e-08
+2d. Hypothesis (H_KN) check on isolated non-ext KN err  : 1.226e-08
 2e. Scalene 3D N=3 (Y=0, P_i=0) pointwise cancel err    : 1.101e-10
     Max |F_i(surface integral) - F_i(exact)| (i=1,2,3)  : 6.473e-11
     3D Virial sum(p_i . F_i): num=0.8871630675, exact=0.8871630673 (> 0)
@@ -40,15 +40,17 @@ TEST 3 (Theorem 3): Collinear Variational Q_H, Div-Curl System, ddot_alpha & ADM
     ADM mass integral |(1/4pi) int sigma - J^2/Q^3|     : 0.000e+00
 
 ==============================================================================
-TEST 4 (Theorem 4): Exact 3D N=2 8x8 Hessian, Algebraic Proofs & Tilted-Spin Torque
+TEST 4 (Theorem 4): Exact 3D N=2 8x8 Response Matrix M_8, Algebraic Proofs & Torque
 ==============================================================================
 4a. Exact polynomial proof of M_iso - M_3 > 0           : PASSED (12/12 terms > 0)
     Exact polynomial proof of Schur(-d(M_3^-1)/dR) > 0  : PASSED (all 6 terms > 0)
 4b. Exact M_3 * M_3^-1 = I_3 max error (2000 pts)       : 5.468e-14
     Exact Schur(-d(M_3^-1)/dR) relative error (2000 pts): 2.538e-12
     Sweep min eig: M_3=1.525e-05, dM_3/dR=9.763e-07, M_iso-M_3=1.360e-05, M_ADM=9.991e-08
-4c. Cross-check vs Cabrera-Munguia (2110.04879, eps=1e-3):
-    |Omega_CM/eps - H_par J|=7.588e-07, |F_CM/eps^2 - mu|=1.955e-08, |dM_ADM - pred|=8.954e-08
+4c. Cross-check vs Cabrera-Munguia (2110.04879 Eqs. (13)-(16),(31)-(32), eps=1e-3):
+    Extremal: |Omega_CM/eps - M_par J|=7.588e-07, |F_CM/eps^2 - mu^(2)|=1.955e-08,
+              |dM_ADM - pred|=8.954e-08, |-ddot_b2/4 - d_R(J^T M_par J)|=4.162e-08
+    Non-ext (sig=(0.7,1.1)eps): |F_CM/eps^2 - F_pred|=2.856e-08, |dM_ADM - pred|=3.920e-07
     Non-spinning dyon (J1=J2=0, P1=-P2=1) induced Omega : Omega_1=0.05405405, Omega_2=0.03378378 (> 0)
 4d. 3D tilted-spin + dyonic force & transverse torque (N=2):
     F(delta=0.04R) = [ 0.009309 -0.000334  0.236056]
@@ -57,11 +59,11 @@ TEST 4 (Theorem 4): Exact 3D N=2 8x8 Hessian, Algebraic Proofs & Tilted-Spin Tor
     F(exact gradE) = [ 0.010621 -0.000817  0.232368]  (err = 2.140e-04)
 
 ==============================================================================
-TEST 5 (Theorem 5): Exact 3D Non-Collinear N=3 12x12 Hessian & Ravi SOS Proof
+TEST 5 (Theorem 5): Exact 3D Non-Collinear N=3 12x12 Response Matrix M_12 & Ravi SOS
 ==============================================================================
 5a. 3D non-collinear U_{i;km}(p_i,p_k) Legendre err     : 9.031e-17
 5b. Exact Q[x,y,z,Q1,Q2,Q3] symbolic proof of R_3 == R_3^(Ravi) & det(M_red) > 0: PASSED (0/9 nonzero diffs, 10/10 det terms > 0)
-5c. Exact 3D non-collinear N=3 12x12 Hessian (scalene ref triangle):
+5c. Exact 3D non-collinear N=3 12x12 Response Matrix M_12 (scalene ref triangle):
     12x12 symmetry error |M_12^-1 - (M_12^-1)^T|        : 1.554e-15
     Duality kernel error |(M_iso - M_12)(0,Q)|          : 7.182e-15
     Non-commutative Schur identity error                : 1.705e-13
@@ -75,5 +77,5 @@ TEST 5 (Theorem 5): Exact 3D Non-Collinear N=3 12x12 Hessian & Ravi SOS Proof
 5d. Collinear N=3 restriction: triple-merger err=8.117e-05, pairwise-cluster err=5.267e-04
 
 ==============================================================================
-ALL 5 VERIFICATION SUITES PASSED SUCCESSFULLY in 2.01s.
+ALL 5 VERIFICATION SUITES PASSED SUCCESSFULLY in 2.03s.
 ==============================================================================

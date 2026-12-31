@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """
-Verification script for Physics Commons Problem PC-003156 (revised for issue #11904):
+Verification script for Physics Commons Problem PC-003156 (Revision Round 2 for issue #11904):
 "Physical origin of the 1/f magnetic power spectrum in the solar-wind injection range"
 
 Dependencies: Python 3 stdlib, numpy, scipy ONLY (no network, no external files).
 Verifies:
   Part 1: Theorem 1 — Exact S^2 Parseval bounds, fixed-alignment amplitude-independent
-          Lambda_exact(L0) vs. unconstrained Lambda_abs and required L0_max, and
-          directional autocorrelation floor crossing lag.
+          Lambda_exact(L0) vs. unconstrained Lambda_abs and required L0_max, AND exact
+          directional autocorrelation crossing lag (Ci(x_0)=0 -> tau_0*f_min = 0.098120,
+          why the small-argument zero 0.089359 fails, O(1/X) upper-cutoff cancellation
+          with inertial tail, finite-bandwidth roots, and low-frequency turnover effects).
   Part 2: Theorem 2 — Exact Wiener-Khinchin structure-function curve (Huang+23 Fig. 4b).
   Part 3: Theorem 3 — Exact spectral gap, Darboux intertwining, and strict monotonicity
           of reversible vMF Smoluchowski drift-diffusion on S^2.
@@ -21,13 +23,22 @@ Verifies:
                depletion, 2D wave-action conservation, grid convergence, and reflection-seed
                sensitivity;
           [5c] Super-Alfvenic radial PDE (12.5 -> 215-430 Rs): conservation, scaling laws,
-               Davis+23 steepening & convergence, two-scale bandwidth exponent, Tu (1988)
+               Davis+23 steepening & convergence, two-scale bandwidth sensitivity audit
+               (showing constant-width migration is NOT resolved by 1D PDI), Tu (1988)
                cascade ablation, and fast-vs-slow 1 au lower-frequency floor.
 """
+
+import os
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
+os.environ.setdefault("NUMEXPR_NUM_THREADS", "1")
 
 import time
 import numpy as np
 from scipy import integrate, linalg, optimize, special
+from scipy.linalg.blas import dtbsv
+from scipy.linalg.lapack import dptsv
 
 R_SUN = 6.957e5       # km
 GM_SUN = 1.3271244e11 # km^3 / s^2
@@ -92,8 +103,8 @@ def part1_parseval_bounds():
         ("PSP inner corona (10.6 Rs, Bale+26)", 0.26, None, 1.5, 1.0),
         ("PSP coronal med (Huang+26 <dB>/B=0.45)", None, 15.13, 1.5, 1.0),
         ("PSP outer E1-E28 (56.8 Rs, Bale+26)", 0.57, None, 5.0 / 3.0, 1.0),
-        ("Helios 0.3 au (Matteini+18, k=1.8)", None, 1.80, 5.0 / 3.0, 1.5),
-        ("Ulysses 2.0 au (Matteini+18, k=0.8)", None, 0.80, 5.0 / 3.0, 1.5),
+        ("Helios 0.3 au (Matteini+18/19, k=1.8)", None, 1.80, 5.0 / 3.0, 1.5),
+        ("Ulysses 2.0 au (Matteini+18/19, k=0.8)", None, 0.80, 5.0 / 3.0, 1.5),
     ]
     for label, eps_in, k_in, alpha, dec in datasets:
         if k_in is None:
@@ -170,10 +181,77 @@ def part1_parseval_bounds():
     print(f"  or L0 <= {row_m[5.0/3.0][2]:.4f} (<dB>/|B| >= {d1_req_53:.3f}, alpha=5/3), contrasting with Huang+26's constant long-lag")
     print(f"  amplitude across crossings (median ratio 1.04).")
 
-    # Exact directional autocorrelation floor-crossing lag (Huang+25 Fig. 4)
-    tau_star_fmin = float(np.exp(-np.euler_gamma) / (2.0 * np.pi))
-    assert abs(tau_star_fmin - 0.089359) < 1e-5
-    print(f"\n  Exact R(tau) logarithmic-decline crossing lag: tau_* * f_min = exp(-gamma_E)/(2*pi) = {tau_star_fmin:.6f}")
+    # Exact directional autocorrelation floor-crossing lag (Theorem 1, Corollary 3)
+    def r_ir_over_c(X, alpha):
+        """Exact X^(alpha-1) * int_X^inf u^(-alpha) cos(u) du via Euler-accelerated half-periods."""
+        k0 = int(np.floor(X / np.pi - 0.5)) + 1
+        pts = [X] + [(k0 + m + 0.5) * np.pi for m in range(55)]
+        terms = [
+            integrate.quad(lambda u: (u ** (-alpha)) * np.cos(u), a0, b0, epsabs=1e-15, epsrel=1e-13)[0]
+            for a0, b0 in zip(pts[:-1], pts[1:])
+        ]
+        s = np.cumsum(terms[1:])
+        v = s[-25:].copy()
+        for _ in range(len(v) - 1):
+            v = 0.5 * (v[:-1] + v[1:])
+        return float((X ** (alpha - 1.0)) * (terms[0] + v[0]))
+
+    x0 = float(optimize.brentq(lambda x: special.sici(x)[1], 0.1, 1.5, xtol=1e-15, rtol=1e-15))
+    tau0_fmin = x0 / (2.0 * np.pi)
+    x_asym = float(np.exp(-np.euler_gamma))
+    tau_asym_fmin = x_asym / (2.0 * np.pi)
+    ci_at_asym = float(special.sici(x_asym)[1])
+    rel_err_asym = (tau_asym_fmin - tau0_fmin) / tau0_fmin
+    assert abs(x0 - 0.6165054856) < 1e-8 and abs(tau0_fmin - 0.09811990) < 1e-7
+    assert ci_at_asym < -0.077 and abs(-ci_at_asym - 0.077781) < 1e-5
+    print(f"\n  Exact R(tau) floor-crossing lag (Theorem 1, Corollary 3):")
+    print(f"    Pure 1/f wide-band limit (R=f_b/f_min -> inf): Ci(x_0) = 0 at x_0 = {x0:.10f},")
+    print(f"      giving exact first crossing tau_0 * f_min = x_0/(2*pi) = {tau0_fmin:.6f} (approx 0.0981).")
+    print(f"    Invalid small-argument asymptotic zero (gamma_E + ln x = 0): x_asym = {x_asym:.6f},")
+    print(f"      tau_asym * f_min = {tau_asym_fmin:.6f} ({rel_err_asym*100:+.2f}% error); there Ci(x_asym) = {ci_at_asym:+.6f} < 0,")
+    print(f"      so (R(tau_asym) - L0^2)/c_1f = -Ci(x_asym) = {-ci_at_asym:+.6f} > 0 (still strictly above L0^2).")
+
+    # Verify exact O(1/X) boundary cancellation between Ci(X) and R_IR(X)/c_{1/f}
+    for X_chk in [20.0, 50.0]:
+        for a_chk in [1.5, 5.0 / 3.0]:
+            s_tot = float(special.sici(X_chk)[1]) + r_ir_over_c(X_chk, a_chk)
+            asym_2 = (a_chk - 1.0) * np.cos(X_chk) / (X_chk ** 2)
+            assert abs(s_tot - asym_2) < 5.0 / (X_chk ** 3)
+    print(f"    Upper-cutoff continuity check: O(1/(2*pi*f_b*tau)) Gibbs terms cancel identically between")
+    print(f"      Ci(2*pi*f_b*tau) and R_IR(tau)/c_1f, leaving (alpha-1)*cos(X)/X^2 + O(X^-3).")
+
+    # Exact finite-bandwidth roots tau_* * f_min(R, alpha)
+    print(f"    Finite-bandwidth first crossing tau_* * f_min (R = f_b/f_min):")
+    print(f"      {'R = f_b/f_min':>13s} | {'Pure 1/f box':>14s} | {'1/f + tail (3/2)':>16s} | {'1/f + tail (5/3)':>16s}")
+    for R_bw in [10.0, 21.6216, 10.0 ** 1.5, 100.0, 1000.0]:
+        xb = optimize.brentq(lambda x: special.sici(R_bw * x)[1] - special.sici(x)[1], 0.1, 1.5, xtol=1e-13)
+        x32 = optimize.brentq(lambda x: special.sici(R_bw * x)[1] - special.sici(x)[1] + r_ir_over_c(R_bw * x, 1.5), 0.1, 1.5, xtol=1e-12)
+        x53 = optimize.brentq(lambda x: special.sici(R_bw * x)[1] - special.sici(x)[1] + r_ir_over_c(R_bw * x, 5.0 / 3.0), 0.1, 1.5, xtol=1e-12)
+        if R_bw >= 10.0 ** 1.5 - 0.1:
+            assert abs(x32 / (2.0 * np.pi) - tau0_fmin) < 2e-4
+            assert abs(x53 / (2.0 * np.pi) - tau0_fmin) < 2e-4
+        print(f"      {R_bw:13.4f} | {xb/(2*np.pi):14.6f} | {x32/(2*np.pi):16.6f} | {x53/(2*np.pi):16.6f}")
+
+    # Low-frequency turnover comparison below f_min (R -> inf)
+    x_wh = float(optimize.brentq(lambda x: np.sin(x) / x - special.sici(x)[1], 1.5, 3.0, xtol=1e-13))
+    tau_wh_fmin = x_wh / (2.0 * np.pi)
+    # Smooth turnover P(f)/B^2 = c_1f / sqrt(f^2 + f_min^2) -> (R-L0^2)/c_1f = K_0(2*pi*f_min*tau) > 0
+    x_k0_chk = 1.0
+    pts_k0 = [0.0] + [(m + 0.5) * np.pi / x_k0_chk for m in range(55)]
+    tk0 = [
+        integrate.quad(lambda u: np.cos(x_k0_chk * u) / np.sqrt(u * u + 1.0), a0, b0, epsabs=1e-14, epsrel=1e-12)[0]
+        for a0, b0 in zip(pts_k0[:-1], pts_k0[1:])
+    ]
+    sk0 = np.cumsum(tk0[1:])
+    vk0 = sk0[-25:].copy()
+    for _ in range(len(vk0) - 1):
+        vk0 = 0.5 * (vk0[:-1] + vk0[1:])
+    k0_num = float(tk0[0] + vk0[0])
+    k0_ex = float(special.k0(x_k0_chk))
+    assert abs(tau_wh_fmin - 0.343175) < 1e-5 and abs(k0_num - k0_ex) < 1e-11
+    print(f"    Low-f turnover sensitivity (R -> inf): continuous flat f^0 on [0, f_min] shifts first crossing")
+    print(f"      to tau_* * f_min = {tau_wh_fmin:.6f} (x = {x_wh:.6f}); smooth (f^2+f_min^2)^(-1/2) turnover yields")
+    print(f"      (R(tau)-L0^2)/c_1f = K_0(2*pi*f_min*tau) > 0 (num={k0_num:.10f} vs K_0(1)={k0_ex:.10f}, no crossing).")
 
 
 def exact_S2(tau_arr, alpha0, f1=1e-5, f2=1.0):
@@ -466,105 +544,183 @@ def solve_coupled_2d_transalfvenic(
     g_umin = (xi_umin ** (1.0 + p)) / ((1.0 + xi_umin ** (bs * (alpha + p))) ** (1.0 / bs))
     Np_bc_umin = ((eps_A ** 2 / I0) * (wkb_c ** 2) * g_umin) / k_umin
 
-    # Pre-allocated block-tridiagonal banded matrix for LAPACK solve_banded((1,1), ...)
-    ab = np.zeros((3, Nr * Nu))
-    row_idx = np.arange(Nr)[:, None] * Nu
-    j_int = np.arange(Nu - 1)[None, :]
-    idx_left = (row_idx + j_int).ravel()
-    idx_right = (row_idx + j_int + 1).ravel()
+    # Pre-allocated block-tridiagonal SPD buffers for direct LAPACK dptsv
+    d_2d = np.empty((Nr, Nu))
+    e_pad = np.zeros((Nr, Nu))
+    d_1d = d_2d.ravel()
+    e_1d = e_pad.ravel()[:-1]
+    cD_buf = np.empty((Nr, Nu - 1))
 
-    def solve_u_diff(D_faces, rhs_2d, c_fac):
-        ab.fill(0.0)
-        ab[1, :] = 1.0
-        cD = (c_fac * D_faces).ravel()
-        ab[0, idx_right] = -cD
-        ab[2, idx_left] = -cD
-        np.add.at(ab[1], idx_left, cD)
-        np.add.at(ab[1], idx_right, cD)
-        return linalg.solve_banded((1, 1), ab, rhs_2d.ravel(), overwrite_ab=False, overwrite_b=True, check_finite=False).reshape(Nr, Nu)
+    def solve_u_diff_cD(rhs_2d):
+        np.negative(cD_buf, out=e_pad[:, :-1])
+        e_pad[:, -1] = 0.0
+        np.add(cD_buf, 1.0, out=d_2d[:, :-1])
+        d_2d[:, -1] = 1.0
+        d_2d[:, 1:] += cD_buf
+        _, _, x_sol, info = dptsv(d_1d, e_1d, rhs_2d.ravel(), overwrite_d=1, overwrite_e=1, overwrite_b=1)
+        assert info == 0
+        return x_sol.reshape(Nr, Nu)
+
+    # Pre-allocated work buffers and constants (algebraically identical step loop)
+    inv_2du = 1.0 / (2.0 * du)
+    inv_dx = 1.0 / dx
+    inv_du = 1.0 / du
+    inv_du2 = 1.0 / (du * du)
+    A_K2d = A_pdi * K2d
+    K2d_sq = K2d * K2d
+    eps_sens = 1e-300 / K2d
+    diff_pref = 0.5 * nu_diff * du * A_pdi
+    vp_f1 = vp_f[1:]
+    # Exact split index where vm_f = 1 - 1/x_face changes sign (vm_f[:i_A] <= 0, vm_f[i_A:] >= 0)
+    i_A = int(np.searchsorted(x_face, 1.0))
+    vm_f_sub = vm_f[1:i_A]
+    vm_f_sup = vm_f[i_A:-1]
+    up_c2 = up_c[:, None]
+    um_c2 = um_c[:, None]
+
+    Fp = np.empty((Nr, Nu))
+    Fm = np.empty((Nr, Nu))
+    dFm = np.zeros((Nr, Nu))
+    dFp = np.zeros((Nr, Nu))
+    gp = np.empty((Nr, Nu))
+    gm = np.empty((Nr, Nu))
+    fx_p = np.empty((Nr + 1, Nu))
+    fx_p[0, :] = vp_f[0, 0] * Np_bc_left
+    fu_p = np.empty((Nr, Nu + 1))
+    fu_p[:, 0] = up_c * Np_bc_umin
+    fx_m = np.empty((Nr + 1, Nu))
+    fu_m = np.empty((Nr, Nu + 1))
+    fu_m[:, -1] = um_c * Nm_bc_umax
+    Np1 = np.empty((Nr, Nu))
+    Nm1 = np.empty((Nr, Nu))
+    Np2 = np.empty((Nr, Nu))
+    Nm2 = np.empty((Nr, Nu))
+    tmp_2d = np.empty((Nr, Nu))
+    tmp_2d_b = np.empty((Nr, Nu))
+    sens_buf = np.empty((Nr, Nu))
+    sf_buf = np.empty((Nr, Nu - 1))
 
     dt_adv = 0.42 / (np.max(vp_c) / dx + np.max(up_c) / du)
     t = 0.0
     steps = 0
     max_rel_dF = 1.0
     while t < t_max - 1e-12 and steps < 35000:
-        Fp = K2d * Np
-        Fm = K2d * Nm
+        np.multiply(K2d, Np, out=Fp)
+        np.multiply(K2d, Nm, out=Fm)
         if enable_pdi:
-            dFm = np.zeros_like(Fm)
-            dFp = np.zeros_like(Fp)
-            dFm[:, 1:-1] = (Fm[:, 2:] - Fm[:, :-2]) / (2.0 * du)
-            dFp[:, 1:-1] = (Fp[:, 2:] - Fp[:, :-2]) / (2.0 * du)
-            gp = A_pdi * K2d * dFm
-            gm = A_pdi * K2d * dFp
-            Fm_max = np.maximum(np.max(Fm, axis=1, keepdims=True), 1e-30)
+            np.subtract(Fm[:, 2:], Fm[:, :-2], out=dFm[:, 1:-1])
+            dFm[:, 1:-1] *= inv_2du
+            np.subtract(Fp[:, 2:], Fp[:, :-2], out=dFp[:, 1:-1])
+            dFp[:, 1:-1] *= inv_2du
+            np.multiply(A_K2d, dFm, out=gp)
+            np.multiply(A_K2d, dFp, out=gm)
+            Fm_max = np.maximum(Fm.max(axis=1, keepdims=True), 1e-30)
             active = (gm > 0.0) | (Fm > 1e-6 * Fm_max)
-            rate_pdi = max(float(np.max(np.abs(gp))), float(np.max(np.abs(gm[active]))) if np.any(active) else 0.0, 1e-30)
+            gp_abs = max(abs(float(gp.min())), abs(float(gp.max())))
+            if active.any():
+                gm_act = gm[active]
+                gm_abs = max(abs(float(gm_act.min())), abs(float(gm_act.max())))
+            else:
+                gm_abs = 0.0
+            rate_pdi = max(gp_abs, gm_abs, 1e-30)
             dt = min(dt_adv, 0.20 / rate_pdi, t_max - t)
         else:
             dt = min(dt_adv, t_max - t)
 
-        fx_p = np.empty((Nr + 1, Nu))
-        fx_p[0, :] = vp_f[0, 0] * Np_bc_left
-        fx_p[1:, :] = vp_f[1:] * Np
+        dt_dx = dt * inv_dx
+        dt_du = dt * inv_du
 
-        fu_p = np.empty((Nr, Nu + 1))
-        fu_p[:, 0] = up_c * Np_bc_umin
-        fu_p[:, 1:] = up_c[:, None] * Np
+        np.multiply(vp_f1, Np, out=fx_p[1:])
+        np.multiply(up_c2, Np, out=fu_p[:, 1:])
+        np.subtract(fx_p[1:], fx_p[:-1], out=tmp_2d)
+        tmp_2d *= dt_dx
+        np.subtract(Np, tmp_2d, out=Np1)
+        np.subtract(fu_p[:, 1:], fu_p[:, :-1], out=tmp_2d)
+        tmp_2d *= dt_du
+        Np1 -= tmp_2d
 
-        Np1 = Np - (dt / dx) * (fx_p[1:] - fx_p[:-1]) - (dt / du) * (fu_p[:, 1:] - fu_p[:, :-1])
+        np.multiply(Nm[0, :], vm_f[0, 0], out=fx_m[0, :])
+        if i_A > 1:
+            np.multiply(vm_f_sub, Nm[1:i_A, :], out=fx_m[1:i_A, :])
+        if i_A < Nr:
+            np.multiply(vm_f_sup, Nm[i_A - 1:Nr - 1, :], out=fx_m[i_A:Nr, :])
+        np.multiply(Nm[-1, :], vm_f[-1, 0], out=fx_m[-1, :])
 
-        fx_m = np.empty((Nr + 1, Nu))
-        fx_m[0, :] = vm_f[0, 0] * Nm[0, :]
-        fx_m[1:-1, :] = vm_pos[1:-1] * Nm[:-1, :] + vm_neg[1:-1] * Nm[1:, :]
-        fx_m[-1, :] = vm_f[-1, 0] * Nm[-1, :]
-
-        fu_m = np.empty((Nr, Nu + 1))
-        fu_m[:, :-1] = um_c[:, None] * Nm
-        fu_m[:, -1] = um_c * Nm_bc_umax
-
-        Nm1 = Nm - (dt / dx) * (fx_m[1:] - fx_m[:-1]) - (dt / du) * (fu_m[:, 1:] - fu_m[:, :-1])
+        np.multiply(um_c2, Nm, out=fu_m[:, :-1])
+        np.subtract(fx_m[1:], fx_m[:-1], out=tmp_2d)
+        tmp_2d *= dt_dx
+        np.subtract(Nm, tmp_2d, out=Nm1)
+        np.subtract(fu_m[:, 1:], fu_m[:, :-1], out=tmp_2d)
+        tmp_2d *= dt_du
+        Nm1 -= tmp_2d
 
         if enable_pdi:
-            Np2 = np.maximum(1e-300, Np1 + dt * A_pdi * Fp * dFm)
-            dNm = dt * A_pdi * Fm * dFp
-            Nm2 = np.where(dt * gm < -0.5, Nm1 * np.exp(np.clip(dt * gm, -100.0, 0.0)), np.maximum(1e-300, Nm1 + dNm))
+            dtA = dt * A_pdi
+            np.multiply(Fp, dFm, out=tmp_2d)
+            tmp_2d *= dtA
+            tmp_2d += Np1
+            np.maximum(1e-300, tmp_2d, out=Np2)
+
+            np.multiply(Fm, dFp, out=tmp_2d)
+            tmp_2d *= dtA
+            tmp_2d += Nm1
+            np.maximum(1e-300, tmp_2d, out=Nm2)
+            np.multiply(gm, dt, out=tmp_2d_b)
+            mask_exp = tmp_2d_b < -0.5
+            if mask_exp.any():
+                Nm2[mask_exp] = Nm1[mask_exp] * np.exp(np.clip(tmp_2d_b[mask_exp], -100.0, 0.0))
         else:
-            Np2, Nm2 = np.maximum(1e-300, Np1), np.maximum(1e-300, Nm1)
+            np.maximum(1e-300, Np1, out=Np2)
+            np.maximum(1e-300, Nm1, out=Nm2)
 
         if eta_refl > 0.0:
-            Fp2 = K2d * Np2
-            Fm2 = K2d * Nm2
-            dN_ex = np.minimum(0.1 * Np2, dt * (gam_refl / K2d) * np.maximum(0.0, Fp2 - Fm2))
-            Np2 = Np2 - dN_ex
-            Nm2 = Nm2 + dN_ex
+            np.subtract(Np2, Nm2, out=tmp_2d)
+            np.maximum(0.0, tmp_2d, out=tmp_2d)
+            tmp_2d *= dt
+            tmp_2d *= gam_refl
+            np.multiply(Np2, 0.1, out=tmp_2d_b)
+            np.minimum(tmp_2d_b, tmp_2d, out=tmp_2d)
+            Np2 -= tmp_2d
+            Nm2 += tmp_2d
 
         if enable_pdi:
-            Fpm = K2d * Np2
-            Fmm = K2d * Nm2
-            sens = Fmm / (Fmm + 1e-3 * Fpm + 1e-300)
-            sf = 0.5 * (sens[:, :-1] + sens[:, 1:])
-            Dp = nu_diff * du * A_pdi * 0.5 * (K2d[:, :-1] * Fmm[:, :-1] + K2d[:, 1:] * Fmm[:, 1:])
-            Dm = nu_diff * du * sf * A_pdi * 0.5 * (K2d[:, :-1] * Fpm[:, :-1] + K2d[:, 1:] * Fpm[:, 1:])
-            c_fac = dt / (du * du)
-            Np_new = solve_u_diff(Dp, Np2, c_fac)
-            Nm_new = solve_u_diff(Dm, Nm2, c_fac)
+            np.multiply(Np2, 1e-3, out=sens_buf)
+            sens_buf += Nm2
+            sens_buf += eps_sens
+            np.divide(Nm2, sens_buf, out=sens_buf)
+            np.add(sens_buf[:, :-1], sens_buf[:, 1:], out=sf_buf)
+            sf_buf *= 0.5
+
+            c_diff = (dt * inv_du2) * diff_pref
+            np.multiply(K2d_sq, Nm2, out=tmp_2d)
+            np.add(tmp_2d[:, :-1], tmp_2d[:, 1:], out=cD_buf)
+            cD_buf *= c_diff
+            # Compute Dm coefficients before Np2 is overwritten by dptsv
+            np.multiply(K2d_sq, Np2, out=tmp_2d_b)
+            Np_new = solve_u_diff_cD(Np2)
+
+            np.add(tmp_2d_b[:, :-1], tmp_2d_b[:, 1:], out=cD_buf)
+            cD_buf *= c_diff
+            cD_buf *= sf_buf
+            Nm_new = solve_u_diff_cD(Nm2)
         else:
             Np_new, Nm_new = Np2, Nm2
 
         if steps % 300 == 299:
-            Fp_old, Fm_old = K2d * Np, K2d * Nm
             Fp_new, Fm_new = K2d * Np_new, K2d * Nm_new
+            denom_chk = dt * float(Fp_new.max()) + 1e-30
             max_rel_dF = float(max(
-                np.max(np.abs(Fp_new - Fp_old)) / (dt * np.max(Fp_new) + 1e-30),
-                np.max(np.abs(Fm_new - Fm_old)) / (dt * np.max(Fp_new) + 1e-30)
+                np.abs(Fp_new - Fp).max() / denom_chk,
+                np.abs(Fm_new - Fm).max() / denom_chk
             ))
             if t > 4.5 and max_rel_dF < steady_tol:
-                Np, Nm = Np_new, Nm_new
+                Np, Nm = Np_new.copy(), Nm_new.copy()
                 t += dt
                 steps += 1
                 break
-        Np, Nm = Np_new, Nm_new
+        # Swap pre-allocated arrays (Np_new/Nm_new alias Np2/Nm2) with zero allocation
+        Np, Np2 = Np_new, Np
+        Nm, Nm2 = Nm_new, Nm
         t += dt
         steps += 1
 
@@ -688,83 +844,159 @@ def run_expanding_pde(
         return dict(r_Rs=rc / R_SUN, f_sh=f_sh, f_lo=f_lo, f_hi=f_hi, w_1f=w_1f, F_pl=F_pl,
                     a_D23=a_D23, f_E=f_E, Q_rat=Q_rat, f_mHz=f_mHz, Fp=Fpc, Fm=Fmc, loc_sl=loc_sl)
 
+    # Pre-allocated 1D work buffers and constants for direct LAPACK dptsv / BLAS dtbsv
+    inv_du = 1.0 / du
+    inv_2du = 1.0 / (2.0 * du)
+    inv_du2 = 1.0 / (du * du)
+    pi_U = np.pi * U_kms
+    pi_U_k = pi_U * k
+    k_sq = k * k
+    inv_k = 1.0 / k
+    inv_du_k = inv_du * inv_k
+    diff_pref_1d = 0.5 * nu_diff * du * pi_U
+    fm_thresh_fac = 1e-5 if C_turb > 0.0 else 1e-10
+    sqrt_rA = np.sqrt(rA)
+    k0_pref = 2.0 * np.pi * (f0_mHz * 1e-3)
+
+    Fp = np.empty(Nu)
+    Fm = np.empty(Nu)
+    dFm = np.zeros(Nu)
+    dFp = np.zeros(Nu)
+    gp = np.empty(Nu)
+    gm = np.empty(Nu)
+    fp = np.zeros(Nu + 1)
+    fm = np.zeros(Nu + 1)
+    Jp1 = np.empty(Nu)
+    Jm1 = np.empty(Nu)
+    Jp2 = np.empty(Nu)
+    Jm2 = np.empty(Nu)
+    tmp1 = np.empty(Nu)
+    tmp2 = np.empty(Nu)
+    d_tr = np.empty(Nu)
+    e_tr = np.empty(Nu - 1)
+    cD_1d = np.empty(Nu - 1)
+    ab_tu = np.zeros((2, Nu), order="F")
+    sens_1d = np.empty(Nu)
+    need_onset = True
+
     while r < r_end - 1e-6 and steps < 200000:
         vA = U_kms * rA / r
         vp, vm = U_kms + vA, U_kms - vA
+        inv_vp, inv_vm = 1.0 / vp, 1.0 / vm
         ap, am = +rA / (r * (r + rA)), -rA / (r * (r - rA))
-        Fp, Fm = k * Jp / vp, k * Jm / vm
-        dFm = np.zeros(Nu)
-        dFp = np.zeros(Nu)
-        dFm[1:-1] = (Fm[2:] - Fm[:-2]) / (2.0 * du)
-        dFp[1:-1] = (Fp[2:] - Fp[:-2]) / (2.0 * du)
-        gp = np.pi * U_kms * (k / vp) * dFm if enable_pdi else np.zeros(Nu)
-        gm = np.pi * U_kms * (k / vm) * dFp if enable_pdi else np.zeros(Nu)
-        Fm_max = np.max(Fm)
-        active_m = (gm > 0.0) | (Fm > (1e-5 if C_turb > 0.0 else 1e-10) * Fm_max)
-        rate_gm = np.max(np.abs(gm[active_m])) if np.any(active_m) else 1e-30
-        dr = min(0.18 / max(abs(ap) / du, abs(am) / du, np.max(np.abs(gp)), rate_gm, 1e-30), 0.015 * r, r_end - r)
+        np.multiply(k, Jp, out=Fp); Fp *= inv_vp
+        np.multiply(k, Jm, out=Fm); Fm *= inv_vm
+        if enable_pdi:
+            np.subtract(Fm[2:], Fm[:-2], out=dFm[1:-1])
+            dFm[1:-1] *= inv_2du
+            np.subtract(Fp[2:], Fp[:-2], out=dFp[1:-1])
+            dFp[1:-1] *= inv_2du
+            np.multiply(pi_U_k, dFm, out=gp); gp *= inv_vp
+            np.multiply(pi_U_k, dFp, out=gm); gm *= inv_vm
+            Fm_max = float(Fm.max())
+            active_m = (gm > 0.0) | (Fm > fm_thresh_fac * Fm_max)
+            if active_m.any():
+                gm_a = gm[active_m]
+                rate_gm = max(abs(float(gm_a.min())), abs(float(gm_a.max())))
+            else:
+                rate_gm = 1e-30
+            rate_gp = max(abs(float(gp.min())), abs(float(gp.max())))
+        else:
+            rate_gp = 0.0
+            rate_gm = 1e-30
+        dr = min(0.18 / max(abs(ap) * inv_du, abs(am) * inv_du, rate_gp, rate_gm, 1e-30), 0.015 * r, r_end - r)
         if ni < len(t_km):
             dr = min(dr, t_km[ni] - r)
         if dr <= 0.0:
             break
 
-        fp = np.zeros(Nu + 1)
-        fp[1:-1] = ap * Jp[:-1]
-        fp[-1] = ap * Jp[-1]
-        fm = np.zeros(Nu + 1)
-        fm[1:-1] = am * Jm[1:]
-        fm[0] = am * Jm[0]
-        Jp1 = Jp - (dr / du) * (fp[1:] - fp[:-1])
-        Jm1 = Jm - (dr / du) * (fm[1:] - fm[:-1])
+        dr_du = dr * inv_du
+        np.multiply(Jp, ap, out=fp[1:])
+        np.subtract(fp[1:], fp[:-1], out=tmp1); tmp1 *= dr_du; np.subtract(Jp, tmp1, out=Jp1)
+        np.multiply(Jm, am, out=fm[:-1])
+        np.subtract(fm[1:], fm[:-1], out=tmp1); tmp1 *= dr_du; np.subtract(Jm, tmp1, out=Jm1)
 
         if enable_pdi:
-            Jp2 = np.maximum(1e-300, Jp1 + dr * (np.pi * U_kms * Fp * dFm))
-            dJm = dr * (np.pi * U_kms * Fm * dFp)
-            Jm2 = np.where(dr * gm < -0.5, Jm1 * np.exp(np.clip(dr * gm, -100.0, 0.0)), np.maximum(1e-300, Jm1 + dJm))
+            dr_piU = dr * pi_U
+            np.multiply(Fp, dFm, out=tmp1); tmp1 *= dr_piU; tmp1 += Jp1; np.maximum(1e-300, tmp1, out=Jp2)
+            np.multiply(Fm, dFp, out=tmp1); tmp1 *= dr_piU; tmp1 += Jm1; np.maximum(1e-300, tmp1, out=Jm2)
+            np.multiply(gm, dr, out=tmp2)
+            mask_exp = tmp2 < -0.5
+            if mask_exp.any():
+                Jm2[mask_exp] = Jm1[mask_exp] * np.exp(np.clip(tmp2[mask_exp], -100.0, 0.0))
         else:
-            Jp2, Jm2 = np.maximum(1e-300, Jp1), np.maximum(1e-300, Jm1)
+            np.maximum(1e-300, Jp1, out=Jp2)
+            np.maximum(1e-300, Jm1, out=Jm2)
 
         if with_refl:
             om_r = 0.5 * vp / r
-            gam_refl = (om_r ** 2) / np.sqrt((2.0 * k * vA) ** 2 + (2.0 * om_r) ** 2)
-            Fp2, Fm2 = k * Jp2 / vp, k * Jm2 / vm
-            dJ_ex = np.minimum(0.1 * Jp2, dr * (gam_refl / k) * np.maximum(0.0, Fp2 - Fm2))
-            Jp2 = Jp2 - dJ_ex
-            Jm2 = Jm2 + dJ_ex
+            om_r2 = om_r * om_r
+            gam_refl = om_r2 / np.sqrt((4.0 * vA * vA) * k_sq + 4.0 * om_r2)
+            np.multiply(Jp2, inv_vp, out=tmp1)
+            np.multiply(Jm2, inv_vm, out=tmp2)
+            tmp1 -= tmp2
+            np.maximum(0.0, tmp1, out=tmp1)
+            tmp1 *= dr
+            tmp1 *= gam_refl
+            np.multiply(Jp2, 0.1, out=tmp2)
+            np.minimum(tmp2, tmp1, out=tmp1)
+            Jp2 -= tmp1
+            Jm2 += tmp1
 
         if C_turb > 0.0:
-            MA = r / rA
-            Fp2, Fm2 = k * Jp2 / vp, k * Jm2 / vm
-            cp = C_turb * (U_kms / np.sqrt(MA)) * (k ** 2 / vp) * np.sqrt(np.maximum(Fm2, 1e-300))
-            cm = C_turb * (U_kms / np.sqrt(MA)) * (k ** 2 / vm) * np.sqrt(np.maximum(Fp2, 1e-300))
-            fac = dr / (du * k)
-            abp = np.zeros((2, Nu)); abp[0, :] = 1.0 + fac * cp; abp[1, :-1] = -fac[1:] * cp[:-1]
-            abm = np.zeros((2, Nu)); abm[0, :] = 1.0 + fac * cm; abm[1, :-1] = -fac[1:] * cm[:-1]
-            Jp2 = np.maximum(1e-300, linalg.solve_banded((1, 0), abp, Jp2, overwrite_ab=True, overwrite_b=True, check_finite=False))
-            Jm2 = np.maximum(1e-300, linalg.solve_banded((1, 0), abm, Jm2, overwrite_ab=True, overwrite_b=True, check_finite=False))
+            c_pref = C_turb * U_kms * (sqrt_rA / np.sqrt(r))
+            fac = dr * inv_du_k
+            # cp = c_pref * inv_vp * k^2 * sqrt(max(k * inv_vm * Jm2, 1e-300))
+            np.multiply(k, Jm2, out=tmp1); tmp1 *= inv_vm; np.maximum(1e-300, tmp1, out=tmp1); np.sqrt(tmp1, out=tmp1)
+            tmp1 *= k_sq; tmp1 *= (c_pref * inv_vp)
+            ab_tu[0, :] = 1.0 + fac * tmp1
+            ab_tu[1, :-1] = -fac[1:] * tmp1[:-1]
+            # cm = c_pref * inv_vm * k^2 * sqrt(max(k * inv_vp * Jp2, 1e-300)) (compute before Jp2 overwritten)
+            np.multiply(k, Jp2, out=tmp2); tmp2 *= inv_vp; np.maximum(1e-300, tmp2, out=tmp2); np.sqrt(tmp2, out=tmp2)
+            tmp2 *= k_sq; tmp2 *= (c_pref * inv_vm)
+            Jp2 = dtbsv(1, ab_tu, Jp2, lower=1, trans=0, diag=0, overwrite_x=1)
+            np.maximum(1e-300, Jp2, out=Jp2)
+            ab_tu[0, :] = 1.0 + fac * tmp2
+            ab_tu[1, :-1] = -fac[1:] * tmp2[:-1]
+            Jm2 = dtbsv(1, ab_tu, Jm2, lower=1, trans=0, diag=0, overwrite_x=1)
+            np.maximum(1e-300, Jm2, out=Jm2)
 
         if enable_pdi:
-            Fpm, Fmm = k * Jp2 / vp, k * Jm2 / vm
-            sensor = Fmm / (Fmm + 1e-3 * Fpm + 1e-300)
-            sensor_f = 0.5 * (sensor[:-1] + sensor[1:])
-            Dp = nu_diff * du * np.pi * U_kms * 0.5 * (k[:-1] * Fmm[:-1] + k[1:] * Fmm[1:]) / vp
-            Dm = nu_diff * du * sensor_f * np.pi * U_kms * 0.5 * (k[:-1] * Fpm[:-1] + k[1:] * Fpm[1:]) / vm
-            c = dr / (du * du)
-            ab = np.zeros((3, Nu)); ab[0, 1:] = -c * Dp; ab[2, :-1] = -c * Dp; ab[1, :] = 1.0; ab[1, :-1] += c * Dp; ab[1, 1:] += c * Dp
-            Jp = linalg.solve_banded((1, 1), ab, Jp2, overwrite_ab=True, overwrite_b=True, check_finite=False)
-            ab = np.zeros((3, Nu)); ab[0, 1:] = -c * Dm; ab[2, :-1] = -c * Dm; ab[1, :] = 1.0; ab[1, :-1] += c * Dm; ab[1, 1:] += c * Dm
-            Jm = linalg.solve_banded((1, 1), ab, Jm2, overwrite_ab=True, overwrite_b=True, check_finite=False)
+            np.multiply(k, Jp2, out=tmp1); tmp1 *= inv_vp  # Fpm
+            np.multiply(k, Jm2, out=tmp2); tmp2 *= inv_vm  # Fmm
+            np.multiply(tmp1, 1e-3, out=sens_1d); sens_1d += tmp2; sens_1d += 1e-300; np.divide(tmp2, sens_1d, out=sens_1d)
+            c = dr * inv_du2
+
+            tmp2 *= k  # k * Fmm
+            np.add(tmp2[:-1], tmp2[1:], out=cD_1d)
+            cD_1d *= c * diff_pref_1d * inv_vp
+            np.negative(cD_1d, out=e_tr)
+            np.add(cD_1d, 1.0, out=d_tr[:-1]); d_tr[-1] = 1.0; d_tr[1:] += cD_1d
+            _, _, Jp_sol, info_p = dptsv(d_tr, e_tr, Jp2, overwrite_d=1, overwrite_e=1, overwrite_b=1)
+            assert info_p == 0
+
+            tmp1 *= k  # k * Fpm
+            np.add(tmp1[:-1], tmp1[1:], out=cD_1d)
+            cD_1d *= (c * diff_pref_1d * inv_vm * 0.5) * (sens_1d[:-1] + sens_1d[1:])
+            np.negative(cD_1d, out=e_tr)
+            np.add(cD_1d, 1.0, out=d_tr[:-1]); d_tr[-1] = 1.0; d_tr[1:] += cD_1d
+            _, _, Jm_sol, info_m = dptsv(d_tr, e_tr, Jm2, overwrite_d=1, overwrite_e=1, overwrite_b=1)
+            assert info_m == 0
+            Jp, Jp2 = Jp_sol, Jp
+            Jm, Jm2 = Jm_sol, Jm
         else:
-            Jp, Jm = Jp2, Jm2
+            Jp, Jp2 = Jp2, Jp
+            Jm, Jm2 = Jm2, Jm
 
         r += dr
         steps += 1
-        if np.isnan(r_onset):
-            Fpc, Fmc = k * Jp / vp, k * Jm / vm
-            k0_loc = 2.0 * np.pi * (f0_mHz * 1e-3) / vp
+        if need_onset:
+            Fpc, Fmc = (k * inv_vp) * Jp, (k * inv_vm) * Jm
+            k0_loc = k0_pref * inv_vp
             m_un = (k >= 0.05 * k0_loc) & (k <= 0.95 * k0_loc)
-            if np.max(Fmc[m_un] / (Fpc[m_un] + 1e-300)) >= 0.05:
+            if float((Fmc[m_un] / (Fpc[m_un] + 1e-300)).max()) >= 0.05:
                 r_onset = r / R_SUN
+                need_onset = False
         if ni < len(t_km) and r >= t_km[ni] - 1e-6:
             snaps[t_list[ni]] = record(r, Jp, Jm)
             ni += 1
@@ -787,27 +1019,44 @@ def part5_expanding_wind_pdi():
     Q0 = float(np.sum(Np + Nm) * du)
     t, t_end = 0.0, 1000.0
     steps = 0
+    inv_2du_5a = 1.0 / (2.0 * du)
+    inv_du2_5a = 1.0 / (du * du)
+    pi_k_5a = np.pi * k
+    diff_5a = 0.025 * du * np.pi * 0.5
+    dFm_5a = np.zeros(Nu); dFp_5a = np.zeros(Nu)
+    d_5a = np.empty(Nu); e_5a = np.empty(Nu - 1); cD_5a = np.empty(Nu - 1); kF_5a = np.empty(Nu)
     while t < t_end - 1e-9 and steps < 60000:
         Fp, Fm = k * Np, k * Nm
-        dFm = np.zeros(Nu); dFp = np.zeros(Nu)
-        dFm[1:-1] = (Fm[2:] - Fm[:-2]) / (2.0 * du)
-        dFp[1:-1] = (Fp[2:] - Fp[:-2]) / (2.0 * du)
-        gm = np.pi * k * dFp
+        np.subtract(Fm[2:], Fm[:-2], out=dFm_5a[1:-1]); dFm_5a[1:-1] *= inv_2du_5a
+        np.subtract(Fp[2:], Fp[:-2], out=dFp_5a[1:-1]); dFp_5a[1:-1] *= inv_2du_5a
+        gm = pi_k_5a * dFp_5a
         Fm_max = np.max(Fm)
         active = (gm > 0.0) | (Fm > 1e-10 * Fm_max)
-        dt = min(0.18 / max(np.max(np.abs(np.pi * k * dFm)), np.max(np.abs(gm[active])), 1e-30), 10.0, t_end - t)
-        Np1 = np.maximum(1e-300, Np + dt * np.pi * Fp * dFm)
-        Nm1 = np.where(dt * gm < -0.5, Nm * np.exp(np.clip(dt * gm, -100.0, 0.0)), np.maximum(1e-300, Nm + dt * np.pi * Fm * dFp))
+        dt = min(0.18 / max(np.max(np.abs(pi_k_5a * dFm_5a)), np.max(np.abs(gm[active])), 1e-30), 10.0, t_end - t)
+        dt_pi = dt * np.pi
+        Np1 = np.maximum(1e-300, Np + dt_pi * Fp * dFm_5a)
+        Nm1 = np.maximum(1e-300, Nm + dt_pi * Fm * dFp_5a)
+        dt_gm = dt * gm
+        mask_exp = dt_gm < -0.5
+        if np.any(mask_exp):
+            Nm1[mask_exp] = Nm[mask_exp] * np.exp(np.clip(dt_gm[mask_exp], -100.0, 0.0))
         Fpm, Fmm = k * Np1, k * Nm1
         sens = Fmm / (Fmm + 1e-3 * Fpm + 1e-300)
-        sf = 0.5 * (sens[:-1] + sens[1:])
-        Dp = 0.025 * du * np.pi * 0.5 * (k[:-1] * Fmm[:-1] + k[1:] * Fmm[1:])
-        Dm = 0.025 * du * sf * np.pi * 0.5 * (k[:-1] * Fpm[:-1] + k[1:] * Fpm[1:])
-        c = dt / (du * du)
-        ab = np.zeros((3, Nu)); ab[0, 1:] = -c * Dp; ab[2, :-1] = -c * Dp; ab[1, :] = 1.0; ab[1, :-1] += c * Dp; ab[1, 1:] += c * Dp
-        Np = linalg.solve_banded((1, 1), ab, Np1, overwrite_ab=True, overwrite_b=True, check_finite=False)
-        ab = np.zeros((3, Nu)); ab[0, 1:] = -c * Dm; ab[2, :-1] = -c * Dm; ab[1, :] = 1.0; ab[1, :-1] += c * Dm; ab[1, 1:] += c * Dm
-        Nm = linalg.solve_banded((1, 1), ab, Nm1, overwrite_ab=True, overwrite_b=True, check_finite=False)
+        c = dt * inv_du2_5a
+        np.multiply(k, Fmm, out=kF_5a)
+        np.add(kF_5a[:-1], kF_5a[1:], out=cD_5a)
+        cD_5a *= c * diff_5a
+        np.negative(cD_5a, out=e_5a)
+        np.add(cD_5a, 1.0, out=d_5a[:-1]); d_5a[-1] = 1.0; d_5a[1:] += cD_5a
+        _, _, Np, info_p = dptsv(d_5a, e_5a, Np1, overwrite_d=1, overwrite_e=1, overwrite_b=1)
+        assert info_p == 0
+        np.multiply(k, Fpm, out=kF_5a)
+        np.add(kF_5a[:-1], kF_5a[1:], out=cD_5a)
+        cD_5a *= (c * diff_5a * 0.5) * (sens[:-1] + sens[1:])
+        np.negative(cD_5a, out=e_5a)
+        np.add(cD_5a, 1.0, out=d_5a[:-1]); d_5a[-1] = 1.0; d_5a[1:] += cD_5a
+        _, _, Nm, info_m = dptsv(d_5a, e_5a, Nm1, overwrite_d=1, overwrite_e=1, overwrite_b=1)
+        assert info_m == 0
         t += dt; steps += 1
     Q_end = float(np.sum(Np + Nm) * du)
     b_num = float(k[np.argmax(k * Nm)])
@@ -965,9 +1214,9 @@ def part5_expanding_wind_pdi():
     print(f"  {'Case':26s} | {'cons_res':>8s} | {'M_A(d20)':>8s} | {'M_A(-.8)':>8s} | {'M_A(-.95)':>9s} | {'max(F-/F+)':>10s} | {'r(M_A=.7)':>9s} | {'f_E(.7->3.5)':>12s}")
     nl_45_coarse = None
     for eps_t in [0.30, 0.40, 0.45, 0.55]:
-        wkb_e = solve_coupled_2d_transalfvenic(eps_A=eps_t, eta_refl=0.0, enable_pdi=False, Nr=72, Nu=130)
+        wkb_Fp_e = wkb_72["Fp"] * ((eps_t / 0.45) ** 2)
         res_e = solve_coupled_2d_transalfvenic(eps_A=eps_t, eta_refl=1.0, enable_pdi=True, Nr=72, Nu=130, nu_diff=0.035)
-        diag = extract_2d_diagnostics(res_e, wkb_e["Fp"])
+        diag = extract_2d_diagnostics(res_e, wkb_Fp_e)
         assert res_e["dFdt"] < 2e-4 and res_e["cons_res"] < 1e-4
         # Nonlinear saturation keeps F-/F+ bounded O(0.1-0.25) (never blowing up!) and raises f_E!
         assert 0.10 < diag["max_ratio"] < 0.25
@@ -1043,14 +1292,40 @@ def part5_expanding_wind_pdi():
     print(f"    Nu=350, nu=0.04: r_on={ron_350:.2f} Rs | aD23(17.4,27.4,45.7)=({sn_350[17.4]['a_D23']:+.3f},{sn_350[27.4]['a_D23']:+.3f},{sn_350[45.7]['a_D23']:+.3f}) | 1au f_sh={sn_350[215.0]['f_sh']:.4f} mHz")
     print(f"    Nu=550, nu=0.02: r_on={ron_550:.2f} Rs | aD23(17.4,27.4,45.7)=({sn_550[17.4]['a_D23']:+.3f},{sn_550[27.4]['a_D23']:+.3f},{sn_550[45.7]['a_D23']:+.3f}) | 1au f_sh={sn_550[215.0]['f_sh']:.4f} mHz")
 
-    a_pdi_69 = 3.0 + (-0.69 + 1.0) / (-0.69 + 2.0)
+    # Two-scale 1/f bandwidth sensitivity audit (f_b/f_min ~ r^delta, delta = 1/(p+2) - (b-a)/(alpha-1))
     b_H25 = 3.76
-    w_exp_53 = 1.0 / (-0.69 + 2.0) - (b_H25 - a_pdi_69) / (5.0 / 3.0 - 1.0)
-    w_exp_H25 = 1.0 / (-0.69 + 2.0) - (b_H25 - 3.12) / (5.0 / 3.0 - 1.0)
-    assert abs(w_exp_53) < 0.05
-    print(f"\n  Two-scale 1/f bandwidth exponent (f_b/f_min ~ r^delta):")
-    print(f"    Using PDI a={a_pdi_69:.3f} (p=-0.69), Huang+25 b={b_H25}, alpha=5/3: delta = {w_exp_53:+.4f} (virtually constant width!)")
-    print(f"    Using Huang+25 obs a=3.12, b=3.76, alpha=5/3:                     delta = {w_exp_H25:+.4f}")
+    a_H25 = 3.12
+    a_pdi_69 = 3.0 + (-0.69 + 1.0) / (-0.69 + 2.0)
+    a_pdi_61 = 3.0 + (-0.61 + 1.0) / (-0.61 + 2.0)
+    bw_cases = [
+        ("Model a_PDI=3.237 (p=-0.69), obs b, a=5/3", -0.69, a_pdi_69, 5.0 / 3.0),
+        ("Model a_PDI=3.237 (p=-0.69), obs b, a=3/2", -0.69, a_pdi_69, 1.5),
+        ("Obs a_H25=3.12 (p=-0.69), obs b, a=5/3", -0.69, a_H25, 5.0 / 3.0),
+        ("Obs a_H25=3.12 (p=-0.69), obs b, a=3/2", -0.69, a_H25, 1.5),
+        ("Obs a_H25=3.12 (p=-0.69), med a=1.63", -0.69, a_H25, 1.63),
+        ("Model a_PDI=3.281 (p=-0.61), obs b, a=5/3", -0.61, a_pdi_61, 5.0 / 3.0),
+        ("Model a_PDI=3.281 (p=-0.61), obs b, a=3/2", -0.61, a_pdi_61, 1.5),
+        ("Obs a_H25=3.12 (p=-0.61), obs b, a=5/3", -0.61, a_H25, 5.0 / 3.0),
+        ("Obs a_H25=3.12 (p=-0.61), obs b, a=3/2", -0.61, a_H25, 1.5),
+    ]
+    print(f"\n  Two-scale 1/f bandwidth sensitivity audit (b={b_H25}, Huang+25 obs range migration R^-[0.95..1.26], Sec. 3.2: 0.96..1.28):")
+    print(f"    {'Parameter combination':42s} | {'beta_min':>8s} | {'beta_b':>8s} | {'delta':>8s}")
+    deltas = {}
+    for lbl, p_v, a_v, al_v in bw_cases:
+        bmin_v = 1.0 / (p_v + 2.0)
+        bb_v = (b_H25 - a_v) / (al_v - 1.0)
+        d_v = bmin_v - bb_v
+        deltas[lbl] = (bmin_v, bb_v, d_v)
+        assert bmin_v < 0.80  # strictly slower than Huang+25's observed R^-0.95 to R^-1.26 migration
+        print(f"    {lbl:42s} | {bmin_v:8.4f} | {bb_v:8.4f} | {d_v:+8.4f}")
+    assert abs(deltas["Model a_PDI=3.237 (p=-0.69), obs b, a=5/3"][2] - (-0.0217)) < 1e-3
+    assert abs(deltas["Model a_PDI=3.237 (p=-0.69), obs b, a=3/2"][2] - (-0.2834)) < 1e-3
+    assert abs(deltas["Obs a_H25=3.12 (p=-0.69), obs b, a=5/3"][2] - (-0.1966)) < 1e-3
+    assert abs(deltas["Obs a_H25=3.12 (p=-0.69), obs b, a=3/2"][2] - (-0.5166)) < 1e-3
+    print(f"    Conclusion: delta = -0.0217 is fragile (mixing model a=3.237 with obs b and alpha=5/3);")
+    print(f"    obs a=3.12 gives delta=-0.1966 (5/3) / -0.5166 (3/2), model a with 3/2 gives -0.2834,")
+    print(f"    and 1D PDI lower-edge migration r^-0.763 (p=-0.69) / r^-0.719 (p=-0.61) is slower than")
+    print(f"    Huang+25's R^-[0.95..1.26] (Sec. 3.2: 0.96..1.28); constant-width migration remains OPEN.")
 
     _, sn_tu_no_pdi, _ = run_expanding_pde(Nu=350, with_refl=True, C_turb=1.0, enable_pdi=False, r_end_Rs=215.0, targets=[215.0])
     _, sn_tu_pdi, _ = run_expanding_pde(Nu=350, with_refl=True, C_turb=1.0, enable_pdi=True, r_end_Rs=215.0, targets=[215.0])

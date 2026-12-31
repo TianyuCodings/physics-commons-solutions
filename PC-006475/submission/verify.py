@@ -436,31 +436,35 @@ def mw_acc_vec(pos, t_myr=0.0, growing=False, qy=1.0, qz=1.0, lmc_pos=None):
     fd = -G_KPC_MYR * (6.8e10 * fd_m) / (D * np.sqrt(D))
     r2 = R2 + z2 + 1e-18; r = np.sqrt(r2)
     fbn = -G_KPC_MYR * fd_m * (5.0e9 / (r*(r + 1.0)**2) + 1.71e9 / (r*(r + 0.07)**2))
+    out = np.empty_like(pos)
     if qy == 1.0 and qz == 1.0:
         u = r / rs_h
         fh_a = -G_KPC_MYR * (5.4e11 * fh) * (np.log(1.0 + u) - u / (1.0 + u)) / (r2 * r)
         f_xy = fd + fbn + fh_a
-        ax = f_xy * x
-        ay = f_xy * y
-        az_a = (fd * (az / zb) + fbn + fh_a) * z
+        out[..., 0] = f_xy * x
+        out[..., 1] = f_xy * y
+        out[..., 2] = (fd * (az / zb) + fbn + fh_a) * z
     else:
-        ax = (fd + fbn) * x; ay = (fd + fbn) * y; az_a = (fd * (az / zb) + fbn) * z
+        f_xy0 = fd + fbn
+        out[..., 0] = f_xy0 * x
+        out[..., 1] = f_xy0 * y
+        out[..., 2] = (fd * (az / zb) + fbn) * z
         m2 = x*x + (y/qy)**2 + (z/qz)**2 + 1e-18; m = np.sqrt(m2)
         u = m / rs_h
         fh_a = -G_KPC_MYR * (5.4e11 * fh) * (np.log(1.0 + u) - u / (1.0 + u)) / (m2 * m)
-        ax = ax + fh_a * x
-        ay = ay + fh_a * y / (qy * qy)
-        az_a = az_a + fh_a * z / (qz * qz)
+        out[..., 0] += fh_a * x
+        out[..., 1] += fh_a * y / (qy * qy)
+        out[..., 2] += fh_a * z / (qz * qz)
     if lmc_pos is not None:
         dlx = x - lmc_pos[0]; dly = y - lmc_pos[1]; dlz = z - lmc_pos[2]
         rl = np.sqrt(dlx*dlx + dly*dly + dlz*dlz + 1e-12)
         fl = -G_KPC_MYR * 1.5e11 / (rl * (rl + 17.1)**2)
         rl0 = np.sqrt(lmc_pos[0]**2 + lmc_pos[1]**2 + lmc_pos[2]**2 + 1e-12)
         fl0 = -G_KPC_MYR * 1.5e11 / (rl0 * (rl0 + 17.1)**2)
-        ax = ax + fl*dlx + fl0*lmc_pos[0]
-        ay = ay + fl*dly + fl0*lmc_pos[1]
-        az_a = az_a + fl*dlz + fl0*lmc_pos[2]
-    return np.stack([ax, ay, az_a], axis=-1)
+        out[..., 0] += fl*dlx + fl0*lmc_pos[0]
+        out[..., 1] += fl*dly + fl0*lmc_pos[1]
+        out[..., 2] += fl*dlz + fl0*lmc_pos[2]
+    return out
 
 def mw_hess_vec_fd(pos):
     """Finite-difference 3x3 tidal Hessian (reference cross-check for analytic mw_hess_vec)."""
@@ -769,14 +773,20 @@ def integrate_batch_nl(st, B, sub_b, sub_x0, sub_v0, sub_t0, sub_m, sub_rs, sub_
     t_age = st['t_age']
     nsteps = int(round(t_age / dt_int))
     dt = t_age / nsteps
+    half_dt = 0.5 * dt
     N = st['init_xv'].shape[0]
     strip_s = np.clip(np.round(st['strip_step'] * (st['dt'] / dt)).astype(np.int64), 0, nsteps - 1)
-    # Resample prog_fwd & lmc_fwd onto dt grid
+    # Sort particles by strip_s so the active particle set is always a zero-copy prefix view [:na]
+    p_ord = np.argsort(strip_s, kind='mergesort')
+    p_inv = np.empty(N, dtype=np.int64)
+    p_inv[p_ord] = np.arange(N, dtype=np.int64)
+    na_at = np.searchsorted(strip_s[p_ord], np.arange(nsteps + 1), side='right')
+
+    # Resample lmc_fwd onto dt grid
     idx_g = np.clip(np.round(np.linspace(0, st['nsteps'], nsteps + 1)).astype(np.int64), 0, st['nsteps'])
-    prog_g = st['prog_fwd'][idx_g, :3]
     lmc_g = st['lmc_fwd'][idx_g] if st['lmc_on'] else None
 
-    # Pre-bucket active subhalos per step (pre-sorted by realization index b for fast reduceat)
+    # Pre-bucket active subhalos per step (pre-sorted by realization index b & pre-sliced for zero-overhead reduceat)
     K = len(sub_m)
     active_by_step = [[] for _ in range(nsteps + 1)]
     if K > 0:
@@ -794,34 +804,32 @@ def integrate_batch_nl(st, B, sub_b, sub_x0, sub_v0, sub_t0, sub_m, sub_rs, sub_
             ks = ks[ord_k]
             bs = sub_b[ks]
             uniq_b, idx_u = np.unique(bs, return_index=True)
-            active_arr.append((ks, bs, uniq_b, idx_u))
+            it_k = sub_is_tnfw[ks]
+            mode_k = 0 if np.all(it_k == 0) else (1 if np.all(it_k == 1) else 2)
+            active_arr.append((bs, uniq_b, idx_u, sub_t0[ks], sub_x0[ks], sub_v0[ks],
+                               sub_m[ks][:, None], sub_rs[ks][:, None], it_k, mode_k))
         else:
             active_arr.append(None)
 
-    x = np.broadcast_to(st['init_xv'][None, :, :3], (B, N, 3)).copy()
-    v = np.broadcast_to(st['init_xv'][None, :, 3:], (B, N, 3)).copy()
-    act = (strip_s == 0)  # shape (N,)
-    Msat = st['Msat']
+    init_ord = st['init_xv'][p_ord]
+    x = np.broadcast_to(init_ord[None, :, :3], (B, N, 3)).copy()
+    v = np.broadcast_to(init_ord[None, :, 3:], (B, N, 3)).copy()
     growing, qy, qz = st['growing'], st['qy'], st['qz']
 
-    def eval_acc(x_cur, act_mask, s_idx, t_cur):
-        xa = x_cur[:, act_mask, :]  # (B, Na, 3)
+    def eval_acc(xa, s_idx, t_cur):
         lp = lmc_g[s_idx] if lmc_g is not None else None
         acc = mw_acc_vec(xa, t_cur, growing, qy, qz, lp)
         entry = active_arr[s_idx]
         if entry is not None:
-            ks, bs, uniq_b, idx_u = entry
-            dtk = t_cur - sub_t0[ks]
-            sx = sub_x0[ks] + sub_v0[ks] * dtk[:, None]
+            bs, uniq_b, idx_u, t0_k, x0_k, v0_k, m_k, rs_k, it_k, mode_k = entry
+            dtk = t_cur - t0_k
+            sx = x0_k + v0_k * dtk[:, None]
             dx = xa[bs] - sx[:, None, :]  # (M_act, Na, 3)
-            r2 = np.sum(dx*dx, axis=2) + 1e-12
+            r2 = dx[..., 0]*dx[..., 0] + dx[..., 1]*dx[..., 1] + dx[..., 2]*dx[..., 2] + 1e-12
             r = np.sqrt(r2)
-            m_k = sub_m[ks][:, None]
-            rs_k = sub_rs[ks][:, None]
-            it_k = sub_is_tnfw[ks]
-            if np.all(it_k == 0):
+            if mode_k == 0:
                 fac = -G_KPC_MYR * m_k / (r * (r + rs_k)**2)
-            elif np.all(it_k == 1):
+            elif mode_k == 1:
                 fac = -G_KPC_MYR * m_k * (I_tnfw(r / rs_k, TAU_TNFW) / I_INF_TNFW) / (r2 * r)
             else:
                 fac = np.where(it_k[:, None] == 1,
@@ -831,29 +839,30 @@ def integrate_batch_nl(st, B, sub_b, sub_x0, sub_v0, sub_t0, sub_m, sub_rs, sub_
         return acc
 
     a_full = np.zeros((B, N, 3), dtype=np.float64)
-    if np.any(act):
-        a_full[:, act, :] = eval_acc(x, act, 0, -t_age)
+    na = int(na_at[0])
+    if na > 0:
+        a_full[:, :na, :] = eval_acc(x[:, :na, :], 0, -t_age)
     for s in range(nsteps):
-        if np.any(act):
-            v[:, act, :] += 0.5 * dt * a_full[:, act, :]
-            x[:, act, :] += dt * v[:, act, :]
+        if na > 0:
+            v[:, :na, :] += half_dt * a_full[:, :na, :]
+            x[:, :na, :] += dt * v[:, :na, :]
         s1 = s + 1
         t1 = -t_age + s1 * dt
-        new_p = (strip_s == s1)
-        old_act = act.copy()
-        if np.any(new_p):
-            act[new_p] = True
-        if np.any(act):
-            a_new = eval_acc(x, act, s1, t1)
-            a_full[:, act, :] = a_new
-        if np.any(old_act):
-            v[:, old_act, :] += 0.5 * dt * a_full[:, old_act, :]
-    return np.concatenate([x, v], axis=2)  # (B, N, 6)
+        na_old = na
+        na = int(na_at[s1])
+        if na > 0:
+            a_full[:, :na, :] = eval_acc(x[:, :na, :], s1, t1)
+        if na_old > 0:
+            v[:, :na_old, :] += half_dt * a_full[:, :na_old, :]
+    out = np.empty((B, N, 6), dtype=np.float64)
+    out[:, :, :3] = x[:, p_inv, :]
+    out[:, :, 3:] = v[:, p_inv, :]
+    return out  # (B, N, 6)
 
 def integrate_batch_cart_linear(st, B, sub_b, sub_x0, sub_v0, sub_t0, sub_m, sub_rs,
                                 t_window=100.0, dt_int=2.0):
     """Pure-NumPy vectorized EXACT StreamSculptor Cartesian linear perturbation theory
-    (Nibauer+25 Eq. 12: d(qx)/dt = px, d(px)/dt = H_base(x0)@qx + sum_k a_pert_k(x0, t))."""
+    (Nibauer+25 Eqs. 14-18: d(qx)/dt = px, d(px)/dt = -T(x0)@qx + sum_k a_pert_k(x0, t))."""
     t_age = st['t_age']
     nsteps = int(round(t_age / dt_int))
     dt = t_age / nsteps
@@ -980,7 +989,7 @@ def build_all_obs_posteriors():
     dpm1, dpm2, pm1e, pm2e = d['DELTA_PM_PHI1'], d['DELTA_PM_PHI2'], d['PM_PHI1_ERR'], d['PM_PHI2_ERR']
     feh, p_thin, p_coc = d['FEH'], d['P_THIN'], d['P_COCOON']
 
-    # 100% velocity-blind 3D astrometric posterior using Jarvis+26 Table 4 astrometric GMM
+    # 100% velocity-blind 3D astrometric posterior using Jarvis+26 Table 5 astrometric GMM
     conv = 4.74047 * 7.75  # mas/yr -> km/s at d_mid = 7.75 kpc
     vpm1, epm1 = dpm1 * conv, pm1e * conv
     vpm2, epm2 = dpm2 * conv, pm2e * conv
@@ -2005,8 +2014,10 @@ def main():
     for dn in clean_ds:
         assert res_m1[dn]['m1_ub95'] > 1.00, f"Expected Model I 95% UB > 1 on {dn}, got {res_m1[dn]['m1_ub95']}"
         # - Model II (monotonic broken power-law) 1-sided 95% LL EXCEEDS EvoCDM at 1e5 (73.2) and 1e6 (62.5),
-        #   and exceeds prior-only 95% LL (85, 39) — confirming residual Model II discrepancy at 1e5-1e6 Msun!
+        #   and exceeds prior-only 95% LL (85, 39); 2-sided 95% LL (q2.5%) also exceeds EvoCDM (73.2) and
+        #   prior-only (64) at 1e5 Msun — confirming residual Model II discrepancy at 1e5-1e6 Msun!
         assert res_m1[dn]['c2_95'][0] > c2_ch26[0] and res_m1[dn]['c2_95'][0] > pr_ch26_95[0]
+        assert res_m1[dn]['c2_2s_95'][0] > c2_ch26[0] and res_m1[dn]['c2_2s_95'][0] > pr_ch26_2s[2][0]
         assert res_m1[dn]['c2_95'][1] > c2_ch26[1] and res_m1[dn]['c2_95'][1] > pr_ch26_95[1]
         # - At 1e7 Msun, Model II 95% LL is consistent with EvoCDM (53.4, +1sig 79.7)
         assert res_m1[dn]['c2_95'][2] <= 60.0

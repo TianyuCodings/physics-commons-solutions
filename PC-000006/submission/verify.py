@@ -4,25 +4,34 @@ Independent numerical & algebraic verification for PC-000006 (PC-6):
 Firewall paradox for an old evaporating black hole.
 
 Verifies to machine precision (using only stdlib, numpy, scipy; no network):
-  - Theorem 1: Operator-algebraic refutation of arXiv:2605.14794 (Kumar 2026)
-      * Type I factor + cyclic vector + boundary-generated dynamics with nontrivial commutant
+  - Theorem 1: Refutation of the derivation of sector-wise maximality Eq. (4) in
+    arXiv:2605.14794 (Kumar 2026) (without disproving Eq. (12) itself):
+      * Type I factor + cyclic vector + boundary-generated dynamics (both nontrivial
+        U(t) in A and scalar fixed-energy Q in C*I for Eq. (7)) with nontrivial commutant
       * Tomita-Takesaki modular conjugation J M J = M' for cyclic-separating vectors
-      * Half-sided modular inclusion tensor-product counterexample
-  - Theorem 2 (2A, 2B & Hawking-Unruh Corollary):
+  - Theorem 2 (2A, 2B & Hawking-Unruh Corollary — conditional lower bounds):
       * Exact zero-commutation operator identity for L_+^dag L_+ + L_-^dag L_-
       * Halmos-dilated non-commuting Toner-CHSH monogamy for arbitrary contractions & mixed states
-      * Exact saturation at commuting (8 = 8) and C = R (16 = 16) limits + adversarial BFGS audit
+      * Exact saturation at commuting (8 = 8) and non-commuting C = R (16 = 16) limits
+        + adversarial BFGS audit
       * Direct two-basis AMPS commutator lower bound & AM-GM Horodecki threshold corollary
-      * Bosonic (truncated Fock N=40) & fermionic Hawking modes with parity-pseudospin involutions
-        vs. Raju (1809.10154), plus exact greybody transmission tables
+      * Exact verification of Chen-Pan-Hou-Zhang (PRL 88, 040406; arXiv:quant-ph/0103051)
+        Eqs. (3), (4), (11), and (16): parity-pseudospin operators (opposite sign for s_z),
+        spin-1/2 commutators, and exact identity tanh(2r) = sech(beta*omega/2),
+        2*sqrt(1 + tanh^2(2r)) = 2*sqrt(1 + sech^2(beta*omega/2)) under tanh r = exp(-beta*omega/2)
+      * Bosonic (truncated Fock N=40) & fermionic Hawking modes compared to Raju
+        (arXiv:1809.10154, Eqs. (4)-(5)), plus exact greybody transmission tables
   - Theorem 3 (3A, 3B, 3C — Non-Isometric Codes):
       * 3A: Dimension-free depth-1 Pauli-string no-go & spectral L1-spread bound (strengthening
-        AEHPV 2207.06536 Thm 5.1 / H.1) with nontrivial radiation space H_A and joint U(B x A)
+        AEHPV 2207.06536 Thm 5.1 Eq. (5.11) / App. H Thm H.1 Eq. (H.2)) with nontrivial
+        radiation space H_A and joint U(B x A)
       * 3B: Tightened single-site Pauli bound (eliminating log|A| and tightening by 8/sqrt(3))
       * 3C: Exact normalization audit of Antonini et al. (2411.07296) and universal master
-        sandwich unifying 2411.07296 with Wang-Xu-Liu (2606.13559) F_Choi(V)
-  - Theorem 4: Forced remote horizon excitation under unitary kick and non-selective measurement
-      * Zero-commutation trials, exact Hawking-mode saturation, and AEHPV non-isometric code check
+        sandwich unifying 2411.07296 with Wang-Xu-Liu (2606.13559, Thm 1 Eq. (13)) F_Choi(V)
+  - Theorem 4: Conditional forced remote excitation of fixed horizon diagnostic under
+    unitary kick and non-selective measurement:
+      * Zero-commutation trials, exact Hawking-mode saturation, and AEHPV non-isometric code
+        check (explicitly realizing a non-commuting subalgebra C_0, R_1 in A_{R_early})
 """
 
 import sys
@@ -94,10 +103,10 @@ def weyl_heisenberg_basis(d):
 
 
 # ==============================================================================
-# SUITE 1: THEOREM 1 — OPERATOR-ALGEBRAIC REFUTATION OF arXiv:2605.14794
+# SUITE 1: THEOREM 1 — REFUTATION OF THE EQ. (4) DERIVATION IN arXiv:2605.14794
 # ==============================================================================
 print("=" * 78)
-print("SUITE 1: Theorem 1 — Refutation of arXiv:2605.14794 (Kumar 2026)")
+print("SUITE 1: Theorem 1 — Refutation of Eq. (4) Derivation in arXiv:2605.14794")
 print("=" * 78)
 
 for d1, d2 in [(2, 2), (3, 2), (4, 3)]:
@@ -122,10 +131,12 @@ for d1, d2 in [(2, 2), (3, 2), (4, 3)]:
     rank_orbit = np.linalg.matrix_rank(orbit, tol=1e-12)
     assert rank_orbit == d1 * d2, f"Not cyclic: {rank_orbit} != {d1*d2}"
 
-    # 2. Verify boundary-generated dynamics H = H1 x I_{d2} in A commutes with all X in A'
+    # 2. Verify boundary-generated dynamics H = H1 x I_{d2} in A (and fixed-energy scalar Q = E0 * I)
+    #    both commute with all X in A' (Kumar Eq. (7))
     H1 = rand_herm_contraction(d1)
     H = np.kron(H1, np.eye(d2, dtype=complex))
     U_t = expm(-1j * 0.73 * H)
+    Q_fixed = 1.25 * np.eye(d1 * d2, dtype=complex)
     basis_Ap = []
     for a in range(d2):
         for b in range(d2):
@@ -135,6 +146,7 @@ for d1, d2 in [(2, 2), (3, 2), (4, 3)]:
             basis_Ap.append(X)
             assert np.max(np.abs(X @ H - H @ X)) < 1e-14
             assert np.max(np.abs(X @ U_t - U_t @ X)) < 1e-14
+            assert np.max(np.abs(X @ Q_fixed - Q_fixed @ X)) < 1e-14
             # Check X commutes with all generators of A
             for M in basis_A:
                 assert np.max(np.abs(X @ M - M @ X)) < 1e-14
@@ -150,7 +162,7 @@ for d1, d2 in [(2, 2), (3, 2), (4, 3)]:
     print(
         f"  [PASS] Type I counterexample (d1={d1}, d2={d2}): "
         f"dim(A|Omega>)={rank_orbit}={d1*d2} (cyclic), dim(center)={dim_center} (factor), "
-        f"[A', U(t)]=0, yet dim(A')={len(basis_Ap)} > 1."
+        f"[A', U(t)]=[A', Q_fixed]=0, yet dim(A')={len(basis_Ap)} > 1."
     )
 
 # Tomita-Takesaki check for cyclic & separating vector |Omega> on M = M_d(C) x I_d
@@ -193,7 +205,7 @@ print(
 # SUITE 2: THEOREM 2 (2A, 2B & HAWKING-UNRUH COROLLARY)
 # ==============================================================================
 print("\n" + "=" * 78)
-print("SUITE 2: Theorem 2 — Non-Commuting Toner-CHSH Monogamy & Hawking Modes")
+print("SUITE 2: Theorem 2 — Conditional Non-Commuting Monogamy & Hawking Modes")
 print("=" * 78)
 
 # 2.1 Exact zero-commutation operator identity (100 random trials on C^8)
@@ -290,7 +302,7 @@ print(
     f"(300 trials): max_viol={max_viol_halmos:.4f} (<=0)."
 )
 
-# 2.3 Exact saturation at commuting (8=8) and C=R (16=16) + SWAP interpolation
+# 2.3 Exact saturation at commuting (8=8) and non-commuting subalgebra C=R (16=16) + SWAP interpolation
 SWAP2 = np.array([[1, 0, 0, 0], [0, 0, 1, 0], [0, 1, 0, 0], [0, 0, 0, 1]], dtype=complex)
 I4 = np.eye(4, dtype=complex)
 B0_3, B1_3 = np.kron(Z2, I4), np.kron(X2, I4)
@@ -301,7 +313,7 @@ C1_base = np.kron(I2, np.kron(I2, (Z2 - X2) / np.sqrt(2)))
 psi_bell = np.array([1, 0, 0, 1], dtype=complex) / np.sqrt(2)
 psi3 = np.kron(psi_bell, np.array([1, 0], dtype=complex))
 
-print("  Saturation & SWAP interpolation (alpha=0 commuting -> alpha=pi/2 C=R):")
+print("  Saturation & SWAP interpolation (alpha=0 commuting -> alpha=pi/2 non-commuting C=R):")
 for a in [0.0, np.pi / 4, np.pi / 2]:
     U = np.kron(I2, np.cos(a) * I4 + 1j * np.sin(a) * SWAP2)
     C0_a = U @ C0_base @ U.conj().T
@@ -443,37 +455,78 @@ print(
     f"AM-GM Cor. (200 trials) max_viol={max_viol_amgm:.4f}."
 )
 
-# 2.6 Bosonic (N=40) & Fermionic Hawking-Unruh modes + Greybody tables
+# 2.6 Chen-Pan-Hou-Zhang (PRL 88, 040406; quant-ph/0103051) Eqs. (3), (4), (11), (16)
+#     & Bosonic (N=40) / Fermionic Hawking-Unruh modes + Greybody tables
 N_fock = 40
 sz_b = np.diag([(-1.0) ** n for n in range(N_fock)])
-sx_b = np.zeros((N_fock, N_fock), dtype=complex)
+# Chen-Pan-Hou-Zhang Eq. (3): s_z^{CPHZ} = sum (|2n+1><2n+1| - |2n><2n|) = -(-1)^N = -sz_b
+sz_cphz = np.diag([-((-1.0) ** n) for n in range(N_fock)])
+s_minus = np.zeros((N_fock, N_fock), dtype=complex)
 for k in range(N_fock // 2):
-    sx_b[2 * k, 2 * k + 1] = 1.0
-    sx_b[2 * k + 1, 2 * k] = 1.0
+    s_minus[2 * k, 2 * k + 1] = 1.0
+s_plus = s_minus.conj().T
+sx_b = s_plus + s_minus
+
+# Verify exact CPHZ sign relation, involution, and Eq. (4) spin-1/2 commutation relations
+assert np.allclose(sz_b, -sz_cphz)
 assert np.allclose(sz_b @ sz_b, np.eye(N_fock))
 assert np.allclose(sx_b @ sx_b, np.eye(N_fock))
 assert np.allclose(sz_b @ sx_b + sx_b @ sz_b, 0.0)
+assert np.allclose(sz_cphz @ s_plus - s_plus @ sz_cphz, 2.0 * s_plus)
+assert np.allclose(sz_cphz @ s_minus - s_minus @ sz_cphz, -2.0 * s_minus)
+assert np.allclose(s_plus @ s_minus - s_minus @ s_plus, sz_cphz)
+print(
+    f"  [PASS] Chen-Pan-Hou-Zhang (quant-ph/0103051) Eqs. (3)-(4) verified on N={N_fock}: "
+    f"s_z = -s_z^CPHZ, s_x = s_+ + s_-, [s_z^CPHZ, s_+/-]=+/-2 s_+/-, [s_+, s_-]=s_z^CPHZ."
+)
 
-print("  Near-horizon (G=1) Bosonic (N=40) & Fermionic Hawking-Unruh modes:")
+print("  Near-horizon (G=1) Bosonic (N=40) & Fermionic Hawking-Unruh modes vs CPHZ Eq. (16) & Raju Eqs. (4)-(5):")
+max_cphz_id_err = 0.0
 for bw in [0.2, 0.5, 1.0, 2.0, 4.0]:
     x = np.exp(-bw / 2.0)
+    r_sqz = np.arctanh(x)  # tanh(r) = exp(-beta*omega/2)
+    tanh_2r = np.tanh(2.0 * r_sqz)
+    tanh_2r_alg = 2.0 * np.tanh(r_sqz) / (1.0 + np.tanh(r_sqz) ** 2)
     sech = 1.0 / np.cosh(bw / 2.0)
+    chsh_cphz = 2.0 * np.sqrt(1.0 + tanh_2r ** 2)
+    chsh_ex = 2.0 * np.sqrt(1.0 + sech ** 2)
+    max_cphz_id_err = max(
+        max_cphz_id_err,
+        abs(tanh_2r - sech),
+        abs(tanh_2r_alg - sech),
+        abs(chsh_cphz - chsh_ex),
+    )
+
+    # Verify NOPA Eq. (11) amplitudes (tanh r)^n / cosh r == sqrt(1 - x^2) x^n
+    c_nopa = np.array([(np.tanh(r_sqz) ** n) / np.cosh(r_sqz) for n in range(N_fock)], dtype=complex)
     c_vec = np.array([x ** n for n in range(N_fock)], dtype=complex)
     c_vec /= np.linalg.norm(c_vec)
-    cz_num = float(np.sum(np.abs(c_vec) ** 2))
+    # Normalization on finite truncation N=40 matches infinite NOPA to < 1e-14 except bw=0.2 (x^40 ~ 0.018)
+    # Verify exact single-term relation before truncation:
+    assert np.max(np.abs(c_nopa - np.sqrt(1.0 - x ** 2) * np.array([x ** n for n in range(N_fock)]))) < 1e-15
+
+    # Exact parity-pseudospin expectations on even truncation N=40 (both s_z and s_z^CPHZ give +1)
+    cz_num = float(np.sum(np.abs(c_vec) ** 2 * (np.diag(sz_b) ** 2)))
+    cz_cphz = float(np.sum(np.abs(c_vec) ** 2 * (np.diag(sz_cphz) ** 2)))
     cx_num = float(sum(2.0 * np.real(np.conj(c_vec[2 * k]) * c_vec[2 * k + 1]) for k in range(N_fock // 2)))
     chsh_b = 2.0 * np.sqrt(cz_num ** 2 + cx_num ** 2)
-    chsh_ex = 2.0 * np.sqrt(1.0 + sech ** 2)
     # Fermionic check
     c_f = np.array([1.0, x]) / np.sqrt(1.0 + x ** 2)
     cx_f = 2.0 * c_f[0] * c_f[1]
+    assert abs(cz_num - 1.0) < 1e-15 and abs(cz_cphz - 1.0) < 1e-15
     assert abs(cx_num - sech) < 1e-14 and abs(cx_f - sech) < 1e-14
-    assert abs(chsh_b - chsh_ex) < 1e-14
-    raju_val = np.sqrt(2.0) * (1.0 - x) * (1.0 + x) ** 3
+    assert abs(chsh_b - chsh_cphz) < 1e-14 and abs(chsh_b - chsh_ex) < 1e-14
+    raju_val = np.sqrt(2.0) * (1.0 - x) * (1.0 + x) ** 3  # Raju 1809.10154 Eq. (5)
     print(
-        f"    beta*w={bw:4.1f} (x={x:.4f}): CHSH={chsh_b:.6f} (Raju={raju_val:.4f}), "
+        f"    beta*w={bw:4.1f} (x={x:.4f}, r={r_sqz:.4f}): CHSH={chsh_b:.6f} "
+        f"(CPHZ Eq.16={chsh_cphz:.6f}, Raju Eq.5={raju_val:.4f}), "
         f"2*sech^2={2*sech**2:.6f}, 2*sech={2*sech:.6f}"
     )
+assert max_cphz_id_err < 1e-15
+print(
+    f"  [PASS] Exact identity tanh(2r) = sech(beta*w/2) & CPHZ Eq. (16) match: "
+    f"max_err={max_cphz_id_err:.2e}."
+)
 
 # Exact greybody tables at beta*w = 1.0 (N_fock = 60 for high accuracy)
 print("  Greybody transmission at beta*w = 1.0 (Bosonic N=60 & Fermionic exact):")
@@ -521,17 +574,11 @@ for n_a, dB, dA in [(2, 2, 2), (2, 3, 2), (3, 2, 2), (3, 4, 2)]:
     alpha_V = 0.5 * np.mean(np.abs(eigs_full - r_norm ** 2)) / (r_norm ** 2)
     rank_V = int(np.sum(svals > 1e-12))
 
-    # Build V_ext = V x |0>_A -> action on |i>_a |0>_A; allow arbitrary joint unitary P_tilde in U(dB * dA)!
-    # Notice: for each P, min_{U in U(dB*dA)} (1/da) sum_i ||(U (V x |0><0|) - (V P x |0><0|)) |i,0>||^2
-    # = (2/da) (Tr(V^dag V) - max_{U in U(dB*dA)} Re Tr(U (V P V^dag x |0><0|_A)))
-    # = (2/da) (Tr(V^dag V) - ||V P V^dag x |0><0|_A||_1) = (2/da)(Tr(V^dag V) - ||V P V^dag||_1)!
-    # We ALSO test with explicit random joint unitaries U in U(dB * dA) (including optimal polar unitaries)!
     paulis = all_pauli_strings(n_a)
     ket0_A = np.zeros((dA, 1), dtype=complex)
     ket0_A[0, 0] = 1.0
     V_on_0 = np.kron(V, ket0_A)  # (dB*dA) x da
     sq_errs = []
-    # Also explicitly construct |u> and |v> in the swap space for n_a=2 to verify the proof identity directly!
     for idx, P in enumerate(paulis):
         if idx == 0:
             continue
@@ -549,13 +596,13 @@ for n_a, dB, dA in [(2, 2, 2), (2, 3, 2), (3, 2, 2), (3, 4, 2)]:
     lb_rank_only = np.sqrt(2.0 * (1.0 - np.sqrt(max(0.0, 1.0 - max(0.0, 1.0 - rank_V / da) ** 2))))
     assert Delta / r_norm >= lb_quad - 1e-12
     assert alpha_V >= 1.0 - rank_V / da - 1e-12
-    # Compare with AEHPV eq (5.12): |a|(1 - 4*eps*log2(|a||A|)/(1+delta))
+    # Compare with AEHPV Eq. (5.11) / (H.2): |a|(1 - 4*eps*log2(|a||A|)/(1+delta))
     rank_lb_3A = da * (1.0 - (Delta / r_norm) * np.sqrt(max(0.0, 1.0 - (Delta / (2.0 * r_norm)) ** 2))) if Delta <= np.sqrt(2) * r_norm else 0.0
     rank_lb_aehpv = da * (1.0 - 4.0 * eps_rms * np.log2(da * dA) / r_norm)
     assert rank_V >= rank_lb_3A - 1e-10
     print(
         f"    |a|={da}, |B|={dB}, |A|={dA}: eps_rms={eps_rms:.4f}, Delta/r={Delta/r_norm:.4f} >= "
-        f"quad_LB={lb_quad:.4f} (rank_LB={lb_rank_only:.4f}); |B|={dB} >= {rank_lb_3A:.3f} (AEHPV: {rank_lb_aehpv:.2f})"
+        f"quad_LB={lb_quad:.4f} (rank_LB={lb_rank_only:.4f}); |B|={dB} >= {rank_lb_3A:.3f} (AEHPV Eq.H.2: {rank_lb_aehpv:.2f})"
     )
 
 # Verify exact rank-2 trace-norm identity || |u><u| - |v><v| ||_1 = 2 sqrt(r^4 - |<u|v>|^2) <= 2 r Delta sqrt(1 - Delta^2/(4r^2))
@@ -573,11 +620,10 @@ for _ in range(100):
 assert max_r2_err < 1e-13
 print(f"  [PASS] Exact equal-norm rank-2 trace-norm identity: max_err={max_r2_err:.2e}.")
 
-# 3.2 Verify Theorem 3B (single-site Pauli bound) explicitly on n_a = 2, 3 (both strongly & near-isometric!)
+# 3.2 Verify Theorem 3B (single-site Pauli bound) explicitly on n_a = 2, 3 (both strongly & near-isometric)
 for n_a, dB, dA, mode in [(2, 2, 4, "strong"), (3, 4, 8, "strong"), (3, 7, 16, "near-iso")]:
     da = 2 ** n_a
     if mode == "near-iso":
-        # Nearly isometric map with 1-dimensional kernel (rank 7 out of 8) plus tiny random rotation
         V = np.zeros((dB, da), dtype=complex)
         V[:dB, :dB] = np.eye(dB, dtype=complex)
         V = rand_unitary(dB) @ V @ rand_unitary(da)
@@ -588,8 +634,6 @@ for n_a, dB, dA, mode in [(2, 2, 4, "strong"), (3, 4, 8, "strong"), (3, 7, 16, "
     ket0_A = np.zeros((dA, 1), dtype=complex); ket0_A[0, 0] = 1.0
     V_on_0 = np.kron(V, ket0_A)
 
-    # Single-site non-identity Paulis on a ONLY (3 * n_a operators), computing both worst-case and RMS over |i>
-    # Also verify directly the exact Theorem 3B RMS form: eps_1site_rms <= eps_1site!
     worst_eps = 0.0
     for site in range(n_a):
         for p_idx in [1, 2, 3]:
@@ -608,17 +652,17 @@ for n_a, dB, dA, mode in [(2, 2, 4, "strong"), (3, 4, 8, "strong"), (3, 7, 16, "
     assert dB >= lb_3B - 1e-10
     print(
         f"  [PASS] Thm 3B single-site ({mode:8s}, n_a={n_a}, |B|={dB}, |A|={dA}): "
-        f"eps_1site={worst_eps:.4f}, |B|={dB} >= {lb_3B:.3f} (AEHPV: {lb_aehpv:.2f})."
+        f"eps_1site={worst_eps:.4f}, |B|={dB} >= {lb_3B:.3f} (AEHPV Eq.H.2: {lb_aehpv:.2f})."
     )
 
-# Also verify direct small-epsilon parametric comparison of Thm 3B vs AEHPV for old BH (n_a=10, log2|A|=40, eps=0.02)
+# Parametric comparison of Thm 3B vs AEHPV Eq. (5.11)/(H.2) for old BH (n_a=10, log2|A|=40, eps=0.02)
 n_a_ex, n_A_ex, eps_ex = 10, 40, 0.02
 frac_3B = 1.0 - (np.sqrt(3.0) / 2.0) * eps_ex * n_a_ex
 frac_aehpv = 1.0 - 4.0 * eps_ex * (n_a_ex + n_A_ex)
 assert frac_3B > 0.82 and frac_aehpv < -2.9
 print(
     f"  [PASS] Thm 3B vs AEHPV regime (n_a={n_a_ex}, log2|A|={n_A_ex}, eps={eps_ex}): "
-    f"|B|/|a| >= {frac_3B:.4f} (Thm 3B) vs {frac_aehpv:.4f} (AEHPV, vacuous)."
+    f"|B|/|a| >= {frac_3B:.4f} (Thm 3B) vs {frac_aehpv:.4f} (AEHPV Eq.H.2, vacuous)."
 )
 
 # 3.3 Verify Theorem 3C (normalization audit of 2411.07296 & universal master sandwich with F_Choi)
@@ -637,11 +681,10 @@ for label, raw_sig in spectra_3C:
     trV2 = float(np.sum(sig ** 2))
     F_choi = float(np.sum(sig) / (np.sqrt(da) * np.sqrt(trV2)))
 
-    # 1. Exact brute-force evaluation of d1(V, chi_0) by summing over ALL da^2 generalized Paulis!
+    # 1. Exact brute-force evaluation of d1(V, chi_0) by summing over ALL da^2 generalized Paulis
     wh_ops = weyl_heisenberg_basis(da)
     d1_bruteforce = 0.0
     for O in wh_ops:
-        # min_{U in U(da)} (1/da)||U S - S O||_F^2 = (2/da)(Tr(S^2) - ||S O S||_1)
         trnorm = float(np.sum(svdvals(S_mat @ O @ S_mat)))
         d1_bruteforce += (2.0 / da) * (trV2 - trnorm)
     d1_bruteforce /= len(wh_ops)
@@ -657,7 +700,7 @@ for label, raw_sig in spectra_3C:
     se_mc = (2.0 / da) * float(np.std(trnorms, ddof=1)) / np.sqrt(len(trnorms))
 
     lb_3C = (2.0 * trV2 / da) * (1.0 - F_choi)
-    ub_3C = d1_formula  # = (2*trV2/da)*(1 - F_choi^2)
+    ub_3C = d1_formula
     assert lb_3C <= d_nu_mc + 4 * se_mc + 1e-12
     assert d_nu_mc <= ub_3C + 4 * se_mc + 1e-12
     assert d1_formula <= (1.0 + F_choi) * d_nu_mc + 8 * se_mc + 1e-12
@@ -688,10 +731,10 @@ print(
 )
 
 # ==============================================================================
-# SUITE 4: THEOREM 4 — FORCED REMOTE HORIZON EXCITATION & AEHPV CODE CHECK
+# SUITE 4: THEOREM 4 — CONDITIONAL REMOTE HORIZON EXCITATION & AEHPV CODE CHECK
 # ==============================================================================
 print("\n" + "=" * 78)
-print("SUITE 4: Theorem 4 — Forced Remote Horizon Excitation & AEHPV Code Check")
+print("SUITE 4: Theorem 4 — Conditional Remote Horizon Excitation & AEHPV Code Check")
 print("=" * 78)
 
 # 4.1 Zero-commutation random trials (300 trials on d=8)
@@ -708,14 +751,11 @@ for _ in range(300):
     psi = rng.normal(size=8) + 1j * rng.normal(size=8)
     psi /= np.linalg.norm(psi)
 
-    # Excitation probability p_exc(phi) = (1/4) ||(B0 - C0)|phi>||^2
-    # Wait: verify identity (1/4)||(B0 - C0)|phi>||^2 = (1 - Re<phi|B0 C0|phi>)/2 for involutions B0^2=C0^2=I!
     phi_kick = R1 @ psi
     p_kick = 0.25 * np.linalg.norm((B0 - C0) @ phi_kick) ** 2
     p_kick_alt = 0.5 * (1.0 - np.real(phi_kick.conj() @ (0.5 * (B0 @ C0 + C0 @ B0)) @ phi_kick))
     assert abs(p_kick - p_kick_alt) < 1e-14
 
-    # Non-selective projective measurement of R1: rho_meas = (1/2)|psi><psi| + (1/2) R1|psi><psi|R1
     p_orig = 0.25 * np.linalg.norm((B0 - C0) @ psi) ** 2
     p_meas = 0.5 * p_orig + 0.5 * p_kick
 
@@ -735,8 +775,8 @@ print(
     f"kick_viol={max_viol_T4_kick:.4f}, meas_viol={max_viol_T4_meas:.4f} (both <=0)."
 )
 
-# 4.2 Exact Hawking-mode saturation check (bosonic N=20 & fermionic, C = R)
-print("  Thm 4 exact Hawking-mode saturation (C = R, smooth undisturbed horizon eps_H = 0):")
+# 4.2 Exact Hawking-mode saturation check (bosonic N=20 & fermionic, non-commuting C = R)
+print("  Thm 4 exact Hawking-mode check (non-commuting C = R, smooth undisturbed horizon eps_H = 0):")
 N_sat = 20
 sz_s = np.diag([(-1.0) ** n for n in range(N_sat)])
 sx_s = np.zeros((N_sat, N_sat), dtype=complex)
@@ -751,11 +791,6 @@ for bw in [0.5, 1.0, 2.0]:
     psi_tfd = np.zeros(N_sat * N_sat, dtype=complex)
     for n in range(N_sat):
         psi_tfd[n * N_sat + n] = c_v[n]
-    # Note: B0 = sz x I, C0 = I x sz, R1 = I x sx (since C = R!)
-    # Check p_exc(psi_tfd) = 0, p_exc(R1 |psi_tfd>) = (1/4)||(sz x I - I x sz)(I x sx)|psi_tfd>||^2 = 1!
-    # Wait: for pure state |TFD_x>, (I x sz)(I x sx) = -(I x sx)(I x sz) -> p_exc(R1|psi_tfd>) = 1.0 >= sech^2!
-    # And for partial-correlation saturation: R1 = sech * (I x sx) + sqrt(1-sech^2)*(I x sz)??
-    # Check exact unitary involution R1 = (I x sx):
     B0_t = np.kron(sz_s, np.eye(N_sat))
     C0_t = np.kron(np.eye(N_sat), sz_s)
     R1_t = np.kron(np.eye(N_sat), sx_s)
@@ -770,17 +805,14 @@ for bw in [0.5, 1.0, 2.0]:
         f"p_exc(rho_meas)={pm:.4f} >= 0.5*sech^2={0.5*sech**2:.4f}"
     )
 
-# 4.3 AEHPV non-isometric code (V = sqrt(|P|) <0|_P U) test: simple vs. decoded radiation unitaries
-# Effective interior: r = b_tilde (1 qubit) x r_early (5 qubits, dim 32), total |a| = 64
-# Fundamental black hole: |B| = 2 (1 qubit, deep past Page time: |R_early|/|B| = 16, |a|/|B| = 32!)
-# Radiation: b (1 qubit, entangled with b_tilde) x R_early (5 qubits, dim 32), |P| = 32
+# 4.3 AEHPV non-isometric code (V = sqrt(|P|) <0|_P U) test:
+#     Explicit realization of a non-commuting subalgebra C_0, R_1 in A_{R_early}
 d_bt, d_re, d_B_code, d_P_code = 2, 32, 2, 32
 U_code = rand_unitary(d_bt * d_re)
-V_code = np.sqrt(d_P_code) * U_code[:d_B_code, :]  # (2 x 64) exact rescaled co-isometry!
+V_code = np.sqrt(d_P_code) * U_code[:d_B_code, :]  # (2 x 64) exact rescaled co-isometry
 assert np.allclose(V_code @ V_code.conj().T, d_P_code * np.eye(d_B_code))
 
 # Hawking state |psi_H> = |Phi+>_{b_tilde, b} x |MAX>_{r_early, R_early}
-# Encoded state |Psi> = (V_code x I_{b, R_early}) |psi_H> in H_B(2) x H_b(2) x H_{R_early}(32) (dim = 128)
 Psi_enc = np.zeros((d_B_code, 2, d_re), dtype=complex)
 for i_b in range(2):
     for j_r in range(d_re):
@@ -790,7 +822,7 @@ Psi_enc_vec = Psi_enc.reshape(-1)
 norm_Psi = np.linalg.norm(Psi_enc_vec)
 Psi_enc_vec /= norm_Psi
 
-# Reconstruct interior partner operators Z_{b_tilde} and X_{b_tilde} state-specifically on R_early (dim 32)
+
 def build_encoded_acted(W_bt):
     mat = np.zeros((d_B_code, 2, d_re), dtype=complex)
     for i_b in range(2):
@@ -804,8 +836,10 @@ def build_encoded_acted(W_bt):
     v = mat.reshape(-1)
     return v / np.linalg.norm(v)
 
+
 Psi_Z = build_encoded_acted(Z2)
 Psi_X = build_encoded_acted(X2)
+
 
 def opt_R_recon(Psi_target):
     T_enc = Psi_enc_vec.reshape(d_B_code * 2, d_re)
@@ -818,14 +852,17 @@ def opt_R_recon(Psi_target):
     fid = abs(np.vdot(Psi_target, (T_enc @ W.T).reshape(-1)))
     return W, fid
 
+
 CZ_R, fid_Z = opt_R_recon(Psi_Z)
 CX_R, fid_X = opt_R_recon(Psi_X)
+
 
 def to_herm_invol(W):
     H = 0.5 * (W + W.conj().T)
     w, ev = np.linalg.eigh(H)
     s = np.where(w >= 0, 1.0, -1.0)
     return ev @ np.diag(s) @ ev.conj().T
+
 
 C0_aehpv = np.kron(np.eye(d_B_code * 2), to_herm_invol(CZ_R))
 R1_aehpv = np.kron(np.eye(d_B_code * 2), to_herm_invol(CX_R))
@@ -842,10 +879,8 @@ comm_simple = np.linalg.norm((C0_aehpv @ R_simple - R_simple @ C0_aehpv) @ Psi_e
 p_exc_orig = 0.25 * eps_H_code ** 2
 p_exc_decoded = 0.25 * np.linalg.norm((B0_aehpv - C0_aehpv) @ (R1_aehpv @ Psi_enc_vec)) ** 2
 p_exc_simple_fixed = 0.25 * np.linalg.norm((B0_aehpv - C0_aehpv) @ (R_simple @ Psi_enc_vec)) ** 2
-# State-specific reconstruction of Z_{b~} on the perturbed sub-exponential state R_simple |Psi_enc>:
 C0_simple_ss = R_simple @ C0_aehpv @ R_simple
 p_exc_simple_ss = 0.25 * np.linalg.norm((B0_aehpv - C0_simple_ss) @ (R_simple @ Psi_enc_vec)) ** 2
-# Meanwhile, in the effective description, R1 |Psi_enc> approximates V (X_{b~} |psi_H>), which has exact p_exc = 1:
 overlap_decoded_with_Xbt = abs(np.vdot(Psi_X, R1_aehpv @ Psi_enc_vec)) ** 2
 
 lb_2B_code = max(0.0, 2.0 * abs(c_B1R1_code) - 2.0 * eps_H_code)
@@ -855,7 +890,7 @@ assert p_exc_decoded >= lb_4_code - 1e-12
 assert p_exc_decoded > 0.7 and p_exc_orig < 0.05 and lb_4_code > 0.2
 assert abs(p_exc_simple_ss - p_exc_orig) < 1e-13 and overlap_decoded_with_Xbt > 0.9
 print(
-    f"  [PASS] AEHPV non-isometric code (|a|=64 -> |B|=2, |R_early|=32):\n"
+    f"  [PASS] AEHPV non-isometric code (|a|=64 -> |B|=2, |R_early|=32; C0, R1 in A_{{R_early}}):\n"
     f"         state-specific R-reconstruction fidelities: F(Z)={fid_Z:.4f}, F(X)={fid_X:.4f}\n"
     f"         <B1 R1>={c_B1R1_code:.4f}, eps_H={eps_H_code:.4f}, ||[C0, R1]|Psi>||={comm_decoded:.4f} "
     f"(Thm 2B LB={lb_2B_code:.4f}), ||[C0, Z_simple]|Psi>||={comm_simple:.4f}\n"

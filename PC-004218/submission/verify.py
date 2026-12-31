@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-Offline Verification Suite for Physics Commons PC-004218 (Revised):
+Offline Verification Suite for Physics Commons PC-004218 (Revision Round 2):
   "Multi-Species Gyrotropic Switchback Dynamics, Arbitrary-Azimuth Parker-Spiral
-   Wave Stress, Sub-Population Work Partition, and Momentum-Heating Closure
-   from 10.1 to 215 Solar Radii"
+   Wave Stress, Sub-Population Conservation Partition, Momentum Closure, and
+   Anisotropic Heating Budgets from 10.1 to 215 Solar Radii"
 
 Requirements: Python 3 stdlib + numpy + scipy ONLY. Strictly offline (no network).
 Input data : pc4218_multispecies_data.npz (in same directory as this script).
@@ -14,6 +14,9 @@ import os
 import time
 from fractions import Fraction
 from pathlib import Path
+
+for _blas_var in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_blas_var, "1")
 
 import numpy as np
 from scipy import stats
@@ -447,6 +450,37 @@ def prove_theorems_M1_to_M4():
         f"         Benchmark (VA=1, alpha=0.8, Lam=0, Phi_P=1.2 rad, C12=0): "
         f"r_v=0 -> in-plane={b0[0]:.3f}, axi={b0[1]:.3f}, normal={b0[2]:.3f} | "
         f"r_v=0.15 -> in-plane={b15[0]:.3f}, axi={b15[1]:.3f}, normal={b15[2]:.3f}"
+    )
+
+    # --- Exact Sub-Population Energy PDE & Differential-Damping Counterexample ---
+    # Two strictly non-interacting WKB Alfven wave sub-populations in an accelerating
+    # expanding flux tube (T_{amb->M}^{div} == 0): M is dissipationless (exact wave-action
+    # conservation A(u+VA)^2 e_M / VA = const => Q_diss^M == 0), while ambient Mbar damps
+    # strongly as (r/r1)^(-1.5) so phi_T^M = P_M / (P_M + P_amb) grows from 9.1% to 89.9%.
+    r_ce = np.geomspace(10.0, 200.0, 4000)
+    A_ce = r_ce ** 2
+    u_ce = 400.0 * (r_ce / 10.0) ** 0.15
+    VA_ce = 500.0 * np.sqrt((u_ce / u_ce[0]) / (A_ce / A_ce[0]))
+    eM_ce = VA_ce / (A_ce * (u_ce + VA_ce) ** 2)
+    PM_ce = 0.5 * eM_ce
+    WM_ce = A_ce * (1.5 * u_ce + VA_ce) * eM_ce
+    Pamb_ce = 10.0 * PM_ce * (r_ce / 10.0) ** (-1.5)
+    Ptot_ce = PM_ce + Pamb_ce
+    phiM_ce = PM_ce / Ptot_ce
+    dWM_ce = float(WM_ce[0] - WM_ce[-1])
+    Wdiv_ce = float(np.trapezoid(A_ce * u_ce * (-np.gradient(PM_ce, r_ce)), r_ce))
+    Wloc_ce = float(np.trapezoid(A_ce * u_ce * (phiM_ce * (-np.gradient(Ptot_ce, r_ce))), r_ce))
+    dphi_ce = float(np.trapezoid(A_ce * u_ce * Ptot_ce * np.gradient(phiM_ce, r_ce), r_ce))
+    res_div_ce = dWM_ce - Wdiv_ce
+    res_loc_ce = dWM_ce - Wloc_ce
+    assert abs(res_div_ce) < 1e-5
+    assert abs((Wloc_ce - Wdiv_ce) - dphi_ce) < 1e-5
+    assert res_loc_ce < -0.20
+    print(
+        f"  [PASS] Sub-Population Energy PDE & Differential-Damping Counterexample (T_amb->M=0, Q_diss^M=0, "
+        f"phi_M: {phiM_ce[0]*100:.1f}%->{phiM_ce[-1]*100:.1f}%):\n"
+        f"         W_mech^div gives dW_M - W_div = {res_div_ce:+.2e} (EXACT ZERO; matches PDE) | "
+        f"W_mech^loc gives dW_M - W_loc = {res_loc_ce:+.4f} (SPURIOUS negative residual = -int A u P dphi/dr)"
     )
 
 
@@ -1129,6 +1163,7 @@ def integrate_segment(s1, s2, f1, f2, n_grid=800):
         # Exact additive sub-population mechanical work partition (sub + comp == W_mech_w_nsym identically!)
         if "parts" in s1 and "parts" in s2:
             dTRR_dr = np.gradient(TRR_r, r)
+            du_cm_dr = np.gradient(u_cm, r)
             for pname in ("sb15", "sb25", "sb50", "patch"):
                 p1, p2 = s1["parts"][pname], s2["parts"][pname]
                 phiT1, phiT2 = p1["T_RR_frac"], p2["T_RR_frac"]
@@ -1139,22 +1174,38 @@ def integrate_segment(s1, s2, f1, f2, n_grid=800):
                 Asph_comp_r = ((s1["A_sph_eff"] / s1["T_RR_multi"] - phiA1) + ((s2["A_sph_eff"] / s2["T_RR_multi"] - phiA2) - (s1["A_sph_eff"] / s1["T_RR_multi"] - phiA1)) * x) * TRR_r
                 TRR_sub_r = phiT_r * TRR_r
                 TRR_comp_r = (1.0 - phiT_r) * TRR_r
+                Ttr_sub_r = 2.0 * TRR_sub_r - Asph_sub_r
 
-                # Conservative stress-divergence work
+                # Conservative stress-divergence work (exact term in conditioned sub-population wave-energy PDE)
                 W_div = float(np.trapezoid(A_fac * u_cm * (-np.gradient(TRR_sub_r, r) - 0.5 * Asph_sub_r * dlnA_dr), r))
                 W_div_comp = float(np.trapezoid(A_fac * u_cm * (-np.gradient(TRR_comp_r, r) - 0.5 * Asph_comp_r * dlnA_dr), r))
                 assert abs((W_div + W_div_comp) - W_mech_w_nsym) <= 1e-9 * max(abs(W_mech_w_nsym), 1.0)
 
-                # Local instantaneous force-weighted work (excludes T_RR * dphi/dr cross-population transfer)
+                # Exact integration-by-parts decomposition of W_div:
+                # W_div == -[A u T_RR^M]_r1^r2 + int A (T_RR^M du/dr + 0.5 (T_TT^M + T_NN^M) u dlnA/dr) dr
+                AuT1 = float(A_fac[0] * u_cm[0] * TRR_sub_r[0])
+                AuT2 = float(A_fac[-1] * u_cm[-1] * TRR_sub_r[-1])
+                T_gradu = float(np.trapezoid(A_fac * (TRR_sub_r * du_cm_dr + 0.5 * Ttr_sub_r * u_cm * dlnA_dr), r))
+                ibp_err = abs(W_div - (-(AuT2 - AuT1) + T_gradu))
+                ibp_rel = ibp_err / max(abs(W_div), abs(T_gradu), 1.0)
+                assert ibp_rel < 2e-4 and ibp_err < 2e-4, f"IBP identity mismatch: abs={ibp_err}, rel={ibp_rel}"
+
+                # Step-function interpolation envelope on T^M : grad(u) (holding endpoints fixed)
+                Tg_e1 = float(np.trapezoid(A_fac * ((phiT1 * TRR_r) * du_cm_dr + 0.5 * ((2.0 * phiT1 - phiA1) * TRR_r) * u_cm * dlnA_dr), r))
+                Tg_e2 = float(np.trapezoid(A_fac * ((phiT2 * TRR_r) * du_cm_dr + 0.5 * ((2.0 * phiT2 - phiA2) * TRR_r) * u_cm * dlnA_dr), r))
+
+                # Local instantaneous force-weighted work (excludes -T_RR * dphi/dr; NOT invariant to differential damping)
                 W_loc = float(np.trapezoid(A_fac * u_cm * (phiT_r * (-dTRR_dr) - 0.5 * Asph_sub_r * dlnA_dr), r))
                 W_loc_comp = float(np.trapezoid(A_fac * u_cm * ((1.0 - phiT_r) * (-dTRR_dr) - 0.5 * Asph_comp_r * dlnA_dr), r))
                 assert abs((W_loc + W_loc_comp) - W_mech_w_nsym) <= 1e-9 * max(abs(W_mech_w_nsym), 1.0)
 
-                # Step-function interpolation envelope (constant at endpoint 1 vs endpoint 2)
+                # Step-function interpolation envelope on W_loc (constant at endpoint 1 vs endpoint 2)
                 W_e1 = float(np.trapezoid(A_fac * u_cm * (phiT1 * (-dTRR_dr) - 0.5 * (phiA1 * TRR_r) * dlnA_dr), r))
                 W_e2 = float(np.trapezoid(A_fac * u_cm * (phiT2 * (-dTRR_dr) - 0.5 * (phiA2 * TRR_r) * dlnA_dr), r))
                 subpop_work[pname] = dict(
                     W_div=W_div, W_div_comp=W_div_comp,
+                    AuT1=AuT1, AuT2=AuT2, T_gradu=T_gradu,
+                    Tg_lo=min(Tg_e1, Tg_e2), Tg_hi=max(Tg_e1, Tg_e2), ibp_err=ibp_err,
                     W_loc=W_loc, W_loc_comp=W_loc_comp,
                     W_loc_lo=min(W_e1, W_e2), W_loc_hi=max(W_e1, W_e2),
                 )
@@ -1410,6 +1461,7 @@ def main():
             W_Qp_par = seg12["cgl_p"]["W_Qpar"] + seg23["cgl_p"]["W_Qpar"]
             W_Qa_tot = seg12["cgl_a"]["W_Qtot"] + seg23["cgl_a"]["W_Qtot"]
             W_Qe_tot = seg12["cgl_e"]["W_Qtot"] + seg23["cgl_e"]["W_Qtot"]
+            dW_H_tot = sum(seg12[sp]["dW_H"] + seg23[sp]["dW_H"] for sp in ("cgl_p", "cgl_a", "cgl_e"))
             r_span = f"{s_p['r_rs']:.1f}->{s_s['r_rs']:.1f}->{s_w['r_rs']:.0f}"
             v_span = f"{s_p['v_cm_R_kms']:.0f}->{s_s['v_cm_R_kms']:.0f}->{s_w['v_cm_R_kms']:.0f}"
             f_tag = f"fM12={fM12:.2f}, fM13={fM13:.2f}, fM/fB13={r13:.2f}"
@@ -1421,13 +1473,23 @@ def main():
                 dW_s = W1_s - W2_s
                 dW_c = s_p["parts"][pn]["Ww_comp"] - fM13 * s_w["parts"][pn]["Ww_comp"]
                 assert abs((dW_s + dW_c) - dW_w_nsym) < 1e-9
-                W_div = seg12["subpop_work"][pn]["W_div"] + seg23["subpop_work"][pn]["W_div"]
-                W_loc = seg12["subpop_work"][pn]["W_loc"] + seg23["subpop_work"][pn]["W_loc"]
-                W_lo = seg12["subpop_work"][pn]["W_loc_lo"] + seg23["subpop_work"][pn]["W_loc_lo"]
-                W_hi = seg12["subpop_work"][pn]["W_loc_hi"] + seg23["subpop_work"][pn]["W_loc_hi"]
+                sw12, sw23 = seg12["subpop_work"][pn], seg23["subpop_work"][pn]
+                W_div = sw12["W_div"] + sw23["W_div"]
+                W_loc = sw12["W_loc"] + sw23["W_loc"]
+                W_lo = sw12["W_loc_lo"] + sw23["W_loc_lo"]
+                W_hi = sw12["W_loc_hi"] + sw23["W_loc_hi"]
+                Wadv1 = W1_s - sw12["AuT1"]
+                Wadv2 = W2_s - sw23["AuT2"]
+                dW_adv = Wadv1 - Wadv2
+                Tg = sw12["T_gradu"] + sw23["T_gradu"]
+                Tg_lo = sw12["Tg_lo"] + sw23["Tg_lo"]
+                Tg_hi = sw12["Tg_hi"] + sw23["Tg_hi"]
+                assert abs((dW_s - W_div) - (dW_adv - Tg)) < 1e-4
                 subpop_tables[pn].append(dict(
                     cid=cid, W1_s=W1_s, f1_w=s_p["parts"][pn]["Ww_frac"], W2_s=W2_s, f2_w=s_w["parts"][pn]["Ww_frac"],
                     dW_s=dW_s, dW_tot=dW_w_nsym, W_div=W_div, W_loc=W_loc, W_lo=W_lo, W_hi=W_hi, W_tot=W_mech_w_nsym,
+                    Wadv1=Wadv1, Wadv2=Wadv2, dW_adv=dW_adv, T_gradu=Tg,
+                    r_div_lo=dW_adv - Tg_hi, r_div_hi=dW_adv - Tg_lo,
                     dW_KG=dW_KG, W_diss_tot=dW_w_nsym - W_mech_w_nsym,
                     trr_path=f"{s_p['parts'][pn]['T_RR_frac']*100:.1f}%->{s_mid['parts'][pn]['T_RR_frac']*100:.1f}%->{s_w['parts'][pn]['T_RR_frac']*100:.1f}%",
                 ))
@@ -1453,6 +1515,7 @@ def main():
             W_Qp_par = seg12["cgl_p"]["W_Qpar"]
             W_Qa_tot = seg12["cgl_a"]["W_Qtot"]
             W_Qe_tot = seg12["cgl_e"]["W_Qtot"]
+            dW_H_tot = sum(seg12[sp]["dW_H"] for sp in ("cgl_p", "cgl_a", "cgl_e"))
             r_span = f"{s_p['r_rs']:.1f}->{s_s['r_rs']:.1f}"
             v_span = f"{s_p['v_cm_R_kms']:.0f}->{s_s['v_cm_R_kms']:.0f}"
             f_tag = f"fM={fM12:.2f}, fM/fB={r12:.2f}"
@@ -1466,9 +1529,15 @@ def main():
                 dW_c = s_p["parts"][pn]["Ww_comp"] - fM12 * s_s["parts"][pn]["Ww_comp"]
                 assert abs((dW_s + dW_c) - dW_w_nsym) < 1e-9
                 sw = seg12["subpop_work"][pn]
+                Wadv1 = W1_s - sw["AuT1"]
+                Wadv2 = W2_s - sw["AuT2"]
+                dW_adv = Wadv1 - Wadv2
+                assert abs((dW_s - sw["W_div"]) - (dW_adv - sw["T_gradu"])) < 1e-4
                 subpop_tables[pn].append(dict(
                     cid=cid, W1_s=W1_s, f1_w=s_p["parts"][pn]["Ww_frac"], W2_s=W2_s, f2_w=s_s["parts"][pn]["Ww_frac"],
                     dW_s=dW_s, dW_tot=dW_w_nsym, W_div=sw["W_div"], W_loc=sw["W_loc"], W_lo=sw["W_loc_lo"], W_hi=sw["W_loc_hi"],
+                    Wadv1=Wadv1, Wadv2=Wadv2, dW_adv=dW_adv, T_gradu=sw["T_gradu"],
+                    r_div_lo=dW_adv - sw["Tg_hi"], r_div_hi=dW_adv - sw["Tg_lo"],
                     W_tot=W_mech_w_nsym, dW_KG=dW_KG, W_diss_tot=dW_w_nsym - W_mech_w_nsym,
                     trr_path=f"{s_p['parts'][pn]['T_RR_frac']*100:.1f}%->{s_s['parts'][pn]['T_RR_frac']*100:.1f}%",
                 ))
@@ -1478,18 +1547,26 @@ def main():
         W_diss_w_nsym = dW_w_nsym - W_mech_w_nsym
         W_diss_w_raw = dW_w_raw - W_mech_w_raw
         W_diss_dr = dW_K_drift - W_mech_dr
+        W_diss_tot = W_diss_w_nsym + W_diss_dr
         W_heat_tot = (W_Qp_perp + W_Qp_par) + W_Qa_tot + W_Qe_tot
+        W_heat_ion = (W_Qp_perp + W_Qp_par) + W_Qa_tot
+        heat_ratio = W_diss_tot / W_heat_tot
+        heat_ratio_ion = W_diss_tot / W_heat_ion
+        neg_dW_tot_no_qe = (dW_w_nsym + dW_K_drift) - (dW_KG + dW_H_tot)
+        assert abs((W_diss_tot - W_heat_tot) - (neg_dW_tot_no_qe + (dW_KG - W_mech_tot_nsym))) < 1e-3
         frac_perp = W_Qp_perp / (W_Qp_perp + W_Qp_par)
 
         ci = block_bootstrap_psp(d_p, "psp", n_boot=150, blk_s=300.0, seed=42, **c["psp"][2])
         conj_results[cid] = dict(
-            s_p=s_p, s_s=s_s, dW_KG=dW_KG, dW_w_raw=dW_w_raw, dW_w_nsym=dW_w_nsym,
+            s_p=s_p, s_s=s_s, dW_KG=dW_KG, dW_w_raw=dW_w_raw, dW_w_nsym=dW_w_nsym, dW_H_tot=dW_H_tot,
             W_mech_w_nsym=W_mech_w_nsym, W_mech_w_raw=W_mech_w_raw, W_mech_w_WKB=W_mech_w_WKB,
             W_mech_p=W_mech_p, W_mech_a=W_mech_a, W_mech_e=W_mech_e, W_mech_dr=W_mech_dr,
             W_mech_tot_nsym=W_mech_tot_nsym, W_mech_tot_raw=W_mech_tot_raw,
-            W_diss_w_nsym=W_diss_w_nsym, W_diss_w_raw=W_diss_w_raw, W_diss_dr=W_diss_dr,
+            W_diss_w_nsym=W_diss_w_nsym, W_diss_w_raw=W_diss_w_raw, W_diss_dr=W_diss_dr, W_diss_tot=W_diss_tot,
             W_Qp_perp=W_Qp_perp, W_Qp_par=W_Qp_par, W_Qa_tot=W_Qa_tot, W_Qe_tot=W_Qe_tot,
-            W_heat_tot=W_heat_tot, frac_perp=frac_perp, closure_nsym=W_mech_tot_nsym / dW_KG,
+            W_heat_tot=W_heat_tot, W_heat_ion=W_heat_ion, heat_ratio=heat_ratio, heat_ratio_ion=heat_ratio_ion,
+            neg_dW_tot_no_qe=neg_dW_tot_no_qe,
+            frac_perp=frac_perp, closure_nsym=W_mech_tot_nsym / dW_KG,
             closure_raw=W_mech_tot_raw / dW_KG, ci=ci,
         )
 
@@ -1520,8 +1597,9 @@ def main():
             f"diss={W_diss_w_nsym:.2f} ({W_diss_w_nsym/dW_w_nsym*100:.1f}%) [WKB_mech={W_mech_w_WKB:.2f}]"
         )
         print(
-            f"    HEATING   : W_diss(w+dr)={W_diss_w_nsym+W_diss_dr:.2f} (w={W_diss_w_nsym:.2f}, dr={W_diss_dr:.2f}) vs "
-            f"W_heat_tot={W_heat_tot:.2f} [Qp_perp={W_Qp_perp:.2f} ({frac_perp*100:.1f}%), Qp_par={W_Qp_par:.2f}, Qa={W_Qa_tot:.2f}, Qe={W_Qe_tot:.2f}]"
+            f"    HEATING   : W_diss(w+dr)={W_diss_tot:.2f} (w={W_diss_w_nsym:.2f}, dr={W_diss_dr:.2f}) vs "
+            f"W_heat_tot={W_heat_tot:.2f} ({heat_ratio*100:.1f}% of Q_tot; {heat_ratio_ion*100:.1f}% of Q_ion) "
+            f"[Qp_perp={W_Qp_perp:.2f} ({frac_perp*100:.1f}%), Qp_par={W_Qp_par:.2f}, Qa={W_Qa_tot:.2f}, Qe={W_Qe_tot:.2f}]"
         )
         if c["triple"]:
             sb_mid = s_edge["sb25"]["dB2"] * 100.0 if ("solo_magedge" in c and not s_s["has_B"]) else s_s["sb25"]["dB2"] * 100.0
@@ -1545,6 +1623,22 @@ def main():
         assert cr["frac_perp"] > 0.82
         assert 0.75 <= cr["closure_nsym"] <= 1.18
 
+    # --- Section 3-heat: Complete 7-Stream Heating Ratio Summary (No Universal Heating Closure) ---
+    print("\n  [Section 3a: Complete Multi-Species Heating Budget Ratios (C1-C7; Universal Heating Closure NOT Achieved)]:")
+    heat_ratios_all = []
+    for c in conj_specs:
+        cid = c["id"]
+        cr = conj_results[cid]
+        heat_ratios_all.append(cr["heat_ratio"] * 100.0)
+        print(
+            f"    {cid:26s}: W_diss(w+dr)={cr['W_diss_tot']:5.2f} vs W_Q_tot={cr['W_heat_tot']:5.2f} "
+            f"=> {cr['heat_ratio']*100:5.1f}% of Q_tot ({cr['heat_ratio_ion']*100:5.1f}% of Q_ion={cr['W_heat_ion']:5.2f}; "
+            f"W_Qe={cr['W_Qe_tot']:4.2f} [{cr['W_Qe_tot']/cr['W_heat_tot']*100:4.1f}%]) | "
+            f"W_diss-W_Q={cr['W_diss_tot']-cr['W_heat_tot']:+5.2f} = -dW_tot(no-qe)({cr['neg_dW_tot_no_qe']:+6.2f}) + (dW_KG-W_mech)({cr['dW_KG']-cr['W_mech_tot_nsym']:+5.2f})"
+        )
+    assert min(heat_ratios_all) < 15.0 and max(heat_ratios_all) > 200.0
+    print(f"    -> All 7 ratios W_diss(w+dr)/W_Q_tot (C1..C7): {', '.join(f'{x:.1f}%' for x in heat_ratios_all)}")
+
     # --- Section 3b: Explicit Sub-Population Partition of W_w, Delta W_w, W_mech_w, and Cross-Population Residual ---
     print("\n  [Section 3b: Exact Additive Sub-Population Partition (Discrete SBs z>0.25 & 10-min Patches)]:")
     for pn, lbl in [("sb25", "DISCRETE SWITCHBACKS (z > 0.25)"), ("patch", "10-MIN SWITCHBACK PATCHES (<z>_10m > 0.10)")]:
@@ -1557,9 +1651,25 @@ def main():
                 f"dWw={r['dW_s']:+5.2f} ({r['dW_s']/r['dW_tot']*100:+5.1f}%) | "
                 f"W_mech: loc={r['W_loc']:+5.2f} ({r['W_loc']/r['W_tot']*100:4.1f}% of Ww_mech, env=[{r['W_lo']/r['W_tot']*100:4.1f}%,{r['W_hi']/r['W_tot']*100:4.1f}%], "
                 f"{r['W_loc']/r['dW_KG']*100:4.1f}% of dW_KG), div={r['W_div']:+5.2f} ({r['W_div']/r['W_tot']*100:4.1f}%) | "
-                f"W_diss_sub - T_amb->sub: loc={net_loc:+5.2f}, div={net_div:+5.2f} (W_diss_tot={r['W_diss_tot']:.2f}) | T_RR={r['trr_path']}"
+                f"res=dWw-W_mech: div={net_div:+5.2f} (env=[{r['r_div_lo']:+5.2f},{r['r_div_hi']:+5.2f}], dWadv={r['dW_adv']:+5.2f}), loc={net_loc:+5.2f} (W_diss_tot={r['W_diss_tot']:.2f}) | T_RR={r['trr_path']}"
             )
-    print("    --- Threshold Sensitivity of Local Wave-Work Share W_mech_sub(loc)/W_mech_w & Flux-Loss Share dWw_sub/dWw ---")
+    # Explicitly verify partition-sensitivity and sign-flip assertions (Round-2 Request 1)
+    sb_by_id = {r["cid"]: r for r in subpop_tables["sb25"]}
+    pt_by_id = {r["cid"]: r for r in subpop_tables["patch"]}
+    # C6 discrete SB flips sign between partitions: div = +0.04 > 0, loc = -0.28 < 0
+    assert (sb_by_id["C6_E15_Fast_SQTN"]["dW_s"] - sb_by_id["C6_E15_Fast_SQTN"]["W_div"]) > 0.03
+    assert (sb_by_id["C6_E15_Fast_SQTN"]["dW_s"] - sb_by_id["C6_E15_Fast_SQTN"]["W_loc"]) < -0.25
+    # C2 discrete SB div envelope crosses zero
+    assert sb_by_id["C2_E19_AlfSlow_Left_Triple"]["r_div_lo"] < 0 < sb_by_id["C2_E19_AlfSlow_Left_Triple"]["r_div_hi"]
+    # C1_E23 SB and Patch remain strictly negative under BOTH partitions and across entire div step-function envelope
+    assert (sb_by_id["C1_E23_PCHL_Triple"]["dW_s"] - sb_by_id["C1_E23_PCHL_Triple"]["W_div"]) < -0.99
+    assert sb_by_id["C1_E23_PCHL_Triple"]["r_div_hi"] < -0.40
+    assert (pt_by_id["C1_E23_PCHL_Triple"]["dW_s"] - pt_by_id["C1_E23_PCHL_Triple"]["W_div"]) < -2.08
+    assert pt_by_id["C1_E23_PCHL_Triple"]["r_div_hi"] < -0.80
+    # All six C1-C6 10-min patches (absent upstream) remain negative across entire div step-function envelope
+    for cid_p in ("C1_E23_PCHL_Triple", "C2_E19_AlfSlow_Left_Triple", "C3_E11_Fast_Rivera24", "C4_E11_AlfSlow_Rivera25", "C5_E11_Slow_Rivera25", "C6_E15_Fast_SQTN"):
+        assert pt_by_id[cid_p]["r_div_hi"] < 0 and (pt_by_id[cid_p]["dW_s"] - pt_by_id[cid_p]["W_div"]) < 0
+    print("    --- Threshold Sensitivity of Wave-Work Share (W_loc & W_div)/W_mech_w & Flux-Loss Share dWw_sub/dWw ---")
     for i, c in enumerate(conj_specs):
         parts_s = []
         for pn in ("sb15", "sb25", "sb50", "patch"):

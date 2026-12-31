@@ -1,6 +1,6 @@
-==============================================================================
+================================================================================
 SECTION 1: AUDIT OF MAY 2026 MWWG CT18NNLO COMBINATION & EXACT THEOREMS
-==============================================================================
+================================================================================
 
 1A. Reproduction of update_May2026.pdf Table 1 (ATLAS pTl = 80362.0 +/- 16.2):
   CMS+ATLAS   : mW=80361.85 +/- 8.67 (PDF=2.76), chi2=0.00/1 (p=99.146%), |Z_CDF|=3.88 | pub=80361.8 +/- 8.7 (PDF=2.7, chi2=0.0, p=99.0%)
@@ -8,13 +8,11 @@ SECTION 1: AUDIT OF MAY 2026 MWWG CT18NNLO COMBINATION & EXACT THEOREMS
   CERN-D0     : mW=80361.74 +/- 7.90 (PDF=2.59), chi2=0.36/3 (p=94.749%), |Z_CDF|=4.21 | pub=80361.7 +/- 7.9 (PDF=2.6, chi2=0.4, p=94.7%)
   CERN-DL     : mW=80362.52 +/- 7.68 (PDF=2.45), chi2=0.54/4 (p=96.940%), |Z_CDF|=4.17 | pub=80362.5 +/- 7.7 (PDF=2.4, chi2=0.5, p=96.9%)
   CERN-DL+CDF : mW=80374.05 +/- 7.24 (PDF=3.33), chi2=20.55/5 (p=0.099%), |Z_CDF|=nan | pub=80374.0 +/- 7.2 (PDF=3.3, chi2=20.4, p=0.06%)
-  CERN-DL BLUE weights (%): [58.5 21.1  6.6  8.4  5.4] vs pub [58.3 21.2  6.6  8.5  5.4]
+  CERN-DL BLUE weights (%): [58.5 21.1  6.6  8.4  5.4] vs pub [58.3 21.2  6.6  8.5  5.4]; Cov(CDF, CERN-DL) = 20.52 MeV^2
 
   [Audit 1 - Tail Prob] Exact P(chi2_5 >= 20.4) = 0.1051% (reconstructed chi2=20.55 -> 0.0986%), vs 0.06% printed in update_May2026 Table 1.
-  [Audit 2 - ATLAS Input] With p.2 Table ATLAS combined (80366.5 +/- 15.9, sPDF=5.7):
-    CMS+ATLAS = 80363.08 +/- 8.65 (chi2=0.066/1, p=79.8% vs 99.0% pub)
-    CERN-DL   = 80363.47 +/- 7.67 (chi2=0.57/4, p=96.6%), |Z_CDF|=4.12
-    All 6     = 80374.76 +/- 7.23 (chi2=20.17/5, p=0.116%)
+  [Audit 2 - ATLAS comb, CMS glob=2.45]: CMS+ATLAS=80363.08+/-8.65 (chi2=0.066/1, p=79.8%), CERN-DL=80363.47+/-7.67 (chi2=0.57/4, p=96.6%), |Z_lin|=4.12s, |Z_LR|=4.43s, chi2_all=20.17/5
+  [Audit 2 - ATLAS comb, CMS nom=4.60]: CMS+ATLAS=80363.04+/-8.81 (chi2=0.068/1, p=79.4%), CERN-DL=80363.32+/-7.71 (chi2=0.58/4, p=96.5%), |Z_lin|=4.13s, |Z_LR|=4.43s, chi2_all=20.22/5
   [QED Corr Check] Adding 2308.09417 QED cov: CERN-DL=80362.49 +/- 7.70, all chi2=20.55/5 (delta chi2=+0.005)
 
 1B. Leave-One-Out Table & Exact Schur-Complement Identity (chi2_all = chi2_{-k} + Z_LR^2):
@@ -33,34 +31,70 @@ SECTION 1: AUDIT OF MAY 2026 MWWG CT18NNLO COMBINATION & EXACT THEOREMS
   Z_LR=2.0 (dchi2=4.0)    : sigma_extra_min =  29.85 MeV (direct chi2 err=1.8e-15)
   |Z_lin| <= 3s            : sigma_extra_min =  16.10 MeV
   |Z_lin| <= 2s            : sigma_extra_min =  30.49 MeV
+  [After -5.47 MeV ResBos2+Zbg on MWWG CT18 CDF (80426.5 MeV)]:
+    p=5%      : sigma_extra_min = 11.57 MeV
+    Z_LR=3.0  : sigma_extra_min = 13.95 MeV
+    Z_LR=2.0  : sigma_extra_min = 26.76 MeV
 
-==============================================================================
-SECTION 2: 2026 MULTI-PDF COMBINATIONS, PSD CORRELATION BOUNDS & BLUE AUDIT
-==============================================================================
+================================================================================
+SECTION 2: MULTI-PDF WORLD COMBINATIONS & PSD BOUNDS BY UPDATE STAGE (REQ. 2)
+================================================================================
 
-2A. Constrained CMS-Ellipsoid & Global 4x4 PSD Correlation-Polytope Bounds:
-  Configuration                       | mW_noCDF [MeV]    | CMS-PSD Z_lin | Global PSD min Z_lin, min chi2 (max p)
-  CT18 (ATLAS pTl, CMS glob)          | 80362.5           | exact Fig.2   | Z>=3.77s, chi2>=16.97/5 (p<=0.456%)
-  CT18 (ATLAS cmb, CMS nom)           | 80363.5           | exact Fig.2   | Z>=3.60s, chi2>=15.76/5 (p<=0.756%)
-  MSHT20 (ATLAS cmb, CMS unscaled)    | [80360.9,80361.2] | [4.40,5.18]s  | Z>=4.11s, chi2>=18.51/5 (p<=0.237%)
-  MSHT20 (ATLAS cmb, CMS 1.5x sc)     | [80361.0,80361.3] | [4.33,5.22]s  | Z>=4.05s, chi2>=18.01/5 (p<=0.294%)
-  NNPDF3.1 (ATLAS cmb, CMS unscaled)  | [80358.8,80359.9] | [5.54,6.32]s  | Z>=5.22s, chi2>=27.81/5 (p<=0.004%)
-  NNPDF3.1 (ATLAS cmb, CMS 3.0x sc)   | [80359.6,80361.3] | [5.24,6.39]s  | Z>=4.92s, chi2>=25.10/5 (p<=0.013%)
-  NNPDF4.0 (ATLAS cmb, CMS unscaled)  | [80356.2,80357.4] | [6.27,6.99]s  | Z>=5.87s, chi2>=34.99/5 (p<=0.000%)
-  NNPDF4.0 (ATLAS cmb, CMS 5.0x sc)   | [80356.8,80359.3] | [5.77,7.27]s  | Z>=5.37s, chi2>=29.81/5 (p<=0.002%)
+2A. [STAGE A: MWWG Common Basis (EXCLUDING ResBos2 & Z->ll shifts)]
+  CT18 (ATLAS pTl, CMS glob)       (CDF=80432.0) | Fig2: 4.17s (LR 4.47s)   | Global PSD: Z_lin>=3.77s, Z_LR>=4.06s, chi2>=16.97/5 (p<=0.456%)
+  CT18 (ATLAS cmb, CMS nom)        (CDF=80432.0) | Fig2: 4.13s (LR 4.43s)   | Global PSD: Z_lin>=3.60s, Z_LR>=3.90s, chi2>=15.76/5 (p<=0.756%)
+  MSHT20 (ATLAS cmb, CMS unsc)     (CDF=80424.4) | CMS-PSD: [4.40,5.18]s    | Global PSD: Z_lin>=4.11s, Z_LR>=4.26s, chi2>=18.51/5 (p<=0.237%)
+  MSHT20 (ATLAS cmb, CMS 1.5x)     (CDF=80424.4) | CMS-PSD: [4.33,5.22]s    | Global PSD: Z_lin>=4.05s, Z_LR>=4.21s, chi2>=18.01/5 (p<=0.294%)
+  NNPDF3.1 (ATLAS cmb, CMS unsc)   (CDF=80433.3) | CMS-PSD: [5.54,6.32]s    | Global PSD: Z_lin>=5.22s, Z_LR>=5.18s, chi2>=27.81/5 (p<=0.004%)
+  NNPDF3.1 (ATLAS cmb, CMS 3.0x)   (CDF=80433.3) | CMS-PSD: [5.24,6.39]s    | Global PSD: Z_lin>=4.92s, Z_LR>=4.91s, chi2>=25.10/5 (p<=0.013%)
+  NNPDF4.0 (ATLAS cmb, CMS unsc)   (CDF=80441.8) | CMS-PSD: [6.27,6.99]s    | Global PSD: Z_lin>=5.87s, Z_LR>=5.75s, chi2>=34.99/5 (p<=0.000%)
+  NNPDF4.0 (ATLAS cmb, CMS 5.0x)   (CDF=80441.8) | CMS-PSD: [5.77,7.27]s    | Global PSD: Z_lin>=5.37s, Z_LR>=5.28s, chi2>=29.81/5 (p<=0.002%)
+
+2A. [STAGE B: MWWG + ResBos2 + Z->ll Tab.8 (-5.47 MeV on CDF)]
+  CT18 (ATLAS pTl, CMS glob)       (CDF=80426.5) | Fig2: 3.85s (LR 4.11s)   | Global PSD: Z_lin>=3.47s, Z_LR>=3.72s, chi2>=14.28/5 (p<=1.390%)
+  CT18 (ATLAS cmb, CMS nom)        (CDF=80426.5) | Fig2: 3.80s (LR 4.06s)   | Global PSD: Z_lin>=3.31s, Z_LR>=3.57s, chi2>=13.25/5 (p<=2.114%)
+  MSHT20 (ATLAS cmb, CMS unsc)     (CDF=80418.9) | CMS-PSD: [4.02,4.74]s    | Global PSD: Z_lin>=3.76s, Z_LR>=3.89s, chi2>=15.45/5 (p<=0.859%)
+  MSHT20 (ATLAS cmb, CMS 1.5x)     (CDF=80418.9) | CMS-PSD: [3.95,4.77]s    | Global PSD: Z_lin>=3.69s, Z_LR>=3.84s, chi2>=15.03/5 (p<=1.022%)
+  NNPDF3.1 (ATLAS cmb, CMS unsc)   (CDF=80427.8) | CMS-PSD: [5.13,5.85]s    | Global PSD: Z_lin>=4.83s, Z_LR>=4.78s, chi2>=23.81/5 (p<=0.024%)
+  NNPDF3.1 (ATLAS cmb, CMS 3.0x)   (CDF=80427.8) | CMS-PSD: [4.84,5.91]s    | Global PSD: Z_lin>=4.55s, Z_LR>=4.52s, chi2>=21.45/5 (p<=0.067%)
+  NNPDF4.0 (ATLAS cmb, CMS unsc)   (CDF=80436.3) | CMS-PSD: [5.87,6.54]s    | Global PSD: Z_lin>=5.49s, Z_LR>=5.35s, chi2>=30.58/5 (p<=0.001%)
+  NNPDF4.0 (ATLAS cmb, CMS 5.0x)   (CDF=80436.3) | CMS-PSD: [5.39,6.80]s    | Global PSD: Z_lin>=5.01s, Z_LR>=4.91s, chi2>=25.99/5 (p<=0.009%)
+
+2A. [STAGE B-pm: MWWG + ResBos2 + PDF-matched Z->ll (-3.65 to -5.47 MeV)]
+  CT18 (ATLAS pTl, CMS glob)       (CDF=80428.4) | Fig2: 3.95s (LR 4.23s)   | Global PSD: Z_lin>=3.57s, Z_LR>=3.83s, chi2>=15.15/5 (p<=0.973%)
+  CT18 (ATLAS cmb, CMS nom)        (CDF=80428.4) | Fig2: 3.91s (LR 4.19s)   | Global PSD: Z_lin>=3.40s, Z_LR>=3.68s, chi2>=14.06/5 (p<=1.522%)
+  MSHT20 (ATLAS cmb, CMS unsc)     (CDF=80418.9) | CMS-PSD: [4.02,4.74]s    | Global PSD: Z_lin>=3.76s, Z_LR>=3.89s, chi2>=15.45/5 (p<=0.859%)
+  MSHT20 (ATLAS cmb, CMS 1.5x)     (CDF=80418.9) | CMS-PSD: [3.95,4.77]s    | Global PSD: Z_lin>=3.69s, Z_LR>=3.84s, chi2>=15.03/5 (p<=1.022%)
+  NNPDF3.1 (ATLAS cmb, CMS unsc)   (CDF=80429.1) | CMS-PSD: [5.22,5.96]s    | Global PSD: Z_lin>=4.92s, Z_LR>=4.88s, chi2>=24.72/5 (p<=0.016%)
+  NNPDF3.1 (ATLAS cmb, CMS 3.0x)   (CDF=80429.1) | CMS-PSD: [4.94,6.03]s    | Global PSD: Z_lin>=4.63s, Z_LR>=4.61s, chi2>=22.28/5 (p<=0.046%)
+  NNPDF4.0 (ATLAS cmb, CMS unsc)   (CDF=80437.4) | CMS-PSD: [5.95,6.63]s    | Global PSD: Z_lin>=5.57s, Z_LR>=5.43s, chi2>=31.42/5 (p<=0.001%)
+  NNPDF4.0 (ATLAS cmb, CMS 5.0x)   (CDF=80437.4) | CMS-PSD: [5.47,6.89]s    | Global PSD: Z_lin>=5.08s, Z_LR>=4.98s, chi2>=26.72/5 (p<=0.006%)
+
+2A. [STAGE C: Direct 6-obs CDF (no CT18 BLUE extrap) + ResBos2 + Z->ll Tab.8]
+  CT18 (ATLAS pTl, CMS glob)       (CDF=80418.9) | Fig2: 3.42s (LR 3.64s)   | Global PSD: Z_lin>=3.08s, Z_LR>=3.28s, chi2>=11.18/5 (p<=4.784%)
+  CT18 (ATLAS cmb, CMS nom)        (CDF=80418.9) | Fig2: 3.38s (LR 3.60s)   | Global PSD: Z_lin>=2.92s, Z_LR>=3.13s, chi2>=10.34/5 (p<=6.611%)
+  MSHT20 (ATLAS cmb, CMS unsc)     (CDF=80415.1) | CMS-PSD: [3.77,4.45]s    | Global PSD: Z_lin>=3.52s, Z_LR>=3.65s, chi2>=13.63/5 (p<=1.813%)
+  MSHT20 (ATLAS cmb, CMS 1.5x)     (CDF=80415.1) | CMS-PSD: [3.71,4.49]s    | Global PSD: Z_lin>=3.47s, Z_LR>=3.60s, chi2>=13.26/5 (p<=2.110%)
+  NNPDF3.1 (ATLAS cmb, CMS unsc)   (CDF=80425.7) | CMS-PSD: [4.98,5.70]s    | Global PSD: Z_lin>=4.69s, Z_LR>=4.64s, chi2>=22.47/5 (p<=0.043%)
+  NNPDF3.1 (ATLAS cmb, CMS 3.0x)   (CDF=80425.7) | CMS-PSD: [4.70,5.76]s    | Global PSD: Z_lin>=4.41s, Z_LR>=4.38s, chi2>=20.21/5 (p<=0.114%)
+  NNPDF4.0 (ATLAS cmb, CMS unsc)   (CDF=80432.9) | CMS-PSD: [5.63,6.29]s    | Global PSD: Z_lin>=5.26s, Z_LR>=5.12s, chi2>=28.13/5 (p<=0.003%)
+  NNPDF4.0 (ATLAS cmb, CMS 5.0x)   (CDF=80432.9) | CMS-PSD: [5.17,6.54]s    | Global PSD: Z_lin>=4.79s, Z_LR>=4.68s, chi2>=23.85/5 (p<=0.023%)
+
+  [Stage C D0-direct sensitivity] Removing D0's +5.8 MeV CT18 BLUE shift simultaneously: global PSD Z_lin >= 3.13s (vs 3.08s)
+  [ATLAS combined sigma_PDF sensitivity] Weighted vs scaled differs by < 0.02 sigma across all PDFs.
 
 2B. Audit of CT14/CT18 Intra-Experiment BLUE Weight-Extrapolation Shift (2308.09417):
-  ABMP16   : CDF(comb-shift_mT)=80419.7 (excess vs NNPDF3.1:  -0.5 MeV) | D0(comb-shift_mT)=80373.3 (excess:  -0.4 MeV)
-  CT14     : CDF(comb-shift_mT)=80426.9 (excess vs NNPDF3.1:  +6.7 MeV) | D0(comb-shift_mT)=80379.6 (excess:  +5.9 MeV)
-  CT18     : CDF(comb-shift_mT)=80425.5 (excess vs NNPDF3.1:  +5.3 MeV) | D0(comb-shift_mT)=80379.5 (excess:  +5.8 MeV)
-  MMHT2014 : CDF(comb-shift_mT)=80421.2 (excess vs NNPDF3.1:  +1.0 MeV) | D0(comb-shift_mT)=80374.5 (excess:  +0.8 MeV)
-  MSHT20   : CDF(comb-shift_mT)=80421.9 (excess vs NNPDF3.1:  +1.7 MeV) | D0(comb-shift_mT)=80375.2 (excess:  +1.5 MeV)
-  NNPDF3.1 : CDF(comb-shift_mT)=80420.2 (excess vs NNPDF3.1:  +0.0 MeV) | D0(comb-shift_mT)=80373.7 (excess:  +0.0 MeV)
-  NNPDF4.0 : CDF(comb-shift_mT)=80421.7 (excess vs NNPDF3.1:  +1.5 MeV) | D0(comb-shift_mT)=80375.1 (excess:  +1.4 MeV)
+  ABMP16   : CDF excess vs NNPDF3.1 =  -0.5 MeV | D0 excess =  -0.4 MeV
+  CT14     : CDF excess vs NNPDF3.1 =  +6.7 MeV | D0 excess =  +5.9 MeV
+  CT18     : CDF excess vs NNPDF3.1 =  +5.3 MeV | D0 excess =  +5.8 MeV
+  MMHT2014 : CDF excess vs NNPDF3.1 =  +1.0 MeV | D0 excess =  +0.8 MeV
+  MSHT20   : CDF excess vs NNPDF3.1 =  +1.7 MeV | D0 excess =  +1.5 MeV
+  NNPDF3.1 : CDF excess vs NNPDF3.1 =  +0.0 MeV | D0 excess =  +0.0 MeV
+  NNPDF4.0 : CDF excess vs NNPDF3.1 =  +1.5 MeV | D0 excess =  +1.4 MeV
 
-==============================================================================
+================================================================================
 SECTION 3: CDF II 6x6 COVARIANCE VALIDATION & CUMULATIVE 2022-2026 BUDGET
-==============================================================================
+================================================================================
   Reconstructed total sigmas: [13.37 15.9  18.65 11.73 14.04 17.02] vs Table S8 [13.5, 16.0, 18.8, 11.8, 14.1, 17.1]
   Reconstructed syst sigmas : [ 8.53 11.76 11.73  7.27 10.25 10.87] vs Table 1  [ 8.5, 11.8, 11.7,  7.3, 10.3, 10.9]
   Reconstructed e-mu common : [5.78 7.86 7.44] vs Table S8 [ 5.8,  7.9,  7.4]
@@ -82,102 +116,276 @@ SECTION 3: CDF II 6x6 COVARIANCE VALIDATION & CUMULATIVE 2022-2026 BUDGET
   CDF avg(mu - e)       : +12.13 +/- 15.42 MeV (Z = +0.79s)
   ATLAS 2024 (CT18) mT-pTl: +32.90 +/- 21.43 MeV (Z = +1.54s)
   Combined CDF+ATLAS mT-pTl: +20.08 +/-  8.32 MeV (Z = +2.41s)
+  CT18 avg(mT - pTl): baseline +18.10 +/- 9.18 MeV (+1.97s) -> +ResBos2+Zbg +22.35 +/- 9.18 MeV (+2.44s)
+  [BLUE Extrapolation Demo] CT18 sPDF=(14.0,15.5,16.5), rho=0.95: CDF=80431.3 +/- 16.5 MeV, w(%)=[ 56.3  -2.4 -13.2  52.8   7.5  -1. ]
 
-  [BLUE Extrapolation Demo] Observable-dep CT18 sPDF=(14.0,15.5,16.5), rho=0.95:
-    BLUE CDF = 80431.3 +/- 16.5 MeV, weights (%) = [ 56.3  -2.4 -13.2  52.8   7.5  -1. ]
+3C. Coherent 6-Observable Cumulative 2022-2026 Budget (All 4 Modern PDF Sets):
 
-3C. Coherent 6-Observable Cumulative 2022-2026 Budget:
+  --- Baseline: CT18 (world_noCDF = 80362.52 +/- 7.68 MeV, Cov=20.52 MeV^2) ---
+    0. MWWG common basis             : CDF=80424.4+/-15.9 (int chi2= 9.38/5, p= 9.5%), d=+61.9+/-16.5 (3.76s) | e=2.84s, mu=3.79s
+    1. + ResBos2 N3LL+NNLO           : CDF=80422.7+/-15.9 (int chi2=13.36/5, p= 2.0%), d=+60.2+/-16.5 (3.66s) | e=2.76s, mu=3.68s
+    2. + Z->ll bg (Tab.8)            : CDF=80420.6+/-15.9 (int chi2= 9.85/5, p= 7.9%), d=+58.0+/-16.5 (3.52s) | e=2.83s, mu=3.44s
+    3. + BOTH ResBos2 + Z->ll        : CDF=80418.9+/-15.9 (int chi2=14.01/5, p= 1.6%), d=+56.4+/-16.5 (3.42s) | e=2.75s, mu=3.33s
+    3a. + ResBos2 + CT18-matched Zbg : CDF=80420.7+/-15.9 (int chi2=13.76/5, p= 1.7%), d=+58.2+/-16.5 (3.53s) | e=2.76s, mu=3.49s
+    3b. + BOTH + unconfirmed OOW Zbg : CDF=80417.4+/-15.9 (int chi2=13.93/5, p= 1.6%), d=+54.8+/-16.5 (3.33s) | e=2.75s, mu=3.18s
 
-  --- Baseline: CT18 direct (world_noCDF = 80362.5 +/- 7.7 MeV) ---
-    0. MWWG common basis        : CDF=80424.4+/-15.9 (int chi2= 9.38/5, p= 9.5%), d_world=+61.9+/-16.5 (3.76s) | e=2.84s, mu=3.79s
-    1. + ResBos2 N3LL+NNLO      : CDF=80422.7+/-15.9 (int chi2=13.36/5, p= 2.0%), d_world=+60.2+/-16.5 (3.66s) | e=2.76s, mu=3.68s
-    2. + Z->ll bg (2507.07835)  : CDF=80420.6+/-15.9 (int chi2= 9.85/5, p= 7.9%), d_world=+58.0+/-16.5 (3.52s) | e=2.83s, mu=3.44s
-    3. + BOTH ResBos2 + Z->ll   : CDF=80418.9+/-15.9 (int chi2=14.01/5, p= 1.6%), d_world=+56.4+/-16.5 (3.42s) | e=2.75s, mu=3.33s
+  --- Baseline: MSHT20 (1.5x) (world_noCDF = 80361.17 +/- 7.69 MeV, Cov=13.24 MeV^2) ---
+    0. MWWG common basis             : CDF=80420.5+/-12.1 (int chi2= 8.98/5, p=11.0%), d=+59.4+/-13.4 (4.44s) | e=3.16s, mu=4.37s
+    1. + ResBos2 N3LL+NNLO           : CDF=80418.9+/-12.1 (int chi2=12.87/5, p= 2.5%), d=+57.7+/-13.4 (4.32s) | e=3.06s, mu=4.23s
+    2. + Z->ll bg (Tab.8)            : CDF=80416.7+/-12.1 (int chi2= 9.44/5, p= 9.3%), d=+55.5+/-13.4 (4.15s) | e=3.14s, mu=3.95s
+    3. + BOTH ResBos2 + Z->ll        : CDF=80415.1+/-12.1 (int chi2=13.50/5, p= 1.9%), d=+53.9+/-13.4 (4.03s) | e=3.04s, mu=3.82s
 
-  --- Baseline: NNPDF3.1 (world_noCDF = 80359.3 +/- 7.3 MeV) ---
-    0. MWWG common basis        : CDF=80431.1+/-10.8 (int chi2= 8.94/5, p=11.2%), d_world=+71.8+/-12.9 (5.56s) | e=4.02s, mu=5.38s
-    1. + ResBos2 N3LL+NNLO      : CDF=80429.5+/-10.8 (int chi2=12.81/5, p= 2.5%), d_world=+70.2+/-12.9 (5.43s) | e=3.93s, mu=5.24s
-    2. + Z->ll bg (2507.07835)  : CDF=80427.3+/-10.8 (int chi2= 9.38/5, p= 9.5%), d_world=+68.0+/-12.9 (5.27s) | e=4.00s, mu=4.95s
-    3. + BOTH ResBos2 + Z->ll   : CDF=80425.7+/-10.8 (int chi2=13.43/5, p= 2.0%), d_world=+66.4+/-12.9 (5.14s) | e=3.91s, mu=4.81s
+  --- Baseline: NNPDF3.1 (3.0x) (world_noCDF = 80360.76 +/- 7.76 MeV, Cov=7.99 MeV^2) ---
+    0. MWWG common basis             : CDF=80431.1+/-10.8 (int chi2= 8.94/5, p=11.2%), d=+70.4+/-12.7 (5.53s) | e=3.97s, mu=5.34s
+    1. + ResBos2 N3LL+NNLO           : CDF=80429.5+/-10.8 (int chi2=12.81/5, p= 2.5%), d=+68.7+/-12.7 (5.41s) | e=3.87s, mu=5.20s
+    2. + Z->ll bg (Tab.8)            : CDF=80427.3+/-10.8 (int chi2= 9.38/5, p= 9.5%), d=+66.6+/-12.7 (5.23s) | e=3.95s, mu=4.91s
+    3. + BOTH ResBos2 + Z->ll        : CDF=80425.7+/-10.8 (int chi2=13.43/5, p= 2.0%), d=+64.9+/-12.7 (5.10s) | e=3.85s, mu=4.76s
 
-==============================================================================
-SECTION 4: 8-COMPONENT FINGERPRINT DISCRIMINATION & NO-GO THEOREM
-==============================================================================
+  --- Baseline: NNPDF3.1 (unsc) (world_noCDF = 80359.58 +/- 7.32 MeV, Cov=6.95 MeV^2) ---
+    0. MWWG common basis             : CDF=80431.1+/-10.8 (int chi2= 8.94/5, p=11.2%), d=+71.6+/-12.5 (5.71s) | e=4.08s, mu=5.49s
+    1. + ResBos2 N3LL+NNLO           : CDF=80429.5+/-10.8 (int chi2=12.81/5, p= 2.5%), d=+69.9+/-12.5 (5.58s) | e=3.99s, mu=5.35s
+    2. + Z->ll bg (Tab.8)            : CDF=80427.3+/-10.8 (int chi2= 9.38/5, p= 9.5%), d=+67.7+/-12.5 (5.40s) | e=4.06s, mu=5.05s
+    3. + BOTH ResBos2 + Z->ll        : CDF=80425.7+/-10.8 (int chi2=13.43/5, p= 2.0%), d=+66.1+/-12.5 (5.27s) | e=3.97s, mu=4.91s
 
-4A. [CT18 direct (baseline)] Null chi2 = 23.54/8 (p = 2.739e-03):
-  Universal CDF shift (Z=0, surviving class)  : chi2_min=  9.89/7 (p=19.506%), dchi2=13.65, lam=[60.38]
-  Pure COT momentum scale (W & Z)             : chi2_min= 20.85/7 (p= 0.401%), dchi2= 2.69, lam=[10.33]
-  Linear 1/pT bias (MZ/MW * <1/pT>_Z/<1/pT>_W): chi2_min= 20.33/7 (p= 0.490%), dchi2= 3.21, lam=[12.5]
-  Indep mu+Zmu & e+Zee scales (2D)            : chi2_min= 20.85/6 (p= 0.196%), dchi2= 2.69, lam=[10.34 10.27]
-  Muon-only arbitrary 3D subspace             : chi2_min= 11.47/5 (p= 4.274%), dchi2=12.06, lam=[42.47 26.37 22.14]
-  Electron-only arbitrary 3D subspace         : chi2_min= 20.62/5 (p= 0.095%), dchi2= 2.91, lam=[11.04 -5.28  5.75]
-  Z->ll bg (2507.07835 Tab 8, free amp)       : chi2_min= 21.48/7 (p= 0.312%), dchi2= 2.06, lam=[2.79]
-  DPS (2411.04082: 27.5,0,95, free amp)       : chi2_min= 23.53/7 (p= 0.138%), dchi2= 0.00, lam=[0.01]
-  Recoil scale 2D span(a,b) (Table S5)        : chi2_min= 16.91/6 (p= 0.961%), dchi2= 6.62, lam=[-45.59  44.09]
-  Arbitrary recoil-only (pTl=0, 2D)           : chi2_min=  9.73/6 (p=13.650%), dchi2=13.81, lam=[27.75 21.67]
-  pTW/pTZ scale model (0.8,2.3,0.9)           : chi2_min= 22.63/7 (p= 0.198%), dchi2= 0.91, lam=[-4.93]
-  ResBos2 N3LL+NNLO (0.2,4.3,3.0)             : chi2_min= 18.88/7 (p= 0.857%), dchi2= 4.66, lam=[-3.3]
+  --- Baseline: NNPDF4.0 (5.0x) (world_noCDF = 80358.56 +/- 7.94 MeV, Cov=12.48 MeV^2) ---
+    0. MWWG common basis             : CDF=80438.3+/-11.5 (int chi2= 8.30/5, p=14.1%), d=+79.8+/-13.1 (6.09s) | e=4.48s, mu=5.88s
+    1. + ResBos2 N3LL+NNLO           : CDF=80436.7+/-11.5 (int chi2=12.00/5, p= 3.5%), d=+78.1+/-13.1 (5.97s) | e=4.38s, mu=5.74s
+    2. + Z->ll bg (Tab.8)            : CDF=80434.5+/-11.5 (int chi2= 8.67/5, p=12.3%), d=+76.0+/-13.1 (5.80s) | e=4.46s, mu=5.45s
+    3. + BOTH ResBos2 + Z->ll        : CDF=80432.9+/-11.5 (int chi2=12.55/5, p= 2.8%), d=+74.3+/-13.1 (5.68s) | e=4.36s, mu=5.31s
 
-4A. [CT18 + ResBos2 + Z->ll bg] Null chi2 = 25.80/8 (p = 1.138e-03):
-  Universal CDF shift (Z=0, surviving class)  : chi2_min= 14.48/7 (p= 4.328%), dchi2=11.32, lam=[54.98]
-  Pure COT momentum scale (W & Z)             : chi2_min= 23.43/7 (p= 0.143%), dchi2= 2.36, lam=[9.68]
-  Linear 1/pT bias (MZ/MW * <1/pT>_Z/<1/pT>_W): chi2_min= 22.99/7 (p= 0.171%), dchi2= 2.80, lam=[11.68]
-  Indep mu+Zmu & e+Zee scales (2D)            : chi2_min= 23.38/6 (p= 0.068%), dchi2= 2.41, lam=[ 9.29 11.75]
-  Muon-only arbitrary 3D subspace             : chi2_min= 12.94/5 (p= 2.397%), dchi2=12.86, lam=[37.85 17.99 11.66]
-  Electron-only arbitrary 3D subspace         : chi2_min= 21.03/5 (p= 0.080%), dchi2= 4.76, lam=[16.2  -3.4   8.25]
-  Z->ll bg (2507.07835 Tab 8, free amp)       : chi2_min= 25.29/7 (p= 0.067%), dchi2= 0.50, lam=[1.38]
-  DPS (2411.04082: 27.5,0,95, free amp)       : chi2_min= 25.65/7 (p= 0.058%), dchi2= 0.14, lam=[-0.05]
-  Recoil scale 2D span(a,b) (Table S5)        : chi2_min= 21.72/6 (p= 0.136%), dchi2= 4.08, lam=[-34.42  32.27]
-  Arbitrary recoil-only (pTl=0, 2D)           : chi2_min=  7.17/6 (p=30.539%), dchi2=18.63, lam=[30.37 19.03]
-  pTW/pTZ scale model (0.8,2.3,0.9)           : chi2_min= 22.87/7 (p= 0.180%), dchi2= 2.92, lam=[-8.83]
-  ResBos2 N3LL+NNLO (0.2,4.3,3.0)             : chi2_min= 16.92/7 (p= 1.794%), dchi2= 8.88, lam=[-4.56]
+================================================================================
+SECTION 4: 8-OBSERVABLE FINGERPRINT CLASSIFICATION (PDF x STAGE x THRESHOLD)
+================================================================================
 
-4A. [NNPDF3.1 direct (baseline)] Null chi2 = 39.90/8 (p = 3.338e-06):
-  Universal CDF shift (Z=0, surviving class)  : chi2_min=  9.45/7 (p=22.223%), dchi2=30.46, lam=[70.35]
-  Pure COT momentum scale (W & Z)             : chi2_min= 33.69/7 (p= 0.002%), dchi2= 6.22, lam=[15.34]
-  Linear 1/pT bias (MZ/MW * <1/pT>_Z/<1/pT>_W): chi2_min= 32.27/7 (p= 0.004%), dchi2= 7.63, lam=[18.69]
-  Indep mu+Zmu & e+Zee scales (2D)            : chi2_min= 33.54/6 (p= 0.001%), dchi2= 6.37, lam=[14.62 18.82]
-  Muon-only arbitrary 3D subspace             : chi2_min= 19.35/5 (p= 0.165%), dchi2=20.55, lam=[56.43 39.86 37.16]
-  Electron-only arbitrary 3D subspace         : chi2_min= 34.81/5 (p= 0.000%), dchi2= 5.10, lam=[25.64  8.56 21.33]
-  Z->ll bg (2507.07835 Tab 8, free amp)       : chi2_min= 32.03/7 (p= 0.004%), dchi2= 7.88, lam=[5.14]
-  DPS (2411.04082: 27.5,0,95, free amp)       : chi2_min= 38.99/7 (p= 0.000%), dchi2= 0.91, lam=[0.13]
-  Recoil scale 2D span(a,b) (Table S5)        : chi2_min= 18.60/6 (p= 0.489%), dchi2=21.30, lam=[-65.86  64.29]
-  Arbitrary recoil-only (pTl=0, 2D)           : chi2_min= 18.37/6 (p= 0.537%), dchi2=21.53, lam=[35.47 34.55]
-  pTW/pTZ scale model (0.8,2.3,0.9)           : chi2_min= 39.76/7 (p= 0.000%), dchi2= 0.14, lam=[1.85]
-  ResBos2 N3LL+NNLO (0.2,4.3,3.0)             : chi2_min= 37.52/7 (p= 0.000%), dchi2= 2.39, lam=[-2.35]
+4A. [CT18 | Stage 0 (MWWG base, no ResBos2/Zbg)] (m_ref=80362.52+/-7.68, sPDF_CDF=13.4):
+    6-obs residuals r1..6 [MeV] = [58.7 40.7 52.8 75.7 57.5 55.4]
+    Null (no shift)                         : 23.54/8 p=  0.27% [EXCL/EXCL/PASS] lam=[]
+    Universal CDF shift (Z=0, 1D)           :  9.89/7 p= 19.51% [PASS/PASS/PASS] lam=[60.4]
+    Arbitrary recoil-only (pTl=0, 2D)       :  9.73/6 p= 13.65% [PASS/PASS/PASS] lam=[27.8 21.7]
+    Flavor-universal 3D (mT,pTl,pTnu, Z=0)  :  2.28/5 p= 80.93% [PASS/PASS/PASS] lam=[66.6 48.8 55. ]
+    Muon-only arbitrary 3D (Z=0)            : 11.47/5 p=  4.27% [EXCL/PASS/PASS] lam=[42.5 26.4 22.1]
+    Electron-only arbitrary 3D (Z=0)        : 20.62/5 p=  0.10% [EXCL/EXCL/EXCL] lam=[11.  -5.3  5.8]
+    Lepton-pT-only (mT=pTnu=0, 1D)          : 19.66/7 p=  0.63% [EXCL/EXCL/PASS] lam=[-16.7]
+    Pure COT momentum scale (W&Z, 1D)       : 20.85/7 p=  0.40% [EXCL/EXCL/PASS] lam=[10.3]
+    Linear 1/pT bias (W&Z, 1D)              : 20.33/7 p=  0.49% [EXCL/EXCL/PASS] lam=[12.5]
+    Indep mu+Zmu & e+Zee scales (2D)        : 20.85/6 p=  0.20% [EXCL/EXCL/EXCL] lam=[10.3 10.3]
+    Recoil scale 2D span(a,b) (Tab S5)      : 16.91/6 p=  0.96% [EXCL/EXCL/PASS] lam=[-45.6  44.1]
+    DPS (2411.04082: 27.5,0,95, free amp)   : 23.53/7 p=  0.14% [EXCL/EXCL/EXCL] lam=[0.]
+    Z->ll bg (2507.07835 Tab 8, free amp)   : 21.48/7 p=  0.31% [EXCL/EXCL/PASS] lam=[2.8]
+    pTW/pTZ scale model (0.8,2.3,0.9)       : 22.63/7 p=  0.20% [EXCL/EXCL/EXCL] lam=[-4.9]
+    ResBos2 N3LL+NNLO (0.2,4.3,3.0)         : 18.88/7 p=  0.86% [EXCL/EXCL/PASS] lam=[-3.3]
 
-4B. Quantitative Falsification of Double Parton Scattering (arXiv:2411.04082):
-  [CT18 direct] Joint 8D chi2(lam=1) = 71.56/8 (p=2.40e-12); PURELY INTERNAL CDF chi2/5: 9.38 -> 67.30 (p=3.74e-13)
-  [NNPDF3.1   ] Joint 8D chi2(lam=1) = 77.08/8 (p=1.89e-13); PURELY INTERNAL CDF chi2/5: 8.94 -> 65.86 (p=7.45e-13)
-  DPS ratio scan r in [0, 0.5] (CT18, free amp): min chi2_min = 19.49/7 (max p = 0.68%)
-  Robustness check across rho_eop in [0, 1]: COT chi2_min in [20.82, 20.85] (spread 0.028)
+4A. [CT18 | Stage 1 (+ResBos2 + Z->ll Tab.8)] (m_ref=80362.52+/-7.68, sPDF_CDF=13.4):
+    6-obs residuals r1..6 [MeV] = [58.2 36.1 49.5 70.  47.4 43.8]
+    Null (no shift)                         : 25.80/8 p=  0.11% [EXCL/EXCL/EXCL] lam=[]
+    Universal CDF shift (Z=0, 1D)           : 14.48/7 p=  4.33% [EXCL/PASS/PASS] lam=[55.]
+    Arbitrary recoil-only (pTl=0, 2D)       :  7.17/6 p= 30.54% [PASS/PASS/PASS] lam=[30.4 19. ]
+    Flavor-universal 3D (mT,pTl,pTnu, Z=0)  :  1.96/5 p= 85.51% [PASS/PASS/PASS] lam=[62.8 40.8 46.9]
+    Muon-only arbitrary 3D (Z=0)            : 12.94/5 p=  2.40% [EXCL/PASS/PASS] lam=[37.8 18.  11.7]
+    Electron-only arbitrary 3D (Z=0)        : 21.03/5 p=  0.08% [EXCL/EXCL/EXCL] lam=[16.2 -3.4  8.3]
+    Lepton-pT-only (mT=pTnu=0, 1D)          : 18.69/7 p=  0.92% [EXCL/EXCL/PASS] lam=[-22.6]
+    Pure COT momentum scale (W&Z, 1D)       : 23.43/7 p=  0.14% [EXCL/EXCL/EXCL] lam=[9.7]
+    Linear 1/pT bias (W&Z, 1D)              : 22.99/7 p=  0.17% [EXCL/EXCL/EXCL] lam=[11.7]
+    Indep mu+Zmu & e+Zee scales (2D)        : 23.38/6 p=  0.07% [EXCL/EXCL/EXCL] lam=[ 9.3 11.7]
+    Recoil scale 2D span(a,b) (Tab S5)      : 21.72/6 p=  0.14% [EXCL/EXCL/EXCL] lam=[-34.4  32.3]
+    DPS (2411.04082: 27.5,0,95, free amp)   : 25.65/7 p=  0.06% [EXCL/EXCL/EXCL] lam=[-0.1]
+    Z->ll bg (2507.07835 Tab 8, free amp)   : 25.29/7 p=  0.07% [EXCL/EXCL/EXCL] lam=[1.4]
+    pTW/pTZ scale model (0.8,2.3,0.9)       : 22.87/7 p=  0.18% [EXCL/EXCL/EXCL] lam=[-8.8]
+    ResBos2 N3LL+NNLO (0.2,4.3,3.0)         : 16.92/7 p=  1.79% [EXCL/PASS/PASS] lam=[-4.6]
 
-==============================================================================
+4A. [MSHT20 (1.5x) | Stage 0 (MWWG base, no ResBos2/Zbg)] (m_ref=80361.17+/-7.69, sPDF_CDF=8.5):
+    6-obs residuals r1..6 [MeV] = [56.  38.4 50.5 73.  55.2 53.1]
+    Null (no shift)                         : 28.69/8 p=  0.04% [EXCL/EXCL/EXCL] lam=[]
+    Universal CDF shift (Z=0, 1D)           :  9.49/7 p= 21.92% [PASS/PASS/PASS] lam=[57.9]
+    Arbitrary recoil-only (pTl=0, 2D)       : 11.82/6 p=  6.60% [PASS/PASS/PASS] lam=[30.8 27. ]
+    Flavor-universal 3D (mT,pTl,pTnu, Z=0)  :  2.28/5 p= 80.93% [PASS/PASS/PASS] lam=[63.9 46.5 52.7]
+    Muon-only arbitrary 3D (Z=0)            : 13.13/5 p=  2.22% [EXCL/PASS/PASS] lam=[48.3 32.2 28.5]
+    Electron-only arbitrary 3D (Z=0)        : 25.04/5 p=  0.01% [EXCL/EXCL/EXCL] lam=[18.3  1.9 13.6]
+    Lepton-pT-only (mT=pTnu=0, 1D)          : 25.94/7 p=  0.05% [EXCL/EXCL/EXCL] lam=[-14.]
+    Pure COT momentum scale (W&Z, 1D)       : 24.42/7 p=  0.10% [EXCL/EXCL/EXCL] lam=[12.8]
+    Linear 1/pT bias (W&Z, 1D)              : 23.53/7 p=  0.14% [EXCL/EXCL/EXCL] lam=[15.5]
+    Indep mu+Zmu & e+Zee scales (2D)        : 24.39/6 p=  0.04% [EXCL/EXCL/EXCL] lam=[12.4 14.4]
+    Recoil scale 2D span(a,b) (Tab S5)      : 16.56/6 p=  1.10% [EXCL/PASS/PASS] lam=[-51.   49.5]
+    DPS (2411.04082: 27.5,0,95, free amp)   : 28.43/7 p=  0.02% [EXCL/EXCL/EXCL] lam=[0.1]
+    Z->ll bg (2507.07835 Tab 8, free amp)   : 24.20/7 p=  0.11% [EXCL/EXCL/EXCL] lam=[3.9]
+    pTW/pTZ scale model (0.8,2.3,0.9)       : 28.64/7 p=  0.02% [EXCL/EXCL/EXCL] lam=[-1.1]
+    ResBos2 N3LL+NNLO (0.2,4.3,3.0)         : 25.42/7 p=  0.06% [EXCL/EXCL/EXCL] lam=[-2.8]
+
+4A. [MSHT20 (1.5x) | Stage 1 (+ResBos2 + Z->ll Tab.8)] (m_ref=80361.17+/-7.69, sPDF_CDF=8.5):
+    6-obs residuals r1..6 [MeV] = [55.5 33.8 47.2 67.3 45.1 41.5]
+    Null (no shift)                         : 29.75/8 p=  0.02% [EXCL/EXCL/EXCL] lam=[]
+    Universal CDF shift (Z=0, 1D)           : 13.97/7 p=  5.17% [PASS/PASS/PASS] lam=[52.5]
+    Arbitrary recoil-only (pTl=0, 2D)       :  8.51/6 p= 20.32% [PASS/PASS/PASS] lam=[32.7 23.3]
+    Flavor-universal 3D (mT,pTl,pTnu, Z=0)  :  1.96/5 p= 85.51% [PASS/PASS/PASS] lam=[60.2 38.6 44.6]
+    Muon-only arbitrary 3D (Z=0)            : 14.38/5 p=  1.34% [EXCL/PASS/PASS] lam=[43.4 23.6 17.7]
+    Electron-only arbitrary 3D (Z=0)        : 24.14/5 p=  0.02% [EXCL/EXCL/EXCL] lam=[22.4  2.8 15. ]
+    Lepton-pT-only (mT=pTnu=0, 1D)          : 24.10/7 p=  0.11% [EXCL/EXCL/EXCL] lam=[-20.1]
+    Pure COT momentum scale (W&Z, 1D)       : 26.07/7 p=  0.05% [EXCL/EXCL/EXCL] lam=[11.9]
+    Linear 1/pT bias (W&Z, 1D)              : 25.32/7 p=  0.07% [EXCL/EXCL/EXCL] lam=[14.3]
+    Indep mu+Zmu & e+Zee scales (2D)        : 25.91/6 p=  0.02% [EXCL/EXCL/EXCL] lam=[11.1 15.4]
+    Recoil scale 2D span(a,b) (Tab S5)      : 21.42/6 p=  0.15% [EXCL/EXCL/EXCL] lam=[-41.1  38.9]
+    DPS (2411.04082: 27.5,0,95, free amp)   : 29.75/7 p=  0.01% [EXCL/EXCL/EXCL] lam=[0.]
+    Z->ll bg (2507.07835 Tab 8, free amp)   : 27.92/7 p=  0.02% [EXCL/EXCL/EXCL] lam=[2.5]
+    pTW/pTZ scale model (0.8,2.3,0.9)       : 28.71/7 p=  0.02% [EXCL/EXCL/EXCL] lam=[-5.1]
+    ResBos2 N3LL+NNLO (0.2,4.3,3.0)         : 22.71/7 p=  0.19% [EXCL/EXCL/EXCL] lam=[-4.]
+
+4A. [NNPDF3.1 (3.0x) | Stage 0 (MWWG base, no ResBos2/Zbg)] (m_ref=80360.76+/-7.76, sPDF_CDF=6.6):
+    6-obs residuals r1..6 [MeV] = [67.  49.2 61.9 84.  66.  64.5]
+    Null (no shift)                         : 39.60/8 p=  0.00% [EXCL/EXCL/EXCL] lam=[]
+    Universal CDF shift (Z=0, 1D)           :  9.45/7 p= 22.22% [PASS/PASS/PASS] lam=[68.9]
+    Arbitrary recoil-only (pTl=0, 2D)       : 17.95/6 p=  0.63% [EXCL/EXCL/PASS] lam=[35.4 34.5]
+    Flavor-universal 3D (mT,pTl,pTnu, Z=0)  :  2.28/5 p= 80.93% [PASS/PASS/PASS] lam=[74.9 57.4 64.1]
+    Muon-only arbitrary 3D (Z=0)            : 18.94/5 p=  0.20% [EXCL/EXCL/EXCL] lam=[56.3 39.8 37.1]
+    Electron-only arbitrary 3D (Z=0)        : 34.44/5 p=  0.00% [EXCL/EXCL/EXCL] lam=[25.9  8.8 21.6]
+    Lepton-pT-only (mT=pTnu=0, 1D)          : 37.57/7 p=  0.00% [EXCL/EXCL/EXCL] lam=[-12.]
+    Pure COT momentum scale (W&Z, 1D)       : 33.31/7 p=  0.00% [EXCL/EXCL/EXCL] lam=[15.4]
+    Linear 1/pT bias (W&Z, 1D)              : 31.88/7 p=  0.00% [EXCL/EXCL/EXCL] lam=[18.8]
+    Indep mu+Zmu & e+Zee scales (2D)        : 33.15/6 p=  0.00% [EXCL/EXCL/EXCL] lam=[14.7 18.9]
+    Recoil scale 2D span(a,b) (Tab S5)      : 18.40/6 p=  0.53% [EXCL/EXCL/PASS] lam=[-64.7  63.2]
+    DPS (2411.04082: 27.5,0,95, free amp)   : 38.66/7 p=  0.00% [EXCL/EXCL/EXCL] lam=[0.1]
+    Z->ll bg (2507.07835 Tab 8, free amp)   : 31.62/7 p=  0.00% [EXCL/EXCL/EXCL] lam=[5.2]
+    pTW/pTZ scale model (0.8,2.3,0.9)       : 39.44/7 p=  0.00% [EXCL/EXCL/EXCL] lam=[2.]
+    ResBos2 N3LL+NNLO (0.2,4.3,3.0)         : 37.26/7 p=  0.00% [EXCL/EXCL/EXCL] lam=[-2.3]
+
+4A. [NNPDF3.1 (3.0x) | Stage 1 (+ResBos2 + Z->ll Tab.8)] (m_ref=80360.76+/-7.76, sPDF_CDF=6.6):
+    6-obs residuals r1..6 [MeV] = [66.5 44.6 58.6 78.3 55.9 52.9]
+    Null (no shift)                         : 39.51/8 p=  0.00% [EXCL/EXCL/EXCL] lam=[]
+    Universal CDF shift (Z=0, 1D)           : 13.90/7 p=  5.30% [PASS/PASS/PASS] lam=[63.5]
+    Arbitrary recoil-only (pTl=0, 2D)       : 13.57/6 p=  3.48% [EXCL/PASS/PASS] lam=[37.2 30.6]
+    Flavor-universal 3D (mT,pTl,pTnu, Z=0)  :  1.96/5 p= 85.51% [PASS/PASS/PASS] lam=[71.2 49.4 56. ]
+    Muon-only arbitrary 3D (Z=0)            : 19.96/5 p=  0.13% [EXCL/EXCL/EXCL] lam=[51.4 31.1 26.3]
+    Electron-only arbitrary 3D (Z=0)        : 32.19/5 p=  0.00% [EXCL/EXCL/EXCL] lam=[29.7  9.4 22.7]
+    Lepton-pT-only (mT=pTnu=0, 1D)          : 34.88/7 p=  0.00% [EXCL/EXCL/EXCL] lam=[-18.1]
+    Pure COT momentum scale (W&Z, 1D)       : 34.00/7 p=  0.00% [EXCL/EXCL/EXCL] lam=[14.4]
+    Linear 1/pT bias (W&Z, 1D)              : 32.77/7 p=  0.00% [EXCL/EXCL/EXCL] lam=[17.5]
+    Indep mu+Zmu & e+Zee scales (2D)        : 33.64/6 p=  0.00% [EXCL/EXCL/EXCL] lam=[13.3 19.8]
+    Recoil scale 2D span(a,b) (Tab S5)      : 23.57/6 p=  0.06% [EXCL/EXCL/EXCL] lam=[-55.1  52.8]
+    DPS (2411.04082: 27.5,0,95, free amp)   : 39.27/7 p=  0.00% [EXCL/EXCL/EXCL] lam=[0.1]
+    Z->ll bg (2507.07835 Tab 8, free amp)   : 35.32/7 p=  0.00% [EXCL/EXCL/EXCL] lam=[3.7]
+    pTW/pTZ scale model (0.8,2.3,0.9)       : 39.35/7 p=  0.00% [EXCL/EXCL/EXCL] lam=[-2.]
+    ResBos2 N3LL+NNLO (0.2,4.3,3.0)         : 33.83/7 p=  0.00% [EXCL/EXCL/EXCL] lam=[-3.6]
+
+4A. [NNPDF3.1 (unsc) | Stage 0 (MWWG base, no ResBos2/Zbg)] (m_ref=80359.58+/-7.32, sPDF_CDF=6.6):
+    6-obs residuals r1..6 [MeV] = [68.2 50.4 63.1 85.2 67.2 65.7]
+    Null (no shift)                         : 41.59/8 p=  0.00% [EXCL/EXCL/EXCL] lam=[]
+    Universal CDF shift (Z=0, 1D)           :  9.45/7 p= 22.22% [PASS/PASS/PASS] lam=[70.1]
+    Arbitrary recoil-only (pTl=0, 2D)       : 18.97/6 p=  0.42% [EXCL/EXCL/PASS] lam=[36.2 35.7]
+    Flavor-universal 3D (mT,pTl,pTnu, Z=0)  :  2.28/5 p= 80.93% [PASS/PASS/PASS] lam=[76.1 58.5 65.3]
+    Muon-only arbitrary 3D (Z=0)            : 19.87/5 p=  0.13% [EXCL/EXCL/EXCL] lam=[57.7 41.1 38.5]
+    Electron-only arbitrary 3D (Z=0)        : 36.06/5 p=  0.00% [EXCL/EXCL/EXCL] lam=[27.3 10.1 23. ]
+    Lepton-pT-only (mT=pTnu=0, 1D)          : 39.69/7 p=  0.00% [EXCL/EXCL/EXCL] lam=[-11.6]
+    Pure COT momentum scale (W&Z, 1D)       : 34.85/7 p=  0.00% [EXCL/EXCL/EXCL] lam=[15.9]
+    Linear 1/pT bias (W&Z, 1D)              : 33.31/7 p=  0.00% [EXCL/EXCL/EXCL] lam=[19.4]
+    Indep mu+Zmu & e+Zee scales (2D)        : 34.67/6 p=  0.00% [EXCL/EXCL/EXCL] lam=[15.1 19.8]
+    Recoil scale 2D span(a,b) (Tab S5)      : 18.63/6 p=  0.48% [EXCL/EXCL/PASS] lam=[-66.4  64.9]
+    DPS (2411.04082: 27.5,0,95, free amp)   : 40.47/7 p=  0.00% [EXCL/EXCL/EXCL] lam=[0.1]
+    Z->ll bg (2507.07835 Tab 8, free amp)   : 32.85/7 p=  0.00% [EXCL/EXCL/EXCL] lam=[5.4]
+    pTW/pTZ scale model (0.8,2.3,0.9)       : 41.31/7 p=  0.00% [EXCL/EXCL/EXCL] lam=[2.6]
+    ResBos2 N3LL+NNLO (0.2,4.3,3.0)         : 39.40/7 p=  0.00% [EXCL/EXCL/EXCL] lam=[-2.2]
+
+4A. [NNPDF3.1 (unsc) | Stage 1 (+ResBos2 + Z->ll Tab.8)] (m_ref=80359.58+/-7.32, sPDF_CDF=6.6):
+    6-obs residuals r1..6 [MeV] = [67.7 45.8 59.8 79.5 57.1 54.1]
+    Null (no shift)                         : 41.28/8 p=  0.00% [EXCL/EXCL/EXCL] lam=[]
+    Universal CDF shift (Z=0, 1D)           : 13.90/7 p=  5.30% [PASS/PASS/PASS] lam=[64.7]
+    Arbitrary recoil-only (pTl=0, 2D)       : 14.41/6 p=  2.54% [EXCL/PASS/PASS] lam=[37.9 31.7]
+    Flavor-universal 3D (mT,pTl,pTnu, Z=0)  :  1.96/5 p= 85.51% [PASS/PASS/PASS] lam=[72.4 50.6 57.2]
+    Muon-only arbitrary 3D (Z=0)            : 20.86/5 p=  0.09% [EXCL/EXCL/EXCL] lam=[52.7 32.4 27.6]
+    Electron-only arbitrary 3D (Z=0)        : 33.57/5 p=  0.00% [EXCL/EXCL/EXCL] lam=[31.  10.6 24. ]
+    Lepton-pT-only (mT=pTnu=0, 1D)          : 36.84/7 p=  0.00% [EXCL/EXCL/EXCL] lam=[-17.7]
+    Pure COT momentum scale (W&Z, 1D)       : 35.37/7 p=  0.00% [EXCL/EXCL/EXCL] lam=[14.9]
+    Linear 1/pT bias (W&Z, 1D)              : 34.05/7 p=  0.00% [EXCL/EXCL/EXCL] lam=[18.1]
+    Indep mu+Zmu & e+Zee scales (2D)        : 34.97/6 p=  0.00% [EXCL/EXCL/EXCL] lam=[13.7 20.6]
+    Recoil scale 2D span(a,b) (Tab S5)      : 23.84/6 p=  0.06% [EXCL/EXCL/EXCL] lam=[-56.8  54.6]
+    DPS (2411.04082: 27.5,0,95, free amp)   : 40.95/7 p=  0.00% [EXCL/EXCL/EXCL] lam=[0.1]
+    Z->ll bg (2507.07835 Tab 8, free amp)   : 36.54/7 p=  0.00% [EXCL/EXCL/EXCL] lam=[3.9]
+    pTW/pTZ scale model (0.8,2.3,0.9)       : 41.20/7 p=  0.00% [EXCL/EXCL/EXCL] lam=[-1.4]
+    ResBos2 N3LL+NNLO (0.2,4.3,3.0)         : 35.84/7 p=  0.00% [EXCL/EXCL/EXCL] lam=[-3.5]
+
+4A. [NNPDF4.0 (5.0x) | Stage 0 (MWWG base, no ResBos2/Zbg)] (m_ref=80358.56+/-7.94, sPDF_CDF=7.7):
+    6-obs residuals r1..6 [MeV] = [76.2 58.2 73.1 93.2 75.  75.7]
+    Null (no shift)                         : 45.51/8 p=  0.00% [EXCL/EXCL/EXCL] lam=[]
+    Universal CDF shift (Z=0, 1D)           :  8.81/7 p= 26.68% [PASS/PASS/PASS] lam=[78.3]
+    Arbitrary recoil-only (pTl=0, 2D)       : 22.34/6 p=  0.11% [EXCL/EXCL/EXCL] lam=[37.5 39.7]
+    Flavor-universal 3D (mT,pTl,pTnu, Z=0)  :  2.28/5 p= 80.93% [PASS/PASS/PASS] lam=[84.1 66.4 75.3]
+    Muon-only arbitrary 3D (Z=0)            : 23.01/5 p=  0.03% [EXCL/EXCL/EXCL] lam=[59.9 43.1 42.5]
+    Electron-only arbitrary 3D (Z=0)        : 39.98/5 p=  0.00% [EXCL/EXCL/EXCL] lam=[28.2 10.9 25.7]
+    Lepton-pT-only (mT=pTnu=0, 1D)          : 43.80/7 p=  0.00% [EXCL/EXCL/EXCL] lam=[-11.]
+    Pure COT momentum scale (W&Z, 1D)       : 38.47/7 p=  0.00% [EXCL/EXCL/EXCL] lam=[16.3]
+    Linear 1/pT bias (W&Z, 1D)              : 36.83/7 p=  0.00% [EXCL/EXCL/EXCL] lam=[20.]
+    Indep mu+Zmu & e+Zee scales (2D)        : 38.26/6 p=  0.00% [EXCL/EXCL/EXCL] lam=[15.5 20.5]
+    Recoil scale 2D span(a,b) (Tab S5)      : 18.94/6 p=  0.43% [EXCL/EXCL/PASS] lam=[-75.6  74.8]
+    DPS (2411.04082: 27.5,0,95, free amp)   : 43.86/7 p=  0.00% [EXCL/EXCL/EXCL] lam=[0.2]
+    Z->ll bg (2507.07835 Tab 8, free amp)   : 35.72/7 p=  0.00% [EXCL/EXCL/EXCL] lam=[5.8]
+    pTW/pTZ scale model (0.8,2.3,0.9)       : 45.09/7 p=  0.00% [EXCL/EXCL/EXCL] lam=[3.2]
+    ResBos2 N3LL+NNLO (0.2,4.3,3.0)         : 43.75/7 p=  0.00% [EXCL/EXCL/EXCL] lam=[-2.]
+
+4A. [NNPDF4.0 (5.0x) | Stage 1 (+ResBos2 + Z->ll Tab.8)] (m_ref=80358.56+/-7.94, sPDF_CDF=7.7):
+    6-obs residuals r1..6 [MeV] = [75.7 53.6 69.8 87.5 64.9 64.1]
+    Null (no shift)                         : 44.83/8 p=  0.00% [EXCL/EXCL/EXCL] lam=[]
+    Universal CDF shift (Z=0, 1D)           : 13.02/7 p=  7.16% [PASS/PASS/PASS] lam=[72.9]
+    Arbitrary recoil-only (pTl=0, 2D)       : 17.48/6 p=  0.77% [EXCL/EXCL/PASS] lam=[39.4 35.9]
+    Flavor-universal 3D (mT,pTl,pTnu, Z=0)  :  1.96/5 p= 85.51% [PASS/PASS/PASS] lam=[80.4 58.4 67.2]
+    Muon-only arbitrary 3D (Z=0)            : 23.83/5 p=  0.02% [EXCL/EXCL/EXCL] lam=[55.  34.5 31.7]
+    Electron-only arbitrary 3D (Z=0)        : 37.12/5 p=  0.00% [EXCL/EXCL/EXCL] lam=[32.1 11.6 27. ]
+    Lepton-pT-only (mT=pTnu=0, 1D)          : 40.72/7 p=  0.00% [EXCL/EXCL/EXCL] lam=[-17.1]
+    Pure COT momentum scale (W&Z, 1D)       : 38.58/7 p=  0.00% [EXCL/EXCL/EXCL] lam=[15.4]
+    Linear 1/pT bias (W&Z, 1D)              : 37.14/7 p=  0.00% [EXCL/EXCL/EXCL] lam=[18.8]
+    Indep mu+Zmu & e+Zee scales (2D)        : 38.14/6 p=  0.00% [EXCL/EXCL/EXCL] lam=[14.2 21.4]
+    Recoil scale 2D span(a,b) (Tab S5)      : 24.19/6 p=  0.05% [EXCL/EXCL/EXCL] lam=[-65.8  64.3]
+    DPS (2411.04082: 27.5,0,95, free amp)   : 44.18/7 p=  0.00% [EXCL/EXCL/EXCL] lam=[0.1]
+    Z->ll bg (2507.07835 Tab 8, free amp)   : 39.27/7 p=  0.00% [EXCL/EXCL/EXCL] lam=[4.3]
+    pTW/pTZ scale model (0.8,2.3,0.9)       : 44.81/7 p=  0.00% [EXCL/EXCL/EXCL] lam=[-0.7]
+    ResBos2 N3LL+NNLO (0.2,4.3,3.0)         : 40.11/7 p=  0.00% [EXCL/EXCL/EXCL] lam=[-3.3]
+
+4B. Diagnostic of CT18 Stage 0 -> Stage 1 Reversal & CMS-Ellipsoid Sensitivity:
+  CT18 Stage 0 (MWWG base)   : pTl - ref = +50.5+/-18.0 MeV (2.80s), mT - ref = +68.6+/-16.7 MeV (4.12s)
+  CT18 Stage 1 (+ResBos2+Zbg): pTl - ref = +42.7+/-18.0 MeV (2.37s), mT - ref = +65.1+/-16.7 MeV (3.90s)
+  CT18 Stage 1 (CT18-matched Zbg): Univ=4.69%, Recoil=24.68%, Mu3D=2.34%, COT=0.12%
+  [CMS-Ellipsoid MSHT20 (1.5x)   S0]: Univ=21.92% (const), Recoil=[ 3.50,10.02]%, Mu3D=[1.18,3.42]%, COT=[0.024,0.228]%
+  [CMS-Ellipsoid MSHT20 (1.5x)   S1]: Univ= 5.17% (const), Recoil=[13.77,26.16]%, Mu3D=[0.74,2.02]%, COT=[0.016,0.101]%
+  [CMS-Ellipsoid NNPDF3.1 (3.0x) S0]: Univ=22.22% (const), Recoil=[ 0.16, 1.37]%, Mu3D=[0.06,0.41]%, COT=[0.000,0.010]%
+  [CMS-Ellipsoid NNPDF3.1 (3.0x) S1]: Univ= 5.30% (const), Recoil=[ 1.31, 5.94]%, Mu3D=[0.04,0.26]%, COT=[0.000,0.006]%
+  [CMS-Ellipsoid NNPDF4.0 (5.0x) S0]: Univ=26.68% (const), Recoil=[ 0.01, 0.34]%, Mu3D=[0.00,0.10]%, COT=[0.000,0.002]%
+  [CMS-Ellipsoid NNPDF4.0 (5.0x) S1]: Univ= 7.16% (const), Recoil=[ 0.14, 1.85]%, Mu3D=[0.00,0.07]%, COT=[0.000,0.001]%
+
+4C. Individual Physical Table S5 Recoil Modes Audit (CT18 S0 & S1):
+  CT18 S0: Table S5 modes with p>=5%: [('f15_pi0', 52.83, -203.1)]
+  CT18 S1: Table S5 modes with p>=5%: [('f15_pi0', 33.56, -205.3), ('q_xi', 9.16, -66.1)]
+
+4D. Quantitative Falsification of Double Parton Scattering (arXiv:2411.04082):
+  [CT18 direct    ] Joint 8D chi2(lam=1) = 71.56/8 (p=2.40e-12); INTERNAL CDF chi2/5: 9.38 -> 67.30 (p=3.74e-13)
+  [NNPDF3.1 (3.0x)] Joint 8D chi2(lam=1) = 76.67/8 (p=2.29e-13); INTERNAL CDF chi2/5: 8.94 -> 65.86 (p=7.45e-13)
+  DPS ratio scan r in [0, 0.5] (CT18 S0, free amp): min chi2_min = 19.49/7 (max p = 0.68%)
+  DPS ratio scan r in [0, 0.5] (CT18 S1, free amp): min chi2_min = 20.27/7 (max p = 0.50%)
+  Robustness across rho_eop in [0, 1]: COT chi2_min in [20.82, 20.85] (spread 0.028)
+
+================================================================================
 SECTION 5: 2026 ELECTROWEAK FIT (GFITTER + 3-LOOP EW-QCD) & UNIVERSAL BSM NO-GO
-==============================================================================
+================================================================================
   Exact invariance check ||P 1_6|| = 1.00e-18 -> Delta chi2_world(universal BSM) == 0
-  SM indirect (GFitter 2026):                 80355.80 +/- 6.1 MeV
+  SM indirect (GFitter July 2026):            80355.80 +/- 6.1 MeV
   SM indirect + Dubovyk 3-loop (+3.14 MeV):   80358.94 +/- 6.1 MeV
   May 2026 CERN-DL (80362.5+/-7.7) vs SM+3L:  +3.58 +/- 9.81 MeV (+0.36s)
-  CDF CT18 (80432.0+/-16.1) vs SM+3L:         +73.06 +/- 17.22 MeV (+4.24s)
+  CDF CT18 MWWG (80432.0+/-16.1) vs SM+3L:    +73.06 +/- 17.22 MeV (+4.24s)
+  CDF CT18 dir+upd (80418.9+/-15.9) vs SM+3L: +59.96 +/- 17.03 MeV (+3.52s)
   CDF pub (80433.5+/-9.4) vs SM+3L:           +74.56 +/- 11.21 MeV (+6.65s)
   Peskin-Takeuchi coeffs (MeV): cS=-290.1, cT=445.9, cU=336.5
   GFitter 2026 oblique dMW: free (S,T,U) = +3.5 +/- 9.5 MeV; U=0 (S,T) = +6.0 +/- 7.6 MeV
-  Required T (S=U=0) for CDF CT18 vs SM+3L: T = 0.164 (vs GFitter 2026 T|U=0 = 0.02 +/- 0.05)
+  Required T (S=U=0) for CDF CT18 vs SM+3L: T = 0.164
 
-==============================================================================
+================================================================================
 SECTION 6: DIRECT OFFLINE AUDIT OF CDF II ZENODO HISTOGRAMS & FIT WINDOWS
-==============================================================================
-  WeMt   : in-window chi2= 39.9/48 (pub 39/48, p=79.0%) | below: chi2= 8.1/10, Z_mean=-0.11s | above: chi2=20.8/20, Z_mean=+0.97s
-  WmuMt  : in-window chi2= 50.4/48 (pub 50/48, p=37.7%) | below: chi2=12.8/10, Z_mean=+2.75s | above: chi2=27.1/20, Z_mean=-0.40s
-  WePt   : in-window chi2= 84.0/62 (pub 83/62, p= 3.3%) | below: chi2= 3.3/8, Z_mean=+0.77s | above: chi2=49.6/28, Z_mean=+3.10s
-  WmuPt  : in-window chi2= 82.8/62 (pub 82/62, p= 4.0%) | below: chi2=10.6/8, Z_mean=+1.69s | above: chi2=31.6/28, Z_mean=+2.39s
-  WeMet  : in-window chi2= 69.6/62 (pub 69/62, p=23.8%) | below: chi2= 6.6/8, Z_mean=+0.08s | above: chi2=48.5/28, Z_mean=-4.59s
-  WmuMet : in-window chi2= 63.2/62 (pub 63/62, p=43.5%) | below: chi2= 7.2/8, Z_mean=+1.15s | above: chi2=24.6/28, Z_mean=-0.23s
+================================================================================
+  WeMt   : in-window chi2= 39.9/48 (pub 39/48, p=79.0%) | below: Z_mean=-0.11s | above: Z_mean=+0.97s
+  WmuMt  : in-window chi2= 50.4/48 (pub 50/48, p=37.7%) | below: Z_mean=+2.75s | above: Z_mean=-0.40s
+  WePt   : in-window chi2= 84.0/62 (pub 83/62, p= 3.3%) | below: Z_mean=+0.77s | above: Z_mean=+3.10s
+  WmuPt  : in-window chi2= 82.8/62 (pub 82/62, p= 4.0%) | below: Z_mean=+1.69s | above: Z_mean=+2.39s
+  WeMet  : in-window chi2= 69.6/62 (pub 69/62, p=23.8%) | below: Z_mean=+0.08s | above: Z_mean=-4.59s
+  WmuMet : in-window chi2= 63.2/62 (pub 63/62, p=43.5%) | below: Z_mean=+1.15s | above: Z_mean=-0.23s
   Combined in-window pTl (e+mu): chi2 = 166.8/124 (p = 0.63%)
   WePt above-48 GeV without bin 85 (51.25-51.50 GeV, +4.96s): chi2=25.0/27, Z_mean=+2.20s
-  Official Zenodo fit-window scan extrema across all 6 fits: [-17.8, +22.6] MeV (far below the ~60-70 MeV CDF discrepancy).
+  Official Zenodo fit-window scan extrema across all 12 scans: [-17.8, +22.6] MeV
 
-==============================================================================
-ALL VERIFICATION CHECKS & ASSERTIONS PASSED SUCCESSFULLY (EXIT 0).
-==============================================================================
+================================================================================
+ALL VERIFICATION CHECKS & ASSERTIONS PASSED SUCCESSFULLY (EXIT 0, 19.8s).
+================================================================================

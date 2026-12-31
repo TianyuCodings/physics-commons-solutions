@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Verification script for Physics Commons problem PC-003336 (PC-3336, revised):
+Verification script for Physics Commons problem PC-003336 (PC-3336, Revision Round 2):
 "Experimental identification of point-node A versus line-node B equal-spin-triplet
 states in UGe2, URhGe, and UCoGe"
 
@@ -8,10 +8,17 @@ Dependencies: Python 3 stdlib + numpy + scipy only (no network access).
 Reproduces every analytical benchmark, material parameter conversion, coupled
 SCTMA + Abrikosov-lattice SIV calculation, vortex-scattering sensitivity sweep
 (alpha_v in [0, 2] and microscopic BPT Andreev transport), 5-crystal Taupin
-UCoGe audit, full 3-axis D2h (Au, B1u, B2u, B3u) paramagnetic UCoGe comparison,
+UCoGe audit, full 3-axis D2h (Au, B1u, B2u, B3u) paramagnetic UCoGe comparison
+including general anisotropic A_u(c_a, c_b, c_c) degeneracy bounds (Sec. 4F),
 FMR spin-current obstruction bounds, and 3D field-angle-resolved specific heat
-C(theta_H, phi_H) calculation reported in SOLUTION.md and CHANGES.md.
+C(theta_H, phi_H) with URhGe amplitude/uncertainty overlap analysis (Sec. 6E)
+reported in SOLUTION.md and CHANGES.md.
 """
+import os
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
+os.environ.setdefault("NUMEXPR_NUM_THREADS", "1")
 import time
 import numpy as np
 from scipy import optimize, special
@@ -67,6 +74,27 @@ TH_H, PH_H, W_H = make_fs_grid(EDGES_H, 8, 36, half_only=True)  # 80 x 36
 EDGES_S = [0.0, 0.005, 0.03, 0.12, 0.35, 0.70, 0.93, 0.99, 1.0]
 TH_S, PH_S, W_S = make_fs_grid(EDGES_S, 6, 24, half_only=True)  # 48 x 24
 
+# Precomputed trigonometric grids (exact, avoids repeated trig calls)
+SIN_TH_H, COS_TH_H = np.sin(TH_H), np.cos(TH_H)
+COS_PH_H, SIN_PH_H = np.cos(PH_H), np.sin(PH_H)
+KX_H, KY_H, KZ_H = SIN_TH_H * COS_PH_H, SIN_TH_H * SIN_PH_H, COS_TH_H
+VX2_H, VY2_H, VZ2_H = KX_H ** 2, KY_H ** 2, KZ_H ** 2
+
+SIN_TH_S, COS_TH_S = np.sin(TH_S), np.cos(TH_S)
+COS_PH_S, SIN_PH_S = np.cos(PH_S), np.sin(PH_S)
+KX_S, KY_S, KZ_S = SIN_TH_S * COS_PH_S, SIN_TH_S * SIN_PH_S, COS_TH_S
+VX2_S, VY2_S, VZ2_S = KX_S ** 2, KY_S ** 2, KZ_S ** 2
+
+# Precomputed 32-point Gauss-Legendre Matsubara quadrature nodes/weights
+_GL32_N, _GL32_W = np.polynomial.legendre.leggauss(32)
+_GL32_T = 0.5 * (_GL32_N + 1.0)
+_GL32_WT = 0.5 * _GL32_W
+
+# Folded phi index subsets on PH_S (24 uniform points) exploiting exact symmetries
+_PH_S_Q1 = slice(0, 6)                      # 4-fold symmetry (4x)
+_PH_S_H1 = slice(0, 12)                     # pi-periodicity / even-cos symmetry (2x)
+_PH_S_SIN_FOLD = np.array([0, 1, 2, 3, 4, 5, 12, 13, 14, 15, 16, 17])  # sin(pi-ph)=sin(ph) (2x)
+
 def make_radial_grid(n_r=48):
     u, wu = np.polynomial.legendre.leggauss(n_r)
     s = 0.5 * (u + 1.0)
@@ -89,9 +117,19 @@ W_T_SIN = np.outer(WTH_T_1D * np.sin(TH_T_1D), WPH_T_1D)
 # Canonical polar axis = unique symmetry axis z (easy axis M0 in FM;
 # or principal nodal axis c/b/a via permutation perm in B=0 PM).
 # ---------------------------------------------------------------------------
+_GAP_F2_CACHE = {}
 def gap_f2(model, TH, PH, W, eps=1.0):
-    st, ct = np.sin(TH), np.cos(TH)
-    cp, sp = np.cos(PH), np.sin(PH)
+    key = (model, id(TH), float(eps))
+    cached = _GAP_F2_CACHE.get(key)
+    if cached is not None:
+        return cached
+    if TH is TH_H:
+        st, ct, cp, sp = SIN_TH_H, COS_TH_H, COS_PH_H, SIN_PH_H
+    elif TH is TH_S:
+        st, ct, cp, sp = SIN_TH_S, COS_TH_S, COS_PH_S, SIN_PH_S
+    else:
+        st, ct = np.sin(TH), np.cos(TH)
+        cp, sp = np.cos(PH), np.sin(PH)
     if model == 'BW_full':
         raw = np.ones_like(TH)
     elif model == 'A_iso':
@@ -106,7 +144,9 @@ def gap_f2(model, TH, PH, W, eps=1.0):
         raw = (st * cp)**2 * (st * sp)**2 * (ct**2)
     else:
         raise ValueError(f"Unknown model: {model}")
-    return raw / np.sum(W * raw)
+    res = raw / np.sum(W * raw)
+    _GAP_F2_CACHE[key] = res
+    return res
 
 def exact_inv_phi_avg(model, eps=1.0):
     """Exact <|varphi|^-1> for nodeless and linear point-node states."""
@@ -139,6 +179,90 @@ def clean_bcs_params(model, eps=1.0):
     _BCS_CACHE[key] = res
     return res
 
+def _collapse_phi_if_axisym(f2, W):
+    """Collapse exact azimuthal symmetries (axisymmetry 36x, or 4-fold mirror/inversion 4x)."""
+    if f2.ndim == 2:
+        if np.max(np.ptp(f2, axis=1)) < 1e-14:
+            return f2[:, 0].copy(), np.sum(W, axis=1)
+        n_ph = f2.shape[1]
+        if n_ph % 4 == 0:
+            q = n_ph // 4
+            f0 = f2[:, :q]
+            if (
+                np.max(np.abs(f0 - f2[:, 2 * q - 1 : q - 1 : -1])) < 1e-14
+                and np.max(np.abs(f0 - f2[:, 2 * q : 3 * q])) < 1e-14
+                and np.max(np.abs(f0 - f2[:, 4 * q - 1 : 3 * q - 1 : -1])) < 1e-14
+            ):
+                W_fold = (
+                    W[:, :q]
+                    + W[:, 2 * q - 1 : q - 1 : -1]
+                    + W[:, 2 * q : 3 * q]
+                    + W[:, 4 * q - 1 : 3 * q - 1 : -1]
+                )
+                return f0.ravel().copy(), W_fold.ravel()
+    return f2.ravel(), W.ravel()
+
+def _solve_tilde_w_vec(om, delta0, f2_c, W_c, gamma_N, c_cot, tw_init=None):
+    """Vectorized safeguarded Newton solver for positive Matsubara frequencies om > 0."""
+    if gamma_N <= 1e-15:
+        return om.copy()
+    if delta0 <= 1e-15:
+        return om + gamma_N
+    d2_f2 = (delta0 * delta0) * f2_c
+    Wd2 = W_c * d2_f2
+    c2 = c_cot * c_cot
+    pref = gamma_N * (1.0 + c2)
+    lo = np.maximum(om, 1e-16)
+    hi = np.maximum(
+        om + 2.0 * pref / max(c2, 1e-2),
+        2.0 * delta0 * float(np.sqrt(np.max(f2_c))) + om + 2.0 * gamma_N,
+    )
+    while True:
+        inv_s = 1.0 / np.sqrt(hi[:, None] * hi[:, None] + d2_f2[None, :])
+        g_hi = hi * (inv_s @ W_c)
+        bad = (hi - om - pref * g_hi / (c2 + g_hi * g_hi)) < 0.0
+        if not np.any(bad):
+            break
+        hi[bad] *= 2.0
+
+    if tw_init is not None:
+        tw = np.where((tw_init > lo) & (tw_init < hi), tw_init, np.minimum(om + gamma_N, 0.5 * (lo + hi)))
+    else:
+        tw = np.minimum(om + gamma_N, 0.5 * (lo + hi))
+    tw = np.where((tw > lo) & (tw < hi), tw, 0.5 * (lo + hi))
+
+    active = np.arange(len(om))
+    for _ in range(60):
+        if active.size == 0:
+            break
+        tw_a = tw[active]
+        om_a = om[active]
+        s2 = tw_a[:, None] * tw_a[:, None] + d2_f2[None, :]
+        inv_s = 1.0 / np.sqrt(s2)
+        g = tw_a * (inv_s @ W_c)
+        gp = (inv_s / s2) @ Wd2
+        denom = c2 + g * g
+        F = tw_a - om_a - pref * g / denom
+        Fp = 1.0 - pref * gp * (c2 - g * g) / (denom * denom)
+        lo_a = lo[active]
+        hi_a = hi[active]
+        neg = F < 0.0
+        lo_a = np.where(neg, tw_a, lo_a)
+        hi_a = np.where(neg, hi_a, tw_a)
+        lo[active] = lo_a
+        hi[active] = hi_a
+        done_now = np.abs(F) <= 1e-15 * (1.0 + tw_a)
+        pos_fp = Fp > 0.0
+        safe_fp = np.where(pos_fp, Fp, 1.0)
+        tw_nr = np.where(pos_fp, tw_a - F / safe_fp, 0.5 * (lo_a + hi_a))
+        in_br = (tw_nr > lo_a) & (tw_nr < hi_a)
+        tw_next = np.where(done_now, tw_a, np.where(in_br, tw_nr, 0.5 * (lo_a + hi_a)))
+        tw[active] = tw_next
+        tol = 1e-15 + 1e-14 * tw_next
+        still = (~done_now) & (np.abs(tw_next - tw_a) > tol) & ((hi_a - lo_a) > tol)
+        active = active[still]
+    return tw
+
 # ---------------------------------------------------------------------------
 # Self-consistent T-matrix approximation (SCTMA) at B = 0 (Graf 9509046)
 # ---------------------------------------------------------------------------
@@ -147,15 +271,19 @@ def solve_tilde_w(omega, delta0, f2, W, gamma_N, c_cot):
         return omega
     if delta0 <= 1e-15:
         return omega + gamma_N
+    f2_c, W_c = _collapse_phi_if_axisym(f2, W)
+    d2_f2 = (delta0 * delta0) * f2_c
+    c2 = c_cot * c_cot
+    pref = gamma_N * (1.0 + c2)
 
     def resid(tw):
-        g = np.sum(W * tw / np.sqrt(tw * tw + delta0 * delta0 * f2))
-        return tw - omega - gamma_N * (1.0 + c_cot**2) * g / (c_cot**2 + g * g)
+        g = float(np.dot(W_c, tw / np.sqrt(tw * tw + d2_f2)))
+        return tw - omega - pref * g / (c2 + g * g)
 
     lo = max(omega, 1e-16)
     hi = max(
-        omega + 2.0 * gamma_N * (1.0 + c_cot**2) / max(c_cot**2, 1e-2),
-        2.0 * delta0 * np.sqrt(np.max(f2)) + omega + 2.0 * gamma_N,
+        omega + 2.0 * pref / max(c2, 1e-2),
+        2.0 * delta0 * float(np.sqrt(np.max(f2_c))) + omega + 2.0 * gamma_N,
     )
     while resid(hi) < 0.0:
         hi *= 2.0
@@ -185,23 +313,37 @@ def solve_gap_T0_single(model, gamma_ratio, c_cot=0.0, eps=1.0):
     if gamma_ratio <= 1e-10:
         _GAP_CACHE[key] = d00
         return d00
-    f2 = gap_f2(model, TH_H, PH_H, W_H, eps)
+    f2_c, W_c = _collapse_phi_if_axisym(gap_f2(model, TH_H, PH_H, W_H, eps), W_H)
+    Wf2_c = W_c * f2_c
     gamma_N = gamma_ratio * GAMMA_NC_OVER_TC0
-    t_n, t_w = np.polynomial.legendre.leggauss(32)
-    t = 0.5 * (t_n + 1.0)
-    wt = 0.5 * t_w
     scale = max(d00, 1.0)
-    om = scale * t / (1.0 - t)
-    wj = wt * scale / (1.0 - t) ** 2
+    om = scale * _GL32_T / (1.0 - _GL32_T)
+    wj = _GL32_WT * scale / (1.0 - _GL32_T) ** 2
+    ref_vals = np.array([float(np.dot(Wf2_c, 1.0 / np.sqrt(w * w + (d00 * d00) * f2_c))) for w in om])
+    f2_max_sqrt = float(np.sqrt(np.max(f2_c)))
+    c2 = c_cot * c_cot
+    pref = gamma_N * (1.0 + c2)
+    hi_pref = 2.0 * pref / max(c2, 1e-2)
 
     def gap_eq(d0):
+        d02_f2 = (d0 * d0) * f2_c
+        hi_base = 2.0 * d0 * f2_max_sqrt + 2.0 * gamma_N
         diff = 0.0
-        for w, ww in zip(om, wj):
-            tw = solve_tilde_w(w, d0, f2, W_H, gamma_N, c_cot)
-            diff += ww * (
-                np.sum(W_H * f2 / np.sqrt(tw * tw + d0 * d0 * f2))
-                - np.sum(W_H * f2 / np.sqrt(w * w + d00 * d00 * f2))
-            )
+        for w, ww, rv in zip(om, wj, ref_vals):
+            if gamma_N <= 1e-15:
+                tw = w
+            elif d0 <= 1e-15:
+                tw = w + gamma_N
+            else:
+                def resid(tw_):
+                    g = float(np.dot(W_c, tw_ / np.sqrt(tw_ * tw_ + d02_f2)))
+                    return tw_ - w - pref * g / (c2 + g * g)
+                lo = w if w > 1e-16 else 1e-16
+                hi = max(w + hi_pref, hi_base + w)
+                while resid(hi) < 0.0:
+                    hi *= 2.0
+                tw = lo if resid(lo) > 0.0 else optimize.brentq(resid, lo, hi, xtol=1e-13, rtol=1e-11)
+            diff += ww * (float(np.dot(Wf2_c, 1.0 / np.sqrt(tw * tw + d02_f2))) - rv)
         return diff
 
     if gap_eq(1e-7) <= 0.0:
@@ -215,6 +357,122 @@ def solve_gap_T0_single(model, gamma_ratio, c_cot=0.0, eps=1.0):
 # Coupled Real-Space Abrikosov-Cell SIV + SCTMA Solver (parameterized alpha_v)
 # and Exact Microscopic BPT Andreev-Scattering Transport Solver
 # ---------------------------------------------------------------------------
+def _make_real_nres_eval(W_base, d2_base, ed_list):
+    """Exact real-valued in-place evaluator for <Re(z / sqrt(z^2 + d^2))> with z = g + i*ed."""
+    N = d2_base.size
+    bufA = np.empty(N)
+    bufR = np.empty(N)
+    buf1 = np.empty(N)
+    buf2 = np.empty(N)
+    precomp = []
+    for ed in ed_list:
+        e2 = ed * ed
+        precomp.append((d2_base - e2, e2, np.abs(ed)))
+    inv_n = 1.0 / len(precomp)
+
+    def eval_n_res(g, bufA=bufA, bufR=bufR, buf1=buf1, buf2=buf2):
+        g2 = g * g
+        four_g2 = 4.0 * g2
+        n_acc = 0.0
+        for c_arr, e2, abs_e in precomp:
+            np.add(c_arr, g2, out=bufA)
+            np.multiply(bufA, bufA, out=bufR)
+            np.multiply(e2, four_g2, out=buf1)
+            bufR += buf1
+            np.sqrt(bufR, out=bufR)
+            np.abs(bufA, out=buf1)
+            buf1 += bufR
+            buf1 *= 0.5
+            np.sqrt(buf1, out=buf2)
+            bufR *= buf2
+            np.add(buf1, e2, out=buf2)
+            buf2 *= g
+            neg = bufA < 0.0
+            if np.any(neg):
+                buf2[neg] = abs_e[neg] * (buf1[neg] + g2)
+            buf2 /= bufR
+            n_acc += float(np.dot(W_base, buf2))
+        return n_acc * inv_n
+
+    return eval_n_res, precomp, (bufA, bufR, buf1, buf2)
+
+def _brentq_siv(eval_n_res, lo, hi, gamma_N, c_cot, xtol, rtol):
+    """Exact Brent solver for g - gamma_N*(1+c^2)*nr(g)/(c^2+nr(g)^2+1e-30) = 0 returning (gam, nr)."""
+    c2 = c_cot * c_cot
+    pref = gamma_N * (1.0 + c2)
+
+    def eval_f(g):
+        nr = eval_n_res(g)
+        return nr, g - pref * nr / (c2 + nr * nr + 1e-30)
+
+    nr_lo, f_lo = eval_f(lo)
+    if f_lo >= 0.0:
+        return lo, nr_lo
+
+    if c_cot >= 1.0:
+        hi_try = min(hi, max(lo * 2.0, gamma_N * 1.0001))
+    elif c_cot > 0.0:
+        hi_try = min(hi, max(lo * 2.0, pref / (2.0 * c_cot) * 1.0001))
+    else:
+        hi_try = min(hi, max(lo * 2.0, gamma_N / max(nr_lo, 1e-6) * 1.05))
+
+    nr_hi, f_hi = eval_f(hi_try)
+    while f_hi < 0.0:
+        lo, nr_lo, f_lo = hi_try, nr_hi, f_hi
+        hi_try = max(hi_try * 2.0, hi) if hi_try < hi else hi_try * 2.0
+        nr_hi, f_hi = eval_f(hi_try)
+
+    a, fa, nr_a = lo, f_lo, nr_lo
+    b, fb, nr_b = hi_try, f_hi, nr_hi
+    c, fc, nr_c = b, fb, nr_b
+    d = e = b - a
+    for _ in range(100):
+        if (fb > 0.0 and fc > 0.0) or (fb < 0.0 and fc < 0.0):
+            c, fc, nr_c = a, fa, nr_a
+            d = e = b - a
+        if abs(fc) < abs(fb):
+            a, fa, nr_a = b, fb, nr_b
+            b, fb, nr_b = c, fc, nr_c
+            c, fc, nr_c = a, fa, nr_a
+        tol1 = 0.5 * (xtol + rtol * abs(b))
+        xm = 0.5 * (c - b)
+        if abs(xm) <= tol1 or fb == 0.0:
+            return b, nr_b
+        if abs(e) >= tol1 and abs(fa) > abs(fb):
+            s = fb / fa
+            if a == c:
+                p = 2.0 * xm * s
+                q = 1.0 - s
+            else:
+                q = fa / fc
+                r = fb / fc
+                p = s * (2.0 * xm * q * (q - r) - (b - a) * (r - 1.0))
+                q = (q - 1.0) * (r - 1.0) * (s - 1.0)
+            if p > 0.0:
+                q = -q
+            p = abs(p)
+            min1 = 3.0 * xm * q - abs(tol1 * q)
+            min2 = abs(e * q)
+            if 2.0 * p < (min1 if min1 < min2 else min2):
+                e = d
+                d = p / q
+            else:
+                d = xm
+                e = d
+        else:
+            d = xm
+            e = d
+        a, fa, nr_a = b, fb, nr_b
+        if abs(d) > tol1:
+            b += d
+        else:
+            b += tol1 if xm > 0.0 else -tol1
+        nr_b, fb = eval_f(b)
+    return b, nr_b
+
+_SIV_B0_CACHE = {}
+_SIV_GAM_CACHE = {}
+
 def siv_sctma_eval(model, b_field, gamma_N, d0_imp_band, c_cot=0.0, eps=1.0,
                    alpha_v=1.0):
     """
@@ -227,86 +485,132 @@ def siv_sctma_eval(model, b_field, gamma_N, d0_imp_band, c_cot=0.0, eps=1.0,
         return 1.0, gamma_N, 1.0, 1.0, 1.0
     _, _, c_dop = clean_bcs_params(model, eps)
     d0 = d0_imp_band * np.sqrt(1.0 - b_field)
-    f2_s = gap_f2(model, TH_S, PH_S, W_S, eps)
-    sin_t, cos_t = np.sin(TH_S), np.cos(TH_S)
-    vx2_s = (sin_t * np.cos(PH_S)) ** 2
-    vy2_s = (sin_t * np.sin(PH_S)) ** 2
-    vz2_s = cos_t ** 2
 
     if b_field <= 1e-12:
         if gamma_N <= 1e-14:
             return 0.0, 0.0, 0.0, 0.0, 0.0
+        b0_key = (model, float(gamma_N), float(d0_imp_band), float(c_cot), float(eps))
+        cached_b0 = _SIV_B0_CACHE.get(b0_key)
+        if cached_b0 is not None:
+            return cached_b0
         f2_h = gap_f2(model, TH_H, PH_H, W_H, eps)
-        st_h, ct_h = np.sin(TH_H), np.cos(TH_H)
-        vx2_h = (st_h * np.cos(PH_H)) ** 2
-        vy2_h = (st_h * np.sin(PH_H)) ** 2
-        vz2_h = ct_h ** 2
         gam_sol = solve_tilde_w(0.0, d0, f2_h, W_H, gamma_N, c_cot)
         if gam_sol <= 1e-14:
-            return 0.0, 0.0, 0.0, 0.0, 0.0
-        n_sol = np.sum(W_H * gam_sol / np.sqrt(gam_sol**2 + d0**2 * f2_h))
-        denom = (gam_sol**2 + d0**2 * f2_h) ** 1.5
-        kxx = gamma_N * np.sum(W_H * (3.0 * vx2_h) * gam_sol**2 / denom)
-        kyy = gamma_N * np.sum(W_H * (3.0 * vy2_h) * gam_sol**2 / denom)
-        kzz = gamma_N * np.sum(W_H * (3.0 * vz2_h) * gam_sol**2 / denom)
-        return n_sol, gam_sol, kxx, kyy, kzz
+            res = (0.0, 0.0, 0.0, 0.0, 0.0)
+            _SIV_B0_CACHE[b0_key] = res
+            return res
+        d2_f2_h = d0 * d0 * f2_h
+        g2_d2 = gam_sol * gam_sol + d2_f2_h
+        n_sol = np.sum(W_H * gam_sol / np.sqrt(g2_d2))
+        denom = g2_d2 ** 1.5
+        k_fac = W_H * (3.0 * gam_sol * gam_sol) / denom
+        kxx = gamma_N * np.sum(k_fac * VX2_H)
+        kyy = gamma_N * np.sum(k_fac * VY2_H)
+        kzz = gamma_N * np.sum(k_fac * VZ2_H)
+        res = (n_sol, gam_sol, kxx, kyy, kzz)
+        _SIV_B0_CACHE[b0_key] = res
+        return res
 
+    f2_s = gap_f2(model, TH_S, PH_S, W_S, eps)
     x_xi = np.sqrt(0.5 * b_field)
     E_D0 = c_dop * np.sqrt(b_field) * d0_imp_band
     delta_r2 = (d0**2) * (X_R**2 / (X_R**2 + x_xi**2))
     vs_r = E_D0 * ((1.0 - X_R**2) * X_R / (X_R**2 + x_xi**2))
 
     is_axisym = (eps == 1.0) or (model in ('BW_full', 'A_iso', 'B_polar'))
-    alphas = np.array([0.0]) if is_axisym else (np.arange(8) + 0.5) * (np.pi / 8.0)
+    if is_axisym:
+        # Exact 4-fold azimuthal symmetry on PH_S (24 -> 6)
+        f2_sub = f2_s[:, _PH_S_Q1]
+        W_sub = 4.0 * W_S[:, _PH_S_Q1]
+        st_sub = SIN_TH_S[:, _PH_S_Q1]
+        ph_sub = PH_S[:, _PH_S_Q1]
+        vx2_sub, vy2_sub, vz2_sub = VX2_S[:, _PH_S_Q1], VY2_S[:, _PH_S_Q1], VZ2_S[:, _PH_S_Q1]
+        alphas = np.array([0.0])
+    else:
+        # Exact pi-periodicity on PH_S (24 -> 12) + reflection symmetry al <-> pi-al (8 -> 4)
+        f2_sub = f2_s[:, _PH_S_H1]
+        W_sub = 2.0 * W_S[:, _PH_S_H1]
+        st_sub = SIN_TH_S[:, _PH_S_H1]
+        ph_sub = PH_S[:, _PH_S_H1]
+        vx2_sub, vy2_sub, vz2_sub = VX2_S[:, _PH_S_H1], VY2_S[:, _PH_S_H1], VZ2_S[:, _PH_S_H1]
+        alphas = (np.arange(4) + 0.5) * (np.pi / 8.0)
 
-    def eval_n_res(gam):
-        n_acc = 0.0
-        for al in alphas:
-            ed_ang = sin_t * np.sin(PH_S - al)
-            z = gam + 1j * (vs_r[:, None, None] * ed_ang[None, :, :])
-            d2 = delta_r2[:, None, None] * f2_s[None, :, :]
-            g_val = np.real(z / np.sqrt(z * z + d2))
-            n_acc += np.sum(W_R[:, None, None] * W_S[None, :, :] * g_val)
-        return n_acc / len(alphas)
+    d2_base = (delta_r2[:, None, None] * f2_sub[None, :, :]).ravel()
+    W_base = (W_R[:, None, None] * W_sub[None, :, :]).ravel()
+    ed_list = [(vs_r[:, None, None] * (st_sub * np.sin(ph_sub - al))[None, :, :]).ravel() for al in alphas]
+
+    eval_n_res, precomp, (bufA, bufR, buf1, buf2) = _make_real_nres_eval(W_base, d2_base, ed_list)
 
     if gamma_N <= 1e-14:
         gam_sol = 2e-4 * d0_imp_band
         n_sol = eval_n_res(gam_sol)
         return n_sol, 0.0, 0.0, 0.0, 0.0
 
-    def resid(g):
-        nr = eval_n_res(g)
-        return g - gamma_N * (1.0 + c_cot**2) * nr / (c_cot**2 + nr * nr + 1e-30)
-
-    lo = 1e-7 * d0_imp_band
-    hi = max(gamma_N * (1.0 + c_cot**2) / max(c_cot**2, 1e-2), 3.0 * d0_imp_band + 2.0 * gamma_N)
-    if c_cot == 0.0:
-        hi = max(5.0 * d0_imp_band, 5.0 * gamma_N)
-    while resid(hi) < 0.0:
-        hi *= 2.0
-    gam_sol = lo if resid(lo) >= 0.0 else optimize.brentq(resid, lo, hi, xtol=1e-9, rtol=1e-7)
-    n_sol = eval_n_res(gam_sol)
+    gam_key = (model, float(b_field), float(gamma_N), float(d0_imp_band), float(c_cot), float(eps))
+    cached_gam = _SIV_GAM_CACHE.get(gam_key)
+    if cached_gam is not None:
+        gam_sol, n_sol = cached_gam
+    else:
+        lo = 1e-7 * d0_imp_band
+        hi = max(gamma_N * (1.0 + c_cot**2) / max(c_cot**2, 1e-2), 3.0 * d0_imp_band + 2.0 * gamma_N)
+        if c_cot == 0.0:
+            hi = max(5.0 * d0_imp_band, 5.0 * gamma_N)
+        gam_sol, n_sol = _brentq_siv(eval_n_res, lo, hi, gamma_N, c_cot, xtol=1e-9, rtol=1e-7)
+        _SIV_GAM_CACHE[gam_key] = (gam_sol, n_sol)
 
     gam_tr = gam_sol + alpha_v * (E_D0 / np.pi)
+    g2 = gam_tr * gam_tr
+    four_g2 = 4.0 * g2
     kxx_acc = kyy_acc = kzz_acc = 0.0
-    for al in alphas:
-        ed_ang = sin_t * np.sin(PH_S - al)
-        z = gam_tr + 1j * (vs_r[:, None, None] * ed_ang[None, :, :])
-        d2 = delta_r2[:, None, None] * f2_s[None, :, :]
-        w = np.sqrt(z * z + d2)
-        wr = np.real(w)
-        w2 = np.abs(w) ** 2
-        K_ker = np.where(wr > 1e-30, (np.abs(z) ** 2 - d2 + w2) / (2.0 * wr * w2), 0.0)
-        kxx_acc += gamma_N * np.sum(W_R[:, None, None] * W_S[None, :, :] * (3.0 * vx2_s[None, :, :]) * K_ker)
-        kyy_acc += gamma_N * np.sum(W_R[:, None, None] * W_S[None, :, :] * (3.0 * vy2_s[None, :, :]) * K_ker)
-        kzz_acc += gamma_N * np.sum(W_R[:, None, None] * W_S[None, :, :] * (3.0 * vz2_s[None, :, :]) * K_ker)
-
-    kxx = kxx_acc / len(alphas)
-    kyy = kyy_acc / len(alphas)
-    kzz = kzz_acc / len(alphas)
     if is_axisym:
-        kab = 0.5 * (kxx + kyy)
-        kxx = kyy = kab
+        W_vab = W_base * (1.5 * np.broadcast_to((vx2_sub + vy2_sub)[None, :, :], (len(X_R),) + vx2_sub.shape).ravel())
+        W_vz = W_base * (3.0 * np.broadcast_to(vz2_sub[None, :, :], (len(X_R),) + vz2_sub.shape).ravel())
+    else:
+        W_vx = W_base * (3.0 * np.broadcast_to(vx2_sub[None, :, :], (len(X_R),) + vx2_sub.shape).ravel())
+        W_vy = W_base * (3.0 * np.broadcast_to(vy2_sub[None, :, :], (len(X_R),) + vy2_sub.shape).ravel())
+        W_vz = W_base * (3.0 * np.broadcast_to(vz2_sub[None, :, :], (len(X_R),) + vz2_sub.shape).ravel())
+
+    for c_arr, e2, abs_e in precomp:
+        np.add(c_arr, g2, out=bufA)
+        np.multiply(bufA, bufA, out=bufR)
+        np.multiply(e2, four_g2, out=buf1)
+        bufR += buf1
+        np.sqrt(bufR, out=bufR)          # R = w2
+        np.abs(bufA, out=buf1)
+        buf1 += bufR
+        buf1 *= 0.5
+        np.sqrt(buf1, out=buf2)          # q
+        # wr = u = q (A>=0) or gam_tr*|e|/q (A<0)
+        neg = bufA < 0.0
+        if np.any(neg):
+            buf2[neg] = (gam_tr * abs_e[neg]) / buf2[neg]
+        # K_ker = (g2 + e2 - d2 + R) / (2 * wr * R) = (2*g2 + R - A) / (2 * wr * R)
+        # Compute numerator in buf1 = g2 - c_arr + bufR (exact match to z2 - d2 + w2)
+        np.subtract(bufR, c_arr, out=buf1)
+        buf1 += g2
+        np.multiply(buf2, bufR, out=bufR)
+        bufR *= 2.0
+        valid = buf2 > 1e-30
+        if np.all(valid):
+            buf1 /= bufR
+        else:
+            buf1 = np.where(valid, buf1 / np.where(valid, bufR, 1.0), 0.0)
+        if is_axisym:
+            kxx_acc += gamma_N * float(np.dot(W_vab, buf1))
+            kzz_acc += gamma_N * float(np.dot(W_vz, buf1))
+        else:
+            kxx_acc += gamma_N * float(np.dot(W_vx, buf1))
+            kyy_acc += gamma_N * float(np.dot(W_vy, buf1))
+            kzz_acc += gamma_N * float(np.dot(W_vz, buf1))
+
+    if is_axisym:
+        kxx = kyy = kxx_acc
+        kzz = kzz_acc
+    else:
+        inv_na = 1.0 / len(alphas)
+        kxx = kxx_acc * inv_na
+        kyy = kyy_acc * inv_na
+        kzz = kzz_acc * inv_na
     return n_sol, gam_sol, kxx, kyy, kzz
 
 def bpt_transport_eval(model, b_field, gamma_N, d0_imp_band, c_cot=0.0, eps=1.0):
@@ -386,6 +690,91 @@ def eval_pm_d2h_2band(base_model, rrr, c_cot=0.0, eps=1.0, perm=(0, 1, 2), w2=0.
     w1 = 1.0 - w2
     return w1 * n1 + w2 * n2, w1 * ka1 + w2 * ka2, w1 * kb1 + w2 * kb2, w1 * kc1 + w2 * kc2
 
+def gap_f2_Au(ca, cb, cc, TH, PH, W):
+    """
+    Normalized |d_{A_u}|^2 = (c_a k_a)^2 + (c_b k_b)^2 + (c_c k_c)^2 on canonical
+    polar grid aligned with the b-axis: (x, y, z) = (k_c, k_a, k_b).
+    At c_b = 0 this reduces identically to |d_{B2u_pt}|^2 = c_c^2 k_c^2 + c_a^2 k_a^2.
+    """
+    if TH is TH_H:
+        raw = (cc * cc) * VX2_H + (ca * ca) * VY2_H + (cb * cb) * VZ2_H
+    elif TH is TH_S:
+        raw = (cc * cc) * VX2_S + (ca * ca) * VY2_S + (cb * cb) * VZ2_S
+    else:
+        st, ct = np.sin(TH), np.cos(TH)
+        cp, sp = np.cos(PH), np.sin(PH)
+        raw = (cc * st * cp) ** 2 + (ca * st * sp) ** 2 + (cb * ct) ** 2
+    return raw / np.sum(W * raw)
+
+def inv_phi_avg_Au_ax(eta):
+    """Exact closed-form <|varphi|^-1> for axisymmetric A_u(1, eta, 1)."""
+    if eta >= 1.0 - 1e-12:
+        return 1.0
+    if eta <= 1e-12:
+        return float(np.pi / np.sqrt(6.0))
+    s = np.sqrt(1.0 - eta * eta)
+    return float(np.sqrt((2.0 + eta * eta) / 3.0) * np.arcsin(s) / s)
+
+_AU_GAP_CACHE = {}
+def solve_gap_Au(ca, cb, cc, gr, c_cot=0.0):
+    key = (round(ca, 6), round(cb, 6), round(cc, 6), round(gr, 6), round(c_cot, 4))
+    if key in _AU_GAP_CACHE:
+        return _AU_GAP_CACHE[key]
+    if gr >= 1.0:
+        _AU_GAP_CACHE[key] = 0.0
+        return 0.0
+    f2 = gap_f2_Au(ca, cb, cc, TH_H, PH_H, W_H)
+    mask = f2 > 1e-30
+    avg_f2_lnf2 = np.sum(W_H[mask] * f2[mask] * np.log(f2[mask]))
+    d00 = np.pi * np.exp(-0.5 * avg_f2_lnf2 - EULER_GAMMA)
+    if gr <= 1e-10:
+        _AU_GAP_CACHE[key] = d00
+        return d00
+    f2_c, W_c = _collapse_phi_if_axisym(f2, W_H)
+    Wf2_c = W_c * f2_c
+    gN = gr * GAMMA_NC_OVER_TC0
+    scale = max(d00, 1.0)
+    om = scale * _GL32_T / (1.0 - _GL32_T)
+    wj = _GL32_WT * scale / (1.0 - _GL32_T) ** 2
+    ref_vals = (1.0 / np.sqrt(om[:, None] * om[:, None] + (d00 * d00) * f2_c[None, :])) @ Wf2_c
+    tw_cache = [None]
+
+    def gap_eq(d):
+        d2_f2 = (d * d) * f2_c
+        tw = _solve_tilde_w_vec(om, d, f2_c, W_c, gN, c_cot, tw_cache[0])
+        tw_cache[0] = tw
+        vals = (1.0 / np.sqrt(tw[:, None] * tw[:, None] + d2_f2[None, :])) @ Wf2_c
+        return float(np.dot(wj, vals - ref_vals))
+
+    sol = 0.0 if gap_eq(1e-7) <= 0.0 else optimize.brentq(gap_eq, 1e-7, d00 * 1.001, xtol=1e-6, rtol=1e-5)
+    _AU_GAP_CACHE[key] = sol
+    return sol
+
+def eval_Au_1band(ca, cb, cc, gr, c_cot=0.0):
+    d0 = solve_gap_Au(ca, cb, cc, gr, c_cot)
+    if d0 <= 1e-8:
+        return 1.0, 1.0, 1.0, 1.0
+    f2 = gap_f2_Au(ca, cb, cc, TH_H, PH_H, W_H)
+    gN = gr * GAMMA_NC_OVER_TC0
+    gam = solve_tilde_w(0.0, d0, f2, W_H, gN, c_cot)
+    if gam <= 1e-14:
+        return 0.0, 0.0, 0.0, 0.0
+    st, ct = np.sin(TH_H), np.cos(TH_H)
+    vc2, va2, vb2 = (st * np.cos(PH_H)) ** 2, (st * np.sin(PH_H)) ** 2, ct ** 2
+    nr = np.sum(W_H * gam / np.sqrt(gam**2 + d0**2 * f2))
+    den = (gam**2 + d0**2 * f2) ** 1.5
+    ka = gN * np.sum(W_H * (3.0 * va2) * gam**2 / den)
+    kb = gN * np.sum(W_H * (3.0 * vb2) * gam**2 / den)
+    kc = gN * np.sum(W_H * (3.0 * vc2) * gam**2 / den)
+    return nr, ka, kb, kc
+
+def eval_Au_2band(ca, cb, cc, rrr, c_cot=0.0, w2=0.40, alpha_gap=0.20):
+    gr = (300.0 / rrr) / RHO_0C_AG
+    n1, ka1, kb1, kc1 = eval_Au_1band(ca, cb, cc, gr, c_cot)
+    n2, ka2, kb2, kc2 = eval_Au_1band(ca, cb, cc, gr / alpha_gap, c_cot)
+    w1 = 1.0 - w2
+    return w1 * n1 + w2 * n2, w1 * ka1 + w2 * ka2, w1 * kb1 + w2 * kb2, w1 * kc1 + w2 * kc2
+
 def compute_dos_spectrum(model, b_field, gr, c_cot=0.0, eps=1.0, E_grid=None):
     d00, _, c_dop = clean_bcs_params(model, eps)
     d1 = solve_gap_T0_single(model, gr, c_cot, eps)
@@ -393,45 +782,157 @@ def compute_dos_spectrum(model, b_field, gr, c_cot=0.0, eps=1.0, E_grid=None):
     d0 = d1 * np.sqrt(max(1.0 - b_imp, 0.0))
     gamma_N = gr * GAMMA_NC_OVER_TC0
     f2_s = gap_f2(model, TH_S, PH_S, W_S, eps)
-    sin_t = np.sin(TH_S)
 
     if b_imp > 1e-12:
         x_xi = np.sqrt(0.5 * b_imp)
         E_D0 = c_dop * np.sqrt(b_imp) * d1
         delta_r2 = (d0**2) * (X_R**2 / (X_R**2 + x_xi**2))
         vs_r = E_D0 * ((1.0 - X_R**2) * X_R / (X_R**2 + x_xi**2))
-        ed_grid = vs_r[:, None, None] * (sin_t * np.sin(PH_S))[None, :, :]
-        d2_grid = delta_r2[:, None, None] * f2_s[None, :, :]
-        W_tot = W_R[:, None, None] * W_S[None, :, :]
+        # Exact mirror symmetry PH_S -> pi - PH_S leaves sin(PH_S) and f2_s invariant (24 -> 12)
+        f2_sub = f2_s[:, _PH_S_SIN_FOLD]
+        W_sub = 2.0 * W_S[:, _PH_S_SIN_FOLD]
+        st_sp_sub = KY_S[:, _PH_S_SIN_FOLD]
+        ed_grid = (vs_r[:, None, None] * st_sp_sub[None, :, :]).ravel()
+        d2_grid = (delta_r2[:, None, None] * f2_sub[None, :, :]).ravel()
+        W_tot = (W_R[:, None, None] * W_sub[None, :, :]).ravel()
     else:
-        ed_grid = np.zeros_like(f2_s)[None, :, :]
-        d2_grid = (d0**2 * f2_s)[None, :, :]
-        W_tot = W_S[None, :, :]
+        f2_c, W_c = _collapse_phi_if_axisym(f2_s, W_S)
+        ed_grid = np.zeros_like(f2_c)
+        d2_grid = (d0**2) * f2_c
+        W_tot = W_c
 
-    def avg_gR(te):
-        wt = -1j * (te - ed_grid)
-        return np.sum(W_tot * wt / np.sqrt(wt * wt + d2_grid))
+    N = d2_grid.size
+    bufY = np.empty(N)
+    bufY2 = np.empty(N)
+    bufA = np.empty(N)
+    bufR = np.empty(N)
+    buf1 = np.empty(N)
+    buf2 = np.empty(N)
+    bufU = np.empty(N)
+    bufV = np.empty(N)
+
+    def avg_gR(te, bufY=bufY, bufY2=bufY2, bufA=bufA, bufR=bufR, buf1=buf1, buf2=buf2, bufU=bufU, bufV=bufV):
+        g = te.imag
+        g2 = g * g
+        np.subtract(ed_grid, te.real, out=bufY)
+        np.multiply(bufY, bufY, out=bufY2)
+        np.subtract(d2_grid, bufY2, out=bufA)
+        bufA += g2
+        np.multiply(bufA, bufA, out=bufR)
+        np.multiply(bufY2, 4.0 * g2, out=buf1)
+        bufR += buf1
+        np.sqrt(bufR, out=bufR)
+        np.abs(bufA, out=buf1)
+        buf1 += bufR
+        buf1 *= 0.5
+        np.sqrt(buf1, out=buf2)
+        np.copyto(bufU, buf2)
+        np.multiply(bufY, g, out=bufV)
+        bufV /= buf2
+        neg = bufA < 0.0
+        if np.any(neg):
+            qn = buf2[neg]
+            yn = bufY[neg]
+            bufV[neg] = np.copysign(qn, yn)
+            bufU[neg] = (g * np.abs(yn)) / qn
+        np.divide(W_tot, bufR, out=buf1)
+        np.multiply(buf1, bufY, out=buf2)
+        re_val = g * float(np.dot(buf1, bufU)) + float(np.dot(buf2, bufV))
+        im_val = float(np.dot(buf2, bufU)) - g * float(np.dot(buf1, bufV))
+        return complex(re_val, im_val)
+
+    c2 = c_cot * c_cot
+    pref = gamma_N * (1.0 + c2)
+    tol = 1e-9 * max(d0, 0.1)
+    max_step = 2.0 * max(d0, gamma_N, 1.0)
+    im_floor = 1e-12 * max(d0, 0.1)
 
     dos = []
     te_prev = 1j * max(0.1 * d0, gamma_N, 1e-3)
-    for E_rel in E_grid:
-        E = E_rel * d0
-        te = E + 1j * max(np.imag(te_prev), 1e-4 * d0)
-        for _ in range(120):
-            g = avg_gR(te)
-            te_new = E + 1j * gamma_N * (1.0 + c_cot**2) * g / (c_cot**2 + g * g)
-            te = 0.5 * te + 0.5 * te_new
-            if abs(te_new - te) < 1e-6 * max(d0, 0.1):
-                break
-        te_prev = te
-        dos.append(np.real(avg_gR(te)))
+    te_prev2 = None
+    for idx, E_rel in enumerate(E_grid):
+        E = float(E_rel) * d0
+        if idx >= 2 and te_prev2 is not None:
+            te0 = 2.0 * te_prev - te_prev2
+            if te0.imag < 1e-4 * d0:
+                te0 = complex(E, max(te_prev.imag, 1e-4 * d0))
+        else:
+            te0 = complex(E, max(te_prev.imag, 1e-4 * d0))
+
+        g0 = avg_gR(te0)
+        fp0 = E + 1j * pref * g0 / (c2 + g0 * g0)
+        f0 = te0 - fp0
+        if abs(f0) < tol:
+            te_sol, g_sol = fp0, g0
+        else:
+            te1 = fp0 if fp0.imag > im_floor else 0.5 * te0 + 0.5 * fp0
+            g1 = avg_gR(te1)
+            fp1 = E + 1j * pref * g1 / (c2 + g1 * g1)
+            f1 = te1 - fp1
+            te_sol, g_sol = te1, g1
+            if abs(f1) >= tol:
+                t_a, f_a = te0, f0
+                t_b, f_b, fp_b = te1, f1, fp1
+                for _ in range(120):
+                    df = f_b - f_a
+                    if abs(df) > 1e-18:
+                        t_c = t_b - f_b * (t_b - t_a) / df
+                    else:
+                        t_c = 0.5 * t_b + 0.5 * fp_b
+                    if (
+                        not np.isfinite(t_c.real)
+                        or not np.isfinite(t_c.imag)
+                        or t_c.imag <= im_floor
+                        or abs(t_c - t_b) > max_step
+                    ):
+                        t_c = 0.5 * t_b + 0.5 * fp_b
+                        if t_c.imag <= im_floor:
+                            t_c = complex(t_c.real, max(0.5 * t_b.imag, im_floor))
+                    g_c = avg_gR(t_c)
+                    fp_c = E + 1j * pref * g_c / (c2 + g_c * g_c)
+                    f_c = t_c - fp_c
+                    te_sol, g_sol = t_c, g_c
+                    if abs(f_c) < tol:
+                        break
+                    t_a, f_a = t_b, f_b
+                    t_b, f_b, fp_b = t_c, f_c, fp_c
+        te_prev2 = te_prev
+        te_prev = te_sol
+        dos.append(g_sol.real)
     return np.array(dos), d0
 
+def _make_cplx_nres_eval(W_base, d2_base, ed_list):
+    """Bit-exact in-place complex128 evaluator for <Re(z / sqrt(z^2 + d^2))> with z = g + i*ed."""
+    N = d2_base.size
+    zbuf = np.empty(N, dtype=np.complex128)
+    wbuf = np.empty(N, dtype=np.complex128)
+    inv_n = 1.0 / len(ed_list)
+
+    def eval_n_res(g, zbuf=zbuf, wbuf=wbuf):
+        n_acc = 0.0
+        for ed in ed_list:
+            zbuf.real = g
+            zbuf.imag = ed
+            np.multiply(zbuf, zbuf, out=wbuf)
+            wbuf.real += d2_base
+            np.sqrt(wbuf, out=wbuf)
+            np.divide(zbuf, wbuf, out=wbuf)
+            n_acc += float(np.dot(W_base, wbuf.real))
+        return n_acc * inv_n
+
+    return eval_n_res
+
+_ROT_DOS_CACHE = {}
 def dos_rotated_field(model, b_field, gr, theta_H, phi_H=0.0, c_cot=0.0, eps=1.0):
     """3D Abrikosov-cell + SCTMA zero-T residual DOS n_res(theta_H, phi_H) for arbitrary field angle."""
+    key = (model, round(float(b_field), 8), round(float(gr), 8), round(float(theta_H), 8),
+           round(float(phi_H), 8), round(float(c_cot), 6), round(float(eps), 6))
+    if key in _ROT_DOS_CACHE:
+        return _ROT_DOS_CACHE[key]
     d00, _, _ = clean_bcs_params(model, eps)
     d1 = solve_gap_T0_single(model, gr, c_cot, eps)
     if d1 <= 1e-8 or b_field >= 1.0:
+        _ROT_DOS_CACHE[key] = 1.0
         return 1.0
     b_imp = min(0.999, b_field * (d00 / max(d1, 1e-9)) ** 2)
     d0 = d1 * np.sqrt(max(1.0 - b_imp, 0.0))
@@ -445,48 +946,87 @@ def dos_rotated_field(model, b_field, gr, theta_H, phi_H=0.0, c_cot=0.0, eps=1.0
 
     # Clean orbital c_dop(h_hat) generalizing Kusunose-Kimoto Eq. (209)
     f2_h = gap_f2(model, TH_H, PH_H, W_H, eps)
-    sth, cth = np.sin(TH_H), np.cos(TH_H)
-    kxh, kyh, kzh = sth * np.cos(PH_H), sth * np.sin(PH_H), cth
-    kp2_h = np.maximum(1.0 - (kxh * h_hat[0] + kyh * h_hat[1] + kzh * h_hat[2]) ** 2, 1e-30)
+    kp2_h = np.maximum(1.0 - (KX_H * h_hat[0] + KY_H * h_hat[1] + KZ_H * h_hat[2]) ** 2, 1e-30)
     mask = f2_h > 1e-30
     avg_f2_lnf2 = np.sum(W_H[mask] * f2_h[mask] * np.log(f2_h[mask]))
     avg_f2_lnkp2 = np.sum(W_H * f2_h * np.log(kp2_h))
     c_dop_h = (1.0 / np.sqrt(2.0)) * np.exp(0.5 * avg_f2_lnf2 - 0.5 * avg_f2_lnkp2 + 0.5 * EULER_GAMMA)
 
-    st, ct = np.sin(TH_S), np.cos(TH_S)
-    kx, ky, kz = st * np.cos(PH_S), st * np.sin(PH_S), ct
-    ke1 = kx * e1[0] + ky * e1[1] + kz * e1[2]
-    ke2 = kx * e2[0] + ky * e2[1] + kz * e2[2]
+    ke1 = KX_S * e1[0] + KY_S * e1[1] + KZ_S * e1[2]
+    ke2 = KX_S * e2[0] + KY_S * e2[1] + KZ_S * e2[2]
 
     f2_s = gap_f2(model, TH_S, PH_S, W_S, eps)
     x_xi = np.sqrt(0.5 * b_imp)
     E_D0 = c_dop_h * np.sqrt(b_imp) * d1
     delta_r2 = (d0**2) * (X_R**2 / (X_R**2 + x_xi**2))
     vs_r = E_D0 * ((1.0 - X_R**2) * X_R / (X_R**2 + x_xi**2))
-    alphas = (np.arange(8) + 0.5) * (np.pi / 8.0)
 
-    def eval_n_res(gam):
-        n_acc = 0.0
-        for al in alphas:
-            ed_ang = ke1 * np.cos(al) + ke2 * np.sin(al)
-            z = gam + 1j * (vs_r[:, None, None] * ed_ang[None, :, :])
-            d2 = delta_r2[:, None, None] * f2_s[None, :, :]
-            n_acc += np.sum(W_R[:, None, None] * W_S[None, :, :] * np.real(z / np.sqrt(z * z + d2)))
-        return n_acc / len(alphas)
+    is_axisym_f2 = (eps == 1.0) or (model in ('BW_full', 'A_iso', 'B_polar'))
+    th_zero = abs(theta_H) < 1e-14
+    th_halfpi = abs(theta_H - 0.5 * np.pi) < 1e-14
+    ph_zero = abs(phi_H) < 1e-14
+    ph_halfpi = abs(phi_H - 0.5 * np.pi) < 1e-14
+
+    if th_zero and ph_zero and is_axisym_f2:
+        # All 8 alphas share identical cos^2(PH_S - al) multiset + pi-periodicity (16x exact)
+        alphas = np.array([0.5 * np.pi / 8.0])
+        ph_idx, w_mult = _PH_S_H1, 2.0
+    elif th_zero:
+        alphas = (np.arange(4) + 0.5) * (np.pi / 8.0) if ph_zero else (np.arange(8) + 0.5) * (np.pi / 8.0)
+        ph_idx, w_mult = _PH_S_H1, 2.0
+    elif th_halfpi:
+        # Preserve exact 8-alpha / 24-phi summation order at theta_H = pi/2 (bit-exact ULP sign of zero)
+        alphas = (np.arange(8) + 0.5) * (np.pi / 8.0)
+        ph_idx, w_mult = slice(None), 1.0
+    elif ph_zero or ph_halfpi:
+        # Exact mirror / inversion symmetry al <-> pi-al (2x exact)
+        alphas = (np.arange(4) + 0.5) * (np.pi / 8.0)
+        ph_idx, w_mult = slice(None), 1.0
+    else:
+        alphas = (np.arange(8) + 0.5) * (np.pi / 8.0)
+        ph_idx, w_mult = slice(None), 1.0
+
+    f2_sub = f2_s[:, ph_idx]
+    W_sub = w_mult * W_S[:, ph_idx]
+    ke1_sub = ke1[:, ph_idx]
+    ke2_sub = ke2[:, ph_idx]
+
+    d2_base = (delta_r2[:, None, None] * f2_sub[None, :, :]).ravel()
+    W_base = (W_R[:, None, None] * W_sub[None, :, :]).ravel()
+    ed_list = [(vs_r[:, None, None] * (ke1_sub * np.cos(al) + ke2_sub * np.sin(al))[None, :, :]).ravel() for al in alphas]
+
+    eval_n_res = _make_cplx_nres_eval(W_base, d2_base, ed_list) if th_halfpi else _make_real_nres_eval(W_base, d2_base, ed_list)[0]
 
     if gN <= 1e-14:
-        return eval_n_res(2e-4 * d1)
-
-    def resid(g):
-        nr = eval_n_res(g)
-        return g - gN * (1.0 + c_cot**2) * nr / (c_cot**2 + nr * nr + 1e-30)
+        res = eval_n_res(2e-4 * d1)
+        _ROT_DOS_CACHE[key] = res
+        return res
 
     lo = 1e-7 * d1
     hi = max(gN * (1.0 + c_cot**2) / max(c_cot**2, 1e-2), 5.0 * max(d1, gN))
-    while resid(hi) < 0.0:
-        hi *= 2.0
-    gam_sol = lo if resid(lo) >= 0.0 else optimize.brentq(resid, lo, hi, xtol=1e-8, rtol=1e-6)
-    return eval_n_res(gam_sol)
+    if th_halfpi:
+        # Exact Brent path with endpoint/final memoization (preserves bit-exact ULP symmetry at theta_H=pi/2)
+        c2 = c_cot * c_cot
+        pref = gN * (1.0 + c2)
+        nr_memo = {}
+
+        def resid(g):
+            nr = nr_memo.get(g)
+            if nr is None:
+                nr = eval_n_res(g)
+                nr_memo[g] = nr
+            return g - pref * nr / (c2 + nr * nr + 1e-30)
+
+        while resid(hi) < 0.0:
+            hi *= 2.0
+        gam_sol = lo if resid(lo) >= 0.0 else optimize.brentq(resid, lo, hi, xtol=1e-8, rtol=1e-6)
+        res = nr_memo.get(gam_sol)
+        if res is None:
+            res = eval_n_res(gam_sol)
+    else:
+        _, res = _brentq_siv(eval_n_res, lo, hi, gN, c_cot, xtol=1e-8, rtol=1e-6)
+    _ROT_DOS_CACHE[key] = res
+    return res
 
 # ===========================================================================
 # SECTION 0: Dipolar Internal Fields & Analytical SCTMA / BPT / BCS Benchmarks
@@ -955,6 +1495,71 @@ n_ah_m, ka_ah_m, _, _ = eval_pm_d2h('A_hybrid_ns', gr_man, 0.0, 1.0, (0, 1, 2))
 n_b3_m, ka_b3_m, kb_b3_m, kc_b3_m = eval_pm_d2h('A_iso', gr_man, 0.0, 1.0, (2, 1, 0))
 print(f"\n    Manago PM crystal (rho0=13, gr=0.289, c=0, 1-band): BW N0={n_bw_m:.3f} (k={ka_bw_m:.4f}), B3u_pt N0={n_b3_m:.3f} (ka={ka_b3_m:.4f}, kb=kc={kb_b3_m:.4f}), A_hyb N0={n_ah_m:.3f} (kab={ka_ah_m:.4f})")
 
+print("\n  [4F] Anisotropic A_u d=(c_a k_a, c_b k_b, c_c k_c) vs B2u_pt/B1u_pt/B3u_pt/B_polar (Revision Round 2)")
+_, ka_b2_ref, kb_b2_ref, kc_b2_ref = pm2_150["B2u_pt (b nodes)"]
+print(f"    Reference B2u_pt (2-band, c=0, RRR=150): (ka,kb,kc)=({ka_b2_ref:.4f}, {kb_b2_ref:.4f}, {kc_b2_ref:.4f}), kb/ka={kb_b2_ref/ka_b2_ref:.3f}")
+
+print("    (i) Axisymmetric A_u(1, eta, 1) scan at RRR=150, c=0 (2-band):")
+for eta in [1.0, 0.7, 0.5, 0.35, 0.25, 0.20, 0.15, 0.10, 0.05, 0.02, 0.0]:
+    n0_a, ka_a, kb_a, kc_a = eval_Au_2band(1.0, eta, 1.0, 150, 0.0)
+    inv_ana = inv_phi_avg_Au_ax(eta)
+    if eta > 0.0:
+        f2_chk = gap_f2_Au(1.0, eta, 1.0, TH_H, PH_H, W_H)
+        inv_num = float(np.sum(W_H / np.sqrt(f2_chk)))
+        assert abs(inv_num - inv_ana) < 1e-4
+    print(f"      eta={eta:4.2f}: (ka,kb,kc)=({ka_a:.4f}, {kb_a:.4f}, {kc_a:.4f}) | kb/ka={kb_a/ka_a:5.3f} (rel={((kb_a/ka_a)/(kb_b2_ref/ka_b2_ref)):.3f}) | N0={n0_a:.3f} | <|phi|^-1>={inv_ana:.4f}")
+    if abs(eta - 0.10) < 1e-9:
+        # Reviewer Round-2 benchmark: (0.0065, 0.0264, 0.0065) vs B2u_pt (0.0066, 0.0290, 0.0066)
+        assert abs(ka_a - 0.0065) < 0.0001 and abs(kb_a - 0.0264) < 0.0001 and abs(kc_a - 0.0065) < 0.0001
+    if eta == 0.0:
+        # Exact mathematical identity |d_{A_u}(1,0,1)|^2 == |d_{B2u_pt}|^2
+        assert abs(ka_a - ka_b2_ref) < 1e-12 and abs(kb_a - kb_b2_ref) < 1e-12 and abs(kc_a - kc_b2_ref) < 1e-12
+
+print("    (ii) Anisotropy restriction thresholds eta_50 (>=2x sep in kb/ka) & eta_90 (within 10% of B2u_pt) vs RRR (2-band, c=0):")
+for rrr, e50_ref, e90_ref in [(150, 0.427, 0.112), (500, 0.218, 0.058), (1000, 0.153, 0.040), (2000, 0.108, 0.028)]:
+    _, ka_b, kb_b, _ = eval_pm_d2h_2band('A_iso', rrr, 0.0, 1.0, (1, 2, 0))
+    rb = kb_b / ka_b
+    def _rel_kbka(e):
+        _, ka_t, kb_t, _ = eval_Au_2band(1.0, e, 1.0, rrr, 0.0)
+        return (kb_t / ka_t) / rb
+    eta50 = optimize.brentq(lambda e: _rel_kbka(e) - 0.50, 1e-4, 0.99, xtol=1e-4)
+    eta90 = optimize.brentq(lambda e: _rel_kbka(e) - 0.90, 1e-4, 0.99, xtol=1e-4)
+    _, ka_01, kb_01, _ = eval_Au_2band(1.0, 0.10, 1.0, rrr, 0.0)
+    _, ka_05, kb_05, _ = eval_Au_2band(1.0, 0.05, 1.0, rrr, 0.0)
+    _, ka_02, kb_02, _ = eval_Au_2band(1.0, 0.02, 1.0, rrr, 0.0)
+    print(f"      RRR={rrr:4d} (B2u kb/ka={rb:6.3f}): eta_50={eta50:.3f}, eta_90={eta90:.3f} | kb/ka at eta=0.10:{kb_01/ka_01:6.3f}, 0.05:{kb_05/ka_05:6.3f}, 0.02:{kb_02/ka_02:6.3f}")
+    assert abs(eta50 - e50_ref) < 0.005 and abs(eta90 - e90_ref) < 0.005
+
+print("    (iii) Triaxial A_u(0.5, 0.1, 1.0) vs B2u_pt(eps=0.5) & two-small-component A_u(eta, eta, 1) vs B_polar (RRR=150, c=0 & 0.5):")
+_, ka_25r, kb_25r, kc_25r = pm2_150["B2u_pt (eps=0.5)"]
+_, ka_tr, kb_tr, kc_tr = eval_Au_2band(0.5, 0.1, 1.0, 150, 0.0)
+print(f"      Triaxial RRR=150, c=0: Au(0.5,0.1,1)=({ka_tr:.4f},{kb_tr:.4f},{kc_tr:.4f}) [kb/ka={kb_tr/ka_tr:.3f}] vs B2u_pt(.5)=({ka_25r:.4f},{kb_25r:.4f},{kc_25r:.4f}) [kb/ka={kb_25r/ka_25r:.3f}]")
+_, ka_bp150, _, kc_bp150 = pm2_150["B_polar (kz=0 LN)"]
+for eta in [0.10, 0.05, 0.01]:
+    # Permute b <-> c via ca=eta, cb=1.0, cc=eta so unique large component is c
+    _, k_a_e, k_c_e, k_b_e = eval_Au_2band(eta, 1.0, eta, 150, 0.0)
+    _, k_a_c5, k_c_c5, k_b_c5 = eval_Au_2band(eta, 1.0, eta, 150, 0.5)
+    print(f"      Two-small Au({eta:.2f},{eta:.2f},1): c=0 ({k_a_e:.4f},{k_b_e:.4f},{k_c_e:.4f}) vs B_pol ({ka_bp150:.4f},{ka_bp150:.4f},{kc_bp150:.4f}) | c=0.5 ({k_a_c5:.4f},{k_b_c5:.4f},{k_c_c5:.4f})")
+
+print("    (iv) Non-unitary c=0.25, 0.50 behavior & gaplessness threshold for A_u(1, eta, 1):")
+for c_cot in [0.25, 0.50]:
+    _, ka_a, kb_a, kc_a = eval_Au_2band(1.0, 0.1, 1.0, 150, c_cot)
+    _, ka_b, kb_b, kc_b = eval_pm_d2h_2band('A_iso', 150, c_cot, 1.0, (1, 2, 0))
+    print(f"      RRR=150, c={c_cot:.2f}: Au(1,0.1,1)=({ka_a:.5f},{kb_a:.5f},{kc_a:.5f}) vs B2u_pt=({ka_b:.5f},{kb_b:.5f},{kc_b:.5f})")
+    if c_cot == 0.50:
+        assert ka_a == 0.0 and kb_a == 0.0 and kc_a == 0.0 and kb_b == 0.0
+for eta in [1.0, 0.5, 0.2, 0.1, 0.0]:
+    inv_a = inv_phi_avg_Au_ax(eta)
+    ths = []
+    for c_cot in [0.25, 0.5, 1.0, 2.0, 100.0]:
+        cos2 = c_cot**2 / (1.0 + c_cot**2)
+        th = optimize.brentq(
+            lambda gr: gr * GAMMA_NC_OVER_TC0 - solve_gap_Au(1.0, eta, 1.0, gr, c_cot) * cos2 / inv_a,
+            1e-6, 0.9999, xtol=1e-6,
+        )
+        ths.append(f"c={c_cot:g}:{th:.4f}")
+    print(f"      Gamma_gapless/Gamma_Nc Au(1,{eta:.1f},1) (<|phi|^-1>={inv_a:.4f}): " + "  ".join(ths))
+
 # ===========================================================================
 # SECTION 5: Quantitative Obstructions on FMR Spin-Current Spectroscopy (2301.11027)
 # ===========================================================================
@@ -1133,6 +1738,87 @@ for label, fn in [
     vals = [fn(np.radians(ph)) for ph in [0, 45, 90]]
     delta = (vals[2] - vals[0]) / (0.5 * (vals[0] + vals[2]))
     print(f"      {label}: phi=0(a):{vals[0]:.4f}, 45:{vals[1]:.4f}, 90(b):{vals[2]:.4f} | (b-a)/avg = {delta:+.4f}")
+
+print("\n  [6E] URhGe Polar C(theta_H) Amplitude vs Parameter/Uncertainty Overlap Audit (Revision Round 2):")
+def _urhge_polar(m, c_cot=0.0, h_ani=1.0, b0=0.091, gr=gr_urhge, eps=1.0, phi_H=0.0, f_bg=0.0, H_ext=None):
+    vals = []
+    for th in [0.0, np.pi / 2.0]:
+        if H_ext is not None:
+            Bz, Bp = H_ext * np.cos(th) + 0.083, H_ext * np.sin(th)
+            Bmag, th_e = np.hypot(Bp, Bz), np.arctan2(Bp, Bz)
+            b_th = min(0.999, (Bmag / 0.91) * np.sqrt(np.cos(th_e)**2 + (np.sin(th_e) / h_ani)**2))
+            n = dos_rotated_field(m, b_th, gr, th_e, phi_H, c_cot, eps)
+        else:
+            b_th = b0 * np.sqrt(np.cos(th)**2 + (np.sin(th) / h_ani)**2)
+            n = dos_rotated_field(m, b_th, gr, th, phi_H, c_cot, eps)
+        vals.append((1.0 - f_bg) * n + f_bg)
+    return vals[0], vals[1], (vals[1] - vals[0]) / (0.5 * (vals[0] + vals[1]))
+
+print("    (i) Single-band URhGe (RRR=120, b0=0.091) across scattering phase shift c in [0, 5]:")
+dB_cb0 = dB_fh0 = 0.0
+for mode, h_ani in [("Const-b", 1.0), ("Fixed-H (Gamma_H=3.0)", 3.0)]:
+    print(f"      {mode}:")
+    for c_cot in [0.0, 0.5, 1.0, 1.5, 2.0, 5.0]:
+        vh = _urhge_polar('A_hybrid_ns', c_cot, h_ani)
+        vb = _urhge_polar('B_polar', c_cot, h_ani)
+        print(f"        c={c_cot:3.1f}: A_hyb(1)={100*vh[2]:+6.1f}% (0:{vh[0]:.3f},90:{vh[1]:.3f}) | B_pol={100*vb[2]:+6.1f}% (0:{vb[0]:.3f},90:{vb[1]:.3f}) | |B/A|={vb[2]/vh[2]:.2f}x")
+        if c_cot == 0.0 and h_ani == 1.0:
+            dB_cb0 = vb[2]
+            assert abs(100 * vh[2] - (-5.3)) < 0.2 and abs(100 * vb[2] - (-21.6)) < 0.2
+            assert abs(vb[2] / vh[2] - 4.05) < 0.1
+        if c_cot == 0.0 and h_ani == 3.0:
+            dB_fh0 = vb[2]
+            assert abs(100 * vh[2] - (-18.2)) < 0.2 and abs(100 * vb[2] - (-33.7)) < 0.2
+            assert abs(vb[2] / vh[2] - 1.85) < 0.05
+
+c_cross_cb = optimize.brentq(lambda c: _urhge_polar('A_hybrid_ns', c, 1.0)[2] - dB_cb0, 0.0, 5.0, xtol=1e-3)
+c_cross_fh = optimize.brentq(lambda c: _urhge_polar('A_hybrid_ns', c, 3.0)[2] - dB_fh0, 0.0, 5.0, xtol=1e-3)
+print(f"      Exact phase-shift overlap: A_hyb(1) matches unitary B_polar at c={c_cross_cb:.3f} (Const-b, -21.6%) and c={c_cross_fh:.3f} (Fixed-H, -33.7%)")
+assert abs(c_cross_cb - 0.678) < 0.015 and abs(c_cross_fh - 0.220) < 0.015
+
+print("    (ii) Vector B_tot = B_int + mu0 H_ext + Maxwell Ising background (RRR=120, c=0, Gamma_H=3.0):")
+for H_ext in [0.10, 0.20, 0.30]:
+    vh = _urhge_polar('A_hybrid_ns', 0.0, 3.0, H_ext=H_ext)
+    vb = _urhge_polar('B_polar', 0.0, 3.0, H_ext=H_ext)
+    dg_rel = 2.0 * (0.40 * NA_MUB_MJ / (9.5**2)) * H_ext / 160.0
+    dh_tot = (vh[1] - vh[0] * (1.0 - dg_rel)) / (0.5 * (vh[0] * (1.0 - dg_rel) + vh[1]))
+    db_tot = (vb[1] - vb[0] * (1.0 - dg_rel)) / (0.5 * (vb[0] * (1.0 - dg_rel) + vb[1]))
+    print(f"      H={H_ext:.2f}T (Ising +{100*dg_rel:.1f}%): SC-only A_hyb={100*vh[2]:+6.1f}%, B={100*vb[2]:+6.1f}% | w/Ising A_hyb={100*dh_tot:+6.1f}%, B={100*db_tot:+6.1f}% (|B/A|={db_tot/dh_tot:.2f}x)")
+
+print("    (iii) Two-band URhGe (explaining gamma0/gammaN ~ 0.50 dynamically, RRR=120, c=0):")
+for w2, ag in [(0.35, 0.25), (0.40, 0.30), (0.50, 0.35)]:
+    for mode, h_ani in [("Const-b", 1.0), ("Fixed-H", 3.0)]:
+        res2 = {}
+        for m in ['A_hybrid_ns', 'B_polar']:
+            b1_0, b2_0 = 0.091, min(0.999, 0.091 / (ag**2))
+            vs = []
+            for th in [0.0, np.pi / 2.0]:
+                an = np.sqrt(np.cos(th)**2 + (np.sin(th) / h_ani)**2)
+                n1 = dos_rotated_field(m, b1_0 * an, gr_urhge, th, 0.0, 0.0, 1.0)
+                n2 = dos_rotated_field(m, min(0.999, b2_0 * an), gr_urhge / ag, th, 0.0, 0.0, 1.0)
+                vs.append((1.0 - w2) * n1 + w2 * n2)
+            res2[m] = (vs[0], (vs[1] - vs[0]) / (0.5 * (vs[0] + vs[1])))
+        rat2 = res2['B_polar'][1] / res2['A_hybrid_ns'][1]
+        print(f"      w2={w2:.2f}, a_gap={ag:.2f} {mode:7s}: A_hyb={100*res2['A_hybrid_ns'][1]:+6.1f}% (n0={res2['A_hybrid_ns'][0]:.3f}) | B_pol={100*res2['B_polar'][1]:+6.1f}% (n0={res2['B_polar'][0]:.3f}) | |B/A|={rat2:.2f}x")
+        if mode == "Fixed-H":
+            assert rat2 < 1.10  # 2-band gap hierarchy collapses fixed-H separation to <= 1.07x
+        else:
+            assert rat2 > 4.4   # Const-b retains > 4.5x ratio even in 2-band URhGe
+
+print("    (iv) Constant ungapped background f_bg: constrained to gamma0/gammaN=0.50 vs unconstrained (RRR=120, b0=0.091):")
+for c_cot in [0.0, 1.5]:
+    for m, lbl in [('A_hybrid_ns', 'A_hyb(1)'), ('B_polar', 'B_polar ')]:
+        n0_raw = dos_rotated_field(m, 0.091, gr_urhge, 0.0, 0.0, c_cot, 1.0)
+        f_con = max(0.0, (0.50 - n0_raw) / (1.0 - n0_raw))
+        v_cb = _urhge_polar(m, c_cot, 1.0, f_bg=f_con)
+        v_fh = _urhge_polar(m, c_cot, 3.0, f_bg=f_con)
+        print(f"      Constrained n0=0.50 c={c_cot:.1f} {lbl} (f_bg={f_con:.3f}): Const-b={100*v_cb[2]:+6.1f}% | Fixed-H={100*v_fh[2]:+6.1f}%")
+for f_bg in [0.15, 0.25, 0.35]:
+    da_cb15 = _urhge_polar('A_hybrid_ns', 1.5, 1.0, f_bg=f_bg)[2]
+    db_cb00 = _urhge_polar('B_polar',     0.0, 1.0, f_bg=f_bg)[2]
+    da_fh15 = _urhge_polar('A_hybrid_ns', 1.5, 3.0, f_bg=f_bg)[2]
+    db_fh00 = _urhge_polar('B_polar',     0.0, 3.0, f_bg=f_bg)[2]
+    print(f"      Unconstrained f_bg={f_bg:.2f}: Const-b A_hyb(c=1.5)={100*da_cb15:+6.1f}% vs B_pol(c=0)={100*db_cb00:+6.1f}% | Fixed-H A_hyb(c=1.5)={100*da_fh15:+6.1f}% vs B_pol(c=0)={100*db_fh00:+6.1f}%")
 
 elapsed = time.perf_counter() - T_START
 print("\n" + "=" * 78)

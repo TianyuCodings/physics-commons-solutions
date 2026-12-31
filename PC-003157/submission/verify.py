@@ -1,14 +1,21 @@
 #!/usr/bin/env python3
 """
-Verification script for Physics Commons problem PC-003157 (PC-3157), Revision 1:
+Verification script for Physics Commons problem PC-003157 (PC-3157), Revision 2:
 Exact nonlinear ITEF Cauchy-Schwarz helicity bound, coupled (Pi_E, Pi_H)
 imbalanced transport and three-phase helicity-barrier diagram, finite-A_e vs
 asymptotic thresholds, co-propagating KAW closure sensitivity against
 Adkins, Meyrand & Squire (2025), transition-range Elsasser matching, and
-shear-suppressed collisionless tearing bounds.
+shear-suppressed collisionless tearing bounds (fixed L_perp/d_i primary
+ceilings with exponent 8/5, plus explicit fixed L_perp/rho_s comparison).
 
 Dependencies: Python 3 stdlib, numpy, scipy only. No network access.
 """
+
+import os
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
+os.environ.setdefault("NUMEXPR_NUM_THREADS", "1")
 
 import time
 import numpy as np
@@ -480,7 +487,6 @@ max_equal_tau_err = 0.0
 for j in range(len(k_grid) - 1):
     dl = lnk[j + 1] - lnk[j]
     gm = 0.5 * (gw_05[j] + gw_05[j + 1])
-    # Exact step over dl for d(ln Pi_E)/dlnk = d(ln Pi_H)/dlnk = -4*gm
     fac = np.exp(-4.0 * gm * dl)
     PiE *= fac
     PiH *= fac
@@ -515,6 +521,7 @@ rk4_err = float(np.max(np.abs(sig_exact - sig_rk4)))
 assert rk4_err < 1e-4
 print(f"Exact Bernoulli closed-form vs RK4 ODE max error (Phase I): {rk4_err:.2e}")
 
+
 def trace_Eplus_near_kHB(sig0):
     inv_sig = (np.exp(xk_05) / chi_n05) * (1.0 / sig0 + cum_int)
     sig_arr = 1.0 / inv_sig
@@ -524,6 +531,7 @@ def trace_Eplus_near_kHB(sig0):
     lnPi = np.concatenate([[0.0], np.cumsum(dlnPi)])
     Ep_factor = np.exp((2.0 / 3.0) * lnPi) * ((1.0 + s_sub)**(4.0 / 3.0)) / ((1.0 - s_sub)**(2.0 / 3.0))
     return float(Ep_factor[-1] / Ep_factor[-6]), float(dlnchi_05[idx_hit] / (8.0 * c_test * gw_05[idx_hit]))
+
 
 ratio_p2, crit_p2 = trace_Eplus_near_kHB(0.38)
 ratio_p3, crit_p3 = trace_Eplus_near_kHB(0.70)
@@ -635,8 +643,7 @@ for ac in [0.0, 0.1, 0.3, 0.5, 1.0]:
         bup_s = ">8.0"
     print(f"  alpha_co={ac:.1f}: KREHM onset beta_e*(m_i/m_e) = {bn80:5.2f} (sig=0.8), {bn60:6.2f} (sig=0.6) "
           f"| high-beta_i sig_min={sc_hi_f[im_hi]:.3f}, beta_i^up(sig=0.8)={bup_s}")
-assert bn80 < 2.0  # kinetic KREHM peak Re(wbar) slightly exceeds isothermal v_ph (1.43 vs 1.56 for sig=0.8)
-# Verify isothermal v_ph with alpha_co=1.0 recovers beta_e^iso (1.56, 2.78) closely:
+assert bn80 < 2.0
 g0_diag = gamma0(0.5 * k_diag**2)
 kr_iso_diag = [
     (np.sqrt(0.5 * k_diag**2 * (1.0 + 1.0 / (1.0 - g0_diag)) / (1.0 + k_diag**2 / bn)), gw)
@@ -646,7 +653,6 @@ sc_iso_1 = np.array([find_sig_crit_general(k_diag, v, gw, 2.0, 1.0) for v, gw in
 bn80_iso = float(np.exp(np.interp(0.8, sc_iso_1[::-1], np.log(bn_diag[::-1]))))
 bn60_iso = float(np.exp(np.interp(0.6, sc_iso_1[::-1], np.log(bn_diag[::-1]))))
 print(f"  [Check] alpha_co=1.0 with isothermal v_ph(k): onset = {bn80_iso:.2f} (sig=0.8, iso=1.56), {bn60_iso:.2f} (sig=0.6, iso=2.78)")
-# Note: f_co = k^2/(1+k^2) < 1 at k*rho_i <= 1 still allows slight ion-scale damping shift above beta_e^iso
 assert 1.56 < bn80_iso < 3.0 and 2.78 < bn60_iso < 5.0
 
 # 3e) Full Finite-beta_i Phase Boundary Table (tau=1, c=1.0, 1.5, 2.0) + 2-Stage Master Formula & Synergy
@@ -706,13 +712,17 @@ print(f"Synergy verified at beta_i=3.0 (c=1.5): F_full={f3_all:.4f} (NO HB), whi
 
 # 3f) Temperature-ratio tau scan of closed HB domain (exact 2-species GK vs 2-stage vs large-A_e asym)
 print("\nTemperature-ratio tau dependence of closed HB domain (exact 2-species GK):")
+b_scan = np.geomspace(4e-3, 10.0, 36)
+tau_curves = {}
+for tau in [0.5, 1.0, 2.0, 3.0]:
+    kg_t = np.geomspace(1e-2, np.sqrt(MI_ME * tau), 280)
+    tau_curves[tau] = (kg_t, [solve_kaw_curve(kg_t, b, tau=tau, itef=False) for b in b_scan])
+
 for c_val in [1.0, 1.5, 2.0]:
     for tau in [0.5, 1.0, 2.0, 3.0]:
-        kg_t = np.geomspace(1e-2, np.sqrt(MI_ME * tau), 280)
-        b_scan = np.geomspace(4e-3, 10.0, 36)
+        kg_t, wt_list = tau_curves[tau]
         sc_ex, sc_pu = [], []
-        for b in b_scan:
-            wt = solve_kaw_curve(kg_t, b, tau=tau, itef=False)
+        for wt in wt_list:
             _, _, _, sx, _, sp, _ = evaluate_hb_functional(kg_t, wt.real, -wt.imag / wt.real, c_val=c_val)
             sc_ex.append(sx if np.isfinite(sx) else 2.0)
             sc_pu.append(sp if np.isfinite(sp) else 2.0)
@@ -769,38 +779,117 @@ print("\n" + "=" * 78)
 print("SECTION 5: Proposition 4 — Shear-Suppressed Tearing Bounds & Spacecraft Checks")
 print("=" * 78)
 
-print("Shear-suppressed reconnection ceilings beta_e^rec(|sigma_c|, tau) / beta_e^rec(0, tau):")
-print("  Case A: fixed/subdominant lifetime tau_sheet ~ tau_nl^- -> [S_shear^max]^2")
-print("  Case B: imbalanced dominant lifetime tau_sheet ~ tau_nl^+ ~ tau_nl^-/(1-r_A) -> [1 + r_A^min * tau]^(-2)")
+# 5a) Exact algebraic verification of lambda_D / rho_s = 1 ceiling under both conventions
+max_err_fixed_Ldi = 0.0
+max_err_fixed_Lrhos = 0.0
+max_err_scale_invar = 0.0
+for CD in [1.0, 4.7]:
+    for L_di in [1e3, 1e4, 1e5]:
+        for tau in [0.5, 1.0, 2.0]:
+            for Z in [1.0, 2.0]:
+                for M in [0.1, 0.3, 0.7, 1.0]:
+                    # Fixed L_perp / d_i: lambda_D / rho_s ~ beta_e^(-5/18) * M^(4/9) => beta_e^rec ~ M^(8/5)
+                    be_Ldi = (
+                        2.0 * (CD**(18.0 / 5.0)) * (L_di**(2.0 / 5.0))
+                        * ((Z / MI_ME)**(4.0 / 5.0)) * ((1.0 + tau / Z)**(4.0 / 5.0))
+                        * (M**(8.0 / 5.0))
+                    )
+                    de_over_di = np.sqrt(Z / MI_ME)
+                    rhos_over_di = np.sqrt(be_Ldi / 2.0)
+                    lamD_over_di = CD * (L_di**(1.0 / 9.0)) * ((de_over_di * rhos_over_di)**(4.0 / 9.0)) * ((1.0 + tau / Z)**(2.0 / 9.0)) * (M**(4.0 / 9.0))
+                    max_err_fixed_Ldi = max(max_err_fixed_Ldi, abs(lamD_over_di / rhos_over_di - 1.0))
+
+                    # Check invariance of normalized ceiling ratio if dispersive threshold is rho_eff = f(tau,Z)*rho_s
+                    f_disp = np.sqrt(1.0 + tau / Z)  # e.g., sqrt(rho_s^2 + rho_i^2/2) / rho_s
+                    be_Ldi_eff_M = be_Ldi * (f_disp**(-18.0 / 5.0))
+                    be_Ldi_eff_0 = (
+                        2.0 * (CD**(18.0 / 5.0)) * (L_di**(2.0 / 5.0))
+                        * ((Z / MI_ME)**(4.0 / 5.0)) * ((1.0 + tau / Z)**(4.0 / 5.0))
+                        * (f_disp**(-18.0 / 5.0))
+                    )
+                    max_err_scale_invar = max(max_err_scale_invar, abs(be_Ldi_eff_M / be_Ldi_eff_0 - M**(8.0 / 5.0)))
+
+                    # Artificially fixed L_perp / rho_s: lambda_D / rho_s ~ beta_e^(-2/9) * M^(4/9) => beta_e^rec ~ M^2
+                    L_rhos = L_di
+                    be_Lrhos = (
+                        2.0 * (CD**(9.0 / 2.0)) * (L_rhos**0.5)
+                        * (Z / MI_ME) * (1.0 + tau / Z) * (M**2)
+                    )
+                    de_over_rhos = np.sqrt(2.0 * Z / (be_Lrhos * MI_ME))
+                    lamD_over_rhos = CD * (L_rhos**(1.0 / 9.0)) * (de_over_rhos**(4.0 / 9.0)) * ((1.0 + tau / Z)**(2.0 / 9.0)) * (M**(4.0 / 9.0))
+                    max_err_fixed_Lrhos = max(max_err_fixed_Lrhos, abs(lamD_over_rhos - 1.0))
+
+assert max_err_fixed_Ldi < 1e-14
+assert max_err_fixed_Lrhos < 1e-14
+assert max_err_scale_invar < 1e-14
+print(f"Exact ceiling identity checks: fixed L_perp/d_i (exp 8/5) err={max_err_fixed_Ldi:.2e}, "
+      f"fixed L_perp/rho_s (exp 2) err={max_err_fixed_Lrhos:.2e}, "
+      f"rho_eff-invariance err={max_err_scale_invar:.2e}")
+
+# 5b) Primary fixed L_perp/d_i ceilings (exponent 8/5) + fixed L_perp/rho_s comparison (exponent 2)
+print("\nPrimary shear-suppressed reconnection ceilings at fixed L_perp/d_i [beta_e^rec(|sigma_c|, tau) / beta_e^rec(0, tau)]:")
+print("  Case A (tau_sheet ~ tau_nl^-): [S_shear^max]^(8/5)")
+print("  Case B (tau_sheet ~ tau_nl^+ ~ tau_nl^-/(1-r_A)): [1 + r_A^min * tau/Z]^(-8/5)")
 for sig_c in [0.0, 0.4, 0.7, 0.85, 0.95]:
     smax = np.sqrt(1.0 - sig_c**2)
     rA_min = (1.0 - smax) / (1.0 + smax)
     vals = []
     for tau in [0.5, 1.0, 2.0]:
         S_max = 2.0 * smax / ((1.0 + tau) + (1.0 - tau) * smax)
-        B_max = (1.0 + rA_min * tau)**(-2)
-        vals.append(f"tau={tau:.1f}: A={S_max**2:.4f}, B={B_max:.4f}")
+        A85 = S_max ** (8.0 / 5.0)
+        B85 = (1.0 + rA_min * tau) ** (-8.0 / 5.0)
+        vals.append(f"tau={tau:.1f}: A={A85:.4f} ({1.0/A85:5.2f}x), B={B85:.4f} ({1.0/B85:4.2f}x)")
     print(f"  |sigma_c|={sig_c:.2f} (r_A^min={rA_min:.3f}) -> " + " | ".join(vals))
+
 smax_85 = np.sqrt(1.0 - 0.85**2)
 S_85 = 2.0 * smax_85 / (3.0 - smax_85)
 rA_min_85 = (1.0 - smax_85) / (1.0 + smax_85)
-assert abs(1.0 / (S_85**2) - 5.51) < 0.05
-assert abs(1.0 / ((1.0 + 2.0 * rA_min_85)**(-2)) - 2.62) < 0.05
+smax_95 = np.sqrt(1.0 - 0.95**2)
+S_95 = 2.0 * smax_95 / (3.0 - smax_95)
+rA_min_95 = (1.0 - smax_95) / (1.0 + smax_95)
 
-# 5b) Honest Vech et al. (2018, Table 1) covariance check retaining exact sqrt(1+tau) from Mallet+2025 Eq. (2.2)
+# Primary fixed L_perp/d_i (exponent 8/5) assertions
+red_A85_085 = 1.0 / (S_85 ** (8.0 / 5.0))
+red_B85_085 = 1.0 / ((1.0 + 2.0 * rA_min_85) ** (-8.0 / 5.0))
+red_A85_095 = 1.0 / (S_95 ** (8.0 / 5.0))
+red_B85_095 = 1.0 / ((1.0 + 2.0 * rA_min_95) ** (-8.0 / 5.0))
+assert abs(red_A85_085 - 3.9171) < 1e-3
+assert abs(red_B85_085 - 2.1636) < 1e-3
+assert abs(red_A85_095 - 10.3317) < 1e-3
+assert abs(red_B85_095 - 3.1492) < 1e-3
+
+# Comparison remark: artificially fixed L_perp/rho_s (exponent 2)
+red_A2_085 = 1.0 / (S_85 ** 2.0)
+red_B2_085 = 1.0 / ((1.0 + 2.0 * rA_min_85) ** (-2.0))
+red_A2_095 = 1.0 / (S_95 ** 2.0)
+red_B2_095 = 1.0 / ((1.0 + 2.0 * rA_min_95) ** (-2.0))
+assert abs(red_A2_085 - 5.5106) < 1e-3
+assert abs(red_B2_085 - 2.6240) < 1e-3
+assert abs(red_A2_095 - 18.5231) < 1e-3
+assert abs(red_B2_095 - 4.1951) < 1e-3
+print(f"  [Comparison if L_perp/rho_s held fixed instead (exp 2), tau=2]: "
+      f"|sigma_c|=0.85 -> A={1/red_A2_085:.4f} ({red_A2_085:.2f}x), B={1/red_B2_085:.4f} ({red_B2_085:.2f}x); "
+      f"|sigma_c|=0.95 -> A={1/red_A2_095:.4f} ({red_A2_095:.2f}x), B={1/red_B2_095:.4f} ({red_B2_095:.2f}x)")
+
+# 5c) Vech et al. (2018, Table 1) covariance check retaining exact sqrt(1+tau/Z) from Mallet+2025 Eq. (1.2)
 betas_w = np.geomspace(0.1, 3.0, 200)
 tau_w = betas_w ** 0.317
 beta_e_w = betas_w / tau_w
-lam_D_vech = beta_e_w ** (2.0 / 9.0)  # Vech+2018 tau-stripped lambda_D / d_i
+lam_D_vech = beta_e_w ** (2.0 / 9.0)  # fixed L_perp/d_i scaling of Vech+2018 tau-stripped lambda_D / d_i
 s_vech = float(np.polyfit(np.log(betas_w), np.log(lam_D_vech), 1)[0])
-print("\nVech et al. (2018, arXiv:1803.00065) Table 1 covariance check retaining Mallet+2025 sqrt(1+tau) prefactor:")
-print(f"  Vech+18 tau-stripped lam_D_vech/d_i ~ beta_i^{s_vech:+.3f} (obs f_b/f_lamD full=+0.046, steep subset=-0.0002)")
+s_vech_fixed_Lrhos = float(np.polyfit(np.log(betas_w), np.log(beta_e_w ** (5.0 / 18.0)), 1)[0])
+obs_lamD_di_slope = 0.046 - (-0.107)  # Table 1: slope(f_b/f_lamD) - slope(f_b/f_di) = +0.153
+assert abs(s_vech - obs_lamD_di_slope) < 0.002
+print("\nVech et al. (2018, arXiv:1803.00065) Table 1 covariance check retaining Mallet+2025 Eq.(1.2) sqrt(1+tau/Z) prefactor:")
+print(f"  Fixed L_perp/d_i lam_D_vech/d_i ~ beta_i^{s_vech:+.3f} vs Table 1 implied slope +{obs_lamD_di_slope:.3f} "
+      f"(fixed L_perp/rho_s gives {s_vech_fixed_Lrhos:+.3f})")
+print("  (obs f_b/f_lamD full=+0.046, steep subset=-0.0002; ratio f_b/f_lamD_vech is independent of L_perp convention)")
 for rA in [0.0, 0.5, 0.95]:
     lam_m25 = lam_D_vech * ((np.sqrt(1.0 + tau_w) / (1.0 + rA * tau_w)) ** (4.0 / 9.0))
     s_m25 = float(np.polyfit(np.log(betas_w), np.log(lam_m25), 1)[0])
     print(f"    r_A={rA:.2f}: lam_D(r_A,tau)/d_i ~ beta_i^{s_m25:+.3f} => predicted f_b/f_lamD_vech slope = {s_vech - s_m25:+.3f}")
 
-# 5c) Bruno & Trenchi (2014) Table 1 (8 fast-wind intervals, 0.42 - 5.3 au)
+# 5d) Bruno & Trenchi (2014) Table 1 (8 fast-wind intervals, 0.42 - 5.3 au)
 bt14 = [
     ("MESS 0.42", 0.42, 21.53, 22.58, 586, 670581, -1.58, -2.90, 0.848, 11.8),
     ("MESS 0.56", 0.56,  6.28,  6.25, 604, 218382, -1.58, -3.72, 0.534, 24.7),

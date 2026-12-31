@@ -11,8 +11,11 @@ Data: ./data/pc6557_bundle.json.gz (CC BY 4.0 extracts from Alexandria PBE 2025.
 import gzip
 import json
 import math
+import os
 import time
 from pathlib import Path
+for _env_var in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_env_var, "1")
 import numpy as np
 from scipy.integrate import quad, simpson
 from scipy.optimize import brentq, linprog
@@ -101,10 +104,13 @@ def bm3_integral_meV(P_GPa, V0_A3, B0_GPa, Bp=4.0):
 def eval_qe_fc_ws(rec, dense_n=8):
     """
     Exact QE q2r.x Fortran-ordered force-constant evaluation:
-      1) Verifies exact reproduction of DFPT frequencies at all ref_qpts.
-      2) Enforces translational ASR and computes exact full commensurate-grid ZPE.
-      3) Performs exact QE matdyn.x Wigner-Seitz minimum-image Fourier interpolation
-         on a uniform dense_n^3 BZ mesh to obtain ZPE and check dense-BZ stability.
+      1) Verifies exact reproduction of DFPT frequencies at all ref_qpts and checks
+         raw non-Gamma stability at every explicitly computed DFPT q-point.
+      2) Enforces translational ASR and evaluates all commensurate q-points on qgrid
+         (exact DFPT-sampled points) to obtain commensurate ZPE and stability audit.
+      3) Performs QE matdyn.x Wigner-Seitz minimum-image Fourier interpolation on a
+         uniform dense_n^3 BZ mesh to obtain ZPE and separate commensurate vs.
+         non-commensurate (unconfirmed interpolated) imaginary-frequency flags.
     """
     nat = int(rec['nat'])
     qgrid = [int(x) for x in rec['qgrid']]
@@ -127,10 +133,13 @@ def eval_qe_fc_ws(rec, dense_n=8):
         dtype=float
     )
 
-    # 1. Self-test against DFPT frequencies
+    # 1. Self-test against DFPT frequencies & check non-Gamma raw DFPT stability
     max_dfpt_err = 0.0
+    min_non_gamma_ref = float('inf')
     for q_cart, f_ref in zip(rec['ref_qpts'], rec['ref_freqs']):
         q_frac = lat_alat @ np.array(q_cart, dtype=float)
+        if float(np.dot(q_cart, q_cart)) > 1e-10:
+            min_non_gamma_ref = min(min_non_gamma_ref, float(np.min(f_ref)))
         phase = np.exp(-2j * np.pi * (R_arr @ q_frac))
         D = np.einsum('ijrab,r->iajb', fc, phase).reshape(3 * nat, 3 * nat)
         w2 = np.linalg.eigvalsh(0.5 * (D + D.conj().T) * m_mat)
@@ -139,7 +148,7 @@ def eval_qe_fc_ws(rec, dense_n=8):
         if err > max_dfpt_err:
             max_dfpt_err = err
 
-    # 2. Translational ASR
+    # 2. Translational ASR & full commensurate DFPT q-grid audit
     fc_asr = fc.copy()
     asr_res = fc_asr.sum(axis=(1, 2))
     for i in range(nat):
@@ -158,6 +167,7 @@ def eval_qe_fc_ws(rec, dense_n=8):
         comm_f.append(np.sign(w2) * np.sqrt(np.abs(w2)) * RY_TO_CM1)
     comm_arr = np.array(comm_f)
     zpe_comm = 0.5 * float(np.sum(np.maximum(comm_arr, 0.0))) / (len(q_comm) * nat) * CM1_TO_EV * 1000.0
+    n_comm_imag = int(np.sum(np.min(comm_arr, axis=1) < -5.0))
 
     # 3. Exact Wigner-Seitz minimum-image mapping on dense_n^3 BZ mesh
     shifts = np.array(
@@ -203,12 +213,30 @@ def eval_qe_fc_ws(rec, dense_n=8):
         all_f_dense.append(np.sign(w2_c) * np.sqrt(np.abs(w2_c)) * RY_TO_CM1)
     arr_d = np.vstack(all_f_dense)
     zpe_ws = 0.5 * float(np.sum(np.maximum(arr_d, 0.0))) / (len(q_dense) * nat) * CM1_TO_EV * 1000.0
+
+    q_mins = np.min(arr_d, axis=1)
+    idx_min = int(np.argmin(q_mins))
+    q_fmin = tuple(float(x) for x in q_dense[idx_min])
+    imag_mask = q_mins < -5.0
+    n_ws_imag = int(np.sum(imag_mask))
+    n_ws_comm_imag = 0
+    for q in q_dense[imag_mask]:
+        if all(abs(q[k] * qgrid[k] - round(q[k] * qgrid[k])) < 1e-6 for k in range(3)):
+            n_ws_comm_imag += 1
+
     return {
+        'qgrid': tuple(qgrid),
+        'n_comm': len(q_comm),
         'max_dfpt_err_cm1': max_dfpt_err,
+        'min_non_gamma_ref_cm1': min_non_gamma_ref,
         'zpe_comm_meV': zpe_comm,
         'zpe_ws8_meV': zpe_ws,
         'fmin_comm_cm1': float(np.min(comm_arr)),
-        'fmin_ws8_cm1': float(np.min(arr_d)),
+        'n_comm_imag_lt_m5': n_comm_imag,
+        'fmin_ws8_cm1': float(q_mins[idx_min]),
+        'q_fmin_ws8': q_fmin,
+        'n_ws8_imag_lt_m5': n_ws_imag,
+        'n_ws8_comm_imag_lt_m5': n_ws_comm_imag,
         'fmax_comm_cm1': float(np.max(comm_arr)),
     }
 
@@ -305,15 +333,15 @@ def main():
     with gzip.open(bundle_path, 'rt') as f:
         B = json.load(f)
 
-    print("=" * 88)
+    print("=" * 94)
     print("PC-006557 OFFLINE VERIFICATION SUITE (stdlib + numpy + scipy only, zero network)")
-    print("=" * 88)
+    print("=" * 94)
 
     # --------------------------------------------------------------------------
-    # SUITE 1: Track 1 — Competing-Phase Confirmation (BaRhH8, AcRhH8) &
-    #          Extension Across All 8 Huang et al. (2025) AXH8 Systems + EOS Audit
+    # SUITE 1: Track 1 — Competing-Phase Tie-Plane Lowering Across All 8 Huang
+    #          et al. (2025) AXH8 Systems, Conditional Verdict & Full H(P) EOS Audit
     # --------------------------------------------------------------------------
-    print("\n[SUITE 1] Track 1: Competing-Phase Decomposition, Cross-Functional & Full H(P) EOS Audit")
+    print("\n[SUITE 1] Track 1: Binary/MP-to-Ternary Tie-Plane Lowering Delta_hull(0), Cross-Functional & EOS Audit")
     axh8_comps = {
         'BaRhH8': {'Ba': 1, 'Rh': 1, 'H': 8},
         'AcRhH8': {'Ac': 1, 'Rh': 1, 'H': 8},
@@ -334,6 +362,28 @@ def main():
         'CeOsH8': (407, 115),
         'AcOsH8': (296, 93),
     }
+
+    # Verify explicitly that NONE of Huang et al.'s fluorite Fm-3m (spg 225) AXH8 phases
+    # is present in the bundled Alexandria PBE 2025.07.02 snapshot.
+    axh8_in_bundle = {}
+    for name, target in axh8_comps.items():
+        rec = B['track1_axh8'][name]
+        matches = []
+        for e in rec['lowest_per_comp'].values():
+            c = e['comp']
+            tot = float(sum(c.values()))
+            if set(c.keys()) == set(target.keys()) and all(
+                abs(c[el] / tot - target[el] / 10.0) < 1e-6 for el in target
+            ):
+                matches.append((e['id'], e['formula'], e.get('spg')))
+        axh8_in_bundle[name] = matches
+        for _, _, spg in matches:
+            assert spg != 225, f"Unexpected Fm-3m (spg 225) entry for {name}"
+    assert len(axh8_in_bundle['BaRhH8']) == 0 and len(axh8_in_bundle['AcRhH8']) == 0
+    assert axh8_in_bundle['LaOsH8'] == [('agm081304263', 'H8LaOs', 119)]
+    print("  Fluorite Fm-3m (spg 225) candidate presence in Alexandria PBE 2025.07.02: 0 / 8 systems")
+    print("    (Only tetragonal I-4m2 spg-119 H8LaOs agm081304263 exists at AXH8 stoichiometry; non-hull.)")
+    print("    -> Unconditional off-hull status of BaRhH8 (104 meV/at) and AcRhH8 (206 meV/at) rests on Pires et al. (2026).")
 
     axh8_drops = {}
     axh8_facets = {}
@@ -364,9 +414,9 @@ def main():
         axh8_drops[name] = (drop_r_mp, drop_c_mp, drop_r_bin, drop_c_bin, drop_no_fac, f_full_r)
         axh8_facets[name] = (f_bin_r, f_full_r)
         fac_str = ' + '.join(f"{w:.3f} {ff}" for w, ff, _, _ in f_full_r)
-        print(f"  {name:7s} ({rec['n_alex_entries']:3d}/{rec['n_alex_comps']:3d}): raw(AllBin)={drop_r_bin:6.2f} | raw(MP)={drop_r_mp:6.2f} | corr(AllBin/MP)={drop_c_bin:6.2f}/{drop_c_mp:6.2f} | rm_facet={drop_no_fac:6.2f} meV/at | facet: {fac_str}")
+        print(f"  {name:7s} ({rec['n_alex_entries']:3d}/{rec['n_alex_comps']:3d}): Delta_hull raw(AllBin)={drop_r_bin:6.2f} | raw(MP)={drop_r_mp:6.2f} | corr(AllBin/MP)={drop_c_bin:6.2f}/{drop_c_mp:6.2f} | rm_facet={drop_no_fac:6.2f} meV/at | facet: {fac_str}")
 
-        # Single-phase add-one drops for BaRhH8 (mechanistic confirmation of Pires et al. 2026)
+        # Single-phase add-one tie-plane drops for BaRhH8
         if name == 'BaRhH8':
             add_one = []
             for e in ents:
@@ -374,13 +424,23 @@ def main():
                     e1, _ = solve_hull_lp(ents, target, 'e_raw_pa', filter_fn=lambda x, f=e['formula']: x['formula'] in mp_set or x['formula'] == f)
                     add_one.append(((e_mp_r - e1) * 1000.0, e['formula'], e['id'], e['gap']))
             add_one.sort(reverse=True)
-            print("    BaRhH8 top-6 single-phase add-one hull drops (raw PBE vs MP):")
+            print("    Ba-Rh-H top-6 single-phase add-one tie-plane lowerings (raw PBE vs MP):")
             for dr, ff, fid, gap in add_one[:6]:
                 print(f"      +{ff:10s} ({fid}, gap={gap:.2f} eV) -> {dr:6.2f} meV/at")
             assert abs(add_one[0][0] - 126.89) < 0.05 and add_one[0][1] == 'Ba3H12Rh2'
             assert sum(1 for x in add_one if x[0] > 79.0) >= 6
 
-    # Key assertions on Track 1 raw & corrected PBE drops
+    # Explicit conditional-vs-Pires accounting for BaRhH8 and AcRhH8
+    d_ba_raw = axh8_drops['BaRhH8'][0]
+    d_ac_raw = axh8_drops['AcRhH8'][0]
+    delta0_ba_from_pires = d_ba_raw - 104.0
+    print(f"\n  Conditional off-hull criterion from our bundle alone (E_above = Delta_hull - delta0):")
+    print(f"    BaRhH8: our data give Delta_hull_raw = {d_ba_raw:.2f} meV/at -> implies off-hull ONLY if delta0 < {d_ba_raw:.2f} meV/at;")
+    print(f"            104 meV/at follows ONLY by taking delta0 = {delta0_ba_from_pires:.2f} meV/at from Pires et al. (2026)'s own value.")
+    print(f"    AcRhH8: our data give Delta_hull_raw = {d_ac_raw:.2f} meV/at -> implies off-hull ONLY if delta0 < {d_ac_raw:.2f} meV/at;")
+    print(f"            unconditional 206 meV/at likewise rests on Pires et al. (2026) (Huang +6 -> +154.9 raw / +196.4 corr vs MP if delta0 = -6).")
+
+    # Key assertions on Track 1 raw & corrected PBE tie-plane lowerings
     assert abs(axh8_drops['BaRhH8'][0] - 133.02) < 0.05
     assert abs(axh8_drops['BaRhH8'][1] - 166.82) < 0.05
     assert abs(axh8_drops['BaRhH8'][4] - 103.14) < 0.05
@@ -396,8 +456,8 @@ def main():
     assert abs(axh8_drops['CeOsH8'][0] - 50.92) < 0.05
     assert abs(axh8_drops['AcOsH8'][0] - 45.42) < 0.05
 
-    # Cross-functional PBEsol 2023 & SCAN 2023 check (both as-is and with molecular H2 shift -0.80 eV/H)
-    print("\n  Cross-functional PBEsol 2023 & SCAN 2023 AXH8 drops (raw_db vs restored mol-H2 -0.80 eV/H):")
+    # Cross-functional PBEsol 2023 & SCAN 2023 tie-plane lowering check
+    print("\n  Cross-functional PBEsol 2023 & SCAN 2023 AXH8 tie-plane lowerings (raw_db vs restored mol-H2 -0.80 eV/H):")
     for fname in ('pbesol_2023', 'scan_2023'):
         for name in ('BaRhH8', 'BaIrH8', 'LaRhH8'):
             ents = B['track1_xfunc'][name][fname]
@@ -421,16 +481,16 @@ def main():
             if fname == 'scan_2023' and name == 'BaIrH8':
                 assert abs(d2 - 202.74) < 0.05
 
-    # Exact Alexandria PBE volume audit directly from bundle (eliminating all transcription errors)
+    # Exact Alexandria PBE volume audit directly from bundle
     print("\n  Exact Alexandria PBE zero-pressure volumes audited from bundle (pbe_volumes):")
     pv = B['pbe_volumes']
     vol_by_id = {v['mat_id']: float(v['v_pa_A3']) for v in pv.values()}
     expected_vols = {
         'Ba3Rh2H12': 13.399214,
         'BaRh2H6':   10.118908,
-        'Ba3Ir2H12': 13.470548,  # Corrected from prior transcription error 9.04!
-        'Ir':        14.539199,  # Corrected from prior transcription error 14.33!
-        'AcRhH6':     9.911692,  # Corrected from prior transcription error 9.96!
+        'Ba3Ir2H12': 13.470548,
+        'Ir':        14.539199,
+        'AcRhH6':     9.911692,
         'AcIrH6':     9.965285,
         'LaRhH6':     9.075888,
         'LaOsH5':     9.685410,
@@ -478,7 +538,7 @@ def main():
         assert min(env) > 140.0
 
     # (b) Full candidate-vs-facet Delta H(P) including dropped solid integral & critical volume V_crit(P)
-    print("    (b) Candidate-vs-facet Delta H(P; V0_cand, B0) & critical volume V_crit(P) (demonstrating withdrawal of 3 & 10 GPa refutations):")
+    print("    (b) Candidate-vs-facet Delta H(P; V0_cand, B0) & critical volume V_crit(P) (showing 3 & 10 GPa refutations remain withdrawn):")
     hp_cases = [
         ('AcRhH8 (raw drop 148.93)',       'AcRhH8', 10.0, axh8_drops['AcRhH8'][2],        int_L_10),
         ('AcRhH8 (raw+Huang +6 = 154.93)', 'AcRhH8', 10.0, axh8_drops['AcRhH8'][2] + 6.0,  int_L_10),
@@ -512,15 +572,14 @@ def main():
         vcrit_out[lbl] = (v_fs, pv_H, rem, vc_stat, vc_80, vc_w, dH_st_6, dH_st_7, dH_st_8, dH_w_7)
         print(f"        {lbl:32s}: V_sol={v_fs:.3f}, wH*intH={pv_H:5.2f}, rem={rem:6.2f} | V_crit(stat/80/40-150)={vc_stat:5.2f}/{vc_80:5.2f}/{vc_w:5.2f} A^3/at | dH_st(6,7,8)=({dH_st_6:+6.1f},{dH_st_7:+6.1f},{dH_st_8:+6.1f})")
 
-    # Verify exact AcRhH8 sign indeterminacy at 10 GPa (confirming Reviewer #2's critique!)
     r_ac_raw = vcrit_out['AcRhH8 (raw drop 148.93)']
     r_ac_h6 = vcrit_out['AcRhH8 (raw+Huang +6 = 154.93)']
     r_ac_pir = vcrit_out['AcRhH8 (Pires 2026 = 206.00)']
     r_bair = vcrit_out['BaIrH8 (raw 161.99, cond d0=0)']
-    assert abs(r_ac_raw[0] - 7.9294) < 0.002  # 0.8 * 9.9117 = 7.9294 A^3/at
-    assert abs(r_ac_raw[3] - 7.058) < 0.02 and r_ac_raw[7] < 0.0  # V_crit ~ 7.06 -> negative at V=7.0!
-    assert abs(r_ac_h6[3] - 6.962) < 0.02 and r_ac_h6[9] < 0.0    # V_crit ~ 6.96 static / 7.40 worst-case!
-    assert abs(r_ac_pir[3] - 6.144) < 0.02 and r_ac_pir[6] < 0.0  # Negative at V=6.0 even for Pires 206!
+    assert abs(r_ac_raw[0] - 7.9294) < 0.002
+    assert abs(r_ac_raw[3] - 7.058) < 0.02 and r_ac_raw[7] < 0.0
+    assert abs(r_ac_h6[3] - 6.962) < 0.02 and r_ac_h6[9] < 0.0
+    assert abs(r_ac_pir[3] - 6.144) < 0.02 and r_ac_pir[6] < 0.0
     assert abs(r_bair[0] - 8.1180) < 0.002 and abs(r_bair[3] - 3.568) < 0.02
 
     # --------------------------------------------------------------------------
@@ -537,7 +596,6 @@ def main():
     assert len(ph['pbesol_2023_sole_H']) == 1 and ph['pbesol_2023_sole_H'][0]['mat_id'] == 'agm003279035'
     assert len(ph['scan_2023_sole_H']) == 1 and ph['scan_2023_sole_H'][0]['mat_id'] == 'agm003279035'
 
-    # Recompute exact raw PBE E_hull, 2023-comp ablation, and verify convexity + corner-lifting derivative
     print("\n  Exact RAW PBE vs DB_corr E_hull & 2023-comp ablation (6 false positives + 4 on-hull + top near-hull):")
     raw_ehulls = {}
     for lbl, cr in B['cand_records'].items():
@@ -561,7 +619,6 @@ def main():
             abl_str = f" | @2023_comps={diff_23:6.2f}"
         print(f"    {lbl:14s} ({cr['mat_id']}): DB_corr={cr['eh_db_corr_meV']:6.2f} | RAW_PBE={diff_raw:+7.2f}{abl_str} | w_H={w_H:.3f}")
 
-    # Key assertions on Suite 2
     assert abs(raw_ehulls['LiPtH3'][0] - (-1.96)) < 0.05
     assert abs(raw_ehulls['LaGa2H2'][0] - (-9.58)) < 0.05
     assert abs(raw_ehulls['Nb2OsH2'][0] - (-1.58)) < 0.05
@@ -578,7 +635,7 @@ def main():
     assert abs(raw_ehulls['PbPdPt2H7'][0] - 118.94) < 0.05
     assert abs(raw_ehulls['Mg2IrH6'][0] - 85.49) < 0.05
 
-    # Full 389-hydride Pareto check
+    # Full 389-hydride Pareto check (no WS-8 filtering needed for either minimum!)
     p377 = B['pareto_377']
     m12 = B['missing_12_verified']
     assert len(p377) == 377 and len(m12) == 12
@@ -586,28 +643,45 @@ def main():
     p16 = [r for r in p377 if (r[5] or 0.0) >= 39.0]
     min_eh_16 = min(r[2] for r in p16)
     min_id_16 = next(r for r in p16 if r[2] == min_eh_16)
+    min_m12_nondup = min(r[2] for r in m12 if not str(r[5]).startswith('dup_'))
     print(f"\n  Full 389/389 (>=39 K) Pareto Audit: 0 on-hull; min E_hull(mu*=0.10) = {min_eh_all:.2f} meV/at (Li2PdH3);")
-    print(f"    min E_hull(Tc_El(0.16)>=39 K) = {min_eh_16:.2f} meV/at DB ({min_id_16[0]} {min_id_16[1]}, 50.27 meV/at raw PBE)!")
+    print(f"    min E_hull(Tc_El(0.16)>=39 K) = {min_eh_16:.2f} meV/at DB ({min_id_16[0]} {min_id_16[1]}, 50.27 meV/at raw PBE; independent of WS-8 interp. flags)!")
     assert abs(min_eh_all - 26.78) < 0.02
     assert abs(min_eh_16 - 49.74) < 0.02 and min_id_16[0] == 'agm002153628'
+    assert min_m12_nondup > min_eh_16
 
     # --------------------------------------------------------------------------
-    # SUITE 3: Track 2 — Exact QE Force-Constants WS-8 Phonons & ZPE Balances
+    # SUITE 3: Track 2 — Exact QE Force-Constants Commensurate-Grid Stability,
+    #          WS-8 ZPE Balances & Audit of Unconfirmed Interpolation Flags
     # --------------------------------------------------------------------------
-    print("\n[SUITE 3] Track 2: Exact QE Force-Constants Wigner-Seitz 8x8x8 BZ Interpolation & ZPE Audit")
+    print("\n[SUITE 3] Track 2: Exact QE Force-Constants Commensurate Stability, WS-8 ZPE & Interpolation Diagnostic")
     zpe_res = {}
     max_dfpt_err_global = 0.0
     for lbl, rec in B['track2_fc'].items():
         zr = eval_qe_fc_ws(rec, dense_n=8)
         zpe_res[lbl] = zr
         max_dfpt_err_global = max(max_dfpt_err_global, zr['max_dfpt_err_cm1'])
-        flag = "  <-- HIDDEN WS8 IMAGINARY INSTABILITY!" if zr['fmin_ws8_cm1'] < -20.0 else ""
-        print(f"  {lbl:14s} ({rec['mat_id']}): dfpt_err={zr['max_dfpt_err_cm1']:.4f} cm-1 | ZPE(comm={zr['zpe_comm_meV']:6.2f}, ws8={zr['zpe_ws8_meV']:6.2f}) meV/at | fmin_ws8={zr['fmin_ws8_cm1']:7.1f} cm-1{flag}")
+        # Assert EVERY computed commensurate q-point across ALL 29 crystals is dynamically stable
+        assert zr['min_non_gamma_ref_cm1'] > 15.0, f"Non-Gamma DFPT instability in {lbl}: {zr['min_non_gamma_ref_cm1']}"
+        assert zr['fmin_comm_cm1'] > -2.0 and zr['n_comm_imag_lt_m5'] == 0, f"Commensurate instability in {lbl}: {zr['fmin_comm_cm1']}"
+        assert zr['n_ws8_comm_imag_lt_m5'] == 0, f"Commensurate WS8 instability in {lbl}"
+        flag = ""
+        if zr['fmin_ws8_cm1'] < -20.0:
+            q_s = f"({zr['q_fmin_ws8'][0]:.3f},{zr['q_fmin_ws8'][1]:.3f},{zr['q_fmin_ws8'][2]:.3f})"
+            flag = f"  <-- UNCONFIRMED WS8 INTERP. FLAG ONLY ({zr['n_ws8_imag_lt_m5']}/512 q-pts, 0 comm., worst {q_s}; withdrawn as instability)"
+        print(f"  {lbl:14s} ({rec['mat_id']}, q={zr['qgrid']}): err={zr['max_dfpt_err_cm1']:.4f} | nonG_min={zr['min_non_gamma_ref_cm1']:+6.1f} | comm_min={zr['fmin_comm_cm1']:+5.2f} | ZPE(comm={zr['zpe_comm_meV']:6.2f}, ws8={zr['zpe_ws8_meV']:6.2f}) | ws8_min={zr['fmin_ws8_cm1']:+7.1f}{flag}")
 
     assert max_dfpt_err_global < 0.01, f"DFPT freq reproduction failed: {max_dfpt_err_global}"
-    assert zpe_res['LaPt2H8']['fmin_ws8_cm1'] < -400.0
-    assert zpe_res['PbPdPt2H7']['fmin_ws8_cm1'] < -220.0
-    assert zpe_res['RbCdH3']['fmin_ws8_cm1'] < -140.0
+    # Verify exact Reviewer #1 audit on the three withdrawn interpolation-only flags:
+    # all computed commensurate q-points are stable; imaginary modes appear ONLY at interpolated q-points;
+    # for RbCdH3 (3x3x3 DFPT), ONLY at q = (1/2, 1/2, 1/2) on the 8x8x8 mesh.
+    for lbl in ('LaPt2H8', 'PbPdPt2H7', 'RbCdH3'):
+        assert abs(zpe_res[lbl]['fmin_comm_cm1']) < 0.01
+        assert zpe_res[lbl]['n_comm_imag_lt_m5'] == 0
+        assert zpe_res[lbl]['n_ws8_comm_imag_lt_m5'] == 0
+    assert zpe_res['LaPt2H8']['n_ws8_imag_lt_m5'] == 192 and zpe_res['LaPt2H8']['q_fmin_ws8'] == (0.5, 0.0, 0.5)
+    assert zpe_res['PbPdPt2H7']['n_ws8_imag_lt_m5'] == 152 and zpe_res['PbPdPt2H7']['q_fmin_ws8'] in ((0.25, 0.75, 0.75), (0.75, 0.25, 0.25))
+    assert zpe_res['RbCdH3']['qgrid'] == (3, 3, 3) and zpe_res['RbCdH3']['n_ws8_imag_lt_m5'] == 1 and zpe_res['RbCdH3']['q_fmin_ws8'] == (0.5, 0.5, 0.5)
 
     # Key ZPE energy balances
     d_Li2PdH3_poly = (26.78 - 15.35) + (zpe_res['Li2PdH3_Immm']['zpe_ws8_meV'] - zpe_res['Li2PdH3_C2m']['zpe_ws8_meV'])
@@ -616,17 +690,18 @@ def main():
     eh_PdH_rs_zpe = 34.88 + (zpe_res['PdH_rs_Fm3m']['zpe_ws8_meV'] - zpe_res['PdH_zb_onhull']['zpe_ws8_meV'])
     eh_Mg2RhH6_zpe_lo = raw_ehulls['Mg2RhH6'][0] + zpe_res['Mg2RhH6']['zpe_ws8_meV'] - (8.0 / 9.0 * zpe_res['Mg2RhH5_onhull']['zpe_ws8_meV'] + 1.0 / 9.0 * 155.0)
     eh_Mg2RhH6_zpe_hi = raw_ehulls['Mg2RhH6'][0] + zpe_res['Mg2RhH6']['zpe_ws8_meV'] - (8.0 / 9.0 * zpe_res['Mg2RhH5_onhull']['zpe_ws8_meV'] + 1.0 / 9.0 * 135.0)
-    zpe_Mg2IrH7_needed = (9.0 / 5.0) * (zpe_res['Mg2IrH6']['zpe_ws8_meV'] + raw_ehulls['Mg2IrH6'][0] - (4.0 / 9.0) * 135.0)
+    zpe_Mg2IrH7_needed_135 = (9.0 / 5.0) * (zpe_res['Mg2IrH6']['zpe_ws8_meV'] + raw_ehulls['Mg2IrH6'][0] - (4.0 / 9.0) * 135.0)
+    zpe_Mg2IrH7_needed_dfpt = (9.0 / 5.0) * (zpe_res['Mg2IrH6']['zpe_ws8_meV'] + raw_ehulls['Mg2IrH6'][0] - (4.0 / 9.0) * zpe_res['Mg2IrH5_onhull']['zpe_ws8_meV'])
 
-    print(f"\n  ZPE Balance Highlights (max DFPT self-test error across 29 crystals = {max_dfpt_err_global:.4f} cm^-1):")
+    print(f"\n  ZPE Balance Highlights (all 29 crystals commensurate-stable; max DFPT self-test error = {max_dfpt_err_global:.4f} cm^-1):")
     print(f"    1. Li2PdH3 (Immm vs C2/m polymorph): static +11.43 -> ZPE-incl +{d_Li2PdH3_poly:.2f} meV/at (still above C2/m!)")
     print(f"       Li2PdH3 (Immm vs LiH+LiPdH2): ZPE-incl +{eh_Li2PdH3_zpe:.2f} meV/at (closing hull would need ZPE(LiH) >= {zpe_LiH_needed:.1f} meV/at!)")
     print(f"    2. Rock-salt PdH vs zinc-blende PdH: static +34.88 + dZPE ({zpe_res['PdH_rs_Fm3m']['zpe_ws8_meV']-zpe_res['PdH_zb_onhull']['zpe_ws8_meV']:.2f}) = {eh_PdH_rs_zpe:.2f} meV/at (flips on-hull; anharmonicity kills Tc 41.6->9 K!)")
     print(f"    3. Mg2RhH6 vs 8/9 Mg2RhH5 + 1/9 H2(135-155 meV/H): static +50.27 -> ZPE-incl +{eh_Mg2RhH6_zpe_lo:.2f} to +{eh_Mg2RhH6_zpe_hi:.2f} meV/at")
-    print(f"    4. Mg2IrH6 vs 4/9 Mg2IrH5 + 5/9 Mg2IrH7: closing +85.49 meV/at requires unphysical ZPE(Mg2IrH7) >= {zpe_Mg2IrH7_needed:.1f} meV/at!")
+    print(f"    4. Mg2IrH6 vs 4/9 Mg2IrH5 + 5/9 Mg2IrH7: closing +85.49 meV/at requires unphysical ZPE(Mg2IrH7) >= {zpe_Mg2IrH7_needed_135:.1f} meV/at (at ZPE(I4mm Mg2IrH5)<=135; or >={zpe_Mg2IrH7_needed_dfpt:.1f} using metallic agm006138393={zpe_res['Mg2IrH5_onhull']['zpe_ws8_meV']:.2f})!")
     assert d_Li2PdH3_poly > 6.5 and eh_Li2PdH3_zpe > 16.0 and zpe_LiH_needed > 175.0
     assert eh_PdH_rs_zpe < -20.0
-    assert eh_Mg2RhH6_zpe_lo > 42.0 and zpe_Mg2IrH7_needed > 275.0
+    assert eh_Mg2RhH6_zpe_lo > 42.0 and zpe_Mg2IrH7_needed_135 > 275.0 and zpe_Mg2IrH7_needed_dfpt > 290.0
 
     # --------------------------------------------------------------------------
     # SUITE 4: Track 3 — Exact Unstrided Matsubara Migdal-Eliashberg & BaRhH8 Coulomb Bounds
@@ -700,9 +775,9 @@ def main():
     print(f"    Morel-Anderson (w_c=0.23 eV): range(mu_bare=0.25-0.35, E_eff=1.0-2.0 eV)={mu_ma_lo:.3f}-{mu_ma_hi:.3f}; (0.30, 2.0/1.5 eV)={mu_ma_2eV:.3f}/{mu_ma_1p5eV:.3f} (> mu*_crit)")
     assert mu_ma_lo > 0.16 and mu_ma_2eV > 0.18 and mu_ma_1p5eV > 0.19
 
-    print("\n" + "=" * 88)
+    print("\n" + "=" * 94)
     print(f"ALL SUITES PASSED (0 assertion failures) in {time.time() - t0:.2f} s!")
-    print("=" * 88)
+    print("=" * 94)
 
 
 if __name__ == '__main__':

@@ -1,11 +1,17 @@
 #!/usr/bin/env python3
 """
-Self-contained verification script for PC-002617 (PC-2617, revision of issue #11903):
+Self-contained verification script for PC-002617 (PC-2617, Revision Round 2 of issue #11903):
 Origin of the sub-18 mK upturn in Banerjee et al.'s nu = 5/2 two-terminal thermal conductance.
 
 Dependencies: Python 3 stdlib + numpy + scipy only. No network calls.
-Runtime target: < 120 seconds.
+Runtime target: < 300 seconds (single-threaded BLAS pinned to avoid multi-core contention).
 """
+
+import os
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
+os.environ.setdefault("NUMEXPR_NUM_THREADS", "1")
 
 import time
 import numpy as np
@@ -175,42 +181,119 @@ def P_a1(ud, uu):
 def P_22(ud, uu):   return (41.0*ud**3 + 103.0*ud**2*uu + 103.0*ud*uu**2 + 41.0*uu**3) / (288.0 * T_REF**6)
 def P_a0(ud, uu):   return np.ones_like(ud)
 
-def solve_edge_1d(u_d0, u_u1, n_d, n_u, L_rat, P_func):
-    """Exact 1D quadrature reduction of conserved-heat nonlinear 2-mode BVP."""
-    if abs(u_d0 - u_u1) < 1e-14:
-        return (n_d - n_u) * u_d0
+def solve_edge_1d_vec(u_d0, u_u1, n_d, n_u, L_rat, P_func):
+    """Vectorized exact 1D quadrature reduction of conserved-heat nonlinear 2-mode BVP."""
+    u_d0 = np.asarray(u_d0, dtype=np.float64)
+    u_u1 = np.asarray(u_u1, dtype=np.float64)
     if L_rat <= 0.0:
         return n_d * u_d0 - n_u * u_u1
     if n_d < n_u:
-        # Swap d <-> u (flip x -> 1 - x). Only called for symmetric P_a2 here.
-        return -solve_edge_1d(u_u1, u_d0, n_u, n_d, L_rat, P_func)
+        return -solve_edge_1d_vec(u_u1, u_d0, n_u, n_d, L_rat, P_func)
+    out = np.empty_like(u_d0)
+    du = u_d0 - u_u1
+    eq_mask = np.abs(du) < 1e-14
+    out[eq_mask] = (n_d - n_u) * u_d0[eq_mask]
+    act = ~eq_mask
+    if not np.any(act):
+        return out
+    ud0 = u_d0[act]; uu1 = u_u1[act]; du_a = du[act]
     if abs(n_d - n_u) < 1e-12:
-        du = u_d0 - u_u1
-        def eq_w(xi):
-            w = xi * du; a = u_u1 + w; b = u_d0
+        def eval_eqw(xi, ud0_s, uu1_s, du_s):
+            w = xi * du_s
+            a = uu1_s + w; b = ud0_s
             mid = 0.5 * (a + b); half = 0.5 * (b - a)
-            ud = mid + half * GL_X; uu = ud - w
-            return half * np.dot(GL_W, 1.0 / P_func(ud, uu)) - (L_rat / n_d) * w
-        xi_sol = brentq(eq_w, 1e-14, 1.0 - 1e-14, xtol=1e-13)
-        return n_d * xi_sol * du
-    C_eq = (n_d - n_u) * u_d0; du = u_d0 - u_u1; ratio = n_u / n_d
-    def integral_I(log_xi):
-        xi = np.exp(log_xi); C = C_eq + xi * n_u * du
-        t0 = log_xi; t1 = np.log(1.0 - (1.0 - xi) * ratio)
+            ud = mid[:, None] + half[:, None] * GL_X[None, :]
+            uu = ud - w[:, None]
+            return half * ((1.0 / P_func(ud, uu)) @ GL_W) - (L_rat / n_d) * w
+        lo = np.full(ud0.shape, 1e-14)
+        hi = np.full(ud0.shape, 1.0 - 1e-14)
+        flo = eval_eqw(lo, ud0, uu1, du_a); fhi = eval_eqw(hi, ud0, uu1, du_a)
+        idx_act = np.arange(ud0.size)
+        for it in range(55):
+            alive = (hi[idx_act] - lo[idx_act]) >= 1e-13
+            if not np.any(alive):
+                break
+            idx_act = idx_act[alive]
+            la, ha, fla, fha = lo[idx_act], hi[idx_act], flo[idx_act], fhi[idx_act]
+            denom = fha - fla
+            safe = np.abs(denom) > 1e-30
+            xm = np.where(safe, la - fla * (ha - la) / np.where(safe, denom, 1.0), 0.5 * (la + ha))
+            bad = (xm <= la + 0.01*(ha - la)) | (xm >= ha - 0.01*(ha - la)) | ((it % 6) == 5)
+            xm = np.where(bad, 0.5 * (la + ha), xm)
+            fm = eval_eqw(xm, ud0[idx_act], uu1[idx_act], du_a[idx_act])
+            same = (fm > 0.0) == (fla > 0.0)
+            lo[idx_act] = np.where(same, xm, la); flo[idx_act] = np.where(same, fm, fla)
+            hi[idx_act] = np.where(same, ha, xm); fhi[idx_act] = np.where(same, fha, fm)
+        out[act] = n_d * (0.5 * (lo + hi)) * du_a
+        return out
+    C_eq = (n_d - n_u) * ud0
+    ratio = n_u / n_d
+    inv_diff = 1.0 / (n_d - n_u)
+    def eval_I(lx, du_s, Ceq_s):
+        xi = np.exp(lx)
+        C = Ceq_s + xi * n_u * du_s
+        t0 = lx
+        t1 = np.log(1.0 - (1.0 - xi) * ratio)
         mid = 0.5 * (t0 + t1); half = 0.5 * (t1 - t0)
-        t = mid + half * GL_X; w = np.exp(t) * du
-        ud = (C - n_u * w) / (n_d - n_u); uu = (C - n_d * w) / (n_d - n_u)
-        return half * np.dot(GL_W, 1.0 / P_func(ud, uu))
-    hi = -1e-12
-    if integral_I(hi) >= L_rat:
-        return n_d * u_d0 - n_u * u_u1
-    lo = -1.0
-    while integral_I(lo) < L_rat:
-        lo *= 2.0
-        if lo < -500.0:
-            return C_eq
-    log_xi = brentq(lambda lx: integral_I(lx) - L_rat, lo, hi, xtol=1e-13)
-    return C_eq + np.exp(log_xi) * n_u * du
+        t = mid[:, None] + half[:, None] * GL_X[None, :]
+        w = np.exp(t) * du_s[:, None]
+        ud = (C[:, None] - n_u * w) * inv_diff
+        uu = (C[:, None] - n_d * w) * inv_diff
+        return half * ((1.0 / P_func(ud, uu)) @ GL_W)
+    res_a = np.empty_like(ud0)
+    hi_all = np.full(ud0.shape, -1e-12)
+    fhi_all = eval_I(hi_all, du_a, C_eq) - L_rat
+    done_hi = fhi_all >= 0.0
+    res_a[done_hi] = n_d * ud0[done_hi] - n_u * uu1[done_hi]
+    rem = ~done_hi
+    if np.any(rem):
+        du_r = du_a[rem]; Ceq_r = C_eq[rem]
+        hi = np.full(du_r.shape, -1e-12)
+        fhi = fhi_all[rem]
+        lo = np.full(du_r.shape, -1.0)
+        flo = eval_I(lo, du_r, Ceq_r) - L_rat
+        done_lo = np.zeros(du_r.shape, dtype=bool)
+        while True:
+            need = (flo < 0.0) & (~done_lo)
+            if not np.any(need):
+                break
+            lo[need] *= 2.0
+            too_lo = need & (lo < -500.0)
+            done_lo[too_lo] = True
+            eval_m = need & (~too_lo)
+            if np.any(eval_m):
+                flo[eval_m] = eval_I(lo[eval_m], du_r[eval_m], Ceq_r[eval_m]) - L_rat
+        res_r = np.empty_like(du_r)
+        res_r[done_lo] = Ceq_r[done_lo]
+        slv = ~done_lo
+        if np.any(slv):
+            lo_s, hi_s = lo[slv].copy(), hi[slv].copy()
+            flo_s, fhi_s = flo[slv].copy(), fhi[slv].copy()
+            du_s, Ceq_s = du_r[slv], Ceq_r[slv]
+            idx_act = np.arange(du_s.size)
+            for it in range(55):
+                alive = (hi_s[idx_act] - lo_s[idx_act]) >= 1e-13
+                if not np.any(alive):
+                    break
+                idx_act = idx_act[alive]
+                la, ha, fla, fha = lo_s[idx_act], hi_s[idx_act], flo_s[idx_act], fhi_s[idx_act]
+                denom = fha - fla
+                safe = np.abs(denom) > 1e-30
+                xm = np.where(safe, la - fla * (ha - la) / np.where(safe, denom, 1.0), 0.5 * (la + ha))
+                bad = (xm <= la + 0.01*(ha - la)) | (xm >= ha - 0.01*(ha - la)) | ((it % 6) == 5)
+                xm = np.where(bad, 0.5 * (la + ha), xm)
+                fm = eval_I(xm, du_s[idx_act], Ceq_s[idx_act]) - L_rat
+                go_r = fm > 0.0
+                lo_s[idx_act] = np.where(go_r, xm, la); flo_s[idx_act] = np.where(go_r, fm, fla)
+                hi_s[idx_act] = np.where(go_r, ha, xm); fhi_s[idx_act] = np.where(go_r, fha, fm)
+            res_r[slv] = Ceq_s + np.exp(0.5 * (lo_s + hi_s)) * n_u * du_s
+        res_a[rem] = res_r
+    out[act] = res_a
+    return out
+
+def solve_edge_1d(u_d0, u_u1, n_d, n_u, L_rat, P_func):
+    """Exact 1D quadrature reduction of conserved-heat nonlinear 2-mode BVP."""
+    return float(solve_edge_1d_vec(np.array([u_d0]), np.array([u_u1]), n_d, n_u, L_rat, P_func)[0])
 
 def K_lin_2mode(T0, nd, nu, nint, lr, Pf):
     if abs(nd - nu) < 1e-12:
@@ -235,16 +318,19 @@ print(f"Deceptive linearized chi^2_3 for Generic CFT (1,1) a=2: {r_lin_a2.fun:.2
 
 def eval_sweep(lr, nd, nu, nint, Pf, T0_arr=T0_6, Tmax=T_MAX, n_pts=41):
     ko, k0, klo, khi, ic_l, maxr_o, maxr_0 = [], [], [], [], [], [], []
-    for T0 in T0_arr:
-        u_grid = np.linspace(T0**2, Tmax**2, n_pts)
-        lam = np.array([
-            nint*(u - T0**2) + solve_edge_1d(u, T0**2, nd, nu, lr, Pf) - solve_edge_1d(T0**2, u, nd, nu, lr, Pf)
-            for u in u_grid
-        ])
-        x = u_grid - T0**2
+    u0_list = np.asarray(T0_arr, dtype=np.float64)**2
+    t_lin = np.linspace(0.0, 1.0, n_pts)
+    u_mat = u0_list[:, None] + (Tmax**2 - u0_list[:, None]) * t_lin[None, :]
+    u0_mat = np.broadcast_to(u0_list[:, None], u_mat.shape)
+    lam_all = (nint * (u_mat - u0_mat)
+               + solve_edge_1d_vec(u_mat.ravel(), u0_mat.ravel(), nd, nu, lr, Pf).reshape(u_mat.shape)
+               - solve_edge_1d_vec(u0_mat.ravel(), u_mat.ravel(), nd, nu, lr, Pf).reshape(u_mat.shape))
+    mid = n_pts // 2
+    for i in range(len(u0_list)):
+        x = u_mat[i] - u0_list[i]
+        lam = lam_all[i]
         s, ic = np.polyfit(x, lam, 1)
         s0 = np.dot(x, lam) / np.dot(x, x)
-        mid = n_pts // 2
         ko.append(s); k0.append(s0); ic_l.append(ic)
         klo.append(np.polyfit(x[:mid+1], lam[:mid+1], 1)[0])
         khi.append(np.polyfit(x[mid:],   lam[mid:],   1)[0])
@@ -269,16 +355,14 @@ print(f"{'Model':28s} | {'max dK_o':>8s} {'max dK_0':>8s} | {'c6(ols)':>7s} {'p(
 print("-" * 136)
 
 for name, nd, nu, nint, Pf in models_2m:
-    r_dKo = minimize_scalar(
-        lambda lg: -(eval_sweep(10**lg, nd, nu, nint, Pf, np.array([12.0, 18.0]), T_MAX, 31)[0][0]
-                     - eval_sweep(10**lg, nd, nu, nint, Pf, np.array([12.0, 18.0]), T_MAX, 31)[0][1]),
-        bounds=(-3.5, 2.5), method='bounded'
-    )
-    r_dK0 = minimize_scalar(
-        lambda lg: -(eval_sweep(10**lg, nd, nu, nint, Pf, np.array([12.0, 18.0]), T_MAX, 31)[1][0]
-                     - eval_sweep(10**lg, nd, nu, nint, Pf, np.array([12.0, 18.0]), T_MAX, 31)[1][1]),
-        bounds=(-3.5, 2.5), method='bounded'
-    )
+    def _neg_dKo(lg, nd=nd, nu=nu, nint=nint, Pf=Pf):
+        k = eval_sweep(10**lg, nd, nu, nint, Pf, np.array([12.0, 18.0]), T_MAX, 31)[0]
+        return -(k[0] - k[1])
+    def _neg_dK0(lg, nd=nd, nu=nu, nint=nint, Pf=Pf):
+        k = eval_sweep(10**lg, nd, nu, nint, Pf, np.array([12.0, 18.0]), T_MAX, 31)[1]
+        return -(k[0] - k[1])
+    r_dKo = minimize_scalar(_neg_dKo, bounds=(-3.5, 2.5), method='bounded')
+    r_dK0 = minimize_scalar(_neg_dK0, bounds=(-3.5, 2.5), method='bounded')
     r_c6o = minimize_scalar(
         lambda lg: np.sum(((eval_sweep(10**lg, nd, nu, nint, Pf, T0_6, T_MAX, 31)[0] - K_6) / E_6)**2),
         bounds=(-3.5, 2.5), method='bounded'
@@ -312,16 +396,14 @@ print(f"  K_ols(T0) = {np.round(ko_276, 4)}, 12mK lo={klo_276[0]:.3f}, hi={khi_2
 # T_max sensitivity for exact PH-Pfaffian CFT (1,2) [1,1/2]+2:
 print("\nT_max sensitivity for PH-Pf CFT (1,2) [1,1/2]+2:")
 for Tmax_t in [20.0, 22.0, 25.0, 30.0, 35.0, 38.73, 45.0]:
-    r_do = minimize_scalar(
-        lambda lg: -(eval_sweep(10**lg, 1.0, 0.5, 2.0, P_phpf, np.array([12.0, 18.0]), Tmax_t, 31)[0][0]
-                     - eval_sweep(10**lg, 1.0, 0.5, 2.0, P_phpf, np.array([12.0, 18.0]), Tmax_t, 31)[0][1]),
-        bounds=(-2.5, 1.5), method='bounded'
-    )
-    r_d0 = minimize_scalar(
-        lambda lg: -(eval_sweep(10**lg, 1.0, 0.5, 2.0, P_phpf, np.array([12.0, 18.0]), Tmax_t, 31)[1][0]
-                     - eval_sweep(10**lg, 1.0, 0.5, 2.0, P_phpf, np.array([12.0, 18.0]), Tmax_t, 31)[1][1]),
-        bounds=(-2.5, 1.5), method='bounded'
-    )
+    def _tdKo(lg, Tmax_t=Tmax_t):
+        k = eval_sweep(10**lg, 1.0, 0.5, 2.0, P_phpf, np.array([12.0, 18.0]), Tmax_t, 31)[0]
+        return -(k[0] - k[1])
+    def _tdK0(lg, Tmax_t=Tmax_t):
+        k = eval_sweep(10**lg, 1.0, 0.5, 2.0, P_phpf, np.array([12.0, 18.0]), Tmax_t, 31)[1]
+        return -(k[0] - k[1])
+    r_do = minimize_scalar(_tdKo, bounds=(-2.5, 1.5), method='bounded')
+    r_d0 = minimize_scalar(_tdK0, bounds=(-2.5, 1.5), method='bounded')
     r_c3o = minimize_scalar(
         lambda lg: np.sum(((eval_sweep(10**lg, 1.0, 0.5, 2.0, P_phpf, T0_3, Tmax_t, 31)[0] - K_3) / E_3)**2),
         bounds=(-2.5, 1.5), method='bounded'
@@ -337,28 +419,51 @@ theta_c = np.linspace(0, np.pi, 41)
 S_CHEB = 0.5 * (1.0 - np.cos(theta_c))
 
 def solve_3mode_edge(u10, u20, uu1, n1, n2, nu, g12, g2u, kind12, kind2u):
-    def P(ua, ub, kind):
-        if kind == 'a2':   return (ua + ub) / (2.0 * T_REF**2)
-        if kind == 'phpf': return (10.0*ua**2 + 31.0*ua*ub + 31.0*ub**2) / (72.0 * T_REF**4)
+    def P_and_dP(ua, ub, kind):
+        if kind == 'a2':
+            c = 1.0 / (2.0 * T_REF**2)
+            # (ua - ub) * (ua + ub) * c = (ua^2 - ub^2) * c
+            return (ua*ua - ub*ub) * c, 2.0 * ua * c, -2.0 * ub * c
+        if kind == 'phpf':
+            c = 1.0 / (72.0 * T_REF**4)
+            # (ua - ub)*(10 ua^2 + 31 ua ub + 31 ub^2) = 10 ua^3 + 21 ua^2 ub - 31 ub^3
+            val = (10.0*ua**3 + 21.0*ua*ua*ub - 31.0*ub**3) * c
+            da = (30.0*ua*ua + 42.0*ua*ub) * c
+            db = (21.0*ua*ua - 93.0*ub*ub) * c
+            return val, da, db
         raise ValueError(kind)
-    def fun(s, y):
-        u1, u2, uu = np.maximum(y[0], 1e-6), np.maximum(y[1], 1e-6), np.maximum(y[2], 1e-6)
-        j12 = g12 * (u1 - u2) * P(u1, u2, kind12)
-        j2u = g2u * (u2 - uu) * P(u2, uu, kind2u)
-        return np.vstack([-j12 / n1, (j12 - j2u) / n2, -j2u / nu])
+    def make_fun_jac(sc):
+        g12s, g2us = sc * g12, sc * g2u
+        def fun(s, y):
+            u1, u2, uu = np.maximum(y[0], 1e-6), np.maximum(y[1], 1e-6), np.maximum(y[2], 1e-6)
+            j12 = g12s * P_and_dP(u1, u2, kind12)[0]
+            j2u = g2us * P_and_dP(u2, uu, kind2u)[0]
+            return np.vstack([-j12 / n1, (j12 - j2u) / n2, -j2u / nu])
+        def fjac(s, y):
+            u1, u2, uu = np.maximum(y[0], 1e-6), np.maximum(y[1], 1e-6), np.maximum(y[2], 1e-6)
+            m1, m2, mu = (y[0] > 1e-6), (y[1] > 1e-6), (y[2] > 1e-6)
+            _, d12_1, d12_2 = P_and_dP(u1, u2, kind12)
+            _, d2u_2, d2u_u = P_and_dP(u2, uu, kind2u)
+            a1 = g12s * d12_1 * m1; a2 = g12s * d12_2 * m2
+            b2 = g2us * d2u_2 * m2; bu = g2us * d2u_u * mu
+            J = np.zeros((3, 3, y.shape[1]))
+            J[0, 0] = -a1 / n1;       J[0, 1] = -a2 / n1
+            J[1, 0] =  a1 / n2;       J[1, 1] = (a2 - b2) / n2; J[1, 2] = -bu / n2
+            J[2, 1] = -b2 / nu;       J[2, 2] = -bu / nu
+            return J
+        return fun, fjac
     def bc(ya, yb):
         return np.array([ya[0] - u10, ya[1] - u20, yb[2] - uu1])
+    def bc_jac(ya, yb):
+        return np.array([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 0.0]]), np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 1.0]])
     y_init = np.vstack([np.full_like(S_CHEB, u10), u20 + (uu1 - u20)*S_CHEB, u20 + (uu1 - u20)*S_CHEB])
-    sol = solve_bvp(fun, bc, S_CHEB, y_init, tol=1e-5, max_nodes=2500)
+    fun, fjac = make_fun_jac(1.0)
+    sol = solve_bvp(fun, bc, S_CHEB, y_init, fun_jac=fjac, bc_jac=bc_jac, tol=1e-5, max_nodes=2500)
     if not sol.success:
         sc_x, sc_y = S_CHEB, y_init
         for sc in [0.1, 0.4, 1.0]:
-            def fun_s(s, y, sc=sc):
-                u1, u2, uu = np.maximum(y[0], 1e-6), np.maximum(y[1], 1e-6), np.maximum(y[2], 1e-6)
-                j12 = (sc*g12) * (u1 - u2) * P(u1, u2, kind12)
-                j2u = (sc*g2u) * (u2 - uu) * P(u2, uu, kind2u)
-                return np.vstack([-j12 / n1, (j12 - j2u) / n2, -j2u / nu])
-            sol = solve_bvp(fun_s, bc, sc_x, sc_y, tol=1e-5, max_nodes=2500)
+            fun_s, fjac_s = make_fun_jac(sc)
+            sol = solve_bvp(fun_s, bc, sc_x, sc_y, fun_jac=fjac_s, bc_jac=bc_jac, tol=1e-5, max_nodes=2500)
             sc_x, sc_y = sol.x, sol.y
     assert sol.success
     return n1*sol.y[0, 0] + n2*sol.y[1, 0] - nu*sol.y[2, 0]
@@ -404,23 +509,29 @@ print(f"  Ma-Feldman 3-mode aPf (g_s=6.938, g_n=0.542): K_ols={np.round(ko_mf,3)
 assert c6_mf > 20.0
 
 # Combined mechanism test (Reviewer Request 1): PH-Pfaffian Delta=3 + floating-contact reflection r in [0, 3%]
+def I_sq_lb_exact_vec(dmu, Tm, T0):
+    """Vectorized piecewise Gauss-Legendre evaluation of int dE [f((E-dmu)/Tm) - f(E/T0)]^2."""
+    dmu = np.asarray(dmu, dtype=np.float64)
+    Tm  = np.asarray(Tm,  dtype=np.float64)
+    Tmax = np.maximum(Tm, T0)
+    mn = np.minimum(0.0, dmu)
+    mx = np.maximum(0.0, dmu)
+    pts = np.stack([
+        mn - 30.0*Tmax, mn - 6.0*Tmax, mn,
+        mx, mx + 6.0*Tmax, mx + 30.0*Tmax
+    ], axis=-1)  # (K, 6), already sorted for each element!
+    a = pts[:, :-1]  # (K, 5)
+    b = pts[:, 1:]   # (K, 5)
+    half = 0.5 * (b - a)
+    mid  = 0.5 * (a + b)
+    E = mid[:, :, None] + half[:, :, None] * GL_X[None, None, :]  # (K, 5, 64)
+    fm = 1.0 / (np.exp(np.clip((E - dmu[:, None, None]) / Tm[:, None, None], -500.0, 500.0)) + 1.0)
+    f0 = 1.0 / (np.exp(np.clip(E / T0, -500.0, 500.0)) + 1.0)
+    return np.sum(half * ((fm - f0)**2 @ GL_W), axis=1)
+
 def I_sq_lb_exact(dmu, Tm, T0):
     """Piecewise Gauss-Legendre evaluation of int dE [f((E-dmu)/Tm) - f(E/T0)]^2 to machine precision."""
-    Tmax = max(Tm, T0)
-    pts = sorted(set([
-        min(0.0, dmu) - 30.0*Tmax, min(0.0, dmu) - 6.0*Tmax, min(0.0, dmu),
-        max(0.0, dmu), max(0.0, dmu) + 6.0*Tmax, max(0.0, dmu) + 30.0*Tmax
-    ]))
-    total = 0.0
-    for a, b in zip(pts[:-1], pts[1:]):
-        if b - a < 1e-12:
-            continue
-        mid = 0.5*(a + b); half = 0.5*(b - a)
-        E = mid + half * GL_X
-        fm = 1.0 / (np.exp(np.clip((E - dmu)/Tm, -500, 500)) + 1.0)
-        f0 = 1.0 / (np.exp(np.clip(E/T0, -500, 500)) + 1.0)
-        total += half * np.dot(GL_W, (fm - f0)**2)
-    return total
+    return float(I_sq_lb_exact_vec(np.array([dmu]), np.array([Tm]), T0)[0])
 
 # Benchmark piecewise GL against scipy.integrate.quad:
 q_ref, _ = quad(lambda E: (1/(np.exp(np.clip((E-50.0)/30.0,-500,500))+1) - 1/(np.exp(np.clip(E/12.0,-500,500))+1))**2, -900, 950, epsabs=1e-12, epsrel=1e-12, limit=300)
@@ -434,34 +545,33 @@ def eval_phpf_plus_refl(lr, r_arr, T0_arr=T0_6, nu=2.5, n_pts=41):
         u0 = T0**2
         ug = np.linspace(u0, T_MAX**2, n_pts)
         if r == 0.0:
-            lam_sub = np.array([
-                0.0 if i == 0 else
-                2.0*(u - u0) + solve_edge_1d(u, u0, 1.0, 0.5, lr, P_phpf) - solve_edge_1d(u0, u, 1.0, 0.5, lr, P_phpf)
-                for i, u in enumerate(ug)
-            ])
+            u0_v = np.full(n_pts - 1, u0)
+            lam_sub = np.empty(n_pts)
+            lam_sub[0] = 0.0
+            lam_sub[1:] = (2.0*(ug[1:] - u0)
+                           + solve_edge_1d_vec(ug[1:], u0_v, 1.0, 0.5, lr, P_phpf)
+                           - solve_edge_1d_vec(u0_v, ug[1:], 1.0, 0.5, lr, P_phpf))
         else:
             u_true = np.linspace(u0, 1800.0, n_pts)
             Tm_true = np.sqrt(u_true)
-            lam_arm = np.array([
-                0.0 if i == 0 else
-                2.0*(u - u0) + solve_edge_1d(u, u0, 1.0, 0.5, lr, P_phpf) - solve_edge_1d(u0, u, 1.0, 0.5, lr, P_phpf)
-                for i, u in enumerate(u_true)
-            ])
+            u0_v = np.full(n_pts - 1, u0)
+            lam_arm = np.empty(n_pts)
+            lam_arm[0] = 0.0
+            lam_arm[1:] = (2.0*(u_true[1:] - u0)
+                           + solve_edge_1d_vec(u_true[1:], u0_v, 1.0, 0.5, lr, P_phpf)
+                           - solve_edge_1d_vec(u0_v, u_true[1:], 1.0, 0.5, lr, P_phpf))
             u_app = {}; P_nom = {}
+            Tm_v = Tm_true[1:]; la_v = lam_arm[1:]
             for N in [4, 2]:
-                ua = [u0]; pn = [0.0]
-                for i in range(1, n_pts):
-                    Tm = Tm_true[i]; la = lam_arm[i]
-                    eVS = np.sqrt((N**2 / (N - 1.0)) * (la / nu) * (np.pi**2 / 3.0))
-                    eVm = eVS / N
-                    Ij = I_sq_lb_exact(eVm, Tm, T0)
-                    I1 = I_sq_lb_exact(-(N - 1.0)*eVm, Tm, T0)
-                    cj = (1.0 - 1.0/N - 1.0/N**2) / (1.0 - 1.0/N)
-                    c1 = (1.0/N**2) / (1.0 - 1.0/N)
-                    Tm_app = T0 + t*(Tm - T0) + t*r*(cj*Ij + c1*I1)
-                    ua.append(Tm_app**2)
-                    pn.append(N * la)
-                u_app[N] = np.array(ua); P_nom[N] = np.array(pn)
+                eVS = np.sqrt((N**2 / (N - 1.0)) * (la_v / nu) * (np.pi**2 / 3.0))
+                eVm = eVS / N
+                Ij = I_sq_lb_exact_vec(eVm, Tm_v, T0)
+                I1 = I_sq_lb_exact_vec(-(N - 1.0)*eVm, Tm_v, T0)
+                cj = (1.0 - 1.0/N - 1.0/N**2) / (1.0 - 1.0/N)
+                c1 = (1.0/N**2) / (1.0 - 1.0/N)
+                Tm_app = T0 + t*(Tm_v - T0) + t*r*(cj*Ij + c1*I1)
+                u_app[N] = np.concatenate(([u0], Tm_app**2))
+                P_nom[N] = np.concatenate(([0.0], N * la_v))
             lam_sub = 0.5 * (np.interp(ug, u_app[4], P_nom[4]) - np.interp(ug, u_app[2], P_nom[2]))
         x = ug - u0
         s, ic = np.polyfit(x, lam_sub, 1)
@@ -478,10 +588,16 @@ def eval_phpf_plus_refl(lr, r_arr, T0_arr=T0_6, nu=2.5, n_pts=41):
 print("\nCombined PH-Pfaffian (Delta=3) + Floating-Contact Reflection r in [0, 3%]:")
 print("  (a) Constant r across all T0:")
 for r_fix in [0.0, 0.015, 0.03]:
-    ro = minimize_scalar(lambda lg: np.sum(((eval_phpf_plus_refl(10**lg, r_fix, T0_6, n_pts=25)[0] - K_6)/E_6)**2), bounds=(-3.0, 3.0), method='bounded')
-    r0 = minimize_scalar(lambda lg: np.sum(((eval_phpf_plus_refl(10**lg, r_fix, T0_6, n_pts=25)[1] - K_6)/E_6)**2), bounds=(-3.0, 3.0), method='bounded')
-    rmo = minimize_scalar(lambda lg: -(eval_phpf_plus_refl(10**lg, r_fix, np.array([12.,18.]), n_pts=25)[0][0] - eval_phpf_plus_refl(10**lg, r_fix, np.array([12.,18.]), n_pts=25)[0][1]), bounds=(-3.0, 3.0), method='bounded')
-    rm0 = minimize_scalar(lambda lg: -(eval_phpf_plus_refl(10**lg, r_fix, np.array([12.,18.]), n_pts=25)[1][0] - eval_phpf_plus_refl(10**lg, r_fix, np.array([12.,18.]), n_pts=25)[1][1]), bounds=(-3.0, 3.0), method='bounded')
+    ro = minimize_scalar(lambda lg, rf=r_fix: np.sum(((eval_phpf_plus_refl(10**lg, rf, T0_6, n_pts=25)[0] - K_6)/E_6)**2), bounds=(-3.0, 3.0), method='bounded')
+    r0 = minimize_scalar(lambda lg, rf=r_fix: np.sum(((eval_phpf_plus_refl(10**lg, rf, T0_6, n_pts=25)[1] - K_6)/E_6)**2), bounds=(-3.0, 3.0), method='bounded')
+    def _neg_rmo(lg, rf=r_fix):
+        k = eval_phpf_plus_refl(10**lg, rf, np.array([12.,18.]), n_pts=25)[0]
+        return -(k[0] - k[1])
+    def _neg_rm0(lg, rf=r_fix):
+        k = eval_phpf_plus_refl(10**lg, rf, np.array([12.,18.]), n_pts=25)[1]
+        return -(k[0] - k[1])
+    rmo = minimize_scalar(_neg_rmo, bounds=(-3.0, 3.0), method='bounded')
+    rm0 = minimize_scalar(_neg_rm0, bounds=(-3.0, 3.0), method='bounded')
     ko, _, _, _, _, _, _ = eval_phpf_plus_refl(10**ro.x, r_fix, T0_6, n_pts=41)
     _, k0, _, _, _, _, _ = eval_phpf_plus_refl(10**r0.x, r_fix, T0_6, n_pts=41)
     dko_max = eval_phpf_plus_refl(10**rmo.x, r_fix, np.array([12.,18.]), n_pts=41)[0]
@@ -538,10 +654,13 @@ dK_18_ols  = Phi_ols((u2 - u1)/X1)
 dK_18_0    = Phi_0((u2 - u1)/X1)
 w_req_18_ols = 0.20 / dK_18_ols
 w_req_18_0   = 0.20 / dK_18_0
+r_18 = (u2 - u1) / X1
+ic_18_ols = w_req_18_ols * (u2 - u1) * (1.0 - r_18)**2
+ic_18_0   = w_req_18_0   * (u2 - u1) * (1.0 - r_18)**2
 
 print(f"Conditional Choquet bound [K_ols(12)-K_ols(18)] <= {-res_ch_ols.fun:.6f} * dK_max (attained at T*={np.sqrt(res_ch_ols.x):.3f} mK)")
 print(f"Conditional Choquet bound [K_0(12)  -K_0(18)]   <= {-res_ch_0.fun:.6f} * dK_max (attained at T*={np.sqrt(res_ch_0.x):.3f} mK)")
-print(f"Single step at T*=18 mK to reach dK=0.20: OLS needs g={w_req_18_ols:.2f} k0 (ic=+{w_req_18_ols*180:.1f} mK^2); Orig needs g={w_req_18_0:.2f} k0 (ic=+{w_req_18_0*180:.1f} mK^2)")
+print(f"Single step at T*=18 mK to reach dK=0.20: OLS needs g={w_req_18_ols:.2f} k0 (offset=+{w_req_18_ols*180:.1f} mK^2, OLS ic=+{ic_18_ols:.1f} mK^2); Orig needs g={w_req_18_0:.2f} k0 (offset=+{w_req_18_0*180:.1f} mK^2, OLS ic=+{ic_18_0:.1f} mK^2)")
 assert abs(-res_ch_ols.fun - 0.125958) < 1e-4 and abs(-res_ch_0.fun - 0.197946) < 1e-4
 
 u_knots = np.linspace(u1 + 1.0, umax, 200)
@@ -593,29 +712,44 @@ def solve_diss_edge(u_d0, u_u1, u0, L_xie, L_xid, ae, ab):
     nd, nu = 1.0, 0.5
     g_e = L_xie * (nd * nu) / (nd - nu)
     B_L = (2.0 / ab) * L_xid / (T_REF**(ab - 2.0))
-    def Pe(ud, uu):
-        if ae == 0: return np.ones_like(ud)
-        if ae == 4: return (10.0*ud**2 + 31.0*ud*uu + 31.0*uu**2) / (72.0 * T_REF**4)
+    u0p = u0**(0.5 * ab)
+    def jt_and_d(ud, uu):
+        if ae == 0:
+            return ud - uu, np.ones_like(ud), -np.ones_like(uu)
+        if ae == 4:
+            c = 1.0 / (72.0 * T_REF**4)
+            return (10.0*ud**3 + 21.0*ud*ud*uu - 31.0*uu**3)*c, (30.0*ud*ud + 42.0*ud*uu)*c, (21.0*ud*ud - 93.0*uu*uu)*c
         raise ValueError(ae)
-    def fun(s, y):
-        ud, uu = np.maximum(y[0], 1e-6), np.maximum(y[1], 1e-6)
-        jt = g_e * (ud - uu) * Pe(ud, uu)
-        jbd = nd * B_L * (ud**(0.5*ab) - u0**(0.5*ab))
-        jbu = nu * B_L * (uu**(0.5*ab) - u0**(0.5*ab))
-        return np.vstack([(-jt - jbd)/nd, (-jt + jbu)/nu])
+    def make_fj(sc):
+        ges, BLs = sc * g_e, sc * B_L
+        def fun(s, y):
+            ud, uu = np.maximum(y[0], 1e-6), np.maximum(y[1], 1e-6)
+            jt = ges * jt_and_d(ud, uu)[0]
+            jbd = nd * BLs * (ud**(0.5*ab) - u0p)
+            jbu = nu * BLs * (uu**(0.5*ab) - u0p)
+            return np.vstack([(-jt - jbd)/nd, (-jt + jbu)/nu])
+        def fjac(s, y):
+            ud, uu = np.maximum(y[0], 1e-6), np.maximum(y[1], 1e-6)
+            md, mu = (y[0] > 1e-6), (y[1] > 1e-6)
+            _, djt_d, djt_u = jt_and_d(ud, uu)
+            ad = ges * djt_d * md; au = ges * djt_u * mu
+            dbd = BLs * (0.5*ab) * (ud**(0.5*ab - 1.0)) * md
+            dbu = BLs * (0.5*ab) * (uu**(0.5*ab - 1.0)) * mu
+            J = np.zeros((2, 2, y.shape[1]))
+            J[0, 0] = -ad / nd - dbd; J[0, 1] = -au / nd
+            J[1, 0] = -ad / nu;       J[1, 1] = -au / nu + dbu
+            return J
+        return fun, fjac
     def bc(ya, yb): return np.array([ya[0] - u_d0, yb[1] - u_u1])
+    def bc_jac(ya, yb): return np.array([[1.0, 0.0], [0.0, 0.0]]), np.array([[0.0, 0.0], [0.0, 1.0]])
     y_init = np.vstack([u_d0 + (u_u1 - u_d0)*S_CHEB, u_d0 + (u_u1 - u_d0)*S_CHEB])
-    sol = solve_bvp(fun, bc, S_CHEB, y_init, tol=1e-7, max_nodes=3000)
+    fun, fjac = make_fj(1.0)
+    sol = solve_bvp(fun, bc, S_CHEB, y_init, fun_jac=fjac, bc_jac=bc_jac, tol=1e-7, max_nodes=3000)
     if not sol.success:
         sc_x, sc_y = S_CHEB, y_init
         for sc in [0.05, 0.25, 1.0]:
-            def fun_s(s, y, sc=sc):
-                ud, uu = np.maximum(y[0], 1e-6), np.maximum(y[1], 1e-6)
-                jt = (sc*g_e) * (ud - uu) * Pe(ud, uu)
-                jbd = nd * (sc*B_L) * (ud**(0.5*ab) - u0**(0.5*ab))
-                jbu = nu * (sc*B_L) * (uu**(0.5*ab) - u0**(0.5*ab))
-                return np.vstack([(-jt - jbd)/nd, (-jt + jbu)/nu])
-            sol = solve_bvp(fun_s, bc, sc_x, sc_y, tol=1e-6, max_nodes=3000)
+            fun_s, fjac_s = make_fj(sc)
+            sol = solve_bvp(fun_s, bc, sc_x, sc_y, fun_jac=fjac_s, bc_jac=bc_jac, tol=1e-6, max_nodes=3000)
             sc_x, sc_y = sol.x, sol.y
     assert sol.success
     return sol.y[0, 0], sol.y[1, 0], sol.y[0, -1], sol.y[1, -1]

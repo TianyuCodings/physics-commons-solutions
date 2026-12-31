@@ -1,25 +1,34 @@
-========================================================================================
+==============================================================================================
 PC-006557 OFFLINE VERIFICATION SUITE (stdlib + numpy + scipy only, zero network)
-========================================================================================
+==============================================================================================
 
-[SUITE 1] Track 1: Competing-Phase Decomposition, Cross-Functional & Full H(P) EOS Audit
-  BaRhH8  (764/181): raw(AllBin)=133.02 | raw(MP)=133.02 | corr(AllBin/MP)=134.73/166.82 | rm_facet=103.14 meV/at | facet: 0.350 H + 0.225 BaH6Rh2 + 0.425 Ba3H12Rh2
-    BaRhH8 top-6 single-phase add-one hull drops (raw PBE vs MP):
+[SUITE 1] Track 1: Binary/MP-to-Ternary Tie-Plane Lowering Delta_hull(0), Cross-Functional & EOS Audit
+  Fluorite Fm-3m (spg 225) candidate presence in Alexandria PBE 2025.07.02: 0 / 8 systems
+    (Only tetragonal I-4m2 spg-119 H8LaOs agm081304263 exists at AXH8 stoichiometry; non-hull.)
+    -> Unconditional off-hull status of BaRhH8 (104 meV/at) and AcRhH8 (206 meV/at) rests on Pires et al. (2026).
+  BaRhH8  (764/181): Delta_hull raw(AllBin)=133.02 | raw(MP)=133.02 | corr(AllBin/MP)=134.73/166.82 | rm_facet=103.14 meV/at | facet: 0.350 H + 0.225 BaH6Rh2 + 0.425 Ba3H12Rh2
+    Ba-Rh-H top-6 single-phase add-one tie-plane lowerings (raw PBE vs MP):
       +Ba3H12Rh2  (agm006249720, gap=2.79 eV) -> 126.89 meV/at
       +BaH5Rh     (agm006652476, gap=1.24 eV) -> 103.14 meV/at
       +BaH4Rh     (agm002280315, gap=0.00 eV) ->  99.55 meV/at
       +Ba2H6Rh    (agm002153670, gap=0.00 eV) ->  90.08 meV/at
       +Ba4H12Rh3  (agm006359157, gap=0.00 eV) ->  85.06 meV/at
       +Ba2H7Rh    (agm006206275, gap=2.51 eV) ->  79.72 meV/at
-  AcRhH8  (522/157): raw(AllBin)=148.93 | raw(MP)=148.93 | corr(AllBin/MP)=156.72/190.35 | rm_facet=116.84 meV/at | facet: 0.200 H + 0.800 AcH6Rh
-  BaIrH8  (519/123): raw(AllBin)=161.99 | raw(MP)=  0.00 | corr(AllBin/MP)=192.46/  0.00 | rm_facet=106.24 meV/at | facet: 0.033 Ir + 0.400 H + 0.567 Ba3H12Ir2
-  AcIrH8  (355/112): raw(AllBin)=201.41 | raw(MP)=201.41 | corr(AllBin/MP)=244.49/247.12 | rm_facet=133.14 meV/at | facet: 0.200 H + 0.800 AcH6Ir
-  LaRhH8  (772/177): raw(AllBin)=118.69 | raw(MP)=118.69 | corr(AllBin/MP)=128.02/160.11 | rm_facet=111.54 meV/at | facet: 0.200 H + 0.800 H6LaRh
-  LaOsH8  (533/115): raw(AllBin)= 68.89 | raw(MP)= 68.89 | corr(AllBin/MP)= 99.36/ 99.36 | rm_facet=  0.00 meV/at | facet: 0.300 H + 0.700 H5LaOs
-  CeOsH8  (407/115): raw(AllBin)= 50.92 | raw(MP)= 50.92 | corr(AllBin/MP)= 81.39/ 81.39 | rm_facet= 12.57 meV/at | facet: 0.300 H + 0.700 CeH5Os
-  AcOsH8  (296/ 93): raw(AllBin)= 45.42 | raw(MP)= 45.42 | corr(AllBin/MP)= 73.26/ 75.89 | rm_facet=  0.00 meV/at | facet: 0.300 H + 0.700 AcH5Os
+  AcRhH8  (522/157): Delta_hull raw(AllBin)=148.93 | raw(MP)=148.93 | corr(AllBin/MP)=156.72/190.35 | rm_facet=116.84 meV/at | facet: 0.200 H + 0.800 AcH6Rh
+  BaIrH8  (519/123): Delta_hull raw(AllBin)=161.99 | raw(MP)=  0.00 | corr(AllBin/MP)=192.46/  0.00 | rm_facet=106.24 meV/at | facet: 0.033 Ir + 0.400 H + 0.567 Ba3H12Ir2
+  AcIrH8  (355/112): Delta_hull raw(AllBin)=201.41 | raw(MP)=201.41 | corr(AllBin/MP)=244.49/247.12 | rm_facet=133.14 meV/at | facet: 0.200 H + 0.800 AcH6Ir
+  LaRhH8  (772/177): Delta_hull raw(AllBin)=118.69 | raw(MP)=118.69 | corr(AllBin/MP)=128.02/160.11 | rm_facet=111.54 meV/at | facet: 0.200 H + 0.800 H6LaRh
+  LaOsH8  (533/115): Delta_hull raw(AllBin)= 68.89 | raw(MP)= 68.89 | corr(AllBin/MP)= 99.36/ 99.36 | rm_facet=  0.00 meV/at | facet: 0.300 H + 0.700 H5LaOs
+  CeOsH8  (407/115): Delta_hull raw(AllBin)= 50.92 | raw(MP)= 50.92 | corr(AllBin/MP)= 81.39/ 81.39 | rm_facet= 12.57 meV/at | facet: 0.300 H + 0.700 CeH5Os
+  AcOsH8  (296/ 93): Delta_hull raw(AllBin)= 45.42 | raw(MP)= 45.42 | corr(AllBin/MP)= 73.26/ 75.89 | rm_facet=  0.00 meV/at | facet: 0.300 H + 0.700 AcH5Os
 
-  Cross-functional PBEsol 2023 & SCAN 2023 AXH8 drops (raw_db vs restored mol-H2 -0.80 eV/H):
+  Conditional off-hull criterion from our bundle alone (E_above = Delta_hull - delta0):
+    BaRhH8: our data give Delta_hull_raw = 133.02 meV/at -> implies off-hull ONLY if delta0 < 133.02 meV/at;
+            104 meV/at follows ONLY by taking delta0 = 29.02 meV/at from Pires et al. (2026)'s own value.
+    AcRhH8: our data give Delta_hull_raw = 148.93 meV/at -> implies off-hull ONLY if delta0 < 148.93 meV/at;
+            unconditional 206 meV/at likewise rests on Pires et al. (2026) (Huang +6 -> +154.9 raw / +196.4 corr vs MP if delta0 = -6).
+
+  Cross-functional PBEsol 2023 & SCAN 2023 AXH8 tie-plane lowerings (raw_db vs restored mol-H2 -0.80 eV/H):
     pbesol_2023 BaRhH8 : raw_db= 88.77 | molH2= 91.03 meV/at | dw_H=+0.100 | facet=[(0.45, 'Ba2H6Rh'), (0.05, 'Rh'), (0.5, 'H2')]
     pbesol_2023 BaIrH8 : raw_db=227.96 | molH2=142.26 meV/at | dw_H=+0.200 | facet=[(0.567, 'Ba3(H6Ir)2'), (0.033, 'Ir'), (0.4, 'H2')]
     pbesol_2023 LaRhH8 : raw_db=  0.00 | molH2= 82.04 meV/at | dw_H=+0.100 | facet=[(0.6, 'LaH4Rh'), (0.4, 'H2')]
@@ -36,7 +45,7 @@ PC-006557 OFFLINE VERIFICATION SUITE (stdlib + numpy + scipy only, zero network)
         BaIrH8 @  3.0 GPa: V_bin_sol=6.978, V_ful_sol=8.118 A^3/at, dw_H=+0.20 | Delta_hull(0)=161.99 -> static=[177.16, 179.03], B0 in [40,inf]=[172.78, 184.13] meV/at
         AcIrH8 @  3.0 GPa: V_bin_sol=6.270, V_ful_sol=7.972 A^3/at, dw_H=+0.30 | Delta_hull(0)=201.41 -> static=[224.32, 227.14], B0 in [40,inf]=[220.39, 232.14] meV/at
         AcRhH8 @ 10.0 GPa: V_bin_sol=6.233, V_ful_sol=7.929 A^3/at, dw_H=+0.30 | Delta_hull(0)=148.93 -> static=[179.79, 184.88], B0 in [40,inf]=[144.14, 230.23] meV/at
-    (b) Candidate-vs-facet Delta H(P; V0_cand, B0) & critical volume V_crit(P) (demonstrating withdrawal of 3 & 10 GPa refutations):
+    (b) Candidate-vs-facet Delta H(P; V0_cand, B0) & critical volume V_crit(P) (showing 3 & 10 GPa refutations remain withdrawn):
         AcRhH8 (raw drop 148.93)        : V_sol=7.929, wH*intH=94.56, rem= 54.37 | V_crit(stat/80/40-150)= 7.06/ 7.01/ 7.51 A^3/at | dH_st(6,7,8)=( -66.1,  -3.6, +58.8)
         AcRhH8 (raw+Huang +6 = 154.93)  : V_sol=7.929, wH*intH=94.56, rem= 60.37 | V_crit(stat/80/40-150)= 6.96/ 6.91/ 7.40 A^3/at | dH_st(6,7,8)=( -60.1,  +2.4, +64.8)
         AcRhH8 (Pires 2026 = 206.00)    : V_sol=7.929, wH*intH=94.56, rem=111.44 | V_crit(stat/80/40-150)= 6.14/ 6.05/ 6.50 A^3/at | dH_st(6,7,8)=(  -9.0, +53.4,+115.8)
@@ -80,45 +89,45 @@ PC-006557 OFFLINE VERIFICATION SUITE (stdlib + numpy + scipy only, zero network)
     Ba2IrH6        (agm002153562): DB_corr=  0.00 | RAW_PBE= -21.51 | w_H=0.000
 
   Full 389/389 (>=39 K) Pareto Audit: 0 on-hull; min E_hull(mu*=0.10) = 26.78 meV/at (Li2PdH3);
-    min E_hull(Tc_El(0.16)>=39 K) = 49.74 meV/at DB (agm002153628 H6Mg2Rh, 50.27 meV/at raw PBE)!
+    min E_hull(Tc_El(0.16)>=39 K) = 49.74 meV/at DB (agm002153628 H6Mg2Rh, 50.27 meV/at raw PBE; independent of WS-8 interp. flags)!
 
-[SUITE 3] Track 2: Exact QE Force-Constants Wigner-Seitz 8x8x8 BZ Interpolation & ZPE Audit
-  H4Pd4_P42mnm   (agm004467204): dfpt_err=0.0018 cm-1 | ZPE(comm= 45.59, ws8= 45.73) meV/at | fmin_ws8=   -0.0 cm-1
-  PbPdPt2H7      (agm006772698): dfpt_err=0.0032 cm-1 | ZPE(comm= 95.89, ws8= 95.80) meV/at | fmin_ws8= -231.4 cm-1  <-- HIDDEN WS8 IMAGINARY INSTABILITY!
-  Mg2IrH5_onhull (agm006138393): dfpt_err=0.0010 cm-1 | ZPE(comm=116.14, ws8=116.22) meV/at | fmin_ws8=   -0.2 cm-1
-  PdH_zb_onhull  (agm003077110): dfpt_err=0.0002 cm-1 | ZPE(comm=102.13, ws8=102.15) meV/at | fmin_ws8=   -0.0 cm-1
-  Pd_fcc         (agm003277906): dfpt_err=0.0045 cm-1 | ZPE(comm= 28.82, ws8= 28.83) meV/at | fmin_ws8=   -0.0 cm-1
-  RbCdH3         (agm002490790): dfpt_err=0.0032 cm-1 | ZPE(comm= 86.77, ws8= 86.76) meV/at | fmin_ws8= -150.8 cm-1  <-- HIDDEN WS8 IMAGINARY INSTABILITY!
-  Nb2OsH2        (agm002924088): dfpt_err=0.0023 cm-1 | ZPE(comm=105.32, ws8=105.38) meV/at | fmin_ws8=   -0.0 cm-1
-  Mg2PtH6        (agm002154264): dfpt_err=0.0012 cm-1 | ZPE(comm=105.45, ws8=105.48) meV/at | fmin_ws8=   -0.0 cm-1
-  Al2MnH6        (agm002374192): dfpt_err=0.0012 cm-1 | ZPE(comm=137.28, ws8=137.32) meV/at | fmin_ws8=   -0.0 cm-1
-  KCdH3          (agm002153253): dfpt_err=0.0032 cm-1 | ZPE(comm= 88.44, ws8= 88.54) meV/at | fmin_ws8=   -0.0 cm-1
-  Rh3H8          (agm005536596): dfpt_err=0.0011 cm-1 | ZPE(comm=139.82, ws8=139.83) meV/at | fmin_ws8=   -0.0 cm-1
-  LiPdH2_onhull  (agm003612676): dfpt_err=0.0011 cm-1 | ZPE(comm=104.66, ws8=104.69) meV/at | fmin_ws8=   -0.0 cm-1
-  Li2PdH3_Immm   (agm006435966): dfpt_err=0.0021 cm-1 | ZPE(comm=102.86, ws8=102.94) meV/at | fmin_ws8=   -0.0 cm-1
-  NaPt4H12       (agm006489445): dfpt_err=0.0010 cm-1 | ZPE(comm=107.01, ws8=107.58) meV/at | fmin_ws8=   -1.0 cm-1
-  Mg2NiH5        (agm006383260): dfpt_err=0.0012 cm-1 | ZPE(comm=125.49, ws8=125.55) meV/at | fmin_ws8=   -0.9 cm-1
-  Mg2RhH5_onhull (agm005941475): dfpt_err=0.0010 cm-1 | ZPE(comm=132.25, ws8=132.29) meV/at | fmin_ws8=   -1.3 cm-1
-  Rh_fcc         (agm003157177): dfpt_err=0.0040 cm-1 | ZPE(comm= 34.40, ws8= 34.44) meV/at | fmin_ws8=    0.0 cm-1
-  LaGa2H2        (agm002279336): dfpt_err=0.0020 cm-1 | ZPE(comm= 72.37, ws8= 72.47) meV/at | fmin_ws8=   -0.0 cm-1
-  Mg_hcp         (agm003273446): dfpt_err=0.0044 cm-1 | ZPE(comm= 31.52, ws8= 31.53) meV/at | fmin_ws8=    0.0 cm-1
-  PdH_rs_Fm3m    (agm006250728): dfpt_err=0.0007 cm-1 | ZPE(comm= 44.47, ws8= 44.53) meV/at | fmin_ws8=    0.0 cm-1
-  Ba2RhH6        (agm002153670): dfpt_err=0.0003 cm-1 | ZPE(comm=129.87, ws8=129.88) meV/at | fmin_ws8=   -0.0 cm-1
-  Mg2IrH6        (agm002153623): dfpt_err=0.0012 cm-1 | ZPE(comm=129.89, ws8=129.91) meV/at | fmin_ws8=   -0.0 cm-1
-  Ba2IrH6        (agm002153562): dfpt_err=0.0003 cm-1 | ZPE(comm=135.49, ws8=135.50) meV/at | fmin_ws8=   -0.0 cm-1
-  Mg2RhH6        (agm002153628): dfpt_err=0.0012 cm-1 | ZPE(comm=127.61, ws8=127.63) meV/at | fmin_ws8=   -0.0 cm-1
-  Al2ReH6        (agm002374193): dfpt_err=0.0016 cm-1 | ZPE(comm=132.09, ws8=132.10) meV/at | fmin_ws8=   -0.0 cm-1
-  LiPtH3         (agm002493455): dfpt_err=0.0022 cm-1 | ZPE(comm=104.69, ws8=104.77) meV/at | fmin_ws8=   -0.0 cm-1
-  Li2PdH3_C2m    (agm005602559): dfpt_err=0.0009 cm-1 | ZPE(comm=107.28, ws8=107.32) meV/at | fmin_ws8=   -0.5 cm-1
-  K2Pd2H6        (agm006647173): dfpt_err=0.0025 cm-1 | ZPE(comm=109.99, ws8=110.12) meV/at | fmin_ws8=   -6.5 cm-1
-  LaPt2H8        (agm003518322): dfpt_err=0.0054 cm-1 | ZPE(comm=138.59, ws8=138.45) meV/at | fmin_ws8= -420.6 cm-1  <-- HIDDEN WS8 IMAGINARY INSTABILITY!
+[SUITE 3] Track 2: Exact QE Force-Constants Commensurate Stability, WS-8 ZPE & Interpolation Diagnostic
+  H4Pd4_P42mnm   (agm004467204, q=(3, 3, 3)): err=0.0018 | nonG_min= +56.4 | comm_min=-0.00 | ZPE(comm= 45.59, ws8= 45.73) | ws8_min=   -0.0
+  PbPdPt2H7      (agm006772698, q=(3, 3, 3)): err=0.0032 | nonG_min= +20.4 | comm_min=-0.00 | ZPE(comm= 95.89, ws8= 95.80) | ws8_min= -231.4  <-- UNCONFIRMED WS8 INTERP. FLAG ONLY (152/512 q-pts, 0 comm., worst (0.750,0.250,0.250); withdrawn as instability)
+  Mg2IrH5_onhull (agm006138393, q=(3, 3, 2)): err=0.0010 | nonG_min= +32.4 | comm_min=-0.25 | ZPE(comm=116.14, ws8=116.22) | ws8_min=   -0.2
+  PdH_zb_onhull  (agm003077110, q=(5, 5, 5)): err=0.0002 | nonG_min= +33.5 | comm_min=-0.00 | ZPE(comm=102.13, ws8=102.15) | ws8_min=   -0.0
+  Pd_fcc         (agm003277906, q=(6, 6, 6)): err=0.0045 | nonG_min= +44.2 | comm_min=-0.00 | ZPE(comm= 28.82, ws8= 28.83) | ws8_min=   -0.0
+  RbCdH3         (agm002490790, q=(3, 3, 3)): err=0.0032 | nonG_min= +54.9 | comm_min=-0.00 | ZPE(comm= 86.77, ws8= 86.76) | ws8_min= -150.8  <-- UNCONFIRMED WS8 INTERP. FLAG ONLY (1/512 q-pts, 0 comm., worst (0.500,0.500,0.500); withdrawn as instability)
+  Nb2OsH2        (agm002924088, q=(3, 3, 3)): err=0.0023 | nonG_min= +38.2 | comm_min=-0.00 | ZPE(comm=105.32, ws8=105.38) | ws8_min=   -0.0
+  Mg2PtH6        (agm002154264, q=(3, 3, 3)): err=0.0012 | nonG_min= +58.5 | comm_min=-0.00 | ZPE(comm=105.45, ws8=105.48) | ws8_min=   -0.0
+  Al2MnH6        (agm002374192, q=(3, 3, 3)): err=0.0012 | nonG_min=+124.7 | comm_min=-0.00 | ZPE(comm=137.28, ws8=137.32) | ws8_min=   -0.0
+  KCdH3          (agm002153253, q=(3, 3, 3)): err=0.0032 | nonG_min= +54.7 | comm_min=-0.00 | ZPE(comm= 88.44, ws8= 88.54) | ws8_min=   -0.0
+  Rh3H8          (agm005536596, q=(3, 3, 3)): err=0.0011 | nonG_min= +65.9 | comm_min=+0.00 | ZPE(comm=139.82, ws8=139.83) | ws8_min=   -0.0
+  LiPdH2_onhull  (agm003612676, q=(3, 3, 3)): err=0.0011 | nonG_min= +70.1 | comm_min=-0.00 | ZPE(comm=104.66, ws8=104.69) | ws8_min=   -0.0
+  Li2PdH3_Immm   (agm006435966, q=(3, 3, 3)): err=0.0021 | nonG_min= +47.0 | comm_min=-0.00 | ZPE(comm=102.86, ws8=102.94) | ws8_min=   -0.0
+  NaPt4H12       (agm006489445, q=(2, 2, 2)): err=0.0010 | nonG_min= +52.0 | comm_min=-1.00 | ZPE(comm=107.01, ws8=107.58) | ws8_min=   -1.0
+  Mg2NiH5        (agm006383260, q=(3, 3, 3)): err=0.0012 | nonG_min= +95.4 | comm_min=-0.92 | ZPE(comm=125.49, ws8=125.55) | ws8_min=   -0.9
+  Mg2RhH5_onhull (agm005941475, q=(3, 3, 3)): err=0.0010 | nonG_min= +81.6 | comm_min=-1.34 | ZPE(comm=132.25, ws8=132.29) | ws8_min=   -1.3
+  Rh_fcc         (agm003157177, q=(6, 6, 6)): err=0.0040 | nonG_min= +80.4 | comm_min=-0.00 | ZPE(comm= 34.40, ws8= 34.44) | ws8_min=   +0.0
+  LaGa2H2        (agm002279336, q=(3, 3, 3)): err=0.0020 | nonG_min= +34.1 | comm_min=-0.00 | ZPE(comm= 72.37, ws8= 72.47) | ws8_min=   -0.0
+  Mg_hcp         (agm003273446, q=(6, 6, 6)): err=0.0044 | nonG_min= +60.2 | comm_min=-0.00 | ZPE(comm= 31.52, ws8= 31.53) | ws8_min=   +0.0
+  PdH_rs_Fm3m    (agm006250728, q=(5, 5, 5)): err=0.0007 | nonG_min= +45.2 | comm_min=-0.00 | ZPE(comm= 44.47, ws8= 44.53) | ws8_min=   +0.0
+  Ba2RhH6        (agm002153670, q=(3, 3, 3)): err=0.0003 | nonG_min= +45.0 | comm_min=+0.00 | ZPE(comm=129.87, ws8=129.88) | ws8_min=   -0.0
+  Mg2IrH6        (agm002153623, q=(3, 3, 3)): err=0.0012 | nonG_min= +69.6 | comm_min=-0.00 | ZPE(comm=129.89, ws8=129.91) | ws8_min=   -0.0
+  Ba2IrH6        (agm002153562, q=(3, 3, 3)): err=0.0003 | nonG_min= +40.9 | comm_min=-0.00 | ZPE(comm=135.49, ws8=135.50) | ws8_min=   -0.0
+  Mg2RhH6        (agm002153628, q=(3, 3, 3)): err=0.0012 | nonG_min= +87.7 | comm_min=-0.00 | ZPE(comm=127.61, ws8=127.63) | ws8_min=   -0.0
+  Al2ReH6        (agm002374193, q=(3, 3, 3)): err=0.0016 | nonG_min= +94.6 | comm_min=-0.00 | ZPE(comm=132.09, ws8=132.10) | ws8_min=   -0.0
+  LiPtH3         (agm002493455, q=(3, 3, 3)): err=0.0022 | nonG_min= +42.7 | comm_min=-0.00 | ZPE(comm=104.69, ws8=104.77) | ws8_min=   -0.0
+  Li2PdH3_C2m    (agm005602559, q=(3, 3, 5)): err=0.0009 | nonG_min= +37.3 | comm_min=-0.45 | ZPE(comm=107.28, ws8=107.32) | ws8_min=   -0.5
+  K2Pd2H6        (agm006647173, q=(3, 3, 3)): err=0.0025 | nonG_min= +16.1 | comm_min=-0.00 | ZPE(comm=109.99, ws8=110.12) | ws8_min=   -6.5
+  LaPt2H8        (agm003518322, q=(3, 2, 2)): err=0.0054 | nonG_min= +34.9 | comm_min=-0.00 | ZPE(comm=138.59, ws8=138.45) | ws8_min= -420.6  <-- UNCONFIRMED WS8 INTERP. FLAG ONLY (192/512 q-pts, 0 comm., worst (0.500,0.000,0.500); withdrawn as instability)
 
-  ZPE Balance Highlights (max DFPT self-test error across 29 crystals = 0.0054 cm^-1):
+  ZPE Balance Highlights (all 29 crystals commensurate-stable; max DFPT self-test error = 0.0054 cm^-1):
     1. Li2PdH3 (Immm vs C2/m polymorph): static +11.43 -> ZPE-incl +7.05 meV/at (still above C2/m!)
        Li2PdH3 (Immm vs LiH+LiPdH2): ZPE-incl +18.26 meV/at (closing hull would need ZPE(LiH) >= 179.8 meV/at!)
     2. Rock-salt PdH vs zinc-blende PdH: static +34.88 + dZPE (-57.62) = -22.74 meV/at (flips on-hull; anharmonicity kills Tc 41.6->9 K!)
     3. Mg2RhH6 vs 8/9 Mg2RhH5 + 1/9 H2(135-155 meV/H): static +50.27 -> ZPE-incl +43.09 to +45.31 meV/at
-    4. Mg2IrH6 vs 4/9 Mg2IrH5 + 5/9 Mg2IrH7: closing +85.49 meV/at requires unphysical ZPE(Mg2IrH7) >= 279.7 meV/at!
+    4. Mg2IrH6 vs 4/9 Mg2IrH5 + 5/9 Mg2IrH7: closing +85.49 meV/at requires unphysical ZPE(Mg2IrH7) >= 279.7 meV/at (at ZPE(I4mm Mg2IrH5)<=135; or >=294.8 using metallic agm006138393=116.22)!
 
 [SUITE 4] Track 3: Exact Unstrided Matsubara Migdal-Eliashberg Audit & BaRhH8 Coulomb Fragility
   H4Pd4_P42mnm  : lam=1.33 wlog=  346 K | El(0.10)=41.23 (db=41.347, wc10=41.17) | El(0.16)=35.63 | El(0.20)=32.64 | mu*39=0.1221
@@ -157,6 +166,6 @@ PC-006557 OFFLINE VERIFICATION SUITE (stdlib + numpy + scipy only, zero network)
     Matsubara ME [Broad flat 300-1900cm-1 ]: mu*_crit(39K)=0.1520 | Tc(0.16)=37.30 K | Tc(0.20)=29.72 K
     Morel-Anderson (w_c=0.23 eV): range(mu_bare=0.25-0.35, E_eff=1.0-2.0 eV)=0.162-0.231; (0.30, 2.0/1.5 eV)=0.182/0.192 (> mu*_crit)
 
-========================================================================================
-ALL SUITES PASSED (0 assertion failures) in 24.27 s!
-========================================================================================
+==============================================================================================
+ALL SUITES PASSED (0 assertion failures) in 4.44 s!
+==============================================================================================

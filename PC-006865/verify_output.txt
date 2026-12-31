@@ -2,8 +2,9 @@
 MODULE 1: PFAFFIAN IDENTITY, CLEAN BFS SUM RULES & STEP/CURVATURE ANALYSIS
 ==============================================================================
   [1a] 8x8 Setty BdG Pfaffian identity max |det(H) - Pf^2| over 20 draws = 8.88e-16
-  [1b] s++ (D1=D2=0.3, D0=0.4, d=0.2): num_min(Pf) = -0.011200 == 4*SettyEq5 (-0.011200) < 0
-  [1b] s+- (D1=-D2=0.3, D0=0.2, d=0.4): num_min(Pf) = -0.011200 == 4*SettyEq5 (-0.011200) < 0
+  [1b] s++ (D1=D2=0.3, D0=0.4, d=0.2): num_min(Pf) = -0.011200 == 4*SettyEq8 (-0.011200) < 0
+  [1b] s+- (D1=-D2=0.3, D0=0.2, d=0.4): num_min(Pf) = -0.011200 == 4*SettyEq8 (-0.011200) < 0
+  [1b] s+- unequal (D1=0.25, D2=-0.40, D0=0.2, d=0.4): num_min(Pf) = -0.009600 == 4*SettyEq8 (-0.009600) < 0
   [1c] Effective parity-even BFS Pfaffian at xi=0 (D=0.20, h0=0.35): Pf = -0.0825 < 0, |det-Pf^2| = 1.73e-18
 
   [1d] Nag et al. (2403.00615) outer-Gamma gap: D_min=0.05, D_avg=0.26, D_max=0.47 meV (r=0.8077)
@@ -17,7 +18,7 @@ MODULE 1: PFAFFIAN IDENTITY, CLEAN BFS SUM RULES & STEP/CURVATURE ANALYSIS
     h1=0.195 meV (h1/D_avg=0.75): N1(0)/N_N=0.2826, rho_s^||T=0.4589, rho_s^perpT=0.9759, avg=0.7174
   [1e] Pocket counts at h1=0.20 meV: D4<0 T||[100] -> 2 | D4>0 (Nag) T||[100] -> 4 | D4>0 (Nag) T||[110] -> 2
 
-  [1f] Exact 2D DOS step at Delta_min+ and curvature sign-change analysis (Point 1):
+  [1f] Exact 2D DOS step at Delta_min+ and curvature sign-change analysis:
     r=0.300000: step N(D_min+)=0.763763, N'=+1.000165, N''(D_min+)=+0.633222 (num +0.633221)
     r=0.433013: step N(D_min+)=0.572145, N'=+0.795850, N''(D_min+)=+0.000000 (num +0.000000)
     r=0.500000: step N(D_min+)=0.500000, N'=+0.750000, N''(D_min+)=-0.187500 (num -0.187500)
@@ -65,9 +66,11 @@ MODULE 3: WARD-CONSISTENT SUPERFLUID STIFFNESS, SADDLE-NODE COLLAPSE & REBOUND
     Odd-parity Eu [110] (h1=0.75)   : rho_s^xx min=0.3563 (G=0.40) -> peak=0.4704 (G=0.70) [+32.0%] | avg [+0.0%]
 
 ==============================================================================
-MODULE 4: CONVERGED 2-BAND s+- SCBA PHASE BOUNDARY (eta_max) & IRRADIATION AUDIT
+MODULE 4: CONVERGED 2-BAND s+- SCBA PHASE BOUNDARY, BENCHMARKS & (h,eta,G) SCAN
 ==============================================================================
   [4a] Clean 2-band s+- parameters: Tc0/D10=0.727466, D20/D10=1.11986 (univ=1.15160), lambda=0.19879
+       Exact symmetry & EM verification vs full N_TH=256: err(Eu)=8.3e-17, err(Eu,h2=0)=1.1e-16, err(Even)=5.6e-17, err(EM)=2.2e-08
+       2-band Ward identity dJ_a/dh_probe == rho_{s,a}^{xx,full} (h1=1.10, G=0.25, eta=0.08): err(T=0)=1.8e-10, err(T=0.05)=1.2e-10, err(h2=0,T=0)=2.0e-10
 
   [4b] Converged critical interband ratio eta_max (effective N_TH=256, N_Q=64, exact hybr gaps):
     Even BFS (h0=0.58 fixed)      : eta_max = 0.00808 (bracket [0.00800, 0.00815], G* ~ 2.89)
@@ -82,19 +85,93 @@ MODULE 4: CONVERGED 2-BAND s+- SCBA PHASE BOUNDARY (eta_max) & IRRADIATION AUDIT
   [4c] Converged 2-band irradiation sequence at eta = 0.08 (Odd Eu [110], h1=0.75 fixed, N_TH=256):
        ALL 7 superconducting points reported + normal-state check at G=2.80 (T/Tc = [0.04, 0.07, 0.10, 0.14, 0.18]):
     G=0.25 (1-Tc/Tc0=0.072): D1=0.9367, N1=0.3256, N2=0.0093 | r1xx=0.36246, r1yy=0.74647 | n= 3.30 | dls=[0.000172, 0.000736, 0.002805, 0.00991, 0.022197]
-    G=0.50 (1-Tc/Tc0=0.142): D1=0.8889, N1=0.2898, N2=0.0169 | r1xx=0.28869, r1yy=0.60469 | n=  neg | dls=[-0.002082, -0.003927, -0.004278, -0.000801, 0.007567]
+    G=0.50 (1-Tc/Tc0=0.142): D1=0.8889, N1=0.2898, N2=0.0169 | r1xx=0.28869, r1yy=0.60469 | n=  neg | dls=[-0.002081, -0.003927, -0.004278, -0.000801, 0.007567]
     G=0.75 (1-Tc/Tc0=0.209): D1=0.8435, N1=0.0000, N2=0.0000 | r1xx=0.32650, r1yy=0.50396 | n= 0.98 | dls=[0.004993, 0.007156, 0.009343, 0.014406, 0.022871]
-    G=1.30 (1-Tc/Tc0=0.354): D1=0.7415, N1=0.0000, N2=0.0000 | r1xx=0.25876, r1yy=0.34283 | n= 2.50 | dls=[0.000628, 0.004138, 0.009407, 0.017932, 0.028047]
-    G=1.70 (1-Tc/Tc0=0.457): D1=0.6605, N1=0.0000, N2=0.0000 | r1xx=0.18963, r1yy=0.25308 | n= 2.52 | dls=[0.000644, 0.004389, 0.010113, 0.019089, 0.029086]
-    G=2.40 (1-Tc/Tc0=0.646): D1=0.4566, N1=0.4066, N2=0.3380 | r1xx=0.06370, r1yy=0.10681 | n= 3.56 | dls=[5e-05, 0.001339, 0.003467, 0.007337, 0.012168]
-    G=2.60 (1-Tc/Tc0=0.705): D1=0.3301, N1=0.7954, N2=0.7182 | r1xx=0.03180, r1yy=0.05196 | n= 2.18 | dls=[0.00026, 0.000903, 0.001959, 0.004038, 0.006851]
+    G=1.30 (1-Tc/Tc0=0.354): D1=0.7415, N1=0.0000, N2=0.0000 | r1xx=0.25876, r1yy=0.34283 | n= 2.50 | dls=[0.000629, 0.004138, 0.009407, 0.017932, 0.028047]
+    G=1.70 (1-Tc/Tc0=0.457): D1=0.6605, N1=0.0000, N2=0.0000 | r1xx=0.18963, r1yy=0.25308 | n= 2.51 | dls=[0.000646, 0.004389, 0.010114, 0.019089, 0.029086]
+    G=2.40 (1-Tc/Tc0=0.646): D1=0.4566, N1=0.4066, N2=0.3380 | r1xx=0.06370, r1yy=0.10681 | n= 3.43 | dls=[6.2e-05, 0.001341, 0.003467, 0.007337, 0.012168]
+    G=2.60 (1-Tc/Tc0=0.705): D1=0.3301, N1=0.7954, N2=0.7182 | r1xx=0.03180, r1yy=0.05196 | n= 2.14 | dls=[0.000276, 0.000907, 0.001961, 0.004039, 0.006852]
     G=2.80 (1-Tc/Tc0=0.770): D1=0.0000, D2=0.0000 -> NORMAL STATE (above finite-h1 G_c2 ~ 2.78)
     -> Pre-collapse DOS dip at G=0.50: N1(0)=0.2898 > N1(0.10)=0.2861 < N1(0.30)=0.3726 (drives Delta lambda < 0!)
-    -> Self-consistent finite-T gap check at G=0.50 (T/Tc=0.04,0.07,0.10): dl_SC=[-0.00148, -0.002435, -0.001382] (< 0 persists!)
-    -> Generic downturn check (Eu [100], h1=1.00, eta=0.08, G=0.45, N1=0.5351): dl_tot(0.04)=-0.000098, dl_hole_avg(0.04,0.07)=[-0.00336, -0.00782]
-    -> Generic downturn check (Even BFS, h0=0.58, eta=0.005, G=1.40, N1=0.7166): dl_tot(0.04,0.07,0.10)=[-0.0429, -0.05472, -0.05595]
-    -> Grid convergence cross-check at G=0.25: n(N_TH=256)=3.30 vs n(N_TH=512)=3.29 (converged!)
+    -> Self-consistent finite-T gap check at G=0.50 (T/Tc=0.04,0.07,0.10): dl_SC=[-0.001999, -0.003668, -0.0037] (< 0 persists!)
+    -> Pre-collapse downturn check (Eu [100], h1=1.00, eta=0.08, G=0.45, N1=0.5351): dl_tot(0.04)=-0.000944, dl_hole_avg(0.04,0.07)=[-0.00533, -0.01257]
+    -> Pre-collapse downturn check (Even BFS, h0=0.58, eta=0.005, G=1.00, N1=0.8283): dl_tot(0.04,0.07,0.10)=[-0.01002, -0.01649, -0.01813]
+    -> Grid convergence cross-check at G=0.25 (h1=0.75): n(N_TH=256)=3.30 vs n(N_TH=512)=3.29 (converged!)
     -> Hole-pocket rho_s^||T rebound across BFS collapse (G=0.50 -> 0.75): +13.1%
+
+  [4d] Reviewer benchmark (Eu [110], fixed h1=1.10, eta=0.08) & systematic (h, eta, G) scan:
+    h1=1.10, G=0.25 (dTc=0.072): D1=0.8778, D2=0.9799, N1=0.4559, N2=0.0425 | n= 1.49 | dls=[0.011186, 0.03476, 0.057397, 0.083378, 0.106137]
+    h1=1.10, G=0.40 (dTc=0.114): D1=0.8375, D2=0.9339, N1=0.4854, N2=0.0594 | n= 1.78 | dls=[0.005802, 0.021706, 0.040275, 0.063586, 0.084736]
+    h1=1.10, G=0.60 (dTc=0.169): D1=0.7885, D2=0.8775, N1=0.5033, N2=0.0839 | n= 1.90 | dls=[0.003681, 0.014144, 0.027804, 0.046326, 0.06396]
+    h1=1.10, G=0.90 (dTc=0.249): D1=0.7195, D2=0.7982, N1=0.4785, N2=0.1210 | n= 2.07 | dls=[0.001843, 0.007792, 0.016209, 0.0286, 0.041259]
+    h1=1.10, G=1.10 (dTc=0.302): D1=0.6734, D2=0.7455, N1=0.4387, N2=0.1463 | n= 2.52 | dls=[0.000656, 0.004786, 0.010878, 0.020216, 0.03015]
+    h1=1.10, G=1.30 (dTc=0.354): D1=0.6242, D2=0.6895, N1=0.4181, N2=0.1863 | n=  neg | dls=[-0.000398, 0.002127, 0.006113, 0.012588, 0.019883]
+    h1=1.10, G=1.60 (dTc=0.431): D1=0.5348, D2=0.5889, N1=0.5325, N2=0.3622 | n=  neg | dls=[-0.002566, -0.003695, -0.003651, -0.002147, 0.000675]
+    h1=1.10, G=2.00 (dTc=0.536): D1=0.3266, D2=0.3582, N1=0.8586, N2=0.7976 | n=  neg | dls=[-0.001226, -0.003254, -0.005594, -0.008531, -0.0108]
+    -> N_TH=512 check (h1=1.10, G=0.25): n(256)=1.487 vs n(512)=1.487 (converged!)
+    -> N_TH=512 check (h1=1.10, G=0.90): n(256)=2.067 vs n(512)=2.067 (converged!)
+
+    Band-1 vs Band-2 decomposition at G=0.25, eta=0.08 (Eu [110] fixed h1, h2=h1):
+      h1=0.50: h1/D2=0.470, N1=0.2170, N2=0.0048 | n_tot=  neg, n_b1=  neg | dr1(0.04)=-0.00969, dr2(0.04)=+0.00001
+      h1=0.75: h1/D2=0.718, N1=0.3256, N2=0.0093 | n_tot= 3.30, n_b1= 2.81 | dr1(0.04)=+0.00035, dr2(0.04)=+0.00011
+      h1=0.90: h1/D2=0.878, N1=0.3773, N2=0.0143 | n_tot= 3.07, n_b1= 2.42 | dr1(0.04)=+0.00087, dr2(0.04)=+0.00038
+      h1=1.00: h1/D2=0.993, N1=0.4137, N2=0.0214 | n_tot= 2.66, n_b1= 2.27 | dr1(0.04)=+0.00128, dr2(0.04)=+0.00198
+      h1=1.05: h1/D2=1.055, N1=0.4337, N2=0.0285 | n_tot= 2.16, n_b1= 2.18 | dr1(0.04)=+0.00154, dr2(0.04)=+0.00609
+      h1=1.10: h1/D2=1.123, N1=0.4559, N2=0.0425 | n_tot= 1.49, n_b1= 2.09 | dr1(0.04)=+0.00188, dr2(0.04)=+0.01883
+      h1=1.15: h1/D2=1.199, N1=0.4826, N2=0.0836 | n_tot= 0.78, n_b1= 2.06 | dr1(0.04)=+0.00210, dr2(0.04)=+0.03829
+      h1=1.20: h1/D2=1.300, N1=0.5245, N2=0.4140 | n_tot=  neg, n_b1= 2.16 | dr1(0.04)=+0.00196, dr2(0.04)=-0.01945
+
+    Hard-gap phase boundary eta_max(h1) for Eu [110] fixed h1 (tight brackets +/-0.0005):
+      h1=0.50: eta_max in [0.2678, 0.2690] (mid=0.2684, G* ~ 0.60)
+      h1=0.75: eta_max in [0.1483, 0.1494] (mid=0.1488, G* ~ 0.94)
+      h1=0.90: eta_max in [0.1062, 0.1074] (mid=0.1068, G* ~ 1.19)
+      h1=1.00: eta_max in [0.0850, 0.0862] (mid=0.0856, G* ~ 1.38)
+      h1=1.05: eta_max in [0.0761, 0.0773] (mid=0.0767, G* ~ 1.47)
+      h1=1.10: eta_max in [0.0680, 0.0692] (mid=0.0686, G* ~ 1.60)
+      h1=1.20: eta_max in [0.0543, 0.0555] (mid=0.0549, G* ~ 1.83)
+      h1=1.30: eta_max in [0.0432, 0.0444] (mid=0.0438, G* ~ 2.20)
+
+    8x5 = 40-pair Cartesian (h1, eta, G) scan for Eu [110] fixed h1 (G_c1 | n@0.25 | min_dl_pre | n_gap):
+      h1=0.50: e=0.02:GAP(0.40,n25=neg,dl=-0.0082,ng=6.53) | e=0.04:GAP(0.40,n25=neg,dl=-0.0077,ng=8.20) | e=0.06:GAP(0.40,n25=neg,dl=-0.0072,ng=5.55) | e=0.08:GAP(0.40,n25=neg,dl=-0.0066,ng=4.94) | e=0.10:GAP(0.40,n25=neg,dl=-0.0061,ng=3.85)
+      h1=0.75: e=0.02:GAP(0.60,n25=3.83,dl=-0.0036,ng=7.94) | e=0.04:GAP(0.60,n25=3.55,dl=-0.0028,ng=5.91) | e=0.06:GAP(0.80,n25=3.40,dl=-0.0041,ng=3.68) | e=0.08:GAP(0.80,n25=3.30,dl=-0.0048,ng=2.31) | e=0.10:GAP(0.80,n25=3.20,dl=-0.0046,ng=1.70)
+      h1=0.90: e=0.02:GAP(0.80,n25=3.33,dl=-0.0043,ng=6.49) | e=0.04:GAP(0.80,n25=3.25,dl=-0.0031,ng=4.41) | e=0.06:GAP(1.00,n25=3.17,dl=-0.0033,ng=2.22) | e=0.08:GAP(1.00,n25=3.07,dl=-0.0033,ng=1.36) | e=0.10:GAP(1.20,n25=2.97,dl=-0.0020,ng=1.24)
+      h1=1.00: e=0.02:GAP(1.00,n25=3.17,dl=-0.0047,ng=5.50) | e=0.04:GAP(1.00,n25=2.99,dl=-0.0037,ng=3.39) | e=0.06:GAP(1.20,n25=2.82,dl=-0.0021,ng=1.56) | e=0.08:GAP(1.20,n25=2.66,dl=-0.0019,ng=1.10) | e=0.10:noGap(n25=2.49)
+      h1=1.05: e=0.02:GAP(1.00,n25=2.79,dl=-0.0037,ng=5.01) | e=0.04:GAP(1.20,n25=2.57,dl=-0.0020,ng=2.88) | e=0.06:GAP(1.20,n25=2.37,dl=-0.0023,ng=1.21) | e=0.08:noGap(n25=2.16) | e=0.10:noGap(n25=1.96)
+      h1=1.10: e=0.02:GAP(1.20,n25=2.15,dl=-0.0032,ng=4.52) | e=0.04:GAP(1.20,n25=1.92,dl=-0.0025,ng=2.38) | e=0.06:GAP(1.50,n25=1.70,dl=-0.0013,ng=0.96) | e=0.08:noGap(n25=1.49) | e=0.10:noGap(n25=1.29)
+      h1=1.15: e=0.02:GAP(1.20,n25=1.37,dl=-0.0032,ng=4.03) | e=0.04:GAP(1.50,n25=1.15,dl=-0.0017,ng=1.89) | e=0.06:GAP(1.90,n25=0.95,dl=-0.0008,ng=1.45) | e=0.08:noGap(n25=0.78) | e=0.10:noGap(n25=0.63)
+      h1=1.20: e=0.02:GAP(1.50,n25=0.59,dl=-0.0020,ng=3.55) | e=0.04:GAP(1.50,n25=0.42,dl=-0.0018,ng=1.45) | e=0.06:noGap(n25=0.09) | e=0.08:noGap(n25=neg) | e=0.10:noGap(n25=neg)
+    -> Cartesian 8x5 Eu [110] grid: 30/40 open hard gap; 0/30 avoid pre-collapse Delta lambda < 0!
+
+    Cross-model (h, eta, G) scan (15 pairs across scaled Eu [110], Eu [100], hole-only h2=0, Even BFS):
+      Eu[110] scaled 0.75*D1   (eta=0.080): G_c1=0.60 | n(0.25)= 3.85 | min_dl_pre=-0.00401 @G=0.40 | n_gap= 3.98
+      Eu[110] scaled 1.10*D1   (eta=0.080): G_c1=1.00 | n(0.25)= 2.70 | min_dl_pre=-0.00331 @G=0.80 | n_gap= 2.48
+      Eu[110] scaled 1.25*D1   (eta=0.060): G_c1=1.00 | n(0.25)= 1.58 | min_dl_pre=-0.00151 @G=0.80 | n_gap= 2.92
+      Eu[110] scaled 1.25*D1   (eta=0.080): G_c1=1.00 | n(0.25)= 1.51 | min_dl_pre=-0.00125 @G=0.80 | n_gap= 1.74
+      Eu[100] fixed h1=1.00    (eta=0.040): G_c1=0.80 | n(0.25)= 3.83 | min_dl_pre=-0.00157 @G=0.40 | n_gap= 3.69
+      Eu[100] fixed h1=1.00    (eta=0.080): G_c1=0.80 | n(0.25)= 2.73 | min_dl_pre=-0.00171 @G=0.60 | n_gap= 1.12
+      Eu[100] fixed h1=1.10    (eta=0.040): G_c1=0.80 | n(0.25)= 1.68 | min_dl_pre=-0.00175 @G=0.60 | n_gap= 2.65
+      Eu[100] fixed h1=1.10    (eta=0.060): G_c1=1.00 | n(0.25)= 1.42 | min_dl_pre=-0.00031 @G=0.60 | n_gap= 1.19
+      Eu[110] h2=0 h1=0.75     (eta=0.080): G_c1=0.80 | n(0.25)= 2.87 | min_dl_pre=-0.00495 @G=0.60 | n_gap= 3.24
+      Eu[110] h2=0 h1=1.10     (eta=0.060): G_c1=1.20 | n(0.25)= 2.35 | min_dl_pre=-0.00412 @G=1.00 | n_gap= 1.61
+      Eu[110] h2=0 h1=1.10     (eta=0.080): G_c1=1.50 | n(0.25)= 2.33 | min_dl_pre=-0.00343 @G=1.00 | n_gap= 0.92
+      Eu[110] h2=0 h1=1.30     (eta=0.060): G_c1=1.90 | n(0.25)= 2.22 | min_dl_pre=-0.00296 @G=1.20 | n_gap= 1.88
+      Even BFS h0=0.45         (eta=0.010): G_c1=0.80 | n(0.25)=  neg | min_dl_pre=-0.02796 @G=0.40 | n_gap= 3.59
+      Even BFS h0=0.58         (eta=0.005): G_c1=2.50 | n(0.25)=  neg | min_dl_pre=-0.02388 @G=0.80 | n_gap= 1.42
+      Even BFS h0=0.75         (eta=0.000): G_c1= none | n(0.25)=  neg | min_dl_pre=-0.00031 @G=0.25 | n_gap=  -  
+    -> Cross-model scan: 14/15 open hard gap; 0/14 avoid pre-collapse Delta lambda < 0!
+
+    Self-consistent finite-T gap check (T/Tc = [0.02, 0.04, 0.07]) at shallowest downturns:
+      Eu[110] fixed h1=1.10, eta=0.06, G=1.15   : dl_SC=[-0.000964, -0.000622, 0.004224] (< 0 persists at 0.02 Tc!)
+      Eu[110] fixed h1=1.15, eta=0.06, G=1.30   : dl_SC=[-0.000593, 0.001232, 0.009892] (< 0 persists at 0.02 Tc!)
+      Eu[100] fixed h1=1.10, eta=0.06, G=0.65   : dl_SC=[-0.000378, 0.000419, 0.008402] (< 0 persists at 0.02 Tc!)
+      Eu[110] scaled 1.25*D1, eta=0.06, G=0.85  : dl_SC=[-0.000877, -0.002037, -0.002174] (< 0 persists at 0.02 Tc!)
+
+    Fine-G hard-gap ceiling (eta=0.06) & post-collapse dip checks:
+      Eu[110] fixed h1=1.10, eta=0.06   : fine-G max n_gap = 1.95 (at G=1.30, < 2.0 across full gapped window)
+      Eu[110] fixed h1=1.15, eta=0.06   : fine-G max n_gap = 1.49 (at G=1.60, < 2.0 across full gapped window)
+      Eu[100] fixed h1=1.10, eta=0.06   : fine-G max n_gap = 1.47 (at G=0.90, < 2.0 across full gapped window)
+      Eu[110] fixed h1=1.10, eta=0.04   : post-collapse dip n(G=1.30) = 1.25 (hard-gapped N_tot=1.4e-07)
+      Eu[110] scaled 1.25*D1, eta=0.06  : post-collapse dip n(G=1.10) = 1.19 (hard-gapped N_tot=1.5e-07)
 
 ==============================================================================
 MODULE 5: FeSe_{1-x}Te_x BULK-BFS CONSTRAINTS & NEAREST-COMPOSITION BENCHMARKS
@@ -128,7 +205,7 @@ MODULE 6: D_{4h} GRADIENT-TENSOR muSR INEQUALITY & 3-CORNER SQUID CLASSIFICATION
     q*l_ab=5.0, gamma=3: s+is' -> Bz2/Bp2=0.0000 (La/Lc=0.7071) | s+id_{x2-y2}, s+id_{xy} -> Bz2/Bp2=3.7792 (La/Lc=2.0686)
     q*l_ab=5.0, gamma=5: s+is' -> Bz2/Bp2=0.0000 (La/Lc=0.7071) | s+id_{x2-y2}, s+id_{xy} -> Bz2/Bp2=3.9516 (La/Lc=2.1099)
   [6b] Asymptotic 2D limit (gamma=50, q*l_ab=20): Bz2/Bp2=3.99998 (exact 4.00000), La/Lc=2.12132 (exact 2.12132)
-  [6c] Converged 3D Gaussian pancake-defect muSR ratio Lambda_a/Lambda_c for s+id_{xy} (nr=48, nu=128):
+  [6c] Converged 3D Gaussian pancake-defect muSR ratio Lambda_a/Lambda_c for s+id_{xy} (tangent-GL nr=48, nu=128, err <= 3.6e-5):
     ell_ab/lam_ab=0.2, gamma=1: k=1->1.581 | k=4->1.141 | k=10->1.049 | k=20->1.018
     ell_ab/lam_ab=0.2, gamma=3: k=1->2.068 | k=4->1.378 | k=10->1.217 | k=20->1.159
     ell_ab/lam_ab=1.0, gamma=1: k=1->1.581 | k=4->1.035 | k=10->0.942 | k=20->0.912
@@ -148,5 +225,5 @@ MODULE 6: D_{4h} GRADIENT-TENSOR muSR INEQUALITY & 3-CORNER SQUID CLASSIFICATION
     -> Verified: all 7 D_{4h} TRSB states have strictly unique, symmetry-protected signatures!
 
 ==============================================================================
-ALL VERIFICATION CHECKS PASSED in 82.85 s.
+ALL VERIFICATION CHECKS PASSED in 38.43 s.
 ==============================================================================

@@ -1,14 +1,22 @@
 #!/usr/bin/env python3
-"""Self-contained verification script for Physics Commons problem PC-002271 (Revised):
+"""Self-contained verification script for Physics Commons problem PC-002271 (Revision Round 2):
 Primordial versus astrophysical origin of black hole mergers in stellar mass gaps.
 
 Reproduces and asserts every analytical identity, numerical inequality, mass-filtered
-counterexample, global multi-bin Pareto frontier, ODE comparison check, GWTC-5.0
-O1-O4b sensitivity/rate audit, and exact GW241011 joint posterior probability in
-SOLUTION.md and CHANGES.md.
+sufficient-condition & counterexample check (including the reviewer's 5.24 counterexample
+to necessity and exact three-point violation threshold), global multi-bin Pareto frontier
+across [55, 120]^2, [60, 120]^2, [60, 150]^2, [75, 120]^2, and [100, 150]^2, ODE comparison
+check, repaired GWOSC default-catalog + FAR < 1 yr^-1 O1-O4b upper-gap census & sensitivity
+audit, and exact GW241011 joint posterior probability in SOLUTION.md, CHANGES.md, and README.md.
 
 Uses only Python stdlib + numpy + scipy; zero network calls; zero external file reads.
 """
+
+import os
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
+os.environ.setdefault("NUMEXPR_NUM_THREADS", "1")
 
 import base64
 import math
@@ -143,9 +151,36 @@ GWTC5_CROSSGAP_BOXES = [
     ("[60,120] x [1.2, 5.0]",  0.107, 0.048, 0.115, 9, 4.9),
 ]
 
-# Official LVK GWTC-5.0 [arXiv:2605.27225, Fig. 2 "All Cumulative"] point value at (60, 5) Msun:
+# Official LVK GWTC-5.0 [arXiv:2605.27225, Fig. 2 "All Cumulative"] point values:
 LVK_VT_60_5 = 1.3
 RUL_LVK_95_60_5 = -math.log(0.05) / LVK_VT_60_5  # 2.304409 Gpc^-3 yr^-1
+LVK_FIG2_VT_100_60 = 55.0  # Gpc^3 yr (constant rate, Fig. 2 "All Cumulative" at (100, 60) Msun)
+
+# ==============================================================================
+# EMBEDDED DATA 2b: Official GWOSC Cumulative /GWTC/ Default Medians (O1-O4b)
+# Queried directly from https://gwosc.org/eventapi/json/GWTC/ (catalogs:
+#   GWTC-1-confident, GWTC-2.1-confident, GWTC-3-confident, GWTC-4.1, GWTC-5.0;
+#   matching zenodo.19500052 O1-O4b sensitivity window; excluding O4c GWTC-6.0).
+# Complete list of ALL O1-O4b events with default mass_2_source >= 45 Msun:
+# Format: (event_version, catalog, m1, m1_lo, m1_hi, m2, m2_lo, m2_hi, far_yr_inv, p_astro)
+# ==============================================================================
+GWOSC_O1_O4B_HIGHMASS = [
+    ("GW231123_135430-v3", "GWTC-4.1",           137.0, -18.0, 23.0, 101.0, -50.0, 22.0, 1.0e-5, 0.9900),
+    ("GW190426_190642-v1", "GWTC-2.1-confident", 105.5, -24.1, 45.3,  76.0, -36.5, 26.2, 4.1e+0, 0.7505),
+    ("GW200220_061928-v1", "GWTC-3-confident",    87.0, -23.0, 40.0,  61.0, -25.0, 26.0, 6.8e+0, 0.6238),
+    ("GW231028_153006-v2", "GWTC-4.1",            94.0, -19.0, 32.0,  59.0, -24.0, 21.0, 1.0e-5, 0.9900),
+    ("GW190521_030229-v4", "GWTC-2.1-confident",  98.4, -21.7, 33.6,  57.2, -30.1, 27.1, 1.3e-3, 0.9999),
+    ("GW230922_040658-v2", "GWTC-4.1",            76.0, -18.0, 28.0,  51.0, -24.0, 22.0, 1.0e-5, 0.9900),
+    ("GW230704_212616-v2", "GWTC-4.1",            89.0, -27.0, 40.0,  50.0, -25.0, 30.0, 5.1e-1, 0.9300),
+    ("GW231005_021030-v2", "GWTC-4.1",            84.0, -23.0, 29.0,  50.0, -20.0, 22.0, 1.0e-2, 0.9900),
+    ("GW241230_233618-v1", "GWTC-5.0",            68.0, -14.0, 17.0,  49.0, -19.0, 16.0, 4.8e-1, 0.9500),
+    ("GW191109_010717-v1", "GWTC-3-confident",    65.0, -11.0, 11.0,  47.0, -13.0, 15.0, 1.8e-4, 0.9900),
+    ("GW241125_010116-v1", "GWTC-5.0",            60.0, -13.0, 14.0,  47.0, -17.0, 14.0, 1.1e-5, 0.9900),
+]
+
+# Official LVK GWTC-5.0 Population [arXiv:2605.27226, Table 1 / macros_from_json.tex] IMBH [100,200]^2 rates (z=0):
+GWTC5_POP_IMBH_PIXELPOP_Z0 = (2.5e-3, 0.4e-3, 12.8e-3)   # median, 5th pct, 95th pct [Gpc^-3 yr^-1]
+GWTC5_POP_IMBH_FULLPOP_Z0  = (4.0e-3, 0.6e-3, 14.4e-3)
 
 # ==============================================================================
 # EMBEDDED DATA 3: Official LVK GW241011_233834 Joint Posterior Samples
@@ -700,11 +735,11 @@ def rates_2gap(masses, fs, I_L=(2.0, 5.0), I_U=(60.0, 120.0), mf_mode="none", ka
 
 
 # ==============================================================================
-# SECTION 1: THEOREM 1 — CROSS-GAP DOMINATION, MASS-FILTERED DICHOTOMY & GWTC-5 AUDIT
+# SECTION 1: THEOREM 1 — CROSS-GAP DOMINATION, MASS-FILTERED BOUNDS & GWTC-5 AUDIT
 # ==============================================================================
 def verify_theorem_1():
     print("=" * 78)
-    print("SECTION 1: THEOREM 1 — CROSS-GAP DOMINATION, MASS-FILTERED DICHOTOMY & GWTC-5")
+    print("SECTION 1: THEOREM 1 — CROSS-GAP DOMINATION, MASS-FILTERED BOUNDS & GWTC-5")
     print("=" * 78)
 
     # 1a. Analytical constants for canonical box I_L=[2,5], I_U=[60,120] Msun
@@ -722,20 +757,30 @@ def verify_theorem_1():
     assert abs(C_E2_5_60 - 3.689484) < 1e-5
     assert abs(C_cap_5_60 - 4.914632) < 1e-5
 
-    # 1b. Three-interval generalization for GW230529-like I_a=[2.5,4.5], I_b=[1.2,2.0], I_U=[60,120]
+    # 1b. Three-interval generalization for GW230529-like I_a=[2.5,4.5], I_b=[1.2,2.0] vs I_U=[c, d]
     ba, bb = 4.5, 2.0
-    Phi_3 = (ba + c) * (bb + c) / ((ba + bb) * (2.0 * c))
-    C3_prod_E2 = math.sqrt(2.0) * (Phi_3 ** (18.0 / 37.0))
-    C3_sum_E2 = 2.0 * C3_prod_E2
-    C3_prod_cap = math.sqrt(2.0) * (Phi_3 ** (5.0 / 7.0))
-    C3_sum_cap = 2.0 * C3_prod_cap
-    print("1b. Three-interval bound for I_a=[2.5,4.5], I_b=[1.2,2.0], I_U=[60,120] Msun:")
-    print(f"    Phi_min = {Phi_3:.6f}")
-    print(f"    E2 : sqrt(R_Ua*R_Ub)/sqrt(R_ab*R_UU) >= {C3_prod_E2:.6f}, (R_Ua+R_Ub)/sqrt(R_ab*R_UU) >= {C3_sum_E2:.6f}")
-    print(f"    cap: sqrt(R_Ua*R_Ub)/sqrt(R_ab*R_UU) >= {C3_prod_cap:.6f}, (R_Ua+R_Ub)/sqrt(R_ab*R_UU) >= {C3_sum_cap:.6f}")
+    def c3_constants(c_lo):
+        phi3 = (ba + c_lo) * (bb + c_lo) / ((ba + bb) * (2.0 * c_lo))
+        c3p_e2 = math.sqrt(2.0) * (phi3 ** (18.0 / 37.0))
+        c3p_cap = math.sqrt(2.0) * (phi3 ** (5.0 / 7.0))
+        return phi3, c3p_e2, 2.0 * c3p_e2, c3p_cap, 2.0 * c3p_cap
+
+    Phi_3, C3_prod_E2, C3_sum_E2, C3_prod_cap, C3_sum_cap = c3_constants(60.0)
+    Phi_3_55, C3_prod_E2_55, C3_sum_E2_55, C3_prod_cap_55, C3_sum_cap_55 = c3_constants(55.0)
+    Phi_3_100, C3_prod_E2_100, C3_sum_E2_100, C3_prod_cap_100, C3_sum_cap_100 = c3_constants(100.0)
+    C_E2_5_55 = 2.0 * (((b + 55.0) ** 2) / (4.0 * b * 55.0)) ** (18.0 / 37.0)
+    C_cap_5_55 = 2.0 * (((b + 55.0) ** 2) / (4.0 * b * 55.0)) ** (5.0 / 7.0)
+    print("1b. Three-interval bound for I_a=[2.5,4.5], I_b=[1.2,2.0] vs I_U=[c, d]:")
+    print(f"    c=60 Msun ([60,120] or [60,150]): Phi_min={Phi_3:.6f}, E2 prod/sum={C3_prod_E2:.6f}/{C3_sum_E2:.6f}, cap={C3_prod_cap:.6f}/{C3_sum_cap:.6f}")
+    print(f"    c=55 Msun ([55,120] or [55,150]): Phi_min={Phi_3_55:.6f}, E2 prod/sum={C3_prod_E2_55:.6f}/{C3_sum_E2_55:.6f}, cap={C3_prod_cap_55:.6f}/{C3_sum_cap_55:.6f} (2-int: {C_E2_5_55:.4f}/{C_cap_5_55:.4f})")
+    print(f"    c=100 Msun ([100,150] GW231123):  Phi_min={Phi_3_100:.6f}, E2 prod/sum={C3_prod_E2_100:.6f}/{C3_sum_E2_100:.6f}, cap={C3_prod_cap_100:.6f}/{C3_sum_cap_100:.6f}")
     assert abs(C3_prod_E2 - 3.132209) < 1e-5
     assert abs(C3_sum_E2 - 6.264418) < 1e-5
     assert abs(C3_sum_cap - 9.090454) < 1e-5
+    assert abs(C3_sum_E2_55 - 6.031865) < 1e-5
+    assert abs(C3_sum_cap_55 - 8.599306) < 1e-5
+    assert abs(C3_sum_E2_100 - 7.871967) < 1e-5
+    assert abs(C3_sum_cap_100 - 12.712767) < 1e-5
 
     # 1c. Karamata strict concavity check (ln g)''(M) < 0
     rng = np.random.default_rng(2026)
@@ -806,10 +851,13 @@ def verify_theorem_1():
     assert min_3int_cap_prod >= C3_prod_cap - 1e-12
     assert abs(sharp_E2 - C_E2_5_60) < 2e-3
 
-    # 1e. Mass-filtered disruption EXACT DICHOTOMY (Addressing Reviewer Point 2)
-    # Part (i): Pure two-gap distributions (supp(psi) disjoint from [kappa*(a+c), 2*kappa*d) = [6.2, 24) Msun)
+    # 1e. Mass-filtered disruption: Sufficient Condition vs. Exact Threshold (Addressing Revision-2 Point 2)
+    # Part (i): Sufficient condition — supp(psi) disjoint from [kappa*(a+c), 2*kappa*d) = [6.2, 24) Msun.
+    # For S_{E,max} * exp(-Nbar_eff), empty support in [6.2, 24) guarantees Delta_mf >= 0 everywhere
+    # (tested across 500 random distributions INCLUDING masses outside the two gaps: < 2 Msun and [24, 60) and > 120 Msun).
     min_mf_2gap_full = math.inf
     min_mf_2gap_max = math.inf
+    min_mf_fullspec_disjoint_max = math.inf
     for _ in range(500):
         mL = rng.uniform(2.0, 5.0, int(rng.integers(1, 5)))
         mU = rng.uniform(60.0, 120.0, int(rng.integers(1, 5)))
@@ -822,7 +870,52 @@ def verify_theorem_1():
         r1m, r2m, r3m = rates_2gap(ms, fs, mf_mode="S1_max", kappa=0.1)
         min_mf_2gap_max = min(min_mf_2gap_max, r3m / math.sqrt(r1m * r2m))
 
-    # Part (ii): Counterexamples with intermediate mass m = 10 Msun in [6.2, 24) Msun (kappa = 0.1)
+        # Full-spectrum disjoint from [6.2, 24): add masses in (0.1, 2.0), [24.0, 60.0), (120, 300)
+        ms_ext = np.concatenate([
+            rng.uniform(0.1, 2.0, 2), mL, rng.uniform(24.0, 60.0, 2), mU, rng.uniform(120.0, 300.0, 2)
+        ])
+        we = 10.0 ** rng.uniform(-4.0, 0.0, len(ms_ext))
+        we /= np.sum(we)
+        fse = (10.0 ** rng.uniform(-5.0, 0.0)) * we
+        r1e, r2e, r3e = rates_2gap(ms_ext, fse, mf_mode="S1_max", kappa=0.1)
+        min_mf_fullspec_disjoint_max = min(min_mf_fullspec_disjoint_max, r3e / math.sqrt(r1e * r2e))
+
+    # Note on S1_full small-Nbar non-monotonicity artifact when tiny m0 < kappa*(a+b) inflates A=<m^2>/<m>^2:
+    rLL_art, rUU_art, rUL_art = rates_2gap([0.1, 5.0, 60.0], [1e-3, 1e-6, 1e-9], mf_mode="S1_full", kappa=0.1)
+    rat_art_full = rUL_art / math.sqrt(rLL_art * rUU_art)
+    rLL_artm, rUU_artm, rUL_artm = rates_2gap([0.1, 5.0, 60.0], [1e-3, 1e-6, 1e-9], mf_mode="S1_max", kappa=0.1)
+    rat_art_max = rUL_artm / math.sqrt(rLL_artm * rUU_artm)
+
+    # Part (ii): Reviewer's counterexample to NECESSITY of empty support in [6.2, 24) Msun:
+    # kappa=0.1, f=1e-4 at 3.5 Msun, 1e-7 at 10 Msun, 1e-4 at 90 Msun -> ratio ~ 5.24 > 3.69!
+    rLL_rev, rUU_rev, rUL_rev = rates_2gap([3.5, 10.0, 90.0], [1e-4, 1e-7, 1e-4], mf_mode="S1_full", kappa=0.1)
+    rat_rev_full = rUL_rev / math.sqrt(rLL_rev * rUU_rev)
+    rLL_revm, rUU_revm, rUL_revm = rates_2gap([3.5, 10.0, 90.0], [1e-4, 1e-7, 1e-4], mf_mode="S1_max", kappa=0.1)
+    rat_rev_max = rUL_revm / math.sqrt(rLL_revm * rUU_revm)
+    # Exact analytic 3-point threshold f_mid^crit for (3.5, 10, 90) with f3.5=f90=1e-4 (S1_max):
+    Phi_35_90 = ((3.5 + 90.0) ** 2) / (4.0 * 3.5 * 90.0)
+    Phi_min_5_60 = 169.0 / 48.0
+    C_geom_35_90 = 2.0 * (Phi_35_90 ** (18.0 / 37.0))
+    ln_geom_35_90 = (18.0 / 37.0) * math.log(Phi_35_90 / Phi_min_5_60)
+    f_crit_analytic = (1e-4 + (2e-4 + 0.004) * ln_geom_35_90) / (90.0 / 10.0 - ln_geom_35_90)
+    # Fixed-support nuance check: S={5, 20, 60} intersects [6.2, 24) at m=20, yet 20 >= 2*0.1*60=12 => Delta_20=0,
+    # so EVERY positive weight assignment on S={5, 20, 60} preserves Theorem 1 under S1_max:
+    rLL_s20, rUU_s20, rUL_s20 = rates_2gap([5.0, 20.0, 60.0], [1e-6, 0.5, 1e-6], mf_mode="S1_max", kappa=0.1)
+    rat_s20_max = rUL_s20 / math.sqrt(rLL_s20 * rUU_s20)
+    f_crit_num_max = optimize.brentq(
+        lambda fm: (lambda r: r[2] / math.sqrt(r[0] * r[1]) - C_E2_5_60)(
+            rates_2gap([3.5, 10.0, 90.0], [1e-4, fm, 1e-4], mf_mode="S1_max", kappa=0.1)
+        ), 1e-7, 1e-2
+    )
+    f_crit_num_full = optimize.brentq(
+        lambda fm: (lambda r: r[2] / math.sqrt(r[0] * r[1]) - C_E2_5_60)(
+            rates_2gap([3.5, 10.0, 90.0], [1e-4, fm, 1e-4], mf_mode="S1_full", kappa=0.1)
+        ), 1e-7, 1e-2
+    )
+    # Verify Delta_mf at reviewer's point is itself positive (+0.04719):
+    Delta_mf_rev = (7.0 * (1e-4 / 3.5) - 180.0 * (1e-7 / 10.0)) / (2e-4 + 1e-7 + 0.004)
+
+    # Part (iii): Violation counterexamples when intermediate mass f_10 exceeds the threshold:
     rLL_ce1, rUU_ce1, rUL_ce1 = rates_2gap([5.0, 10.0, 60.0], [1e-5, 0.01, 1e-5], mf_mode="S1_full", kappa=0.1)
     rat_ce1_full = rUL_ce1 / math.sqrt(rLL_ce1 * rUU_ce1)
     rLL_ce2, rUU_ce2, rUL_ce2 = rates_2gap([5.0, 10.0, 60.0], [1e-5, 0.01, 1e-5], mf_mode="S1_max", kappa=0.1)
@@ -833,12 +926,29 @@ def verify_theorem_1():
     W_phys_full = rate_matrix_E2([5.0, 10.0, 60.0], [5e-4, 2e-3, 4e-4], mf_mode="S1_full", kappa=0.1)
     R10_phys_full = float(W_phys_full[1, 1])
     rat_phys_full = float(W_phys_full[0, 2] + W_phys_full[2, 0]) / math.sqrt(float(W_phys_full[0, 0] * W_phys_full[2, 2]))
-    print("1e. Mass-filtered disruption dichotomy (kappa=0.1, forbidden band [6.2, 24) Msun):")
-    print(f"    500 pure two-gap dists (no mass in [6.2,24)): min(S1_full)={min_mf_2gap_full:.6f}, min(S1_max)={min_mf_2gap_max:.6f} > {C_E2_5_60:.6f} [PASS]")
-    print(f"    Counterexample (f5=1e-5, f10=0.01, f60=1e-5): ratio(S1_full)={rat_ce1_full:.6f}, ratio(S1_max)={rat_ce1_max:.6f} << {C_E2_5_60:.4f} [VIOLATION CONFIRMED]")
-    print(f"    LVK-rate-compatible (f5=5e-4, f10=2e-3, f60=4e-4): R(10,10)={R10_phys_full:.2f}/{R10_phys_max:.2f}, ratio={rat_phys_full:.4f}/{rat_phys_max:.4f} << {C_E2_5_60:.4f}")
+    print("1e. Mass-filtered disruption — sufficient condition vs. exact violation threshold (kappa=0.1):")
+    print(f"    Sufficient condition supp(psi) disjoint from [6.2,24) Msun:")
+    print(f"      500 pure two-gap dists:     min(S1_full)={min_mf_2gap_full:.6f}, min(S1_max)={min_mf_2gap_max:.6f} >= {C_E2_5_60:.6f} [PASS]")
+    print(f"      500 full-spec disjoint:     min(S1_max)={min_mf_fullspec_disjoint_max:.6f} >= {C_E2_5_60:.6f} [PASS]")
+    print(f"      S1_full tiny-m0 artifact (m0=0.1, f=[1e-3,1e-6,1e-9]): S1_full={rat_art_full:.6f} (-0.007% dip), S1_max={rat_art_max:.6f} >= {C_E2_5_60:.6f}")
+    print(f"    NOT necessary — Reviewer counterexample (f3.5=1e-4, f10=1e-7, f90=1e-4):")
+    print(f"      2*Phi(3.5,3.5,90,90)^(18/37)={C_geom_35_90:.4f}, Delta_mf={Delta_mf_rev:+.5f} > 0, ratio(S1_full)={rat_rev_full:.6f}, ratio(S1_max)={rat_rev_max:.6f} > {C_E2_5_60:.4f} [PRESERVED]")
+    print(f"      Exact 3-pt violation threshold for (3.5,10,90): f10_crit(S1_max)={f_crit_analytic:.6e} (num={f_crit_num_max:.6e}), S1_full={f_crit_num_full:.6e}")
+    print(f"      Fixed-support nuance S={{5,20,60}} (20 in [6.2,24) but >= 2*kappa*60=12, f20=0.5): ratio(S1_max)={rat_s20_max:.6f} >= {C_E2_5_60:.6f} [PRESERVED]")
+    print(f"    Violations above threshold:")
+    print(f"      (f5=1e-5, f10=0.01, f60=1e-5):             ratio(S1_full)={rat_ce1_full:.6f}, ratio(S1_max)={rat_ce1_max:.6f} << {C_E2_5_60:.4f} [VIOLATION]")
+    print(f"      LVK-compatible (f5=5e-4, f10=2e-3, f60=4e-4): R(10,10)={R10_phys_full:.2f}/{R10_phys_max:.2f}, ratio={rat_phys_full:.4f}/{rat_phys_max:.4f} << {C_E2_5_60:.4f}")
     assert min_mf_2gap_full >= C_E2_5_60 - 1e-12
     assert min_mf_2gap_max >= C_E2_5_60 - 1e-12
+    assert min_mf_fullspec_disjoint_max >= C_E2_5_60 - 1e-12
+    assert rat_art_max >= C_E2_5_60 - 1e-12 and rat_art_full < C_E2_5_60
+    assert abs(C_geom_35_90 - 5.132017) < 1e-5
+    assert rat_s20_max >= C_E2_5_60 - 1e-12
+    assert abs(rat_rev_full - 5.236441) < 1e-5
+    assert abs(rat_rev_max - 5.254545) < 1e-5
+    assert abs(f_crit_analytic - f_crit_num_max) < 1e-10
+    assert abs(f_crit_analytic - 1.714017e-4) < 1e-9
+    assert abs(f_crit_num_full - 1.858685e-4) < 1e-9
     assert abs(rat_ce1_full - 0.084658) < 1e-4
     assert abs(rat_ce1_max - 0.051129) < 1e-4
     assert rat_phys_full < C_E2_5_60 and rat_phys_max < C_E2_5_60
@@ -922,17 +1032,37 @@ def verify_theorem_1():
         print(f"    {label}: R_E3(g=1)/R_E2 = {ratio1:.4e}, R_E3(g=2)/R_E2 = {R_E3_g2/R_E2:.4e}")
         assert ratio1 < 0.04
 
-    # 1h. Official GWTC-5.0 O1-O4b Sensitivity & Empirical Rate Audit (Addressing Reviewer Point 1)
-    print("1h. GWTC-5.0 O1-O4b empirical rates (Jeffreys 1/sqrt(R) prior) & cross-gap sensitivity (zenodo.19500052):")
+    # 1h. Official GWOSC Default-Catalog + FAR < 1 yr^-1 Upper-Gap Census & Sensitivity Audit (Addressing Revision-2 Point 1)
+    print("1h. Repaired O1-O4b GWOSC default-catalog census (FAR < 1 yr^-1, matching zenodo.19500052):")
+    def count_box(lo, hi, far_max=1.0):
+        return [
+            row[0] for row in GWOSC_O1_O4B_HIGHMASS
+            if lo <= row[2] <= hi and lo <= row[5] <= hi and (far_max is None or row[8] < far_max)
+        ]
+
+    ev_60_120_far1 = count_box(60.0, 120.0, 1.0)
+    ev_60_120_all  = count_box(60.0, 120.0, None)
+    ev_60_150_far1 = count_box(60.0, 150.0, 1.0)
+    ev_100_150_far1 = count_box(100.0, 150.0, 1.0)
+    ev_55_120_far1 = count_box(55.0, 120.0, 1.0)
+    ev_55_150_far1 = count_box(55.0, 150.0, 1.0)
+    assert len(ev_60_120_far1) == 0
+    assert len(ev_60_120_all) == 2  # GW190426_190642 (FAR=4.1) & GW200220_061928 (FAR=6.8)
+    assert ev_60_150_far1 == ["GW231123_135430-v3"]
+    assert ev_100_150_far1 == ["GW231123_135430-v3"]
+    assert set(ev_55_120_far1) == {"GW231028_153006-v2", "GW190521_030229-v4"}
+    assert len(ev_55_150_far1) == 3
+
     vt_map = {row[0]: (row[3], row[5]) for row in GWTC5_VT_POINTS}
     vt_230_c, vt_230_p = vt_map["GW230529 (3.6, 1.4)"]
     vt_190_c, vt_190_p = vt_map["GW190425 (1.7, 1.6)"]
     vt_55_c, vt_55_p = vt_map["Upper lower (5, 5)"]
     vt_22_c, vt_22_p = vt_map["Lower edge (2, 2)"]
-    vt_uu_c = 0.5 * (vt_map["GW190521 (85, 66)"][0] + vt_map["GW231028 (91, 63)"][0])
-    vt_uu_p = 0.5 * (vt_map["GW190521 (85, 66)"][1] + vt_map["GW231028 (91, 63)"][1])
-    vt_u3_c = (vt_map["GW190521 (85, 66)"][0] + vt_map["GW231028 (91, 63)"][0] + vt_map["GW231123 (137, 103)"][0]) / 3.0
-    vt_u3_p = (vt_map["GW190521 (85, 66)"][1] + vt_map["GW231028 (91, 63)"][1] + vt_map["GW231123 (137, 103)"][1]) / 3.0
+    vt_60_c, vt_60_p = vt_map["Upper edge (60, 60)"]
+    vt_120_c, vt_120_p = vt_map["Upper edge (120,120)"]
+    vt_91_c, vt_91_p = vt_map["GW231028 (91, 63)"]
+    vt_85_c, vt_85_p = vt_map["GW190521 (85, 66)"]
+    vt_231123_c, vt_231123_p = vt_map["GW231123 (137, 103)"]
 
     def jeffreys_ci(n, vt):
         q05, q50, q95 = stats.gamma.ppf([0.05, 0.50, 0.95], a=n + 0.5)
@@ -942,34 +1072,89 @@ def verify_theorem_1():
     r230_p = jeffreys_ci(1, vt_230_p)
     r190_c = jeffreys_ci(1, vt_190_c)
     r190_p = jeffreys_ci(1, vt_190_p)
-    ruu2_c = jeffreys_ci(2, vt_uu_c)
-    ruu2_p = jeffreys_ci(2, vt_uu_p)
-    ruu3_c = jeffreys_ci(3, vt_u3_c)
-    ruu3_p = jeffreys_ci(3, vt_u3_p)
     ul_55_c = -math.log(0.05) / vt_55_c
     ul_55_p = -math.log(0.05) / vt_55_p
     ul_22_c = -math.log(0.05) / vt_22_c
 
-    print(f"    [2,5]^2 (0 events):          95% UL at (5,5) < {ul_55_c:.2f} (const) / {ul_55_p:.2f} (PBH z); at (2,2) < {ul_22_c:.1f} Gpc^-3 yr^-1")
-    print(f"    GW230529-like (1 ev, 3.6+1.4): const={r230_c[0]:.2f} [{r230_c[1]:.2f}, {r230_c[2]:.2f}] | PBH_z={r230_p[0]:.2f} [{r230_p[1]:.2f}, {r230_p[2]:.2f}]")
-    print(f"    GW190425-like (1 ev, 1.7+1.6): const={r190_c[0]:.2f} [{r190_c[1]:.2f}, {r190_c[2]:.2f}] | PBH_z={r190_p[0]:.2f} [{r190_p[1]:.2f}, {r190_p[2]:.2f}]")
-    print(f"    [60,120]^2 (2 ev):             const={ruu2_c[0]:.4f} [{ruu2_c[1]:.4f}, {ruu2_c[2]:.4f}] | PBH_z={ruu2_p[0]:.4f} [{ruu2_p[1]:.4f}, {ruu2_p[2]:.4f}]")
-    print(f"    [60,150]^2 (3 ev):             const={ruu3_c[0]:.4f} [{ruu3_c[1]:.4f}, {ruu3_c[2]:.4f}] | PBH_z={ruu3_p[0]:.4f} [{ruu3_p[1]:.4f}, {ruu3_p[2]:.4f}]")
+    # Upper-gap benchmark rates under consistent GWOSC default medians + FAR < 1 yr^-1:
+    # (A) Canonical [60, 120]^2: N = 0 -> 95% Poisson upper limit only!
+    ul_60_c = -math.log(0.05) / vt_60_c
+    ul_60_p = -math.log(0.05) / vt_60_p
+    ul_120_c = -math.log(0.05) / vt_120_c
+    ul_120_p = -math.log(0.05) / vt_120_p
+
+    # (B) Extended [60, 150]^2 and [100, 150]^2: N = 1 (GW231123 (137, 101))
+    r_60_150_c = jeffreys_ci(1, vt_231123_c)
+    r_60_150_p = jeffreys_ci(1, vt_231123_p)
+
+    # (C) Widened PISN [55, 120]^2: N = 2 (GW190521 (98.4, 57.2) + GW231028 (94.0, 59.0))
+    # Evaluated at: (i) GWTC-5.0 Fig. 2 direct (100, 60) point (const VT = 55 Gpc^3 yr),
+    #               (ii) closest measured zenodo.19500052 point (91, 63) (69.36 / 115.66),
+    #               (iii) conservative upper-envelope VT at (60, 60) (72.28 / 122.01).
+    r_55_fig2_c = jeffreys_ci(2, LVK_FIG2_VT_100_60)
+    r_55_91_c = jeffreys_ci(2, vt_91_c)
+    r_55_91_p = jeffreys_ci(2, vt_91_p)
+    r_55_env_c = jeffreys_ci(2, vt_60_c)
+    r_55_env_p = jeffreys_ci(2, vt_60_p)
+
+    # (D) Widened + extended [55, 150]^2: N = 3 (GW190521 + GW231028 + GW231123)
+    vt_3_c = (vt_91_c + vt_91_c + vt_231123_c) / 3.0
+    vt_3_p = (vt_91_p + vt_91_p + vt_231123_p) / 3.0
+    r_55_150_c = jeffreys_ci(3, vt_3_c)
+    r_55_150_p = jeffreys_ci(3, vt_3_p)
+
+    print(f"    [2,5]^2 (0 events):              95% UL at (5,5) < {ul_55_c:.2f} (const) / {ul_55_p:.2f} (PBH z); at (2,2) < {ul_22_c:.1f} Gpc^-3 yr^-1")
+    print(f"    GW230529-like (1 ev, 3.66+1.42): const={r230_c[0]:.2f} [{r230_c[1]:.2f}, {r230_c[2]:.2f}] | PBH_z={r230_p[0]:.2f} [{r230_p[1]:.2f}, {r230_p[2]:.2f}]")
+    print(f"    GW190425-like (1 ev, 2.1+1.3):   const={r190_c[0]:.2f} [{r190_c[1]:.2f}, {r190_c[2]:.2f}] | PBH_z={r190_p[0]:.2f} [{r190_p[1]:.2f}, {r190_p[2]:.2f}]")
+    print(f"    [60,120]^2 (N=0, FAR<1):         95% UL at (60,60) < {ul_60_c:.4f} (const) / {ul_60_p:.4f} (PBH z); at (120,120) < {ul_120_c:.4f} / {ul_120_p:.4f}")
+    print(f"                                     (Excluded high-FAR events in [60,120]^2: {ev_60_120_all})")
+    print(f"    [60,150]^2 & [100,150]^2 (N=1):  GW231123 -> const={r_60_150_c[0]:.4f} [{r_60_150_c[1]:.4f}, {r_60_150_c[2]:.4f}] | PBH_z={r_60_150_p[0]:.4f} [{r_60_150_p[1]:.4f}, {r_60_150_p[2]:.4f}]")
+    print(f"    [55,120]^2 (N=2, GW190521+231028):")
+    print(f"      Fig.2 (100,60) VT=55 (const):  {r_55_fig2_c[0]:.4f} [{r_55_fig2_c[1]:.4f}, {r_55_fig2_c[2]:.4f}]")
+    print(f"      zenodo (91,63) VT=69.4/115.7:  const={r_55_91_c[0]:.4f} [{r_55_91_c[1]:.4f}, {r_55_91_c[2]:.4f}] | PBH_z={r_55_91_p[0]:.4f} [{r_55_91_p[1]:.4f}, {r_55_91_p[2]:.4f}]")
+    print(f"      envelope (60,60) VT=72.3/122:  const={r_55_env_c[0]:.4f} [{r_55_env_c[1]:.4f}, {r_55_env_c[2]:.4f}] | PBH_z={r_55_env_p[0]:.4f} [{r_55_env_p[1]:.4f}, {r_55_env_p[2]:.4f}]")
+    print(f"    [55,150]^2 (N=3):                const={r_55_150_c[0]:.4f} [{r_55_150_c[1]:.4f}, {r_55_150_c[2]:.4f}] | PBH_z={r_55_150_p[0]:.4f} [{r_55_150_p[1]:.4f}, {r_55_150_p[2]:.4f}]")
+    print(f"    LVK PixelPop/FullPop IMBH [100,200]^2 (z=0): {GWTC5_POP_IMBH_PIXELPOP_Z0[0]:.4f} [{GWTC5_POP_IMBH_PIXELPOP_Z0[1]:.4f}, {GWTC5_POP_IMBH_PIXELPOP_Z0[2]:.4f}] / {GWTC5_POP_IMBH_FULLPOP_Z0[0]:.4f} [{GWTC5_POP_IMBH_FULLPOP_Z0[1]:.4f}, {GWTC5_POP_IMBH_FULLPOP_Z0[2]:.4f}]")
 
     geom_E2_95 = RUL_LVK_95_60_5 / C_E2_5_60
     geom_cap_95 = RUL_LVK_95_60_5 / C_cap_5_60
-    geom_obs_pbh = math.sqrt(r230_p[0] * ruu2_p[0])
-    R_cross_min_E2 = C3_sum_E2 * geom_obs_pbh
-    R_cross_min_cap = C3_sum_cap * geom_obs_pbh
     print(f"    Point-mass (60,5) boundary limit (<VT>=1.3): R_UL < {RUL_LVK_95_60_5:.4f} => sqrt(R_LL*R_UU) < {geom_E2_95:.4f} (E2), {geom_cap_95:.4f} (cap)")
     print(f"    Cross-gap box sensitivity in [60,120]x[1,5]: ONLY 9 detected injections total (0 in [60,120]x[1,2], 0 in [80,120]x[1,5])")
     for box, vc, ec, vp, nf, ne in GWTC5_CROSSGAP_BOXES:
         print(f"      {box:22s}: VT_const={vc:.3f}+/-{ec:.3f}, VT_PBHz={vp:.3f} (n_found={nf}, n_eff={ne:.1f})")
-    print(f"    O5/3G target for median O1-O4b GW230529 x [60,120]^2 (sqrt={geom_obs_pbh:.3f}):")
-    print(f"      Guaranteed total cross-gap rate R_Ua + R_Ub >= {R_cross_min_E2:.2f} (E2), {R_cross_min_cap:.2f} (cap) Gpc^-3 yr^-1")
+
+    # Recomputed O5/3G cross-gap targets for each non-empty GWOSC-default FAR<1 benchmark (PBH z-evol medians):
+    tgt_60_150_E2  = C3_sum_E2 * math.sqrt(r230_p[0] * r_60_150_p[0])
+    tgt_60_150_cap = C3_sum_cap * math.sqrt(r230_p[0] * r_60_150_p[0])
+    tgt_100_150_E2  = C3_sum_E2_100 * math.sqrt(r230_p[0] * r_60_150_p[0])
+    tgt_100_150_cap = C3_sum_cap_100 * math.sqrt(r230_p[0] * r_60_150_p[0])
+    tgt_imbh_pp_E2  = C3_sum_E2_100 * math.sqrt(r230_p[0] * GWTC5_POP_IMBH_PIXELPOP_Z0[0])
+    tgt_imbh_pp_cap = C3_sum_cap_100 * math.sqrt(r230_p[0] * GWTC5_POP_IMBH_PIXELPOP_Z0[0])
+    tgt_55_91_E2   = C3_sum_E2_55 * math.sqrt(r230_p[0] * r_55_91_p[0])
+    tgt_55_91_cap  = C3_sum_cap_55 * math.sqrt(r230_p[0] * r_55_91_p[0])
+    tgt_55_env_E2  = C3_sum_E2_55 * math.sqrt(r230_p[0] * r_55_env_p[0])
+    tgt_55_env_cap = C3_sum_cap_55 * math.sqrt(r230_p[0] * r_55_env_p[0])
+    tgt_55_150_E2  = C3_sum_E2_55 * math.sqrt(r230_p[0] * r_55_150_p[0])
+    tgt_55_150_cap = C3_sum_cap_55 * math.sqrt(r230_p[0] * r_55_150_p[0])
+
+    print("    Recomputed O5/3G cross-gap targets R_Ua + R_Ub [Gpc^-3 yr^-1] (GW230529 PBH-z med 14.88 x upper-gap benchmark):")
+    print(f"      [60,120]^2 (N=0, FAR<1):               no mandatory non-zero target (R_UU consistent with 0)")
+    print(f"      [60,150]^2 (N=1, GW231123, c=60):      E2 >= {tgt_60_150_E2:.2f}, cap >= {tgt_60_150_cap:.2f}")
+    print(f"      [100,150]^2 (N=1, GW231123, c=100):    E2 >= {tgt_100_150_E2:.2f}, cap >= {tgt_100_150_cap:.2f}")
+    print(f"      [100,200]^2 (PixelPop 2.5e-3, c=100):  E2 >= {tgt_imbh_pp_E2:.2f}, cap >= {tgt_imbh_pp_cap:.2f}")
+    print(f"      [55,120]^2 (N=2, c=55, VT(91,63)):     E2 >= {tgt_55_91_E2:.2f}, cap >= {tgt_55_91_cap:.2f} (envelope VT(60,60): {tgt_55_env_E2:.2f} / {tgt_55_env_cap:.2f})")
+    print(f"      [55,150]^2 (N=3, c=55):                E2 >= {tgt_55_150_E2:.2f}, cap >= {tgt_55_150_cap:.2f}")
     assert abs(r230_p[0] - 14.88) < 0.05 and abs(r230_p[1] - 2.21) < 0.05
-    assert abs(ruu2_p[0] - 0.0182) < 5e-4 and abs(ruu2_p[1] - 0.0048) < 5e-4
-    assert abs(R_cross_min_E2 - 3.26) < 0.05
+    assert abs(ul_60_c - 0.0414) < 5e-4 and abs(ul_60_p - 0.0246) < 5e-4
+    assert abs(r_60_150_p[0] - 0.0147) < 5e-4 and abs(r_60_150_p[1] - 0.00219) < 2e-4
+    assert abs(r_55_91_p[0] - 0.0188) < 5e-4 and abs(r_55_env_p[0] - 0.0178) < 5e-4
+    assert abs(tgt_60_150_E2 - 2.93) < 0.05 and abs(tgt_60_150_cap - 4.25) < 0.05
+    assert abs(tgt_55_91_E2 - 3.19) < 0.05 and abs(tgt_55_91_cap - 4.55) < 0.05
+    assert abs(tgt_55_env_E2 - 3.11) < 0.05 and abs(tgt_55_env_cap - 4.43) < 0.05
+    return {
+        "r230_p": r230_p, "r_60_150_p": r_60_150_p,
+        "r_55_91_p": r_55_91_p, "r_55_env_p": r_55_env_p, "r_55_150_p": r_55_150_p,
+    }
 
 
 # ==============================================================================
@@ -1054,16 +1239,37 @@ def solve_multibin_pareto(m_grid, mask_L, mask_U, r_tgt, use_cmb=True, seed=2026
     idx_32 = int(np.argmin(np.abs(m_grid - 32.0)))
     idx_u0 = int(np.where(np.diag(mask_U))[0][0])
     inits = []
-    for buf_v in [0.0, 0.15, 0.35]:
-        x0 = np.zeros(len(m_grid))
-        x0[idx_20] = 0.03; x0[idx_45] = 0.06; x0[idx_50] = 0.06; x0[idx_u0] = 0.95; x0[idx_32] = buf_v
-        sc = max(1.0, float(np.max(A_sc @ x0)) / 0.95)
-        inits.append(x0 / sc)
+    use_50 = bool(mask_L[idx_50, idx_50])
+    u_starts = [0.95] if use_cmb else [0.35, 0.90]
+    for buf_v in ([0.0, 0.25] if use_cmb else [0.0]):
+        for u_sc in u_starts:
+            # Find exact feasible lower-gap scale so initial point satisfies R_L >= r_tgt!
+            def _make_x(l_sc):
+                x0 = np.zeros(len(m_grid))
+                if use_50:
+                    x0[idx_50] = l_sc
+                else:
+                    x0[idx_20] = 0.45 * l_sc
+                    x0[idx_45] = l_sc
+                x0[idx_u0] = u_sc
+                x0[idx_32] = buf_v
+                sc = max(1.0, float(np.max(A_sc @ x0)) / 0.96)
+                return x0 / sc
+            l_lo, l_hi = 1e-4, 0.95
+            if eval_r(_make_x(l_hi) * f_caps)[0] >= r_tgt and eval_r(_make_x(l_lo) * f_caps)[0] < r_tgt:
+                l_opt = optimize.brentq(lambda ls: eval_r(_make_x(ls) * f_caps)[0] - r_tgt, l_lo, l_hi, xtol=1e-4)
+                inits.append(_make_x(l_opt))
+            else:
+                inits.append(_make_x(0.08))
     rng = np.random.default_rng(seed)
-    for _ in range(4):
-        xr = rng.uniform(0.0, 0.06, len(m_grid))
-        xr[idx_20] = rng.uniform(0.01, 0.08); xr[idx_45] = rng.uniform(0.02, 0.15)
-        xr[idx_50] = rng.uniform(0.02, 0.25); xr[idx_u0] = rng.uniform(0.3, 0.99)
+    for _ in range(3):
+        xr = rng.uniform(0.0, 0.02, len(m_grid))
+        if use_50:
+            xr[idx_50] = rng.uniform(0.01, 0.25)
+        else:
+            xr[idx_20] = rng.uniform(0.004, 0.15)
+            xr[idx_45] = rng.uniform(0.008, 0.25)
+        xr[idx_u0] = rng.uniform(0.30, 0.99)
         sc = max(1.0, float(np.max(A_sc @ xr)) / 0.95)
         inits.append(xr / sc)
 
@@ -1082,84 +1288,123 @@ def solve_multibin_pareto(m_grid, mask_L, mask_U, r_tgt, use_cmb=True, seed=2026
     return ru, rtot, best_fs
 
 
-def verify_theorem_2():
+def verify_theorem_2(rates_summary):
     print("\n" + "=" * 78)
     print("SECTION 2: THEOREM 2 — TWO-GAP MUTUAL-SUPPRESSION PARETO FRONTIER")
     print("=" * 78)
 
     # 2a. Carr et al. (2026) monochromatic limits
     print("2a. Carr et al. (2026) monochromatic non-GW limits at key masses:")
-    for m in [1.4, 2.0, 5.0, 32.0, 60.0, 75.0, 85.0, 120.0]:
+    for m in [1.4, 2.0, 5.0, 32.0, 55.0, 60.0, 75.0, 100.0, 120.0, 137.0]:
         print(f"    m={m:5.1f} Msun: OGLE={fmax_probe('OGLE',m):.4e}, Segue1={fmax_probe('Segue1',m):.4e}, CMB_acc={fmax_probe('acc',m):.4e}")
     assert abs(fmax_probe("OGLE", 5.0) - 1.5342e-2) < 1e-5
+    assert abs(fmax_probe("acc", 55.0) - 5.8293e-4) < 1e-7
     assert abs(fmax_probe("acc", 60.0) - 4.0326e-4) < 1e-7
+    assert abs(fmax_probe("acc", 100.0) - 4.8676e-5) < 1e-8
     assert abs(fmax_probe("acc", 120.0) - 2.7954e-5) < 1e-8
     assert abs(fmax_probe("Segue1", 60.0) - 1.0467e-2) < 1e-5
 
-    # 2b. Canonical [2,5]^2 vs [60,120]^2 Pareto frontier (two-point boundary + 23-bin global SLSQP)
+    # 2b. Canonical [2,5]^2 vs [60,120]^2 Pareto frontier (two-point boundary + 27-bin global SLSQP)
     m_grid = np.array([1.2, 1.4, 2.0, 2.5, 3.6, 4.5, 5.0, 10.0, 15.0, 20.0,
-                       25.0, 28.0, 30.0, 32.0, 35.0, 45.0, 60.0, 75.0, 90.0, 120.0, 200.0, 500.0, 1000.0])
+                       25.0, 28.0, 30.0, 32.0, 35.0, 45.0, 55.0, 60.0, 75.0, 90.0, 100.0, 120.0, 137.0, 150.0, 200.0, 500.0, 1000.0])
     inL = (m_grid >= 2.0) & (m_grid <= 5.0)
     inU = (m_grid >= 60.0) & (m_grid <= 120.0)
     mask_LL = inL[:, None] & inL[None, :]
     mask_UU = inU[:, None] & inU[None, :]
 
     print("\n2b. Canonical [2,5]^2 vs [60,120]^2 Pareto frontier (std S1*S2 + Carr+26 non-GW):")
-    print("    R_LL  | 2-pt (w/CMB) | 2-pt (quad)  | 23-bin (w/CMB) | 2-pt (NO CMB) | active (23-bin w/CMB)")
+    print("    R_LL  | 2-pt (w/CMB) | 2-pt (quad)  | 27-bin (w/CMB) | 2-pt (NO CMB) | active (27-bin w/CMB)")
     canon_cmb = {}
     for rll in [0.0, 0.1, 1.0, 5.0, 10.0, 20.0, 55.0]:
         ru2, fl2, fu2, _ = exact_pareto_2pt(rll, True, "individual")
         ruq, _, _, _ = exact_pareto_2pt(rll, True, "quad")
         run, _, _, _ = exact_pareto_2pt(rll, False, "individual")
         if rll in [1.0, 5.0, 10.0, 20.0, 55.0]:
-            ru23, _, fs23 = solve_multibin_pareto(m_grid, mask_LL, mask_UU, rll, True)
-            nz = [(float(m_grid[k]), f"{fs23[k]:.2e}") for k in range(len(m_grid)) if fs23[k] > 1e-6]
-            s23 = f"{ru23:.4e}"
-            canon_cmb[rll] = (ru2, ru23)
+            ru27, _, fs27 = solve_multibin_pareto(m_grid, mask_LL, mask_UU, rll, True)
+            nz = [(float(m_grid[k]), f"{fs27[k]:.2e}") for k in range(len(m_grid)) if fs27[k] > 1e-6]
+            s27 = f"{ru27:.4e}"
+            canon_cmb[rll] = (ru2, ru27)
         else:
-            s23 = "   (same)   "
+            s27 = "   (same)   "
             nz = [(5.0, f"{fl2:.2e}"), (60.0, f"{fu2:.2e}")]
             canon_cmb[rll] = (ru2, ru2)
-        print(f"    {rll:5.1f} | {ru2:12.4e} | {ruq:12.4e} | {s23:14s} | {run:13.4e} | {nz}")
+        print(f"    {rll:5.1f} | {ru2:12.4e} | {ruq:12.4e} | {s27:14s} | {run:13.4e} | {nz}")
 
     assert abs(canon_cmb[0.0][0] - 0.39755) < 5e-4
     assert abs(canon_cmb[1.0][1] - 0.13017) < 5e-4
     assert abs(canon_cmb[5.0][1] - 0.032294) < 5e-5
     assert abs(canon_cmb[10.0][1] - 0.011354) < 5e-5
-    # Verify intermediate-mass dilution beats 2-pt at R_LL=55 with CMB:
     assert abs(canon_cmb[55.0][0] - 1.1433e-4) < 2e-6
     assert abs(canon_cmb[55.0][1] - 1.4773e-4) < 3e-6 and canon_cmb[55.0][1] > 1.25 * canon_cmb[55.0][0]
     print("    Confirmed: 2-pt collapse holds for R_LL <= 20; at R_LL=55, 32 Msun dilution boosts R_UU_max by +29% [PASS]")
 
-    # 2c. Observed-event Pareto frontier: GW230529 box [2.5,4.5]x[1.2,2.0] vs Upper Gap [60,120]^2
+    # 2c. Observed-event Pareto frontier: GW230529 box [2.5,4.5]x[1.2,2.0] vs Upper-Gap Benchmarks
     inA = (m_grid >= 2.5) & (m_grid <= 4.5)
     inB = (m_grid >= 1.2) & (m_grid <= 2.0)
     mask_230 = (inA[:, None] & inB[None, :]) | (inB[:, None] & inA[None, :])
+    inU55 = (m_grid >= 55.0) & (m_grid <= 120.0)
+    mask_U55 = inU55[:, None] & inU55[None, :]
+    inU60_150 = (m_grid >= 60.0) & (m_grid <= 150.0)
+    mask_U60_150 = inU60_150[:, None] & inU60_150[None, :]
     inU75 = (m_grid >= 75.0) & (m_grid <= 120.0)
     mask_U75 = inU75[:, None] & inU75[None, :]
+    inU100 = (m_grid >= 100.0) & (m_grid <= 150.0)
+    mask_U100 = inU100[:, None] & inU100[None, :]
 
-    print("\n2c. Observed-event 23-bin global Pareto frontier: GW230529 [2.5,4.5]x[1.2,2.0] vs Upper Gap:")
-    print("    (Compare O1-O4b PBH-evolved [60,120]^2 rate = 0.0182 [5th pct 0.0048] Gpc^-3 yr^-1)")
+    print("\n2c. Observed-event 27-bin global Pareto frontier: GW230529 [2.5,4.5]x[1.2,2.0] vs Upper-Gap Boxes:")
     res_230 = {}
     for tag, use_cmb, mU_mask in [
-        ("[60,120]^2 WITH CMB", True, mask_UU),
-        ("[75,120]^2 WITH CMB", True, mask_U75),
-        ("[60,120]^2 NO CMB  ", False, mask_UU),
+        ("[55,120]^2 WITH CMB ", True,  mask_U55),
+        ("[55,120]^2 NO CMB   ", False, mask_U55),
+        ("[60,150]^2 WITH CMB ", True,  mask_U60_150),
+        ("[60,150]^2 NO CMB   ", False, mask_U60_150),
+        ("[75,120]^2 WITH CMB ", True,  mask_U75),
+        ("[100,150]^2 WITH CMB", True,  mask_U100),
+        ("[100,150]^2 NO CMB  ", False, mask_U100),
     ]:
         print(f"    --- {tag} ---")
-        for r_tgt in [1.0, 2.21, 5.0, 10.0, 14.9]:
+        for r_tgt in [1.0, 2.21, 5.0, 10.0, 14.88]:
             ru, rtot, fs = solve_multibin_pareto(m_grid, mask_230, mU_mask, r_tgt, use_cmb)
             nz = [(float(m_grid[k]), f"{fs[k]:.2e}") for k in range(len(m_grid)) if fs[k] > 1e-6]
             print(f"      R_230529>={r_tgt:5.2f} => R_UU_max={ru:10.4e} (R_tot={rtot:5.1f}) | active={nz}")
             res_230[(tag, r_tgt)] = ru
 
-    # Assert headline observed-event Pareto bounds:
-    assert abs(res_230[("[60,120]^2 WITH CMB", 2.21)] - 1.8956e-2) < 3e-4
-    assert abs(res_230[("[60,120]^2 WITH CMB", 14.9)] - 2.4340e-4) < 1e-5
-    assert res_230[("[75,120]^2 WITH CMB", 2.21)] < 1.2e-3
-    assert res_230[("[75,120]^2 WITH CMB", 14.9)] < 1.0e-5
-    assert abs(res_230[("[60,120]^2 NO CMB  ", 2.21)] - 1.278) < 0.05
-    assert abs(res_230[("[60,120]^2 NO CMB  ", 14.9)] - 9.32e-3) < 5e-4
+    # Recomputed deficit ratios against consistent GWOSC-default FAR<1 upper-gap benchmarks:
+    r_55_91_med, r_55_91_p05, _ = rates_summary["r_55_91_p"]
+    r_55_env_med, r_55_env_p05, _ = rates_summary["r_55_env_p"]
+    r_60_150_med, r_60_150_p05, _ = rates_summary["r_60_150_p"]
+    r_55_150_med, r_55_150_p05, _ = rates_summary["r_55_150_p"]
+
+    ru55_med  = res_230[("[55,120]^2 WITH CMB ", 14.88)]
+    ru60_med  = res_230[("[60,150]^2 WITH CMB ", 14.88)]
+    ru100_med = res_230[("[100,150]^2 WITH CMB", 14.88)]
+    ru100_p05 = res_230[("[100,150]^2 WITH CMB", 2.21)]
+    ru100_nc  = res_230[("[100,150]^2 NO CMB  ", 14.88)]
+
+    print("\n    Recomputed Theorem 2 comparisons against consistent GWOSC-default FAR<1 benchmarks (PBH z-evol):")
+    print(f"      [60,120]^2 (N=0):                      no median-based tension (R_UU consistent with 0; ceiling = {ru60_med:.4e})")
+    print(f"      [55,120]^2 (N=2, R_max={ru55_med:.4e}): {r_55_91_med/ru55_med:.1f}x below med ({r_55_91_med:.4f}), {r_55_91_p05/ru55_med:.1f}x below 5th pct ({r_55_91_p05:.4f}) [VT(91,63)]")
+    print(f"                                             {r_55_env_med/ru55_med:.1f}x below med ({r_55_env_med:.4f}), {r_55_env_p05/ru55_med:.1f}x below 5th pct ({r_55_env_p05:.4f}) [envelope VT(60,60)]")
+    print(f"      [55,150]^2 (N=3, R_max={ru55_med:.4e}): {r_55_150_med/ru55_med:.1f}x below med ({r_55_150_med:.4f}), {r_55_150_p05/ru55_med:.1f}x below 5th pct ({r_55_150_p05:.4f})")
+    print(f"      [60,150]^2 (N=1, R_max={ru60_med:.4e}): {r_60_150_med/ru60_med:.1f}x below med ({r_60_150_med:.4f}), {r_60_150_p05/ru60_med:.1f}x below 5th pct ({r_60_150_p05:.4f})")
+    print(f"      [100,150]^2 (N=1, GW231123 actual box, WITH CMB):")
+    print(f"        at R_230529=14.88 (R_max={ru100_med:.3e}): {r_60_150_med/ru100_med:.2e}x below GW231123 med ({r_60_150_med:.4f}); {GWTC5_POP_IMBH_PIXELPOP_Z0[0]/ru100_med:.2e}x below PixelPop ({GWTC5_POP_IMBH_PIXELPOP_Z0[0]:.4f})")
+    print(f"        at R_230529=2.21  (R_max={ru100_p05:.3e}): {r_60_150_p05/ru100_p05:.1f}x below GW231123 5th pct ({r_60_150_p05:.4f}); {GWTC5_POP_IMBH_PIXELPOP_Z0[1]/ru100_p05:.1f}x below PixelPop 5th pct ({GWTC5_POP_IMBH_PIXELPOP_Z0[1]:.4f})")
+    print(f"      [100,150]^2 NO CMB at R_230529=14.88 (R_max={ru100_nc:.3e}): {r_60_150_med/ru100_nc:.1f}x below GW231123 med, {r_60_150_p05/ru100_nc:.1f}x below 5th pct, {GWTC5_POP_IMBH_PIXELPOP_Z0[1]/ru100_nc:.1f}x below PixelPop 5th pct")
+
+    assert abs(res_230[("[55,120]^2 WITH CMB ", 2.21)] - 5.5046e-2) < 5e-4
+    assert abs(res_230[("[55,120]^2 WITH CMB ", 14.88)] - 1.0489e-3) < 2e-5
+    assert abs(res_230[("[55,120]^2 NO CMB   ", 14.88)] - 2.0339e-2) < 5e-4
+    assert abs(res_230[("[60,150]^2 WITH CMB ", 2.21)] - 1.8956e-2) < 3e-4
+    assert abs(res_230[("[60,150]^2 WITH CMB ", 14.88)] - 2.4451e-4) < 1e-5
+    assert abs(res_230[("[60,150]^2 NO CMB   ", 2.21)] - 1.2782) < 0.05
+    assert abs(res_230[("[60,150]^2 NO CMB   ", 14.88)] - 1.0060e-2) < 3e-4
+    assert res_230[("[75,120]^2 WITH CMB ", 2.21)] < 1.2e-3
+    assert res_230[("[75,120]^2 WITH CMB ", 14.88)] < 1.0e-5
+    assert abs(res_230[("[100,150]^2 WITH CMB", 2.21)] - 2.0738e-5) < 5e-7
+    assert abs(res_230[("[100,150]^2 WITH CMB", 14.88)] - 1.4638e-8) < 5e-10
+    assert abs(res_230[("[100,150]^2 NO CMB  ", 2.21)] - 1.5070e-1) < 2e-3
+    assert abs(res_230[("[100,150]^2 NO CMB  ", 14.88)] - 7.5768e-5) < 1e-6
 
 
 # ==============================================================================
@@ -1389,8 +1634,8 @@ def verify_theorem_3():
 
 def main():
     t_start = time.time()
-    verify_theorem_1()
-    verify_theorem_2()
+    rates_summary = verify_theorem_1()
+    verify_theorem_2(rates_summary)
     verify_theorem_3()
     elapsed = time.time() - t_start
     print("\n" + "=" * 78)

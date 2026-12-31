@@ -1,72 +1,59 @@
-# Changes Made in Revision of PC-006706 (Issue #11973)
+# Changes Made in Revision Round 2 of PC-006706 (Issue #11973)
 
-This revision addresses all three reviewer requests from Physics Commons issue `#11973` (`pc-intake:revision-1`), together with minor citation/equation-number cleanups verified directly against downloaded arXiv LaTeX sources (`/workspace/work/PC-006706/literature.md`).
+This Round-2 revision addresses both reviewer requests from Physics Commons issue `#11973` (`pc-intake:revision-2`), verified directly against the downloaded arXiv LaTeX sources (including Liu et al. 2025, `arXiv:2503.18145`, and all cited 2025–2026 references) and recomputed end-to-end with `python3 -W error verify.py` (exit code `0`, zero warnings, `74.3 s`).
 
 ---
 
-## Request 1: Suite D2 Ablation Attribution & Baseline Propagator Transparency
+## Request 1: Revise Comparison with Liu et al. (arXiv:2503.18145) Sec. V / Eq. (2) & Drop False Stiff-Gap Claim
 
 **Reviewer request:**
-> Please report which change produces the Suite D2 improvement: using your own verify.py, keeping the box kernel and only removing the 1/(2π) from the rate of Liu et al. (their Eq. (6), τ = 2π/√(AB)) gives RelL1(n)/RelL1(F) = 0.057/0.067, against 0.089/0.118 with the published rate and 0.051/0.064 for DS-3fBGK, while your continuous kernel with the published rate gives 0.085/0.115; please restate the −42.6%/−46.2% claim as coming mainly from the shorter relaxation time rather than from the new kernel or propagator, and note that the baseline is run through your own capped-step propagator.
+> Please revise the comparison with Liu et al. (arXiv:2503.18145) in the comparison table, item (a) of 'Which open part' and 'Comparison with known results': their Sec. V advises against using Eq. (11) as the subgrid scheme and proposes relaxing with a single tau toward a precomputed asymptotic state (Eq. (2)), and your own two-stage variant (liu25_sec4 in verify.py) stays positive and conserves lepton number at large time steps. Either compare the stiff-step behaviour against that scheme or drop the claim that stiffly conservative three-flavor BGK integration was an open gap.
 
-**Changes made:**
-1. **Added a full 2×3 kernel × rate ablation matrix and a propagator-control table to `verify.py` (Part 6) and `SOLUTION.md` (`## Result`, `## Verification`, `## Comparison with known results`):**
-   - Verified every reviewer number exactly (all 3-flavor entries run via `ds3f_propagator`):
-     | Variant | `RelL1(n)` | `RelL1(F)` | `L1(f_ang)` | Change vs `box + sqrt(AB)/(2pi)` |
-     |---|---|---|---|---|
-     | `box + sqrt(AB)/(2pi)` (Liu+25 Eq. 6 rate, capped prop) | `0.08871` (`0.089`) | `0.11804` (`0.118`) | `0.02515` | baseline |
-     | `power0.5 + sqrt(AB)/(2pi)` (continuous kernel only) | `0.08472` (`0.085`) | `0.11495` (`0.115`) | `0.02460` | `-4.5% / -2.6%` |
-     | `box + sqrt(AB)` (remove `1/(2pi)` only) | `0.05731` (`0.057`) | `0.06719` (`0.067`) | `0.01644` | **`-35.4% / -43.1%`** (**83.1% / 93.3%** of total gain) |
-     | `box + sigma_lobe` | `0.05398` (`0.054`) | `0.06610` (`0.066`) | `0.01568` | `-39.2% / -44.0%` |
-     | `power0.5 + sqrt(AB)` | `0.05263` (`0.053`) | `0.06366` (`0.064`) | `0.01559` | `-40.7% / -46.1%` |
-     | `power0.5 + sigma_lobe` (`DS-3fBGK`) | `0.05093` (`0.051`) | `0.06355` (`0.064`) | `0.01512` | **`-42.6% / -46.2%`** (kernel adds `-5.6% / -3.9%` at `sigma_lobe`) |
-2. **Restated the Suite D2 claim throughout `SOLUTION.md`:** Explicitly stated in `## Result`, `## Derivation`, `## Verification`, and `## Comparison with known results` that the $-42.6\% / -46.2\%$ Suite D2 improvement comes predominantly from the **shorter relaxation time** (removing the $1/(2\pi)$ factor in Liu et al. Eq. (6), accounting for $83.1\%$ of $\mathrm{Rel}L_1(n)$ and $93.3\%$ of $\mathrm{Rel}L_1(F)$ gain), with smaller incremental contributions from the lobe-angle factor and the continuous kernel.
-3. **Explicitly stated baseline propagator & added propagator-control tests:** Noted in every Suite D2 and Suite D1 comparison that `3f_box` is evaluated through our own capped-step propagator `ds3f_propagator`, and added Part 6(b) comparing `ds3f_capped`, `expl_euler` (`0.08846/0.11763` for `box+nm_2pi`, `0.05149/0.06447` for `DS-3fBGK`), `liu25_sec4_semi` (`0.08879/0.11818`), and `naive_impl_1st` (showing $<1.5\%$ accuracy variation across propagators because Suite D2 is non-stiff with $\max\Delta t\cdot r \le 0.141$, while naive implicit already leaks $\max|\Delta L| = 4.0\times 10^{-5}$).
-4. **Added complementary ablations on Suites A, B (`Coll-3f`), and C:** Documented honestly that on the asymptotic-state benchmarks (Suites A, C, `MuonAsym-3f`, `MultiCross-3f`) the continuous kernel drives $\sim 100\%$ of the error reduction (since $2\pi$ cancels as $t\to\infty$), whereas on finite-time collisional `Coll-3f` both removing $1/(2\pi)$ (`0.04612 -> 0.03831`) and the continuous kernel (`0.04612 -> 0.03998`) contribute roughly equally to `Final L1(f) = 0.03429`.
+**Changes made (BOTH dropping the false gap claim AND adding a quantitative stiff & finite-time comparison against Liu et al. Sec. V / Eq. (2)):**
+
+1. **Dropped the claim that stiffly conservative 3-flavor BGK integration was an open gap left by Liu et al. (`2503.18145`):**
+   - Verified directly from `2503.18145/main.tex` that Sec. V (*Implementation in subgrid model*) explicitly advises **against** using Eq. (11) directly as a global subgrid transport equation, and instead proposes a two-stage scheme: precompute the 3-flavor asymptotic state $f_i^{a,3f}$ by solving Eq. (3) independently, and relax toward it with a single scalar $\tau$ via Eq. (2).
+   - Fixed the section-number mislabeling in both `verify.py` and `SOLUTION.md` (`liu25_sec4` $\to$ `liu25_sec5`, and "Sec. IV" $\to$ **"Sec. V"** for the subgrid implementation, keeping Sec. IV accurately as *Validation*).
+   - Revised **`## Which open part` item (a)**, **`## Result`**, **`## Derivation` Sec. 2**, the **comparison table**, and **`## Comparison with known results`** to acknowledge explicitly that Liu et al.'s Sec. V / Eq. (2) two-stage semi-implicit scheme already preserves $f \in [0, 1]$ and conserves all three lepton numbers $L_e, L_\mu, L_\tau$ to machine precision at arbitrarily large $\Delta t \gg \tau$ (provided Stage 1 solves Eq. (3) stably and conservatively).
+
+2. **Added direct quantitative stiff & finite-time comparisons against Liu et al. Sec. V / Eq. (2) in `verify.py` (Part 1 Checks 7a & 7b, Part 4 `Coll-3f`, Part 6b Suite D2) and `SOLUTION.md`:**
+   - **Check 7a (Stiff stability & conservation on `Cross2-3f`, $\Delta t/\tau \in [1, 10^4]$):** Explicitly shows that while direct Eq. (11) explicit Euler explodes ($\min f = -1.692\times 10^3$ at $\Delta t/\tau = 10^4$, confirming why Liu et al. Sec. V advises against it) and naive pointwise implicit Euler (`2506.07017` Sec. III.A.3) loses up to $91.70\%$ of $L_i$, **both** `Liu+2025 Sec. V / Eq. (2)` ($\min f = +0.000148$, $\max|\Delta L_i| = 4.2\times 10^{-17}$) and `DS-3fBGK` ($\min f = +0.000046$, $\max|\Delta L_i| = 2.8\times 10^{-17}$) stay strictly positive and conserve all three $L_i$ to machine precision at $\Delta t/\tau = 10^4$.
+   - **Check 7b (Matched-kernel finite-time & stiff ODE accuracy on `Cross2-3f` and `Cross3-3f`, $\Delta t/\tau_{\rm fast} \in [0.1, 10^4]$, `power0.5 + sigma_lobe`):** Isolates the actual technical differences between `DS-3fBGK` adaptive Birkhoff substepping and `Liu+2025 Sec. V / Eq. (2)`:
+     - *Stiff limit ($\Delta t/\tau_{\rm fast} = 10^4$):* Both agree in accuracy and inner work—`DS-3fBGK` gives `0.64%` (`58` substeps) on `Cross2-3f` and `0.26%` (`50` substeps) on `Cross3-3f`, versus `LiuV(1/rmax)` `0.64%` (`48` substeps) and `0.25%` (`68` substeps).
+     - *Non-stiff & intermediate regime ($\Delta t/\tau_{\rm fast} \in [0.1, 20]$):* Collapsing distinct sector timescales into a single scalar $\tau = 1/r_{\max}$ yields **$5.8\text{–}12.9\times$ larger ODE error** for `LiuV(1/rmax)` (`2.56–10.73%` on `Cross2-3f` and `2.71–12.70%` on `Cross3-3f` at $\Delta t/\tau \in [0.1, 5]$, vs `0.32–1.79%` and `0.21–1.44%` for `DS-3fBGK`—and still `2.22–7.00%` / `2.52–14.76%` even if Stage 2 uses exact exponential relaxation `1 - exp(-dt/tau)`) and forces Stage 1 to integrate Eq. (3) all the way to steady state (`48` / `68` substeps) even when $\Delta t/\tau = 0.1$ (where `DS-3fBGK` takes `1` substep, $48\text{–}68\times$ less inner work).
+     - *Tolerance sensitivity of literal $\tau = t_{\rm conv}$:* Because pairwise FFC rates $r_{ij} \propto \sqrt{A_{ij}B_{ij}}$ vanish algebraically ($A \sim t^{-1}$ for $A=B$, $A \sim t^{-2}$ for $A<B$), the elapsed convergence time $t_{\rm conv}$ suggested in Liu et al. Sec. V diverges with stopping tolerance (`t_conv / tau_fast = 9.5` at `tol=1e-2` and `106.8` at `tol=1e-4` on `Cross2-3f`; `631.1` at `tol=1e-2` and `64827.6` at `tol=1e-4` on `Cross3-3f`), causing `10.0–92.6%` error at $\Delta t/\tau_{\rm fast} \in [0.1, 100]$ even at `tol = 1e-2`.
+   - **Part 4 (`Coll-3f`) & Part 6(b) (Suite D2):** Added `Liu2025 SecV (box+nm2pi)` (`Final L1(f) = 0.04573` vs `DS-3fBGK` `0.03388`) and `p0.5+lobe (LiuV SecV)` (`0.03407`) in `Coll-3f`, and verified `liu25_sec5_semi` (`0.08879 / 0.11818`, $\max|\Delta L| = 3.82\times 10^{-17}$) in Suite D2.
 
 ---
 
-## Request 2: Correct Lorentz Transformation Claim for $\sigma_{\rm Lor}$ & Published Rate Factor $1/(2\pi)$ in LSA
+## Request 2: Single-Step Stiff Limit ($\Delta t \gg \tau$), Exact $K_3$ Spectral-Norm Modification & Substepping Requirement
 
 **Reviewer request:**
-> Please remove or correct the statement that σ_Lor is Lorentz invariant (or covariant): J₊·J₋ is a scalar, but A and B are time components of J₋ and J₊, so J₊·J₋/√(AB) changes under a boost; also note in the linear-stability comparison that the published rate is √(AB)/(2π), not √(AB), so its mean ratio to the linear growth rate is about 0.23 rather than 1.43 (the quoted spread is unaffected).
+> Please state in the Result and near Theorem 2 that a single capped step with time step much larger than tau does not reach the BGK relaxed state: when only one flavor pair is unstable, beta = 2/3 gives only two thirds of the conversion, so sub-stepping is needed for accuracy (or modify the step so that this limit is correct).
 
-**Changes made:**
-1. **Removed all Lorentz-invariance / covariance claims for $(-g_{\mu\nu}J_+^\mu J_-^\nu)/\sqrt{AB}$ and renamed $\sigma_{\rm Lor}^{ij} \to \sigma_{\rm lobe}^{ij}$** (and `rate_model="lorentz"` $\to$ `rate_model="lobe"` in `verify.py`).
-2. **Added exact derivation & numerical Lorentz-boost verification (`verify.py` Part 1 Check 8, `SOLUTION.md` Sec. 3):**
-   - Explicitly showed algebraically and verified numerically under a relativistic boost $\mathbf{V} = (0.2, -0.1, 0.5)c$ ($|\mathbf{V}| = 0.548c$) that:
-     - $J_+^\mu, J_-^\mu$ transform as exact 4-vectors (error $5.55\times 10^{-17}$) and $-g_{\mu\nu}J_+^\mu J_-^\nu$ is a genuine Lorentz scalar (rel err $5.02\times 10^{-16}$);
-     - The frame-component ratio $(-g_{\mu\nu}J_+^\mu J_-^\nu)/\sqrt{J_+^0 J_-^0}$ is **NOT Lorentz invariant**, changing by **$+16.76\%$** in exact agreement with the analytic boost factor $[\gamma\sqrt{(1-\mathbf{V}\cdot\bar{\mathbf{v}}_+)(1-\mathbf{V}\cdot\bar{\mathbf{v}}_-)}]^{-1}$ (mismatch $6.66\times 10^{-16}$);
-     - From the exact two-beam FFI dispersion relation $(J_+\cdot\tilde K)(J_-\cdot\tilde K) + (J_+\cdot J_-)^2 = 0$ (verified to $2.22\times 10^{-16}$), $\sigma_{\rm lobe}^{ij}$ is the rest-frame maximum temporal growth rate $\operatorname{Im}\omega$—which is inherently frame-dependent—whose coordinate-invariant **comoving fluid-frame** scalar expression is $\sigma_{\rm lobe}^{ij}(u) = (-g_{\mu\nu}J_+^\mu J_-^\nu)/\sqrt{(-u_\alpha J_+^\alpha)(-u_\beta J_-^\beta)}$ (verified invariant under joint boost of $(J_\pm^\mu, u^\mu)$ to $1.64\times 10^{-16}$);
-     - For completeness, also tested the pure-neutrino-field Lorentz scalar $\sqrt{-g_{\mu\nu}J_+^\mu J_-^\nu}$ (boost-invariant to $1.67\times 10^{-16}$).
-3. **Corrected Part 2 (14-regime LSA comparison) to include Liu et al.'s actual published rate $\sqrt{AB}/(2\pi)$:**
-   - **Old:** Reported only unscaled $\sqrt{AB}/\sigma_{\rm LSA} = 1.43 \pm 0.61$ (CV $42.7\%$, span $3.99\times$) as the "published" scaling.
-   - **New:** Explicitly reports **all four** rates in the Part 2 table and summary:
-     - Published Liu et al. (2025, Eq. (6)) $\sqrt{AB}/(2\pi) / \sigma_{\rm LSA}$: **$0.228 \pm 0.097$** ($\approx 0.23 \pm 0.10$, CV $42.7\%$, span $3.99\times$)
-     - Unscaled $\sqrt{AB} / \sigma_{\rm LSA}$: **$1.434 \pm 0.612$** ($\approx 1.43 \pm 0.61$, CV $42.7\%$, span $3.99\times$)
-     - Pure Lorentz scalar $\sqrt{-J_+\cdot J_-} / \sigma_{\rm LSA}$: **$1.295 \pm 0.259$** ($\approx 1.30 \pm 0.26$, CV $20.0\%$, span $2.05\times$)
-     - Comoving two-beam lobe-angle rate $\sigma_{\rm lobe} / \sigma_{\rm LSA}$: **$1.211 \pm 0.070$** ($\approx 1.21 \pm 0.07$, CV $5.8\%$, span $1.22\times$).
+**Changes made (BOTH modifying the step to fix the 1-pair limit cleanly AND stating explicitly in `## Result` and near Theorem 2 where substepping is still required):**
 
----
+1. **Replaced the uniform $\beta_{\max} = \tfrac{2}{3}$ cap with the exact $K_3$ graph-Laplacian spectral-norm rational step factor:**
+   $$\Lambda_{\max}(\mathbf{r}) \equiv \frac{1}{2}\!\left[(r_{e\mu} + r_{e\tau} + r_{\mu\tau}) + \sqrt{\frac{1}{2}\!\left((r_{e\mu} - r_{e\tau})^2 + (r_{e\tau} - r_{\mu\tau})^2 + (r_{\mu\tau} - r_{e\mu})^2\right)}\right], \qquad \beta_{ij}(h) \equiv \frac{r_{ij} h}{1 + \Lambda_{\max}(\mathbf{r}) h}.$$
+   - Proved in **Theorem 2** (via Loewner monotonicity and Kirchhoff's matrix-tree identity on $K_3$) that $\lambda_{\max}(\Delta(\mathbf{n}; h)) \le \Lambda_{\max}(\boldsymbol{\beta}(h)) = \frac{\Lambda_{\max}(\mathbf{r}) h}{1 + \Lambda_{\max}(\mathbf{r}) h} < 1$, guaranteeing $\mathcal{M}(\mathbf{n}; h) \in \mathcal{B}_3$ and $\mathrm{spec}(\mathcal{M}) \subset [(1+\Lambda_{\max}(\mathbf{r})h)^{-1}, 1] \subset (0, 1]$ for all $h \ge 0$ (verified: `[0.000071, 1.000000]` across $h/\tau \in [10^{-2}, 10^4]$). All five theorems (Theorems 1–5) hold identically.
+   - **Exact 1-pair stiff limit fixed:** When only one flavor pair $(i, j)$ is unstable, $\Lambda_{\max}(\mathbf{r}) = r_{ij} \implies \beta_{ij}(h) = \frac{r_{ij} h}{1 + r_{ij} h} \to 1$ as $h/\tau^{ij} \to \infty$, reaching the exact 1-pair BGK relaxed state $f_i^{a,ij}$ ($100\%$ conversion instead of $2/3$—and exact for **all** $h \in [0, \infty)$ when $A_{ij} = B_{ij}$ as in `Cross1-3f`). Meanwhile, when $f_\mu = f_\tau, \bar f_\mu = \bar f_\tau$ (`Ef-2f`), $\Lambda_{\max}(r, r, 0) = \frac{3}{2} r \implies \beta_{e\mu} = \beta_{e\tau} \to \frac{2}{3}$, preserving the exact 1-step 4-species $1/3$-equipartition asymptotic state (Theorem 5, error `4.44e-16` for 4-species and `0.00e+00` for 1-pair).
 
-## Request 3: Honest Reframing of Suite D1 Heating Tests & Title Consistency
+2. **Added explicit single-step stiff-limit statements in BOTH `## Result` and right after Theorem 2 (plus quantitative verification in `verify.py` Part 1 Check 2b):**
+   - Explicitly quantifies the old uniform $\beta = 2/3$ cap vs the new exact $K_3$ spectral-norm step vs adaptive substepping at $h/\tau = 10^4$:
+     | Case | Old $\beta_{\max}=2/3$ (`1st err`) | New exact spectral-norm (`1st err`) | Adaptive substepping (`err`, steps) |
+     |---|---|---|---|
+     | `Cross1-3f` (1-pair, $A=B$) | `0.6667` (**`33.33%`**) | `0.9999` (**`0.00%`**) | `0.00%` (`42`) |
+     | `1Pair-Asym` (1-pair, box) | `0.6667` (**`33.33%`**) | `0.9999` (**`0.01%`**, `0.00` at $h\to\infty$) | `0.00%` (`52`) |
+     | `1Pair-Asym` (1-pair, `power0.5`) | `0.6667` (**`33.33%`**) | `0.9999` (`2.19%`, width evolution) | `0.18%` (`52`) |
+     | `Ef-2f` (4-sp sym, box) | `0.6667` (`0.00%`) | `0.6666` (`0.01%`, `4.4e-16` at $h\to\infty$) | `0.00%` (`54`) |
+     | `Ef-2f` (4-sp sym, `power0.5`) | `0.6667` (`2.19%`) | `0.6666` (`2.19%`, width evolution) | `0.18%` (`54`) |
+     | `Cross2-3f` (2-pair asym) | `0.6667` (`23.29%`) | `0.7079` (**`19.44%`**) | **`0.64%`** (`58`) |
+     | `Cross3-3f` (3-pair asym) | `0.6667` (`7.11%`) | `0.8006` (**`21.31%`**) | **`0.26%`** (`50`) |
+   - States prominently in BOTH **`## Result`** and the **Remark immediately after Theorem 2** that **even with the modified exact spectral-norm step, a single frozen-kernel step at $h \gg \tau$ still does not reach the nonlinear BGK equilibrium when two or three flavor pairs compete with unequal rates** (`19.44%` error on `Cross2-3f`, `21.31%` on `Cross3-3f`), **so adaptive substepping via the energy-decoupled Birkhoff propagator (Theorem 4) is still required for accuracy whenever $h \gtrsim \tau$ in multi-pair regimes**.
 
-**Reviewer request:**
-> Please present the supernova heating numbers as illustrative tests on hand-written analytic profiles (1.1 ms, fixed background, no reference solution), or show how those profiles were calibrated to specific published snapshots or progenitors; as it stands, “calibrated”, “realistic” and “reproduces the physical accretion-rate heating bifurcation” are not supported, and the title (“no CCSN runs”) should agree with the text.
-
-**Changes made:**
-1. **Removed all unsupported CCSN/calibration claims from `SOLUTION.md` and `verify.py`:**
-   - Removed every instance of `"calibrated"`, `"realistic"`, `"reproduces the physical accretion-rate heating bifurcation"`, and uncalibrated stellar progenitor mass labels (`9–11.2 M_sun-like`, `20–25 M_sun-like`).
-   - Renamed the hand-written profiles in `verify.py` (`build_ccsn_profile` $\to$ `build_analytic_spherical_profile`, `low_accretion` / `high_accretion` $\to$ `profile_A_cool_mantle` / `profile_B_hot_mantle`, `solve_spherical_ccsn` $\to$ `solve_spherical_analytic_transport`).
-2. **Reframed Suite D1 transparently as an illustrative sensitivity and numerical stability/conservation test:**
-   - Stated explicitly in `## Result`, `## Claim`, `## Which open part`, `## Derivation` Sec. 4, `## Verification` Part 7, and `## Comparison with known results` that Suite D1 evolves two **hand-written analytic thermodynamic profiles for $1.1\,\mathrm{ms}$ on frozen backgrounds with simplified weak opacities, no hydrodynamics, and no resolved QKE or coupled RHD reference solution**.
-   - Added explicit verification of pointwise $f \in [0, 1]$ and lepton-number conservation ($\max\text{ rel }|\Delta L_i| = 7.82\times 10^{-16}$) across all Suite D1 runs, plus a mini kernel-vs-rate sensitivity check on Profile B confirming that the $2.36$ percentage-point difference between `3f_box` (`-23.02%`) and `ds3f` (`-25.38%`) arises from kernel shape in this stiff regime—while explicitly framing it as **closure sensitivity** rather than validated error.
-3. **Aligned text 100% with the title (`no CCSN runs`):**
-   - `## Result`, `## Claim`, `## Which open part`, and `## Comparison with known results` now state explicitly that **no coupled CCSN radiation-hydrodynamics runs are performed here** and that Part II of PC-006706 (matched CCSN simulations for specified progenitors) remains open. (If the issue title on `#11973` is refreshed upon resubmission, a matching title is: `DS-3fBGK: stable, conserving three-flavor subgrid closure for fast flavor conversion, validated on QKE box/slab benchmarks (no CCSN runs)`.)
-
----
-
-## Additional Verification & Citation Cleanups
-
-- Removed an unverified development-anecdote convergence paragraph previously at the end of `## Verification` so that 100% of reported numbers in `SOLUTION.md` come directly from running `/workspace/submission/PC-006706/verify.py`.
-- Verified and corrected minor citation/equation-number details directly against the downloaded arXiv LaTeX sources: `arXiv:2503.18145` box survival is Eqs. (8)–(9) (not 10–11); `arXiv:2506.07017` implicit Euler is Sec. III.A.3 Eq. (42) (not Eq. (46)); `arXiv:2409.04405` `Box3D` is Eq. (22) and error metrics are Eqs. (23)–(25); author initials fixed for `E. Urquilla` (`arXiv:2510.23917`) and `S. Takahashi` (`arXiv:2605.10435`).
+3. **Recomputed and synced all benchmark numbers across `verify.py`, `SOLUTION.md`, and `CHANGES.md`:**
+   - Suite A (4-model mean): `L1(f) = 0.01391` (`-20.0%`), `L1(G) = 0.04131` (`-51.5%`, `2.06x` lower), `FAM_rel = 0.1484` (`-39.9%`), in `54–78` substeps (vs `3000` fixed explicit steps).
+   - Suite B: `MuonAsym-3f` `0.03771` (`-47.0%`), `MultiCross-3f` `0.01526` (`-26.2%`), `Coll-3f` `0.03388` (`-25.6%` vs `Liu2025` expl, `-25.9%` vs `Liu2025 SecV`).
+   - Suite C: `NSM1` $\delta_N = 0.0007$ (`23.7x` lower), $\delta_f = 0.0102$ (`3.5x` lower); `NSM1-3f-Muon` $\delta_N = 0.0045$ (`4.5–5.6x` lower), $\delta_f = 0.0541$.
+   - Suite D2: `DS-3fBGK` `RelL1(n) = 0.05085` (`-42.7%`), `RelL1(F) = 0.06332` (`-46.4%`), `L1(f_ang) = 0.01510` (`-40.0%`), with removing $1/(2\pi)$ accounting for `82.4%` / `92.8%` of the gain and `max|dL| = 2.78e-17`.
+   - Suite D1 (illustrative analytic profiles, 1.1 ms frozen background, no reference): Profile A (muons) `+3.14%` (`3f_box` `+3.14%`, `4sp_box` `+0.00%`, `3sp_equip` `+263.35%`); Profile B (muons) `-25.37%` (`3f_box` `-23.03%`, `4sp_box` `-25.90%`, `3sp_equip` `-21.90%`); all $f \in [0, 1]$, `max rel |dL_i| = 1.08e-15`.

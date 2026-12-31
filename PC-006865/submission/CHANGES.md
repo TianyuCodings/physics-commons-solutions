@@ -1,94 +1,73 @@
-# Revision Notes for PC-006865 (Revision 1 of Issue #11979)
+# Revision Notes for PC-006865 (Revision 2 of Issue #11979)
 
-This revision addresses every point raised by the reviewer on issue `#11979` (`revision-1`), together with a full numerical convergence and bibliographic audit across all modules of `verify.py` and `SOLUTION.md`.
+This revision directly addresses the Round-2 reviewer request on issue `#11979` (`revision-2`) by reproducing the reviewer's $h_1 = 1.1$ benchmark, performing a systematic $(h, \eta, G)$ phase-diagram scan across five minimal 2D two-band $s_\pm$ SCBA model variants, restricting all conclusions strictly to the scanned model and parameter domain, and correcting a reduced-domain vertex-correction bug found in three secondary checks of the previous `verify.py`.
 
 ---
 
-## Response to Reviewer Request 1: Low-Temperature Curvature Theorem
+## Response to Round-2 Reviewer Request 1: Restricting / Scanning the Minimal 2D Two-Band SCBA $\Delta\lambda(T)$ Claim
 
-> *Reviewer request:* "Please withdraw or restrict the low-temperature curvature theorem: for a finite gap minimum the density of states has a step at the minimum rather than a square-root onset, and on your own gap the stiffness decreases with temperature at $h_0 = 0.25, 0.30$ and $0.34\,\mathrm{meV}$ (changes of about $-0.010, -0.023$ and $-0.038$ from $T/\bar{\Delta} = 0.005$ to $0.15$), inside the window where you claim it must increase."
+> *Reviewer request (Round 2):* "Please withdraw or restrict the statement that minimal 2D two-band SCBA BFS-collapse models give a steep first-stage exponent ($n \approx 3.3$) and a generic pre-collapse $\Delta\lambda(T) < 0$ downturn in tension with `arXiv:2405.06320` (Result §1, 'Which open part' item (f), Derivation §3): with your `verify.py` routines and the same fit, changing only $h_1$ from $0.75$ to $1.1$ ($E_u\,[110]$, $\eta = 0.08$) gives $n \approx 1.5, 1.8, 1.9$ and $2.1$ at $G = 0.25, 0.4, 0.6$ and $0.9$, with $\Delta\lambda > 0$ at all fitted temperatures. That choice does not open a hard gap, so it does not reproduce all three stages either; please limit the conclusion (including 'does not reproduce') to the parameter points computed, or support the general statement with a scan over $h_1$, $\eta$ and $G$."
 
 ### Changes Made
-1. **Withdrawn as a general theorem**: Removed the previous claim that any clean uniform-$h_0$ parity-even BFS built on a parabolic 2D gap minimum has $N_{\mathrm{bare}}(E) \propto \sqrt{E - \Delta_{\min}}$ and an anomalous low-$T$ superfluid-stiffness upturn ($d\rho_s/dT > 0$) across its stability window, and removed the claim that low-$T$ curvature universally separates parity-even from parity-odd BFSs.
-2. **Replaced with the exact 2D step discontinuity and curvature classification** (`SOLUTION.md` Result §1, Derivation §1; `verify.py` Module 1f):
-   - Using the nonsingular elliptic-integral substitution $x = \cos 4\theta = -1 + \frac{\varepsilon}{r}\sin^2\phi$ for $\Delta(\theta) = \bar{\Delta}(1 + r\cos 4\theta)$ ($0 < r < 1$, $\Delta_{\min} = \bar{\Delta}(1-r) > 0$, $\bar{\Delta}=1$), we derived the closed-form expansion at $E = \Delta_{\min}^+$:
-     - **Finite step discontinuity**: $N_{\mathrm{bare}}(\Delta_{\min}^+)/N_N = \frac{1}{2}\sqrt{(1-r)/r}$ ($= 0.243975$ on Nag *et al.*'s gap $r = 21/26$; a $\sqrt{E}$ onset occurs only at a touching node $\Delta_{\min} = 0, r = 1$).
-     - **Slope and curvature at threshold**: $N_{\mathrm{bare}}'(\Delta_{\min}^+) = \frac{1 + 4r}{16\,r^{3/2}\sqrt{1-r}} > 0$ and $N_{\mathrm{bare}}''(\Delta_{\min}^+) = \frac{3(3 - 16r^2)}{256\,r^{5/2}(1-r)^{3/2}}$ ($= -1.762869$ on Nag's gap).
-     - **Critical anisotropy threshold**: $N_{\mathrm{bare}}''(\Delta_{\min}^+) < 0 \iff r > r_* = \sqrt{3}/4 \approx 0.433013$; for $r \le r_*$, $N_{\mathrm{bare}}(E)$ is strictly convex over $(\Delta_{\min}, \Delta_{\max})$.
-     - **Unique inflection point**: Even for $r > r_*$ (including $r = 1$), the van Hove divergence at $\Delta_{\max}$ forces $N_{\mathrm{bare}}''(E)$ to flip sign at $E_{\mathrm{infl}}(r)$. On Nag's gap, $h_{\mathrm{infl}} = 0.19513\,\mathrm{meV}$ ($E_{\mathrm{infl}}/\bar{\Delta} = 0.75051$), leaving $N_{\mathrm{bare}}''(h_0) > 0$ (normal $d\rho_s/dT < 0$ as $T\to 0$) over **$53.3\%$** of the stability window $(0.0500, 0.3610)\,\mathrm{meV}$. On a touching gap ($r=1$), $E_{\mathrm{infl}}/\bar{\Delta} = 0.80893$ (well below its stability limit $1.55031\,\bar{\Delta}$).
-3. **Reproduced and asserted the reviewer's exact finite-$T$ values** (`verify.py` Module 1f, effective $N_\theta = 4096$, uniform $\omega_{\mathrm{cut}} = 200$):
 
-| $h_0\,(\mathrm{meV})$ | Previous `#11979` claim | Revised `N_bare''(h0)` | Revised $\Delta\rho_s(0\to 0.02\bar{\Delta})$ | Revised $\Delta\rho_s(0.005\to 0.15\bar{\Delta})$ |
-|---|---|---|---|---|
-| $0.10$ | Not tabulated | $-0.5473$ | $+0.000380$ | $+0.03137$ |
-| $0.15$ | $+0.01353$ (claimed universal) | $-0.1853$ | $+0.000123$ | $+0.01379$ |
-| $0.20$ | Not tabulated | $+0.0177$ | $-0.000012$ | $+0.00093$ (step smearing) |
-| $0.25$ | Claimed $> 0$ | $+0.2072$ | $-0.000137$ | **$-0.00978$** (matches reviewer $\approx -0.010$) |
-| $0.30$ | Claimed $> 0$ | $+0.4861$ | $-0.000322$ | **$-0.02326$** (matches reviewer $\approx -0.023$) |
-| $0.34$ | Claimed $> 0$ | $+0.9221$ | $-0.000614$ | **$-0.03800$** (matches reviewer $\approx -0.038$) |
+1. **Withdrawn the blanket Stage-1 $n \approx 3.3$ and low-$G$ downturn claim; reproduced and explained the reviewer's $h_1 = 1.10$ benchmark** (`SOLUTION.md` Result §1, Which open part item (f), Derivation §3, Comparison with known results; `verify.py` Module 4d):
+   - Using the exact `verify.py` routines (`N_TH = 256`, cross-checked at `N_TH = 512`, $T/T_c \in \{0.04, 0.07, 0.10, 0.14, 0.18\}$), we reproduced the reviewer's $E_u\,[110]$, fixed $h_1 = 1.10$, $\eta = 0.08$ trajectory and extended it across the full superconducting range up to $G_{c2}$:
 
----
+| $G$ | $1 - T_c/T_{c0}$ ($h=0$) | $D_1$ | $D_2$ | $N_1(0)$ | $N_2(0)$ | Fitted $n$ | $\Delta\lambda(T)/\lambda(0)$ at $T/T_c = 0.04, 0.07, 0.10, 0.14, 0.18$ |
+|---|---|---|---|---|---|---|---|
+| $0.25$ | $0.072$ | $0.8778$ | $0.9799$ | $0.4559$ | $0.0425$ | **$1.49$** (`512`: $1.487$) | $+0.011186, +0.034760, +0.057397, +0.083378, +0.106137$ |
+| $0.40$ | $0.114$ | $0.8375$ | $0.9339$ | $0.4854$ | $0.0594$ | **$1.78$** | $+0.005802, +0.021706, +0.040275, +0.063586, +0.084736$ |
+| $0.60$ | $0.169$ | $0.7885$ | $0.8775$ | $0.5033$ | $0.0839$ | **$1.90$** | $+0.003681, +0.014144, +0.027804, +0.046326, +0.063960$ |
+| $0.90$ | $0.249$ | $0.7195$ | $0.7982$ | $0.4785$ | $0.1210$ | **$2.07$** (`512`: $2.067$) | $+0.001843, +0.007792, +0.016209, +0.028600, +0.041259$ |
+| $1.10$ | $0.302$ | $0.6734$ | $0.7455$ | $0.4387$ | $0.1463$ | $2.52$ | $+0.000656, +0.004786, +0.010878, +0.020216, +0.030150$ |
+| $1.30$ | $0.354$ | $0.6242$ | $0.6895$ | $0.4181$ | $0.1863$ | **neg ($\Delta\lambda<0$)** | $-0.000398, +0.002127, +0.006113, +0.012588, +0.019883$ |
+| $1.60$ | $0.431$ | $0.5348$ | $0.5889$ | $0.5325$ | $0.3622$ | **neg ($\Delta\lambda<0$)** | $-0.002566, -0.003695, -0.003651, -0.002147, +0.000675$ |
+| $2.00$ | $0.536$ | $0.3266$ | $0.3582$ | $0.8586$ | $0.7976$ | **neg ($\Delta\lambda<0$)** | $-0.001226, -0.003254, -0.005594, -0.008531, -0.010800$ |
 
-## Response to Reviewer Request 2: Converged Angular/Frequency Grids & Complete Irradiation Sequence
+   - **Microscopic origin of the drop from $n = 3.30$ ($h_1 = 0.75$) to $n = 1.49$ ($h_1 = 1.10$)**: Band-by-band decomposition at $G = 0.25, \eta = 0.08$ (`verify.py` Module 4d) shows that Band 1 alone retains $n_{\mathrm{band\,1}} \ge 2.06$ across $h_1 \in [0.75, 1.20]$ ($2.81 \to 2.42 \to 2.27 \to 2.18 \to 2.09 \to 2.06$). The sharp drop in $n_{\mathrm{tot}}$ ($2.66 \to 2.16 \to 1.49 \to 0.78$ over $h_1 = 1.00 \to 1.15$) is driven by **Band-2 BFS inception** in the equal-field ($h_2 = h_1$) model once $h_1/D_2$ crosses unity ($h_1/D_2 = 1.123$ at $h_1 = 1.10$, giving $\Delta\rho_{s,2}(0.04\,T_c) = +0.01883$ vs. $\Delta\rho_{s,1}(0.04\,T_c) = +0.00188$, a $10\times$ larger Band-2 low-$T$ depletion). In the hole-pocket-only model ($h_2 = 0$), $n(G=0.25)$ stays $\ge 2.22$ across all scanned hard-gapped trajectories ($2.33$ at $h_1 = 1.10, \eta = 0.08$).
 
-> *Reviewer request:* "Please redo the irradiation sequence with a converged angular grid and report every computed point: in `verify.py`, raising `N_TH` from 64 to 256 or 512 changes the first-stage exponent from $n = 1.81$ to about $3.3$, and the omitted point at $1 - T_c/T_{c0} = 0.14$ has a penetration depth that falls with temperature at low temperatures, so the claimed reproduction of the three stages of `arXiv:2405.06320` does not hold (other results using this grid, including $\eta_{\max}$, should also be checked for convergence)."
+2. **Mapped the hard-gap phase boundary $\eta_{\max}(h_1)$ and the full $(h, \eta, G)$ phase diagram across five model variants** (`SOLUTION.md` Result §1, Derivation §3; `verify.py` Module 4d):
+   - **Monotonic suppression of $\eta_{\max}(h_1)$** for $E_u\,[110]$ fixed $h_1$ (tightly bracketed to $\pm 0.0006$):
+     $h_1 = 0.50 \to [0.2678, 0.2690]$ ($G^* \approx 0.60$);
+     $0.75 \to [0.1483, 0.1494]$ ($G^* \approx 0.94$);
+     $0.90 \to [0.1062, 0.1074]$ ($G^* \approx 1.19$);
+     $1.00 \to [0.0850, 0.0862]$ ($G^* \approx 1.38$);
+     $1.05 \to [0.0761, 0.0773]$ ($G^* \approx 1.47$);
+     $1.10 \to [0.0680, 0.0692]$ ($G^* \approx 1.60$);
+     $1.20 \to [0.0543, 0.0555]$ ($G^* \approx 1.83$);
+     $1.30 \to [0.0432, 0.0444]$ ($G^* \approx 2.20$).
+     At $\eta = 0.08$, raising $h_1$ above $\approx 1.03$ crosses $\eta_{\max}(h_1) = 0.08$, which quantitatively explains why $h_1 = 1.10, \eta = 0.08$ never opens a hard gap ($\min N_1(0) = 0.4181$ at $G = 1.30$).
+   - **Live-asserted $(h, \eta, G)$ scan in `verify.py` (55 trajectories)** — an $8\times 5 = 40$-pair Cartesian grid over $h_1 \in \{0.50, 0.75, 0.90, 1.00, 1.05, 1.10, 1.15, 1.20\} \times \eta \in \{0.02, 0.04, 0.06, 0.08, 0.10\}$ for $E_u\,[110]$ fixed $h_1$, plus 15 cross-model trajectories across $E_u\,[110]$ gap-scaled $h_1 = c D_1$ ($c = 0.75, 1.10, 1.25$), $E_u\,[100]$ fixed $h_1$ ($1.00, 1.10$), $E_u\,[110]$ hole-only $h_2 = 0$ ($h_1 = 0.75, 1.10, 1.30$), and parity-even fixed $h_0$ ($0.45, 0.58, 0.75$):
+     - **Hard-gap vs. pre-collapse downturn obstruction**: `30/40` pairs in the $E_u\,[110]$ Cartesian grid and `14/15` cross-model pairs (`44/55` total) open a hard gap ($N_{\mathrm{tot}}(0) < 10^{-3}$). **Zero (`0/44`)** open a hard gap without developing a pre-collapse $\Delta\lambda(T) < 0$ downturn at fixed $T=0$ gaps over $T/T_c \in [0.04, 0.18]$ (with $\min\Delta\lambda_{\mathrm{pre}} \le -0.0008$ across all 30 hard-gapped $E_u\,[110]$ Cartesian pairs and $\le -0.00031$ across all 14 cross-model pairs).
+     - **Self-consistent finite-$T$ gap checks at the shallowest downturns down to $T/T_c = 0.02$** (converged to gap residual $< 10^{-8}$; $0.02\,T_c$ is the experimental floor of `arXiv:2405.06320` Fig. S7):
+       - $E_u\,[110]$ fixed $h_1 = 1.10, \eta = 0.06, G = 1.15$: $\Delta\lambda_{\mathrm{SC}}(0.02, 0.04, 0.07) = [-0.000964, -0.000622, +0.004224]$.
+       - $E_u\,[110]$ fixed $h_1 = 1.15, \eta = 0.06, G = 1.30$: $\Delta\lambda_{\mathrm{SC}}(0.02, 0.04, 0.07) = [-0.000593, +0.001232, +0.009892]$ (and fine-$G$ $\max n_{\mathrm{gap}} = 1.49 < 2$).
+       - $E_u\,[100]$ fixed $h_1 = 1.10, \eta = 0.06, G = 0.65$: $\Delta\lambda_{\mathrm{SC}}(0.02, 0.04, 0.07) = [-0.000378, +0.000419, +0.008402]$ (and fine-$G$ $\max n_{\mathrm{gap}} = 1.47 < 2$).
+       - $E_u\,[110]$ scaled $h_1 = 1.25 D_1, \eta = 0.06, G = 0.85$: $\Delta\lambda_{\mathrm{SC}}(0.02, 0.04, 0.07) = [-0.000877, -0.002037, -0.002174]$.
+     - **Hard-gap exponent trade-off**: Where lowering $\eta < \eta_{\max}(h_1)$ reopens a hard gap at $h_1 = 1.10\text{--}1.15$ (so $n(G=0.25) \in [0.95, 1.92]$ with $\Delta\lambda > 0$ at low $G$), $\eta$ near $\eta_{\max}$ leaves the reopened gap too small to reach $n > 2$—live-verified on a fine $G$-grid across the full gapped window at $\eta = 0.06$ giving $\max n_{\mathrm{gap}} = 1.95$ ($E_u\,[110]$ $h_1 = 1.10$), $1.49$ ($E_u\,[110]$ $h_1 = 1.15$), and $1.47$ ($E_u\,[100]$ $h_1 = 1.10$)—while lowering $\eta$ further or scaling $h_1 \propto D_1$ (e.g., $h_1 = 1.10, \eta = 0.04$ with $n_{\mathrm{gap}} = 2.38$, or $1.25 D_1, \eta = 0.06$ with $n_{\mathrm{gap}} = 2.92$) yields $n_{\mathrm{gap}} > 2.3$ only after a stronger pre-collapse downturn ($\Delta\lambda \le -0.0015$) and a post-collapse dip inside the gapped window ($n = 1.25$ at $G = 1.30$ and $n = 1.19$ at $G = 1.10$, live-verified in Module 4d).
 
-### Changes Made
-1. **Withdrawn the three-stage $\Delta\lambda(T)$ reproduction claim**: Explicitly withdrew the claim that our two-band SCBA model at $\eta = 0.08$ reproduces all three experimental penetration-depth stages of Nagashima *et al.* (`arXiv:2405.06320`). Replaced it with a complete, converged audit reporting **every computed point** and highlighting the quantitative tension between minimal 2D two-band SCBA BFS collapse and `arXiv:2405.06320`.
-2. **Upgraded solvers & grids across all of Module 4** (`verify.py` Module 4):
-   - Raised angular grid from `N_TH = 64` to **`N_TH = 256`** (with explicit `N_TH = 512` convergence cross-checks in `verify.py`), raised Matsubara quadrature from `N_Q = 48` to **`N_Q = 64`** (`n_quad_T0 = 96/128`), replaced unguarded complex Anderson acceleration with branch-safe active-frequency-masked SCBA (`Im(Sigma_0) <= 0`), replaced the stalling `max_iter = 30` 1D-Anderson gap loop with a log-space Powell-hybrid solver (`scipy.optimize.root(..., method='hybr')`, converged gap residual $< 10^{-6}$), and replaced `dos0_2b` with retarded Matsubara-continuation (`Im(w): 1e-2 -> 1e-8`).
-   - **Additional numerical catch at $G = 2.80$**: Solving the $T=0$ self-consistent gap equations to $< 10^{-6}$ revealed that at $h_1 = 0.75$ fixed and $\eta = 0.08$, the true critical disorder is $G_{c2}(h_1=0.75) \approx 2.78$, so $G = 2.80$ is actually normal-state ($D_1 = D_2 = 0$; the previous submission's $D_1 = 0.34, n = 2.25$ at $G = 2.80$ was an unconverged `max_iter = 30` transient). The genuine converged re-entrant $s_\pm$ Andreev bound-state regime spans $G \in [2.30, 2.77]$ (evaluated at $G = 2.40$ and $G = 2.60$).
-3. **Complete before/after table for the $\eta = 0.08$, $E_u\,[110]$ ($h_1 = 0.75$ fixed) irradiation sequence**:
-
-| $G$ | $1 - T_c/T_{c0}$ | Previous `#11979` (`N_TH=64`) | Revised converged (`N_TH=256`, exact `hybr` gaps) |
-|---|---|---|---|
-| $0.25$ | $0.072$ | $N_1=0.316$, $n=1.81$ (aliasing artifact) | $D_1=0.9367$, $N_1=0.3256$, **$n=3.30$** (`N_TH=512`: **$3.29$**) |
-| $0.50$ | $0.142$ | **Omitted** from `SOLUTION.md` (`n=nan`) | $D_1=0.8889$, $N_1=0.2898$, **anomalous $\Delta\lambda(T) < 0$** ($-0.00208$ to $-0.00428$ at fixed $T=0$ gaps; persists at $-0.00148, -0.00244, -0.00138$ under self-consistent $D_1(T), D_2(T)$, driven by DOS dip $N_1(0)=0.2898 > N_1(0.10)=0.2861 < N_1(0.30)=0.3726$; also live-asserted for $E_u\,[100]$ at $G=0.45$ [`dl_tot(0.04)=-0.000098`, `dl_hole_avg=-0.00336, -0.00782`] and parity-even BFS at $G=1.40, \eta=0.005$ [`dl_tot=-0.04290, -0.05472, -0.05595`]) |
-| $0.75$ | $0.209$ | $N_1=0$, $n=0.99$, rebound $+12.7\%$ | $D_1=0.8435$, $N_1=0$, $n=0.98$, hole-pocket $\rho_{s,1}^{\parallel\mathbf{T}}$ rebound **$+13.1\%$** |
-| $1.30$ | $0.354$ | $N_1=0$, $n=2.51$ | $D_1=0.7415$, $N_1=0$, $n=2.50$ |
-| $1.70$ | $0.457$ | $N_1=0$, $n=2.53$ | $D_1=0.6605$, $N_1=0$, $n=2.52$ |
-| $2.40$ | $0.646$ | Not evaluated | $D_1=0.4566$, $N_1=0.4066, N_2=0.3380$, $n=3.56$ |
-| $2.60$ | $0.705$ | Not evaluated | $D_1=0.3301$, $N_1=0.7954, N_2=0.7182$, $n=2.18$ |
-| $2.80$ | $0.770$ | $D_1=0.34, N_1=0.764, n=2.25$ (unconverged) | **$D_1 = D_2 = 0.0000$ (normal state, $G > G_{c2} \approx 2.78$)** |
-
-4. **Full convergence check of all 7 $\eta_{\max}$ boundaries** (`N_TH=64, N_Q=48` $\to$ converged effective `N_TH=256, N_Q=64` with Powell-hybrid gap solver and continuous Brent $G$-minimization, confirmed identical to 4–5 decimals at `N_TH=512, N_Q=96`):
-
-| Model | Previous `#11979` (`N_TH=64`) | Revised converged (`N_TH=256, N_Q=64`) |
-|---|---|---|
-| Even BFS ($h_0 = 0.58$ fixed) | $0.0079$ | **$0.00808$** (`[0.00800, 0.00815]`, $G^* \approx 2.89$) |
-| Even BFS ($h_0 = 0.58 D_1$) | $0.0185$ | **$0.01912$** (`[0.01900, 0.01925]`, $G^* \approx 2.40$) |
-| Even BFS ($h_0 = 0.58 D_1^2$) | $0.0381$ | **$0.03881$** (`[0.03862, 0.03900]`, $G^* \approx 1.87$) |
-| Odd $E_u\,[100]$ ($h_1 = 1.00$ fixed) | $0.0988$ | **$0.10047$** (`[0.10025, 0.10069]`, $G^* \approx 1.03$) |
-| Odd $E_u\,[110]$ ($h_1 = 0.75$ fixed) | $0.1453$ | **$0.14897$** (`[0.14875, 0.14919]`, $G^* \approx 0.94$) |
-| Odd $E_u\,[100]$ ($h_1 = 1.00 D_1$) | $0.2144$ | **$0.21675$** (`[0.21650, 0.21700]`, $G^* \approx 0.75$) |
-| Odd $E_u\,[110]$ ($h_1 = 0.75 D_1$) | $0.2694$ | **$0.26997$** (`[0.26969, 0.27025]`, $G^* \approx 0.69$) |
-| Fixed-field separation ($[100]$ / $[110]$) | $12.5\times$ / $18.4\times$ | **$12.44\times$ / $18.45\times$** |
-
-5. **Additional grid-convergence fixes in Modules 2b, 3, and 6c**:
-   - **Module 2b**: Raised `N_TH = 64 -> 512`, `n_quad = 80 -> 96` (strict monotonicity preserved; small shifts at $r=2.0, G=0.25, 0.50$: `0.8605 -> 0.8497`, `0.7132 -> 0.6961`).
-   - **Module 3**: Raised `N_TH = 128 -> 256`, `n_quad = 100 -> 120` and refined `g_grid` with `G = 0.65, 1.40` (rebounds: Even BFS `+45.1% -> +45.6%`, $E_u\,[100]$ `+51.1%` / `+24.2%` avg unchanged, $E_u\,[110]$ `+32.1% -> +32.0%`; Ward error $\le 1.6\times 10^{-10}$; $\Gamma_{c1} = 1.3869$, $\beta = 0.499$ unchanged).
-   - **Module 6c**: Raised 3D Gaussian-defect quadrature from `(nr=24, nu=48)` to **`(nr=48, nu=128)`** (error $\le 10^{-4}$, removing up to a `0.046` error at $\kappa = 20$): for $\gamma = 3, \kappa = 20$, $\ell_{ab}/\lambda_{ab} = 0.2$ shifts from `1.112` to **`1.159`** (and `1.215 -> 1.217` at $\kappa=10$); $\ell_{ab}/\lambda_{ab} = 1.0$ shifts from `0.982` to **`0.994`**; for $\gamma = 1, \kappa = 20, \ell_{ab}/\lambda_{ab} = 0.2$, `0.981` shifts to **`1.018`**.
+3. **Strictly scoped all conclusions in `SOLUTION.md`** (Result §1, Which open part item (f), Derivation §3, Comparison with known results):
+   - Replaced all general claims that minimal 2D SCBA models "generically give $n \approx 3.3$" or "do not reproduce `arXiv:2405.06320`" with scoped statements restricted explicitly to the computed minimal 2D two-band $s_\pm$ SCBA model on Nag *et al.*'s BQPI gap ($r = 21/26$) over the scanned $(h, \eta, G)$ parameter domain and $T/T_c \in [0.04, 0.18]$ fit, explicitly highlighting the $h_1 = 1.10, \eta = 0.08$ Stage-1 counterexample and noting open extensions outside this minimal model.
 
 ---
 
-## Response to Reviewer Request 3: $\mathrm{FeSe}_{0.36}\mathrm{Te}_{0.64}$ Gap Input & Bounds
+## Additional Code Audit Fix Found During Round 2
 
-> *Reviewer request:* "Please correct the gap input of the $\mathrm{FeSe}_{0.36}\mathrm{Te}_{0.64}$ bound: `arXiv:2606.21507` studies $\mathrm{FeTe}_{0.55}\mathrm{Se}_{0.45}$ devices, quotes a gap of about $4\,\mathrm{meV}$, uses $2.25\,\mathrm{meV}$ only as a simulation parameter and does not appear to give $1.50\,\mathrm{meV}$, so cite a bulk gap measured at the stated composition and recompute the bounds, or remove the numerical bound."
-
-### Changes Made
-1. **Removed the misattributed gap input and removed any numerical bound claimed at exact $x = 0.64$**:
-   - Confirmed directly from the LaTeX source of `arXiv:2606.21507` (W. Liu *et al.*) that it studies exfoliated $\mathrm{FeTe}_{0.55}\mathrm{Se}_{0.45}$ / $\mathrm{FeTe}_{0.40}\mathrm{Se}_{0.60}$ / $\mathrm{Fe}_{1.02}\mathrm{Te}_{0.55}\mathrm{Se}_{0.45}$ devices, quotes $\Delta_{\mathrm{SC}} \approx 4\,\mathrm{meV}$, uses $\Delta_0 = 2.25\,\mathrm{meV}$ only as a BTK simulation parameter, and does not report $1.50\,\mathrm{meV}$.
-   - Confirmed from `arXiv:2501.02818` (Roppongi *et al.*) that no numerical gap fit in meV is reported at $x = 0.64(2)$, and no direct bulk gap spectroscopy at exact $x = 0.64$ was found in the literature.
-   - Accordingly, **at exact $x = 0.64$** we removed the previous numerical bound ($|m_z^{\mathrm{bulk}}| < 1.061\text{--}1.591\,\mathrm{meV}$) and retained strictly the composition-verified dipole Zeeman energies ($\mu_B B_{\mathrm{int}} = 4.399\times 10^{-6}\,\mathrm{meV}$ NSR, $8.856\times 10^{-6}\,\mathrm{meV}$ SR) and the symbolic Pfaffian no-BFS condition $|m_z^{\mathrm{bulk}}| < \Delta_{\min}^{\mathrm{bulk}}$.
-2. **Added composition-labeled optimal-$T_c$ bulk-gap benchmarks at $x = 0.594\text{--}0.60$ ($T_c = 14.5\text{--}14.6\,\mathrm{K}$)** (`SOLUTION.md` Result §2, Derivation §4; `verify.py` Module 5b):
-   - **Okazaki *et al.*** (`arXiv:1207.6571`, *PRL* **109**, 237011 (2012), bulk-sensitive $7\,\mathrm{eV}$ laser ARPES on $\mathrm{FeSe}_{0.4}\mathrm{Te}_{0.6}$, $x = 0.60, T_c = 14.5\,\mathrm{K}$): $\Delta(\varphi) = 1.63[1+0.25\cos 4\varphi]\,\mathrm{meV}$ ($\Delta_{\min} = 1.2225\,\mathrm{meV}$ [quoted $1.22 \pm 0.2\,\mathrm{meV}$]) $\implies$ Pfaffian no-BFS bound $|m_z^{\mathrm{bulk}}| < 1.2225\,\mathrm{meV}$ (single-band Clogston reference $0.8644\,\mathrm{meV}$).
-   - **Bendele *et al.*** (`arXiv:1004.0812`, *PRB* **81**, 224520 (2010), bulk TF-$\mu$SR on $\mathrm{Fe}_{1.045}\mathrm{Se}_{0.406}\mathrm{Te}_{0.594}$, $x = 0.594(16), T_c \simeq 14.6\,\mathrm{K}$): $\Delta_S(0) = 0.51(3)\,\mathrm{meV}, \Delta_L(0) = 2.61(9)\,\mathrm{meV}$ $\implies$ Pfaffian no-BFS bound $|m_z^{\mathrm{bulk}}| < 0.510\,\mathrm{meV}$ (single-band Clogston reference $0.361\,\mathrm{meV}$).
-   - **Corrected surface Dirac-mass attribution**: Attributed $2m_z^{\mathrm{surf}} \approx 8\,\mathrm{meV}$ ($m_z^{\mathrm{surf}} \approx 4.0\,\mathrm{meV}$ total; $\Delta m_z^{\mathrm{surf}} \approx 2.5\,\mathrm{meV}$ SC-induced) to its primary laser-ARPES measurement in **Zaki *et al.*** (`arXiv:1907.11602`, *PNAS* **118**, e2007241118 (2021)) rather than Farhang *et al.* (`arXiv:2208.06905`, which cites Zaki *et al.*). Recomputed suppression ratios at $x = 0.594\text{--}0.60$: $|m_z^{\mathrm{bulk}}/m_z^{\mathrm{surf}}| < 0.306$ (Okazaki) or $< 0.128$ (Bendele) vs $4.0\,\mathrm{meV}$ ($< 0.489$ or $< 0.204$ vs $2.5\,\mathrm{meV}$), with explicit strong-coupling/SOC/multiband caveats citing Mukasa *et al.* (`arXiv:2202.11657`).
+- **Fixed reduced-domain vertex-correction bug in three secondary checks of `previous/verify.py` Module 4c**:
+  - In `previous/verify.py`, the main irradiation sequence (lines 849–855) used the full $[0, 2\pi)$ grid `TH` and was completely exact, whereas three secondary checks passed the half-interval `th_od` on $(0,\pi)$ or quarter-interval `th_ev` on $[0,\pi/2)$ directly into `rhos_split_2b`. Because $\sin\theta > 0$ on $(0,\pi)$ (and $\cos\theta, \sin\theta > 0$ on $[0,\pi/2)$), the Bethe–Salpeter RHS evaluated spurious nonzero vertex corrections along symmetry-forbidden directions ($\lambda_y \equiv 0$ for odd $E_u$; $\lambda_x = \lambda_y \equiv 0$ for parity-even $h_0$).
+  - Replaced this with exact symmetry-folded trapezoid grids (`TH_QUART` on $[0,\pi/2]$ for odd $E_u$, `TH_OCT` on $[0,\pi/4]$ for parity-even $h_0$) together with analytic $4\times 4$ Newton–Raphson SCBA and midpoint Euler–Maclaurin Matsubara summation to $\omega \to \infty$ (eliminating high-frequency dirty-tail cutoff bias and cutting full `verify.py` runtime to **`38.35 s`** for all 55 live-verified trajectories), live-verified against the full $[0, 2\pi)$ `N_TH = 256` grid to `8.3e-17` ($E_u$), `1.1e-16` ($E_u, h_2 = 0$), `5.6e-17` (even BFS), `2.2e-08` against direct $\omega_{\mathrm{cut}} = 200$ Matsubara summation, and $\le 2.0\times 10^{-10}$ against the direct two-band thermodynamic Ward identity $\partial J_{a,x}/\partial h_{\mathrm{probe}} = \rho_{s,a}^{xx,\mathrm{full}}$ at $T=0$, $T=0.05$, and $h_2=0$.
+  - Corrected the three affected secondary numbers in `SOLUTION.md` and `verify.py` (alongside minor $\sim 10^{-6}$ dirty-tail refinements from exact $\omega \to \infty$ Euler–Maclaurin summation, shifting the dirty-limit $G = 2.40, 2.60$ exponents from $3.56, 2.18$ to $3.43, 2.14$):
+    - Self-consistent finite-$T$ gap check at $G = 0.50$ ($E_u\,[110]$, $h_1 = 0.75, \eta = 0.08$): `dl_SC(0.04, 0.07, 0.10)` changed from `[-0.001480, -0.002435, -0.001382]` to **`[-0.001999, -0.003668, -0.003700]`** (matching the fixed-gap values `[-0.002081, -0.003927, -0.004278]`).
+    - $E_u\,[100]$ downturn check ($h_1 = 1.00, \eta = 0.08, G = 0.45$): `dl_tot(0.04)` changed from `-0.000098` to **`-0.000944`** and `dl_hole_avg(0.04, 0.07)` from `[-0.00336, -0.00782]` to **`[-0.00533, -0.01257]`**.
+    - Parity-even BFS downturn check ($h_0 = 0.58, \eta = 0.005$): the previous `-0.04290` at $G = 1.40$ was an artifact of the quarter-grid vertex bug (exact `dl_tot(0.04)` at $G = 1.40$ is `+0.002423`); its true pre-collapse downturn occurs across $G \in [0.25, 1.00]$ (e.g., at $G = 1.00$: **`dl_tot(0.04, 0.07, 0.10) = [-0.01002, -0.01649, -0.01813]`**, and at $G = 0.80$: `min_dl = -0.02388`).
+- **Additional Referee-Audit Hardening (`SOLUTION.md`, `verify.py`)**:
+  - Corrected Setty *et al.* equation-number citations verified directly from arXiv sources (`arXiv:1903.00481` Eqs. (4)–(8) with factor-of-4 omission in Eq. (8), restored in `arXiv:2004.00621` Eq. (18) at $h_\parallel = 0$; verified unequal-gap AM–GM generalization in Module 1b), corrected the description of Miki, Ikeda, & Hoshino (`arXiv:2304.04533`, which studied zero-energy DOS peaks in Born and SCBA without computing penetration depth $\Delta\lambda(T)$), upgraded Module 6c from endpoint-singular Gauss–Laguerre (`err = 1.44e-4`) to tangent-mapped Gauss–Legendre (`err <= 3.6e-5 < 1e-4`), added explicit finite-$T$ gap residual assertions (`< 1e-8`) in `check_sc_finiteT`, tightened `2202.11657` ($\mu_0 H_{c2} \approx 46\text{--}48\,\mathrm{T}$) and `1308.4339` ($\Delta_0 = 1.42, \Delta_1 = 0.60\,\mathrm{meV}$) citations, clarified gauge-invariant $\mathbf{Q}(\mathbf{q})$ in the anisotropic London equation and the Lifshitz helical phase caveat for $E_u$ in the corner-SQUID table, removed un-submitted offline-survey counts in favor of live-verified checks, and removed local filesystem paths.
 
 ---
 
-## Additional Citation, Author, and Symmetry Audit Fixes
-- Fixed misattributed authors verified directly from downloaded LaTeX sources: `arXiv:2403.00615` 4th author **J. K. Byland** (was `J. K. Bekaert`); `arXiv:2606.21507` 1st author **W. Liu** (was `Y. Liu`); `arXiv:2607.11355` 3rd author **J. Zhao** (was `J. Zhang`); `arXiv:2501.11936` 2nd author **N. Stegani** (was `F. Stegani`).
-- Corrected scope wording for `arXiv:2501.11936` (Bärtl *et al.*): $^{75}\mathrm{As}$ NMR only (removed erroneous "STM/NMR").
-- Updated published journal/DOI metadata for `arXiv:2405.06320` (*Phys. Rev. Lett.* **133**, 156506 (2024)) and `arXiv:2404.03020` (*npj Quantum Mater.* (2025), DOI `10.1038/s41535-025-00819-7`).
-- Added explicit symmetry note in the 3-mirror-corner SQUID table (`SOLUTION.md` Derivation §5 and `verify.py` Module 6d) that $E_g$ ($d_{xz} + id_{yz}$) is odd under $M_z$, so first-order coupling to an $s$-wave lead requires a $c$-axis-tilted facet normal ($n_z \neq 0$, preserving vertical mirrors $M_{[110]}$ and $M_{[100]}$).
+## Summary of Round-1 Revisions (Retained Intact)
+
+All Round-1 revisions on issue `#11979` remain verified and unchanged in Modules 1, 2, 3, 4a–4b, 5, and 6:
+1. Replaced the withdrawn low-$T$ curvature theorem with the exact 2D DOS step discontinuity ($N_{\mathrm{bare}}(\Delta_{\min}^+)/N_N = \frac{1}{2}\sqrt{(1-r)/r}$), critical threshold $r_* = \sqrt{3}/4$, inflection point $h_{\mathrm{infl}} = 0.19513\,\mathrm{meV}$, and finite-$T$ $\Delta\rho_s(0.005\to 0.15\bar{\Delta}) = -0.00978, -0.02326, -0.03800$ at $h_0 = 0.25, 0.30, 0.34\,\mathrm{meV}$.
+2. Upgraded angular/Matsubara grids (`N_TH = 256` with `N_TH = 512` cross-checks, `N_Q = 64`, Powell-hybrid gaps $< 10^{-6}$), reported all computed irradiation points (identifying $G = 2.80$ as normal state above $G_{c2} \approx 2.78$), and converged all 7 $\eta_{\max}$ boundaries ($12.44\times$ $[100]$ and $18.45\times$ $[110]$ separation).
+3. Removed the misattributed `arXiv:2606.21507` gap input and exact-$x = 0.64$ numerical bound in $\mathrm{FeSe}_{1-x}\mathrm{Te}_x$, retaining exact $x = 0.64$ dipole Zeeman scales and symbolic $|m_z^{\mathrm{bulk}}| < \Delta_{\min}^{\mathrm{bulk}}$ alongside composition-labeled bulk-gap benchmarks at $x = 0.594\text{--}0.60$ (`1207.6571`, `1004.0812`) against Zaki *et al.* (`1907.11602`).

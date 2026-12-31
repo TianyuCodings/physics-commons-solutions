@@ -1,8 +1,8 @@
 ==============================================================================
-THEOREM 1: HORN-TAKAGI n<=3 CERTIFICATES & EXACT ALL-ORDER SEESAW FLOOR
+THEOREM 1: HORN-TAKAGI n<=3 CERTIFICATES & ALL-ORDER SEESAW MIXING FLOOR
 ==============================================================================
 [PASS] 1A.1 Witness attainment sup(s2^2+s3^2)=t1+t2*t3/s1^2: max rel err = 3.46e-16
-[PASS] 1A.2 50,000 adversarial 3x3 trials: max normalized residual s23=-7.76e-06, prod=-2.68e-07, Bmax(TX)=-1.95e-02
+[PASS] 1A.2 50,000 adversarial 3x3 trials: max normalized residual s23=-2.63e-05, prod=-1.12e-08, Bmax(TX)=-1.96e-02
 
 --- Theorem 1A: Qamar (2612.38394) Table I & II Improvements (M_min = 10 GeV) ---
   Benchmark   | TX_min [eV] | Qamar m0 | Uncond m0 (gain)  | Str-Aw m0 (gain)  | eps_max(m0=0): Q / U / S [meV]
@@ -12,25 +12,27 @@ THEOREM 1: HORN-TAKAGI n<=3 CERTIFICATES & EXACT ALL-ORDER SEESAW FLOOR
   Best margin |       2.718 | 10.990   | 20.240 (1.84x)   | 36.144 (3.29x)   | 6.090 / 9.347 / 12.086
     (retuned + Table II eps0=0.276 meV): m0_max = Qamar 10.548, Uncond 19.833 (1.88x), Str-Aw 35.707 (3.39x) meV
 
-[PASS] 1B.1 Exact attainment witness (m=[0.05, 0.2, 0.8], M=[1.0, 2.0, 5.0]): U_tot^2 = 0.276459173011 == exact floor 0.276459173011 < LO CI floor 0.310000000000
-[PASS] 1B.2 5,000 random (3+2) & (3+3) seesaw matrices: min U^2/floor = 1.000355523 (3+2), 1.040972911 (3+3); max y1*y3 = 0.341732 <= 1; max |sigma_2(O)-1| = 1.88e-10
+[PASS] 1B.1 Attainment witness (m=[0.05, 0.2, 0.8], M=[1.0, 2.0, 5.0]): U_tot^2 = 0.276459173011 == sharp floor 0.276459173011 < LO CI floor 0.310000000000
+[PASS] 1B.2 5,000 random (3+2) & (3+3) seesaw matrices: min U^2/floor = 1.000003404 (3+2), 1.041910640 (3+3); max y1*y3 = 0.312282 <= 1; max |sigma_2(O)-1| = 6.00e-10
 [PASS] 1B.3 Adversarial SO(3,C) optimization (m=[0.85,0.90,0.95], M=[0.96,0.97,0.98]): min U^2/floor = 1.000000000000
 
 ==============================================================================
-THEOREM 2: ARCHIMEDEAN SEESAW (2608.10062) 1-LOOP NO-GO & 2604.06345 AUDIT
+PROPOSITION 2: APPLICATION OF DEV-PILAFTSIS / MPW / KS RADIATIVE STABILITY
+               TO ARCHIMEDEAN SEESAW (2608.10062) & AUDIT OF 2604.06345v2
 ==============================================================================
-[PASS] 2A Symmetry audit: ||[T, Q_Z]||_F = 0.238971 > 0, ||{T, Y_h}||_F = 0.098516 > 0, ||{T, Y_phi}||_F = 0.121283 > 0; Q_L broken solely by M22.
-[PASS] 2B Strict monotonicity f'(x) > 0 on [1e-6, 1e12] GeV^2: min f'(x) = 4.240e-15 GeV^-2
+[PASS] 2A Texture match (P M0 P^T == Dev-Pilaftsis Eq.5) & symmetry audit: ||[T, Q_Z]||_F = 0.238971 > 0, ||{T, Y_h}||_F = 0.098516 > 0, ||{T, Y_phi}||_F = 0.121283 > 0; Q_L broken solely by M22.
+[PASS] 2B.1 Strict monotonicity f'(x) > 0 on [1e-6, 1e12] GeV^2: min f'(x) = 4.240e-15 GeV^-2
+[PASS] 2B.2 Dev-Pilaftsis (1209.4051 PDF Eq.18 / HTML Eq.29) matches all-order formula in seesaw limit (max |DP18/all-order - 1| = 1.10e-04 <= O(m2^2/M12^2))
 
---- Theorem 2B: Exact 1-Loop EW Neutrino Mass on 2608.10062 Benchmarks ---
-  Benchmark                       | V_lN1^2    | dm_nu (analytic) | dm_nu (3x3 SVD) | Ratio    | dm_nu / 0.05 eV
-  Fig.2L (y2=10, |M1|=200, M2=1e6) |  1.515e-02 |   2.0944e+08 eV |  2.0945e+08 eV | 1.000016 |  4.189e+09
-  Fig.3  (y2=0.1,|M1|=10,  M2=1e4) |  3.028e-03 |   1.1658e+06 eV |  1.1658e+06 eV | 1.000000 |  2.332e+07
-  Fig.3  (y2=0.1,|M1|=10,  M2=1e6) |  3.031e-05 |   2.3542e+04 eV |  2.3542e+04 eV | 1.000000 |  4.708e+05
-  Fig.3  (y2=0.1,|M1|=10,  M2=1e8) |  3.031e-07 |   3.5381e+02 eV |  3.5381e+02 eV | 1.000000 |  7.076e+03
-  Fig.2R (y2=1e-3,|M1|=10, M2=100) |  2.756e-05 |   1.0901e+03 eV |  1.0901e+03 eV | 1.000000 |  2.180e+04
+--- Proposition 2: One-Loop EW Neutrino Mass on 2608.10062 Figs. 3-4 Benchmarks ---
+  Benchmark                       | V_lN1^2    | dm_nu (analytic) | dm_nu (3x3 SVD) | Ratio    | dm_nu / 0.05 eV | DP18 / all-ord
+  Fig.3L (y2=10, |M1|=200, M2=1e6) |  1.515e-02 |   2.0944e+08 eV |  2.0945e+08 eV | 1.000016 |       4.189e+09 | 1.016716
+  Fig.4  (y2=0.1,|M1|=10,  M2=1e4) |  3.028e-03 |   1.1658e+06 eV |  1.1658e+06 eV | 1.000000 |       2.332e+07 | 1.003070
+  Fig.4  (y2=0.1,|M1|=10,  M2=1e6) |  3.031e-05 |   2.3542e+04 eV |  2.3542e+04 eV | 1.000000 |       4.708e+05 | 1.000030
+  Fig.4  (y2=0.1,|M1|=10,  M2=1e8) |  3.031e-07 |   3.5381e+02 eV |  3.5381e+02 eV | 1.000000 |       7.076e+03 | 1.000000
+  Fig.3R (y2=1e-3,|M1|=10, M2=100) |  2.756e-05 |   1.0901e+03 eV |  1.0901e+03 eV | 1.000000 |       2.180e+04 | 1.000035
 
---- Theorem 2B: Exact Naturalness Ceiling |V_{lN1}|^2_max (dm_nu^1L <= 0.05 eV) ---
+--- Proposition 2: One-Loop Naturalness Ceiling |V_{lN1}|^2_max (dm_nu^1L <= 0.05 eV) ---
   |M1| [GeV] | R_M = 2      | R_M = 10     | R_M = 100    | R_M = 10^4
          0.1 |   3.3575e-03 |   1.3229e-04 |   2.5869e-06 |   2.5655e-08
          0.3 |   1.5165e-04 |   6.4445e-06 |   1.6876e-07 |   5.8217e-09
@@ -48,29 +50,40 @@ THEOREM 2: ARCHIMEDEAN SEESAW (2608.10062) 1-LOOP NO-GO & 2604.06345 AUDIT
 
 [PASS] 2C.1 3-generation Archimedean rank-1 obstruction: sigma_2(U_act)/sigma_1(U_act) = 2.70e-16 (delta M_L^EW strictly rank 1)
 
---- Theorem 2C.2: Audit of 2604.06345v2 Eq.(17) (sign-flip zero at M_0 = 103.0089 GeV) ---
-  M =    1.000 GeV | Delta_1^(2604.06345) / Delta_1^(exact) =  -10242.5055
-  M =    4.000 GeV | Delta_1^(2604.06345) / Delta_1^(exact) =    -641.7023
-  M =   10.000 GeV | Delta_1^(2604.06345) / Delta_1^(exact) =    -102.3051
-  M =   50.000 GeV | Delta_1^(2604.06345) / Delta_1^(exact) =      -3.1988
-  M =  100.000 GeV | Delta_1^(2604.06345) / Delta_1^(exact) =      -0.0606
-  M =  103.009 GeV | Delta_1^(2604.06345) / Delta_1^(exact) =      -0.0000
-  M =  200.000 GeV | Delta_1^(2604.06345) / Delta_1^(exact) =      +0.7320
-  M = 1000.000 GeV | Delta_1^(2604.06345) / Delta_1^(exact) =      +0.9891
+--- Proposition 2: Audit of 2604.06345v2 Eq.(16) vs Grimus-Lavoura Eq.(48) (sign-flip zero at M_0 = 103.0089 GeV) ---
+  M =    1.000 GeV | Delta_1^(2604.06345) / Delta_1^(GL48) =  -10242.5055
+  M =    4.000 GeV | Delta_1^(2604.06345) / Delta_1^(GL48) =    -641.7023
+  M =   10.000 GeV | Delta_1^(2604.06345) / Delta_1^(GL48) =    -102.3051
+  M =   50.000 GeV | Delta_1^(2604.06345) / Delta_1^(GL48) =      -3.1988
+  M =  100.000 GeV | Delta_1^(2604.06345) / Delta_1^(GL48) =      -0.0606
+  M =  103.009 GeV | Delta_1^(2604.06345) / Delta_1^(GL48) =      -0.0000
+  M =  200.000 GeV | Delta_1^(2604.06345) / Delta_1^(GL48) =      +0.7320
+  M = 1000.000 GeV | Delta_1^(2604.06345) / Delta_1^(GL48) =      +0.9891
 
 ==============================================================================
 THEOREM 3: CERTIFIED NuFIT 7.0 FLAVOR TRIANGLE & MEG II 2025 U^2 CEILING
+           (RANK-ONE SYMMETRY-PROTECTED PSEUDO-DIRAC PAIR, EQUAL-CL AUDIT)
 ==============================================================================
-MEG II 2025 (2504.15711, 90% CL, BR < 1.5e-13): |eta_emu| < 6.561336e-06 (M_N >> M_W)
-[PASS] 3.0 Verified exact U <-> U^* and delta <-> -delta invariance of {(f_e, f_mu, f_tau)}.
-[PASS] 3.1 NuFIT 6.1 IO exact f_mu=0 witness: sin^2(th12)=0.327337, sin^2(th23)=0.58, sin^2(th13)=0.024, delta=0 deg => f_mu = 3.10e-32
+MEG II 2025 (2504.15711, M_N >> M_W, alpha^-1 = 137.035999180):
+  90% CL published FC (BR < 1.500e-13): |eta_emu| < 6.561336e-06  (-2lnL = 2.8293, FC+sys = 1.0458x Wilks)
+  95% CL NLL Wilks    (BR < 2.017e-13): |eta_emu| < 7.609127e-06  (-2lnL = 3.8415)
+  2sigma (95.45%) NLL (BR < 2.098e-13): |eta_emu| < 7.759356e-06  (-2lnL = 4.0000, matching Blennow 1-CL=0.0455)
+  2sigma NLL+FC/sys   (BR < 2.190e-13): |eta_emu| < 7.928732e-06  (-2lnL = 4.1830)
+  2sigma Gaussian-BR  (BR < 1.824e-13): |eta_emu| < 7.235085e-06  (Blennow Table 6 rescaling 2/1.64485)
+[PASS] 3.0 Verified U <-> U^* and delta <-> -delta invariance of {(f_e, f_mu, f_tau)}.
+[PASS] 3.1 Prior-NuFIT IO f_mu=0 witnesses (verified from primary PDF tables):
+       NuFIT 6.0 IC24 w/SK : sin^2(th12)=0.340226, s23^2=0.584, s13^2=0.02409, delta=335 deg => f_mu = 1.92e-33
+       NuFIT 6.1 IC23 no-SK: sin^2(th12)=0.326620, s23^2=0.590, s13^2=0.02433, delta=347 deg => f_mu = 1.91e-33
+       NuFIT 6.1 IC24 w/SK : already strictly positive (certified f_mu^min in [4.569343e-05, 4.576767e-05] > 0); NuFIT 7.0 closes BOTH variants.
 
 --- NuFIT 7.0 ATM_tables | NO (certified IEEE-754 interval B&B) ---
   f_e  : min in [3.345353e-03, 3.345531e-03] | max in [1.292589e-01, 1.292678e-01]
   f_mu : min in [1.156030e-01, 1.156038e-01] | max in [8.637996e-01, 8.649086e-01]
   f_tau: min in [1.033013e-01, 1.033021e-01] | max in [8.493997e-01, 8.505187e-01]
   min sqrt(f_e f_mu) in [2.249748e-02, 2.250872e-02] (gap 0.050%)
-  => CERTIFIED MEG II 2025 (M_N >> M_W, 90% CL): U^2 < 5.832951e-04, Tr(eta) < 2.916476e-04 (witness: U^2 < 5.830039e-04)
+  => 90% CL (published FC)   : U^2 < 5.832951e-04, Tr(eta) < 2.916476e-04
+  => 95% CL (NLL -2lnL=3.84) : U^2 < 6.764426e-04, Tr(eta) < 3.382213e-04
+  => 2sigma (NLL -2lnL=4.00) : U^2 < 6.897977e-04, Tr(eta) < 3.448988e-04 (FC+sys: 3.524275e-04; Gauss-BR: 3.215953e-04)
   Active |m_bb| (m_lightest=0): min in [1.1755, 1.1755] meV, max in [3.9536, 3.9536] meV
 
 --- NuFIT 7.0 ATM_tables | IO (certified IEEE-754 interval B&B) ---
@@ -78,7 +91,9 @@ MEG II 2025 (2504.15711, 90% CL, BR < 1.5e-13): |eta_emu| < 6.561336e-06 (M_N >>
   f_mu : min in [2.031871e-04, 2.038380e-04] | max in [5.631397e-01, 5.690300e-01]
   f_tau: min in [4.940011e-04, 4.941713e-04] | max in [5.888365e-01, 5.944402e-01]
   min sqrt(f_e f_mu) in [1.375804e-02, 1.382122e-02] (gap 0.459%)
-  => CERTIFIED MEG II 2025 (M_N >> M_W, 90% CL): U^2 < 9.538182e-04, Tr(eta) < 4.769091e-04 (witness: U^2 < 9.494583e-04)
+  => 90% CL (published FC)   : U^2 < 9.538182e-04, Tr(eta) < 4.769091e-04
+  => 95% CL (NLL -2lnL=3.84) : U^2 < 1.106135e-03, Tr(eta) < 5.530676e-04
+  => 2sigma (NLL -2lnL=4.00) : U^2 < 1.127974e-03, Tr(eta) < 5.639869e-04 (FC+sys: 5.762980e-04; Gauss-BR: 5.258804e-04)
   Active |m_bb| (m_lightest=0): min in [16.7419, 16.7420] meV, max in [49.0138, 49.0321] meV
 
 --- NuFIT 7.0 ATM_IC23 | NO (certified IEEE-754 interval B&B) ---
@@ -86,7 +101,9 @@ MEG II 2025 (2504.15711, 90% CL, BR < 1.5e-13): |eta_emu| < 6.561336e-06 (M_N >>
   f_mu : min in [1.151567e-01, 1.151576e-01] | max in [8.650066e-01, 8.662656e-01]
   f_tau: min in [1.023007e-01, 1.023015e-01] | max in [8.497387e-01, 8.510765e-01]
   min sqrt(f_e f_mu) in [2.237086e-02, 2.238093e-02] (gap 0.045%)
-  => CERTIFIED MEG II 2025 (M_N >> M_W, 90% CL): U^2 < 5.865967e-04, Tr(eta) < 2.932983e-04 (witness: U^2 < 5.863328e-04)
+  => 90% CL (published FC)   : U^2 < 5.865967e-04, Tr(eta) < 2.932983e-04
+  => 95% CL (NLL -2lnL=3.84) : U^2 < 6.802713e-04, Tr(eta) < 3.401357e-04
+  => 2sigma (NLL -2lnL=4.00) : U^2 < 6.937020e-04, Tr(eta) < 3.468510e-04 (FC+sys: 3.544223e-04; Gauss-BR: 3.234156e-04)
   Active |m_bb| (m_lightest=0): min in [1.1727, 1.1727] meV, max in [3.9591, 3.9591] meV
 
 --- NuFIT 7.0 ATM_IC23 | IO (certified IEEE-754 interval B&B) ---
@@ -94,49 +111,70 @@ MEG II 2025 (2504.15711, 90% CL, BR < 1.5e-13): |eta_emu| < 6.561336e-06 (M_N >>
   f_mu : min in [3.419168e-05, 3.440128e-05] | max in [5.664705e-01, 5.723894e-01]
   f_tau: min in [5.401459e-04, 5.411678e-04] | max in [5.944093e-01, 6.004041e-01]
   min sqrt(f_e f_mu) in [5.645786e-03, 5.688299e-03] (gap 0.753%)
-  => CERTIFIED MEG II 2025 (M_N >> M_W, 90% CL): U^2 < 2.324330e-03, Tr(eta) < 1.162165e-03 (witness: U^2 < 2.306959e-03)
+  => 90% CL (published FC)   : U^2 < 2.324330e-03, Tr(eta) < 1.162165e-03
+  => 95% CL (NLL -2lnL=3.84) : U^2 < 2.695507e-03, Tr(eta) < 1.347753e-03
+  => 2sigma (NLL -2lnL=4.00) : U^2 < 2.748725e-03, Tr(eta) < 1.374362e-03 (FC+sys: 1.404363e-03; Gauss-BR: 1.281502e-03)
   Active |m_bb| (m_lightest=0): min in [16.8403, 16.8404] meV, max in [49.1991, 49.2148] meV
 
---- Theorem 3: Finite-M_N Certified MEG II 2025 Ceilings (NuFIT 7.0 ATM_tables, 90% CL) ---
-  M_N [GeV] | 2*F_gamma(x) | NO U^2_max (cert) | IO U^2_max (cert) | IO Tr(eta)_max (cert)
-      50.00 |     0.131973 |        4.4198e-03 |        7.2274e-03 |            3.6137e-03
-      80.38 |     0.250000 |        2.3332e-03 |        3.8153e-03 |            1.9076e-03
-     100.00 |     0.319954 |        1.8231e-03 |        2.9811e-03 |            1.4906e-03
-     200.00 |     0.571969 |        1.0198e-03 |        1.6676e-03 |            8.3380e-04
-     500.00 |     0.836529 |        6.9728e-04 |        1.1402e-03 |            5.7011e-04
-    1000.00 |     0.935793 |        6.2332e-04 |        1.0193e-03 |            5.0963e-04
-        inf |     1.000000 |        5.8330e-04 |        9.5382e-04 |            4.7691e-04
+--- Theorem 3: Equal-CL Comparison of Tr(eta)_max (M_N >> M_W) vs Blennow et al. Table 4 ---
+  Blennow et al. (2306.01040 Table 4, fixed NuFIT 5.x bfp angles, global EWPO+LFU+CKM+MEG16, 2sigma/95.45% CL):
+    NO: Tr(eta) < 2.9e-4   |   IO: Tr(eta) < 6.0e-4
+  ATM_tables NO (3sigma box): 95% NLL=3.3822e-04 ( -16.6%) | 2s NLL=3.4490e-04 ( -18.9%) | 2s FC+sys=3.5243e-04 ( -21.5%) | 2s Gauss=3.2160e-04 ( -10.9%)
+  ATM_tables IO (3sigma box): 95% NLL=5.5307e-04 (  +7.8%) | 2s NLL=5.6399e-04 (  +6.0%) | 2s FC+sys=5.7630e-04 (  +4.0%) | 2s Gauss=5.2588e-04 ( +12.4%)
+  ATM_IC23   NO (3sigma box): 95% NLL=3.4014e-04 ( -17.3%) | 2s NLL=3.4685e-04 ( -19.6%) | 2s FC+sys=3.5442e-04 ( -22.2%) | 2s Gauss=3.2342e-04 ( -11.5%)
+  ATM_IC23   IO (3sigma box): 95% NLL=1.3478e-03 (-124.6%) | 2s NLL=1.3744e-03 (-129.1%) | 2s FC+sys=1.4044e-03 (-134.1%) | 2s Gauss=1.2815e-03 (-113.6%)
+  ATM_tables NO (fixed bfp angles, free delta): min sqrt(fe*fmu)=3.003070e-02 => 2s NLL Tr(eta) < 2.5838e-04 ( +10.9% vs Blennow)
+  ATM_tables IO (fixed bfp angles, free delta): min sqrt(fe*fmu)=2.792171e-02 => 2s NLL Tr(eta) < 2.7790e-04 ( +53.7% vs Blennow)
+
+--- Theorem 3: Finite-M_N Certified MEG II 2025 Ceilings (NuFIT 7.0 ATM_tables, 2N Rank-One Pair) ---
+  M_N [GeV] | 2*G_gamma(x) | NO U^2 (90%) | IO U^2 (90%) | NO Tr(eta) (2s NLL) | IO Tr(eta) (2s NLL)
+      50.00 |     0.131973 |   4.4198e-03 |   7.2274e-03 |          2.6134e-03 |          4.2735e-03
+      80.38 |     0.250000 |   2.3332e-03 |   3.8153e-03 |          1.3796e-03 |          2.2559e-03
+     100.00 |     0.319954 |   1.8231e-03 |   2.9811e-03 |          1.0780e-03 |          1.7627e-03
+     200.00 |     0.571969 |   1.0198e-03 |   1.6676e-03 |          6.0300e-04 |          9.8604e-04
+     500.00 |     0.836529 |   6.9728e-04 |   1.1402e-03 |          4.1230e-04 |          6.7420e-04
+    1000.00 |     0.935793 |   6.2332e-04 |   1.0193e-03 |          3.6856e-04 |          6.0268e-04
+        inf |     1.000000 |   5.8330e-04 |   9.5382e-04 |          3.4490e-04 |          5.6399e-04
 
 ==============================================================================
-THEOREM 4: EXACT chiEFT TWO-ISOTOPE WRONSKIAN & RADIATIVE-NATURALNESS HORIZON
+THEOREM 4: TWO-ISOTOPE chiEFT WRONSKIAN IDENTITY, CONDITIONAL 76Ge LIMITS,
+           NME SENSITIVITY / PARTIAL CANCELLATION & RADIATIVE HORIZON
 ==============================================================================
-[PASS] 4.1 Exact 3x3 Wronskian identity verified on 5,000 random (3+2) points (deg & non-deg): max rel err = 2.20e-16
+[PASS] 4.1 All-orders 3x3 Wronskian identity verified on 5,000 random (3+2) points (deg & non-deg): max rel err = 2.20e-16
 [PASS] 4.2 Universal n-RHN (n=2,3,4; M_I >= 2 GeV) identity verified on 1,500 trials: max rel err = 2.21e-16
-       A_Xe(0) = -3.68551, B9_Xe = 3.72740, rho_Xe = 1.011368
-       A_Ge(0) = -4.50467, B9_Ge = 4.25210, rho_Ge = 0.943931
-       Universal high-mass Wronskian (M_I >= 2 GeV, ANY n >= 1): Delta_Ge|Xe = 0.06668, Delta_Xe|Ge = 0.07144
+       Dekens et al. shell-model NMEs: A_Xe(0) = -3.68551, B9_Xe = 3.72740, rho_Xe = 1.011368
+                                       A_Ge(0) = -4.50467, B9_Ge = 4.25210, rho_Ge = 0.943931
+       High-mass Wronskian contrast (M_I >= 2 GeV, ANY n >= 1): Delta_Ge|Xe = 0.06668, Delta_Xe|Ge = 0.07144
 
---- Theorem 4: Quasi-Degenerate Two-Isotope Wronskian Table (certified IO |m_bb|_min = 16.742 meV) ---
-  M_bar [GeV] | c_Xe    | c_Ge    | Delta_Ge|Xe | Delta_Xe|Ge | Ge |mbb|_min [meV] | T1/2^max(76Ge) [yr] | Non-deg (m5>>2) Delta_Ge|Xe
-         0.15 | 0.36738 | 0.41981 |     0.07029 |     0.07388 |              1.177 |           1.834e+30 | 0.08288
-         0.20 | 0.44408 | 0.49222 |     0.07422 |     0.07885 |              1.243 |           1.645e+30 | 0.08659
-         0.30 | 0.58538 | 0.62563 |     0.07390 |     0.07840 |              1.237 |           1.659e+30 | 0.09707
-         0.50 | 0.81641 | 0.83762 |     0.11217 |     0.12624 |              1.878 |           7.201e+29 | 0.11552
-         0.70 | 0.91264 | 0.92224 |     0.12493 |     0.14300 |              2.092 |           5.805e+29 | 0.10995
-         1.00 | 0.95992 | 0.96367 |     0.11627 |     0.13171 |              1.947 |           6.702e+29 | 0.09357
-         1.50 | 0.98257 | 0.98386 |     0.09556 |     0.10570 |              1.600 |           9.923e+29 | 0.07426
-         2.05 | 0.99064 | 0.99127 |     0.06668 |     0.07144 |              1.116 |           2.038e+30 | 0.06668
-         5.00 | 0.99853 | 0.99863 |     0.06668 |     0.07144 |              1.116 |           2.038e+30 | 0.06668
-        10.00 | 0.99965 | 0.99967 |     0.06668 |     0.07144 |              1.116 |           2.038e+30 | 0.06668
-        12.50 | 0.99978 | 0.99979 |     0.06668 |     0.07144 |              1.116 |           2.038e+30 | 0.06668
+--- Theorem 4: Conditional 76Ge Benchmarks (Exact 136Xe Cancellation & Dekens Shell-Model NMEs; IO |m_bb|_min = 16.742 meV) ---
+  M_bar [GeV] | c_Xe    | c_Ge    | Delta_Ge|Xe | Delta_Xe|Ge | Cond. Ge |mbb|_min [meV] | Cond. T1/2^max(76Ge) [yr] | Non-deg Delta_Ge|Xe
+         0.15 | 0.36738 | 0.41981 |     0.07029 |     0.07388 |                    1.177 |                 1.834e+30 | 0.08288
+         0.20 | 0.44408 | 0.49222 |     0.07422 |     0.07885 |                    1.243 |                 1.645e+30 | 0.08659
+         0.30 | 0.58538 | 0.62563 |     0.07390 |     0.07840 |                    1.237 |                 1.659e+30 | 0.09707
+         0.50 | 0.81641 | 0.83762 |     0.11217 |     0.12624 |                    1.878 |                 7.201e+29 | 0.11552
+         0.70 | 0.91264 | 0.92224 |     0.12493 |     0.14300 |                    2.092 |                 5.805e+29 | 0.10995
+         1.00 | 0.95992 | 0.96367 |     0.11627 |     0.13171 |                    1.947 |                 6.702e+29 | 0.09357
+         1.50 | 0.98257 | 0.98386 |     0.09556 |     0.10570 |                    1.600 |                 9.923e+29 | 0.07426
+         2.05 | 0.99064 | 0.99127 |     0.06668 |     0.07144 |                    1.116 |                 2.038e+30 | 0.06668
+         5.00 | 0.99853 | 0.99863 |     0.06668 |     0.07144 |                    1.116 |                 2.038e+30 | 0.06668
+        10.00 | 0.99965 | 0.99967 |     0.06668 |     0.07144 |                    1.116 |                 2.038e+30 | 0.06668
+        12.50 | 0.99978 | 0.99979 |     0.06668 |     0.07144 |                    1.116 |                 2.038e+30 | 0.06668
 
---- Theorem 4: Robustness of High-Mass Delta_Ge|Xe = 0.06668 ---
+--- Theorem 4: NME Sensitivity, Zero-Crossing & Partial-Cancellation Thresholds ---
   Hadronic LEC scan (g1^NN in [0.5,1.5]*NDA, g1^pipi in [0.17,0.36]): Delta_Ge|Xe in [0.06552, 0.06755] (+/- 1.53% rel.)
-  Uncorrelated +/-10% shift of M_Xe(0) alone (holding Ge fixed): Delta_Ge|Xe = 0.00170 (+10%) / 0.13505 (-10%)
+  Uncorrelated +/-10% shift of M_Xe(0) alone (holding Ge & SD NMEs fixed):
+    -10% (M_Xe(0)=2.430): Delta_Ge|Xe = 0.13505 => cond. T1/2^max(76Ge) = 4.968e+29 yr
+    + 0% (M_Xe(0)=2.700): Delta_Ge|Xe = 0.06668 => cond. T1/2^max(76Ge) = 2.038e+30 yr
+    +10% (M_Xe(0)=2.970): Delta_Ge|Xe = 0.00170 => cond. T1/2^max(76Ge) = 3.149e+33 yr
+    ZERO CROSSING (rho_Xe=rho_Ge): M_Xe(0) = 2.9633 (+9.75% shift) => Delta_Ge|Xe = 0, T1/2^max(76Ge) -> infinity
+  Partial-cancellation threshold (guaranteed Ge residual > 0 requires |mbb_Xe| < Delta_Xe|Ge * |mbb|_min^IO):
+    Universal M_I >= 2 GeV: m_exp^Xe < 1.196 meV <=> T1/2(136Xe) > 4.168e+29 yr
+    Peak M_bar = 0.70 GeV : m_exp^Xe < 2.394 meV <=> T1/2(136Xe) > 1.040e+29 yr
+    (At half-threshold m_exp^Xe = 0.5 * Delta_Xe|Ge * |mbb|, Ge residual halves => T1/2^max relaxes by 4.00x.)
 
---- Theorem 4: Exact chiEFT Radiative Horizon & KamLAND-Zen 800 Bound ---
+--- Theorem 4: chiEFT Radiative Horizon & KamLAND-Zen 800 Bound ---
   Radiative-naturalness horizon M_crit: chiEFT(136Xe) = 12.776 GeV, chiEFT(76Ge) = 12.526 GeV, naive monopole (159 MeV) = 11.550 GeV
-  KamLAND-Zen 800 (T1/2 > 3.8e26 yr, 2406.11438) chiEFT |mbb_bar| < 39.61 meV
+  KamLAND-Zen 800 (T1/2 > 3.8e26 yr, 2406.11438) chiEFT |mbb_bar| < 39.61 meV (>> partial-cancellation thresholds)
   M_bar [GeV] | KLZ-800 max(mu*U_e^2) [IO] | Radiative max(mu*U_e^2) [IO] | Tighter
         0.200 |                2.135e-09 |                    1.286e-03 | 0nu2beta
         0.500 |                8.287e-10 |                    9.809e-05 | 0nu2beta
@@ -148,5 +186,5 @@ THEOREM 4: EXACT chiEFT TWO-ISOTOPE WRONSKIAN & RADIATIVE-NATURALNESS HORIZON
        20.000 |                5.077e-08 |                    6.030e-09 | 1-loop rad.
 
 ==============================================================================
-ALL ASSERTIONS AND CERTIFICATES PASSED SUCCESSFULLY in 16.92 s.
+ALL ASSERTIONS AND CERTIFICATES PASSED SUCCESSFULLY in 20.97 s.
 ==============================================================================

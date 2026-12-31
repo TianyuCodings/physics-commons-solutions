@@ -1,25 +1,34 @@
 #!/usr/bin/env python3
 """
-Verification suite for PC-005929 (PC-5929) — Revised Submission:
+Verification suite for PC-005929 (PC-5929) — Revision Round 2:
 Extreme particle acceleration beyond the synchrotron burnoff limit and its
 global observability in relativistic reconnection.
 
-Revisions addressing Reviewers' Requests #1, #2, and #3 on Issue #11960:
-  1. Strict causal area A_causal' = (delta_D c t_var)^2 in Table 2, exact 2D
-     retarded-time light-travel-delay proof for extended sheets, causal
-     stored-energy ceiling, and binding Table 1 unbeamed bounds (18.5 mG Hillas,
-     443.6 mG Poynting at 5% efficiency).
-  2. Strictly Maxwell-consistent 3D time-dependent potentials (Phi, A) satisfying
-     BOTH div(B) = 0 and curl(E) + dB/dtau = 0 everywhere (verified to ~1e-10),
-     exact two-branch Theorem 2.1 with exhaust E_y, and full electric-field model
-     sensitivity tests (Phi ON vs purely inductive Phi OFF) across Pillars 2 & 3.
-  3. Relativistic Harris magnetic-tension derivation of RDKI threshold b_{g,crit},
-     explicit flat-sheet (A_kink = 0) baselines alongside RDKI-coupled scans, and
-     constant-drive (purely dynamical) Pillar 3 benchmarks separated cleanly from
-     explicitly labeled assumed macroscopic drive/sway profiles.
+Revision Round 2 updates addressing Reviewers' Requests on Issue #11960:
+  1. Replaced the broken small-beta_d perturbative formula alpha_0 = beta_d[1 - 4 gamma_d beta_d^2 k_z delta]
+     (which broke down to -0.124 at Cerutti+2014's beta_d=0.60, k_z*delta=0.67 and was
+     inconsistently evaluated in the k_z*delta -> 0 limit for b_{g,crit}=0.48) with:
+       (a) an exact 9-variable Chebyshev spectral solver of Zenitani & Hoshino's (2007 App. B)
+           relativistic two-fluid Harris-sheet RDKI linear eigenvalue problem at b_g = 0
+           (reproducing ZH07 Fig. 20 / ZH08 Fig. 1 and yielding positive alpha_0 = 0.2259 at
+           Cerutti+2014's beta_d=0.60, k_z*delta=0.67, matching C14 2DYZ PIC 0.2216 to 2%);
+       (b) explicit separation of the 1-zone midplane Harris magnetic-tension threshold at
+           k_z*delta = 0.67 (b_{g,crit} = 0.333-0.347 for beta_d=0.30, 0.341 from ZH07 Eq. 25;
+           b_{g,crit} = 0.410 for beta_d=0.60) from the explicitly labeled PIC-calibrated
+           stabilization inputs (ZH08 / C14 tearing-over-kink crossover b_{g,crit} = 0.50;
+           C14 2DYZ complete linear RDKI suppression b_{g,crit} = 0.70);
+       (c) a dense guide-field scan explicitly including b_g = 0.35, 0.45, 0.50, 0.60, 0.70
+           across ALL FOUR cutoffs (and both Phi ON/OFF and flat A_kink=0 baselines),
+           confirming that b_{g,opt} tracks b_{g,crit}^+ (0.35, 0.45, 0.50, 0.70) and
+           restating the super-burnoff guide-field window as b_g ~ 0.35-0.75;
+       (d) an additional Pillar 3 steady-drive benchmark D1b at b_g = 0.35 alongside D1
+           at b_g = 0.50 to verify light-curve and kinetic-beaming robustness across the window.
+  2. Synchronized all headline bounds and issue metadata with the binding unbeamed causal
+     floors (18.50 mG Hillas, 443.6 mG Poynting at 5% efficiency) and causal bulk-boosted
+     feasibility island (delta_D = 4-6 at B0' = 3-5 mG).
 
 Dependencies: Python 3 stdlib + numpy + scipy ONLY (no numba, no network).
-Runtime: ~45-70 s single-threaded, fully deterministic.
+Runtime: ~100-130 s single-threaded, fully deterministic.
 """
 import os
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
@@ -29,7 +38,7 @@ os.environ.setdefault("NUMEXPR_NUM_THREADS", "1")
 
 import time
 import numpy as np
-from scipy import special, integrate, optimize
+from scipy import special, integrate, optimize, linalg
 from scipy.interpolate import CubicSpline
 
 T0 = time.time()
@@ -248,7 +257,6 @@ print(f"Spectrum >160/>100 fractions: Apr2011(Ec={Ec_Apr11:.1f}MeV)={f160_Apr11:
 print("\n================================================================================")
 print("SECTION 1 (PILLAR 1): CAUSAL OBSERVABILITY MANIFOLD, LIGHT-TRAVEL DELAYS & SIGMA_H PINCH")
 print("================================================================================")
-# Exact algebraic identities
 bh0 = B_hillas_G(375.0, 8.0 * 3600.0)
 bc0 = B_cool_G(375.0, 14.4 * 3600.0)
 bgm0 = B_geom_mean_G(8.0 * 3600.0, 14.4 * 3600.0)
@@ -266,7 +274,6 @@ for L_t in [1e15, 1e16, 1e17]:
 print("Verified: geometric-mean identity sqrt(B_Hillas*B_cool) == B_gm (<1e-14), ratio identity (<1e-14),")
 print("and (B0, L_sheet)-invariant Universal Hot-Magnetization Pinch Theorem (<1e-13).")
 
-# Table 1: Multi-flare unbeamed causal square-sheet bounds
 flares = [
     ("2011 Apr Peak (BB7, Buehler+12)", 3.5e36, 375.0, 8.0,  14.4),
     ("2011 Apr Sub-flare 1 (t_d=4h)",   2.0e36, 375.0, 4.0,  36.0),
@@ -289,7 +296,6 @@ for name, L160, Epk, tv_h, td_h in flares:
 assert abs(B_hillas_G(380.0, 8.0 * 3600.0) * 1e3 - 18.5868) < 0.01
 assert abs(B_poynt_G(2.0e36, 8.0 * 3600.0, eta_gt160=1.0) * 1e3 - 74.9862) < 0.01
 
-# Theorem 1.3b: Retarded-Time Extended-Sheet Light-Travel-Delay Convolution & Stored-Energy Ceiling
 print("\nTheorem 1.3b Verification: Extended-Sheet Light-Travel-Delay Smearing (t_var=8 hr, delta_D=1, beam phi=0 deg, lam=63.43 deg)")
 tv_a, td_a = 8.0 * 3600.0, 14.4 * 3600.0
 L_causal_1 = C_LIGHT * tv_a
@@ -325,8 +331,7 @@ fkb_stored_3mG = fkb_causal_3mG / stored_ratio
 print(f"  Causal stored-energy ceiling (C_B=2.5, eta_rec=0.1): P_stored/P_Poynt,causal = pi*C_B^2/(3*eta_rec) = {stored_ratio:.2f}x")
 print(f"  At B0=3 mG, delta_D=1: causal Poynting needs f_kb={fkb_causal_3mG:.1f} (2.19e4); even 100% causal stored-energy dump needs f_kb={fkb_stored_3mG:.1f} >> 50.")
 
-# Table 2 (REVISED): Strict Causal Area A_causal' = (delta_D c t_var)^2 for April 2011 Peak
-print("\nTable 2 (REVISED — STRICT CAUSAL AREA A'=(delta_D c t_var)^2): April 2011 Peak (L>160=3.5e36, Epk=375MeV, t_var=8h, t_dec=14.4h, C_B=2.5, b_g=0.4, eta_rec=0.1, eta_>160=0.05)")
+print("\nTable 2 (STRICT CAUSAL AREA A'=(delta_D c t_var)^2): April 2011 Peak (L>160=3.5e36, Epk=375MeV, t_var=8h, t_dec=14.4h, C_B=2.5, b_g=0.4, eta_rec=0.1, eta_>160=0.05)")
 print(f"{'B0[mG]':>6s} | {'d_D':>4s} | {'L_c[cm]':>8s} | {'B_Hil':>8s} | {'B_cool':>7s} | {'fkb(p=3)':>9s} | {'fkb(p=4)':>9s} | {'fOm_b(p3/4)':>11s} | {'fOm_s(p3/4)':>11s} | {'sh(z=1)':>7s} | {'Causal Verdict'}")
 causal_rows = [
     (0.3, 1.0), (0.3, 6.0), (0.3, 10.0),
@@ -345,8 +350,8 @@ for B0_mG, dD in causal_rows:
     bp4 = B_poynt_G(3.5e36, tv_a, 0.1, 0.05, 1.0, 1.0, dD, p_D=4) * 1e3
     f3 = (bp3 / B0_mG)**2
     f4 = (bp4 / B0_mG)**2
-    f_bulk_bip = 1.0 if dD <= 1.0 else max(1.0, 0.5 * dD**2)   # bipolar head-on lower bound (2*Gamma^2 = dD^2/2)
-    f_bulk_sng = 1.0 if dD <= 1.0 else max(1.0, 1.0 * dD**2)   # single-sided head-on (4*Gamma^2 = dD^2)
+    f_bulk_bip = 1.0 if dD <= 1.0 else max(1.0, 0.5 * dD**2)
+    f_bulk_sng = 1.0 if dD <= 1.0 else max(1.0, 1.0 * dD**2)
     fOm_b3 = max(1.0, f3) * f_bulk_bip
     fOm_s3 = max(1.0, f3) * f_bulk_sng
     fOm_b4 = max(1.0, f4) * f_bulk_bip
@@ -372,7 +377,6 @@ for B0_mG, dD in causal_rows:
     s_str = f"{fOm_s3:5.0f}/{fOm_s4:<5.0f}" if fOm_s3 < 9999 else f"{fOm_s3:5.1e}"
     print(f"{B0_mG:6.1f} | {dD:4.1f} | {L_c:8.2e} | {bh:5.2f}({'Y' if okH else 'N'}) | {bc:4.2f}({'Y' if okC else 'N'}) | {f3:9.1f} | {f4:9.1f} | {b_str:>11s} | {s_str:>11s} | {sh1:7.2f} | {verd}")
 
-# Explicit check of 9-day multi-day envelope (causally connected to L_sheet = 1e16 cm at delta_D=1!)
 T_env_s = 9.0 * 24.0 * 3600.0
 L_env_c = C_LIGHT * T_env_s
 L_sheet_env = 1.0e16
@@ -403,20 +407,17 @@ print(f"Quiescent floor check: D_maj * L_iso,maj = {D_maj*L_maj_avg:.2e} erg/s =
 
 
 # ==============================================================================
-# 2. PILLAR 2: STRICTLY MAXWELL-CONSISTENT 3D POTENTIALS & COVARIANT LL DYNAMICS
+# 2. PILLAR 2: STRICTLY MAXWELL-CONSISTENT 3D POTENTIALS & EXACT 2-FLUID RDKI
 # ==============================================================================
 def eval_fields_maxwell(r, tau, params, eta_val=None, F_val=None):
     """
     Strictly Maxwell-consistent 3D electromagnetic fields derived from smooth
     electromagnetic potentials (Phi(r,tau), A(r,tau)):
-      A_x = 0
-      A_y = b_g * x
+      A_x = 0,  A_y = b_g * x
       A_z = -delta * lncosh(eta/delta) * [1 + (C_B - 1)*S_pl(x)]
             - F_rec(tau) * W_x(x) + psi_init(x)
       Phi = -phi_scale * eta_rec(tau) * b_g * x_sat * tanh(x/x_sat) * tanh(eta/delta)
-    where dF_rec/dtau = eta_rec(tau), W_x = 1 - S_pl = 0.5*(tanh((x+x_dump)/w_tr) - tanh((x-x_dump)/w_tr)),
-    and eta = y - A_kink * sin(k_z * z).
-    Satisfies div(B) = 0 AND curl(E) + dB/dtau = 0 IDENTICALLY everywhere!
+    Satisfies div(B) = 0 AND curl(E) + dB/dtau = 0 identically everywhere.
     """
     x, y, z = r[:, 0], r[:, 1], r[:, 2]
     delta   = params['delta']
@@ -449,12 +450,10 @@ def eval_fields_maxwell(r, tau, params, eta_val=None, F_val=None):
     dS_dx = -dW_dx
     P_x = 0.5 * (th_p + th_m)
 
-    # B = curl(A)
     Bx = -th_eta * (1.0 + (C_B - 1.0) * S_pl)
     By = delta * lc_eta * (C_B - 1.0) * dS_dx + F_rec * dW_dx - g_y * np.tanh(np.clip(x / x_dump, -30.0, 30.0)) - B_pl0 * P_x
     Bz = np.full_like(x, b_g)
 
-    # E = -grad(Phi) - dA/dtau
     ux = np.clip(x / x_sat, -30.0, 30.0)
     th_xs = np.tanh(ux)
     s2_xs = 1.0 - th_xs**2
@@ -468,13 +467,11 @@ def eval_fields_maxwell(r, tau, params, eta_val=None, F_val=None):
 def drive_eta_and_F(tau, mode, eta0):
     """Analytic reconnection rate eta_rec(tau) and exact integral F_rec(tau) = int_0^tau eta_rec(s) ds."""
     if mode == "steady":
-        # Constant steady drive over finite magnetic-flux duration [0, 22], smooth tanh turnoff (w=1.5)
         t0, w = 22.0, 1.5
         eta = eta0 * 0.5 * (1.0 - np.tanh((tau - t0) / w))
         F   = eta0 * 0.5 * (tau - w * (lncosh((tau - t0) / w) - lncosh(-t0 / w)))
         return float(eta), float(F)
     elif mode == "two_pulse_assumed":
-        # Explicitly assumed 2-Gaussian macroscopic drive envelope (Mora+2026-inspired)
         a1, m1, s1 = 0.72 * eta0, 9.0, 2.6
         a2, m2, s2 = 1.00 * eta0, 17.5, 3.8
         eta = a1 * np.exp(-0.5 * ((tau - m1) / s1)**2) + a2 * np.exp(-0.5 * ((tau - m2) / s2)**2)
@@ -541,10 +538,120 @@ def run_ll_scan_case(r0, u0, s_q, params, tau_max=24.0, dt=0.025):
     )
 
 
+def cheb_diff_full(M):
+    """Chebyshev-Gauss-Lobatto nodes x in [-1, 1] (descending) and differentiation matrix D."""
+    k = np.arange(M + 1)
+    x = np.cos(np.pi * k / M)
+    c = np.ones(M + 1)
+    c[0] = 2.0; c[-1] = 2.0
+    c = c * ((-1.0) ** k)
+    X = np.tile(x[:, None], (1, M + 1))
+    dX = X - X.T
+    D = np.outer(c, 1.0 / c) / (dX + np.eye(M + 1))
+    D = D - np.diag(np.sum(D, axis=1))
+    return x, D
+
+
+def solve_rdki_2fluid_b0(kz_d, beta_d, T_over_mc2=1e9, Gamma=4.0/3.0, N=28, L=6.0):
+    """
+    Exact 9-variable Chebyshev spectral solution of the Zenitani & Hoshino (2007 App. B)
+    relativistic two-fluid Harris-sheet RDKI linear eigenvalue problem at b_g = 0 (k_x = 0).
+    Uses relative density variables D~_+/- = D_+/- / sech^2(y/delta) to remove all 1/f
+    singularities and exact RDKI parity on y in (0, L] (half of 2N-point CGL grid on [-L, L]).
+    Returns exact linear growth rate tau_c * gamma_{KI,0} (in units of c/delta).
+    """
+    M = 2 * N - 1
+    x, D_full = cheb_diff_full(M)
+    D_full = D_full / L
+    z = L * x[:N]
+    Dp = D_full[:N, :N] + D_full[:N, N:][:, ::-1]
+    Dm = D_full[:N, :N] - D_full[:N, N:][:, ::-1]
+    F = np.tanh(z)
+    f = 1.0 / np.cosh(z)**2
+
+    gam = 1.0 / np.sqrt(1.0 - beta_d**2)
+    gam2 = gam**2
+    G_fac = Gamma / (Gamma - 1.0)
+    inv_enth = 1.0 / ((0.0 if T_over_mc2 > 1e6 else 1.0 / T_over_mc2) + G_fac)
+    A1 = 0.5
+    A2 = inv_enth / (beta_d * gam2)
+    A3 = 2.0 * A2
+    det_inv = 1.0 / (1.0 - Gamma * A2 * beta_d**3 * gam2)
+
+    # Decoupled b_g=0 RDKI fields: (0:bx[E], 1:ey[O], 2:iez[E], 3:D~+[O], 4:iD~-[O],
+    #                               5:iVy+[O], 6:Vy-[O], 7:Vz+[E], 8:iVz-[E])
+    par = [+1, -1, +1, -1, -1, -1, -1, +1, +1]
+    dirichlet = {1, 7, 8}
+    D1 = [Dp if p == +1 else Dm for p in par]
+    I = np.eye(N); dF = np.diag(F); df = np.diag(f)
+    Mat = np.zeros((9 * N, 9 * N))
+
+    def blk(r, c):
+        return slice(r * N, (r + 1) * N), slice(c * N, (c + 1) * N)
+
+    Mat[blk(0, 2)] = -kz_d * I; Mat[blk(0, 1)] = D1[1]
+    Mat[blk(1, 3)] = -A1 * df;  Mat[blk(1, 6)] = -A1 * df; Mat[blk(1, 0)] = D1[0]
+    Mat[blk(2, 8)] = -A1 * df;  Mat[blk(2, 0)] = kz_d * I
+
+    rhs_d1 = {4: -beta_d * kz_d * I, 5: -beta_d * kz_d * I, 7: -beta_d * (D1[7] - 2.0 * dF)}
+    rhs_d2 = {3:  beta_d * kz_d * I, 6:  beta_d * kz_d * I, 8: -beta_d * (D1[8] - 2.0 * dF)}
+    for c, m in rhs_d1.items():
+        Mat[blk(3, c)] = m
+    for c, m in rhs_d2.items():
+        Mat[blk(4, c)] = m
+
+    c_pv = Gamma * beta_d**2 * gam2
+    rhs_v1 = {6: (beta_d * kz_d - kz_d * A2 * c_pv) * I, 3: (kz_d * A2 * Gamma) * I, 8: A3 * dF}
+    rhs_v2 = {5: (-beta_d * kz_d + kz_d * A2 * c_pv) * I, 4: (-kz_d * A2 * Gamma) * I,
+              1: 2.0 * A3 * (1.0 / beta_d - beta_d) * I, 7: A3 * dF}
+    for c in range(9):
+        if c in rhs_v1 or c in rhs_d2:
+            m = np.zeros((N, N))
+            if c in rhs_v1: m += rhs_v1[c]
+            if c in rhs_d2: m -= (Gamma * A2 * beta_d) * rhs_d2[c]
+            Mat[blk(5, c)] = det_inv * m
+        if c in rhs_v2 or c in rhs_d1:
+            m = np.zeros((N, N))
+            if c in rhs_v2: m += rhs_v2[c]
+            if c in rhs_d1: m -= (Gamma * A2 * beta_d) * rhs_d1[c]
+            Mat[blk(6, c)] = det_inv * m
+
+    op_P_p = D1[3] - 2.0 * dF
+    op_P_m = D1[4] - 2.0 * dF
+    Mat[blk(7, 8)] = -beta_d * kz_d * I
+    Mat[blk(7, 3)] = -A2 * Gamma * op_P_p - A3 * dF
+    Mat[blk(7, 6)] = A2 * c_pv * op_P_p - A3 * dF
+    Mat[blk(7, 0)] = -2.0 * A3 * I
+
+    Mat[blk(8, 7)] = beta_d * kz_d * I
+    Mat[blk(8, 4)] = -A2 * Gamma * op_P_m - A3 * dF
+    Mat[blk(8, 5)] = A2 * c_pv * op_P_m - A3 * dF
+    Mat[blk(8, 2)] = (2.0 * A3 / beta_d) * I
+
+    keep = np.array([var * N + j for var in range(9) for j in range(N) if not (j == 0 and var in dirichlet)])
+    vals, vecs = linalg.eig(Mat[np.ix_(keep, keep)])
+
+    best_w = 0.0
+    for idx in range(len(vals)):
+        w = vals[idx]
+        if w.real < 1e-4 or abs(w.imag) > 1e-3:
+            continue
+        v_full = np.zeros(9 * N, dtype=complex)
+        v_full[keep] = vecs[:, idx]
+        bx = v_full[0:N].real
+        n_bx = np.max(np.abs(bx))
+        if n_bx < 1e-12:
+            continue
+        bx_n = bx / n_bx
+        tv_bx = float(np.sum(np.abs(np.diff(bx_n))))
+        if tv_bx < 2.5 and abs(bx_n[-1]) > 0.7 and w.real > best_w:
+            best_w = float(w.real)
+    return best_w
+
+
 print("\n================================================================================")
 print("SECTION 2 (PILLAR 2): STRICTLY MAXWELL-CONSISTENT 3D LANDAU-LIFSHITZ DYNAMICS")
 print("================================================================================")
-# 2.0 Exact Maxwell's equations verification (div B = 0 AND curl E + dB/dtau = 0)
 pts_chk = np.array([
     [0.0, 0.0, 0.0],
     [0.45, 0.07, 0.8],
@@ -592,7 +699,6 @@ for chk_lbl, bg_c, phi_c, drv_c in [
     assert div_res < 1e-8 and far_res < 1e-8, f"Maxwell violation in {chk_lbl}: div={div_res}, far={far_res}"
     print(f"  Maxwell check [{chk_lbl:32s}]: max|div B|={div_res:.2e}, max|curl E + dB/dtau|={far_res:.2e} (|dB/dtau|={np.max(np.abs(dB_dt)):.2e})")
 
-# Verify exact e+/e- charge-conjugation symmetry in flat sheet
 p_cp = dict(delta=0.15, eta_rec=0.15, b_g=0.5, A_kink=0.0, k_z=0.0, g_y=0.35, x_dump=8.0, w_tr=1.0, C_B=2.3, B_pl0=1.2, phi_scale=1.0, x_sat=0.65)
 rp = np.array([[1.7, 0.08, 0.9]]); up = np.array([[0.4, 0.1, 0.8]])
 rm = np.array([[1.7, -0.08, -0.9]]); um = np.array([[0.4, -0.1, -0.8]])
@@ -601,8 +707,7 @@ _, dum, bpm, _ = rhs_ll_3d(rm, um, np.array([-1.0]), 5.0, p_cp)
 assert abs(bpp[0] - bpm[0]) < 1e-14 and np.max(np.abs(dup[0] - np.array([dum[0, 0], -dum[0, 1], -dum[0, 2]]))) < 1e-14
 print("  Verified: exact e+/e- charge-conjugation symmetry with exhaust potential Phi (<1e-14).")
 
-# 2.1 Theorem 2.1 (REVISED): Two-Branch Maxwell-Consistent Guide-Field Ejection Theorem
-print("\nTheorem 2.1 (REVISED) Verification: Two-Branch Guide-Field Ejection with Maxwell-Consistent Exhaust E_y = v_x b_g sech^2(y/delta)")
+print("\nTheorem 2.1 Verification: Two-Branch Guide-Field Ejection with Maxwell-Consistent Exhaust E_y = v_x b_g sech^2(y/delta)")
 def u_eq_maxwell(bg, vx, lam_rad):
     c, s = np.cos(lam_rad), np.sin(lam_rad)
     if abs(vx * bg) < 1e-12:
@@ -617,7 +722,6 @@ def sin_lam_ej_maxwell(bg, vx):
     return np.sqrt(1.0 + 4.0 * vx**2 * bg**2 * (1.0 + bg**2)) - 2.0 * vx * bg**2, "saddle-node"
 
 
-# Algebraic force-balance check F_y(u_eq) == 0 to <1e-14
 for bg_a in [0.5, 1.0, 1.5]:
     for vx_a in [0.0, 0.3, 0.7]:
         for lam_d in [10.0, 25.0]:
@@ -626,7 +730,6 @@ for bg_a in [0.5, 1.0, 1.5]:
             Fy_chk = vx_a * bg_a * (1.0 - ue**2) - np.cos(lr) * ue - bg_a * np.sin(lr)
             assert abs(Fy_chk) < 1e-14
 
-# Adiabatic trajectory verification across BOTH branches (strictly curl-free E = (0, v_out*b_g*sech^2(y/d), 0), div B = 0)
 delta_21 = 0.15
 for v_out_21 in [0.0, 0.30, 0.70]:
     print(f"  [Exhaust speed v_x = {v_out_21:.2f}]")
@@ -667,10 +770,10 @@ for v_out_21 in [0.0, 0.30, 0.70]:
         print(f"    b_g={bg:4.2f} | branch={br:11s} | lam0={lam0_deg:5.2f} deg | Pred={lam_pred:5.2f} deg | Sim={lam_meas:5.2f} deg (diff={diff_deg:+5.2f} deg)")
         assert abs(diff_deg) < 2.0, f"Theorem 2.1 mismatch at vx={v_out_21}, bg={bg}: {lam_meas} vs {lam_pred}"
 
-# 2.2 Theorem 2.2: 3D Drift-Kink Punch-Through in Strictly Maxwell-Consistent Fields
 print("\nTheorem 2.2 Verification: 3D Drift-Kink Punch-Through K_kink = r_L(gamma) A_kink k_z^2 in Maxwell-Consistent Fields")
 delta_k = 0.15
-kz_k = 0.67 / delta_k
+kz_d_scan = 0.67
+kz_k = kz_d_scan / delta_k
 N_scan = 220
 r0_s, u0_s, sq_s = make_ensemble(N_scan, delta_k, x_span=0.5, g0=0.05, seed=42)
 t2_res = {}
@@ -689,84 +792,169 @@ assert 0.90 < t2_res[0.40]['g99'] * (0.40 * delta_k) * kz_k**2 < 1.40
 assert abs(t2_res[2.00]['g99'] - np.sqrt(0.15)) < 0.08
 assert t2_res[0.0]['f_160'] / t2_res[2.00]['f_160'] > 500.0
 
-# 2.3 Relativistic Harris Magnetic-Tension RDKI Stabilization Threshold & 4-Way Guide-Field Scan
-print("\nSection 2.3: Relativistic Harris Magnetic-Tension RDKI Threshold b_{g,crit} & 4-Way Maxwell-Consistent Guide-Field Scan")
-# Exact long-wavelength ultrarelativistic Harris tension threshold: b_{g,crit} = sqrt(2) * gamma_d^2 * beta_d
-beta_d_ZH08 = 0.30
-gam_d_ZH08 = 1.0 / np.sqrt(1.0 - beta_d_ZH08**2)
-bg_crit_ZH08_ultra = np.sqrt(2.0) * gam_d_ZH08**2 * beta_d_ZH08
-# Synge-Juttner enthalpy factor at T/(mc^2)=1: h/(n T) = K_3(1)/K_2(1)
-h_SJ1 = float(special.kn(3, 1.0) / special.kn(2, 1.0))
-bg_crit_ZH08_T1 = np.sqrt(0.5 * h_SJ1) * gam_d_ZH08**2 * beta_d_ZH08
-# Cerutti+2014 finite-k fastest mode: beta_d=0.60, gamma_d=1.25, alpha0 = gamma_KI,0/(k_z c) = 0.219..0.26
-gam_d_C14 = 1.0 / np.sqrt(1.0 - 0.60**2)
-bg_crit_C14_lo = np.sqrt(2.0) * gam_d_C14 * 0.219 / np.sqrt(1.0 - 0.219**2)
-bg_crit_C14_hi = np.sqrt(2.0) * gam_d_C14 * 0.260 / np.sqrt(1.0 - 0.260**2)
-print(f"  Derived RDKI tension threshold b_{{g,crit}}:")
-print(f"    ZH08 (beta_d=0.30, T>>mc^2): b_{{g,crit}} = {bg_crit_ZH08_ultra:.3f} | Synge-Juttner T=mc^2 (h/T={h_SJ1:.3f}): {bg_crit_ZH08_T1:.3f} (ZH08 PIC/eigenvalue: 0.45-0.50)")
-print(f"    C14  (beta_d=0.60, k_z*d=0.67, alpha0=0.219-0.260): b_{{g,crit}} = {bg_crit_C14_lo:.3f}-{bg_crit_C14_hi:.3f} (C14 2DYZ PIC: 0.40-0.60)")
+# 2.3 Exact 2-Fluid RDKI Eigenvalue Benchmark, 1-Zone Tension vs PIC Thresholds, and Dense Guide-Field Scan
+print("\nSection 2.3: Exact Relativistic 2-Fluid RDKI Eigenvalues (ZH07 App. B), 1-Zone Tension vs PIC Cutoffs & Dense b_g Scan")
 
-BG_CRIT_FID = 0.48
-GD2_FID = gam_d_ZH08**2
+def tension_bg_crit(alpha0, beta_d, h_half=2.0):
+    """1-zone Harris midplane magnetic-tension threshold: alpha0^2 = b_g^2 / (h_half * gamma_d^2 + b_g^2)."""
+    gd = 1.0 / np.sqrt(1.0 - beta_d**2)
+    return float(np.sqrt(h_half) * gd * alpha0 / np.sqrt(1.0 - alpha0**2))
 
-def A_kink_tension_closure(bg, A_sat0_over_d=1.5):
-    """Supercritical Landau saturation of RDKI stabilized above derived b_{g,crit}=0.48.
-    Note: b_{g,crit} is derived from Harris magnetic-tension balance; A_sat0/delta is an
-    explicitly parameterized 3D PIC nonlinear fold-over closure input."""
-    num = bg**2 * (2.0 * GD2_FID + BG_CRIT_FID**2)
-    den = BG_CRIT_FID**2 * (2.0 * GD2_FID + bg**2)
+h_SJ1 = float(special.kn(3, 1.0) / special.kn(2, 1.0))  # 4.37041... (h_half = 2.1852)
+
+# Benchmark exact 9-variable Chebyshev 2-fluid solver at b_g = 0 against ZH07 Fig. 20 / ZH08 Fig. 1 & Cerutti+2014 Sec. 3.2
+w_zh_050 = solve_rdki_2fluid_b0(0.50, 0.30, T_over_mc2=1.0)
+w_zh_067 = solve_rdki_2fluid_b0(0.67, 0.30, T_over_mc2=1.0)
+w_zh_070 = solve_rdki_2fluid_b0(0.70, 0.30, T_over_mc2=1.0)
+w_zh_100 = solve_rdki_2fluid_b0(1.00, 0.30, T_over_mc2=1.0)
+w_zh_ur  = solve_rdki_2fluid_b0(0.67, 0.30, T_over_mc2=1e9)
+w_c14_067 = solve_rdki_2fluid_b0(0.67, 0.60, T_over_mc2=1e9)
+
+assert abs(w_zh_070 - 0.15205) < 0.002, f"ZH08 b_g=0 benchmark failed: {w_zh_070}"
+assert abs(w_zh_100 - 0.19462) < 0.005, f"ZH07 k*d=1 benchmark failed: {w_zh_100}"
+assert abs(w_c14_067 - 0.15136) < 0.002, f"C14 2-fluid benchmark failed: {w_c14_067}"
+
+a0_zh_T1  = w_zh_067 / 0.67
+a0_zh_UR  = w_zh_ur / 0.67
+a0_c14_2F = w_c14_067 / 0.67
+# Contrast with ZH07 Eq. (25) small-beta_d perturbative formula (valid ONLY for beta_d << 1, k_z*delta << 1/(4 gamma_d beta_d^2)):
+gam_d_030 = 1.0 / np.sqrt(1.0 - 0.30**2)
+gam_d_060 = 1.0 / np.sqrt(1.0 - 0.60**2)
+a0_pert_030_UR = 0.30 * (1.0 - 4.0 * gam_d_030 * 0.30**2 * 0.67)
+a0_pert_030_T1 = 0.30 * (1.0 - 5.0 * gam_d_030 * 0.30**2 * 0.67)
+a0_pert_060_UR = 0.60 * (1.0 - 4.0 * gam_d_060 * 0.60**2 * 0.67)  # < 0! Breaks down!
+assert a0_pert_060_UR < -0.10, "Expected ZH07 Eq.(25) breakdown at beta_d=0.60, k_z*d=0.67"
+
+# Cerutti+2014 measured PIC growth rates at k_z*delta = 0.67 (delta/rho_0 = 2.7):
+a0_c14_PIC_2D = (0.055 * 2.7) / 0.67   # 2DYZ0: gamma_KI/w0 = 0.055 -> tau_c*gamma = 0.1485
+a0_c14_PIC_3D = (0.060 * 2.7) / 0.67   # 3D0:   gamma_KI/w0 = 0.060 -> tau_c*gamma = 0.1620
+
+bg_crit_030_2F_UR = tension_bg_crit(a0_zh_UR, 0.30, 2.0)
+bg_crit_030_2F_SJ = tension_bg_crit(a0_zh_T1, 0.30, 0.5 * h_SJ1)
+bg_crit_030_pert  = tension_bg_crit(a0_pert_030_UR, 0.30, 2.0)
+bg_crit_030_LW_UR = tension_bg_crit(0.30, 0.30, 2.0)
+bg_crit_030_LW_SJ = tension_bg_crit(0.30, 0.30, 0.5 * h_SJ1)
+bg_crit_060_2F    = tension_bg_crit(a0_c14_2F, 0.60, 2.0)
+bg_crit_060_PIC2D = tension_bg_crit(a0_c14_PIC_2D, 0.60, 2.0)
+bg_crit_060_PIC3D = tension_bg_crit(a0_c14_PIC_3D, 0.60, 2.0)
+
+print("  Exact 2-fluid RDKI eigenvalue benchmark (b_g=0, ZH07 App. B Chebyshev solver):")
+print(f"    ZH07/08 (beta_d=0.30, T=mc^2): tau_c*w_i = {w_zh_050:.4f} (k*d=0.50), {w_zh_067:.4f} (0.67), {w_zh_070:.4f} (0.70; ZH08 Fig.1: 0.153), {w_zh_100:.4f} (1.00; ZH07: 0.19)")
+print(f"    ZH08-UR (beta_d=0.30, T>>mc^2, k*d=0.67): tau_c*w_i = {w_zh_ur:.4f} => alpha0_2F = {a0_zh_UR:.4f} (vs ZH07 Eq.25 small-beta_d: {a0_pert_030_UR:.4f})")
+print(f"    C14     (beta_d=0.60, T>>mc^2, k*d=0.67): tau_c*w_i = {w_c14_067:.4f} => alpha0_2F = {a0_c14_2F:.4f} (matches C14 2DYZ PIC {a0_c14_PIC_2D:.4f} to {abs(a0_c14_2F-a0_c14_PIC_2D)/a0_c14_PIC_2D*100:.1f}%; C14 3D0: {a0_c14_PIC_3D:.4f}; vs broken ZH07 Eq.25: {a0_pert_060_UR:+.4f}!)")
+print("  1-zone Harris midplane magnetic-tension threshold b_{g,crit} = sqrt(h_half)*gamma_d*alpha0/sqrt(1-alpha0^2) at k_z*d=0.67:")
+print(f"    beta_d=0.30 (k*d=0.67): {bg_crit_030_2F_UR:.3f} (2F, T>>mc^2), {bg_crit_030_2F_SJ:.3f} (2F, SJ T=mc^2), {bg_crit_030_pert:.3f} (ZH07 Eq.25, T>>mc^2) [NOTE: long-wavelength k*d->0 limit was {bg_crit_030_LW_UR:.3f}-{bg_crit_030_LW_SJ:.3f}]")
+print(f"    beta_d=0.60 (k*d=0.67): {bg_crit_060_2F:.3f} (2F, T>>mc^2), {bg_crit_060_PIC2D:.3f}-{bg_crit_060_PIC3D:.3f} (from C14 2DYZ/3D0 PIC alpha0)")
+print("  Published PIC stabilization inputs (explicitly distinguished from 1-zone tension estimates):")
+print("    ZH08 PIC/eigenmode (beta_d=0.30, T=mc^2): b_{g,crit} = 0.45-0.50 | C14 3D tearing-over-kink crossover: b_g ~ 0.50-0.55 | C14 2DYZ linear cutoff: b_g ~ 0.65-0.75")
+
+
+def A_kink_tension_closure(bg, bg_crit, gd2, A_sat0_over_d=1.5):
+    """Supercritical Landau saturation closure A_kink(b_g) = A_sat0 * gamma_KI(b_g)/gamma_KI,0
+    parameterized explicitly by cutoff b_{g,crit} and b_g=0 fold-over amplitude A_sat0/delta."""
+    if bg_crit <= 0.0 or A_sat0_over_d <= 0.0:
+        return 0.0
+    num = bg**2 * (2.0 * gd2 + bg_crit**2)
+    den = bg_crit**2 * (2.0 * gd2 + bg**2)
     return A_sat0_over_d * np.sqrt(max(0.0, 1.0 - num / den))
 
 
-bg_grid = [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.65, 0.8, 1.0, 1.3, 1.6]
-scan_modes = [
-    ("M1: Maxwell Phi=ON,  RDKI closure (A0=1.5, C_B(bg))", 1.0, 1.5, True),
-    ("M2: Maxwell Phi=ON,  Flat baseline (A=0, C_B=2.0)",   1.0, 0.0, False),
-    ("M3: Maxwell Phi=OFF, RDKI closure (A0=1.5, C_B(bg))", 0.0, 1.5, True),
-    ("M4: Maxwell Phi=OFF, Flat baseline (A=0, C_B=2.0)",   0.0, 0.0, False),
+# Dense b_g grid explicitly including b_g = 0.35, 0.45, 0.50, 0.60, 0.70!
+bg_grid = [0.00, 0.10, 0.20, 0.30, 0.35, 0.40, 0.45, 0.50, 0.60, 0.65, 0.70, 0.80, 1.00, 1.30, 1.60]
+
+# Precompute flat (A_kink=0) curves once per (phi_scale, vary_CB) to keep dense multi-cutoff scan fast & exact
+flat_cache = {}
+for phi_sc in [1.0, 0.0]:
+    for vary_CB in [True, False]:
+        flat_cache[(phi_sc, vary_CB)] = {}
+        for bg in bg_grid:
+            CB = (1.2 + 1.2 * np.exp(-((bg - 0.4) / 0.30)**2)) if vary_CB else 2.0
+            eta_bg = 0.15 / np.sqrt(1.0 + bg**2)
+            p_bg = dict(delta=delta_k, eta_rec=eta_bg, b_g=bg, A_kink=0.0, k_z=kz_k,
+                        g_y=0.35, x_dump=8.0, w_tr=1.0, C_B=CB, B_pl0=max(0.5, CB - 0.5),
+                        phi_scale=phi_sc, x_sat=0.65)
+            flat_cache[(phi_sc, vary_CB)][bg] = run_ll_scan_case(r0_s, u0_s, sq_s, p_bg, tau_max=24.0, dt=0.025)
+
+cutoff_models = [
+    ("C1: 1-zone tension (beta_d=0.30, k*d=0.67; exact 2F/ZH07)", bg_crit_030_pert, gam_d_030**2),
+    ("C2: 1-zone tension (beta_d=0.60, k*d=0.67; exact 2F C14)",  bg_crit_060_2F,   gam_d_060**2),
+    ("C3: PIC input (ZH08 cutoff / C14 3D tearing crossover)",  0.500,            gam_d_060**2),
+    ("C4: PIC input (C14 2DYZ complete linear RDKI cutoff)",    0.700,            gam_d_060**2),
 ]
-scan_all = {}
-for m_lbl, phi_sc, A0_d, vary_CB in scan_modes:
-    print(f"\n  --- {m_lbl} ---")
-    res_map = {}
+
+scan_results = {}
+print("\n  === Dense b_g Scan Across All 4 RDKI Cutoffs & Flat Baselines (k_z*delta = 0.67, A_sat0/delta = 1.5) ===")
+for phi_sc, phi_tag in [(1.0, "Phi=ON"), (0.0, "Phi=OFF")]:
+    flat_cb = flat_cache[(phi_sc, True)]
+    flat_c2 = flat_cache[(phi_sc, False)]
+    bp_flat = max(bg_grid, key=lambda b: flat_c2[b]['E_160'])
+    print(f"\n  [{phi_tag}] Flat baseline (A_kink=0, fixed C_B=2.0): peak b_g={bp_flat:.2f} | E_160={flat_c2[bp_flat]['E_160']:.2f} -> {flat_c2[1.60]['E_160']:.2f} ({flat_c2[bp_flat]['E_160']/flat_c2[1.60]['E_160']:.1f}x high-b_g drop)")
+    for c_lbl, bg_c, gd2 in cutoff_models:
+        res_map = {}
+        for bg in bg_grid:
+            Ad = A_kink_tension_closure(bg, bg_c, gd2, 1.5)
+            if Ad == 0.0:
+                res_map[bg] = flat_cb[bg]
+            else:
+                CB = 1.2 + 1.2 * np.exp(-((bg - 0.4) / 0.30)**2)
+                eta_bg = 0.15 / np.sqrt(1.0 + bg**2)
+                p_bg = dict(delta=delta_k, eta_rec=eta_bg, b_g=bg, A_kink=Ad * delta_k, k_z=kz_k,
+                            g_y=0.35, x_dump=8.0, w_tr=1.0, C_B=CB, B_pl0=max(0.5, CB - 0.5),
+                            phi_scale=phi_sc, x_sat=0.65)
+                res_map[bg] = run_ll_scan_case(r0_s, u0_s, sq_s, p_bg, tau_max=24.0, dt=0.025)
+        bp = max(bg_grid, key=lambda b: res_map[b]['E_160'])
+        win50 = [b for b in bg_grid if res_map[b]['E_160'] >= 0.5 * res_map[bp]['E_160']]
+        r_pk = res_map[bp]
+        scan_results[(phi_tag, c_lbl[:2])] = (bp, win50, res_map)
+        print(f"    {c_lbl:56s} | b_c={bg_c:.3f} | peak b_g={bp:.2f} | E_160={r_pk['E_160']:6.2f} | f_>160={r_pk['f_160']:.3e} | Ec99={r_pk['ec99']:5.1f} MeV | >=50% win=[{min(win50):.2f},{max(win50):.2f}] | vs0={r_pk['E_160']/res_map[0.0]['E_160']:5.0f}x | vs1.6={r_pk['E_160']/res_map[1.60]['E_160']:4.1f}x")
+
+# Verify fixed C_B=2.0 peak invariance for C1 (0.341) and C2 (0.410) at Phi=ON
+for tag_fx, bg_c_fx, gd2_fx, exp_pk in [("C1-fixedCB", bg_crit_030_pert, gam_d_030**2, 0.35),
+                                        ("C2-fixedCB", bg_crit_060_2F,   gam_d_060**2, 0.45)]:
+    rm_fx = {}
     for bg in bg_grid:
-        Ad = A_kink_tension_closure(bg, A0_d)
-        CB = (1.2 + 1.2 * np.exp(-((bg - 0.4) / 0.30)**2)) if vary_CB else 2.0
-        eta_bg = 0.15 / np.sqrt(1.0 + bg**2)
-        v_out = 0.65 / np.sqrt(1.0 + bg**2)
-        x_sat = v_out * delta_k / eta_bg  # = 0.65
-        p_bg = dict(delta=delta_k, eta_rec=eta_bg, b_g=bg, A_kink=Ad * delta_k, k_z=kz_k,
-                    g_y=0.35, x_dump=8.0, w_tr=1.0, C_B=CB, B_pl0=max(0.5, CB - 0.5),
-                    phi_scale=phi_sc, x_sat=x_sat)
-        res_map[bg] = run_ll_scan_case(r0_s, u0_s, sq_s, p_bg, tau_max=24.0, dt=0.025)
-        r_b = res_map[bg]
-        print(f"    b_g={bg:4.2f} | A/d={Ad:4.2f} | C_B={CB:4.2f} | eta={eta_bg:5.3f} | g99={r_b['g99']:5.2f} | Ec99={r_b['ec99']:5.1f} MeV | f_>160={r_b['f_160']:.3e} | E_160={r_b['E_160']:6.2f}")
-    scan_all[m_lbl] = res_map
+        Ad = A_kink_tension_closure(bg, bg_c_fx, gd2_fx, 1.5)
+        if Ad == 0.0:
+            rm_fx[bg] = flat_cache[(1.0, False)][bg]
+        else:
+            eta_bg = 0.15 / np.sqrt(1.0 + bg**2)
+            p_bg = dict(delta=delta_k, eta_rec=eta_bg, b_g=bg, A_kink=Ad * delta_k, k_z=kz_k,
+                        g_y=0.35, x_dump=8.0, w_tr=1.0, C_B=2.0, B_pl0=1.5, phi_scale=1.0, x_sat=0.65)
+            rm_fx[bg] = run_ll_scan_case(r0_s, u0_s, sq_s, p_bg, tau_max=24.0, dt=0.025)
+    bp_fx = max(bg_grid, key=lambda b: rm_fx[b]['E_160'])
+    assert bp_fx == exp_pk, f"Fixed-CB peak check failed for {tag_fx}: got {bp_fx} expected {exp_pk}"
+print("  Verified: fixed C_B=2.0 (no compression bump) gives identical peaks (b_g=0.35 for C1, b_g=0.45 for C2).")
 
-m1_map = scan_all[scan_modes[0][0]]
-m2_map = scan_all[scan_modes[1][0]]
-m3_map = scan_all[scan_modes[2][0]]
-m4_map = scan_all[scan_modes[3][0]]
-best_m1 = max(bg_grid, key=lambda b: m1_map[b]['E_160'])
-best_m2 = max(bg_grid, key=lambda b: m2_map[b]['E_160'])
-best_m3 = max(bg_grid, key=lambda b: m3_map[b]['E_160'])
-best_m4 = max(bg_grid, key=lambda b: m4_map[b]['E_160'])
-assert best_m1 == 0.50 and best_m3 == 0.50
-assert best_m2 <= 0.10 and best_m4 <= 0.10
-assert m1_map[0.50]['E_160'] / m1_map[0.0]['E_160'] > 500.0
-assert m1_map[0.50]['E_160'] / m1_map[1.60]['E_160'] > 15.0
-assert m3_map[0.50]['E_160'] / m3_map[1.60]['E_160'] > 5.0
-print(f"\n  4-Way Summary: RDKI-coupled peak at b_g={best_m1:.2f} (M1: {m1_map[0.50]['E_160']/m1_map[0.0]['E_160']:.0f}x vs b_g=0, {m1_map[0.50]['E_160']/m1_map[1.60]['E_160']:.1f}x vs b_g=1.6; M3 Phi=OFF: {m3_map[0.50]['E_160']/m3_map[0.0]['E_160']:.0f}x vs b_g=0, {m3_map[0.50]['E_160']/m3_map[1.60]['E_160']:.1f}x vs b_g=1.6);")
-print(f"                 Flat A_kink=0 baselines peak at b_g={best_m2:.2f} (M2: {m2_map[best_m2]['E_160']/m2_map[1.60]['E_160']:.1f}x high-bg drop) & b_g={best_m4:.2f} (M4: {m4_map[best_m4]['E_160']/m4_map[1.60]['E_160']:.1f}x high-bg drop).")
+# Print full dense profile for Flat (C_B=2.0) and C1..C4 (b_c=0.341, 0.410, 0.500, 0.700) at Phi=ON
+print("\n  Detailed Dense Scan Table (Maxwell Phi=ON, k_z*delta=0.67, A_sat0/delta=1.5):")
+print(f"  {'b_g':>4s} | {'C_B':>4s} | {'eta':>5s} | {'Flat(C=2)':>9s} | {'C1(0.34)':>9s} | {'C2(0.41)':>9s} | {'C3(0.50)':>9s} | {'C4(0.70)':>9s} | {'Ec99(C1)':>8s}")
+m_c1 = scan_results[("Phi=ON", "C1")][2]
+m_c2 = scan_results[("Phi=ON", "C2")][2]
+m_c3 = scan_results[("Phi=ON", "C3")][2]
+m_c4 = scan_results[("Phi=ON", "C4")][2]
+m_fl = flat_cache[(1.0, False)]
+for bg in bg_grid:
+    CB = 1.2 + 1.2 * np.exp(-((bg - 0.4) / 0.30)**2)
+    eta_bg = 0.15 / np.sqrt(1.0 + bg**2)
+    print(f"  {bg:4.2f} | {CB:4.2f} | {eta_bg:5.3f} | {m_fl[bg]['E_160']:9.2f} | {m_c1[bg]['E_160']:9.2f} | {m_c2[bg]['E_160']:9.2f} | {m_c3[bg]['E_160']:9.2f} | {m_c4[bg]['E_160']:9.2f} | {m_c1[bg]['ec99']:6.1f}MeV")
 
-# Sensitivity sweep over nonlinear RDKI saturation amplitude A_sat0/delta at b_g=0 vs b_g=0.50
-print("  RDKI closure sensitivity at b_g=0 (vs b_g=0.50 E_160={:.2f}):".format(m1_map[0.50]['E_160']))
+# Assertions on peak tracking across ALL cutoffs & both Phi=ON and Phi=OFF!
+for phi_tag in ["Phi=ON", "Phi=OFF"]:
+    assert scan_results[(phi_tag, "C1")][0] == 0.35
+    assert scan_results[(phi_tag, "C2")][0] == 0.45
+    assert scan_results[(phi_tag, "C3")][0] == 0.50
+    assert scan_results[(phi_tag, "C4")][0] == 0.70
+assert max(bg_grid, key=lambda b: flat_cache[(1.0, False)][b]['E_160']) <= 0.10
+assert max(bg_grid, key=lambda b: flat_cache[(0.0, False)][b]['E_160']) <= 0.10
+
+# Sensitivity sweep over nonlinear RDKI saturation amplitude A_sat0/delta at b_g=0 vs C1(0.35) and C3(0.50)
+print(f"\n  RDKI closure sensitivity at b_g=0 (vs C1 peak E_160(0.35)={m_c1[0.35]['E_160']:.2f}, C3 peak E_160(0.50)={m_c3[0.50]['E_160']:.2f}):")
 for A0_test in [0.0, 0.5, 1.0, 1.5]:
     p_a0 = dict(delta=delta_k, eta_rec=0.15, b_g=0.0, A_kink=A0_test * delta_k, k_z=kz_k,
                 g_y=0.35, x_dump=8.0, w_tr=1.0, C_B=1.4 if A0_test > 0 else 2.0, B_pl0=0.9 if A0_test > 0 else 1.5,
                 phi_scale=1.0, x_sat=0.65)
     r_a0 = run_ll_scan_case(r0_s, u0_s, sq_s, p_a0, tau_max=24.0, dt=0.025)
-    print(f"    A_sat0/delta={A0_test:3.1f}: b_g=0 E_160={r_a0['E_160']:6.2f}, f_>160={r_a0['f_160']:.3e}, ratio E_160(0.5)/E_160(0)={m1_map[0.50]['E_160']/max(r_a0['E_160'],1e-9):.2f}x")
+    print(f"    A_sat0/delta={A0_test:3.1f}: b_g=0 E_160={r_a0['E_160']:6.2f}, f_>160={r_a0['f_160']:.3e} | E(0.35)/E(0)={m_c1[0.35]['E_160']/max(r_a0['E_160'],1e-9):7.2f}x | E(0.50)/E(0)={m_c3[0.50]['E_160']/max(r_a0['E_160'],1e-9):7.2f}x")
 
 
 # ==============================================================================
@@ -775,7 +963,7 @@ for A0_test in [0.0, 0.5, 1.0, 1.5]:
 def run_maxwell_lightcurves(params, N_batches=60, N_per_batch=60, tau_max=34.0, dt=0.03,
                             n_sinphi=20, n_lam=20, n_tbins=180, wiggle_amp_deg=0.0, seed=123):
     rng = np.random.default_rng(seed)
-    N_obs = n_sinphi * n_lam  # 400 equal-area pixels (Delta_Omega = 4*pi/400 = 0.0314 sr)
+    N_obs = n_sinphi * n_lam
     sp_c = np.linspace(-1.0 + 1.0 / n_sinphi, 1.0 - 1.0 / n_sinphi, n_sinphi)
     lam_c = np.linspace(-np.pi + np.pi / n_lam, np.pi - np.pi / n_lam, n_lam)
     SP, LM = np.meshgrid(sp_c, lam_c, indexing='ij')
@@ -969,11 +1157,12 @@ print(f"Physical scale calibration (comoving B0' = 3.0 mG): R_rad = {T_rad_hr*36
 print(f"  (Note: with bulk Doppler factor delta_D, observer timescales compress by 1/delta_D, e.g. T_rad/delta_D = {T_rad_hr/5.0:.2f} hr at delta_D=5.)")
 
 p3_configs = [
-    ("D1: Steady drive (b_g=0.5, Phi=ON, no sway) [DYNAMICAL]",   dict(delta=0.15, b_g=0.50, A_kink=0.0,   k_z=4.47, g_y=0.35, x_dump=8.0, w_tr=1.0, C_B=2.3, B_pl0=1.2, phi_scale=1.0, x_sat=0.65, eta0=0.16, drive_mode="steady"), 0.0),
-    ("D2: Steady drive (b_g=0.5, Phi=OFF, no sway) [PHI SENS]",   dict(delta=0.15, b_g=0.50, A_kink=0.0,   k_z=4.47, g_y=0.35, x_dump=8.0, w_tr=1.0, C_B=2.3, B_pl0=1.2, phi_scale=0.0, x_sat=0.65, eta0=0.16, drive_mode="steady"), 0.0),
-    ("D3: Steady RDKI (b_g=0.0, A/d=1.5, Phi=ON) [RDKI QUENCH]",  dict(delta=0.15, b_g=0.00, A_kink=0.225, k_z=4.47, g_y=0.35, x_dump=8.0, w_tr=1.0, C_B=1.4, B_pl0=0.8, phi_scale=1.0, x_sat=0.65, eta0=0.16, drive_mode="steady"), 0.0),
-    ("A1: Assumed 2-Gauss drive (b_g=0.5, Phi=ON, no sway)",      dict(delta=0.15, b_g=0.50, A_kink=0.0,   k_z=4.47, g_y=0.35, x_dump=8.0, w_tr=1.0, C_B=2.3, B_pl0=1.2, phi_scale=1.0, x_sat=0.65, eta0=0.16, drive_mode="two_pulse_assumed"), 0.0),
-    ("A2: Assumed 2-Gauss + 18deg sway (b_g=0.5, Phi=ON)",        dict(delta=0.15, b_g=0.50, A_kink=0.0,   k_z=4.47, g_y=0.35, x_dump=8.0, w_tr=1.0, C_B=2.3, B_pl0=1.2, phi_scale=1.0, x_sat=0.65, eta0=0.16, drive_mode="two_pulse_assumed"), 18.0),
+    ("D1:  Steady drive (b_g=0.50, Phi=ON, no sway) [C14 BENCH]",   dict(delta=0.15, b_g=0.50, A_kink=0.0,   k_z=4.47, g_y=0.35, x_dump=8.0, w_tr=1.0, C_B=2.3, B_pl0=1.2, phi_scale=1.0, x_sat=0.65, eta0=0.16, drive_mode="steady"), 0.0),
+    ("D1b: Steady drive (b_g=0.35, Phi=ON, no sway) [C1 PEAK]",     dict(delta=0.15, b_g=0.35, A_kink=0.0,   k_z=4.47, g_y=0.35, x_dump=8.0, w_tr=1.0, C_B=2.4, B_pl0=1.2, phi_scale=1.0, x_sat=0.65, eta0=0.16, drive_mode="steady"), 0.0),
+    ("D2:  Steady drive (b_g=0.50, Phi=OFF, no sway) [PHI SENS]",   dict(delta=0.15, b_g=0.50, A_kink=0.0,   k_z=4.47, g_y=0.35, x_dump=8.0, w_tr=1.0, C_B=2.3, B_pl0=1.2, phi_scale=0.0, x_sat=0.65, eta0=0.16, drive_mode="steady"), 0.0),
+    ("D3:  Steady RDKI (b_g=0.00, A/d=1.5, Phi=ON) [RDKI QUENCH]",  dict(delta=0.15, b_g=0.00, A_kink=0.225, k_z=4.47, g_y=0.35, x_dump=8.0, w_tr=1.0, C_B=1.4, B_pl0=0.8, phi_scale=1.0, x_sat=0.65, eta0=0.16, drive_mode="steady"), 0.0),
+    ("A1:  Assumed 2-Gauss drive (b_g=0.50, Phi=ON, no sway)",      dict(delta=0.15, b_g=0.50, A_kink=0.0,   k_z=4.47, g_y=0.35, x_dump=8.0, w_tr=1.0, C_B=2.3, B_pl0=1.2, phi_scale=1.0, x_sat=0.65, eta0=0.16, drive_mode="two_pulse_assumed"), 0.0),
+    ("A2:  Assumed 2-Gauss + 18deg sway (b_g=0.50, Phi=ON)",        dict(delta=0.15, b_g=0.50, A_kink=0.0,   k_z=4.47, g_y=0.35, x_dump=8.0, w_tr=1.0, C_B=2.3, B_pl0=1.2, phi_scale=1.0, x_sat=0.65, eta0=0.16, drive_mode="two_pulse_assumed"), 18.0),
 ]
 
 p3_summary = {}
@@ -1047,16 +1236,18 @@ for label, p, wig in p3_configs:
             print(f"    {t_hr[idx_t]:7.1f} | {L4_s[idx_t]:7.3f} | {Lr_s[idx_t]:9.2f} | {Lu_s[idx_t]:9.2f} | {L95_s[idx_t]:10.2f} | {Lpol_s[idx_t]:8.3f}")
 
 bm_d1 = p3_summary[p3_configs[0][0]]['bm_E']
+bm_d1b = p3_summary[p3_configs[1][0]]['bm_E']
 assert bm_d1[1]['om50'] > 5.0 * bm_d1[500]['om50']
-assert bm_d1[500]['bf'] > 0.70
-assert p3_summary[p3_configs[0][0]]['f160'] / p3_summary[p3_configs[2][0]]['f160'] > 200.0
+assert bm_d1b[1]['om50'] > 5.0 * bm_d1b[500]['om50']
+assert bm_d1[500]['bf'] > 0.70 and bm_d1b[500]['bf'] > 0.70
+assert p3_summary[p3_configs[0][0]]['f160'] / p3_summary[p3_configs[3][0]]['f160'] > 200.0
 
 # Theorem 3.2: Macroscopic Multi-Plasmoid Overlap-Dilution Theorem (Exact Campbell Verification)
 print("\nTheorem 3.2 Verification: Macroscopic Multi-Plasmoid Overlap-Dilution Theorem")
 rng_mc = np.random.default_rng(777)
 f_belt = 4.0
 f_kb1 = 60.0
-p_hit = f_belt / f_kb1  # 1/15
+p_hit = f_belt / f_kb1
 N_tr = 50000
 
 print(f"Parameters: f_belt={f_belt:.1f}, f_kb,1={f_kb1:.1f}, p_hit=Delta_Omega_1/Omega_belt={p_hit:.4f}")

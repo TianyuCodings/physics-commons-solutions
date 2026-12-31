@@ -1,5 +1,5 @@
 ==============================================================================
-PART I: FIRST-PRINCIPLES CLASS-AII 1-INSTANTON & 1-LOOP PV VERIFICATION
+PART I: DIRECT ANALYTICAL & NUMERICAL CLASS-AII 1-INSTANTON & 1-LOOP PV VERIFICATION
 ==============================================================================
 [1.1] PV spectral sums on S^2 (ln M = 5.224573):
       Y^(0)_reg = 10.6035722 (exact 2 ln M + 2 gamma - 1 = 10.6035782, diff = -6.04e-06)
@@ -17,7 +17,7 @@ PART I: FIRST-PRINCIPLES CLASS-AII 1-INSTANTON & 1-LOOP PV VERIFICATION
 [1.3] Integrated 4x4 instanton current J_x^(int) / (pi lam i Gamma_2):
       Unconstrained (m=0):  -2.0000000000 (exact: -2.0)
       Constrained (m=1e-4): -3.9999947367 (exact m->0+: -4.0); sum_mu tr(J_mu^2)/(-(4pi lam)^2) = 7.999979
-[1.4] First-principles 8x8 SUSY supermatrix & Grassmann checks:
+[1.4] Direct 8x8 SUSY supermatrix & Grassmann checks:
       Metric-vs-action ratio delta S / (sigma E ds^2): bb=1.0, ff=1.0, bf/fb=exact monomial match
       Grassmann Gaussian norm |int dXi exp(-ds_1^2)| = 1558.545457 = <e_0^2>^4 (vs |Pf(G_odd)| = 16x smaller)
       S^2 measure pref = 0.003041772520 (= 8/(27 pi^4)), det pref pv=1.557256 (exact 27e^2/128=1.558629)
@@ -54,9 +54,9 @@ PART II: EXACT SYMMETRY, BALLISTIC, MODEL-EQUIVALENCE & UCF BENCHMARKS
 [2.1] Clean continuum APBC W/L=8.0: g_0 = 0.318254 (expected 0.318310)
 [2.2] Continuum PBC : unit=7.77e-15, sym_r=9.02e-16, |T0-1|=9.77e-15, Kramers=2.08e-17
 [2.2] Continuum APBC: unit=2.40e-15, sym_r=9.83e-16, Kramers=4.58e-16
-[2.3] FFT vs expm equivalence at K0=25: rel_diff = 4.00e-14, fast-t err (PBC/APBC) = 1.39e-14/1.75e-15
-[2.4] Tangent-fermion PBC  (N=21): unit=2.49e-14, |T0-1|=7.90e-14, Kramers=6.22e-15, fast-t=2.42e-16
-[2.4] Tangent-fermion APBC (N=20): unit=3.57e-14, Kramers=4.02e-14, fast-t=1.60e-16
+[2.3] FFT vs expm equivalence at K0=25: rel_diff = 4.00e-14; unitary r'-only err (PBC/APBC): matrix=1.94e-14/8.53e-15, g=4.51e-14/1.98e-14
+[2.4] Tangent-fermion PBC  (N=21): unit=2.49e-14, |T0-1|=7.90e-14, Kramers=6.22e-15, fast-t=3.06e-15, fast-rp=2.74e-15
+[2.4] Tangent-fermion APBC (N=20): unit=3.57e-14, Kramers=4.02e-14, fast-t=2.98e-15, fast-rp=2.59e-15
 [2.5] Exact finite-aspect class-AII symplectic UCF Var_UCF(g):
       W/L=1.0: Var_UCF(g) = 0.154078  (wide asymp 3*zeta(3)/(pi^3 * W/L) = 0.116305)
       W/L=2.0: Var_UCF(g) = 0.059473  (wide asymp 3*zeta(3)/(pi^3 * W/L) = 0.058152)
@@ -65,7 +65,7 @@ PART II: EXACT SYMMETRY, BALLISTIC, MODEL-EQUIVALENCE & UCF BENCHMARKS
 [PASS] Part II complete.
 
 ==============================================================================
-PART III: REPRODUCIBLE SINGLE-CONE NUMERICS (workers=12, fixed seeds)
+PART III: REPRODUCIBLE SINGLE-CONE NUMERICS (workers=10, fixed seeds)
 ==============================================================================
 
 --- SUITE A: BARDARSON ET AL. (2007) FIG. 4 BENCHMARK (W/L=4) ---
@@ -73,35 +73,43 @@ PART III: REPRODUCIBLE SINGLE-CONE NUMERICS (workers=12, fixed seeds)
   K0= 2.25 L=12 W=48: PBC=0.6242+-0.0097, APBC=0.6083+-0.0102 | Bardarson Fig.4 ~ 0.594 (rel diff 5.1%)
   K0= 4.00 L=12 W=48: PBC=0.7839+-0.0126, APBC=0.7859+-0.0124 | Bardarson Fig.4 ~ 0.775 (rel diff 1.1%)
   K0=12.25 L= 8 W=32: PBC=0.9938+-0.0138, APBC=0.9991+-0.0136 | Bardarson Fig.4 ~ 0.988 (rel diff 0.6%)
-  [Suite A elapsed: 5.1s]
+  [Suite A elapsed: 2.7s]
 
---- SUITE B: STRONG DISORDER K0 IN [12.25, 200] (W/L=2, PBC) ---
-  K0= 12.25 L= 4 W= 8 (n=256): <g>=0.7744+-0.0129, g_typ=0.7501, Var=0.0427+-0.0044, F=0.2021
-  K0= 12.25 L= 6 W=12 (n=256): <g>=0.9058+-0.0139, g_typ=0.8800, Var=0.0496+-0.0045, F=0.2393
-  K0= 12.25 L= 8 W=16 (n=320): <g>=1.0033+-0.0123, g_typ=0.9794, Var=0.0482+-0.0031, F=0.2584
-  K0= 12.25 L=12 W=24 (n=192): <g>=1.1316+-0.0159, g_typ=1.1098, Var=0.0485+-0.0047, F=0.2690
-  K0= 12.25 L=16 W=32 (n=128): <g>=1.2283+-0.0204, g_typ=1.2053, Var=0.0530+-0.0060, F=0.2732
-  K0= 12.25 L=24 W=48 (n= 96): <g>=1.3925+-0.0260, g_typ=1.3688, Var=0.0650+-0.0089, F=0.2865
-  K0= 25.00 L= 4 W= 8 (n=320): <g>=0.9590+-0.0152, g_typ=0.9228, Var=0.0738+-0.0065, F=0.2363
-  K0= 25.00 L= 6 W=12 (n=192): <g>=1.1379+-0.0194, g_typ=1.1062, Var=0.0719+-0.0070, F=0.2576
-  K0= 25.00 L= 8 W=16 (n=192): <g>=1.2763+-0.0180, g_typ=1.2509, Var=0.0621+-0.0058, F=0.2621
-  K0= 25.00 L=12 W=24 (n=128): <g>=1.3961+-0.0204, g_typ=1.3768, Var=0.0534+-0.0071, F=0.2829
-  K0= 25.00 L=16 W=32 (n= 96): <g>=1.5031+-0.0248, g_typ=1.4832, Var=0.0590+-0.0086, F=0.2814
-  K0= 50.00 L= 4 W= 8 (n=256): <g>=1.2275+-0.0220, g_typ=1.1807, Var=0.1235+-0.0136, F=0.2451
-  K0= 50.00 L= 6 W=12 (n=192): <g>=1.4096+-0.0242, g_typ=1.3716, Var=0.1125+-0.0144, F=0.2664
-  K0= 50.00 L= 8 W=16 (n=192): <g>=1.5515+-0.0208, g_typ=1.5244, Var=0.0833+-0.0078, F=0.2742
-  K0= 50.00 L=12 W=24 (n=128): <g>=1.7437+-0.0252, g_typ=1.7198, Var=0.0814+-0.0107, F=0.2837
-  K0= 50.00 L=16 W=32 (n= 96): <g>=1.8751+-0.0274, g_typ=1.8555, Var=0.0718+-0.0096, F=0.2866
-  K0=100.00 L= 4 W= 8 (n=256): <g>=1.5949+-0.0323, g_typ=1.5206, Var=0.2668+-0.0345, F=0.2450
-  K0=100.00 L= 6 W=12 (n=192): <g>=1.8122+-0.0302, g_typ=1.7662, Var=0.1755+-0.0205, F=0.2609
-  K0=100.00 L= 8 W=16 (n=192): <g>=2.0104+-0.0276, g_typ=1.9754, Var=0.1461+-0.0163, F=0.2714
-  K0=100.00 L=12 W=24 (n= 64): <g>=2.0975+-0.0398, g_typ=2.0721, Var=0.1012+-0.0169, F=0.2777
-  K0=150.00 L= 4 W= 8 (n=160): <g>=1.7426+-0.0418, g_typ=1.6670, Var=0.2800+-0.0377, F=0.2490
-  K0=150.00 L= 6 W=12 (n=128): <g>=2.1653+-0.0534, g_typ=2.0857, Var=0.3651+-0.0522, F=0.2570
-  K0=150.00 L= 8 W=16 (n= 64): <g>=2.1251+-0.0494, g_typ=2.0900, Var=0.1562+-0.0281, F=0.2799
-  K0=200.00 L= 4 W= 8 (n=320): <g>=2.0873+-0.0349, g_typ=1.9990, Var=0.3891+-0.0485, F=0.2362
-  K0=200.00 L= 6 W=12 (n=128): <g>=2.3685+-0.0446, g_typ=2.3175, Var=0.2544+-0.0362, F=0.2532
-  K0=200.00 L= 8 W=16 (n= 64): <g>=2.3776+-0.0551, g_typ=2.3393, Var=0.1940+-0.0342, F=0.2804
+--- SUITE B: EXTENDED STRONG DISORDER K0 IN [12.25, 200] (W/L=2, PBC) ---
+  K0= 12.25 L= 4 W= 8 (L/sqK=1.14, n=256): <g>=0.7744+-0.0129, g_typ=0.7501, Var=0.0427+-0.0044 (z_UCF=-3.79), vU=0.0221, F=0.2021
+  K0= 12.25 L= 6 W=12 (L/sqK=1.71, n=256): <g>=0.9058+-0.0139, g_typ=0.8800, Var=0.0496+-0.0045 (z_UCF=-2.21), vU=0.0178, F=0.2393
+  K0= 12.25 L= 8 W=16 (L/sqK=2.29, n=320): <g>=1.0033+-0.0123, g_typ=0.9794, Var=0.0482+-0.0031 (z_UCF=-3.59), vU=0.0094, F=0.2584
+  K0= 12.25 L=12 W=24 (L/sqK=3.43, n=192): <g>=1.1316+-0.0159, g_typ=1.1098, Var=0.0485+-0.0047 (z_UCF=-2.37), vU=0.0023, F=0.2690
+  K0= 12.25 L=16 W=32 (L/sqK=4.57, n=128): <g>=1.2283+-0.0204, g_typ=1.2053, Var=0.0530+-0.0060 (z_UCF=-1.07), vU=0.0019, F=0.2732
+  K0= 12.25 L=24 W=48 (L/sqK=6.86, n= 96): <g>=1.3925+-0.0260, g_typ=1.3688, Var=0.0650+-0.0089 (z_UCF=+0.63), vU=-0.0007, F=0.2865
+  K0= 25.00 L= 4 W= 8 (L/sqK=0.80, n=320): <g>=0.9590+-0.0152, g_typ=0.9228, Var=0.0738+-0.0065 (z_UCF=+2.20), vU=0.0283, F=0.2363
+  K0= 25.00 L= 6 W=12 (L/sqK=1.20, n=192): <g>=1.1379+-0.0194, g_typ=1.1062, Var=0.0719+-0.0070 (z_UCF=+1.78), vU=0.0162, F=0.2576
+  K0= 25.00 L= 8 W=16 (L/sqK=1.60, n=192): <g>=1.2763+-0.0180, g_typ=1.2509, Var=0.0621+-0.0058 (z_UCF=+0.46), vU=0.0160, F=0.2621
+  K0= 25.00 L=12 W=24 (L/sqK=2.40, n=128): <g>=1.3961+-0.0204, g_typ=1.3768, Var=0.0534+-0.0071 (z_UCF=-0.86), vU=0.0040, F=0.2829
+  K0= 25.00 L=16 W=32 (L/sqK=3.20, n= 96): <g>=1.5031+-0.0248, g_typ=1.4832, Var=0.0590+-0.0086 (z_UCF=-0.05), vU=0.0065, F=0.2814
+  K0= 25.00 L=28 W=56 (L/sqK=5.60, n= 64): <g>=1.6688+-0.0331, g_typ=1.6465, Var=0.0702+-0.0122 (z_UCF=+0.88), vU=-0.0007, F=0.2952
+  K0= 50.00 L= 4 W= 8 (L/sqK=0.57, n=256): <g>=1.2275+-0.0220, g_typ=1.1807, Var=0.1235+-0.0136 (z_UCF=+4.70), vU=0.0544, F=0.2451
+  K0= 50.00 L= 6 W=12 (L/sqK=0.85, n=192): <g>=1.4096+-0.0242, g_typ=1.3716, Var=0.1125+-0.0144 (z_UCF=+3.69), vU=0.0325, F=0.2664
+  K0= 50.00 L= 8 W=16 (L/sqK=1.13, n=192): <g>=1.5515+-0.0208, g_typ=1.5244, Var=0.0833+-0.0078 (z_UCF=+3.06), vU=0.0207, F=0.2742
+  K0= 50.00 L=12 W=24 (L/sqK=1.70, n=128): <g>=1.7437+-0.0252, g_typ=1.7198, Var=0.0814+-0.0107 (z_UCF=+2.05), vU=0.0124, F=0.2837
+  K0= 50.00 L=16 W=32 (L/sqK=2.26, n= 96): <g>=1.8751+-0.0274, g_typ=1.8555, Var=0.0718+-0.0096 (z_UCF=+1.29), vU=0.0097, F=0.2866
+  K0= 50.00 L=28 W=56 (L/sqK=3.96, n= 72): <g>=2.0336+-0.0311, g_typ=2.0165, Var=0.0698+-0.0098 (z_UCF=+1.06), vU=0.0006, F=0.3013
+  K0=100.00 L= 4 W= 8 (L/sqK=0.40, n=192): <g>=1.5837+-0.0349, g_typ=1.5145, Var=0.2334+-0.0310 (z_UCF=+5.62), vU=0.0934, F=0.2409
+  K0=100.00 L= 6 W=12 (L/sqK=0.60, n= 96): <g>=1.7973+-0.0403, g_typ=1.7530, Var=0.1558+-0.0167 (z_UCF=+5.76), vU=0.0619, F=0.2563
+  K0=100.00 L= 8 W=16 (L/sqK=0.80, n=128): <g>=1.9522+-0.0315, g_typ=1.9202, Var=0.1270+-0.0201 (z_UCF=+3.36), vU=0.0361, F=0.2709
+  K0=100.00 L=10 W=20 (L/sqK=1.00, n=160): <g>=2.0636+-0.0283, g_typ=2.0332, Var=0.1277+-0.0146 (z_UCF=+4.66), vU=0.0286, F=0.2767
+  K0=100.00 L=12 W=24 (L/sqK=1.20, n=160): <g>=2.1009+-0.0277, g_typ=2.0717, Var=0.1227+-0.0123 (z_UCF=+5.16), vU=0.0198, F=0.2896
+  K0=100.00 L=16 W=32 (L/sqK=1.60, n= 40): <g>=2.2861+-0.0421, g_typ=2.2711, Var=0.0711+-0.0127 (z_UCF=+0.91), vU=-0.0019, F=0.2853
+  K0=150.00 L= 4 W= 8 (L/sqK=0.33, n=128): <g>=1.8119+-0.0373, g_typ=1.7634, Var=0.1785+-0.0234 (z_UCF=+5.08), vU=0.0376, F=0.2471
+  K0=150.00 L= 6 W=12 (L/sqK=0.49, n= 80): <g>=1.9665+-0.0463, g_typ=1.9236, Var=0.1714+-0.0266 (z_UCF=+4.21), vU=0.0366, F=0.2629
+  K0=150.00 L= 8 W=16 (L/sqK=0.65, n= 48): <g>=2.2581+-0.0808, g_typ=2.1967, Var=0.3132+-0.0820 (z_UCF=+3.09), vU=0.0590, F=0.2677
+  K0=150.00 L=12 W=24 (L/sqK=0.98, n= 48): <g>=2.5361+-0.0541, g_typ=2.5099, Var=0.1407+-0.0311 (z_UCF=+2.61), vU=0.0266, F=0.2851
+  K0=200.00 L= 4 W= 8 (L/sqK=0.28, n=320): <g>=2.0619+-0.0375, g_typ=1.9654, Var=0.4506+-0.0521 (z_UCF=+7.50), vU=0.1764, F=0.2412
+  K0=200.00 L= 6 W=12 (L/sqK=0.42, n= 80): <g>=2.3498+-0.0676, g_typ=2.2809, Var=0.3656+-0.0967 (z_UCF=+3.16), vU=0.0875, F=0.2550
+  K0=200.00 L= 8 W=16 (L/sqK=0.57, n= 48): <g>=2.5238+-0.0694, g_typ=2.4800, Var=0.2310+-0.0411 (z_UCF=+4.18), vU=0.0596, F=0.2680
+  K0=200.00 L=12 W=24 (L/sqK=0.85, n= 32): <g>=2.6566+-0.0735, g_typ=2.6260, Var=0.1731+-0.0402 (z_UCF=+2.82), vU=0.0118, F=0.2869
+  K0=200.00 L=16 W=32 (L/sqK=1.13, n= 32): <g>=2.7717+-0.0628, g_typ=2.7495, Var=0.1261+-0.0242 (z_UCF=+2.76), vU=-0.0039, F=0.2943
+  K0=100.00 L=16 W=32 APBC (L/sqK=1.60, n= 32): <g>=2.3115+-0.0506, Var=0.0819+-0.0144 (z_UCF=+1.56)
 
   [Bench B0] Direct comparison with Adam, Brouwer & Das Sarma (arXiv:0811.0609):
              Note: 0811.0609 already simulated K0 up to 400 at L=50*xi (W=200*xi) using
@@ -109,52 +117,75 @@ PART III: REPRODUCIBLE SINGLE-CONE NUMERICS (workers=12, fixed seeds)
              K0= 12.25: ABDS Eq.(2) g_B=0.7369 (asym sqrt(K0)/(2pi)=0.5570)
              K0= 25.00: ABDS Eq.(2) g_B=0.8886 (asym sqrt(K0)/(2pi)=0.7958)
              K0= 50.00: ABDS Eq.(2) g_B=1.1837 (asym sqrt(K0)/(2pi)=1.1254) | our [W dR/dL]^-1-(1/pi)lnL (8->16)=1.597 vs ABDS Fig.4=1.608
-             K0=100.00: ABDS Eq.(2) g_B=1.6308 (asym sqrt(K0)/(2pi)=1.5915) | our [W dR/dL]^-1-(1/pi)lnL (4->12)=1.874 vs ABDS Fig.4=2.084
+             K0=100.00: ABDS Eq.(2) g_B=1.6308 (asym sqrt(K0)/(2pi)=1.5915) | our [W dR/dL]^-1-(1/pi)lnL (8->16)=1.986 vs ABDS Fig.4=2.084
              K0=150.00: ABDS Eq.(2) g_B=1.9808 (asym sqrt(K0)/(2pi)=1.9492)
-             K0=200.00: ABDS Eq.(2) g_B=2.2779 (asym sqrt(K0)/(2pi)=2.2508) | our [W dR/dL]^-1-(1/pi)lnL (4->8)=2.210 vs ABDS Fig.4=2.585
+             K0=200.00: ABDS Eq.(2) g_B=2.2779 (asym sqrt(K0)/(2pi)=2.2508) | our [W dR/dL]^-1-(1/pi)lnL (8->16)=2.301 vs ABDS Fig.4=2.585
 
-  [Fit B1] Finite-L chord-conductivity radiative-transfer + WAL fit (26 pts, dof=19):
-           Effective z_0/xi = 0.5425 +- 0.0676 => l_tr/xi = 0.6908 +- 0.0860
-           chi2/dof = 31.89/19 = 1.68 (without z_0: 123.5/20 = 6.18)
-           K0= 12.25: g_D = 0.3921 +- 0.0095  | g_D/sqrt(K0) = 0.11202
-           K0= 25.00: g_D = 0.6704 +- 0.0149  | g_D/sqrt(K0) = 0.13407
-           K0= 50.00: g_D = 1.0189 +- 0.0201  | g_D/sqrt(K0) = 0.14410
-           K0=100.00: g_D = 1.4815 +- 0.0319  | g_D/sqrt(K0) = 0.14815
-           K0=150.00: g_D = 1.7193 +- 0.0482  | g_D/sqrt(K0) = 0.14038
-           K0=200.00: g_D = 2.0696 +- 0.0536  | g_D/sqrt(K0) = 0.14634
-           Chord power fit (K0 >= 50, 4x4 cov): g_D = (0.1427+-0.0084) * K0^(0.5041+-0.0134)
-           (Compare ABDS 0811.0609 Eq.(2) ~ 0.1592*sqrt(K0); Einstein-Drude (1/2)k_F^rms l_tr = 0.1378*sqrt(K0))
-  [Fit B2] Excess puddle variance decay [NEW beyond 0811.0609] (W/L=2, K0>=50, exact UCF=0.0595):
-           V0 = 0.0453 +- 0.0175, p = 0.969 +- 0.189, q = 0.978 +- 0.246
-  [Suite B elapsed: 44.1s]
+  [Fit B1] Finite-L chord-conductivity radiative-transfer + WAL fit (33 pts, dof=26):
+           Effective z_0/xi = 0.5711 +- 0.0562 => l_tr/xi = 0.7271 +- 0.0715
+           chi2/dof = 27.81/26 = 1.07 (without z_0: 172.6/27 = 6.39)
+           K0= 12.25: g_D = 0.3946 +- 0.0089  | g_D/sqrt(K0) = 0.11274
+           K0= 25.00: g_D = 0.6719 +- 0.0129  | g_D/sqrt(K0) = 0.13439
+           K0= 50.00: g_D = 1.0241 +- 0.0167  | g_D/sqrt(K0) = 0.14483
+           K0=100.00: g_D = 1.4675 +- 0.0229  | g_D/sqrt(K0) = 0.14675
+           K0=150.00: g_D = 1.7764 +- 0.0407  | g_D/sqrt(K0) = 0.14504
+           K0=200.00: g_D = 2.0772 +- 0.0429  | g_D/sqrt(K0) = 0.14688
+           Chord power fit (K0 >= 50, 4x4 cov): g_D = (0.1407+-0.0079) * K0^(0.5084+-0.0124)
+           (Compare ABDS 0811.0609 Eq.(2) ~ 0.1592*sqrt(K0); Einstein-Drude (1/2)k_F^rms l_tr = 0.1450*sqrt(K0))
+
+  [Fit B2] Extended excess variance scaling analysis (W/L=2, exact UCF=0.059473):
+           [K0>=50, L>=4, N=21]:
+             Free V0 : V0=0.0486+-0.0151, c=0.0050, p=0.947+-0.213, q=0.760+-0.182 (chi2/dof=33.2/17=1.95)
+             Fix UCF : c=0.0025, p=1.106+-0.128, q=0.869+-0.124 (chi2/dof=33.8/18=1.88)
+             Models  : K0/L^2 c=0.0247 (chi2/dof=4.24) | K0/(L+2z0)^2 c=0.0401 (chi2/dof=3.28) | K0/L c=0.00528 (chi2/dof=1.77)
+           [K0>=50, L>=8, N=13]:
+             Free V0 : V0=0.0601+-0.0113, c=0.0023, p=1.351+-0.358, q=1.309+-0.476 (chi2/dof=9.1/9=1.01)
+             Fix UCF : c=0.0024, p=1.334+-0.193, q=1.290+-0.357 (chi2/dof=9.1/10=0.91)
+             Models  : K0/L^2 c=0.0546 (chi2/dof=1.48) | K0/(L+2z0)^2 c=0.0697 (chi2/dof=1.30) | K0/L c=0.00569 (chi2/dof=1.05)
+           [K0>=100, L>=8, N= 9]:
+             Free V0 : V0=0.0000+-0.1409, c=0.0407, p=0.668+-0.690, q=0.851+-0.948 (chi2/dof=6.2/5=1.24)
+             Fix UCF : c=0.0098, p=1.133+-0.304, q=1.463+-0.405 (chi2/dof=7.4/6=1.23)
+             Models  : K0/L^2 c=0.0636 (chi2/dof=1.16) | K0/(L+2z0)^2 c=0.0802 (chi2/dof=1.02) | K0/L c=0.00625 (chi2/dof=1.14)
+
+  [Diag B3] 2-energy quantum-vs-classical decomposition at fixed U(r) (|dE| >> E_T, exact UCF=0.0595):
+           K0= 25.0 L=16 (dE=0.30, n=48): Var_tot=0.0695 = Var_cl(+0.0205+-0.0082) + Var_q(0.0490+-0.0077) | r(g-,g+)=+0.30 | anal. vU=0.0013
+           K0=100.0 L= 8 (dE=0.70, n=64): Var_tot=0.1374 = Var_cl(+0.0789+-0.0173) + Var_q(0.0585+-0.0092) | r(g-,g+)=+0.57 | anal. vU=0.0186
+           K0=100.0 L=12 (dE=0.40, n=48): Var_tot=0.1024 = Var_cl(+0.0502+-0.0225) + Var_q(0.0522+-0.0117) | r(g-,g+)=+0.49 | anal. vU=0.0090
+           K0=200.0 L= 8 (dE=0.70, n=48): Var_tot=0.2954 = Var_cl(+0.2311+-0.0631) + Var_q(0.0644+-0.0111) | r(g-,g+)=+0.79 | anal. vU=0.0372
+
+  [Diag B4] 2D classical puddle-network benchmark (div(sqrt(U^2+0.05^2) grad phi)=0, W/L=2):
+           L= 8 (n=200): relVar*L^2=0.784 => c_RRN=0.0155 (pred. K0=100 Var_RRN=0.0242), r(g_RRN,Urms)=0.747
+           L=12 (n=160): relVar*L^2=1.057 => c_RRN=0.0209 (pred. K0=100 Var_RRN=0.0145), r(g_RRN,Urms)=0.810
+           L=16 (n=120): relVar*L^2=1.051 => c_RRN=0.0208 (pred. K0=100 Var_RRN=0.0081), r(g_RRN,Urms)=0.784
+  [Suite B elapsed: 58.7s]
 
 --- SUITE C: SQUARE (W/L=1) PBC vs APBC BOUNDARY-CONDITION DIAGNOSTIC ---
-  K0= 1.00 L= 4: <g>_APBC=0.0212+-0.0004 (typ=0.0206, Var=0.0000) | <g>_PBC=1.0000 (Delta_BC=+0.9789) [BC-DOMINATED, <1/pi]
-  K0= 1.00 L= 8: <g>_APBC=0.0372+-0.0031 (typ=0.0306, Var=0.0019) | <g>_PBC=1.0001 (Delta_BC=+0.9629) [BC-DOMINATED, <1/pi]
-  K0= 1.00 L=16: <g>_APBC=0.0718+-0.0097 (typ=0.0468, Var=0.0181) | <g>_PBC=1.0003 (Delta_BC=+0.9285) [BC-DOMINATED, <1/pi]
-  K0= 1.00 L=32: <g>_APBC=0.1489+-0.0196 (typ=0.0845, Var=0.0490) | <g>_PBC=1.0009 (Delta_BC=+0.8520) [BC-DOMINATED, <1/pi]
-  K0= 2.00 L= 4: <g>_APBC=0.0681+-0.0137 (typ=0.0351, Var=0.0361) | <g>_PBC=1.0001 (Delta_BC=+0.9320) [BC-DOMINATED, <1/pi]
+  K0= 1.00 L= 4: <g>_APBC=0.0212+-0.0006 (typ=0.0205, Var=0.0000) | <g>_PBC=1.0000 (Delta_BC=+0.9789) [BC-DOMINATED, <1/pi]
+  K0= 1.00 L= 8: <g>_APBC=0.0382+-0.0054 (typ=0.0303, Var=0.0028) | <g>_PBC=1.0001 (Delta_BC=+0.9619) [BC-DOMINATED, <1/pi]
+  K0= 1.00 L=16: <g>_APBC=0.0717+-0.0095 (typ=0.0493, Var=0.0086) | <g>_PBC=1.0003 (Delta_BC=+0.9286) [BC-DOMINATED, <1/pi]
+  K0= 1.00 L=32: <g>_APBC=0.1403+-0.0269 (typ=0.0819, Var=0.0462) | <g>_PBC=1.0009 (Delta_BC=+0.8605) [BC-DOMINATED, <1/pi]
+  K0= 2.00 L= 4: <g>_APBC=0.0691+-0.0194 (typ=0.0361, Var=0.0362) | <g>_PBC=1.0001 (Delta_BC=+0.9310) [BC-DOMINATED, <1/pi]
   K0= 2.00 L= 8: <g>_APBC=0.2119+-0.0258 (typ=0.0892, Var=0.1274) | <g>_PBC=1.0005 (Delta_BC=+0.7886) [BC-DOMINATED, <1/pi]
-  K0= 2.00 L=16: <g>_APBC=0.3589+-0.0303 (typ=0.1901, Var=0.1764) | <g>_PBC=1.0045 (Delta_BC=+0.6457) [BC-SENSITIVE]
-  K0= 2.00 L=24: <g>_APBC=0.5278+-0.0367 (typ=0.3228, Var=0.2583) | <g>_PBC=1.0204 (Delta_BC=+0.4926) [BC-SENSITIVE]
-  K0= 2.00 L=32: <g>_APBC=0.6601+-0.0473 (typ=0.4278, Var=0.2859) | <g>_PBC=1.0495 (Delta_BC=+0.3894) [BC-SENSITIVE]
-  K0= 4.00 L= 4: <g>_APBC=0.1800+-0.0235 (typ=0.0729, Var=0.1061) | <g>_PBC=1.0007 (Delta_BC=+0.8207) [BC-DOMINATED, <1/pi]
-  K0= 4.00 L= 8: <g>_APBC=0.4313+-0.0300 (typ=0.2617, Var=0.1733) | <g>_PBC=1.0081 (Delta_BC=+0.5768) [BC-SENSITIVE]
-  K0= 4.00 L=16: <g>_APBC=0.8247+-0.0393 (typ=0.6035, Var=0.2962) | <g>_PBC=1.0788 (Delta_BC=+0.2541) [BC-SENSITIVE]
-  K0= 4.00 L=24: <g>_APBC=0.9629+-0.0380 (typ=0.7625, Var=0.2778) | <g>_PBC=1.1556 (Delta_BC=+0.1927) [BC-SENSITIVE]
-  K0= 4.00 L=32: <g>_APBC=1.0580+-0.0441 (typ=0.8986, Var=0.2495) | <g>_PBC=1.2068 (Delta_BC=+0.1488) [BC-SENSITIVE]
-  K0=12.25 L= 4: <g>_APBC=0.5922+-0.0390 (typ=0.3496, Var=0.2917) | <g>_PBC=1.0206 (Delta_BC=+0.4285) [BC-SENSITIVE]
-  K0=12.25 L= 8: <g>_APBC=0.9651+-0.0391 (typ=0.7757, Var=0.2932) | <g>_PBC=1.1281 (Delta_BC=+0.1630) [BC-SENSITIVE]
-  K0=12.25 L=12: <g>_APBC=1.1246+-0.0382 (typ=0.9691, Var=0.2798) | <g>_PBC=1.2332 (Delta_BC=+0.1086) [BC-CONVERGED mean]
-  K0=12.25 L=16: <g>_APBC=1.2404+-0.0337 (typ=1.1324, Var=0.2174) | <g>_PBC=1.3202 (Delta_BC=+0.0799) [BC-CONVERGED mean]
+  K0= 2.00 L=16: <g>_APBC=0.3474+-0.0410 (typ=0.1919, Var=0.1614) | <g>_PBC=1.0047 (Delta_BC=+0.6573) [BC-SENSITIVE]
+  K0= 2.00 L=24: <g>_APBC=0.5263+-0.0524 (typ=0.3095, Var=0.2636) | <g>_PBC=1.0270 (Delta_BC=+0.5007) [BC-SENSITIVE]
+  K0= 2.00 L=32: <g>_APBC=0.6983+-0.0662 (typ=0.4740, Var=0.2803) | <g>_PBC=1.0610 (Delta_BC=+0.3627) [BC-SENSITIVE]
+  K0= 4.00 L= 4: <g>_APBC=0.1677+-0.0312 (typ=0.0694, Var=0.0935) | <g>_PBC=1.0011 (Delta_BC=+0.8333) [BC-DOMINATED, <1/pi]
+  K0= 4.00 L= 8: <g>_APBC=0.4992+-0.0478 (typ=0.2958, Var=0.2195) | <g>_PBC=1.0069 (Delta_BC=+0.5077) [BC-SENSITIVE]
+  K0= 4.00 L=16: <g>_APBC=0.7901+-0.0511 (typ=0.5980, Var=0.2511) | <g>_PBC=1.0615 (Delta_BC=+0.2714) [BC-SENSITIVE]
+  K0= 4.00 L=24: <g>_APBC=0.9796+-0.0531 (typ=0.7902, Var=0.2709) | <g>_PBC=1.1363 (Delta_BC=+0.1566) [BC-SENSITIVE]
+  K0= 4.00 L=32: <g>_APBC=1.1549+-0.0644 (typ=1.0184, Var=0.2654) | <g>_PBC=1.2161 (Delta_BC=+0.0612) [BC-CONVERGED mean]
+  K0=12.25 L= 4: <g>_APBC=0.6015+-0.0565 (typ=0.3546, Var=0.3062) | <g>_PBC=1.0230 (Delta_BC=+0.4215) [BC-SENSITIVE]
+  K0=12.25 L= 8: <g>_APBC=0.9722+-0.0553 (typ=0.7851, Var=0.2935) | <g>_PBC=1.1117 (Delta_BC=+0.1396) [BC-SENSITIVE]
+  K0=12.25 L=12: <g>_APBC=1.0249+-0.0531 (typ=0.8768, Var=0.2711) | <g>_PBC=1.2449 (Delta_BC=+0.2199) [BC-SENSITIVE]
+  K0=12.25 L=16: <g>_APBC=1.2572+-0.0511 (typ=1.1371, Var=0.2511) | <g>_PBC=1.3314 (Delta_BC=+0.0742) [BC-CONVERGED mean]
   K0=12.25 L=24: <g>_APBC=1.4024+-0.0265 (typ=1.2996, Var=0.2242) | <g>_PBC=1.4682 (Delta_BC=+0.0658) [BC-CONVERGED mean]
-  K0=25.00 L= 4: <g>_APBC=0.8287+-0.0397 (typ=0.6274, Var=0.3026) | <g>_PBC=1.0881 (Delta_BC=+0.2594) [BC-SENSITIVE]
-  K0=25.00 L= 8: <g>_APBC=1.2552+-0.0376 (typ=1.1102, Var=0.2717) | <g>_PBC=1.3303 (Delta_BC=+0.0751) [BC-CONVERGED mean]
+  K0=25.00 L= 4: <g>_APBC=0.8382+-0.0564 (typ=0.6375, Var=0.3054) | <g>_PBC=1.0924 (Delta_BC=+0.2542) [BC-SENSITIVE]
+  K0=25.00 L= 8: <g>_APBC=1.2537+-0.0541 (typ=1.1049, Var=0.2805) | <g>_PBC=1.2688 (Delta_BC=+0.0151) [BC-CONVERGED mean]
   K0=25.00 L=12: <g>_APBC=1.4667+-0.0278 (typ=1.3525, Var=0.2481) | <g>_PBC=1.4618 (Delta_BC=-0.0049) [BC-CONVERGED mean]
-  K0=25.00 L=16: <g>_APBC=1.5790+-0.0352 (typ=1.4873, Var=0.2380) | <g>_PBC=1.5341 (Delta_BC=-0.0449) [BC-CONVERGED mean]
+  K0=25.00 L=16: <g>_APBC=1.5946+-0.0528 (typ=1.4955, Var=0.2672) | <g>_PBC=1.5571 (Delta_BC=-0.0375) [BC-CONVERGED mean]
   [Diag C] All 7 square APBC points with <g> < 1/pi have Delta_BC > 0.78 (PBC ~ 1.001):
            they are boundary-condition dominated and do NOT establish asymptotic bulk flow below 1/pi.
-  [Suite C elapsed: 17.5s]
+  [Suite C elapsed: 6.0s]
 
 --- SUITE D: BC-CONVERGED LARGE-L BULK beta(g) CONFRONTATION ---
   [Check D0] PBC vs APBC mean convergence across wide-strip Suite D points:
@@ -203,38 +234,53 @@ PART III: REPRODUCIBLE SINGLE-CONE NUMERICS (workers=12, fixed seeds)
   [Test D2] Tangent-fermion deep metallic square (dU=16, L=41, exact UCF=0.1541):
             PBC : <g>=3.3692+-0.0264, Var=0.1341, F=0.3053
             APBC: <g>=3.4487+-0.0300, Var=0.1731, F=0.3018
-  [Suite D elapsed: 21.9s]
+  [Suite D elapsed: 9.8s]
 
---- SUITE E: EXPLICIT 1PS CONTROL ON FULL DISTRIBUTION P(g) (g >= 0.95) ---
+--- SUITE E: EXPLICIT 1PS CONTROL ON FULL DISTRIBUTION P(g) (INCLUDING K0 >> 64 AT L/xi >= sqrt(K0)) ---
 
-  Set 1 (Matched <g>~1.9, W/L=2, PBC: classical-puddle 1PS breakdown -> restoration):
-    K200_L4        (n=320): <g>=2.0873+-0.0349, g_typ=1.9990, Var=0.3891, skew=+1.016, kurt=+3.002, F=0.2362 | r(g,Urms)=+0.593, r(g,Ubar^2)=+0.356
-    K100_L8        (n=192): <g>=2.0104+-0.0276, g_typ=1.9754, Var=0.1461, skew=+0.619, kurt=+0.407, F=0.2714 | r(g,Urms)=+0.447, r(g,Ubar^2)=+0.068
-    K50_L16        (n= 96): <g>=1.8751+-0.0274, g_typ=1.8555, Var=0.0718, skew=-0.108, kurt=-0.253, F=0.2866 | r(g,Urms)=+0.379, r(g,Ubar^2)=+0.177
+  Set 1a (Matched <g>~1.67-1.74, W/L=2, PBC: extending verified full-P(g) collapse to K0=50):
+    K25_L28 [5.60sqK]  (n= 64): <g>=1.6688+-0.0331, g_typ=1.6465, Var=0.0702+-0.0122, skew=-0.356, F=0.2952 | r(g,Urms)=-0.074, r(g,Ubar^2)=+0.134
+    K50_L12 [1.70sqK]  (n=128): <g>=1.7437+-0.0252, g_typ=1.7198, Var=0.0814+-0.0107, skew=+0.096, F=0.2837 | r(g,Urms)=+0.400, r(g,Ubar^2)=+0.090
+
+  Set 1b (Matched <g>~2.03-2.10, W/L=2, PBC: FALSIFICATION of L_1PS ~ sqrt(K0) at K0=100):
+    K50_L28 [3.96sqK]  (n= 72): <g>=2.0336+-0.0311, g_typ=2.0165, Var=0.0698+-0.0098, skew=+0.051, F=0.3013 | r(g,Urms)=+0.150, r(g,Ubar^2)=+0.044
+    K100_L10[1.00sqK]  (n=160): <g>=2.0636+-0.0283, g_typ=2.0332, Var=0.1277+-0.0146, skew=+0.435, F=0.2767 | r(g,Urms)=+0.478, r(g,Ubar^2)=+0.119
+    K100_L12[1.20sqK]  (n=160): <g>=2.1009+-0.0277, g_typ=2.0717, Var=0.1227+-0.0123, skew=+0.212, F=0.2896 | r(g,Urms)=+0.409, r(g,Ubar^2)=-0.009
+    K200_L4 [0.28sqK]  (n=320): <g>=2.0619+-0.0375, g_typ=1.9654, Var=0.4506+-0.0521, skew=+1.238, F=0.2412 | r(g,Urms)=+0.627, r(g,Ubar^2)=+0.475
+
+  Set 1c (High-K0 L/xi >= sqrt(K0) persistence at K0=100,150,200, W/L=2, exact UCF=0.0595):
+    K100_L16[1.60sqK]  (n= 40): <g>=2.2861+-0.0421, g_typ=2.2711, Var=0.0711+-0.0127, skew=+0.242, F=0.2853 | r(g,Urms)=+0.005, r(g,Ubar^2)=-0.074
+    K100_L16_APBC      (n= 32): <g>=2.3115+-0.0506, g_typ=2.2943, Var=0.0819+-0.0144, skew=+0.099, F=0.2860 | r(g,Urms)=+0.343, r(g,Ubar^2)=+0.250
+    K150_L12[0.98sqK]  (n= 48): <g>=2.5361+-0.0541, g_typ=2.5099, Var=0.1407+-0.0311, skew=+0.656, F=0.2851 | r(g,Urms)=+0.455, r(g,Ubar^2)=+0.353
+    K200_L16[1.13sqK]  (n= 32): <g>=2.7717+-0.0628, g_typ=2.7495, Var=0.1261+-0.0242, skew=+0.106, F=0.2943 | r(g,Urms)=+0.049, r(g,Ubar^2)=-0.042
 
   Set 2 (Matched <g>~1.45, Square W/L=1: fixed-BC 1PS vs Markos-Schweitzer theta=0 MIT Var=0.36):
-    K12_L24_PBC    (n=320): <g>=1.4682+-0.0190, g_typ=1.4327, Var=0.1159, skew=+1.042, kurt=+0.824, F=0.1997 | r(g,Urms)=+0.042, r(g,Ubar^2)=+0.020
-    K25_L12_PBC    (n=320): <g>=1.4618+-0.0207, g_typ=1.4213, Var=0.1367, skew=+1.233, kurt=+1.133, F=0.1906 | r(g,Urms)=+0.290, r(g,Ubar^2)=+0.059
-    K12_L24_APBC   (n=320): <g>=1.4024+-0.0265, g_typ=1.2996, Var=0.2242, skew=-0.362, kurt=-0.547, F=0.3710 | r(g,Urms)=+0.039, r(g,Ubar^2)=+0.029
-    K25_L12_APBC   (n=320): <g>=1.4667+-0.0278, g_typ=1.3525, Var=0.2481, skew=-0.470, kurt=-0.398, F=0.3478 | r(g,Urms)=+0.246, r(g,Ubar^2)=+0.057
+    K12_L24_PBC        (n=320): <g>=1.4682+-0.0190, g_typ=1.4327, Var=0.1159+-0.0108, skew=+1.042, F=0.1997 | r(g,Urms)=+0.042, r(g,Ubar^2)=+0.020
+    K25_L12_PBC        (n=320): <g>=1.4618+-0.0207, g_typ=1.4213, Var=0.1367+-0.0135, skew=+1.233, F=0.1906 | r(g,Urms)=+0.290, r(g,Ubar^2)=+0.059
+    K12_L24_APBC       (n=320): <g>=1.4024+-0.0265, g_typ=1.2996, Var=0.2242+-0.0151, skew=-0.362, F=0.3710 | r(g,Urms)=+0.039, r(g,Ubar^2)=+0.029
+    K25_L12_APBC       (n=320): <g>=1.4667+-0.0278, g_typ=1.3525, Var=0.2481+-0.0175, skew=-0.470, F=0.3478 | r(g,Urms)=+0.246, r(g,Ubar^2)=+0.057
 
   Set 3 (Matched <g>~1.00, W/L=2: full P(g) 1PS collapse vs small-L/xi breakdown):
-    K4_L24_PBC     (n=192): <g>=1.0312+-0.0145, g_typ=1.0115, Var=0.0406, skew=+0.205, kurt=-0.751, F=0.2628 | r(g,Urms)=+0.058, r(g,Ubar^2)=+0.080
-    K8_L12_PBC     (n=320): <g>=1.0100+-0.0115, g_typ=0.9889, Var=0.0422, skew=+0.202, kurt=-0.337, F=0.2631 | r(g,Urms)=+0.259, r(g,Ubar^2)=+0.111
-    K8_L12_APBC    (n=320): <g>=1.0172+-0.0129, g_typ=0.9891, Var=0.0533, skew=+0.026, kurt=+0.053, F=0.2777 | r(g,Urms)=+0.287, r(g,Ubar^2)=+0.102
-    K12_L8_PBC     (n=320): <g>=1.0033+-0.0123, g_typ=0.9794, Var=0.0482, skew=+0.303, kurt=-0.626, F=0.2584 | r(g,Urms)=+0.444, r(g,Ubar^2)=+0.175
-    K25_L4_PBC     (n=320): <g>=0.9590+-0.0152, g_typ=0.9228, Var=0.0738, skew=+0.765, kurt=+0.518, F=0.2363 | r(g,Urms)=+0.621, r(g,Ubar^2)=+0.447
+    K4_L24_PBC         (n=192): <g>=1.0312+-0.0145, g_typ=1.0115, Var=0.0406+-0.0033, skew=+0.205, F=0.2628 | r(g,Urms)=+0.058, r(g,Ubar^2)=+0.080
+    K8_L12_PBC         (n=320): <g>=1.0100+-0.0115, g_typ=0.9889, Var=0.0422+-0.0030, skew=+0.202, F=0.2631 | r(g,Urms)=+0.259, r(g,Ubar^2)=+0.111
+    K8_L12_APBC        (n=320): <g>=1.0172+-0.0129, g_typ=0.9891, Var=0.0533+-0.0043, skew=+0.026, F=0.2777 | r(g,Urms)=+0.287, r(g,Ubar^2)=+0.102
+    K12_L8_PBC         (n=320): <g>=1.0033+-0.0123, g_typ=0.9794, Var=0.0482+-0.0031, skew=+0.303, F=0.2584 | r(g,Urms)=+0.444, r(g,Ubar^2)=+0.175
+    K25_L4_PBC         (n=320): <g>=0.9590+-0.0152, g_typ=0.9228, Var=0.0738+-0.0065, skew=+0.765, F=0.2363 | r(g,Urms)=+0.621, r(g,Ubar^2)=+0.447
 
   Pairwise 2-sample Kolmogorov-Smirnov & Levene variance tests:
-    S1 breakdown : K200_L4 vs K50_L16           : raw D=0.2969 (p=3.07e-06) | cen D=0.2010 (p=4.37e-03) | Levene p=5.80e-09
-    S2 fixed-PBC : K12_L24 vs K25_L12 (PBC)     : raw D=0.0688 (p=4.37e-01) | cen D=0.0594 (p=6.26e-01) | Levene p=5.04e-01
-    S2 fixed-APBC: K12_L24 vs K25_L12 (APBC)    : raw D=0.0969 (p=9.93e-02) | cen D=0.0437 (p=9.20e-01) | Levene p=5.06e-01
-    S2 PBC vs APBC: K12_L24 PBC vs APBC         : raw D=0.2344 (p=4.05e-08) | cen D=0.1906 (p=1.69e-05) | Levene p=6.21e-10
-    S3 1PS collapse: K4_L24 vs K8_L12 (PBC)     : raw D=0.0802 (p=4.04e-01) | cen D=0.0698 (p=5.81e-01) | Levene p=7.61e-01
-    S3 1PS collapse: K8_L12 vs K12_L8 (PBC)     : raw D=0.0656 (p=4.97e-01) | cen D=0.0531 (p=7.58e-01) | Levene p=1.67e-01
-    S3 small-L break: K8_L12 vs K25_L4 (PBC)    : raw D=0.1594 (p=5.77e-04) | cen D=0.0844 (p=2.05e-01) | Levene p=7.76e-05
+    S1a collapse   : K25_L28 vs K50_L12 (PBC)       : raw D=0.1484 (p=2.95e-01) | cen D=0.0859 (p=9.04e-01) | Levene p=5.35e-01
+    S1b K0=100 brk : K50_L28 vs K100_L10 [1.00sqK]  : raw D=0.1403 (p=2.54e-01) | cen D=0.1597 (p=1.40e-01) | Levene p=1.54e-02
+    S1b K0=100 brk : K50_L28 vs K100_L12 [1.20sqK]  : raw D=0.1479 (p=2.03e-01) | cen D=0.1118 (p=5.22e-01) | Levene p=2.17e-02
+    S1b strong brk : K50_L28 vs K200_L4  [0.28sqK]  : raw D=0.2330 (p=2.73e-03) | cen D=0.2587 (p=5.90e-04) | Levene p=5.86e-07
+    S1c BC-indep   : K100_L16 PBC vs APBC           : raw D=0.1125 (p=9.59e-01) | cen D=0.0938 (p=9.94e-01) | Levene p=6.91e-01
+    S2 fixed-PBC   : K12_L24 vs K25_L12 (PBC)       : raw D=0.0688 (p=4.37e-01) | cen D=0.0594 (p=6.26e-01) | Levene p=5.04e-01
+    S2 fixed-APBC  : K12_L24 vs K25_L12 (APBC)      : raw D=0.0969 (p=9.93e-02) | cen D=0.0437 (p=9.20e-01) | Levene p=5.06e-01
+    S2 PBC vs APBC : K12_L24 PBC vs APBC            : raw D=0.2344 (p=4.05e-08) | cen D=0.1906 (p=1.69e-05) | Levene p=6.21e-10
+    S3 1PS collapse: K4_L24 vs K8_L12 (PBC)         : raw D=0.0802 (p=4.04e-01) | cen D=0.0698 (p=5.81e-01) | Levene p=7.61e-01
+    S3 1PS collapse: K8_L12 vs K12_L8 (PBC)         : raw D=0.0656 (p=4.97e-01) | cen D=0.0531 (p=7.58e-01) | Levene p=1.67e-01
+    S3 small-L brk : K8_L12 vs K25_L4 (PBC)         : raw D=0.1594 (p=5.77e-04) | cen D=0.0844 (p=2.05e-01) | Levene p=7.76e-05
 
 [PASS] Part III complete.
 ==============================================================================
-ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 90.5 s.
+ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 79.1 s.
 ==============================================================================

@@ -30,7 +30,7 @@ Theorem 1.3b Verification: Extended-Sheet Light-Travel-Delay Smearing (t_var=8 h
   Causal stored-energy ceiling (C_B=2.5, eta_rec=0.1): P_stored/P_Poynt,causal = pi*C_B^2/(3*eta_rec) = 65.45x
   At B0=3 mG, delta_D=1: causal Poynting needs f_kb=21867.0 (2.19e4); even 100% causal stored-energy dump needs f_kb=334.1 >> 50.
 
-Table 2 (REVISED — STRICT CAUSAL AREA A'=(delta_D c t_var)^2): April 2011 Peak (L>160=3.5e36, Epk=375MeV, t_var=8h, t_dec=14.4h, C_B=2.5, b_g=0.4, eta_rec=0.1, eta_>160=0.05)
+Table 2 (STRICT CAUSAL AREA A'=(delta_D c t_var)^2): April 2011 Peak (L>160=3.5e36, Epk=375MeV, t_var=8h, t_dec=14.4h, C_B=2.5, b_g=0.4, eta_rec=0.1, eta_>160=0.05)
 B0[mG] |  d_D |  L_c[cm] |    B_Hil |  B_cool |  fkb(p=3) |  fkb(p=4) | fOm_b(p3/4) | fOm_s(p3/4) | sh(z=1) | Causal Verdict
    0.3 |  1.0 | 8.63e+14 | 13.63(N) | 0.73(N) | 2186695.5 | 2186695.5 |     2.2e+06 |     2.2e+06 |    0.09 | No (Hillas, cool, f_Om>50)
    0.3 |  6.0 | 5.18e+15 |  2.27(N) | 0.40(N) |     281.2 |      46.9 |  5062/844   |     1.0e+04 |    0.09 | No (Hillas, cool, f_Om>50)
@@ -82,7 +82,7 @@ SECTION 2 (PILLAR 2): STRICTLY MAXWELL-CONSISTENT 3D LANDAU-LIFSHITZ DYNAMICS
   Maxwell check [Time-varying 2-Gauss, b_g=0.50  ]: max|div B|=1.11e-10, max|curl E + dB/dtau|=3.64e-11 (|dB/dtau|=6.97e-02)
   Verified: exact e+/e- charge-conjugation symmetry with exhaust potential Phi (<1e-14).
 
-Theorem 2.1 (REVISED) Verification: Two-Branch Guide-Field Ejection with Maxwell-Consistent Exhaust E_y = v_x b_g sech^2(y/delta)
+Theorem 2.1 Verification: Two-Branch Guide-Field Ejection with Maxwell-Consistent Exhaust E_y = v_x b_g sech^2(y/delta)
   [Exhaust speed v_x = 0.00]
     b_g=0.25 | branch=boundary    | lam0=75.96 deg | Pred=75.96 deg | Sim=75.82 deg (diff=-0.15 deg)
     b_g=0.50 | branch=boundary    | lam0=63.43 deg | Pred=63.43 deg | Sim=63.18 deg (diff=-0.25 deg)
@@ -113,70 +113,55 @@ Theorem 2.2 Verification: 3D Drift-Kink Punch-Through K_kink = r_L(gamma) A_kink
   A/d=1.50 | g_kink_pred=  0.22 | g99= 0.41 | K(g99)= 1.82 | Ec99= 25.1 MeV | f_>160=3.0953e-04
   A/d=2.00 | g_kink_pred=  0.17 | g99= 0.39 | K(g99)= 2.36 | Ec99= 23.5 MeV | f_>160=1.7610e-04
 
-Section 2.3: Relativistic Harris Magnetic-Tension RDKI Threshold b_{g,crit} & 4-Way Maxwell-Consistent Guide-Field Scan
-  Derived RDKI tension threshold b_{g,crit}:
-    ZH08 (beta_d=0.30, T>>mc^2): b_{g,crit} = 0.466 | Synge-Juttner T=mc^2 (h/T=4.370): 0.487 (ZH08 PIC/eigenvalue: 0.45-0.50)
-    C14  (beta_d=0.60, k_z*d=0.67, alpha0=0.219-0.260): b_{g,crit} = 0.397-0.476 (C14 2DYZ PIC: 0.40-0.60)
+Section 2.3: Exact Relativistic 2-Fluid RDKI Eigenvalues (ZH07 App. B), 1-Zone Tension vs PIC Cutoffs & Dense b_g Scan
+  Exact 2-fluid RDKI eigenvalue benchmark (b_g=0, ZH07 App. B Chebyshev solver):
+    ZH07/08 (beta_d=0.30, T=mc^2): tau_c*w_i = 0.1113 (k*d=0.50), 0.1465 (0.67), 0.1520 (0.70; ZH08 Fig.1: 0.153), 0.1946 (1.00; ZH07: 0.19)
+    ZH08-UR (beta_d=0.30, T>>mc^2, k*d=0.67): tau_c*w_i = 0.1468 => alpha0_2F = 0.2192 (vs ZH07 Eq.25 small-beta_d: 0.2241)
+    C14     (beta_d=0.60, T>>mc^2, k*d=0.67): tau_c*w_i = 0.1514 => alpha0_2F = 0.2259 (matches C14 2DYZ PIC 0.2216 to 1.9%; C14 3D0: 0.2418; vs broken ZH07 Eq.25: -0.1236!)
+  1-zone Harris midplane magnetic-tension threshold b_{g,crit} = sqrt(h_half)*gamma_d*alpha0/sqrt(1-alpha0^2) at k_z*d=0.67:
+    beta_d=0.30 (k*d=0.67): 0.333 (2F, T>>mc^2), 0.347 (2F, SJ T=mc^2), 0.341 (ZH07 Eq.25, T>>mc^2) [NOTE: long-wavelength k*d->0 limit was 0.466-0.487]
+    beta_d=0.60 (k*d=0.67): 0.410 (2F, T>>mc^2), 0.402-0.441 (from C14 2DYZ/3D0 PIC alpha0)
+  Published PIC stabilization inputs (explicitly distinguished from 1-zone tension estimates):
+    ZH08 PIC/eigenmode (beta_d=0.30, T=mc^2): b_{g,crit} = 0.45-0.50 | C14 3D tearing-over-kink crossover: b_g ~ 0.50-0.55 | C14 2DYZ linear cutoff: b_g ~ 0.65-0.75
 
-  --- M1: Maxwell Phi=ON,  RDKI closure (A0=1.5, C_B(bg)) ---
-    b_g=0.00 | A/d=1.50 | C_B=1.40 | eta=0.150 | g99= 0.47 | Ec99= 24.4 MeV | f_>160=1.765e-04 | E_160=  0.04
-    b_g=0.10 | A/d=1.46 | C_B=1.64 | eta=0.149 | g99= 0.47 | Ec99= 25.1 MeV | f_>160=1.887e-04 | E_160=  0.04
-    b_g=0.20 | A/d=1.35 | C_B=1.97 | eta=0.147 | g99= 0.47 | Ec99= 26.6 MeV | f_>160=2.451e-04 | E_160=  0.05
-    b_g=0.30 | A/d=1.15 | C_B=2.27 | eta=0.144 | g99= 0.49 | Ec99= 28.3 MeV | f_>160=3.938e-04 | E_160=  0.09
-    b_g=0.40 | A/d=0.80 | C_B=2.40 | eta=0.139 | g99= 0.53 | Ec99= 34.4 MeV | f_>160=8.030e-04 | E_160=  0.21
-    b_g=0.50 | A/d=0.00 | C_B=2.27 | eta=0.134 | g99= 2.44 | Ec99=252.4 MeV | f_>160=2.329e-01 | E_160= 83.26
-    b_g=0.65 | A/d=0.00 | C_B=1.80 | eta=0.126 | g99= 2.32 | Ec99=218.0 MeV | f_>160=1.876e-01 | E_160= 61.11
-    b_g=0.80 | A/d=0.00 | C_B=1.40 | eta=0.117 | g99= 1.99 | Ec99=203.3 MeV | f_>160=1.470e-01 | E_160= 39.80
-    b_g=1.00 | A/d=0.00 | C_B=1.22 | eta=0.106 | g99= 1.83 | Ec99=172.1 MeV | f_>160=9.582e-02 | E_160= 19.46
-    b_g=1.30 | A/d=0.00 | C_B=1.20 | eta=0.091 | g99= 1.63 | Ec99=131.5 MeV | f_>160=7.129e-02 | E_160=  9.18
-    b_g=1.60 | A/d=0.00 | C_B=1.20 | eta=0.079 | g99= 1.46 | Ec99=103.4 MeV | f_>160=4.091e-02 | E_160=  2.81
+  === Dense b_g Scan Across All 4 RDKI Cutoffs & Flat Baselines (k_z*delta = 0.67, A_sat0/delta = 1.5) ===
 
-  --- M2: Maxwell Phi=ON,  Flat baseline (A=0, C_B=2.0) ---
-    b_g=0.00 | A/d=0.00 | C_B=2.00 | eta=0.150 | g99= 3.11 | Ec99=270.2 MeV | f_>160=2.824e-01 | E_160=118.07
-    b_g=0.10 | A/d=0.00 | C_B=2.00 | eta=0.149 | g99= 3.04 | Ec99=261.4 MeV | f_>160=2.791e-01 | E_160=116.17
-    b_g=0.20 | A/d=0.00 | C_B=2.00 | eta=0.147 | g99= 2.95 | Ec99=276.5 MeV | f_>160=2.685e-01 | E_160=108.08
-    b_g=0.30 | A/d=0.00 | C_B=2.00 | eta=0.144 | g99= 2.79 | Ec99=258.3 MeV | f_>160=2.642e-01 | E_160=103.91
-    b_g=0.40 | A/d=0.00 | C_B=2.00 | eta=0.139 | g99= 2.68 | Ec99=245.9 MeV | f_>160=2.517e-01 | E_160= 96.30
-    b_g=0.50 | A/d=0.00 | C_B=2.00 | eta=0.134 | g99= 2.44 | Ec99=252.1 MeV | f_>160=2.311e-01 | E_160= 82.75
-    b_g=0.65 | A/d=0.00 | C_B=2.00 | eta=0.126 | g99= 2.32 | Ec99=218.2 MeV | f_>160=1.886e-01 | E_160= 61.45
-    b_g=0.80 | A/d=0.00 | C_B=2.00 | eta=0.117 | g99= 1.99 | Ec99=204.6 MeV | f_>160=1.427e-01 | E_160= 40.26
-    b_g=1.00 | A/d=0.00 | C_B=2.00 | eta=0.106 | g99= 1.83 | Ec99=175.6 MeV | f_>160=8.278e-02 | E_160= 18.35
-    b_g=1.30 | A/d=0.00 | C_B=2.00 | eta=0.091 | g99= 1.63 | Ec99=126.5 MeV | f_>160=5.828e-02 | E_160=  7.92
-    b_g=1.60 | A/d=0.00 | C_B=2.00 | eta=0.079 | g99= 1.46 | Ec99= 96.9 MeV | f_>160=2.934e-02 | E_160=  1.98
+  [Phi=ON] Flat baseline (A_kink=0, fixed C_B=2.0): peak b_g=0.00 | E_160=118.07 -> 1.98 (59.8x high-b_g drop)
+    C1: 1-zone tension (beta_d=0.30, k*d=0.67; exact 2F/ZH07) | b_c=0.341 | peak b_g=0.35 | E_160=100.59 | f_>160=2.588e-01 | Ec99=246.9 MeV | >=50% win=[0.35,0.70] | vs0= 2763x | vs1.6=35.8x
+    C2: 1-zone tension (beta_d=0.60, k*d=0.67; exact 2F C14) | b_c=0.410 | peak b_g=0.45 | E_160= 90.65 | f_>160=2.444e-01 | Ec99=249.9 MeV | >=50% win=[0.45,0.70] | vs0= 2490x | vs1.6=32.2x
+    C3: PIC input (ZH08 cutoff / C14 3D tearing crossover)   | b_c=0.500 | peak b_g=0.50 | E_160= 83.26 | f_>160=2.329e-01 | Ec99=252.4 MeV | >=50% win=[0.50,0.70] | vs0= 2287x | vs1.6=29.6x
+    C4: PIC input (C14 2DYZ complete linear RDKI cutoff)     | b_c=0.700 | peak b_g=0.70 | E_160= 53.55 | f_>160=1.723e-01 | Ec99=202.1 MeV | >=50% win=[0.70,0.80] | vs0= 1471x | vs1.6=19.0x
 
-  --- M3: Maxwell Phi=OFF, RDKI closure (A0=1.5, C_B(bg)) ---
-    b_g=0.00 | A/d=1.50 | C_B=1.40 | eta=0.150 | g99= 0.47 | Ec99= 24.4 MeV | f_>160=1.765e-04 | E_160=  0.04
-    b_g=0.10 | A/d=1.46 | C_B=1.64 | eta=0.149 | g99= 0.48 | Ec99= 24.9 MeV | f_>160=1.941e-04 | E_160=  0.04
-    b_g=0.20 | A/d=1.35 | C_B=1.97 | eta=0.147 | g99= 0.50 | Ec99= 27.4 MeV | f_>160=2.460e-04 | E_160=  0.05
-    b_g=0.30 | A/d=1.15 | C_B=2.27 | eta=0.144 | g99= 0.51 | Ec99= 27.3 MeV | f_>160=3.180e-04 | E_160=  0.08
-    b_g=0.40 | A/d=0.80 | C_B=2.40 | eta=0.139 | g99= 0.56 | Ec99= 32.9 MeV | f_>160=6.514e-04 | E_160=  0.19
-    b_g=0.50 | A/d=0.00 | C_B=2.27 | eta=0.134 | g99= 2.73 | Ec99=268.3 MeV | f_>160=2.624e-01 | E_160= 94.21
-    b_g=0.65 | A/d=0.00 | C_B=1.80 | eta=0.126 | g99= 2.58 | Ec99=245.3 MeV | f_>160=2.372e-01 | E_160= 78.17
-    b_g=0.80 | A/d=0.00 | C_B=1.40 | eta=0.117 | g99= 2.49 | Ec99=229.7 MeV | f_>160=2.190e-01 | E_160= 64.54
-    b_g=1.00 | A/d=0.00 | C_B=1.22 | eta=0.106 | g99= 2.34 | Ec99=209.3 MeV | f_>160=1.963e-01 | E_160= 49.74
-    b_g=1.30 | A/d=0.00 | C_B=1.20 | eta=0.091 | g99= 2.12 | Ec99=181.5 MeV | f_>160=1.649e-01 | E_160= 30.67
-    b_g=1.60 | A/d=0.00 | C_B=1.20 | eta=0.079 | g99= 1.85 | Ec99=139.0 MeV | f_>160=1.150e-01 | E_160= 11.88
+  [Phi=OFF] Flat baseline (A_kink=0, fixed C_B=2.0): peak b_g=0.10 | E_160=118.35 -> 8.25 (14.3x high-b_g drop)
+    C1: 1-zone tension (beta_d=0.30, k*d=0.67; exact 2F/ZH07) | b_c=0.341 | peak b_g=0.35 | E_160=103.03 | f_>160=2.704e-01 | Ec99=276.3 MeV | >=50% win=[0.35,0.80] | vs0= 2830x | vs1.6= 8.7x
+    C2: 1-zone tension (beta_d=0.60, k*d=0.67; exact 2F C14) | b_c=0.410 | peak b_g=0.45 | E_160= 99.59 | f_>160=2.689e-01 | Ec99=271.4 MeV | >=50% win=[0.45,0.80] | vs0= 2736x | vs1.6= 8.4x
+    C3: PIC input (ZH08 cutoff / C14 3D tearing crossover)   | b_c=0.500 | peak b_g=0.50 | E_160= 94.21 | f_>160=2.624e-01 | Ec99=268.3 MeV | >=50% win=[0.50,1.00] | vs0= 2588x | vs1.6= 7.9x
+    C4: PIC input (C14 2DYZ complete linear RDKI cutoff)     | b_c=0.700 | peak b_g=0.70 | E_160= 73.20 | f_>160=2.311e-01 | Ec99=240.5 MeV | >=50% win=[0.70,1.00] | vs0= 2011x | vs1.6= 6.2x
+  Verified: fixed C_B=2.0 (no compression bump) gives identical peaks (b_g=0.35 for C1, b_g=0.45 for C2).
 
-  --- M4: Maxwell Phi=OFF, Flat baseline (A=0, C_B=2.0) ---
-    b_g=0.00 | A/d=0.00 | C_B=2.00 | eta=0.150 | g99= 3.11 | Ec99=270.2 MeV | f_>160=2.824e-01 | E_160=118.07
-    b_g=0.10 | A/d=0.00 | C_B=2.00 | eta=0.149 | g99= 3.03 | Ec99=269.5 MeV | f_>160=2.832e-01 | E_160=118.35
-    b_g=0.20 | A/d=0.00 | C_B=2.00 | eta=0.147 | g99= 2.89 | Ec99=279.9 MeV | f_>160=2.795e-01 | E_160=114.21
-    b_g=0.30 | A/d=0.00 | C_B=2.00 | eta=0.144 | g99= 2.74 | Ec99=265.9 MeV | f_>160=2.699e-01 | E_160=104.84
-    b_g=0.40 | A/d=0.00 | C_B=2.00 | eta=0.139 | g99= 2.80 | Ec99=272.3 MeV | f_>160=2.696e-01 | E_160=102.33
-    b_g=0.50 | A/d=0.00 | C_B=2.00 | eta=0.134 | g99= 2.73 | Ec99=267.6 MeV | f_>160=2.611e-01 | E_160= 93.67
-    b_g=0.65 | A/d=0.00 | C_B=2.00 | eta=0.126 | g99= 2.58 | Ec99=245.6 MeV | f_>160=2.373e-01 | E_160= 78.43
-    b_g=0.80 | A/d=0.00 | C_B=2.00 | eta=0.117 | g99= 2.49 | Ec99=231.6 MeV | f_>160=2.153e-01 | E_160= 64.99
-    b_g=1.00 | A/d=0.00 | C_B=2.00 | eta=0.106 | g99= 2.34 | Ec99=211.0 MeV | f_>160=1.848e-01 | E_160= 48.91
-    b_g=1.30 | A/d=0.00 | C_B=2.00 | eta=0.091 | g99= 2.12 | Ec99=180.8 MeV | f_>160=1.469e-01 | E_160= 27.62
-    b_g=1.60 | A/d=0.00 | C_B=2.00 | eta=0.079 | g99= 1.85 | Ec99=133.2 MeV | f_>160=9.359e-02 | E_160=  8.25
+  Detailed Dense Scan Table (Maxwell Phi=ON, k_z*delta=0.67, A_sat0/delta=1.5):
+   b_g |  C_B |   eta | Flat(C=2) |  C1(0.34) |  C2(0.41) |  C3(0.50) |  C4(0.70) | Ec99(C1)
+  0.00 | 1.40 | 0.150 |    118.07 |      0.04 |      0.04 |      0.04 |      0.04 |   24.4MeV
+  0.10 | 1.64 | 0.149 |    116.17 |      0.04 |      0.04 |      0.04 |      0.04 |   25.6MeV
+  0.20 | 1.97 | 0.147 |    108.08 |      0.07 |      0.06 |      0.05 |      0.05 |   27.8MeV
+  0.30 | 2.27 | 0.144 |    103.91 |      0.22 |      0.12 |      0.09 |      0.07 |   34.3MeV
+  0.35 | 2.37 | 0.142 |     99.90 |    100.59 |      0.22 |      0.14 |      0.09 |  246.9MeV
+  0.40 | 2.40 | 0.139 |     96.30 |     97.15 |      6.14 |      0.18 |      0.11 |  246.3MeV
+  0.45 | 2.37 | 0.137 |     89.94 |     90.65 |     90.65 |      0.34 |      0.13 |  249.9MeV
+  0.50 | 2.27 | 0.134 |     82.75 |     83.26 |     83.26 |     83.26 |      0.16 |  252.4MeV
+  0.60 | 1.97 | 0.129 |     68.23 |     68.17 |     68.17 |     68.17 |      0.23 |  228.3MeV
+  0.65 | 1.80 | 0.126 |     61.45 |     61.11 |     61.11 |     61.11 |      0.43 |  218.0MeV
+  0.70 | 1.64 | 0.123 |     54.11 |     53.55 |     53.55 |     53.55 |     53.55 |  202.1MeV
+  0.80 | 1.40 | 0.117 |     40.26 |     39.80 |     39.80 |     39.80 |     39.80 |  203.3MeV
+  1.00 | 1.22 | 0.106 |     18.35 |     19.46 |     19.46 |     19.46 |     19.46 |  172.1MeV
+  1.30 | 1.20 | 0.091 |      7.92 |      9.18 |      9.18 |      9.18 |      9.18 |  131.5MeV
+  1.60 | 1.20 | 0.079 |      1.98 |      2.81 |      2.81 |      2.81 |      2.81 |  103.4MeV
 
-  4-Way Summary: RDKI-coupled peak at b_g=0.50 (M1: 2287x vs b_g=0, 29.6x vs b_g=1.6; M3 Phi=OFF: 2588x vs b_g=0, 7.9x vs b_g=1.6);
-                 Flat A_kink=0 baselines peak at b_g=0.00 (M2: 59.8x high-bg drop) & b_g=0.10 (M4: 14.3x high-bg drop).
-  RDKI closure sensitivity at b_g=0 (vs b_g=0.50 E_160=83.26):
-    A_sat0/delta=0.0: b_g=0 E_160=118.07, f_>160=2.824e-01, ratio E_160(0.5)/E_160(0)=0.71x
-    A_sat0/delta=0.5: b_g=0 E_160=  6.34, f_>160=1.799e-02, ratio E_160(0.5)/E_160(0)=13.14x
-    A_sat0/delta=1.0: b_g=0 E_160=  0.07, f_>160=2.727e-04, ratio E_160(0.5)/E_160(0)=1267.77x
-    A_sat0/delta=1.5: b_g=0 E_160=  0.04, f_>160=1.765e-04, ratio E_160(0.5)/E_160(0)=2287.41x
+  RDKI closure sensitivity at b_g=0 (vs C1 peak E_160(0.35)=100.59, C3 peak E_160(0.50)=83.26):
+    A_sat0/delta=0.0: b_g=0 E_160=118.07, f_>160=2.824e-01 | E(0.35)/E(0)=   0.85x | E(0.50)/E(0)=   0.71x
+    A_sat0/delta=0.5: b_g=0 E_160=  6.34, f_>160=1.799e-02 | E(0.35)/E(0)=  15.88x | E(0.50)/E(0)=  13.14x
+    A_sat0/delta=1.0: b_g=0 E_160=  0.07, f_>160=2.727e-04 | E(0.35)/E(0)=1531.61x | E(0.50)/E(0)=1267.77x
+    A_sat0/delta=1.5: b_g=0 E_160=  0.04, f_>160=1.765e-04 | E(0.35)/E(0)=2763.44x | E(0.50)/E(0)=2287.41x
 
 ================================================================================
 SECTION 3 (PILLAR 3): MAXWELL-CONSISTENT RETARDED LIGHT CURVES & OVERLAP-DILUTION
@@ -184,7 +169,7 @@ SECTION 3 (PILLAR 3): MAXWELL-CONSISTENT RETARDED LIGHT CURVES & OVERLAP-DILUTIO
 Physical scale calibration (comoving B0' = 3.0 mG): R_rad = 9.881e+14 cm, T_rad = R_rad/c = 9.16 hr
   (Note: with bulk Doppler factor delta_D, observer timescales compress by 1/delta_D, e.g. T_rad/delta_D = 1.83 hr at delta_D=5.)
 
---- D1: Steady drive (b_g=0.5, Phi=ON, no sway) [DYNAMICAL] ---
+--- D1:  Steady drive (b_g=0.50, Phi=ON, no sway) [C14 BENCH] ---
   Global f_>160 = 7.7885e-02 | FWHM_4pi = 67.9 hr, t_d,4pi = 6.7 hr | Polar off-beam/L4pi = 0.272
   Retarded  top15: R_pk=55.2x, R_p99=42.9x, R_p95=15.1x | med FWHM=51.5 hr, med t_d=1.3 hr
   Unretarded top15: R_pk=38.6x, R_p99=27.4x | med FWHM=37.4 hr | Ret/Unret p99 boost = 1.57x
@@ -203,7 +188,15 @@ Physical scale calibration (comoving B0' = 3.0 mG): R_rad = 9.881e+14 cm, T_rad 
       210.6 |   0.618 |      0.00 |     11.00 |       0.00 |    0.086
       259.8 |   0.175 |      0.00 |      1.22 |       0.00 |    0.032
 
---- D2: Steady drive (b_g=0.5, Phi=OFF, no sway) [PHI SENS] ---
+--- D1b: Steady drive (b_g=0.35, Phi=ON, no sway) [C1 PEAK] ---
+  Global f_>160 = 9.8965e-02 | FWHM_4pi = 91.2 hr, t_d,4pi = 8.0 hr | Polar off-beam/L4pi = 0.136
+  Retarded  top15: R_pk=58.2x, R_p99=41.3x, R_p95=15.1x | med FWHM=42.1 hr, med t_d=1.6 hr
+  Unretarded top15: R_pk=42.2x, R_p99=30.0x | med FWHM=51.5 hr | Ret/Unret p99 boost = 1.38x
+  Sky visibility  : P(>3 L4pi)=16.2%, P(>10 L4pi)=9.0%, P(>20 L4pi)=3.8%
+  Flux-Ec slope   : alpha_obs(top15 med) = 1.56 (IQR 1.44-2.08) vs alpha_4pi = 2.43
+  Mehlhaff+2020(E): 1MeV:Om50=30.2%,bf=0%,R=2.3x | 10MeV:Om50=25.0%,bf=9%,R=3.4x | 100MeV:Om50=9.0%,bf=62%,R=9.3x | 160MeV:Om50=6.8%,bf=70%,R=13.1x | 300MeV:Om50=4.0%,bf=80%,R=21.5x | 500MeV:Om50=2.2%,bf=86%,R=32.6x
+
+--- D2:  Steady drive (b_g=0.50, Phi=OFF, no sway) [PHI SENS] ---
   Global f_>160 = 9.7602e-02 | FWHM_4pi = 84.2 hr, t_d,4pi = 7.2 hr | Polar off-beam/L4pi = 0.236
   Retarded  top15: R_pk=65.7x, R_p99=34.5x, R_p95=10.8x | med FWHM=53.8 hr, med t_d=1.7 hr
   Unretarded top15: R_pk=52.3x, R_p99=27.0x | med FWHM=51.5 hr | Ret/Unret p99 boost = 1.28x
@@ -211,7 +204,7 @@ Physical scale calibration (comoving B0' = 3.0 mG): R_rad = 9.881e+14 cm, T_rad 
   Flux-Ec slope   : alpha_obs(top15 med) = 1.62 (IQR 1.44-1.90) vs alpha_4pi = 2.63
   Mehlhaff+2020(E): 1MeV:Om50=23.2%,bf=1%,R=3.2x | 10MeV:Om50=20.5%,bf=9%,R=3.7x | 100MeV:Om50=9.0%,bf=61%,R=10.7x | 160MeV:Om50=6.2%,bf=67%,R=15.0x | 300MeV:Om50=3.5%,bf=78%,R=23.8x | 500MeV:Om50=2.0%,bf=88%,R=34.6x
 
---- D3: Steady RDKI (b_g=0.0, A/d=1.5, Phi=ON) [RDKI QUENCH] ---
+--- D3:  Steady RDKI (b_g=0.00, A/d=1.5, Phi=ON) [RDKI QUENCH] ---
   Global f_>160 = 1.4637e-04 | FWHM_4pi = 98.3 hr, t_d,4pi = 5.4 hr | Polar off-beam/L4pi = 1.467
   Retarded  top15: R_pk=16.9x, R_p99=14.4x, R_p95=8.7x | med FWHM=7.0 hr, med t_d=2.1 hr
   Unretarded top15: R_pk=11.9x, R_p99=10.5x | med FWHM=21.1 hr | Ret/Unret p99 boost = 1.37x
@@ -219,7 +212,7 @@ Physical scale calibration (comoving B0' = 3.0 mG): R_rad = 9.881e+14 cm, T_rad 
   Flux-Ec slope   : alpha_obs(top15 med) = nan (IQR nan-nan) vs alpha_4pi = nan
   Mehlhaff+2020(E): 1MeV:Om50=42.0%,bf=0%,R=1.5x | 10MeV:Om50=40.5%,bf=0%,R=1.6x | 100MeV:Om50=30.8%,bf=0%,R=2.2x | 160MeV:Om50=25.0%,bf=2%,R=3.3x | 300MeV:Om50=14.2%,bf=30%,R=8.0x | 500MeV:Om50=3.0%,bf=66%,R=22.3x
 
---- A1: Assumed 2-Gauss drive (b_g=0.5, Phi=ON, no sway) ---
+--- A1:  Assumed 2-Gauss drive (b_g=0.50, Phi=ON, no sway) ---
   Global f_>160 = 2.1836e-02 | FWHM_4pi = 70.2 hr, t_d,4pi = 5.0 hr | Polar off-beam/L4pi = 0.514
   Retarded  top15: R_pk=86.5x, R_p99=45.9x, R_p95=14.9x | med FWHM=37.4 hr, med t_d=1.7 hr
   Unretarded top15: R_pk=56.0x, R_p99=26.6x | med FWHM=37.4 hr | Ret/Unret p99 boost = 1.73x
@@ -227,7 +220,7 @@ Physical scale calibration (comoving B0' = 3.0 mG): R_rad = 9.881e+14 cm, T_rad 
   Flux-Ec slope   : alpha_obs(top15 med) = 2.03 (IQR 1.72-2.26) vs alpha_4pi = 4.10
   Mehlhaff+2020(E): 1MeV:Om50=15.5%,bf=35%,R=4.7x | 10MeV:Om50=15.0%,bf=33%,R=5.0x | 100MeV:Om50=11.5%,bf=42%,R=8.9x | 160MeV:Om50=7.8%,bf=54%,R=13.7x | 300MeV:Om50=3.8%,bf=75%,R=24.5x | 500MeV:Om50=2.5%,bf=87%,R=36.1x
 
---- A2: Assumed 2-Gauss + 18deg sway (b_g=0.5, Phi=ON) ---
+--- A2:  Assumed 2-Gauss + 18deg sway (b_g=0.50, Phi=ON) ---
   Global f_>160 = 2.1836e-02 | FWHM_4pi = 70.2 hr, t_d,4pi = 5.0 hr | Polar off-beam/L4pi = 0.561
   Retarded  top15: R_pk=89.5x, R_p99=61.1x, R_p95=21.0x | med FWHM=9.4 hr, med t_d=1.6 hr
   Unretarded top15: R_pk=56.0x, R_p99=30.6x | med FWHM=23.4 hr | Ret/Unret p99 boost = 2.00x
@@ -247,4 +240,4 @@ Fragmented uniform (N_seg=100)     |  100.0 |  6.67 |   0.374 |   0.372 |   7.8x
 3D UV Plasmoids (b=2, L/d=1e6)     |   3.00 |  0.20 |   2.236 |   2.230 |  35.7x |   3.02%  [cond RMS: 1.804 vs 1.802]
 2D Burn-Cut (b=1, w_max/w_b=10)    |   5.89 |  0.39 |   1.596 |   1.604 |  26.9x |   3.57%  [cond RMS: 1.562 vs 1.564]
 
-ALL ASSERTIONS PASSED SUCCESSFULLY! Total verification runtime: 73.25 s
+ALL ASSERTIONS PASSED SUCCESSFULLY! Total verification runtime: 119.76 s

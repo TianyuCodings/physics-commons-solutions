@@ -1,154 +1,240 @@
-==============================================================================
-VERIFICATION SUITE FOR PC-006690 (PROTON D-TERM LATTICE QCD ANALYSIS)
-==============================================================================
+==================================================================================
+VERIFICATION SUITE FOR PC-006690 (REVISED PROTON D-TERM LATTICE QCD ANALYSIS)
+==================================================================================
 
-[1] INFINITE-VOLUME BChPT CROSS-CHECKS (2006.05890, 2104.13954, 2312.09675)
-  O(p^3) D^(3)(0) ratio (dim-reg / 2006.05890 Eq.16): 1.000000000000
-  O(p^3) s_D^(3)  ratio (dim-reg / 2006.05890 Eq.18): 0.999999999968
-  O(p^3) m_N^(3)  ratio (dim-reg / HBChPT)          : 1.000000000000
-  O(p^3) dT00/dq2 ratio (dim-reg / 2006.05890 Eq.18): 1.000000000000
-  O(p^4) Im D_c ratios (2104.13954 Eq.13, t=0.25)   : c1=1.000000000000, c2=1.000000000000, c3=1.000000000000
-  O(eps^3) s_D^Delta ratio (k4-int / 2312.09675 E16): 1.000000000000
-  O(eps^3) dD^Del/dM^2 rat (k4-int / 2312.09675 E14): 0.9999999999
-  Relativistic dmN(mN=1e6) / HB dmN                 : 1.0000001354
+[1] INFINITE-VOLUME BChPT & 2310.08484 EQ.(27)-(28) KINEMATICS CHECK
+  O(p^3) D^(3)(0), s_D^(3), m_N^(3), dT00/dq2 ratios : 1.000000000000, 0.999999999968, 1.000000000000, 1.000000000000
+  O(p^4) Im D_c ratios (2104.13954 Eq.13, t=0.25)    : c1=1.000000000000, c2=1.000000000000, c3=1.000000000000
+  O(eps^3) Delta s_D & dD/dM^2 ratios (2312.09675)   : 1.000000000000, 0.9999999999
+  Relativistic dmN(mN=1e6) / HB dmN                  : 1.0000001354
+  2310.08484 testbumps K=(K^A,K^B,K^D) matches       : 10/10 (tau1=[1, 2, 2, 2, 2], tau3=[9, 2, 2, 2, 1])
 
-[2] FINITE-VOLUME VIRIAL THEOREM, WARD IDENTITY & 3D MOMENTUM-SUM AUDIT
-  O(p^3) HB   : T00(0)=1.457378 vs dmN=1.457378 MeV (diff=9.52e-17)
-  O(p^3) HB   : T11(0)=2.577860 vs P_FV=2.577860 MeV (diff=1.57e-16)
-  O(p^4) c123 : T11(0)=2.512009 vs P_FV=2.512009 MeV (rel=7.89e-10)
-  O(eps^3) Del: T11(0)=1.635513 vs P_FV=1.635513 MeV (rel=7.33e-10)
-  Ward |q.T(100)|: O(p^3)=8.97e-19, O(p^4)=1.67e-19, Delta=1.00e-19
-  3D-sum vs Poisson m=(0,0,0): P_FV_PV=+2.312706 vs +2.312800 MeV (rel=4.04e-05)
-  3D-sum vs Poisson m=(1, 0, 0): dD_PV=-0.098357 vs -0.098363 (rel=6.60e-05)
-  3D-sum vs Poisson m=(1, 1, 0): dD_PV=-0.045837 vs -0.045841 (rel=7.02e-05)
-  3D-sum vs Poisson m=(1,1,0) irrep split (t11-t3)_PV: -0.052525 vs -0.052525 (rel=3.27e-06)
-  3D-sum vs Poisson m=(1, 1, 1): dD_PV=-0.031780 vs -0.031782 (rel=6.70e-05)
+[2] EXACT FINITE-VOLUME IDENTITIES (4D BOOSTED WTI, VIRIAL THEOREM, O_h & 3D SUM)
+  HB/Delta Virial rel err: O(p^3)=6.07e-14, O(p^4)=7.89e-10, Delta=7.33e-10
+  HB/Delta Ward |q.T|    : O(p^3)=8.97e-19, O(p^4)=1.67e-19, Delta=1.00e-19
+  4D O(p^3) Rest-frame   : dmN=+1.6960, T00/2m=+1.6960, Tii/2m=+2.9643 MeV
+  4D O(p^3) Boosted(10-1): dE =+1.3180 (-22.3%), T00/2E=+1.3180, max|T0i|=1.5e-11
+    Anisotropic stresses : T11/2E=+1.9470 (vir +1.9470, -34.3%), T22/2E=+2.5499 (vir +2.5499, -14.0%), T13/2E=+0.2422 MeV
+  4D Boosted WTI residual: O(p^3)=1.69e-10, c1=1.02e-16, c2=1.50e-18, c3=3.14e-18
+  O_h 48-element orbit rotation err / mass-shift cancel: 1.63e-11 / 7.58e-11
+  PV 3D-sum vs Poisson m=(0, 0, 0)                  : rel_err=4.04e-05
+  PV 3D-sum vs Poisson m=(1, 0, 0)                  : rel_err=6.60e-05
+  PV 3D-sum vs Poisson m=(1, 1, 0)                  : rel_err=7.02e-05
 
-[3] ENSEMBLE A SHELLS (Delta-less vs Delta-full) & O_h IRREP SPLITTING
-      shell     Q^2 | DL(Yao)tr DL(Sie)tr DF(Sie)tr Vir(HB+c) |   DL t11    DL t3 DF t11-t3 |     dG_E   dA^(3)
-  (1, 0, 0)  0.0806 |   -0.2482   -0.2212   -0.2235   -0.2373 |  -0.2482     +nan      +nan | +0.00081 +0.00330
-  (1, 1, 0)  0.1611 |   -0.1130   -0.0996   -0.1018   -0.1186 |  -0.2246  -0.0758   -0.1324 | +0.00048 +0.00274
-  (1, 1, 1)  0.2417 |   -0.0770   -0.0674   -0.0694   -0.0791 |     +nan  -0.0770      +nan | +0.00009 +0.00239
-  (2, 0, 0)  0.3223 |   -0.0505   -0.0440   -0.0452   -0.0593 |  -0.0505     +nan      +nan | +0.00123 +0.00316
-  (2, 1, 0)  0.4028 |   -0.0432   -0.0376   -0.0388   -0.0475 |  -0.0685  -0.0348   -0.0298 | +0.00067 +0.00276
-  (2, 1, 1)  0.4834 |   -0.0379   -0.0329   -0.0340   -0.0395 |  -0.0392  -0.0365   -0.0024 | +0.00034 +0.00254
-  (2, 2, 0)  0.6446 |   -0.0275   -0.0238   -0.0246   -0.0297 |  -0.0407  -0.0231   -0.0155 | +0.00053 +0.00264
+[3] ACTUAL-OPERATOR, BOOSTED & REST-SINK JOINT-(A,J,D) FINITE-VOLUME SHIFTS
+  Breit (1, 0, 0): HB tr DL(Yao)=-0.2482, DL(Sie)=-0.2212, DF(Sie)=-0.2235 | 4D Eq.(27)-(28) t1=-0.2487, t3=+nan, cmb=-0.2487
+  Breit (1, 1, 0): HB tr DL(Yao)=-0.1130, DL(Sie)=-0.0996, DF(Sie)=-0.1018 | 4D Eq.(27)-(28) t1=-0.2357, t3=-0.0710, cmb=-0.1122
+  Evaluated 301 unique O_h boosted orbits (Conn ALL 33 bins + Gluon Bins 0-10, |p|^2,|p'|^2<=10) in 48.1 s
 
-[4] ENSEMBLE FORECASTS (Hackett 2310.08484 & ETMC 2607.20337) & isoQCD VOLUME SCAN
-  Ensemble                  Mpi  L(fm)  MpiL   Qmin2 | dmN(MeV) PFV_rlc  PFV_DF |  Vir_rlc   Vir_DF
-  Hackett A (2310.08484)  169.0  4.368  3.74  0.0806 |     2.94    5.48    4.65 |  -0.2553  -0.2169
-  ETMC B64  (2607.20337)  140.2  5.087  3.61  0.0594 |     1.85    3.37    2.95 |  -0.2140  -0.1874
-  ETMC C80  (2607.20337)  136.7  5.455  3.78  0.0517 |     1.33    2.47    2.17 |  -0.1801  -0.1582
-  ETMC D96  (2607.20337)  140.8  5.458  3.89  0.0516 |     1.24    2.35    2.06 |  -0.1723  -0.1508
-  ETMC E112 (2607.20337)  136.5  5.479  3.79  0.0512 |     1.30    2.42    2.13 |  -0.1783  -0.1567
+  Actual 2310.08484 Connected Boosted Kinematics (p' in {(1,0,-1),(-2,-1,0),(-1,-1,-1)}, |p|^2<=10, s=s'=1/2):
+  Bin  Q2_pub   Q2_mn  Npr |   Yao t1   Yao t3  Yao cmb  Yao cbU |  Sie cmb  Op3 cmb |      Vir cmb/Vir
+    0  0.0724  0.0732   18 |  -0.2415  -0.0350  -0.2089  -0.2220 |  -0.1879  -0.0950 |  -0.2743   0.762
+    1  0.1346  0.1314   12 |  -0.2297  -0.0731  -0.1105  -0.1165 |  -0.0985  -0.0548 |  -0.1476   0.749
+    2  0.1592  0.1589   23 |  -0.2078  -0.0691  -0.0945  -0.1098 |  -0.0836  -0.0379 |  -0.1248   0.757
+    3  0.2295  0.2292   21 |  -0.0248  -0.0642  -0.0588  -0.0485 |  -0.0515  -0.0218 |  -0.0866   0.680
+    4  0.3220  0.3273   23 |  -0.0489  -0.0259  -0.0391  -0.0422 |  -0.0341  -0.0147 |  -0.0617   0.634
+    5  0.3698  0.3703    3 |  -0.0480  -0.0254  -0.0339  -0.0315 |  -0.0296  -0.0112 |  -0.0537   0.630
+    6  0.3905  0.3901   17 |  -0.0467  -0.0289  -0.0364  -0.0398 |  -0.0319  -0.0122 |  -0.0509   0.716
+    7  0.4011  0.4015   21 |  -0.0461  -0.0314  -0.0370  -0.0378 |  -0.0321  -0.0126 |  -0.0495   0.746
+    8  0.4357  0.4369   10 |  -0.0372  -0.0346  -0.0349  -0.0355 |  -0.0305  -0.0129 |  -0.0456   0.766
+    9  0.4627  0.4611    8 |  -0.0365  -0.0351  -0.0350  -0.0349 |  -0.0307  -0.0129 |  -0.0429   0.815
+   10  0.4800  0.4797   21 |  -0.0359  -0.0350  -0.0339  -0.0345 |  -0.0296  -0.0113 |  -0.0414   0.818
+   15  0.7180  0.7173   31 |  -0.0217  -0.0212  -0.0211  -0.0202 |  -0.0183  -0.0065 |  -0.0277   0.762
+   20  1.0365  1.0365   19 |  -0.0197  -0.0129  -0.0148  -0.0155 |  -0.0128  -0.0041 |  -0.0192   0.774
+   25  1.3602  1.3605   18 |  -0.0106  -0.0112  -0.0109  -0.0107 |  -0.0093  -0.0023 |  -0.0146   0.744
+   32  1.9973  1.9915    3 |  -0.0078  -0.0058  -0.0068  -0.0067 |  -0.0058  -0.0006 |  -0.0099   0.686
 
-  Physical isoQCD (m_pi = 135.0 MeV) Volume Scan:
+  Actual 2310.08484 Gluon/Disconnected Kinematics (all |p|^2,|p'|^2 <= 10, all 4 spin channels, Bins 0-10):
+  G 0  0.0724  0.0728  660 |  -0.2310  -0.0167  -0.1893  -0.2198 |  -0.1706  -0.0807 |  -0.2743   0.690
+  G 1  0.1346  0.1350  504 |  -0.2226  -0.0670  -0.0990  -0.1361 |  -0.0882  -0.0449 |  -0.1476   0.671
+  G 2  0.1592  0.1592  744 |  -0.1891  -0.0688  -0.0900  -0.1131 |  -0.0799  -0.0323 |  -0.1248   0.721
+  G 3  0.2295  0.2296  748 |  -0.0208  -0.0629  -0.0565  -0.0392 |  -0.0497  -0.0194 |  -0.0866   0.653
+  G 4  0.3220  0.3201  762 |  -0.0463  -0.0232  -0.0371  -0.0409 |  -0.0324  -0.0136 |  -0.0617   0.601
+  G 5  0.3698  0.3696  336 |  -0.0493  -0.0299  -0.0381  -0.0409 |  -0.0336  -0.0152 |  -0.0537   0.710
+  G 6  0.3905  0.3907  480 |  -0.0458  -0.0294  -0.0362  -0.0408 |  -0.0317  -0.0120 |  -0.0509   0.711
+  G 7  0.4011  0.4011  816 |  -0.0432  -0.0322  -0.0354  -0.0387 |  -0.0311  -0.0120 |  -0.0495   0.715
+  G 8  0.4357  0.4348  240 |  -0.0387  -0.0360  -0.0367  -0.0375 |  -0.0321  -0.0147 |  -0.0456   0.805
+  G 9  0.4627  0.4630  480 |  -0.0356  -0.0343  -0.0337  -0.0342 |  -0.0296  -0.0114 |  -0.0429   0.785
+  G10  0.4800  0.4802  720 |  -0.0356  -0.0342  -0.0329  -0.0336 |  -0.0288  -0.0098 |  -0.0414   0.794
+
+  Actual Rest-Sink (p'=0) Actual-Operator Joint-(A,J,D) Forecasts for ETMC (2607.20337):
+  Ensemble    MpiL Q2(100) |  Yao cmb  Sie cmb  dA(Yao)  dJ(Yao) | Q2(110)   Yao t1   Yao t3  Yao cmb |  Vir_rlc
+  ETMC B64    3.61  0.0584 |  -0.2239  -0.2023 +0.00384 +0.00097 |  0.1151  -0.2101  -0.0661  -0.1050 |  -0.2140
+  ETMC C80    3.78  0.0509 |  -0.1860  -0.1688 +0.00281 +0.00079 |  0.1005  -0.1739  -0.0535  -0.0861 |  -0.1801
+  ETMC D96    3.89  0.0509 |  -0.1771  -0.1608 +0.00264 +0.00071 |  0.1004  -0.1656  -0.0500  -0.0813 |  -0.1723
+  ETMC E112   3.79  0.0505 |  -0.1840  -0.1670 +0.00275 +0.00078 |  0.0996  -0.1721  -0.0528  -0.0851 |  -0.1783
+
+  Physical isoQCD (m_pi = 135.0 MeV) Volume Scan (Rest-Sink/Breit Virial Benchmark):
    Mpi*L  L(fm)   Qmin2    e^-ML | PFV(rl+c) Vir(rl+c)  Vir(DF)  |dD/D|%
-    3.50   5.12  0.0587  0.03020 |     3.462   -0.2214  -0.1949    8.45%
-    3.80   5.55  0.0498  0.02237 |     2.301   -0.1734  -0.1526    6.38%
-    4.00   5.85  0.0450  0.01832 |     1.768   -0.1477  -0.1298    5.32%
-    4.50   6.58  0.0355  0.01111 |     0.938   -0.0991  -0.0869    3.43%
-    5.00   7.31  0.0288  0.00674 |     0.511   -0.0667  -0.0583    2.24%
-    5.50   8.04  0.0238  0.00409 |     0.285   -0.0450  -0.0391    1.48%
-    6.00   8.77  0.0200  0.00248 |     0.161   -0.0303  -0.0262    0.98%
-    6.50   9.50  0.0170  0.00150 |     0.092   -0.0203  -0.0176    0.65%
-    7.00  10.23  0.0147  0.00091 |     0.053   -0.0136  -0.0117    0.43%
+    3.50   5.12  0.0587  0.03020 |     3.462   -0.2214  -0.1949    8.15%
+    3.80   5.55  0.0498  0.02237 |     2.301   -0.1734  -0.1526    6.17%
+    4.00   5.85  0.0450  0.01832 |     1.768   -0.1477  -0.1298    5.15%
+    4.50   6.58  0.0355  0.01111 |     0.938   -0.0991  -0.0869    3.33%
+    5.00   7.31  0.0288  0.00674 |     0.511   -0.0667  -0.0583    2.18%
+    5.50   8.04  0.0238  0.00409 |     0.285   -0.0450  -0.0391    1.44%
+    6.00   8.77  0.0200  0.00248 |     0.161   -0.0303  -0.0262    0.95%
+    6.50   9.50  0.0170  0.00150 |     0.092   -0.0203  -0.0176    0.63%
+    7.00  10.23  0.0147  0.00091 |     0.053   -0.0136  -0.0117    0.42%
 
-[5] SYNTHETIC t -> 0 EXTRAPOLATION-BIAS BENCHMARK (33-point 2310.08484 grid)
-  Noiseless Bias (Fitted D(0) - True D(0)):
-  Ground Truth             |  Dipole Tripole z2(4.0) z2(2.0) Ch65(4) Ch65(2) Ch55(2)
-  Dispersive-Soft (-3.40)  |  -0.024  +0.773  +0.338  +0.232  +0.199  +0.143  +0.083
-  Dispersive-Deep (-4.10)  |  -0.097  +0.931  +0.501  +0.372  +0.362  +0.283  +0.223
-  Dispersive-Mod  (-2.80)  |  +0.051  +0.635  +0.174  +0.089  +0.035  -0.000  -0.060
-  Pure Dipole     (-3.50)  |  -0.000  +0.833  +0.325  +0.210  +0.186  +0.121  +0.061
+[4] UNBIASED t -> 0 EXTRAPOLATION AUDIT (FIXED SHIFT, t_max SEPARATION, 14 TRUTHS & MC)
+  Exact data-independent shift Delta_sub = d(0) - w0.d (identical for ANY dataset!):
+    Lam=0.65, tmax=2.0: -0.089075 | Lam=0.55, tmax=2.0: -0.149228 | Lam=0.75, tmax=2.0: +0.034788 | Lam=0.65, tmax=4.0: -0.139281
 
-  500-Trial Noisy Monte Carlo (Dispersive-Soft D0=-3.40, 2310.08484 grid & noise):
-  Method                       Mean    Bias     Std  AvgSig    RMSE  Cov68%
-  Dipole (n=2)               -3.520  -0.120   0.898   0.897   0.906   69.8%
-  Tripole (n=3)              -2.660  +0.740   0.551   0.523   0.923   33.8%
-  z(k=2, tmax=4.0) [2310]    -3.046  +0.354   0.541   0.542   0.647   58.4%
-  z(k=2, tmax=2.0) [opt]     -3.152  +0.248   0.576   0.577   0.627   63.8%
-  z(k=3, tmax=2.0)           -3.610  -0.210   1.625   1.618   1.639   67.8%
-  ChPT(0.65)+z(k=2, 4.0)     -3.185  +0.215   0.541   0.542   0.583   65.8%
-  ChPT(0.65)+z(k=2, 2.0)     -3.241  +0.159   0.576   0.577   0.597   68.0%
-  ChPT(0.55)+z(k=2, 2.0)     -3.301  +0.099   0.576   0.577   0.584   69.2%
+  Noiseless Bias (Fitted D(0) - True D(0)) Across 14 Diverse Ground Truths:
+  Ground Truth                |  Dipole Tripole z2(4.0) z2(2.0) Ch65(4) Ch65(2) Ch55(2) | Ch65 vs z2
+  Disp-ChPT Soft (-3.40)      |  -0.024  +0.773  +0.338  +0.232  +0.199  +0.143  +0.083 |     better
+  Disp-ChPT Deep (-4.10)      |  -0.097  +0.931  +0.501  +0.372  +0.362  +0.283  +0.223 |     better
+  Disp-ChPT Mod  (-2.80)      |  +0.051  +0.635  +0.174  +0.089  +0.035  -0.000  -0.060 |     better
+  Non-ChPT ResDisp (-3.40)    |  -0.014  +0.835  +0.495  +0.389  +0.355  +0.300  +0.240 |     better
+  Non-ChPT ResHard (-3.00)    |  +0.062  +0.631  +0.048  -0.041  -0.092  -0.130  -0.190 |      WORSE
+  MesonDom 0.6/1/1.5 (-3.0)   |  -0.506  +0.343  +0.048  -0.054  -0.091  -0.144  -0.204 |      WORSE
+  MesonDom 0.7/1.1/1.6(-2.8)  |  -0.407  +0.230  -0.275  -0.365  -0.414  -0.455  -0.515 |      WORSE
+  Dipole L=0.68 (-3.45)       |  +0.000  +0.766  +0.163  +0.050  +0.024  -0.039  -0.099 |     better
+  Tripole L=1.00 (-2.70)      |  -0.719  +0.000  -0.396  -0.489  -0.536  -0.579  -0.639 |      WORSE
+  Tripole L=1.00 (-3.40)      |  -0.905  -0.000  -0.499  -0.616  -0.638  -0.705  -0.766 |      WORSE
+  Tripole L=0.85 (-3.40)      |  -1.300  -0.000  +0.034  -0.095  -0.105  -0.184  -0.244 |      WORSE
+  Tripole L=1.15 (-2.50)      |  -0.470  -0.000  -0.556  -0.623  -0.695  -0.712  -0.773 |      WORSE
+  Quadpole L=1.20 (-2.60)     |  -1.116  -0.295  -0.524  -0.618  -0.663  -0.707  -0.767 |      WORSE
+  z(k=2) exact (-3.35)        |  -0.102  +0.665  +0.000  -0.116  -0.139  -0.205  -0.265 |      WORSE
+  Summary: ChPT(0.65) subtraction WORSENS bias on 9/14 truths (incl. Tripole L=1.00: -0.489 -> -0.579);
+           On Disp-ChPT Soft, t_max 4->2 alone accounts for 54.3% (+0.106 of +0.195) of the total shift.
 
-[6] UNCLIPPED 33-BIN 2310.08484 REANALYSIS, FV SUBTRACTION & CHIRAL EXTRAPOLATION
+  500-Trial Noisy Monte Carlo on 3 Contrasting Truths (2310.08484 grid & diagonal noise):
+  Truth: Disp-ChPT Soft (-3.40)
+    Method                     Mean    Bias    Std   RMSE  Cov68%
+    Dipole (n=2)             -3.520  -0.120  0.898  0.906   69.8%
+    Tripole (n=3)            -2.660  +0.740  0.551  0.923   33.8%
+    z(k=2, tmax=4.0)         -3.046  +0.354  0.541  0.647   58.4%
+    z(k=2, tmax=2.0)         -3.152  +0.248  0.576  0.627   63.8%
+    ChPT(0.65)+z(k=2,4.0)    -3.185  +0.215  0.541  0.583   65.8%
+    ChPT(0.65)+z(k=2,2.0)    -3.241  +0.159  0.576  0.597   68.0%
+  Truth: Tripole L=1.00 (-2.70)
+    Method                     Mean    Bias    Std   RMSE  Cov68%
+    Dipole (n=2)             -3.486  -0.786  0.773  1.103   52.8%
+    Tripole (n=3)            -2.723  -0.023  0.497  0.498   68.0%
+    z(k=2, tmax=4.0)         -3.080  -0.380  0.541  0.662   56.4%
+    z(k=2, tmax=2.0)         -3.173  -0.473  0.576  0.745   52.4%
+    ChPT(0.65)+z(k=2,4.0)    -3.220  -0.520  0.541  0.750   48.4%
+    ChPT(0.65)+z(k=2,2.0)    -3.262  -0.562  0.576  0.805   47.8%
+  Truth: Non-ChPT ResDisp (-3.40)
+    Method                     Mean    Bias    Std   RMSE  Cov68%
+    Dipole (n=2)             -3.546  -0.146  1.028  1.038   71.0%
+    Tripole (n=3)            -2.611  +0.789  0.608  0.996   35.0%
+    z(k=2, tmax=4.0)         -2.889  +0.511  0.541  0.744   50.0%
+    z(k=2, tmax=2.0)         -2.995  +0.405  0.576  0.704   56.4%
+    ChPT(0.65)+z(k=2,4.0)    -3.028  +0.372  0.541  0.657   57.8%
+    ChPT(0.65)+z(k=2,2.0)    -3.084  +0.316  0.576  0.657   61.4%
+
+[5] 33-BIN 2310.08484 REANALYSIS, CORRELATIONS, FV ENVELOPE & FINAL HEADLINE
   Data consistency max|D_tot-(D_g+D_q)| = 1.00e-06, max|A_tot-(A_g+A_q)| = 1.00e-06
-  Cross-check vs 2310.08484 Tab I & III (diag weights):
-    D_g dipole: -2.62(0.73), Lam=0.543(0.056) [pub: -2.57(84), 0.538(65)]
-    D_q dipole: -1.26(0.39), Lam=0.815(0.119) [pub: -1.30(49), 0.81(14)]
-    D_tot z(k=2,4.0): -3.352(0.542) [pub: -3.35(58)]
 
-  Single-irrep <tau1^(3) - tau3^(6)> audit (33 bins, Fig. 13 / S9):
-    Q^2 < 0.5 GeV^2   D_g  : +0.0236 +/- 0.1362 (+0.17 sigma)
-    Q^2 < 0.5 GeV^2   D_q  : -0.3344 +/- 0.1588 (-2.11 sigma)
-    Q^2 < 0.5 GeV^2   D_tot: -0.3153 +/- 0.2095 (-1.51 sigma)
-    0.5 <= Q^2 < 1.0  D_g  : -0.0423 +/- 0.0622 (-0.68 sigma)
-    0.5 <= Q^2 < 1.0  D_q  : -0.2469 +/- 0.0796 (-3.10 sigma)
-    0.5 <= Q^2 < 1.0  D_tot: -0.2716 +/- 0.1018 (-2.67 sigma)
-    Q^2 >= 1.0 GeV^2  D_g  : -0.0191 +/- 0.0285 (-0.67 sigma)
-    Q^2 >= 1.0 GeV^2  D_q  : -0.0888 +/- 0.0401 (-2.21 sigma)
-    Q^2 >= 1.0 GeV^2  D_tot: -0.1147 +/- 0.0497 (-2.31 sigma)
-    ALL Q^2           D_g  : -0.0215 +/- 0.0254 (-0.85 sigma)
-    ALL Q^2           D_q  : -0.1312 +/- 0.0350 (-3.75 sigma)
-    ALL Q^2           D_tot: -0.1524 +/- 0.0437 (-3.49 sigma)
-
-  Ensemble A FV pressure: DL(rel+Yao)=5.477, DF(rel+Sie)=5.039, DF(HB)=4.652, Mid=5.258 MeV
-  Bin 0 (Q2=0.07243) FV shift: Mid=-0.2852 (range [-0.2970, -0.2523]); shell (5,0,0) tr/vir=0.8944
-  [RAW 2310.08484 (m_pi=169 MeV, L=4.37 fm)]
-    Dipole (n=2)           : -3.445 +/- 0.792 (Lam=0.676, chi2/dof=0.46)
+  Raw 2310.08484 Fits (m_pi=169 MeV, L=4.37 fm, diagonal/uncorrelated weights):
     Tripole (n=3)          : -2.692 +/- 0.483 (Lam=1.005, chi2/dof=0.48)
-    z(k=2, tmax=4.0)       : -3.352 +/- 0.542 (chi2/dof=0.48)
-    z(k=2, tmax=2.0)       : -3.468 +/- 0.577 (chi2/dof=0.48)
-    ChPT(0.55)+z(k=2, 2.0) : -3.617 +/- 0.577 (chi2/dof=0.48)
+    z(k=2, tmax=4.0) [2310]: -3.352 +/- 0.542 (chi2/dof=0.48) [pub full-cov: -3.35 +/- 0.58]
+    Dipole (n=2)           : -3.445 +/- 0.792 (Lam=0.676, chi2/dof=0.46)
+    z(k=2, tmax=2.0) [opt] : -3.468 +/- 0.577 (chi2/dof=0.48)
     ChPT(0.65)+z(k=2, 2.0) : -3.557 +/- 0.577 (chi2/dof=0.48)
-    ChPT(0.75)+z(k=2, 2.0) : -3.433 +/- 0.577 (chi2/dof=0.48)
-    ChPT(0.65)+z(k=2, 4.0) : -3.491 +/- 0.542 (chi2/dof=0.48)
-  [FV-CORRECTED Mid (m_pi=169 MeV, L->inf)]
-    Dipole (n=2)           : -3.283 +/- 0.797 (Lam=0.674, chi2/dof=0.46)
-    Tripole (n=3)          : -2.575 +/- 0.488 (Lam=1.001, chi2/dof=0.47)
-    z(k=2, tmax=4.0)       : -3.177 +/- 0.542 (chi2/dof=0.47)
-    z(k=2, tmax=2.0)       : -3.285 +/- 0.577 (chi2/dof=0.47)
-    ChPT(0.55)+z(k=2, 2.0) : -3.434 +/- 0.577 (chi2/dof=0.47)
-    ChPT(0.65)+z(k=2, 2.0) : -3.374 +/- 0.577 (chi2/dof=0.47)
-    ChPT(0.75)+z(k=2, 2.0) : -3.250 +/- 0.577 (chi2/dof=0.47)
-    ChPT(0.65)+z(k=2, 4.0) : -3.316 +/- 0.542 (chi2/dof=0.47)
-  Propagated FV shift on D(0) [ChPT(0.65)+z(2,2.0)]: +0.1828 +/- 0.0309 (EFT 0.0143; DL_rel=+0.1904, DF_HB=+0.1618)
-  Propagated FV shift on D(0) [Dipole / z(2,4.0)]  : Dipole=+0.1619, z(2,4.0)=+0.1747
+    Model half-spread: 0.388 (4 unsubtracted) / 0.432 (all 5 ansatze)
 
-  Correlated-covariance & Q^2_max sensitivity (FV-corrected ChPT(0.65)+z(k=2, 2.0)):
-    rho0=0.0 (ell=0.3 GeV^2): D(0) = -3.374 +/- 0.577 (chi2/dof=0.47)
-    rho0=0.3 (ell=0.3 GeV^2): D(0) = -3.278 +/- 0.811 (chi2/dof=0.59)
-    rho0=0.5 (ell=0.3 GeV^2): D(0) = -3.291 +/- 0.884 (chi2/dof=0.72)
-    Q^2_max=1.00 (20 bins): D(0) = -3.218 +/- 1.202 (chi2/dof=0.47)
-    Q^2_max=1.50 (27 bins): D(0) = -3.387 +/- 0.712 (chi2/dof=0.53)
-    Q^2_max=2.05 (33 bins): D(0) = -3.374 +/- 0.577 (chi2/dof=0.47)
+  Bin-Correlation Calibration rho_ij = rho0 * exp(-|Q_i^2 - Q_j^2|/ell) vs 2310.08484 Table I/III:
+   rho0   ell |    z2(4.0) D_tot chi2/d |    z2(2.0) D_tot |     z2(4.0) D_g  chi2 |     z2(4.0) D_q  chi2
+   0.00  0.30 | -3.352 +/- 0.542   0.48 | -3.468 +/- 0.577 | -2.187 +/- 0.275  0.88 | -1.224 +/- 0.428  0.44
+   0.10  0.15 | -3.315 +/- 0.615   0.49 | -3.429 +/- 0.655 | -2.148 +/- 0.313  0.88 | -1.230 +/- 0.485  0.45
+   0.20  0.30 | -3.268 +/- 0.709   0.54 | -3.382 +/- 0.753 | -2.074 +/- 0.363  0.94 | -1.257 +/- 0.557  0.49
+   0.30  0.30 | -3.246 +/- 0.763   0.59 | -3.360 +/- 0.811 | -2.034 +/- 0.391  0.99 | -1.282 +/- 0.600  0.52
+   0.50  0.30 | -3.247 +/- 0.830   0.73 | -3.362 +/- 0.884 | -1.983 +/- 0.425  1.15 | -1.360 +/- 0.651  0.64
 
-  Order-consistent chiral extrapolation from D(0; 169 MeV, L->inf) = -3.3739 (running m_N(169)=0.9593 GeV):
-    O(p^3) piN (fixed mN)            : shift = -0.1215
-    O(eps^3) piN+piDelta (fixed mN)  : shift = -0.2405
-    O(p^4) DL-Yao (fixed mN)         : c8=-4.831, shift = -0.2521
-    O(p^4) DL-Sie (fixed mN)         : c8=-4.692, shift = -0.2196
-    O(eps^4) DF-clean (fixed mN)     : c8D=-3.453, shift = -0.2644
-    O(p^4) DL-Yao (running mN)       : c8=-4.759, shift = -0.1873
-    O(eps^4) DF-clean (running mN)   : c8D=-3.404, shift = -0.2204
-    2312.09675 Eq.(14) EOMS audit    : dD/d(c8D*mN) = -0.7244 (unresummed sign flip at mu=mN)
-    Counterterm |y2|<=5 GeV^-2       : +/- 0.0517
-    Adopted chiral shift             : -0.2258 +/- 0.0645 (EFT spread 0.0385, y2 0.0517)
+  Single-Irrep <tau1^(3) - tau3^(6)> Correlation & Eq.(42) R-Matrix Audit (Request 3):
+  D_q   ALL Q^2 (33 bins):
+    Correlation Model                    |  GLS mean     err   z_GLS chi2/d | Diag-wt z
+    Uncorrelated (rho_b=0, no R-corr)    |   -0.1312  0.0350   -3.75   0.67 |     -3.75
+    rho_b=0 + Eq.(42) R-matrix corr only |   -0.1238  0.0368   -3.36   0.66 |     -3.55
+    rho_b=0.2, ell=0.3 (rho_ir=0)        |   -0.1187  0.0474   -2.51   0.59 |     -2.56
+    rho_b=0.3, ell=0.3 (rho_ir=0)        |   -0.1198  0.0504   -2.38   0.61 |     -2.27
+    rho_b=0.5, ell=0.3 (rho_ir=0)        |   -0.1269  0.0526   -2.41   0.70 |     -1.91
+    rho_b=0.3, ell=0.5 (rho_ir=0)        |   -0.1163  0.0539   -2.16   0.64 |     -1.98
+    rho_b=0.5, ell=0.5 (rho_ir=0)        |   -0.1247  0.0549   -2.27   0.76 |     -1.62
+    rho_b=0.3, ell=10  (long-range)      |   -0.0749  0.0514   -1.46   0.79 |     -1.42
+    rho_b=0.3, ell=0.3 + Eq.(42) R-corr  |   -0.1177  0.0513   -2.30   0.62 |     -2.23
+    rho_b=0.3, ell=0.3, rho_ir=+0.3      |   -0.1220  0.0423   -2.89   0.85 |     -2.71
+    rho_b=0.3, ell=0.3, rho_ir=+0.5      |   -0.1241  0.0358   -3.46   1.15 |     -3.19
+  D_tot ALL Q^2 (33 bins):
+    Correlation Model                    |  GLS mean     err   z_GLS chi2/d | Diag-wt z
+    Uncorrelated (rho_b=0, no R-corr)    |   -0.1524  0.0437   -3.49   0.57 |     -3.49
+    rho_b=0 + Eq.(42) R-matrix corr only |   -0.1347  0.0472   -2.86   0.54 |     -3.19
+    rho_b=0.2, ell=0.3 (rho_ir=0)        |   -0.1459  0.0593   -2.46   0.52 |     -2.38
+    rho_b=0.3, ell=0.3 (rho_ir=0)        |   -0.1496  0.0633   -2.37   0.54 |     -2.12
+    rho_b=0.5, ell=0.3 (rho_ir=0)        |   -0.1608  0.0665   -2.42   0.61 |     -1.78
+    rho_b=0.3, ell=0.5 (rho_ir=0)        |   -0.1505  0.0678   -2.22   0.57 |     -1.84
+    rho_b=0.5, ell=0.5 (rho_ir=0)        |   -0.1645  0.0696   -2.36   0.67 |     -1.51
+    rho_b=0.3, ell=10  (long-range)      |   -0.1155  0.0645   -1.79   0.72 |     -1.32
+    rho_b=0.3, ell=0.3 + Eq.(42) R-corr  |   -0.1397  0.0649   -2.15   0.53 |     -2.06
+    rho_b=0.3, ell=0.3, rho_ir=+0.3      |   -0.1514  0.0530   -2.86   0.75 |     -2.53
+    rho_b=0.3, ell=0.3, rho_ir=+0.5      |   -0.1532  0.0449   -3.42   1.02 |     -2.99
+  D_q   Q^2 >= 1.0 (13 bins):
+    Correlation Model                    |  GLS mean     err   z_GLS chi2/d | Diag-wt z
+    Uncorrelated (rho_b=0, no R-corr)    |   -0.0888  0.0401   -2.21   0.51 |     -2.21
+    rho_b=0 + Eq.(42) R-matrix corr only |   -0.0876  0.0409   -2.14   0.52 |     -2.17
+    rho_b=0.2, ell=0.3 (rho_ir=0)        |   -0.0930  0.0512   -1.82   0.52 |     -1.66
+    rho_b=0.3, ell=0.3 (rho_ir=0)        |   -0.0953  0.0544   -1.75   0.54 |     -1.51
+    rho_b=0.5, ell=0.3 (rho_ir=0)        |   -0.1005  0.0574   -1.75   0.61 |     -1.29
+    rho_b=0.3, ell=0.5 (rho_ir=0)        |   -0.0951  0.0576   -1.65   0.57 |     -1.37
+    rho_b=0.5, ell=0.5 (rho_ir=0)        |   -0.0999  0.0598   -1.67   0.67 |     -1.15
+    rho_b=0.3, ell=10  (long-range)      |   -0.0881  0.0628   -1.40   0.71 |     -1.12
+    rho_b=0.3, ell=0.3 + Eq.(42) R-corr  |   -0.0943  0.0548   -1.72   0.54 |     -1.50
+    rho_b=0.3, ell=0.3, rho_ir=+0.3      |   -0.0967  0.0456   -2.12   0.75 |     -1.81
+    rho_b=0.3, ell=0.3, rho_ir=+0.5      |   -0.0983  0.0386   -2.54   1.03 |     -2.16
+  D_tot Q^2 >= 1.0 (13 bins):
+    Correlation Model                    |  GLS mean     err   z_GLS chi2/d | Diag-wt z
+    Uncorrelated (rho_b=0, no R-corr)    |   -0.1147  0.0497   -2.31   0.67 |     -2.31
+    rho_b=0 + Eq.(42) R-matrix corr only |   -0.1101  0.0512   -2.15   0.66 |     -2.24
+    rho_b=0.2, ell=0.3 (rho_ir=0)        |   -0.1275  0.0636   -2.00   0.67 |     -1.73
+    rho_b=0.3, ell=0.3 (rho_ir=0)        |   -0.1341  0.0677   -1.98   0.68 |     -1.57
+    rho_b=0.5, ell=0.3 (rho_ir=0)        |   -0.1475  0.0717   -2.06   0.75 |     -1.35
+    rho_b=0.3, ell=0.5 (rho_ir=0)        |   -0.1384  0.0719   -1.93   0.72 |     -1.43
+    rho_b=0.5, ell=0.5 (rho_ir=0)        |   -0.1536  0.0749   -2.05   0.83 |     -1.20
+    rho_b=0.3, ell=10  (long-range)      |   -0.1387  0.0788   -1.76   0.92 |     -1.17
+    rho_b=0.3, ell=0.3 + Eq.(42) R-corr  |   -0.1296  0.0686   -1.89   0.67 |     -1.55
+    rho_b=0.3, ell=0.3, rho_ir=+0.3      |   -0.1340  0.0567   -2.36   0.96 |     -1.88
+    rho_b=0.3, ell=0.3, rho_ir=+0.5      |   -0.1339  0.0480   -2.79   1.31 |     -2.23
 
-  Audit of Alharazin & Panteleeva (2602.19267) chiral-order mismatch:
-    At 170 MeV (c8=-4.6, mN=0.904): O(p^4) D=-3.0583 vs notebook 0.904*c8+1.0269=-3.1315
-    At 139 MeV (c8=-4.6, mN=0.938): Eq.(19) tree c8*mN=-4.3148 vs consistent O(p^4)=-3.3838 (omitted loop=+0.9310)
+  Propagated Actual Boosted FV Shift Delta_FV D(0) = D(0)_corr - D(0)_raw (Request 1):
+  Boosted FV Model           |  z2(4.0)  z2(2.0)   Dipole  Tripole |      Group
+  Conn Yao comb (OLS, 33b)   |  +0.1296  +0.1353  +0.1124  +0.0840 |   combined
+  Conn Yao comb (cbU, 33b)   |  +0.1360  +0.1421  +0.1239  +0.0909 |   combined
+  Conn Sie comb (OLS, 33b)   |  +0.1145  +0.1195  +0.1026  +0.0760 |   combined
+  Gluon Yao comb (OLS)       |  +0.1238  +0.1289  +0.0964  +0.0746 |   combined
+  Gluon Yao comb (c-bin U)   |  +0.1406  +0.1469  +0.1206  +0.0889 |   combined
+  Gluon Sie comb (OLS)       |  +0.1093  +0.1139  +0.0860  +0.0662 |   combined
+  Conn Yao tau1-only (33b)   |  +0.1939  +0.2039  +0.2082  +0.1428 |     env/p3
+  Conn Yao tau3-only (33b)   |  +0.0865  +0.0889  +0.0473  +0.0459 |     env/p3
+  Gluon Yao tau1-only        |  +0.1825  +0.1921  +0.1828  +0.1252 |     env/p3
+  Gluon Yao tau3-only        |  +0.0843  +0.0863  +0.0321  +0.0375 |     env/p3
+  Conn Yao comb (Q2<=0.5)    |  +0.2001  +0.2125  +0.2851  +0.1865 |     env/p3
+  Gluon Yao comb (Q2<=0.5)   |  +0.1925  +0.2042  +0.2739  +0.1799 |     env/p3
+  Conn O(p^3) comb (33b)     |  +0.0530  +0.0555  +0.0723  +0.0498 |     env/p3
+  Adopted z2(4.0) FV envelope: +0.1250 +/- 0.0751 (comb [+0.1093, +0.1406], full [+0.0843, +0.2001])
+  Adopted z2(2.0) FV envelope: +0.1304 +/- 0.0821 (comb [+0.1139, +0.1469], full [+0.0863, +0.2125])
 
-[7] TRACE-ANOMALY RADIUS SUM RULE & FINAL ITEMIZED RESULT
-  2310.08484 r_A (Tab III dipoles)        : 0.5034 +/- 0.0097 fm (Tab III uncorr: 0.0077, diag dip: 0.0097)
-  t->0 syst components                    : ansatz half-spread=0.0920, disp-truth bias=0.1430 -> adopted=0.1430
-  Sum rule + Cao 2411.13398 (0.97(3) fm)  : implied D(0) = -3.46 +/- 0.30
-  Sum rule + chiQCD 2401.05496 (0.89(12)) : implied D(0) = -2.71 +/- 1.09
-  FINAL FV + CHIRAL EXTRAPOLATED D(0) [m_pi=135.0 MeV, L->inf, fixed a=0.091 fm]:
-    D(0) = -3.600 +/- 0.577 (stat) +/- 0.143 (t->0) +/- 0.031 (FV) +/- 0.064 (chiral)
-         = -3.60 +/- 0.60 (combined quantified; continuum a->0 & matched Z remain open)
-    Implied scalar-trace radius r_Theta   : 0.984 +/- 0.061 fm (Cao 2411.13398: 0.97 +/- 0.03 fm)
+  Order-Consistent Chiral Extrapolation from D(0; 169 MeV, L->inf) = -3.2267:
+    DL-Yao (fixed mN): c8=-4.665, sh=-0.2492 | DL-Sie: c8=-4.527, sh=-0.2167 | DF-clean: c8D=-3.287, sh=-0.2614
+    Running mN(169)=0.9593 GeV: DL-Yao sh=-0.1876, DF-clean sh=-0.2207 | 2312.09675 EOMS dD/d(c8D*mN)=-0.7244
+    Adopted chiral shift: -0.2245 +/- 0.0635 (EFT spread 0.0369, |y2|<=5: 0.0517)
+  Audit of 2602.19267: 170 MeV O(p^4)=-3.0583 (nb -3.1315); 139 MeV tree=-4.3148 vs O(p^4)=-3.3838 (omitted +0.9310)
 
-ALL ASSERTIONS PASSED in 8.75 s.
+==================================================================================
+FINAL REVISED ITEMIZED RESULT (m_pi = 135.0 MeV, L -> inf, fixed a = 0.091 fm)
+==================================================================================
+  Primary baseline [plain z(k=2, tmax=4.0), boosted actual-op FV + chiral]:
+    D(0) = -3.451 +/- 0.542 (stat, uncorr bins) [pub full-cov: 0.580; corr rho0=0.3-0.5: 0.763-0.830]
+                 +/- 0.432 (t->0) +/- 0.075 (FV) +/- 0.064 (chiral)
+         = -3.45 +/- 0.70 (uncorr bins) | +/- 0.73 (pub full-cov stat) | +/- 0.88 to 0.94 (corr bins)
+  Chiral-only benchmark (NO FV subtraction on 2310.08484): D(0) = -3.577 (+/- 0.70 uncorr; +/- 0.73 pub; +/- 0.88-0.94 corr)
+  Variant [plain z(k=2, tmax=2.0), boosted actual-op FV + chiral]:
+    D(0) = -3.563 +/- 0.577 (uncorr) [0.811-0.884 corr] +/- 0.489 (t->0) +/- 0.082 (FV) +/- 0.064 (chiral)
+         = -3.56 +/- 0.76 (uncorr) | +/- 0.95 to 1.02 (corr)
+  Implied scalar-trace radius r_Theta (with r_A = 0.5034 +/- 0.0097 fm):
+    r_Theta = 0.969 +/- 0.072 fm (uncorr) | +/- 0.075 fm (pub full-cov) | +/- 0.097 fm (corr rho0=0.5)
+    (Cao et al. 2411.13398: 0.97 +/- 0.03 fm; chiQCD 2401.05496: 0.89 +/- 0.12 fm)
+
+ALL ASSERTIONS PASSED in 62.86 s.

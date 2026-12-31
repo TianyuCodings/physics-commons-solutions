@@ -1,19 +1,30 @@
-=== PC-000037 Verification Suite ===
-[PASS] Check 1 (4D GB & Wall law): |GB_EOM|=0.00e+00, |dTh_GB-dTh_EH|=2.85e-11, |Wall_a|=5.41e-09, |Wall_b|=1.76e-09 (O(eps^2) vs O(eps)=2.65e-04)
-[PASS] Check 2 (Self-adjoint -2 beta D_a(sigma^2 D^a f)): 2nd_err=4.05e-12, 1st_err=9.87e-12, 3rd/4th_err=2.78e-13
-[PASS] Check 3 (Locally stationary identity & Bianchi): max|Q_a|=1.30e-11, max|Q_b - exact|=1.91e-12, max|deriv@K=0|=1.20e-12, bianchi_err=8.88e-16
-[PASS] Check 4 (Flat 4D Minkowski Master Formula & Finite QBB):
-       Master Formula rel err: EH=4.01e-07, beta=3.10e-07
-       Std bump phi_+:    R=3.605647, rho2=0.197177, ell_+/sqrt(beta)=4.035638
-       Peaked bump phi_-: R=1.354514, rho2=0.028229, ell_-/sqrt(|beta|)=6.762531
-       Finite QBB (beta=+1e-4, max Theta_0=-1.00e-12): dS(ell=0.02)=+1.1295e-14 (>0!), dS(ell=0.08)=-7.4331e-13 (<0!)
-       Finite QBB (beta=-1e-4, max Theta_0=-1.00e-12): dS(ell=0.03)=+1.7756e-16 (>0!), dS(ell=0.10)=-6.1869e-15 (<0!)
-[PASS] Check 5 (2D Hardy bound & 4D Schwarzschild surface at r=6M, th=pi/3):
-       |D_a theta|^2 = 1.71467764e-04, (2 C_klke)^2 = 1.71467764e-04, Codazzi err = 2.46e-17
+=== PC-000037 Verification Suite (Revised) ===
+[PASS] Check 1 (4D GB & Wall law for S_grav): |GB_EOM|=0.00e+00, |dTh_GB-dTh_EH|=2.85e-11, |Wall_a|=5.41e-09, |Wall_b|=1.76e-09 (O(eps^2) vs O(eps)=2.65e-04)
+[PASS] Check 2 (Self-adjoint -2 beta D_a(sigma^2 D^a f) & non-stat Q_a): 2nd_err=4.05e-12, 1st_err=9.87e-12, 3rd/4th_err=2.78e-13, Qa_err=9.73e-12
+[PASS] Check 3 (Locally stationary identity & Bianchi for S_grav): max|Q_a|=1.30e-11, max|Q_b - exact|=1.91e-12, max|deriv@K=0|=1.20e-12, bianchi_err=8.88e-16
+[PASS] Check 4 (Flat 4D Minkowski m=3 S_grav counterexamples & general non-harmonic identity):
+       m=3 Master Formula rel err: EH=2.79e-07, beta=3.10e-07
+       Non-harmonic wave identity rel err: EH=8.97e-08, beta=3.91e-07
+       Std bump phi_+:    R_1=3.605647, rho2=0.197177, ell_+/sqrt(beta)=4.035638, 1st-jet ell_-/sqrt(|beta|)=6.369674
+       Peaked bump phi_-: R_1=1.354514, rho2=0.028229, ell_-/sqrt(|beta|)=6.762531
+       Finite-cut S_grav (beta=+1e-4, max Theta_0=-1.00e-12): dS(ell=0.02)=+1.1295e-14 (>0!), dS(ell=0.08)=-7.4331e-13 (<0!)
+       Finite-cut S_grav (beta=-1e-4, max Theta_0=-1.00e-12): dS(ell=0.03)=+1.7739e-16 (>0!), dS(ell=0.10)=-6.1869e-15 (<0!)
+[PASS] Check 5 (Higher-harmonic obstruction z=c Re((x+iy)^m) & Reviewer's m=9 counterexample):
+       m=9, beta=-1: R_7=81.6330 (<98), I_12/I_14=1.844109, ell_*(9)=7.769489 (>6.369674)
+       m=9 exact Cartesian d2S/A_9 (max rel err=1.30e-08): ell=7.0: +1.2549e+09 (>0!), ell=7.5: +1.1936e+09 (>0!), ell=8.0: -2.6027e+09 (<0!)
+       m=9 finite-cut S_grav (exact curved max Theta_0=-1.00e-19): ell=7.0: +4.801e-18 (>0!), ell=7.5: +4.649e-19 (>0!), ell=8.0: -3.139e-18 (<0!)
+       Large-m growth: ell_*(6)=1.8815, ell_*(15)=16.8333, ell_*(50)=66.8218, ell_*(100)=137.6537 (ratio to sqrt(2)*98 = 0.993223)
+       Universal beta>0 harmonic bound for phi_+: min(Delta phi_+/phi_+)=-16.000000 => ell >= 4*sqrt(2*beta)=5.656854*sqrt(beta)
+       Ripple z=c cos(om*x) exact Cartesian I_grav rel err: EH=3.54e-06, beta=2.50e-05; I_grav(beta=+0.2, om=4)=+1.2172e-05 (>0!)
+[PASS] Check 6 (2D Hardy bound & 4D Schwarzschild surface at r=6M, th=pi/3):
+       |D_a theta|^2 = 1.71467764e-04 (non-degenerate J_1=6.547285e-03 > 0), Codazzi err = 2.46e-17
        beta=-1e-4: Q_unsmeared=+3.4294e-08 (>0!), Q_smeared(ell=4*sqrt(3|beta|)=0.06928)=-0.00e+00
-[PASS] Check 6 (Matter DEC & NEC-only bounds over 1000 Maxwell+scalar+Lambda tensors):
-       max DEC ratio |T_ka|^2/(2 T_kk T_kl) = 0.997947 <= 1; max NEC ratio |T_ka|^2/((169/64) T_kk Lam_mat) = 0.575372 <= 1
-       Completion-of-square worst-case I_matter = -4.998000e-02 < 0 (exact match to 1e-15)
-[PASS] Check 7 (Exact non-perturbative 4D f(R) identity & rQFC): 100/100 trials exact to 1e-14
-[PASS] Check 8 (Field-redefinition invariant & 4D braneworld matching): |S_hyp - S_elem|/S_elem = 5.93e-16, |sub_elem - sub_asymp| = 4.94e-13
-=== ALL 8 CHECKS PASSED in 25.11s ===
+[PASS] Check 7 (Matter DEC & NEC-only bounds over 1000 Maxwell+scalar+Lambda tensors):
+       max DEC ratio = 0.997947 <= 1; max NEC ratio = 0.575372 <= 1; worst-case I_matter = -4.998000e-02
+[PASS] Check 8 (Exact non-perturbative 4D f(R) gravitational identity & monotonicity d/dv(Theta/f'^2)<=0): 100/100 trials exact to 1e-14
+[PASS] Check 9 (Exact 4D RG-scale cancellation S_grav(mu) + S_out^ren(mu)):
+       Curved-space Solodukhin/Gauss-Codazzi err = 1.78e-15, |mu d(S_grav+S_out)/dmu| = 8.88e-16
+       Sphere mu-deriv = -7.2000 (=-4a), Cylinder mu-deriv = -1.2500 (=-c/2)
+       Sign flip of beta_tilde(mu): beta(100)=-1.0000e-04 (<0), beta(mu*=20.7880)=0, beta(1)=+1.9317e-04 (>0); S_gen mu-inv err = 1.11e-16
+[PASS] Check 10 (Field-redefinition invariant J_inv(mu) & 4D braneworld matching): |S_hyp - S_elem|/S_elem = 5.93e-16, |sub_elem - sub_asymp| = 4.94e-13, J_bw(0.1/ell)=1.651293*ell^2 > 0
+=== ALL 10 CHECKS PASSED in 27.36s ===

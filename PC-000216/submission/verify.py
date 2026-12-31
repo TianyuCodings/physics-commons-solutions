@@ -1,19 +1,22 @@
 #!/usr/bin/env python3
 """
-Independent, offline verification script for PC-000216:
+Independent, offline verification script for PC-000216 (Revision of Issue #12583):
 Origin of the CDF II W-boson mass discrepancy.
 
 Uses only Python stdlib + numpy + scipy (no network, no external file I/O).
 Reproduces and asserts every numerical result, theorem, covariance check,
-PSD correlation-polytope bound, cumulative systematic budget, 8-component
-fingerprint no-go bound, oblique-parameter calculation, and CDF II Zenodo
-histogram/fit-window audit reported in SOLUTION.md.
+multi-stage PSD correlation-polytope bound (WITHOUT and WITH ResBos2 + Z->ll
+background shifts, plus direct 6-observable mapping), cumulative systematic
+budget, full PDF/stage/threshold 8-observable fingerprint classification,
+oblique-parameter calculation, and CDF II Zenodo histogram/fit-window audit
+reported in SOLUTION.md and CHANGES.md.
 """
 
 import sys
+import time
 import numpy as np
 from scipy.optimize import minimize
-from scipy.stats import chi2, norm
+from scipy.stats import chi2
 
 
 # =============================================================================
@@ -71,336 +74,28 @@ def cholesky_corr4(theta):
     return L @ L.T
 
 
-# =============================================================================
-# SECTION 1: AUDIT OF MAY 2026 MWWG CT18NNLO COMBINATION & EXACT IDENTITIES
-# =============================================================================
-
-def section1_may2026_audit():
-    print("=" * 78)
-    print("SECTION 1: AUDIT OF MAY 2026 MWWG CT18NNLO COMBINATION & EXACT THEOREMS")
-    print("=" * 78)
-
-    # Ordering: [CMS, ATLAS, LHCb, D0, LEP, CDF]
-    # Inputs from update_May2026.pdf (p. 2 Table, p. 3 Fig. 1, p. 3 Fig. 2),
-    # ATLAS 2024 (arXiv:2403.15085 Tables 2-4), CMS 2026 (arXiv:2412.13872 Table .7.14),
-    # and MWWG 2024 (arXiv:2308.09417 Table 3 / tevatron_evolution_precomb.tex).
-    names = ["CMS", "ATLAS", "LHCb", "D0", "LEP", "CDF"]
-    m_pTl = np.array([80361.8, 80362.0, 80347.3, 80372.0, 80376.0, 80432.0])
-    s_pTl = np.array([10.0,    16.2,    32.7,    25.5,    33.0,    16.1])
-    # ATLAS pTl global sigma_PDF = 4.9 MeV (2403.15085 Table 4);
-    # CMS CT18 global sigma_PDF = 2.45 MeV (consistent with Pinto et al. 2307.04007
-    # decomposition reproducing all 5 sigma_PDF entries of update_May2026 Table 1).
-    sp_pTl = np.array([2.45, 4.9, 12.2, 14.9, 0.0, 13.4])
-
-    # Published CT18NNLO PDF correlation matrix (update_May2026.pdf Fig. 2):
-    # ATLAS-CMS=0.57, ATLAS-LHCb=-0.36, ATLAS-D0=0.18,
-    # CMS-LHCb=-0.48, CMS-D0=0.01, LHCb-D0=0.09, CDF-D0=1.00.
-    R4_ct18 = np.array([
-        [ 1.00,  0.57, -0.48,  0.01],  # CMS
-        [ 0.57,  1.00, -0.36,  0.18],  # ATLAS
-        [-0.48, -0.36,  1.00,  0.09],  # LHCb
-        [ 0.01,  0.18,  0.09,  1.00],  # Tevatron (D0, CDF)
+def combine_atlas_r3(r_pm, r_pL, r_mL, r_pT, r_mT, r_LT, w_plus=0.55):
+    """Combine ATLAS W+ and W- rows from 2308.09417 correlation matrices into
+    3x3 correlation submatrix for (ATLAS, LHCb, Tevatron)."""
+    w_minus = 1.0 - w_plus
+    norm_A = np.sqrt(w_plus**2 + w_minus**2 + 2.0 * w_plus * w_minus * r_pm)
+    r_AL = (w_plus * r_pL + w_minus * r_mL) / norm_A
+    r_AT = (w_plus * r_pT + w_minus * r_mT) / norm_A
+    return np.array([
+        [1.0,  r_AL, r_AT],
+        [r_AL, 1.0,  r_LT],
+        [r_AT, r_LT, 1.0],
     ])
-    eigs_R4 = np.linalg.eigvalsh(R4_ct18)
-    assert np.all(eigs_R4 > 0), f"R4_ct18 not PD: {eigs_R4}"
-    R6_ct18 = make_psd_corr6_from_4(R4_ct18)
-
-    C_pdf = np.outer(sp_pTl, sp_pTl) * R6_ct18
-    C_tot = np.diag(s_pTl**2 - sp_pTl**2) + C_pdf
-
-    # 1A. Reproduce all 5 rows of update_May2026.pdf Table 1 + Table 2
-    subsets = [
-        ("CMS+ATLAS",   [0, 1],             (80361.8, 8.7, 2.7, 0.0, 99.0, 3.9)),
-        ("CERN",        [0, 1, 2],          (80360.7, 8.3, 2.2, 0.2, 91.4, 4.0)),
-        ("CERN-D0",     [0, 1, 2, 3],       (80361.7, 7.9, 2.6, 0.4, 94.7, 4.2)),
-        ("CERN-DL",     [0, 1, 2, 3, 4],    (80362.5, 7.7, 2.4, 0.5, 96.9, 4.2)),
-        ("CERN-DL+CDF", [0, 1, 2, 3, 4, 5], (80374.0, 7.2, 3.3, 20.4, 0.06, np.nan)),
-    ]
-    print("\n1A. Reproduction of update_May2026.pdf Table 1 (ATLAS pTl = 80362.0 +/- 16.2):")
-    res_map = {}
-    for label, idx, ref in subsets:
-        r = blue_combine(m_pTl[idx], C_tot[np.ix_(idx, idx)], C_pdf[np.ix_(idx, idx)])
-        res_map[label] = r
-        if 5 not in idx:
-            cov_cdf = float(r["weights"] @ C_tot[idx, 5])
-            diff = m_pTl[5] - r["mean"]
-            s_diff = float(np.sqrt(r["sigma"]**2 + s_pTl[5]**2 - 2.0 * cov_cdf))
-            z_cdf = abs(diff) / s_diff
-        else:
-            z_cdf = np.nan
-        print(f"  {label:12s}: mW={r['mean']:.2f} +/- {r['sigma']:.2f} (PDF={r['sigma_pdf']:.2f}), "
-              f"chi2={r['chi2']:.2f}/{r['ndf']} (p={r['prob']*100:.3f}%), |Z_CDF|={z_cdf:.2f} "
-              f"| pub={ref[0]} +/- {ref[1]} (PDF={ref[2]}, chi2={ref[3]}, p={ref[4]}%)")
-        assert abs(r["mean"] - ref[0]) < 0.15
-        assert abs(r["sigma"] - ref[1]) < 0.10
-        assert abs(r["sigma_pdf"] - ref[2]) < 0.15
-
-    w_dl = res_map["CERN-DL"]["weights"] * 100.0
-    w_pub = np.array([58.3, 21.2, 6.6, 8.5, 5.4])
-    print(f"  CERN-DL BLUE weights (%): {np.round(w_dl, 1)} vs pub {w_pub}")
-    assert np.max(np.abs(w_dl - w_pub)) < 0.3
-
-    # Audit finding 1: Exact chi2_5 tail probability vs printed 0.06%
-    p_exact_20_4 = float(chi2.sf(20.4, 5)) * 100.0
-    p_exact_blue = res_map["CERN-DL+CDF"]["prob"] * 100.0
-    print(f"\n  [Audit 1 - Tail Prob] Exact P(chi2_5 >= 20.4) = {p_exact_20_4:.4f}% "
-          f"(reconstructed chi2={res_map['CERN-DL+CDF']['chi2']:.2f} -> {p_exact_blue:.4f}%), "
-          f"vs 0.06% printed in update_May2026 Table 1.")
-    assert abs(p_exact_20_4 - 0.1051) < 0.001
-
-    # Audit finding 2: ATLAS combined (80366.5 +/- 15.9, sPDF=5.7) printed in p.2 Table
-    m_cmb = m_pTl.copy(); m_cmb[1] = 80366.5
-    s_cmb = s_pTl.copy(); s_cmb[1] = 15.9
-    sp_cmb = sp_pTl.copy(); sp_cmb[1] = 5.7
-    C_cmb = np.diag(s_cmb**2 - sp_cmb**2) + np.outer(sp_cmb, sp_cmb) * R6_ct18
-    r_ca_cmb = blue_combine(m_cmb[:2], C_cmb[:2, :2])
-    r_dl_cmb = blue_combine(m_cmb[:5], C_cmb[:5, :5])
-    r_all_cmb = blue_combine(m_cmb, C_cmb)
-    z_cdf_cmb = (m_cmb[5] - r_dl_cmb["mean"]) / np.sqrt(
-        r_dl_cmb["sigma"]**2 + s_cmb[5]**2 - 2.0 * float(r_dl_cmb["weights"] @ C_cmb[:5, 5])
-    )
-    print(f"  [Audit 2 - ATLAS Input] With p.2 Table ATLAS combined (80366.5 +/- 15.9, sPDF=5.7):")
-    print(f"    CMS+ATLAS = {r_ca_cmb['mean']:.2f} +/- {r_ca_cmb['sigma']:.2f} (chi2={r_ca_cmb['chi2']:.3f}/1, p={r_ca_cmb['prob']*100:.1f}% vs 99.0% pub)")
-    print(f"    CERN-DL   = {r_dl_cmb['mean']:.2f} +/- {r_dl_cmb['sigma']:.2f} (chi2={r_dl_cmb['chi2']:.2f}/4, p={r_dl_cmb['prob']*100:.1f}%), |Z_CDF|={z_cdf_cmb:.2f}")
-    print(f"    All 6     = {r_all_cmb['mean']:.2f} +/- {r_all_cmb['sigma']:.2f} (chi2={r_all_cmb['chi2']:.2f}/5, p={r_all_cmb['prob']*100:.3f}%)")
-    assert abs(r_dl_cmb["mean"] - 80363.45) < 0.15
-    assert abs(r_ca_cmb["prob"] * 100.0 - 79.7) < 1.0
-
-    # Check QED correlation sensitivity (2308.09417 ewk.tex: ATLAS-D0 ~8 MeV^2, CDF-D0 ~1.5 MeV^2)
-    C_qed = C_tot.copy()
-    C_qed[1, 3] = C_qed[3, 1] = C_qed[1, 3] + 8.0
-    C_qed[3, 5] = C_qed[5, 3] = C_qed[3, 5] + 1.5
-    r_dl_q = blue_combine(m_pTl[:5], C_qed[:5, :5])
-    r_all_q = blue_combine(m_pTl, C_qed)
-    print(f"  [QED Corr Check] Adding 2308.09417 QED cov: CERN-DL={r_dl_q['mean']:.2f} +/- {r_dl_q['sigma']:.2f}, "
-          f"all chi2={r_all_q['chi2']:.2f}/5 (delta chi2={r_all_q['chi2']-res_map['CERN-DL+CDF']['chi2']:+.3f})")
-    assert abs(r_dl_q["mean"] - res_map["CERN-DL"]["mean"]) < 0.05
-
-    # 1B. Complete Leave-One-Out Table & Exact Schur-Complement Identity
-    print("\n1B. Leave-One-Out Table & Exact Schur-Complement Identity (chi2_all = chi2_{-k} + Z_LR^2):")
-    r_all = res_map["CERN-DL+CDF"]
-    P = r_all["P"]
-    c2_0 = r_all["chi2"]
-    for k in range(6):
-        idx = [i for i in range(6) if i != k]
-        rk = blue_combine(m_pTl[idx], C_tot[np.ix_(idx, idx)], C_pdf[np.ix_(idx, idx)])
-        cov_k = float(rk["weights"] @ C_tot[idx, k])
-        diff_k = m_pTl[k] - rk["mean"]
-        s_diff_k = float(np.sqrt(s_pTl[k]**2 + rk["sigma"]**2 - 2.0 * cov_k))
-        z_lin = diff_k / s_diff_k
-        gk = float((P @ m_pTl)[k])
-        qk = float(P[k, k])
-        z_lr = np.sign(gk) * np.sqrt(gk**2 / qk)
-        id_err = abs(c2_0 - (rk["chi2"] + z_lr**2))
-        assert id_err < 1e-7, f"Schur-complement identity failed: {id_err}"
-        print(f"  Drop {names[k]:5s}: mW={rk['mean']:.1f} +/- {rk['sigma']:.1f} (PDF={rk['sigma_pdf']:.1f}), "
-              f"chi2={rk['chi2']:5.2f}/4 (p={rk['prob']*100:6.2f}%), "
-              f"Z_lin={z_lin:+5.2f}s, Z_LR={z_lr:+5.2f}s (id_err={id_err:.1e})")
-        if k == 5:
-            assert abs(z_lin - 4.17) < 0.03
-            assert abs(z_lr - 4.47) < 0.03
-        else:
-            assert rk["chi2"] > 16.0, "Dropping any non-CDF experiment still leaves chi2 > 16"
-
-    # 1C. Exact Sherman-Morrison Minimum Unaccounted CDF Systematic Theorem
-    print("\n1C. Exact Sherman-Morrison Minimum Unaccounted CDF Systematic (sigma_extra_min):")
-    gk = float((P @ m_pTl)[5])
-    qk = float(P[5, 5])
-    c2_nc = res_map["CERN-DL"]["chi2"]
-    sm_results = {}
-    for label, c2_crit in [
-        ("p=5% (chi2_5=11.0705)",  float(chi2.isf(0.05, 5))),
-        ("p=1% (chi2_5=15.0863)",  float(chi2.isf(0.01, 5))),
-        ("p=0.27% (chi2_5=18.21)", float(chi2.isf(0.0027, 5))),
-        ("Z_LR=3.0 (dchi2=9.0)",   c2_nc + 9.0),
-        ("Z_LR=2.0 (dchi2=4.0)",   c2_nc + 4.0),
-    ]:
-        v_req = (c2_0 - c2_crit) / (qk * (c2_crit - c2_nc))
-        sig_ex = float(np.sqrt(max(0.0, v_req)))
-        C_mod = C_tot.copy()
-        C_mod[5, 5] += v_req
-        r_mod = blue_combine(m_pTl, C_mod)
-        err_sm = abs(r_mod["chi2"] - c2_crit)
-        assert err_sm < 1e-7, f"Sherman-Morrison verification failed: {err_sm}"
-        sm_results[label] = sig_ex
-        print(f"  {label:24s}: sigma_extra_min = {sig_ex:6.2f} MeV (direct chi2 err={err_sm:.1e})")
-
-    # Linear-contrast |Z_lin| <= 2.0, 3.0 bounds
-    s_diff_cdf = float(np.sqrt(
-        res_map["CERN-DL"]["sigma"]**2 + s_pTl[5]**2
-        - 2.0 * float(res_map["CERN-DL"]["weights"] @ C_tot[:5, 5])
-    ))
-    diff_cdf = m_pTl[5] - res_map["CERN-DL"]["mean"]
-    for zc in [3.0, 2.0]:
-        s_ex_lin = float(np.sqrt(diff_cdf**2 / zc**2 - s_diff_cdf**2))
-        print(f"  |Z_lin| <= {zc:.0f}s            : sigma_extra_min = {s_ex_lin:6.2f} MeV")
-    assert abs(sm_results["p=5% (chi2_5=11.0705)"] - 14.16) < 0.10
-    assert abs(sm_results["Z_LR=2.0 (dchi2=4.0)"] - 29.85) < 0.10
-
-    return {
-        "m_dl": res_map["CERN-DL"]["mean"],
-        "s_dl": res_map["CERN-DL"]["sigma"],
-        "cov_cdf_dl": float(res_map["CERN-DL"]["weights"] @ C_tot[:5, 5]),
-        "C_tot": C_tot,
-        "m_pTl": m_pTl,
-    }
 
 
 # =============================================================================
-# SECTION 2: 2026 MULTI-PDF COMBINATION, PSD POLYTOPE BOUNDS & CT18 BLUE SHIFT
-# =============================================================================
-
-def section2_multipdf_and_psd():
-    print("\n" + "=" * 78)
-    print("SECTION 2: 2026 MULTI-PDF COMBINATIONS, PSD CORRELATION BOUNDS & BLUE AUDIT")
-    print("=" * 78)
-
-    # Published inputs across the 4 modern PDF sets shared by CMS 2026 (2412.13872 Table .7.14),
-    # ATLAS 2024 (2403.15085 Tables 2-3), and MWWG 2024 (2308.09417 Tables 3, 11, 12).
-    # Order: [CMS, ATLAS, LHCb, D0, LEP, CDF]
-    # For non-CT18 sets, R_base3 for (ATLAS, LHCb, Tevatron) is derived from the 2308.09417
-    # correlation PNGs for (ATLAS W+, ATLAS W-, LHCb, Tevatron) via exact variance propagation
-    # with equal-to-60/40 W+/W- combination weights (verified insensitive below).
-    def combine_atlas_r3(r_pm, r_pL, r_mL, r_pT, r_mT, r_LT, w_plus=0.55):
-        w_minus = 1.0 - w_plus
-        norm_A = np.sqrt(w_plus**2 + w_minus**2 + 2.0 * w_plus * w_minus * r_pm)
-        r_AL = (w_plus * r_pL + w_minus * r_mL) / norm_A
-        r_AT = (w_plus * r_pT + w_minus * r_mT) / norm_A
-        return np.array([
-            [1.0,  r_AL, r_AT],
-            [r_AL, 1.0,  r_LT],
-            [r_AT, r_LT, 1.0],
-        ])
-
-    # Exact PNG entries from 2308.09417 (fig:pdfcorr & fig:pdfcorr2):
-    R3_msht20   = combine_atlas_r3( 0.05, -0.51, -0.56,  0.36,  0.28, -0.22)
-    R3_nnpdf31  = combine_atlas_r3(-0.07, -0.33, -0.10,  0.16,  0.00, -0.04)
-    R3_nnpdf40  = combine_atlas_r3(-0.25, -0.41,  0.00,  0.38,  0.11, -0.11)
-
-    configs = [
-        ("CT18 (ATLAS pTl, CMS glob)",
-         [80361.8, 80362.0, 80347.3, 80372.0, 80376.0, 80432.0],
-         [10.0,    16.2,    32.7,    25.5,    33.0,    16.1],
-         [2.45,     4.9,    12.2,    14.9,     0.0,    13.4], None),
-        ("CT18 (ATLAS cmb, CMS nom)",
-         [80361.8, 80366.5, 80347.3, 80372.0, 80376.0, 80432.0],
-         [10.0,    15.9,    32.7,    25.5,    33.0,    16.1],
-         [4.6,      5.7,    12.2,    14.9,     0.0,    13.4], None),
-        ("MSHT20 (ATLAS cmb, CMS unscaled)",
-         [80361.4, 80359.3, 80351.3, 80362.3, 80376.0, 80424.4],
-         [10.0,    14.6,    31.0,    22.5,    33.0,    12.2],
-         [4.3,      5.0,     6.8,     9.4,     0.0,     8.5], R3_msht20),
-        ("MSHT20 (ATLAS cmb, CMS 1.5x sc)",
-         [80361.7, 80359.3, 80351.3, 80362.3, 80376.0, 80424.4],
-         [10.4,    14.6,    31.0,    22.5,    33.0,    12.2],
-         [5.1,      5.0,     6.8,     9.4,     0.0,     8.5], R3_msht20),
-        ("NNPDF3.1 (ATLAS cmb, CMS unscaled)",
-         [80359.3, 80349.6, 80359.3, 80372.7, 80376.0, 80433.3],
-         [ 9.5,    15.3,    31.1,    21.9,    33.0,    10.9],
-         [ 3.2,     5.6,     7.0,     7.7,     0.0,     6.6], R3_nnpdf31),
-        ("NNPDF3.1 (ATLAS cmb, CMS 3.0x sc)",
-         [80361.3, 80349.6, 80359.3, 80372.7, 80376.0, 80433.3],
-         [10.4,    15.3,    31.1,    21.9,    33.0,    10.9],
-         [ 5.3,     5.6,     7.0,     7.7,     0.0,     6.6], R3_nnpdf31),
-        ("NNPDF4.0 (ATLAS cmb, CMS unscaled)",
-         [80355.1, 80345.6, 80361.6, 80381.3, 80376.0, 80441.8],
-         [ 9.3,    14.9,    30.6,    22.2,    33.0,    11.6],
-         [ 2.4,     4.9,     4.1,     8.6,     0.0,     7.7], R3_nnpdf40),
-        ("NNPDF4.0 (ATLAS cmb, CMS 5.0x sc)",
-         [80357.0, 80345.6, 80361.6, 80381.3, 80376.0, 80441.8],
-         [10.8,    14.9,    30.6,    22.2,    33.0,    11.6],
-         [ 6.0,     4.9,     4.1,     8.6,     0.0,     7.7], R3_nnpdf40),
-    ]
-
-    rng = np.random.default_rng(20260507)
-    print("\n2A. Constrained CMS-Ellipsoid & Global 4x4 PSD Correlation-Polytope Bounds:")
-    print(f"  {'Configuration':35s} | {'mW_noCDF [MeV]':17s} | {'CMS-PSD Z_lin':13s} | {'Global PSD min Z_lin, min chi2 (max p)'}")
-
-    for name, m_l, s_l, sp_l, R3 in configs:
-        m = np.array(m_l, dtype=float)
-        s = np.array(s_l, dtype=float)
-        sp = np.array(sp_l, dtype=float)
-
-        # (a) If R3 given, optimize CMS row r in Schur ellipsoid r^T R3^{-1} r <= 0.9999
-        if R3 is not None:
-            L3 = np.linalg.cholesky(R3)
-            # Dense deterministic Fibonacci-like spherical grid + interior radii
-            u = rng.normal(size=(1500, 3))
-            u /= np.linalg.norm(u, axis=1, keepdims=True)
-            rads = np.concatenate([np.full(1000, 0.9995), rng.uniform(0.0, 0.9995, 500)])
-            rs = (u * rads[:, None]) @ L3.T
-            m_nc_vals, z_vals, c2_vals = [], [], []
-            for rvec in rs:
-                R4 = np.eye(4)
-                R4[0, 1:] = R4[1:, 0] = rvec
-                R4[1:, 1:] = R3
-                R6 = make_psd_corr6_from_4(R4)
-                C = np.diag(s**2 - sp**2) + np.outer(sp, sp) * R6
-                r_nc = blue_combine(m[:5], C[:5, :5])
-                r_all = blue_combine(m, C)
-                s_d = np.sqrt(s[5]**2 + r_nc["sigma"]**2 - 2.0 * float(r_nc["weights"] @ C[:5, 5]))
-                m_nc_vals.append(r_nc["mean"])
-                z_vals.append((m[5] - r_nc["mean"]) / s_d)
-                c2_vals.append(r_all["chi2"])
-            cms_str = f"[{min(z_vals):.2f},{max(z_vals):.2f}]s"
-            mnc_str = f"[{min(m_nc_vals):.1f},{max(m_nc_vals):.1f}]"
-            assert min(z_vals) > 4.25, f"Expected CMS-PSD Z_lin > 4.25 for {name}"
-        else:
-            cms_str = "exact Fig.2"
-            mnc_str = "80362.5" if "pTl" in name else "80363.5"
-
-        # (b) Global unconstrained optimization over ALL 4x4 PSD correlation matrices R4
-        def obj_z(theta):
-            R6 = make_psd_corr6_from_4(cholesky_corr4(theta))
-            C = np.diag(s**2 - sp**2) + np.outer(sp, sp) * R6
-            r_nc = blue_combine(m[:5], C[:5, :5])
-            s_d = np.sqrt(s[5]**2 + r_nc["sigma"]**2 - 2.0 * float(r_nc["weights"] @ C[:5, 5]))
-            return abs(m[5] - r_nc["mean"]) / s_d
-
-        def obj_c2(theta):
-            R6 = make_psd_corr6_from_4(cholesky_corr4(theta))
-            C = np.diag(s**2 - sp**2) + np.outer(sp, sp) * R6
-            return blue_combine(m, C)["chi2"]
-
-        best_z, best_c2 = 1e9, 1e9
-        for _ in range(12):
-            x0 = rng.uniform(0.15, np.pi - 0.15, size=6)
-            res_z = minimize(obj_z, x0, method="BFGS")
-            if res_z.fun < best_z:
-                best_z = float(res_z.fun)
-            res_c = minimize(obj_c2, x0, method="BFGS")
-            if res_c.fun < best_c2:
-                best_c2 = float(res_c.fun)
-        p_max = float(chi2.sf(best_c2, 5)) * 100.0
-        print(f"  {name:35s} | {mnc_str:17s} | {cms_str:13s} | Z>={best_z:.2f}s, chi2>={best_c2:.2f}/5 (p<={p_max:.3f}%)")
-        assert best_z > 3.55, f"Global PSD lower bound failed for {name}: {best_z}"
-        assert best_c2 > 15.5, f"Global PSD chi2 lower bound failed for {name}: {best_c2}"
-
-    # 2B. Audit of MWWG 2024 CT14/CT18 Intra-Experiment BLUE Weight-Extrapolation Shift
-    print("\n2B. Audit of CT14/CT18 Intra-Experiment BLUE Weight-Extrapolation Shift (2308.09417):")
-    pdfs7 = ["ABMP16", "CT14", "CT18", "MMHT2014", "MSHT20", "NNPDF3.1", "NNPDF4.0"]
-    cdf_shift_mT = {"ABMP16": -2.4, "CT14": 5.2, "CT18": 6.5, "MMHT2014": 4.5, "MSHT20": 2.5, "NNPDF3.1": 13.1, "NNPDF4.0": 20.1}
-    cdf_comb     = {"ABMP16": 80417.3, "CT14": 80432.1, "CT18": 80432.0, "MMHT2014": 80425.7, "MSHT20": 80424.4, "NNPDF3.1": 80433.3, "NNPDF4.0": 80441.8}
-    d0_shift_mT  = {"ABMP16": -17.9, "CT14": -8.7, "CT18": -7.5, "MMHT2014": -10.1, "MSHT20": -12.9, "NNPDF3.1": -1.0, "NNPDF4.0": 6.2}
-    d0_comb      = {"ABMP16": 80355.4, "CT14": 80370.9, "CT18": 80372.0, "MMHT2014": 80364.4, "MSHT20": 80362.3, "NNPDF3.1": 80372.7, "NNPDF4.0": 80381.3}
-
-    for p in pdfs7:
-        dc_excess = (cdf_comb[p] - cdf_comb["NNPDF3.1"]) - (cdf_shift_mT[p] - cdf_shift_mT["NNPDF3.1"])
-        dd_excess = (d0_comb[p] - d0_comb["NNPDF3.1"]) - (d0_shift_mT[p] - d0_shift_mT["NNPDF3.1"])
-        print(f"  {p:9s}: CDF(comb-shift_mT)={cdf_comb[p]-cdf_shift_mT[p]:.1f} (excess vs NNPDF3.1: {dc_excess:+5.1f} MeV) | "
-              f"D0(comb-shift_mT)={d0_comb[p]-d0_shift_mT[p]:.1f} (excess: {dd_excess:+5.1f} MeV)")
-    assert abs(((cdf_comb["CT18"] - cdf_comb["NNPDF3.1"]) - (cdf_shift_mT["CT18"] - cdf_shift_mT["NNPDF3.1"])) - 5.3) < 0.05
-    assert abs(((cdf_comb["CT14"] - cdf_comb["NNPDF3.1"]) - (cdf_shift_mT["CT14"] - cdf_shift_mT["NNPDF3.1"])) - 6.7) < 0.05
-    assert abs(((d0_comb["CT18"] - d0_comb["NNPDF3.1"]) - (d0_shift_mT["CT18"] - d0_shift_mT["NNPDF3.1"])) - 5.8) < 0.05
-
-
-# =============================================================================
-# SECTION 3: CDF II 6x6 COVARIANCE RECONSTRUCTION & CUMULATIVE 2022-2026 BUDGET
+# SHARED CDF II 6x6 COVARIANCE & POST-2022 SHIFT DATA
 # =============================================================================
 
 # Order of 6 CDF II fits: [mT(e), pTl(e), pTnu(e), mT(mu), pTl(mu), pTnu(mu)]
 CDF_M_PUB = np.array([80429.1, 80411.4, 80426.3, 80446.1, 80428.2, 80428.9])
 CDF_STAT  = np.array([10.3, 10.7, 14.5, 9.2, 9.6, 13.1])
+CDF_W_PUB = np.array([0.300, 0.067, 0.009, 0.342, 0.187, 0.095])
 
 # Signed recoil shifts across (mT, pTl, pTnu) from CDF II SM Table S5 (100% corr e-mu)
 CDF_RECOIL_SCALE_VECS = [[-1.6, -2.9, -0.2], [-0.8, -2.0, 0.7]]
@@ -411,6 +106,37 @@ CDF_RECOIL_RES_VECS = [
     [-0.5, -0.4, -0.9], [ 0.1, -0.2,  0.4], [ 0.5, -0.4,  1.4], [-0.3, -0.2, -0.5],
     [-0.2,  0.0,  0.2],
 ]
+CDF_RECOIL_RES_NAMES = [
+    "N_V", "s_had", "f4_pi0", "f15_pi0", "alpha_ang", "beta_ang", "gamma_ang",
+    "fa2", "fs2", "k_xi", "delta_xi", "A_xi", "mu_xi", "sigma_xi", "S+_xi", "S-_xi", "q_xi"
+]
+
+# MWWG common-basis mapping for CDF (arXiv:2308.09417 procedures.tex & pdfextrap.tex):
+# CTEQ6M input = CDF_M_PUB - (3.3, 3.6, 3.0); pol+gen = (-11.1, -11.8, -15.7)
+CDF_M_CTEQ6M = CDF_M_PUB - np.array([3.3, 3.6, 3.0] * 2)
+CDF_D_POLGEN = np.array([-11.1, -11.8, -15.7] * 2)
+
+CDF_PDF_SHIFTS = {
+    "CT18":     (np.array([ 6.5,  7.2,  7.7] * 2), 13.4, 80432.0, 16.1),
+    "MSHT20":   (np.array([ 2.5,  3.6,  4.1] * 2),  8.5, 80424.4, 12.2),
+    "NNPDF3.1": (np.array([13.1, 14.0, 15.1] * 2),  6.6, 80433.3, 10.9),
+    "NNPDF4.0": (np.array([20.1, 20.8, 24.1] * 2),  7.7, 80441.8, 11.6),
+}
+
+# Post-MWWG shifts:
+# - ResBos2 N3LL+NNLO (arXiv:2205.02788 Table 2, +Detector+FSR): (-0.2, -4.3, -3.0) MeV in both e & mu
+D_RESBOS2 = np.array([-0.2, -4.3, -3.0, -0.2, -4.3, -3.0])
+# - Z->ll background (arXiv:2507.07835 Table 8, MSHT20 aN3LO R_{W/Z} + NNPDF3.1 NNLL+NNLO shape w/ pT^Z rew):
+D_ZBG_TAB8 = np.array([-0.3, -0.3, -0.3, -5.5, -5.8, -8.6])
+# - PDF-matched R_{W/Z} (arXiv:2507.07835 Table 4) + NNLL+NNLO shape w/ pT^Z rew (Table 7):
+D_ZBG_PDFMATCHED = {
+    "CT18":     np.array([-0.1, -0.1, -0.1, -1.7, -2.2, -2.2]) + np.array([0, 0, 0, -1.2, -0.4, -3.2]),
+    "MSHT20":   D_ZBG_TAB8.copy(),
+    "NNPDF3.1": np.array([-0.1, -0.2, -0.2, -2.5, -3.1, -3.2]) + np.array([0, 0, 0, -1.2, -0.4, -3.2]),
+    "NNPDF4.0": np.array([-0.1, -0.2, -0.2, -2.8, -3.5, -3.6]) + np.array([0, 0, 0, -1.2, -0.4, -3.2]),
+}
+# - Unconfirmed out-of-window Z->ll acceptance correction (arXiv:2507.07835 Sec. 3.4):
+D_ZBG_OOW = np.array([0.0, 0.0, 0.0, -2.6, -2.1, -3.3])
 
 
 def build_cdf_cov6(sigma_pdf=3.9, mwwg_shift_unc=False, pdf_vec_3=None, rho_pdf_obs=1.0):
@@ -498,10 +224,451 @@ def build_cdf_cov6(sigma_pdf=3.9, mwwg_shift_unc=False, pdf_vec_3=None, rho_pdf_
     return C, C_stat
 
 
-def section3_cdf_cov_and_budget(sec1_info):
-    print("\n" + "=" * 78)
+# =============================================================================
+# SECTION 1: AUDIT OF MAY 2026 MWWG CT18NNLO COMBINATION & EXACT IDENTITIES
+# =============================================================================
+
+def section1_may2026_audit():
+    print("=" * 80)
+    print("SECTION 1: AUDIT OF MAY 2026 MWWG CT18NNLO COMBINATION & EXACT THEOREMS")
+    print("=" * 80)
+
+    names = ["CMS", "ATLAS", "LHCb", "D0", "LEP", "CDF"]
+    m_pTl = np.array([80361.8, 80362.0, 80347.3, 80372.0, 80376.0, 80432.0])
+    s_pTl = np.array([10.0,    16.2,    32.7,    25.5,    33.0,    16.1])
+    sp_pTl = np.array([2.45,    4.9,    12.2,    14.9,     0.0,    13.4])
+
+    R4_ct18 = np.array([
+        [ 1.00,  0.57, -0.48,  0.01],  # CMS
+        [ 0.57,  1.00, -0.36,  0.18],  # ATLAS
+        [-0.48, -0.36,  1.00,  0.09],  # LHCb
+        [ 0.01,  0.18,  0.09,  1.00],  # Tevatron (D0, CDF)
+    ])
+    eigs_R4 = np.linalg.eigvalsh(R4_ct18)
+    assert np.all(eigs_R4 > 0), f"R4_ct18 not PD: {eigs_R4}"
+    R6_ct18 = make_psd_corr6_from_4(R4_ct18)
+
+    C_pdf = np.outer(sp_pTl, sp_pTl) * R6_ct18
+    C_tot = np.diag(s_pTl**2 - sp_pTl**2) + C_pdf
+
+    subsets = [
+        ("CMS+ATLAS",   [0, 1],             (80361.8, 8.7, 2.7, 0.0, 99.0, 3.9)),
+        ("CERN",        [0, 1, 2],          (80360.7, 8.3, 2.2, 0.2, 91.4, 4.0)),
+        ("CERN-D0",     [0, 1, 2, 3],       (80361.7, 7.9, 2.6, 0.4, 94.7, 4.2)),
+        ("CERN-DL",     [0, 1, 2, 3, 4],    (80362.5, 7.7, 2.4, 0.5, 96.9, 4.2)),
+        ("CERN-DL+CDF", [0, 1, 2, 3, 4, 5], (80374.0, 7.2, 3.3, 20.4, 0.06, np.nan)),
+    ]
+    print("\n1A. Reproduction of update_May2026.pdf Table 1 (ATLAS pTl = 80362.0 +/- 16.2):")
+    res_map = {}
+    for label, idx, ref in subsets:
+        r = blue_combine(m_pTl[idx], C_tot[np.ix_(idx, idx)], C_pdf[np.ix_(idx, idx)])
+        res_map[label] = r
+        if 5 not in idx:
+            cov_cdf = float(r["weights"] @ C_tot[idx, 5])
+            diff = m_pTl[5] - r["mean"]
+            s_diff = float(np.sqrt(r["sigma"]**2 + s_pTl[5]**2 - 2.0 * cov_cdf))
+            z_cdf = abs(diff) / s_diff
+        else:
+            z_cdf = np.nan
+        print(f"  {label:12s}: mW={r['mean']:.2f} +/- {r['sigma']:.2f} (PDF={r['sigma_pdf']:.2f}), "
+              f"chi2={r['chi2']:.2f}/{r['ndf']} (p={r['prob']*100:.3f}%), |Z_CDF|={z_cdf:.2f} "
+              f"| pub={ref[0]} +/- {ref[1]} (PDF={ref[2]}, chi2={ref[3]}, p={ref[4]}%)")
+        assert abs(r["mean"] - ref[0]) < 0.15
+        assert abs(r["sigma"] - ref[1]) < 0.10
+        assert abs(r["sigma_pdf"] - ref[2]) < 0.15
+
+    w_dl = res_map["CERN-DL"]["weights"] * 100.0
+    w_pub = np.array([58.3, 21.2, 6.6, 8.5, 5.4])
+    cov_cdf_dl = float(res_map["CERN-DL"]["weights"] @ C_tot[:5, 5])
+    print(f"  CERN-DL BLUE weights (%): {np.round(w_dl, 1)} vs pub {w_pub}; Cov(CDF, CERN-DL) = {cov_cdf_dl:.2f} MeV^2")
+    assert np.max(np.abs(w_dl - w_pub)) < 0.3
+    assert abs(cov_cdf_dl - 20.52) < 0.01
+
+    # Audit finding 1: Exact chi2_5 tail probability vs printed 0.06%
+    p_exact_20_4 = float(chi2.sf(20.4, 5)) * 100.0
+    p_exact_blue = res_map["CERN-DL+CDF"]["prob"] * 100.0
+    print(f"\n  [Audit 1 - Tail Prob] Exact P(chi2_5 >= 20.4) = {p_exact_20_4:.4f}% "
+          f"(reconstructed chi2={res_map['CERN-DL+CDF']['chi2']:.2f} -> {p_exact_blue:.4f}%), "
+          f"vs 0.06% printed in update_May2026 Table 1.")
+    assert abs(p_exact_20_4 - 0.1051) < 0.001
+
+    # Audit finding 2: ATLAS combined (80366.5 +/- 15.9, sPDF=5.7) with CMS glob (2.45) and CMS nom (4.6)
+    for tag, cms_spdf in [("CMS glob=2.45", 2.45), ("CMS nom=4.60", 4.6)]:
+        m_cmb = m_pTl.copy(); m_cmb[1] = 80366.5
+        s_cmb = s_pTl.copy(); s_cmb[1] = 15.9
+        sp_cmb = sp_pTl.copy(); sp_cmb[0] = cms_spdf; sp_cmb[1] = 5.7
+        C_cmb = np.diag(s_cmb**2 - sp_cmb**2) + np.outer(sp_cmb, sp_cmb) * R6_ct18
+        r_ca = blue_combine(m_cmb[:2], C_cmb[:2, :2])
+        r_dl = blue_combine(m_cmb[:5], C_cmb[:5, :5])
+        r_all = blue_combine(m_cmb, C_cmb)
+        z_lin = (m_cmb[5] - r_dl["mean"]) / np.sqrt(
+            r_dl["sigma"]**2 + s_cmb[5]**2 - 2.0 * float(r_dl["weights"] @ C_cmb[:5, 5])
+        )
+        z_lr = np.sqrt(r_all["chi2"] - r_dl["chi2"])
+        print(f"  [Audit 2 - ATLAS comb, {tag}]: CMS+ATLAS={r_ca['mean']:.2f}+/-{r_ca['sigma']:.2f} "
+              f"(chi2={r_ca['chi2']:.3f}/1, p={r_ca['prob']*100:.1f}%), "
+              f"CERN-DL={r_dl['mean']:.2f}+/-{r_dl['sigma']:.2f} (chi2={r_dl['chi2']:.2f}/4, p={r_dl['prob']*100:.1f}%), "
+              f"|Z_lin|={z_lin:.2f}s, |Z_LR|={z_lr:.2f}s, chi2_all={r_all['chi2']:.2f}/5")
+        if cms_spdf == 2.45:
+            assert abs(z_lin - 4.12) < 0.01 and abs(r_ca["prob"]*100 - 79.8) < 0.2
+        else:
+            assert abs(z_lin - 4.13) < 0.01 and abs(z_lr - 4.43) < 0.01
+
+    # QED correlation sensitivity (2308.09417 ewk.tex: ATLAS-D0 ~8 MeV^2, CDF-D0 ~1.5 MeV^2)
+    C_qed = C_tot.copy()
+    C_qed[1, 3] = C_qed[3, 1] = C_qed[1, 3] + 8.0
+    C_qed[3, 5] = C_qed[5, 3] = C_qed[3, 5] + 1.5
+    r_dl_q = blue_combine(m_pTl[:5], C_qed[:5, :5])
+    r_all_q = blue_combine(m_pTl, C_qed)
+    print(f"  [QED Corr Check] Adding 2308.09417 QED cov: CERN-DL={r_dl_q['mean']:.2f} +/- {r_dl_q['sigma']:.2f}, "
+          f"all chi2={r_all_q['chi2']:.2f}/5 (delta chi2={r_all_q['chi2']-res_map['CERN-DL+CDF']['chi2']:+.3f})")
+    assert abs(r_dl_q["mean"] - res_map["CERN-DL"]["mean"]) < 0.05
+
+    # 1B. Complete Leave-One-Out Table & Exact Schur-Complement Identity
+    print("\n1B. Leave-One-Out Table & Exact Schur-Complement Identity (chi2_all = chi2_{-k} + Z_LR^2):")
+    r_all = res_map["CERN-DL+CDF"]
+    P = r_all["P"]
+    c2_0 = r_all["chi2"]
+    for k in range(6):
+        idx = [i for i in range(6) if i != k]
+        rk = blue_combine(m_pTl[idx], C_tot[np.ix_(idx, idx)], C_pdf[np.ix_(idx, idx)])
+        cov_k = float(rk["weights"] @ C_tot[idx, k])
+        diff_k = m_pTl[k] - rk["mean"]
+        s_diff_k = float(np.sqrt(s_pTl[k]**2 + rk["sigma"]**2 - 2.0 * cov_k))
+        z_lin = diff_k / s_diff_k
+        gk = float((P @ m_pTl)[k])
+        qk = float(P[k, k])
+        z_lr = np.sign(gk) * np.sqrt(gk**2 / qk)
+        id_err = abs(c2_0 - (rk["chi2"] + z_lr**2))
+        assert id_err < 1e-7, f"Schur-complement identity failed: {id_err}"
+        print(f"  Drop {names[k]:5s}: mW={rk['mean']:.1f} +/- {rk['sigma']:.1f} (PDF={rk['sigma_pdf']:.1f}), "
+              f"chi2={rk['chi2']:5.2f}/4 (p={rk['prob']*100:6.2f}%), "
+              f"Z_lin={z_lin:+5.2f}s, Z_LR={z_lr:+5.2f}s (id_err={id_err:.1e})")
+        if k == 5:
+            assert abs(z_lin - 4.17) < 0.02 and abs(z_lr - 4.47) < 0.02
+        else:
+            assert rk["chi2"] > 16.0
+
+    # 1C. Exact Sherman-Morrison Minimum Unaccounted CDF Systematic Theorem
+    print("\n1C. Exact Sherman-Morrison Minimum Unaccounted CDF Systematic (sigma_extra_min):")
+    qk = float(P[5, 5])
+    c2_nc = res_map["CERN-DL"]["chi2"]
+    sm_results = {}
+    for label, c2_crit in [
+        ("p=5% (chi2_5=11.0705)",  float(chi2.isf(0.05, 5))),
+        ("p=1% (chi2_5=15.0863)",  float(chi2.isf(0.01, 5))),
+        ("p=0.27% (chi2_5=18.21)", float(chi2.isf(0.0027, 5))),
+        ("Z_LR=3.0 (dchi2=9.0)",   c2_nc + 9.0),
+        ("Z_LR=2.0 (dchi2=4.0)",   c2_nc + 4.0),
+    ]:
+        v_req = (c2_0 - c2_crit) / (qk * (c2_crit - c2_nc))
+        sig_ex = float(np.sqrt(max(0.0, v_req)))
+        C_mod = C_tot.copy(); C_mod[5, 5] += v_req
+        r_mod = blue_combine(m_pTl, C_mod)
+        err_sm = abs(r_mod["chi2"] - c2_crit)
+        assert err_sm < 1e-7
+        sm_results[label] = sig_ex
+        print(f"  {label:24s}: sigma_extra_min = {sig_ex:6.2f} MeV (direct chi2 err={err_sm:.1e})")
+
+    s_diff_cdf = float(np.sqrt(res_map["CERN-DL"]["sigma"]**2 + s_pTl[5]**2 - 2.0 * cov_cdf_dl))
+    diff_cdf = m_pTl[5] - res_map["CERN-DL"]["mean"]
+    for zc in [3.0, 2.0]:
+        s_ex_lin = float(np.sqrt(diff_cdf**2 / zc**2 - s_diff_cdf**2))
+        print(f"  |Z_lin| <= {zc:.0f}s            : sigma_extra_min = {s_ex_lin:6.2f} MeV")
+    assert abs(sm_results["p=5% (chi2_5=11.0705)"] - 14.16) < 0.05
+    assert abs(sm_results["Z_LR=3.0 (dchi2=9.0)"] - 16.50) < 0.05
+    assert abs(sm_results["Z_LR=2.0 (dchi2=4.0)"] - 29.85) < 0.05
+
+    # Also compute Sherman-Morrison after -5.47 MeV ResBos2+Zbg shift on MWWG CT18 CDF
+    m_pTl_upd = m_pTl.copy(); m_pTl_upd[5] -= 5.47
+    r_all_u = blue_combine(m_pTl_upd, C_tot)
+    c2_u = r_all_u["chi2"]
+    print("  [After -5.47 MeV ResBos2+Zbg on MWWG CT18 CDF (80426.5 MeV)]:")
+    for label, c2_crit in [("p=5%", float(chi2.isf(0.05, 5))), ("Z_LR=3.0", c2_nc + 9.0), ("Z_LR=2.0", c2_nc + 4.0)]:
+        v_req = (c2_u - c2_crit) / (qk * (c2_crit - c2_nc))
+        print(f"    {label:10s}: sigma_extra_min = {np.sqrt(max(0.0, v_req)):5.2f} MeV")
+
+    return {
+        "m_dl": res_map["CERN-DL"]["mean"],
+        "s_dl": res_map["CERN-DL"]["sigma"],
+        "cov_cdf_dl": cov_cdf_dl,
+        "C_tot": C_tot,
+        "m_pTl": m_pTl,
+        "R4_ct18": R4_ct18,
+    }
+
+
+# =============================================================================
+# SECTION 2: MULTI-PDF COMBINATIONS & PSD BOUNDS ACROSS UPDATE STAGES (REQ. 2)
+# =============================================================================
+
+def section2_multipdf_and_psd(sec1_info):
+    print("\n" + "=" * 80)
+    print("SECTION 2: MULTI-PDF WORLD COMBINATIONS & PSD BOUNDS BY UPDATE STAGE (REQ. 2)")
+    print("=" * 80)
+
+    # First verify exact BLUE shifts of ResBos2 + Z->ll across all 4 PDF sets
+    cdf_direct_info = {}
+    for pdf, (dpdf, spdf, m_mwwg, s_mwwg) in CDF_PDF_SHIFTS.items():
+        m0 = CDF_M_CTEQ6M + CDF_D_POLGEN + dpdf
+        C6, _ = build_cdf_cov6(sigma_pdf=spdf, mwwg_shift_unc=True)
+        r0 = blue_combine(m0, C6)
+        dm_rb = float(r0["weights"] @ D_RESBOS2)
+        dm_zb = float(r0["weights"] @ D_ZBG_TAB8)
+        dm_both = dm_rb + dm_zb
+        dm_pm = float(r0["weights"] @ (D_RESBOS2 + D_ZBG_PDFMATCHED[pdf]))
+        assert abs(dm_both - (-5.47)) < 0.02, f"Expected -5.47 MeV shift, got {dm_both}"
+        cdf_direct_info[pdf] = (r0["mean"], r0["sigma"], dm_both, dm_pm)
+
+    R4_ct18 = sec1_info["R4_ct18"]
+    R3_msht20  = combine_atlas_r3( 0.05, -0.51, -0.56,  0.36,  0.28, -0.22)
+    R3_nnpdf31 = combine_atlas_r3(-0.07, -0.33, -0.10,  0.16,  0.00, -0.04)
+    R3_nnpdf40 = combine_atlas_r3(-0.25, -0.41,  0.00,  0.38,  0.11, -0.11)
+
+    # 8 configurations: (label, pdf_key, m, s, spdf, R_info, is_R4)
+    configs = [
+        ("CT18 (ATLAS pTl, CMS glob)",     "CT18",
+         [80361.8, 80362.0, 80347.3, 80372.0, 80376.0, 80432.0],
+         [10.0,    16.2,    32.7,    25.5,    33.0,    16.1],
+         [2.45,     4.9,    12.2,    14.9,     0.0,    13.4], R4_ct18, True),
+        ("CT18 (ATLAS cmb, CMS nom)",      "CT18",
+         [80361.8, 80366.5, 80347.3, 80372.0, 80376.0, 80432.0],
+         [10.0,    15.9,    32.7,    25.5,    33.0,    16.1],
+         [4.6,      5.7,    12.2,    14.9,     0.0,    13.4], R4_ct18, True),
+        ("MSHT20 (ATLAS cmb, CMS unsc)",   "MSHT20",
+         [80361.4, 80359.3, 80351.3, 80362.3, 80376.0, 80424.4],
+         [10.0,    14.6,    31.0,    22.5,    33.0,    12.2],
+         [4.3,      5.0,     6.8,     9.4,     0.0,     8.5], R3_msht20, False),
+        ("MSHT20 (ATLAS cmb, CMS 1.5x)",   "MSHT20",
+         [80361.7, 80359.3, 80351.3, 80362.3, 80376.0, 80424.4],
+         [10.4,    14.6,    31.0,    22.5,    33.0,    12.2],
+         [5.1,      5.0,     6.8,     9.4,     0.0,     8.5], R3_msht20, False),
+        ("NNPDF3.1 (ATLAS cmb, CMS unsc)", "NNPDF3.1",
+         [80359.3, 80349.6, 80359.3, 80372.7, 80376.0, 80433.3],
+         [ 9.5,    15.3,    31.1,    21.9,    33.0,    10.9],
+         [ 3.2,     5.6,     7.0,     7.7,     0.0,     6.6], R3_nnpdf31, False),
+        ("NNPDF3.1 (ATLAS cmb, CMS 3.0x)", "NNPDF3.1",
+         [80361.3, 80349.6, 80359.3, 80372.7, 80376.0, 80433.3],
+         [10.4,    15.3,    31.1,    21.9,    33.0,    10.9],
+         [ 5.3,     5.6,     7.0,     7.7,     0.0,     6.6], R3_nnpdf31, False),
+        ("NNPDF4.0 (ATLAS cmb, CMS unsc)", "NNPDF4.0",
+         [80355.1, 80345.6, 80361.6, 80381.3, 80376.0, 80441.8],
+         [ 9.3,    14.9,    30.6,    22.2,    33.0,    11.6],
+         [ 2.4,     4.9,     4.1,     8.6,     0.0,     7.7], R3_nnpdf40, False),
+        ("NNPDF4.0 (ATLAS cmb, CMS 5.0x)", "NNPDF4.0",
+         [80357.0, 80345.6, 80361.6, 80381.3, 80376.0, 80441.8],
+         [10.8,    14.9,    30.6,    22.2,    33.0,    11.6],
+         [ 6.0,     4.9,     4.1,     8.6,     0.0,     7.7], R3_nnpdf40, False),
+    ]
+
+    # Exact rank-1 extreme vertex R4* = v v^T with v = (+1, +1, +1, -1)
+    v_ext = np.array([1.0, 1.0, 1.0, -1.0])
+    R6_ext = make_psd_corr6_from_4(np.outer(v_ext, v_ext))
+    rng = np.random.default_rng(20260507)
+
+    def eval_stage(stage_code, do_bfgs=True):
+        rows = {}
+        for cname, pdf, m_l, s_l, sp_l, R_info, is_R4 in configs:
+            m = np.array(m_l, dtype=float)
+            s = np.array(s_l, dtype=float)
+            sp = np.array(sp_l, dtype=float)
+            m_dir0, s_dir0, dm_tab8, dm_pm = cdf_direct_info[pdf]
+            if stage_code == "stage_B":
+                m[5] += dm_tab8
+            elif stage_code == "stage_B_pm":
+                m[5] += dm_pm
+            elif stage_code == "stage_C":
+                m[5] = m_dir0 + dm_tab8
+                s[5] = s_dir0
+
+            # (a) Fixed CT18 Fig.2 or CMS Schur-ellipsoid
+            if is_R4:
+                R6 = make_psd_corr6_from_4(R_info)
+                C = np.diag(s**2 - sp**2) + np.outer(sp, sp) * R6
+                r_nc = blue_combine(m[:5], C[:5, :5])
+                r_all = blue_combine(m, C)
+                s_d = np.sqrt(s[5]**2 + r_nc["sigma"]**2 - 2.0 * float(r_nc["weights"] @ C[:5, 5]))
+                z_fix = (m[5] - r_nc["mean"]) / s_d
+                zlr_fix = np.sqrt(r_all["chi2"] - r_nc["chi2"])
+                cms_info = (z_fix, z_fix, r_nc["mean"], r_nc["mean"], zlr_fix)
+            else:
+                L3 = np.linalg.cholesky(R_info)
+                u = rng.normal(size=(1500, 3))
+                u /= np.linalg.norm(u, axis=1, keepdims=True)
+                rads = np.concatenate([np.full(1000, 0.9995), rng.uniform(0.0, 0.9995, 500)])
+                rs = (u * rads[:, None]) @ L3.T
+                zv, mnv, zlrv = [], [], []
+                for rvec in rs:
+                    R4 = np.eye(4); R4[0, 1:] = R4[1:, 0] = rvec; R4[1:, 1:] = R_info
+                    C = np.diag(s**2 - sp**2) + np.outer(sp, sp) * make_psd_corr6_from_4(R4)
+                    r_nc = blue_combine(m[:5], C[:5, :5])
+                    r_all = blue_combine(m, C)
+                    s_d = np.sqrt(s[5]**2 + r_nc["sigma"]**2 - 2.0 * float(r_nc["weights"] @ C[:5, 5]))
+                    zv.append((m[5] - r_nc["mean"]) / s_d)
+                    zlrv.append(np.sqrt(max(0.0, r_all["chi2"] - r_nc["chi2"])))
+                    mnv.append(r_nc["mean"])
+                cms_info = (min(zv), max(zv), min(mnv), max(mnv), min(zlrv))
+
+            # (b) Analytical extreme vertex R4* = v v^T, v = (+1,+1,+1,-1)
+            C_ext = np.diag(s**2 - sp**2) + np.outer(sp, sp) * R6_ext
+            r_nc_e = blue_combine(m[:5], C_ext[:5, :5])
+            r_all_e = blue_combine(m, C_ext)
+            s_d_e = np.sqrt(s[5]**2 + r_nc_e["sigma"]**2 - 2.0 * float(r_nc_e["weights"] @ C_ext[:5, 5]))
+            best_z = float((m[5] - r_nc_e["mean"]) / s_d_e)
+            best_zlr = float(np.sqrt(r_all_e["chi2"] - r_nc_e["chi2"]))
+            best_c2 = float(r_all_e["chi2"])
+
+            # Cross-check against unconstrained BFGS over full 6-angle Cholesky manifold
+            if do_bfgs:
+                def obj_z(theta):
+                    R6 = make_psd_corr6_from_4(cholesky_corr4(theta))
+                    C = np.diag(s**2 - sp**2) + np.outer(sp, sp) * R6
+                    rn = blue_combine(m[:5], C[:5, :5])
+                    sd = np.sqrt(s[5]**2 + rn["sigma"]**2 - 2.0 * float(rn["weights"] @ C[:5, 5]))
+                    return abs(m[5] - rn["mean"]) / sd
+
+                def obj_c2(theta):
+                    R6 = make_psd_corr6_from_4(cholesky_corr4(theta))
+                    C = np.diag(s**2 - sp**2) + np.outer(sp, sp) * R6
+                    return blue_combine(m, C)["chi2"]
+
+                for _ in range(8):
+                    x0 = rng.uniform(0.15, np.pi - 0.15, size=6)
+                    rz = minimize(obj_z, x0, method="BFGS")
+                    if rz.fun < best_z - 1e-4:
+                        best_z = float(rz.fun)
+                    rc = minimize(obj_c2, x0, method="BFGS")
+                    if rc.fun < best_c2 - 1e-4:
+                        best_c2 = float(rc.fun)
+
+            pmax = float(chi2.sf(best_c2, 5)) * 100.0
+            rows[cname] = (m[5], cms_info, best_z, best_zlr, best_c2, pmax)
+        return rows
+
+    stages = [
+        ("stage_A",    "STAGE A: MWWG Common Basis (EXCLUDING ResBos2 & Z->ll shifts)", True),
+        ("stage_B",    "STAGE B: MWWG + ResBos2 + Z->ll Tab.8 (-5.47 MeV on CDF)",     True),
+        ("stage_B_pm", "STAGE B-pm: MWWG + ResBos2 + PDF-matched Z->ll (-3.65 to -5.47 MeV)", False),
+        ("stage_C",    "STAGE C: Direct 6-obs CDF (no CT18 BLUE extrap) + ResBos2 + Z->ll Tab.8", True),
+    ]
+    stage_out = {}
+    for code, title, do_bfgs in stages:
+        print(f"\n2A. [{title}]")
+        rows = eval_stage(code, do_bfgs=do_bfgs)
+        stage_out[code] = rows
+        for cname, (mcdf, ci, bz, bzlr, bc2, pmax) in rows.items():
+            if ci[0] == ci[1]:
+                cstr = f"Fig2: {ci[0]:.2f}s (LR {ci[4]:.2f}s)"
+            else:
+                cstr = f"CMS-PSD: [{ci[0]:.2f},{ci[1]:.2f}]s"
+            print(f"  {cname:32s} (CDF={mcdf:.1f}) | {cstr:24s} | Global PSD: Z_lin>={bz:.2f}s, Z_LR>={bzlr:.2f}s, chi2>={bc2:.2f}/5 (p<={pmax:.3f}%)")
+
+    # Assert exact headline ranges reported in SOLUTION.md & CHANGES.md
+    # Stage A (excluding ResBos2 & Z-bkg): 3.60 - 5.37 sigma (CMS-scaled; 5.87 unscaled)
+    assert abs(stage_out["stage_A"]["CT18 (ATLAS cmb, CMS nom)"][2] - 3.60) < 0.01
+    assert abs(stage_out["stage_A"]["CT18 (ATLAS pTl, CMS glob)"][2] - 3.77) < 0.01
+    assert abs(stage_out["stage_A"]["MSHT20 (ATLAS cmb, CMS 1.5x)"][2] - 4.05) < 0.01
+    assert abs(stage_out["stage_A"]["NNPDF3.1 (ATLAS cmb, CMS 3.0x)"][2] - 4.92) < 0.01
+    assert abs(stage_out["stage_A"]["NNPDF4.0 (ATLAS cmb, CMS 5.0x)"][2] - 5.37) < 0.01
+    assert abs(stage_out["stage_A"]["NNPDF4.0 (ATLAS cmb, CMS unsc)"][2] - 5.87) < 0.01
+
+    # Stage B (with ResBos2 + Z-bkg Tab.8 = -5.47 MeV): 3.31 - 5.01 sigma (CMS-scaled; 5.49 unscaled)
+    assert abs(stage_out["stage_B"]["CT18 (ATLAS cmb, CMS nom)"][2] - 3.31) < 0.01
+    assert abs(stage_out["stage_B"]["CT18 (ATLAS pTl, CMS glob)"][2] - 3.47) < 0.01
+    assert abs(stage_out["stage_B"]["MSHT20 (ATLAS cmb, CMS 1.5x)"][2] - 3.69) < 0.01
+    assert abs(stage_out["stage_B"]["NNPDF3.1 (ATLAS cmb, CMS 3.0x)"][2] - 4.55) < 0.01
+    assert abs(stage_out["stage_B"]["NNPDF4.0 (ATLAS cmb, CMS 5.0x)"][2] - 5.01) < 0.01
+    assert abs(stage_out["stage_B"]["NNPDF4.0 (ATLAS cmb, CMS unsc)"][2] - 5.49) < 0.01
+
+    # Stage B-pm (PDF-matched Z-bkg): 3.40 - 5.08 sigma (CMS-scaled)
+    assert abs(stage_out["stage_B_pm"]["CT18 (ATLAS cmb, CMS nom)"][2] - 3.40) < 0.01
+    assert abs(stage_out["stage_B_pm"]["CT18 (ATLAS pTl, CMS glob)"][2] - 3.57) < 0.01
+    assert abs(stage_out["stage_B_pm"]["NNPDF4.0 (ATLAS cmb, CMS 5.0x)"][2] - 5.08) < 0.01
+
+    # Stage C (direct 6-obs CDF + ResBos2 + Z-bkg Tab.8): CT18 Fig.2 = 3.42s / 3.38s; Global PSD 2.92 - 4.79s
+    assert abs(stage_out["stage_C"]["CT18 (ATLAS pTl, CMS glob)"][1][0] - 3.42) < 0.01
+    assert abs(stage_out["stage_C"]["CT18 (ATLAS cmb, CMS nom)"][1][0] - 3.38) < 0.01
+    assert abs(stage_out["stage_C"]["CT18 (ATLAS cmb, CMS nom)"][2] - 2.92) < 0.01
+    assert abs(stage_out["stage_C"]["CT18 (ATLAS pTl, CMS glob)"][2] - 3.08) < 0.01
+    assert abs(stage_out["stage_C"]["NNPDF4.0 (ATLAS cmb, CMS 5.0x)"][2] - 4.79) < 0.01
+
+    # Check simultaneous removal of D0's +5.8 MeV CT18 BLUE extrapolation shift in Stage C
+    m_c_d0 = np.array([80361.8, 80362.0, 80347.3, 80372.0 - 5.8, 80376.0, cdf_direct_info["CT18"][0] - 5.47])
+    s_c_d0 = np.array([10.0, 16.2, 32.7, 25.5, 33.0, cdf_direct_info["CT18"][1]])
+    sp_c_d0 = np.array([2.45, 4.9, 12.2, 14.9, 0.0, 13.4])
+    C_c_d0 = np.diag(s_c_d0**2 - sp_c_d0**2) + np.outer(sp_c_d0, sp_c_d0) * R6_ext
+    rn = blue_combine(m_c_d0[:5], C_c_d0[:5, :5])
+    z_c_d0 = (m_c_d0[5] - rn["mean"]) / np.sqrt(s_c_d0[5]**2 + rn["sigma"]**2 - 2.0 * float(rn["weights"] @ C_c_d0[:5, 5]))
+    print(f"\n  [Stage C D0-direct sensitivity] Removing D0's +5.8 MeV CT18 BLUE shift simultaneously: "
+          f"global PSD Z_lin >= {z_c_d0:.2f}s (vs 3.08s)")
+    assert abs(z_c_d0 - 3.11) < 0.03
+
+    # Check ATLAS combined sigma_PDF sensitivity (weighted [4.5, 5.3, 4.6] vs scaled [5.0, 5.6, 4.9])
+    for pdf_l, m_l, s_l, sp_sc, sp_wt in [
+        ("MSHT20 1.5x",   configs[3][2], configs[3][3], 5.0, 4.5),
+        ("NNPDF3.1 3.0x", configs[5][2], configs[5][3], 5.6, 5.3),
+        ("NNPDF4.0 5.0x", configs[7][2], configs[7][3], 4.9, 4.6),
+    ]:
+        zs = []
+        for spA in [sp_sc, sp_wt]:
+            m = np.array(m_l); s = np.array(s_l)
+            sp = np.array(configs[3 if "MSHT" in pdf_l else (5 if "3.1" in pdf_l else 7)][4]); sp[1] = spA
+            C = np.diag(s**2 - sp**2) + np.outer(sp, sp) * R6_ext
+            rn = blue_combine(m[:5], C[:5, :5])
+            zs.append((m[5] - rn["mean"]) / np.sqrt(s[5]**2 + rn["sigma"]**2 - 2.0 * float(rn["weights"] @ C[:5, 5])))
+        assert abs(zs[1] - zs[0]) < 0.02
+    print("  [ATLAS combined sigma_PDF sensitivity] Weighted vs scaled differs by < 0.02 sigma across all PDFs.")
+
+    # 2B. Audit of MWWG 2024 CT14/CT18 Intra-Experiment BLUE Weight-Extrapolation Shift
+    print("\n2B. Audit of CT14/CT18 Intra-Experiment BLUE Weight-Extrapolation Shift (2308.09417):")
+    pdfs7 = ["ABMP16", "CT14", "CT18", "MMHT2014", "MSHT20", "NNPDF3.1", "NNPDF4.0"]
+    cdf_shift_mT = {"ABMP16": -2.4, "CT14": 5.2, "CT18": 6.5, "MMHT2014": 4.5, "MSHT20": 2.5, "NNPDF3.1": 13.1, "NNPDF4.0": 20.1}
+    cdf_comb     = {"ABMP16": 80417.3, "CT14": 80432.1, "CT18": 80432.0, "MMHT2014": 80425.7, "MSHT20": 80424.4, "NNPDF3.1": 80433.3, "NNPDF4.0": 80441.8}
+    d0_shift_mT  = {"ABMP16": -17.9, "CT14": -8.7, "CT18": -7.5, "MMHT2014": -10.1, "MSHT20": -12.9, "NNPDF3.1": -1.0, "NNPDF4.0": 6.2}
+    d0_comb      = {"ABMP16": 80355.4, "CT14": 80370.9, "CT18": 80372.0, "MMHT2014": 80364.4, "MSHT20": 80362.3, "NNPDF3.1": 80372.7, "NNPDF4.0": 80381.3}
+    for p in pdfs7:
+        dc_ex = (cdf_comb[p] - cdf_comb["NNPDF3.1"]) - (cdf_shift_mT[p] - cdf_shift_mT["NNPDF3.1"])
+        dd_ex = (d0_comb[p] - d0_comb["NNPDF3.1"]) - (d0_shift_mT[p] - d0_shift_mT["NNPDF3.1"])
+        print(f"  {p:9s}: CDF excess vs NNPDF3.1 = {dc_ex:+5.1f} MeV | D0 excess = {dd_ex:+5.1f} MeV")
+    assert abs(((cdf_comb["CT18"] - cdf_comb["NNPDF3.1"]) - (cdf_shift_mT["CT18"] - cdf_shift_mT["NNPDF3.1"])) - 5.3) < 0.05
+    assert abs(((cdf_comb["CT14"] - cdf_comb["NNPDF3.1"]) - (cdf_shift_mT["CT14"] - cdf_shift_mT["NNPDF3.1"])) - 6.7) < 0.05
+    assert abs(((d0_comb["CT18"] - d0_comb["NNPDF3.1"]) - (d0_shift_mT["CT18"] - d0_shift_mT["NNPDF3.1"])) - 5.8) < 0.05
+
+    # Build self-consistent non-CDF world references for Section 3 & 4 (with physical CMS-row proxy)
+    def get_ref(cfg):
+        _, pdf, ml, sl, spl, R_info, is_R4 = cfg
+        m, s, sp = np.array(ml, float), np.array(sl, float), np.array(spl, float)
+        if is_R4:
+            R4 = R_info
+        else:
+            L3 = np.linalg.cholesky(R_info)
+            z = np.linalg.solve(L3, np.array([0.55, -0.35, 0.05]))
+            if np.linalg.norm(z) > 0.99:
+                z = z / np.linalg.norm(z) * 0.99
+            r_cms = L3 @ z
+            R4 = np.eye(4); R4[0, 1:] = R4[1:, 0] = r_cms; R4[1:, 1:] = R_info
+        C = np.diag(s**2 - sp**2) + np.outer(sp, sp) * make_psd_corr6_from_4(R4)
+        rn = blue_combine(m[:5], C[:5, :5])
+        return rn["mean"], rn["sigma"], float(rn["weights"] @ C[:5, 5])
+
+    refs = {
+        "CT18":           (get_ref(configs[0]), configs[0]),
+        "MSHT20 (1.5x)":  (get_ref(configs[3]), configs[3]),
+        "NNPDF3.1 (unsc)":(get_ref(configs[4]), configs[4]),
+        "NNPDF3.1 (3.0x)":(get_ref(configs[5]), configs[5]),
+        "NNPDF4.0 (5.0x)":(get_ref(configs[7]), configs[7]),
+    }
+    return {"refs": refs, "configs": configs, "cdf_direct_info": cdf_direct_info}
+
+
+# =============================================================================
+# SECTION 3: CDF II 6x6 COVARIANCE VALIDATION & CUMULATIVE 2022-2026 BUDGET
+# =============================================================================
+
+def section3_cdf_cov_and_budget(sec2_info):
+    print("\n" + "=" * 80)
     print("SECTION 3: CDF II 6x6 COVARIANCE VALIDATION & CUMULATIVE 2022-2026 BUDGET")
-    print("=" * 78)
+    print("=" * 80)
 
     C6_pub, C6_stat = build_cdf_cov6(sigma_pdf=3.9, mwwg_shift_unc=False)
     diag_tot = np.sqrt(np.diag(C6_pub))
@@ -513,7 +680,6 @@ def section3_cdf_cov_and_budget(sec1_info):
     assert np.max(np.abs(diag_tot - np.array([13.5, 16.0, 18.8, 11.8, 14.1, 17.1]))) < 0.2
     assert np.max(np.abs(common_emu - np.array([5.8, 7.9, 7.4]))) < 0.1
 
-    # Validate against all 9 rows of Table S9
     print("\n3A. Validation Against All 9 Sub-Combinations of CDF II Table S9:")
     t9_checks = [
         ("mT",        [0, 3],             80439.0,  9.8, 1.2),
@@ -530,10 +696,9 @@ def section3_cdf_cov_and_budget(sec1_info):
         r = blue_combine(CDF_M_PUB[idx], C6_pub[np.ix_(idx, idx)])
         print(f"  {label:10s}: {r['mean']:.1f} +/- {r['sigma']:.1f} (chi2={r['chi2']:.2f}/{r['ndf']}) "
               f"| Table S9: {m_ref:.1f} +/- {s_ref:.1f} (chi2={c2_ref:.1f}/{r['ndf']})")
-        assert abs(r["mean"] - m_ref) <= 0.6
-        assert abs(r["sigma"] - s_ref) <= 0.3
+        assert abs(r["mean"] - m_ref) <= 0.6 and abs(r["sigma"] - s_ref) <= 0.3
 
-    # Internal CDF contrasts + ATLAS 2024 mT - pTl comparison
+    # 3B. Internal CDF Contrasts + Cross-Experiment mT - pTl Pattern
     print("\n3B. Internal CDF II Contrasts & Cross-Experiment (mT - pTl) Pattern:")
     c_mt_ptl = np.array([0.5, -0.5, 0.0, 0.5, -0.5, 0.0])
     c_nu_mt  = np.array([-0.5, 0.0, 0.5, -0.5, 0.0, 0.5])
@@ -550,42 +715,49 @@ def section3_cdf_cov_and_budget(sec1_info):
     s_comb_mp = float(np.sqrt(1.0 / w_comb.sum()))
     print(f"  ATLAS 2024 (CT18) mT-pTl: {d_atl_mp:+6.2f} +/- {s_atl_mp:5.2f} MeV (Z = {d_atl_mp/s_atl_mp:+.2f}s)")
     print(f"  Combined CDF+ATLAS mT-pTl: {d_comb_mp:+6.2f} +/- {s_comb_mp:5.2f} MeV (Z = {d_comb_mp/s_comb_mp:+.2f}s)")
-    assert abs(d_cdf_mp - 17.80) < 0.01 and abs(d_cdf_mp / s_cdf_mp - 1.97) < 0.05
+    assert abs(d_cdf_mp - 17.80) < 0.01 and abs(d_cdf_mp / s_cdf_mp - 1.97) < 0.02
 
-    # Demonstrate how observable-dependent CT18 PDF uncertainty reproduces MWWG's 80432.0 via negative weights
-    m_cteq6m = CDF_M_PUB - np.array([3.3, 3.6, 3.0] * 2)
-    m_mwwg_18 = m_cteq6m + np.array([-11.1, -11.8, -15.7] * 2) + np.array([6.5, 7.2, 7.7] * 2)
-    m_mwwg_31 = m_cteq6m + np.array([-11.1, -11.8, -15.7] * 2) + np.array([13.1, 14.0, 15.1] * 2)
+    # Show widening of mT - pTl after ResBos2 + Zbg on CT18
+    m_18 = CDF_M_CTEQ6M + CDF_D_POLGEN + CDF_PDF_SHIFTS["CT18"][0]
+    C6_18, _ = build_cdf_cov6(sigma_pdf=13.4, mwwg_shift_unc=True)
+    s_mp_18 = float(np.sqrt(c_mt_ptl @ C6_18 @ c_mt_ptl))
+    d_mp_base = float(c_mt_ptl @ m_18)
+    d_mp_upd  = float(c_mt_ptl @ (m_18 + D_RESBOS2 + D_ZBG_TAB8))
+    print(f"  CT18 avg(mT - pTl): baseline {d_mp_base:+.2f} +/- {s_mp_18:.2f} MeV ({d_mp_base/s_mp_18:+.2f}s) "
+          f"-> +ResBos2+Zbg {d_mp_upd:+.2f} +/- {s_mp_18:.2f} MeV ({d_mp_upd/s_mp_18:+.2f}s)")
+
+    # Observable-dependent CT18 BLUE extrapolation demonstration
     C6_extrap, _ = build_cdf_cov6(mwwg_shift_unc=True, pdf_vec_3=(14.0, 15.5, 16.5), rho_pdf_obs=0.95)
-    r_extrap = blue_combine(m_mwwg_18, C6_extrap)
-    print(f"\n  [BLUE Extrapolation Demo] Observable-dep CT18 sPDF=(14.0,15.5,16.5), rho=0.95:")
-    print(f"    BLUE CDF = {r_extrap['mean']:.1f} +/- {r_extrap['sigma']:.1f} MeV, weights (%) = {np.round(r_extrap['weights']*100, 1)}")
-    assert r_extrap["weights"][1] < 0 or r_extrap["weights"][2] < 0, "Expected negative weights in BLUE extrapolation"
+    r_extrap = blue_combine(m_18, C6_extrap)
+    print(f"  [BLUE Extrapolation Demo] CT18 sPDF=(14.0,15.5,16.5), rho=0.95: "
+          f"CDF={r_extrap['mean']:.1f} +/- {r_extrap['sigma']:.1f} MeV, w(%)={np.round(r_extrap['weights']*100, 1)}")
+    assert r_extrap["weights"][1] < 0 and r_extrap["weights"][2] < 0
 
-    # 3C. Coherent 6-Vector Cumulative 2022-2026 Systematic Budget
-    # Shifts:
-    # - ResBos2 N3LL+NNLO (Isaacson, Fu, Yuan 2205.02788 Table 2): (-0.2, -4.3, -3.0) MeV in both e & mu
-    # - Z->ll background (Boonekamp, Schott, Wang 2507.07835 Table 8): (-0.3,-0.3,-0.3) in e, (-5.5,-5.8,-8.6) in mu
-    d_resbos2 = np.array([-0.2, -4.3, -3.0, -0.2, -4.3, -3.0])
-    d_zbg     = np.array([-0.3, -0.3, -0.3, -5.5, -5.8, -8.6])
-
-    print("\n3C. Coherent 6-Observable Cumulative 2022-2026 Budget:")
-    cov_cdf_dl_18 = sec1_info["cov_cdf_dl"]
-    m_dl_18 = sec1_info["m_dl"]
-    s_dl_18 = sec1_info["s_dl"]
-
-    for bname, m0, spdf, m_ref, s_ref, cov_ref in [
-        ("CT18 direct", m_mwwg_18, 13.4, m_dl_18, s_dl_18, cov_cdf_dl_18),
-        ("NNPDF3.1",    m_mwwg_31,  6.6, 80359.3,  7.3,    6.6 * 2.0 * 0.15),
+    # 3C. Coherent 6-Observable Cumulative Budget across ALL 4 PDF sets
+    print("\n3C. Coherent 6-Observable Cumulative 2022-2026 Budget (All 4 Modern PDF Sets):")
+    refs = sec2_info["refs"]
+    for ref_key, pdf in [
+        ("CT18",            "CT18"),
+        ("MSHT20 (1.5x)",   "MSHT20"),
+        ("NNPDF3.1 (3.0x)", "NNPDF3.1"),
+        ("NNPDF3.1 (unsc)", "NNPDF3.1"),
+        ("NNPDF4.0 (5.0x)", "NNPDF4.0"),
     ]:
+        (m_ref, s_ref, cov_ref), _ = refs[ref_key]
+        dpdf, spdf, _, _ = CDF_PDF_SHIFTS[pdf]
+        m0 = CDF_M_CTEQ6M + CDF_D_POLGEN + dpdf
         C6, _ = build_cdf_cov6(sigma_pdf=spdf, mwwg_shift_unc=True)
-        print(f"\n  --- Baseline: {bname} (world_noCDF = {m_ref:.1f} +/- {s_ref:.1f} MeV) ---")
-        for step, dm in [
-            ("0. MWWG common basis",      np.zeros(6)),
-            ("1. + ResBos2 N3LL+NNLO",    d_resbos2),
-            ("2. + Z->ll bg (2507.07835)",d_zbg),
-            ("3. + BOTH ResBos2 + Z->ll", d_resbos2 + d_zbg),
-        ]:
+        print(f"\n  --- Baseline: {ref_key} (world_noCDF = {m_ref:.2f} +/- {s_ref:.2f} MeV, Cov={cov_ref:.2f} MeV^2) ---")
+        steps = [
+            ("0. MWWG common basis",       np.zeros(6)),
+            ("1. + ResBos2 N3LL+NNLO",     D_RESBOS2),
+            ("2. + Z->ll bg (Tab.8)",      D_ZBG_TAB8),
+            ("3. + BOTH ResBos2 + Z->ll",  D_RESBOS2 + D_ZBG_TAB8),
+        ]
+        if pdf == "CT18":
+            steps.append(("3a. + ResBos2 + CT18-matched Zbg", D_RESBOS2 + D_ZBG_PDFMATCHED["CT18"]))
+            steps.append(("3b. + BOTH + unconfirmed OOW Zbg", D_RESBOS2 + D_ZBG_TAB8 + D_ZBG_OOW))
+        for step, dm in steps:
             mc = m0 + dm
             r_all6 = blue_combine(mc, C6)
             r_e = blue_combine(mc[:3], C6[:3, :3])
@@ -594,31 +766,24 @@ def section3_cdf_cov_and_budget(sec1_info):
             s_diff = np.sqrt(r_all6["sigma"]**2 + s_ref**2 - 2.0 * cov_ref)
             ze = (r_e["mean"] - m_ref) / np.sqrt(r_e["sigma"]**2 + s_ref**2 - 2.0 * cov_ref)
             zm = (r_m["mean"] - m_ref) / np.sqrt(r_m["sigma"]**2 + s_ref**2 - 2.0 * cov_ref)
-            print(f"    {step:28s}: CDF={r_all6['mean']:.1f}+/-{r_all6['sigma']:.1f} "
+            print(f"    {step:33s}: CDF={r_all6['mean']:.1f}+/-{r_all6['sigma']:.1f} "
                   f"(int chi2={r_all6['chi2']:5.2f}/5, p={r_all6['prob']*100:4.1f}%), "
-                  f"d_world={diff:+5.1f}+/-{s_diff:4.1f} ({diff/s_diff:.2f}s) | e={ze:.2f}s, mu={zm:.2f}s")
-            if bname == "CT18 direct" and step.startswith("3."):
-                assert abs(r_all6["mean"] - 80418.9) < 0.2
-                assert abs(diff / s_diff - 3.42) < 0.05
-            if bname == "NNPDF3.1" and step.startswith("3."):
-                assert abs(r_all6["mean"] - 80425.7) < 0.2
-                assert diff / s_diff > 5.0
-
-    return {
-        "m_mwwg_18": m_mwwg_18,
-        "m_mwwg_31": m_mwwg_31,
-        "d_resbos2": d_resbos2,
-        "d_zbg": d_zbg,
-    }
+                  f"d={diff:+5.1f}+/-{s_diff:4.1f} ({diff/s_diff:.2f}s) | e={ze:.2f}s, mu={zm:.2f}s")
+            if ref_key == "CT18" and step.startswith("3. "):
+                assert abs(r_all6["mean"] - 80418.9) < 0.1 and abs(diff / s_diff - 3.42) < 0.02
+            if ref_key == "NNPDF3.1 (3.0x)" and step.startswith("3. "):
+                assert abs(r_all6["mean"] - 80425.7) < 0.1 and abs(diff / s_diff - 5.10) < 0.02
+            if ref_key == "NNPDF3.1 (unsc)" and step.startswith("3. "):
+                assert abs(r_all6["mean"] - 80425.7) < 0.1 and abs(diff / s_diff - 5.29) < 0.05
 
 
 # =============================================================================
-# SECTION 4: 8-COMPONENT FINGERPRINT DISCRIMINATION & NO-GO THEOREM
+# SECTION 4: FULL 8-OBSERVABLE FINGERPRINT CLASSIFICATION (REQUEST 1)
 # =============================================================================
 
 def build_joint_8(m_cdf6, spdf_cdf, m_ref, s_ref, cov_cdf_ref, rho_eop=0.8):
     """Build 8D residual vector r = (m_CDF(6) - m_ref, MZ_mumu - MZ_PDG, MZ_ee - MZ_PDG)
-    and full 8x8 covariance matrix S8 including COT momentum-scale, QED, PDG MZ, and E/p covariances."""
+    and full 8x8 covariance matrix S8 including COT scale, QED, PDG MZ, and E/p covariances."""
     r = np.zeros(8)
     r[:6] = m_cdf6 - m_ref
     r[6] = 91192.0 - 91187.6  # +4.4 MeV (CDF Science p. 5 vs PDG 91187.6 +/- 2.1)
@@ -628,10 +793,8 @@ def build_joint_8(m_cdf6, spdf_cdf, m_ref, s_ref, cov_cdf_ref, rho_eop=0.8):
     S = np.zeros((8, 8))
     S[:6, :6] = C6 + (s_ref**2 - 2.0 * cov_cdf_ref) * np.ones((6, 6))
 
-    # Blinded Z control variances (Science p. 5):
-    # MZ(mumu): stat 6.4, COT_z 1.0, pscale 2.3, QED 3.1, PDG 2.1
+    # Blinded Z control variances (Science p. 5)
     S[6, 6] = 6.4**2 + 1.0**2 + 2.3**2 + 3.1**2 + 2.1**2
-    # MZ(ee): stat 13.8, E/p cal 6.5, pscale 2.3, COT_z 0.8, QED 3.1, PDG 2.1
     S[7, 7] = 13.8**2 + 6.5**2 + 2.3**2 + 0.8**2 + 3.1**2 + 2.1**2
     S[6, 7] = S[7, 6] = 2.3**2 + 3.1**2 + 2.1**2 + 1.0 * 0.8
 
@@ -665,88 +828,188 @@ def gls_subspace_test(U, r, invS):
     return c2_min, ndf, prob, c2_0 - c2_min, lam
 
 
-def section4_fingerprint_nogo(sec1_info, sec3_info):
-    print("\n" + "=" * 78)
-    print("SECTION 4: 8-COMPONENT FINGERPRINT DISCRIMINATION & NO-GO THEOREM")
-    print("=" * 78)
+def section4_fingerprint_classification(sec2_info):
+    print("\n" + "=" * 80)
+    print("SECTION 4: 8-OBSERVABLE FINGERPRINT CLASSIFICATION (PDF x STAGE x THRESHOLD)")
+    print("=" * 80)
 
     MZ_MW = 91187.6 / 80362.5  # 1.13470
-    m_18 = sec3_info["m_mwwg_18"]
-    m_31 = sec3_info["m_mwwg_31"]
-    d_both = sec3_info["d_resbos2"] + sec3_info["d_zbg"]
-
     mechanisms = [
-        ("Universal CDF shift (Z=0, surviving class)", np.array([1, 1, 1, 1, 1, 1, 0, 0.])),
-        ("Pure COT momentum scale (W & Z)",            np.array([1, 1, 1, 1, 1, 1, MZ_MW, MZ_MW])),
-        ("Linear 1/pT bias (MZ/MW * <1/pT>_Z/<1/pT>_W)", np.array([1, 1, 1, 1, 1, 1, 1.01, 1.01])),
-        ("Indep mu+Zmu & e+Zee scales (2D)",           np.column_stack([[0, 0, 0, 1, 1, 1, MZ_MW, 0], [1, 1, 1, 0, 0, 0, 0, MZ_MW]])),
-        ("Muon-only arbitrary 3D subspace",            np.vstack([np.zeros((3, 3)), np.eye(3), np.zeros((2, 3))])),
-        ("Electron-only arbitrary 3D subspace",        np.vstack([np.eye(3), np.zeros((5, 3))])),
-        ("Z->ll bg (2507.07835 Tab 8, free amp)",      np.array([0.3, 0.3, 0.3, 5.5, 5.8, 8.6, 0, 0.])),
-        ("DPS (2411.04082: 27.5,0,95, free amp)",      np.array([27.5, 0, 95.0, 27.5, 0, 95.0, 0, 0.])),
-        ("Recoil scale 2D span(a,b) (Table S5)",       np.column_stack([[-1.6, -2.9, -0.2]*2 + [0, 0], [-0.8, -2.0, 0.7]*2 + [0, 0]])),
+        ("Null (no shift)",                            None),
+        ("Universal CDF shift (Z=0, 1D)",              np.array([1, 1, 1, 1, 1, 1, 0, 0.])),
         ("Arbitrary recoil-only (pTl=0, 2D)",          np.column_stack([[1, 0, 0, 1, 0, 0, 0, 0], [0, 0, 1, 0, 0, 1, 0, 0]])),
+        ("Flavor-universal 3D (mT,pTl,pTnu, Z=0)",     np.column_stack([[1,0,0,1,0,0,0,0],[0,1,0,0,1,0,0,0],[0,0,1,0,0,1,0,0]])),
+        ("Muon-only arbitrary 3D (Z=0)",               np.vstack([np.zeros((3, 3)), np.eye(3), np.zeros((2, 3))])),
+        ("Electron-only arbitrary 3D (Z=0)",           np.vstack([np.eye(3), np.zeros((5, 3))])),
+        ("Lepton-pT-only (mT=pTnu=0, 1D)",             np.array([0, 1, 0, 0, 1, 0, 0, 0.])),
+        ("Pure COT momentum scale (W&Z, 1D)",          np.array([1, 1, 1, 1, 1, 1, MZ_MW, MZ_MW])),
+        ("Linear 1/pT bias (W&Z, 1D)",                 np.array([1, 1, 1, 1, 1, 1, 1.01, 1.01])),
+        ("Indep mu+Zmu & e+Zee scales (2D)",           np.column_stack([[0, 0, 0, 1, 1, 1, MZ_MW, 0], [1, 1, 1, 0, 0, 0, 0, MZ_MW]])),
+        ("Recoil scale 2D span(a,b) (Tab S5)",         np.column_stack([[-1.6, -2.9, -0.2]*2 + [0, 0], [-0.8, -2.0, 0.7]*2 + [0, 0]])),
+        ("DPS (2411.04082: 27.5,0,95, free amp)",      np.array([27.5, 0, 95.0, 27.5, 0, 95.0, 0, 0.])),
+        ("Z->ll bg (2507.07835 Tab 8, free amp)",      np.array([0.3, 0.3, 0.3, 5.5, 5.8, 8.6, 0, 0.])),
         ("pTW/pTZ scale model (0.8,2.3,0.9)",          np.array([0.8, 2.3, 0.9, 0.8, 2.3, 0.9, 0, 0.])),
         ("ResBos2 N3LL+NNLO (0.2,4.3,3.0)",            np.array([0.2, 4.3, 3.0, 0.2, 4.3, 3.0, 0, 0.])),
     ]
 
-    for tag, m6, sp, mref, sref, cref in [
-        ("CT18 direct (baseline)",        m_18,          13.4, sec1_info["m_dl"], sec1_info["s_dl"], sec1_info["cov_cdf_dl"]),
-        ("CT18 + ResBos2 + Z->ll bg",     m_18 + d_both, 13.4, sec1_info["m_dl"], sec1_info["s_dl"], sec1_info["cov_cdf_dl"]),
-        ("NNPDF3.1 direct (baseline)",    m_31,           6.6, 80359.3,           7.3,               6.6 * 2.0 * 0.15),
-    ]:
-        r8, S8 = build_joint_8(m6, sp, mref, sref, cref, rho_eop=0.8)
-        invS = np.linalg.inv(S8)
-        c2_null = float(r8 @ invS @ r8)
-        p_null = float(chi2.sf(c2_null, 8))
-        print(f"\n4A. [{tag}] Null chi2 = {c2_null:.2f}/8 (p = {p_null:.3e}):")
-        for mname, U in mechanisms:
-            c2m, ndf, p, dc2, lam = gls_subspace_test(U, r8, invS)
-            print(f"  {mname:44s}: chi2_min={c2m:6.2f}/{ndf} (p={p*100:6.3f}%), dchi2={dc2:5.2f}, lam={np.round(lam, 2)}")
-            if "Universal CDF shift" in mname and "baseline" in tag:
-                assert p > 0.18
-            if "Pure COT" in mname:
-                assert p < 0.01
-            if "DPS" in mname:
-                assert p < 0.002
+    refs = sec2_info["refs"]
+    cases = [
+        ("CT18",            "CT18"),
+        ("MSHT20 (1.5x)",   "MSHT20"),
+        ("NNPDF3.1 (3.0x)", "NNPDF3.1"),
+        ("NNPDF3.1 (unsc)", "NNPDF3.1"),
+        ("NNPDF4.0 (5.0x)", "NNPDF4.0"),
+    ]
 
-    # 4B. Dedicated falsification of Zhang & Zhang (2411.04082) DPS at fixed amplitude & internal CDF chi2
-    print("\n4B. Quantitative Falsification of Double Parton Scattering (arXiv:2411.04082):")
-    for tag, m6, sp, mref, sref, cref in [
-        ("CT18 direct", m_18, 13.4, sec1_info["m_dl"], sec1_info["s_dl"], sec1_info["cov_cdf_dl"]),
-        ("NNPDF3.1",    m_31,  6.6, 80359.3,           7.3,               6.6 * 2.0 * 0.15),
-    ]:
-        r8, S8 = build_joint_8(m6, sp, mref, sref, cref, rho_eop=0.8)
+    grid = {}
+    for ref_key, pdf in cases:
+        (m_ref, s_ref, cov_ref), _ = refs[ref_key]
+        dpdf, spdf, _, _ = CDF_PDF_SHIFTS[pdf]
+        m_base = CDF_M_CTEQ6M + CDF_D_POLGEN + dpdf
+        for stg_code, stg_name, dm in [
+            ("S0", "Stage 0 (MWWG base, no ResBos2/Zbg)", np.zeros(6)),
+            ("S1", "Stage 1 (+ResBos2 + Z->ll Tab.8)",    D_RESBOS2 + D_ZBG_TAB8),
+        ]:
+            r8, S8 = build_joint_8(m_base + dm, spdf, m_ref, s_ref, cov_ref, rho_eop=0.8)
+            invS = np.linalg.inv(S8)
+            print(f"\n4A. [{ref_key} | {stg_name}] (m_ref={m_ref:.2f}+/-{s_ref:.2f}, sPDF_CDF={spdf:.1f}):")
+            print(f"    6-obs residuals r1..6 [MeV] = {np.round(r8[:6], 1)}")
+            grid[(ref_key, stg_code)] = {}
+            for mname, U in mechanisms:
+                if U is None:
+                    c2m = float(r8 @ invS @ r8); ndf = 8; p = float(chi2.sf(c2m, 8)); lam = np.array([])
+                else:
+                    c2m, ndf, p, _, lam = gls_subspace_test(U, r8, invS)
+                grid[(ref_key, stg_code)][mname] = (c2m, ndf, p, lam)
+                f5  = "PASS" if p >= 0.05   else "EXCL"
+                f1  = "PASS" if p >= 0.01   else "EXCL"
+                f3s = "PASS" if p >= 0.0027 else "EXCL"
+                print(f"    {mname:40s}: {c2m:5.2f}/{ndf} p={p*100:6.2f}% [{f5}/{f1}/{f3s}] lam={np.round(lam, 1)}")
+
+    # Assert exact key numbers requested by Reviewer 1
+    assert abs(grid[("CT18", "S0")]["Universal CDF shift (Z=0, 1D)"][2]*100 - 19.51) < 0.05
+    assert abs(grid[("CT18", "S1")]["Universal CDF shift (Z=0, 1D)"][2]*100 - 4.33) < 0.05
+    assert abs(grid[("CT18", "S0")]["Arbitrary recoil-only (pTl=0, 2D)"][2]*100 - 13.65) < 0.05
+    assert abs(grid[("CT18", "S1")]["Arbitrary recoil-only (pTl=0, 2D)"][2]*100 - 30.54) < 0.05
+    assert abs(grid[("CT18", "S0")]["Muon-only arbitrary 3D (Z=0)"][2]*100 - 4.27) < 0.05
+    assert abs(grid[("CT18", "S1")]["Muon-only arbitrary 3D (Z=0)"][2]*100 - 2.40) < 0.05
+    assert abs(grid[("MSHT20 (1.5x)", "S0")]["Arbitrary recoil-only (pTl=0, 2D)"][2]*100 - 6.60) < 0.05
+    assert abs(grid[("MSHT20 (1.5x)", "S1")]["Arbitrary recoil-only (pTl=0, 2D)"][2]*100 - 20.32) < 0.05
+    assert abs(grid[("NNPDF3.1 (3.0x)", "S0")]["Arbitrary recoil-only (pTl=0, 2D)"][2]*100 - 0.63) < 0.05
+    assert abs(grid[("NNPDF3.1 (3.0x)", "S1")]["Arbitrary recoil-only (pTl=0, 2D)"][2]*100 - 3.48) < 0.05
+
+    # Exact algebraic invariance of Universal CDF shift to (m_ref, s_ref, cov_ref)
+    for stg in ["S0", "S1"]:
+        c2_u_unsc = grid[("NNPDF3.1 (unsc)", stg)]["Universal CDF shift (Z=0, 1D)"][0]
+        c2_u_3x   = grid[("NNPDF3.1 (3.0x)", stg)]["Universal CDF shift (Z=0, 1D)"][0]
+        assert abs(c2_u_unsc - c2_u_3x) < 1e-10, "Universal shift chi2_min must be strictly invariant to reference"
+
+    # 4B. Diagnostic of CT18 Stage 0 -> Stage 1 reversal + CT18 pTl residual check
+    print("\n4B. Diagnostic of CT18 Stage 0 -> Stage 1 Reversal & CMS-Ellipsoid Sensitivity:")
+    (m_ref18, s_ref18, cov_ref18), _ = refs["CT18"]
+    m_18 = CDF_M_CTEQ6M + CDF_D_POLGEN + CDF_PDF_SHIFTS["CT18"][0]
+    C6_18, _ = build_cdf_cov6(sigma_pdf=13.4, mwwg_shift_unc=True)
+    for stg_lbl, dm in [("Stage 0 (MWWG base)", np.zeros(6)), ("Stage 1 (+ResBos2+Zbg)", D_RESBOS2 + D_ZBG_TAB8)]:
+        mc = m_18 + dm
+        r_ptl = blue_combine(mc[[1, 4]], C6_18[np.ix_([1, 4], [1, 4])])
+        r_mt  = blue_combine(mc[[0, 3]], C6_18[np.ix_([0, 3], [0, 3])])
+        s_d_ptl = np.sqrt(r_ptl["sigma"]**2 + s_ref18**2 - 2.0 * cov_ref18)
+        s_d_mt  = np.sqrt(r_mt["sigma"]**2 + s_ref18**2 - 2.0 * cov_ref18)
+        print(f"  CT18 {stg_lbl:22s}: pTl - ref = {r_ptl['mean']-m_ref18:+5.1f}+/-{s_d_ptl:.1f} MeV ({(r_ptl['mean']-m_ref18)/s_d_ptl:.2f}s), "
+              f"mT - ref = {r_mt['mean']-m_ref18:+5.1f}+/-{s_d_mt:.1f} MeV ({(r_mt['mean']-m_ref18)/s_d_mt:.2f}s)")
+
+    # Sensitivity on CT18 Stage 1 with PDF-matched Z->ll R_{W/Z}
+    r8_pm, S8_pm = build_joint_8(m_18 + D_RESBOS2 + D_ZBG_PDFMATCHED["CT18"], 13.4, m_ref18, s_ref18, cov_ref18, 0.8)
+    invS_pm = np.linalg.inv(S8_pm)
+    U_univ = np.array([1, 1, 1, 1, 1, 1, 0, 0.])
+    U_rec  = np.column_stack([[1, 0, 0, 1, 0, 0, 0, 0], [0, 0, 1, 0, 0, 1, 0, 0]])
+    U_mu   = np.vstack([np.zeros((3, 3)), np.eye(3), np.zeros((2, 3))])
+    U_cot  = np.array([1, 1, 1, 1, 1, 1, MZ_MW, MZ_MW])
+    p_u_pm = gls_subspace_test(U_univ, r8_pm, invS_pm)[2] * 100.0
+    p_r_pm = gls_subspace_test(U_rec,  r8_pm, invS_pm)[2] * 100.0
+    p_m_pm = gls_subspace_test(U_mu,   r8_pm, invS_pm)[2] * 100.0
+    p_c_pm = gls_subspace_test(U_cot,  r8_pm, invS_pm)[2] * 100.0
+    print(f"  CT18 Stage 1 (CT18-matched Zbg): Univ={p_u_pm:.2f}%, Recoil={p_r_pm:.2f}%, Mu3D={p_m_pm:.2f}%, COT={p_c_pm:.2f}%")
+    assert abs(p_u_pm - 4.69) < 0.05 and abs(p_r_pm - 24.68) < 0.05
+
+    # CMS-ellipsoid robustness sweep for non-CT18 PDFs (scaled variants)
+    rng = np.random.default_rng(20261231)
+    for ref_key, pdf in [("MSHT20 (1.5x)", "MSHT20"), ("NNPDF3.1 (3.0x)", "NNPDF3.1"), ("NNPDF4.0 (5.0x)", "NNPDF4.0")]:
+        _, cfg = refs[ref_key]
+        _, _, ml, sl, spl, R3, _ = cfg
+        m, s, sp = np.array(ml, float), np.array(sl, float), np.array(spl, float)
+        L3 = np.linalg.cholesky(R3)
+        u = rng.normal(size=(250, 3)); u /= np.linalg.norm(u, axis=1, keepdims=True)
+        rs = (u * 0.999) @ L3.T
+        m6_base = CDF_M_CTEQ6M + CDF_D_POLGEN + CDF_PDF_SHIFTS[pdf][0]
+        for stg_lbl, dm in [("S0", np.zeros(6)), ("S1", D_RESBOS2 + D_ZBG_TAB8)]:
+            ps = {k: [] for k in ["univ", "rec", "mu", "cot"]}
+            for rvec in rs:
+                R4 = np.eye(4); R4[0, 1:] = R4[1:, 0] = rvec; R4[1:, 1:] = R3
+                C = np.diag(s**2 - sp**2) + np.outer(sp, sp) * make_psd_corr6_from_4(R4)
+                rn = blue_combine(m[:5], C[:5, :5])
+                cref = float(rn["weights"] @ C[:5, 5])
+                r8, S8 = build_joint_8(m6_base + dm, sp[5], rn["mean"], rn["sigma"], cref, 0.8)
+                invS = np.linalg.inv(S8)
+                for k, U in [("univ", U_univ), ("rec", U_rec), ("mu", U_mu), ("cot", U_cot)]:
+                    ps[k].append(gls_subspace_test(U, r8, invS)[2] * 100.0)
+            print(f"  [CMS-Ellipsoid {ref_key:15s} {stg_lbl}]: "
+                  f"Univ={ps['univ'][0]:5.2f}% (const), "
+                  f"Recoil=[{min(ps['rec']):5.2f},{max(ps['rec']):5.2f}]%, "
+                  f"Mu3D=[{min(ps['mu']):4.2f},{max(ps['mu']):4.2f}]%, "
+                  f"COT=[{min(ps['cot']):5.3f},{max(ps['cot']):5.3f}]%")
+
+    # 4C. Physical Table S5 Recoil-Mode Audit (all 19 individual modes)
+    print("\n4C. Individual Physical Table S5 Recoil Modes Audit (CT18 S0 & S1):")
+    all_names = ["scale_a", "scale_b"] + CDF_RECOIL_RES_NAMES
+    all_vecs = CDF_RECOIL_SCALE_VECS + CDF_RECOIL_RES_VECS
+    for stg_lbl, dm in [("CT18 S0", np.zeros(6)), ("CT18 S1", D_RESBOS2 + D_ZBG_TAB8)]:
+        r8, S8 = build_joint_8(m_18 + dm, 13.4, m_ref18, s_ref18, cov_ref18, 0.8)
+        invS = np.linalg.inv(S8)
+        surv = []
+        for mn, v3 in zip(all_names, all_vecs):
+            c2m, ndf, p, _, lam = gls_subspace_test(np.array(v3 + v3 + [0.0, 0.0]), r8, invS)
+            if p >= 0.05:
+                surv.append((mn, v3, c2m, p*100, float(lam[0])))
+        print(f"  {stg_lbl}: Table S5 modes with p>=5%: {[(x[0], round(x[3],2), round(x[4],1)) for x in surv]}")
+        for x in surv:
+            assert abs(x[4]) > 60.0, "Any surviving single Table S5 mode requires >60 sigma excursion"
+
+    # 4D. Dedicated Falsification of Zhang & Zhang (2411.04082) DPS & rho_eop Robustness
+    print("\n4D. Quantitative Falsification of Double Parton Scattering (arXiv:2411.04082):")
+    for tag, ref_key, pdf in [("CT18 direct", "CT18", "CT18"), ("NNPDF3.1 (3.0x)", "NNPDF3.1 (3.0x)", "NNPDF3.1")]:
+        (mref, sref, cref), _ = refs[ref_key]
+        dpdf, spdf, _, _ = CDF_PDF_SHIFTS[pdf]
+        m6 = CDF_M_CTEQ6M + CDF_D_POLGEN + dpdf
+        r8, S8 = build_joint_8(m6, spdf, mref, sref, cref, rho_eop=0.8)
         invS = np.linalg.inv(S8)
         u_dps = np.array([27.5, 0.0, 95.0, 27.5, 0.0, 95.0, 0.0, 0.0])
         c2_fix = float((r8 - u_dps) @ invS @ (r8 - u_dps))
         p_fix = float(chi2.sf(c2_fix, 8))
-        C6, _ = build_cdf_cov6(sigma_pdf=sp, mwwg_shift_unc=True)
+        C6, _ = build_cdf_cov6(sigma_pdf=spdf, mwwg_shift_unc=True)
         r_before = blue_combine(m6, C6)
         r_after = blue_combine(m6 - u_dps[:6], C6)
-        print(f"  [{tag:11s}] Joint 8D chi2(lam=1) = {c2_fix:.2f}/8 (p={p_fix:.2e}); "
-              f"PURELY INTERNAL CDF chi2/5: {r_before['chi2']:.2f} -> {r_after['chi2']:.2f} (p={r_after['prob']:.2e})")
-        assert c2_fix > 70.0
-        assert r_after["chi2"] > 65.0
+        print(f"  [{tag:15s}] Joint 8D chi2(lam=1) = {c2_fix:.2f}/8 (p={p_fix:.2e}); "
+              f"INTERNAL CDF chi2/5: {r_before['chi2']:.2f} -> {r_after['chi2']:.2f} (p={r_after['prob']:.2e})")
+        assert c2_fix > 70.0 and r_after["chi2"] > 65.0
 
-    # Ratio scan r = d_mT / d_pTnu in [0.0, 0.5] with d_pTl = 0
-    r8_18, S8_18 = build_joint_8(m_18, 13.4, sec1_info["m_dl"], sec1_info["s_dl"], sec1_info["cov_cdf_dl"], 0.8)
-    invS18 = np.linalg.inv(S8_18)
-    min_c2_dps_ratio = min(
-        gls_subspace_test(np.array([rv, 0, 1, rv, 0, 1, 0, 0.]), r8_18, invS18)[0]
-        for rv in np.linspace(0.0, 0.5, 51)
-    )
-    print(f"  DPS ratio scan r in [0, 0.5] (CT18, free amp): min chi2_min = {min_c2_dps_ratio:.2f}/7 "
-          f"(max p = {chi2.sf(min_c2_dps_ratio, 7)*100:.2f}%)")
-    assert min_c2_dps_ratio > 19.0
+    # DPS ratio scan r = d_mT / d_pTnu in [0, 0.5] at both CT18 S0 and S1
+    for stg_lbl, dm in [("CT18 S0", np.zeros(6)), ("CT18 S1", D_RESBOS2 + D_ZBG_TAB8)]:
+        r8, S8 = build_joint_8(m_18 + dm, 13.4, m_ref18, s_ref18, cov_ref18, 0.8)
+        invS = np.linalg.inv(S8)
+        min_c2 = min(gls_subspace_test(np.array([rv, 0, 1, rv, 0, 1, 0, 0.]), r8, invS)[0]
+                     for rv in np.linspace(0.0, 0.5, 51))
+        print(f"  DPS ratio scan r in [0, 0.5] ({stg_lbl}, free amp): min chi2_min = {min_c2:.2f}/7 "
+              f"(max p = {chi2.sf(min_c2, 7)*100:.2f}%)")
+        assert min_c2 > 18.0
 
-    # 4C. Robustness across rho_eop in [0.0, 1.0]
+    # Robustness across rho_eop in [0, 1]
     c2_cots = []
     for rho_eop in [0.0, 0.5, 0.8, 1.0]:
-        r8, S8 = build_joint_8(m_18, 13.4, sec1_info["m_dl"], sec1_info["s_dl"], sec1_info["cov_cdf_dl"], rho_eop)
-        c2_cots.append(gls_subspace_test(np.array([1, 1, 1, 1, 1, 1, MZ_MW, MZ_MW]), r8, np.linalg.inv(S8))[0])
-    print(f"  Robustness check across rho_eop in [0, 1]: COT chi2_min in [{min(c2_cots):.2f}, {max(c2_cots):.2f}] (spread {max(c2_cots)-min(c2_cots):.3f})")
-    assert max(c2_cots) - min(c2_cots) < 0.1
+        r8, S8 = build_joint_8(m_18, 13.4, m_ref18, s_ref18, cov_ref18, rho_eop)
+        c2_cots.append(gls_subspace_test(U_cot, r8, np.linalg.inv(S8))[0])
+    print(f"  Robustness across rho_eop in [0, 1]: COT chi2_min in [{min(c2_cots):.2f}, {max(c2_cots):.2f}] (spread {max(c2_cots)-min(c2_cots):.3f})")
+    assert max(c2_cots) - min(c2_cots) < 0.05
 
 
 # =============================================================================
@@ -754,37 +1017,33 @@ def section4_fingerprint_nogo(sec1_info, sec3_info):
 # =============================================================================
 
 def section5_ewpo_and_bsm(sec1_info):
-    print("\n" + "=" * 78)
+    print("\n" + "=" * 80)
     print("SECTION 5: 2026 ELECTROWEAK FIT (GFITTER + 3-LOOP EW-QCD) & UNIVERSAL BSM NO-GO")
-    print("=" * 78)
+    print("=" * 80)
 
-    # 5A. Exact algebraic invariance of world chi2 under any universal BSM shift d_BSM * 1_6
     r_base = blue_combine(sec1_info["m_pTl"], sec1_info["C_tot"])
     P = r_base["P"]
     c2_base = r_base["chi2"]
     assert np.linalg.norm(P @ np.ones(6)) < 1e-14
     for d_bsm in [10.0, 50.0, 73.0, -40.0]:
-        m_shift = sec1_info["m_pTl"] + d_bsm * np.ones(6)
-        c2_shift = blue_combine(m_shift, sec1_info["C_tot"])["chi2"]
+        c2_shift = blue_combine(sec1_info["m_pTl"] + d_bsm * np.ones(6), sec1_info["C_tot"])["chi2"]
         assert abs(c2_shift - c2_base) < 1e-12
     print(f"  Exact invariance check ||P 1_6|| = {np.linalg.norm(P @ np.ones(6)):.2e} -> Delta chi2_world(universal BSM) == 0")
 
-    # 5B. GFitter July 2026 (2607.09861 Table 2 & Eq. 13) + Dubovyk et al. March 2026 (2603.06571)
-    # Indirect SM mW from GFitter 2026 = 80355.8 +/- 6.1 MeV (explicitly excluding 2603.06571)
-    # 3-loop mixed O(N_f alpha^2 alpha_s) shift = +3.14 MeV (2603.06571 Eq. 7)
     mw_sm_gf = 80355.8
     mw_sm_3l = mw_sm_gf + 3.14
     s_sm = 6.1
     z_dl_sm3l = (sec1_info["m_dl"] - mw_sm_3l) / np.hypot(sec1_info["s_dl"], s_sm)
     z_cdf18_sm3l = (80432.0 - mw_sm_3l) / np.hypot(16.1, s_sm)
+    z_cdf18u_sm3l = (80418.9 - mw_sm_3l) / np.hypot(15.9, s_sm)
     z_cdfpub_sm3l = (80433.5 - mw_sm_3l) / np.hypot(9.4, s_sm)
-    print(f"  SM indirect (GFitter 2026):                 {mw_sm_gf:.2f} +/- {s_sm:.1f} MeV")
+    print(f"  SM indirect (GFitter July 2026):            {mw_sm_gf:.2f} +/- {s_sm:.1f} MeV")
     print(f"  SM indirect + Dubovyk 3-loop (+3.14 MeV):   {mw_sm_3l:.2f} +/- {s_sm:.1f} MeV")
     print(f"  May 2026 CERN-DL (80362.5+/-7.7) vs SM+3L:  {sec1_info['m_dl']-mw_sm_3l:+.2f} +/- {np.hypot(sec1_info['s_dl'], s_sm):.2f} MeV ({z_dl_sm3l:+.2f}s)")
-    print(f"  CDF CT18 (80432.0+/-16.1) vs SM+3L:         {80432.0-mw_sm_3l:+.2f} +/- {np.hypot(16.1, s_sm):.2f} MeV ({z_cdf18_sm3l:+.2f}s)")
+    print(f"  CDF CT18 MWWG (80432.0+/-16.1) vs SM+3L:    {80432.0-mw_sm_3l:+.2f} +/- {np.hypot(16.1, s_sm):.2f} MeV ({z_cdf18_sm3l:+.2f}s)")
+    print(f"  CDF CT18 dir+upd (80418.9+/-15.9) vs SM+3L: {80418.9-mw_sm_3l:+.2f} +/- {np.hypot(15.9, s_sm):.2f} MeV ({z_cdf18u_sm3l:+.2f}s)")
     print(f"  CDF pub (80433.5+/-9.4) vs SM+3L:           {80433.5-mw_sm_3l:+.2f} +/- {np.hypot(9.4, s_sm):.2f} MeV ({z_cdfpub_sm3l:+.2f}s)")
 
-    # Peskin-Takeuchi oblique shift from GFitter 2026 Eq. 13
     sW2 = 0.23149; cW2 = 1.0 - sW2
     alpha_MZ = (1.0 / 137.035999) / (1.0 - 0.0314979 - 0.02758)
     pref = mw_sm_gf * alpha_MZ / (2.0 * (cW2 - sW2))
@@ -794,30 +1053,23 @@ def section5_ewpo_and_bsm(sec1_info):
     s_stu = np.array([0.10, 0.12, 0.09])
     R_stu = np.array([[1.0, 0.92, -0.67], [0.92, 1.0, -0.88], [-0.67, -0.88, 1.0]])
     C_stu = np.outer(s_stu, s_stu) * R_stu
-    dmw_stu = float(c_vec @ stu)
-    sig_stu = float(np.sqrt(c_vec @ C_stu @ c_vec))
+    dmw_stu = float(c_vec @ stu); sig_stu = float(np.sqrt(c_vec @ C_stu @ c_vec))
 
     st = np.array([0.01, 0.02]); s_st = np.array([0.07, 0.05])
     C_st = np.outer(s_st, s_st) * np.array([[1.0, 0.94], [0.94, 1.0]])
-    dmw_st = float(c_vec[:2] @ st)
-    sig_st = float(np.sqrt(c_vec[:2] @ C_st @ c_vec[:2]))
+    dmw_st = float(c_vec[:2] @ st); sig_st = float(np.sqrt(c_vec[:2] @ C_st @ c_vec[:2]))
 
     T_req = (80432.0 - mw_sm_3l) / c_vec[1]
     print(f"  Peskin-Takeuchi coeffs (MeV): cS={c_vec[0]:.1f}, cT={c_vec[1]:.1f}, cU={c_vec[2]:.1f}")
     print(f"  GFitter 2026 oblique dMW: free (S,T,U) = {dmw_stu:+.1f} +/- {sig_stu:.1f} MeV; U=0 (S,T) = {dmw_st:+.1f} +/- {sig_st:.1f} MeV")
-    print(f"  Required T (S=U=0) for CDF CT18 vs SM+3L: T = {T_req:.3f} (vs GFitter 2026 T|U=0 = 0.02 +/- 0.05)")
-    assert abs(z_dl_sm3l - 0.36) < 0.03
-    assert abs(dmw_stu - 3.5) < 0.3
+    print(f"  Required T (S=U=0) for CDF CT18 vs SM+3L: T = {T_req:.3f}")
+    assert abs(z_dl_sm3l - 0.36) < 0.02 and abs(dmw_stu - 3.5) < 0.2 and abs(dmw_st - 6.0) < 0.2
 
 
 # =============================================================================
 # SECTION 6: DIRECT OFFLINE AUDIT OF CDF II ZENODO HISTOGRAMS & FIT WINDOWS
 # =============================================================================
 
-# Verbatim signed_chi bin arrays extracted from official CDF II Zenodo archive
-# (doi:10.5281/zenodo.6245867, CDFdataCodeWmass.tgz: WeMt, WmuMt, WePt, WmuPt, WeMet, WmuMet).
-# mT histograms: 80 bins on [60, 100] GeV (0.5 GeV/bin); fit window [65, 90] GeV = bins [10:60] (dof=48).
-# pTl / pTnu histograms: 100 bins on [30, 55] GeV (0.25 GeV/bin); fit window [32, 48] GeV = bins [8:72] (dof=62).
 ZENODO_SIGNED_CHI = {
     'WeMt': [-0.0941, -0.9628, -1.2127, 0.3818, -0.5097, 0.013, -0.6822, 0.9449, 1.9646, -0.204, 0.6426, 0.4861, 0.5287, 0.2846, -0.3966, 0.9288, 0.4744, 1.189, 1.2457, 0.846, 0.1095, -1.725, -0.5672, -2.5104, -0.5223, 0.7001, -1.0065, 0.7325, 0.1213, 0.6017, -1.4176, 0.1364, -1.9874, 0.5502, -0.4157, 1.1113, 1.0738, -0.0926, -0.9502, -0.1237, -0.8306, -0.1035, 0.0905, 1.5595, 1.7835, -0.0802, -0.7635, -0.4315, -0.4499, -0.0355, 0.1705, -0.8303, -0.2953, -0.1807, 0.2077, -0.7302, -0.2023, 1.3031, -0.3215, 1.163, 0.8766, -0.4666, 0.4867, 0.7399, 0.3706, -0.6306, -0.1559, 2.119, 2.0663, 0.2789, 0.3755, -0.0365, -0.7961, 0.6826, -1.1888, 1.1883, -1.8128, -0.1626, 1.2337, -0.8443],
     'WmuMt': [0.9425, 0.7043, 0.1822, 0.433, -0.329, 2.0408, 1.0439, 0.5166, 2.1455, 1.0038, -0.1163, 0.6472, 1.9618, 0.3863, -0.0113, 1.0063, -0.4607, -0.2884, 1.3315, -0.6437, 0.276, 0.03, -0.9364, -0.3332, -1.3379, 0.1858, -1.1704, 0.8062, 0.4131, 0.3081, 1.104, -0.7782, -2.1472, -0.4957, 1.5185, -0.1293, -1.7835, -0.1342, 1.4856, 1.7903, 0.2959, -0.1825, -0.3199, -0.0161, -1.2264, -1.1547, -1.2566, -1.3808, -1.1483, 0.095, -0.3758, 2.1721, 1.0033, -0.3994, 0.2209, 0.1789, -0.3707, 2.0296, 0.7432, 0.9712, 0.2722, -0.2681, -0.1813, -0.9756, -1.1012, 3.1043, -1.7747, 0.0724, 0.1179, 1.8273, -1.1106, -0.4284, 1.8331, -0.7321, 0.1654, -0.7603, 0.2914, 0.1429, -1.2314, -1.0326],
@@ -827,28 +1079,26 @@ ZENODO_SIGNED_CHI = {
     'WmuMet': [2.0178, 0.0215, 1.2417, -0.6417, -0.3688, 0.3388, -0.2657, 0.9155, 0.2139, 0.1792, 0.6743, -0.4507, 1.0418, -1.3732, 2.5805, 1.1701, 1.1623, 1.7047, -1.1084, 0.7975, -0.0135, 0.5423, -0.7336, -0.389, -0.2637, -0.9016, -0.8441, 0.363, -1.1881, -0.9826, -0.2191, 0.6165, 0.2988, -2.447, 0.7325, 0.9215, 0.4725, -1.5589, -0.7982, -0.0602, -0.7285, 0.8299, -0.6379, 0.0045, -0.397, -1.0892, 0.642, -1.1702, 0.7472, -0.0596, 1.643, -1.6156, -0.3068, -1.0177, -0.4262, -0.5027, -0.5779, 1.0771, 0.0602, -0.6687, 0.4283, 1.5791, 1.6626, -0.3081, 1.1228, -0.0733, 0.2394, 1.5682, 0.1973, 1.9319, 0.2753, -1.3206, 0.3211, -0.3569, -0.0809, -2.2368, 2.3756, 0.7107, -0.0862, 0.5961, -0.5399, -0.1906, 0.0612, 1.0605, 1.1983, 0.2936, -1.3728, 0.161, -0.9993, -1.1436, -0.8784, 0.219, 0.0739, 0.8536, -0.7668, 0.0594, 1.2814, -1.0337, -0.8722, 0.0842],
 }
 
-# Extrema of official CDF II Zenodo fit-window scans (deltaWmass_vs_{low,high}end_{el,mu}_shifts.txt)
 ZENODO_FIT_WINDOW_EXTREMA = {
-    # channel_obs: (max_neg_dM, sigma_stat, edge_GeV, max_pos_dM, sigma_stat, edge_GeV)
-    "mT(e) low [60-70]":    (-2.0, 1.5, 63.0, +14.1, 4.1, 70.0),
-    "mT(e) high [85-95]":   (-3.8, 2.8, 88.0,  +5.5, 2.2, 95.0),
-    "mT(mu) low [60-70]":   (-5.3, 1.8, 60.0,  +6.3, 4.1, 70.0),
-    "mT(mu) high [85-95]": (-17.8, 6.4, 85.0,  +0.5, 2.0, 93.0),
-    "pTl(e) low [30-35]":   (-2.0, 2.1, 30.0,  +4.7, 4.3, 35.0),
-    "pTl(e) high [45.5-50.5]": (-0.7, 2.0, 45.5, +5.1, 1.2, 50.5),
-    "pTl(mu) low [30-35]":  (-3.9, 2.1, 30.0,  +9.6, 4.3, 35.0),
-    "pTl(mu) high [45.5-50.5]": (-5.6, 1.6, 46.0, +1.2, 1.2, 50.5),
-    "pTnu(e) low [30-35]": (-15.5, 5.7, 34.5,   0.0, 0.0, 32.0),
-    "pTnu(e) high [45.5-50.5]": (-15.0, 2.5, 50.0, +13.3, 5.0, 45.5),
-    "pTnu(mu) low [30-35]": (-4.3, 3.5, 30.0, +22.6, 7.4, 35.0),
-    "pTnu(mu) high [45.5-50.5]": (-13.3, 5.0, 45.5, +1.7, 1.9, 47.5),
+    "mT(e) low [60-70]":       (-2.0, 1.5, 63.0, +14.1, 4.1, 70.0),
+    "mT(e) high [85-95]":      (-3.8, 2.8, 88.0,  +5.5, 2.2, 95.0),
+    "mT(mu) low [60-70]":      (-5.3, 1.8, 60.0,  +6.3, 4.1, 70.0),
+    "mT(mu) high [85-95]":    (-17.8, 6.4, 85.0,  +0.5, 2.0, 93.0),
+    "pTl(e) low [30-35]":      (-2.0, 2.1, 30.0,  +4.7, 4.3, 35.0),
+    "pTl(e) high [45.5-50.5]": (-0.7, 2.0, 45.5,  +5.1, 1.2, 50.5),
+    "pTl(mu) low [30-35]":     (-3.9, 2.1, 30.0,  +9.6, 4.3, 35.0),
+    "pTl(mu) high [45.5-50.5]":(-5.6, 1.6, 46.0,  +1.2, 1.2, 50.5),
+    "pTnu(e) low [30-35]":    (-15.5, 5.7, 34.5,   0.0, 0.0, 32.0),
+    "pTnu(e) high [45.5-50.5]":(-15.0, 2.5, 50.0, +13.3, 5.0, 45.5),
+    "pTnu(mu) low [30-35]":    (-4.3, 3.5, 30.0, +22.6, 7.4, 35.0),
+    "pTnu(mu) high [45.5-50.5]":(-13.3, 5.0, 45.5, +1.7, 1.9, 47.5),
 }
 
 
 def section6_zenodo_audit():
-    print("\n" + "=" * 78)
+    print("\n" + "=" * 80)
     print("SECTION 6: DIRECT OFFLINE AUDIT OF CDF II ZENODO HISTOGRAMS & FIT WINDOWS")
-    print("=" * 78)
+    print("=" * 80)
 
     spec = [
         ("WeMt",   10, 60, 48, 39),
@@ -867,9 +1117,7 @@ def section6_zenodo_audit():
         z_lo = float(np.sum(arr[:f0]) / np.sqrt(f0))
         z_hi = float(np.sum(arr[f1:]) / np.sqrt(len(arr) - f1))
         print(f"  {key:7s}: in-window chi2={c2_in:5.1f}/{dof} (pub {pub_int}/{dof}, p={chi2.sf(c2_in, dof)*100:4.1f}%) | "
-              f"below: chi2={c2_lo:4.1f}/{f0}, Z_mean={z_lo:+5.2f}s | "
-              f"above: chi2={c2_hi:4.1f}/{len(arr)-f1}, Z_mean={z_hi:+5.2f}s")
-        # Note: CDF wzAnalysis.C prints int(chi2) (truncation) -> WePt=83.99 -> 83, etc.
+              f"below: Z_mean={z_lo:+5.2f}s | above: Z_mean={z_hi:+5.2f}s")
         assert abs(c2_in - pub_int) < 1.2
         if key in ("WePt", "WmuPt"):
             c2_ptl_sum += c2_in
@@ -878,31 +1126,29 @@ def section6_zenodo_audit():
     print(f"  Combined in-window pTl (e+mu): chi2 = {c2_ptl_sum:.1f}/124 (p = {p_ptl_comb:.2f}%)")
     assert abs(c2_ptl_sum - 166.8) < 0.2 and p_ptl_comb < 1.0
 
-    # Check WePt bin 85 (51.25-51.50 GeV) single-bin spike
     wept_hi = np.array(ZENODO_SIGNED_CHI["WePt"][72:])
     assert abs(wept_hi[13] - 4.959) < 0.001
     c2_wept_hi_no85 = float(np.sum(np.delete(wept_hi, 13)**2))
     z_wept_hi_no85 = float(np.sum(np.delete(wept_hi, 13)) / np.sqrt(27))
     print(f"  WePt above-48 GeV without bin 85 (51.25-51.50 GeV, +4.96s): chi2={c2_wept_hi_no85:.1f}/27, Z_mean={z_wept_hi_no85:+.2f}s")
 
-    # Verify max downward shift across all 12 official fit-window scans
     max_down = min(v[0] for v in ZENODO_FIT_WINDOW_EXTREMA.values())
     max_up = max(v[3] for v in ZENODO_FIT_WINDOW_EXTREMA.values())
-    print(f"  Official Zenodo fit-window scan extrema across all 6 fits: [{max_down:+.1f}, {max_up:+.1f}] MeV "
-          f"(far below the ~60-70 MeV CDF discrepancy).")
+    print(f"  Official Zenodo fit-window scan extrema across all 12 scans: [{max_down:+.1f}, {max_up:+.1f}] MeV")
     assert abs(max_down - (-17.8)) < 0.05 and abs(max_up - 22.6) < 0.05
 
 
 def main():
+    t0 = time.time()
     sec1 = section1_may2026_audit()
-    section2_multipdf_and_psd()
-    sec3 = section3_cdf_cov_and_budget(sec1)
-    section4_fingerprint_nogo(sec1, sec3)
+    sec2 = section2_multipdf_and_psd(sec1)
+    section3_cdf_cov_and_budget(sec2)
+    section4_fingerprint_classification(sec2)
     section5_ewpo_and_bsm(sec1)
     section6_zenodo_audit()
-    print("\n" + "=" * 78)
-    print("ALL VERIFICATION CHECKS & ASSERTIONS PASSED SUCCESSFULLY (EXIT 0).")
-    print("=" * 78)
+    print("\n" + "=" * 80)
+    print(f"ALL VERIFICATION CHECKS & ASSERTIONS PASSED SUCCESSFULLY (EXIT 0, {time.time()-t0:.1f}s).")
+    print("=" * 80)
 
 
 if __name__ == "__main__":

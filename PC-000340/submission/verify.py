@@ -4,14 +4,15 @@ Self-contained verification script for Physics Commons problem PC-000340:
 "The low-frequency metallic response in the thermal Casimir puzzle."
 
 Dependencies: Python 3 standard library + numpy + scipy ONLY (no network, no external files).
-Reproduces every theorem check, numerical identity, bound, and experimental audit
-reported in SOLUTION.md, asserting all claims with explicit tolerances.
+Reproduces every theorem check, numerical identity, k_perp-dependent bound,
+counterexample verification, and experimental audit reported in SOLUTION.md
+and CHANGES.md, asserting all claims with explicit tolerances.
 """
 
 import time
 import numpy as np
 from scipy import integrate, special, optimize
-from scipy.sparse import lil_matrix
+from scipy.interpolate import CubicSpline
 
 T_START = time.time()
 
@@ -965,20 +966,26 @@ for fd in [12, 25, 50]:
 assert max_shift_15 < 2.5 and max_shift_17 < 1.5
 
 # =============================================================================
-# MODULE 5: MESOSCOPIC CROSSOVER OBSTRUCTION (BIMONTE 2021 vs arXiv:2611.25856)
+# =============================================================================
+# MODULE 5: GENUINELY k_perp-DEPENDENT BOUNDS ON D_evan(k_perp)
+#           (BIMONTE 2021 Au CASIMIR DATA vs MACROSCOPIC Au & Cu DIPOLE DATA)
 # =============================================================================
 print("\n=========================================================================")
-print("MODULE 5: QUANTITATIVE MESOSCOPIC CROSSOVER OBSTRUCTION")
+print("MODULE 5: k_perp-DEPENDENT SPECTRAL-WEIGHT BOUNDS ON D_evan(k_perp)")
 print("=========================================================================")
 
 R_sp = 149.7e-6
 T_exp = 295.25
-kp_tab = np.logspace(3, 8, 120)
+kp_tab = np.logspace(1, 8, 160)
 Rpr_tab = np.array([R_prop_Au(k) for k in kp_tab])
+
+
 def R_prop_interp(kp):
-    return np.interp(np.log10(np.maximum(kp, 1e3)), np.log10(kp_tab), Rpr_tab)
+    return np.interp(np.log10(np.maximum(kp, 1e1)), np.log10(kp_tab), Rpr_tab)
+
 
 def F_lpos_PEC(a):
+    """Conservative PFA PEC upper bound on all l >= 1 Matsubara modes (fN)."""
     xi_1 = 2.0 * np.pi * kB * T_exp / hbar
     c_fac = 2.0 * np.pi * R_sp * 1e15 * (kB * T_exp / (8.0 * np.pi * a**2))
     F_pec = 0.0
@@ -987,92 +994,415 @@ def F_lpos_PEC(a):
         u_min = 2.0 * a * (l * xi_1) / c
         if u_min > 45.0:
             break
-        Ipec, _ = integrate.quad(lambda u: -2.0 * u * np.log(1.0 - np.exp(-u)), u_min, u_min + 45.0, limit=150)
+        Ipec, _ = integrate.quad(
+            lambda u: -2.0 * u * np.log(1.0 - np.exp(-u)),
+            u_min, u_min + 45.0, limit=150
+        )
         F_pec += c_fac * Ipec
         if c_fac * Ipec < 1e-10 and l > 5:
             break
         l += 1
     return F_pec
 
-def precompute_sphere_plate_l0(z, N_rad=35, m_max=40):
-    """Precompute exact sphere-plate l=0 azimuthal kernels (TM and PEC-sphere TE)."""
-    i_idx = np.arange(1, N_rad + 1)
-    t_i = np.pi * i_idx / (N_rad + 1)
-    a_q = 1.0 / z
-    k_i = a_q / (np.tan(0.5 * t_i)**2)
-    j_odd = np.arange(1, N_rad + 1, 2)
-    sin_sum = np.sum(np.sin(np.outer(t_i, j_odd)) / j_odd[None, :], axis=1)
-    w_i = (8.0 * a_q * np.sin(t_i) / ((1.0 - np.cos(t_i))**2)) * (1.0 / (N_rad + 1)) * sin_sum
+
+def F_te_pfa_func(a, D_fn, k_breaks=()):
+    """Exact PFA l=0 TE force (fN) for arbitrary D_evan(k_perp) with non-paramagnetic Au (R_s <= 0)."""
+    fac = 2.0 * np.pi * R_sp * 1e15 * 0.5 * (kB * T_exp / (8.0 * np.pi * a**2))
+    u_breaks = sorted(set(
+        [0.0, 1.0, 4.0, 12.0, 25.0, 45.0] +
+        [2.0 * a * kb for kb in k_breaks if 0.0 < 2.0 * a * kb < 45.0]
+    ))
+    tot = 0.0
+    for ua, ub in zip(u_breaks[:-1], u_breaks[1:]):
+        us = 0.5 * (ub - ua) * GL32_X + 0.5 * (ua + ub)
+        ws = 0.5 * (ub - ua) * GL32_W
+        ks = us / (2.0 * a)
+        rs = np.minimum(0.0, -1.0 + R_prop_interp(ks) + D_fn(ks))
+        tot += np.sum(ws * (-us * np.log(1.0 - rs**2 * np.exp(-us))))
+    return fac * tot
+
+
+# Precompute 1D CubicSpline for universal PEC-sphere azimuthal integral:
+# g_m(x) = int_0^1 2*u * [exp(-x*(1-u))*ive(2*m, u*x) - delta_{m,0}*exp(-x)] du
+_gx20, _gw20 = np.polynomial.legendre.leggauss(20)
+_u_splits = [0.0, 0.85, 0.98, 0.998, 0.9998, 1.0]
+_u_gm = np.concatenate([0.5 * (b - a_u) * _gx20 + 0.5 * (a_u + b) for a_u, b in zip(_u_splits[:-1], _u_splits[1:])])
+_w_gm = np.concatenate([0.5 * (b - a_u) * _gw20 for a_u, b in zip(_u_splits[:-1], _u_splits[1:])])
+_wu2_gm = (2.0 * _w_gm * _u_gm)[:, None]
+_s_gm = np.linspace(0.0, np.log1p(1e5), 1000)
+_x_gm = np.expm1(_s_gm)
+_ux_gm = _u_gm[:, None] * _x_gm[None, :]
+_exp_u_gm = np.exp(-_x_gm[None, :] * (1.0 - _u_gm[:, None]))
+_g_splines = []
+for _m in range(41):
+    _itg = _exp_u_gm * special.ive(2 * _m, _ux_gm) - (np.exp(-_x_gm)[None, :] if _m == 0 else 0.0)
+    _g_splines.append(CubicSpline(_s_gm, np.sum(_wu2_gm * _itg, axis=0)))
+
+# Verify 1D spline accuracy directly against direct quadrature
+_x_chk = np.array([1e-3, 0.1, 1.0, 10.0, 100.0, 1000.0, 1e4])
+_max_sp_err = 0.0
+for _m in [0, 1, 5, 20, 40]:
+    _ex = np.sum(
+        _wu2_gm * (np.exp(-_x_chk[None, :] * (1.0 - _u_gm[:, None])) * special.ive(2 * _m, _u_gm[:, None] * _x_chk[None, :]) -
+                   (np.exp(-_x_chk)[None, :] if _m == 0 else 0.0)),
+        axis=0
+    )
+    _max_sp_err = max(_max_sp_err, float(np.max(np.abs(_ex - _g_splines[_m](np.log1p(_x_chk))))))
+assert _max_sp_err < 1e-8, f"g_m spline error too large: {_max_sp_err}"
+
+
+def build_split_gl_quad(z, k_breaks=(), n_per_seg=12):
+    """Composite Gauss-Legendre radial quadrature split cleanly at discontinuities k_breaks."""
+    glx, glw = np.polynomial.legendre.leggauss(n_per_seg)
+    base_pts = [0.0, 0.15 / z, 0.6 / z, 2.0 / z, 6.0 / z, 15.0 / z, 30.0 / z]
+    pts = sorted(set(base_pts + [kb for kb in k_breaks if 0.0 < kb < 30.0 / z]))
+    clean = [pts[0]]
+    for p in pts[1:]:
+        if p - clean[-1] > 1e-6 / z:
+            clean.append(p)
+    ks = np.concatenate([0.5 * (b - a_k) * glx + 0.5 * (a_k + b) for a_k, b in zip(clean[:-1], clean[1:])])
+    ws = np.concatenate([0.5 * (b - a_k) * glw for a_k, b in zip(clean[:-1], clean[1:])])
+    return ks, ws
+
+
+def precompute_sphere_plate_l0_split(z, k_breaks=(), n_per_seg=12, m_max=40):
+    """
+    Exact sphere-plate l=0 plane-wave scattering (2104.03857 Sec. 4) with a PEC sphere
+    and discontinuity-aligned radial Gauss-Legendre quadrature.
+    Returns (F_tm_fN, k_i, w_i, eval_F_te, K0_ex_vec_fN, max_raw_K_pos).
+    """
+    k_i, w_i = build_split_gl_quad(z, k_breaks, n_per_seg=n_per_seg)
+    N_rad = len(k_i)
     sqk = np.sqrt(k_i)
     x_mat = 2.0 * R_sp * np.outer(sqk, sqk)
+    s_mat = np.log1p(x_mat)
     exp_stab = np.exp(-R_sp * (sqk[:, None] - sqk[None, :])**2 - z * (k_i[:, None] + k_i[None, :]))
     d_fac = -(k_i[:, None] + k_i[None, :])
     I_mat = np.eye(N_rad)
-    gx, gw = np.polynomial.legendre.leggauss(20)
-    splits = [0.0, 0.9, 0.99, 0.999, 1.0]
     F_tm = 0.0
     K_te_list = []
+    K0_ex_vec = np.zeros(N_rad)
+    max_raw_pos = 0.0
     for m in range(0, m_max + 1):
         mult = 1.0 if m == 0 else 2.0
         Km_tm = special.ive(2 * m, x_mat) - (np.exp(-x_mat) if m == 0 else 0.0)
         M_tm = (w_i[:, None] * R_sp) * exp_stab * Km_tm
         t_tm = mult * 0.5 * kB * T_exp * np.trace(np.linalg.solve(I_mat - M_tm, d_fac * M_tm))
         F_tm += t_tm
-        S_int = np.zeros_like(x_mat)
-        for a_s, b_s in zip(splits[:-1], splits[1:]):
-            us = 0.5*(b_s - a_s)*gx + 0.5*(a_s + b_s)
-            ws = 0.5*(b_s - a_s)*gw
-            for u_v, w_v in zip(us, ws):
-                S_int += w_v * 2.0 * u_v * (
-                    np.exp(-x_mat * (1.0 - u_v)) * special.ive(2 * m, u_v * x_mat) -
-                    (np.exp(-x_mat) if m == 0 else 0.0)
-                )
-        K_te_base = (w_i[:, None] * R_sp) * exp_stab * (-Km_tm + S_int)
+        S_int = _g_splines[m](s_mat)
+        raw_ker = -Km_tm + S_int
+        max_raw_pos = max(max_raw_pos, float(np.max(raw_ker)))
+        K_te_base = (w_i[:, None] * R_sp) * exp_stab * np.minimum(0.0, raw_ker)
         K_te_list.append((mult, K_te_base))
+        # Exact n=0 single-reflection kernel (linear lower bound on Delta F_TE,0[D])
+        K0_ex_vec += mult * 0.5 * kB * T_exp * 1e15 * (-np.diag(d_fac)) * (-np.diag(K_te_base))
         if m > 5 and abs(t_tm) < 1e-8 * abs(F_tm):
             break
+
     def eval_F_te(r_plate_vec):
         F_te = 0.0
         for mult, K_base in K_te_list:
             M_te = r_plate_vec[:, None] * K_base
             F_te += mult * 0.5 * kB * T_exp * np.trace(np.linalg.solve(I_mat - M_te, d_fac * M_te))
         return -F_te * 1e15
-    return -F_tm * 1e15, k_i, eval_F_te
 
-print("Part A: 95% CL upper bounds on D_evan(k_perp) from Bimonte et al. (2021) (PEC l>0 upper bound):")
-print(f"  {'a(um)':>6} {'k_eff':>9} | {'F_lo':>6} {'F_mid':>6} | {'TM0_PFA':>7} {'Fl>0_PEC':>8} | {'D_max(PFA)':>10} {'|Rs|_min':>8} | {'TM0_ex':>7} {'D_max(EX,PECsph)':>16}")
+    return -F_tm * 1e15, k_i, w_i, eval_F_te, K0_ex_vec, max_raw_pos
+
+
+# Cache all 39 Bimonte et al. (2021) separations
 bimonte_dict = {row[0]: row for row in BIMONTE2021_DATA}
-assert abs(bimonte_dict[2.199][1] - 51.67) < 0.05, "2.2 um median must match 2104.03857 Eq.(T6d)!"
-D_bounds_pfa, D_bounds_ex = {}, {}
-for a_um in [1.5, 2.0, 2.199, 2.3, 2.5, 3.0, 3.5, 4.0, 4.8]:
-    _, f_mid, f_lo, f_hi = bimonte_dict[a_um]
+assert abs(bimonte_dict[2.199][1] - 51.67) < 0.05, "2.2 um median must match 2104.03857 Eq. (81)!"
+pfa_cache = {}
+ex_base_cache = {}
+for row in BIMONTE2021_DATA:
+    a_um, f_mid, f_lo, f_hi = row
     a = a_um * 1e-6
     F_lp = F_lpos_PEC(a)
     fac = 2.0 * np.pi * R_sp * 1e15 * 0.5 * (kB * T_exp / (8.0 * np.pi * a**2))
     F0_tm_pfa = fac * special.zeta(3)
-    F_te_req = f_lo - F0_tm_pfa - F_lp
-    # Smooth quadrature on [0, 45] (avoids kink warning from piecewise-linear interp)
-    u_q = np.concatenate([0.5*(b-a_u)*GL32_X + 0.5*(a_u+b) for a_u, b in zip([0, 1, 4, 12, 25, 45][:-1], [0, 1, 4, 12, 25, 45][1:])])
-    w_q = np.concatenate([0.5*(b-a_u)*GL32_W for a_u, b in zip([0, 1, 4, 12, 25, 45][:-1], [0, 1, 4, 12, 25, 45][1:])])
-    rpr_q = R_prop_interp(u_q / (2.0 * a))
-    def F_te_pfa(D):
-        rs = np.minimum(0.0, -1.0 + rpr_q + D)
-        return fac * np.sum(w_q * (-u_q * np.log(1.0 - rs**2 * np.exp(-u_q))))
-    D_pfa = optimize.brentq(lambda D: F_te_pfa(D) - F_te_req, 0.0, 1.0)
-    r_min = optimize.brentq(lambda r: fac * np.sum(w_q * (-u_q * np.log(1.0 - r**2 * np.exp(-u_q)))) - F_te_req, 0.0, 0.999999)
-    F0_tm_ex, k_i, eval_F_te = precompute_sphere_plate_l0(a)
-    F_te_req_ex = f_lo - F0_tm_ex - F_lp
+    pfa_cache[a_um] = (F_lp, F0_tm_pfa, f_lo, f_mid)
+    ex_base_cache[a_um] = precompute_sphere_plate_l0_split(a, (), n_per_seg=12)
+    assert ex_base_cache[a_um][5] < 1e-8, "PEC-sphere TE kernel must be non-positive!"
+
+# --- Part 5A: Explicit verification of reviewer's localized-bump counterexample ---
+k0_22 = 1.0 / (2.0 * 2.199e-6)
+k_bump_lo, k_bump_hi = 0.8 * k0_22, 1.25 * k0_22
+D_bump_fn = lambda k: np.where((k >= k_bump_lo) & (k <= k_bump_hi), 0.1, 0.0)
+print(f"Part 5A: Reviewer counterexample D=0.1 on [0.8, 1.25]*k0 = [{k_bump_lo:.4e}, {k_bump_hi:.4e}] m^-1 (all 39 a):")
+min_m_pfa, worst_a_pfa = 1e99, None
+min_m_ex, worst_a_ex = 1e99, None
+m_pfa_22, m_ex_22 = None, None
+for row in BIMONTE2021_DATA:
+    a_um, _, f_lo, _ = row
+    a = a_um * 1e-6
+    F_lp, F0_tm_pfa, _, _ = pfa_cache[a_um]
+    mp = F0_tm_pfa + F_te_pfa_func(a, D_bump_fn, (k_bump_lo, k_bump_hi)) + F_lp - f_lo
+    if mp < min_m_pfa:
+        min_m_pfa, worst_a_pfa = mp, a_um
+    if a_um == 2.199:
+        m_pfa_22 = mp
+    F_tm_e, k_e, _, eval_te_e, _, _ = precompute_sphere_plate_l0_split(a, (k_bump_lo, k_bump_hi), n_per_seg=10)
+    me = F_tm_e + eval_te_e(np.minimum(0.0, -1.0 + R_prop_interp(k_e) + D_bump_fn(k_e))) + F_lp - f_lo
+    if me < min_m_ex:
+        min_m_ex, worst_a_ex = me, a_um
+    if a_um == 2.199:
+        m_ex_22 = me
+print(f"  PFA+PEC (all 39 a):             min(F - F_lo) = {min_m_pfa:+.4f} fN at a={worst_a_pfa} um (at 2.199 um: {m_pfa_22:+.4f} fN)")
+print(f"  EX(Split-GL)+PEC (all 39 a):    min(F - F_lo) = {min_m_ex:+.4f} fN at a={worst_a_ex} um (at 2.199 um: {m_ex_22:+.4f} fN)")
+assert min_m_pfa > 0.40 and min_m_ex > 0.005, "Reviewer counterexample must pass all 39 separations in both geometries!"
+
+# --- Part 5B (Tier 1): Constant-D (scale-independent) bounds across all 39 separations ---
+print("\nPart 5B (Tier 1): Constant-D (k_perp-independent) 95% CL upper bounds (PEC l >= 1):")
+print(f"  {'a(um)':>6} {'1/(2a)':>9} | {'F_lo':>6} {'F_mid':>6} | {'TM0_PFA':>7} {'Fl>0_PEC':>8} | {'D_const(PFA)':>12} {'|Rs|_min':>8} | {'TM0_ex':>7} {'D_const(EX)':>11}")
+D_const_pfa_all, D_const_ex_all = {}, {}
+for row in BIMONTE2021_DATA:
+    a_um, f_mid, f_lo, _ = row
+    a = a_um * 1e-6
+    F_lp, F0_tm_pfa, _, _ = pfa_cache[a_um]
+    dp = optimize.brentq(lambda D: F0_tm_pfa + F_te_pfa_func(a, lambda k: np.full_like(k, D)) + F_lp - f_lo, 0.0, 1.0)
+    F0_tm_ex, k_i, _, eval_F_te, _, _ = ex_base_cache[a_um]
     rpr_ki = R_prop_interp(k_i)
-    D_ex = optimize.brentq(lambda D: eval_F_te(np.minimum(0.0, -1.0 + rpr_ki + D)) - F_te_req_ex, 0.0, 1.0, xtol=1e-5)
-    D_bounds_pfa[a_um] = D_pfa
-    D_bounds_ex[a_um] = D_ex
-    print(f"  {a_um:6.3f} {1/(2*a):9.2e} | {f_lo:6.2f} {f_mid:6.2f} | {F0_tm_pfa:7.2f} {F_lp:8.2f} | {D_pfa:10.4f} {r_min:8.4f} | {F0_tm_ex:7.2f} {D_ex:16.4f}")
+    de = optimize.brentq(lambda D: F0_tm_ex + eval_F_te(np.minimum(0.0, -1.0 + rpr_ki + D)) + F_lp - f_lo, 0.0, 1.0, xtol=1e-6)
+    D_const_pfa_all[a_um] = dp
+    D_const_ex_all[a_um] = de
 
-assert D_bounds_pfa[2.199] < 0.030 and D_bounds_ex[2.199] < 0.030
-assert D_bounds_pfa[2.3] < 0.055 and D_bounds_ex[2.3] < 0.075
-assert D_bounds_pfa[3.0] < 0.075 and D_bounds_ex[3.0] < 0.100
+for a_um in [1.5, 2.0, 2.199, 2.3, 2.5, 2.8, 3.0, 3.5, 4.0, 4.8]:
+    a = a_um * 1e-6
+    F_lp, F0_tm_pfa, f_lo, f_mid = pfa_cache[a_um]
+    fac = 2.0 * np.pi * R_sp * 1e15 * 0.5 * (kB * T_exp / (8.0 * np.pi * a**2))
+    u_q = np.concatenate([0.5 * (b - a_u) * GL32_X + 0.5 * (a_u + b) for a_u, b in zip([0, 1, 4, 12, 25, 45][:-1], [0, 1, 4, 12, 25, 45][1:])])
+    w_q = np.concatenate([0.5 * (b - a_u) * GL32_W for a_u, b in zip([0, 1, 4, 12, 25, 45][:-1], [0, 1, 4, 12, 25, 45][1:])])
+    r_min = optimize.brentq(lambda r: F0_tm_pfa + fac * np.sum(w_q * (-u_q * np.log(1.0 - r**2 * np.exp(-u_q)))) + F_lp - f_lo, 0.0, 0.999999)
+    F0_tm_ex = ex_base_cache[a_um][0]
+    print(f"  {a_um:6.3f} {1/(2*a):9.2e} | {f_lo:6.2f} {f_mid:6.2f} | {F0_tm_pfa:7.2f} {F_lp:8.2f} | {D_const_pfa_all[a_um]:12.4f} {r_min:8.4f} | {F0_tm_ex:7.2f} {D_const_ex_all[a_um]:11.4f}")
 
-print("\nPart B: Model-independent lower bound on <D_evan^[12,50Hz]> from 2611.25856 Fig. 7 (sign-corrected):")
+min_a_const_pfa = min(D_const_pfa_all, key=D_const_pfa_all.get)
+min_a_const_ex = min(D_const_ex_all, key=D_const_ex_all.get)
+print(f"  Tightest constant-D over all 39 a: PFA <= {D_const_pfa_all[min_a_const_pfa]:.4f} (a={min_a_const_pfa} um), EX <= {D_const_ex_all[min_a_const_ex]:.4f} (a={min_a_const_ex} um)")
+assert min_a_const_pfa == 2.199 and abs(D_const_pfa_all[2.199] - 0.0276) < 0.0005
+assert min_a_const_ex == 2.8 and abs(D_const_ex_all[2.8] - 0.0204) < 0.0005
+assert abs(D_const_ex_all[2.199] - 0.0256) < 0.0005
+
+# --- Part 5C (Tier 2): Exact shape-free global weighted-average bounds (NO monotonicity!) ---
+print("\nPart 5C (Tier 2): Exact shape-free weighted-average bounds <D_evan>_w (ZERO monotonicity assumption!):")
+# Direct adversarial test of both linear lower bounds (PFA concavity & EX n=0 positivity) on 50 random non-monotone profiles!
+rng_adv = np.random.default_rng(2026)
+a_adv = 2.199e-6
+F_tm_adv, k_adv, w_adv, eval_te_adv, K0_ex_adv, _ = ex_base_cache[2.199]
+r0_adv = 1.0 - R_prop_interp(k_adv)
+F_te_max_ex_adv = eval_te_adv(-r0_adv)
+fac_adv = 2.0 * np.pi * R_sp * 1e15 * 0.5 * (kB * T_exp / (8.0 * np.pi * a_adv**2))
+u_adv = 2.0 * a_adv * k_adv
+K0_pfa_adv = fac_adv * (2.0 * a_adv * w_adv) * u_adv * (-np.log(1.0 - r0_adv**2 * np.exp(-u_adv))) / r0_adv
+min_rat_pfa, min_rat_ex = 1e99, 1e99
+for tr in range(50):
+    if tr == 0:
+        D_v = r0_adv.copy()
+    elif tr < 10:
+        D_v = np.zeros_like(k_adv)
+        idx = rng_adv.choice(len(k_adv), size=int(rng_adv.integers(1, 8)), replace=False)
+        D_v[idx] = rng_adv.uniform(0.0, 1.0, size=len(idx)) * r0_adv[idx]
+    else:
+        D_v = rng_adv.uniform(0.0, 1.0, size=len(k_adv)) * r0_adv
+    # PFA exact deficit vs concavity linear lower bound
+    dF_pfa = fac_adv * np.sum((2.0 * a_adv * w_adv) * u_adv * np.log((1.0 - (r0_adv - D_v)**2 * np.exp(-u_adv)) / (1.0 - r0_adv**2 * np.exp(-u_adv))))
+    lb_pfa = np.sum(K0_pfa_adv * D_v)
+    if lb_pfa > 1e-12:
+        min_rat_pfa = min(min_rat_pfa, dF_pfa / lb_pfa)
+    # Exact scattering deficit vs n=0 linear lower bound
+    dF_ex = F_te_max_ex_adv - eval_te_adv(-(r0_adv - D_v))
+    lb_ex = np.sum(K0_ex_adv * D_v)
+    if lb_ex > 1e-12:
+        min_rat_ex = min(min_rat_ex, dF_ex / lb_ex)
+print(f"  Adversarial verification (50 non-monotone profiles at 2.199 um): min(dF/LB) = {min_rat_pfa:.6f} (PFA), {min_rat_ex:.6f} (EX)")
+assert min_rat_pfa >= 1.0 - 1e-12 and min_rat_ex >= 1.0 - 1e-12
+
+D_avg_pfa_all, D_avg_ex_all = {}, {}
+for row in BIMONTE2021_DATA:
+    a_um, _, f_lo, _ = row
+    a = a_um * 1e-6
+    F_lp, F0_tm_pfa, _, _ = pfa_cache[a_um]
+    F0_te_max_pfa = F_te_pfa_func(a, lambda k: np.zeros_like(k))
+    B_pfa = F0_tm_pfa + F0_te_max_pfa + F_lp - f_lo
+    fac = 2.0 * np.pi * R_sp * 1e15 * 0.5 * (kB * T_exp / (8.0 * np.pi * a**2))
+    ks_l, w_l = [], []
+    K0_tot_pfa = 0.0
+    for ua, ub in zip([0.0, 1.0, 4.0, 12.0, 25.0, 45.0][:-1], [0.0, 1.0, 4.0, 12.0, 25.0, 45.0][1:]):
+        us = 0.5 * (ub - ua) * GL32_X + 0.5 * (ua + ub)
+        ws = 0.5 * (ub - ua) * GL32_W
+        ks = us / (2.0 * a)
+        r0 = 1.0 - R_prop_interp(ks)
+        K0_u = fac * us * (-np.log(1.0 - r0**2 * np.exp(-us))) / r0
+        K0_tot_pfa += np.sum(ws * K0_u)
+        ks_l.append(ks)
+        w_l.append(ws * K0_u)
+    D_avg_pfa = B_pfa / K0_tot_pfa
+    D_avg_pfa_all[a_um] = D_avg_pfa
+
+    F0_tm_ex, k_i, _, eval_F_te, K0_ex_vec, _ = ex_base_cache[a_um]
+    r0_ex = 1.0 - R_prop_interp(k_i)
+    B_ex = F0_tm_ex + eval_F_te(-r0_ex) + F_lp - f_lo
+    D_avg_ex = B_ex / np.sum(K0_ex_vec)
+    D_avg_ex_all[a_um] = D_avg_ex
+    if a_um in (1.5, 2.0, 2.199, 2.3, 2.5, 2.8, 3.0, 3.5, 4.0, 4.8):
+        ks_all = np.concatenate(ks_l)
+        cdf_p = np.cumsum(np.concatenate(w_l)) / K0_tot_pfa
+        k10_p, k50_p, k90_p = np.interp([0.10, 0.50, 0.90], cdf_p, ks_all)
+        cdf_e = np.cumsum(K0_ex_vec) / np.sum(K0_ex_vec)
+        k10_e, k50_e, k90_e = np.interp([0.10, 0.50, 0.90], cdf_e, k_i)
+        print(f"  a={a_um:5.3f} um | PFA: <D>_w <= {D_avg_pfa:.4f} (k10..90=[{k10_p:.2e},{k90_p:.2e}], med={k50_p:.2e}) | EX: <D>_w <= {D_avg_ex:.4f} (k10..90=[{k10_e:.2e},{k90_e:.2e}], med={k50_e:.2e})")
+
+min_a_avg_pfa = min(D_avg_pfa_all, key=D_avg_pfa_all.get)
+min_a_avg_ex = min(D_avg_ex_all, key=D_avg_ex_all.get)
+print(f"  Tightest shape-free <D>_w over all 39 a: PFA <= {D_avg_pfa_all[min_a_avg_pfa]:.4f} (a={min_a_avg_pfa} um), EX <= {D_avg_ex_all[min_a_avg_ex]:.4f} (a={min_a_avg_ex} um)")
+assert min_a_avg_pfa == 2.199 and abs(D_avg_pfa_all[2.199] - 0.0704) < 0.0005
+assert min_a_avg_ex == 2.8 and abs(D_avg_ex_all[2.8] - 0.0282) < 0.0005 and abs(D_avg_ex_all[2.199] - 0.0360) < 0.0005
+
+# --- Part 5D (Tier 3): Exact finite-window bounds (NO monotonicity!) ---
+print("\nPart 5D (Tier 3): Exact finite-window bounds inf_{[k1,k2]} D <= c_max and <D>_{win} (all 39 a):")
+win_results = {}
+for lbl, k1, k2 in [
+    ("reviewer [0.8k0, 1.25k0]", k_bump_lo, k_bump_hi),
+    ("octave around k0", k0_22 / np.sqrt(2.0), k0_22 * np.sqrt(2.0)),
+    ("factor-2 around k0", 0.5 * k0_22, 2.0 * k0_22),
+    ("decade around k0", k0_22 / np.sqrt(10.0), k0_22 * np.sqrt(10.0)),
+    ("octave around 3e5", 3.0e5 / np.sqrt(2.0), 3.0e5 * np.sqrt(2.0)),
+    ("factor-2 around 3e5", 1.5e5, 6.0e5),
+    ("decade around 3e5", 3.0e5 / np.sqrt(10.0), 3.0e5 * np.sqrt(10.0)),
+]:
+    best_pfa, a_pfa = 1.0, None
+    best_avg_pfa, aa_pfa = 1.0, None
+    best_ex, a_ex = 1.0, None
+    best_avg_ex, aa_ex = 1.0, None
+    for row in BIMONTE2021_DATA:
+        a_um, _, f_lo, _ = row
+        a = a_um * 1e-6
+        F_lp, F0_tm_pfa, _, _ = pfa_cache[a_um]
+        if F0_tm_pfa + F_te_pfa_func(a, lambda k: np.where((k >= k1) & (k <= k2), 1.0, 0.0), (k1, k2)) + F_lp < f_lo:
+            cv = optimize.brentq(lambda c_x: F0_tm_pfa + F_te_pfa_func(a, lambda k: np.where((k >= k1) & (k <= k2), c_x, 0.0), (k1, k2)) + F_lp - f_lo, 0.0, 1.0)
+            if cv < best_pfa:
+                best_pfa, a_pfa = cv, a_um
+        fac = 2.0 * np.pi * R_sp * 1e15 * 0.5 * (kB * T_exp / (8.0 * np.pi * a**2))
+        B_pfa = F0_tm_pfa + F_te_pfa_func(a, lambda k: np.zeros_like(k)) + F_lp - f_lo
+        u1, u2 = 2.0 * a * k1, min(2.0 * a * k2, 45.0)
+        if u2 > u1:
+            us = 0.5 * (u2 - u1) * GL32_X + 0.5 * (u1 + u2)
+            ws = 0.5 * (u2 - u1) * GL32_W
+            r0 = 1.0 - R_prop_interp(us / (2.0 * a))
+            K0_win = np.sum(ws * fac * us * (-np.log(1.0 - r0**2 * np.exp(-us))) / r0)
+            if K0_win > 0 and B_pfa / K0_win < best_avg_pfa:
+                best_avg_pfa, aa_pfa = B_pfa / K0_win, a_um
+    # Exact branch-and-bound scan across all 39 separations (ordered by D_const_ex_all so pruning is exact!)
+    for row in sorted(BIMONTE2021_DATA, key=lambda r: D_const_ex_all[r[0]]):
+        a_um, _, f_lo, _ = row
+        if D_const_ex_all[a_um] >= best_ex and D_avg_ex_all[a_um] >= best_avg_ex:
+            continue
+        a = a_um * 1e-6
+        F_lp = pfa_cache[a_um][0]
+        F_tm_e, k_e, _, eval_te_e, K0_e, _ = precompute_sphere_plate_l0_split(a, (k1, k2), n_per_seg=10)
+        r0_e = 1.0 - R_prop_interp(k_e)
+        mask = (k_e >= k1) & (k_e <= k2)
+        if D_const_ex_all[a_um] < best_ex and F_tm_e + eval_te_e(np.minimum(0.0, -r0_e + np.where(mask, best_ex, 0.0))) + F_lp < f_lo:
+            ce = optimize.brentq(lambda c_x: F_tm_e + eval_te_e(np.minimum(0.0, -r0_e + np.where(mask, c_x, 0.0))) + F_lp - f_lo, 0.0, best_ex, xtol=1e-5)
+            if ce < best_ex:
+                best_ex, a_ex = ce, a_um
+        B_ex = F_tm_e + eval_te_e(-r0_e) + F_lp - f_lo
+        K0_win_e = np.sum(K0_e[mask])
+        if K0_win_e > 0 and B_ex / K0_win_e < best_avg_ex:
+            best_avg_ex, aa_ex = B_ex / K0_win_e, a_um
+    win_results[lbl] = (best_pfa, best_avg_pfa, best_ex, best_avg_ex)
+    print(f"  {lbl:25s} [{k1:.2e},{k2:.2e}]: c_max(PFA)={best_pfa:.4f} (a={a_pfa}), <D>_win(PFA)<={best_avg_pfa:.4f} | c_max(EX)={best_ex:.4f} (a={a_ex}), <D>_win(EX)<={best_avg_ex:.4f}")
+
+assert abs(win_results["reviewer [0.8k0, 1.25k0]"][0] - 0.2003) < 0.001
+assert abs(win_results["reviewer [0.8k0, 1.25k0]"][2] - 0.1034) < 0.001
+assert win_results["decade around 3e5"][0] < 0.040 and win_results["decade around 3e5"][2] < 0.026
+
+# --- Part 5E (Tier 4): Exact sharp pointwise bounds D_max^mono(k_*) & crossover k_c^max (non-increasing D) ---
+print("\nPart 5E (Tier 4): Exact sharp pointwise bounds D_max^mono(k_*) for NON-INCREASING D_evan(k_perp) (all 39 a):")
+print(f"  {'k_* (m^-1)':>11} {'1/k_* (um)':>10} | {'D_mono(PFA)':>11} {'tight a':>8} | {'D_mono(EX)':>10} {'tight a':>8}")
+mono_pfa, mono_ex = {}, {}
+for ks in [3e4, 5e4, 7e4, 1e5, 1.5e5, 2e5, k0_22, 3e5, 5e5, 1e6, 2e6]:
+    bp, ap = 1.0, None
+    be, ae = 1.0, None
+    for row in BIMONTE2021_DATA:
+        a_um, _, f_lo, _ = row
+        a = a_um * 1e-6
+        F_lp, F0_tm_pfa, _, _ = pfa_cache[a_um]
+        if F0_tm_pfa + F_te_pfa_func(a, lambda k: np.where(k <= ks, 1.0, 0.0), (ks,)) + F_lp < f_lo:
+            cv = optimize.brentq(lambda c_x: F0_tm_pfa + F_te_pfa_func(a, lambda k: np.where(k <= ks, c_x, 0.0), (ks,)) + F_lp - f_lo, 0.0, 1.0)
+            if cv < bp:
+                bp, ap = cv, a_um
+    for row in sorted(BIMONTE2021_DATA, key=lambda r: D_const_ex_all[r[0]]):
+        a_um, _, f_lo, _ = row
+        if D_const_ex_all[a_um] >= be:
+            break
+        a = a_um * 1e-6
+        F_lp = pfa_cache[a_um][0]
+        F_tm_e, k_e, _, eval_te_e, _, _ = precompute_sphere_plate_l0_split(a, (ks,), n_per_seg=10)
+        r0_e = 1.0 - R_prop_interp(k_e)
+        mask = (k_e <= ks)
+        if F_tm_e + eval_te_e(np.minimum(0.0, -r0_e + np.where(mask, be, 0.0))) + F_lp < f_lo:
+            ce = optimize.brentq(lambda c_x: F_tm_e + eval_te_e(np.minimum(0.0, -r0_e + np.where(mask, c_x, 0.0))) + F_lp - f_lo, 0.0, be, xtol=1e-5)
+            if ce < be:
+                be, ae = ce, a_um
+    mono_pfa[ks] = bp
+    mono_ex[ks] = be
+    print(f"  {ks:11.3e} {1e6/ks:10.2f} | {bp:11.4f} {str(ap):>8} | {be:10.4f} {str(ae):>8}")
+
+assert abs(mono_pfa[k0_22] - 0.0641) < 0.001 and abs(mono_ex[k0_22] - 0.0437) < 0.001
+assert abs(mono_pfa[1e6] - 0.0289) < 0.001 and abs(mono_ex[1e6] - 0.0208) < 0.001
+
+print("\nExact maximum crossover wavenumber k_c^max for non-increasing D_evan(k_perp) (all 39 a):")
+kc_pfa_map, kc_ex_map = {}, {}
+for D_low in [0.9999, 0.50, 0.2039, 0.10]:
+    best_kp, ap = 1e99, None
+    for row in BIMONTE2021_DATA:
+        a_um, _, f_lo, _ = row
+        a = a_um * 1e-6
+        F_lp, F0_tm_pfa, _, _ = pfa_cache[a_um]
+        if F0_tm_pfa + F_te_pfa_func(a, lambda k: np.where(k <= 1e7, D_low, 0.0), (1e7,)) + F_lp < f_lo:
+            kc = optimize.brentq(lambda kv: F0_tm_pfa + F_te_pfa_func(a, lambda k: np.where(k <= kv, D_low, 0.0), (kv,)) + F_lp - f_lo, 1e2, 1e7)
+            if kc < best_kp:
+                best_kp, ap = kc, a_um
+    # Exact branch-and-bound scan across all 39 separations (D_const_ex_all >= D_low cannot reject D_low*1_{(0,kv]})
+    best_ke, ae = 1e99, None
+    for row in sorted(BIMONTE2021_DATA, key=lambda r: D_const_ex_all[r[0]]):
+        a_um, _, f_lo, _ = row
+        if D_const_ex_all[a_um] >= D_low:
+            break
+        a = a_um * 1e-6
+        F_lp = pfa_cache[a_um][0]
+        def _res_ke(kv):
+            F_tm_e, k_e, _, eval_te_e, _, _ = precompute_sphere_plate_l0_split(a, (kv,), n_per_seg=10)
+            r0_e = 1.0 - R_prop_interp(k_e)
+            return F_tm_e + eval_te_e(np.minimum(0.0, -r0_e + np.where(k_e <= kv, D_low, 0.0))) + F_lp - f_lo
+        k_hi = min(1e6, best_ke)
+        if _res_ke(k_hi) < 0:
+            ke = optimize.brentq(_res_ke, 1e3, k_hi, xtol=10.0)
+            if ke < best_ke:
+                best_ke, ae = ke, a_um
+    kc_pfa_map[D_low] = best_kp
+    kc_ex_map[D_low] = best_ke
+    print(f"  D_low={D_low:.4f}: PFA k_c^max={best_kp:.4e} m^-1 (l_c^min={1e6/best_kp:5.2f} um, a={ap}) | EX k_c^max={best_ke:.4e} m^-1 (l_c^min={1e6/best_ke:5.2f} um, a={ae})")
+
+assert abs(kc_pfa_map[0.50] - 6.714e4) < 500.0 and abs(kc_ex_map[0.50] - 4.854e4) < 500.0
+assert abs(kc_pfa_map[0.9999] - 6.074e4) < 500.0 and abs(kc_ex_map[0.9999] - 3.682e4) < 500.0
+
+# --- Part 5F: Low-k_perp benchmarks separated by metal (same-metal Au DC vs Cu dipole & DC) ---
+print("\nPart 5F: Low-k_perp benchmarks separated by metal (same-metal Au DC vs cross-metal Cu):")
+# Same-metal Au DC magnetostatics (chi_Au = -3.45e-5, Henkel 2411.12538)
+chi_Au = -3.45e-5
+r_dc_Au = chi_Au / (2.0 + chi_Au)
+R_prop_Au_20 = R_prop_Au(20.0)
+D_ev_Au_dc = (1.0 + r_dc_Au) - R_prop_Au_20
+print(f"  [SAME METAL: Au] DC magnetostatics (kp=20 m^-1, chi_Au=-3.45e-5): R_prop={R_prop_Au_20:.6f} => D_evan^Au = {D_ev_Au_dc:.6f}")
+print(f"  [SAME METAL: Au] Suppression ratios D_evan^Au(20/m) / bound:")
+print(f"    Tier 1 constant-D:           PFA >= {D_ev_Au_dc/D_const_pfa_all[2.199]:.2f}x (a=2.199) | EX >= {D_ev_Au_dc/D_const_ex_all[2.8]:.2f}x (a=2.8), {D_ev_Au_dc/D_const_ex_all[2.199]:.2f}x (a=2.199)")
+print(f"    Tier 2 shape-free <D>_w:     PFA >= {D_ev_Au_dc/D_avg_pfa_all[2.199]:.2f}x (a=2.199) | EX >= {D_ev_Au_dc/D_avg_ex_all[2.8]:.2f}x (a=2.8), {D_ev_Au_dc/D_avg_ex_all[2.199]:.2f}x (a=2.199)")
+print(f"    Tier 4 monotone at k0:       PFA >= {D_ev_Au_dc/mono_pfa[k0_22]:.2f}x           | EX >= {D_ev_Au_dc/mono_ex[k0_22]:.2f}x")
+assert abs(D_ev_Au_dc - 0.999908) < 1e-5
+
+# Cross-metal Cu: sign-corrected 2611.25856v2 Fig. 7 Hankel-Laplace bounds + phase-independent magnitude ratios + DC Cu
 ln_f = np.log(fds_arr)
 w_trap = np.zeros_like(ln_f)
 w_trap[0] = 0.5 * (ln_f[1] - ln_f[0])
@@ -1084,8 +1414,8 @@ D_cu_bounds = {}
 for h, x in [(42, 42), (50, 42), (62, 42), (62, 62)]:
     hm, xm = h * 1e-3, x * 1e-3
     B_pec = pref_Cu * 6.0 * hm * xm / ((xm**2 + 4.0 * hm**2)**2.5)
-    pos_l, _ = integrate.quad(lambda k: max(0.0, k**2 * special.j1(k*xm) * np.exp(-2*hm*k)), 0, 40/hm, limit=200)
-    neg_l, _ = integrate.quad(lambda k: max(0.0, -k**2 * special.j1(k*xm) * np.exp(-2*hm*k)), 0, 40/hm, limit=200)
+    pos_l, _ = integrate.quad(lambda k: max(0.0, k**2 * special.j1(k * xm) * np.exp(-2 * hm * k)), 0, 40 / hm, limit=200)
+    neg_l, _ = integrate.quad(lambda k: max(0.0, -k**2 * special.j1(k * xm) * np.exp(-2 * hm * k)), 0, 40 / hm, limit=200)
     vals = np.array([DKMM2026_DATA[(int(f), h, x)][4] for f in fds_arr])
     errs = np.array([DKMM2026_DATA[(int(f), h, x)][5] for f in fds_arr])
     D_lb = (2.0 / np.pi) * np.trapezoid(vals, ln_f) / B_pec
@@ -1093,12 +1423,11 @@ for h, x in [(42, 42), (50, 42), (62, 42), (62, 62)]:
     dr_vals = np.array([-calc_drude_Cu(int(f), h, x).imag for f in fds_arr])
     D_dr = (2.0 / np.pi) * np.trapezoid(dr_vals, ln_f) / B_pec
     D_cu_bounds[(h, x)] = (D_lb, D_err, D_dr)
-    print(f"  h={h}mm x={x}mm (k~{1/hm:.1f} m^-1): B_PEC={B_pec:6.2f} nT (neg_lobe={neg_l/pos_l*100:.2f}%) | <D_ev^[12,50Hz]> >= {D_lb:.4f}±{D_err:.4f} (Drude: {D_dr:.4f})")
+    mags = np.array([DKMM2026_DATA[(int(f), h, x)][0] for f in fds_arr])
+    print(f"  [Cu] h={h}mm x={x}mm (k~{1/hm:.1f} m^-1): B_PEC={B_pec:6.2f} nT (neg_lobe={neg_l/pos_l*100:.2f}%) | |B|/B_PEC in [{mags.min()/B_pec:.3f},{mags.max()/B_pec:.3f}] | sign-flipped <D_ev^[12,50Hz]> >= {D_lb:.4f}±{D_err:.4f} (pos-lobe >= {(1.0 - neg_l/pos_l)*D_lb:.4f}, Drude: {D_dr:.4f})")
 
-# Exact DC non-Meissner magnetostatic Cu check (chi_Cu = -9.63e-6, kp = 20 m^-1)
 chi_Cu = -9.63e-6
 r_dc_Cu = chi_Cu / (2.0 + chi_Cu)
-# Propagating-only integral for Cu at kp = 20 m^-1
 w_lc_cu = c * 20.0
 R_prop_Cu_20 = (2.0 / np.pi) * 20.0 * sum(
     integrate.quad(
@@ -1107,23 +1436,22 @@ R_prop_Cu_20 = (2.0 / np.pi) * 20.0 * sum(
     )[0] for a_s, b_s in zip([0.0, 0.5, 2.0, 6.0, 12.0, 22.0][:-1], [0.0, 0.5, 2.0, 6.0, 12.0, 22.0][1:])
 )
 D_ev_Cu_dc = (1.0 + r_dc_Cu) - R_prop_Cu_20
-print(f"  DC magnetostatic Cu (kp=20 m^-1, chi_Cu=-9.63e-6): R_prop={R_prop_Cu_20:.6f} => D_evan^Cu = {D_ev_Cu_dc:.6f}")
+print(f"  [Cu] DC magnetostatics (kp=20 m^-1, chi_Cu=-9.63e-6): R_prop={R_prop_Cu_20:.6f} => D_evan^Cu = {D_ev_Cu_dc:.6f}")
 assert D_cu_bounds[(42, 42)][0] > 0.20 and D_ev_Cu_dc > 0.9998
 
-# =============================================================================
 # MODULE 6: DOUBLE-POLE CLASSIFICATION, GRAPHENE ANALOGY & KM MODEL AUDIT
 # =============================================================================
 print("\n=========================================================================")
 print("MODULE 6: DOUBLE-POLE CLASSIFICATION, GRAPHENE & KM (2112.07283) AUDIT")
 print("=========================================================================")
 
-# 1. Alpha = 2: 3D Lindhard diamagnetism (Au) & 2D Graphene (2506.14955 Eq.8, 2601.10478 Eq.19)
+# 1. Alpha = 2: 3D Lindhard diamagnetism (Au) & 2D Graphene (2506.14955 Eq. 8, 2601.10478 Eq. 26)
 kF_Au = m_e * vF_Au / hbar
 chi_L_Au = -(wp_Au**2) / (4.0 * c**2 * kF_Au**2)  # exact Landau diamagnetic susceptibility!
 rs_Lind_Au = chi_L_Au / (2.0 + chi_L_Au)
 vF_gr = c / 300.0
 r_TE_gr_0 = -(np.pi * alpha_fs * vF_gr / (2.0 * c)) / (1.0 + np.pi * alpha_fs * vF_gr / (2.0 * c))
-# Graphene regular static TM screening at T = 300 K, q = 5e5 m^-1 (a = 1 um) via 2601.10478 Eq.(14):
+# Graphene regular static TM screening at T = 300 K, q = 5e5 m^-1 (a = 1 um) via 2601.10478 Eq. (20):
 q_gr = 5.0e5
 eps_L_gr = 1.0 + (np.pi * alpha_fs * c) / (2.0 * vF_gr) + (8.0 * alpha_fs * c * np.log(2.0) / (vF_gr**2 * q_gr)) * (kB * 300.0 / hbar)
 r_TM_gr_0 = (eps_L_gr - 1.0) / eps_L_gr
@@ -1132,7 +1460,7 @@ print(f"  3D Lindhard Au: chi_Landau = {chi_L_Au:.3e} => r_TE(0, kp) = {rs_Lind_
 print(f"  2D Graphene (vF=c/300): r_TE^gr(0, q) = {r_TE_gr_0:.4e} (r_TE^2 = {r_TE_gr_0**2:.3e}) vs r_TM^gr(0, 5e5/m, 300K) = {r_TM_gr_0:.5f} (eps_L = {eps_L_gr:.1f})")
 assert abs(r_TE_gr_0) < 5e-5 and r_TM_gr_0 > 0.998
 
-# 2. Frontier KM Nonlocal Model (2112.07283 Eqs. 6-7) passivity & Cu dipole audit
+# 2. Frontier KM Nonlocal Model (2112.07283 Eqs. 7-8) passivity & Cu dipole audit
 wp_KM = 8.9 * eV / hbar
 gam_KM = 35.7e-3 * eV / hbar
 vTr_KM = 1.5 * 1.77e6  # exact published Au parameter in 2112.07283 Sec. IV
@@ -1141,7 +1469,7 @@ k_crit_KM = gam_KM / vTr_KM
 def Rs_Zs_KM_normal_exact(w, wp, gam, vTr, eps_c=1.0):
     """
     Exact closed-form specular surface impedance & reflection coefficient at normal
-    incidence (k_perp = 0) for the KM nonlocal model (2112.07283 Eqs. 6-7):
+    incidence (k_perp = 0) for the KM nonlocal model (2112.07283 Eqs. 7-8):
       D(kz) = kz^2 + b*kz + c0 = (kz - r1)(kz - r2)
       int_0^inf dk_z / D(kz) = [ln(-r2) - ln(-r1)] / (r1 - r2)  (principal branch).
     """
@@ -1177,7 +1505,7 @@ def Rs_Zs_KM(w, kp, wp, gam, vTr, eps_c=1.0):
     Rs = (q * inv_peff - 1.0) / (q * inv_peff + 1.0)
     return Zs, Rs
 
-print(f"\nKM Nonlocal Model (2112.07283 Eqs. 6-7) Au audit (k_crit = gam/vTr = {k_crit_KM:.3e} m^-1, wp/c = {wp_KM/c:.3e} m^-1):")
+print(f"\nKM Nonlocal Model (2112.07283 Eqs. 7-8) Au audit (k_crit = gam/vTr = {k_crit_KM:.3e} m^-1, wp/c = {wp_KM/c:.3e} m^-1):")
 v_crit_KM = 0.5 * np.pi * c * gam_KM / wp_KM
 ReZs_asymp = (mu0 * c / (2.0 * wp_KM)) * (gam_KM - (2.0 / np.pi) * (wp_KM / c) * vTr_KM)
 # Cross-check exact closed form against tan-mapped adaptive quad at w = 1.1436e15 rad/s (machine precision!)
@@ -1250,6 +1578,248 @@ print(f"\nKM Model on 2611.25856 Cu plate (B_n = {B_n_Cu:.3e} m^-1):")
 print(f"  Rs_KM(12Hz, 20/m) = {Rs_km_cu.real:.8f} {Rs_km_cu.imag:+.3e}i vs Rs_Plasma = {Rs_pl_cu:.8f}")
 print(f"  B_x(50Hz, 42, 42): KM = {B_km_50.real:.3f} {B_km_50.imag:+.3e}i nT vs Plasma = {B_pl_50.real:.3f} nT vs Expt = {DKMM2026_DATA[(50,42,42)][0]:.2f} nT")
 assert abs(abs(B_km_50) - abs(B_pl_50)) < 0.01 and abs(B_km_50.imag) < 1e-8
+
+
+# 3. Constructive passive causal non-power-law witness (demonstrates scope of power-law classification & fixed-k sum rules)
+print("\nConstructive Passive Causal Non-Power-Law Witness (Request 2 scope demonstration):")
+Kp_Au = wp_Au / c
+k1_wit, k2_wit = 3.0e4, 1.5e7
+
+
+def f_witness(k):
+    x1 = (k / k1_wit)**6
+    x2 = (k / k2_wit)**6
+    return (x1 / (1.0 + x1)) / (1.0 + x2)
+
+
+def Rs_witness_static(kp):
+    bpts = sorted(set([0.0, 0.5 * kp, 2.0 * kp, 10.0 * kp, k1_wit, 10.0 * k1_wit, k2_wit, 10.0 * k2_wit, 1e9]))
+    val = sum(
+        integrate.quad(
+            lambda kz: 1.0 / (kp**2 + kz**2 + Kp_Au**2 * f_witness(np.hypot(kp, kz))),
+            a_b, b_b, epsabs=0, epsrel=1e-12, limit=150
+        )[0] for a_b, b_b in zip(bpts[:-1], bpts[1:])
+    )
+    # Exact high-kz tail [L, inf) via kz = L / u (eliminates 1/L truncation error)
+    L_tail = bpts[-1]
+    val += integrate.quad(
+        lambda u: (L_tail / u**2) / (kp**2 + (L_tail / u)**2 + Kp_Au**2 * f_witness(np.hypot(kp, L_tail / u))),
+        0.0, 1.0, epsabs=0, epsrel=1e-12, limit=100
+    )[0]
+    ratio = kp * (2.0 / np.pi) * val
+    return (ratio - 1.0) / (ratio + 1.0)
+
+
+def Rs_witness_complex(z_in, kp, phi=0.10):
+    """
+    Specular surface impedance Z_s and reflection coefficient R_s(z, kp) for the
+    constructive witness at any real w > 0 or upper-half-plane z in C+.
+    Uses scale-adapted breakpoints (including k_skin, k_res, kp, |z|/c, k1, k2, Kp) and
+    optional Q4 contour rotation kz = s*exp(-i*phi) with phi < pi/6 (exact by Cauchy's theorem).
+    """
+    z = complex(z_in)
+    q = branch_p(kp**2 - (z / c)**2)
+    rot = np.exp(-1j * phi) if (z.imag == 0.0 and phi > 0.0) else 1.0
+    k_skin = abs(Kp_Au * np.sqrt(abs(z) / max(abs(z + 1j * gam_Au), 1e-30)))
+    k_res = np.sqrt(max(0.0, (abs(z) / c)**2 - Kp_Au**2 - kp**2))
+    scales = [s for s in [1.0, kp, abs(z) / c, k_skin, k1_wit, k2_wit, Kp_Au] if s > 0.0]
+    k_min, k_max = min(scales), max(scales)
+    pts = [0.0] + list(np.geomspace(max(1e-3, 0.01 * k_min), max(1e9, 100.0 * k_max), 22))
+    for s in [0.5 * k1_wit, k1_wit, 2.0 * k1_wit, 0.5 * k2_wit, k2_wit, 2.0 * k2_wit, kp, k_skin, abs(z) / c, k_res]:
+        if s > 0.0:
+            pts.append(float(s))
+    pts = sorted(set(pts))
+    I_val = 0.0j
+    for a_b, b_b in zip(pts[:-1], pts[1:]):
+        s_v = 0.5 * (b_b - a_b) * GL32_X + 0.5 * (a_b + b_b)
+        ws_v = 0.5 * (b_b - a_b) * GL32_W
+        kz = s_v * rot
+        k = np.sqrt(kp**2 + kz**2)
+        fk = f_witness(k)
+        D = kp**2 + kz**2 - (z / c)**2 + (Kp_Au**2) * fk + (Kp_Au**2) * (1.0 - fk) * z / (z + 1j * gam_Au)
+        I_val += np.sum(ws_v * rot / D)
+    L_t = pts[-1]
+    u_t = 0.5 * GL32_X + 0.5
+    w_t = 0.5 * GL32_W
+    kz_t = (L_t / u_t) * rot
+    k_t = np.sqrt(kp**2 + kz_t**2)
+    fk_t = f_witness(k_t)
+    D_t = kp**2 + kz_t**2 - (z / c)**2 + (Kp_Au**2) * fk_t + (Kp_Au**2) * (1.0 - fk_t) * z / (z + 1j * gam_Au)
+    I_val += np.sum(w_t * (L_t / u_t**2) * rot / D_t)
+    inv_peff = (2.0 / np.pi) * I_val
+    Zs = -1j * z * mu0 * inv_peff
+    Rs = (q * inv_peff - 1.0) / (q * inv_peff + 1.0)
+    return Zs, Rs
+
+
+# Check bulk passivity 0 <= f(k) <= 1, contour independence, C+ analyticity/passivity,
+# propagating & evanescent passivity, direct Kramers-Kronig / Sum Rule I, and all 39 Bimonte separations
+k_chk_wit = np.logspace(0, 9, 1000)
+assert np.all((f_witness(k_chk_wit) >= 0.0) & (f_witness(k_chk_wit) <= 1.0))
+
+# Contour independence (phi=0.06 vs 0.14) across evanescent and propagating regimes
+for w_c, kp_c in [(2.0 * np.pi * 50.0, 20.0), (1e12, 2e5), (1.14e15, 0.0), (2e16, 2e5)]:
+    _, ra_w = Rs_witness_complex(w_c, kp_c, phi=0.06)
+    _, rb_w = Rs_witness_complex(w_c, kp_c, phi=0.14)
+    assert abs(ra_w - rb_w) < 1e-13, f"Witness contour mismatch at w={w_c}, kp={kp_c}: {abs(ra_w - rb_w)}"
+
+# Wide (w, kp) passivity & upper-half-plane C+ Herglotz-Nevanlinna verification
+min_reZ_prop_w, max_absR_prop_w = np.inf, 0.0
+min_imR_evan_w, max_absR_evan_w = np.inf, 0.0
+min_reZ_Cp_w = np.inf
+for kp_g in [0.0, 20.0, 3.0e4, k0_22, 2.0e6, 1.5e7]:
+    for w_g in [10.0, 1e3, 1e8, 1e12, 1e14, 1e15, 2e16]:
+        if kp_g > 0.0 and abs(w_g - c * kp_g) / (c * kp_g) < 1e-2:
+            continue
+        Zg, Rg = Rs_witness_complex(w_g, kp_g)
+        if w_g > c * kp_g:
+            min_reZ_prop_w = min(min_reZ_prop_w, Zg.real)
+            max_absR_prop_w = max(max_absR_prop_w, abs(Rg))
+        else:
+            min_imR_evan_w = min(min_imR_evan_w, Rg.imag)
+            max_absR_evan_w = max(max_absR_evan_w, abs(Rg))
+    for z_cp in [1e5 + 1j * 1e4, 1e13 + 1j * 1e12, 1j * 2.4e14]:
+        Zcp, _ = Rs_witness_complex(z_cp, kp_g, phi=0.0)
+        min_reZ_Cp_w = min(min_reZ_Cp_w, Zcp.real)
+assert min_reZ_prop_w > 0.0 and max_absR_prop_w < 1.0
+assert min_imR_evan_w > 0.0 and max_absR_evan_w < 1.0 and min_reZ_Cp_w > 0.0
+print(f"  Global passivity/C+ check: prop min Re(Zs)={min_reZ_prop_w:.2e} Ohm, max |Rs|={max_absR_prop_w:.8f} | evan min Im(Rs)={min_imR_evan_w:.2e}, max |Rs|={max_absR_evan_w:.8f} | C+ min Re(Zs)={min_reZ_Cp_w:.2e} Ohm")
+
+for lam_um in [30.0, 10.0, 1.65, 0.5]:
+    w_v = 2.0 * np.pi * c / (lam_um * 1e-6)
+    Zs_w, Rs_w = Rs_witness_complex(w_v, 0.0, phi=0.05)
+    _, Rs_dr = Rs_local(w_v, 0.0, eps_Au_Dr)
+    assert Zs_w.real > 0.0 and abs(Rs_w)**2 < 1.0
+    print(f"  Normal inc lam={lam_um:5.2f} um: Re(Zs)={Zs_w.real:+.4f} Ohm > 0 | |Rs|^2={abs(Rs_w)**2:.6f} vs Drude {abs(Rs_dr)**2:.6f} (rel diff {(abs(Rs_w)**2 - abs(Rs_dr)**2)/abs(Rs_dr)**2*100:+.3f}%)")
+
+for kp_e, w_e in [(20.0, 2.0 * np.pi * 50.0), (2e5, 1e12), (2e6, 1e14)]:
+    _, rs_e = Rs_witness_complex(w_e, kp_e, phi=0.05)
+    assert rs_e.imag >= 0.0 and abs(rs_e) <= 1.0
+    print(f"  Evanescent kp={kp_e:.1e}, w={w_e:.2e}: Rs = {rs_e.real:+.6f} {rs_e.imag:+.4e}i (passive: Im >= 0, |Rs| <= 1)")
+
+# Direct Kramers-Kronig / Sum Rule I verification on the constructive witness at xi=0+ and xi=2.4e14 rad/s
+for kp_kk in [20.0, k0_22]:
+    rs0_kk = Rs_witness_static(kp_kk)
+    _, rs_xi1_kk = Rs_witness_complex(1j * 2.4e14, kp_kk, phi=0.0)
+    w_lc_k = c * kp_kk
+    xi1_k = 2.4e14
+    t_bpts_k = np.linspace(-16.0 if kp_kk < 100.0 else -6.0, np.log(0.9 * w_lc_k), 24)
+    I_ev0_k, I_ev1_k = 0.0, 0.0
+    for ta, tb in zip(t_bpts_k[:-1], t_bpts_k[1:]):
+        ts = 0.5 * (tb - ta) * GL16_X + 0.5 * (ta + tb)
+        ws = 0.5 * (tb - ta) * GL16_W
+        for tv, wv in zip(ts, ws):
+            wf = np.exp(tv)
+            imR = Rs_witness_complex(wf, kp_kk, phi=0.05)[1].imag
+            dq = np.sqrt(kp_kk**2 - (wf / c)**2)
+            I_ev0_k += wv * imR / dq
+            I_ev1_k += wv * (wf**2 / (wf**2 + xi1_k**2)) * imR / dq
+    ths_k = 0.5 * (0.5 * np.pi - np.arcsin(0.9)) * GL16_X + 0.5 * (0.5 * np.pi + np.arcsin(0.9))
+    wths_k = 0.5 * (0.5 * np.pi - np.arcsin(0.9)) * GL16_W
+    for th, wv in zip(ths_k, wths_k):
+        wf = w_lc_k * np.sin(th)
+        imR = Rs_witness_complex(wf, kp_kk, phi=0.05)[1].imag
+        I_ev0_k += wv * c * imR / wf
+        I_ev1_k += wv * c * (wf / (wf**2 + xi1_k**2)) * imR
+    s_wp_k = np.arccosh(max(1.01, np.hypot(wp_Au, c * kp_kk) / w_lc_k))
+    s_bpts_k = sorted(set([0.0, 0.2, 0.8, 2.0, 5.0, 11.0, 20.0, 30.0,
+                           max(0.0, s_wp_k - 0.4), max(0.0, s_wp_k - 0.05), s_wp_k, s_wp_k + 0.05, s_wp_k + 0.4]))
+    I_pr0_k, I_pr1_k = 0.0, 0.0
+    for sa, sb in zip(s_bpts_k[:-1], s_bpts_k[1:]):
+        ss = 0.5 * (sb - sa) * GL16_X + 0.5 * (sa + sb)
+        ws = 0.5 * (sb - sa) * GL16_W
+        for sv, wv in zip(ss, ws):
+            wf = w_lc_k * np.cosh(sv)
+            reR = Rs_witness_complex(wf, kp_kk, phi=0.05)[1].real
+            I_pr0_k += wv * c * (1.0 + reR) / wf
+            I_pr1_k += wv * c * (wf / (wf**2 + xi1_k**2)) * (1.0 + reR)
+    D_ev_kk = (2.0 / np.pi) * kp_kk * I_ev0_k
+    R_pr_kk = (2.0 / np.pi) * kp_kk * I_pr0_k
+    err0_kk = abs((1.0 + rs0_kk) - (D_ev_kk + R_pr_kk)) / abs(1.0 + rs0_kk)
+    lhs1_kk = (1.0 + rs_xi1_kk.real) / np.hypot(kp_kk, xi1_k / c)
+    rhs1_kk = (2.0 / np.pi) * (I_ev1_k + I_pr1_k)
+    err1_kk = abs(lhs1_kk - rhs1_kk) / abs(lhs1_kk)
+    assert err0_kk < 1e-5 and err1_kk < 1e-5, f"Witness Sum Rule I failed at kp={kp_kk}: {err0_kk}, {err1_kk}"
+    print(f"  Kramers-Kronig / Sum Rule I (kp={kp_kk:.4e}): D_ev={D_ev_kk:.6f}, R_pr={R_pr_kk:.6f} | SR-I(0) err={err0_kk:.2e}, SR-I(xi1) err={err1_kk:.2e}")
+
+# Also check low-frequency Au half-space dipole reflection (12 & 50 Hz, h=x=42 mm) vs Drude Au
+for fd_w in [12.0, 50.0]:
+    wd_w = 2.0 * np.pi * fd_w
+    B_wit_au, B_dr_au = 0.0j, 0.0j
+    for ka, kb in zip([0.0, 2.0/0.042, 6.0/0.042, 15.0/0.042, 30.0/0.042][:-1], [0.0, 2.0/0.042, 6.0/0.042, 15.0/0.042, 30.0/0.042][1:]):
+        ks_d = 0.5 * (kb - ka) * GL16_X + 0.5 * (ka + kb)
+        ws_d = 0.5 * (kb - ka) * GL16_W
+        for kv, wv in zip(ks_d, ws_d):
+            _, rw_v = Rs_witness_complex(wd_w, kv, phi=0.05)
+            _, rd_v = Rs_local(wd_w, kv, eps_Au_Dr)
+            fac_d = wv * (kv**2) * special.j1(kv * 0.042) * np.exp(-2.0 * 0.042 * kv)
+            B_wit_au += -pref_Cu * fac_d * rw_v
+            B_dr_au += -pref_Cu * fac_d * rd_v
+    print(f"  Au half-space dipole f={fd_w:2.0f}Hz (42,42mm): Witness |B|={abs(B_wit_au):.2f} nT vs Drude Au {abs(B_dr_au):.2f} nT (rel diff {abs(B_wit_au - B_dr_au)/abs(B_dr_au)*100:.2f}%, non-Meissner)")
+
+rs0_wit_20 = Rs_witness_static(20.0)
+rs0_wit_k0 = Rs_witness_static(k0_22)
+kp_w_grid = np.logspace(1, 7.5, 160)
+rs0_w_grid = np.array([Rs_witness_static(k) for k in kp_w_grid])
+rs0_w_interp = lambda kp: np.interp(np.log10(np.maximum(kp, 1e1)), np.log10(kp_w_grid), rs0_w_grid)
+
+def F_lpos_Drude_Au(a):
+    """Intraband Au Drude l >= 1 PFA force (fN) — lower bound on witness l >= 1 force."""
+    xi_1 = 2.0 * np.pi * kB * T_exp / hbar
+    c_fac = 2.0 * np.pi * R_sp * 1e15 * (kB * T_exp / (8.0 * np.pi * a**2))
+    splits = [0.0, 0.5, 2.0, 8.0, 20.0, 45.0]
+    s_x = np.concatenate([0.5 * (b - s) * GL16_X + 0.5 * (s + b) for s, b in zip(splits[:-1], splits[1:])])
+    s_w = np.concatenate([0.5 * (b - s) * GL16_W for s, b in zip(splits[:-1], splits[1:])])
+    tot = 0.0
+    l = 1
+    while True:
+        xi = l * xi_1
+        u_min = 2.0 * a * xi / c
+        if u_min > 45.0:
+            break
+        u = u_min + s_x
+        q = u / (2.0 * a)
+        kp = np.sqrt(np.maximum(q**2 - (xi / c)**2, 0.0))
+        eps = 1.0 + wp_Au**2 / (xi * (xi + gam_Au))
+        p = np.sqrt(kp**2 + eps * (xi / c)**2)
+        rte = (q - p) / (q + p)
+        rtm = (eps * q - p) / (eps * q + p)
+        I_d = np.sum(s_w * (-u * (np.log(1.0 - rte**2 * np.exp(-u)) + np.log(1.0 - rtm**2 * np.exp(-u)))))
+        tot += c_fac * I_d
+        if c_fac * I_d < 1e-10 and l > 5:
+            break
+        l += 1
+    return tot
+
+min_m_wit_pfa, wa_wp = 1e99, None
+min_m_wit_ex, wa_we = 1e99, None
+min_m_wit_pfa_dr, wa_wpd = 1e99, None
+for row in BIMONTE2021_DATA:
+    a_um, _, f_lo, _ = row
+    a = a_um * 1e-6
+    F_lp, F0_tm_pfa, _, _ = pfa_cache[a_um]
+    fac = 2.0 * np.pi * R_sp * 1e15 * 0.5 * (kB * T_exp / (8.0 * np.pi * a**2))
+    F_te_p = 0.0
+    for ua, ub in zip([0.0, 1.0, 4.0, 12.0, 25.0, 45.0][:-1], [0.0, 1.0, 4.0, 12.0, 25.0, 45.0][1:]):
+        us = 0.5 * (ub - ua) * GL32_X + 0.5 * (ua + ub)
+        ws = 0.5 * (ub - ua) * GL32_W
+        rs_v = rs0_w_interp(us / (2.0 * a))
+        F_te_p += fac * np.sum(ws * (-us * np.log(1.0 - rs_v**2 * np.exp(-us))))
+    mp = F0_tm_pfa + F_te_p + F_lp - f_lo
+    if mp < min_m_wit_pfa:
+        min_m_wit_pfa, wa_wp = mp, a_um
+    mp_dr = F0_tm_pfa + F_te_p + F_lpos_Drude_Au(a) - f_lo
+    if mp_dr < min_m_wit_pfa_dr:
+        min_m_wit_pfa_dr, wa_wpd = mp_dr, a_um
+    F_tm_e, k_e, _, eval_te_e, _, _ = ex_base_cache[a_um]
+    me = F_tm_e + eval_te_e(rs0_w_interp(k_e)) + F_lp - f_lo
+    if me < min_m_wit_ex:
+        min_m_wit_ex, wa_we = me, a_um
+
+print(f"  Static limits: R_s(0+, 20/m) = {rs0_wit_20:+.6f} (non-Meissner) | R_s(0+, k0) = {rs0_wit_k0:+.6f} (plasma-like)")
+print(f"  All 39 Bimonte a (PEC l>=1):      PFA min(F-F_lo) = {min_m_wit_pfa:+.4f} fN (a={wa_wp} um), EX min(F-F_lo) = {min_m_wit_ex:+.4f} fN (a={wa_we} um)")
+print(f"  All 39 Bimonte a (Drude Au l>=1): PFA min(F-F_lo) = {min_m_wit_pfa_dr:+.4f} fN (a={wa_wpd} um)")
+assert abs(rs0_wit_20) < 0.015 and rs0_wit_k0 < -0.98 and min_m_wit_pfa > 0.70 and min_m_wit_ex > 0.15 and min_m_wit_pfa_dr > 0.15
 
 print("\n=========================================================================")
 print(f"ALL ASSERTIONS PASSED SUCCESSFULLY in {time.time() - T_START:.2f} s.")

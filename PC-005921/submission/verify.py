@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Verification suite for Physics Commons PC-005921 (revised for Issue #11959):
+Verification suite for Physics Commons PC-005921 (Revision Round 2, Issue #11959):
 Kinetic-Alfven-wave cascade versus collisionless tearing-mediated sheet disruption
 in sub-ion-Larmor plasma turbulence across arbitrary (beta_i, tau = T_i/T_e).
 
@@ -232,8 +232,8 @@ def solve_harris_ikaw_cheb(k, de, alpha_beta, N=100, beta_map=7.0, L_dom=15.0):
 
 
 def solve_granier_porcelli(k, de, di, beta_i, N=96, beta_map=4.0):
-    """Exact IKAW linear tearing solver for Porcelli (2002) equilibrium
-    f(x) = a_bar * sinh(x)/cosh^3(x) used in Granier et al. (2024, PoP, 2311.01539)."""
+    """Exact IKAW linear tearing solver for Porcelli et al. (2002) equilibrium
+    f(x) = a_bar * sinh(x)/cosh^3(x) used in Granier et al. (2024, PoP 31, 032115, 2311.01539)."""
     alpha_beta = beta_i / (2.0 + beta_i)
     L_dom = 2.2 * np.pi
     j = np.arange(N + 1, dtype=np.float64)
@@ -861,7 +861,8 @@ def main():
     assert abs(sub_c - 1.5) < 0.15
 
     # ------------------------------------------------------------------------
-    # BLOCK 2: Regime II exact QHO + Fredholm IKAW/EMHD theorems & Granier+24
+    # BLOCK 2: Regime II exact QHO + Fredholm IKAW/EMHD theorems, Attico+00
+    #          / 1511.00035 Eq. (9) identity, finite-alpha_beta, & Granier+24
     # ------------------------------------------------------------------------
     print("\n[BLOCK 2] Theorem 2 — Regime II Finite-beta_i Low-beta_e (IKAW/EMHD) Tearing", flush=True)
     c0 = np.pi * gamma_fn(0.75) / gamma_fn(0.25)
@@ -869,13 +870,25 @@ def main():
     assert abs(c0_num - c0) < 2e-6
     print(f"  QHO universal constant c0 = pi*Gamma(3/4)/Gamma(1/4) = {c0:.10f} (Cheb BVP: {c0_num:.10f}, err={abs(c0_num-c0):.2e})", flush=True)
 
+    # Exact Euler-reflection identities with Bulanov+92 C1 and Attico+00 / arXiv:1511.00035 Eq. (9) C2
+    C1_attico = gamma_fn(0.25) / (2.0 * np.pi * gamma_fn(0.75))
+    C2_attico = (2.0 * (gamma_fn(0.75)**4))**(-1.0 / 3.0)
+    L2_har = (2.0 * c0)**(-2.0 / 3.0)
+    err_C1 = abs(C1_attico - 1.0 / (2.0 * c0))
+    err_C2 = abs(L2_har - C2_attico)
+    err_C1_C2 = abs(C1_attico**(2.0 / 3.0) - C2_attico)
+    assert err_C1 < 1e-15 and err_C2 < 1e-15 and err_C1_C2 < 1e-15
+    print(f"  Attico+00 / 1511.00035 Eq. (9) identities: C1=1/(2*c0)={C1_attico:.10f} (err={err_C1:.2e}), "
+          f"Harris Lambda_max(ab=1) prefactor (2*c0)^(-2/3)={L2_har:.10f} === C2=(2*Gamma(3/4)^4)^(-1/3) (err={err_C2:.2e})", flush=True)
+
     L2_sin = (3.0 / (4.0 * np.pi * c0))**(2.0 / 5.0)
     k2_sin = np.sqrt(10.0 / 3.0) * L2_sin
     g2_sin = np.sqrt(10.0 / 3.0) * (L2_sin**2)
-    k2_har = np.sqrt(3.0) / ((2.0 * c0)**(2.0 / 3.0))
-    g2_har = np.sqrt(3.0) / ((2.0 * c0)**(4.0 / 3.0))
+    k2_har = np.sqrt(3.0) * L2_har
+    g2_har = np.sqrt(3.0) * (L2_har**2)
+    assert abs(k2_har - np.sqrt(3.0) * C2_attico) < 1e-15 and abs(g2_har - np.sqrt(3.0) * (C2_attico**2)) < 1e-15
     print(f"  Theorem 2 Sinusoidal: k_max/(ab^-1/10 de^2/5) = {k2_sin:.6f}, g_max/(ab^-1/5 de^4/5) = {g2_sin:.6f} -> E_B ~ k^-43/15 (-2.8667)", flush=True)
-    print(f"  Theorem 2 Harris    : k_max/(ab^-1/6  de^2/3) = {k2_har:.6f}, g_max/(ab^-1/3 de^4/3) = {g2_har:.6f} -> E_B ~ k^-29/9  (-3.2222)", flush=True)
+    print(f"  Theorem 2 Harris    : k_max/(ab^-1/6  de^2/3) = {k2_har:.6f} (=sqrt(3)*C2), g_max/(ab^-1/3 de^4/3) = {g2_har:.6f} (=sqrt(3)*C2^2) -> E_B ~ k^-29/9  (-3.2222)", flush=True)
 
     res_10552 = minimize_scalar(lambda kk: -kk * solve_sin_cf(kk, 0.01, lambda ko2: np.ones_like(ko2), M=10000),
                                 bounds=(0.15, 0.35), method="bounded", options={"xatol": 1e-4})
@@ -898,6 +911,23 @@ def main():
         print(f"    de={de:6.4f} (M={M_cf:5d}): k_max/de^(2/5)={k_o/de**0.4:.6f} ({100*(k_o/de**0.4/k2_sin-1):+.2f}%), "
               f"g_max/de^(4/5)={g_o/de**0.8:.6f} ({100*(g_o/de**0.8/g2_sin-1):+.2f}%)", flush=True)
     assert abs((g_o / (de**0.8)) / g2_sin - 1.0) < 0.06
+    Lam_sin_LD_th = (2.0 / (np.pi * c0))**(2.0 / 5.0)
+    Lam_sin_LD_num = solve_sin_cf(1e-3 * (0.001**0.4), 0.001, lambda ko2: 1.0 / (1.0 + (0.001**2) * ko2), M=50000)
+    assert abs((Lam_sin_LD_num / (0.001**0.4)) / Lam_sin_LD_th - 1.0) < 0.05
+    print(f"    Sinusoidal deep-LD (k->0, de=0.001, ab=1): Lam/de^(2/5)={Lam_sin_LD_num/0.001**0.4:.6f} "
+          f"(asympt. (2/(pi*c0))^(2/5)={Lam_sin_LD_th:.6f}, err={100*(Lam_sin_LD_num/0.001**0.4/Lam_sin_LD_th-1):+.2f}%)", flush=True)
+
+    print("  Sinusoidal finite-alpha_beta IKAW scaling check (de=0.001, M=50000):", flush=True)
+    for ab in [0.25, 0.50]:
+        k0 = k2_sin * (ab**(-0.1)) * (0.001**0.4)
+        res = minimize_scalar(lambda kk: -kk * solve_sin_cf(kk, 0.001, lambda ko2, a=ab: 1.0 / (1.0 + a * (0.001**2) * ko2), M=50000),
+                              bounds=(0.75 * k0, 1.25 * k0), method="bounded", options={"xatol": 2e-4})
+        k_o, g_o = res.x, -res.fun
+        kn = k_o / ((ab**(-0.1)) * (0.001**0.4))
+        gn = g_o / ((ab**(-0.2)) * (0.001**0.8))
+        assert abs(kn / k2_sin - 1.0) < 0.02 and abs(gn / g2_sin - 1.0) < 0.08
+        print(f"    ab={ab:4.2f}: k_max/(ab^-1/10 de^2/5)={kn:.6f} ({100*(kn/k2_sin-1):+.2f}%), "
+              f"g_max/(ab^-1/5 de^4/5)={gn:.6f} ({100*(gn/g2_sin-1):+.2f}%)", flush=True)
 
     print("  Harris Regime II convergence (alpha_beta=1.0, exact radiation BC):", flush=True)
     for de, bmap, N_c in [(0.01, 6.0, 95), (0.003, 7.0, 105), (0.001, 8.0, 115)]:
@@ -908,6 +938,18 @@ def main():
         print(f"    de={de:6.4f} (N={N_c:3d}):   k_max/de^(2/3)={k_o/de**(2/3):.6f} ({100*(k_o/de**(2/3)/k2_har-1):+.2f}%), "
               f"g_max/de^(4/3)={g_o/de**(4/3):.6f} ({100*(g_o/de**(4/3)/g2_har-1):+.2f}%)", flush=True)
     assert abs((g_o / (de**(4.0 / 3.0))) / g2_har - 1.0) < 0.03
+
+    print("  Harris finite-alpha_beta IKAW scaling check (de=0.001, N=115):", flush=True)
+    for ab in [0.25, 0.50]:
+        k0 = k2_har * (ab**(-1.0 / 6.0)) * (0.001**(2.0 / 3.0))
+        res = minimize_scalar(lambda kk: -kk * solve_harris_ikaw_cheb(kk, 0.001, ab, N=115, beta_map=8.0),
+                              bounds=(0.75 * k0, 1.25 * k0), method="bounded", options={"xatol": 3e-4})
+        k_o, g_o = res.x, -res.fun
+        kn = k_o / ((ab**(-1.0 / 6.0)) * (0.001**(2.0 / 3.0)))
+        gn = g_o / ((ab**(-1.0 / 3.0)) * (0.001**(4.0 / 3.0)))
+        assert abs(kn / k2_har - 1.0) < 0.01 and abs(gn / g2_har - 1.0) < 0.03
+        print(f"    ab={ab:4.2f}: k_max/(ab^-1/6  de^2/3)={kn:.6f} ({100*(kn/k2_har-1):+.2f}%), "
+              f"g_max/(ab^-1/3 de^4/3)={gn:.6f} ({100*(gn/g2_har-1):+.2f}%)", flush=True)
 
     g_gr1 = solve_granier_porcelli(0.55, 0.22, 10.0, 2.0, N=96)
     g_gr2 = solve_granier_porcelli(0.55, 0.44, 20.0, 0.5, N=96)
@@ -992,6 +1034,9 @@ def main():
     ]
     for name, de_c, k_c, bi_c, tau_c in bench_cases:
         be_c = bi_c / tau_c
+        # No-FLR fluid dB_par-inertia coefficient: total-beta (bi+be)/(2+bi+be)
+        # (matching #10552's review test alpha_beta_tot=0.5 at bi=be=1), reducing
+        # to hot-ion Regime II alpha_beta = bi/(2+bi) for tau >> 1.
         ab_c = bi_c / (2.0 + bi_c) if tau_c > 10.0 else (bi_c + be_c) / (2.0 + bi_c + be_c)
         g1 = k_c * solve_sin_cf(k_c, de_c, lambda ko2: np.ones_like(ko2), M=6000)
         g2 = k_c * solve_sin_cf(k_c, de_c, lambda ko2, a=ab_c, d=de_c: 1.0 / (1.0 + a * (d**2) * ko2), M=6000)
